@@ -783,6 +783,27 @@ body.touch #xpPrompt{pointer-events:auto}
 #xhNewG .bt{display:flex;justify-content:center;margin-top:14px}
 #xhFade{position:fixed;inset:0;z-index:30;background:#0d0a08;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
 #xhFade.on{opacity:1;visibility:visible;transition:opacity .45s}
+/* [mobile UI] compact HUD (touch phones): secondary info (quest / zone / 靈石 / 銅錢 / 採集 / credit) folds into the top-left 選單 card */
+#xhQMInfo{display:none}
+@media (max-width:760px),(max-height:520px){
+  body.touch #xhQuest,body.touch #xhZone,body.touch #xhStone,body.touch #xhCoin,body.touch #xhBtns,body.touch #xhTR #xhBtns,body.touch #xxGatherHud,body.touch #gcCredit{display:none!important}
+  body.touch #xhPF{padding:8px 22px 12px 10px;gap:8px}body.touch #xhPF .m{width:176px;gap:4px}body.touch #xhPF .rl{min-height:70px;width:30px;font-size:15px}
+  body.touch #xhPF .t{font-size:13px}body.touch #xhPF .xp em{display:none}
+  body.touch #xhBuffs{max-width:220px;min-height:0;padding-top:2px}
+  body.touch #xhQuickMenu{width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);overflow-y:auto;overscroll-behavior:contain}
+  body.touch #xhQuickMenu.on #xhQMInfo{display:block;grid-column:1/-1;padding:2px 4px 6px;border-bottom:1px solid rgba(201,163,82,.3);margin-bottom:2px;color:#f6efe0;font:500 12px/1.5 ${SERIF};letter-spacing:.05em}
+  #xhQMInfo .r{display:flex;flex-wrap:wrap;gap:4px 14px;color:#ecd391;font-weight:600}
+  #xhQMInfo .q{margin-top:4px;white-space:pre-line}#xhQMInfo .q b{color:#ecd391;letter-spacing:.14em;margin-right:6px}
+  #xhQMInfo .q em{font-style:normal;opacity:.9}#xhQMInfo .q i{display:block;font-style:normal;opacity:.65;font-size:11px}
+  #xhQMInfo .g{margin-top:3px;color:#9ef0a8}
+  #xhQMInfo .cr{margin-top:5px;font-size:9.5px;line-height:1.35;opacity:.55;letter-spacing:0}
+}
+@media (max-width:760px) and (orientation:portrait){
+  body.touch #xhTg{top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important;left:max(12px,env(safe-area-inset-left));margin-left:0;width:min(210px,calc(100vw - 150px));padding:6px 18px 8px}
+  body.touch #xhBoss{top:calc(max(10px,env(safe-area-inset-top)) + 100px)!important;width:calc(100vw - 24px)}
+  body.touch #xhBoss.on~#xhTg{top:calc(max(10px,env(safe-area-inset-top)) + 160px)!important}
+  body.touch #xhTR{gap:3px}
+}
 @media (prefers-reduced-motion:reduce){#xhRealm .rays{animation:none}}
 `;
 h('style', null, null, D.head).textContent = CSS;
@@ -796,7 +817,7 @@ const root = h('div', null,
   '<div class="t"><span class="sub"></span><span class="xh-chip lv"></span></div><div class="t2" style="display:none"></div>' +
   '<div class="xh-bar hp"><u></u><i></i><s></s><b>氣血</b><span></span></div>' +
   '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
-  '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"></div><div id="xhBuffs"></div></div>' +
+  '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
   '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
   '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
@@ -1240,8 +1261,23 @@ const QM_ITEMS = [
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
 ];
+const qmInfo = $('#xhQMInfo');
+let qmInfoTimer = 0;
+function qmInfoRefresh() {   // [mobile UI] mirror the hidden corner widgets into the menu card
+  if (!qmInfo || !qmEl.classList.contains('on')) return;
+  try {
+    const q = (typeof qtEl !== 'undefined' && qtEl.classList.contains('on')) ? '<div class="q"><b>' + esc(qt.b.textContent) + '</b><em>' + esc(qt.em.textContent) + '</em><i>' + esc(qt.i.textContent) + '</i></div>' : '<div class="q"><em>暫無追蹤任務</em></div>';
+    const gh = D.querySelector('#xxGatherHud .gh-lv'), gr = D.querySelector('#xxGatherHud .gh-rk');
+    const cr = D.getElementById('gcCredit') ? D.getElementById('gcCredit').textContent : '';
+    qmInfo.innerHTML = '<div class="r"><span>' + esc(znEl.textContent) + '</span><span>靈石 ' + esc(stTx.textContent) + '</span><span>' + esc(coTx.textContent) + ' 文</span></div>' + q +
+      (gh ? '<div class="g">' + esc(gh.textContent) + (gr ? '・' + esc(gr.textContent) : '') + '</div>' : '') +
+      (cr ? '<div class="cr">' + esc(cr) + '</div>' : '');
+  } catch (e) { /* info is best-effort */ }
+}
 function setQuickMenu(on) {
   const show = !!on && (XX.state === 'play' || XX.state === 'paused');
+  clearInterval(qmInfoTimer);
+  if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show);
   if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
