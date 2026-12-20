@@ -678,7 +678,7 @@ body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-
 }
 /* touch: skill slots become a thumb cluster around the engine's 攻 button */
 body.touch #xhSB{left:auto;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:248px;height:248px;padding:0;background:none;display:block;z-index:22}
-body.touch #xhSB .sep,body.touch #xhSB .xh-sl.dg{display:none}
+body.touch #xhSB .sep{display:none}
 body.touch #xhSB .xh-sl{position:absolute;width:56px;height:56px}
 body.touch #xhSB .xh-sl .ic,body.touch #xhSB .xh-sl .cd{border-radius:50%}
 body.touch #xhSB .xh-sl .ic{box-shadow:0 0 0 2px rgba(236,211,145,.75),0 3px 10px rgba(0,0,0,.55)}
@@ -783,6 +783,11 @@ body.touch #xpPrompt{pointer-events:auto}
 #xhNewG .bt{display:flex;justify-content:center;margin-top:14px}
 #xhFade{position:fixed;inset:0;z-index:30;background:#0d0a08;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
 #xhFade.on{opacity:1;visibility:visible;transition:opacity .45s}
+/* [UI] skill-slot role tags: 近 / 遠 / 副 on the three combat slots, 普 on the basic-attack button; dodge (閃) is shown on touch too */
+.xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{position:absolute;left:-3px;top:-3px;z-index:2;min-width:17px;height:17px;padding:0 2px;border-radius:9px;text-align:center;font:700 11px/16px ${SERIF};color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75);pointer-events:none}
+.xh-sl[data-s=melee]::before{content:'近'}.xh-sl[data-s=ranged]::before{content:'遠'}.xh-sl[data-s=buff]::before{content:'副'}
+#vbAtk::after{content:'普';position:absolute;left:-2px;top:-2px;min-width:17px;height:17px;border-radius:9px;text-align:center;font:700 11px/16px serif;color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75)}
+body.touch #xhSB .xh-sl.dg{display:block;right:12px;bottom:112px}
 /* [mobile UI] compact HUD (touch phones): secondary info (quest / zone / 靈石 / 銅錢 / 採集 / credit) folds into the top-left 選單 card */
 #xhQMInfo{display:none}
 @media (max-width:760px),(max-height:520px){
@@ -1367,8 +1372,8 @@ const zhNum = n => {
   if (te) s += (te === 1 && !th && !hu ? '' : dg[te]) + '十'; else if ((th || hu) && on) s += s.endsWith('零') ? '' : '零';
   if (on) s += dg[on]; return s;
 };
-h('style', null, `#xhStep{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-10px);min-width:236px;padding:7px 22px 9px;text-align:center;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none;background:linear-gradient(180deg,rgba(26,18,10,.78),rgba(26,18,10,.6));border:1px solid rgba(201,163,82,.55);border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.35);color:#fff6e2;text-shadow:0 1px 2px #000}
-#xhStep.on{opacity:1;transform:translate(-50%,0)}
+h('style', null, `#xhStep{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-10px);min-width:236px;padding:7px 22px 9px;text-align:center;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none;background:linear-gradient(180deg,rgba(26,18,10,.34),rgba(26,18,10,.22));border:1px solid rgba(201,163,82,.55);border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.35);color:#fff6e2;text-shadow:0 1px 2px #000}
+#xhStep.on{opacity:.9;transform:translate(-50%,0)}
 #xhStep b{display:block;font:700 15px/1.3 'Kaiti TC','STKaiti','KaiTi',serif;letter-spacing:.22em;text-indent:.22em;color:#ecd391}
 #xhStep small{display:block;font:500 10.5px/1.2 serif;letter-spacing:.12em;color:rgba(255,246,226,.7);margin-top:1px}
 #xhStep .bar{position:relative;height:4px;margin-top:5px;background:rgba(255,246,226,.16);border-radius:2px}
