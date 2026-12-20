@@ -110,7 +110,18 @@ const RECIPES = [
   { id: 'frg_13', type: 'forging', tier: 5, reqLv: 15, name: '庚金太白誅邪劍', out: 'eq_wp_14', qty: 1, base: 56, stones: 340, time: 4.5, xp: 300, mats: [['tr_24', 2], ['tr_25', 1], ['tr_47', 1]], desc: '五階天品仙劍・外功 +145、法攻 +210、暴擊 +8%。' },
   { id: 'frg_14', type: 'forging', tier: 5, reqLv: 16, name: '星辰玄甲仙袍',   out: 'eq_rb_14', qty: 1, base: 54, stones: 360, time: 4.6, xp: 320, mats: [['tr_37', 2], ['tr_39', 2], ['tr_25', 1]], desc: '五階天品仙袍・氣血 +1180、外防 +115。' },
   { id: 'frg_15', type: 'forging', tier: 1, reqLv: 2,  name: '測靈符',         out: 'it_aura_talisman', qty: 2, base: 92, stones: 10, time: 1.2, xp: 24, mats: [['bamboo', 2], ['herb', 1]], desc: '揭示全圖本輪 5 分鐘靈脈潮汐倍率排行榜。' },
-  { id: 'frg_16', type: 'forging', tier: 2, reqLv: 4,  name: '尋脈靈氣盤',     out: 'it_compass', qty: 1, base: 82, stones: 45, time: 2.2, xp: 58, mats: [['tr_18', 1], ['tr_20', 1], ['it_50', 2]], desc: '開啟 10 分鐘即時靈氣雷達與五行潮汐監測。' }
+  { id: 'frg_16', type: 'forging', tier: 2, reqLv: 4,  name: '尋脈靈氣盤',     out: 'it_compass', qty: 1, base: 82, stones: 45, time: 2.2, xp: 58, mats: [['tr_18', 1], ['tr_20', 1], ['it_50', 2]], desc: '開啟 10 分鐘即時靈氣雷達與五行潮汐監測。' },
+  // [equip v2] 頭 / 下 / 腳 / 飾 / 騎（靈品・玄品）
+  { id: 'frg_17', type: 'forging', tier: 2, reqLv: 4,  name: '青絲束髮玉冠', out: 'eq_hd_02', qty: 1, base: 82, stones: 36, time: 2.2, xp: 56, mats: [['bamboo', 2], ['spiderSilk', 1], ['tr_18', 1]], desc: '靈品頭冠・氣血 +130、外防 +10、暴擊 +2%。' },
+  { id: 'frg_18', type: 'forging', tier: 2, reqLv: 4,  name: '獸皮護膝裳',   out: 'eq_lg_02', qty: 1, base: 82, stones: 36, time: 2.2, xp: 56, mats: [['boarHide', 3], ['wolfFang', 1]], desc: '靈品下裳・氣血 +150、外防 +15、閃避 +2%。' },
+  { id: 'frg_19', type: 'forging', tier: 2, reqLv: 5,  name: '踏雲輕靴',     out: 'eq_ft_02', qty: 1, base: 82, stones: 40, time: 2.3, xp: 60, mats: [['harePelt', 3], ['spiderSilk', 1]], desc: '靈品鞋履・移速 +6%、閃避 +2%。' },
+  { id: 'frg_20', type: 'forging', tier: 2, reqLv: 5,  name: '清心玉墜',     out: 'eq_jw_02', qty: 1, base: 80, stones: 45, time: 2.4, xp: 62, mats: [['it_50', 2], ['tr_20', 1]], desc: '靈品佩飾・法攻 +22、冷卻縮減 +3%。' },
+  { id: 'frg_21', type: 'forging', tier: 2, reqLv: 6,  name: '林間白鹿',     out: 'eq_mt_02', qty: 1, base: 78, stones: 60, time: 2.6, xp: 70, mats: [['herb', 4], ['bamboo', 3], ['tr_18', 1]], desc: '馴養靈鹿・移速 +14%、氣血 +100。' },
+  { id: 'frg_22', type: 'forging', tier: 3, reqLv: 8,  name: '紫金流雲道冠', out: 'eq_hd_03', qty: 1, base: 74, stones: 90, time: 3.0, xp: 110, mats: [['tr_20', 1], ['tr_21', 1], ['spiderSilk', 2]], desc: '玄品道冠・氣血 +320、暴擊 +4%、冷卻縮減 +3%。' },
+  { id: 'frg_23', type: 'forging', tier: 3, reqLv: 8,  name: '雲錦百褶仙裙', out: 'eq_lg_03', qty: 1, base: 74, stones: 90, time: 3.0, xp: 110, mats: [['tr_38', 1], ['spiderSilk', 3]], desc: '玄品下裳・氣血 +360、外防 +32、閃避 +4%。' },
+  { id: 'frg_24', type: 'forging', tier: 3, reqLv: 9,  name: '凌波仙履',     out: 'eq_ft_03', qty: 1, base: 72, stones: 95, time: 3.1, xp: 115, mats: [['tr_21', 1], ['harePelt', 4]], desc: '玄品鞋履・移速 +10%、閃避 +5%。' },
+  { id: 'frg_25', type: 'forging', tier: 3, reqLv: 9,  name: '五行靈珠串',   out: 'eq_jw_03', qty: 1, base: 72, stones: 100, time: 3.2, xp: 120, mats: [['tr_19', 1], ['tr_20', 2]], desc: '玄品佩飾・外功 +20、法攻 +40、暴擊 +4%、暴傷 +10%。' },
+  { id: 'frg_26', type: 'forging', tier: 3, reqLv: 10, name: '踏雲麒麟',     out: 'eq_mt_03', qty: 1, base: 70, stones: 140, time: 3.4, xp: 140, mats: [['tr_21', 2], ['tr_22', 1]], desc: '玄品靈獸坐騎・移速 +22%、氣血 +300、閃避 +3%。' }
 ];
 const RECIPE_MAP = Object.create(null);
 for (const r of RECIPES) RECIPE_MAP[r.id] = r;

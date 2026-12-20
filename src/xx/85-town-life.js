@@ -157,6 +157,22 @@ const ITEMS = {
   eq_rb_07: { name: '玄清紫陽八卦天師袍', kind: 'gear', slot: 'robe', element: 'earth', hp: 220, pdef: 16, desc: '玄清符陣閣玄品法袍・[土]' },
   eq_rb_09: { name: '朱雀玄冰雙紋靈袍', kind: 'gear', slot: 'robe', element: 'water', hp: 320, pdef: 22, desc: '二等上宗晉升賜禮・[水]地品靈袍' },
   eq_oh_06: { name: '八陣靈樞羅盤', kind: 'gear', slot: 'offhand', element: 'water', spellAtkFlat: 18, cdr: 4, desc: '青州論劍魁首賜寶・[水]' },
+  // ---- [equip v2] 頭 / 下 / 腳 / 飾 / 騎 ----
+  eq_hd_01: { name: '竹編斗笠', kind: 'gear', slot: 'head', element: 'wood', hp: 40, pdef: 4, desc: '凡品頭冠・[木]遮雨擋陽' },
+  eq_hd_02: { name: '青絲束髮玉冠', kind: 'gear', slot: 'head', element: 'water', hp: 130, pdef: 10, crit: 2, desc: '靈品頭冠・[水]' },
+  eq_hd_03: { name: '紫金流雲道冠', kind: 'gear', slot: 'head', element: 'lightning', hp: 320, pdef: 22, crit: 4, cdr: 3, desc: '玄品道冠・[雷]' },
+  eq_lg_01: { name: '粗布綁腿褲', kind: 'gear', slot: 'legs', element: 'earth', hp: 50, pdef: 6, desc: '凡品下裳・[土]' },
+  eq_lg_02: { name: '獸皮護膝裳', kind: 'gear', slot: 'legs', element: 'earth', hp: 150, pdef: 15, dodge: 2, desc: '靈品下裳・[土]' },
+  eq_lg_03: { name: '雲錦百褶仙裙', kind: 'gear', slot: 'legs', element: 'holy_zen', hp: 360, pdef: 32, dodge: 4, desc: '玄品下裳・[聖]' },
+  eq_ft_01: { name: '麻繩草鞋', kind: 'gear', slot: 'feet', element: 'wood', move: 3, desc: '凡品鞋履・[木]移速 +3%' },
+  eq_ft_02: { name: '踏雲輕靴', kind: 'gear', slot: 'feet', element: 'water', move: 6, dodge: 2, pdef: 6, desc: '靈品鞋履・[水]' },
+  eq_ft_03: { name: '凌波仙履', kind: 'gear', slot: 'feet', element: 'ice', move: 10, dodge: 5, pdef: 14, desc: '玄品鞋履・[冰]' },
+  eq_jw_01: { name: '平安玉珮', kind: 'gear', slot: 'jewel', element: 'holy_zen', hp: 30, crit: 1, desc: '凡品佩飾・[聖]' },
+  eq_jw_02: { name: '清心玉墜', kind: 'gear', slot: 'jewel', element: 'water', spellAtkFlat: 22, cdr: 3, desc: '靈品佩飾・[水]' },
+  eq_jw_03: { name: '五行靈珠串', kind: 'gear', slot: 'jewel', element: 'metal', atk: 20, spellAtkFlat: 40, crit: 4, critDmg: 10, desc: '玄品佩飾・[金]' },
+  eq_mt_01: { name: '老青驢', kind: 'gear', slot: 'mount', element: 'earth', move: 8, desc: '凡品坐騎・[土]腳程穩健' },
+  eq_mt_02: { name: '林間白鹿', kind: 'gear', slot: 'mount', element: 'wood', move: 14, hp: 100, desc: '靈品坐騎・[木]' },
+  eq_mt_03: { name: '踏雲麒麟', kind: 'gear', slot: 'mount', element: 'fire', move: 22, hp: 300, dodge: 3, desc: '玄品坐騎・[火]' },
   // ---- Crafting (Alchemy & Forging) items ----
   it_27: { name: '護爐穩火符', kind: 'mat', sell: 24, desc: '煉丹／煉器輔材：成功率 +12%、失敗返還半數材料，強化 +7 以上可防掉階' },
   it_compass: { name: '尋脈靈氣盤', kind: 'use', auraTool: 'compass', sell: 35, desc: '使用後 10 分鐘內即時顯示腳下靈氣值、五行偏向與 5 分鐘潮汐爆發點' },
@@ -206,7 +222,7 @@ const BUFFS = {
   peach_aura: { name: '仙桃清韻', ch: '桃', dur: 600, mods: { hpRegen: 35, mpRegen: 35 }, desc: '氣血與內力回復 +35%' },
   fire_fruit: { name: '赤霞燃勁', ch: '霞', dur: 300, mods: { physAtk: 12, spellAtk: 12 }, desc: '外功與法攻 +12%' }
 };
-const PRICE = { refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
+const PRICE = { eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
 const DROPS = { zhuling: 'zlMarrow', qinghu: 'foxPelt', shichan: 'toadVenom', huilang: 'wolfFang', yezhu: 'boarHide', mozhu: 'spiderSilk', gumu: 'treeHeart', shanjun: 'tigerBone' };
 const DROP_SURE = { gumu: 1, shanjun: 1 };                   // [XX route] always drop
 const FOREST_Z = { forestEdge: 1, forestW: 1, forestDeep: 1, shrineWood: 1, den: 1 };
@@ -371,12 +387,14 @@ function has(id) { return ST.bag[id] | 0; }
 function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; ST.bag[id] = has(id) + n; save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id]; }
 function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) delete ST.bag[id]; save(); XX.emit('bagChanged', id, has(id)); return true; }
 function pay(n) { if (coins() < n) return false; addCoins(-n, 'pay'); return true; }
-// gear: 佩刀 (blade) / 衣 (robe) / 副手 (offhand) as flat mods in combat recalc
+// gear: 佩刀 (blade) / 衣 (robe) / 副手 (offhand) + [equip v2] 頭 head / 下 legs / 腳 feet / 飾 jewel / 騎 mount, as flat mods in combat recalc
+const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount'];
+const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
 function gearSlotOf(it) {
   if (!it) return null;
   if (it.kind === 'blade') return 'blade';
   if (it.kind === 'robe') return 'robe';
-  if (it.kind === 'gear') return it.slot === 'robe' ? 'robe' : it.slot === 'offhand' ? 'offhand' : 'blade';
+  if (it.kind === 'gear') return it.slot === 'robe' ? 'robe' : it.slot === 'offhand' ? 'offhand' : EXTRA_SLOTS.includes(it.slot) ? it.slot : 'blade';
   return null;
 }
 function craftScale(id) {
@@ -391,7 +409,7 @@ const MODS = {}; let modsDirty = true;
 function gearMods() {
   if (!modsDirty) return MODS; modsDirty = false;
   for (const k in MODS) delete MODS[k];
-  const slots = [ST.gear.blade, ST.gear.robe, ST.gear.offhand];
+  const slots = GEAR_SLOTS.map(k => ST.gear[k]);
   for (const g of slots) {
     if (!g || !ITEMS[g.id]) continue;
     const it = ITEMS[g.id];
@@ -408,6 +426,9 @@ function gearMods() {
     if (it.pdef) MODS.pdefFlat = (MODS.pdefFlat || 0) + Math.round(it.pdef * sc.mult);
     if (it.crit) MODS.crit = (MODS.crit || 0) + +(it.crit * sc.qMult).toFixed(1);
     if (it.cdr) MODS.cdr = (MODS.cdr || 0) + +(it.cdr * sc.qMult).toFixed(1);
+    if (it.move) MODS.move = (MODS.move || 0) + it.move;
+    if (it.dodge) MODS.dodge = (MODS.dodge || 0) + it.dodge;
+    if (it.critDmg) MODS.critDmg = (MODS.critDmg || 0) + it.critDmg;
   }
   for (const k in ST.buffs) { const m = BUFFS[k] && BUFFS[k].mods; if (m) for (const q in m) MODS[q] = (MODS[q] || 0) + m[q]; }
   return MODS;
@@ -415,8 +436,8 @@ function gearMods() {
 function recalc() { modsDirty = true; try { C.recalc && C.recalc(); } catch (e) { XX.logErr('townLife.recalc', e); } }
 if (Array.isArray(C.modSources)) C.modSources.push(function townGearMods() { return ST ? gearMods() : null; });
 function equip(slot, id) {
-  if (slot !== 'blade' && slot !== 'robe' && slot !== 'offhand') return false;
-  if (id == null) { ST.gear[slot] = null; save(); recalc(); return true; }
+  if (!GEAR_SLOTS.includes(slot)) return false;
+  if (id == null) { ST.gear[slot] = null; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, null); return true; }
   const it = ITEMS[id]; if (!it || gearSlotOf(it) !== slot || !has(id)) return false;
   ST.gear[slot] = { id, up: id === 'eq_wp_01' ? ST.up.eq_wp_01 | 0 : 0 }; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, id);
   return true;
@@ -1192,7 +1213,7 @@ const D = {
   wu(msg) {
     const d = base('wu', msg || '乾糧、淬火石都有，也收你從林子裡帶回來的東西。'), dc = deliverCh('wu', t => D.wu(t)); if (dc) d.choices.push(dc);
     const back = t => D.wu(t);
-    d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' })] },
+    d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
       { head: '賣', items: sellCols('wu', back, (k, it) => it.kind === 'mat' && k !== 'antiqueCoin' && k !== 'oldCoin'), none: '沒有可賣的山貨' }];
     addTaskChoices(d, 'wu', back);
     if (has('eq_rb_01') && !(ST.gear.robe && ST.gear.robe.id === 'eq_rb_01')) d.choices.push(ch('換上粗布勁裝', () => { equip('robe', 'eq_rb_01'); return D.wu('合身！像個走江湖的了。（氣血 +90、外防 +14）'); }, { pri: true }));

@@ -11,7 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 // ---- slot model: key → { ch, label, gear (townLife gear slot or null) } ----
 const LEFT = [['head', '頭', '頭冠'], ['body', '身', '衣袍'], ['legs', '下', '下裳'], ['feet', '腳', '鞋履']];
 const RIGHT = [['mount', '騎', '坐騎'], ['weapon', '武', '兵器'], ['jewel', '飾', '佩飾'], ['artifact', '法器', '法器'], ['token', '令', '令牌']];
-const GEAR_OF = { body: 'robe', weapon: 'blade', artifact: 'offhand' };
+const GEAR_OF = { head: 'head', body: 'robe', legs: 'legs', feet: 'feet', mount: 'mount', weapon: 'blade', jewel: 'jewel', artifact: 'offhand' };
 const TOKENS = ['token', 'letter'];               // carried 令 / 薦書 shown in the 令 slot (display only)
 const TABS = [['gear', '武防'], ['pill', '丹'], ['mat', '材'], ['misc', '其他']];
 const EL_COL = { physical: '#d9cfb8', metal: '#f0d27a', wood: '#7fd68f', water: '#6fb8f0', fire: '#f08a5a', earth: '#d8a868', lightning: '#b99cf2', ice: '#a8e4f4', poison_yin: '#9ed873', holy_zen: '#f4e3a0' };
@@ -37,6 +37,9 @@ function statLines(it) {
   if (it.pdef) o.push('外防 +' + it.pdef);
   if (it.crit) o.push('暴擊 +' + it.crit + '%');
   if (it.cdr) o.push('冷卻 −' + it.cdr + '%');
+  if (it.critDmg) o.push('暴傷 +' + it.critDmg + '%');
+  if (it.move) o.push('移速 +' + it.move + '%');
+  if (it.dodge) o.push('閃避 +' + it.dodge + '%');
   return o;
 }
 function power() {
@@ -54,9 +57,9 @@ function equippedId(slot) {
 // ---- DOM ----
 let el = null, open = false, tab = 'gear', sel = null, msg = '', lastPow = -1;
 const CSS = `
-#xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.55);backdrop-filter:blur(2px)}
+#xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(10,8,6,0) 30%,rgba(10,8,6,.5) 80%)}
 #xxEq.on{display:flex}
-#xxEq .eq{position:relative;width:min(780px,100vw);height:min(760px,100vh);height:min(760px,100dvh);display:flex;flex-direction:column;background:linear-gradient(170deg,#f6efde,#e6dbc2);color:#2a221a;border:1px solid #8a6a32;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.6);font-family:"Noto Serif TC","Songti TC",serif;overflow:hidden}
+#xxEq .eq{position:relative;width:min(780px,100vw);height:min(760px,100vh);height:min(760px,100dvh);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(246,239,222,.92) 0,rgba(246,239,222,.15) 120px,rgba(246,239,222,0) 45%);color:#2a221a;border:1px solid #8a6a32;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.6);font-family:"Noto Serif TC","Songti TC",serif;overflow:hidden}
 #xxEq .hd{display:flex;align-items:center;gap:12px;padding:12px 16px 6px}
 #xxEq .seal{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:#a8322a;color:#fbe9d0;font:700 24px/1 "Kaiti TC","STKaiti","KaiTi",serif;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(255,230,200,.35)}
 #xxEq .ttl{font:700 22px/1 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.3em}
@@ -64,7 +67,9 @@ const CSS = `
 #xxEq .x{width:36px;height:36px;border:0;background:none;font-size:24px;color:#5a4630;cursor:pointer}
 #xxEq .pw{text-align:center;font:700 20px/1.2 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;color:#a8322a;padding:2px 0 4px}
 #xxEq .pw b{font-family:Georgia,serif;font-size:24px;letter-spacing:.04em;color:#7a2a20}
-#xxEq .top{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:4px 16px 8px;align-items:center}
+#xxEq .top{flex:none;min-height:44%;display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:4px 16px 8px;align-items:center}
+#xxEq .bot{flex:1;min-height:0;display:flex;flex-direction:column;background:linear-gradient(170deg,#f6efde,#e6dbc2);border-top:1px solid #8a6a32;box-shadow:0 -8px 24px rgba(0,0,0,.25)}
+#xxEq .pw{text-shadow:0 0 6px #fbf3e4,0 0 2px #fbf3e4}
 #xxEq .col{display:flex;flex-direction:column;gap:8px}
 #xxEq .sl{position:relative;width:64px;height:64px;border:1px solid #9a7a42;border-radius:6px;background:rgba(255,250,236,.65);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);padding:2px}
 #xxEq .sl .c{font:700 22px/1 "Kaiti TC","STKaiti","KaiTi",serif;color:#5a4630}
@@ -73,11 +78,17 @@ const CSS = `
 #xxEq .sl.has .c{color:var(--ec,#ecd391);text-shadow:0 0 8px rgba(0,0,0,.6)}#xxEq .sl.has .n{color:#f3e7c9}
 #xxEq .sl.na{opacity:.5;cursor:default}
 #xxEq .sl.sel,#xxEq .it.sel{outline:2px solid #a8322a;outline-offset:2px}
-#xxEq .fig{position:relative;height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#xxEq .fig{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:grab;touch-action:none}
+#xxEq .fig.dn{cursor:grabbing}
+#xxEq .fig .stg{flex:1;width:100%}
+#xxEq .fig .lab{padding:3px 14px;border-radius:12px;background:rgba(20,15,10,.55);color:#fbf3e4;text-align:center}
+#xxEq .fig .lab .rl{color:#ecd391}
+#xxEq .fig .hint{font-size:10px;color:rgba(251,243,228,.8);margin-top:2px}
+#xxEq .fig.flat{justify-content:center}
 #xxEq .fig svg{height:250px;width:auto;filter:drop-shadow(0 6px 10px rgba(60,40,20,.35))}
 #xxEq .fig .nm{font:700 17px/1.3 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;margin-top:4px}
 #xxEq .fig .rl{font-size:12px;color:#7a5a2a;letter-spacing:.12em}
-#xxEq .dt{margin:0 16px;min-height:70px;padding:8px 12px;border-top:1px solid rgba(110,84,40,.35);border-bottom:1px solid rgba(110,84,40,.35);display:flex;gap:12px;align-items:center}
+#xxEq .dt{margin:6px 16px 0;min-height:70px;padding:8px 12px;border-top:1px solid rgba(110,84,40,.35);border-bottom:1px solid rgba(110,84,40,.35);display:flex;gap:12px;align-items:center}
 #xxEq .dt .tx{flex:1;font-size:13px;line-height:1.55}
 #xxEq .dt .tx b{font-size:15px;color:#7a2a20}
 #xxEq .dt .tx i{font-style:normal;color:#2f6a4a;margin-right:10px}
@@ -101,7 +112,7 @@ const CSS = `
   #xxEq .eq{border-radius:0;border:0;height:100vh;height:100dvh}
   #xxEq .top{padding:2px 8px 6px;gap:4px}
   #xxEq .sl{width:54px;height:54px}#xxEq .sl .c{font-size:19px}#xxEq .sl .n{font-size:9px;max-width:50px}
-  #xxEq .col{gap:6px}#xxEq .fig{min-height:250px}#xxEq .fig svg{height:190px}
+  #xxEq .col{gap:6px}#xxEq .top{min-height:46%}#xxEq .fig svg{height:190px}
   #xxEq .dt{margin:0 8px;padding:6px 6px}#xxEq .grid{padding:6px 8px 14px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
   #xxEq .tabs{padding:6px 8px 4px}
 }
@@ -127,7 +138,7 @@ function ensure() {
   el = D.createElement('div'); el.id = 'xxEq';
   el.innerHTML = '<div class="eq" role="dialog" aria-label="行囊・裝備"><div class="hd"><span class="seal">囊</span><span class="ttl">行囊</span><span class="cur"></span><button class="x" type="button" aria-label="關閉">×</button></div>' +
     '<div class="pw"></div><div class="top"><div class="col L"></div><div class="fig"></div><div class="col R"></div></div>' +
-    '<div class="dt"></div><div class="tabs"></div><div class="grid"></div></div>';
+    '<div class="bot"><div class="dt"></div><div class="tabs"></div><div class="grid"></div></div></div>';
   D.body.appendChild(el);
   for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'])
     el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'wheel' || t === 'touchstart' });
@@ -147,7 +158,7 @@ function ensure() {
 }
 function slotHTML([k, ch, label]) {
   const id = equippedId(k), it = id && ITEMS[id];
-  const na = !GEAR_OF[k] && k !== 'token';
+  const na = false;
   const col = it && it.element ? EL_COL[it.element] : '';
   return '<div class="sl' + (it ? ' has' : '') + (na ? ' na' : '') + (sel && sel.slot === k ? ' sel' : '') + '" data-a="slot" data-v="' + k + '" title="' + esc(label) + '"' + (col ? ' style="--ec:' + col + '"' : '') + '>' +
     '<span class="c">' + esc(ch) + '</span><span class="n">' + esc(it ? nameOf(id) : na ? '未得' : label) + '</span></div>';
@@ -159,8 +170,8 @@ function detailHTML() {
     if (it) {
       h = '<b>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
       if (GEAR_OF[sel.slot]) btn = '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
-    } else if (!GEAR_OF[sel.slot] && sel.slot !== 'token') h = '<b>' + esc(row[2]) + '</b><br>此欄尚未開放——江湖中還沒有這類器物流傳。';
-    else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物。';
+    } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
+    else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
   } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
     const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
     const eq = gs && gear[gs] && gear[gs].id === id;
@@ -197,7 +208,10 @@ function render() {
   el.querySelector('.R').innerHTML = RIGHT.map(slotHTML).join('');
   const robe = equippedId('body'), robeCol = robe && ITEMS[robe] && ITEMS[robe].element ? EL_COL[ITEMS[robe].element] : '#e9e2d0';
   const realm = (PL.realm || '') + (PL.sub ? '・' + PL.sub : '');
-  el.querySelector('.fig').innerHTML = FIG(robeCol, !!equippedId('weapon')) + '<div class="nm">' + esc(PL.name || '無名') + '</div><div class="rl">' + esc(realm) + (PL.lv ? '　' + PL.lv + ' 級' : '') + '</div>';
+  const fig = el.querySelector('.fig'), live = stageOk();
+  fig.classList.toggle('flat', !live);
+  fig.innerHTML = (live ? '<div class="stg"></div>' : FIG(robeCol, !!equippedId('weapon'))) + '<div class="lab"><div class="nm">' + esc(PL.name || '無名') + '</div><div class="rl">' + esc(realm) + (PL.lv ? '　' + PL.lv + ' 級' : '') + '</div>' + (live ? '<div class="hint">拖曳旋轉</div>' : '') + '</div>';
+  if (live) requestAnimationFrame(() => stage(false));
   el.querySelector('.dt').innerHTML = detailHTML();
   const bag = (TL.state && TL.state.bag) || {}, count = { gear: 0, pill: 0, mat: 0, misc: 0 }, list = [];
   const gear = TL.gear ? TL.gear() : {};
@@ -210,13 +224,39 @@ function render() {
       (eq ? '<span class="eqd">裝</span>' : '') + '<span class="c">' + esc(Array.from(it.name)[0]) + '</span><span class="n">' + esc(it.name) + '</span><span class="q">' + bag[k] + '</span></div>';
   }).join('') : '<div class="none">此類物品空空如也</div>';
 }
+// ---- live 3D paper doll: the in-game hero, framed through the panel's centre by the stage camera ----
+let prevState = 'play', yawOff = 0;
+const stageOk = () => !!(XX.cam && XX.cam.stage && typeof S !== 'undefined' && S.player);
+function stage(snap) {
+  if (!open || !stageOk()) return;
+  const fig = el.querySelector('.fig'); if (!fig) return;
+  const r = fig.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!r.height) return;
+  const P = S.player, hgt = (XX.hero && XX.hero.get && XX.hero.get() && XX.hero.get().dna && XX.hero.get().dna.height) || 1.62;
+  const fov = 30, frac = Math.max(.2, (r.height - 40) / H);
+  const dist = Math.max(1.6, hgt * 1.18 / (frac * 2 * Math.tan(fov * Math.PI / 360)));
+  const cx = (r.left + r.width / 2) / W * 2 - 1, cy = 1 - (r.top + (r.height - 30) / 2) / H * 2;
+  XX.cam.stage({ focus: [P.x, P.y + hgt * .5, P.z], yaw: P.yaw + Math.PI + .25 + yawOff, pitch: -.32, dist, fov, sx: cx, sy: cy, snap: !!snap });
+}
+function unstage() { try { if (XX.cam && XX.cam.stage) { XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); } } catch (e) { /* cam */ } }
+function bindDrag() {
+  let x0 = null, y0 = 0;
+  el.addEventListener('pointerdown', e => { const f = e.target.closest && e.target.closest('.fig'); if (!f || !stageOk()) return; x0 = e.clientX; y0 = yawOff; f.classList.add('dn'); try { f.setPointerCapture(e.pointerId); } catch (er) { /* capture */ } });
+  el.addEventListener('pointermove', e => { if (x0 == null) return; yawOff = y0 - (e.clientX - x0) * .012; stage(false); });
+  const up = () => { if (x0 == null) return; x0 = null; const f = el.querySelector('.fig'); if (f) f.classList.remove('dn'); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  addEventListener('resize', () => { if (open) stage(true); });
+}
 function openEq() {
   if (XX.state !== 'play' && XX.state !== 'paused') return false;
-  ensure(); open = true; el.classList.add('on'); D.body.classList.add('xh-modal');
+  const first = !el;
+  ensure(); if (first) bindDrag();
+  prevState = XX.state; open = true; yawOff = 0;
+  if (stageOk()) XX.setState('menu');       // the hero stands still and idles while being dressed
+  el.classList.add('on'); D.body.classList.add('xh-modal');
   try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ }
-  msg = ''; render(); return true;
+  msg = ''; render(); requestAnimationFrame(() => stage(true)); return true;
 }
-function close() { open = false; if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
+function close() { if (!open) return true; open = false; unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
 function toggle(m) { if (open) return close(); if (m) msg = m; return openEq(); }
 
 addEventListener('keydown', e => {
@@ -224,7 +264,32 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || (XX.keyMap.bag || []).includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); close(); }
 }, true);
 setInterval(() => { try { if (open && power() !== lastPow) render(); } catch (e) { /* ui */ } }, 500);
-if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChanged', render); XX.on('state', s => { if (open && s !== 'play' && s !== 'paused') close(); }); }
+if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChanged', render); XX.on('state', s => { if (open && s !== 'play' && s !== 'paused' && s !== 'menu') close(); }); }
+
+// ---- live look: the equipped robe recolours the hanfu, the weapon recolours the blade (XX.playerFx.lookParams) ----
+const hexRgb = s => { const n = parseInt(String(s).slice(1), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lighten = (c, k) => mix3(c, [1, 1, 1], k), darken = (c, k) => c.map(z => z * (1 - k));
+const BLADE_OF = { metal: 'jadeSword', holy_zen: 'jadeSword', wood: 'lotusSword', water: 'iceSword', ice: 'iceSword', fire: 'fireSword', lightning: 'darkSword', poison_yin: 'darkSword' };
+let lookBase = null;
+function gearLook() {
+  const fx = XX.playerFx; if (!fx || !fx.lookParams) return;
+  try {
+    const LP = fx.lookParams();
+    if (!lookBase) lookBase = { pal: LP.pal || null, edge: LP.edge || null, silkG: LP.silkG || null, swPal: LP.swPal || null };
+    const g = TL.gear ? TL.gear() : {}, robe = g.robe && ITEMS[g.robe.id], blade = g.blade && ITEMS[g.blade.id];
+    const o = {};
+    if (robe && robe.element && EL_COL[robe.element]) {
+      const G = hexRgb(EL_COL[robe.element]), M = lighten(G, .78), B = darken(G, .6), R = lighten(G, .25), L = darken(G, .35);
+      o.pal = { C: M, B: mix3(M, G, .6), A: darken(mix3(B, L, .4), .35), G: R, P: R, L: lighten(R, .5) }; o.edge = darken(L, .55); o.silkG = lighten(R, .15);
+    } else { o.pal = lookBase.pal; o.edge = lookBase.edge; o.silkG = lookBase.silkG; }
+    const BP = XX.hero && XX.hero.look && XX.hero.look.tables ? XX.hero.look.tables.BLADE_PAL : null;
+    o.swPal = blade && blade.element && BP && BLADE_OF[blade.element] ? BP[BLADE_OF[blade.element]] : lookBase.swPal;
+    fx.lookParams(o);
+  } catch (e) { XX.logErr('equipUi.look', e); }
+}
+XX.on('equipChanged', gearLook);
+XX.on('charReady', () => setTimeout(gearLook, 1500));
+setTimeout(gearLook, 4000);
 
 TL.openBagDialog = TL.openBag;            // the old dialog-style bag stays reachable
 TL.openBag = toggle;                       // HUD / 囊 button / I key all route here

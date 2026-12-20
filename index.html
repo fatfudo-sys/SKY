@@ -28806,6 +28806,21 @@ eq_wp_12: { name: '神農骨火丹藥杖', kind: 'gear', slot: 'weapon', element
 eq_rb_07: { name: '玄清紫陽八卦天師袍', kind: 'gear', slot: 'robe', element: 'earth', hp: 220, pdef: 16, desc: '玄清符陣閣玄品法袍・[土]' },
 eq_rb_09: { name: '朱雀玄冰雙紋靈袍', kind: 'gear', slot: 'robe', element: 'water', hp: 320, pdef: 22, desc: '二等上宗晉升賜禮・[水]地品靈袍' },
 eq_oh_06: { name: '八陣靈樞羅盤', kind: 'gear', slot: 'offhand', element: 'water', spellAtkFlat: 18, cdr: 4, desc: '青州論劍魁首賜寶・[水]' },
+eq_hd_01: { name: '竹編斗笠', kind: 'gear', slot: 'head', element: 'wood', hp: 40, pdef: 4, desc: '凡品頭冠・[木]遮雨擋陽' },
+eq_hd_02: { name: '青絲束髮玉冠', kind: 'gear', slot: 'head', element: 'water', hp: 130, pdef: 10, crit: 2, desc: '靈品頭冠・[水]' },
+eq_hd_03: { name: '紫金流雲道冠', kind: 'gear', slot: 'head', element: 'lightning', hp: 320, pdef: 22, crit: 4, cdr: 3, desc: '玄品道冠・[雷]' },
+eq_lg_01: { name: '粗布綁腿褲', kind: 'gear', slot: 'legs', element: 'earth', hp: 50, pdef: 6, desc: '凡品下裳・[土]' },
+eq_lg_02: { name: '獸皮護膝裳', kind: 'gear', slot: 'legs', element: 'earth', hp: 150, pdef: 15, dodge: 2, desc: '靈品下裳・[土]' },
+eq_lg_03: { name: '雲錦百褶仙裙', kind: 'gear', slot: 'legs', element: 'holy_zen', hp: 360, pdef: 32, dodge: 4, desc: '玄品下裳・[聖]' },
+eq_ft_01: { name: '麻繩草鞋', kind: 'gear', slot: 'feet', element: 'wood', move: 3, desc: '凡品鞋履・[木]移速 +3%' },
+eq_ft_02: { name: '踏雲輕靴', kind: 'gear', slot: 'feet', element: 'water', move: 6, dodge: 2, pdef: 6, desc: '靈品鞋履・[水]' },
+eq_ft_03: { name: '凌波仙履', kind: 'gear', slot: 'feet', element: 'ice', move: 10, dodge: 5, pdef: 14, desc: '玄品鞋履・[冰]' },
+eq_jw_01: { name: '平安玉珮', kind: 'gear', slot: 'jewel', element: 'holy_zen', hp: 30, crit: 1, desc: '凡品佩飾・[聖]' },
+eq_jw_02: { name: '清心玉墜', kind: 'gear', slot: 'jewel', element: 'water', spellAtkFlat: 22, cdr: 3, desc: '靈品佩飾・[水]' },
+eq_jw_03: { name: '五行靈珠串', kind: 'gear', slot: 'jewel', element: 'metal', atk: 20, spellAtkFlat: 40, crit: 4, critDmg: 10, desc: '玄品佩飾・[金]' },
+eq_mt_01: { name: '老青驢', kind: 'gear', slot: 'mount', element: 'earth', move: 8, desc: '凡品坐騎・[土]腳程穩健' },
+eq_mt_02: { name: '林間白鹿', kind: 'gear', slot: 'mount', element: 'wood', move: 14, hp: 100, desc: '靈品坐騎・[木]' },
+eq_mt_03: { name: '踏雲麒麟', kind: 'gear', slot: 'mount', element: 'fire', move: 22, hp: 300, dodge: 3, desc: '玄品坐騎・[火]' },
 it_27: { name: '護爐穩火符', kind: 'mat', sell: 24, desc: '煉丹／煉器輔材：成功率 +12%、失敗返還半數材料，強化 +7 以上可防掉階' },
 it_compass: { name: '尋脈靈氣盤', kind: 'use', auraTool: 'compass', sell: 35, desc: '使用後 10 分鐘內即時顯示腳下靈氣值、五行偏向與 5 分鐘潮汐爆發點' },
 it_aura_talisman: { name: '測靈符', kind: 'use', auraTool: 'board', sell: 12, desc: '使用後立即揭示全圖所有靈脈熱點本輪 5 分鐘潮汐倍率排行榜' },
@@ -28852,7 +28867,7 @@ farm_meal: { name: '靈膳滋養', ch: '膳', dur: 300, mods: { hpRegen: 25 }, d
 peach_aura: { name: '仙桃清韻', ch: '桃', dur: 600, mods: { hpRegen: 35, mpRegen: 35 }, desc: '氣血與內力回復 +35%' },
 fire_fruit: { name: '赤霞燃勁', ch: '霞', dur: 300, mods: { physAtk: 12, spellAtk: 12 }, desc: '外功與法攻 +12%' }
 };
-const PRICE = { refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
+const PRICE = { eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
 const DROPS = { zhuling: 'zlMarrow', qinghu: 'foxPelt', shichan: 'toadVenom', huilang: 'wolfFang', yezhu: 'boarHide', mozhu: 'spiderSilk', gumu: 'treeHeart', shanjun: 'tigerBone' };
 const DROP_SURE = { gumu: 1, shanjun: 1 };
 const FOREST_Z = { forestEdge: 1, forestW: 1, forestDeep: 1, shrineWood: 1, den: 1 };
@@ -28998,11 +29013,13 @@ function has(id) { return ST.bag[id] | 0; }
 function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; ST.bag[id] = has(id) + n; save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id]; }
 function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) delete ST.bag[id]; save(); XX.emit('bagChanged', id, has(id)); return true; }
 function pay(n) { if (coins() < n) return false; addCoins(-n, 'pay'); return true; }
+const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount'];
+const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
 function gearSlotOf(it) {
 if (!it) return null;
 if (it.kind === 'blade') return 'blade';
 if (it.kind === 'robe') return 'robe';
-if (it.kind === 'gear') return it.slot === 'robe' ? 'robe' : it.slot === 'offhand' ? 'offhand' : 'blade';
+if (it.kind === 'gear') return it.slot === 'robe' ? 'robe' : it.slot === 'offhand' ? 'offhand' : EXTRA_SLOTS.includes(it.slot) ? it.slot : 'blade';
 return null;
 }
 function craftScale(id) {
@@ -29017,7 +29034,7 @@ const MODS = {}; let modsDirty = true;
 function gearMods() {
 if (!modsDirty) return MODS; modsDirty = false;
 for (const k in MODS) delete MODS[k];
-const slots = [ST.gear.blade, ST.gear.robe, ST.gear.offhand];
+const slots = GEAR_SLOTS.map(k => ST.gear[k]);
 for (const g of slots) {
 if (!g || !ITEMS[g.id]) continue;
 const it = ITEMS[g.id];
@@ -29034,6 +29051,9 @@ if (it.hp) MODS.hpFlat = (MODS.hpFlat || 0) + Math.round(it.hp * sc.mult);
 if (it.pdef) MODS.pdefFlat = (MODS.pdefFlat || 0) + Math.round(it.pdef * sc.mult);
 if (it.crit) MODS.crit = (MODS.crit || 0) + +(it.crit * sc.qMult).toFixed(1);
 if (it.cdr) MODS.cdr = (MODS.cdr || 0) + +(it.cdr * sc.qMult).toFixed(1);
+if (it.move) MODS.move = (MODS.move || 0) + it.move;
+if (it.dodge) MODS.dodge = (MODS.dodge || 0) + it.dodge;
+if (it.critDmg) MODS.critDmg = (MODS.critDmg || 0) + it.critDmg;
 }
 for (const k in ST.buffs) { const m = BUFFS[k] && BUFFS[k].mods; if (m) for (const q in m) MODS[q] = (MODS[q] || 0) + m[q]; }
 return MODS;
@@ -29041,8 +29061,8 @@ return MODS;
 function recalc() { modsDirty = true; try { C.recalc && C.recalc(); } catch (e) { XX.logErr('townLife.recalc', e); } }
 if (Array.isArray(C.modSources)) C.modSources.push(function townGearMods() { return ST ? gearMods() : null; });
 function equip(slot, id) {
-if (slot !== 'blade' && slot !== 'robe' && slot !== 'offhand') return false;
-if (id == null) { ST.gear[slot] = null; save(); recalc(); return true; }
+if (!GEAR_SLOTS.includes(slot)) return false;
+if (id == null) { ST.gear[slot] = null; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, null); return true; }
 const it = ITEMS[id]; if (!it || gearSlotOf(it) !== slot || !has(id)) return false;
 ST.gear[slot] = { id, up: id === 'eq_wp_01' ? ST.up.eq_wp_01 | 0 : 0 }; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, id);
 return true;
@@ -29766,7 +29786,7 @@ return d;
 wu(msg) {
 const d = base('wu', msg || '乾糧、淬火石都有，也收你從林子裡帶回來的東西。'), dc = deliverCh('wu', t => D.wu(t)); if (dc) d.choices.push(dc);
 const back = t => D.wu(t);
-d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' })] },
+d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
 { head: '賣', items: sellCols('wu', back, (k, it) => it.kind === 'mat' && k !== 'antiqueCoin' && k !== 'oldCoin'), none: '沒有可賣的山貨' }];
 addTaskChoices(d, 'wu', back);
 if (has('eq_rb_01') && !(ST.gear.robe && ST.gear.robe.id === 'eq_rb_01')) d.choices.push(ch('換上粗布勁裝', () => { equip('robe', 'eq_rb_01'); return D.wu('合身！像個走江湖的了。（氣血 +90、外防 +14）'); }, { pri: true }));
@@ -30046,7 +30066,7 @@ const D = document, ITEMS = TL.items, PL = XX.player;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LEFT = [['head', '頭', '頭冠'], ['body', '身', '衣袍'], ['legs', '下', '下裳'], ['feet', '腳', '鞋履']];
 const RIGHT = [['mount', '騎', '坐騎'], ['weapon', '武', '兵器'], ['jewel', '飾', '佩飾'], ['artifact', '法器', '法器'], ['token', '令', '令牌']];
-const GEAR_OF = { body: 'robe', weapon: 'blade', artifact: 'offhand' };
+const GEAR_OF = { head: 'head', body: 'robe', legs: 'legs', feet: 'feet', mount: 'mount', weapon: 'blade', jewel: 'jewel', artifact: 'offhand' };
 const TOKENS = ['token', 'letter'];
 const TABS = [['gear', '武防'], ['pill', '丹'], ['mat', '材'], ['misc', '其他']];
 const EL_COL = { physical: '#d9cfb8', metal: '#f0d27a', wood: '#7fd68f', water: '#6fb8f0', fire: '#f08a5a', earth: '#d8a868', lightning: '#b99cf2', ice: '#a8e4f4', poison_yin: '#9ed873', holy_zen: '#f4e3a0' };
@@ -30071,6 +30091,9 @@ if (it.hp) o.push('氣血 +' + it.hp);
 if (it.pdef) o.push('外防 +' + it.pdef);
 if (it.crit) o.push('暴擊 +' + it.crit + '%');
 if (it.cdr) o.push('冷卻 −' + it.cdr + '%');
+if (it.critDmg) o.push('暴傷 +' + it.critDmg + '%');
+if (it.move) o.push('移速 +' + it.move + '%');
+if (it.dodge) o.push('閃避 +' + it.dodge + '%');
 return o;
 }
 function power() {
@@ -30086,9 +30109,9 @@ return null;
 }
 let el = null, open = false, tab = 'gear', sel = null, msg = '', lastPow = -1;
 const CSS = `
-#xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.55);backdrop-filter:blur(2px)}
+#xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(10,8,6,0) 30%,rgba(10,8,6,.5) 80%)}
 #xxEq.on{display:flex}
-#xxEq .eq{position:relative;width:min(780px,100vw);height:min(760px,100vh);height:min(760px,100dvh);display:flex;flex-direction:column;background:linear-gradient(170deg,#f6efde,#e6dbc2);color:#2a221a;border:1px solid #8a6a32;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.6);font-family:"Noto Serif TC","Songti TC",serif;overflow:hidden}
+#xxEq .eq{position:relative;width:min(780px,100vw);height:min(760px,100vh);height:min(760px,100dvh);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(246,239,222,.92) 0,rgba(246,239,222,.15) 120px,rgba(246,239,222,0) 45%);color:#2a221a;border:1px solid #8a6a32;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.6);font-family:"Noto Serif TC","Songti TC",serif;overflow:hidden}
 #xxEq .hd{display:flex;align-items:center;gap:12px;padding:12px 16px 6px}
 #xxEq .seal{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:#a8322a;color:#fbe9d0;font:700 24px/1 "Kaiti TC","STKaiti","KaiTi",serif;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(255,230,200,.35)}
 #xxEq .ttl{font:700 22px/1 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.3em}
@@ -30096,7 +30119,9 @@ const CSS = `
 #xxEq .x{width:36px;height:36px;border:0;background:none;font-size:24px;color:#5a4630;cursor:pointer}
 #xxEq .pw{text-align:center;font:700 20px/1.2 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;color:#a8322a;padding:2px 0 4px}
 #xxEq .pw b{font-family:Georgia,serif;font-size:24px;letter-spacing:.04em;color:#7a2a20}
-#xxEq .top{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:4px 16px 8px;align-items:center}
+#xxEq .top{flex:none;min-height:44%;display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:4px 16px 8px;align-items:center}
+#xxEq .bot{flex:1;min-height:0;display:flex;flex-direction:column;background:linear-gradient(170deg,#f6efde,#e6dbc2);border-top:1px solid #8a6a32;box-shadow:0 -8px 24px rgba(0,0,0,.25)}
+#xxEq .pw{text-shadow:0 0 6px #fbf3e4,0 0 2px #fbf3e4}
 #xxEq .col{display:flex;flex-direction:column;gap:8px}
 #xxEq .sl{position:relative;width:64px;height:64px;border:1px solid #9a7a42;border-radius:6px;background:rgba(255,250,236,.65);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);padding:2px}
 #xxEq .sl .c{font:700 22px/1 "Kaiti TC","STKaiti","KaiTi",serif;color:#5a4630}
@@ -30105,11 +30130,17 @@ const CSS = `
 #xxEq .sl.has .c{color:var(--ec,#ecd391);text-shadow:0 0 8px rgba(0,0,0,.6)}#xxEq .sl.has .n{color:#f3e7c9}
 #xxEq .sl.na{opacity:.5;cursor:default}
 #xxEq .sl.sel,#xxEq .it.sel{outline:2px solid #a8322a;outline-offset:2px}
-#xxEq .fig{position:relative;height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#xxEq .fig{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:grab;touch-action:none}
+#xxEq .fig.dn{cursor:grabbing}
+#xxEq .fig .stg{flex:1;width:100%}
+#xxEq .fig .lab{padding:3px 14px;border-radius:12px;background:rgba(20,15,10,.55);color:#fbf3e4;text-align:center}
+#xxEq .fig .lab .rl{color:#ecd391}
+#xxEq .fig .hint{font-size:10px;color:rgba(251,243,228,.8);margin-top:2px}
+#xxEq .fig.flat{justify-content:center}
 #xxEq .fig svg{height:250px;width:auto;filter:drop-shadow(0 6px 10px rgba(60,40,20,.35))}
 #xxEq .fig .nm{font:700 17px/1.3 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;margin-top:4px}
 #xxEq .fig .rl{font-size:12px;color:#7a5a2a;letter-spacing:.12em}
-#xxEq .dt{margin:0 16px;min-height:70px;padding:8px 12px;border-top:1px solid rgba(110,84,40,.35);border-bottom:1px solid rgba(110,84,40,.35);display:flex;gap:12px;align-items:center}
+#xxEq .dt{margin:6px 16px 0;min-height:70px;padding:8px 12px;border-top:1px solid rgba(110,84,40,.35);border-bottom:1px solid rgba(110,84,40,.35);display:flex;gap:12px;align-items:center}
 #xxEq .dt .tx{flex:1;font-size:13px;line-height:1.55}
 #xxEq .dt .tx b{font-size:15px;color:#7a2a20}
 #xxEq .dt .tx i{font-style:normal;color:#2f6a4a;margin-right:10px}
@@ -30133,7 +30164,7 @@ const CSS = `
   #xxEq .eq{border-radius:0;border:0;height:100vh;height:100dvh}
   #xxEq .top{padding:2px 8px 6px;gap:4px}
   #xxEq .sl{width:54px;height:54px}#xxEq .sl .c{font-size:19px}#xxEq .sl .n{font-size:9px;max-width:50px}
-  #xxEq .col{gap:6px}#xxEq .fig{min-height:250px}#xxEq .fig svg{height:190px}
+  #xxEq .col{gap:6px}#xxEq .top{min-height:46%}#xxEq .fig svg{height:190px}
   #xxEq .dt{margin:0 8px;padding:6px 6px}#xxEq .grid{padding:6px 8px 14px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
   #xxEq .tabs{padding:6px 8px 4px}
 }
@@ -30158,7 +30189,7 @@ const st = D.createElement('style'); st.textContent = CSS; D.head.appendChild(st
 el = D.createElement('div'); el.id = 'xxEq';
 el.innerHTML = '<div class="eq" role="dialog" aria-label="行囊・裝備"><div class="hd"><span class="seal">囊</span><span class="ttl">行囊</span><span class="cur"></span><button class="x" type="button" aria-label="關閉">×</button></div>' +
 '<div class="pw"></div><div class="top"><div class="col L"></div><div class="fig"></div><div class="col R"></div></div>' +
-'<div class="dt"></div><div class="tabs"></div><div class="grid"></div></div>';
+'<div class="bot"><div class="dt"></div><div class="tabs"></div><div class="grid"></div></div></div>';
 D.body.appendChild(el);
 for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'])
 el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'wheel' || t === 'touchstart' });
@@ -30178,7 +30209,7 @@ return el;
 }
 function slotHTML([k, ch, label]) {
 const id = equippedId(k), it = id && ITEMS[id];
-const na = !GEAR_OF[k] && k !== 'token';
+const na = false;
 const col = it && it.element ? EL_COL[it.element] : '';
 return '<div class="sl' + (it ? ' has' : '') + (na ? ' na' : '') + (sel && sel.slot === k ? ' sel' : '') + '" data-a="slot" data-v="' + k + '" title="' + esc(label) + '"' + (col ? ' style="--ec:' + col + '"' : '') + '>' +
 '<span class="c">' + esc(ch) + '</span><span class="n">' + esc(it ? nameOf(id) : na ? '未得' : label) + '</span></div>';
@@ -30190,8 +30221,8 @@ const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equ
 if (it) {
 h = '<b>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
 if (GEAR_OF[sel.slot]) btn = '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
-} else if (!GEAR_OF[sel.slot] && sel.slot !== 'token') h = '<b>' + esc(row[2]) + '</b><br>此欄尚未開放——江湖中還沒有這類器物流傳。';
-else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物。';
+} else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
+else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
 } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
 const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
 const eq = gs && gear[gs] && gear[gs].id === id;
@@ -30228,7 +30259,10 @@ el.querySelector('.L').innerHTML = LEFT.map(slotHTML).join('');
 el.querySelector('.R').innerHTML = RIGHT.map(slotHTML).join('');
 const robe = equippedId('body'), robeCol = robe && ITEMS[robe] && ITEMS[robe].element ? EL_COL[ITEMS[robe].element] : '#e9e2d0';
 const realm = (PL.realm || '') + (PL.sub ? '・' + PL.sub : '');
-el.querySelector('.fig').innerHTML = FIG(robeCol, !!equippedId('weapon')) + '<div class="nm">' + esc(PL.name || '無名') + '</div><div class="rl">' + esc(realm) + (PL.lv ? '　' + PL.lv + ' 級' : '') + '</div>';
+const fig = el.querySelector('.fig'), live = stageOk();
+fig.classList.toggle('flat', !live);
+fig.innerHTML = (live ? '<div class="stg"></div>' : FIG(robeCol, !!equippedId('weapon'))) + '<div class="lab"><div class="nm">' + esc(PL.name || '無名') + '</div><div class="rl">' + esc(realm) + (PL.lv ? '　' + PL.lv + ' 級' : '') + '</div>' + (live ? '<div class="hint">拖曳旋轉</div>' : '') + '</div>';
+if (live) requestAnimationFrame(() => stage(false));
 el.querySelector('.dt').innerHTML = detailHTML();
 const bag = (TL.state && TL.state.bag) || {}, count = { gear: 0, pill: 0, mat: 0, misc: 0 }, list = [];
 const gear = TL.gear ? TL.gear() : {};
@@ -30241,20 +30275,68 @@ return '<div class="it' + (g ? ' g' : '') + (sel && sel.id === k ? ' sel' : '') 
 (eq ? '<span class="eqd">裝</span>' : '') + '<span class="c">' + esc(Array.from(it.name)[0]) + '</span><span class="n">' + esc(it.name) + '</span><span class="q">' + bag[k] + '</span></div>';
 }).join('') : '<div class="none">此類物品空空如也</div>';
 }
+let prevState = 'play', yawOff = 0;
+const stageOk = () => !!(XX.cam && XX.cam.stage && typeof S !== 'undefined' && S.player);
+function stage(snap) {
+if (!open || !stageOk()) return;
+const fig = el.querySelector('.fig'); if (!fig) return;
+const r = fig.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!r.height) return;
+const P = S.player, hgt = (XX.hero && XX.hero.get && XX.hero.get() && XX.hero.get().dna && XX.hero.get().dna.height) || 1.62;
+const fov = 30, frac = Math.max(.2, (r.height - 40) / H);
+const dist = Math.max(1.6, hgt * 1.18 / (frac * 2 * Math.tan(fov * Math.PI / 360)));
+const cx = (r.left + r.width / 2) / W * 2 - 1, cy = 1 - (r.top + (r.height - 30) / 2) / H * 2;
+XX.cam.stage({ focus: [P.x, P.y + hgt * .5, P.z], yaw: P.yaw + Math.PI + .25 + yawOff, pitch: -.32, dist, fov, sx: cx, sy: cy, snap: !!snap });
+}
+function unstage() { try { if (XX.cam && XX.cam.stage) { XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); } } catch (e) { } }
+function bindDrag() {
+let x0 = null, y0 = 0;
+el.addEventListener('pointerdown', e => { const f = e.target.closest && e.target.closest('.fig'); if (!f || !stageOk()) return; x0 = e.clientX; y0 = yawOff; f.classList.add('dn'); try { f.setPointerCapture(e.pointerId); } catch (er) { } });
+el.addEventListener('pointermove', e => { if (x0 == null) return; yawOff = y0 - (e.clientX - x0) * .012; stage(false); });
+const up = () => { if (x0 == null) return; x0 = null; const f = el.querySelector('.fig'); if (f) f.classList.remove('dn'); };
+el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+addEventListener('resize', () => { if (open) stage(true); });
+}
 function openEq() {
 if (XX.state !== 'play' && XX.state !== 'paused') return false;
-ensure(); open = true; el.classList.add('on'); D.body.classList.add('xh-modal');
+const first = !el;
+ensure(); if (first) bindDrag();
+prevState = XX.state; open = true; yawOff = 0;
+if (stageOk()) XX.setState('menu');
+el.classList.add('on'); D.body.classList.add('xh-modal');
 try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { }
-msg = ''; render(); return true;
+msg = ''; render(); requestAnimationFrame(() => stage(true)); return true;
 }
-function close() { open = false; if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
+function close() { if (!open) return true; open = false; unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
 function toggle(m) { if (open) return close(); if (m) msg = m; return openEq(); }
 addEventListener('keydown', e => {
 if (!open) return;
 if (e.code === 'Escape' || (XX.keyMap.bag || []).includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); close(); }
 }, true);
 setInterval(() => { try { if (open && power() !== lastPow) render(); } catch (e) { } }, 500);
-if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChanged', render); XX.on('state', s => { if (open && s !== 'play' && s !== 'paused') close(); }); }
+if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChanged', render); XX.on('state', s => { if (open && s !== 'play' && s !== 'paused' && s !== 'menu') close(); }); }
+const hexRgb = s => { const n = parseInt(String(s).slice(1), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lighten = (c, k) => mix3(c, [1, 1, 1], k), darken = (c, k) => c.map(z => z * (1 - k));
+const BLADE_OF = { metal: 'jadeSword', holy_zen: 'jadeSword', wood: 'lotusSword', water: 'iceSword', ice: 'iceSword', fire: 'fireSword', lightning: 'darkSword', poison_yin: 'darkSword' };
+let lookBase = null;
+function gearLook() {
+const fx = XX.playerFx; if (!fx || !fx.lookParams) return;
+try {
+const LP = fx.lookParams();
+if (!lookBase) lookBase = { pal: LP.pal || null, edge: LP.edge || null, silkG: LP.silkG || null, swPal: LP.swPal || null };
+const g = TL.gear ? TL.gear() : {}, robe = g.robe && ITEMS[g.robe.id], blade = g.blade && ITEMS[g.blade.id];
+const o = {};
+if (robe && robe.element && EL_COL[robe.element]) {
+const G = hexRgb(EL_COL[robe.element]), M = lighten(G, .78), B = darken(G, .6), R = lighten(G, .25), L = darken(G, .35);
+o.pal = { C: M, B: mix3(M, G, .6), A: darken(mix3(B, L, .4), .35), G: R, P: R, L: lighten(R, .5) }; o.edge = darken(L, .55); o.silkG = lighten(R, .15);
+} else { o.pal = lookBase.pal; o.edge = lookBase.edge; o.silkG = lookBase.silkG; }
+const BP = XX.hero && XX.hero.look && XX.hero.look.tables ? XX.hero.look.tables.BLADE_PAL : null;
+o.swPal = blade && blade.element && BP && BLADE_OF[blade.element] ? BP[BLADE_OF[blade.element]] : lookBase.swPal;
+fx.lookParams(o);
+} catch (e) { XX.logErr('equipUi.look', e); }
+}
+XX.on('equipChanged', gearLook);
+XX.on('charReady', () => setTimeout(gearLook, 1500));
+setTimeout(gearLook, 4000);
 TL.openBagDialog = TL.openBag;
 TL.openBag = toggle;
 XX.equipUi = { open: openEq, close, toggle, power, isOpen: () => open };
@@ -33506,7 +33588,17 @@ const RECIPES = [
 { id: 'frg_13', type: 'forging', tier: 5, reqLv: 15, name: '庚金太白誅邪劍', out: 'eq_wp_14', qty: 1, base: 56, stones: 340, time: 4.5, xp: 300, mats: [['tr_24', 2], ['tr_25', 1], ['tr_47', 1]], desc: '五階天品仙劍・外功 +145、法攻 +210、暴擊 +8%。' },
 { id: 'frg_14', type: 'forging', tier: 5, reqLv: 16, name: '星辰玄甲仙袍', out: 'eq_rb_14', qty: 1, base: 54, stones: 360, time: 4.6, xp: 320, mats: [['tr_37', 2], ['tr_39', 2], ['tr_25', 1]], desc: '五階天品仙袍・氣血 +1180、外防 +115。' },
 { id: 'frg_15', type: 'forging', tier: 1, reqLv: 2, name: '測靈符', out: 'it_aura_talisman', qty: 2, base: 92, stones: 10, time: 1.2, xp: 24, mats: [['bamboo', 2], ['herb', 1]], desc: '揭示全圖本輪 5 分鐘靈脈潮汐倍率排行榜。' },
-{ id: 'frg_16', type: 'forging', tier: 2, reqLv: 4, name: '尋脈靈氣盤', out: 'it_compass', qty: 1, base: 82, stones: 45, time: 2.2, xp: 58, mats: [['tr_18', 1], ['tr_20', 1], ['it_50', 2]], desc: '開啟 10 分鐘即時靈氣雷達與五行潮汐監測。' }
+{ id: 'frg_16', type: 'forging', tier: 2, reqLv: 4, name: '尋脈靈氣盤', out: 'it_compass', qty: 1, base: 82, stones: 45, time: 2.2, xp: 58, mats: [['tr_18', 1], ['tr_20', 1], ['it_50', 2]], desc: '開啟 10 分鐘即時靈氣雷達與五行潮汐監測。' },
+{ id: 'frg_17', type: 'forging', tier: 2, reqLv: 4, name: '青絲束髮玉冠', out: 'eq_hd_02', qty: 1, base: 82, stones: 36, time: 2.2, xp: 56, mats: [['bamboo', 2], ['spiderSilk', 1], ['tr_18', 1]], desc: '靈品頭冠・氣血 +130、外防 +10、暴擊 +2%。' },
+{ id: 'frg_18', type: 'forging', tier: 2, reqLv: 4, name: '獸皮護膝裳', out: 'eq_lg_02', qty: 1, base: 82, stones: 36, time: 2.2, xp: 56, mats: [['boarHide', 3], ['wolfFang', 1]], desc: '靈品下裳・氣血 +150、外防 +15、閃避 +2%。' },
+{ id: 'frg_19', type: 'forging', tier: 2, reqLv: 5, name: '踏雲輕靴', out: 'eq_ft_02', qty: 1, base: 82, stones: 40, time: 2.3, xp: 60, mats: [['harePelt', 3], ['spiderSilk', 1]], desc: '靈品鞋履・移速 +6%、閃避 +2%。' },
+{ id: 'frg_20', type: 'forging', tier: 2, reqLv: 5, name: '清心玉墜', out: 'eq_jw_02', qty: 1, base: 80, stones: 45, time: 2.4, xp: 62, mats: [['it_50', 2], ['tr_20', 1]], desc: '靈品佩飾・法攻 +22、冷卻縮減 +3%。' },
+{ id: 'frg_21', type: 'forging', tier: 2, reqLv: 6, name: '林間白鹿', out: 'eq_mt_02', qty: 1, base: 78, stones: 60, time: 2.6, xp: 70, mats: [['herb', 4], ['bamboo', 3], ['tr_18', 1]], desc: '馴養靈鹿・移速 +14%、氣血 +100。' },
+{ id: 'frg_22', type: 'forging', tier: 3, reqLv: 8, name: '紫金流雲道冠', out: 'eq_hd_03', qty: 1, base: 74, stones: 90, time: 3.0, xp: 110, mats: [['tr_20', 1], ['tr_21', 1], ['spiderSilk', 2]], desc: '玄品道冠・氣血 +320、暴擊 +4%、冷卻縮減 +3%。' },
+{ id: 'frg_23', type: 'forging', tier: 3, reqLv: 8, name: '雲錦百褶仙裙', out: 'eq_lg_03', qty: 1, base: 74, stones: 90, time: 3.0, xp: 110, mats: [['tr_38', 1], ['spiderSilk', 3]], desc: '玄品下裳・氣血 +360、外防 +32、閃避 +4%。' },
+{ id: 'frg_24', type: 'forging', tier: 3, reqLv: 9, name: '凌波仙履', out: 'eq_ft_03', qty: 1, base: 72, stones: 95, time: 3.1, xp: 115, mats: [['tr_21', 1], ['harePelt', 4]], desc: '玄品鞋履・移速 +10%、閃避 +5%。' },
+{ id: 'frg_25', type: 'forging', tier: 3, reqLv: 9, name: '五行靈珠串', out: 'eq_jw_03', qty: 1, base: 72, stones: 100, time: 3.2, xp: 120, mats: [['tr_19', 1], ['tr_20', 2]], desc: '玄品佩飾・外功 +20、法攻 +40、暴擊 +4%、暴傷 +10%。' },
+{ id: 'frg_26', type: 'forging', tier: 3, reqLv: 10, name: '踏雲麒麟', out: 'eq_mt_03', qty: 1, base: 70, stones: 140, time: 3.4, xp: 140, mats: [['tr_21', 2], ['tr_22', 1]], desc: '玄品靈獸坐騎・移速 +22%、氣血 +300、閃避 +3%。' }
 ];
 const RECIPE_MAP = Object.create(null);
 for (const r of RECIPES) RECIPE_MAP[r.id] = r;
