@@ -321,10 +321,90 @@
   }
   if (typeof XX.every === 'function') XX.every(.65, ambient, 'xvfxAmbient');
 
+
+  // ---- Weapon-family strike VFX: 劍 / 刀 / 拳 / 掌 / 槍 / 爪, scaled by 階位 (rIdx 0凡…5仙) and tinted by element ----
+  const EL_KIND = { physical: 0, lightning: 0, earth: 1, ice: 2, water: 2, holy_zen: 3, wood: 3, fire: 4, metal: 5, poison_yin: 6 };
+  function weaponFamily(sk) {
+    if (!sk) return 'fist';
+    const n = sk.name || '', br = sk.branch || '', f = sk.faction || '';
+    if (/拳|錘|撼山|鐵布衫|金剛/.test(n)) return 'fist';
+    if (/掌|印|佛手|如來/.test(n)) return 'palm';
+    if (/爪|抓|撕/.test(n)) return 'claw';
+    if (/槍|戟|矛|棍|杖/.test(n)) return 'spear';
+    if (/刀|斬|刃|血魔|屠/.test(n)) return 'sabre';
+    if (/劍|剑/.test(n)) return 'sword';
+    if (/少林外功|怒目金剛/.test(br)) return 'fist';
+    if (/掌/.test(br)) return 'palm';
+    if (/妖爪/.test(br)) return 'claw';
+    if (/長兵/.test(br)) return 'spear';
+    if (/血刀/.test(br)) return 'sabre';
+    if (f === 'sect_sword' || /劍/.test(br)) return 'sword';
+    if (/快刀/.test(br)) return 'sabre';
+    return null;
+  }
+  // o: { x, y, z, yaw, r, el, rIdx, last, light }
+  function weaponStrike(fam, o) {
+    const fx = F(); if (!fam || !fx.arc || !o) return;
+    const q = Q(), ri = Math.max(0, Math.min(5, o.rIdx | 0)), el = o.el || 'physical', r = o.r || 3, light = !!o.light;
+    const big = !!o.last || ri >= 3, hdr = 1.1 + ri * .24;
+    const fxv = Math.sin(o.yaw), fzv = Math.cos(o.yaw);
+    const tx = o.x + fxv * r * .85, tz = o.z + fzv * r * .85, g = gy(tx, tz, o.y), y = (o.y != null ? o.y : gy(o.x, o.z)) + 1.05;
+    const tip = { x: tx, y: g, z: tz }, kind = EL_KIND[el] != null ? EL_KIND[el] : 0, rich = q >= 1 && !light;
+    switch (fam) {
+      case 'sword':   // thin bright crescent + a 劍氣 line; higher 階 adds fanned echoes and orbiting blades
+        fx.arc({ x: o.x, y, z: o.z, yaw: o.yaw, r: r * 1.1, angle: 150, tilt: -.3, thick: .15 + ri * .02, element: el, dur: .3, a: 1.4, hdr: hdr * 1.2, ink: .25 });
+        fx.beam({ x0: o.x + fxv * .8, y0: y, z0: o.z + fzv * .8, x1: o.x + fxv * r * (1.5 + ri * .35), y1: y, z1: o.z + fzv * r * (1.5 + ri * .35), w: .3 + ri * .05, element: el, style: 1, dur: .22, a: 1.3, hdr: hdr * 1.3 });
+        if (rich && ri >= 2) for (const t of [-.55, .55]) fx.arc({ x: o.x, y, z: o.z, yaw: o.yaw, r: r * 1.05, angle: 120, tilt: t, thick: .1, element: el, dur: .26, delay: .04, a: 1, hdr, ink: .2 });
+        if (rich && ri >= 3 && big) swordHalo(tip, .9, 2 + ri, el === 'physical' ? 'metal' : el);
+        gpuEmit(tip, 1, 5, el === 'physical' ? 'metal' : el, .8);
+        break;
+      case 'sabre':   // heavy wide crescent + ground crack; impact shake
+        fx.arc({ x: o.x, y: y + .05, z: o.z, yaw: o.yaw, r: r * 1.05, angle: 175, tilt: -.5, thick: .95 + ri * .06, element: el, dur: .46, a: 1.3, hdr, ink: 1, bulge: .55 });
+        if (rich) fx.ring({ x: tx, y: g + .06, z: tz, r: 1.5 + ri * .35, element: el === 'physical' ? 'earth' : el, dur: .45, a: 1.1, hdr });
+        if (rich && ri >= 3 && big) fx.arc({ x: o.x, y: y + .1, z: o.z, yaw: o.yaw, r: r * 1.25, angle: 160, tilt: .5, dir: -1, thick: .7, element: el, dur: .5, delay: .07, a: 1.1, hdr: hdr * 1.1, ink: .9 });
+        if (big) { sw(tip, .16 + ri * .02, .4 + ri * .05, .3); shake(.08 + ri * .04); }
+        gpuEmit(tip, .4, 1, el, .9);
+        break;
+      case 'fist':    // compact shock: flash + shock ring + short pillar; 階 adds echo rings and a square 拳罡 seal
+        fx.glow({ x: tx, y: g + 1, z: tz, r: .9 + ri * .15, element: el, style: 1, dur: .2, a: 1.5, hdr: hdr * 1.4 });
+        fx.ring({ x: tx, y: g + .1, z: tz, r: 1.2 + ri * .4, element: el, dur: .4, a: 1.3, hdr });
+        if (rich) fx.pillar({ x: tx, y: g, z: tz, r: .5 + ri * .08, taper: 1.8, h: 1.2 + ri * .3, style: 2, element: el, dur: .35, a: 1.1, hdr, ink: .5 });
+        if (rich && ri >= 2) fx.ring({ x: tx, y: g + .14, z: tz, r: 2.2 + ri * .5, element: el, dur: .5, delay: .08, a: 1, hdr });
+        if (rich && ri >= 4 && big) fx.circle({ x: tx, y: g + .06, z: tz, r: 3 + ri * .3, element: el, sides: 4, petals: 4, dur: .8, a: 1, hdr, ink: .6 });
+        if (big) { sw({ x: tx, y: g + 1, z: tz }, .2 + ri * .02, .5 + ri * .05, .34); shake(.12 + ri * .05); }
+        gpuEmit(tip, 1, kind, el, .8);
+        break;
+      case 'palm':    // soft broad 掌印 on the ground: wheel of petals + ring; high 階 raises a lotus / light pillar
+        fx.circle({ x: tx, y: g + .06, z: tz, r: 1.4 + ri * .45, element: el, sides: 8, petals: 8, dur: .7, a: 1.1, hdr, ink: .4 });
+        fx.arc({ x: o.x, y, z: o.z, yaw: o.yaw, r: r, angle: 120, tilt: 0, thick: .8, element: el, dur: .38, a: .9, hdr, ink: .5, bulge: .6 });
+        if (rich) fx.ring({ x: tx, y: g + .1, z: tz, r: 2 + ri * .45, element: el, dur: .6, a: 1, hdr });
+        if (rich && ri >= 3) fx.lotus({ x: tx, y: g + .1, z: tz, r: 1.2 + ri * .2, element: el, dur: 1.0, a: 1, hdr: hdr * 1.2 });
+        if (rich && ri >= 4 && big) fx.pillar({ x: tx, y: g, z: tz, r: .8, taper: .7, h: 7, style: 0, element: el, dur: .9, a: 1, hdr: hdr * 1.2 });
+        if (big) sw({ x: tx, y: g + 1, z: tz }, .2, .45, .4);
+        gpuEmit(tip, .5, 3, el, .9);
+        break;
+      case 'spear': { // long needle thrust + spiral; 階 adds a twisting wake
+        const L = r * (1.9 + ri * .3), x1 = o.x + fxv * L, z1 = o.z + fzv * L;
+        fx.beam({ x0: o.x + fxv * .6, y0: y, z0: o.z + fzv * .6, x1, y1: y, z1, w: .22 + ri * .03, element: el, style: 0, sweep: .12, dur: .26, a: 1.4, hdr: hdr * 1.3 });
+        if (rich) fx.beam({ x0: o.x + fxv * .6, y0: y, z0: o.z + fzv * .6, x1, y1: y, z1, w: .7 + ri * .08, element: el, style: 3, sweep: .2, dur: .38, a: .8, hdr, ink: .6 });
+        fx.ring({ x: x1, y: g + 1, z: z1, r: .9 + ri * .2, element: el, dur: .3, a: 1, hdr });
+        gpuEmit({ x: x1, y: g, z: z1 }, 1, 5, el, .7);
+        break;
+      }
+      case 'claw':    // three parallel rakes
+        for (let k = -1; k <= 1; k++) fx.arc({ x: o.x, y: y + k * .22, z: o.z, yaw: o.yaw + k * .06, r: r * 1.05, angle: 120, tilt: -.7 + k * .1, thick: .16, element: el, dur: .3, delay: Math.abs(k) * .03, a: 1.25, hdr, ink: .8 });
+        if (rich && ri >= 2) fx.glow({ x: tx, y: g + 1, z: tz, r: 1.2 + ri * .15, element: el, style: 1, dur: .24, a: 1.2, hdr });
+        gpuEmit(tip, 1, kind, el, .7);
+        break;
+    }
+    // top 階 finishers also get the element's own burst on the target point
+    if (rich && big && ri >= 4) elementBurst(tx, g, tz, el, .5 + ri * .08, ri);
+  }
+
   XX.xvfx = {
     elementBurst, wuxingCounter, swordHalo, meditationPulse, tribulation,
     alchemyFx, forgeFx, gatherFx, farmFx, teleportFx, auraPulse,
-    EL_RGB, EL_SIDES,
+    weaponStrike, weaponFamily, EL_RGB, EL_SIDES,
     version: 'v16-aaa'
   };
 })();

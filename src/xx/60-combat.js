@@ -2015,6 +2015,7 @@ function fxLevelUp(big) {
 }
 function fxBasicSlash(i) {
   const tilt = i === 0 ? -.42 : i === 1 ? .46 : -1.25, B = T.basic;
+  try { const Y = YIS(), V = XX.xvfx; if (V) V.weaponStrike((Y && Y.type === 'sword') ? 'sword' : (Y && Y.type === 'sabre') ? 'sabre' : (Y && Y.type === 'spear') ? 'spear' : 'fist', { x: P.x, y: P.y, z: P.z, yaw: P.yaw, r: B.range, el: 'physical', rIdx: Math.min(5, Math.max(0, ((PL.tier | 0) || 1) - 1)), last: i === 2, light: i !== 2 }); } catch (e) { /* fx */ }
   FX.arc({ x: P.x, y: P.y + (i === 2 ? 1.25 : 1.05), z: P.z, yaw: P.yaw, r: B.range + (i === 2 ? .5 : .15), angle: i === 2 ? 150 : 165, tilt, dir: i === 1 ? -1 : 1, thick: i === 2 ? .7 : .5, sweep: .28, dur: i === 2 ? .42 : .34,
     c1: PAL.physical.c1, c2: PAL.lilac.c2, c3: PAL.lilac.c3, a: 1.05, bulge: .25 });
 }
@@ -2045,6 +2046,7 @@ function fxArcHit(ctx, i, last) {
   const fx = Math.sin(ctx.yaw), fz = Math.cos(ctx.yaw);
   elSparks(P.x + fx * r * .7, y, P.z + fz * r * .7, el, 5 + sk.rarityIdx, 3.5);
   if (isAsc(sk) && last) FX.beam({ x0: P.x + fx, y0: y, z0: P.z + fz, x1: P.x + fx * (r + 4), y1: y, z1: P.z + fz * (r + 4), w: 1.1, element: el, dur: .4, a: 1.2, hdr: rh * 1.2 });
+  try { const V = XX.xvfx, fam = V && V.weaponFamily(sk); if (fam) V.weaponStrike(fam, { x: P.x, y: P.y, z: P.z, yaw: ctx.yaw, r, el, rIdx: sk.rarityIdx, last, light: n > 1 && !last }); } catch (e) { /* fx */ }
 }
 function fxCircleStart(ctx, dur) {
   const sk = ctx.sk, el = sk.element, o = { r: ctx.r, element: el, sides: SIDES[el] || 6, petals: sk.rarityIdx >= 3 ? 12 : 8, dur: dur + .35, a: 1.05 };
@@ -2094,6 +2096,7 @@ function fxDash(d) {
   FX.ring({ x: d.x0, y, z: d.z0, r: 1.6, element: el, dur: .4, a: .8 });
 }
 function fxDashHit(d, i, last, list) {
+  if (last) { try { const V = XX.xvfx, fam = V && V.weaponFamily(d.sk); if (fam) V.weaponStrike(fam, { x: d.x1 - Math.sin(P.yaw) * 2, y: P.y, z: d.z1 - Math.cos(P.yaw) * 2, yaw: P.yaw, r: 2.4, el: d.sk.element, rIdx: d.sk.rarityIdx, last: true }); } catch (e) { /* fx */ } }
   const sk = d.sk, el = sk.element, mx = (d.x0 + d.x1) * .5, mz = (d.z0 + d.z1) * .5, sgn = i % 2 ? -1 : 1;
   const cx = list.length ? list[0].x : mx, cz = list.length ? list[0].z : mz;
   FX.arc({ x: cx, y: P.y + 1.1, z: cz, yaw: d.yaw + sgn * (.9 + i * .5), r: 2.2 + sk.rarityIdx * .15, angle: 200, tilt: sgn * (.5 + .25 * i), dir: sgn, element: el, thick: .5, dur: .36, a: 1.1, inner: .1, sweep: .25 });
