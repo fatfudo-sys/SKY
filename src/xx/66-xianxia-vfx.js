@@ -324,8 +324,17 @@
 
   // ---- Weapon-family strike VFX: 劍 / 刀 / 拳 / 掌 / 槍 / 爪, scaled by 階位 (rIdx 0凡…5仙) and tinted by element ----
   const EL_KIND = { physical: 0, lightning: 0, earth: 1, ice: 2, water: 2, holy_zen: 3, wood: 3, fire: 4, metal: 5, poison_yin: 6 };
+  // explicit overrides for skills whose names/branches carry no weapon cue (id → family; 'burst' = pure element burst)
+  const FAM_BY_ID = {
+    jn_m_03: 'palm', jn_m_05: 'palm', mo_m_02: 'palm', nd_m_02: 'palm',
+    mu_m_01: 'sabre', dm_m_02: 'sabre', cf_m_01: 'brush', cf_m_04: 'brush',
+    wg_m_02: 'whip', ap_m_01: 'whip', yx_m_04: 'tail',
+    wf_m_02: 'burst', wf_m_04: 'burst', wf_m_05: 'burst', ta_m_01: 'burst', ta_m_03: 'burst', ta_m_04: 'burst', ta_m_05: 'burst',
+    dm_m_03: 'burst', ap_m_04: 'burst', ap_m_05: 'burst'
+  };
   function weaponFamily(sk) {
     if (!sk) return 'fist';
+    if (sk.id && FAM_BY_ID[sk.id]) return FAM_BY_ID[sk.id];
     const n = sk.name || '', br = sk.branch || '', f = sk.faction || '';
     if (/拳|錘|撼山|鐵布衫|金剛/.test(n)) return 'fist';
     if (/掌|印|佛手|如來/.test(n)) return 'palm';
@@ -391,6 +400,27 @@
         gpuEmit({ x: x1, y: g, z: z1 }, 1, 5, el, .7);
         break;
       }
+      case 'brush':   // 判官筆 / 戒尺: a precise ink stroke line + seal circle at the point struck
+        fx.beam({ x0: o.x + fxv * .6, y0: y, z0: o.z + fzv * .6, x1: tx + fxv * .8, y1: y - .1, z1: tz + fzv * .8, w: .4 + ri * .06, element: el, style: 1, dur: .3, a: 1.3, hdr, ink: 1 });
+        fx.circle({ x: tx, y: g + .06, z: tz, r: 1.2 + ri * .3, element: el, sides: 4, petals: 4, dur: .6, a: 1, hdr, ink: .8 });
+        if (rich && ri >= 3) fx.circle({ x: tx, y: g + .08, z: tz, r: 2 + ri * .35, element: el, sides: 8, petals: 8, style: 7, rot: 1.2, dur: .8, a: .9, hdr });
+        gpuEmit(tip, 1, 3, el, .7);
+        break;
+      case 'whip':    // 靈鞭 / 毒藤: a wide S-shaped lash (two opposing arcs) and a snap ring at the tip
+        fx.arc({ x: o.x, y, z: o.z, yaw: o.yaw, r: r * 1.15, angle: 200, tilt: -.45, thick: .22, element: el, dur: .4, a: 1.2, hdr, ink: .7, bulge: .7 });
+        fx.arc({ x: o.x, y, z: o.z, yaw: o.yaw, r: r * 1.15, angle: 160, tilt: .45, dir: -1, thick: .16, element: el, dur: .4, delay: .05, a: 1, hdr, ink: .7, bulge: .7 });
+        if (rich) fx.ring({ x: tx, y: g + .9, z: tz, r: .9 + ri * .25, element: el, dur: .3, a: 1.1, hdr });
+        gpuEmit(tip, .8, kind, el, .8);
+        break;
+      case 'tail':    // 青龍尾: a huge low sweep + shockwave
+        fx.arc({ x: o.x, y: y - .2, z: o.z, yaw: o.yaw, r: r * 1.2, angle: 260, tilt: -.15, thick: 1.1 + ri * .05, element: el, dur: .5, a: 1.2, hdr, ink: .9, bulge: .4 });
+        fx.ring({ x: o.x, y: g + .1, z: o.z, r: r * 1.1, element: el, dur: .5, a: 1.1, hdr });
+        sw({ x: o.x, y: g + 1, z: o.z }, .2, .5, .36); shake(.1 + ri * .04);
+        gpuEmit(tip, .5, kind, el, .9);
+        break;
+      case 'burst':   // spell-like melee: element burst on the strike point, sized by 階
+        elementBurst(tx, g, tz, el, .55 + ri * .14, ri);
+        break;
       case 'claw':    // three parallel rakes
         for (let k = -1; k <= 1; k++) fx.arc({ x: o.x, y: y + k * .22, z: o.z, yaw: o.yaw + k * .06, r: r * 1.05, angle: 120, tilt: -.7 + k * .1, thick: .16, element: el, dur: .3, delay: Math.abs(k) * .03, a: 1.25, hdr, ink: .8 });
         if (rich && ri >= 2) fx.glow({ x: tx, y: g + 1, z: tz, r: 1.2 + ri * .15, element: el, style: 1, dur: .24, a: 1.2, hdr });
