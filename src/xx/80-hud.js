@@ -356,7 +356,7 @@ body.touch .xh-sl .ky,body.touch #xhBtns button i{display:none}
 #xhPrompt{position:absolute;left:50%;bottom:calc(126px + env(safe-area-inset-bottom));transform:translate(-50%,8px);padding:6px 20px 7px;font:600 15px/1.3 ${SERIF};letter-spacing:.16em;color:#fff6e2;background:${B_DARK} center/100% 100% no-repeat;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;text-shadow:0 1px 2px #000}
 #xhPrompt.on{opacity:1;transform:translate(-50%,0)}
 #xhHint{position:absolute;left:max(14px,env(safe-area-inset-left));top:44%;max-width:300px;padding:10px 14px 10px 12px;display:flex;gap:10px;align-items:flex-start;font:500 13.5px/1.75 ${SERIF};letter-spacing:.06em;opacity:0;transform:translateX(-16px);transition:opacity .35s,transform .35s;pointer-events:none;border-left:3px solid var(--cin)}
-#xhHint.on{opacity:1;transform:none}#xhHint.on .sk{pointer-events:auto}
+#xhHint.on{opacity:.82;transform:none}#xhHint.on:hover{opacity:1}#xhHint.on .sk{pointer-events:auto}
 #xhHint .xh-seal{font-size:15px;margin-top:3px}
 #xhHint .bd b{display:block;font:700 14px/1.4 ${KAI};letter-spacing:.2em;color:var(--cin)}
 #xhHint .sk{display:inline-block;margin-top:4px;padding:0;font:500 11px/1.4 ${SERIF};color:var(--ink3);background:none;border:0;border-bottom:1px solid currentColor;cursor:pointer;letter-spacing:.1em}
@@ -788,6 +788,13 @@ body.touch #xpPrompt{pointer-events:auto}
 .xh-sl[data-s=melee]::before{content:'近'}.xh-sl[data-s=ranged]::before{content:'遠'}.xh-sl[data-s=buff]::before{content:'副'}
 #vbAtk::after{content:'普';position:absolute;left:-2px;top:-2px;min-width:17px;height:17px;border-radius:9px;text-align:center;font:700 11px/16px serif;color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75)}
 body.touch #xhSB .xh-sl.dg{display:block;right:12px;bottom:112px}
+/* [desktop UI] calmer secondary panels: quest tracker & credit recede until needed; stat badge keeps clear of the minimap */
+@media (min-width:761px){
+  #xhQuest{opacity:.82;max-width:250px;transition:opacity .2s}#xhQuest.pop{opacity:1}
+  #xhHint{max-width:270px;font-size:13px}
+  #gcCredit{opacity:.4!important;font-size:9.5px!important;max-width:42vw!important}
+  .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{left:-6px;top:-7px}
+}
 /* [mobile UI] compact HUD (touch phones): secondary info (quest / zone / 靈石 / 銅錢 / 採集 / credit) folds into the top-left 選單 card */
 #xhQMInfo{display:none}
 @media (max-width:760px),(max-height:520px){
