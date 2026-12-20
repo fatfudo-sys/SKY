@@ -788,6 +788,8 @@ body.touch #xpPrompt{pointer-events:auto}
 .xh-sl[data-s=melee]::before{content:'近'}.xh-sl[data-s=ranged]::before{content:'遠'}.xh-sl[data-s=buff]::before{content:'副'}
 #vbAtk::after{content:'普';position:absolute;left:-2px;top:-2px;min-width:17px;height:17px;border-radius:9px;text-align:center;font:700 11px/16px serif;color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75)}
 body.touch #xhSB .xh-sl.dg{display:block;right:12px;bottom:112px}
+body.xh-modal #gcCredit,body[data-xs=title] #gcCredit{display:none!important}
+body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
 /* [desktop UI] calmer secondary panels: quest tracker & credit recede until needed; stat badge keeps clear of the minimap */
 @media (min-width:761px){
   #xhQuest{opacity:.82;max-width:250px;transition:opacity .2s}#xhQuest.pop{opacity:1}
