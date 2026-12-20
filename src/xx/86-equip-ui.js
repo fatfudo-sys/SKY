@@ -98,7 +98,7 @@ const CSS = `
 #xxEq .it .eqd{position:absolute;left:2px;top:2px;padding:0 3px;font-size:9px;line-height:13px;background:#a8322a;color:#fff;border-radius:3px}
 #xxEq .none{grid-column:1/-1;text-align:center;color:#8a7458;padding:20px 0}
 @media (max-width:560px){
-  #xxEq .eq{border-radius:0;border:0}
+  #xxEq .eq{border-radius:0;border:0;height:100vh;height:100dvh}
   #xxEq .top{padding:2px 8px 6px;gap:4px}
   #xxEq .sl{width:54px;height:54px}#xxEq .sl .c{font-size:19px}#xxEq .sl .n{font-size:9px;max-width:50px}
   #xxEq .col{gap:6px}#xxEq .fig{min-height:250px}#xxEq .fig svg{height:190px}
