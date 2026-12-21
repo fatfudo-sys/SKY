@@ -469,6 +469,7 @@ function gearMods() {
     if (it.critDmg) MODS.critDmg = (MODS.critDmg || 0) + it.critDmg;
     if (it.mods) for (const q in it.mods) MODS[q] = (MODS[q] || 0) + it.mods[q];   // [equip v3] element passives + affixes
   }
+  try { if (XX.gearGen && XX.gearGen.setMods) { const sm = XX.gearGen.setMods(slots.map(g => g && ITEMS[g.id])); for (const q in sm) MODS[q] = (MODS[q] || 0) + sm[q]; } } catch (e) { XX.logErr('townLife.setMods', e); }   // [equip v6] 套裝
   for (const k in ST.buffs) { const m = BUFFS[k] && BUFFS[k].mods; if (m) for (const q in m) MODS[q] = (MODS[q] || 0) + m[q]; }
   return MODS;
 }

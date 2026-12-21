@@ -47,6 +47,36 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 const pickW = (R, arr, wf) => { let tot = 0; for (const x of arr) tot += Math.max(0, wf(x)); if (tot <= 0) return arr[Math.floor(R() * arr.length)]; let r = R() * tot; for (const x of arr) { r -= Math.max(0, wf(x)); if (r <= 0) return x; } return arr[arr.length - 1]; };
 const pick = (R, arr) => arr[Math.floor(R() * arr.length) % arr.length];
 
+// ---- [equip v6] 套裝：same 品階 + same first element (or none) ------------------------------------------------------
+// lines active for n pieces: 2 → 1, 3 → 2, 4 → 5, then +1 per piece (SET_LINES); values × SET_K[grade]
+const SET_LINES = n => n < 2 ? 0 : n === 2 ? 1 : n === 3 ? 2 : n + 1;
+const SET_K = [1, 1.6, 2.5, 3.6, 5];
+const SET_NAME = { metal: '庚金', wood: '青木', water: '玄水', fire: '離火', earth: '厚土', ice: '寒冰', lightning: '紫雷', wind: '御風', poison_yin: '幽冥', holy_zen: '梵聖', none: '無相' };
+const SET_THEME = {
+  metal: [['crit', 3], ['critDmg', 15], ['pen', 8]], wood: [['hpRegen', 10], ['heal', 6], ['hp', 6]], water: [['mpRegen', 12], ['mp', 8], ['cdr', 3]],
+  fire: [['atk', 4], ['dmgDot', 10], ['dmg', 4]], earth: [['def', 6], ['shield', 6], ['dr', 2]], ice: [['statusChance', 4], ['statusMul', 8], ['dr', 2]],
+  lightning: [['atkSpd', 4], ['dmgSpell', 6], ['move', 3]], wind: [['move', 4], ['dodge', 3], ['atkSpd', 3]], poison_yin: [['lifesteal', 1.5], ['dmgDot', 10], ['statusChance', 3]],
+  holy_zen: [['heal', 6], ['statusRes', 10], ['hpRegen', 8]], none: [['allStat', 2], ['dmg', 3], ['def', 4]]
+};
+const SET_GEN = [['hp', 6], ['dmg', 4], ['def', 5], ['crit', 2], ['exp', 4], ['cdr', 3], ['allStat', 2], ['critDmg', 10], ['lifesteal', 1], ['dr', 2], ['mp', 6]];
+function setPool(el) { const t = SET_THEME[el] || SET_THEME.none, has = new Set(t.map(x => x[0])), g = SET_GEN.filter(x => !has.has(x[0])); return [t[0], g[0], t[1], g[1], t[2]].concat(g.slice(2)); }
+// sets(items) → [{ key, name, g, el, n, lines: [{ m, v, on, need }] }] (all lines up to the next threshold; on = active)
+function sets(items) {
+  const G = {};
+  for (const it of items || []) { if (!it || !it.gen) continue; const el = (it.els && it.els[0]) || 'none', k = it.grade + ':' + el; (G[k] = G[k] || { key: k, g: it.grade, el, n: 0 }).n++; }
+  const out = [];
+  for (const k in G) {
+    const s = G[k]; if (s.n < 2) continue;
+    const pool = setPool(s.el), act = SET_LINES(s.n), nxt = SET_LINES(s.n + 1), kk = SET_K[s.g] || 1;
+    s.name = SET_NAME[s.el] + '・' + GRADES[s.g].n; s.col = GRADES[s.g].col;
+    s.lines = pool.slice(0, Math.min(pool.length, Math.max(act, nxt))).map((x, i) => ({ m: x[0], v: fmt(x[1] * kk), on: i < act, need: needFor(i + 1) }));
+    out.push(s);
+  }
+  return out.sort((a, b) => b.n - a.n || b.g - a.g);
+}
+function needFor(lines) { for (let n = 2; n < 40; n++) if (SET_LINES(n) >= lines) return n; return 99; }
+function setMods(items) { const m = {}; for (const s of sets(items)) for (const l of s.lines) if (l.on) m[l.m] = fmt((m[l.m] || 0) + l.v); return m; }
+
 // ---- roll ------------------------------------------------------------------------------------------------------
 // opts: { seed, source, cat, base (index | name), grade, qual, els, af, minGrade, maxGrade, lv (enemy / player level → cap),
 //         heir (true: force a 傳世器 if one is free), owned: { 'cat.i': 1 } (傳世器 already in this save) }
@@ -102,13 +132,25 @@ function roll(opts) {
   }
   return { cat, b: b.i, g, q, els, af, seed, up: 0, src };
 }
+// [equip v6] the affix count is fixed by grade (凡 0 · 黃 1 · 玄 2 · 地 3 · 天 4): older instances are trimmed / topped up
+// deterministically from their seed, so a refined-up grade gains its new lines too
+function fitAf(spec) {
+  const g = Math.max(0, Math.min(NG - 1, spec.g | 0)), want = DBG.affix_count[g][0];
+  const af = (spec.af || []).filter(i => AFFIXES[i]).slice(0, want); if (af.length >= want) return af;
+  const R = rng(((spec.seed >>> 0) ^ 0xAF1A5EED) >>> 0), key = i => AFFIXES[i][1] + ':' + Object.keys(AFFIXES[i][2])[0];
+  const ok = AFFIXES.map((a, i) => i).filter(i => AFFIXES[i][1] !== 'leg' || g >= 3);
+  while (af.length < want) { const free = ok.filter(i => !af.includes(i) && !af.some(j => key(j) === key(i))); if (!free.length) break; af.push(free[Math.floor(R() * free.length) % free.length]); }
+  return af;
+}
+// per-affix roll fraction 0…1 from the item seed (stable: old saves keep their rolls)
+function rollF(seed, i, m) { let h = ((seed >>> 0) ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0; for (let k = 0; k < m.length; k++) h = Math.imul(h ^ m.charCodeAt(k), 0x01000193) >>> 0; return rng(h)(); }
 function fmt(n) { return Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
 // ---- make: derive the ITEMS entry for a spec (pure) -------------------------------------------------------------
 function make(spec) {
   const C = CATS[spec.cat], B = BASE_TAB[spec.cat] && BASE_TAB[spec.cat][spec.b]; if (!C || !B) return null;
   const G = GRADES[spec.g] || GRADES[0], Q = QUALS[spec.q] || QUALS[1], els = (spec.els || []).filter(e => ELS[e]);
   const k = G.mult * Q.mult * (1 + .08 * (spec.up | 0));
-  const it = { kind: 'gear', slot: C.slot, gen: true, cat: spec.cat, grade: spec.g, qual: spec.q, els: els.slice(), heir: !!B.heir, fam: B.fam, base: B.n, short: B.n, af: (spec.af || []).slice() };
+  const it = { kind: 'gear', slot: C.slot, gen: true, cat: spec.cat, grade: spec.g, qual: spec.q, els: els.slice(), heir: !!B.heir, fam: B.fam, base: B.n, short: B.n, af: fitAf(spec) };
   for (const s in C.base) {
     const pct = s === 'move' || s === 'dodge' || s === 'crit' || s === 'cdr' || s === 'critDmg';
     const v = C.base[s] * (pct ? 1 + (k - 1) * .3 : k);
@@ -118,7 +160,15 @@ function make(spec) {
   const mods = {}, add = (m, v) => { mods[m] = fmt((mods[m] || 0) + v); };
   const pk = els.length === 2 ? pairKind(els[0], els[1]) : '';
   for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w) * (pk === 'sheng' ? 1.1 : 1)); }
-  for (const i of it.af) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
+  // [equip v6] Diablo-style rolls: every affix rolls its own value in 60–140 % of its grade / quality base (deterministic per seed)
+  it.lines = [];
+  for (let j = 0; j < it.af.length; j++) {
+    const i = it.af[j], a = AFFIXES[i]; if (!a) continue;
+    for (const m in a[2]) {
+      const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1), f = rollF(spec.seed, i, m), v = fmt(base * (.6 + .8 * f));
+      add(m, v); it.lines.push({ n: a[0].replace(/的$/, ''), m, v, lo: fmt(base * .6), hi: fmt(base * 1.4), f, leg: a[1] === 'leg' });
+    }
+  }
   // [equip v4] 開光：器靈 — a named spirit whose passive grows with its level (spec.sp = { n, k, lv, xp })
   if (spec.sp && SPIRITS[spec.sp.k]) { const S = SPIRITS[spec.sp.k], lv = Math.max(1, Math.min(SPIRIT_MAX, spec.sp.lv | 0)); add(S[1], S[2] * lv); it.spirit = { n: spec.sp.n, label: S[0], lv, mod: S[1], val: fmt(S[2] * lv) }; }
   it.mods = mods;
@@ -167,7 +217,7 @@ function dropFor(source, opts) {
 
 const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts || {}, { seed })); };
 Object.assign(API, {
-  roll, make, dropFor, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
+  roll, make, dropFor, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
   SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }

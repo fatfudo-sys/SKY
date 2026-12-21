@@ -46,8 +46,32 @@ function statLines(it) {
   if (it.critDmg) o.push('暴傷 +' + it.critDmg + '%');
   if (it.move) o.push('移速 +' + it.move + '%');
   if (it.dodge) o.push('閃避 +' + it.dodge + '%');
-  if (it.mods) for (const k in it.mods) o.push((MOD_N[k] || k) + ' ' + (it.mods[k] > 0 ? '+' : '') + it.mods[k] + (k === 'shield' ? '' : '%'));
+  if (it.mods) {                                   // [equip v6] affix lines are shown on their own (afxHTML); the rest = element / 器靈
+    const rest = Object.assign({}, it.mods); for (const l of it.lines || []) rest[l.m] = r1((rest[l.m] || 0) - l.v);
+    for (const k in rest) if (Math.abs(rest[k]) > .05) o.push((MOD_N[k] || k) + ' ' + (rest[k] > 0 ? '+' : '') + rest[k] + (k === 'shield' ? '' : '%'));
+  }
   return o;
+}
+// [equip v6] Diablo-style affix lines (value + roll range; ★ = top 10 % roll) and the 套裝 this piece belongs to
+const pctU = m => m === 'shield' ? '' : '%';
+function afxHTML(it) {
+  if (!it || !it.lines || !it.lines.length) return '';
+  const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v), rg = l => l.lo < 0 ? Math.abs(l.lo) + '–' + Math.abs(l.hi) : l.lo + '–' + l.hi, grp = [];
+  for (const l of it.lines) { const g = grp[grp.length - 1]; if (g && g.n === l.n) g.ls.push(l); else grp.push({ n: l.n, leg: l.leg, ls: [l] }); }   // one affix = one line
+  return '<div class="afx">' + grp.map(g => '<i class="' + (g.leg ? 'lg' : 'af') + '">' + esc(g.n) + '：' + g.ls.map(l => esc(MOD_N[l.m] || l.m) + ' ' + sg(l.v) + pctU(l.m) +
+    '<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>').join('、') + '</i>').join('') + '</div>';
+}
+function wornItems() { const g = TL.gear ? TL.gear() : {}; return Object.keys(g).map(k => g[k] && ITEMS[g[k].id]).filter(Boolean); }
+function setHTML(it, all) {
+  const G = XX.gearGen; if (!G || !G.sets) return '';
+  let list = G.sets(wornItems());
+  if (it) { if (!it.gen) return ''; const el = (it.els && it.els[0]) || 'none', key = it.grade + ':' + el; list = list.filter(s => s.key === key);
+    if (!list.length) return '<div class="set"><em>' + esc(G.SET_NAME[el] + '・' + G.GRADES[it.grade].n) + '套</em><small>（同品階同屬性 2 件起生效）</small></div>'; }
+  if (!it && !all) return list.map(s => '<div class="set"><em style="color:' + s.col + '">' + esc(s.name) + '套 ' + s.n + ' 件</em>' +
+    s.lines.filter(l => l.on).map(l => esc(MOD_N[l.m] || l.m) + ' +' + l.v + pctU(l.m)).join('・') + '</div>').join('');
+  if (!list.length) return all ? '<div class="set"><small>套裝：同品階、同屬性的裝備 2 件起生效（2 件 1 條・3 件 2 條・4 件 5 條，其後每件 +1 條）</small></div>' : '';
+  return list.map(s => '<div class="set"><em style="color:' + s.col + '">' + esc(s.name) + '套</em>（' + s.n + ' 件）' +
+    s.lines.map(l => '<i class="' + (l.on ? 'on' : 'off') + '">' + (l.on ? '' : '〔' + l.need + ' 件〕') + esc(MOD_N[l.m] || l.m) + ' +' + l.v + pctU(l.m) + '</i>').join('') + '</div>').join('');
 }
 // [equip v5] numeric stat vector (label → value, unit) for comparisons
 function statVec(it) {
@@ -120,7 +144,7 @@ const CSS = `
 #xxEq .fig svg{height:250px;width:auto;filter:drop-shadow(0 6px 10px rgba(60,40,20,.35))}
 #xxEq .fig .nm{font:700 17px/1.3 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;margin-top:4px}
 #xxEq .fig .rl{font-size:12px;color:#7a5a2a;letter-spacing:.12em}
-#xxEq .dt{margin:6px 16px 0;min-height:70px;padding:8px 12px;border-top:1px solid rgba(110,84,40,.35);border-bottom:1px solid rgba(110,84,40,.35);display:flex;gap:12px;align-items:center}
+#xxEq .dt{margin:6px 16px 0;min-height:70px;max-height:170px;overflow-y:auto;padding:8px 12px;border-top:1px solid rgba(110,84,40,.35);border-bottom:1px solid rgba(110,84,40,.35);display:flex;gap:12px;align-items:flex-start}
 #xxEq .dt .tx{flex:1;font-size:13px;line-height:1.55}
 #xxEq .dt .tx b{font-size:15px;color:#7a2a20}
 #xxEq .dt .tx i{font-style:normal;color:#2f6a4a;margin-right:10px}
@@ -158,6 +182,13 @@ const CSS = `
 #xxEq .cmp .up,#xxEqTip .cmp .up{color:#2f8a4a}#xxEq .cmp .dn,#xxEqTip .cmp .dn{color:#b23a28}
 #xxEqTip{position:fixed;z-index:61;pointer-events:none;max-width:280px;padding:9px 12px;border-radius:6px;background:rgba(24,18,12,.95);border:1px solid var(--gc,#8a6a32);box-shadow:0 8px 24px rgba(0,0,0,.5);color:#efe4cc;font:12px/1.55 "Noto Serif TC","Songti TC",serif;display:none}
 #xxEqTip.on{display:block}
+#xxEqTip .afx i,#xxEq .afx i{display:block;font-style:normal;color:#7fb5ff}#xxEqTip .afx i.lg,#xxEq .afx i.lg{color:#f0a050}
+#xxEq .afx i{color:#2f5fae}#xxEq .afx i.lg{color:#b8621c}#xxEqTip .afx small,#xxEq .afx small{opacity:.7;margin-left:2px}
+#xxEqTip .set,#xxEq .set{margin-top:4px;padding-top:3px;border-top:1px dashed rgba(201,163,82,.45)}
+#xxEqTip .set em,#xxEq .set em{font-style:normal;font-weight:700;margin-right:4px}#xxEqTip .set i,#xxEq .set i{display:block;font-style:normal}
+#xxEqTip .set i.on{color:#9fe0a0}#xxEqTip .set i.off{color:#8a7f6a}#xxEq .set i.on{color:#2f7a3a}#xxEq .set i.off{color:#9a8f7a}
+#xxEq .pw .sets{font:12px/1.45 "Noto Serif TC",serif;letter-spacing:0;color:#4a3a26;text-shadow:none;max-width:560px;margin:2px auto 0;text-align:left}
+#xxEq .pw .sets .set{margin:1px 0 0;padding:1px 8px;border-top:0;background:rgba(251,243,228,.82);border-radius:4px;display:block;text-align:center}
 #xxEqTip b{display:block;font-size:14px;color:var(--gc,#f3dfb0);margin-bottom:2px}
 #xxEqTip .ds{color:#bfb29a}#xxEqTip i{font-style:normal;color:#9fe0b4;margin-right:8px;display:inline-block}
 #xxEqTip .sp{color:#9fe0b4}#xxEqTip .cmp{display:block;margin-top:4px;border-top:1px solid rgba(255,255,255,.12);padding-top:4px}
@@ -220,7 +251,7 @@ function ensure() {
     tip.style.setProperty('--gc', it.gen ? GRADE_COL[it.grade] : '#c9a352');
     const sl = statLines(it), worn = (() => { const gs = TL.gearSlotOf(it), g = TL.gear ? TL.gear() : {}; return gs && g[gs] && g[gs].id === id; })();
     tip.innerHTML = '<b>' + esc(nameOf(id)) + '</b>' + (it.spirit ? '<div class="sp">器靈「' + esc(it.spirit.n) + '」' + esc(it.spirit.label) + ' Lv' + it.spirit.lv + '</div>' : '') +
-      (sl.length ? '<div>' + sl.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<div class="ds">' + esc(it.desc || '') + '</div>' +
+      (sl.length ? '<div>' + sl.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + afxHTML(it) + setHTML(it) + '<div class="ds">' + esc(it.desc || '') + '</div>' +
       (worn ? '<div class="ds">（裝備中）</div>' : cmpHTML(id));
     tip.classList.add('on'); placeTip(e);
   });
@@ -250,7 +281,7 @@ function detailHTML() {
   if (sel && sel.slot) {
     const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equippedId(sel.slot), it = id && ITEMS[id];
     if (it) {
-      h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
+      h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + afxHTML(it) + setHTML(it) + '<br>' + esc(it.desc || '');
       if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
     } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
     else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
@@ -291,7 +322,7 @@ function render() {
   const coins = TL.coins ? TL.coins() : 0, stones = PL ? PL.stones | 0 : 0;
   el.querySelector('.cur').textContent = '銅錢 ' + coins + ' 文　靈石 ' + stones;
   lastPow = power();
-  el.querySelector('.pw').innerHTML = '戰力：<b>' + lastPow.toLocaleString() + '</b>';
+  el.querySelector('.pw').innerHTML = '戰力：<b>' + lastPow.toLocaleString() + '</b>' + '<div class="sets">' + setHTML(null, false) + '</div>';
   el.querySelector('.L').innerHTML = LEFT.map(slotHTML).join('');
   el.querySelector('.R').innerHTML = RIGHT.map(slotHTML).join('');
   const robe = equippedId('body'), robeCol = robe && ITEMS[robe] && ITEMS[robe].element ? elCol(ITEMS[robe].element) || '#e9e2d0' : '#e9e2d0';
