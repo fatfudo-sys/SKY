@@ -354,7 +354,11 @@
   // o: { x, y, z, yaw, r, el, rIdx, last, light }
   function weaponStrike(fam, o) {
     const fx = F(); if (!fam || !fx.arc || !o) return;
-    const q = Q(), ri = Math.max(0, Math.min(5, o.rIdx | 0)), el = o.el || 'physical', r = o.r || 3, light = !!o.light;
+    const q = Q(), r = o.r || 3, light = !!o.light;
+    // [equip phase 3] the equipped weapon's VFX tier (L0–L5), elements and affixes ride on every player strike
+    const gs = o.gear === false ? null : gearState(), tier = gs ? Math.max(0, gs.tier - (q === 0 ? 1 : 0)) : 0;
+    const ri = Math.max(0, Math.min(5, Math.max(o.rIdx | 0, TIER_RI[tier]))), el0 = o.el && o.el !== 'physical' ? o.el : (gs && gs.els[0]) || o.el || 'physical';
+    const el = el0 === 'wind' ? 'wood' : el0;
     const big = !!o.last || ri >= 3, hdr = 1.1 + ri * .24;
     const fxv = Math.sin(o.yaw), fzv = Math.cos(o.yaw);
     const tx = o.x + fxv * r * .85, tz = o.z + fzv * r * .85, g = gy(tx, tz, o.y), y = (o.y != null ? o.y : gy(o.x, o.z)) + 1.05;
@@ -429,12 +433,110 @@
     }
     // top 階 finishers also get the element's own burst on the target point
     if (rich && big && ri >= 4) elementBurst(tx, g, tz, el, .5 + ri * .08, ri);
+    if (gs && tier >= 1) gearLayers(o, tier, gs, { x: tx, y: g, z: tz }, y, fxv, fzv, r, big, q);
   }
+
+  // =====================================================================================================
+  // [equip phase 3] gear VFX tiers (docs/EQUIP_EXPANSION.md §5): L1 coloured trail + sparks · L2 double trail + small burst ·
+  // L3 afterimages + ground array on finishers · L4 energy trail + element burst + screen shockwave · L5 heavenly sign + name.
+  // Dual elements braid two trails (primary colour on the trail, secondary on the sparks). Affixes add one small cue each.
+  // =====================================================================================================
+  const TIER_RI = [0, 0, 1, 2, 3, 4];
+  const WIND = { c1: [.92, 1, .97], c2: [.45, .9, .75], c3: [.75, 1, .9] };
+  const fxEl = e => e === 'wind' ? WIND : { element: e || 'physical' };
+  const gpuEl = e => e === 'wind' ? 'wood' : (e || 'physical');
+  const sparkEl = e => e === 'wind' ? 'wood' : (e || 'physical');
+  const hex3 = h => { const n = parseInt(String(h || '#ffffff').slice(1), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+  let GEARC = null;
+  function gearState() {
+    if (GEARC) return GEARC;
+    const none = { tier: 0, els: [], afx: [], name: '', id: '' };
+    try {
+      const TL = XX.townLife, g = TL && TL.gear && TL.gear(), b = g && g.blade, it = b && TL.items[b.id];
+      if (!it) return (GEARC = none);
+      if (it.gen) {
+        const AF = XX.gearGen ? XX.gearGen.AFFIXES : [];
+        GEARC = { tier: it.vfx | 0, els: (it.els || []).slice(), afx: (it.af || []).map(i => AF[i] && AF[i][0]).filter(Boolean), name: it.name, plain: it.plain, heir: !!it.heir, id: b.id, col: it.color };
+      } else {     // fixed gear: tier from the 品 in its description, element from the item
+        const m = /(凡|靈|黃|玄|地|天)品/.exec(it.desc || ''), gi = m ? '凡靈黃玄地天'.indexOf(m[1]) : 0;
+        GEARC = { tier: [0, 1, 1, 2, 3, 4][gi] || 0, els: it.element && it.element !== 'physical' ? [it.element] : [], afx: [], name: it.name, id: b.id };
+      }
+    } catch (e) { GEARC = none; }
+    return GEARC;
+  }
+  if (typeof XX.on === 'function') { XX.on('equipChanged', () => { GEARC = null; }); XX.on('bagChanged', () => { GEARC = null; }); }
+  let nameT = -99;
+  const AFX = {   // affix name → small cue at the strike point (big = finisher)
+    '嚐血的': (fx, t, big) => fx.glow({ x: t.x, y: t.y + 1, z: t.z, r: big ? 1.3 : .9, style: 2, dur: .45, a: .9, c1: [1, .5, .5], c2: [.75, .05, .08], c3: [.35, 0, .02] }),
+    '驚雷的': (fx, t) => { if (Math.random() < .25) fx.beam({ x0: t.x + (Math.random() - .5) * 2, y0: t.y + 14, z0: t.z + (Math.random() - .5) * 2, x1: t.x, y1: t.y + .1, z1: t.z, w: 1.1, element: 'lightning', style: 1, dur: .26, a: 1.4, hdr: 2 }); },
+    '萬劍的': (fx, t, big) => { if (big) swordHalo(t, .8, 5, 'metal'); },
+    '焚天的': (fx, t, big) => { if (big) fx.circle({ x: t.x, y: t.y + .05, z: t.z, r: 2.4, element: 'fire', sides: 5, petals: 10, style: 7, rot: 2, dur: .9, a: 1 }); },
+    '凝霜的': (fx, t) => fx.circle({ x: t.x, y: t.y + .05, z: t.z, r: 1.4, element: 'ice', sides: 6, petals: 6, dur: .6, a: .8 }),
+    '破甲的': (fx, t) => { if (fx.sparks) fx.sparks(t.x, t.y + 1, t.z, 'metal', 10, 6); },
+    '葬魂的': (fx, t, big) => { if (big) fx.pillar({ x: t.x, y: t.y, z: t.z, r: .5, taper: 1.6, h: 3, style: 3, element: 'poison_yin', twist: 2, dur: .9, a: .9, ink: .8 }); },
+    '誅邪的': (fx, t, big) => { if (big) fx.ring({ x: t.x, y: t.y + .1, z: t.z, r: 3, element: 'holy_zen', dur: .5, a: 1.1, hdr: 1.6 }); },
+    '疾風的': (fx, t) => fx.ring({ x: t.x, y: t.y + 1, z: t.z, r: 1.1, c1: WIND.c1, c2: WIND.c2, c3: WIND.c3, dur: .25, a: .8 }),
+    '太古的': (fx, t, big) => { if (big) fx.ring({ x: t.x, y: t.y + .08, z: t.z, r: 4.2, element: 'earth', dur: .6, a: 1, hdr: 1.3 }); },
+    '狂怒的': (fx, t) => fx.glow({ x: t.x, y: t.y + 1, z: t.z, r: .8, element: 'fire', style: 1, dur: .2, a: 1.2 }),
+    '回春的': (fx, t, big) => { if (big) fx.circle({ follow: P(), r: 1.2, element: 'wood', sides: 5, petals: 8, dur: .8, a: .7 }); }
+  };
+  function gearLayers(o, tier, gs, tip, y, fxv, fzv, r, big, q) {
+    const fx = F(); if (!fx.arc) return;
+    const e1 = gs.els[0] || (o.el && o.el !== 'physical' ? o.el : 'physical'), e2 = gs.els[1] || null, hdr = 1.1 + tier * .22;
+    const arc = (e, d, tilt, k) => fx.arc(Object.assign({ x: o.x, y, z: o.z, yaw: o.yaw, r: r * (1.04 + d * .4), angle: 150, tilt, dir: d > .05 ? -1 : 1, thick: .12 + tier * .02, sweep: .3, dur: .32, delay: d, a: k, hdr, ink: .2 }, fxEl(e)));
+    // L1: coloured trail + sparks (dual: braided second trail, sparks in the secondary colour)
+    arc(e1, 0, -.35, .95);
+    if (e2) arc(e2, .05, .35, .9);
+    if (fx.sparks) fx.sparks(tip.x, tip.y + 1, tip.z, sparkEl(e2 || e1), 3 + tier * 2, 3.5 + tier * .4);
+    // L2: second trail + small burst at the tip; shock ring on finishers
+    if (tier >= 2) {
+      fx.glow(Object.assign({ x: tip.x, y: tip.y + 1, z: tip.z, r: .7 + tier * .12, style: 1, dur: .22, a: 1.1, hdr }, fxEl(e1)));
+      if (big) fx.ring(Object.assign({ x: tip.x, y: tip.y + .08, z: tip.z, r: 1.4 + tier * .3, dur: .4, a: 1, hdr }, fxEl(e2 || e1)));
+    }
+    // L3: afterimages; finisher ground array
+    if (tier >= 3 && q >= 1) {
+      arc(e1, .08, -.2, .6); arc(e2 || e1, .14, .15, .4);
+      if (big) fx.circle(Object.assign({ x: tip.x, y: tip.y + .05, z: tip.z, r: 2 + tier * .3, sides: 6, petals: 8, style: 7, rot: 1.4, dur: .8, a: .9, hdr }, fxEl(e1)));
+      gpuEmit(tip, 1, 0, gpuEl(e1), .7);
+    }
+    // L4: energy trail + element burst + screen shockwave
+    if (tier >= 4 && q >= 1) {
+      const L = r * 2.2;
+      fx.beam(Object.assign({ x0: o.x + fxv * .6, y0: y, z0: o.z + fzv * .6, x1: o.x + fxv * L, y1: y, z1: o.z + fzv * L, w: .5, style: 1, sweep: .15, dur: .3, a: 1.1, hdr: hdr * 1.2 }, fxEl(e1)));
+      if (big) { elementBurst(tip.x, tip.y, tip.z, gpuEl(e1), .55, tier); sw({ x: tip.x, y: tip.y + 1, z: tip.z }, .22, .55, .36); shake(.18); }
+    }
+    // L5: heavenly sign + the weapon's name (once per 8 s)
+    if (tier >= 5 && big && q >= 1) {
+      fx.pillar(Object.assign({ x: tip.x, y: tip.y, z: tip.z, r: .9, taper: .6, h: 14, style: 0, dur: 1.1, a: 1.1, hdr: hdr * 1.4 }, fxEl(e1)));
+      if (gs.heir || (gs.afx && gs.afx.indexOf('萬劍的') < 0)) swordHalo(tip, 1.0, 6, gs.els[0] === 'wind' ? 'wood' : gs.els[0] || 'metal');
+      if (XX.time - nameT > 8) { nameT = XX.time; try { if (XX.ui && XX.ui.floatText) XX.ui.floatText(tip.x, tip.y + 3, tip.z, gs.plain || gs.name, gs.col || '#f4d47a', 1.3); } catch (e) { /* hud */ } }
+    }
+    // affix cues
+    for (const a of gs.afx || []) { const f = AFX[a]; if (f) { try { f(fx, tip, big); } catch (e) { /* fx */ } } }
+  }
+
+  // ---- idle aura (gearAura): L2 weapon glow · L3 + ground halo and motes · L4 + body aura · L5 + sky mood (high quality only) ----
+  let auraN = 0;
+  function gearAura() {
+    const fx = F(), pl = P(); if (!fx.glow || !pl) return;
+    if (XX.state !== 'play' && XX.state !== 'menu') return;
+    const gs = gearState(), q = Q(), tier = Math.max(0, gs.tier - (q === 0 ? 1 : 0)); if (tier < 2) return;
+    auraN++;
+    const e = gs.els.length === 2 && auraN % 2 ? gs.els[1] : (gs.els[0] || 'holy_zen');
+    fx.glow(Object.assign({ follow: pl, oy: 1.0, r: .35 + tier * .08, style: 1, steady: 1, dur: .75, a: .45 + tier * .06 }, fxEl(e)));
+    if (tier >= 3) {
+      if (auraN % 2 === 0) fx.circle(Object.assign({ follow: pl, oy: .04, r: 1.1 + tier * .1, sides: 6, petals: 6, dur: 1.1, a: .32 }, fxEl(e)));
+      if (auraN % 3 === 0) gpuEmit({ x: pl.x, y: pl.y, z: pl.z }, 1.1, 0, gpuEl(e), .6);
+    }
+    if (tier >= 4 && auraN % 2 === 1) fx.pillar(Object.assign({ follow: pl, r: .75, taper: .9, h: 2.3, style: 1, dur: 1.0, a: .22 }, fxEl(e)));
+    if (tier >= 5 && q >= 2 && auraN % 12 === 1) mood(hex3((XX.gearGen && XX.gearGen.ELS[gs.els[0]] || {}).col || '#f4d47a'), .14, 6.5);
+  }
+  setInterval(() => { try { gearAura(); } catch (e) { /* fx */ } }, 500);
 
   XX.xvfx = {
     elementBurst, wuxingCounter, swordHalo, meditationPulse, tribulation,
     alchemyFx, forgeFx, gatherFx, farmFx, teleportFx, auraPulse,
-    weaponStrike, weaponFamily, EL_RGB, EL_SIDES,
+    weaponStrike, weaponFamily, gearState: () => gearState(), gearAura, EL_RGB, EL_SIDES,
     version: 'v16-aaa'
   };
 })();
