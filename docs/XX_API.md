@@ -1151,3 +1151,11 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 - 戰鬥掛鉤 `C.profHook(sk) → {mult, cd, cost, range, chance, dur}`（分數），套用於 computeHit / skillInfo / skillCd / skillCost / skillRange / buffDur / 異狀機率；冷卻上限 −50%、消耗 −60%。
 - API：`skill(id)`、`branch(fac)`、`total()` → `{lv, x, need, k}`；`gain(id, n)`、`lines(id)`、`skillBonus/branchBonus/totalAtk/weaponLv/weaponBonus`。事件 `skillProf(id)`。
 - 技能書：門派標題旁顯示體系熟練條（兵器百解另顯示劍/刀/拳/棍等級）、各欄標題顯示已裝備技能熟練、右上總熟練、詳情頁熟練條與加成。
+
+## XX.spar — 切磋與比試（97-spar.js）
+
+- **青竹武館**（鎮上）：秦師父門下 阿翠（小師妹・易）、石磊（二師兄・中）、柳青（三師姐・難）、秦岳（大師兄・極），各有專屬招式。對話「申請切磋」→ 在武館院中（場地 r≈6）交手；對戰期間木人樁撤下（85 dojoTick 檢查 `XX.spar.busy()`）。
+- **雲夢宗**：新增 方遠（外門師兄）、白芷（內門師姐）、衛玄（傳功長老）；既有 趙小安、蘇清荷、周執事、林岫、墨長老、玄松長老 的對話自動加上「申請比試」。比試傳送到比武台（route.life.startCustomRing）。
+- 對手強度 = 玩家 P × rel（易 <.95、中 <1.1、難 <1.25、極 <1.45、宗師）。
+- 勝利獎勵（依難度）：修為（鎮上算差事，凡人也可升級）、銅錢／靈石、材料（洗煉砂、玄鐵、器靈石、靈精魄）、丹藥、機率裝備（gearGen.dropFor elite／boss）。同一對手 10 分鐘內再勝只給 30% 修為。
+- 存檔鍵 `spar` `{ cd: {id: ms}, w: {id: 勝場} }`。事件 `sparStart / sparWin / sparLose`。API：`busy()`、`start(id)`、`dialog(id)`、`town`、`sect`、`sectExt`。
