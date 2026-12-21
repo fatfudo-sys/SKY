@@ -417,6 +417,9 @@ body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-
 /* ---- title ---- */
 #xhTitle{position:fixed;inset:0;z-index:18;color:var(--ink);opacity:0;visibility:hidden;transition:opacity 1.1s,visibility 0s 1.1s}
 #xhTitle.on{opacity:1;visibility:visible;transition:opacity 1.1s}
+body.xh-ink[data-xs="title"] #gl{filter:url(#xhInkF)}
+#xhTitle .ink{position:absolute;inset:0;pointer-events:none;display:none;mix-blend-mode:multiply;opacity:.55;background:radial-gradient(ellipse 75% 70% at 62% 48%,transparent 55%,rgba(28,22,16,.42) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .33 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body.xh-ink #xhTitle .ink{display:block}
 #xhTitle .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(244,237,221,.93) 0,rgba(244,237,221,.74) 20%,rgba(244,237,221,.2) 40%,rgba(244,237,221,0) 54%),linear-gradient(0deg,rgba(20,14,10,.32),transparent 22%),linear-gradient(180deg,rgba(244,237,221,.35),transparent 16%)}
 #xhTitle .name{position:absolute;left:8.5vw;top:7.5vh;display:flex;flex-direction:column;align-items:center;font:900 clamp(56px,14.5vh,136px)/1.1 ${KAI};color:#211d19;text-shadow:0 0 26px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.8)}
 #xhTitle .name::after{content:'';position:absolute;left:-22%;right:-30%;bottom:-.3em;height:.2em;background:${B_INK} center/100% 100% no-repeat;opacity:.85}
@@ -1818,7 +1821,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListe
 // ---------------------------------------------------------------------------------------------------------------
 // title screen
 // ---------------------------------------------------------------------------------------------------------------
-const tEl = h('div', null, '<div class="veil"></div><div class="name">' + vert('雲夢仙途') + '</div><div class="sub">' + vert('一劍凌雲海　千山入夢來') + '<span class="xh-seal">仙</span></div>' +
+const tEl = h('div', null, '<div class="ink"></div><div class="veil"></div><div class="name">' + vert('雲夢仙途') + '</div><div class="sub">' + vert('一劍凌雲海　千山入夢來') + '<span class="xh-seal">仙</span></div>' +
   '<div class="menu">' +
     '<div class="xh-modebox">' +
       '<div class="xh-modes"><button type="button" class="xh-mbtn" data-mode="single">單機修行</button><button type="button" class="xh-mbtn" data-mode="mmog">官方 MMOG</button></div>' +
@@ -1827,7 +1830,7 @@ const tEl = h('div', null, '<div class="veil"></div><div class="name">' + vert('
         '<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 首次入服複製單機存檔</label>' +
       '</div>' +
     '</div>' +
-    '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="q q3"><span>全屏</span></div></div>' +
+    '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div></div>' +
   '<div class="ft">雲夢仙途・試煉卷</div>', D.body);
 tEl.id = 'xhTitle'; shield(tEl);
 const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl);
@@ -1838,6 +1841,19 @@ for (const inp of [mmoNameEl, mmoRoomEl]) if (inp) {
 mkSeg($('.q', tEl), QN, curQ, setQ);
 mkSeg($('.q2', tEl), FSN, curF, setF);
 if (fsOk()) mkSeg($('.q3', tEl), ONOFF, () => !!SET.fullscreen, setFsPref); else $('.q3', tEl).style.display = 'none';
+// [ink] 標題畫面水墨濾鏡：只作用於 3D 背景（#gl），選單文字與印章保持原色；SVG 濾鏡僅逐像素調色（灰階 → 墨分五色的色階 → 宣紙暖白），不做鄰域取樣
+{
+  const NS = 'http://www.w3.org/2000/svg', sv = D.createElementNS(NS, 'svg');
+  sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.setAttribute('aria-hidden', 'true'); sv.style.position = 'absolute';
+  sv.innerHTML = '<filter id="xhInkF" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">' +
+    '<feColorMatrix type="matrix" values="0.3 0.62 0.08 0 0  0.3 0.62 0.08 0 0  0.3 0.62 0.08 0 0  0 0 0 1 0"/>' +
+    '<feComponentTransfer><feFuncR type="table" tableValues="0.05 0.12 0.3 0.55 0.78 0.9 0.96 0.98"/><feFuncG type="table" tableValues="0.05 0.115 0.29 0.54 0.765 0.885 0.945 0.965"/><feFuncB type="table" tableValues="0.045 0.1 0.26 0.5 0.72 0.84 0.9 0.92"/></feComponentTransfer>' +
+    '</filter>';
+  D.body.appendChild(sv);
+}
+const setInk = v => { SET.ink = !!v; saveSet(); D.body.classList.toggle('xh-ink', !!v); };
+D.body.classList.toggle('xh-ink', SET.ink !== false);
+mkSeg($('.q4', tEl), ONOFF, () => SET.ink !== false, setInk);
 const hasSave = () => { try { const s = XX.save.get('player', null); if (s && s.lv >= 1 && (s.lv > 1 || s.exp > 0 || s.prog || (s.stones | 0) > 0 || Object.keys(s.learned || {}).length > 4)) return true;
   const rs = XX.save.get('realm', null); if (rs && rs.m && ((rs.m.lv | 0) > 1 || (rs.m.r | 0) > 0 || +rs.m.xp > 0 || rs.i)) return true;   // [realms]
   const hh = XX.save.get('hero', null); if (hh && hh.made === 'creator') return true;   // [XX hero]
