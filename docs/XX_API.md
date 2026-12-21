@@ -1172,3 +1172,11 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 - 雙修（10 分鐘一次，可於情緣譜傳音）：修為 E(P)×(5+0.5×羈絆)，氣血內力回滿，羈絆經驗 +1（每 3 次升 1 級）。
 - 護道：氣血 <25% 時護盾 30%＋回血 20%（3 分鐘一次）。
 - 事件：`daolvEvent / daolvWed / daolvDual`。API：`open()`、`talk(id)`、`aff(id)`、`addAff(id,n)`、`partner()`、`bondLv()`。
+
+## 仙武雙修修為分流（62-realm）
+
+- `realm.gain(n, src, track)`：`track` 'm' | 'i' 時整筆只入該道（不再依 focus 拆分，亦不溢流到另一道）；`src` 傳 'm' / 'i' 等同指定 track。
+- `realm.styleOf(skillId)`：普攻與江湖武學（jw / jn / mo / mu）＝'m' 武功；其餘宗門仙術＝'i' 仙法。
+- 打怪：依最後一擊的招式分流（70-enemies）。採集：只入武道（91）。比試／青梅竹馬比試：依近期命中以哪一道為主（`realm.style()`）；鎖血練習每 10 息依同法給少量修為。
+- 任務、丹藥等其他來源維持原本的主修（focus）分配。
+- HUD 頭像框：雙修時印章顯示「仙武」，第一列「武・後天・…」、第二列「仙・煉氣 N 級」，下方兩條修為條（金＝武道、紫＝仙道）。

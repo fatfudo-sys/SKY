@@ -427,7 +427,7 @@ function onDeath(o) {
   const ex = Math.round(e.exp * f * auraExp * partyExp * (e.summon ? .25 : 1));
   const stn = e.summon ? 0 : Math.round(e.stones * (0.7 + rnd() * 0.6) * Math.min(2.5, Math.max(0.7, auraExp)));
   e.expGiven = ex; e.stonesGiven = stn;
-  let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill') : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
+  let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill', RL.styleOf ? RL.styleOf(e.hitSk) : null) : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
   try { if (stn > 0) XX.ui.floatText(e.x, e.y + e.h * .6, e.z, '靈石 +' + stn, '#ffe9a0', .85); if (exS > 0) XX.ui.floatText(e.x, e.y + e.h * .6 + .45, e.z, '修為 +' + exS, '#d9c8ff', .85); } catch (err) { /* hud missing */ }
   const zs = e.zone && ZST[e.zone]; if (zs && !e.summon && !e.boss) zs.pending.push(now() + (e.elite ? max(T.respawnElite, e.respawnT || 0) : (e.respawnT || T.respawn)) * (.8 + rnd() * .4));
   if (e.boss) bossDied(e);

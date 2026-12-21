@@ -21546,6 +21546,7 @@ PL.lv = Math.max(1, Math.floor(CACHE.p + 1e-6));
 PL.realm = R.name; PL.rlv = tr.lv; PL.sub = bandOf(tr.r, tr.lv).name; PL.tier = tr.r + 1; PL.track = t;
 PL.realmText = R.name + ' ' + tr.lv + ' 級';
 PL.realm2Text = o ? RT[o.r].name + ' ' + o.lv + ' 級' : '';
+{ const t2 = t === 'm' ? 'i' : 'm'; PL.track2 = o ? t2 : null; PL.exp2 = o ? o.xp : 0; PL.expNeed2 = o ? need(t2) : 0; PL.expFull2 = o ? o.lv >= RT[o.r].max : false; PL.realm2 = o ? RT[o.r].name : ''; PL.sub2 = o ? bandOf(o.r, o.lv).name : ''; PL.rlv2 = o ? o.lv : 0; }
 PL.exp = tr.xp; PL.expNeed = need(t); PL.expFull = tr.lv >= R.max;
 PL.resName = RT[S.m.r].bar;
 return oldLv;
@@ -21640,17 +21641,29 @@ lifeFloat();
 if ((PL.lv | 0) !== old) XX.emit('levelup', PL.lv);
 }
 const isFull = t => { const tr = S[t]; return !!tr && tr.lv >= RT[tr.r].max && tr.xp >= need(t); };
-function gain(n, src) {
+const MORTAL_CODES = { jw: 1, jn: 1, mo: 1, mu: 1 };
+function styleOf(id) {
+if (!id || id === 'basic') return 'm';
+const sk = XX.DB && XX.DB.skill ? XX.DB.skill(id) : null; if (!sk) return 'm';
+return MORTAL_CODES[sk.code] ? 'm' : 'i';
+}
+const STY = { m: 0, i: 0 };
+XX.on('enemyHit', (e, dealt) => { if (!e || !(dealt > 0) || !e.hitSk) return; const k = styleOf(e.hitSk); STY.m *= .96; STY.i *= .96; STY[k] += 1; });
+const style = () => STY.i > STY.m ? 'i' : 'm';
+function gain(n, src, track) {
 if (!R.ready) return 0;
 n = +n || 0; if (!(n > 0)) return 0;
 src = src || 'kill';
+if (src === 'm' || src === 'i') { track = track || src; src = 'item'; }
+if (track !== 'm' && track !== 'i') track = null;
 if (mortal() && src !== 'quest' && src !== 'hare') return 0;
 let k = 1; try { const D = C.derived ? C.derived() : PL.d; k = 1 + ((D && D.exp) || 0) / 100; } catch (e) { k = 1; }
 const got = Math.max(1, Math.round(n * k));
 let um = got, ui = 0;
-if (S.i && src !== 'quest' && src !== 'hare') { if (S.focus === 'i') { um = 0; ui = got; } else if (S.focus === 'mix') { um = Math.ceil(got / 2); ui = got - um; } }
-if (S.i && um > 0 && ui >= 0 && isFull('m') && !isFull('i')) { ui += um; um = 0; } else if (S.i && ui > 0 && isFull('i') && !isFull('m')) { um += ui; ui = 0; }
-if (S.m.r >= 2 && (src === 'kill' || src === 'boss' || src === 'rival')) qiKill(n);
+if (S.i && track) { if (track === 'i') { um = 0; ui = got; } }
+else if (S.i && src !== 'quest' && src !== 'hare') { if (S.focus === 'i') { um = 0; ui = got; } else if (S.focus === 'mix') { um = Math.ceil(got / 2); ui = got - um; } }
+if (track) { } else if (S.i && um > 0 && ui >= 0 && isFull('m') && !isFull('i')) { ui += um; um = 0; } else if (S.i && ui > 0 && isFull('i') && !isFull('m')) { um += ui; ui = 0; }
+if (S.m.r >= 2 && um > 0 && (src === 'kill' || src === 'boss' || src === 'rival')) qiKill(n);
 const upM = addXp('m', um), upI = S.i ? addXp('i', ui) : 0;
 afterLevels(upM + upI, upI > upM ? 'i' : 'm');
 saveT = Math.min(saveT, 1); save(false);
@@ -22561,7 +22574,7 @@ state: () => S,
 P: () => CACHE.p, Pm: () => CACHE.pm, Pi: () => CACHE.pi,
 isMortal: mortal, hasImmortal: () => !!S.i,
 track: trackInfo, primary, label, row, derive, baseStat, fantai, totals,
-gain, need: t => need(t || primary()), meets, reqText: q => (q && q.text) || '',
+gain, styleOf, style, need: t => need(t || primary()), meets, reqText: q => (q && q.text) || '',
 setFocus(f) { if (!S.i || (f !== 'm' && f !== 'mix' && f !== 'i')) return false; S.focus = f; S.flags.fc = 1; sync(); try { C.recalc(); } catch (e) { } save(true); return true; },
 capN: (r, lv) => capN(r == null ? S.m.r : r, lv == null ? S.m.lv : lv), capZq, canonP, canonInv, E,
 reset, skipStart, setCanonical, load, save, bridgeJoin,
@@ -24035,7 +24048,7 @@ const partyExp = (XX.social && XX.social.partyExpMult) ? (XX.social.partyExpMult
 const ex = Math.round(e.exp * f * auraExp * partyExp * (e.summon ? .25 : 1));
 const stn = e.summon ? 0 : Math.round(e.stones * (0.7 + rnd() * 0.6) * Math.min(2.5, Math.max(0.7, auraExp)));
 e.expGiven = ex; e.stonesGiven = stn;
-let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill') : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
+let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill', RL.styleOf ? RL.styleOf(e.hitSk) : null) : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
 try { if (stn > 0) XX.ui.floatText(e.x, e.y + e.h * .6, e.z, '靈石 +' + stn, '#ffe9a0', .85); if (exS > 0) XX.ui.floatText(e.x, e.y + e.h * .6 + .45, e.z, '修為 +' + exS, '#d9c8ff', .85); } catch (err) { }
 const zs = e.zone && ZST[e.zone]; if (zs && !e.summon && !e.boss) zs.pending.push(now() + (e.elite ? max(T.respawnElite, e.respawnT || 0) : (e.respawnT || T.respawn)) * (.8 + rnd() * .4));
 if (e.boss) bossDied(e);
@@ -25703,6 +25716,7 @@ body.xh-modal #xh{opacity:0}
 #xhPF .xp{display:flex;align-items:center;gap:8px}
 #xhPF .xp .xh-bar{flex:1;height:4px;border-color:rgba(236,211,145,.35);border-radius:1px}
 #xhPF .xp i{background:linear-gradient(90deg,#b08532,#f4dc9a);box-shadow:0 0 6px #f4dc9a;transition:transform .4s ease-out}
+#xhPF .xp2{margin-top:-3px}#xhPF.dual{padding-bottom:24px}body.touch #xhPF.dual{padding-bottom:22px}#xhPF .xp2 i{background:linear-gradient(90deg,#7b5bc4,#d9c8ff);box-shadow:0 0 6px #b9a0f0}#xhPF .xp2 em{color:#d9c9f2}
 #xhPF .xp em{font:600 10px/1 ${SERIF};font-style:normal;color:var(--gold2);letter-spacing:.08em;text-shadow:0 1px 2px #000;min-width:54px;text-align:right}
 #xhPF.low .hp i{animation:xhLow .8s infinite alternate}
 @keyframes xhLow{to{filter:brightness(1.7)}}
@@ -26286,7 +26300,7 @@ const root = h('div', null,
 '<div class="t"><span class="sub"></span><span class="xh-chip lv"></span></div><div class="t2" style="display:none"></div>' +
 '<div class="xh-bar hp"><u></u><i></i><s></s><b>氣血</b><span></span></div>' +
 '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
-'<div class="xp"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
+'<div class="xp"><div class="xh-bar"><i></i></div><em></em></div><div class="xp xp2" style="display:none"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
 '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
 '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
 '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
@@ -26527,7 +26541,7 @@ return 1;
 const pfEl = $('#xhPF'), pf = {
 rl: $('.rl', pfEl), sub: $('.sub', pfEl), lv: $('.lv', pfEl), nm: (() => { const e = h('div', 'nm', null); e.style.display = 'none'; $('.m', pfEl).insertBefore(e, $('.t', pfEl)); return e; })(),
 hpI: $('.hp i', pfEl), hpU: $('.hp u', pfEl), hpS: $('.hp s', pfEl), hpT: $('.hp span', pfEl),
-mpI: $('.mp i', pfEl), mpB: $('.mp b', pfEl), mpT: $('.mp span', pfEl), xpI: $('.xp i', pfEl), xpT: $('.xp em', pfEl),
+mpI: $('.mp i', pfEl), mpB: $('.mp b', pfEl), mpT: $('.mp span', pfEl), xpI: $('.xp i', pfEl), xpT: $('.xp em', pfEl), xp2: $('.xp2', pfEl), xp2I: $('.xp2 i', pfEl), xp2T: $('.xp2 em', pfEl),
 t2: $('.t2', pfEl), sp: $('.sp', pfEl), spI: $('.sp i', pfEl), spT: $('.sp span', pfEl)
 }, pc = {};
 const sbEl = $('#xhSB');
@@ -26542,9 +26556,11 @@ const mpM = Math.max(1, Math.round(PL.mpMax || 1)), mp = clamp(Math.floor(PL.mp 
 if (mp !== pc.mp || mpM !== pc.mpM) { pc.mp = mp; pc.mpM = mpM; setScale(pf.mpI, mp / mpM); pf.mpT.textContent = mp + ' / ' + mpM; }
 const rn = resName(); if (rn !== pc.rn) { pc.rn = rn; pf.mpB.textContent = rn; const l = rn === '靈力'; pfEl.classList.toggle('ling', l); sbEl.classList.toggle('ling', l); }
 const lv = PL.rlv != null ? PL.rlv | 0 : PL.lv | 0, L = PL.rlv == null && XX.DB && XX.DB.level ? XX.DB.level(lv) : null, realm = PL.realm || (L && L.realm) || '凡人', sub = PL.sub || (L && L.sub) || '';
-if (lv !== pc.lv || realm !== pc.realm || sub !== pc.sub) { pc.lv = lv; pc.realm = realm; pc.sub = sub; pc.exp = -1; pf.rl.innerHTML = vert(realm); pf.sub.textContent = sub; pf.lv.textContent = lv + ' 級'; }
+const dual = !!PL.track2;
+if (lv !== pc.lv || realm !== pc.realm || sub !== pc.sub || dual !== pc.dual) { pc.lv = lv; pc.realm = realm; pc.sub = sub; pc.dual = dual; pc.exp = -1; pfEl.classList.toggle('dual', dual);
+pf.rl.innerHTML = vert(dual ? '仙武' : realm); pf.sub.textContent = dual ? (PL.track === 'i' ? '仙・' : '武・') + realm.replace(/武道|境|期/g, '') + '・' + sub : sub; pf.lv.textContent = lv + ' 級'; }
 { const nm = (PL.name || '') + ''; if (nm !== pc.nm) { pc.nm = nm; pf.nm.textContent = nm; pf.nm.style.display = nm ? '' : 'none'; } }
-{ const o = PL.realm2Text || ''; if (o !== pc.t2) { pc.t2 = o; pf.t2.textContent = o ? (PL.track === 'i' ? '武・' : '仙・') + o.replace(/武道|境|期/g, '') : ''; pf.t2.style.display = o ? '' : 'none'; } }
+{ const o = PL.realm2Text || ''; if (o !== pc.t2) { pc.t2 = o; pf.t2.textContent = o ? (PL.track === 'i' ? '武・' : '仙・') + o.replace(/武道|境|期/g, '') : ''; pf.xp2.style.display = o ? '' : 'none'; pf.t2.style.display = o ? '' : 'none'; } }
 { const sM = Math.round(PL.spMax || 0), sv = sM > 0 ? clamp(Math.floor(PL.sp || 0), 0, sM) : -1;
 if (sM !== pc.spM) { pc.spM = sM; pc.sv = -2; pf.sp.style.display = sM > 0 ? '' : 'none'; }
 if (sM > 0 && sv !== pc.sv) { pc.sv = sv; setScale(pf.spI, sv / sM); pf.spT.textContent = sv + ' / ' + sM; } }
@@ -26552,7 +26568,13 @@ const ex = Math.floor(PL.exp || 0), exk = ex * 1e6 + (PL.expNeed | 0);
 if (exk !== pc.exp) {
 pc.exp = exk; let need = 0; try { need = PL.rlv != null ? +PL.expNeed || 0 : +C.expToNext(lv) || 0; } catch (e) { need = 0; }
 const mx = PL.rlv != null ? !!PL.expFull && ex >= need : XX.DB && XX.DB.maxLevel && lv >= XX.DB.maxLevel, k = mx || need <= 0 ? 1 : clamp(ex / need, 0, 1);
-setScale(pf.xpI, k); pf.xpT.textContent = mx ? '修為圓滿' : '修為 ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%';
+const tn = PL.track2 ? (PL.track === 'i' ? '仙道' : '武道') : '修為';
+setScale(pf.xpI, k); pf.xpT.textContent = mx ? tn + '圓滿' : tn + ' ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%';
+}
+if (PL.track2) {
+const e2 = Math.floor(PL.exp2 || 0), n2 = +PL.expNeed2 || 0, key2 = e2 * 1e6 + (n2 | 0) + (PL.track2 === 'i' ? .5 : 0);
+if (key2 !== pc.exp2) { pc.exp2 = key2; const f2 = !!PL.expFull2 && e2 >= n2, k2 = f2 || n2 <= 0 ? 1 : clamp(e2 / n2, 0, 1), tn2 = PL.track2 === 'i' ? '仙道' : '武道';
+setScale(pf.xp2I, k2); pf.xp2T.textContent = f2 ? tn2 + '圓滿' : tn2 + ' ' + (k2 * 100).toFixed(k2 < .1 ? 1 : 0) + '%'; }
 }
 }
 const bfBox = $('#xhBuffs'), chips = [];
@@ -33720,8 +33742,7 @@ const r = RLM();
 if (r && r.gain) {
 const p = Math.max(1, r.P ? r.P() : 1);
 const amt = Math.max(6, Math.round(base * (1 + (p - 1) * 0.08)));
-const tr = r.hasImmortal && r.hasImmortal() && r.state && r.state().focus === 'i' ? 'i' : 'm';
-try { r.gain(amt, tr); } catch (e) { }
+try { r.gain(amt, 'm'); } catch (e) { }
 return amt;
 }
 return base;
@@ -37718,7 +37739,7 @@ const t = diffOf(n.rel), cool = cooling(n), out = [];
 const r = RLM(), P0 = playerP(), base = r && r.E ? r.E(P0) : 10 * Math.pow(P0, 1.5);
 const ex = Math.round(base * [1.2, 2, 3, 4.5, 6.5][t] * (kind === 'sect' ? 1.3 : 1) * (cool ? .3 : 1));
 try {
-const g = r ? r.gain(ex, kind === 'town' ? 'quest' : 'rival') : C.gainExp(ex);
+const g = r ? r.gain(ex, kind === 'town' ? 'quest' : 'rival', r.style ? r.style() : null) : C.gainExp(ex);
 if (g > 0) out.push('修為 +' + g);
 } catch (e) { XX.logErr('spar.exp', e); }
 if (!cool) {
@@ -38028,7 +38049,7 @@ B.wins++; const out = [];
 const fresh = Date.now() - (B.cd || 0) > 10 * 60 * 1000;
 try {
 const r = RLM(), P0 = r ? r.P() : 1, ex = Math.round((r && r.E ? r.E(P0) : 10 * Math.pow(P0, 1.5)) * (fresh ? 4 : 1.2));
-const g = r ? r.gain(ex, joined() ? 'rival' : 'quest') : C.gainExp(ex); if (g > 0) out.push('修為 +' + g);
+const g = r ? r.gain(ex, joined() ? 'rival' : 'quest', r.style ? r.style() : null) : C.gainExp(ex); if (g > 0) out.push('修為 +' + g);
 } catch (e) { XX.logErr('bond.exp', e); }
 if (fresh) { B.cd = Date.now(); addAff(1); if (Math.random() < .5) { TL.give('pill_12', 1); out.push(iname('pill_12')); } }
 bsave(); for (const s of out) toast(s);
@@ -38188,6 +38209,8 @@ if (DU.on && busy()) {
 DU.t += dt;
 if (DU.prac) {
 if (PL.hp < PL.hpMax * .15) PL.hp = PL.hpMax * .6;
+DU.xp = (DU.xp || 0) + dt;
+if (DU.xp >= 10) { DU.xp = 0; try { const r = RLM(); if (r && r.style) { const tr = r.style(), g = r.gain(Math.round(r.E(r.P()) * .12), 'rival', tr); const p = PP(); if (g > 0) floatAt(p.x, p.y + 2.2, p.z, (tr === 'i' ? '仙道' : '武道') + '修為 +' + g, tr === 'i' ? '#d9c8ff' : '#ffe2a8', .8); } } catch (e) { } }
 if (B.act && BEAT(B.act.id).task.k === 'prac') { B.act.pf = (B.act.pf || 0) + dt; if (B.act.pf >= 1) { const n = Math.floor(B.act.pf); B.act.pf -= n; progress(n); } }
 if (DU.btn) { const s = Math.floor(DU.t); DU.btn.textContent = '結束練習（' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '）'; }
 }

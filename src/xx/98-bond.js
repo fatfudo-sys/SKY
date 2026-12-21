@@ -210,7 +210,7 @@
     const fresh = Date.now() - (B.cd || 0) > 10 * 60 * 1000;
     try {
       const r = RLM(), P0 = r ? r.P() : 1, ex = Math.round((r && r.E ? r.E(P0) : 10 * Math.pow(P0, 1.5)) * (fresh ? 4 : 1.2));
-      const g = r ? r.gain(ex, joined() ? 'rival' : 'quest') : C.gainExp(ex); if (g > 0) out.push('修為 +' + g);
+      const g = r ? r.gain(ex, joined() ? 'rival' : 'quest', r.style ? r.style() : null) : C.gainExp(ex); if (g > 0) out.push('修為 +' + g);
     } catch (e) { XX.logErr('bond.exp', e); }
     if (fresh) { B.cd = Date.now(); addAff(1); if (Math.random() < .5) { TL.give('pill_12', 1); out.push(iname('pill_12')); } }
     bsave(); for (const s of out) toast(s);
@@ -387,6 +387,8 @@
       DU.t += dt;
       if (DU.prac) {
         if (PL.hp < PL.hpMax * .15) PL.hp = PL.hpMax * .6;
+        DU.xp = (DU.xp || 0) + dt;
+        if (DU.xp >= 10) { DU.xp = 0; try { const r = RLM(); if (r && r.style) { const tr = r.style(), g = r.gain(Math.round(r.E(r.P()) * .12), 'rival', tr); const p = PP(); if (g > 0) floatAt(p.x, p.y + 2.2, p.z, (tr === 'i' ? '仙道' : '武道') + '修為 +' + g, tr === 'i' ? '#d9c8ff' : '#ffe2a8', .8); } } catch (e) { /* */ } }
         if (B.act && BEAT(B.act.id).task.k === 'prac') { B.act.pf = (B.act.pf || 0) + dt; if (B.act.pf >= 1) { const n = Math.floor(B.act.pf); B.act.pf -= n; progress(n); } }
         if (DU.btn) { const s = Math.floor(DU.t); DU.btn.textContent = '結束練習（' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '）'; }
       }

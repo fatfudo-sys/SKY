@@ -277,8 +277,7 @@ function grantXp(base, srcLabel) {
   if (r && r.gain) {
     const p = Math.max(1, r.P ? r.P() : 1);
     const amt = Math.max(6, Math.round(base * (1 + (p - 1) * 0.08)));
-    const tr = r.hasImmortal && r.hasImmortal() && r.state && r.state().focus === 'i' ? 'i' : 'm';
-    try { r.gain(amt, tr); } catch (e) { /* realm */ }
+    try { r.gain(amt, 'm'); } catch (e) { /* realm */ }   // [dual] 採集 → 武道修為
     return amt;
   }
   return base;

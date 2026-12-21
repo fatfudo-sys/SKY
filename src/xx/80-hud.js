@@ -261,6 +261,7 @@ body.xh-modal #xh{opacity:0}
 #xhPF .xp{display:flex;align-items:center;gap:8px}
 #xhPF .xp .xh-bar{flex:1;height:4px;border-color:rgba(236,211,145,.35);border-radius:1px}
 #xhPF .xp i{background:linear-gradient(90deg,#b08532,#f4dc9a);box-shadow:0 0 6px #f4dc9a;transition:transform .4s ease-out}
+#xhPF .xp2{margin-top:-3px}#xhPF.dual{padding-bottom:24px}body.touch #xhPF.dual{padding-bottom:22px}#xhPF .xp2 i{background:linear-gradient(90deg,#7b5bc4,#d9c8ff);box-shadow:0 0 6px #b9a0f0}#xhPF .xp2 em{color:#d9c9f2}
 #xhPF .xp em{font:600 10px/1 ${SERIF};font-style:normal;color:var(--gold2);letter-spacing:.08em;text-shadow:0 1px 2px #000;min-width:54px;text-align:right}
 #xhPF.low .hp i{animation:xhLow .8s infinite alternate}
 @keyframes xhLow{to{filter:brightness(1.7)}}
@@ -848,7 +849,7 @@ const root = h('div', null,
   '<div class="t"><span class="sub"></span><span class="xh-chip lv"></span></div><div class="t2" style="display:none"></div>' +
   '<div class="xh-bar hp"><u></u><i></i><s></s><b>氣血</b><span></span></div>' +
   '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
-  '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
+  '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div><div class="xp xp2" style="display:none"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
   '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
   '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
@@ -1109,7 +1110,7 @@ function drawQuestMark() {
 const pfEl = $('#xhPF'), pf = {
   rl: $('.rl', pfEl), sub: $('.sub', pfEl), lv: $('.lv', pfEl), nm: (() => { const e = h('div', 'nm', null); e.style.display = 'none'; $('.m', pfEl).insertBefore(e, $('.t', pfEl)); return e; })(),   // [XX hero]
   hpI: $('.hp i', pfEl), hpU: $('.hp u', pfEl), hpS: $('.hp s', pfEl), hpT: $('.hp span', pfEl),
-  mpI: $('.mp i', pfEl), mpB: $('.mp b', pfEl), mpT: $('.mp span', pfEl), xpI: $('.xp i', pfEl), xpT: $('.xp em', pfEl),
+  mpI: $('.mp i', pfEl), mpB: $('.mp b', pfEl), mpT: $('.mp span', pfEl), xpI: $('.xp i', pfEl), xpT: $('.xp em', pfEl), xp2: $('.xp2', pfEl), xp2I: $('.xp2 i', pfEl), xp2T: $('.xp2 em', pfEl),
   t2: $('.t2', pfEl), sp: $('.sp', pfEl), spI: $('.sp i', pfEl), spT: $('.sp span', pfEl)    // [realms] §8.1 other track + 靈力
 }, pc = {};
 const sbEl = $('#xhSB');
@@ -1124,9 +1125,11 @@ function updPF() {
   if (mp !== pc.mp || mpM !== pc.mpM) { pc.mp = mp; pc.mpM = mpM; setScale(pf.mpI, mp / mpM); pf.mpT.textContent = mp + ' / ' + mpM; }
   const rn = resName(); if (rn !== pc.rn) { pc.rn = rn; pf.mpB.textContent = rn; const l = rn === '靈力'; pfEl.classList.toggle('ling', l); sbEl.classList.toggle('ling', l); }
   const lv = PL.rlv != null ? PL.rlv | 0 : PL.lv | 0, L = PL.rlv == null && XX.DB && XX.DB.level ? XX.DB.level(lv) : null, realm = PL.realm || (L && L.realm) || '凡人', sub = PL.sub || (L && L.sub) || '';   // [realms] level inside the realm
-  if (lv !== pc.lv || realm !== pc.realm || sub !== pc.sub) { pc.lv = lv; pc.realm = realm; pc.sub = sub; pc.exp = -1; pf.rl.innerHTML = vert(realm); pf.sub.textContent = sub; pf.lv.textContent = lv + ' 級'; }
+  const dual = !!PL.track2;     // [dual] 仙武雙修: the seal reads 仙武, each row names its own track and realm
+  if (lv !== pc.lv || realm !== pc.realm || sub !== pc.sub || dual !== pc.dual) { pc.lv = lv; pc.realm = realm; pc.sub = sub; pc.dual = dual; pc.exp = -1; pfEl.classList.toggle('dual', dual);
+    pf.rl.innerHTML = vert(dual ? '仙武' : realm); pf.sub.textContent = dual ? (PL.track === 'i' ? '仙・' : '武・') + realm.replace(/武道|境|期/g, '') + '・' + sub : sub; pf.lv.textContent = lv + ' 級'; }
   { const nm = (PL.name || '') + ''; if (nm !== pc.nm) { pc.nm = nm; pf.nm.textContent = nm; pf.nm.style.display = nm ? '' : 'none'; } }   // [XX hero] created name above the realm row
-  { const o = PL.realm2Text || ''; if (o !== pc.t2) { pc.t2 = o; pf.t2.textContent = o ? (PL.track === 'i' ? '武・' : '仙・') + o.replace(/武道|境|期/g, '') : ''; pf.t2.style.display = o ? '' : 'none'; } }   // [realms] §8.1
+  { const o = PL.realm2Text || ''; if (o !== pc.t2) { pc.t2 = o; pf.t2.textContent = o ? (PL.track === 'i' ? '武・' : '仙・') + o.replace(/武道|境|期/g, '') : ''; pf.xp2.style.display = o ? '' : 'none'; pf.t2.style.display = o ? '' : 'none'; } }   // [realms] §8.1
   { const sM = Math.round(PL.spMax || 0), sv = sM > 0 ? clamp(Math.floor(PL.sp || 0), 0, sM) : -1;
     if (sM !== pc.spM) { pc.spM = sM; pc.sv = -2; pf.sp.style.display = sM > 0 ? '' : 'none'; }
     if (sM > 0 && sv !== pc.sv) { pc.sv = sv; setScale(pf.spI, sv / sM); pf.spT.textContent = sv + ' / ' + sM; } }
@@ -1134,7 +1137,13 @@ function updPF() {
   if (exk !== pc.exp) {
     pc.exp = exk; let need = 0; try { need = PL.rlv != null ? +PL.expNeed || 0 : +C.expToNext(lv) || 0; } catch (e) { need = 0; }
     const mx = PL.rlv != null ? !!PL.expFull && ex >= need : XX.DB && XX.DB.maxLevel && lv >= XX.DB.maxLevel, k = mx || need <= 0 ? 1 : clamp(ex / need, 0, 1);
-    setScale(pf.xpI, k); pf.xpT.textContent = mx ? '修為圓滿' : '修為 ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%';
+    const tn = PL.track2 ? (PL.track === 'i' ? '仙道' : '武道') : '修為';
+    setScale(pf.xpI, k); pf.xpT.textContent = mx ? tn + '圓滿' : tn + ' ' + (k * 100).toFixed(k < .1 ? 1 : 0) + '%';
+  }
+  if (PL.track2) {     // [dual] 仙武雙修: the other track's 修為
+    const e2 = Math.floor(PL.exp2 || 0), n2 = +PL.expNeed2 || 0, key2 = e2 * 1e6 + (n2 | 0) + (PL.track2 === 'i' ? .5 : 0);
+    if (key2 !== pc.exp2) { pc.exp2 = key2; const f2 = !!PL.expFull2 && e2 >= n2, k2 = f2 || n2 <= 0 ? 1 : clamp(e2 / n2, 0, 1), tn2 = PL.track2 === 'i' ? '仙道' : '武道';
+      setScale(pf.xp2I, k2); pf.xp2T.textContent = f2 ? tn2 + '圓滿' : tn2 + ' ' + (k2 * 100).toFixed(k2 < .1 ? 1 : 0) + '%'; }
   }
 }
 // buff / status chips (pooled)

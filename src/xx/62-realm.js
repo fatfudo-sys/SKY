@@ -103,6 +103,7 @@ function sync() {
   PL.realm = R.name; PL.rlv = tr.lv; PL.sub = bandOf(tr.r, tr.lv).name; PL.tier = tr.r + 1; PL.track = t;
   PL.realmText = R.name + ' ' + tr.lv + ' 級';
   PL.realm2Text = o ? RT[o.r].name + ' ' + o.lv + ' 級' : '';
+  { const t2 = t === 'm' ? 'i' : 'm'; PL.track2 = o ? t2 : null; PL.exp2 = o ? o.xp : 0; PL.expNeed2 = o ? need(t2) : 0; PL.expFull2 = o ? o.lv >= RT[o.r].max : false; PL.realm2 = o ? RT[o.r].name : ''; PL.sub2 = o ? bandOf(o.r, o.lv).name : ''; PL.rlv2 = o ? o.lv : 0; }
   PL.exp = tr.xp; PL.expNeed = need(t); PL.expFull = tr.lv >= R.max;
   PL.resName = RT[S.m.r].bar;
   return oldLv;
@@ -211,18 +212,31 @@ function afterLevels(ups, t) {
 }
 const isFull = t => { const tr = S[t]; return !!tr && tr.lv >= RT[tr.r].max && tr.xp >= need(t); };
 // gain(n, src): src 'kill' | 'quest' | 'hare' | 'rival' | 'boss' | 'med' | 'item'. RC-1: a 凡人 levels ONLY on 野兔 and town tasks.
-function gain(n, src) {
+// [dual] track: 'm' | 'i' forces the whole gain onto one track (武功 / 仙法 by the skill used); src 'm' / 'i' does the same
+const MORTAL_CODES = { jw: 1, jn: 1, mo: 1, mu: 1 };
+function styleOf(id) {            // 'm' 武功 (普攻 / 江湖武學) | 'i' 仙法 (宗門仙術)
+  if (!id || id === 'basic') return 'm';
+  const sk = XX.DB && XX.DB.skill ? XX.DB.skill(id) : null; if (!sk) return 'm';
+  return MORTAL_CODES[sk.code] ? 'm' : 'i';
+}
+const STY = { m: 0, i: 0 };       // recent hits by style (decays): the style of a duel / 對練
+XX.on('enemyHit', (e, dealt) => { if (!e || !(dealt > 0) || !e.hitSk) return; const k = styleOf(e.hitSk); STY.m *= .96; STY.i *= .96; STY[k] += 1; });
+const style = () => STY.i > STY.m ? 'i' : 'm';
+function gain(n, src, track) {
   if (!R.ready) return 0;
   n = +n || 0; if (!(n > 0)) return 0;
   src = src || 'kill';
+  if (src === 'm' || src === 'i') { track = track || src; src = 'item'; }
+  if (track !== 'm' && track !== 'i') track = null;
   if (mortal() && src !== 'quest' && src !== 'hare') return 0;
   let k = 1; try { const D = C.derived ? C.derived() : PL.d; k = 1 + ((D && D.exp) || 0) / 100; } catch (e) { k = 1; }
   const got = Math.max(1, Math.round(n * k));
   let um = got, ui = 0;
-  if (S.i && src !== 'quest' && src !== 'hare') { if (S.focus === 'i') { um = 0; ui = got; } else if (S.focus === 'mix') { um = Math.ceil(got / 2); ui = got - um; } }
+  if (S.i && track) { if (track === 'i') { um = 0; ui = got; } }
+  else if (S.i && src !== 'quest' && src !== 'hare') { if (S.focus === 'i') { um = 0; ui = got; } else if (S.focus === 'mix') { um = Math.ceil(got / 2); ui = got - um; } }
   // [STEP 5] RC-16: a track already 圓滿 passes its share to the other one (煉氣 40 has no 築基丹 source yet; 宗師 40 is the martial top)
-  if (S.i && um > 0 && ui >= 0 && isFull('m') && !isFull('i')) { ui += um; um = 0; } else if (S.i && ui > 0 && isFull('i') && !isFull('m')) { um += ui; ui = 0; }
-  if (S.m.r >= 2 && (src === 'kill' || src === 'boss' || src === 'rival')) qiKill(n);
+  if (track) { /* [dual] forced: 只入該道 */ } else if (S.i && um > 0 && ui >= 0 && isFull('m') && !isFull('i')) { ui += um; um = 0; } else if (S.i && ui > 0 && isFull('i') && !isFull('m')) { um += ui; ui = 0; }
+  if (S.m.r >= 2 && um > 0 && (src === 'kill' || src === 'boss' || src === 'rival')) qiKill(n);
   const upM = addXp('m', um), upI = S.i ? addXp('i', ui) : 0;
   afterLevels(upM + upI, upI > upM ? 'i' : 'm');
   saveT = Math.min(saveT, 1); save(false);
@@ -1227,7 +1241,7 @@ Object.assign(R, {
   P: () => CACHE.p, Pm: () => CACHE.pm, Pi: () => CACHE.pi,
   isMortal: mortal, hasImmortal: () => !!S.i,
   track: trackInfo, primary, label, row, derive, baseStat, fantai, totals,
-  gain, need: t => need(t || primary()), meets, reqText: q => (q && q.text) || '',
+  gain, styleOf, style, need: t => need(t || primary()), meets, reqText: q => (q && q.text) || '',
   setFocus(f) { if (!S.i || (f !== 'm' && f !== 'mix' && f !== 'i')) return false; S.focus = f; S.flags.fc = 1; sync(); try { C.recalc(); } catch (e) { /* combat */ } save(true); return true; },
   capN: (r, lv) => capN(r == null ? S.m.r : r, lv == null ? S.m.lv : lv), capZq, canonP, canonInv, E,
   reset, skipStart, setCanonical, load, save, bridgeJoin,

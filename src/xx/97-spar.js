@@ -140,7 +140,7 @@
     const r = RLM(), P0 = playerP(), base = r && r.E ? r.E(P0) : 10 * Math.pow(P0, 1.5);
     const ex = Math.round(base * [1.2, 2, 3, 4.5, 6.5][t] * (kind === 'sect' ? 1.3 : 1) * (cool ? .3 : 1));
     try {
-      const g = r ? r.gain(ex, kind === 'town' ? 'quest' : 'rival') : C.gainExp(ex);
+      const g = r ? r.gain(ex, kind === 'town' ? 'quest' : 'rival', r.style ? r.style() : null) : C.gainExp(ex);
       if (g > 0) out.push('修為 +' + g);
     } catch (e) { XX.logErr('spar.exp', e); }
     if (!cool) {
