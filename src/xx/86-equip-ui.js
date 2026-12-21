@@ -11,7 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 // ---- slot model: key → { ch, label, gear (townLife gear slot or null) } ----
 const LEFT = [['head', '頭', '頭冠'], ['body', '身', '衣袍'], ['legs', '下', '下裳'], ['feet', '腳', '鞋履']];
 const RIGHT = [['mount', '騎', '坐騎'], ['weapon', '武', '兵器'], ['jewel', '飾', '佩飾'], ['artifact', '法器', '法器'], ['token', '令', '令牌']];
-const GEAR_OF = { head: 'head', body: 'robe', legs: 'legs', feet: 'feet', mount: 'mount', weapon: 'blade', jewel: 'jewel', artifact: 'offhand' };
+const GEAR_OF = { head: 'head', body: 'robe', legs: 'legs', feet: 'feet', mount: 'mount', weapon: 'blade', jewel: 'jewel', artifact: 'offhand', token: 'token' };
 const TOKENS = ['token', 'letter'];               // carried 令 / 薦書 shown in the 令 slot (display only)
 const TABS = [['gear', '武防'], ['pill', '丹'], ['mat', '材'], ['misc', '其他']];
 const EL_COL = { physical: '#d9cfb8', metal: '#f0d27a', wood: '#7fd68f', water: '#6fb8f0', fire: '#f08a5a', earth: '#d8a868', lightning: '#b99cf2', ice: '#a8e4f4', poison_yin: '#9ed873', holy_zen: '#f4e3a0' };
@@ -29,6 +29,9 @@ function nameOf(id) {
   const m = meta(id);
   return (m && m.qualLabel && m.qualTier > 0 ? '[' + m.qualLabel + ']' : '') + it.name + (m && m.up > 0 ? ' +' + m.up : '');
 }
+const MOD_N = { crit: '暴擊', hpRegen: '氣血回復', mpRegen: '內力回復', atk: '雙攻', def: '雙防', statusChance: '異常機率', atkSpd: '攻速', move: '移速', lifesteal: '吸血', heal: '治療', pen: '破防', dmg: '增傷', dmgMelee: '近戰增傷', critDmg: '暴傷', projSpeed: '彈速', dmgRanged: '遠程增傷', cdr: '冷卻縮減', dmgMartial: '武道增傷', dmgSpell: '術法增傷', shield: '護盾', statusRes: '異常抗性', dr: '減傷', ccDur: '受控時間', exp: '修為', mp: '內力上限', hp: '氣血上限', allStat: '全屬性', radius: '範圍', dmgSword: '劍招增傷', dmgDot: '持續傷害', dodge: '閃避' };
+const GRADE_COL = ['#b8b0a0', '#d8b45a', '#9b7ae0', '#e0604a', '#f4d47a'];
+const GRADE_TX = ['#5a4a36', '#9a7420', '#6a48b0', '#b23a28', '#a8781a'];
 function statLines(it) {
   const o = [];
   if (it.atk) o.push('外功 +' + it.atk);
@@ -40,6 +43,7 @@ function statLines(it) {
   if (it.critDmg) o.push('暴傷 +' + it.critDmg + '%');
   if (it.move) o.push('移速 +' + it.move + '%');
   if (it.dodge) o.push('閃避 +' + it.dodge + '%');
+  if (it.mods) for (const k in it.mods) o.push((MOD_N[k] || k) + ' ' + (it.mods[k] > 0 ? '+' : '') + it.mods[k] + (k === 'shield' ? '' : '%'));
   return o;
 }
 function power() {
@@ -49,7 +53,7 @@ function power() {
 }
 function equippedId(slot) {
   const g = GEAR_OF[slot]; const gear = TL.gear ? TL.gear() : null;
-  if (g) return gear && gear[g] ? gear[g].id : null;
+  if (g && gear && gear[g]) return gear[g].id;
   if (slot === 'token') { for (const t of TOKENS) if (TL.has(t)) return t; }
   return null;
 }
@@ -107,6 +111,9 @@ const CSS = `
 #xxEq .it .q{position:absolute;right:3px;bottom:2px;font:700 10px/1 Georgia,serif;color:#7a5a2a}
 #xxEq .it.g .q{color:#ecd391}
 #xxEq .it .eqd{position:absolute;left:2px;top:2px;padding:0 3px;font-size:9px;line-height:13px;background:#a8322a;color:#fff;border-radius:3px}
+#xxEq .it.gx{border:2px solid var(--gc,#9a7a42);box-shadow:0 0 8px var(--gc,transparent),inset 0 0 10px rgba(0,0,0,.5)}
+#xxEq .it .el{position:absolute;right:2px;top:2px;padding:0 3px;font-size:9px;line-height:13px;border-radius:3px;background:rgba(0,0,0,.55);color:var(--ec,#fff)}
+#xxEq .it.gx .q{font-family:inherit;font-size:9px;color:var(--gc,#ecd391)}
 #xxEq .none{grid-column:1/-1;text-align:center;color:#8a7458;padding:20px 0}
 @media (max-width:560px){
   #xxEq .eq{border-radius:0;border:0;height:100vh;height:100dvh}
@@ -161,21 +168,21 @@ function slotHTML([k, ch, label]) {
   const na = false;
   const col = it && it.element ? EL_COL[it.element] : '';
   return '<div class="sl' + (it ? ' has' : '') + (na ? ' na' : '') + (sel && sel.slot === k ? ' sel' : '') + '" data-a="slot" data-v="' + k + '" title="' + esc(label) + '"' + (col ? ' style="--ec:' + col + '"' : '') + '>' +
-    '<span class="c">' + esc(ch) + '</span><span class="n">' + esc(it ? nameOf(id) : na ? '未得' : label) + '</span></div>';
+    '<span class="c">' + esc(ch) + '</span><span class="n">' + esc(it ? (it.gen ? it.short : nameOf(id)) : na ? '未得' : label) + '</span></div>';
 }
 function detailHTML() {
   let h = '', btn = '';
   if (sel && sel.slot) {
     const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equippedId(sel.slot), it = id && ITEMS[id];
     if (it) {
-      h = '<b>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
+      h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
       if (GEAR_OF[sel.slot]) btn = '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
     } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
     else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
   } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
     const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
     const eq = gs && gear[gs] && gear[gs].id === id;
-    h = '<b>' + esc(nameOf(id)) + '</b>　×' + TL.has(id) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '');
+    h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '');
     if (gs) btn = eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
     else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
     else if (it.kind === 'use') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">使用</button>';
@@ -219,9 +226,9 @@ function render() {
   el.querySelector('.tabs').innerHTML = TABS.map(([k, n]) => '<button type="button" class="tab' + (k === tab ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + n + '<em>' + count[k] + '</em></button>').join('');
   el.querySelector('.grid').innerHTML = list.length ? list.map(k => {
     const it = ITEMS[k], g = !!TL.gearSlotOf(it), gs = g ? TL.gearSlotOf(it) : null, eq = gs && gear[gs] && gear[gs].id === k;
-    const col = it.element ? EL_COL[it.element] : '';
-    return '<div class="it' + (g ? ' g' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" title="' + esc(nameOf(k)) + '"' + (col ? ' style="--ec:' + col + '"' : '') + '>' +
-      (eq ? '<span class="eqd">裝</span>' : '') + '<span class="c">' + esc(Array.from(it.name)[0]) + '</span><span class="n">' + esc(it.name) + '</span><span class="q">' + bag[k] + '</span></div>';
+    const col = it.element ? EL_COL[it.element] : '', gc = it.gen ? GRADE_COL[it.grade] : '';
+    return '<div class="it' + (g ? ' g' : '') + (it.gen ? ' gx' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" title="' + esc(nameOf(k)) + '"' + ' style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
+      (eq ? '<span class="eqd">裝</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc((XX.gearGen.ELS[e] || {}).n || '')).join('') + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
   }).join('') : '<div class="none">此類物品空空如也</div>';
 }
 // ---- live 3D paper doll: the in-game hero, framed through the panel's centre by the stage camera ----

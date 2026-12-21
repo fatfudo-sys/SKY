@@ -318,7 +318,7 @@ const barkOf = n => BARKS[n.id] || (n.bk && BARKS[n.bk]) || ['……'];
 // =====================================================================================================
 const TOWN_V = 1;
 function blank(born) { return { v: TOWN_V, born, coins: 0, bag: {}, gear: { blade: null, robe: null }, main: 0, dojo: 0, flags: {}, job: null, jobsDone: 0, sect: false, respawn: 'home', buffs: {}, up: {},
-  tasks: {}, taskCd: {}, day: 0, paid: {}, stock: {}, paidT: {}, pt: 0, gn: {} }; }    // [realms] 鎮上差事 (active / cooldown s), in-game day, paid hand-ins per giver in the current 20-min play window (+ its start, paidT), shop stock today, play seconds (pt), gather-node seconds left (gn)
+  tasks: {}, taskCd: {}, day: 0, paid: {}, stock: {}, paidT: {}, pt: 0, gn: {}, gx: {}, heir: {} }; }    // [realms] 鎮上差事 (active / cooldown s), in-game day, paid hand-ins per giver in the current 20-min play window (+ its start, paidT), shop stock today, play seconds (pt), gather-node seconds left (gn)
 function legacy(born) { const t = blank(born || 'legacy'); t.sect = true; t.main = 9; t.respawn = 'sect'; t.flags.freeHide = 1; return t; }
 function playerProgress() {
   try {
@@ -336,9 +336,10 @@ function migrate(t) {                      // fill / repair fields in place; unk
   for (const k in b) if (t[k] === undefined || (b[k] !== null && typeof t[k] !== typeof b[k]) || (isObj(b[k]) && !isObj(t[k]))) t[k] = b[k];
   t.v = Math.max(TOWN_V, t.v | 0); t.coins = Math.max(0, Math.round(+t.coins || 0)); t.main = clamp(t.main | 0, 0, 9); t.dojo = (t.dojo | 0) & 7;
   if (!SPAWNS[t.respawn]) t.respawn = t.sect ? 'sect' : 'home';
+  if (isObj(t.gx)) for (const uid in t.gx) if (!regGear(uid, t.gx[uid])) delete t.gx[uid];   // [equip v3] gear instances back into ITEMS before the bag check
   for (const k in t.bag) { const n = t.bag[k] | 0; if (n > 0 && ITEMS[k]) t.bag[k] = n; else delete t.bag[k]; }
   if (!isObj(t.gear)) t.gear = { blade: null, robe: null };
-  for (const sl of ['blade', 'robe']) { const g = t.gear[sl]; if (g && !(isObj(g) && ITEMS[g.id] && ITEMS[g.id].kind === sl)) t.gear[sl] = null; else if (g === undefined) t.gear[sl] = null; }
+  for (const sl of GEAR_SLOTS) { const g = t.gear[sl]; if (g && !(isObj(g) && ITEMS[g.id] && gearSlotOf(ITEMS[g.id]) === sl)) t.gear[sl] = null; else if (g === undefined) t.gear[sl] = null; }
   for (const k in t.buffs) if (!BUFFS[k] || !(+t.buffs[k] > 0)) delete t.buffs[k];
   if (t.job && !(isObj(t.job) && JOBS.find(j => j.id === t.job.id))) t.job = null;
   if (t.sect) t.main = 9;
@@ -385,10 +386,32 @@ function addCoins(n, why) {
 }
 function has(id) { return ST.bag[id] | 0; }
 function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; ST.bag[id] = has(id) + n; save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id]; }
-function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) delete ST.bag[id]; save(); XX.emit('bagChanged', id, has(id)); return true; }
+function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) { delete ST.bag[id]; dropGear(id); } save(); XX.emit('bagChanged', id, has(id)); return true; }
+// [equip v3] generated gear instances (84-gear-gen): spec in ST.gx[uid], derived entry in ITEMS[uid]; one per uid
+let gxN = 0;
+function regGear(uid, spec) {
+  const GG = XX.gearGen; if (!GG || !isObj(spec)) return false;
+  const it = GG.make(spec); if (!it) return false;
+  it.uid = uid; ITEMS[uid] = it; return true;
+}
+function giveGear(spec) {
+  const GG = XX.gearGen; if (!GG || !ST) return null;
+  if (!isObj(spec) || spec.b == null) spec = GG.roll(Object.assign({ owned: ST.heir }, spec || {}));
+  const uid = 'gx' + (spec.seed >>> 0).toString(36) + (++gxN).toString(36) + (Date.now() % 1296).toString(36);
+  if (!regGear(uid, spec)) return null;
+  ST.gx[uid] = spec;
+  if (ITEMS[uid].heir) ST.heir[spec.cat + '.' + spec.b] = 1;     // 傳世器：每份存檔唯一
+  give(uid, 1);
+  return uid;
+}
+function dropGear(id) {
+  if (!ST || !ST.gx || !ST.gx[id]) return;
+  for (const sl in ST.gear) if (ST.gear[sl] && ST.gear[sl].id === id) return;   // still worn: keep
+  delete ST.gx[id]; delete ITEMS[id];
+}
 function pay(n) { if (coins() < n) return false; addCoins(-n, 'pay'); return true; }
 // gear: 佩刀 (blade) / 衣 (robe) / 副手 (offhand) + [equip v2] 頭 head / 下 legs / 腳 feet / 飾 jewel / 騎 mount, as flat mods in combat recalc
-const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount'];
+const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount', 'token'];
 const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
 function gearSlotOf(it) {
   if (!it) return null;
@@ -429,6 +452,7 @@ function gearMods() {
     if (it.move) MODS.move = (MODS.move || 0) + it.move;
     if (it.dodge) MODS.dodge = (MODS.dodge || 0) + it.dodge;
     if (it.critDmg) MODS.critDmg = (MODS.critDmg || 0) + it.critDmg;
+    if (it.mods) for (const q in it.mods) MODS[q] = (MODS[q] || 0) + it.mods[q];   // [equip v3] element passives + affixes
   }
   for (const k in ST.buffs) { const m = BUFFS[k] && BUFFS[k].mods; if (m) for (const q in m) MODS[q] = (MODS[q] || 0) + m[q]; }
   return MODS;
@@ -1472,10 +1496,20 @@ function applyRespawnIfPlaying() { if (XX.state === 'play') applyRespawn(); }
 // =====================================================================================================
 // 13. public API (§7.4) + debug
 // =====================================================================================================
+// [equip v3] generated gear drops (phase 1: simple rates; loot tables come in phase 6)
+XX.on('enemyKilled', e => {
+  try {
+    if (!ST || !e || e.dummy || e.mundane || !XX.gearGen) return;
+    const p = e.boss ? 1 : e.elite ? .3 : .04; if (Math.random() >= p) return;
+    const lv = e.lv | 0, maxGrade = lv < 8 ? 1 : lv < 16 ? 2 : lv < 26 ? 3 : 4;
+    const uid = giveGear({ maxGrade, minGrade: e.boss ? Math.min(2, maxGrade) : 0, owned: ST.heir });
+    if (uid) toast('獲得裝備：' + ITEMS[uid].name);
+  } catch (er) { XX.logErr('townLife.gearDrop', er); }
+});
 XX.townLife = {
   get state() { return ST; },
   items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE,
-  coins, addCoins, has, give, take, equip, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
+  coins, addCoins, has, give, take, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
   quest, setStage, markers, talk, job: () => ST.job, takeJob, dropJob,
   respawnLabel, setRespawn, joined: () => !!ST.sect, joinSect,
   showCoins: () => !ST.sect || !!(WT.isTown && WT.isTown(P.x, P.z)) || (XX.zone && XX.zone.id === 'town'),
