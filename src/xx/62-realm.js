@@ -747,7 +747,10 @@ function canX(t) {
   const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10;
   out.n = n; out.cap = cap; out.next = cap + 10; out.realm = RT[r].name;
   const bar = t === 'i' ? (PL.spMax > 0 ? PL.sp / PL.spMax : 0) : (PL.mpMax > 0 ? PL.mp / PL.mpMax : 0), bn = t === 'i' ? '靈力' : RT[S.m.r].bar;
-  out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（目前 ' + tr.lv + ' 級）', tr.lv >= cap && tr.xp >= need(t) - 1e-6]);
+  const nd = need(t), short = Math.max(0, Math.ceil(nd - tr.xp));
+  out.atCap = tr.lv >= cap;
+  out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（' + (tr.lv < cap ? '目前 ' + tr.lv + ' 級' : short > 0 ? '尚差 ' + short + ' 修為' : '已圓滿') + '）', tr.lv >= cap && tr.xp >= nd - 1e-6]);
+  if (out.atCap && short > 0 && S.i) { const f = S.focus || 'm'; if ((t === 'm' && f === 'i') || (t === 'i' && f === 'm')) out.hint = '主修在' + (f === 'i' ? '仙道' : '武道') + '，擊殺修為不入' + (t === 'm' ? '武道' : '仙道') + '——請在下方「主修」改為' + (t === 'm' ? '武道為主' : '仙道為主') + '或仙武同修'; }
   out.reqs.push([bn + '將滿（需 90%，目前 ' + Math.floor(bar * 100) + '%）', bar >= .9 - 1e-6]);
   const pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
   out.parts.push(['基礎', 60], ['已破 ' + n + ' 次', -3 * n], ['悟性', Math.round(.4 * (com - 10) * 10) / 10]);

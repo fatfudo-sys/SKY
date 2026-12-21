@@ -22105,7 +22105,10 @@ if (!tr) { out.why = '未入仙途'; return out; }
 const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10;
 out.n = n; out.cap = cap; out.next = cap + 10; out.realm = RT[r].name;
 const bar = t === 'i' ? (PL.spMax > 0 ? PL.sp / PL.spMax : 0) : (PL.mpMax > 0 ? PL.mp / PL.mpMax : 0), bn = t === 'i' ? '靈力' : RT[S.m.r].bar;
-out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（目前 ' + tr.lv + ' 級）', tr.lv >= cap && tr.xp >= need(t) - 1e-6]);
+const nd = need(t), short = Math.max(0, Math.ceil(nd - tr.xp));
+out.atCap = tr.lv >= cap;
+out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（' + (tr.lv < cap ? '目前 ' + tr.lv + ' 級' : short > 0 ? '尚差 ' + short + ' 修為' : '已圓滿') + '）', tr.lv >= cap && tr.xp >= nd - 1e-6]);
+if (out.atCap && short > 0 && S.i) { const f = S.focus || 'm'; if ((t === 'm' && f === 'i') || (t === 'i' && f === 'm')) out.hint = '主修在' + (f === 'i' ? '仙道' : '武道') + '，擊殺修為不入' + (t === 'm' ? '武道' : '仙道') + '——請在下方「主修」改為' + (t === 'm' ? '武道為主' : '仙道為主') + '或仙武同修'; }
 out.reqs.push([bn + '將滿（需 90%，目前 ' + Math.floor(bar * 100) + '%）', bar >= .9 - 1e-6]);
 const pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
 out.parts.push(['基礎', 60], ['已破 ' + n + ' 次', -3 * n], ['悟性', Math.round(.4 * (com - 10) * 10) / 10]);
@@ -26780,6 +26783,7 @@ const QM_ITEMS = [
 ['mp', '連', '連線', '', () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
 ['qz', '州', '青州', 'N', () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
 ['love', '緣', '情緣譜', '', () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
+['tower', '塔', '修煉塔', '', () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
 ['med', '坐', '打坐', 'X', () => XX.press('meditate')],
 ['mouse', '鼠', '鼠標模式', '', () => XX.press('mouseLook')],
 ['pause', '☰', '暫歇設定', 'Esc', () => openModal('pause')]
@@ -27688,18 +27692,18 @@ const ch = lvOk ? '<div class="ch">成功率<b>' + c.chance + '%</b><details' + 
 : '<div class="ch">成功率<b class="na">—</b><span class="pt">' + esc(tm.name.replace('武道', '')) + '十級方可衝關</span></div>';
 return '<div class="sh-bk"><h4>下一重：' + esc(c.target) + '</h4><ul>' + li + '</ul>' + pill + ch +
 '<div class="ft">失敗：修為隨機倒退（約半級至一級餘，至多退回十級關口），內息紊亂三分鐘</div>' +
-'<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target) + (lvOk ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+'<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target) + (lvOk ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
 }
 function xCard(RLx, t) {
 if (!RLx.canX) return '';
-const c = RLx.canX(t); if (!c || !c.reqs.length || !c.reqs[0][1]) return '';
+const c = RLx.canX(t); if (!c || !c.reqs.length || !(c.atCap || c.reqs[0][1])) return '';
 let li = ''; for (const r of c.reqs) li += '<li class="' + (r[1] ? 'ok' : 'no') + '">' + esc(r[0]) + '</li>';
 const pt = c.parts.map(p => esc(p[0]) + ' ' + (p[1] >= 0 ? '+' : '') + p[1]).join('／');
 let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
 return '<div class="sh-bk xb"><h4>' + (t === 'i' ? '仙道' : '武道') + '・破限：' + esc(c.realm) + ' ' + c.cap + ' → ' + c.next + ' 級</h4><ul>' + li + '</ul>' +
 '<div class="ch">成功率<b>' + c.chance + '%</b><details' + (SH.det ? ' open' : '') + '><summary>明細</summary><div class="pt">' + pt + '</div></details></div>' +
 '<div class="ft">不進階，只破此境瓶頸（第 ' + (c.n + 1) + ' 次）；失敗：修為倒退（至多退回 ' + (c.cap - 9) + ' 級），調息兩分鐘</div>' +
-'<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+'<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
 }
 const jyOpts = () => ({ pill: SH.jy.pill, wash: SH.jy.wash, quan: SH.jy.quan, fruit: SH.jy.fruit });
 function immCard(RLx, ti, joined) {
@@ -27729,7 +27733,7 @@ const pill = c.pill ? '<label class="pl"><input type="checkbox" data-a="brkpillI
 let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
 const ch = lvOk && !c.noPill ? '<div class="ch">成功率<b>' + c.chance + '%</b>' + det(ptx(c)) + '</div>' : '<div class="ch">成功率<b class="na">—</b><span class="pt">' + esc(c.noPill ? '需' + (c.reqPill ? c.reqPill.name : '主丹') : ti.name + '圓滿方可衝關') + '</span></div>';
 return '<div class="sh-bk imm"><h4>下一重：' + esc(c.target || n.name) + '</h4><ul>' + li + '</ul>' + pill + ch + '<div class="ft">失敗：修為隨機倒退（不低於關口等級），內息紊亂三分鐘；主丹與靈力耗去</div>' +
-'<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target || n.name) + (lvOk && !c.noPill ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+'<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target || n.name) + (lvOk && !c.noPill ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
 }
 const mmss = v => { const s = Math.ceil(v); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function realmMeters(RLx, tm, ti) {
@@ -38771,6 +38775,524 @@ aff: id => { const c = CAND(id); return c ? aff(c) : 0; }, addAff: (id, n) => { 
 
 })()}catch(e){console.error('[XX load] 99-daolv.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-daolv.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-daolv.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-daolv.js
+</script>
+<script data-xx="99-tower.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(() => {
+'use strict';
+const XX = window.XX;
+if (!XX || !XX.game) return;
+const ES = XX.enemySys, C = XX.combat, RL = XX.route && XX.route.life, PL = XX.player, P = S.player;
+if (!ES || !ES.spawn || !C || !RL || !RL.startCustomDuel) { XX.logErr && XX.logErr('tower', new Error('enemySys / route.life missing — tower disabled')); return; }
+const TAU = Math.PI * 2, hyp = Math.hypot, rnd = Math.random;
+const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
+const banner = (a, b) => { try { XX.ui.banner(a, b); } catch (e) { } };
+const talk = d => { try { return XX.ui.talk(d); } catch (e) { XX.logErr('tower.talk', e); return false; } };
+const gY = (x, z) => { let y = 0; try { y = XX.groundY(x, z); } catch (e) { y = 0; } return isFinite(y) ? y : 0; };
+const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
+const pP = () => { const r = RLM(); return r ? r.P() : Math.max(1, (PL.lv | 0) / 3); };
+const now = () => XX.time;
+const NUM = n => String(n);
+const PZ = (XX.world && XX.world.route && XX.world.route.plaza) || { ring: { x: 17, z: -18, r: 8 } };
+const AR = { x: PZ.ring.x, z: PZ.ring.z, r: 13 };
+const ENTRY = { x: PZ.ring.x - 2, z: PZ.ring.z - 16 };
+if (XX.world && Array.isArray(XX.world.unsafe)) XX.world.unsafe.push({ x: AR.x, z: AR.z, r: AR.r + 4, on: () => !!RUN });
+const KEY = 'tower';
+const day = () => Math.floor(Date.now() / 864e5);
+let SV = null;
+function sload() {
+let v = null; try { v = XX.save.get(KEY, null); } catch (e) { v = null; }
+SV = Object.assign({ best: 0, runs: 0, clears: 0, d0: 0, rk: 99, last: 0 }, v || {});
+if (!SV.d0) SV.d0 = day();
+}
+function ssave() { try { XX.save.set(KEY, SV); } catch (e) { } }
+sload();
+const pOf = f => Math.round((2.5 + .55 * (f - 1)) * 100) / 100;
+const beyond = f => 1 + Math.max(0, f - 100) * .03;
+const isTeam = f => f % 2 === 0;
+const MON = [['zhuling', 'qinghu', 'huilang', 'yezhu'], ['shichan', 'mozhu', 'chilang', 'gumu'], ['fengyao', 'bingpo', 'jiankui', 'chilang'], ['shikui', 'jiankui', 'bingpo', 'gumu']];
+const SUR = '林沈蘇顧陸葉秦柳謝韓江白方宋孟溫姜裴'.split(''), GIV = ['清遠', '若霜', '玄衡', '晴嵐', '子舟', '寧秋', '景岳', '素心', '凌雲', '問天', '飛白', '靜姝', '長歌', '照夜', '聽雪', '慕寒'];
+const KITS = ['jn', 'sw', 'mo', 'jw', 'mu'];
+const LOOK = { jn: 'man,grey,topknot,sword', sw: 'man,young,white,gold,topknot,sword', mo: 'woman,young,grey,veil,staff', jw: 'man,stocky,blue,headband,spear', mu: 'woman,young,indigo,silver,fan' };
+const LOOKF = { jn: 'woman,young,teal,topknot,sword', sw: 'woman,young,white,topknot,sword', mo: 'man,big,monkCap,staff', jw: 'woman,young,lilac,topknot,sword', mu: 'man,black,mask,daggers2' };
+function seeded(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+function teamDefs(f) {
+const n = Math.min(4, 2 + Math.floor(f / 15)), r = seeded('team' + f), lead = f % 5 === 0, out = [];
+for (let i = 0; i < n; i++) {
+const kit = KITS[(r() * KITS.length) | 0], fem = r() < .45, nm = SUR[(r() * SUR.length) | 0] + GIV[(r() * GIV.length) | 0];
+const named = lead && i === 0;
+out.push({ name: nm, title: named ? '第' + NUM(f) + '層・守塔使' : '第' + NUM(f) + '層・塔中修士', p: pOf(f) + (named ? .6 : 0), kit, look: fem ? LOOKF[kit] : LOOK[kit], named,
+hpK: (1.5 + f * .012) * beyond(f) * (named ? 1.3 : 1) / (n > 2 ? 1.2 : 1), atkK: (.9 + f * .004) * Math.sqrt(beyond(f)),
+ch: named ? '能登至此層，已非庸手——且過我這一關。' : null, yl: named ? '塔門已開，去吧。' : '技不如人。', win: '下回再來。',
+offA: (i - (n - 1) / 2) * .8, dist: 8 });
+}
+return out;
+}
+let RUN = null;
+const busy = () => !!RUN;
+function canEnter() {
+const RLs = RL.joined ? RL.joined() : true;
+if (!RLs) return '尚未拜入雲夢宗，修煉塔不對外人開放。';
+const r = RLM(); if (r && r.isMortal && r.isMortal()) return '凡人之軀，入不得修煉塔。';
+if (RL.duel && RL.duel()) return '正在比試之中。';
+if (XX.state !== 'play') return '此刻不便入塔。';
+if (PL.dead) return '氣血已竭。';
+if (hyp(P.x, P.z) > 75 && !RUN) return '修煉塔位於雲夢宗內——先回宗門。';
+return null;
+}
+function arenaY() { return gY(AR.x, AR.z); }
+function start(f) {
+f = Math.max(1, f | 0);
+const why = canEnter(); if (why && !RUN) { toast(why); return false; }
+const back = RUN ? RUN.back : { x: P.x, z: P.z, yaw: P.yaw || 0 };
+clearMobs();
+RUN = { f, kind: isTeam(f) ? 'team' : 'mon', mobs: [], t0: now(), back, done: false, go: now() + 2.2 };
+if (!SV.runs || f === 1) SV.runs = (SV.runs | 0) + (f === 1 ? 1 : 0);
+SV.last = f; ssave();
+XX.teleport(AR.x, AR.z - 9, 0);
+banner('修煉塔・第' + NUM(f) + '層', RUN.kind === 'team' ? (f % 5 === 0 ? '守塔使率眾把關' : '塔中修士結陣') : (f % 10 === 0 ? '妖王坐鎮' : '妖獸盤踞') + '　境界 ' + plabel(pOf(f)));
+try { XX.fx && XX.fx.pillar && XX.fx.pillar({ x: AR.x, z: AR.z, y: arenaY(), r: AR.r * .9, taper: 1, h: 3, style: 1, element: 'lilac', dur: 2.4, a: .6 }); } catch (e) { }
+XX.emit('towerFloor', f);
+return true;
+}
+function plabel(p) { try { const r = RLM(); return r ? r.label(p).text : 'P ' + p; } catch (e) { return 'P ' + p; } }
+function spawnFloor() {
+const f = RUN.f;
+if (RUN.kind === 'team') {
+const rs = RL.startCustomDuel(teamDefs(f), {
+arena: { x: AR.x, y: arenaY(), z: AR.z, r: AR.r + 6 }, noExp: true, tokens: f >= 30 ? 3 : 2,
+banner: f % 5 === 0 ? ['第' + NUM(f) + '層', '守塔使'] : null,
+onWin: () => floorWon(), onLose: () => floorLost('敗於塔中修士之手')
+});
+if (!rs) { floorLost('幻陣未能展開'); return; }
+RUN.mobs = rs.slice();
+return;
+}
+const pool = MON[Math.floor((f - 1) / 10) % MON.length], n = Math.min(8, 3 + Math.floor(f / 8)), p = pOf(f), rb = Math.min(6, Math.floor(f / 6)), bk = beyond(f);
+for (let i = 0; i < n; i++) {
+const a = (i / n) * TAU + rnd() * .4, d = 6 + rnd() * 4, x = AR.x + Math.sin(a) * d, z = AR.z + Math.cos(a) * d;
+const king = f % 10 === 9 && i === 0;
+const rank = king ? 7 : Math.max(0, Math.min(6, rb + ((rnd() * 3) | 0) - 1));
+const e = ES.spawn(pool[(rnd() * pool.length) | 0], x, z, { p, rank, prefix: rank >= 3 ? undefined : false });
+if (!e) continue;
+e.tower = true; e.leash = 40; e.giveUp = 40; e.exp = Math.round(e.exp * .4); e.stones = Math.round(e.stones * .3);
+if (bk > 1) { e.hpMax = e.hp = Math.round(e.hpMax * bk); e.atk = +(e.atk * Math.sqrt(bk)).toFixed(1); }
+if (king) { e.title = '第' + NUM(f) + '層・塔中妖王'; XX.emit('bossStart', e); RUN.king = e; }
+RUN.mobs.push(e);
+try { ES.aggro(e); } catch (er) { }
+}
+if (!RUN.mobs.length) floorLost('幻陣未能展開');
+}
+function clearMobs() {
+if (!RUN) return;
+if (RUN.kind === 'team') { try { RL.endCustomDuel && RL.endCustomDuel(); } catch (e) { } }
+else for (const e of RUN.mobs) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } }
+if (RUN.king) { XX.emit('bossEnd', RUN.king, false); RUN.king = null; }
+RUN.mobs.length = 0;
+}
+function give(id, n, out) { const TL = XX.townLife; if (!TL || !TL.items || !TL.items[id] || !(n > 0)) return; if (TL.give(id, n)) out.push((TL.items[id].name || id) + (n > 1 ? ' ×' + n : '')); }
+function gear(src, out) {
+const TL = XX.townLife; if (!XX.gearGen || !XX.gearGen.dropFor || !TL || !TL.giveGear) return;
+try { const spec = XX.gearGen.dropFor(src, { lv: PL.lv | 0, zone: null, realm: PL.tier | 0, owned: TL.state && TL.state.heir, force: true }); const uid = spec && TL.giveGear(spec); if (uid) out.push('裝備：' + ((TL.items[uid] && TL.items[uid].name) || uid)); } catch (e) { XX.logErr('tower.gear', e); }
+}
+function reward(f) {
+const out = [], first = f > SV.best, r = RLM();
+try {
+const base = r && r.E ? r.E(Math.min(pOf(f), pP() + 2)) : 10 * Math.pow(pOf(f), 1.5);
+const ex = Math.round(base * (2 + f * .05) * (first ? 1 : .25));
+const g = r ? r.gain(ex, 'rival', r.style ? r.style() : null) : C.gainExp(ex);
+if (g > 0) out.push('修為 +' + g);
+} catch (e) { XX.logErr('tower.exp', e); }
+if (first) {
+const st = 15 + f * 4; try { C.addStones(st); out.push('靈石 +' + st); } catch (e) { }
+if (f % 5 === 0) gear(f % 10 === 0 ? 'boss' : 'elite', out);
+if (f % 10 === 0) give('dt_01', 1, out);
+if (f % 25 === 0) give('dt_02', 1, out);
+if (f % 3 === 0) give('mt_spirit', 1, out);
+SV.best = f; SV.clears = (SV.clears | 0) + 1;
+}
+ssave();
+return { out, first };
+}
+function floorWon() {
+if (!RUN || RUN.done) return;
+RUN.done = true;
+const f = RUN.f, res = reward(f);
+if (RUN.king) { XX.emit('bossEnd', RUN.king, true); RUN.king = null; }
+XX.emit('towerClear', f, res.first);
+banner('第' + NUM(f) + '層・破', res.first ? '新紀錄' : '再臨此層');
+for (const s of res.out) toast(s);
+const rk = ladderRank();
+rankPrize(rk);
+setTimeout(() => {
+if (!RUN) return;
+talk({ id: 'tower', seal: '塔', name: '修煉塔', title: '第' + NUM(f) + '層・已破',
+text: '塔靈：「第' + NUM(f) + '層已破。」\n\n' + (res.out.length ? res.out.join('　') + '\n' : '') +
+'最高紀錄：第 ' + SV.best + ' 層　　宗門天梯榜：第 ' + rk + ' 名\n\n下一層：' + (isTeam(f + 1) ? '修士一隊' : '妖獸一群') + '・境界 ' + plabel(pOf(f + 1)) + '（你：' + plabel(pP()) + '）',
+instant: true,
+choices: [
+{ label: '繼續登塔（第' + NUM(f + 1) + '層，回復三成氣血內力）', pri: true, act: () => { heal(.3); start(f + 1); return null; } },
+{ label: '離塔', leave: true, act: () => { leave(); return null; } }
+] });
+}, 1800);
+}
+function heal(k) { PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * k); PL.mp = Math.min(PL.mpMax, PL.mp + PL.mpMax * k); }
+function floorLost(why) {
+if (!RUN || RUN.done) return;
+RUN.done = true; const f = RUN.f;
+if (RUN.kind !== 'team') clearMobs(); else if (RUN.king) { XX.emit('bossEnd', RUN.king, false); RUN.king = null; }
+XX.emit('towerFail', f);
+toast('修煉塔・第' + NUM(f) + '層　' + (why || '敗退') + '。最高紀錄：第 ' + SV.best + ' 層');
+const back = RUN.back; RUN = null;
+setTimeout(() => { try { if (!PL.dead && back) XX.teleport(back.x, back.z, back.yaw); PL.hp = Math.max(PL.hp, PL.hpMax * .6); } catch (e) { } }, 1200);
+}
+function leave() {
+if (!RUN) return;
+clearMobs(); const back = RUN.back; RUN = null;
+try { XX.teleport(back.x, back.z, back.yaw); } catch (e) { }
+toast('離開修煉塔。最高紀錄：第 ' + SV.best + ' 層');
+}
+XX.reg('tick', function towerTick(dt) {
+if (!RUN || XX.state !== 'play') return;
+try {
+if (RUN.go > 0 && now() >= RUN.go) { RUN.go = -1; spawnFloor(); return; }
+if (RUN.done || RUN.go > 0) return;
+if (RUN.kind === 'mon') {
+let alive = 0; for (const e of RUN.mobs) if (e.alive) alive++;
+if (!alive) { floorWon(); return; }
+if (hyp(P.x - AR.x, P.z - AR.z) > AR.r + 12) { floorLost('離開了幻陣'); return; }
+if (now() - RUN.t0 > 300) { floorLost('時辰已盡'); return; }
+}
+} catch (e) { XX.logErr('tower.tick', e); }
+}, 'towerTick');
+XX.on('playerDead', () => { if (RUN && RUN.kind === 'mon') floorLost('氣血耗盡'); });
+const TTL = ['外門弟子', '內門弟子', '內門弟子', '執劍弟子', '真傳弟子', '首座弟子'];
+const ROSTER = (() => {
+const r = seeded('yunmeng-ladder'), out = [], used = {};
+const fixed = [['雲裳', '接引師姐', 34, .5], ['沈蘅', '真傳弟子', 72, .9], ['陸驚鴻', '首座弟子', 96, 1.1], ['蘇晚晴', '真傳弟子', 61, .8], ['韓烈', '執劍弟子', 45, .7]];
+for (const [n, t, b, g] of fixed) { used[n] = 1; out.push({ name: n, title: t, base: b, rate: g }); }
+while (out.length < 28) {
+const n = SUR[(r() * SUR.length) | 0] + GIV[(r() * GIV.length) | 0]; if (used[n]) continue; used[n] = 1;
+const q = r(), base = Math.round(2 + Math.pow(q, 1.6) * 70), rate = +(.15 + q * .6).toFixed(2);
+out.push({ name: n, title: TTL[Math.min(TTL.length - 1, Math.floor(q * TTL.length))], base, rate });
+}
+return out;
+})();
+function ladder() {
+const dd = Math.max(0, day() - (SV.d0 || day()));
+const L = ROSTER.map(m => ({ name: m.name, title: m.title, best: Math.round(m.base + m.rate * dd), me: false }));
+L.push({ name: PL.name || '你', title: '（你）', best: SV.best | 0, me: true });
+L.sort((a, b) => b.best - a.best || (a.me ? -1 : b.me ? 1 : 0));
+L.forEach((m, i) => { m.rank = i + 1; });
+return L;
+}
+function ladderRank() { const L = ladder(); const m = L.find(x => x.me); return m ? m.rank : L.length; }
+function rankPrize(rk) {
+const tiers = [[1, '天梯榜首', 1500, 'dt_03'], [3, '天梯三甲', 600, 'dt_02'], [10, '天梯十傑', 200, 'dt_01']];
+for (const [cut, nm, st, it] of tiers) {
+if (rk <= cut && (SV.rk | 0) > cut) {
+const out = []; try { C.addStones(st); out.push('靈石 +' + st); } catch (e) { } give(it, 1, out);
+banner('宗門天梯榜', '躋身' + nm); toast('宗門賞賜（' + nm + '）：' + out.join('、'));
+break;
+}
+}
+if (rk < (SV.rk | 0)) { SV.rk = rk; ssave(); }
+}
+function ladderText() {
+const L = ladder(), me = L.find(x => x.me), lines = [];
+const row = m => (m.me ? '▶ ' : '') + m.rank + '.　' + m.name + '　' + m.title + '　第 ' + m.best + ' 層';
+if (!me || me.rank <= 6) for (const m of L.slice(0, 6)) lines.push(row(m));
+else { for (const m of L.slice(0, 3)) lines.push(row(m)); lines.push('⋯'); for (const m of L.slice(me.rank - 2, me.rank + 1)) lines.push(row(m)); }
+return lines.join('\n');
+}
+function ladderDlg() {
+return { id: 'towerLadder', seal: '榜', name: '宗門天梯榜', title: '修煉塔・最高層數', instant: true,
+text: ladderText(), why: '同門每日皆在登塔，名次會變；首入前十、前三、榜首各有宗門賞賜。',
+choices: [{ label: '返回', pri: true, act: () => menu() }] };
+}
+function menu() {
+const why = canEnter(), cp = Math.max(1, Math.floor(SV.best / 10) * 10 + 1), nx = SV.best + 1;
+const ch = [];
+if (RUN) ch.push({ label: '離塔', act: () => { leave(); return null; } });
+else {
+ch.push({ label: '挑戰第' + NUM(nx) + '層（' + (isTeam(nx) ? '修士' : '妖獸') + '・' + plabel(pOf(nx)) + '）', pri: true, disabled: !!why, reason: why, act: () => { start(nx); return null; } });
+if (cp > 1 && cp < nx) ch.push({ label: '自第' + NUM(cp) + '層登塔', disabled: !!why, reason: why, act: () => { start(cp); return null; } });
+if (SV.best > 0) ch.push({ label: '自第一層重登（重溫，獎勵減少）', disabled: !!why, reason: why, act: () => { start(1); return null; } });
+}
+ch.push({ label: '宗門天梯榜', act: () => ladderDlg() });
+return { id: 'tower', seal: '塔', name: '修煉塔', title: '雲夢宗・無盡之塔', instant: true,
+text: '塔靈：「塔無頂，修無涯。每上一層，敵愈強。」\n\n最高紀錄：第 ' + SV.best + ' 層　　天梯榜：第 ' + ladderRank() + ' 名\n你的境界：' + plabel(pP()) +
+'\n\n奇數層：妖獸一群（十層一妖王）　偶數層：修士一隊（五層一守塔使）\n首次通關得修為、靈石；五層一件裝備，十層首領裝備與拓脈丹。' + (why && !RUN ? '\n\n※ ' + why : ''),
+choices: ch };
+}
+function open() { return talk(menu()); }
+XX.tower = {
+get state() { return { best: SV.best, runs: SV.runs, run: RUN ? { f: RUN.f, kind: RUN.kind, alive: RUN.mobs.filter(e => e.alive && !e.yielded).length, done: RUN.done } : null, rank: ladderRank() }; },
+open, busy, start, leave, ladder, pOf, teamDefs, arena: AR,
+debugSet(b) { SV.best = Math.max(0, b | 0); ssave(); return SV.best; },
+debugWin() { if (!RUN) return false; if (RUN.kind === 'team') { for (const e of RUN.mobs) { e.yielded = true; } try { RL.endCustomDuel(); } catch (e) { } RUN.mobs.length = 0; } else for (const e of RUN.mobs) if (e.alive) C.damageEnemy(e, 1e9, {}); floorWon(); return true; }
+};
+})();
+
+})()}catch(e){console.error('[XX load] 99-tower.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-tower.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-tower.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-tower.js
+</script>
+<script data-xx="99-worldboss.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(() => {
+'use strict';
+const XX = window.XX;
+if (!XX || !XX.game) return;
+const ES = XX.enemySys, C = XX.combat;
+if (!ES || !ES.spawn || !C) { XX.logErr && XX.logErr('worldBoss', new Error('enemySys / combat missing — world boss disabled')); return; }
+const PL = XX.player, P = S.player, TAU = Math.PI * 2, hyp = Math.hypot, rnd = Math.random;
+const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
+const banner = (a, b) => { try { XX.ui.banner(a, b); } catch (e) { } };
+const flt = (x, y, z, t, c, s) => { try { XX.ui.floatText(x, y, z, t, c || '#fff1c8', s || 1); } catch (e) { } };
+const gY = (x, z) => { let y = 0; try { y = XX.groundY(x, z); } catch (e) { y = 0; } return isFinite(y) ? y : 0; };
+const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
+const pP = () => { const r = RLM(); return r ? r.P() : Math.max(1, (PL.lv | 0) / 3); };
+const now = () => XX.time;
+const REG = [
+{ zone: 'forestDeep', type: 'gumu', name: '萬年古木妖王', minion: ['huilang', 'mozhu'], el: 'wood' },
+{ zone: 'forestW', type: 'huilang', name: '青冥狼王', minion: ['huilang', 'qinghu'], el: 'wood' },
+{ zone: 'bamboo', type: 'zhuling', name: '竹海靈主', minion: ['zhuling', 'qinghu'], el: 'wood' },
+{ zone: 'shrineWood', type: 'shichan', name: '千年石蟾', minion: ['shichan', 'yezhu'], el: 'earth' },
+{ zone: 'maple', type: 'chilang', name: '焚天赤狼王', minion: ['chilang', 'fengyao'], el: 'fire' },
+{ zone: 'coldPool', type: 'hanjiao', name: '寒潭老蛟', minion: ['bingpo', 'hanjiao'], el: 'water' },
+{ zone: 'swordRoad', type: 'shikui', name: '鎮道石傀王', minion: ['jiankui', 'shikui'], el: 'metal' },
+{ zone: 'north', type: 'yezhu', name: '後山豬魔', minion: ['yezhu', 'mozhu'], el: 'earth' }
+];
+const TU = {
+first: 150, gapMin: 300, gapMax: 450,
+idle: 900,
+scale: 2.45,
+hpStd: 120, atkK: 1.25,
+pAdd: 1.5,
+engageR: 38, leaveR: 120, leaveT: 45,
+waveT: 8, waveN: 2, minionCap: 8,
+allyDelay: 3.5, allyHit: .17,
+pillarT: 1.4
+};
+const W = { boss: null, reg: null, t0: 0, next: -1, engaged: false, farT: 0, waveCd: 0, pillarCd: 0, allyT: -1, allies: [], minions: [], hits: 0, kills: 0 };
+function zoneOf(id) { const zs = (XX.world && XX.world.zones) || []; for (const z of zs) if (z.id === id) return z; return null; }
+function zoneTop(z) { const lv = z && z.lv; return lv ? +lv[1] || +lv[0] || 1 : 1; }
+function canFight() { const r = RLM(); return !r || !r.isMortal || !r.isMortal(); }
+function sectJoined() { try { const RL = XX.route && XX.route.life; return !!(RL && RL.joined && RL.joined()); } catch (e) { return false; } }
+function spotIn(z, reg) {
+const T = ES.types[reg.type];
+for (let i = 0; i < 24; i++) {
+const a = rnd() * TAU, d = (z.r || 30) * (.15 + rnd() * .35), x = z.x + Math.sin(a) * d, zz = z.z + Math.cos(a) * d, y = gY(x, zz);
+if (y > -30 || (T && T.swim)) return { x, z: zz };
+}
+return { x: z.x, z: z.z };
+}
+function spawnBoss(idx, near) {
+if (W.boss) despawn(true);
+let reg = REG[idx != null ? ((idx | 0) % REG.length + REG.length) % REG.length : (rnd() * REG.length) | 0], z = zoneOf(reg.zone);
+if (!z) { const ok = REG.filter(r => zoneOf(r.zone)); if (!ok.length) return null; reg = ok[(rnd() * ok.length) | 0]; z = zoneOf(reg.zone); }
+let at = null;
+if (near) for (let i = 0; i < 16 && !at; i++) {
+const a = (P.yaw || 0) + i * .8, x = P.x + Math.sin(a) * 16, zz = P.z + Math.cos(a) * 16;
+if (Math.abs(gY(x, zz) - P.y) < 4) at = { x, z: zz };
+}
+if (!at) at = spotIn(z, reg);
+const p = Math.round(Math.max(zoneTop(z), pP()) * 100 + TU.pAdd * 100) / 100;
+const e = ES.spawn(reg.type, at.x, at.z, { p, rank: 6, prefix: false, scale: TU.scale });
+if (!e) return null;
+e.name = reg.name; e.title = '世界首領・' + (z.name || ''); e.wb = true;
+let std = 0; try { std = ES.stats({ hp: 1, atk: 1, def: 1, mdef: 1 }, p, false).hp; } catch (er) { std = 0; }
+if (std > 0) e.hpMax = e.hp = Math.round(std * TU.hpStd); e.atk = +(e.atk * TU.atkK).toFixed(1);
+e.leash = 70; e.giveUp = 80; e.noKb = true; e.ccImmune = true; e.sa = Math.max(e.sa | 0, 2);
+e.exp = Math.round(e.exp * 2); e.stones = Math.round(e.stones * 2);
+e.cmf = Object.assign({}, e.cmf || {}, { rim: 1.25, crown: 3 });
+W.boss = e; W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0;
+banner('世界首領現世', reg.name + '・' + (z.name || ''));
+toast('【天象異變】' + (z.name || '野外') + ' 光柱沖霄——' + reg.name + ' 現世！' + (sectJoined() ? '宗門將派弟子馳援。' : ''));
+XX.emit('worldBossSpawn', e, reg.zone);
+return e;
+}
+function clearMinions() {
+for (const m of W.minions) if (m.alive) { try { ES.remove ? ES.remove(m) : (m.alive = false); } catch (er) { m.alive = false; } }
+W.minions.length = 0;
+}
+function despawn(silent) {
+const e = W.boss; W.boss = null;
+clearMinions(); alliesLeave(silent);
+if (e) {
+if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } if (!silent) toast(W.reg.name + ' 遁入雲霧，光柱散去。'); }
+if (W.engaged) XX.emit('bossEnd', e, false);
+}
+W.engaged = false; W.next = now() + TU.gapMin + rnd() * (TU.gapMax - TU.gapMin);
+}
+function pillar(e) {
+const F = XX.fx; if (!F || !F.pillar) return;
+const el = W.reg.el || 'holy_zen', y = (e.y || gY(e.x, e.z)) - 1;
+try {
+F.pillar({ x: e.x, y, z: e.z, r: 1.6, taper: .55, h: 220, style: 0, element: el, dur: TU.pillarT + .6, a: .95, hdr: 2.2 });
+F.pillar({ x: e.x, y, z: e.z, r: 4.2, taper: 1.1, h: 60, style: 1, element: 'holy_zen', dur: TU.pillarT + .6, a: .4, hdr: 1.4 });
+} catch (er) { }
+}
+function wave(e) {
+for (let i = W.minions.length - 1; i >= 0; i--) if (!W.minions[i].alive) W.minions.splice(i, 1);
+const room = TU.minionCap - W.minions.length; if (room <= 0) return;
+const n = Math.min(room, TU.waveN + (e.hp < e.hpMax * .5 ? 1 : 0)), pool = W.reg.minion;
+for (let i = 0; i < n; i++) {
+const a = rnd() * TAU, d = (e.r || 3) + 4 + rnd() * 5, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d;
+const m = ES.spawn(pool[(rnd() * pool.length) | 0], x, z, { p: Math.max(1, e.p - 1.5), rank: (rnd() * 4) | 0, summon: true, owner: e });
+if (!m) continue;
+m.leash = 60; m.giveUp = 70; W.minions.push(m);
+try { ES.aggro(m); } catch (er) { }
+try { XX.fx && XX.fx.burst && XX.fx.burst(x, gY(x, z) + .5, z, 1.6, W.reg.el || 'physical', .8); } catch (er) { }
+}
+}
+function engage(e) {
+if (W.engaged) return;
+W.engaged = true; W.allyT = sectJoined() ? now() + TU.allyDelay : -1;
+try { ES.aggro(e); } catch (er) { }
+XX.emit('bossStart', e);
+}
+function rewards(e) {
+const out = [], r = RLM(), TL = XX.townLife;
+try {
+const base = r && r.E ? r.E(pP()) : 10 * Math.pow(pP(), 1.5), g = r ? r.gain(Math.round(base * 10), 'boss') : C.gainExp(Math.round(base * 10));
+if (g > 0) out.push('修為 +' + g);
+} catch (er) { XX.logErr('worldBoss.exp', er); }
+const st = Math.round(200 + e.p * 25); try { C.addStones(st); out.push('靈石 +' + st); } catch (er) { }
+if (TL) {
+const give = (id, n) => { if (TL.items && TL.items[id] && TL.give(id, n)) out.push((TL.items[id].name || id) + (n > 1 ? ' ×' + n : '')); };
+give('dt_02', 1); if (rnd() < .25) give('dt_03', 1);
+give('mt_spirit', 2);
+if (XX.gearGen && XX.gearGen.dropFor && TL.giveGear) for (let i = 0; i < 2; i++) {
+try {
+const spec = XX.gearGen.dropFor('boss', { lv: PL.lv | 0, zone: W.reg.zone, realm: PL.tier | 0, owned: TL.state && TL.state.heir, force: true });
+const uid = spec && TL.giveGear(spec); if (uid) out.push('裝備：' + ((TL.items[uid] && TL.items[uid].name) || uid));
+} catch (er) { XX.logErr('worldBoss.gear', er); }
+}
+}
+for (const s of out) toast(s);
+}
+function died(e) {
+banner('世界首領・伏誅', W.reg.name);
+for (const a of W.allies) { try { flt(a.x, a.y + 2.3, a.z, '恭賀師兄（姊）！', '#ffe7a6', .9); } catch (er) { } }
+rewards(e);
+XX.emit('bossEnd', e, true);
+XX.emit('worldBossDown', e, W.reg.zone);
+W.boss = null; W.engaged = false;
+clearMinions();
+setTimeout(() => alliesLeave(false), 2500);
+W.next = now() + TU.gapMin + rnd() * (TU.gapMax - TU.gapMin);
+}
+const SUR = '林沈蘇顧陸葉秦柳謝韓江白雲方宋'.split(''), GIV = '清遠然晴霜嵐衡舟寧秋玄若塵安岳'.split('');
+const LOOKS = ['man,young,white,topknot,sword', 'woman,young,teal,topknot,sword', 'man,grey,topknot,sword', 'woman,young,lilac,veil,sword', 'man,stocky,blue,headband,spear'];
+function allyName(i) { return SUR[(rnd() * SUR.length) | 0] + GIV[(i * 5 + ((rnd() * GIV.length) | 0)) % GIV.length]; }
+function allyRef() { try { return ES.stats({ hp: 1, atk: 1, def: 1, mdef: 1 }, pP(), false).hp; } catch (e) { return 100; } }
+function alliesCome(e) {
+if (W.allies.length) return;
+const n = Math.min(4, 2 + (e.p > pP() + 1 ? 1 : 0) + (W.hits > 30 ? 1 : 0)), ttl = ['內門師兄', '內門師姐', '執劍弟子', '真傳弟子'];
+const names = [];
+for (let i = 0; i < n; i++) {
+const a = (i / n) * TAU + rnd() * .5, x = P.x + Math.sin(a) * 5, z = P.z + Math.cos(a) * 5, y = gY(x, z), rng = i % 2 === 1;
+const f = ES.figure({ T: { model: 'human', hover: 0, far: 140 }, x, y, z, yaw: Math.atan2(e.x - x, e.z - z), r: .42, h: 1.75, look: LOOKS[i % LOOKS.length], glow: .3, pose: 'guard' });
+Object.assign(f, { ally: true, onBoss: i % 2 === 1, name: allyName(i), title: ttl[i % ttl.length], rng, cd: .5 + rnd(), tgt: null, retarget: 0 });
+ES.figures.push(f); W.allies.push(f); names.push(f.name);
+try { XX.fx && XX.fx.pillar && XX.fx.pillar({ x, y, z, r: .9, taper: .4, h: 14, style: 0, element: 'holy_zen', dur: .9, a: 1 }); } catch (er) { }
+flt(x, y + 2.4, z, f.name, '#bfe3ff', .9);
+}
+banner('宗門援軍', names.join('・') + ' 御劍來援');
+toast('雲夢宗弟子 ' + names.join('、') + ' 奉命前來助陣！');
+XX.emit('worldBossAllies', n);
+}
+function alliesLeave(silent) {
+for (const f of W.allies) {
+try { if (!silent && XX.fx && XX.fx.pillar) XX.fx.pillar({ x: f.x, y: f.y, z: f.z, r: .8, taper: .4, h: 16, style: 0, element: 'holy_zen', dur: .8, a: .9 }); } catch (er) { }
+f.dead = true; f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1);
+}
+W.allies.length = 0;
+}
+function pickTarget(f) {
+const b = W.boss; let best = null, bd = 1e9;
+for (const m of W.minions) { if (!m.alive) continue; const d = hyp(m.x - f.x, m.z - f.z) + hyp(m.x - P.x, m.z - P.z) * .5; if (d < bd) { bd = d; best = m; } }
+if (best && bd < 30 && !(f.onBoss && b && b.alive)) return best;
+return b && b.alive ? b : best;
+}
+function allyTick(f, dt) {
+f.stT += dt;
+if ((f.retarget -= dt) <= 0 || !f.tgt || !f.tgt.alive) { f.tgt = pickTarget(f); f.retarget = 1.5; }
+const t = f.tgt;
+if (!t) {
+const d = hyp(P.x - f.x, P.z - f.z); if (d > 4) step(f, P.x, P.z, dt, 6); else f.mv = 0; f.state = 'guard'; return;
+}
+const d = hyp(t.x - f.x, t.z - f.z), reach = (t.r || .6) + (f.rng ? 8 : 1.9);
+if (f.state === 'windup') { if (f.stT >= f.windDur) { f.state = 'strike'; f.stT = 0; hit(f, t); } return; }
+if (f.state === 'strike') { if (f.stT >= f.actDur) { f.state = 'recover'; f.stT = 0; } return; }
+if (f.state === 'recover') { if (f.stT >= f.recDur) { f.state = 'guard'; f.stT = 0; f.cd = .5 + rnd() * .6; f.cur = null; } return; }
+if (d > reach) { step(f, t.x, t.z, dt, 7); return; }
+f.mv = Math.max(0, f.mv - dt * 4); f.yaw = Math.atan2(t.x - f.x, t.z - f.z);
+if ((f.cd -= dt) <= 0) { f.state = 'windup'; f.stT = 0; f.windDur = .35; f.actDur = .2; f.recDur = .4; f.cur = { anim: f.rng ? 'cast' : 'slash' }; }
+}
+function step(f, tx, tz, dt, sp) {
+const dx = tx - f.x, dz = tz - f.z, d = hyp(dx, dz) || 1, s = Math.min(d, sp * dt);
+f.x += dx / d * s; f.z += dz / d * s; f.y = gY(f.x, f.z); f.yaw = Math.atan2(dx, dz); f.mv = 1;
+if (hyp(P.x - f.x, P.z - f.z) > 70) { f.x = P.x + (rnd() - .5) * 4; f.z = P.z + (rnd() - .5) * 4; f.y = gY(f.x, f.z); }
+}
+function hit(f, t) {
+if (!t.alive) return;
+const dmg = Math.max(1, Math.round(allyRef() * TU.allyHit * (f.rng ? 1.1 : 1) * (.85 + rnd() * .3)));
+const F = XX.fx, ty = (t.y || 0) + (t.h || 1.6) * .5;
+try {
+if (f.rng && F && F.beam) F.beam({ x0: f.x, y0: f.y + 1.4, z0: f.z, x1: t.x, y1: ty, z1: t.z, w: .45, element: 'metal', dur: .3, a: 1.1 });
+else if (F && F.arc) F.arc({ x: f.x, y: f.y + 1, z: f.z, yaw: f.yaw, r: 2.4, angle: 110, element: 'holy_zen', dur: .3, a: .9 });
+} catch (er) { }
+try { C.damageEnemy(t, dmg, { element: f.rng ? 'metal' : 'physical', x: f.x, z: f.z, kb: t.boss || t.wb ? 0 : 1.5, slot: 'ally', noFx: false }); } catch (er) { XX.logErr('worldBoss.ally', er); }
+}
+let started = false;
+XX.reg('tick', function worldBossTick(dt) {
+if (XX.state !== 'play') return;
+try {
+const t = now();
+if (!started) { started = true; if (W.next < 0) W.next = t + TU.first; }
+const e = W.boss;
+if (!e) { if (t >= W.next && canFight() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy())) spawnBoss(); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
+if (!e.alive || e.hp <= 0) { died(e); return; }
+if ((W.pillarCd -= dt) <= 0) { W.pillarCd = TU.pillarT; pillar(e); }
+const d = hyp(P.x - e.x, P.z - e.z);
+if (!W.engaged) {
+if ((e.aggro || d < TU.engageR) && !PL.dead) engage(e);
+else if (t - W.t0 > TU.idle) { despawn(false); return; }
+}
+if (W.engaged) {
+if (d > TU.leaveR || PL.dead) {
+W.farT += dt;
+if (W.farT > TU.leaveT) {
+e.hp = e.hpMax; clearMinions(); alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false);
+toast(W.reg.name + ' 調息復原，光柱仍在。'); return;
+}
+} else W.farT = 0;
+if (d < TU.engageR + 10 && (W.waveCd -= dt) <= 0) { W.waveCd = TU.waveT * (e.hp < e.hpMax * .3 ? .7 : 1); wave(e); }
+if (W.allyT > 0 && t >= W.allyT) { W.allyT = -1; alliesCome(e); }
+for (const f of W.allies) allyTick(f, dt);
+}
+} catch (err) { XX.logErr('worldBoss.tick', err); }
+}, 'worldBossTick');
+XX.on('enemyHit', e => { if (e && e.wb && e === W.boss) W.hits++; });
+XX.on('enemyKilled', e => { if (e && e.owner && e.owner === W.boss) W.kills++; });
+const TL = XX.townLife;
+if (TL && TL.markers) {
+const mk0 = TL.markers, OUT = [];
+TL.markers = function () {
+const a = mk0.apply(this, arguments) || []; const e = W.boss;
+if (!e || !e.alive) return a;
+OUT.length = 0; for (const m of a) OUT.push(m); OUT.push({ kind: 'quest', x: e.x, z: e.z, name: '世界首領・' + W.reg.name });
+return OUT;
+};
+}
+XX.worldBoss = {
+get state() { const e = W.boss; return { boss: e ? { name: e.name, zone: W.reg.zone, hp: Math.round(e.hp), hpMax: e.hpMax, p: e.p, x: e.x, z: e.z, sc: e.sc } : null, engaged: W.engaged, allies: W.allies.map(f => f.name), minions: W.minions.filter(m => m.alive).length, next: W.boss ? 0 : Math.max(0, Math.round(W.next - now())) }; },
+spawn: (i, near) => { const e = spawnBoss(i, near); return e ? e.name : null; },
+despawn: () => despawn(false), allies: () => W.allies, regions: REG, tune: TU,
+debugAllies() { if (W.boss) { engage(W.boss); W.allyT = -1; alliesCome(W.boss); } return W.allies.length; }
+};
+})();
+
+})()}catch(e){console.error('[XX load] 99-worldboss.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-worldboss.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-worldboss.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-worldboss.js
 </script>
 <script data-xx="99-zhuji.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(function () {
 const PL = XX.player, C = XX.combat;

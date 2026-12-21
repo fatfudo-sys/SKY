@@ -1206,3 +1206,20 @@ At a track's cap with full 修為 and bar ≥ 90 %: `XX.realm.canX(t)` / `attemp
 realm, no end; `S.flags['xr' + r]`, `xCap(r)`, `xN(r)`), the full 修為 rolls into the next level; chance 60 − 3·n + 0.4·(悟性−10) +
 0.5·丹田 + pity 5/try (≤25), clamped 10–95. Fail: 修為 −(0.15 + 1.1·u²)·need (floor cap − 9), 2 min cd. Levels above the base cap
 extend every curve (P, need, points) linearly; sub label 「…・破限N」. Emits 'bottleneck' (t, r, ok, n). Panel card `xCard`.
+
+## 世界首領 (99-worldboss.js) — `XX.worldBoss`
+- Every 5–7.5 min (first after 150 s of play) one wild region spawns a giant boss: an existing monster model at 領主 rank, ×2.45 scale (≈4.2× base), hp = 120 standard monsters of its P (P = max(zone top, player P) + 1.5), atk ×1.25.
+- Light pillar (`XX.fx.pillar`, h 220, refreshed every 1.4 s) + minimap marker (wraps `townLife.markers`).
+- Engaged (aggro or player < 38 m): minion waves every 8 s (cap 8, regional pool); sect members (2–4 figures, `RL.joined()` only) arrive after 3.5 s — half clear minions, half press the boss; hits = 0.17 × standard hp at player P via `C.damageEnemy`.
+- Abandoned > 120 m for 45 s → heals, allies leave. Idle 15 min → leaves. Kill: 修為 E(P)×10, 靈石, 2 boss gear, dt_02, 25% dt_03.
+- API: `state`, `spawn(regionIdx, nearPlayer)`, `despawn()`, `allies()`, `regions`, `tune`, `debugAllies()`. Events `worldBossSpawn`, `worldBossAllies`, `worldBossDown`; uses `bossStart`/`bossEnd` for the HUD bar.
+
+## 修煉塔 / 宗門天梯榜 (99-tower.js) — `XX.tower`
+- Quick menu 「修煉塔」 (joined sect, within 75 m of the sect, not mortal). Floors run on the plaza 比武台 (safe-zone hole while running).
+- Floor f: P = 2.5 + 0.55(f−1); past 100 hp/atk × (1 + 0.03(f−100)). Odd = monster pack (3 + f/8, ≤8; rank rises with f; f%10==9 has a 王), even = cultivator team via `startCustomDuel` (2–4, f%5==0 led by a named 守塔使).
+- First clear: 修為, 靈石 15+4f, gear every 5 (boss gear every 10), dt_01 every 10, dt_02 every 25. Repeat clears 25 % 修為. Between floors: continue (+30 % hp/mp) or leave.
+- Ladder: 28 seeded sect disciples whose best floors grow daily from the first visit + the player; first entry into top 10 / 3 / 1 grants a prize.
+- API: `state`, `open`, `busy`, `start(f)`, `leave`, `ladder`, `pOf(f)`, `teamDefs(f)`, `debugSet(best)`, `debugWin()`.
+
+### 破限 card fix
+- The 破限 card now shows as soon as the track reaches its cap level (not only at full 修為); the 修為 requirement shows the shortfall, and a hint appears when 主修 sends kill 修為 to the other track.

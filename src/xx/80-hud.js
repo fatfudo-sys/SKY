@@ -1301,6 +1301,7 @@ const QM_ITEMS = [
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['love',   '緣', '情緣譜',   '',    () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
+  ['tower',  '塔', '修煉塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
   ['med',    '坐', '打坐',     'X',   () => XX.press('meditate')],
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
@@ -2270,19 +2271,19 @@ function brkCard(RLx, tm) {
     : '<div class="ch">成功率<b class="na">—</b><span class="pt">' + esc(tm.name.replace('武道', '')) + '十級方可衝關</span></div>';
   return '<div class="sh-bk"><h4>下一重：' + esc(c.target) + '</h4><ul>' + li + '</ul>' + pill + ch +
     '<div class="ft">失敗：修為隨機倒退（約半級至一級餘，至多退回十級關口），內息紊亂三分鐘</div>' +
-    '<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target) + (lvOk ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+    '<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target) + (lvOk ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
 }
 // [破限] a track at its level cap: break the bottleneck (+10 levels, same realm, without end)
 function xCard(RLx, t) {
   if (!RLx.canX) return '';
-  const c = RLx.canX(t); if (!c || !c.reqs.length || !c.reqs[0][1]) return '';
+  const c = RLx.canX(t); if (!c || !c.reqs.length || !(c.atCap || c.reqs[0][1])) return '';
   let li = ''; for (const r of c.reqs) li += '<li class="' + (r[1] ? 'ok' : 'no') + '">' + esc(r[0]) + '</li>';
   const pt = c.parts.map(p => esc(p[0]) + ' ' + (p[1] >= 0 ? '+' : '') + p[1]).join('／');
   let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
   return '<div class="sh-bk xb"><h4>' + (t === 'i' ? '仙道' : '武道') + '・破限：' + esc(c.realm) + ' ' + c.cap + ' → ' + c.next + ' 級</h4><ul>' + li + '</ul>' +
     '<div class="ch">成功率<b>' + c.chance + '%</b><details' + (SH.det ? ' open' : '') + '><summary>明細</summary><div class="pt">' + pt + '</div></details></div>' +
     '<div class="ft">不進階，只破此境瓶頸（第 ' + (c.n + 1) + ' 次）；失敗：修為倒退（至多退回 ' + (c.cap - 9) + ' 級），調息兩分鐘</div>' +
-    '<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+    '<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
 }
 // [realms STEP 5] the 仙道 card: 引氣入體 (T4, §6.1) with the 機緣 picker before 引氣; T5–T7 (§6.5) after
 const jyOpts = () => ({ pill: SH.jy.pill, wash: SH.jy.wash, quan: SH.jy.quan, fruit: SH.jy.fruit });
@@ -2313,7 +2314,7 @@ function immCard(RLx, ti, joined) {
   let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
   const ch = lvOk && !c.noPill ? '<div class="ch">成功率<b>' + c.chance + '%</b>' + det(ptx(c)) + '</div>' : '<div class="ch">成功率<b class="na">—</b><span class="pt">' + esc(c.noPill ? '需' + (c.reqPill ? c.reqPill.name : '主丹') : ti.name + '圓滿方可衝關') + '</span></div>';
   return '<div class="sh-bk imm"><h4>下一重：' + esc(c.target || n.name) + '</h4><ul>' + li + '</ul>' + pill + ch + '<div class="ft">失敗：修為隨機倒退（不低於關口等級），內息紊亂三分鐘；主丹與靈力耗去</div>' +
-    '<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target || n.name) + (lvOk && !c.noPill ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+    '<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target || n.name) + (lvOk && !c.noPill ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
 }
 const mmss = v => { const s = Math.ceil(v); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function realmMeters(RLx, tm, ti) {
