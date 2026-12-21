@@ -631,31 +631,67 @@
  "bases": {
   "sword": [
    {
-    "name": "青鋒劍"
+    "name": "青鋒劍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "龍泉劍"
+    "name": "龍泉劍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "湛盧劍"
+    "name": "湛盧劍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "純鈞劍"
+    "name": "純鈞劍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "魚腸劍"
+    "name": "魚腸劍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "巨闕劍"
+    "name": "巨闕劍",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "太阿劍"
+    "name": "太阿劍",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "干將劍"
+    "name": "干將劍",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "莫邪劍"
+    "name": "莫邪劍",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "承影劍",
@@ -680,7 +716,11 @@
    },
    {
     "name": "赤霄劍",
-    "element": "fire"
+    "element": "fire",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "七星龍淵",
@@ -691,33 +731,65 @@
     ]
    },
    {
-    "name": "青釭劍"
+    "name": "青釭劍",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "君子劍"
+    "name": "君子劍",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "淑女劍"
+    "name": "淑女劍",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "碧血劍",
-    "element": "poison_yin"
+    "element": "poison_yin",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "金蛇劍",
-    "element": "metal"
+    "element": "metal",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "玄鐵重劍",
     "element": "earth",
-    "family": "sabre"
+    "family": "sabre",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "紫薇軟劍",
-    "family": "whip"
+    "family": "whip",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "長生劍"
+    "name": "長生劍",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "倚天劍",
@@ -765,25 +837,53 @@
     ]
    },
    {
-    "name": "雁翎刀"
+    "name": "雁翎刀",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "柳葉刀"
+    "name": "柳葉刀",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "鬼頭刀"
+    "name": "鬼頭刀",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "九環刀"
+    "name": "九環刀",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "斬馬刀"
+    "name": "斬馬刀",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "苗刀"
+    "name": "苗刀",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "金背砍山刀"
+    "name": "金背砍山刀",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "紫金八卦刀",
@@ -794,43 +894,87 @@
    },
    {
     "name": "斷水刀",
-    "element": "water"
+    "element": "water",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "霜月刀",
-    "element": "ice"
+    "element": "ice",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "修羅刀",
-    "element": "poison_yin"
+    "element": "poison_yin",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "破軍刀"
+    "name": "破軍刀",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "冷月寶刀",
-    "element": "ice"
+    "element": "ice",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "血刀",
-    "element": "poison_yin"
+    "element": "poison_yin",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "鴛刀"
+    "name": "鴛刀",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "鴦刀"
+    "name": "鴦刀",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "碧玉刀",
-    "element": "wood"
+    "element": "wood",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "圓月彎刀"
+    "name": "圓月彎刀",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "飛刀",
-    "family": "brush"
+    "family": "brush",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "屠龍刀",
@@ -865,29 +1009,57 @@
    },
    {
     "name": "鐵砂掌套",
-    "family": "palm"
+    "family": "palm",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "金絲手套"
+    "name": "金絲手套",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "玄鐵護腕"
+    "name": "玄鐵護腕",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "虎頭拳套"
+    "name": "虎頭拳套",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "赤焰拳套",
-    "element": "fire"
+    "element": "fire",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "寒冰綿掌套",
     "element": "ice",
-    "family": "palm"
+    "family": "palm",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "烏蠶手套",
-    "element": "poison_yin"
+    "element": "poison_yin",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "天蠶手套",
@@ -898,47 +1070,87 @@
    },
    {
     "name": "金剛拳套",
-    "element": "holy_zen"
+    "element": "holy_zen",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "大力金剛鐲",
-    "element": "holy_zen"
+    "element": "holy_zen",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "龍爪手",
-    "family": "claw"
+    "family": "claw",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "鷹爪鉤",
-    "family": "claw"
+    "family": "claw",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "白虎爪",
     "element": "metal",
-    "family": "claw"
+    "family": "claw",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "玄武鐵掌",
     "element": "earth",
-    "family": "palm"
+    "family": "palm",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "降龍護臂",
-    "family": "palm"
+    "family": "palm",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "如來佛手套",
     "element": "holy_zen",
-    "family": "palm"
+    "family": "palm",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "混元護手",
-    "family": "palm"
+    "family": "palm",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "九陰爪套",
     "element": "poison_yin",
-    "family": "claw"
+    "family": "claw",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "乾坤圈",
@@ -954,7 +1166,11 @@
   ],
   "pole": [
    {
-    "name": "紅纓槍"
+    "name": "紅纓槍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "白蠟桿",
@@ -971,32 +1187,68 @@
     ]
    },
    {
-    "name": "混鐵棍"
+    "name": "混鐵棍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "盤龍棍"
+    "name": "盤龍棍",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "鐵槍"
+    "name": "鐵槍",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "梨花槍"
+    "name": "梨花槍",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "霸王槍"
+    "name": "霸王槍",
+    "grades": [
+     2,
+     4
+    ]
    },
    {
-    "name": "虎頭湛金槍"
+    "name": "虎頭湛金槍",
+    "grades": [
+     2,
+     4
+    ]
    },
    {
-    "name": "鳳翅鎏金鏜"
+    "name": "鳳翅鎏金鏜",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "降魔杵",
-    "element": "holy_zen"
+    "element": "holy_zen",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "龍頭拐杖"
+    "name": "龍頭拐杖",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "紫金棍",
@@ -1047,62 +1299,146 @@
     "element": "earth",
     "family": "sabre",
     "heirloom": true
+   },
+   {
+    "name": "水火棍",
+    "grades": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "烏木棍",
+    "grades": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "熟銅棍",
+    "grades": [
+     0,
+     2
+    ]
+   },
+   {
+    "name": "鑌鐵棍",
+    "grades": [
+     1,
+     3
+    ]
    }
   ],
   "exotic": [
    {
-    "name": "鐵骨扇"
+    "name": "鐵骨扇",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "玉骨摺扇"
+    "name": "玉骨摺扇",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "判官筆"
+    "name": "判官筆",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "春秋筆",
-    "element": "holy_zen"
+    "element": "holy_zen",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "軟鞭",
-    "family": "whip"
+    "family": "whip",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "九節鞭",
-    "family": "whip"
+    "family": "whip",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "流星錘",
-    "family": "fist"
+    "family": "fist",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "玉簫",
-    "element": "water"
+    "element": "water",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "碧玉簫",
-    "element": "wood"
+    "element": "wood",
+    "grades": [
+     2,
+     4
+    ]
    },
    {
     "name": "拂塵",
     "element": "holy_zen",
-    "family": "whip"
+    "family": "whip",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "峨嵋刺",
-    "family": "sword"
+    "family": "sword",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "多情環",
-    "family": "fist"
+    "family": "fist",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "離別鉤",
-    "family": "claw"
+    "family": "claw",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "冰魄銀針",
-    "element": "ice"
+    "element": "ice",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "透骨釘",
@@ -1120,12 +1456,20 @@
    },
    {
     "name": "紫金鈴",
-    "element": "lightning"
+    "element": "lightning",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "神農藥鋤",
     "element": "wood",
-    "family": "whip"
+    "family": "whip",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "孔雀翎",
@@ -1164,28 +1508,60 @@
     ]
    },
    {
-    "name": "青絲束髮帶"
+    "name": "青絲束髮帶",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "銀簪"
+    "name": "銀簪",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "玉冠"
+    "name": "玉冠",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "狐尾髮簪"
+    "name": "狐尾髮簪",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "雪蠶面紗"
+    "name": "雪蠶面紗",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "紗帷斗笠"
+    "name": "紗帷斗笠",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "道冠"
+    "name": "道冠",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "蓮花冠"
+    "name": "蓮花冠",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "星冠",
@@ -1195,7 +1571,11 @@
     ]
    },
    {
-    "name": "九梁冠"
+    "name": "九梁冠",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "天師冠",
@@ -1205,16 +1585,32 @@
     ]
    },
    {
-    "name": "毗盧帽"
+    "name": "毗盧帽",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "獬豸冠"
+    "name": "獬豸冠",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "虎頭盔"
+    "name": "虎頭盔",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "鳳翅盔"
+    "name": "鳳翅盔",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "龍角盔",
@@ -1252,25 +1648,53 @@
     ]
    },
    {
-    "name": "俠客勁裝"
+    "name": "俠客勁裝",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "青衫"
+    "name": "青衫",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "儒衫"
+    "name": "儒衫",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "道袍"
+    "name": "道袍",
+    "grades": [
+     0,
+     2
+    ]
    },
    {
-    "name": "袈裟"
+    "name": "袈裟",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "鶴氅"
+    "name": "鶴氅",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "雲錦長衫"
+    "name": "雲錦長衫",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "羽衣霓裳",
@@ -1295,20 +1719,40 @@
    },
    {
     "name": "血煞魔袍",
-    "element": "poison_yin"
+    "element": "poison_yin",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "金絲甲",
-    "element": "metal"
+    "element": "metal",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "烏蠶衣"
+    "name": "烏蠶衣",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "明光鎧"
+    "name": "明光鎧",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "山文甲"
+    "name": "山文甲",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "天蠶寶衣",
@@ -1363,26 +1807,54 @@
     ]
    },
    {
-    "name": "羅漢褲"
+    "name": "羅漢褲",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "百褶裙"
+    "name": "百褶裙",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "襦裙"
+    "name": "襦裙",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "戰裙"
+    "name": "戰裙",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "獸皮裙"
+    "name": "獸皮裙",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "冰綃裙",
-    "element": "ice"
+    "element": "ice",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "紫綃裙"
+    "name": "紫綃裙",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "霓裳裙",
@@ -1399,24 +1871,48 @@
     ]
    },
    {
-    "name": "蟒紋袴"
+    "name": "蟒紋袴",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "護膝"
+    "name": "護膝",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "鐵護腿"
+    "name": "鐵護腿",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "金絲腿甲",
-    "element": "metal"
+    "element": "metal",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "星紋護脛"
+    "name": "星紋護脛",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "赤焰護膝",
-    "element": "fire"
+    "element": "fire",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "蓮台裳",
@@ -1451,34 +1947,70 @@
     ]
    },
    {
-    "name": "快靴"
+    "name": "快靴",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "雪地靴",
-    "element": "ice"
+    "element": "ice",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "鐵頭靴"
+    "name": "鐵頭靴",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "虎頭靴"
+    "name": "虎頭靴",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "無影靴"
+    "name": "無影靴",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "追風靴",
-    "element": "wind"
+    "element": "wind",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "千里靴"
+    "name": "千里靴",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "草上飛",
-    "element": "wind"
+    "element": "wind",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "飛龍靴"
+    "name": "飛龍靴",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "踏雲靴",
@@ -1495,7 +2027,11 @@
     ]
    },
    {
-    "name": "蓮花履"
+    "name": "蓮花履",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "凌波仙履",
@@ -1554,29 +2090,61 @@
     ]
    },
    {
-    "name": "手鐲"
+    "name": "手鐲",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "戒指"
+    "name": "戒指",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "耳璫"
+    "name": "耳璫",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "念珠"
+    "name": "念珠",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "佛珠",
-    "element": "holy_zen"
+    "element": "holy_zen",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "玉珮"
+    "name": "玉珮",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "玉墜"
+    "name": "玉墜",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "瓔珞"
+    "name": "瓔珞",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "夜明珠",
@@ -1586,11 +2154,19 @@
     ]
    },
    {
-    "name": "玲瓏塔墜"
+    "name": "玲瓏塔墜",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "辟火珠",
-    "element": "fire"
+    "element": "fire",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "九龍玉佩",
@@ -1628,10 +2204,18 @@
   ],
   "artifact": [
    {
-    "name": "八卦羅盤"
+    "name": "八卦羅盤",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "銅鏡"
+    "name": "銅鏡",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "陰陽鏡",
@@ -1641,13 +2225,25 @@
     ]
    },
    {
-    "name": "乾坤袋"
+    "name": "乾坤袋",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "木魚"
+    "name": "木魚",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "法鈴"
+    "name": "法鈴",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "玉如意",
@@ -1664,7 +2260,11 @@
     ]
    },
    {
-    "name": "拂塵"
+    "name": "拂塵",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "照妖鏡",
@@ -1728,6 +2328,55 @@
    {
     "name": "山河社稷圖",
     "heirloom": true
+   },
+   {
+    "name": "桃木符匣",
+    "grades": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "青銅香爐",
+    "grades": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "鎮魂鈴",
+    "grades": [
+     0,
+     2
+    ]
+   },
+   {
+    "name": "避水珠",
+    "grades": [
+     1,
+     3
+    ]
+   },
+   {
+    "name": "定風珠",
+    "grades": [
+     2,
+     4
+    ]
+   },
+   {
+    "name": "紫金缽盂",
+    "grades": [
+     2,
+     4
+    ]
+   },
+   {
+    "name": "七星燈",
+    "grades": [
+     3,
+     4
+    ]
    }
   ],
   "mount": [
@@ -1739,22 +2388,42 @@
     ]
    },
    {
-    "name": "黃驃馬"
+    "name": "黃驃馬",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "絕影"
+    "name": "絕影",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "汗血寶馬",
-    "element": "fire"
+    "element": "fire",
+    "grades": [
+     0,
+     2
+    ]
    },
    {
     "name": "白鹿",
-    "element": "wood"
+    "element": "wood",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "仙鶴",
-    "element": "wind"
+    "element": "wind",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "青鸞",
@@ -1848,6 +2517,27 @@
    {
     "name": "哮天犬",
     "heirloom": true
+   },
+   {
+    "name": "青驄馬",
+    "grades": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "雪狼",
+    "grades": [
+     1,
+     2
+    ]
+   },
+   {
+    "name": "赤鬃獅",
+    "grades": [
+     2,
+     3
+    ]
    }
   ],
   "token": [
@@ -1873,7 +2563,11 @@
     ]
    },
    {
-    "name": "內門令"
+    "name": "內門令",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
     "name": "長老令",
@@ -1897,16 +2591,32 @@
     ]
    },
    {
-    "name": "通關文牒"
+    "name": "通關文牒",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "虎符"
+    "name": "虎符",
+    "grades": [
+     0,
+     1
+    ]
    },
    {
-    "name": "閻王帖"
+    "name": "閻王帖",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
-    "name": "英雄帖"
+    "name": "英雄帖",
+    "grades": [
+     1,
+     2
+    ]
    },
    {
     "name": "天機令",
@@ -1916,7 +2626,11 @@
     ]
    },
    {
-    "name": "敕令符"
+    "name": "敕令符",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
     "name": "天師令",
@@ -1926,16 +2640,32 @@
     ]
    },
    {
-    "name": "青州令"
+    "name": "青州令",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "雲夢令"
+    "name": "雲夢令",
+    "grades": [
+     2,
+     3
+    ]
    },
    {
-    "name": "黑木令"
+    "name": "黑木令",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
-    "name": "賞善罰惡令"
+    "name": "賞善罰惡令",
+    "grades": [
+     3,
+     4
+    ]
    },
    {
     "name": "武林盟主令",
@@ -2131,6 +2861,75 @@
    ]
   ],
   "stones": 80,
-  "qboost_per_lv": 0.08
+  "qboost_per_lv": 0.08,
+  "_note2": "by_grade：煉器頁「指定鍛造」— 選類別、品階與基底，鍛出該件（品質、屬性、詞綴隨機）。lv＝煉器師等級需求；品階另受境界上限",
+  "by_grade": [
+   {
+    "lv": 1,
+    "mats": [
+     [
+      "it_25",
+      2
+     ]
+    ],
+    "stones": 30
+   },
+   {
+    "lv": 3,
+    "mats": [
+     [
+      "tr_18",
+      2
+     ]
+    ],
+    "stones": 90
+   },
+   {
+    "lv": 6,
+    "mats": [
+     [
+      "tr_19",
+      2
+     ],
+     [
+      "tr_20",
+      1
+     ]
+    ],
+    "stones": 260
+   },
+   {
+    "lv": 10,
+    "mats": [
+     [
+      "tr_24",
+      2
+     ],
+     [
+      "tr_23",
+      1
+     ]
+    ],
+    "stones": 700
+   },
+   {
+    "lv": 15,
+    "mats": [
+     [
+      "tr_25",
+      2
+     ],
+     [
+      "tr_47",
+      1
+     ],
+     [
+      "mt_spirit",
+      1
+     ]
+    ],
+    "stones": 1600
+   }
+  ]
  }
 }

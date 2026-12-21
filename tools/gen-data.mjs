@@ -264,7 +264,7 @@ console.log(`[gen-data] ${rows.length} skills -> ${path.relative(ROOT, dst)}  ${
       if (b.heirloom && b.grades) errs.push('heirloom ' + b.name + ': grades are fixed (地/天)');
     }
     total += list.length;
-    for (let g = 0; g < NG; g++) if (!list.some(b => !b.heirloom && (!b.grades || (g >= b.grades[0] && g <= b.grades[1])))) errs.push('category ' + c + ': no ordinary base for grade ' + g);
+    for (let g = 0; g < NG; g++) { const n = list.filter(b => !b.heirloom && (!b.grades || (g >= b.grades[0] && g <= b.grades[1]))).length; if (n < 5) errs.push('category ' + c + ': ' + n + ' ordinary bases for grade ' + g + ' (< 5)'); }
   }
   for (const [s, v] of Object.entries(GB.sources)) if (!Array.isArray(v.grade_weights) || v.grade_weights.length !== NG || !v.grade_weights.some(w => w > 0)) errs.push('source ' + s + ': grade_weights');
   for (const [s, v] of Object.entries(GB.sources)) if (v.min_grade != null && !(v.min_grade >= 0 && v.min_grade < NG && v.grade_weights.slice(v.min_grade).some(w => w > 0))) errs.push('source ' + s + ': min_grade has no weight at or above it');

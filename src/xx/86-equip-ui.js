@@ -85,7 +85,9 @@ function equippedId(slot) {
 
 // ---- DOM ----
 let el = null, open = false, tab = 'gear', sel = null, msg = '', lastPow = -1, flt = 'all', sortBy = 'grade', tip = null;
-const FLT = [['blade', '武'], ['robe', '身'], ['head', '頭'], ['legs', '下'], ['feet', '腳'], ['jewel', '飾'], ['offhand', '法器'], ['mount', '騎'], ['token', '令']];
+// [equip v7] 武防 filter by category: 頭 上物 下身 鞋 法器 介子 劍 刀 拳套 棍 (+ 奇門 騎 令), shared with the 煉器閣
+const FLT = (XX.gearGen && XX.gearGen.UI_CATS) || [];
+const catOf = it => (XX.gearGen && XX.gearGen.catOf ? XX.gearGen.catOf(it) : null);
 const CSS = `
 #xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(10,8,6,0) 30%,rgba(10,8,6,.5) 80%)}
 #xxEq.on{display:flex}
@@ -150,7 +152,7 @@ const CSS = `
 #xxEq .flt{display:flex;gap:4px;padding:0 16px 4px;flex-wrap:wrap;align-items:center}
 #xxEq .flt button{padding:3px 9px;border:1px solid #b89a62;border-radius:10px;background:rgba(255,250,236,.55);font:12px/1.2 inherit;color:#6a5234;cursor:pointer}
 #xxEq .flt button.on{background:#7a2a20;color:#fbe9d0;border-color:#6a1e16}
-#xxEq .flt .so{margin-left:auto}
+#xxEq .flt .so{margin-left:auto}#xxEq .flt button.z:not(.on){opacity:.45}
 #xxEq .dt .cmp{display:block;margin-top:2px;font-size:12px}
 #xxEq .cmp em,#xxEqTip .cmp em{font-style:normal;margin-right:8px}
 #xxEq .cmp .up,#xxEqTip .cmp .up{color:#2f8a4a}#xxEq .cmp .dn,#xxEqTip .cmp .dn{color:#b23a28}
@@ -304,8 +306,8 @@ function render() {
   const slotCnt = {};
   for (const k in bag) {
     const it = ITEMS[k]; if (!it || !(bag[k] > 0)) continue; const t = tabOf(it); count[t]++; if (t !== tab) continue;
-    const gs = t === 'gear' ? TL.gearSlotOf(it) : null; if (gs) slotCnt[gs] = (slotCnt[gs] || 0) + 1;
-    if (t === 'gear' && flt !== 'all' && gs !== flt) continue;
+    const ct = t === 'gear' ? catOf(it) : null; if (ct) slotCnt[ct] = (slotCnt[ct] || 0) + 1;
+    if (t === 'gear' && flt !== 'all' && ct !== flt) continue;
     list.push(k);
   }
   el.querySelector('.tabs').innerHTML = TABS.map(([k, n]) => '<button type="button" class="tab' + (k === tab ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + n + '<em>' + count[k] + '</em></button>').join('');
@@ -314,11 +316,11 @@ function render() {
   if (tab === 'gear') {
     fe.style.display = '';
     fe.innerHTML = '<button type="button" data-a="flt" data-v="all"' + (flt === 'all' ? ' class="on"' : '') + '>全部</button>' +
-      FLT.filter(([k]) => slotCnt[k] || flt === k).map(([k, n]) => '<button type="button" data-a="flt" data-v="' + k + '"' + (flt === k ? ' class="on"' : '') + '>' + n + ' ' + (slotCnt[k] || 0) + '</button>').join('') +
+      FLT.map(([k, n]) => '<button type="button" data-a="flt" data-v="' + k + '" class="' + (flt === k ? 'on' : '') + (slotCnt[k] ? '' : ' z') + '">' + n + (slotCnt[k] ? ' ' + slotCnt[k] : '') + '</button>').join('') +
       '<button type="button" class="so" data-a="sort">' + (sortBy === 'grade' ? '依品階' : '依類別') + ' ⇅</button>';
     const worn = k => { const gs = TL.gearSlotOf(ITEMS[k]); return gs && gear[gs] && gear[gs].id === k ? 1 : 0; };
     const gr = k => (ITEMS[k].gen ? ITEMS[k].grade * 10 + (ITEMS[k].qual | 0) : -1);
-    const so = k => FLT.findIndex(f => f[0] === TL.gearSlotOf(ITEMS[k]));
+    const so = k => FLT.findIndex(f => f[0] === catOf(ITEMS[k]));
     list.sort((a, b) => worn(b) - worn(a) || (sortBy === 'grade' ? gr(b) - gr(a) || so(a) - so(b) : so(a) - so(b) || gr(b) - gr(a)));
   } else fe.style.display = 'none';
   el.querySelector('.grid').innerHTML = list.length ? list.map(k => {

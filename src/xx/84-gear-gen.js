@@ -137,6 +137,20 @@ function make(spec) {
   it.color2 = els.length === 2 ? ELS[els[1]].col : '';
   return it;
 }
+// [equip v7] UI categories (行囊・武防 and 煉器 filters), in display order: [cat, label]
+const UI_CATS = [['head', '頭'], ['body', '上物'], ['legs', '下身'], ['feet', '鞋'], ['artifact', '法器'], ['jewel', '介子'],
+  ['sword', '劍'], ['sabre', '刀'], ['fist', '拳套'], ['pole', '棍'], ['exotic', '奇門'], ['mount', '騎'], ['token', '令']];
+const SLOT_CAT = { robe: 'body', offhand: 'artifact', head: 'head', legs: 'legs', feet: 'feet', jewel: 'jewel', mount: 'mount', token: 'token' };
+// the UI category of any gear item: generated gear carries its own; fixed gear goes by slot, weapons by name
+function catOf(it) {
+  if (!it) return null;
+  if (it.gen && it.cat) return it.cat;
+  const slot = it.kind === 'robe' ? 'robe' : it.kind === 'gear' ? (it.slot || 'blade') : it.kind === 'blade' ? 'blade' : null;
+  if (!slot) return null;
+  if (SLOT_CAT[slot]) return SLOT_CAT[slot];
+  const n = it.name || '';
+  return /刀/.test(n) ? 'sabre' : /拳|掌|爪|指虎|手套/.test(n) ? 'fist' : /棍|槍|杖|戟|鏜|棒/.test(n) ? 'pole' : /筆|扇|鞭|琴|簫|傘/.test(n) ? 'exotic' : 'sword';
+}
 // 器靈：[被動名, mod, 每級數值]；名字池
 const SPIRITS = [['劍魄', 'dmg', 1.2], ['護主', 'dr', .8], ['疾影', 'atkSpd', 1.2], ['吞靈', 'lifesteal', .5], ['破軍', 'pen', 1.2], ['凝神', 'cdr', .8], ['天眼', 'crit', .6], ['斷嶽', 'critDmg', 2.5], ['御風', 'move', 1], ['不壞', 'def', 1.5]];
 const SPIRIT_NAMES = ['青冥', '赤霄', '玄霜', '紫電', '白虹', '流光', '照影', '鎮岳', '驚鴻', '含章', '承影', '滄浪', '孤鴻', '龍淵', '太阿', '霜華', '星垂', '燭龍', '雲中君', '小白'];
@@ -153,7 +167,7 @@ function dropFor(source, opts) {
 
 const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts || {}, { seed })); };
 Object.assign(API, {
-  roll, make, dropFor, capsFor, zoneCap, realmCap, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
+  roll, make, dropFor, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
   SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }

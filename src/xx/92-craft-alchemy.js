@@ -628,14 +628,14 @@ function renderPanel() {
   if (XX.gearRefine && XX.gearRefine.tabs[curTab]) { curSel = XX.gearRefine.render(curTab, curSel, listEl, detEl); return; }
 
   if (curTab === 'enhance') {
-    const gears = ownedGearIds();
+    const GRf = XX.gearRefine, allGears = ownedGearIds(), gears = GRf ? allGears.filter(GRf.rcatOk) : allGears;
     if (!curSel || gears.indexOf(curSel) < 0) curSel = gears[0] || null;
-    listEl.innerHTML = gears.length ? gears.map(id => {
+    listEl.innerHTML = (GRf ? GRf.refineFilterHTML(allGears) : '') + (gears.length ? gears.map(id => {
       const m = gearMeta(id);
       return '<div class="cr-item' + (id === curSel ? ' on' : '') + '" data-sel="' + esc(id) + '">' +
         '<span>' + (m.gen ? '' : '<span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ') + esc(iname(id).replace(/ \+\d+$/, '')) + '</span>' +
         '<span class="cr-tag">+' + m.up + '</span></div>';
-    }).join('') : '<div style="padding:16px;color:#9aa3a0">行囊中尚無可淬鍊的武器、法袍或副手，請先於「煉器」鍛造。</div>';
+    }).join('') : '<div style="padding:16px;color:#9aa3a0">行囊中尚無可淬鍊的裝備，請先於「煉器」鍛造。</div>');
 
     if (!curSel) { detEl.innerHTML = '<div style="color:#9aa3a0">選擇一件裝備以進行淬鍊強化（+1～+15）。</div>'; return; }
     const m = gearMeta(curSel);
@@ -665,15 +665,26 @@ function renderPanel() {
     return;
   }
 
-  const list = RECIPES.filter(r => r.type === curTab);
-  if (!curSel || !RECIPE_MAP[curSel] || RECIPE_MAP[curSel].type !== curTab) curSel = list[0] ? list[0].id : null;
+  // [equip v7] 煉器：類別 × 品階 篩選；舊配方與「指定鍛造」基底並列
+  const FGx = curTab === 'forging' && XX.gearRefine ? XX.gearRefine.forge : null;
+  const list = RECIPES.filter(r => r.type === curTab && (!FGx || FGx.recipeMatch(r)));
+  const gbOk = id => !!(FGx && id && id.indexOf('gb:') === 0 && id.split(':')[1] === FGx.filter.cat && FGx.bases(FGx.filter.cat, FGx.filter.g).some(b => 'gb:' + FGx.filter.cat + ':' + b.i === id));
+  if (!gbOk(curSel) && (!curSel || !RECIPE_MAP[curSel] || list.indexOf(RECIPE_MAP[curSel]) < 0)) {
+    const fb = FGx ? FGx.bases(FGx.filter.cat, FGx.filter.g)[0] : null;
+    curSel = list[0] ? list[0].id : fb ? 'gb:' + FGx.filter.cat + ':' + fb.i : null;
+  }
+  if (FGx && gbOk(curSel)) {
+    listEl.innerHTML = FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') + list.map(r => '<div class="cr-item" data-sel="' + esc(r.id) + '"><span><span style="color:' + TIER_COLS[r.tier] + '">[' + r.tier + '階]</span> ' + esc(r.name) + '</span><span class="cr-tag">Lv.' + r.reqLv + '</span></div>').join('') + FGx.listHTML(curSel);
+    detEl.innerHTML = FGx.detailHTML(curSel);
+    return;
+  }
 
-  listEl.innerHTML = list.map(r => {
+  listEl.innerHTML = (FGx ? FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') : '') + list.map(r => {
     const ok = canAfford(r, { assist: 'none' }).ok;
     return '<div class="cr-item' + (r.id === curSel ? ' on' : '') + '" data-sel="' + esc(r.id) + '">' +
       '<span><span style="color:' + TIER_COLS[r.tier] + '">[' + r.tier + '階]</span> ' + esc(r.name) + '</span>' +
       '<span class="cr-tag ' + (ok ? 'cr-ok' : '') + '">Lv.' + r.reqLv + '</span></div>';
-  }).join('');
+  }).join('') + (FGx ? FGx.listHTML(curSel) : '');
 
   const rec = RECIPE_MAP[curSel];
   if (!rec) { detEl.innerHTML = ''; return; }
