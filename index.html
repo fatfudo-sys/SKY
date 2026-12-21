@@ -37666,7 +37666,11 @@ const SECT_EXT = {
 '周執事': { id: 'zhou', name: '周執事', title: '外門執事', rel: 1.2, kit: 'jn', look: 'man,grey,topknot,robe', ch: '執事也要考校弟子，來吧。', yl: '嗯，根基紮實，記你一功。', moves: K.jn || [] },
 '林岫': { id: 'lin', name: '林岫', title: '雲夢執劍師姐', rel: 1.28, kit: 'sw', look: 'woman,young,white,topknot,sword', block: true, ch: '比試就比試，我可不會讓你。', yl: '……好劍。下回我不會輸。', moves: K.sw ? K.sw.filter(a => !a.ph) : [] },
 '墨長老': { id: 'mo', name: '墨長老', title: '藏經閣長老', rel: 1.5, kit: 'mu', look: 'man,old,black,staff', block: true, ch: '想跟老夫過招？生死自負。', yl: '哼……有點意思。', moves: (K.mu || []).concat(K.jn ? [K.jn[0]] : []) },
-'玄松長老': { id: 'xuansong', name: '玄松長老', title: '外門長老', rel: 1.6, kit: 'jn', look: 'man,old,grey,topknot', block: true, ch: '既是求教，老夫便陪你走幾招。', yl: '善。你的道，已有了雛形。', moves: (K.jn || []).concat(K.mo ? [K.mo[1]] : []) }
+'玄松長老': { id: 'xuansong', name: '玄松長老', title: '外門長老', rel: 1.6, kit: 'jn', look: 'man,old,grey,topknot', block: true, ch: '既是求教，老夫便陪你走幾招。', yl: '善。你的道，已有了雛形。', moves: (K.jn || []).concat(K.mo ? [K.mo[1]] : []) },
+'雲裳': { id: 'yunshang', name: '雲裳', title: '接引弟子', rel: .9, kit: 'mo', look: 'woman,young,sect', ch: '接引弟子也是練過的，師弟（妹）請！', yl: '果然是天梯魁首……雲裳服了。', moves: K.mo || [] },
+'玄霜仙子': { id: 'xuanshuang', name: '玄霜仙子', title: '劍峰峰主', rel: 1.75, kit: 'sw', look: 'woman,white,silver,sword', block: true, ch: '劍峰之劍，只問心志。拔劍吧。', yl: '心志堅定，劍意已成……難得。', moves: (K.sw || []).concat(K.jn ? [K.jn[0]] : []) },
+'赤陽長老': { id: 'chiyang', name: '赤陽長老', title: '丹器峰真傳', rel: 1.7, kit: 'jn', look: 'man,big,red,sword', block: true, ch: '老夫這把赤陽劍，地火裡淬了三百年！', yl: '哈哈哈！好小子，火候夠了！', moves: (K.jn || []).concat(K.sw ? [K.sw[0]] : []) },
+'雲嵐真人': { id: 'yunlan', name: '雲嵐真人', title: '雲夢宗主', rel: 1.9, kit: 'sw', look: 'man,old,white,gold,topknot', block: true, ch: '宗主出手，向不留情。你可想清楚了？', yl: '善哉。雲夢後繼有人。', moves: (K.sw || []).concat(K.jn || []) }
 };
 let SV = XX.save.get('spar', null);
 if (!SV || typeof SV !== 'object') SV = { cd: {}, w: {} };
@@ -37796,12 +37800,30 @@ function sectDialog(n) {
 talk({ id: 'spar', seal: n.name[0], name: n.name, title: n.title, text: '「同門較技，點到為止。」\n\n' + infoText(n, 'sect'),
 choices: [{ label: '申請比試', pri: true, act: () => reqDialog(n, 'sect') }, { label: '告辭', act: () => null }] });
 }
+const ROLE = [[/宗主|真人/, 1.9, 'sw'], [/峰主|真傳|首座/, 1.75, 'sw'], [/長老/, 1.5, 'jn'], [/執事/, 1.2, 'jn'],
+[/師兄|師姐|執劍|內門/, 1.1, 'sw'], [/師弟|師妹|弟子|外門|接引/, .9, 'jw']];
+const SECT_IDS = { ch1: 1, route: 1, ch2: 1 };
+const NOT_SECT = /管家|獵|叛逃|暗樁|影使|世家|浪客|刺客|少年|毒女|劍客|俗家|三秀|兄弟|競徒|封位/;
+const AUTO = {};
+function sectDef(d) {
+if (!d || !SECT_IDS[d.id] || typeof d.name !== 'string' || !d.name) return null;
+if (SECT_EXT[d.name]) return SECT_EXT[d.name];
+const t = String(d.title || '');
+if (NOT_SECT.test(t) || NOT_SECT.test(d.name)) return null;
+const r = ROLE.find(x => x[0].test(t)); if (!r) return null;
+if (!AUTO[d.name]) {
+const fem = /師姐|師妹|仙子|女/.test(t + d.name);
+AUTO[d.name] = { id: 'auto_' + d.name, name: d.name, title: t, rel: r[1], kit: r[2], look: fem ? 'woman,young,white,topknot,sword' : 'man,grey,topknot,robe',
+block: r[1] >= 1.5, ch: '同門較技，點到為止——請！', yl: '承讓，是我輸了。', moves: K[r[2]] || [] };
+}
+return AUTO[d.name];
+}
 const sectOpen = () => { try { return (RL.stage && RL.stage() === 'done') || !!(TL.joined && TL.joined()); } catch (e) { return false; } };
 if (XX.ui && typeof XX.ui.talk === 'function') {
 const orig = XX.ui.talk;
 XX.ui.talk = function (d) {
 try {
-const n = d && d.id === 'ch1' && SECT_EXT[d.name];
+const n = sectDef(d);
 if (n && sectOpen() && Array.isArray(d.choices) && !d.choices.some(c => c && c.spar)) {
 d.choices.push({ label: '申請比試', spar: true, note: DIFF[diffOf(n.rel)][0], disabled: busy(), reason: '正在比試之中', act: () => reqDialog(n, 'sect') });
 }
@@ -37846,7 +37868,7 @@ try { init(); sync(); if (ST.cur && !busy()) { ST.cur = null; ST.kind = null; } 
 if (Array.isArray(XX.EVENTS)) for (const ev of ['sparStart', 'sparWin', 'sparLose']) if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
 XX.spar = {
 busy: () => myDuel(), town: TOWN, sect: SECT, sectExt: SECT_EXT, arena: AR, state: () => SV,
-start(id) { const n = ALL.find(x => x.id === id) || Object.values(SECT_EXT).find(x => x.id === id); if (!n) return false; if (TOWN.indexOf(n) >= 0) startTown(n); else startSect(n); return !!ST.cur; },
+start(id) { const n = ALL.find(x => x.id === id) || Object.values(SECT_EXT).concat(Object.values(AUTO)).find(x => x.id === id); if (!n) return false; if (TOWN.indexOf(n) >= 0) startTown(n); else startSect(n); return !!ST.cur; },
 dialog(id) { const n = ALL.find(x => x.id === id); if (!n) return false; if (n.kindS === 'town') townDialog(n); else sectDialog(n); return true; },
 diffOf, pOf
 };
