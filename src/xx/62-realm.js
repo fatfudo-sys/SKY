@@ -66,7 +66,7 @@ function fixRealm(o) {                       // clamp every field; unknown keys 
   b.zq = clamp(+o.zq || 0, 0, capZq(30) + 2);
   b.qh = clamp(+o.qh || 0, 0, 100); b.yh = clamp(+o.yh || 0, 0, 100);
   for (const k of XF) b.xf[k] = o.xf && o.xf[k] ? 1 : 0;
-  for (const k of YI_TYPES) { b.yi[k] = o.yi && o.yi[k] ? 1 : 0; b.prof[k] = clamp(+(o.prof && o.prof[k]) || 0, 0, 1000); }
+  for (const k of YI_TYPES) { b.yi[k] = o.yi && o.yi[k] ? 1 : 0; b.prof[k] = clamp(+(o.prof && o.prof[k]) || 0, 0, 1e9); }
   for (const k of TRIES) b.tries[k] = clamp((o.tries && o.tries[k]) | 0, 0, 99);
   if (isObj(o.cd)) { b.cd.brk = clamp(+o.cd.brk || 0, 0, 600); b.cd.wash = clamp(+o.cd.wash || 0, 0, 3600); b.cd.luan = clamp(+o.cd.luan || 0, 0, 600); b.cd.nichong = clamp(+o.cd.nichong || 0, 0, 600); if (isObj(o.cd.wuyi)) for (const k in o.cd.wuyi) { const v = +o.cd.wuyi[k]; if (v > 0) b.cd.wuyi[k] = Math.min(600, v); } }
   b.sp = +o.sp >= 0 ? +o.sp : -1;
@@ -348,7 +348,7 @@ function lifeFloat() {                             // float 「壽元 +N」 when
 // [STEP 3] the 境界 panel's 修持 meters (§8.2); UI only (allocates; never per frame)
 function meters() {
   const m = S.m, cap = capN(m.r, m.lv), zc = m.r === 1 ? capZq(m.lv) : 0, wt = weaponType();
-  const prof = {}; for (const k of ['sword', 'sabre', 'fist']) { const v = S.prof[k] || 0, r = profTier(v), nx = PROF_T[Math.max(0, PROF_T.indexOf(r) - 1)]; prof[k] = { v: Math.floor(v), tier: r[1], next: r === PROF_T[0] ? 0 : nx[0], min: r[0], cur: k === wt }; }
+  const prof = {}; for (const k of ['sword', 'sabre', 'fist', 'spear']) { const v = S.prof[k] || 0, r = profTier(v), nx = PROF_T[Math.max(0, PROF_T.indexOf(r) - 1)]; prof[k] = { v: Math.floor(v), tier: r[1], next: r === PROF_T[0] ? 0 : nx[0], min: r[0], cur: k === wt }; }
   let yt = 0; for (const k of YI_TYPES) if (S.yi[k]) yt++;
   return { r: m.r, lv: m.lv, bar: RT[m.r].bar, N: S.N, capN: cap, capTop: capN(m.r, RT[m.r].max), over: Math.max(0, S.N - cap), kou: S.N / 10, xf: Object.assign({}, S.xf), zq: S.zq, capZq: zc, qh: S.qh, yh: S.yh,
     yi: Object.assign({}, S.yi), yiN: yt, prof, wt, sp: PL.sp || 0, spMax: PL.spMax || 0, imm: !!S.i,
@@ -573,6 +573,8 @@ function weaponType() {                          // the equipped 佩刀: 精鋼�
   const t = TL(), st = t && t.state, b = st && st.gear && st.gear.blade, id = b && b.id;
   if (!id || id === 'eq_wp_10') return 'fist';
   if (id === 'eq_wp_01') return 'sabre';
+  const gs = st.gx && st.gx[id];                   // [skill prof] generated gear: by its category (棍 → 長兵)
+  if (gs && gs.cat) return gs.cat === 'sabre' ? 'sabre' : gs.cat === 'fist' ? 'fist' : gs.cat === 'pole' ? 'spear' : 'sword';
   if (id === 'eq_wp_12') return 'spear';
   return 'sword';
 }
@@ -591,7 +593,7 @@ function realmMods() {                           // 60 recalc mod source: 熟練
 if (Array.isArray(C.modSources)) C.modSources.push(realmMods);
 function addProf(ty, n, cap) {
   if (!S.prof || S.prof[ty] == null) return 0;
-  const v0 = S.prof[ty], v = Math.min(cap == null ? 1000 : cap, v0 + (+n || 0)); if (!(v > v0)) return 0;
+  const v0 = S.prof[ty], v = Math.min(cap == null ? Infinity : cap, v0 + (+n || 0));   // [skill prof] 無上限 if (!(v > v0)) return 0;
   S.prof[ty] = v;
   const a = profTier(v0), b = profTier(v);
   if (a !== b) { toast('兵器熟練・' + TYN[ty] + '・' + b[1]); try { C.recalc(); } catch (e) { XX.logErr('realm.recalc', e); } XX.emit('cultivate', 'prof', ty); }
@@ -604,7 +606,7 @@ XX.on('enemyHit', (e, dealt) => {
   const sk = e.hitSk; if (!(sk === 'basic' || (sk && sk.charCodeAt(0) === 106 && sk.charCodeAt(1) === 119))) return;    // 'basic' | 'jw_*'
   if (XX.time - profT < .3) return; profT = XX.time;
   const ty = weaponType(), v = S.prof[ty] || 0;
-  addProf(ty, Math.max(.1, 1 - v / 1100), (e.dummy || e.mundane) ? 200 : 1000);
+  addProf(ty, Math.max(.25, 1 - v / 1100), (e.dummy || e.mundane) ? 200 : Infinity);
 });
 
 // 內力修為 N: 打坐 with 吐納心法 while the martial bar is ≥ 99 % full; cap by realm / level (gains only, RC-2)
@@ -1274,7 +1276,7 @@ Object.assign(XX.debug, {
     if (o.N != null) S.N = Math.max(0, +o.N || 0); if (o.zq != null) S.zq = Math.max(0, +o.zq || 0);
     if (o.qh != null) S.qh = clamp(+o.qh || 0, 0, 100); if (o.yh != null) S.yh = clamp(+o.yh || 0, 0, 100);
     if (o.yi && S.yi[o.yi] != null) S.yi[o.yi] = 1;
-    if (o.prof) for (const k in o.prof) if (S.prof[k] != null) S.prof[k] = clamp(+o.prof[k] || 0, 0, 1000);
+    if (o.prof) for (const k in o.prof) if (S.prof[k] != null) S.prof[k] = clamp(+o.prof[k] || 0, 0, 1e9);
     if (o.xf) for (const k of [].concat(o.xf)) if (S.xf[k] != null) S.xf[k] = 1;
     if (S.yh >= 100) S.flags.yhDone = 1; else delete S.flags.yhDone;
     sync(); refreshYi(true); try { C.recalc(); } catch (e) { /* combat */ } save(true); return JSON.parse(JSON.stringify(S));

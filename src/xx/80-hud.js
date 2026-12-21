@@ -491,6 +491,16 @@ body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-
 .bk-col{position:relative;border-left:1px dashed rgba(90,70,40,.22)}
 .bk-col:first-child{border-left:0}
 .bk-ch{height:26px;font:700 13px/26px ${SERIF};letter-spacing:.34em;text-indent:.34em;text-align:center;color:var(--ink);background:linear-gradient(90deg,transparent,rgba(90,70,40,.13),transparent)}
+.bk-pf{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle;font:700 11px/1 ${SERIF};letter-spacing:.08em;color:#7a4a12;background:rgba(201,150,60,.16);border:1px solid rgba(160,110,40,.45);border-radius:10px;padding:2px 8px 2px 7px}
+.bk-pf i{display:inline-block;width:42px;height:4px;border-radius:2px;background:rgba(90,70,40,.18);overflow:hidden}.bk-pf i b{display:block;height:100%;background:linear-gradient(90deg,#c9963c,#e8c070)}
+.bk-pf.w{color:#2f5c55;background:rgba(47,125,112,.12);border-color:rgba(47,125,112,.4)}.bk-pf.w.cur{box-shadow:0 0 0 1px rgba(47,125,112,.6) inset;font-weight:900}
+.bk-ch{white-space:nowrap;overflow:hidden}.bk-ch .pf{display:inline-block;margin-left:6px;font:700 10px/16px ${SERIF};letter-spacing:.04em;text-indent:0;color:#7a4a12;background:rgba(201,150,60,.18);border-radius:8px;padding:0 6px;vertical-align:1px}.bk-ch .pf:empty{display:none}
+.pts .tp{margin-left:10px;font:700 12px/1 ${SERIF};color:#7a4a12;letter-spacing:.06em}.pts .tp:empty{display:none}
+.bk-det .pfx{margin:8px 0 4px;padding:7px 10px;border:1px solid rgba(160,110,40,.35);border-radius:4px;background:rgba(201,150,60,.08)}
+.bk-det .pfx .ph{display:flex;justify-content:space-between;align-items:center;font:700 12px/1.6 ${SERIF};color:#7a4a12;letter-spacing:.08em}
+.bk-det .pfx .bar{height:5px;border-radius:3px;background:rgba(90,70,40,.15);overflow:hidden;margin:3px 0 5px}.bk-det .pfx .bar b{display:block;height:100%;background:linear-gradient(90deg,#c9963c,#e8c070)}
+.bk-det .pfx .g{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font:500 11.5px/1.6 ${SERIF};color:var(--ink2)}.bk-det .pfx .g b{color:var(--ink);float:right}
+.bk-det .pfx .ft{font:500 11px/1.5 ${SERIF};color:var(--ink3);margin-top:4px}
 .bk-ch .xh-kbd{height:18px;line-height:16px;min-width:18px;font-size:10px;padding:0 4px;text-indent:0;vertical-align:1px}
 .bk-area{position:absolute;inset:26px 0 0 0}
 .bk-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -653,7 +663,7 @@ body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-
   .bk-tab{width:auto;flex:none;padding:7px 12px}.bk-tab::before{inset:1px -2px}
   .bk-fh{padding:6px 14px 4px}.bk-fh .n{font-size:17px}.bk-fh .d{-webkit-line-clamp:1}
   .bk-n{width:82px}.bk-n .ic{width:44px;height:44px}.bk-n .nm{font-size:11px;letter-spacing:0}
-  .bk-ch{font-size:12px;letter-spacing:.2em;text-indent:.2em}.bk-ch .xh-kbd{display:none}
+  .bk-ch{font-size:12px;letter-spacing:.2em;text-indent:.2em}.bk-ch .pf{margin-left:3px;padding:0 4px;font-size:9.5px;letter-spacing:0}.bk-ch .xh-kbd{display:none}
   .bk-det{position:absolute;left:0;right:0;bottom:0;max-height:66%;border-left:0;border-top:1px solid rgba(110,84,40,.6);background:${PAPER},linear-gradient(170deg,#f6efde,#e9dfc8);box-shadow:0 -12px 34px rgba(14,9,4,.45);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:4;padding-top:14px}
   .bk-det.show{transform:none}
   .bk-close{display:block;position:absolute;right:8px;top:6px;width:32px;height:32px;font:400 18px/1 ${SERIF};color:var(--ink2);background:none;border:0;cursor:pointer;z-index:2}
@@ -2025,9 +2035,9 @@ onTap($('button', dEl), () => { if (!PL.dead && XX.state !== 'dead') { dEl.class
 // 技能書
 // ---------------------------------------------------------------------------------------------------------------
 const FAC_N = { jw: '兵器百解', jn: '經脈心法', mo: '佛道武林', mu: '毒影刺殺', wg: '五行金木土', wf: '五行水火雷', nd: '大道內丹', sw: '青雲御劍宗', ta: '玄清符陣閣', yx: '萬獸妖修谷', dm: '幽冥血魔殿', bd: '大雷音佛宗', ap: '百草丹毒谷', cf: '白鹿儒宗' };
-const bkEl = panel('xhBook', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">技</span>技能書</div><div class="pts">技能點<b></b></div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div>' +
+const bkEl = panel('xhBook', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">技</span>技能書</div><div class="pts">技能點<b></b><span class="tp"></span></div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div>' +
   '<div class="bk-body"><div class="bk-tabs"></div><div class="bk-tree"><div class="bk-fh"><div class="n"></div><div class="d"></div></div><div class="bk-cols"></div></div><div class="bk-det"></div></div>');
-const BK = { fac: null, sel: null, all: false, tabs: $('.bk-tabs', bkEl), cols: $('.bk-cols', bkEl), det: $('.bk-det', bkEl), pts: $('.pts b', bkEl), nodes: {}, links: [], built: false };
+const BK = { fac: null, sel: null, all: false, tabs: $('.bk-tabs', bkEl), cols: $('.bk-cols', bkEl), det: $('.bk-det', bkEl), pts: $('.pts b', bkEl), tp: $('.pts .tp', bkEl), nodes: {}, links: [], built: false };
 onTap($('.xh-x', bkEl), () => closeModal());
 const rankOf = id => (PL.learned && PL.learned[id]) | 0;
 const facOf = id => { const f = XX.DB && XX.DB.faction; return typeof f === 'function' ? f(id) : (f && f[id]) || (XX.DB.factions || []).find(x => x.id === id) || null; };
@@ -2056,12 +2066,12 @@ BK.tabs.addEventListener('click', guard(e => { const b = e.target.closest ? e.ta
 function bookFaction(fid) {
   const DBx = XX.DB; if (!DBx) return;
   const f = facOf(fid) || DBx.factions[0]; BK.fac = f.id; BK.nodes = {}; BK.links = [];
-  $('.bk-fh .n', bkEl).innerHTML = esc(f.name) + '<small>' + esc(f.category || '') + '</small>';
+  $('.bk-fh .n', bkEl).innerHTML = esc(f.name) + '<small>' + esc(f.category || '') + '</small><span class="bk-pfw"></span>';
   $('.bk-fh .d', bkEl).textContent = (f.desc || '') + (f.mechanic ? '　' + f.mechanic : '');
   BK.cols.innerHTML = '';
   let first = null, eqSel = null;
   for (const slot of ['melee', 'ranged', 'passive', 'buff']) {
-    const col = h('div', 'bk-col', '<div class="bk-ch">' + SLOT[slot].n + (SLOT[slot].act && !TOUCH ? ' <span class="xh-kbd">' + esc(keyName(SLOT[slot].act)) + '</span>' : '') + '</div><div class="bk-area"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>', BK.cols);
+    const col = h('div', 'bk-col', '<div class="bk-ch">' + SLOT[slot].n + (SLOT[slot].act && !TOUCH ? ' <span class="xh-kbd">' + esc(keyName(SLOT[slot].act)) + '</span>' : '') + (slot === 'passive' ? '' : '<span class="pf" data-slot="' + slot + '"></span>') + '</div><div class="bk-area"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>', BK.cols);
     const area = $('.bk-area', col), svg = $('svg', col);
     const list = DBx.skillsBy(f.id, slot).slice().sort((a, b) => a.lv - b.lv || (a.id < b.id ? -1 : 1)), n = list.length || 1;
     const depth = {}, ids = new Set(list.map(s => s.id));
@@ -2093,10 +2103,38 @@ function bookRefresh() {
     if (st !== nd.st) { nd.st = st; nd.el.className = 'bk-n' + (nd.sk.slot === 'passive' ? ' pas ' : ' ') + st; }
     let gate = false; if (!st.startsWith('can') && !rankOf(id)) { try { const cl = C.canLearn ? C.canLearn(id) : null; gate = !!(cl && cl.gate); } catch (e) { gate = false; } }   // [XX town] 入宗可習
     const r = rankOf(id), t = r ? (RANK_N[r] || r + ' 階') : gate ? '入宗可習' : st.startsWith('can') ? '可習得' : reqMet(nd.sk) ? ((nd.sk.prereq || []).some(q => !rankOf(q)) ? '需習前置' : XX.realm && XX.realm.ready && XX.realm.isMortal() && nd.sk.faction && !/^jw/.test(nd.sk.id) ? '境界未至' : '技能點不足') : '境界未至';
-    if (nd.lv.textContent !== t) nd.lv.textContent = t;
+    const pl = r && XX.skillProf ? XX.skillProf.skill(id).lv : 0, t2 = pl ? t + '・熟' + pl : t;
+    if (nd.lv.textContent !== t2) nd.lv.textContent = t2;
   }
   for (const pe of BK.links) pe.setAttribute('class', rankOf(pe.dataset.a) && rankOf(pe.dataset.b) ? 'on' : '');
+  bookProf();
   bookDetail();
+}
+// [skill prof] 熟練度：體系（school header）/ 各欄已裝備技能（column headers）/ 總熟練（header）/ 兵器熟練（兵器百解）
+const WPN_N = { sword: '劍', sabre: '刀', fist: '拳', spear: '棍' };
+function bookProf() {
+  const SPf = XX.skillProf; if (!SPf) return;
+  const f = facOf(BK.fac), tot = SPf.total();
+  const tt = tot.lv ? '總熟練 Lv.' + tot.lv + '・雙攻 +' + SPf.totalAtk(tot.lv).toFixed(1) + '%' : ''; if (BK.tp.textContent !== tt) BK.tp.textContent = tt;
+  let hh = '';
+  if (f) { const b = SPf.branch(f.id); hh += '<span class="bk-pf" title="同體系技能共用：倍率 +' + SPf.fmt(SPf.branchBonus(b.lv).mult) + '・冷卻 −' + SPf.fmt(SPf.branchBonus(b.lv).cd) + '">體系熟練 Lv.' + b.lv + '<i><b style="width:' + Math.round(b.k * 100) + '%"></b></i></span>'; }
+  const R = XX.realm && XX.realm.ready ? XX.realm : null;
+  if (f && f.code === 'jw' && R) { const wt = R.weaponType(); for (const k in WPN_N) { const v = R.prof(k), L = SPf.weaponLv(v); hh += '<span class="bk-pf w' + (k === wt ? ' cur' : '') + '" title="普攻・兵器百解倍率 +' + SPf.fmt(SPf.weaponBonus(L)) + '（' + Math.floor(v) + ' 點）">' + WPN_N[k] + ' Lv.' + L + '</span>'; } }
+  const he = $('.bk-pfw', bkEl); if (he && he.innerHTML !== hh) he.innerHTML = hh;
+  for (const el of BK.cols.querySelectorAll('.bk-ch .pf')) {
+    const id = PL.equipped && PL.equipped[el.dataset.slot], sk = id && XX.DB.skill(id);
+    const t = sk && f && sk.faction === f.id ? '熟 Lv.' + SPf.skill(id).lv : '';
+    if (el.textContent !== t) { el.textContent = t; el.title = sk ? sk.name : ''; }
+  }
+}
+XX.on('skillProf', () => { if (M.cur === 'book') bookRefresh(); });
+function profBlock(sk) {
+  const SPf = XX.skillProf; if (!SPf || !rankOf(sk.id) || sk.slot === 'passive') return '';
+  const p = SPf.skill(sk.id), b = sk.faction ? SPf.branch(sk.faction) : null, bb = b ? SPf.branchBonus(b.lv) : null;
+  return '<div class="pfx"><div class="ph"><span>技能熟練 Lv.' + p.lv + '</span><small>' + Math.floor(p.x) + ' / ' + Math.ceil(p.need) + '</small></div><div class="bar"><b style="width:' + Math.round(p.k * 100) + '%"></b></div>' +
+    '<div class="g">' + SPf.lines(sk.id).map(l => '<span>' + l[0] + '<b>' + l[1] + '</b></span>').join('') + '</div>' +
+    (b ? '<div class="ft">體系熟練 Lv.' + b.lv + '：倍率 +' + SPf.fmt(bb.mult) + '・冷卻 −' + SPf.fmt(bb.cd) + '・消耗 −' + SPf.fmt(bb.cost) + '（同體系共用）</div>' : '') +
+    '<div class="ft">施展與命中皆可累積，熟練無上限。</div></div>';
 }
 function bookDetail() {
   const DBx = XX.DB, id = BK.sel; let info = null; try { info = id && C.skillInfo ? C.skillInfo(id) : null; } catch (e) { info = null; }
@@ -2109,7 +2147,7 @@ function bookDetail() {
     html += '<div class="ds">' + esc(sk.desc) + '</div>@@ACTS@@<div class="kvs">' + skillKV(info, true) + '</div>';
     let pips = ''; for (let i = 1; i <= (sk.maxRank || 5); i++) pips += '<i' + (i <= r ? ' class="on"' : '') + '></i>';
     const rl = rankLine(sk);
-    html += '<div class="rk"><span class="pips">' + pips + '</span><span>' + (r ? RANK_N[r] || '' : '未習得') + '</span></div>' + (rl ? '<div class="pre">每階精進：' + esc(rl) + '</div>' : '');
+    html += '<div class="rk"><span class="pips">' + pips + '</span><span>' + (r ? RANK_N[r] || '' : '未習得') + '</span></div>' + (rl ? '<div class="pre">每階精進：' + esc(rl) + '</div>' : '') + profBlock(sk);
     if (sk.ascend) html += '<div class="asc' + (info.ascended ? ' on' : '') + '"><b>' + (info.ascended ? '已蛻變' : sk.ascend.req ? '煉氣十級蛻變' : '蛻變') + '「' + esc(sk.ascend.title) + '」</b><br>' + esc(sk.ascend.effect) + '</div>';
     if (XX.mastery && XX.mastery.forSkill) {
       const ms = XX.mastery.forSkill(id, r);

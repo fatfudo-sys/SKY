@@ -19352,6 +19352,8 @@ let MODS = {};
 const HOOKS = { dmg: [], critCh: [], critDmg: [], hit: [], crit: [], kill: [], hurt: [], cast: [], tick: [] };
 const D = PL.d = {};
 C.modSources = C.modSources || [];
+const PF0 = { mult: 0, cd: 0, cost: 0, range: 0, chance: 0, dur: 0 };
+const PFH = sk => { const f = C.profHook; if (!f || !sk) return PF0; try { return f(sk) || PF0; } catch (e) { return PF0; } };
 let dirty = true, saveT = 0;
 const CD = {};
 const CDT = {};
@@ -19563,8 +19565,8 @@ const atk = sk.slot === 'melee' || sk.slot === 'ranged';
 const o = { id, skill: sk, rank: r, learned: !!rankOf(id), equipped: PL.equipped[sk.slot] === id, ascended: asc, title: asc ? sk.ascend.title : sk.name,
 cd: skillCd(sk, r), cost: skillCost(sk, r), castTime: sk.cast / (1 + D.cast / 100), range: skillRange(sk),
 resName: sk.resType === 'none' ? '' : usesSp(sk) ? '靈力' : D.resName, canLearn: canLearn(id), canRankUp: canRankUp(id) };
-if (atk) { o.mult = skillMult(sk, r); o.hits = sk.hits; o.chance = Math.min(1, sk.chance + sk.rank.chance * (r - 1)); o.perHit = Math.round(baseDamage(sk.scaling) * o.mult); }
-else if (sk.slot === 'buff') { o.dur = buffDur(sk, r); o.potency = 1 + sk.rank.potency / 100 * (r - 1); }
+if (atk) { o.mult = skillMult(sk, r); o.hits = sk.hits; const pf = PFH(sk); o.mult *= 1 + pf.mult; o.chance = Math.min(1, sk.chance + sk.rank.chance * (r - 1) + (sk.status ? pf.chance : 0)); o.perHit = Math.round(baseDamage(sk.scaling) * o.mult); }
+else if (sk.slot === 'buff') { o.dur = buffDur(sk, r); o.potency = 1 + sk.rank.potency / 100 * (r - 1) + PFH(sk).mult * .5; }
 else o.potency = 1 + sk.rank.stat / 100 * (r - 1);
 o.effect = effectOf(sk);
 return o;
@@ -19577,23 +19579,23 @@ function skillCd(sk, r) {
 let cd = Math.max(.2, sk.cd - (sk.rank.cd || 0) * (r - 1));
 let cdr = D.cdr + (sk.slot === 'ranged' ? mod('cdrRanged') : 0) + (sk.slot === 'melee' ? mod('cdrMelee') : 0);
 if (sk.tags.includes('martial_origin')) cdr += mod('cdrMartial'); if (sk.tags.includes('sword_intent')) cdr += mod('cdrSword');
-return cd * (1 - Math.min(D.cdrCap, cdr) / 100) / (1 + mod('cdSpeed') / 100);
+return cd * (1 - Math.min(D.cdrCap, cdr) / 100) / (1 + mod('cdSpeed') / 100) * (1 - PFH(sk).cd);
 }
 function skillCost(sk, r) {
 if (sk.resType === 'none') return 0;
 let c = sk.cost + (sk.rank.cost || 0) * (r - 1);
 let pct = mod('cost') + (GEN_EL[sk.element] ? DB.elRules.genCost : 0); if (sk.tags.includes('talisman')) pct += mod('costTalisman');
-return Math.max(0, Math.round(c * Math.max(.2, 1 + pct / 100)));
+return Math.max(0, Math.round(c * Math.max(.2, 1 + pct / 100) * (1 - PFH(sk).cost)));
 }
 function skillRange(sk) {
-let r = sk.range + (isAsc(sk) ? sk.ascend.range : 0), pct = mod('range');
+let r = sk.range + (isAsc(sk) ? sk.ascend.range : 0), pct = mod('range') + PFH(sk).range * 100;
 if (sk.slot === 'ranged') pct += D.rangedRange; if (sk.slot === 'melee') pct += mod('rangeMelee');
 if (sk.tags.includes('sword_intent')) pct += mod('rangeSword'); if (sk.tags.includes('ranged_qi')) pct += mod('rangeQi');
 const Y = YIS(), yr = Y && Y.full && yiArtSk(sk) ? Y.range : 0;
 return r * (1 + pct / 100) + (sk.slot === 'ranged' ? mod('rangeRangedFlat') : 0) + yr;
 }
 const yiArtSk = sk => !!sk && sk.slot === 'melee' && (sk.id.charCodeAt(0) === 106 && sk.id.charCodeAt(1) === 119 || (sk.tags && (sk.tags.indexOf('weapon') >= 0 || sk.tags.indexOf('sword_intent') >= 0)));
-const buffDur = (sk, r) => (sk.dur + (sk.rank.dur || 0) * (r - 1)) * (1 + D.buffDur / 100);
+const buffDur = (sk, r) => (sk.dur + (sk.rank.dur || 0) * (r - 1)) * (1 + D.buffDur / 100 + PFH(sk).dur);
 const HARD = { freeze: 1, stun: 1 }, SOFT = { root: 1, slow: 1, silence: 1, blind: 1 };
 const DOT_EL = { bleed: 'physical', sword_wound: 'metal', burn: 'fire', shock: 'lightning', poison: 'poison_yin', gu_parasite: 'poison_yin', karma_fire: 'holy_zen', heart_demon: 'poison_yin', frostbite: 'ice' };
 const BUFF_STATUS = { shield_absorb: 1, super_armor: 1, stealth: 1, haste: 1, berserk: 1, purify: 1 };
@@ -19718,7 +19720,7 @@ if (dirty) recalc();
 o = o || NOOPT;
 const c = CTX; c.sk = sk; c.e = e; c.slot = o.slot || sk.slot; c.rank = rank; c.basic = !!o.basic; c.crit = false;
 const base = baseDamage(sk.scaling);
-const mult = (o.mult != null ? o.mult : skillMult(sk, rank)) * (o.hitMult != null ? o.hitMult : 1);
+const mult = (o.mult != null ? o.mult : skillMult(sk, rank)) * (o.hitMult != null ? o.hitMult : 1) * (1 + PFH(sk).mult);
 let el = sk.element;
 if (c.basic && el === 'physical' && XX.wuxing && XX.wuxing.playerEquipElement) {
 const wEl = XX.wuxing.playerEquipElement('blade');
@@ -20197,7 +20199,7 @@ const dealt = damageEnemy(e, SPEC, OPT);
 if (dealt <= 0) return 0;
 afterHit(e);
 if (sk.status && alive(e)) {
-const ch = (sk.chance + sk.rank.chance * (rank - 1)) * (1 + D.statusPot / 100) * (1 + mod('statusMul') / 100);
+const ch = (sk.chance + sk.rank.chance * (rank - 1) + PFH(sk).chance) * (1 + D.statusPot / 100) * (1 + mod('statusMul') / 100);
 if (rnd() < ch) applyStatus(e, sk.status, sk.stacks || 1);
 }
 return dealt;
@@ -20681,7 +20683,7 @@ for (const [a, b] of DB.elRules.cycle) if (eq.some(s => s.element === a) && eq.s
 function synergies() { if (dirty) recalc(); return DB.synergies.map(sy => ({ id: sy.id, name: sy.name, category: sy.category, condition: sy.condition, effect: sy.effect, active: ACTIVE_SYN.includes(sy), implemented: !!SYN[sy.id] })); }
 function startBuff(sk, rank) {
 endBuffsOf(sk.id);
-const def = effectOf(sk), k = 1 + sk.rank.potency / 100 * (rank - 1), dur = buffDur(sk, rank);
+const def = effectOf(sk), k = 1 + sk.rank.potency / 100 * (rank - 1) + PFH(sk).mult * .5, dur = buffDur(sk, rank);
 const b = { id: sk.id, name: sk.name, el: sk.element, status: sk.status, t: dur, dur, k, def, mods: {}, sa: def.sa || 0, r: sk.shape === 'ring' ? (sk.params.radius || 4) * aoeMul() : 0,
 pulseT: def.pulse ? Math.min(.5, def.pulse.every) : 0, shieldOnly: false, fx: [], sk, rank, hotAcc: 0 };
 for (const key in def.mods) b.mods[key] = def.mods[key] * (def.mods[key] > 0 ? k : 1);
@@ -21508,7 +21510,7 @@ b.N = clamp(+o.N || 0, 0, Math.max(0, 1.5 * capN(b.m.r, top)));
 b.zq = clamp(+o.zq || 0, 0, capZq(30) + 2);
 b.qh = clamp(+o.qh || 0, 0, 100); b.yh = clamp(+o.yh || 0, 0, 100);
 for (const k of XF) b.xf[k] = o.xf && o.xf[k] ? 1 : 0;
-for (const k of YI_TYPES) { b.yi[k] = o.yi && o.yi[k] ? 1 : 0; b.prof[k] = clamp(+(o.prof && o.prof[k]) || 0, 0, 1000); }
+for (const k of YI_TYPES) { b.yi[k] = o.yi && o.yi[k] ? 1 : 0; b.prof[k] = clamp(+(o.prof && o.prof[k]) || 0, 0, 1e9); }
 for (const k of TRIES) b.tries[k] = clamp((o.tries && o.tries[k]) | 0, 0, 99);
 if (isObj(o.cd)) { b.cd.brk = clamp(+o.cd.brk || 0, 0, 600); b.cd.wash = clamp(+o.cd.wash || 0, 0, 3600); b.cd.luan = clamp(+o.cd.luan || 0, 0, 600); b.cd.nichong = clamp(+o.cd.nichong || 0, 0, 600); if (isObj(o.cd.wuyi)) for (const k in o.cd.wuyi) { const v = +o.cd.wuyi[k]; if (v > 0) b.cd.wuyi[k] = Math.min(600, v); } }
 b.sp = +o.sp >= 0 ? +o.sp : -1;
@@ -21758,7 +21760,7 @@ if (d > 0 && S.i) { const b = PB(); if (b) { try { XX.ui.floatText(b.x, b.y + 2.
 }
 function meters() {
 const m = S.m, cap = capN(m.r, m.lv), zc = m.r === 1 ? capZq(m.lv) : 0, wt = weaponType();
-const prof = {}; for (const k of ['sword', 'sabre', 'fist']) { const v = S.prof[k] || 0, r = profTier(v), nx = PROF_T[Math.max(0, PROF_T.indexOf(r) - 1)]; prof[k] = { v: Math.floor(v), tier: r[1], next: r === PROF_T[0] ? 0 : nx[0], min: r[0], cur: k === wt }; }
+const prof = {}; for (const k of ['sword', 'sabre', 'fist', 'spear']) { const v = S.prof[k] || 0, r = profTier(v), nx = PROF_T[Math.max(0, PROF_T.indexOf(r) - 1)]; prof[k] = { v: Math.floor(v), tier: r[1], next: r === PROF_T[0] ? 0 : nx[0], min: r[0], cur: k === wt }; }
 let yt = 0; for (const k of YI_TYPES) if (S.yi[k]) yt++;
 return { r: m.r, lv: m.lv, bar: RT[m.r].bar, N: S.N, capN: cap, capTop: capN(m.r, RT[m.r].max), over: Math.max(0, S.N - cap), kou: S.N / 10, xf: Object.assign({}, S.xf), zq: S.zq, capZq: zc, qh: S.qh, yh: S.yh,
 yi: Object.assign({}, S.yi), yiN: yt, prof, wt, sp: PL.sp || 0, spMax: PL.spMax || 0, imm: !!S.i,
@@ -21955,6 +21957,8 @@ function weaponType() {
 const t = TL(), st = t && t.state, b = st && st.gear && st.gear.blade, id = b && b.id;
 if (!id || id === 'eq_wp_10') return 'fist';
 if (id === 'eq_wp_01') return 'sabre';
+const gs = st.gx && st.gx[id];
+if (gs && gs.cat) return gs.cat === 'sabre' ? 'sabre' : gs.cat === 'fist' ? 'fist' : gs.cat === 'pole' ? 'spear' : 'sword';
 if (id === 'eq_wp_12') return 'spear';
 return 'sword';
 }
@@ -21973,7 +21977,7 @@ return PMOD;
 if (Array.isArray(C.modSources)) C.modSources.push(realmMods);
 function addProf(ty, n, cap) {
 if (!S.prof || S.prof[ty] == null) return 0;
-const v0 = S.prof[ty], v = Math.min(cap == null ? 1000 : cap, v0 + (+n || 0)); if (!(v > v0)) return 0;
+const v0 = S.prof[ty], v = Math.min(cap == null ? Infinity : cap, v0 + (+n || 0));
 S.prof[ty] = v;
 const a = profTier(v0), b = profTier(v);
 if (a !== b) { toast('兵器熟練・' + TYN[ty] + '・' + b[1]); try { C.recalc(); } catch (e) { XX.logErr('realm.recalc', e); } XX.emit('cultivate', 'prof', ty); }
@@ -21985,7 +21989,7 @@ if (!R.ready || !e || !(dealt > 0) && !e.dummy) return;
 const sk = e.hitSk; if (!(sk === 'basic' || (sk && sk.charCodeAt(0) === 106 && sk.charCodeAt(1) === 119))) return;
 if (XX.time - profT < .3) return; profT = XX.time;
 const ty = weaponType(), v = S.prof[ty] || 0;
-addProf(ty, Math.max(.1, 1 - v / 1100), (e.dummy || e.mundane) ? 200 : 1000);
+addProf(ty, Math.max(.25, 1 - v / 1100), (e.dummy || e.mundane) ? 200 : Infinity);
 });
 const HALL = { x: -12.1, z: -315 }, TEMPLE = { x: -12.4, z: -220.4 }, SHRINE = { x: -181, z: -86 };
 const nearQ = (b, q) => Math.abs(b.x - q.x) < 10 && Math.abs(b.z - q.z) < 10;
@@ -22595,7 +22599,7 @@ o = o || {};
 if (o.N != null) S.N = Math.max(0, +o.N || 0); if (o.zq != null) S.zq = Math.max(0, +o.zq || 0);
 if (o.qh != null) S.qh = clamp(+o.qh || 0, 0, 100); if (o.yh != null) S.yh = clamp(+o.yh || 0, 0, 100);
 if (o.yi && S.yi[o.yi] != null) S.yi[o.yi] = 1;
-if (o.prof) for (const k in o.prof) if (S.prof[k] != null) S.prof[k] = clamp(+o.prof[k] || 0, 0, 1000);
+if (o.prof) for (const k in o.prof) if (S.prof[k] != null) S.prof[k] = clamp(+o.prof[k] || 0, 0, 1e9);
 if (o.xf) for (const k of [].concat(o.xf)) if (S.xf[k] != null) S.xf[k] = 1;
 if (S.yh >= 100) S.flags.yhDone = 1; else delete S.flags.yhDone;
 sync(); refreshYi(true); try { C.recalc(); } catch (e) { } save(true); return JSON.parse(JSON.stringify(S));
@@ -22877,6 +22881,112 @@ try { if (C.recalc) C.recalc(); } catch (e) { XX.logErr('mastery.init', e); }
 
 })()}catch(e){console.error('[XX load] 63-skill-mastery.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'63-skill-mastery.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 63-skill-mastery.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/63-skill-mastery.js
+</script>
+<script data-xx="64-skill-prof.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(() => {
+'use strict';
+const XX = window.XX;
+if (!XX || !XX.game) return;
+const DB = XX.DB, C = XX.combat;
+if (!DB || !C) return;
+const NEED = { s: L => 8 + 6 * Math.pow(L, 1.25), b: L => 25 + 15 * Math.pow(L, 1.3), t: L => 60 + 30 * Math.pow(L, 1.3) };
+const asym = (L, k) => 1 - Math.exp(-L / k);
+const pw = L => L > 0 ? Math.pow(L, .8) : 0;
+const blank = () => ({ s: {}, b: {}, t: [0, 0] });
+let SP = blank();
+function load() {
+const o = XX.save.get('skprof', null); SP = blank();
+if (!o || typeof o !== 'object') return;
+const cp = v => Array.isArray(v) ? [Math.max(0, v[0] | 0), Math.max(0, +v[1] || 0)] : [0, 0];
+for (const k in (o.s || {})) if (DB.skill(k)) SP.s[k] = cp(o.s[k]);
+for (const k in (o.b || {})) SP.b[k] = cp(o.b[k]);
+SP.t = cp(o.t);
+}
+load();
+const save = () => { try { XX.save.set('skprof', SP); } catch (e) { } };
+function addTo(cell, n, need) {
+cell[1] += n; let up = 0;
+while (cell[1] >= need(cell[0])) { cell[1] -= need(cell[0]); cell[0]++; up++; if (up > 500) break; }
+return up;
+}
+const lv = c => c ? c[0] : 0;
+const prog = (c, need) => c ? { lv: c[0], x: c[1], need: need(c[0]), k: c[1] / need(c[0]) } : { lv: 0, x: 0, need: need(0), k: 0 };
+function skillBonus(L) {
+return { mult: .01 * pw(L), cd: .20 * asym(L, 30), cost: .25 * asym(L, 30), chance: .10 * asym(L, 40), dur: .25 * asym(L, 40), range: .15 * asym(L, 40) };
+}
+function branchBonus(L) {
+return { mult: .006 * pw(L), cd: .08 * asym(L, 40), cost: .08 * asym(L, 40), chance: .04 * asym(L, 50), dur: .10 * asym(L, 50), range: .05 * asym(L, 50) };
+}
+const totalAtk = L => .3 * pw(L);
+const RL = () => XX.realm && XX.realm.ready ? XX.realm : null;
+const wLv = v => Math.floor((v || 0) / 50);
+const weaponBonus = L => .006 * pw(L);
+const isWeaponArt = sk => !!sk && (sk.id === 'basic' || /^jw/.test(sk.id) || (sk.slot === 'melee' && sk.tags && (sk.tags.indexOf('weapon') >= 0 || sk.tags.indexOf('sword_intent') >= 0)));
+const OUT = { mult: 0, cd: 0, cost: 0, range: 0, chance: 0, dur: 0 };
+const CACHE = new Map(); let cacheV = 0, ver = 1;
+C.profHook = sk => {
+if (cacheV !== ver) { CACHE.clear(); cacheV = ver; }
+let o = CACHE.get(sk.id); if (o) return o;
+o = Object.assign({}, OUT);
+const s = skillBonus(lv(SP.s[sk.id])), b = sk.faction ? branchBonus(lv(SP.b[sk.faction])) : null;
+for (const k in o) o[k] = s[k] + (b ? b[k] : 0);
+if (isWeaponArt(sk)) { const r = RL(); if (r) o.mult += weaponBonus(wLv(r.prof())); }
+o.cd = Math.min(.5, o.cd); o.cost = Math.min(.6, o.cost);
+CACHE.set(sk.id, o); return o;
+};
+XX.on('equipChanged', () => { ver++; });
+const MODS = {};
+function profMods() { for (const k in MODS) delete MODS[k]; const a = totalAtk(lv(SP.t)); if (a > 0) MODS.atk = Math.round(a * 10) / 10; return MODS; }
+if (Array.isArray(C.modSources)) C.modSources.push(profMods);
+const toast = t => { try { XX.ui.toast(t); } catch (e) { } };
+const facName = id => { const f = (DB.factions || []).find(x => x.id === id); return f ? f.name.split('・')[0] : '體系'; };
+function gain(id, n) {
+const sk = DB.skill(id); if (!sk || !(n > 0)) return;
+const s = SP.s[id] || (SP.s[id] = [0, 0]);
+const us = addTo(s, n, NEED.s);
+let ub = 0; if (sk.faction) { const b = SP.b[sk.faction] || (SP.b[sk.faction] = [0, 0]); ub = addTo(b, n, NEED.b); }
+const ut = addTo(SP.t, n, NEED.t);
+if (us || ub) ver++;
+if (us) toast('「' + sk.name + '」熟練 Lv.' + s[0]);
+if (ub) toast(facName(sk.faction) + '・體系熟練 Lv.' + SP.b[sk.faction][0]);
+if (ut) { toast('總熟練 Lv.' + SP.t[0] + '・雙攻 +' + totalAtk(SP.t[0]).toFixed(1) + '%'); try { C.recalc(); } catch (e) { XX.logErr('skprof.recalc', e); } }
+save();
+if (us || ub || ut) XX.emit('skillProf', id);
+}
+XX.on('skillCast', sk => { if (sk && sk.id && sk.slot !== 'passive') gain(sk.id, 2); });
+const lastHit = {};
+XX.on('enemyHit', (e, dealt) => {
+if (!e || !(dealt > 0)) return;
+const id = e.hitSk; if (!id || id === 'basic') return;
+const t = XX.time || 0; if (t - (lastHit[id] || -9) < .25) return; lastHit[id] = t;
+gain(id, (e.dummy || e.mundane) ? .25 : 1);
+});
+const nc = XX.debug && XX.debug.newChar;
+if (typeof nc === 'function') XX.debug.newChar = function () { SP = blank(); ver++; save(); return nc.apply(this, arguments); };
+const pct = v => (Math.round(v * 1000) / 10) + '%';
+XX.skillProf = {
+get state() { return SP; },
+load() { load(); ver++; },
+gain,
+skill: id => prog(SP.s[id], NEED.s),
+branch: fac => prog(SP.b[fac], NEED.b),
+total: () => prog(SP.t, NEED.t),
+skillBonus, branchBonus, totalAtk, weaponLv: wLv, weaponBonus, isWeaponArt,
+lines(id) {
+const sk = DB.skill(id); if (!sk) return [];
+const s = skillBonus(lv(SP.s[id])), atk = sk.slot === 'melee' || sk.slot === 'ranged', L = [];
+L.push(['倍率', '+' + pct(s.mult)]);
+if (sk.slot !== 'passive') { L.push(['冷卻', '−' + pct(s.cd)]); if (sk.resType !== 'none') L.push(['消耗', '−' + pct(s.cost)]); }
+if (atk && sk.status) L.push(['異狀機率', '+' + pct(s.chance)]);
+if (sk.slot === 'buff') L.push(['增益時長', '+' + pct(s.dur)]);
+if (atk) L.push(['距離', '+' + pct(s.range)]);
+return L;
+},
+fmt: pct
+};
+})();
+
+})()}catch(e){console.error('[XX load] 64-skill-prof.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'64-skill-prof.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 64-skill-prof.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/64-skill-prof.js
 </script>
 <script data-xx="65-gpu-fx.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX=window.XX;
 const COUNT=256, ROWS=48, KINDS=8, LIMIT=16, SIZE=COUNT*ROWS*KINDS*16;
@@ -25823,6 +25933,16 @@ body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-
 .bk-col{position:relative;border-left:1px dashed rgba(90,70,40,.22)}
 .bk-col:first-child{border-left:0}
 .bk-ch{height:26px;font:700 13px/26px ${SERIF};letter-spacing:.34em;text-indent:.34em;text-align:center;color:var(--ink);background:linear-gradient(90deg,transparent,rgba(90,70,40,.13),transparent)}
+.bk-pf{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle;font:700 11px/1 ${SERIF};letter-spacing:.08em;color:#7a4a12;background:rgba(201,150,60,.16);border:1px solid rgba(160,110,40,.45);border-radius:10px;padding:2px 8px 2px 7px}
+.bk-pf i{display:inline-block;width:42px;height:4px;border-radius:2px;background:rgba(90,70,40,.18);overflow:hidden}.bk-pf i b{display:block;height:100%;background:linear-gradient(90deg,#c9963c,#e8c070)}
+.bk-pf.w{color:#2f5c55;background:rgba(47,125,112,.12);border-color:rgba(47,125,112,.4)}.bk-pf.w.cur{box-shadow:0 0 0 1px rgba(47,125,112,.6) inset;font-weight:900}
+.bk-ch{white-space:nowrap;overflow:hidden}.bk-ch .pf{display:inline-block;margin-left:6px;font:700 10px/16px ${SERIF};letter-spacing:.04em;text-indent:0;color:#7a4a12;background:rgba(201,150,60,.18);border-radius:8px;padding:0 6px;vertical-align:1px}.bk-ch .pf:empty{display:none}
+.pts .tp{margin-left:10px;font:700 12px/1 ${SERIF};color:#7a4a12;letter-spacing:.06em}.pts .tp:empty{display:none}
+.bk-det .pfx{margin:8px 0 4px;padding:7px 10px;border:1px solid rgba(160,110,40,.35);border-radius:4px;background:rgba(201,150,60,.08)}
+.bk-det .pfx .ph{display:flex;justify-content:space-between;align-items:center;font:700 12px/1.6 ${SERIF};color:#7a4a12;letter-spacing:.08em}
+.bk-det .pfx .bar{height:5px;border-radius:3px;background:rgba(90,70,40,.15);overflow:hidden;margin:3px 0 5px}.bk-det .pfx .bar b{display:block;height:100%;background:linear-gradient(90deg,#c9963c,#e8c070)}
+.bk-det .pfx .g{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font:500 11.5px/1.6 ${SERIF};color:var(--ink2)}.bk-det .pfx .g b{color:var(--ink);float:right}
+.bk-det .pfx .ft{font:500 11px/1.5 ${SERIF};color:var(--ink3);margin-top:4px}
 .bk-ch .xh-kbd{height:18px;line-height:16px;min-width:18px;font-size:10px;padding:0 4px;text-indent:0;vertical-align:1px}
 .bk-area{position:absolute;inset:26px 0 0 0}
 .bk-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -25985,7 +26105,7 @@ body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-
   .bk-tab{width:auto;flex:none;padding:7px 12px}.bk-tab::before{inset:1px -2px}
   .bk-fh{padding:6px 14px 4px}.bk-fh .n{font-size:17px}.bk-fh .d{-webkit-line-clamp:1}
   .bk-n{width:82px}.bk-n .ic{width:44px;height:44px}.bk-n .nm{font-size:11px;letter-spacing:0}
-  .bk-ch{font-size:12px;letter-spacing:.2em;text-indent:.2em}.bk-ch .xh-kbd{display:none}
+  .bk-ch{font-size:12px;letter-spacing:.2em;text-indent:.2em}.bk-ch .pf{margin-left:3px;padding:0 4px;font-size:9.5px;letter-spacing:0}.bk-ch .xh-kbd{display:none}
   .bk-det{position:absolute;left:0;right:0;bottom:0;max-height:66%;border-left:0;border-top:1px solid rgba(110,84,40,.6);background:${PAPER},linear-gradient(170deg,#f6efde,#e9dfc8);box-shadow:0 -12px 34px rgba(14,9,4,.45);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:4;padding-top:14px}
   .bk-det.show{transform:none}
   .bk-close{display:block;position:absolute;right:8px;top:6px;width:32px;height:32px;font:400 18px/1 ${SERIF};color:var(--ink2);background:none;border:0;cursor:pointer;z-index:2}
@@ -27272,9 +27392,9 @@ const se = $('.sb', dEl), be = $('button', dEl); if (se.innerHTML !== sb) se.inn
 addEventListener('keydown', guard(e => { if (XX.state === 'dead' && PL.dead && dEl.classList.contains('on') && performance.now() - deadAt > 1500 && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyF')) { e.preventDefault(); $('button', dEl).click(); } }, 'reviveKey'));
 onTap($('button', dEl), () => { if (!PL.dead && XX.state !== 'dead') { dEl.classList.remove('on'); return; } try { if (C.respawn) C.respawn(); else { XX.setState('play'); XX.respawn(); } } catch (e) { XX.logErr('hud.respawn', e); } dEl.classList.remove('on'); }, 'revive');
 const FAC_N = { jw: '兵器百解', jn: '經脈心法', mo: '佛道武林', mu: '毒影刺殺', wg: '五行金木土', wf: '五行水火雷', nd: '大道內丹', sw: '青雲御劍宗', ta: '玄清符陣閣', yx: '萬獸妖修谷', dm: '幽冥血魔殿', bd: '大雷音佛宗', ap: '百草丹毒谷', cf: '白鹿儒宗' };
-const bkEl = panel('xhBook', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">技</span>技能書</div><div class="pts">技能點<b></b></div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div>' +
+const bkEl = panel('xhBook', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">技</span>技能書</div><div class="pts">技能點<b></b><span class="tp"></span></div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div>' +
 '<div class="bk-body"><div class="bk-tabs"></div><div class="bk-tree"><div class="bk-fh"><div class="n"></div><div class="d"></div></div><div class="bk-cols"></div></div><div class="bk-det"></div></div>');
-const BK = { fac: null, sel: null, all: false, tabs: $('.bk-tabs', bkEl), cols: $('.bk-cols', bkEl), det: $('.bk-det', bkEl), pts: $('.pts b', bkEl), nodes: {}, links: [], built: false };
+const BK = { fac: null, sel: null, all: false, tabs: $('.bk-tabs', bkEl), cols: $('.bk-cols', bkEl), det: $('.bk-det', bkEl), pts: $('.pts b', bkEl), tp: $('.pts .tp', bkEl), nodes: {}, links: [], built: false };
 onTap($('.xh-x', bkEl), () => closeModal());
 const rankOf = id => (PL.learned && PL.learned[id]) | 0;
 const facOf = id => { const f = XX.DB && XX.DB.faction; return typeof f === 'function' ? f(id) : (f && f[id]) || (XX.DB.factions || []).find(x => x.id === id) || null; };
@@ -27303,12 +27423,12 @@ BK.tabs.addEventListener('click', guard(e => { const b = e.target.closest ? e.ta
 function bookFaction(fid) {
 const DBx = XX.DB; if (!DBx) return;
 const f = facOf(fid) || DBx.factions[0]; BK.fac = f.id; BK.nodes = {}; BK.links = [];
-$('.bk-fh .n', bkEl).innerHTML = esc(f.name) + '<small>' + esc(f.category || '') + '</small>';
+$('.bk-fh .n', bkEl).innerHTML = esc(f.name) + '<small>' + esc(f.category || '') + '</small><span class="bk-pfw"></span>';
 $('.bk-fh .d', bkEl).textContent = (f.desc || '') + (f.mechanic ? '　' + f.mechanic : '');
 BK.cols.innerHTML = '';
 let first = null, eqSel = null;
 for (const slot of ['melee', 'ranged', 'passive', 'buff']) {
-const col = h('div', 'bk-col', '<div class="bk-ch">' + SLOT[slot].n + (SLOT[slot].act && !TOUCH ? ' <span class="xh-kbd">' + esc(keyName(SLOT[slot].act)) + '</span>' : '') + '</div><div class="bk-area"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>', BK.cols);
+const col = h('div', 'bk-col', '<div class="bk-ch">' + SLOT[slot].n + (SLOT[slot].act && !TOUCH ? ' <span class="xh-kbd">' + esc(keyName(SLOT[slot].act)) + '</span>' : '') + (slot === 'passive' ? '' : '<span class="pf" data-slot="' + slot + '"></span>') + '</div><div class="bk-area"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>', BK.cols);
 const area = $('.bk-area', col), svg = $('svg', col);
 const list = DBx.skillsBy(f.id, slot).slice().sort((a, b) => a.lv - b.lv || (a.id < b.id ? -1 : 1)), n = list.length || 1;
 const depth = {}, ids = new Set(list.map(s => s.id));
@@ -27340,10 +27460,37 @@ const nd = BK.nodes[id], st = skState(nd.sk) + (id === BK.sel ? ' sel' : '');
 if (st !== nd.st) { nd.st = st; nd.el.className = 'bk-n' + (nd.sk.slot === 'passive' ? ' pas ' : ' ') + st; }
 let gate = false; if (!st.startsWith('can') && !rankOf(id)) { try { const cl = C.canLearn ? C.canLearn(id) : null; gate = !!(cl && cl.gate); } catch (e) { gate = false; } }
 const r = rankOf(id), t = r ? (RANK_N[r] || r + ' 階') : gate ? '入宗可習' : st.startsWith('can') ? '可習得' : reqMet(nd.sk) ? ((nd.sk.prereq || []).some(q => !rankOf(q)) ? '需習前置' : XX.realm && XX.realm.ready && XX.realm.isMortal() && nd.sk.faction && !/^jw/.test(nd.sk.id) ? '境界未至' : '技能點不足') : '境界未至';
-if (nd.lv.textContent !== t) nd.lv.textContent = t;
+const pl = r && XX.skillProf ? XX.skillProf.skill(id).lv : 0, t2 = pl ? t + '・熟' + pl : t;
+if (nd.lv.textContent !== t2) nd.lv.textContent = t2;
 }
 for (const pe of BK.links) pe.setAttribute('class', rankOf(pe.dataset.a) && rankOf(pe.dataset.b) ? 'on' : '');
+bookProf();
 bookDetail();
+}
+const WPN_N = { sword: '劍', sabre: '刀', fist: '拳', spear: '棍' };
+function bookProf() {
+const SPf = XX.skillProf; if (!SPf) return;
+const f = facOf(BK.fac), tot = SPf.total();
+const tt = tot.lv ? '總熟練 Lv.' + tot.lv + '・雙攻 +' + SPf.totalAtk(tot.lv).toFixed(1) + '%' : ''; if (BK.tp.textContent !== tt) BK.tp.textContent = tt;
+let hh = '';
+if (f) { const b = SPf.branch(f.id); hh += '<span class="bk-pf" title="同體系技能共用：倍率 +' + SPf.fmt(SPf.branchBonus(b.lv).mult) + '・冷卻 −' + SPf.fmt(SPf.branchBonus(b.lv).cd) + '">體系熟練 Lv.' + b.lv + '<i><b style="width:' + Math.round(b.k * 100) + '%"></b></i></span>'; }
+const R = XX.realm && XX.realm.ready ? XX.realm : null;
+if (f && f.code === 'jw' && R) { const wt = R.weaponType(); for (const k in WPN_N) { const v = R.prof(k), L = SPf.weaponLv(v); hh += '<span class="bk-pf w' + (k === wt ? ' cur' : '') + '" title="普攻・兵器百解倍率 +' + SPf.fmt(SPf.weaponBonus(L)) + '（' + Math.floor(v) + ' 點）">' + WPN_N[k] + ' Lv.' + L + '</span>'; } }
+const he = $('.bk-pfw', bkEl); if (he && he.innerHTML !== hh) he.innerHTML = hh;
+for (const el of BK.cols.querySelectorAll('.bk-ch .pf')) {
+const id = PL.equipped && PL.equipped[el.dataset.slot], sk = id && XX.DB.skill(id);
+const t = sk && f && sk.faction === f.id ? '熟 Lv.' + SPf.skill(id).lv : '';
+if (el.textContent !== t) { el.textContent = t; el.title = sk ? sk.name : ''; }
+}
+}
+XX.on('skillProf', () => { if (M.cur === 'book') bookRefresh(); });
+function profBlock(sk) {
+const SPf = XX.skillProf; if (!SPf || !rankOf(sk.id) || sk.slot === 'passive') return '';
+const p = SPf.skill(sk.id), b = sk.faction ? SPf.branch(sk.faction) : null, bb = b ? SPf.branchBonus(b.lv) : null;
+return '<div class="pfx"><div class="ph"><span>技能熟練 Lv.' + p.lv + '</span><small>' + Math.floor(p.x) + ' / ' + Math.ceil(p.need) + '</small></div><div class="bar"><b style="width:' + Math.round(p.k * 100) + '%"></b></div>' +
+'<div class="g">' + SPf.lines(sk.id).map(l => '<span>' + l[0] + '<b>' + l[1] + '</b></span>').join('') + '</div>' +
+(b ? '<div class="ft">體系熟練 Lv.' + b.lv + '：倍率 +' + SPf.fmt(bb.mult) + '・冷卻 −' + SPf.fmt(bb.cd) + '・消耗 −' + SPf.fmt(bb.cost) + '（同體系共用）</div>' : '') +
+'<div class="ft">施展與命中皆可累積，熟練無上限。</div></div>';
 }
 function bookDetail() {
 const DBx = XX.DB, id = BK.sel; let info = null; try { info = id && C.skillInfo ? C.skillInfo(id) : null; } catch (e) { info = null; }
@@ -27356,7 +27503,7 @@ html += '<div class="hd"><div class="ic' + (sk.slot === 'passive' ? ' pas' : '')
 html += '<div class="ds">' + esc(sk.desc) + '</div>@@ACTS@@<div class="kvs">' + skillKV(info, true) + '</div>';
 let pips = ''; for (let i = 1; i <= (sk.maxRank || 5); i++) pips += '<i' + (i <= r ? ' class="on"' : '') + '></i>';
 const rl = rankLine(sk);
-html += '<div class="rk"><span class="pips">' + pips + '</span><span>' + (r ? RANK_N[r] || '' : '未習得') + '</span></div>' + (rl ? '<div class="pre">每階精進：' + esc(rl) + '</div>' : '');
+html += '<div class="rk"><span class="pips">' + pips + '</span><span>' + (r ? RANK_N[r] || '' : '未習得') + '</span></div>' + (rl ? '<div class="pre">每階精進：' + esc(rl) + '</div>' : '') + profBlock(sk);
 if (sk.ascend) html += '<div class="asc' + (info.ascended ? ' on' : '') + '"><b>' + (info.ascended ? '已蛻變' : sk.ascend.req ? '煉氣十級蛻變' : '蛻變') + '「' + esc(sk.ascend.title) + '」</b><br>' + esc(sk.ascend.effect) + '</div>';
 if (XX.mastery && XX.mastery.forSkill) {
 const ms = XX.mastery.forSkill(id, r);

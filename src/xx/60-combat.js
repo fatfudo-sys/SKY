@@ -60,7 +60,10 @@ const MOD0 = () => ({});
 let MODS = {};                    // additive percentages gathered from passive / buffs / synergies (see recalc)
 const HOOKS = { dmg: [], critCh: [], critDmg: [], hit: [], crit: [], kill: [], hurt: [], cast: [], tick: [] };
 const D = PL.d = {};              // derived stats (XX.player.d)
-C.modSources = C.modSources || [];   // [XX town] () => mods object, summed into MODS by recalc (gear, town buffs)
+C.modSources = C.modSources || [];
+// [skill prof] 熟練 hook: sk → { mult, cd, cost, range, chance, dur } (fractions); set by 64-skill-prof
+const PF0 = { mult: 0, cd: 0, cost: 0, range: 0, chance: 0, dur: 0 };
+const PFH = sk => { const f = C.profHook; if (!f || !sk) return PF0; try { return f(sk) || PF0; } catch (e) { return PF0; } };   // [XX town] () => mods object, summed into MODS by recalc (gear, town buffs)
 let dirty = true, saveT = 0;
 const CD = {};                    // skill id -> XX.time when ready
 const CDT = {};                   // skill id -> total cd of the running cooldown
@@ -290,8 +293,8 @@ function skillInfo(id, rank) {
   const o = { id, skill: sk, rank: r, learned: !!rankOf(id), equipped: PL.equipped[sk.slot] === id, ascended: asc, title: asc ? sk.ascend.title : sk.name,
     cd: skillCd(sk, r), cost: skillCost(sk, r), castTime: sk.cast / (1 + D.cast / 100), range: skillRange(sk),
     resName: sk.resType === 'none' ? '' : usesSp(sk) ? '靈力' : D.resName, canLearn: canLearn(id), canRankUp: canRankUp(id) };
-  if (atk) { o.mult = skillMult(sk, r); o.hits = sk.hits; o.chance = Math.min(1, sk.chance + sk.rank.chance * (r - 1)); o.perHit = Math.round(baseDamage(sk.scaling) * o.mult); }
-  else if (sk.slot === 'buff') { o.dur = buffDur(sk, r); o.potency = 1 + sk.rank.potency / 100 * (r - 1); }
+  if (atk) { o.mult = skillMult(sk, r); o.hits = sk.hits; const pf = PFH(sk); o.mult *= 1 + pf.mult; o.chance = Math.min(1, sk.chance + sk.rank.chance * (r - 1) + (sk.status ? pf.chance : 0)); o.perHit = Math.round(baseDamage(sk.scaling) * o.mult); }
+  else if (sk.slot === 'buff') { o.dur = buffDur(sk, r); o.potency = 1 + sk.rank.potency / 100 * (r - 1) + PFH(sk).mult * .5; }
   else o.potency = 1 + sk.rank.stat / 100 * (r - 1);
   o.effect = effectOf(sk);
   return o;
@@ -305,16 +308,16 @@ function skillCd(sk, r) {
   let cd = Math.max(.2, sk.cd - (sk.rank.cd || 0) * (r - 1));
   let cdr = D.cdr + (sk.slot === 'ranged' ? mod('cdrRanged') : 0) + (sk.slot === 'melee' ? mod('cdrMelee') : 0);
   if (sk.tags.includes('martial_origin')) cdr += mod('cdrMartial'); if (sk.tags.includes('sword_intent')) cdr += mod('cdrSword');
-  return cd * (1 - Math.min(D.cdrCap, cdr) / 100) / (1 + mod('cdSpeed') / 100);
+  return cd * (1 - Math.min(D.cdrCap, cdr) / 100) / (1 + mod('cdSpeed') / 100) * (1 - PFH(sk).cd);
 }
 function skillCost(sk, r) {
   if (sk.resType === 'none') return 0;
   let c = sk.cost + (sk.rank.cost || 0) * (r - 1);
   let pct = mod('cost') + (GEN_EL[sk.element] ? DB.elRules.genCost : 0); if (sk.tags.includes('talisman')) pct += mod('costTalisman');
-  return Math.max(0, Math.round(c * Math.max(.2, 1 + pct / 100)));
+  return Math.max(0, Math.round(c * Math.max(.2, 1 + pct / 100) * (1 - PFH(sk).cost)));
 }
 function skillRange(sk) {
-  let r = sk.range + (isAsc(sk) ? sk.ascend.range : 0), pct = mod('range');
+  let r = sk.range + (isAsc(sk) ? sk.ascend.range : 0), pct = mod('range') + PFH(sk).range * 100;
   if (sk.slot === 'ranged') pct += D.rangedRange; if (sk.slot === 'melee') pct += mod('rangeMelee');
   if (sk.tags.includes('sword_intent')) pct += mod('rangeSword'); if (sk.tags.includes('ranged_qi')) pct += mod('rangeQi');
   const Y = YIS(), yr = Y && Y.full && yiArtSk(sk) ? Y.range : 0;            // [realms review R1-F7] 意 reach on weapon arts too
@@ -322,7 +325,7 @@ function skillRange(sk) {
 }
 // a 兵器百解 / weapon melee art that carries the equipped weapon's 意 (§5.2)
 const yiArtSk = sk => !!sk && sk.slot === 'melee' && (sk.id.charCodeAt(0) === 106 && sk.id.charCodeAt(1) === 119 || (sk.tags && (sk.tags.indexOf('weapon') >= 0 || sk.tags.indexOf('sword_intent') >= 0)));
-const buffDur = (sk, r) => (sk.dur + (sk.rank.dur || 0) * (r - 1)) * (1 + D.buffDur / 100);
+const buffDur = (sk, r) => (sk.dur + (sk.rank.dur || 0) * (r - 1)) * (1 + D.buffDur / 100 + PFH(sk).dur);
 
 // ===============================================================================================================
 // B. STATUSES + DAMAGE
@@ -461,7 +464,7 @@ function computeHit(sk, rank, e, o) {
   o = o || NOOPT;
   const c = CTX; c.sk = sk; c.e = e; c.slot = o.slot || sk.slot; c.rank = rank; c.basic = !!o.basic; c.crit = false;
   const base = baseDamage(sk.scaling);
-  const mult = (o.mult != null ? o.mult : skillMult(sk, rank)) * (o.hitMult != null ? o.hitMult : 1);
+  const mult = (o.mult != null ? o.mult : skillMult(sk, rank)) * (o.hitMult != null ? o.hitMult : 1) * (1 + PFH(sk).mult);
   let el = sk.element;
   if (c.basic && el === 'physical' && XX.wuxing && XX.wuxing.playerEquipElement) {
     const wEl = XX.wuxing.playerEquipElement('blade');
@@ -974,7 +977,7 @@ function hitOne(e, sk, rank, slot, last, ox, oz, hitMult, critBonus) {
   if (dealt <= 0) return 0;
   afterHit(e);
   if (sk.status && alive(e)) {
-    const ch = (sk.chance + sk.rank.chance * (rank - 1)) * (1 + D.statusPot / 100) * (1 + mod('statusMul') / 100);
+    const ch = (sk.chance + sk.rank.chance * (rank - 1) + PFH(sk).chance) * (1 + D.statusPot / 100) * (1 + mod('statusMul') / 100);
     if (rnd() < ch) applyStatus(e, sk.status, sk.stacks || 1);
   }
   return dealt;
@@ -1479,7 +1482,7 @@ function synergies() { if (dirty) recalc(); return DB.synergies.map(sy => ({ id:
 // ---- buff lifecycle ----
 function startBuff(sk, rank) {
   endBuffsOf(sk.id);
-  const def = effectOf(sk), k = 1 + sk.rank.potency / 100 * (rank - 1), dur = buffDur(sk, rank);
+  const def = effectOf(sk), k = 1 + sk.rank.potency / 100 * (rank - 1) + PFH(sk).mult * .5, dur = buffDur(sk, rank);
   const b = { id: sk.id, name: sk.name, el: sk.element, status: sk.status, t: dur, dur, k, def, mods: {}, sa: def.sa || 0, r: sk.shape === 'ring' ? (sk.params.radius || 4) * aoeMul() : 0,
     pulseT: def.pulse ? Math.min(.5, def.pulse.every) : 0, shieldOnly: false, fx: [], sk, rank, hotAcc: 0 };
   for (const key in def.mods) b.mods[key] = def.mods[key] * (def.mods[key] > 0 ? k : 1);

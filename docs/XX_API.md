@@ -1138,3 +1138,16 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 - **`XX.gpuFx.status() → {backend,reason,drawn,active}`** (`src/xx/65-gpu-fx.js`): combat motes on `skillCast`/`enemyHit`. 'WebGPU' backend = one startup
   compute pass baking 3 families × 48 steps × 256 paths into a 256×144 RGBA32F atlas, read back once and uploaded; otherwise an analytic vertex path
   (no readbacks). Skipped on the low tier. Uses texture unit 7 only transiently.
+
+## XX.skillProf — 技能熟練度（64-skill-prof.js）
+
+無上限等級。存檔鍵 `skprof` `{ s: {skillId: [L, x]}, b: {factionId: [L, x]}, t: [L, x] }`。
+
+- **技能熟練**：施展 +2、命中 +1（每招 0.25 秒一次；木人樁/凡獸 0.25）。需求 `8 + 6·L^1.25`。
+  倍率 +1%·L^0.8（無上限）、冷卻 −20%·(1−e^(−L/30))、消耗 −25%·(同)、異狀機率 +10pt·(1−e^(−L/40))、增益時長 +25%、距離 +15%（漸近）。
+- **體系熟練**（同門派共用）：需求 `25 + 15·L^1.3`；倍率 +0.6%·L^0.8、冷卻/消耗 −8%、機率 +4pt、時長 +10%、距離 +5%。
+- **總熟練**：需求 `60 + 30·L^1.3`；雙攻 +0.3%·L^0.8（mod `atk`，經 C.modSources）。
+- **兵器熟練**（62-realm 劍/刀/拳/槍(棍) 各自獨立，現已無上限）：每 50 點 1 級，普攻與兵器百解倍率 +0.6%·Lv^0.8。生成裝備依類別判定兵器（棍→槍）。
+- 戰鬥掛鉤 `C.profHook(sk) → {mult, cd, cost, range, chance, dur}`（分數），套用於 computeHit / skillInfo / skillCd / skillCost / skillRange / buffDur / 異狀機率；冷卻上限 −50%、消耗 −60%。
+- API：`skill(id)`、`branch(fac)`、`total()` → `{lv, x, need, k}`；`gain(id, n)`、`lines(id)`、`skillBonus/branchBonus/totalAtk/weaponLv/weaponBonus`。事件 `skillProf(id)`。
+- 技能書：門派標題旁顯示體系熟練條（兵器百解另顯示劍/刀/拳/棍等級）、各欄標題顯示已裝備技能熟練、右上總熟練、詳情頁熟練條與加成。
