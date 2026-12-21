@@ -13,25 +13,25 @@
   },
   {
    "name": "黃品",
-   "mult": 1.8,
+   "mult": 2.4,
    "vfx_weight": 1,
    "color": "#d8b45a"
   },
   {
    "name": "玄品",
-   "mult": 3.2,
+   "mult": 5,
    "vfx_weight": 2,
    "color": "#9b7ae0"
   },
   {
    "name": "地品",
-   "mult": 5.5,
+   "mult": 10,
    "vfx_weight": 3,
    "color": "#e0604a"
   },
   {
    "name": "天品",
-   "mult": 9,
+   "mult": 20,
    "vfx_weight": 4,
    "color": "#f4d47a"
   }

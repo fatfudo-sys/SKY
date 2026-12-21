@@ -111,14 +111,14 @@ function make(spec) {
   const it = { kind: 'gear', slot: C.slot, gen: true, cat: spec.cat, grade: spec.g, qual: spec.q, els: els.slice(), heir: !!B.heir, fam: B.fam, base: B.n, short: B.n, af: (spec.af || []).slice() };
   for (const s in C.base) {
     const pct = s === 'move' || s === 'dodge' || s === 'crit' || s === 'cdr' || s === 'critDmg';
-    const v = C.base[s] * (pct ? 1 + (k - 1) * .35 : k);
+    const v = C.base[s] * (pct ? 1 + (k - 1) * .3 : k);
     it[s] = pct ? fmt(v) : Math.round(v);
   }
   it.element = els[0] || 'physical';
   const mods = {}, add = (m, v) => { mods[m] = fmt((mods[m] || 0) + v); };
   const pk = els.length === 2 ? pairKind(els[0], els[1]) : '';
-  for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w * .5) * (pk === 'sheng' ? 1.1 : 1)); }
-  for (const i of it.af) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .15) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
+  for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w) * (pk === 'sheng' ? 1.1 : 1)); }
+  for (const i of it.af) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
   // [equip v4] 開光：器靈 — a named spirit whose passive grows with its level (spec.sp = { n, k, lv, xp })
   if (spec.sp && SPIRITS[spec.sp.k]) { const S = SPIRITS[spec.sp.k], lv = Math.max(1, Math.min(SPIRIT_MAX, spec.sp.lv | 0)); add(S[1], S[2] * lv); it.spirit = { n: spec.sp.n, label: S[0], lv, mod: S[1], val: fmt(S[2] * lv) }; }
   it.mods = mods;
