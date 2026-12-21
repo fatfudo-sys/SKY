@@ -113,8 +113,8 @@ function recalc() {
     const r = PL.learned[pid] | 0; if (r <= 0) continue;
     const psk = DB.skill(pid); if (!psk || psk.slot !== 'passive') continue;
     if (RL ? !RL.meets(psk.req) : PL.lv < psk.lv) continue;
-    const k = 1 + psk.rank.stat / 100 * (r - 1), def = effectOf(psk);
-    addMods(def.mods, k); bindHooks(def, k, psk.rank.proc / 100 * (r - 1));
+    const k = 1 + psk.rank.stat / 100 * RK(r), def = effectOf(psk);
+    addMods(def.mods, k); bindHooks(def, k, psk.rank.proc / 100 * RK(r));
   }
   // buffs
   for (const b of PL.buffs) { addMods(b.mods, 1); if (b.def) bindHooks(b.def, b.k, 0); }
@@ -178,6 +178,10 @@ function recalc() {
 }
 function markDirty(save) { dirty = true; if (save) saveT = Math.min(saveT, .5); }
 const rankOf = id => PL.learned[id] || 0;
+// [rank10] 升階 1–10: ranks 2–5 add a full step each, ranks 6–10 add 0.6 step (階 10 = 7 steps); ranks 6–10 cost 2 points
+const RK = r => r <= 5 ? Math.max(0, r - 1) : 4 + .6 * (r - 5);
+const rankPrice = r => (r >= 5 ? 2 : 1) * T.rankCost;                 // points to go from rank r to r + 1
+const rankSpentOf = r => { let n = 0; for (let k = 1; k < r; k++) n += rankPrice(k); return n; };
 
 // ---- exp / level ----
 // [realms] without an argument: the primary track's 修為 need; WITH an argument the old table value (70 / 87 legacy callers)
@@ -220,7 +224,7 @@ function setLevel(lv) {              // debug / presets: jump to a level, granti
   saveNow();
 }
 const isStarter = id => { for (const s in T.starter) if (T.starter[s] === id) return true; return false; };
-function skillSpent(id) { const r = rankOf(id); if (!r) return 0; return (isStarter(id) ? 0 : T.learnCost) + (r - 1) * T.rankCost; }
+function skillSpent(id) { const r = rankOf(id); if (!r) return 0; return (isStarter(id) ? 0 : T.learnCost) + rankSpentOf(r); }
 
 // ---- learn / equip / allocate (HUD API) ----
 function canLearn(id) {
@@ -241,12 +245,12 @@ function canRankUp(id) {
   const r = rankOf(id), sk = DB.skill(id);
   if (!sk || !r) return { ok: false, reason: '尚未習得' };
   if (r >= sk.maxRank) return { ok: false, reason: '已達圓滿' };
-  if (PL.skillPts < T.rankCost) return { ok: false, reason: '技能點不足' };
+  if (PL.skillPts < rankPrice(r)) return { ok: false, reason: '技能點不足（需 ' + rankPrice(r) + ' 點）' };
   return { ok: true, reason: '' };
 }
 function rankUp(id) {
   if (!canRankUp(id).ok) return false;
-  PL.skillPts -= T.rankCost; PL.learned[id]++; recalc(); XX.emit('skillLearned', id, PL.learned[id]); saveNow(); return true;
+  PL.skillPts -= rankPrice(rankOf(id)); PL.learned[id]++; recalc(); XX.emit('skillLearned', id, PL.learned[id]); saveNow(); return true;
 }
 function equip(slot, id) {
   if (!DB.slots.includes(slot)) return false;
@@ -293,9 +297,9 @@ function skillInfo(id, rank) {
   const o = { id, skill: sk, rank: r, learned: !!rankOf(id), equipped: PL.equipped[sk.slot] === id, ascended: asc, title: asc ? sk.ascend.title : sk.name,
     cd: skillCd(sk, r), cost: skillCost(sk, r), castTime: sk.cast / (1 + D.cast / 100), range: skillRange(sk),
     resName: sk.resType === 'none' ? '' : usesSp(sk) ? '靈力' : D.resName, canLearn: canLearn(id), canRankUp: canRankUp(id) };
-  if (atk) { o.mult = skillMult(sk, r); o.hits = sk.hits; const pf = PFH(sk); o.mult *= 1 + pf.mult; o.chance = Math.min(1, sk.chance + sk.rank.chance * (r - 1) + (sk.status ? pf.chance : 0)); o.perHit = Math.round(baseDamage(sk.scaling) * o.mult); }
-  else if (sk.slot === 'buff') { o.dur = buffDur(sk, r); o.potency = 1 + sk.rank.potency / 100 * (r - 1) + PFH(sk).mult * .5; }
-  else o.potency = 1 + sk.rank.stat / 100 * (r - 1);
+  if (atk) { o.mult = skillMult(sk, r); o.hits = sk.hits; const pf = PFH(sk); o.mult *= 1 + pf.mult; o.chance = Math.min(1, sk.chance + sk.rank.chance * RK(r) + (sk.status ? pf.chance : 0)); o.perHit = Math.round(baseDamage(sk.scaling) * o.mult); }
+  else if (sk.slot === 'buff') { o.dur = buffDur(sk, r); o.potency = 1 + sk.rank.potency / 100 * RK(r) + PFH(sk).mult * .5; }
+  else o.potency = 1 + sk.rank.stat / 100 * RK(r);
   o.effect = effectOf(sk);
   return o;
 }
@@ -303,16 +307,16 @@ function skillInfo(id, rank) {
 const isAsc = sk => { if (!sk.ascend) return false; const RL = RLM(); return RL ? RL.meets(sk.ascend.req) : PL.lv >= sk.ascend.lv; };
 const usesSp = sk => !!RLM() && (sk.resType === 'spirit_mana' || sk.resType === 'hp_and_mana');
 const poolOf = sk => usesSp(sk) ? (PL.sp || 0) : PL.mp;
-const skillMult = (sk, r) => sk.mult + sk.rank.dmg * (r - 1) + (isAsc(sk) ? sk.ascend.mult : 0);
+const skillMult = (sk, r) => sk.mult + sk.rank.dmg * RK(r) + (isAsc(sk) ? sk.ascend.mult : 0);
 function skillCd(sk, r) {
-  let cd = Math.max(.2, sk.cd - (sk.rank.cd || 0) * (r - 1));
+  let cd = Math.max(.2, sk.cd - (sk.rank.cd || 0) * RK(r));
   let cdr = D.cdr + (sk.slot === 'ranged' ? mod('cdrRanged') : 0) + (sk.slot === 'melee' ? mod('cdrMelee') : 0);
   if (sk.tags.includes('martial_origin')) cdr += mod('cdrMartial'); if (sk.tags.includes('sword_intent')) cdr += mod('cdrSword');
   return cd * (1 - Math.min(D.cdrCap, cdr) / 100) / (1 + mod('cdSpeed') / 100) * (1 - PFH(sk).cd);
 }
 function skillCost(sk, r) {
   if (sk.resType === 'none') return 0;
-  let c = sk.cost + (sk.rank.cost || 0) * (r - 1);
+  let c = sk.cost + (sk.rank.cost || 0) * RK(r);
   let pct = mod('cost') + (GEN_EL[sk.element] ? DB.elRules.genCost : 0); if (sk.tags.includes('talisman')) pct += mod('costTalisman');
   return Math.max(0, Math.round(c * Math.max(.2, 1 + pct / 100) * (1 - PFH(sk).cost)));
 }
@@ -325,7 +329,7 @@ function skillRange(sk) {
 }
 // a 兵器百解 / weapon melee art that carries the equipped weapon's 意 (§5.2)
 const yiArtSk = sk => !!sk && sk.slot === 'melee' && (sk.id.charCodeAt(0) === 106 && sk.id.charCodeAt(1) === 119 || (sk.tags && (sk.tags.indexOf('weapon') >= 0 || sk.tags.indexOf('sword_intent') >= 0)));
-const buffDur = (sk, r) => (sk.dur + (sk.rank.dur || 0) * (r - 1)) * (1 + D.buffDur / 100 + PFH(sk).dur);
+const buffDur = (sk, r) => (sk.dur + (sk.rank.dur || 0) * RK(r)) * (1 + D.buffDur / 100 + PFH(sk).dur);
 
 // ===============================================================================================================
 // B. STATUSES + DAMAGE
@@ -977,7 +981,7 @@ function hitOne(e, sk, rank, slot, last, ox, oz, hitMult, critBonus) {
   if (dealt <= 0) return 0;
   afterHit(e);
   if (sk.status && alive(e)) {
-    const ch = (sk.chance + sk.rank.chance * (rank - 1) + PFH(sk).chance) * (1 + D.statusPot / 100) * (1 + mod('statusMul') / 100);
+    const ch = (sk.chance + sk.rank.chance * RK(rank) + PFH(sk).chance) * (1 + D.statusPot / 100) * (1 + mod('statusMul') / 100);
     if (rnd() < ch) applyStatus(e, sk.status, sk.stacks || 1);
   }
   return dealt;
@@ -1482,7 +1486,7 @@ function synergies() { if (dirty) recalc(); return DB.synergies.map(sy => ({ id:
 // ---- buff lifecycle ----
 function startBuff(sk, rank) {
   endBuffsOf(sk.id);
-  const def = effectOf(sk), k = 1 + sk.rank.potency / 100 * (rank - 1) + PFH(sk).mult * .5, dur = buffDur(sk, rank);
+  const def = effectOf(sk), k = 1 + sk.rank.potency / 100 * RK(rank) + PFH(sk).mult * .5, dur = buffDur(sk, rank);
   const b = { id: sk.id, name: sk.name, el: sk.element, status: sk.status, t: dur, dur, k, def, mods: {}, sa: def.sa || 0, r: sk.shape === 'ring' ? (sk.params.radius || 4) * aoeMul() : 0,
     pulseT: def.pulse ? Math.min(.5, def.pulse.every) : 0, shieldOnly: false, fx: [], sk, rank, hotAcc: 0 };
   for (const key in def.mods) b.mods[key] = def.mods[key] * (def.mods[key] > 0 ? k : 1);
@@ -2269,7 +2273,7 @@ Object.assign(C, {
   cast, basicAttack, castState, cancelCast: () => cancelCast(false),
   damageEnemy, damagePlayer, healPlayer, restoreMp, addShield, applyStatus, removeStatus, dispel, hasStatus: has,
   gainExp, expToNext, addStones, fxLevelUp: big => fxLevelUp(!!big), recalc, usePill,
-  canLearn, learn, canRankUp, rankUp, equip, allocateStat, respec, skillInfo, synergies, rankOf,
+  canLearn, learn, canRankUp, rankUp, rankK: RK, rankPrice, skillSpent, equip, allocateStat, respec, skillInfo, synergies, rankOf,
   computeHit, preview(id, e, o) { const sk = id === 'basic' ? BASIC_SK : DB.skill(id); if (!sk) return null; const dmg = computeHit(sk, (o && o.rank) || rankOf(sk.id) || 1, e, o || { crit: false }); return Object.assign({ dmg }, PART); },
   query: { circle: (x, z, r, y) => queryCircle(x, z, r, y), cone: (x, z, yaw, r, angleDeg, y) => queryCone(x, z, yaw, r, angleDeg, y), line: (x0, z0, x1, z1, w, y) => queryLine(x0, z0, x1, z1, w, y), nearest: queryNearest },
   pickTarget, enemyStrike, respawn, save: saveNow, load() { endAllBuffs(); const ok = loadSave(); recalc(); return ok; }, effectOf: id => { const sk = DB.skill(id); return sk ? effectOf(sk) : null; },

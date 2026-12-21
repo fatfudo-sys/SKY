@@ -154,7 +154,7 @@ function baseStat() {                         // 10 + Σ `all` bonuses of every 
 function spentSkill() {
   const T = C.tune || {}, st = T.starter || {};
   const isStarter = id => { for (const s in st) if (st[s] === id) return true; return false; };
-  let n = 0; for (const id in PL.learned || {}) { const r = PL.learned[id] | 0; if (r) n += (isStarter(id) ? 0 : (T.learnCost || 1)) + (r - 1) * (T.rankCost || 1); }
+  let n = 0; for (const id in PL.learned || {}) { const r = PL.learned[id] | 0; if (r) n += C.skillSpent ? C.skillSpent(id) : (isStarter(id) ? 0 : (T.learnCost || 1)) + (r - 1) * (T.rankCost || 1); }
   return n;
 }
 const allocSum = () => { let n = 0; for (const k of STAT_IDS) n += (PL.alloc && PL.alloc[k]) | 0; return n; };

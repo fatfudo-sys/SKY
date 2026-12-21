@@ -199,7 +199,7 @@ for (const a of R.skills) {
     prereq: a[5] || [], cd: a[6], resType: R.RES[a[7]], cost: a[8], cast: a[9], recovery: a[10], canMove: !!a[11], sa: a[12], range: a[13],
     shape, params, mult: a[16], hits: a[17], scaling, dur: a[19], status: a[20] ? DB.statusIds[a[20] - 1] : null, chance: a[21], stacks: a[22], kb: a[23],
     rank: atk ? { dmg: rk[0], chance: rk[1], cd: rk[2], cost: rk[3] } : slot === 'passive' ? { stat: rk[0], proc: rk[1], cd: rk[2], cost: rk[3] } : { potency: rk[0], dur: rk[1], cd: rk[2], cost: rk[3] },
-    maxRank: 5, ascend: a[25] ? { title: a[25][0], effect: a[25][1], mult: a[25][2], range: a[25][3], lv: a[25][4] } : null,
+    maxRank: 10, ascend: a[25] ? { title: a[25][0], effect: a[25][1], mult: a[25][2], range: a[25][3], lv: a[25][4] } : null,
     tags: a[26].map(i => R.TAGS[i]), desc: a[27], branch: R.BRANCH[a[28]]
   };
   DB.skills.push(s); DB.skillById[id] = s;

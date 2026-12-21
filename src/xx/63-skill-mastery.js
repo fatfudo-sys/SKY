@@ -187,8 +187,9 @@
     const maxR = sk.maxRank || 5;
     const wpn = currentWeapon();
     const entries = sp.entries.map(e => {
-      const value = rank > 0 ? round2(e.base + e.perRank * (rank - 1)) : 0;
-      const maxValue = round2(e.base + e.perRank * (maxR - 1));
+      const RKf = (XX.combat && XX.combat.rankK) || (r => r - 1);
+      const value = rank > 0 ? round2(e.base + e.perRank * RKf(rank)) : 0;
+      const maxValue = round2(e.base + e.perRank * RKf(maxR));
       const active = !e.cond || e.cond === wpn;
       return {
         key: e.key, label: labelOf(e.key),

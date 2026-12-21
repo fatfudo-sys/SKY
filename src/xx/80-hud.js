@@ -537,7 +537,7 @@ body.xh-ink #xhTitle .ink{display:block}
 .bk-det .ds{font:500 13px/1.75 ${SERIF};color:var(--ink)}
 .bk-det .kvs{display:grid;grid-template-columns:1fr;gap:0}
 .bk-det .rk{display:flex;align-items:center;gap:8px;font:600 12px/1.5 ${SERIF};color:var(--ink2)}
-.bk-det .pips{display:inline-flex;gap:5px}
+.bk-det .pips{display:inline-flex;gap:5px}.bk-det .pips i:nth-child(6){margin-left:6px}
 .bk-det .pips i{width:9px;height:9px;transform:rotate(45deg);border:1px solid var(--gold);background:transparent}
 .bk-det .pips i.on{background:linear-gradient(135deg,#f4dc9a,#a87f2e)}
 .bk-det .asc{padding:7px 10px;font:500 12px/1.65 ${SERIF};color:var(--ink2);border:1px solid rgba(176,133,50,.55);background:rgba(236,211,145,.2);border-radius:2px}
@@ -1518,7 +1518,7 @@ function rankLine(sk) {
   if (r.proc) a.push('觸發 +' + r.proc + '%'); if (r.dur) a.push('持續 +' + r.dur + ' 秒'); if (r.cd) a.push('冷卻 −' + r.cd + ' 秒'); if (r.cost) a.push('消耗 +' + r.cost);
   return a.join('、');
 }
-const RANK_N = ['', '一階', '二階', '三階', '四階', '圓滿'];
+const RANK_N = ['', '一階', '二階', '三階', '四階', '五階', '六階', '七階', '八階', '九階', '圓滿'];
 function showSkillTip(anchor, id) {
   let info = null; try { info = C.skillInfo && C.skillInfo(id); } catch (e) { info = null; }
   if (!info || !info.skill) return;
@@ -2166,7 +2166,7 @@ function bookDetail() {
   const DBx = XX.DB, id = BK.sel; let info = null; try { info = id && C.skillInfo ? C.skillInfo(id) : null; } catch (e) { info = null; }
   let html = '<button type="button" class="bk-close" aria-label="收起">✕</button>';
   if (info && info.skill) {
-    const sk = info.skill, e = elm(sk.element), r = rankOf(id), tune = C.tune || {}, lc = tune.learnCost == null ? 1 : tune.learnCost, rc = tune.rankCost == null ? 1 : tune.rankCost;
+    const sk = info.skill, e = elm(sk.element), r = rankOf(id), tune = C.tune || {}, lc = tune.learnCost == null ? 1 : tune.learnCost, rc = C.rankPrice ? C.rankPrice(r) : (tune.rankCost == null ? 1 : tune.rankCost);
     html += '<div class="hd"><div class="ic' + (sk.slot === 'passive' ? ' pas' : '') + '" style="background-image:url(' + skillIcon(sk) + ')"></div><div><div class="n">' + esc(sk.name) + '</div>' +
       (info.ascended && sk.ascend ? '<div class="n2">已蛻變・' + esc(sk.ascend.title) + '</div>' : '') +
       '<div class="tags"><span class="tag r" style="background:' + RAR[sk.rarityIdx] + '">' + esc(sk.rarity) + '</span><span class="tag e" style="background:' + e.c + '">' + esc(e.full) + '</span><span class="tag">' + SLOT[sk.slot].n + '</span>' + (sk.branch ? '<span class="tag">' + esc(sk.branch) + '</span>' : '') + '</div></div></div>';
