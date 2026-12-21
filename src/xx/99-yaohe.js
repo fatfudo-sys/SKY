@@ -129,7 +129,7 @@
   // ---------------------------------------------------------------------------------------------
   const DRILL = {
     yh_drill: { name: '穿靈鑽', kind: 'mat', sell: 60, desc: '以妖骨淬成的細鑽，可為裝備開一個妖核孔（上限三孔）。開第一孔必成，第二孔七成、第三孔四成，失敗鑽頭崩毀。於選單「妖核」面板使用；吳貨郎有售。' },
-    yh_drill2: { name: '天工鑽', kind: 'mat', sell: 300, desc: '天工坊秘製，開妖核孔必定成功（上限三孔），於選單「妖核」面板使用。世界首領、修煉塔偶有所得。' }
+    yh_drill2: { name: '天工鑽', kind: 'mat', sell: 300, desc: '天工坊秘製，開妖核孔必定成功（上限三孔），於選單「妖核」面板使用。世界首領、修練塔偶有所得。' }
   };
   const DRILL_RATE = [1, .7, .4], DRILL_PRICE = 300;
   function regDrills() { if (!ITEMS0()) return false; for (const k in DRILL) if (!ITEMS0()[k]) ITEMS0()[k] = DRILL[k]; return true; }

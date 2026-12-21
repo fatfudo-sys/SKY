@@ -833,7 +833,7 @@ const T3 = stairLay.turns.find(t => t.id === 't3');
 const sites = [
   site('gate', 'gate', '雲夢山門', 0, -51, ST.TOP_Y, PI, 10, { w: 16, scale: 1.6 }),          // [XX route] on the terrace's south rim, facing down the 千級天梯
   site('hall', 'hall', '雲夢大殿', 0, 25, TERR_Y + LIFT, PI, 19, { scale: 1.15 }),
-  site('pagodaE', 'pagoda', '聽濤塔', 112, 14, 46 + LIFT, -PI / 2, 13, { floors: 7 }),
+  site('pagodaE', 'pagoda', '修練塔', 112, 14, 46 + LIFT, -PI / 2, 13, { floors: 7 }),
   site('pagodaW', 'pagoda', '藏經塔', -70, 87, 52 + LIFT, PI * .75, 11, { floors: 5, scale: .85 }),
   site('pavLake', 'pavilion', '觀瀑亭', -85, -14, 3, -PI / 2, 7),
   site('pavStair', 'pavilion', '半山亭', T3.x + T3.bulge + 1, T3.z, T3.y, -PI / 2, 5.5, { scale: .85 }),   // [XX route] on turn 3 of the 千級天梯 (bulge east)

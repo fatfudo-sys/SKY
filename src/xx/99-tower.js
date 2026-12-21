@@ -1,5 +1,5 @@
-// 99-tower.js — 宗門修煉塔（無盡層）與 宗門天梯榜
-//   入塔：選單「修煉塔」（須已入雲夢宗、身在宗門）。塔靈以幻陣將挑戰者送入比武台結界，逐層迎敵。
+// 99-tower.js — 宗門修練塔（無盡層）與 宗門天梯榜
+//   入塔：選單「修練塔」（須已入雲夢宗、身在宗門）。塔靈以幻陣將挑戰者送入比武台結界，逐層迎敵。
 //   · 層數無上限：奇數層為一群妖獸，偶數層為一隊修仙者（每五層由「守塔使」領隊，有首領血條）；
 //     每上一層，敵方境界（P）、數量、階位與血量皆隨之提升，百層之後再按層數加乘。
 //   · 首次通關某層：修為、靈石，每 5 層裝備、每 10 層首領裝備與拓脈丹、每 25 層玄元靈乳。重複通關只得少量修為。
@@ -22,11 +22,20 @@
   const now = () => XX.time;
   const NUM = n => String(n);
 
-  // arena: the 比武台 on the sect plaza (flat, clear); a hole in the safe zone while a floor runs
-  const PZ = (XX.world && XX.world.route && XX.world.route.plaza) || { ring: { x: 17, z: -18, r: 8 } };
-  const AR = { x: PZ.ring.x, z: PZ.ring.z, r: 13 };
-  const ENTRY = { x: PZ.ring.x - 2, z: PZ.ring.z - 16 };
-  if (XX.world && Array.isArray(XX.world.unsafe)) XX.world.unsafe.push({ x: AR.x, z: AR.z, r: AR.r + 4, on: () => !!RUN });
+  // 修練塔幻境: a floating stone disc over the eastern cloud sea, far from every other chunk. Entered only through the
+  // door of 聽濤峰・修練塔 (the old 聽濤塔); the 天梯石碑 stands south of its front steps, beside the bridge landing. Enemies and the player stand on
+  // the terrain height (hAt), so hAt reports the disc's top inside its radius (the void elsewhere stays as it was).
+  const SP = { x: 420, z: 0, y: 150, r: 19.5 };
+  const AR = { x: SP.x, z: SP.z, r: 13 };
+  const DOOR = { x: 106.2, z: 14 }, STELE = { x: 104, z: 6.2, yaw: -1.0 }, OUT = { x: 101, z: 14, yaw: -Math.PI / 2 };
+  if (typeof hAt === 'function' && !hAt.towerSpace) {
+    const h0 = hAt, R2 = (SP.r + .2) * (SP.r + .2);
+    const hT = function (x, z) { const dx = x - SP.x, dz = z - SP.z; return dx * dx + dz * dz < R2 ? SP.y : h0(x, z); };
+    hT.towerSpace = true;
+    hAt = hT;   // eslint-disable-line no-global-assign
+  }
+  const inSpace = (x, z, m) => hyp(x - SP.x, z - SP.z) < SP.r + (m || 0);
+  if (XX.world && Array.isArray(XX.world.unsafe)) XX.world.unsafe.push({ x: AR.x, z: AR.z, r: AR.r + 8, on: () => !!RUN });
 
   // ---------------------------------------------------------------------------------------------
   // save
@@ -74,25 +83,28 @@
   const busy = () => !!RUN;
   function canEnter() {
     const RLs = RL.joined ? RL.joined() : true;
-    if (!RLs) return '尚未拜入雲夢宗，修煉塔不對外人開放。';
-    const r = RLM(); if (r && r.isMortal && r.isMortal()) return '凡人之軀，入不得修煉塔。';
+    if (!RLs) return '尚未拜入雲夢宗，修練塔不對外人開放。';
+    const r = RLM(); if (r && r.isMortal && r.isMortal()) return '凡人之軀，入不得修練塔。';
     if (RL.duel && RL.duel()) return '正在比試之中。';
     if (XX.state !== 'play') return '此刻不便入塔。';
     if (PL.dead) return '氣血已竭。';
-    if (hyp(P.x, P.z) > 75 && !RUN) return '修煉塔位於雲夢宗內——先回宗門。';
+    if (!RUN && (hyp(P.x - DOOR.x, P.z - DOOR.z) > 9 || Math.abs(P.y - gY(DOOR.x, DOOR.z)) > 6)) return '須親至聽濤峰・修練塔門前，方可入塔。';
     return null;
   }
-  function arenaY() { return gY(AR.x, AR.z); }
+  function arenaY() { return SP.y; }
+  const tpFx = () => { try { XX.xvfx && XX.xvfx.teleportFx && XX.xvfx.teleportFx({ x: P.x, y: P.y, z: P.z }); } catch (e) { /* fx */ } };
   function start(f) {
     f = Math.max(1, f | 0);
     const why = canEnter(); if (why && !RUN) { toast(why); return false; }
-    const back = RUN ? RUN.back : { x: P.x, z: P.z, yaw: P.yaw || 0 };
+    const back = OUT, fresh = !RUN;
     clearMobs();
     RUN = { f, kind: isTeam(f) ? 'team' : 'mon', mobs: [], t0: now(), back, done: false, go: now() + 2.2 };
     if (!SV.runs || f === 1) SV.runs = (SV.runs | 0) + (f === 1 ? 1 : 0);
     SV.last = f; ssave();
-    XX.teleport(AR.x, AR.z - 9, 0);
-    banner('修煉塔・第' + NUM(f) + '層', RUN.kind === 'team' ? (f % 5 === 0 ? '守塔使率眾把關' : '塔中修士結陣') : (f % 10 === 0 ? '妖王坐鎮' : '妖獸盤踞') + '　境界 ' + plabel(pOf(f)));
+    if (fresh) tpFx();
+    XX.teleport(AR.x, AR.z - 9, 0, SP.y);
+    tpFx();
+    banner('修練塔・第' + NUM(f) + '層', RUN.kind === 'team' ? (f % 5 === 0 ? '守塔使率眾把關' : '塔中修士結陣') : (f % 10 === 0 ? '妖王坐鎮' : '妖獸盤踞') + '　境界 ' + plabel(pOf(f)));
     try { XX.fx && XX.fx.pillar && XX.fx.pillar({ x: AR.x, z: AR.z, y: arenaY(), r: AR.r * .9, taper: 1, h: 3, style: 1, element: 'lilac', dur: 2.4, a: .6 }); } catch (e) { /* fx */ }
     XX.emit('towerFloor', f);
     return true;
@@ -172,7 +184,7 @@
     rankPrize(rk);
     setTimeout(() => {
       if (!RUN) return;
-      talk({ id: 'tower', seal: '塔', name: '修煉塔', title: '第' + NUM(f) + '層・已破',
+      talk({ id: 'tower', seal: '塔', name: '修練塔', title: '第' + NUM(f) + '層・已破',
         text: '塔靈：「第' + NUM(f) + '層已破。」\n\n' + (res.out.length ? res.out.join('　') + '\n' : '') +
           '最高紀錄：第 ' + SV.best + ' 層　　宗門天梯榜：第 ' + rk + ' 名\n\n下一層：' + (isTeam(f + 1) ? '修士一隊' : '妖獸一群') + '・境界 ' + plabel(pOf(f + 1)) + '（你：' + plabel(pP()) + '）',
         instant: true,
@@ -188,19 +200,22 @@
     RUN.done = true; const f = RUN.f;
     if (RUN.kind !== 'team') clearMobs(); else if (RUN.king) { XX.emit('bossEnd', RUN.king, false); RUN.king = null; }
     XX.emit('towerFail', f);
-    toast('修煉塔・第' + NUM(f) + '層　' + (why || '敗退') + '。最高紀錄：第 ' + SV.best + ' 層');
+    toast('修練塔・第' + NUM(f) + '層　' + (why || '敗退') + '。最高紀錄：第 ' + SV.best + ' 層');
     const back = RUN.back; RUN = null;
-    setTimeout(() => { try { if (!PL.dead && back) XX.teleport(back.x, back.z, back.yaw); PL.hp = Math.max(PL.hp, PL.hpMax * .6); } catch (e) { /* */ } }, 1200);
+    setTimeout(() => { try { if (!PL.dead && back && inSpace(P.x, P.z, 30)) { XX.teleport(back.x, back.z, back.yaw); tpFx(); } PL.hp = Math.max(PL.hp, PL.hpMax * .6); } catch (e) { /* */ } }, 1200);
   }
   function leave() {
     if (!RUN) return;
     clearMobs(); const back = RUN.back; RUN = null;
-    try { XX.teleport(back.x, back.z, back.yaw); } catch (e) { /* */ }
-    toast('離開修煉塔。最高紀錄：第 ' + SV.best + ' 層');
+    try { tpFx(); XX.teleport(back.x, back.z, back.yaw); tpFx(); } catch (e) { /* */ }
+    toast('離開修練塔。最高紀錄：第 ' + SV.best + ' 層');
   }
 
   XX.reg('tick', function towerTick(dt) {
-    if (!RUN || XX.state !== 'play') return;
+    if (XX.state !== 'play') return;
+    // stranded in the space without a run (a reload, a lost duel): back to the tower door
+    if (!RUN) { if (!PL.dead && inSpace(P.x, P.z, 30)) { try { XX.teleport(OUT.x, OUT.z, OUT.yaw); } catch (e) { /* */ } } return; }
+    if (P.y < SP.y - 8 && !PL.dead) { try { XX.teleport(AR.x, AR.z - 9, 0, SP.y); toast('塔靈將你拉回幻陣之中。'); } catch (e) { /* */ } }
     try {
       if (RUN.go > 0 && now() >= RUN.go) { RUN.go = -1; spawnFloor(); return; }
       if (RUN.done || RUN.go > 0) return;
@@ -256,10 +271,10 @@
     else { for (const m of L.slice(0, 3)) lines.push(row(m)); lines.push('⋯'); for (const m of L.slice(me.rank - 2, me.rank + 1)) lines.push(row(m)); }
     return lines.join('\n');
   }
-  function ladderDlg() {
-    return { id: 'towerLadder', seal: '榜', name: '宗門天梯榜', title: '修煉塔・最高層數', instant: true,
+  function ladderDlg(stele) {
+    return { id: 'towerLadder', seal: '榜', name: '宗門天梯榜', title: '修練塔・最高層數', instant: true,
       text: ladderText(), why: '同門每日皆在登塔，名次會變；首入前十、前三、榜首各有宗門賞賜。',
-      choices: [{ label: '返回', pri: true, act: () => menu() }] };
+      choices: stele ? [{ label: '離開', pri: true, leave: true, act: () => null }] : [{ label: '返回', pri: true, act: () => menu() }] };
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -275,16 +290,93 @@
       if (SV.best > 0) ch.push({ label: '自第一層重登（重溫，獎勵減少）', disabled: !!why, reason: why, act: () => { start(1); return null; } });
     }
     ch.push({ label: '宗門天梯榜', act: () => ladderDlg() });
-    return { id: 'tower', seal: '塔', name: '修煉塔', title: '雲夢宗・無盡之塔', instant: true,
+    return { id: 'tower', seal: '塔', name: '修練塔', title: '雲夢宗・無盡之塔', instant: true,
       text: '塔靈：「塔無頂，修無涯。每上一層，敵愈強。」\n\n最高紀錄：第 ' + SV.best + ' 層　　天梯榜：第 ' + ladderRank() + ' 名\n你的境界：' + plabel(pP()) +
         '\n\n奇數層：妖獸一群（十層一妖王）　偶數層：修士一隊（五層一守塔使）\n首次通關得修為、靈石；五層一件裝備，十層首領裝備與拓脈丹。' + (why && !RUN ? '\n\n※ ' + why : ''),
       choices: ch };
   }
   function open() { return talk(menu()); }
 
+  // ---------------------------------------------------------------------------------------------
+  // geometry: the space (floating disc) + the 天梯石碑 at the tower's steps
+  // ---------------------------------------------------------------------------------------------
+  function ringQuads(K, r0, r1, y, n) {
+    for (let k = 0; k < n; k++) {
+      const a0 = k / n * TAU, a1 = (k + 1) / n * TAU, s0 = Math.sin(a0), c0 = Math.cos(a0), s1 = Math.sin(a1), c1 = Math.cos(a1);
+      K.face([s0 * r1, y, c0 * r1], [s1 * r1, y, c1 * r1], [s1 * r0, y, c1 * r0], [s0 * r0, y, c0 * r0], 0, 0, 1, 1);
+    }
+  }
+  XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('towerSpace', function towerBuild(K) {
+    const Cc = K.C, M = K.M, R = SP.r;
+    K.beginChunk('tower:space', { far: 240, farLow: 200 });
+    K.sub(SP.x, SP.y, SP.z, 0, () => {
+      // floating rock underneath, stone deck, inlaid rings
+      K.style([.34, .35, .36], M.STONE, .06, 5);
+      K.lathe(0, 0, 0, [[0, -30], [3.5, -25], [8, -17], [13, -9.5], [17, -4.2], [R - .2, -1.3], [R + .2, -.35], [R + .25, 0]], 28);
+      K.style(Cc.stoneDk, M.STONE, .03, 3); K.polyTop(K.ngon(28, R + .25), 0);
+      K.style(Cc.step, M.STONE, .02, 3); K.polyTop(K.ngon(28, AR.r + 1.2), .02);
+      K.style(Cc.gold, M.GOLD); ringQuads(K, AR.r + 1.2, AR.r + 1.55, .035, 56); ringQuads(K, 2.2, 2.5, .035, 28);
+      K.style(Cc.rune, M.GLOW); K.emis(.7); ringQuads(K, AR.r - .35, AR.r, .04, 56);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; K.sub(Math.sin(a) * 7.5, .04, Math.cos(a) * 7.5, a, () => { K.face([-.12, 0, -1.6], [.12, 0, -1.6], [.12, 0, 1.6], [-.12, 0, 1.6], 0, 0, 1, 1); }); }
+      K.emis(0);
+      // rim: curb + railing (collides: nobody walks off the edge)
+      K.style(Cc.white, M.PLAIN, .02); K.band(K.ngon(28, R + .25), -.35, .3, 0, 0);
+      const pr = K.ngon(28, R - .2), pts = pr.map(q => [q[0], .3, q[1]]); pts.push(pts[0]);
+      K.balustrade(pts, { collide: 1, sp: 2.3, h: 1.1 });
+      // eight stone lanterns + four vermilion 華表 with lamps
+      for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU; K.stoneLantern(Math.sin(a) * (R - 2.1), .02, Math.cos(a) * (R - 2.1), a + Math.PI, 1.25); }
+      for (let k = 0; k < 4; k++) {
+        const a = (k + .5) / 4 * TAU, x = Math.sin(a) * (R - 3.6), z = Math.cos(a) * (R - 3.6);
+        K.style(Cc.stoneDk, M.STONE, .03); K.box(x, 0, z, 1.3, .6, 1.3);
+        K.style(Cc.verm, M.WOOD, .03); K.cyl(x, .6, z, .38, .32, 7.2, 10);
+        K.style(Cc.gold, M.GOLD); K.lathe(x, 7.8, z, [[.5, 0], [.62, .2], [.3, .5], [0, .9]], 10);
+        K.style(Cc.lampPaper, M.GLOW); K.emis(1); K.box(x, 8.7, z, .5, .55, .5); K.emis(0);
+        K.light(x, 8.9, z, 9, Cc.lanternGlow, 1.1, 'lantern');
+        K.colCircle(x, z, .7, -.2, 9);
+      }
+      // entrance arch behind the arrival point, plaque facing the ring
+      const gz = -(R - 2.4);
+      K.style(Cc.stoneDk, M.STONE, .03); for (const sx of [-3.2, 3.2]) K.box(sx, 0, gz, 1.1, .5, 1.1);
+      K.style(Cc.verm, M.WOOD, .03); for (const sx of [-3.2, 3.2]) K.cyl(sx, .5, gz, .34, .3, 5.6, 10);
+      K.style(Cc.beam, M.BEAM, .02); K.box(0, 5.4, gz, 8.2, .5, .55, { bot: 1 }); K.box(0, 6.25, gz, 7.4, .3, .45, { bot: 1 });
+      K.style(Cc.tile, M.TILE, .03); K.box(0, 6.55, gz, 9.2, .32, 1.6, { bot: 1 });
+      K.style(Cc.ridge, M.TILE, .02); K.box(0, 6.87, gz, 8.6, .22, .3, { bot: 1 });
+      if (K.plaqueTry('修練塔') >= 0) K.plaque(0, 4.75, gz + .36, 2.4, .85, '修練塔', 0, .08);
+      for (const sx of [-3.2, 3.2]) K.colCircle(sx, gz, .6, -.2, 7);
+      K.light(0, 3.5, 0, 22, [.75, .62, 1], .7, 'lantern', true);
+    });
+    K.endChunk();
+
+    // 天梯石碑: south of the tower's front steps, turned to greet whoever comes up the path
+    const sx = STELE.x, sz = STELE.z, y = K.H(sx, sz) - .05;
+    K.beginChunk('tower:stele', { far: 520, farLow: 300 });
+    K.sub(sx, y, sz, STELE.yaw, () => {
+      K.style([.34, .35, .34], M.STONE, .05, 5); K.box(0, -.45, 0, 2.5, .85, 1.3, { ao0: .7 });
+      K.style([.40, .41, .40], M.STONE, .04, 5); K.box(0, .4, 0, 2.15, .22, 1.0);
+      K.style([.27, .28, .29], M.STONE, .04, 5); K.box(0, .62, 0, 1.75, 3.1, .38);
+      K.style([.30, .31, .32], M.STONE, .04, 5); K.sweep([[-1.02, 3.55, 0], [0, 3.95, 0], [1.02, 3.55, 0]], .5, .2, {});
+      // engraved ranks: gilt rows, the top three longer
+      K.style(Cc.gold, M.GOLD, .02);
+      for (let k = 0; k < 9; k++) { const w = k < 3 ? 1.15 - k * .1 : .62 + ((k * 37) % 5) * .07; K.box(-.62 + w / 2, 2.55 - k * .21, .192, w, .06, .012); }
+      if (K.plaqueTry('宗門天梯') >= 0) K.plaque(0, 3.05, .21, 1.25, .42, '宗門天梯', 0, 0);
+      K.style(Cc.lampPaper, M.GLOW); K.emis(.8); for (const ox of [-1.15, 1.15]) K.box(ox, .0, .55, .16, .16, .16); K.emis(0);
+    });
+    K.colBox(sx, sz, 1.25, .65, STELE.yaw, y - 1, y + 4.2);
+    K.endChunk();
+  });
+
+  // F at the door / the stele
+  try {
+    const FXI = XX.playerFx;
+    if (FXI && FXI.addInteractable) {
+      FXI.addInteractable({ id: 'tower_door', x: DOOR.x, y: null, z: DOOR.z, r: 3.4, prio: .3, label: () => (RUN ? '修練塔' : '進入修練塔'), onInteract: () => open() });
+      FXI.addInteractable({ id: 'tower_stele', x: STELE.x, y: null, z: STELE.z, r: 3.0, prio: .4, label: '觀看・宗門天梯石碑', onInteract: () => talk(ladderDlg(true)) });
+    }
+  } catch (e) { XX.logErr('tower.inter', e); }
+
   XX.tower = {
     get state() { return { best: SV.best, runs: SV.runs, run: RUN ? { f: RUN.f, kind: RUN.kind, alive: RUN.mobs.filter(e => e.alive && !e.yielded).length, done: RUN.done } : null, rank: ladderRank() }; },
-    open, busy, start, leave, ladder, pOf, teamDefs, arena: AR,
+    open, busy, start, leave, ladder, pOf, teamDefs, arena: AR, space: SP, door: DOOR, stele: STELE,
     debugSet(b) { SV.best = Math.max(0, b | 0); ssave(); return SV.best; },
     debugWin() { if (!RUN) return false; if (RUN.kind === 'team') { for (const e of RUN.mobs) { e.yielded = true; } try { RL.endCustomDuel(); } catch (e) { /* */ } RUN.mobs.length = 0; } else for (const e of RUN.mobs) if (e.alive) C.damageEnemy(e, 1e9, {}); floorWon(); return true; }
   };

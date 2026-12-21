@@ -1214,8 +1214,9 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - Abandoned > 120 m for 45 s → heals, allies leave. Idle 15 min → leaves. Kill: 修為 E(P)×10, 靈石, 2 boss gear, dt_02, 25% dt_03.
 - API: `state`, `spawn(regionIdx, nearPlayer)`, `despawn()`, `allies()`, `regions`, `tune`, `debugAllies()`. Events `worldBossSpawn`, `worldBossAllies`, `worldBossDown`; uses `bossStart`/`bossEnd` for the HUD bar.
 
-## 修煉塔 / 宗門天梯榜 (99-tower.js) — `XX.tower`
-- Quick menu 「修煉塔」 (joined sect, within 75 m of the sect, not mortal). Floors run on the plaza 比武台 (safe-zone hole while running).
+## 修練塔 / 宗門天梯榜 (99-tower.js) — `XX.tower`
+- Entered at 聽濤峰・修練塔 (the old 聽濤塔, site pagodaE): 〔F〕 at the door (106.2, 14) opens the menu; the quick menu 「修練塔」 still opens it, but floors start only at the door (joined sect, not mortal). Floors run in the 修練塔幻境: a floating stone disc at (420, 0), y 150, r 19.5 over the eastern cloud sea (`XX.tower.space`); `hAt` reports the disc's top inside its radius so enemies stand on it. Railing colliders keep everyone on it; falling, or standing there without a run (reload), sends the player back. Leaving returns to the door.
+- 天梯石碑 south of the tower's front steps at (104, 6.2): 〔F〕 shows the 宗門天梯榜.
 - Floor f: P = 2.5 + 0.55(f−1); past 100 hp/atk × (1 + 0.03(f−100)). Odd = monster pack (3 + f/8, ≤8; rank rises with f; f%10==9 has a 王), even = cultivator team via `startCustomDuel` (2–4, f%5==0 led by a named 守塔使).
 - First clear: 修為, 靈石 15+4f, gear every 5 (boss gear every 10), dt_01 every 10, dt_02 every 25. Repeat clears 25 % 修為. Between floors: continue (+30 % hp/mp) or leave.
 - Ladder: 28 seeded sect disciples whose best floors grow daily from the first visit + the player; first entry into top 10 / 3 / 1 grants a prize.

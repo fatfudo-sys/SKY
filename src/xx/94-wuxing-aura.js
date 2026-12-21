@@ -176,7 +176,7 @@ const SAVE_KEY = 'aura';
 const HOTSPOTS = [
   { id: 'sect_core',   name: '雲夢主殿・洗靈池', x: 0,    z: 0,    r: 38, base: 2.8,  el: 'balanced' },
   { id: 'sect_plaza',  name: '雲夢宗廣場',       x: 0,    z: -25,  r: 48, base: 2.0,  el: 'balanced' },
-  { id: 'pagoda_e',    name: '聽濤峰・藏經塔',   x: 112,  z: 14,   r: 36, base: 2.5,  el: 'wood' },
+  { id: 'pagoda_e',    name: '聽濤峰・修練塔',   x: 112,  z: 14,   r: 36, base: 2.5,  el: 'wood' },
   { id: 'cold_cave',   name: '寒潭古洞',         x: -84,  z: 166,  r: 48, base: 2.7,  el: 'water' },
   { id: 'sword_tomb',  name: '劍冢劍脈',         x: 150,  z: 182,  r: 50, base: 2.9,  el: 'metal' },
   { id: 'maple_vein',  name: '落霞火脈',         x: 146,  z: -112, r: 58, base: 2.3,  el: 'fire' },
