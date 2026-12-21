@@ -9340,20 +9340,6 @@ if (XX.ui && XX.ui.toast) XX.ui.toast('墜入雲海……一縷靈光將你送�
 }
 } else fallT = 0;
 });
-let barT = 0;
-XX.tick.push(function worldGuardBarrier(dt) {
-if (XX.state !== 'play') return;
-if (XX.ch2 && XX.ch2.inRealm && XX.ch2.inRealm()) return;
-const P = S.player; if (!P) return;
-const d = Math.hypot(P.x, P.z);
-if (d <= 360) { if (barT > 0) barT = Math.max(0, barT - dt); return; }
-if (barT > 0) { barT -= dt; return; }
-barT = 1.2;
-const k = 348 / d;
-XX.teleport(P.x * k, P.z * k, P.yaw);
-XX.emit('ch2BarrierHit', { x: P.x, z: P.z, d });
-if (XX.ui && XX.ui.toast) XX.ui.toast('護山大陣常年封鎖，凡人與尋常弟子不得進出，須持親傳玉令經傳送陣或飛舟離山。');
-});
 if (RT && RT.stair) {
 const ST = RT.stair, lastStep = { x: 0, z: 0, ok: false };
 XX.tick.push(function worldFaceGuard() {
