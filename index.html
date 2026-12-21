@@ -39459,6 +39459,43 @@ const k = SV.list.findIndex(c => c.id === coreId); if (k < 0) return 0;
 const c = SV.list.splice(k, 1)[0], st = Math.round(TIER[c.tier].sell * (1 + c.p / 20)); ssave();
 try { C.addStones(st); } catch (e) { } return st;
 }
+const DRILL = {
+yh_drill: { name: '穿靈鑽', kind: 'mat', sell: 60, desc: '以妖骨淬成的細鑽，可為裝備開一個妖核孔（上限三孔）。開第一孔必成，第二孔七成、第三孔四成，失敗鑽頭崩毀。於選單「妖核」面板使用；吳貨郎有售。' },
+yh_drill2: { name: '天工鑽', kind: 'mat', sell: 300, desc: '天工坊秘製，開妖核孔必定成功（上限三孔），於選單「妖核」面板使用。世界首領、修煉塔偶有所得。' }
+};
+const DRILL_RATE = [1, .7, .4], DRILL_PRICE = 300;
+function regDrills() { if (!ITEMS0()) return false; for (const k in DRILL) if (!ITEMS0()[k]) ITEMS0()[k] = DRILL[k]; return true; }
+function ITEMS0() { return TL.items; }
+regDrills();
+function giveDrill(id, n, quiet) { regDrills(); if (TL.give(id, n || 1) && !quiet) toast('獲得 ' + DRILL[id].name + ((n | 0) > 1 ? ' ×' + n : '')); }
+function drill(uid, id) {
+regDrills(); id = id === 'yh_drill2' ? 'yh_drill2' : 'yh_drill';
+const spec = TL.gearSpec(uid), it = TL.items[uid]; if (!spec || !it || !it.gen) return { ok: false, msg: '此物無法打孔。' };
+const n = it.sockets | 0; if (n >= 3) return { ok: false, msg: '已有三孔，無法再開。' };
+if (!TL.has(id)) return { ok: false, msg: '沒有' + DRILL[id].name + '。' };
+TL.take(id, 1);
+const rate = id === 'yh_drill2' ? 1 : DRILL_RATE[n];
+if (rnd() >= rate) { XX.emit('yaoheDrill', uid, false); return { ok: false, fail: true, msg: DRILL[id].name + '崩毀，開孔失敗（成功率 ' + Math.round(rate * 100) + '%）。' }; }
+spec.so = n + 1; spec.cores = (spec.cores || []).slice(0, n); TL.regenGear(uid);
+XX.emit('yaoheDrill', uid, true);
+return { ok: true, msg: '「' + TL.items[uid].name + '」開出第 ' + (n + 1) + ' 個妖核孔！' };
+}
+XX.on('enemyKilled', e => { try { const t = tierOf(e); if (t < 0) return; if (rnd() < [.04, .06, .3, 1][t]) giveDrill('yh_drill', 1); } catch (er) { } });
+XX.on('worldBossDown', () => { if (rnd() < .25) giveDrill('yh_drill2', 1); });
+XX.on('towerClear', (f, first) => { if (first && f % 10 === 0) giveDrill(f % 50 === 0 ? 'yh_drill2' : 'yh_drill', 1); });
+if (XX.ui && typeof XX.ui.talk === 'function') {
+const orig = XX.ui.talk;
+XX.ui.talk = function (d) {
+try {
+if (d && d.id === 'wu' && Array.isArray(d.cols) && d.cols[0] && Array.isArray(d.cols[0].items) && !d.cols[0].items.some(c => c && c.yh)) {
+const poor = !TL.coins || TL.coins() < DRILL_PRICE;
+d.cols[0].items.push({ label: '穿靈鑽', yh: true, note: DRILL_PRICE + ' 文', disabled: poor, reason: '銅錢不足（需 ' + DRILL_PRICE + ' 文）',
+act: () => { if (!TL.coins || TL.coins() < DRILL_PRICE) return null; TL.addCoins(-DRILL_PRICE); giveDrill('yh_drill', 1, true); toast('買下穿靈鑽（可為裝備開妖核孔）'); return null; } });
+}
+} catch (er) { XX.logErr('yaohe.talk', er); }
+return orig.apply(this, arguments);
+};
+}
 const CSS = `
 #xxYh{position:fixed;inset:0;z-index:62;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
 #xxYh.on{display:flex}
@@ -39485,10 +39522,12 @@ const CSS = `
 #xxYh .so.f{border-style:solid;border-color:var(--tc);background:rgba(122,42,138,.06)}
 #xxYh .so.e:hover{background:#fbf2ff}
 #xxYh .so b{color:var(--tc);filter:brightness(.75)}#xxYh .so i{display:block;font-style:normal;color:#5a3a7a;font-size:11px}
+#xxYh .dr{float:right;display:flex;gap:6px}#xxYh .dr button,#xxYh .dh button{padding:2px 8px;border:1px solid #7a2a8a;border-radius:4px;background:#f6e9fb;color:#5a1a6a;font-size:11px;cursor:pointer}#xxYh .dr small{color:#9a8a6a}
+#xxYh .dh{display:flex;gap:10px;align-items:center;margin:-2px 0 8px;color:#5a3a7a;font-size:12px}#xxYh .dh button{margin-left:auto}
 #xxYh .none{color:#8a7458;padding:16px 0;text-align:center}
 #xxYh .msg{padding:6px 16px;color:#7a2a8a;min-height:30px;border-top:1px solid rgba(110,84,40,.35)}
 @media (max-width:700px){#xxYh .bd{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.2fr)}#xxYh .col+.col{border-left:0;border-top:1px solid rgba(110,84,40,.35)}#xxYh .tip{display:none}}`;
-let EL = null, selCore = null, focus = null, msg = '';
+let EL = null, selCore = null, focus = null, msg = '', showAll = false;
 function ensure() {
 if (EL) return EL;
 const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -39503,6 +39542,8 @@ const m = t.closest && t.closest('[data-a]'); if (!m) return;
 const a = m.dataset.a;
 if (a === 'core') { selCore = selCore === m.dataset.v ? null : m.dataset.v; msg = selCore ? '已選妖核，點一個空孔鑲入。' : ''; }
 else if (a === 'melt') { ev.stopPropagation(); const c = SV.list.find(x => x.id === m.dataset.v); const st = melt(m.dataset.v); if (st) { msg = '「' + (c ? c.name : '') + '」化為 靈石 +' + st; if (selCore === m.dataset.v) selCore = null; } }
+else if (a === 'drill') { const r = drill(m.dataset.u, m.dataset.v); msg = r.msg; }
+else if (a === 'all') { showAll = !showAll; }
 else if (a === 'sock') {
 const uid = m.dataset.u, i = +m.dataset.i, spec = TL.gearSpec(uid), cur = spec && spec.cores && spec.cores[i];
 if (selCore) { const c = SV.list.find(x => x.id === selCore); if (embed(uid, i, selCore)) { msg = '已將「' + (c ? c.name : '') + '」鑲入「' + ITEMS[uid].name + '」' + (cur ? '（原妖核已取回）' : ''); selCore = null; } }
@@ -39521,13 +39562,17 @@ return '<div class="cr' + (selCore === c.id ? ' on' : '') + '" data-a="core" dat
 }
 function gearRows() {
 const gear = TL.gear ? TL.gear() : {}, worn = {}; for (const k in gear) if (gear[k]) worn[gear[k].id] = 1;
-const ids = Object.keys(ITEMS).filter(id => ITEMS[id] && ITEMS[id].gen && (ITEMS[id].sockets | 0) > 0 && TL.has(id));
+const d1 = TL.has('yh_drill') | 0, d2 = TL.has('yh_drill2') | 0, canDrill = d1 + d2 > 0;
+const ids = Object.keys(ITEMS).filter(id => ITEMS[id] && ITEMS[id].gen && TL.has(id) && ((ITEMS[id].sockets | 0) > 0 || id === focus || (showAll && canDrill) || (canDrill && worn[id])));
 ids.sort((a, b) => (worn[b] | 0) - (worn[a] | 0) || (ITEMS[b].grade | 0) - (ITEMS[a].grade | 0));
 if (focus && ids.includes(focus)) { ids.splice(ids.indexOf(focus), 1); ids.unshift(focus); }
-if (!ids.length) return '<div class="none">身上沒有帶妖核孔的裝備。<br>裝備有小機率生成 1–3 個妖核孔（品階越高機率越高）。</div>';
-return ids.map(id => {
+const head = '<div class="dh">穿靈鑽 ×' + d1 + '　天工鑽 ×' + d2 + (canDrill ? '<button type="button" data-a="all">' + (showAll ? '只看已有孔／裝備中' : '顯示全部裝備（打孔）') + '</button>' : '') + '</div>';
+if (!ids.length) return head + '<div class="none">身上沒有帶妖核孔的裝備。<br>裝備有小機率生成 1–3 個妖核孔；也可用穿靈鑽（吳貨郎有售）或天工鑽開孔。</div>';
+return head + ids.map(id => {
 const it = ITEMS[id];
-return '<div class="gr' + (id === focus ? ' fo' : '') + '"><span class="nm">' + esc(it.name) + '</span>' + (worn[id] ? '<span class="eq">裝備中</span>' : '') +
+const n = it.sockets | 0, dr = n < 3 ? '<span class="dr">' + (d1 ? '<button type="button" data-a="drill" data-u="' + esc(id) + '" data-v="yh_drill">穿靈鑽打孔（' + Math.round(DRILL_RATE[n] * 100) + '%）×' + d1 + '</button>' : '') +
+(d2 ? '<button type="button" data-a="drill" data-u="' + esc(id) + '" data-v="yh_drill2">天工鑽打孔（必成）×' + d2 + '</button>' : '') + (!d1 && !d2 ? '<small>需穿靈鑽／天工鑽方能開孔</small>' : '') + '</span>' : '';
+return '<div class="gr' + (id === focus ? ' fo' : '') + '"><span class="nm">' + esc(it.name) + '</span>' + (worn[id] ? '<span class="eq">裝備中</span>' : '') + dr + (n ? '' : '<div class="ss"><div class="so e" style="cursor:default">無孔</div></div>') +
 '<div class="ss">' + it.cores.map((c, i) => c ? '<div class="so f" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '" style="--tc:' + TIER[c.tier | 0].col + '"><b>◆ ' + esc(c.name) + '</b><i>' + linesHTML(c) + '</i></div>'
 : '<div class="so e" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '">◇ 空孔' + (selCore ? '　<b style="--tc:#7a2a8a">← 鑲入</b>' : '') + '</div>').join('') + '</div></div>';
 }).join('');
@@ -39548,6 +39593,7 @@ function close() { if (EL) EL.classList.remove('on'); }
 XX.yaohe = {
 get state() { return SV; }, tiers: TIER, open, close, give, make, sockets, embed, unembed, melt,
 debugDrop(tier, type) { const ts = Object.keys(INNATE), ty = type || ts[(rnd() * ts.length) | 0], T = ES && ES.types && ES.types[ty]; return give(make(ty, { tier: tier | 0, p: 15 + (tier | 0) * 8, prefix: ['strong', 'fierce', 'armored', 'fire'][(rnd() * 4) | 0], el: T && T.element, name: (T && T.name) || ty })); },
+drill, drills: DRILL,
 debugSockets(uid, n) { const s = TL.gearSpec(uid); if (!s) return false; s.so = n | 0; TL.regenGear(uid); return true; }
 };
 })();

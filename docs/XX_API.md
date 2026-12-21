@@ -1231,3 +1231,4 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - Sockets: `gearGen.socketsOf(spec)` gives 1–3 sockets to 6 % (凡) … 14 % (天) of gear, derived from the seed (spec.so overrides). Socketed cores live in `spec.cores[i]`; `make()` adds their mods and `lines` entries flagged `core`.
 - Save key 'yaohe' { list, n }. Panel: quick menu 「妖核」 or the bag's 「妖核」 button. Socket, take out (free), or 化靈石.
 - API: `state`, `open(uid)`, `close`, `give`, `make(type, {tier, p, prefix, el, name})`, `sockets`, `embed(uid, i, coreId)`, `unembed`, `melt`, `debugDrop(tier, type)`, `debugSockets(uid, n)`.
+- 打孔道具: `yh_drill` 穿靈鑽 (socket 1/2/3 at 100/70/40 %, consumed on failure; 吳貨郎 300 文; 領主+ kills 4 %, bosses 30 %, world boss 100 %; first clear of every 10th tower floor) and `yh_drill2` 天工鑽 (always succeeds; world boss 25 %, tower floors 50/100/…). Used from the 妖核 panel (`XX.yaohe.drill(uid, id)` sets `spec.so`).
