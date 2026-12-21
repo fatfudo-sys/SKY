@@ -799,17 +799,24 @@ body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
 }
 /* [mobile UI] compact HUD (touch phones): secondary info (quest / zone / 靈石 / 銅錢 / 採集 / credit) folds into the top-left 選單 card */
 #xhQMInfo{display:none}
+/* [HUD] 採集 lives in the 選單 card on every device: the bottom-right badge sat on top of the skill bar */
+#xxGatherHud{display:none!important}
+#xhQuickMenu.on #xhQMInfo{display:block;grid-column:1/-1;padding:2px 4px 6px;border-bottom:1px solid rgba(201,163,82,.3);margin-bottom:2px;color:#f6efe0;font:500 12px/1.5 ${SERIF};letter-spacing:.05em}
+#xhQuickMenu.on #xhQMInfo .r,#xhQuickMenu.on #xhQMInfo .q,#xhQuickMenu.on #xhQMInfo .cr{display:none}
+#xhQMInfo .g{color:#9ef0a8;cursor:pointer}#xhQMInfo .g .gt{display:flex;justify-content:space-between;gap:8px;font-weight:600}#xhQMInfo .g .gt em{font-style:normal;font-weight:500;font-size:11px}
+#xhQMInfo .g .gb{height:4px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#xhQMInfo .g .gb i{display:block;height:100%;background:linear-gradient(90deg,#68c78a,#ffd86b)}
+#xhQMInfo .g .gd{display:none;margin-top:5px;font-size:11px;line-height:1.55;color:#cfe2d4}#xhQMInfo .g.open .gd{display:block}#xhQMInfo .g b{color:#ecd391}
 @media (max-width:760px),(max-height:520px){
   body.touch #xhQuest,body.touch #xhZone,body.touch #xhStone,body.touch #xhCoin,body.touch #xhBtns,body.touch #xhTR #xhBtns,body.touch #xxGatherHud,body.touch #gcCredit{display:none!important}
   body.touch #xhPF{padding:8px 22px 12px 10px;gap:8px}body.touch #xhPF .m{width:176px;gap:4px}body.touch #xhPF .rl{min-height:70px;width:30px;font-size:15px}
   body.touch #xhPF .t{font-size:13px}body.touch #xhPF .xp em{display:none}
   body.touch #xhBuffs{max-width:220px;min-height:0;padding-top:2px}
   body.touch #xhQuickMenu{width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);overflow-y:auto;overscroll-behavior:contain}
-  body.touch #xhQuickMenu.on #xhQMInfo{display:block;grid-column:1/-1;padding:2px 4px 6px;border-bottom:1px solid rgba(201,163,82,.3);margin-bottom:2px;color:#f6efe0;font:500 12px/1.5 ${SERIF};letter-spacing:.05em}
+  body.touch #xhQuickMenu.on #xhQMInfo .r,body.touch #xhQuickMenu.on #xhQMInfo .q,body.touch #xhQuickMenu.on #xhQMInfo .cr{display:block}body.touch #xhQuickMenu.on #xhQMInfo .r{display:flex}
   #xhQMInfo .r{display:flex;flex-wrap:wrap;gap:4px 14px;color:#ecd391;font-weight:600}
   #xhQMInfo .q{margin-top:4px;white-space:pre-line}#xhQMInfo .q b{color:#ecd391;letter-spacing:.14em;margin-right:6px}
   #xhQMInfo .q em{font-style:normal;opacity:.9}#xhQMInfo .q i{display:block;font-style:normal;opacity:.65;font-size:11px}
-  #xhQMInfo .g{margin-top:3px;color:#9ef0a8}
+  #xhQMInfo .g{margin-top:3px}
   #xhQMInfo .cr{margin-top:5px;font-size:9.5px;line-height:1.35;opacity:.55;letter-spacing:0}
 }
 @media (max-width:760px) and (orientation:portrait){
@@ -1276,15 +1283,24 @@ const QM_ITEMS = [
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
 ];
 const qmInfo = $('#xhQMInfo');
-let qmInfoTimer = 0;
+let qmInfoTimer = 0, qmGatherOpen = false;
+if (qmInfo) qmInfo.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-qmg]'); if (!g) return; e.stopPropagation(); qmGatherOpen = !qmGatherOpen; g.classList.toggle('open', qmGatherOpen); });
 function qmInfoRefresh() {   // [mobile UI] mirror the hidden corner widgets into the menu card
   if (!qmInfo || !qmEl.classList.contains('on')) return;
   try {
     const q = (typeof qtEl !== 'undefined' && qtEl.classList.contains('on')) ? '<div class="q"><b>' + esc(qt.b.textContent) + '</b><em>' + esc(qt.em.textContent) + '</em><i>' + esc(qt.i.textContent) + '</i></div>' : '<div class="q"><em>暫無追蹤任務</em></div>';
-    const gh = D.querySelector('#xxGatherHud .gh-lv'), gr = D.querySelector('#xxGatherHud .gh-rk');
+    let g = '';
+    try {
+      const W = XX.worldGather, st = W && W.stats ? W.stats() : null;
+      if (st) {
+        const pct = st.need > 0 ? Math.min(100, Math.round(st.xp / st.need * 100)) : 100, qq = st.quality || {};
+        g = '<div class="g' + (qmGatherOpen ? ' open' : '') + '" data-qmg="1"><div class="gt"><span>採集 Lv.' + st.lv + '</span><em>' + esc(st.rank || '') + '　' + (st.need > 0 ? st.xp + '/' + st.need : '滿') + ' ▾</em></div><div class="gb"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="gd">採集速度 <b>' + (+st.speedMult).toFixed(2) + '×</b>　額外數量 <b>' + Math.round(st.extraQtyChance * 100) + '%</b><br>靈石產量 <b>' + (+st.stoneMult).toFixed(2) + '×</b>　稀有 <b>' + (+st.rarityMult).toFixed(2) + '×</b><br>品質 中 ' + Math.round((qq.fine || 0) * 100) + '%・上 ' + Math.round((qq.sup || 0) * 100) + '%・極 ' + Math.round((qq.perf || 0) * 100) + '%</div></div>';
+      }
+    } catch (e) { /* gather module optional */ }
     const cr = D.getElementById('gcCredit') ? D.getElementById('gcCredit').textContent : '';
     qmInfo.innerHTML = '<div class="r"><span>' + esc(znEl.textContent) + '</span><span>靈石 ' + esc(stTx.textContent) + '</span><span>' + esc(coTx.textContent) + ' 文</span></div>' + q +
-      (gh ? '<div class="g">' + esc(gh.textContent) + (gr ? '・' + esc(gr.textContent) : '') + '</div>' : '') +
+      g +
       (cr ? '<div class="cr">' + esc(cr) + '</div>' : '');
   } catch (e) { /* info is best-effort */ }
 }
