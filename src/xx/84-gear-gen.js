@@ -32,6 +32,14 @@ function pairKind(a, b) {
 }
 const pairName = (a, b) => DBG.pair_names[a + '+' + b] || DBG.pair_names[b + '+' + a] || '';
 // highest grade a level may roll (level_caps: [[maxLv, grade], …])
+const zoneCap = id => { const Z = DBG.zone_caps || {}; return Z[id] == null || String(id)[0] === '_' ? NG - 1 : Z[id] | 0; };
+const realmCap = tier => { const C = (DBG.realm_caps && DBG.realm_caps.caps) || []; return C.length ? C[Math.max(0, Math.min(C.length - 1, tier | 0))] : NG - 1; };
+// the grade range a drop may land in for these opts (for UI, docs and the balance check)
+function capsFor(source, o) {
+  const S = SOURCES[source] || SOURCES.normal; o = o || {};
+  let hi = NG - 1; if (o.lv != null) hi = Math.min(hi, gradeCapFor(o.lv)); if (o.zone != null) hi = Math.min(hi, zoneCap(o.zone)); if (o.realm != null) hi = Math.min(hi, realmCap(o.realm));
+  const lo = S.min_grade | 0; return [lo, Math.max(lo, hi)];
+}
 function gradeCapFor(lv) { for (const [m, g] of DBG.level_caps) if ((lv | 0) < m) return g; return NG - 1; }
 
 // ---- random ----------------------------------------------------------------------------------------------------
@@ -52,9 +60,12 @@ function roll(opts) {
   let b = null;
   if (o.base != null) b = typeof o.base === 'number' ? tab[o.base] : tab.find(x => x.n === o.base);
   // grade: explicit > source weights within [minGrade, maxGrade ∧ level cap]
-  let lo = Math.max(0, o.minGrade | 0), hi = Math.min(NG - 1, o.maxGrade == null ? NG - 1 : o.maxGrade | 0);
+  // [equip v6] caps: enemy level, zone (zone_caps), the player's realm (realm_caps); the source's floor (首領保底玄品) wins over caps
+  let lo = Math.max(0, o.minGrade | 0, S.min_grade | 0), hi = Math.min(NG - 1, o.maxGrade == null ? NG - 1 : o.maxGrade | 0);
   if (o.lv != null) hi = Math.min(hi, gradeCapFor(o.lv));
-  if (lo > hi) lo = hi;
+  if (o.zone != null) hi = Math.min(hi, zoneCap(o.zone));
+  if (o.realm != null) hi = Math.min(hi, realmCap(o.realm));
+  if (lo > hi) hi = lo;
   let g;
   if (o.grade != null) g = Math.max(0, Math.min(NG - 1, o.grade | 0));
   else { const ids = []; for (let i = lo; i <= hi; i++) ids.push(i); g = pickW(R, ids, i => S.grade_weights[i] || (ids.length === 1 ? 1 : 0)); }
@@ -69,7 +80,7 @@ function roll(opts) {
   }
   if (b.heir && g < 3) g = 3;
   // quality: 傳世器 fixed 傳說／神話; otherwise base weights, high qualities favoured by grade and the source's boost
-  const qb = S.quality_boost || 0;
+  const qb = (S.quality_boost || 0) + (+o.qboost || 0);
   const q = o.qual != null ? Math.max(0, Math.min(QUALS.length - 1, o.qual | 0))
     : b.heir ? (R() < .25 ? 5 : 4)
       : pickW(R, QUALS, x => x.weight * (x.id >= 4 ? 1 + g * .5 : 1) * (x.id >= 2 ? 1 + qb : 1) * (x.id === 0 ? 1 / (1 + qb) : 1)).id;
@@ -136,13 +147,13 @@ function vfxTier(spec) { const I = vfxScore(spec); return I >= 4.5 ? 5 : I >= 3.
 // roll-and-drop decision for a source: returns null when the source's drop chance fails
 function dropFor(source, opts) {
   const S = SOURCES[source]; if (!S) return null;
-  if (Math.random() >= (S.drop == null ? 1 : S.drop)) return null;
+  if (!(opts && opts.force) && Math.random() >= (S.drop == null ? 1 : S.drop)) return null;
   return roll(Object.assign({ source }, opts || {}));
 }
 
 const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts || {}, { seed })); };
 Object.assign(API, {
-  roll, make, dropFor, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
+  roll, make, dropFor, capsFor, zoneCap, realmCap, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
   SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }

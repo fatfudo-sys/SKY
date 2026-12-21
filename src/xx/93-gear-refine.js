@@ -136,6 +136,21 @@ function exchange() {
   refresh(); return { ok: true, uid };
 }
 
+// [equip v6] 熔煉鍛造：器魂＋礦材＋靈石 → 一件「煉器」來源的裝備；品階受境界上限，品質加成隨煉器師等級
+const FG = (XX.DB.gear && XX.DB.gear.forge) || { soul: 30, mats: [['tr_18', 1]], stones: 80, qboost_per_lv: .08 };
+const forgeCost = () => ({ mats: [['mt_soul', FG.soul]].concat(FG.mats), stones: FG.stones });
+const forgeLv = () => { try { return XX.craft.stats('forging').lv | 0; } catch (e) { return 1; } };
+function smelt() {
+  const c = forgeCost(), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
+  pay(c);
+  const owned = (TL.state && TL.state.heir) || {};
+  const uid = TL.giveGear(GG.roll({ source: 'forge', realm: PL.tier | 0, lv: PL.lv | 0, qboost: forgeLv() * FG.qboost_per_lv, owned }));
+  if (!uid) return { ok: false, reason: 'gen' };
+  xpForge(25); forgeFx(1 + Math.min(3, ITEMS[uid].grade), true);
+  toast('熔煉鍛造：' + ITEMS[uid].name);
+  refresh(); return { ok: true, uid };
+}
+
 // ---- 器靈成長：穿戴中的器靈隨擊殺累積靈性（首領 10、精英 3、一般 1），每級需 25 × 等級 ----
 XX.on('enemyKilled', e => {
   if (!e || e.dummy) return;
@@ -201,6 +216,9 @@ function render(tab, sel, listEl, detEl) {
   }).join('') : '<div style="padding:16px;color:#9aa3a0">沒有可' + TABS[tab] + '的裝備。' + (tab === 'infuse' ? '（需玄品以上）' : tab === 'spirit' ? '（需未開光的生成裝備）' : '') + '</div>';
   let h = '<div style="color:#bfc7c2;font-size:12px;margin-bottom:8px">' + HINT[tab] + '</div>';
   if (tab === 'salvage') {
+    const fc = forgeCost(), cap = GG.capsFor('forge', { realm: PL.tier | 0, lv: PL.lv | 0 });
+    h += '<div class="cr-mats"><b>熔煉鍛造</b>：以器魂與礦材鍛出一件隨機裝備（目前境界最高 <b style="color:' + gcol(cap[1]) + '">' + GG.GRADES[cap[1]].n + '</b>；煉器師等級越高越易出傳說、神話）' +
+      costHTML(fc).replace('<div class="cr-mats"><div><b>消耗</b></div>', '<div>').replace(/<\/div>$/, '</div>') + btn('smelt', '熔煉鍛造', canPay(fc)) + '</div>';
     h += '<div class="cr-mats"><b>器魂兌換</b>：器魂 <span class="' + (has('mt_soul') >= SOUL_EXCHANGE ? 'cr-ok' : 'cr-no') + '">' + has('mt_soul') + ' / ' + SOUL_EXCHANGE + '</span>　→ 一件傳世器（已集齊時為地品以上神兵）<br>' +
       btn('exchange', '兌換', has('mt_soul') >= SOUL_EXCHANGE ? '' : '器魂不足') + '</div>';
   }
@@ -251,7 +269,8 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   else if (a === 'spirit') awaken(id);
   else if (a === 'salvage') salvage(id);
   else if (a === 'exchange') exchange();
+  else if (a === 'smelt') smelt();
   refresh();
 });
 
-XX.gearRefine = { tabs: TABS, render, recast, infuse, ascend, awaken, salvage, exchange, cost, salvageGain, SOUL_EXCHANGE };
+XX.gearRefine = { tabs: TABS, render, recast, infuse, ascend, awaken, salvage, exchange, smelt, forgeCost, cost, salvageGain, SOUL_EXCHANGE };

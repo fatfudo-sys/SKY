@@ -1989,7 +1989,8 @@
     1
    ],
    "quality_boost": 0.5,
-   "heirloom": 0.005
+   "heirloom": 0.005,
+   "pity": 6
   },
   "boss": {
    "name": "首領",
@@ -2002,7 +2003,8 @@
     10
    ],
    "quality_boost": 1,
-   "heirloom": 0.04
+   "heirloom": 0.04,
+   "min_grade": 2
   },
   "chest": {
    "name": "寶箱",
@@ -2041,7 +2043,8 @@
     5
    ],
    "quality_boost": 1,
-   "heirloom": 0.02
+   "heirloom": 0.02,
+   "min_grade": 1
   },
   "tribulation": {
    "name": "天劫",
@@ -2054,7 +2057,8 @@
     60
    ],
    "quality_boost": 2,
-   "heirloom": 0.15
+   "heirloom": 0.15,
+   "min_grade": 3
   }
  },
  "level_caps": [
@@ -2074,5 +2078,59 @@
    999,
    4
   ]
- ]
+ ],
+ "zone_caps": {
+  "_note": "區域品階上限（野外掉落）。未列出的區域只受等級與境界上限限制。0凡 1黃 2玄 3地 4天",
+  "meadowE": 0,
+  "meadowW": 0,
+  "forestEdge": 1,
+  "forestW": 1,
+  "shrineWood": 1,
+  "bamboo": 2,
+  "lake": 2,
+  "forestDeep": 2,
+  "tianti": 2,
+  "den": 3,
+  "maple": 2,
+  "north": 3,
+  "coldPool": 3,
+  "swordRoad": 3,
+  "swordTomb": 4
+ },
+ "realm_caps": {
+  "_note": "境界（PL.tier：1凡人 2後天 3先天 4宗師 5築基 6金丹…）能撿到的最高品階＝境界需求高一階",
+  "caps": [
+   1,
+   1,
+   2,
+   3,
+   3,
+   4,
+   4,
+   4,
+   4
+  ]
+ },
+ "realm_rewards": {
+  "_note": "突破成功的賞賜：T1–T3 任務來源，T4 起天劫來源",
+  "T1": "quest",
+  "T2": "quest",
+  "T3": "quest",
+  "T4": "tribulation",
+  "T5": "tribulation",
+  "T6": "tribulation",
+  "T7": "tribulation"
+ },
+ "forge": {
+  "_note": "煉器閣「熔煉鍛造」：器魂＋礦材隨機鍛出一件（品質加成隨煉器等級）",
+  "soul": 30,
+  "mats": [
+   [
+    "tr_18",
+    1
+   ]
+  ],
+  "stones": 80,
+  "qboost_per_lv": 0.08
+ }
 }

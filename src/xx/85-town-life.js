@@ -322,7 +322,7 @@ const barkOf = n => BARKS[n.id] || (n.bk && BARKS[n.bk]) || ['……'];
 // =====================================================================================================
 const TOWN_V = 1;
 function blank(born) { return { v: TOWN_V, born, coins: 0, bag: {}, gear: { blade: null, robe: null }, main: 0, dojo: 0, flags: {}, job: null, jobsDone: 0, sect: false, respawn: 'home', buffs: {}, up: {},
-  tasks: {}, taskCd: {}, day: 0, paid: {}, stock: {}, paidT: {}, pt: 0, gn: {}, gx: {}, heir: {} }; }    // [realms] 鎮上差事 (active / cooldown s), in-game day, paid hand-ins per giver in the current 20-min play window (+ its start, paidT), shop stock today, play seconds (pt), gather-node seconds left (gn)
+  tasks: {}, taskCd: {}, day: 0, paid: {}, stock: {}, paidT: {}, pt: 0, gn: {}, gx: {}, heir: {}, pity: {}, gr: {} }; }    // [realms] 鎮上差事 (active / cooldown s), in-game day, paid hand-ins per giver in the current 20-min play window (+ its start, paidT), shop stock today, play seconds (pt), gather-node seconds left (gn)
 function legacy(born) { const t = blank(born || 'legacy'); t.sect = true; t.main = 9; t.respawn = 'sect'; t.flags.freeHide = 1; return t; }
 function playerProgress() {
   try {
@@ -1510,14 +1510,38 @@ function applyRespawnIfPlaying() { if (XX.state === 'play') applyRespawn(); }
 // =====================================================================================================
 // 13. public API (§7.4) + debug
 // =====================================================================================================
+// [equip v6] hand a rolled piece over: toast, and for 玄品 and up a name floating over where it came from in its grade colour
+function gearReward(spec, x, y, z, why) {
+  const uid = giveGear(spec); if (!uid) return null;
+  const it = ITEMS[uid];
+  toast((why || '獲得裝備') + '：' + it.name);
+  try { if (it.grade >= 2 && x != null && XX.ui.floatText) XX.ui.floatText(x, y, z, it.plain || it.name, XX.gearGen.GRADES[it.grade].col, 1 + it.grade * .12); } catch (er) { /* hud */ }
+  return uid;
+}
+// [equip v6] 主線與突破的賞賜：主線每推進一段給一件任務來源裝備，境界突破依 realm_rewards（T1–T3 任務、T4 起天劫）。每段只給一次（ST.gr）
+function rewardOnce(key, source, why) {
+  if (!ST || !XX.gearGen || ST.gr[key]) return null;
+  ST.gr[key] = 1;
+  const spec = XX.gearGen.roll({ source, realm: PL.tier | 0, lv: PL.lv | 0, owned: ST.heir });
+  return gearReward(spec, P.x, P.y + 2.4, P.z, why);
+}
+XX.on('questStage', (n, prev) => { if (n > prev && n >= 2) try { rewardOnce('main' + n, 'quest', '主線賞賜'); } catch (er) { XX.logErr('townLife.questGear', er); } });
+XX.on('breakthrough', (id, ok) => {
+  if (!ok) return;
+  const src = (XX.DB.gear.realm_rewards || {})[id]; if (!src) return;
+  try { rewardOnce('brk' + id, src, src === 'tribulation' ? '渡劫天賜' : '突破賞賜'); } catch (er) { XX.logErr('townLife.brkGear', er); }
+});
 // [equip v3] generated gear drops — rates, grade weights and caps come from data/json/gear_bases.json (sources / level_caps)
 XX.on('enemyKilled', e => {
   try {
     if (!ST || !e || e.dummy || e.mundane || !XX.gearGen) return;
-    const spec = XX.gearGen.dropFor(e.boss ? 'boss' : e.elite ? 'elite' : 'normal', { lv: e.lv | 0, owned: ST.heir });
+    // [equip v6] caps by enemy level, the zone it lived in and the player's realm; 首領保底玄品; elite pity (sources.elite.pity)
+    const src = e.boss ? 'boss' : e.elite ? 'elite' : 'normal', pityN = (XX.DB.gear.sources[src] || {}).pity | 0;
+    const force = pityN > 0 && (ST.pity[src] | 0) >= pityN - 1;
+    const spec = XX.gearGen.dropFor(src, { lv: e.lv | 0, zone: e.zone || (XX.zone && XX.zone.id) || null, realm: PL.tier | 0, owned: ST.heir, force });
+    if (pityN > 0) ST.pity[src] = spec ? 0 : (ST.pity[src] | 0) + 1;
     if (!spec) return;
-    const uid = giveGear(spec);
-    if (uid) toast('獲得裝備：' + ITEMS[uid].name);
+    gearReward(spec, e.x, (e.y || 0) + (e.h || 1.6) + .8, e.z);
   } catch (er) { XX.logErr('townLife.gearDrop', er); }
 });
 XX.townLife = {
