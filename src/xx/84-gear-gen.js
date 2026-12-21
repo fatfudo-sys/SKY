@@ -143,6 +143,12 @@ function fitAf(spec) {
   return af;
 }
 // per-affix roll fraction 0…1 from the item seed (stable: old saves keep their rolls)
+function socketsOf(spec) {
+  if (spec.so != null) return Math.max(0, Math.min(3, spec.so | 0));
+  const R = rng(((spec.seed >>> 0) ^ 0x50C4E7) >>> 0), g = spec.g | 0;
+  if (R() >= .06 + .02 * g) return 0;
+  return R() < .3 ? (R() < .25 ? 3 : 2) : 1;
+}
 function rollF(seed, i, m) { let h = ((seed >>> 0) ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0; for (let k = 0; k < m.length; k++) h = Math.imul(h ^ m.charCodeAt(k), 0x01000193) >>> 0; return rng(h)(); }
 function fmt(n) { return Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
 // ---- make: derive the ITEMS entry for a spec (pure) -------------------------------------------------------------
@@ -168,6 +174,12 @@ function make(spec) {
       const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1), f = rollF(spec.seed, i, m), v = fmt(base * (.6 + .8 * f));
       add(m, v); it.lines.push({ n: a[0].replace(/的$/, ''), m, v, lo: fmt(base * .6), hi: fmt(base * 1.4), f, leg: a[1] === 'leg' });
     }
+  }
+  // [妖核] sockets: 1–3 at a small chance (6 % 凡 … 14 % 天), fixed by the seed (old gear gets its holes too); spec.cores = [core | null]
+  it.sockets = socketsOf(spec); it.cores = [];
+  for (let j = 0; j < it.sockets; j++) {
+    const c = spec.cores && spec.cores[j]; it.cores.push(c || null); if (!c || !c.lines) continue;
+    for (const l of c.lines) { add(l.m, l.v); it.lines.push({ n: '妖核・' + c.name, m: l.m, v: l.v, lo: l.v, hi: l.v, f: 0, core: true, tier: c.tier | 0 }); }
   }
   // [equip v4] 開光：器靈 — a named spirit whose passive grows with its level (spec.sp = { n, k, lv, xp })
   if (spec.sp && SPIRITS[spec.sp.k]) { const S = SPIRITS[spec.sp.k], lv = Math.max(1, Math.min(SPIRIT_MAX, spec.sp.lv | 0)); add(S[1], S[2] * lv); it.spirit = { n: spec.sp.n, label: S[0], lv, mod: S[1], val: fmt(S[2] * lv) }; }
@@ -217,7 +229,7 @@ function dropFor(source, opts) {
 
 const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts || {}, { seed })); };
 Object.assign(API, {
-  roll, make, dropFor, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
+  roll, make, dropFor, socketsOf, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
   SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }

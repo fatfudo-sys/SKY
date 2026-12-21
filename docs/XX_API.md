@@ -1223,3 +1223,11 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 
 ### 破限 card fix
 - The 破限 card now shows as soon as the track reaches its cap level (not only at full 修為); the 修為 requirement shows the shortfall, and a hint appears when 主修 sends kill 修為 to the other track.
+
+## 妖核 (99-yaohe.js) — `XX.yaohe`
+- Drops on `enemyKilled` from 領主 (rank 6) 12 %, 王 (rank 7) 25 %, bosses 50 %, world bosses 100 %.
+- Tiers 領主／妖王／首領／世界: 1–2 / 2–3 / 3–4 / 4–5 lines, × .8 / 1.1 / 1.5 / 2 × (1 + min(1, P/50)) × roll .7–1.3.
+- Lines are filled in order: the creature's innate power (INNATE by type), its prefix (PREF), its element mod, then random generic lines; no duplicate mods.
+- Sockets: `gearGen.socketsOf(spec)` gives 1–3 sockets to 6 % (凡) … 14 % (天) of gear, derived from the seed (spec.so overrides). Socketed cores live in `spec.cores[i]`; `make()` adds their mods and `lines` entries flagged `core`.
+- Save key 'yaohe' { list, n }. Panel: quick menu 「妖核」 or the bag's 「妖核」 button. Socket, take out (free), or 化靈石.
+- API: `state`, `open(uid)`, `close`, `give`, `make(type, {tier, p, prefix, el, name})`, `sockets`, `embed(uid, i, coreId)`, `unembed`, `melt`, `debugDrop(tier, type)`, `debugSockets(uid, n)`.

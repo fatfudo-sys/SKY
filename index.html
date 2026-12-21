@@ -26801,6 +26801,7 @@ const QM_ITEMS = [
 ['qz', '州', '青州', 'N', () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
 ['love', '緣', '情緣譜', '', () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
 ['tower', '塔', '修煉塔', '', () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
+['core', '核', '妖核', '', () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
 ['med', '坐', '打坐', 'X', () => XX.press('meditate')],
 ['mouse', '鼠', '鼠標模式', '', () => XX.press('mouseLook')],
 ['pause', '☰', '暫歇設定', 'Esc', () => openModal('pause')]
@@ -29184,6 +29185,12 @@ const ok = AFFIXES.map((a, i) => i).filter(i => AFFIXES[i][1] !== 'leg' || g >= 
 while (af.length < want) { const free = ok.filter(i => !af.includes(i) && !af.some(j => key(j) === key(i))); if (!free.length) break; af.push(free[Math.floor(R() * free.length) % free.length]); }
 return af;
 }
+function socketsOf(spec) {
+if (spec.so != null) return Math.max(0, Math.min(3, spec.so | 0));
+const R = rng(((spec.seed >>> 0) ^ 0x50C4E7) >>> 0), g = spec.g | 0;
+if (R() >= .06 + .02 * g) return 0;
+return R() < .3 ? (R() < .25 ? 3 : 2) : 1;
+}
 function rollF(seed, i, m) { let h = ((seed >>> 0) ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0; for (let k = 0; k < m.length; k++) h = Math.imul(h ^ m.charCodeAt(k), 0x01000193) >>> 0; return rng(h)(); }
 function fmt(n) { return Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
 function make(spec) {
@@ -29207,6 +29214,11 @@ for (const m in a[2]) {
 const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1), f = rollF(spec.seed, i, m), v = fmt(base * (.6 + .8 * f));
 add(m, v); it.lines.push({ n: a[0].replace(/的$/, ''), m, v, lo: fmt(base * .6), hi: fmt(base * 1.4), f, leg: a[1] === 'leg' });
 }
+}
+it.sockets = socketsOf(spec); it.cores = [];
+for (let j = 0; j < it.sockets; j++) {
+const c = spec.cores && spec.cores[j]; it.cores.push(c || null); if (!c || !c.lines) continue;
+for (const l of c.lines) { add(l.m, l.v); it.lines.push({ n: '妖核・' + c.name, m: l.m, v: l.v, lo: l.v, hi: l.v, f: 0, core: true, tier: c.tier | 0 }); }
 }
 if (spec.sp && SPIRITS[spec.sp.k]) { const S = SPIRITS[spec.sp.k], lv = Math.max(1, Math.min(SPIRIT_MAX, spec.sp.lv | 0)); add(S[1], S[2] * lv); it.spirit = { n: spec.sp.n, label: S[0], lv, mod: S[1], val: fmt(S[2] * lv) }; }
 it.mods = mods;
@@ -29249,7 +29261,7 @@ return roll(Object.assign({ source }, opts || {}));
 }
 const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts || {}, { seed })); };
 Object.assign(API, {
-roll, make, dropFor, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
+roll, make, dropFor, socketsOf, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
 GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
 SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
 counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }
@@ -30770,12 +30782,16 @@ for (const k in rest) if (Math.abs(rest[k]) > .05) o.push((MOD_N[k] || k) + ' ' 
 return o;
 }
 const pctU = m => m === 'shield' ? '' : '%';
+function sockHTML(it) {
+if (!it || !(it.sockets > 0)) return '';
+return '<div class="sk">妖核孔 ' + it.cores.map(c => c ? '<b class="t' + (c.tier | 0) + '">◆' + esc(c.name) + '</b>' : '<b class="e">◇空</b>').join('') + '</div>';
+}
 function afxHTML(it) {
-if (!it || !it.lines || !it.lines.length) return '';
+if (!it || !it.lines || !it.lines.length) return sockHTML(it);
 const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v), rg = l => l.lo < 0 ? Math.abs(l.lo) + '–' + Math.abs(l.hi) : l.lo + '–' + l.hi, grp = [];
 for (const l of it.lines) { const g = grp[grp.length - 1]; if (g && g.n === l.n) g.ls.push(l); else grp.push({ n: l.n, leg: l.leg, ls: [l] }); }
-return '<div class="afx">' + grp.map(g => '<i class="' + (g.leg ? 'lg' : 'af') + '">' + esc(g.n) + '：' + g.ls.map(l => esc(MOD_N[l.m] || l.m) + ' ' + sg(l.v) + pctU(l.m) +
-'<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>').join('、') + '</i>').join('') + '</div>';
+return '<div class="afx">' + grp.map(g => '<i class="' + (g.ls[0].core ? 'co' : g.leg ? 'lg' : 'af') + '">' + esc(g.n) + '：' + g.ls.map(l => esc(MOD_N[l.m] || l.m) + ' ' + sg(l.v) + pctU(l.m) +
+(l.core ? '' : '<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>')).join('、') + '</i>').join('') + '</div>' + sockHTML(it);
 }
 function wornItems() { const g = TL.gear ? TL.gear() : {}; return Object.keys(g).map(k => g[k] && ITEMS[g[k].id]).filter(Boolean); }
 function setHTML(it, all) {
@@ -30885,6 +30901,11 @@ const CSS = `
 #xxEq .sl .up,#xxEq .it .up{left:50%;bottom:-7px;transform:translateX(-50%);background:#3a2a18;border:1px solid #c9a352;color:#ffe28a;font-family:Georgia,serif;z-index:1}
 #xxEq .sl .sp,#xxEq .it .sp{left:2px;top:2px;background:#2f6a4a;color:#e8ffe8}
 #xxEq .it .eqd~.sp{top:16px}
+#xxEq .it .so{position:absolute;left:3px;bottom:2px;font-size:9px;line-height:1;color:#ff9b6a;letter-spacing:-1px}
+#xxEq .afx i.co,#xxEqTip .afx i.co{color:#c0392b}#xxEqTip .afx i.co{color:#ff9b6a}
+#xxEq .sk,#xxEqTip .sk{margin-top:3px;font-size:12px}#xxEq .sk b,#xxEqTip .sk b{font-weight:400;margin-left:6px}
+#xxEq .sk b.e,#xxEqTip .sk b.e{opacity:.6}#xxEq .sk b.t0{color:#6a7f3a}#xxEq .sk b.t1{color:#7a3ab0}#xxEq .sk b.t2{color:#c0602a}#xxEq .sk b.t3{color:#c0392b}
+#xxEqTip .sk b.t0{color:#b5d58a}#xxEqTip .sk b.t1{color:#d4a2ff}#xxEqTip .sk b.t2{color:#ffb27a}#xxEqTip .sk b.t3{color:#ff8a7a}
 #xxEq .flt{display:flex;gap:4px;padding:0 16px 4px;flex-wrap:wrap;align-items:center}
 #xxEq .flt button{padding:3px 9px;border:1px solid #b89a62;border-radius:10px;background:rgba(255,250,236,.55);font:12px/1.2 inherit;color:#6a5234;cursor:pointer}
 #xxEq .flt button.on{background:#7a2a20;color:#fbe9d0;border-color:#6a1e16}
@@ -31013,14 +31034,15 @@ if (sel && sel.slot) {
 const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equippedId(sel.slot), it = id && ITEMS[id];
 if (it) {
 h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + afxHTML(it) + setHTML(it) + '<br>' + esc(it.desc || '');
-if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
+if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + (it.sockets > 0 && XX.yaohe ? '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
 } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
 else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
 } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
 const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
 const eq = gs && gear[gs] && gear[gs].id === id;
-h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '') + (eq ? '' : cmpHTML(id));
+h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + (it.gen ? afxHTML(it) : '') + esc(it.desc || '') + (eq ? '' : cmpHTML(id));
 if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
+if (it.sockets > 0 && XX.yaohe) btn += '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>';
 if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
 else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
 else if (it.kind === 'use') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">使用</button>';
@@ -31033,6 +31055,11 @@ try {
 if (v === 'refine') {
 const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
 if (id && XX.craft && XX.craft.open) { close(); XX.craft.open('enhance', id); }
+return;
+}
+if (v === 'core') {
+const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
+if (id && XX.yaohe) { close(); XX.yaohe.open(id); }
 return;
 }
 if (v === 'unequip') {
@@ -31088,7 +31115,7 @@ el.querySelector('.grid').innerHTML = list.length ? list.map(k => {
 const it = ITEMS[k], g = !!TL.gearSlotOf(it), gs = g ? TL.gearSlotOf(it) : null, eq = gs && gear[gs] && gear[gs].id === k;
 const col = it.element ? elCol(it.element) : '', gc = it.gen ? GRADE_COL[it.grade] : '', m = g ? meta(k) : null;
 return '<div class="it' + (g ? ' g' : '') + (it.gen ? ' gx' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" data-tip="' + esc(k) + '" style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
-(eq ? '<span class="eqd">裝</span>' : '') + (it.spirit ? '<span class="sp">靈</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
+(eq ? '<span class="eqd">裝</span>' : '') + (it.spirit ? '<span class="sp">靈</span>' : '') + (it.sockets > 0 ? '<span class="so">' + it.cores.map(c => c ? '◆' : '◇').join('') + '</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
 }).join('') : '<div class="none">此類物品空空如也</div>';
 }
 let prevState = 'play', yawOff = 0;
@@ -39331,6 +39358,202 @@ debugAllies() { if (W.boss) { engage(W.boss); W.allyT = -1; alliesCome(W.boss); 
 
 })()}catch(e){console.error('[XX load] 99-worldboss.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-worldboss.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-worldboss.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-worldboss.js
+</script>
+<script data-xx="99-yaohe.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(() => {
+'use strict';
+const XX = window.XX;
+if (!XX || !XX.game) return;
+const ES = XX.enemySys, TL = XX.townLife, GG = XX.gearGen, C = XX.combat;
+if (!TL || !GG || !TL.regenGear || !TL.gearSpec) { XX.logErr && XX.logErr('yaohe', new Error('townLife / gearGen missing — 妖核 disabled')); return; }
+const rnd = Math.random;
+const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10;
+const TIER = [
+{ n: '領主妖核', short: '領主', lines: [1, 2], k: .8, col: '#8fb35a', sell: 60 },
+{ n: '妖王妖核', short: '妖王', lines: [2, 3], k: 1.1, col: '#b77ae8', sell: 160 },
+{ n: '首領妖核', short: '首領', lines: [3, 4], k: 1.5, col: '#e8924a', sell: 400 },
+{ n: '世界妖核', short: '世界', lines: [4, 5], k: 2, col: '#e8574a', sell: 1000 }
+];
+const INNATE = {
+zhuling: [['mpRegen', 14, '竹靈吐納']], qinghu: [['dodge', 3, '狐影'], ['move', 4, '狐步']], shichan: [['def', 10, '蟾甲']],
+chilang: [['atkSpd', 7, '狼性'], ['dmgMelee', 6, '撕咬']], fengyao: [['dmgSpell', 7, '楓火妖術']], hanjiao: [['hp', 8, '蛟血'], ['statusRes', 10, '寒鱗']],
+bingpo: [['statusRes', 14, '冰魄'], ['mp', 10, '寒魄凝神']], jiankui: [['dmgSword', 12, '劍傀殘意'], ['pen', 8, '劍鋒']], shikui: [['dr', 3.5, '石軀'], ['def', 12, '石甲']],
+canjian: [['dmgSword', 12, '殘劍劍魄'], ['critDmg', 20, '萬劍歸宗']], huilang: [['move', 4, '狼行'], ['atkSpd', 5, '群狼']], yezhu: [['dmgMelee', 8, '野性衝撞'], ['hp', 6, '厚皮']],
+mozhu: [['dmgDot', 12, '墨毒'], ['statusChance', 8, '蛛絲']], gumu: [['hpRegen', 14, '古木生息'], ['hp', 9, '年輪']], shanjun: [['critDmg', 20, '虎威'], ['dmg', 5, '山君之怒']]
+};
+const PREF = {
+agile: [['atkSpd', 6, '敏捷']], strong: [['hp', 7, '強壯'], ['dmg', 3, '強壯']], armored: [['def', 10, '堅甲']], fierce: [['dmg', 5, '狂暴'], ['critDmg', 12, '狂暴']],
+metal: [['pen', 9, '金鋒']], wood: [['hpRegen', 12, '木生']], water: [['mpRegen', 14, '水潤']], fire: [['dmgDot', 10, '火灼']], earth: [['dr', 3, '厚土']],
+ice: [['statusRes', 12, '玄冰']], thunder: [['atkSpd', 6, '奔雷']], venom: [['dmgDot', 11, '劇毒']]
+};
+const GEN = [['dmg', 4, '妖力'], ['crit', 2, '妖瞳'], ['critDmg', 15, '妖牙'], ['lifesteal', 2, '噬血'], ['cdr', 5, '妖息'], ['exp', 5, '妖元'], ['hp', 6, '妖軀'], ['mp', 8, '妖丹']];
+const MOD_N = { crit: '暴擊', hpRegen: '氣血回復', mpRegen: '內力回復', def: '雙防', atkSpd: '攻速', move: '移速', lifesteal: '吸血', pen: '破防', dmg: '增傷', dmgMelee: '近戰增傷', critDmg: '暴傷', cdr: '冷卻縮減',
+dmgSpell: '術法增傷', statusRes: '異常抗性', dr: '減傷', exp: '修為', mp: '內力上限', hp: '氣血上限', dodge: '閃避', dmgSword: '劍招增傷', dmgDot: '持續傷害', statusChance: '異常機率', dmgMartial: '武道增傷' };
+const modN = m => MOD_N[m] || (GG.ELS && Object.values(GG.ELS).find(e => e.mod && e.mod[0] === m) ? (Object.values(GG.ELS).find(e => e.mod[0] === m).n + '系增傷') : m);
+let SV = null;
+function sload() { let v = null; try { v = XX.save.get('yaohe', null); } catch (e) { v = null; } SV = Object.assign({ list: [], n: 0 }, v || {}); if (!Array.isArray(SV.list)) SV.list = []; }
+const ssave = () => { try { XX.save.set('yaohe', SV); } catch (e) { } };
+sload();
+function tierOf(e) {
+if (!e || e.mundane || e.summon && !(e.rank >= 6)) return -1;
+if (e.wb) return 3;
+if (e.boss || e.named) return 2;
+if ((e.rank | 0) >= 7) return 1;
+if ((e.rank | 0) >= 6) return 0;
+return -1;
+}
+const CHANCE = [.12, .25, .5, 1];
+function make(type, o) {
+o = o || {};
+const tier = Math.max(0, Math.min(3, o.tier | 0)), T = TIER[tier], p = Math.max(1, +o.p || 1);
+const n = T.lines[0] + (rnd() < .5 ? 1 : 0), scale = T.k * (1 + Math.min(1, p / 50));
+const pool = [];
+for (const x of (INNATE[type] || (o.human ? [['dmgMartial', 7, '武魂']] : []))) pool.push(x);
+if (o.prefix && PREF[o.prefix]) for (const x of PREF[o.prefix]) pool.push(x);
+const el = o.el && GG.ELS && GG.ELS[o.el] ? o.el : null;
+if (el) { const [m, v] = GG.ELS[el].mod; pool.push([m, v * .8, GG.ELS[el].n + '靈']); }
+const gen = GEN.slice().sort(() => rnd() - .5);
+const lines = [], used = {};
+for (const x of pool.concat(gen)) {
+if (lines.length >= n) break; if (used[x[0]]) continue; used[x[0]] = 1;
+lines.push({ m: x[0], v: fmt(x[1] * scale * (.7 + rnd() * .6)), k: x[2] });
+}
+const name = (o.name || '妖物') + '・' + T.short + '核';
+return { id: 'yh' + (++SV.n).toString(36) + (Date.now() % 46656).toString(36), name, src: o.name || '', tier, el, p: Math.round(p * 10) / 10, lines };
+}
+function give(core, quiet) {
+if (!core) return null;
+SV.list.push(core); ssave();
+if (!quiet) toast('獲得妖核：' + core.name + '（' + core.lines.map(l => modN(l.m) + ' +' + l.v).join('、') + '）');
+XX.emit('yaoheGain', core);
+return core.id;
+}
+XX.on('enemyKilled', e => {
+try {
+const t = tierOf(e); if (t < 0 || rnd() >= CHANCE[t]) return;
+const nm = (e.T && e.T.name) || e.name || '妖物';
+const core = make(e.type, { tier: t, p: e.p || e.lv, prefix: e.prefix, el: e.element, name: nm, human: !e.yao });
+give(core);
+try { XX.ui.floatText(e.x, (e.y || 0) + (e.h || 2) + .8, e.z, '妖核！', TIER[t].col, 1.3); } catch (er) { }
+try { XX.fx && XX.fx.pillar && XX.fx.pillar({ x: e.x, z: e.z, r: .6, taper: .4, h: 6, style: 0, element: 'lilac', dur: 1.2, a: 1 }); } catch (er) { }
+} catch (err) { XX.logErr('yaohe.drop', err); }
+});
+const ITEMS = TL.items;
+function sockets(uid) { const it = ITEMS[uid]; return it && it.gen ? (it.sockets | 0) : 0; }
+function embed(uid, i, coreId) {
+const spec = TL.gearSpec(uid), n = sockets(uid); if (!spec || !(i >= 0 && i < n)) return false;
+const k = SV.list.findIndex(c => c.id === coreId); if (k < 0) return false;
+spec.cores = (spec.cores || []).slice(0, n); while (spec.cores.length < n) spec.cores.push(null);
+const old = spec.cores[i]; const c = SV.list.splice(k, 1)[0];
+spec.cores[i] = c; if (old) SV.list.push(old);
+ssave(); TL.regenGear(uid); XX.emit('yaoheEmbed', uid, i, c);
+return true;
+}
+function unembed(uid, i) {
+const spec = TL.gearSpec(uid); if (!spec || !spec.cores || !spec.cores[i]) return false;
+SV.list.push(spec.cores[i]); spec.cores[i] = null; ssave(); TL.regenGear(uid); return true;
+}
+function melt(coreId) {
+const k = SV.list.findIndex(c => c.id === coreId); if (k < 0) return 0;
+const c = SV.list.splice(k, 1)[0], st = Math.round(TIER[c.tier].sell * (1 + c.p / 20)); ssave();
+try { C.addStones(st); } catch (e) { } return st;
+}
+const CSS = `
+#xxYh{position:fixed;inset:0;z-index:62;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.55)}
+#xxYh.on{display:flex}
+#xxYh .p{width:min(1080px,96vw);height:min(720px,94vh);height:min(720px,94dvh);display:flex;flex-direction:column;background:linear-gradient(170deg,#f6efde,#e6dbc2);border:1px solid #8a6a32;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.5);color:#2a2016;font:13px/1.5 "Noto Serif TC","Songti TC",serif}
+#xxYh .hd{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(110,84,40,.35)}
+#xxYh .seal{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#7a2a8a;color:#fbe9d0;font:700 22px/1 "Kaiti TC","STKaiti","KaiTi",serif;border-radius:4px}
+#xxYh .ttl{font:700 21px/1 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.3em}
+#xxYh .tip{color:#7a5a2a;font-size:12px;margin-left:8px}
+#xxYh .x{margin-left:auto;width:34px;height:34px;border:0;background:none;font-size:24px;color:#5a4630;cursor:pointer}
+#xxYh .bd{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0}
+#xxYh .col{min-height:0;overflow-y:auto;padding:10px 14px 16px}
+#xxYh .col+.col{border-left:1px solid rgba(110,84,40,.35)}
+#xxYh h5{margin:2px 0 8px;font:700 15px/1.2 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;color:#7a2a20}
+#xxYh .cr{position:relative;border:1px solid #b89a62;border-left:4px solid var(--tc);border-radius:5px;background:rgba(255,250,236,.7);padding:6px 10px;margin-bottom:6px;cursor:pointer}
+#xxYh .cr.on{outline:2px solid #7a2a8a;background:#fbf2ff}
+#xxYh .cr b{color:var(--tc);filter:brightness(.75)}#xxYh .cr small{color:#7a5a2a;margin-left:6px}
+#xxYh .cr i{display:block;font-style:normal;color:#5a3a7a;font-size:12px}
+#xxYh .cr .ml{position:absolute;right:6px;top:6px;padding:2px 8px;border:1px solid #9a7a42;border-radius:4px;background:#f3e6c8;font-size:11px;cursor:pointer}
+#xxYh .gr{border:1px solid #b89a62;border-radius:5px;background:rgba(255,250,236,.55);padding:6px 10px;margin-bottom:6px}
+#xxYh .gr.fo{outline:2px solid #a8322a}
+#xxYh .gr .nm{font-weight:700}#xxYh .gr .eq{font-size:11px;color:#fff;background:#a8322a;border-radius:3px;padding:0 4px;margin-left:6px}
+#xxYh .ss{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+#xxYh .so{min-width:120px;flex:1;border:1px dashed #9a7a42;border-radius:5px;padding:4px 8px;background:rgba(255,255,255,.4);cursor:pointer;font-size:12px}
+#xxYh .so.f{border-style:solid;border-color:var(--tc);background:rgba(122,42,138,.06)}
+#xxYh .so.e:hover{background:#fbf2ff}
+#xxYh .so b{color:var(--tc);filter:brightness(.75)}#xxYh .so i{display:block;font-style:normal;color:#5a3a7a;font-size:11px}
+#xxYh .none{color:#8a7458;padding:16px 0;text-align:center}
+#xxYh .msg{padding:6px 16px;color:#7a2a8a;min-height:30px;border-top:1px solid rgba(110,84,40,.35)}
+@media (max-width:700px){#xxYh .bd{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.2fr)}#xxYh .col+.col{border-left:0;border-top:1px solid rgba(110,84,40,.35)}#xxYh .tip{display:none}}`;
+let EL = null, selCore = null, focus = null, msg = '';
+function ensure() {
+if (EL) return EL;
+const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+EL = document.createElement('div'); EL.id = 'xxYh';
+EL.innerHTML = '<div class="p" role="dialog" aria-label="妖核"><div class="hd"><span class="seal">核</span><span class="ttl">妖核</span><span class="tip">點選左側妖核，再點右側裝備的空孔即可鑲嵌；點已鑲的孔可取出。</span><button class="x" type="button" aria-label="關閉">×</button></div>' +
+'<div class="bd"><div class="col L"></div><div class="col R"></div></div><div class="msg"></div></div>';
+document.body.appendChild(EL);
+EL.addEventListener('click', ev => {
+const t = ev.target;
+if (t === EL || (t.closest && t.closest('.x'))) { close(); return; }
+const m = t.closest && t.closest('[data-a]'); if (!m) return;
+const a = m.dataset.a;
+if (a === 'core') { selCore = selCore === m.dataset.v ? null : m.dataset.v; msg = selCore ? '已選妖核，點一個空孔鑲入。' : ''; }
+else if (a === 'melt') { ev.stopPropagation(); const c = SV.list.find(x => x.id === m.dataset.v); const st = melt(m.dataset.v); if (st) { msg = '「' + (c ? c.name : '') + '」化為 靈石 +' + st; if (selCore === m.dataset.v) selCore = null; } }
+else if (a === 'sock') {
+const uid = m.dataset.u, i = +m.dataset.i, spec = TL.gearSpec(uid), cur = spec && spec.cores && spec.cores[i];
+if (selCore) { const c = SV.list.find(x => x.id === selCore); if (embed(uid, i, selCore)) { msg = '已將「' + (c ? c.name : '') + '」鑲入「' + ITEMS[uid].name + '」' + (cur ? '（原妖核已取回）' : ''); selCore = null; } }
+else if (cur) { if (unembed(uid, i)) msg = '已取出「' + cur.name + '」'; }
+else msg = '先在左側選一枚妖核。';
+}
+render();
+});
+addEventListener('keydown', ev => { if (EL.classList.contains('on') && ev.code === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } }, true);
+return EL;
+}
+const linesHTML = c => c.lines.map(l => modN(l.m) + ' +' + l.v + (/^(def|shield)$/.test(l.m) ? '' : '%') + '<small>（' + esc(l.k) + '）</small>').join('　');
+function coreCard(c) {
+return '<div class="cr' + (selCore === c.id ? ' on' : '') + '" data-a="core" data-v="' + esc(c.id) + '" style="--tc:' + TIER[c.tier].col + '"><b>' + esc(c.name) + '</b><small>' + TIER[c.tier].n + '・境界 ' + c.p + '</small>' +
+'<span class="ml" data-a="melt" data-v="' + esc(c.id) + '">化靈石</span><i>' + linesHTML(c) + '</i></div>';
+}
+function gearRows() {
+const gear = TL.gear ? TL.gear() : {}, worn = {}; for (const k in gear) if (gear[k]) worn[gear[k].id] = 1;
+const ids = Object.keys(ITEMS).filter(id => ITEMS[id] && ITEMS[id].gen && (ITEMS[id].sockets | 0) > 0 && TL.has(id));
+ids.sort((a, b) => (worn[b] | 0) - (worn[a] | 0) || (ITEMS[b].grade | 0) - (ITEMS[a].grade | 0));
+if (focus && ids.includes(focus)) { ids.splice(ids.indexOf(focus), 1); ids.unshift(focus); }
+if (!ids.length) return '<div class="none">身上沒有帶妖核孔的裝備。<br>裝備有小機率生成 1–3 個妖核孔（品階越高機率越高）。</div>';
+return ids.map(id => {
+const it = ITEMS[id];
+return '<div class="gr' + (id === focus ? ' fo' : '') + '"><span class="nm">' + esc(it.name) + '</span>' + (worn[id] ? '<span class="eq">裝備中</span>' : '') +
+'<div class="ss">' + it.cores.map((c, i) => c ? '<div class="so f" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '" style="--tc:' + TIER[c.tier | 0].col + '"><b>◆ ' + esc(c.name) + '</b><i>' + linesHTML(c) + '</i></div>'
+: '<div class="so e" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '">◇ 空孔' + (selCore ? '　<b style="--tc:#7a2a8a">← 鑲入</b>' : '') + '</div>').join('') + '</div></div>';
+}).join('');
+}
+function render() {
+if (!EL) return;
+const list = SV.list.slice().sort((a, b) => b.tier - a.tier || b.p - a.p);
+EL.querySelector('.L').innerHTML = '<h5>妖核（' + list.length + '）</h5>' + (list.length ? list.map(coreCard).join('') : '<div class="none">尚無妖核。<br>擊殺「領主」以上的妖物（領主／王階、首領、世界首領、塔中妖王）有機會獲得。</div>');
+EL.querySelector('.R').innerHTML = '<h5>可鑲嵌的裝備</h5>' + gearRows();
+EL.querySelector('.msg').textContent = msg;
+}
+function open(uid) {
+ensure(); focus = uid || null; msg = ''; selCore = null;
+try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) { }
+EL.classList.add('on'); render(); return true;
+}
+function close() { if (EL) EL.classList.remove('on'); }
+XX.yaohe = {
+get state() { return SV; }, tiers: TIER, open, close, give, make, sockets, embed, unembed, melt,
+debugDrop(tier, type) { const ts = Object.keys(INNATE), ty = type || ts[(rnd() * ts.length) | 0], T = ES && ES.types && ES.types[ty]; return give(make(ty, { tier: tier | 0, p: 15 + (tier | 0) * 8, prefix: ['strong', 'fierce', 'armored', 'fire'][(rnd() * 4) | 0], el: T && T.element, name: (T && T.name) || ty })); },
+debugSockets(uid, n) { const s = TL.gearSpec(uid); if (!s) return false; s.so = n | 0; TL.regenGear(uid); return true; }
+};
+})();
+
+})()}catch(e){console.error('[XX load] 99-yaohe.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-yaohe.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-yaohe.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-yaohe.js
 </script>
 <script data-xx="99-zhuji.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(function () {
 const PL = XX.player, C = XX.combat;

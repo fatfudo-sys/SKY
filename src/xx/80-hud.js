@@ -1302,6 +1302,7 @@ const QM_ITEMS = [
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['love',   '緣', '情緣譜',   '',    () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
   ['tower',  '塔', '修煉塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
+  ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
   ['med',    '坐', '打坐',     'X',   () => XX.press('meditate')],
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]

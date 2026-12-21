@@ -54,12 +54,16 @@ function statLines(it) {
 }
 // [equip v6] Diablo-style affix lines (value + roll range; ★ = top 10 % roll) and the 套裝 this piece belongs to
 const pctU = m => m === 'shield' ? '' : '%';
+function sockHTML(it) {
+  if (!it || !(it.sockets > 0)) return '';
+  return '<div class="sk">妖核孔 ' + it.cores.map(c => c ? '<b class="t' + (c.tier | 0) + '">◆' + esc(c.name) + '</b>' : '<b class="e">◇空</b>').join('') + '</div>';
+}
 function afxHTML(it) {
-  if (!it || !it.lines || !it.lines.length) return '';
+  if (!it || !it.lines || !it.lines.length) return sockHTML(it);
   const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v), rg = l => l.lo < 0 ? Math.abs(l.lo) + '–' + Math.abs(l.hi) : l.lo + '–' + l.hi, grp = [];
   for (const l of it.lines) { const g = grp[grp.length - 1]; if (g && g.n === l.n) g.ls.push(l); else grp.push({ n: l.n, leg: l.leg, ls: [l] }); }   // one affix = one line
-  return '<div class="afx">' + grp.map(g => '<i class="' + (g.leg ? 'lg' : 'af') + '">' + esc(g.n) + '：' + g.ls.map(l => esc(MOD_N[l.m] || l.m) + ' ' + sg(l.v) + pctU(l.m) +
-    '<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>').join('、') + '</i>').join('') + '</div>';
+  return '<div class="afx">' + grp.map(g => '<i class="' + (g.ls[0].core ? 'co' : g.leg ? 'lg' : 'af') + '">' + esc(g.n) + '：' + g.ls.map(l => esc(MOD_N[l.m] || l.m) + ' ' + sg(l.v) + pctU(l.m) +
+    (l.core ? '' : '<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>')).join('、') + '</i>').join('') + '</div>' + sockHTML(it);
 }
 function wornItems() { const g = TL.gear ? TL.gear() : {}; return Object.keys(g).map(k => g[k] && ITEMS[g[k].id]).filter(Boolean); }
 function setHTML(it, all) {
@@ -173,6 +177,11 @@ const CSS = `
 #xxEq .sl .up,#xxEq .it .up{left:50%;bottom:-7px;transform:translateX(-50%);background:#3a2a18;border:1px solid #c9a352;color:#ffe28a;font-family:Georgia,serif;z-index:1}
 #xxEq .sl .sp,#xxEq .it .sp{left:2px;top:2px;background:#2f6a4a;color:#e8ffe8}
 #xxEq .it .eqd~.sp{top:16px}
+#xxEq .it .so{position:absolute;left:3px;bottom:2px;font-size:9px;line-height:1;color:#ff9b6a;letter-spacing:-1px}
+#xxEq .afx i.co,#xxEqTip .afx i.co{color:#c0392b}#xxEqTip .afx i.co{color:#ff9b6a}
+#xxEq .sk,#xxEqTip .sk{margin-top:3px;font-size:12px}#xxEq .sk b,#xxEqTip .sk b{font-weight:400;margin-left:6px}
+#xxEq .sk b.e,#xxEqTip .sk b.e{opacity:.6}#xxEq .sk b.t0{color:#6a7f3a}#xxEq .sk b.t1{color:#7a3ab0}#xxEq .sk b.t2{color:#c0602a}#xxEq .sk b.t3{color:#c0392b}
+#xxEqTip .sk b.t0{color:#b5d58a}#xxEqTip .sk b.t1{color:#d4a2ff}#xxEqTip .sk b.t2{color:#ffb27a}#xxEqTip .sk b.t3{color:#ff8a7a}
 #xxEq .flt{display:flex;gap:4px;padding:0 16px 4px;flex-wrap:wrap;align-items:center}
 #xxEq .flt button{padding:3px 9px;border:1px solid #b89a62;border-radius:10px;background:rgba(255,250,236,.55);font:12px/1.2 inherit;color:#6a5234;cursor:pointer}
 #xxEq .flt button.on{background:#7a2a20;color:#fbe9d0;border-color:#6a1e16}
@@ -303,14 +312,15 @@ function detailHTML() {
     const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equippedId(sel.slot), it = id && ITEMS[id];
     if (it) {
       h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + afxHTML(it) + setHTML(it) + '<br>' + esc(it.desc || '');
-      if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
+      if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + (it.sockets > 0 && XX.yaohe ? '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
     } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
     else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
   } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
     const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
     const eq = gs && gear[gs] && gear[gs].id === id;
-    h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '') + (eq ? '' : cmpHTML(id));
+    h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + (it.gen ? afxHTML(it) : '') + esc(it.desc || '') + (eq ? '' : cmpHTML(id));
     if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
+    if (it.sockets > 0 && XX.yaohe) btn += '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>';
     if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
     else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
     else if (it.kind === 'use') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">使用</button>';
@@ -323,6 +333,11 @@ function act(v) {
     if (v === 'refine') {   // [equip v4] jump to the 煉器閣 with this item selected
       const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
       if (id && XX.craft && XX.craft.open) { close(); XX.craft.open('enhance', id); }
+      return;
+    }
+    if (v === 'core') {
+      const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
+      if (id && XX.yaohe) { close(); XX.yaohe.open(id); }
       return;
     }
     if (v === 'unequip') {
@@ -379,7 +394,7 @@ function render() {
     const it = ITEMS[k], g = !!TL.gearSlotOf(it), gs = g ? TL.gearSlotOf(it) : null, eq = gs && gear[gs] && gear[gs].id === k;
     const col = it.element ? elCol(it.element) : '', gc = it.gen ? GRADE_COL[it.grade] : '', m = g ? meta(k) : null;
     return '<div class="it' + (g ? ' g' : '') + (it.gen ? ' gx' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" data-tip="' + esc(k) + '" style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
-      (eq ? '<span class="eqd">裝</span>' : '') + (it.spirit ? '<span class="sp">靈</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
+      (eq ? '<span class="eqd">裝</span>' : '') + (it.spirit ? '<span class="sp">靈</span>' : '') + (it.sockets > 0 ? '<span class="so">' + it.cores.map(c => c ? '◆' : '◇').join('') + '</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
   }).join('') : '<div class="none">此類物品空空如也</div>';
 }
 // ---- live 3D paper doll: the in-game hero, framed through the panel's centre by the stage camera ----
