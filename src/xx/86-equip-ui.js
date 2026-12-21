@@ -16,6 +16,8 @@ const TOKENS = ['token', 'letter'];               // carried 令 / 薦書 shown 
 const TABS = [['gear', '武防'], ['pill', '丹'], ['mat', '材'], ['misc', '其他']];
 const EL_COL = { physical: '#d9cfb8', metal: '#f0d27a', wood: '#7fd68f', water: '#6fb8f0', fire: '#f08a5a', earth: '#d8a868', lightning: '#b99cf2', ice: '#a8e4f4', poison_yin: '#9ed873', holy_zen: '#f4e3a0' };
 
+const elCol = e => EL_COL[e] || (XX.gearGen && XX.gearGen.ELS[e] ? XX.gearGen.ELS[e].col : '');
+const elName = e => (XX.gearGen && XX.gearGen.ELS[e] ? XX.gearGen.ELS[e].n : '');
 function tabOf(it) {
   if (!it) return 'misc';
   if (TL.gearSlotOf(it)) return 'gear';
@@ -27,6 +29,7 @@ function meta(id) { try { return XX.craft && XX.craft.gearMeta ? XX.craft.gearMe
 function nameOf(id) {
   const it = ITEMS[id]; if (!it) return id;
   const m = meta(id);
+  if (it.gen) return it.name;                      // generated names already carry grade, elements and +N
   return (m && m.qualLabel && m.qualTier > 0 ? '[' + m.qualLabel + ']' : '') + it.name + (m && m.up > 0 ? ' +' + m.up : '');
 }
 const MOD_N = { crit: '暴擊', hpRegen: '氣血回復', mpRegen: '內力回復', atk: '雙攻', def: '雙防', statusChance: '異常機率', atkSpd: '攻速', move: '移速', lifesteal: '吸血', heal: '治療', pen: '破防', dmg: '增傷', dmgMelee: '近戰增傷', critDmg: '暴傷', projSpeed: '彈速', dmgRanged: '遠程增傷', cdr: '冷卻縮減', dmgMartial: '武道增傷', dmgSpell: '術法增傷', shield: '護盾', statusRes: '異常抗性', dr: '減傷', ccDur: '受控時間', exp: '修為', mp: '內力上限', hp: '氣血上限', allStat: '全屬性', radius: '範圍', dmgSword: '劍招增傷', dmgDot: '持續傷害', dodge: '閃避' };
@@ -46,6 +49,28 @@ function statLines(it) {
   if (it.mods) for (const k in it.mods) o.push((MOD_N[k] || k) + ' ' + (it.mods[k] > 0 ? '+' : '') + it.mods[k] + (k === 'shield' ? '' : '%'));
   return o;
 }
+// [equip v5] numeric stat vector (label → value, unit) for comparisons
+function statVec(it) {
+  const v = {}; if (!it) return v;
+  const put = (k, n, u) => { if (n) v[k] = { n: (v[k] ? v[k].n : 0) + +n, u }; };
+  put('外功', it.atk, ''); put('法攻', it.spellAtk || it.spellAtkFlat, ''); put('氣血', it.hp, ''); put('外防', it.pdef, '');
+  put('暴擊', it.crit, '%'); put('冷卻', it.cdr, '%'); put('暴傷', it.critDmg, '%'); put('移速', it.move, '%'); put('閃避', it.dodge, '%');
+  if (it.mods) for (const k in it.mods) put(MOD_N[k] || k, it.mods[k], k === 'shield' ? '' : '%');
+  return v;
+}
+const r1 = n => Math.round(n * 10) / 10;
+function compareLines(id) {
+  const it = ITEMS[id], gs = it && TL.gearSlotOf(it); if (!gs) return [];
+  const g = TL.gear ? TL.gear() : {}, cur = g[gs] && g[gs].id;
+  if (cur === id) return [];
+  const a = statVec(cur && ITEMS[cur]), b = statVec(it), out = [];
+  for (const k of new Set(Object.keys(a).concat(Object.keys(b)))) {
+    const d = r1((b[k] ? b[k].n : 0) - (a[k] ? a[k].n : 0)); if (!d) continue;
+    out.push({ k, d, u: (b[k] || a[k]).u });
+  }
+  return out.sort((x, y) => (y.d > 0) - (x.d > 0));
+}
+const cmpHTML = id => { const c = compareLines(id); return c.length ? '<span class="cmp">較裝備中：' + c.map(x => '<em class="' + (x.d > 0 ? 'up' : 'dn') + '">' + esc(x.k) + (x.d > 0 ? ' ▲' : ' ▼') + Math.abs(x.d) + x.u + '</em>').join('') + '</span>' : ''; };
 function power() {
   const p = PL || {};
   const crit = +p.crit || 0;
@@ -59,7 +84,8 @@ function equippedId(slot) {
 }
 
 // ---- DOM ----
-let el = null, open = false, tab = 'gear', sel = null, msg = '', lastPow = -1;
+let el = null, open = false, tab = 'gear', sel = null, msg = '', lastPow = -1, flt = 'all', sortBy = 'grade', tip = null;
+const FLT = [['blade', '武'], ['robe', '身'], ['head', '頭'], ['legs', '下'], ['feet', '腳'], ['jewel', '飾'], ['offhand', '法器'], ['mount', '騎'], ['token', '令']];
 const CSS = `
 #xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(10,8,6,0) 30%,rgba(10,8,6,.5) 80%)}
 #xxEq.on{display:flex}
@@ -115,6 +141,26 @@ const CSS = `
 #xxEq .it .el{position:absolute;right:2px;top:2px;padding:0 3px;font-size:9px;line-height:13px;border-radius:3px;background:rgba(0,0,0,.55);color:var(--ec,#fff)}
 #xxEq .it.gx .q{font-family:inherit;font-size:9px;color:var(--gc,#ecd391)}
 #xxEq .none{grid-column:1/-1;text-align:center;color:#8a7458;padding:20px 0}
+#xxEq .sl.gx{border:2px solid var(--gc);box-shadow:0 0 10px var(--gc),inset 0 0 10px rgba(0,0,0,.5)}
+#xxEq .sl .el,#xxEq .sl .up,#xxEq .it .up,#xxEq .sl .sp,#xxEq .it .sp{position:absolute;font-size:9px;line-height:13px;padding:0 3px;border-radius:3px}
+#xxEq .sl .el{right:2px;top:2px;background:rgba(0,0,0,.55);color:var(--ec,#fff)}
+#xxEq .sl .up,#xxEq .it .up{left:50%;bottom:-7px;transform:translateX(-50%);background:#3a2a18;border:1px solid #c9a352;color:#ffe28a;font-family:Georgia,serif;z-index:1}
+#xxEq .sl .sp,#xxEq .it .sp{left:2px;top:2px;background:#2f6a4a;color:#e8ffe8}
+#xxEq .it .eqd~.sp{top:16px}
+#xxEq .flt{display:flex;gap:4px;padding:0 16px 4px;flex-wrap:wrap;align-items:center}
+#xxEq .flt button{padding:3px 9px;border:1px solid #b89a62;border-radius:10px;background:rgba(255,250,236,.55);font:12px/1.2 inherit;color:#6a5234;cursor:pointer}
+#xxEq .flt button.on{background:#7a2a20;color:#fbe9d0;border-color:#6a1e16}
+#xxEq .flt .so{margin-left:auto}
+#xxEq .dt .cmp{display:block;margin-top:2px;font-size:12px}
+#xxEq .cmp em,#xxEqTip .cmp em{font-style:normal;margin-right:8px}
+#xxEq .cmp .up,#xxEqTip .cmp .up{color:#2f8a4a}#xxEq .cmp .dn,#xxEqTip .cmp .dn{color:#b23a28}
+#xxEqTip{position:fixed;z-index:61;pointer-events:none;max-width:280px;padding:9px 12px;border-radius:6px;background:rgba(24,18,12,.95);border:1px solid var(--gc,#8a6a32);box-shadow:0 8px 24px rgba(0,0,0,.5);color:#efe4cc;font:12px/1.55 "Noto Serif TC","Songti TC",serif;display:none}
+#xxEqTip.on{display:block}
+#xxEqTip b{display:block;font-size:14px;color:var(--gc,#f3dfb0);margin-bottom:2px}
+#xxEqTip .ds{color:#bfb29a}#xxEqTip i{font-style:normal;color:#9fe0b4;margin-right:8px;display:inline-block}
+#xxEqTip .sp{color:#9fe0b4}#xxEqTip .cmp{display:block;margin-top:4px;border-top:1px solid rgba(255,255,255,.12);padding-top:4px}
+#xxEqTip .cmp .up{color:#7de3a2}#xxEqTip .cmp .dn{color:#f08a8a}
+@media (max-width:560px){#xxEq .flt{padding:0 8px 4px}#xxEq .dt{max-height:24vh;overflow-y:auto;font-size:12px;line-height:1.45}#xxEq .dt .tx b{font-size:14px}#xxEq .dt .cmp{font-size:11px}#xxEq .dt .bt{padding:7px 10px;letter-spacing:.1em}}
 @media (max-width:560px){
   #xxEq .eq{border-radius:0;border:0;height:100vh;height:100dvh}
   #xxEq .top{padding:2px 8px 6px;gap:4px}
@@ -145,7 +191,7 @@ function ensure() {
   el = D.createElement('div'); el.id = 'xxEq';
   el.innerHTML = '<div class="eq" role="dialog" aria-label="行囊・裝備"><div class="hd"><span class="seal">囊</span><span class="ttl">行囊</span><span class="cur"></span><button class="x" type="button" aria-label="關閉">×</button></div>' +
     '<div class="pw"></div><div class="top"><div class="col L"></div><div class="fig"></div><div class="col R"></div></div>' +
-    '<div class="bot"><div class="dt"></div><div class="tabs"></div><div class="grid"></div></div></div>';
+    '<div class="bot"><div class="dt"></div><div class="tabs"></div><div class="flt"></div><div class="grid"></div></div></div>';
   D.body.appendChild(el);
   for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'])
     el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'wheel' || t === 'touchstart' });
@@ -159,15 +205,42 @@ function ensure() {
     else if (a === 'slot') { sel = { slot: v }; msg = ''; render(); }
     else if (a === 'item') { sel = { id: v }; msg = ''; render(); }
     else if (a === 'act') act(v);
+    else if (a === 'flt') { flt = v; render(); }
+    else if (a === 'sort') { sortBy = sortBy === 'grade' ? 'slot' : 'grade'; render(); }
   });
+  // [equip v5] hover card (mouse only): full name in grade colour, stats, description, comparison with what is worn
+  tip = D.createElement('div'); tip.id = 'xxEqTip'; D.body.appendChild(tip);
+  const fine = () => !(matchMedia && matchMedia('(hover: none)').matches) && !D.body.classList.contains('touch');
+  el.addEventListener('mouseover', e => {
+    const t = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!t || !fine()) { tip.classList.remove('on'); return; }
+    const id = t.dataset.tip, it = ITEMS[id]; if (!it) { tip.classList.remove('on'); return; }
+    tip.style.setProperty('--gc', it.gen ? GRADE_COL[it.grade] : '#c9a352');
+    const sl = statLines(it), worn = (() => { const gs = TL.gearSlotOf(it), g = TL.gear ? TL.gear() : {}; return gs && g[gs] && g[gs].id === id; })();
+    tip.innerHTML = '<b>' + esc(nameOf(id)) + '</b>' + (it.spirit ? '<div class="sp">器靈「' + esc(it.spirit.n) + '」' + esc(it.spirit.label) + ' Lv' + it.spirit.lv + '</div>' : '') +
+      (sl.length ? '<div>' + sl.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<div class="ds">' + esc(it.desc || '') + '</div>' +
+      (worn ? '<div class="ds">（裝備中）</div>' : cmpHTML(id));
+    tip.classList.add('on'); placeTip(e);
+  });
+  el.addEventListener('mousemove', e => { if (tip.classList.contains('on')) placeTip(e); });
+  el.addEventListener('mouseleave', () => tip.classList.remove('on'));
   el.querySelector('.x').dataset.a = 'close';
   return el;
+}
+function placeTip(e) {
+  const W = innerWidth, H = innerHeight, r = tip.getBoundingClientRect();
+  let x = e.clientX + 16, y = e.clientY + 14;
+  if (x + r.width > W - 6) x = e.clientX - r.width - 12;
+  if (y + r.height > H - 6) y = Math.max(6, H - r.height - 6);
+  tip.style.left = Math.max(6, x) + 'px'; tip.style.top = y + 'px';
 }
 function slotHTML([k, ch, label]) {
   const id = equippedId(k), it = id && ITEMS[id];
   const na = false;
-  const col = it && it.element ? EL_COL[it.element] : '';
-  return '<div class="sl' + (it ? ' has' : '') + (na ? ' na' : '') + (sel && sel.slot === k ? ' sel' : '') + '" data-a="slot" data-v="' + k + '" title="' + esc(label) + '"' + (col ? ' style="--ec:' + col + '"' : '') + '>' +
+  const col = it && it.element ? elCol(it.element) : '', gc = it && it.gen ? GRADE_COL[it.grade] : '', m = it ? meta(id) : null;
+  return '<div class="sl' + (it ? ' has' : '') + (it && it.gen ? ' gx' : '') + (na ? ' na' : '') + (sel && sel.slot === k ? ' sel' : '') + '" data-a="slot" data-v="' + k + '"' + (it ? ' data-tip="' + esc(id) + '"' : ' title="' + esc(label) + '"') + ' style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
+    (it && it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') +
+    (it && it.spirit ? '<span class="sp">靈</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') +
     '<span class="c">' + esc(ch) + '</span><span class="n">' + esc(it ? (it.gen ? it.short : nameOf(id)) : na ? '未得' : label) + '</span></div>';
 }
 function detailHTML() {
@@ -182,7 +255,7 @@ function detailHTML() {
   } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
     const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
     const eq = gs && gear[gs] && gear[gs].id === id;
-    h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '');
+    h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '') + (eq ? '' : cmpHTML(id));
     if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
     if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
     else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
@@ -219,7 +292,7 @@ function render() {
   el.querySelector('.pw').innerHTML = '戰力：<b>' + lastPow.toLocaleString() + '</b>';
   el.querySelector('.L').innerHTML = LEFT.map(slotHTML).join('');
   el.querySelector('.R').innerHTML = RIGHT.map(slotHTML).join('');
-  const robe = equippedId('body'), robeCol = robe && ITEMS[robe] && ITEMS[robe].element ? EL_COL[ITEMS[robe].element] : '#e9e2d0';
+  const robe = equippedId('body'), robeCol = robe && ITEMS[robe] && ITEMS[robe].element ? elCol(ITEMS[robe].element) || '#e9e2d0' : '#e9e2d0';
   const realm = (PL.realm || '') + (PL.sub ? '・' + PL.sub : '');
   const fig = el.querySelector('.fig'), live = stageOk();
   fig.classList.toggle('flat', !live);
@@ -228,13 +301,31 @@ function render() {
   el.querySelector('.dt').innerHTML = detailHTML();
   const bag = (TL.state && TL.state.bag) || {}, count = { gear: 0, pill: 0, mat: 0, misc: 0 }, list = [];
   const gear = TL.gear ? TL.gear() : {};
-  for (const k in bag) { const it = ITEMS[k]; if (!it || !(bag[k] > 0)) continue; const t = tabOf(it); count[t]++; if (t === tab) list.push(k); }
+  const slotCnt = {};
+  for (const k in bag) {
+    const it = ITEMS[k]; if (!it || !(bag[k] > 0)) continue; const t = tabOf(it); count[t]++; if (t !== tab) continue;
+    const gs = t === 'gear' ? TL.gearSlotOf(it) : null; if (gs) slotCnt[gs] = (slotCnt[gs] || 0) + 1;
+    if (t === 'gear' && flt !== 'all' && gs !== flt) continue;
+    list.push(k);
+  }
   el.querySelector('.tabs').innerHTML = TABS.map(([k, n]) => '<button type="button" class="tab' + (k === tab ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + n + '<em>' + count[k] + '</em></button>').join('');
+  // [equip v5] 武防: filter by slot, sort by 品階 / 戰力 (default: worn first, then grade, then slot)
+  const fe = el.querySelector('.flt');
+  if (tab === 'gear') {
+    fe.style.display = '';
+    fe.innerHTML = '<button type="button" data-a="flt" data-v="all"' + (flt === 'all' ? ' class="on"' : '') + '>全部</button>' +
+      FLT.filter(([k]) => slotCnt[k] || flt === k).map(([k, n]) => '<button type="button" data-a="flt" data-v="' + k + '"' + (flt === k ? ' class="on"' : '') + '>' + n + ' ' + (slotCnt[k] || 0) + '</button>').join('') +
+      '<button type="button" class="so" data-a="sort">' + (sortBy === 'grade' ? '依品階' : '依類別') + ' ⇅</button>';
+    const worn = k => { const gs = TL.gearSlotOf(ITEMS[k]); return gs && gear[gs] && gear[gs].id === k ? 1 : 0; };
+    const gr = k => (ITEMS[k].gen ? ITEMS[k].grade * 10 + (ITEMS[k].qual | 0) : -1);
+    const so = k => FLT.findIndex(f => f[0] === TL.gearSlotOf(ITEMS[k]));
+    list.sort((a, b) => worn(b) - worn(a) || (sortBy === 'grade' ? gr(b) - gr(a) || so(a) - so(b) : so(a) - so(b) || gr(b) - gr(a)));
+  } else fe.style.display = 'none';
   el.querySelector('.grid').innerHTML = list.length ? list.map(k => {
     const it = ITEMS[k], g = !!TL.gearSlotOf(it), gs = g ? TL.gearSlotOf(it) : null, eq = gs && gear[gs] && gear[gs].id === k;
-    const col = it.element ? EL_COL[it.element] : '', gc = it.gen ? GRADE_COL[it.grade] : '';
-    return '<div class="it' + (g ? ' g' : '') + (it.gen ? ' gx' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" title="' + esc(nameOf(k)) + '"' + ' style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
-      (eq ? '<span class="eqd">裝</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc((XX.gearGen.ELS[e] || {}).n || '')).join('') + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
+    const col = it.element ? elCol(it.element) : '', gc = it.gen ? GRADE_COL[it.grade] : '', m = g ? meta(k) : null;
+    return '<div class="it' + (g ? ' g' : '') + (it.gen ? ' gx' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" data-tip="' + esc(k) + '" style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
+      (eq ? '<span class="eqd">裝</span>' : '') + (it.spirit ? '<span class="sp">靈</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
   }).join('') : '<div class="none">此類物品空空如也</div>';
 }
 // ---- live 3D paper doll: the in-game hero, framed through the panel's centre by the stage camera ----
@@ -269,7 +360,7 @@ function openEq() {
   try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ }
   msg = ''; render(); requestAnimationFrame(() => stage(true)); return true;
 }
-function close() { if (!open) return true; open = false; unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
+function close() { if (!open) return true; open = false; if (tip) tip.classList.remove('on'); unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
 function toggle(m) { if (open) return close(); if (m) msg = m; return openEq(); }
 
 addEventListener('keydown', e => {
@@ -291,8 +382,8 @@ function gearLook() {
     if (!lookBase) lookBase = { pal: LP.pal || null, edge: LP.edge || null, silkG: LP.silkG || null, swPal: LP.swPal || null };
     const g = TL.gear ? TL.gear() : {}, robe = g.robe && ITEMS[g.robe.id], blade = g.blade && ITEMS[g.blade.id];
     const o = {};
-    if (robe && robe.element && EL_COL[robe.element]) {
-      const G = hexRgb(EL_COL[robe.element]), M = lighten(G, .78), B = darken(G, .6), R = lighten(G, .25), L = darken(G, .35);
+    if (robe && robe.element && elCol(robe.element)) {
+      const G = hexRgb(elCol(robe.element)), M = lighten(G, .78), B = darken(G, .6), R = lighten(G, .25), L = darken(G, .35);
       o.pal = { C: M, B: mix3(M, G, .6), A: darken(mix3(B, L, .4), .35), G: R, P: R, L: lighten(R, .5) }; o.edge = darken(L, .55); o.silkG = lighten(R, .15);
     } else { o.pal = lookBase.pal; o.edge = lookBase.edge; o.silkG = lookBase.silkG; }
     const BP = XX.hero && XX.hero.look && XX.hero.look.tables ? XX.hero.look.tables.BLADE_PAL : null;
