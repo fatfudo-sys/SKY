@@ -456,7 +456,7 @@
       if (!it) return (GEARC = none);
       if (it.gen) {
         const AF = XX.gearGen ? XX.gearGen.AFFIXES : [];
-        GEARC = { tier: it.vfx | 0, els: (it.els || []).slice(), afx: (it.af || []).map(i => AF[i] && AF[i][0]).filter(Boolean), name: it.name, plain: it.plain, heir: !!it.heir, id: b.id, col: it.color };
+        GEARC = { tier: it.vfx | 0, els: (it.els || []).slice(), afx: (it.af || []).map(i => AF[i] && AF[i][0]).filter(Boolean), name: it.name, plain: it.plain, heir: !!it.heir, id: b.id, col: it.color, sp: it.spirit ? it.spirit.lv : 0 };
       } else {     // fixed gear: tier from the 品 in its description, element from the item
         const m = /(凡|靈|黃|玄|地|天)品/.exec(it.desc || ''), gi = m ? '凡靈黃玄地天'.indexOf(m[1]) : 0;
         GEARC = { tier: [0, 1, 1, 2, 3, 4][gi] || 0, els: it.element && it.element !== 'physical' ? [it.element] : [], afx: [], name: it.name, id: b.id };
@@ -511,6 +511,8 @@
       if (gs.heir || (gs.afx && gs.afx.indexOf('萬劍的') < 0)) swordHalo(tip, 1.0, 6, gs.els[0] === 'wind' ? 'wood' : gs.els[0] || 'metal');
       if (XX.time - nameT > 8) { nameT = XX.time; try { if (XX.ui && XX.ui.floatText) XX.ui.floatText(tip.x, tip.y + 3, tip.z, gs.plain || gs.name, gs.col || '#f4d47a', 1.3); } catch (e) { /* hud */ } }
     }
+    // [equip v4] 器靈：一道隨等級變亮的飄帶，繞過刀光外側
+    if (gs.sp) fx.arc(Object.assign({ x: o.x, y: y + .35, z: o.z, yaw: o.yaw, r: r * 1.3, angle: 230, tilt: .9, dir: -1, thick: .05, sweep: .45, dur: .55, delay: .04, a: .5 + gs.sp * .06, hdr: 1.3 + gs.sp * .08, ink: 0 }, fxEl(gs.els[1] || gs.els[0] || 'holy_zen')));
     // affix cues
     for (const a of gs.afx || []) { const f = AFX[a]; if (f) { try { f(fx, tip, big); } catch (e) { /* fx */ } } }
   }
@@ -520,8 +522,10 @@
   function gearAura() {
     const fx = F(), pl = P(); if (!fx.glow || !pl) return;
     if (XX.state !== 'play' && XX.state !== 'menu') return;
-    const gs = gearState(), q = Q(), tier = Math.max(0, gs.tier - (q === 0 ? 1 : 0)); if (tier < 2) return;
+    const gs = gearState(), q = Q(), tier = Math.max(0, gs.tier - (q === 0 ? 1 : 0));
     auraN++;
+    if (gs.sp && auraN % 3 === 0) fx.ring(Object.assign({ follow: pl, oy: 1.25, r: .55 + gs.sp * .03, dur: 1.2, a: .3 + gs.sp * .03 }, fxEl(gs.els[1] || gs.els[0] || 'holy_zen')));
+    if (tier < 2) return;
     const e = gs.els.length === 2 && auraN % 2 ? gs.els[1] : (gs.els[0] || 'holy_zen');
     fx.glow(Object.assign({ follow: pl, oy: 1.0, r: .35 + tier * .08, style: 1, steady: 1, dur: .75, a: .45 + tier * .06 }, fxEl(e)));
     if (tier >= 3) {

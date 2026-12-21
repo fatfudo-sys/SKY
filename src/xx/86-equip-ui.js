@@ -176,14 +176,15 @@ function detailHTML() {
     const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equippedId(sel.slot), it = id && ITEMS[id];
     if (it) {
       h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
-      if (GEAR_OF[sel.slot]) btn = '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
+      if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
     } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
     else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
   } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
     const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
     const eq = gs && gear[gs] && gear[gs].id === id;
     h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '');
-    if (gs) btn = eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
+    if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
+    if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
     else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
     else if (it.kind === 'use') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">使用</button>';
   } else h = '點選裝備欄或物品查看詳情。';
@@ -192,6 +193,11 @@ function detailHTML() {
 }
 function act(v) {
   try {
+    if (v === 'refine') {   // [equip v4] jump to the 煉器閣 with this item selected
+      const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
+      if (id && XX.craft && XX.craft.open) { close(); XX.craft.open('enhance', id); }
+      return;
+    }
     if (v === 'unequip') {
       let gs = sel && sel.slot ? GEAR_OF[sel.slot] : null;
       if (!gs && sel && sel.id) gs = TL.gearSlotOf(ITEMS[sel.id]);

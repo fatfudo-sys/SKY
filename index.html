@@ -23457,7 +23457,7 @@ const TL = XX.townLife, g = TL && TL.gear && TL.gear(), b = g && g.blade, it = b
 if (!it) return (GEARC = none);
 if (it.gen) {
 const AF = XX.gearGen ? XX.gearGen.AFFIXES : [];
-GEARC = { tier: it.vfx | 0, els: (it.els || []).slice(), afx: (it.af || []).map(i => AF[i] && AF[i][0]).filter(Boolean), name: it.name, plain: it.plain, heir: !!it.heir, id: b.id, col: it.color };
+GEARC = { tier: it.vfx | 0, els: (it.els || []).slice(), afx: (it.af || []).map(i => AF[i] && AF[i][0]).filter(Boolean), name: it.name, plain: it.plain, heir: !!it.heir, id: b.id, col: it.color, sp: it.spirit ? it.spirit.lv : 0 };
 } else {
 const m = /(凡|靈|黃|玄|地|天)品/.exec(it.desc || ''), gi = m ? '凡靈黃玄地天'.indexOf(m[1]) : 0;
 GEARC = { tier: [0, 1, 1, 2, 3, 4][gi] || 0, els: it.element && it.element !== 'physical' ? [it.element] : [], afx: [], name: it.name, id: b.id };
@@ -23507,14 +23507,17 @@ fx.pillar(Object.assign({ x: tip.x, y: tip.y, z: tip.z, r: .9, taper: .6, h: 14,
 if (gs.heir || (gs.afx && gs.afx.indexOf('萬劍的') < 0)) swordHalo(tip, 1.0, 6, gs.els[0] === 'wind' ? 'wood' : gs.els[0] || 'metal');
 if (XX.time - nameT > 8) { nameT = XX.time; try { if (XX.ui && XX.ui.floatText) XX.ui.floatText(tip.x, tip.y + 3, tip.z, gs.plain || gs.name, gs.col || '#f4d47a', 1.3); } catch (e) { } }
 }
+if (gs.sp) fx.arc(Object.assign({ x: o.x, y: y + .35, z: o.z, yaw: o.yaw, r: r * 1.3, angle: 230, tilt: .9, dir: -1, thick: .05, sweep: .45, dur: .55, delay: .04, a: .5 + gs.sp * .06, hdr: 1.3 + gs.sp * .08, ink: 0 }, fxEl(gs.els[1] || gs.els[0] || 'holy_zen')));
 for (const a of gs.afx || []) { const f = AFX[a]; if (f) { try { f(fx, tip, big); } catch (e) { } } }
 }
 let auraN = 0;
 function gearAura() {
 const fx = F(), pl = P(); if (!fx.glow || !pl) return;
 if (XX.state !== 'play' && XX.state !== 'menu') return;
-const gs = gearState(), q = Q(), tier = Math.max(0, gs.tier - (q === 0 ? 1 : 0)); if (tier < 2) return;
+const gs = gearState(), q = Q(), tier = Math.max(0, gs.tier - (q === 0 ? 1 : 0));
 auraN++;
+if (gs.sp && auraN % 3 === 0) fx.ring(Object.assign({ follow: pl, oy: 1.25, r: .55 + gs.sp * .03, dur: 1.2, a: .3 + gs.sp * .03 }, fxEl(gs.els[1] || gs.els[0] || 'holy_zen')));
+if (tier < 2) return;
 const e = gs.els.length === 2 && auraN % 2 ? gs.els[1] : (gs.els[0] || 'holy_zen');
 fx.glow(Object.assign({ follow: pl, oy: 1.0, r: .35 + tier * .08, style: 1, steady: 1, dur: .75, a: .45 + tier * .06 }, fxEl(e)));
 if (tier >= 3) {
@@ -28845,6 +28848,7 @@ const mods = {}, add = (m, v) => { mods[m] = fmt((mods[m] || 0) + v); };
 const pk = els.length === 2 ? pairKind(els[0], els[1]) : '';
 for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w * .5) * (pk === 'sheng' ? 1.1 : 1)); }
 for (const i of it.af) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .15) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
+if (spec.sp && SPIRITS[spec.sp.k]) { const S = SPIRITS[spec.sp.k], lv = Math.max(1, Math.min(SPIRIT_MAX, spec.sp.lv | 0)); add(S[1], S[2] * lv); it.spirit = { n: spec.sp.n, label: S[0], lv, mod: S[1], val: fmt(S[2] * lv) }; }
 it.mods = mods;
 const elTag = els.length ? '［' + els.map(e => ELS[e].n).join('') + '］' : '';
 const prefix = B.heir ? '' : (it.af.length ? AFFIXES[it.af[0]][0] : '');
@@ -28854,13 +28858,16 @@ it.plain = prefix + qw + B.n;
 const pn = els.length === 2 ? pairName(els[0], els[1]) : '';
 const affTx = it.af.map(i => AFFIXES[i] && AFFIXES[i][0].replace(/的$/, '')).filter(Boolean).join('・');
 const srcN = spec.src && SOURCES[spec.src] ? SOURCES[spec.src].name : '';
-it.desc = G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (srcN ? '・得自' + srcN : '');
+it.desc = (it.spirit ? '器靈「' + it.spirit.n + '」' + it.spirit.label + ' Lv' + it.spirit.lv + '・' : '') + G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (srcN ? '・得自' + srcN : '');
 it.sell = Math.round((12 + spec.g * spec.g * 40) * Q.mult);
 it.vfx = vfxTier(spec);
 it.color = els.length ? ELS[els[0]].col : '';
 it.color2 = els.length === 2 ? ELS[els[1]].col : '';
 return it;
 }
+const SPIRITS = [['劍魄', 'dmg', 1.2], ['護主', 'dr', .8], ['疾影', 'atkSpd', 1.2], ['吞靈', 'lifesteal', .5], ['破軍', 'pen', 1.2], ['凝神', 'cdr', .8], ['天眼', 'crit', .6], ['斷嶽', 'critDmg', 2.5], ['御風', 'move', 1], ['不壞', 'def', 1.5]];
+const SPIRIT_NAMES = ['青冥', '赤霄', '玄霜', '紫電', '白虹', '流光', '照影', '鎮岳', '驚鴻', '含章', '承影', '滄浪', '孤鴻', '龍淵', '太阿', '霜華', '星垂', '燭龍', '雲中君', '小白'];
+const SPIRIT_MAX = 10;
 function vfxScore(spec) { return (GRADES[spec.g] || GRADES[0]).w + (QUALS[spec.q] || QUALS[1]).w + (spec.up | 0) * .15; }
 function vfxTier(spec) { const I = vfxScore(spec); return I >= 4.5 ? 5 : I >= 3.5 ? 4 : I >= 2.5 ? 3 : I >= 1.5 ? 2 : I >= .5 ? 1 : 0; }
 function dropFor(source, opts) {
@@ -28872,6 +28879,7 @@ const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts ||
 Object.assign(API, {
 roll, make, dropFor, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
 GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
+SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
 counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }
 });
 XX.gearGen = API;
@@ -29036,6 +29044,9 @@ eq_mt_01: { name: '老青驢', kind: 'gear', slot: 'mount', element: 'earth', mo
 eq_mt_02: { name: '林間白鹿', kind: 'gear', slot: 'mount', element: 'wood', move: 14, hp: 100, desc: '靈品坐騎・[木]' },
 eq_mt_03: { name: '踏雲麒麟', kind: 'gear', slot: 'mount', element: 'fire', move: 22, hp: 300, dodge: 3, desc: '玄品坐騎・[火]' },
 it_27: { name: '護爐穩火符', kind: 'mat', sell: 24, desc: '煉丹／煉器輔材：成功率 +12%、失敗返還半數材料，強化 +7 以上可防掉階' },
+mt_sand: { name: '洗煉砂', kind: 'mat', sell: 8, desc: '煉器：重鑄詞綴之用。拆解裝備、精英妖物可得，吳貨郎亦有販售' },
+mt_spirit: { name: '器靈石', kind: 'mat', sell: 60, desc: '煉器：為 +10 以上的裝備開光、喚醒器靈之用。拆解玄品以上裝備、首領可得' },
+mt_soul: { name: '器魂', kind: 'mat', sell: 3, desc: '拆解裝備所得的器物殘魂。集滿可在煉器閣兌換一件傳世器' },
 it_compass: { name: '尋脈靈氣盤', kind: 'use', auraTool: 'compass', sell: 35, desc: '使用後 10 分鐘內即時顯示腳下靈氣值、五行偏向與 5 分鐘潮汐爆發點' },
 it_aura_talisman: { name: '測靈符', kind: 'use', auraTool: 'board', sell: 12, desc: '使用後立即揭示全圖所有靈脈熱點本輪 5 分鐘潮汐倍率排行榜' },
 pill_41: { name: '聚氣培元丹', kind: 'pill', sell: 28, xp: 60, healMp: 120, desc: '服下增修為 +60 並回復 120 內力' },
@@ -29081,7 +29092,7 @@ farm_meal: { name: '靈膳滋養', ch: '膳', dur: 300, mods: { hpRegen: 25 }, d
 peach_aura: { name: '仙桃清韻', ch: '桃', dur: 600, mods: { hpRegen: 35, mpRegen: 35 }, desc: '氣血與內力回復 +35%' },
 fire_fruit: { name: '赤霞燃勁', ch: '霞', dur: 300, mods: { physAtk: 12, spellAtk: 12 }, desc: '外功與法攻 +12%' }
 };
-const PRICE = { eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
+const PRICE = { mt_sand: 30, eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
 const DROPS = { zhuling: 'zlMarrow', qinghu: 'foxPelt', shichan: 'toadVenom', huilang: 'wolfFang', yezhu: 'boarHide', mozhu: 'spiderSilk', gumu: 'treeHeart', shanjun: 'tigerBone' };
 const DROP_SURE = { gumu: 1, shanjun: 1 };
 const FOREST_Z = { forestEdge: 1, forestW: 1, forestDeep: 1, shrineWood: 1, den: 1 };
@@ -29228,6 +29239,7 @@ function has(id) { return ST.bag[id] | 0; }
 function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; ST.bag[id] = has(id) + n; save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id]; }
 function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) { delete ST.bag[id]; dropGear(id); } save(); XX.emit('bagChanged', id, has(id)); return true; }
 let gxN = 0;
+if (XX.gearGen) for (const e of XX.gearGen.EL_IDS) ITEMS['mt_jp_' + e] = { name: XX.gearGen.ELS[e].n + '靈精魄', kind: 'mat', sell: 18, desc: '煉器：注靈之用，可為玄品以上的裝備新增或更換「' + XX.gearGen.ELS[e].n + '」屬性。拆解該屬性裝備可得' };
 function regGear(uid, spec) {
 const GG = XX.gearGen; if (!GG || !isObj(spec)) return false;
 const it = GG.make(spec); if (!it) return false;
@@ -29242,6 +29254,13 @@ ST.gx[uid] = spec;
 if (ITEMS[uid].heir) ST.heir[spec.cat + '.' + spec.b] = 1;
 give(uid, 1);
 return uid;
+}
+function regenGear(uid) {
+const spec = ST && ST.gx && ST.gx[uid]; if (!spec || !regGear(uid, spec)) return false;
+if (ITEMS[uid].heir) ST.heir[spec.cat + '.' + spec.b] = 1;
+save(); recalc(); XX.emit('bagChanged', uid, has(uid));
+for (const sl in ST.gear) if (ST.gear[sl] && ST.gear[sl].id === uid) XX.emit('equipChanged', 'town.' + sl, uid);
+return true;
 }
 function dropGear(id) {
 if (!ST || !ST.gx || !ST.gx[id]) return;
@@ -29259,6 +29278,7 @@ if (it.kind === 'gear') return it.slot === 'robe' ? 'robe' : it.slot === 'offhan
 return null;
 }
 function craftScale(id) {
+if (ITEMS[id] && ITEMS[id].gen) return { up: 0, qMult: 1, mult: 1, legacyUp: 0 };
 const cm = XX.craft && XX.craft.gearMeta ? XX.craft.gearMeta(id) : null;
 const legacyUp = (id === 'eq_wp_01' && ST && ST.up) ? (ST.up.eq_wp_01 | 0) : 0;
 const up = cm ? Math.max(cm.up | 0, legacyUp) : legacyUp;
@@ -30023,7 +30043,7 @@ return d;
 wu(msg) {
 const d = base('wu', msg || '乾糧、淬火石都有，也收你從林子裡帶回來的東西。'), dc = deliverCh('wu', t => D.wu(t)); if (dc) d.choices.push(dc);
 const back = t => D.wu(t);
-d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
+d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), buyCh('mt_sand', PRICE.mt_sand, back), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
 { head: '賣', items: sellCols('wu', back, (k, it) => it.kind === 'mat' && k !== 'antiqueCoin' && k !== 'oldCoin'), none: '沒有可賣的山貨' }];
 addTaskChoices(d, 'wu', back);
 if (has('eq_rb_01') && !(ST.gear.robe && ST.gear.robe.id === 'eq_rb_01')) d.choices.push(ch('換上粗布勁裝', () => { equip('robe', 'eq_rb_01'); return D.wu('合身！像個走江湖的了。（氣血 +90、外防 +14）'); }, { pri: true }));
@@ -30283,6 +30303,7 @@ begin, openBag, ferry, startDrill, drill: () => ({ on: DR.on, ok: DR.ok, seq: DR
 crateMobs: () => CM.slice(), board: () => { try { XX.ui.talk(boardDialog()); return true; } catch (e) { return false; } },
 prop: id => { const A = PROPS[id]; if (!A) return false; XX.emit('townTalk', id); A.act(); syncProps(); return true; },
 load: loadState, save, bindAll, source: () => regSrc, refreshMarkers: () => { mkT = -1; }, iname, gear: () => ST.gear,
+gearSpec: uid => (ST && ST.gx ? ST.gx[uid] || null : null), regenGear, worn: id => { for (const sl in ST.gear) if (ST.gear[sl] && ST.gear[sl].id === id) return sl; return null; },
 tasks: TASKS, takeTask, handTask, lessons: LESSONS, startLesson, lesson: () => ({ on: LS.on, n: LS.n, left: LS.left, m: LQE.m, r: LQE.r }), lessonsDone,
 gatherNodes: () => GNODES, startGather, gathering: () => !!GA.node, lightMoxa, moxa: () => ({ on: MOXA.on, flee: MOXA.flee }), newDay,
 pick(text) {
@@ -30473,14 +30494,15 @@ if (sel && sel.slot) {
 const all = LEFT.concat(RIGHT), row = all.find(r => r[0] === sel.slot), id = equippedId(sel.slot), it = id && ITEMS[id];
 if (it) {
 h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + '<br>' + esc(it.desc || '');
-if (GEAR_OF[sel.slot]) btn = '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
+if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
 } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
 else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
 } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
 const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
 const eq = gs && gear[gs] && gear[gs].id === id;
 h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + esc(it.desc || '');
-if (gs) btn = eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
+if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
+if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
 else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
 else if (it.kind === 'use') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">使用</button>';
 } else h = '點選裝備欄或物品查看詳情。';
@@ -30489,6 +30511,11 @@ return '<div class="tx">' + h + '</div>' + btn;
 }
 function act(v) {
 try {
+if (v === 'refine') {
+const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
+if (id && XX.craft && XX.craft.open) { close(); XX.craft.open('enhance', id); }
+return;
+}
 if (v === 'unequip') {
 let gs = sel && sel.slot ? GEAR_OF[sel.slot] : null;
 if (!gs && sel && sel.id) gs = TL.gearSlotOf(ITEMS[sel.id]);
@@ -34118,7 +34145,13 @@ toast('爐鼎進階成功：「' + next.name + '」（成功率 +' + next.rate +
 if (panelOpen) renderPanel();
 return { ok: true, furnace: next };
 }
+const genSpec = id => (TL && TL.items && TL.items[id] && TL.items[id].gen && TL.gearSpec) ? TL.gearSpec(id) : null;
 function gearMeta(id) {
+const gsp = genSpec(id);
+if (gsp) {
+const Q = (XX.gearGen && XX.gearGen.QUALS[gsp.q]) || { n: '', mult: 1 };
+return { qualTier: 0, qualLabel: Q.n, qualColor: ['#9aa3a0', '#cfd6dc', '#7de3a2', '#70c4ff', '#ffd86b', '#ff8aa3'][gsp.q] || '#cfd6dc', qualMult: Q.mult || 1, up: gsp.up | 0, gen: true };
+}
 const m = SC.gearMeta[id];
 const qt = m ? Math.max(0, Math.min(3, m.qualTier | 0)) : 0;
 const q = QUALITY_META[qt];
@@ -34154,10 +34187,12 @@ take(row.mat, row.qty);
 if (info.protect) take('it_27', 1);
 const rollVal = (opts && opts.forceRoll != null) ? opts.forceRoll : (Math.random() * 100);
 const success = rollVal < info.rate;
-const rec = SC.gearMeta[gearId] || { qualTier: 0, up: 0 };
+const gsp = genSpec(gearId);
+const rec = gsp || SC.gearMeta[gearId] || { qualTier: 0, up: 0 };
+const commit = () => { if (gsp) { gsp.up = rec.up; TL.regenGear(gearId); } else SC.gearMeta[gearId] = rec; };
 if (success) {
 rec.up = info.nextUp;
-SC.gearMeta[gearId] = rec;
+commit();
 saveState();
 const xpRes = addCraftXp('forging', 20 + info.nextUp * 12);
 if (TL && TL.recalc) TL.recalc();
@@ -34173,7 +34208,7 @@ if (row.down && !info.protect && rec.up > 0) {
 rec.up -= 1;
 dropped = true;
 }
-SC.gearMeta[gearId] = rec;
+commit();
 saveState();
 const xpRes = addCraftXp('forging', 10 + info.nextUp * 4);
 if (TL && TL.recalc) TL.recalc();
@@ -34195,7 +34230,7 @@ st.textContent =
 '#xxCraft.on{display:flex}' +
 '#xxCraft .cr-box{width:min(880px,94vw);max-height:86vh;background:linear-gradient(180deg,#1d2322,#141918);border:1px solid rgba(196,170,118,.45);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.6)}' +
 '#xxCraft .cr-hdr{padding:11px 16px;background:rgba(196,170,118,.1);border-bottom:1px solid rgba(196,170,118,.28);display:flex;align-items:center;justify-content:space-between;gap:12px}' +
-'#xxCraft .cr-tabs{display:flex;gap:8px}' +
+'#xxCraft .cr-tabs{display:flex;gap:6px;flex-wrap:wrap}#xxCraft .cr-hdr>div:first-child{flex-wrap:wrap}' +
 '#xxCraft .cr-tab{padding:5px 14px;border-radius:6px;border:1px solid rgba(196,170,118,.32);background:transparent;color:#d6ccb8;cursor:pointer;font-family:inherit;font-size:13px}' +
 '#xxCraft .cr-tab.on{background:rgba(196,170,118,.26);color:#fff6dc;border-color:#e2c683;font-weight:600}' +
 '#xxCraft .cr-x{background:none;border:1px solid rgba(255,255,255,.22);color:#e2dcd0;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px}' +
@@ -34214,7 +34249,11 @@ st.textContent =
 '#xxCraft .cr-btn:disabled{opacity:.42;cursor:not-allowed}' +
 '#xxCraft .cr-tag{font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.08)}' +
 '#xxCraft .cr-mats{margin:10px 0;padding:10px;border-radius:8px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}' +
-'#xxCraft .cr-ok{color:#8fe0a8}#xxCraft .cr-no{color:#f08a8a}';
+'#xxCraft .cr-ok{color:#8fe0a8}#xxCraft .cr-no{color:#f08a8a}' +
+'#xxCraft .cr-x{white-space:nowrap}' +
+'@media (max-width:640px){#xxCraft .cr-box{max-height:94vh;max-height:94dvh}#xxCraft .cr-hdr{padding:9px 10px}#xxCraft .cr-tab{padding:4px 10px}' +
+'#xxCraft .cr-body{grid-template-columns:1fr;grid-template-rows:auto 1fr;max-height:none;min-height:0;flex:1}' +
+'#xxCraft .cr-list{border-right:0;border-bottom:1px solid rgba(255,255,255,.1);max-height:24vh}#xxCraft .cr-det{padding:10px 12px}}';
 document.head.appendChild(st);
 panelEl = document.createElement('div');
 panelEl.id = 'xxCraft';
@@ -34225,7 +34264,12 @@ panelEl.innerHTML =
 '<div class="cr-tabs">' +
 '<button class="cr-tab" data-tab="alchemy">煉丹</button>' +
 '<button class="cr-tab" data-tab="forging">煉器</button>' +
-'<button class="cr-tab" data-tab="enhance">淬鍊強化</button>' +
+'<button class="cr-tab" data-tab="enhance">淬鍊</button>' +
+'<button class="cr-tab" data-tab="recast">重鑄</button>' +
+'<button class="cr-tab" data-tab="infuse">注靈</button>' +
+'<button class="cr-tab" data-tab="ascend">升階</button>' +
+'<button class="cr-tab" data-tab="spirit">開光</button>' +
+'<button class="cr-tab" data-tab="salvage">拆解</button>' +
 '</div></div>' +
 '<button class="cr-x" id="xxCraftClose">關閉 (L)</button>' +
 '</div>' +
@@ -34285,13 +34329,14 @@ el.querySelector('#xxCraftBar').innerHTML =
 '</div>';
 const listEl = el.querySelector('#xxCraftList');
 const detEl = el.querySelector('#xxCraftDet');
+if (XX.gearRefine && XX.gearRefine.tabs[curTab]) { curSel = XX.gearRefine.render(curTab, curSel, listEl, detEl); return; }
 if (curTab === 'enhance') {
 const gears = ownedGearIds();
 if (!curSel || gears.indexOf(curSel) < 0) curSel = gears[0] || null;
 listEl.innerHTML = gears.length ? gears.map(id => {
 const m = gearMeta(id);
 return '<div class="cr-item' + (id === curSel ? ' on' : '') + '" data-sel="' + esc(id) + '">' +
-'<span><span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ' + esc(iname(id)) + '</span>' +
+'<span>' + (m.gen ? '' : '<span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ') + esc(iname(id).replace(/ \+\d+$/, '')) + '</span>' +
 '<span class="cr-tag">+' + m.up + '</span></div>';
 }).join('') : '<div style="padding:16px;color:#9aa3a0">行囊中尚無可淬鍊的武器、法袍或副手，請先於「煉器」鍛造。</div>';
 if (!curSel) { detEl.innerHTML = '<div style="color:#9aa3a0">選擇一件裝備以進行淬鍊強化（+1～+15）。</div>'; return; }
@@ -34299,7 +34344,7 @@ const m = gearMeta(curSel);
 const info = calcEnhance(curSel, { protect: curEnhProtect });
 const it = TL.items[curSel];
 let html = '<div style="display:flex;justify-content:space-between;align-items:center">' +
-'<h3 style="margin:0;color:' + m.qualColor + '">[' + m.qualLabel + '] ' + esc(iname(curSel)) + ' +' + m.up + '</h3>' +
+'<h3 style="margin:0;color:' + m.qualColor + '">' + (m.gen ? '' : '[' + m.qualLabel + '] ') + esc(iname(curSel).replace(/ \+\d+$/, '')) + ' +' + m.up + '</h3>' +
 '<button class="cr-btn" id="xxCraftEquip">穿戴裝備</button></div>' +
 '<div style="color:#bfc7c2;margin-top:4px">' + esc(it.desc || '') + '</div>' +
 '<div style="margin-top:6px">品質倍率：<b>' + m.qualMult.toFixed(2) + '×</b>　強化倍率：<b>' + (1 + m.up * 0.08).toFixed(2) + '×</b></div>';
@@ -34364,8 +34409,9 @@ return '<div>・' + esc(iname(id)) + '：<span class="' + (cur >= qty ? 'cr-ok' 
 (!afford.ok ? '<span class="cr-no" style="font-size:12px">' + esc(afford.reason) + '</span>' : '<span style="font-size:12px;color:#9ef0a8">材料齊全，可立即煉製</span>') +
 '</div>';
 }
-function openPanel(tab) {
-if (tab === 'alchemy' || tab === 'forging' || tab === 'enhance') curTab = tab;
+function openPanel(tab, sel) {
+if (tab === 'alchemy' || tab === 'forging' || tab === 'enhance' || (XX.gearRefine && XX.gearRefine.tabs[tab])) curTab = tab;
+if (sel) curSel = sel;
 const el = ensurePanel();
 if (!el) return false;
 panelOpen = true;
@@ -34445,6 +34491,7 @@ open: openPanel,
 close: closePanel,
 toggle: togglePanel,
 isOpen: () => panelOpen,
+refresh: () => { if (panelOpen) renderPanel(); },
 load: loadState,
 save: saveState,
 resetForTest: () => { SC = DEF_STATE(); saveState(); if (TL && TL.recalc) TL.recalc(); if (panelOpen) renderPanel(); return SC; }
@@ -34452,6 +34499,246 @@ resetForTest: () => { SC = DEF_STATE(); saveState(); if (TL && TL.recalc) TL.rec
 
 })()}catch(e){console.error('[XX load] 92-craft-alchemy.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'92-craft-alchemy.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 92-craft-alchemy.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/92-craft-alchemy.js
+</script>
+<script data-xx="93-gear-refine.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX) return;
+const TL = XX.townLife, GG = XX.gearGen, C = XX.combat;
+if (!TL || !GG || !TL.gearSpec) return;
+const ITEMS = TL.items, PL = XX.player;
+const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const stones = () => (PL ? PL.stones | 0 : 0);
+const addStones = n => { try { if (C && C.addStones) C.addStones(n); else PL.stones = Math.max(0, (PL.stones | 0) + n); } catch (e) { } };
+const has = id => TL.has(id), iname = id => TL.iname(id);
+const xpForge = n => { try { if (XX.craft && XX.craft.addXp) XX.craft.addXp('forging', n); } catch (e) { } };
+const forgeFx = (lv, ok) => { try { if (XX.xvfx && XX.xvfx.forgeFx) XX.xvfx.forgeFx(XX.body || null, lv, ok); } catch (e) { } };
+const refresh = () => { try { XX.craft && XX.craft.refresh && XX.craft.refresh(); } catch (e) { } };
+const NG = GG.GRADES.length;
+const ASCEND = [null,
+{ mats: [['tr_18', 2]], stones: 120 },
+{ mats: [['tr_19', 2], ['tr_20', 1]], stones: 320 },
+{ mats: [['tr_24', 2], ['tr_23', 1]], stones: 750 },
+{ mats: [['tr_25', 2], ['tr_47', 1]], stones: 1600 }
+];
+const SOUL_EXCHANGE = 120;
+const cost = {
+recast: sp => ({ mats: [['mt_sand', 1 + sp.g + Math.max(0, sp.af.length - 1)]], stones: 20 * (sp.g + 1) }),
+infuse: (sp, el) => ({ mats: [['mt_jp_' + el, 1 + sp.g]], stones: 60 * (sp.g + 1) }),
+ascend: sp => ASCEND[sp.g + 1] || null,
+spirit: () => ({ mats: [['mt_spirit', 1]], stones: 0, exp: Math.round(((C && C.expToNext) ? C.expToNext(PL.lv) : 200) * .25) })
+};
+function canPay(c) {
+if (!c) return '無法進行';
+for (const [id, n] of c.mats) if (has(id) < n) return '缺少' + iname(id) + '（' + has(id) + '/' + n + '）';
+if (stones() < (c.stones | 0)) return '靈石不足（需 ' + c.stones + '）';
+if (c.exp && (PL.exp | 0) < c.exp) return '修為不足（需 ' + c.exp + '，現有 ' + Math.floor(PL.exp) + '）';
+return '';
+}
+function pay(c) { for (const [id, n] of c.mats) TL.take(id, n); if (c.stones) addStones(-c.stones); if (c.exp) PL.exp = Math.max(0, PL.exp - c.exp); }
+const specOf = uid => (ITEMS[uid] && ITEMS[uid].gen ? TL.gearSpec(uid) : null);
+const affKey = i => GG.AFFIXES[i][1] + ':' + Object.keys(GG.AFFIXES[i][2])[0];
+function guard(uid) {
+const sp = specOf(uid);
+if (!sp || !has(uid)) { toast('行囊中沒有這件裝備。'); return null; }
+return sp;
+}
+function recast(uid, idx) {
+const sp = guard(uid); if (!sp) return { ok: false, reason: 'missing' };
+if (ITEMS[uid].heir) { toast('傳世器的詞綴天生而成，不可重鑄。'); return { ok: false, reason: 'heir' }; }
+idx = idx | 0;
+if (!sp.af.length || idx < 0 || idx >= sp.af.length) { toast('這件裝備沒有可重鑄的詞綴。'); return { ok: false, reason: 'none' }; }
+const c = cost.recast(sp), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
+const keep = sp.af.filter((a, i) => i !== idx);
+const pool = GG.AFFIXES.map((a, i) => i).filter(i => i !== sp.af[idx] && !keep.includes(i) && (GG.AFFIXES[i][1] !== 'leg' || sp.g >= 3) && !keep.some(j => affKey(j) === affKey(i)));
+if (!pool.length) { toast('沒有其他詞綴可抽。'); return { ok: false, reason: 'pool' }; }
+pay(c);
+const old = sp.af[idx], nw = pool[Math.floor(Math.random() * pool.length)];
+sp.af[idx] = nw; TL.regenGear(uid); xpForge(12 + sp.g * 6); forgeFx(1 + Math.min(3, sp.g), true);
+toast('重鑄成功：「' + GG.AFFIXES[old][0] + '」→「' + GG.AFFIXES[nw][0] + '」');
+refresh(); return { ok: true, from: old, to: nw };
+}
+function infuse(uid, slot, el) {
+const sp = guard(uid); if (!sp) return { ok: false, reason: 'missing' };
+if (sp.g < 2) { toast('玄品以上的裝備才承受得住注靈。'); return { ok: false, reason: 'grade' }; }
+if (!GG.ELS[el]) return { ok: false, reason: 'el' };
+slot = Math.max(0, Math.min(1, slot | 0));
+if (slot > sp.els.length) slot = sp.els.length;
+const other = sp.els[slot === 0 ? 1 : 0];
+if (sp.els[slot] === el || other === el) { toast('已經是' + GG.ELS[el].n + '屬性。'); return { ok: false, reason: 'same' }; }
+const c = cost.infuse(sp, el), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
+pay(c);
+const before = sp.els.map(e => GG.ELS[e].n).join('') || '無';
+sp.els[slot] = el; sp.els = sp.els.filter(Boolean).slice(0, 2);
+TL.regenGear(uid); xpForge(18 + sp.g * 8); forgeFx(2 + Math.min(2, sp.g - 1), true);
+toast('注靈成功：［' + before + '］→［' + sp.els.map(e => GG.ELS[e].n).join('') + '］');
+refresh(); return { ok: true, els: sp.els.slice() };
+}
+function ascend(uid) {
+const sp = guard(uid); if (!sp) return { ok: false, reason: 'missing' };
+if (sp.g >= NG - 1) { toast('已是天品，無可再升。'); return { ok: false, reason: 'max' }; }
+const c = cost.ascend(sp), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
+pay(c);
+sp.g += 1; sp.up = Math.max(0, (sp.up | 0) - 3);
+TL.regenGear(uid); xpForge(40 + sp.g * 25); forgeFx(Math.min(4, sp.g + 1), true);
+try { if (sp.g >= 3 && XX.atmo && XX.atmo.flash) XX.atmo.flash(.35); } catch (e) { }
+toast('升階成功！' + ITEMS[uid].name);
+refresh(); return { ok: true, g: sp.g, up: sp.up };
+}
+function awaken(uid) {
+const sp = guard(uid); if (!sp) return { ok: false, reason: 'missing' };
+if (sp.sp) { toast('此器已有器靈「' + sp.sp.n + '」。'); return { ok: false, reason: 'has' }; }
+if ((sp.up | 0) < 10) { toast('淬鍊到 +10 才能開光。'); return { ok: false, reason: 'up' }; }
+const c = cost.spirit(sp), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
+pay(c);
+const R = GG.rng((sp.seed ^ 0x5bd1e995) >>> 0);
+sp.sp = { n: GG.SPIRIT_NAMES[Math.floor(R() * GG.SPIRIT_NAMES.length)], k: Math.floor(R() * GG.SPIRITS.length), lv: 1, xp: 0 };
+TL.regenGear(uid); xpForge(80); forgeFx(4, true);
+try { if (XX.atmo && XX.atmo.flash) XX.atmo.flash(.4); } catch (e) { }
+const S = ITEMS[uid].spirit;
+toast('開光成功！器靈「' + S.n + '」甦醒（' + S.label + '）');
+refresh(); return { ok: true, spirit: S };
+}
+function salvageGain(sp) {
+const out = [['mt_sand', 1 + sp.g + (sp.q >= 3 ? 1 : 0)], ['mt_soul', Math.round((sp.g + 1) * (2 + sp.q))]];
+for (const e of sp.els) out.push(['mt_jp_' + e, 1 + Math.floor(sp.g / 2)]);
+if (sp.g >= 2 && (sp.up | 0) >= 7) out.push(['it_25', 2]);
+if (sp.g >= 3) out.push(['mt_spirit', 1]);
+return out;
+}
+function salvage(uid) {
+const sp = guard(uid); if (!sp) return { ok: false, reason: 'missing' };
+if (TL.worn(uid)) { toast('先卸下再拆解。'); return { ok: false, reason: 'worn' }; }
+if (ITEMS[uid].heir) { toast('傳世器每份存檔只有一件，不可拆解。'); return { ok: false, reason: 'heir' }; }
+const gain = salvageGain(sp), name = ITEMS[uid].name;
+TL.take(uid, 1);
+for (const [id, n] of gain) TL.give(id, n);
+xpForge(6 + sp.g * 4); forgeFx(1, false);
+toast('拆解了 ' + name + '：' + gain.map(([id, n]) => iname(id) + '×' + n).join('、'));
+refresh(); return { ok: true, gain };
+}
+function exchange() {
+if (has('mt_soul') < SOUL_EXCHANGE) { toast('器魂不足（' + has('mt_soul') + '/' + SOUL_EXCHANGE + '）'); return { ok: false, reason: 'soul' }; }
+TL.take('mt_soul', SOUL_EXCHANGE);
+const uid = TL.giveGear({ source: 'tribulation', heir: true });
+if (!uid) { TL.give('mt_soul', SOUL_EXCHANGE); return { ok: false, reason: 'gen' }; }
+forgeFx(4, true); toast('器魂凝聚成形：' + ITEMS[uid].name);
+refresh(); return { ok: true, uid };
+}
+XX.on('enemyKilled', e => {
+if (!e || e.dummy) return;
+const g = TL.gear ? TL.gear() : null; if (!g) return;
+const gain = e.boss ? 10 : e.elite ? 3 : 1;
+for (const sl in g) {
+const id = g[sl] && g[sl].id, sp = id && specOf(id);
+if (!sp || !sp.sp || sp.sp.lv >= GG.SPIRIT_MAX) continue;
+sp.sp.xp = (sp.sp.xp | 0) + gain;
+if (sp.sp.xp >= sp.sp.lv * 25) { sp.sp.xp -= sp.sp.lv * 25; sp.sp.lv++; TL.regenGear(id); toast('器靈「' + sp.sp.n + '」成長至 Lv' + sp.sp.lv); }
+}
+try {
+if (e.boss) { TL.give('mt_sand', 2); if (Math.random() < .3) { TL.give('mt_spirit', 1); toast('獲得器靈石'); } }
+else if (e.elite) { if (Math.random() < .15) TL.give('mt_sand', 1); }
+else if (Math.random() < .015) TL.give('mt_jp_' + GG.EL_IDS[Math.floor(Math.random() * GG.EL_IDS.length)], 1);
+} catch (er) { }
+});
+const TABS = { recast: '重鑄', infuse: '注靈', ascend: '升階', spirit: '開光', salvage: '拆解' };
+const HINT = {
+recast: '選一條詞綴重抽，其他詞綴保持不變。傳世器不可重鑄。',
+infuse: '玄品以上可注靈：新增第二屬性，或更換其中一個屬性。需要對應的五行精魄。',
+ascend: '品階 +1（天品為上限），詞綴與屬性保留，淬鍊等級 −3。',
+spirit: '淬鍊到 +10 的裝備可開光，喚醒一個有名字的器靈。器靈隨穿戴擊殺成長（最高 Lv10），刀光多一道飄帶。',
+salvage: '拆解換回洗煉砂、精魄與器魂；玄品以上另得器靈石。穿著中與傳世器不可拆解。'
+};
+let pick = { aff: 0, slot: 0, el: 'fire' };
+function listGen(tab) {
+const out = [];
+const bag = TL.state && TL.state.bag ? TL.state.bag : {};
+for (const id in bag) {
+const it = ITEMS[id]; if (!it || !it.gen || !has(id)) continue;
+if (tab === 'infuse' && it.grade < 2) continue;
+if (tab === 'ascend' && it.grade >= NG - 1) continue;
+if (tab === 'spirit' && it.spirit) continue;
+if (tab === 'salvage' && (it.heir || TL.worn(id))) continue;
+if (tab === 'recast' && (it.heir || !it.af.length)) continue;
+out.push(id);
+}
+out.sort((a, b) => ITEMS[b].grade - ITEMS[a].grade || (ITEMS[a].name < ITEMS[b].name ? -1 : 1));
+return out;
+}
+const gcol = g => (GG.GRADES[g] && GG.GRADES[g].col) || '#cfd6dc';
+const costHTML = c => {
+if (!c) return '';
+const rows = c.mats.map(([id, n]) => '<div>・' + esc(iname(id)) + '：<span class="' + (has(id) >= n ? 'cr-ok' : 'cr-no') + '">' + has(id) + ' / ' + n + '</span></div>');
+if (c.stones) rows.push('<div>・靈石：<span class="' + (stones() >= c.stones ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + c.stones + '</span></div>');
+if (c.exp) rows.push('<div>・修為：<span class="' + ((PL.exp | 0) >= c.exp ? 'cr-ok' : 'cr-no') + '">' + Math.floor(PL.exp) + ' / ' + c.exp + '</span></div>');
+return '<div class="cr-mats"><div><b>消耗</b></div>' + rows.join('') + '</div>';
+};
+const btn = (act, label, why, extra) => '<button class="cr-btn" data-gr="' + act + '"' + (extra || '') + (why ? ' disabled title="' + esc(why) + '"' : '') + '>' + label + '</button>' + (why ? ' <span class="cr-no" style="font-size:12px">' + esc(why) + '</span>' : '');
+const chip = (attr, v, on, label, col) => '<button class="cr-tab' + (on ? ' on' : '') + '" data-gr="' + attr + '" data-v="' + v + '"' + (col ? ' style="border-color:' + col + '"' : '') + '>' + label + '</button>';
+function render(tab, sel, listEl, detEl) {
+const ids = listGen(tab);
+if (!sel || ids.indexOf(sel) < 0) { sel = ids[0] || null; pick.aff = 0; pick.slot = 0; }
+listEl.innerHTML = ids.length ? ids.map(id => {
+const it = ITEMS[id];
+return '<div class="cr-item' + (id === sel ? ' on' : '') + '" data-sel="' + esc(id) + '"><span style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</span>' +
+(TL.worn(id) ? '<span class="cr-tag">穿戴中</span>' : '') + '</div>';
+}).join('') : '<div style="padding:16px;color:#9aa3a0">沒有可' + TABS[tab] + '的裝備。' + (tab === 'infuse' ? '（需玄品以上）' : tab === 'spirit' ? '（需未開光的生成裝備）' : '') + '</div>';
+let h = '<div style="color:#bfc7c2;font-size:12px;margin-bottom:8px">' + HINT[tab] + '</div>';
+if (tab === 'salvage') {
+h += '<div class="cr-mats"><b>器魂兌換</b>：器魂 <span class="' + (has('mt_soul') >= SOUL_EXCHANGE ? 'cr-ok' : 'cr-no') + '">' + has('mt_soul') + ' / ' + SOUL_EXCHANGE + '</span>　→ 一件傳世器（已集齊時為地品以上神兵）<br>' +
+btn('exchange', '兌換', has('mt_soul') >= SOUL_EXCHANGE ? '' : '器魂不足') + '</div>';
+}
+if (!sel) { detEl.innerHTML = h; return sel; }
+const it = ITEMS[sel], sp = specOf(sel);
+h += '<h3 style="margin:0 0 4px;color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div style="color:#bfc7c2">' + esc(it.desc) + '</div>';
+if (tab === 'recast') {
+if (pick.aff >= sp.af.length) pick.aff = 0;
+h += '<div style="margin-top:8px">選擇要重抽的詞綴（其餘鎖定）：</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
+sp.af.map((a, i) => chip('aff', i, i === pick.aff, esc(GG.AFFIXES[a][0]) + (i === pick.aff ? '　↻' : '　🔒'))).join('') + '</div>';
+const c = cost.recast(sp); h += costHTML(c) + btn('recast', '重鑄', canPay(c));
+} else if (tab === 'infuse') {
+const n = sp.els.length;
+if (pick.slot > n || pick.slot > 1) pick.slot = Math.min(n, 1);
+h += '<div style="margin-top:8px">目前屬性：' + (n ? sp.els.map(e => '<b style="color:' + GG.ELS[e].col + '">' + GG.ELS[e].n + '</b>').join('・') : '無') + '</div>' +
+'<div style="margin-top:6px">位置：</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
+(n >= 1 ? chip('slot', 0, pick.slot === 0, '更換 ' + GG.ELS[sp.els[0]].n) : '') +
+(n >= 2 ? chip('slot', 1, pick.slot === 1, '更換 ' + GG.ELS[sp.els[1]].n) : chip('slot', n, pick.slot === n, n ? '新增第二屬性' : '新增屬性')) + '</div>' +
+'<div style="margin-top:6px">注入：</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
+GG.EL_IDS.map(e => chip('el', e, pick.el === e, GG.ELS[e].n + '<small> ' + has('mt_jp_' + e) + '</small>', GG.ELS[e].col)).join('') + '</div>';
+const c = cost.infuse(sp, pick.el), same = sp.els.includes(pick.el) ? '已有此屬性' : '';
+h += costHTML(c) + btn('infuse', '注靈', same || canPay(c));
+} else if (tab === 'ascend') {
+const c = cost.ascend(sp), g2 = GG.GRADES[sp.g + 1];
+h += '<div style="margin-top:8px">升階後：<b style="color:' + gcol(sp.g + 1) + '">' + g2.n + '</b>（數值倍率 ×' + GG.GRADES[sp.g].mult + ' → ×' + g2.mult + '）　淬鍊 +' + (sp.up | 0) + ' → +' + Math.max(0, (sp.up | 0) - 3) + '</div>';
+h += costHTML(c) + btn('ascend', '升階', canPay(c));
+} else if (tab === 'spirit') {
+const c = cost.spirit(sp), need = (sp.up | 0) < 10 ? '需淬鍊到 +10（目前 +' + (sp.up | 0) + '）' : '';
+h += '<div style="margin-top:8px">器靈的名字與被動在開光時由此器的命數決定。被動：' + GG.SPIRITS.map(s => s[0]).join('・') + ' 其一。</div>';
+h += costHTML(c) + btn('spirit', '開光', need || canPay(c));
+} else if (tab === 'salvage') {
+h += '<div class="cr-mats"><b>可得</b>' + salvageGain(sp).map(([id, n]) => '<div>・' + esc(iname(id)) + ' ×' + n + '</div>').join('') + '</div>' + btn('salvage', '拆解', '');
+}
+detEl.innerHTML = h;
+return sel;
+}
+let lastSel = null;
+const selNow = () => { const o = document.querySelector('#xxCraft .cr-item.on[data-sel]'); return o ? o.dataset.sel : lastSel; };
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+const b = e.target.closest && e.target.closest('#xxCraft [data-gr]'); if (!b || b.disabled) return;
+const a = b.dataset.gr, v = b.dataset.v, id = selNow(); lastSel = id;
+if (a === 'aff') pick.aff = +v | 0;
+else if (a === 'slot') pick.slot = +v | 0;
+else if (a === 'el') pick.el = v;
+else if (a === 'recast') recast(id, pick.aff);
+else if (a === 'infuse') infuse(id, pick.slot, pick.el);
+else if (a === 'ascend') ascend(id);
+else if (a === 'spirit') awaken(id);
+else if (a === 'salvage') salvage(id);
+else if (a === 'exchange') exchange();
+refresh();
+});
+XX.gearRefine = { tabs: TABS, render, recast, infuse, ascend, awaken, salvage, exchange, cost, salvageGain, SOUL_EXCHANGE };
+
+})()}catch(e){console.error('[XX load] 93-gear-refine.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'93-gear-refine.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 93-gear-refine.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/93-gear-refine.js
 </script>
 <script data-xx="93-multiplayer.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX) return;
 const toast = m => { try { XX.ui.toast(m); } catch (e) { } };

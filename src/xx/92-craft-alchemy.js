@@ -418,7 +418,14 @@ function upgradeFurnace(type) {
   return { ok: true, furnace: next };
 }
 
+// [equip v4] generated gear (84-gear-gen) keeps its +N and quality in its own spec (town.gx), not in SC.gearMeta
+const genSpec = id => (TL && TL.items && TL.items[id] && TL.items[id].gen && TL.gearSpec) ? TL.gearSpec(id) : null;
 function gearMeta(id) {
+  const gsp = genSpec(id);
+  if (gsp) {
+    const Q = (XX.gearGen && XX.gearGen.QUALS[gsp.q]) || { n: '', mult: 1 };
+    return { qualTier: 0, qualLabel: Q.n, qualColor: ['#9aa3a0', '#cfd6dc', '#7de3a2', '#70c4ff', '#ffd86b', '#ff8aa3'][gsp.q] || '#cfd6dc', qualMult: Q.mult || 1, up: gsp.up | 0, gen: true };
+  }
   const m = SC.gearMeta[id];
   const qt = m ? Math.max(0, Math.min(3, m.qualTier | 0)) : 0;
   const q = QUALITY_META[qt];
@@ -458,11 +465,13 @@ function enhanceGear(gearId, opts) {
 
   const rollVal = (opts && opts.forceRoll != null) ? opts.forceRoll : (Math.random() * 100);
   const success = rollVal < info.rate;
-  const rec = SC.gearMeta[gearId] || { qualTier: 0, up: 0 };
+  const gsp = genSpec(gearId);
+  const rec = gsp || SC.gearMeta[gearId] || { qualTier: 0, up: 0 };
+  const commit = () => { if (gsp) { gsp.up = rec.up; TL.regenGear(gearId); } else SC.gearMeta[gearId] = rec; };
 
   if (success) {
     rec.up = info.nextUp;
-    SC.gearMeta[gearId] = rec;
+    commit();
     saveState();
     const xpRes = addCraftXp('forging', 20 + info.nextUp * 12);
     if (TL && TL.recalc) TL.recalc();
@@ -479,7 +488,7 @@ function enhanceGear(gearId, opts) {
     rec.up -= 1;
     dropped = true;
   }
-  SC.gearMeta[gearId] = rec;
+  commit();
   saveState();
   const xpRes = addCraftXp('forging', 10 + info.nextUp * 4);
   if (TL && TL.recalc) TL.recalc();
@@ -508,7 +517,7 @@ function ensurePanel() {
     '#xxCraft.on{display:flex}' +
     '#xxCraft .cr-box{width:min(880px,94vw);max-height:86vh;background:linear-gradient(180deg,#1d2322,#141918);border:1px solid rgba(196,170,118,.45);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.6)}' +
     '#xxCraft .cr-hdr{padding:11px 16px;background:rgba(196,170,118,.1);border-bottom:1px solid rgba(196,170,118,.28);display:flex;align-items:center;justify-content:space-between;gap:12px}' +
-    '#xxCraft .cr-tabs{display:flex;gap:8px}' +
+    '#xxCraft .cr-tabs{display:flex;gap:6px;flex-wrap:wrap}#xxCraft .cr-hdr>div:first-child{flex-wrap:wrap}' +
     '#xxCraft .cr-tab{padding:5px 14px;border-radius:6px;border:1px solid rgba(196,170,118,.32);background:transparent;color:#d6ccb8;cursor:pointer;font-family:inherit;font-size:13px}' +
     '#xxCraft .cr-tab.on{background:rgba(196,170,118,.26);color:#fff6dc;border-color:#e2c683;font-weight:600}' +
     '#xxCraft .cr-x{background:none;border:1px solid rgba(255,255,255,.22);color:#e2dcd0;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px}' +
@@ -527,7 +536,12 @@ function ensurePanel() {
     '#xxCraft .cr-btn:disabled{opacity:.42;cursor:not-allowed}' +
     '#xxCraft .cr-tag{font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.08)}' +
     '#xxCraft .cr-mats{margin:10px 0;padding:10px;border-radius:8px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}' +
-    '#xxCraft .cr-ok{color:#8fe0a8}#xxCraft .cr-no{color:#f08a8a}';
+    '#xxCraft .cr-ok{color:#8fe0a8}#xxCraft .cr-no{color:#f08a8a}' +
+    '#xxCraft .cr-x{white-space:nowrap}' +
+    // [equip v4] phones: list above details instead of two cramped columns
+    '@media (max-width:640px){#xxCraft .cr-box{max-height:94vh;max-height:94dvh}#xxCraft .cr-hdr{padding:9px 10px}#xxCraft .cr-tab{padding:4px 10px}' +
+    '#xxCraft .cr-body{grid-template-columns:1fr;grid-template-rows:auto 1fr;max-height:none;min-height:0;flex:1}' +
+    '#xxCraft .cr-list{border-right:0;border-bottom:1px solid rgba(255,255,255,.1);max-height:24vh}#xxCraft .cr-det{padding:10px 12px}}';
   document.head.appendChild(st);
 
   panelEl = document.createElement('div');
@@ -539,7 +553,12 @@ function ensurePanel() {
         '<div class="cr-tabs">' +
           '<button class="cr-tab" data-tab="alchemy">煉丹</button>' +
           '<button class="cr-tab" data-tab="forging">煉器</button>' +
-          '<button class="cr-tab" data-tab="enhance">淬鍊強化</button>' +
+          '<button class="cr-tab" data-tab="enhance">淬鍊</button>' +
+          '<button class="cr-tab" data-tab="recast">重鑄</button>' +
+          '<button class="cr-tab" data-tab="infuse">注靈</button>' +
+          '<button class="cr-tab" data-tab="ascend">升階</button>' +
+          '<button class="cr-tab" data-tab="spirit">開光</button>' +
+          '<button class="cr-tab" data-tab="salvage">拆解</button>' +
         '</div></div>' +
         '<button class="cr-x" id="xxCraftClose">關閉 (L)</button>' +
       '</div>' +
@@ -605,6 +624,8 @@ function renderPanel() {
 
   const listEl = el.querySelector('#xxCraftList');
   const detEl = el.querySelector('#xxCraftDet');
+  // [equip v4] 重鑄／注靈／升階／開光／拆解 tabs live in 93-gear-refine
+  if (XX.gearRefine && XX.gearRefine.tabs[curTab]) { curSel = XX.gearRefine.render(curTab, curSel, listEl, detEl); return; }
 
   if (curTab === 'enhance') {
     const gears = ownedGearIds();
@@ -612,7 +633,7 @@ function renderPanel() {
     listEl.innerHTML = gears.length ? gears.map(id => {
       const m = gearMeta(id);
       return '<div class="cr-item' + (id === curSel ? ' on' : '') + '" data-sel="' + esc(id) + '">' +
-        '<span><span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ' + esc(iname(id)) + '</span>' +
+        '<span>' + (m.gen ? '' : '<span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ') + esc(iname(id).replace(/ \+\d+$/, '')) + '</span>' +
         '<span class="cr-tag">+' + m.up + '</span></div>';
     }).join('') : '<div style="padding:16px;color:#9aa3a0">行囊中尚無可淬鍊的武器、法袍或副手，請先於「煉器」鍛造。</div>';
 
@@ -621,7 +642,7 @@ function renderPanel() {
     const info = calcEnhance(curSel, { protect: curEnhProtect });
     const it = TL.items[curSel];
     let html = '<div style="display:flex;justify-content:space-between;align-items:center">' +
-      '<h3 style="margin:0;color:' + m.qualColor + '">[' + m.qualLabel + '] ' + esc(iname(curSel)) + ' +' + m.up + '</h3>' +
+      '<h3 style="margin:0;color:' + m.qualColor + '">' + (m.gen ? '' : '[' + m.qualLabel + '] ') + esc(iname(curSel).replace(/ \+\d+$/, '')) + ' +' + m.up + '</h3>' +
       '<button class="cr-btn" id="xxCraftEquip">穿戴裝備</button></div>' +
       '<div style="color:#bfc7c2;margin-top:4px">' + esc(it.desc || '') + '</div>' +
       '<div style="margin-top:6px">品質倍率：<b>' + m.qualMult.toFixed(2) + '×</b>　強化倍率：<b>' + (1 + m.up * 0.08).toFixed(2) + '×</b></div>';
@@ -691,8 +712,9 @@ function renderPanel() {
     '</div>';
 }
 
-function openPanel(tab) {
-  if (tab === 'alchemy' || tab === 'forging' || tab === 'enhance') curTab = tab;
+function openPanel(tab, sel) {
+  if (tab === 'alchemy' || tab === 'forging' || tab === 'enhance' || (XX.gearRefine && XX.gearRefine.tabs[tab])) curTab = tab;
+  if (sel) curSel = sel;
   const el = ensurePanel();
   if (!el) return false;
   panelOpen = true;
@@ -778,6 +800,7 @@ XX.craft = {
   close: closePanel,
   toggle: togglePanel,
   isOpen: () => panelOpen,
+  refresh: () => { if (panelOpen) renderPanel(); },
   load: loadState,
   save: saveState,
   resetForTest: () => { SC = DEF_STATE(); saveState(); if (TL && TL.recalc) TL.recalc(); if (panelOpen) renderPanel(); return SC; }

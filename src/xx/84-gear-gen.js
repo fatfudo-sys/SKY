@@ -108,6 +108,8 @@ function make(spec) {
   const pk = els.length === 2 ? pairKind(els[0], els[1]) : '';
   for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w * .5) * (pk === 'sheng' ? 1.1 : 1)); }
   for (const i of it.af) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .15) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
+  // [equip v4] 開光：器靈 — a named spirit whose passive grows with its level (spec.sp = { n, k, lv, xp })
+  if (spec.sp && SPIRITS[spec.sp.k]) { const S = SPIRITS[spec.sp.k], lv = Math.max(1, Math.min(SPIRIT_MAX, spec.sp.lv | 0)); add(S[1], S[2] * lv); it.spirit = { n: spec.sp.n, label: S[0], lv, mod: S[1], val: fmt(S[2] * lv) }; }
   it.mods = mods;
   const elTag = els.length ? '［' + els.map(e => ELS[e].n).join('') + '］' : '';
   const prefix = B.heir ? '' : (it.af.length ? AFFIXES[it.af[0]][0] : '');
@@ -117,13 +119,17 @@ function make(spec) {
   const pn = els.length === 2 ? pairName(els[0], els[1]) : '';
   const affTx = it.af.map(i => AFFIXES[i] && AFFIXES[i][0].replace(/的$/, '')).filter(Boolean).join('・');
   const srcN = spec.src && SOURCES[spec.src] ? SOURCES[spec.src].name : '';
-  it.desc = G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (srcN ? '・得自' + srcN : '');
+  it.desc = (it.spirit ? '器靈「' + it.spirit.n + '」' + it.spirit.label + ' Lv' + it.spirit.lv + '・' : '') + G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (srcN ? '・得自' + srcN : '');
   it.sell = Math.round((12 + spec.g * spec.g * 40) * Q.mult);
   it.vfx = vfxTier(spec);
   it.color = els.length ? ELS[els[0]].col : '';
   it.color2 = els.length === 2 ? ELS[els[1]].col : '';
   return it;
 }
+// 器靈：[被動名, mod, 每級數值]；名字池
+const SPIRITS = [['劍魄', 'dmg', 1.2], ['護主', 'dr', .8], ['疾影', 'atkSpd', 1.2], ['吞靈', 'lifesteal', .5], ['破軍', 'pen', 1.2], ['凝神', 'cdr', .8], ['天眼', 'crit', .6], ['斷嶽', 'critDmg', 2.5], ['御風', 'move', 1], ['不壞', 'def', 1.5]];
+const SPIRIT_NAMES = ['青冥', '赤霄', '玄霜', '紫電', '白虹', '流光', '照影', '鎮岳', '驚鴻', '含章', '承影', '滄浪', '孤鴻', '龍淵', '太阿', '霜華', '星垂', '燭龍', '雲中君', '小白'];
+const SPIRIT_MAX = 10;
 // VFX 強度分數 I ＝ 品階權重 ＋ 品質權重 ＋ 強化 × 0.15 → L0–L5
 function vfxScore(spec) { return (GRADES[spec.g] || GRADES[0]).w + (QUALS[spec.q] || QUALS[1]).w + (spec.up | 0) * .15; }
 function vfxTier(spec) { const I = vfxScore(spec); return I >= 4.5 ? 5 : I >= 3.5 ? 4 : I >= 2.5 ? 3 : I >= 1.5 ? 2 : I >= .5 ? 1 : 0; }
@@ -138,6 +144,7 @@ const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts ||
 Object.assign(API, {
   roll, make, dropFor, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
+  SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }
 });
 XX.gearGen = API;
