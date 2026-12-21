@@ -27035,6 +27035,16 @@ function setSfx(on) { SET.sfx = !!on; try { S.sfx = !!on; } catch (e) { } saveSe
 const pfSet = k => { try { return !!(XX.playerFx && XX.playerFx.settings && XX.playerFx.settings[k]); } catch (e) { return false; } };
 const pfPut = (k, v) => { try { if (XX.playerFx && XX.playerFx.setSetting) XX.playerFx.setSetting(k, v); } catch (e) { XX.logErr('hud.pset', e); } };
 const ONOFF = [[true, '開'], [false, '關']];
+const DE = D.documentElement;
+const fsOk = () => !!(D.fullscreenEnabled || D.webkitFullscreenEnabled) && !!(DE.requestFullscreen || DE.webkitRequestFullscreen);
+const isFs = () => !!(D.fullscreenElement || D.webkitFullscreenElement);
+function goFs() {
+if (!fsOk() || isFs()) return;
+try { const r = DE.requestFullscreen ? DE.requestFullscreen({ navigationUI: 'hide' }) : DE.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => { }); } catch (e) { }
+}
+function exitFs() { if (!isFs()) return; try { const r = D.exitFullscreen ? D.exitFullscreen() : D.webkitExitFullscreen(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+function setFsPref(v) { SET.fullscreen = !!v; saveSet(); if (v) goFs(); else exitFs(); }
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(ev, () => { try { syncSegs(); } catch (e) { } });
 const tEl = h('div', null, '<div class="veil"></div><div class="name">' + vert('雲夢仙途') + '</div><div class="sub">' + vert('一劍凌雲海　千山入夢來') + '<span class="xh-seal">仙</span></div>' +
 '<div class="menu">' +
 '<div class="xh-modebox">' +
@@ -27044,7 +27054,7 @@ const tEl = h('div', null, '<div class="veil"></div><div class="name">' + vert('
 '<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 首次入服複製單機存檔</label>' +
 '</div>' +
 '</div>' +
-'<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div></div>' +
+'<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="q q3"><span>全屏</span></div></div>' +
 '<div class="ft">雲夢仙途・試煉卷</div>', D.body);
 tEl.id = 'xhTitle'; shield(tEl);
 const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl);
@@ -27054,6 +27064,7 @@ inp.addEventListener('keyup', e => e.stopPropagation());
 }
 mkSeg($('.q', tEl), QN, curQ, setQ);
 mkSeg($('.q2', tEl), FSN, curF, setF);
+if (fsOk()) mkSeg($('.q3', tEl), ONOFF, () => !!SET.fullscreen, setFsPref); else $('.q3', tEl).style.display = 'none';
 const hasSave = () => { try { const s = XX.save.get('player', null); if (s && s.lv >= 1 && (s.lv > 1 || s.exp > 0 || s.prog || (s.stones | 0) > 0 || Object.keys(s.learned || {}).length > 4)) return true;
 const rs = XX.save.get('realm', null); if (rs && rs.m && ((rs.m.lv | 0) > 1 || (rs.m.r | 0) > 0 || +rs.m.xp > 0 || rs.i)) return true;
 const hh = XX.save.get('hero', null); if (hh && hh.made === 'creator') return true;
@@ -27144,6 +27155,7 @@ return;
 }
 const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b || XX.state !== 'title') return;
 const a = b.dataset.a;
+if (SET.fullscreen && (a === 'cont' || a === 'new')) goFs();
 if (a === 'cont') doStart(false);
 else if (a === 'new') {
 const wantCopy = !!(XX.save && XX.save.mode === 'mmog' && !hasSave() && mmoCopyEl && mmoCopyEl.checked && mmoCopyRowEl && mmoCopyRowEl.classList.contains('on'));
@@ -27163,7 +27175,7 @@ S.cam.yaw = (sp.yaw || 0) + Math.sin(titleT * TUNE.titleOrbit * 2.2) * TUNE.titl
 const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">歇</span>暫歇</div></div><div class="xh-hr"></div><div class="ls">' +
 '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
 '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +
-'<div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
+'<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
 '<div class="xh-row" data-r="rs"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
 '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div>' +
 '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
@@ -27171,6 +27183,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
 '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
 mkSeg($('[data-r=q]', paEl), QN, curQ, setQ);
 mkSeg($('[data-r=fsr]', paEl), FSN, curF, setF);
+if (fsOk()) mkSeg($('[data-r=fs]', paEl), ONOFF, isFs, setFsPref); else $('[data-r=fs]', paEl).style.display = 'none';
 mkSeg($('[data-r=dr]', paEl), ONOFF, dynResOn, setDynRes);
 mkSeg($('[data-r=rs]', paEl), RSN, () => (SET.rscale == null ? 'auto' : SET.rscale), setRScale);
 mkSeg($('[data-r=fps]', paEl), ONOFF, () => !!SET.fps, v => { SET.fps = !!v; saveSet(); fpsEl.classList.toggle('on', !!v); });
