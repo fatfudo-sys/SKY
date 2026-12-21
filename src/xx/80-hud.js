@@ -757,7 +757,7 @@ body.touch #xpPrompt{pointer-events:auto}
 .mb{display:block;height:4px;background:rgba(60,48,34,.18);border:1px solid rgba(110,84,40,.4);border-radius:1px;overflow:hidden}
 .mb i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#b08532,#e9c96a)}
 .mb.nei i{background:linear-gradient(90deg,#2f9186,#8fe0cd)}.mb.zq i{background:linear-gradient(90deg,#c9a352,#fff1c0)}.mb.qi i{background:linear-gradient(90deg,#5d8fb8,#bde0ff)}.mb.ye i{background:linear-gradient(90deg,#2f6fb8,#7cc4ff)}
-.mb.ling i{background:linear-gradient(90deg,#5a41a8,#d6c0ff)}.mb.ft i{background:linear-gradient(90deg,#8565d8,#f0d4ff)}.mb.pf i{background:linear-gradient(90deg,#7a5a34,#c9a352)}
+.mb.ling i{background:linear-gradient(90deg,#5a41a8,#d6c0ff)}.mb.dt i{background:linear-gradient(90deg,#9a6a1c,#ffd98a)}.mb.ft i{background:linear-gradient(90deg,#8565d8,#f0d4ff)}.mb.pf i{background:linear-gradient(90deg,#7a5a34,#c9a352)}
 .sh-lad li.hd{padding-left:0;margin-top:4px;font:900 12.5px/1.6 ${KAI};letter-spacing:.3em;color:var(--ink)}.sh-lad li.hd::before{display:none}.sh-lad li.hd span{color:var(--ink3);font:500 11px ${SERIF}}
 .sh-fc{margin-top:10px;font:600 12.5px/1.6 ${SERIF};color:var(--ink)}.sh-fc .h{font:900 14px/1.4 ${KAI};letter-spacing:.3em}.sh-fc .h small{font:500 11px ${SERIF};letter-spacing:.04em;color:var(--ink3);margin-left:8px}
 .sh-fc label{display:inline-block;margin:2px 10px 2px 0;cursor:pointer}.sh-fc input{vertical-align:-2px;margin:0 3px 0 0;accent-color:#b23a2c}.sh-fc .xh-btn{display:flex;width:100%;margin-top:6px;padding:5px 8px;font-size:13px}
@@ -2320,6 +2320,7 @@ function realmMeters(RLx, tm, ti) {
   { let w = ''; for (const k in YI_N) { const p = M.prof[k]; w += '<span class="pf' + (p.cur ? ' cur' : '') + '">' + YI_N[k] + ' ' + p.tier + (p.v > 0 ? '<small> ' + p.v + '</small>' : '') + '</span>'; }
     const cp = M.prof[M.wt] || M.prof.sword, k = cp.next ? (cp.v - cp.min) / (cp.next - cp.min) : 1; row('兵器熟練', w, pctBar(k, 'pf')); }
   if (M.imm) { row('丹田靈力', Math.floor(M.sp) + ' / ' + Math.round(M.spMax), pctBar(M.spMax > 0 ? M.sp / M.spMax : 0, 'ling')); row('四肢百骸', '洗練 ' + M.fantai + '%', pctBar(M.fantai / 100, 'ft')); }
+  if (XX.dantian) { const d = XX.dantian.state(); row('丹田', '第 ' + d.L + ' / ' + d.cap + ' 層<small>（內力上限 +' + d.mp + '%・靈力上限 +' + d.sp + '%' + (d.full ? '・已至此境極限' : '・擴脈 ' + Math.floor(d.x) + ' / ' + d.need) + '）</small>', pctBar(d.full ? 1 : d.x / d.need, 'dt')); }
   row('壽元', M.life + ' 載' + (M.lifeI > 0 ? '<small>（武道 ' + M.lifeM + '・' + esc(M.lifeIName) + ' +' + M.lifeI + '）</small>' : ''));
   if (M.site > 1 || M.medBoost > 0) row('打坐', (M.site > 1 ? '此處靈氣充盈 ×' + M.site : '') + (M.medBoost > 0 ? (M.site > 1 ? '・' : '') + '青蓮道心 ×1.5（' + mmss(M.medBoost) + '）' : ''), '', 'good');
   if (M.luan > 0) row('內息紊亂', mmss(M.luan) + '<small>（氣血上限 −10%・內力回復減半；線香可解）</small>', '', 'bad');

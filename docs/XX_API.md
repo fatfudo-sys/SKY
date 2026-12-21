@@ -1186,3 +1186,10 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 62-realm maps a level to its old-equivalent `ol(r, lv)` for every curve (P, 修為 need × (omax−1)/(max−1), 內力 cap, 壽元, 靈力, points),
 so a realm's total power, 修為 and points are unchanged — each level is simply a finer step. Gates scale too: 先天 16 (old 10) for 化液 / T3,
 築基 75 / 金丹 159 / 元嬰 249 for T5–T7. Old saves convert once on load (`flags.lv2`).
+
+## XX.dantian (99-dantian.js) — 丹田擴容
+Lv L (0…cap): 內力上限 +4 %/Lv (62 `setDantian(k)` → capN × (1 + k)), mod mp +2, sp +5, mpRegen +2 per Lv. 擴脈 need(L) = 100·(1 + 0.6 L).
+cap = 3 + 3·武道境 + 4·(仙道境 − 3) + 紫府蓮心 (≤ 3). Sources: 打坐 with a full bar (0.6/s × 靈脈, ×1.5 both bars full), 竭而後盈
+(bar ≥ 90 % → ≤ 5 % in a fight, 45 s cd), breakthrough (+60 % need), elite / boss kills, sparWin, daolvDual,
+items dt_01 拓脈丹 (+40, 葉郎中 260 文), dt_02 玄元靈乳 (+120, drops), dt_03 紫府蓮心 (cap +1, +150). Save key 'dantian'.
+API: state(), add(n, why), need(L), debugSet(L). Emits 'dantian' (L).

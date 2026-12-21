@@ -35,7 +35,9 @@ function trackP(tr, t) {                                                     // 
   for (let k = f; k <= tr.r; k++) { p += RT[k].jump; p += RT[k].step * ((k === tr.r ? tr.lv : (tr.hist[k - f] || RT[k].max)) - 1); }
   return p;
 }
-const capN = (r, lv) => r === 0 ? (lv < 10 ? 0 : 10 + 2 * (lv - 10)) : r === 1 ? 30 + 6 * lv : r === 2 ? 220 + 8 * ol(2, lv) : r === 3 ? 480 + 10 * ol(3, lv) : 0;
+let DT_K = 0;                                   // 丹田擴容 (99-dantian): × (1 + DT_K) on the 內力 cap
+const capN = (r, lv) => { const v = capN0(r, lv); return v > 0 ? Math.round(v * (1 + DT_K)) : v; };
+const capN0 = (r, lv) => r === 0 ? (lv < 10 ? 0 : 10 + 2 * (lv - 10)) : r === 1 ? 30 + 6 * lv : r === 2 ? 220 + 8 * ol(2, lv) : r === 3 ? 480 + 10 * ol(3, lv) : 0;
 const capZq = lv => lv < 10 ? 0 : 3 + Math.floor((lv - 10) / 4);
 // canonical martial path (break at 凡人 12, 後天 22, 先天 16): P of (r, lv) and its inverse (labels, migration, gating)
 function canonP(r, lv) { let p = 0; for (let k = 0; k <= r; k++) { p += RT[k].jump; p += RT[k].step * ((k === r ? lv : CANON[k]) - 1); } return p; }
@@ -413,7 +415,7 @@ function derive(D, s, mod) {
   D.resName = RT[m.r].bar;
   if (S.i) {
     const r = S.i.r, lv = ol(S.i.r, S.i.lv), base = r === 4 ? 60 + 10 * lv : r === 5 ? 500 + 15 * lv : r === 6 ? 1300 + 20 * lv : 2600 + 30 * lv;
-    D.spMax = Math.round(base + 8 * s.spirit); D.spRegen = .3 * s.spirit + .5 + .05 * lv;
+    D.spMax = Math.round((base + 8 * s.spirit) * (1 + mod('sp') / 100)); D.spRegen = .3 * s.spirit + .5 + .05 * lv;
     const lq = r === 4 ? lv : ol(4, S.i.hist[0] || RT[4].max);
     D.pdef *= 1 + .008 * lq;
   } else { D.spMax = 0; D.spRegen = 0; }
@@ -1268,6 +1270,7 @@ Object.assign(R, {
   // STEP 2
   can, attempt, busy: () => SEQ.on, prof: t => S.prof[t || weaponType()] || 0, profTier: v => { const r = profTier(v); return { name: r[1], min: r[0] }; }, addProf, weaponType,
   zoneText, lifespan, meters, short: r => SHORT[r] || (RT[r] && RT[r].name) || '',
+  setDantian(k) { DT_K = Math.max(0, +k || 0); sync(); try { C.recalc(); } catch (e) { /* combat */ } }, dantianK: () => DT_K,
   learnXinfa, hasXinfa: k => !!(S.xf && S.xf[k]), N: () => S.N, useTreasure, questStep, hareXp, taskXp, luan: () => S.cd.luan || 0, clearLuan, rateN,
   // STEP 4
   yi: YI, yiHit, refreshYi, statFlat, wuyiChance, wuyiSites: WUYI, jiyuan: JIYUAN, channel, channeling: () => CHN.on, liquefy,

@@ -21471,7 +21471,9 @@ const f = FIRST[t]; let p = 0;
 for (let k = f; k <= tr.r; k++) { p += RT[k].jump; p += RT[k].step * ((k === tr.r ? tr.lv : (tr.hist[k - f] || RT[k].max)) - 1); }
 return p;
 }
-const capN = (r, lv) => r === 0 ? (lv < 10 ? 0 : 10 + 2 * (lv - 10)) : r === 1 ? 30 + 6 * lv : r === 2 ? 220 + 8 * ol(2, lv) : r === 3 ? 480 + 10 * ol(3, lv) : 0;
+let DT_K = 0;
+const capN = (r, lv) => { const v = capN0(r, lv); return v > 0 ? Math.round(v * (1 + DT_K)) : v; };
+const capN0 = (r, lv) => r === 0 ? (lv < 10 ? 0 : 10 + 2 * (lv - 10)) : r === 1 ? 30 + 6 * lv : r === 2 ? 220 + 8 * ol(2, lv) : r === 3 ? 480 + 10 * ol(3, lv) : 0;
 const capZq = lv => lv < 10 ? 0 : 3 + Math.floor((lv - 10) / 4);
 function canonP(r, lv) { let p = 0; for (let k = 0; k <= r; k++) { p += RT[k].jump; p += RT[k].step * ((k === r ? lv : CANON[k]) - 1); } return p; }
 const CP = [canonP(0, 1), canonP(1, 1), canonP(2, 1), canonP(3, 1)];
@@ -21806,7 +21808,7 @@ D.mpRegen = (.45 * s.spirit * (1 + mod('mpRegen') / 100) + .004 * S.N) * (ye ? 1
 D.resName = RT[m.r].bar;
 if (S.i) {
 const r = S.i.r, lv = ol(S.i.r, S.i.lv), base = r === 4 ? 60 + 10 * lv : r === 5 ? 500 + 15 * lv : r === 6 ? 1300 + 20 * lv : 2600 + 30 * lv;
-D.spMax = Math.round(base + 8 * s.spirit); D.spRegen = .3 * s.spirit + .5 + .05 * lv;
+D.spMax = Math.round((base + 8 * s.spirit) * (1 + mod('sp') / 100)); D.spRegen = .3 * s.spirit + .5 + .05 * lv;
 const lq = r === 4 ? lv : ol(4, S.i.hist[0] || RT[4].max);
 D.pdef *= 1 + .008 * lq;
 } else { D.spMax = 0; D.spRegen = 0; }
@@ -22587,6 +22589,7 @@ reset, skipStart, setCanonical, load, save, bridgeJoin,
 bands: r => RT[r].bands, realms: RT,
 can, attempt, busy: () => SEQ.on, prof: t => S.prof[t || weaponType()] || 0, profTier: v => { const r = profTier(v); return { name: r[1], min: r[0] }; }, addProf, weaponType,
 zoneText, lifespan, meters, short: r => SHORT[r] || (RT[r] && RT[r].name) || '',
+setDantian(k) { DT_K = Math.max(0, +k || 0); sync(); try { C.recalc(); } catch (e) { } }, dantianK: () => DT_K,
 learnXinfa, hasXinfa: k => !!(S.xf && S.xf[k]), N: () => S.N, useTreasure, questStep, hareXp, taskXp, luan: () => S.cd.luan || 0, clearLuan, rateN,
 yi: YI, yiHit, refreshYi, statFlat, wuyiChance, wuyiSites: WUYI, jiyuan: JIYUAN, channel, channeling: () => CHN.on, liquefy,
 absorbStones, nichong: () => S.cd.nichong || 0, washCd: () => S.cd.wash || 0, nearPool: () => nearPool(PB()), pool: POOL, spring: SPRING,
@@ -26219,7 +26222,7 @@ body.touch #xpPrompt{pointer-events:auto}
 .mb{display:block;height:4px;background:rgba(60,48,34,.18);border:1px solid rgba(110,84,40,.4);border-radius:1px;overflow:hidden}
 .mb i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#b08532,#e9c96a)}
 .mb.nei i{background:linear-gradient(90deg,#2f9186,#8fe0cd)}.mb.zq i{background:linear-gradient(90deg,#c9a352,#fff1c0)}.mb.qi i{background:linear-gradient(90deg,#5d8fb8,#bde0ff)}.mb.ye i{background:linear-gradient(90deg,#2f6fb8,#7cc4ff)}
-.mb.ling i{background:linear-gradient(90deg,#5a41a8,#d6c0ff)}.mb.ft i{background:linear-gradient(90deg,#8565d8,#f0d4ff)}.mb.pf i{background:linear-gradient(90deg,#7a5a34,#c9a352)}
+.mb.ling i{background:linear-gradient(90deg,#5a41a8,#d6c0ff)}.mb.dt i{background:linear-gradient(90deg,#9a6a1c,#ffd98a)}.mb.ft i{background:linear-gradient(90deg,#8565d8,#f0d4ff)}.mb.pf i{background:linear-gradient(90deg,#7a5a34,#c9a352)}
 .sh-lad li.hd{padding-left:0;margin-top:4px;font:900 12.5px/1.6 ${KAI};letter-spacing:.3em;color:var(--ink)}.sh-lad li.hd::before{display:none}.sh-lad li.hd span{color:var(--ink3);font:500 11px ${SERIF}}
 .sh-fc{margin-top:10px;font:600 12.5px/1.6 ${SERIF};color:var(--ink)}.sh-fc .h{font:900 14px/1.4 ${KAI};letter-spacing:.3em}.sh-fc .h small{font:500 11px ${SERIF};letter-spacing:.04em;color:var(--ink3);margin-left:8px}
 .sh-fc label{display:inline-block;margin:2px 10px 2px 0;cursor:pointer}.sh-fc input{vertical-align:-2px;margin:0 3px 0 0;accent-color:#b23a2c}.sh-fc .xh-btn{display:flex;width:100%;margin-top:6px;padding:5px 8px;font-size:13px}
@@ -27686,6 +27689,7 @@ if (M.r >= 2 || M.yiN > 0) { let y = ''; for (const k in YI_N) y += '<span class
 { let w = ''; for (const k in YI_N) { const p = M.prof[k]; w += '<span class="pf' + (p.cur ? ' cur' : '') + '">' + YI_N[k] + ' ' + p.tier + (p.v > 0 ? '<small> ' + p.v + '</small>' : '') + '</span>'; }
 const cp = M.prof[M.wt] || M.prof.sword, k = cp.next ? (cp.v - cp.min) / (cp.next - cp.min) : 1; row('兵器熟練', w, pctBar(k, 'pf')); }
 if (M.imm) { row('丹田靈力', Math.floor(M.sp) + ' / ' + Math.round(M.spMax), pctBar(M.spMax > 0 ? M.sp / M.spMax : 0, 'ling')); row('四肢百骸', '洗練 ' + M.fantai + '%', pctBar(M.fantai / 100, 'ft')); }
+if (XX.dantian) { const d = XX.dantian.state(); row('丹田', '第 ' + d.L + ' / ' + d.cap + ' 層<small>（內力上限 +' + d.mp + '%・靈力上限 +' + d.sp + '%' + (d.full ? '・已至此境極限' : '・擴脈 ' + Math.floor(d.x) + ' / ' + d.need) + '）</small>', pctBar(d.full ? 1 : d.x / d.need, 'dt')); }
 row('壽元', M.life + ' 載' + (M.lifeI > 0 ? '<small>（武道 ' + M.lifeM + '・' + esc(M.lifeIName) + ' +' + M.lifeI + '）</small>' : ''));
 if (M.site > 1 || M.medBoost > 0) row('打坐', (M.site > 1 ? '此處靈氣充盈 ×' + M.site : '') + (M.medBoost > 0 ? (M.site > 1 ? '・' : '') + '青蓮道心 ×1.5（' + mmss(M.medBoost) + '）' : ''), '', 'good');
 if (M.luan > 0) row('內息紊亂', mmss(M.luan) + '<small>（氣血上限 −10%・內力回復減半；線香可解）</small>', '', 'bad');
@@ -38275,6 +38279,128 @@ pos: () => ({ x: NPC.x, z: NPC.z })
 
 })()}catch(e){console.error('[XX load] 98-bond.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-bond.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-bond.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/98-bond.js
+</script>
+<script data-xx="99-dantian.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(function () {
+const PL = XX.player, C = XX.combat;
+const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
+const TL = () => XX.townLife || null;
+const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+let SV = XX.save.get('dantian', null);
+if (!SV || typeof SV !== 'object') SV = {};
+SV.L = clamp(SV.L | 0, 0, 999); SV.x = Math.max(0, +SV.x || 0); SV.cap = clamp(SV.cap | 0, 0, 3); SV.t = SV.t && typeof SV.t === 'object' ? SV.t : {};
+let dirty = false, saveT = 0;
+const ssave = now => { dirty = true; if (now) { try { XX.save.set('dantian', SV); } catch (e) { } dirty = false; } };
+const need = L => Math.round(100 * (1 + .6 * L));
+function capL() {
+const R = RLM(); if (!R) return 3;
+const st = R.state(), m = st.m, i = st.i;
+return 3 + 3 * (m ? m.r : 0) + (i ? 4 * (i.r - 3) : 0) + SV.cap;
+}
+const full = () => SV.L >= capL();
+const MODS = {};
+function mods() { const L = SV.L; MODS.mp = 2 * L; MODS.sp = 5 * L; MODS.mpRegen = 2 * L; return MODS; }
+if (C && Array.isArray(C.modSources)) C.modSources.push(mods);
+function apply() { const R = RLM(); try { if (R && R.setDantian) R.setDantian(.04 * SV.L); else if (C && C.recalc) C.recalc(); } catch (e) { XX.logErr('dantian.apply', e); } }
+let capNote = 0;
+function add(n, why, quiet) {
+if (!(n > 0)) return 0;
+if (full()) {
+SV.x = Math.min(need(SV.L), SV.x + n);
+if (!quiet && XX.time - capNote > 60) { capNote = XX.time; toast('丹田已至此境極限（' + SV.L + ' 層）——突破境界或服紫府蓮心方能再拓'); }
+ssave(); return 0;
+}
+SV.x += n; let up = 0;
+while (!full() && SV.x >= need(SV.L)) { SV.x -= need(SV.L); SV.L++; up++; }
+if (full()) SV.x = Math.min(SV.x, need(SV.L));
+if (up) {
+apply();
+try { const b = S.player; XX.ui.floatText(b.x, b.y + 2.4, b.z, '丹田擴容・第 ' + SV.L + ' 層', '#ffd98a', 1.1); if (XX.fx && XX.fx.ring) XX.fx.ring({ x: b.x, y: b.y + .1, z: b.z, r: 2.2, element: 'gold', dur: .9 }); } catch (e) { }
+toast('丹田擴容至第 ' + SV.L + ' 層：內力上限 +' + (4 * SV.L) + '%、靈力上限 +' + (5 * SV.L) + '%');
+XX.emit('dantian', SV.L);
+ssave(true);
+} else if (!quiet && why) { try { const b = S.player; XX.ui.floatText(b.x, b.y + 2.2, b.z, why + ' 擴脈 +' + Math.round(n), '#ffe3a8', .8); } catch (e) { } ssave(); }
+else ssave();
+return up;
+}
+const MED = { acc: 0 }, DR = { hi: false, t: -99 };
+XX.reg('tick', dt => {
+if (XX.state !== 'play') return;
+saveT += dt; if (dirty && saveT > 5) { saveT = 0; ssave(true); }
+const mpK = PL.mpMax > 0 ? PL.mp / PL.mpMax : 0, spK = PL.spMax > 0 ? PL.sp / PL.spMax : 0;
+if (PL.meditating && (mpK >= .99 || spK >= .99)) {
+let k = 1; try { if (XX.aura && XX.aura.effects) k = Math.max(.75, Math.min(3.5, XX.aura.effects(S.player.x, S.player.z).cultMul)); } catch (e) { k = 1; }
+MED.acc += dt * .6 * k * (mpK >= .99 && spK >= .99 ? 1.5 : 1);
+if (MED.acc >= 3) { add(MED.acc, '打坐衝脈', full()); MED.acc = 0; }
+} else MED.acc = 0;
+let fight = false; try { fight = !!(XX.enemySys && XX.enemySys.inCombat > 0); } catch (e) { fight = false; }
+if (mpK >= .9) DR.hi = true;
+if (DR.hi && fight && mpK <= .05 && XX.time - DR.t > 45) { DR.hi = false; DR.t = XX.time; add(6 + 2 * SV.L, '竭而後盈'); }
+}, 'dantianTick');
+XX.on('breakthrough', (id, ok) => { if (ok) add(Math.round(.6 * need(SV.L)) + 20, '破境拓脈'); });
+XX.on('enemyKilled', e => {
+if (!e || e.dummy || e.mundane) return;
+if (e.boss) {
+add(25, '首領');
+if (Math.random() < .35) drop('dt_02', e);
+else if (Math.random() < .5) drop('dt_01', e);
+if (Math.random() < .06) drop('dt_03', e);
+} else if (e.elite) {
+add(4, null, true);
+if (Math.random() < .04) drop('dt_01', e);
+if (Math.random() < .01) drop('dt_02', e);
+}
+});
+XX.on('sparWin', (id, kind, t) => { add(6 + 4 * (t | 0), '比試'); if ((t | 0) >= 3 && Math.random() < .3) give('dt_01'); });
+XX.on('daolvDual', () => add(20, '雙修'));
+const ITEMS = {
+dt_01: { name: '拓脈丹', kind: 'treasure', sell: 20, n: 40, desc: '丹田擴脈 +40（回春堂有售）' },
+dt_02: { name: '玄元靈乳', kind: 'treasure', sell: 60, n: 120, desc: '石鐘乳千年凝成的靈液：丹田擴脈 +120' },
+dt_03: { name: '紫府蓮心', kind: 'treasure', sell: 150, n: 150, cap: 1, desc: '丹田上限永久 +1 層（至多三枚），並擴脈 +150' }
+};
+const PRICE = 260;
+function regItems() { const t = TL(); if (!t || !t.items) return false; for (const k in ITEMS) if (!t.items[k]) t.items[k] = ITEMS[k]; return true; }
+function give(id) { const t = TL(); if (!t || !t.give) return; regItems(); t.give(id, 1); toast('獲得 ' + ITEMS[id].name); }
+function drop(id, e) { give(id); try { XX.ui.floatText(e.x, (e.y || 0) + 2.4, e.z, ITEMS[id].name, '#ffd98a', 1); } catch (er) { } }
+function useIt(id) {
+const it = ITEMS[id];
+if (it.cap) { if (SV.cap >= 3) return { ok: false, msg: '丹田已容三枚蓮心，再服無益。' }; SV.cap++; }
+else if (full() && SV.x >= need(SV.L)) return { ok: false, msg: '丹田已至此境極限，藥力無處可去。' };
+const up = add(it.n, null, true); ssave(true);
+return { ok: true, msg: '藥力化入丹田' + (it.cap ? '，丹田上限 +1 層' : '') + (up ? '，擴容至第 ' + SV.L + ' 層！' : '（擴脈 ' + Math.floor(SV.x) + ' / ' + need(SV.L) + '）') };
+}
+function hookRealm() {
+const R = XX.realm; if (!R || R._dtHook || typeof R.useTreasure !== 'function') return false;
+const o = R.useTreasure; R._dtHook = true;
+R.useTreasure = function (id) { if (ITEMS[id]) return useIt(id); return o.apply(this, arguments); };
+return true;
+}
+if (XX.ui && typeof XX.ui.talk === 'function') {
+const orig = XX.ui.talk;
+XX.ui.talk = function (d) {
+try {
+if (d && d.name === '葉郎中' && Array.isArray(d.choices) && !d.choices.some(c => c && c.dt)) {
+const t = TL(), poor = !t || !t.coins || t.coins() < PRICE;
+d.choices.splice(Math.max(0, d.choices.length - 1), 0, { label: '買拓脈丹', dt: true, note: PRICE + ' 文', disabled: poor, reason: '銅錢不足（需 ' + PRICE + ' 文）',
+act: () => { const tl = TL(); regItems(); if (!tl || !tl.addCoins || tl.coins() < PRICE) return null; tl.addCoins(-PRICE); tl.give('dt_01', 1); toast('買下拓脈丹（丹田擴脈 +40）'); return null; } });
+}
+} catch (e) { XX.logErr('dantian.talk', e); }
+return orig.apply(this, arguments);
+};
+}
+let inited = false;
+function init() { if (inited) return; if (!RLM() || !TL()) return; inited = true; regItems(); hookRealm(); apply(); }
+XX.reg('tick', () => { if (!inited) init(); }, 'dantianInit');
+XX.on('levelup', () => { if (inited) apply(); });
+XX.dantian = {
+state: () => ({ L: SV.L, x: SV.x, need: need(SV.L), cap: capL(), lotus: SV.cap, full: full(), mp: 4 * SV.L, sp: 5 * SV.L }),
+add, need, items: ITEMS, price: PRICE,
+debugSet(L) { SV.L = clamp(L | 0, 0, 999); SV.x = 0; apply(); ssave(true); }
+};
+})();
+
+})()}catch(e){console.error('[XX load] 99-dantian.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-dantian.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-dantian.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-dantian.js
 </script>
 <script data-xx="99-daolv.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(() => {
 'use strict';
