@@ -29209,6 +29209,9 @@ const p = XX.save.get('pos', null); return !!(p && isFinite(p.x) && isFinite(p.z
 } catch (e) { return false; }
 }
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount', 'token'];
+const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
+if (XX.gearGen) for (const e of XX.gearGen.EL_IDS) ITEMS['mt_jp_' + e] = { name: XX.gearGen.ELS[e].n + '靈精魄', kind: 'mat', sell: 18, desc: '煉器：注靈之用，可為玄品以上的裝備新增或更換「' + XX.gearGen.ELS[e].n + '」屬性。拆解該屬性裝備可得' };
 function migrate(t) {
 const b = blank(typeof t.born === 'string' ? t.born : 'town');
 for (const k in b) if (t[k] === undefined || (b[k] !== null && typeof t[k] !== typeof b[k]) || (isObj(b[k]) && !isObj(t[k]))) t[k] = b[k];
@@ -29261,7 +29264,6 @@ function has(id) { return ST.bag[id] | 0; }
 function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; ST.bag[id] = has(id) + n; save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id]; }
 function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) { delete ST.bag[id]; dropGear(id); } save(); XX.emit('bagChanged', id, has(id)); return true; }
 let gxN = 0;
-if (XX.gearGen) for (const e of XX.gearGen.EL_IDS) ITEMS['mt_jp_' + e] = { name: XX.gearGen.ELS[e].n + '靈精魄', kind: 'mat', sell: 18, desc: '煉器：注靈之用，可為玄品以上的裝備新增或更換「' + XX.gearGen.ELS[e].n + '」屬性。拆解該屬性裝備可得' };
 function regGear(uid, spec) {
 const GG = XX.gearGen; if (!GG || !isObj(spec)) return false;
 const it = GG.make(spec); if (!it) return false;
@@ -29290,8 +29292,6 @@ for (const sl in ST.gear) if (ST.gear[sl] && ST.gear[sl].id === id) return;
 delete ST.gx[id]; delete ITEMS[id];
 }
 function pay(n) { if (coins() < n) return false; addCoins(-n, 'pay'); return true; }
-const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount', 'token'];
-const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
 function gearSlotOf(it) {
 if (!it) return null;
 if (it.kind === 'blade') return 'blade';

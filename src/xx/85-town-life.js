@@ -335,6 +335,10 @@ function playerProgress() {
   } catch (e) { return false; }
 }
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+// declared before loadState() below: migrate() on an existing save reads these (TDZ otherwise)
+const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount', 'token'];
+const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
+if (XX.gearGen) for (const e of XX.gearGen.EL_IDS) ITEMS['mt_jp_' + e] = { name: XX.gearGen.ELS[e].n + '靈精魄', kind: 'mat', sell: 18, desc: '煉器：注靈之用，可為玄品以上的裝備新增或更換「' + XX.gearGen.ELS[e].n + '」屬性。拆解該屬性裝備可得' };
 function migrate(t) {                      // fill / repair fields in place; unknown fields are preserved
   const b = blank(typeof t.born === 'string' ? t.born : 'town');
   for (const k in b) if (t[k] === undefined || (b[k] !== null && typeof t[k] !== typeof b[k]) || (isObj(b[k]) && !isObj(t[k]))) t[k] = b[k];
@@ -393,7 +397,6 @@ function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) retu
 function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) { delete ST.bag[id]; dropGear(id); } save(); XX.emit('bagChanged', id, has(id)); return true; }
 // [equip v3] generated gear instances (84-gear-gen): spec in ST.gx[uid], derived entry in ITEMS[uid]; one per uid
 let gxN = 0;
-if (XX.gearGen) for (const e of XX.gearGen.EL_IDS) ITEMS['mt_jp_' + e] = { name: XX.gearGen.ELS[e].n + '靈精魄', kind: 'mat', sell: 18, desc: '煉器：注靈之用，可為玄品以上的裝備新增或更換「' + XX.gearGen.ELS[e].n + '」屬性。拆解該屬性裝備可得' };
 function regGear(uid, spec) {
   const GG = XX.gearGen; if (!GG || !isObj(spec)) return false;
   const it = GG.make(spec); if (!it) return false;
@@ -424,8 +427,6 @@ function dropGear(id) {
 }
 function pay(n) { if (coins() < n) return false; addCoins(-n, 'pay'); return true; }
 // gear: 佩刀 (blade) / 衣 (robe) / 副手 (offhand) + [equip v2] 頭 head / 下 legs / 腳 feet / 飾 jewel / 騎 mount, as flat mods in combat recalc
-const EXTRA_SLOTS = ['head', 'legs', 'feet', 'jewel', 'mount', 'token'];
-const GEAR_SLOTS = ['blade', 'robe', 'offhand'].concat(EXTRA_SLOTS);
 function gearSlotOf(it) {
   if (!it) return null;
   if (it.kind === 'blade') return 'blade';
