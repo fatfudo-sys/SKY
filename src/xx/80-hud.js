@@ -2321,6 +2321,9 @@ function realmMeters(RLx, tm, ti) {
     const cp = M.prof[M.wt] || M.prof.sword, k = cp.next ? (cp.v - cp.min) / (cp.next - cp.min) : 1; row('兵器熟練', w, pctBar(k, 'pf')); }
   if (M.imm) { row('丹田靈力', Math.floor(M.sp) + ' / ' + Math.round(M.spMax), pctBar(M.spMax > 0 ? M.sp / M.spMax : 0, 'ling')); row('四肢百骸', '洗練 ' + M.fantai + '%', pctBar(M.fantai / 100, 'ft')); }
   if (XX.dantian) { const d = XX.dantian.state(); row('丹田', '第 ' + d.L + ' / ' + d.cap + ' 層<small>（內力上限 +' + d.mp + '%・靈力上限 +' + d.sp + '%' + (d.full ? '・已至此境極限' : '・擴脈 ' + Math.floor(d.x) + ' / ' + d.need) + '）</small>', pctBar(d.full ? 1 : d.x / d.need, 'dt')); }
+  if (XX.zhuji && M.imm) { const z = XX.zhuji.state();
+    if (z.on && z.q >= 0) row('道基', '<b style="color:' + z.color + '">' + z.name + '</b><small>（' + z.score + ' 分' + (z.demon === 'win' ? '・已斬心魔' : z.demon === 'lose' ? '・為心魔所傷' : z.demon === 'skip' ? '・未渡心魔' : '') + '）</small>');
+    else if (!z.on) { const p = XX.zhuji.preview(), t = z.tiers[p.tier]; row('預估道基', '<b style="color:' + t.c + '">' + t.n + '</b><small>（' + p.s + ' 分：' + p.parts.map(x => esc(x[0]) + ' ' + x[1]).join('・') + '）</small>'); } }
   row('壽元', M.life + ' 載' + (M.lifeI > 0 ? '<small>（武道 ' + M.lifeM + '・' + esc(M.lifeIName) + ' +' + M.lifeI + '）</small>' : ''));
   if (M.site > 1 || M.medBoost > 0) row('打坐', (M.site > 1 ? '此處靈氣充盈 ×' + M.site : '') + (M.medBoost > 0 ? (M.site > 1 ? '・' : '') + '青蓮道心 ×1.5（' + mmss(M.medBoost) + '）' : ''), '', 'good');
   if (M.luan > 0) row('內息紊亂', mmss(M.luan) + '<small>（氣血上限 −10%・內力回復減半；線香可解）</small>', '', 'bad');

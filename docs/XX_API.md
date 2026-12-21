@@ -1193,3 +1193,10 @@ cap = 3 + 3·武道境 + 4·(仙道境 − 3) + 紫府蓮心 (≤ 3). Sources: �
 (bar ≥ 90 % → ≤ 5 % in a fight, 45 s cd), breakthrough (+60 % need), elite / boss kills, sparWin, daolvDual,
 items dt_01 拓脈丹 (+40, 葉郎中 260 文), dt_02 玄元靈乳 (+120, drops), dt_03 紫府蓮心 (cap +1, +150). Save key 'dantian'.
 API: state(), add(n, why), need(L), debugSet(L). Emits 'dantian' (L).
+
+## XX.zhuji (99-zhuji.js) — 築基實裝
+On T5 success the 道基 is graded (score → 下品 <30 · 中品 <50 · 上品 <70 · 完美 <88 · 天道): 靈根 pts (≤30), 丹田 3/層 (≤30),
+煉氣 over the gate (≤15), 靈氣濃度 (mul−1)·8 (≤16), 先天 +5 / 宗師 +10, 悟性 0.8/pt, 定心降塵丹 +8 (62 emits `breakPrep` with the pill flag).
+Then 心魔劫 (optional custom duel vs a shadow, P ×1.05): win +1 品, lose −1 品. Mods by 品: sp / spellAtk / exp / hp / statusRes;
+築基 flight ×1.25 speed (`XX.move.mods.zhujiFly`), drain ×0.7 (`XX.flyDrainMul`, read by 50-player); T6 chance +2 per 品 (`t6Bonus`).
+Save key 'zhuji'. API: state(), preview(), debugSet(q, demon), offerDemon(), startDemon().

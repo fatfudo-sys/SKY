@@ -175,7 +175,7 @@ function flyTick(dt) {
       const boost = (S.keys.has('ShiftLeft') || S.keys.has('ShiftRight')) && Math.hypot(P.vx, P.vz) > MOVE.fly * .7;
       // net drain: the combat module keeps regenerating the resource (PL.d.mpRegen / spRegen per second), so cancel that first
       const rg = PL.d ? (useSp ? PL.d.spRegen : PL.d.mpRegen) : 0, regen = isFinite(rg) ? Math.max(0, +rg) : 0;
-      const cur = Math.max(0, (useSp ? +PL.sp : +PL.mp) || 0) - (regen + mpMax * (T.flyDrainPct + (boost ? T.flyBoostPct : 0))) * dt;
+      const cur = Math.max(0, (useSp ? +PL.sp : +PL.mp) || 0) - (regen + mpMax * (T.flyDrainPct + (boost ? T.flyBoostPct : 0)) * (XX.flyDrainMul || 1)) * dt;
       if (useSp) PL.sp = Math.max(0, cur); else PL.mp = Math.max(0, cur);
       if (cur <= 0 && !FLY.exhausted) {
         FLY.exhausted = true; MOVE0.flyUp = MOVE.flyUp; MOVE0.flySink = MOVE.flySink;

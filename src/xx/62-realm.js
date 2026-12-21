@@ -793,6 +793,7 @@ function attempt(id, o) {
   else if (T_OF[id][0] === 'i') { const t = TL(); if (t && t.take) t.take(REQ_PILL[id], 1); PL.sp = 0; }   // T5–T7: the required pill + the whole 靈力
   else PL.mp = 0;                                // T1–T3: the whole martial bar is spent, success or not
   let info = null;
+  XX.emit('breakPrep', id, { pill: !!(c.pill && c.pill.use), ok });
   if (ok) applyBreak(id, true); else info = applyFail(id, o.r, true);
   XX.emit('breakAttempt', id, ok, { chance: c.chance, roll, info });
   SEQ.on = true; SEQ.t = 0; SEQ.id = id; SEQ.ok = ok; SEQ.info = info; SEQ.k = 0;
@@ -1124,11 +1125,12 @@ function canImm(out, o, req, com, id) {          // T5–T7 (§6.5): gate level,
   req('靈力將滿（需 90%，目前 ' + Math.floor(spb * 100) + '%）', spb >= .9 - 1e-6);
   out.noPill = !(hv > 0); out.reqPill = { id: rp, name: bp ? bp.name : rp, have: hv };
   const a = 1.5 * (ol(ti.r, ti.lv) - ol(ti.r, G[1])), r2 = g.pts / 2, c2 = .5 * (com - 10);
-  const lc = lingConc();
+  const lc = lingConc(), zjB = id === 'T6' && XX.zhuji && XX.zhuji.t6Bonus ? XX.zhuji.t6Bonus() : 0;
   const auraB = id === 'T5' ? (lc >= 5 ? 12 : lc >= 4 ? 8 : lc >= 3 ? 5 : 0) : 0;
   out.parts.push(['基礎', G[2]], ['等級', a], ['靈根', r2], ['悟性', c2], [bp ? bp.name : '主丹', G[3]]);
   if (auraB) out.parts.push(['靈脈', auraB]);
-  return G[2] + a + r2 + c2 + G[3] + auraB;
+  if (zjB) out.parts.push(['道基', zjB]);
+  return G[2] + a + r2 + c2 + G[3] + auraB + zjB;
 }
 function spendJiyuan(c) {                        // T4: every 機緣 ticked is consumed, success or not (the pill is taken by attempt())
   const t = TL();
