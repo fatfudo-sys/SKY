@@ -16,17 +16,34 @@
   const asym = (L, k) => 1 - Math.exp(-L / k);
   const pw = L => L > 0 ? Math.pow(L, .8) : 0;
 
-  const blank = () => ({ s: {}, b: {}, t: [0, 0] });
+  // [chain] a skill and its 上位／下位 (prereqs in the same slot & school) share ONE 熟練度, stored under the chain's root
+  const ROOT = new Map();
+  function key(id) {
+    if (ROOT.has(id)) return ROOT.get(id);
+    let cur = id, seen = 0;
+    for (;;) {
+      const sk = DB.skill(cur); if (!sk || ++seen > 30) break;
+      const pr = (sk.prereq || []).map(x => DB.skill(x)).find(p => p && p.slot === sk.slot && p.faction === sk.faction);
+      if (!pr) break; cur = pr.id;
+    }
+    ROOT.set(id, cur); return cur;
+  }
+  const blank = () => ({ s: {}, b: {}, t: [0, 0], v: 2 });
   let SP = blank();
   function load() {
     const o = XX.save.get('skprof', null); SP = blank();
     if (!o || typeof o !== 'object') return;
     const cp = v => Array.isArray(v) ? [Math.max(0, v[0] | 0), Math.max(0, +v[1] || 0)] : [0, 0];
-    for (const k in (o.s || {})) if (DB.skill(k)) SP.s[k] = cp(o.s[k]);
+    if ((o.v | 0) >= 2) { for (const k in (o.s || {})) if (DB.skill(k)) SP.s[k] = cp(o.s[k]); }
+    else {   // v1 saves: per-skill cells → one cell per chain, total practice summed
+      const tot = {};
+      for (const k in (o.s || {})) { if (!DB.skill(k)) continue; const c = cp(o.s[k]); let x = c[1]; for (let L = 0; L < c[0]; L++) x += NEED.s(L); const r = key(k); tot[r] = (tot[r] || 0) + x; }
+      for (const r in tot) { const c = [0, 0]; addTo(c, tot[r], NEED.s); SP.s[r] = c; }
+      try { XX.save.set('skprof', SP); } catch (e) { /* storage */ }
+    }
     for (const k in (o.b || {})) SP.b[k] = cp(o.b[k]);
     SP.t = cp(o.t);
   }
-  load();
   const save = () => { try { XX.save.set('skprof', SP); } catch (e) { /* storage */ } };
 
   // add xp to a [L, x] cell; returns levels gained
@@ -36,6 +53,7 @@
     return up;
   }
   const lv = c => c ? c[0] : 0;
+  load();
   const prog = (c, need) => c ? { lv: c[0], x: c[1], need: need(c[0]), k: c[1] / need(c[0]) } : { lv: 0, x: 0, need: need(0), k: 0 };
 
   // ---- bonuses ----
@@ -58,7 +76,7 @@
     if (cacheV !== ver) { CACHE.clear(); cacheV = ver; }
     let o = CACHE.get(sk.id); if (o) return o;
     o = Object.assign({}, OUT);
-    const s = skillBonus(lv(SP.s[sk.id])), b = sk.faction ? branchBonus(lv(SP.b[sk.faction])) : null;
+    const s = skillBonus(lv(SP.s[key(sk.id)])), b = sk.faction ? branchBonus(lv(SP.b[sk.faction])) : null;
     for (const k in o) o[k] = s[k] + (b ? b[k] : 0);
     if (isWeaponArt(sk)) { const r = RL(); if (r) o.mult += weaponBonus(wLv(r.prof())); }
     o.cd = Math.min(.5, o.cd); o.cost = Math.min(.6, o.cost);
@@ -77,11 +95,11 @@
   const facName = id => { const f = (DB.factions || []).find(x => x.id === id); return f ? f.name.split('・')[0] : '體系'; };
   function gain(id, n) {
     const sk = DB.skill(id); if (!sk || !(n > 0)) return;
-    const s = SP.s[id] || (SP.s[id] = [0, 0]);
+    const kid = key(id), s = SP.s[kid] || (SP.s[kid] = [0, 0]);
     const us = addTo(s, n, NEED.s);
     let ub = 0; if (sk.faction) { const b = SP.b[sk.faction] || (SP.b[sk.faction] = [0, 0]); ub = addTo(b, n, NEED.b); }
     const ut = addTo(SP.t, n, NEED.t);
-    if (us || ub) ver++;
+    if (us || ub) ver++;   // CACHE is per skill id: every skill of the chain re-reads the shared cell
     if (us) toast('「' + sk.name + '」熟練 Lv.' + s[0]);
     if (ub) toast(facName(sk.faction) + '・體系熟練 Lv.' + SP.b[sk.faction][0]);
     if (ut) { toast('總熟練 Lv.' + SP.t[0] + '・雙攻 +' + totalAtk(SP.t[0]).toFixed(1) + '%'); try { C.recalc(); } catch (e) { XX.logErr('skprof.recalc', e); } }
@@ -107,14 +125,14 @@
     get state() { return SP; },
     load() { load(); ver++; },
     gain,
-    skill: id => prog(SP.s[id], NEED.s),
+    skill: id => prog(SP.s[key(id)], NEED.s), chainKey: key,
     branch: fac => prog(SP.b[fac], NEED.b),
     total: () => prog(SP.t, NEED.t),
     skillBonus, branchBonus, totalAtk, weaponLv: wLv, weaponBonus, isWeaponArt,
     // detail lines for the skill book
     lines(id) {
       const sk = DB.skill(id); if (!sk) return [];
-      const s = skillBonus(lv(SP.s[id])), atk = sk.slot === 'melee' || sk.slot === 'ranged', L = [];
+      const s = skillBonus(lv(SP.s[key(id)])), atk = sk.slot === 'melee' || sk.slot === 'ranged', L = [];
       L.push(['倍率', '+' + pct(s.mult)]);
       if (sk.slot !== 'passive') { L.push(['冷卻', '−' + pct(s.cd)]); if (sk.resType !== 'none') L.push(['消耗', '−' + pct(s.cost)]); }
       if (atk && sk.status) L.push(['異狀機率', '+' + pct(s.chance)]);

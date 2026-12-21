@@ -2161,7 +2161,7 @@ function profBlock(sk) {
   return '<div class="pfx"><div class="ph"><span>技能熟練 Lv.' + p.lv + '</span><small>' + Math.floor(p.x) + ' / ' + Math.ceil(p.need) + '</small></div><div class="bar"><b style="width:' + Math.round(p.k * 100) + '%"></b></div>' +
     '<div class="g">' + SPf.lines(sk.id).map(l => '<span>' + l[0] + '<b>' + l[1] + '</b></span>').join('') + '</div>' +
     (b ? '<div class="ft">體系熟練 Lv.' + b.lv + '：倍率 +' + SPf.fmt(bb.mult) + '・冷卻 −' + SPf.fmt(bb.cd) + '・消耗 −' + SPf.fmt(bb.cost) + '（同體系共用）</div>' : '') +
-    '<div class="ft">施展與命中皆可累積，熟練無上限。</div></div>';
+    '<div class="ft">施展與命中皆可累積，熟練無上限；同一系列的上位／下位技能共用此熟練度。</div></div>';
 }
 function bookDetail() {
   const DBx = XX.DB, id = BK.sel; let info = null; try { info = id && C.skillInfo ? C.skillInfo(id) : null; } catch (e) { info = null; }
