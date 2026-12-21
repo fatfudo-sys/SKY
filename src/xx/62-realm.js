@@ -15,6 +15,9 @@ const OM = r => RT[r].omax || RT[r].max;
 const ol = (r, lv) => RT[r].max === OM(r) ? lv : 1 + (lv - 1) * (OM(r) - 1) / (RT[r].max - 1);
 const nl = (r, o) => RT[r].max === OM(r) ? o : clamp(Math.round(1 + (o - 1) * (RT[r].max - 1) / (OM(r) - 1)), 1, RT[r].max);
 const lk = r => RT[r].max === OM(r) ? 1 : (OM(r) - 1) / (RT[r].max - 1);
+// [破限] a realm's level cap can be broken (not advancing the realm): each success adds 10 levels, without end (S.flags['xr' + r])
+const XN = r => (S.flags && S.flags['xr' + r]) | 0;
+const MX = r => RT[r].max + 10 * XN(r);
 const XT10 = nl(2, 10);                                   // the old 「先天十級」 gate (化液, T3)
 const lv10 = m => m.r === 2 ? m.lv >= XT10 : m.lv >= 10;
 const STAT_IDS = DB.statIds;
@@ -61,9 +64,9 @@ let S = blank();
 const CACHE = { pm: 1, pi: 0, p: 1, key: '' };
 function fixTrack(o, t) {
   if (!isObj(o)) return null;
-  const r = clamp(o.r | 0, FIRST[t], LAST[t]), lv = clamp(o.lv | 0, 1, RT[r].max);
+  const r = clamp(o.r | 0, FIRST[t], LAST[t]), lv = clamp(o.lv | 0, 1, 99999);   // capped to MX after the flags load
   const hist = []; const h = Array.isArray(o.hist) ? o.hist : [];
-  for (let k = FIRST[t]; k < r; k++) { const v = h[k - FIRST[t]] | 0; hist.push(clamp(v || (t === 'm' ? CANON[k] : RT[k].max), 1, RT[k].max)); }
+  for (let k = FIRST[t]; k < r; k++) { const v = h[k - FIRST[t]] | 0; hist.push(clamp(v || (t === 'm' ? CANON[k] : RT[k].max), 1, 99999)); }
   return { r, lv, xp: Math.max(0, +o.xp || 0), hist };
 }
 function fixRealm(o) {                       // clamp every field; unknown keys are dropped; never throws
@@ -97,11 +100,12 @@ function need(t) {
 }
 const mortal = () => S.m.r === 0 && !S.i;          // 凡人 with no 仙道 (the interim join bridge / T4 always imply 靈氣)
 const primary = () => (S.focus === 'i' && S.i) ? 'i' : 'm';
+const subOf = (r, lv) => lv > RT[r].max ? bandOf(r, lv).name + '・破限' + Math.ceil((lv - RT[r].max) / 10) : bandOf(r, lv).name;
 const bandOf = (r, lv) => { const bs = RT[r].bands; for (let i = 0; i < bs.length; i++) if (lv <= bs[i].to) return bs[i]; return bs[bs.length - 1]; };
 function trackInfo(t) {
   const tr = S[t]; if (!tr) return null;
   const R = RT[tr.r], n = need(t), b = bandOf(tr.r, tr.lv);
-  return { t, r: tr.r, id: R.id, name: R.name, lv: tr.lv, max: R.max, xp: tr.xp, need: n, full: tr.lv >= R.max && tr.xp >= n, sub: b.name, band: b, hist: tr.hist.slice(), text: R.name + ' ' + tr.lv + ' 級' };
+  return { t, r: tr.r, id: R.id, name: R.name, lv: tr.lv, max: MX(tr.r), base: R.max, xn: XN(tr.r), xp: tr.xp, need: n, full: tr.lv >= MX(tr.r) && tr.xp >= n, sub: subOf(tr.r, tr.lv), band: b, hist: tr.hist.slice(), text: R.name + ' ' + tr.lv + ' 級' };
 }
 // mirrors for legacy readers / the HUD (PL.lv stays the integer floor(P_eff); never shown)
 function sync() {
@@ -110,11 +114,11 @@ function sync() {
   const oldLv = PL.lv | 0;
   PL.p = CACHE.p; PL.pm = CACHE.pm; PL.pi = CACHE.pi;
   PL.lv = Math.max(1, Math.floor(CACHE.p + 1e-6));
-  PL.realm = R.name; PL.rlv = tr.lv; PL.sub = bandOf(tr.r, tr.lv).name; PL.tier = tr.r + 1; PL.track = t;
+  PL.realm = R.name; PL.rlv = tr.lv; PL.sub = subOf(tr.r, tr.lv); PL.tier = tr.r + 1; PL.track = t;
   PL.realmText = R.name + ' ' + tr.lv + ' 級';
   PL.realm2Text = o ? RT[o.r].name + ' ' + o.lv + ' 級' : '';
-  { const t2 = t === 'm' ? 'i' : 'm'; PL.track2 = o ? t2 : null; PL.exp2 = o ? o.xp : 0; PL.expNeed2 = o ? need(t2) : 0; PL.expFull2 = o ? o.lv >= RT[o.r].max : false; PL.realm2 = o ? RT[o.r].name : ''; PL.sub2 = o ? bandOf(o.r, o.lv).name : ''; PL.rlv2 = o ? o.lv : 0; }
-  PL.exp = tr.xp; PL.expNeed = need(t); PL.expFull = tr.lv >= R.max;
+  { const t2 = t === 'm' ? 'i' : 'm'; PL.track2 = o ? t2 : null; PL.exp2 = o ? o.xp : 0; PL.expNeed2 = o ? need(t2) : 0; PL.expFull2 = o ? o.lv >= MX(o.r) : false; PL.realm2 = o ? RT[o.r].name : ''; PL.sub2 = o ? subOf(o.r, o.lv) : ''; PL.rlv2 = o ? o.lv : 0; }
+  PL.exp = tr.xp; PL.expNeed = need(t); PL.expFull = tr.lv >= MX(tr.r);
   PL.resName = RT[S.m.r].bar;
   return oldLv;
 }
@@ -205,10 +209,10 @@ function addXp(t, n) {
   const tr = S[t]; if (!tr || !(n > 0)) return 0;
   const R = RT[tr.r], lv0 = tr.lv;
   tr.xp += n;
-  while (tr.lv < R.max && tr.xp >= need(t)) { tr.xp -= need(t); levelUp(t); }
-  if (tr.lv >= R.max) {
+  while (tr.lv < MX(tr.r) && tr.xp >= need(t)) { tr.xp -= need(t); levelUp(t); }
+  if (tr.lv >= MX(tr.r)) {
     const nd = need(t);
-    if (tr.xp >= nd) { tr.xp = nd; const k = t + tr.r; if (capToast !== k) { capToast = k; toast('修為已至圓滿，當尋突破'); } }
+    if (tr.xp >= nd) { tr.xp = nd; const k = t + tr.r; if (capToast !== k) { capToast = k; toast('修為已至瓶頸，可於角色面板「破限」或衝擊下一重'); } }
   }
   return tr.lv - lv0;
 }
@@ -224,7 +228,7 @@ function afterLevels(ups, t) {
   }
   if ((PL.lv | 0) !== old) XX.emit('levelup', PL.lv);
 }
-const isFull = t => { const tr = S[t]; return !!tr && tr.lv >= RT[tr.r].max && tr.xp >= need(t); };
+const isFull = t => { const tr = S[t]; return !!tr && tr.lv >= MX(tr.r) && tr.xp >= need(t); };
 // gain(n, src): src 'kill' | 'quest' | 'hare' | 'rival' | 'boss' | 'med' | 'item'. RC-1: a 凡人 levels ONLY on 野兔 and town tasks.
 // [dual] track: 'm' | 'i' forces the whole gain onto one track (武功 / 仙法 by the skill used); src 'm' / 'i' does the same
 const MORTAL_CODES = { jw: 1, jn: 1, mo: 1, mu: 1 };
@@ -394,7 +398,7 @@ function row() {
   if (p >= mx) { const a = L[mx - 1], b = L[mx]; hp = b.hp + (b.hp - a.hp) * (p - mx); res = b.res + (b.res - a.res) * (p - mx); }
   else { const f = Math.max(1, Math.floor(p)), c = Math.min(mx, f + 1), k = clamp(p - f, 0, 1); hp = L[f].hp + (L[c].hp - L[f].hp) * k; res = L[f].res + (L[c].res - L[f].res) * k; }
   const t = primary(), tr = S[t];
-  ROW.hp = hp; ROW.res = res; ROW.realm = RT[tr.r].name; ROW.sub = bandOf(tr.r, tr.lv).name; ROW.resName = RT[S.m.r].bar; ROW.track = t === 'i' ? 'immortal' : 'martial'; ROW.tier = tr.r + 1;
+  ROW.hp = hp; ROW.res = res; ROW.realm = RT[tr.r].name; ROW.sub = subOf(tr.r, tr.lv); ROW.resName = RT[S.m.r].bar; ROW.track = t === 'i' ? 'immortal' : 'martial'; ROW.tier = tr.r + 1;
   return ROW;
 }
 function fantai() {                            // 四肢百骸洗練: +1.2 % hp per 煉氣 level (+1.5 % per level of the later realms)
@@ -525,6 +529,7 @@ function load() {
   const raw = XX.save.get('realm', undefined);
   let kind = 'loaded';
   if (raw !== undefined) { const f = fixRealm(raw); if (f) S = f; else { S = blank(); kind = 'corrupt'; } }
+  for (const t of ['m', 'i']) if (S[t] && S[t].lv > MX(S[t].r)) S[t].lv = MX(S[t].r);
   if (kind === 'loaded' && !(isObj(raw) && isObj(raw.flags) && raw.flags.lv2)) {   // [realms v2 caps] old-scale levels → the new caps, once
     const up = (tr, t) => { if (!tr) return; tr.hist = tr.hist.map((v, i) => nl(FIRST[t] + i, v)); tr.xp = (tr.xp || 0) * lk(tr.r); tr.lv = nl(tr.r, tr.lv); };
     up(S.m, 'm'); up(S.i, 'i'); S.flags.lv2 = 1; lvUp = true;
@@ -566,7 +571,7 @@ function setRealm(t, r, lv, o) {
   t = t === 'i' ? 'i' : 'm';
   if (typeof r === 'string') { const q = RT.find(x => x.id === r || x.name === r); r = q ? q.idx : NaN; }
   r = r | 0; if (r < FIRST[t] || r > LAST[t]) return false;
-  lv = clamp(lv | 0 || 1, 1, RT[r].max);
+  lv = clamp(lv | 0 || 1, 1, MX(r));
   const hist = []; for (let k = FIRST[t]; k < r; k++) hist.push(t === 'm' ? CANON[k] : nl(k, k === 4 ? 30 : k === 5 ? 40 : 50));
   S[t] = { r, lv, xp: 0, hist };
   if (t === 'm' && r >= 1) S.xf.tuna = 1;
@@ -696,7 +701,7 @@ function useTreasure(id) {
   const heal = n => { try { C.healPlayer(n, true); } catch (e) { PL.hp = Math.min(PL.hpMax, PL.hp + n); } };
   if (f.lvl) {                                   // 玉髓天靈果: +1 level of 修為 on the primary track (RC-1: refused by a 凡人)
     if (mortal()) return { ok: false, msg: '凡胎受不住此果藥力。' };
-    const t = primary(), tr = S[t]; if (tr.lv >= RT[tr.r].max && tr.xp >= need(t)) return { ok: false, msg: '修為已至圓滿，此果無益。' };
+    const t = primary(), tr = S[t]; if (tr.lv >= MX(tr.r) && tr.xp >= need(t)) return { ok: false, msg: '修為已至圓滿，此果無益。' };
     addXp(t, need(t)); afterLevels(1, t); save(true); return { ok: true, msg: '果香入腹，修為大進。' };
   }
   if (f.N) {                                     // 百年老山野參: 內力 +max(15, 6 % cap), ≤ 150 % cap, + heal; usable without 心法 (RC-3)
@@ -730,6 +735,50 @@ function blockWhy(id) {                            // global conditions; '' = cl
   try { const D = XX.route && XX.route.life && XX.route.life.duel ? XX.route.life.duel() : null; if (D) return '比試之中'; } catch (e) { /* route */ }
   const E = XX.enemies; if (b && E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.alive !== false && !e.dead && e.aggro && Math.abs(e.x - b.x) < 25 && Math.abs(e.z - b.z) < 25 && Math.hypot(e.x - b.x, e.z - b.z) < 25) return '附近有妖物'; }
   return '';
+}
+// [破限] canX(t) / attemptX(t): break a track's level cap (+10 levels, the realm stays). Any realm, without end.
+//   chance = 60 − 3·n (n = breaks done in this realm) + 0.4·(悟性 − 10) + 0.5·丹田層 + pity 5/try (≤ 25), clamped 10…95.
+//   Needs the track full (cap level, 修為 full), its bar ≥ 90 % (內力 / 靈力), no cd / 紊亂 / fight.
+//   Fail: 修為 −(15…125 %)·need (may drop levels, never below cap − 9), 調息 2 min. Success: cap +10, the full 修為 rolls on.
+function canX(t) {
+  t = t === 'i' ? 'i' : 'm';
+  const tr = S[t], out = { id: 'X' + t, t, ok: false, chance: 0, parts: [], reqs: [], why: '', n: 0, cap: 0, next: 0 };
+  if (!tr) { out.why = '未入仙途'; return out; }
+  const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10;
+  out.n = n; out.cap = cap; out.next = cap + 10; out.realm = RT[r].name;
+  const bar = t === 'i' ? (PL.spMax > 0 ? PL.sp / PL.spMax : 0) : (PL.mpMax > 0 ? PL.mp / PL.mpMax : 0), bn = t === 'i' ? '靈力' : RT[S.m.r].bar;
+  out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（目前 ' + tr.lv + ' 級）', tr.lv >= cap && tr.xp >= need(t) - 1e-6]);
+  out.reqs.push([bn + '將滿（需 90%，目前 ' + Math.floor(bar * 100) + '%）', bar >= .9 - 1e-6]);
+  const pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
+  out.parts.push(['基礎', 60], ['已破 ' + n + ' 次', -3 * n], ['悟性', Math.round(.4 * (com - 10) * 10) / 10]);
+  if (dl) out.parts.push(['丹田', .5 * dl]); if (pity) out.parts.push(['保底', pity]);
+  out.chance = Math.round(clamp(60 - 3 * n + .4 * (com - 10) + .5 * dl + pity, 10, 95));
+  const all = out.reqs.every(x => x[1]);
+  out.why = blockWhy('X') || (all ? '' : '條件未足'); out.ok = all && !out.why;
+  return out;
+}
+function attemptX(t, o) {
+  o = o || {}; t = t === 'i' ? 'i' : 'm';
+  const c = canX(t); if (!c.ok) { toast(c.why || '條件未足'); return false; }
+  const tr = S[t], r = tr.r, roll = Math.floor(Math.random() * 100), ok = o.force != null ? !!o.force : roll < c.chance;
+  if (t === 'i') PL.sp = 0; else PL.mp = 0;
+  if (ok) {
+    S.flags['xr' + r] = XN(r) + 1; S.flags['xt' + r] = 0; S.cd.brk = 30;
+    const lv0 = tr.lv; addXp(t, 1e-9); const up = tr.lv - lv0; if (up) afterLevels(up, t);
+    sync(); try { C.recalc(); } catch (e) { /* combat */ }
+    try { if (XX.xvfx && XX.xvfx.tribulation) XX.xvfx.tribulation(XX.body || null, false); else if (C.fxLevelUp) C.fxLevelUp(true); } catch (e) { /* fx */ }
+    banner('破限・' + RT[r].name, '瓶頸已破，此境上限 ' + MX(r) + ' 級', 'gold');
+  } else {
+    S.flags['xt' + r] = (S.flags['xt' + r] | 0) + 1; S.cd.brk = 120;
+    const u = .15 + 1.1 * Math.pow(o.r == null ? Math.random() : clamp(+o.r, 0, 1), 2), info = loseXp(t, u * need(t), MX(r) - 9);
+    try { const sw = enforceSkills(); if (sw) toast('境界未至：「' + sw + '」暫且收起'); } catch (e) { /* skills */ }
+    sync(); try { C.recalc(); } catch (e) { /* combat */ }
+    try { const b = PB(); if (b && info.lost > 0) XX.ui.floatText(b.x, b.y + 2.3, b.z, '修為 −' + info.lost, '#ff8a7a', 1.1); } catch (e) { /* hud */ }
+    banner('破限失敗', '瓶頸反噬，修為倒退' + (info.to < info.from ? '至 ' + info.to + ' 級' : ''), 'red');
+  }
+  XX.emit('bottleneck', t, r, ok, XN(r));
+  try { C.save && C.save(); } catch (e) { /* combat */ } save(true);
+  return ok;
 }
 const fmtT = s => { s = Math.ceil(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function can(id, o) {
@@ -1270,7 +1319,7 @@ Object.assign(R, {
   reset, skipStart, setCanonical, load, save, bridgeJoin,
   bands: r => RT[r].bands, realms: RT,
   // STEP 2
-  can, attempt, busy: () => SEQ.on, prof: t => S.prof[t || weaponType()] || 0, profTier: v => { const r = profTier(v); return { name: r[1], min: r[0] }; }, addProf, weaponType,
+  can, attempt, canX, attemptX, xCap: r => MX(r), xN: r => XN(r), busy: () => SEQ.on, prof: t => S.prof[t || weaponType()] || 0, profTier: v => { const r = profTier(v); return { name: r[1], min: r[0] }; }, addProf, weaponType,
   zoneText, lifespan, meters, short: r => SHORT[r] || (RT[r] && RT[r].name) || '',
   setDantian(k) { DT_K = Math.max(0, +k || 0); sync(); try { C.recalc(); } catch (e) { /* combat */ } }, dantianK: () => DT_K,
   learnXinfa, hasXinfa: k => !!(S.xf && S.xf[k]), N: () => S.N, useTreasure, questStep, hareXp, taskXp, luan: () => S.cd.luan || 0, clearLuan, rateN,

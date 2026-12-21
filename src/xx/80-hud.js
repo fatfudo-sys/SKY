@@ -2272,6 +2272,18 @@ function brkCard(RLx, tm) {
     '<div class="ft">失敗：修為隨機倒退（約半級至一級餘，至多退回十級關口），內息紊亂三分鐘</div>' +
     '<button type="button" class="xh-btn gold" data-a="brk" data-id="' + id + '"' + (c.ok ? '' : ' disabled') + '>衝擊' + esc(c.target) + (lvOk ? '（' + c.chance + '%）' : '') + '</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
 }
+// [破限] a track at its level cap: break the bottleneck (+10 levels, same realm, without end)
+function xCard(RLx, t) {
+  if (!RLx.canX) return '';
+  const c = RLx.canX(t); if (!c || !c.reqs.length || !c.reqs[0][1]) return '';
+  let li = ''; for (const r of c.reqs) li += '<li class="' + (r[1] ? 'ok' : 'no') + '">' + esc(r[0]) + '</li>';
+  const pt = c.parts.map(p => esc(p[0]) + ' ' + (p[1] >= 0 ? '+' : '') + p[1]).join('／');
+  let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
+  return '<div class="sh-bk xb"><h4>' + (t === 'i' ? '仙道' : '武道') + '・破限：' + esc(c.realm) + ' ' + c.cap + ' → ' + c.next + ' 級</h4><ul>' + li + '</ul>' +
+    '<div class="ch">成功率<b>' + c.chance + '%</b><details' + (SH.det ? ' open' : '') + '><summary>明細</summary><div class="pt">' + pt + '</div></details></div>' +
+    '<div class="ft">不進階，只破此境瓶頸（第 ' + (c.n + 1) + ' 次）；失敗：修為倒退（至多退回 ' + (c.cap - 9) + ' 級），調息兩分鐘</div>' +
+    '<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + '</div>';
+}
 // [realms STEP 5] the 仙道 card: 引氣入體 (T4, §6.1) with the 機緣 picker before 引氣; T5–T7 (§6.5) after
 const jyOpts = () => ({ pill: SH.jy.pill, wash: SH.jy.wash, quan: SH.jy.quan, fruit: SH.jy.fruit });
 function immCard(RLx, ti, joined) {
@@ -2356,6 +2368,8 @@ function realmC1(RLx) {
       o += '<li class="' + st + '">' + esc(r.name) + '<span>' + (st === 'cur' ? cur.lv + ' / ' : '') + '1–' + r.max + ' 級' + (st === 'done' ? ' ✓' : later && st !== 'cur' ? '・後續開放' : '') + '</span></li>'; }
     return o; };
   h += '<ul class="sh-lad">' + lad('m') + lad('i') + '</ul>';
+  h += xCard(RLx, 'm');
+  if (ti) h += xCard(RLx, 'i');
   h += brkCard(RLx, tm);
   h += immCard(RLx, ti, joined);
   if (ti) { const f = RLx.state().focus; h += '<div class="sh-fc"><div class="h">主修<small>擊殺所得修為如何分配</small></div>' + [['m', '武道為主', '武 100%'], ['mix', '仙武同修', '武 50%／仙 50%'], ['i', '仙道為主', '仙 100%']].map(o => '<label><input type="radio" name="xhFocus" data-a="focus" value="' + o[0] + '"' + (f === o[0] ? ' checked' : '') + '> ' + o[1] + '<small>（每殺：' + o[2] + '）</small></label>').join('') + '<div class="pt" style="font-size:11px;opacity:.8">打坐吐納、吸納靈石只增仙道；鎮上差事只增武道。</div>' +
@@ -2425,6 +2439,7 @@ shEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('button[data-s],button[data-a]') : null; if (!b) return;
   if (b.dataset.a === 'goto') { const k = SH.c1.querySelector('.sh-bk'); if (k && k.scrollIntoView) k.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (b.dataset.a === 'absorb') { const R = XX.realm; if (R && R.absorbStones) R.absorbStones(); renderSheet(); return; }
+  if (b.dataset.a === 'brkx') { const R = XX.realm; if (R && R.attemptX) { closeModal(); setTimeout(() => R.attemptX(b.dataset.t), 60); } return; }
   if (b.dataset.a === 'brk') { const R = XX.realm; if (R && R.attempt) { const id = b.dataset.id, o = id === 'T4' ? jyOpts() : /^T[567]$/.test(id) ? { pill: !!SH.pillI } : { pill: !!SH.pill }; closeModal(); R.attempt(id, o); SH.pill = false; SH.pillI = false; SH.jy = {}; } return; }     // [realms]
   if (b.dataset.s) {
     const id = b.dataset.s, d = +b.dataset.d, step = e.shiftKey ? 5 : 1, left = (PL.statPts | 0) - pendSum();

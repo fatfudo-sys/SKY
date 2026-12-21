@@ -1200,3 +1200,9 @@ On T5 success the 道基 is graded (score → 下品 <30 · 中品 <50 · 上品
 Then 心魔劫 (optional custom duel vs a shadow, P ×1.05): win +1 品, lose −1 品. Mods by 品: sp / spellAtk / exp / hp / statusRes;
 築基 flight ×1.25 speed (`XX.move.mods.zhujiFly`), drain ×0.7 (`XX.flyDrainMul`, read by 50-player); T6 chance +2 per 品 (`t6Bonus`).
 Save key 'zhuji'. API: state(), preview(), debugSet(q, demon), offerDemon(), startDemon().
+
+## 破限 (62-realm) — breaking a realm's level cap
+At a track's cap with full 修為 and bar ≥ 90 %: `XX.realm.canX(t)` / `attemptX(t, {force, r})` (t 'm' | 'i'). Success: cap +10 (same
+realm, no end; `S.flags['xr' + r]`, `xCap(r)`, `xN(r)`), the full 修為 rolls into the next level; chance 60 − 3·n + 0.4·(悟性−10) +
+0.5·丹田 + pity 5/try (≤25), clamped 10–95. Fail: 修為 −(0.15 + 1.1·u²)·need (floor cap − 9), 2 min cd. Levels above the base cap
+extend every curve (P, need, points) linearly; sub label 「…・破限N」. Emits 'bottleneck' (t, r, ok, n). Panel card `xCard`.

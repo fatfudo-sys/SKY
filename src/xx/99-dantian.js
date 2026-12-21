@@ -86,6 +86,7 @@
   });
   XX.on('sparWin', (id, kind, t) => { add(6 + 4 * (t | 0), '比試'); if ((t | 0) >= 3 && Math.random() < .3) give('dt_01'); });
   XX.on('daolvDual', () => add(20, '雙修'));
+  XX.on('bottleneck', (t, r, ok) => { if (ok) add(Math.round(.3 * need(SV.L)) + 10, '破限拓脈'); });
 
   // ---- 天材地寶 ----
   const ITEMS = {
