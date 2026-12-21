@@ -30900,6 +30900,27 @@ const CSS = `
 @media (max-height:520px){
   #xxEq .eq{height:100vh;height:100dvh;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
   #xxEq .fig svg{height:150px}#xxEq .fig{min-height:0}
+}
+/* [bag v2] filter chips: one scrolling row (the sort button stays pinned at the right) */
+#xxEq .flt{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:6px}
+#xxEq .flt button{flex:none;white-space:nowrap}
+#xxEq .flt .so{position:sticky;right:0;background:#f3ead6;box-shadow:-8px 0 8px #f3ead6}
+#xxEq .grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+/* wide screens: character on the left, detail + bag on the right at full height */
+@media (min-width:900px) and (min-height:521px){
+  #xxEq .eq{width:min(1240px,96vw);height:min(820px,94vh);height:min(820px,94dvh);display:grid;grid-template-columns:minmax(420px,42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
+    background:linear-gradient(90deg,rgba(246,239,222,.5) 0,rgba(246,239,222,.08) 40%,rgba(246,239,222,0) 44%)}
+  #xxEq .hd{grid-column:1/-1;grid-row:1;background:linear-gradient(180deg,rgba(246,239,222,.92),rgba(246,239,222,.6))}
+  #xxEq .pw{grid-column:1;grid-row:2}
+  #xxEq .top{grid-column:1;grid-row:3;min-height:0;height:100%}
+  #xxEq .fig svg{height:320px}
+  #xxEq .bot{grid-column:2;grid-row:2/4;min-width:0;min-height:0;border-top:0;border-left:1px solid #8a6a32;box-shadow:-8px 0 24px rgba(0,0,0,.25);border-radius:0 0 6px 0}
+  #xxEq .dt{flex:none;min-height:96px;max-height:200px;margin:10px 14px 0}
+  #xxEq .tabs{padding:10px 14px 6px}#xxEq .flt{padding:0 14px 6px}#xxEq .grid{padding:6px 14px 16px}
+  #xxEq .pw .sets{max-width:420px}
+}
+@media (max-width:899px) and (min-height:521px){
+  #xxEq .top{min-height:34%}#xxEq .dt{max-height:120px}
 }`;
 const FIG = (robe, weapon) => `<svg viewBox="0 0 120 260" aria-hidden="true">
   <defs><linearGradient id="xxEqRobe" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${robe}" stop-opacity=".95"/><stop offset="1" stop-color="${robe}" stop-opacity=".55"/></linearGradient></defs>
