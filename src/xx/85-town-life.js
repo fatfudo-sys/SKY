@@ -1496,13 +1496,13 @@ function applyRespawnIfPlaying() { if (XX.state === 'play') applyRespawn(); }
 // =====================================================================================================
 // 13. public API (§7.4) + debug
 // =====================================================================================================
-// [equip v3] generated gear drops (phase 1: simple rates; loot tables come in phase 6)
+// [equip v3] generated gear drops — rates, grade weights and caps come from data/json/gear_bases.json (sources / level_caps)
 XX.on('enemyKilled', e => {
   try {
     if (!ST || !e || e.dummy || e.mundane || !XX.gearGen) return;
-    const p = e.boss ? 1 : e.elite ? .3 : .04; if (Math.random() >= p) return;
-    const lv = e.lv | 0, maxGrade = lv < 8 ? 1 : lv < 16 ? 2 : lv < 26 ? 3 : 4;
-    const uid = giveGear({ maxGrade, minGrade: e.boss ? Math.min(2, maxGrade) : 0, owned: ST.heir });
+    const spec = XX.gearGen.dropFor(e.boss ? 'boss' : e.elite ? 'elite' : 'normal', { lv: e.lv | 0, owned: ST.heir });
+    if (!spec) return;
+    const uid = giveGear(spec);
     if (uid) toast('獲得裝備：' + ITEMS[uid].name);
   } catch (er) { XX.logErr('townLife.gearDrop', er); }
 });

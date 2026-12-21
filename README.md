@@ -24,8 +24,8 @@ node build.mjs            # 產生 dist/index.html
 
 - `dist/index.html#dev`：原始引擎展示（不載入遊戲模組），開發時用來確認引擎本身沒被改壞。
 - `node build.mjs out.html --no-glb`：輸出到其他路徑／不內嵌模型（除錯用）。
-- 資料表重新產生：`node tools/gen-data.mjs`（讀 `data/json/*.json` → 寫 `src/xx/20-data.js`；加 `--check` 只驗證不寫檔）。
-  `20-data.js` 是產生檔，請勿手改。
+- 資料表重新產生：`node tools/gen-data.mjs`（讀 `data/json/*.json` → 寫 `src/xx/20-data.js` 與裝備表 `src/xx/21-gear-data.js`；加 `--check` 只驗證不寫檔）。
+  `20-data.js`、`21-gear-data.js` 是產生檔，請勿手改；裝備表改 `data/json/gear_bases.json`。
 
 ### 畫質
 

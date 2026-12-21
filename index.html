@@ -8842,6 +8842,12 @@ DB.elementMod = (atk, def) => { const e = DB.element[atk]; if (!e || !def) retur
 })()}catch(e){console.error('[XX load] 20-data.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'20-data.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 20-data.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/20-data.js
 </script>
+<script data-xx="21-gear-data.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX) return;
+(XX.DB || (XX.DB = {})).gear = {"grades":[{"name":"凡品","mult":1,"vfx_weight":0,"color":"#b8b0a0"},{"name":"黃品","mult":1.8,"vfx_weight":1,"color":"#d8b45a"},{"name":"玄品","mult":3.2,"vfx_weight":2,"color":"#9b7ae0"},{"name":"地品","mult":5.5,"vfx_weight":3,"color":"#e0604a"},{"name":"天品","mult":9,"vfx_weight":4,"color":"#f4d47a"}],"qualities":[{"name":"殘破","word":"殘破","mult":0.8,"vfx_weight":-0.5,"weight":12},{"name":"尋常","word":"","mult":1,"vfx_weight":0,"weight":45},{"name":"精良","word":"精良","mult":1.15,"vfx_weight":0.3,"weight":25},{"name":"上乘","word":"上乘","mult":1.3,"vfx_weight":0.6,"weight":12},{"name":"傳說","word":"傳說","mult":1.5,"vfx_weight":1,"weight":5},{"name":"神話","word":"神話","mult":1.8,"vfx_weight":1.5,"weight":1}],"dual_chance":[0.005,0.02,0.25,0.5,1],"no_element_chance":[0.3,0.1,0,0,0],"affix_count":[[0,1,0.4],[1,1,0],[1,2,0.4],[2,2,0],[2,3,0.35]],"elements":{"metal":{"name":"金","color":"#f0d27a","spark":"#fff6d8","mod":["crit",1]},"wood":{"name":"木","color":"#7fd68f","spark":"#d8ffcf","mod":["hpRegen",6]},"water":{"name":"水","color":"#6fb8f0","spark":"#d8f0ff","mod":["mpRegen",6]},"fire":{"name":"火","color":"#f08a5a","spark":"#ffd28a","mod":["atk",2]},"earth":{"name":"土","color":"#d8a868","spark":"#f4e2b8","mod":["def",3]},"ice":{"name":"冰","color":"#a8e4f4","spark":"#ffffff","mod":["statusChance",2]},"lightning":{"name":"雷","color":"#b99cf2","spark":"#f0e8ff","mod":["atkSpd",1.5]},"wind":{"name":"風","color":"#9ee8c8","spark":"#eafff4","mod":["move",1.5]},"poison_yin":{"name":"毒","color":"#9ed873","spark":"#5a3a6a","mod":["lifesteal",0.5]},"holy_zen":{"name":"聖","color":"#f4e3a0","spark":"#fffbe8","mod":["heal",3]}},"sheng":{"metal":"water","water":"wood","wood":"fire","fire":"earth","earth":"metal"},"ke":{"metal":"wood","wood":"earth","earth":"water","water":"fire","fire":"metal","ice":"fire"},"pair_names":{"ice+fire":"冰火兩儀","lightning+fire":"天火","wind+lightning":"風雷","metal+water":"寒鋒","wood+fire":"焚林","earth+metal":"鎮岳","poison_yin+holy_zen":"善惡"},"affixes":[{"name":"嚐血的","group":"atk","mods":{"lifesteal":3}},{"name":"破甲的","group":"atk","mods":{"pen":10}},{"name":"嗜殺的","group":"atk","mods":{"dmg":4}},{"name":"疾風的","group":"atk","mods":{"atkSpd":8}},{"name":"裂地的","group":"atk","mods":{"dmgMelee":6}},{"name":"穿心的","group":"atk","mods":{"critDmg":20}},{"name":"追魂的","group":"atk","mods":{"projSpeed":15,"dmgRanged":4}},{"name":"斷水的","group":"atk","mods":{"cdr":6}},{"name":"霸道的","group":"atk","mods":{"dmgMartial":6}},{"name":"狂怒的","group":"atk","mods":{"dmg":5}},{"name":"連環的","group":"atk","mods":{"atkSpd":5}},{"name":"驚雷的","group":"atk","mods":{"dmgSpell":6}},{"name":"不動的","group":"def","mods":{"def":8}},{"name":"金剛的","group":"def","mods":{"def":12}},{"name":"玄龜的","group":"def","mods":{"shield":5}},{"name":"回春的","group":"def","mods":{"hpRegen":10}},{"name":"避毒的","group":"def","mods":{"statusRes":15}},{"name":"辟火的","group":"def","mods":{"statusRes":10}},{"name":"凝霜的","group":"def","mods":{"dr":3}},{"name":"堅韌的","group":"def","mods":{"ccDur":-20}},{"name":"悟道的","group":"cult","mods":{"exp":8}},{"name":"靈通的","group":"cult","mods":{"mp":10}},{"name":"聚靈的","group":"cult","mods":{"exp":5}},{"name":"清心的","group":"cult","mods":{"mpRegen":15}},{"name":"長生的","group":"cult","mods":{"hp":8}},{"name":"天眷的","group":"cult","mods":{"exp":3}},{"name":"傳說的","group":"leg","mods":{"allStat":5}},{"name":"太古的","group":"leg","mods":{"radius":15}},{"name":"誅邪的","group":"leg","mods":{"dmg":10}},{"name":"逆天的","group":"leg","mods":{"dr":6}},{"name":"通神的","group":"leg","mods":{"dmgSpell":10}},{"name":"萬劍的","group":"leg","mods":{"dmgSword":15}},{"name":"焚天的","group":"leg","mods":{"dmgDot":15}},{"name":"葬魂的","group":"leg","mods":{"lifesteal":2,"dmg":4}},{"name":"無相的","group":"leg","mods":{"dodge":6}},{"name":"混元的","group":"leg","mods":{"allStat":4}}],"categories":{"sword":{"name":"劍","slot":"weapon","family":"sword","base":{"atk":18,"spellAtkFlat":10},"drop_weight":1},"sabre":{"name":"刀","slot":"weapon","family":"sabre","base":{"atk":22,"crit":0.5},"drop_weight":1},"fist":{"name":"拳掌","slot":"weapon","family":"fist","base":{"atk":16,"crit":1},"drop_weight":1},"pole":{"name":"長兵","slot":"weapon","family":"spear","base":{"atk":21,"hp":20},"drop_weight":1},"exotic":{"name":"奇門","slot":"weapon","family":"brush","base":{"atk":10,"spellAtkFlat":18},"drop_weight":1},"head":{"name":"頭","slot":"head","family":null,"base":{"hp":40,"pdef":4,"crit":0.8},"drop_weight":1},"body":{"name":"身","slot":"robe","family":null,"base":{"hp":90,"pdef":12},"drop_weight":1},"legs":{"name":"下","slot":"legs","family":null,"base":{"hp":30,"pdef":8,"dodge":0.5},"drop_weight":1},"feet":{"name":"腳","slot":"feet","family":null,"base":{"move":3,"dodge":0.5,"pdef":2},"drop_weight":1},"jewel":{"name":"飾","slot":"jewel","family":null,"base":{"crit":1,"spellAtkFlat":8,"critDmg":3},"drop_weight":1},"artifact":{"name":"法器","slot":"offhand","family":null,"base":{"spellAtkFlat":14,"cdr":1.5},"drop_weight":1},"mount":{"name":"騎","slot":"mount","family":null,"base":{"move":7,"hp":40},"drop_weight":1},"token":{"name":"令","slot":"token","family":null,"base":{"hp":10},"drop_weight":0}},"bases":{"sword":[{"name":"青鋒劍"},{"name":"龍泉劍"},{"name":"湛盧劍"},{"name":"純鈞劍"},{"name":"魚腸劍"},{"name":"巨闕劍"},{"name":"太阿劍"},{"name":"干將劍"},{"name":"莫邪劍"},{"name":"承影劍","grades":[2,4]},{"name":"含光劍","grades":[2,4]},{"name":"宵練劍","grades":[2,4]},{"name":"赤霄劍","element":"fire"},{"name":"七星龍淵","element":"water","grades":[2,4]},{"name":"青釭劍"},{"name":"君子劍"},{"name":"淑女劍"},{"name":"碧血劍","element":"poison_yin"},{"name":"金蛇劍","element":"metal"},{"name":"玄鐵重劍","element":"earth","family":"sabre"},{"name":"紫薇軟劍","family":"whip"},{"name":"長生劍"},{"name":"倚天劍","heirloom":true},{"name":"軒轅劍","element":"holy_zen","heirloom":true},{"name":"誅仙劍","element":"metal","heirloom":true},{"name":"戮仙劍","element":"fire","heirloom":true},{"name":"陷仙劍","element":"poison_yin","heirloom":true},{"name":"絕仙劍","element":"lightning","heirloom":true}],"sabre":[{"name":"柴刀","grades":[0,2]},{"name":"樸刀","grades":[0,2]},{"name":"雁翎刀"},{"name":"柳葉刀"},{"name":"鬼頭刀"},{"name":"九環刀"},{"name":"斬馬刀"},{"name":"苗刀"},{"name":"金背砍山刀"},{"name":"紫金八卦刀","grades":[2,4]},{"name":"斷水刀","element":"water"},{"name":"霜月刀","element":"ice"},{"name":"修羅刀","element":"poison_yin"},{"name":"破軍刀"},{"name":"冷月寶刀","element":"ice"},{"name":"血刀","element":"poison_yin"},{"name":"鴛刀"},{"name":"鴦刀"},{"name":"碧玉刀","element":"wood"},{"name":"圓月彎刀"},{"name":"飛刀","family":"brush"},{"name":"屠龍刀","element":"metal","heirloom":true},{"name":"青龍偃月刀","element":"wood","heirloom":true},{"name":"三尖兩刃刀","element":"lightning","heirloom":true}],"fist":[{"name":"鐵指虎","grades":[0,2]},{"name":"牛皮拳套","grades":[0,2]},{"name":"鐵砂掌套","family":"palm"},{"name":"金絲手套"},{"name":"玄鐵護腕"},{"name":"虎頭拳套"},{"name":"赤焰拳套","element":"fire"},{"name":"寒冰綿掌套","element":"ice","family":"palm"},{"name":"烏蠶手套","element":"poison_yin"},{"name":"天蠶手套","grades":[2,4]},{"name":"金剛拳套","element":"holy_zen"},{"name":"大力金剛鐲","element":"holy_zen"},{"name":"龍爪手","family":"claw"},{"name":"鷹爪鉤","family":"claw"},{"name":"白虎爪","element":"metal","family":"claw"},{"name":"玄武鐵掌","element":"earth","family":"palm"},{"name":"降龍護臂","family":"palm"},{"name":"如來佛手套","element":"holy_zen","family":"palm"},{"name":"混元護手","family":"palm"},{"name":"九陰爪套","element":"poison_yin","family":"claw"},{"name":"乾坤圈","element":"metal","heirloom":true},{"name":"混天綾","element":"fire","family":"whip","heirloom":true}],"pole":[{"name":"紅纓槍"},{"name":"白蠟桿","grades":[0,2]},{"name":"齊眉棍","grades":[0,2]},{"name":"混鐵棍"},{"name":"盤龍棍"},{"name":"鐵槍"},{"name":"梨花槍"},{"name":"霸王槍"},{"name":"虎頭湛金槍"},{"name":"鳳翅鎏金鏜"},{"name":"降魔杵","element":"holy_zen"},{"name":"龍頭拐杖"},{"name":"紫金棍","grades":[2,4]},{"name":"方天畫戟","heirloom":true},{"name":"丈八蛇矛","heirloom":true},{"name":"龍膽亮銀槍","heirloom":true},{"name":"瀝泉槍","element":"water","heirloom":true},{"name":"火尖槍","element":"fire","heirloom":true},{"name":"打狗棒","element":"wood","heirloom":true},{"name":"如意金箍棒","element":"earth","heirloom":true},{"name":"九齒釘耙","element":"earth","heirloom":true},{"name":"盤古斧","element":"earth","family":"sabre","heirloom":true}],"exotic":[{"name":"鐵骨扇"},{"name":"玉骨摺扇"},{"name":"判官筆"},{"name":"春秋筆","element":"holy_zen"},{"name":"軟鞭","family":"whip"},{"name":"九節鞭","family":"whip"},{"name":"流星錘","family":"fist"},{"name":"玉簫","element":"water"},{"name":"碧玉簫","element":"wood"},{"name":"拂塵","element":"holy_zen","family":"whip"},{"name":"峨嵋刺","family":"sword"},{"name":"多情環","family":"fist"},{"name":"離別鉤","family":"claw"},{"name":"冰魄銀針","element":"ice"},{"name":"透骨釘","grades":[0,2]},{"name":"袖箭","grades":[0,2]},{"name":"紫金鈴","element":"lightning"},{"name":"神農藥鋤","element":"wood","family":"whip"},{"name":"孔雀翎","heirloom":true},{"name":"芭蕉扇","element":"wind","heirloom":true},{"name":"打神鞭","element":"lightning","family":"whip","heirloom":true},{"name":"伏羲琴","element":"water","heirloom":true}],"head":[{"name":"竹編斗笠","grades":[0,2]},{"name":"布巾","grades":[0,2]},{"name":"青絲束髮帶"},{"name":"銀簪"},{"name":"玉冠"},{"name":"狐尾髮簪"},{"name":"雪蠶面紗"},{"name":"紗帷斗笠"},{"name":"道冠"},{"name":"蓮花冠"},{"name":"星冠","grades":[2,4]},{"name":"九梁冠"},{"name":"天師冠","grades":[2,4]},{"name":"毗盧帽"},{"name":"獬豸冠"},{"name":"虎頭盔"},{"name":"鳳翅盔"},{"name":"龍角盔","grades":[2,4]},{"name":"鳳冠","grades":[2,4]},{"name":"紫金冠","heirloom":true},{"name":"緊箍","heirloom":true},{"name":"束髮紫金冠","heirloom":true}],"body":[{"name":"粗布短打","grades":[0,2]},{"name":"俠客勁裝"},{"name":"青衫"},{"name":"儒衫"},{"name":"道袍"},{"name":"袈裟"},{"name":"鶴氅"},{"name":"雲錦長衫"},{"name":"羽衣霓裳","grades":[2,4]},{"name":"五行靈袍","grades":[2,4]},{"name":"星辰法袍","grades":[2,4]},{"name":"血煞魔袍","element":"poison_yin"},{"name":"金絲甲","element":"metal"},{"name":"烏蠶衣"},{"name":"明光鎧"},{"name":"山文甲"},{"name":"天蠶寶衣","grades":[2,4]},{"name":"軟蝟甲","heirloom":true},{"name":"錦襴袈裟","element":"holy_zen","heirloom":true},{"name":"八卦紫綬仙衣","heirloom":true},{"name":"鎖子黃金甲","element":"metal","heirloom":true},{"name":"天衣無縫","heirloom":true}],"legs":[{"name":"綁腿褲","grades":[0,2]},{"name":"燈籠褲","grades":[0,2]},{"name":"馬褲","grades":[0,2]},{"name":"羅漢褲"},{"name":"百褶裙"},{"name":"襦裙"},{"name":"戰裙"},{"name":"獸皮裙"},{"name":"冰綃裙","element":"ice"},{"name":"紫綃裙"},{"name":"霓裳裙","grades":[2,4]},{"name":"雲錦仙裙","grades":[2,4]},{"name":"蟒紋袴"},{"name":"護膝"},{"name":"鐵護腿"},{"name":"金絲腿甲","element":"metal"},{"name":"星紋護脛"},{"name":"赤焰護膝","element":"fire"},{"name":"蓮台裳","element":"holy_zen","heirloom":true},{"name":"虎皮裙","heirloom":true}],"feet":[{"name":"草鞋","grades":[0,2]},{"name":"布鞋","grades":[0,2]},{"name":"皮靴","grades":[0,2]},{"name":"快靴"},{"name":"雪地靴","element":"ice"},{"name":"鐵頭靴"},{"name":"虎頭靴"},{"name":"無影靴"},{"name":"追風靴","element":"wind"},{"name":"千里靴"},{"name":"草上飛","element":"wind"},{"name":"飛龍靴"},{"name":"踏雲靴","grades":[2,4]},{"name":"登雲履","grades":[2,4]},{"name":"蓮花履"},{"name":"凌波仙履","element":"water","grades":[2,4]},{"name":"步雲履","heirloom":true},{"name":"藕絲步雲履","heirloom":true},{"name":"風火輪","element":"fire","heirloom":true},{"name":"神行甲馬","element":"wind","heirloom":true}],"jewel":[{"name":"平安符","grades":[0,2]},{"name":"銅錢串","grades":[0,2]},{"name":"香囊","grades":[0,2]},{"name":"長命鎖","grades":[0,2]},{"name":"手鐲"},{"name":"戒指"},{"name":"耳璫"},{"name":"念珠"},{"name":"佛珠","element":"holy_zen"},{"name":"玉珮"},{"name":"玉墜"},{"name":"瓔珞"},{"name":"夜明珠","grades":[2,4]},{"name":"玲瓏塔墜"},{"name":"辟火珠","element":"fire"},{"name":"九龍玉佩","grades":[2,4]},{"name":"五行靈珠串","grades":[2,4]},{"name":"定風珠","element":"wind","heirloom":true},{"name":"避水珠","element":"water","heirloom":true},{"name":"女媧石","element":"earth","heirloom":true},{"name":"通靈寶玉","heirloom":true}],"artifact":[{"name":"八卦羅盤"},{"name":"銅鏡"},{"name":"陰陽鏡","grades":[2,4]},{"name":"乾坤袋"},{"name":"木魚"},{"name":"法鈴"},{"name":"玉如意","grades":[2,4]},{"name":"聚寶盆","grades":[2,4]},{"name":"拂塵"},{"name":"照妖鏡","heirloom":true},{"name":"崑崙鏡","heirloom":true},{"name":"紫金紅葫蘆","element":"fire","heirloom":true},{"name":"玉淨瓶","element":"water","heirloom":true},{"name":"捆仙繩","heirloom":true},{"name":"番天印","element":"earth","heirloom":true},{"name":"崆峒印","element":"earth","heirloom":true},{"name":"東皇鐘","element":"metal","heirloom":true},{"name":"混元金斗","heirloom":true},{"name":"落寶金錢","element":"metal","heirloom":true},{"name":"煉妖壺","heirloom":true},{"name":"神農鼎","element":"wood","heirloom":true},{"name":"昊天塔","heirloom":true},{"name":"山河社稷圖","heirloom":true}],"mount":[{"name":"老青驢","grades":[0,2]},{"name":"黃驃馬"},{"name":"絕影"},{"name":"汗血寶馬","element":"fire"},{"name":"白鹿","element":"wood"},{"name":"仙鶴","element":"wind"},{"name":"青鸞","element":"wind","grades":[2,4]},{"name":"白澤","grades":[2,4]},{"name":"麒麟","grades":[2,4]},{"name":"火麒麟","element":"fire","grades":[2,4]},{"name":"白虎","element":"metal","grades":[2,4]},{"name":"玄龜","element":"water","grades":[2,4]},{"name":"金翅大鵬","element":"wind","grades":[2,4]},{"name":"赤兔馬","element":"fire","heirloom":true},{"name":"的盧","heirloom":true},{"name":"烏騅","heirloom":true},{"name":"照夜玉獅子","heirloom":true},{"name":"白龍馬","element":"water","heirloom":true},{"name":"青牛","element":"earth","heirloom":true},{"name":"九色鹿","heirloom":true},{"name":"四不像","heirloom":true},{"name":"哮天犬","heirloom":true}],"token":[{"name":"問道牌","grades":[0,2]},{"name":"薦書","grades":[0,2]},{"name":"外門令","grades":[0,2]},{"name":"內門令"},{"name":"長老令","grades":[2,4]},{"name":"掌門令","grades":[2,4]},{"name":"鏢局令旗","grades":[0,2]},{"name":"通關文牒"},{"name":"虎符"},{"name":"閻王帖"},{"name":"英雄帖"},{"name":"天機令","grades":[2,4]},{"name":"敕令符"},{"name":"天師令","grades":[2,4]},{"name":"青州令"},{"name":"雲夢令"},{"name":"黑木令"},{"name":"賞善罰惡令"},{"name":"武林盟主令","heirloom":true},{"name":"聖火令","heirloom":true},{"name":"玄鐵令","heirloom":true}]},"sources":{"shop":{"name":"商店","drop":0,"grade_weights":[100,0,0,0,0],"quality_boost":0,"heirloom":0},"normal":{"name":"一般妖物","drop":0.04,"grade_weights":[70,24,5,1,0],"quality_boost":0,"heirloom":0},"elite":{"name":"精英","drop":0.3,"grade_weights":[35,40,18,6,1],"quality_boost":0.5,"heirloom":0.005},"boss":{"name":"首領","drop":1,"grade_weights":[0,0,60,30,10],"quality_boost":1,"heirloom":0.04},"chest":{"name":"寶箱","drop":1,"grade_weights":[30,35,22,10,3],"quality_boost":0.5,"heirloom":0.01},"forge":{"name":"煉器","drop":1,"grade_weights":[40,35,18,6,1],"quality_boost":0.5,"heirloom":0},"quest":{"name":"任務獎勵","drop":1,"grade_weights":[0,20,50,25,5],"quality_boost":1,"heirloom":0.02},"tribulation":{"name":"天劫","drop":1,"grade_weights":[0,0,0,40,60],"quality_boost":2,"heirloom":0.15}},"level_caps":[[8,1],[16,2],[26,3],[999,4]]};
+
+})()}catch(e){console.error('[XX load] 21-gear-data.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'21-gear-data.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 21-gear-data.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/21-gear-data.js
+</script>
 <script data-xx="30-world.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX;
 const W = XX.world;
 if (!W || !W._int) { console.warn('[world] XX.world layout missing — 30-world skipped'); return; }
@@ -28666,165 +28672,122 @@ importText, _live: live, _st: CR, _act: act, _reroll: reroll, _render: render, _
 //# sourceURL=xx/82-creator.js
 </script>
 <script data-xx="84-gear-gen.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX) return;
-const GRADES = [
-{ id: 0, n: '凡品', mult: 1.0, w: 0, col: '#b8b0a0' },
-{ id: 1, n: '黃品', mult: 1.8, w: 1, col: '#d8b45a' },
-{ id: 2, n: '玄品', mult: 3.2, w: 2, col: '#9b7ae0' },
-{ id: 3, n: '地品', mult: 5.5, w: 3, col: '#e0604a' },
-{ id: 4, n: '天品', mult: 9.0, w: 4, col: '#f4d47a' }
-];
-const QUALS = [
-{ id: 0, n: '殘破', word: '殘破', mult: .8, w: -.5, weight: 12 },
-{ id: 1, n: '尋常', word: '', mult: 1.0, w: 0, weight: 45 },
-{ id: 2, n: '精良', word: '精良', mult: 1.15, w: .3, weight: 25 },
-{ id: 3, n: '上乘', word: '上乘', mult: 1.3, w: .6, weight: 12 },
-{ id: 4, n: '傳說', word: '傳說', mult: 1.5, w: 1.0, weight: 5 },
-{ id: 5, n: '神話', word: '神話', mult: 1.8, w: 1.5, weight: 1 }
-];
-const DUAL_P = [.005, .02, .25, .5, 1];
-const NOEL_P = [.3, .1, 0, 0, 0];
-const AFFIX_N = [[0, 1, .4], [1, 1, 0], [1, 2, .4], [2, 2, 0], [2, 3, .35]];
-const ELS = {
-metal: { n: '金', col: '#f0d27a', spark: '#fff6d8', mod: ['crit', 1] },
-wood: { n: '木', col: '#7fd68f', spark: '#d8ffcf', mod: ['hpRegen', 6] },
-water: { n: '水', col: '#6fb8f0', spark: '#d8f0ff', mod: ['mpRegen', 6] },
-fire: { n: '火', col: '#f08a5a', spark: '#ffd28a', mod: ['atk', 2] },
-earth: { n: '土', col: '#d8a868', spark: '#f4e2b8', mod: ['def', 3] },
-ice: { n: '冰', col: '#a8e4f4', spark: '#ffffff', mod: ['statusChance', 2] },
-lightning: { n: '雷', col: '#b99cf2', spark: '#f0e8ff', mod: ['atkSpd', 1.5] },
-wind: { n: '風', col: '#9ee8c8', spark: '#eafff4', mod: ['move', 1.5] },
-poison_yin: { n: '毒', col: '#9ed873', spark: '#5a3a6a', mod: ['lifesteal', .5] },
-holy_zen: { n: '聖', col: '#f4e3a0', spark: '#fffbe8', mod: ['heal', 3] }
-};
+const DBG = XX.DB && XX.DB.gear;
+if (!DBG) { XX.logErr('gearGen', new Error('XX.DB.gear missing — run node tools/gen-data.mjs')); return; }
+const GRADES = DBG.grades.map((g, i) => ({ id: i, n: g.name, mult: g.mult, w: g.vfx_weight, col: g.color }));
+const QUALS = DBG.qualities.map((q, i) => ({ id: i, n: q.name, word: q.word, mult: q.mult, w: q.vfx_weight, weight: q.weight }));
+const NG = GRADES.length;
+const ELS = {}; for (const k in DBG.elements) { const e = DBG.elements[k]; ELS[k] = { n: e.name, col: e.color, spark: e.spark, mod: e.mod }; }
 const EL_IDS = Object.keys(ELS);
-const GEN = { metal: 'water', water: 'wood', wood: 'fire', fire: 'earth', earth: 'metal' };
-const KE = { metal: 'wood', wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', ice: 'fire' };
-const PAIR_NAME = { 'ice+fire': '冰火兩儀', 'lightning+fire': '天火', 'wind+lightning': '風雷', 'metal+water': '寒鋒', 'wood+fire': '焚林', 'earth+metal': '鎮岳', 'poison_yin+holy_zen': '善惡' };
+const AFFIXES = DBG.affixes.map(a => [a.name, a.group, a.mods]);
+const CATS = {}; for (const k in DBG.categories) { const c = DBG.categories[k]; CATS[k] = { n: c.name, slot: c.slot, fam: c.family || null, base: c.base, dw: c.drop_weight == null ? 1 : c.drop_weight }; }
+const BASE_TAB = {};
+for (const c in DBG.bases) BASE_TAB[c] = DBG.bases[c].map((b, i) => ({
+i, n: b.name, el: b.element || null, fam: b.family || (CATS[c] && CATS[c].fam) || null, heir: !!b.heirloom,
+g0: b.heirloom ? 3 : b.grades ? b.grades[0] : 0, g1: b.heirloom ? NG - 1 : b.grades ? b.grades[1] : NG - 1
+}));
+const SOURCES = DBG.sources;
 function pairKind(a, b) {
 if (!a || !b) return '';
-if (GEN[a] === b || GEN[b] === a) return 'sheng';
-if (KE[a] === b || KE[b] === a) return 'ke';
+if (DBG.sheng[a] === b || DBG.sheng[b] === a) return 'sheng';
+if (DBG.ke[a] === b || DBG.ke[b] === a) return 'ke';
 return '';
 }
-const AFFIXES = [
-['嚐血的', 'atk', { lifesteal: 3 }], ['破甲的', 'atk', { pen: 10 }], ['嗜殺的', 'atk', { dmg: 4 }], ['疾風的', 'atk', { atkSpd: 8 }],
-['裂地的', 'atk', { dmgMelee: 6 }], ['穿心的', 'atk', { critDmg: 20 }], ['追魂的', 'atk', { projSpeed: 15, dmgRanged: 4 }], ['斷水的', 'atk', { cdr: 6 }],
-['霸道的', 'atk', { dmgMartial: 6 }], ['狂怒的', 'atk', { dmg: 5 }], ['連環的', 'atk', { atkSpd: 5 }], ['驚雷的', 'atk', { dmgSpell: 6 }],
-['不動的', 'def', { def: 8 }], ['金剛的', 'def', { def: 12 }], ['玄龜的', 'def', { shield: 5 }], ['回春的', 'def', { hpRegen: 10 }],
-['避毒的', 'def', { statusRes: 15 }], ['辟火的', 'def', { statusRes: 10 }], ['凝霜的', 'def', { dr: 3 }], ['堅韌的', 'def', { ccDur: -20 }],
-['悟道的', 'cult', { exp: 8 }], ['靈通的', 'cult', { mp: 10 }], ['聚靈的', 'cult', { exp: 5 }], ['清心的', 'cult', { mpRegen: 15 }],
-['長生的', 'cult', { hp: 8 }], ['天眷的', 'cult', { exp: 3 }],
-['傳說的', 'leg', { allStat: 5 }], ['太古的', 'leg', { radius: 15 }], ['誅邪的', 'leg', { dmg: 10 }], ['逆天的', 'leg', { dr: 6 }],
-['通神的', 'leg', { dmgSpell: 10 }], ['萬劍的', 'leg', { dmgSword: 15 }], ['焚天的', 'leg', { dmgDot: 15 }], ['葬魂的', 'leg', { lifesteal: 2, dmg: 4 }],
-['無相的', 'leg', { dodge: 6 }], ['混元的', 'leg', { allStat: 4 }]
-];
-const CATS = {
-sword: { slot: 'weapon', fam: 'sword', n: '劍', base: { atk: 18, spellAtkFlat: 10 } },
-sabre: { slot: 'weapon', fam: 'sabre', n: '刀', base: { atk: 22, crit: .5 } },
-fist: { slot: 'weapon', fam: 'fist', n: '拳掌', base: { atk: 16, crit: 1 } },
-pole: { slot: 'weapon', fam: 'spear', n: '長兵', base: { atk: 21, hp: 20 } },
-exotic: { slot: 'weapon', fam: 'brush', n: '奇門', base: { atk: 10, spellAtkFlat: 18 } },
-head: { slot: 'head', n: '頭', base: { hp: 40, pdef: 4, crit: .8 } },
-body: { slot: 'robe', n: '身', base: { hp: 90, pdef: 12 } },
-legs: { slot: 'legs', n: '下', base: { hp: 30, pdef: 8, dodge: .5 } },
-feet: { slot: 'feet', n: '腳', base: { move: 3, dodge: .5, pdef: 2 } },
-jewel: { slot: 'jewel', n: '飾', base: { crit: 1, spellAtkFlat: 8, critDmg: 3 } },
-artifact: { slot: 'offhand', n: '法器', base: { spellAtkFlat: 14, cdr: 1.5 } },
-mount: { slot: 'mount', n: '騎', base: { move: 7, hp: 40 } },
-token: { slot: 'token', n: '令', base: { hp: 10 } }
-};
-const BASES = {
-sword: ['青鋒劍', '龍泉劍', '湛盧劍', '純鈞劍', '魚腸劍', '巨闕劍', '太阿劍', '干將劍', '莫邪劍', '承影劍', '含光劍', '宵練劍', '赤霄劍:fire', '七星龍淵:water', '青釭劍', '君子劍', '淑女劍', '碧血劍:poison_yin', '金蛇劍:metal', '玄鐵重劍:earth~sabre', '紫薇軟劍~whip', '長生劍', '*倚天劍', '*軒轅劍:holy_zen', '*誅仙劍:metal', '*戮仙劍:fire', '*陷仙劍:poison_yin', '*絕仙劍:lightning'],
-sabre: ['柴刀', '樸刀', '雁翎刀', '柳葉刀', '鬼頭刀', '九環刀', '斬馬刀', '苗刀', '金背砍山刀', '紫金八卦刀', '斷水刀:water', '霜月刀:ice', '修羅刀:poison_yin', '破軍刀', '冷月寶刀:ice', '血刀:poison_yin', '鴛刀', '鴦刀', '碧玉刀:wood', '圓月彎刀', '飛刀~brush', '*屠龍刀:metal', '*青龍偃月刀:wood', '*三尖兩刃刀:lightning'],
-fist: ['鐵指虎', '牛皮拳套', '鐵砂掌套~palm', '金絲手套', '玄鐵護腕', '虎頭拳套', '赤焰拳套:fire', '寒冰綿掌套:ice~palm', '烏蠶手套:poison_yin', '天蠶手套', '金剛拳套:holy_zen', '大力金剛鐲:holy_zen', '龍爪手~claw', '鷹爪鉤~claw', '白虎爪:metal~claw', '玄武鐵掌:earth~palm', '降龍護臂~palm', '如來佛手套:holy_zen~palm', '混元護手~palm', '九陰爪套:poison_yin~claw', '*乾坤圈:metal', '*混天綾:fire~whip'],
-pole: ['紅纓槍', '白蠟桿', '齊眉棍', '混鐵棍', '盤龍棍', '鐵槍', '梨花槍', '霸王槍', '虎頭湛金槍', '鳳翅鎏金鏜', '降魔杵:holy_zen', '龍頭拐杖', '紫金棍', '*方天畫戟', '*丈八蛇矛', '*龍膽亮銀槍', '*瀝泉槍:water', '*火尖槍:fire', '*打狗棒:wood', '*如意金箍棒:earth', '*九齒釘耙:earth', '*盤古斧:earth~sabre'],
-exotic: ['鐵骨扇', '玉骨摺扇', '判官筆', '春秋筆:holy_zen', '軟鞭~whip', '九節鞭~whip', '流星錘~fist', '玉簫:water', '碧玉簫:wood', '拂塵:holy_zen~whip', '峨嵋刺~sword', '多情環~fist', '離別鉤~claw', '冰魄銀針:ice', '透骨釘', '袖箭', '紫金鈴:lightning', '神農藥鋤:wood~whip', '*孔雀翎', '*芭蕉扇:wind', '*打神鞭:lightning~whip', '*伏羲琴:water'],
-head: ['竹編斗笠', '布巾', '青絲束髮帶', '銀簪', '玉冠', '狐尾髮簪', '雪蠶面紗', '紗帷斗笠', '道冠', '蓮花冠', '星冠', '九梁冠', '天師冠', '毗盧帽', '獬豸冠', '虎頭盔', '鳳翅盔', '龍角盔', '鳳冠', '*紫金冠', '*緊箍', '*束髮紫金冠'],
-body: ['粗布短打', '俠客勁裝', '青衫', '儒衫', '道袍', '袈裟', '鶴氅', '雲錦長衫', '羽衣霓裳', '五行靈袍', '星辰法袍', '血煞魔袍:poison_yin', '金絲甲:metal', '烏蠶衣', '明光鎧', '山文甲', '天蠶寶衣', '*軟蝟甲', '*錦襴袈裟:holy_zen', '*八卦紫綬仙衣', '*鎖子黃金甲:metal', '*天衣無縫'],
-legs: ['綁腿褲', '燈籠褲', '馬褲', '羅漢褲', '百褶裙', '襦裙', '戰裙', '獸皮裙', '冰綃裙:ice', '紫綃裙', '霓裳裙', '雲錦仙裙', '蟒紋袴', '護膝', '鐵護腿', '金絲腿甲:metal', '星紋護脛', '赤焰護膝:fire', '*蓮台裳:holy_zen', '*虎皮裙'],
-feet: ['草鞋', '布鞋', '皮靴', '快靴', '雪地靴:ice', '鐵頭靴', '虎頭靴', '無影靴', '追風靴:wind', '千里靴', '草上飛:wind', '飛龍靴', '踏雲靴', '登雲履', '蓮花履', '凌波仙履:water', '*步雲履', '*藕絲步雲履', '*風火輪:fire', '*神行甲馬:wind'],
-jewel: ['平安符', '銅錢串', '香囊', '長命鎖', '手鐲', '戒指', '耳璫', '念珠', '佛珠:holy_zen', '玉珮', '玉墜', '瓔珞', '夜明珠', '玲瓏塔墜', '辟火珠:fire', '九龍玉佩', '五行靈珠串', '*定風珠:wind', '*避水珠:water', '*女媧石:earth', '*通靈寶玉'],
-artifact: ['八卦羅盤', '銅鏡', '陰陽鏡', '乾坤袋', '木魚', '法鈴', '玉如意', '聚寶盆', '拂塵', '*照妖鏡', '*崑崙鏡', '*紫金紅葫蘆:fire', '*玉淨瓶:water', '*捆仙繩', '*番天印:earth', '*崆峒印:earth', '*東皇鐘:metal', '*混元金斗', '*落寶金錢:metal', '*煉妖壺', '*神農鼎:wood', '*昊天塔', '*山河社稷圖'],
-mount: ['老青驢', '黃驃馬', '絕影', '汗血寶馬:fire', '白鹿:wood', '仙鶴:wind', '青鸞:wind', '白澤', '麒麟', '火麒麟:fire', '白虎:metal', '玄龜:water', '金翅大鵬:wind', '*赤兔馬:fire', '*的盧', '*烏騅', '*照夜玉獅子', '*白龍馬:water', '*青牛:earth', '*九色鹿', '*四不像', '*哮天犬'],
-token: ['問道牌', '薦書', '外門令', '內門令', '長老令', '掌門令', '鏢局令旗', '通關文牒', '虎符', '閻王帖', '英雄帖', '天機令', '敕令符', '天師令', '青州令', '雲夢令', '黑木令', '賞善罰惡令', '*武林盟主令', '*聖火令', '*玄鐵令']
-};
-const BASE_TAB = {};
-for (const c in BASES) BASE_TAB[c] = BASES[c].map((s, i) => {
-const heir = s[0] === '*'; let r = heir ? s.slice(1) : s, fam = null, el = null;
-const ti = r.indexOf('~'); if (ti >= 0) { fam = r.slice(ti + 1); r = r.slice(0, ti); }
-const ci = r.indexOf(':'); if (ci >= 0) { el = r.slice(ci + 1); r = r.slice(0, ci); }
-return { i, n: r, el, fam: fam || CATS[c].fam || null, heir };
-});
+const pairName = (a, b) => DBG.pair_names[a + '+' + b] || DBG.pair_names[b + '+' + a] || '';
+function gradeCapFor(lv) { for (const [m, g] of DBG.level_caps) if ((lv | 0) < m) return g; return NG - 1; }
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const pickW = (R, arr, wf) => { let tot = 0; for (const x of arr) tot += wf(x); let r = R() * tot; for (const x of arr) { r -= wf(x); if (r <= 0) return x; } return arr[arr.length - 1]; };
+const pickW = (R, arr, wf) => { let tot = 0; for (const x of arr) tot += Math.max(0, wf(x)); if (tot <= 0) return arr[Math.floor(R() * arr.length)]; let r = R() * tot; for (const x of arr) { r -= Math.max(0, wf(x)); if (r <= 0) return x; } return arr[arr.length - 1]; };
 const pick = (R, arr) => arr[Math.floor(R() * arr.length) % arr.length];
 function roll(opts) {
 const o = opts || {};
 const seed = (o.seed != null ? o.seed : Math.floor(Math.random() * 4294967296)) >>> 0, R = rng(seed);
-const cat = o.cat && CATS[o.cat] ? o.cat : pick(R, Object.keys(CATS).filter(c => c !== 'token'));
-let g = o.grade != null ? Math.max(0, Math.min(4, o.grade | 0)) : pickW(R, GRADES.filter(x => x.id >= (o.minGrade | 0) && x.id <= (o.maxGrade == null ? 4 : o.maxGrade)), x => [50, 28, 14, 6, 2][x.id]).id;
-const tab = BASE_TAB[cat], owned = o.owned || {};
+const src = SOURCES[o.source] ? o.source : 'normal', S = SOURCES[src], owned = o.owned || {};
+const cat = o.cat && CATS[o.cat] ? o.cat : pickW(R, Object.keys(CATS), c => CATS[c].dw).toString();
+const tab = BASE_TAB[cat];
 let b = null;
 if (o.base != null) b = typeof o.base === 'number' ? tab[o.base] : tab.find(x => x.n === o.base);
+let lo = Math.max(0, o.minGrade | 0), hi = Math.min(NG - 1, o.maxGrade == null ? NG - 1 : o.maxGrade | 0);
+if (o.lv != null) hi = Math.min(hi, gradeCapFor(o.lv));
+if (lo > hi) lo = hi;
+let g;
+if (o.grade != null) g = Math.max(0, Math.min(NG - 1, o.grade | 0));
+else { const ids = []; for (let i = lo; i <= hi; i++) ids.push(i); g = pickW(R, ids, i => S.grade_weights[i] || (ids.length === 1 ? 1 : 0)); }
 if (!b) {
-const canHeir = (o.heir || g >= 3) && R() < (o.heir ? 1 : .03);
-const pool = tab.filter(x => (canHeir ? x.heir : !x.heir) && !(x.heir && owned[cat + '.' + x.i]));
-b = pool.length ? pick(R, pool) : pick(R, tab.filter(x => !x.heir));
+const heirOk = g >= 3 && (o.heir || R() < (S.heirloom || 0));
+const free = tab.filter(x => x.heir && !owned[cat + '.' + x.i]);
+if (heirOk && free.length) b = pick(R, free);
+else {
+const pool = tab.filter(x => !x.heir && g >= x.g0 && g <= x.g1);
+b = pick(R, pool.length ? pool : tab.filter(x => !x.heir));
+}
 }
 if (b.heir && g < 3) g = 3;
-let q = o.qual != null ? Math.max(0, Math.min(5, o.qual | 0)) : b.heir ? (R() < .25 ? 5 : 4) : pickW(R, QUALS, x => x.weight * (x.id >= 4 ? 1 + g * .5 : 1)).id;
+const qb = S.quality_boost || 0;
+const q = o.qual != null ? Math.max(0, Math.min(QUALS.length - 1, o.qual | 0))
+: b.heir ? (R() < .25 ? 5 : 4)
+: pickW(R, QUALS, x => x.weight * (x.id >= 4 ? 1 + g * .5 : 1) * (x.id >= 2 ? 1 + qb : 1) * (x.id === 0 ? 1 / (1 + qb) : 1)).id;
 let els = [];
 if (o.els) els = o.els.filter(e => ELS[e]).slice(0, 2);
-else if (!(R() < NOEL_P[g] && !b.el)) {
+else if (!(R() < DBG.no_element_chance[g] && !b.el)) {
 const e1 = b.el && R() < .7 ? b.el : pick(R, EL_IDS); els.push(e1);
-if (R() < DUAL_P[g]) { const e2 = pick(R, EL_IDS.filter(e => e !== e1)); els.push(e2); }
+if (R() < DBG.dual_chance[g]) els.push(pick(R, EL_IDS.filter(e => e !== e1)));
 }
 let af = [];
 if (o.af) af = o.af.filter(i => AFFIXES[i]);
 else {
-const [mn, mx, pm] = AFFIX_N[g], n = mn + (mx > mn && R() < pm ? mx - mn : 0);
+const [mn, mx, pm] = DBG.affix_count[g], n = mn + (mx > mn && R() < pm ? mx - mn : 0);
 const ok = AFFIXES.map((a, i) => i).filter(i => AFFIXES[i][1] !== 'leg' || g >= 3);
-for (let k = 0; k < n; k++) { const free = ok.filter(i => !af.includes(i) && !af.some(j => AFFIXES[j][1] === AFFIXES[i][1] && Object.keys(AFFIXES[j][2])[0] === Object.keys(AFFIXES[i][2])[0])); if (!free.length) break; af.push(pick(R, free)); }
+const key = i => AFFIXES[i][1] + ':' + Object.keys(AFFIXES[i][2])[0];
+for (let k = 0; k < n; k++) { const free = ok.filter(i => !af.includes(i) && !af.some(j => key(j) === key(i))); if (!free.length) break; af.push(pick(R, free)); }
 }
-return { cat, b: b.i, g, q, els, af, seed, up: 0 };
+return { cat, b: b.i, g, q, els, af, seed, up: 0, src };
 }
 function fmt(n) { return Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
 function make(spec) {
 const C = CATS[spec.cat], B = BASE_TAB[spec.cat] && BASE_TAB[spec.cat][spec.b]; if (!C || !B) return null;
 const G = GRADES[spec.g] || GRADES[0], Q = QUALS[spec.q] || QUALS[1], els = (spec.els || []).filter(e => ELS[e]);
 const k = G.mult * Q.mult * (1 + .08 * (spec.up | 0));
-const it = { kind: 'gear', slot: C.slot, gen: true, cat: spec.cat, grade: spec.g, qual: spec.q, els: els.slice(), heir: !!B.heir, fam: B.fam, base: B.n, short: B.n };
+const it = { kind: 'gear', slot: C.slot, gen: true, cat: spec.cat, grade: spec.g, qual: spec.q, els: els.slice(), heir: !!B.heir, fam: B.fam, base: B.n, short: B.n, af: (spec.af || []).slice() };
 for (const s in C.base) {
-const v = C.base[s] * (s === 'move' || s === 'dodge' || s === 'crit' || s === 'cdr' || s === 'critDmg' ? (1 + (k - 1) * .35) : k);
-it[s] = s === 'atk' || s === 'spellAtkFlat' || s === 'hp' || s === 'pdef' ? Math.round(v) : fmt(v);
+const pct = s === 'move' || s === 'dodge' || s === 'crit' || s === 'cdr' || s === 'critDmg';
+const v = C.base[s] * (pct ? 1 + (k - 1) * .35 : k);
+it[s] = pct ? fmt(v) : Math.round(v);
 }
 it.element = els[0] || 'physical';
-const mods = {};
-const add = (m, v) => { mods[m] = fmt((mods[m] || 0) + v); };
-const sheng = els.length === 2 && pairKind(els[0], els[1]) === 'sheng' ? 1.1 : 1;
-for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w * .5) * sheng); }
-for (const i of spec.af || []) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .15) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
+const mods = {}, add = (m, v) => { mods[m] = fmt((mods[m] || 0) + v); };
+const pk = els.length === 2 ? pairKind(els[0], els[1]) : '';
+for (const e of els) { const [m, v] = ELS[e].mod; add(m, v * (1 + G.w * .5) * (pk === 'sheng' ? 1.1 : 1)); }
+for (const i of it.af) { const a = AFFIXES[i]; if (!a) continue; for (const m in a[2]) add(m, a[2][m] * (1 + G.w * .15) * (Q.w > 0 ? 1 + Q.w * .2 : 1)); }
 it.mods = mods;
 const elTag = els.length ? '［' + els.map(e => ELS[e].n).join('') + '］' : '';
-const prefix = B.heir ? '' : (spec.af && spec.af.length ? AFFIXES[spec.af[0]][0] : '');
+const prefix = B.heir ? '' : (it.af.length ? AFFIXES[it.af[0]][0] : '');
 const qw = B.heir ? '' : Q.word;
 it.name = '［' + G.n + '］' + elTag + prefix + qw + B.n + ((spec.up | 0) > 0 ? ' +' + spec.up : '');
 it.plain = prefix + qw + B.n;
-const pk = els.length === 2 ? pairKind(els[0], els[1]) : '';
-const pn = els.length === 2 ? (PAIR_NAME[els[0] + '+' + els[1]] || PAIR_NAME[els[1] + '+' + els[0]] || '') : '';
-const affTx = (spec.af || []).map(i => AFFIXES[i] && AFFIXES[i][0].replace(/的$/, '')).filter(Boolean).join('・');
-it.desc = G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + (pn ? pn : '') + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '');
+const pn = els.length === 2 ? pairName(els[0], els[1]) : '';
+const affTx = it.af.map(i => AFFIXES[i] && AFFIXES[i][0].replace(/的$/, '')).filter(Boolean).join('・');
+const srcN = spec.src && SOURCES[spec.src] ? SOURCES[spec.src].name : '';
+it.desc = G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (srcN ? '・得自' + srcN : '');
 it.sell = Math.round((12 + spec.g * spec.g * 40) * Q.mult);
 it.vfx = vfxTier(spec);
+it.color = els.length ? ELS[els[0]].col : '';
+it.color2 = els.length === 2 ? ELS[els[1]].col : '';
 return it;
 }
 function vfxScore(spec) { return (GRADES[spec.g] || GRADES[0]).w + (QUALS[spec.q] || QUALS[1]).w + (spec.up | 0) * .15; }
 function vfxTier(spec) { const I = vfxScore(spec); return I >= 4.5 ? 5 : I >= 3.5 ? 4 : I >= 2.5 ? 3 : I >= 1.5 ? 2 : I >= .5 ? 1 : 0; }
-XX.gearGen = {
-roll, make, vfxScore, vfxTier, pairKind, rng,
-GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB,
+function dropFor(source, opts) {
+const S = SOURCES[source]; if (!S) return null;
+if (Math.random() >= (S.drop == null ? 1 : S.drop)) return null;
+return roll(Object.assign({ source }, opts || {}));
+}
+const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts || {}, { seed })); };
+Object.assign(API, {
+roll, make, dropFor, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
+GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
 counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }
-};
+});
+XX.gearGen = API;
 
 })()}catch(e){console.error('[XX load] 84-gear-gen.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'84-gear-gen.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 84-gear-gen.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/84-gear-gen.js
@@ -30216,9 +30179,9 @@ function applyRespawnIfPlaying() { if (XX.state === 'play') applyRespawn(); }
 XX.on('enemyKilled', e => {
 try {
 if (!ST || !e || e.dummy || e.mundane || !XX.gearGen) return;
-const p = e.boss ? 1 : e.elite ? .3 : .04; if (Math.random() >= p) return;
-const lv = e.lv | 0, maxGrade = lv < 8 ? 1 : lv < 16 ? 2 : lv < 26 ? 3 : 4;
-const uid = giveGear({ maxGrade, minGrade: e.boss ? Math.min(2, maxGrade) : 0, owned: ST.heir });
+const spec = XX.gearGen.dropFor(e.boss ? 'boss' : e.elite ? 'elite' : 'normal', { lv: e.lv | 0, owned: ST.heir });
+if (!spec) return;
+const uid = giveGear(spec);
 if (uid) toast('獲得裝備：' + ITEMS[uid].name);
 } catch (er) { XX.logErr('townLife.gearDrop', er); }
 });
