@@ -37,7 +37,7 @@ const H = (x, z) => { try { return hAt(x, z); } catch (e) { return 0; } };
 // ====================================================================================================
 // 1. mesh builder
 // ====================================================================================================
-const VSZ = 32, MAXV = 680000, MAXI = 1500000;   // [XX town] MAXV 520 k -> 680 k (the town shares the buffer; CPU copy freed after upload)
+const VSZ = 32, MAXV = 900000, MAXI = 2100000;   // [XX town] MAXV 520 k -> 680 k (the town shares the buffer; CPU copy freed after upload); [青州] -> 900 k / 2.1 M for the 青州 islands + 青溪坊市
 let AB = new ArrayBuffer(MAXV * VSZ), F = new Float32Array(AB), B = new Uint8Array(AB), I8 = new Int8Array(AB);
 let IX = new Uint32Array(MAXI), nv = 0, ni = 0, overflow = false;
 

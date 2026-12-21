@@ -1233,3 +1233,12 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - Save key 'yaohe' { list, n }. Panel: quick menu 「妖核」 or the bag's 「妖核」 button. Socket, take out (free), or 化靈石.
 - API: `state`, `open(uid)`, `close`, `give`, `make(type, {tier, p, prefix, el, name})`, `sockets`, `embed(uid, i, coreId)`, `unembed`, `melt`, `debugDrop(tier, type)`, `debugSockets(uid, n)`.
 - 打孔道具: `yh_drill` 穿靈鑽 (socket 1/2/3 at 100/70/40 %, consumed on failure; 吳貨郎 300 文; 領主+ kills 4 %, bosses 30 %, world boss 100 %; first clear of every 10th tower floor) and `yh_drill2` 天工鑽 (always succeeds; world boss 25 %, tower floors 50/100/…). Used from the 妖核 panel (`XX.yaohe.drill(uid, id)` sets `spec.so`).
+
+## 青州實景（99-qingzhou.js）／青溪坊市（99-qz-market.js）
+
+- 青州大地圖每個節點都是雲海中的浮空島（`XX.qingzhou.regions`），位於主大陸外圈。`hAt` 被包裝成在島上回傳島面高度（`hAt.qingzhou`）。
+- 傳送：地圖上點擊前往會觸發 `ch2Node` 事件，接著 `arriveAt(nid)` 把玩家傳送到該島的傳送陣；選 `qz_yunmeng` 則回到雲夢宗飛舟台。從島邊墜落會被送回傳送陣。每座島的傳送陣可以重新打開大地圖。
+- 怪物：每座島有自己的 zone（`qz:true`），`randomPoint` 改成從島面挑選生成點。怪物類型 `qz_<id>` 由既有模型複製而來。
+- 章節目標 `OBJ[2..20]`：討伐 N 隻、對決 NPC（`startCustomDuel`）、對話。進度存在 `S2.flags.qz`；HUD 任務文字與導引目標由 `XX.ch2.quest` 包裝提供。第 10 回在內境達到第 5 重時自動完成。
+- 青溪散修坊市（市集）直接沿用江南煙雨水巷場景（運河、拱橋、民居、垂柳、烏篷船），比例 1.1，原點 (450,118,−350)。店家：客棧、醫館、雜貨（陣石／馴獸符／打孔鑽）、鐵匠鋪（鍛造）、茶館（傳聞）、當鋪、懸賞榜、土地廟、渡口（大地圖）。
+- 除錯：`XX.qingzhou.go(nid)`、`objective()`、`talkTo(pid)`、`duel(pid)`、`debugKills(n)`、`debugWinDuel()`。
