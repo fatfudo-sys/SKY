@@ -191,7 +191,7 @@
 
 ## 10. 實作方向（之後分期）
 
-1. **裝備實例化**：行囊目前以物品 id 計數。裝備改為實例 `{ uid, base, grade, qual, els[], affixes[], up, seed }`，存在 `ST.gearBag`；舊的固定裝備在讀檔時轉成實例。
+1. **裝備實例化**（✅ 已完成）：生成的裝備存成規格 `{ cat, b, g, q, els, af, seed, up }`，放在存檔的 `town.gx`，讀檔時由 `XX.gearGen.make` 重建成 `ITEMS[uid]`，因此行囊、裝備、數值計算與裝備介面都直接沿用。生成器在 `src/xx/84-gear-gen.js`。舊的固定裝備（劇情、商店、配方直接指名的 `eq_*`）**保留不轉換**，因為劇情與商店程式以 id 查詢它們；兩種裝備並存。掉落暫定：一般怪 4%、精英 30%、首領必掉（玄品起），品階上限依怪物等級。
 2. **生成器** `XX.gearGen(seed, opts)`：依掉落來源的權重擲出品階、品質、屬性、前綴，並組出名稱。基底表放在 `data/json/gear_bases.json`，由 `tools/gen-data.mjs` 產生。
 3. **VFX**：`weaponStrike` 增加 `tier`（L0–L5）、`els[]`（雙色）、`affixFx[]` 三個參數；待機光暈與 L5 天象另做一個 `XX.xvfx.gearAura`。
 4. **煉器 UI**：在現有煉器坊加「淬鍊／重鑄／注靈／升階／開光」五個分頁。
