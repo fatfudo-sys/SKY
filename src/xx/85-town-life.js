@@ -927,7 +927,8 @@ const DR = { on: null, seq: 0, ok: 0, cue: null, wait: 0, ring: null, rangedNote
 const dojoUp = () => { const l = C.dummyList ? C.dummyList() : null; return !!(l && l.length && l[0].keep); };
 function dojoTick() {
   if (!C.dummies || !POSTS.length) return;
-  if (XX.spar && XX.spar.busy && XX.spar.busy()) { if (dojoUp() || (C.dummyList && C.dummyList().length)) C.clearDummies(); return; }   // [spar] 切磋時撤下木人樁
+  let duelOn = false; try { duelOn = !!(XX.route && XX.route.life && XX.route.life.duel && XX.route.life.duel()); } catch (e) { duelOn = false; }
+  if (duelOn && hyp(P.x - YARD.x, P.z - YARD.z) < 16) { if (dojoUp() || (C.dummyList && C.dummyList().length)) C.clearDummies(); return; }   // [spar] 切磋時撤下木人樁
   // [L3] the posts exist only around the yard (spawn within 14 m of the posts' centre, gone beyond 19 m): elsewhere in
   // town (home, hall, smithy, shop, tea house…) they were lock / hint targets through the walls
   const d = hyp(P.x - YARD.x, P.z - YARD.z), l = C.dummyList ? C.dummyList() : [];
