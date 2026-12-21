@@ -96,6 +96,11 @@ const REALM2 = [
   ['jindan', '金丹期', 'i', 60, .20, 2.00, [14, 12, 4], [1, 1], [1, 3], [500, 5], '靈力', [6, .1], [['初期', 1, 15], ['中期', 16, 30], ['後期', 31, 45], ['圓滿・孕嬰', 46, 60]]],
   ['yuanying', '元嬰期', 'i', 70, .20, 3.00, [35, 15, 5], [2, 1], [1, 3], [1000, 10], '靈力', [7, .1], [['初期', 1, 17], ['中期', 18, 35], ['後期', 36, 52], ['化神之機', 53, 70]]]
 ];
+// [realms v2 caps] new level caps (先天 50, 宗師 100, 煉氣 100, 築基 200, 金丹 300, 元嬰 400). Curves stay on the old caps:
+// a new level lv maps to the old-equivalent ol = 1 + (lv − 1)·(oldMax − 1)/(newMax − 1); P per realm, totals and pacing are unchanged
+const NMAX = { xiantian: 50, zongshi: 100, lianqi: 100, zhuji: 200, jindan: 300, yuanying: 400 };
+const OMAXI = REALM2.map(a => a[3]), NMAXI = REALM2.map(a => NMAX[a[0]] || a[3]);
+const NL = (r, lvOld) => Math.max(1, Math.min(NMAXI[r], Math.round(1 + (lvOld - 1) * (NMAXI[r] - 1) / (OMAXI[r] - 1))));
 const CANON = [12, 22, 16];                       // canonical break levels 凡人 → 後天 → 先天 → 宗師 (labels, gating, migration)
 // canonical martial P at (realm r 0..3, lv)
 const canonP = (r, lv) => { let p = REALM2[0][5]; for (let k = 0; k <= r; k++) { if (k > 0) p += REALM2[k][5]; p += REALM2[k][4] * ((k === r ? lv : CANON[k]) - 1); } return p; };
@@ -113,6 +118,14 @@ function immortalReq(L) {
   if (L <= 40) return { r: 6, lv: 1 + Math.round((L - 31) * 59 / 9) };
   return { r: 7, lv: 1 + Math.round((L - 41) * 69 / 9) };
 }
+const REALM2N = REALM2.map((a, r) => {
+  const om = OMAXI[r], nm = NMAXI[r]; if (om === nm) return a.concat([om]);
+  const k = (om - 1) / (nm - 1), b = a.slice();
+  b[3] = nm; b[4] = +(a[4] * k).toFixed(6); b[9] = [a[9][0], +(a[9][1] * k).toFixed(4)];
+  const bs = a[12].map(x => [x[0], x[1] === 1 ? 1 : NL(r, x[1]), 0]); for (let i = 0; i < bs.length; i++) bs[i][2] = i + 1 < bs.length ? bs[i + 1][1] - 1 : nm;
+  b[12] = bs; b.push(om); return b;
+});
+const CANONN = CANON.map((c, r) => Math.min(NMAXI[r], Math.ceil(1 + (c - 1) * (NMAXI[r] - 1) / (OMAXI[r] - 1))));
 const reqRows = skills.map(s => {
   const code = s.skill_id.slice(0, 2);
   if (MARTIAL_FAC[code]) {
@@ -120,9 +133,9 @@ const reqRows = skills.map(s => {
     if (code !== 'jw' && q.r < 1) q = { r: 1, lv: 1 };
     let x = 0;
     if (s.resource_type === 'spirit_mana' || s.resource_type === 'hp_and_mana') { if (q.r < 3) q = { r: 3, lv: 1 }; x = 1; }    // RC-10 以武入道
-    return [0, q.r, q.lv, x];
+    return [0, q.r, NL(q.r, q.lv), x];
   }
-  const q = immortalReq(s.unlock_level); return [1, q.r, q.lv, 0];
+  const q = immortalReq(s.unlock_level); return [1, q.r, NL(q.r, q.lv), 0];
 });
 // monotonic along prereq chains (same track): a child never needs less than its prereq
 { const byId = {}; skills.forEach((s, i) => { byId[s.skill_id] = i; });
@@ -151,7 +164,7 @@ const DB = {
   pills: pills.pills.filter(p => p.category === 'recovery').map(p => [p.item_id, p.name, p.required_level, p.rarity, p.pill_grade, p.element,
     p.cooldown_sec, p.duration_sec, p.toxicity_gain, p.effects_summary, p.effect_params, p.sell_price_spirit_stones]),
   skills: rows,
-  realm2: REALM2, canon: CANON, req: reqRows, breakPills, treasures
+  realm2: REALM2N, canon: CANONN, req: reqRows, breakPills, treasures
 };
 delete DB.STATUS;
 
@@ -193,11 +206,11 @@ for (const a of R.skills) {
 }
 // ---- [realms] dual-track realm table + per-skill realm requirement (docs/modules/realms.md §2.1, §9) ----
 DB.realm2 = R.realm2.map((a, i) => ({ idx: i, id: a[0], name: a[1], track: a[2], max: a[3], step: a[4], jump: a[5], entry: { all: a[6][0], stat: a[6][1], skill: a[6][2] },
-  statPer: a[7], skillPer: a[8], life: a[9], bar: a[10], K: a[11], bands: a[12].map(b => ({ name: b[0], from: b[1], to: b[2] })) }));
+  statPer: a[7], skillPer: a[8], life: a[9], bar: a[10], K: a[11], omax: a[13], bands: a[12].map(b => ({ name: b[0], from: b[1], to: b[2] })) }));
 DB.realmCanon = R.canon;
 DB.realm2.forEach(r => { DB.realm2[r.id] = r; });
 const reqText = (r, lv) => DB.realm2[r].name + ' ' + lv + ' 級';
-R.req.forEach((q, i) => { const s = DB.skills[i]; s.req = { t: q[0] ? 'i' : 'm', r: q[1], lv: q[2], x: q[3] ? { t: 'i', r: 4, lv: 1 } : null, text: reqText(q[1], q[2]) + (q[3] ? '・已引氣入體' : '') }; if (s.ascend) s.ascend.req = { t: 'i', r: 4, lv: 10, x: null, text: reqText(4, 10) }; });
+R.req.forEach((q, i) => { const s = DB.skills[i]; s.req = { t: q[0] ? 'i' : 'm', r: q[1], lv: q[2], x: q[3] ? { t: 'i', r: 4, lv: 1 } : null, text: reqText(q[1], q[2]) + (q[3] ? '・已引氣入體' : '') }; if (s.ascend) s.ascend.req = { t: 'i', r: 4, lv: ${NL(4, 10)}, x: null, text: reqText(4, ${NL(4, 10)}) }; });
 DB.breakPills = {}; for (const a of R.breakPills) DB.breakPills[a[0]] = { id: a[0], name: a[1], T: a[2], bonus: a[3], required: !!a[4] };
 DB.treasures = {}; for (const a of R.treasures) DB.treasures[a[0]] = { id: a[0], name: a[1], rarity: a[2], fx: a[3] };
 // ---- lookups ----
@@ -215,7 +228,7 @@ DB.elementMod = (atk, def) => { const e = DB.element[atk]; if (!e || !def) retur
   if (reqRows.length !== rows.length) errs.push('req rows != skills');
   for (const id of ['jw_m_01', 'jw_r_01', 'jw_p_01', 'jw_b_01']) { const q = reqRows[skills.findIndex(s => s.skill_id === id)]; if (!(q && q[0] === 0 && q[1] === 0 && q[2] === 1)) errs.push('starter not 凡人 1: ' + id); }
   skills.forEach((s, i) => {
-    const q = reqRows[i], r = REALM2[q[1]];
+    const q = reqRows[i], r = REALM2N[q[1]];
     if (!r || q[2] < 1 || q[2] > r[3]) errs.push('req out of range: ' + s.skill_id);
     if ((q[0] === 0) !== (r && r[2] === 'm')) errs.push('req track mismatch: ' + s.skill_id);
     if (q[0] === 0 && (s.resource_type === 'spirit_mana' || s.resource_type === 'hp_and_mana') && !q[3]) errs.push('martial skill spends 靈力 without 引氣入體: ' + s.skill_id);

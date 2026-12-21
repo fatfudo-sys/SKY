@@ -2158,7 +2158,7 @@ function bookDetail() {
     let pips = ''; for (let i = 1; i <= (sk.maxRank || 5); i++) pips += '<i' + (i <= r ? ' class="on"' : '') + '></i>';
     const rl = rankLine(sk);
     html += '<div class="rk"><span class="pips">' + pips + '</span><span>' + (r ? RANK_N[r] || '' : '未習得') + '</span></div>' + (rl ? '<div class="pre">每階精進：' + esc(rl) + '</div>' : '') + profBlock(sk);
-    if (sk.ascend) html += '<div class="asc' + (info.ascended ? ' on' : '') + '"><b>' + (info.ascended ? '已蛻變' : sk.ascend.req ? '煉氣十級蛻變' : '蛻變') + '「' + esc(sk.ascend.title) + '」</b><br>' + esc(sk.ascend.effect) + '</div>';
+    if (sk.ascend) html += '<div class="asc' + (info.ascended ? ' on' : '') + '"><b>' + (info.ascended ? '已蛻變' : sk.ascend.req ? sk.ascend.req.text + '蛻變' : '蛻變') + '「' + esc(sk.ascend.title) + '」</b><br>' + esc(sk.ascend.effect) + '</div>';
     if (XX.mastery && XX.mastery.forSkill) {
       const ms = XX.mastery.forSkill(id, r);
       if (ms && ms.entries.length) {

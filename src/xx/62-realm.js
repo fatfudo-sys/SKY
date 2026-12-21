@@ -9,6 +9,14 @@ const XX = window.XX, PL = XX.player, DB = XX.DB, C = XX.combat;
 if (!DB || !DB.realm2 || !DB.realm2.length) { XX.logErr('realm', new Error('XX.DB.realm2 missing — run tools/gen-data.mjs')); return; }
 const RT = DB.realm2, CANON = DB.realmCanon || [12, 22, 16];
 const clamp = XX.clamp || ((v, a, b) => v < a ? a : v > b ? b : v);
+// [realms v2 caps] 先天 50 · 宗師 100 · 煉氣 100 · 築基 200 · 金丹 300 · 元嬰 400; every curve keeps the old caps (RT[r].omax):
+// ol(r, lv) = the old-equivalent level (float), nl(r, old) = the new level of an old one, lk(r) = 修為 per level factor
+const OM = r => RT[r].omax || RT[r].max;
+const ol = (r, lv) => RT[r].max === OM(r) ? lv : 1 + (lv - 1) * (OM(r) - 1) / (RT[r].max - 1);
+const nl = (r, o) => RT[r].max === OM(r) ? o : clamp(Math.round(1 + (o - 1) * (RT[r].max - 1) / (OM(r) - 1)), 1, RT[r].max);
+const lk = r => RT[r].max === OM(r) ? 1 : (OM(r) - 1) / (RT[r].max - 1);
+const XT10 = nl(2, 10);                                   // the old 「先天十級」 gate (化液, T3)
+const lv10 = m => m.r === 2 ? m.lv >= XT10 : m.lv >= 10;
 const STAT_IDS = DB.statIds;
 const FIRST = { m: 0, i: 4 }, LAST = { m: 3, i: 7 };
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -27,7 +35,7 @@ function trackP(tr, t) {                                                     // 
   for (let k = f; k <= tr.r; k++) { p += RT[k].jump; p += RT[k].step * ((k === tr.r ? tr.lv : (tr.hist[k - f] || RT[k].max)) - 1); }
   return p;
 }
-const capN = (r, lv) => r === 0 ? (lv < 10 ? 0 : 10 + 2 * (lv - 10)) : r === 1 ? 30 + 6 * lv : r === 2 ? 220 + 8 * lv : r === 3 ? 480 + 10 * lv : 0;
+const capN = (r, lv) => r === 0 ? (lv < 10 ? 0 : 10 + 2 * (lv - 10)) : r === 1 ? 30 + 6 * lv : r === 2 ? 220 + 8 * ol(2, lv) : r === 3 ? 480 + 10 * ol(3, lv) : 0;
 const capZq = lv => lv < 10 ? 0 : 3 + Math.floor((lv - 10) / 4);
 // canonical martial path (break at 凡人 12, 後天 22, 先天 16): P of (r, lv) and its inverse (labels, migration, gating)
 function canonP(r, lv) { let p = 0; for (let k = 0; k <= r; k++) { p += RT[k].jump; p += RT[k].step * ((k === r ? lv : CANON[k]) - 1); } return p; }
@@ -45,7 +53,7 @@ function blank() {
   return { v: 1, m: { r: 0, lv: 1, xp: 0, hist: [] }, i: null, focus: 'm', N: 0, zq: 0, qh: 0, yh: 0,
     xf: { tuna: 0, xiantian: 0, yinqi: 0 }, yi: { sword: 0, sabre: 0, fist: 0, spear: 0 }, prof: { sword: 0, sabre: 0, fist: 0, spear: 0 },
     tries: { T1: 0, T2: 0, T3: 0, T4: 0, T5: 0, T6: 0, T7: 0 }, cd: { brk: 0, wash: 0, wuyi: {}, luan: 0, nichong: 0 }, sp: -1,
-    scrap: { pawn: 0, wu: 0, ye: 0 }, lessons: 0, flags: {}, mig: null };
+    scrap: { pawn: 0, wu: 0, ye: 0 }, lessons: 0, flags: { lv2: 1 }, mig: null };
 }
 let S = blank();
 const CACHE = { pm: 1, pi: 0, p: 1, key: '' };
@@ -83,7 +91,7 @@ function recompute() {
 function need(t) {
   const tr = S[t]; if (!tr) return 0;
   if (tr.r === 0) return 20 + 8 * tr.lv;
-  const K = RT[tr.r].K; return Math.round(E(CACHE.p) * (K[0] + K[1] * tr.lv));
+  const K = RT[tr.r].K; return Math.round(E(CACHE.p) * (K[0] + K[1] * ol(tr.r, tr.lv)) * lk(tr.r));
 }
 const mortal = () => S.m.r === 0 && !S.i;          // 凡人 with no 仙道 (the interim join bridge / T4 always imply 靈氣)
 const primary = () => (S.focus === 'i' && S.i) ? 'i' : 'm';
@@ -120,7 +128,11 @@ function save(now) {
 // ---------------------------------------------------------------------------------------------------------------
 // points: totals of the current path (start 5 stat / 3 skill + entries + per-level grants of both tracks)
 // ---------------------------------------------------------------------------------------------------------------
-const per = (rule, lv) => (lv % rule[1] === 0 ? rule[0] : 0);
+const per = (rule, lv, r) => {                  // points for reaching lv: one grant per old level crossed (caps changed, totals did not)
+  if (r == null || RT[r].max === OM(r)) return lv % rule[1] === 0 ? rule[0] : 0;
+  const a = Math.floor(ol(r, lv) + 1e-9), b = Math.floor(ol(r, lv - 1) + 1e-9);
+  return rule[0] * (Math.floor(a / rule[1]) - Math.floor(b / rule[1]));
+};
 function totals() {
   let st = RT[0].entry.stat, sk = RT[0].entry.skill;
   const add = (tr, t) => {
@@ -128,7 +140,7 @@ function totals() {
     for (let k = FIRST[t]; k <= tr.r; k++) {
       const R = RT[k], top = k === tr.r ? tr.lv : (tr.hist[k - FIRST[t]] || R.max);
       if (k > 0) { st += R.entry.stat; sk += R.entry.skill; }
-      for (let l = 2; l <= top; l++) { st += per(R.statPer, l); sk += per(R.skillPer, l); }
+      for (let l = 2; l <= top; l++) { st += per(R.statPer, l, k); sk += per(R.skillPer, l, k); }
     }
   };
   add(S.m, 'm'); add(S.i, 'i');
@@ -180,7 +192,7 @@ function levelUp(t) {
   const tr = S[t], R = RT[tr.r];
   tr.lv++;
   // points of a level lost earlier while already spent are owed (flags.dS / dK): a re-earned level pays the debt first
-  let gs = per(R.statPer, tr.lv), gk = per(R.skillPer, tr.lv);
+  let gs = per(R.statPer, tr.lv, tr.r), gk = per(R.skillPer, tr.lv, tr.r);
   const ds = Math.min(gs, S.flags.dS | 0), dk = Math.min(gk, S.flags.dK | 0);
   if (ds) { gs -= ds; S.flags.dS -= ds; } if (dk) { gk -= dk; S.flags.dK -= dk; }
   PL.statPts = (PL.statPts | 0) + gs; PL.skillPts = (PL.skillPts | 0) + gk;
@@ -245,8 +257,8 @@ function gain(n, src, track) {
 // [review R1-F6] fights also temper the 氣海: an equal-power kill = +0.6 % 氣海 (then +0.4 % 化液 once 先天 ≥ 10), ≤ 4 kills' worth each
 function qiKill(n) {
   const u = Math.min(4, n / E(CACHE.p)), m = S.m; if (!(u > 0)) return;
-  if (S.qh < 100) { S.qh = Math.min(100, S.qh + .6 * u); if (S.qh >= 100) { toast(m.lv >= 10 || m.r >= 3 ? '氣海充盈——再經戰陣或打坐，真氣將凝而化液' : '氣海充盈——先天十級後方能化液'); XX.emit('cultivate', 'qh', 100); } }
-  else if (S.yh < 100 && (m.r >= 3 || m.lv >= 10)) { S.yh = Math.min(100, S.yh + .4 * u); if (S.yh >= 100) liquefy(); }
+  if (S.qh < 100) { S.qh = Math.min(100, S.qh + .6 * u); if (S.qh >= 100) { toast(lv10(m) || m.r >= 3 ? '氣海充盈——再經戰陣或打坐，真氣將凝而化液' : '氣海充盈——先天' + XT10 + '級後方能化液'); XX.emit('cultivate', 'qh', 100); } }
+  else if (S.yh < 100 && (m.r >= 3 || lv10(m))) { S.yh = Math.min(100, S.yh + .4 * u); if (S.yh >= 100) liquefy(); }
 }
 // loseXp(t, n): failed breakthrough — may cross level thresholds, never drops the realm; points of a lost level are taken back
 function loseXp(t, n, floor) {               // [review R1-F3] floor: the gate level — a failed attempt never drops below it
@@ -254,7 +266,7 @@ function loseXp(t, n, floor) {               // [review R1-F3] floor: the gate l
   const lv0 = tr.lv, xp0 = tr.xp, R = RT[tr.r], fl = Math.max(1, floor | 0);
   tr.xp -= n;
   while (tr.xp < 0 && tr.lv > fl) {
-    const ls = per(R.statPer, tr.lv), lk = per(R.skillPer, tr.lv), hs = PL.statPts | 0, hk = PL.skillPts | 0;
+    const ls = per(R.statPer, tr.lv, tr.r), lk = per(R.skillPer, tr.lv, tr.r), hs = PL.statPts | 0, hk = PL.skillPts | 0;
     if (ls > hs) S.flags.dS = (S.flags.dS | 0) + ls - hs; if (lk > hk) S.flags.dK = (S.flags.dK | 0) + lk - hk;   // spent points become a debt (no farm)
     PL.statPts = Math.max(0, hs - ls); PL.skillPts = Math.max(0, hk - lk);
     tr.lv--; recompute(); tr.xp += need(t);
@@ -332,7 +344,7 @@ function label(p) {
   p = +p || 1; const key = Math.round(p * 100);
   let o = LBL[key]; if (o) return o;
   const q = canonInv(p);
-  const sh = SHORT[q.r], top = q.r === 3 && p >= canonP(3, 40) + .2;
+  const sh = SHORT[q.r], top = q.r === 3 && p >= canonP(3, RT[3].max) + .2;
   o = { r: q.r, name: RT[q.r].name, short: sh, lv: q.lv, text: top ? '宗師圓滿' : sh + ' ' + q.lv + ' 級', full: top ? '武道宗師圓滿' : RT[q.r].name + ' ' + q.lv + ' 級' };
   if (lblN < 4000) { LBL[key] = o; lblN++; }
   return o;
@@ -366,7 +378,7 @@ function meters() {
   let yt = 0; for (const k of YI_TYPES) if (S.yi[k]) yt++;
   return { r: m.r, lv: m.lv, bar: RT[m.r].bar, N: S.N, capN: cap, capTop: capN(m.r, RT[m.r].max), over: Math.max(0, S.N - cap), kou: S.N / 10, xf: Object.assign({}, S.xf), zq: S.zq, capZq: zc, qh: S.qh, yh: S.yh,
     yi: Object.assign({}, S.yi), yiN: yt, prof, wt, sp: PL.sp || 0, spMax: PL.spMax || 0, imm: !!S.i,
-    fantai: S.i ? (S.i.r === 4 ? Math.round(100 * S.i.lv / 40) : 100) : 0, life: lifespan(), lifeM: lifeParts().m, lifeI: LIFE.i, lifeIName: S.i ? RT[S.i.r].name : '',
+    fantai: S.i ? (S.i.r === 4 ? Math.round(100 * S.i.lv / RT[4].max) : 100) : 0, life: lifespan(), lifeM: lifeParts().m, lifeI: LIFE.i, lifeIName: S.i ? RT[S.i.r].name : '',
     luan: S.cd.luan || 0, nichong: S.cd.nichong || 0, brk: S.cd.brk || 0, focus: S.focus, site: siteMul(), medBoost: S.flags.medMulT > 0 ? S.flags.medMulT : 0 };
 }
 
@@ -385,7 +397,7 @@ function row() {
 }
 function fantai() {                            // 四肢百骸洗練: +1.2 % hp per 煉氣 level (+1.5 % per level of the later realms)
   if (!S.i) return 0; let f = 0;
-  for (let k = 4; k <= S.i.r; k++) { const lv = k === S.i.r ? S.i.lv : (S.i.hist[k - 4] || RT[k].max); f += (k === 4 ? .012 : .015) * lv; }
+  for (let k = 4; k <= S.i.r; k++) { const lv = k === S.i.r ? S.i.lv : (S.i.hist[k - 4] || RT[k].max); f += (k === 4 ? .012 : .015) * ol(k, lv); }
   return f;
 }
 // derive(D, s, mod): fills the martial bar (體力 / 內力), the 靈力 pool and the 煉氣 defence factor
@@ -400,9 +412,9 @@ function derive(D, s, mod) {
   }
   D.resName = RT[m.r].bar;
   if (S.i) {
-    const r = S.i.r, lv = S.i.lv, base = r === 4 ? 60 + 10 * lv : r === 5 ? 500 + 15 * lv : r === 6 ? 1300 + 20 * lv : 2600 + 30 * lv;
+    const r = S.i.r, lv = ol(S.i.r, S.i.lv), base = r === 4 ? 60 + 10 * lv : r === 5 ? 500 + 15 * lv : r === 6 ? 1300 + 20 * lv : 2600 + 30 * lv;
     D.spMax = Math.round(base + 8 * s.spirit); D.spRegen = .3 * s.spirit + .5 + .05 * lv;
-    const lq = r === 4 ? lv : (S.i.hist[0] || 40);
+    const lq = r === 4 ? lv : ol(4, S.i.hist[0] || RT[4].max);
     D.pdef *= 1 + .008 * lq;
   } else { D.spMax = 0; D.spRegen = 0; }
 }
@@ -435,7 +447,7 @@ function migrateFrom(s) {
       XX.save.set('pos', { x: WEST_GATE.x, z: WEST_GATE.z, yaw: WEST_GATE.yaw, cy: WEST_GATE.yaw }); S.flags.migMoved = 1;
     }
   } else if (kind === 'route') {
-    let q = canonInv(Math.max(CP[1], Pold)); if (q.r > 2) q = { r: 2, lv: 30 };
+    let q = canonInv(Math.max(CP[1], Pold)); if (q.r > 2) q = { r: 2, lv: RT[2].max };
     S.m = { r: q.r, lv: q.lv, xp: 0, hist: canonHist(q.r) };
     S.xf.tuna = 1; if (q.r >= 2) S.xf.xiantian = 1;
     S.N = .5 * capN(q.r, q.lv);
@@ -443,15 +455,16 @@ function migrateFrom(s) {
     let qm, ri, li;
     if (Pold <= 20) {
       const Pt = Pold / 1.25; qm = canonInv(Math.max(CP[1], Pt));
-      ri = 4; li = clamp(Math.floor(1 + (Math.max(4, Pt) - 4) / .3 + 1e-6), 1, 40);
+      ri = 4; li = nl(4, clamp(Math.floor(1 + (Math.max(4, Pt) - 4) / .3 + 1e-6), 1, 40));
     } else {
-      qm = { r: 3, lv: 40 };
+      qm = { r: 3, lv: RT[3].max };
       if (L <= 30) { ri = 4; li = clamp(20 + Math.round((L - 21) * 20 / 9), 1, 40); }
       else if (L <= 40) { ri = 5; li = 1 + Math.round((L - 31) * 49 / 9); }
       else { ri = 6; li = 1 + Math.round((L - 41) * 59 / 9); }
+      li = nl(ri, li);
     }
     S.m = { r: qm.r, lv: qm.lv, xp: 0, hist: canonHist(qm.r) };
-    const ih = []; for (let k = 4; k < ri; k++) ih.push(k === 4 ? 30 : k === 5 ? 40 : 50);
+    const ih = []; for (let k = 4; k < ri; k++) ih.push(nl(k, k === 4 ? 30 : k === 5 ? 40 : 50));
     S.i = { r: ri, lv: li, xp: 0, hist: ih }; S.focus = 'm'; S.flags.fc = 1;
     S.xf.yinqi = 1; if (qm.r >= 1) S.xf.tuna = 1; if (qm.r >= 2) S.xf.xiantian = 1;
     S.N = .5 * capN(qm.r, qm.lv);
@@ -478,7 +491,7 @@ function rebuildV2(ps) {
   const route = isObj(T) && !joined && (T.main | 0) >= 8;
   const P0 = clamp(ps.lv | 0, 1, DB.maxLevel);
   S = blank();
-  const q = canonInv(Math.min(P0, canonP(3, 40)));
+  const q = canonInv(Math.min(P0, canonP(3, RT[3].max)));
   if (joined || route) { const qq = q.r >= 1 ? q : { r: 1, lv: 1 }; S.m = { r: qq.r, lv: qq.lv, xp: 0, hist: canonHist(qq.r) }; S.xf.tuna = 1; if (qq.r >= 2) S.xf.xiantian = 1; S.N = .5 * capN(qq.r, qq.lv); }
   else S.m = { r: 0, lv: clamp(q.r === 0 ? q.lv : 20, 1, 20), xp: 0, hist: [] };
   if (joined) { S.i = { r: 4, lv: 1, xp: 0, hist: [] }; S.xf.yinqi = 1; S.flags.fc = 1; }
@@ -505,10 +518,15 @@ function afterLoad() {
   if (sw) { migToast = (migToast || []).concat(['境界未至：「' + sw + '」暫且收起，換回入門功法']); try { C.save && C.save(); } catch (e) { /* combat */ } }
   lifeShown = lifespan(); hT = XX.time || 0;
 }
+let lvUp = false;
 function load() {
   const raw = XX.save.get('realm', undefined);
   let kind = 'loaded';
   if (raw !== undefined) { const f = fixRealm(raw); if (f) S = f; else { S = blank(); kind = 'corrupt'; } }
+  if (kind === 'loaded' && !(isObj(raw) && isObj(raw.flags) && raw.flags.lv2)) {   // [realms v2 caps] old-scale levels → the new caps, once
+    const up = (tr, t) => { if (!tr) return; tr.hist = tr.hist.map((v, i) => nl(FIRST[t] + i, v)); tr.xp = (tr.xp || 0) * lk(tr.r); tr.lv = nl(tr.r, tr.lv); };
+    up(S.m, 'm'); up(S.i, 'i'); S.flags.lv2 = 1; lvUp = true;
+  }
   if (kind === 'loaded' && S.i && S.focus === 'mix' && !S.flags.fc) {      // [review R1-F5] 'mix' was the old default, never chosen
     S.focus = 'm'; S.flags.fc = 1; migToast = (migToast || []).concat(['主修改為「武道為主」——可在角色面板・境界自行選擇']); kind = 'focus';
   }
@@ -525,6 +543,7 @@ function load() {
     if (kind !== 'new') { save(false); try { C.save && C.save(); } catch (e) { /* combat */ } save(true); }
     if (kind === 'focus') kind = 'loaded';
   }
+  if (lvUp && kind === 'loaded') { save(true); migToast = (migToast || []).concat(['境界等級上限已調整：' + RT[S.m.r].name + ' ' + S.m.lv + ' 級' + (S.i ? '・' + RT[S.i.r].name + ' ' + S.i.lv + ' 級' : '')]); }
   R.loadKind = kind;
   return kind;
 }
@@ -546,7 +565,7 @@ function setRealm(t, r, lv, o) {
   if (typeof r === 'string') { const q = RT.find(x => x.id === r || x.name === r); r = q ? q.idx : NaN; }
   r = r | 0; if (r < FIRST[t] || r > LAST[t]) return false;
   lv = clamp(lv | 0 || 1, 1, RT[r].max);
-  const hist = []; for (let k = FIRST[t]; k < r; k++) hist.push(t === 'm' ? CANON[k] : (k === 4 ? 30 : k === 5 ? 40 : 50));
+  const hist = []; for (let k = FIRST[t]; k < r; k++) hist.push(t === 'm' ? CANON[k] : nl(k, k === 4 ? 30 : k === 5 ? 40 : 50));
   S[t] = { r, lv, xp: 0, hist };
   if (t === 'm' && r >= 1) S.xf.tuna = 1;
   sync(); resyncPoints(o); refreshYi(true); try { C.recalc(); } catch (e) { XX.logErr('realm.recalc', e); } lifeShown = lifespan();
@@ -567,13 +586,13 @@ function clearImmortal() { S.i = null; S.focus = 'm'; sync(); resyncPoints(); tr
 // immortal track carries the rest (old Lv 21+ mapping of §2.7)
 function setCanonical(L) {
   L = clamp(+L || 1, 1, DB.maxLevel);
-  if (L <= canonP(3, 40) + 1e-6) {
+  if (L <= canonP(3, RT[3].max) + 1e-6) {
     let q = canonInv(L); if (canonP(q.r, q.lv) < L - 1e-6) { q = { r: q.r, lv: q.lv + 1 }; if (q.lv > RT[q.r].max) q = { r: q.r + 1, lv: 1 }; }
     S.i = null; S.focus = 'm'; return setRealm('m', q.r, q.lv);
   }
-  S.m = { r: 3, lv: 40, xp: 0, hist: canonHist(3) };
+  S.m = { r: 3, lv: RT[3].max, xp: 0, hist: canonHist(3) };
   const ri = L <= 30 ? 4 : L <= 40 ? 5 : 6, li = ri === 4 ? clamp(20 + Math.round((L - 21) * 20 / 9), 1, 40) : ri === 5 ? 1 + Math.round((L - 31) * 49 / 9) : 1 + Math.round((L - 41) * 59 / 9);
-  return setRealm('i', ri, li);
+  return setRealm('i', ri, nl(ri, li));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -633,7 +652,7 @@ function siteMul() {
   return nearQ(b, HALL) || nearQ(b, TEMPLE) || nearQ(b, SHRINE) ? 1.2 : 1;
 }
 function rateN() {
-  const m = S.m; let r = m.r === 0 ? .1 : m.r === 1 ? .12 + .01 * m.lv : m.r === 2 ? .3 + .012 * m.lv : .6 + .015 * m.lv;
+  const m = S.m; let r = m.r === 0 ? .1 : m.r === 1 ? .12 + .01 * m.lv : m.r === 2 ? .3 + .012 * ol(2, m.lv) : .6 + .015 * ol(3, m.lv);
   const sp = (PL.stats && PL.stats.spirit) || 10; let mn = 0; try { const M = C.mods ? C.mods() : null; mn = (M && M.neili) || 0; } catch (e) { mn = 0; }
   r *= (1 + .03 * (sp - 10)) * (1 + mn / 100) * siteMul() * (S.flags.medMulT > 0 ? 1.5 : 1);
   return Math.max(0, r);
@@ -739,11 +758,11 @@ function can(id, o) {
   } else if (id === 'T3') {
     if (m.r !== 2) { out.why = m.r < 2 ? '尚未破入先天' : '已入宗師之境'; return out; }
     let yt = 0; for (const k of YI_TYPES) if (S.yi[k]) yt++;
-    req('先天境十級以上（目前 ' + m.lv + ' 級）', m.lv >= 10);
+    req('先天境' + XT10 + '級以上（目前 ' + m.lv + ' 級）', m.lv >= XT10);
     req('氣海化液（' + Math.floor(S.yh) + '%）', S.yh >= 100);
     req('悟得武道真意（' + yt + ' 種）', yt >= 1);
     req('內力將滿（需 90%，目前 ' + Math.floor(bar * 100) + '%）', bar >= .9 - 1e-6);
-    const a = 1.5 * (m.lv - 10), y = Math.min(20, 10 * Math.max(0, yt - 1));
+    const a = 1.5 * (ol(2, m.lv) - 10), y = Math.min(20, 10 * Math.max(0, yt - 1));
     base = 15 + a + y + .5 * (com - 10) + .2 * (vit - 10);
     out.parts.push(['基礎', 15], ['等級', a], ['真意', y], ['悟性', .5 * (com - 10)], ['體魄', .2 * (vit - 10)]);
   } else if (id === 'T4') { base = canT4(out, o, req, com, vit); if (base == null) return out; }
@@ -850,13 +869,13 @@ function cultivateZq(dt) {                       // 後天 ≥ 10 with 紫霞先
 function cultivateQh(dt) {                       // 先天: 氣海 0..100 (≈ 6 min at 先天 1), then 化液 at 先天 ≥ 10 (≈ 8 min)
   const m = S.m; if (m.r < 2) return;
   if (S.qh < 100) {
-    const q0 = S.qh; S.qh = Math.min(100, S.qh + .375 * (1 + m.lv / 30) * dt * medK());
-    if (S.qh >= 100) { toast(m.lv >= 10 || m.r >= 3 ? '氣海充盈——繼續打坐，真氣將凝而化液' : '氣海充盈——先天十級後方能化液'); XX.emit('cultivate', 'qh', 100); save(true); }
+    const q0 = S.qh; S.qh = Math.min(100, S.qh + .375 * (1 + ol(m.r, m.lv) / 30) * dt * medK());
+    if (S.qh >= 100) { toast(lv10(m) || m.r >= 3 ? '氣海充盈——繼續打坐，真氣將凝而化液' : '氣海充盈——先天' + XT10 + '級後方能化液'); XX.emit('cultivate', 'qh', 100); save(true); }
     else if (Math.floor(q0 / 10) !== Math.floor(S.qh / 10)) save(false);
     return;
   }
   if (S.yh >= 100) return;
-  if (m.r === 2 && m.lv < 10) { if (!MED.yhNote) { MED.yhNote = true; toast('氣海已滿，先天十級後方能化液'); } return; }
+  if (m.r === 2 && m.lv < XT10) { if (!MED.yhNote) { MED.yhNote = true; toast('氣海已滿，先天' + XT10 + '級後方能化液'); } return; }
   const y0 = S.yh; S.yh = Math.min(100, S.yh + .3 * (1 + .02 * (statOf('comprehension') - 10)) * dt * medK());
   if (S.yh >= 100) liquefy();
   else if (Math.floor(y0 / 10) !== Math.floor(S.yh / 10)) { XX.emit('cultivate', 'yh', Math.floor(S.yh)); save(false); }
@@ -1049,7 +1068,7 @@ XX.on('breakthrough', (id, ok) => { if (ok) { refreshYi(true); if (id === 'T3') 
 const POOL = { x: 22, z: 14, r: 2.3 };                 // 洗靈池: east of the 大殿 on the sect terrace (probed open ground; the spec's (14, 30) is inside the hall)
 const SPRING = { x: -31.6, z: 102.6, r: 2.2 };         // 靈泉: 寒潭觀景台 (old 寒潭階 head; the shore itself is flight-only)
 const REQ_PILL = { T5: 'pill_05', T6: 'pill_07', T7: 'pill_10' }, AUX_OF = { T5: 'pill_06', T6: 'pill_08', T7: 'pill_09' };
-const IMM_GATE = { T5: [4, 30, 10, 40], T6: [5, 40, 8, 38], T7: [6, 50, 6, 50] };   // [realm idx, gate lv, base, required-pill bonus]
+const IMM_GATE = { T5: [4, nl(4, 30), 10, 40], T6: [5, nl(5, 40), 8, 38], T7: [6, nl(6, 50), 6, 50] };   // [realm idx, gate lv, base, required-pill bonus]
 const PHY5 = { daogu: 1, tianling: 1, shengti: 1, hundun: 1, hongmeng: 1, fenghuang: 1 }, PHY2 = { jingu: 1, tige: 1 };
 const ROOT0 = { kind: null, pts: 12, mult: 1, name: '未知' };
 const joinedP = () => { try { const t = TL(); return !!(t && t.joined && t.joined()); } catch (e) { return false; } };
@@ -1060,7 +1079,7 @@ function physique() {                            // 命格 體質 (§6.1): +5 ea
   try { const H = XX.hero && XX.hero.get ? XX.hero.get() : null, f = H && H.rpg && H.rpg.fates; if (Array.isArray(f)) for (const id of f) n += PHY5[id] ? 5 : PHY2[id] ? 2 : 0; } catch (e) { n = 0; }
   return Math.min(10, n);
 }
-function martialT4() { const m = S.m; return Math.min(18, m.r === 1 ? .2 * m.lv : m.r === 2 ? 6 + .2 * m.lv : m.r === 3 ? 12 + .15 * m.lv : 0); }
+function martialT4() { const m = S.m; return Math.min(18, m.r === 1 ? .2 * m.lv : m.r === 2 ? 6 + .2 * ol(2, m.lv) : m.r === 3 ? 12 + .15 * ol(3, m.lv) : 0); }
 function nearPool(b) { return !!b && Math.abs(b.x - POOL.x) < 6 && Math.abs(b.z - POOL.z) < 6 && Math.hypot(b.x - POOL.x, b.z - POOL.z) < 5.5; }
 // [review R1-F2] the 機緣 bonus scales with the 靈根 (a 雜靈根 draws less from the same pool / pill); first-try odds at 先天 1 with
 // 洗靈池 + 開脈通玄靈丹 ≈ 雜 35 % · 真 55–65 % · 地 70 % · 天 ≈ 80 %+ (stats and 體質 move it further)
@@ -1102,7 +1121,7 @@ function canImm(out, o, req, com, id) {          // T5–T7 (§6.5): gate level,
   if (id === 'T7') req('渡過天劫（此版暫以天象代之）', true);
   req('靈力將滿（需 90%，目前 ' + Math.floor(spb * 100) + '%）', spb >= .9 - 1e-6);
   out.noPill = !(hv > 0); out.reqPill = { id: rp, name: bp ? bp.name : rp, have: hv };
-  const a = 1.5 * (ti.lv - G[1]), r2 = g.pts / 2, c2 = .5 * (com - 10);
+  const a = 1.5 * (ol(ti.r, ti.lv) - ol(ti.r, G[1])), r2 = g.pts / 2, c2 = .5 * (com - 10);
   const lc = lingConc();
   const auraB = id === 'T5' ? (lc >= 5 ? 12 : lc >= 4 ? 8 : lc >= 3 ? 5 : 0) : 0;
   out.parts.push(['基礎', G[2]], ['等級', a], ['靈根', r2], ['悟性', c2], [bp ? bp.name : '主丹', G[3]]);

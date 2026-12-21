@@ -1180,3 +1180,9 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 - 打怪：依最後一擊的招式分流（70-enemies）。採集：只入武道（91）。比試／青梅竹馬比試：依近期命中以哪一道為主（`realm.style()`）；鎖血練習每 10 息依同法給少量修為。
 - 任務、丹藥等其他來源維持原本的主修（focus）分配。
 - HUD 頭像框：雙修時印章顯示「仙武」，第一列「武・後天・…」、第二列「仙・煉氣 N 級」，下方兩條修為條（金＝武道、紫＝仙道）。
+
+## Realm level caps (v2)
+先天 50 · 武道宗師 100 · 煉氣 100 · 築基 200 · 金丹 300 · 元嬰 400 (凡人 20 / 後天 30 unchanged). `DB.realm2[r].omax` keeps the old cap;
+62-realm maps a level to its old-equivalent `ol(r, lv)` for every curve (P, 修為 need × (omax−1)/(max−1), 內力 cap, 壽元, 靈力, points),
+so a realm's total power, 修為 and points are unchanged — each level is simply a finer step. Gates scale too: 先天 16 (old 10) for 化液 / T3,
+築基 75 / 金丹 159 / 元嬰 249 for T5–T7. Old saves convert once on load (`flags.lv2`).
