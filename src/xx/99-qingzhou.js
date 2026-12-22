@@ -248,14 +248,8 @@
   // stele geometry (太古劍修洞府) — part of the island chunk
   XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('qingzhouStele', function (K) {
     const s = spotOf('stele'); if (!s) return;
-    K.beginChunk('qz:stele', { far: 400 });
-    K.sub(s.x, s.y - .05, s.z, s.yaw, () => {
-      K.style([.32, .33, .34], K.M.STONE, .05, 5); K.box(0, -.4, 0, 2.6, .8, 1.3);
-      K.style([.27, .28, .30], K.M.STONE, .04, 5); K.box(0, .4, 0, 2.0, 3.6, .45);
-      K.style([.78, .80, .86], K.M.GOLD, .03); for (let k = 0; k < 7; k++) K.sub(-.7 + k * .23, 1.2 + (k % 2) * .3, .24, 0, () => K.box(0, 0, 0, .04, 1.5, .02), { tz: (k - 3) * .08 });
-    });
+    XX.qzSites && XX.qzSites.stele(s.x, s.y - .05, s.z, s.yaw);   // [qzbuild]
     K.colBox(s.x, s.z, 1.3, .7, s.yaw, s.y - 1, s.y + 4);
-    K.endChunk();
   });
 
   // ---------------------------------------------------------------------------------------------

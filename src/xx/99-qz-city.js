@@ -377,47 +377,17 @@
   // the notice board
   XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('qzCityBoard', function (K) {
     const p = pos('board'); if (!p) return;
-    K.beginChunk('qzc:board', { far: 260 });
-    K.sub(p.x, p.y, p.z, p.yaw, () => {
-      K.style([.36, .20, .13], K.M.WOOD, .04);
-      for (const s of [-1, 1]) K.box(s * 1.45, -.3, 0, .2, 3.1, .2);
-      K.box(0, .85, 0, 2.8, 1.45, .1); K.box(0, 2.42, 0, 3.3, .14, .3);
-      K.style([.18, .22, .23], K.M.TILE, .03); K.box(0, 2.74, 0, 3.9, .14, 1.1);
-      K.style([.90, .85, .70], K.M.PLAIN, .03);
-      for (const [x, y, w, h] of [[-.95, 1.1, .6, .9], [-.2, 1.25, .55, .75], [.45, 1.05, .5, .95], [1.02, 1.3, .45, .7]]) K.box(x, y, .07, w, h, .02);
-      K.style([.70, .16, .12], K.M.PLAIN, .02); for (const x of [-.8, -.05, .58, 1.12]) K.box(x, 1.32, .085, .13, .13, .02);
-    });
+    XX.qzSites && XX.qzSites.board(p.x, p.y, p.z, p.yaw);   // [qzbuild]
     K.colBox(p.x, p.z, 1.6, .25, p.yaw, p.y - 1, p.y + 3);
-    K.endChunk();
   });
   // the things to look at: well, stone lamps, kite, altar
   XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('qzCityProps', function (K) {
-    const M = K.M, stone = [.50, .50, .46];
+    const Q = XX.qzSites; if (!Q) return;   // [qzbuild]
     const each = (id, d, dz, fn) => {
       const p = pos(id); if (!p) return; let x = p.x + d, z = p.z;
       for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, u = p.x + Math.cos(a) * d, v = p.z + Math.sin(a) * d; if (!QM.blocked(u, v, hAt(u, v), .9) && !QM.treeNear(u, v, 1.6)) { x = u; z = v; break; } }
-      K.beginChunk('qzc:' + id, { far: 160 }); K.sub(x, hAt(x, z), z, 0, fn); K.endChunk(); };
-    each('northwell', 1.2, 0, () => {
-      K.style(stone, M.STONE, .05, 3); for (const s of [-1, 1]) { K.box(s * .62, -.2, 0, .24, .95, 1.48); K.box(0, -.2, s * .62, 1.0, .95, .24); }
-      K.style([.03, .04, .05], M.PLAIN, 0); K.box(0, .3, 0, 1.0, .06, 1.0);
-      K.style([.34, .22, .14], M.WOOD, .04); for (const s of [-1, 1]) K.box(s * .7, 0, 0, .13, 2.1, .13); K.box(0, 2.0, 0, 1.7, .13, .13); K.box(0, 1.1, 0, .04, .9, .04);
-    });
-    for (const id of ['lamp1', 'lamp2', 'lamp3']) each(id, 1, 0, () => {
-      K.style(stone, M.STONE, .05, 3); K.box(0, -.2, 0, .8, .42, .8); K.box(0, .2, 0, .28, 1.0, .28); K.box(0, 1.2, 0, .66, .12, .66);
-      K.style([1, .78, .42], M.GLOW, .02); K.box(0, 1.32, 0, .4, .4, .4);
-      K.style(stone, M.STONE, .05, 3); K.box(0, 1.72, 0, .9, .14, .9); K.box(0, 1.86, 0, .4, .2, .4);
-    });
-    each('altar', 1.4, 0, () => {
-      K.style([.30, .29, .31], M.STONE, .06, 3); K.box(0, -.8, 0, 2.6, 1.1, 1.7); K.box(0, .3, 0, 2.0, .5, 1.1);
-      K.style([.86, .83, .74], M.PLAIN, .05); for (let k = 0; k < 9; k++) K.box(-1.1 + k * .275, .3, .68 + (k % 2) * .06, .2, .2, .2);
-      K.box(0, .82, 0, .34, .44, .05);
-      K.style([.55, .12, .10], M.GLOW, .02); for (const s of [-1, 1]) K.box(s * .8, .8, 0, .1, .26, .1);
-    });
-    each('kite', .9, 0, () => {
-      K.style([.34, .22, .14], M.WOOD, .04); K.box(0, -.2, 0, .12, 3.0, .12);
-      K.style([.30, .62, .66], M.PLAIN, .03); K.box(0, 2.5, .08, 1.5, .5, .03); K.box(0, 2.1, .08, .4, 1.2, .03);
-      K.style([.85, .30, .22], M.PLAIN, .03); for (const s of [-1, 0, 1]) K.box(s * .16, 1.4, .08, .07, .7, .02);
-    });
+      fn(x, hAt(x, z), z); };
+    each('northwell', 1.2, 0, Q.well); for (const id of ['lamp1', 'lamp2', 'lamp3']) each(id, 1, 0, Q.lamp); each('altar', 1.4, 0, Q.altar); each('kite', .9, 0, Q.kite);
   });
 
   // ---------------------------------------------------------------------------------------------

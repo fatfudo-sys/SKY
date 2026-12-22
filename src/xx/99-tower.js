@@ -310,15 +310,7 @@
     const Cc = K.C, M = K.M, R = SP.r;
     K.beginChunk('tower:space', { far: 240, farLow: 200 });
     K.sub(SP.x, SP.y, SP.z, 0, () => {
-      // floating rock underneath, stone deck, inlaid rings
-      K.style([.34, .35, .36], M.STONE, .06, 5);
-      K.lathe(0, 0, 0, [[0, -30], [3.5, -25], [8, -17], [13, -9.5], [17, -4.2], [R - .2, -1.3], [R + .2, -.35], [R + .25, 0]], 28);
-      K.style(Cc.stoneDk, M.STONE, .03, 3); K.polyTop(K.ngon(28, R + .25), 0);
-      K.style(Cc.step, M.STONE, .02, 3); K.polyTop(K.ngon(28, AR.r + 1.2), .02);
-      K.style(Cc.gold, M.GOLD); ringQuads(K, AR.r + 1.2, AR.r + 1.55, .035, 56); ringQuads(K, 2.2, 2.5, .035, 28);
-      K.style(Cc.rune, M.GLOW); K.emis(.7); ringQuads(K, AR.r - .35, AR.r, .04, 56);
-      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; K.sub(Math.sin(a) * 7.5, .04, Math.cos(a) * 7.5, a, () => { K.face([-.12, 0, -1.6], [.12, 0, -1.6], [.12, 0, 1.6], [-.12, 0, 1.6], 0, 0, 1, 1); }); }
-      K.emis(0);
+      XX.qzSites && XX.qzSites.tower(SP.x, SP.y, SP.z, R, AR.r);   // [qzbuild] 浮島、石坪、陣紋、華表、牌樓
       // rim: curb + railing (collides: nobody walks off the edge)
       K.style(Cc.white, M.PLAIN, .02); K.band(K.ngon(28, R + .25), -.35, .3, 0, 0);
       const pr = K.ngon(28, R - .2), pts = pr.map(q => [q[0], .3, q[1]]); pts.push(pts[0]);
@@ -327,20 +319,11 @@
       for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU; K.stoneLantern(Math.sin(a) * (R - 2.1), .02, Math.cos(a) * (R - 2.1), a + Math.PI, 1.25); }
       for (let k = 0; k < 4; k++) {
         const a = (k + .5) / 4 * TAU, x = Math.sin(a) * (R - 3.6), z = Math.cos(a) * (R - 3.6);
-        K.style(Cc.stoneDk, M.STONE, .03); K.box(x, 0, z, 1.3, .6, 1.3);
-        K.style(Cc.verm, M.WOOD, .03); K.cyl(x, .6, z, .38, .32, 7.2, 10);
-        K.style(Cc.gold, M.GOLD); K.lathe(x, 7.8, z, [[.5, 0], [.62, .2], [.3, .5], [0, .9]], 10);
-        K.style(Cc.lampPaper, M.GLOW); K.emis(1); K.box(x, 8.7, z, .5, .55, .5); K.emis(0);
         K.light(x, 8.9, z, 9, Cc.lanternGlow, 1.1, 'lantern');
         K.colCircle(x, z, .7, -.2, 9);
       }
       // entrance arch behind the arrival point, plaque facing the ring
       const gz = -(R - 2.4);
-      K.style(Cc.stoneDk, M.STONE, .03); for (const sx of [-3.2, 3.2]) K.box(sx, 0, gz, 1.1, .5, 1.1);
-      K.style(Cc.verm, M.WOOD, .03); for (const sx of [-3.2, 3.2]) K.cyl(sx, .5, gz, .34, .3, 5.6, 10);
-      K.style(Cc.beam, M.BEAM, .02); K.box(0, 5.4, gz, 8.2, .5, .55, { bot: 1 }); K.box(0, 6.25, gz, 7.4, .3, .45, { bot: 1 });
-      K.style(Cc.tile, M.TILE, .03); K.box(0, 6.55, gz, 9.2, .32, 1.6, { bot: 1 });
-      K.style(Cc.ridge, M.TILE, .02); K.box(0, 6.87, gz, 8.6, .22, .3, { bot: 1 });
       if (K.plaqueTry('修練塔') >= 0) K.plaque(0, 4.75, gz + .36, 2.4, .85, '修練塔', 0, .08);
       for (const sx of [-3.2, 3.2]) K.colCircle(sx, gz, .6, -.2, 7);
       K.light(0, 3.5, 0, 22, [.75, .62, 1], .7, 'lantern', true);
@@ -351,15 +334,8 @@
     const sx = STELE.x, sz = STELE.z, y = K.H(sx, sz) - .05;
     K.beginChunk('tower:stele', { far: 520, farLow: 300 });
     K.sub(sx, y, sz, STELE.yaw, () => {
-      K.style([.34, .35, .34], M.STONE, .05, 5); K.box(0, -.45, 0, 2.5, .85, 1.3, { ao0: .7 });
-      K.style([.40, .41, .40], M.STONE, .04, 5); K.box(0, .4, 0, 2.15, .22, 1.0);
-      K.style([.27, .28, .29], M.STONE, .04, 5); K.box(0, .62, 0, 1.75, 3.1, .38);
-      K.style([.30, .31, .32], M.STONE, .04, 5); K.sweep([[-1.02, 3.55, 0], [0, 3.95, 0], [1.02, 3.55, 0]], .5, .2, {});
-      // engraved ranks: gilt rows, the top three longer
-      K.style(Cc.gold, M.GOLD, .02);
-      for (let k = 0; k < 9; k++) { const w = k < 3 ? 1.15 - k * .1 : .62 + ((k * 37) % 5) * .07; K.box(-.62 + w / 2, 2.55 - k * .21, .192, w, .06, .012); }
+      XX.qzSites && XX.qzSites.ladder(sx, y, sz, STELE.yaw);   // [qzbuild]
       if (K.plaqueTry('宗門天梯') >= 0) K.plaque(0, 3.05, .21, 1.25, .42, '宗門天梯', 0, 0);
-      K.style(Cc.lampPaper, M.GLOW); K.emis(.8); for (const ox of [-1.15, 1.15]) K.box(ox, .0, .55, .16, .16, .16); K.emis(0);
     });
     K.colBox(sx, sz, 1.25, .65, STELE.yaw, y - 1, y + 4.2);
     K.endChunk();
