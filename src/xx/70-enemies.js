@@ -1153,6 +1153,7 @@ function figure(o) {
 }
 function buildInstances() {
   NO.fill(0); NG.fill(0); nSh = 0; R.nearWater = false; R.drawn = 0;
+  const kit = XX.mobKit && XX.mobKit.gl && XX.mobKit.gl.ok && !XX.mobKit.off ? XX.mobKit : null; if (kit) kit.begin();
   const cx = S.cam.pos[0], cz = S.cam.pos[2], tm = XX.time;
   const q = typeof qName === 'string' ? qName : 'med', hiD = q === 'low' ? 26 : q === 'med' ? 40 : 58;
   DL.length = 0;
@@ -1163,8 +1164,11 @@ function buildInstances() {
       const e = DL[i];
       const d = hyp(e.x - cx, e.z - cz), near = d < hiD;
       if (pass === 0) { e.vis = d < (e.T.far || T.drawDist) && (!XX.sphereVisible || XX.sphereVisible(e.x, e.y + e.h * .5, e.z, e.h * .8 + e.r + (e.boss ? 5 : 1.2))); }
+      const kd = kit && kit.defs[e.T.model] && !e._v2 ? (kit.models[e.T.model] ? 2 : 1) : 0;      // [mobKit] 2 = drawn by the creature kit (72-mobkit-gl.js), 1 = its body is still being built → old model
+      if (kd === 1 && e.vis) kit.want(e.T.model);
+      if (!e.vis && kd === 2 && pass === 0 && d < 24 && kit.hasShadow()) { animOf(e); KF.d = d; KF.main = false; KF.flash = 0; KF.dis = e.dieT > 0 ? sst(.3, 1, A.die) : 0; KF.rim = 0; KF.frozen = e.frozen; KF.cmf = null; kit.add(e, A, KF); }   // off screen, but its shadow may reach into view
       if (!e.vis || near !== (pass === 0)) continue;
-      const fn = MODELS[e.T.model]; if (!fn) continue;
+      const fn = MODELS[e.T.model]; if (!fn && kd < 2) continue;
       animOf(e); A.hi = near;
       const age = tm - e.bornT;
       gFlash = clamp(1 - (tm - (e.hitT || -9)) / .16, 0, 1) * .75;
@@ -1175,7 +1179,10 @@ function buildInstances() {
       gSat = (cmf && cmf.sat != null) ? cmf.sat : 1;
       gEmAdd = (cmf && cmf.em) ? cmf.em : 0;
       gSeed = e.seed; gFrz = e.frozen ? .6 : 0; gA = e.dieT > 0 ? 1 - A.die * .5 : 1;
-      if (!e._v2) {      // 48-figbridge draws this person with the refined rig
+      if (kd === 2) {
+        KF.d = d; KF.main = true; KF.flash = gFlash; KF.dis = gDis = e.dieT > 0 ? max(.001, sst(.32, 1, A.die)) : age < T.spawnT ? 1 - age / T.spawnT : 0; KF.rim = gRim; KF.frozen = e.frozen; KF.cmf = cmf; kit.add(e, A, KF);
+        const kf = kit.defs[e.T.model].fx; if (kf) { mId(); mT(e.x, e.y + e.air, e.z); mRY(e.yaw); mS(e.sc); kf(e, A, KFX); }      // extra effects drawn with the old primitives (breath cones …), in the creature's space
+      } else if (!e._v2) {      // 48-figbridge draws this person with the refined rig
         mId(); mT(e.x, e.y + e.air + A.die * .5, e.z); mRY(e.yaw); if (A.fl > 0) mRX(-A.fl * .22); mS(e.sc * (1 + A.die * .12));
         fn(e, A);
       }
@@ -1200,12 +1207,13 @@ function buildInstances() {
         if (gy > -.2) {
           SHD[o] = e.x; SHD[o + 1] = gy; SHD[o + 2] = e.z; SHD[o + 3] = rr;
           SHD[o + 4] = (hAt(e.x + .6, e.z) - hAt(e.x - .6, e.z)) / 1.2 * rr; SHD[o + 5] = (hAt(e.x, e.z + .6) - hAt(e.x, e.z - .6)) / 1.2 * rr;
-          SHD[o + 6] = .42 * (1 - gDis) / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
+          SHD[o + 6] = .42 * (kd !== 2 ? 1 : kit.hasShadow() && d < 40 ? .45 : 1.3) * (1 - gDis) / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
         }
       }
     }
     if (pass === 0) NOL.set(NO);
   }
+  if (kit) kit.end();
   let tot = 0;
   for (let i = 0; i < NPR; i++) {
     tot += NO[i] + NG[i];
@@ -1216,12 +1224,15 @@ function buildInstances() {
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
   R.inst = tot;
 }
+const KFX = { at, atR, gat, gatR, push: mPush, pop: mPop, T: mT, RX: mRX, RY: mRY, RZ: mRZ, SPH, CYL, CONE, BOX, DROP, CRY };
+const KF = { d: 0, main: true, flash: 0, dis: 0, rim: 0, frozen: false, cmf: null };      // [mobKit] per-creature draw parameters
 
 function drawEnemies(refl) {
   if (R.fail) return;
   if (!R.ok) { try { initGL(); } catch (err) { R.fail = true; XX.logErr('enemies.initGL', err); return; } }
   if (!refl) buildInstances(); else if (!R.nearWater) return;
-  if (!R.inst) return;
+  if (XX.mobKit && XX.mobKit.draw) XX.mobKit.draw(refl);
+  if (!R.inst && !nSh) return;
   const p = R.pO; gl.useProgram(p); setCommon(p);
   for (let pass = 0; pass < (refl ? 1 : 2); pass++) {
     gl.uniform1f(p.u('xeEdge'), pass ? .0017 : 0);
@@ -1242,6 +1253,7 @@ function drawEnemies(refl) {
 }
 function drawGhosts() {
   if (!R.ok || R.fail) return;
+  if (XX.mobKit && XX.mobKit.drawGhosts) XX.mobKit.drawGhosts();
   let any = 0; for (let i = 0; i < NPR; i++) any += NG[i];
   if (!any) return;
   const p = R.pG; gl.useProgram(p); setCommon(p); gl.uniform1f(p.u('xeEdge'), 0);
