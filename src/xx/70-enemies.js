@@ -384,13 +384,14 @@ function spawn(type, x, z, o) {
   };
   try { const RL = XX.realm; if (RL && RL.ready && RL.label && !t.mundane) e.rl = RL.label(p).text; } catch (err) { /* realm */ }
   e.top = e.y + e.h;
+  if (o.net) Object.assign(e, o.net);      // [XX mp] a puppet: rep, src, nid, nk and the owner's numbers
   Object.defineProperty(e, 'homeX', { get() { return this.hx; }, enumerable: false, configurable: true });
   Object.defineProperty(e, 'homeZ', { get() { return this.hz; }, enumerable: false, configurable: true });
   const zt = o.zone && ZPOP[o.zone] && ZPOP[o.zone].tune; if (zt) { e.leash = zt.leash; e.giveUp = zt.giveUp; e.respawnT = zt.respawn; e.forest = !!zt.forest; }
   E.push(e); LIVE.push(e);
   if (e.zone && ZST[e.zone]) ZST[e.zone].n++;
   if (t.boss) { boss = e; BOSSES[o.zone || '_'] = e; e.bossZone = o.zone || '_'; }
-  if (mutate && rankIdx === 7 && XX.ui && XX.ui.toast) {
+  if (mutate && rankIdx === 7 && !e.rep && XX.ui && XX.ui.toast) {
     try { XX.ui.toast('【妖王現世】' + dispName + ' 降臨！擊敗可得豐厚修為與靈石。'); } catch (err) { /* hud */ }
   }
   XX.emit('enemySpawn', e);
@@ -398,6 +399,7 @@ function spawn(type, x, z, o) {
 }
 function unlist(e) { let i = LIVE.indexOf(e); if (i >= 0) LIVE.splice(i, 1); if (e.zone && ZST[e.zone] && !e._unz) { e._unz = true; ZST[e.zone].n = max(0, ZST[e.zone].n - 1); } }
 function remove(e) {                         // silent removal (despawn); no reward
+  if (NET && !e.rep && e.alive) NET.gone(e);
   cancelAttack(e); e.alive = false; e.dead = true; e.hp = 0; unlist(e);
   const i = E.indexOf(e); if (i >= 0) E.splice(i, 1);
   if (boss === e) boss = null;
@@ -408,6 +410,7 @@ function clearAll() { for (let i = E.length - 1; i >= 0; i--) if (E[i] && E[i].T
 function onHit(dealt, info) {                // called by combat.damageEnemy (this = enemy)
   const e = this; if (!e.alive && e.hp > 0) return;
   e.fl = min(1, e.fl + (info && info.dot ? .15 : .7));
+  if (e.rep) return;                         // its owner decides aggro, stagger and phases
   if (e.state === 'return') { if (e.noAggroT <= 0 && playerValid(e, T.giveUp)) setAggro(e, true); }
   else if (!e.aggro && !e.passive) setAggro(e, true);
   if (e.state === 'windup' && !e.boss && !e.elite && !(e.sa >= 2) && info && !info.dot && dealt >= e.hpMax * T.staggerPct) { cancelAttack(e); e.state = 'recover'; e.stT = 0; e.recDur = .45; e.cdG = now() + .5; }
@@ -416,9 +419,10 @@ function onHit(dealt, info) {                // called by combat.damageEnemy (th
 function onDeath(o) {
   const e = this;
   cancelAttack(e); e.state = 'dead'; e.dieT = 0; e.aggro = false; unlist(e);
-  if (o && o.noReward) return;
+  if (o && o.noReward) { if (NET && !e.rep) NET.gone(e); return; }
+  const credit = !(o && o.noCredit);         // [XX mp] false: others killed it, this player never touched it
   if (e.mundane) {                            // [realms] 野兔: 修為 from the realm (src 'hare', RC-1), no 靈石
-    let g = 0; try { const R = XX.realm; if (R && R.ready) g = R.gain(R.hareXp ? R.hareXp() : 4, 'hare'); } catch (err) { XX.logErr('enemies.hare', err); }
+    let g = 0; if (credit) try { const R = XX.realm; if (R && R.ready) g = R.gain(R.hareXp ? R.hareXp() : 4, 'hare'); } catch (err) { XX.logErr('enemies.hare', err); }
     e.expGiven = g; e.stonesGiven = 0;
     try { if (g > 0) XX.ui.floatText(e.x, e.y + e.h + .5, e.z, '修為 +' + g, '#d9c8ff', .85); } catch (err) { /* hud */ }
     const zh = e.zone && ZST[e.zone]; if (zh) zh.pending.push(now() + (e.respawnT || T.respawn) * (.8 + rnd() * .4));
@@ -428,8 +432,8 @@ function onDeath(o) {
   let f = 1; const d = (e.p || e.lv) - pe; f = d >= 0 ? 1 + .06 * min(d, 5) : max(.1, 1 + .12 * d);
   const auraExp = (XX.aura && XX.aura.effects) ? (XX.aura.effects(e.x, e.z).mobExpMul || 1) : 1;
   const partyExp = (XX.social && XX.social.partyExpMult) ? (XX.social.partyExpMult() || 1) : 1;
-  const ex = Math.round(e.exp * f * auraExp * partyExp * (e.summon ? .25 : 1));
-  const stn = e.summon ? 0 : Math.round(e.stones * (0.7 + rnd() * 0.6) * Math.min(2.5, Math.max(0.7, auraExp)));
+  const ex = !credit ? 0 : Math.round(e.exp * f * auraExp * partyExp * (e.summon ? .25 : 1));
+  const stn = e.summon || !credit ? 0 : Math.round(e.stones * (0.7 + rnd() * 0.6) * Math.min(2.5, Math.max(0.7, auraExp)));
   e.expGiven = ex; e.stonesGiven = stn;
   let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill', RL.styleOf ? RL.styleOf(e.hitSk) : null) : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
   try { if (stn > 0) XX.ui.floatText(e.x, e.y + e.h * .6, e.z, '靈石 +' + stn, '#ffe9a0', .85); if (exS > 0) XX.ui.floatText(e.x, e.y + e.h * .6 + .45, e.z, '修為 +' + exS, '#d9c8ff', .85); } catch (err) { /* hud missing */ }
@@ -452,10 +456,15 @@ function deathMotes(e, n) {
 // ===============================================================================================================
 // D. AI
 // ===============================================================================================================
+// [XX mp] FOE = whom the monster being updated is after: the local player (P) or, online, another player (93-netmob picks).
+// NET = XX.netmob once it is loaded (hooks: on, target, attack, cancel, gone, died, zone, own, back).
+let FOE = P, NET = null;
+const tgDead = () => FOE === P ? PL.dead || XX.state === 'dead' : !!FOE.dead;
+const tgHid = () => FOE === P && !!PL.stealth;
 function playerValid(e, range) {
-  if (PL.dead || XX.state === 'dead') return false;
-  if (W.isSafe && W.isSafe(P.x, P.z)) return false;
-  if (abs(P.y - e.y) > 9) return false;
+  if (tgDead()) return false;
+  if (W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
+  if (abs(FOE.y - e.y) > 9) return false;
   return e.dist <= range;
 }
 function setAggro(e, assist) {
@@ -470,6 +479,7 @@ function setAggro(e, assist) {
   }
 }
 function cancelAttack(e) {
+  if (NET && !e.rep && e.state === 'windup') NET.cancel(e);
   if (e.strike) { try { e.strike.cancel(); } catch (err) { } e.strike = null; }
   if (e.strikes) { for (const s of e.strikes) { try { s.cancel(); } catch (err) { } } e.strikes = null; }
   e.cur = null; e.air = 0; e.chain = 0;
@@ -518,7 +528,7 @@ function startAttack(e, a, quick) {
   const tm = now(), t = e.T, i = t.attacks.indexOf(a), s = e.sc, haste = (e.boss ? HASTE[e.phase] || 1 : 1) / (e.atkSpdMul || 1);
   if (i >= 0) e.cds[i] = tm + a.cd * haste * (.9 + rnd() * .25);
   e.cur = a; e.state = 'windup'; e.stT = 0; e.windDur = a.wind * haste * (quick ? .62 : 1); e.actDur = a.act; e.recDur = a.rec * haste;
-  const yaw = Math.atan2(P.x - e.x, P.z - e.z); e.ayaw = yaw; e.sx = e.x; e.sz = e.z; e.ax = e.x; e.az = e.z;
+  const yaw = Math.atan2(FOE.x - e.x, FOE.z - e.z); e.ayaw = yaw; e.sx = e.x; e.sz = e.z; e.ax = e.x; e.az = e.z;
   const dmg = e.atk * a.mult * (tm < e.enrage ? 1.2 : 1), el = a.element || e.element, fx = sin(yaw), fz = cos(yaw);
   const base = { from: e, dmg, element: el, kb: a.kb || 0, status: a.status || e.prefixStatus || undefined, delay: e.windDur };
   try {
@@ -535,13 +545,13 @@ function startAttack(e, a, quick) {
       }
       case 'circle': {
         let x = e.x, z = e.z;
-        if (a.at === 'player') { x = P.x + (P.vx || 0) * .25; z = P.z + (P.vz || 0) * .25; }
+        if (a.at === 'player') { x = FOE.x + (FOE.vx || 0) * .25; z = FOE.z + (FOE.vz || 0) * .25; }
         e.ax = x; e.az = z;
         e.strike = C.enemyStrike(Object.assign(base, { shape: 'circle', x, z, r: a.r * s }));
         break;
       }
       case 'leap': {
-        let k = min(1, (a.max * s) / max(e.dist, .1)), x = e.x + (P.x - e.x) * k * .92, z = e.z + (P.z - e.z) * k * .92;
+        let k = min(1, (a.max * s) / max(e.dist, .1)), x = e.x + (FOE.x - e.x) * k * .92, z = e.z + (FOE.z - e.z) * k * .92;
         if (!canStand(t, x, z, null)) { x = e.x; z = e.z; }
         e.ax = x; e.az = z;
         e.strike = C.enemyStrike(Object.assign(base, { shape: 'circle', x, z, r: a.r * s }));
@@ -557,13 +567,14 @@ function startAttack(e, a, quick) {
       case 'rain': case 'rings': case 'summon': bossCast(e, a, base); break;
       case 'vines': {       // [XX route] 古木精: three root circles on and around the player
         e.strikes = []; const n = a.n || 3, off = rnd() * TAU;
-        for (let k = 0; k < n; k++) { const rr = k ? 2.6 : 0, ang = off + k * TAU / max(1, n - 1), x = P.x + (P.vx || 0) * .3 + sin(ang) * rr, z = P.z + (P.vz || 0) * .3 + cos(ang) * rr;
+        for (let k = 0; k < n; k++) { const rr = k ? 2.6 : 0, ang = off + k * TAU / max(1, n - 1), x = FOE.x + (FOE.vx || 0) * .3 + sin(ang) * rr, z = FOE.z + (FOE.vz || 0) * .3 + cos(ang) * rr;
           e.strikes.push(C.enemyStrike(Object.assign({}, base, { shape: 'circle', x, z, r: a.r, delay: e.windDur + k * .18 }))); }
         break;
       }
       default: break;
     }
   } catch (err) { XX.logErr('enemies.attack', err); }
+  if (NET && !e.rep) NET.attack(e, i, quick);
   e.cdG = tm + e.windDur + a.act + e.recDur + (e.boss ? .55 * haste : .3 + rnd() * .5);
 }
 
@@ -572,21 +583,23 @@ function doStrike(e, a) {
   try {
     if (a.shape === 'shot' && F && F.enemyShot) {
       const n = a.n || 1, ox = e.x + sin(yaw) * e.r * .8, oz = e.z + cos(yaw) * e.r * .8, oy = e.y + e.h * (e.T.hover ? .5 : .68);
-      const y0 = Math.atan2(P.x - ox, P.z - oz), D = max(4, hyp(P.x - ox, P.z - oz)), dmg = e.atk * a.mult * (now() < e.enrage ? 1.2 : 1);
+      const y0 = Math.atan2(FOE.x - ox, FOE.z - oz), D = max(4, hyp(FOE.x - ox, FOE.z - oz)), dmg = e.atk * a.mult * (now() < e.enrage ? 1.2 : 1);
       for (let i = 0; i < n; i++) {
         const ang = y0 + (i - (n - 1) / 2) * (a.spread || 0);
-        F.enemyShot({ x: ox, y: oy, z: oz, tx: ox + sin(ang) * D, ty: P.y + 1, tz: oz + cos(ang) * D, speed: a.speed || 12, dmg, element: a.element || e.element, r: .45, homing: !!a.homing, range: a.max + 10, kb: a.kb || 0, status: a.status || undefined, from: e, style: a.style || 'orb' });
+        F.enemyShot({ x: ox, y: oy, z: oz, tx: ox + sin(ang) * D, ty: FOE.y + 1, tz: oz + cos(ang) * D, speed: a.speed || 12, dmg, element: a.element || e.element, r: .45, homing: !!a.homing && FOE === P, range: a.max + 10, kb: a.kb || 0, status: a.status || undefined, from: e, style: a.style || 'orb' });
       }
     } else if (a.howl) {
       for (let i = 0; i < LIVE.length; i++) { const o = LIVE[i]; if (o.type === e.type && hyp(o.x - e.x, o.z - e.z) < 14) o.enrage = now() + 8; }
       if (F && F.ring) F.ring({ x: e.x, y: e.y + .1, z: e.z, r: 5, element: 'fire', dur: .6 });
       try { XX.ui.floatText(e.x, e.top + .3, e.z, '嗥叫', '#ff9a55', 1); } catch (err) { }
-    } else if (a.shape === 'summon') bossSummon(e, a);
-    if (a.shake && e.dist < 22 && typeof HIT !== 'undefined') { HIT.shake = max(HIT.shake || 0, a.shake * (1 - e.dist / 30)); if (typeof rings !== 'undefined' && a.shape === 'circle') rings.push({ x: e.ax, z: e.az, R: 0, str: 1.2, speed: 20, max: a.r * s + 4 }); }
+    } else if (a.shape === 'summon' && !e.rep) bossSummon(e, a);
+    if (a.shake && hyp(P.x - e.x, P.z - e.z) < 22 && typeof HIT !== 'undefined') { HIT.shake = max(HIT.shake || 0, a.shake * (1 - hyp(P.x - e.x, P.z - e.z) / 30)); if (typeof rings !== 'undefined' && a.shape === 'circle') rings.push({ x: e.ax, z: e.az, R: 0, str: 1.2, speed: 20, max: a.r * s + 4 }); }
   } catch (err) { XX.logErr('enemies.strike', err); }
 }
 
 function startReturn(e) {
+  if (e.rep) return;
+  e.by = null;
   cancelAttack(e); e.aggro = false; e.state = 'return'; e.stT = 0; e.noAggroT = 1.6;
   if (e.boss) bossReset(e);
   if (e.summon) { e.hp = 0; e.alive = false; onDeath.call(e, { noReward: true }); }
@@ -596,9 +609,9 @@ function think(e, dt) {
   const t = e.T, tm = now();
   if (e.fl > 0) e.fl = max(0, e.fl - dt * 4.5);
   // [XX route] 古木精 regrows in sunlit clearings (day, not hit for 3 s)
-  if (t.regenSun && !NIGHT && e.hp < e.hpMax && XX.time - (e.hitT || -9) > 3 && inClearing(e.x, e.z)) { e.hp = min(e.hpMax, e.hp + e.hpMax * t.regenSun * dt); if (rnd() < dt * 3 && typeof spawnPart === 'function') spawnPart(e.x + (rnd() - .5) * 1.4, e.y + rnd() * 2.4, e.z + (rnd() - .5) * 1.4, 0, .6, 0, [.6, 1, .55], .05, 1, 1.2, 5); }
-  if (e.regenPct > 0 && e.hp < e.hpMax && e.alive) e.hp = min(e.hpMax, e.hp + e.hpMax * e.regenPct * dt);
-  if (e.cmf && (e.rank >= 4 || e.prefix) && e.dist < 35 && typeof spawnPart === 'function') {
+  if (t.regenSun && !e.rep && !NIGHT && e.hp < e.hpMax && XX.time - (e.hitT || -9) > 3 && inClearing(e.x, e.z)) { e.hp = min(e.hpMax, e.hp + e.hpMax * t.regenSun * dt); if (rnd() < dt * 3 && typeof spawnPart === 'function') spawnPart(e.x + (rnd() - .5) * 1.4, e.y + rnd() * 2.4, e.z + (rnd() - .5) * 1.4, 0, .6, 0, [.6, 1, .55], .05, 1, 1.2, 5); }
+  if (e.regenPct > 0 && !e.rep && e.hp < e.hpMax && e.alive) e.hp = min(e.hpMax, e.hp + e.hpMax * e.regenPct * dt);
+  if (e.cmf && (e.rank >= 4 || e.prefix) && hyp(P.x - e.x, P.z - e.z) < 35 && typeof spawnPart === 'function') {
     e.vfxT = (e.vfxT || 0) - dt;
     if (e.vfxT <= 0) {
       e.vfxT = e.rank >= 7 ? 0.16 : e.rank >= 5 ? 0.24 : 0.36;
@@ -608,6 +621,7 @@ function think(e, dt) {
   }
   if (e.noAggroT > 0) e.noAggroT -= dt;
   e.mvT = 0;
+  if (e.rep && e.state !== 'windup' && e.state !== 'strike' && e.state !== 'recover' && e.state !== 'phase') return;   // [XX mp] 93-netmob moves it
   if (e.cc) {                                                   // stun / freeze: nothing happens, wind-ups are lost
     if (e.state === 'windup' || e.state === 'strike') { cancelAttack(e); e.state = e.aggro ? 'chase' : 'idle'; e.stT = 0; e.cdG = tm + .6; }
     e.mv += (0 - e.mv) * min(1, dt * 8); settle(e); return;
@@ -617,7 +631,7 @@ function think(e, dt) {
   switch (e.state) {
     case 'idle':
       e.stT += dt;
-      if (e.dist > T.despawnDist && !e.boss) { remove(e); return; }
+      if (e.dist > T.despawnDist && !e.boss && !e.wb) { remove(e); return; }
       if (lookForPlayer(e)) break;
       if (e.stT > e.idleDur && !e.boss && !kb) {
         const a = rnd() * TAU, d = 2 + rnd() * 6, x = e.hx + cos(a) * d, z = e.hz + sin(a) * d;
@@ -632,22 +646,22 @@ function think(e, dt) {
       break;
     case 'chase': {
       e.stT += dt;
-      if (e.boss) { if (!playerValid(e, 70) || hyp(P.x - e.cx, P.z - e.cz) > (e.arenaR || 24) + 16) { startReturn(e); break; } }
+      if (e.boss) { if (!playerValid(e, 70) || hyp(FOE.x - e.cx, FOE.z - e.cz) > (e.arenaR || 24) + 16) { startReturn(e); break; } }
       else if (!playerValid(e, e.giveUp || T.giveUp) || hyp(e.x - e.hx, e.z - e.hz) > (e.leash || T.leash)) { startReturn(e); break; }
       if (!kb && tm >= e.cdG) { const a = pickAttack(e); if (a) { startAttack(e, a); break; } }
-      const face = Math.atan2(P.x - e.x, P.z - e.z);
+      const face = Math.atan2(FOE.x - e.x, FOE.z - e.z);
       if (!kb && !e.rooted) {
-        const dx = (P.x - e.x) / max(e.dist, .01), dz = (P.z - e.z) / max(e.dist, .01);
+        const dx = (FOE.x - e.x) / max(e.dist, .01), dz = (FOE.z - e.z) / max(e.dist, .01);
         if (t.keep) {
           if (e.dist < t.keep[0]) moveToward(e, e.x - dx * 4 + dz * e.side * 2, e.z - dz * 4 - dx * e.side * 2, t.speed * .85, dt, true);
-          else if (e.dist > t.keep[1]) moveToward(e, P.x, P.z, t.speed, dt, true);
+          else if (e.dist > t.keep[1]) moveToward(e, FOE.x, FOE.z, t.speed, dt, true);
           else { if (!moveToward(e, e.x + dz * e.side * 3, e.z - dx * e.side * 3, t.speed * .3, dt, true)) e.side = -e.side; if (rnd() < dt * .25) e.side = -e.side; }
           turnTo(e, face, dt, 8);
         } else {
           const reach = (t.reach || 1.8) * e.sc;
           if (e.dist > reach) {
             const k = e.dist > reach * 2.2 ? .55 : .2, ox = sin(e.slot) * reach * k * 2, oz = cos(e.slot) * reach * k * 2;
-            let gx = P.x + ox, gz = P.z + oz;
+            let gx = FOE.x + ox, gz = FOE.z + oz;
             if (e.boss && e.arenaR) { const hd = hyp(gx - e.cx, gz - e.cz), lim = e.arenaR - 2; if (hd > lim) { gx = e.cx + (gx - e.cx) * lim / hd; gz = e.cz + (gz - e.cz) * lim / hd; } }
             if (!moveToward(e, gx, gz, t.speed, dt, e.dist < reach * 1.6) && e.stuck > 2.5 && !e.boss) { startReturn(e); break; }
             if (e.dist < reach * 1.6) turnTo(e, face, dt, 9);
@@ -669,7 +683,7 @@ function think(e, dt) {
       if (a.shape === 'dash') { const q = sst(0, 1, p); e.x = lerp(e.sx, e.ax, q); e.z = lerp(e.sz, e.az, q); e.mvT = 1.2; e.ph += dt * 22; }
       else if (a.lunge && !kb && !e.rooted && e.dist > e.r + .7) { const st = a.lunge * e.sc * dt / e.actDur, x = e.x + sin(e.yaw) * st, z = e.z + cos(e.yaw) * st; if (canStand(t, x, z, hAt(e.x, e.z), max(st, .3))) { e.x = x; e.z = z; } }
       if (p >= 1) {
-        if (e.chain > 0 && e.boss && playerValid(e, 60)) { e.chain--; e.strike = null; startAttack(e, a, true); e.cds[t.attacks.indexOf(a)] = tm + a.cd; break; }
+        if (e.chain > 0 && e.boss && !e.rep && playerValid(e, 60)) { e.chain--; e.strike = null; startAttack(e, a, true); e.cds[t.attacks.indexOf(a)] = tm + a.cd; break; }
         e.state = 'recover'; e.stT = 0;
       }
       break;
@@ -698,14 +712,14 @@ function think(e, dt) {
 // [realms] 野兔 (§3.1): idle / nibble / short hops; on a hit or the player within 5 m: 6–9 m zig-zag hops away (clamped to the
 // meadow by canStand), calm again after 2 s beyond 7 m
 function thinkHare(e, dt, kb) {
-  const t = e.T, near = e.dist < 5 && !PL.dead, hit = now() - (e.hitT || -9) < .25;
+  const t = e.T, near = e.dist < 5 && !tgDead(), hit = now() - (e.hitT || -9) < .25;
   if (e.state !== 'flee' && (near || hit)) { e.state = 'flee'; e.stT = 0; e.calm = 0; e.hopT = 0; }
   if (e.state === 'flee') {
     e.stT += dt; e.hopT -= dt;
     e.calm = e.dist > 7 ? (e.calm || 0) + dt : 0;
     if (e.calm > 2) { e.state = 'idle'; e.stT = 0; e.idleDur = 1 + rnd() * 3; return; }
     if (e.hopT <= 0 || hyp(e.tx - e.x, e.tz - e.z) < .4) {      // next zig-zag hop: away from the player ± 50°
-      e.hopT = .3 + rnd() * .35; const away = Math.atan2(e.x - P.x, e.z - P.z) + (rnd() - .5) * 1.75, d = 6 + rnd() * 3;
+      e.hopT = .3 + rnd() * .35; const away = Math.atan2(e.x - FOE.x, e.z - FOE.z) + (rnd() - .5) * 1.75, d = 6 + rnd() * 3;
       let x = e.x + sin(away) * d, z = e.z + cos(away) * d; const m = meadowAt(e.x, e.z, 4) || meadowAt(e.hx, e.hz, 4);
       if (m) { const dx = x - m.x, dz = z - m.z, l = hyp(dx, dz), lim = m.r; if (l > lim) { x = m.x + dx / l * lim; z = m.z + dz / l * lim; } }
       if (!canStand(t, x, z, null)) { x = e.x + (m ? (m.x - e.x) * .5 : 0); z = e.z + (m ? (m.z - e.z) * .5 : 0); }   // a bank / the town wall: double back toward the middle
@@ -727,9 +741,9 @@ function thinkHare(e, dt, kb) {
 function lookForPlayer(e) {
   if (e.passive || e.noAggroT > 0) return false;
   if (inCombat >= T.aggroCap) return false;                    // [XX route] hard cap: new proximity aggro waits
-  let r = e.T.aggro * (e.elite ? 1.1 : 1) * (e.forest && NIGHT ? 1.3 : 1); if (PL.stealth) r *= .35;
+  let r = e.T.aggro * (e.elite ? 1.1 : 1) * (e.forest && NIGHT ? 1.3 : 1); if (tgHid()) r *= .35;
   // [XX route AD13] the 虎嘯岩 tiger engages only once the player is inside its arena (the den is seen before the boss bar shows)
-  if (e.T.inArena && e.arenaR && hyp(P.x - e.cx, P.z - e.cz) > e.arenaR - 1.5) return false;
+  if (e.T.inArena && e.arenaR && hyp(FOE.x - e.cx, FOE.z - e.cz) > e.arenaR - 1.5) return false;
   if (e.dist < r && playerValid(e, r)) { setAggro(e, true); return true; }
   return false;
 }
@@ -744,15 +758,16 @@ function settle(e) {
 function separate() {
   const n = LIVE.length;
   for (let i = 0; i < n; i++) {
-    const a = LIVE[i]; if (a.dist > 50 || a.state === 'strike' || (a.state === 'windup' && a.cur && a.cur.shape === 'leap')) continue;
+    const a = LIVE[i]; if (a.rep || a.dist > 50 || a.state === 'strike' || (a.state === 'windup' && a.cur && a.cur.shape === 'leap')) continue;
     for (let j = i + 1; j < n; j++) {
-      const b = LIVE[j]; if (b.dist > 50 || b.state === 'strike') continue;
+      const b = LIVE[j]; if (b.rep || b.dist > 50 || b.state === 'strike') continue;
       const dx = b.x - a.x, dz = b.z - a.z, rr = (a.r + b.r) * .9; if (abs(dx) > rr || abs(dz) > rr) continue;
       const d = hyp(dx, dz); if (d >= rr || d < 1e-4) continue;
       const k = (rr - d) / d * .5, wa = a.boss ? 0 : b.boss ? 2 : 1, wb = 2 - wa;
       a.x -= dx * k * wa; a.z -= dz * k * wa; b.x += dx * k * wb; b.z += dz * k * wb;
     }
-    if (a.dist < a.r + .25 && a.dist > 1e-3 && !a.boss) { const k = (a.r + .25 - a.dist) / a.dist; a.x -= (P.x - a.x) * k; a.z -= (P.z - a.z) * k; }
+    const pd = hyp(P.x - a.x, P.z - a.z);
+    if (pd < a.r + .25 && pd > 1e-3 && !a.boss) { const k = (a.r + .25 - pd) / pd; a.x -= (P.x - a.x) * k; a.z -= (P.z - a.z) * k; }
   }
 }
 
@@ -763,6 +778,7 @@ function enemiesTick(dt) {
   if (XX.state === 'title' || !(dt > 0)) return;
   NIGHT = isNight();
   try { spawnerTick(dt); } catch (err) { XX.logErr('enemies.spawner', err); T.spawner = false; }
+  const net = !!(NET && NET.on());
   let nc = 0; const play = XX.state === 'play' || XX.state === 'dead';
   for (let i = E.length - 1; i >= 0; i--) {
     const e = E[i]; if (!e || e.onDeath !== onDeath) continue;
@@ -773,7 +789,14 @@ function enemiesTick(dt) {
       if (e.dieT > T.dieT) remove(e);
       continue;
     }
-    e.dist = hyp(P.x - e.x, P.z - e.z);
+    if (e.rep) {                                  // [XX mp] a monster another player's computer runs
+      e.dist = hyp(P.x - e.x, P.z - e.z); if (!play) continue;
+      try { NET && NET.puppet(e, dt); } catch (err) { XX.logErr('enemies.puppet', err); }
+      if (e.aggro && e.onMe) nc++;
+      continue;
+    }
+    FOE = net ? NET.target(e, dt) : P;
+    e.dist = hyp(FOE.x - e.x, FOE.z - e.z);
     if (!play) continue;
     let step = dt;
     if (!e.aggro && e.state !== 'return') {
@@ -781,8 +804,9 @@ function enemiesTick(dt) {
       if (k > 1) { e.lodAcc += dt; if ((XX.frame + i) % k) continue; step = min(.5, e.lodAcc); e.lodAcc = 0; }
     }
     think(e, step);
-    if (e.aggro) nc++;
+    if (e.aggro && (FOE === P || now() - (e.hitT || -9) < 5)) nc++;
   }
+  FOE = P;
   inCombat = nc;
   separate();
 }
@@ -793,6 +817,7 @@ function enemiesTick(dt) {
 function banner(a, b) { try { XX.ui.banner(a, b); } catch (err) { } }
 function bossEngage(e) { if (e.engaged) return; e.engaged = true; boss = e; const b = e.T.banner || ['劍冢之主', '殘劍靈尊']; banner(b[0], b[1]); XX.emit('bossStart', e); }
 function bossReset(e) {
+  if (e.rep) return;
   e.phase = 1; e.invuln = 0; e.engaged = false; e.chain = 0;
   for (let i = LIVE.length - 1; i >= 0; i--) { const o = LIVE[i]; if (o.owner === e && o.alive) { o.hp = 0; o.alive = false; onDeath.call(o, { noReward: true }); } }
   XX.emit('bossEnd', e, false);
@@ -808,6 +833,10 @@ function bossCheckPhase(e) {
   if (!e.alive || e.hp <= 0) return;
   const r = e.hp / e.hpMax, PH = e.T.phases, ph = PH ? (r <= PH[0] ? 2 : 1) : r <= .33 ? 3 : r <= .66 ? 2 : 1;
   if (ph <= e.phase) return;
+  bossSetPhase(e, ph);
+}
+function bossSetPhase(e, ph) {
+  const PH = e.T.phases;
   e.phase = ph; cancelAttack(e); e.state = 'phase'; e.stT = 0; e.invuln = 1;
   const A = e.T.attacks; for (let i = 0; i < A.length; i++) if (A[i].ph && A[i].ph <= ph) e.cds[i] = 0;
   const F = XX.fx;
@@ -832,7 +861,7 @@ function bossCast(e, a, base) {
     const n = a.n[e.phase] || 4;
     for (let i = 0; i < n; i++) {
       const lead = i * .16, ang = rnd() * TAU, rr = i === 0 ? 0 : 2.5 + rnd() * 6.5;
-      rain(P.x + (P.vx || 0) * lead + cos(ang) * rr, P.z + (P.vz || 0) * lead + sin(ang) * rr, e.windDur + i * .2, a.r);
+      rain(FOE.x + (FOE.vx || 0) * lead + cos(ang) * rr, FOE.z + (FOE.vz || 0) * lead + sin(ang) * rr, e.windDur + i * .2, a.r);
     }
   } else if (a.shape === 'rings') {
     const off = rnd() * TAU;
@@ -853,7 +882,7 @@ function bossSummon(e, a) {
     if (!canStand(TYPES[a.summonType || 'jiankui'], x, z, null)) { x = e.x + sin(ang) * 3; z = e.z + cos(ang) * 3; }
     const st = a.summonType || 'jiankui';
     const m = spawn(st, x, z, { p: max(1, (e.p || e.lv) - (st === 'jiankui' ? 4 : 2)), summon: true, owner: e, yaw: ang });
-    if (m) { m.hx = e.hx; m.hz = e.hz; setAggro(m, false); if (F && F.pillar) F.pillar({ x, z, r: .9, h: 7, style: 0, element: 'metal', dur: .7, a: .9 }); }
+    if (m) { m.nk = e.nk; m.hx = e.hx; m.hz = e.hz; setAggro(m, false); if (F && F.pillar) F.pillar({ x, z, r: .9, h: 7, style: 0, element: 'metal', dur: .7, a: .9 }); }
   }
 }
 
@@ -894,7 +923,8 @@ function spawnGroup(z, pop, minD) {
     let x = p.x, zz = p.z;
     if (i > 0) { const a = rnd() * TAU, d = 2 + rnd() * 2.5; x += cos(a) * d; zz += sin(a) * d; if (!canStand(t, x, zz, hAt(p.x, p.z), 5)) continue; }
     const pp = clamp(baseP + (i > 0 ? (rnd() < .5 ? 0 : -.3) : 0) + (t.elite ? .5 : 0), minP, p1 + nl + (t.elite ? .5 : 0));
-    if (spawn(type, x, zz, { p: pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) })) made++;
+    const m = spawn(type, x, zz, { p: pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) });
+    if (m) { m.nk = z.id; made++; }
   }
   return made;
 }
@@ -902,7 +932,7 @@ function spawnBoss(z, pop) {
   const a = z.arena || { x: z.x, z: z.z, r: 22 };
   if (pop.bossAt === 'centre') {     // [XX route] 虎嘯岩: the tiger lies in the middle of its den, facing the entrance (east)
     const e = spawn(pop.boss, a.x + 1.5, a.z, { p: z.lv ? z.lv[1] : 6.6, yaw: PI / 2, zone: z.id });
-    if (e) { e.arenaR = a.r || 13; e.cx = a.x; e.cz = a.z; e.bossZone = z.id; e.hx = e.x; e.hz = e.z; }
+    if (e) { e.nk = z.id; e.arenaR = a.r || 13; e.cx = a.x; e.cz = a.z; e.bossZone = z.id; e.hx = e.x; e.hz = e.z; }
     return e;
   }
   // the arena centre holds the altar dais + stone sword: the boss waits in front of it, on the side of the approach road
@@ -910,7 +940,7 @@ function spawnBoss(z, pop) {
   if (road) { dx = road.x - a.x; dz = road.z - a.z; }
   const l = hyp(dx, dz) || 1, off = min(11, (a.r || 22) * .45), x = a.x + dx / l * off, zz = a.z + dz / l * off;
   const e = spawn(pop.boss, x, zz, { p: z.lv ? z.lv[1] : 20, yaw: Math.atan2(dx, dz) });
-  if (e) { e.arenaR = a.r || 22; e.cx = a.x; e.cz = a.z; if (BOSSES[e.bossZone] === e) delete BOSSES[e.bossZone]; e.bossZone = z.id; BOSSES[z.id] = e; }
+  if (e) { e.nk = z.id; e.arenaR = a.r || 22; e.cx = a.x; e.cz = a.z; if (BOSSES[e.bossZone] === e) delete BOSSES[e.bossZone]; e.bossZone = z.id; BOSSES[z.id] = e; }
   return e;
 }
 function spawnerTick(dt) {
@@ -922,6 +952,7 @@ function spawnerTick(dt) {
     const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null) continue;
     const zs = ZST[z.id] || (ZST[z.id] = { n: 0, pending: [], filled: false, t: 0 });
     const d = hyp(P.x - z.x, P.z - z.z) - z.r;
+    if (NET && !NET.zone(z, d, T.activeRange)) { if (d > T.activeRange + 30) zs.filled = false; continue; }   // [XX mp] another player runs this zone
     if (d > T.activeRange) { if (zs.n === 0 && d > T.activeRange + 30) zs.filled = false; continue; }
     if (pop.boss && !(BOSSES[z.id] && BOSSES[z.id].alive) && tm - (BOSS_DEAD[z.id] != null ? BOSS_DEAD[z.id] : -1e9) > (pop.bossRespawn ? T[pop.bossRespawn] : T.respawnBoss)) spawnBoss(z, pop);
     for (let i = zs.pending.length - 1; i >= 0; i--) if (zs.pending[i] <= tm) zs.pending.splice(i, 1);
@@ -1948,6 +1979,16 @@ const API = XX.enemySys = {
   get list() { return LIVE; }, get count() { return LIVE.length; }, get boss() { return boss && boss.alive ? boss : null; }, bosses: BOSSES, get inCombat() { return inCombat; },
   aggro(e) { if (e && e.alive) { e.dist = hyp(P.x - e.x, P.z - e.z); setAggro(e, true); } },
   figures: EXT, figure,
+  // [XX mp] for 93-netmob
+  net: {
+    set hooks(h) { NET = h; }, get zst() { return ZST; }, now,
+    // run the shared wind-up / strike / recover code for a puppet against the position the owner's monster aimed at
+    act(e, dt, tg) { FOE = tg || P; try { think(e, dt); } finally { FOE = P; } },
+    attack(e, i, quick, tg) { const a = e.T.attacks[i]; if (!a) return; FOE = tg || P; try { e.dist = hyp(FOE.x - e.x, FOE.z - e.z); startAttack(e, a, quick); } finally { FOE = P; } },
+    aimed(e, tg, fn) { const t = FOE; FOE = tg; try { return fn(); } finally { FOE = t; } },
+    cancel: cancelAttack, setAggro, settle, bossSetPhase, bossEngage,
+    valid(e, tg, range) { const t = FOE, d = e.dist; FOE = tg; e.dist = hyp(tg.x - e.x, tg.z - e.z); const ok = playerValid(e, range); FOE = t; e.dist = d; return ok; }
+  },
   headPos(e, out) { out = out || [0, 0, 0]; out[0] = e.x; out[1] = e.y + e.h + (e.air || 0); out[2] = e.z; return out; },
   render: R,
   benchBuild(n) { if (!R.ok) return -1; const t0 = performance.now(); for (let i = 0; i < (n || 20); i++) buildInstances(); return { ms: (performance.now() - t0) / (n || 20), inst: R.inst, drawn: R.drawn, shadows: nSh }; }
@@ -1979,5 +2020,5 @@ XX.onReady(function enemiesInit() {
   for (const k in TYPES) for (const a of TYPES[k].attacks) if (a.status && !(SD && SD[a.status.id])) a.status = null;
   try { initGL(); } catch (err) { R.fail = true; XX.logErr('enemies.initGL', err); }
 }, 'enemiesInit');
-XX.on('respawn', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro && e.state !== 'return') startReturn(e); } });
-XX.on('playerDead', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro) startReturn(e); } });
+XX.on('respawn', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro && e.state !== 'return' && !(NET && NET.fought(e))) startReturn(e); } });
+XX.on('playerDead', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro && !(NET && NET.fought(e))) startReturn(e); } });

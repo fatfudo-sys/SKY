@@ -26,8 +26,12 @@ const MP = {
   saveT: 0,
   pingT: 0,
   manualClose: false,
-  lastErr: ''
+  lastErr: '',
+  gm: false, defaultPw: false, gmQueue: [],
+  session: false,     // logged in (title screen or after); the socket opens when play starts
+  retry: 0, retryT: 0, posAt: 0, lastPos: '', saving: null
 };
+const B = () => S.player;      // the body: position, facing, velocity (XX.player only holds the numbers)
 
 function normName(raw) {
   if (typeof raw !== 'string') return '';
@@ -74,16 +78,22 @@ function setTokenFor(id, tok) {
   } catch (e) { /* storage */ }
 }
 
+const WPN = { sword: 'sword', sabre: 'sabre', fist: 'fists', spear: 'spear' };
+const HUES = ['white', 'lilac', 'teal', 'blue', 'jade', 'pink', 'indigo', 'cyan', 'red', 'green', 'ochre', 'black'];
+function localLook() {
+  let g = 'woman', w = 'sword', h = 0;
+  try { const d = XX.hero && XX.hero.data; if (d && d.rpg && d.rpg.addr === 'm') g = 'man'; } catch (e) { /* hero */ }
+  try { w = WPN[XX.realm.weaponType()] || 'sword'; } catch (e) { /* realm */ }
+  for (const c of MP.id) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return g + ',young,' + HUES[h % HUES.length] + ',topknot,' + w;
+}
+// where the player is, as far as others are concerned: '' = the shared world, 'solo:…' = a private space (修練塔)
+function space() { try { if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; } catch (e) { /* tower */ } return ''; }
+const busyNow = () => (document.hidden || (XX.state !== 'play' && XX.state !== 'dead')) ? 1 : 0;
+
 function localMeta() {
-  const P = XX.player || {};
-  let realm = P.realm || '凡人境', lv = P.lv | 0 || 1;
-  try {
-    if (XX.realm && XX.realm.ready && XX.realm.label) {
-      const l = XX.realm.label();
-      if (l && l.realm) realm = l.realm;
-      if (l && l.lv) lv = l.lv;
-    }
-  } catch (e) { /* realm */ }
+  const P = XX.player || {}, W = B(), sp = Math.hypot(W.vx || 0, W.vz || 0);
+  const realm = P.realm || '凡人境', lv = P.rlv | 0 || P.lv | 0 || 1;
   let sect = '', el = '', weapon = '', robe = '', partyId = '';
   try {
     const s2 = XX.ch2World && XX.ch2World.state;
@@ -102,18 +112,12 @@ function localMeta() {
     if (XX.social && XX.social.party) partyId = XX.social.party().id || '';
   } catch (e) { /* party */ }
   return {
-    x: +(P.x || 0).toFixed(2),
-    y: +(P.y || 0).toFixed(2),
-    z: +(P.z || 0).toFixed(2),
-    yaw: +(P.yaw || 0).toFixed(3),
-    air: +(P.air || 0).toFixed(2),
-    mv: +(P.speed || 0).toFixed(2),
-    state: P.dead ? 'dead' : (P.fly ? 'fly' : (P.speed > 0.2 ? 'move' : 'idle')),
-    realm,
-    lv,
-    hp: Math.max(0, Math.round(P.hp || 0)),
-    hpMax: Math.max(1, Math.round(P.hpMax || 100)),
-    sect, el, weapon, robe, partyId
+    x: +(W.x || 0).toFixed(2), y: +(W.y || 0).toFixed(2), z: +(W.z || 0).toFixed(2), yaw: +(W.yaw || 0).toFixed(3),
+    air: W.air ? 1 : 0, mv: +sp.toFixed(2),
+    state: P.dead ? 'dead' : W.fly ? 'fly' : sp > .3 ? 'move' : 'idle',
+    realm, lv,
+    hp: Math.max(0, Math.round(P.hp || 0)), hpMax: Math.max(1, Math.round(P.hpMax || 100)),
+    sect, el, weapon, robe, partyId, sp: space(), look: localLook(), busy: busyNow()
   };
 }
 
@@ -140,6 +144,15 @@ function ensureTagLayer() {
   return tagLayer;
 }
 
+// positions arrive ten times a second: show them 150 ms late and glide between the two samples around that moment
+const LAG = 150;
+function pushPos(pr, x, y, z, yaw) {
+  const t = performance.now(), b = pr.buf, l = b[b.length - 1];
+  if (!l || Math.hypot(x - l.x, y - l.y, z - l.z) > 18) { b.length = 0; pr.x = x; pr.y = y; pr.z = z; pr.yaw = yaw; pr.vx = pr.vz = 0; }   // first sight / teleport
+  else if (t - l.t > 260) b.push({ t: t - 110, x: l.x, y: l.y, z: l.z, yaw: l.yaw });     // stood still until just now
+  b.push({ t, x, y, z, yaw });
+  if (b.length > 12) b.splice(0, b.length - 12);
+}
 function addOrUpdatePeer(data) {
   if (!data || !data.id || data.id === MP.id) return null;
   let pr = MP.peers.get(data.id);
@@ -150,7 +163,7 @@ function addOrUpdatePeer(data) {
       fig = ES.figure({
         T: { model: 'human', hover: 0, far: 160 },
         x: +data.x || 0, y: +data.y || 0, z: +data.z || 0,
-        yaw: +data.yaw || 0, r: 0.45, h: 1.75, frozen: false, glow: 0.35
+        yaw: +data.yaw || 0, r: 0.45, h: 1.75, frozen: false, glow: 0.35, look: data.look || 'woman,young,white,topknot,sword'
       });
       ES.figures.push(fig);
     }
@@ -172,8 +185,8 @@ function addOrUpdatePeer(data) {
       id: data.id,
       name: data.name || data.id,
       x: +data.x || 0, y: +data.y || 0, z: +data.z || 0, yaw: +data.yaw || 0,
-      tx: +data.x || 0, ty: +data.y || 0, tz: +data.z || 0, tyaw: +data.yaw || 0,
-      air: +data.air || 0, mv: +data.mv || 0,
+      vx: 0, vz: 0, buf: [], seen: performance.now(), placed: false, act: null, bladeT: 0,
+      mv: +data.mv || 0, sp: data.sp || '', busy: +data.busy || 0, look: data.look || '',
       state: data.state || 'idle',
       realm: data.realm || '凡人境',
       lv: +data.lv || 1,
@@ -185,11 +198,11 @@ function addOrUpdatePeer(data) {
     MP.peers.set(data.id, pr);
   } else {
     if (data.name) pr.name = data.name;
-    if (Number.isFinite(+data.x)) pr.tx = +data.x;
-    if (Number.isFinite(+data.y)) pr.ty = +data.y;
-    if (Number.isFinite(+data.z)) pr.tz = +data.z;
-    if (Number.isFinite(+data.yaw)) pr.tyaw = +data.yaw;
-    if (Number.isFinite(+data.air)) pr.air = +data.air;
+    pr.seen = performance.now(); pr.placed = true;
+    if (Number.isFinite(+data.x) && Number.isFinite(+data.z)) pushPos(pr, +data.x, +data.y || 0, +data.z, +data.yaw || 0);
+    if (typeof data.sp === 'string') pr.sp = data.sp;
+    pr.busy = +data.busy || 0;
+    if (data.look && data.look !== pr.look) { pr.look = data.look; if (pr.fig) { pr.fig.look = data.look; pr.fig.lk = null; } }
     if (Number.isFinite(+data.mv)) pr.mv = +data.mv;
     if (data.state) pr.state = data.state;
     if (data.realm) pr.realm = data.realm;
@@ -221,40 +234,95 @@ function clearPeers() {
 }
 
 const PRJ = { x: 0, y: 0, w: 0, on: false };
+const samePlace = pr => pr.placed && pr.sp === space();
 function stepPeers(dt) {
-  const k = Math.min(1, dt * 10);
-  const inPlay = XX.state === 'play';
+  const inPlay = XX.state === 'play' || XX.state === 'dead', t = performance.now() - LAG, w = B();
   for (const pr of MP.peers.values()) {
-    pr.x += (pr.tx - pr.x) * k;
-    pr.y += (pr.ty - pr.y) * k;
-    pr.z += (pr.tz - pr.z) * k;
-    let dy = pr.tyaw - pr.yaw;
-    while (dy > Math.PI) dy -= Math.PI * 2;
-    while (dy < -Math.PI) dy += Math.PI * 2;
-    pr.yaw += dy * k;
-    if (pr.fig) {
-      pr.fig.x = pr.x;
-      pr.fig.y = pr.y;
-      pr.fig.z = pr.z;
-      pr.fig.yaw = pr.yaw;
-      pr.fig.air = pr.air;
-      pr.fig.mv = pr.mv;
-      pr.fig.hide = !inPlay || pr.state === 'dead';
+    const b = pr.buf, ox = pr.x, oz = pr.z;
+    while (b.length > 2 && b[1].t <= t) b.shift();
+    if (b.length) {
+      const p = b[0], q = b[1] || p, f = q.t > p.t ? Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))) : 1;
+      pr.x = p.x + (q.x - p.x) * f; pr.y = p.y + (q.y - p.y) * f; pr.z = p.z + (q.z - p.z) * f;
+      let dy = q.yaw - p.yaw; dy -= Math.PI * 2 * Math.round(dy / (Math.PI * 2));
+      pr.yaw = p.yaw + dy * f;
+    }
+    const dead = pr.state === 'dead', step = Math.hypot(pr.x - ox, pr.z - oz), sp = dt > 0 ? step / dt : 0;
+    if (dt > 0 && sp < 60) { const k = Math.min(1, dt * 8); pr.vx += ((pr.x - ox) / dt - pr.vx) * k; pr.vz += ((pr.z - oz) / dt - pr.vz) * k; }
+    pr.dead = dead || !!pr.busy || performance.now() - pr.seen > 6000;      // what monsters may not chase: fallen, in a menu, connection stalled
+    const show = inPlay && samePlace(pr), far = Math.hypot(pr.x - w.x, pr.z - w.z);
+    const f = pr.fig;
+    if (f) {
+      f.x = pr.x; f.y = pr.y; f.z = pr.z; f.yaw = pr.yaw; f.air = 0;        // y already contains jumps and flight
+      const run = pr.state === 'fly' ? 0 : Math.min(1.1, sp / 3.2);
+      f.mv += (run - f.mv) * Math.min(1, dt * 10); f.ph += Math.min(step, 2) * 2.4;
+      f.fl = Math.max(0, f.fl - dt * 4); f.pose = dead ? 'kneel' : pr.state === 'fly' ? 'guard' : ''; f.slump = dead ? .5 : 0;
+      f.hide = !show;
+      if (show && far < 90) actStep(pr, f, dt);
+      if (show && far < 90 && pr.state === 'fly' && !dead && (pr.bladeT -= dt) <= 0) {   // 御劍: the sword under the feet
+        pr.bladeT = .22;
+        try { XX.fx.blade({ x: pr.x, y: pr.y - .05, z: pr.z, dx: Math.sin(pr.yaw), dy: 0, dz: Math.cos(pr.yaw), r: 1.2, dur: .32, a: .8, element: 'metal' }); } catch (e) { /* fx */ }
+      }
     }
     if (pr.tag) {
-      if (!inPlay || !XX.project) { pr.tag.style.display = 'none'; continue; }
-      XX.project(pr.x, pr.y + pr.air + 2.25, pr.z, PRJ);
-      if (!PRJ.on || PRJ.w > 95) { pr.tag.style.display = 'none'; continue; }
-      pr.tag.style.display = 'block';
+      let on = show && !!XX.project;
+      if (on) { XX.project(pr.x, pr.y + 2.15, pr.z, PRJ); on = PRJ.on && PRJ.w < 95; }
+      pr.tag.style.display = on ? 'block' : 'none';
+      if (!on) continue;
       pr.tag.style.left = PRJ.x + 'px';
       pr.tag.style.top = PRJ.y + 'px';
-      pr.tag.querySelector('.mp-nm').textContent = pr.name;
-      pr.tag.querySelector('.mp-sub').textContent = pr.realm + ' Lv.' + pr.lv;
-      const pct = Math.max(0, Math.min(100, Math.round((pr.hp / Math.max(1, pr.hpMax)) * 100)));
-      pr.tag.querySelector('.mp-hpf').style.width = pct + '%';
+      const sub = pr.realm + ' ' + pr.lv + ' 級' + (dead ? '・重傷' : pr.busy ? '・暫離' : ''), pct = Math.max(0, Math.min(100, Math.round((pr.hp / Math.max(1, pr.hpMax)) * 100)));
+      const key = pr.name + '|' + sub + '|' + pct;
+      if (pr.tagKey !== key) {
+        pr.tagKey = key;
+        pr.tag.querySelector('.mp-nm').textContent = pr.name;
+        pr.tag.querySelector('.mp-sub').textContent = sub;
+        pr.tag.querySelector('.mp-hpf').style.width = pct + '%';
+      }
     }
   }
 }
+
+// ---- what the others are doing: swings, skills, dodges, hits taken ----
+function actStep(pr, f, dt) {
+  if (f.state === 'windup' && (f.stT += dt) >= f.windDur) { f.state = 'strike'; f.stT = 0; if (pr.act) { const a = pr.act; pr.act = null; try { a(); } catch (e) { XX.logErr('mp.act', e); } } }
+  else if (f.state === 'strike' && (f.stT += dt) >= f.actDur) { f.state = 'recover'; f.stT = 0; }
+  else if (f.state === 'recover' && (f.stT += dt) >= f.recDur) { f.state = 'idle'; f.stT = 0; f.cur = null; }
+}
+function pose(pr, anim, wind, act, rec, fire) {
+  const f = pr.fig; if (!f) return;
+  if (pr.act) { try { pr.act(); } catch (e) { /* fx */ } }
+  f.cur = { anim }; f.state = 'windup'; f.stT = 0; f.windDur = Math.max(.02, wind); f.actDur = act; f.recDur = rec; pr.act = fire || null;
+}
+function peerFx(m) {
+  const pr = MP.peers.get(m.id), F = XX.fx; if (!pr || !F || !samePlace(pr) || XX.state !== 'play') return;
+  if (Math.hypot(pr.x - B().x, pr.z - B().z) > 90) return;
+  const yaw = +m.yaw || pr.yaw;
+  if (m.kind === 'swing') {
+    pose(pr, 'slash', .08, .16, .22, () => F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: 2.7, angle: 125, tilt: (m.c % 2 ? -.35 : .35), element: pr.el || 'metal', dur: .28, a: .9 }));
+  } else if (m.kind === 'skill') {
+    const sk = XX.DB && XX.DB.skill(m.sk); if (!sk) return;
+    const el = sk.element, sh = sk.shape, pa = sk.params || {}, R = Math.min(9, pa.radius || pa.r || 3), dx = m.tx - pr.x, dz = m.tz - pr.z, far = Math.hypot(dx, dz) < 40;
+    const tx = far ? m.tx : pr.x + Math.sin(yaw) * 8, tz = far ? m.tz : pr.z + Math.cos(yaw) * 8, ty = XX.groundY(tx, tz, pr.y + 4);
+    try { XX.ui.floatText(pr.x, pr.y + 2.5, pr.z, sk.name, '#d8ecff', .9); } catch (e) { /* hud */ }
+    if (m.ct > .25) F.circle({ x: pr.x, y: pr.y + .06, z: pr.z, r: 1.5, element: el, dur: +m.ct + .2, a: .8 });
+    pose(pr, sk.slot === 'melee' ? (sh === 'dash_strike' ? 'dash' : 'slash') : 'cast', Math.min(3, +m.ct || .05), .22, .3, () => {
+      const y = pr.y + 1.25;
+      if (sh === 'self_aura' || sk.slot === 'buff') { F.ring({ x: pr.x, y: pr.y + .1, z: pr.z, r: 2.4, element: el, dur: .7 }); F.pillar({ x: pr.x, y: pr.y, z: pr.z, r: .9, taper: .6, h: 5, style: 1, element: el, dur: .9, a: .6 }); }
+      else if (sh === 'arc_cone') F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: Math.min(8, sk.range || 3.5), angle: pa.angle || 120, element: el, dur: .35 });
+      else if (sh === 'circle_aoe' || sh === 'ground_zone' || sh === 'ring') {
+        const near = sk.slot === 'melee' || sh === 'ring', cx = near ? pr.x : tx, cz = near ? pr.z : tz, cy = near ? pr.y : ty;
+        F.circle({ x: cx, y: cy + .06, z: cz, r: R, element: el, dur: .9, a: .9 }); F.burst(cx, cy + .5, cz, R, el, 1);
+      } else if (sh === 'dash_strike') { F.beam({ x0: pr.x, y0: y, z0: pr.z, x1: tx, y1: ty + 1.1, z1: tz, w: .9, element: el, dur: .3 }); F.arc({ x: tx, y: ty + 1, z: tz, yaw, r: 3, angle: 140, element: el, dur: .3 }); }
+      else {
+        const n = sh === 'multi_projectile' ? Math.min(5, pa.count || 3) : 1, d = Math.hypot(tx - pr.x, tz - pr.z) || 8, a0 = Math.atan2(tx - pr.x, tz - pr.z);
+        for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (n > 1 ? .16 : 0); F.beam({ x0: pr.x, y0: y, z0: pr.z, x1: pr.x + Math.sin(a) * d, y1: ty + 1, z1: pr.z + Math.cos(a) * d, w: sh === 'line_pierce' ? 1.1 : .5, element: el, dur: .32, delay: i * .04 }); }
+        F.hitFlash(tx, ty + 1, tz, el, .9);
+      }
+    });
+  } else if (m.kind === 'dodge') F.ring({ x: pr.x, y: pr.y + .15, z: pr.z, r: 1.3, element: 'wind', dur: .3, a: .7 });
+  else if (m.kind === 'hurt' && pr.fig) { pr.fig.hitT = XX.time; pr.fig.fl = .5; }
+}
+function sendFx(o) { const w = B(); sendRaw(Object.assign({ t: 'fx', x: w.x, y: w.y, z: w.z, yaw: +w.yaw.toFixed(2) }, o)); }
 
 // =====================================================================================================
 // 2. Cloudflare REST API（註冊唯一名字 ID / 雲端存檔）與 WebSocket 連線
@@ -274,197 +342,211 @@ function pushChat(entry) {
   XX.emit('mpChat', entry);
 }
 
-async function uploadSave(quiet) {
-  if (!MP.url || !MP.id || !MP.token) {
-    if (!quiet) toast('尚未連線至雲端伺服器。');
-    return { ok: false, reason: 'offline' };
+// this page plays the character of MP.id (not the single-player save, not another ID)
+const ownsSave = () => !!(XX.save && XX.save.mode === 'mmog' && XX.save.owner() === MP.id && !XX.save.frozen);
+
+function uploadSave(quiet, last) {
+  if (!MP.url || !MP.id || !MP.token || !ownsSave()) {
+    if (!quiet) toast('尚未登入官方 MMOG，無法上傳雲端存檔。');
+    return Promise.resolve({ ok: false, reason: 'offline' });
   }
-  try {
-    const saveData = (XX.save && XX.save.data) ? XX.save.data : {};
-    const m = localMeta();
-    const res = await fetch(MP.url + '/api/save', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: MP.id, token: MP.token, saveData, meta: m })
-    });
-    const d = await res.json();
-    if (!d.ok) {
-      if (!quiet) toast('雲端存檔失敗：' + (d.error || res.status));
+  const run = async () => {
+    try {
+      try { XX.combat.save(); XX.realm.save(true); } catch (e) { /* modules */ }
+      const body = JSON.stringify({ name: MP.id, token: MP.token, saveData: XX.save.data, meta: localMeta() });
+      // keepalive lets the request outlive the page; browsers allow it up to 64 KB
+      const res = await fetch(MP.url + '/api/save', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!last && new Blob([body]).size < 60000 });
+      const d = await res.json();
+      if (!d.ok) { if (!quiet) toast('雲端存檔失敗：' + (d.error === 'unauthorized' ? '此道號已在其他裝置登入' : d.error || res.status)); return d; }
+      if (!quiet) toast('已將存檔同步至雲端（ID：' + MP.name + '）');
       return d;
+    } catch (e) {
+      if (!quiet) toast('雲端存檔連線失敗');
+      return { ok: false, reason: 'network' };
     }
-    if (!quiet) toast('已將存檔同步至雲端（ID：' + MP.name + '）');
-    return d;
-  } catch (e) {
-    if (!quiet) toast('雲端存檔連線失敗');
-    return { ok: false, reason: 'network' };
-  }
+  };
+  if (last) return run();
+  // one upload at a time, in order: an older snapshot must never land after a newer one
+  return MP.saving = (MP.saving || Promise.resolve()).then(run, run);
 }
 
-function reloadAllModules() {
-  try { XX.realm && XX.realm.load && XX.realm.load(); } catch (e) { /* */ }
-  try { XX.combat && XX.combat.load && XX.combat.load(); } catch (e) { /* */ }
-  try { XX.townLife && XX.townLife.load && XX.townLife.load(); } catch (e) { /* */ }
-  try { XX.worldGather && XX.worldGather.load && XX.worldGather.load(); } catch (e) { /* */ }
-  try { XX.craft && XX.craft.load && XX.craft.load(); } catch (e) { /* */ }
-  try { XX.ch1 && XX.ch1.load && XX.ch1.load(); } catch (e) { /* */ }
-  try { XX.ch2World && XX.ch2World.load && XX.ch2World.load(); } catch (e) { /* */ }
-  try { XX.farm && XX.farm.load && XX.farm.load(); } catch (e) { /* */ }
-  try { XX.aura && XX.aura.load && XX.aura.load(); } catch (e) { /* */ }
-  try { XX.social && XX.social.load && XX.social.load(); } catch (e) { /* */ }
+async function api(path, body) {
+  const res = await fetch(MP.url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return res.json();
 }
 
-async function downloadSave() {
-  if (!MP.url || !MP.id || !MP.token) return { ok: false, reason: 'offline' };
-  try {
-    const res = await fetch(MP.url + '/api/save?name=' + encodeURIComponent(MP.id) + '&token=' + encodeURIComponent(MP.token));
-    const d = await res.json();
-    if (d.ok && d.saveData && typeof d.saveData === 'object' && XX.save) {
-      Object.assign(XX.save.data, d.saveData);
-      XX.save.flush && XX.save.flush();
-      reloadAllModules();
-      toast('已載入道號「' + d.displayName + '」的雲端存檔！');
-    }
-    return d;
-  } catch (e) {
-    return { ok: false, reason: 'network' };
-  }
-}
-
-async function connect(opts) {
-  const o = opts || {};
-  const baseUrl = normBaseUrl(o.url != null ? o.url : MP.url);
-  const rawName = String(o.name != null ? o.name : MP.name).trim();
-  const room = String(o.room != null ? o.room : MP.room).trim() || 'global';
-  const id = normName(rawName);
-
-  if (!baseUrl) { toast('請填入 Cloudflare Worker 網址'); setStatus('error', '缺少伺服器網址'); return { ok: false, error: 'missing_url' }; }
-  if (!id) { toast('道號需 2～16 字，不可含空白或特殊符號'); setStatus('error', '道號格式不符'); return { ok: false, error: 'invalid_name' }; }
-
+// 登入（標題畫面／連線面板）：道號＋密碼，哪一台電腦都可以。回傳 { ok, src, reload } —
+//   src 'local' | 'cloud' | 'copy' | 'none'（沒有角色，要新建）；reload＝存檔換了，頁面需重新載入才能讓所有模組讀到。
+async function enter(o) {
+  o = o || {};
+  const rawName = String(o.name != null ? o.name : MP.name).trim(), id = normName(rawName);
+  const url = normBaseUrl(o.url != null ? o.url : MP.url), room = String(o.room || MP.room || 'global').trim() || 'global';
+  const bad = (error, message, more) => { setStatus('error', message); return Object.assign({ ok: false, error, message }, more); };
+  if (!url) return bad('missing_url', '缺少伺服器網址');
+  if (!id) return bad('invalid_name', '道號需 2～16 字，不可含空白或特殊符號');
+  if (o.password && [...String(o.password).normalize('NFC')].length !== 4) return bad('invalid_password', '密碼必須剛好 4 個字元');
+  if (MP.session && XX.save.used) await uploadSave(true);
+  // saves from before IDs were recorded belong to the last name that logged in here
+  const last = normName(MP.name), legacy = last && getTokenFor(last) ? last : '';
   disconnect(true);
-  MP.url = baseUrl;
-  MP.name = rawName;
-  MP.id = id;
-  MP.room = room;
-  MP.manualClose = false;
-  saveCfg();
+  MP.url = url; MP.name = rawName; MP.id = id; MP.room = room; MP.token = '';
   setStatus('connecting', '');
+  let d = null;
+  try { d = await api('/api/login', { name: rawName, password: o.password || '', token: getTokenFor(id), room }); }
+  catch (e) { return bad('network', '無法連線至伺服器', { offline: XX.save.owner() === id && XX.save.hasMmoSave() }); }
+  if (!d || !d.ok) return bad((d && d.error) || 'login', (d && d.message) || '登入失敗');
+  accept(d);
+  saveCfg();
+  setStatus('offline', '');
+  const finish = prefer => Object.assign({ ok: true, id: MP.id, name: MP.name, isNew: !!d.isNew },
+    XX.save.adoptMmog(MP.id, { same: d.sameDevice || prefer === 'local', cloud: d.saveData, copy: o.copy, legacy }));
+  // an old local save of this ID that may never have reached the cloud (earlier versions did not upload): let the player choose
+  const old = !d.sameDevice && legacy === MP.id && !XX.save.owner() && XX.save.peekMmog();
+  if (old && XX.save.isSave(old) && XX.save.isSave(d.saveData)) return { ok: true, conflict: { local: brief(old), cloud: brief(d.saveData) }, finish };
+  return finish();
+}
+function brief(s) {
+  const R = XX.DB && XX.DB.realm2, m = s.realm && s.realm.m, i = s.realm && s.realm.i, t = i && R[i.r] ? i : m;
+  return t && R && R[t.r] ? R[t.r].name + ' ' + (t.lv | 0) + ' 級' : '等級 ' + ((s.player && s.player.lv) | 0 || 1);
+}
+function accept(d) {
+  MP.token = d.token; MP.id = d.id; MP.name = d.displayName || MP.name; MP.session = true;
+  MP.gm = !!d.gm; MP.defaultPw = !!d.defaultPw; MP.gmQueue = MP.gmQueue.concat(d.gmQueue || []);
+  setTokenFor(MP.id, MP.token);
+  if (XX.player) XX.player.name = MP.name;
+}
+// the login survives the page reload that loads the character (80-hud runPlan)
+const session = () => ({ id: MP.id, name: MP.name, room: MP.room, gm: MP.gm, defaultPw: MP.defaultPw, gmQueue: MP.gmQueue });
+function resume(s) {
+  if (!s || !s.id || XX.save.owner() !== s.id || !getTokenFor(s.id)) return false;
+  MP.room = s.room || MP.room; accept({ token: getTokenFor(s.id), id: s.id, displayName: s.name, gm: s.gm, defaultPw: s.defaultPw, gmQueue: s.gmQueue });
+  return true;
+}
 
-  try {
-    const savedTok = getTokenFor(id);
-    const loginRes = await fetch(baseUrl + '/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: rawName, token: savedTok, room })
-    });
-    const login = await loginRes.json();
-    if (!login.ok) {
-      const em = login.message || (login.error === 'name_taken' ? '此道號已被註冊' : '登入失敗');
-      toast(em);
-      setStatus('error', em);
-      return login;
-    }
-
-    MP.token = login.token;
-    MP.id = login.id;
-    MP.name = login.displayName || rawName;
-    setTokenFor(MP.id, MP.token);
-    if (XX.player) XX.player.name = MP.name;
-
-    if (login.saveData && typeof login.saveData === 'object' && XX.save && !o.skipLoadSave) {
-      Object.assign(XX.save.data, login.saveData);
-      XX.save.flush && XX.save.flush();
-      reloadAllModules();
-      toast('歡迎歸來，' + MP.name + '（已同步雲端存檔）');
-    } else if (login.isNew) {
-      toast('已註冊唯一道號 ID：「' + MP.name + '」');
-      uploadSave(true);
-    }
-
-    const wsBase = baseUrl.replace(/^http/i, 'ws');
-    const wsUrl = wsBase + '/ws?name=' + encodeURIComponent(MP.id) + '&token=' + encodeURIComponent(MP.token) + '&room=' + encodeURIComponent(MP.room);
-    const ws = new WebSocket(wsUrl);
-    MP.ws = ws;
-
-    ws.onopen = () => {
-      setStatus('online', '');
-      pushChat({ sys: true, text: '已連線至頻道「' + MP.room + '」（ID：' + MP.name + '）' });
-      sendPos();
-    };
-    ws.onmessage = ev => {
-      let msg = null;
-      try { msg = JSON.parse(ev.data); } catch (e) { return; }
-      if (!msg || !msg.t) return;
-      if (msg.t === 'welcome') {
-        if (msg.serverTs && XX.aura && XX.aura.setServerTime) XX.aura.setServerTime(msg.serverTs);
-        clearPeers();
-        if (Array.isArray(msg.peers)) for (const p of msg.peers) addOrUpdatePeer(p);
-        syncBtn();
-        if (panelOpen) renderPanel();
-      } else if (msg.t === 'join' && msg.p) {
-        addOrUpdatePeer(msg.p);
-        pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' });
-        XX.emit('mpPeerJoin', msg.p);
-        syncBtn();
-      } else if (msg.t === 'pos' && msg.p) {
-        addOrUpdatePeer(msg.p);
-      } else if (msg.t === 'leave') {
-        removePeer(msg.id);
-        pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' });
-        XX.emit('mpPeerLeave', msg);
-        syncBtn();
-      } else if (msg.t === 'chat') {
-        pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text });
-        if (!panelOpen) toast('[' + (msg.name || msg.id) + '] ' + msg.text);
-      } else if (msg.t === 'fx') {
-        try {
-          if (typeof spawnPart === 'function') {
-            for (let i = 0; i < 6; i++) {
-              const a = Math.random() * Math.PI * 2;
-              spawnPart(msg.x, (msg.y || 0) + 1.0, msg.z, Math.cos(a) * 1.4, 1.0 + Math.random() * 1.2, Math.sin(a) * 1.4, [0.85, 0.95, 1.0], 0.14, 0.4, 0, 1);
-            }
-          }
-        } catch (e) { /* fx */ }
-      } else if (msg.t === 'kicked') {
-        toast('此道號已於其他視窗連線，已中斷本地連線。');
-        MP.manualClose = true;
-      }
-      XX.emit('mpMessage', msg);
-    };
-    ws.onclose = () => {
-      MP.ws = null;
-      clearPeers();
-      if (!MP.manualClose) setStatus('offline', '連線已中斷');
-      else setStatus('offline', '');
-    };
-    ws.onerror = () => {
-      setStatus('error', 'WebSocket 連線異常');
-    };
-    return { ok: true, id: MP.id, displayName: MP.name, isNew: !!login.isNew };
-  } catch (e) {
-    toast('無法連線至 Cloudflare 伺服器');
-    setStatus('error', '無法連線至伺服器');
-    return { ok: false, error: 'network' };
+// play has started (or the line dropped): open the socket. Reconnects use the token only, so a computer that was replaced
+// by a newer login can never push that one out again.
+async function goOnline(again) {
+  if (XX.save.mode !== 'mmog' || XX.save.frozen) return false;
+  MP.id = MP.id || normName(MP.name);
+  if (MP.ws) return true;
+  MP.manualClose = false;
+  setStatus('connecting', '');
+  if (again || !MP.session) {
+    let d = null;
+    try { d = await api('/api/login', { name: MP.id, token: getTokenFor(MP.id), room: MP.room, resume: true }); } catch (e) { return later(); }
+    if (MP.manualClose || MP.ws) return false;
+    if (!d || !d.ok) { if (d && d.error === 'session_replaced') kickedOut('same_id_login'); else later(); return false; }
+    accept(d);
   }
+  openWs();
+  return true;
+}
+function later() {
+  MP.retry = Math.min(MP.retry + 1, 6); MP.retryT = performance.now() + Math.min(30, Math.pow(2, MP.retry - 1)) * 1000;
+  setStatus('connecting', '連線中斷，正在重新連線'); return false;
+}
+
+function openWs() {
+  const ws = new WebSocket(MP.url.replace(/^http/i, 'ws') + '/ws?name=' + encodeURIComponent(MP.id) + '&token=' + encodeURIComponent(MP.token) + '&room=' + encodeURIComponent(MP.room));
+  MP.ws = ws; MP.lastPos = '';
+  const live = () => MP.ws === ws;                          // events of a replaced socket are ignored
+  ws.onopen = () => {
+    if (!live()) return;
+    const first = !MP.greeted; MP.greeted = true; MP.retry = 0;
+    setStatus('online', '');
+    pushChat({ sys: true, text: (first ? '已連線至頻道「' : '已重新連線至頻道「') + MP.room + '」（ID：' + MP.name + '）' });
+    sendPos(true); uploadSave(true);
+    const q = MP.gmQueue; MP.gmQueue = [];
+    for (const cmd of q) XX.emit('mpMessage', { t: 'gmcmd', cmd });
+    if (first && MP.defaultPw) setTimeout(() => { toast('你的密碼還是預設的 0000，任何人都能登入。請從左上角「選單」→「連線」更改密碼。'); }, 4000);
+  };
+  ws.onmessage = ev => { if (!live()) return; let m = null; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && m.t) { try { onMsg(m); } catch (e) { XX.logErr('mp.msg.' + m.t, e); } } };
+  ws.onclose = () => {
+    if (!live()) return;
+    MP.ws = null; clearPeers(); XX.emit('mpMessage', { t: 'offline' });
+    if (MP.manualClose) setStatus('offline', ''); else later();
+  };
+  ws.onerror = () => { /* onclose follows */ };
+}
+
+function onMsg(msg) {
+  switch (msg.t) {
+    case 'welcome':
+      if (msg.serverTs && XX.aura && XX.aura.setServerTime) XX.aura.setServerTime(msg.serverTs);
+      clearPeers();
+      if (Array.isArray(msg.peers)) for (const p of msg.peers) { const pr = addOrUpdatePeer(p); if (pr && (p.x || p.z)) addOrUpdatePeer(p); }
+      syncBtn(); if (panelOpen) renderPanel();
+      break;
+    case 'join': if (msg.p) { addOrUpdatePeer(msg.p); pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' }); XX.emit('mpPeerJoin', msg.p); syncBtn(); sendPos(true); } break;
+    case 'pos': if (msg.p) { if (!MP.peers.has(msg.p.id)) { addOrUpdatePeer(msg.p); syncBtn(); } addOrUpdatePeer(msg.p); } break;
+    case 'leave': removePeer(msg.id); pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' }); XX.emit('mpPeerLeave', msg); syncBtn(); break;
+    case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
+    case 'fx': peerFx(msg); break;
+    case 'gmSay': try { XX.ui.banner('天音傳世', msg.text); } catch (e) { /* hud */ } pushChat({ sys: true, text: '【GM】' + msg.text }); break;
+    case 'saveNow':                                       // 另一台電腦正在登入：先把最新進度存上去
+      uploadSave(true).then(() => sendRaw({ t: 'saved' })); break;
+    case 'kicked': kickedOut(msg.reason); return;
+    default: break;
+  }
+  XX.emit('mpMessage', msg);
+}
+
+// 此道號已在別處登入（或被 GM 請離）：停止寫入任何存檔，請玩家重新登入
+function kickedOut(reason) {
+  if (XX.save.frozen) return;
+  disconnect(true); MP.session = false; MP.lastErr = '已在其他裝置登入';
+  XX.save.flush(); XX.save.frozen = true;
+  setStatus('error', MP.lastErr);
+  XX.emit('mpMessage', { t: 'offline' });
+  const el = document.createElement('div'); el.id = 'xxMpKick';
+  el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,14,13,.78);font-family:"Noto Serif TC","Songti TC",serif;color:#f3eee0';
+  const why = reason === 'gm' ? '你已被 GM 請離頻道。' : reason === 'reconnected' ? '此道號已在這台電腦的另一個分頁連線。' : '此道號已在另一台電腦登入。';
+  el.innerHTML = '<div style="max-width:340px;padding:22px 26px;border-radius:12px;background:rgba(24,31,30,.97);border:1px solid rgba(154,214,188,.45);text-align:center;line-height:1.7">' +
+    '<div style="font-size:17px;margin-bottom:6px">連線已轉移</div><div style="font-size:13px;opacity:.85">' + why + '進度已存到雲端；若要在這裡繼續，請重新登入。</div>' +
+    '<button type="button" style="margin-top:14px;padding:8px 20px;border-radius:7px;border:1px solid rgba(154,214,188,.6);background:rgba(104,199,158,.24);color:inherit;font:inherit;cursor:pointer">重新登入</button></div>';
+  el.querySelector('button').addEventListener('click', () => location.reload());
+  document.body.appendChild(el);
+  try { if (XX.state === 'play') XX.setState('paused'); } catch (e) { /* state */ }
 }
 
 function disconnect(silent) {
-  MP.manualClose = true;
-  if (MP.ws) {
-    try { MP.ws.close(); } catch (e) { /* */ }
-    MP.ws = null;
-  }
+  MP.manualClose = true; MP.retryT = 0;
+  const ws = MP.ws; MP.ws = null;
+  if (ws) { try { ws.close(1000); } catch (e) { /* */ } XX.emit('mpMessage', { t: 'offline' }); }
   clearPeers();
-  if (!silent) {
-    setStatus('offline', '');
-    toast('已中斷多人連線');
-  }
+  if (!silent) { setStatus('offline', ''); toast('已中斷多人連線'); }
 }
 
-function sendPos() {
+// 連線面板：換 ID、換頻道、重新連線
+async function panelConnect(o) {
+  const same = MP.session && normName(o.name) === MP.id && XX.save.mode === 'mmog' && XX.save.used && !XX.save.frozen && !o.password;
+  if (same) {
+    await uploadSave(true); disconnect(true);
+    MP.url = normBaseUrl(o.url) || MP.url; MP.room = String(o.room || 'global').trim() || 'global'; saveCfg();
+    return goOnline(true);
+  }
+  const r = await enter(o);
+  if (!r.ok) { toast(r.message); return r; }
+  if (XX.save.used || r.reload) { XX.save.planReload({ mode: 'mmog', act: r.src === 'none' ? 'new' : 'cont', sess: session() }); return r; }
+  return r;
+}
+// connect() is kept for callers written against the old API
+const connect = o => panelConnect(Object.assign({ name: MP.name, room: MP.room, url: MP.url }, o || {}));
+
+async function changePassword(old, next) {
+  if (!MP.token) return { ok: false, message: '請先登入。' };
+  if (MP.gm) return { ok: false, message: 'GM 密碼請在 Cloudflare 的 GM_PASSWORD 更改。' };
+  if ([...String(next).normalize('NFC')].length !== 4) return { ok: false, message: '新密碼必須剛好 4 個字元。' };
+  try { const d = await api('/api/password', { name: MP.id, token: MP.token, old: String(old || ''), next: String(next) }); if (d.ok) MP.defaultPw = false; return d; }
+  catch (e) { return { ok: false, message: '無法連線至伺服器。' }; }
+}
+
+function sendPos(force) {
   if (!MP.ws || MP.ws.readyState !== 1) return;
-  try {
-    MP.ws.send(JSON.stringify({ t: 'pos', ...localMeta() }));
-  } catch (e) { /* */ }
+  const m = JSON.stringify(Object.assign({ t: 'pos' }, localMeta())), t = performance.now();
+  if (!force && m === MP.lastPos && t - MP.posAt < 1000) return;      // standing still: once a second is enough
+  MP.lastPos = m; MP.posAt = t;
+  try { MP.ws.send(m); } catch (e) { /* */ }
 }
 
 function sendChat(text) {
@@ -472,35 +554,36 @@ function sendChat(text) {
   if (!s) return false;
   if (!MP.ws || MP.ws.readyState !== 1) { toast('請先連線至伺服器'); return false; }
   try {
-    MP.ws.send(JSON.stringify({ t: 'chat', text: s }));
-    pushChat({ name: MP.name, id: MP.id, text: s, self: true });
+    MP.ws.send(JSON.stringify({ t: 'chat', text: s }));      // the server echoes it to everyone, the sender included
     return true;
   } catch (e) { return false; }
 }
 
-if (typeof XX.on === 'function') {
-  XX.on('playerSwing', info => {
-    if (!info || !MP.ws || MP.ws.readyState !== 1) return;
-    try { MP.ws.send(JSON.stringify({ t: 'fx', kind: 'swing', x: info.x, y: info.y, z: info.z })); } catch (e) { /* */ }
-  });
+const online = () => MP.status === 'online' && !!MP.ws && MP.ws.readyState === 1;
+{
+  let hurtAt = 0;
+  XX.on('playerSwing', i => { if (online()) sendFx({ kind: 'swing', c: i ? i.combo | 0 : 0 }); });
+  XX.on('skillCast', sk => { if (!online() || !sk) return; const c = XX.combat.casting && XX.combat.casting(); sendFx(c ? { kind: 'skill', sk: sk.id, yaw: +(c.yaw || 0).toFixed(2), tx: c.x, tz: c.z, ct: +(c.castT || 0).toFixed(2) } : { kind: 'skill', sk: sk.id, tx: B().x, tz: B().z }); });
+  XX.on('dodge', () => { if (online()) sendFx({ kind: 'dodge' }); });
+  XX.on('playerHit', () => { const t = performance.now(); if (online() && t - hurtAt > 350) { hurtAt = t; sendFx({ kind: 'hurt' }); } });
 }
-
-if (typeof XX.every === 'function') {
-  XX.every(0.033, dt => {
-    stepPeers(dt);
-    if (MP.status !== 'online' || !MP.ws || MP.ws.readyState !== 1) return;
-    MP.sendT += dt;
-    if (MP.sendT >= 0.1) { MP.sendT = 0; sendPos(); }
-    MP.pingT += dt;
-    if (MP.pingT >= 25) { MP.pingT = 0; try { MP.ws.send('{"t":"ping"}'); } catch (e) { /* */ } }
-    MP.saveT += dt;
-    if (MP.saveT >= 30) { MP.saveT = 0; uploadSave(true); }
-  }, 'mpTick');
-}
-
-if (typeof addEventListener === 'function') {
-  addEventListener('pagehide', () => { if (MP.status === 'online') uploadSave(true); });
-}
+XX.reg('tick', function mpTick(dt, raw) {
+  stepPeers(raw || dt || 0);
+  if (!online()) return;
+  const t = performance.now();
+  if (t - MP.sendT >= 95) { MP.sendT = t; sendPos(); }
+}, 'mpTick');
+// wall clock: also runs while the game is paused or the tab is hidden
+setInterval(() => {
+  const t = performance.now();
+  if (MP.retryT && t > MP.retryT && !MP.ws) { MP.retryT = 0; goOnline(true); }
+  if (!online()) return;
+  if (t - MP.posAt > 950) sendPos(true);
+  if (t - MP.saveT > 30000) { if (MP.saveT) uploadSave(true); MP.saveT = t; }
+  for (const pr of [...MP.peers.values()]) if (t - pr.seen > 150000) removePeer(pr.id);
+}, 500);
+addEventListener('pagehide', () => { if (online()) uploadSave(true, true); });
+document.addEventListener('visibilitychange', () => { if (online()) { sendPos(true); if (document.hidden) uploadSave(true); } });
 
 // =====================================================================================================
 // 3. 常駐快捷按鈕（連線 M）與連線／聊天面板
@@ -563,15 +646,17 @@ function ensurePanel() {
   panelEl = document.createElement('div');
   panelEl.id = 'xxMpPanel';
   panelEl.innerHTML =
-    '<div class="mp-hdr"><b>Cloudflare 多人連線（名字即 ID）</b><button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></div>' +
+    '<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></div>' +
     '<div class="mp-bd">' +
       '<input id="xxMpUrl" placeholder="Worker 網址 (https://yunmeng-mp.xxx.workers.dev)">' +
       '<div class="mp-row"><input id="xxMpName" placeholder="唯一道號 / ID (2~16字)"><input id="xxMpRoom" placeholder="頻道" style="max-width:96px"></div>' +
+      '<input id="xxMpPw" type="password" autocomplete="off" maxlength="8" placeholder="密碼 4 字（未設定過：0000；同一道號重連可留空）">' +
       '<div class="mp-row">' +
-        '<button class="mp-btn" id="xxMpConn" style="flex:1">連線並讀取存檔</button>' +
+        '<button class="mp-btn" id="xxMpConn" style="flex:1">登入並讀取存檔</button>' +
         '<button class="mp-btn" id="xxMpSave">上傳存檔</button>' +
         '<button class="mp-btn" id="xxMpDisc">斷線</button>' +
       '</div>' +
+      '<div class="mp-row" id="xxMpPwRow" style="display:none"><input id="xxMpPw0" type="password" autocomplete="off" maxlength="8" placeholder="目前密碼"><input id="xxMpPw1" type="password" autocomplete="off" maxlength="8" placeholder="新密碼（4 字）"><button class="mp-btn" id="xxMpPwBtn">更改密碼</button></div>' +
       '<div id="xxMpStat" style="font-size:11px;color:#b8d4c4"></div>' +
       '<div class="mp-chat" id="xxMpChat"></div>' +
       '<div class="mp-row"><input id="xxMpMsg" placeholder="輸入聊天訊息，Enter 發送"><button class="mp-btn" id="xxMpSend">送出</button></div>' +
@@ -580,11 +665,17 @@ function ensurePanel() {
 
   panelEl.querySelector('#xxMpClose').addEventListener('click', closePanel);
   panelEl.querySelector('#xxMpConn').addEventListener('click', () => {
-    connect({
+    panelConnect({
+      password: panelEl.querySelector('#xxMpPw').value,
       url: panelEl.querySelector('#xxMpUrl').value,
       name: panelEl.querySelector('#xxMpName').value,
       room: panelEl.querySelector('#xxMpRoom').value
     });
+  });
+  panelEl.querySelector('#xxMpPwBtn').addEventListener('click', async () => {
+    const a = panelEl.querySelector('#xxMpPw0'), b = panelEl.querySelector('#xxMpPw1'), d = await changePassword(a.value, b.value);
+    toast(d.ok ? '密碼已更改，下次登入請用新密碼。' : d.message || '更改密碼失敗');
+    if (d.ok) { a.value = b.value = ''; renderPanel(); }
   });
   panelEl.querySelector('#xxMpSave').addEventListener('click', () => uploadSave(false));
   panelEl.querySelector('#xxMpDisc').addEventListener('click', () => disconnect(false));
@@ -617,6 +708,8 @@ function renderPanel() {
   if (document.activeElement !== u) u.value = MP.url;
   if (document.activeElement !== n) n.value = MP.name;
   if (document.activeElement !== r) r.value = MP.room;
+  el.querySelector('#xxMpPwRow').style.display = MP.session && !MP.gm ? 'flex' : 'none';
+  el.querySelector('#xxMpPw0').placeholder = MP.defaultPw ? '目前密碼（0000）' : '目前密碼';
   const st = el.querySelector('#xxMpStat');
   const modeTag = '<span style="padding:1px 6px;border-radius:4px;font-size:10.5px;margin-right:6px;background:' +
     (XX.save && XX.save.mode === 'mmog' ? 'rgba(82,227,154,.2);color:#7ef0b4' : 'rgba(255,216,107,.16);color:#ffd86b') + '">' +
@@ -628,7 +721,7 @@ function renderPanel() {
   } else if (MP.status === 'error') {
     st.innerHTML = modeTag + '<span class="mp-err">錯誤：' + esc(MP.lastErr || '連線失敗') + '</span>';
   } else {
-    st.innerHTML = modeTag + '狀態：離線（填入 Cloudflare Worker 網址與唯一道號即可連線）';
+    st.innerHTML = modeTag + '狀態：離線（輸入道號與密碼登入，任何電腦都能接續同一個角色）';
   }
   renderChat();
 }
@@ -686,19 +779,12 @@ if (typeof addEventListener === 'function') {
 }
 
 XX.mp = {
-  state: () => ({ status: MP.status, url: MP.url, id: MP.id, name: MP.name, room: MP.room, peerCount: MP.peers.size, lastErr: MP.lastErr }),
-  peers: () => [...MP.peers.values()].map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, realm: p.realm, lv: p.lv, sect: p.sect || '', el: p.el || '', weapon: p.weapon || '', robe: p.robe || '', partyId: p.partyId || '' })),
-  connect,
-  disconnect,
-  sendChat,
-  sendRaw,
-  apiFetch,
+  state: () => ({ status: MP.status, url: MP.url, id: MP.id, name: MP.name, room: MP.room, peerCount: MP.peers.size, lastErr: MP.lastErr, gm: MP.gm, defaultPw: MP.defaultPw }),
+  peers: () => [...MP.peers.values()].map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, state: p.state, realm: p.realm, lv: p.lv, hp: p.hp, hpMax: p.hpMax, sect: p.sect || '', el: p.el || '', weapon: p.weapon || '', robe: p.robe || '', partyId: p.partyId || '', busy: !!p.busy, here: samePlace(p) })),
+  live: () => MP.peers, samePlace, online, id: () => MP.id, busy: busyNow, space,
+  enter, entered: () => MP.session, session, resume, goOnline, changePassword,
+  connect, disconnect, sendChat, sendRaw, apiFetch,
   token: () => MP.token,
-  uploadSave,
-  downloadSave,
-  normName,
-  open: openPanel,
-  close: closePanel,
-  toggle: togglePanel,
-  isOpen: () => panelOpen
+  uploadSave, normName,
+  open: openPanel, close: closePanel, toggle: togglePanel, isOpen: () => panelOpen
 };

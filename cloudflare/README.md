@@ -4,8 +4,16 @@
 
 ## 核心設計：唯一名字 = ID 記錄
 - 每位玩家的道號會正規化（`NFKC` + 去頭尾空白 + 小寫，`2～16` 字）作為 `PlayerRecord` Durable Object 的唯一鍵 `idFromName(normName)`。
-- 首次註冊時簽發隨機 `token` 並保存於瀏覽器 `localStorage`，防止他人冒用同一個道號；所有進度與 `XX.save.data` 雲端存檔皆綁定在該唯一 ID 上。
-- 同一個頻道（如 `global`、`yunmeng`、`qingzhou`）由 `WorldRoom` Durable Object 負責即時位置同步、聊天與技能特效廣播。
+- **登入＝道號＋密碼**，任何電腦都可以。密碼是剛好 4 個任意字元；沒設定過的帳號一律是 `0000`。只存加鹽雜湊。連錯 5 次鎖 60 秒，之後每次加倍（最長 15 分鐘）。
+- 登入成功簽發隨機 `token`（存在瀏覽器），同一台電腦之後可不輸入密碼。另一台電腦登入時，伺服器先請舊電腦存檔、再請它離線，舊 token 立即失效，不能再覆寫存檔。
+- 同一個頻道由 `WorldRoom` Durable Object 負責位置、動作、聊天、怪物同步（轉送主持者的廣播與其他人的傷害）與 GM 指令。
+
+## GM 帳號
+- GM 的道號寫在 `worker.mjs` 的 `GM_ID`；密碼**只**放在 Worker 的 secret `GM_PASSWORD`（4 個字元），不寫進程式碼。沒有設定這個 secret 時，GM 帳號無法登入。
+- 設定方式（擇一）：
+  - Cloudflare 後台 → Workers & Pages → `sky` → Settings → Variables and Secrets → Add → Type 選 **Secret**、名稱 `GM_PASSWORD`、值填 GM 密碼 → Deploy。
+  - 在 `cloudflare/` 執行 `npx wrangler secret put GM_PASSWORD`，再輸入密碼。
+- 權限由伺服器認定：WebSocket 建立時依登入結果標記，之後每個 `gm` 指令都檢查這個標記，客戶端無法自稱 GM。
 
 ## 一鍵部署步驟
 ```bash
@@ -19,8 +27,7 @@ https://yunmeng-mp.<你的帳號>.workers.dev
 ```
 
 ## 遊戲內連線方式
-1. 開啟遊戲後按 **`M` 鍵**，或點擊右下角 **`連線 (M)`** 按鈕。
-2. 填入剛才部署的 Worker 網址（會自動記住）。
-3. 輸入你的**唯一道號**（名字即 ID）並選擇頻道，按下 **「連線並讀取雲端存檔」** 即可一起遊玩！
+1. 標題畫面選「官方 MMOG」，輸入**道號**與**密碼**（第一次用 `0000`），按「登入仙途」。
+2. 進入遊戲後，左上角「選單」→「連線」可以更改密碼、換頻道、手動上傳存檔。
 
 > 提示：你也可以在載入遊戲前預先指定全域變數 `window.XX_MP_URL = 'https://yunmeng-mp.<你的帳號>.workers.dev';`，玩家進入後只需輸入道號即可直接連線。

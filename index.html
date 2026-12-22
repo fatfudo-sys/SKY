@@ -8552,11 +8552,14 @@ function _readMode() {
 try { return localStorage.getItem(SAVE_MODE_KEY) === 'mmog' ? 'mmog' : 'single'; }
 catch (e) { return 'single'; }
 }
+const SAVE_OWNER_KEY = 'yunmeng.save.mmog.owner', SAVE_PLAN_KEY = 'yunmeng.save.plan.v1';
+const _lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const _parse = raw => { try { const d = raw ? JSON.parse(raw) : null; return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch (e) { return null; } };
 function _hasSaveData(rawKey) {
+return _isSave(_parse(_lsGet(rawKey)));
+}
+function _isSave(d) {
 try {
-const raw = localStorage.getItem(rawKey);
-if (!raw) return false;
-const d = JSON.parse(raw);
 if (!d || typeof d !== 'object') return false;
 const s = d.player;
 if (s && s.lv >= 1 && (s.lv > 1 || s.exp > 0 || s.prog || (s.stones | 0) > 0 || Object.keys(s.learned || {}).length > 4)) return true;
@@ -8574,6 +8577,42 @@ key: _readMode() === 'mmog' ? SAVE_KEY_MMOG : SAVE_KEY_SINGLE,
 data: {},
 ok: true,
 _t: 0,
+frozen: false,
+boot: _readMode() === 'mmog' ? SAVE_KEY_MMOG : SAVE_KEY_SINGLE, bootEmpty: true,
+used: false,
+get stale() { return this.key !== this.boot && !(this.bootEmpty && !this.used && !_isSave(this.data)); },
+owner: () => _lsGet(SAVE_OWNER_KEY) || '',
+isSave: _isSave,
+peekMmog: () => _parse(_lsGet(SAVE_KEY_MMOG)),
+planReload(plan) {
+this.flush(); this.frozen = true;
+try { sessionStorage.setItem(SAVE_PLAN_KEY, JSON.stringify(plan || {})); } catch (e) { }
+location.reload();
+},
+takePlan() { try { const p = _parse(sessionStorage.getItem(SAVE_PLAN_KEY)); sessionStorage.removeItem(SAVE_PLAN_KEY); return p; } catch (e) { return null; } },
+adoptMmog(id, o) {
+o = o || {};
+if (!this.frozen) this.flush();
+const wasKey = this.key, wasOwner = this.owner() || o.legacy || '', cur = _parse(_lsGet(SAVE_KEY_MMOG));
+const mine = !wasOwner || wasOwner === id ? cur : _parse(_lsGet(SAVE_KEY_MMOG + '@' + id));
+let src = 'none', d = {};
+if (o.same && _isSave(mine)) { src = 'local'; d = mine; }
+else if (_isSave(o.cloud)) {
+src = 'cloud'; d = o.cloud;
+for (const k of ['settings', 'playerSettings']) { if (this.data && this.data[k] !== undefined) d[k] = this.data[k]; else delete d[k]; }
+}
+else if (_isSave(mine)) { src = 'local'; d = mine; }
+else if (o.copy && _hasSaveData(SAVE_KEY_SINGLE)) { src = 'copy'; d = _parse(_lsGet(SAVE_KEY_SINGLE)); }
+else { const st = this.data && this.data.settings; if (st) d.settings = st; }
+if (_isSave(cur) && d !== cur) { try { localStorage.setItem(SAVE_KEY_MMOG + '@' + (wasOwner && wasOwner !== id ? wasOwner : id + '.bak'), JSON.stringify(cur)); } catch (e) { } }
+const untouched = src === 'local' && mine === cur && wasKey === SAVE_KEY_MMOG && this.boot === SAVE_KEY_MMOG;
+clearTimeout(this._t); this._t = 0;
+this.key = SAVE_KEY_MMOG; this.data = d;
+try { localStorage.setItem(SAVE_MODE_KEY, 'mmog'); localStorage.setItem(SAVE_OWNER_KEY, id); localStorage.removeItem(SAVE_KEY_MMOG + '@' + id); } catch (e) { }
+this.flush();
+return { src, reload: !(untouched || (src === 'none' && this.bootEmpty && !this.used)) };
+},
+wipeMmog() { const st = this.data && this.data.settings; this.key = SAVE_KEY_MMOG; this.data = st ? { settings: st } : {}; this.flush(); },
 get mode() { return this.key === SAVE_KEY_MMOG ? 'mmog' : 'single'; },
 hasSingleSave() { return _hasSaveData(SAVE_KEY_SINGLE); },
 hasMmoSave() { return _hasSaveData(SAVE_KEY_MMOG); },
@@ -8586,9 +8625,10 @@ catch (e) { this.ok = false; this.data = {}; }
 return this.data;
 },
 get(k, def) { const v = this.data ? this.data[k] : undefined; return v === undefined ? def : v; },
-set(k, v) { if (!this.data || typeof this.data !== 'object' || Array.isArray(this.data)) this.data = {}; this.data[k] = v; clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 400); return v; },
+set(k, v) { if (!this.data || typeof this.data !== 'object' || Array.isArray(this.data)) this.data = {}; this.data[k] = v; if (this.frozen) return v; clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 400); return v; },
 flush() {
 clearTimeout(this._t); this._t = 0;
+if (this.frozen) return false;
 try { localStorage.setItem(this.key, JSON.stringify(this.data)); return this.ok = true; }
 catch (e) { return this.ok = false; }
 },
@@ -8632,6 +8672,7 @@ return { mode: next, key: this.key, data: this.data };
 }
 };
 XX.save.load();
+XX.save.bootEmpty = !_isSave(XX.save.data);
 addEventListener('pagehide', () => XX.save.flush());
 let rect = null, rectF = -99;
 XX.canvasRect = function () { if (!rect || XX.frame - rectF > 20) { rect = canvas.getBoundingClientRect(); rectF = XX.frame; } return rect; };
@@ -19665,6 +19706,7 @@ if (pw > s.power) s.power = pw;
 if (id === 'frostbite' && s.stacks >= max && !isP) { removeStatus(t, 'frostbite'); const f = applyStatus(t, 'freeze', 1, o); if (f) return f; }
 if (!isP) {
 refreshFlags(t);
+if (t.rep && !DOT_EL[id] && XX.netmob) XX.netmob.status(t, id, stacks);
 if (before === 0 || HARD[id]) { try { fxStatus(t, id); } catch (e) { XX.logErr('combat.fxStatus', e); } }
 if (id === 'sword_wound' && s.stacks >= max && before < max && FLAGS.swordBurst) swordBurst(t);
 if (id === 'shock' && before === 0 && FLAGS.shockCd) reduceCd('ranged', FLAGS.shockCd);
@@ -19787,7 +19829,8 @@ const kb = o.kb || 0;
 if (kb > 0 && !e.noKb && !e.boss && (e.sa | 0) < 2) {
 let dx = e.x - (o.x != null ? o.x : P.x), dz = e.z - (o.z != null ? o.z : P.z); const l = hyp(dx, dz) || 1; dx /= l; dz /= l;
 const v = kb * T.kbScale * (1 + D.kb / 100) * (e.elite ? .6 : 1);
-e.kvx = (e.kvx || 0) + dx * v; e.kvz = (e.kvz || 0) + dz * v;
+if (e.rep) { e.nkx = (e.nkx || 0) + dx * v; e.nkz = (e.nkz || 0) + dz * v; }
+else { e.kvx = (e.kvx || 0) + dx * v; e.kvz = (e.kvz || 0) + dz * v; }
 }
 if (e.frozen && CTX.shatter && sk) { removeStatus(e, 'freeze'); CTX.shatter = false; fxShatter(e); }
 if (!o.dot && dealt > 0) {
@@ -19801,13 +19844,22 @@ for (const n of near) if (n !== e) { damageEnemy(n, dmg * T.shockSplash, { eleme
 if (typeof e.onHit === 'function') { try { e.onHit(dealt, { element: el, crit, dot: !!o.dot, kb, skill: sk }); } catch (err) { XX.logErr('enemy.onHit', err); } }
 e.hitSlot = o.slot || ''; e.hitSk = sk ? sk.id : '';
 XX.emit('enemyHit', e, dealt, crit);
+if (e.rep) { if (e.hp < 1) e.hp = 1; try { XX.netmob.hit(e, dmg, crit, el); } catch (err) { XX.logErr('netmob.hit', err); } return dealt; }
 if (e.hp <= 0 && e.noKill) { e.hp = 1; e.invuln = 1.5; if (!e.yielded) { e.yielded = true; if (typeof e.onYield === 'function') { try { e.onYield({ by: o.slot || '', skill: sk ? sk.id : '' }); } catch (err) { XX.logErr('enemy.onYield', err); } } } return dealt; }
 if (e.hp <= 0) killEnemy(e, o);
 return dealt;
 }
 function killEnemy(e, o) {
 if (e.alive === false) return;
-e.hp = 0; e.alive = false; e.deadT = XX.time;
+let credit = !(o && o.noCredit);
+if (!e.rep && XX.netmob) { try { if (!XX.netmob.died(e)) credit = false; } catch (err) { XX.logErr('netmob.died', err); } }
+e.hp = 0; e.alive = false; e.deadT = XX.time; e.credit = credit;
+if (!credit) {
+e.statuses.length = 0; refreshFlags(e);
+try { fxDeath(e); } catch (err) { XX.logErr('combat.fxDeath', err); }
+if (typeof e.onDeath === 'function') { try { e.onDeath({ noCredit: true }); } catch (err) { XX.logErr('enemy.onDeath', err); } }
+return;
+}
 const hadGu = has(e, 'gu_parasite'), hadPoison = has(e, 'poison');
 for (const f of HOOKS.kill) { try { f(e); } catch (err) { XX.logErr('combat.killHook', err); } }
 if (hadGu) { const near = queryCircle(e.x, e.z, 4 * (1 + mod('poisonBurstR') / 100), e.y); for (const n of near) applyStatus(n, 'gu_parasite', 1); fxBurst(e.x, (e.y || 0) + .8, e.z, 2.6, 'poison_yin', .7); }
@@ -21427,7 +21479,7 @@ fxCount: () => PRIMS.length
 XX.on('cloudRescue', () => { if (PL.dead || !(T.fallPenalty > 0)) return; const loss = Math.min(PL.hp - 1, PL.hpMax * T.fallPenalty); if (loss > 0) { PL.hp -= loss; floatAt(P.x, P.y + 1.7, P.z, '-' + Math.round(loss), '#ff8a70', 1); } });
 Object.assign(C, {
 cast, basicAttack, castState, cancelCast: () => cancelCast(false),
-damageEnemy, damagePlayer, healPlayer, restoreMp, addShield, applyStatus, removeStatus, dispel, hasStatus: has,
+damageEnemy, killEnemy, damagePlayer, healPlayer, restoreMp, addShield, applyStatus, removeStatus, dispel, hasStatus: has,
 gainExp, expToNext, addStones, fxLevelUp: big => fxLevelUp(!!big), recalc, usePill,
 canLearn, learn, canRankUp, rankUp, rankK: RK, rankPrice, skillSpent, equip, allocateStat, respec, skillInfo, synergies, rankOf,
 computeHit, preview(id, e, o) { const sk = id === 'basic' ? BASIC_SK : DB.skill(id); if (!sk) return null; const dmg = computeHit(sk, (o && o.rank) || rankOf(sk.id) || 1, e, o || { crit: false }); return Object.assign({ dmg }, PART); },
@@ -24089,13 +24141,14 @@ p, rl: null
 };
 try { const RL = XX.realm; if (RL && RL.ready && RL.label && !t.mundane) e.rl = RL.label(p).text; } catch (err) { }
 e.top = e.y + e.h;
+if (o.net) Object.assign(e, o.net);
 Object.defineProperty(e, 'homeX', { get() { return this.hx; }, enumerable: false, configurable: true });
 Object.defineProperty(e, 'homeZ', { get() { return this.hz; }, enumerable: false, configurable: true });
 const zt = o.zone && ZPOP[o.zone] && ZPOP[o.zone].tune; if (zt) { e.leash = zt.leash; e.giveUp = zt.giveUp; e.respawnT = zt.respawn; e.forest = !!zt.forest; }
 E.push(e); LIVE.push(e);
 if (e.zone && ZST[e.zone]) ZST[e.zone].n++;
 if (t.boss) { boss = e; BOSSES[o.zone || '_'] = e; e.bossZone = o.zone || '_'; }
-if (mutate && rankIdx === 7 && XX.ui && XX.ui.toast) {
+if (mutate && rankIdx === 7 && !e.rep && XX.ui && XX.ui.toast) {
 try { XX.ui.toast('【妖王現世】' + dispName + ' 降臨！擊敗可得豐厚修為與靈石。'); } catch (err) { }
 }
 XX.emit('enemySpawn', e);
@@ -24103,6 +24156,7 @@ return e;
 }
 function unlist(e) { let i = LIVE.indexOf(e); if (i >= 0) LIVE.splice(i, 1); if (e.zone && ZST[e.zone] && !e._unz) { e._unz = true; ZST[e.zone].n = max(0, ZST[e.zone].n - 1); } }
 function remove(e) {
+if (NET && !e.rep && e.alive) NET.gone(e);
 cancelAttack(e); e.alive = false; e.dead = true; e.hp = 0; unlist(e);
 const i = E.indexOf(e); if (i >= 0) E.splice(i, 1);
 if (boss === e) boss = null;
@@ -24112,6 +24166,7 @@ function clearAll() { for (let i = E.length - 1; i >= 0; i--) if (E[i] && E[i].T
 function onHit(dealt, info) {
 const e = this; if (!e.alive && e.hp > 0) return;
 e.fl = min(1, e.fl + (info && info.dot ? .15 : .7));
+if (e.rep) return;
 if (e.state === 'return') { if (e.noAggroT <= 0 && playerValid(e, T.giveUp)) setAggro(e, true); }
 else if (!e.aggro && !e.passive) setAggro(e, true);
 if (e.state === 'windup' && !e.boss && !e.elite && !(e.sa >= 2) && info && !info.dot && dealt >= e.hpMax * T.staggerPct) { cancelAttack(e); e.state = 'recover'; e.stT = 0; e.recDur = .45; e.cdG = now() + .5; }
@@ -24120,9 +24175,10 @@ if (e.boss) bossCheckPhase(e);
 function onDeath(o) {
 const e = this;
 cancelAttack(e); e.state = 'dead'; e.dieT = 0; e.aggro = false; unlist(e);
-if (o && o.noReward) return;
+if (o && o.noReward) { if (NET && !e.rep) NET.gone(e); return; }
+const credit = !(o && o.noCredit);
 if (e.mundane) {
-let g = 0; try { const R = XX.realm; if (R && R.ready) g = R.gain(R.hareXp ? R.hareXp() : 4, 'hare'); } catch (err) { XX.logErr('enemies.hare', err); }
+let g = 0; if (credit) try { const R = XX.realm; if (R && R.ready) g = R.gain(R.hareXp ? R.hareXp() : 4, 'hare'); } catch (err) { XX.logErr('enemies.hare', err); }
 e.expGiven = g; e.stonesGiven = 0;
 try { if (g > 0) XX.ui.floatText(e.x, e.y + e.h + .5, e.z, '修為 +' + g, '#d9c8ff', .85); } catch (err) { }
 const zh = e.zone && ZST[e.zone]; if (zh) zh.pending.push(now() + (e.respawnT || T.respawn) * (.8 + rnd() * .4));
@@ -24132,8 +24188,8 @@ const RL = XX.realm && XX.realm.ready ? XX.realm : null, pe = RL ? RL.P() : (PL.
 let f = 1; const d = (e.p || e.lv) - pe; f = d >= 0 ? 1 + .06 * min(d, 5) : max(.1, 1 + .12 * d);
 const auraExp = (XX.aura && XX.aura.effects) ? (XX.aura.effects(e.x, e.z).mobExpMul || 1) : 1;
 const partyExp = (XX.social && XX.social.partyExpMult) ? (XX.social.partyExpMult() || 1) : 1;
-const ex = Math.round(e.exp * f * auraExp * partyExp * (e.summon ? .25 : 1));
-const stn = e.summon ? 0 : Math.round(e.stones * (0.7 + rnd() * 0.6) * Math.min(2.5, Math.max(0.7, auraExp)));
+const ex = !credit ? 0 : Math.round(e.exp * f * auraExp * partyExp * (e.summon ? .25 : 1));
+const stn = e.summon || !credit ? 0 : Math.round(e.stones * (0.7 + rnd() * 0.6) * Math.min(2.5, Math.max(0.7, auraExp)));
 e.expGiven = ex; e.stonesGiven = stn;
 let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill', RL.styleOf ? RL.styleOf(e.hitSk) : null) : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
 try { if (stn > 0) XX.ui.floatText(e.x, e.y + e.h * .6, e.z, '靈石 +' + stn, '#ffe9a0', .85); if (exS > 0) XX.ui.floatText(e.x, e.y + e.h * .6 + .45, e.z, '修為 +' + exS, '#d9c8ff', .85); } catch (err) { }
@@ -24152,10 +24208,13 @@ spawnPart(e.x + cos(a) * rr, e.y + rnd() * e.h * .9, e.z + sin(a) * rr, cos(a) *
 const p = parts[parts.length - 1]; if (p) p.g = -.9 - rnd() * .8;
 }
 }
+let FOE = P, NET = null;
+const tgDead = () => FOE === P ? PL.dead || XX.state === 'dead' : !!FOE.dead;
+const tgHid = () => FOE === P && !!PL.stealth;
 function playerValid(e, range) {
-if (PL.dead || XX.state === 'dead') return false;
-if (W.isSafe && W.isSafe(P.x, P.z)) return false;
-if (abs(P.y - e.y) > 9) return false;
+if (tgDead()) return false;
+if (W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
+if (abs(FOE.y - e.y) > 9) return false;
 return e.dist <= range;
 }
 function setAggro(e, assist) {
@@ -24170,6 +24229,7 @@ if (o !== e && o.alive && !o.aggro && !o.passive && o.state !== 'return' && (o.t
 }
 }
 function cancelAttack(e) {
+if (NET && !e.rep && e.state === 'windup') NET.cancel(e);
 if (e.strike) { try { e.strike.cancel(); } catch (err) { } e.strike = null; }
 if (e.strikes) { for (const s of e.strikes) { try { s.cancel(); } catch (err) { } } e.strikes = null; }
 e.cur = null; e.air = 0; e.chain = 0;
@@ -24215,7 +24275,7 @@ function startAttack(e, a, quick) {
 const tm = now(), t = e.T, i = t.attacks.indexOf(a), s = e.sc, haste = (e.boss ? HASTE[e.phase] || 1 : 1) / (e.atkSpdMul || 1);
 if (i >= 0) e.cds[i] = tm + a.cd * haste * (.9 + rnd() * .25);
 e.cur = a; e.state = 'windup'; e.stT = 0; e.windDur = a.wind * haste * (quick ? .62 : 1); e.actDur = a.act; e.recDur = a.rec * haste;
-const yaw = Math.atan2(P.x - e.x, P.z - e.z); e.ayaw = yaw; e.sx = e.x; e.sz = e.z; e.ax = e.x; e.az = e.z;
+const yaw = Math.atan2(FOE.x - e.x, FOE.z - e.z); e.ayaw = yaw; e.sx = e.x; e.sz = e.z; e.ax = e.x; e.az = e.z;
 const dmg = e.atk * a.mult * (tm < e.enrage ? 1.2 : 1), el = a.element || e.element, fx = sin(yaw), fz = cos(yaw);
 const base = { from: e, dmg, element: el, kb: a.kb || 0, status: a.status || e.prefixStatus || undefined, delay: e.windDur };
 try {
@@ -24232,13 +24292,13 @@ break;
 }
 case 'circle': {
 let x = e.x, z = e.z;
-if (a.at === 'player') { x = P.x + (P.vx || 0) * .25; z = P.z + (P.vz || 0) * .25; }
+if (a.at === 'player') { x = FOE.x + (FOE.vx || 0) * .25; z = FOE.z + (FOE.vz || 0) * .25; }
 e.ax = x; e.az = z;
 e.strike = C.enemyStrike(Object.assign(base, { shape: 'circle', x, z, r: a.r * s }));
 break;
 }
 case 'leap': {
-let k = min(1, (a.max * s) / max(e.dist, .1)), x = e.x + (P.x - e.x) * k * .92, z = e.z + (P.z - e.z) * k * .92;
+let k = min(1, (a.max * s) / max(e.dist, .1)), x = e.x + (FOE.x - e.x) * k * .92, z = e.z + (FOE.z - e.z) * k * .92;
 if (!canStand(t, x, z, null)) { x = e.x; z = e.z; }
 e.ax = x; e.az = z;
 e.strike = C.enemyStrike(Object.assign(base, { shape: 'circle', x, z, r: a.r * s }));
@@ -24254,13 +24314,14 @@ break;
 case 'rain': case 'rings': case 'summon': bossCast(e, a, base); break;
 case 'vines': {
 e.strikes = []; const n = a.n || 3, off = rnd() * TAU;
-for (let k = 0; k < n; k++) { const rr = k ? 2.6 : 0, ang = off + k * TAU / max(1, n - 1), x = P.x + (P.vx || 0) * .3 + sin(ang) * rr, z = P.z + (P.vz || 0) * .3 + cos(ang) * rr;
+for (let k = 0; k < n; k++) { const rr = k ? 2.6 : 0, ang = off + k * TAU / max(1, n - 1), x = FOE.x + (FOE.vx || 0) * .3 + sin(ang) * rr, z = FOE.z + (FOE.vz || 0) * .3 + cos(ang) * rr;
 e.strikes.push(C.enemyStrike(Object.assign({}, base, { shape: 'circle', x, z, r: a.r, delay: e.windDur + k * .18 }))); }
 break;
 }
 default: break;
 }
 } catch (err) { XX.logErr('enemies.attack', err); }
+if (NET && !e.rep) NET.attack(e, i, quick);
 e.cdG = tm + e.windDur + a.act + e.recDur + (e.boss ? .55 * haste : .3 + rnd() * .5);
 }
 function doStrike(e, a) {
@@ -24268,20 +24329,22 @@ const yaw = e.ayaw, s = e.sc, F = XX.fx;
 try {
 if (a.shape === 'shot' && F && F.enemyShot) {
 const n = a.n || 1, ox = e.x + sin(yaw) * e.r * .8, oz = e.z + cos(yaw) * e.r * .8, oy = e.y + e.h * (e.T.hover ? .5 : .68);
-const y0 = Math.atan2(P.x - ox, P.z - oz), D = max(4, hyp(P.x - ox, P.z - oz)), dmg = e.atk * a.mult * (now() < e.enrage ? 1.2 : 1);
+const y0 = Math.atan2(FOE.x - ox, FOE.z - oz), D = max(4, hyp(FOE.x - ox, FOE.z - oz)), dmg = e.atk * a.mult * (now() < e.enrage ? 1.2 : 1);
 for (let i = 0; i < n; i++) {
 const ang = y0 + (i - (n - 1) / 2) * (a.spread || 0);
-F.enemyShot({ x: ox, y: oy, z: oz, tx: ox + sin(ang) * D, ty: P.y + 1, tz: oz + cos(ang) * D, speed: a.speed || 12, dmg, element: a.element || e.element, r: .45, homing: !!a.homing, range: a.max + 10, kb: a.kb || 0, status: a.status || undefined, from: e, style: a.style || 'orb' });
+F.enemyShot({ x: ox, y: oy, z: oz, tx: ox + sin(ang) * D, ty: FOE.y + 1, tz: oz + cos(ang) * D, speed: a.speed || 12, dmg, element: a.element || e.element, r: .45, homing: !!a.homing && FOE === P, range: a.max + 10, kb: a.kb || 0, status: a.status || undefined, from: e, style: a.style || 'orb' });
 }
 } else if (a.howl) {
 for (let i = 0; i < LIVE.length; i++) { const o = LIVE[i]; if (o.type === e.type && hyp(o.x - e.x, o.z - e.z) < 14) o.enrage = now() + 8; }
 if (F && F.ring) F.ring({ x: e.x, y: e.y + .1, z: e.z, r: 5, element: 'fire', dur: .6 });
 try { XX.ui.floatText(e.x, e.top + .3, e.z, '嗥叫', '#ff9a55', 1); } catch (err) { }
-} else if (a.shape === 'summon') bossSummon(e, a);
-if (a.shake && e.dist < 22 && typeof HIT !== 'undefined') { HIT.shake = max(HIT.shake || 0, a.shake * (1 - e.dist / 30)); if (typeof rings !== 'undefined' && a.shape === 'circle') rings.push({ x: e.ax, z: e.az, R: 0, str: 1.2, speed: 20, max: a.r * s + 4 }); }
+} else if (a.shape === 'summon' && !e.rep) bossSummon(e, a);
+if (a.shake && hyp(P.x - e.x, P.z - e.z) < 22 && typeof HIT !== 'undefined') { HIT.shake = max(HIT.shake || 0, a.shake * (1 - hyp(P.x - e.x, P.z - e.z) / 30)); if (typeof rings !== 'undefined' && a.shape === 'circle') rings.push({ x: e.ax, z: e.az, R: 0, str: 1.2, speed: 20, max: a.r * s + 4 }); }
 } catch (err) { XX.logErr('enemies.strike', err); }
 }
 function startReturn(e) {
+if (e.rep) return;
+e.by = null;
 cancelAttack(e); e.aggro = false; e.state = 'return'; e.stT = 0; e.noAggroT = 1.6;
 if (e.boss) bossReset(e);
 if (e.summon) { e.hp = 0; e.alive = false; onDeath.call(e, { noReward: true }); }
@@ -24289,9 +24352,9 @@ if (e.summon) { e.hp = 0; e.alive = false; onDeath.call(e, { noReward: true }); 
 function think(e, dt) {
 const t = e.T, tm = now();
 if (e.fl > 0) e.fl = max(0, e.fl - dt * 4.5);
-if (t.regenSun && !NIGHT && e.hp < e.hpMax && XX.time - (e.hitT || -9) > 3 && inClearing(e.x, e.z)) { e.hp = min(e.hpMax, e.hp + e.hpMax * t.regenSun * dt); if (rnd() < dt * 3 && typeof spawnPart === 'function') spawnPart(e.x + (rnd() - .5) * 1.4, e.y + rnd() * 2.4, e.z + (rnd() - .5) * 1.4, 0, .6, 0, [.6, 1, .55], .05, 1, 1.2, 5); }
-if (e.regenPct > 0 && e.hp < e.hpMax && e.alive) e.hp = min(e.hpMax, e.hp + e.hpMax * e.regenPct * dt);
-if (e.cmf && (e.rank >= 4 || e.prefix) && e.dist < 35 && typeof spawnPart === 'function') {
+if (t.regenSun && !e.rep && !NIGHT && e.hp < e.hpMax && XX.time - (e.hitT || -9) > 3 && inClearing(e.x, e.z)) { e.hp = min(e.hpMax, e.hp + e.hpMax * t.regenSun * dt); if (rnd() < dt * 3 && typeof spawnPart === 'function') spawnPart(e.x + (rnd() - .5) * 1.4, e.y + rnd() * 2.4, e.z + (rnd() - .5) * 1.4, 0, .6, 0, [.6, 1, .55], .05, 1, 1.2, 5); }
+if (e.regenPct > 0 && !e.rep && e.hp < e.hpMax && e.alive) e.hp = min(e.hpMax, e.hp + e.hpMax * e.regenPct * dt);
+if (e.cmf && (e.rank >= 4 || e.prefix) && hyp(P.x - e.x, P.z - e.z) < 35 && typeof spawnPart === 'function') {
 e.vfxT = (e.vfxT || 0) - dt;
 if (e.vfxT <= 0) {
 e.vfxT = e.rank >= 7 ? 0.16 : e.rank >= 5 ? 0.24 : 0.36;
@@ -24301,6 +24364,7 @@ spawnPart(e.x + cos(a) * rr, e.y + rnd() * e.h * 0.85, e.z + sin(a) * rr, cos(a)
 }
 if (e.noAggroT > 0) e.noAggroT -= dt;
 e.mvT = 0;
+if (e.rep && e.state !== 'windup' && e.state !== 'strike' && e.state !== 'recover' && e.state !== 'phase') return;
 if (e.cc) {
 if (e.state === 'windup' || e.state === 'strike') { cancelAttack(e); e.state = e.aggro ? 'chase' : 'idle'; e.stT = 0; e.cdG = tm + .6; }
 e.mv += (0 - e.mv) * min(1, dt * 8); settle(e); return;
@@ -24310,7 +24374,7 @@ if (t.mundane) { thinkHare(e, dt, kb); e.mv += (e.mvT - e.mv) * min(1, dt * 8); 
 switch (e.state) {
 case 'idle':
 e.stT += dt;
-if (e.dist > T.despawnDist && !e.boss) { remove(e); return; }
+if (e.dist > T.despawnDist && !e.boss && !e.wb) { remove(e); return; }
 if (lookForPlayer(e)) break;
 if (e.stT > e.idleDur && !e.boss && !kb) {
 const a = rnd() * TAU, d = 2 + rnd() * 6, x = e.hx + cos(a) * d, z = e.hz + sin(a) * d;
@@ -24325,22 +24389,22 @@ if (!moveToward(e, e.tx, e.tz, t.speed * (t.hop ? .5 : .32), dt) || e.stT > 9 ||
 break;
 case 'chase': {
 e.stT += dt;
-if (e.boss) { if (!playerValid(e, 70) || hyp(P.x - e.cx, P.z - e.cz) > (e.arenaR || 24) + 16) { startReturn(e); break; } }
+if (e.boss) { if (!playerValid(e, 70) || hyp(FOE.x - e.cx, FOE.z - e.cz) > (e.arenaR || 24) + 16) { startReturn(e); break; } }
 else if (!playerValid(e, e.giveUp || T.giveUp) || hyp(e.x - e.hx, e.z - e.hz) > (e.leash || T.leash)) { startReturn(e); break; }
 if (!kb && tm >= e.cdG) { const a = pickAttack(e); if (a) { startAttack(e, a); break; } }
-const face = Math.atan2(P.x - e.x, P.z - e.z);
+const face = Math.atan2(FOE.x - e.x, FOE.z - e.z);
 if (!kb && !e.rooted) {
-const dx = (P.x - e.x) / max(e.dist, .01), dz = (P.z - e.z) / max(e.dist, .01);
+const dx = (FOE.x - e.x) / max(e.dist, .01), dz = (FOE.z - e.z) / max(e.dist, .01);
 if (t.keep) {
 if (e.dist < t.keep[0]) moveToward(e, e.x - dx * 4 + dz * e.side * 2, e.z - dz * 4 - dx * e.side * 2, t.speed * .85, dt, true);
-else if (e.dist > t.keep[1]) moveToward(e, P.x, P.z, t.speed, dt, true);
+else if (e.dist > t.keep[1]) moveToward(e, FOE.x, FOE.z, t.speed, dt, true);
 else { if (!moveToward(e, e.x + dz * e.side * 3, e.z - dx * e.side * 3, t.speed * .3, dt, true)) e.side = -e.side; if (rnd() < dt * .25) e.side = -e.side; }
 turnTo(e, face, dt, 8);
 } else {
 const reach = (t.reach || 1.8) * e.sc;
 if (e.dist > reach) {
 const k = e.dist > reach * 2.2 ? .55 : .2, ox = sin(e.slot) * reach * k * 2, oz = cos(e.slot) * reach * k * 2;
-let gx = P.x + ox, gz = P.z + oz;
+let gx = FOE.x + ox, gz = FOE.z + oz;
 if (e.boss && e.arenaR) { const hd = hyp(gx - e.cx, gz - e.cz), lim = e.arenaR - 2; if (hd > lim) { gx = e.cx + (gx - e.cx) * lim / hd; gz = e.cz + (gz - e.cz) * lim / hd; } }
 if (!moveToward(e, gx, gz, t.speed, dt, e.dist < reach * 1.6) && e.stuck > 2.5 && !e.boss) { startReturn(e); break; }
 if (e.dist < reach * 1.6) turnTo(e, face, dt, 9);
@@ -24362,7 +24426,7 @@ e.stT += dt; const p = min(1, e.stT / e.actDur);
 if (a.shape === 'dash') { const q = sst(0, 1, p); e.x = lerp(e.sx, e.ax, q); e.z = lerp(e.sz, e.az, q); e.mvT = 1.2; e.ph += dt * 22; }
 else if (a.lunge && !kb && !e.rooted && e.dist > e.r + .7) { const st = a.lunge * e.sc * dt / e.actDur, x = e.x + sin(e.yaw) * st, z = e.z + cos(e.yaw) * st; if (canStand(t, x, z, hAt(e.x, e.z), max(st, .3))) { e.x = x; e.z = z; } }
 if (p >= 1) {
-if (e.chain > 0 && e.boss && playerValid(e, 60)) { e.chain--; e.strike = null; startAttack(e, a, true); e.cds[t.attacks.indexOf(a)] = tm + a.cd; break; }
+if (e.chain > 0 && e.boss && !e.rep && playerValid(e, 60)) { e.chain--; e.strike = null; startAttack(e, a, true); e.cds[t.attacks.indexOf(a)] = tm + a.cd; break; }
 e.state = 'recover'; e.stT = 0;
 }
 break;
@@ -24389,14 +24453,14 @@ e.mv += (e.mvT - e.mv) * min(1, dt * 8);
 settle(e);
 }
 function thinkHare(e, dt, kb) {
-const t = e.T, near = e.dist < 5 && !PL.dead, hit = now() - (e.hitT || -9) < .25;
+const t = e.T, near = e.dist < 5 && !tgDead(), hit = now() - (e.hitT || -9) < .25;
 if (e.state !== 'flee' && (near || hit)) { e.state = 'flee'; e.stT = 0; e.calm = 0; e.hopT = 0; }
 if (e.state === 'flee') {
 e.stT += dt; e.hopT -= dt;
 e.calm = e.dist > 7 ? (e.calm || 0) + dt : 0;
 if (e.calm > 2) { e.state = 'idle'; e.stT = 0; e.idleDur = 1 + rnd() * 3; return; }
 if (e.hopT <= 0 || hyp(e.tx - e.x, e.tz - e.z) < .4) {
-e.hopT = .3 + rnd() * .35; const away = Math.atan2(e.x - P.x, e.z - P.z) + (rnd() - .5) * 1.75, d = 6 + rnd() * 3;
+e.hopT = .3 + rnd() * .35; const away = Math.atan2(e.x - FOE.x, e.z - FOE.z) + (rnd() - .5) * 1.75, d = 6 + rnd() * 3;
 let x = e.x + sin(away) * d, z = e.z + cos(away) * d; const m = meadowAt(e.x, e.z, 4) || meadowAt(e.hx, e.hz, 4);
 if (m) { const dx = x - m.x, dz = z - m.z, l = hyp(dx, dz), lim = m.r; if (l > lim) { x = m.x + dx / l * lim; z = m.z + dz / l * lim; } }
 if (!canStand(t, x, z, null)) { x = e.x + (m ? (m.x - e.x) * .5 : 0); z = e.z + (m ? (m.z - e.z) * .5 : 0); }
@@ -24418,8 +24482,8 @@ if (e.stT > e.idleDur && !kb) { const a = rnd() * TAU, d = 1.5 + rnd() * 4, x = 
 function lookForPlayer(e) {
 if (e.passive || e.noAggroT > 0) return false;
 if (inCombat >= T.aggroCap) return false;
-let r = e.T.aggro * (e.elite ? 1.1 : 1) * (e.forest && NIGHT ? 1.3 : 1); if (PL.stealth) r *= .35;
-if (e.T.inArena && e.arenaR && hyp(P.x - e.cx, P.z - e.cz) > e.arenaR - 1.5) return false;
+let r = e.T.aggro * (e.elite ? 1.1 : 1) * (e.forest && NIGHT ? 1.3 : 1); if (tgHid()) r *= .35;
+if (e.T.inArena && e.arenaR && hyp(FOE.x - e.cx, FOE.z - e.cz) > e.arenaR - 1.5) return false;
 if (e.dist < r && playerValid(e, r)) { setAggro(e, true); return true; }
 return false;
 }
@@ -24434,15 +24498,16 @@ e.y = feetY(t, e.x, e.z); e.top = e.y + e.h;
 function separate() {
 const n = LIVE.length;
 for (let i = 0; i < n; i++) {
-const a = LIVE[i]; if (a.dist > 50 || a.state === 'strike' || (a.state === 'windup' && a.cur && a.cur.shape === 'leap')) continue;
+const a = LIVE[i]; if (a.rep || a.dist > 50 || a.state === 'strike' || (a.state === 'windup' && a.cur && a.cur.shape === 'leap')) continue;
 for (let j = i + 1; j < n; j++) {
-const b = LIVE[j]; if (b.dist > 50 || b.state === 'strike') continue;
+const b = LIVE[j]; if (b.rep || b.dist > 50 || b.state === 'strike') continue;
 const dx = b.x - a.x, dz = b.z - a.z, rr = (a.r + b.r) * .9; if (abs(dx) > rr || abs(dz) > rr) continue;
 const d = hyp(dx, dz); if (d >= rr || d < 1e-4) continue;
 const k = (rr - d) / d * .5, wa = a.boss ? 0 : b.boss ? 2 : 1, wb = 2 - wa;
 a.x -= dx * k * wa; a.z -= dz * k * wa; b.x += dx * k * wb; b.z += dz * k * wb;
 }
-if (a.dist < a.r + .25 && a.dist > 1e-3 && !a.boss) { const k = (a.r + .25 - a.dist) / a.dist; a.x -= (P.x - a.x) * k; a.z -= (P.z - a.z) * k; }
+const pd = hyp(P.x - a.x, P.z - a.z);
+if (pd < a.r + .25 && pd > 1e-3 && !a.boss) { const k = (a.r + .25 - pd) / pd; a.x -= (P.x - a.x) * k; a.z -= (P.z - a.z) * k; }
 }
 }
 let NIGHT = false;
@@ -24452,6 +24517,7 @@ function enemiesTick(dt) {
 if (XX.state === 'title' || !(dt > 0)) return;
 NIGHT = isNight();
 try { spawnerTick(dt); } catch (err) { XX.logErr('enemies.spawner', err); T.spawner = false; }
+const net = !!(NET && NET.on());
 let nc = 0; const play = XX.state === 'play' || XX.state === 'dead';
 for (let i = E.length - 1; i >= 0; i--) {
 const e = E[i]; if (!e || e.onDeath !== onDeath) continue;
@@ -24462,7 +24528,14 @@ if (e.vis && e.dieT < T.dieT * .75 && rnd() < dt * 16) deathMotes(e, 1);
 if (e.dieT > T.dieT) remove(e);
 continue;
 }
-e.dist = hyp(P.x - e.x, P.z - e.z);
+if (e.rep) {
+e.dist = hyp(P.x - e.x, P.z - e.z); if (!play) continue;
+try { NET && NET.puppet(e, dt); } catch (err) { XX.logErr('enemies.puppet', err); }
+if (e.aggro && e.onMe) nc++;
+continue;
+}
+FOE = net ? NET.target(e, dt) : P;
+e.dist = hyp(FOE.x - e.x, FOE.z - e.z);
 if (!play) continue;
 let step = dt;
 if (!e.aggro && e.state !== 'return') {
@@ -24470,14 +24543,16 @@ const k = e.dist > T.lodFar ? 8 : e.dist > T.lodMid ? 3 : 1;
 if (k > 1) { e.lodAcc += dt; if ((XX.frame + i) % k) continue; step = min(.5, e.lodAcc); e.lodAcc = 0; }
 }
 think(e, step);
-if (e.aggro) nc++;
+if (e.aggro && (FOE === P || now() - (e.hitT || -9) < 5)) nc++;
 }
+FOE = P;
 inCombat = nc;
 separate();
 }
 function banner(a, b) { try { XX.ui.banner(a, b); } catch (err) { } }
 function bossEngage(e) { if (e.engaged) return; e.engaged = true; boss = e; const b = e.T.banner || ['劍冢之主', '殘劍靈尊']; banner(b[0], b[1]); XX.emit('bossStart', e); }
 function bossReset(e) {
+if (e.rep) return;
 e.phase = 1; e.invuln = 0; e.engaged = false; e.chain = 0;
 for (let i = LIVE.length - 1; i >= 0; i--) { const o = LIVE[i]; if (o.owner === e && o.alive) { o.hp = 0; o.alive = false; onDeath.call(o, { noReward: true }); } }
 XX.emit('bossEnd', e, false);
@@ -24493,6 +24568,10 @@ function bossCheckPhase(e) {
 if (!e.alive || e.hp <= 0) return;
 const r = e.hp / e.hpMax, PH = e.T.phases, ph = PH ? (r <= PH[0] ? 2 : 1) : r <= .33 ? 3 : r <= .66 ? 2 : 1;
 if (ph <= e.phase) return;
+bossSetPhase(e, ph);
+}
+function bossSetPhase(e, ph) {
+const PH = e.T.phases;
 e.phase = ph; cancelAttack(e); e.state = 'phase'; e.stT = 0; e.invuln = 1;
 const A = e.T.attacks; for (let i = 0; i < A.length; i++) if (A[i].ph && A[i].ph <= ph) e.cds[i] = 0;
 const F = XX.fx;
@@ -24517,7 +24596,7 @@ if (a.shape === 'rain') {
 const n = a.n[e.phase] || 4;
 for (let i = 0; i < n; i++) {
 const lead = i * .16, ang = rnd() * TAU, rr = i === 0 ? 0 : 2.5 + rnd() * 6.5;
-rain(P.x + (P.vx || 0) * lead + cos(ang) * rr, P.z + (P.vz || 0) * lead + sin(ang) * rr, e.windDur + i * .2, a.r);
+rain(FOE.x + (FOE.vx || 0) * lead + cos(ang) * rr, FOE.z + (FOE.vz || 0) * lead + sin(ang) * rr, e.windDur + i * .2, a.r);
 }
 } else if (a.shape === 'rings') {
 const off = rnd() * TAU;
@@ -24538,7 +24617,7 @@ const ang = off + i * TAU / max(n, 1); let x = e.x + sin(ang) * 6, z = e.z + cos
 if (!canStand(TYPES[a.summonType || 'jiankui'], x, z, null)) { x = e.x + sin(ang) * 3; z = e.z + cos(ang) * 3; }
 const st = a.summonType || 'jiankui';
 const m = spawn(st, x, z, { p: max(1, (e.p || e.lv) - (st === 'jiankui' ? 4 : 2)), summon: true, owner: e, yaw: ang });
-if (m) { m.hx = e.hx; m.hz = e.hz; setAggro(m, false); if (F && F.pillar) F.pillar({ x, z, r: .9, h: 7, style: 0, element: 'metal', dur: .7, a: .9 }); }
+if (m) { m.nk = e.nk; m.hx = e.hx; m.hz = e.hz; setAggro(m, false); if (F && F.pillar) F.pillar({ x, z, r: .9, h: 7, style: 0, element: 'metal', dur: .7, a: .9 }); }
 }
 }
 let spT = 1;
@@ -24575,7 +24654,8 @@ for (let i = 0; i < max(1, cnt); i++) {
 let x = p.x, zz = p.z;
 if (i > 0) { const a = rnd() * TAU, d = 2 + rnd() * 2.5; x += cos(a) * d; zz += sin(a) * d; if (!canStand(t, x, zz, hAt(p.x, p.z), 5)) continue; }
 const pp = clamp(baseP + (i > 0 ? (rnd() < .5 ? 0 : -.3) : 0) + (t.elite ? .5 : 0), minP, p1 + nl + (t.elite ? .5 : 0));
-if (spawn(type, x, zz, { p: pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) })) made++;
+const m = spawn(type, x, zz, { p: pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) });
+if (m) { m.nk = z.id; made++; }
 }
 return made;
 }
@@ -24583,14 +24663,14 @@ function spawnBoss(z, pop) {
 const a = z.arena || { x: z.x, z: z.z, r: 22 };
 if (pop.bossAt === 'centre') {
 const e = spawn(pop.boss, a.x + 1.5, a.z, { p: z.lv ? z.lv[1] : 6.6, yaw: PI / 2, zone: z.id });
-if (e) { e.arenaR = a.r || 13; e.cx = a.x; e.cz = a.z; e.bossZone = z.id; e.hx = e.x; e.hz = e.z; }
+if (e) { e.nk = z.id; e.arenaR = a.r || 13; e.cx = a.x; e.cz = a.z; e.bossZone = z.id; e.hx = e.x; e.hz = e.z; }
 return e;
 }
 let dx = P.x - a.x, dz = P.z - a.z; const road = (W.zones || []).find(q => q.id === 'swordRoad');
 if (road) { dx = road.x - a.x; dz = road.z - a.z; }
 const l = hyp(dx, dz) || 1, off = min(11, (a.r || 22) * .45), x = a.x + dx / l * off, zz = a.z + dz / l * off;
 const e = spawn(pop.boss, x, zz, { p: z.lv ? z.lv[1] : 20, yaw: Math.atan2(dx, dz) });
-if (e) { e.arenaR = a.r || 22; e.cx = a.x; e.cz = a.z; if (BOSSES[e.bossZone] === e) delete BOSSES[e.bossZone]; e.bossZone = z.id; BOSSES[z.id] = e; }
+if (e) { e.nk = z.id; e.arenaR = a.r || 22; e.cx = a.x; e.cz = a.z; if (BOSSES[e.bossZone] === e) delete BOSSES[e.bossZone]; e.bossZone = z.id; BOSSES[z.id] = e; }
 return e;
 }
 function spawnerTick(dt) {
@@ -24602,6 +24682,7 @@ for (let zi = 0; zi < zones.length; zi++) {
 const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null) continue;
 const zs = ZST[z.id] || (ZST[z.id] = { n: 0, pending: [], filled: false, t: 0 });
 const d = hyp(P.x - z.x, P.z - z.z) - z.r;
+if (NET && !NET.zone(z, d, T.activeRange)) { if (d > T.activeRange + 30) zs.filled = false; continue; }
 if (d > T.activeRange) { if (zs.n === 0 && d > T.activeRange + 30) zs.filled = false; continue; }
 if (pop.boss && !(BOSSES[z.id] && BOSSES[z.id].alive) && tm - (BOSS_DEAD[z.id] != null ? BOSS_DEAD[z.id] : -1e9) > (pop.bossRespawn ? T[pop.bossRespawn] : T.respawnBoss)) spawnBoss(z, pop);
 for (let i = zs.pending.length - 1; i >= 0; i--) if (zs.pending[i] <= tm) zs.pending.splice(i, 1);
@@ -25528,6 +25609,14 @@ spawn, remove, clear: clearAll, stats: statsOf, refPlayer,
 get list() { return LIVE; }, get count() { return LIVE.length; }, get boss() { return boss && boss.alive ? boss : null; }, bosses: BOSSES, get inCombat() { return inCombat; },
 aggro(e) { if (e && e.alive) { e.dist = hyp(P.x - e.x, P.z - e.z); setAggro(e, true); } },
 figures: EXT, figure,
+net: {
+set hooks(h) { NET = h; }, get zst() { return ZST; }, now,
+act(e, dt, tg) { FOE = tg || P; try { think(e, dt); } finally { FOE = P; } },
+attack(e, i, quick, tg) { const a = e.T.attacks[i]; if (!a) return; FOE = tg || P; try { e.dist = hyp(FOE.x - e.x, FOE.z - e.z); startAttack(e, a, quick); } finally { FOE = P; } },
+aimed(e, tg, fn) { const t = FOE; FOE = tg; try { return fn(); } finally { FOE = t; } },
+cancel: cancelAttack, setAggro, settle, bossSetPhase, bossEngage,
+valid(e, tg, range) { const t = FOE, d = e.dist; FOE = tg; e.dist = hyp(tg.x - e.x, tg.z - e.z); const ok = playerValid(e, range); FOE = t; e.dist = d; return ok; }
+},
 headPos(e, out) { out = out || [0, 0, 0]; out[0] = e.x; out[1] = e.y + e.h + (e.air || 0); out[2] = e.z; return out; },
 render: R,
 benchBuild(n) { if (!R.ok) return -1; const t0 = performance.now(); for (let i = 0; i < (n || 20); i++) buildInstances(); return { ms: (performance.now() - t0) / (n || 20), inst: R.inst, drawn: R.drawn, shadows: nSh }; }
@@ -25556,8 +25645,8 @@ const SD = XX.DB && XX.DB.status;
 for (const k in TYPES) for (const a of TYPES[k].attacks) if (a.status && !(SD && SD[a.status.id])) a.status = null;
 try { initGL(); } catch (err) { R.fail = true; XX.logErr('enemies.initGL', err); }
 }, 'enemiesInit');
-XX.on('respawn', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro && e.state !== 'return') startReturn(e); } });
-XX.on('playerDead', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro) startReturn(e); } });
+XX.on('respawn', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro && e.state !== 'return' && !(NET && NET.fought(e))) startReturn(e); } });
+XX.on('playerDead', () => { for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (e && e.aggro && !(NET && NET.fought(e))) startReturn(e); } });
 
 })()}catch(e){console.error('[XX load] 70-enemies.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'70-enemies.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 70-enemies.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/70-enemies.js
@@ -25986,7 +26075,8 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhMmoCfg.on{display:flex}
 .xh-mmorow{display:flex;gap:5px}
 #xhMmoName,#xhMmoRoom{padding:5px 7px;border-radius:5px;border:1px solid rgba(90,70,40,.38);background:#fffaf0;color:#231e19;font:500 12.5px/1.2 ${SERIF};-webkit-user-select:text;user-select:text}
-#xhMmoName{flex:1;min-width:0}
+#xhMmoName,#xhMmoPw{flex:1;min-width:0}#xhMmoPw{padding:5px 7px;border-radius:5px;border:1px solid rgba(90,70,40,.38);background:#fffaf0;color:#231e19;font:500 12.5px/1.2 ${SERIF};-webkit-user-select:text;user-select:text}
+#xhMmoMsg{font:500 11.5px/1.35 ${SERIF};color:#8c2f1e;max-width:250px}#xhMmoMsg:empty{display:none}
 #xhMmoRoom{max-width:96px}
 #xhMmoCopyRow{display:none;align-items:center;gap:5px;font:500 11.5px/1.2 ${SERIF};color:var(--ink2);cursor:pointer}
 #xhMmoCopyRow.on{display:flex}
@@ -26219,6 +26309,7 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .name{left:50%;top:4.5vh;margin-left:-.62em;font-size:clamp(48px,9.2vh,84px)}
   #xhTitle .sub{left:calc(50% + clamp(48px,9.2vh,84px) * .82);top:7.5vh}
   #xhTitle .menu{left:0;right:0;bottom:9vh;align-items:center}
+  #xhTitle:has(#xhMmoCfg.on) .name{font-size:clamp(28px,5vh,44px)}#xhTitle:has(#xhMmoCfg.on) .sub{display:none}
   .xh-mi{font-size:19px;padding:8px 30px;text-align:center}.xh-mi.first{font-size:22px}.xh-mi::after{left:8px}
   #xhTitle .q{padding:10px 0 0}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
@@ -26814,6 +26905,7 @@ const QM_ITEMS = [
 ['tower', '塔', '修練塔', '', () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
 ['core', '核', '妖核', '', () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
 ['med', '坐', '打坐', 'X', () => XX.press('meditate')],
+['gm', '天', 'GM 管理', '', () => { if (XX.gm && XX.gm.open) XX.gm.open(); }],
 ['mouse', '鼠', '鼠標模式', '', () => XX.press('mouseLook')],
 ['pause', '☰', '暫歇設定', 'Esc', () => openModal('pause')]
 ];
@@ -26843,6 +26935,7 @@ function setQuickMenu(on) {
 const show = !!on && (XX.state === 'play' || XX.state === 'paused');
 clearInterval(qmInfoTimer);
 if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
 if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { } }
 qmEl.classList.toggle('on', show);
 if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
@@ -27306,15 +27399,17 @@ const tEl = h('div', null, '<div class="ink"></div><div class="veil"></div><div 
 '<div class="xh-modes"><button type="button" class="xh-mbtn" data-mode="single">單機修行</button><button type="button" class="xh-mbtn" data-mode="mmog">官方 MMOG</button></div>' +
 '<div id="xhMmoCfg">' +
 '<div class="xh-mmorow"><input id="xhMmoName" placeholder="唯一道號 ID (2~16字)" maxlength="16"><select id="xhMmoRoom"><option value="global">青雲主頻</option><option value="yunmeng">雲夢仙山</option><option value="qingzhou">青州大陸</option></select></div>' +
-'<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 首次入服複製單機存檔</label>' +
+'<div class="xh-mmorow"><input id="xhMmoPw" type="password" autocomplete="off" placeholder="密碼 4 字（未設定過：0000）" maxlength="8"></div>' +
+'<div id="xhMmoMsg"></div>' +
+'<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 新道號：以單機存檔入服</label>' +
 '</div>' +
 '</div>' +
 '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div></div>' +
 '<div class="ft">雲夢仙途・試煉卷</div>', D.body);
 tEl.id = 'xhTitle'; shield(tEl);
-const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl);
-for (const inp of [mmoNameEl, mmoRoomEl]) if (inp) {
-inp.addEventListener('keydown', e => e.stopPropagation());
+const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl), mmoPwEl = $('#xhMmoPw', tEl), mmoMsgEl = $('#xhMmoMsg', tEl);
+for (const inp of [mmoNameEl, mmoRoomEl, mmoPwEl]) if (inp) {
+inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && inp !== mmoRoomEl) guard(() => mmoLogin(false), 'mmoLogin')(); });
 inp.addEventListener('keyup', e => e.stopPropagation());
 }
 mkSeg($('.q', tEl), QN, curQ, setQ);
@@ -27336,16 +27431,16 @@ const hasSave = () => { try { const s = XX.save.get('player', null); if (s && s.
 const rs = XX.save.get('realm', null); if (rs && rs.m && ((rs.m.lv | 0) > 1 || (rs.m.r | 0) > 0 || +rs.m.xp > 0 || rs.i)) return true;
 const hh = XX.save.get('hero', null); if (hh && hh.made === 'creator') return true;
 const t = XX.save.get('town', null); return !!(t && typeof t === 'object' && t.born === 'town' && ((t.main | 0) > 0 || (t.coins | 0) > 0)); } catch (e) { return false; } };
-let camSave = null, started = false;
+let camSave = null, started = false, mmoBusy = false;
 function syncTitleMode() {
 const mode = (XX.save && XX.save.mode) || 'single';
 tEl.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('act', b.dataset.mode === mode));
 if (mmoCfgEl) mmoCfgEl.classList.toggle('on', mode === 'mmog');
-const canCopy = !!(mode === 'mmog' && XX.save && XX.save.hasSingleSave && XX.save.hasSingleSave() && (!XX.save.hasMmoSave || !XX.save.hasMmoSave()));
-if (mmoCopyRowEl) mmoCopyRowEl.classList.toggle('on', canCopy);
-const bn = $('[data-a=new]', tEl);
-if (bn && !hasSave()) {
-bn.textContent = (canCopy && mmoCopyEl && mmoCopyEl.checked) ? '複製單機並入服' : '開始修行';
+if (mmoCopyRowEl) mmoCopyRowEl.classList.toggle('on', !!(mode === 'mmog' && XX.save && XX.save.hasSingleSave && XX.save.hasSingleSave()));
+if (mode === 'mmog') {
+const bc = $('[data-a=cont]', tEl), bn = $('[data-a=new]', tEl);
+bc.style.display = ''; bc.classList.add('first'); bn.classList.remove('first'); bc.textContent = mmoBusy ? '登入中…' : '登入仙途'; bn.textContent = '重入仙途';
+bn.style.display = hasSave() ? '' : 'none';
 }
 try {
 if (mode === 'mmog' && XX.mp && XX.mp.state) {
@@ -27359,29 +27454,18 @@ if (mmoCopyEl) mmoCopyEl.addEventListener('change', syncTitleMode);
 function showTitle() {
 const sv = hasSave(), bc = $('[data-a=cont]', tEl), bn = $('[data-a=new]', tEl);
 bc.style.display = sv ? '' : 'none'; bc.classList.toggle('first', sv); bn.classList.toggle('first', !sv);
-bn.textContent = sv ? '重入仙途' : '開始修行';
+bn.textContent = sv ? '重入仙途' : '開始修行'; bn.style.display = ''; bc.textContent = '繼續修行';
 syncTitleMode();
 tEl.classList.add('on'); syncSegs();
 }
 function doStart(isNew, opt) {
 const o = opt || {};
 const mode = (XX.save && XX.save.mode) || 'single';
-let mmoName = '', mmoRoom = 'global';
 if (mode === 'mmog') {
-mmoName = String(o.mmoName != null ? o.mmoName : ((mmoNameEl && mmoNameEl.value) || (XX.mp && XX.mp.state && XX.mp.state().name) || '')).trim();
-mmoRoom = String(o.mmoRoom != null ? o.mmoRoom : ((mmoRoomEl && mmoRoomEl.value) || 'global')).trim() || 'global';
-const wantCopy = o.copyFromSingle != null ? !!o.copyFromSingle : !!(mmoCopyEl && mmoCopyEl.checked && mmoCopyRowEl && mmoCopyRowEl.classList.contains('on'));
-const valid = XX.mp && XX.mp.normName ? XX.mp.normName(mmoName) : (mmoName.length >= 2);
-if (!valid && !o.allowOfflineMmo) {
-toast('請輸入 2～16 字唯一道號（不可含空白或特殊符號）');
-try { if (mmoNameEl) mmoNameEl.focus(); } catch (e) { }
-return;
-}
-if (!isNew && wantCopy && XX.save && XX.save.setMode) {
-XX.save.setMode('mmog', { copyFromSingle: true });
-}
+if (!(XX.mp && XX.mp.entered && XX.mp.entered()) && !o.allowOfflineMmo) { toast('請先輸入道號與密碼登入。'); return; }
 } else {
 try { if (XX.mp && XX.mp.disconnect) XX.mp.disconnect(true); } catch (e) { }
+if (XX.save.stale && !o.noReload) { XX.save.planReload({ mode: 'single', act: isNew ? 'new' : 'cont', opt: isNew ? { skip: !!o.skip, hero: o.hero || null } : null }); return; }
 }
 if (isNew) { try { if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }
 let tb = null; try { const t = XX.townLife; if (t && t.begin) tb = t.begin(!!isNew, o) || null; } catch (e) { XX.logErr('hud.townBegin', e); }
@@ -27396,10 +27480,8 @@ try { XX.cam && XX.cam.snap && XX.cam.snap(); } catch (e) { }
 if (!isNew && !started) { try { const ps = XX.save.get('pos', null); if (ps && isFinite(ps.x) && isFinite(ps.z) && XX.teleport) { XX.teleport(ps.x, ps.z, ps.yaw || 0, isFinite(ps.y) ? ps.y : undefined); S.cam.yaw = ps.cy != null ? ps.cy : (ps.yaw || 0); XX.cam && XX.cam.snap && XX.cam.snap(); } } catch (e) { XX.logErr('hud.resumePos', e); } }
 if (!isNew && tb && tb.teleport) { let ps = null; try { ps = XX.save.get('pos', null); } catch (e) { ps = null; } if (!(ps && isFinite(ps.x))) { try { XX.respawn(); S.cam.yaw = sp.yaw || 0; XX.cam && XX.cam.snap && XX.cam.snap(); } catch (e) { XX.logErr('hud.respawn', e); } } }
 if (isNew) { try { XX.save.set('pos', null); } catch (e) { } }
-started = true; hint.next = performance.now() + 2500;
-if (mode === 'mmog' && mmoName && XX.mp && XX.mp.connect && !o.skipMmoConnect) {
-setTimeout(() => { try { XX.mp.connect({ name: mmoName, room: mmoRoom, skipLoadSave: !!isNew }); } catch (e) { XX.logErr('hud.mmoConnect', e); } }, 150);
-}
+started = true; XX.save.used = true; hint.next = performance.now() + 2500;
+if (mode === 'mmog' && XX.mp && XX.mp.goOnline) setTimeout(() => { try { XX.mp.goOnline(); } catch (e) { XX.logErr('hud.mmoConnect', e); } }, 150);
 setTimeout(guard(() => { if (XX.state !== 'play') return; if (tb && tb.banner) { lastZone = (XX.zone && XX.zone.name) || lastZone; banner(tb.banner[0], tb.banner[1]); return; } const z = XX.zone; if (z) zoneBanner(z); }, 'startBanner'), 900);
 }
 const ngEl = panel('xhNewG', '<div class="xh-ph" style="padding:0 0 6px"><div class="ttl"><span class="xh-seal">始</span>新的修行</div></div><div class="xh-hr"></div>' +
@@ -27412,22 +27494,62 @@ const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return
 closeOver(); if (XX.state !== 'title') return;
 if (a === 'prologue' || a === 'skip') { const skip = a === 'skip'; if (XX.creator && XX.creator.open) XX.creator.open({ mode: 'new', skip }, hero => doStart(true, { skip, hero }), () => openOver('newg')); else doStart(true, { skip }); }
 }, 'newGame'));
+function mmoMsg(t) { if (mmoMsgEl) mmoMsgEl.textContent = t || ''; }
+async function mmoLogin(isNew) {
+if (mmoBusy || XX.state !== 'title' || !XX.mp || !XX.mp.enter) return;
+const name = String((mmoNameEl && mmoNameEl.value) || '').trim();
+if (!XX.mp.normName(name)) { mmoMsg('請輸入 2～16 字道號（不可含空白或特殊符號）'); try { mmoNameEl.focus(); } catch (e) { } return; }
+mmoBusy = true; mmoMsg(''); syncTitleMode();
+let r = null;
+try { r = await XX.mp.enter({ name, room: (mmoRoomEl && mmoRoomEl.value) || 'global', password: (mmoPwEl && mmoPwEl.value) || '', copy: !!(mmoCopyEl && mmoCopyEl.checked) }); }
+catch (e) { XX.logErr('hud.mmoLogin', e); r = { ok: false, message: '登入時發生錯誤' }; }
+mmoBusy = false; syncTitleMode();
+if (!r.ok) {
+mmoMsg(r.message || '登入失敗');
+if (r.offline) confirmBox('連不上伺服器。要先離線遊玩本機的存檔嗎？連線恢復後會自動上線。', '離線遊玩', () => setTimeout(guard(() => doStart(false, { allowOfflineMmo: true }), 'mmoOffline'), 0));
+else if (mmoPwEl && /password/.test(r.error || '')) { try { mmoPwEl.focus(); mmoPwEl.select(); } catch (e) { } }
+return;
+}
+if (r.conflict) {
+const pick = await new Promise(res => {
+mmoMsg('這台電腦有「' + name + '」更新前的存檔（' + r.conflict.local + '），雲端是（' + r.conflict.cloud + '）。要用哪一份？');
+const row = D.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-top:5px';
+for (const [k, t] of [['local', '用本機'], ['cloud', '用雲端']]) { const b = D.createElement('button'); b.type = 'button'; b.className = 'xh-btn'; b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); res(k); }); row.appendChild(b); }
+mmoMsgEl.appendChild(row);
+});
+mmoMsg(''); r = r.finish(pick);
+}
+const go = act => { if (r.reload) XX.save.planReload({ mode: 'mmog', act, sess: XX.mp.session() }); else if (act === 'new') newGame(); else doStart(false); };
+if (r.src === 'none') go('new');
+else if (isNew) confirmBox('重入仙途將捨棄「' + name + '」現有的修為、功法與靈石（雲端存檔也會被新角色取代）。確定從頭修行？', '從頭修行', () => setTimeout(guard(() => { XX.save.wipeMmog(); r.reload = true; go('new'); }, 'mmoNew'), 0));
+else go('cont');
+}
+function runPlan() {
+const p = XX.save && XX.save.takePlan ? XX.save.takePlan() : null; if (!p || !p.act) return;
+if ((XX.save.mode === 'mmog') !== (p.mode === 'mmog')) return;
+const go = guard(() => {
+if (XX.state !== 'title') return;
+if (p.mode === 'mmog' && !(XX.mp && XX.mp.resume && XX.mp.resume(p.sess))) return;
+syncTitleMode();
+if (p.act === 'cont') doStart(false); else if (p.opt) doStart(true, Object.assign({ noReload: true }, p.opt)); else newGame();
+}, 'runPlan');
+XX.onReady(() => setTimeout(go, 60), 'hudPlan');
+}
 function newGame() { if (XX.townLife && XX.townLife.begin && XX.world && XX.world.town) openOver('newg'); else doStart(true); }
 tEl.addEventListener('click', guard(e => {
 const mb = e.target.closest ? e.target.closest('[data-mode]') : null;
 if (mb && XX.state === 'title') {
 if (XX.save && XX.save.setMode) XX.save.setMode(mb.dataset.mode);
-showTitle();
+mmoMsg(''); showTitle();
 return;
 }
 const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b || XX.state !== 'title') return;
 const a = b.dataset.a;
 if (SET.fullscreen && (a === 'cont' || a === 'new')) goFs();
-if (a === 'cont') doStart(false);
+if ((a === 'cont' || a === 'new') && XX.save && XX.save.mode === 'mmog') mmoLogin(a === 'new');
+else if (a === 'cont') doStart(false);
 else if (a === 'new') {
-const wantCopy = !!(XX.save && XX.save.mode === 'mmog' && !hasSave() && mmoCopyEl && mmoCopyEl.checked && mmoCopyRowEl && mmoCopyRowEl.classList.contains('on'));
-if (wantCopy) doStart(false, { copyFromSingle: true });
-else if (hasSave()) confirmBox('重入仙途將捨棄現有的修為、功法與靈石。確定從頭修行？', '從頭修行', () => setTimeout(guard(newGame, 'newGame'), 0));
+if (hasSave()) confirmBox('重入仙途將捨棄現有的修為、功法與靈石。確定從頭修行？', '從頭修行', () => setTimeout(guard(newGame, 'newGame'), 0));
 else newGame();
 }
 else if (a === 'help') openOver('help');
@@ -28093,7 +28215,7 @@ if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu
 XX.hud = { prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
-if (XX.state === 'title') showTitle();
+if (XX.state === 'title') { showTitle(); runPlan(); }
 
 })()}catch(e){console.error('[XX load] 80-hud.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'80-hud.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 80-hud.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/80-hud.js
@@ -35441,8 +35563,12 @@ sendT: 0,
 saveT: 0,
 pingT: 0,
 manualClose: false,
-lastErr: ''
+lastErr: '',
+gm: false, defaultPw: false, gmQueue: [],
+session: false,
+retry: 0, retryT: 0, posAt: 0, lastPos: '', saving: null
 };
+const B = () => S.player;
 function normName(raw) {
 if (typeof raw !== 'string') return '';
 const clean = raw.normalize('NFKC').trim();
@@ -35482,16 +35608,20 @@ map[id] = tok;
 localStorage.setItem(LS_TOK, JSON.stringify(map));
 } catch (e) { }
 }
-function localMeta() {
-const P = XX.player || {};
-let realm = P.realm || '凡人境', lv = P.lv | 0 || 1;
-try {
-if (XX.realm && XX.realm.ready && XX.realm.label) {
-const l = XX.realm.label();
-if (l && l.realm) realm = l.realm;
-if (l && l.lv) lv = l.lv;
+const WPN = { sword: 'sword', sabre: 'sabre', fist: 'fists', spear: 'spear' };
+const HUES = ['white', 'lilac', 'teal', 'blue', 'jade', 'pink', 'indigo', 'cyan', 'red', 'green', 'ochre', 'black'];
+function localLook() {
+let g = 'woman', w = 'sword', h = 0;
+try { const d = XX.hero && XX.hero.data; if (d && d.rpg && d.rpg.addr === 'm') g = 'man'; } catch (e) { }
+try { w = WPN[XX.realm.weaponType()] || 'sword'; } catch (e) { }
+for (const c of MP.id) h = (h * 31 + c.codePointAt(0)) >>> 0;
+return g + ',young,' + HUES[h % HUES.length] + ',topknot,' + w;
 }
-} catch (e) { }
+function space() { try { if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; } catch (e) { } return ''; }
+const busyNow = () => (document.hidden || (XX.state !== 'play' && XX.state !== 'dead')) ? 1 : 0;
+function localMeta() {
+const P = XX.player || {}, W = B(), sp = Math.hypot(W.vx || 0, W.vz || 0);
+const realm = P.realm || '凡人境', lv = P.rlv | 0 || P.lv | 0 || 1;
 let sect = '', el = '', weapon = '', robe = '', partyId = '';
 try {
 const s2 = XX.ch2World && XX.ch2World.state;
@@ -35510,18 +35640,12 @@ try {
 if (XX.social && XX.social.party) partyId = XX.social.party().id || '';
 } catch (e) { }
 return {
-x: +(P.x || 0).toFixed(2),
-y: +(P.y || 0).toFixed(2),
-z: +(P.z || 0).toFixed(2),
-yaw: +(P.yaw || 0).toFixed(3),
-air: +(P.air || 0).toFixed(2),
-mv: +(P.speed || 0).toFixed(2),
-state: P.dead ? 'dead' : (P.fly ? 'fly' : (P.speed > 0.2 ? 'move' : 'idle')),
-realm,
-lv,
-hp: Math.max(0, Math.round(P.hp || 0)),
-hpMax: Math.max(1, Math.round(P.hpMax || 100)),
-sect, el, weapon, robe, partyId
+x: +(W.x || 0).toFixed(2), y: +(W.y || 0).toFixed(2), z: +(W.z || 0).toFixed(2), yaw: +(W.yaw || 0).toFixed(3),
+air: W.air ? 1 : 0, mv: +sp.toFixed(2),
+state: P.dead ? 'dead' : W.fly ? 'fly' : sp > .3 ? 'move' : 'idle',
+realm, lv,
+hp: Math.max(0, Math.round(P.hp || 0)), hpMax: Math.max(1, Math.round(P.hpMax || 100)),
+sect, el, weapon, robe, partyId, sp: space(), look: localLook(), busy: busyNow()
 };
 }
 let tagLayer = null;
@@ -35543,6 +35667,14 @@ tagLayer.id = 'xxMpTags';
 document.body.appendChild(tagLayer);
 return tagLayer;
 }
+const LAG = 150;
+function pushPos(pr, x, y, z, yaw) {
+const t = performance.now(), b = pr.buf, l = b[b.length - 1];
+if (!l || Math.hypot(x - l.x, y - l.y, z - l.z) > 18) { b.length = 0; pr.x = x; pr.y = y; pr.z = z; pr.yaw = yaw; pr.vx = pr.vz = 0; }
+else if (t - l.t > 260) b.push({ t: t - 110, x: l.x, y: l.y, z: l.z, yaw: l.yaw });
+b.push({ t, x, y, z, yaw });
+if (b.length > 12) b.splice(0, b.length - 12);
+}
 function addOrUpdatePeer(data) {
 if (!data || !data.id || data.id === MP.id) return null;
 let pr = MP.peers.get(data.id);
@@ -35553,7 +35685,7 @@ if (ES && ES.figure && Array.isArray(ES.figures)) {
 fig = ES.figure({
 T: { model: 'human', hover: 0, far: 160 },
 x: +data.x || 0, y: +data.y || 0, z: +data.z || 0,
-yaw: +data.yaw || 0, r: 0.45, h: 1.75, frozen: false, glow: 0.35
+yaw: +data.yaw || 0, r: 0.45, h: 1.75, frozen: false, glow: 0.35, look: data.look || 'woman,young,white,topknot,sword'
 });
 ES.figures.push(fig);
 }
@@ -35575,8 +35707,8 @@ pr = {
 id: data.id,
 name: data.name || data.id,
 x: +data.x || 0, y: +data.y || 0, z: +data.z || 0, yaw: +data.yaw || 0,
-tx: +data.x || 0, ty: +data.y || 0, tz: +data.z || 0, tyaw: +data.yaw || 0,
-air: +data.air || 0, mv: +data.mv || 0,
+vx: 0, vz: 0, buf: [], seen: performance.now(), placed: false, act: null, bladeT: 0,
+mv: +data.mv || 0, sp: data.sp || '', busy: +data.busy || 0, look: data.look || '',
 state: data.state || 'idle',
 realm: data.realm || '凡人境',
 lv: +data.lv || 1,
@@ -35588,11 +35720,11 @@ fig, tag
 MP.peers.set(data.id, pr);
 } else {
 if (data.name) pr.name = data.name;
-if (Number.isFinite(+data.x)) pr.tx = +data.x;
-if (Number.isFinite(+data.y)) pr.ty = +data.y;
-if (Number.isFinite(+data.z)) pr.tz = +data.z;
-if (Number.isFinite(+data.yaw)) pr.tyaw = +data.yaw;
-if (Number.isFinite(+data.air)) pr.air = +data.air;
+pr.seen = performance.now(); pr.placed = true;
+if (Number.isFinite(+data.x) && Number.isFinite(+data.z)) pushPos(pr, +data.x, +data.y || 0, +data.z, +data.yaw || 0);
+if (typeof data.sp === 'string') pr.sp = data.sp;
+pr.busy = +data.busy || 0;
+if (data.look && data.look !== pr.look) { pr.look = data.look; if (pr.fig) { pr.fig.look = data.look; pr.fig.lk = null; } }
 if (Number.isFinite(+data.mv)) pr.mv = +data.mv;
 if (data.state) pr.state = data.state;
 if (data.realm) pr.realm = data.realm;
@@ -35621,40 +35753,93 @@ function clearPeers() {
 for (const id of [...MP.peers.keys()]) removePeer(id);
 }
 const PRJ = { x: 0, y: 0, w: 0, on: false };
+const samePlace = pr => pr.placed && pr.sp === space();
 function stepPeers(dt) {
-const k = Math.min(1, dt * 10);
-const inPlay = XX.state === 'play';
+const inPlay = XX.state === 'play' || XX.state === 'dead', t = performance.now() - LAG, w = B();
 for (const pr of MP.peers.values()) {
-pr.x += (pr.tx - pr.x) * k;
-pr.y += (pr.ty - pr.y) * k;
-pr.z += (pr.tz - pr.z) * k;
-let dy = pr.tyaw - pr.yaw;
-while (dy > Math.PI) dy -= Math.PI * 2;
-while (dy < -Math.PI) dy += Math.PI * 2;
-pr.yaw += dy * k;
-if (pr.fig) {
-pr.fig.x = pr.x;
-pr.fig.y = pr.y;
-pr.fig.z = pr.z;
-pr.fig.yaw = pr.yaw;
-pr.fig.air = pr.air;
-pr.fig.mv = pr.mv;
-pr.fig.hide = !inPlay || pr.state === 'dead';
+const b = pr.buf, ox = pr.x, oz = pr.z;
+while (b.length > 2 && b[1].t <= t) b.shift();
+if (b.length) {
+const p = b[0], q = b[1] || p, f = q.t > p.t ? Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))) : 1;
+pr.x = p.x + (q.x - p.x) * f; pr.y = p.y + (q.y - p.y) * f; pr.z = p.z + (q.z - p.z) * f;
+let dy = q.yaw - p.yaw; dy -= Math.PI * 2 * Math.round(dy / (Math.PI * 2));
+pr.yaw = p.yaw + dy * f;
+}
+const dead = pr.state === 'dead', step = Math.hypot(pr.x - ox, pr.z - oz), sp = dt > 0 ? step / dt : 0;
+if (dt > 0 && sp < 60) { const k = Math.min(1, dt * 8); pr.vx += ((pr.x - ox) / dt - pr.vx) * k; pr.vz += ((pr.z - oz) / dt - pr.vz) * k; }
+pr.dead = dead || !!pr.busy || performance.now() - pr.seen > 6000;
+const show = inPlay && samePlace(pr), far = Math.hypot(pr.x - w.x, pr.z - w.z);
+const f = pr.fig;
+if (f) {
+f.x = pr.x; f.y = pr.y; f.z = pr.z; f.yaw = pr.yaw; f.air = 0;
+const run = pr.state === 'fly' ? 0 : Math.min(1.1, sp / 3.2);
+f.mv += (run - f.mv) * Math.min(1, dt * 10); f.ph += Math.min(step, 2) * 2.4;
+f.fl = Math.max(0, f.fl - dt * 4); f.pose = dead ? 'kneel' : pr.state === 'fly' ? 'guard' : ''; f.slump = dead ? .5 : 0;
+f.hide = !show;
+if (show && far < 90) actStep(pr, f, dt);
+if (show && far < 90 && pr.state === 'fly' && !dead && (pr.bladeT -= dt) <= 0) {
+pr.bladeT = .22;
+try { XX.fx.blade({ x: pr.x, y: pr.y - .05, z: pr.z, dx: Math.sin(pr.yaw), dy: 0, dz: Math.cos(pr.yaw), r: 1.2, dur: .32, a: .8, element: 'metal' }); } catch (e) { }
+}
 }
 if (pr.tag) {
-if (!inPlay || !XX.project) { pr.tag.style.display = 'none'; continue; }
-XX.project(pr.x, pr.y + pr.air + 2.25, pr.z, PRJ);
-if (!PRJ.on || PRJ.w > 95) { pr.tag.style.display = 'none'; continue; }
-pr.tag.style.display = 'block';
+let on = show && !!XX.project;
+if (on) { XX.project(pr.x, pr.y + 2.15, pr.z, PRJ); on = PRJ.on && PRJ.w < 95; }
+pr.tag.style.display = on ? 'block' : 'none';
+if (!on) continue;
 pr.tag.style.left = PRJ.x + 'px';
 pr.tag.style.top = PRJ.y + 'px';
+const sub = pr.realm + ' ' + pr.lv + ' 級' + (dead ? '・重傷' : pr.busy ? '・暫離' : ''), pct = Math.max(0, Math.min(100, Math.round((pr.hp / Math.max(1, pr.hpMax)) * 100)));
+const key = pr.name + '|' + sub + '|' + pct;
+if (pr.tagKey !== key) {
+pr.tagKey = key;
 pr.tag.querySelector('.mp-nm').textContent = pr.name;
-pr.tag.querySelector('.mp-sub').textContent = pr.realm + ' Lv.' + pr.lv;
-const pct = Math.max(0, Math.min(100, Math.round((pr.hp / Math.max(1, pr.hpMax)) * 100)));
+pr.tag.querySelector('.mp-sub').textContent = sub;
 pr.tag.querySelector('.mp-hpf').style.width = pct + '%';
 }
 }
 }
+}
+function actStep(pr, f, dt) {
+if (f.state === 'windup' && (f.stT += dt) >= f.windDur) { f.state = 'strike'; f.stT = 0; if (pr.act) { const a = pr.act; pr.act = null; try { a(); } catch (e) { XX.logErr('mp.act', e); } } }
+else if (f.state === 'strike' && (f.stT += dt) >= f.actDur) { f.state = 'recover'; f.stT = 0; }
+else if (f.state === 'recover' && (f.stT += dt) >= f.recDur) { f.state = 'idle'; f.stT = 0; f.cur = null; }
+}
+function pose(pr, anim, wind, act, rec, fire) {
+const f = pr.fig; if (!f) return;
+if (pr.act) { try { pr.act(); } catch (e) { } }
+f.cur = { anim }; f.state = 'windup'; f.stT = 0; f.windDur = Math.max(.02, wind); f.actDur = act; f.recDur = rec; pr.act = fire || null;
+}
+function peerFx(m) {
+const pr = MP.peers.get(m.id), F = XX.fx; if (!pr || !F || !samePlace(pr) || XX.state !== 'play') return;
+if (Math.hypot(pr.x - B().x, pr.z - B().z) > 90) return;
+const yaw = +m.yaw || pr.yaw;
+if (m.kind === 'swing') {
+pose(pr, 'slash', .08, .16, .22, () => F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: 2.7, angle: 125, tilt: (m.c % 2 ? -.35 : .35), element: pr.el || 'metal', dur: .28, a: .9 }));
+} else if (m.kind === 'skill') {
+const sk = XX.DB && XX.DB.skill(m.sk); if (!sk) return;
+const el = sk.element, sh = sk.shape, pa = sk.params || {}, R = Math.min(9, pa.radius || pa.r || 3), dx = m.tx - pr.x, dz = m.tz - pr.z, far = Math.hypot(dx, dz) < 40;
+const tx = far ? m.tx : pr.x + Math.sin(yaw) * 8, tz = far ? m.tz : pr.z + Math.cos(yaw) * 8, ty = XX.groundY(tx, tz, pr.y + 4);
+try { XX.ui.floatText(pr.x, pr.y + 2.5, pr.z, sk.name, '#d8ecff', .9); } catch (e) { }
+if (m.ct > .25) F.circle({ x: pr.x, y: pr.y + .06, z: pr.z, r: 1.5, element: el, dur: +m.ct + .2, a: .8 });
+pose(pr, sk.slot === 'melee' ? (sh === 'dash_strike' ? 'dash' : 'slash') : 'cast', Math.min(3, +m.ct || .05), .22, .3, () => {
+const y = pr.y + 1.25;
+if (sh === 'self_aura' || sk.slot === 'buff') { F.ring({ x: pr.x, y: pr.y + .1, z: pr.z, r: 2.4, element: el, dur: .7 }); F.pillar({ x: pr.x, y: pr.y, z: pr.z, r: .9, taper: .6, h: 5, style: 1, element: el, dur: .9, a: .6 }); }
+else if (sh === 'arc_cone') F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: Math.min(8, sk.range || 3.5), angle: pa.angle || 120, element: el, dur: .35 });
+else if (sh === 'circle_aoe' || sh === 'ground_zone' || sh === 'ring') {
+const near = sk.slot === 'melee' || sh === 'ring', cx = near ? pr.x : tx, cz = near ? pr.z : tz, cy = near ? pr.y : ty;
+F.circle({ x: cx, y: cy + .06, z: cz, r: R, element: el, dur: .9, a: .9 }); F.burst(cx, cy + .5, cz, R, el, 1);
+} else if (sh === 'dash_strike') { F.beam({ x0: pr.x, y0: y, z0: pr.z, x1: tx, y1: ty + 1.1, z1: tz, w: .9, element: el, dur: .3 }); F.arc({ x: tx, y: ty + 1, z: tz, yaw, r: 3, angle: 140, element: el, dur: .3 }); }
+else {
+const n = sh === 'multi_projectile' ? Math.min(5, pa.count || 3) : 1, d = Math.hypot(tx - pr.x, tz - pr.z) || 8, a0 = Math.atan2(tx - pr.x, tz - pr.z);
+for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (n > 1 ? .16 : 0); F.beam({ x0: pr.x, y0: y, z0: pr.z, x1: pr.x + Math.sin(a) * d, y1: ty + 1, z1: pr.z + Math.cos(a) * d, w: sh === 'line_pierce' ? 1.1 : .5, element: el, dur: .32, delay: i * .04 }); }
+F.hitFlash(tx, ty + 1, tz, el, .9);
+}
+});
+} else if (m.kind === 'dodge') F.ring({ x: pr.x, y: pr.y + .15, z: pr.z, r: 1.3, element: 'wind', dur: .3, a: .7 });
+else if (m.kind === 'hurt' && pr.fig) { pr.fig.hitT = XX.time; pr.fig.fl = .5; }
+}
+function sendFx(o) { const w = B(); sendRaw(Object.assign({ t: 'fx', x: w.x, y: w.y, z: w.z, yaw: +w.yaw.toFixed(2) }, o)); }
 function setStatus(s, err) {
 MP.status = s;
 MP.lastErr = err || '';
@@ -35668,185 +35853,187 @@ if (MP.chat.length > 40) MP.chat.shift();
 if (panelOpen) renderChat();
 XX.emit('mpChat', entry);
 }
-async function uploadSave(quiet) {
-if (!MP.url || !MP.id || !MP.token) {
-if (!quiet) toast('尚未連線至雲端伺服器。');
-return { ok: false, reason: 'offline' };
+const ownsSave = () => !!(XX.save && XX.save.mode === 'mmog' && XX.save.owner() === MP.id && !XX.save.frozen);
+function uploadSave(quiet, last) {
+if (!MP.url || !MP.id || !MP.token || !ownsSave()) {
+if (!quiet) toast('尚未登入官方 MMOG，無法上傳雲端存檔。');
+return Promise.resolve({ ok: false, reason: 'offline' });
 }
+const run = async () => {
 try {
-const saveData = (XX.save && XX.save.data) ? XX.save.data : {};
-const m = localMeta();
-const res = await fetch(MP.url + '/api/save', {
-method: 'PUT',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ name: MP.id, token: MP.token, saveData, meta: m })
-});
+try { XX.combat.save(); XX.realm.save(true); } catch (e) { }
+const body = JSON.stringify({ name: MP.id, token: MP.token, saveData: XX.save.data, meta: localMeta() });
+const res = await fetch(MP.url + '/api/save', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!last && new Blob([body]).size < 60000 });
 const d = await res.json();
-if (!d.ok) {
-if (!quiet) toast('雲端存檔失敗：' + (d.error || res.status));
-return d;
-}
+if (!d.ok) { if (!quiet) toast('雲端存檔失敗：' + (d.error === 'unauthorized' ? '此道號已在其他裝置登入' : d.error || res.status)); return d; }
 if (!quiet) toast('已將存檔同步至雲端（ID：' + MP.name + '）');
 return d;
 } catch (e) {
 if (!quiet) toast('雲端存檔連線失敗');
 return { ok: false, reason: 'network' };
 }
+};
+if (last) return run();
+return MP.saving = (MP.saving || Promise.resolve()).then(run, run);
 }
-function reloadAllModules() {
-try { XX.realm && XX.realm.load && XX.realm.load(); } catch (e) { }
-try { XX.combat && XX.combat.load && XX.combat.load(); } catch (e) { }
-try { XX.townLife && XX.townLife.load && XX.townLife.load(); } catch (e) { }
-try { XX.worldGather && XX.worldGather.load && XX.worldGather.load(); } catch (e) { }
-try { XX.craft && XX.craft.load && XX.craft.load(); } catch (e) { }
-try { XX.ch1 && XX.ch1.load && XX.ch1.load(); } catch (e) { }
-try { XX.ch2World && XX.ch2World.load && XX.ch2World.load(); } catch (e) { }
-try { XX.farm && XX.farm.load && XX.farm.load(); } catch (e) { }
-try { XX.aura && XX.aura.load && XX.aura.load(); } catch (e) { }
-try { XX.social && XX.social.load && XX.social.load(); } catch (e) { }
+async function api(path, body) {
+const res = await fetch(MP.url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+return res.json();
 }
-async function downloadSave() {
-if (!MP.url || !MP.id || !MP.token) return { ok: false, reason: 'offline' };
-try {
-const res = await fetch(MP.url + '/api/save?name=' + encodeURIComponent(MP.id) + '&token=' + encodeURIComponent(MP.token));
-const d = await res.json();
-if (d.ok && d.saveData && typeof d.saveData === 'object' && XX.save) {
-Object.assign(XX.save.data, d.saveData);
-XX.save.flush && XX.save.flush();
-reloadAllModules();
-toast('已載入道號「' + d.displayName + '」的雲端存檔！');
-}
-return d;
-} catch (e) {
-return { ok: false, reason: 'network' };
-}
-}
-async function connect(opts) {
-const o = opts || {};
-const baseUrl = normBaseUrl(o.url != null ? o.url : MP.url);
-const rawName = String(o.name != null ? o.name : MP.name).trim();
-const room = String(o.room != null ? o.room : MP.room).trim() || 'global';
-const id = normName(rawName);
-if (!baseUrl) { toast('請填入 Cloudflare Worker 網址'); setStatus('error', '缺少伺服器網址'); return { ok: false, error: 'missing_url' }; }
-if (!id) { toast('道號需 2～16 字，不可含空白或特殊符號'); setStatus('error', '道號格式不符'); return { ok: false, error: 'invalid_name' }; }
+async function enter(o) {
+o = o || {};
+const rawName = String(o.name != null ? o.name : MP.name).trim(), id = normName(rawName);
+const url = normBaseUrl(o.url != null ? o.url : MP.url), room = String(o.room || MP.room || 'global').trim() || 'global';
+const bad = (error, message, more) => { setStatus('error', message); return Object.assign({ ok: false, error, message }, more); };
+if (!url) return bad('missing_url', '缺少伺服器網址');
+if (!id) return bad('invalid_name', '道號需 2～16 字，不可含空白或特殊符號');
+if (o.password && [...String(o.password).normalize('NFC')].length !== 4) return bad('invalid_password', '密碼必須剛好 4 個字元');
+if (MP.session && XX.save.used) await uploadSave(true);
+const last = normName(MP.name), legacy = last && getTokenFor(last) ? last : '';
 disconnect(true);
-MP.url = baseUrl;
-MP.name = rawName;
-MP.id = id;
-MP.room = room;
-MP.manualClose = false;
-saveCfg();
+MP.url = url; MP.name = rawName; MP.id = id; MP.room = room; MP.token = '';
 setStatus('connecting', '');
-try {
-const savedTok = getTokenFor(id);
-const loginRes = await fetch(baseUrl + '/api/login', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ name: rawName, token: savedTok, room })
-});
-const login = await loginRes.json();
-if (!login.ok) {
-const em = login.message || (login.error === 'name_taken' ? '此道號已被註冊' : '登入失敗');
-toast(em);
-setStatus('error', em);
-return login;
+let d = null;
+try { d = await api('/api/login', { name: rawName, password: o.password || '', token: getTokenFor(id), room }); }
+catch (e) { return bad('network', '無法連線至伺服器', { offline: XX.save.owner() === id && XX.save.hasMmoSave() }); }
+if (!d || !d.ok) return bad((d && d.error) || 'login', (d && d.message) || '登入失敗');
+accept(d);
+saveCfg();
+setStatus('offline', '');
+const finish = prefer => Object.assign({ ok: true, id: MP.id, name: MP.name, isNew: !!d.isNew },
+XX.save.adoptMmog(MP.id, { same: d.sameDevice || prefer === 'local', cloud: d.saveData, copy: o.copy, legacy }));
+const old = !d.sameDevice && legacy === MP.id && !XX.save.owner() && XX.save.peekMmog();
+if (old && XX.save.isSave(old) && XX.save.isSave(d.saveData)) return { ok: true, conflict: { local: brief(old), cloud: brief(d.saveData) }, finish };
+return finish();
 }
-MP.token = login.token;
-MP.id = login.id;
-MP.name = login.displayName || rawName;
+function brief(s) {
+const R = XX.DB && XX.DB.realm2, m = s.realm && s.realm.m, i = s.realm && s.realm.i, t = i && R[i.r] ? i : m;
+return t && R && R[t.r] ? R[t.r].name + ' ' + (t.lv | 0) + ' 級' : '等級 ' + ((s.player && s.player.lv) | 0 || 1);
+}
+function accept(d) {
+MP.token = d.token; MP.id = d.id; MP.name = d.displayName || MP.name; MP.session = true;
+MP.gm = !!d.gm; MP.defaultPw = !!d.defaultPw; MP.gmQueue = MP.gmQueue.concat(d.gmQueue || []);
 setTokenFor(MP.id, MP.token);
 if (XX.player) XX.player.name = MP.name;
-if (login.saveData && typeof login.saveData === 'object' && XX.save && !o.skipLoadSave) {
-Object.assign(XX.save.data, login.saveData);
-XX.save.flush && XX.save.flush();
-reloadAllModules();
-toast('歡迎歸來，' + MP.name + '（已同步雲端存檔）');
-} else if (login.isNew) {
-toast('已註冊唯一道號 ID：「' + MP.name + '」');
-uploadSave(true);
 }
-const wsBase = baseUrl.replace(/^http/i, 'ws');
-const wsUrl = wsBase + '/ws?name=' + encodeURIComponent(MP.id) + '&token=' + encodeURIComponent(MP.token) + '&room=' + encodeURIComponent(MP.room);
-const ws = new WebSocket(wsUrl);
-MP.ws = ws;
+const session = () => ({ id: MP.id, name: MP.name, room: MP.room, gm: MP.gm, defaultPw: MP.defaultPw, gmQueue: MP.gmQueue });
+function resume(s) {
+if (!s || !s.id || XX.save.owner() !== s.id || !getTokenFor(s.id)) return false;
+MP.room = s.room || MP.room; accept({ token: getTokenFor(s.id), id: s.id, displayName: s.name, gm: s.gm, defaultPw: s.defaultPw, gmQueue: s.gmQueue });
+return true;
+}
+async function goOnline(again) {
+if (XX.save.mode !== 'mmog' || XX.save.frozen) return false;
+MP.id = MP.id || normName(MP.name);
+if (MP.ws) return true;
+MP.manualClose = false;
+setStatus('connecting', '');
+if (again || !MP.session) {
+let d = null;
+try { d = await api('/api/login', { name: MP.id, token: getTokenFor(MP.id), room: MP.room, resume: true }); } catch (e) { return later(); }
+if (MP.manualClose || MP.ws) return false;
+if (!d || !d.ok) { if (d && d.error === 'session_replaced') kickedOut('same_id_login'); else later(); return false; }
+accept(d);
+}
+openWs();
+return true;
+}
+function later() {
+MP.retry = Math.min(MP.retry + 1, 6); MP.retryT = performance.now() + Math.min(30, Math.pow(2, MP.retry - 1)) * 1000;
+setStatus('connecting', '連線中斷，正在重新連線'); return false;
+}
+function openWs() {
+const ws = new WebSocket(MP.url.replace(/^http/i, 'ws') + '/ws?name=' + encodeURIComponent(MP.id) + '&token=' + encodeURIComponent(MP.token) + '&room=' + encodeURIComponent(MP.room));
+MP.ws = ws; MP.lastPos = '';
+const live = () => MP.ws === ws;
 ws.onopen = () => {
+if (!live()) return;
+const first = !MP.greeted; MP.greeted = true; MP.retry = 0;
 setStatus('online', '');
-pushChat({ sys: true, text: '已連線至頻道「' + MP.room + '」（ID：' + MP.name + '）' });
-sendPos();
+pushChat({ sys: true, text: (first ? '已連線至頻道「' : '已重新連線至頻道「') + MP.room + '」（ID：' + MP.name + '）' });
+sendPos(true); uploadSave(true);
+const q = MP.gmQueue; MP.gmQueue = [];
+for (const cmd of q) XX.emit('mpMessage', { t: 'gmcmd', cmd });
+if (first && MP.defaultPw) setTimeout(() => { toast('你的密碼還是預設的 0000，任何人都能登入。請從左上角「選單」→「連線」更改密碼。'); }, 4000);
 };
-ws.onmessage = ev => {
-let msg = null;
-try { msg = JSON.parse(ev.data); } catch (e) { return; }
-if (!msg || !msg.t) return;
-if (msg.t === 'welcome') {
+ws.onmessage = ev => { if (!live()) return; let m = null; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && m.t) { try { onMsg(m); } catch (e) { XX.logErr('mp.msg.' + m.t, e); } } };
+ws.onclose = () => {
+if (!live()) return;
+MP.ws = null; clearPeers(); XX.emit('mpMessage', { t: 'offline' });
+if (MP.manualClose) setStatus('offline', ''); else later();
+};
+ws.onerror = () => { };
+}
+function onMsg(msg) {
+switch (msg.t) {
+case 'welcome':
 if (msg.serverTs && XX.aura && XX.aura.setServerTime) XX.aura.setServerTime(msg.serverTs);
 clearPeers();
-if (Array.isArray(msg.peers)) for (const p of msg.peers) addOrUpdatePeer(p);
-syncBtn();
-if (panelOpen) renderPanel();
-} else if (msg.t === 'join' && msg.p) {
-addOrUpdatePeer(msg.p);
-pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' });
-XX.emit('mpPeerJoin', msg.p);
-syncBtn();
-} else if (msg.t === 'pos' && msg.p) {
-addOrUpdatePeer(msg.p);
-} else if (msg.t === 'leave') {
-removePeer(msg.id);
-pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' });
-XX.emit('mpPeerLeave', msg);
-syncBtn();
-} else if (msg.t === 'chat') {
-pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text });
-if (!panelOpen) toast('[' + (msg.name || msg.id) + '] ' + msg.text);
-} else if (msg.t === 'fx') {
-try {
-if (typeof spawnPart === 'function') {
-for (let i = 0; i < 6; i++) {
-const a = Math.random() * Math.PI * 2;
-spawnPart(msg.x, (msg.y || 0) + 1.0, msg.z, Math.cos(a) * 1.4, 1.0 + Math.random() * 1.2, Math.sin(a) * 1.4, [0.85, 0.95, 1.0], 0.14, 0.4, 0, 1);
-}
-}
-} catch (e) { }
-} else if (msg.t === 'kicked') {
-toast('此道號已於其他視窗連線，已中斷本地連線。');
-MP.manualClose = true;
+if (Array.isArray(msg.peers)) for (const p of msg.peers) { const pr = addOrUpdatePeer(p); if (pr && (p.x || p.z)) addOrUpdatePeer(p); }
+syncBtn(); if (panelOpen) renderPanel();
+break;
+case 'join': if (msg.p) { addOrUpdatePeer(msg.p); pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' }); XX.emit('mpPeerJoin', msg.p); syncBtn(); sendPos(true); } break;
+case 'pos': if (msg.p) { if (!MP.peers.has(msg.p.id)) { addOrUpdatePeer(msg.p); syncBtn(); } addOrUpdatePeer(msg.p); } break;
+case 'leave': removePeer(msg.id); pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' }); XX.emit('mpPeerLeave', msg); syncBtn(); break;
+case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
+case 'fx': peerFx(msg); break;
+case 'gmSay': try { XX.ui.banner('天音傳世', msg.text); } catch (e) { } pushChat({ sys: true, text: '【GM】' + msg.text }); break;
+case 'saveNow':
+uploadSave(true).then(() => sendRaw({ t: 'saved' })); break;
+case 'kicked': kickedOut(msg.reason); return;
+default: break;
 }
 XX.emit('mpMessage', msg);
-};
-ws.onclose = () => {
-MP.ws = null;
-clearPeers();
-if (!MP.manualClose) setStatus('offline', '連線已中斷');
-else setStatus('offline', '');
-};
-ws.onerror = () => {
-setStatus('error', 'WebSocket 連線異常');
-};
-return { ok: true, id: MP.id, displayName: MP.name, isNew: !!login.isNew };
-} catch (e) {
-toast('無法連線至 Cloudflare 伺服器');
-setStatus('error', '無法連線至伺服器');
-return { ok: false, error: 'network' };
 }
+function kickedOut(reason) {
+if (XX.save.frozen) return;
+disconnect(true); MP.session = false; MP.lastErr = '已在其他裝置登入';
+XX.save.flush(); XX.save.frozen = true;
+setStatus('error', MP.lastErr);
+XX.emit('mpMessage', { t: 'offline' });
+const el = document.createElement('div'); el.id = 'xxMpKick';
+el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,14,13,.78);font-family:"Noto Serif TC","Songti TC",serif;color:#f3eee0';
+const why = reason === 'gm' ? '你已被 GM 請離頻道。' : reason === 'reconnected' ? '此道號已在這台電腦的另一個分頁連線。' : '此道號已在另一台電腦登入。';
+el.innerHTML = '<div style="max-width:340px;padding:22px 26px;border-radius:12px;background:rgba(24,31,30,.97);border:1px solid rgba(154,214,188,.45);text-align:center;line-height:1.7">' +
+'<div style="font-size:17px;margin-bottom:6px">連線已轉移</div><div style="font-size:13px;opacity:.85">' + why + '進度已存到雲端；若要在這裡繼續，請重新登入。</div>' +
+'<button type="button" style="margin-top:14px;padding:8px 20px;border-radius:7px;border:1px solid rgba(154,214,188,.6);background:rgba(104,199,158,.24);color:inherit;font:inherit;cursor:pointer">重新登入</button></div>';
+el.querySelector('button').addEventListener('click', () => location.reload());
+document.body.appendChild(el);
+try { if (XX.state === 'play') XX.setState('paused'); } catch (e) { }
 }
 function disconnect(silent) {
-MP.manualClose = true;
-if (MP.ws) {
-try { MP.ws.close(); } catch (e) { }
-MP.ws = null;
-}
+MP.manualClose = true; MP.retryT = 0;
+const ws = MP.ws; MP.ws = null;
+if (ws) { try { ws.close(1000); } catch (e) { } XX.emit('mpMessage', { t: 'offline' }); }
 clearPeers();
-if (!silent) {
-setStatus('offline', '');
-toast('已中斷多人連線');
+if (!silent) { setStatus('offline', ''); toast('已中斷多人連線'); }
 }
+async function panelConnect(o) {
+const same = MP.session && normName(o.name) === MP.id && XX.save.mode === 'mmog' && XX.save.used && !XX.save.frozen && !o.password;
+if (same) {
+await uploadSave(true); disconnect(true);
+MP.url = normBaseUrl(o.url) || MP.url; MP.room = String(o.room || 'global').trim() || 'global'; saveCfg();
+return goOnline(true);
 }
-function sendPos() {
+const r = await enter(o);
+if (!r.ok) { toast(r.message); return r; }
+if (XX.save.used || r.reload) { XX.save.planReload({ mode: 'mmog', act: r.src === 'none' ? 'new' : 'cont', sess: session() }); return r; }
+return r;
+}
+const connect = o => panelConnect(Object.assign({ name: MP.name, room: MP.room, url: MP.url }, o || {}));
+async function changePassword(old, next) {
+if (!MP.token) return { ok: false, message: '請先登入。' };
+if (MP.gm) return { ok: false, message: 'GM 密碼請在 Cloudflare 的 GM_PASSWORD 更改。' };
+if ([...String(next).normalize('NFC')].length !== 4) return { ok: false, message: '新密碼必須剛好 4 個字元。' };
+try { const d = await api('/api/password', { name: MP.id, token: MP.token, old: String(old || ''), next: String(next) }); if (d.ok) MP.defaultPw = false; return d; }
+catch (e) { return { ok: false, message: '無法連線至伺服器。' }; }
+}
+function sendPos(force) {
 if (!MP.ws || MP.ws.readyState !== 1) return;
-try {
-MP.ws.send(JSON.stringify({ t: 'pos', ...localMeta() }));
-} catch (e) { }
+const m = JSON.stringify(Object.assign({ t: 'pos' }, localMeta())), t = performance.now();
+if (!force && m === MP.lastPos && t - MP.posAt < 1000) return;
+MP.lastPos = m; MP.posAt = t;
+try { MP.ws.send(m); } catch (e) { }
 }
 function sendChat(text) {
 const s = String(text || '').trim().slice(0, 120);
@@ -35854,31 +36041,33 @@ if (!s) return false;
 if (!MP.ws || MP.ws.readyState !== 1) { toast('請先連線至伺服器'); return false; }
 try {
 MP.ws.send(JSON.stringify({ t: 'chat', text: s }));
-pushChat({ name: MP.name, id: MP.id, text: s, self: true });
 return true;
 } catch (e) { return false; }
 }
-if (typeof XX.on === 'function') {
-XX.on('playerSwing', info => {
-if (!info || !MP.ws || MP.ws.readyState !== 1) return;
-try { MP.ws.send(JSON.stringify({ t: 'fx', kind: 'swing', x: info.x, y: info.y, z: info.z })); } catch (e) { }
-});
+const online = () => MP.status === 'online' && !!MP.ws && MP.ws.readyState === 1;
+{
+let hurtAt = 0;
+XX.on('playerSwing', i => { if (online()) sendFx({ kind: 'swing', c: i ? i.combo | 0 : 0 }); });
+XX.on('skillCast', sk => { if (!online() || !sk) return; const c = XX.combat.casting && XX.combat.casting(); sendFx(c ? { kind: 'skill', sk: sk.id, yaw: +(c.yaw || 0).toFixed(2), tx: c.x, tz: c.z, ct: +(c.castT || 0).toFixed(2) } : { kind: 'skill', sk: sk.id, tx: B().x, tz: B().z }); });
+XX.on('dodge', () => { if (online()) sendFx({ kind: 'dodge' }); });
+XX.on('playerHit', () => { const t = performance.now(); if (online() && t - hurtAt > 350) { hurtAt = t; sendFx({ kind: 'hurt' }); } });
 }
-if (typeof XX.every === 'function') {
-XX.every(0.033, dt => {
-stepPeers(dt);
-if (MP.status !== 'online' || !MP.ws || MP.ws.readyState !== 1) return;
-MP.sendT += dt;
-if (MP.sendT >= 0.1) { MP.sendT = 0; sendPos(); }
-MP.pingT += dt;
-if (MP.pingT >= 25) { MP.pingT = 0; try { MP.ws.send('{"t":"ping"}'); } catch (e) { } }
-MP.saveT += dt;
-if (MP.saveT >= 30) { MP.saveT = 0; uploadSave(true); }
+XX.reg('tick', function mpTick(dt, raw) {
+stepPeers(raw || dt || 0);
+if (!online()) return;
+const t = performance.now();
+if (t - MP.sendT >= 95) { MP.sendT = t; sendPos(); }
 }, 'mpTick');
-}
-if (typeof addEventListener === 'function') {
-addEventListener('pagehide', () => { if (MP.status === 'online') uploadSave(true); });
-}
+setInterval(() => {
+const t = performance.now();
+if (MP.retryT && t > MP.retryT && !MP.ws) { MP.retryT = 0; goOnline(true); }
+if (!online()) return;
+if (t - MP.posAt > 950) sendPos(true);
+if (t - MP.saveT > 30000) { if (MP.saveT) uploadSave(true); MP.saveT = t; }
+for (const pr of [...MP.peers.values()]) if (t - pr.seen > 150000) removePeer(pr.id);
+}, 500);
+addEventListener('pagehide', () => { if (online()) uploadSave(true, true); });
+document.addEventListener('visibilitychange', () => { if (online()) { sendPos(true); if (document.hidden) uploadSave(true); } });
 let btnEl = null, panelEl = null, panelOpen = false;
 function ensureBtn() {
 if (btnEl || typeof document === 'undefined' || !document.body) return btnEl;
@@ -35934,15 +36123,17 @@ document.head.appendChild(st);
 panelEl = document.createElement('div');
 panelEl.id = 'xxMpPanel';
 panelEl.innerHTML =
-'<div class="mp-hdr"><b>Cloudflare 多人連線（名字即 ID）</b><button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></div>' +
+'<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></div>' +
 '<div class="mp-bd">' +
 '<input id="xxMpUrl" placeholder="Worker 網址 (https://yunmeng-mp.xxx.workers.dev)">' +
 '<div class="mp-row"><input id="xxMpName" placeholder="唯一道號 / ID (2~16字)"><input id="xxMpRoom" placeholder="頻道" style="max-width:96px"></div>' +
+'<input id="xxMpPw" type="password" autocomplete="off" maxlength="8" placeholder="密碼 4 字（未設定過：0000；同一道號重連可留空）">' +
 '<div class="mp-row">' +
-'<button class="mp-btn" id="xxMpConn" style="flex:1">連線並讀取存檔</button>' +
+'<button class="mp-btn" id="xxMpConn" style="flex:1">登入並讀取存檔</button>' +
 '<button class="mp-btn" id="xxMpSave">上傳存檔</button>' +
 '<button class="mp-btn" id="xxMpDisc">斷線</button>' +
 '</div>' +
+'<div class="mp-row" id="xxMpPwRow" style="display:none"><input id="xxMpPw0" type="password" autocomplete="off" maxlength="8" placeholder="目前密碼"><input id="xxMpPw1" type="password" autocomplete="off" maxlength="8" placeholder="新密碼（4 字）"><button class="mp-btn" id="xxMpPwBtn">更改密碼</button></div>' +
 '<div id="xxMpStat" style="font-size:11px;color:#b8d4c4"></div>' +
 '<div class="mp-chat" id="xxMpChat"></div>' +
 '<div class="mp-row"><input id="xxMpMsg" placeholder="輸入聊天訊息，Enter 發送"><button class="mp-btn" id="xxMpSend">送出</button></div>' +
@@ -35950,11 +36141,17 @@ panelEl.innerHTML =
 document.body.appendChild(panelEl);
 panelEl.querySelector('#xxMpClose').addEventListener('click', closePanel);
 panelEl.querySelector('#xxMpConn').addEventListener('click', () => {
-connect({
+panelConnect({
+password: panelEl.querySelector('#xxMpPw').value,
 url: panelEl.querySelector('#xxMpUrl').value,
 name: panelEl.querySelector('#xxMpName').value,
 room: panelEl.querySelector('#xxMpRoom').value
 });
+});
+panelEl.querySelector('#xxMpPwBtn').addEventListener('click', async () => {
+const a = panelEl.querySelector('#xxMpPw0'), b = panelEl.querySelector('#xxMpPw1'), d = await changePassword(a.value, b.value);
+toast(d.ok ? '密碼已更改，下次登入請用新密碼。' : d.message || '更改密碼失敗');
+if (d.ok) { a.value = b.value = ''; renderPanel(); }
 });
 panelEl.querySelector('#xxMpSave').addEventListener('click', () => uploadSave(false));
 panelEl.querySelector('#xxMpDisc').addEventListener('click', () => disconnect(false));
@@ -35985,6 +36182,8 @@ const u = el.querySelector('#xxMpUrl'), n = el.querySelector('#xxMpName'), r = e
 if (document.activeElement !== u) u.value = MP.url;
 if (document.activeElement !== n) n.value = MP.name;
 if (document.activeElement !== r) r.value = MP.room;
+el.querySelector('#xxMpPwRow').style.display = MP.session && !MP.gm ? 'flex' : 'none';
+el.querySelector('#xxMpPw0').placeholder = MP.defaultPw ? '目前密碼（0000）' : '目前密碼';
 const st = el.querySelector('#xxMpStat');
 const modeTag = '<span style="padding:1px 6px;border-radius:4px;font-size:10.5px;margin-right:6px;background:' +
 (XX.save && XX.save.mode === 'mmog' ? 'rgba(82,227,154,.2);color:#7ef0b4' : 'rgba(255,216,107,.16);color:#ffd86b') + '">' +
@@ -35996,7 +36195,7 @@ st.innerHTML = modeTag + '狀態：<b style="color:#ffd86b">連線中…</b>';
 } else if (MP.status === 'error') {
 st.innerHTML = modeTag + '<span class="mp-err">錯誤：' + esc(MP.lastErr || '連線失敗') + '</span>';
 } else {
-st.innerHTML = modeTag + '狀態：離線（填入 Cloudflare Worker 網址與唯一道號即可連線）';
+st.innerHTML = modeTag + '狀態：離線（輸入道號與密碼登入，任何電腦都能接續同一個角色）';
 }
 renderChat();
 }
@@ -36046,25 +36245,324 @@ closePanel();
 });
 }
 XX.mp = {
-state: () => ({ status: MP.status, url: MP.url, id: MP.id, name: MP.name, room: MP.room, peerCount: MP.peers.size, lastErr: MP.lastErr }),
-peers: () => [...MP.peers.values()].map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, realm: p.realm, lv: p.lv, sect: p.sect || '', el: p.el || '', weapon: p.weapon || '', robe: p.robe || '', partyId: p.partyId || '' })),
-connect,
-disconnect,
-sendChat,
-sendRaw,
-apiFetch,
+state: () => ({ status: MP.status, url: MP.url, id: MP.id, name: MP.name, room: MP.room, peerCount: MP.peers.size, lastErr: MP.lastErr, gm: MP.gm, defaultPw: MP.defaultPw }),
+peers: () => [...MP.peers.values()].map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, state: p.state, realm: p.realm, lv: p.lv, hp: p.hp, hpMax: p.hpMax, sect: p.sect || '', el: p.el || '', weapon: p.weapon || '', robe: p.robe || '', partyId: p.partyId || '', busy: !!p.busy, here: samePlace(p) })),
+live: () => MP.peers, samePlace, online, id: () => MP.id, busy: busyNow, space,
+enter, entered: () => MP.session, session, resume, goOnline, changePassword,
+connect, disconnect, sendChat, sendRaw, apiFetch,
 token: () => MP.token,
-uploadSave,
-downloadSave,
-normName,
-open: openPanel,
-close: closePanel,
-toggle: togglePanel,
-isOpen: () => panelOpen
+uploadSave, normName,
+open: openPanel, close: closePanel, toggle: togglePanel, isOpen: () => panelOpen
 };
 
 })()}catch(e){console.error('[XX load] 93-multiplayer.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'93-multiplayer.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 93-multiplayer.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/93-multiplayer.js
+</script>
+<script data-xx="93-netmob.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX || !XX.enemySys || !XX.enemySys.net || !XX.mp) return;
+const ES = XX.enemySys, N = ES.net, C = XX.combat, P = S.player, PL = XX.player, MP = XX.mp;
+const hyp = Math.hypot, wall = () => performance.now(), TAU = Math.PI * 2;
+const TU = { near: 130, far: 155, snapT: .125, keepT: 1.4, staleT: 6000, give: 60, credit: 60 };
+const SID = Math.random().toString(36).slice(2, 7);
+const ST = ['idle', 'wander', 'chase', 'windup', 'strike', 'recover', 'phase', 'return', 'flee'];
+const reg = new Map();
+let hosts = {}, claimT = {}, seq = 0;
+let qI = [], qS = [], qA = [], qV = [], snapT = 0, slowT = 0;
+let out = new Map();
+let outT = 0;
+const want = new Map();
+let wantT = 0;
+const on = () => MP.online();
+const me = () => MP.id();
+const peers = () => MP.live();
+const here = pr => MP.samePlace(pr);
+const r2 = v => Math.round(v * 100) / 100;
+const zoneOf = id => { const zs = (XX.world && XX.world.zones) || []; for (const z of zs) if (z.id === id) return z; return null; };
+const zoneDist = (z, o) => hyp(o.x - z.x, o.z - z.z) - z.r;
+function claim(k) { const t = wall(); if (t - (claimT[k] || -1e9) < 1200) return; claimT[k] = t; MP.sendRaw({ t: 'z', op: 'claim', k }); }
+function zone(z, d, range) {
+if (!on()) return true;
+const h = hosts[z.id];
+if (h === me()) {
+if (d > range + 30) { const to = heir(z.id); MP.sendRaw(to ? { t: 'z', op: 'give', k: z.id, to } : { t: 'z', op: 'free', k: z.id }); hosts[z.id] = to; }
+return true;
+}
+if (h) return false;
+if (d <= range && !MP.busy()) claim(z.id);
+return false;
+}
+function heir(k) {
+let best = null, bd = 1e9; const z = zoneOf(k), b = k === 'wb' && XX.worldBoss ? XX.worldBoss.boss() : null;
+for (const pr of peers().values()) {
+if (pr.busy || pr.sp || !pr.placed || wall() - pr.seen > 3000) continue;
+const d = k === 'wb' ? (b ? hyp(pr.x - b.x, pr.z - b.z) : 0) : z ? zoneDist(z, pr) : 1e9;
+if (k !== 'wb' && d > 78) continue;
+if (d < bd) { bd = d; best = pr.id; }
+}
+return best;
+}
+let busyAt = 0, handT = 0;
+function handoff() {
+if (!on()) { busyAt = 0; return; }
+const t = wall();
+if (!MP.busy()) { busyAt = 0; return; }
+if (!busyAt) busyAt = t;
+if ((t - busyAt < 600 && !document.hidden) || t - handT < 500) return;
+handT = t;
+for (const k in hosts) if (hosts[k] === me()) { const to = heir(k); if (to) { MP.sendRaw({ t: 'z', op: 'give', k, to }); } }
+}
+function onZh(k, h) {
+const had = hosts[k] === me();
+if (h) hosts[k] = h; else delete hosts[k];
+delete claimT[k];
+if (h === me()) { for (const e of ES.list.slice()) if (e.rep && e.nk === k) adopt(e); const zs = N.zst[k]; if (zs) zs.filled = zs.n > 0; return; }
+if (!h) return;
+const by = {}; let n = 0;
+for (const e of ES.list.slice()) if (!e.rep && e.nk === k) { if (had && e.nid && e.by) { by[e.nid] = e.by; n++; } demote(e, h); }
+if (n) MP.sendRaw({ t: 'eh', to: h, n: by });
+}
+function adopt(e) {
+e.rep = false; e.src = ''; e.onMe = false; e.nShared = true; e.sT = 0; e.sKey = '';
+if (!e.by && e.my) e.by = { [me()]: e.my };
+if (e.state !== 'windup' && e.state !== 'strike' && e.state !== 'recover' && e.state !== 'phase') { e.state = e.aggro ? 'chase' : 'idle'; e.stT = 0; }
+e.cdG = Math.max(e.cdG || 0, N.now() + .4); e.tgT = 0; e.tg = null; e.nkx = e.nkz = 0;
+}
+function demote(e, h) {
+if (!e.nid) { ES.remove(e); return; }
+N.cancel(e); e.rep = true; e.src = h; e.state = e.aggro ? 'chase' : 'idle'; e.nx = e.x; e.nz = e.z; e.nyaw = e.yaw; e.nvx = e.nvz = 0; e.nT = wall(); e.kvx = e.kvz = 0; e.my = e.by ? e.by[me()] || 0 : 0; e.by = null; e.tg = null;
+}
+const alive = () => !(PL.dead || XX.state === 'dead');
+const okPeer = pr => pr && peers().get(pr.id) === pr && here(pr) && !pr.dead;
+const okT = t => t === P ? alive() && !MP.busy() : okPeer(t);
+const attacking = e => (e.state === 'windup' || e.state === 'strike') && e.cur;
+function target(e, dt) {
+if (e.tg && okT(e.tg) && (attacking(e) || (e.aggro && (e.tgT -= dt) > 0))) return e.tg;
+let best = P, bs = okT(P) ? score(e, P, me()) : -1e9;
+for (const pr of peers().values()) if (okPeer(pr)) { const s = score(e, pr, pr.id); if (s > bs) { bs = s; best = pr; } }
+e.tgT = 1.5; return e.tg = best;
+}
+const score = (e, t, id) => (e.aggro && e.by && e.by[id] ? Math.min(30, 60 * e.by[id] / (e.hpMax || 1)) + 4 : 0) - hyp(t.x - e.x, t.z - e.z);
+function fought(e) {
+if (!on() || e.rep) return e.rep;
+for (const pr of peers().values()) if (okPeer(pr) && N.valid(e, pr, e.giveUp || 34)) { e.tg = pr; e.tgT = 1.5; return true; }
+return false;
+}
+function nearDist(e) { let d = alive() ? hyp(P.x - e.x, P.z - e.z) : 1e9; if (on()) for (const pr of peers().values()) if (okPeer(pr)) d = Math.min(d, hyp(pr.x - e.x, pr.z - e.z)); return d; }
+const shareable = e => e.alive && !e.noKill && !e.dummy && !e.townCrate && !e.tower && MP.space() === '';
+function info(e) {
+const d = {
+n: e.nid, t: e.type, x: r2(e.x), z: r2(e.z), w: r2(e.yaw), p: e.p, px: e.prefix || 'none', el: e.elite ? 1 : 0, sc: +e.sc.toFixed(3), nm: e.name, ti: e.title || '',
+hp: Math.round(e.hp), hm: Math.round(e.hpMax), at: e.atk, df: e.def, md: e.mdef, xp: e.exp, sn: e.stones, z0: e.zone || '', k: e.nk || 'p',
+hx: r2(e.hx), hz: r2(e.hz), cx: r2(e.cx || 0), cz: r2(e.cz || 0), ar: e.arenaR || 0, lq: [e.leash || 0, e.giveUp || 0, e.respawnT || 0], ph: e.phase
+};
+if (e.cmf || !e.T.boss) d.rk = e.rank;
+if (e.summon) d.su = 1;
+if (e.owner && e.owner.nid) d.ow = e.owner.nid;
+if (e.wb && XX.worldBoss) d.wb = XX.worldBoss.index();
+return d;
+}
+function share(e) {
+if (!e.nid) e.nid = SID + (seq++).toString(36);
+reg.set(e.nid, e);
+}
+function snap(e, t) {
+const fl = (e.aggro ? 1 : 0) | (e.cc ? 2 : 0), si = Math.max(0, ST.indexOf(e.state)), tg = e.aggro ? (e.tg && e.tg !== P ? e.tg.id : me()) : '';
+const key = r2(e.x) + ',' + r2(e.z) + ',' + Math.round(e.hp) + ',' + si + ',' + fl + ',' + e.yaw.toFixed(1) + tg;
+if (key === e.sKey && t - e.sT < TU.keepT) return null;
+e.sKey = key; e.sT = t;
+return [e.nid, r2(e.x), r2(e.z), r2(e.yaw), Math.max(0, Math.round(e.hp)), si, fl, tg, e.phase];
+}
+function hostTick(dt) {
+if ((snapT -= dt) <= 0) {
+snapT = TU.snapT;
+const L = ES.list, t = wall() / 1000, near = [];
+for (const pr of peers().values()) if (pr.placed && here(pr)) near.push(pr);
+const anyone = peers().size > 0;
+for (let i = 0; i < L.length; i++) {
+const e = L[i]; if (e.rep || !shareable(e)) continue;
+let d = 1e9; for (const pr of near) d = Math.min(d, hyp(pr.x - e.x, pr.z - e.z));
+const close = d < (e.nShared ? TU.far : TU.near);
+if (!close && !(e.wb && anyone)) { e.nShared = false; continue; }
+if (!e.nShared) { share(e); e.nShared = true; e.sKey = ''; if (close) qI.push(info(e)); }
+const s = snap(e, t); if (s) (close ? qS : qA).push(s);
+}
+}
+if (qI.length || qS.length || qV.length) flush();
+if (qA.length) { MP.sendRaw({ t: 'en', s: qA, all: 1 }); qA = []; }
+}
+function flush() {
+const m = { t: 'en' };
+if (qI.length) m.i = qI.splice(0, 40);
+if (qS.length) m.s = qS; if (qV.length) m.v = qV;
+MP.sendRaw(m); qS = []; qV = [];
+}
+const shared = e => on() && !!e.nid && !e.rep && e.nShared;
+function attack(e, i, quick) {
+if (!shared(e)) return;
+const t = e.tg || P;
+qV.push(['a', e.nid, i, r2(e.x), r2(e.z), r2(t.x), r2(t.y), r2(t.z), r2(t.vx || 0), r2(t.vz || 0), quick ? 1 : 0, t === P ? me() : t.id, e.phase]);
+}
+function cancel(e) { if (shared(e)) qV.push(['c', e.nid]); }
+function gone(e) { if (shared(e)) qV.push(['r', e.nid]); if (e.nid) reg.delete(e.nid); }
+function died(e) {
+if (!on() || !e.nid) return true;
+const by = e.by || {}, ids = new Set(Object.keys(by).filter(k => by[k] > 0)), mine = me();
+if (!ids.size || !e.nk || e.nk === 'p') ids.add(mine);
+const pid = {}; for (const id of [...ids]) { const q = id === mine ? myParty() : (peers().get(id) || {}).partyId; if (q) pid[q] = 1; }
+for (const pr of peers().values()) if (pr.partyId && pid[pr.partyId] && here(pr) && hyp(pr.x - e.x, pr.z - e.z) < TU.credit) ids.add(pr.id);
+if (myParty() && pid[myParty()] && hyp(P.x - e.x, P.z - e.z) < TU.credit) ids.add(mine);
+const ev = ['d', e.nid, [...ids], r2(e.x), r2(e.z)];
+if (e.wb) MP.sendRaw({ t: 'en', v: [ev], all: 1 }); else if (e.nShared) { qV.push(ev); flush(); }
+reg.delete(e.nid);
+return ids.has(mine);
+}
+const myParty = () => { try { return XX.social.party().id || ''; } catch (e) { return ''; } };
+function box(e) { let b = out.get(e.src); if (!b) out.set(e.src, b = { h: new Map(), st: [] }); return b; }
+function hit(e, dmg, crit, el) {
+e.lastHit = wall(); e.my = (e.my || 0) + dmg;
+const b = box(e), q = b.h.get(e.nid);
+if (q) { q[1] += dmg; q[2] = q[2] || crit ? 1 : 0; q[4] += e.nkx || 0; q[5] += e.nkz || 0; }
+else b.h.set(e.nid, [e.nid, dmg, crit ? 1 : 0, el || 'physical', e.nkx || 0, e.nkz || 0]);
+e.nkx = e.nkz = 0;
+}
+function status(e, id, stacks) { const b = box(e); if (b.st.length < 40) b.st.push([e.nid, id, stacks | 0]); }
+function sendHits() {
+for (const [to, b] of out) {
+if (!b.h.size && !b.st.length) { out.delete(to); continue; }
+MP.sendRaw({ t: 'eh', to, h: [...b.h.values()].map(q => { q[1] = Math.round(q[1]); q[4] = r2(q[4]); q[5] = r2(q[5]); return q; }), st: b.st });
+out.delete(to);
+}
+}
+function onHits(from, m) {
+const pr = peers().get(from);
+if (m.n) for (const nid in m.n) { const e = reg.get(nid); if (e && !e.rep) { const by = e.by || (e.by = {}); for (const id in m.n[nid]) by[id] = Math.max(by[id] || 0, +m.n[nid][id] || 0); } }
+for (const q of m.st || []) { const e = reg.get(q[0]); if (e && !e.rep && e.alive && !e.noKill) C.applyStatus(e, String(q[1]), Math.max(1, Math.min(10, q[2] | 0)), { power: 0 }); }
+for (const q of m.h || []) {
+const e = reg.get(q[0]), dmg = +q[1]; if (!e || e.rep || !e.alive || e.noKill || !(dmg > 0) || !isFinite(dmg) || e.invuln > 0) continue;
+e.hp -= dmg; (e.by || (e.by = {}))[from] = ((e.by && e.by[from]) || 0) + dmg;
+if (!e.noKb && !e.boss) { e.kvx = (e.kvx || 0) + (+q[4] || 0); e.kvz = (e.kvz || 0) + (+q[5] || 0); }
+if (e.mundane) e.hitT = XX.time;
+otherHit(e, dmg, q[2]);
+try { N.aimed(e, pr || P, () => { e.dist = hyp((pr || P).x - e.x, (pr || P).z - e.z); e.onHit(dmg, { element: q[3], crit: !!q[2], dot: false, kb: 0, skill: null }); }); } catch (err) { XX.logErr('netmob.onHit', err); }
+if (e.hp <= 0) C.killEnemy(e, {});
+}
+}
+function otherHit(e, dmg, crit) { e.fl = Math.min(1, e.fl + .35); if (hyp(P.x - e.x, P.z - e.z) < 45) { try { XX.ui.floatText(e.x + (Math.random() - .5) * .8, e.y + e.h + .35, e.z, (crit ? '✦' : '') + Math.round(dmg), '#a9bccb', .8); } catch (er) { } } }
+function make(from, d) {
+if (!d || !d.n || !ES.types[d.t]) return null;
+let e = reg.get(d.n);
+if (e && !e.alive) return null;
+if (e && !e.rep) { if (hosts[e.nk] === from) demote(e, from); else return e; }
+if (!e) {
+e = ES.spawn(d.t, +d.x, +d.z, { p: d.p, rank: d.rk, prefix: d.px, elite: !!d.el, zone: d.z0 || null, yaw: +d.w || 0, summon: !!d.su, net: { rep: true, src: from, nid: d.n, nk: d.k } });
+if (!e) return null;
+reg.set(d.n, e);
+}
+const q = d.sc / (e.sc || 1); if (Math.abs(q - 1) > .001) { e.reach += (e.r * q - e.r); e.r *= q; e.h *= q; e.sc = d.sc; }
+e.src = from; e.name = d.nm; e.title = d.ti; e.hpMax = d.hm; e.hp = d.hp; e.atk = d.at; e.def = d.df; e.mdef = d.md; e.exp = d.xp; e.stones = d.sn;
+e.hx = d.hx; e.hz = d.hz; e.cx = d.cx; e.cz = d.cz; e.arenaR = d.ar; e.phase = d.ph || 1;
+if (d.lq) { if (d.lq[0]) e.leash = d.lq[0]; if (d.lq[1]) e.giveUp = d.lq[1]; if (d.lq[2]) e.respawnT = d.lq[2]; }
+if (d.ow) e.owner = reg.get(d.ow) || e.owner;
+e.nx = +d.x; e.nz = +d.z; e.nyaw = +d.w || 0; e.nvx = e.nvz = 0; e.nT = wall(); if (e.lastHit == null) e.lastHit = -1e9;
+if (d.wb != null && XX.worldBoss) XX.worldBoss.adopt(e, d.wb);
+return e;
+}
+function onSnap(from, a) {
+let e = reg.get(a[0]);
+if (!e) { let s = want.get(from); if (!s) want.set(from, s = new Set()); s.add(a[0]); return; }
+if (!e.alive) return;
+if (!e.rep) { if (hosts[e.nk] === from) demote(e, from); else return; }
+const t = wall(), dt = (t - e.nT) / 1000; e.src = from;
+if (dt > .04 && dt < .6) { e.nvx = (a[1] - e.nx) / dt; e.nvz = (a[2] - e.nz) / dt; } else { e.nvx = e.nvz = 0; }
+e.nx = a[1]; e.nz = a[2]; e.nyaw = a[3]; e.nT = t; e.nst = ST[a[5]] || 'idle';
+const hp = +a[4], mine = t - (e.lastHit || -1e9) < 1500 && e.nst !== 'return';
+if (!mine && hp < e.hp - .5) otherHit(e, e.hp - hp, 0);
+e.hp = Math.max(1, mine ? Math.min(e.hp, hp) : hp);
+const was = e.aggro; e.aggro = !!(a[6] & 1); e.ncc = !!(a[6] & 2); e.onMe = a[7] === me();
+if (e.T.boss && e.aggro && !e.engaged && hyp(P.x - e.x, P.z - e.z) < 60) N.bossEngage(e);
+if (e.T.boss && was && !e.aggro && e.engaged) { e.engaged = false; e.phase = 1; XX.emit('bossEnd', e, false); }
+if (a[8] > e.phase && e.T.boss) N.bossSetPhase(e, a[8]);
+}
+function onEvent(from, v) {
+const e = reg.get(v[1]); if (!e || !e.rep || !e.alive || e.src !== from) return;
+if (v[0] === 'a') {
+if (hyp(P.x - e.x, P.z - e.z) > 110) return;
+e.x = v[3]; e.z = v[4]; if (v[12] > e.phase) e.phase = v[12];
+const live = v[11] === me() ? P : peers().get(v[11]) || null, aim = { x: v[5], y: v[6], z: v[7], vx: v[8], vz: v[9], dead: false };
+e.tgp = live || aim; N.attack(e, v[2], !!v[10], aim);
+} else if (v[0] === 'c') { N.cancel(e); if (e.state === 'windup') { e.state = 'chase'; e.stT = 0; } }
+else if (v[0] === 'r') { ES.remove(e); reg.delete(v[1]); }
+else if (v[0] === 'd') {
+e.x = v[3]; e.z = v[4]; reg.delete(v[1]); N.cancel(e);
+C.killEnemy(e, (v[2] || []).indexOf(me()) >= 0 ? {} : { noCredit: true });
+}
+}
+function puppet(e, dt) {
+const t = wall(), age = (t - e.nT) / 1000;
+if (t - e.nT > TU.staleT) { reg.delete(e.nid); ES.remove(e); return; }
+N.act(e, dt, e.tgp || P);
+if (e.state === 'windup' || e.state === 'strike' || e.state === 'phase') return;
+if (e.state !== 'recover') e.state = e.nst === 'windup' || e.nst === 'strike' || e.nst === 'recover' || e.nst === 'phase' ? 'chase' : e.nst || 'idle';
+const k = 1 - Math.exp(-9 * dt), lead = Math.min(age, .3), tx = e.nx + e.nvx * lead, tz = e.nz + e.nvz * lead, dx = tx - e.x, dz = tz - e.z, d = hyp(dx, dz);
+const f = d > 14 ? 1 : k, mv = d > 14 ? 0 : d * k;
+e.x += dx * f; e.z += dz * f;
+let dy = e.nyaw - e.yaw; dy -= TAU * Math.round(dy / TAU); e.yaw += dy * k;
+const sp = dt > 0 ? mv / dt : 0; e.ph += mv * e.T.stride;
+e.mv += ((sp > .25 ? Math.max(.35, Math.min(1.2, sp / Math.max(1, e.T.speed))) : 0) - e.mv) * Math.min(1, dt * 8);
+N.settle(e);
+}
+function offline() {
+hosts = {}; claimT = {}; out.clear(); want.clear(); qI = []; qS = []; qA = []; qV = [];
+for (const e of ES.list.slice()) if (e.rep) { if (!e.nk || e.nk === 'p') { reg.delete(e.nid); ES.remove(e); } else adopt(e); }
+for (const e of ES.list) e.nShared = false;
+}
+XX.on('mpMessage', m => {
+if (!m) return;
+switch (m.t) {
+case 'welcome': {
+hosts = {}; claimT = {};
+const z = m.zones || {}; for (const k in z) onZh(k, z[k]);
+break;
+}
+case 'zh': onZh(m.k, m.h); break;
+case 'en':
+for (const d of m.i || []) make(m.from, d);
+for (const a of m.s || []) onSnap(m.from, a);
+for (const v of m.v || []) onEvent(m.from, v);
+break;
+case 'eh': onHits(m.from, m); break;
+case 'eq': { const L = []; for (const n of (m.n || []).slice(0, 60)) { const e = reg.get(n); if (e && !e.rep && e.alive) L.push(info(e)); } if (L.length) MP.sendRaw({ t: 'en', i: L, all: 1 }); break; }
+case 'leave':
+for (const k of m.hz || []) if (hosts[k] === m.id) onZh(k, null);
+for (const e of ES.list.slice()) if (e.rep && e.src === m.id && (!e.nk || e.nk === 'p')) { reg.delete(e.nid); ES.remove(e); }
+break;
+case 'offline': offline(); break;
+default: break;
+}
+handoff();
+});
+XX.on('enemyHit', (e, dealt) => { if (e && !e.rep && on() && dealt > 0) (e.by || (e.by = {}))[me()] = ((e.by && e.by[me()]) || 0) + dealt; });
+XX.reg('tick', function netmobTick(dt, raw) {
+if (!on()) return;
+const r = raw || dt || 0;
+hostTick(r);
+if ((outT -= r) <= 0) { outT = .08; if (out.size) sendHits(); }
+if ((wantT -= r) <= 0) { wantT = .5; for (const [id, s] of want) if (s.size) MP.sendRaw({ t: 'eq', to: id, n: [...s].slice(0, 60) }); want.clear(); }
+if ((slowT -= r) <= 0) {
+slowT = 2; const b = hosts.wb === me() && XX.worldBoss ? XX.worldBoss.boss() : null;
+if (b && hyp(P.x - b.x, P.z - b.z) > 110) for (const pr of peers().values()) if (okPeer(pr) && !pr.sp && hyp(pr.x - b.x, pr.z - b.z) < 70) { MP.sendRaw({ t: 'z', op: 'give', k: 'wb', to: pr.id }); break; }
+}
+}, 'netmobTick');
+setInterval(handoff, 400);
+document.addEventListener('visibilitychange', () => { if (document.hidden) handoff(); });
+XX.netmob = {
+on, zone, target, fought, attack, cancel, gone, died, puppet, hit, status, nearDist, tune: TU,
+wbMine() { if (!on()) return true; if (hosts.wb === me()) return true; if (!hosts.wb && !MP.busy()) claim('wb'); return false; },
+get hosts() { return Object.assign({}, hosts); }, get size() { return reg.size; }, find: n => reg.get(n)
+};
+N.hooks = XX.netmob;
+
+})()}catch(e){console.error('[XX load] 93-netmob.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'93-netmob.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 93-netmob.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/93-netmob.js
 </script>
 <script data-xx="94-wuxing-aura.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX) return;
 const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
@@ -38860,6 +39358,277 @@ aff: id => { const c = CAND(id); return c ? aff(c) : 0; }, addAff: (id, n) => { 
 })()}catch(e){console.error('[XX load] 99-daolv.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-daolv.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-daolv.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-daolv.js
 </script>
+<script data-xx="99-gm.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX || !XX.mp || !XX.townLife || !XX.realm) return;
+const C = XX.combat, PL = XX.player, P = S.player, TL = XX.townLife, RL = XX.realm, ES = XX.enemySys, GG = XX.gearGen, MP = XX.mp;
+const toast = t => { try { XX.ui.toast(t); } catch (e) { } };
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v)));
+const num = v => v !== undefined && v !== null && v !== '' && isFinite(+v);
+const RT = () => XX.DB.realm2;
+function report() {
+const s = RL.state(), t = x => (x ? { r: x.r, lv: x.lv, xp: Math.round(x.xp || 0) } : null);
+return { m: t(s.m), i: t(s.i), stones: PL.stones | 0, statPts: PL.statPts | 0, skillPts: PL.skillPts | 0, coins: TL.coins(), sect: TL.joined(), hp: Math.round(PL.hp), hpMax: Math.round(PL.hpMax), dead: !!PL.dead, x: Math.round(P.x), z: Math.round(P.z), live: true };
+}
+function setTrack(t, q) {
+const R = RT()[q.r | 0]; if (!R || (t === 'i') !== ((q.r | 0) >= 4)) return false;
+const lv = int(q.lv || 1, 1, R.max + 1000), over = Math.ceil((lv - R.max) / 10), fl = RL.state().flags;
+if (over > 0 && fl) fl['xr' + (q.r | 0)] = Math.max(fl['xr' + (q.r | 0)] | 0, over);
+return !!XX.debug.setRealm(t, q.r | 0, lv);
+}
+function groundNear(o, i, n, r) {
+for (let k = 0; k < 14; k++) {
+const a = (o.yaw || 0) + (i - (n - 1) / 2) * .5 + k * .55, d = r + (k % 3) * 1.5, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d, y = XX.groundY(x, z, o.y + 2);
+if (Math.abs(y - o.y) < 5) return { x, z };
+}
+return { x: o.x + 3, z: o.z };
+}
+const HANDLERS = {
+set(c) {
+const out = [];
+if (c.m && setTrack('m', c.m)) out.push('武道 ' + RT()[c.m.r].name + ' ' + (c.m.lv | 0) + ' 級');
+if (c.i && setTrack('i', c.i)) out.push('仙道 ' + RT()[c.i.r].name + ' ' + (c.i.lv | 0) + ' 級');
+if (num(c.stones)) { C.addStones(int(c.stones, 0, 1e9) - (PL.stones | 0)); out.push('靈石 ' + PL.stones); }
+if (num(c.coins)) { TL.addCoins(int(c.coins, 0, 1e9) - TL.coins(), 'gm'); out.push('銅錢 ' + TL.coins()); }
+if (num(c.statPts)) { PL.statPts = int(c.statPts, 0, 1e5); out.push('屬性點 ' + PL.statPts); }
+if (num(c.skillPts)) { PL.skillPts = int(c.skillPts, 0, 1e5); out.push('技能點 ' + PL.skillPts); }
+if (c.sect && TL.joinSect && !TL.joined()) { TL.joinSect(); out.push('拜入宗門'); }
+return out.join('・');
+},
+gear(c) {
+const s = c.spec || {}; if (!GG || !GG.CATS[s.cat]) return '';
+const o = { source: 'normal', cat: s.cat, grade: int(s.g || 0, 0, GG.GRADES.length - 1), qual: int(s.q || 0, 0, GG.QUALS.length - 1) };
+if (num(s.b) && GG.BASES[s.cat][s.b | 0]) o.base = s.b | 0;
+if (Array.isArray(s.els)) o.els = s.els;
+if (Array.isArray(s.af) && s.af.length) o.af = s.af.map(Number);
+const spec = GG.roll(o); if (!spec) return '';
+if (num(s.up)) spec.up = int(s.up, 0, 30);
+if (num(s.so)) spec.so = int(s.so, 0, 3);
+const id = TL.giveGear(spec);
+return id ? '裝備 ' + TL.items[id].name : '';
+},
+item(c) { const n = int(c.n || 1, 1, 9999); return TL.items[c.id] && !TL.items[c.id].gen && TL.give(c.id, n) ? TL.items[c.id].name + ' ×' + n : ''; },
+heal() {
+if (PL.dead) { const x = P.x, y = P.y, z = P.z, w = P.yaw; try { C.respawn(); XX.teleport(x, z, w, y); } catch (e) { XX.logErr('gm.revive', e); } if (XX.state === 'dead') XX.setState('play'); }
+PL.hp = PL.hpMax; PL.mp = PL.mpMax; if (PL.spMax > 0) PL.sp = PL.spMax; return '氣血法力全復';
+},
+tp(c) {
+if (!num(c.x) || !num(c.z)) return '';
+if (XX.tower && XX.tower.busy && XX.tower.busy()) return '';
+XX.teleport(+c.x, +c.z, P.yaw, num(c.y) ? +c.y : undefined); return '傳送';
+},
+mob(c) {
+if (!ES.types[c.type]) return '';
+const n = int(c.n || 1, 1, 10); let k = 0, nm = '';
+for (let i = 0; i < n; i++) {
+const q = groundNear(P, i, n, 9), o = { p: num(c.p) ? Math.max(1, +c.p) : Math.max(1, PL.p || PL.lv || 1) };
+if (num(c.rank)) o.rank = int(c.rank, 0, 7);
+if (c.prefix) o.prefix = c.prefix;
+const e = ES.spawn(c.type, q.x, q.z, o);
+if (e) { k++; nm = e.name; e.respawnT = 1e9; try { XX.fx.ring({ x: e.x, y: e.y + .15, z: e.z, r: 2.2, element: 'fire', dur: .7 }); } catch (er) { } }
+}
+return k ? '召喚 ' + nm + (k > 1 ? ' ×' + k : '') : '';
+}
+};
+function applyCmd(c, self) {
+if (!c || !c.op) return '';
+if (c.op === 'report') { MP.sendRaw({ t: 'gmr', to: c.to, data: report() }); return ''; }
+const f = Object.prototype.hasOwnProperty.call(HANDLERS, c.op) ? HANDLERS[c.op] : null; if (!f) return '';
+let tx = ''; try { tx = f(c); } catch (e) { XX.logErr('gm.' + c.op, e); }
+if (!tx) return '';
+try { C.recalc(); C.save(); RL.save && RL.save(true); XX.hud.refresh(); } catch (e) { XX.logErr('gm.refresh', e); }
+toast((self ? 'GM：' : '【GM】') + tx);
+if (c.op !== 'mob' && c.op !== 'tp' && c.op !== 'heal') MP.uploadSave(true);
+return tx;
+}
+const isGM = () => !!MP.state().gm && MP.online();
+let el = null, told = false, tab = 'player', info = null, rid = 0;
+const wait = new Map();
+const self = { god: false, mp: false, dmg: 0, move: 0 };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ERR = { not_found: '查無此道號', offline: '對方不在線上', queue_full: '對方的離線指令已滿', gm_password: 'GM 密碼請在 Cloudflare 更改', invalid_name: '道號格式不正確' };
+function ask(op, to, more) {
+return new Promise(res => {
+const id = ++rid; wait.set(id, res);
+if (!MP.sendRaw(Object.assign({ t: 'gm', op, to, rid: id }, more || {}))) { wait.delete(id); res({ ok: false, error: '尚未連線' }); return; }
+setTimeout(() => { if (wait.delete(id)) res({ ok: false, error: '伺服器沒有回應' }); }, 6000);
+});
+}
+const targetId = () => { const v = el ? el.querySelector('[data-f=target]').value.trim() : ''; const n = MP.normName(v); return !n || n === MP.id() ? '' : n; };
+async function send(cmd, note) {
+if (!isGM()) return;
+const to = targetId();
+if (!to) { const t = applyCmd(cmd, true); say(t || '未能執行，請檢查欄位', !t); refreshSelf(); return; }
+const r = await ask('cmd', to, { cmd });
+if (r.ok) say(r.how === 'queued' ? '「' + r.name + '」不在線上，將於下次登入時生效：' + note : '已送達「' + r.name + '」：' + note);
+else say(ERR[r.error] || r.error || '失敗', true);
+if (r.ok && r.how === 'live') setTimeout(() => look(true), 500);
+}
+function say(t, bad) { const m = el && el.querySelector('.gm-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('bad', !!bad); } }
+const opt = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>';
+const fld = (label, html) => '<label class="gm-f"><span>' + label + '</span>' + html + '</label>';
+const inp = (f, ph, w) => '<input data-f="' + f + '" placeholder="' + (ph || '') + '" inputmode="numeric" autocomplete="off"' + (w ? ' style="width:' + w + '"' : '') + '>';
+const b = (a, t, cls) => '<button type="button" data-a="' + a + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + t + '</button>';
+const TABS = {
+player: ['玩家', () => {
+const R = RT(), rs = (a, z) => opt('', '不變') + R.slice(a, z).map(q => opt(q.idx, q.name + '（1～' + q.max + '）')).join('');
+return '<div class="gm-info"></div>' +
+'<div class="gm-g2">' + fld('武道', '<select data-f="mr">' + rs(0, 4) + '</select>') + fld('等級', inp('ml')) + fld('仙道', '<select data-f="ir">' + rs(4) + '</select>') + fld('等級', inp('il')) +
+fld('靈石', inp('stones')) + fld('銅錢', inp('coins')) + fld('屬性點', inp('statPts')) + fld('技能點', inp('skillPts')) + '</div>' +
+'<div class="gm-row">' + b('apply', '套用參數', 'hi') + b('sect', '拜入宗門') + b('heal', '復活・補滿') + '</div>' +
+'<div class="gm-row">' + b('goto', '傳送過去') + b('bring', '召來身邊') + b('kick', '請離頻道', 'warn') + b('resetpw', '密碼重設為 0000', 'warn') + '</div>' +
+'<div class="gm-row"><input data-f="say" maxlength="120" placeholder="全頻道公告">' + b('say', '公告') + '</div>';
+}],
+gear: ['裝備', () => {
+const cats = Object.keys(GG.CATS);
+return '<div class="gm-g2">' + fld('部位', '<select data-f="cat">' + cats.map(k => opt(k, GG.CATS[k].n)).join('') + '</select>') + fld('款式', '<select data-f="base"></select>') +
+fld('品階', '<select data-f="grade">' + GG.GRADES.map(q => opt(q.id, q.n, q.id === GG.GRADES.length - 1)).join('') + '</select>') + fld('品質', '<select data-f="qual">' + GG.QUALS.map(q => opt(q.id, q.n, q.id === GG.QUALS.length - 1)).join('') + '</select>') +
+[1, 2].map(i => fld('屬性 ' + i, '<select data-f="el' + i + '">' + opt('', i === 1 ? '隨機' : '無') + (i === 1 ? opt('none', '無屬性') : '') + GG.EL_IDS.map(k => opt(k, GG.ELS[k].n)).join('') + '</select>')).join('') +
+fld('強化 +', inp('up', '0')) + fld('妖核孔', '<select data-f="so">' + opt('', '隨機') + [0, 1, 2, 3].map(n => opt(n, n + ' 孔')).join('') + '</select>') +
+[0, 1, 2, 3].map(i => fld('詞條 ' + (i + 1), '<select data-f="af' + i + '">' + opt('', '隨機') + GG.AFFIXES.map((a, k) => opt(k, a[0].replace(/的$/, '') + (a[1] === 'leg' ? '（傳奇）' : ''))).join('') + '</select>')).join('') +
+'</div><div class="gm-row"><span class="gm-note"></span>' + b('gear', '生成裝備', 'hi') + '</div>' +
+'<div class="gm-row"><input data-f="item" list="xxGmItems" placeholder="物品名稱（丹藥・材料・妖核道具）"><input data-f="itemN" value="1" inputmode="numeric" style="width:58px">' + b('item', '給予') + '</div>' +
+'<datalist id="xxGmItems">' + itemList().map(q => '<option value="' + esc(q[1]) + '">').join('') + '</datalist>';
+}],
+mob: ['怪物', () => '<div class="gm-g2">' +
+fld('妖怪', '<select data-f="type">' + Object.keys(ES.types).filter(k => !ES.types[k].dummy).map(k => opt(k, (ES.types[k].name || k) + (ES.types[k].boss ? '（首領）' : ''))).join('') + '</select>') +
+fld('階位', '<select data-f="rank">' + opt('', '隨機') + ES.ranks.map((q, i) => opt(i, q.name)).join('') + '</select>') +
+fld('詞綴', '<select data-f="prefix">' + opt('', '隨機') + opt('none', '無') + Object.keys(ES.prefixes).map(k => opt(k, ES.prefixes[k].label.replace(/的$/, ''))).join('') + '</select>') +
+fld('強度', inp('p', '同對象')) + fld('數量', inp('n', '1')) + '</div><div class="gm-row"><span class="gm-note">出現在上方選定的玩家身邊</span>' + b('mob', '召喚', 'hi') + '</div>' +
+'<div class="gm-row"><select data-f="wb">' + XX.worldBoss.regions.map((q, i) => opt(i, '世界首領・' + q.name)).join('') + '</select>' + b('wb', '降臨在我身邊') + '</div>' +
+'<div class="gm-row">' + b('clear', '清除我附近的召喚妖怪') + '</div>'],
+self: ['自身', () => '<div class="gm-row">' + [['god', '無敵'], ['mp', '法力無限']].map(q => '<button type="button" data-a="tg" data-k="' + q[0] + '" aria-pressed="' + self[q[0]] + '">' + q[1] + '</button>').join('') + '</div>' +
+'<div class="gm-g2">' + fld('傷害 +%', '<input data-f="dmg" inputmode="numeric" value="' + self.dmg + '">') + fld('移速 +%', '<input data-f="move" inputmode="numeric" value="' + self.move + '">') + fld('座標 X', inp('tx', String(Math.round(P.x)))) + fld('座標 Z', inp('tz', String(Math.round(P.z)))) + '</div>' +
+'<div class="gm-row">' + b('selfmod', '套用加成', 'hi') + b('goxz', '傳送到座標') + '</div><div class="gm-note">這一頁只作用於自己，離線後即失效。</div>']
+};
+function itemList() { const o = []; for (const k in TL.items) { const t = TL.items[k]; if (t && t.name && !t.gen && t.kind !== 'quest') o.push([k, t.name]); } return o; }
+function css() {
+const st = document.createElement('style');
+st.textContent = '#xxGm{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:89;width:min(430px,94vw);max-height:86vh;overflow:auto;display:none;border-radius:12px;background:rgba(24,22,16,.97);border:1px solid rgba(255,216,107,.42);color:#f4ecd8;font:12.5px/1.5 "Noto Serif TC",serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}' +
+'#xxGm.on{display:block}#xxGm .gm-h{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(255,216,107,.25)}#xxGm .gm-h b{flex:1;font-size:14px;color:#ffe7a6}' +
+'#xxGm .gm-b{padding:10px 12px;display:flex;flex-direction:column;gap:8px}#xxGm .gm-tabs{display:flex;gap:4px}#xxGm .gm-tabs button{flex:1}' +
+'#xxGm .gm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#xxGm .gm-row input:not([style]),#xxGm .gm-row select{flex:1;min-width:0}#xxGm .gm-row .gm-note{flex:1}' +
+'#xxGm .gm-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}#xxGm .gm-f{display:flex;align-items:center;gap:6px}#xxGm .gm-f span{flex:0 0 52px;color:#cbbd97}#xxGm .gm-f input,#xxGm .gm-f select{flex:1;min-width:0;width:100%}' +
+'#xxGm input,#xxGm select{box-sizing:border-box;padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:#17150f;color:#f6efdd;font:inherit}' +
+'#xxGm button{padding:5px 10px;border-radius:6px;border:1px solid rgba(255,216,107,.4);background:rgba(255,216,107,.12);color:#fbeecb;font:inherit;cursor:pointer}#xxGm button:hover{background:rgba(255,216,107,.24)}' +
+'#xxGm button.hi,#xxGm button[aria-pressed=true],#xxGm .gm-tabs .on{background:rgba(255,216,107,.34);border-color:#ffd86b}#xxGm button.warn{border-color:rgba(240,120,100,.6);background:rgba(240,120,100,.14)}' +
+'#xxGm button:focus-visible,#xxGm input:focus-visible,#xxGm select:focus-visible{outline:2px solid #ffd86b;outline-offset:1px}' +
+'#xxGm .gm-info{min-height:36px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.3)}#xxGm .gm-note{color:#b9ad8c;font-size:11.5px}#xxGm .gm-msg{min-height:18px;color:#a8e6bd}#xxGm .gm-msg.bad{color:#ff9f8e}';
+document.head.appendChild(st);
+}
+function build() {
+if (el) return;
+css();
+el = document.createElement('div'); el.id = 'xxGm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'GM 管理');
+el.innerHTML = '<div class="gm-h"><b>GM 天道管理</b>' + b('close', '關閉') + '</div><div class="gm-b">' +
+'<div class="gm-row"><input data-f="target" list="xxGmWho" placeholder="對象道號（空白＝自己）" autocomplete="off"><datalist id="xxGmWho"></datalist>' + b('look', '查詢') + '</div>' +
+'<div class="gm-tabs">' + Object.keys(TABS).map(k => '<button type="button" data-t="' + k + '">' + TABS[k][0] + '</button>').join('') + '</div><div class="gm-c"></div><div class="gm-msg" role="status"></div></div>';
+for (const ev of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'wheel', 'touchstart']) el.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') toggle(false); }, { passive: true });
+el.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; e.stopPropagation(); if (t.dataset.t) { tab = t.dataset.t; render(); } else if (t.dataset.a) act(t.dataset.a, t); });
+el.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'cat' || f === 'grade') bases(); if (f === 'target') look(); });
+document.body.appendChild(el);
+}
+const val = f => { const q = el.querySelector('.gm-c [data-f=' + f + ']'); return q ? q.value.trim() : ''; };
+function bases() {
+const s = el.querySelector('[data-f=base]'); if (!s) return;
+const old = s.dataset.cat === val('cat') ? s.value : ''; s.dataset.cat = val('cat');
+s.innerHTML = opt('', '隨機') + GG.BASES[val('cat')].map((q, i) => opt(i, q.n + (q.heir ? '（傳世・地品以上）' : ''))).join(''); s.value = old;
+const g = +val('grade'); el.querySelectorAll('[data-f^=af]').forEach((x, i) => { x.disabled = i >= g; });
+el.querySelector('.gm-note').textContent = g > 0 ? GG.GRADES[g].n + '有 ' + g + ' 條詞條' : GG.GRADES[g].n + '沒有詞條';
+}
+function render() {
+el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tab));
+el.querySelector('.gm-c').innerHTML = '<div class="gm-b" style="padding:0">' + TABS[tab][1]() + '</div>'; say('');
+if (tab === 'gear') bases(); if (tab === 'player') showInfo();
+}
+function showInfo() {
+const q = el.querySelector('.gm-info'); if (!q) return;
+if (!info) { q.textContent = '輸入道號後按「查詢」。在線玩家可直接從清單選取。'; return; }
+const d = info.data || {}, R = RT(), t = x => (x && R[x.r] ? R[x.r].name + ' ' + x.lv + ' 級' : '無');
+q.innerHTML = '<b>' + esc(info.name) + '</b>　' + (info.online ? '在線' : '離線' + (info.savedAt ? '・上次存檔 ' + new Date(info.savedAt).toLocaleString('zh-TW') : '')) + (info.queued ? '・待生效指令 ' + info.queued : '') +
+'<br>武道 ' + t(d.m) + '・仙道 ' + t(d.i) + (d.sect ? '・宗門弟子' : '') + '<br>靈石 ' + (d.stones | 0) + '・銅錢 ' + (d.coins | 0) + '・屬性點 ' + (d.statPts | 0) + '・技能點 ' + (d.skillPts | 0) + (d.live ? '・氣血 ' + d.hp + '/' + d.hpMax : '');
+}
+function refreshSelf() { if (!targetId()) { info = { id: '', name: MP.state().name + '（自己）', online: true, data: report() }; showInfo(); } }
+async function look(quiet) {
+const to = targetId(); if (!to) { refreshSelf(); return; }
+const r = await ask('peek', to); if (targetId() !== to) return;
+if (!r.ok) { info = null; showInfo(); if (!quiet) say(ERR[r.error] || r.error || '查詢失敗', true); return; }
+if (!quiet) say('');
+const lv = info && info.id === to && info.data && info.data.live ? info.data : null;
+info = { id: to, name: r.name, online: r.online, savedAt: r.savedAt, queued: r.queued, data: r.online && lv ? lv : r.data }; showInfo();
+}
+async function act(a, t) {
+if (a === 'close') return toggle(false);
+if (!isGM()) return say('GM 尚未連線', true);
+const to = targetId();
+if (a === 'look') look();
+else if (a === 'apply') {
+const c = { op: 'set' };
+if (val('mr') !== '') c.m = { r: +val('mr'), lv: +val('ml') || 1 }; if (val('ir') !== '') c.i = { r: +val('ir'), lv: +val('il') || 1 };
+const cur = info && info.data;
+if (!c.m && num(val('ml')) && cur && cur.m) c.m = { r: cur.m.r, lv: +val('ml') }; if (!c.i && num(val('il')) && cur && cur.i) c.i = { r: cur.i.r, lv: +val('il') };
+for (const k of ['stones', 'coins', 'statPts', 'skillPts']) if (num(val(k))) c[k] = +val(k);
+if (Object.keys(c).length === 1) return say('請先填寫要更改的項目', true);
+send(c, '參數已更改');
+}
+else if (a === 'sect') send({ op: 'set', sect: 1 }, '拜入宗門');
+else if (a === 'heal') send({ op: 'heal', live: 1 }, '復活・補滿');
+else if (a === 'goto') {
+const pr = to && MP.live().get(to); if (!pr || !pr.placed) return say('對方不在這個頻道', true);
+if (pr.sp) return say('對方在獨立空間內，無法前往', true);
+HANDLERS.tp({ x: pr.x + 2, z: pr.z + 2, y: pr.y + .5 }); say('已傳送到「' + pr.name + '」身邊');
+}
+else if (a === 'bring') { if (!to) return say('請先選擇對象', true); send({ op: 'tp', x: P.x + 2, y: P.y + .5, z: P.z + 2, live: 1 }, '已召來'); }
+else if (a === 'kick' || a === 'resetpw') {
+if (!to) return say('請先選擇對象', true);
+if (t.dataset.sure !== to) { t.dataset.sure = to; const o = t.textContent; t.textContent = '再按一次確認'; setTimeout(() => { t.dataset.sure = ''; t.textContent = o; }, 3000); return; }
+const r = await ask(a, to); say(r.ok ? (a === 'kick' ? '已請離「' + r.name + '」' : '「' + r.name + '」的密碼已重設為 0000') : ERR[r.error] || r.error, !r.ok);
+}
+else if (a === 'say') { const r = await ask('say', '', { text: val('say') }); say(r.ok ? '公告已送出' : '請輸入公告內容', !r.ok); }
+else if (a === 'gear') {
+const e1 = val('el1'), s = { cat: val('cat'), g: +val('grade'), q: +val('qual'), up: +val('up') || 0 };
+if (val('base') !== '') s.b = +val('base'); if (val('so') !== '') s.so = +val('so');
+if (e1 || val('el2')) s.els = [...new Set([e1, val('el2')])].filter(x => x && x !== 'none');
+const af = [...new Set([0, 1, 2, 3].slice(0, s.g).map(i => val('af' + i)).filter(x => x !== '').map(Number))]; if (af.length) s.af = af;
+send({ op: 'gear', spec: s }, GG.GRADES[s.g].n + GG.QUALS[s.q].n + GG.CATS[s.cat].n);
+}
+else if (a === 'item') { const v = val('item'), q = itemList().find(x => x[1] === v || x[0] === v); if (!q) return say('沒有這個物品', true); send({ op: 'item', id: q[0], n: +val('itemN') || 1 }, q[1]); }
+else if (a === 'mob') { const c = { op: 'mob', live: 1, type: val('type'), n: +val('n') || 1 }; if (val('rank') !== '') c.rank = +val('rank'); if (val('prefix')) c.prefix = val('prefix'); if (num(val('p'))) c.p = +val('p'); send(c, '召喚 ' + (ES.types[c.type].name || c.type)); }
+else if (a === 'wb') {
+const i = +val('wb'); if (P.fly) return say('請先落地', true);
+MP.sendRaw({ t: 'z', op: 'take', k: 'wb' }); let n = 0;
+const iv = setInterval(() => { if (XX.netmob.hosts.wb === MP.id()) { clearInterval(iv); const e = XX.worldBoss.spawn(i, true); say(e ? '世界首領 ' + e + ' 已降臨' : '此處無法降臨', !e); } else if (++n > 30) { clearInterval(iv); say('伺服器沒有回應', true); } }, 100);
+}
+else if (a === 'clear') { let n = 0; for (const e of ES.list.slice()) if (!e.rep && e.alive && !e.nk && !e.noKill && !e.zone && Math.hypot(e.x - P.x, e.z - P.z) < 80) { ES.remove(e); n++; } say('已清除 ' + n + ' 隻'); }
+else if (a === 'tg') { self[t.dataset.k] = !self[t.dataset.k]; t.setAttribute('aria-pressed', self[t.dataset.k]); if (!self.god && t.dataset.k === 'god') PL.invuln = 0; }
+else if (a === 'selfmod') { self.dmg = int(val('dmg') || 0, 0, 100000); self.move = int(val('move') || 0, 0, 500); C.recalc(); say('加成已套用'); }
+else if (a === 'goxz') { if (num(val('tx')) && num(val('tz'))) { HANDLERS.tp({ x: +val('tx'), z: +val('tz') }); say('已傳送'); } else say('請輸入座標', true); }
+}
+function toggle(v) {
+if (!isGM()) v = false;
+build(); const on = v == null ? !el.classList.contains('on') : v;
+el.classList.toggle('on', on);
+if (on) { try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) { } el.querySelector('#xxGmWho').innerHTML = MP.peers().map(p => '<option value="' + esc(p.name) + '">').join(''); render(); look(true); }
+}
+C.modSources.push(() => (isGM() && (self.dmg || self.move) ? { dmg: self.dmg, move: self.move } : null));
+XX.reg('tick', function gmTick() {
+if (!(self.god || self.mp) || !isGM()) return;
+if (self.god && !PL.dead) PL.invuln = Math.max(PL.invuln, 1);
+if (self.mp) PL.mp = PL.mpMax;
+}, 'gmTick');
+setInterval(() => {
+const on = isGM();
+if (on && !told && XX.state === 'play') { told = true; toast('GM 權限已啟用：左上角「選單」→「GM 管理」'); }
+if (!on && el) el.classList.remove('on');
+}, 1000);
+XX.on('mpMessage', m => {
+if (m.t === 'gmcmd') applyCmd(m.cmd);
+else if (m.t === 'gmAck') { const f = wait.get(m.rid); if (f) { wait.delete(m.rid); f(m); } }
+else if (m.t === 'gmr' && el && m.from === targetId()) { info = { id: m.from, name: m.name, online: true, queued: 0, data: m.data || {} }; showInfo(); }
+});
+XX.gm = { is: isGM, open: () => toggle(true), close: () => toggle(false), apply: applyCmd, ask, report, self };
+
+})()}catch(e){console.error('[XX load] 99-gm.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-gm.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-gm.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-gm.js
+</script>
 <script data-xx="99-qingming.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(() => {
 'use strict';
 const XX = window.XX;
@@ -41245,6 +42014,9 @@ const gY = (x, z) => { let y = 0; try { y = XX.groundY(x, z); } catch (e) { y = 
 const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
 const pP = () => { const r = RLM(); return r ? r.P() : Math.max(1, (PL.lv | 0) / 3); };
 const now = () => XX.time;
+const NM = () => XX.netmob || null;
+const mine = () => !NM() || NM().wbMine();
+const nearD = e => (NM() ? NM().nearDist(e) : PL.dead ? 1e9 : hyp(P.x - e.x, P.z - e.z));
 const REG = [
 { zone: 'forestDeep', type: 'gumu', name: '萬年古木妖王', minion: ['huilang', 'mozhu'], el: 'wood' },
 { zone: 'forestW', type: 'huilang', name: '青冥狼王', minion: ['huilang', 'qinghu'], el: 'wood' },
@@ -41289,30 +42061,42 @@ const a = (P.yaw || 0) + i * .8, x = P.x + Math.sin(a) * 16, zz = P.z + Math.cos
 if (Math.abs(gY(x, zz) - P.y) < 4) at = { x, z: zz };
 }
 if (!at) at = spotIn(z, reg);
+setup(reg, z);
 const p = Math.round(Math.max(zoneTop(z), pP()) * 100 + TU.pAdd * 100) / 100;
 const e = ES.spawn(reg.type, at.x, at.z, { p, rank: 6, prefix: false, scale: TU.scale });
 if (!e) return null;
-e.name = reg.name; e.title = '世界首領・' + (z.name || ''); e.wb = true;
+e.nk = 'wb'; e.name = reg.name; e.title = '世界首領・' + (z.name || ''); e.wb = true;
 let std = 0; try { std = ES.stats({ hp: 1, atk: 1, def: 1, mdef: 1 }, p, false).hp; } catch (er) { std = 0; }
 if (std > 0) e.hpMax = e.hp = Math.round(std * TU.hpStd); e.atk = +(e.atk * TU.atkK).toFixed(1);
 e.leash = 70; e.giveUp = 80; e.noKb = true; e.ccImmune = true; e.sa = Math.max(e.sa | 0, 2);
 e.exp = Math.round(e.exp * 2); e.stones = Math.round(e.stones * 2);
 e.cmf = Object.assign({}, e.cmf || {}, { rim: 1.25, crown: 3 });
-W.boss = e; W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0;
+W.boss = e;
+herald(e, reg, z);
+return e;
+}
+function setup(reg, z) { W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0; }
+function herald(e, reg, z) {
 banner('世界首領現世', reg.name + '・' + (z.name || ''));
 toast('【天象異變】' + (z.name || '野外') + ' 光柱沖霄——' + reg.name + ' 現世！' + (sectJoined() ? '宗門將派弟子馳援。' : ''));
 XX.emit('worldBossSpawn', e, reg.zone);
-return e;
+}
+function adopt(e, i) {
+const reg = REG[i]; if (!reg || W.boss === e) return;
+if (W.boss) despawn(true);
+const z = zoneOf(reg.zone) || { id: reg.zone, name: '' };
+e.wb = true; e.leash = 70; e.giveUp = 80; e.noKb = true; e.ccImmune = true; e.sa = Math.max(e.sa | 0, 2); e.cmf = Object.assign({}, e.cmf || {}, { rim: 1.25, crown: 3 });
+setup(reg, z); W.boss = e; herald(e, reg, z);
 }
 function clearMinions() {
-for (const m of W.minions) if (m.alive) { try { ES.remove ? ES.remove(m) : (m.alive = false); } catch (er) { m.alive = false; } }
+for (const m of W.minions) if (m.alive && !m.rep) { try { ES.remove ? ES.remove(m) : (m.alive = false); } catch (er) { m.alive = false; } }
 W.minions.length = 0;
 }
 function despawn(silent) {
 const e = W.boss; W.boss = null;
 clearMinions(); alliesLeave(silent);
 if (e) {
-if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } if (!silent) toast(W.reg.name + ' 遁入雲霧，光柱散去。'); }
+if (e.alive && !e.rep) { try { ES.remove(e); } catch (er) { e.alive = false; } if (!silent) toast(W.reg.name + ' 遁入雲霧，光柱散去。'); }
 if (W.engaged) XX.emit('bossEnd', e, false);
 }
 W.engaged = false; W.next = now() + TU.gapMin + rnd() * (TU.gapMax - TU.gapMin);
@@ -41333,6 +42117,7 @@ for (let i = 0; i < n; i++) {
 const a = rnd() * TAU, d = (e.r || 3) + 4 + rnd() * 5, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d;
 const m = ES.spawn(pool[(rnd() * pool.length) | 0], x, z, { p: Math.max(1, e.p - 1.5), rank: (rnd() * 4) | 0, summon: true, owner: e });
 if (!m) continue;
+m.nk = 'wb';
 m.leash = 60; m.giveUp = 70; W.minions.push(m);
 try { ES.aggro(m); } catch (er) { }
 try { XX.fx && XX.fx.burst && XX.fx.burst(x, gY(x, z) + .5, z, 1.6, W.reg.el || 'physical', .8); } catch (er) { }
@@ -41365,6 +42150,9 @@ const uid = spec && TL.giveGear(spec); if (uid) out.push('裝備：' + ((TL.item
 for (const s of out) toast(s);
 }
 function died(e) {
+if (e.credit === false) {
+toast('世界首領 ' + W.reg.name + ' 已被其他修士討伐。'); despawn(true); return;
+}
 banner('世界首領・伏誅', W.reg.name);
 for (const a of W.allies) { try { flt(a.x, a.y + 2.3, a.z, '恭賀師兄（姊）！', '#ffe7a6', .9); } catch (er) { } }
 rewards(e);
@@ -41402,9 +42190,10 @@ f.dead = true; f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.fi
 }
 W.allies.length = 0;
 }
+function minions() { const b = W.boss; return b && (b.rep || XX.netmob && XX.netmob.on()) ? ES.list.filter(m => m.summon && m.nk === 'wb') : W.minions; }
 function pickTarget(f) {
 const b = W.boss; let best = null, bd = 1e9;
-for (const m of W.minions) { if (!m.alive) continue; const d = hyp(m.x - f.x, m.z - f.z) + hyp(m.x - P.x, m.z - P.z) * .5; if (d < bd) { bd = d; best = m; } }
+for (const m of minions()) { if (!m.alive) continue; const d = hyp(m.x - f.x, m.z - f.z) + hyp(m.x - P.x, m.z - P.z) * .5; if (d < bd) { bd = d; best = m; } }
 if (best && bd < 30 && !(f.onBoss && b && b.alive)) return best;
 return b && b.alive ? b : best;
 }
@@ -41445,23 +42234,25 @@ try {
 const t = now();
 if (!started) { started = true; if (W.next < 0) W.next = t + TU.first; }
 const e = W.boss;
-if (!e) { if (t >= W.next && canFight() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy())) spawnBoss(); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
-if (!e.alive || e.hp <= 0) { died(e); return; }
+if (!e) { if (t >= W.next && canFight() && mine() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy())) spawnBoss(); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
+if (!e.alive || e.hp <= 0) { if (e.deadT > 0) died(e); else despawn(true); return; }
+const own = !e.rep;
 if ((W.pillarCd -= dt) <= 0) { W.pillarCd = TU.pillarT; pillar(e); }
 const d = hyp(P.x - e.x, P.z - e.z);
 if (!W.engaged) {
 if ((e.aggro || d < TU.engageR) && !PL.dead) engage(e);
-else if (t - W.t0 > TU.idle) { despawn(false); return; }
+else if (own && t - W.t0 > TU.idle) { despawn(false); return; }
 }
 if (W.engaged) {
 if (d > TU.leaveR || PL.dead) {
 W.farT += dt;
 if (W.farT > TU.leaveT) {
-e.hp = e.hpMax; clearMinions(); alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false);
+if (own && nearD(e) > TU.leaveR) { e.hp = e.hpMax; e.by = null; clearMinions(); } else if (nearD(e) <= TU.leaveR) { W.farT = 0; alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false); return; }
+alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false);
 toast(W.reg.name + ' 調息復原，光柱仍在。'); return;
 }
 } else W.farT = 0;
-if (d < TU.engageR + 10 && (W.waveCd -= dt) <= 0) { W.waveCd = TU.waveT * (e.hp < e.hpMax * .3 ? .7 : 1); wave(e); }
+if (own && nearD(e) < TU.engageR + 10 && (W.waveCd -= dt) <= 0) { W.waveCd = TU.waveT * (e.hp < e.hpMax * .3 ? .7 : 1); wave(e); }
 if (W.allyT > 0 && t >= W.allyT) { W.allyT = -1; alliesCome(e); }
 for (const f of W.allies) allyTick(f, dt);
 }
@@ -41481,6 +42272,7 @@ return OUT;
 }
 XX.worldBoss = {
 get state() { const e = W.boss; return { boss: e ? { name: e.name, zone: W.reg.zone, hp: Math.round(e.hp), hpMax: e.hpMax, p: e.p, x: e.x, z: e.z, sc: e.sc } : null, engaged: W.engaged, allies: W.allies.map(f => f.name), minions: W.minions.filter(m => m.alive).length, next: W.boss ? 0 : Math.max(0, Math.round(W.next - now())) }; },
+boss: () => (W.boss && W.boss.alive ? W.boss : null), index: () => REG.indexOf(W.reg), adopt,
 spawn: (i, near) => { const e = spawnBoss(i, near); return e ? e.name : null; },
 despawn: () => despawn(false), allies: () => W.allies, regions: REG, tune: TU,
 debugAllies() { if (W.boss) { engage(W.boss); W.allyT = -1; alliesCome(W.boss); } return W.allies.length; }

@@ -259,11 +259,15 @@ function _readMode() {
   try { return localStorage.getItem(SAVE_MODE_KEY) === 'mmog' ? 'mmog' : 'single'; }
   catch (e) { return 'single'; }
 }
+// MMOG: one browser may hold several IDs — OWNER names the ID the local MMOG save belongs to, others are stashed per ID
+const SAVE_OWNER_KEY = 'yunmeng.save.mmog.owner', SAVE_PLAN_KEY = 'yunmeng.save.plan.v1';
+const _lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const _parse = raw => { try { const d = raw ? JSON.parse(raw) : null; return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch (e) { return null; } };
 function _hasSaveData(rawKey) {
+  return _isSave(_parse(_lsGet(rawKey)));
+}
+function _isSave(d) {
   try {
-    const raw = localStorage.getItem(rawKey);
-    if (!raw) return false;
-    const d = JSON.parse(raw);
     if (!d || typeof d !== 'object') return false;
     const s = d.player;
     if (s && s.lv >= 1 && (s.lv > 1 || s.exp > 0 || s.prog || (s.stones | 0) > 0 || Object.keys(s.learned || {}).length > 4)) return true;
@@ -281,6 +285,48 @@ XX.save = {
   data: {},
   ok: true,
   _t: 0,
+  frozen: false,            // true: nothing is written any more (another device took this ID over / the page is about to reload)
+  boot: _readMode() === 'mmog' ? SAVE_KEY_MMOG : SAVE_KEY_SINGLE, bootEmpty: true,
+  // Many modules read their part of the save once, at load. When the character changes (other mode, other ID, a cloud save
+  // from another computer) the page has to start again, or they would write the previous character's data into the new one.
+  used: false,              // a character has been played since the page loaded
+  get stale() { return this.key !== this.boot && !(this.bootEmpty && !this.used && !_isSave(this.data)); },
+  owner: () => _lsGet(SAVE_OWNER_KEY) || '',
+  isSave: _isSave,
+  peekMmog: () => _parse(_lsGet(SAVE_KEY_MMOG)),
+  // planReload(plan): continue after the reload with this plan (title screen → 80-hud); takePlan() reads it once
+  planReload(plan) {
+    this.flush(); this.frozen = true;
+    try { sessionStorage.setItem(SAVE_PLAN_KEY, JSON.stringify(plan || {})); } catch (e) { /* storage */ }
+    location.reload();
+  },
+  takePlan() { try { const p = _parse(sessionStorage.getItem(SAVE_PLAN_KEY)); sessionStorage.removeItem(SAVE_PLAN_KEY); return p; } catch (e) { return null; } },
+  // adoptMmog(id, {same, cloud, copy, legacy}) — pick the save this ID continues with and make it the local MMOG save:
+  // same = this browser was the last one logged in to the ID, so its local copy is at least as new as the cloud's.
+  adoptMmog(id, o) {
+    o = o || {};
+    if (!this.frozen) this.flush();
+    const wasKey = this.key, wasOwner = this.owner() || o.legacy || '', cur = _parse(_lsGet(SAVE_KEY_MMOG));
+    const mine = !wasOwner || wasOwner === id ? cur : _parse(_lsGet(SAVE_KEY_MMOG + '@' + id));
+    let src = 'none', d = {};
+    if (o.same && _isSave(mine)) { src = 'local'; d = mine; }
+    else if (_isSave(o.cloud)) {
+      src = 'cloud'; d = o.cloud;
+      for (const k of ['settings', 'playerSettings']) { if (this.data && this.data[k] !== undefined) d[k] = this.data[k]; else delete d[k]; }   // graphics / controls belong to the computer
+    }
+    else if (_isSave(mine)) { src = 'local'; d = mine; }
+    else if (o.copy && _hasSaveData(SAVE_KEY_SINGLE)) { src = 'copy'; d = _parse(_lsGet(SAVE_KEY_SINGLE)); }
+    else { const st = this.data && this.data.settings; if (st) d.settings = st; }
+    // what this replaces stays in the browser: another ID's character, or a copy the cloud has overtaken ('.bak')
+    if (_isSave(cur) && d !== cur) { try { localStorage.setItem(SAVE_KEY_MMOG + '@' + (wasOwner && wasOwner !== id ? wasOwner : id + '.bak'), JSON.stringify(cur)); } catch (e) { /* storage full */ } }
+    const untouched = src === 'local' && mine === cur && wasKey === SAVE_KEY_MMOG && this.boot === SAVE_KEY_MMOG;
+    clearTimeout(this._t); this._t = 0;
+    this.key = SAVE_KEY_MMOG; this.data = d;
+    try { localStorage.setItem(SAVE_MODE_KEY, 'mmog'); localStorage.setItem(SAVE_OWNER_KEY, id); localStorage.removeItem(SAVE_KEY_MMOG + '@' + id); } catch (e) { /* storage */ }
+    this.flush();
+    return { src, reload: !(untouched || (src === 'none' && this.bootEmpty && !this.used)) };
+  },
+  wipeMmog() { const st = this.data && this.data.settings; this.key = SAVE_KEY_MMOG; this.data = st ? { settings: st } : {}; this.flush(); },
   get mode() { return this.key === SAVE_KEY_MMOG ? 'mmog' : 'single'; },
   hasSingleSave() { return _hasSaveData(SAVE_KEY_SINGLE); },
   hasMmoSave() { return _hasSaveData(SAVE_KEY_MMOG); },
@@ -293,9 +339,10 @@ XX.save = {
     return this.data;
   },
   get(k, def) { const v = this.data ? this.data[k] : undefined; return v === undefined ? def : v; },
-  set(k, v) { if (!this.data || typeof this.data !== 'object' || Array.isArray(this.data)) this.data = {}; this.data[k] = v; clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 400); return v; },
+  set(k, v) { if (!this.data || typeof this.data !== 'object' || Array.isArray(this.data)) this.data = {}; this.data[k] = v; if (this.frozen) return v; clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 400); return v; },
   flush() {
     clearTimeout(this._t); this._t = 0;
+    if (this.frozen) return false;
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); return this.ok = true; }
     catch (e) { return this.ok = false; }
   },
@@ -339,6 +386,7 @@ XX.save = {
   }
 };
 XX.save.load();
+XX.save.bootEmpty = !_isSave(XX.save.data);
 addEventListener('pagehide', () => XX.save.flush());
 
 // =====================================================================================================

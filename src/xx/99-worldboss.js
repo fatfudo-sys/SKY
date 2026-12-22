@@ -19,6 +19,9 @@
   const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
   const pP = () => { const r = RLM(); return r ? r.P() : Math.max(1, (PL.lv | 0) / 3); };
   const now = () => XX.time;
+  const NM = () => XX.netmob || null;
+  const mine = () => !NM() || NM().wbMine();              // 官方 MMOG：全頻道同一隻首領，由一位玩家的電腦驅動
+  const nearD = e => (NM() ? NM().nearDist(e) : PL.dead ? 1e9 : hyp(P.x - e.x, P.z - e.z));
 
   // ---------------------------------------------------------------------------------------------
   // regions: zone id → boss model (existing type, scaled) + minion pool
@@ -73,30 +76,43 @@
       if (Math.abs(gY(x, zz) - P.y) < 4) at = { x, z: zz };
     }
     if (!at) at = spotIn(z, reg);
+    setup(reg, z);
     const p = Math.round(Math.max(zoneTop(z), pP()) * 100 + TU.pAdd * 100) / 100;
     const e = ES.spawn(reg.type, at.x, at.z, { p, rank: 6, prefix: false, scale: TU.scale });
     if (!e) return null;
-    e.name = reg.name; e.title = '世界首領・' + (z.name || ''); e.wb = true;
+    e.nk = 'wb'; e.name = reg.name; e.title = '世界首領・' + (z.name || ''); e.wb = true;
     let std = 0; try { std = ES.stats({ hp: 1, atk: 1, def: 1, mdef: 1 }, p, false).hp; } catch (er) { std = 0; }
     if (std > 0) e.hpMax = e.hp = Math.round(std * TU.hpStd); e.atk = +(e.atk * TU.atkK).toFixed(1);
     e.leash = 70; e.giveUp = 80; e.noKb = true; e.ccImmune = true; e.sa = Math.max(e.sa | 0, 2);
     e.exp = Math.round(e.exp * 2); e.stones = Math.round(e.stones * 2);
     e.cmf = Object.assign({}, e.cmf || {}, { rim: 1.25, crown: 3 });
-    W.boss = e; W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0;
+    W.boss = e;
+    herald(e, reg, z);
+    return e;
+  }
+  function setup(reg, z) { W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0; }
+  function herald(e, reg, z) {
     banner('世界首領現世', reg.name + '・' + (z.name || ''));
     toast('【天象異變】' + (z.name || '野外') + ' 光柱沖霄——' + reg.name + ' 現世！' + (sectJoined() ? '宗門將派弟子馳援。' : ''));
     XX.emit('worldBossSpawn', e, reg.zone);
-    return e;
+  }
+  // another player's computer runs the boss: this is its local copy
+  function adopt(e, i) {
+    const reg = REG[i]; if (!reg || W.boss === e) return;
+    if (W.boss) despawn(true);
+    const z = zoneOf(reg.zone) || { id: reg.zone, name: '' };
+    e.wb = true; e.leash = 70; e.giveUp = 80; e.noKb = true; e.ccImmune = true; e.sa = Math.max(e.sa | 0, 2); e.cmf = Object.assign({}, e.cmf || {}, { rim: 1.25, crown: 3 });
+    setup(reg, z); W.boss = e; herald(e, reg, z);
   }
   function clearMinions() {
-    for (const m of W.minions) if (m.alive) { try { ES.remove ? ES.remove(m) : (m.alive = false); } catch (er) { m.alive = false; } }
+    for (const m of W.minions) if (m.alive && !m.rep) { try { ES.remove ? ES.remove(m) : (m.alive = false); } catch (er) { m.alive = false; } }
     W.minions.length = 0;
   }
   function despawn(silent) {
     const e = W.boss; W.boss = null;
     clearMinions(); alliesLeave(silent);
     if (e) {
-      if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } if (!silent) toast(W.reg.name + ' 遁入雲霧，光柱散去。'); }
+      if (e.alive && !e.rep) { try { ES.remove(e); } catch (er) { e.alive = false; } if (!silent) toast(W.reg.name + ' 遁入雲霧，光柱散去。'); }
       if (W.engaged) XX.emit('bossEnd', e, false);
     }
     W.engaged = false; W.next = now() + TU.gapMin + rnd() * (TU.gapMax - TU.gapMin);
@@ -121,6 +137,7 @@
       const a = rnd() * TAU, d = (e.r || 3) + 4 + rnd() * 5, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d;
       const m = ES.spawn(pool[(rnd() * pool.length) | 0], x, z, { p: Math.max(1, e.p - 1.5), rank: (rnd() * 4) | 0, summon: true, owner: e });
       if (!m) continue;
+      m.nk = 'wb';
       m.leash = 60; m.giveUp = 70; W.minions.push(m);
       try { ES.aggro(m); } catch (er) { /* ai */ }
       try { XX.fx && XX.fx.burst && XX.fx.burst(x, gY(x, z) + .5, z, 1.6, W.reg.el || 'physical', .8); } catch (er) { /* fx */ }
@@ -153,6 +170,9 @@
     for (const s of out) toast(s);
   }
   function died(e) {
+    if (e.credit === false) {                              // 他人討伐，自己沒有出手：沒有獎賞
+      toast('世界首領 ' + W.reg.name + ' 已被其他修士討伐。'); despawn(true); return;
+    }
     banner('世界首領・伏誅', W.reg.name);
     for (const a of W.allies) { try { flt(a.x, a.y + 2.3, a.z, '恭賀師兄（姊）！', '#ffe7a6', .9); } catch (er) { /* */ } }
     rewards(e);
@@ -194,9 +214,11 @@
     }
     W.allies.length = 0;
   }
+  // the boss's minions, whoever's computer runs them
+  function minions() { const b = W.boss; return b && (b.rep || XX.netmob && XX.netmob.on()) ? ES.list.filter(m => m.summon && m.nk === 'wb') : W.minions; }
   function pickTarget(f) {
     const b = W.boss; let best = null, bd = 1e9;
-    for (const m of W.minions) { if (!m.alive) continue; const d = hyp(m.x - f.x, m.z - f.z) + hyp(m.x - P.x, m.z - P.z) * .5; if (d < bd) { bd = d; best = m; } }
+    for (const m of minions()) { if (!m.alive) continue; const d = hyp(m.x - f.x, m.z - f.z) + hyp(m.x - P.x, m.z - P.z) * .5; if (d < bd) { bd = d; best = m; } }
     if (best && bd < 30 && !(f.onBoss && b && b.alive)) return best;   // half the party clears minions, half presses the boss
     return b && b.alive ? b : best;
   }
@@ -241,23 +263,25 @@
       const t = now();
       if (!started) { started = true; if (W.next < 0) W.next = t + TU.first; }
       const e = W.boss;
-      if (!e) { if (t >= W.next && canFight() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy())) spawnBoss(); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
-      if (!e.alive || e.hp <= 0) { died(e); return; }
+      if (!e) { if (t >= W.next && canFight() && mine() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy())) spawnBoss(); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
+      if (!e.alive || e.hp <= 0) { if (e.deadT > 0) died(e); else despawn(true); return; }   // no deadT: it left (or its owner did), nobody killed it
+      const own = !e.rep;
       if ((W.pillarCd -= dt) <= 0) { W.pillarCd = TU.pillarT; pillar(e); }
       const d = hyp(P.x - e.x, P.z - e.z);
       if (!W.engaged) {
         if ((e.aggro || d < TU.engageR) && !PL.dead) engage(e);
-        else if (t - W.t0 > TU.idle) { despawn(false); return; }
+        else if (own && t - W.t0 > TU.idle) { despawn(false); return; }
       }
       if (W.engaged) {
         if (d > TU.leaveR || PL.dead) {
           W.farT += dt;
           if (W.farT > TU.leaveT) {   // abandoned: the boss heals and waits again
-            e.hp = e.hpMax; clearMinions(); alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false);
+            if (own && nearD(e) > TU.leaveR) { e.hp = e.hpMax; e.by = null; clearMinions(); } else if (nearD(e) <= TU.leaveR) { W.farT = 0; alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false); return; }
+            alliesLeave(false); W.engaged = false; W.t0 = t; XX.emit('bossEnd', e, false);
             toast(W.reg.name + ' 調息復原，光柱仍在。'); return;
           }
         } else W.farT = 0;
-        if (d < TU.engageR + 10 && (W.waveCd -= dt) <= 0) { W.waveCd = TU.waveT * (e.hp < e.hpMax * .3 ? .7 : 1); wave(e); }
+        if (own && nearD(e) < TU.engageR + 10 && (W.waveCd -= dt) <= 0) { W.waveCd = TU.waveT * (e.hp < e.hpMax * .3 ? .7 : 1); wave(e); }
         if (W.allyT > 0 && t >= W.allyT) { W.allyT = -1; alliesCome(e); }
         for (const f of W.allies) allyTick(f, dt);
       }
@@ -280,6 +304,7 @@
 
   XX.worldBoss = {
     get state() { const e = W.boss; return { boss: e ? { name: e.name, zone: W.reg.zone, hp: Math.round(e.hp), hpMax: e.hpMax, p: e.p, x: e.x, z: e.z, sc: e.sc } : null, engaged: W.engaged, allies: W.allies.map(f => f.name), minions: W.minions.filter(m => m.alive).length, next: W.boss ? 0 : Math.max(0, Math.round(W.next - now())) }; },
+    boss: () => (W.boss && W.boss.alive ? W.boss : null), index: () => REG.indexOf(W.reg), adopt,
     spawn: (i, near) => { const e = spawnBoss(i, near); return e ? e.name : null; },
     despawn: () => despawn(false), allies: () => W.allies, regions: REG, tune: TU,
     debugAllies() { if (W.boss) { engage(W.boss); W.allyT = -1; alliesCome(W.boss); } return W.allies.length; }

@@ -1253,3 +1253,12 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
   - `TL.quest`／`TL.markers` 被包裝：只有人在平原且有追蹤中的城中任務時才取代主線顯示。頭頂名牌是 `#qzcTags`（！可接、？可交）。
   - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。
 - 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`objective()`、`talkTo(pid)`、`duel(pid)`、`debugKills(n)`、`debugWinDuel()`。
+
+## 官方 MMOG：登入、同步、共同打怪、GM（93-multiplayer.js・93-netmob.js・99-gm.js・cloudflare/worker.mjs）
+- **登入** `XX.mp.enter({name,password,room,copy})` → `{ok,src,reload}`（或 `{conflict,finish}`）。存檔的取捨在 `XX.save.adoptMmog`：同一台電腦用本機檔，換電腦用雲端檔。許多模組只在載入時讀一次存檔，所以存檔換人時一定要 `XX.save.planReload(plan)` 重新載入頁面；標題畫面 `runPlan()` 會接續。`XX.save.frozen` 為真時不再寫入任何存檔（帳號已在別處登入）。
+- **位置** 取自 `S.player`（不是 `XX.player`，後者只有數值）。10 Hz，靜止時 1 Hz；其他人以 150 ms 延遲內插。`XX.mp.live()` 是 id → 遠端玩家的 Map。獨立空間（修練塔）以 `sp` 區分，互不可見。
+- **共同打怪** 每個野外區域與世界首領（鍵 `wb`）同時由一位玩家的電腦主持（`z`／`zh`），其他人的是鏡像 `e.rep`。主持者送 `en`（i 資料、s 快照、v 事件 a 出招・c 取消・r 移除・d 死亡），其他人的傷害以 `eh` 送回。每台電腦自行判定自己是否被打中。`e.by[id]` 記錄各人傷害；出過手的人與 60 m 內隊友都得到完整獎勵。主持者暫停、切走或離線時交棒。
+  - `70-enemies.js` 以 `FOE` 表示目前目標（本機或遠端玩家），掛鉤為 `XX.enemySys.net.hooks`（即 `XX.netmob`）。單機時 `XX.netmob.on()` 為假，行為與原本相同。
+  - 不共享：切磋對手（`noKill`）、木人樁、修練塔、鎮上木箱。
+- **GM** `XX.gm`：面板只有 GM 看得到；指令 `{op: set|gear|item|heal|tp|mob|report}` 由 `applyCmd` 在被管理者的電腦上執行。對方離線時排入雲端，下次登入生效（`live:1` 的指令不排隊）。
+- 傷害由各玩家的電腦計算，伺服器只轉送，沒有防作弊。

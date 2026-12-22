@@ -444,7 +444,8 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhMmoCfg.on{display:flex}
 .xh-mmorow{display:flex;gap:5px}
 #xhMmoName,#xhMmoRoom{padding:5px 7px;border-radius:5px;border:1px solid rgba(90,70,40,.38);background:#fffaf0;color:#231e19;font:500 12.5px/1.2 ${SERIF};-webkit-user-select:text;user-select:text}
-#xhMmoName{flex:1;min-width:0}
+#xhMmoName,#xhMmoPw{flex:1;min-width:0}#xhMmoPw{padding:5px 7px;border-radius:5px;border:1px solid rgba(90,70,40,.38);background:#fffaf0;color:#231e19;font:500 12.5px/1.2 ${SERIF};-webkit-user-select:text;user-select:text}
+#xhMmoMsg{font:500 11.5px/1.35 ${SERIF};color:#8c2f1e;max-width:250px}#xhMmoMsg:empty{display:none}
 #xhMmoRoom{max-width:96px}
 #xhMmoCopyRow{display:none;align-items:center;gap:5px;font:500 11.5px/1.2 ${SERIF};color:var(--ink2);cursor:pointer}
 #xhMmoCopyRow.on{display:flex}
@@ -677,6 +678,7 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .name{left:50%;top:4.5vh;margin-left:-.62em;font-size:clamp(48px,9.2vh,84px)}
   #xhTitle .sub{left:calc(50% + clamp(48px,9.2vh,84px) * .82);top:7.5vh}
   #xhTitle .menu{left:0;right:0;bottom:9vh;align-items:center}
+  #xhTitle:has(#xhMmoCfg.on) .name{font-size:clamp(28px,5vh,44px)}#xhTitle:has(#xhMmoCfg.on) .sub{display:none}
   .xh-mi{font-size:19px;padding:8px 30px;text-align:center}.xh-mi.first{font-size:22px}.xh-mi::after{left:8px}
   #xhTitle .q{padding:10px 0 0}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
@@ -1304,6 +1306,7 @@ const QM_ITEMS = [
   ['tower',  '塔', '修練塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
   ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
   ['med',    '坐', '打坐',     'X',   () => XX.press('meditate')],
+  ['gm',     '天', 'GM 管理',  '',    () => { if (XX.gm && XX.gm.open) XX.gm.open(); }],
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
 ];
@@ -1333,6 +1336,7 @@ function setQuickMenu(on) {
   const show = !!on && (XX.state === 'play' || XX.state === 'paused');
   clearInterval(qmInfoTimer);
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+  if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show);
   if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
@@ -1833,15 +1837,17 @@ const tEl = h('div', null, '<div class="ink"></div><div class="veil"></div><div 
       '<div class="xh-modes"><button type="button" class="xh-mbtn" data-mode="single">單機修行</button><button type="button" class="xh-mbtn" data-mode="mmog">官方 MMOG</button></div>' +
       '<div id="xhMmoCfg">' +
         '<div class="xh-mmorow"><input id="xhMmoName" placeholder="唯一道號 ID (2~16字)" maxlength="16"><select id="xhMmoRoom"><option value="global">青雲主頻</option><option value="yunmeng">雲夢仙山</option><option value="qingzhou">青州大陸</option></select></div>' +
-        '<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 首次入服複製單機存檔</label>' +
+        '<div class="xh-mmorow"><input id="xhMmoPw" type="password" autocomplete="off" placeholder="密碼 4 字（未設定過：0000）" maxlength="8"></div>' +
+        '<div id="xhMmoMsg"></div>' +
+        '<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 新道號：以單機存檔入服</label>' +
       '</div>' +
     '</div>' +
     '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div></div>' +
   '<div class="ft">雲夢仙途・試煉卷</div>', D.body);
 tEl.id = 'xhTitle'; shield(tEl);
-const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl);
-for (const inp of [mmoNameEl, mmoRoomEl]) if (inp) {
-  inp.addEventListener('keydown', e => e.stopPropagation());
+const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl), mmoPwEl = $('#xhMmoPw', tEl), mmoMsgEl = $('#xhMmoMsg', tEl);
+for (const inp of [mmoNameEl, mmoRoomEl, mmoPwEl]) if (inp) {
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && inp !== mmoRoomEl) guard(() => mmoLogin(false), 'mmoLogin')(); });
   inp.addEventListener('keyup', e => e.stopPropagation());
 }
 mkSeg($('.q', tEl), QN, curQ, setQ);
@@ -1864,16 +1870,17 @@ const hasSave = () => { try { const s = XX.save.get('player', null); if (s && s.
   const rs = XX.save.get('realm', null); if (rs && rs.m && ((rs.m.lv | 0) > 1 || (rs.m.r | 0) > 0 || +rs.m.xp > 0 || rs.i)) return true;   // [realms]
   const hh = XX.save.get('hero', null); if (hh && hh.made === 'creator') return true;   // [XX hero]
   const t = XX.save.get('town', null); return !!(t && typeof t === 'object' && t.born === 'town' && ((t.main | 0) > 0 || (t.coins | 0) > 0)); } catch (e) { return false; } };   // [XX town] a mortal mid-prologue counts too
-let camSave = null, started = false;
+let camSave = null, started = false, mmoBusy = false;
 function syncTitleMode() {
   const mode = (XX.save && XX.save.mode) || 'single';
   tEl.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('act', b.dataset.mode === mode));
   if (mmoCfgEl) mmoCfgEl.classList.toggle('on', mode === 'mmog');
-  const canCopy = !!(mode === 'mmog' && XX.save && XX.save.hasSingleSave && XX.save.hasSingleSave() && (!XX.save.hasMmoSave || !XX.save.hasMmoSave()));
-  if (mmoCopyRowEl) mmoCopyRowEl.classList.toggle('on', canCopy);
-  const bn = $('[data-a=new]', tEl);
-  if (bn && !hasSave()) {
-    bn.textContent = (canCopy && mmoCopyEl && mmoCopyEl.checked) ? '複製單機並入服' : '開始修行';
+  if (mmoCopyRowEl) mmoCopyRowEl.classList.toggle('on', !!(mode === 'mmog' && XX.save && XX.save.hasSingleSave && XX.save.hasSingleSave()));
+  // 官方 MMOG：輸入道號與密碼登入；繼續舊角色或新建角色由伺服器上的存檔決定（在哪一台電腦都一樣）
+  if (mode === 'mmog') {
+    const bc = $('[data-a=cont]', tEl), bn = $('[data-a=new]', tEl);
+    bc.style.display = ''; bc.classList.add('first'); bn.classList.remove('first'); bc.textContent = mmoBusy ? '登入中…' : '登入仙途'; bn.textContent = '重入仙途';
+    bn.style.display = hasSave() ? '' : 'none';
   }
   try {
     if (mode === 'mmog' && XX.mp && XX.mp.state) {
@@ -1887,29 +1894,19 @@ if (mmoCopyEl) mmoCopyEl.addEventListener('change', syncTitleMode);
 function showTitle() {
   const sv = hasSave(), bc = $('[data-a=cont]', tEl), bn = $('[data-a=new]', tEl);
   bc.style.display = sv ? '' : 'none'; bc.classList.toggle('first', sv); bn.classList.toggle('first', !sv);
-  bn.textContent = sv ? '重入仙途' : '開始修行';
+  bn.textContent = sv ? '重入仙途' : '開始修行'; bn.style.display = ''; bc.textContent = '繼續修行';
   syncTitleMode();
   tEl.classList.add('on'); syncSegs();
 }
 function doStart(isNew, opt) {
   const o = opt || {};
   const mode = (XX.save && XX.save.mode) || 'single';
-  let mmoName = '', mmoRoom = 'global';
   if (mode === 'mmog') {
-    mmoName = String(o.mmoName != null ? o.mmoName : ((mmoNameEl && mmoNameEl.value) || (XX.mp && XX.mp.state && XX.mp.state().name) || '')).trim();
-    mmoRoom = String(o.mmoRoom != null ? o.mmoRoom : ((mmoRoomEl && mmoRoomEl.value) || 'global')).trim() || 'global';
-    const wantCopy = o.copyFromSingle != null ? !!o.copyFromSingle : !!(mmoCopyEl && mmoCopyEl.checked && mmoCopyRowEl && mmoCopyRowEl.classList.contains('on'));
-    const valid = XX.mp && XX.mp.normName ? XX.mp.normName(mmoName) : (mmoName.length >= 2);
-    if (!valid && !o.allowOfflineMmo) {
-      toast('請輸入 2～16 字唯一道號（不可含空白或特殊符號）');
-      try { if (mmoNameEl) mmoNameEl.focus(); } catch (e) { /* focus */ }
-      return;
-    }
-    if (!isNew && wantCopy && XX.save && XX.save.setMode) {
-      XX.save.setMode('mmog', { copyFromSingle: true });
-    }
+    if (!(XX.mp && XX.mp.entered && XX.mp.entered()) && !o.allowOfflineMmo) { toast('請先輸入道號與密碼登入。'); return; }
   } else {
     try { if (XX.mp && XX.mp.disconnect) XX.mp.disconnect(true); } catch (e) { /* mp */ }
+    // the page was loaded with the other mode's character: start again so that no module keeps its data
+    if (XX.save.stale && !o.noReload) { XX.save.planReload({ mode: 'single', act: isNew ? 'new' : 'cont', opt: isNew ? { skip: !!o.skip, hero: o.hero || null } : null }); return; }
   }
   if (isNew) { try { if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }
   // [XX town] the town life module picks the start (prologue in 煙雨鎮 / 跳過序章 / resume) and the respawn point before we place the player
@@ -1926,10 +1923,8 @@ function doStart(isNew, opt) {
   if (!isNew && !started) { try { const ps = XX.save.get('pos', null); if (ps && isFinite(ps.x) && isFinite(ps.z) && XX.teleport) { XX.teleport(ps.x, ps.z, ps.yaw || 0, isFinite(ps.y) ? ps.y : undefined); S.cam.yaw = ps.cy != null ? ps.cy : (ps.yaw || 0); XX.cam && XX.cam.snap && XX.cam.snap(); } } catch (e) { XX.logErr('hud.resumePos', e); } }
   if (!isNew && tb && tb.teleport) { let ps = null; try { ps = XX.save.get('pos', null); } catch (e) { ps = null; } if (!(ps && isFinite(ps.x))) { try { XX.respawn(); S.cam.yaw = sp.yaw || 0; XX.cam && XX.cam.snap && XX.cam.snap(); } catch (e) { XX.logErr('hud.respawn', e); } } }
   if (isNew) { try { XX.save.set('pos', null); } catch (e) { /* guarded */ } }
-  started = true; hint.next = performance.now() + 2500;
-  if (mode === 'mmog' && mmoName && XX.mp && XX.mp.connect && !o.skipMmoConnect) {
-    setTimeout(() => { try { XX.mp.connect({ name: mmoName, room: mmoRoom, skipLoadSave: !!isNew }); } catch (e) { XX.logErr('hud.mmoConnect', e); } }, 150);
-  }
+  started = true; XX.save.used = true; hint.next = performance.now() + 2500;
+  if (mode === 'mmog' && XX.mp && XX.mp.goOnline) setTimeout(() => { try { XX.mp.goOnline(); } catch (e) { XX.logErr('hud.mmoConnect', e); } }, 150);
   setTimeout(guard(() => { if (XX.state !== 'play') return; if (tb && tb.banner) { lastZone = (XX.zone && XX.zone.name) || lastZone; banner(tb.banner[0], tb.banner[1]); return; } const z = XX.zone; if (z) zoneBanner(z); }, 'startBanner'), 900);
 }
 // [XX town] new-game choice: the prologue in 煙雨鎮 (as a mortal) or 跳過序章 (straight into the sect, the pre-town start)
@@ -1943,22 +1938,64 @@ ngEl.addEventListener('click', guard(e => {
   closeOver(); if (XX.state !== 'title') return;
   if (a === 'prologue' || a === 'skip') { const skip = a === 'skip'; if (XX.creator && XX.creator.open) XX.creator.open({ mode: 'new', skip }, hero => doStart(true, { skip, hero }), () => openOver('newg')); else doStart(true, { skip }); }   // [XX hero] creator first
 }, 'newGame'));
+// 登入 → 伺服器決定用哪份存檔 → （需要時重新載入頁面）→ 繼續或新建角色
+function mmoMsg(t) { if (mmoMsgEl) mmoMsgEl.textContent = t || ''; }
+async function mmoLogin(isNew) {
+  if (mmoBusy || XX.state !== 'title' || !XX.mp || !XX.mp.enter) return;
+  const name = String((mmoNameEl && mmoNameEl.value) || '').trim();
+  if (!XX.mp.normName(name)) { mmoMsg('請輸入 2～16 字道號（不可含空白或特殊符號）'); try { mmoNameEl.focus(); } catch (e) { /* focus */ } return; }
+  mmoBusy = true; mmoMsg(''); syncTitleMode();
+  let r = null;
+  try { r = await XX.mp.enter({ name, room: (mmoRoomEl && mmoRoomEl.value) || 'global', password: (mmoPwEl && mmoPwEl.value) || '', copy: !!(mmoCopyEl && mmoCopyEl.checked) }); }
+  catch (e) { XX.logErr('hud.mmoLogin', e); r = { ok: false, message: '登入時發生錯誤' }; }
+  mmoBusy = false; syncTitleMode();
+  if (!r.ok) {
+    mmoMsg(r.message || '登入失敗');
+    if (r.offline) confirmBox('連不上伺服器。要先離線遊玩本機的存檔嗎？連線恢復後會自動上線。', '離線遊玩', () => setTimeout(guard(() => doStart(false, { allowOfflineMmo: true }), 'mmoOffline'), 0));
+    else if (mmoPwEl && /password/.test(r.error || '')) { try { mmoPwEl.focus(); mmoPwEl.select(); } catch (e) { /* focus */ } }
+    return;
+  }
+  if (r.conflict) {
+    const pick = await new Promise(res => {
+      mmoMsg('這台電腦有「' + name + '」更新前的存檔（' + r.conflict.local + '），雲端是（' + r.conflict.cloud + '）。要用哪一份？');
+      const row = D.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-top:5px';
+      for (const [k, t] of [['local', '用本機'], ['cloud', '用雲端']]) { const b = D.createElement('button'); b.type = 'button'; b.className = 'xh-btn'; b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); res(k); }); row.appendChild(b); }
+      mmoMsgEl.appendChild(row);
+    });
+    mmoMsg(''); r = r.finish(pick);
+  }
+  const go = act => { if (r.reload) XX.save.planReload({ mode: 'mmog', act, sess: XX.mp.session() }); else if (act === 'new') newGame(); else doStart(false); };
+  if (r.src === 'none') go('new');
+  else if (isNew) confirmBox('重入仙途將捨棄「' + name + '」現有的修為、功法與靈石（雲端存檔也會被新角色取代）。確定從頭修行？', '從頭修行', () => setTimeout(guard(() => { XX.save.wipeMmog(); r.reload = true; go('new'); }, 'mmoNew'), 0));
+  else go('cont');
+}
+// after a reload: carry on where mmoLogin / doStart left off
+function runPlan() {
+  const p = XX.save && XX.save.takePlan ? XX.save.takePlan() : null; if (!p || !p.act) return;
+  if ((XX.save.mode === 'mmog') !== (p.mode === 'mmog')) return;
+  const go = guard(() => {
+    if (XX.state !== 'title') return;
+    if (p.mode === 'mmog' && !(XX.mp && XX.mp.resume && XX.mp.resume(p.sess))) return;
+    syncTitleMode();
+    if (p.act === 'cont') doStart(false); else if (p.opt) doStart(true, Object.assign({ noReload: true }, p.opt)); else newGame();
+  }, 'runPlan');
+  XX.onReady(() => setTimeout(go, 60), 'hudPlan');
+}
 function newGame() { if (XX.townLife && XX.townLife.begin && XX.world && XX.world.town) openOver('newg'); else doStart(true); }
 tEl.addEventListener('click', guard(e => {
   const mb = e.target.closest ? e.target.closest('[data-mode]') : null;
   if (mb && XX.state === 'title') {
     if (XX.save && XX.save.setMode) XX.save.setMode(mb.dataset.mode);
-    showTitle();
+    mmoMsg(''); showTitle();
     return;
   }
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b || XX.state !== 'title') return;
   const a = b.dataset.a;
   if (SET.fullscreen && (a === 'cont' || a === 'new')) goFs();      // [fullscreen] inside the click, or the browser refuses
-  if (a === 'cont') doStart(false);
+  if ((a === 'cont' || a === 'new') && XX.save && XX.save.mode === 'mmog') mmoLogin(a === 'new');
+  else if (a === 'cont') doStart(false);
   else if (a === 'new') {
-    const wantCopy = !!(XX.save && XX.save.mode === 'mmog' && !hasSave() && mmoCopyEl && mmoCopyEl.checked && mmoCopyRowEl && mmoCopyRowEl.classList.contains('on'));
-    if (wantCopy) doStart(false, { copyFromSingle: true });
-    else if (hasSave()) confirmBox('重入仙途將捨棄現有的修為、功法與靈石。確定從頭修行？', '從頭修行', () => setTimeout(guard(newGame, 'newGame'), 0));
+    if (hasSave()) confirmBox('重入仙途將捨棄現有的修為、功法與靈石。確定從頭修行？', '從頭修行', () => setTimeout(guard(newGame, 'newGame'), 0));
     else newGame();
   }
   else if (a === 'help') openOver('help');
@@ -2673,4 +2710,4 @@ addEventListener('keydown', e => {
 XX.hud = { prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
-if (XX.state === 'title') showTitle();
+if (XX.state === 'title') { showTitle(); runPlan(); }

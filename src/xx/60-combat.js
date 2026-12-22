@@ -410,6 +410,7 @@ function applyStatus(t, id, stacks, o) {
   if (id === 'frostbite' && s.stacks >= max && !isP) { removeStatus(t, 'frostbite'); const f = applyStatus(t, 'freeze', 1, o); if (f) return f; }
   if (!isP) {
     refreshFlags(t);
+    if (t.rep && !DOT_EL[id] && XX.netmob) XX.netmob.status(t, id, stacks);     // [XX mp] control effects act on the owner's copy; DoT ticks arrive as hits
     if (before === 0 || HARD[id]) { try { fxStatus(t, id); } catch (e) { XX.logErr('combat.fxStatus', e); } }
     if (id === 'sword_wound' && s.stacks >= max && before < max && FLAGS.swordBurst) swordBurst(t);
     if (id === 'shock' && before === 0 && FLAGS.shockCd) reduceCd('ranged', FLAGS.shockCd);
@@ -545,7 +546,8 @@ function damageEnemy(e, amount, o) {
   if (kb > 0 && !e.noKb && !e.boss && (e.sa | 0) < 2) {
     let dx = e.x - (o.x != null ? o.x : P.x), dz = e.z - (o.z != null ? o.z : P.z); const l = hyp(dx, dz) || 1; dx /= l; dz /= l;
     const v = kb * T.kbScale * (1 + D.kb / 100) * (e.elite ? .6 : 1);
-    e.kvx = (e.kvx || 0) + dx * v; e.kvz = (e.kvz || 0) + dz * v;
+    if (e.rep) { e.nkx = (e.nkx || 0) + dx * v; e.nkz = (e.nkz || 0) + dz * v; }      // [XX mp] the owner moves it
+    else { e.kvx = (e.kvx || 0) + dx * v; e.kvz = (e.kvz || 0) + dz * v; }
   }
   if (e.frozen && CTX.shatter && sk) { removeStatus(e, 'freeze'); CTX.shatter = false; fxShatter(e); }
   // lifesteal
@@ -561,6 +563,7 @@ function damageEnemy(e, amount, o) {
   if (typeof e.onHit === 'function') { try { e.onHit(dealt, { element: el, crit, dot: !!o.dot, kb, skill: sk }); } catch (err) { XX.logErr('enemy.onHit', err); } }
   e.hitSlot = o.slot || ''; e.hitSk = sk ? sk.id : '';   // [XX town] XX.emit forwards 3 args: the slot / skill of this hit ride on the enemy
   XX.emit('enemyHit', e, dealt, crit);
+  if (e.rep) { if (e.hp < 1) e.hp = 1; try { XX.netmob.hit(e, dmg, crit, el); } catch (err) { XX.logErr('netmob.hit', err); } return dealt; }   // [XX mp] the owner decides the kill
   // [XX route] non-lethal opponents (千級天梯 rivals, the 比武 duel): a killing blow makes them yield instead (route.md §6.4)
   if (e.hp <= 0 && e.noKill) { e.hp = 1; e.invuln = 1.5; if (!e.yielded) { e.yielded = true; if (typeof e.onYield === 'function') { try { e.onYield({ by: o.slot || '', skill: sk ? sk.id : '' }); } catch (err) { XX.logErr('enemy.onYield', err); } } } return dealt; }
   if (e.hp <= 0) killEnemy(e, o);
@@ -568,7 +571,15 @@ function damageEnemy(e, amount, o) {
 }
 function killEnemy(e, o) {
   if (e.alive === false) return;
-  e.hp = 0; e.alive = false; e.deadT = XX.time;
+  let credit = !(o && o.noCredit);
+  if (!e.rep && XX.netmob) { try { if (!XX.netmob.died(e)) credit = false; } catch (err) { XX.logErr('netmob.died', err); } }   // [XX mp] tell the others who earned it
+  e.hp = 0; e.alive = false; e.deadT = XX.time; e.credit = credit;
+  if (!credit) {
+    e.statuses.length = 0; refreshFlags(e);
+    try { fxDeath(e); } catch (err) { XX.logErr('combat.fxDeath', err); }
+    if (typeof e.onDeath === 'function') { try { e.onDeath({ noCredit: true }); } catch (err) { XX.logErr('enemy.onDeath', err); } }
+    return;
+  }
   const hadGu = has(e, 'gu_parasite'), hadPoison = has(e, 'poison');
   for (const f of HOOKS.kill) { try { f(e); } catch (err) { XX.logErr('combat.killHook', err); } }
   if (hadGu) { const near = queryCircle(e.x, e.z, 4 * (1 + mod('poisonBurstR') / 100), e.y); for (const n of near) applyStatus(n, 'gu_parasite', 1); fxBurst(e.x, (e.y || 0) + .8, e.z, 2.6, 'poison_yin', .7); }
@@ -2271,7 +2282,7 @@ XX.on('cloudRescue', () => { if (PL.dead || !(T.fallPenalty > 0)) return; const 
 // ---- public API ----
 Object.assign(C, {
   cast, basicAttack, castState, cancelCast: () => cancelCast(false),
-  damageEnemy, damagePlayer, healPlayer, restoreMp, addShield, applyStatus, removeStatus, dispel, hasStatus: has,
+  damageEnemy, killEnemy, damagePlayer, healPlayer, restoreMp, addShield, applyStatus, removeStatus, dispel, hasStatus: has,
   gainExp, expToNext, addStones, fxLevelUp: big => fxLevelUp(!!big), recalc, usePill,
   canLearn, learn, canRankUp, rankUp, rankK: RK, rankPrice, skillSpent, equip, allocateStat, respec, skillInfo, synergies, rankOf,
   computeHit, preview(id, e, o) { const sk = id === 'basic' ? BASIC_SK : DB.skill(id); if (!sk) return null; const dmg = computeHit(sk, (o && o.rank) || rankOf(sk.id) || 1, e, o || { crit: false }); return Object.assign({ dmg }, PART); },
