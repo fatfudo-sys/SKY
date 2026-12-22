@@ -320,6 +320,11 @@ Kept clear: burner (0,−3) r 2, `pavVista` (−40.9,−11.9), spawn (−37,−3
   at scale 1.6 with two stone lions and two guardian figures' plinths; the old barrier heads for `stairsLake`/`coldStairs`
   go (the `coldStairs` head becomes a 寒潭觀景台 balustrade at (−33,104) lifted); `pavStair` builds at its new site.
 
+**Since the second visual wave (2026-12)** the route is built with the town's mesh kit (`XX.townKit.kit`, town.md §2.9) and the matlib materials:
+boulders, the tiger head and the den are `K.rock`, logs / roots / posts are round `M.BARK`, tents are sagging canvas sheets with guy ropes, copings
+and rails show butt joints. Colliders, ramps, treads, lights and marker positions are unchanged. `K` is kept after the build because the relief
+closures run later.
+
 ### 3.2 Barriers (B visuals + colliders; L decides open/closed)
 
 Formation barrier 結界 per landing: two 2.2 m jade posts with talisman plaques at `barrier.a/b`, a glowing spirit rope
