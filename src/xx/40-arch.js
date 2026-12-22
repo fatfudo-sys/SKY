@@ -24,7 +24,8 @@ const A = XX.arch = {
     poolGain: 1.25, poolRadius: 5.5, poolDist: 110,   // [integration] 2 -> 1.25: with the post bloom the pools clipped stone lanterns and rails to white at night
     drawDist: 1,         // multiplier on per-chunk far distances
     occFirst: true,      // [perf] main pass: draw right after the terrain (engine hook 4a) as an early-Z occluder
-    rim: 1
+    rim: 1,
+    matDemo: false       // [XX matlib] demo: roof tile, ashlar and timber through the shared material library (docs/modules/matlib.md)
   },
   stats: { tris: 0, verts: 0, chunks: 0, colliders: 0, lights: 0, drawn: 0 }
 };
@@ -1413,6 +1414,38 @@ void main(){
   o=vec4(fog(col,vW),1.);
 }`;
 
+// [XX matlib] demo variant of FS, compiled only when A.cfg.matDemo is switched on
+const XM_DEMO = `
+vec3 xaMat(int m,float p1,float p2,vec3 c,vec3 N,vec3 V,float vao){
+  float d=distance(uCam,vW); vec3 dx=dFdx(vW),dy=dFdy(vW); vec2 ux=dFdx(vUV),uy=dFdy(vUV);
+  vec3 a=cross(dy,N),b=cross(N,dx); vec3 T=a*ux.x+b*uy.x,B=a*ux.y+b*uy.y; float il=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); T*=il; B*=il; xmEye=V;
+  XMat k; float ro=1.,ao=vao; vec3 alb;
+  if(m==1){                                                                                        // barrel tiles: round caps over shallow pans, each tile lifted at its lower lip
+    vec2 g=vUV/vec2(.44,.40),i=floor(g),f=g-i; float x=(f.x-.5)*2.,ax=abs(x),px=max(length(ux),length(uy)); float fd=1.-smoothstep(.10,.30,px);
+    float cap=smoothstep(.50,.46,ax); float sl=cap>.5?x*.82/sqrt(max(1.-x*x*3.6,.12)):-(1.-ax)*sign(x)*.9; vec2 id=vec2(hash12(i+3.7),hash12(i*1.3+9.1));
+    float lip=smoothstep(.90,1.,f.y); N=xmBump(N,(T*sl-B*lip*.9*(cap>.5?1.:.6))*fd);
+    k=xmUVg(TILE_CLAY,(vUV+floor(id*8.)*.37)/XM_SIZE[TILE_CLAY],ux/XM_SIZE[TILE_CLAY],uy/XM_SIZE[TILE_CLAY],N,T,B,d);
+    alb=mix(c*(.96+.36*id.x),xmTint(k,TILE_CLAY,c*(.96+.36*id.x)),.85); alb=mix(alb,k.alb,.18*id.y);
+    float gut=smoothstep(.16,.0,abs(ax-.50)); ao*=mix(.80,1.-.55*gut-.25*(1.-cap)*(1.-gut)-.35*smoothstep(.10,.0,f.y),fd); ro=.62;                      // glazed
+  }else if(m==2){ vec2 sz=p2>.5?vec2(.72,.36):p1<.5?vec2(.9,.45):p1<1.5?vec2(1.4,.6):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(1.25,1.25):p1<4.5?vec2(.5,2.):vec2(3.,1.6);
+    if(min(dot(T,T),dot(B,B))<.01)k=xmTri(ASHLAR,vW,N,0.,d); else k=xmBlocks(ASHLAR,vUV,sz,.5,.010,N,T,B,d); alb=mix(xmTint(k,ASHLAR,c),k.alb,.35);
+  }else{ vec3 q=vW; vec3 ax=abs(N); bool red=c.r>c.g*1.7; int L=red?LACQUER:WOOD_BEAM; k=xmTri(L,q,N,0.,d); alb=xmTint(k,L,c); }
+  return xmLight(alb,k.n,V,vW,clamp(k.rough*ro,.05,1.),0.,ao*k.ao,treeSh(vW,N)); }
+`;
+let progStd = null, progXM = null;
+function pickProg() {
+  if (!A.cfg.matDemo || !window.XM_GLSL || qTier() < 1) { prog = progStd; return; }
+  if (!progXM) {
+    progXM = progStd; try {
+      const f = FS.replace('void main(){', () => window.XM_GLSL + XM_DEMO + 'void main(){')
+        .replace(/float nz=vnoise\(vW\.xz\*\.9\+vW\.y\*\.7\);/, h => h + '\n  if(!back&&(m==1||m==2||m==4)){vec3 k=xaMat(m,p1,p2,c,N,Vd,vAO); if(xaLamp.w>.5&&vW.z<-199.)k+=c*vec3(1.,.58,.28)*.30*xaLamp.x*(1.-smoothstep(.5,5.5,vW.y-1.6))*(.55+.45*ao)*xaLamp.z; o=vec4(fog(k,vW),1.);return;}\n');
+      if (f.indexOf('xaMat(m,') < 0) throw new Error('hook not found');
+      progXM = program(VS, f, 'xaArchXM');
+    } catch (e) { XX.logErr('arch:matDemo', e); }
+  }
+  prog = progXM;
+}
+
 let prog = null, vao = null, tex = null, haloProg = null, haloVAO = null, haloIB = null, poolVAO = null, nHalo = 0, blobProg = null, blobVAO = null, nBlob = 0;
 
 function makePlaqueTex() {
@@ -1469,7 +1502,7 @@ function paintCell(g, cx, cy, st) {
 }
 
 function initGL() {
-  prog = program(VS, FS, 'xaArch');
+  prog = progStd = program(VS, FS, 'xaArch');
   vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(AB, 0, nv * VSZ), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, VSZ, 0);
@@ -1638,6 +1671,7 @@ function uploadCmf() {
 }
 function archDraw(refl) {
   if (!A.ready || !A.cfg.enabled || !prog) return;
+  pickProg();
   const cam = S.cam.pos, dd = A.cfg.drawDist * (refl ? .5 : 1), k = lampK(), lowQ = qTier() === 0;
   let drawn = 0;
   for (let i = 0; i < A.chunks.length; i++) {

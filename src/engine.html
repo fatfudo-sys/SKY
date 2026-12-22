@@ -2501,7 +2501,7 @@ function program(vs,fs,name){const p=gl.createProgram();
   gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'#version 300 es\n'+COMMON+fs,name+'.fs'));
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){reportError('[link '+name+'] '+gl.getProgramInfoLog(p));throw new Error('link')}
   p.c={};p.name=name;p.u=n=>(n in p.c)?p.c[n]:(p.c[n]=gl.getUniformLocation(p,n));
-  gl.useProgram(p);const a=p.u('uH'),b=p.u('uMask'),c=p.u('uRoad'),d=p.u('uTSM');if(a)gl.uniform1i(a,0);if(b)gl.uniform1i(b,1);if(c)gl.uniform1i(c,2);if(d)gl.uniform1i(d,3);[['uField',4],['uTrample',5],['uCut',6],['uSceneC',8],['uSceneD',9],['uRefl',10],['uPM',11],['uDW',12],['uRW',13]].forEach(([n,u])=>{const l=p.u(n);if(l)gl.uniform1i(l,u)});return p}
+  gl.useProgram(p);const a=p.u('uH'),b=p.u('uMask'),c=p.u('uRoad'),d=p.u('uTSM');if(a)gl.uniform1i(a,0);if(b)gl.uniform1i(b,1);if(c)gl.uniform1i(c,2);if(d)gl.uniform1i(d,3);[['uField',4],['uTrample',5],['uCut',6],['uSceneC',8],['uSceneD',9],['uRefl',10],['uPM',11],['uDW',12],['uRW',13],['uXmA',16],['uXmN',17]].forEach(([n,u])=>{const l=p.u(n);if(l){gl.uniform1i(l,u);if(u===16)window.XM_WANTED=true}});return p}
 function buf(d,t=gl.ARRAY_BUFFER,u=gl.STATIC_DRAW){const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u);return b}
 function attr(loc,b,size,stride=0,off=0,div=0){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,off);gl.vertexAttribDivisor(loc,div)}
 function makeTex(w,h,ifmt,fmt,type,data,filter){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,data);
@@ -6125,7 +6125,8 @@ function setCommon(p){let l;const u=n=>p.u(n);
   if(l=u('uRip'))cUv(l,4,ripU);if(l=u('uNRip'))cU1i(l,RIP.length);if(l=u('uRing'))cUv(l,4,ringU);if(l=u('uNRing'))cU1i(l,nRing);
   if(l=u('uShoreLab'))cU4f(l,shoreLab.swash,shoreLab.foam,shoreLab.wet,shoreLab.clock);if(l=u('uFoamK'))cU1f(l,S.foamK);if(l=u('uFoamDrift'))cU1f(l,shoreLab.drift);
   if(l=u('uRW0'))cU4f(l,RW.ox,RW.oz,RW.size,RW.res);if(l=u('uRWOn'))cU1f(l,RW.on?1:0);if(l=u('uRK'))cU1f(l,S.ripK);if(l=u('uRkToon'))cU1f(l,S.rkToon?1:0);if(l=u('uG5'))cU4f(l,S.g5?1:0,S.g5S,S.g5T,AQ.lvl<3?1:0);if(l=u('uG5R'))cU1f(l,S.g5R);if(l=u('uHits'))cUv(l,4,HIT.u);if(l=u('uNHits'))cU1i(l,HIT.nu);if(l=u('uBroken'))cUv(l,4,HIT.bu);if(l=u('uNBroken'))cU1i(l,HIT.nb);if(l=u('uRkG4'))cU1f(l,S.rkG4?1:0);if(l=u('uG4'))cU4f(l,S.g4E,S.g4C,S.g4A,0);if(l=u('uG4G'))cU2f(l,S.g4G,S.g4F);if(l=u('uRkPaint'))cU1f(l,S.rkPaint?1:0);if(l=u('uRkP'))cU4f(l,S.rpB,S.rpS,S.rpG,S.rpD);if(l=u('uRkLayer'))cU1f(l,S.rpL);if(l=u('uRkHard'))cU1f(l,S.rkHard);if(l=u('uRkBands'))cU1f(l,S.rkBands);if(l=u('uRkCool'))cU1f(l,S.rkCool);if(l=u('uRkWarm'))cU1f(l,S.rkWarm);if(l=u('uRkShade'))cU1f(l,S.rkShade);if(l=u('uCaust'))cU1f(l,S.caust?1:0);if(l=u('uCaustK'))cU1f(l,S.caustK);
-  if(l=u('uFoamHard'))cU1f(l,S.foamHard);if(l=u('uFoamDetail'))cU1f(l,S.foamDetail);if(l=u('uGH'))cU1f(l,S.gH);if(l=u('uDens'))cU1f(l,S.gD);if(l=u('uDebug'))cU1i(l,S.debug)}
+  if(l=u('uFoamHard'))cU1f(l,S.foamHard);if(l=u('uFoamDetail'))cU1f(l,S.foamDetail);if(l=u('uGH'))cU1f(l,S.gH);if(l=u('uDens'))cU1f(l,S.gD);if(l=u('uDebug'))cU1i(l,S.debug);
+  /*[XX matlib] material arrays on units 16/17 + uXmQ (11-matlib-rt.js)*/if((l=u('uXmQ'))&&window.XM_bind)XM_bind(l)}
 
 const casters=new Float32Array(64);let nCast=0;
 // [perf] nearest 16 casters kept with an insertion buffer (early reject against the current 16th distance; ties keep the earlier entry,
@@ -7246,6 +7247,7 @@ window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dr
 (async()=>{try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();initGL();setLoad(1,'道成');setQuality(qName);resetRaft(55);
   /*[XX] hook 3: spawn*/if(XXG()&&typeof window.XX_spawn==='function')xxCall('XX_spawn');else scene(9);chInitUI();chRestore().then(gcAutoClaris);edInitUI();mdInitUI();bInitUI();uiInit();lbInit();$('bMd').addEventListener('click',()=>$('mdPanel').classList.toggle('show'));
   /*[XX] hook 3: ready (GL, progs, world and spawn exist; the character model is still loading asynchronously)*/xxCall('XX_ready');
+  /*[XX matlib] bake the material arrays behind the loading screen (only when a program uses them)*/if(window.XM_boot)await XM_boot(setLoad);
   $('loading').style.display='none';last=performance.now();requestAnimationFrame(loop)}
   catch(e){reportError('[init] '+(e.stack||e));$('lmsg').textContent='初始化失敗，請查看錯誤面板'}})();
 
