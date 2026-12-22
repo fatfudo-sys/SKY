@@ -1663,6 +1663,7 @@ function initFolk() {
     TN.stats.folk = TN.npcs.length;
     XX.lateTick.push(folkTick);
     XX.draw.push(folkDraw);
+    if (XX.drawShadow) XX.drawShadow.push(folkShadow);
   } catch (e) { XX.logErr('town:folk', e); fProg = null; }
 }
 let BOATK = null;
@@ -1755,7 +1756,7 @@ function folkDraw(refl) {
     for (const r of TN.npcs) {
       const s = NS[r.id]; if (!s || !s.vis || r._v2 || n >= MAXF) continue;
       const sc = r.scale || 1, dx = r.x - cam[0], dz = r.z - cam[2]; if (dx * dx + dz * dz > fd * fd) continue;
-      if (!XX.sphereVisible(r.x, r.y + .9 * sc, r.z, 1.4 * sc)) continue;
+      if (!(XX.shadowSees || XX.sphereVisible)(r.x, r.y + .9 * sc, r.z, 1.4 * sc)) continue;
       const o = n * 16, a = animId(r, s);
       fInst[o] = r.x; fInst[o + 1] = r.y; fInst[o + 2] = r.z; fInst[o + 3] = s.yaw;
       fInst[o + 4] = sc; fInst[o + 5] = a; fInst[o + 6] = s.emote ? -s.emoteT : s.phase; fInst[o + 7] = s.head;
@@ -1767,7 +1768,7 @@ function folkDraw(refl) {
     // boats: mover + ferry
     let m = 0; bCount = 0;
     for (const id of FOLK_BOATS) {
-      const b = byBoat[id]; if (!b) continue; const dx = b.x - cam[0], dz = b.z - cam[2]; if (dx * dx + dz * dz > 250 * 250 || !XX.sphereVisible(b.x, .3, b.z, 3.5)) continue;
+      const b = byBoat[id]; if (!b) continue; const dx = b.x - cam[0], dz = b.z - cam[2]; if (dx * dx + dz * dz > 250 * 250 || !(XX.shadowSees || XX.sphereVisible)(b.x, .3, b.z, 3.5)) continue;
       const o = m * 16; bInst[o] = b.x; bInst[o + 1] = 0; bInst[o + 2] = b.z; bInst[o + 3] = b.yaw; bInst[o + 4] = 1; bInst[o + 5] = 99; bInst[o + 6] = hs(id, 3) * 6; bInst[o + 7] = id === 'b3' ? 1 : 0;
       for (let k = 8; k < 16; k++) bInst[o + k] = 0; bInst[o + 11] = 0; bInst[o + 15] = 1; m++;
     }
@@ -1782,6 +1783,10 @@ function folkDraw(refl) {
     if (!refl) { gl.bindBuffer(gl.ARRAY_BUFFER, fIB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fInst, 0, fCount * 16); }
     gl.drawElementsInstanced(gl.TRIANGLES, fN, gl.UNSIGNED_SHORT, 0, fCount);
   }
+  boatsDraw(refl);
+  if (!refl) TN.stats.folkDrawn = fCount;
+}
+function boatsDraw(refl) {
   if (bCount && BOATK) {
     gl.bindVertexArray(bVAO); gl.bindBuffer(gl.ARRAY_BUFFER, bIB);
     if (!refl) gl.bufferSubData(gl.ARRAY_BUFFER, 0, bInst, 0, bCount * 16);
@@ -1797,8 +1802,17 @@ function folkDraw(refl) {
     }
     for (let k = 0; k < 4; k++) gl.vertexAttribPointer(3 + k, 4, gl.FLOAT, false, 64, k * 16);
   }
-  if (!refl) TN.stats.folkDrawn = fCount;
 }
+// people and boats in the near / mid shadow cascades: the instances staged by the last main pass (culled with XX.shadowSees)
+let fShProg = null;
+function folkShadow(c) {
+  if (c.i > 1 || c.low || !TN.ready || !fProg || !TN.cfg.enabled || !TN.cfg.folk || (!fCount && !bCount)) return;
+  if (!fShProg) fShProg = XX.depthProg(FVS, 'xtFolkSh');
+  gl.useProgram(fShProg); setCommon(fShProg);
+  if (fCount) { gl.bindVertexArray(fVAO); gl.drawElementsInstanced(gl.TRIANGLES, fN, gl.UNSIGNED_SHORT, 0, fCount); }
+  boatsDraw(true);
+}
+folkShadow.label = 'town:folkShadow';
 // visibility of the quest crate chunk (lane C: prop.off / prop.glint) + town chunk draw count for stats
 function townChunksTick() {
   const ch = TN.chunks; if (!ch) return;

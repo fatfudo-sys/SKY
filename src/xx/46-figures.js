@@ -1745,7 +1745,7 @@ function drawImpl(list, n) {
   DL.length = 0;
   for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; L.used = st0; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]); f.fk.L = L; DL.push(f); }
   if (!DL.length) return 0;
-  DL.sort(byD);
+  DL.sort(byD); posed = Math.min(DL.length, G.NF * G.nBatch);
   const qn = typeof qName !== 'undefined' ? qName : 'med', low = qn === 'low', med = qn === 'med';
   const lodNear = low ? Math.min(8, cfg.lodNear) : med ? Math.min(10, cfg.lodNear) : cfg.lodNear, nearMax = low ? Math.min(3, cfg.nearMax) : med ? Math.min(4, cfg.nearMax) : cfg.nearMax, hf = cfg.hystFar || 4;
   let nNear = 0, nMid = 0, nFar = 0;
@@ -1824,6 +1824,33 @@ function drawImpl(list, n) {
   try { if (typeof stats !== 'undefined' && stats) { stats.draws = (stats.draws || 0) + draws; if ('tris' in stats) stats.tris += tris; } } catch (e) { }
   return maxN;
 }
+// shadow cascades: the figures posed by the last FK.draw (their bones are still in G.ubB), body blocks only, mid LOD at most
+let shProg = null, posed = 0;
+FK.shadow = function (c) {
+  if (!FK.ok || !G.prog || !posed) return 0;
+  if (!shProg) {
+    const hv = G.md ? '#extension GL_ANGLE_multi_draw : require\n#define XF_DRAWID gl_DrawID\n' : 'uniform int xfDraw;\n#define XF_DRAWID xfDraw\n';
+    shProg = programH(hv, '', VSRC(G.NF), 'out vec4 o; void main(){ o=vec4(1.); }', 'xfFigSh');
+    gl.uniformBlockBinding(shProg, gl.getUniformBlockIndex(shProg, 'XfB'), 0); const pi = gl.getUniformBlockIndex(shProg, 'XfPal'); if (pi !== gl.INVALID_INDEX) gl.uniformBlockBinding(shProg, pi, 1);
+  }
+  const p = shProg, NF = G.NF; let draws = 0;
+  gl.useProgram(p); setCommon(p); gl.bindVertexArray(G.vao); gl.bindBufferRange(gl.UNIFORM_BUFFER, 1, G.ubP, 0, PAL.byteLength);
+  for (let i = 0; i < NF; i++) MAPI[i] = i;
+  gl.uniform1iv(p.u('xfMap'), MAPI, 0, NF); gl.uniform1f(p.u('xfOut'), 0);
+  for (let i0 = 0; i0 < posed; i0 += NF) {
+    const cnt = Math.min(NF, posed - i0); let any = 0;
+    for (let j = 0; j < cnt; j++) {
+      const f = DL[i0 + j], L = f && f.fk && f.fk.L, ok = L && L.blocks && f.alpha > .35 && c.vis(f.x, f.y + .9 * f.scale, f.z, 1.5 * f.scale), b = ok ? L.blocks[Math.max(f.fk.st.tier, c.i ? 2 : 1)] : null;
+      MD.cnt[j] = b ? b.n : 0; MD.off[j] = b ? b.off : 0; if (b) any++;
+    }
+    if (!any) continue;
+    gl.bindBufferRange(gl.UNIFORM_BUFFER, 0, G.ubB, (i0 / NF) * G.stride, NF * FV * 16);
+    if (G.md) { G.md.multiDrawElementsWEBGL(gl.TRIANGLES, MD.cnt, 0, gl.UNSIGNED_INT, MD.off, 0, cnt); draws++; }
+    else for (let j = 0; j < cnt; j++) if (MD.cnt[j]) { gl.uniform1i(p.u('xfDraw'), j); gl.drawElements(gl.TRIANGLES, MD.cnt[j], gl.UNSIGNED_INT, MD.off[j]); draws++; }
+  }
+  gl.bindVertexArray(null); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, null); gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, null);
+  return draws;
+};
 // ---- self-test (spec §10): bake all looks, tri budgets, NaN-free poses, IK hand contact, pose timing ----
 FK.selfTest = function () {
   const R = { pass: true, errors: [], looks: {}, path: G.md ? 'multiDraw' : 'perFigure', batch: G.NF, ubo: FK.stats.ubo };

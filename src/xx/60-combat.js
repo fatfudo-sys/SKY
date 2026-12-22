@@ -2210,7 +2210,7 @@ function combatTick(dt, raw) {
 
 // ---- test dummies (verification only; never spawned in normal play) ----
 const DUMMIES = [];
-let dummyProg = null, dummyMesh = null, dummyHook = false;
+let dummyProg = null, dummyVS = '', dummyMesh = null, dummyHook = false;
 function dummies(n, o) {
   o = o || {}; n = n == null ? 3 : n;
   for (const d of DUMMIES) { d.alive = false; d.hp = 0; d.dead = true; const i = XX.enemies.indexOf(d); if (i >= 0) XX.enemies.splice(i, 1); }
@@ -2228,11 +2228,20 @@ function dummies(n, o) {
     dummyHook = true;
     XX.targets.push(function xxDummyTargets() { return DUMMIES; });
     XX.reg('draw', drawDummies, 'combatDummies');
+    if (XX.drawShadow) XX.reg('drawShadow', dummyShadow, 'combatDummyShadow');
     XX.on('enemyKilled', e => { if (e.dummy) { gainExp(e.exp || 0); } });
   }
   return DUMMIES;
 }
 function clearDummies() { for (const d of DUMMIES) { d.alive = false; d.hp = 0; d.dead = true; const i = XX.enemies.indexOf(d); if (i >= 0) XX.enemies.splice(i, 1); } DUMMIES.length = 0; }
+let dummySh = null;
+function dummyShadow(c) {
+  if (c.i > 1 || !dummyProg || !dummyMesh || !DUMMIES.length) return;
+  if (!dummySh) dummySh = XX.depthProg(dummyVS, 'xdDummySh');
+  gl.useProgram(dummySh); setCommon(dummySh); gl.bindVertexArray(dummyMesh.vao);
+  for (const d of DUMMIES) { if (!d.alive || !c.vis(d.x, d.y + 1, d.z, 1.3)) continue;
+    gl.uniformMatrix4fv(dummySh.u('xdM'), false, XX.mat.trs(d.x, d.y, d.z, d.yaw, d.elite ? 1.25 : 1, undefined, undefined, M16)); gl.drawArrays(gl.TRIANGLES, 0, dummyMesh.n); }
+}
 function drawDummies(refl) {
   if (!DUMMIES.length) return;
   if (!dummyProg) {
@@ -2241,7 +2250,7 @@ function drawDummies(refl) {
     const FS = `in vec3 vW; in vec3 vN; out vec4 o; uniform vec3 xdC; uniform float xdF;
       void main(){ if(vW.y<uClipY)discard; vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N; float toon=smoothstep(-.1,.3,dot(N,uL));
         vec3 c=xdC*(vec3(.74,.76,.84)*(.85+.15*N.y)+vec3(.5,.46,.38)*toon); c=mix(c,vec3(1.,.95,.9),xdF); o=vec4(fog(c,vW),1.);}`;
-    dummyProg = program(VS, FS, 'xxDummy');
+    dummyVS = VS; dummyProg = program(VS, FS, 'xxDummy');
     const v = [], seg = 10, ring = (y, r) => { const a = []; for (let i = 0; i <= seg; i++) { const t = i / seg * PI * 2; a.push([Math.sin(t) * r, y, Math.cos(t) * r, Math.sin(t), 0, Math.cos(t)]); } return a; };
     const prof = [[0, .34], [.12, .3], [.9, .24], [1.25, .3], [1.38, .16], [1.48, .2], [1.66, .24], [1.8, .12], [1.82, 0]];
     for (let k = 0; k < prof.length - 1; k++) { const A = ring(prof[k][0], prof[k][1]), B = ring(prof[k + 1][0], prof[k + 1][1]); for (let i = 0; i < seg; i++) v.push(...A[i], ...B[i], ...B[i + 1], ...A[i], ...B[i + 1], ...A[i + 1]); }
