@@ -3,7 +3,7 @@
 //   API XX.qzLife { ok, ready, stats, cfg, flush(), gallery(list), agents }
 const XX=window.XX;if(!XX||!XX.qzLife||!XX.qzLife.motion)return;
 const LIFE=XX.qzLife,FIG=LIFE.fig,MO=LIFE.motion,{SL}=FIG,{clamp,mix,sst,h1,sin,cos,abs,min,max,hypot,PI,TAU}=LIFE.U,{floor,exp,pow,sqrt,atan2}=Math,sq=x=>x*x;
-const UB=27,UI=28,UF=29; // texture units: motion table, instances, faces + creases (bound before every draw)
+const UB=27,UI=30,UF=31; // texture units: motion table, instances, faces + creases (bound before every draw; 28, 29 are the trees)
 
 // =====================================================================================================
 // 1. 臉與布紋貼圖（256²×7：六張臉的五官、一張可拼接的衣褶法線）

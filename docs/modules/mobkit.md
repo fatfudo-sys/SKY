@@ -1,4 +1,4 @@
-# mobkit — the creature kit (`src/xx/71-mobkit.js`, `72-mobkit-anim.js`, `72-mobkit-gl.js`; creatures in `72-mobs-*.js`, `73-mob-beasts.js`)
+# mobkit — the creature kit (`src/xx/71-mobkit.js`, `72-mobkit-anim.js`, `72-mobkit-gl.js`, `73-mob-materials.js`; creatures in `72-mobs-*.js`, `73-mob-beasts.js`, `74-mob-spirits.js`, `75-mobs-armoured.js`)
 
 `XX.mobKit` turns a written description of an animal — bones, muscles, coat, pose — into a skinned, furred or scaled creature at runtime.
 No assets: the body is a blended distance field meshed once when the game starts, the materials are shader code.
@@ -149,20 +149,50 @@ KIT.register('piglet', {
 - Pose + instance build, 24 creatures: about 0.6 ms per frame (old primitives, on low: about 0.45 ms).
 - 8 creatures added to a frame: high +5 draws / +199 k triangles (old +1 / +143 k), low +3 / +32 k (old +5 / +143 k).
 - 24 beasts of `73-mob-beasts.js` 6–13 m from the player (27 kit creatures with wildlife): high 22 draws / 264 k triangles, low 14 / 72 k; pose + instance build 0.6–0.8 ms per frame (1.2 ms with the machine under full load; old primitives 0.38 ms).
+- 24 mixed creatures of 74 / 75 in one view (high): 111 k triangles, 15 draws, 0.6 ms median (p90 1.3 ms) for poses and instances; old primitives 0.26 ms in the same view. From the 11th creature on, LOD distances shrink by 4 % each.
+- Building a body of 74 / 75: 0.03–0.6 s of JS in node, 3.5 ms per frame in the background and 6 ms per frame while a spawned creature waits for it.
 - Building one body: 180–270 ms of JS, sliced at 3.5 ms per frame; the target was < 150 ms and is **not** reached on this machine. Until it is done the old model is shown.
 - "No errors" from the tool does not prove a good mesh: look at the picture from the side and from behind after every change to a body.
+
+## Models that are not beasts: material programs (`73-mob-materials.js`)
+Spirits, stone, timber and armour do not use the fur program. Set `mode` (or `v.mode` / a hard part's `mode`) to one of the modes below and the model is drawn by the `mkMats`
+program, which samples the material library (units 16 / 17) **in the rest pose**, along the grain of the bone (`bone.grain`, else `flow`), so the texture never swims.
+`bark timber cane rock iron bronze gold weave silk blatt maple ice oldbone straw talisman lamellar ember rope lacquer sword charred pine`
+(`ember` = the only plain light source; `blatt` / `maple` = translucent leaves; `timber lamellar weave straw rope talisman` read `uv` in **metres** when the part has them).
+Paint outputs that change meaning here: `v.pat` = wear / patina / rust / moss / hem per mode, `v.em` × `def.glow [r,g,b,k]` = inner light, `v.tip` = moss amount on rock and bark.
+
+| def key | meaning |
+|---|---|
+| `lazy: true` | not built during boot. Built when an enemy of the type spawns, or one by one in the background of a running game (not on low). Until then `mShade` (70-enemies.js), a plain dark shape, is drawn |
+| `lodK` | multiplies the distance used for the LOD choice (> 1 = coarser sooner; for heavy or tall models) |
+| `sculpt: KIT.sculptBy(fn)` | moves the finished surface vertices once (cracks, strata, bark ridges) |
+| `vol: {kind, c, r, dens, freq, speed, c0, c1, c2}` + `b.volume(bone, V)` | ray-marched ellipsoid: 1 flame, 2 frost, 3 smoke; 5 / 9 / 14 / 18 steps by quality, drawn late, no shadow |
+| `glow` with `st.gk`, `st.gc` | per-creature glow strength (0–5, set in the pose from `A.pull`) and colour (boss phases) |
+
+Body helpers: `rock` (fractured convex stone; `cast` = cast-metal block) `pole` (limb, branch, shaft with knots) `cane` (bamboo with nodes) `surf` (any u,v sheet) `drape` (skirt, cape, rags; torn hem)
+`leaves` `maple` `blade` `energy` (additive ghost). `KIT.vec` small vector maths. `KIT.sp` shared pose helpers: `strike(r, A, table)` (attack → bone → [pull xyz, hit xyz]) `look hang chains charm wispOrbit biRig`.
+Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step costs about half of the build, so raise `tris[0]` or `resK` until it is skipped.
+
+## Models
+| model | file | types |
+|---|---|---|
+| `greywolf` `tiger` `serpent` | 72-mobs-flagship | huilang, qz_qingya_wolf; shanjun, qz_valley_tiger; hanjiao, qz_lake_serpent, qz_reef_jiao |
+| `spider` `orespider` | 74-mob-spirits | mozhu, qz_corpse_spider; qz_ore_spider (crystals grown through the shell) |
+| `treant` `bamboo` | 74 | gumu, qz_moss_treant; zhuling |
+| `golem` `bronzeguard` | 74 | shikui, qz_blood_golem; qz_bixia_guard (cast bronze) |
+| `leafwisp` `icewisp` | 74 | fengyao (maple cloak round a flame); bingpo, qz_frost_spirit |
+| `puppet` `bonepuppet` | 75-mobs-armoured | jiankui; qz_bone_puppet |
+| `swordwisp` `boss` | 75 | qz_ancient_sword; canjian 殘劍靈尊 (54 bones, colours per phase) |
+
+`KIT.bodyOf` (75) maps a type to another body than its base type. qz_heisha_thug, qz_sea_pirate and qz_blood_cultist are people: `T.model = 'human'` + `T.look` (48-figbridge.js).
+世界妖王 (99-worldboss), the tower and the secret realms reuse the same types at larger scale.
+
+Triangles LOD 0 / 1 / 2 (thousands): spider 22 / 4.5 / 1.7, orespider 23 / 5.2 / 2.5, treant 35 / 5.7 / 2.3, golem 23 / 5 / 1.3, bronzeguard 24 / 5.5 / 2, bamboo 25 / 4.3 / 1.7, leafwisp 5.4 / .5 / .5,
+icewisp 11 / 4 / 1.9, puppet 24 / 4 / 2, bonepuppet 27 / 4 / 1.7, swordwisp 1.5 / .7 / .5, boss 36 / 8.5 / 3.9.
 
 ## Models still on the old path
 | model | types (colours) |
 |---|---|
-| `spider` | mozhu 墨蛛; qz_ore_spider `#5d5952`, qz_corpse_spider `#7a2c48` |
-| `bamboo` | zhuling 竹靈 |
-| `treant` | gumu 古木; qz_moss_treant `#3c6e45` |
-| `golem` | shikui 石傀; qz_bixia_guard `#52786a`, qz_blood_golem `#6e1e26` |
-| `puppet` | jiankui 劍傀; qz_heisha_thug `#3f3246`, qz_bone_puppet `#c9c2b8`, qz_sea_pirate `#2d3b4e`, qz_blood_cultist `#59161a` |
-| `leafwisp` | fengyao 風妖 (translucent); qz_ancient_sword `#e6dca8` |
-| `icewisp` | bingpo 冰魄 (translucent); qz_frost_spirit `#8cd8f5` |
-| `boss` | canjian 殘劍靈尊 (translucent) |
 | figures | `koi` (91-world-gather, colour in `cmf.vfxCol`), gather nodes `gwood gbamboo gherb ore lingzhi lotus spiritherb berry`, `cropPlot`; `human` is drawn by 48-figbridge |
 
 Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valley_tiger `#8b6f4e`), `serpent` (hanjiao, qz_lake_serpent `#2e88a6`, qz_reef_jiao `#1e5070`). 世界妖王 (99-worldboss) and the tower reuse the same types at larger scale; the fur length grows with scale^.62.
