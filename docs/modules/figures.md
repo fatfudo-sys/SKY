@@ -833,3 +833,11 @@ against 1542 / 1795 / 1821 / 1768 / 1740 ms here, i.e. within run-to-run noise. 
 Draws − 6 … + 3 %, triangles − 1 … + 0.3 % in every view. The figure draw callback stays 1.4–2.0 × the folk rig on the
 stair views (+ 1 … 9 ms of a 1.5–1.8 s software frame; plaza is below the folk rig); heap growth in the stair views is the same on the folk control
 (≈ 0.7–1 MB per measured window), i.e. not figure code.
+
+## Restyle: natural figures (townsfolk pass) — overrides the toon rules above
+- **No ink outline**: `FK.cfg.outline = false`; the outline indices are still built but never drawn (set it to true to get them back).
+- **Heads**: `SCULPT` + `sculpt(face)` build a displacement grid with `XX.qzLife.fig.headSDF`, so named people share the sculpted head of the 青州 crowd. `HSC` head scales are natural (about 7.2 heads). Fringe (`hair.bang`) only for the young; men, elders and working women comb the hair back. The face atlas is painted in millimetres (eyes, brows, lips, stubble), 8 rows: 4 expressions, then masks for iris, brow and blush.
+- **Hands**: at the near level a palm, four fingers, a thumb; the weapon and lantern hand closes. Cloth shoes with a pale sole, socks, sloped sleeve heads, sash ribbons that lie on the skirt.
+- **Light**: the FS uses `XM_GLSL` (`xmLight`, `xmLightT`), the same sun, sky, shadow and lamp fill as the streets; woven cloth, silk sheen, creases from the crowd's texture array (unit 31), Kajiya-Kay hair, metal. `aoBake()` stores vertex AO in `aN.w`.
+- Far-tier figures (> 35 m) are posed every second frame, staggered; `st.buf` keeps their last bones.
+- Unnamed townsfolk are drawn by `99-qz-0e-upfolk.js` (see `qzlife.md`); `48-figbridge.js` skips every record whose `up` is defined.

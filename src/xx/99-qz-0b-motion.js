@@ -57,7 +57,8 @@ function human(R,c,ph){
   const foot={};
   for(const[Z,k]of[['L',1],['R',-1]]){
   const A=R.J[b['ft'+Z]],th=b['th'+Z],sh=b['sh'+Z],ft=b['ft'+Z];let to,pitch=0,pole=[k*.10,.05,1];
-  if(o.sit){const kn=[k*.13*s,.43*s+.03,.40*s];to=[k*.14*s,A[1],(.42+(k>0?.02:-.05))*s];P.off=[0,-(R.hipY-.445*s),-.03];pole=[k*.15,.8,.6];}
+  if(o.sq){to=[k*.13*s,A[1],.15*s];pole=[k*.32,1,.5];P.off=[sway,-(R.hipY-.30*s)+bob,-.15*s];}
+  else if(o.sit){const kn=[k*.13*s,.43*s+.03,.40*s];to=[k*.14*s,A[1],(.42+(k>0?.02:-.05))*s];P.off=[0,-(R.hipY-.445*s),-.03];pole=[k*.15,.8,.6];}
   else if(w){const f=step(q+(k>0?0:.5),S,o.duty||.62,(o.lift||.085)*s,o.toe==null?1:o.toe,s);pitch=f[2];to=[A[0]*(o.wide==null?.72:o.wide),A[1]+f[1],f[0]+A[2]];pole=[k*(o.out||.06),0,1];}
   else{const m=o.feet?o.feet[k>0?0:1]:[k>0?.02:-.03,k*.012,k*.16];to=[A[0]+m[1]*s,A[1]+(m[3]||0)*s,A[2]+m[0]*s];pole=[k*.15,0,1];pitch=m[4]||0;}
   P.ik(th,sh,ft,to,pole);const yaw=(o.sit?k*.12:w?k*.07:k*.14);P.R[ft]=eul(pitch,yaw,0);foot[Z]={to};
@@ -68,7 +69,7 @@ function human(R,c,ph){
   const me=foot[Z],ot=foot[Z==='L'?'R':'L'],sm=(a,b2,r)=>{const h=max(r-abs(a-b2),0)/r;return max(a,b2)+h*h*r*.25;};
   const lag=w?wave(q,2,.3)*.025:wave(q,1,.2)*.008,fa=sm(sm(me.a,ot.a*.45,.2),-.02,.15),ba=-sm(sm(-me.a*.95,-ot.a*.4,.2),-.01,.12);
   const fl=o.sit?0:sm(me.b*.75,-.02,.2)+lag,bl=o.sit?0:-sm(-me.b*.92,.0,.15)+lag,kx=clamp(me.x,-.15,.3)*.6;
-  for(const[f,a,l]of[['F',fa,fl],['B',ba,bl]]){const u=b['k'+f+Z],v=b['l'+f+Z],sit=o.sit&&f==='F';P.set(u,eul(-(sit?1.45:a),0,kx));P.R[v]=eul(-(sit?.0:l),0,kx*.4);P.T[v]=add(P.T[u],app(P.R[u],sub(R.J[v],R.J[u])));}
+  for(const[f,a,l]of[['F',fa,fl],['B',ba,bl]]){const u=b['k'+f+Z],v=b['l'+f+Z],sit=o.sit&&f==='F',sq=o.sq?me.a-(f==='F'?0:.10):0;P.set(u,eul(-(sit?1.45:sq||a),0,kx));P.R[v]=eul(-(sit||sq?.0:l),0,kx*.4);P.T[v]=add(P.T[u],app(P.R[u],sub(R.J[v],R.J[u])));if(o.sit&&f==='B')P.S[v]=[1,.12,1];}
   }
   // ---- arms ----
   const ARM=o.arms||(()=>({})),W0=(Z,k)=>P.J[b['hn'+Z]];
@@ -83,7 +84,7 @@ function human(R,c,ph){
   // hanging lobe of a wide sleeve: opens as the forearm comes up, swings a little
   const fv=nrm(sub(P.pos(hn),P.pos(fa))),hz=clamp(hypot(fv[0],fv[2]),0,1),sl=b['sl'+Z];P.R[sl]=mul(P.R[fa],eul((w?wave(q,2,k*.1)*.09:0)*hz,0,0));P.T[sl]=P.T[hn];P.S[sl]=[1,1,mix(.38,1,sst(.15,.8,hz))];
   }
-  if(!props)for(const n of['prop','prA','prB'])P.set(b[n],I3,P.J[b[n]].slice());
+  for(const n of['prop','prA','prB'])if(!P.R[b[n]])P.set(b[n],I3,P.J[b[n]].slice());
   return P;
 }
 const pole=(load,F)=>({
@@ -156,4 +157,4 @@ const CL={};let rows=0;const TAB=[];
 function reserve(name,n,fn,info){CL[name]=Object.assign({row:rows,n},info);TAB.push([name,n,fn]);rows+=n+1;}
 for(const k in CLIPS){const c=CLIPS[k];reserve(k,c.n,q=>pose(k,q),{stride:c.stride?c.stride*(c.R===M?1:1):0,dur:c.dur||1,id:k});}
 function*bake(){const W=NB*3,out=new Float32Array(W*rows*4);for(const[name,n,fn]of TAB){const r=CL[name].row;for(let i=0;i<n;i++)fn(i/n).write(out,(r+i)*W*4);out.copyWithin((r+n)*W*4,r*W*4,(r+1)*W*4);yield;}return out;}
-LIFE.motion={CL,NB,W:NB*3,rows:()=>rows,bake,reserve,Pose,step,eul,mul,app,add,sub,I3,carry,nrm,pose,wave};
+LIFE.motion={CLIPS,reserveClip:k=>{const c=CLIPS[k];reserve(k,c.n,q=>pose(k,q),{stride:c.stride||0,dur:c.dur||1,id:k});},rigid,talkArm,both,add,sub,app,eul,CL,NB,W:NB*3,rows:()=>rows,bake,reserve,Pose,step,mul,I3,carry,nrm,pose,wave};

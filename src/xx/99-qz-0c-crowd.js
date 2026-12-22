@@ -10,11 +10,11 @@ const UB=27,UI=30,UF=31; // texture units: motion table, instances, faces + crea
 // =====================================================================================================
 const TS=256;
 function facePix(id,F,D){
-  const old=F.age>.5,fem=id==='f'||id==='of',kid=id==='k',g=(a,s)=>exp(-sq(a/s)),ln=(d,w)=>sst(w,w*.25,abs(d));
-  const eh=(kid?.0066:fem?.0056:.0047)*(old?.82:1),ew=kid?.0142:.0146,ir=kid?.0064:.0057,bw=kid?.0017:fem?.0016:.0030,by=fem?.0195:.0185;
+  const old=F.age>.5,fem=id[0]==='f'||id==='of',kid=id==='k',g=(a,s)=>exp(-sq(a/s)),ln=(d,w)=>sst(w,w*.25,abs(d));
+  const eh=(kid?.0066:fem?.0056:.0047)*(old?.82:1),ew=(kid?.0142:.0146)*(F.ew||1),ir=kid?.0064:.0057,bw=(kid?.0017:fem?.0016:.0030)*(F.bw||1),by=(fem?.0195:.0185)+(F.by||0),MW=F.mw||1;
   for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){
   const x=(i+.5)/TS*.168-.084,y=(j+.5)/TS*.168-.106,X=abs(x),o=(j*TS+i)*4;let dk=0,rd=0,sc=0,ri=0;
-  const ex=(X-.0312)/ew,tl=(X-.0312)*.10,ey=y-.0012-tl;
+  const ex=(X-.0312)/ew,tl=(X-.0312)*.10*(F.sl==null?1:F.sl),ey=y-.0012-tl;
   if(abs(ex)<1.35){
   const u=pow(max(0,1-sq(ex)),.62)*eh*(ex>0?1:.96),d=-pow(max(0,1-sq(ex)),.8)*eh*.62;
   if(abs(ex)<1){sc=sst(d-.0004,d+.0004,ey)*sst(u+.0003,u-.0005,ey);const r=hypot(X-.0312,ey-.0002);ri=sc*(sst(ir+.0005,ir-.0004,r)*.62+sst(ir*.52,ir*.38,r)*.38);}
@@ -22,8 +22,8 @@ function facePix(id,F,D){
   }
   dk=max(dk,.15*g(X-.0305,.017)*g(y-.006,.010)*(1-sc)); // soft shade of the socket
   {const t=(X-.0125)/.0345,c=by+(fem?.0048:.0036)*sin(clamp(t,0,1)*2.3)-.0030*t*t;if(t>-.05&&t<1.05){const w=bw*sst(-.05,.22,t)*(1-.72*sst(.35,1.05,t)),n=.78+.4*LIFE.U.vn(x*2600+y*900,y*1500-x*700);dk=max(dk,sst(w*1.25,w*.4,abs(y-c))*(old&&!fem?.12:fem?.62:.78)*n);}}
-  const my=-.0632+.0016*sq(X/.022)*(kid||fem?1.4:.2)+.0007*g(X-.006,.006);dk=max(dk,ln(y-my,.0011)*.66*sst(.0245,.0200,X));dk=max(dk,.32*g(X-.0238,.0028)*g(y-my,.0024));
-  const lu=my+.0066*F.lip*pow(max(0,1-sq(X/.0215)),.75)*(1-.16*g(X,.0035)),ll=my-.0078*F.lip*pow(max(0,1-sq(X/.0195)),.7);rd=max(rd,sst(ll-.0009,ll+.0009,y)*sst(lu+.0008,lu-.0008,y)*(fem?.78:kid?.55:.42));dk=max(dk,.20*g(y-ll+.0028,.0022)*g(X,.012));
+  {const X=abs(x)/MW,my=-.0632+.0016*sq(X/.022)*(kid||fem?1.4:.2)+.0007*g(X-.006,.006);dk=max(dk,ln(y-my,.0011)*.66*sst(.0245,.0200,X));dk=max(dk,.32*g(X-.0238,.0028)*g(y-my,.0024));
+  const lu=my+.0066*F.lip*pow(max(0,1-sq(X/.0215)),.75)*(1-.16*g(X,.0035)),ll=my-.0078*F.lip*pow(max(0,1-sq(X/.0195)),.7);rd=max(rd,sst(ll-.0009,ll+.0009,y)*sst(lu+.0008,lu-.0008,y)*(fem?.78:kid?.55:.42));dk=max(dk,.20*g(y-ll+.0028,.0022)*g(X,.012));}
   dk=max(dk,.60*g(X-.0062*F.nose,.0026)*g(y+.0408+.003*F.nose,.0016));dk=max(dk,.16*g(X-.0135*F.nose,.0022)*g(y+.034,.006));
   rd=max(rd,(kid?.34:fem?.26:.15)*g(X-.042,.017)*g(y+.026,.015));rd=max(rd,.15*g(X,.010)*g(y+.032,.010));
   if(!fem&&!kid)dk=max(dk,(id==='m2'?.20:.09)*sst(-.040,-.054,y)*(1-.6*g(X,.02)*g(y+.064,.008))*(.6+.5*LIFE.U.vn(x*5000,y*5000))); // shaven chin
@@ -36,7 +36,7 @@ function creasePix(D){
   for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){const u=i/TS,v=j/TS,a=pn(u*4,v*4,4,4,9)-.5,b=pn(u*3,v*3,3,3,4)-.5;let h=0;h+=pow(1-abs(pn(u*5+a*1.0,v*2+b*.7,5,2,1)*2-1),2.2)*.55;h+=pow(1-abs(pn(u*8+b*1.6,v*5+a*1.4,8,5,2)*2-1),2.6)*.30;h+=pn(u*14+a,v*9+b,14,9,3)*.15;H[j*TS+i]=h;}
   for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){const A=(a,b)=>H[((j+b+TS)%TS)*TS+(i+a+TS)%TS],dx=(A(1,0)-A(-1,0))*7,dy=(A(0,1)-A(0,-1))*7,l=1/hypot(dx,dy,1),o=(j*TS+i)*4;D[o]=127.5-127.5*dx*l;D[o+1]=127.5-127.5*dy*l;D[o+2]=255*clamp(H[j*TS+i],0,1);D[o+3]=255;}
 }
-const FACE_ID=['m','m2','o','f','of','k'];
+const FACE_ID=['m','m2','o','f','of','k','-','m3','m4','f2','f3']; // layer 6: the creases
 
 // =====================================================================================================
 // 2. 著色器
@@ -49,7 +49,10 @@ mat4 qzM(float row){mat4 m=mat4(0.);float y=(row+.5)*uBS.y;for(int k=0;k<4;k++){
 vec3 up(float c){float r=floor(c/65536.),g=floor((c-r*65536.)/256.);return vec3(r,g,c-r*65536.-g*256.)/255.;}
 void main(){int id=uBase+gl_InstanceID;ivec2 t=ivec2((id%100)*5,id/100);vec4 a=texelFetch(qzI,t,0),b=texelFetch(qzI,t+ivec2(1,0),0),c=texelFetch(qzI,t+ivec2(2,0),0),d=texelFetch(qzI,t+ivec2(3,0),0),e=texelFetch(qzI,t+ivec2(4,0),0);
  mat4 M=qzM(b.x);if(b.z>.001)M=M*(1.-b.z)+qzM(b.y)*b.z;
- vec4 P=vec4(aP,1.);vec3 p=vec3(dot(M[0],P),dot(M[1],P),dot(M[2],P)),n=vec3(dot(M[0].xyz,aN.xyz),dot(M[1].xyz,aN.xyz),dot(M[2].xyz,aN.xyz));
+ vec4 P=vec4(aP,1.);vec3 nn=aN.xyz;if(abs(e.w)>.004){float hw=0.;for(int k=0;k<4;k++)hw+=aW[k]*(aB[k]==4u?1.:aB[k]==3u?.4:0.);if(hw>0.){float A=e.w*hw,sA=sin(A),cA=cos(A);P.z+=.012;P.xz=vec2(P.x*cA+P.z*sA,P.z*cA-P.x*sA);P.z-=.012;nn.xz=vec2(nn.x*cA+nn.z*sA,nn.z*cA-nn.x*sA);}} // the head turns about the neck
+ if(int(aN.w*127.+.5)==19){vec2 f=vec2(aU.x*32.-.5,aU.y*32.-.5)*.168-vec2(0.,.022);vec4 r=fract(d.y*vec4(3.7,7.1,13.3,17.9)+.31)-.5; // nobody has quite the same face: jaw, chin, nose, cheeks
+  float g=exp(-pow(f.x/.014,2.)-pow((f.y+.028)/.018,2.)),k=exp(-pow((abs(f.x)-.045)/.020,2.)-pow((f.y+.035)/.022,2.));P.x*=1.+r.x*.15*smoothstep(-.015,-.07,f.y);P.y+=r.y*.011*smoothstep(-.055,-.10,f.y);P.z+=r.z*.008*g+r.w*.006*k;P.x+=f.x*r.z*.3*g+sign(f.x)*r.w*.007*k;}
+ vec3 p=vec3(dot(M[0],P),dot(M[1],P),dot(M[2],P)),n=vec3(dot(M[0].xyz,nn),dot(M[1].xyz,nn),dot(M[2].xyz,nn));
  p*=b.w;p.xz*=d.z;p.y+=d.x*clamp(p.z,-3.5,3.5)*mix(1.-smoothstep(.05*b.w,.95*b.w,p.y)*.96,1.,e.z);
  float s=sin(a.w),k=cos(a.w);p=vec3(p.x*k+p.z*s,p.y,-p.x*s+p.z*k)+a.xyz;n=vec3(n.x*k+n.z*s,n.y,-n.x*s+n.z*k);
  int S=int(aN.w*127.+.5);vW=p;vN=n;vO=aP;vQ=aN.xyz;vU=aU*32.;vC=vec4(aC.rgb*1.6,aC.a);vS=ivec3(S,id,int(e.y+.5));vI=vec4(d.y,e.x,d.w,b.w);vY=vec2(s,k);
@@ -57,7 +60,7 @@ void main(){int id=uBase+gl_InstanceID;ivec2 t=ivec2((id%100)*5,id/100);vec4 a=t
  gl_Position=uVP*vec4(p,1.);}`;
 const FS=`${window.XM_GLSL || ''}
 precision highp int;in vec3 vW;in vec3 vN;in vec3 vO;in vec3 vQ;in vec2 vU;in vec4 vC;flat in vec3 vT;flat in ivec3 vS;flat in vec4 vI;flat in vec2 vY;out vec4 o;
-uniform sampler2DArray qzF;uniform int uCheap;
+uniform sampler2DArray qzF;uniform int uCheap;uniform vec2 uUp; // uUp: 1 in the upper world, level of the street lamps
 vec3 roty(vec3 v){return vec3(v.x*vY.y+v.z*vY.x,v.y,-v.x*vY.x+v.z*vY.y);}
 float ln1(float x,float w,float px){return 1.-smoothstep(w,w+max(px,w*.6),abs(x));}
 void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)discard;
@@ -75,14 +78,15 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
   if(uCheap<1&&d<30.){float f=1.-smoothstep(18.,30.,d),pt=fract(sd*13.7);
    if(S==${SL.SILK}){vec2 q=vU*vec2(15.,15.);q.x+=.5*mod(floor(q.y),2.);vec2 c=fract(q)-.5;float r=length(c),a=atan(c.y,c.x),m=smoothstep(.36,.31,r)*(.55+.45*cos(a*5.))*smoothstep(.05,.10,r);alb*=1.+(.15*m-.03)*f*(1.-smoothstep(.25,.7,px*15.));rough=.60-.08*m;}
    else if(S==${SL.CA}&&pt>.74){float l=pt>.87?ln1(fract(vU.x*26.)-.5,.10,px*26.):max(ln1(fract(vU.x*15.)-.5,.07,px*15.),ln1(fract(vU.y*15.)-.5,.07,px*15.));alb*=1.-.22*l*f;}
+   else if(uUp.x>.5&&S==${SL.CC}&&vT.b>vT.r*1.28){vec2 q=vU*11.;q.x+=.5*mod(floor(q.y),2.);vec2 c=fract(q)-.5;float r=length(c),a=atan(c.y,c.x),e=px*11.,m=max(smoothstep(.20+e,.20,r)*smoothstep(.0,.35,cos(a*5.)*.5+.5),smoothstep(.07+e,.07,r));m=max(m,smoothstep(.05+e,.05,length(abs(c)-.38)));alb=mix(alb,vec3(.66,.68,.66),m*.72*f*(1.-smoothstep(.10,.4,e)));} // 藍印花布
    else if(S==${SL.CB}&&pt<.22){float b=smoothstep(.02,0.,abs(vO.y-.20)-.022);alb*=1.+.35*b*f*step(.5,sin(vU.x*110.));}}
   if(near>0.){float z=1./XM_SIZE[CLOTH];XMat m=xmUVg(S==${SL.SILK}?SILK:CLOTH,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[S==${SL.SILK}?SILK:CLOTH].rgb,.6,1.5),near*.85);N=normalize(mix(N,m.n,near*.8));rough=mix(rough,min(rough,m.rough+.12),near*.4);}
   if(S==${SL.SILK})rough=min(rough,.62);tr=alb*vec3(.30,.26,.22);
  }else if(S==${SL.SKIN}||S==${SL.FACE}){
-  rough=.58;float gl0=0.;alb*=1.-.10*vnoise(vO.xy*vec2(90.,70.)+sd*9.)*near;
-  if(S==${SL.FACE}&&d<(uCheap>0?22.:70.)){vec4 f=textureGrad(qzF,vec3(vU,float(vS.z)),dux,duy);float fr=smoothstep(.15,.45,vQ.z);f*=fr;alb*=mix(vec3(1.),vec3(1.02,.60,.55),f.g*.9);alb*=1.-f.r*.90;
+  rough=.58;float gl0=0.;alb=mix(alb,vec3(dot(alb,vec3(.34,.5,.16))),.10)*(1.-.10*vnoise(vO.xy*vec2(90.,70.)+sd*9.)*near);
+  if(S==${SL.FACE}&&d<(uCheap>0?22.:70.)){vec4 f=textureGrad(qzF,vec3(vU.x,vU.y+(fract(sd*5.3)-.5)*.11*(abs(vU.x-.5)-.186),float(vS.z)),dux,duy);float fr=smoothstep(.15,.45,vQ.z);f*=fr;alb*=mix(vec3(1.),vec3(1.02,.66,.61),f.g*.8);alb*=1.-f.r*.90;
    if(f.b>.01){vec3 e=mix(vec3(.62,.59,.55),mix(vec3(.13,.075,.045),vec3(.02),smoothstep(.7,.95,f.a)),smoothstep(.1,.5,f.a));alb=mix(alb,e*(.72+.28*smoothstep(.0,.6,f.b)),smoothstep(.15,.7,f.b));rough=mix(rough,.12,f.b);gl0=f.b;N=normalize(mix(N,normalize(Ng+vec3(0.,.05,0.)),f.b));}}
-  tr=alb*vec3(.62,.20,.12)*(1.-gl0);
+  tr=alb*vec3(.50,.19,.13)*(1.-gl0);
  }else if(S==${SL.HAIR}){rough=.52;if(mid>0.){float lk=vnoise(vec2(vU.x*120.,vU.y*5.)),st=vnoise(vec2(vU.x*430.,vU.y*7.)),fi=vnoise(vec2(vU.x*1300.,vU.y*9.)),f1=1.-smoothstep(.10,.5,px*120.),f2=1.-smoothstep(.10,.5,px*430.),f3=1.-smoothstep(.10,.5,px*1300.);float h=(lk-.5)*f1*.8+(st-.5)*f2*.7+(fi-.5)*f3*.5;alb*=clamp(1.+1.1*h*mid,.3,2.);N=normalize(N+T*h*1.1*mid);rough=.56-.22*h;ao*=clamp(1.+h*.6,.5,1.);}
  }else if(S==${SL.HAT}||S==${SL.STRAW}){
   vec3 c0=S==${SL.HAT}?vec3(.60,.50,.33):vec3(.50,.39,.24);alb=vC.rgb*c0*mix(vec3(1.),vec3(.74,.70,.68),sd*sd);vec2 q=S==${SL.HAT}?vec2(vU.x/max(vU.y,.004)*7.64,vU.y*105.):vU*vec2(58.,105.);float f=(1.-smoothstep(.20,.60,px*(S==${SL.HAT}?105.:90.)))*(uCheap>0?0.:1.);
@@ -94,10 +98,12 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
  else if(S==${SL.METAL}){alb=vC.rgb*vec3(.36,.36,.37);rough=.42;metal=.85;if(near>0.){float n=vnoise(vO.xy*60.)*.5+vnoise(vO.zy*140.)*.5;rough+=.30*n*near;alb*=1.-.35*smoothstep(.55,.8,n)*near;}}
  else if(S==${SL.HORN}){alb=vC.rgb*vec3(.62,.58,.52);rough=.44;if(vS.z>5){alb=vC.rgb;}else{vec2 q=vec2(vU.x*30.,vU.y*26.);float f=(1.-smoothstep(.25,.7,px*30.))*mid;vec2 c=fract(vec2(q.x+.5*mod(floor(q.y),2.),q.y))-.5;float e=smoothstep(.5,.36,abs(c.x))*smoothstep(.5,.30,c.y);alb*=mix(1.,.55+.6*e,f);N=normalize(N+B*(c.y)*.5*f);}}
  else if(S==${SL.EYE}){alb=vC.rgb;rough=.10;}
- else if(S==${SL.PLAIN}){alb=vC.rgb;rough=.62;tr=alb*.25;}
+ else if(S==${SL.GLOW}){alb=vC.rgb*.7;rough=.6;tr=alb*.6;float rb=abs(fract(vU.y*36.)-.5)*2.;alb*=.82+.18*smoothstep(.0,.25,rb);}
+else if(S==${SL.PLAIN}){alb=vC.rgb;rough=.62;tr=alb*.25;}
  else if(S==${SL.FUR}||S==${SL.FEATHER}){alb=vC.rgb*vT;rough=.78;if(near>0.&&uXmQ>.5){vec3 bn=normalize(vQ);int L=S==${SL.FUR}?FUR_SHORT:FEATHER;XMat m=xmTri(L,vO,bn,S==${SL.FUR}?2.6:4.5,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[L].rgb,.6,1.45),near*.5);N=normalize(N+roty(m.n-bn)*near*.55);}alb*=.90+.2*vnoise(vO.zy*5.+sd*11.);tr=alb*.18;}
  float sh=uCheap>0||d>45.?treeSh1(vW,Ng):treeSh(vW,Ng);
  vec3 c=tr.r>.001?xmLightT(alb,N,V,vW,rough,ao,sh,tr*(back?.6:1.)):xmLight(alb,N,V,vW,rough,metal,ao,sh);
+ if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(vW.z<-199.?.20:.05);if(S==${SL.GLOW})c+=vC.rgb*vec3(1.05,.72,.38)*(.10+1.05*uUp.y)*(.75+.35*abs(dot(N,V)))*(.94+.06*sin(uTime*7.+sd*40.));
  o=vec4(fog(c,vW),1.);}`;
 LIFE.gl={VS,FS,UB,UI,UF,TS,facePix,creasePix,FACE_ID};
 
@@ -112,8 +118,8 @@ function*setup(){
   const T=yield*MO.bake(),H=MO.rows(),h=new Uint16Array(T.length);for(let i=0;i<T.length;i++)h[i]=f16(T[i]);yield;
   G.tb=gl.createTexture();bind(UB,gl.TEXTURE_2D,G.tb);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA16F,MO.W,H);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,MO.W,H,gl.RGBA,gl.HALF_FLOAT,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);G.bs=[1/MO.W,1/H];
   G.ti=gl.createTexture();bind(UI,gl.TEXTURE_2D,G.ti);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,IW*5,IH);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
-  G.tf=gl.createTexture();bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,TS,TS,7);gl.activeTexture(gl.TEXTURE0);
-  for(let i=0;i<7;i++){const D=new Uint8Array(TS*TS*4);if(i<6)facePix(FACE_ID[i],FIG.FACES[FACE_ID[i]],D);else creasePix(D);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.activeTexture(gl.TEXTURE0);yield;}
+  G.tf=gl.createTexture();bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,TS,TS,FACE_ID.length);gl.activeTexture(gl.TEXTURE0);
+  for(let i=0;i<FACE_ID.length;i++){const D=new Uint8Array(TS*TS*4);if(i!==6)facePix(FACE_ID[i],FIG.FACES[FACE_ID[i]],D);else creasePix(D);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.activeTexture(gl.TEXTURE0);yield;}
   bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);
 }
 function upload(key,L,m){ // m = {buf, n, idx}
@@ -121,16 +127,19 @@ function upload(key,L,m){ // m = {buf, n, idx}
   for(let i=0;i<6;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,32,12);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,32,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,32,20);gl.vertexAttribPointer(4,2,gl.SHORT,true,32,24);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,true,32,28);gl.bindVertexArray(null);
   let e=G.mesh.get(key);if(!e)G.mesh.set(key,e=[]);e[L]={vao,cnt:m.idx.length,nv:m.n};
 }
-const KEYS=Object.keys(FIG.ARCH);LIFE.models=LIFE.models||{}; // LIFE.models[key] = { gen(L) → generator of an MB or packed mesh, lods } : animals and carts of 99-qz-0d
+LIFE.models=LIFE.models||{}; // LIFE.models[key] = { gen(L) → generator of an MB or packed mesh, lods } : animals and carts of 99-qz-0d
 function*work(){
-  yield*setup();const all=KEYS.concat(Object.keys(LIFE.models));
+  yield*setup();G.tfOk=true;const all=Object.keys(FIG.ARCH).concat(Object.keys(LIFE.models)),up=LIFE.upKeys||new Set(),low=k=>!(FIG.ARCH[k]&&FIG.ARCH[k].up),Q=[];
   const one=function*(k,L){const m=LIFE.models[k];const r=yield*(m?m.gen(L):FIG.buildG(k,L));if(r)upload(k,L,r.pack?r.pack():r);};
-  for(const L of[3,2,1,0])for(const k of all){yield*one(k,L);yield;}
-  G.ok=true;LIFE.ready=true;
+  // the world the camera is in comes first; a world is shown as soon as everybody in it has the second level (put() takes the nearest one there is)
+  for(const L of[3,2,1,0])for(const k of all)Q.push([k,L]);
+  while(Q.length){const lw=QMG.inLower();let b=0,bs=99;for(let i=0;i<Q.length;i++){const s=3-Q[i][1]+((lw?low(Q[i][0]):up.has(Q[i][0]))?0:4);if(s<bs){bs=s;b=i;}}const[k,L]=Q.splice(b,1)[0];yield*one(k,L);
+  if(!G.okUp&&!Q.some(q=>q[1]>1&&up.has(q[0])))G.okUp=true;if(!G.ok&&!Q.some(q=>q[1]>1&&low(q[0])))G.ok=LIFE.ready=true;yield;}
+  G.done=true;
 }
 const job={g:null,ms:0,t:0};
-function slice(ms){if(G.ok||LIFE.err)return;const t0=performance.now();try{if(!job.g)job.g=work();for(;;){const r=job.g.next();if(r.done||performance.now()-t0>ms)break;}}catch(e){LIFE.err=e;XX.logErr('qzLife.build',e);}gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);job.ms+=performance.now()-t0;LIFE.stats.buildMs=Math.round(job.ms);}
-LIFE.flush=()=>{while(!G.ok&&!LIFE.err)slice(1e9);return LIFE.stats;};
+function slice(ms){if(G.done||LIFE.err)return;const t0=performance.now();try{if(!job.g)job.g=work();for(;;){const r=job.g.next();if(r.done||performance.now()-t0>ms)break;}}catch(e){LIFE.err=e;XX.logErr('qzLife.build',e);}gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);job.ms+=performance.now()-t0;LIFE.stats.buildMs=Math.round(job.ms);}
+LIFE.flush=()=>{while(!G.done&&!LIFE.err)slice(1e9);return LIFE.stats;};
 
 // =====================================================================================================
 // 4. 人物登場：沿用原來的路線與站位（QM.AG），依序號決定是誰、穿什麼顏色
@@ -153,7 +162,7 @@ const DYE=LIFE.DYE={
 };
 const SKIN={fair:hx('c79f81 c09678 cba68a'),tan:hx('9c7256 a67c5e 8f664c ad8566'),old:hx('b89173 a98364')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
 const pk=(c,j=1)=>{const f=v=>clamp(Math.round(v*j),0,255);const g=(c[0]+c[1]*1.6+c[2]*.4)/3*.14;c=c.map(v=>v*.86+g);return f(c[0])*65536+f(c[1])*256+f(c[2]);};
-const A=LIFE.agents=[];let seq=0;
+const A=LIFE.agents=[],UPA=LIFE.upAgents=[];let seq=0,upNow=false; // UPA: the people of the upper world (99-qz-0e)
 const FACEI={};FACE_ID.forEach((f,i)=>FACEI[f]=i);
 // one figure: base = {P, s, dir, spd, lat} | {x, y, z, yaw} | {boat, ox, oy, oz, oyaw} (all in the plain's local coordinates)
 function person(key,base,o={}){
@@ -161,7 +170,7 @@ function person(key,base,o={}){
   const a=Object.assign({key,r:1.1,h:1,vis:0,lod:3,X:0,Y:0,Z:0,W:0,sl:0,dl:0,vl:0,mv:base.P?1:0,d0:base.dir,ph:r(1),seed:r(2),hsh:0,k:0,lt:0,big:1.25,rad:D.carry&&/pole|barrow/.test(D.carry[0])?.75:D.carry&&D.carry[0]==='umbrella'?.55:.36},base);
   a.sc=mix(sc[0],sc[1],r(3));a.girth=(D.girth||1)*(.95+.12*r(4));const walk=MO.CL[D.walk],st=o.stand||pick(D.stand,5);a.cw=walk;a.cs=MO.CL[st];a.stride=(walk.stride||1.2)*a.sc;a.shear=D.solo?1:0;a.spd=base.spd?min(base.spd*(o.vk||1),D.old?.72:D.R.id==='K'?1.35:D.R.id==='F'?1.12:D.carry&&/pole|faggot|hod|barrow/.test(D.carry[0])?1.05:1.5):0;
   a.c1=pk(o.a||pick(T.a,6),wear);a.c2=pk(o.b||pick(T.b,7),wear);a.c3=pk(o.c||(D.carry&&D.carry[0]==='umbrella'?pick(hx('b8863e 9c4a34 c2b48c 54707a 7d8a5c'),8):pick(T.c,8)),.9+.2*r(10));
-  const face=D.head?D.head[1]:'-',old=face[0]==='o',tan=/work|wife|guard/.test(D.tint)&&D.tint!=='lady';a.c4=pk(old?pick(GREY,11):pick(HAIRC,11));a.skin=pk(pick(old?SKIN.old:tan?SKIN.tan:SKIN.fair,12),.94+.12*r(13));a.face=D.head?FACEI[face]:6;if(D.set)Object.assign(a,D.set);A.push(a);return a;
+  const face=D.head?D.head[1]:'-',old=face[0]==='o',tan=/work|wife|guard/.test(D.tint)&&D.tint!=='lady';a.c4=pk(old?pick(GREY,11):pick(HAIRC,11));a.skin=pk(pick(old?SKIN.old:tan?SKIN.tan:SKIN.fair,12),.94+.12*r(13));a.face=D.head?FACEI[face]:6;if(D.set)Object.assign(a,D.set);(o.list||A).push(a);return a;
 }
 const BOATS={big:1,bigM:1,small:1};LIFE.boats=BOATS;
 const W_P0=['clerk','youth','clerk','scholar','youth','merchant','lady','lady2','wife2','clerk','traveller','lady','girl','umbman','wife','elder','monk','lady2','youth','umblady','granny','traveller','maid','official','clerk','labour'],
@@ -177,8 +186,10 @@ function populate(AG){
   if(v<.22&&!/porter|barrow|umb/.test(key)&&abs(a.lat)<2){ // company: a couple, a mother with a child, two friends
   const kid=v<.085,two=kid?(u<.5?'boy':'lass'):/lady|girl|maid/.test(key)?(v<.15?'maid':'scholar'):/wife|granny/.test(key)?'wife2':v<.15?'clerk':'youth';const f=person(two,{P:a.P,s:a.s,dir:a.dir,spd:me.spd,lat:a.lat});f.lead=me;f.ds=(v*40%1-.5)*.5;f.lat=a.lat+(a.lat>0?-1:1)*(kid?.52:.68);f.spd=me.spd=min(me.spd,kid?.95:f.spd||1);
   }
-  }else st.push([a,key,i]);
+  }else st.push([{x:a.x,y:a.y,z:a.z,yaw:a.yaw},key,i]);
   }
+  // nobody stands inside somebody else: pairs nearer than an arm's length step apart (the picture only, the agents keep their place)
+  for(let n=0;n<4;n++)for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++){const p=st[i][0],q=st[j][0],dx=q.x-p.x,dz=q.z-p.z;if(abs(dx)>.8||abs(dz)>.8||abs(p.y-q.y)>1)continue;const d=hypot(dx,dz);if(d>=.78)continue;const k=(.79-d)/2/(d||1),ux=d>.02?dx*k:.39,uz=d>.02?dz*k:0;p.x-=ux;p.z-=uz;q.x+=ux;q.z+=uz;}
   // people who stand: those close to each other turn and talk
   for(const s of st){let bd=9,bo=null;for(const t of st){if(t===s)continue;const d=hypot(t[0].x-s[0].x,t[0].z-s[0].z);if(d<bd&&abs(t[0].y-s[0].y)<1.2){bd=d;bo=t;}}s[3]=bd<2.9?bo:null;}
   for(const[a,key0,i,o]of st){let key=key0,u=h1(i*9.1+4);if(/barrow/.test(key))key='porterF';if(/umb/.test(key)&&u<.6)key='clerk';let yaw=a.yaw,stand;if(o){yaw=atan2(o[0].x-a.x,o[0].z-a.z)+(u-.5)*.3;const A2=FIG.ARCH[key];stand=A2.stand.find(c=>/talk/.test(c));}else if(u<.16&&a.y<1)key=u<.10?'sitter':'sitwife';person(key,{x:a.x,y:a.y,z:a.z,yaw},{stand});}
@@ -193,7 +204,7 @@ function crew(b,i){
 // =====================================================================================================
 // 5. 每幀：移動、避讓、挑選精度、寫入資料
 // =====================================================================================================
-const CFG=LIFE.cfg={on:true,far:{low:120,med:190,high:280,ultra:360},L:{low:[0,8,24],med:[6,18,48],high:[7,20,56],ultra:[14,38,95]}};
+const CFG=LIFE.cfg={on:true,far:{low:120,med:190,high:280,ultra:360},farU:{low:60,med:90,high:110,ultra:130},L:{low:[0,8,24],med:[6,18,48],high:[7,20,56],ultra:[14,38,95]},U:{low:[0,7,22],med:[5,16,42],high:[6,18,46],ultra:[8,24,60]}};
 LIFE.stats={agents:0,drawn:0,tris:0,draws:0,js:0,buildMs:0};
 const QMG=XX.qingming,QM=QMG.QM,OX=QMG.O.x,OY=QMG.O.y,OZ=QMG.O.z,QG=3.0,hL=(x,z)=>QMG.h(x,z);
 const tmp=[0,0,0,0];
@@ -221,7 +232,7 @@ function move(a,now,close){
 // people make way for each other and for the player: a sideways step, and a stop when somebody stands right in front
 function avoid(dt){
   const P=S.player,px=OX-P.x,pz=P.z-OZ,low=QMG.inLower();const K=1-exp(-dt*3.2);
-  for(let i=0;i<nNear;i++){const a=NEAR[i];if(!a.P||a.lead)continue;let push=0,stop=0;const q2=a.W,fx=-sin(q2),fz=cos(q2);const see=(x,z,r,hard,vx)=>{const dx=x-a.x,dz=z-a.z,f=dx*fx+dz*fz,R=r+a.rad;if(f<-.5||f>2.6||abs(dx)+abs(dz)>6)return;const s=dx*fz-dz*fx;const w=R-abs(s);if(w>0){const near=1-clamp((f-.3)/2.3,0,1);push-=(s>=0?1:-1)*w*near*(hard?1.25:.8);if(f>.1&&f<R+.25&&w>R*.45)stop=max(stop,hard?1:vx);}};
+  for(let i=0;i<nNear;i++){const a=NEAR[i];if(!a.P||a.lead)continue;let push=0,stop=0;const q2=a.W,fx=-sin(q2),fz=cos(q2);const see=(x,z,r,hard,vx)=>{const dx=x-a.x,dz=z-a.z,f=dx*fx+dz*fz,R=r+a.rad;if(f<-.5||f>2.6||abs(dx)+abs(dz)>6)return;const s=dx*fz-dz*fx;let w=R-abs(s);if(w>0){let sg=s>=0?1:-1;const near=1-clamp((f-.3)/2.3,0,1),at=a.lat+a.dl,lm=a.wide||3.1;if(abs(at-sg*w*a.dir)>lm&&abs(at+sg*(R+abs(s))*a.dir)<=lm){sg=-sg;w=R+abs(s);}push-=sg*w*near*(hard?1.25:f<.7?1.1:.8);if(f>.1&&f<R+.25&&w>R*.45)stop=max(stop,hard?1:vx);}};
   if(low&&abs(P.y-a.Y)<2)see(px,pz,.45,1,1);for(let j=0;j<nNear;j++){const b=NEAR[j];if(b!==a&&b!==a.lead&&b.lead!==a&&abs(b.x-a.x)<3.2&&abs(b.z-a.z)<3.2&&!b.boat)see(b.x,b.z,b.rad,0,b.P?0:.4);}
   const lim=a.wide||3.1,t=clamp(push*a.dir,-1.3,1.3),tl=clamp(a.lat+a.dl+t,-lim,lim)-a.lat,vl=clamp((mix(0,tl,abs(t)>.01?1:0)-a.dl)*1.7,-.75,.75);a.vl+=(vl-a.vl)*K;a.dl+=a.vl*dt;a.mv+=((stop>.6?0:1-stop*.3)-a.mv)*min(1,dt*4);if(a.mv<.02)a.mv=0;}
   for(let i=0;i<nNear;i++){const a=NEAR[i];if(a.lead){a.dl+=(a.lead.dl-a.dl)*K;a.vl=a.lead.vl;}}
@@ -230,19 +241,19 @@ function avoid(dt){
 const SETS=[0,1,2,3].map(()=>({b:new Map(),n:0})),BATCH=[];let used=0;
 function put(set,a,L,now){const m=G.mesh.get(a.key);if(!m)return;while(L<3&&!m[L])L++;while(L>0&&!m[L])L--;if(!m[L])return;let l=set.b.get(m[L]);if(!l)set.b.set(m[L],l={m:m[L],a:[],n:0,base:0});l.a[l.n++]=a;}
 function record(a,o,now){
-  const w=a.cw,s=a.cs;let ra,rb=0,bl=0;const sr=s?s.row+((now/s.dur+a.seed*7)%1)*s.n:0;if(a.P||a.go){ra=w.row+a.ph*w.n;if(a.mv<.98){rb=sr;bl=1-a.mv;bl=bl*bl*(3-2*bl);}}else ra=sr;
-  IN[o]=a.X;IN[o+1]=a.Y;IN[o+2]=a.Z;IN[o+3]=a.W;IN[o+4]=ra;IN[o+5]=rb;IN[o+6]=bl;IN[o+7]=a.sc;IN[o+8]=a.c1;IN[o+9]=a.c2;IN[o+10]=a.c3;IN[o+11]=a.c4;IN[o+12]=a.sl;IN[o+13]=a.seed;IN[o+14]=a.girth;IN[o+15]=a.skin;IN[o+16]=a.fade;IN[o+17]=a.face;IN[o+18]=a.shear||0;IN[o+19]=0;
+  const w=a.cw,s=a.cs;let ra,rb=0,bl=0;const sr=s?s.row+((now/s.dur+a.seed*7)%1)*s.n:0;if(a.cs2){ra=sr;rb=a.cs2.row+((now/a.cs2.dur+a.seed*7)%1)*a.cs2.n;bl=a.xf*a.xf*(3-2*a.xf);}else if(a.P||a.go){ra=w.row+a.ph*w.n;if(a.mv<.98){rb=sr;bl=1-a.mv;bl=bl*bl*(3-2*bl);}}else ra=sr;
+  IN[o]=a.X;IN[o+1]=a.Y;IN[o+2]=a.Z;IN[o+3]=a.W;IN[o+4]=ra;IN[o+5]=rb;IN[o+6]=bl;IN[o+7]=a.sc;IN[o+8]=a.c1;IN[o+9]=a.c2;IN[o+10]=a.c3;IN[o+11]=a.c4;IN[o+12]=a.sl;IN[o+13]=a.seed;IN[o+14]=a.girth;IN[o+15]=a.skin;IN[o+16]=a.fade;IN[o+17]=a.face;IN[o+18]=a.shear||0;IN[o+19]=a.hd||0;
 }
 function frame(){
   const now=XX.time||0,cam=S.cam.pos,ck=cam[0].toFixed(3)+cam[1].toFixed(3)+cam[2].toFixed(3)+S.cam.yaw.toFixed(4)+(S.cam.pitch||0).toFixed(4);if(now===lastT&&ck===lastCam)return;const t0=performance.now(),dt=lastT<0?0:clamp(now-lastT,0,.1),moved=now!==lastT;lastT=now;lastCam=ck;tick++;
-  if(moved&&QM.step)QM.step();const q=typeof qName==='string'?qName:'high',far=CFG.far[q]||280,LD=CFG.L[q]||CFG.L.high,low=q==='low',cz=cam[2],cx=cam[0];nNear=0;for(const s of SETS)for(const l of s.b.values())l.n=0;
+  const A=upNow?UPA:LIFE.agents;if(moved&&!upNow&&QM.step)QM.step();const q=typeof qName==='string'?qName:'high',far=(upNow?CFG.farU:CFG.far)[q]||110,LD=(upNow?CFG.U:CFG.L)[q]||CFG.L.high,low=q==='low',cz=cam[2],cx=cam[0];nNear=0;for(const s of SETS)for(const l of s.b.values())l.n=0;
   const N=A.length,F2=(far*1.25+6)**2;for(let i=0;i<N;i++){
   const a=A[i],ex=a.X-cx,ez=a.Z-cz,d2=ex*ex+ez*ez;if(!(d2<F2)&&a.lt>0){if(((i+tick)&31)===0)move(a,now,false);continue;}
   const close=d2<2116;if(moved||a.lt===0){if(close||a.vis||((i+tick)&3)===0||a.lt===0)move(a,now,close);}const gx=a.X-cx,gy=a.Y-cam[1],gz=a.Z-cz,d=Math.sqrt(gx*gx+gy*gy+gz*gz);a.vis=0;if(d>far*(a.r>2?1.25:1))continue;
   if(close)NEAR[nNear++]=a;const y=a.Y+a.h*.85,R=a.r*a.sc+.25,fl=far*(a.r>2?1.25:1);a.fade=min(clamp((fl-d)/(fl*.12),0,1),clamp((d-.75)/.6,0,1));const e=d/(a.big||1.2)*1.2,hy=a.lod;let L=e<LD[0]?0:e<LD[1]?1:e<LD[2]?2:3;if(L!==hy&&abs(e-LD[min(L,hy)])<LD[min(L,hy)]*.05)L=hy;a.lod=L;
   const see=XX.sphereVisible?XX.sphereVisible(a.X,y,a.Z,R):true;if(see){a.vis=1;put(SETS[0],a,L,now);}
   if(d<62&&(see||XX.shadowSees(a.X,y,a.Z,R))){if(d<26)put(SETS[1],a,min(3,max(2,L+1)),now);put(SETS[2],a,min(3,L+2),now);}
-  if(see&&!low&&(a.boat||a.wet)&&d<90)put(SETS[3],a,min(3,max(2,L+1)),now);
+  if(see&&!low&&(a.boat||a.wet)&&d<(upNow?50:90))put(SETS[3],a,min(3,max(2,L+1)),now);
   }
   let id=0;for(const s of SETS)for(const l of s.b.values()){l.base=id;for(let i=0;i<l.n&&id<CAP;i++,id++)record(l.a[i],id*20,now);if(id-l.base<l.n)l.n=id-l.base;}
   used=id;if(id){bind(UI,gl.TEXTURE_2D,G.ti);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,IW*5,Math.ceil(id/IW),gl.RGBA,gl.FLOAT,IN,0);gl.activeTexture(gl.TEXTURE0);}
@@ -250,13 +261,14 @@ function frame(){
 }
 function drawSet(k,p){
   gl.useProgram(p);setCommon(p);bind(UB,gl.TEXTURE_2D,G.tb);bind(UI,gl.TEXTURE_2D,G.ti);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(p.u('qzB'),UB);gl.uniform1i(p.u('qzI'),UI);if(p.u('qzF'))gl.uniform1i(p.u('qzF'),UF);gl.uniform2f(p.u('uBS'),G.bs[0],G.bs[1]);if(p.u('uCheap'))gl.uniform1i(p.u('uCheap'),(typeof qName==='string'&&qName==='low')||k===3?1:0);
+  if(p.u('uUp'))gl.uniform2f(p.u('uUp'),upNow?1:0,upNow&&LIFE.lampUp?LIFE.lampUp():0);
   gl.disable(gl.CULL_FACE);let t=0,d=0,n=0;const ub=p.u('uBase');for(const l of SETS[k].b.values()){if(!l.n)continue;gl.uniform1i(ub,l.base);gl.bindVertexArray(l.m.vao);gl.drawElementsInstanced(gl.TRIANGLES,l.m.cnt,gl.UNSIGNED_SHORT,0,l.n);t+=l.m.cnt/3*l.n;d++;n+=l.n;}gl.bindVertexArray(null);
   if(typeof stats==='object'&&stats){stats.draws+=d;}return[n,d,t];
 }
-const here=()=>G.ok&&CFG.on&&QMG.stats&&S.cam&&S.cam.pos[1]<QMG.cloudY&&QMG.inPlain(S.cam.pos[0],S.cam.pos[2]);
+const here=()=>{if(!CFG.on||!S.cam)return false;const lw=QMG.stats&&S.cam.pos[1]<QMG.cloudY&&QMG.inPlain(S.cam.pos[0],S.cam.pos[2]);if(lw){upNow=false;return G.ok;}upNow=true;return !!(G.okUp&&UPA.length&&LIFE.upHere&&LIFE.upHere());};
 const drawLife=LIFE.draw=refl=>{if(!here())return;frame();const r=drawSet(refl?3:0,G.p);if(!refl){LIFE.stats.drawn=r[0];LIFE.stats.draws=r[1];LIFE.stats.tris=r[2];}};drawLife.label='qzLife:draw';
 const shadowLife=LIFE.shadow=c=>{if(c.i>1||!here())return;frame();drawSet(c.i+1,G.pd);};shadowLife.label='qzLife:shadow';
-LIFE.person=person;LIFE.pk=pk;LIFE.hx=hx;LIFE.hL=hL;LIFE.A=A;
+Object.assign(LIFE,{person,avoidUp:NEAR});LIFE.near=()=>nNear;LIFE.pk=pk;LIFE.hx=hx;LIFE.hL=hL;LIFE.A=A;
 // line-up for the look tool: LIFE.show(['farmer', …], x, z, {yaw, walk, gap}) in world coordinates
 LIFE.show=(keys,x,z,o={})=>{LIFE.flush();LIFE.hide();const gap=o.gap||1.1,y=o.y;keys.forEach((k,i)=>{const D=FIG.ARCH[k],X=x+(i-(keys.length-1)/2)*gap,b={x:OX-X,z:z-OZ,y:0,yaw:0,show:1};const a=D?person(k,b,o.stand?{stand:o.stand}:{}):LIFE.animal(k,b);a.set=1;a.X=X;a.Z=z;a.Y=y!=null?y:hL(OX-X,z-OZ)+OY;a.W=o.yaw||0;if(o.walk!=null){a.go=1;a.mv=1;a.ph=o.walk;}});return A.length;};
 LIFE.hide=()=>{for(let i=A.length-1;i>=0;i--)if(A[i].show)A.splice(i,1);};
@@ -264,5 +276,5 @@ LIFE.hide=()=>{for(let i=A.length-1;i>=0;i--)if(A[i].show)A.splice(i,1);};
 XX.onReady(()=>{
   try{populate(QM.AG());if(LIFE.extras)LIFE.extras(person);}catch(e){LIFE.err=e;XX.logErr('qzLife.populate',e);return;}
   XX.draw.push(drawLife);if(XX.drawShadow)XX.drawShadow.push(shadowLife);
-  XX.lateTick.push(Object.assign(()=>{if(!G.ok&&!LIFE.err)slice(QMG.inLower()?12:3.5);},{label:'qzLife:build'}));
+  XX.lateTick.push(Object.assign(()=>{if(!G.done&&!LIFE.err)slice(QMG.inLower()?(G.ok?4:12):3.5);},{label:'qzLife:build'}));
 },'qzLife');

@@ -8,7 +8,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=
 const h1=n=>{const s=sin(n*127.1+11.7)*43758.5453;return s-floor(s);};
 const vn=(x,y)=>{const i=floor(x),j=floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),H=(a,b)=>h1(a*1.37+b*57.31);return mix(mix(H(i,j),H(i+1,j),u),mix(H(i,j+1),H(i+1,j+1),u),v);};
 // surface kinds (the fragment shader knows how each one looks and which of the person's colours it takes)
-const SL={SKIN:0,CA:1,CB:2,CC:3,HAIR:4,SHOE:5,WOOD:6,STRAW:7,FUR:8,HORN:9,METAL:10,PAPER:11,ROPE:12,PLAIN:13,EYE:14,LINEN:15,GAUZE:16,FEATHER:17,SILK:18,FACE:19,HAT:20};
+const SL={SKIN:0,CA:1,CB:2,CC:3,HAIR:4,SHOE:5,WOOD:6,STRAW:7,FUR:8,HORN:9,METAL:10,PAPER:11,ROPE:12,PLAIN:13,EYE:14,LINEN:15,GAUZE:16,FEATHER:17,SILK:18,FACE:19,HAT:20,GLOW:21};
 
 // =====================================================================================================
 // 1. 骨架
@@ -119,15 +119,18 @@ const E=(x,y,z,cx,cy,cz,rx,ry,rz)=>{const a=(x-cx)/rx,b=(y-cy)/ry,c=(z-cz)/rz,k0
 const CP=(x,y,z,ax,ay,az,bx,by,bz,ra,rb)=>{const vx=bx-ax,vy=by-ay,vz=bz-az,t=clamp(((x-ax)*vx+(y-ay)*vy+(z-az)*vz)/(vx*vx+vy*vy+vz*vz),0,1);return hypot(x-ax-vx*t,y-ay-vy*t,z-az-vz*t)-mix(ra,rb,t);};
 // jaw: width, chin, nose size, cheek fat, brow, eye bulge, age (hollows)
 const FACES={m:{jaw:1,chin:1,nose:1,fat:0,brow:1,lip:1,eye:1,age:0},m2:{jaw:1.1,chin:1.05,nose:1.14,fat:.6,brow:1.1,lip:1.05,eye:.97,age:.15},o:{jaw:.97,chin:1,nose:1.12,fat:-.5,brow:1.15,lip:.8,eye:.95,age:1},
-  f:{jaw:.86,chin:.84,nose:.80,fat:.25,brow:.35,lip:1.08,eye:1.06,age:0},of:{jaw:.92,chin:.9,nose:.95,fat:-.2,brow:.6,lip:.85,eye:.95,age:.8},k:{jaw:.88,chin:.74,nose:.66,fat:1,brow:.2,lip:.95,eye:1.18,age:0}};
+  f:{jaw:.70,chin:.80,nose:.78,fat:.25,brow:.30,lip:1.08,eye:1.06,age:0,ck:.45},of:{jaw:.84,chin:.88,nose:.95,fat:-.2,brow:.5,lip:.85,eye:.95,age:.8,ck:.8},k:{jaw:.74,chin:.70,nose:.62,fat:1,brow:.15,lip:.95,eye:1.16,age:0,ck:.35},
+  // more families: m3 long and lean, m4 young and round, f2 round, f3 oval with a longer nose (ew, sl, bw, mw, by: painted eyes, slant, brows, mouth)
+  m3:{jaw:.90,chin:1.12,nose:1.10,fat:-.35,brow:1.0,lip:.90,eye:.96,age:.1,ck:.9,ew:.94,sl:1.5,bw:.85,mw:.94,by:.001},m4:{jaw:.94,chin:.90,nose:.92,fat:.75,brow:.7,lip:1.12,eye:1.04,age:0,ck:.5,ew:1.03,sl:.5,bw:1.2,mw:1.05,by:-.001},
+  f2:{jaw:.82,chin:.76,nose:.74,fat:.9,brow:.25,lip:1.0,eye:1.08,age:0,ck:.4,ew:.97,sl:.4,bw:1.15,mw:.92,by:.001},f3:{jaw:.68,chin:.94,nose:.90,fat:-.1,brow:.35,lip:1.15,eye:1.0,age:0,ck:.6,ew:1.05,sl:1.7,bw:.85,mw:1.04}};
 function headSDF(F){
   return(x,y,z)=>{
   const X=abs(x);let d=E(x,y,z,0,.032,-.014,.0765,.086,.097);
   d=smin(d,E(x,y,z,0,-.030,.018,.0635*mix(1,F.jaw,.5),.078,.069),.035);
-  d=smin(d,E(X,y,z,.044*F.jaw,-.058,.008,.021,.026,.034),.030); // jaw corner
+  const J=mix(1,F.jaw,.6);d=smin(d,E(X,y,z,.044*F.jaw,-.050-.008*F.jaw,.008,.020*J,.026,.034*J),.034); // jaw corner
   d=smin(d,E(x,y,z,0,-.093-.004*(F.chin-.8),.056+.006*F.chin,.021*F.chin+.002,.017,.020*F.chin+.003),.028); // chin
-  d=smin(d,E(X,y,z,.043,-.018-.006*F.fat,.058,.021+.003*F.fat,.017,.019+.003*F.fat),.026); // cheekbone
-  if(F.age>.5)d=smax(d,-E(X,y,z,.053,-.052,.068,.018,.024,.016),.022);
+  {const c=F.ck==null?1:F.ck;d=smin(d,E(X,y,z,.042,-.017-.007*F.fat,.053+.005*c,.019+.003*F.fat+.002*c,.016+.003*(1-c),.017+.003*F.fat+.002*c),.030);} // cheekbone
+  if(F.age>.5)d=smax(d,-E(X,y,z,.054,-.052,.071,.018,.024,.0145),.026);
   d=smin(d,CP(X,y,z,.008,.021,.083,.044,.024,.064,.009*F.brow+.003,.008*F.brow+.003),.018); // brow ridge
   d=smax(d,-E(X,y,z,.0315,.0035,.098,.0185,.0125,.0165),.014); // eye socket
   d=smin(d,E(X,y,z,.0315,.0015,.0725,.0165*F.eye,.0130*F.eye,.0130*F.eye),.005); // lids over the eyeball
@@ -218,7 +221,7 @@ const HATS={
   helm(B,R,L){const hs=R.hs,C=R.headC,n=[26,16,8,6][L];const p=[[.140,.030],[.143,.036],[.100,.056],[.096,.062],[.090,.100],[.066,.138],[.030,.160],[.010,.166],[.009,.186],[.001,.190]];lathe(B,[0,C,-.008],(L>1?[p[1],p[3],p[5],p[9]]:p).map(q=>[q[0]*hs,q[1]*hs]),n,BN.head,SL.METAL,{ao:()=>1,rad:a=>1+.07*cos(a)*cos(a)});if(L<3)lathe(B,[0,C,-.008],[[.138*hs,.031*hs],[.082*hs,.044*hs]],n,BN.head,SL.METAL,{inv:1,ao:()=>.35,rad:a=>1+.07*cos(a)*cos(a)});
   if(L<2){lathe(B,[0,C+.176*hs,-.008],[[.004,.02],[.020,.012],[.034,-.012],[.030,-.034],[.012,-.03]],10,BN.head,SL.CC,{rad:a=>1+.14*sin(a*5)});grid(B,lin(L?7:13,.9,TAU-.9),lin(4),false,(a,t,q)=>{const r=mix(.088,.104,t)*hs;q.p=[sin(a)*r,C+mix(.045,-.118,t)*hs,cos(a)*r*1.12-.012];q.b=[BN.head];q.u=a*.1;q.v=t*.16;q.s=SL.SHOE;q.ao=.8;q.c=[1.2,.9,.7];});}},
   // 蓋頭：婦人包頭布，披到肩
-  scarf(B,R,L){const S=scalp(R,'f'),n=[26,14,8,6][L],hs=R.hs,C=R.headC;grid(B,lin(n,.62,TAU-.62),lin([11,7,4,3][L]),false,(a,t,q)=>{const c=cos(a),f=L<2?sin(a*6+1)*.004*t:0;if(t<.6){const k=t/.6,el=mix(1.45,-.35,k),d=[sin(a)*cos(el),sin(el),c*cos(el)],cc=c>0?min(c,.55):c;d[2]=cc*cos(el);const l=hypot(...d);q.p=S(d[0]/l,d[1]/l,d[2]/l,.015+f);}else{const k=(t-.6)/.4,r=mix(.088,.125,k)*hs;q.p=[sin(a)*r,C+mix(-.045,-.175,k)*hs,(c>0?c*.5:c)*r-.010];}q.b=[BN.head,BN.chest];const w=sst(.65,1,t)*.6;q.w=[1-w,w];q.u=a*.09;q.v=t*.3;q.s=SL.CC;q.ao=.8;});}
+  scarf(B,R,L){const S=scalp(R,'f'),n=[26,14,8,6][L],hs=R.hs,C=R.headC;grid(B,lin(n,.62,TAU-.62),lin([11,7,4,3][L]),false,(a,t,q)=>{a=PI+(a-PI)*(PI-.64*sst(.05,.20,t))/(PI-.62);const c=cos(a),f=L<2?sin(a*6+1)*.004*t:0;if(t<.6){const k=t/.6,el=mix(1.569,-.35,k),d=[sin(a)*cos(el),sin(el),c*cos(el)],cc=c>0?min(c,.55):c;d[2]=cc*cos(el);const l=hypot(...d);q.p=S(d[0]/l,d[1]/l,d[2]/l,.015+f);}else{const k=(t-.6)/.4,r=mix(.088,.125,k)*hs;q.p=[sin(a)*r,C+mix(-.045,-.175,k)*hs,(c>0?c*.5:c)*r-.010];}q.b=[BN.head,BN.chest];const w=sst(.65,1,t)*.6;q.w=[1-w,w];q.u=a*.09;q.v=t*.3;q.s=SL.CC;q.ao=.8;});}
 };
 
 // =====================================================================================================
@@ -279,7 +282,8 @@ function band(B,R,surf,path,wid,s,L,o={}){
   grid(B,us,lin(n,0,n-1),false,(u,i,q)=>{
   const[a,y]=path[i],q1=path[max(0,i-1)],q2=path[min(n-1,i+1)],rr=.15*R.top/1.7;let da=(q2[0]-q1[0])*rr,dy=q2[1]-q1[1];const l=hypot(da,dy)||1;da/=l;dy/=l;
   const w=(typeof wid==='function'?wid(i/(n-1)):wid)*u,A=a-dy*w/rr,Y=y+da*w;const e=.012*R.top/1.7,p1=surf(A+.06,Y,{}).p,p0=surf(A-.06,Y,{}).p,p2=surf(A,Y+e,{}).p,p3=surf(A,Y-e,{}).p;surf(A,Y,q);
-  const X=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],Z=[p2[0]-p3[0],p2[1]-p3[1],p2[2]-p3[2]];let N=[X[1]*Z[2]-X[2]*Z[1],X[2]*Z[0]-X[0]*Z[2],X[0]*Z[1]-X[1]*Z[0]];const nl=hypot(...N)||1,k=(L<2&&abs(u)>.9?(o.lift||.0005):m)/nl*(N[0]*q.p[0]+N[2]*(q.p[2]+.012)<0?-1:1);q.p=[q.p[0]+N[0]*k,q.p[1]+N[1]*k,q.p[2]+N[2]*k];
+  const up=sst(R.chest,R.chest+.09,Y);      // over the collarbones the coat moves with the neck: the band rides a little higher there
+  const X=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],Z=[p2[0]-p3[0],p2[1]-p3[1],p2[2]-p3[2]];let N=[X[1]*Z[2]-X[2]*Z[1],X[2]*Z[0]-X[0]*Z[2],X[0]*Z[1]-X[1]*Z[0]];const nl=hypot(...N)||1,k=((L<2&&abs(u)>.9?(o.lift||.005)+.0022*up:m)+.0042*up)/nl*(N[0]*q.p[0]+N[2]*(q.p[2]+.012)<0?-1:1);q.p=[q.p[0]+N[0]*k,q.p[1]+N[1]*k,q.p[2]+N[2]*k];
   if(Y>=(o.belt||R.spine))trunk(R,q.p[0],q.p[1],q);else hang(R,A,Y,q);q.ao=min(1,q.ao+.25)*(abs(u)>.9?.75:1);q.u=u*.02;q.v=i*.04;q.s=s;q.c=o.c||WHITE;
   });
 }
@@ -288,11 +292,11 @@ const LAP=(R,o={})=>{const s=R.top/1.7,T=R.T[R.T.length-1][0],x0=R.T[R.T.length-
 function collar(B,R,surf,L,o={}){
   const P=LAP(R,o),s=P.s,w=(o.w||.021)*1.12*s,belt=o.belt||R.spine,n=[16,10,6,3][L],end=o.end||belt+.012*s,q={},at=(x,y)=>{let a=0,h=PI*.5;for(let i=0;i<9;i++){const m=(a+h)/2;surf(m,y,q);if(abs(q.p[0])<abs(x))a=m;else h=m;}return a*sign(x);};
   const mk=(sg,yE)=>{const p=[];for(let i=0;i<n;i++){const t=i/(n-1);if(t<.30){const k=t/.30;p.push([sg*mix(PI,PI*.5,k),P.T+mix(.006,-.006,k)*s]);}else{const k=(t-.30)/.70,y=mix(P.y0,yE,pow(k,.95));let a=at(max(-.145*s,P.x(y))*sg,y);if(k<.25)a=mix(sg*PI*.5,a,k/.25);p.push([a,y]);}}return p;};
-  if(o.under!==false&&L<3)band(B,R,surf,mk(-1,P.vy+.012*s).map(p=>[p[0]*.86,p[1]+.004*s]),w*.8,SL.LINEN,L,{th:.005*s,belt});
-  band(B,R,surf,mk(-1,P.vy-.03*s),w,o.s==null?SL.CC:o.s,L,{th:.0085*s,belt});
-  band(B,R,surf,mk(1,end),w,o.s==null?SL.CC:o.s,L,{th:.013*s,belt});
+  if(o.under!==false&&L<3)band(B,R,surf,mk(-1,P.vy+.012*s).map(p=>[p[0]*.86,p[1]+.004*s]),w*.8,SL.LINEN,L,{th:.0034*s,belt});
+  band(B,R,surf,mk(-1,P.vy-.03*s),w,o.s==null?SL.CC:o.s,L,{th:.0135*s,belt});
+  band(B,R,surf,mk(1,end),w,o.s==null?SL.CC:o.s,L,{th:.019*s,belt});
 }
-const vcut=(R,o={})=>{const P=LAP(R,o);return(x,z,y)=>{if(z>-.02*P.s&&y>P.vy&&abs(x)<P.x(y)+(x>0?.078:.02)*P.s*sst(P.vy+.035*P.s,P.y0,y))return o.skin?SL.SKIN:SL.LINEN;return null;};};
+const vcut=(R,o={})=>{const P=LAP(R,o);return(x,z,y)=>{if(z>-.02*P.s&&y>P.vy&&abs(x)<P.x(y)+(x>0?.108:.020)*P.s*sst(P.vy+.035*P.s,P.y0,y))return o.skin?SL.SKIN:SL.LINEN;return null;};};
 function belt(B,R,surf,L,o={}){
   const s=R.top/1.7,y=o.y||R.spine,h=(o.h||.022)*s,th=(o.th||.010)*s,n=[36,20,10,6][L],S=o.s==null?SL.CC:o.s;
   grid(B,ring(n),L<2?[-1,-.7,0,.7,1]:[-1,1],true,(a,t,q)=>{surf(a,y,q);const r=hypot(q.p[0],q.p[2])||1,k=th*(abs(t)>.9?-.2:1)+(L<2&&o.soft!==false?sin(a*7+t*4)*.0018*s:0);q.p=[q.p[0]*(1+k/r),y+t*h+(o.dip||0)*max(0,cos(a)),q.p[2]*(1+k/r)];q.b=[BN.pelvis,BN.spine];q.w=[.5,.5];q.u=a*.15;q.v=t*h;q.s=S;q.ao=abs(t)>.9?.6:1;});
@@ -309,24 +313,28 @@ function sleeve(B,R,k,L,o){
   const aoF=(t,a)=>{let ao=1-.32*sst(.25,-.6,sin(a)*k);if(L<3)ao-=max(0,-sin(t*74+a*2+st))*.30*exp(-sq((t-.5)/.10));return clamp(ao,.3,1);};
   const wf=(t,a)=>{const q=W(t);if(!wide||t<.55)return q;const e=sst(.55,.95,t)*clamp(.5-cos(a)*.75,0,1);return[[q[0][0],q[0][1],q[0][2],sl],[q[1][0]*(1-e),q[1][1]*(1-e),(q[1][2]||0)*(1-e),e]];};
   tube(B,base,n,vs,rad,wf,S,{circ:TAU*r[1],ao:aoF,c:o.c,seam:1});
-  if(L<3)tube(B,base,n,[to,to-.06],(t,a)=>{const q=rad(t,a);return[q[0]*.95,q[1]*.95,q[2]];},wf,wide?SL.LINEN:S,{inv:1,circ:TAU*r[1],ao:t=>t>to-.03?.5:.15});
-  if(o.cuff&&L<2)tube(B,base,n,[to-.045,to-.042,to-.003,to+.001],(t,a)=>{const q=rad(min(t,to),a),e=t<to-.0435||t>to?.0005:.0035*s;return[q[0]+e,q[1]+e,q[2]];},wf,SL.CC,{circ:TAU*r[1]});
+  // lining and cuff follow the last facets of the sleeve (same ring, same straight chords, same weights), so nothing shows through when the arm bends
+  const chord=(t,f,mixer)=>{let i=vs.length-2;while(i>0&&vs[i]>t)i--;return mixer(f(vs[i]),f(vs[i+1]),clamp((t-vs[i])/(vs[i+1]-vs[i]),0,1));},rC=(t,a)=>chord(t,v=>rad(v,a),(p,q,h)=>q.map((v,i)=>mix(p[i],v,h))),wC=(t,a)=>chord(t,v=>wf(v,a),(p,q,h)=>p[0].length===q[0].length&&q[0].every((b,i)=>b===p[0][i])?[q[0],q[1].map((w,i)=>mix(p[1][i],w,h))]:h<.5?p:q);
+  if(L<3)tube(B,base,n,L<2?[to-.021,to-.075]:[to,to-.06],(t,a)=>{const q=rC(t,a),e=L<2?.0052*s:q[1]*.05;return[q[0]-e,q[1]-e,q[2]];},wC,wide?SL.LINEN:S,{inv:1,seam:1,circ:TAU*r[1],ao:t=>t>to-.03?.5:.15});
+  if(L<2){ // the cuff: a turned hem that goes round the edge into the sleeve, so that the mouth has a thickness
+  const V=[to-.045,to-.042,to-.002,to+.0012,to-.0005,to-.022],E=[.0004,.0036,.0036,.0012,-.0026,-.0046];tube(B,base,n,o.cuff?V:V.slice(2),(t,a)=>{const q=rC(min(t,to),a),e=E[V.indexOf(t)]*s;return[q[0]+e,q[1]+e,q[2]];},wC,o.cuff?SL.CC:S,{seam:1,circ:TAU*r[1],ao:t=>t===V[5]?.45:t===V[4]?.7:1});}
 }
 // bare or covered arm core + hand. pose: 'open' relaxed, 'grip' closed fist
 function arm(B,R,k,L,o={}){
   const s=R.top/1.7,p=armPts(R,k),W=armW(k),n=[11,7,4,3][L],from=o.from||.55,g=R.id==='M'?1:R.id==='F'?.84:.80;
-  tube(B,p,n,[from,mix(from,1,.3),mix(from,1,.65),1.0].filter((_,i)=>L<1||(L<3?i!==1:i%3===0)),(t,a)=>{const m=t<.5?mix(.050,.040,t*2):mix(.043,.0265,pow((t-.5)*2,.8));return[m*s*g*(t>.85?1.12:1),m*s*g*(t>.85?.86:1)];},W,SL.SKIN,{ao:t=>.9});
+  tube(B,p,n,[from,mix(from,1,.3),mix(from,1,.65),1.0].filter((_,i)=>L<1||(L<3?i!==1:i%3===0)),(t,a)=>{const m=t<.5?mix(.050,.040,t*2):mix(.043,.0265,pow((t-.5)*2,.8));return[m*s*g*(t>.85?1.02:1),m*s*g*(t>.85?.80:1)];},W,SL.SKIN,{ao:t=>.9});
   hand(B,R,k,L,o.hand&&o.hand.indexOf(k>0?'L':'R')>=0?'grip':'open');
 }
 function hand(B,R,k,L,pose){
   const S=k>0?'L':'R',b=BN['hn'+S],w=R.J[b],h=(R.id==='M'?1:R.id==='F'?.9:.70)*R.top/1.7*(R.id==='K'?1.05:1),a=R.armA*.5,dx=sin(a)*k,dy=-cos(a),at=(d,x,z)=>[w[0]+(dx*d-k*x*cos(a))*h,w[1]+(dy*d-x*sin(a))*h,w[2]+z*h]; // d down the hand, x toward the palm, z toward the thumb
   if(L>1){ell(B,at(.07,.006,.008),[.020*h,.075*h,.038*h],b,SL.SKIN,L>2?4:6,3);return;}
-  const n=L?6:10,sec=[[-.012,.024,.019],[.012,.031,.019],[.045,.040,.018],[.078,.041,.015],[.090,.037,.012]];
+  const n=L?6:10,sec=[[-.016,.0255,.0200],[.014,.0305,.0190],[.045,.0390,.0175],[.076,.0405,.0145],[.094,.0370,.0105]];
   tube(B,sec.map(q=>at(q[0],0,.001)),n,L?[0,.5,1]:[0,.25,.5,.75,1],t=>{const f=t*4,i=min(3,floor(f)),e=f-i;return[mix(sec[i][1],sec[i+1][1],e)*h,mix(sec[i][2],sec[i+1][2],e)*h];},()=>[[b],[1]],SL.SKIN,{});
-  const grip=pose==='grip',fing=(pts,r)=>tube(B,pts,L?4:6,L?[0,.5,1]:[0,.3,.55,.8,.95,1.02],t=>(L?r*(1-.35*t):r*[1.02,.95,1.0,.86,.66,.2][[0,.3,.55,.8,.95,1.02].indexOf(t)])*h,()=>[[b],[1]],SL.SKIN,{ref:[k,0,0],ao:t=>.78+.22*t,c:t=>t>.8?[1.04,.96,.95]:WHITE});
+  ell(B,w,[.0262*h,.0275*h,.0212*h],b,SL.SKIN,L?6:9,L?4:6,{ao:()=>.95}); // the wrist: closes the joint when the hand bends
+  const grip=pose==='grip',FT=grip?[0,.18,.32,.46,.60,.74,.90,1.02]:[0,.3,.42,.55,.70,.83,.95,1.02],FR=grip?[1.02,1.04,1.02,.98,1.0,.92,.78,.25]:[1.0,.96,1.03,.93,.94,.85,.66,.2],fing=(pts,r,th)=>tube(B,pts,L?4:7,L?[0,.5,1]:FT,t=>(L?r*(1-.35*t):r*FR[FT.indexOf(t)])*h,()=>[[b],[1]],SL.SKIN,{ref:th?[k,0,0]:[0,0,1],ao:t=>.78+.22*t,c:t=>t>.8?[1.04,.96,.95]:WHITE});
   const F=[[.0285,.066,.0092],[.0095,.074,.0095],[-.0095,.069,.0090],[-.0275,.054,.0080]];
-  F.forEach(([z,l,r],i)=>{const c=grip?[[.084,.000],[.104,.018],[.092,.040],[.068,.036],[.058,.026]]:[[.084,0],[.084+l*.45,.004+i*.002],[.084+l*.78,.013+i*.004],[.084+l,.026+i*.005]];fing(c.map(q=>at(q[0],q[1],z*(1-q[0]*.8)*(grip?.92:1))),r);});
-  fing(grip?[at(.022,.008,.034),at(.050,.030,.046),at(.074,.046,.030),at(.078,.048,.010)]:[at(.016,.006,.032),at(.044,.016,.054),at(.072,.022,.059),at(.094,.024,.056)],.0105);
+  F.forEach(([z,l,r],i)=>{const c=grip?[[.076,.000],[.104,.014],[.097,.039],[.072,.041],[.060,.028]]:[[.074,0],[.084+l*.45,.004+i*.002],[.084+l*.78,.013+i*.004],[.084+l,.026+i*.005]];fing(c.map(q=>at(q[0],q[1],z*(1-q[0]*.8)*(grip?.92:1))),r);});
+  fing(grip?[at(.022,.008,.034),at(.050,.030,.046),at(.074,.046,.030),at(.078,.048,.010)]:[at(.010,.003,.026),at(.044,.015,.052),at(.072,.022,.058),at(.094,.025,.055)],.0110,1);
 }
 // legs. kind: 'pants' (loose), 'wrap' (bound shins), 'bare' (rolled up), 'low' (only what shows under a robe)
 function legs(B,R,L,o={}){
@@ -436,8 +444,8 @@ const WEAR={
   ruqun(B,R,L,o={}){const s=R.top/1.7,b=R.spine+.055*s,vy=R.chest+.075*s;const S=gown(B,R,L,{hem:R.ankY-.02*s,belt:b,ease:.008,flare:.135,fz:1.1,n:10,amp:.026,seed:o.seed||3,low:SL.CB,vneck:vcut(R,{vy,skin:1}),back:.04,pleat:30,s:o.s});collar(B,R,S,L,{vy,w:.017,belt:b,end:b+.005});belt(B,R,S,L,{y:b-.006*s,h:.020,tail:.42,ka:.10});
   for(const k of[1,-1]){sleeve(B,R,k,L,{r:[.060,.054,.068],wide:o.wide==null?.09:o.wide,to:1.0,cuff:1,s:o.s});arm(B,R,k,L,{from:.92,hand:o.hand});}legs(B,R,L,{kind:'low'});},
   // 褙子：直領對襟長外衣，兩側開衩，內著長裙
-  beizi(B,R,L,o={}){const s=R.top/1.7,b=R.spine+.02*s;gown(B,R,L,{hem:R.ankY-.015*s,belt:b,ease:.001,flare:.100,n:10,amp:.024,seed:(o.seed||4)+2,s:SL.LINEN,low:SL.CB,top:R.T[R.T.length-1][0],back:.03,pleat:28,vneck:vcut(R,{vy:R.T[R.T.length-1][0]-.055*s,skin:1})});
-  const T=R.T[R.T.length-1][0],open=y=>mix(.17,PI*.43,sst(R.chest-.02*s,T-.02*s,y)),S=gown(B,R,L,{hem:R.kneeY-.10*s,ease:.020,flare:.155,n:7,amp:.015,seed:o.seed||4,open,slit:1,top:R.T[R.T.length-1][0]-.012*s,belt:R.spine,gather:6,s:o.s});
+  beizi(B,R,L,o={}){const s=R.top/1.7,b=R.spine+.02*s;gown(B,R,L,{hem:R.ankY-.015*s,belt:b,ease:.001,flare:.100,n:10,amp:.024,seed:(o.seed||4)+2,s:SL.LINEN,low:SL.CB,top:R.T[R.T.length-1][0],back:.03,pleat:28});band(B,R,gown.surf,lin([19,11,6,4][L],-PI,PI).map(a=>[a,R.T[R.T.length-1][0]-.008*s-.020*s*max(0,cos(a))]),.009*s,SL.LINEN,L,{th:.005*s});
+  const T=R.T[R.T.length-1][0],open=y=>mix(.17,PI*.43,sst(R.chest-.02*s,T-.02*s,y)),S=gown(B,R,L,{hem:R.kneeY-.10*s,ease:.020,flare:.170,n:7,amp:.013,seed:o.seed||4,open,slit:1,back:.034,top:R.T[R.T.length-1][0]-.012*s,belt:R.spine,gather:6,s:o.s});
   for(const k of[1,-1]){band(B,R,S,lin([20,11,7,4][L]).map(t=>{if(t<.16)return[k*mix(PI,PI*.46,t/.16),T-.010*s];const y=mix(T-.014*s,R.kneeY-.095*s,pow((t-.16)/.84,1.5));return[k*(open(y)+.035),y];}),.018*s,SL.CC,L,{th:.012*s,lift:.005*s});sleeve(B,R,k,L,{r:[.062,.052,.056],wide:.045,to:.985,cuff:1,s:o.s});arm(B,R,k,L,{from:.90,hand:o.hand});}legs(B,R,L,{kind:'low'});},
   // 婦人短衫、圍裳
   apron(B,R,L,o={}){const s=R.top/1.7,vy=R.chest+.085*s;gown(B,R,L,{hem:R.ankY+.05*s,belt:R.spine-.01*s,ease:0,flare:.115,n:9,amp:.023,seed:7,low:SL.CB,pleat:22,back:.02,dust:.8});const S=gown(B,R,L,{hem:R.hipY-.10*s,ease:.011,flare:.20,n:7,amp:.012,bloom:.006,seed:o.seed||5,vneck:vcut(R,{vy,skin:1}),dust:.1});collar(B,R,S,L,{vy,w:.017,under:false});
@@ -475,39 +483,39 @@ const HEAD={
 const ARCH={
   farmer:{R:M,wear:['work',{seed:1,roll:1,legs:'bare'}],head:['douli','m'],walk:'walk',stand:['idle','akimbo','talk'],tint:'work'},
   labour:{R:M,wear:['work',{seed:2.2,bare:1}],head:['jin','m2','mus'],walk:'walk',stand:['idle','akimbo','talk2'],tint:'work'},
-  clerk:{R:M,wear:['robe',{seed:2,round:1,leather:1}],head:['futou','m','mus'],walk:'walk',stand:['idle','talk','back'],tint:'town'},
-  scholar:{R:M,wear:['robe',{seed:3.1,wide:.20,amp:.024}],head:['dongpo','m','goat'],carry:['fan'],walk:'stroll',stand:['talk','back','idle'],tint:'scholar'},
+  clerk:{R:M,wear:['robe',{seed:2,round:1,leather:1}],head:['futou','m3','mus'],walk:'walk',stand:['idle','talk','back'],tint:'town'},
+  scholar:{R:M,wear:['robe',{seed:3.1,wide:.20,amp:.024}],head:['dongpo','m3','goat'],carry:['fan'],walk:'stroll',stand:['talk','back','idle'],tint:'scholar'},
   merchant:{R:M,wear:['robe',{seed:1.4,round:1,belly:.055,s:SL.SILK,wide:.08}],head:['futou','m2','full'],walk:'stroll',stand:['talk2','back','idle'],tint:'rich',girth:1.06},
-  youth:{R:M,wear:['robe',{seed:4.4,up:.30,amp:.017}],head:['wrapbun','m'],walk:'walk',stand:['talk','akimbo','idle'],tint:'town'},
+  youth:{R:M,wear:['robe',{seed:4.4,up:.30,amp:.017}],head:['wrapbun','m4'],walk:'walk',stand:['talk','akimbo','idle'],tint:'town'},
   official:{R:M,wear:['robe',{seed:5.2,round:1,leather:1,wide:.14,s:SL.SILK}],head:['stiff','m2','goat'],walk:'stroll',stand:['back','talk'],tint:'official'},
   elder:{R:M,wear:['robe',{seed:2.7,wide:.10}],head:['topknot','o','long'],carry:['cane'],grip:'R',walk:'old',stand:['oldidle'],tint:'elder',old:1,sc:[.93,.97]},
   monk:{R:M,wear:['robe',{seed:3.8,wide:.15,up:.10}],head:['bald','m2'],walk:'clasp',stand:['clasp0'],tint:'monk'},
   porterV:{R:M,wear:['work',{seed:3,hand:'open',roll:1}],head:['douli','m2'],carry:['pole','greens'],grip:'R',walk:'pole',stand:['pole0'],tint:'work'},
-  porterW:{R:M,wear:['work',{seed:5,bare:1}],head:['jin','m'],carry:['pole','water'],grip:'R',walk:'pole',stand:['pole0'],tint:'work'},
+  porterW:{R:M,wear:['work',{seed:5,bare:1}],head:['jin','m4'],carry:['pole','water'],grip:'R',walk:'pole',stand:['pole0'],tint:'work'},
   porterF:{R:M,wear:['work',{seed:1.7,roll:1,legs:'bare'}],head:['wrapbun','m2','goat'],carry:['pole','fruit'],grip:'R',walk:'pole',stand:['pole0'],tint:'work'},
   woodman:{R:M,wear:['work',{seed:4.1,roll:1}],head:['jin','m2','full'],carry:['faggot'],grip:'RL',walk:'load',stand:['load0'],tint:'work'},
   hodman:{R:M,wear:['work',{seed:2.9}],head:['douli','o','goat'],carry:['hod','greens'],grip:'RL',walk:'load',stand:['load0'],tint:'work',old:1},
   traveller:{R:M,wear:['robe',{seed:1.9,up:.26,legs:1}],head:['wrapbun','m','mus'],carry:['pack'],walk:'walk',stand:['idle','back'],tint:'town'},
-  umbman:{R:M,wear:['robe',{seed:2.3,wide:.07}],head:['futou','m'],carry:['umbrella'],grip:'R',walk:'umb',stand:['umb0'],tint:'town'},
+  umbman:{R:M,wear:['robe',{seed:2.3,wide:.07}],head:['futou','m3'],carry:['umbrella'],grip:'R',walk:'umb',stand:['umb0'],tint:'town'},
   barrow:{R:M,wear:['work',{seed:3.3,roll:1}],head:['douli','m2','mus'],carry:['barrow','sacks'],grip:'RL',walk:'push',stand:['push0'],tint:'work',solo:1},
-  barrow2:{R:M,wear:['work',{seed:1.3}],head:['jin','m'],carry:['barrow','greens'],grip:'RL',walk:'push',stand:['push0'],tint:'work',solo:1},
+  barrow2:{R:M,wear:['work',{seed:1.3}],head:['jin','m3'],carry:['barrow','greens'],grip:'RL',walk:'push',stand:['push0'],tint:'work',solo:1},
   guard:{R:M,wear:['armor',{}],head:['helm','m2','mus'],carry:['spear'],grip:'R',walk:'spear',stand:['spear0'],tint:'guard',sc:[1.0,1.05]},
   lady:{R:F,wear:['ruqun',{seed:3}],head:['chignon','f'],walk:'lady',stand:['ladyidle','ladytalk'],tint:'lady'},
-  lady2:{R:F,wear:['beizi',{seed:4}],head:['chignon','f'],walk:'lady',stand:['ladyidle','ladytalk'],tint:'lady'},
-  maid:{R:F,wear:['beizi',{seed:2,}],head:['twin','f'],carry:['bundle'],walk:'hold',stand:['hold0'],tint:'maid',sc:[.93,.98]},
-  girl:{R:F,wear:['ruqun',{seed:5,wide:.05}],head:['twin','f'],walk:'lady',stand:['ladyidle','ladytalk'],tint:'maid',sc:[.92,.97]},
-  wife:{R:F,wear:['apron',{seed:5}],head:['scarf','f'],carry:['armbasket','fruit'],grip:'L',walk:'arm',stand:['arm0'],tint:'wife'},
+  lady2:{R:F,wear:['beizi',{seed:4}],head:['chignon','f2'],walk:'lady',stand:['ladyidle','ladytalk'],tint:'lady'},
+  maid:{R:F,wear:['beizi',{seed:2,}],head:['twin','f2'],carry:['bundle'],walk:'hold',stand:['hold0'],tint:'maid',sc:[.93,.98]},
+  girl:{R:F,wear:['ruqun',{seed:5,wide:.05}],head:['twin','f3'],walk:'lady',stand:['ladyidle','ladytalk'],tint:'maid',sc:[.92,.97]},
+  wife:{R:F,wear:['apron',{seed:5}],head:['scarf','f3'],carry:['armbasket','fruit'],grip:'L',walk:'arm',stand:['arm0'],tint:'wife'},
   wife2:{R:F,wear:['apron',{seed:2}],head:['low','f'],walk:'lady',stand:['akimboF','ladytalk'],tint:'wife'},
-  hodwife:{R:F,wear:['apron',{seed:3}],head:['douli','f'],carry:['hod','greens'],grip:'RL',walk:'loadF',stand:['loadF0'],tint:'wife'},
-  umblady:{R:F,wear:['ruqun',{seed:1.6}],head:['chignon','f'],carry:['umbrella'],grip:'R',walk:'umbF',stand:['umbF0'],tint:'lady'},
+  hodwife:{R:F,wear:['apron',{seed:3}],head:['douli','f2'],carry:['hod','greens'],grip:'RL',walk:'loadF',stand:['loadF0'],tint:'wife'},
+  umblady:{R:F,wear:['ruqun',{seed:1.6}],head:['chignon','f3'],carry:['umbrella'],grip:'R',walk:'umbF',stand:['umbF0'],tint:'lady'},
   granny:{R:F,wear:['beizi',{seed:6}],head:['low','of'],carry:['cane'],grip:'R',walk:'oldF',stand:['oldFidle'],tint:'elder',old:1,sc:[.93,.97]},
   boy:{R:K,wear:['kid',{}],head:['tufts','k'],walk:'kid',stand:['kididle','kidjump'],tint:'kid',sc:[.88,1.12]},
   lass:{R:K,wear:['kid',{skirt:1}],head:['tufts','k'],walk:'kid',stand:['kididle'],tint:'kid',sc:[.92,1.12]},
   boatman:{R:M,wear:['work',{seed:2.4,roll:1,legs:'bare'}],head:['douli','m2','goat'],carry:['oar'],grip:'RL',walk:'row',stand:['row'],tint:'work'},
   capeman:{R:M,wear:['work',{seed:3.4}],cape:1,head:['douli','o','long'],carry:['oar'],grip:'RL',walk:'row',stand:['row'],tint:'work',old:1},
-  punter:{R:M,wear:['work',{seed:1.2,bare:1,legs:'bare'}],head:['jin','m'],carry:['pole2'],grip:'RL',walk:'punt',stand:['punt'],tint:'work'},
-  sitter:{R:M,wear:['robe',{seed:2.6,amp:.012}],head:['wrapbun','m','goat'],carry:['stool'],walk:'sit',stand:['sit'],tint:'town'},
-  sitwife:{R:F,wear:['apron',{seed:4}],head:['low','f'],carry:['stool'],walk:'sitF',stand:['sitF'],tint:'wife'},
+  punter:{R:M,wear:['work',{seed:1.2,bare:1,legs:'bare'}],head:['jin','m4'],carry:['pole2'],grip:'RL',walk:'punt',stand:['punt'],tint:'work'},
+  sitter:{R:M,wear:['robe',{seed:2.6,amp:.012}],head:['wrapbun','m3','goat'],carry:['stool'],walk:'sit',stand:['sit'],tint:'town'},
+  sitwife:{R:F,wear:['apron',{seed:4}],head:['low','f2'],carry:['stool'],walk:'sitF',stand:['sitF'],tint:'wife'},
   bearer:{R:M,wear:['work',{seed:2.6,roll:1}],head:['jin','m2'],grip:'R',walk:'bear',stand:['bear'],tint:'work'}
 };
 function*buildG(key,L){ // yields between the parts so that the work can be spread over frames
@@ -515,4 +523,4 @@ function*buildG(key,L){ // yields between the parts so that the work can be spre
   WEAR[A.wear[0]](B,R,L,wo);if(A.cape)cape(B,R,L);yield;HEAD[A.head[0]](B,R,L,A.head[1],A.head[2]);if(A.carry){yield;CARRY[A.carry[0]](B,R,L,A.carry[1]);}return B;
 }
 const build=(key,L)=>{const g=buildG(key,L);let r;do r=g.next();while(!r.done);return r.value;};
-Object.assign(LIFE.fig,{ARCH,build,buildG,FACES,FU,FV,headGrid});
+Object.assign(LIFE.fig,{ARCH,build,buildG,FACES,FU,FV,headGrid,headSDF,WEAR,HEAD,CARRY,GOODS,HATS,gown,hang,basket,hair,head,bun,beard});

@@ -1152,6 +1152,8 @@ stalls, walker grounding), `src/xx/85-town-life.js`, `src/xx/80-hud.js` (dialog 
 
 ### What changed
 
+**Townsfolk pass:** the 42 ambient records are drawn by `XX.qzLife` (`src/xx/99-qz-0e-upfolk.js`, table `CAST`); `r.up === true` makes `folkDraw` skip a record. Positions, paths, schedules and talk still come from here. See `qzlife.md`.
+
 - **AD-13 daily life.** `W.town.npcs` grows from 31 to 59 records (42 ambient; `bk` = bark group in 85's `BARKS`):
   2 more poled boats (`mover2` plies the north reach 鎮口潭 ⇄ above the 玉帶橋 in two lanes east of the moored b1;
   `mover3` runs the old loop half a lap behind `mover`, so they never meet) with polers `boatPoler2` / `boatPoler3`;
