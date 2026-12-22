@@ -915,32 +915,54 @@ function buildTerrain() {
     const cx = OX - (-LH + (ti + .5) * TQ * 2), cz = OZ - LH + (tj + .5) * TQ * 2;
     tiles.push({ f, c, cx, cz, r: TQ * 1.42, x0: cx - TQ, x1: cx + TQ, z0: cz - TQ, z1: cz + TQ, y0: y0, y1: y1 });
   }
-  TER = { V, I, tiles, n: ip };
+  CCOL = CC; TER = { V, I, tiles, n: ip };
 }
 
 // =====================================================================================================
 // 4. GL：地形、水面、場景
 // =====================================================================================================
 const G = { ok: false, ter: null, water: null, stats: { tiles: 0, scene: 0 } };
-const TER_FS = `in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;
-void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);   // normals are reliable (the mirrored mesh has flipped winding, so no gl_FrontFacing test)
- vec3 alb=vC*(.88+.17*vnoise(vPos.xz*.7)+.07*vnoise(vPos.xz*4.1));
- float sh=treeSh(vPos,N),nd=dot(N,uL),lt=smoothstep(-.05,.18,nd)*mix(uSMOn>1.5?.16:.5,1.,sh);
- vec3 sky=mix(uHor,uZen,.5+.5*N.y);
- vec3 col=alb*(uAmb*(.62+.38*max(N.y,0.))*mix(vec3(1.),normalize(sky+1e-3)*1.5,.22)+uSunC*lt*.92)*shTint(sh);
- o=vec4(fog(col,vPos),1.);}`;
-const WAT_VS = `layout(location=0) in vec3 aP;out vec3 vPos;void main(){vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
-const WAT_FS = `in vec3 vPos;out vec4 o;
-void main(){vec3 V=normalize(uCam-vPos);vec2 p=vPos.xz;float t=uTime;
- float r1=vnoise(p*.33+vec2(t*.31,t*.17)),r2=vnoise(p*1.07-vec2(t*.52,-t*.29)),r3=vnoise(p*.33+vec2(9.,4.)+vec2(-t*.22,t*.27));
- vec3 N=normalize(vec3((r1*.6+r2*.4-.5)*.22,1.,(r3*.6+r2*.4-.5)*.22));
- float fr=.10+.78*pow(1.-max(dot(N,V),0.),3.);
- vec3 deep=vec3(.13,.24,.23)*(uAmb*1.15+uSunC*.32),sky=mix(uHor,uZen,.3);
- vec3 col=mix(deep,sky,fr);vec3 H=normalize(uL+V);col+=uSunC*pow(max(dot(N,H),0.),140.)*.7;
- o=vec4(fog(col,vPos),.88);}`;
+// 地面、草、花、水全部用仙山那一套著色器（engine.html 的 terrain / blade / flower / water）：這裡只提供青州的高度、植被、道路與地面顏色四張圖（WO）
+const TER_VS = `layout(location=0) in vec3 aP;out vec3 vPos;void main(){vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
+let CCOL = null;      // ground colours on the 2 m grid (buildTerrain)
+function groundGrids() {
+  const n = N, h = new Float32Array(n * n), m = new Uint8Array(n * n * 4), pt = new Uint8Array(n * n * 4), AO = new Float32Array(n * n), c0 = [0, 0, 0];
+  for (const t of QTREES) { const R = (t.type === 0 ? 4.6 : 2.9) * t.s, ci = (LH - t.x) / 2, cj = (t.z + LH) / 2, rr = R / 2;
+    for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(n - 1, Math.ceil(cj + rr)); j++) for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(n - 1, Math.ceil(ci + rr)); i++) { const d = Math.hypot(i - ci, j - cj) * 2, v = (1 - sstep(.5, R, d)) * 95; if (v > AO[j * n + i]) AO[j * n + i] = v; } }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i, gi = Math.min(GN - 1, n - i), q = j * GN + gi, x = -LH + gi * 2, z = -LH + j * 2, y = Hq[q], o = k * 4; h[k] = y + OY;
+    const a = Hq[j * GN + Math.max(gi - 1, 0)], b = Hq[j * GN + Math.min(gi + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + gi], d = Hq[Math.min(j + 1, GN - 1) * GN + gi], sl = Math.hypot(a - b, c - d) / 4;
+    const city = x > CITYR.x0 && x < CITYR.x1 && z > CITYR.z0 && z < CITYR.z1, rd = RD[q], n1 = fbm(x * .03 + 7, z * .03, 2), n2 = perlin(x * .11, z * .11 + 3);
+    // weight of the painted colour (what is not meadow or rock)
+    let w = 0, g = sstep(.62, .40, sl) * sstep(.15, .9, y);                       // g: grass density
+    const rural = sstep(130, 230, x) * (1 - sstep(QG + 2.5, QG + 6, y));
+    if (rural > 0) { const u = x * .8 + z * .6, v = -x * .6 + z * .8, fi = Math.floor(u / 10), fj = Math.floor(v / 28), rr = hsh(fi, fj), ed = Math.min(Math.abs(u / 10 - fi - .5), Math.abs(v / 28 - fj - .5));
+      if (rr < .88) { const f = rural * sstep(.5, .44, ed), crop = ((rr * FIELD.length) | 0) % 6; w = Math.max(w, f * .85); g *= 1 - f * (crop === 1 || crop === 4 ? .35 : crop === 0 || crop === 3 ? .55 : .97); } }
+    if (city) { w = Math.max(w, .9); g *= .10 + .25 * sstep(.15, .5, n1 + n2 * .4); }
+    else if (Math.abs(x) < 150 && Math.abs(z - 26) < 90) { w = Math.max(w, .35 * sstep(-.2, .3, n2)); g *= .55; }
+    if (quarryE(x, z) < 1.08) { w = Math.max(w, .85); g *= .12; }
+    for (const id in SPOTS_Q) { const p = SPOTS_Q[id].padRef; if (!p || p.rect) continue; const e = Math.hypot(x - p.x, z - p.z) - p.r; if (e < 2) { const f = sstep(2, -1, e); w = Math.max(w, f * (PAVED[id] ? .95 : .7)); g *= 1 - f; } }
+    if (y < .5) w = Math.max(w, sstep(.5, 0, y) * .6);
+    const occ = QM.OCC.has(QM.occKey(x, z)); if (occ) g *= .25;                                         // under and around houses, stalls, rocks
+    const hh = y - QG; g *= .55 + .45 * sstep(-.35, .3, n1) ; g *= 1 - .55 * sstep(20, 60, hh); g *= 1 - .75 * AO[k] / 95 * .5;
+    m[o] = clamp(g, 0, 1) * 255; m[o + 1] = clamp(g * sstep(.12, .42, n2 + n1 * .5) * (rural > .5 ? .35 : .8), 0, 1) * 255; m[o + 2] = clamp(.35 + n1 * .9 + (rural > 0 ? .1 : 0), 0, 1) * 255; m[o + 3] = Math.max(AO[k], occ ? 60 : 0);
+    pt[o] = clamp(CCOL[q * 3] * w, 0, 1) * 255; pt[o + 1] = clamp(CCOL[q * 3 + 1] * w, 0, 1) * 255; pt[o + 2] = clamp(CCOL[q * 3 + 2] * w, 0, 1) * 255; pt[o + 3] = w * 255;
+  }
+  // roads, 1 m grid: signed distance (0 = centre … RHW = edge) and surface (1 stone flags in town and on the main street, 1.001 packed earth in the country)
+  const rt = new Float32Array(RN * RN * 2);
+  for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
+    const x = LH - i, z = -LH + j, gx = clamp((x + LH) / 2, 0, GN - 1.001), gz = clamp((z + LH) / 2, 0, GN - 1.001), a = Math.floor(gx), b = Math.floor(gz), u = gx - a, v = gz - b, q = b * GN + a;
+    const d = (RD[q] * (1 - u) + RD[q + 1] * u) * (1 - v) + (RD[q + GN] * (1 - u) + RD[q + GN + 1] * u) * v, o = (j * RN + i) * 2;
+    rt[o] = d > 60 ? 99 : Math.max(0, d + RHW); rt[o + 1] = x > QMOAT.x0 - 4 && x < QMOAT.x1 + 12 && z > QMOAT.z0 - 4 && z < QMOAT.z1 + 12 ? 1 : 1.0012;
+  }
+  WO.h = XX.makeTex(n, n, gl.R32F, gl.RED, gl.FLOAT, h, gl.NEAREST); WO.m = XX.makeTex(n, n, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, m, gl.LINEAR);
+  WO.r = XX.makeTex(RN, RN, gl.RG32F, gl.RG, gl.FLOAT, rt, gl.NEAREST); WO.paint = XX.makeTex(n, n, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pt, gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE0 + 18); gl.bindTexture(gl.TEXTURE_2D, WO.paint); gl.activeTexture(gl.TEXTURE0);
+  WO.H = h; WO.M = m; WO.x = OX; WO.y = OY; WO.z = OZ; WO.cy = CYW + 6; WO.ready = true; CCOL = null;
+}
 function initGL() {
   QM.initGL();
-  const pT = program(QM_VS(), TER_FS, 'qmTer');
+  const pT = program(TER_VS, SRC.terrainFS, 'qmTer');
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const b = buf(TER.V); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
@@ -949,20 +971,15 @@ function initGL() {
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TER.I, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   G.ter = { p: pT, vao };
-  const pW = program(WAT_VS, WAT_FS, 'qmWater'), WV = [];
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x0 = PX0 + i * 128, z0 = PZ0 + j * 128, x1 = x0 + 128, z1 = z0 + 128, y = OY; WV.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z0, x1, y, z1, x0, y, z1); }
-  const wv = gl.createVertexArray(); gl.bindVertexArray(wv); const wb = buf(new Float32Array(WV)); gl.bindBuffer(gl.ARRAY_BUFFER, wb);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); gl.bindVertexArray(null);
-  G.water = { p: pW, vao: wv, n: WV.length / 3 };
+  groundGrids();
   G.ok = true;
 }
-const QM_VS = () => QM.VS();
 const camLow = () => S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6;
 function drawLower(refl) {
-  if (refl || !G.ok || !camLow()) return;
+  if (!G.ok || !camLow() || !WO.low) return;
   const cam = S.cam.pos, P = S.player, here = P && inPlain(P.x, P.z) && P.y < CYW;
   // terrain
-  const t = G.ter; gl.useProgram(t.p); setCommon(t.p); gl.uniform1i(t.p.u('uMode'), 0); gl.disable(gl.CULL_FACE);
+  const t = G.ter; gl.useProgram(t.p); setCommon(t.p); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(t.vao); let n = 0;
   for (const tl of TER.tiles) {
     const d = Math.hypot(tl.cx - cam[0], tl.cz - cam[2]) - tl.r; if (d > 1500) continue;
@@ -972,10 +989,7 @@ function drawLower(refl) {
   G.stats.tiles = n;
   // buildings, bridge, walls, boats, people
   G.stats.scene = QM.draw(cam, here ? 900 : 700, here);
-  // water (blended, depth-tested)
-  const w = G.water; gl.useProgram(w.p); setCommon(w.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  gl.bindVertexArray(w.vao); gl.drawArrays(gl.TRIANGLES, 0, w.n); gl.bindVertexArray(null);
-  gl.depthMask(true); gl.disable(gl.BLEND);
+  // the water itself is the engine's (waterFS), drawn after the opaque scene is resolved
 }
 drawLower.label = 'qingming:draw';
 function shadowLower(c) { if (!G.ok || !camLow()) return; const P = S.player; QM.shadow(c, P && inPlain(P.x, P.z) && P.y < CYW); }
@@ -1027,8 +1041,8 @@ XX.tick.push(Object.assign(function qmTick(dt) {
 // 雲下：天光較暗、偏冷，霧較濃
 { const prev = window.XX_light; window.XX_light = function qmLight(L) { if (typeof prev === 'function') prev(L); const k = LOW.k; if (k <= .001) return;
   const sc = (a, m) => { if (a && a.length >= 3) { a[0] *= m[0]; a[1] *= m[1]; a[2] *= m[2]; } };
-  sc(L.sun, [1 - .42 * k, 1 - .40 * k, 1 - .34 * k]); { const u = 1 + .28 * k * (L.night || 0); sc(L.amb, [u - .04 * k, u, u + .03 * k]); } sc(L.horSun, [1 - .3 * k, 1 - .3 * k, 1 - .25 * k]);
-  L.fogK = (L.fogK || 1) * (1 + .3 * k);
+  sc(L.sun, [1 - .10 * k, 1 - .10 * k, 1 - .08 * k]); { const u = 1 + .28 * k * (L.night || 0); sc(L.amb, [u - .04 * k, u, u + .03 * k]); } sc(L.horSun, [1 - .3 * k, 1 - .3 * k, 1 - .25 * k]);
+  L.fogK = (L.fogK || 1) * (1 + .12 * k);
   if (L.xa && L.xa.length >= 3) { L.xa[0] = L.xa[0] + (OY - 28 - L.xa[0]) * k; L.xa[1] *= 1 - .4 * k; }   // the mist layer that rests on the cloud sea rests on the plain instead
 }; }
 // 區域：整片平原（青州）、青州城（安全）

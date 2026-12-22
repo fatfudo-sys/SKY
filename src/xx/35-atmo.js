@@ -123,6 +123,7 @@ A.light = function (L) {
 };
 function gradeLight(L) {
   const p = palAt(L.alt, S.tod), night = L.night, mk = PAL.moon;
+  { const up = 1 + .24 * sst(-1, 12, L.alt); p.amb[0] *= up * 1.02; p.amb[1] *= up; p.amb[2] *= up * .98; }   // light bounced back from ground, walls and leaves: with real shadows most of a street or a wood lies in shade
   // sun: its disc needs ~1° to clear the horizon; moon: stands in once twilight is over
   if (L.keySun) { const k = sst(-1.1, .9, L.alt); SUNV[0] = p.sun[0] * k; SUNV[1] = p.sun[1] * k; SUNV[2] = p.sun[2] * k; }
   else { SUNV[0] = MOONC[0] * mk; SUNV[1] = MOONC[1] * mk; SUNV[2] = MOONC[2] * mk; }
@@ -146,7 +147,7 @@ function gradeLight(L) {
   if (fm > .002) {
     L.fogK *= 1 + 4.2 * fm; XA4[1] *= 1 + .35 * fm;
     SUNV[0] *= 1 - .06 * fm; SUNV[1] *= 1 - .03 * fm; SUNV[2] *= 1 - .10 * fm;
-    const up = 1 + (.22 + .30 * night) * fm;   // leaves scatter light downwards; at night the eye adapts
+    const up = 1 + (.62 - .08 * night) * fm;   // leaves scatter light downwards; at night the eye adapts
     AMBV[0] = p.amb[0] * up * (1 - .05 * fm); AMBV[1] = p.amb[1] * up * (1 + .05 * fm); AMBV[2] = p.amb[2] * up * (1 - .10 * fm); L.amb = AMBV;
   }
   A.lamp = p.lamp; A.night = night; A.forest = fm;

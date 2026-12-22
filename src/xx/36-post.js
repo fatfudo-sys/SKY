@@ -509,7 +509,7 @@ function passBloom(scr, w, h, q) {   // always runs its down half: it carries th
   // metering
   const d = EX.dt; p = use(PG.exp); const e = RT.ex[RT.exI ^ 1]; to(e); XX.bindTex(py[sm].tex, U.xT); XX.bindTex(RT.ex[RT.exI].tex, U.xE);
   gl.uniform4f(p.u('xP'), 1 - Math.exp(-d * .55), 1 - Math.exp(-d * 1.3), EX.snap ? 1 : 0, clamp(cfg.adapt, 0, 1) * .42);
-  gl.uniform4f(p.u('xQ'), -1.95, -.40 * clamp(cfg.adapt, 0, 1), (.70 - .32 * (A.night || 0)) * clamp(cfg.adapt, 0, 1), 0); tri(); RT.exI ^= 1;
+  gl.uniform4f(p.u('xQ'), -1.95, -.40 * clamp(cfg.adapt, 0, 1), (.95 - .50 * (A.night || 0)) * clamp(cfg.adapt, 0, 1), 0); tri(); RT.exI ^= 1;
   if (!(cfg.bloom > .01)) return false;
   p = use(PG.up); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   for (let i = sm - 1; i >= 0; i--) { to(py[i]); XX.bindTex(py[i + 1].tex, U.xT); gl.uniform4f(p.u('xP'), 1 / py[i + 1].w, 1 / py[i + 1].h, 0, [.55, .6, .6, .6, .6][i]); tri(); }
