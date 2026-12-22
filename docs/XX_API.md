@@ -1288,3 +1288,21 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - `XX.spar.bout(n, { win() → [酬謝文字], lose(), at: {x,y,z,r}, banner })`：外部發起的比試；有 `at` 時就地交手，不上比武台。
 - `XX.figBridge { cfg, recs, count }`：每 0.25 秒挑最近的人形（`enemySys.figures`、人形敵人、鎮民）交給 `figKit` 繪製，擁有者設 `_v2`；`e.noV2` 可退出。`XX.figKit` 的外貌改為 LRU 快取（63 種），`resolve(名字, 外貌)` 依名字產生固定長相。
 - `XX.heroDeco.set(0–2 | null)`：主角飾物階級（0 髮釵耳墜腰佩、1 築基雲肩、2 結丹花冠；`null` 依境界）。
+
+## 兩個世界共用地面：`WO`（engine.html）與 `uWO` / `LOWW`
+
+青州平原（世界座標 x=1200−u、y=−175+h、z=300+v，河面 y=−175，地面約 +3）與仙山使用**同一套** terrain / grass / flower / weed / water shader。
+
+- `WO.low`：鏡頭在平原時為 true（`render()` 開頭由 `WO.set()` 決定）。`WO.h / m / r / paint` 是平原的高度、植被遮罩、道路與地色貼圖，`WO.H / WO.M` 是 CPU 陣列，`WO.o = [x, 水面 y, z]`，`WO.cy` 約為雲海高度。
+- Shader：`uWO`（vec3，仙山為 0）平移 `hgt() / mask() / roadFG()` 的取樣位置；`LOWW` 是「目前是平原」的判斷。水面、岸邊濕帶、焦散都要用 `y − uWO.y`。
+- `uPaint`（單元 18）只在平原有內容。
+- 平原上 `boxVisible` / `XX.sphereVisible` 會排除高於 `WO.cy` 的物件；自己寫可見性判斷的模組要自行處理。
+- 平原網格由 `src/xx/99-qingming.js` 的 `groundGrids()` 建立。
+
+## 貼圖單元（整合後）
+
+0–2 高度／遮罩／道路（依世界切換）、3 陰影陣列、4–15 引擎、16／17 材質庫、18 `uPaint`、20／21／24 天空雜訊（常駐）、22／23 天空穹頂（每次重綁）、25／26 妖怪套件（每次重綁）；後製另用 22、23、25–31。一個 fragment shader 最多 16 個 sampler。
+
+## `XX.solid`
+
+模型表面碰撞，見 `docs/modules/solid.md`。可見的牆、屋頂、橋、船若移動，碰撞來源要同步。
