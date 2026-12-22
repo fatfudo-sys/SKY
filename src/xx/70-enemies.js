@@ -1175,8 +1175,10 @@ function buildInstances() {
       gSat = (cmf && cmf.sat != null) ? cmf.sat : 1;
       gEmAdd = (cmf && cmf.em) ? cmf.em : 0;
       gSeed = e.seed; gFrz = e.frozen ? .6 : 0; gA = e.dieT > 0 ? 1 - A.die * .5 : 1;
-      mId(); mT(e.x, e.y + e.air + A.die * .5, e.z); mRY(e.yaw); if (A.fl > 0) mRX(-A.fl * .22); mS(e.sc * (1 + A.die * .12));
-      fn(e, A);
+      if (!e._v2) {      // 48-figbridge draws this person with the refined rig
+        mId(); mT(e.x, e.y + e.air + A.die * .5, e.z); mRY(e.yaw); if (A.fl > 0) mRX(-A.fl * .22); mS(e.sc * (1 + A.die * .12));
+        fn(e, A);
+      }
       if (cmf && cmf.crown > 0 && e.dieT < 0) {
         const vc = cmf.vfxCol || [1, 0.85, 0.4], bh = (e.T.h || 1.2) + 0.38;
         mId(); mT(e.x, e.y + e.air + bh * e.sc + sin(tm * 3 + e.seed * 6) * 0.08, e.z); mRY(tm * 1.4 + e.seed * 6);
@@ -1193,7 +1195,7 @@ function buildInstances() {
       gTintW = 0; gSat = 1; gEmAdd = 0;
       R.drawn++;
       if (e.y < 2.5 && !e.T.far) R.nearWater = true;          // [realms] small mundane things (野兔, gather nodes) are not mirrored
-      if (nSh < SHCAP && d < 70 && e.dieT < 0) {
+      if (nSh < SHCAP && d < 70 && e.dieT < 0 && !e._v2) {
         const o = nSh * 8, gy = e.T.hover || e.air ? hAt(e.x, e.z) : e.y, rr = e.r * (e.T.model === 'serpent' ? 1.7 : 1.45);
         if (gy > -.2) {
           SHD[o] = e.x; SHD[o + 1] = gy; SHD[o + 2] = e.z; SHD[o + 3] = rr;

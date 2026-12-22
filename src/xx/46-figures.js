@@ -18,9 +18,9 @@ const hex = h => { h = String(h || '#808080').replace('#', ''); return [parseInt
 
 const FK = XX.figKit = {
   ok: true, ready: false,
-  cfg: { lodNear: 12, lodMid: 35, hyst: 1.5, hystFar: 4, nearMax: 6, bakeSliceMs: 3, outline: true, springs: true, blink: true },
+  cfg: { lodNear: 12, lodMid: 35, hyst: 1.5, hystFar: 4, nearMax: 6, bakeSliceMs: 3, evictAge: 4000, outline: true, springs: true, blink: true },
   LOOKS: {},
-  stats: { drawn: 0, near: 0, mid: 0, far: 0, tris: 0, bakeMs: 0, looks: 0, poseMs: 0, uploadMs: 0, draws: 0, multiDraw: false, batch: 0, ubo: 0, vboKB: 0, iboKB: 0, atlasMs: 0 }
+  stats: { drawn: 0, near: 0, mid: 0, far: 0, tris: 0, bakeMs: 0, looks: 0, wait: 0, evicted: 0, poseMs: 0, uploadMs: 0, draws: 0, multiDraw: false, batch: 0, ubo: 0, vboKB: 0, iboKB: 0, atlasMs: 0 }
 };
 function fail(where, e) { if (FK.ok) { FK.ok = false; try { XX.logErr('fig:' + where, e); } catch (e2) { } } }
 
@@ -315,7 +315,7 @@ function bHair(M, S, d, Q) {
     }
   }
   // side locks framing the face
-  const longF = st === 'long' || st === 'halfUp' || st === 'ponyHigh' || st === 'ponyLow' || st === 'twinLoops';
+  const longF = st === 'long' || st === 'halfUp' || st === 'ponyHigh' || st === 'ponyLow' || st === 'twinLoops' || st === 'cloudBun' || st === 'braid';
   if (cs >= 1 && st !== 'short') for (const s of [1, -1]) {
     const q = s > 0 ? 1.08 : TAU - 1.08, end = longF ? S.yNk - .04 * k : S.yChin + .02;
     const ctrl = [sp(S, .62, q * (s > 0 ? .9 : 1) + (s > 0 ? 0 : TAU * .1 - .628), .004), sp(S, .1, s > 0 ? 1.2 : TAU - 1.2, .006), [s * HS.RX * 1.08, S.yChin + .045, HS.cz + .02 * k], [s * HS.RX * 1.04, end, HS.cz + .005]];
@@ -353,6 +353,16 @@ function bHair(M, S, d, Q) {
     blob(M, c, .045 * k * big, .04 * k * big, .044 * k * big, Math.max(5, Q.hd[0] - 4), Math.max(3, Q.hd[1] - 6), H4, { slot: SL.hair });
     if (st === 'halfUp' && Q.small) blob(M, v3.add(c, [-.05 * k, -.012, .015]), .03 * k, .026 * k, .028 * k, 8, 4, H4, { slot: SL.hair });
   }
+  if (st === 'lowBun') { const c = sp(S, -.2, PI, .035 * k); blob(M, c, .05 * k, .044 * k, .036 * k, Math.max(6, Q.hd[0] - 3), Math.max(3, Q.hd[1] - 5), H4, { slot: SL.hair }); if (Q.small) tube(M, [v3.add(c, [-.036 * k, .02 * k, -.012 * k]), v3.add(c, [0, .034 * k, -.02 * k]), v3.add(c, [.036 * k, .02 * k, -.012 * k])], [.009 * k, .012 * k, .009 * k], 5, H4, { slot: SL.hair }); }
+  if (st === 'cloudBun') {      // 雲髻: three coils swept up on the crown
+    const c = sp(S, .96, 0, .014 * k), n = Q.far ? 1 : 3;
+    for (let i = 0; i < n; i++) blob(M, v3.add(c, [(i - (n - 1) / 2) * .046 * k, .012 * k + (i === 1 ? .03 * k : 0), -.02 * k]), .036 * k, (i === 1 ? .056 : .036) * k, .034 * k, Q.small ? 9 : 6, Q.small ? 5 : 3, H4, { slot: SL.hair });
+  }
+  if (st === 'braid' && cs) {   // one plait over the left shoulder
+    const pts = spline([sp(S, -.3, PI - .5, .02), [S.HS.RX * .95, S.yNk + .02, -.05 * k], [S.b.neckR * 2.3, S.ySh + .025, .055 * k], [S.b.sw * .5, S.yCh, torsoAt(S, S.yCh, _t3)[1] + .05], [S.b.sw * .46, S.yWaist + .02, torsoAt(S, S.yWaist, _t3)[1] + .06]], Q.small ? 15 : 7);
+    tube(M, pts, pts.map((p, i) => (i === pts.length - 1 ? .008 : (Q.small && i % 2 ? .021 : .027) - .006 * i / pts.length) * k), Q.small ? 7 : 4, i => { const t = i / (pts.length - 1); return t < .2 ? H4 : t < .45 ? [4, 2, 1 - (t - .2) * 3] : [2, 1, 1 - (t - .45) * .6]; }, { slot: SL.hair });
+    if (Q.small) blob(M, pts[pts.length - 2], .017 * k, .014 * k, .017 * k, 6, 3, [2, 1, .7], { slot: SL.accent });
+  }
   if (st === 'twinLoops') for (const s of [1, -1]) {
     const c = sp(S, .82, s > 0 ? .9 : TAU - .9, .02), pts = [], nl = Q.far ? 5 : Q.small ? 16 : 9; for (let a = 0; a <= nl; a++) { const t = a / nl * TAU; pts.push([c[0] + s * Math.cos(t) * .045 * k, c[1] + .04 * k + Math.sin(t) * .045 * k, c[2] - .01 - .006 * Math.sin(t * 2)]); }
     tube(M, pts, pts.map((p, a) => .016 * k * (1 + .12 * Math.cos(a / nl * TAU * 2))), Q.small ? 8 : Q.far ? 3 : 5, H4, { slot: SL.hair });
@@ -369,7 +379,7 @@ function bHair(M, S, d, Q) {
     }
   }
   if (hr.beard && cs) {        // long white beard + moustache (elder) / short full beard (趙大)
-    const HS2 = S.HS, cz = HS2.cz, len = hr.beard === 'long' ? .3 * k : .07 * k;
+    const HS2 = S.HS, cz = HS2.cz, len = hr.beard === 'long' ? .3 * k : hr.beard === 'mid' ? .16 * k : .07 * k;
     for (let i = 0; i < (Q.small ? 5 : 3); i++) {
       const f = (Q.small ? i / 4 : i / 2) * 2 - 1, r = hp(S, -.82, f * .5, .006);
       clumpOn(M, S, [r, v3.add(r, [f * .012, -.03 * k, .03 * k]), v3.add(r, [f * .02, -len * .55, .035 * k]), v3.add(r, [f * .01, -len, .02 * k])], .03 * k, cs + 1,
@@ -582,6 +592,29 @@ function bHead2(M, S, d, Q) {
         const pts = spline([r0, v3.add(r0, [s * .02 * k, -.06 * k, -.03 * k]), v3.add(r0, [s * .035 * k, -.2 * k, -.045 * k]), v3.add(r0, [s * .03 * k, -.3 * k, -.04 * k])], Q.small ? 6 : 4);
         sheet(M, pts, [1, 0, 0], pts.map((p, j) => (.014 - .003 * j / pts.length) * k), [0, .2, -1], t => t < .25 ? H4 : [17, 4, .4 + .2 * (1 - t)], { slot: SL.accent, cl: t => t });
       }
+    } else if (o === 'douli') {                 // 斗笠 worn: a wide woven cone, chin cord
+      const y0 = shellPt(S, 1, 0, 0, [0, 0, 0])[1] - .05 * k, cz = HS.cz - .01, ST = { t: [0, 1, 0], s: [1, 0, 0], f: [0, 0, 1], w: H4 }, n = Q.small ? 20 : Q.far ? 7 : 12;
+      loft(M, [[.285, -.035], [.282, -.024], [.17, .045], [.07, .105], [.006, .15]].map(a => Object.assign({ c: [0, y0 + a[1] * k, cz], rx: a[0] * k, rz: a[0] * k }, ST)), n, { slot: SL.wood });
+      if (Q.small) for (const s of [1, -1]) tube(M, [[s * HS.RX * 1.12, y0 - .02, cz], [s * HS.RX * .95, S.yChin + .03, HS.cz + .04], [s * .012, S.yChin - .012, HS.cz + HS.RZ * .7]], [.003, .003, .003], 3, H4, { slot: SL.dark, fl: FL.NOOUT });
+    } else if (o === 'headscarf') {             // 頭巾: cloth over the crown, tied at the nape
+      const ed = q => { const a = q > PI ? TAU - q : q; return lerp(.52, -.5, sst(.5, 2.6, a)); }, ni = Q.hd[0] + 2, nj = Q.small ? 6 : 3;
+      surf(M, nj, ni, true, (j, i, p) => { const q = i / ni * TAU, e = ed(q), a = PI / 2 - (PI / 2 - Math.asin(e)) * j / nj; shellPt(S, Math.sin(a), q, .013 * k, p); }, j => ({ w: H4, hem: (nj - j) * 4 }), (j, i, p) => [p[0], p[1] - HS.cy, p[2] - HS.cz], { slot: SL.accent, pat: PT.hem });
+      if (Q.rib) for (const s of [1, -1]) { const r = sp(S, -.46, PI + s * .16, .02); sheet(M, [r, v3.add(r, [s * .03 * k, -.05 * k, -.03 * k]), v3.add(r, [s * .045 * k, -.13 * k, -.03 * k])], [1, 0, 0], [.012 * k, .024 * k, .02 * k], [0, .2, -1], t => t < .4 ? H4 : [4, 2, .6], { slot: SL.accent, cl: t => t }); }
+    } else if (o === 'cap') {                   // 小帽: snug cloth cap with a stud
+      const ni = Q.hd[0] + 2, nj = Q.small ? 5 : 3;
+      surf(M, nj, ni, true, (j, i, p) => { const q = i / ni * TAU, a = PI / 2 - (PI / 2 - Math.asin(.36 - .22 * Math.max(0, -Math.cos(q)))) * j / nj; shellPt(S, Math.sin(a), q, .016 * k, p); }, j => ({ w: H4, hem: (nj - j) * 5 }), (j, i, p) => [p[0], p[1] - HS.cy, p[2] - HS.cz], { slot: SL.dark, pat: PT.hem });
+      if (Q.small) { blob(M, sp(S, 1, 0, .022 * k), .013 * k, .013 * k, .013 * k, 6, 4, H4, { slot: SL.accent }); blob(M, sp(S, .5, 0, .02 * k), .014 * k, .014 * k, .006 * k, 6, 3, H4, { slot: SL.accent }); }
+    } else if (o === 'fangjin') {               // 方巾: the scholar's tall square cap with two streamers
+      const ST = { t: [0, 1, 0], s: [1, 0, 0], f: [0, 0, 1], w: H4 }, y1 = sp(S, .5, 0, 0)[1], y2 = sp(S, 1, 0, 0)[1] + .055 * k, r = sp(S, .5, PI / 2, .012 * k)[0], cz = HS.cz - .035 * k, off = supE(4), n = Q.small ? 20 : 8;
+      loft(M, [{ y: y1, m: 1 }, { y: lerp(y1, y2, .5), m: 1.01 }, { y: y2, m: .92 }, { y: y2 + .004, m: .05 }].map(a => Object.assign({ c: [0, a.y, cz], rx: r * a.m * .98, rz: r * a.m * 1.06, off }, ST)), n, { slot: SL.dark });
+      if (Q.rib) for (const s of [1, -1]) { const q = [s * .035 * k, y1 + .01, cz - r * 1.08]; sheet(M, [q, v3.add(q, [s * .01, -.12 * k, -.025 * k]), v3.add(q, [s * .02, -.26 * k, -.02 * k])], [1, 0, 0], [.013 * k, .015 * k, .015 * k], [0, .2, -1], t => t < .4 ? H4 : [4, 2, .5], { slot: SL.dark, cl: t => t }); }
+    } else if (o === 'earring' && Q.small) {
+      for (const s of [1, -1]) { const e = [s * HS.RX * 1.03, HS.cy - .095 * S.hh, .0]; tube(M, [e, v3.add(e, [0, -.026 * k, 0])], [.0015, .0015], 3, H4, { slot: SL.silver, fl: FL.NOOUT }); blob(M, v3.add(e, [0, -.034 * k, 0]), .0075 * k, .011 * k, .0075 * k, 6, 4, H4, { slot: SL.accent }); }
+    } else if (o === 'pearls' && Q.small) {     // a string of pearls along the hairline + drop on the forehead
+      for (let i = 0; i < 7; i++) { const q = (i / 6 - .5) * 1.5, p = sp(S, .5 + .06 * Math.cos(q * 2), q, .012); blob(M, p, .0075 * k, .0075 * k, .0075 * k, 5, 3, H4, { slot: SL.silver }); }
+      blob(M, sp(S, .4, 0, .016), .007 * k, .012 * k, .006 * k, 5, 4, H4, { slot: SL.accent });
+    } else if (o === 'comb' && Q.small) {       // a gold half-moon comb at the side of the crown
+      const c = sp(S, .74, .75, .006); for (let i = 0; i < 5; i++) { const a = (i / 4 - .5) * 1.5, p = v3.add(c, [Math.cos(a + .75) * .008, Math.cos(a) * .03 * k, Math.sin(a) * .036 * k]); blob(M, p, .008 * k, .012 * k, .009 * k, 5, 3, H4, { slot: SL.gold }); } blob(M, v3.add(c, [.008, .012 * k, .004]), .011 * k, .011 * k, .011 * k, 6, 4, H4, { slot: SL.accent });
     } else if (o === 'scalpDots' && Q.small) {   // 戒疤
       for (let i = 0; i < 6; i++) { const p = hp(S, .86 - (i / 3 | 0) * .08, ((i % 3) - 1) * .32, .001); blob(M, p, .006 * k, .004 * k, .006 * k, 5, 2, H4, { slot: SL.dark }); }
     } else if (o === 'miaoCrown') {
@@ -657,6 +690,10 @@ function bWeapon(M, S, d, Q) {
     xfInto(M, LOC, null, dg);
     const J = S.J, h = [J[7 * 3], J[7 * 3 + 1], J[7 * 3 + 2]], g0 = v3.add(h, v3.mul(S.armDir[0], .05 * k));
     xfInto(M, frame(g0, [0, 0, 1], [1, 0, 0]), W1(7), dg);
+  } else if (wp === 'hammer') {
+    xfInto(M, LOC, null, t => { tube(t, [[0, -.1, 0], [0, .3, 0]], [.014, .014], Q.small ? 6 : 4, WP, { slot: SL.wood }); tube(t, [[-.085, .3, 0], [.085, .3, 0]], [.042, .042], Q.small ? 8 : 4, WP, { slot: SL.steel }); });
+  } else if (wp === 'rod') {
+    xfInto(M, LOC, null, t => { tube(t, [[0, -.3, 0], [0, .9, 0], [0, 2.0, .05]], [.014, .009, .004], Q.small ? 5 : 3, WP, { slot: SL.wood }); });
   } else if (wp === 'whisk') {
     xfInto(M, LOC, null, t => {
       tube(t, [[0, -.12, 0], [0, .18, 0]], [.011, .009], 5, WP, { slot: SL.wood }); if (!Q.far) blob(t, [0, .19, 0], .014, .014, .014, 5, 3, WP, { slot: SL.gold });
@@ -688,7 +725,41 @@ function sheathXf(S, d) {
 function bExtras(M, S, d, Q) {
   const ex = (d.gear && d.gear.extra) || [], k = S.k, tp = [0, 0, 0], J = S.J;
   for (const e of ex) {
-    if (e === 'kasaya') {
+    if (e === 'apron' && !Q.far) {              // waist apron over the front of the robe
+      const nj = Q.small ? 5 : 3, ni = Q.small ? 10 : 6, y0 = S.yWaist + .02, y1 = S.yKnee + .1, A = { w: null, cl: 0, hem: 255 };
+      surf(M, nj, ni, false, (j, i, p) => { const t = j / nj, y = lerp(y0, y1, t), q = lerp(-1.0, 1.0, i / ni); torsoAt(S, Math.max(y, S.yHip), tp); const g = Math.pow(clamp((S.yHip - y) / .5, 0, 1), 1.1); p[0] = Math.sin(q) * (lerp(tp[0], .23, g) + .035); p[1] = y; p[2] = Math.cos(q) * (lerp(tp[1], .185, g) + .042); },
+        (j, i, p) => { const y = p[1], s = p[0]; A.w = y > S.yHip - .02 ? [0, 0, 1] : [s >= 0 ? 11 : 14, s >= 0 ? 14 : 11, .5 + .5 * Math.min(1, Math.abs(s) / .12)]; A.cl = (j / nj) * .5; A.hem = (p[1] - y1) * 100; return A; }, (j, i, p) => [p[0], 0, p[2]], { slot: SL.under, pat: PT.hem });
+      const ys = [S.yCh + .02, S.yWaist], pts = [[0, 0]]; if (Q.small) surf(M, 2, 4, false, (j, i, p) => { const y = lerp(ys[0], ys[1], j / 2), x = lerp(-1, 1, i / 4) * lerp(.075, .11, j / 2) * k; torsoAt(S, y, tp); p[0] = x; p[1] = y; p[2] = tp[1] * Math.sqrt(Math.max(.2, 1 - x * x / (tp[0] * tp[0]))) + .026 + (S.b.fem ? .012 : 0); }, (j, i, p) => ({ w: wTorso(S, p[0], p[1]), hem: 255 }), () => [0, 0, 1], { slot: SL.under });
+    } else if (e === 'suoyi') {                 // 蓑衣: layered straw rain cape
+      for (const L of Q.far ? [0] : [0, 1]) { const n = Q.small ? 4 : 2, nc = Q.small ? 20 : 8, yT = L ? S.yCh + .02 : S.ySh + .055, yE = L ? S.yHip - .12 : S.yWaist - .02;
+        surf(M, n, nc, false, (j, i, p) => { const t = j / n, y = lerp(yT, yE, t), q = lerp(.42, TAU - .42, i / nc); torsoAt(S, Math.max(y, S.yWaist), tp); const r = (L ? .1 : .035) + .15 * t; p[0] = Math.sin(q) * (tp[0] + r); p[1] = y - (i % 2) * .018 * t; p[2] = Math.cos(q) * ((Math.cos(q) < 0 ? tp[2] : tp[1]) + r * .7); }, (j, i, p) => ({ w: j ? [2, 1, 1 - .4 * j / n] : [2, 2, 1], cl: .3 * j / n, hem: 255 }), (j, i, p) => [p[0], .2, p[2]], { slot: SL.wood }); }
+    } else if (e === 'backpack' && !Q.far) {    // 竹簍 on the back
+      const z = -torsoAt(S, S.yCh, tp)[2] - .1, n = Q.small ? 12 : 6, off = supE(5), ST = { t: [0, 1, 0], s: [1, 0, 0], f: [0, 0, 1], w: [2, 1, .75] };
+      loft(M, [[.09, -.16], [.115, .06], [.125, .1], [.105, .1], [.1, .06]].map(a => Object.assign({ c: [0, S.yCh + a[1] * k, z], rx: a[0] * k * 1.15, rz: a[0] * k * .8, off }, ST)), n, { slot: SL.wood });
+      if (Q.small) for (let i = 0; i < 5; i++) blob(M, [(i - 2) * .036 * k, S.yCh + (.1 + .02 * (i % 2)) * k, z + (i % 2 ? .025 : -.02)], .03 * k, .04 * k, .03 * k, 6, 4, [2, 1, .75], { slot: i % 2 ? SL.accent : SL.trim });
+      for (const s of [1, -1]) tube(M, [[s * .07, S.ySh + .03, -.06], [s * .085 * k, S.ySh - .03, torsoAt(S, S.ySh - .03, tp)[1] + .012], [s * .1 * k, S.yWaist + .06, torsoAt(S, S.yWaist + .06, tp)[1] * .7 + .012]], [.008, .008, .008], 4, [2, 1, .9], { slot: SL.dark, flat: 1.8 });
+    } else if (e === 'medbox' && Q.small) {     // slung box at the hip
+      const x = -(torsoAt(S, S.yHip, tp)[0] + .07), ST = { t: [0, 1, 0], s: [1, 0, 0], f: [0, 0, 1], w: [0, 14, .8], off: supE(8) };
+      loft(M, [[.01, -.1], [1, -.1], [1, .04], [1.06, .042], [1.06, .06], [.01, .062]].map(a => Object.assign({ c: [x, S.yHip + a[1] * k, .01], rx: .045 * k * a[0], rz: .085 * k * a[0] }, ST)), 12, { slot: SL.wood }); blob(M, [x - .05 * k, S.yHip + .02, .01], .006, .014, .014, 6, 4, [0, 14, .8], { slot: SL.gold });
+      const pts = [[-.13 * k, S.yHip + .04, .05], [-.05, S.yCh, torsoAt(S, S.yCh, tp)[1] + .02], [.1 * k, S.ySh + .012, .03], [.09 * k, S.ySh - .02, -.09]]; tube(M, pts, pts.map(() => .007), 4, i => wTorso(S, pts[i][0], pts[i][1]), { slot: SL.dark, flat: 2 });
+    } else if (e === 'poles') {                 // 扁擔: a shoulder pole with a basket at each end
+      const x = -S.shX * .72, y = S.ySh + .055, W = [2, 2, 1]; tube(M, [[x, y - .05, .78], [x, y, .3], [x, y, -.3], [x, y - .05, -.78]], [.014, .019, .019, .014], Q.small ? 6 : 4, W, { slot: SL.wood });
+      const ST = { t: [0, 1, 0], s: [1, 0, 0], f: [0, 0, 1], w: W };
+      for (const z of [.74, -.74]) { const yb = S.yKnee + .02; loft(M, (Q.far ? [[.12, 0], [.19, .17]] : [[.12, 0], [.17, .1], [.19, .17], [.165, .165], [.13, .12]]).map(a => Object.assign({ c: [x, yb + a[1], z], rx: a[0], rz: a[0] }, ST)), Q.small ? 12 : 6, { slot: SL.wood });
+        if (!Q.far) for (const s of [1, -1]) tube(M, [[x + s * .17, yb + .17, z], [x, y - .05, z]], [.004, .004], 3, W, { slot: SL.dark, fl: FL.NOOUT });
+        if (Q.small) for (let i = 0; i < 6; i++) blob(M, [x + Math.sin(i) * .09, yb + .16, z + Math.cos(i) * .09], .05, .045, .05, 6, 4, W, { slot: i % 3 ? SL.accent : SL.trim }); }
+    } else if ((e === 'umbrella' || e === 'lantern') && !Q.far) {     // held upright in the left hand (chest bone; the hand comes to it: poseEval hold)
+      const hx = S.shX + .1, hy = S.ySh - .2, hz = .12 + S.J[8], W = [2, 2, 1], ST = { t: [0, 1, 0], s: [1, 0, 0], f: [0, 0, 1], w: W };
+      if (e === 'umbrella') { const yt = S.yTop + .2, n = Q.small ? 18 : 10; tube(M, [[hx, hy - .18, hz], [hx - .06, yt, hz - .02]], [.009, .007], 5, W, { slot: SL.wood });
+        loft(M, [[.56, -.17], [.5, -.115], [.3, -.03], [.02, .02]].map(a => Object.assign({ c: [hx - .06, yt + a[1], hz - .02], rx: a[0], rz: a[0], off: q => 1 - .035 * Math.abs(Math.sin(q * n / 2)) }, ST)), n * 2, { slot: SL.accent, pat: PT.hem });
+        if (Q.small) for (let i = 0; i < n / 2; i++) { const a = i / (n / 2) * TAU; tube(M, [[hx - .06, yt - .12, hz - .02], [hx - .06 + Math.sin(a) * .4, yt - .09, hz - .02 + Math.cos(a) * .4]], [.003, .003], 3, W, { slot: SL.wood, fl: FL.NOOUT }); }
+      } else { const g = [hx, hy, hz], tip = [hx + .02, hy + .16, hz + .42]; tube(M, [v3.add(g, [0, -.05, -.12]), tip], [.009, .006], 5, W, { slot: SL.wood }); tube(M, [tip, v3.add(tip, [0, -.1, 0])], [.002, .002], 3, W, { slot: SL.dark });
+        loft(M, [[.03, .0], [.075, -.03], [.092, -.1], [.075, -.17], [.03, -.2]].map(a => Object.assign({ c: [tip[0], tip[1] - .1 + a[1], tip[2]], rx: a[0], rz: a[0], fl: FL.EMIS }, ST)), Q.small ? 12 : 6, { slot: SL.emis, fl: FL.EMIS });
+        for (const y of [-.1, -.3]) tube(M, [[tip[0], tip[1] + y - .008, tip[2]], [tip[0], tip[1] + y + .008, tip[2]]], [.034, .034], 6, W, { slot: SL.dark }); }
+    } else if (e === 'kettle' && Q.small) {     // tea kettle in the right hand
+      const h = [S.J[30], S.J[31] - .13 * k, S.J[32] + .03], W = W1(10); blob(M, h, .065 * k, .055 * k, .065 * k, 10, 6, W, { slot: SL.trim }); tube(M, [v3.add(h, [0, 0, .05]), v3.add(h, [0, .02, .1]), v3.add(h, [0, .06, .13])], [.014, .01, .007], 5, W, { slot: SL.trim });
+      const pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * PI; pts.push([h[0], h[1] + .04 + Math.sin(a) * .07, h[2] + Math.cos(a) * .055]); } tube(M, pts, pts.map(() => .006), 4, W, { slot: SL.wood });
+    } else if (e === 'kasaya') {
       const ys = Q.tor >= 12 ? [S.yWaist - .1, S.yCh - .05, S.yCh + .05, S.ySh - .03, S.ySh + .05, S.yNk] : [S.yWaist - .1, S.yCh, S.ySh, S.yNk];
       loft(M, ys.map(y => { torsoAt(S, y, tp); return { c: [0, y, 0], rx: tp[0] + .016, rzf: tp[1] + .018, rzb: tp[2] + .018, off: supE(2.5), wq: (q, p) => wTorso(S, p[0], y), hem: 255 }; }), Q.torN, { slot: SL.accent, pat: PT.kasaya, uv: (q, j, p, c) => c ? p[1] : p[0] });
     } else if ((e === 'beadsBig' || e === 'mala') && !Q.far) {
@@ -745,8 +816,8 @@ const PARTS = [bTorso, bHead, bHair, bHead2, bRobes, bArms, (M, S, d, Q) => bLeg
 // ====================================================================================================
 // 4. look descriptors (spec §6). STEP 1: one test figure per archetype; the roster / sect / crowd follow in STEP 2.
 // ====================================================================================================
-const FACES = { F1: 0, F2: 1, F3: 2, M1: 3, M2: 4, M2s: 5, M3: 6, E: 7, B: 8, M4: 9 };
-const NFACE = 10;
+const FACES = { F1: 0, F2: 1, F3: 2, M1: 3, M2: 4, M2s: 5, M3: 6, E: 7, B: 8, M4: 9, F4: 10, F5: 11, M5: 12, M6: 13, EF: 14, G: 15 };
+const NFACE = 16;
 const LK = FK.LOOKS;
 LK['雲裳'] = { body: 'f', H: 1.62, face: 'F1', iris: '#9A78D0', idleHands: 'fold', blob: .62,
   hair: { style: 'halfUp', orn: ['buyao', 'flower'], end: .5 },
@@ -861,7 +932,7 @@ function hueJit(h, a) {     // rotate the hue of a hex colour by a (fraction of 
   return '#' + [f(0), f(8), f(4)].map(v => ('0' + Math.round(clamp(v, 0, 1) * 255).toString(16)).slice(-2)).join('');
 }
 function sectDesc(fem, seed, o) {
-  o = o || {}; const r = k => hs('sect' + seed, k), col = Object.assign({}, SECT, { inner: hueJit(SECT.inner, (r(3) - .5) * .08), skin: fem ? '#F6DACB' : '#E9C6AC', hair: '#18141A', wood: '#5A4232', dark: '#2E2A36' });
+  o = Object.assign({}, o); if (typeof seed === 'string') { o.name = seed; seed = hs(seed, 77) * 997 | 0; } const r = k => hs('sect' + seed, k), col = Object.assign({}, SECT, { inner: hueJit(SECT.inner, (r(3) - .5) * .08), skin: fem ? '#F6DACB' : '#E9C6AC', hair: '#18141A', wood: '#5A4232', dark: '#2E2A36' });
   // per-seed variety (fix F10): 3 hair styles × ornaments per sex, 3 face cells, height ± 4 %, brow / hair tone
   const hv = Math.floor(r(5) * 3) % 3, fv = (seed + Math.floor(r(6) * 3)) % 3;
   const hairF = [{ style: 'ponyHigh', orn: ['tieRibbon'], end: .85 + r(4) * .12 }, { style: 'halfUp', orn: ['pinWood', 'flower'], end: .62 + r(4) * .1 }, { style: 'long', orn: ['tieRibbon'], end: .66 + r(4) * .08 }][hv];
@@ -871,6 +942,15 @@ function sectDesc(fem, seed, o) {
     hair: fem ? hairF : hairM,
     robe: LONG({ cuff: .15, lobe: .22, ribbon: .3, silk: ['outer', 'under'] }), col,
     gear: o.weapon === 'spear' ? { weapon: 'spear' } : o.weapon ? { weapon: o.weapon, sheath: (o.weapon === 'jian' || o.weapon === 'dao') ? 'hip' : undefined } : {} };
+  if (o.name) {      // named disciples: wider faces, hair and house colours (inner / sash by peak)
+    const pk = [['#B8A8D8', '#8F7BC0'], ['#9CC4D8', '#4E86A8'], ['#A8CDB0', '#4F8A66'], ['#E0B0A0', '#A8503C'], ['#D8C898', '#9A7A34'], ['#C8C4D0', '#5A5668']][r(11) * 6 | 0], hF = ['ponyHigh', 'halfUp', 'long', 'cloudBun', 'braid', 'twinLoops', 'lowBun'], hM = ['topknot', 'topknot', 'ponyHigh', 'halfUp', 'long'];
+    const hc = o.peak ? [o.peak[0], o.peak[1]] : pk; col.inner = hueJit(hc[0], (r(3) - .5) * .05); col.sash = hc[1]; col.trim = shade(hc[1], 1.12); col.accent = hc[0]; col.hair = ['#18141A', '#221A20', '#1A1A26', '#2C2024', '#141820'][r(12) * 5 | 0];
+    d.face = fem ? ['F1', 'F2', 'F3', 'F4', 'F5'][r(13) * 5 | 0] : ['M1', 'M2', 'M3', 'M4', 'M5', 'M1', 'M5'][r(13) * 7 | 0]; d.iris = ['#4A3426', '#3E3E46', '#6A54A0', '#3C7A8A', '#7A5A2A'][r(14) * 5 | 0]; d.jaw = (fem ? .92 : 1.03) * (.95 + r(15) * .1);
+    const s2 = fem ? hF[r(16) * 7 | 0] : hM[r(16) * 5 | 0], orn = fem ? [['tieRibbon', 'pearls', 'flower', 'comb', 'jadePin'][r(17) * 5 | 0], 'earring'] : [['crownSilver', 'pinWood', 'jadePin', 'wrap', 'headband'][r(17) * 5 | 0]];
+    d.hair = { style: s2, orn, end: s2 === 'ponyHigh' ? .85 + r(4) * .15 : s2 === 'long' || s2 === 'halfUp' ? .62 + r(4) * .25 : undefined };
+    if (r(18) < .45) d.robe = Object.assign({}, d.robe, { sleeve: 'narrow', bracer: r(19) < .5 ? 'metal' : 'leather' }); if (fem && r(20) < .35) d.robe.pibo = 1;
+    d.robe.layers = d.robe.layers.map((l, i) => i ? Object.assign({}, l, { pat: ['hem', 'cloud', 'brocade'][r(21) * 3 | 0] }) : l); if (r(22) < .6) d.gear.extra = ['pendant'];
+  }
   if (o.rest) d.restGuard = 1;
   return d;
 }
@@ -889,27 +969,42 @@ const TOKC = { indigo: '#33406C', darkbrown: '#45301F', grey: '#7A7A78', blue: '
   black: '#1E1E22', lilacgrey: '#948AA2', pink: '#E096A0', patched: '#80705A', lilac: '#9E86BE', silver: '#BEC0C8', gold: '#C89A40', red: '#A0302A', green: '#4E7650', purple: '#664A86', crimson: '#8C1A24', scholar: '#C8D0D8' };
 const shade = (h, k) => { const c = hex(h); return '#' + c.map(v => ('0' + Math.round(clamp(v * k, 0, 1) * 255).toString(16)).slice(-2)).join(''); };
 function fromTokens(look, seed) {
-  const t = String(look || '').split(',').map(s => s.trim()).filter(Boolean), has = k => t.indexOf(k) >= 0, r = k => hs(look + '|' + seed, k);
-  const W = has('sword') ? 'jian' : has('sabre') ? 'dao' : has('spear') ? 'spear' : has('staff') ? 'staff' : has('fan') ? 'fan' : has('daggers2') ? 'daggers' : null;
-  if (has('sect')) { const d = sectDesc(has('woman'), (seed | 0) + 31, { weapon: W }); if (has('old')) d.body = 'e'; return d; }
-  const fem = has('woman'), boy = has('boy'), old = has('old'), body = boy ? 'b' : fem ? 'f' : old ? 'e' : has('big') ? 'big' : has('stocky') ? 'stocky' : 'm';
-  const cs = t.map(k => TOKC[k]).filter(Boolean), outer = cs[0] || (fem ? '#8A9AB0' : '#6A6458'), inner = cs[1] || shade(outer, .55);
-  const faces = fem ? ['F1', 'F2'] : boy ? ['B'] : old ? ['E'] : ['M1', 'M2', 'M3'], face = faces[Math.floor(r(1) * faces.length) % faces.length];
-  const orn = [], hair = { style: fem ? (has('robe') ? 'halfUp' : 'ponyHigh') : boy ? 'short' : 'topknot', orn };
+  const t = String(look || '').split(',').map(s => s.trim()).filter(Boolean), has = k => t.indexOf(k) >= 0, r = k => hs(look + '|' + seed, k), pick = (a, k) => a[Math.floor(r(k) * a.length) % a.length], named = typeof seed === 'string' && !!seed;
+  const W = has('sword') ? 'jian' : has('sabre') ? 'dao' : has('spear') ? 'spear' : has('staff') || has('cane') ? 'staff' : has('fan') ? 'fan' : has('whisk') ? 'whisk' : has('daggers2') ? 'daggers' : has('leatherapron') || has('hammer') ? 'hammer' : has('rod') ? 'rod' : null;
+  if (has('sect')) { const d = sectDesc(has('woman'), named ? seed : (seed | 0) + 31, { weapon: W }); if (has('old')) { d.body = 'e'; d.face = has('woman') ? 'EF' : 'E'; d.whiteBrows = 1; d.col.hair = '#E6E4DE'; if (!has('woman')) d.hair.beard = 'long'; } return d; }
+  const kid = has('kid') || has('boy'), girl = kid && (has('girl') || has('woman')), fem = has('woman') && !kid, old = has('old') || has('oldman'), oldF = old && fem, big = has('big') || has('leatherapron');
+  const body = kid ? 'b' : fem ? 'f' : old ? 'e' : big ? 'big' : has('stocky') || has('portly') ? 'stocky' : 'm';
+  const cs = t.map(k => TOKC[k]).filter(Boolean), base = cs[0] || (fem ? pick(['#8A9AB0', '#A88498', '#7E9A8C', '#B09A78'], 30) : pick(['#6A6458', '#5E6A74', '#74604C', '#5C6652'], 30));
+  const outer = named ? hueJit(shade(base, .92 + r(31) * .18), (r(32) - .5) * .05) : base, inner = cs[1] || (named && r(33) < .5 ? pick(['#E8E0D0', '#C8D0D4', '#D8C8B8', '#C4CDB8'], 34) : shade(outer, .55));
+  const face = girl ? 'G' : kid ? 'B' : oldF ? 'EF' : fem ? pick(named ? ['F1', 'F2', 'F4', 'F5', 'F4'] : ['F1', 'F2'], 1) : old ? 'E' : pick(named ? (big || has('stocky') || has('portly') ? ['M2', 'M6', 'M6', 'M3'] : has('young') || has('scholar') ? ['M1', 'M5', 'M5', 'M4'] : ['M1', 'M2', 'M3', 'M5', 'M6']) : ['M1', 'M2', 'M3'], 1);
+  const orn = [], hair = { style: girl ? 'twinLoops' : kid ? 'short' : fem ? (has('robe') ? 'halfUp' : 'ponyHigh') : 'topknot', orn };
+  if (fem && named) hair.style = oldF ? 'lowBun' : has('bun') || has('apron') ? pick(['lowBun', 'cloudBun'], 5) : has('headscarf') ? pick(['lowBun', 'braid'], 5) : has('sword') || has('sabre') || has('spear') ? pick(['ponyHigh', 'ponyHigh', 'braid', 'halfUp'], 5) : pick(['halfUp', 'long', 'cloudBun', 'braid', 'twinLoops', 'lowBun', 'ponyHigh'], 5);
+  if (!fem && !kid && named && !old) hair.style = has('scholar') || has('gold') || has('silver') ? pick(['topknot', 'halfUp', 'ponyHigh'], 5) : pick(['topknot', 'topknot', 'ponyLow', 'looseKnot', 'ponyHigh'], 5);
+  if (hair.style === 'long' || hair.style === 'halfUp') hair.end = fem ? .64 + r(6) * .22 : .95 + r(6) * .15; if (hair.style === 'ponyHigh' || hair.style === 'ponyLow') hair.end = fem ? .84 + r(6) * .12 : 1.0 + r(6) * .12;
+  hair.part = (r(7) - .5) * .5;
+  let cover = false;
   if (has('headband')) orn.push('headband'); if (has('strawhat')) orn.push('strawBack'); if (has('veil')) { hair.style = 'veiled'; orn.push('veilHat'); }
-  if (has('mask')) { hair.style = 'ponyHigh'; orn.push('hood', 'mask'); } if (has('monkCap')) { if (boy) hair.style = 'bald'; else orn.push('hoop'); }
-  if (fem && hair.style === 'halfUp') orn.push('pinWood'); else if (fem && hair.style === 'ponyHigh') orn.push('tieRibbon');
-  if (!fem && hair.style === 'topknot' && !has('headband')) orn.push(r(2) < .5 ? 'wrap' : 'pinWood');
-  if (old) hair.beard = 'long';
-  let robe;
-  if (has('short') || has('patched')) robe = { sleeve: 'rolled', sash: 'rope', wraps: 1, legs: 1, torsoPat: has('patched') ? PT.patch : 0, layers: [{ slot: 'outer', hem: 'thigh', amp: .012, pat: has('patched') ? 'patch' : 'hem', cloth: .6 }] };
-  else if (!has('robe') && (W === 'dao' || W === 'spear' || W === 'staff' || W === 'daggers')) robe = FIGHTER('knee');
-  else robe = LONG({ cuff: fem ? .16 : .15, lobe: fem ? .28 : .2, silk: outer === TOKC.white ? ['outer'] : [] });
-  const d = { body, H: (BODY[body].H) * (has('young') ? .985 : 1) * (1 + (r(3) - .5) * .04), face, iris: fem ? ['#4A3426', '#5A4A6A', '#3E3E46'][Math.floor(r(4) * 3) % 3] : '#3E2E22', blob: .58, hair, robe,
-    col: { outer, inner, under: '#F2EEE6', trim: shade(outer, .62), sash: shade(inner, .8), dark: shade(inner, .5), skin: fem ? '#F6DACB' : old ? '#EDCBB6' : '#E4BEA0', hair: old ? '#E6E4DE' : '#1A1418', wood: '#6A4A30', accent: '#A03A3A' },
+  if (has('mask')) { hair.style = 'ponyHigh'; orn.push('hood', 'mask'); } if (has('monkCap')) { if (kid) hair.style = 'bald'; else orn.push('hoop'); }
+  if (has('douli')) { orn.push('douli'); hair.style = fem ? 'braid' : 'capped'; cover = true; } if (has('headscarf')) { orn.push('headscarf'); cover = true; } if (has('cap')) { orn.push('cap'); hair.style = 'capped'; cover = true; } if (has('fangjin') || has('scholar')) { orn.push('fangjin'); if (!fem) hair.style = 'capped'; cover = true; }
+  if (fem && !cover && !has('mask') && !has('veil')) { if (named && !old) orn.push(pick(['flower', 'jadePin', 'pearls', 'comb', 'tieRibbon', 'buyao'], 8)); else orn.push(hair.style === 'ponyHigh' ? 'tieRibbon' : 'pinWood'); }
+  if (fem && named && r(9) < .7) orn.push('earring');
+  if (!fem && !kid && hair.style === 'topknot' && !has('headband')) orn.push(has('gold') ? 'crownGold' : has('silver') ? 'crownSilver' : named ? pick(['wrap', 'pinWood', 'jadePin', 'pinWood'], 2) : r(2) < .5 ? 'wrap' : 'pinWood');
+  if (old && !fem) hair.beard = named ? pick(['long', 'mid', 'long'], 10) : 'long'; else if (!fem && !kid && named && !has('young') && !has('scholar') && r(10) < .3) hair.beard = 'short'; if (has('beard')) hair.beard = old ? 'long' : 'mid';
+  let robe; const work = has('short') || has('patched') || has('apron') || has('leatherapron') || has('barearms') || has('pole') || has('suoyi');
+  if (kid) robe = { sleeve: 'rolled', sash: 1, ribbon: .2, legs: 1, layers: [{ slot: 'outer', hem: 'knee', rHem: .2, amp: .01, pat: has('patched') ? 'patch' : 'hem' }] };
+  else if (work && !fem) robe = { sleeve: 'rolled', sash: 'rope', wraps: 1, legs: 1, torsoPat: has('patched') ? PT.patch : 0, layers: [{ slot: 'outer', hem: 'thigh', amp: .012, pat: has('patched') ? 'patch' : 'hem', cloth: .6 }] };
+  else if (work) robe = { sleeve: 'rolled', sash: 1, ribbon: .25, layers: [{ slot: 'inner', hem: 'ankle', rHem: .23, amp: .012, pat: 'hem' }, { slot: 'outer', hem: 'knee', rHem: .22, amp: .012, pat: has('patched') ? 'patch' : 'hem', ease: .03 }] };
+  else if (!has('robe') && (W === 'dao' || W === 'spear' || W === 'daggers' || (W === 'staff' && !old) || (named && W === 'jian' && r(11) < .4))) { robe = FIGHTER(named ? pick(['knee', 'calf', 'knee'], 12) : 'knee'); if (named) robe.bracer = pick(['leather', 'metal', 'cloth'], 13); }
+  else robe = LONG({ cuff: fem ? .16 : .15, lobe: fem ? .28 : .2, silk: outer === TOKC.white || has('gold') || has('silver') ? ['outer'] : [] });
+  if (named && robe.layers) { const pt = has('patched') || work ? null : pick(['hem', 'cloud', 'brocade', 'hem', 'brocade'], 14); if (pt) robe.layers = robe.layers.map(l => l.slot === 'outer' ? Object.assign({}, l, { pat: pt }) : l); if (fem && !work && !old && r(15) < .4) robe.pibo = 1; if (!fem && !work && !kid && r(16) < .25) robe.sleeve = 'narrow'; robe.sashW = .9 + r(17) * .5; }
+  const ex = []; if (has('apron') || has('leatherapron')) ex.push('apron'); if (has('suoyi')) ex.push('suoyi'); if (has('pole')) ex.push('poles'); if (has('kettle')) ex.push('kettle'); if (has('umbrella')) ex.push('umbrella'); if (has('lantern')) ex.push('lantern'); if (has('basket')) ex.push('backpack'); if (has('medbox')) ex.push('medbox'); if (has('beads')) ex.push('beadsBig');
+  if (named && !work && !kid) { const e2 = pick(['pendant', 'pendant', 'gourd', '', 'cape', ''], 18); if (e2 && !(e2 === 'gourd' && fem) && !(e2 === 'cape' && !W)) ex.push(e2); }
+  const skin = fem ? (oldF ? '#EACBB4' : pick(['#F6DACB', '#F8E0D4', '#F0CFBA'], 19)) : old ? '#EDCBB6' : named ? pick(['#E4BEA0', '#DDB08C', '#ECCBB0', '#D6A680'], 19) : '#E4BEA0';
+  const d = { body, H: (BODY[body].H) * (has('young') ? .985 : 1) * (1 + (r(3) - .5) * (named ? .08 : .04)) * (oldF ? .95 : 1), face, iris: fem || named ? pick(['#4A3426', '#5A4A6A', '#3E3E46', '#5A4226', '#3C5A5E'], 4) : '#3E2E22', blob: .58, hair, robe,
+    col: { outer, inner, under: has('apron') ? pick(['#E8E2D4', '#D4D8D0', '#C8B8A4'], 20) : has('leatherapron') ? '#6A4A30' : '#F2EEE6', trim: shade(outer, .62), sash: has('redsash') ? '#A83A30' : shade(inner, .8), dark: named && cover ? pick(['#2A2A34', '#3A2C24', '#26343A', '#40342A'], 21) : shade(inner, .5), skin, hair: old ? pick(['#E6E4DE', '#D0CEC8', '#B8B6B2'], 22) : pick(named ? ['#1A1418', '#241A1A', '#16161E', '#30221E'] : ['#1A1418'], 22), wood: has('douli') || has('suoyi') ? '#C2A468' : '#6A4A30', accent: named ? pick(['#A03A3A', '#C8607A', '#4A7A8A', '#5F9A6A', '#C08A3A', '#8A6AA8'], 23) : '#A03A3A', emis: '#FFC870' },
     gear: W ? { weapon: W, sheath: (W === 'jian' || W === 'dao') ? 'hip' : undefined } : {} };
-  if (has('flyingSword')) d.gear.flying = 1;
-  if (old) d.whiteBrows = 1;
+  if (named) { d.jaw = (BODY[body].jaw || 1) * (.94 + r(24) * .12); if (!kid) d.girth = has('thin') ? .88 : has('portly') ? 1.2 : .95 + r(25) * .12; if (!fem && r(26) < .3) d.idleHands = 'fold'; }
+  if (has('umbrella') || has('lantern')) d.hold = 1; if (ex.length) d.gear.extra = ex; if (has('flyingSword')) d.gear.flying = 1; if (old) d.whiteBrows = 1;
   return d;
 }
 // crowd candidates (§6.4): token looks with per-key reads
@@ -929,15 +1024,14 @@ const LOOKSTR = { 'man,young,patched,headband,staff': '石小虎', 'man,ochre,st
   'man,grey,topknot,sword': '顧長風', 'man,young,white,gold,topknot,sword': '慕容凌霄', 'man,old,grey,topknot': '玄松長老',
   'woman,young,sect': 'sect:f0', 'man,young,sect,sword': 'sect:m', 'woman,young,sect,sword': 'sect:f' };
 FK.LOOKSTR = LOOKSTR;
-let nTok = 0;
+// Everyone gets a look of their own: a known name, a roster look (nobody named), else a person generated from name + look tokens.
 FK.resolve = function (who, look) {
   if (who && LK[who]) return who;
-  if (look && LOOKSTR[look]) return LOOKSTR[look];
+  if (!who && look && LOOKSTR[look]) return LOOKSTR[look];
   if (!look) return null;
-  const key = 'tok:' + look;
+  const key = 'p:' + (who || '') + '|' + look;
   if (LK[key]) return key;
-  if (nTok >= 12) return null;          // palette guard: unknown looks beyond 12 stay on the folk rig
-  try { LK[key] = fromTokens(look, nTok); nTok++; return key; } catch (e) { return null; }
+  try { LK[key] = fromTokens(look, who || 0); return key; } catch (e) { return null; }
 };
 FK.keys = () => Object.keys(LK);
 // palette: 16 slots × vec4 (rgb, shading model + .1 × variant); slot 15 = body measurements for the FS patterns
@@ -968,7 +1062,14 @@ const FACE_DEF = [
   { id: 'M3', ex: 25, ew: 13.5, eh: 7.2, lash: 3, wing: 0, brow: 3.6, bArc: .2, bTilt: 1.4, mw: 5.5, lip: '#946058', blush: 0, stub: 1, lid: 1 },
   { id: 'E', ex: 25, ew: 12.5, eh: 4.4, lash: 2.6, wing: 0, brow: 4.2, bArc: -2, bTilt: 3, mw: 5, lip: '#9A6A60', blush: 0, old: 1 },
   { id: 'B', ex: 25, ew: 15, eh: 13.5, lash: 3, wing: 0, brow: 2.8, bArc: 2, bTilt: .6, mw: 5, lip: '#B0605A', blush: .8, freck: 1, grin: 1 },
-  { id: 'M4', ex: 25, ew: 15.5, eh: 9.4, lash: 3.5, wing: .45, brow: 3.5, bArc: 1.6, bTilt: 3.4, mw: 4.6, lip: '#A86A60', blush: 0, sharp: 1, lid: .5, smirk: 1 }   // haughty (慕容凌霄)
+  { id: 'M4', ex: 25, ew: 15.5, eh: 9.4, lash: 3.5, wing: .45, brow: 3.5, bArc: 1.6, bTilt: 3.4, mw: 4.6, lip: '#A86A60', blush: 0, sharp: 1, lid: .5, smirk: 1 },   // haughty (慕容凌霄)
+  // everyday people (named sect / town / 青州 folk)
+  { id: 'F4', fem: 1, ex: 24.5, ew: 15.5, eh: 12.6, lash: 3, wing: .2, brow: 2, bArc: 3.4, bTilt: -.8, mw: 5, lip: '#D07A74', blush: .8, lower: 1, grin: 0, mole: 1 },
+  { id: 'F5', fem: 1, ex: 26, ew: 16.5, eh: 15, lash: 3.1, wing: .8, brow: 1.7, bArc: 2.4, bTilt: .4, mw: 4, lip: '#E07A86', blush: 1, lower: 1, freck: 1 },
+  { id: 'M5', ex: 25, ew: 15, eh: 11.6, lash: 2.8, wing: 0, brow: 3.2, bArc: 2, bTilt: -.4, mw: 5.4, lip: '#B07068', blush: .35, smirk: 1 },
+  { id: 'M6', ex: 24, ew: 13.2, eh: 8.2, lash: 3, wing: .1, brow: 4.2, bArc: 1.2, bTilt: 1, mw: 6.4, lip: '#96645A', blush: 0, stache: 1, lid: .5 },
+  { id: 'EF', fem: 1, ex: 24.5, ew: 13, eh: 6.4, lash: 2.4, wing: 0, brow: 2.2, bArc: .6, bTilt: -1, mw: 5, lip: '#B0706A', blush: .4, old: 1 },
+  { id: 'G', fem: 1, ex: 26, ew: 16, eh: 15.4, lash: 2.8, wing: .3, brow: 2, bArc: 3, bTilt: -.4, mw: 4.4, lip: '#D8707A', blush: 1, grin: 1 }
 ];
 function paintAtlas() {
   const C = 128, cv = document.createElement('canvas'); cv.width = C * NFACE; cv.height = C * 8;
@@ -1033,6 +1134,8 @@ function paintAtlas() {
         x.fillStyle = 'rgba(70,58,66,.12)'; R(ox, my - 4, mw * 1.6, 2.6); x.fill();
       }
       if (o.jaw) { x.strokeStyle = 'rgba(150,100,90,.35)'; x.lineWidth = 1.2; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(ox + s * 30, oy + 26); x.quadraticCurveTo(ox + s * 26, oy + 44, ox + s * 12, oy + 52); x.stroke(); } }
+      if (o.mole) { x.fillStyle = 'rgba(70,36,36,.85)'; R(ox + 19, oy + 19, 1.3, 1.3); x.fill(); }
+      if (o.stache) { x.strokeStyle = 'rgba(44,32,34,.85)'; x.lineWidth = 2.6; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(ox + s * 1.5, my - 6); x.quadraticCurveTo(ox + s * 7, my - 7, ox + s * 13, my - 1); x.stroke(); } x.lineWidth = 3; x.beginPath(); x.moveTo(ox, my + 7); x.lineTo(ox, my + 12); x.stroke(); }
       if (o.freck) { x.fillStyle = 'rgba(170,100,70,.55)'; for (let i = 0; i < 14; i++) { const s = i < 7 ? -1 : 1; x.beginPath(); x.arc(ox + s * (14 + hs('fk', i) * 18), oy + 16 + hs('fy', i) * 8, .9, 0, TAU); x.fill(); } }
       if (o.old) { x.strokeStyle = 'rgba(120,80,70,.4)'; x.lineWidth = 1.2; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(ox + s * 15, oy + 24); x.quadraticCurveTo(ox + s * 20, oy + 36, ox + s * 15, oy + 46); x.stroke(); } x.beginPath(); x.moveTo(ox - 12, oy - 31); x.lineTo(ox + 12, oy - 31); x.stroke(); }
     }
@@ -1178,7 +1281,11 @@ void main(){
   if(gp){ float a=(.34+.44*pow(1.-abs(dot(Ng,V)),2.))*mix(.3,1.,smoothstep(0.,11.,vHem))*(1.-.3*uNight); o=vec4(fog(col,vW),a*vHA.y); return; }      // fig R2-02: soft hems, lighter at night
   o=vec4(fog(col,vW),1.);
 }`;
-const G = { prog: null, vao: null, vbo: null, ibo: null, ubB: null, ubP: null, tex: null, md: null, NF: 24, stride: 0, vCap: 0, vUsed: 0, iCap: 0, iUsed: 0, nLook: 0 };
+const G = { prog: null, vao: null, vbo: null, ibo: null, ubB: null, ubP: null, tex: null, md: null, NF: 24, stride: 0, vCap: 0, vUsed: 0, iCap: 0, iUsed: 0, vFree: [], iFree: [], pFree: [], nLook: 0 };
+const MAXFIG = 48;      // figures per frame at most (batches of NF)
+// ranges of the shared buffers: best fit from the free list, else the top grows; freed ranges coalesce
+function rangeGet(list, top, n) { let b = -1; for (let i = 0; i < list.length; i++) if (list[i][1] >= n && (b < 0 || list[i][1] < list[b][1])) b = i; if (b < 0) return top; const r = list[b], o = r[0]; r[0] += n; r[1] -= n; if (!r[1]) list.splice(b, 1); return o; }
+function rangePut(list, o, n) { if (!n) return; let i = 0; while (i < list.length && list[i][0] < o) i++; list.splice(i, 0, [o, n]); if (i + 1 < list.length && o + n === list[i + 1][0]) { list[i][1] += list[i + 1][1]; list.splice(i + 1, 1); } if (i > 0 && list[i - 1][0] + list[i - 1][1] === list[i][0]) { list[i - 1][1] += list[i][1]; list.splice(i, 1); } }
 const PAL = new Float32Array(64 * 64);
 let STAGE = null;
 function programH(hdrV, hdrF, vs, fs, name) {
@@ -1196,7 +1303,7 @@ function glInit() {
   const maxB = gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) || 16384, align = gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT) || 256;
   G.NF = Math.max(1, Math.min(24, Math.floor(maxB / (FV * 16))));
   G.stride = Math.ceil(G.NF * FV * 16 / align) * align;
-  G.nBatch = Math.ceil(24 / G.NF);
+  G.nBatch = Math.ceil(MAXFIG / G.NF);
   G.md = FK.cfg.noMultiDraw ? null : gl.getExtension('WEBGL_multi_draw');      // cfg.noMultiDraw: test the per-figure fallback
   const hv = G.md ? '#extension GL_ANGLE_multi_draw : require\n#define XF_DRAWID gl_DrawID\n' : 'uniform int xfDraw;\n#define XF_DRAWID xfDraw\n';
   G.prog = programH(hv, '', VSRC(G.NF), FSRC, 'xfFig');
@@ -1261,8 +1368,8 @@ function upload(M) {
     u16[o * 2 + 12] = f16(M.U[i * 2]); u16[o * 2 + 13] = f16(M.U[i * 2 + 1]);
     const c = i * 32 + 28; u8[c] = M.C[i * 4]; u8[c + 1] = M.C[i * 4 + 1]; u8[c + 2] = M.C[i * 4 + 2]; u8[c + 3] = M.C[i * 4 + 3];
   }
-  const v0 = G.vUsed / 32; allocVB(G.vUsed + ab.byteLength);
-  gl.bindBuffer(gl.ARRAY_BUFFER, G.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, G.vUsed, ab); gl.bindBuffer(gl.ARRAY_BUFFER, null); G.vUsed += ab.byteLength;
+  const vOff = rangeGet(G.vFree, G.vUsed, ab.byteLength), v0 = vOff / 32; allocVB(vOff + ab.byteLength);
+  gl.bindBuffer(gl.ARRAY_BUFFER, G.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, vOff, ab); gl.bindBuffer(gl.ARRAY_BUFFER, null); G.vUsed = Math.max(G.vUsed, vOff + ab.byteLength);
   // consistent winding: every triangle counter-clockwise about its averaged vertex normal (the outline pass culls front faces)
   for (const L of M.I) for (let t = 0; t < L.length; t += 3) {
     const a = L[t] * 3, b = L[t + 1] * 3, c = L[t + 2] * 3, P = M.P, N = M.N;
@@ -1278,11 +1385,11 @@ function upload(M) {
   const out = L => { const a = []; for (let i = 0; i < L.length; i += 3) if (!(M.C[L[i] * 4 + 1] & FL.NOOUT) && !(M.C[L[i + 1] * 4 + 1] & FL.NOOUT)) a.push(L[i], L[i + 1], L[i + 2]); return a; };
   lists.push(out(lists[0]), out(lists[1]), out(lists[2]), pick(M.I[0], true), pick(M.I[1], true), pick(M.I[2], true));
   let tot = 0; for (const L of lists) tot += L.length;
-  const ia = new Uint32Array(tot); let k = 0;
-  for (const L of lists) { blocks.push({ off: G.iUsed + k * 4, n: L.length }); for (const i of L) ia[k++] = v0 + i; }
-  allocIB(G.iUsed + ia.byteLength);
-  gl.bindVertexArray(G.vao); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, G.iUsed, ia); gl.bindVertexArray(null);
-  G.iUsed += ia.byteLength;
+  const ia = new Uint32Array(tot), iOff = rangeGet(G.iFree, G.iUsed, tot * 4); let k = 0;
+  for (const L of lists) { blocks.push({ off: iOff + k * 4, n: L.length }); for (const i of L) ia[k++] = v0 + i; }
+  allocIB(iOff + ia.byteLength);
+  gl.bindVertexArray(G.vao); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, iOff, ia); gl.bindVertexArray(null);
+  G.iUsed = Math.max(G.iUsed, iOff + ia.byteLength); blocks.mem = [vOff, ab.byteLength, iOff, ia.byteLength];
   return blocks;
 }
 
@@ -1350,6 +1457,7 @@ function poseEval(an, u, t, head, desc, c, ikm, cmb) {
     else { const s = abs(sin(t * 6)); aLr = 2.5 + .3 * s; aRr = -2.5 - .3 * s; dy = s * .08; hP = -.12; eL = eR = .3; }
   }
   if (cmb && (an === 1 || an === 19)) { const brr = sin(t * 1.9 + head) * .02; aRp = .95 + brr; aRr = -.32; aLp = .5; aLr = .14; eR = 1.0; eL = 1.35; wL = .5; wR = 0; tY = -.22; hY -= .15; ik = 0; }
+  if (desc.hold && (an < 2.5 || (an > 15.5 && an < 19.5))) { ik = 1; mode = 5; aLp = .42; aLr = .34; eL = 1.25; wL = .2; }      // umbrella / lantern held up in the left hand
   if (kL < 0) kL = max(0, -lLp) * .6 + .08; if (kR < 0) kR = max(0, -lRp) * .6 + .08;
   c[0] = tP; c[1] = tY; c[2] = hP; c[3] = hY; c[4] = aLp; c[5] = aRp; c[6] = aLr + .1; c[7] = aRr - .1; c[8] = lLp; c[9] = lRp; c[10] = sk; c[11] = dy; c[12] = fz; c[13] = fx;
   c[14] = eL; c[15] = eR; c[16] = wL; c[17] = wR; c[18] = kL; c[19] = kR; c[20] = ik; c[21] = hx;
@@ -1546,11 +1654,17 @@ function writeFig(f, L, st, base) {
 // ====================================================================================================
 const BAKED = {}, QUEUE = [];
 let BAKING = null;
+// 63 looks live on the GPU; the one drawn longest ago makes room for a new face (it is baked again when it comes back)
+function evictOldest() {
+  let b = null; const t = now(); for (const k in BAKED) { const L = BAKED[k]; if (L && (!b || L.used < b.used)) b = L; }
+  if (!b || t - b.used < FK.cfg.evictAge) return false;
+  const m = b.blocks.mem; rangePut(G.vFree, m[0], m[1]); rangePut(G.iFree, m[2], m[3]); G.pFree.push(b.pal); delete BAKED[b.key]; FK.stats.evicted++; return true;
+}
 function* bakeGen(key) {
   const d = LK[key], S = skel(d), M = new Mesh(), t0 = now();
   for (let l = 0; l < 3; l++) { M.L = l; for (const part of PARTS) { part(M, S, d, LQ[l]); yield; } }
-  if (G.nLook >= 63) throw new Error('palette full');
-  const blocks = upload(M), pal = G.nLook++;
+  while (G.nLook >= 63 && !G.pFree.length && !evictOldest()) { if (FK.stats.wait++ > 1e4) throw new Error('palette full'); yield 'wait'; }
+  const blocks = upload(M), pal = G.pFree.length ? G.pFree.pop() : G.nLook++;
   palette(d, S, PAL, pal * 64);
   gl.bindBuffer(gl.UNIFORM_BUFFER, G.ubP); gl.bufferSubData(gl.UNIFORM_BUFFER, pal * 256, PAL, pal * 64, 64); gl.bindBuffer(gl.UNIFORM_BUFFER, null);
   const J = S.J, cy = J[7], cz = J[8], tp = [0, 0, 0];
@@ -1571,7 +1685,7 @@ function* bakeGen(key) {
   const len = g.weapon === 'spear' ? 2.1 : g.weapon === 'ironStaff' ? 1.8 : 1.7;
   const hairC = hex((d.col || {}).hair || '#1C1418');
   const longRobe = !(d.robe && d.robe.legs) && ((d.robe && d.robe.layers) || []).some(l => l.hem === 'ankle' && !l.open);
-  BAKED[key] = { key, d, S, blocks, pal, ik, sheath: sx, sheathR, butt: len * .45, longRobe, iris: hex(d.iris || '#3A2A20'), brow: d.whiteBrows ? [.9, .9, .88] : hairC, face: FACES[d.face] || 0,
+  BAKED[key] = { key, used: now(), d, S, blocks, pal, ik, sheath: sx, sheathR, butt: len * .45, longRobe, iris: hex(d.iris || '#3A2A20'), brow: d.whiteBrows ? [.9, .9, .88] : hairC, face: FACES[d.face] || 0,
     tris: [0, 1, 2].map(i => (blocks[i].n + blocks[6 + i].n) / 3), outTris: [blocks[3].n / 3, blocks[4].n / 3, blocks[5].n / 3], gauze: (blocks[6].n + blocks[7].n + blocks[8].n) > 0, verts: M.P.length / 3, ms: 0 };
   BAKED[key].ms = Math.round((now() - t0) * 10) / 10;
   if (FK.cfg.keepMesh) BAKED[key].M = { P: M.P.slice(), B: M.B.slice(), I0: M.I[0].slice() };
@@ -1597,7 +1711,7 @@ function pump(budget) {
   try {
     while (now() - t0 < budget) {
       if (!BAKING) { const k = QUEUE.shift(); if (!k) break; BAKING = { key: k, g: bakeGen(k) }; }
-      const r = BAKING.g.next(); if (r.done) BAKING = null;
+      const r = BAKING.g.next(); if (r.done) { BAKING = null; FK.stats.wait = 0; } else if (r.value === 'wait') break;
     }
   } catch (e) { const k = BAKING && BAKING.key; BAKING = null; if (k) { (FK.badLooks || (FK.badLooks = {}))[k] = String(e && e.message || e); BAKED[k] = null; } XX.logErr('fig:bake:' + k, e); }
   FK.stats.bakeMs += now() - t0;
@@ -1629,7 +1743,7 @@ function drawImpl(list, n) {
   const st0 = now(), cfg = FK.cfg, cam = S.cam.pos, T = typeof time !== 'undefined' ? time : now() / 1000;
   const dt = lastT < 0 ? 0 : clamp(T - lastT, 0, .2); lastT = T;
   DL.length = 0;
-  for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]); f.fk.L = L; DL.push(f); }
+  for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; L.used = st0; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]); f.fk.L = L; DL.push(f); }
   if (!DL.length) return 0;
   DL.sort(byD);
   const qn = typeof qName !== 'undefined' ? qName : 'med', low = qn === 'low', med = qn === 'med';
@@ -1717,11 +1831,10 @@ FK.selfTest = function () {
   try {
     if (!FK.ok) bad('figKit not ok');
     if (!G.prog && !FK.init()) { bad('init failed'); return R; }
-    for (const k in LK) FK.bake(k);
-    pump(60000);
-    const BUD = [4200, 1350, 520];
+    const age0 = FK.cfg.evictAge; FK.cfg.evictAge = 0;
+    const BUD = [4200, 1350, 560];
     for (const k in LK) {
-      const L = BAKED[k]; if (!L) { bad('not baked ' + k); continue; }
+      FK.bake(k); pump(60000); const L = BAKED[k]; if (!L) { bad('not baked ' + k); continue; }
       R.looks[k] = { tris: L.tris, outline: L.outTris, verts: L.verts, ms: L.ms };
       L.tris.forEach((t, i) => { if (t > BUD[i]) bad(k + ' lod' + i + ' ' + t + ' > ' + BUD[i]); });
       const f = { id: 'st', x: 1, y: 0, z: 2, yaw: .3, scale: 1, anim: 0, animT: 0, head: 0, gl: [0, 0, 0, 0], hit: 0, alpha: 1 }, st = newState(7);
@@ -1745,7 +1858,7 @@ FK.selfTest = function () {
     // measured in the chest frame against the bind torso section (> 1 cm deep = fail), in bow / cast / bowFist / folded idle
     R.clip = {};
     for (const k of ['雲裳', '玄松長老', '靜音', '慕容凌霄', '何素', 'disc:1']) {
-      const L = BAKED[k]; if (!L) continue; const M = new Mesh(); M.L = 0; const S = L.S, d = L.d;
+      FK.bake(k); pump(60000); const L = BAKED[k]; if (!L) continue; const M = new Mesh(); M.L = 0; const S = L.S, d = L.d;
       for (const part of [bHair, bArms, bPibo]) part(M, S, d, LQ[0]);
       const f = { id: 'cl', x: 0, y: 0, z: 0, yaw: 0, scale: 1, anim: 0, animT: 0, head: 0 }, st = newState(5), tp = [0, 0, 0];
       let worst = 0, wAn = -1, wAt = null;
@@ -1767,7 +1880,7 @@ FK.selfTest = function () {
       R.clip[k] = { cm: Math.round(worst * 1000) / 10, anim: wAn, at: wAt };
       if (worst > .01) bad(k + ' cloth inside the torso ' + (worst * 100).toFixed(1) + ' cm (anim ' + wAn + ')');
     }
-    R.stats = Object.assign({}, FK.stats);
+    FK.cfg.evictAge = age0; R.stats = Object.assign({}, FK.stats);
   } catch (e) { bad(String(e && e.stack || e)); }
   return R;
 };

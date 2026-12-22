@@ -45,8 +45,10 @@ const PL_ = {
   // 山間小徑（四方山區）
   ridge_n: ['北嶺山道', 60, -330], ridge_w: ['西嶺古道', -462, 188], ridge_s: ['南嶺松徑', -20, 392], ridge_e: ['東嶺雲徑', 470, -250],
   // 仙山
-  plaza: { n: '宗門廣場', w: [0, -16] }, steward: { n: '庶務堂', w: [30, -2] }, library: { n: '藏經塔', w: [-64, 74] }, coldpool: { n: '寒潭', w: [-76, 156] }, swordfield: { n: '萬劍碑', w: [114, 34] }, maple: { n: '落霞楓谷', w: [146, -112] },
-  gate: { n: '山門', w: [0, -40] }, backhill: { n: '後山', w: [-6, 146] }, summit: { n: '摘星樓前', w: [-206, -24] }, spiritpool: { n: '洗靈池', w: [22, 16] }
+  plaza: { n: '宗門廣場', w: [0, -16] }, steward: { n: '庶務堂', w: [30, -2] }, library: { n: '藏經塔', w: [-64.5, 75.9] }, coldpool: { n: '寒潭', w: [-76, 156] }, swordfield: { n: '萬劍碑', w: [114, 34] }, maple: { n: '落霞楓谷', w: [146, -112] },
+  gate: { n: '山門', w: [0, -40] }, backhill: { n: '後山', w: [-2.3, 144.3] }, summit: { n: '摘星樓前', w: [-204.5, -25] }, spiritpool: { n: '洗靈池', w: [24.1, 16.8] },
+  ring: { n: '比武台', w: [17, -31] }, lake_yu: { n: '碧玉湖畔', w: [-80.4, 16.5] }, bamboo_: { n: '靈竹林', w: [-118, -122] }, qingming_: { n: '青冥林', w: [-190, -278] }, tomb: { n: '劍冢', w: [151.5, 181] }, tombroad: { n: '劍冢古道', w: [122, 96] }, tingtao: { n: '聽濤峰', w: [105.1, 27.7] },
+  forestlip: { n: '林口', w: [-112, -262] }, creek: { n: '溪西林', w: [-212.9, -120.3] }, camp_: { n: '問道坪', w: [-68, -160] }, towngate: { n: '鎮北口', w: [0, -221] }, townbridge: { n: '鎮中石橋', w: [-6, -280] }, townpier: { n: '南渡口', w: [6.8, -341.5] }, townfarm: { n: '西園荒地', w: [-76, -332] }, eastslope: { n: '東郊草坡', w: [72, -292] }
 };
 const BLOCK = [];                         // extra footprints (99-saga-2-build.js): f(x, z) → true = built over
 function freeAt(u, v, rMax, clear) {
@@ -158,14 +160,20 @@ const save = () => { W2.save(); DIRTY = true; };
 let DIRTY = true;
 const chNow = () => MAIN[Z().m] || null;
 const started = () => Z().m >= 0;
+const joined = () => { try { return !!(TL.joined && TL.joined()); } catch (e) { return false; } };
+const live = () => started() || joined() || ((TL.state && TL.state.main) | 0) >= 2;              // 支線（宗門、鎮上）在下山之前就能接
+const mortal = () => { const r = RLM(); return !!(r && r.isMortal && r.isMortal()); };       // 凡人傷不得妖物：有妖物的早期支線要先練出內力
+const fights = q => (q._f != null ? q._f : (q._f = q.steps.some(s => /^(kill|wave|boss|hold|escort)$/.test(s.k) || s.amb)));
+const early = q => q.early && !(fights(q) && mortal()) && (started() || joined() || q.early === 't' && live());
 const idxOf = need => { const m = /^(\d)\.(\d+)$/.exec(String(need || '')); if (!m) return 0; const a = +m[1], b = +m[2]; return (a === 3 ? CH[2].length : 0) + b - 1; };   // '2.5' = 第二章第 5 回起
 const immR = () => { const r = RLM(), s = r && r.state && r.state(); return s && s.i ? s.i.r : 0; };
-const open = q => { const z = Z(); return !!(q.side && started() && !z.on[q.id] && !z.done[q.id] && z.m >= idxOf(q.need) && (!q.pre || z.done[q.pre]) && (!q.bond || (z.bond[q.bond[0]] | 0) >= q.bond[1]) && (!q.flag || z.fl[q.flag]) && (!q.realm || immR() >= q.realm)); };
+const open = q => { const z = Z(); return !!(q.side && (q.early ? early(q) : started()) && !z.on[q.id] && !z.done[q.id] && (q.early || z.m >= idxOf(q.need)) && (!q.pre || z.done[q.pre]) && (!q.bond || (z.bond[q.bond[0]] | 0) >= q.bond[1]) && (!q.flag || z.fl[q.flag]) && (!q.realm || immR() >= q.realm) && (!q.when || q.when(z.fl, z))); };
 const available = () => SIDE.filter(open);
 const actives = () => { const z = Z(); return Object.keys(z.on).filter(id => QI[id]); };
 const stepOf = id => { const a = Z().on[id], q = QI[id]; return a && q ? q.steps[a.s] || null : null; };
 const cur = () => { const z = Z(); if (z.track && stepOf(z.track)) return z.track; const c = chNow(); return c && z.on[c.id] ? c.id : null; };
-function lvOf(q) {                        // the power (P) this quest fights at: near the player's, inside the chapter's band
+function lvOf(q) {
+  if (q.early) return clamp(pP() + (q.lv || 0), 1, 60);                        // the power (P) this quest fights at: near the player's, inside the chapter's band
   const i = q.main ? MAIN.indexOf(q) : idxOf(q.need), lo = 12 + i * .36, hi = 21 + i * .75;
   return clamp(pP() + .2, lo, hi);
 }
@@ -190,7 +198,7 @@ const EXPK = .3;
 function apply(w) {
   if (!w) return [];
   const o = [], z = Z();
-  if (w.st) { C.addStones(w.st); o.push('靈石 +' + w.st); }
+  if (w.st) { C.addStones(w.st); o.push('靈石 +' + w.st); } if (w.coin) { TL.addCoins(w.coin, 'saga'); o.push(w.coin + ' 文'); }
   for (const i in w.items || {}) if (TL.give(i, w.items[i])) o.push(iname(i) + ' ×' + w.items[i]);
   if (w.exp) {                                // exp × EXPK = same-level kills' worth of 修為, shared by both tracks (a level needs ≈ 2)
     const r = RLM(), n = Math.round((r && r.E ? r.E(pP()) : 600) * w.exp * EXPK); let g = 0;
@@ -203,6 +211,7 @@ function apply(w) {
   if (w.annex) annex(w.annex);
   if (w.tier) raise(w.tier);
   if (w.fn) { try { w.fn(); } catch (e) { XX.logErr('saga.fx', e); } }
+  if (w.forge && XX.craft) { XX.craft.addXp('forging', w.forge); o.push('煉器熟練度 +' + w.forge); }
   if (w.dan && XX.craft) { XX.craft.addXp('alchemy', w.dan); o.push('煉丹熟練度 +' + w.dan); }
   if (w.title) { z.title = w.title; o.push('「' + w.title + '」名號'); }
   return o;
@@ -214,7 +223,7 @@ function raise(t) {                       // 雲夢宗升等
   tierName(); XX.emit('ch2Rank', t, s.sectId); banner('雲夢宗', t === 2 ? '晉升二等上宗' : '晉升一等大宗');
 }
 function tierName() { const y = W2.SECTS.sect_yunmeng; if (y) y.tier = Math.min(y.tier, W2.state.sectTier || 3); }
-const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + '情誼 +' + w.bond[n]); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
+const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.coin) o.push(w.coin + ' 文'); if (w.forge) o.push('煉器熟練度 +' + w.forge); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + '情誼 +' + w.bond[n]); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
 
 // 同門情誼 0–100：熟識 20・交心 45・生死之交 75；並帶動情緣譜（daolv）的好感
 const BT = [[75, '生死之交'], [45, '交心'], [20, '熟識'], [0, '同門']];
@@ -251,7 +260,7 @@ function advance(id) {
 // =====================================================================================================
 const talk = d => { try { return XX.ui.talk(d); } catch (e) { XX.logErr('saga.talk', e); return false; } };
 const leave = { label: '離開', leave: true, act: () => null };
-const dlg = (name, text, choices, why) => ({ id: 'saga', seal: name[0], name, title: lookOf(name).title || '', text, choices, why });
+const dlg = (name, text, choices, why) => ({ id: 'saga', seal: name[0], name, title: (XX.people && XX.people.titleOf(name)) || lookOf(name).title || '', text, choices, why });
 const say = s => { const t = typeof s === 'function' ? s(Z().fl, Z()) : s; return Array.isArray(t) ? t : [t]; };
 function pages(name, list, last, why) {          // show pages one after the other, then `last` = choices of the final page
   const at = i => dlg(name, list[i], i < list.length - 1 ? [{ label: '……', pri: true, act: () => at(i + 1) }] : last, why);
@@ -274,10 +283,10 @@ function stepDlg(id, back) {
     return pages(w.name, say(st.say), [{ label: st.go || '繼續', pri: true, act: done }].concat(tail), ttl);
   }
   if (st.k === 'hand') {
-    const miss = Object.keys(st.items).filter(i => has(i) < st.items[i]), cost = miss.reduce((s, i) => s + (st.items[i] - has(i)) * (st.cost || 80), 0);
+    const miss = Object.keys(st.items).filter(i => has(i) < st.items[i]), cost = miss.reduce((s, i) => s + (st.items[i] - has(i)) * (st.cost || 80), 0), town = !joined() && !started(), cash = town ? TL.coins() : stones();
     const need = Object.keys(st.items).map(i => iname(i) + ' ' + Math.min(has(i), st.items[i]) + '/' + st.items[i]).join('、');
     const pay = () => { for (const i in st.items) if (has(i)) TL.take(i, Math.min(has(i), st.items[i])); return done(); };
-    return pages(w.name, say(st.say), [miss.length ? { label: '補購所缺（' + cost + ' 靈石）', disabled: stones() < cost, reason: '靈石不足', act: () => { C.addStones(-cost); return pay(); } } : { label: st.go || '交付', pri: true, act: pay }].concat(tail), need);
+    return pages(w.name, say(st.say), [miss.length ? { label: '補購所缺（' + cost + (town ? ' 文' : ' 靈石') + '）', disabled: cash < cost, reason: (town ? '銅錢' : '靈石') + '不足', act: () => { if (town) TL.addCoins(-cost, 'saga'); else C.addStones(-cost); return pay(); } } : { label: st.go || '交付', pri: true, act: pay }].concat(tail), need);
   }
   if (st.k === 'dan') return XX.mijing ? XX.mijing.alchemist(st.pill, tail) : null;
   if (st.k === 'quiz') return quizDlg(id, st, w.name, ttl, 0, 0, done, tail);
@@ -319,7 +328,7 @@ if (XX.ui && typeof XX.ui.talk === 'function') {
   const orig = XX.ui.talk;
   XX.ui.talk = function (d) {
     try {
-      if (d && d.id !== 'saga' && FOLK[d.name] && started() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
+      if (d && d.id !== 'saga' && FOLK[d.name] && live() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
         const id = wantTalk(d.name);
         if (id) { const s = stepDlg(id, d); if (s) return orig.call(this, s); }
         const m = menuFor(d.name); if (m.length) d = Object.assign({}, d, { choices: m.concat(d.choices || []) });
@@ -436,15 +445,16 @@ function startDuel(id) {
 // =====================================================================================================
 // 7. 同行的同門：跟隨、助戰（不會倒下；對決時退到一旁）
 // =====================================================================================================
-const MATES = [];
+const MATES = [], COMP = {};                    // COMP: name → until (s) — 邀來同行的人
 function mkFig(name, p, o) {
   const l = lookOf(name), f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 130 }, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, r: .42, h: 1.75, look: l.look, glow: 0, pose: 'idle', sc: l.sc || 1 }, o));
   f.name = name; f.title = l.title || ''; f.sagaFig = 1; ES.figures.push(f); return f;
 }
 function rmFig(f) { f.dead = true; f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); }
 function wantMates() {
-  const id = cur(), q = id && QI[id], st = id && stepOf(id); if (!q || !inLower()) return [];
-  const m = st && st.mate !== undefined ? st.mate : q.mate; return typeof m === 'function' ? m(Z().fl) || [] : m || [];
+  const id = cur(), q = id && QI[id], st = id && stepOf(id); let m = !q || !(q.early || inLower()) ? [] : st && st.mate !== undefined ? st.mate : q.mate; m = typeof m === 'function' ? m(Z().fl) || [] : m || [];
+  for (const n in COMP) { if (COMP[n] < now()) { delete COMP[n]; toast(n + '：「就送到這裡，改日再同行。」'); } else if (m.indexOf(n) < 0) m = m.concat(n); }
+  return m;
 }
 function syncMates() {
   const w = wantMates();
@@ -570,7 +580,7 @@ function runTick(dt) {
 XX.on('enemyKilled', e => {
   try {
     if (!e || e.dummy || e.rd || e.saga) return; let r = null, ch = false;
-    for (const id of actives()) { const st = stepOf(id); if (!st || st.k !== 'kill') continue; r = r || QZ.at(e.x, e.z, 10); if (!r || r.id !== st.at) continue; const a = Z().on[id]; a.k++; ch = true; if (a.k >= st.n) advance(id); }
+    for (const id of actives()) { const st = stepOf(id); if (!st || st.k !== 'kill') continue; if (st.at === '*') { if (st.types && st.types.indexOf(e.type) < 0) continue; } else { r = r || QZ.at(e.x, e.z, 10); if (!r || r.id !== st.at) continue; } const a = Z().on[id]; a.k++; ch = true; if (a.k >= st.n) advance(id); }
     if (ch) save();
   } catch (er) { XX.logErr('saga.kill', er); }
 });
@@ -587,6 +597,7 @@ function rawTarget(id) {
   if (st.k === 'look' || st.k === 'gather' || st.k === 'seq') { let b = null, bd = 1e9; const pre = { look: 'l:', gather: 'g:', seq: 's:' }[st.k] + id; for (const n of NODES_) if (n.key.indexOf(pre) === 0 && n.glow !== 2) { const d = hyp(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } if (st.k === 'seq') b = null; return T_(b || place(st.k === 'look' ? st.spots[a.v.length < st.spots.length ? a.v.length : 0][0] : st.at), 1.8); }
   if (st.k === 'realm' || st.k === 'craft') return null;
   if (st.k === 'mj') return XX.mijing ? T_(XX.mijing.gate(st.id)) : null;
+  if (st.k === 'kill' && st.at === '*') return st.near && hyp(P.x - place(st.near).x, P.z - place(st.near).z) > 45 ? T_(place(st.near)) : null;
   if (st.k === 'kill') { const r = QZ.region(st.at); if (r && hyp(P.x - r.x, P.z - r.z) <= r.rb) return null; return T_(place(st.at)); }
   return T_(place(st.at || (st.k === 'fly' ? st.path[0][0] : st.path[0])));
 }
@@ -603,7 +614,7 @@ function line(id) {
   const st = stepOf(id), a = Z().on[id]; if (!st) return ''; let x = '';
   if (st.k === 'kill') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '）';
   else if ((st.k === 'look' && st.spots.length > 1) || st.k === 'gather' || st.k === 'seq') x = '（' + a.v.length + '/' + (st.n || (st.spots || st.order).length) + '）' + (st.k === 'seq' && st.hint ? '　' + st.hint : '');
-  if (st.k === 'craft') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '，按 L 開煉丹閣）';
+  if (st.k === 'craft') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '，按 L 開' + (st.cr === 'forge' ? '煉器' : '煉丹閣') + '）';
   if (st.k === 'dan' && XX.mijing) x = '　' + XX.mijing.rateText(st.pill);
   if (FIGHT && FIGHT.q === id) { const F = FIGHT; x = st.k === 'wave' ? '（第 ' + F.wave + '/' + st.waves + ' 波・餘 ' + F.foes.filter(e => e.alive).length + '）' : st.k === 'hold' ? '（' + Math.floor(F.hold) + '/' + st.sec + ' 息）' : st.k === 'escort' ? '（' + Math.round(F.dist / Math.max(1, F.len) * 100) + '%）' : ''; if (st.guard || F.fig) x += '　' + (st.guard || st.npc) + ' ' + Math.ceil(F.hp) + '%'; }
   if (RUN && RUN.q === id && RUN.k === 'fly') x = '（光環 ' + (RUN.i - 1) + '/' + (RUN.pts.length - 1) + '・' + Math.ceil(RUN.t) + ' 息）';
@@ -620,7 +631,7 @@ function mainQuest() {                           // XX.ch2.quest(): the chapter'
 const q0 = TL.quest, m0 = TL.markers, MK = [];
 TL.quest = function () {
   try {
-    const z = started() ? Z() : null;
+    const z = live() ? Z() : null;
     if (z) {
       if (z.track && XX.qzCity && XX.qzCity.state().track) z.track = null;          // a city job was chosen last
       if (z.track && stepOf(z.track)) return fill(z.track);
@@ -630,7 +641,7 @@ TL.quest = function () {
   return q0.apply(this, arguments);
 };
 TL.markers = function () {
-  const base = m0.apply(this, arguments); if (!started()) return base;
+  const base = m0.apply(this, arguments); if (!live()) return base;
   try {
     MK.length = 0; const q = TL.quest(), mine = q === QO; if (mine && q.target) MK.push({ kind: 'quest', x: q.target.x, z: q.target.z, name: q.markerName || q.title });
     for (const m of base) if (!(mine && m.kind === 'quest')) MK.push(m);
@@ -644,14 +655,14 @@ if (QZ.paintMap) {
   const p0 = QZ.paintMap;
   QZ.paintMap = function (g, sx, sy) {
     const r = p0.apply(this, arguments);
-    try { if (started()) { const dot = (p, t, c) => { if (!p || !QM.inPlain(p.x, p.z)) return; const m = QZ.mapXY(p.x, p.z); g.font = '700 15px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(t, m.x * sx, m.y * sy); g.fillStyle = c; g.fillText(t, m.x * sx, m.y * sy); };
+    try { if (live()) { const dot = (p, t, c) => { if (!p || !QM.inPlain(p.x, p.z)) return; const m = QZ.mapXY(p.x, p.z); g.font = '700 15px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(t, m.x * sx, m.y * sy); g.fillStyle = c; g.fillText(t, m.x * sx, m.y * sy); };
       for (const k in MARK) dot(MARK[k].pos, MARK[k].g, '#2d6a5a'); const c = cur(); if (c) dot(rawTarget(c), '◆', '#b23a2c'); } } catch (e) { XX.logErr('saga.paint', e); }
     return r;
   };
 }
 const MARK = {};                                 // npc string → { g:'！'|'？', name, pos }
 function marks() {
-  for (const k in MARK) delete MARK[k]; if (!started()) return;
+  for (const k in MARK) delete MARK[k]; if (!live()) return;
   for (const q of available()) { const w = who(q.giver); if (w.pos) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
   for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = who(s.npc); if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
 }
@@ -669,6 +680,7 @@ function tags() {
     for (const k in MARK) { const p = who(k); L_[k] = { p: p.pos, g: MARK[k].g, nm: p.temp || p.res ? p.name : '' }; }
     for (const n of NODES_) if (n.npc && !n.mate && n.fig) { const k = n.key.slice(2); if (!L_[k]) L_[k] = { p: n, g: '', nm: n.npc }; }
     for (const m of MATES) if (!L_[m.name + '@mate']) L_['m' + m.name] = { p: m, g: '', nm: m.name, m: 1 }; else L_[m.name + '@mate'].p = m;
+    for (const f of TAGSRC) for (const t of f()) if (!L_[t.nm]) L_['t' + t.nm] = { p: t.p, g: '', nm: t.nm }; else if (!L_[t.nm].nm) { L_[t.nm].nm = t.nm; }
     if (FIGHT && FIGHT.fig) L_.esc = { p: FIGHT.fig, g: '', nm: FIGHT.fig.name }; if (RUN && RUN.fig) L_.run = { p: RUN.fig, g: '◆', nm: RUN.fig.name };
   }
   for (const k in TAG) if (!L_[k]) { TAG[k].el.remove(); delete TAG[k]; }
@@ -693,7 +705,7 @@ function tags() {
 // =====================================================================================================
 let JE = null, tab = 'main';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TABS = [['main', '主線'], ['on', '進行中'], ['open', '可接'], ['bond', '同門'], ['done', '已成']];
+const TABS = [['main', '主線'], ['on', '進行中'], ['open', '可接'], ['bond', '同門'], ['folk', '人物'], ['done', '已成']], TAGSRC = [];
 function sect(q, extra, btn) { return '<section><h4><span>' + esc(q.name) + '</span>' + (btn || '') + '</h4><p>' + extra + '</p></section>'; }
 const VIEW = {
   main() {
@@ -709,11 +721,12 @@ const VIEW = {
   },
   open() {
     const by = {}; for (const q of available()) (by[q.line] || (by[q.line] = [])).push(q); let h = '';
-    for (const l in by) h += '<h3>' + esc(l) + '</h3>' + by[l].map(q => { const w = who(q.giver), p = w.pos, n = p && !p.up && nodeNear(p); return sect(q, esc(w.name + '・' + (p && p.up ? '雲夢仙山' : n ? '近「' + (W2.NODES[n.id] || {}).name + '」' : '')) + '\n<em>酬謝：' + esc(rwText(q)) + '</em>', '<button data-a="goto" data-i="' + q.id + '">指引</button>'); }).join('');
+    for (const l in by) h += '<h3>' + esc(l) + '</h3>' + by[l].map(q => { const w = who(q.giver), p = w.pos, n = p && !p.up && nodeNear(p), tn = p && p.up && XX.world.town && XX.world.town.isTown && XX.world.town.isTown(p.x, p.z); return sect(q, esc(w.name + '・' + (tn ? '煙雨鎮' : p && p.up ? '雲夢仙山' : n ? '近「' + (W2.NODES[n.id] || {}).name + '」' : '')) + '\n<em>酬謝：' + esc(rwText(q)) + '</em>', '<button data-a="goto" data-i="' + q.id + '">指引</button>'); }).join('');
     const c = XX.qzCity; if (c && started()) { const L_ = c.available(); if (L_.length) h += '<h3>青州城差事</h3>' + L_.map(id => sect(c.quests[id], esc((c.npcs[c.quests[id].giver] || {}).name || '懸賞榜'))).join(''); }
     return h || '<p>眼下沒有人需要幫忙。推進主線後會有新的委託。</p>';
   },
   bond() { const z = Z(); return Object.keys(PERK).map(n => { const v = z.bond[n] | 0; return sect({ name: n + '　' + bondName(v) }, '<em>' + esc(lookOf(n).title + '・情誼 ' + v + '/100') + (v >= 45 ? '・共鳴加成 ×' + (v >= 75 ? 2 : 1) : '（45 起有共鳴加成）') + '</em><div class="bar"><i style="width:' + v + '%"></i></div>'); }).join(''); },
+  folk() { return XX.people ? XX.people.journal(sect, esc) : ''; },
   done() { const z = Z(), L_ = SIDE.filter(q => z.done[q.id]); return '<p>支線 ' + L_.length + '/' + SIDE.length + '</p>' + L_.map(q => sect(q, '<em>' + esc(q.line) + '</em>')).join(''); }
 };
 function renderJ() { JE.querySelector('nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + (t[0] === 'on' ? ' ' + actives().filter(i => QI[i].side).length : t[0] === 'open' ? ' ' + available().length : '') + '</button>').join(''); JE.querySelector('main').innerHTML = VIEW[tab](); }
@@ -725,6 +738,7 @@ function openJ(t) {
       e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
       if (b.dataset.t) { tab = b.dataset.t; renderJ(); return; }
       if (a === 'close') { closeJ(); return; }
+      if (a && a.indexOf('ppl') === 0 && XX.people) { if (XX.people.click(a, i)) closeJ(); else renderJ(); return; }
       if (a === 'track') { setTrack(i || null); if (XX.qzCity) XX.qzCity.state().track = null; save(); }
       else if (a === 'drop') { if (b.dataset.sure) abandon(i); else { b.dataset.sure = 1; b.textContent = '確定放棄？'; return; } }
       else if (a === 'goto') { const z = Z(); z.track = null; if (XX.qzCity) XX.qzCity.state().track = null; z.goto = i; save(); toast('已標示去處。'); closeJ(); return; }
@@ -747,7 +761,7 @@ addEventListener('keydown', e => {
 // =====================================================================================================
 let tT = 0, fxT = 0;
 XX.reg('tick', function sagaTick(dt) {
-  if (XX.state !== 'play' || !started()) { if (box.parentNode && box.childElementCount) tags(); return; }
+  if (XX.state !== 'play' || !live()) { if (box.parentNode && box.childElementCount) tags(); return; }
   try {
     if (FIGHT) fightTick(dt); if (RUN) runTick(dt); for (const f of MATES) mateTick(f, dt);
     if ((tT -= dt) <= 0 || DIRTY) {
@@ -769,13 +783,15 @@ function migrate() { const z = Z(); for (const id in z.on) { const q = QI[id], a
 XX.on('mijingClear', (mid, tier) => { for (const id of actives()) { const st = stepOf(id); if (st && st.k === 'mj' && st.id === mid && tier >= st.tier) advance(id); } });
 const triedDan = p => { for (const id of actives()) { const st = stepOf(id); if (st && st.k === 'dan' && st.once && st.pill === p) advance(id); } };
 XX.on('danRefine', triedDan);
-XX.on('craftDone', d => { if (d) { const R = XX.craft.recipes.find(r => r.id === d.recipeId); if (R) triedDan(R.out); } if (!d || !/^alc_/.test(d.recipeId || '')) return; for (const id of actives()) { const st = stepOf(id); if (!st || st.k !== 'craft') continue; const a = Z().on[id]; a.k++; if (a.k >= st.n) advance(id); else save(); } });
+XX.on('craftDone', d => { if (d) { const R = XX.craft.recipes.find(r => r.id === d.recipeId); if (R) triedDan(R.out); } if (!d) return; const kind = /^alc_/.test(d.recipeId || '') ? 'alc' : /^frg_/.test(d.recipeId || '') ? 'forge' : ''; if (!kind) return; for (const id of actives()) { const st = stepOf(id); if (!st || st.k !== 'craft' || (st.cr || 'alc') !== kind) continue; const a = Z().on[id]; a.k++; if (a.k >= st.n) advance(id); else save(); } });
 XX.onReady(function sagaInit() { try { tierName(); migrate(); for (const id in Z().on) if (QI[id] && !stepOf(id)) advance(id); } catch (e) { XX.logErr('saga.init', e); } }, 'sagaInit');
 
 XX.saga = {
   dsl, extra: EXTRA, idxOf, blockers: BLOCK, chapters: CH, main: MAIN, sides: SIDE, quests: QI, places: PL_, res: RES, place, who, perks: PERK,
   get state() { return Z(); }, get fight() { return FIGHT; }, get run() { return RUN; }, get nodes() { return NODES_; }, get mates() { return MATES; },
   begin, accept, abandon, track: setTrack, advance, available, actives, step: stepOf, cur, line, target, quest: mainQuest, bond: n => Z().bond[n] | 0, addBond,
+  folk: FOLK, mortal, tagSrc: TAGSRC, comp: COMP, live, joined, fresh, save, setTrack, typesOf,
+  companion(n, min) { if (min > 0) COMP[n] = now() + min * 60; else delete COMP[n]; DIRTY = true; },
   open: openJ, close: closeJ, talkTo, dialog: id => stepDlg(id), offer: id => offerDlg(QI[id]), apply,
   // tests / GM: jump to a chapter; finish the current fight; finish the current step the way playing it would
   debugJump(ch, no) { const z = Z(), i = (ch === 3 ? CH[2].length : 0) + (no || 1) - 1; endFight(); if (RUN) endRun(false); for (const q of MAIN) delete z.on[q.id]; for (let k = 0; k < i; k++) z.done[MAIN[k].id] = 1; z.m = i; const c = MAIN[i]; if (c) { delete z.done[c.id]; z.on[c.id] = fresh(c); } z.track = null; save(); return c && c.name; },

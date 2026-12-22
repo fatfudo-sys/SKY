@@ -105,6 +105,7 @@
 
   function startTown(n) {
     if (busy()) { toast('正在比試之中。'); return; }
+    ST.cb = null; ST.field = false;
     try { C.clearDummies && C.clearDummies(); } catch (e) { /* combat */ }
     const px = AR.x - 3, pz = AR.z;
     try { XX.teleport(px, pz, PI / 2); } catch (e) { /* */ }
@@ -120,16 +121,25 @@
     prepRival(rs[0], n, '切磋');
     XX.emit('sparStart', n.id, 'town');
   }
-  function startSect(n) {
+  // cb: { win() → [extra reward lines], lose(), at:{x,y,z,r} 就地交手（不上比武台）, banner } — 賭鬥、他處人物（99-zp-1-people.js）
+  const FZ = { x: 0, z: 0, r: 60, on: () => ST.field && myDuel() };
+  if (XX.world && Array.isArray(XX.world.unsafe)) XX.world.unsafe.push(FZ);
+  function startSect(n, cb) {
     if (busy()) { toast('正在比試之中。'); return; }
-    ST.cur = n; ST.kind = 'sect';
+    ST.cur = n; ST.kind = 'sect'; ST.cb = cb || null; ST.field = !!(cb && cb.at);
+    if (ST.field) {
+      FZ.x = cb.at.x; FZ.z = cb.at.z;
+      const rs = RL.startCustomDuel([Object.assign(defOf(n), { named: true, dist: 6, hpK: 1.7 + n.rel * .4, atkK: .8 + n.rel * .12 })], { arena: { x: cb.at.x, y: cb.at.y, z: cb.at.z, r: cb.at.r || 20 }, noExp: true, tokens: 1, banner: [cb.banner || '切磋', n.title + '　' + n.name], onWin: () => won(n, 'sect'), onLose: () => lost(n, 'sect') });
+      if (!rs) { ST.cur = ST.cb = null; return false; }
+      prepRival(rs[0], n, '比試'); XX.emit('sparStart', n.id, 'sect'); return true;
+    }
     const e = RL.startCustomRing(defOf(n), {
-      banner: '宗門比試', hpK: 1.7 + n.rel * .4, atkK: .8 + n.rel * .12, noExp: true,
+      banner: (cb && cb.banner) || '宗門比試', hpK: 1.7 + n.rel * .4, atkK: .8 + n.rel * .12, noExp: true,
       onWin: () => won(n, 'sect'), onLose: () => lost(n, 'sect')
     });
-    if (!e) { ST.cur = null; return; }
+    if (!e) { ST.cur = ST.cb = null; return false; }
     prepRival(e, n, '比試');
-    XX.emit('sparStart', n.id, 'sect');
+    XX.emit('sparStart', n.id, 'sect'); return true;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -174,6 +184,7 @@
       SV.cd[n.id] = Date.now();
     }
     SV.w[n.id] = (SV.w[n.id] | 0) + 1; ssave();
+    const cb = ST.cb; ST.cb = null; if (cb && cb.win) { try { out.push(...(cb.win() || [])); } catch (e) { XX.logErr('spar.cb', e); } }
     ST.cur = null; ST.kind = null;
     XX.emit('sparWin', n.id, kind, t);
     for (const s of out) toast(s);
@@ -185,6 +196,7 @@
     }, 2200);
   }
   function lost(n, kind) {
+    const cb = ST.cb; ST.cb = null; if (cb && cb.lose) { try { cb.lose(); } catch (e) { XX.logErr('spar.cb', e); } }
     ST.cur = null; ST.kind = null;
     XX.emit('sparLose', n.id, kind);
     setTimeout(() => toast(n.name + '：「' + (n.win || '承讓了。') + '」'), 1400);
@@ -297,6 +309,6 @@
     busy: () => myDuel(), town: TOWN, sect: SECT, sectExt: SECT_EXT, arena: AR, state: () => SV,
     start(id) { const n = ALL.find(x => x.id === id) || Object.values(SECT_EXT).concat(Object.values(AUTO)).find(x => x.id === id); if (!n) return false; if (TOWN.indexOf(n) >= 0) startTown(n); else startSect(n); return !!ST.cur; },
     dialog(id) { const n = ALL.find(x => x.id === id); if (!n) return false; if (n.kindS === 'town') townDialog(n); else sectDialog(n); return true; },
-    diffOf, pOf
+    diffOf, pOf, bout: (n, cb) => startSect(n, cb), info: n => infoText(n, 'sect'), cooling, DIFF
   };
 })();

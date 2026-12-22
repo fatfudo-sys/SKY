@@ -1402,6 +1402,7 @@ function face(id) { tbCall('face', id, P.x, P.z, 5); }
 function talk(id) {
   const n = npcDef(id); if (!n) return false;
   XX.emit('townTalk', id); visit(id); face(id);
+  if (n.ambient && XX.people && XX.people.townTalk(n)) return true;          // 有名有姓的鎮民（99-zp-1-people.js）
   if (n.ambient) { const b = barkOf(n); const k = (ST.flags['b_' + id] | 0) % b.length; ST.flags['b_' + id] = k + 1; const r = npcRec(id) || n; floatAt(r.x, (isFinite(r.y) ? r.y : P.y) + 2.25 * (r.scale || 1), r.z, b[k], '#fff6e2', .85); toast(n.name + '：「' + b[k] + '」'); return true; }
   const f = D[id]; if (!f) return false;
   let d = null; try { d = f(); } catch (e) { XX.logErr('townLife.dialog.' + id, e); d = null; }
@@ -1453,9 +1454,9 @@ function bindAll() {
   for (const f of REG) { try { f(); } catch (e) { /* stale */ } } REG.length = 0;
   for (const n of WT.npcs) {
     const rec = npcRec(n.id); if (!rec) continue;
-    rec.label = (n.ambient ? '搭話・' : '交談・') + n.name; rec.onInteract = () => talk(n.id); if (!(rec.r > 0)) rec.r = 2.4;
+    rec.label = (n.ambient ? '搭話・' : '交談・') + (n.title && n.ambient ? n.title : '') + n.name; rec.onInteract = () => talk(n.id); if (!(rec.r > 0)) rec.r = 2.4;
     // bystanders: shorter reach; functional NPCs: priority (阿蓮 stands among the tea guests, 吳貨郎 near a stall …)
-    if (n.ambient) rec.r = Math.min(rec.r, 1.8); else rec.prio = 1.5;
+    if (n.ambient) rec.r = Math.min(rec.r, 2.1); else rec.prio = 1.5;
     REG.push(pfx.addInteractable(rec));
   }
   for (const p of WT.props) {

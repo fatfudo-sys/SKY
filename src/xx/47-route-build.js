@@ -29,7 +29,7 @@ const BLD = XX.route.build = Object.assign(XX.route.build || {}, {
   ready: false,
   lights: [],          // stair lanterns: references into XX.arch.lights (read-only)
   crowd: {},           // ambient figure ids B adds: plaza disciples / candidates, camp candidates, gate guardians
-  cfg: { enabled: true, figs: true, figDist: 90, figDistLow: 60, figMax: 24, figRig: 'v2', under: true, underDist: 70, underDistLow: 40, underMax: 3500,
+  cfg: { enabled: true, figs: true, figDist: 90, figDistLow: 60, figMax: 48, figMaxQ: [24, 32, 48], figRig: 'v2', under: true, underDist: 70, underDistLow: 40, underMax: 3500,
     fireflies: true, godRays: true, markers: true, fx: true, markerDist: 60 },
   stats: { tris: 0, chunks: 0, colliders: 0, lights: 0, pools: 0, buildMs: 0, under: 0, underDrawn: 0, figs: 0, figDrawn: 0, fx: 0, markers: 0 }
 });
@@ -1544,6 +1544,7 @@ function figApply(f, s) {
   if (rk || !f.fk) figKey(f);
   for (let i = 0; i < FKEYS.length; i++) { const k = FKEYS[i], v = s[k]; if (v !== undefined && isFinite(+v)) f[k] = +v; }
   if (s.vis !== undefined) f.vis = !!s.vis;
+  if (s.v2only !== undefined) f.v2only = !!s.v2only;
   if (s.glow !== undefined) { const g = s.glow; if (g && g.length >= 3) { f.gl[0] = +g[0] || 0; f.gl[1] = +g[1] || 0; f.gl[2] = +g[2] || 0; f.gl[3] = g.length > 3 ? +g[3] || 0 : 1; } else f.gl[3] = 0; }
   if (s.anim !== undefined) { const a = animNum(s.anim); if (a !== f.anim) { f.anim = a; f.animT = 0; } }
   if (s.animT !== undefined && isFinite(+s.animT)) f.animT = +s.animT;
@@ -1553,7 +1554,7 @@ const FIGAPI = BLD.fig = {
   add(spec) {
     spec = spec || {};
     let slot = FIGS.indexOf(null); if (slot < 0) slot = FIGS.length;
-    const f = { id: 'f' + (figSeq++), slot, who: null, fk: null, look: null, bits: 0, b2: 0, c1: [.5, .5, .5], c2: [.3, .3, .3], g: 1, x: 0, y: 0, z: 0, yaw: 0, scale: 1, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, cmb: 0, vis: true, gl: [0, 0, 0, 0],
+    const f = { id: 'f' + (figSeq++), slot, who: null, fk: null, look: null, bits: 0, b2: 0, c1: [.5, .5, .5], c2: [.3, .3, .3], g: 1, x: 0, y: 0, z: 0, yaw: 0, scale: 1, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, cmb: 0, vis: true, v2only: false, gl: [0, 0, 0, 0],
       d2: .5, fd: .5, blob: [0, 0, 0, 0, 0] };      // every per-frame field exists from the start (stable shape, double fields: no per-frame boxing)
     figApply(f, Object.assign({ look: spec.look || '' }, spec));
     if (spec.y === undefined) { try { f.y = XX.groundY(f.x, f.z, H(f.x, f.z) + 200); } catch (e) { f.y = H(f.x, f.z); } }
@@ -1563,6 +1564,8 @@ const FIGAPI = BLD.fig = {
   set(id, fields) { const f = FIGBY[id]; if (!f) return false; figApply(f, fields); return true; },
   remove(id) { const f = FIGBY[id]; if (!f) return false; FIGS[f.slot] = null; delete FIGBY[id]; FIGAPI.count = FIGS.filter(Boolean).length; return true; },
   get(id) { return FIGBY[id] || null; },
+  max: () => Math.min(BLD.cfg.figMax, BLD.cfg.figMaxQ[qTier()] || 48),
+  own(d) { const c = S.cam.pos; let n = 0; for (const f of FIGS) if (f && f.vis && !f.v2only && Math.hypot(f.x - c[0], f.z - c[2]) < d) n++; return n; },
   count: 0,
   ANIM: FANIM
 };
@@ -1594,13 +1597,12 @@ function figTick(dt) {
 function figV2Init() {
   const K = XX.figKit; if (!K || !K.ok || K.ready || BLD.cfg.figRig !== 'v2' || !XX.game) return;
   if (!K.init()) return;
-  for (const f of FIGS) if (f) figKey(f);          // looks of live figures first, then every known look (spec §1.2)
-  try { for (const k of K.keys()) if (k.indexOf('tok:') !== 0) K.bake(k); } catch (e) { }
+  for (const f of FIGS) if (f) figKey(f);          // looks are baked when a figure wearing them is near (63 live at a time)
 }
 const FIG_V2 = [];
 function figDraw(refl) {
   if (refl || !figProg || !BLD.cfg.figs || !BLD.cfg.enabled) { if (!refl) FX_BLOB.length = 0; return; }
-  const cam = S.cam.pos, fd = qTier() === 0 ? BLD.cfg.figDistLow : BLD.cfg.figDist, max = BLD.cfg.figMax;
+  const cam = S.cam.pos, fd = qTier() === 0 ? BLD.cfg.figDistLow : BLD.cfg.figDist, max = Math.min(BLD.cfg.figMax, BLD.cfg.figMaxQ[qTier()] || 48);
   FIG_SORT.length = 0; FX_BLOB.length = 0;
   for (const f of FIGS) {
     if (!f || !f.vis || f.alpha <= .01) continue;
@@ -1617,6 +1619,8 @@ function figDraw(refl) {
     if (n + m >= max) break;
     if (f.d2 < 45 * 45) FX_BLOB.push(f.blob), f.blob[0] = f.x, f.blob[1] = f.y, f.blob[2] = f.z, f.blob[3] = ((f.fk && f.fk.L && f.fk.L.d.blob) || .55) * f.scale, f.blob[4] = .55 * f.alpha * (1 - sst(30, 45, Math.sqrt(f.d2)));
     if (v2on && f.fk && f.fk.key && K.isBaked(f.fk.key)) { FIG_V2.push(f); m++; continue; }
+    if (v2on && f.fk && f.fk.key) K.bake(f.fk.key);      // not on the GPU yet, or evicted by newer faces
+    if (f.v2only) continue;                               // 48-figbridge: its owner still draws it
     const o = n * 24;
     figData[o] = f.x; figData[o + 1] = f.y; figData[o + 2] = f.z; figData[o + 3] = f.yaw;
     figData[o + 4] = f.scale; figData[o + 5] = f.anim; figData[o + 6] = f.animT; figData[o + 7] = f.head;

@@ -1,0 +1,81 @@
+// 48-figbridge.js — 把所有「人」交給精緻骨架（46 figKit）繪製
+//   來源一：XX.enemySys.figures 與人形敵人（青州人物、劇情人物、宗門中人、丹師、線上玩家……）
+//   來源二：XX.town.npcs（鎮民）。近處換成 v2 骨架，原模型在該幀不畫；太遠、名額已滿或外觀尚未烘焙時仍由原系統繪製。
+//   擁有者的欄位一律不動，只設 _v2。每個名字都有自己的長相（figKit.resolve(name, look)）。
+(() => {
+  'use strict';
+  const XX = window.XX; if (!XX || !XX.game) return;
+  const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const CFG = { on: true, dist: 88, distLow: 55, town: 58, townLow: 34, keep: 6 };
+  const REC = new Map();                 // owner → { id, sp, an, anT, town, on }
+  const CAND = [];
+  const A = { idle: 0, walk: 1, talk: 2, bow: 3, sit: 13, cheer: 17, guard: 18, run: 19, atk1: 20, atk2: 21, atk3: 22, cast: 23, dodge: 24, hurt: 25, kneel: 26, block: 27, throw: 29, bowFist: 30, sitDef: 31, cheer2: 32 };
+  const NUM = { wave: 4, swing: 5, wash: 6, pour: 8, hammer: 9, sweep: 10, spar: 11, work: 14, abacus: 15, nod: 16 };
+  const FIG = () => { const b = XX.route && XX.route.build; return b && b.ready && b.fig && b.cfg.figs && b.cfg.enabled && b.cfg.figRig === 'v2' ? b.fig : null; };
+  function anim(e) {
+    const p = e.pose;
+    if (p === 'kneel') return A.kneel; if (p === 'sit') return e.sitLow ? A.sitDef : A.sit; if (p === 'bow') return A.bowFist; if (p === 'cheer') return A.cheer2;
+    if (e.state === 'windup' || e.state === 'strike' || e.state === 'recover') { const a = e.cur && e.cur.anim; return a === 'cast' || a === 'roar' ? A.cast : a === 'spin' ? A.atk3 : a === 'dash' || a === 'thrust' || a === 'charge' ? A.atk2 : a === 'throw' ? A.throw : A.atk1; }
+    if (e.state === 'dodge') return A.dodge; if (e.blockT > 0) return A.block; if (e.state === 'hurt') return A.hurt;
+    if (e.mv > .6) return A.run; if (e.mv > .05) return A.walk;
+    if (p === 'guard' || e.state === 'duel' || e.state === 'guard' || e.aggro) return A.guard;
+    return A[p] !== undefined ? A[p] : NUM[p] !== undefined ? NUM[p] : A.idle;
+  }
+  const kidK = l => /(^|,)(kid|boy)(,|$)/.test(l || '') ? 1.22 : 1;
+  const lookOf = r => { let l = r.look || ''; if (r.anim === 'fish' && !/rod/.test(l)) l += ',rod'; return l; };
+  function drop(o) { const R = REC.get(o); if (!R) return; const f = FIG(); if (f) f.remove(R.id); REC.delete(o); o._v2 = false; }
+  let selT = 0;
+  const human = e => e && e.T && e.T.model === 'human' && !e.figB && !e.noV2;
+  function select() {
+    const F = FIG(), ES = XX.enemySys, T = XX.town, cam = S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
+    const low = typeof qName === 'string' && qName === 'low', D = low ? CFG.distLow : CFG.dist, DT = low ? CFG.townLow : CFG.town;
+    CAND.length = 0;
+    const add = (o, d, lim, town) => { const had = REC.has(o); if (d < lim + (had ? CFG.keep : 0)) CAND.push({ o, d: d - (had ? 2 : 0), town }); };
+    if (ES) {
+      for (const e of ES.figures) if (human(e) && !e.hide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), D, 0);
+      for (const e of XX.enemies || []) if (human(e) && !e.hide) add(e, hyp(e.x - cam[0], e.z - cam[2]), D, 0);
+    }
+    if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.id === 'yunshang') continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
+    CAND.sort((a, b) => a.d - b.d);
+    const n = Math.max(6, F.max() - F.own(b_dist()));
+    CAND.length = Math.min(CAND.length, n);
+    const keep = new Set(); for (const c of CAND) keep.add(c.o);
+    for (const o of [...REC.keys()]) if (!keep.has(o)) drop(o);
+    for (const c of CAND) {
+      if (REC.has(c.o)) continue; const o = c.o, look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
+      const who = c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || (o.kind ? o.kind + ((o.seed * 4) | 0) : '');
+      REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
+    }
+  }
+  const b_dist = () => { const c = XX.route.build.cfg; return typeof qName === 'string' && qName === 'low' ? c.figDistLow : c.figDist; };
+  function sync() {
+    const F = FIG(), K = XX.figKit; if (!F || !K || !K.ok || !K.ready) { if (REC.size) for (const [o] of REC) o._v2 = false; return; }
+    const now = XX.time || 0, TT = XX.enemySys && XX.enemySys.tune, dieT = TT && TT.dieT || 1.35, spT = TT && TT.spawnT || .7;
+    for (const [o, R] of REC) {
+      if (o.dead && !R.town) { drop(o); continue; }
+      const f = F.get(R.id); if (!f) { REC.delete(o); o._v2 = false; continue; }
+      const nm = R.town ? R.look : o.look; if (nm && nm !== R.look) { drop(o); continue; }          // changed clothes: comes back next selection
+      const ok = !!(f.fk && K.isBaked(f.fk.key)), sp = R.sp;
+      if (!ok && f.fk && f.fk.key) K.bake(f.fk.key);
+      let an, yaw = o.yaw, head = 0, al = 1, y = o.y, vis = !o.hide;
+      if (R.town) { const s = XX.town.folkPose(o); an = s.an; yaw = s.yaw; head = s.head; vis = s.vis && !o.hidden; }
+      else {
+        an = anim(o); y += o.air || 0; head = o.head || 0;
+        if (o.dieT > 0) { al = 1 - clamp(o.dieT / dieT, 0, 1); an = A.sitDef; } else if (now - o.bornT < spT) al = clamp((now - o.bornT) / spT, .05, 1);
+      }
+      if (an !== R.an) { R.an = an; R.anT = now; }
+      sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.alpha = al; sp.vis = vis && ok;
+      sp.hit = R.town ? 0 : clamp(1 - (now - (o.hitT || -9)) / .16, 0, 1); sp.cmb = o.state === 'duel' || o.aggro ? 1 : 0;
+      sp.glow = o.frozen ? ICE : o.glowCol || (o.boss || o.elite ? RED : null);
+      F.set(R.id, sp); o._v2 = ok && vis;
+    }
+  }
+  const ICE = [.5, .8, 1, .5], RED = [1, .35, .2, .35];
+  function bridgeTick(dt) {
+    if (!CFG.on) { if (REC.size) for (const o of [...REC.keys()]) drop(o); return; }
+    try { if ((selT -= dt) <= 0) { selT = .25; select(); } sync(); } catch (e) { XX.logErr('figBridge', e); CFG.on = false; for (const o of [...REC.keys()]) drop(o); }
+  }
+  bridgeTick.label = 'fig:bridge';
+  XX.onReady(() => { XX.lateTick.push(bridgeTick); }, 'figBridge');
+  XX.figBridge = { cfg: CFG, recs: REC, select, get count() { return REC.size; } };
+})();

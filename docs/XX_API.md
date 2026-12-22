@@ -1284,3 +1284,11 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 ## 丹道（99-zdan.js）
 - `XX.dan`：`venues`（town / peak / guild / zong）、`here()`、`gate(配方)` → `{ ok, reason, fee }`、`open(處所, 分頁)`（`null` = 總覽）、`buy`、`sell`、`buyPrice`、`sellPrice`、`left`、`orders`、`order`、`commission(處所, 配方)`、`examWhy(品)`、`startExam(品)`、`answer(選項)`、`badge`、`value(id)`、`debugSet({…})`。
 - 掛勾 `XX.craft.setDan({ gate, bonus, barHTML, title })`；`XX.craft.gradeOf(配方)` 回傳 1–5 品。存檔鍵 `dan`。事件 `danExam(品)`、`danOrder(處所, 丹, 數)`、`danTrade(方向, id, 價)`。設計數值見 `ALCHEMY.md`。
+
+## 人物與日常互動（99-zp-1-people.js、48-figbridge.js）
+
+- `XX.people { add(名, 身分, 外貌, 位置, 台詞, 本事), list, of(名), open(名), posOf, menu, contest, journal, state }`。位置：`[x, z, yaw]`、`'crowd:鍵'`（47 的群眾）、`'town:id'`（鎮民）、`'@地點'`（青州）。存檔鍵 `people`；交情存在 `saga.bond`。事件 `peopleTalk(名)`、`peopleErrand(名)`、`peopleContest(名, 種類, 勝)`、`peopleGift(名, 物)`。
+- `XX.saga` 新增：支線選項 `early: 1`（入門後）／`'t'`（鎮上階段），不必等第二章；`kill` 的地點可為 `'*'`（任意妖物，`near` 為指引處）；`craft` 步驟 `cr: 'forge'`；酬謝 `coin`、`forge`；`folk`（名字 → 位置）、`tagSrc`（頭頂名字來源）、`companion(名, 分鐘)`、`live()`、`mortal()`。
+- `XX.spar.bout(n, { win() → [酬謝文字], lose(), at: {x,y,z,r}, banner })`：外部發起的比試；有 `at` 時就地交手，不上比武台。
+- `XX.figBridge { cfg, recs, count }`：每 0.25 秒挑最近的人形（`enemySys.figures`、人形敵人、鎮民）交給 `figKit` 繪製，擁有者設 `_v2`；`e.noV2` 可退出。`XX.figKit` 的外貌改為 LRU 快取（63 種），`resolve(名字, 外貌)` 依名字產生固定長相。
+- `XX.heroDeco.set(0–2 | null)`：主角飾物階級（0 髮釵耳墜腰佩、1 築基雲肩、2 結丹花冠；`null` 依境界）。

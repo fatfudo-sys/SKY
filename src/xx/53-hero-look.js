@@ -731,9 +731,55 @@ function extrasGeom(md) {
     addLobe([.27, .635, -.165], .030, .030, .030, 0, [[iHead, 1]], t2, .5, .5, .5, .5, 8, 6);
     push(PIN, t2, st2); ex.mats[ex.mats.length - 1].pin = true;
   }
+  ex.decoFrom = ex.rest.length;
+  try { decoGeom(ex, addV, addGrid, bi, iHead, iH1); } catch (e) { logE('deco', e); }
   ex.hairM = hairM;
   return ex;
 }
+// 境界飾物: jewellery and a cloud collar on the heroine (T-pose metres, skinned to head / chest / hip). Pins, earrings, belt clasp and
+// waist jade are always worn; the 雲肩 appears at 築基, the gold flower crown at 結丹 (decoLv, from XX.realm).
+const DECO = { gold: [1, .78, .36, 1], jade: [.46, .86, .72, 1], silk: [.70, .56, .92, 1], pearl: [.98, .95, 1, 1] }, DECO_LV = { A: 0, B: 1, C: 2 };
+let decoLv = 0, decoFix = null;
+function decoGeom(ex, addV, addGrid, bi, iHead, iH1) {
+  const iUp = bi(/^UpperBodyBone/i), iHip = bi(/^lowerBodyBone/i), iSL = bi(/^shoulderBone\.L/i), iSR = bi(/^shoulderBone\.R/i), TAU = Math.PI * 2, HW = [[iHead, 1]], UV = [.5, .5];
+  if (iUp < 1 || iHip < 1) throw new Error('no torso bones');
+  const T = {}; let tris = null;
+  const mat = (tier, col) => { const k = 'Hanfu_Deco' + tier + '_' + col; tris = T[k] || (T[k] = []); };
+  const lobe = (c, rx, ry, rz, ws, nu = 10, nv = 6) => { const rows = []; for (let j = 0; j <= nv; j++) { const a = j / nv * Math.PI, r = []; for (let i = 0; i <= nu; i++) { const q = i / nu * TAU; r.push(addV([c[0] + rx * Math.sin(a) * Math.sin(q), c[1] + ry * Math.cos(a), c[2] + rz * Math.sin(a) * Math.cos(q)], UV, ws)); } rows.push(r); } addGrid(rows, tris); };
+  const tube = (pts, rad, ws, n = 6) => {
+    const rows = pts.map((c, j) => { const a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)], t = hfN(hfSub(b, a)), N = hfN(hfCr(t, Math.abs(t[1]) < .9 ? [0, 1, 0] : [1, 0, 0])), B = hfCr(t, N), r = typeof rad === 'function' ? rad(j / (pts.length - 1)) : rad, row = [];
+      for (let i = 0; i <= n; i++) { const q = i / n * TAU; row.push(addV(hfAdd(c, hfAdd(hfSc(N, Math.cos(q) * r), hfSc(B, Math.sin(q) * r))), UV, typeof ws === 'function' ? ws(c, j / (pts.length - 1)) : ws)); } return row; });
+    addGrid(rows, tris);
+  };
+  const petal = (c, ang, len, wid, tilt, ws) => { const rows = [], dx = Math.sin(ang), dy = Math.cos(ang); for (let j = 0; j <= 4; j++) { const t = j / 4, w = wid * Math.sin(Math.PI * (.12 + .84 * t)), r = []; for (let i = 0; i <= 2; i++) { const k = i - 1; r.push(addV([c[0] + dx * len * t + dy * w * k, c[1] + dy * len * t - dx * w * k, c[2] - tilt * t * t + .006 * (1 - k * k)], UV, ws)); } rows.push(r); } addGrid(rows, tris); };
+  // --- tier A: a pair of pins with jade drops at the back of the crown, earrings, belt clasp, waist jade with tassel
+  mat('A', 'Gold');
+  for (const s of [-1, 1]) { const r = [s * .165, 1.835, -.115]; tube([[s * .03, 1.80, -.235], [s * .1, 1.822, -.19], r], .0055, HW); lobe(r, .014, .014, .014, HW, 8, 5); for (let i = 0; i < 5; i++) petal([r[0], r[1], r[2] + .004], i / 5 * TAU, .034, .013, -.006, HW);
+    for (let i = 0; i < 3; i++) tube([[r[0] + s * i * .008, r[1] - .012, r[2] - i * .008], [r[0] + s * i * .01, r[1] - .075 - i * .02, r[2] - i * .012]], .0017, iH1 > 0 ? [[iHead, .85], [iH1, .15]] : HW, 4);
+    tube([[s * .168, 1.622, .012], [s * .171, 1.586, .012]], .0022, HW, 4); }
+  for (const s of [-1, 0, 1]) lobe([s * .03, 1.205 - Math.abs(s) * .006, .163 - Math.abs(s) * .006], .021, .017, .011, [[iUp, .6], [iHip, .4]]);
+  const hz = y => .155 + Math.max(0, 1.14 - y) * .62, hip = [[iHip, 1]]; tube([[.085, 1.165, .145], [.09, 1.10, hz(1.10)], [.093, 1.05, hz(1.05)]], .0028, hip, 4);
+  { const c = [.093, 1.012, hz(1.012)], ring = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU; ring.push([c[0] + Math.sin(a) * .034, c[1] + Math.cos(a) * .034, c[2] - Math.cos(a) * .02]); } tube(ring, .004, hip, 5); }
+  mat('A', 'Jade');
+  for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) lobe([s * (.165 + i * .01), 1.752 - i * .02, -.115 - i * .012], .0075, .013, .0075, iH1 > 0 ? [[iHead, .85], [iH1, .15]] : HW, 7, 5); lobe([s * .171, 1.572, .012], .008, .015, .008, HW, 7, 5); }
+  lobe([0, 1.205, .172], .011, .011, .008, [[iUp, .6], [iHip, .4]], 8, 5); lobe([.093, 1.012, hz(1.012)], .024, .024, .008, hip, 12, 6);
+  mat('A', 'Silk'); { const y0 = .975, z = hz(y0); lobe([.094, y0, z], .010, .012, .010, hip, 8, 5); for (let i = 0; i < 7; i++) { const a = (i / 6 - .5) * .5; tube([[.094, y0 - .005, z], [.094 + a * .05, y0 - .07, z + .036], [.094 + a * .075, y0 - .15, z + .08]], t => .0045 - .0015 * t, hip, 4); } }
+  // --- tier B: 雲肩, a four-lobed cloud collar with a gold rim and pearls
+  const N = 48, ringAt = (j, q) => { const t = j / 5, sn = Math.sin(q), cs = Math.cos(q), lob = 1 + (.13 * Math.pow(Math.abs(Math.cos(q * 2)), .7) - .05) * t, rx = (.078 + .155 * t) * lob, rz = (cs > 0 ? .068 + .098 * t : .066 + .072 * t) * lob; const side = Math.pow(Math.abs(sn), 1.4), y = 1.492 - .030 * t - (1 - side) * (cs > 0 ? .078 : .062) * t * t - (.014 * side) * t * t; return [sn * rx, y, cs * rz - .012]; };
+  const cw = (p, t) => { const k = Math.max(0, Math.min(.75, (Math.abs(p[0]) - .07) / .12)) * t; return k > .01 ? [[iUp, 1 - k], [p[0] > 0 ? iSL : iSR, k]] : [[iUp, 1]]; };
+  const q0 = .16, qa = i => q0 + (TAU - 2 * q0) * i / N;
+  mat('B', 'Silk'); { const rows = []; for (let j = 0; j <= 5; j++) { const r = []; for (let i = 0; i <= N; i++) { const p = ringAt(j, qa(i)); r.push(addV(p, UV, cw(p, j / 5))); } rows.push(r); } addGrid(rows, tris); }
+  mat('B', 'Gold'); for (const j of [5, 2.6]) { const pts = []; for (let i = 0; i <= N; i++) { const p = ringAt(j, qa(i)); pts.push([p[0], p[1] + .003, p[2]]); } tube(pts, j === 5 ? .0052 : .0032, p => cw(p, j / 5), 5); }
+  for (const s of [q0, TAU - q0]) { const pts = []; for (let j = 0; j <= 5; j++) pts.push(ringAt(j, s)); tube(pts, .004, [[iUp, 1]], 5); }
+  mat('B', 'Pearl'); for (let i = 2; i < N; i += 4) { const p = ringAt(4, qa(i)); lobe([p[0], p[1] + .006, p[2]], .0075, .0075, .0075, cw(p, .8), 6, 4); } lobe([0, 1.45, .078], .013, .015, .009, [[iUp, 1]], 8, 5);
+  // --- tier C: a gold flower crown over the fringe, phoenix wings at the sides
+  mat('C', 'Gold'); { const c = [0, 1.885, .06], band = []; for (let i = 0; i <= 20; i++) { const q = (i / 20 - .5) * 2.5; band.push([Math.sin(q) * .178, 1.862 - .004 * Math.cos(q), Math.cos(q) * .165 - .05]); } tube(band, .006, HW, 6);
+    for (let i = -2; i <= 2; i++) { const q = i * .3; petal([Math.sin(q) * .178, 1.862, Math.cos(q) * .165 - .046], i * .22, .085 - Math.abs(i) * .015, .02, .03, HW); }
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) petal([s * .172, 1.85 + k * .006, -.02 - k * .014], s * (.55 + k * .3), .1 - k * .014, .015, .05, HW); }
+  mat('C', 'Jade'); lobe([0, 1.888, .128], .012, .018, .009, HW, 9, 6); for (const s of [-1, 1]) lobe([s * .055, 1.88, .118], .008, .012, .007, HW, 7, 5);
+  for (const k in T) { const st = ex.idx.length; for (const t of T[k]) ex.idx.push(t); ex.mats.push({ name: k, start: st, count: T[k].length, deco: DECO[k.split('_')[2].toLowerCase()] }); }
+}
+function decoOff(n) { const m = /^Hanfu_Deco([ABC])_/.exec(n); return m ? decoLv < DECO_LV[m[1]] || !!(m[1] === 'C' && STY.cur === 'updo') : null; }
 function buildExtras(md) {
   const t0 = now(), nTex = CH.glTex.length;
   const ex = extrasGeom(md), g = md.gc;
@@ -745,7 +791,7 @@ function buildExtras(md) {
     const o = nv0 + v; pos.set(ex.rest[v], o * 3); uv[o * 2] = ex.uv[v][0]; uv[o * 2 + 1] = ex.uv[v][1];
     const ws = ex.w[v]; let s = 0; for (const [, w] of ws) s += w;
     ws.forEach(([b, w], k) => { biA[o * 4 + k] = b; bwA[o * 4 + k] = w / (s || 1); });
-    vs.push({ vi: o, rx: ex.rest[v][0] * F, ry: ex.rest[v][1], rz: ex.rest[v][2] * F });
+    if (v < ex.decoFrom) vs.push({ vi: o, rx: ex.rest[v][0] * F, ry: ex.rest[v][1], rz: ex.rest[v][2] * F });
   }
   const acc = new Float32Array(n * 3);
   for (let t = 0; t < ex.idx.length; t += 3) { const a = ex.idx[t], b = ex.idx[t + 1], c = ex.idx[t + 2], nn = hfCr(hfSub(ex.rest[b], ex.rest[a]), hfSub(ex.rest[c], ex.rest[a])); for (const q of [a, b, c]) { acc[q * 3] += nn[0]; acc[q * 3 + 1] += nn[1]; acc[q * 3 + 2] += nn[2]; } }
@@ -753,7 +799,7 @@ function buildExtras(md) {
   const idx = new Uint32Array(md.idx.length + ex.idx.length); idx.set(md.idx); const base = md.idx.length;
   for (let i = 0; i < ex.idx.length; i++) idx[base + i] = ex.idx[i] + nv0;
   const hm = ex.hairM;
-  for (const m of ex.mats) md.materials.push(m.pin ? { name: m.name, nameE: '', unlit: false, diffuse: [1, .80, .40, 1], tex: -1, count: m.count, start: base + m.start, flag: 1 | 0x10, edgeSize: .6, edgeColor: [.35, .24, .10, 1] }
+  for (const m of ex.mats) md.materials.push(m.deco ? { name: m.name, nameE: '', unlit: false, diffuse: m.deco.slice(), tex: -1, count: m.count, start: base + m.start, flag: 1 | 0x10, edgeSize: .5, edgeColor: [.30, .20, .22, 1] } : m.pin ? { name: m.name, nameE: '', unlit: false, diffuse: [1, .80, .40, 1], tex: -1, count: m.count, start: base + m.start, flag: 1 | 0x10, edgeSize: .6, edgeColor: [.35, .24, .10, 1] }
     : { name: m.name, nameE: '', unlit: hm.unlit, diffuse: (hm.diffuse || [1, 1, 1, 1]).slice(), tex: hm.tex, count: m.count, start: base + m.start, flag: 1 | 0x10, edgeSize: 1, edgeColor: [.22, .16, .28, 1] });
   const y0 = md.y0, y1 = md.y1, nm = md.name;
   Object.assign(md, { nv, pos, nrm, uv, bi: biA, bw: bwA, idx, edgeV: ev });
@@ -787,6 +833,18 @@ function* styleJob(dna) {
   }
   setStyle(want);
 }
+// the jewellery is part of everyone's look: built once the model is there (title, or a quiet moment in play), re-tiered with the realm
+let decoT = null;
+function decoTick() {
+  try {
+    if (!hasCH() || !CH.md || !CH.mats || !CH.md.gc || !texReady() || !gate()) return;
+    if (!STY.built && !STY.err && !Q.running) { const st = XX.state; if (st === 'title' || st === 'menu' || (st === 'play' && !(XX.enemySys && XX.enemySys.inCombat))) { try { buildExtras(CH.md); setStyle(STY.cur); } catch (e) { STY.err = true; logE('extras', e); } } }
+    let r = 0; try { const a = XX.realm && XX.realm.state && XX.realm.state(); r = a && a.i ? a.i.r | 0 : 0; } catch (e) { r = 0; }
+    const lv = r >= 6 ? 2 : r >= 5 ? 1 : 0; if (decoFix === null && lv !== decoLv) { decoLv = lv; refreshSkip(); }
+  } catch (e) { logE('decoTick', e); clearInterval(decoT); }
+}
+if (XX.game) decoT = setInterval(decoTick, 700);
+XX.heroDeco = { get lv() { return decoLv; }, set(v) { decoFix = v === null ? null : v | 0; decoLv = v | 0; refreshSkip(); }, sty: STY };
 function setStyle(s) { if (STY.cur !== s) { STY.cur = s; Q.applied.sculpt = null; } refreshSkip(); }
 XX.on('state', st => { try { if (STY.defer && (st === 'title' || st === 'menu')) { STY.defer = false; Q.applied.style = null; if (gate()) schedule(); } } catch (e) { logE('defer', e); } });
 
@@ -799,6 +857,7 @@ function partOff(m) {
   const d = PARTS.dna, n = m.name || '';
   if (/^HairExtra_/i.test(n)) return EXN[STY.cur] !== n;      // only the chosen hair style is drawn
   if (n === PIN) return STY.cur !== 'updo';
+  { const o = decoOff(n); if (o !== null) return o; }
   if (!d) return false;
   return (!d.pGauze && /^Hanfu_OuterGauze/i.test(n)) || (!d.pBelt && /^Hanfu_Belt/i.test(n)) || (!d.pSleeve && /^Hanfu_Sleeve/i.test(n));
 }
