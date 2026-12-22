@@ -21,17 +21,22 @@ const DEF = {
                         // GPUs (1 texelFetch vs 4 hash12) — flip with XX.atmo.set({seaTex:true}) to A/B on hardware.
   wisps: 1.0,           // mid-height drifting mist banks, 0..1.5
   wispY: 22,            // metres above the cloud top
-  post: true,           // whole post chain
+  post: true,           // whole post chain (36-post.js; docs/modules/post.md)
   bloom: .5,            // bloom strength (0 = off)
-  bloomThresh: .80,     // bright-pass threshold (display space)
-  contact: .82,         // screen-space ambient occlusion, high / ultra (0 disables)
+  bloomThresh: 1.0,     // display-space level (after exposure) from which light glows
+  contact: 1,           // ambient-occlusion strength, med+ (0 disables AO, bounce and contact shadows)
+  aoRadius: 2,          // metres
+  contactShadow: 1,     // short screen-space shadows toward the light, high+ (0/1)
+  bounce: 1,            // one-bounce colour bleeding inside the occlusion, high+ (0/1)
   grade: 1,             // colour-grade amount 0..1
-  sat: 1.06,            // extra saturation multiplier
-  exposure: 1.04,
-  film: true,           // ACES approximation, with float scene targets when supported
-  dof: 1,               // 0 off / 1 subtle / 2 portrait
-  vignette: .32,
-  shafts: .68,           // sun glow / light shafts strength (high+ quality only)
+  sat: 1.02,            // extra saturation multiplier
+  exposure: 1,
+  adapt: 1,             // eye adaptation amount 0..1
+  film: true,           // filmic tone curve, with float scene targets when supported
+  aa: 1, sharpen: .2,   // edge anti-aliasing / contrast-adaptive sharpening (sharpening is left to RCAS while FSR upscales)
+  dof: 1,               // 0 off / 1 natural (close-ups and dialogs only) / 2 portrait
+  vignette: .16,
+  shafts: .68,          // sun shafts strength (high+ quality only)
   shockwave: true,       // screen-space shockwave refraction & chromatic aberration
   petals: 1, motes: 1, birds: 1, leaves: 1, fallMist: 1,   // ambient life densities 0..2
   cloud: .44,           // sky cloud cover (S.cloud)
@@ -176,7 +181,7 @@ function applyCfg() {
 }
 
 // ------------------------------------------------------------------ GL resources
-const G = { ok: false, sea: null, spr: null, post: null };
+const G = { ok: false, sea: null, spr: null };
 const FSVS = `layout(location=0) in vec2 aP;out vec2 vNdc;void main(){vNdc=aP;gl_Position=vec4(aP,1.,1.);}`;
 const LIN = `float xaLin(float d){return 2.*.08*5000./(5000.08-(d*2.-1.)*4999.92);}`;
 
@@ -356,199 +361,8 @@ void main(){float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r;if(gl_FragCo
   if(a<.004)discard;o=vec4(fog(min(vC.rgb,vec3(1.02)),vW)*a,a);}
 }`;
 
-// ---- post chain
-const P_BRIGHT = `in vec2 vNdc;out vec4 o;uniform sampler2D xaTex;uniform vec4 xaP;   // texel xy, threshold, quality
-// RGBA16F keeps NaN/Inf from a bad fragment; bloom would smear it into a black block.
-vec3 xaSan(vec3 c){if(any(isnan(c))||any(isinf(c)))return vec3(0.);return clamp(c,vec3(0.),vec3(32.));}
-vec3 xaBright(vec3 c){
- c=xaSan(c);float l=max(c.r,max(c.g,c.b));
- return c*smoothstep(xaP.z-.12,xaP.z+.22,l);
-}
-vec3 xaTap(vec2 uv){return xaBright(texture(xaTex,uv).rgb);}
-void main(){vec2 uv=vNdc*.5+.5;vec2 d=xaP.xy;
- // Extract before downsampling to retain small emissive details. Normalised
- // 13-tap tent overlaps neighbouring 4x4 footprints during camera motion.
- if(xaP.w>=2.){
-  vec2 x=vec2(d.x*2.,0.),y=vec2(0.,d.y*2.);
-  vec3 c=xaTap(uv)*.125;
-  c+=(xaTap(uv+x)+xaTap(uv-x)+xaTap(uv+y)+xaTap(uv-y))*.0625;
-  c+=(xaTap(uv+x+y)+xaTap(uv-x+y)+xaTap(uv+x-y)+xaTap(uv-x-y))*.03125;
-  c+=(xaTap(uv+d)+xaTap(uv-d)+xaTap(uv+vec2(d.x,-d.y))+xaTap(uv+vec2(-d.x,d.y)))*.125;
-  o=vec4(c,1.);return;
- }
- vec3 c=(texture(xaTex,uv+d*vec2(-1,-1)).rgb+texture(xaTex,uv+d*vec2(1,-1)).rgb+texture(xaTex,uv+d*vec2(-1,1)).rgb+texture(xaTex,uv+d*vec2(1,1)).rgb)*.25;
- o=vec4(xaBright(c),1.);}`;
-const P_BLUR = `in vec2 vNdc;out vec4 o;uniform sampler2D xaTex;uniform vec4 xaP;   // step xy
-void main(){vec2 uv=vNdc*.5+.5;vec2 d=xaP.xy;
- vec3 c=texture(xaTex,uv).rgb*.227027+(texture(xaTex,uv+d*1.384615).rgb+texture(xaTex,uv-d*1.384615).rgb)*.316216
-  +(texture(xaTex,uv+d*3.230769).rgb+texture(xaTex,uv-d*3.230769).rgb)*.070270;o=vec4(c,1.);}`;
-const P_SHAFT = `in vec2 vNdc;out vec4 o;uniform highp sampler2D uSceneD;uniform vec4 xaP;uniform vec3 xaCol;   // sun uv xy, aspect, strength
-void main(){vec2 uv=vNdc*.5+.5;vec2 dv=xaP.xy-uv;float j=hash12(gl_FragCoord.xy);
- float acc=0.,wsum=0.;for(int i=0;i<14;i++){float f=(float(i)+j)/14.;vec2 q=uv+dv*f*.92;float w=1.-f*.55;
-  float inb=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);
-  acc+=step(.99999,texture(uSceneD,clamp(q,vec2(.001),vec2(.999))).r)*w*mix(.6,1.,inb);wsum+=w;}
- acc/=wsum;vec2 dd=dv*vec2(xaP.z,1.);float r=length(dd);
- float fall=exp(-r*2.1)*.85+exp(-r*9.)*.6;
- o=vec4(xaCol*acc*fall*xaP.w,1.);}`;
-const P_GRADE = `in vec2 vNdc;out vec4 o;uniform sampler2D xaTex;uniform sampler2D xaBA;uniform sampler2D xaBC;uniform sampler2D xaBD;uniform vec4 xaBl;uniform vec4 xaP;uniform vec4 xaQ;   // xaP: grade, sat, exposure, vignette  xaQ: night, warm, aspect, -
-// Opaque resolve precedes water and translucent FX. Compare against the finished
-// colour to suppress seabed shadows on reflections and preserve spell highlights.
-uniform highp sampler2D xaDepth;
-uniform sampler2D xaOpaque;
-uniform vec2 xaContact;
-float xaZ(vec2 uv){
- float d=textureLod(xaDepth,uv,0.).r;
- return .08/(1.-d*(1.-.08/5000.)); // engine perspective near/far
-}
-// Opposing horizons cancel on slopes. Reject large depth jumps at silhouettes.
-float xaSlope(vec2 uv,float z,float span){
- if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))return 0.;
- float dz=z-xaZ(uv);
- return dz*inversesqrt(span*span+dz*dz)*(1.-smoothstep(.22,.72,abs(dz)));
-}
-float xaCavity(vec2 uv,vec3 src){
- float z=xaZ(uv);
- if(z>46.)return 0.;
- vec2 size=vec2(textureSize(xaDepth,0));
- float metre=1.10862*z/size.y; // 2 tan(58 degrees / 2)
- float radius=clamp(.32/metre,2.,32.);
- float occ=0.;
- vec2 axis=vec2(.92388,.38268);
- for(int i=0;i<4;i++){
-  vec2 px=round(axis*radius*(.72+.28*hash12(gl_FragCoord.xy)));
-  float span=length(px)*metre;
-  vec2 du=px/size;
-  float h=xaSlope(uv+du,z,span)+xaSlope(uv-du,z,span);
-  if(xaContact.y>.5){
-   vec2 nearPx=round(axis*max(radius*.32,1.));
-   float r=length(nearPx)*metre;
-   vec2 dv=nearPx/size;
-   h=mix(h,xaSlope(uv+dv,z,r)+xaSlope(uv-dv,z,r),.55);
-  }
-  occ+=max(h-.055,0.);
-  axis=mat2(.707107,.707107,-.707107,.707107)*axis;
- }
- float changed=length(src-textureLod(xaOpaque,uv,0.).rgb);
- return min(.32,occ*.125)*xaContact.x*(1.-smoothstep(20.,46.,z))*
-        (1.-smoothstep(.06,.32,changed))*(1.-smoothstep(.67,1.,max(src.r,max(src.g,src.b))));
-}
-// The palette is display-referred. Approximate linear light before the
-// Narkowicz ACES fit, then re-encode for the SDR canvas and FSR.
-// NaN/Inf guard (RGBA16F keeps them; bloom would smear a single bad fragment into a black block)
-vec3 xaSan(vec3 c){if(any(isnan(c))||any(isinf(c)))return vec3(0.);return clamp(c,vec3(0.),vec3(32.));}
-uniform vec4 xaLens; // focus distance, radius in pixels, film, quality
-uniform vec4 xaWave[4]; // xy screen UV, z radius, w strength
-uniform vec4 xaFxFlash; // rgb colour, a strength
-uniform vec4 xaMood;    // rgb tint multiplier, a blend 0..0.75
-vec3 xaFilm(vec3 rgb){
- vec3 x=clamp(rgb,0.,16.);x=x*x*.74;
- vec3 c=sqrt(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.));
- // [fix] ACES crushes display-referred shade/night and bleaches blues: lift the toe a little and restore saturation
- c=pow(c,vec3(.93));
- return mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.12);
-}
-vec3 xaFocus(vec2 uv,vec3 src){
- float z=xaZ(uv),focus=xaLens.x;
- // A generous sharp zone around the avatar. Fade nearer than the focus
- // plane only for distant foreground objects along the sides of the view.
- float coc=smoothstep(.23,.97,abs(z-focus)/max(z,focus));
- if(z<focus)coc*=.48*smoothstep(.12,.38,length(uv-.5));
- float r=xaLens.y*coc;
- if(r<.45)return src;
- vec2 px=r/vec2(textureSize(xaTex,0));
- vec3 sum=src;float total=1.;
- int n=xaLens.w>2.5?12:6;
- vec2 dir=vec2(.92388,.38268);
- for(int i=0;i<12;i++){
-  if(i>=n)break;
-  vec2 q=uv+px*dir*sqrt((float(i)+.5)/float(n));
-  float sampleZ=xaZ(q);
-  float w=1.-smoothstep(.08,.34,abs(sampleZ-z)/max(z,sampleZ));
-  vec3 tap=xaSan(textureLod(xaTex,q,0.).rgb);
-  w*=1.+.4*smoothstep(.75,1.35,max(max(tap.r,tap.g),tap.b));
-  sum+=w*tap;total+=w;
-  dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
- }
- return mix(src,sum/total,smoothstep(.45,1.25,r));
-}
-void main(){vec2 uv=vNdc*.5+.5;
- vec2 wOff=vec2(0.);float ca=0.;
- for(int i=0;i<4;i++){
-  vec4 wv=xaWave[i];if(wv.w<=.001)continue;
-  vec2 d=(uv-wv.xy)*vec2(xaQ.z,1.);float dist=length(d);
-  float ring=exp(-pow((dist-wv.z)/max(.045,wv.z*.32),2.));
-  vec2 dir=d/max(dist,1e-4);
-  wOff-=dir*ring*wv.w*.035;
-  ca+=ring*wv.w*.012;
- }
- vec2 duv=clamp(uv+wOff,vec2(.001),vec2(.999));
- vec3 src;
- if(ca>.0005){
-  vec2 coff=wOff*.35;
-  src=vec3(
-   xaSan(texture(xaTex,clamp(duv+coff,vec2(.001),vec2(.999))).rgb).r,
-   xaSan(texture(xaTex,duv).rgb).g,
-   xaSan(texture(xaTex,clamp(duv-coff,vec2(.001),vec2(.999))).rgb).b
-  );
- }else src=xaSan(texture(xaTex,duv).rgb);
- vec3 c=src;
- if(xaLens.y>0.)c=xaFocus(duv,src);
- c*=xaP.z;
- if(xaContact.x>0.)c*=1.-vec3(1.,.94,.84)*xaCavity(duv,src);
- if(xaLens.z>.5){
-  if(xaBl.w>.5){
-   vec3 glow=texture(xaBA,duv).rgb*xaBl.x;
-   if(xaBl.y>0.)glow+=texture(xaBC,duv).rgb*xaBl.y;
-   if(xaBl.z>0.)glow+=texture(xaBD,duv).rgb*xaBl.z;
-   c+=glow*.72;
-  }
-  c=xaFilm(c);
- }
- float l=dot(c,vec3(.2126,.7152,.0722));
- // gentle filmic S-curve: soft toe, soft shoulder
- vec3 f=c*c*(3.-2.*c);vec3 g=mix(c,f,.22);
- // split tone: teal lifted shadows, warm highlights
- float sh=pow(1.-clamp(l,0.,1.),3.);
- g+=mix(vec3(.010,.040,.048),vec3(.012,.022,.050),xaQ.x)*sh;
- g*=mix(vec3(1.),mix(vec3(1.045,1.008,.94),vec3(.97,1.0,1.05),xaQ.x),smoothstep(.45,1.,l));
- float l2=dot(g,vec3(.2126,.7152,.0722));g=mix(vec3(l2),g,xaP.y);
- c=mix(c,g,xaP.x);
- if(xaMood.a>.001)c=mix(c,c*xaMood.rgb,xaMood.a);
- vec2 q=vNdc*vec2(mix(1.,xaQ.z,.35),1.);float v=dot(q,q);
- c*=1.-xaP.w*smoothstep(.35,1.9,v)*.85;
- c+=(hash12(gl_FragCoord.xy)-.5)*.006;
- // [perf] bloom screen-blend folded in (was 1-3 full-canvas ONE_MINUS_DST_COLOR,ONE passes): same math, c+b(1-c) on [0,1]
- c=clamp(c,0.,1.);
- if(xaLens.z<.5&&xaBl.w>.5){vec3 b=min(texture(xaBA,duv).rgb*xaBl.x,vec3(1.));c+=b*(1.-c);
-  if(xaBl.y>0.){b=min(texture(xaBC,duv).rgb*xaBl.y,vec3(1.));c+=b*(1.-c);}
-  if(xaBl.z>0.){b=min(texture(xaBD,duv).rgb*xaBl.z,vec3(1.));c+=b*(1.-c);}}
- if(xaFxFlash.a>.001)c=clamp(c+xaFxFlash.rgb*xaFxFlash.a,0.,1.);
- o=vec4(c,1.);}`;
-const P_ADD = `in vec2 vNdc;out vec4 o;uniform sampler2D xaTex;uniform vec4 xaP;uniform vec3 xaCol;
-void main(){vec3 c=texture(xaTex,vNdc*.5+.5).rgb*xaCol*xaP.x;o=vec4(c,1.);}`;
-
+// (post-processing: src/xx/36-post.js)
 function mkProg(vs, fs, name) { try { return program(vs, fs, name); } catch (e) { XX.logErr('atmo ' + name, e); return null; } }
-const RT = { w: 0, h: 0, a: null, b: null, c: null, d: null };
-function mkRT(w, h) {
-  const tex = XX.makeTex(w, h, SF.hdr?gl.RGBA16F:gl.RGBA8, gl.RGBA, SF.hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE, null, gl.LINEAR);
-  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  const ok = !!tex && !!fb && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-  return { tex, fb, w, h, ok };
-}
-function delRT(r) { if (r) { gl.deleteFramebuffer(r.fb); gl.deleteTexture(r.tex); } }
-function ensureRT(w, h) {
-  if (RT.w === w && RT.h === h && RT.hdr === SF.hdr && RT.a) return RT.ok;
-  delRT(RT.a); delRT(RT.b); delRT(RT.c); delRT(RT.d);
-  const w4 = Math.max(8, w >> 2), h4 = Math.max(8, h >> 2), w8 = Math.max(4, w >> 3), h8 = Math.max(4, h >> 3);
-  RT.a = mkRT(w4, h4); RT.b = mkRT(w4, h4); RT.c = mkRT(w8, h8); RT.d = mkRT(w8, h8);
-  RT.w = w; RT.h = h; RT.hdr = SF.hdr;
-  RT.ok = RT.a.ok && RT.b.ok && RT.c.ok && RT.d.ok;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  if (!RT.ok && SF.hdr) SF.failedHDR = true;
-  return RT.ok;
-}
-
 // 256x256 RGBA8 lattice: texel (i,j) = values at corners (i,j), (i+1,j), (i,j+1), (i+1,j+1), wrapping at 256
 function makeNoiseTex() {
   const N = 256, v = new Float32Array(N * N), d = new Uint8Array(N * N * 4);
@@ -569,31 +383,12 @@ function makeNoiseTex() {
 const SEEDS = { petal: 320, mote: 150, bird: 27, mist: 44 };
 const SPR = { vao: {}, n: {} };
 const FLOCK = new Float32Array(16), FALLS = new Float32Array(16);
-// [fix] the governor (AQ.lvl 2 drops a tier) must not delete/recreate the MSAA RGBA16F targets on every crossing:
-// a quality-name change applies at once, a governor-driven flip only after it has held for a few seconds.
-const HQ = { v: true, t: 0, q: '' };
-function hdrTierOk() {
-  const raw = A.quality() >= 2, now = performance.now(), q = typeof qName === 'string' ? qName : '';
-  if (q !== HQ.q) { HQ.q = q; HQ.v = raw; HQ.t = now; return raw; }
-  if (raw === HQ.v) { HQ.t = now; return raw; }
-  if (now - HQ.t > (raw ? 3000 : 4000)) { HQ.v = raw; HQ.t = now; }
-  return HQ.v;
-}
-A.wantHDR = () => G.ok && !!G.post && cfg.enabled && cfg.post && cfg.film && hdrTierOk();
-A.isHDR = () => !!SF.hdr;
 function initGL() {
   G.seaA = G.sea = mkProg(FSVS, SEA_FS.replace('@XAVN@', XAVN_ALU), 'xaSea');
   try { G.nz = makeNoiseTex(); } catch (e) { G.nz = null; XX.logErr('atmo noise tex', e); }
   G.seaT = G.nz ? mkProg(FSVS, SEA_FS.replace('@XAVN@', XAVN_TEX), 'xaSeaT') : null;
   if (G.seaT) { gl.useProgram(G.seaT); gl.uniform1i(G.seaT.u('xaNz'), 7); }
   G.spr = mkProg(SPR_VS, SPR_FS, 'xaSpr');
-  const pb = mkProg(FSVS, P_BRIGHT, 'xaBright'), pl = mkProg(FSVS, P_BLUR, 'xaBlur'), ps = mkProg(FSVS, P_SHAFT, 'xaShaft'),
-    pg = mkProg(FSVS, P_GRADE, 'xaGrade'), pa = mkProg(FSVS, P_ADD, 'xaAdd');
-  if (pb && pl && pg && pa) G.post = { bright: pb, blur: pl, shaft: ps, grade: pg, add: pa };
-  for (const p of [pb, pl, pg, pa]) if (p) { gl.useProgram(p); gl.uniform1i(p.u('xaTex'), 7); }
-  // bloom levels for the folded composite in the grade pass: units 8/9/10 are borrowed for that one draw and re-bound
-  // to the engine's SF.ct / SF.dt / RFL.ct right after it (see atmoPost)
-  if (pg) { gl.useProgram(pg); gl.uniform1i(pg.u('xaDepth'), 14); gl.uniform1i(pg.u('xaOpaque'), 15); gl.uniform1i(pg.u('xaBA'), 8); gl.uniform1i(pg.u('xaBC'), 9); gl.uniform1i(pg.u('xaBD'), 10); }
   if (G.spr) {
     const r = XX.rng(20260711);
     for (const k in SEEDS) {
@@ -723,157 +518,7 @@ XX.drawFxLate.push(function atmoSky(dt) {
   }
 });
 
-// ------------------------------------------------------------------ post
-const SUNUV = [0, 0, 0];
-function sunScreen() {
-  const c = S.cam.pos, d = L.sunDir, x = c[0] + d[0] * 1000, y = c[1] + d[1] * 1000, z = c[2] + d[2] * 1000;
-  const w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
-  if (w <= 1e-3) { SUNUV[2] = 0; return SUNUV; }
-  const nx = (VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / w, ny = (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / w;
-  SUNUV[0] = nx * .5 + .5; SUNUV[1] = ny * .5 + .5;
-  SUNUV[2] = (1 - sst(1.0, 1.7, Math.abs(nx))) * (1 - sst(1.0, 1.6, Math.abs(ny)));
-  return SUNUV;
-}
-function pass(rt, prog, tex, x, y, z, w) {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, rt ? rt.fb : null);
-  gl.useProgram(prog); XX.bindTex(tex);
-  gl.uniform4f(prog.u('xaP'), x, y, z, w);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-}
-const WAVES = [], WAVE_ARR = new Float32Array(16);
-let FLASH = { r: 1, g: 1, b: 1, str: 0, t: 0, dur: 0 };
-let MOOD = { r: 1, g: 1, b: 1, str: 0, t: 0, dur: 0 };
-function projUV(pos) {
-  if (!pos || typeof VP === 'undefined') return [.5, .5, 1];
-  const x = +pos.x || 0, y = +pos.y || 0, z = +pos.z || 0;
-  const w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
-  if (w <= 1e-3) return [.5, .5, 0];
-  const nx = (VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / w;
-  const ny = (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / w;
-  return [clamp(nx * .5 + .5, -.2, 1.2), clamp(ny * .5 + .5, -.2, 1.2), 1];
-}
-A.shockwave = function (pos, radius, strength, dur) {
-  if (!cfg.shockwave) return false;
-  const q = A.quality(); if (q <= 0) return false;
-  const maxW = q === 1 ? 1 : q === 2 ? 2 : 4;
-  while (WAVES.length >= maxW) WAVES.shift();
-  const uv = projUV(pos);
-  if (!uv[2]) return false;
-  WAVES.push({ u: uv[0], v: uv[1], rMax: clamp(+radius || .25, .06, .95), str: clamp(+strength || .6, .05, 1.5), t0: XX.time || time || 0, dur: Math.max(.12, +dur || .45) });
-  return true;
-};
-A.flash = function (rgb, strength, dur) {
-  const c = rgb || [1, .95, .85];
-  FLASH = { r: c[0], g: c[1], b: c[2], str: clamp(+strength || .25, 0, .9), t0: XX.time || time || 0, dur: Math.max(.08, +dur || .32) };
-};
-A.skyMood = function (rgb, strength, dur) {
-  const c = rgb || [.42, .44, .68];
-  MOOD = { r: c[0], g: c[1], b: c[2], str: clamp(+strength || .45, 0, .75), t0: XX.time || time || 0, dur: Math.max(.3, +dur || 4) };
-};
-A.fxPostState = () => ({ waves: WAVES.length, flash: FLASH.str, mood: MOOD.str });
-
-const ONE3 = [1, 1, 1];
-XX.post.push(function atmoPost(w, h) {
-  const PP = G.post; if (!G.ok || !PP || !cfg.post || !cfg.enabled) return;
-  const q = A.quality();
-  const scr = SF.hdr ? SF.color : XX.grabScreen(); if (!scr) return;
-  const buffersOK = ensureRT(w, h);
-  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
-  gl.bindVertexArray(fsVAO);
-  const bloom = buffersOK && cfg.bloom > .01;
-  let shaft = 0;
-  if (bloom) {
-    const a = RT.a, b = RT.b, c = RT.c, d = RT.d;
-    gl.viewport(0, 0, a.w, a.h);
-    pass(a, PP.bright, scr, 1 / w, 1 / h, cfg.bloomThresh - .06 * (A.night || 0), q);
-    pass(b, PP.blur, a.tex, 1 / a.w, 0, 0, 0);
-    pass(a, PP.blur, b.tex, 0, 1 / a.h, 0, 0);
-    if (q >= 1) {
-      gl.viewport(0, 0, c.w, c.h);
-      pass(d, PP.blur, a.tex, 1.2 / c.w, 0, 0, 0);
-      pass(c, PP.blur, d.tex, 0, 1.2 / c.h, 0, 0);
-      pass(d, PP.blur, c.tex, 2.2 / c.w, 0, 0, 0);
-      pass(c, PP.blur, d.tex, 0, 2.2 / c.h, 0, 0);
-    }
-    // sun glow / light shafts from sky visibility toward the sun (scene depth on unit 9)
-    if (q >= 2 && PP.shaft && cfg.shafts > .01 && (A.night || 0) < .5) {
-      const s = sunScreen(), k = s[2] * (1 - clamp(wx.cover*1.5 + wx.haze*.32,0,.88)) * cfg.shafts * (1 - (A.night || 0) * 2) * sst(-.04, .1, L.sunDir[1]);
-      if (k > .01) {
-        gl.viewport(0, 0, b.w, b.h);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.useProgram(PP.shaft); setCommon(PP.shaft);
-        gl.uniform4f(PP.shaft.u('xaP'), s[0], s[1], w / h, k);
-        gl.uniform3fv(PP.shaft.u('xaCol'), PAL.horSun);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.viewport(0, 0, d.w, d.h);
-        pass(d, PP.blur, b.tex, 1 / d.w, 1 / d.h, 0, 0);
-        shaft = 1;
-      }
-    }
-  }
-  // grade onto the canvas
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
-  gl.useProgram(PP.grade); XX.bindTex(scr);
-  gl.uniform4f(PP.grade.u('xaP'), clamp(cfg.grade, 0, 1), cfg.sat * PAL.sat, cfg.exposure, cfg.vignette);
-  gl.uniform4f(PP.grade.u('xaQ'), A.night || 0, 0, w / h, 0);
-  // screen-space shockwave, flash, sky mood uniforms
-  const nowFx = XX.time || time || 0;
-  WAVE_ARR.fill(0);
-  if (cfg.shockwave && q > 0) {
-    let wi = 0;
-    for (let i = WAVES.length - 1; i >= 0; i--) {
-      const wv = WAVES[i], k = (nowFx - wv.t0) / wv.dur;
-      if (k >= 1 || k < 0) { WAVES.splice(i, 1); continue; }
-      if (wi < 4) {
-        const e = 1 - Math.pow(1 - k, 2.2), fade = Math.pow(1 - k, 1.5);
-        WAVE_ARR[wi * 4] = wv.u; WAVE_ARR[wi * 4 + 1] = wv.v; WAVE_ARR[wi * 4 + 2] = Math.max(.02, wv.rMax * e); WAVE_ARR[wi * 4 + 3] = wv.str * fade;
-        wi++;
-      }
-    }
-  } else WAVES.length = 0;
-  const uw = PP.grade.u('xaWave[0]'); if (uw) gl.uniform4fv(uw, WAVE_ARR);
-  let flA = 0; if (FLASH.str > 0 && FLASH.dur > 0) { const fk = (nowFx - FLASH.t0) / FLASH.dur; if (fk >= 1 || fk < 0) FLASH.str = 0; else flA = FLASH.str * Math.pow(1 - fk, 2); }
-  const uf = PP.grade.u('xaFxFlash'); if (uf) gl.uniform4f(uf, FLASH.r, FLASH.g, FLASH.b, flA);
-  let mdA = 0; if (MOOD.str > 0 && MOOD.dur > 0) { const mk = (nowFx - MOOD.t0) / MOOD.dur; if (mk >= 1 || mk < 0) MOOD.str = 0; else { const fin = Math.min(1, mk / .18), fout = mk > .75 ? (1 - mk) / .25 : 1; mdA = MOOD.str * fin * Math.max(0, fout); } }
-  const um = PP.grade.u('xaMood'); if (um) gl.uniform4f(um, MOOD.r, MOOD.g, MOOD.b, mdA);
-  // 14/15 are per-draw model units. Model draws explicitly bind both next frame.
-  const dof = q>=2 ? clamp(cfg.dof,0,2) : 0;
-  const player=S.player,cam=S.cam.pos;
-  const focus=Math.hypot(cam[0]-player.x,cam[1]-player.y-eyeH(),cam[2]-player.z);
-  gl.uniform4f(PP.grade.u('xaLens'),Math.max(.5,focus),Math.min(8,h/1080*(dof>1?5.6:2.2*dof)),cfg.film&&(q>=2||SF.hdr)?1:0,q);
-  const depth = q>=2 && SF.dt && SF.ct;
-  const contact = depth && cfg.contact > 0;
-  gl.uniform2f(PP.grade.u('xaContact'), contact ? clamp(cfg.contact, 0, 1) : 0, q === 3 ? 1 : 0);
-  if (depth) { XX.bindTex(SF.dt, 14); XX.bindTex(SF.ct, 15); }
-  // [perf] fold the bloom screen-blend into this pass when the engine's unit 8-10 textures are known (restored below);
-  // otherwise fall back to the separate blended add passes
-  let fold = false;
-  try { fold = bloom && typeof SF === 'object' && !!SF && !!SF.ct && !!SF.dt && typeof RFL === 'object' && !!RFL; } catch (e) { fold = false; }
-  if (fold) {
-    XX.bindTex(RT.a.tex, 8);
-    if (q >= 1) XX.bindTex(RT.c.tex, 9);
-    if (shaft) XX.bindTex(RT.d.tex, 10);
-    gl.uniform4f(PP.grade.u('xaBl'), cfg.bloom * (q >= 1 ? .42 : .7), q >= 1 ? cfg.bloom * .5 : 0, shaft ? .55 : 0, 1);
-  } else gl.uniform4f(PP.grade.u('xaBl'), 0, 0, 0, 0);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  SF.presented=true;
-  if (depth) { XX.bindTex(null, 14); XX.bindTex(null, 15); }
-  if (fold) {
-    XX.bindTex(SF.ct, 8);
-    if (q >= 1) XX.bindTex(SF.dt, 9);
-    if (shaft) XX.bindTex(RFL.ct || null, 10);
-  }
-  if (bloom && !fold) {
-    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE_MINUS_DST_COLOR, gl.ONE, gl.ZERO, gl.ONE);   // screen blend: glows never clip
-    const add = PP.add; gl.useProgram(add);
-    gl.uniform3fv(add.u('xaCol'), ONE3);
-    XX.bindTex(RT.a.tex); gl.uniform4f(add.u('xaP'), cfg.bloom * (q >= 1 ? .42 : .7), 0, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (q >= 1) { XX.bindTex(RT.c.tex); gl.uniform4f(add.u('xaP'), cfg.bloom * .5, 0, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    if (shaft) { XX.bindTex(RT.d.tex); gl.uniform4f(add.u('xaP'), .55, 0, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    gl.disable(gl.BLEND);
-  }
-  if (typeof stats === 'object' && stats) stats.draws += bloom ? (fold ? 8 : 10) : 1;
-  gl.bindVertexArray(null);
-});
+A.wx = wx;   // weather state for 36-post.js (light shafts)
 
 // ------------------------------------------------------------------ boot
 XX.onReady(function atmoInit() {

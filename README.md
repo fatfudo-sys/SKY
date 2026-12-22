@@ -375,7 +375,8 @@ src/xx/05-world-early.js  地形高度函式、地點與分區資料（在引擎
 src/xx/10-core.js         掛鉤、tick/draw 註冊、事件、輸入、存檔、除錯工具
 src/xx/20-data.js         技能等資料表 XX.DB（由 tools/gen-data.mjs 產生，勿手改）
 src/xx/30-world.js        場景佈置、瀑布、植被
-src/xx/35-atmo.js         天空、霧、體積雲、天氣、雲海、後製（HDR／ACES／景深／接觸陰影）、花瓣
+src/xx/35-atmo.js         天空、霧、體積雲、天氣、雲海、花瓣
+src/xx/36-post.js         後製（環境光遮蔽、反彈光、光束、泛光、眼睛適應、景深、底片曲線、調色）
 src/xx/40-arch.js         中式建築（殿、亭、塔、橋、牌樓、石燈）
 src/xx/45-town.js         煙雨鎮的建築、河道、橋、鎮民
 src/xx/46-figures.js      千級天梯競爭者與仙門弟子的程序化人物（網格、臉部貼圖、姿勢、LOD）

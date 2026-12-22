@@ -6998,7 +6998,9 @@ void main(){
   vec3 lobeV=max(-hitMin,hitMax);
   float lobe=max(-(.25-1./16.),min(max(max(lobeV.r,lobeV.g),lobeV.b),0.))*uSharp;
   float rcpL=1./(4.*lobe+1.);
-  fo=vec4(clamp((lobe*(b+d+h+f)+e)*rcpL,0.,1.),1.);}`;
+  /*[XX post] overshoot limited to 12 % of the local range: one-pixel dark joints turned into black dots*/
+  vec3 lo=min(mn4,e),hi=max(mx4,e),ov=(hi-lo)*.12;
+  fo=vec4(clamp((lobe*(b+d+h+f)+e)*rcpL,max(lo-ov,0.),min(hi+ov,1.)),1.);}`;
 let _fsrBF=null,_fsrOwn=false;   // the bindFramebuffer that was in effect when the redirect was installed (restored exactly on unhook)
 function fsrHook(){if(FSR.hooked)return;_fsrOwn=Object.prototype.hasOwnProperty.call(gl,'bindFramebuffer');_fsrBF=gl.bindFramebuffer;
   gl.bindFramebuffer=function(t,f){return _fsrBF.call(gl,t,f===null?FSR.fb:f)};FSR.hooked=true}
