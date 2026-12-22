@@ -958,7 +958,7 @@ function groundGrids() {
   WO.h = XX.makeTex(n, n, gl.R32F, gl.RED, gl.FLOAT, h, gl.NEAREST); WO.m = XX.makeTex(n, n, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, m, gl.LINEAR);
   WO.r = XX.makeTex(RN, RN, gl.RG32F, gl.RG, gl.FLOAT, rt, gl.NEAREST); WO.paint = XX.makeTex(n, n, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pt, gl.LINEAR);
   gl.activeTexture(gl.TEXTURE0 + 18); gl.bindTexture(gl.TEXTURE_2D, WO.paint); gl.activeTexture(gl.TEXTURE0);
-  WO.H = h; WO.M = m; WO.x = OX; WO.y = OY; WO.z = OZ; WO.cy = CYW + 6; WO.ready = true; CCOL = null;
+  WO.H = h; WO.M = m; WO.P = pt; WO.x = OX; WO.y = OY; WO.z = OZ; WO.cy = CYW + 6; WO.ready = true; CCOL = null;
 }
 function initGL() {
   QM.initGL();

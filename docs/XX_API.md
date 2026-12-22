@@ -1308,3 +1308,11 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 ## `XX.solid`
 
 模型表面碰撞，見 `docs/modules/solid.md`。可見的牆、屋頂、橋、船若移動，碰撞來源要同步。
+
+## 草與林下植被（32-undergrowth.js、engine.html 的草段落）
+
+- `XX.under`：`cfg { on, dens, shadow, ms }`、`stats`、`ids`、`add([{ id, x, z, y?, yaw?, s?, tint?, R? }]) → 移除函數`、`near(x, z, r)`、`flush()`。純畫面，沒有碰撞；低畫質關閉。
+- GLSL `PLANT_GLSL`：`plLeaf(alb, tr, N, V, ao, sh, gloss)`、`plTurf(alb, N, V, ao, sh)`，輸出線性色（呼叫端 `sqrt`）。
+- `cutData` 的值 `1e9`＝這一格永遠不長草（被可走的樓板蓋住）。模組依 `XX.solid` 自動標記，換世界時還原。
+- `WO.P`：青州地面塗色圖的 CPU 副本（RGBA8，512²，alpha＝塗色比重）。
+- 說明見 `docs/modules/undergrowth.md`。
