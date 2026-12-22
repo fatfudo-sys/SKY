@@ -308,9 +308,9 @@
           if (k === 4) continue;                         // the way in
           const a = (k + .5) / 9 * TAU, r = R - 3.6, x = Math.sin(a) * r, z = Math.cos(a) * r;
           K.colCircle(x, z, id === 'mu' ? .5 : id === 'shi' ? .9 : id === 'shui' ? .8 : 1, -1, id === 'mu' || id === 'shui' ? 6 : id === 'shi' ? 4 : 5);
-          if (k % 3 === 0) K.light(x * .9, 2.6, z * .9, 11, s.glow, 1, 'lantern', true);
+          if (k % 3 === 0) K.light(x * .9, 2.0, z * .9, 2.2, s.glow.map(v => v * .5 + .4), .42, 'lantern', true);
         }
-        K.light(0, 4, 0, 20, s.glow, .6, 'lantern', true);
+        K.light(0, 1.0, 0, 2.4, s.glow.map(v => v * .5 + .4), .26, 'lantern', true);
       });
       K.endChunk();
     }

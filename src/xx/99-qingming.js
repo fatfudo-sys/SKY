@@ -552,10 +552,10 @@ function buildCaves(g){ISO=true;   // [qzbuild] 洞口岩塊另以岩石材質�
     // 洞口岩塊與內壁暗面
     for(const s of[-1,1]){g.blob(s*(w/2+1.3),F+1.6,c.ur-1.2,1.7,2.4,1.6,rockC(),0,0.3);g.blob(s*(w/2+2.4),F+0.6,c.ur-3,1.3,1.2,1.4,rockC(),0,0.35)}
     g.blob(0,F+ceil+0.9,c.ur-1.6,w/2+1.4,1.2,1.3,rockC(),0,0.25);
-    g.quad([-w/2-0.5,F-0.3,c.L+0.2],[w/2+0.5,F-0.3,c.L+0.2],[w/2+0.5,F+ceil,c.L+0.2],[-w/2-0.5,F+ceil,c.L+0.2],[0.05,0.045,0.04]);
+    const nb=g.n;g.quad([-w/2-0.5,F-0.3,c.L+0.2],[w/2+0.5,F-0.3,c.L+0.2],[w/2+0.5,F+ceil,c.L+0.2],[-w/2-0.5,F+ceil,c.L+0.2],[0.05,0.045,0.04]);mk(g,'cvback',{F,w,ceil,L:c.L},nb);
     if(c.kind===0){ // 天然洞：鐘乳石、石筍、碎石
-      for(let k=0;k<14;k++){const u=R(c.ur,c.L-1),v=R(-w/2+0.6,w/2-0.6);g.cone(v,F+ceil-0.02,u,R(0.12,0.3),-R(0.5,1.4),5,[0.56,0.53,0.48])}
-      for(let k=0;k<8;k++){const u=R(c.ur,c.L-1),v=R(-w/2+0.5,w/2-0.5)*0.9;g.cone(v,F,u,R(0.15,0.35),R(0.4,1.1),5,[0.52,0.49,0.44])}
+      for(let k=0;k<14;k++){const u=R(c.ur,c.L-1),v=R(-w/2+0.6,w/2-0.6);const r=R(0.12,0.3),h=-R(0.5,1.4),n0=g.n;g.cone(v,F+ceil-0.02,u,r,h,5,[0.56,0.53,0.48]);mk(g,'stal',{p:[v,F+ceil-0.02,u],r,h},n0)}
+      for(let k=0;k<8;k++){const u=R(c.ur,c.L-1),v=R(-w/2+0.5,w/2-0.5)*0.9;const r=R(0.15,0.35),h=R(0.4,1.1),n0=g.n;g.cone(v,F,u,r,h,5,[0.52,0.49,0.44]);mk(g,'stal',{p:[v,F,u],r,h},n0)}
       for(let k=0;k<6;k++)g.blob(R(-w/2,w/2),F+0.2,R(-8,c.ur),R(0.4,0.9),R(0.3,0.6),R(0.4,0.9),rockC(),0,0.3);
       if(rnd()<0.6)lantern(g,w/2-0.5,F+1.4,c.ur+1);
     }else{          // 礦坑：木支架、軌道、礦車、油燈
@@ -603,11 +603,11 @@ function buildForest(g){const F=QFOREST,pts=[];let tries=0;
   for(let i=0;i<120;i++){const x=R(F.x0,F.x1),z=R(F.z0,F.z1);if(wet(x,z,4)||roadMask(x,z)>0.02||!occFree(x,z,2))continue;leafTree(g,x,z,R(0.7,1.1))}
   // 林下：蕨叢、苔石、倒木、林中小廟
   for(let i=0;i<900;i++){const x=R(F.x0,F.x1),z=R(F.z0,F.z1);if(wet(x,z,3)||roadMask(x,z)>0.02||OCC.has(occKey(x,z)))continue;const y=heightAt(x,z),r=R(0.6,1.5);
-    g.setT(x,y,z,R(0,6.28));g.blob(0,r*0.25,0,r,r*0.45,r*0.9,vary(pick([[0.22,0.36,0.20],[0.27,0.42,0.22],[0.20,0.31,0.19]]),0.1),0.35,0.35)}
+    g.setT(x,y,z,R(0,6.28));const n0=g.n;g.blob(0,r*0.25,0,r,r*0.45,r*0.9,vary(pick([[0.22,0.36,0.20],[0.27,0.42,0.22],[0.20,0.31,0.19]]),0.1),0.35,0.35);mk(g,'bush',{r,fern:1},n0)}
   for(let i=0;i<40;i++){const x=R(F.x0,F.x1),z=R(F.z0,F.z1);if(wet(x,z,3)||roadMask(x,z)>0.05||!occFree(x,z,2))continue;const y=heightAt(x,z),r=R(0.8,2.2);qRock(g,x,y,z,r,r*.85,()=>{g.setT(x,y,z,0);g.blob(0,r*0.3,0,r,r*0.7,r,vary([0.38,0.44,0.32],0.1),0,0.3)})}
   for(let i=0;i<24;i++){const x=R(F.x0+20,F.x1-20),z=R(F.z0+20,F.z1-20);if(wet(x,z,3)||roadMask(x,z)>0.05||!occFree(x,z,4))continue;const a=R(0,6.28),L=R(8,16),y=heightAt(x,z),rr=R(0.45,0.8);
-    const ex=Math.cos(a)*L/2,ez=Math.sin(a)*L/2;g.setT(0,0,0,0);g.beam([x-ex,heightAt(x-ex,z-ez)+rr*0.7,z-ez],[x+ex,heightAt(x+ex,z+ez)+rr*0.7,z+ez],rr,C.trunk,0,rr*0.7);
-    g.blob(x,y+rr*1.3,z,rr*1.6,rr*0.5,rr*1.6,[0.32,0.44,0.24],0,0.3);qcAdd(x,z,-a,L/2,rr,QG+y-1,QG+y+rr*1.4)}
+    const ex=Math.cos(a)*L/2,ez=Math.sin(a)*L/2,n0=g.n;g.setT(0,0,0,0);g.beam([x-ex,heightAt(x-ex,z-ez)+rr*0.7,z-ez],[x+ex,heightAt(x+ex,z+ez)+rr*0.7,z+ez],rr,C.trunk,0,rr*0.7);
+    g.blob(x,y+rr*1.3,z,rr*1.6,rr*0.5,rr*1.6,[0.32,0.44,0.24],0,0.3);mk(g,'log',{A:[x-ex,heightAt(x-ex,z-ez)+rr*0.7,z-ez],B:[x+ex,heightAt(x+ex,z+ez)+rr*0.7,z+ez],r:rr},n0);qcAdd(x,z,-a,L/2,rr,QG+y-1,QG+y+rr*1.4)}
   {const x=372,z=236;house(g,x,z,Math.PI,6,5,{gable:false,h:2.6,shop:false,wall:[0.70,0.30,0.22]});for(const s of[-1,1]){g.setT(x+s*3.2,heightAt(x+s*3.2,z-5),z-5,0);const n0=g.n;g.box(0,0,0,0.8,1.4,0.8,C.stone);mk(g,'stele',{},n0);}g.setT(0,0,0,0)}
   for(let i=0;i<10;i++)addWalker(ROAD_FOREST,R(0,ROAD_FOREST.len),{lat:R(-1.4,1.4),m:rnd()<0.5?'p1':'p0'});
 }
@@ -628,11 +628,11 @@ const SHRUBC=[[0.32,0.46,0.24],[0.38,0.50,0.26],[0.28,0.40,0.22],[0.44,0.50,0.28
 function buildShrubs(g){const S=QSHRUB;let n=0,tries=0;
   while(n<1900&&tries<14000){tries++;const x=R(S.x0,S.x1),z=R(S.z0,S.z1);const edge=Math.min(x-S.x0,S.x1-x,z-S.z0,S.z1-z);if(edge<18&&rnd()>edge/18)continue;
     if(wet(x,z,3)||lakeE(x,z)<1.3||roadMask(x,z)>0.02||OCC.has(occKey(x,z)))continue;if(fbm(x*0.035,z*0.035)<0.36&&rnd()<0.75)continue;
-    const y=heightAt(x,z);if(y<-1)continue;const r=R(0.7,1.9),col=pick(SHRUBC);g.setT(x,y,z,R(0,6.28));
+    const y=heightAt(x,z);if(y<-1)continue;const r=R(0.7,1.9),col=pick(SHRUBC),n0=g.n;g.setT(x,y,z,R(0,6.28));
     g.blob(0,r*0.42,0,r,r*R(0.55,0.8),r*R(0.8,1.1),vary(col,0.1),0.3,0.3);
     if(rnd()<0.55)g.blob(R(-0.8,0.8)*r,r*0.32,R(-0.8,0.8)*r,r*0.7,r*0.5,r*0.7,vary(col,0.14),0.3,0.3);
     if(rnd()<0.14)g.blob(R(-0.3,0.3)*r,r*0.95,R(-0.3,0.3)*r,r*0.25,r*0.18,r*0.25,pick([[0.92,0.78,0.82],[0.95,0.88,0.55],[0.96,0.95,0.92]]),0.3,0.3);
-    n++}
+    mk(g,'bush',{r,c:col},n0);n++}
   g.setT(0,0,0,0);
   for(let i=0;i<90;i++){const x=R(S.x0,S.x1),z=R(S.z0,S.z1);if(wet(x,z,3)||lakeE(x,z)<1.3||roadMask(x,z)>0.02||!occFree(x,z,2))continue;rnd()<0.7?leafTree(g,x,z,R(0.5,0.8)):bareTree(g,x,z,R(0.6,0.9))}
   for(let i=0;i<6;i++)addWalker(ROAD_SHRUB,R(0,ROAD_SHRUB.len),{lat:R(-1.2,1.2)});
