@@ -54,6 +54,7 @@ Knobs (`XX.arch.cfg`): `enabled true`, `lampMin 0` (floor for the lantern factor
 `lampGain 1` (emissive multiplier), `halos true`, `haloGain 1`, `pools true` (`'force'` = also at quality low),
 `poolGain 2`, `poolRadius 5.5` (× light `r`), `poolDist 110` (m), `blobs true` (contact shadows, `med`+),
 `drawDist 1` (multiplier on chunk far distances), `rim 1`.
+`matDemo false`: draws roof tile (m 1), ashlar (m 2) and timber (m 4) through the shared material library at med and better, see `matlib.md`; its shader variant compiles on first use.
 
 Collision / walking (registered at ready): 413 entries in `XX.colliders` (marked `arch:1`) — hall body and upper
 roof box, porch columns, platform sides, balustrade spans, pagoda cores, pavilion columns / benches / table, gate
