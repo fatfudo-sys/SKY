@@ -2052,7 +2052,9 @@ XX.tick.push(function hudFps(dt, raw) {
   const r = raw || dt || 0; FPS.n++; FPS.t += r; if (r > FPS.worst) FPS.worst = r;
   if (FPS.t >= .5) {
     let t = Math.round(FPS.n / FPS.t) + ' FPS · ' + (FPS.t * 1000 / FPS.n).toFixed(1) + ' ms';
-    try { if (typeof XX.autoState === 'function') { const a = XX.autoState(); if (a && isFinite(a.scale)) t += ' · ' + Math.round(a.scale * 100) + '%'; } } catch (e) { /* api */ }
+    try { if (typeof XX.autoState === 'function') { const a = XX.autoState(); if (a && isFinite(a.scale)) t += ' · ' + Math.round(a.scale * 100) + '%'; }
+      const f = XX.fsr && XX.fsr.state(); if (f && f.on) t += ' · 升頻 ' + f.w + '×' + f.h + '→' + f.ow + '×' + f.oh; else t += ' · ' + rndW() + '×' + rndH();   // the real render size: the % is only the governor's share
+      } catch (e) { /* api */ }
     fpsEl.textContent = t; FPS.n = 0; FPS.t = 0; FPS.worst = 0;
   }
 });
