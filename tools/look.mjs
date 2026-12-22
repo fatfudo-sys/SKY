@@ -4,6 +4,9 @@
 //   node tools/look.mjs --out DIR [--views hall,forest,…] [--shots spec.json] [--file built.html] [--w 960 --h 540] [--quality high]
 //                       [--tod 10] [--hud] [--hero] [--eval-file setup.js] [--list]
 //   node tools/look.mjs --out DIR --mobs huilang,shanjun [--dist 5] [--yaw .6]        one close-up per creature (+ a line-up of all)
+//        [--state idle|walk|run|windup|strike|recover|hit|die|frozen] [--attack bite|dash|sweep|breath|cast|…] [--p .8]  pose: progress 0..1 of that state
+//        [--speed 3] [--plain] [--elite] [--pit .1]                                    --plain: no affix / rank (or --prefix ID, --rank 0..7); --pit: camera pitch
+//        --state takes a list, each entry state[:attack[:p]] — e.g. --state idle,run,strike:dash:.6,die::.5 — one picture per entry
 //
 // spec.json: [{ "id":"roof", "eye":[x,y,z], "at":[x,y,z], "tod":17, "pre":"JS (runs once)" }, …]   y may be null = ground + 1.6
 //   or     : [{ "id":"walk", "x":0, "z":-14, "yaw":0, "cam":[yaw,pitch,dist], "tod":10 }]           (third-person camera)
@@ -17,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), require = createRequire(import.meta.url);
-const A = {}; { const v = process.argv.slice(2); for (let i = 0; i < v.length; i++) { const k = v[i].replace(/^--/, ''); if (['hud', 'hero', 'list', 'keep'].includes(k)) A[k] = true; else A[k] = v[++i]; } }
+const A = {}; { const v = process.argv.slice(2); for (let i = 0; i < v.length; i++) { const k = v[i].replace(/^--/, ''); if (['hud', 'hero', 'list', 'keep', 'plain', 'elite'].includes(k)) A[k] = true; else A[k] = v[++i]; } }
 const PI = Math.PI;
 export const VIEWS = {
   spawn: { x: -37, z: -3, yaw: -1.42, cam: [-1.42, -.12, 7] }, hall: { x: 0, z: -14, yaw: 0, cam: [0, -.06, 9] },
@@ -70,7 +73,7 @@ try {
     try { XX.setTod && XX.setTod.hold && XX.setTod.hold(true); } catch (e) { }
     if (!hud) { const st = document.createElement('style'); st.textContent = 'body>*:not(canvas):not(script){opacity:0!important}canvas.xhud,#xxHud{opacity:0!important}'; document.head.appendChild(st); if (XX.drawUI) XX.drawUI.length = 0; }
     window.LOOK = null; const la = M4.lookAt; M4.lookAt = function (e, a, u) { if (LOOK && e === S.cam.pos) return la(LOOK.eye, LOOK.at, u); return la(e, a, u); };
-    XX.lateTick.push(function look() { if (LOOK) { S.cam.pos[0] = LOOK.eye[0]; S.cam.pos[1] = LOOK.eye[1]; S.cam.pos[2] = LOOK.eye[2]; } });
+    XX.lateTick.push(function look() { if (window.LOOKHOLD) LOOKHOLD(); if (LOOK) { S.cam.pos[0] = LOOK.eye[0]; S.cam.pos[1] = LOOK.eye[1]; S.cam.pos[2] = LOOK.eye[2]; } });
     const dc = window.drawChar; window.drawChar = function () { if (!window.LOOK_NOHERO) return dc.apply(this, arguments); };
     window.LOOKGO = async (v) => {
       LOOK = null; XX.setState('play'); try { XX.debug.clearEnemies(); } catch (e) { } XX.enemySys.cfg && (XX.enemySys.cfg.spawner = false); XX.player.hp = XX.player.hpMax; XX.debug.setTod(v.tod == null ? 10 : v.tod);
@@ -84,18 +87,30 @@ try {
       __PERF.frame(); __PERF.frame(); __PERF.frame(); __PERF.syncCanvas(); return [S.tod, S.cam.pos.map(n => +n.toFixed(1)).join()];
     };
     // creatures: on a flat meadow by the plaza, frozen in idle, three-quarter view
-    window.LOOKMOB = async (types, dist, yaw, tod, solo) => {
-      const X = 0, Z = -22; await LOOKGO({ x: X - 14, z: Z - 14, yaw: 0, cam: [0, -.1, 5], tod }); XX.debug.clearEnemies(); const es = [];
-      types.forEach((t, i) => { const x = X + (i - (types.length - 1) / 2) * 3.2; const e = XX.enemySys.spawn(t, x, Z, { p: 5, yaw: Math.PI + (yaw || 0) }); if (e) { es.push(e); } });
+    window.LOOKMOB = async (types, dist, yaw, tod, solo, o) => {
+      o = o || {}; window.LOOKHOLD = null; if (XX.mobKit && XX.mobKit.flush) { XX.mobKit.flush(types.map(t => (XX.enemySys.types[t] || {}).model).filter(Boolean)); }
+      let X = 0, Z = -22; await LOOKGO({ x: X - 14, z: Z - 14, yaw: 0, cam: [0, -.1, 5], tod }); XX.debug.clearEnemies(); const es = [];
+      types.forEach((t, i) => { const x = X + (i - (types.length - 1) / 2) * 3.2; const e = XX.enemySys.spawn(t, x, Z, { p: 5, yaw: Math.PI + (yaw || 0), elite: o.elite ? true : undefined, prefix: o.prefix || (o.plain ? 'none' : undefined), rank: o.rank != null ? o.rank : o.plain ? 1 : undefined }); if (e) es.push(e); });
       const hold = es.map(e => [e.x, e.z]); for (let k = 0; k < 40; k++) { XX.debug.step(1, 1 / 60); es.forEach((e, i) => { e.x = hold[i][0]; e.z = hold[i][1]; e.yaw = Math.PI + (yaw || 0); e.aggro = false; e.state = 'idle'; }); }
-      const h = Math.max(...es.map(e => e.h || 1.4), .4), y = Math.max(...es.map(e => e.y)), d = dist || (solo ? 1.3 + h * 1.5 : 4 + types.length * 1.7); LOOK = { eye: [X, y + h * .75 + .25, Z - d], at: [X, y + h * .48, Z] }; S.cam.yaw = 0; window.LOOK_NOHERO = true;
+      if (XX.mobKit && XX.mobKit.flush) { XX.enemySys.benchBuild(1); XX.mobKit.flush([]); }   // coat variants
+      const st = o.state || 'idle', pr = o.p == null ? .8 : o.p, an = o.attack || 'bite';
+      if (st !== 'idle' || o.attack || o.speed) {            // hold a pose: applied after every tick, before drawing
+        let k = 0; const N = 45, v0 = o.speed || (st === 'walk' ? 1.2 : st === 'run' ? 0 : 0); window.LOOKHOLD = () => { k++; const q = Math.min(1, k / N); es.forEach((e, i) => {
+          const v = st === 'run' && !o.speed ? e.T.speed : v0; hold[i][0] += Math.sin(e.yaw) * v / 60; hold[i][1] += Math.cos(e.yaw) * v / 60; e.x = hold[i][0]; e.z = hold[i][1]; e.y = hAt(e.x, e.z); e.yaw = Math.PI + (yaw || 0); e.mv = Math.min(1.2, v / 2.5); e.ph += v / 60 * (e.T.stride || 2); e.state = st === 'walk' || st === 'run' || st === 'hit' || st === 'die' || st === 'frozen' ? 'idle' : st; e.stT = pr * q;
+          e.windDur = e.actDur = e.recDur = 1; e.cur = Object.assign({}, e.T.attacks.find(a => a.anim === an) || e.T.attacks[0] || {}, { anim: an }); e.fl = st === 'hit' ? pr : 0; if (st === 'hit') e.hitT = XX.time - .05; e.frozen = st === 'frozen'; if (st === 'die') { e.dieT = Math.max(.001, pr * q * (XX.enemySys.tune.dieT || 1.35)); } }); };
+        for (let j = 0; j < N + 5; j++) { XX.time += 1 / 60; LOOKHOLD(); XX.enemySys.benchBuild(1); }
+      }
+      X += es[0] && types.length === 1 ? es[0].x - X : 0; Z += es[0] && types.length === 1 ? es[0].z - Z : 0;
+      const h = Math.max(...es.map(e => e.h || 1.4), .4), y = Math.max(...es.map(e => e.y)), d = dist || (solo ? 1.3 + h * 1.5 : 4 + types.length * 1.7); LOOK = { eye: [X, y + h * .75 + .25, Z - d], at: [X, y + h * .48, Z] }; if (o.pit != null) LOOK.eye = [X, y + h * .48 + Math.sin(o.pit) * d, Z - Math.cos(o.pit) * d]; S.cam.yaw = 0; window.LOOK_NOHERO = true;
       __PERF.frame(); __PERF.frame(); __PERF.syncCanvas(); return es.map(e => e.type + ':' + (e.h || 0).toFixed(2));
     };
   }, { hud: !!A.hud, q: Q });
+  const MO = { state: A.state, attack: A.attack, p: A.p == null ? undefined : +A.p, speed: A.speed == null ? undefined : +A.speed, plain: !!A.plain, elite: !!A.elite, prefix: A.prefix, rank: A.rank == null ? undefined : +A.rank, pit: A.pit == null ? undefined : +A.pit };
   const snap = async id => { await page.screenshot({ path: path.join(out, id + '.png'), timeout: 0 }); };
   for (const v of list) { if (A.tod && v.tod == null) v.tod = +A.tod; if (A.hero) v.hero = true; const r = await page.evaluate(v => LOOKGO(v), v); await snap(v.id); log(`${v.id} tod ${r[0].toFixed(2)} cam ${r[1]}`); }
-  if (mobs.length) { for (const m of mobs) { const r = await page.evaluate(a => LOOKMOB([a[0]], a[1], a[2], a[3], true), [m, +A.dist || 0, A.yaw == null ? .7 : +A.yaw, +A.tod || 10]); await snap('mob_' + m); log('mob ' + r); }
-    if (mobs.length > 1) { for (let i = 0; i < mobs.length; i += 6) { await page.evaluate(a => LOOKMOB(a[0], 0, a[1], a[2], false), [mobs.slice(i, i + 6), A.yaw == null ? .7 : +A.yaw, +A.tod || 10]); await snap('mobs_line' + (i / 6)); } } }
+  const states = String(A.state || 'idle').split(',').map(s => { const [st, at, p] = s.split(':'); return { id: s === 'idle' ? '' : '_' + s.replace(/[:.]+/g, '-'), o: Object.assign({}, MO, { state: st }, at ? { attack: at } : {}, p ? { p: +p } : {}) }; });
+  if (mobs.length) { for (const m of mobs) for (const st of states) { const r = await page.evaluate(a => LOOKMOB([a[0]], a[1], a[2], a[3], true, a[4]), [m, +A.dist || 0, A.yaw == null ? .7 : +A.yaw, +A.tod || 10, st.o]); await snap('mob_' + m + st.id); log('mob ' + r + ' ' + st.id); }
+    if (mobs.length > 1) { for (let i = 0; i < mobs.length; i += 6) { await page.evaluate(a => LOOKMOB(a[0], 0, a[1], a[2], false, a[3]), [mobs.slice(i, i + 6), A.yaw == null ? .7 : +A.yaw, +A.tod || 10, states[0].o]); await snap('mobs_line' + (i / 6)); } } }
   const xe = await page.evaluate(() => (window.XX_loadErrors || []).map(e => e.file + ': ' + e.error).concat(XX.errors.slice(0, 20).map(e => e.label + ': ' + String(e.error && e.error.stack || e.error).slice(0, 500)), [(document.getElementById('err') || {}).textContent || '']).filter(s => s && s.trim()));
   errs.push(...xe);
 } catch (e) { errs.push('tool: ' + (e.stack || e)); }

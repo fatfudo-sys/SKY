@@ -1,0 +1,170 @@
+# mobkit — the creature kit (`src/xx/71-mobkit.js`, `72-mobkit-anim.js`, `72-mobkit-gl.js`; creatures in `72-mobs-*.js`)
+
+`XX.mobKit` turns a written description of an animal — bones, muscles, coat, pose — into a skinned, furred or scaled creature at runtime.
+No assets: the body is a blended distance field meshed once when the game starts, the materials are shader code.
+`70-enemies.js` keeps all behaviour, timing, hit radii and telegraphs; the kit only replaces what is drawn.
+
+```
+def.body(b)  bones + volumes + hard parts          → octree surface → weights, AO, comb field → 3 LODs      (once, time-sliced)
+def.coat(v)  colour, markings, fur, wetness        → paint buffer per variant                              (once per variant)
+def.pose(r, A, e)  joint rotations, gait helpers   → bone matrices                                         (every frame per creature)
+```
+
+A type is drawn by the kit as soon as `KIT.register(modelName, def)` exists **and** its body has been built; until then (and for every model without
+a def) the old primitive model in `70-enemies.js` is drawn, so models can be replaced one at a time.
+
+## Conventions
+- Model space: metres at scale 1, feet at y = 0, **+Y up, +Z forward, +X = the creature's left**. Give coordinates for the left side inside `b.mirror()`.
+- Colours are display-space albedo 0..1. Real animals are duller than you think: the tiger's orange is `[.735,.445,.195]`; nothing alive is above .9 or below .04.
+- Rotations: Euler Ry·Rx·Rz, right-handed, about the **model** axes. `+rx` turns the nose / a hanging limb's front **down**, `-rx` up; `+ry` left; `+rz` lifts the left side. All bones have an identity rest rotation, so the same signs hold for every bone (or give a bone its own axes with `frame`).
+- Match `T.h` / `T.r` of the type by eye (`look.mjs --mobs`): name labels and hit radii stay as they are.
+
+## Registering
+```js
+KIT.register('boar', {
+  tris: [15000, 4000, 950],   // body triangles per LOD (hard parts come on top); LOD 0 is only reduced when it is > 1.3 × over
+  resK: 1.6,                  // copy info.resK from the build log: skips a second extraction
+  furMax: .06,                // longest fur in metres; v.fur is clamped to it
+  mode: 'fur',                // default surface mode of the body
+  noFur: false,               // true: never draw shells (scales, chitin, stone …)
+  body(b) {…}, coat(v, V) {…}, pose(r, A, e) {…},
+  // optional
+  hardPaint(o, V) { return { col: … } },          // recolour hard parts per variant (o = the options given in body)
+  variants: { '': {}, qz_iron_boar: { … , scale: 1.1, eye: { iris: […], glow: .3 } } },   // key = enemy type id; the object arrives as V
+  variantOf: e => key,                             // when the variant does not depend on e.type
+  keep: (x, y, z) => 2,                            // extra importance in the LODs (faces)
+  skin: (x, y, z, w, boneIndex) => {},             // edit the automatic weights w[] of a vertex
+  rig: r => {},                                    // add legs: r.addLeg(up, mid, low|null, foot, {ph, front})
+  fx: (e, A, g) => {},                             // extra effects with the old primitives: g.gat(g.SPH, x,y,z, sx,sy,sz, col, em, alpha) …
+  tipCol: [.8,.76,.7], tipAmt: .5,                 // guard-hair tips (× v.tip)
+  sheen: 1, strand: 1.3, furFreq: 21,              // hair gloss, strand sharpness, texture tiles per metre (higher = finer hair)
+  wet: .3, relief: 1, aoR: .09, thinR: .022, scale: 1
+});
+```
+`aoR` = occlusion radius, `thinR` = thickness that counts as translucent (`v.thin`). Raise both for large animals.
+
+## body(b) — anatomy
+**Context**: `b.mirror(fn)` · `b.with({res, k, tag}, fn)` defaults · `b.group(k, fn)` blend the volumes inside among themselves first, then join with radius k (toes, lips, ears) · `b.xf(at, s, by, fn)` scale everything inside about a point (resize a head without touching its numbers; `v.local(at, s, by)` undoes it in the coat).
+
+**Bones**: `b.bone(name, parent, [x,y,z], {flow, frame})` — `flow` = direction hair / scales lie. `b.bones_('s', parent, points, count)` chain `s0…`. `KIT.quadBones(b, L)` makes the whole standard quadruped (names below) from a table of joints.
+Quadruped names: `body hips chest neck neck1 head jaw tail0…`, and with suffix L / R `ear scap hum rad mc pawF fem tib mt pawH`. Elbow = `rad`, wrist = `mc`, knee = `tib`, **hock = `mt`** (points backwards), stifle forward. Put joints where a real skeleton has them; that alone makes it move like an animal.
+
+**Volumes** (smooth union in the order written; bone may be `[a, b]` = weights run along it):
+`ell(bone, c, [rx,ry,rz], {rot})` · `cap(bone, a, b, ra, rb, {flat:[axis,f], bulge})` tapered capsule, the muscle and limb tool (`bulge` = extra radius in the middle, **metres**; `flat` multiplies the thickness along an axis) · `tube(bones, pts, radii, {seg, uv:[scalesAround, rowsPerMetre], flat})` along a spline · `box(bone, c, [hx,hy,hz], cornerRadius, o)` · `ring(bone, c, R, r, o)` · `sdf(bone, c, R, fn)`.
+Options for all: `k` blend radius, `res` cell size (m), `tag` name used by the coat, **`cut: true`** subtract (nostrils, ear cups, creases), `rot`, `w` weight influence, `sk` softness of the weights.
+
+**Features**: `lidEye(bone, c, r, dir, {open:[w,h], tilt, lid, gaze, iris, sclera, pupil, irisR, glow, lidCol})` eyeball + lids with an almond opening (`pupil` 0 round … 1 vertical slit, −1 horizontal) · `eye(…)` bare eyeball · `mouth(jawBone, [w,y,z] corner, [w,y,z] lips, {gap, tongue})` a real slit, so turning `jaw` opens a mouth · `point(name, p)` anchor for `v.near`.
+
+**Hard parts** (own crisp geometry, rigid or along a bone list): `spike` claw / tooth / horn (`bend`, `ridge`, `flat`) · `rod` whisker, barbel, vine · `ball` · `lathe` · `block` armour plate · `gem` faceted crystal · `strip` hair lock, leaf, feather, cloth tail · `web` fin, wing (`ribs`, `scallop`) · `mesh` your own triangles.
+Options: `mode, col, col2 (tip), rough, em, metal, trans, lod` (last LOD that shows it; whiskers and teeth 0, horns 2), `ghost: true` (translucent, late pass).
+
+**Surface modes**: `fur scale pebble chitin skin feather stone wood bamboo bone cloth crystal metal eye fin hair leaf plate`. `pebble` = toad / dragon face, `wood` = bark along the comb direction with moss where `v.mark` is set, `stone` = strata, cracks and moss, `crystal` = inner fractures and glow.
+
+## coat(v, V) — one call per vertex
+In: `v.x y z  nx ny nz  ao thin  u v  side`, `v.w(tag)` 0..1 influence of tagged volumes, `v.near(point, r0, r1)`, `v.dist(point)`, `v.n(freq, seed)`, `v.fbm(freq, seed, oct)`, `v.mouth()`, `v.local(at, s, by)` → `v.lx (≥ 0) ly lz`.
+Out: `v.base(c) .mix(c, w) .mul(k)`; `v.mark(c2, value)` a second colour with a **crisp, hair-broken edge** where the interpolated value crosses .5 — pass a ramp (0 far outside, .5 edge, 1 inside), `KIT.math.stripe(phase, width, softness)` makes one; `v.fur` length in metres (0 = bare), `v.lean` 0 stands up … 1 flat, `v.comb(x,y,z,w)` turn the hair, `v.tip` light tips, `v.rough`, `v.em` glowing marking, `v.trans` translucency (ears, webs), `v.mode`, `v.ao`.
+
+## pose(r, A, e)
+`A` (from the enemy state machine, unchanged): `t` own clock, `br` breath −1..1, `pull` wind-up 0..1, `hit` strike 0..1 and back during recovery, `ak` attack animation (`bite dash leap sweep slam cast breath rain roar summon`), `fl` flinch, `die` 0..1, `look lookYaw lookPitch` (the player, already faded), `near` (feet use the terrain). **Telegraph timing is in `pull` / `hit`: drive every attack pose from them.**
+`r.B.name` → bone index · `r.rot(i, x, y, z)` angles add up · `r.mov(i, x, y, z)` · `r.scl(i, x, y, z)` own skin only (breathing) · `r.spring(target, hz, damping)` secondary motion; call it unconditionally, slots go by call order (24) · `r.place(i, x,y,z, rx,ry,rz)` · `r.st` state `{v, vx, vz, turn, run, ph}`.
+
+| helper (`KIT.anim`) | use |
+|---|---|
+| `quad(r, A, e, g)` | walk → trot → gallop from the measured ground speed, feet planted by IK on the terrain, spine flex, shoulder blades, head look-at, ears, tail. `g: {walk, trot, stride, lift, bounce, flex, sway, look, tail, tailUp}` |
+| `hunter(r, A, e, g)` before and `hunterFeet(…)` after `quad` | bite, pounce, paw sweep, roar, flinch, death for four-legged hunters. `g: {crouch, h, rr, jaw, lunge}` |
+| `biped(r, A, e, g)` | legs of a two-legged walker (`def.rig`: `r.addLeg('thighL', 'shinL', null, 'footL')` …); returns the state with `.arm` (swing) and `.bob` (add to the hips). `g: {stride, lift}` |
+| `multi(r, A, e, g)` | any number of legs (spider 8, beetle 6): `r.addLeg('c0L', 't0L', null, 'f0L', {ph: 0 or .5})` in `def.rig`, `ph` = alternating group. `g: {stride, lift, duty}`; add `r.st.gm` to the trunk height on slopes |
+| `serpent(r, A, e, g)` | a chain laid along a curve, front part raised by `g.th(i, u)`; returns the neck end for `r.place(head…)` |
+| `fall(r, A, bone, h, rr, side)` | collapse on the side |
+
+The dissolve starts after 32 % of the death time, so the fall is seen first.
+
+## A small complete example
+```js
+const XX = window.XX, KIT = XX.mobKit; if (!KIT) return;                 // src/xx/72-mobs-something.js
+const { sst } = KIT.math;
+KIT.register('piglet', {
+  tris: [9000, 3000, 800], furMax: .03,
+  body(b) {
+    KIT.quadBones(b, { body: [0,.36,0], hips: [0,.38,-.2], chest: [0,.37,.12], neck: [0,.39,.22], neck1: [0,.40,.28], head: [0,.41,.33], jaw: [0,.36,.37], ear: [.05,.47,.34],
+      scap: [.05,.38,.14], hum: [.075,.28,.19], rad: [.08,.21,.13], mc: [.08,.10,.14], pawF: [.08,.03,.15], fem: [.05,.36,-.22], tib: [.085,.24,-.15], mt: [.08,.13,-.26], pawH: [.08,.03,-.24],
+      tail: [[0,.42,-.31],[0,.38,-.37],[0,.30,-.38]], tails: 3 });
+    b.with({ res: .014, k: .04 }, () => {
+      b.ell('chest', [0,.345,.10], [.10,.115,.16], { tag: 'trunk' }); b.cap(['body','hips'], [0,.35,0], [0,.36,-.2], .11, .10, { tag: 'trunk' });   // barrel
+      b.cap(['neck','head'], [0,.37,.18], [0,.40,.32], .095, .075); b.tube('tail', [[0,.42,-.31],[0,.38,-.37],[0,.30,-.38]], [.012,.009,.004]);
+      b.mirror(() => { b.ell('fem', [.06,.31,-.2], [.045,.085,.075]); b.cap(['fem','tib'], [.075,.27,-.18], [.085,.235,-.155], .045, .03); });         // thigh
+    });
+    b.with({ res: .009, k: .018, tag: 'leg' }, () => b.mirror(() => {
+      b.cap(['hum','rad'], [.075,.28,.18], [.08,.21,.135], .036, .024); b.cap('rad', [.08,.21,.13], [.08,.10,.14], .023, .016); b.cap('mc', [.08,.10,.14], [.08,.03,.15], .016, .018);
+      b.cap('tib', [.085,.235,-.155], [.08,.13,-.255], .028, .015); b.cap('mt', [.08,.13,-.255], [.08,.03,-.24], .015, .018);
+      for (const [p, z] of [['pawF', .155], ['pawH', -.235]]) for (const s of [-1, 1]) b.spike(p, [.08 + s*.008, .035, z], [.08 + s*.010, 0, z + .018], .013, { col: [.12,.1,.09], col2: [.2,.17,.15], pow: .4 });   // cloven hoof
+    }));
+    b.with({ res: .008, k: .02, tag: 'head' }, () => {
+      b.cap('head', [0,.41,.36], [0,.375,.47], .068, .036); b.cap('head', [0,.375,.47], [0,.372,.505], .034, .036, { k: .006, tag: 'nose' }); b.cap('jaw', [0,.35,.37], [0,.35,.46], .036, .022, { k: .008 });
+      b.mirror(() => { b.lidEye('head', [.045,.425,.405], .011, [.8,.1,.6], { open: [.011,.0075], iris: [.3,.18,.08], irisR: .85 }); b.ell('head', [.012,.374,.541], [.006,.008,.012], { cut: true, k: .003, res: .004 });
+        b.group(.012, () => { b.cap('ear', [.05,.46,.345], [.085,.51,.35], .03, .006, { flat: [[-.3,0,1], .35], tag: 'ear', res: .005 }); }); });
+      b.mouth('jaw', [.028,.362,.40], [.018,.358,.485], { gap: .004 });
+    });
+  },
+  coat(v) {
+    v.base([.42,.32,.24]).mix([.22,.16,.12], sst(-.2, .8, v.ny + (v.fbm(12, 1) - .5))).mix([.62,.50,.38], sst(-.2, -.8, v.ny)); v.fur = .02; v.tip = .5;      // dark back, pale belly
+    v.mark([.75,.62,.45], KIT.math.stripe(v.y * 14 + v.fbm(5, 2) * .6, .3 * v.w('trunk')) * v.w('trunk'));                                                    // boarlet stripes
+    v.fur *= 1 - .7 * v.w('leg') - .6 * v.w('head'); v.fur *= 1 - .8 * v.w('ear'); if (v.w('nose') > .4) { v.base([.62,.38,.34]); v.fur = 0; v.mode = 'skin'; v.rough = .4; }
+    const m = v.mouth(); if (m > .3) { v.mix([.25,.07,.07], m); v.fur = 0; }
+  },
+  pose(r, A, e) { const g = { walk: 1, trot: 2.4, h: .36, rr: .11 }; KIT.anim.hunter(r, A, e, g); KIT.anim.quad(r, A, e, g); KIT.anim.hunterFeet(r, A, e, g); }
+});
+```
+
+## Tips from the first three
+1. **Silhouette first.** Judge a flat grey body from the side before painting. Usual mistakes: head too small and too low in relief, neck too thin, legs like tubes, belly line too straight. A real head is 1/3 – 1/2 skull width of muzzle, has cheek muscles, and a step (stop) in front of the eyes.
+2. Big masses with `k` .05–.08, limbs .02–.035, faces .01–.02, lips and toes ≤ .012 inside a `group`. If two muscles vanish into one another, lower `k`.
+3. Thin parts are never coarsened below about one cell per radius, whatever `resK` says; long thin legs therefore cost triangles: give them `res` ≈ radius.
+   `res`: trunk 2 cm, limbs 1.2–1.6 cm, face .7–1.2 cm, lids / ears / nostrils .35–.7 cm. A shell must be at least 1.5 cells thick (ears!). Check `info.leaves`; above ~20 000 the build gets slow.
+4. Eyes sell the animal: `irisR` ≥ .75 for mammals (little white), an opening **lower than the iris**, `gaze` more forward than the side of the head, dark skin around the lids (`v.near('eye', …)`).
+5. Hair is drawn at two sizes: single strands (fade out when below a pixel) and locks 1–5 cm long along the comb direction, which carry the look at play distance — so a good `v.comb` and correct bone `flow` matter more than `furFreq`. A `v.mark` value just under .5 gives scattered dark locks (the wolf's back) instead of a solid patch.
+   Fur: length variation is what reads — .004 on the muzzle, .02 on the flank, .06–.09 in ruff and tail, 0 on nose, pads, lips. `lean` .8 for sleek, .35–.6 for fluffy.
+6. Counter-shade (dark back, pale belly and inner legs) and break every colour border with `v.fbm`.
+7. Markings are interpolated between vertices: make them at least 1.5 cells wide.
+8. Spirit accents: small `v.em` markings or glowing eyes. Affix (`cmf`) colours already add a coat breath, glowing cracks in the fur and glowing eyes for every kit model — do not paint for them.
+9. Mirrored paint comes from `v.side` / `v.lx`; add asymmetry with noise in x.
+
+## Checking your work
+`node tools/look.mjs --out DIR --mobs shanjun --plain [--state idle,run,windup:dash,strike:bite:.6,die::.45] [--yaw 1.57] [--dist 5] [--pit .3] [--tod 21] [--prefix fire --rank 4] [--quality low]`
+(`--state` takes a list of `state[:attack[:progress]]`: idle walk run windup strike recover hit die frozen — one picture each; yaw .7 = three-quarter, 1.57 = profile). The tool builds the needed bodies synchronously first. In the console: `XX.mobKit.log` (triangles, `resK`, build ms), `XX.mobKit.errors`.
+
+## API
+`KIT.register(name, def)` · `has(name)` `ready(name)` `want(name)` (front of the queue) · `work(ms)` `later(gen, done)` `flush(names?)` (synchronous) `buildSync(name, def)` · `begin()` `add(e, A, f)` `end()` `draw(refl)` `drawGhosts()` `shadow(c)` (called by `70-enemies.js` / the shadow cascades) · `KIT.gl.stats {creatures, draws, tris, js}` · `KIT.off = true` returns to the old models · `KIT.budget` build ms per frame (3.5) · `KIT.math {eul norm3 cross3 mix3 noise3 fbm3 sst clamp spl stripe}`.
+
+## Rendering notes
+- Per model and LOD one instanced draw (two with fur); bone rows (3 texels per bone, ≤ 64 bones, ≤ 64 creatures) in an RGBA32F texture on unit 26, a 64³ RGBA8 detail volume (strands, strand id, fbm, cell borders) on unit 25. Both are bound before every draw.
+- LOD by distance / height: < 9 / < 26 (×.75 on medium, ×.5 on low). Shells: high 16 / 11 / 7 / 4, ultra 20 near, medium 8 / 5, low none; at most 600 k shell triangles per frame, nearest creatures first. Alpha-to-coverage, no blending, no sorting.
+- Lighting is `window.XM_GLSL` (`xmLight`, `xmLightT`) when that library is loaded, else a built-in fallback with the same signatures. Shadows are cast through `XX.drawShadow` when it exists (also by near creatures just off screen); the blob shadow is weakened then.
+- Creatures farther than 30 m are posed every second frame; frozen ones keep their pose.
+
+## Measured cost (shared 4-core machine, software GL; JS times are noisy)
+- Pose + instance build, 24 creatures: about 0.6 ms per frame (old primitives, on low: about 0.45 ms).
+- 8 creatures added to a frame: high +5 draws / +199 k triangles (old +1 / +143 k), low +3 / +32 k (old +5 / +143 k).
+- Building one body: 180–270 ms of JS, sliced at 3.5 ms per frame; the target was < 150 ms and is **not** reached on this machine. Until it is done the old model is shown.
+- "No errors" from the tool does not prove a good mesh: look at the picture from the side and from behind after every change to a body.
+
+## Models still on the old path
+| model | types (colours) |
+|---|---|
+| `wolf` | chilang 赤狼 (fire) |
+| `fox` | qinghu 青狐; qz_ember_fox `#e06338` |
+| `boar` | yezhu 野豬; qz_iron_boar `#7c7672` |
+| `hare` | yetu 野兔 |
+| `spider` | mozhu 墨蛛; qz_ore_spider `#5d5952`, qz_corpse_spider `#7a2c48` |
+| `toad` | shichan 石蟾; qz_lava_toad `#c44b2c` |
+| `bamboo` | zhuling 竹靈 |
+| `treant` | gumu 古木; qz_moss_treant `#3c6e45` |
+| `golem` | shikui 石傀; qz_bixia_guard `#52786a`, qz_blood_golem `#6e1e26` |
+| `puppet` | jiankui 劍傀; qz_heisha_thug `#3f3246`, qz_bone_puppet `#c9c2b8`, qz_sea_pirate `#2d3b4e`, qz_blood_cultist `#59161a` |
+| `leafwisp` | fengyao 風妖 (translucent); qz_ancient_sword `#e6dca8` |
+| `icewisp` | bingpo 冰魄 (translucent); qz_frost_spirit `#8cd8f5` |
+| `boss` | canjian 殘劍靈尊 (translucent) |
+| figures | `deer bird koi` (91-world-gather, colour in `cmf.vfxCol`), gather nodes `gwood gbamboo gherb ore lingzhi lotus spiritherb berry`, `cropPlot`; `human` is drawn by 48-figbridge |
+
+Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valley_tiger `#8b6f4e`), `serpent` (hanjiao, qz_lake_serpent `#2e88a6`, qz_reef_jiao `#1e5070`). 世界妖王 (99-worldboss) and the tower reuse the same types at larger scale; the fur length grows with scale^.62.
+The chilang can start from `KIT.wolfBody` with its own coat.

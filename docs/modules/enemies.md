@@ -94,6 +94,8 @@ Boss at lv 20: hp 35 620, atk 722. A player standing still (hp 7992) takes about
 
 ## Rendering
 
+**Two paths.** `greywolf`, `tiger` and `serpent` (灰狼, 山君, 寒蛟 and their 青州 variants) are drawn by the creature kit — skinned bodies with fur, scales, IK gaits and real shadows, see [`mobkit.md`](mobkit.md), which also lists the models still to be replaced. Everything below describes the old primitive path, still used by the other models, by every kit model until its body has finished building, and by attack effects. `buildInstances` decides per creature (`kd`: 0 old, 1 kit body still building, 2 kit) and passes flash, dissolve, freeze, rank rim and affix colours on in `KF`.
+
 Procedural models from 7 instanced primitives (sphere, box, cone, cylinder, blade, crystal, drop), one instanced draw per primitive: toon ramp + rim, inverted-hull outline, scene fog, hit flash, elite/boss emissive glow, spawn/death dissolve with motes, blob shadows. Hovering spirits and the boss are drawn translucent in `drawFxLate` with a scene-depth test. 40 enemies = about 1400 instances; instance build costs 0.64 ms (software renderer host).
 
 ## Verified
