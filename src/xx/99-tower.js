@@ -86,7 +86,7 @@
     if (!RLs) return '尚未拜入雲夢宗，修練塔不對外人開放。';
     const r = RLM(); if (r && r.isMortal && r.isMortal()) return '凡人之軀，入不得修練塔。';
     if (RL.duel && RL.duel()) return '正在比試之中。';
-    if (XX.state !== 'play') return '此刻不便入塔。';
+    if (XX.state !== 'play' && !(XX.ui.talkOpen && XX.ui.talkOpen())) return '此刻不便入塔。';
     if (PL.dead) return '氣血已竭。';
     if (!RUN && (hyp(P.x - DOOR.x, P.z - DOOR.z) > 9 || Math.abs(P.y - gY(DOOR.x, DOOR.z)) > 6)) return '須親至聽濤峰・修練塔門前，方可入塔。';
     return null;

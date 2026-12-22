@@ -24,6 +24,9 @@ function est(q,at){const o={read:0,travel:0,fight:0,act:0};let p=at;const go=n=>
   else if(s.k==='seq'){go(pos(s.at));o.act+=s.order.length*5+8}
   else if(s.k==='go')go(pos(s.at));
   else if(s.k==='realm')o.act+=60;
+  else if(s.k==='mj'){go(XX.mijing.gate(s.id));o.fight+=150;o.act+=40}
+  else if(s.k==='craft')o.act+=s.n*15;
+  else if(s.k==='dan'){const w=G.who(s.npc);go(w&&w.pos);o.act+=40;o.read+=20}
   else if(s.k==='wave'){go(pos(s.at));o.fight+=s.waves*(s.n*5+6)}
   else if(s.k==='boss'){go(pos(s.at));o.fight+=110}
   else if(s.k==='duel'){go(pos(s.at));o.fight+=95}

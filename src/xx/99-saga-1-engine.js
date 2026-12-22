@@ -135,6 +135,9 @@ const dsl = {
   I: (npc, items, t, say, go) => ({ k: 'hand', npc, items, t, say, go }),
   M: (r, t) => ({ k: 'realm', r, t }),
   P: (at, t, o) => Object.assign({ k: 'go', at, t }, o),
+  Y: (id, tier, t, o) => Object.assign({ k: 'mj', id, tier, t }, o),                       // 秘境：通過 id 的第 tier 重（99-secret-realm.js）
+  C: (n, t, o) => Object.assign({ k: 'craft', n, t }, o),                                 // 開爐煉丹 n 次（成敗皆算）；skip：已有此丹則略過
+  O: (npc, pill, r, t, o) => Object.assign({ k: 'dan', npc, pill, r, t }, o),                                // 得到突破丹：託人代煉或自己煉；已破 r 境則略過；once：試過一爐（成敗皆算）即可
   foe: (name, title, look, kit, o) => Object.assign({ name, title, look, kit }, o),
   look: LOOK, res: RES, places: PL_,
   chapter(ch, vol, name, q) { const no = CH[ch].length + 1; Object.assign(q, { id: 'c' + ch + '_' + no, main: true, ch, no, vol, name }); CH[ch].push(q); MAIN.push(q); QI[q.id] = q; return q; },
@@ -150,12 +153,14 @@ function Z() {
   z.done = z.done || {}; z.on = z.on || {}; z.fl = z.fl || {}; z.bond = z.bond || {}; if (typeof z.m !== 'number') z.m = -1; z.n = z.n | 0;
   return z;
 }
+const fresh = q => ({ s: 0, k: 0, v: [], rev: q.rev || 1 });
 const save = () => { W2.save(); DIRTY = true; };
 let DIRTY = true;
 const chNow = () => MAIN[Z().m] || null;
 const started = () => Z().m >= 0;
 const idxOf = need => { const m = /^(\d)\.(\d+)$/.exec(String(need || '')); if (!m) return 0; const a = +m[1], b = +m[2]; return (a === 3 ? CH[2].length : 0) + b - 1; };   // '2.5' = 第二章第 5 回起
-const open = q => { const z = Z(); return !!(q.side && started() && !z.on[q.id] && !z.done[q.id] && z.m >= idxOf(q.need) && (!q.pre || z.done[q.pre]) && (!q.bond || (z.bond[q.bond[0]] | 0) >= q.bond[1]) && (!q.flag || z.fl[q.flag])); };
+const immR = () => { const r = RLM(), s = r && r.state && r.state(); return s && s.i ? s.i.r : 0; };
+const open = q => { const z = Z(); return !!(q.side && started() && !z.on[q.id] && !z.done[q.id] && z.m >= idxOf(q.need) && (!q.pre || z.done[q.pre]) && (!q.bond || (z.bond[q.bond[0]] | 0) >= q.bond[1]) && (!q.flag || z.fl[q.flag]) && (!q.realm || immR() >= q.realm)); };
 const available = () => SIDE.filter(open);
 const actives = () => { const z = Z(); return Object.keys(z.on).filter(id => QI[id]); };
 const stepOf = id => { const a = Z().on[id], q = QI[id]; return a && q ? q.steps[a.s] || null : null; };
@@ -166,7 +171,7 @@ function lvOf(q) {                        // the power (P) this quest fights at:
 }
 function begin() {                        // first entry into 第二章 (also for saves that were inside the old chapter 2)
   const z = Z(); if (z.m >= 0 || !MAIN.length) return;
-  z.m = 0; const c = MAIN[0]; z.on[c.id] = { s: 0, k: 0, v: [] }; save(); intro(c);
+  z.m = 0; const c = MAIN[0]; z.on[c.id] = fresh(c); save(); intro(c);
 }
 function intro(c) {
   banner('第' + (c.ch === 2 ? '二' : '三') + '章 第' + c.no + '回', c.name);
@@ -175,7 +180,7 @@ function intro(c) {
 }
 function accept(id) {
   const q = QI[id], z = Z(); if (!q || !open(q)) return false;
-  z.on[id] = { s: 0, k: 0, v: [] }; setTrack(id); save(); toast('接下支線：' + q.name); return true;
+  z.on[id] = fresh(q); setTrack(id); save(); toast('接下支線：' + q.name); return true;
 }
 function abandon(id) { const z = Z(); if (!QI[id] || QI[id].main) return; if (FIGHT && FIGHT.q === id) endFight(); delete z.on[id]; if (z.track === id) z.track = null; save(); }
 function setTrack(id) { const z = Z(); z.track = id && QI[id] && !QI[id].main ? id : null; if (XX.qzCity && z.track) XX.qzCity.state().track = null; z.goto = null; save(); }
@@ -198,6 +203,7 @@ function apply(w) {
   if (w.annex) annex(w.annex);
   if (w.tier) raise(w.tier);
   if (w.fn) { try { w.fn(); } catch (e) { XX.logErr('saga.fx', e); } }
+  if (w.dan && XX.craft) { XX.craft.addXp('alchemy', w.dan); o.push('煉丹熟練度 +' + w.dan); }
   if (w.title) { z.title = w.title; o.push('「' + w.title + '」名號'); }
   return o;
 }
@@ -208,7 +214,7 @@ function raise(t) {                       // 雲夢宗升等
   tierName(); XX.emit('ch2Rank', t, s.sectId); banner('雲夢宗', t === 2 ? '晉升二等上宗' : '晉升一等大宗');
 }
 function tierName() { const y = W2.SECTS.sect_yunmeng; if (y) y.tier = Math.min(y.tier, W2.state.sectTier || 3); }
-const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.exp) o.push('修為'); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + '情誼 +' + w.bond[n]); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
+const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + '情誼 +' + w.bond[n]); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
 
 // 同門情誼 0–100：熟識 20・交心 45・生死之交 75；並帶動情緣譜（daolv）的好感
 const BT = [[75, '生死之交'], [45, '交心'], [20, '熟識'], [0, '同門']];
@@ -234,7 +240,7 @@ function advance(id) {
   XX.emit('sagaDone', id);
   if (q.main) {
     banner(q.name, '第' + q.no + '回・完'); if (got.length) toast('獲得：' + got.join('、'));
-    z.m++; const c = MAIN[z.m]; if (c) { z.on[c.id] = { s: 0, k: 0, v: [] }; setTimeout(() => intro(c), 3200); if (c.ch !== q.ch) XX.emit('ch2Done', W2.state.sectId); }
+    z.m++; const c = MAIN[z.m]; if (c) { z.on[c.id] = fresh(c); setTimeout(() => intro(c), 3200); if (c.ch !== q.ch) XX.emit('ch2Done', W2.state.sectId); }
     else { z.m = MAIN.length; banner('第三章《青州風雲》', '全篇完・中州未完待續'); }
   } else toast('支線完成：' + q.name + (got.length ? '　' + got.join('、') : ''));
   save(); return got.join('、') || '完成';
@@ -256,7 +262,7 @@ function stepDlg(id, back) {
   const w = who(st.npc), si = a.s, done = () => {   // guards against a second click after the step moved on
     const b = Z().on[id]; if (!b || b.s !== si) return null;
     const last = b.s >= q.steps.length - 1, r = advance(id), nx = stepOf(id);
-    if (nx && (nx.k === 'talk' || nx.k === 'quiz' || nx.k === 'hand') && nx.npc === st.npc) return stepDlg(id);
+    if (nx && talks(nx.k) && nx.npc === st.npc) return stepDlg(id);
     if (last && r && q.side) { const f = SIDE.find(k => open(k) && k.pre === id && k.giver === st.npc); if (f) return offerDlg(f); }
     return null;
   };
@@ -273,6 +279,7 @@ function stepDlg(id, back) {
     const pay = () => { for (const i in st.items) if (has(i)) TL.take(i, Math.min(has(i), st.items[i])); return done(); };
     return pages(w.name, say(st.say), [miss.length ? { label: '補購所缺（' + cost + ' 靈石）', disabled: stones() < cost, reason: '靈石不足', act: () => { C.addStones(-cost); return pay(); } } : { label: st.go || '交付', pri: true, act: pay }].concat(tail), need);
   }
+  if (st.k === 'dan') return XX.mijing ? XX.mijing.alchemist(st.pill, tail) : null;
   if (st.k === 'quiz') return quizDlg(id, st, w.name, ttl, 0, 0, done, tail);
   return null;
 }
@@ -290,12 +297,14 @@ function quizDlg(id, st, name, ttl, i, ok, done, tail) {
   } })), ttl);
 }
 const offerDlg = (q, back) => pages(who(q.giver).name, say(q.offer), [{ label: '接下「' + q.name + '」', pri: true, act: () => { accept(q.id); const s = stepOf(q.id); return s && s.k === 'talk' && s.npc === q.giver ? stepDlg(q.id) : null; } }, back ? { label: '先談別的', act: () => back } : Object.assign({}, leave, { label: '容我想想' })], '酬謝：' + rwText(q));
-const talks = k => k === 'talk' || k === 'hand' || k === 'quiz';
+const talks = k => k === 'talk' || k === 'hand' || k === 'quiz' || k === 'dan';
 const wantTalk = n => actives().sort((a, b) => (b === cur()) - (a === cur())).find(id => { const s = stepOf(id); return s && talks(s.k) && s.npc === n; });
+const EXTRA = {};                                // name → () => [choices]: services other modules add to a person
 function menuFor(n) {                            // quest entries for a person, as choices
   const out = [];
   for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k) && s.npc === n) out.push({ label: '？' + QI[id].name, pri: true, act: () => stepDlg(id) }); }
   for (const q of available()) if (q.giver === n) out.push({ label: '！' + q.name, pri: true, act: () => offerDlg(q) });
+  if (EXTRA[n]) { try { out.push(...(EXTRA[n]() || [])); } catch (e) { XX.logErr('saga.extra', e); } }
   return out;
 }
 function talkTo(n) {                             // residents and people of the current step
@@ -576,7 +585,8 @@ function rawTarget(id) {
   if (FIGHT && FIGHT.q === id) return FIGHT.fig ? T_(FIGHT.fig) : null;
   if (talks(st.k)) return T_(who(st.npc).pos);
   if (st.k === 'look' || st.k === 'gather' || st.k === 'seq') { let b = null, bd = 1e9; const pre = { look: 'l:', gather: 'g:', seq: 's:' }[st.k] + id; for (const n of NODES_) if (n.key.indexOf(pre) === 0 && n.glow !== 2) { const d = hyp(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } if (st.k === 'seq') b = null; return T_(b || place(st.k === 'look' ? st.spots[a.v.length < st.spots.length ? a.v.length : 0][0] : st.at), 1.8); }
-  if (st.k === 'realm') return null;
+  if (st.k === 'realm' || st.k === 'craft') return null;
+  if (st.k === 'mj') return XX.mijing ? T_(XX.mijing.gate(st.id)) : null;
   if (st.k === 'kill') { const r = QZ.region(st.at); if (r && hyp(P.x - r.x, P.z - r.z) <= r.rb) return null; return T_(place(st.at)); }
   return T_(place(st.at || (st.k === 'fly' ? st.path[0][0] : st.path[0])));
 }
@@ -593,6 +603,8 @@ function line(id) {
   const st = stepOf(id), a = Z().on[id]; if (!st) return ''; let x = '';
   if (st.k === 'kill') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '）';
   else if ((st.k === 'look' && st.spots.length > 1) || st.k === 'gather' || st.k === 'seq') x = '（' + a.v.length + '/' + (st.n || (st.spots || st.order).length) + '）' + (st.k === 'seq' && st.hint ? '　' + st.hint : '');
+  if (st.k === 'craft') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '，按 L 開煉丹閣）';
+  if (st.k === 'dan' && XX.mijing) x = '　' + XX.mijing.rateText(st.pill);
   if (FIGHT && FIGHT.q === id) { const F = FIGHT; x = st.k === 'wave' ? '（第 ' + F.wave + '/' + st.waves + ' 波・餘 ' + F.foes.filter(e => e.alive).length + '）' : st.k === 'hold' ? '（' + Math.floor(F.hold) + '/' + st.sec + ' 息）' : st.k === 'escort' ? '（' + Math.round(F.dist / Math.max(1, F.len) * 100) + '%）' : ''; if (st.guard || F.fig) x += '　' + (st.guard || st.npc) + ' ' + Math.ceil(F.hp) + '%'; }
   if (RUN && RUN.q === id && RUN.k === 'fly') x = '（光環 ' + (RUN.i - 1) + '/' + (RUN.pts.length - 1) + '・' + Math.ceil(RUN.t) + ' 息）';
   return st.t + x;
@@ -744,21 +756,29 @@ XX.reg('tick', function sagaTick(dt) {
         const st = stepOf(id); if (!st) { advance(id); continue; }                                 // data shrank since the save
         if (st.k === 'go') { const p = place(st.at); if (hyp(P.x - p.x, P.z - p.z) < (st.r || 16) && Math.abs(P.y - p.y) < 60) advance(id); }
         else if (st.k === 'realm') { const r = RLM(), s = r && r.state && r.state(); if (s && s.i && s.i.r >= st.r) advance(id); }
+        else if (st.k === 'dan') { if (has(st.pill) || immR() >= st.r) advance(id); }
+        else if (st.k === 'craft' && st.skip && has(st.skip)) advance(id);
       }
     } else if (MATES.length) showNodes();
     if ((fxT -= dt) <= 0) { fxT = 1.3; let n = 0; for (const k of NODES_) if (k.glow && n < 6 && hyp(k.x - P.x, k.z - P.z) < 60) { n++; try { XX.fx.pillar({ x: k.x, y: k.y, z: k.z, r: k.glow === 2 ? .7 : .4, taper: .7, h: k.glow === 2 ? 9 : 5, style: 0, element: k.glow === 2 ? 'fire' : 'holy_zen', dur: 1.5, a: .75 }); } catch (e) { /* fx */ } } }
     tags();
   } catch (e) { XX.logErr('saga.tick', e); }
 }, 'sagaTick');
-XX.onReady(function sagaInit() { try { tierName(); for (const id in Z().on) if (QI[id] && !stepOf(id)) advance(id); } catch (e) { XX.logErr('saga.init', e); } }, 'sagaInit');
+// a quest whose steps were rewritten (q.rev) moves a half-finished save to the matching step (q.mig: old step → new step)
+function migrate() { const z = Z(); for (const id in z.on) { const q = QI[id], a = z.on[id]; if (q && q.rev && (a.rev || 1) !== q.rev) { a.s = q.mig ? q.mig(a.s | 0) : 0; a.k = 0; a.v = []; a.rev = q.rev; save(); } } }
+XX.on('mijingClear', (mid, tier) => { for (const id of actives()) { const st = stepOf(id); if (st && st.k === 'mj' && st.id === mid && tier >= st.tier) advance(id); } });
+const triedDan = p => { for (const id of actives()) { const st = stepOf(id); if (st && st.k === 'dan' && st.once && st.pill === p) advance(id); } };
+XX.on('danRefine', triedDan);
+XX.on('craftDone', d => { if (d) { const R = XX.craft.recipes.find(r => r.id === d.recipeId); if (R) triedDan(R.out); } if (!d || !/^alc_/.test(d.recipeId || '')) return; for (const id of actives()) { const st = stepOf(id); if (!st || st.k !== 'craft') continue; const a = Z().on[id]; a.k++; if (a.k >= st.n) advance(id); else save(); } });
+XX.onReady(function sagaInit() { try { tierName(); migrate(); for (const id in Z().on) if (QI[id] && !stepOf(id)) advance(id); } catch (e) { XX.logErr('saga.init', e); } }, 'sagaInit');
 
 XX.saga = {
-  dsl, blockers: BLOCK, chapters: CH, main: MAIN, sides: SIDE, quests: QI, places: PL_, res: RES, place, who, perks: PERK,
+  dsl, extra: EXTRA, idxOf, blockers: BLOCK, chapters: CH, main: MAIN, sides: SIDE, quests: QI, places: PL_, res: RES, place, who, perks: PERK,
   get state() { return Z(); }, get fight() { return FIGHT; }, get run() { return RUN; }, get nodes() { return NODES_; }, get mates() { return MATES; },
   begin, accept, abandon, track: setTrack, advance, available, actives, step: stepOf, cur, line, target, quest: mainQuest, bond: n => Z().bond[n] | 0, addBond,
   open: openJ, close: closeJ, talkTo, dialog: id => stepDlg(id), offer: id => offerDlg(QI[id]), apply,
   // tests / GM: jump to a chapter; finish the current fight; finish the current step the way playing it would
-  debugJump(ch, no) { const z = Z(), i = (ch === 3 ? CH[2].length : 0) + (no || 1) - 1; endFight(); if (RUN) endRun(false); for (const q of MAIN) delete z.on[q.id]; for (let k = 0; k < i; k++) z.done[MAIN[k].id] = 1; z.m = i; const c = MAIN[i]; if (c) { delete z.done[c.id]; z.on[c.id] = { s: 0, k: 0, v: [] }; } z.track = null; save(); return c && c.name; },
+  debugJump(ch, no) { const z = Z(), i = (ch === 3 ? CH[2].length : 0) + (no || 1) - 1; endFight(); if (RUN) endRun(false); for (const q of MAIN) delete z.on[q.id]; for (let k = 0; k < i; k++) z.done[MAIN[k].id] = 1; z.m = i; const c = MAIN[i]; if (c) { delete z.done[c.id]; z.on[c.id] = fresh(c); } z.track = null; save(); return c && c.name; },
   debugWin() { if (DU) { for (const e of DU.slice()) C.damageEnemy(e, 1e9, {}); return 'duel'; } if (FIGHT) { for (const e of FIGHT.foes) if (e.alive) C.damageEnemy(e, 1e12, { raw: true }); return FIGHT ? FIGHT.kind : 'won'; } return false; },
   _int: { startFight, startRun, endRun, lookAt, pick, light, rebuild, freeAt, lvOf, winFight, endFight }
 };

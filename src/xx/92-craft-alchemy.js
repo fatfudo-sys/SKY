@@ -89,10 +89,16 @@ const RECIPES = [
   { id: 'alc_10', type: 'alchemy', tier: 3, reqLv: 8,  name: '開脈通玄靈丹',   out: 'pill_04', qty: 1, base: 70, stones: 80,  time: 3.2, xp: 110, mats: [['tr_04', 1], ['tr_06', 1], ['tr_07', 1]], desc: '引氣入體突破丹，助凡胎踏入仙途。' },
   { id: 'alc_11', type: 'alchemy', tier: 3, reqLv: 8,  name: '聚靈洗脈靈丹',   out: 'pill_47', qty: 1, base: 74, stones: 72,  time: 3.0, xp: 105, mats: [['tr_06', 2], ['tr_05', 1]], desc: '玄品洗脈丹，大增修為。' },
   { id: 'alc_12', type: 'alchemy', tier: 3, reqLv: 9,  name: '四階靈獸口糧靈丸', out: 'it_40', qty: 2, base: 78, stones: 55,  time: 2.6, xp: 90,  mats: [['ration', 3], ['tr_06', 1], ['tr_33', 1]], desc: '餵養契約靈獸提升護礦與忠誠。' },
-  { id: 'alc_13', type: 'alchemy', tier: 4, reqLv: 11, name: '天地築基丹',     out: 'pill_05', qty: 1, base: 64, stones: 160, time: 3.8, xp: 180, mats: [['tr_06', 2], ['tr_45', 1], ['tr_50', 1]], desc: '築基期必需突破大丹！' },
+  { id: 'alc_13', type: 'alchemy', tier: 4, reqLv: 11, name: '天地築基丹',     out: 'pill_05', qty: 1, base: 64, stones: 160, time: 3.8, xp: 180, brk: 1, mats: [['tr_06', 2], ['mj_jade', 1], ['tr_50', 1], ['tr_45', 1]], desc: '築基期必需突破大丹！四味主藥各出一處秘境（第一重）。' },
   { id: 'alc_14', type: 'alchemy', tier: 4, reqLv: 12, name: '黃龍築基修為丹', out: 'pill_45', qty: 2, base: 68, stones: 140, time: 3.5, xp: 165, mats: [['tr_10', 1], ['tr_05', 2]], desc: '地品修為丹，築基境進階利器。' },
-  { id: 'alc_15', type: 'alchemy', tier: 5, reqLv: 15, name: '凝結金丹大道丹', out: 'pill_06', qty: 1, base: 56, stones: 320, time: 4.4, xp: 280, mats: [['tr_12', 1], ['tr_46', 1], ['tr_45', 1]], desc: '衝擊金丹期核心仙丹。' },
+  { id: 'alc_15', type: 'alchemy', tier: 4, reqLv: 10, name: '定心降塵丹',     out: 'pill_06', qty: 1, base: 66, stones: 140, time: 3.6, xp: 160, mats: [['tr_06', 1], ['tr_50', 1], ['tr_45', 1]], desc: '築基輔藥：心若止水，築基成功率提高。藥材出自秘境第一重。' },
   { id: 'alc_16', type: 'alchemy', tier: 6, reqLv: 18, name: '九轉還魂仙丹',   out: 'pill_18', qty: 1, base: 52, stones: 480, time: 5.0, xp: 380, mats: [['tr_12', 2], ['tr_47', 1], ['tr_50', 2]], desc: '六階仙品神丹，氣血內力全滿並暴增修為。' },
+
+  // [秘境] 結丹、化嬰的突破丹：主藥出自秘境第二、三重（99-secret-realm.js）
+  { id: 'alc_17', type: 'alchemy', tier: 5, reqLv: 14, name: '九轉凝元結金丹', out: 'pill_07', qty: 1, base: 58, stones: 380, time: 4.6, xp: 300, brk: 1, mats: [['tr_12', 1], ['tr_10', 1], ['mj_moonice', 1], ['mj_corefire', 1]], desc: '金丹期必需突破大丹！四味主藥出自秘境第二重。' },
+  { id: 'alc_18', type: 'alchemy', tier: 5, reqLv: 15, name: '紫府護魂凝神丹', out: 'pill_08', qty: 1, base: 56, stones: 300, time: 4.4, xp: 280, mats: [['tr_46', 1], ['tr_50', 2], ['mj_moonice', 1]], desc: '結丹輔藥：護住神魂，結丹成功率提高。' },
+  { id: 'alc_19', type: 'alchemy', tier: 6, reqLv: 17, name: '混元九轉金丹',   out: 'pill_09', qty: 1, base: 54, stones: 520, time: 5.0, xp: 380, mats: [['tr_47', 1], ['tr_12', 1], ['mj_corefire', 1]], desc: '化嬰輔藥：化嬰成功率提高。' },
+  { id: 'alc_20', type: 'alchemy', tier: 6, reqLv: 18, name: '孕嬰天劫化神丹', out: 'pill_10', qty: 1, base: 52, stones: 700, time: 5.4, xp: 460, brk: 1, mats: [['mj_ginseng', 1], ['mj_jademilk', 1], ['mj_coldmarrow', 1], ['mj_thunderfire', 1]], desc: '元嬰期必需突破大丹！四味主藥出自秘境第三重。' },
 
   // ---- 煉器（forging） ----
   { id: 'frg_01', type: 'forging', tier: 1, reqLv: 1,  name: '精鋼快意刀',     out: 'eq_wp_01', qty: 1, base: 94, stones: 10,  time: 1.6, xp: 26,  mats: [['oldIron', 3], ['wood', 2]], desc: '一階佩刀・外功 +22。' },
@@ -130,7 +136,7 @@ for (const r of RECIPES) RECIPE_MAP[r.id] = r;
 // 3. 存檔狀態與等級公式
 // =====================================================================================================
 const DEF_PROF = () => ({ lv: 1, xp: 0, totalXp: 0, furnaceLv: 1, crafted: 0, failed: 0 });
-const DEF_STATE = () => ({ alchemy: DEF_PROF(), forging: DEF_PROF(), gearMeta: {} });
+const DEF_STATE = () => ({ alchemy: DEF_PROF(), forging: DEF_PROF(), gearMeta: {}, ins: {} });   // ins: 突破丹連續失敗的次數（火候心得）
 let SC = DEF_STATE();
 
 function fixProf(raw) {
@@ -152,7 +158,8 @@ function loadState() {
       SC = {
         alchemy: fixProf(raw.alchemy),
         forging: fixProf(raw.forging),
-        gearMeta: raw.gearMeta && typeof raw.gearMeta === 'object' ? Object.assign({}, raw.gearMeta) : {}
+        gearMeta: raw.gearMeta && typeof raw.gearMeta === 'object' ? Object.assign({}, raw.gearMeta) : {},
+        ins: raw.ins && typeof raw.ins === 'object' ? Object.assign({}, raw.ins) : {}
       };
     } else {
       SC = DEF_STATE();
@@ -285,7 +292,8 @@ function calcRate(recipeId, opts) {
   const assist = o.assist || 'none';
   const assistBonus = assist === 'charm' ? 12 : assist === 'stones' ? 8 : 0;
   const extraStones = assist === 'stones' ? rec.tier * 20 : 0;
-  const raw = rec.base + lvMod + f.rate + auraBonus + assistBonus;
+  const insight = rec.brk ? Math.min(30, 6 * Math.max(0, SC.ins[rec.id] | 0)) : 0;     // 每失敗一爐，下一爐 +6%（至多 +30%），成丹後歸零
+  const raw = rec.base + lvMod + f.rate + auraBonus + assistBonus + insight;
   const rate = Math.max(5, Math.min(98, Math.round(raw)));
   return {
     recipeId: rec.id,
@@ -294,6 +302,7 @@ function calcRate(recipeId, opts) {
     furnaceBonus: f.rate,
     auraBonus,
     assistBonus,
+    insight,
     extraStones,
     rate,
     timeSec: Math.max(0.5, +(rec.time * f.timeMult).toFixed(2))
@@ -330,6 +339,8 @@ function craft(recipeId, opts) {
   const rollVal = o.forceRoll != null ? o.forceRoll : (Math.random() * 100);
   const success = rollVal < rateInfo.rate;
   const prof = SC[rec.type];
+
+  if (rec.brk) SC.ins[rec.id] = success ? 0 : Math.min(9, (SC.ins[rec.id] | 0) + 1);
 
   if (!success) {
     prof.failed += 1;
@@ -710,7 +721,7 @@ function renderPanel() {
       '<div><b>成功率試算：<span style="color:#ffd86b;font-size:15px">' + rateInfo.rate + '%</span></b></div>' +
       '<div style="font-size:12px;color:#b8c7be">基礎 ' + rateInfo.base + '% ' +
         (rateInfo.lvMod >= 0 ? '+ 師階 +' + rateInfo.lvMod + '%' : '− 越階 ' + Math.abs(rateInfo.lvMod) + '%') +
-        ' + 爐鼎 +' + rateInfo.furnaceBonus + '% + 靈氣 +' + rateInfo.auraBonus + '% + 輔材 +' + rateInfo.assistBonus + '%</div>' +
+        ' + 爐鼎 +' + rateInfo.furnaceBonus + '% + 靈氣 +' + rateInfo.auraBonus + '% + 輔材 +' + rateInfo.assistBonus + '%' + (rateInfo.insight ? ' + 火候心得 +' + rateInfo.insight + '%' : '') + '</div>' +
       '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="cr-tab' + (curAssist === 'none' ? ' on' : '') + '" data-assist="none">無輔材</button>' +
         '<button class="cr-tab' + (curAssist === 'stones' ? ' on' : '') + '" data-assist="stones">穩火靈石 (+8%，+' + (rec.tier * 20) + '靈石)</button>' +

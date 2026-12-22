@@ -61,7 +61,7 @@ const HANDLERS = {
   },
   tp(c) {
     if (!num(c.x) || !num(c.z)) return '';
-    if (XX.tower && XX.tower.busy && XX.tower.busy()) return '';
+    if ((XX.tower && XX.tower.busy && XX.tower.busy()) || (XX.mijing && XX.mijing.busy())) return '';
     XX.teleport(+c.x, +c.z, P.yaw, num(c.y) ? +c.y : undefined); return '傳送';
   },
   mob(c) {

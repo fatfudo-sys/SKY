@@ -33,17 +33,6 @@ const NEW_ENEMIES = [
   ['blood_golem',   '血晶鎮壇傀',   'poison_yin', 'golem',    '#6e1e26', 1.35]
 ];
 
-function craftFoundationPill() {
-  if (has('tr_06') < 2 || has('tr_07') < 2 || has('tr_50') < 1 || has('tr_45') < 1) {
-    toast('材料不足：需紫猴花×2、玉髓天靈果×2、萬年鐘乳靈乳液×1、地肺地火火種×1');
-    return false;
-  }
-  take('tr_06', 2); take('tr_07', 2); take('tr_50', 1); take('tr_45', 1);
-  give('pill_05', 1);
-  toast('地火凝丹成功！獲得「天地築基丹」×1');
-  return true;
-}
-
 function start() {
   const s = st(), f = s.flags || (s.flags = {});
   if ((s.chapter | 0) > 1 && f.oldCh == null) { f.oldCh = s.chapter | 0; s.chapter = 1; W2.save(); }      // a save from the old 20-chapter version
@@ -62,7 +51,7 @@ XX.ch2 = {
   newEnemies: NEW_ENEMIES,
   inRealm: () => st().curNode !== 'qz_yunmeng',
   effectiveAura: () => W2.effectiveAura(st().curNode), feedbackBonus: () => W2.feedbackBonus(),
-  start, quest, craftFoundationPill, openMap: W2.openMap,
+  start, quest, openMap: W2.openMap,
   debugJump(ch, no) {
     if (has('q2_exit_pass') < 1) give('q2_exit_pass', 1);
     st().chapter = 1; const r = XX.saga.debugJump(ch, no); TL.refreshMarkers && TL.refreshMarkers(); return r;

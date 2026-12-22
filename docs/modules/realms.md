@@ -515,7 +515,7 @@ break). Toasts: mortal 「凡人之身，尚不能御劍。」 (unchanged); join
 | T6 | 築基 → 金丹 | 築基 ≥ 40, 九轉凝元結金丹 `pill_07` required | `8 + 1.5·(lv−40) + root/2 + 0.5·(com−10) + 38 + 紫府護魂凝神丹 20 + pity` | none |
 | T7 | 金丹 → 元嬰 | 金丹 ≥ 50, 孕嬰天劫化神丹 `pill_10` required, 天劫 (placeholder: auto-pass) | `6 + 1.5·(lv−50) + root/2 + 0.5·(com−10) + 50 + 混元九轉金丹 45 + pity` | none |
 
-Same failure rule as T1–T3 (on the immortal track). The panel lists them with 「丹藥未得・後續版本開放」.
+Same failure rule as T1–T3 (on the immortal track). The panel lists them with 「丹藥未得・四味主藥在青州秘境」.
 
 ---
 
@@ -812,7 +812,7 @@ cooldown, dodge on telegraphs).
   **引氣入體 (洗靈池 + pill)** → 煉氣 1: 靈力 bar, flight works and drains 靈力, sect skill `sw_m_01` learnable at 煉氣 1 →
   meditation at 洗靈池 gains immortal 修為 at the §6.2 rate → save, reload, identical state.
   Plus: all STEP 1 migration fixtures again on the final build; 跳過序章 → 後天 1 + 煉氣 1 + flight; T5 shows
-  「丹藥未得・後續版本開放」, and with `debug.give('pill_05')` at 煉氣 30 succeeds to 築基 1 (data path works);
+  「丹藥未得・四味主藥在青州秘境」, and with `debug.give('pill_05')` at 煉氣 30 succeeds to 築基 1 (data path works);
   `#dev` clean; no console errors; loop alive.
 - Perf: full `tools/perf.mjs --quality med` (all views) vs `.perf/cc.json`: draws ≤ +4 (洗靈池, gather batch, 萬劍碑),
   tris ≤ +1 %, swMs ≤ +3 %; 62 tick ≤ 0.03 ms/frame (`--seg-cb`); 0 allocations in 62/60 per frame (heap flat over 1 200
@@ -1246,7 +1246,7 @@ Deviations (as built):
 10. **`bridgeJoin` is no longer called** (kept exported for old callers): joining no longer creates the immortal track.
     Migrated saves that already had 仙道 (STEP 1 bridge) and 跳過序章 keep 煉氣 1 + flight.
 11. **T5–T7**: the attempt consumes the required pill (and the 輔丹 when ticked) and empties 靈力 (`sp = 0`); T1–T3 still
-    empty 內力. Without the required pill `can()` returns `noPill`, `why = 「丹藥未得・後續版本開放」` and the panel shows
+    empty 內力. Without the required pill `can()` returns `noPill`, `why = 「丹藥未得・四味主藥在青州秘境」` and the panel shows
     chance 「—」. Failure: the same random 修為 loss on the 仙道 track + 3 min 內息紊亂.
 12. 吸納靈石: 20 靈石 → `E(P_eff)·0.8` 仙道修為, at most once per 2 s (「靈氣尚在運化，稍候再吸納。」).
 13. 引氣療傷: while meditating with 靈力 > 0 and hp < max, hp regenerates an extra `hpMax·medHpPct·0.5`/s for 1 靈力/s.
@@ -1277,7 +1277,7 @@ Deviations (as built):
 - **Unit runs** (dist), all PASS:
   - `s5-u12`: 44 asserts. Covers joinSect without 仙道; the T4 formula; the fail path (逆衝 / wash cd / pill / pity +10 /
     線香); 靈泉 +15; success; flight on 靈力; the 吐納 rate; 吸納靈石; reload.
-  - `s5-u34`: 16 asserts. Covers skip start = 後天 1 + 煉氣 1 + flight; T5 「丹藥未得・後續版本開放」; with
+  - `s5-u34`: 16 asserts. Covers skip start = 後天 1 + 煉氣 1 + flight; T5 「丹藥未得・四味主藥在青州秘境」; with
     `debug.give('pill_05')` at 煉氣 30 → 築基 1; and the T6 failure path.
   - A T4 failure through the panel followed by a retry: wait for 逆衝 and the wash refill, then succeed.
   - 靈泉 at the viewing terrace: the prompt and +1 靈泉水.

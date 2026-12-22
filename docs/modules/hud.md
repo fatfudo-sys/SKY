@@ -121,7 +121,7 @@ No global level is shown anywhere. Enemy plates / target frame / boss bar: 「�
 - 境界 panel, 仙道 card: before 煉氣 the T4 card 「仙道・引氣入體」 lists the requirements, 機緣 checkboxes
   (`data-a="jy" data-k="wash|quan|fruit|pill"`; each defaults to on when held / available), 靈根 line, chance + 明細, the
   failure note (no 修為 loss, 逆衝 2 min) and the button. From 煉氣 on, T5–T7 cards show 輔丹 (`data-a="brkpillI"`) and,
-  while the required pill is missing, chance 「—」 with 「丹藥未得・後續版本開放」.
+  while the required pill is missing, chance 「—」 with 「丹藥未得・四味主藥在青州秘境」.
 - F at the 洗靈池 (`rl_pool`) opens the sheet on the 境界 column. Buff list adds 「靈氣逆衝」.
 - Banners: T4 ok 「引氣入體」, T4 fail 「引氣未成」; T5–T7 ok subtitles per realms.md §8.4.
 

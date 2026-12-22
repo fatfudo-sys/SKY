@@ -829,7 +829,7 @@ function can(id, o) {
   if (out.chance < 50 && (id === 'T1' || id === 'T2' || id === 'T3')) out.hint = id === 'T1' ? '再練幾級、多攢內力，成功率更高' : id === 'T2' ? '再練幾級、多凝幾縷先天真氣，成功率更高' : '再練幾級、多悟一種真意，成功率更高';
   for (const p of out.parts) p[1] = Math.round(p[1] * 10) / 10;
   let all = true; for (const r of out.reqs) if (!r[1]) all = false;
-  out.why = out.noPill ? '丹藥未得・後續版本開放' : blockWhy(id) || (all ? '' : '條件未足');
+  out.why = out.noPill ? '丹藥未得・四味主藥在青州秘境' : blockWhy(id) || (all ? '' : '條件未足');
   out.ok = all && !out.why;
   return out;
 }

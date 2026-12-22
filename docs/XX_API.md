@@ -1057,7 +1057,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
   `lingRate()` (靈氣 修為/s while meditating here), `lingConc()` (spot concentration: 洗靈池 2, 寒潭/鎮妖塔 1.5, sect 1.2, town .5, else 1),
   `rootInfo()` (`{pts, mult, name}` from `XX.hero.rootGrade()`), `physique()` (fate 體質 bonus, cap 10), `jyNames`.
   `can('T4', {wash, quan, fruit, pill})` — each 機緣 defaults to on when available (pass `false` to leave it out); `can('T5'..'T7', {pill})`
-  sets `noPill` / `reqPill` and `why = '丹藥未得・後續版本開放'` while the required pill is missing. `attempt()` takes the same options.
+  sets `noPill` / `reqPill` and `why = '丹藥未得・四味主藥在青州秘境'` while the required pill is missing. `attempt()` takes the same options.
 - **Events**: `immortal(1)` after a T4 success (after `breakthrough('T4', true)`), when `XX.flags.flight` turns on for joined players.
 - **Flight**: `XX.flags.flight = joined && hasImmortal()` (87 at load / `begin()` / `onJoined`; 62 after T4). 50-player drains
   `PL.sp` / `PL.spMax` / `spRegen` when `PL.spMax > 0`, else the old `mp` path.
@@ -1265,10 +1265,18 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 
 ## 第二、三章任務引擎（99-saga-1-engine.js … 99-saga-6-tales.js）
 - 內容：`-3-ch2`／`-4-ch3` 主線、`-5-side`／`-6-tales` 支線、`-2-build` 宗門建築。故事與任務表見 `docs/STORY_CH2.md`、`docs/STORY_CH3.md`。
-- 一條任務由步驟組成：`T` 交談、`L` 勘查、`K` 討伐、`G` 採集、`W` 守禦、`B` 首領、`D` 對決、`E` 護送、`X` 追逐、`F` 御劍、`Q` 依序點陣、`H` 入定守心、`R` 問答、`I` 交付、`M` 境界、`P` 抵達。語法見引擎檔第 3 節。
+- 一條任務由步驟組成：`T` 交談、`L` 勘查、`K` 討伐、`G` 採集、`W` 守禦、`B` 首領、`D` 對決、`E` 護送、`X` 追逐、`F` 御劍、`Q` 依序點陣、`H` 入定守心、`R` 問答、`I` 交付、`M` 境界、`P` 抵達、`Y` 通過秘境某一重、`C` 開爐煉丹 n 次、`O` 得到突破丹（託人代煉或自己煉）。語法見引擎檔第 3 節。
 - 人物寫法：`'名字'` 用既有人物；`'名字@地點'` 只在該步驟出現；`'名字@mate'` 為同行者。
 - 地點寫法：`PL_` 的鍵、平原座標 `[u, v]`、或 `'qz_據點:右,前'`。
 - 進度：`XX.ch2World.state.flags.saga`＝`{v, m, on:{id:{s,k,v}}, done, fl, bond, track}`，隨第二章存檔與雲端同步。
 - `XX.saga`：`accept(id)`、`abandon(id)`、`track(id)`、`talkTo(名字)`、`open()`（任務錄，按鍵 Y）、`available()`、`actives()`、`bond(名字)`。事件：`sagaStep`、`sagaDone`、`sagaChapter`、`sagaBond`。
 - 除錯：`XX.saga.debugJump(章, 回)`、`debugWin()`；時長估算 `node tools/saga_time.mjs`。
 - 戰鬥難度：`TUNE`（引擎檔）與 `lvOf(q)`；敵人威力跟隨玩家，並限制在該回的上下限內。
+
+## 青州秘境與突破丹（99-secret-realm.js）
+- `XX.mijing`：`list`（四處秘境：入口、三重首領、產出）、`gate(id)`、`open(id)`、`start(id, 重)`、`leave()`、`busy()`、`why(id, 重)`（不能進的理由）、`state`、`dan`（赤爐代煉的成功率與費用）、`mine(丹)`（自己煉的成功率）。
+- 每重：清剿兩波 → 試煉（`pick` 辨藥／`echo` 聽玉／`calm` 定水／`step` 踏火）→ 守藥之主 → 採藥。各自獨立的石坪，連線時屬私人空間（`XX.mp.space()`＝`solo:…`）。
+- 事件：`mijingEnter`、`mijingClear(id, 重, 首通)`、`mijingFail`、`danRefine(丹, 成否)`。存檔鍵 `mijing`＝`{c: 通過次數, d: 最近通過日, tries}`。
+- 配方 `alc_13`、`alc_15`、`alc_17`–`alc_20`；`brk: 1` 的配方有火候心得（失敗一爐 +6%，存於煉丹存檔的 `ins`）。
+- 任務步驟改寫時：在該回加 `rev` 與 `mig(舊步 → 新步)`，進行中的舊存檔會自動對應。
+- 除錯：`XX.mijing.debugWin()`（清場）、`debugSkip()`（略過試煉／採藥）。
