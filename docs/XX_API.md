@@ -371,6 +371,8 @@ Knobs without a hook: `S.tod` (hours; read-only for modules: the clock is `XX.da
 `S.cloud` (0..1), `S.aer` (haze, `uFogD=.0021*S.aer*L.fogK`), `S.wind.s/.d`.
 Day / night: `XX.day.isNight()`, `.nightK()`, `.dayK()`; events `newDay`, `nightChange`, `todJump`. An in-game day lasts one real hour.
 Cloud shadows arrive through `treeSh(p,n)` / `treeSh1(p,n)` (macros over the real functions); `cloudSh(p)` alone gives the factor.
+Texture units **28, 29** hold the tree atlases (`docs/modules/trees.md`; stay bound: never bind over them). `XX.trees.add({kind,x,y,z,s,rot,seed})` places a tree outside `trees[]`.
+
 Texture units **20–24** are the sky module's (20, 21, 24 stay bound: sample them, never bind over them).
 Sky and fog *shaders* (`skyFS`, `fog()` in COMMON) are the atmosphere owner's to edit.
 

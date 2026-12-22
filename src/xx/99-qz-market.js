@@ -87,7 +87,8 @@
   const deck=x=>.33+2*Math.max(0,1-(x/6.2)**2)**1.3,under=x=>Math.abs(x)<4.03?1.86*Math.sqrt(Math.max(0,1-(x/4.03)**2))-.06:-.14;
   for(let i=0;i<42;i++){let x=-6.2+i*12.4/42,b=x+12.4/42,y=deck(x),h=deck(b),u=under(x),v=under(b),k=K(stone,.84+R()*.24);q([x,y,-1.34],[x,y,1.34],[b,h,1.34],[b,h,-1.34],k,3);for(const s of [-1,1]){const z=s*1.34,a=[[x,u,z],[b,v,z],[b,h,z],[x,y,z]];q(...(s>0?a:a.reverse()),k);q([x,u,z+s*.055],[b,v,z+s*.055],[b,v+.13,z+s*.055],[x,u+.13,z+s*.055],K(k,1.13));rod([x,y+.43,z],[b,h+.43,z],.085,.085,stone);if(i%3===0)box(x,y,z,.14,.45,.16,K(stone,1.06))}q([x,u,1.34],[x,u,-1.34],[b,v,-1.34],[b,v,1.34],K(k,.73))}
   for(const s of [-1,1])for(const z of [-18,12]){box(s*3.47,.07,z,1.12,.12,2.5,wood);for(let j=0;j<8;j++)box(s*3.47,.19,z-1.11+j*.32,1.12,.035,.29,K(wood,.82+R()*.4));for(const j of [-1,1])rod([s*2.97,-.20,z+j*1.12],[s*2.97,.45,z+j*1.12],.06,.06,wood)}
-  function willow(x,z){const h=2.7+R()*.8,k=[.30,.25,.16];rod([x,.19,z],[x+.26,h,z+.1],.20,.095,k);for(let i=0;i<8;i++){const a=i*.785+R()*.3,r=1+R()*1.2,b=x+Math.cos(a)*r,d=z+Math.sin(a)*r,y=h+.45+R()*.65;rod([x+.15,h-.63,z],[b,y,d],.075,.022,k);blob(b,y,d,.76,.61,.68,K(leaf,.8+R()*.37),7);for(let j=0;j<4;j++){let xx=b+(R()-.5)*.88,zz=d+(R()-.5)*.88,yy=y-.58-R()*.97;rod([xx,y,zz],[xx+.12,yy,zz+.12],.062,.019,K(leaf,.82+R()*.44),4)}}}
+  function willow(x,z){const mu=E.mute,h=2.7+R()*.8;if(E.tree)E.mute=E.tree(x,z,h)||mu;willowBlobs(x,z,h);E.mute=mu}   // 垂柳改用 31-trees 的柳樹；舊幾何只走亂數序列
+  function willowBlobs(x,z,h){const k=[.30,.25,.16];rod([x,.19,z],[x+.26,h,z+.1],.20,.095,k);for(let i=0;i<8;i++){const a=i*.785+R()*.3,r=1+R()*1.2,b=x+Math.cos(a)*r,d=z+Math.sin(a)*r,y=h+.45+R()*.65;rod([x+.15,h-.63,z],[b,y,d],.075,.022,k);blob(b,y,d,.76,.61,.68,K(leaf,.8+R()*.37),7);for(let j=0;j<4;j++){let xx=b+(R()-.5)*.88,zz=d+(R()-.5)*.88,yy=y-.58-R()*.97;rod([xx,y,zz],[xx+.12,yy,zz+.12],.062,.019,K(leaf,.82+R()*.44),4)}}}
   for(const s of [-1,1])for(const z of [-35,-25,-11,-4,4,11,25,34])willow(s*(4.68+R()*.24),z+(R()-.5)*1.5);
   E.mute=true;for(let i=0;i<56;i++){const s=i%2?1:-1,z=R()*100-50,x=s*(20+R()*19);blob(x,-.15,z,2+R()*6,1+R()*5,3+R()*5,K([.34,.45,.36],.85+R()*.28))}E.mute=false;
   for(const s of [-1,1])for(const z of [-33,33]){const x=s*5.62;for(const dx of [-.63,.63])for(const dz of [-.7,.7])box(x+dx,.32,z+dz,.12,1.68,.12,wood);box(x,.24,z,1.6,.15,1.8,stone,3);roof(x,z,1.55,1.8,2,.62)}
@@ -230,6 +231,7 @@
     const setM = (k, m) => { K.col(br(k)); K.mat(MAT[m] || M.PLAIN, m === 3 || m === 6 ? 3 : 0); K.emis(m === 2 ? 1 : m === 1 ? .1 : 0); };
     const uv = (p, ny) => Math.abs(ny) > .5 ? [p[0], p[2]] : [p[0] + p[2], p[1]];
     const E = { mute: false, off: null,
+      tree: (x, z, h) => { const w = W(x, z), f = (x * 7.13 + z * 3.71 + 900) % 1; return !!(XX.trees && XX.trees.add && XX.trees.add({ kind: 'willow', x: w.x, y: MY + .1, z: w.z, s: (h * .155 + .12) * SC, rot: f * 6.283, seed: f })); },
       tri(a, b, c, k, m) {
         const o = E.off; if (o) { a = [a[0] + o[0], a[1] + o[1], a[2] + o[2]]; b = [b[0] + o[0], b[1] + o[1], b[2] + o[2]]; c = [c[0] + o[0], c[1] + o[1], c[2] + o[2]]; }
         const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
