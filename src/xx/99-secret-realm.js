@@ -295,30 +295,19 @@
   // 石坪造景
   // ---------------------------------------------------------------------------------------------
   XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('mijing', function mijingBuild(K) {
-    const Cc = K.C, M = K.M;
     for (const id in LIST) {
       const s = LIST[id], R = s.r;
       K.beginChunk('mijing:' + id, { far: 240, farLow: 200 });
       K.sub(s.x, s.y, s.z, 0, () => {
-        K.style(s.col.map(c => c * .8), M.STONE, .06, 5);
-        K.lathe(0, 0, 0, [[0, -34], [4, -28], [10, -18], [16, -10], [21, -4.4], [R - .2, -1.4], [R + .2, -.35], [R + .25, 0]], 28);
-        K.style(s.col, M.PLAIN, .05); K.polyTop(K.ngon(28, R + .25), 0);
-        for (let k = 0; k < 46; k++) { const a = k * 2.39996, r = 3.8 + 2.5 * Math.sqrt(k), n = 5 + k % 3, q = .7 + (k * 7 % 5) * .32, x = Math.sin(a) * r, z = Math.cos(a) * r; if (r > R - 2.5) continue; K.style(s.col.map(c => c * (.82 + (k * 5 % 7) * .06)), M.PLAIN, .06); K.sub(x, .015 + (k % 5) * .003, z, a, () => K.polyTop(K.ngon(n, q), 0)); }   // worn patches: the ground is not one flat colour
-        K.style(s.glow, M.GLOW); K.emis(.5);
-        for (let k = 0; k < 40; k++) { const a = k / 40 * TAU, b = (k + .55) / 40 * TAU, r0 = 3.2, r1 = 3.45; K.face([Math.sin(a) * r1, .04, Math.cos(a) * r1], [Math.sin(b) * r1, .04, Math.cos(b) * r1], [Math.sin(b) * r0, .04, Math.cos(b) * r0], [Math.sin(a) * r0, .04, Math.cos(a) * r0], 0, 0, 1, 1); }
-        K.emis(0);
+        XX.qzSites && XX.qzSites.realm(id, s.x, s.y, s.z, R, s.col, s.glow);   // [qzbuild] 實物模型；這裡只留碰撞圈與燈
         for (let k = 0; k < 30; k++) {                     // the rim: rocks, and what each realm grows
-          const a = k / 30 * TAU, j = (k * 7 % 5) / 5, r = R - 1.1, x = Math.sin(a) * r, z = Math.cos(a) * r, h = 1.5 + j * 2.6;
-          K.style(s.col.map(c => c * (.75 + j * .3)), M.STONE, .08, 4); K.sub(x, -.4, z, a * 3, () => K.lathe(0, 0, 0, [[1.5, 0], [1.35, h * .4], [.8, h * .8], [0, h]], 6));
+          const a = k / 30 * TAU, r = R - 1.1, x = Math.sin(a) * r, z = Math.cos(a) * r;
           K.colCircle(x, z, 1.35, -1, 9);
         }
         for (let k = 0; k < 9; k++) {
           if (k === 4) continue;                         // the way in
-          const a = (k + .5) / 9 * TAU, r = R - 3.6, x = Math.sin(a) * r, z = Math.cos(a) * r, h = 4.5 + (k * 5 % 4) * 1.3;
-          if (id === 'mu') { K.style([.30, .22, .14], M.WOOD, .08); K.cyl(x, -.3, z, .42, .22, h, 7); K.style([.24 + (k % 3) * .05, .42, .20], M.PLAIN, .12); K.lathe(x, h * .7, z, [[.3, 0], [2, .7], [2.2, 1.5], [1.2, 2.7], [0, 3.2]], 8); K.colCircle(x, z, .5, -1, 6); }
-          else if (id === 'shi') { K.style([.78, .84, .66], M.GLOW, .05); K.emis(.25); for (let j = 0; j < 3; j++) K.sub(x + (j - 1) * .7, -.3, z, j * 2 + k, () => K.lathe(0, 0, 0, [[.36, 0], [.42, h * .3], [0, h * (.5 + j * .12)]], 5), { tx: (j - 1) * .3 }); K.emis(0); K.colCircle(x, z, .9, -1, 4); }
-          else if (id === 'shui') { K.style([.62, .74, .80], M.STONE, .04, 3); K.lathe(x, -.3, z, [[1, 0], [.5, h * .3], [.3, h * .5], [.55, h * .8], [1.15, h * 1.15]], 8); K.style(s.glow, M.GLOW); K.emis(.7); K.lathe(x, .1, z, [[1.35, 0], [1.4, .05]], 10); K.emis(0); K.colCircle(x, z, .8, -1, 6); }
-          else { K.style([.16, .12, .11], M.STONE, .06, 4); K.lathe(x, -.3, z, [[1.2, 0], [.9, h * .25], [.55, h * .45], [.4, h * .5]], 7); K.style([1, .42, .12], M.GLOW); K.emis(1.1); K.lathe(x, h * .42 - .3, z, [[.42, 0], [.3, .25], [0, .5]], 6); K.emis(0); K.colCircle(x, z, 1, -1, 5); }
+          const a = (k + .5) / 9 * TAU, r = R - 3.6, x = Math.sin(a) * r, z = Math.cos(a) * r;
+          K.colCircle(x, z, id === 'mu' ? .5 : id === 'shi' ? .9 : id === 'shui' ? .8 : 1, -1, id === 'mu' || id === 'shui' ? 6 : id === 'shi' ? 4 : 5);
           if (k % 3 === 0) K.light(x * .9, 2.6, z * .9, 11, s.glow, 1, 'lantern', true);
         }
         K.light(0, 4, 0, 20, s.glow, .6, 'lantern', true);

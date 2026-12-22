@@ -267,10 +267,14 @@ class GB{
   blob(cx,cy,cz,rx,ry,rz,col,sw=0,jit=0.25){const t=(1+Math.sqrt(5))/2;
     const V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{const l=Math.hypot(...v);const k=1+(rnd()-0.5)*jit*2;return[cx+v[0]/l*rx*k,cy+v[1]/l*ry*k,cz+v[2]/l*rz*k];});
     const F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
-    for(const f of F){const c=vary(col,0.12);this.tri(V[f[0]],V[f[1]],V[f[2]],c,sw);}}
+    const n0=this.n;for(const f of F){const c=vary(col,0.12);this.tri(V[f[0]],V[f[1]],V[f[2]],c,sw);}if(ISO&&!CUR)mk(this,'iso',{V,F,c:[cx,cy,cz]},n0)}
   out(){return this.a.subarray(0,this.n);}
 }
 
+// ---- [qzbuild] 建築參數記錄：REC 給 99-qz-build.js 重做實物模型；REP 為被取代的頂點區段（模組就緒時不畫、不收碰撞，改用新模型的）----
+const REC=[],REP=[];let CUR=null,HIDE=false;
+const mk=(g,k,p,n0)=>{REC.push(Object.assign({k,T:[g.tx,g.ty,g.tz,Math.atan2(g.s,g.c)]},p));if(n0!=null)REP.push(n0,g.n)};
+let ISO=false;const rk=(k,f)=>(g,...a)=>{const n=g.n,r={k,a,T:[g.tx,g.ty,g.tz,Math.atan2(g.s,g.c)]};CUR=r;REC.push(r);f(g,...a);CUR=null;REP.push(n,g.n)};
 // ================= 顏色 =================
 const C={roof:[0.36,0.38,0.40],roofEnd:[0.36,0.35,0.34],thatch:[0.66,0.56,0.38],wall:[0.80,0.73,0.60],wall2:[0.72,0.62,0.48],wood:[0.50,0.36,0.24],
 post:[0.42,0.24,0.17],red:[0.62,0.22,0.16],stone:[0.62,0.60,0.55],dark:[0.17,0.14,0.12],mat:[0.76,0.67,0.48],cloth:[0.88,0.85,0.76],
@@ -301,6 +305,7 @@ function parasol(g,x,y,z,r,h,col){g.setT(x,y,z,0);g.box(0,0,0,0.08,h,0.08,C.wood
 function house(g,x,z,yaw,w,d,o={}){
   const y0=o.y0??heightAt(x,z);g.setT(x,y0,z,yaw);occMark(x,z,w/2+0.5,d/2+0.5,yaw);
   const h=o.h??R(2.8,3.6),thatch=o.thatch,wallC=vary(o.wall||pick([C.wall,C.wall,C.wall2,[0.78,0.70,0.58]]),0.06);
+  if(CUR&&CUR.k==='house')Object.assign(CUR,{x,z,yaw,w,d,o,y0,h,wc:wallC});
   g.box(0,-0.3,0,w+0.5,0.65,d+0.5,vary(C.stone));
   const b=0.35;
   g.box(0,b,-0.6,w,h,d-1.2,wallC);
@@ -455,7 +460,7 @@ function buildTemple(g,cx,cz){g.setT(cx,0,cz,0);qcAdd(cx,cz-15,0,20,0.5,QG-1,QG+
 function cityFill(g,x0,x1,z0,z1,N,o={}){for(let i=0;i<N;i++){const x=R(x0,x1),z=R(z0,z1);const w=R(o.wmin||6,o.wmax||10),d=R(6,9);const yaw=pick([0,Math.PI/2,Math.PI,-Math.PI/2]);
   if(!occFreeRect(x,z,w/2+1,d/2+1,yaw))continue;if(wet(x,z,4+w/2))continue;let ok=true;for(const[P,rw]of ROADS){if(distPath(P,x,z)[0]<rw+Math.max(w,d)/2+1){ok=false;break;}}if(!ok)continue;
   house(g,x,z,yaw,w,d,{shop:false,gable:rnd()<0.5,story2:rnd()<(o.p2??0.12),h:R(2.6,3.4),thatch:o.thatch});
-  if(o.yard&&rnd()<0.5){g.setT(x,0,z,yaw);const yc=[0.76,0.68,0.55];g.box(0,0,d/2+3.6,w+1,1.8,0.4,yc);g.box(-w/2-0.3,0,d/2+1.8,0.4,1.8,3.6,yc);g.box(w/2+0.3,0,d/2+1.8,0.4,1.8,3.6,yc);g.setT(0,0,0,0);occMark(x+Math.sin(yaw)*(d/2+2),z+Math.cos(yaw)*(d/2+2),w/2+0.5,2.2,yaw);}}}
+  if(o.yard&&rnd()<0.5){g.setT(x,0,z,yaw);const n0=g.n,yc=[0.76,0.68,0.55];g.box(0,0,d/2+3.6,w+1,1.8,0.4,yc);g.box(-w/2-0.3,0,d/2+1.8,0.4,1.8,3.6,yc);g.box(w/2+0.3,0,d/2+1.8,0.4,1.8,3.6,yc);mk(g,'yard',{w,d},n0);g.setT(0,0,0,0);occMark(x+Math.sin(yaw)*(d/2+2),z+Math.cos(yaw)*(d/2+2),w/2+0.5,2.2,yaw);}}}
 // ================= 孫羊正店 + 彩樓歡門 =================
 function buildTavern(g){const x=-232,z=36.5;house(g,x,z,Math.PI,13,11,{story2:true,h:3.6,h2:3.2,flag:true,awning:false,sign:true});
   g.setT(x,0,z-7.2,0);
@@ -536,12 +541,12 @@ function caveW(c,u,v){return[c.mx+c.dx*u+c.dz*v,c.mz+c.dz*u-c.dx*v]}   // 局部
 function lantern(g,x,y,z){g.box(x,y,z,0.34,0.42,0.34,[1.0,0.78,0.38]);g.box(x,y+0.42,z,0.42,0.08,0.42,C.dark)}
 function cart(g,x,y,z){g.tbox(x,y+0.35,z,0.9,1.3,1.15,1.6,0.75,[0.42,0.30,0.20]);g.blob(x,y+1.1,z,0.5,0.28,0.7,[0.30,0.28,0.27],0,0.3);
   for(const a of[-1,1])for(const b of[-1,1])g.cyl(x+a*0.5,y+0.25,z+b*0.5,0.22,0.22,0.08,6,C.dark)}
-function buildCaves(g){
+function buildCaves(g){ISO=true;   // [qzbuild] 洞口岩塊另以岩石材質細分重做（同一外殼）
   for(const c of QCAVES){const yaw=Math.atan2(c.dx,c.dz),F=c.F-QG,w=c.w,ceil=3.7;g.setT(c.mx,0,c.mz,yaw);
     // 洞頂：沿洞每 2.5 m 一段楔形岩體，上緣貼回原山面，底面即洞頂
     for(let u=c.ur-1.5;u<c.L+2;u+=2.5){const[wx,wz]=caveW(c,u+1.25,0);const top=Math.max(heightRaw(wx,wz),c.F+5.6)+0.35,yb=c.F+ceil;
-      const w0=w+2*ceil/3.4+1.2,w1=w+2*(top-c.F)/3.4+1.6;g.tbox(0,yb-QG,u+1.25,w0,2.75,w1,2.75,top-yb,rockC(),0,false);
-      g.quad([-w0/2,yb-QG-0.02,u],[w0/2,yb-QG-0.02,u],[w0/2,yb-QG-0.02,u+2.5],[-w0/2,yb-QG-0.02,u+2.5],[0.16,0.14,0.13]);
+      const w0=w+2*ceil/3.4+1.2,w1=w+2*(top-c.F)/3.4+1.6,n0=g.n;g.tbox(0,yb-QG,u+1.25,w0,2.75,w1,2.75,top-yb,rockC(),0,false);
+      g.quad([-w0/2,yb-QG-0.02,u],[w0/2,yb-QG-0.02,u],[w0/2,yb-QG-0.02,u+2.5],[-w0/2,yb-QG-0.02,u+2.5],[0.16,0.14,0.13]);mk(g,'cvroof',{u,w0,w1,y:yb-QG,h:top-yb},n0);
       qcAdd(wx,wz,yaw,w1/2,1.4,yb,top)}
     occMarkCave(c);
     // 洞口岩塊與內壁暗面
@@ -554,16 +559,16 @@ function buildCaves(g){
       for(let k=0;k<6;k++)g.blob(R(-w/2,w/2),F+0.2,R(-8,c.ur),R(0.4,0.9),R(0.3,0.6),R(0.4,0.9),rockC(),0,0.3);
       if(rnd()<0.6)lantern(g,w/2-0.5,F+1.4,c.ur+1);
     }else{          // 礦坑：木支架、軌道、礦車、油燈
-      for(let u=c.ur-1;u<c.L-1;u+=3){for(const s of[-1,1])g.box(s*(w/2-0.45),F,u,0.32,ceil,0.32,C.wood);g.box(0,F+ceil-0.35,u,w-0.4,0.34,0.4,C.wood);
+      const n0=g.n;for(let u=c.ur-1;u<c.L-1;u+=3){for(const s of[-1,1])g.box(s*(w/2-0.45),F,u,0.32,ceil,0.32,C.wood);g.box(0,F+ceil-0.35,u,w-0.4,0.34,0.4,C.wood);
         if(((u-c.ur)/3|0)%3===1)lantern(g,w/2-0.9,F+2.3,u)}
       const u0=-22,u1=c.L-1;for(const s of[-0.55,0.55])g.box(s,F+0.12,(u0+u1)/2,0.09,0.1,u1-u0,[0.30,0.28,0.27]);
       for(let u=u0;u<u1;u+=1.1)g.box(0,F,u,1.6,0.12,0.26,[0.38,0.28,0.2]);
       cart(g,0,F+0.1,c.ur+5);cart(g,0,F+0.1,-6);cart(g,0,F+0.1,-8.2);
       g.box(0,F+ceil+0.6,c.ur-1.4,w+1.6,0.5,0.5,C.wood);for(const s of[-1,1])g.box(s*(w/2+0.5),F,c.ur-1.4,0.45,ceil+1.1,0.45,C.wood);
-      g.box(0,F+ceil+1.3,c.ur-1.5,2.6,0.9,0.12,C.sign);
+      g.box(0,F+ceil+1.3,c.ur-1.5,2.6,0.9,0.12,C.sign);mk(g,'adit',{F,w,ceil,ur:c.ur,L:c.L},n0);
     }
     g.setT(0,0,0,0);}
-}
+  ISO=false}
 function occMarkCave(c){for(let u=-30;u<c.L+4;u+=1.5)for(let v=-c.w/2-3;v<=c.w/2+3;v+=1.5){const[x,z]=caveW(c,u,v);OCC.add(occKey(x,z))}}
 function derrick(g,x,z,yaw){const y=heightAt(x,z);g.setT(x,y,z,yaw);g.beam([-1.6,0,0],[0,7,0],0.16,C.wood);g.beam([1.6,0,0],[0,7,0],0.16,C.wood);g.beam([0,0,-2.4],[0,7,0],0.16,C.wood);
   g.beam([0,1.5,0],[0,6.2,5.5],0.13,C.wood);g.box(0,1.2,0,1.3,0.7,0.7,C.wood);g.cyl(0,1.2,0,0.45,0.45,0.7,8,C.dark);g.beam([0,6.2,5.5],[0,1,5.5],0.03,[0.75,0.7,0.6]);g.box(0,0.3,5.5,1.2,0.8,1.2,[0.66,0.64,0.6]);g.setT(0,0,0,0);occMark(x,z,3,3,0)}
@@ -571,19 +576,19 @@ function buildQuarry(g){const Q=QQ,fx=Q.x,fz=Q.z+Q.rz*1.0;
   // 礦場聚落：工寮、選礦棚、熔爐、礦石堆、石材堆、絞車
   for(const[x,z,yaw,w,d]of[[fx-34,fz+10,0.4,9,6],[fx-20,fz+22,0.1,7,6],[fx+26,fz+14,-0.5,10,7],[fx+40,fz+2,-0.9,7,6],[fx+8,fz+30,0,12,7]])
     if(occFreeRect(x,z,w/2+1,d/2+1,yaw)&&!wet(x,z,6))house(g,x,z,yaw,w,d,{thatch:true,gable:true,h:R(2.6,3.2),shop:false,wall:[0.66,0.58,0.46],ov:0.7});
-  {const x=fx-6,z=fz+14,y=heightAt(x,z);g.setT(x,y,z,0.2);g.tbox(0,0,0,6,6,3.6,3.6,5,[0.56,0.50,0.44]);g.cyl(0,5,0,0.9,0.7,5,8,[0.45,0.40,0.36]);g.box(0,0.3,3.05,1.4,1.3,0.1,[0.95,0.48,0.18]);
-    g.box(0,0,-4.5,5,0.6,3,[0.38,0.33,0.3]);g.setT(0,0,0,0);occMark(x,z,5,6,0.2);qcAdd(x,z,0.2,3,3,QG-1,y+QG+5)}
+  {const x=fx-6,z=fz+14,y=heightAt(x,z);g.setT(x,y,z,0.2);const n0=g.n;g.tbox(0,0,0,6,6,3.6,3.6,5,[0.56,0.50,0.44]);g.cyl(0,5,0,0.9,0.7,5,8,[0.45,0.40,0.36]);g.box(0,0.3,3.05,1.4,1.3,0.1,[0.95,0.48,0.18]);
+    g.box(0,0,-4.5,5,0.6,3,[0.38,0.33,0.3]);mk(g,'furnace',{},n0);g.setT(0,0,0,0);occMark(x,z,5,6,0.2);qcAdd(x,z,0.2,3,3,QG-1,y+QG+5)}
   for(let i=0;i<16;i++){const x=fx+R(-40,40),z=fz+R(-4,30);if(!occFree(x,z,2)||roadMask(x,z)>0.05)continue;const y=heightAt(x,z),r=R(1.4,3.2),ore=rnd()<0.6;
     qRock(g,x,y,z,r,r*.72,()=>{g.setT(x,y,z,0);g.blob(0,r*0.15,0,r,r*0.55,r*R(0.8,1.2),ore?[0.34,0.31,0.30]:[0.58,0.42,0.30],0,0.35)});occMark(x,z,r,r,0)}
-  for(let i=0;i<10;i++){const x=fx+R(-36,36),z=fz+R(0,26);if(!occFree(x,z,2)||roadMask(x,z)>0.05)continue;const y=heightAt(x,z),yaw=R(0,3);g.setT(x,y,z,yaw);
-    for(let a=0;a<3;a++)for(let b=0;b<3-a;b++)g.box((b-(2-a)/2)*1.3,a*0.8,0,1.2,0.78,1.0,vary([0.72,0.70,0.66],0.06));occMark(x,z,2.5,1.5,yaw)}
+  for(let i=0;i<10;i++){const x=fx+R(-36,36),z=fz+R(0,26);if(!occFree(x,z,2)||roadMask(x,z)>0.05)continue;const y=heightAt(x,z),yaw=R(0,3),n0=g.n;g.setT(x,y,z,yaw);
+    for(let a=0;a<3;a++)for(let b=0;b<3-a;b++)g.box((b-(2-a)/2)*1.3,a*0.8,0,1.2,0.78,1.0,vary([0.72,0.70,0.66],0.06));mk(g,'stones',{},n0);occMark(x,z,2.5,1.5,yaw)}
   // 台階上的絞車與採石工
   let nd=0;for(let t=0;t<400&&nd<9;t++){const a=R(0,6.28),r=R(0.25,0.85),x=Q.x+Math.cos(a)*Q.rx*r,z=Q.z+Math.sin(a)*Q.rz*r*0.9;if(!occFree(x,z,3))continue;
     const e=1.2,sl=Math.hypot(qHAt(x+e,z)-qHAt(x-e,z),qHAt(x,z+e)-qHAt(x,z-e))/(2*e);if(sl>0.25)continue;derrick(g,x,z,R(0,6.28));nd++;
     for(let k=0;k<3;k++){const px=x+R(-4,4),pz=z+R(-4,4);addStand(px,pz,R(0,6.28),{m:rnd()<0.5?'p1':'p2',col:pick([[0.55,0.45,0.35],[0.48,0.42,0.36],[0.62,0.56,0.46]])})}}
   for(let i=0;i<26;i++){const x=fx+R(-36,36),z=fz+R(-2,28);if(OCC.has(occKey(x,z)))continue;addStand(x,z,R(0,6.28),{m:rnd()<0.5?'p1':'p2',col:pick([[0.55,0.45,0.35],[0.48,0.42,0.36],[0.62,0.56,0.46]])})}
   // 礦場外圍木柵
-  for(let a=0.2;a<Math.PI-0.2;a+=0.05){const x=Q.x+Math.cos(a)*Q.rx*1.22,z=Q.z+Math.sin(a)*Q.rz*1.22+14;if(roadMask(x,z)>0.02||!occFree(x,z,1))continue;const y=heightAt(x,z);g.setT(x,y,z,-a);g.box(0,0,0,0.22,1.8,0.22,C.wood);g.box(0,1.2,0,0.1,0.12,3.4,C.wood);g.box(0,0.6,0,0.1,0.12,3.4,C.wood)}
+  for(let a=0.2;a<Math.PI-0.2;a+=0.05){const x=Q.x+Math.cos(a)*Q.rx*1.22,z=Q.z+Math.sin(a)*Q.rz*1.22+14;if(roadMask(x,z)>0.02||!occFree(x,z,1))continue;const y=heightAt(x,z);g.setT(x,y,z,-a);const n0=g.n;g.box(0,0,0,0.22,1.8,0.22,C.wood);g.box(0,1.2,0,0.1,0.12,3.4,C.wood);g.box(0,0.6,0,0.1,0.12,3.4,C.wood);mk(g,'palis',{},n0)}
   g.setT(0,0,0,0);
   // 採掘區不長樹（台階區）
   for(let x=Q.x-Q.rx*1.1;x<Q.x+Q.rx*1.1;x+=1.5)for(let z=Q.z-Q.rz*1.1;z<Q.z+Q.rz*1.1;z+=1.5)if(quarryE(x,z)<1.02)OCC.add(occKey(x,z));
@@ -603,17 +608,17 @@ function buildForest(g){const F=QFOREST,pts=[];let tries=0;
   for(let i=0;i<24;i++){const x=R(F.x0+20,F.x1-20),z=R(F.z0+20,F.z1-20);if(wet(x,z,3)||roadMask(x,z)>0.05||!occFree(x,z,4))continue;const a=R(0,6.28),L=R(8,16),y=heightAt(x,z),rr=R(0.45,0.8);
     const ex=Math.cos(a)*L/2,ez=Math.sin(a)*L/2;g.setT(0,0,0,0);g.beam([x-ex,heightAt(x-ex,z-ez)+rr*0.7,z-ez],[x+ex,heightAt(x+ex,z+ez)+rr*0.7,z+ez],rr,C.trunk,0,rr*0.7);
     g.blob(x,y+rr*1.3,z,rr*1.6,rr*0.5,rr*1.6,[0.32,0.44,0.24],0,0.3);qcAdd(x,z,-a,L/2,rr,QG+y-1,QG+y+rr*1.4)}
-  {const x=372,z=236;house(g,x,z,Math.PI,6,5,{gable:false,h:2.6,shop:false,wall:[0.70,0.30,0.22]});for(const s of[-1,1]){g.setT(x+s*3.2,heightAt(x+s*3.2,z-5),z-5,0);g.box(0,0,0,0.8,1.4,0.8,C.stone);}g.setT(0,0,0,0)}
+  {const x=372,z=236;house(g,x,z,Math.PI,6,5,{gable:false,h:2.6,shop:false,wall:[0.70,0.30,0.22]});for(const s of[-1,1]){g.setT(x+s*3.2,heightAt(x+s*3.2,z-5),z-5,0);const n0=g.n;g.box(0,0,0,0.8,1.4,0.8,C.stone);mk(g,'stele',{},n0);}g.setT(0,0,0,0)}
   for(let i=0;i<10;i++)addWalker(ROAD_FOREST,R(0,ROAD_FOREST.len),{lat:R(-1.4,1.4),m:rnd()<0.5?'p1':'p0'});
 }
 function buildLake(g){const Lk=QLAKE;
   // 岸邊柳樹
   for(let a=0;a<6.28;a+=R(0.14,0.3)){const r=R(1.16,1.32),x=Lk.x+Math.cos(a)*Lk.rx*r,z=Lk.z+Math.sin(a)*Lk.rz*r;if(roadMask(x,z)>0.02||!occFree(x,z,2))continue;rnd()<0.75?willow(g,x,z,R(0.9,1.25)):leafTree(g,x,z,R(0.9,1.2))}
   // 北岸亭與棧橋
-  {let x=Lk.x+18,z=Lk.z-Lk.rz*1.25;for(let t=0;t<40&&lakeE(x,z)<1.2;t++)z-=1;const y=heightAt(x,z);g.setT(x,y,z,0);g.box(0,-0.6,0,7,0.9,7,C.stone);
-    for(const a of[-1,1])for(const b of[-1,1])g.box(a*2.6,0.3,b*2.6,0.32,3.0,0.32,C.post);g.box(0,0.3,2.6,5.2,0.5,0.12,C.red);hipRoof(g,3.4,2.9,2.9,1.1,1.9,C.roof);g.setT(0,0,0,0);occMark(x,z,4,4,0);qcAdd(x,z,0,3.5,3.5,QG+y-1,QG+y+0.3)}
-  {const x=Lk.x-6;let z0=Lk.z-Lk.rz*1.12;const z1=z0+18,dy=0.55-QG;g.setT(x,0,(z0+z1)/2,0);g.box(0,dy,0,2.4,0.22,z1-z0,C.wood);
-    for(let z=-(z1-z0)/2;z<=(z1-z0)/2;z+=3)for(const s of[-1,1])g.box(s*1.1,dy-3.4,z,0.22,3.6,0.22,C.post);g.setT(0,0,0,0);qcAdd(x,(z0+z1)/2,0,1.2,(z1-z0)/2,0.3,0.77)}
+  {let x=Lk.x+18,z=Lk.z-Lk.rz*1.25;for(let t=0;t<40&&lakeE(x,z)<1.2;t++)z-=1;const y=heightAt(x,z),n0=g.n;g.setT(x,y,z,0);g.box(0,-0.6,0,7,0.9,7,C.stone);
+    for(const a of[-1,1])for(const b of[-1,1])g.box(a*2.6,0.3,b*2.6,0.32,3.0,0.32,C.post);g.box(0,0.3,2.6,5.2,0.5,0.12,C.red);hipRoof(g,3.4,2.9,2.9,1.1,1.9,C.roof);mk(g,'pavilion',{},n0);g.setT(0,0,0,0);occMark(x,z,4,4,0);qcAdd(x,z,0,3.5,3.5,QG+y-1,QG+y+0.3)}
+  {const x=Lk.x-6;let z0=Lk.z-Lk.rz*1.12;const z1=z0+18,dy=0.55-QG;g.setT(x,0,(z0+z1)/2,0);const n0=g.n;g.box(0,dy,0,2.4,0.22,z1-z0,C.wood);
+    for(let z=-(z1-z0)/2;z<=(z1-z0)/2;z+=3)for(const s of[-1,1])g.box(s*1.1,dy-3.4,z,0.22,3.6,0.22,C.post);mk(g,'pier',{dy,l:z1-z0},n0);g.setT(0,0,0,0);qcAdd(x,(z0+z1)/2,0,1.2,(z1-z0)/2,0.3,0.77)}
   // 湖上小舟（漁夫）
   for(const[x,z,y]of[[Lk.x-22,Lk.z+6,0.6],[Lk.x+16,Lk.z+14,2.2],[Lk.x-8,Lk.z-24,1.2]])AG.push({m:'small',x,z,y:WY,yaw:y,spd:0,col:[1,1,1],ch:[[0,0.6,-2.5]]});
   for(let i=0;i<8;i++)addWalker(ROAD_LAKE,R(0,ROAD_LAKE.len),{lat:R(-1.2,1.2)});
@@ -660,12 +665,12 @@ function buildScene(){
   cityFill(g,-116,-40,34,105,260,{p2:0.15});cityFill(g,-60,120,-100,-52,220,{p2:0.1});cityFill(g,30,150,40,95,160,{p2:0.08});
   for(const sd of[1,-1]){streetRow(g,ROAD_MAIN,mainS(-432),mainS(-466),sd,3.4,{p2:0.1,pu:0.3});streetRow(g,ROAD_X1,sIn(ROAD_X1,-200,170),sIn(ROAD_X1,-200,190),sd,3.2,{p2:0.1});}
   // 橋頭攤
-  for(const[x,z]of[[7,22],[-7,21],[8,-22],[-7,-23],[11,-26],[14,21],[-12,31]]){parasol(g,x,0,z,R(1.6,2.3),3.0,C.cloth);g.setT(x,0,z,0);g.box(0,0,0,1.4,0.85,1.0,C.wood);}
+  for(const[x,z]of[[7,22],[-7,21],[8,-22],[-7,-23],[11,-26],[14,21],[-12,31]]){parasol(g,x,0,z,R(1.6,2.3),3.0,C.cloth);g.setT(x,0,z,0);const n0=g.n;g.box(0,0,0,1.4,0.85,1.0,C.wood);mk(g,'stall',{w:1.4,h:.85,d:1.0},n0);}
   // 鄉村
   for(const[x,z,y]of[[290,52,Math.PI],[322,70,-2.4],[245,58,Math.PI],[352,46,3.4],[270,-58,0],[305,-70,0.3],[215,-62,0.2],[190,62,3.0],[380,60,3.0],[395,-80,0.4],[230,90,2.8],[170,-80,0.1],[340,-95,0.6]])if(riverD(x,z)>RW+8&&occFreeRect(x,z,6,6,0))farmhouse(g,x,z,y);
   cityFill(g,160,400,-110,100,120,{thatch:true,p2:0,wmin:5,wmax:7});
   // 碼頭
-  for(let x=30;x<150;x+=R(14,22)){const[px,pz,tx,tz]=samplePath(RIVER,distPath(RIVER,x,0)[1]);g.setT(px+tz*(RW-0.5),WY+0.3,pz-tx*(RW-0.5),Math.atan2(tz,-tx));g.box(0,-1.2,1.5,4,1.4,3.5,C.wood);for(let k=0;k<4;k++)g.box(R(-1.5,1.5),0.2,R(0,3),R(0.6,1),R(0.5,0.9),R(0.6,1),[0.7,0.6,0.42]);}
+  for(let x=30;x<150;x+=R(14,22)){const[px,pz,tx,tz]=samplePath(RIVER,distPath(RIVER,x,0)[1]);g.setT(px+tz*(RW-0.5),WY+0.3,pz-tx*(RW-0.5),Math.atan2(tz,-tx));const n0=g.n;g.box(0,-1.2,1.5,4,1.4,3.5,C.wood);for(let k=0;k<4;k++)g.box(R(-1.5,1.5),0.2,R(0,3),R(0.6,1),R(0.5,0.9),R(0.6,1),[0.7,0.6,0.42]);mk(g,'dock',{},n0);}
   // 樹：河岸柳
   for(let s=0;s<RIVER.len;s+=R(7,14)){const[px,pz,tx,tz]=samplePath(RIVER,s);for(const sd of[1,-1]){if(rnd()<0.35)continue;const off=RW+R(2.5,6);const x=px+tz*off*sd,z=pz-tx*off*sd;
     if(x<-468||x>420||z<-330)continue;if(Math.abs(x)<14&&Math.abs(z)<30)continue;if(!occFree(x,z,1.5))continue;if(rnd()<0.6)willow(g,x,z,R(0.9,1.2));else bareTree(g,x,z,R(0.9,1.3),0.3);}}
@@ -698,11 +703,11 @@ function scatterRocks(){let s=0x51f15e;const q=()=>{s=(Math.imul(s,1664525)+1013
   for(const c of QCAVES)if(c.kind===0)fill(5,()=>{const[x,z]=caveW(c,U(-22,-4),(q()<.5?1:-1)*U(c.w/2+1.5,c.w/2+9));return[x,z,U(.6,1.6)]})}
 function tileSplit(a){const T=64,tiles=new Map();const nt=a.length/30;
   for(let t=0;t<nt;t++){const o=t*30;const cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3;const k=Math.floor(cx/T)*4096+Math.floor(cz/T);let e=tiles.get(k);if(!e)tiles.set(k,e=[]);e.push(t)}
-  const out=new Float32Array(a.length);let p=0;const list=[];
-  for(const[k,ts]of tiles){const first=p/10;let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;
+  const out=new Float32Array(a.length);let p=0;const list=[],rp=new Uint8Array(nt),rq=new Uint8Array(nt);for(let i=0;i<REP.length;i+=2)rp.fill(1,REP[i]/30,REP[i+1]/30);   // [qzbuild] 被新模型取代的三角面排在每塊的後段
+  for(const[k,ts]of tiles){const first=p/10;ts.sort((A,B)=>rp[A]-rp[B]||A-B);let keep=0;{let q=p/30;for(const t of ts){rq[q++]=rp[t];if(!rp[t])keep+=3}}let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;
     for(const t of ts){out.set(a.subarray(t*30,t*30+30),p);for(let v=0;v<3;v++){const q=p+v*10;x0=Math.min(x0,out[q]);x1=Math.max(x1,out[q]);y0=Math.min(y0,out[q+1]);y1=Math.max(y1,out[q+1]);z0=Math.min(z0,out[q+2]);z1=Math.max(z1,out[q+2])}p+=30}
-    list.push({first,count:ts.length*3,x0,y0,z0,x1,y1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,r:Math.hypot(x1-x0,z1-z0)/2})}
-  return{data:out,tiles:list}}
+    list.push({first,count:ts.length*3,keep,x0,y0,z0,x1,y1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,r:Math.hypot(x1-x0,z1-z0)/2})}
+  return{data:out,tiles:list,rq}}
 const ROBES=[[0.90,0.88,0.82],[0.86,0.84,0.78],[0.62,0.66,0.70],[0.70,0.58,0.42],[0.55,0.45,0.35],[0.58,0.64,0.54],[0.40,0.44,0.50],[0.80,0.74,0.62],[0.70,0.40,0.32]];
 function personKind(){const r=rnd();return r<0.55?'p0':r<0.85?'p1':'p2';}
 function addWalker(P,s,o={}){AG.push({m:o.m||personKind(),P,s,dir:o.dir??(rnd()<0.5?1:-1),spd:o.spd??R(0.8,1.5),lat:o.lat??R(-2.4,2.4),col:o.col||pick(ROBES),yo:o.yo||0,ch:o.ch});}
@@ -759,6 +764,9 @@ function updateAgents(dt){for(const k in MESH)MESH[k].n=0;
 
 
 let SPOTS=[];
+// [qzbuild] 整支產生器的記錄（參數列見各函式）
+house=rk('house',house);parasol=rk('parasol',parasol);buildBridge=rk('bridge',buildBridge);gateTower=rk('gate',gateTower);wallSeg=rk('wall',wallSeg);cornerTower=rk('corner',cornerTower);moatBridge=rk('moatbr',moatBridge);
+pagoda=rk('pagoda',pagoda);buildTemple=rk('temple',buildTemple);buildTavern=rk('tavern',buildTavern);farmhouse=rk('farm',farmhouse);cart=rk('cart',cart);lantern=rk('lantern',lantern);derrick=rk('derrick',derrick);
 // ================= [青州] 建構、繪製、碰撞（改寫自原場景的 build / initGL / draw / collide）=================
 function build(){for(const k of['p0','p1','p2','donkey','camel','sedan','bigM','big','small']){const max={p0:2400,p1:1400,p2:500}[k]||40;MESH[k]={n:0,max,arr:new Float32Array(max*8)}}
   // 任務平台、坊市：先佔用，房屋與樹木避開
@@ -767,6 +775,7 @@ function build(){for(const k of['p0','p1','p2','donkey','camel','sedan','bigM','
   buildScene();}
 const QR={p:null,vao:null,tiles:[],ok:false,lastT:-1};
 function initGL(){if(!STAT)return;
+  HIDE=!!(XX.qzBuild&&XX.qzBuild.init&&XX.qzBuild.init(REC,MESH));   // [qzbuild] 新模型就緒才隱藏舊方塊
   const VS=`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 iPos;layout(location=4) in vec4 iCol;
 uniform int uMode;uniform float uPivot;uniform float uBob;out vec3 vPos;out vec3 vN;out vec3 vC;
 void main(){vec3 p=aP,n=aN,col=aC.rgb;
@@ -788,23 +797,23 @@ void main(){vec3 p=aP,n=aN,col=aC.rgb;
     bigM:[meshBoat(17,2.5,true,true),40,-5],big:[meshBoat(17,2.5,true,false),40,-5],small:[meshBoat(8,1.2,false,false),40,-5]};
   for(const k in defs){const[d,max,piv]=defs[k];const o=mk(d,max);const M=MESH[k];Object.assign(M,o,{piv,bob:piv===-5?.05:0,max,arr:M.arr});if(piv===-5)M.shape=XX.solid&&XX.solid.shape(d,10,null,'qm:'+k,true)}
   // 實體碰撞（12-solid.js）：房屋、城牆、虹橋、洞穴、棧橋＝場景三角面（會隨風擺的草叢布幔不收）；船＝會動的物體
-  if(XX.solid){XX.solid.addSoup(STAT.data,10,o=>STAT.data[o+9]>.01,'qingming',true);for(const a of AG)if(MESH[a.m]&&MESH[a.m].shape)XX.solid.addBody(MESH[a.m].shape,q=>{if(a.wx==null||!inLower())return false;q.x=a.wx;q.y=a.wy;q.z=a.wz;q.yaw=a.wyaw})}
+  if(XX.solid){XX.solid.addSoup(STAT.data,10,o=>STAT.data[o+9]>.01||(HIDE&&STAT.rq[o/30|0]),'qingming',true);for(const a of AG)if(MESH[a.m]&&MESH[a.m].shape)XX.solid.addBody(MESH[a.m].shape,q=>{if(a.wx==null||!inLower())return false;q.x=a.wx;q.y=a.wy;q.z=a.wz;q.yaw=a.wyaw})}
   QR.ok=true}
 // 每幀：鏡頭附近的分塊才畫（遠處的街坊交給霧）；人物只在玩家身處下界時更新
 function draw(cam,farD,agents){if(!QR.ok)return 0;const p=QR.p;gl.useProgram(p);setCommon(p);gl.disable(gl.CULL_FACE);
   if(agents&&QR.lastT!==time){const dt=QR.lastT<0?0:Math.min(time-QR.lastT,.1);QR.lastT=time;updateAgents(dt)}
   gl.uniform1i(p.u('uMode'),0);gl.uniform1f(p.u('uBob'),0);gl.bindVertexArray(QR.vao);let n=0;
-  for(const t of QR.tiles){if(Math.hypot(t.cx-cam[0],t.cz-cam[2])-t.r>farD)continue;if(!boxVisible(t.x0,t.y0-.5,t.z0,t.x1,t.y1+.5,t.z1))continue;gl.drawArrays(gl.TRIANGLES,t.first,t.count);n++}
+  for(const t of QR.tiles){if(Math.hypot(t.cx-cam[0],t.cz-cam[2])-t.r>farD)continue;if(!boxVisible(t.x0,t.y0-.5,t.z0,t.x1,t.y1+.5,t.z1))continue;const m=HIDE?t.keep:t.count;if(!m)continue;gl.drawArrays(gl.TRIANGLES,t.first,m);n++}
   if(agents){gl.uniform1i(p.u('uMode'),1);
-    for(const k in MESH){const M=MESH[k];if(!M.n||!M.vao)continue;gl.uniform1f(p.u('uPivot'),M.piv);gl.uniform1f(p.u('uBob'),M.bob||0);gl.bindVertexArray(M.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,M.cnt,M.n);n++}}
+    for(const k in MESH){const M=MESH[k];if(!M.n||!M.vao||(HIDE&&M.piv===-5))continue;gl.uniform1f(p.u('uPivot'),M.piv);gl.uniform1f(p.u('uBob'),M.bob||0);gl.bindVertexArray(M.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,M.cnt,M.n);n++}}
   gl.bindVertexArray(null);return n}
 // 陰影：靜態分塊（近／中／遠三級）；人物、車船只進近、中兩級，且只取該級光柱內的個體
 const SHI={};
 function shadow(c,agents){if(!QR.ok)return;const p=QR.pD||(QR.pD=XX.depthProg(QR.VS,'qmShadow'));gl.useProgram(p);setCommon(p);gl.uniform1i(p.u('uMode'),0);gl.uniform1f(p.u('uBob'),0);gl.bindVertexArray(QR.vao);
-  for(const t of QR.tiles){const hy=(t.y1-t.y0)*.5;if(!c.vis(t.cx,t.y0+hy,t.cz,Math.hypot(t.r,hy)))continue;gl.drawArrays(gl.TRIANGLES,t.first,t.count);stats.draws++}
+  for(const t of QR.tiles){const hy=(t.y1-t.y0)*.5;if(!c.vis(t.cx,t.y0+hy,t.cz,Math.hypot(t.r,hy)))continue;const m=HIDE?t.keep:t.count;if(!m)continue;gl.drawArrays(gl.TRIANGLES,t.first,m);stats.draws++}
   if(!agents||c.i>1){gl.bindVertexArray(null);return}
   gl.uniform1i(p.u('uMode'),1);const a=c.i===0?20:55,a2=a*a;
-  for(const k in MESH){const M=MESH[k];if(!M.n||!M.vao||!M.ib)continue;let S0=SHI[k];
+  for(const k in MESH){const M=MESH[k];if(!M.n||!M.vao||!M.ib||(HIDE&&M.piv===-5))continue;let S0=SHI[k];
     if(!S0){S0=SHI[k]={arr:new Float32Array(Math.min(M.max,320)*8)};S0.ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,S0.ib);gl.bufferData(gl.ARRAY_BUFFER,S0.arr.byteLength,gl.DYNAMIC_DRAW)}
     const A=M.arr,B=S0.arr,mx=B.length/8,big=M.piv<-1||k==='sedan'?9:1.7;let n=0;
     for(let i=0;i<M.n&&n<mx;i++){const o=i*8,dx=A[o]-c.x,dz=A[o+2]-c.z;if(dx*dx+dz*dz>a2*4||!c.vis(A[o],A[o+1]+.9,A[o+2],big))continue;for(let j=0;j<8;j++)B[n*8+j]=A[o+j];n++}
@@ -819,7 +828,7 @@ function collideL(o,pr){qcNear(o.x,o.z,b=>{if(b.top<o.y+.25||b.bot>o.y+1.7)retur
     if(d>1e-4){lx=cx+dx/d*pr;lz=cz+dz/d*pr}else{const pen=[lx+b.hx,b.hx-lx,lz+b.hz,b.hz-lz],m=Math.min(...pen),k=pen.indexOf(m);if(k===0)lx=-b.hx-pr;else if(k===1)lx=b.hx+pr;else if(k===2)lz=-b.hz-pr;else lz=b.hz+pr}
     o.x=b.x+lx*b.c+lz*b.s;o.z=b.z-lx*b.s+lz*b.c;o.hit=1})}
 function blocked(x,z,y,pr){let hit=false;qcNear(x,z,b=>{if(hit||b.top<y+.25||b.bot>y+1.7)return;const dx0=x-b.x,dz0=z-b.z,lx=dx0*b.c-dz0*b.s,lz=dx0*b.s+dz0*b.c;if(Math.abs(lx)<b.hx+pr&&Math.abs(lz)<b.hz+pr)hit=true});return hit}
-return{VS:()=>QR.VS,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
+return{REC,VS:()=>QR.VS,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
   meshes:()=>MESH,nTrees:()=>nTrees,distPath,samplePath,roadMask,wet};
 })();
 
@@ -988,11 +997,12 @@ function drawLower(refl) {
   }
   G.stats.tiles = n;
   // buildings, bridge, walls, boats, people
+  if (XX.qzBuild && XX.qzBuild.draw) XX.qzBuild.draw(cam, here ? 900 : 700, here, refl);   // [qzbuild] after QM.draw's agents would be one frame late for boats: same positions, drawn here
   G.stats.scene = QM.draw(cam, here ? 900 : 700, here);
   // the water itself is the engine's (waterFS), drawn after the opaque scene is resolved
 }
 drawLower.label = 'qingming:draw';
-function shadowLower(c) { if (!G.ok || !camLow()) return; const P = S.player; QM.shadow(c, P && inPlain(P.x, P.z) && P.y < CYW); }
+function shadowLower(c) { if (!G.ok || !camLow()) return; const P = S.player, on = P && inPlain(P.x, P.z) && P.y < CYW; if (XX.qzBuild && XX.qzBuild.shadow) XX.qzBuild.shadow(c, on); QM.shadow(c, on); }
 shadowLower.label = 'qingming:shadow';
 // the plain's height field for the engine's long terrain shadows (mirrored east–west like the mesh)
 function shadowHills() {
@@ -1087,7 +1097,7 @@ function mapLayer() {
 function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, local: { x: s.x, z: s.z } }; }
 XX.qingming = {
   O: { x: OX, y: OY, z: OZ }, rect: { x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 }, cloudY: CYW,
-  inPlain, inLower, local, world, h: hLocal, hq, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, waterAt: (x, z) => waterH(x, z) > -1e2,
+  inPlain, inLower, local, world, h: hLocal, hq, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, rec: QM.REC, waterAt: (x, z) => waterH(x, z) > -1e2,
   occupied: (x, z) => QM.OCC.has(QM.occKey(OX - x, z - OZ)), road: (x, z) => { const u = OX - x, v = z - OZ, i = clamp(Math.round((u + LH) / 2), 0, GN - 1), j = clamp(Math.round((v + LH) / 2), 0, GN - 1); return RD[j * GN + i]; },
   blocked: (x, z, y, r) => QM.blocked(OX - x, z - OZ, (y == null ? hAt(x, z) : y) - OY, r || .4),
   city: () => { const c = QM.CITY(); return { x0: OX - c.x1, x1: OX - c.x0, z0: c.z0 + OZ, z1: c.z1 + OZ }; },

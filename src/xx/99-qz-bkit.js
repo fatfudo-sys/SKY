@@ -1,0 +1,331 @@
+// 99-qz-bkit.js — 青州建築套件：頂點寫入器（真材質、切線、環境遮蔽、燈光）＋ 建築 shader（matlib + xmLight）＋ 三級細節串流。
+//   · 幾何由 99-qz-build.js（房屋、城牆、虹橋、攤商、礦場、船）產生；本檔只管「怎麼存、怎麼畫」。
+//   · 頂點 28 位元組：位置 f32×3、法線＋切線（八面體，i8×4）、uv i16×2（1/512 公尺）、材質色＋材質號 u8×4、[遮蔽, 燈光, 亂數, 附加] u8×4。
+//   · 細節：L2 全圖常駐（也是陰影遠級與碰撞的依據），L1 / L0 以 32 m 格、依鏡頭距離分時建立，超出範圍後以最久未用者淘汰。
+//   API: XX.qzKit = { Bld, M, kit, stats, … }   （說明見 docs/modules/qzbuild.md）
+(()=>{
+'use strict';
+const XX=window.XX;if(!XX||!XX.game)return;
+const STR=28,hyp=Math.hypot,PI=Math.PI;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+// ---- 材質 -------------------------------------------------------------------------------------------------------------
+// uv 皆為公尺；木料 v 沿紋理。ROOF / PAN / RIB：u = 瓦壟數，v = 沿坡公尺（自簷口起）
+const M={WOOD:0,PLANK:1,LACQ:2,ROOF:3,PAN:4,RIB:5,PLASTER:6,BRICK:7,ASHLAR:8,FLAG:9,EARTH:10,THATCH:11,PAPER:12,CLOTH:13,IRON:14,BAMBOO:15,
+  ROCK:16,GLOW:17,DARK:18,MATTING:19,TEXT:20,CERAMIC:21,SOIL:22,BARK:23,LATT:24,BRONZE:25,STONE:26,STRAW:27,COBBLE:28,FLAG9:29,LEAF:30,POND:31};
+
+class Bld{
+  constructor(cap){
+    this.cap=cap||4096;this.ab=new ArrayBuffer(this.cap*STR);this.views();this.nv=0;this.ix=new Uint32Array(this.cap*2);this.ni=0;
+    this.m=[1,0,0,0,1,0,0,0,1];this.t=[0,0,0];this.st=[];
+    this.cm=0;this.cr=this.cg=this.cb=128;this.ca=255;this.cl=0;this.cs=0;this.cw=0;this.lt=null;this.lod=0;
+  }
+  views(){this.f=new Float32Array(this.ab);this.i8=new Int8Array(this.ab);this.u8=new Uint8Array(this.ab);this.i16=new Int16Array(this.ab);}
+  reset(){this.nv=this.ni=0;this.m=[1,0,0,0,1,0,0,0,1];this.t=[0,0,0];this.st.length=0;this.lt=null;}
+  need(v,i){
+    if(this.nv+v>this.cap){while(this.nv+v>this.cap)this.cap*=2;const a=new ArrayBuffer(this.cap*STR);new Uint8Array(a).set(this.u8.subarray(0,this.nv*STR));this.ab=a;this.views();}
+    if(this.ni+i>this.ix.length){const a=new Uint32Array(Math.max(this.ix.length*2,this.ni+i));a.set(this.ix.subarray(0,this.ni));this.ix=a;}
+  }
+  // ---- 變換堆疊：平移 + 繞 y（yaw，+z 向前）＋ 俯仰 / 側滾 ----
+  push(x,y,z,yaw,pitch,roll){
+    const m=this.m,t=this.t;this.st.push([m,t]);
+    const c=Math.cos(yaw||0),s=Math.sin(yaw||0);let r=[c,0,s,0,1,0,-s,0,c];
+    if(pitch){const a=Math.cos(pitch),b=Math.sin(pitch),q=[1,0,0,0,a,-b,0,b,a];r=mul3(r,q);}
+    if(roll){const a=Math.cos(roll),b=Math.sin(roll),q=[a,-b,0,b,a,0,0,0,1];r=mul3(r,q);}
+    this.m=mul3(m,r);this.t=[m[0]*x+m[1]*y+m[2]*z+t[0],m[3]*x+m[4]*y+m[5]*z+t[1],m[6]*x+m[7]*y+m[8]*z+t[2]];return this;
+  }
+  pop(){const q=this.st.pop();this.m=q[0];this.t=q[1];return this;}
+  // ---- 狀態 ----
+  mat(id,c,k){this.cm=id;if(c){k=(k||1)*128;this.cr=clamp(c[0]*k,0,255);this.cg=clamp(c[1]*k,0,255);this.cb=clamp(c[2]*k,0,255);}else this.cr=this.cg=this.cb=128;this.cw=0;this.cs=(this.cs*73+41)&255;return this;}
+  ao(a){this.ca=clamp(a,0,1)*255;return this;}
+  lamp(l){this.cl=clamp(l,0,1)*255;return this;}
+  aux(w){this.cw=clamp(w,0,255);return this;}
+  seed(s){this.cs=s&255;return this;}
+  // ---- 頂點 ----
+  V(x,y,z,nx,ny,nz,tx,ty,tz,u,v,aoK){
+    const n=this.nv;if(n+1>this.cap)this.need(1,0);this.nv=n+1;
+    const m=this.m,t=this.t,o=n*7,b=n*STR,X=m[0]*x+m[1]*y+m[2]*z+t[0],Y=m[3]*x+m[4]*y+m[5]*z+t[1],Z=m[6]*x+m[7]*y+m[8]*z+t[2];
+    this.f[o]=X;this.f[o+1]=Y;this.f[o+2]=Z;
+    const NX=m[0]*nx+m[1]*ny+m[2]*nz,NY=m[3]*nx+m[4]*ny+m[5]*nz,NZ=m[6]*nx+m[7]*ny+m[8]*nz,TX=m[0]*tx+m[1]*ty+m[2]*tz,TY=m[3]*tx+m[4]*ty+m[5]*tz,TZ=m[6]*tx+m[7]*ty+m[8]*tz;
+    oct(this.i8,b+12,NX,NY,NZ);oct(this.i8,b+14,TX,TY,TZ);
+    const h=b>>1;this.i16[h+8]=clamp(Math.round(u*512),-32767,32767);this.i16[h+9]=clamp(Math.round(v*512),-32767,32767);
+    const q=this.u8;q[b+20]=this.cr;q[b+21]=this.cg;q[b+22]=this.cb;q[b+23]=this.cm;
+    let L=this.cl;const lt=this.lt;if(lt)for(let i=0;i<lt.length;i+=5){const dx=lt[i]-X,dy=lt[i+1]-Y,dz=lt[i+2]-Z,d2=dx*dx+dy*dy+dz*dz,r=lt[i+3];if(d2<r*r*9){const d=Math.sqrt(d2)+.01,w=(NX*dx+NY*dy+NZ*dz)/ d;L+=255*lt[i+4]/ (1+d2*3/ (r*r))*Math.max(w*.75+.25,.05)*(1-d2/ (r*r*9));}}
+    q[b+24]=aoK===undefined?this.ca:this.ca*aoK;q[b+25]=L>255?255:L;q[b+26]=this.cs;q[b+27]=this.cw;return n;
+  }
+  T(a,b,c){if(this.ni+3>this.ix.length)this.need(0,3);const i=this.ix;i[this.ni++]=a;i[this.ni++]=b;i[this.ni++]=c;}
+  Q(a,b,c,d){if(this.ni+6>this.ix.length)this.need(0,6);const i=this.ix;let n=this.ni;i[n]=a;i[n+1]=b;i[n+2]=c;i[n+3]=a;i[n+4]=c;i[n+5]=d;this.ni=n+6;}
+  // ---- 平面：a b c d 逆時針（自外看），a→b 為橫、a→d 為縱；rot：紋理轉 90°（木料橫放）；a0/a1：下緣 / 上緣的遮蔽 ----
+  face(a,b,c,d,u0,v0,rot,a0,a1){
+    const ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],gx=d[0]-a[0],gy=d[1]-a[1],gz=d[2]-a[2],w=hyp(ex,ey,ez)||1e-6,h=hyp(gx,gy,gz)||1e-6,w2=hyp(c[0]-d[0],c[1]-d[1],c[2]-d[2]);
+    let nx=ey*gz-ez*gy,ny=ez*gx-ex*gz,nz=ex*gy-ey*gx;let l=hyp(nx,ny,nz);
+    if(l<1e-9){const px=c[0]-b[0],py=c[1]-b[1],pz=c[2]-b[2];nx=ey*pz-ez*py;ny=ez*px-ex*pz;nz=ex*py-ey*px;l=hyp(nx,ny,nz)||1;}
+    nx/=l;ny/=l;nz/=l;u0=u0||0;v0=v0||0;if(a0===undefined)a0=1;if(a1===undefined)a1=a0;this.need(4,6);
+    if(rot){ // v 沿 a→b：T = −(a→d)
+      const tx=-gx/ h,ty=-gy/ h,tz=-gz/ h,i=this.V(a[0],a[1],a[2],nx,ny,nz,tx,ty,tz,u0,v0,a0);
+      this.V(b[0],b[1],b[2],nx,ny,nz,tx,ty,tz,u0,v0+w,a0);this.V(c[0],c[1],c[2],nx,ny,nz,tx,ty,tz,u0-h,v0+w2,a1);this.V(d[0],d[1],d[2],nx,ny,nz,tx,ty,tz,u0-h,v0,a1);this.Q(i,i+1,i+2,i+3);return i;
+    }
+    const tx=ex/ w,ty=ey/ w,tz=ez/ w,du=(gx*tx+gy*ty+gz*tz),i=this.V(a[0],a[1],a[2],nx,ny,nz,tx,ty,tz,u0,v0,a0);
+    const cu=(c[0]-a[0])*tx+(c[1]-a[1])*ty+(c[2]-a[2])*tz;this.V(b[0],b[1],b[2],nx,ny,nz,tx,ty,tz,u0+w,v0,a0);this.V(c[0],c[1],c[2],nx,ny,nz,tx,ty,tz,u0+cu,v0+h,a1);this.V(d[0],d[1],d[2],nx,ny,nz,tx,ty,tz,u0+du,v0+h,a1);
+    this.Q(i,i+1,i+2,i+3);return i;
+  }
+  tri(a,b,c,u0,v0,ak){
+    const ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],gx=c[0]-a[0],gy=c[1]-a[1],gz=c[2]-a[2],w=hyp(ex,ey,ez)||1e-6;let nx=ey*gz-ez*gy,ny=ez*gx-ex*gz,nz=ex*gy-ey*gx;const l=hyp(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    const tx=ex/ w,ty=ey/ w,tz=ez/ w,bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;u0=u0||0;v0=v0||0;this.need(3,3);
+    const i=this.V(a[0],a[1],a[2],nx,ny,nz,tx,ty,tz,u0,v0,ak);this.V(b[0],b[1],b[2],nx,ny,nz,tx,ty,tz,u0+w,v0,ak);this.V(c[0],c[1],c[2],nx,ny,nz,tx,ty,tz,u0+gx*tx+gy*ty+gz*tz,v0+gx*bx+gy*by+gz*bz,ak);this.T(i,i+1,i+2);
+  }
+  // 方塊：cx, y0（底）, cz, 寬 x, 高 y, 深 z。o = { ch: 倒角, g: 0|1|2 紋理沿 x|y|z（預設最長邊）, skip: 位元遮罩 1 −x 2 +x 4 底 8 頂 16 −z 32 +z, a0, a1: 底 / 頂的遮蔽, v0 }
+  box(cx,y0,cz,w,h,d,o){
+    const x0=cx-w/ 2,x1=cx+w/ 2,y1=y0+h,z0=cz-d/ 2,z1=cz+d/ 2,sk=o&&o.skip!==undefined?o.skip:4,a0=o&&o.a0!==undefined?o.a0:1,a1=o&&o.a1!==undefined?o.a1:1,c=o&&o.ch&&this.lod===0?Math.min(o.ch,w*.3,h*.3,d*.3):0,v0=o&&o.v0||0,u0=o&&o.u0||0;
+    const g=o&&o.g!==undefined?o.g:w>=h&&w>=d?0:h>=d?1:2,tw=this.cm===M.WOOD||this.cm===M.LACQ||this.cm===M.PLANK||this.cm===M.BAMBOO||this.cm===M.BARK||this.cm===M.THATCH,gx=tw&&g===0,gz=tw&&g===2;
+    const X0=x0+c,X1=x1-c,Y0=y0+c,Y1=y1-c,Z0=z0+c,Z1=z1-c;
+    if(!(sk&32))this.face([X0,Y0,z1],[X1,Y0,z1],[X1,Y1,z1],[X0,Y1,z1],u0,v0,gx,a0,a1);
+    if(!(sk&16))this.face([X1,Y0,z0],[X0,Y0,z0],[X0,Y1,z0],[X1,Y1,z0],u0+3.1,v0,gx,a0,a1);
+    if(!(sk&2))this.face([x1,Y0,Z1],[x1,Y0,Z0],[x1,Y1,Z0],[x1,Y1,Z1],u0+1.7,v0,gz,a0,a1);
+    if(!(sk&1))this.face([x0,Y0,Z0],[x0,Y0,Z1],[x0,Y1,Z1],[x0,Y1,Z0],u0+4.3,v0,gz,a0,a1);
+    if(!(sk&8))this.face([X0,y1,Z1],[X1,y1,Z1],[X1,y1,Z0],[X0,y1,Z0],u0,v0+1.3,gx,a1,a1);
+    if(!(sk&4))this.face([X0,y0,Z0],[X1,y0,Z0],[X1,y0,Z1],[X0,y0,Z1],u0,v0+2.3,gx,a0,a0);
+    if(c){
+      if(!(sk&34))this.face([X1,Y0,z1],[x1,Y0,Z1],[x1,Y1,Z1],[X1,Y1,z1],u0,v0,0,a0,a1);
+      if(!(sk&18))this.face([x1,Y0,Z0],[X1,Y0,z0],[X1,Y1,z0],[x1,Y1,Z0],u0,v0,0,a0,a1);
+      if(!(sk&17))this.face([X0,Y0,z0],[x0,Y0,Z0],[x0,Y1,Z0],[X0,Y1,z0],u0,v0,0,a0,a1);
+      if(!(sk&33))this.face([x0,Y0,Z1],[X0,Y0,z1],[X0,Y1,z1],[x0,Y1,Z1],u0,v0,0,a0,a1);
+      if(!(sk&8)){this.face([X0,Y1,z1],[X1,Y1,z1],[X1,y1,Z1],[X0,y1,Z1],u0,v0,gx,a1,a1);this.face([X1,Y1,z0],[X0,Y1,z0],[X0,y1,Z0],[X1,y1,Z0],u0,v0,gx,a1,a1);this.face([x1,Y1,Z1],[x1,Y1,Z0],[X1,y1,Z0],[X1,y1,Z1],u0,v0,gz,a1,a1);this.face([x0,Y1,Z0],[x0,Y1,Z1],[X0,y1,Z1],[X0,y1,Z0],u0,v0,gz,a1,a1);}
+    }
+  }
+  // 梯形體（底 w0×d0 → 頂 w1×d1）
+  tbox(cx,y0,cz,w0,d0,w1,d1,h,o){
+    const sk=o&&o.skip!==undefined?o.skip:4,a0=o&&o.a0!==undefined?o.a0:1,a1=o&&o.a1!==undefined?o.a1:1,y1=y0+h,v0=o&&o.v0||0,u0=o&&o.u0||0;
+    const A=[cx-w0/ 2,y0,cz+d0/ 2],B=[cx+w0/ 2,y0,cz+d0/ 2],C=[cx+w0/ 2,y0,cz-d0/ 2],D=[cx-w0/ 2,y0,cz-d0/ 2],E=[cx-w1/ 2,y1,cz+d1/ 2],F=[cx+w1/ 2,y1,cz+d1/ 2],G=[cx+w1/ 2,y1,cz-d1/ 2],H=[cx-w1/ 2,y1,cz-d1/ 2];
+    if(!(sk&32))this.face(A,B,F,E,u0,v0,0,a0,a1);if(!(sk&2))this.face(B,C,G,F,u0+w0,v0,0,a0,a1);if(!(sk&16))this.face(C,D,H,G,u0+w0+d0,v0,0,a0,a1);if(!(sk&1))this.face(D,A,E,H,u0+w0*2+d0,v0,0,a0,a1);if(!(sk&8))this.face(E,F,G,H,u0,0,0,a1,a1);if(!(sk&4))this.face(D,C,B,A,u0,0,0,a0,a0);
+  }
+  // 斜置方料 A→B，截面 w（橫）× h（沿 up）；ch：四條長邊倒角（近級）
+  beam(A,B,w,h,o){
+    const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=hyp(dx,dy,dz);if(L<1e-4)return;const ax=dx/ L,ay=dy/ L,az=dz/ L,up=o&&o.up||(Math.abs(ay)>.92?[0,0,1]:[0,1,0]);
+    let sx=up[1]*az-up[2]*ay,sy=up[2]*ax-up[0]*az,sz=up[0]*ay-up[1]*ax;let l=hyp(sx,sy,sz)||1;sx/=l;sy/=l;sz/=l;const ux=ay*sz-az*sy,uy=az*sx-ax*sz,uz=ax*sy-ay*sx; // s × ... : u = a × s
+    const c=o&&o.ch&&this.lod===0?o.ch:0,W=w/ 2,H=h/ 2,w1=o&&o.w1!==undefined?o.w1/ 2:W,h1=o&&o.h1!==undefined?o.h1/ 2:H,ao=o&&o.ao||1;
+    const P=c?[[W,H-c],[W-c,H],[-W+c,H],[-W,H-c],[-W,-H+c],[-W+c,-H],[W-c,-H],[W,-H+c]]:[[W,H],[-W,H],[-W,-H],[W,-H]],n=P.length,kx=w1/ W,ky=h1/ H;let v=(this.cs*.37)%7;
+    this.need(n*4+2*n,n*6+12);let uu=0;
+    for(let i=0;i<n;i++){
+      const p=P[i],q=P[(i+1)%n],ex=q[0]-p[0],ey=q[1]-p[1],el=hyp(ex,ey)||1;let nx=ey/ el,ny=-ex/ el;const NX=sx*nx+ux*ny,NY=sy*nx+uy*ny,NZ=sz*nx+uz*ny,TX=-(sx*ex+ux*ey)/ el,TY=-(sy*ex+uy*ey)/ el,TZ=-(sz*ex+uz*ey)/ el;
+      const V=(r,E,kx,ky,u,v)=>this.V(E[0]+sx*r[0]*kx+ux*r[1]*ky,E[1]+sy*r[0]*kx+uy*r[1]*ky,E[2]+sz*r[0]*kx+uz*r[1]*ky,NX,NY,NZ,TX,TY,TZ,u,v,ao);
+      const a=V(p,A,1,1,uu,v),b=V(q,A,1,1,uu-el,v),d=V(q,B,kx,ky,uu-el,v+L),e=V(p,B,kx,ky,uu,v+L);this.Q(a,e,d,b);uu-=el;
+    }
+    if(!(o&&o.noCap))for(const e of[0,1]){const E=e?B:A,k=e?1:-1,i0=this.nv,kx1=e?kx:1,ky1=e?ky:1;for(const p of P)this.V(E[0]+sx*p[0]*kx1+ux*p[1]*ky1,E[1]+sy*p[0]*kx1+uy*p[1]*ky1,E[2]+sz*p[0]*kx1+uz*p[1]*ky1,ax*k,ay*k,az*k,sx,sy,sz,p[0],p[1],ao*.9);for(let i=1;i<n-1;i++)e?this.T(i0,i0+i,i0+i+1):this.T(i0,i0+i+1,i0+i);}
+  }
+  // 圓料 A→B，半徑 r0→r1；seg 邊；cap：1 起端 2 末端
+  pole(A,B,r0,r1,seg,cap,ao){
+    const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=hyp(dx,dy,dz);if(L<1e-4)return;const ax=dx/ L,ay=dy/ L,az=dz/ L,hx=Math.abs(ay)>.9?1:0,hy=hx?0:1;if(r1===undefined)r1=r0;if(ao===undefined)ao=1;
+    let sx=hy*az,sy=-hx*az,sz=hx*ay-hy*ax;if(hx){sx=0;sy=-az;sz=ay;}const l=hyp(sx,sy,sz)||1;sx/=l;sy/=l;sz/=l;const ux=ay*sz-az*sy,uy=az*sx-ax*sz,uz=ax*sy-ay*sx,i0=this.nv,v=(this.cs*.37)%7,C=2*PI*Math.max(r0,r1);this.need((seg+1)*4+4,seg*12);
+    for(let i=0;i<=seg;i++){const a=i/ seg*2*PI,c=Math.cos(a),s=Math.sin(a),nx=sx*c+ux*s,ny=sy*c+uy*s,nz=sz*c+uz*s,tx=sx*s-ux*c,ty=sy*s-uy*c,tz=sz*s-uz*c,u=-i/ seg*C;this.V(A[0]+nx*r0,A[1]+ny*r0,A[2]+nz*r0,nx,ny,nz,tx,ty,tz,u,v,ao);this.V(B[0]+nx*r1,B[1]+ny*r1,B[2]+nz*r1,nx,ny,nz,tx,ty,tz,u,v+L,ao);}
+    for(let i=0;i<seg;i++){const a=i0+i*2;this.Q(a,a+1,a+3,a+2);}
+    if(cap)for(const e of[1,2])if(cap&e){const E=e===2?B:A,r=e===2?r1:r0,k=e===2?1:-1,j=this.nv;for(let i=0;i<seg;i++){const a=i/ seg*2*PI,c=Math.cos(a)*r,s=Math.sin(a)*r;this.V(E[0]+sx*c+ux*s,E[1]+sy*c+uy*s,E[2]+sz*c+uz*s,ax*k,ay*k,az*k,sx,sy,sz,c,s,ao);}for(let i=1;i<seg-1;i++)k>0?this.T(j,j+i+1,j+i):this.T(j,j+i,j+i+1);}
+  }
+  // 車削體：pr = [[r, y], …]（由下往上），繞 (cx, cz)；r = 0 收口；sq：壓扁
+  lathe(cx,y0,cz,pr,seg,ao,sq){
+    const n=pr.length,i0=this.nv;this.need((seg+1)*n,seg*(n-1)*6);let vv=0;sq=sq||1;
+    for(let j=0;j<n;j++){
+      const p=pr[j],a=pr[Math.max(j-1,0)],b=pr[Math.min(j+1,n-1)];if(j)vv+=hyp(p[0]-pr[j-1][0],p[1]-pr[j-1][1]);let tr=b[0]-a[0],ty=b[1]-a[1];const l=hyp(tr,ty)||1;tr/=l;ty/=l;
+      for(let i=0;i<=seg;i++){const t=i/ seg*2*PI,c=Math.cos(t),s=Math.sin(t);this.V(cx+c*p[0],y0+p[1],cz+s*p[0]*sq,c*ty,-tr,s*ty,s,0,-c,-i/ seg*6.283*Math.max(p[0],.02),vv,ao===undefined?1:typeof ao==='function'?ao(j):ao);}
+    }
+    for(let j=0;j<n-1;j++)for(let i=0;i<seg;i++){const a=i0+j*(seg+1)+i,b=a+seg+1;this.Q(a,b,b+1,a+1);}
+  }
+  // 不規則團塊（貨物、石塊、炭堆）：低面數球，徑向抖動
+  lump(cx,cy,cz,rx,ry,rz,seg,rings,jit,rnd){
+    const i0=this.nv,n=seg+1;this.need(n*(rings+1),seg*rings*6);const J=[];for(let j=0;j<=rings;j++){J.push([]);for(let i=0;i<seg;i++)J[j].push(1+(rnd()-.5)*2*jit);J[j].push(J[j][0]);}
+    for(let j=0;j<=rings;j++)for(let i=0;i<=seg;i++){const t=i/ seg*2*PI,p=j/ rings*PI,sp=Math.sin(p),k=j===0||j===rings?1:J[j][i],nx=Math.cos(t)*sp,ny=-Math.cos(p),nz=Math.sin(t)*sp;const l=hyp(nx/ rx,ny/ ry,nz/ rz)||1;this.V(cx+nx*rx*k,cy+ny*ry*k,cz+nz*rz*k,nx/ rx/ l,ny/ ry/ l,nz/ rz/ l,Math.sin(t),0,-Math.cos(t),-t*rx,p*ry*1.5,.55+.45*(ny*.5+.5));}
+    for(let j=0;j<rings;j++)for(let i=0;i<seg;i++){const a=i0+j*n+i;this.Q(a,a+n,a+n+1,a+1);}
+  }
+  // 布面 / 蓆：雙面薄片，沿 nu×nv 網格取點 fn(s,t) → [x,y,z]
+  sheet(fn,nu,nv,lu,lv,sway,ak){
+    const i0=this.nv;this.need((nu+1)*(nv+1),nu*nv*6);const e=.01,w0=this.cw;
+    for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const s=i/ nu,t=j/ nv,p=fn(s,t),a=fn(Math.min(s+e,1),t),b=fn(Math.max(s-e,0),t),c=fn(s,Math.min(t+e,1)),d=fn(s,Math.max(t-e,0));let tx=a[0]-b[0],ty=a[1]-b[1],tz=a[2]-b[2],bx=c[0]-d[0],by=c[1]-d[1],bz=c[2]-d[2];let l=hyp(tx,ty,tz)||1;tx/=l;ty/=l;tz/=l;let nx=ty*bz-tz*by,ny=tz*bx-tx*bz,nz=tx*by-ty*bx;l=hyp(nx,ny,nz)||1;if(sway)this.cw=clamp(sway(s,t)*255,0,255);this.V(p[0],p[1],p[2],nx/ l,ny/ l,nz/ l,tx,ty,tz,s*lu,t*lv,ak?ak(s,t):1);}
+    this.cw=w0;for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=i0+j*(nu+1)+i;this.Q(a,a+1,a+nu+2,a+nu+1);}
+  }
+}
+function mul3(a,b){return[a[0]*b[0]+a[1]*b[3]+a[2]*b[6],a[0]*b[1]+a[1]*b[4]+a[2]*b[7],a[0]*b[2]+a[1]*b[5]+a[2]*b[8],a[3]*b[0]+a[4]*b[3]+a[5]*b[6],a[3]*b[1]+a[4]*b[4]+a[5]*b[7],a[3]*b[2]+a[4]*b[5]+a[5]*b[8],a[6]*b[0]+a[7]*b[3]+a[8]*b[6],a[6]*b[1]+a[7]*b[4]+a[8]*b[7],a[6]*b[2]+a[7]*b[5]+a[8]*b[8]];}
+function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);let a=x*s,b=z*s;if(y<0){const t=a;a=(127-Math.abs(b))*(t>=0?1:-1);b=(127-Math.abs(t))*(b>=0?1:-1);}o[k]=Math.round(a);o[k+1]=Math.round(b);}
+
+// ---- 招牌文字圖集（canvas 2D）：8 欄 × 4 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
+const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗'];
+function atlas(){
+  const S=128,W=S*8,H=S*4,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,f=n===1?104:n===2?60:56;g.font=`900 ${f}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
+    if(n===1)g.fillText(w,x,y+4);else if(n===2){g.fillText(w[0],x,y-31);g.fillText(w[1],x,y+33);}else{const k=[[-31,-31],[-31,33],[31,-31],[31,33]];for(let j=0;j<n;j++)g.fillText(w[j],x-k[j][0],y+k[j][1]);}});
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cv);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0);return t;
+}
+
+// ---- shader -----------------------------------------------------------------------------------------------------------
+// aI：整批平移 + 轉向（靜態為 0；船逐艘設定）
+const VS=`layout(location=0) in vec3 aP;layout(location=1) in vec4 aNT;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;layout(location=4) in vec4 aX;
+uniform vec4 uAt;uniform vec2 uTilt;out vec3 vW;out vec3 vN;out vec3 vT;out vec2 vU;out vec3 vC;out vec4 vX;flat out int vM;
+vec3 od(vec2 e){vec3 v=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(v.y<0.)v.xz=(1.-abs(v.zx))*vec2(v.x>=0.?1.:-1.,v.z>=0.?1.:-1.);return normalize(v);}
+void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);vM=int(aC.w*255.+.5);
+ if(vM==29||(vM==13||vM==30)&&aX.w>0.){float s=vM==29?pow(aU.y*(32767./512.),2.)*.85:aX.w,w=sin(uTime*1.7+p.x*.9+p.z*.7)*.6+sin(uTime*3.1+p.x*1.9+p.y*1.3)*.4;w=(w+.6)*(.35+uWind.z);p.x+=uWind.x*w*s*.42;p.z+=uWind.y*w*s*.42;p.y+=abs(w)*s*.06;}
+ if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
+ vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
+const FS=()=>`${window.XM_GLSL}
+in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in int vM;out vec4 o;uniform float uLampK;uniform sampler2D uTxt;
+const int LY[32]=int[32](WOOD_BEAM,WOOD_PLANK,LACQUER,TILE_CLAY,TILE_CLAY,TILE_CLAY,PLASTER,BRICK_GREY,ASHLAR,FLAGSTONE,SOIL,THATCH,PAPER,CLOTH,IRON,BAMBOO,ROCK_KARST,PAPER,SOIL,THATCH,WOOD_PLANK,MARBLE,SOIL,BARK_BROAD,WOOD_BEAM,METAL_BRONZE,ASHLAR,THATCH,COBBLE,CLOTH,CLOTH,CLOTH);
+float bar(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
+void main(){if(vW.y<uClipY)discard;if(vM==30&&distance(uCam,vW)<.7+1.5*hash12(gl_FragCoord.xy))discard;   // foliage opens up in front of the lens
+ vec3 N=normalize(vN),T=normalize(vT-N*dot(vT,N)+1e-6),B=cross(N,T),Q=cross(dFdx(vW),dFdy(vW));if(dot(N,Q)*dot(Q,uCam-vW)<0.)N=-N;vec3 G=N,V=normalize(uCam-vW);   // facing from the geometry, not from the winding (the plain is mirrored)
+float d=distance(uCam,vW);
+ int L=LY[vM];float sz=XM_SIZE[L],met=0.,ao=vX.x,sd=vX.z,ax=vX.w*255.,glow=0.;vec3 tr=vec3(0.);
+ vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
+ if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
+ XMat m;
+ if(vM==16)m=xmTri(L,vW,N,0.,d);
+ else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
+ else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
+ else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);
+  m=xmUVg(L,vU*k+(vM==7?vec2(0.):vM==1?floor(sd*64.)*vec2(.125,.37):sd*vec2(7.13,3.71)),g1*k,g2*k,N,T,B,d);}
+ vec3 alb=m.alb*vC;float rough=m.rough;vec3 n=m.n;ao*=m.ao;
+ float n1=vnoise(vW.xz*.7+vW.y*.5+sd*9.),n2=vnoise(vU*vec2(5.,1.1)+sd*37.);
+ if(vM==0||vM==1||vM==24){                                    // timber: silvered where the rain reaches, dark and greasy low down
+  float w=smoothstep(.35,.95,ao)*smoothstep(.35,.8,n1);alb=mix(alb,vec3(dot(alb,vec3(.33)))*vec3(1.06,1.04,.98),.45*w);rough=min(rough+.05,1.);}
+ else if(vM==2){float wr=smoothstep(.58,.86,n1*.55+m.h*.2+n2*.35);vec3 un=vec3(.36,.29,.22)*(.7+.6*m.h);alb=mix(alb*(.80+.30*n1),un,wr*.55);rough=mix(rough,.85,wr);}
+ if(vM>=3&&vM<=5){                                              // roof tiles: rows (u) and lapped courses (v)
+  float row=floor(vU.x),fx=vU.x-row-.5,rib=vM==5?1.:0.,cs=.21,sh2=hash12(vec2(row,sd*31.+3.));
+  float k=1.-smoothstep(.16,.55,max(abs(g1.x),abs(g2.x))),kv=1.-smoothstep(.05,.17,max(abs(g1.y),abs(g2.y)));
+  float a=abs(fx),on=vM==3?1.-smoothstep(.255,.285,a):rib,cv=vU.y/cs+(on>.5?0.:.5)+(sh2-.5)*.22,cid=floor(cv),fc=cv-cid;
+  float h=hash12(vec2(row*2.+on,cid)+sd*17.),h2=hash12(vec2(cid,row*2.+on)*1.7+5.);
+  if(vM==3){float cu=on>.5?fx/.27:-sign(fx)*(1.-(a-.27)/.23)*.0+sign(fx)*(a-.5)/.23*.75;n=normalize(n+T*cu*1.15*k);ao*=mix(1.,on>.5?1.-.30*smoothstep(.16,.27,a):.50+.30*smoothstep(.29,.5,a),k)*mix(.82,1.,k);}
+  else if(vM==4){float q=fx<0.?fx+.5:fx-.5;n=normalize(n+T*q/.23*.75*k);ao*=mix(.86,.52+.42*smoothstep(.28,.5,a),k);}
+  float lip=1.-smoothstep(.0,.16,fc);n=normalize(n-B*(lip*.55-.10)*kv);ao*=1.-.50*kv*smoothstep(.80,1.,fc);
+  if(vM==5)alb=mix(alb,XM_MEAN[L].rgb*vC,.6);alb*=mix(1.,.74+.44*h,(vM==5?.22:.35)+(vM==5?.2:.5)*k*kv);alb=mix(alb,alb*vec3(1.16,1.0,.86),step(.90,h2)*.8*k*kv);alb*=1.+.12*lip*kv;
+  float ms=smoothstep(.50,.80,vnoise(vW.xz*.55+sd*20.)*.62+vnoise(vW.xz*2.3)*.30+(on>.5?0.:.10)+.12*(1.-fc)*kv+.10*(1.-smoothstep(0.,2.4,vU.y)));
+  alb=mix(alb,vec3(.235,.255,.125)*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
+  float li=smoothstep(.66,.74,vnoise(vW.xz*7.3+31.)*.7+vnoise(vW.xz*19.)*.3)*(1.-ms);alb=mix(alb,vec3(.52,.53,.47),li*.35*smoothstep(.05,.01,px*.27));}
+ else if(vM==6){                                                // lime plaster: rain streaks, splash, spalls down to the mud and straw
+  float H=ax/16.,dn=max(H-vU.y,0.),st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+vnoise(vec2(vU.x*13.,vU.y*.5+sd*9.))*.4;
+  float dirt=smoothstep(.42,.85,st)*exp(-dn*.75)*.8+exp(-max(vU.y-.05,0.)*2.6)*(.45+.6*n2);dirt=clamp(dirt,0.,1.)*step(.5,ax);
+  alb*=mix(vec3(1.),vec3(.60,.56,.48),dirt*.75);alb*=.93+.14*n1;
+  float sp=(fract(sd*7.31)-.62)*.34+vnoise(vU*vec2(1.1,1.4)+sd*77.)*.62+vnoise(vU*4.3+sd*31.)*.26+vnoise(vU*17.)*.12-.10*smoothstep(.3,1.6,vU.y)+.02;float kn=step(.5,ax);
+  float e=smoothstep(.655,.690+px*2.,sp)*kn,ed=smoothstep(.625,.66,sp)*(1.-e)*kn;
+  if(e>.001){vec2 qk=vec2(1./XM_SIZE[SOIL]);XMat s=xmUVg(SOIL,vU*qk+sd,g1*qk,g2*qk,N,T,B,d);float str=vnoise(vec2(vU.x*22.+vU.y*9.,vU.y*31.-vU.x*7.));alb=mix(alb,s.alb*vec3(1.75,1.74,1.62)*(.85+.4*str),e*.85);n=normalize(mix(n,s.n,e));rough=mix(rough,.97,e);ao*=1.-.25*e*(1.-smoothstep(.66,.70,sp));}
+  alb*=1.+.05*ed;}
+ else if(vM==7){float H=vU.y;float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4)*exp(-max(H-.2,0.)*.5);alb=mix(alb,vec3(.66,.65,.60)*(.8+.4*m.h),eff*.35);float ms=exp(-max(H,0.)*1.5)*smoothstep(.35,.75,n1*.5+n2*.5);alb=mix(alb,vec3(.20,.22,.12),ms*.55);
+  float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
+ else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,vec3(.27,.28,.17)*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}
+ else if(vM==10){                                              // rammed earth: lifts, putlog holes, rain channels
+  {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}float lf=vU.y/.125+.35*vnoise(vec2(vU.x*.6,vU.y*2.)+sd),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
+  float gr=smoothstep(.0,.10,fl)*(1.-smoothstep(.90,1.,fl));n=normalize(n+B*(fl-.5)*.35*k);ao*=mix(.94,.70+.30*gr,k);
+  float ch=vnoise(vec2(vU.x*.9+sd*30.,vU.y*.10))*.6+vnoise(vec2(vU.x*3.1,vU.y*.22+sd))*.4;float g=smoothstep(.52,.78,ch);alb*=1.-.22*g;n=normalize(n+T*(vnoise(vec2(vU.x*3.1+.12,vU.y*.22+sd))-vnoise(vec2(vU.x*3.1-.12,vU.y*.22+sd)))*1.1);
+  vec2 hq=vec2(vU.x/1.9+.5*mod(floor(vU.y/1.25),2.),vU.y/1.25),hf=(fract(hq)-.5)*vec2(1.9,1.25);hf+=(hash22(floor(hq)+sd*7.)-.5)*.25;float hr=length(hf)+.02*vnoise(vU*30.),hm=1.-smoothstep(.055,.070+px,hr);hm*=step(.25,hash12(floor(hq)+sd*3.))*step(.5,vU.y);alb*=1.-.80*hm;ao*=1.-.6*hm;}
+ else if(vM==11||vM==27){float ly=vU.y/.34+.3*vnoise(vU*vec2(2.1,.6)+sd*7.),fl=fract(ly),k=1.-smoothstep(.05,.2,px);if(vM==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}
+  float old=smoothstep(.30,.75,n1*.6+vnoise(vW.xz*2.7)*.4);alb=mix(alb*vec3(1.10,1.05,.92),alb*vec3(.80,.80,.80),old*.8);float ms=smoothstep(.62,.85,n1*.7+vnoise(vW.xz*3.7+9.)*.35)*(vM==11?1.:0.);alb=mix(alb,vec3(.24,.26,.11)*(.7+.7*m.h),ms*.55);}
+ else if(vM==12){                                             // oiled paper windows: lamp-lit from inside at night
+  float pn=.92+.12*vnoise(vU*9.+sd*50.);alb=vC*vec3(.80,.74,.60)*pn*(.8+.25*m.h);rough=.9;glow=vX.y*(.62+.38*smoothstep(1.4,.2,length(vec2(.0,vU.y-.8))))*pn;tr=vec3(0.);}
+ else if(vM==13){alb*=.92+.12*n1;tr=alb*.55;ao=mix(ao,1.,.2);}
+ else if(vM==29){vec2 q=vec2(vU.x,1.30-vU.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),3.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,4.),clamp(log2(px*128.),0.,5.)).r:0.;vec2 e=min(vU,1.-vU)*vec2(1.,2.2);float bd=1.-smoothstep(.055,.07,min(e.x,e.y));bool lt=dot(vC,vec3(.33))>.6;alb*=.9+.16*n1;alb=mix(alb,lt?vec3(.10,.09,.10):vec3(.62,.56,.44),smoothstep(.35,.62,t)*.92);alb=mix(alb,alb*(lt?vec3(.35,.42,.52):vec3(1.5,1.3,.9)),bd*.8);tr=alb*.5;ao=mix(ao,1.,.2);}
+ else if(vM==30){alb=vC*(.80+.35*n1);rough=.55;n=normalize(N+.25*(vnoise(vW.xz*31.+vW.y*17.)-.5));ao=mix(ao,1.,.25);tr=alb*vec3(1.05,1.15,.45);}
+ else if(vM==31){vec2 q=vW.xz,e=vec2(.12,0.);float t=uTime*.35;                // still canal water: silt green, sky in the ripples
+#define WV(p) (vnoise(p*1.7+vec2(t,t*.6))*.6+vnoise(p*4.9-vec2(t*1.3,-t))*.28+vnoise(p*.35+t*.2)*.8)
+  float h0=WV(q),fd=1./(1.+d*.04);n=normalize(vec3((h0-WV(q+e))*.55*fd,1.,(h0-WV(q+e.yx))*.55*fd));alb=vC*(.8+.4*vnoise(q*.4));rough=.09;}
+ else if(vM==14||vM==25){met=xmMetal(L,m);}
+ else if(vM==15){float nd=vU.y/.33+sd*5.,fn=abs(fract(nd)-.5);float k=1.-smoothstep(.01,.05,px);alb=mix(alb*vec3(1.25,1.05,.95),vec3(.46,.40,.26)*(.8+.4*m.h),.55);alb*=1.-.35*smoothstep(.46,.49,fn)*k;}
+ else if(vM==17){glow=1.;alb=vC*.8;}
+ else if(vM==18){alb=vC*.10;rough=1.;n=N;}
+ else if(vM==19){                                             // woven mat: over–under strips
+  vec2 q=vU/.055,c=floor(q),f=fract(q)-.5;float od=mod(c.x+c.y,2.),k=1.-smoothstep(.10,.45,px/.055);float s=od>.5?f.y:f.x,e=od>.5?f.x:f.y;n=normalize(N+(od>.5?B:T)*s*.9*k+(od>.5?T:B)*e*.4*k);ao*=mix(.9,.62+.38*smoothstep(.5,.34,max(abs(f.x),abs(f.y))),k);
+  alb=vC*vec3(.60,.52,.36)*(.80+.30*hash12(c+sd*9.)*k+.15*(1.-k))*(.85+.25*n1);rough=.85;tr=alb*.35;}
+ else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),3.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,4.),g1/vec2(8.,4.),g2/vec2(8.,4.)).r;t=smoothstep(.35,.62,t);
+  float wr=smoothstep(.62,.80,vnoise(vU*vec2(9.,14.)+sd*30.));bool gd=sd>.5;if(t<.25)discard;alb=mix(m.alb*vC,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t*(1.-.55*wr));rough=mix(rough,gd?.42:.75,t);met=gd?t*.6*(1.-wr):0.;}
+ else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;}
+ else if(vM==22){alb=vC*mix(m.alb/XM_MEAN[SOIL].rgb,vec3(1.),.35)*.6;}
+ if(vM==24){                                                   // lattice drawn in the shader (mid distance); ax = pattern, close up it is real joinery
+  float a=px*.7;vec2 q=vU;float b=0.;if(ax<.5)b=max(bar(fract(q.x/.115)-.5,.13,a/.115),bar(fract(q.y/.62)-.5,.035,a/.62));else if(ax<1.5)b=max(bar(fract(q.x/.15)-.5,.12,a/.15),bar(fract(q.y/.15)-.5,.12,a/.15));else{vec2 r=vec2(q.x+q.y,q.x-q.y)/.21;b=max(bar(fract(r.x)-.5,.09,a/.21),bar(fract(r.y)-.5,.09,a/.21));}
+  float cov=ax<.5?.30:ax<1.5?.42:.33;b=mix(b,cov,smoothstep(.03,.09,px));vec3 pa=vec3(.70,.64,.51)*.8;alb=mix(pa,alb,b);ao*=mix(.80,1.,b);glow=vX.y*(1.-b);rough=mix(.9,rough,b);}
+ float sh=treeSh(vW,G);vec3 c;
+ if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
+ if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
+ float lp=uLampK;
+ if(vM==12||vM==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.62);
+ else if(vM==17)c=sqrt(c*c+vC*vC*vec3(1.,.62,.25)*(.10+1.9*lp*lp));
+ else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*vec3(1.30,.66,.24)*w*w*lp*lp*2.2*m.ao);}
+ o=vec4(fog(c,vW),1.);}`;
+
+// ---- 建置與串流 ----------------------------------------------------------------------------------------------------------
+// item = { x, z, r, y0, y1, fn(b, lod) }；lod 0 近、1 中、2 遠、3 碰撞
+const SPC=[]; // 平原以外的浮空場地（修練塔、秘境）：鏡頭在附近時由 qzBuild 另外畫
+const CS=32,KIT={M,Bld,WORDS,items:[],cells:new Map(),on:false,stats:{l2:0,l1:0,l0:0,mb:0,drawn:0,tris:0,ms:0}};
+const cells=[],REG={vao:null,vb:null,ib:null};
+function add(it){KIT.items.push(it);return it;}
+function vaoOf(vb,ib){
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,STR,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,STR,12);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.SHORT,true,STR,16);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,STR,20);
+  gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,STR,24);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bindVertexArray(null);return vao;
+}
+function upload(b){
+  const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,b.u8.subarray(0,b.nv*STR),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);const u16=b.nv<65536;gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,u16?new Uint16Array(b.ix.subarray(0,b.ni)):b.ix.subarray(0,b.ni),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
+  return{vb,ib,vao:vaoOf(vb,ib),n:b.ni,ty:u16?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,sz:u16?2:4,bytes:b.nv*STR+b.ni*(u16?2:4)};
+}
+function freeMesh(m){gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertexArray(m.vao);KIT.stats.mb-=m.bytes/ 1048576;}
+const guard=(it,b,lod)=>{const nv=b.nv,ni=b.ni,st=b.st.length;b.lod=lod;b.lt=null;b.ca=255;b.cl=0;b.cw=0;try{it.fn(b,lod);}catch(e){b.nv=nv;b.ni=ni;if(KIT.err!==e.message){KIT.err=e.message;XX.logErr&&XX.logErr('qzbuild:item',e);}}while(b.st.length>st)b.pop();};
+// L2：整張圖一個緩衝，每格一段；同時把碰撞級（3）收成三角面交給 XX.solid
+function buildStatic(){
+  const t0=performance.now();KIT.cells.clear();cells.length=0;
+  for(const it of KIT.items){const k=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS);let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
+  const b=new Bld(1<<17),C=new Bld(1<<16);
+  for(const c of cells){
+    c.i0=b.ni;const v0=b.nv;for(const it of c.items){guard(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;
+    for(let i=v0;i<b.nv;i++){const o=i*7,x=b.f[o],y=b.f[o+1],z=b.f[o+2];if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
+    c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;
+  }
+  KIT.solid=C;KIT.far=b;KIT.stats.l2=b.ni/ 3;KIT.stats.cells=cells.length;KIT.stats.col=C.ni/ 3;KIT.stats.ms=Math.round(performance.now()-t0);return b.ni>0;
+}
+// 碰撞級 → 12-solid 用的三角湯（位置＋法線，6 個浮點）
+function solidSoup(){
+  const C=KIT.solid,n=C.ni,D=new Float32Array(n*6),f=C.f;for(let i=0;i<n;i+=3){
+    const a=C.ix[i]*7,b=C.ix[i+1]*7,c=C.ix[i+2]*7,ux=f[b]-f[a],uy=f[b+1]-f[a+1],uz=f[b+2]-f[a+2],vx=f[c]-f[a],vy=f[c+1]-f[a+1],vz=f[c+2]-f[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=hyp(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    let o=i*6;for(const p of[a,b,c]){D[o]=f[p];D[o+1]=f[p+1];D[o+2]=f[p+2];D[o+3]=nx;D[o+4]=ny;D[o+5]=nz;o+=6;}}
+  KIT.solid=null;return D;
+}
+function initGL(){
+  const p=KIT.p=program(VS,FS(),'qzBld');gl.useProgram(p);const l=p.u('uTxt');if(l)gl.uniform1i(l,7);KIT.txt=atlas();
+  const b=KIT.far;REG.m=upload(b);KIT.stats.mb+=REG.m.bytes/ 1048576;KIT.far=null;KIT.on=true;
+}
+const tier=()=>qName==='low'?0:qName==='med'?1:qName==='high'?2:3;
+const R0=[0,20,34,46],R1=[22,85,140,210];
+let BW=[null,null],lastC=[1e9,0],tDraw=0;
+const cellD=(c,e)=>hyp(Math.max(c.x0-e[0],0,e[0]-c.x1),Math.max(c.y0-e[1],0,e[1]-c.y1)*.8,Math.max(c.z0-e[2],0,e[2]-c.z1));
+// 依距離挑要建的格，在時間預算內逐件建立
+function stream(e,budget){
+  const q=tier(),k=AQ.on&&AQ.lvl>=2?.7:1,r0=R0[q]*k,r1=R1[q]*k,t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
+  for(const c of cells){c.d=cellD(c,e);if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
+  if(best.length){
+    best.sort((a,b)=>a[0]-b[0]);
+    for(const[,c,L]of best){
+      let j=c.job&&c.job.L===L?c.job:(c.job={L,i:0,b:null});const B=j.b||(j.b=BW[L]&&!BW[L].busy?BW[L]:new Bld(1<<15));if(!BW[L])BW[L]=B;if(j.i===0){B.reset();B.busy=true;}
+      while(j.i<c.items.length){guard(c.items[j.i++],B,L);if(performance.now()-t0>budget)break;}
+      if(j.i>=c.items.length){const m=upload(B);m.use=now;c.m[L]=m;B.busy=false;c.job=null;KIT.stats.mb+=m.bytes/ 1048576;}
+      if(performance.now()-t0>budget)break;
+    }
+  }
+  KIT.pending=best.length;
+  // 淘汰：超出上限時丟掉最久未用的
+  const cap=q>=3?260:q===2?180:100;if(mem>cap){const L=[];for(const c of cells)for(const k of[0,1])if(c.m[k]&&c.m[k].use<now-60)L.push([c.m[k].use,c,k]);L.sort((a,b)=>a[0]-b[0]);for(const[,c,k]of L){freeMesh(c.m[k]);c.m[k]=null;if(KIT.stats.mb<cap*.85)break;}}
+}
+let ft=0;
+function tick(e){const now=performance.now(),dt=ft?now-ft:16;ft=now;const jump=hyp(e[0]-lastC[0],e[2]-lastC[1])>30;lastC=[e[0],e[2]];stream(e,jump?900:clamp(dt*.16,2.5,220));}
+const levelOf=(c,q)=>{const k=AQ.on&&AQ.lvl>=2?.7:1;return c.m[0]&&c.d<R0[q]*k*1.1?0:c.m[1]&&c.d<R1[q]*k*1.06?1:2;};
+function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform2f(p.u('uTilt'),0,0);}
+let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
+function draw(e,far,refl){
+  if(!KIT.on)return 0;if(!refl)tick(e);const p=KIT.p,q=tier();bind(p);gl.uniform1f(p.u('uLampK'),XX.atmo&&XX.atmo.lamp!=null?XX.atmo.lamp:0);XX.bindTex(KIT.txt,7);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;
+  const near=[];for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;const L=refl?2:levelOf(c,q);if(L===2){if(run0>=0&&run1===c.i0)run1=c.i0+c.n2;else{flushRun();run0=c.i0;run1=c.i0+c.n2;}tr+=c.n2;}else near.push([c,L]);}
+  flushRun();near.sort((a,b)=>a[0].d-b[0].d);for(const[c,L]of near){const m=c.m[L];gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);tr+=m.n;KIT.stats.drawn++;}
+  gl.bindVertexArray(null);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
+}
+function shadow(c){
+  if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;
+  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r))continue;const m=c.i<2&&!c.low?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
+  flushRun();gl.bindVertexArray(null);stats.draws+=n;
+}
+Object.assign(KIT,{space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
+XX.qzKit=KIT;
+})();

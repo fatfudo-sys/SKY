@@ -21,12 +21,12 @@
   // ---- the scene generator (from jiangnan-rpg-v4.html; E receives the triangles) -------------------------
   function jnGen(E){
   let seed=6293;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),A=(a,b)=>a.map((v,i)=>v+b[i]),S=(a,b)=>a.map((v,i)=>v-b[i]),K=(a,k)=>a.map(v=>v*k),D=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],U=a=>K(a,1/(Math.hypot(...a)||1));
-  function tri(a,b,c,k,m=0){if(!E.mute)E.tri(a,b,c,k,m)}function q(a,b,c,d,k,m=0){if(!E.mute)E.q(a,b,c,d,k,m)}function box(x,y,z,w,h,d,k,m=0){let a=x-w/2,b=x+w/2,f=z-d/2,j=z+d/2,t=y+h;const A=[a,y,f],B=[b,y,f],C=[b,y,j],D=[a,y,j],E=[a,t,f],F=[b,t,f],G=[b,t,j],H=[a,t,j];q(E,H,G,F,k,m);q(A,E,F,B,k,m);q(D,C,G,H,k,m);q(A,D,H,E,k,m);q(B,F,G,C,k,m);q(A,B,C,D,k,m)}
-  function rod(a,b,r,s,k,n=6){if(r<.016)return;n=r<.03?3:r<.06?Math.min(n,4):n;const v=U(S(b,a)),u=U(X(v,Math.abs(v[1])>.9?[1,0,0]:[0,1,0])),w=X(v,u),p=(p,r,i)=>A(p,A(K(u,r*Math.cos(i*2*Math.PI/n)),K(w,r*Math.sin(i*2*Math.PI/n))));for(let i=0;i<n;i++)q(p(a,r,i),p(a,r,i+1),p(b,s,i+1),p(b,s,i),k)}
-  function blob(x,y,z,a,b,d,k,n=8){const p=(i,j)=>{let u=i*2*Math.PI/n,v=j*Math.PI/5;return[x+a*Math.cos(u)*Math.sin(v),y+b*Math.cos(v),z+d*Math.sin(u)*Math.sin(v)]};for(let i=0;i<n;i++)for(let j=0;j<5;j++)q(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),K(k,.85+R()*.27))}
+  function tri(a,b,c,k,m=0){if(!E.mute)E.tri(a,b,c,k,m)}function q(a,b,c,d,k,m=0){if(!E.mute)E.q(a,b,c,d,k,m)}function box(x,y,z,w,h,d,k,m=0){if(!E.mute&&E.box)E.box(x,y,z,w,h,d,k,m)}
+  function rod(a,b,r,s,k,n=6){if(!E.mute&&E.rod&&!E.leafy(k)&&E.rod(a,b,r,s,k,n))return;if(r<.016)return;n=r<.03?3:r<.06?Math.min(n,4):n;const v=U(S(b,a)),u=U(X(v,Math.abs(v[1])>.9?[1,0,0]:[0,1,0])),w=X(v,u),p=(p,r,i)=>A(p,A(K(u,r*Math.cos(i*2*Math.PI/n)),K(w,r*Math.sin(i*2*Math.PI/n))));for(let i=0;i<n;i++)q(p(a,r,i),p(a,r,i+1),p(b,s,i+1),p(b,s,i),k)}
+  function blob(x,y,z,a,b,d,k,n=8){if(!E.mute&&E.blob&&!E.leafy(k)&&E.blob(x,y,z,a,b,d,k)){for(let i=0;i<n*5;i++)R();return;}const p=(i,j)=>{let u=i*2*Math.PI/n,v=j*Math.PI/5;return[x+a*Math.cos(u)*Math.sin(v),y+b*Math.cos(v),z+d*Math.sin(u)*Math.sin(v)]};for(let i=0;i<n;i++)for(let j=0;j<5;j++)q(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),K(k,.85+R()*.27))}
   const white=[.88,.86,.77],tile=[.18,.23,.24],wood=[.32,.20,.13],stone=[.56,.56,.49],gold=[1,.55,.18],leaf=[.31,.45,.23],walls=[];
   box(0,-.16,0,8,.16,92,[.24,.47,.42],1);for(const s of [-1,1]){box(s*5.25,.17,0,2.5,.15,85,stone,3);for(let z=-42;z<42;z+=.88){box(s*4.06,-.31,z,.20,.53,.85,K(stone,.68+R()*.24));box(s*4.08,.22,z,.27,.12,.86,K(stone,.88+R()*.19));}box(s*17.2,.17,0,2.2,.12,80,stone,3);for(let z=-32;z<35;z+=8)box(s*11.4,.17,z,12,.12,1.55,stone,3);}
-  function roof(x,z,w,d,y,h){const p=(u,v)=>[x+u*(w/2+.38),y+h*(1-Math.abs(v))**1.45+.32*Math.abs(u)**7*(.48+.52*Math.abs(v)),z+v*(d/2+.40)];for(let i=0;i<16;i++)for(let j=0;j<8;j++){let u=i/8-1,v=j/4-1;q(p(u,v),p(u,v+.25),p(u+.125,v+.25),p(u+.125,v),K(tile,.81+R()*.31),4)}for(const v of [-1,0,1])for(let i=0;i<16;i++)rod(p(i/8-1,v),p((i+1)/8-1,v),v===0?.09:.055,.055,tile,5);for(const u of [-1,1])for(let j=0;j<8;j++){let a=p(u,j/4-1),b=p(u,(j+1)/4-1),xx=x+u*w/2;rod(a,b,.055,.055,tile,5);const v=[[xx,y-.08,a[2]],[xx,a[1]-.11,a[2]],[xx,b[1]-.11,b[2]],[xx,y-.08,b[2]]];q(...(u>0?v:v.reverse()),white)}}
+  function roof(x,z,w,d,y,h){if(!E.mute&&E.roof)E.roof(x,z,w,d,y,h);for(let i=0;i<128;i++)R()}   // [qzbuild] 瓦頂由套件繪製；亂數照舊消耗，佈局不變
   function win(x,y,z,s,w=.76){box(x,y,z,.10,.73,w,wood);box(x+s*.061,y+.07,z,.035,.59,w-.14,[.70,.45,.22],2);for(let j=-1;j<=1;j++)box(x+s*.084,y+.06,z+j*w*.20,.042,.61,.036,wood);box(x+s*.087,y+.37,z,.04,.043,w-.12,wood);box(x+s*.10,y-.045,z,.20,.07,w+.15,stone)}
   // Architectural details use a separate deterministic seed so the village layout is preserved.
   const waterLamps=[];
@@ -87,8 +87,7 @@
   const deck=x=>.33+2*Math.max(0,1-(x/6.2)**2)**1.3,under=x=>Math.abs(x)<4.03?1.86*Math.sqrt(Math.max(0,1-(x/4.03)**2))-.06:-.14;
   for(let i=0;i<42;i++){let x=-6.2+i*12.4/42,b=x+12.4/42,y=deck(x),h=deck(b),u=under(x),v=under(b),k=K(stone,.84+R()*.24);q([x,y,-1.34],[x,y,1.34],[b,h,1.34],[b,h,-1.34],k,3);for(const s of [-1,1]){const z=s*1.34,a=[[x,u,z],[b,v,z],[b,h,z],[x,y,z]];q(...(s>0?a:a.reverse()),k);q([x,u,z+s*.055],[b,v,z+s*.055],[b,v+.13,z+s*.055],[x,u+.13,z+s*.055],K(k,1.13));rod([x,y+.43,z],[b,h+.43,z],.085,.085,stone);if(i%3===0)box(x,y,z,.14,.45,.16,K(stone,1.06))}q([x,u,1.34],[x,u,-1.34],[b,v,-1.34],[b,v,1.34],K(k,.73))}
   for(const s of [-1,1])for(const z of [-18,12]){box(s*3.47,.07,z,1.12,.12,2.5,wood);for(let j=0;j<8;j++)box(s*3.47,.19,z-1.11+j*.32,1.12,.035,.29,K(wood,.82+R()*.4));for(const j of [-1,1])rod([s*2.97,-.20,z+j*1.12],[s*2.97,.45,z+j*1.12],.06,.06,wood)}
-  function willow(x,z){const mu=E.mute,h=2.7+R()*.8;if(E.tree)E.mute=E.tree(x,z,h)||mu;willowBlobs(x,z,h);E.mute=mu}   // 垂柳改用 31-trees 的柳樹；舊幾何只走亂數序列
-  function willowBlobs(x,z,h){const k=[.30,.25,.16];rod([x,.19,z],[x+.26,h,z+.1],.20,.095,k);for(let i=0;i<8;i++){const a=i*.785+R()*.3,r=1+R()*1.2,b=x+Math.cos(a)*r,d=z+Math.sin(a)*r,y=h+.45+R()*.65;rod([x+.15,h-.63,z],[b,y,d],.075,.022,k);blob(b,y,d,.76,.61,.68,K(leaf,.8+R()*.37),7);for(let j=0;j<4;j++){let xx=b+(R()-.5)*.88,zz=d+(R()-.5)*.88,yy=y-.58-R()*.97;rod([xx,y,zz],[xx+.12,yy,zz+.12],.062,.019,K(leaf,.82+R()*.44),4)}}}
+  function willow(x,z){const h=2.7+R()*.8;if(!(E.tree&&E.tree(x,z,h))&&E.willow)E.willow(x,z,h);for(let i=0;i<440;i++)R()}   // 垂柳用 31-trees 的柳樹，沒有時退回石匠套件；原枝葉的 8×55 次亂數照耗
   for(const s of [-1,1])for(const z of [-35,-25,-11,-4,4,11,25,34])willow(s*(4.68+R()*.24),z+(R()-.5)*1.5);
   E.mute=true;for(let i=0;i<56;i++){const s=i%2?1:-1,z=R()*100-50,x=s*(20+R()*19);blob(x,-.15,z,2+R()*6,1+R()*5,3+R()*5,K([.34,.45,.36],.85+R()*.28))}E.mute=false;
   for(const s of [-1,1])for(const z of [-33,33]){const x=s*5.62;for(const dx of [-.63,.63])for(const dz of [-.7,.7])box(x+dx,.32,z+dz,.12,1.68,.12,wood);box(x,.24,z,1.6,.15,1.8,stone,3);roof(x,z,1.55,1.8,2,.62)}
@@ -233,12 +232,14 @@
     const E = { mute: false, off: null,
       tree: (x, z, h) => { const w = W(x, z), f = (x * 7.13 + z * 3.71 + 900) % 1; return !!(XX.trees && XX.trees.add && XX.trees.add({ kind: 'willow', x: w.x, y: MY + .1, z: w.z, s: (h * .155 + .12) * SC, rot: f * 6.283, seed: f })); },
       tri(a, b, c, k, m) {
+        if (MS && !E.leafy(k) && MS.tri(a, b, c, k, m)) return;
         const o = E.off; if (o) { a = [a[0] + o[0], a[1] + o[1], a[2] + o[2]]; b = [b[0] + o[0], b[1] + o[1], b[2] + o[2]]; c = [c[0] + o[0], c[1] + o[1], c[2] + o[2]]; }
         const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
         let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = hyp(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
         setM(k, m); const i = [a, b, c].map(p => { const t = uv(p, ny); return K.V(p[0], p[1], p[2], nx, ny, nz, t[0], t[1]); }); K.TRI(i[0], i[1], i[2]);
       },
       q(a, b, c, d, k, m) {
+        if (MS && !E.leafy(k) && MS.q(a, b, c, d, k, m)) return;
         const o = E.off; if (o) { a = [a[0] + o[0], a[1] + o[1], a[2] + o[2]]; b = [b[0] + o[0], b[1] + o[1], b[2] + o[2]]; c = [c[0] + o[0], c[1] + o[1], c[2] + o[2]]; d = [d[0] + o[0], d[1] + o[1], d[2] + o[2]]; }
         let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
         let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = hyp(nx, ny, nz);
@@ -247,6 +248,7 @@
         setM(k, m); const i = [a, b, c, d].map(p => { const t = uv(p, ny); return K.V(p[0], p[1], p[2], nx, ny, nz, t[0], t[1]); }); K.Q(i[0], i[1], i[2], i[3]);
       }
     };
+    const MS = XX.qzMason && XX.qzMason(MX, MY, MZ, SC); if (MS) { E.box = MS.box; E.rod = MS.rod; E.blob = MS.blob; E.roof = MS.roof; E.leafy = MS.leafy; E.willow = MS.willow; Object.defineProperty(E, 'off', { get: () => MS.off, set: v => { MS.off = v; } }); }   // [qzbuild] 牆木石瓦改由建築套件繪製
     K.beginChunk('qz:market', { far: 560, farLow: 380 });
     K.sub(MX, MY, MZ, 0, () => {
       GEN = jnGen(E);
@@ -254,24 +256,19 @@
       K.mat(M.PLAIN); K.emis(0);
       for (const s of [-1, 1]) for (let j = 0; j < 12; j++) {
         const z0 = -HZ + j * (2 * HZ / 12), z1 = z0 + 2 * HZ / 12, x0 = s * 4.03, x1 = s * HX;
-        K.col([.40 + (j % 3) * .012, .48, .31], .04);
+        K.col([.25 + (j % 3) * .008, .32, .15], .04);
         const a = K.V(x0, .18, z0, 0, 1, 0, x0, z0), b = K.V(x1, .18, z0, 0, 1, 0, x1, z0), c = K.V(x1, .18, z1, 0, 1, 0, x1, z1), d = K.V(x0, .18, z1, 0, 1, 0, x0, z1);
         K.Q(a, b, c, d);
       }
       for (const s of [-1, 1]) { K.style(K.C.stone, M.STONE, .04, 3); K.box(0, -.4, s * 44.4, 8.4, .78, 1.2); }
       const wallSeg = (x0, z0, x1, z1) => {
         const L = hyp(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0);
-        K.sub((x0 + x1) / 2, 0, (z0 + z1) / 2, a, () => {
-          K.style([.86, .84, .76], M.PLASTER, .02); K.box(0, .1, 0, .32, 1.25, L);
-          K.style([.18, .23, .24], M.TILE, .03); K.box(0, 1.35, 0, .62, .16, L + .2, { bot: 1 });
-          K.style([.5, .5, .45], M.STONE, .03); K.box(0, -.2, 0, .44, .34, L + .1);
-        });
+        if (MS) MS.wall(x0, z0, x1, z1);   // [qzbuild]
         K.colBox((x0 + x1) / 2, (z0 + z1) / 2, .25, L / 2, a, -1, 2.4);
       };
       wallSeg(-HX, -HZ, -HX, HZ); wallSeg(HX, -HZ, HX, HZ); wallSeg(-HX, HZ, HX, HZ); wallSeg(-HX, -HZ, GATE_S[0], -HZ); wallSeg(GATE_S[1], -HZ, HX, -HZ);
       // 南門：門柱與門額
-      for (const gx of GATE_S) { K.style([.5, .5, .45], M.STONE, .03); K.box(gx, -.2, -HZ, .7, 2.9, .7); K.style([.18, .23, .24], M.TILE, .03); K.box(gx, 2.7, -HZ, .95, .2, .95); }
-      K.style([.32, .2, .13], M.WOOD, .03); K.box((GATE_S[0] + GATE_S[1]) / 2, 2.55, -HZ, GATE_S[1] - GATE_S[0] + .4, .3, .34);
+      if (MS) MS.add((GATE_S[0] + GATE_S[1]) / 2, -HZ, (b, lod) => XX.qzKit.parts.marketGate(b, lod, (GATE_S[0] + GATE_S[1]) / 2 * SC, -HZ * SC, (GATE_S[1] - GATE_S[0]) * SC));
       // colliders: houses, canal banks, bridge rails
       for (const w of GEN.walls) K.colBox((w[0] + w[1]) / 2, (w[2] + w[3]) / 2, (w[1] - w[0]) / 2, (w[3] - w[2]) / 2, 0, -1, 5);
       for (const s of [-1, 1]) for (const zs of [-1, 1]) K.colBox(s * 4.22, zs * (1.4 + (HZ - 1.4) / 2), .12, (HZ - 1.4) / 2, 0, -1, 2.2);
@@ -285,7 +282,7 @@
       if (K.plaqueTry('青溪坊市') >= 0) { K.plaque(-6.35, 2.8, 35.62, 1.4, .36, '青溪坊市', Math.PI, 0); K.plaque(-6.35, 2.8, 36.3, 1.4, .36, '青溪坊市', 0, 0); }
       for (const [s, z] of [[-1, -29], [1, 7], [1, -15], [1, -8], [-1, -15], [1, 21]]) K.light(s * 6.4, 2.2, z, 7, K.C.lanternGlow, .9, 'lantern');
     }, { scale: SC });
-    K.endChunk();
+    K.endChunk(); if (MS) MS.flush();
   });
 
   // ---- 坊市店家 -------------------------------------------------------------------------------------------
