@@ -6935,7 +6935,8 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
    gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
    const near=!XXF('noWaterfall')&&Math.hypot(S.cam.pos[0]-WF.x,S.cam.pos[2]-WF.z)<260;gl.uniform4f(p.u('uWF'),WF.ix,WF.z,3.4,near?1:0);}
     gl.uniform4fv(p.u('uWA'),WA);gl.uniform4fv(p.u('uWB'),WB);gl.uniform1i(p.u('uNW'),$('cWake').checked?nWake:0);
-  gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;}
+  /*[XX water] 33-water.js*/if(window.XX_waterBind){XX_waterBind(p);XX_waterQuery(true)}
+  gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;if(window.XX_waterQuery)XX_waterQuery(false);}
   drawParticles(1);mdGizmo();
   /*[XX] hook 5d: late blended VFX on the finished canvas (after water + mist). No depth buffer: DEPTH_TEST off, depth write off; SF.ct/SF.dt on units 8/9 for manual occlusion*/xxDraw('XX_drawFxLate',SF.frame,w,h,dt||0,undefined,true);
   gl.depthMask(true);

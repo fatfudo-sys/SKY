@@ -82,7 +82,7 @@ Added at onReady (late module):
 - `W.isWalkable(x,z,maxSlope=.6) -> bool`; `W.isOpen(x,z,margin=2) -> bool` (walkable, not on pad/path, away from chasm).
 - `W.randomPoint(zoneOrId, rnd=Math.random, tries=40) -> {x,y,z}|null` — open ground inside a zone (for spawners).
 - `W.lastSafe {x,z}` — last solid position of the player (used by the rescue).
-- `W.tune` knobs: `trees 1`, `rocks 1` (density multipliers, read at build), `autumn .26`, `fallMist 1`, `grassH .52`
+- `W.tune` knobs: `trees 1`, `rocks 1` (density multipliers, read at build), `autumn .26`, `fallMist 1` (unused since `33-waterfalls.js`), `grassH .52`
   (copied to `S.gH`), `rockCool .36` (copied to `S.rkCool`, limestone cool tint), `rescueDepth 5` (m below the cloud top
   before rescue), `paveTerrace 31`, `paveGate 16`, `pavePagoda 11`.
 
@@ -156,7 +156,7 @@ POI cliffEdge. Flat paths: lakeShore, bambooLake, shrineRoad, mapleRoad (rest), 
   as packed earth with moss and roots, no stair banding; cliff boulders placed at pre-route decision height + `XX_liftAt`.
 - Trees: `TREE_CAP` 1400 (now 2600), 3-level card LOD in game; tint via integer part of `tree.seed` (0 jade, 1 gold, 2 maple red,
   3 blossom pink, 4 bamboo — slender/tall in the VS); flowers white/pink/lilac.
-- Extra falls drawn in `XX.drawFx` with program `xwFall` (reuses the engine waterfall FS).
+- All falls are drawn by `33-waterfalls.js` (`modules/water.md`); `30-world.js` only finds the ledges.
 
 ## Verified
 

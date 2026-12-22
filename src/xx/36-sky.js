@@ -236,6 +236,7 @@ window.XX_sky = function (w, h) {
   gl.uniform4f(p.u('xsSh'), (DM.prev.wx - WIND.x) / HP, (DM.prev.wz - WIND.z) / HP, (DM.cur.wx - WIND.x) / HP, (DM.cur.wz - WIND.z) / HP);
   gl.uniform4f(p.u('xsP'), clamp((WIND.t - DM.done) / DM.T, 0, 1), 2 * Math.tan(29 * Math.PI / 180) / h, 1, sst(-7, -14, L.alt) * (1 - .45 * pal.moon));
   gl.uniform3fv(p.u('xsCl'), pal.cl);
+  { const w = SKY.wat || (SKY.wat = { sh: new Float32Array(4), cl: pal.cl, p: 0, fwd: 1 }); w.sh[0] = (DM.prev.wx - WIND.x) / HP; w.sh[1] = (DM.prev.wz - WIND.z) / HP; w.sh[2] = (DM.cur.wx - WIND.x) / HP; w.sh[3] = (DM.cur.wz - WIND.z) / HP; w.cl = pal.cl; w.p = clamp((WIND.t - DM.done) / DM.T, 0, 1); w.fwd = pal.fwd; }   // clouds in the water mirror (33-water.js)
   const ph = DAY ? DAY.moonPhase() : 0; gl.uniform4f(p.u('xsMo'), Math.sin(ph), Math.cos(ph), L.moonUp * (.25 + .75 * sst(2, -6, L.alt)), pal.fwd);
   const cs = .0009; gl.uniform4f(p.u('xsCi'), -WIND.x * cs * .6, -WIND.z * cs * .6 + 3.3, .35 + .5 * sst(.1, .6, S.cloud), A.quality());
   // the stars turn around the celestial pole (31.2° above north)

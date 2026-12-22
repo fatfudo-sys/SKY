@@ -481,22 +481,8 @@ XX.onReady(function worldInit() {
   try { S.gH = T.grassH; S.rkCool = T.rockCool; } catch (e) { }
   try { W.spawn.y = hAt(W.spawn.x, W.spawn.z); for (const s of W.sites) s.gy = hAt(s.x, s.z); } catch (e) { XX.logErr('world:init', e); }
 
-  // ---- extra waterfalls: the engine's silky fall shader on a rotated curtain
+  // ---- extra waterfalls: find their ledges (drawn by 33-waterfalls.js)
   const falls = W.waterfalls.filter(f => !f.engine);
-  let prog = null;
-  try {
-    const VS = `layout(location=0) in vec2 aUV;uniform vec4 uWF0;uniform vec4 uWF1;uniform float uLayer;uniform vec4 xwDir;out vec3 vPos;out vec2 vUV;
-void main(){float t=aUV.y*uWF1.y;float w=uWF0.w*(1.+.30*aUV.y)*(1.-.08*uLayer);
- float wob=sin(aUV.x*9.+(uTime-t)*3.1+uLayer*2.)*.05*aUV.y;
- float bulge=sin(3.14159*aUV.x)*.38*(.5+.5*aUV.y);
- float f=uWF1.x*t+wob+bulge-uLayer*.32;float sd=(aUV.x-.5)*w;
- vPos=vec3(uWF0.x+xwDir.x*f+xwDir.y*sd,uWF0.y-4.905*t*t,uWF0.z+xwDir.y*f-xwDir.x*sd);
- vUV=aUV;gl_Position=uVP*vec4(vPos,1.);}`;
-    const FS = SRC.wfFS.replace('void main()', 'void xwMain()') + `
-uniform vec4 xwFade;
-void main(){xwMain();o.a*=smoothstep(xwFade.x,xwFade.y,vPos.y);}`;
-    prog = program(VS, FS, 'xwFall');
-  } catch (e) { XX.logErr('world:fallShader', e); prog = null; }
   for (const f of falls) {
     f.dx = Math.sin(f.yaw); f.dz = Math.cos(f.yaw); f.ok = false;
     try {
@@ -515,42 +501,6 @@ void main(){xwMain();o.a*=smoothstep(xwFade.x,xwFade.y,vPos.y);}`;
     f.misty = f.base < CY;        // ends inside the cloud sea: fade out instead of splashing
   }
   W.fallImpact = id => { const f = W.waterfalls.find(q => q.id === id); if (!f) return null; return f.engine ? { x: WF.ix, y: 0, z: WF.z } : f.ok ? { x: f.ix, y: f.base, z: f.iz } : null; };
-
-  if (prog) XX.drawFx.push(function worldFalls() {
-    if (!WF.vao) return;
-    const c = S.cam.pos; let on = false;
-    for (const f of falls) {
-      if (!f.ok || hyp(c[0] - f.x, c[2] - f.z) > 460) continue;
-      if (!XX.sphereVisible(f.x + f.dx * 4, f.mid, f.z + f.dz * 4, f.rad)) continue;
-      if (!on) {
-        on = true; gl.useProgram(prog); setCommon(prog);
-        gl.uniform1f(prog.u('uFoamHard'), S.foamHard); gl.uniform1f(prog.u('uFoamDetail'), S.foamDetail);
-        gl.bindVertexArray(WF.vao); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      }
-      gl.uniform4f(prog.u('uWF0'), f.x, f.top, f.z, f.width); gl.uniform4f(prog.u('uWF1'), f.v0, f.fall, 0, 0);
-      gl.uniform4f(prog.u('xwDir'), f.dx, f.dz, 0, 0);
-      if (f.misty) gl.uniform4f(prog.u('xwFade'), CY - 16, CY + 6, 0, 0); else gl.uniform4f(prog.u('xwFade'), -1e4, -9e3, 0, 0);
-      for (let L = 1; L >= 0; L--) { gl.uniform1f(prog.u('uLayer'), L); gl.drawElements(gl.TRIANGLES, WF.count, gl.UNSIGNED_SHORT, 0); }
-    }
-    if (on) { gl.depthMask(true); gl.disable(gl.BLEND); }
-  });
-
-  // ---- mist + ripples where the cold-pool fall lands (engine handles the great waterfall itself)
-  let mistT = 0, ripT = 0;
-  XX.tick.push(function worldFallFx(dt) {
-    if (!S.mist) return;
-    const c = S.cam.pos, lv = (typeof AQ_LV !== 'undefined' && AQ_LV[AQ.lvl]) ? AQ_LV[AQ.lvl].mist : 1;
-    for (const f of falls) {
-      if (!f.ok || f.misty || hyp(c[0] - f.ix, c[2] - f.iz) > 130) continue;
-      mistT += dt * 26 * lv * T.fallMist;
-      while (mistT >= 1) {
-        mistT--;
-        const sd = (Math.random() - .5) * f.width * 1.2, x = f.ix - f.dz * sd, z = f.iz + f.dx * sd;
-        spawnPart(x + (Math.random() - .5), f.base + .15 + Math.random() * .4, z + (Math.random() - .5), f.dx * (.4 + Math.random()), .3 + Math.random() * .7, f.dz * (.4 + Math.random()), [.93, .96, .98], .22 + Math.random() * .3, 1, 2.2 + Math.random() * 1.6, 3);
-      }
-      ripT += dt; if (ripT > .35) { ripT = 0; addRipple(f.ix + (Math.random() - .5) * 2, f.iz + (Math.random() - .5) * 2, .05); }
-    }
-  });
 
   // ---- cloud-sea rescue: a grounded player below the clouds is carried back to the last safe footing
   const safe = { x: W.spawn.x, z: W.spawn.z, y: 0, t: 0, ok: false };
