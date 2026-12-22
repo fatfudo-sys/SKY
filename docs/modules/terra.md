@@ -8,7 +8,9 @@ Files: `src/xx/07-terra.js` (GLSL: `XT_SRC.LIB` with `xtRock`, terrain VS/FS), `
 - Same grid as before (mirror pass: 192² instead of 384²). Normals from a B-spline over the 2 m grid. Layers mix by relief (`xmMix`): soil, litter under trees, pebbles, turf, rock on slopes, shore.
 - Paths: road distance field `uRoad`; `trK` 1 = packed earth (ruts, stones, roots), 0 = stone. Stone patterns: `DRESSED` pads (1 rings, 2 courses; keep in step with `PAVE` in 30-world.js), the axis road, town strips, 青州 flags, else irregular flags.
 - 青州 paint (`uPaint`) tints the soil; nearly grey paint becomes quarry gravel.
-- `uXT` = grid centre xz, mode (0 camera grid, 1 world mesh), inset: steep walls step back .5 m behind the skin, once every root chunk is there.
+- Turf: lush, plain and dry zones at 50 / 16 / 5 m (`grassBase`). At terrace and cliff rims it breaks up into short dry turf and soil (`lip`); `SK_FS` hangs roots and turf strands under the rim. The painted fields of 青州 have crooked borders (`fieldAt` in 99-qingming.js) and furrows.
+- Camera grid: 1 m steps to 48 m, then growing to 700 m, drawn in runs of the tiles in view (`drawGround`).
+- `uXT` = grid centre xz, mode (0 mirror grid, 1 world mesh, 2 camera grid in metres), inset: steep walls step back .5 m behind the skin, once every root chunk is there.
 - `xtGeo` replaces a flat vertex normal on a steep triangle, so turf is never stretched down a wall.
 
 ## Cliff skin
@@ -22,6 +24,7 @@ Files: `src/xx/07-terra.js` (GLSL: `XT_SRC.LIB` with `xtRock`, terrain VS/FS), `
 - `XT_rocks()` hands `drawRocks` finer eroded meshes (inward ≤ 8 %, outward ≤ 3 %) and `RK_FS`; far LOD, instances and colliders are the engine's. Hit cracks and flash still work.
 - Loose stones: 2 m cells seeded by position, within 20 / 36 / 48 m, half height ≤ .25 m on walkable ground, no collision.
 - Ledge plants: points from the lod 2 chunks.
+- `src/xx/31-spires.js`: conifers on the needle peaks become small wind-bent pines, with shrubs on the ledges. Order and length of `trees[]` stay.
 
 ## Tools
 `XX.cliff.on = false` = old look; `.skin`, `.plants`; `XX.cliff.debug()` = chunks, triangles, build ms, `boot` [compile, world mask] ms.

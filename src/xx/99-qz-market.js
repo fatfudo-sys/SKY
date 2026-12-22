@@ -322,5 +322,8 @@
     QZ.people[id] = { node: 'qz_market', name: f.name, title: f.title, look: f.look, spot: { x: w.x, z: w.z, y: mkY(f.lx, f.lz), yaw: f.yaw }, dlg: f.dlg };
   }
   { const w = W(-5.4, -29); QZ.people.bai.spot = { x: w.x, z: w.z, y: mkY(-5.4, -29), yaw: Math.PI / 2 }; }
+  // no grass on the quays, lanes and under the houses (32-undergrowth.js, floors): the rest of the plot is lawn
+  XX.grassCut = (x, z) => { const a = (x - MX) / SC, b = (z - MZ) / SC, l = Math.abs(a), k = Math.round((b + 32) / 8); if (l > HX || Math.abs(b) > HZ) return false; if (l < 6.75 || (l > 15.9 && l < 18.5 && Math.abs(b) < 40.3) || (k >= 0 && k <= 8 && Math.abs(b + 32 - k * 8) < 1.05 && l < 17.5)) return true;
+    for (const w of GEN ? GEN.walls : []) if (a > w[0] - .3 && a < w[1] + .3 && b > w[2] - .3 && b < w[3] + .3) return true; return false; };
   XX.qzMarket = { scale: SC, origin: { x: MX, y: MY, z: MZ }, toWorld: W, local: (x, z) => ({ lx: (x - MX) / SC, lz: (z - MZ) / SC }), folk: FOLK, gen: () => GEN };
 })();

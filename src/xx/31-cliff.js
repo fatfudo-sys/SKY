@@ -12,7 +12,11 @@ const SK_VS = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layou
 const SK_FS = `${XT.LIB}
 in vec3 vPos;in vec4 vN;in vec4 vK;out vec4 o;
 void main(){vec3 P=vPos,N=normalize(vN.xyz),V=normalize(uCam-P);float d=distance(P,uCam);vec3 gm=grassBase(P.xz,.5,.45);
- vec3 Ng=xtGeo(P,N);vec4 k=vK;k.y*=smoothstep(.35,.6,Ng.y);N=Ng;XMat m=xtRock(P,N,d,k,0.,gm);float ao=clamp(vN.w*1.02,0.,1.);m.ao*=ao*.9+.1;
+ vec3 Ng=xtGeo(P,N);vec4 k=vK;if(LOWW)k.x*=.5;k.y*=smoothstep(.35,.6,Ng.y);N=Ng;XMat m=xtRock(P,N,d,k,0.,gm);float ao=clamp(vN.w*1.02,0.,1.);m.ao*=LOWW?ao*.5+.5:ao*.8+.2;   // hollows stay readable: bounced light reaches them
+ if(d<260.&&Ng.y<.72){vec2 o=normalize(Ng.xz+1e-4);float up=hgt(P.xz-o*1.5)-P.y;if(up>-.9&&up<1.6){float gr=mask(P.xz-o*2.2).r;if(gr>.05){   // under the rim: a dark lip of soil and roots, turf hanging over it in strands
+  float tx=dot(P.xz,vec2(-o.y,o.x)),fd=1.-smoothstep(14.,60.,d),n0=vnoise(vec2(tx*.9,P.y*.4)),s1=mix(.5,vnoise(vec2(tx*7.,P.y*1.1)),fd),s2=mix(.5,vnoise(vec2(tx*31.,P.y*2.6)),1.-smoothstep(5.,18.,d));gr=smoothstep(.05,.30,gr);
+  float so=gr*(1.-smoothstep(.35+.75*n0,.70+1.0*n0,up+(m.h-.5)*.3));m.alb=mix(m.alb,vec3(.285,.225,.165)*(.65+.55*m.h)*(.85+.3*s2),so*.88);m.rough=mix(m.rough,.95,so);
+  float hg=gr*(1.-smoothstep(-.02,.09,up-.05-.62*n0*n0-.55*s1*s1-.22*s2));m.alb=mix(m.alb,gm*mix(vec3(.74,.74,.70),vec3(1.10,1.02,.86),s2)*(.62+.38*smoothstep(.7,-.1,up)),hg);m.n=normalize(mix(m.n,vec3(o.x*.5,.8,o.y*.5),hg*.6));}}}
  float sh=treeSh(P,N);vec3 c=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
  c=fog(c,P);if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(P.xz*.03)));o=vec4(c,1.);}`;
 const PR = {};
@@ -105,11 +109,24 @@ function drawSkin(w) {
 window.XT_terProg = function (refl) { if (!active()) return null; const p = refl ? prog('refl', XT.TER_VS, XT.TER_FS(true)) : prog('ter', XT.TER_VS, XT.TER_FS(false)); gl.useProgram(p); setCommon(p); return p; };
 let rGrid = null;   // the half-size mirror gets a quarter of the ground triangles
 function coarse(n) { const P = new Float32Array((n + 1) * (n + 1) * 3), I = new Uint32Array(n * n * 6); let q = 0; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P[q++] = i / n * 2 - 1; P[q++] = j / n * 2 - 1; q++; } q = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; I[q++] = a; I[q++] = c; I[q++] = b; I[q++] = b; I[q++] = c; I[q++] = d; } const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, buf(P), 3); buf(I, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, n: I.length }; }
+// the camera's own grid: 1 m steps out to 48 m (they stay on the metre, so nothing swims), then growing to 700 m; drawn in runs of the tiles that are in view
+let tGrid = null; const GH2 = 176, TL2 = 32;
+function groundGrid() {
+  const X = new Float64Array(GH2 * 2 + 1), M = GH2 * 2, nt = M / TL2; let d = 1, x = 0; const q = 1.0214; for (let i = 1; i <= GH2; i++) { if (i > 48) d *= q; x += d; X[GH2 + i] = x; X[GH2 - i] = -x; }
+  const P = new Float32Array((M + 1) * (M + 1) * 3), I = new Uint32Array(M * M * 6); let k = 0; for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { P[k++] = X[i]; P[k++] = X[j]; k++; }
+  k = 0; for (let tj = 0; tj < nt; tj++) for (let ti = 0; ti < nt; ti++) for (let j = tj * TL2; j < tj * TL2 + TL2; j++) for (let i = ti * TL2; i < ti * TL2 + TL2; i++) { const a = j * (M + 1) + i, b = a + 1, c = a + M + 1, e = c + 1; I[k++] = a; I[k++] = c; I[k++] = b; I[k++] = b; I[k++] = c; I[k++] = e; }
+  const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, buf(P), 3); buf(I, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, X, nt };
+}
+function drawGround(cx, cz) {
+  const G = tGrid = tGrid || groundGrid(), n = G.nt, X = G.X, T6 = TL2 * TL2 * 6; gl.bindVertexArray(G.v); let a = -1, b = 0; const go = () => { if (a >= 0) { gl.drawElements(gl.TRIANGLES, (b - a) * T6, gl.UNSIGNED_INT, a * T6 * 4); stats.draws++; } a = -1; };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i; if (boxVisible(cx + X[i * TL2] - 1, -90, cz + X[j * TL2] - 1, cx + X[i * TL2 + TL2] + 1, 520, cz + X[j * TL2 + TL2] + 1)) { if (a < 0) a = k; b = k + 1; } else if (a >= 0 && (i > 1 || k - b > 2)) go(); }
+  go();
+}
 window.XT_inset = () => { const w = worlds[WO.low ? 1 : 0]; return Cfg.skin && w && w.full ? .5 : 0; };
 window.XT_ground = function (lowW, refl) {
   if (!active()) return false; let w = null; if (!refl && Cfg.skin) { w = select(); if (w) drawSkin(w); } if (lowW) return true;
-  const p = XT_terProg(refl), sn = 8, c = S.cam.pos; gl.uniform4f(p.u('uXT'), Math.round(c[0] / sn) * sn, Math.round(c[2] / sn) * sn, 0, w && w.full ? .5 : 0);   // no step back before the skin is there
-  if (refl) { rGrid = rGrid || coarse(192); gl.bindVertexArray(rGrid.v); gl.drawElements(gl.TRIANGLES, rGrid.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(terrainVAO); gl.drawElements(gl.TRIANGLES, terrainCount, gl.UNSIGNED_INT, 0); } stats.draws++; return true;
+  const p = XT_terProg(refl), sn = 8, c = S.cam.pos; const gx = Math.round(c[0] / sn) * sn, gz = Math.round(c[2] / sn) * sn; gl.uniform4f(p.u('uXT'), gx, gz, refl ? 0 : 2, w && w.full ? .5 : 0);   // no step back before the skin is there
+  if (refl) { rGrid = rGrid || coarse(192); gl.bindVertexArray(rGrid.v); gl.drawElements(gl.TRIANGLES, rGrid.n, gl.UNSIGNED_INT, 0); stats.draws++; } else drawGround(gx, gz); return true;
 };
 let dp = null;
 XX.drawShadow.push(function cliffShadow(c) {

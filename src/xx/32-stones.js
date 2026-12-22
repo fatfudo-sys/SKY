@@ -10,7 +10,7 @@ const RK_FS = `${XT.LIB}
 in vec3 vPos;in vec3 vN;in vec3 vCol;in vec2 vK;in float vSeed;in float vC;out vec4 o;
 @CRACK@
 void main(){vec3 P=vPos,N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(uCam-P);float d=distance(P,uCam);vec3 gm=grassBase(P.xz,.5,.4);
- float gh=P.y-hgt(P.xz);float cav=clamp(-vC*.9,0.,1.);
+ float gh=P.y-hgt(P.xz);float cav=clamp(-vC*.9,0.,1.)*.62;
  XMat m=xtRock(P,N,d,vec4(cav,smoothstep(.5,.9,vK.x)*.35,fract(vSeed*7.3)*.8,.4),vSeed,gm);
  float flash=max(vCol.r/(.66+vSeed*.08),1.);
  float dirt=1.-smoothstep(.02,.30,gh+(vnoise(P.xz*4.)-.5)*.16);m.alb=mix(m.alb,vec3(.33,.28,.21)*(.5+.8*m.h),dirt*.75);m.rough=mix(m.rough,.95,dirt);
@@ -118,10 +118,10 @@ function plantMesh() {   // low shrub with arching grass round its foot
 }
 function plantVao(c) { const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, plant.vb, 3, 36, 0); attr(1, plant.vb, 3, 36, 12); attr(2, plant.vb, 3, 36, 24); const n = c.pl.length / 7, d = new Float32Array(n * 8); for (let i = 0; i < n; i++) { const o = i * 8, q = i * 7; d[o] = c.pl[q]; d[o + 1] = c.pl[q + 1]; d[o + 2] = c.pl[q + 2]; d[o + 4] = c.pl[q + 3]; d[o + 5] = c.pl[q + 4]; d[o + 6] = c.pl[q + 5]; d[o + 7] = Math.min(c.pl[q + 6], .999); } c.pb = buf(d); attr(3, c.pb, 4, 32, 0, 1); attr(4, c.pb, 4, 32, 16, 1); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, plant.ib); gl.bindVertexArray(null); c.pv = v; c.pn = n; }
 function plants(refl) {
-  if (refl || !on() || !C.plants || !C.skin) return; const w = C.worlds[WO.low ? 1 : 0]; if (!w) return; if (!plant) plant = plantMesh(); const k = qName === 'med' ? .6 : qName === 'ultra' ? 1.4 : 1, D = [26 * k, 62 * k, 210 * k]; let p = null; C.stats.plants = 0;
+  if (refl || !on() || !C.plants || !C.skin) return; const w = C.worlds[WO.low ? 1 : 0]; if (!w) return; if (!plant) plant = plantMesh(); const k = qName === 'med' ? .6 : qName === 'ultra' ? 1.2 : 1, D = [17 * k, 44 * k, 190 * k]; let p = null; C.stats.plants = 0;
   for (const c of w.map.values()) {
     if (c.l !== 2 || c.st !== 3 || !c.pl) continue; const cp = S.cam.pos, dx = Math.max(c.x0 - cp[0], 0, cp[0] - c.x0 - c.s), dz = Math.max(c.z0 - cp[2], 0, cp[2] - c.z0 - c.s), dy = Math.max(c.y0 - cp[1], 0, cp[1] - c.y1), d = Math.hypot(dx, dy, dz); if (d > D[2] || !boxVisible(c.x0 - 1, c.y0 - 1, c.z0 - 1, c.x0 + c.s + 1, c.y1 + 1, c.z0 + c.s + 1)) continue;
-    if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) plantVao(c); const f = d < D[0] ? 1 : d < D[1] ? .28 : .09; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.75 : 3.1); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;
+    if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) plantVao(c); const f = d < D[0] ? 1 : d < D[1] ? .24 : .06; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.85 : 3.6); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;
   }
 }
 plants.label = 'terra:plants';
