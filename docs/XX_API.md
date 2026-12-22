@@ -1288,3 +1288,11 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - `XX.spar.bout(n, { win() → [酬謝文字], lose(), at: {x,y,z,r}, banner })`：外部發起的比試；有 `at` 時就地交手，不上比武台。
 - `XX.figBridge { cfg, recs, count }`：每 0.25 秒挑最近的人形（`enemySys.figures`、人形敵人、鎮民）交給 `figKit` 繪製，擁有者設 `_v2`；`e.noV2` 可退出。`XX.figKit` 的外貌改為 LRU 快取（63 種），`resolve(名字, 外貌)` 依名字產生固定長相。
 - `XX.heroDeco.set(0–2 | null)`：主角飾物階級（0 髮釵耳墜腰佩、1 築基雲肩、2 結丹花冠；`null` 依境界）。
+
+## 草與林下植被（32-undergrowth.js、engine.html 的草段落）
+
+- `XX.under`：`cfg { on, dens, shadow, ms }`、`stats`、`ids`、`add([{ id, x, z, y?, yaw?, s?, tint?, R? }]) → 移除函數`、`near(x, z, r)`、`flush()`。純畫面，沒有碰撞；低畫質關閉。
+- GLSL `PLANT_GLSL`：`plLeaf(alb, tr, N, V, ao, sh, gloss)`、`plTurf(alb, N, V, ao, sh)`，輸出線性色（呼叫端 `sqrt`）。
+- `cutData` 的值 `1e9`＝這一格永遠不長草（被可走的樓板蓋住）。模組依 `XX.solid` 自動標記，換世界時還原。
+- `WO.P`：青州地面塗色圖的 CPU 副本（RGBA8，512²，alpha＝塗色比重）。
+- 說明見 `docs/modules/undergrowth.md`。
