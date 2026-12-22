@@ -1607,7 +1607,7 @@ function figDraw(refl) {
   for (const f of FIGS) {
     if (!f || !f.vis || f.alpha <= .01) continue;
     const dx = f.x - cam[0], dz = f.z - cam[2], d2 = dx * dx + dz * dz; if (d2 > fd * fd) continue;
-    if (!XX.sphereVisible(f.x, f.y + .9 * f.scale, f.z, 1.6 * f.scale + 1)) continue;
+    if (!(XX.shadowSees || XX.sphereVisible)(f.x, f.y + .9 * f.scale, f.z, 1.6 * f.scale + 1)) continue;
     f.d2 = d2; FIG_SORT.push(f);
   }
   if (FIG_SORT.length > max) FIG_SORT.sort(byD2);
@@ -1617,7 +1617,7 @@ function figDraw(refl) {
   let n = 0, m = 0; FIG_V2.length = 0;
   for (const f of FIG_SORT) {
     if (n + m >= max) break;
-    if (f.d2 < 45 * 45) FX_BLOB.push(f.blob), f.blob[0] = f.x, f.blob[1] = f.y, f.blob[2] = f.z, f.blob[3] = ((f.fk && f.fk.L && f.fk.L.d.blob) || .55) * f.scale, f.blob[4] = .55 * f.alpha * (1 - sst(30, 45, Math.sqrt(f.d2)));
+    if (f.d2 < 45 * 45) FX_BLOB.push(f.blob), f.blob[0] = f.x, f.blob[1] = f.y, f.blob[2] = f.z, f.blob[3] = ((f.fk && f.fk.L && f.fk.L.d.blob) || .55) * f.scale, f.blob[4] = (SM.on && SM.n > 1 ? .26 : .55) * f.alpha * (1 - sst(30, 45, Math.sqrt(f.d2)));
     if (v2on && f.fk && f.fk.key && K.isBaked(f.fk.key)) { FIG_V2.push(f); m++; continue; }
     if (v2on && f.fk && f.fk.key) K.bake(f.fk.key);      // not on the GPU yet, or evicted by newer faces
     if (f.v2only) continue;                               // 48-figbridge: its owner still draws it
@@ -1630,7 +1630,7 @@ function figDraw(refl) {
     figData[o + 20] = f.hit; figData[o + 21] = f.alpha; figData[o + 22] = f.b2; figData[o + 23] = 0;
     n++;
   }
-  figCount = n + m; BLD.stats.figDrawn = n + m; BLD.stats.figs = FIGAPI.count; BLD.stats.figV2 = m;
+  figFolkN = n; figCount = n + m; BLD.stats.figDrawn = n + m; BLD.stats.figs = FIGAPI.count; BLD.stats.figV2 = m;
   if (m) { let k = 0; try { k = K.draw(FIG_V2, m, false); } catch (e) { k = 0; } BLD.stats.figTrisV2 = K.stats.tris; if (!K.ok && k === 0) { /* kit failed this frame: next frame everything goes folk */ } }
   if (!n) return;
   gl.useProgram(figProg); setCommon(figProg);
@@ -1641,6 +1641,17 @@ function figDraw(refl) {
   gl.uniform1f(figProg.u('xrOut'), 1); gl.drawElementsInstanced(gl.TRIANGLES, figN, gl.UNSIGNED_INT, 0, n);
 }
 figDraw.label = 'route:fig';
+// near / mid shadow cascades: v2 figures through the kit, folk-style figures from the last staged instances
+let figShProg = null, figFolkN = 0;
+function figShadow(c) {
+  if (c.i > 1 || c.low || !figProg || !BLD.cfg.figs || !BLD.cfg.enabled) return;
+  const K = XX.figKit; if (K && K.ok && K.ready && K.shadow && FIG_V2.length) K.shadow(c);
+  if (!figFolkN) return;
+  if (!figShProg) figShProg = XX.depthProg(figVS(FIG.kit.VS), 'xrFigSh');
+  gl.useProgram(figShProg); setCommon(figShProg); gl.uniform1f(figShProg.u('xrOut'), 0);
+  gl.bindVertexArray(figVAO); gl.drawElementsInstanced(gl.TRIANGLES, figN, gl.UNSIGNED_INT, 0, figFolkN);
+}
+figShadow.label = 'route:figShadow';
 
 // ====================================================================================================
 // 7. forest undergrowth: ferns / bushes / grass tufts — one instanced draw, rebuilt per 8 m camera move
@@ -1759,6 +1770,14 @@ function underDraw(refl) {
   gl.drawElementsInstanced(gl.TRIANGLES, uIdxN, gl.UNSIGNED_SHORT, 0, UG.n);
 }
 underDraw.label = 'route:under';
+// ferns and bushes in the near shadow level, high / ultra (28 tris each)
+let uShProg = null;
+function underShadow(c) {
+  if (c.i || !uProg || !UG.n || !BLD.stats.underDrawn || SM.uP[1] < 2 || !BLD.cfg.under || !BLD.cfg.enabled) return;
+  if (!uShProg) uShProg = XX.depthProg(UVS, 'xrUnderSh');
+  gl.useProgram(uShProg); setCommon(uShProg); gl.bindVertexArray(uVAO); gl.drawElementsInstanced(gl.TRIANGLES, uIdxN, gl.UNSIGNED_SHORT, 0, UG.n);
+}
+underShadow.label = 'route:underShadow';
 
 // ====================================================================================================
 // 8. boot: builder (static geometry inside arch's build) → GL passes, crowd figures, tick → routeBuildReady
@@ -1835,8 +1854,8 @@ XX.onReady(function routeBuildInit() {
     const step = (name, fn) => { try { fn(); } catch (e) { XX.logErr('route:init:' + name, e); } };
     step('markers', initMarkersGL); step('fx', initFxGL); step('sites', fxSites); step('figs', initFigGL); step('under', initUnderGL); step('crowd', crowdInit);
     if (mProg) XX.draw.push(drawMarkers);
-    if (figProg) XX.draw.push(figDraw);
-    if (uProg) XX.draw.push(underDraw);
+    if (figProg) XX.draw.push(figDraw); if (XX.drawShadow) XX.drawShadow.push(figShadow);
+    if (uProg) { XX.draw.push(underDraw); if (XX.drawShadow) XX.drawShadow.push(underShadow); }
     if (fProg) XX.drawFxLate.push(fxDraw);
     XX.lateTick.push(buildTick);
     BLD.stats.initMs = Math.round(now() - t0);

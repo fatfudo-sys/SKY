@@ -1114,7 +1114,7 @@ void main(){
 void main(){ vec3 w=vec3(iA.x+aQ.x*iA.w, iA.y+(aQ.x*iB.x+aQ.y*iB.y)*iA.w+.05, iA.z+aQ.y*iA.w); vQ=aQ; vA=iB.z; vW=w; gl_Position=uVP*vec4(w,1.); }`;
   const SFS = `in vec2 vQ; in float vA; in vec3 vW; out vec4 o;
 void main(){ float d=length(vQ); float a=(1.-smoothstep(.35,1.,d))*vA; if(a<.004)discard; o=vec4(fog(vec3(.04,.07,.12),vW),a); }`;
-  R.pO = program(VS, FS, 'xeMob'); R.pG = program(VS, GFS, 'xeGhost'); R.pS = program(SVS, SFS, 'xeShadow');
+  R.VS = VS; R.DIS = DIS; R.pO = program(VS, FS, 'xeMob'); R.pG = program(VS, GFS, 'xeGhost'); R.pS = program(SVS, SFS, 'xeShadow');
   const mesh = buildMeshes(), vb = buf(mesh.data);
   R.first = mesh.first; R.count = mesh.count;
   const mk = (cap) => {
@@ -1162,7 +1162,7 @@ function buildInstances() {
     for (let i = 0; i < DL.length; i++) {
       const e = DL[i];
       const d = hyp(e.x - cx, e.z - cz), near = d < hiD;
-      if (pass === 0) { e.vis = d < (e.T.far || T.drawDist) && (!XX.sphereVisible || XX.sphereVisible(e.x, e.y + e.h * .5, e.z, e.h * .8 + e.r + (e.boss ? 5 : 1.2))); }
+      if (pass === 0) { e.vis = d < (e.T.far || T.drawDist) && (!XX.sphereVisible || (XX.shadowSees || XX.sphereVisible)(e.x, e.y + e.h * .5, e.z, e.h * .8 + e.r + (e.boss ? 5 : 1.2))); }
       if (!e.vis || near !== (pass === 0)) continue;
       const fn = MODELS[e.T.model]; if (!fn) continue;
       animOf(e); A.hi = near;
@@ -1200,7 +1200,7 @@ function buildInstances() {
         if (gy > -.2) {
           SHD[o] = e.x; SHD[o + 1] = gy; SHD[o + 2] = e.z; SHD[o + 3] = rr;
           SHD[o + 4] = (hAt(e.x + .6, e.z) - hAt(e.x - .6, e.z)) / 1.2 * rr; SHD[o + 5] = (hAt(e.x, e.z + .6) - hAt(e.x, e.z - .6)) / 1.2 * rr;
-          SHD[o + 6] = .42 * (1 - gDis) / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
+          SHD[o + 6] = (SM.on && SM.n > 1 ? .2 : .42) * (1 - gDis) / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
         }
       }
     }
@@ -1240,6 +1240,15 @@ function drawEnemies(refl) {
   }
   gl.bindVertexArray(null);
 }
+// near / mid shadow cascades: the primitives staged by the last main pass (dissolving parts drop out with the same noise)
+function enemyShadow(c) {
+  if (c.i > 1 || c.low || !R.ok || R.fail || !R.inst) return;
+  const p = R.pD || (R.pD = program(R.VS, `in vec3 vW; in vec4 vPar; out vec4 o;\n` + R.DIS + `void main(){ float e; if(xeDis(vW,vPar,e)<.5)discard; o=vec4(1.); }`, 'xeShadow'));
+  gl.useProgram(p); setCommon(p); gl.uniform1f(p.u('xeEdge'), 0);
+  for (let i = 0; i < NPR; i++) { if (!NO[i]) continue; gl.bindVertexArray(R.vaoO[i]); gl.drawArraysInstanced(gl.TRIANGLES, R.first[i], R.count[i], NO[i]); if (typeof stats === 'object' && stats) stats.draws++; }
+  gl.bindVertexArray(null);
+}
+enemyShadow.label = 'enemies:shadow';
 function drawGhosts() {
   if (!R.ok || R.fail) return;
   let any = 0; for (let i = 0; i < NPR; i++) any += NG[i];
@@ -2015,7 +2024,7 @@ Object.assign(XX.debug, {
 
 XX.targets.push(function xxEnemyTargets() { return LIVE; });
 XX.reg('tick', enemiesTick, 'enemiesTick');
-XX.reg('draw', drawEnemies, 'enemiesDraw');
+XX.reg('draw', drawEnemies, 'enemiesDraw'); if (XX.drawShadow) XX.reg('drawShadow', enemyShadow, 'enemiesShadow');
 XX.reg('drawFxLate', function enemiesGhosts() { drawGhosts(); }, 'enemiesGhosts');
 XX.onReady(function enemiesInit() {
   // drop statuses the data pack does not know

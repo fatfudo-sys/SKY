@@ -585,13 +585,15 @@ function roadProf(sd){if(XW)return 0;const a=Math.abs(sd);const tr=-(1-sstep(RHW
   const r1=(sd-.62)/.24,r2=(sd+.62)/.24;const rut=-.32*(Math.exp(-r1*r1)+Math.exp(-r2*r2))*(1-sstep(RHW*.55,RHW*.95,a));return(tr+berm+rut)*S.roadDepth}
 function hAt(x,z){const h=hBase(x,z);if(XW)return h;/*[perf] game mode: roadProf ≡ 0, skip the road field lookup*/const w=roadW(h);return w>.001?h+roadProf(roadSD(x,z))*w:h}
 
-const COMMON=`precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;
+const COMMON=`precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;precision highp sampler2DArrayShadow;
 uniform mat4 uVP;uniform vec3 uCam;uniform float uTime;uniform float uClipY;
 uniform vec3 uL;uniform vec3 uSunC;uniform vec3 uAmb;uniform vec3 uHor;uniform vec3 uZen;uniform float uFogD;
 uniform vec4 uWind;uniform float uContrast;uniform float uRoadDepth;uniform float uRoadDetail;
 uniform sampler2D uH;uniform sampler2D uMask;uniform sampler2D uRoad;
 uniform vec4 uCast[16];uniform int uNCast;uniform float uGrassFar;
-uniform highp sampler2DShadow uTSM;uniform mat4 uSMat;uniform float uSMOn;uniform vec2 uSMTex;
+// cascaded shadow maps (renderTreeSM): layers 0 near, 1 mid, 2/3 far (cross-faded), 4 terrain horizon. Single layer 0 on the low tier.
+uniform highp sampler2DArrayShadow uTSM;uniform mat4 uSMat[4];uniform float uSMOn;uniform vec2 uSMTex; // uSMOn: 0 off, else number of cascades
+uniform vec4 uSMC[3];uniform vec4 uSMP;uniform vec4 uSMH;uniform vec4 uSMH2; // C: half extent, depth range, texel (m), – · P: far fade 2→3, quality, tan(penumbra), max penumbra (m) · H: terrain rect · H2: y0, 1/range, tile scale, on
 const float HALF=${HALF.toFixed(1)};const float CELL=${CELL.toFixed(1)};const int NN=${N};const float RHW=${RHW.toFixed(2)};
 float sq(float x){return x*x;}
 float hgt(vec2 p){vec2 t=clamp((p+HALF)/CELL,vec2(0),vec2(float(NN)-1.001));vec2 f=fract(t);ivec2 i=ivec2(floor(t));
@@ -610,17 +612,59 @@ ${XW_GLSL}vec3 grassBase(vec2 p,float hue,float dry){
  return mix(g,${XW?'vec3(.60,.60,.39)':'vec3(.66,.69,.30)'},dry*.42);}
 float castShadow(vec2 p){float s=1.;for(int i=0;i<16;i++){if(i>=uNCast)break;vec4 c=uCast[i];float d=distance(p,c.xy);
  s=min(s,1.-c.w*(1.-smoothstep(c.z*.45,c.z,d)));}return s;}
-vec3 smCoord(vec3 p,vec3 n,float ndl){float off=uSMTex.y*(1.2+2.2*(1.-abs(ndl)));vec4 c=uSMat*vec4(p+n*off,1.);return c.xyz*.5+.5;}
+vec3 smAt(int i,int c,vec3 p,vec3 n,float ndl){return (uSMat[i]*vec4(p+n*uSMC[c].z*(.75+1.35*(1.-abs(ndl))),1.)).xyz*.5+.5;}
+vec3 smCoord(vec3 p,vec3 n,float ndl){return smAt(0,0,p,n,ndl);}
 float smEdge(vec2 uv){vec2 e=min(uv,1.-uv);return smoothstep(0.,.06,min(e.x,e.y));}
-float treeSh(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL);vec3 s=smCoord(p,n,ndl);float ed=smEdge(s.xy);if(ed<=0.)return 1.;
- float r=s.z-.0007;float t=uSMTex.x*1.35;float acc=0.;
- for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){float w=(abs(i)==2||abs(j)==2)?.5:1.;acc+=w*texture(uTSM,vec3(s.xy+vec2(i,j)*t,r));}
- acc/=17.;return mix(1.,acc,ed);}
-float treeSh1(vec3 p,vec3 n){if(uSMOn<.5)return 1.;vec3 s=smCoord(p,n,dot(n,uL));float ed=smEdge(s.xy);if(ed<=0.)return 1.;
- float r=s.z-.0007;float t=uSMTex.x*1.5;
- float acc=texture(uTSM,vec3(s.xy,r))*2.+texture(uTSM,vec3(s.xy+vec2(t,t),r))+texture(uTSM,vec3(s.xy-vec2(t,t),r));
- return mix(1.,acc*.25,ed);}
-vec3 shTint(float sh){return mix(${XA?'vec3(.74,.90,1.05)':'vec3(.80,.86,1.06)'},vec3(1.),sh);}
+#ifdef XX_FS
+#define SM_IGN fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))
+#else
+#define SM_IGN .37
+#endif
+#define SM_GLOW mix(.6,.3,smoothstep(.15,.65,uL.y))
+// long terrain shadows: layer 4 stores, per map texel, the height below which the land between here and the light hides it (see SRC.smHorFS);
+// sampled 1.8 – 4.4 texels out along the normal and higher up on steep ground: a cliff nearly parallel to the light would show the steps of the grid otherwise
+float smHor(vec3 p,vec3 n,float rnd){vec2 q=(p.xz-uSMH.xy)*uSMH.zw+n.xz*(4.4-2.6*clamp(n.y,0.,1.))*uSMTex.x/uSMH2.z;vec2 b=min(q,1.-q);float in1=smoothstep(0.,.015,min(b.x,b.y))*uSMH2.w;
+ float r=1.-(p.y+.35+min(length(n.xz)/max(n.y,.1),7.)*1.6-uSMH2.x)*uSMH2.y,a=0.,k=uSMH2.z;vec2 o=vec2(cos(rnd*6.283),sin(rnd*6.283))*uSMTex.x*(.5+1.5*fract(rnd*7.31));q=clamp(q,.003,.997)*k;
+ for(int i=0;i<4;i++){float B=(float(i)+rnd)*.25<uSMP.x?.5:0.;a+=texture(uTSM,vec4(q+o+vec2(B,0.),4.,r));o=vec2(-o.y,o.x);}
+ return mix(1.,a*.25,in1);}
+float smHor1(vec3 p,vec3 n){vec2 q=(p.xz-uSMH.xy)*uSMH.zw+n.xz*(4.4-2.6*clamp(n.y,0.,1.))*uSMTex.x/uSMH2.z;vec2 b=min(q,1.-q);float r=1.-(p.y+.35+min(length(n.xz)/max(n.y,.1),7.)*1.6-uSMH2.x)*uSMH2.y;q=clamp(q,.003,.997)*uSMH2.z;if(SM_IGN<uSMP.x)q.x+=.5;
+ return mix(1.,texture(uTSM,vec4(q,4.,r)),smoothstep(0.,.015,min(b.x,b.y))*uSMH2.w);}
+// soft shadow, 1 lit … 0 shaded. n = surface normal. The two levels that cover p share one tap budget (a tap goes to the finer level with
+// probability w), so cost is constant and cascade borders dissolve. High/ultra: penumbra width from the caster distance (contact hardening).
+float treeSh(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),it=uSMTex.x;vec3 s0=smAt(0,0,p,n,ndl);float e0=smEdge(s0.xy);
+ if(uSMOn<1.5){if(e0<=0.)return 1.;float r=s0.z-.0004,t=it*1.2,acc=texture(uTSM,vec4(s0.xy,0.,r))*2.;
+  for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 d=vec2(cos(a),sin(a));acc+=texture(uTSM,vec4(s0.xy+d*t*1.5,0.,r))*1.+texture(uTSM,vec4(s0.xy+(d+vec2(-d.y,d.x))*t,0.,r))*.75;}
+  return mix(1.,acc/9.,e0);}
+ vec3 s1=smAt(1,1,p,n,ndl),s2=smAt(2,2,p,n,ndl),s3=smAt(3,2,p,n,ndl);float e1=smEdge(s1.xy),e2=smEdge(s2.xy)*smEdge(s3.xy),rnd=SM_IGN;
+ // receiver plane: depth change (m, away from the light) per metre across the map — no acne at any filter width
+ vec3 X=vec3(uSMat[0][0].x,uSMat[0][1].x,uSMat[0][2].x)*uSMC[0].x,Y=vec3(uSMat[0][0].y,uSMat[0][1].y,uSMat[0][2].y)*uSMC[0].x;
+ vec2 g=vec2(dot(n,X),dot(n,Y))/max(ndl,.12);g*=min(1.,3.5/max(length(g),1e-3));
+ bool nr=e0>0.;bool md=!nr&&e1>0.;float w=nr?e0:md?e1:1.;int c0=nr?0:md?1:2,c1=nr?1:2;
+ vec3 a0=nr?s0:md?s1:s2,a1=nr?s1:s2;float ca=cos(rnd*6.283),sa=sin(rnd*6.283);vec2 v=vec2(ca,sa);const mat2 GA=mat2(-.73737,.67549,-.67549,-.73737);
+ float acc=0.,pen=0.;
+ if(uSMP.y>1.5){
+  {float f=0.,iE=.5/uSMC[1].x,iR=1./uSMC[1].y;vec2 d=v;   // blocker estimate on the mid map: a tap at radius r only counts casters at least r/tan(sun) away
+   for(int i=0;i<6;i++){float r=uSMP.w*sqrt((float(i)+.6)/6.);vec2 o=d*r;f+=1.-texture(uTSM,vec4(s1.xy+o*iE,1.,s1.z+(dot(g,o)-r/uSMP.z)*iR));d=GA*d;}
+   pen=uSMP.w*sqrt(f/6.)*e1;}
+  float r0=max(pen,uSMC[c0].z*1.15),r1=max(pen,uSMC[c1].z*1.15);
+  for(int i=0;i<16;i++){float fi=float(i),k=sqrt((fi+.5)/16.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
+   if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
+   vec2 o=v*k*(f?r0:r1);acc+=texture(uTSM,vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA*v;}
+  acc*=.0625;}
+ else{for(int i=0;i<8;i++){float fi=float(i),k=sqrt((fi+.5)/8.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
+   if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
+   vec2 o=v*k*uSMC[c].z*1.7;acc+=texture(uTSM,vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA*v;}
+  acc*=.125;}
+ if(!nr&&!md)acc=mix(1.,acc,e2);
+ return acc*mix(SM_GLOW,1.,smHor(p,n,rnd));}   // mountain shade keeps a part of the light: with the sun behind a ridge most of the sky glow still comes from that side
+// cheap version (4 taps + 1 horizon tap; also used per vertex by the grass): one level per call, picked by dither at the borders
+float treeSh1(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),rnd=SM_IGN,h=1.,t0=uSMTex.x*(uSMOn<1.5?1.5:2.4),b=uSMOn<1.5?.0004:.00003,acc=0.;vec3 s0=smAt(0,0,p,n,ndl),s1=s0,s2=s0,s3=s0;float e=smEdge(s0.xy),e1=1.,e2=1.;
+ if(uSMOn>1.5){s1=smAt(1,1,p,n,ndl);s2=smAt(2,2,p,n,ndl);s3=smAt(3,2,p,n,ndl);e1=smEdge(s1.xy);e2=smEdge(s2.xy)*smEdge(s3.xy);h=smHor1(p,n);}
+ vec2 d=vec2(1.,.4);
+ for(int i=0;i<4;i++){float k=(float(i)+rnd)*.25;bool f=uSMOn<1.5||e>k,m=e1>k,B=fract(k*2.+rnd)<uSMP.x;   // each tap picks its level: borders blend in fine steps
+  vec3 a=f?s0:m?s1:B?s3:s2;float L=f?0.:m?1.:B?3.:2.,t=f?t0:uSMTex.x*1.3;acc+=mix(1.,texture(uTSM,vec4(a.xy+d*t,L,a.z-b)),f?1.:m?1.:e2);d=vec2(-d.y,d.x);}
+ return (uSMOn<1.5?mix(1.,acc*.25,e):acc*.25)*mix(SM_GLOW,1.,h);}
+vec3 shTint(float sh){return mix(${XA?'(uSMOn>1.5?vec3(.93,.96,.99):vec3(.74,.90,1.05))':'vec3(.80,.86,1.06)'},vec3(1.),sh);}   // with cascades whole streets lie in shade: the blue of uAmb is enough there
 
 // ===== Atmosphere: analytic single scattering (Rayleigh + Mie + ozone), night sky, aerial perspective =====
 uniform vec3 uSunDir;uniform vec3 uMoonDir;uniform float uNight;uniform vec3 uHorSun;uniform float uMorn;
@@ -1360,7 +1404,7 @@ void main(){vec3 N=normalize(vN);
  vec3 V=normalize(vPos-uCam);
  float trans=pow(max(dot(V,uL),0.),3.)*smoothstep(.2,1.,vT)*.3;
  float ao=mix(mix(.70,.92,vFar),1.,smoothstep(0.,.75,vT))*mix(1.,vAO,.7);
- vec3 col=alb*(uAmb*ao+uSunC*(toon*.9+trans)*mix(1.,vSh,.75)*mix(.80,1.,vT));col=mix(alb*(uAmb*.94+uSunC*.7),col,uContrast);col*=shTint(mix(1.,vSh,.75));
+ vec3 col=alb*(uAmb*ao+uSunC*(toon*.9+trans)*mix(1.,vSh,uSMOn>1.5?.94:.75)*mix(.80,1.,vT));col=mix(alb*(uAmb*.94+uSunC*.7),col,uContrast);col*=shTint(mix(1.,vSh,uSMOn>1.5?.94:.75));
  float sp=pow(max(dot(N,normalize(uL-V)),0.),28.)*smoothstep(.4,1.,vT)*.11*vSh;col+=uSunC*sp*vec3(1.,1.,.85);
  if(uDebug==1){vec3 lc[4]=vec3[4](vec3(1,.3,.3),vec3(1,.8,.2),vec3(.3,.9,1),vec3(.8,.4,1));col=mix(col,lc[int(vLvl)],.6);if(fract(vLvl)>.2)col*=1.25;}
  o=vec4(fog(col,vPos),1.);}`;
@@ -2305,7 +2349,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-
  else if(abs(N.y)<.3&&vC.r>vC.g*1.25&&vC.r>vC.b*1.4){vec2 t=normalize(vec2(-N.z,N.x)+1e-4);float u=dot(vPos.xz,t),row=floor(vPos.y/.11);   // red brick (Flemish-ish bond)
    float fy=fract(vPos.y/.11),fx=fract(u/.24+.5*mod(row,2.)),k=1.-smoothstep(.02,.07,px*9.);
    float mortar=max(1.-smoothstep(.0,.13,fy),1.-smoothstep(.0,.07,fx));alb=mix(alb*(.88+.2*hash12(vec2(floor(u/.24+.5*mod(row,2.)),row))),vec3(.78,.74,.66),mortar*.75*k);}
- float sh=treeSh(vPos,N),nd=dot(N,uL),aa=fwidth(nd)+.015,lt=smoothstep(-.03-aa,.05+aa,nd)*mix(.5,1.,sh);
+ float sh=treeSh(vPos,N),nd=dot(N,uL),aa=fwidth(nd)+.015,lt=smoothstep(-.03-aa,.05+aa,nd)*mix(uSMOn>1.5?.16:.5,1.,sh);
  vec3 sky=mix(uHor,uZen,.5+.5*N.y);
  vec3 col=alb*(uAmb*(.6+.4*max(N.y,0.))*mix(vec3(1.),normalize(sky+1e-3)*1.5,.25)+uSunC*lt*.95)*shTint(sh);
  col+=alb*sky*pow(1.-max(dot(N,V),0.),4.)*.22;
@@ -2322,7 +2366,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);vec2 p=vPos.xz;float k
    vec3 soil=vec3(.50,.38,.26),crop=k<2.5?vec3(.47,.66,.25):vec3(.88,.72,.32);crop*=.9+.2*vnoise(p*2.);alb=mix(soil,crop,row);}
  else{vec2 q=p*.9;vec2 g=fract(q),id=floor(q);vec2 aa2=fwidth(q)+.02;float m=smoothstep(.0,aa2.x*1.5+.04,g.x)*smoothstep(.0,aa2.y*1.5+.04,g.y);
    alb=mix(vec3(.55,.53,.50),vec3(.80,.78,.73)*(.9+.15*hash12(id)),m);}
- float sh=treeSh(vPos,N),lt=smoothstep(-.05,.1,dot(N,uL))*mix(.5,1.,sh);
+ float sh=treeSh(vPos,N),lt=smoothstep(-.05,.1,dot(N,uL))*mix(uSMOn>1.5?.16:.5,1.,sh);
  vec3 col=alb*(uAmb*.85+uSunC*lt*.9)*shTint(sh);o=vec4(fog(col,vPos),1.);}`;
 SRC.partVS=`layout(location=0) in vec3 iP;layout(location=1) in vec4 iC;layout(location=2) in vec4 iD;
 out vec3 vPos;out vec3 vN;out vec3 vCol;out float vK;out vec2 vQ;out float vA;
@@ -2498,7 +2542,7 @@ function compile(type,src,name){const s=gl.createShader(type);gl.shaderSource(s,
     reportError('[shader '+name+']\n'+log+(m?'\n> '+ls[m[1]-1]:''));throw new Error('shader '+name)}return s}
 function program(vs,fs,name){const p=gl.createProgram();
   gl.attachShader(p,compile(gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs,name+'.vs'));
-  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'#version 300 es\n'+COMMON+fs,name+'.fs'));
+  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs,name+'.fs'));
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){reportError('[link '+name+'] '+gl.getProgramInfoLog(p));throw new Error('link')}
   p.c={};p.name=name;p.u=n=>(n in p.c)?p.c[n]:(p.c[n]=gl.getUniformLocation(p,n));
   gl.useProgram(p);const a=p.u('uH'),b=p.u('uMask'),c=p.u('uRoad'),d=p.u('uTSM');if(a)gl.uniform1i(a,0);if(b)gl.uniform1i(b,1);if(c)gl.uniform1i(c,2);if(d)gl.uniform1i(d,3);[['uField',4],['uTrample',5],['uCut',6],['uSceneC',8],['uSceneD',9],['uRefl',10],['uPM',11],['uDW',12],['uRW',13]].forEach(([n,u])=>{const l=p.u(n);if(l)gl.uniform1i(l,u)});return p}
@@ -5535,14 +5579,14 @@ const ROCK_SHAPE=[[1,1,.92],[1.18,.62,1.05],[.72,1.55,.72]];
 function drawRocks(p,cull,sm,maxD){if(!S.facet||!ROCK.vars.length)return;gl.useProgram(p);setCommon(p);let drawn=0;const cpx=S.cam.pos[0],cpz=S.cam.pos[2],md2=maxD?maxD*maxD:0,RI=ROCK.inst;   /*maxD: [perf] reflection pass skips rocks farther than maxD (sub-pixel in the half-res mirror)*/   /*sm = shadow-map matrix: skip rocks whose bounding sphere projects outside the shadow frustum (exact in light-space xy)*/
   const nv=ROCK.vars.length,list=rockList(),bins=ROCK.bins||(ROCK.bins=[]);for(let v=0;v<nv;v++)(bins[v]||(bins[v]=[])).length=0;
   for(const rk of list)bins[rockVI(rk,nv)].push(rk);
-  for(let vi=0;vi<nv;vi++){const V=ROCK.vars[vi],sh=ROCK_SHAPE[V.kind];let n=0,nl=0;const RL=ROCK.instLo||(ROCK.instLo=new Float32Array(400*11)),lod=!sm&&!!V.lo;
+  for(let vi=0;vi<nv;vi++){const V=ROCK.vars[vi],sh=ROCK_SHAPE[V.kind];let n=0,nl=0;const RL=ROCK.instLo||(ROCK.instLo=new Float32Array(400*11)),lod=(!sm||SM.ci>0)&&!!V.lo;
     for(const rk of bins[vi]){if(n+nl>=400)break;
       const gw=rk.grow??1,sx=rk.r*sh[0]*gw,sy=rk.sy*sh[1]*gw,sz=rk.r*.9*sh[2]*gw,R=Math.max(sx,sz);
       if(md2){const dx=rk.x-cpx,dz=rk.z-cpz;if(dx*dx+dz*dz>md2+R*R*4)continue}
       if(cull&&!boxVisible(rk.x-R,rk.y-sy,rk.z-R,rk.x+R,rk.y+sy*1.2,rk.z+R))continue;
-      if(sm){const rn=1+Math.hypot(R,sy*1.2)*1.5/SM.E;if(Math.abs(sm[0]*rk.x+sm[4]*rk.y+sm[8]*rk.z+sm[12])>rn||Math.abs(sm[1]*rk.x+sm[5]*rk.y+sm[9]*rk.z+sm[13])>rn)continue}
+      if(sm){if(SM.ci===2&&R+sy<1.6)continue;const rn=1+Math.hypot(R,sy*1.2)*1.5/SM.E;if(Math.abs(sm[0]*rk.x+sm[4]*rk.y+sm[8]*rk.z+sm[12])>rn||Math.abs(sm[1]*rk.x+sm[5]*rk.y+sm[9]*rk.z+sm[13])>rn)continue}
       let ox=0,oz=0,fl=0;if(rk.hitT){const t=time-rk.hitT;if(t<.45){const w=Math.exp(-t*11)*Math.sin(t*70)*.07*Math.min(1,1.4/Math.max(rk.r,.5));ox=rk.hitDir[0]*w;oz=rk.hitDir[1]*w;fl=Math.max(0,1-t/.11)}}
-      let A=RI,o;if(lod){const dx=rk.x-cpx,dz=rk.z-cpz,M=45*Math.max(sx,sy,sz);if(dx*dx+dz*dz>M*M&&!rk.hits?.length&&!rk.hitT){A=RL;o=nl*11;nl++}else{o=n*11;n++}}else{o=n*11;n++}   /*far: projected size < ~1/45 rad*/
+      let A=RI,o;if(lod){const dx=rk.x-cpx,dz=rk.z-cpz,M=45*Math.max(sx,sy,sz);if((sm||dx*dx+dz*dz>M*M)&&!rk.hits?.length&&!rk.hitT){A=RL;o=nl*11;nl++}else{o=n*11;n++}}else{o=n*11;n++}   /*far: projected size < ~1/45 rad*/
       A[o]=rk.x+ox;A[o+1]=rk.y;A[o+2]=rk.z+oz;A[o+3]=rk.rot;A[o+4]=sx;A[o+5]=sy;A[o+6]=sz;A[o+7]=rk.seed;A[o+8]=(.66+rk.seed*.08)*(1+fl*1.3);A[o+9]=(.64+rk.seed*.06)*(1+fl*1.3);A[o+10]=.58*(1+fl*1.4)}
     if(n){gl.bindVertexArray(V.vao);gl.bindBuffer(gl.ARRAY_BUFFER,V.inst);gl.bufferSubData(gl.ARRAY_BUFFER,0,ROCK.inst,0,n*11);
       gl.drawArraysInstanced(gl.TRIANGLES,0,V.count,n);stats.draws++;drawn+=n}
@@ -5588,65 +5632,128 @@ function drawTrees(refl){const p=progs.tree;gl.useProgram(p);setCommon(p);if(XW)
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)}
 
 
-// ---------- real-time tree shadow map ----------
-const SM={size:0,E:48,tex:null,fb:null,mat:new Float32Array(16),on:false,casters:0,texel:0};
-const SMQ={low:{size:1024,E:38},med:{size:2048,E:48},high:{size:2048,E:56},ultra:{size:4096,E:64}};
-function initTreeSM(){const q=SMQ[qName]||SMQ.med;SM.dirty=true;const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);SM.size=Math.min(q.size,max);SM.E=q.E;
-  if(SM.tex)gl.deleteTexture(SM.tex);if(SM.fb)gl.deleteFramebuffer(SM.fb);
-  gl.activeTexture(gl.TEXTURE3);SM.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,SM.tex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SM.size,SM.size,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
-  SM.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,SM.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,SM.tex,0);
-  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-  const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  if(!ok){reportError('[shadow] depth framebuffer incomplete – tree shadows disabled');S.treeSM=false}
-  gl.clearDepth(1);gl.activeTexture(gl.TEXTURE0)}
+// ---------- cascaded shadow maps (docs/modules/shadows.md) ----------
+// One depth texture array (unit 3). Layers: 0 near, 1 mid, 2 + 3 far (double buffer, cross-faded), 4 terrain horizon (two tiles, same cross-fade).
+// The low tier has layer 0 only (one map as before). Receivers sample every level through its own matrix, so a level that is a few frames old
+// is still exact for static geometry. near: every frame · mid: every 3rd–5th · far + horizon: a new copy is drawn one caster group per frame and
+// then faded in, so the moving sun shows as a slow drift, never as a step.
+const SM={size:0,n:0,E:48,tex:null,fb:null,fbs:[],mat:new Float32Array(16),mats:new Float32Array(64),uC:new Float32Array(12),uP:new Float32Array(4),uH:new Float32Array(4),uH2:new Float32Array(4),
+  on:false,casters:0,texel:0,c:[],ci:0,st:{draws:0,near:0,mid:0,far:0}};
+const SMQ={low:{size:1024,E:[38],q:0},med:{size:1536,E:[15,48,170],q:1,mid:4,hor:256},high:{size:2048,E:[14,50,200],q:2,mid:3,hor:512},ultra:{size:2560,E:[14,54,220],q:2,mid:2,hor:1024}};
+const SM_TAN=.0115,SM_PEN=.24;   // tan of the penumbra half angle (real sun ≈ .0047, a little hazier here) and its widest radius in metres
+function initTreeSM(){const q=SMQ[qName]||SMQ.med;SM.dirty=true;const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);SM.size=Math.min(q.size,max);SM.n=q.E.length;SM.E=q.E[q.E.length-1];SM.q=q;
+  if(SM.tex)gl.deleteTexture(SM.tex);for(const f of SM.fbs)gl.deleteFramebuffer(f);SM.fbs=[];
+  const layers=SM.n>1?5:1,T2=gl.TEXTURE_2D_ARRAY;gl.activeTexture(gl.TEXTURE3);SM.tex=gl.createTexture();gl.bindTexture(T2,SM.tex);
+  gl.texStorage3D(T2,1,gl.DEPTH_COMPONENT24,SM.size,SM.size,layers);
+  gl.texParameteri(T2,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(T2,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(T2,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(T2,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(T2,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(T2,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+  let ok=true;gl.clearDepth(1);gl.depthMask(true);
+  for(let i=0;i<layers;i++){const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,SM.tex,0,i);
+    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);ok=ok&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;if(ok)gl.clear(gl.DEPTH_BUFFER_BIT);SM.fbs.push(fb)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);SM.fb=SM.fbs[0];
+  if(!ok){reportError('[shadow] depth framebuffer incomplete – shadows disabled');S.treeSM=false}
+  // c.i: 0 near, 1 mid, 2 far — what casters see; slot: matrix index / layer
+  SM.c=[0,1,2,3].map(k=>{const i=Math.min(k,2),E=q.E[Math.min(i,SM.n-1)];return{i,slot:k,mat:new Float32Array(16),x:0,y:0,z:0,r:E,texel:2*E/SM.size,range:1,ld:[0,0,0],age:1e9,ok:false,
+    front:i===0?340:i===1?460:760,back:i===0?70:i===1?130:340,low:SM.n===1,vis:smVis}});
+  for(let i=0;i<3;i++){const c=SM.c[i];SM.uC[i*4]=c.r;SM.uC[i*4+1]=c.range=c.front+c.back;SM.uC[i*4+2]=c.texel}
+  SM.texel=SM.c[0].texel;SM.uP[0]=0;SM.uP[1]=q.q;SM.uP[2]=SM_TAN;SM.uP[3]=SM_PEN;SM.uH2[3]=0;SMF.st=0;SMF.cur=0;SMF.ok=false;SMF.k=1;
+  gl.activeTexture(gl.TEXTURE0)}
 function ortho(l,r,b,t,n,f){return new Float32Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1])}
-// [perf] shadow-map cadence: receivers sample through SM.mat in world space and the casters are static (apart from wind sway), so the
-// last map stays exact while it is reused. Re-rendered every SM.every-th frame (1 in '#dev', 2 in game mode, more at high AQ rungs) and at
-// once when the snapped centre moved > 2 % of the extent, the light turned > .3°, a rock broke, the quality changed or SM.dirty was set.
-// Caster cards: a uniform 45 % subset (cards are pre-shuffled, the opaque cores keep canopies closed) at ×1.08 — the depth pass is
-// card-fill bound, so this is the lever (the old 'low' variant kept the card area and saved nothing).
-// [verify] Only on the 'low' tier and on governor rungs >= 1: at full quality the thinned set visibly breaks big canopy shadows into
-// separate blobs (bamboo grove A/B), so rung 0 of med/high/ultra keeps every card.
-const SMC={age:1e9,ld:[0,0,0],cx:0,cz:0,ver:-1,q:'',size:0},SM_CARD_F=.45,SM_CARD_K=1.08;
-function renderTreeSM(){SM.casters=SM.casters||0;if(!S.treeSM||!SM.fb){SM.on=false;return}
-  const P=S.player,Ld=L.dir,E=SM.E;
-  const fx=Math.sin(S.cam.yaw),fz=Math.cos(S.cam.yaw);const ctr=[P.x+fx*E*.35,hAt(P.x,P.z),P.z+fz*E*.35];
-  SMC.age++;
-  const cf=(AQ.rung>0||qName==='low')?SM_CARD_F:1,ck=cf<1?SM_CARD_K:1;
-  const every=Math.max(1,(SM.every|0)||(XW?2:1));
-  if(SM.on&&SMC.age<every&&!SM.dirty&&SMC.cf===cf&&SMC.q===qName&&SMC.size===SM.size&&SMC.ver===HIT.ver&&Ld[0]*SMC.ld[0]+Ld[1]*SMC.ld[1]+Ld[2]*SMC.ld[2]>.999986&&Math.abs(ctr[0]-SMC.cx)+Math.abs(ctr[2]-SMC.cz)<E*.02){
-    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SM.tex);gl.activeTexture(gl.TEXTURE0);SM.reused=(SM.reused|0)+1;return}
-  SMC.age=0;SM.dirty=false;SMC.cf=cf;SMC.q=qName;SMC.size=SM.size;SMC.ver=HIT.ver;SMC.ld[0]=Ld[0];SMC.ld[1]=Ld[1];SMC.ld[2]=Ld[2];SMC.cx=ctr[0];SMC.cz=ctr[2];
-  SM.on=false;SM.casters=0;
-  const up=Math.abs(Ld[1])>.97?[0,0,1]:[0,1,0];
-  const lv=M4.lookAt([Ld[0]*300,Ld[1]*300,Ld[2]*300],[0,0,0],up);
-  const cx=lv[0]*ctr[0]+lv[4]*ctr[1]+lv[8]*ctr[2]+lv[12],cy=lv[1]*ctr[0]+lv[5]*ctr[1]+lv[9]*ctr[2]+lv[13],cz=lv[2]*ctr[0]+lv[6]*ctr[1]+lv[10]*ctr[2]+lv[14];
-  const tx=2*E/SM.size;const sx=Math.round(cx/tx)*tx,sy=Math.round(cy/tx)*tx;
-  const DR=90;SM.mat=M4.mul(ortho(sx-E,sx+E,sy-E,sy+E,-cz-DR,-cz+DR),lv);SM.texel=tx;
-  VP=SM.mat;
-  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,SM.fb);gl.viewport(0,0,SM.size,SM.size);
-  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
-  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.1,2.);
-  const la=LEAFA.ok&&S.leafA!==false,p=la?progs.treeDepthA:progs.treeDepth;if(la){gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,LEAFA.tex);gl.activeTexture(gl.TEXTURE0)}   /*unit 7 = scratch (docs/XX_API.md §5.4)*/
-  gl.useProgram(p);setCommon(p);gl.uniform1f(p.u('uCardK'),ck);
-  const cnt=TB.cnt,I=TB.idx;cnt.fill(0);const R0=E*1.45;
-  for(let i=0;i<trees.length;i++){const t=trees[i],ty=t.type;if(ty!==0&&ty!==1&&ty!==2)continue;const b=ty*3;if(cnt[b]>=TREE_CAP)continue;
-    const dx=t.x-ctr[0],dz=t.z-ctr[2],rr=R0+6*t.s;if(dx*dx+dz*dz>rr*rr)continue;I[b*TREE_CAP+cnt[b]++]=i}
+// does a caster's bounding sphere touch the light column of this cascade? (this = c)
+function smVis(x,y,z,r){const m=this.mat,k=1+r/this.r,X=m[0]*x+m[4]*y+m[8]*z+m[12],Y=m[1]*x+m[5]*y+m[9]*z+m[13];if(X>k||X<-k||Y>k||Y<-k)return false;
+  const Z=m[2]*x+m[6]*y+m[10]*z+m[14],q=1+2*r/this.range;return Z<q&&Z>-q}
+// point cascade c at (x,y,z) along the current light; the centre is snapped to whole texels
+function smAim(c,x,y,z){const D=L.dir,E=c.r,lv=M4.lookAt([D[0]*300,D[1]*300,D[2]*300],[0,0,0],Math.abs(D[1])>.9995?[0,0,1]:[0,1,0]),tx=c.texel;
+  const cx=lv[0]*x+lv[4]*y+lv[8]*z+lv[12],cy=lv[1]*x+lv[5]*y+lv[9]*z+lv[13],cz=lv[2]*x+lv[6]*y+lv[10]*z+lv[14],ax=Math.round(x/24)*24,ay=Math.round(y/24)*24,az=Math.round(z/24)*24,
+    ux=lv[0]*ax+lv[4]*ay+lv[8]*az,uy=lv[1]*ax+lv[5]*ay+lv[9]*az,sx=ux+Math.round((cx-ux)/tx)*tx,sy=uy+Math.round((cy-uy)/tx)*tx;   // texel grid pinned to a world point close by: the turning sun rotates the grid about it instead of sweeping it past
+  c.mat.set(M4.mul(ortho(sx-E,sx+E,sy-E,sy+E,-cz-c.front,-cz+c.back),lv));c.x=x;c.y=y;c.z=z;c.ld[0]=D[0];c.ld[1]=D[1];c.ld[2]=D[2];c.ver=HIT.ver;c.age=0}
+function smBind(c,clear){VP=c.mat;SM.ci=c.i;SM.cur=c;const fb=SM.fbs[c.slot];gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SM.size,SM.size);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);if(clear)gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.,1.);xxPass={fb,w:SM.size,h:SM.size,nd:false}}
+// trees: near level = the full card set, mid = the 42 % LOD, far = the 20 % LOD (larger cards: same coverage, see drawTrees). On 'low' and on
+// governor rungs ≥ 1 the near level uses a 45 % card subset at ×1.08.
+const SM_CARD_F=.45,SM_CARD_K=1.08;
+function smTrees(c){const la=LEAFA.ok&&S.leafA!==false,p=la?progs.treeDepthA:progs.treeDepth;if(la){gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,LEAFA.tex);gl.activeTexture(gl.TEXTURE0)}   /*unit 7 = scratch (docs/XX_API.md §5.4)*/
+  gl.useProgram(p);setCommon(p);const thin=AQ.rung>0||c.low,lf=c.low?0:c.i,cf=lf?1:thin?SM_CARD_F:1;gl.uniform1f(p.u('uCardK'),lf===2?2.05:lf?1.45:thin?SM_CARD_K:1);
+  const cnt=TB.cnt,I=TB.idx;cnt.fill(0);
+  for(let i=0;i<trees.length;i++){const t=trees[i],ty=t.type;if(ty!==0&&ty!==1&&ty!==2)continue;const b=ty*3;if(cnt[b]>=TREE_CAP)continue;const h=treeMeshes[ty].H*t.s*.5;
+    if(c.vis(t.x,t.y+h,t.z,h*1.05+2.5*t.s))I[b*TREE_CAP+cnt[b]++]=i}
   for(let ty=0;ty<3;ty++){const m=treeMeshes[ty],b=ty*3;if(!cnt[b])continue;const n=treeFill(b);
-    gl.uniform1i(p.u('uType'),ty);gl.bindVertexArray(m.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER,m.inst);gl.bufferSubData(gl.ARRAY_BUFFER,0,treeBuf,0,n*8);
-    gl.drawElementsInstanced(gl.TRIANGLES,m.trunkIdx+Math.floor(m.cardIdx*cf/6)*6,m.itype,0,n);stats.draws++;SM.casters+=n}
-  {const pp=progs.propDepth;gl.useProgram(pp);setCommon(pp);const n=buildProps();gl.bindVertexArray(prop.vao);gl.bindBuffer(gl.ARRAY_BUFFER,prop.inst);
-   gl.bufferSubData(gl.ARRAY_BUFFER,0,prop.data,0,n*13);gl.drawElementsInstanced(gl.TRIANGLES,prop.count,gl.UNSIGNED_SHORT,0,n);stats.draws++}
-  drawRocks(progs.rockDepth,false,SM.mat);if(MD.inst.length)mdDraw(progs.mdlDepth,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bldDepth,null);
-  drawRaft(progs.meshDepth);
-  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SM.tex);gl.activeTexture(gl.TEXTURE0);
-  SM.on=true;SM.ctr=ctr}
+    gl.uniform1i(p.u('uType'),ty);gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.inst);gl.bufferSubData(gl.ARRAY_BUFFER,0,treeBuf,0,n*8);
+    if(lf)gl.drawElementsInstanced(gl.TRIANGLES,m.farSolid+Math.floor(m.cardIdx*(lf===2?.2:.42)/6)*6,m.itype,m.farOff*m.ib,n);
+    else gl.drawElementsInstanced(gl.TRIANGLES,m.trunkIdx+Math.floor(m.cardIdx*cf/6)*6,m.itype,0,n);stats.draws++;SM.casters+=n}}
+function smProps(c){SM.E=c.r;drawRocks(progs.rockDepth,false,c.mat);SM.E=SM.c[SM.n-1].r;
+  if(c.i<2){const pp=progs.propDepth;gl.useProgram(pp);setCommon(pp);const n=buildProps();if(n){gl.bindVertexArray(prop.vao);gl.bindBuffer(gl.ARRAY_BUFFER,prop.inst);
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,prop.data,0,n*13);gl.drawElementsInstanced(gl.TRIANGLES,prop.count,gl.UNSIGNED_SHORT,0,n);stats.draws++}}
+  if(MD.inst.length)mdDraw(progs.mdlDepth,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bldDepth,null);if(c.i<2)drawRaft(progs.meshDepth)}
+// the hero: drawChar with a depth-only variant of its program (same skinning, drape, ribbons)
+function smHero(c){if(!CH.ok||!CH.model)return;const P=S.player,main=c.i===0;if(!main&&!(c.i===1&&P.y-hAt(P.x,P.z)>5))return;   // high in the air the ground is out of the near level's reach
+  if(!progs.chrDepth){try{progs.chrDepth=program(SRC.chrVS,SRC.chrDepthFS,'chrDepth')}catch(e){progs.chrDepth=progs.chr}}
+  const p=progs.chr;progs.chr=progs.chrDepth;gl.depthFunc(gl.LEQUAL);try{drawChar(true)}finally{progs.chr=p}}
+SRC.chrDepthFS=`in vec2 vUV;out vec4 o;uniform sampler2D uTex;uniform int uHasTex;uniform vec4 uDiff;uniform int uElK;
+void main(){float a=(uHasTex==1?texture(uTex,vUV).a:1.)*uDiff.a;if(a<(uElK==3?.2:.42))discard;o=vec4(1.);}`;
+// registered casters: XX.drawShadow.push(function(c){…}) — depth only, VP is the light matrix, c = {i 0 near|1 mid|2 far, mat, x,y,z,r, texel, vis(x,y,z,r), low}
+if(window.XX){XX.drawShadow=XX.drawShadow||[];XX.shadowFS='out vec4 o;void main(){o=vec4(1.);}';XX.depthProg=(VS,name)=>program(VS,XX.shadowFS,name||'depth');
+  // true when a sphere is on screen or could throw a shadow onto it: use it instead of sphereVisible to cull things that cast (planes = main camera)
+  XX.shadowSees=function(x,y,z,r){if(sphereVis(x,y,z,r))return true;if(!SM.on||!S.treeSM)return false;const c=S.cam.pos,dx=x-c[0],dz=z-c[2];if(dx*dx+dz*dz>3600)return false;
+    const D=L.dir,T=Math.min(24,2.2*r/Math.max(D[1],.09));for(let i=1;i<=4;i++){const t=T*i*.25;if(sphereVis(x-D[0]*t,y-D[1]*t,z-D[2]*t,r*1.15))return true}return false};
+  XX.shadowTerrain=XX.shadowTerrain||[]}   // extra height fields for the horizon term: {in(x,y,z), tex (R32F), n, x0, z0, sx, sz (metres per texel, signed), rect:[x0,z0,w,d], y0, y1}
+const sphereVis=(x,y,z,r)=>{const p=planes;for(let i=0;i<24;i+=4)if(p[i]*x+p[i+1]*y+p[i+2]*z+p[i+3]<-r*Math.hypot(p[i],p[i+1],p[i+2]))return false;return true};
+function smCall(c,k){const l=window.XX&&XXG()&&XX.drawShadow,fn=l&&l[k];if(!fn||fn._off||typeof fn!=='function')return;xxGLReset();gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.,1.);
+  try{fn(c)}catch(e){fn._err=(fn._err||0)+1;XX.logErr('drawShadow:'+(fn.label||fn.name||'#'+k),e);if(fn._err>=3)fn._off=true}}
+function smAll(c){smBind(c,true);smTrees(c);smProps(c);smHero(c);const n=window.XX&&XX.drawShadow?XX.drawShadow.length:0;for(let k=0;k<n;k++)smCall(c,k)}
+// ---- terrain horizon: per map texel the height of the shadow edge, S = max over t of h(p + t·l) − t·tan(elevation), ray-marched on the height field ----
+SRC.smHorFS=`uniform highp sampler2D uHS;uniform vec4 uHS0;uniform vec4 uHR;uniform vec4 uHT;out vec4 o; // HS0: world → uv · HR: tile rect · HT: tile x, tile px, y0, 1/range
+void main(){vec2 q=(gl_FragCoord.xy-vec2(uHT.x,0.))/uHT.y,w=uHR.xy+q*uHR.zw;vec2 ld=normalize(uL.xz+vec2(1e-5,0.));float sl=uL.y/max(length(uL.xz),1e-4),S=-1e5,tb=0.;
+ float t=2.5;for(int i=0;i<128;i++){vec2 u=(w+ld*t)*uHS0.zw+uHS0.xy;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float s=textureLod(uHS,u,0.).r-sl*t;if(s>S){S=s;tb=t;}t=t*1.039+.4;}
+ for(int i=0;i<8;i++){float k=(float(i)-3.5)*.25,t2=max(1.5,tb+k*(tb*.039+.4));S=max(S,textureLod(uHS,(w+ld*t2)*uHS0.zw+uHS0.xy,0.).r-sl*t2);}
+ gl_FragDepth=clamp(1.-(S-uHT.z)*uHT.w,0.,1.);o=vec4(1.);}`;
+const SMH={prog:null,samp:null,main:null,src:null};
+function smHorSrc(){const c=S.cam.pos;if(window.XX&&XXG())for(const s of XX.shadowTerrain)if(s.in(c[0],c[1],c[2]))return s;
+  if(!SMH.main||SMH.ver!==HIT.ver&&!XW){let y0=1e9,y1=-1e9;for(let i=0;i<H.length;i++){const h=H[i];if(h<y0)y0=h;if(h>y1)y1=h}SMH.ver=HIT.ver;SMH.main={tex:null,n:N,x0:-HALF,z0:-HALF,sx:CELL,sz:CELL,rect:[-HALF,-HALF,HALF*2,HALF*2],y0,y1}}
+  return SMH.main}
+function smHor(slot,s0,s1){const s=SMF.src,Q=SM.q.hor;if(!s)return;   // draws rows [s0,s1) of the tile
+  if(!SMH.prog){SMH.prog=program(SRC.fsVS,SRC.smHorFS,'smHor');SMH.samp=gl.createSampler();const f=gl.getExtension('OES_texture_float_linear')?gl.LINEAR:gl.NEAREST;
+    gl.samplerParameteri(SMH.samp,gl.TEXTURE_MIN_FILTER,f);gl.samplerParameteri(SMH.samp,gl.TEXTURE_MAG_FILTER,f);gl.samplerParameteri(SMH.samp,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.samplerParameteri(SMH.samp,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+  const p=SMH.prog,X=slot===3?SM.size>>1:0,R=s.rect,iw=1/(s.n*s.sx),ih=1/(s.n*s.sz);gl.bindFramebuffer(gl.FRAMEBUFFER,SM.fbs[4]);gl.viewport(0,0,SM.size,SM.size);gl.enable(gl.SCISSOR_TEST);gl.scissor(X,s0,Q,s1-s0);
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.useProgram(p);setCommon(p);gl.uniform3fv(p.u('uL'),SM.c[slot].ld);p.u('uL')._c=null;
+  gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,s.tex||hTex);gl.bindSampler(7,SMH.samp);gl.uniform1i(p.u('uHS'),7);
+  gl.uniform4f(p.u('uHS0'),.5/s.n-s.x0*iw,.5/s.n-s.z0*ih,iw,ih);gl.uniform4f(p.u('uHR'),R[0],R[1],R[2],R[3]);gl.uniform4f(p.u('uHT'),X,Q,s.y0-2,1/(s.y1-s.y0+4));
+  gl.bindVertexArray(fsVAO);gl.drawArrays(gl.TRIANGLES,0,3);stats.draws++;gl.bindVertexArray(null);gl.bindSampler(7,null);gl.activeTexture(gl.TEXTURE0);gl.disable(gl.SCISSOR_TEST);gl.depthFunc(gl.LEQUAL)}
+// ---- far level: stages of one refresh, one per frame: horizon slices, trees, rocks/models, then each registered caster ----
+const SMF={st:0,cur:0,k:1,ok:false,src:null,hs:4};   // cur: slot shown (0 → layer 2, 1 → layer 3); st: 0 idle, 1.. drawing the other slot; k: fade towards cur
+function smFarStart(x,y,z){const c=SM.c[2+(1-SMF.cur)];smAim(c,x,y,z);SMF.src=smHorSrc();SMF.st=1}
+function smFarStage(){const slot=3-SMF.cur,c=SM.c[slot],k=SMF.st-1,hs=SMF.hs,Q=SM.q.hor;   // slot = 2+(1-cur)
+  if(k<hs)smHor(slot,Math.floor(Q*k/hs),Math.floor(Q*(k+1)/hs));
+  else{smBind(c,k===hs);const j=k-hs;if(j===0)smTrees(c);else if(j===1)smProps(c);else smCall(c,j-2)}
+  SMF.st++;const n=hs+2+(window.XX&&XX.drawShadow?XX.drawShadow.length:0);if(SMF.st>n){SMF.st=0;SMF.cur=1-SMF.cur;SMF.k=0;c.ok=true;SMF.shown=SMF.src;return true}return false}
+const smTurn=(c,D)=>D[0]*c.ld[0]+D[1]*c.ld[1]+D[2]*c.ld[2];
+function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}
+  const P=S.player,D=L.dir,sv=VP,d0=stats.draws,low=SM.n===1,yaw=S.cam.yaw,fx=Math.sin(yaw),fz=Math.cos(yaw),gy=hAt(P.x,P.z);SM.casters=0;
+  // main-camera planes for this frame: casters that keep one list for the main and the shadow pass cull with XX.shadowSees
+  {const w=FSR.on?FSR.w:canvas.width,h=FSR.on?FSR.h:canvas.height;extractPlanes(M4.mul(M4.persp(58*Math.PI/180,w/h,.08,5000),M4.lookAt(S.cam.pos,[P.x,P.y+eyeH(),P.z],[0,1,0])))}
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,null);gl.activeTexture(gl.TEXTURE0);SM.on=false;
+  try{
+    const c0=SM.c[0],E=c0.r,every=low?Math.max(1,(SM.every|0)||(XW?2:1)):1;c0.age++;
+    const nx=P.x+fx*E*.35,nz=P.z+fz*E*.35,ny=low?gy:P.y;
+    if(SM.dirty||c0.age>=every||c0.ver!==HIT.ver||smTurn(c0,D)<.999986||Math.abs(nx-c0.x)+Math.abs(nz-c0.z)>E*.02){smAim(c0,nx,ny,nz);smAll(c0)}else SM.reused=(SM.reused|0)+1;
+    SM.mats.set(c0.mat,0);SM.mat=c0.mat;
+    if(!low){const c1=SM.c[1],cf=SM.c[2+SMF.cur],hi=Math.max(0,P.y-gy),my=hi>30?gy:P.y;c1.age++;cf.age++;
+      const jump=SM.dirty||!SMF.ok||smTurn(cf,D)<.99985||Math.hypot(P.x-cf.px,P.z-cf.pz)>cf.r*.45||Math.abs(gy-cf.py)>90;   // teleport, clock set by hand: redo everything now
+      const mx=P.x+fx*c1.r*.4,mz=P.z+fz*c1.r*.4,mev=(SM.q.mid||3)+(AQ.rung>0?2:0);let mid=false;
+      if(jump||c1.age>=mev||c1.ver!==HIT.ver||Math.abs(mx-c1.x)+Math.abs(mz-c1.z)>c1.r*.12){smAim(c1,mx,my,mz);smAll(c1);mid=true}
+      const ox=P.x+fx*cf.r*.25,oz=P.z+fz*cf.r*.25,own=c=>{c.px=P.x;c.pz=P.z;c.py=gy};
+      if(jump){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur]);for(let g=0;g<300&&!smFarStage();g++);SMF.k=1;SMF.ok=true}
+      else{ // idle → start (light moved .07° or the view centre 6 % of the extent) → one stage a frame → fade over ~⅓ s → idle
+        if(SMF.k<1)SMF.k=Math.min(1,SMF.k+Math.max(1/60,Math.min(.1,SM.dt||.016))*(3+Math.min(6,Math.hypot(P.vx,P.vz)*.2)));
+        else if(!SMF.st&&(smTurn(cf,D)<.9999993||cf.ver!==HIT.ver||Math.hypot(ox-cf.x,oz-cf.z)>cf.r*.06)){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur])}
+        if(SMF.st&&!mid)smFarStage()}
+      SM.mats.set(c1.mat,16);const a=SM.c[2].ok?SM.c[2]:SM.c[3],b=SM.c[3].ok?SM.c[3]:a;SM.mats.set(a.mat,32);SM.mats.set(b.mat,48);
+      const kk=SMF.k*SMF.k*(3-2*SMF.k);SM.uP[0]=SMF.cur?kk:1-kk;
+      const s=SMF.shown;if(s){const R=s.rect,H2=SM.uH2;SM.uH[0]=R[0];SM.uH[1]=R[1];SM.uH[2]=1/R[2];SM.uH[3]=1/R[3];H2[0]=s.y0-2;H2[1]=1/(s.y1-s.y0+4);H2[2]=SM.q.hor/SM.size;H2[3]=S.noHor?0:1}}
+    SM.dirty=false;SM.on=true;
+  }finally{xxPass=null;VP=sv;gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,SM.tex);gl.activeTexture(gl.TEXTURE0);SM.st.draws=stats.draws-d0}}
 // ===================== M2 RUNTIME: water / river / interaction / bodies / raft =====================
 const WV=[[0,7.5,.16],[.5,4.6,.09],[-.62,3.1,.05],[1.15,1.9,.025]];
 function waterDetail(){
@@ -6118,7 +6225,8 @@ function setCommon(p){let l;const u=n=>p.u(n);
   if(l=u('uRoadDepth'))cU1f(l,S.roadDepth);if(l=u('uRoadDetail'))cU1f(l,S.roadDetail);
   if(l=u('uCast'))cUv(l,4,casters);if(l=u('uNCast'))cU1i(l,S.shadow?nCast:0);
   if(l=u('uGrassFar'))cU1f(l,S.grass?Q.R[3]:.01);if(l=u('uPlayer'))cU3f(l,S.player.x,S.player.y,S.player.z);
-  if(l=u('uSMat'))cUv(l,0,SM.mat);if(l=u('uSMOn'))cU1f(l,SM.on?1:0);if(l=u('uSMTex'))cU2f(l,1/Math.max(SM.size,1),SM.texel||.05);
+  if(l=u('uSMat'))cUv(l,0,SM.mats);if(l=u('uSMOn'))cU1f(l,SM.on?SM.n:0);if(l=u('uSMTex'))cU2f(l,1/Math.max(SM.size,1),SM.texel||.05);
+  if(l=u('uSMC'))cUv(l,4,SM.uC);if(l=u('uSMP'))cUv(l,4,SM.uP);if(l=u('uSMH'))cUv(l,4,SM.uH);if(l=u('uSMH2'))cUv(l,4,SM.uH2);
   if(l=u('uField0'))cU4f(l,field.origin[0],field.origin[1],FIELD_SIZE,FIELD_RES);if(l=u('uWaveA'))cU1f(l,waveA());
   if(l=u('uSwell'))cU1f(l,waterDetail()?(.25+Math.min(1,S.cloud)*.9)*(.5+S.wind.s):0);
   if(l=u('uFlowK'))cU1f(l,S.flowK);
@@ -6135,7 +6243,7 @@ function cbPush(x,z,r,s,d){const B=CB,K=16;if(B.n===K&&d>=B.d[K-1])return;let i=
   while(i>0&&B.d[i-1]>d){B.x[i]=B.x[i-1];B.z[i]=B.z[i-1];B.r[i]=B.r[i-1];B.s[i]=B.s[i-1];B.d[i]=B.d[i-1];i--}B.x[i]=x;B.z[i]=z;B.r[i]=r;B.s[i]=s;B.d[i]=d}
 function updateCasters(){const P=S.player,L0=L.dir,k=Math.min(1/Math.max(L0[1],.25),3),ox=-L0[0]*k*.55,oz=-L0[2]*k*.55;
   const smOn=!!(S.treeSM&&SM.fb),E2=(SM.E*.8)*(SM.E*.8);CB.n=0;
-  if(!smOn||CH.ok)cbPush(P.x+ox*1.6*.6,P.z+oz*1.6*.6,.75,.55,0);
+  if(!smOn)cbPush(P.x+ox*1.6*.6,P.z+oz*1.6*.6,.75,.55,0);else if(!P.air&&!P.fly&&!P.swim)cbPush(P.x,P.z,.42,SM.n>1?.22:.32,0);   /*real shadow from renderTreeSM; this is only the contact darkening*/
   for(const r of rocks){if(r.broken)continue;const dx=r.x-P.x,dz=r.z-P.z,d2=dx*dx+dz*dz;if(smOn&&Math.sqrt(d2)<SM.E*.8)continue;const d=Math.sqrt(d2);if(CB.n===16&&d>=CB.d[15])continue;cbPush(r.x+ox*r.sy,r.z+oz*r.sy,r.r*1.45,.42,d)}
   for(const t of trees){const dx=t.x-P.x,dz=t.z-P.z,d2=dx*dx+dz*dz;if(smOn&&d2<E2*1.0001&&Math.sqrt(d2)<SM.E*.8)continue;const d=Math.sqrt(d2);if(CB.n===16&&d>=CB.d[15])continue;
     const hh=(t.type===0?6.3:t.type===1?7.4:5.5)*t.s,rr=(t.type===0?4.4:t.type===1?2.7:2.6)*t.s;cbPush(t.x+ox*hh,t.z+oz*hh,rr,.30,d)}
@@ -6673,7 +6781,7 @@ function pausedSkip(){if(!XXG()||!XX.paused){PZ.sig='';return false}const c=S.ca
   const now=performance.now();if(sig!==PZ.sig||now-PZ.t>500){PZ.sig=sig;PZ.t=now;return false}return true}
 let FRAME_N=0;
 function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] targets + framebuffer-0 redirect; nothing when upscaling is off*/if(FSR.on||FSR.hooked)fsrBegin();const w=FSR.on?FSR.w:canvas.width,h=FSR.on?FSR.h:canvas.height;const P=S.player;/*[XX] heal units 0-2 once per frame*/if(XXG())xxTex012();
-  updateLight();updateCasters();renderTreeSM();fieldStep(dt||0);rippleStep(dt||0);renderPadMask();ensureSceneFB(w,h);
+  updateLight();updateCasters();/*pose first: the hero casts into the shadow maps*/chUpdate(dt||0);renderTreeSM();fieldStep(dt||0);rippleStep(dt||0);renderPadMask();ensureSceneFB(w,h);
   const proj=M4.persp(58*Math.PI/180,w/h,.08,5000);const view=M4.lookAt(S.cam.pos,[P.x,P.y+eyeH(),P.z],[0,1,0]);
   VP=M4.mul(proj,view);invVP=invert(VP);extractPlanes(VP);const wv=waterVis();   /*[perf] water capsules in view (main frustum)*/
   // ---- opaque pass → MSAA scene buffer ----
@@ -6691,7 +6799,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   p=progs.prop;gl.useProgram(p);setCommon(p);const n=buildProps();lastPropN=n;gl.bindVertexArray(prop.vao);gl.bindBuffer(gl.ARRAY_BUFFER,prop.inst);gl.bufferSubData(gl.ARRAY_BUFFER,0,prop.data,0,n*13);
   gl.drawElementsInstanced(gl.TRIANGLES,prop.count,gl.UNSIGNED_SHORT,0,n);stats.draws++;
   drawRaft(progs.mesh);
-  chUpdate(dt||0);drawChar(false);drawKid(false);drawRabbits(false);drawGeo();if(MD.inst.length)mdDraw(progs.mdl,true,false);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);
+  drawChar(false);drawKid(false);drawRabbits(false);drawGeo();if(MD.inst.length)mdDraw(progs.mdl,true,false);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);
   /*[XX] hook 4 (main opaque pass, target SF.ms)*/xxDraw('XX_drawOpaque',SF.ms,w,h,false);
   drawRocks(progs.rock,true);
   drawCapGrass();

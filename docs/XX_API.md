@@ -106,7 +106,7 @@ loop(now)                                   dt = min(raw,.1) * (XX.paused ? 0 : 
  └ render(dt)                               ← wrapped once by 10-core
       (units 0–2 re-bound: height / mask / road)
       updateLight → XX_light(L)
-      shadow map, fields
+      shadow cascades → XX.drawShadow[i](c) per level (depth only, VP = light matrix), fields
       opaque pass (MSAA):  terrain, trees, grass, weeds, aquatic, props, raft, character, rabbits, models, buildings
           → XX.draw[i](false)
         rocks, cap grass, footprints, particles(0), sky, waterfall, charge FX, sword trail
@@ -604,7 +604,7 @@ flat plane and trees/rocks float. So:
   every draw-hook callback, so a mistake costs at most one frame instead of the session — it still corrupts the
   draws between your mistake and the next reset. Units 3–6 and 8–15 have no safety net.
 
-Texture units: 0 height, 1 mask, 2 road, 3 tree shadow map, 4 field, 5 trample, 6 grass-cut, **7 scratch (yours)**,
+Texture units: 0 height, 1 mask, 2 road, 3 shadow cascades (depth `TEXTURE_2D_ARRAY`), 4 field, 5 trample, 6 grass-cut, **7 scratch (yours)**,
 8 scene colour, 9 scene depth, 10 reflection, 11–13 aquatic/ripple, 14 character diffuse, 15 bones.
 
 **A complete lit, fogged, shadow-receiving mesh** (verified in the engine; copy and adapt):
@@ -645,12 +645,13 @@ XX.onReady(() => {
   `XX.mat` adds `ident`, `trs`, `fwd`, `right` (§3.2). For many instances pass per-instance attributes
   (`attr(loc,buf,size,stride,off,1)` + `drawArraysInstanced`) instead of one draw per object.
 - Shadow functions in COMMON (all need the varyings world position `p` and world normal `n`):
-  `float treeSh(vec3 p, vec3 n)` 17-tap soft lookup into the engine shadow map (use this), `float treeSh1(vec3 p,
-  vec3 n)` cheap 3-tap version (small / distant things), `vec3 shTint(float sh)` colour tint for shadowed areas,
+  `float treeSh(vec3 p, vec3 n)` soft lookup into the engine shadow cascades (use this), `float treeSh1(vec3 p,
+  vec3 n)` cheap 5-tap version (small / distant things, vertex shaders), `vec3 shTint(float sh)` colour tint for shadowed areas,
   `float castShadow(vec2 xz)` analytic blob shadows of the big moving casters (use on ground-like surfaces:
   `sh=min(sh,castShadow(vW.xz))`). They return 1 when the shadow map is off (low quality), so no branching is needed.
-  Custom meshes **receive** shadows this way but do not **cast** them (the engine shadow pass has no hook yet) —
-  fake contact shadows with a dark blended quad in `XX.drawFx`, or ask the engine owner.
+  Custom meshes **cast** shadows through `XX.drawShadow.push(function(c){…})` (depth only; `XX.depthProg(VS,name)` builds the
+  program, `c.vis(x,y,z,r)` culls, `XX.shadowSees` replaces `sphereVisible` for instance lists shared with the main pass).
+  Contract, example and costs: `docs/modules/shadows.md`.
 - COMMON already declares (do not redeclare): `precision highp float/int/sampler2D/sampler2DShadow`; uniforms `uVP
   uCam uTime uClipY uL uSunC uAmb uHor uHorSun uZen uFogD uSunDir uMoonDir uNight uMorn uWind uContrast uH uMask
   uRoad uTSM uField uTrample uCut uCast uNCast uGrassFar uRip uNRip uRing uNRing uRW uRW0 uRWOn uSMat uSMOn uSMTex

@@ -782,13 +782,28 @@ function draw(cam,farD,agents){if(!QR.ok)return 0;const p=QR.p;gl.useProgram(p);
   if(agents){gl.uniform1i(p.u('uMode'),1);
     for(const k in MESH){const M=MESH[k];if(!M.n||!M.vao)continue;gl.uniform1f(p.u('uPivot'),M.piv);gl.uniform1f(p.u('uBob'),M.bob||0);gl.bindVertexArray(M.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,M.cnt,M.n);n++}}
   gl.bindVertexArray(null);return n}
+// 陰影：靜態分塊（近／中／遠三級）；人物、車船只進近、中兩級，且只取該級光柱內的個體
+const SHI={};
+function shadow(c,agents){if(!QR.ok)return;const p=QR.pD||(QR.pD=XX.depthProg(QR.VS,'qmShadow'));gl.useProgram(p);setCommon(p);gl.uniform1i(p.u('uMode'),0);gl.uniform1f(p.u('uBob'),0);gl.bindVertexArray(QR.vao);
+  for(const t of QR.tiles){const hy=(t.y1-t.y0)*.5;if(!c.vis(t.cx,t.y0+hy,t.cz,Math.hypot(t.r,hy)))continue;gl.drawArrays(gl.TRIANGLES,t.first,t.count);stats.draws++}
+  if(!agents||c.i>1){gl.bindVertexArray(null);return}
+  gl.uniform1i(p.u('uMode'),1);const a=c.i===0?20:55,a2=a*a;
+  for(const k in MESH){const M=MESH[k];if(!M.n||!M.vao||!M.ib)continue;let S0=SHI[k];
+    if(!S0){S0=SHI[k]={arr:new Float32Array(Math.min(M.max,320)*8)};S0.ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,S0.ib);gl.bufferData(gl.ARRAY_BUFFER,S0.arr.byteLength,gl.DYNAMIC_DRAW)}
+    const A=M.arr,B=S0.arr,mx=B.length/8,big=M.piv<-1||k==='sedan'?9:1.7;let n=0;
+    for(let i=0;i<M.n&&n<mx;i++){const o=i*8,dx=A[o]-c.x,dz=A[o+2]-c.z;if(dx*dx+dz*dz>a2*4||!c.vis(A[o],A[o+1]+.9,A[o+2],big))continue;for(let j=0;j<8;j++)B[n*8+j]=A[o+j];n++}
+    if(!n)continue;gl.uniform1f(p.u('uPivot'),M.piv);gl.uniform1f(p.u('uBob'),M.bob||0);gl.bindVertexArray(M.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,S0.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,B,0,n*8);gl.vertexAttribPointer(3,4,gl.FLOAT,false,32,0);gl.vertexAttribPointer(4,4,gl.FLOAT,false,32,16);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,M.cnt,n);stats.draws++;
+    gl.bindBuffer(gl.ARRAY_BUFFER,M.ib);gl.vertexAttribPointer(3,4,gl.FLOAT,false,32,0);gl.vertexAttribPointer(4,4,gl.FLOAT,false,32,16)}
+  gl.bindVertexArray(null)}
 // 碰撞（本地座標）：o={x,y,z,vx,vz}，pr = 半徑
 function collideL(o,pr){qcNear(o.x,o.z,b=>{if(b.top<o.y+.25||b.bot>o.y+1.7)return;const dx0=o.x-b.x,dz0=o.z-b.z;let lx=dx0*b.c-dz0*b.s,lz=dx0*b.s+dz0*b.c;
     const cx=clamp(lx,-b.hx,b.hx),cz=clamp(lz,-b.hz,b.hz),dx=lx-cx,dz=lz-cz,d=Math.hypot(dx,dz);if(d>=pr)return;
     if(d>1e-4){lx=cx+dx/d*pr;lz=cz+dz/d*pr}else{const pen=[lx+b.hx,b.hx-lx,lz+b.hz,b.hz-lz],m=Math.min(...pen),k=pen.indexOf(m);if(k===0)lx=-b.hx-pr;else if(k===1)lx=b.hx+pr;else if(k===2)lz=-b.hz-pr;else lz=b.hz+pr}
     o.x=b.x+lx*b.c+lz*b.s;o.z=b.z-lx*b.s+lz*b.c;o.hit=1})}
 function blocked(x,z,y,pr){let hit=false;qcNear(x,z,b=>{if(hit||b.top<y+.25||b.bot>y+1.7)return;const dx0=x-b.x,dz0=z-b.z,lx=dx0*b.c-dz0*b.s,lz=dx0*b.s+dz0*b.c;if(Math.abs(lx)<b.hx+pr&&Math.abs(lz)<b.hz+pr)hit=true});return hit}
-return{VS:()=>QR.VS,build,initGL,draw,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
+return{VS:()=>QR.VS,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
   meshes:()=>MESH,nTrees:()=>nTrees,distPath,samplePath,roadMask,wet};
 })();
 
@@ -894,7 +909,7 @@ const G = { ok: false, ter: null, water: null, stats: { tiles: 0, scene: 0 } };
 const TER_FS = `in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;
 void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);   // normals are reliable (the mirrored mesh has flipped winding, so no gl_FrontFacing test)
  vec3 alb=vC*(.88+.17*vnoise(vPos.xz*.7)+.07*vnoise(vPos.xz*4.1));
- float sh=treeSh(vPos,N),nd=dot(N,uL),lt=smoothstep(-.05,.18,nd)*mix(.5,1.,sh);
+ float sh=treeSh(vPos,N),nd=dot(N,uL),lt=smoothstep(-.05,.18,nd)*mix(uSMOn>1.5?.16:.5,1.,sh);
  vec3 sky=mix(uHor,uZen,.5+.5*N.y);
  vec3 col=alb*(uAmb*(.62+.38*max(N.y,0.))*mix(vec3(1.),normalize(sky+1e-3)*1.5,.22)+uSunC*lt*.92)*shTint(sh);
  o=vec4(fog(col,vPos),1.);}`;
@@ -947,6 +962,15 @@ function drawLower(refl) {
   gl.depthMask(true); gl.disable(gl.BLEND);
 }
 drawLower.label = 'qingming:draw';
+function shadowLower(c) { if (!G.ok || !camLow()) return; const P = S.player; QM.shadow(c, P && inPlain(P.x, P.z) && P.y < CYW); }
+shadowLower.label = 'qingming:shadow';
+// the plain's height field for the engine's long terrain shadows (mirrored east–west like the mesh)
+function shadowHills() {
+  if (!XX.shadowTerrain) return; let y0 = 1e9, y1 = -1e9; const D = new Float32Array(GN * GN);
+  for (let i = 0; i < D.length; i++) { const h = D[i] = Hq[i] + OY; if (h < y0) y0 = h; if (h > y1) y1 = h; }
+  const tex = XX.makeTex(GN, GN, gl.R32F, gl.RED, gl.FLOAT, D, gl.NEAREST);
+  XX.shadowTerrain.push({ in: (x, y, z) => y < CYW + 6 && inPlain(x, z), tex, n: GN, x0: OX + LH, z0: -LH + OZ, sx: -2, sz: 2, rect: [PX0, PZ0, LH * 2, LH * 2], y0, y1 });
+}
 
 // =====================================================================================================
 // 5. 接入遊戲：地面高度、水面、移動範圍、碰撞、樹木、雲下光線、區域
@@ -997,7 +1021,8 @@ XX.onReady(function qmInit() {
   const t0 = performance.now();
   try { buildTerrain(); } catch (e) { XX.logErr('qingming:terrain', e); return; }
   try { initGL(); } catch (e) { XX.logErr('qingming:gl', e); return; }
-  XX.draw.push(drawLower);
+  XX.draw.push(drawLower); if (XX.drawShadow) XX.drawShadow.push(shadowLower);
+  try { shadowHills(); } catch (e) { XX.logErr('qingming:hills', e); }
   G.buildMs = Math.round(performance.now() - t0);
 }, 'qingming');
 

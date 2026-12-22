@@ -28,8 +28,8 @@ hip ridges with rising tips, drip-tile fascia). Tile rows, ashlar joints, lattic
 beams and banner emblems are procedural in the fragment shader. Lighting: engine sun / ambient / fog via
 `setCommon`, toon terminator, **receives** engine shadows (`treeSh`), baked vertex AO darkens walls under eaves and
 gates direct light there, fresnel rim, glazed-tile specular. The roof underside is the same surface seen from below
-(dark red rafters). Meshes do not cast engine shadows; a screen-space contact shadow is drawn around the big
-footprints instead.
+(dark red rafters). Meshes cast into the engine's shadow cascades (`archShadow`, same chunks and far LODs as
+the main pass, see shadows.md); the screen-space contact shadow around the big footprints is halved there.
 
 Lights: lanterns, paper windows and stone lanterns follow `XX.atmo.lamp` (fallback `L.night`); braziers, runes and
 the burner are always lit. Emissive values exceed 1 at dusk / night so the atmosphere bloom picks them up. Two extra
@@ -84,7 +84,6 @@ reflection pass only chunks near water are drawn (lake pavilion, creek bridge, s
 - Frame rate on a real GPU is unmeasured (software renderer only). The light-pool pass is the one fill-heavy part
   (one instanced quad per light within 110 m, fullscreen when the camera is inside a pool); set
   `cfg.pools=false` or lower `poolDist` if it shows up.
-- Buildings do not cast engine shadows (no hook in the shadow pass); only the soft contact shadow fakes it.
 - Roofs are not walkable: a flying player is pushed out by the hall / pagoda collider boxes; landing on a pavilion
   or gate roof falls through to the ground.
 - The hall and pagodas are solid; there are no interiors.
@@ -104,4 +103,3 @@ reflection pass only chunks near water are drawn (lake pavilion, creek bridge, s
 - **atmosphere**: `XX.arch.lights` is available for extra glow / fireflies; arch already draws halos and pools, so
   avoid a second glow on the same points.
 - **hud / map**: `XX.arch.buildings` has names and positions for map icons.
-- **engine owner**: a shadow-pass hook would let the buildings cast real shadows.

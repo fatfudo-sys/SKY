@@ -1388,12 +1388,12 @@ void main(){
   float ndl=dot(N,uL);
   float toon=smoothstep(-.12,.32,ndl);
   float occ=smoothstep(.25,.95,ao);
-  float dir=toon*sh*mix(.35,1.,occ);
+  float ok=uSMOn>1.5?.85:.35, dir=toon*sh*mix(ok,1.,occ);   // baked occlusion stands in for the sun shadow only where there are no cascades
   vec3 am=mix(uAmb,vec3(dot(uAmb,vec3(.3333)))*vec3(1.04,1.,.95),m==14?.8:.38);                // [XX town] plaster: soft grey shade, not blue          // [visual] less blue in the shade of stone and timber
   vec3 lit=am*(.66+.34*N.y)*(.45+.55*ao)+uSunC*dir*.90;
   lit+=uAmb*vec3(.9,.8,.6)*.12*max(-N.y,0.)+uSunC*.09*(1.-toon)*(1.-.5*N.y)*ao;
   if(m==14) lit+=am*.30*(.6+.4*ao)+uSunC*.05;                                                  // [XX town] lime plaster: soft bounce light in the shade
-  vec3 col=c*lit*shTint(min(sh,mix(.5,1.,occ))*toon);
+  vec3 col=c*lit*shTint(min(sh,mix(max(ok,.5),1.,occ))*toon);
   float fres=pow(1.-max(dot(N,Vd),0.),3.);
   col+=fres*uHor*.16*xaP.x*(.4+.6*ao)*(.5+.5*N.y+.3);
   vec3 Hh=normalize(uL+Vd);
@@ -1519,7 +1519,7 @@ function initHalos() {
 // ---- blobs: soft contact shadow under buildings (multiplied onto the flat pads) --------------------------
 const BVS = `layout(location=0) in vec2 aQ; layout(location=1) in vec4 aI; layout(location=2) in vec4 aS;
 flat out vec4 vB; flat out vec4 vS;
-void main(){ float c=cos(aS.z), s=sin(aS.z); vec2 l=aQ*aS.xy*1.3; vec3 off=vec3(-uL.x,0.,-uL.z)*min(aS.x,aS.y)*.18;
+void main(){ float c=cos(aS.z), s=sin(aS.z); vec2 l=aQ*aS.xy*1.3; vec3 off=vec3(-uL.x,0.,-uL.z)*min(aS.x,aS.y)*(uSMOn>1.5?.03:.18);
   vec3 ce=aI.xyz+off; vec3 p=vec3(ce.x+l.x*c+l.y*s, ce.y, ce.z-l.x*s+l.y*c); vB=vec4(ce,aS.z); vS=vec4(aS.xy*1.3,aS.w,0.); gl_Position=uVP*vec4(p,1.); }`;
 const BFS = `flat in vec4 vB; flat in vec4 vS; out vec4 o; uniform highp sampler2D uSceneD; uniform mat4 xaIVP; uniform vec4 xaS;
 void main(){
@@ -1527,7 +1527,7 @@ void main(){
   vec4 w=xaIVP*vec4(gl_FragCoord.xy*xaS.xy*2.-1.,sd*2.-1.,1.); vec3 p=w.xyz/w.w;
   float c=cos(vB.w), s=sin(vB.w); vec2 d2=p.xz-vB.xz; vec2 q=abs(vec2(d2.x*c-d2.y*s, d2.x*s+d2.y*c)/vS.xy);
   float d=mix(max(q.x,q.y),length(q),.5);
-  float a=(1.-smoothstep(.6,1.,d))*min(vS.z*1.7,.9)*(1.-uNight*.6)*(1.-smoothstep(.35,.9,abs(p.y-vB.y)));
+  float a=(1.-smoothstep(.6,1.,d))*min(vS.z*1.7,.9)*(uSMOn>1.5?.5:1.)*(1.-uNight*.6)*(1.-smoothstep(.35,.9,abs(p.y-vB.y)));
   if(a<.004)discard;
   o=vec4(mix(vec3(1.),vec3(.42,.50,.64),a),1.); }`;
 function initBlobs() {
@@ -1660,6 +1660,26 @@ function archDraw(refl) {
   if (!refl) A.stats.drawn = drawn;
 }
 archDraw.label = 'arch:draw';
+// depth-only pass for the engine's shadow cascades: the same chunks (and far LODs) the main pass would draw from here, culled to the cascade
+const SFS = `in vec2 vUV; flat in vec3 vM; out vec4 o;
+void main(){ int m=int(vM.x+.5);
+  if(m==13)discard;                                                                                // flames give light
+  if(m==15){ float v=vUV.y/.085, q=fract(v), sd=mod(floor(v),2.)*2.-1.; if(abs(vUV.x-.5-sd*(.1+.26*q))>.15*sin(q*3.1416)*(1.-.3*q)&&abs(vUV.x-.5)>.035)discard; }   // willow leaves
+  o=vec4(1.); }`;
+let shProg = null;
+function archShadow(c) {
+  if (!A.ready || !A.cfg.enabled || !prog) return;
+  if (!shProg) shProg = program(VS, SFS, 'xaShadow');
+  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false;
+  for (let i = 0; i < A.chunks.length; i++) {
+    const k = A.chunks[i]; if (k.hidden || k.noShadow || k.r < minR || !c.vis(k.x, k.y, k.z, k.r)) continue;
+    const d = hyp(k.x - cam[0], k.z - cam[2]) - k.r; if (d > (k.farLow && lowQ ? k.farLow : k.far) * dd) continue;
+    if (k.farOf) { const q = k.farOf; if (hyp(q.x - cam[0], q.z - cam[2]) - q.r <= (q.farLow && lowQ ? q.farLow : q.far) * dd) continue; }
+    if (!bound) { bound = true; gl.useProgram(shProg); setCommon(shProg); gl.bindVertexArray(vao); }
+    gl.drawElements(gl.TRIANGLES, k.n, gl.UNSIGNED_INT, k.i0 * 4);
+  }
+}
+archShadow.label = 'arch:shadow';
 function archBlobs() {
   if (!A.ready || !A.cfg.enabled || !A.cfg.blobs || !blobProg || !nBlob || qTier() < 1) return;
   gl.useProgram(blobProg); setCommon(blobProg);
@@ -1709,6 +1729,7 @@ XX.onReady(function archInit() {
   archMain.label = 'arch:draw';
   XX.drawOcc.push(archOcc);
   XX.draw.push(archMain);
+  if (XX.drawShadow) XX.drawShadow.push(archShadow);
   XX.drawFxLate.push(archBlobs);
   XX.drawFxLate.push(archPools);
   XX.drawFxLate.push(archHalos);
