@@ -8,7 +8,8 @@ Files: `src/xx/07-terra.js` (GLSL: `XT_SRC.LIB` with `xtRock`, terrain VS/FS), `
 - Same grid as before (mirror pass: 192² instead of 384²). Normals from a B-spline over the 2 m grid. Layers mix by relief (`xmMix`): soil, litter under trees, pebbles, turf, rock on slopes, shore.
 - Paths: road distance field `uRoad`; `trK` 1 = packed earth (ruts, stones, roots), 0 = stone. Stone patterns: `DRESSED` pads (1 rings, 2 courses; keep in step with `PAVE` in 30-world.js), the axis road, town strips, 青州 flags, else irregular flags.
 - 青州 paint (`uPaint`) tints the soil; nearly grey paint becomes quarry gravel.
-- `uXT` = grid centre xz, mode (0 camera grid, 1 world mesh), inset: steep walls step back .5 m behind the skin.
+- `uXT` = grid centre xz, mode (0 camera grid, 1 world mesh), inset: steep walls step back .5 m behind the skin, once every root chunk is there.
+- `xtGeo` replaces a flat vertex normal on a steep triangle, so turf is never stretched down a wall.
 
 ## Cliff skin
 - Surface nets over `field()` = height field plus an **outward-only** displacement (beds, flutes, overhangs, up to ~4 m) where the slope is above ~2 (feet cannot stand there). It is 0 beside walkable ground, buildings (`XX.solid.sets()`), paths, falls, caves, and never rises above the highest ground within 4 m.
@@ -24,4 +25,5 @@ Files: `src/xx/07-terra.js` (GLSL: `XT_SRC.LIB` with `xtRock`, terrain VS/FS), `
 
 ## Tools
 `XX.cliff.on = false` = old look; `.skin`, `.plants`; `XX.cliff.debug()` = chunks, triangles, build ms, `boot` [compile, world mask] ms.
-Cost on high against the old look: about +0.4 M triangles at 問道坪, +0.6 M at the lake, +70 draws.
+Cost on high against the old look (perf.mjs): 問道坪 1.85 → 2.24 M triangles, 213 → 268 draws; 碧玉湖 2.79 → 3.43 M, 277 → 361.
+To test the worker under software GL, build with `software` in 31-cliff.js forced to false: tools then need several frames before the skin is complete.

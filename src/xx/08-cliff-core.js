@@ -48,6 +48,7 @@ window.XT_CLIFF = function XTC() {
   function col(x, z, c) {
     const s = hS(x, z), gx = sp[1], gz = sp[2], g = sq(gx * gx + gz * gz), tx = gi(x, OX), tz = gi(z, OZ), i = fl(tx), j = fl(tz), u = tx - i, v = tz - j, k = j * N + i;
     c.x = x; c.z = z; c.hb = hB(x, z); c.hs = s; c.g = g; c.ny = 1 / sq(1 + g * g); c.gx = gx / (g + 1e-6); c.gz = gz / (g + 1e-6);
+    { const bx = mix(H[k + 1] - H[k], H[k + N + 1] - H[k + N], v) / C, bz = mix(H[k + N] - H[k], H[k + N + 1] - H[k + 1], u) / C, b = sq(bx * bx + bz * bz); c.nb = 1 / sq(1 + b * b); c.Mb = ss(1.5, 2.3, b); }   // the same for the ground feet really stand on
     c.M = ss(1.5, 2.3, g); const w = c.w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], q = c.q = [k, k + 1, k + N, k + N + 1]; let r = 0, e = 0, m = 0; for (let a = 0; a < 4; a++) { r += w[a] * REL[q[a]]; e += w[a] * EX[q[a]]; m += w[a] * HM[q[a]]; } c.rel = r; c.ex = e; c.hm = m;
     c.amp = mix(1.1, 4.1, ss(9, 46, r)) * (1 - e) * c.M;
     // plan pattern: joint-bounded columns (voronoi), warped
@@ -66,18 +67,18 @@ window.XT_CLIFF = function XTC() {
     const yb = y + c.bw, P = 6.2, r = yb / P, b0 = fl(r), sh = h2(b0, 11) * .5, b = r - b0 < sh ? b0 - 1 : b0, t0 = b === b0 ? b0 + sh : b0 - 1 + h2(b0 - 1, 11) * .5, t1 = b === b0 ? b0 + 1 + h2(b0 + 1, 11) * .5 : b0 + sh, len = (t1 - t0) * P, t = (yb - t0 * P) / len;
     const bh = h2(b, 23), jog = h2(c.ca * 3 + fl(b / (2 + 2 * c.ch)), c.cb * 5 + 1), foot = (yb - t0 * P);                                    // block of this column between two bedding planes
     const lat = n2(c.x * .055 + b * 7.3, c.z * .055 + b * 3.1), prot = (bh * .55 + jog * .45) * (.35 + 1.3 * lat);
-    const nt = 1 - ss(0, .55 + .5 * bh, foot), top = ss(0, 1.3, (1 - t) * len), crk = 1 - ss(.05, .75 + 1.1 * h2(c.ca + 1, c.cb), c.ce), wide = ss(.55, .95, h2(c.ca + 19, c.cb + 4)) * (1 - ss(.4, 2.6, c.ce));
+    const nt = 1 - ss(0, .55 + .5 * bh, foot), top = ss(0, 1.3, (1 - t) * len), crk = 1 - ss(.05, .75 + 1.1 * h2(c.ca + 1, c.cb), c.ce), wide = ss(.55, .95, h2(c.ca + 19, c.cb + 4)) * (1 - ss(.3, 1.8, c.ce));
     const f1 = n3(c.x * .16, y * .10, c.z * .16), f2 = n3(c.fx, y * .11, c.fz), f3 = n3(c.x * 1.35 + 9, y * .42, c.z * 1.35), fl2 = 1 - ab(f2 * 2 - 1), rib = fl2 * fl2 * fl2 * ss(.3, .7, c.bg + (f1 - .5) * .6) * kR;
     // spalled blocks: thin beds broken by joints about two metres apart, each a little further out or in than its neighbour; massive rock between such zones
-    let blk = 0, gap = 0; if (kF > 0) { const v = yb * .62 + n2(c.x * .3, c.z * .3) * .5, sb = fl(v), ju = c.jx * (.36 + .3 * h2(sb, 5)) + sb * .37, jv = c.jz * (.36 + .3 * h2(sb, 6)) + sb * .71, ho = h2(fl(ju) + sb * 13, fl(jv) + sb * 5), z = ss(.34, .56, n3(c.x * .05 + 3, y * .045, c.z * .05 + 8)); blk = (ho - .5) * (.09 + .12 * z) * kF; gap = (1 - ss(.0, .13, v - sb)) * (.3 + .7 * z) * kF; }
+    let blk = 0, gap = 0; if (kF > 0) { const v = yb * .62 + n2(c.x * .3, c.z * .3) * .5, sb = fl(v), ju = c.jx * (.36 + .3 * h2(sb, 5)) + sb * .37, jv = c.jz * (.36 + .3 * h2(sb, 6)) + sb * .71, ho = h2(fl(ju) + sb * 13, fl(jv) + sb * 5), z = ss(.34, .56, n3(c.x * .05 + 3, y * .045, c.z * .05 + 8)); blk = (ho - .5) * (.15 + .20 * z) * kF; gap = (1 - ss(.0, .13, v - sb)) * (.3 + .7 * z) * kF; }
     let s = .10 + blk - .045 * gap + .34 * prot + .30 * f1 + .16 * jog - .15 * nt * (.4 + bh) + .05 * top - .30 * crk - .34 * wide - .15 * rib + .11 * (f3 - .5) * kF;
     s = s < 0 ? s * .2 : s; if (s < .02) s = .02;
     oCav = cl(crk * .75 + nt * .65 + wide * .5 + rib * .55 + (.45 - f1) * .5 + gap * .28 - blk * 1.2); oTone = h2(b, 41);
     const small = .16 * (f3 * .5 + (1 - nt) * .3 + (1 - crk) * .2) - .02 * rib;                                                            // what is left where people pass: a hand's breadth
-    return mix(-.30, .035 + small * (.45 + .55 * A) + c.amp * A * s, c.M);
+    return mix(-.30, .035 + small * (.45 + .55 * A) + c.amp * A * s, mix(c.Mb, c.M, A * (1 - c.ex)));
   }
   // signed distance-like value: < 0 rock
-  function f(c, y, A) { const h = mix(c.hb, c.hs, c.M * A * (1 - c.ex)); return mx((y - h) * c.ny - disp(c, y, A), (y - c.hm) * .8); }
+  function f(c, y, A) { const m = c.M * A * (1 - c.ex), h = mix(c.hb, c.hs, m); return mx((y - h) * mix(c.nb, c.ny, m) - disp(c, y, A), (y - c.hm) * .8); }
   const FC = {};
   function field(x, y, z) { if (!W || ab(x - OX) > HF - 9 || ab(z - OZ) > HF - 9) return 9; col(x, z, FC); if (FC.M < .05) return 9; return f(FC, y, amp(FC, y)); }
 

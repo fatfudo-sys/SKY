@@ -8,6 +8,8 @@ const DRESSED = [[0, 0, 31, 1], [150, 182, 24, 1], [112, 14, 11, 1], [-70, 87, 9
 
 const LIB = `${window.XM_GLSL}
 // ---------------------------------------------------------------- rock
+// a steep triangle whose corners carry flat normals (foot and rim of a wall) is rock, never stretched turf
+vec3 xtGeo(vec3 p,vec3 N){vec3 g=cross(dFdx(p),dFdy(p));g/=max(length(g),1e-9);g*=dot(g,uCam-p)<0.?-1.:1.;return normalize(mix(N,g,(1.-smoothstep(.40,.66,g.y))*smoothstep(.05,.30,N.y-g.y)));}
 vec3 xtLum3(vec3 c){return vec3(dot(c,vec3(.3,.5,.2)));}
 // two side projections (sharp blend) of a noise that is stretched along the fall line
 float xtWall(vec3 p,vec2 w,float fx,float fy,float s){return vnoise(vec2(p.z*fx+s,p.y*fy))*w.x+vnoise(vec2(p.x*fx+s+7.7,p.y*fy))*w.y;}
@@ -80,6 +82,7 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
  vec2 g1=dFdx(p),g2=dFdy(p);float px=max(length(g1),length(g2));
  vec3 hh=xtH(p);float tR=LOWW?0.:xwTownR(p);hh.yz*=1.-tR*(1.-smoothstep(.06,.3,abs(P.y-1.6)));   // flat streets read flat (the 2 m grid smears the canal carve)
  vec3 N=normalize(vec3(-hh.y,1.,-hh.z));Tx=normalize(vec3(1.,hh.y,0.));Bz=normalize(vec3(0.,hh.z,1.));xmEye=uXmQ>1.5?V:vec3(0.);
+ N=xtGeo(P,N);
  vec4 M=mask(p);float slope=1.-N.y,n1=vnoise(p*.43+3.),n2=vnoise(p*1.9+11.),n3=vnoise(p*.071+5.),n4=dC<60.?vnoise(p*7.3):.5;
  vec3 gm=grassBase(p,.5,M.b);
  // ---- what lies here: rock breaks through where the slope is steep, first as scattered outcrops

@@ -12,7 +12,7 @@ const SK_VS = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layou
 const SK_FS = `${XT.LIB}
 in vec3 vPos;in vec4 vN;in vec4 vK;out vec4 o;
 void main(){vec3 P=vPos,N=normalize(vN.xyz),V=normalize(uCam-P);float d=distance(P,uCam);vec3 gm=grassBase(P.xz,.5,.45);
- XMat m=xtRock(P,N,d,vK,0.,gm);float ao=clamp(vN.w*1.02,0.,1.);m.ao*=ao*.9+.1;
+ vec3 Ng=xtGeo(P,N);vec4 k=vK;k.y*=smoothstep(.35,.6,Ng.y);N=Ng;XMat m=xtRock(P,N,d,k,0.,gm);float ao=clamp(vN.w*1.02,0.,1.);m.ao*=ao*.9+.1;
  float sh=treeSh(P,N);vec3 c=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
  c=fog(c,P);if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(P.xz*.03)));o=vec4(c,1.);}`;
 const PR = {};
@@ -49,6 +49,7 @@ function makeWorld(id) {
   if (worker) worker.postMessage({ t: 'init', w: id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, paths: o.paths } });
   Cfg.worlds[id] = w; return w;
 }
+Cfg.make = makeWorld;
 function startWorker() {
   if (worker || wFail || software) return; try {
     const src = 'const F=' + window.XT_CLIFF.toString() + ';const W={};onmessage=e=>{const m=e.data;if(m.t==="init"){(W[m.w]=F()).init(m.o);return}let r=null,er=null;const t=performance.now();try{r=W[m.w].chunk(m.l,m.x,m.z)}catch(x){er=String(x)}postMessage({w:m.w,k:m.k,r,er,ms:performance.now()-t},r?[r.v,r.i.buffer].concat(r.pl?[r.pl.buffer]:[]):[])}';
@@ -70,7 +71,7 @@ function drop(w, c) { if (Cfg.dropPlants) Cfg.dropPlants(c); if (c.vao) { gl.del
 let cur = null, wants = [], frame = 0;
 const dist = (c, p) => { const dx = Math.max(c.x0 - p[0], 0, p[0] - c.x0 - c.s), dz = Math.max(c.z0 - p[2], 0, p[2] - c.z0 - c.s), dy = c.st === 3 ? Math.max(c.y0 - p[1], 0, p[1] - c.y1) : 0; return Math.sqrt(dx * dx + dz * dz + dy * dy); };
 function visit(w, l, x, z, p, sp) {
-  const c = get(w, l, x, z); c.use = frame; const d = c.d = dist(c, p); if (c.st === 0) wants.push(c); if (c.st === 2) return true;
+  const c = get(w, l, x, z); c.use = frame; const d = c.d = dist(c, p); if (c.st === 0) wants.push(c); if (l === 3 && c.st < 2) w.full = false; if (c.st === 2) return true;
   if (l > 0 && d < sp[l - 1] && c.st === 3) {
     let all = true; const kids = []; for (let q = 0; q < 4; q++) { const e = get(w, l - 1, x * 2 + (q & 1), z * 2 + (q >> 1)); e.use = frame; e.d = dist(e, p); if (e.st < 2) { all = false; if (e.st === 0) wants.push(e); } kids.push(e); }
     if (all) { for (const e of kids) visit(w, l - 1, e.x, e.z, p, sp); return true; }
@@ -81,14 +82,14 @@ function build(w, c) { const t = performance.now(); let r = null; try { r = w.co
 function select() {   // once a frame: choose, request, upload
   if (cur && cur.f === XX.frame && cur.w === (WO.low ? 1 : 0) && !software) return cur.wo; frame++; const id = WO.low ? 1 : 0; let w = worlds[id];
   if (!w) { startWorker(); w = makeWorld(id); if (!w) return null; }
-  for (let k = 0; k < 3 && ready.length; k++) { const [a, b, r, ms] = ready.shift(), c = a.map.get(b); if (c && c.st === 1) upload(c, r, ms); }
+  for (let k = 0; k < 6 && ready.length; k++) { const [a, b, r, ms] = ready.shift(), c = a.map.get(b); if (c && c.st === 1) upload(c, r, ms); }
   const T = TIER[qName] || TIER.high, sp = T.split, p = S.cam.pos, sync = !worker, t0 = performance.now();
   for (let pass = 0; pass < (sync ? 6 : 1); pass++) {
-    w.list.length = 0; wants.length = 0; for (let z = 0; z < w.roots; z++) for (let x = 0; x < w.roots; x++) visit(w, 3, x, z, p, sp);
+    w.list.length = 0; wants.length = 0; w.full = true; for (let z = 0; z < w.roots; z++) for (let x = 0; x < w.roots; x++) visit(w, 3, x, z, p, sp);
     if (!wants.length) break; wants.sort((a, b) => (b.l - a.l) || (a.d - b.d)); if (!sync) break;
     const lim = software ? 9000 : 6; for (const c of wants) { build(w, c); if (performance.now() - t0 > lim) break; } if (performance.now() - t0 > lim) break;
   }
-  if (worker) for (const c of wants) { if (wBusy > 2) break; c.st = 1; wBusy++; worker.postMessage({ w: w.id, k: c.k, l: c.l, x: c.x, z: c.z }); }
+  if (worker) for (const c of wants) { if (wBusy > (w.full ? 4 : 63)) break; c.st = 1; wBusy++; worker.postMessage({ w: w.id, k: c.k, l: c.l, x: c.x, z: c.z }); }
   Cfg.stats.queue = wants.length;
   if (w.map.size > T.cap * 3 || Cfg.stats.chunks > T.cap) { const old = [...w.map.values()].filter(c => c.use < frame - 120 && c.l < 3 && c.st !== 1).sort((a, b) => a.use - b.use); for (const c of old.slice(0, 40)) drop(w, c); }
   cur = { f: XX.frame, w: id, wo: w }; return w;
@@ -104,9 +105,10 @@ function drawSkin(w) {
 window.XT_terProg = function (refl) { if (!active()) return null; const p = refl ? prog('refl', XT.TER_VS, XT.TER_FS(true)) : prog('ter', XT.TER_VS, XT.TER_FS(false)); gl.useProgram(p); setCommon(p); return p; };
 let rGrid = null;   // the half-size mirror gets a quarter of the ground triangles
 function coarse(n) { const P = new Float32Array((n + 1) * (n + 1) * 3), I = new Uint32Array(n * n * 6); let q = 0; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P[q++] = i / n * 2 - 1; P[q++] = j / n * 2 - 1; q++; } q = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; I[q++] = a; I[q++] = c; I[q++] = b; I[q++] = b; I[q++] = c; I[q++] = d; } const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, buf(P), 3); buf(I, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, n: I.length }; }
+window.XT_inset = () => { const w = worlds[WO.low ? 1 : 0]; return Cfg.skin && w && w.full ? .5 : 0; };
 window.XT_ground = function (lowW, refl) {
   if (!active()) return false; let w = null; if (!refl && Cfg.skin) { w = select(); if (w) drawSkin(w); } if (lowW) return true;
-  const p = XT_terProg(refl), sn = 8, c = S.cam.pos; gl.uniform4f(p.u('uXT'), Math.round(c[0] / sn) * sn, Math.round(c[2] / sn) * sn, 0, w ? .5 : 0);
+  const p = XT_terProg(refl), sn = 8, c = S.cam.pos; gl.uniform4f(p.u('uXT'), Math.round(c[0] / sn) * sn, Math.round(c[2] / sn) * sn, 0, w && w.full ? .5 : 0);   // no step back before the skin is there
   if (refl) { rGrid = rGrid || coarse(192); gl.bindVertexArray(rGrid.v); gl.drawElements(gl.TRIANGLES, rGrid.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(terrainVAO); gl.drawElements(gl.TRIANGLES, terrainCount, gl.UNSIGNED_INT, 0); } stats.draws++; return true;
 };
 let dp = null;
@@ -129,6 +131,6 @@ XX.lateTick.push(function cliffCam() {
   if (!active() || !Cfg.skin) return; const c = S.cam.pos, P = S.player; if (!c || !P || air(c[0], c[1], c[2]) > .22) return;
   const tx = P.x, ty = P.y + 1.4, tz = P.z; for (let k = 1; k <= 12; k++) { const t = k / 12, x = c[0] + (tx - c[0]) * t, y = c[1] + (ty - c[1]) * t, z = c[2] + (tz - c[2]) * t; if (air(x, y, z) > .25) { c[0] = x; c[1] = y; c[2] = z; return; } }
 });
-XX.onReady(() => { if (!active()) return; const t = performance.now(); startWorker(); warm(); const m = performance.now(); makeWorld(0); Cfg.stats.boot = [m - t, performance.now() - m].map(Math.round); }, 'cliff');
+XX.onReady(() => { if (!active()) return; const t = performance.now(); startWorker(); warm(); const m = performance.now(); makeWorld(0); if (worker) { S.cam.pos[0] = S.player.x; S.cam.pos[1] = S.player.y + 3; S.cam.pos[2] = S.player.z; select(); }   /* the worker starts behind the loading screen */ Cfg.stats.boot = [m - t, performance.now() - m].map(Math.round); }, 'cliff');
 Cfg.flush = () => { const w = worlds[WO.low ? 1 : 0]; if (!w) return 0; for (let k = 0; k < 8; k++) { w.list.length = 0; wants.length = 0; frame++; const sp = (TIER[qName] || TIER.high).split; for (let z = 0; z < w.roots; z++) for (let x = 0; x < w.roots; x++) visit(w, 3, x, z, S.cam.pos, sp); const l = wants.filter(c => c.st === 0); if (!l.length) break; for (const c of l) build(w, c); } return w.list.length; };
 Cfg.debug = () => Object.assign({}, Cfg.stats, { list: cur ? cur.wo.list.length : 0, map: cur ? cur.wo.map.size : 0, worker: !!worker });
