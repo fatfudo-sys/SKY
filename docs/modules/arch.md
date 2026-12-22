@@ -39,7 +39,7 @@ that light terrain / steps / walls around each light (quality `med`+).
 ## Detail layer (`XX.arch.sect`)
 
 Files: `41-sect-1-kit.js` (mesh tools, parts, instance lists), `41-sect-2-parts.js` (roof, eaves, 斗拱, beams, columns, doors, stone, lanterns),
-`41-sect-2-places.js` (hall porch, gate lions, burner, bridge trim, treads, swords), `41-sect-3-gl.js` (ornament atlas, shader `xaSect`, buffers, LOD, draw, shadow).
+`41-sect-2-places.js` (hall porch, gate lions, burner, daises, bridge trim, treads, swords), `41-sect-4-craft.js` (plank walls, cabinet, furnace, totem, posts), `41-sect-3-gl.js` (ornament atlas, shader `xaSect`, buffers, LOD, draw, shadow).
 
 Every chunk of `40-arch.js` and of the builders named in `sect.labels` (`route`, `sagaSects`, `towerSpace`, `mijing`, `danfang`) exists twice:
 
@@ -47,7 +47,7 @@ Every chunk of `40-arch.js` and of the builders named in `sect.labels` (`route`,
 |-|-|-|
 | **coarse** (the old mesh, unchanged) | shared buffer; first `nc` indices of the chunk | quality low, reflections, far (> `cfg.near`), far shadow cascade, **hero collision** |
 | **core** | shared buffer; indices `nc … n` | always (surfaces that needed no better version) |
-| **fine** | second buffer `K.fb`, indices `f0 … f0+fn` | med / high, nearer than `cfg.near` (100 m high, 55 m med), dithered over the last 10 m |
+| **fine** | second buffer `K.fb`, cut into 10 m blocks `chunk.fb` with three index lists each (`levels()`) | med / high, nearer than `cfg.near` (100 m high, 55 m med), dithered over the last 10 m |
 | **parts** | instances of 80-odd shared meshes with 1–3 levels of detail | as fine; per grid cell (9 m), roof cells facing away are skipped |
 
 How a builder gets it: while `SX` is on, `box`, `lathe`, `sweep`, `band(BEAM|DOUGONG)`, `roofSkirt`, `xieshan`, `hipRoof`, `column`, `latticeWalls`, `platform`, `balustrade`,
@@ -63,8 +63,12 @@ Chamfers share the two face normals, so the interpolated normal is shorter there
 Material ids of the detail shader (0–16 as before): 20 glazed tile (p1 0 cap, 1 pan, 2 瓦當, 3 滴水, 4 ridge, 5 ridge relief, 6 ornament), 21 carved stone (p1 1 scroll, 2/5 lotus, 3/4 panel, 6 drum, 7 cloud),
 22 painted timber (p1 1/2 beams, 3/4 rafter ends, 6 gable, 7 bracket, 8 board, 9 pole, 10 雀替, 11 column band, 12 coffer), 23 lacquer (p1 1 bare timber, 2 column, 3/4 carved panel), 24 paper (p1 1–3 lattice drawn, +10 open), 25 name board.
 All surfaces read the material library and are lit by `xmCore`; ornament comes from one 2048² canvas atlas on unit 19 (relief cells = height).
-Shadows: cascade 0 draws fine geometry up to `cfg.near`, cascade 1 up to half of it, cascade 2 the coarse version.
-Knobs: `sect.cfg.near`, `.lod` (multiplier on part distances), `.off` (true = coarse everywhere). `sect.stats`: `inst, verts, tris, parts, calls, drawnTris`.
+Shadows: cascade 0 draws fine geometry up to `cfg.near` (block level 1, parts from their second level), cascade 1 up to half of it (level 2), cascade 2 the coarse version.
+
+**Level of detail by size on screen.** `measure()` turns the height of the internal picture (FSR included) into pixels per metre. A block of the fine surface goes to
+version 1 / 2 (vertices merged on a grid of `GRID` = 4.5 / 13 cm; index lists only, no new vertices) once that grid is smaller than `cfg.err` pixels. A part leaves a level when its
+triangles are smaller than `cfg.triPx` px² on average, or at the hand-set distance of the part, whichever comes first. Nothing is allocated per frame except inside `chunk` fields.
+Knobs: `sect.cfg.near`, `.lod` (multiplier on part distances), `.off` (true = coarse everywhere), `.triPx`, `.err` (larger = coarser). `sect.stats`: `inst, verts, tris, parts, calls, drawnTris, shadow0, shadow1, lodMs`.
 
 ## Public API — `XX.arch`
 

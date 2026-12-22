@@ -371,8 +371,8 @@ buffers, shader and level of detail. It must be used while the arch builders run
   nearest bin first, own buffers; dropped 70 m past the range). Range `XX.townKit.cfg.near` 54 m (high), `nearMed` 40 m (med), none at low.
 - **Materials** `K.M.*` map to matlib layers: PLASTER 14 (p1 wall seed: age, streaks, brick patches; p2 wall height × 20; v = metres above the foot;
   the back face is a clean inside wall), TILE 1, CLAY 17, BRICK 18, STONE 2 (p1 block size, p2 1 = canal wall), PAVE 21 (p1 moss, p2 wear; puddles
-  by world noise), WOOD 4, LATTICE 3, ROCK 19, BARK 27, WEAVE 20, CLOTH 8, CERAMIC 23, PAPER 24, IRON 25, LEAF 22, WILLOW 15, PLAQUE 9 (own atlas,
-  48 cells, 36 used). `#define LITE` is the cheap variant without matlib (low tier, auto-quality ≥ 3 and the water reflection).
+  by world noise), WOOD 4, LATTICE 3, ROCK 19, BARK 27, WEAVE 20, CLOTH 8, CERAMIC 23, PAPER 24, IRON 25, LEAF 22, WILLOW 15, TAIJI 29 (floor of the 比武台: uv = metres from the centre,
+  curve, eyes, bronze strips, joints and trigrams are distance functions), PLAQUE 9 (own atlas, 48 cells, 36 used). Lettering for hanging cloth needs `v: true` in its plaque style. `#define LITE` is the cheap variant without matlib (low tier, auto-quality ≥ 3 and the water reflection).
 - **UV rule**: masonry spanning several quads must share one seed and continuous uv (see `strip` in `buildBridge`), else the courses break.
 - `parts`: `limeFace`, `frontWall` (openings with reveals), `coping`, `zuotou`, `window`, `room`, `door`, `couplet`, `jar`, `basket`, `table`,
   `laundry`, `slab`, `weaponRack` … — shared by town and route.

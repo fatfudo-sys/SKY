@@ -1016,8 +1016,8 @@ function buildAltar(s) {
     const tiers = [[6.4, .3], [4.9, .6], [3.5, .9]];
     for (const t of tiers) {
       const p = ngon(20, t[0]);
-      style(C.stoneOld, M.STONE, .03); band(p, t[1] - .5, t[1], 0, 0, { ao0: .8 });
-      style([.6, .63, .6], M.STONE, .02, 3); polyTop(p, t[1]);
+      detail(() => { style(C.stoneOld, M.STONE, .03); band(p, t[1] - .5, t[1], 0, 0, { ao0: .8 });
+      style([.6, .63, .6], M.STONE, .02, 3); polyTop(p, t[1]); }, D => D.dais(p, t[1] - .5, t[1], { base: t[1] - .3, kerb: .5 }));
       gCirc(0, 0, t[0] * Math.cos(PI / 20), t[1]);
     }
     // glowing array ring on the top tier
@@ -1060,8 +1060,8 @@ function buildBurner(x, z, s) {
   const gy = H(x, z); s = s || 1;
   sub(x, gy, z, 0, () => {
     const p8 = ngon(8, 2.3);
-    style(C.stone, M.STONE, .03); band(p8, -.6, .32, 0, 0, { ao0: .8 }); style(C.step, M.STONE, .02, 3); polyTop(p8, .32);
-    const p8b = ngon(8, 1.5); style(C.white, M.STONE, .03); band(p8b, .32, .64, 0, 0); style(C.step, M.STONE, .02, 3); polyTop(p8b, .64);
+    const p8b = ngon(8, 1.5); detail(() => { style(C.stone, M.STONE, .03); band(p8, -.6, .32, 0, 0, { ao0: .8 }); style(C.step, M.STONE, .02, 3); polyTop(p8, .32);
+    style(C.white, M.STONE, .03); band(p8b, .32, .64, 0, 0); style(C.step, M.STONE, .02, 3); polyTop(p8b, .64); }, D => { D.dais(p8, -.6, .32); D.dais(p8b, .30, .64, { base: .32, carve: 1, kerb: .34 }); });
     gCirc(0, 0, 2.1, .32); gCirc(0, 0, 1.38, .64);
     detail(() => { style(C.bronze, M.GOLD, .04, 1);
     for (let k = 0; k < 3; k++) { const a = k * TAU / 3 + .5; lathe(Math.sin(a) * .7, .64, Math.cos(a) * .7, [[.16, 0], [.2, .12], [.14, .5], [.22, .8]], 6); }
@@ -1766,10 +1766,11 @@ void main(){ int m=int(vM.x+.5);
   if(m==15){ float v=vUV.y/.085, q=fract(v), sd=mod(floor(v),2.)*2.-1.; if(abs(vUV.x-.5-sd*(.1+.26*q))>.15*sin(q*3.1416)*(1.-.3*q)&&abs(vUV.x-.5)>.035)discard; }   // willow leaves
   o=vec4(1.); }`;
 let shProg = null;
+const shList = [];   // [XX sect] reused every cascade
 function archShadow(c) {
   if (!A.ready || !A.cfg.enabled || !prog) return;
   if (!shProg) shProg = program(VS, SFS, 'xaShadow');
-  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false; const sect = A.sect && A.sect.on(qTier()) ? A.sect : null, sl = [];
+  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false; const sect = A.sect && A.sect.on(qTier()) ? A.sect : null, sl = shList; sl.length = 0;
   for (let i = 0; i < A.chunks.length; i++) {
     const k = A.chunks[i]; if (k.hidden || k.noShadow || k.r < minR || !c.vis(k.x, k.y, k.z, k.r)) continue;
     const d = hyp(k.x - cam[0], k.z - cam[2]) - k.r; if (d > (k.farLow && lowQ ? k.farLow : k.far) * dd) continue;

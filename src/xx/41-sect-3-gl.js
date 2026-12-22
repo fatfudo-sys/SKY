@@ -98,7 +98,7 @@ void main(){
   float side=abs(N.x)>abs(N.z)?vW.z:vW.x, drip=smoothstep(.46,.86,vnoise(vec2(side*4.3,vW.y*.37))*.6+vnoise(vec2(side*11.,vW.y*.6+9.))*.4)*(1.-up);
   XMat k; k.alb=c; k.n=N; k.rough=.8; k.ao=1.; k.h=.5; vec3 alb=c,glow=vec3(0.),tr=vec3(0.); float metal=0.,ro=1.; int L=-1; bool red=c.r>c.g*1.7;
   // ---- colours of the coarse version: the vivid palette of 40-arch.js becomes the aged one used by the parts
-  if(m<20&&(m==4||m==3||m==12||(m==0&&red))&&red){ c=vec3(.355,.135,.105)*clamp(dot(c,vec3(.3,.6,.1))/.235,.55,1.15); }
+  if(m<20&&(m==4||m==3||m==12||(m==0&&red))&&red){ c=vec3(.325,.136,.110)*clamp(dot(c,vec3(.3,.6,.1))/.235,.55,1.15); }
   if(m==1){ float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,.62)*.78; }
   if((m==4||m==23)&&!red){ float l=dot(c,vec3(.3,.6,.1)); c=mix(c,mix(vec3(l),c,.62)*.74,smoothstep(.24,.36,l)); }
   if(vW.z>-195.){ float l=dot(c,vec3(.3,.6,.1)); if((m==20||m==1)&&!back&&xaCmfTile.w>0.)c=mix(c,xaCmfTile.rgb*l*2.4,xaCmfTile.w); else if((m==23||m==4)&&red&&xaCmfVerm.w>0.)c=mix(c,xaCmfVerm.rgb*l*3.2,xaCmfVerm.w); }
@@ -150,8 +150,12 @@ void main(){
     else{ k=xmTri(METAL_GOLD,vW,N,0.,d); alb=mix(k.alb,xmTint(k,METAL_GOLD,c),.6); float ta=smoothstep(.50,.85,n2*.5+n1*.3+(1.-ao)*.5); alb=mix(alb,vec3(.30,.17,.09),ta*.55); metal=xmMetal(METAL_GOLD,k)*(1.-ta*.7); ro=1.25+ta*.6; }
   }else if(m==8){                                                                                     // ---- cloth
     if(p2>9.5&&p2<249.){ float idx=p2-10.; vec2 uv=vec2(vUV.y,vUV.x),s=vec2(.25,1./12.); c=textureGrad(xaTex,vec2((mod(idx,4.)+uv.x)/4.,(floor(idx/4.)+1.-uv.y)/12.),gX.yx*s,gY.yx*s).rgb; c*=c; }
-    else if(p2<2.5){ float bd=max(max(step(vUV.x,.09),step(.91,vUV.x)),max(step(vUV.y,.03),step(.955,vUV.y))); vec3 g=vec3(.60,.44,.19); c=mix(c,vec3(dot(c,vec3(.333))),.25)*.82; vec3 bo=c; c=mix(c,g,bd); vec2 e=vec2(vUV.x-.5,(vUV.y-.3)*3.8); float r=length(e),a=atan(e.y,e.x),aa=px*1.5; float ring=smoothstep(.37,.37-aa-.01,r)*smoothstep(.31,.31+aa+.01,r)+smoothstep(.27,.26,r)*smoothstep(-.1,.25,sin(a*5.+r*22.))*smoothstep(.06,.1,r)+smoothstep(.06,.05,r); float st=step(abs(vUV.x-.5),.030)*step(.52,vUV.y)*step(vUV.y,.88)*step(.25,fract(vUV.y*14.)); c=mix(c,g*1.1,clamp(max(ring,st),0.,1.)*(1.-bd)*.85); if(vUV.y>.97&&fract(vUV.x*5.)>.5)discard; c*=1.-.18*smoothstep(.6,1.,vUV.y); }
-    k=xmTri(CLOTH,vW,N,0.,d); alb=xmTint(k,CLOTH,c); tr=alb*.5; k.rough=.9; ao=max(ao,.8);
+    else if(p2<2.5){ float bd=max(max(step(vUV.x,.09),step(.91,vUV.x)),max(step(vUV.y,.03),step(.955,vUV.y))); vec3 g=vec3(.60,.44,.19); c=mix(c,vec3(dot(c,vec3(.333))),.25)*.82; vec3 bo=c; c=mix(c,g,bd); vec2 e=vec2(vUV.x-.5,(vUV.y-.3)*3.8); float r=length(e),a=atan(e.y,e.x),aa=px*1.5; float ring=smoothstep(.37,.37-aa-.01,r)*smoothstep(.31,.31+aa+.01,r)+smoothstep(.27,.26,r)*smoothstep(-.1,.25,sin(a*5.+r*22.))*smoothstep(.06,.1,r)+smoothstep(.06,.05,r); float st=step(abs(vUV.x-.5),.030)*step(.52,vUV.y)*step(vUV.y,.88)*step(.25,fract(vUV.y*14.)); c=mix(c,g*1.1,clamp(max(ring,st),0.,1.)*(1.-bd)*.85); if(vUV.y>.97&&fract(vUV.x*5.)>.5)discard; c*=1.-.18*smoothstep(.6,1.,vUV.y); float th=clamp(max(max(ring,st),bd),0.,1.),fw=1.-smoothstep(.0012,.004,length(dx)+length(dy)); N=xmBump(N,T*sin((vUV.x*.9+vUV.y*3.4)*1100.)*.22*th*fw); }      // satin stitch
+    if(p2<249.){                                                                                       // the wind of the vertex shader bends the light as well; soft pleats fall from the rod
+      float ph=uTime*1.7+vW.x*.6+vW.z*.6+vW.y*1.1,sw=(cos(ph)*.16+cos(ph*2.3+1.)*.138)*p1/255.; vec3 g=vec3(.6,1.1,.6)*sw; N=normalize(N-(g-N*dot(g,N)));
+      float pf=vUV.x*17.+sin(vUV.y*4.1+vC.g*40.)*1.1+sin(uTime*.9+vUV.y*3.)*.35*vUV.y,am=.16+.20*vUV.y; N=xmBump(N,T*(cos(pf)+.45*cos(pf*2.3+1.7))*am); ao*=.90+.10*sin(pf);
+      vec2 tw=vUV*vec2(.95,3.4)*620.; float wf=1.-smoothstep(.0012,.0035,length(dx)+length(dy)); c*=1.+.16*wf*sin(tw.x)*sin(tw.y); c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.16); }
+    k=xmTri(CLOTH,vW,N,0.,d); alb=xmTint(k,CLOTH,c); tr=alb*.38; k.rough=.9; ao=max(ao,.72);
   }else if(m==9||m==25){                                                                              // ---- name boards
     if(m==9){ float idx=p1; vec2 uv=p2>.5?vec2(1.-vUV.y,vUV.x):vUV; c=textureLod(xaTex,vec2((mod(idx,4.)+uv.x)/4.,(floor(idx/4.)+1.-uv.y)/12.),1.5).rgb; c*=c; alb=c; }
     else{ vec4 q=vec4(mod(p1,4.)*.25,.5+floor(p1/4.)*uXsP.y,uXsP); c=orn(q,vUV,vec2(1.)); vec3 r=orn(q,vUV+vec2(.004,.008),vec2(1.)); float g=smoothstep(.22,.42,c.r),g2=smoothstep(.22,.42,r.r); N=xmBump(N,(T+B)*(g2-g)*-.7); k=xmTri(LACQUER,vW,N,0.,d); alb=mix(c*(.8+.4*n2),c*(.85+.3*n1),g); metal=g*.75*(1.-.5*smoothstep(.5,.8,n2)); k.rough=mix(.42,.40,g); }
@@ -166,7 +170,7 @@ void main(){
   float sh=treeSh(vW,Ng); ao=clamp(ao*k.ao,0.,1.); vec3 nn=m==22||m==23||m==4?k.n:(m==21||m==20||m==1||m==2||m==14||m==0||m==7||m==24||m==8)?k.n:N;
   vec3 col=xmCore(alb,nn,V,vW,clamp(k.rough*ro,.06,1.),metal,ao,sh,tr);
   { vec3 a=alb*alb; float dn=clamp(.62-.5*nn.y,0.,1.); vec3 bo=uSunC*uSunC*max(uL.y,.0)*vec3(.115,.102,.080)*dn*(1.-.75*max(dot(Ng,uL),0.)*sh)*(.35+.65*ao);                    // sunlit paving lights the timber under the eaves
-    vec3 lp=vec3(1.,.50,.20)*xaLamp.x*(uXs.y>-1.?.050:0.)*(.35+.65*ao)*smoothstep(9.,1.,hb>50.?4.:hb); col=sqrt(col*col+a*(1.-metal)*(bo+lp)); }
+    vec3 lp=vec3(1.,.50,.20)*xaLamp.x*(uXs.y>-1.?.090:0.)*(.35+.65*ao)*smoothstep(9.,1.,hb>50.?4.:hb); col=sqrt(col*col+a*(1.-metal)*(bo+lp)); }
   col+=glow*xaLamp.z; o=vec4(fog(col,vW),1.);
 }`;
 
@@ -175,9 +179,48 @@ let prog = null, shProg = null, atlas = null, vaoC = null, vaoF = null, vaoI = n
 const loc = (l, n, t, norm, s, o, div) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, norm, s, o); if (div) gl.vertexAttribDivisor(l, div); };
 function meshAttr() { loc(0, 3, gl.FLOAT, false, VSZ, 0); loc(1, 2, gl.FLOAT, false, VSZ, 12); loc(2, 4, gl.BYTE, true, VSZ, 20); loc(3, 4, gl.UNSIGNED_BYTE, true, VSZ, 24); loc(4, 4, gl.UNSIGNED_BYTE, true, VSZ, 28); }
 function identity() { gl.vertexAttrib4f(5, 1, 0, 0, 0); gl.vertexAttrib4f(6, 0, 1, 0, 0); gl.vertexAttrib4f(7, 0, 0, 1, 0); gl.vertexAttrib4f(8, 1, 1, 1, 1); }
+// The fine surfaces of a chunk are cut into blocks of BLK metres. Every block has three versions over the same vertices: 0 as built, 1 and 2 with
+// the vertices merged on a grid of GRID[l] metres (chamfers, mouldings, tread wear go), so a building drops detail by its size on screen, part by part.
+const BLK = 10, GRID = [0, .045, .13]; D.GRID = GRID;
+function levels(FB) {
+  const t0 = performance.now(), F = FB.F, I8 = FB.I8, B = FB.B, src = FB.IX, out = new Uint32Array(FB.ni * 2 + 64), pr = []; let w = 0;
+  for (const p of D.partList) for (const l of p.L) { pr.push([l[0], l[0] + l[1]]); out.set(src.subarray(l[0], l[0] + l[1]), w); l[0] = w; w += l[1]; } pr.sort((a, b) => a[0] - b[0]);
+  const rep = new Int32Array(FB.nv), cel = new Float64Array(FB.nv);
+  let H2 = new Float64Array(1 << 17), V2 = new Int32Array(1 << 17);
+  for (const g of D.groups) {
+    const c = g.chunk, run = []; c.fb = []; let q = c.f0; const e = c.f0 + c.fn; for (const r of pr) if (r[0] >= q && r[0] < e) { if (r[0] > q) run.push([q, r[0]]); q = r[1]; } if (q < e) run.push([q, e]);      // part meshes were built inside the chunk that asked for them first
+    let N = 0; for (const r of run) N += r[1] - r[0]; if (!N) continue; const ix = new Uint32Array(N); { let o = 0; for (const r of run) { ix.set(src.subarray(r[0], r[1]), o); o += r[1] - r[0]; } }
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, v0 = 1e9, v1 = 0; for (let i = 0; i < N; i++) { const v = ix[i], o = v * 8; if (F[o] < x0) x0 = F[o]; if (F[o + 1] < y0) y0 = F[o + 1]; if (F[o + 2] < z0) z0 = F[o + 2]; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    let x1 = -1e9, y1 = -1e9; for (let i = 0; i < N; i++) { const o = ix[i] * 8; if (F[o] > x1) x1 = F[o]; if (F[o + 1] > y1) y1 = F[o + 1]; }
+    const T = N / 3, key = new Int32Array(T), nx = Math.floor((x1 - x0) / BLK) + 1, ny = Math.floor((y1 - y0) / BLK) + 1, map = new Map(), bl = [], num = []; let lk = -1, lj = 0;
+    const iB = 1 / BLK, nxy = nx * ny; for (let t = 0, i = 0; t < T; t++, i += 3) {
+      const a = ix[i] * 8, b = ix[i + 1] * 8, d = ix[i + 2] * 8, k = (((F[a] + F[b] + F[d]) / 3 - x0) * iB | 0) + (((F[a + 1] + F[b + 1] + F[d + 1]) / 3 - y0) * iB | 0) * nx + (((F[a + 2] + F[b + 2] + F[d + 2]) / 3 - z0) * iB | 0) * nxy;
+      let j = k === lk ? lj : map.get(k); if (j === undefined) { j = bl.length; map.set(k, j); bl.push({ k, n: 0, i: [0, 0, 0], c: [0, 0, 0], b: null }); num.push(0); } lk = k; lj = j; key[t] = j; num[j]++;
+    }
+    const ord = bl.map((_, i) => i).sort((i, j) => bl[i].k - bl[j].k), at = new Int32Array(bl.length + 1), pos = new Int32Array(bl.length); { let o = 0; for (const j of ord) { pos[j] = at[j] = o; o += bl[j].n = num[j]; } } const srt = new Int32Array(T); for (let t = 0; t < T; t++) srt[pos[key[t]]++] = t;
+    for (const j of ord) { let a0 = 1e9, a1 = 1e9, a2 = 1e9, b0 = -1e9, b1 = -1e9, b2 = -1e9; for (let n = at[j], e = n + bl[j].n; n < e; n++) for (let i = srt[n] * 3, h = i + 3; i < h; i++) { const o = ix[i] * 8, x = F[o], y = F[o + 1], z = F[o + 2]; if (x < a0) a0 = x; if (x > b0) b0 = x; if (y < a1) a1 = y; if (y > b1) b1 = y; if (z < a2) a2 = z; if (z > b2) b2 = z; } bl[j].b = [a0, a1, a2, b0, b1, b2]; }
+    let cap = 1 << 10; while (cap < Math.min(v1 - v0, N) * 1.6) cap *= 2; if (H2.length < cap) { H2 = new Float64Array(cap); V2 = new Int32Array(cap); } const cm = cap - 1;
+    for (let l = 0; l < 3; l++) {
+      const gs = GRID[l] ? 1 / GRID[l] : 0; if (l) { H2.fill(-1, 0, cap); rep.fill(-1, v0, v1 + 1); }
+      for (const j of ord) {
+        const bk = bl[j]; bk.i[l] = w; if (l && bk.n < 24) { bk.i[l] = bk.i[0]; bk.c[l] = bk.c[0]; continue; }
+        for (let n = at[j]; n < at[j] + bk.n; n++) {
+          const t = srt[n] * 3; let a = ix[t], b = ix[t + 1], d = ix[t + 2]; if (l) {
+            for (let m = 0; m < 3; m++) { const v = ix[t + m]; if (rep[v] >= 0) continue; const o = v * 8, y = v * VSZ + 20, qx = (F[o] - x0) * gs + 1.5 | 0, qy = (F[o + 1] - y0) * gs + 1.5 | 0, qz = (F[o + 2] - z0) * gs + 1.5 | 0, P = (qx * 4096 + qy) * 4096 + qz, nb = ((I8[y] + 128) / 86 | 0) * 9 + ((I8[y + 1] + 128) / 86 | 0) * 3 + ((I8[y + 2] + 128) / 86 | 0), Kk = P * 65536 + (nb * 64 + (B[y + 8] & 63)) * 16 + (B[y + 9] & 15);
+              cel[v] = P; let h = Math.imul((qx * 73856093 ^ qy * 19349663 ^ qz * 83492791) + nb * 7919 + B[y + 8] * 104729, 0x85EBCA6B) >>> 9 & cm; while (H2[h] !== -1 && H2[h] !== Kk) h = h + 1 & cm; if (H2[h] === -1) { H2[h] = Kk; V2[h] = v; } rep[v] = V2[h]; }
+            if (cel[a] === cel[b] || cel[b] === cel[d] || cel[a] === cel[d]) continue; a = rep[a]; b = rep[b]; d = rep[d];
+          }
+          out[w++] = a; out[w++] = b; out[w++] = d;
+        } bk.c[l] = w - bk.i[l];
+      }
+    }
+    for (const j of ord) { const k = bl[j], b = k.b; c.fb.push({ x: (b[0] + b[3]) / 2, y: (b[1] + b[4]) / 2, z: (b[2] + b[5]) / 2, r: hyp(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, i: k.i, c: k.c }); }
+  }
+  FB.IX = out; FB.ni = w; D.stats.lodMs = Math.round(performance.now() - t0);
+}
 // after buildAll(): order the instances by part and grid cell, keep compact CPU copies until the GPU needs them
 D.pack = function () {
-  const FB = K.fb; if (!FB.AB) return; let total = 0; const S = D.stats, one = 1 / D.cfg.cell; for (const g of D.groups) for (const n in g.inst) total += g.inst[n].length / 13;
+  const FB = K.fb; if (!FB.AB) return; levels(FB); let total = 0; const S = D.stats, one = 1 / D.cfg.cell; for (const g of D.groups) for (const n in g.inst) total += g.inst[n].length / 13;
   const f = new Float32Array(total * 13), u = new Uint32Array(f.buffer); let w = 0;
   for (const g of D.groups) {
     for (const n in g.inst) {
@@ -186,9 +229,9 @@ D.pack = function () {
       id.sort((i, j) => key[i] - key[j]); const cells = []; let c = null, last = -1;
       for (const i of id) { const o = i * 13, q = w * 13; if (key[i] !== last) { c = { i0: w, n: 0, b: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], ux: 0, uy: 0, uz: 0, s: 0 }; cells.push(c); last = key[i]; } for (let j = 0; j < 12; j++) f[q + j] = a[o + j]; u[q + 12] = a[o + 12]; w++; c.n++; c.s = Math.max(c.s, hyp(a[o], a[o + 4], a[o + 8]), hyp(a[o + 1], a[o + 5], a[o + 9]), hyp(a[o + 2], a[o + 6], a[o + 10])); c.ux += a[o + 1]; c.uy += a[o + 5]; c.uz += a[o + 9]; for (let j = 0; j < 3; j++) { const v = a[o + 3 + j * 4]; if (v < c.b[j]) c.b[j] = v; if (v > c.b[j + 3]) c.b[j + 3] = v; } }
       for (const c of cells) { const b = c.b, l = hyp(c.ux, c.uy, c.uz) || 1; c.x = (b[0] + b[3]) / 2; c.y = (b[1] + b[4]) / 2; c.z = (b[2] + b[5]) / 2; c.r = hyp(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + p.r * c.s; c.ux /= l; c.uy /= l; c.uz /= l; delete c.b; c.flat = p.name === 'tile'; }
-      g.seg.push({ p, cells });
+      { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let sm = 0; for (const c of cells) { b[0] = Math.min(b[0], c.x - c.r); b[1] = Math.min(b[1], c.y - c.r); b[2] = Math.min(b[2], c.z - c.r); b[3] = Math.max(b[3], c.x + c.r); b[4] = Math.max(b[4], c.y + c.r); b[5] = Math.max(b[5], c.z + c.r); sm = Math.max(sm, c.s); } g.seg.push({ p, cells, x: (b[0] + b[3]) / 2, y: (b[1] + b[4]) / 2, z: (b[2] + b[5]) / 2, r: hyp(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, s: sm }); }
     }
-    g.inst = null; const c = g.chunk; g.any = c.fn > 0 || g.seg.length > 0;
+    g.inst = null; const c = g.chunk; g.any = c.fb.length > 0 || g.seg.length > 0;
     // the chunk's sphere must hold its parts too (roof tiles, ridge ornaments)
   }
   H = { v: new Uint8Array(FB.AB.slice(0, FB.nv * VSZ)), i: FB.IX.slice(0, FB.ni), inst: f }; S.inst = total; S.verts = FB.nv; S.tris = FB.ni / 3; S.parts = D.partList.length; FB.AB = FB.F = FB.B = FB.I8 = FB.IX = null;
@@ -203,39 +246,60 @@ function instPtr(i) { const o = i * STR; loc(5, 4, gl.FLOAT, false, STR, o); loc
 D.on = tier => { if (tier < 1 || failed || D.cfg.off || !D.gl) return false; if (!prog) { if (!H || !window.XM_GLSL) return false; try { upload(); } catch (e) { failed = true; XX.logErr('arch:sect', e); return false; } } return true; };
 
 // ================================================================ draw ============================================================================
-const nearOf = tier => D.cfg.near * (tier > 1 ? 1 : .55);
-const dist = (c, cam) => Math.max(hyp(c.x - cam[0], c.y - cam[1], c.z - cam[2]) - c.r, 0);
-// runs of neighbouring cells with the same LOD become one instanced call
-function drawInst(g, cam, tier, vis, sh) {
-  gl.bindBuffer(gl.ARRAY_BUFFER, instB);   const k = D.cfg.lod * (tier > 1 ? 1 : .62); let dr = 0, tr = 0;
-  for (const s of g.seg) {
-    const p = s.p, n = p.L.length; if (sh && !p.sh) continue; let a = -1, m = 0, lv = -1; const flush = () => { if (lv >= 0 && m) { const l = p.L[lv]; instPtr(a); gl.drawElementsInstanced(gl.TRIANGLES, l[1], gl.UNSIGNED_INT, l[0] * 4, m); dr++; tr += l[1] / 3 * m; } lv = -1; m = 0; };
-    for (const c of s.cells) {
-      const dc = Math.max(hyp(c.x - cam[0], c.y - cam[1], c.z - cam[2]) - c.r * .8, 0) / (k * Math.max(1, Math.min(c.s, 1.6))); let q = 0; while (q < n && dc > p.d[q]) q++; if (q >= p.d.length || (q >= n && dc > p.d[p.d.length - 1])) q = -1; else if (q >= n) q = n - 1; if (sh && q >= 0) q = Math.min(n - 1, Math.max(q, sh));
-      if (q >= 0 && (!vis(c.x, c.y, c.z, c.r) || (c.flat && !sh && (cam[0] - c.x) * c.ux + (cam[1] - c.y) * c.uy + (cam[2] - c.z) * c.uz < -c.r * .75))) q = -1;
-      if (q !== lv || (m && a + m !== c.i0)) { flush(); a = c.i0; lv = q; } if (q >= 0) m += c.n;
-    } flush();
-  } D.stats.calls = (D.stats.calls || 0) + dr; D.stats.drawnTris = (D.stats.drawnTris || 0) + tr;
+// Everything here chooses by size on screen: FPX = pixels per metre at 1 m in the picture that is really drawn (FSR: the internal one).
+let FPX = 700, TIER = 2; const PLN = new Float64Array(24);
+const nearOf = tier => Math.min(D.cfg.near, Math.max(FPX * .10, 55)) * (tier > 1 ? 1 : .55);
+const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z), dist = (c, cam) => Math.max(len3(c.x - cam[0], c.y - cam[1], c.z - cam[2]) - c.r, 0);
+function measure(tier) {   // once per frame and tier: switch distances per part, for scale 1
+  let h = 900; try { h = rndH(); } catch (e) { h = canvas.height; } FPX = h * .902; TIER = tier; const k = D.cfg.lod * (tier > 1 ? 1 : .62), f = FPX * k * Math.sqrt(.5 / D.cfg.triPx);
+  for (const p of D.partList) { const n = p.L.length, q = p.q || (p.q = new Float64Array(n + 1)); for (let i = 0; i < n; i++) q[i] = p.L[i][2] * f; q[n] = 0; }
+  D.kd = k;
 }
-const batch = [];
+function planesOf() { for (let k = 0; k < 24; k += 4) { const l = 1 / (len3(planes[k], planes[k + 1], planes[k + 2]) || 1); PLN[k] = planes[k] * l; PLN[k + 1] = planes[k + 1] * l; PLN[k + 2] = planes[k + 2] * l; PLN[k + 3] = planes[k + 3] * l; } }
+function side(x, y, z, r) { let q = 1; for (let k = 0; k < 24; k += 4) { const d = PLN[k] * x + PLN[k + 1] * y + PLN[k + 2] * z + PLN[k + 3]; if (d < -r) return -1; if (d < r) q = 0; } return q; }      // −1 outside, 0 on the edge, 1 inside
+// level of a part at distance d (already free of the cell's radius); −1 = not drawn
+function levelOf(p, d, s) { const n = p.L.length, D0 = p.d, dk = d / (D.kd * (s < 1 ? 1 : s > 1.6 ? 1.6 : s)); if (dk > D0[D0.length - 1]) return -1; let q = 0; while (q < n - 1 && (dk > D0[q] || d > p.q[q] * s)) q++; return q; }
+// runs of neighbouring cells with the same level become one instanced call; hidden cells in between go along while they are cheaper than a call
+function drawInst(g, cam, sh) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, instB); const cx = cam[0], cy = cam[1], cz = cam[2], lo = sh ? sh.i + 1 : 0, vk = D.kd;
+  for (let j = 0; j < g.seg.length; j++) {
+    const S = g.seg[j], p = S.p; if (sh && !p.sh) continue; const far = p.d[p.d.length - 1] * vk * (S.s > 1.6 ? 1.6 : S.s < 1 ? 1 : S.s); if (len3(S.x - cx, S.y - cy, S.z - cz) - S.r > far) continue;
+    let all = 0; if (sh) { if (!sh.vis(S.x, S.y, S.z, S.r)) continue; } else { all = side(S.x, S.y, S.z, S.r); if (all < 0) continue; }
+    const C = S.cells, n = p.L.length; let a = 0, e = 0, lv = -1;
+    for (let i = 0; i < C.length; i++) {
+      const c = C[i], ax = cx - c.x, ay = cy - c.y, az = cz - c.z, d = len3(ax, ay, az) - c.r * .8; let q = levelOf(p, d > 0 ? d : 0, c.s); if (q < 0) continue; if (sh) { if (q < lo) q = lo < n ? lo : n - 1; if (!sh.vis(c.x, c.y, c.z, c.r)) continue; }
+      else if ((c.flat && ax * c.ux + ay * c.uy + az * c.uz < -c.r * .75) || (!all && side(c.x, c.y, c.z, c.r) < 0)) continue;
+      if (q === lv && (c.i0 - e) * p.L[q][1] <= 1800) { e = c.i0 + c.n; continue; } if (lv >= 0) emit(p.L[lv], a, e - a); a = c.i0; e = a + c.n; lv = q;
+    } if (lv >= 0) emit(p.L[lv], a, e - a);
+  }
+}
+let dr = 0, tr = 0; function emit(l, a, m) { instPtr(a); gl.drawElementsInstanced(gl.TRIANGLES, l[1], gl.UNSIGNED_INT, l[0] * 4, m); dr++; tr += l[1] / 3 * m; }
+// fine surfaces: a block may lose GRID[l] metres of shape once that is less than cfg.err pixels
+let bA = 0, bE = 0; const putB = () => { if (bE > bA) { gl.drawElements(gl.TRIANGLES, bE - bA, gl.UNSIGNED_INT, bA * 4); dr++; tr += (bE - bA) / 3; } bA = bE = 0; };
+function drawFine(c, cam, sh) {
+  const k = FPX * D.kd / D.cfg.err, d1 = GRID[1] * k, d2 = GRID[2] * k, lo = sh ? sh.i + 1 : 0; bA = bE = 0;
+  for (let l = 0; l < 3; l++) for (let i = 0; i < c.fb.length; i++) { const b = c.fb[i], d = len3(b.x - cam[0], b.y - cam[1], b.z - cam[2]) - b.r; let q = d > d2 ? 2 : d > d1 ? 1 : 0; if (q < lo) q = lo; if (q !== l || !b.c[q] || (sh ? !sh.vis(b.x, b.y, b.z, b.r) : side(b.x, b.y, b.z, b.r) < 0)) continue; if (bE && b.i[q] >= bE && b.i[q] - bE <= 1800) bE = b.i[q] + b.c[q]; else { putB(); bA = b.i[q]; bE = bA + b.c[q]; } } putB();
+}
+const batch = []; const byDist = (a, b) => a.dd - b.dd;
 D.begin = () => { batch.length = 0; };
 D.add = c => { batch.push(c); };                          // visible sect chunks of this frame (40-arch.js archDraw)
+function range(a, n) { if (n > 0) { gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, a * 4); dr++; tr += n / 3; } }
 D.flush = function (cam, tier, lamp, tex) {
-  if (!batch.length) return; D.stats.calls = 0; D.stats.drawnTris = 0; const near = nearOf(tier), U = n => prog.u(n), vis = (x, y, z, r) => XX.sphereVisible(x, y, z, r);
-  gl.useProgram(prog); setCommon(prog); gl.uniform4f(U('xaLamp'), lamp, 1, A.cfg.lampGain, 0); gl.uniform2f(U('uXsP'), D.plqRows[0], D.plqRows[1]); D.cmf(prog); if (tex) { XX.bindTex(tex, 7); gl.uniform1i(U('xaTex'), 7); } gl.activeTexture(gl.TEXTURE19); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.uniform1i(U('uXsO'), 19); gl.activeTexture(gl.TEXTURE0); identity();
-  const us = U('uXs'); for (const c of batch) { const f = c.g && c.g.any ? Math.min(1, Math.max(0, (dist(c, cam) - near + 10) / 10)) : 1; c.f = f; } batch.sort((a, b) => dist(a, cam) - dist(b, cam));
-  gl.bindVertexArray(vaoF); for (const c of batch) if (c.f < 1 && c.fn) { gl.uniform2f(us, c.f, 1); gl.drawElements(gl.TRIANGLES, c.fn, gl.UNSIGNED_INT, c.f0 * 4); D.stats.drawnTris += c.fn / 3; }
-  gl.bindVertexArray(vaoI); for (const c of batch) if (c.f < 1) { gl.uniform2f(us, c.f, 1); drawInst(c.g, cam, tier, vis, 0); }
+  if (!batch.length) return; measure(tier); planesOf(); dr = tr = 0; const near = nearOf(tier), p = prog;
+  gl.useProgram(p); setCommon(p); gl.uniform4f(p.u('xaLamp'), lamp, 1, A.cfg.lampGain, 0); gl.uniform2f(p.u('uXsP'), D.plqRows[0], D.plqRows[1]); D.cmf(p); if (tex) { XX.bindTex(tex, 7); gl.uniform1i(p.u('xaTex'), 7); } gl.activeTexture(gl.TEXTURE19); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.uniform1i(p.u('uXsO'), 19); gl.activeTexture(gl.TEXTURE0); identity();
+  const us = p.u('uXs'); for (const c of batch) { c.dd = dist(c, cam); c.f = c.g && c.g.any ? Math.min(1, Math.max(0, (c.dd - near + 10) / 10)) : 1; c.dt = 0; } batch.sort(byDist);
+  gl.bindVertexArray(vaoF); for (const c of batch) if (c.f < 1 && c.fb.length) { const t = tr; gl.uniform2f(us, c.f, 1); drawFine(c, cam, null); c.dt += tr - t; }
+  gl.bindVertexArray(vaoI); for (const c of batch) if (c.f < 1) { const t = tr; gl.uniform2f(us, c.f, 1); drawInst(c.g, cam, null); c.dt += tr - t; }
   gl.bindVertexArray(vaoC); identity(); for (const c of batch) {
-    if (c.f >= 1) { gl.uniform2f(us, 0, 0); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, c.i0 * 4); D.stats.drawnTris += c.n / 3; continue; }
-    if (c.n > c.nc) { gl.uniform2f(us, 0, 0); gl.drawElements(gl.TRIANGLES, c.n - c.nc, gl.UNSIGNED_INT, (c.i0 + c.nc) * 4); D.stats.drawnTris += (c.n - c.nc) / 3; } if (c.f > 0 && c.nc) { gl.uniform2f(us, c.f, 0); gl.drawElements(gl.TRIANGLES, c.nc, gl.UNSIGNED_INT, c.i0 * 4); D.stats.drawnTris += c.nc / 3; }
+    const t = tr; if (c.f >= 1) { gl.uniform2f(us, 0, 0); range(c.i0, c.n); } else { if (c.n > c.nc) { gl.uniform2f(us, 0, 0); range(c.i0 + c.nc, c.n - c.nc); } if (c.f > 0 && c.nc) { gl.uniform2f(us, c.f, 0); range(c.i0, c.nc); } } c.dt += tr - t;
   }
-  gl.bindVertexArray(null);
+  gl.bindVertexArray(null); D.stats.calls = dr; D.stats.drawnTris = tr;
 };
-// shadow pass: near and middle cascades take the geometry the main pass shows (a coarse caster would put the finer surface inside it in shade)
+// shadow pass: near and middle cascades take a lighter version of the geometry the main pass shows (a coarse caster would put the finer surface inside it in shade)
 D.shadow = function (list, s, cam, tier) {
-  if (!list.length) return; const near = nearOf(tier) - 5; gl.useProgram(shProg); setCommon(shProg); identity(); const vis = (x, y, z, r) => s.vis(x, y, z, r), fine = c => s.i < 2 && c.g && c.g.any && dist(c, cam) < (s.i ? near * .5 : near);
-  gl.bindVertexArray(vaoC); for (const c of list) { const f = fine(c), a = f ? c.nc : 0; if (c.n > a) gl.drawElements(gl.TRIANGLES, c.n - a, gl.UNSIGNED_INT, (c.i0 + a) * 4); }
-  gl.bindVertexArray(vaoF); for (const c of list) if (fine(c) && c.fn) gl.drawElements(gl.TRIANGLES, c.fn, gl.UNSIGNED_INT, c.f0 * 4);
-  const a = D.stats.calls, b = D.stats.drawnTris; gl.bindVertexArray(vaoI); for (const c of list) if (fine(c)) drawInst(c.g, cam, tier, vis, 1 + s.i); gl.bindVertexArray(null); D.stats.calls = a; D.stats.drawnTris = b;
+  if (!list.length) return; measure(tier); dr = tr = 0; const near = nearOf(tier) - 5, nr = s.i ? near * .5 : near; gl.useProgram(shProg); setCommon(shProg); identity();
+  for (const c of list) c.sf = s.i < 2 && c.g && c.g.any && dist(c, cam) < nr;
+  gl.bindVertexArray(vaoC); for (const c of list) { const a = c.sf ? c.nc : 0; range(c.i0 + a, c.n - a); }
+  gl.bindVertexArray(vaoF); for (const c of list) if (c.sf) drawFine(c, cam, s);
+  gl.bindVertexArray(vaoI); for (const c of list) if (c.sf) drawInst(c.g, cam, s); gl.bindVertexArray(null); D.stats['shadow' + s.i] = tr;
 };

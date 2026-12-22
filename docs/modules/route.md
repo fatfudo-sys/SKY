@@ -322,7 +322,8 @@ Kept clear: burner (0,−3) r 2, `pavVista` (−40.9,−11.9), spawn (−37,−3
 
 **Since the second visual wave (2026-12)** the route is built with the town's mesh kit (`XX.townKit.kit`, town.md §2.9) and the matlib materials:
 boulders, the tiger head and the den are `K.rock`, logs / roots / posts are round `M.BARK`, tents are sagging canvas sheets with guy ropes, copings
-and rails show butt joints. Colliders, ramps, treads, lights and marker positions are unchanged. `K` is kept after the build because the relief
+and rails show butt joints. Treads exist twice: the plain box (`K.coarse`: far, shadow, solid) and `nearTread` (`K.fine`: rounded chipped nosing, worn middle, moss at the riser). The
+retaining walls carry level courses (uv = metres along, world height). Colliders, ramps, treads, lights and marker positions are unchanged. `K` is kept after the build because the relief
 closures run later.
 
 ### 3.2 Barriers (B visuals + colliders; L decides open/closed)

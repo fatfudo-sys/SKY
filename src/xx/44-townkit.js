@@ -23,7 +23,7 @@ let T = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], x: 0, y: 0, z: 0, k: 1, yaw: 0 }; cons
 let cR = 1, cG = 1, cB = 1, cE = 0, cM = 0, cP1 = 0, cP2 = 0, cAO = 1, cS = 0, eX = 0, eY = 0, sol = 1;   // sol: 1 drawn + solid, 0 drawn only, 2 solid only
 let x0 = 1e9, y0_ = 1e9, z0 = 1e9, x1 = -1e9, y1_ = -1e9, z1 = -1e9;
 let rr = XX.rng ? XX.rng(4545) : Math.random; const rnd = () => rr();
-const M = Object.assign({}, AK.M, { PLASTER: 14, WILLOW: 15, FLOAT: 16, CLAY: 17, BRICK: 18, ROCK: 19, WEAVE: 20, PAVE: 21, LEAF: 22, CERAMIC: 23, PAPER: 24, IRON: 25, BAMBOO: 26, BARK: 27, SOIL: 28 });
+const M = Object.assign({}, AK.M, { PLASTER: 14, WILLOW: 15, FLOAT: 16, CLAY: 17, BRICK: 18, ROCK: 19, WEAVE: 20, PAVE: 21, LEAF: 22, CERAMIC: 23, PAPER: 24, IRON: 25, BAMBOO: 26, BARK: 27, SOIL: 28, TAIJI: 29 });
 const SOFT = { 8: 1, 13: 1, 15: 1, 22: 1 };
 function grow() { cap = Math.ceil(cap * 1.6); const n = new Float32Array(cap * FS_); n.set(F); F = n; B8 = new Uint8Array(F.buffer); I8 = new Int8Array(F.buffer); U16 = new Uint16Array(F.buffer); }
 function growI() { icap = Math.ceil(icap * 1.6); const n = new Uint32Array(icap); n.set(IX); IX = n; }
