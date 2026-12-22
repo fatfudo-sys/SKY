@@ -411,7 +411,7 @@ const FLOW0 = norm3([0, -.35, -1]);
 const Z3 = [0, 0, 0];
 class PaintV {
   constructor(b, m) { this.b = b; this.m = m; this.i = 0; this.x = this.y = this.z = this.nx = this.ny = this.nz = 0; this.ao = 1; this.thin = 0; this.u = 0; this.v = 0; this.side = 1; this.variant = null; this.reset(); }
-  reset() { this.r = this.g = this.bl = .5; this.r2 = this.g2 = this.b2 = .1; this.pat = 0; this.fur = 0; this.rough = .7; this.em = 0; this.tip = 0; this.trans = 0; this.cx = this.cy = this.cz = 0; this.mode = -1; this.lean = .75; }
+  reset() { this.r = this.g = this.bl = .5; this.r2 = this.g2 = this.b2 = .1; this.pat = 0; this.fur = 0; this.rough = .7; this.em = 0; this.tip = 0; this.trans = 0; this.cx = this.cy = this.cz = 0; this.mode = -1; this.lean = .75; this.metal = 0; }
   // ---- queries ----
   w(tag) { const m = this.m, t = m.tix[tag]; return t == null ? 0 : m.TW[this.i * m.nT + t]; }                      // 0..1 influence of volumes with this tag
   near(name, r0, r1) { let d = 1e9; const P = this.b.pts; for (let i = 0; i < P.length; i++) if (P[i].n === name) d = min(d, hyp(this.x - P[i].p[0], this.y - P[i].p[1], this.z - P[i].p[2])); return 1 - sst(r0, r1, d); }   // 1 within r0 of the anchor → 0 at r1
@@ -441,7 +441,7 @@ function* paint(M, variant) {
     v.cx = m.comb[i * 3]; v.cy = m.comb[i * 3 + 1]; v.cz = m.comb[i * 3 + 2]; v.trans = 0;
     if (def.coat) def.coat(v, v.variant); C[i * 3] = v.cx; C[i * 3 + 1] = v.cy; C[i * 3 + 2] = v.cz; FR[i] = v.fur;
     const o = i * PST; S[o + 3] = s8(v.trans); D[o + 4] = u8(v.r); D[o + 5] = u8(v.g); D[o + 6] = u8(v.bl); D[o + 7] = u8(v.ao); D[o + 8] = u8(v.r2); D[o + 9] = u8(v.g2); D[o + 10] = u8(v.b2); D[o + 11] = u8(v.pat);
-    D[o + 12] = u8(v.fur / maxF); D[o + 13] = v.mode < 0 ? md : MODE[v.mode] != null ? MODE[v.mode] : v.mode; D[o + 14] = u8(v.em); D[o + 15] = u8(v.rough); D[o + 16] = u8(v.tip); D[o + 17] = u8(v.lean); D[o + 18] = 0;
+    D[o + 12] = u8(v.fur / maxF); D[o + 13] = v.mode < 0 ? md : MODE[v.mode] != null ? MODE[v.mode] : v.mode; D[o + 14] = u8(v.em); D[o + 15] = u8(v.rough); D[o + 16] = u8(v.tip); D[o + 17] = u8(v.lean); D[o + 18] = u8(v.metal);
   } };
   yield* loop(n, 128, run);
   // smooth the comb field, project it on the tangent plane
@@ -537,14 +537,14 @@ function* build(name, def) {
 }
 
 const KIT = XX.mobKit = {
-  MODE, Body, GST, PST, defs: Object.create(null), models: Object.create(null), deadline: 0, budget: 3.5, queue: [], job: null, log: [], errors: Object.create(null),
+  MODE, Body, GST, PST, defs: Object.create(null), models: Object.create(null), deadline: 0, budget: 3.5, hurry: 9, rush: 0, queue: [], job: null, log: [], errors: Object.create(null),
   math: { eul, norm3, cross3, mix3, noise3, fbm3, sst, clamp, spl },
   // register(modelName, def): from now on every creature whose T.model is modelName is drawn by the kit once its body has been built
   register(name, def) { KIT.defs[name] = def; def.name = name; delete KIT.models[name]; delete KIT.errors[name]; const q = KIT.queue.indexOf(name); if (q < 0) KIT.queue.push(name); return def; },
   has(name) { return !!KIT.defs[name] && !KIT.errors[name]; },
   ready(name) { const m = KIT.models[name]; return !!m && m.ready; },
-  // move a model to the front of the build queue (called when a creature of that kind comes into view)
-  want(name) { if (KIT.models[name] || (KIT.job && KIT.job.name === name)) return; const q = KIT.queue.indexOf(name); if (q > 0) { KIT.queue.splice(q, 1); KIT.queue.unshift(name); } },
+  // move a model to the front of the build queue (called every frame while a creature of that kind is in view without a body: the build then gets KIT.hurry ms per frame)
+  want(name) { KIT.rush = 2; if (KIT.models[name] || (KIT.job && KIT.job.name === name)) return; const q = KIT.queue.indexOf(name); if (q > 0) { KIT.queue.splice(q, 1); KIT.queue.unshift(name); } },
   // any other sliced work: generator + callback (extra paint jobs, textures); runs before the model queue
   later(g, done) { KIT.tasks.push({ name: '', g, done, ms: 0 }); }, tasks: [],
   // run build work for up to `ms` milliseconds

@@ -83,9 +83,10 @@ float dissolve(out float edge){edge=0.;if(fA.w<=0.)return 1.;float n=dt(vP*2.1+f
 struct Sf{float al;vec3 alb;vec3 N;float rough;float metal;float ao;vec3 trans;float coat;float coatR;vec3 em;};
 // two-colour coat: pattern value crosses .5 with a crisp edge broken up by hair
 vec3 coatC(float jit){float w=max(fwidth(vB.a),.02);float p=smoothstep(.5-w,.5+w,vB.a+jit);return mix(vA.rgb,vB.rgb,p*step(.004,vB.a));}
+float plush(float a,float b){return mix(a,b,min(mkPm.w,1.));}      // contrast of strands and locks: a = plush coat (def.relief 0), b = normal
 float furBase(out vec4 d0){vec3 q=vP*mkU.w;d0=dt(q);if(mkU.x<1.)return .62+(d0.r-.45)*.6;vec3 s=vC*(.30/16.);float a=d0.r;a+=dt(q+s).r+dt(q-s).r+dt(q+2.*s).r+dt(q-2.*s).r;if(mkU.x>1.5){a+=dt(q+3.*s).r+dt(q-3.*s).r;a/=7.;}else a/=5.;return clamp((a-.42)*2.6+.5,0.,1.);}
-// locks: clumps of hair 1–4 cm wide, drawn out along the comb direction; they stay visible when single strands are below a pixel. 0 gap .. 1 ridge
-float clump(vec3 q){vec3 c=vC*.20*.21,p=q*.21+.31;float a=dt(p).r+dt(p+c).r+dt(p-c).r+dt(p+2.*c).r+dt(p-2.*c).r;return clamp((a*.2-.43)*2.7+.5,0.,1.);}
+// locks: clumps of hair 1–4 cm wide, drawn out along the comb direction; they stay visible when single strands are below a pixel. 0 gap .. 1 ridge. def.relief < 1 evens them out (plush coats)
+float clump(vec3 q){vec3 c=vC*.20*.21,p=q*.21+.31;float a=dt(p).r+dt(p+c).r+dt(p-c).r+dt(p+2.*c).r+dt(p-2.*c).r;return mix(.8,clamp((a*.2-.43)*2.7+.5,0.,1.),min(mkPm.w,1.));}
 vec3 furLight(vec3 alb,vec3 N,vec3 T,vec3 V,float h,float ao,float sh,float tr){
  vec3 Nb=normalize(N+T*.22);vec3 c=dec(xmLight(alb,Nb,V,vW,.88,0.,ao,sh));vec3 S=sunLin();float nl=dot(N,uL),nv=clamp(dot(N,V),0.,1.);
  float tl=dot(T,uL),tv=dot(T,V),cs=sqrt(max(0.,1.-tl*tl))*sqrt(max(0.,1.-tv*tv))-tl*tv;float m=smoothstep(-.15,.45,nl)*sh*ao;
@@ -165,16 +166,16 @@ void main(){
  float len=mix(.62,1.,d.g)*mix(.60,1.,cl),t=(h+(fract(d.g*7.31)-.5)*1.2/mkU.y)/len;float th=mix(.18,.93,pow(clamp(t,0.,1.),mkPm.x));float aa=max(fwidth(d.r)*1.1,.05);al=smoothstep(th-aa,th+aa,d.r)*step(t,1.);
  al*=smoothstep(.0012,.004,fl);if(al<.06)discard;
  float nv=abs(dot(N,V));vec3 T=normalize(vT*(.55+.5*h)*vX.w*0.+normalize(vT+N*(.9-.75*h)));T=normalize(T+(d.g-.5)*.35*cross(N,vT));
- float sf=fd(.0065);vec3 alb=coatC((d.g-.5)*.26+(.5-cl)*.22);alb*=mix(.76,1.18,d.g)*mix(.88,1.10,k.g)*mix(1.,mix(.66,1.17,cl),fd(.016))*(1.+(dt(vP*1.3+fA.y).b-.5)*.35);alb=mix(alb,mkTip.rgb,mkTip.a*vX.y*mix(.45,smoothstep(.42,.95,t),sf)*(.4+.6*d.g));
- alb*=.93+.14*fract(fA.y*7.13);float ao=vA.a*mix(.80,mix(.46,1.,pow(h,.7)),sf)*mix(1.,mix(.80,1.,cl),fd(.016));
+ float sf=fd(.0065);vec3 alb=coatC((d.g-.5)*.26+(.5-cl)*.22);alb*=mix(plush(.94,.76),plush(1.05,1.18),d.g)*mix(.88,1.10,k.g)*mix(1.,mix(.66,1.17,cl),fd(.016))*(1.+(dt(vP*1.3+fA.y).b-.5)*.35);alb=mix(alb,mkTip.rgb,mkTip.a*vX.y*mix(.45,smoothstep(.42,.95,t),sf)*(.4+.6*d.g));
+ alb*=.93+.14*fract(fA.y*7.13);float ao=vA.a*mix(plush(.90,.80),mix(plush(.78,.46),1.,pow(h,.7)),sf)*mix(1.,mix(.80,1.,cl),fd(.016));
 #else
  vec3 alb;float ao=vA.a;
  if(fMode==13){eye(V,sh,lin);}
  else if(fMode==0){                                                // ---- fur base coat: strand streaks along the comb direction, bare skin where the fur is short
-  vec4 d;float s=furBase(d),cl=mkU.x<1.?.5:clump(vP*mkU.w*pow(max(fD.w,.2),.38));float bare=1.-smoothstep(.0008,.0035,vM.x*mkU.z),f=fd(.006);alb=coatC(((s-.5)*.36+(.5-cl)*.22)*(1.-bare));alb*=mix(1.,mix(.66,1.22,s),f*(1.-bare))*mix(1.,mix(.66,1.14,cl),fd(.016)*(1.-bare)*step(1.,mkU.x)*smoothstep(.004,.02,vM.x*mkU.z))*(1.+(dt(vP*1.3+fA.y).b-.5)*.35);alb*=.93+.14*fract(fA.y*7.13);
-  float under=mkU.y>1.5?.74:1.;alb=mix(alb,mix(alb,mkTip.rgb,.4),mkTip.a*vX.y*(1.-bare)*.8);
+  vec4 d;float s=furBase(d),cl=mkU.x<1.?.5:clump(vP*mkU.w*pow(max(fD.w,.2),.38));float bare=1.-smoothstep(.0008,.0035,vM.x*mkU.z),f=fd(.006);alb=coatC(((s-.5)*.36+(.5-cl)*.22)*(1.-bare));alb*=mix(1.,mix(plush(.90,.66),plush(1.05,1.22),s),f*(1.-bare))*mix(1.,mix(.66,1.14,cl),fd(.016)*(1.-bare)*step(1.,mkU.x)*smoothstep(.004,.02,vM.x*mkU.z))*(1.+(dt(vP*1.3+fA.y).b-.5)*.35);alb*=.93+.14*fract(fA.y*7.13);
+  float under=mkU.y>1.5?plush(.94,.74):1.;alb=mix(alb,mix(alb,mkTip.rgb,.4),mkTip.a*vX.y*(1.-bare)*.8);
   if(bare>.02){vec4 e=dt(vP*mkU.w*1.6);float g=smoothstep(0.,.35,e.a);alb*=mix(1.,.72+.32*g,bare*fd(.004));if(mkU.x>.5)nn=bump(N,g*.0006*fD.w*bare*fd(.004));}
-  if(mkU.x>1.5)nn=normalize(mix(nn,bump(N,s*.0016*fD.w),.6*f*(1.-bare)));ao*=mix(1.,mix(.7,1.,s)*under,1.-bare);
+  if(mkU.x>1.5)nn=normalize(mix(nn,bump(N,s*.0016*fD.w),.6*f*(1.-bare)));ao*=mix(1.,mix(plush(.92,.7),1.,s)*under,1.-bare);
   vec3 c0=furLight(alb,nn,normalize(vT+N*.25),V,.35,ao,sh,0.);
   if(bare>.02){vec3 b0=dec(xmLightT(alb,nn,V,vW,vM.w,ao,sh,alb*vX.x*vec3(1.,.4,.28)));b0+=dec(xmLight(vec3(0.),nn,V,vW,.2,0.,ao,sh))*mkPm.z*(1.-vM.w);c0=mix(c0,b0,bare);}
   float tr=vX.x;if(tr>.01)c0+=dec(alb*vec3(1.2,.62,.45))*sunLin()*sh*tr*max(dot(-N,uL)*.8+.15,0.)*.8;lin=c0;}
@@ -260,7 +261,7 @@ KIT.add = function (e, A, f) {
   } else { s.lag = (s.lag || 0) + dt; r.R = s.R; r.P = s.P; r.sc = s.S; }
   eul(A.fl > 0 ? -A.fl * .12 : 0, e.yaw, 0, E9); r.write(BT, nE * MAXB * 12, e.x, e.y + (e.air || 0), e.z, E9, sc * (D.scale || 1) * vs);
   const c = f.cmf, I = n.I; I[1] = e.seed || 0; I[2] = f.flash; I[3] = f.dis; const t = c && c.tint; I[4] = t ? t[0] : 1; I[5] = t ? t[1] : 1; I[6] = t ? t[2] : 1; I[7] = t ? t[3] : 0; I[8] = c && c.sat != null ? c.sat : 1; I[9] = c && c.em || 0; I[10] = f.rim; I[11] = f.frozen ? .85 : 0; const v = c && c.vfxCol || ZERO3; I[12] = v[0]; I[13] = v[1]; I[14] = v[2]; I[15] = sc * (D.scale || 1) * vs;
-  const q = d / max(.45, e.h || 1), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = q < 9 * a ? 0 : q < 26 * a ? 1 : 2; n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (Q === 1 ? (q < 4 ? 8 : q < 9 ? 5 : 0) : q < 4 ? (Q > 2 ? 20 : 16) : q < 7 ? 11 : q < 12 ? 7 : q < 18 ? 4 : 0) : 0; n.sm = q < 3 ? 0 : 1;
+  const q = d / max(.45, e.h || 1), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = q < 6.5 * a ? 0 : q < 26 * a ? 1 : 2; n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (Q === 1 ? (q < 4 ? 8 : q < 9 ? 5 : 0) : q < 4 ? (Q > 2 ? 20 : 16) : q < 6.5 ? 10 : q < 10 ? 5 : q < 18 ? 3 : 0) : 0; n.sm = q < 3 ? 0 : 1;
   let key = ''; const V = D.variants; if (V) { const k = D.variantOf ? D.variantOf(e) : e.type; if (k && V[k]) { if (M.paints.has(k)) key = k; else if (!(M.pend || (M.pend = {}))[k]) { M.pend[k] = true; KIT.later(KIT.paint(M, V[k]), b => M.paints.set(k, b)); } } }
   let id = MID.get(M.name); if (id == null) { id = MID.size + 1; MID.set(M.name, id); } n.e = e; n.M = M; n.key = key; n.d = d; n.main = f.main; n.row = nE; n.sc = sc; n.ord = (f.main ? 0 : 1e9) + id * 1e5 + (key ? hashK(key) % 97 : 0) * 1e3 + n.lod * 100; nE++; return true;
 };
@@ -316,4 +317,4 @@ KIT.init = function () { if (G.ok || G.fail) return; try { initGL(); } catch (e)
 if (XX.onReady) XX.onReady(function mobKitInit() {
   if (KIT.off) return; KIT.init(); if (XX.drawShadow && XX.drawShadow.push) XX.drawShadow.push(KIT.shadow);
 }, 'mobKitInit');
-if (XX.reg) XX.reg('tick', function mobKitTick() { KIT.work(KIT.budget); }, 'mobKitTick');
+if (XX.reg) XX.reg('tick', function mobKitTick() { KIT.work(KIT.rush-- > 0 ? KIT.hurry : KIT.budget); if (KIT.rush < 0) KIT.rush = 0; }, 'mobKitTick');

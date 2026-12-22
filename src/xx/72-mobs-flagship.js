@@ -72,8 +72,8 @@ function wolfHead(b) {
     });
     // ears: a leaf-shaped shell, hollow in front
     b.group(.016, () => b.with({ res: .0052, tag: 'ear' }, () => {
-      b.cap('ear', [.050, .998, .604], [.067, 1.082, .590], .041, .0085, { flat: [[-.25, .1, 1], .46], bulge: .004, k: .012 });
-      b.cap('ear', [.0505, 1.0, .630], [.0665, 1.068, .605], .029, .004, { flat: [[-.25, .1, 1], .52], bulge: .003, k: .006, cut: true, tag: 'earIn' });
+      b.cap('ear', [.050, .997, .610], [.067, 1.082, .596], .041, .0085, { flat: [[.42, .05, .9], .46], bulge: .004, k: .012 });
+      b.cap('ear', [.0600, 1.0, .632], [.0750, 1.068, .608], .030, .004, { flat: [[.42, .05, .9], .56], bulge: .003, k: .006, cut: true, tag: 'earIn' });
     }));
     b.lidEye('head', [.0325, .9705, .690], .0118, [.66, .10, 1], { gaze: [.36, .03, 1], open: [.0126, .0060], tilt: -.42, lid: .0034, iris: [.80, .56, .16], sclera: [.30, .22, .16], irisR: .74, lidCol: [.1, .085, .075] });
     b.ell('head', [.0105, .9395, .8295], [.0048, .0042, .008], { cut: true, k: .004, res: .0036, tag: 'nostril', rot: [0, .5, 0] });
@@ -118,7 +118,7 @@ function wolfCoat(v, V) {
     if (mz > .2 && lip > .5) v.fur = .001; v.comb((ax > .012 ? v.side : 0) * .35 * f, -.12 * ck, -1, f * .5); v.r += (r - v.r) * (1 - f); v.g += (g - v.g) * (1 - f); v.bl += (bl - v.bl) * (1 - f);
     v.trans = 0;
   }
-  if (ear > .05) { const y = v.ly, f = min(1, ear), inn = sst(.15, .75, v.nz) * sst(1.0, 1.03, y); v.mix(mix3(tan, back, .3), f * .8).mix(cream, f * inn * .8).mix([.50, .40, .35], f * inn * sst(.7, .3, v.ao) * .35); v.mix(dark, f * sst(1.045, 1.08, y) * .6 * (1 - inn)); v.fur = v.fur * (1 - f) + f * (.0035 + .008 * inn + .022 * sst(1.02, .985, y)); v.ao = max(v.ao, .5 * f); v.trans = f * .5 * v.thin; v.comb(0, 1, -.15, f * .8); }
+  if (ear > .05) { const y = v.ly, f = min(1, ear), inn = sst(.15, .75, v.nz * .9 + v.nx * v.side * .42) * sst(1.0, 1.03, y); v.mix(mix3(tan, back, .3), f * .8).mix(cream, f * inn * .8).mix([.50, .40, .35], f * inn * sst(.7, .3, v.ao) * .35); v.mix(dark, f * sst(1.045, 1.08, y) * .6 * (1 - inn)); v.fur = v.fur * (1 - f) + f * (.0035 + .008 * inn + .022 * sst(1.02, .985, y)); v.ao = max(v.ao, .5 * f); v.trans = f * .5 * v.thin; v.comb(0, 1, -.15, f * .8); }
   if (v.w('nose') > .3 || v.w('nostril') > .3) { v.base([.06, .055, .055]); v.fur = 0; v.mode = 'skin'; v.rough = .32; }
   const mo = v.mouth(); if (mo > .02) { v.mix([.20, .055, .055], mo); v.fur *= 1 - mo; if (mo > .5) { v.fur = 0; v.mode = 'skin'; v.rough = .35; } }
   if (v.w('lid') > .55) { v.mix(dark, .9); v.fur = min(v.fur, .0015); v.rough = .35; }
