@@ -755,11 +755,8 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 ## Addendum — performance pass, engine lane + integration
 
 - **Quality governor** (engine, replaces the old 5-level AQ): an 8-rung ladder `AQ_RUNGS` (R0 全效果 … R7 60% · 水霧減量 · 水草關);
-  each rung maps to one coarse `AQ.lvl` 0..4 (what modules read via `AQ_LV`) and sets shadow-map cadence (`SM.every`),
-  reflection divisor (`AQ.reflDiv`, 0 = off), render scale (`AQ.scale`) and MSAA samples (`AQ.msaa`, 4 or 2).
-  It detects the display refresh rate, keeps a 120-frame ring (p50 / p90 / miss %), steps down after two missing
-  0.5 s windows or a slow median, and climbs back one rung at a time by probing (a failed probe doubles that rung's
-  back-off, up to 120 s of stable frames). Frames > 250 ms (tab switch, loading) are ignored.
+  each rung maps to one coarse `AQ.lvl` 0..4 (what modules read via `AQ_LV`) and sets the savings of `docs/modules/perf.md`
+  (shadow cadence, reflection divisor, occlusion samples, grass and detail distances, MSAA, render scale). Frames > 250 ms are ignored.
   - `XX.setAuto(mode[, rung])` — `'auto'` (governor on) | `'off'` (rung 0, governor off) | `'fixed'` (governor off,
     hold `rung`, default the current one). `true` / `false` are accepted.
   - `XX.autoState()` → `{on, mode, rung, rungs, lvl, label, quality, scale, px, refl, smEvery, msaa, p50, p90, miss,
@@ -771,7 +768,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
     another drop. It never raises the tier by itself. An explicit tier (`XX.qualityAuto = false`) is never changed.
   - Pixel budget per tier (`PX_BUDGET`, megapixels): low 1.0, med 2.6, high 3.7, ultra 5.0 — HiDPI supersampling is
     capped, never below one pixel per CSS pixel × the tier's dpr.
-- **Hook 4a `XX.drawOcc`** (`window.XX_drawOccluders`): main opaque pass only, called right after the terrain and
+- **Hook 4a `XX.drawOcc`** (`window.XX_drawOccluders`): main opaque pass only, called first of all (the terrain follows the grass) and
   before trees / grass / props, same GL state contract as `XX.draw` (callbacks get `refl=false`). For big opaque
   occluders so early-Z rejects what is behind them. `40-arch.js` draws its buildings here (`A.cfg.occFirst`, default
   true) and only its reflection draw stays in `XX.draw`.

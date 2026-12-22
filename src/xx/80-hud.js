@@ -2032,7 +2032,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
   '<div class="xh-row" data-r="rs"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
-  '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div>' +
+  '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div>' +
   '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
   '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
@@ -2042,6 +2042,8 @@ if (fsOk()) mkSeg($('[data-r=fs]', paEl), ONOFF, isFs, setFsPref); else $('[data
 mkSeg($('[data-r=dr]', paEl), ONOFF, dynResOn, setDynRes);
 mkSeg($('[data-r=rs]', paEl), RSN, () => (SET.rscale == null ? 'auto' : SET.rscale), setRScale);
 mkSeg($('[data-r=fps]', paEl), ONOFF, () => !!SET.fps, v => { SET.fps = !!v; saveSet(); fpsEl.classList.toggle('on', !!v); });
+// [perf] GPU ms per pass (37-gpuprof.js); not kept across a reload
+mkSeg($('[data-r=gpu]', paEl), ONOFF, () => !!(XX.gpuProf && XX.gpuProf.on()), v => { try { if (XX.gpuProf) XX.gpuProf.set(v); } catch (e) { XX.logErr('hud.gpuProf', e); } });
 qInfos.push($('.xh-qinfo', paEl));
 setInterval(() => { try { if (M.cur === 'pause') updQInfo(); } catch (e) { /* never throw */ } }, 1000);
 // optional FPS readout (top-left): own frame counter from the tick's raw dt, DOM written twice a second at most

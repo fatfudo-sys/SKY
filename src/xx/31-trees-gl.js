@@ -208,7 +208,7 @@ function drawBin(k, lod, b, f) { const m = st.M[k], B = m.blocks[lod]; flush(m, 
 const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 1.25 } };
 const fmax = new Float32Array(NK * 3);
 function gather(refl) {
-  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on && AQ.lvl >= 2 ? .72 : 1), ppu = Math.min(rndH(), 1440) * .902 * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0;
+  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), 1440) * .902 * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0;
   for (let i = 0, n = trees.length, N = n + extra.length; i < N; i++) {
     const t = i < n ? trees[i] : extra[i - n]; if (WO.low ? t.y > WO.cy : t.low) continue; const k = t._kt === t.type && t._k != null ? t._k : kindOf(t), m = st.M[k], s = t.s, R = m.rad * s; if (!boxVisible(t.x - R, t.y - 1, t.z - R, t.x + R, t.y + m.top * s + 1, t.z + R)) continue;
     const dx = t.x - cx, dy = t.y + m.top * s * .5 - cy, dz = t.z - cz, px = m.top * s * ppu / Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz)) * bias;
@@ -227,7 +227,7 @@ drawTrees = function drawTreesXX(refl) {
 // shadow maps: fewer, a little larger cards than the picture has, so that the sun finds its way through a crown
 const SH = [[0, .50], [1, .28], [2, .15]];
 smTrees = function smTreesXX(c) {
-  if (!st.ready) return; const lo = c.low ? 1 : c.i, [lod, f0] = SH[lo], f = AQ.rung > 0 || c.low ? f0 * .7 : f0; for (const b of bins) b.n = 0;
+  if (!st.ready) return; const lo = c.low ? 1 : c.i, [lod, f0] = SH[lo], f = AQ.on && AQ.rung > 2 || c.low ? f0 * .7 : f0; for (const b of bins) b.n = 0;
   for (let i = 0, n = trees.length, N = n + extra.length; i < N; i++) { const t = i < n ? trees[i] : extra[i - n]; if (WO.low ? t.y > WO.cy : t.low) continue; const k = t._kt === t.type && t._k != null ? t._k : kindOf(t), m = st.M[k], h = m.top * t.s * .5; if (c.vis(t.x, t.y + h, t.z, Math.max(h, m.rad * t.s) * 1.15)) put(bins[k], t, k, f, 1); }
   const p = progs.treeDepth; useP(p); for (let k = 0; k < NK; k++) if (bins[k].n) { drawBin(k, lod, bins[k], f); SM.casters += bins[k].n; } gl.bindVertexArray(null);
 };

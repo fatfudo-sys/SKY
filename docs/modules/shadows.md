@@ -6,17 +6,17 @@ One depth `sampler2DArrayShadow` on texture unit 3. The GLSL names did not chang
 | layer | content | half extent low / med / high / ultra | redrawn |
 |---|---|---|---|
 | 0 | near | 38 / 15 / 14 / 14 m | every frame (`low`: every 2nd, `SM.every`) |
-| 1 | mid | – / 48 / 50 / 54 m | every 4 / 3 / 2 frames |
+| 1 | mid | – / 48 / 50 / 54 m | every 4 / 3 / 3 frames, plus `AQ.sm` (governor) |
 | 2, 3 | far, two copies | – / 170 / 200 / 220 m | when the light turned .07° or the view moved 6 %; one caster group per frame, then a ⅓ s cross-fade |
 | 4 | terrain shade (two tiles) | whole map | with the far copy it belongs to |
 
-Map size 1024 / 1536 / 2048 / 2560. `low` has layer 0 only and looks and costs like the old single tree map (plus hero and buildings;
+Map size 1024 / 1536 / 2048 / 2048. `low` has layer 0 only and looks and costs like the old single tree map (plus hero and buildings;
 people and creatures keep their blobs there, `c.low`).
 
 - **Terrain shade**: layer 4 stores for each map cell the height below which the land towards the light hides it (a height-field
   march in a fullscreen pass). Mountains so shade valleys at any distance without drawing terrain into the maps. It keeps 30 %
   (high sun) to 60 % (low sun) of the direct light: the sky around the sun still glows over the ridge (`SM_GLOW`). Another height field (青州 plain) registers in `XX.shadowTerrain`.
-- **Filter**: med 8 rotated Vogel taps; high / ultra 6 blocker taps on the mid level + 16 taps whose radius follows the caster
+- **Filter**: med 8 rotated Vogel taps; high / ultra 6 blocker taps on the mid level (skipped beyond it) + 16 taps in rounds of 6, 5 and 5 — when the first six agree the pixel is plain sun or plain shade and the rest is skipped — whose radius follows the caster
   distance (`SM_TAN`, cap `SM_PEN`). Every tap goes to one of two levels by dither, so level borders dissolve at constant cost.
   Bias = normal offset + receiver plane + `polygonOffset(1,1)`.
 - **Stability**: the texel grid is pinned to a world point near the player, so a turning sun does not sweep it. A clock jump, teleport or

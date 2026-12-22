@@ -295,7 +295,7 @@ let BW=[null,null],lastC=[1e9,0],tDraw=0;
 const cellD=(c,e)=>hyp(Math.max(c.x0-e[0],0,e[0]-c.x1),Math.max(c.y0-e[1],0,e[1]-c.y1)*.8,Math.max(c.z0-e[2],0,e[2]-c.z1));
 // 依距離挑要建的格，在時間預算內逐件建立
 function stream(e,budget){
-  const q=tier(),k=AQ.on&&AQ.lvl>=2?.7:1,r0=R0[q]*k,r1=R1[q]*k,t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
+  const q=tier(),k=AQ.on?AQ.lod:1,r0=R0[q]*k,r1=R1[q]*k,t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
   for(const c of cells){c.d=cellD(c,e);if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
   if(best.length){
     best.sort((a,b)=>a[0]-b[0]);
@@ -312,13 +312,14 @@ function stream(e,budget){
 }
 let ft=0;
 function tick(e){const now=performance.now(),dt=ft?now-ft:16;ft=now;const jump=hyp(e[0]-lastC[0],e[2]-lastC[1])>30;lastC=[e[0],e[2]];stream(e,jump?900:clamp(dt*.16,2.5,220));}
-const levelOf=(c,q)=>{const k=AQ.on&&AQ.lvl>=2?.7:1;return c.m[0]&&c.d<R0[q]*k*1.1?0:c.m[1]&&c.d<R1[q]*k*1.06?1:2;};
+const levelOf=(c,q)=>{const k=AQ.on?AQ.lod:1;return c.m[0]&&c.d<R0[q]*k*1.1?0:c.m[1]&&c.d<R1[q]*k*1.06?1:2;};
 function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform2f(p.u('uTilt'),0,0);}
 let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
   if(!KIT.on)return 0;if(!refl)tick(e);const p=KIT.p,q=tier();bind(p);gl.uniform1f(p.u('uLampK'),XX.atmo&&XX.atmo.lamp!=null?XX.atmo.lamp:0);XX.bindTex(KIT.txt,7);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;
-  const near=[];for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;const L=refl?2:levelOf(c,q);if(L===2){if(run0>=0&&run1===c.i0)run1=c.i0+c.n2;else{flushRun();run0=c.i0;run1=c.i0+c.n2;}tr+=c.n2;}else near.push([c,L]);}
-  flushRun();near.sort((a,b)=>a[0].d-b[0].d);for(const[c,L]of near){const m=c.m[L];gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);tr+=m.n;KIT.stats.drawn++;}
+  const near=[],farL=[];for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;const L=refl?2:levelOf(c,q);if(L===2)farL.push(c);else near.push([c,L]);}
+  near.sort((a,b)=>a[0].d-b[0].d);for(const[c,L]of near){const m=c.m[L];gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);tr+=m.n;KIT.stats.drawn++;}
+  for(const c of farL){if(run0>=0&&run1===c.i0)run1=c.i0+c.n2;else{flushRun();run0=c.i0;run1=c.i0+c.n2;}tr+=c.n2;}flushRun();   // [perf] near walls first: they hide most of the far ones
   gl.bindVertexArray(null);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
 }
 function shadow(c){

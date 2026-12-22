@@ -989,7 +989,10 @@ const camLow = () => S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6;
 function drawLower(refl) {
   if (!G.ok || !camLow() || !WO.low) return;
   const cam = S.cam.pos, P = S.player, here = P && inPlain(P.x, P.z) && P.y < CYW;
-  // terrain
+  // buildings, bridge, walls, boats, people
+  if (XX.qzBuild && XX.qzBuild.draw) XX.qzBuild.draw(cam, here ? 900 : 700, here, refl);   // [qzbuild] after QM.draw's agents would be one frame late for boats: same positions, drawn here
+  G.stats.scene = QM.draw(cam, here ? 900 : 700, here);
+  // terrain: after the buildings — most of it is behind them and it is the dearest shader here
   const t = G.ter, xt = window.XT_terProg ? XT_terProg(refl) : null; if (xt) gl.uniform4f(xt.u('uXT'), 0, 0, 1, refl ? 0 : XT_inset()); else { gl.useProgram(t.p); setCommon(t.p); } gl.disable(gl.CULL_FACE);   // [XX terra] 07-terra.js at med and better
   gl.bindVertexArray(t.vao); let n = 0;
   for (const tl of TER.tiles) {
@@ -998,9 +1001,6 @@ function drawLower(refl) {
     const r = d < 230 ? tl.f : tl.c; gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_INT, r[0] * 4); n++;
   }
   G.stats.tiles = n;
-  // buildings, bridge, walls, boats, people
-  if (XX.qzBuild && XX.qzBuild.draw) XX.qzBuild.draw(cam, here ? 900 : 700, here, refl);   // [qzbuild] after QM.draw's agents would be one frame late for boats: same positions, drawn here
-  G.stats.scene = QM.draw(cam, here ? 900 : 700, here);
   // the water itself is the engine's (waterFS), drawn after the opaque scene is resolved
 }
 drawLower.label = 'qingming:draw';

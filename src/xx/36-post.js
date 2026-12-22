@@ -455,10 +455,11 @@ function basis(p) {   // camera axes and tan(half fov) from the rows of the view
   gl.uniform4f(p.u('xF'), VP[3] / f, VP[7] / f, VP[11] / f, 0); return u / f;   // = 1 / tan(half fov y)
 }
 // slices, steps, contact-shadow steps, bounce   (med / high / ultra)
-const AO_T = [null, [1, 4, 0, 0], [2, 4, 8, 1], [3, 5, 12, 1]];
+const AO_LO = [1, 5, 6, 1];      // governor rung ≥ 1 (AQ.ao)
+const AO_T = [null, [1, 4, 0, 0], [2, 4, 8, 1], [2, 5, 10, 1]];
 function passAO(w, h, q) {
   if (q < 1 || !(cfg.contact > 0) || !PG.ao || !PG.aob || !SF.dt || !SF.ct) return null;
-  const w2 = (w + 1) >> 1, h2 = (h + 1) >> 1, t = AO_T[q], gi = t[3] && cfg.bounce > 0, n = gi ? 2 : 1;
+  const w2 = (w + 1) >> 1, h2 = (h + 1) >> 1, t = AQ.on && AQ.ao && q > 1 ? AO_LO : AO_T[q], gi = t[3] && cfg.bounce > 0, n = gi ? 2 : 1;
   if (RT.ao && (RT.ao.w !== w2 || !!RT.ao.tex2 !== (n > 1))) { RT.ao = delRT(RT.ao); RT.ao2 = delRT(RT.ao2); }
   const a = lazy('ao', w2, h2, false, n), b = lazy('ao2', w2, h2, false, n); if (!a.ok || !b.ok) return null;
   to(a); let p = use(PG.ao); setCommon(p); const foc = basis(p) * h * .5;
@@ -482,7 +483,7 @@ function passShafts(w, h, q) {
   if (!(rad > .01) && !(on && vol > 2e-4)) return null;
   const a = lazy('sh', Math.max(8, w >> 2), Math.max(8, h >> 2), RT.hdr, 1), b = lazy('sh2', a.w, a.h, RT.hdr, 1); if (!a.ok || !b.ok) return null;
   to(a); let p = use(PG.sh); setCommon(p); basis(p); XX.bindTex(SF.dt, U.xD);
-  gl.uniform4f(p.u('xS'), s[0], s[1], w / h, rad); gl.uniform4f(p.u('xQ'), on ? vol : 0, q > 2 ? 22 : 14, 85, S.cam.pos[1] + 2);
+  gl.uniform4f(p.u('xS'), s[0], s[1], w / h, rad); gl.uniform4f(p.u('xQ'), on ? vol : 0, AQ.on && AQ.ao ? 10 : q > 2 ? 18 : 14, 85, S.cam.pos[1] + 2);
   gl.uniform3fv(p.u('xSun'), L.horSun); tri();
   to(b); p = use(PG.shb); XX.bindTex(a.tex, U.xT); tri();
   return b;

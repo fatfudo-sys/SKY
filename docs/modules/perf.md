@@ -1,0 +1,69 @@
+# perf — GPU budget, governor, profiler
+
+Target: 60 FPS at 極 + FSR 品質 on an integrated GPU (≤ 14 ms of GPU time).
+
+## 效能詳情 (`src/xx/37-gpuprof.js`)
+
+Settings → 效能詳情. Every second: GPU ms, triangles and draws per pass (陰影 倒影 不透明 樹 草 天空 水 特效 後製 合計), FPS, script ms, the size
+really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name. Without `EXT_disjoint_timer_query_webgl2` it says so and shows only the counts.
+
+- `render()` calls `gpm(id)` at each pass boundary; while the readout is off that is one boolean test. While it is on, a mark ends the
+  running `TIME_ELAPSED` query and starts the next, so queries cannot nest or overlap and 合計 is the sum of all segments. The whole-frame query
+  (governor) and the ripple query stay off meanwhile; the governor is fed the sum.
+- A new pass in `render()`: put `gpm(id)` before it and `gpm(previous id)` after it. Never open a `TIME_ELAPSED` query elsewhere without
+  testing `GPM.on` and `gq.run`.
+- `XX.gpuProf.set(true|false)`, `.on()`, `.supported`, `.read()` (last second as an object).
+
+## 動態解析度 (`autoQuality`, `AQ_RUNGS` in `src/engine.html`)
+
+| rung | mid shadow | mirror | AO / shafts | grass `AQ.grass` | detail `AQ.lod` | MSAA | render scale | `AQ.lvl` |
+|-|-|-|-|-|-|-|-|-|
+| R0 | every 3rd frame | 1/2 | full | 1 | 1 | 4 | 1 | 0 |
+| R1 | 5th | 1/3 | fewer samples | .9 | 1 | 4 | 1 | 1 |
+| R2 | 6th | 1/3 | " | .75 | .85 | 2 | 1 | 1 |
+| R3 | 6th | 1/4 | " | .75 | .85 | 2 | .92 | 1 |
+| R4 | 6th | 1/4 | " | .7 | .8 | 2 | .84 | 1 |
+| R5 | 6th | 1/4 | " | .65 | .8 | 2 | .77 | 2 |
+| R6 | 7th | off | " | .6 | .75 | 2 | .7 | 3 |
+| R7 | 7th | off | " | .5 | .7 | 2 | .6 | 4 |
+
+- Twice a second it compares the mean frame of the last second (worst 5 % dropped) with 16.7 ms. 4 % over twice in a row, or 25 % over once
+  → down, as many rungs as the timer asks for (without a timer at most two). Then a third of a second of rest.
+- Up: one rung on probation (1.6 s). A failed probation goes back and doubles the wait before the next one (up to 4 min).
+- Late frames with an idle GPU (< 12 ms by the timer: CPU, 50 Hz screen) change nothing. Without a timer: if half the picture cost did not make
+  frames faster, back to where it was, and quiet for 10 min.
+- It never treats a slow frame rate as a slow display. (It used to: 22 ms steady was read as a 48 Hz screen and accepted.)
+- On unless the player switched 動態解析度 off (`SET.dynRes === false`).
+- A module with a distance of its own multiplies it by `AQ.on?AQ.lod:1`; plants by `AQ.grass`.
+
+## Rules that keep the frame cheap
+
+- Order: walls (`XX.drawOcc`) → trees → grass → **ground**, then the rock skin → the rest. The ground has the dearest shader and is mostly covered; on open ground the skin runs under it.
+- The mirror image is rendered only when water samples passed an occlusion query in the last .6 s (`waterProbe` / `waterSeen`).
+- Material detail ends with size on screen: parallax fades 2.8–4.8 tiles away, normal maps 34–52 tiles (`06-matlib.js`).
+- A data-dependent `break` in a loop with `texture()` makes ANGLE emit level-0 fetches: use it only for textures without mip maps (shadow maps).
+
+## Where the frame goes
+
+1920×1080 + FSR 品質 (scene 1470×827 = 1.22 Mpx, 4 samples, RGBA16F), `tools/perf.mjs --fsr quality --count-frames 24 --overdraw`, before → after the
+GPU pass of 2026-12. Draws / triangles are per frame, averaged over 24 frames. No GPU milliseconds: the tool runs on a software renderer; use 效能詳情.
+
+| pass | 極: 主峰廣場 | 極: 青州街市 | 高: 主峰廣場 | 高: 青州街市 |
+|-|-|-|-|-|
+| shadow | 97/466k → 76/347k | 71/211k → 59/174k | 70/267k | 59/170k |
+| mirror | 16/85k → 0 | 148/168k → 0 | 16/85k → 0 | 148/168k → 0 |
+| opaque + ground | 228/1.75M | 307/1.16M | 182/1.32M | 283/0.96M |
+| trees | 12/45k | 10/126k | 9/24k | 9/74k |
+| grass | 84/4.48M | 75/3.95M | 79/1.23M | 75/1.34M |
+| water grid | 1/80k (+ probe, 80k every 3rd frame) | same | same | same |
+| effects | 23/25k | 12/8k | 23/25k | 12/8k |
+| post (full-screen draws) | 18 | 18 | 16 | 16 |
+| shaded Mpx in the scene | 2.22 → 1.67 | 2.36 → 2.22 | – | – |
+| – ground + rock skin | 1.41 → 0.75 | 0.71 → 0.50 | – | – |
+| shadow map texels per frame | 9.8 → 5.6 M | same | 5.6 M | 5.6 M |
+
+Texture fetches per shaded pixel (counted in the source): soft shadow 26 → 10–16 where the first six taps agree (plain sun; 6–12 in plain shade),
+26 at penumbra edges. Material, per plane: 1 colour + 1 normal, + 4 for parallax, doubled in the blend band of the anti-tiling, + 2 for the close rock detail; up to three planes.
+AO at 極 (½ res): 30 horizon + 12 contact → 20 + 10.
+
+Views: `qzStreet`, `qzBridge` (river bank), `qzNight`. `--settle N`, `--count-frames N`, `--overdraw`: see the head of `tools/perf.mjs`.

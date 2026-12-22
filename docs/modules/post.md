@@ -33,7 +33,8 @@ changed the frame after the opaque resolve, AO is suppressed.
 | low | – | – | – | – | – | 3, 4 taps | – |
 | med (RGBA8) | 1 × 4, 1 blur | – | – | – | – | 4 | yes |
 | high | 2 × 4, 2 blurs | 8 | yes | 14 | 22 taps | 5 | yes |
-| ultra | 3 × 5, 2 blurs | 12 | yes | 22 | 36 taps | 6 | yes |
+| ultra | 2 × 5, 2 blurs | 10 | yes | 18 | 36 taps | 6 | yes |
+| governor rung ≥ 1 on high / ultra (`AQ.ao`) | 1 × 5, 2 blurs | 6 | yes | 10 | – | – | – |
 
 All tiers share the curve, adaptation and grade, so changing quality does not change the mood. Without float targets (`SF.hdr` false on high/ultra, or `film:false`) everything
 but the shafts keeps working on RGBA8.

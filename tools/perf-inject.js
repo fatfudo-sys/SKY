@@ -162,13 +162,13 @@
   function stubDraws(on) { const gl = PERF.gl; if (!gl) return; mdStub = !!on; for (const n of DRAW_STUBS) { if (on) gl[n] = function () { }; else delete gl[n]; } }
   // WEBGL_multi_draw (figures.md §9: the v2 figures draw with it): counted like drawElements (one draw per call, the summed
   // index counts as tris) and stubbed with the other draws in the JS-only frames. The extension object is wrapped once.
-  let mdStub = false;
+  let mdStub = false, mdCount = false;
   function wrapMD(ext) {
     if (!ext || ext.__perfWrapped) return ext; ext.__perfWrapped = true;
     const f = ext.multiDrawElementsWEBGL;
     if (typeof f === 'function') ext.multiDrawElementsWEBGL = function (mode, counts, co, type, offs, oo, n) {
       if (mdStub) return;
-      if (PERF.glOn && G) { const c = G.calls; c.multiDrawElementsWEBGL = (c.multiDrawElementsWEBGL || 0) + 1; let v = 0; for (let i = 0; i < n; i++) v += counts[co + i] | 0; drawRec(triCount(mode, v), v, -1, false); }
+      if (PERF.glOn && G) { const c = G.calls; c.multiDrawElementsWEBGL = (c.multiDrawElementsWEBGL || 0) + 1; let v = 0; for (let i = 0; i < n; i++) v += counts[co + i] | 0; drawRec(triCount(mode, v), v, -1, false); if (mdCount) return; if (OD.on) { odDraw(() => f.call(ext, mode, counts, co, type, offs, oo, n)); return; } }
       return f.call(ext, mode, counts, co, type, offs, oo, n);
     };
     return ext;
@@ -185,6 +185,8 @@
     }
     return ctx;
   };
+  function countStub(on) { const gl = PERF.gl; mdStub = false; mdCount = !!on; if (!on) { PERF.glOn = false; for (const n of glNames) delete gl[n]; installGL(); return; }
+    for (const n of DRAW_STUBS) { const h = H[n]; gl[n] = function (...a) { G.calls[n] = (G.calls[n] || 0) + 1; h(a); }; } }
   // forced sync: everything submitted so far must finish before a pixel of a freshly cleared scratch target can be read
   let scratch = null; const px = new Uint8Array(4);
   PERF.sync = () => {
@@ -201,6 +203,52 @@
   };
   PERF.syncCanvas = () => { const gl = PERF.gl, o = glOrig; const dfb = o.getParameter.call(gl, gl.DRAW_FRAMEBUFFER_BINDING), rfb = o.getParameter.call(gl, gl.READ_FRAMEBUFFER_BINDING);
     o.bindFramebuffer.call(gl, gl.FRAMEBUFFER, null); o.readPixels.call(gl, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); o.bindFramebuffer.call(gl, gl.DRAW_FRAMEBUFFER, dfb); o.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, rfb); };
+
+  // ------------------------------------------------------------------ shaded pixels per pass (--overdraw)
+  // One frame is drawn with every program of the MSAA scene pass replaced by a twin whose fragment shader ends in a constant, blended
+  // additively: the resolved target then holds the number of times each pixel was shaded (depth test and discard as in the real frame).
+  // Blended passes keep their depth state. Result: PERF.overdraw() → {w, h, by: {'path|program': shaded megapixels}}.
+  const OD = { on: false, tw: new Map(), by: null, last: 0, fb: null }, UK = 1 / 64;
+  function odTwin(p) {
+    const gl = PERF.gl, o = glOrig; let t = OD.tw.get(p); if (t !== undefined) return t; t = null;
+    try {
+      const sh = o.getAttachedShaders.call(gl, p) || []; let vs = null, fs = null;
+      for (const h of sh) { const src = o.getShaderSource.call(gl, h); if (o.getShaderParameter.call(gl, h, gl.SHADER_TYPE) === gl.VERTEX_SHADER) vs = src; else fs = src; }
+      if (!vs || !fs) throw new Error('no source'); const m = [...fs.matchAll(/\bout\s+(?:highp\s+|mediump\s+)?vec4\s+(\w+)\s*;/g)].filter(x => x.index > 0); if (!m.length) throw new Error('no out');
+      const i = fs.lastIndexOf('void main('); fs = fs.slice(0, i) + 'void odMain(' + fs.slice(i + 10) + '\nvoid main(){odMain();' + m[0][1] + '=vec4(' + UK + ');}';
+      const mk = (ty, src) => { const h = o.createShader.call(gl, ty); o.shaderSource.call(gl, h, src); o.compileShader.call(gl, h); if (!o.getShaderParameter.call(gl, h, gl.COMPILE_STATUS)) throw new Error(o.getShaderInfoLog.call(gl, h)); return h; };
+      const q = o.createProgram.call(gl); o.attachShader.call(gl, q, mk(gl.VERTEX_SHADER, vs)); o.attachShader.call(gl, q, mk(gl.FRAGMENT_SHADER, fs));
+      const na = o.getProgramParameter.call(gl, p, gl.ACTIVE_ATTRIBUTES); for (let k = 0; k < na; k++) { const a = o.getActiveAttrib.call(gl, p, k), l = o.getAttribLocation.call(gl, p, a.name); if (l >= 0) o.bindAttribLocation.call(gl, q, l, a.name); }
+      o.linkProgram.call(gl, q); if (!o.getProgramParameter.call(gl, q, gl.LINK_STATUS)) throw new Error(o.getProgramInfoLog.call(gl, q));
+      const us = [], nu = o.getProgramParameter.call(gl, p, gl.ACTIVE_UNIFORMS);
+      for (let k = 0; k < nu; k++) { const u = o.getActiveUniform.call(gl, p, k), b = u.name.replace(/\[0\]$/, ''); for (let j = 0; j < u.size; j++) { const nm = u.size > 1 || /\[0\]$/.test(u.name) ? b + '[' + j + ']' : u.name, A = o.getUniformLocation.call(gl, p, nm), B = o.getUniformLocation.call(gl, q, nm); if (A && B) us.push([A, B, u.type]); } }
+      t = { q, us };
+    } catch (e) { (OD.err = OD.err || []).push(progName(p) + ': ' + String(e.message || e).slice(0, 200)); }
+    OD.tw.set(p, t); return t;
+  }
+  const UF = { 0x1406: 'uniform1f', 0x8B50: 'uniform2fv', 0x8B51: 'uniform3fv', 0x8B52: 'uniform4fv', 0x1404: 'uniform1i', 0x8B53: 'uniform2iv', 0x8B54: 'uniform3iv', 0x8B55: 'uniform4iv', 0x1405: 'uniform1ui', 0x8DC6: 'uniform2uiv', 0x8DC7: 'uniform3uiv', 0x8DC8: 'uniform4uiv', 0x8B56: 'uniform1i', 0x8B5A: 'uniformMatrix2fv', 0x8B5B: 'uniformMatrix3fv', 0x8B5C: 'uniformMatrix4fv' };
+  function odDraw(call) {
+    const gl = PERF.gl, o = glOrig; if (typeof SF === 'undefined' || drawFb !== SF.ms) { return call(); }
+    const p = curProg && curProgName !== 'unknown' ? curProg : o.getParameter.call(gl, gl.CURRENT_PROGRAM), t = odTwin(p); if (!t) return;
+    if (!OD.clr) { OD.clr = true; o.clearColor.call(gl, 0, 0, 0, 0); o.clear.call(gl, gl.COLOR_BUFFER_BIT); }      // the frame starts on the sky colour
+    o.useProgram.call(gl, t.q);
+    for (const [A, B, ty] of t.us) { const v = o.getUniform.call(gl, p, A); if (v == null) continue; const f = UF[ty] || 'uniform1i'; if (f.startsWith('uniformMatrix')) o[f].call(gl, B, false, v); else o[f].call(gl, B, v); }
+    const bl = o.isEnabled.call(gl, gl.BLEND), cm = o.getParameter.call(gl, gl.COLOR_WRITEMASK), a2c = o.isEnabled.call(gl, gl.SAMPLE_ALPHA_TO_COVERAGE), fn = [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA].map(k => o.getParameter.call(gl, k));
+    o.enable.call(gl, gl.BLEND); o.blendFunc.call(gl, gl.ONE, gl.ONE); o.disable.call(gl, gl.SAMPLE_ALPHA_TO_COVERAGE); call();
+    o.blendFuncSeparate.call(gl, fn[0], fn[1], fn[2], fn[3]); if (!bl) o.disable.call(gl, gl.BLEND); if (a2c) o.enable.call(gl, gl.SAMPLE_ALPHA_TO_COVERAGE); o.useProgram.call(gl, p);
+    // resolve, average down and read the running sum
+    const w = SF.w, h = SF.h; if (!OD.fb) OD.fb = o.createFramebuffer.call(gl);
+    o.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, SF.ms); o.bindFramebuffer.call(gl, gl.DRAW_FRAMEBUFFER, SF.res); o.blitFramebuffer.call(gl, 0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    o.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, SF.res); const b = OD.buf && OD.buf.length === w * h * 4 ? OD.buf : (OD.buf = new Float32Array(w * h * 4)); o.readPixels.call(gl, 0, 0, w, h, gl.RGBA, gl.FLOAT, b);
+    let s = 0; for (let i = 0; i < b.length; i += 4) s += b[i]; s = s / UK / 1e6; const k = path + '|' + curProgName; OD.by[k] = (OD.by[k] || 0) + s - OD.last; OD.last = s;
+    o.bindFramebuffer.call(gl, gl.FRAMEBUFFER, SF.ms);
+  }
+  PERF.overdraw = before => {
+    const gl = PERF.gl; OD.by = {}; OD.last = 0; OD.err = null; OD.clr = false; PERF.mode = 'count'; G = newG(); installGL(); if (before) before(0);
+    for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) { const h = H[n], f = glOrig[n]; gl[n] = function (...a) { h(a); odDraw(() => f.apply(gl, a)); }; }
+    OD.on = true; try { PERF.frame(); } finally { OD.on = false; PERF.mode = 'off'; PERF.glOn = false; for (const n of glNames) delete gl[n]; installGL(); }
+    return { w: SF.w, h: SF.h, by: OD.by, err: OD.err };
+  };
 
   // ------------------------------------------------------------------ typed-array allocation counting
   const TA = ['Float32Array', 'Float64Array', 'Uint8Array', 'Uint8ClampedArray', 'Uint16Array', 'Uint32Array', 'Int8Array', 'Int16Array', 'Int32Array'];
@@ -225,10 +273,11 @@
   const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length & 1 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
   // GL counts + uploads + typed arrays, averaged over n fully rendered frames (JS time is NOT measured here)
-  PERF.countFrames = (n, before) => {
-    PERF.mode = 'count'; G = newG(); installGL(); ta = { n: 0, bytes: 0, by: Object.create(null) }; taInstall();
+  // stub = true: draws, clears and blits are counted but not executed (fast: use it for many frames, e.g. staggered shadow cascades)
+  PERF.countFrames = (n, before, stub) => {
+    PERF.mode = 'count'; G = newG(); installGL(); if (stub) countStub(true); const wq = stub && typeof WQ !== 'undefined' ? WQ : null; if (wq) { wq.pin = PERF.water; wq.any = false; if (!PERF.water) wq.seen = -99; } ta = { n: 0, bytes: 0, by: Object.create(null) }; taInstall();
     try { for (let i = 0; i < n; i++) { if (before) before(i); frameDraws = frameTris = 0; PERF.frame(); G.frames++; G.perFrame.push([frameDraws, frameTris]); } }
-    finally { taRemove(); PERF.mode = 'off'; }
+    finally { taRemove(); PERF.mode = 'off'; if (stub) countStub(false); if (wq) wq.pin = false; }
     const out = G; out.typed = ta; G = newG(); return out;
   };
   // software-GL wall time per frame (forced sync at the end) and per top-level render segment (sync at every boundary)

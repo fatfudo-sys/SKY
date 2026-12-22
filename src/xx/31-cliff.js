@@ -107,9 +107,9 @@ let rGrid = null;   // the half-size mirror gets a quarter of the ground triangl
 function coarse(n) { const P = new Float32Array((n + 1) * (n + 1) * 3), I = new Uint32Array(n * n * 6); let q = 0; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P[q++] = i / n * 2 - 1; P[q++] = j / n * 2 - 1; q++; } q = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; I[q++] = a; I[q++] = c; I[q++] = b; I[q++] = b; I[q++] = c; I[q++] = d; } const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, buf(P), 3); buf(I, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, n: I.length }; }
 window.XT_inset = () => { const w = worlds[WO.low ? 1 : 0]; return Cfg.skin && w && w.full ? .5 : 0; };
 window.XT_ground = function (lowW, refl) {
-  if (!active()) return false; let w = null; if (!refl && Cfg.skin) { w = select(); if (w) drawSkin(w); } if (lowW) return true;
+  if (!active()) return false; let w = null; if (!refl && Cfg.skin) { w = select(); } if (lowW) { if (w) drawSkin(w); return true; }
   const p = XT_terProg(refl), sn = 8, c = S.cam.pos; gl.uniform4f(p.u('uXT'), Math.round(c[0] / sn) * sn, Math.round(c[2] / sn) * sn, 0, w && w.full ? .5 : 0);   // no step back before the skin is there
-  if (refl) { rGrid = rGrid || coarse(192); gl.bindVertexArray(rGrid.v); gl.drawElements(gl.TRIANGLES, rGrid.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(terrainVAO); gl.drawElements(gl.TRIANGLES, terrainCount, gl.UNSIGNED_INT, 0); } stats.draws++; return true;
+  if (refl) { rGrid = rGrid || coarse(192); gl.bindVertexArray(rGrid.v); gl.drawElements(gl.TRIANGLES, rGrid.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(terrainVAO); gl.drawElements(gl.TRIANGLES, terrainCount, gl.UNSIGNED_INT, 0); } stats.draws++; if (w) drawSkin(w); return true;      // [perf] on open ground the skin runs under the terrain: after it, only its cliffs are shaded
 };
 let dp = null;
 XX.drawShadow.push(function cliffShadow(c) {

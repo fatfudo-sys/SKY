@@ -670,7 +670,7 @@ void xmOne(int L,vec2 uv,vec2 gx,vec2 gy,float id,vec2 vt,bool nrm,out vec4 a,ou
  a=textureGrad(uXmA,vec3(q,float(L)),hx,hy);n=vec4(0.,0.,XM_MEAN[L].a,.93);
  if(nrm){n=textureGrad(uXmN,vec3(q,float(L)),hx,hy);vec2 t=n.rg*2.-1.;t=abs(t.x)+abs(t.y)<.012?vec2(0.):t;t/=sqrt(max(1.-dot(t,t),.03));n.rg=t*R;}}
 void xmPlane(int L,vec2 uv,vec2 gx,vec2 gy,vec2 vt,bool nrm,out vec4 a,out vec4 n){
- float k=(vnoise(uv*vec2(.83,.71)+17.7)*.7+vnoise(uv*1.9+3.3)*.3)*7.,i=floor(k),f=k-i,b=uXmQ<1.5?.08:.22;bool A=f<.5+b,B=f>.5-b;     // med: narrow band, few pixels read twice
+ float k=(vnoise(uv*vec2(.83,.71)+17.7)*.7+vnoise(uv*1.9+3.3)*.3)*7.,i=floor(k),f=k-i,b=uXmQ<1.5||!nrm?.08:.22;bool A=f<.5+b,B=f>.5-b;     // med and far off: narrow band, few pixels read twice
  vec4 a2,n2;if(A)xmOne(L,uv,gx,gy,i,vt,nrm,a,n);if(B){xmOne(L,uv,gx,gy,i+1.,vt,nrm,a2,n2);if(!A){a=a2;n=n2;}}
  if(A&&B){float t=(f-.5+b)/(2.*b);float w=smoothstep(.22,.78,t+2.2*t*(1.-t)*(a2.a-a.a));a=mix(a,a2,w);n=mix(n,n2,w);}
  if(uXmQ>1.5&&nrm&&XM_SIZE[L]>3.5){float px=max(dot(gx,gx),dot(gy,gy)),fd=1.-smoothstep(1.6e-6,1.6e-5,px);           // big rock tiles: the rock again at a fifth of the size when seen from close by
@@ -680,7 +680,7 @@ XMat xmTri(int L,vec3 p,vec3 N,float tilesPerM,float dist){                     
  vec3 gx=dFdx(p),gy=dFdy(p);vec2 mm=p.xz+p.y*vec2(.73,.41);if(uXmQ<.5)return xmFlat(L,N,mm);
  float s=tilesPerM>0.?tilesPerM:1./XM_SIZE[L];vec3 q=p*s;gx*=s;gy*=s;
  vec3 w=abs(N);w*=w;w*=w;if(uXmQ<1.5)w*=w*w;w/=w.x+w.y+w.z;w=max(w-.035,0.);w/=w.x+w.y+w.z;
- float fd=1.-smoothstep(55.,80.,dist*s);bool nrm=fd>0.;float par=uXmQ>1.5&&dist*s<7.?min(XM_DEPTH[L],.12)*s*(1.-smoothstep(4.,7.,dist*s)):0.;
+ float fd=1.-smoothstep(34.,52.,dist*s);bool nrm=fd>0.;float par=uXmQ>1.5&&dist*s<4.8?min(XM_DEPTH[L],.12)*s*(1.-smoothstep(2.8,4.8,dist*s)):0.;
  if(L==ROCK_MOSS)par*=.45;
  vec3 V=par>0.?normalize(uCam-p):vec3(0.);vec4 a=vec4(0.),n=vec4(0.),ta,tn;vec3 g=vec3(0.);
  if(w.y>0.){vec2 vt=par>0.&&w.y>.4?V.xz/max(abs(V.y),.5)*par*xmGz(V.y):vec2(0.);xmPlane(L,q.xz+vec2(.37,.11),gx.xz,gy.xz,vt,nrm,ta,tn);a+=ta*w.y;n+=tn*w.y;g.xz+=tn.xy*w.y;}
@@ -690,8 +690,8 @@ XMat xmTri(int L,vec3 p,vec3 N,float tilesPerM,float dist){                     
 // uv in tiles; g1,g2 = dFdx(uv),dFdy(uv) taken where uv is continuous (outside branches, before fract/floor)
 XMat xmUVg(int L,vec2 uv,vec2 g1,vec2 g2,vec3 N,vec3 T,vec3 B,float dist){
  float sz=XM_SIZE[L];if(uXmQ<.5)return xmFlat(L,N,uv*sz);
- float ds=dist/sz,fd=1.-smoothstep(55.,80.,ds);vec2 vt=vec2(0.);
- if(uXmQ>1.5&&ds<7.&&dot(xmEye,xmEye)>.5){vt=vec2(dot(xmEye,T),dot(xmEye,B))/max(abs(dot(xmEye,N)),.5)*xmGz(dot(xmEye,N))*min(XM_DEPTH[L],.12)/sz*(1.-smoothstep(4.,7.,ds));}
+ float ds=dist/sz,fd=1.-smoothstep(34.,52.,ds);vec2 vt=vec2(0.);
+ if(uXmQ>1.5&&ds<4.8&&dot(xmEye,xmEye)>.5){vt=vec2(dot(xmEye,T),dot(xmEye,B))/max(abs(dot(xmEye,N)),.5)*xmGz(dot(xmEye,N))*min(XM_DEPTH[L],.12)/sz*(1.-smoothstep(2.8,4.8,ds));}
  vec4 a,n;xmPlane(L,uv,g1,g2,vt,fd>0.,a,n);
  return XMat(a.rgb*xmMacro(L,uv*sz),xmBump(N,(T*n.x+B*n.y)*fd),mix(XM_MEAN[L].a,n.b,fd),mix(.93,n.a,fd),a.a);}
 XMat xmUV(int L,vec2 uv,vec3 N,vec3 T,vec3 B,float dist){return xmUVg(L,uv,dFdx(uv),dFdy(uv),N,T,B,dist);}
@@ -702,8 +702,8 @@ XMat xmBlocks(int L,vec2 m,vec2 sz,float bond,float joint,vec3 N,vec3 T,vec3 B,f
  vec2 g1=dFdx(m),g2=dFdy(m);float px=max(length(g1),length(g2));float row=floor(m.y/sz.y),x=m.x/sz.x+bond*mod(row,2.),col=floor(x);vec2 f=vec2(x-col,m.y/sz.y-row);
  xmId=vec3(hash12(vec2(col,row)+3.1),hash12(vec2(col,row)*1.37+41.7),hash12(vec2(row,col)*1.71+9.3));XMat r;
  if(uXmQ<.5)r=xmFlat(L,N,m);else{float S=1./XM_SIZE[L],fl=xmId.z>.5?-1.:1.;vec2 e=vec2(fl,XM_AT[L].x>1.5?fl:1.);vec2 vt=vec2(0.);float ds=dist*S;
-  if(uXmQ>1.5&&ds<7.&&dot(xmEye,xmEye)>.5)vt=vec2(dot(xmEye,T),dot(xmEye,B))/max(abs(dot(xmEye,N)),.5)*xmGz(dot(xmEye,N))*min(XM_DEPTH[L],.12)*S*(1.-smoothstep(4.,7.,ds));
-  float fd=1.-smoothstep(55.,80.,ds);vec4 a,n;xmOne(L,m*S*e+xmId.xy*7.,g1*S*e,g2*S*e,0.,vt*e,fd>0.,a,n);n.rg*=e;
+  if(uXmQ>1.5&&ds<4.8&&dot(xmEye,xmEye)>.5)vt=vec2(dot(xmEye,T),dot(xmEye,B))/max(abs(dot(xmEye,N)),.5)*xmGz(dot(xmEye,N))*min(XM_DEPTH[L],.12)*S*(1.-smoothstep(2.8,4.8,ds));
+  float fd=1.-smoothstep(34.,52.,ds);vec4 a,n;xmOne(L,m*S*e+xmId.xy*7.,g1*S*e,g2*S*e,0.,vt*e,fd>0.,a,n);n.rg*=e;
   r=XMat(a.rgb*xmMacro(L,m),xmBump(N,(T*n.x+B*n.y)*fd),mix(XM_MEAN[L].a,n.b,fd),mix(.93,n.a,fd),a.a);}
  r.alb*=mix(vec3(1.),(.84+.32*xmId.x)*vec3(1.+.05*(xmId.y-.5),1.,1.-.05*(xmId.y-.5)),.8);
  vec2 k=min(f,1.-f)*sz;float w1=vnoise(m*23.)+.5*vnoise(m*61.)-.75;float e1=min(k.x,k.y)+w1*joint*.55-(r.h-.6)*joint*.7;e1-=joint*1.6*smoothstep(.62,.9,vnoise(m*9.+xmId.xy*9.))*step(max(k.x,k.y),sz.y*2.);

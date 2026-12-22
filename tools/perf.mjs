@@ -3,7 +3,7 @@
 //
 //   node tools/perf.mjs --out .perf/run.json [--views spawn,hall,…] [--quality low,med,high,ultra] [--w 1280 --h 720]
 //                       [--frames 2] [--js-frames 60] [--steps 240] [--aq 0] [--no-sw] [--no-seg] [--seg-all] [--seg-cb] [--ablate]
-//                       [--shots dir] [--file built.html] [--keep] [--detail] [--list] [--eval-file page.js]
+//                       [--settle 40] [--count-frames 24] [--overdraw] [--shots dir] [--file built.html] [--keep] [--detail] [--list] [--eval-file page.js]
 //   node tools/perf.mjs --compare .perf/baseline.json .perf/run.json      (delta table, no browser)
 //   node tools/perf.mjs --print .perf/baseline.json [--detail]            (re-print the tables of a saved run)
 //
@@ -25,6 +25,8 @@
 // --seg-cb also syncs around every XX hook-list callback: seg["cb:<list>:<name>"] = its own SwiftShader ms (JSON only;
 //   print with --print … --detail or read the JSON). Use it to A/B a single module callback.
 // --ablate (default quality only) additionally re-times the frame with one pass skipped at a time (cross-check).
+// --count-frames N averages the GL counts over N frames with the draws stubbed (needed for passes that do not run every frame).
+// --overdraw renders one more frame with constant-colour twins of all scene programs, additively: shaded megapixels per pass (r.od).
 // --shots dir saves one screenshot per view × quality so the viewpoints can be checked by eye.
 // Exit code 1 when the page reported errors (they are listed and stored in the JSON).
 import fs from 'node:fs';
@@ -38,11 +40,11 @@ const require = createRequire(import.meta.url);
 const A = {}; const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]; if (!a.startsWith('--')) continue; const k = a.slice(2);
-  if (['keep', 'help', 'no-sw', 'no-seg', 'seg-all', 'seg-cb', 'ablate', 'detail', 'list'].includes(k)) A[k] = true;
+  if (['keep', 'help', 'no-sw', 'no-seg', 'seg-all', 'seg-cb', 'ablate', 'detail', 'list', 'overdraw'].includes(k)) A[k] = true;
   else if (k === 'compare') { A.compare = [argv[++i], argv[++i]]; }
   else A[k] = argv[++i];
 }
-if (A.help) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 29).join('\n')); process.exit(0); }
+if (A.help) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 32).join('\n')); process.exit(0); }
 
 // ------------------------------------------------------------------------------------------------ views
 // x,z,yaw = player; cam = [yaw,pitch,dist]; fly = metres above ground (sword flight); pre / sustain = page JS
@@ -89,6 +91,10 @@ const VIEWS = [
   { id: 'tiantiMid', name: '千級天梯中段仰望 (mid-stairway looking up toward the gate)', extra: true, x: -19, z: -113, yaw: 0, cam: [0, .05, 8] },
   { id: 'plaza', name: '選拔廣場‧測靈碑+比武台 (selection plaza: stele + duel ring)', extra: true, x: 0, z: -30, yaw: 0, cam: [0, -.1, 11] },
   { id: 'den', name: '虎嘯岩 (tiger den clearing)', extra: true, x: -268, z: -246, yaw: -Math.PI / 2, cam: [-Math.PI / 2, -.04, 8] },
+  // 青州 views (extra): the lower world — the market street, the river bank, the market street at night
+  { id: 'qzStreet', name: '青州街市 (the market street of 青州)', extra: true, x: 1168, z: 325, yaw: 5.25, cam: [5.25, -.16, 8], settle: 8 },
+  { id: 'qzBridge', name: '青州汴河 (the river bank)', extra: true, x: 1030, z: 310, yaw: 1.2, cam: [1.9, -.12, 9], settle: 8 },
+  { id: 'qzNight', name: '青州夜市 (the market street at night)', extra: true, x: 1168, z: 325, yaw: 5.25, cam: [5.25, -.1, 8], tod: 22.5, settle: 8 },
   // [XX figures] STEP-1 test views (extra): the seven archetype figures on the plaza, v2 rig vs the same figures on the folk rig
   { id: 'plazaV2', name: '選拔廣場‧七個新造型 (plaza: the 7 archetype figures, v2 rig)', extra: true, x: 0, z: -30, yaw: 0, cam: [0, -.1, 11], pre: "const F=XX.route.build.fig; for(const id of (window.__pfIds||[])) F.remove(id); window.__pfIds=[]; const W=['雲裳','慕容凌霄','玄松長老','鐵頭陀','石小虎','藍鳳兒','夜梟']; W.forEach((w,i)=>{ const near=i<3; window.__pfIds.push(F.add({who:w,x:near?(i-1)*1.6:(i-4.5)*1.8,y:P.y,z:near?-34:-25,yaw:Math.PI,anim:i===1?18:0})); }); XX.route.build.cfg.figRig='v2'; if(!XX.figKit.ready) XX.figKit.init(); if(XX.figKit.ready){ for(const w of W) XX.figKit.bake(w); XX.figKit.flush(); }" },
   { id: 'plazaFolk', name: '選拔廣場‧同七人舊造型 (plaza: the same 7 figures, folk rig)', extra: true, x: 0, z: -30, yaw: 0, cam: [0, -.1, 11], pre: "const F=XX.route.build.fig; for(const id of (window.__pfIds||[])) F.remove(id); window.__pfIds=[]; const W=['雲裳','慕容凌霄','玄松長老','鐵頭陀','石小虎','藍鳳兒','夜梟']; W.forEach((w,i)=>{ const near=i<3; window.__pfIds.push(F.add({who:w,x:near?(i-1)*1.6:(i-4.5)*1.8,y:P.y,z:near?-34:-25,yaw:Math.PI,anim:i===1?18:0})); }); XX.route.build.cfg.figRig='folk'; if(XX.figKit.ready){ for(const w of W) XX.figKit.bake(w); XX.figKit.flush(); }" }
@@ -166,6 +172,8 @@ function printRun(run, detail) {
     console.log(`\n[perf] per-pass split at quality "${q}":  draws / triangles${rs[0].sw && rs[0].sw.passMs ? ' / share of SwiftShader frame time %' : ''}`);
     table(rs.map(r => [r.view, q].concat(BUCKETS.map(b => { const p = r.gl.passes[b] || { draws: 0, tris: 0 }; const s = r.sw && r.sw.passMs ? '/' + f0((r.sw.passMs[b] || 0) / r.sw.segSumMs * 100) + '%' : ''; return f0(p.draws) + '/' + kfmt(p.tris) + s; }))), ['view', 'q'].concat(BUCKETS));
   }
+  if (run.results.some(r => r.od)) { console.log('\n[perf] shaded megapixels in the scene pass (screen Mpx, then per pass; ×screen)');
+    table(run.results.filter(r => r.od).map(r => [r.view, r.quality, f2(r.od.mpx)].concat(BUCKETS.slice(3, 10).map(b => f2(r.od.by[b] || 0)), [f2(r.od.sum) + ' ×' + f2(r.od.sum / r.od.mpx)])), ['view', 'q', 'screen'].concat(BUCKETS.slice(3, 10), ['sum'])); }
   if (detail) for (const r of run.results) {
     console.log(`\n[perf] ${r.view} @ ${r.quality}: heaviest GL paths (draws / tris / instances)`);
     for (const d of r.gl.detail.slice(0, 22)) console.log('   ' + f1(d.draws).padStart(7) + kfmt(d.tris).padStart(8) + kfmt(d.inst).padStart(7) + '  ' + d.key);
@@ -277,7 +285,12 @@ try {
   for (const v of views) for (const q of quals) {
     const t0 = Date.now();
     await page.evaluate(({ v, q }) => { __PERF.go(v, q); __PERF.countFrames(2, __PERF.before); }, { v, q });       // 2 warm-up frames (FBO realloc, instance buffers)
-    const g = await page.evaluate(n => { const g = __PERF.countFrames(n, __PERF.before); g.fbNames = __PERF.fbNames(); g.memory = __PERF.memory(); g.state = __PERF.state(); return g; }, NF);
+    await page.evaluate(() => { if (typeof WQ !== 'undefined') { WQ.q = null; WQ.wait = false; WQ.any = null; } });
+    for (let i = 0; i < 12; i++) { if (await page.evaluate(() => { __PERF.countFrames(1, __PERF.before); __PERF.gl.finish(); return typeof WQ === 'undefined' || WQ.any !== null; }) && i > 1) break; await page.waitForTimeout(60); }      // the water occlusion query answers between tasks
+    await page.evaluate(() => { __PERF.water = typeof WQ === 'undefined' || WQ.any; });      // stubbed frames cannot ask: keep the real answer
+    await page.evaluate(n => { __PERF.countFrames(n, __PERF.before, true); }, +(A.settle || 40));   // streamed near meshes and time-sliced lists settle (draws stubbed)
+    const g = await page.evaluate(n => { const g = n > 0 ? __PERF.countFrames(n, __PERF.before) : __PERF.countFrames(-n, __PERF.before, true); g.fbNames = __PERF.fbNames(); g.memory = __PERF.memory(); g.state = __PERF.state(); return g; }, A['count-frames'] ? -A['count-frames'] : NF);
+    const od = A.overdraw ? await page.evaluate(() => __PERF.overdraw(__PERF.before)) : null;
     let sw = null, abl = null;
     if (!A['no-sw']) sw = await page.evaluate(({ n, seg, cb }) => { __PERF.segCb = cb; return __PERF.swFrames(n, __PERF.before, seg); }, { n: NF, cb: !!A['seg-cb'], seg: !A['no-seg'] && (q === DEFAULT_Q || !!A['seg-all'] || !quals.includes(DEFAULT_Q)) });
     if (A.shots) { await page.evaluate(() => { __PERF.frame(); __PERF.syncCanvas(); }); await page.screenshot({ path: path.join(path.resolve(A.shots), `${v.id}_${q}.png`), timeout: 0 }); }
@@ -316,6 +329,7 @@ try {
       dom: { perFrame: js.dom.perFrame, type: js.dom.type, top: Object.entries(js.dom.by).map(([key, c]) => ({ key, n: c / js.frames })).sort((a, b) => b.n - a.n).slice(0, 20) },
       sw: null, ablate: abl
     };
+    if (od) { const by = {}; let sum = 0; for (const k in od.by) { const [pth, prog] = k.split('|'), b = bucketOf(pth, prog); by[b] = (by[b] || 0) + od.by[k]; sum += od.by[k]; } r.od = { w: od.w, h: od.h, mpx: od.w * od.h / 1e6, sum, by, detail: od.by, err: od.err }; }
     if (sw) { const passMs = {}; if (sw.seg) for (const k in sw.seg) { const b = segBucket(k); passMs[b] = (passMs[b] || 0) + sw.seg[k]; } let segSum = 0; if (sw.seg) for (const k in sw.seg) segSum += sw.seg[k]; r.sw = { segSumMs: segSum, ms: sw.ms, all: sw.all, residualMs: sw.residualMs, submitMs: sw.submitMs, seg: sw.seg, segTotalMs: sw.segTotalMs, passMs: sw.seg ? passMs : null }; }
     run.results.push(r);
     if (end.err.trim() || end.errs) errors.push(`${v.id}@${q}: page errors: ${end.err.trim().slice(0, 300)} / XX.errors=${end.errs}`);
