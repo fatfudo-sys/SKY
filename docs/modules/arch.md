@@ -1,6 +1,6 @@
 # arch — 雲夢仙宗建築 (procedural architecture, stairs, lanterns, collision)
 
-File: `src/xx/40-arch.js` (late module, no engine edits). Everything is meshed once in `XX.onReady` from
+Files: `src/xx/40-arch.js` (late module, no engine edits) and `src/xx/41-sect-*.js` (near-camera detail, see *Detail layer*). Everything is meshed once in `XX.onReady` from
 `XX.world.sites` / `XX.world.stairs` into **one** vertex + index buffer (32-byte vertices, `Uint32` indices), split
 into per-building chunks that are frustum- and distance-culled (one `drawElements` per visible chunk, one program
 `xaArch`). Current totals: ~149 k triangles, 213 k vertices, 32 chunks, 9–14 draw calls per view, build ≈ 0.2 s.
@@ -35,6 +35,36 @@ Lights: lanterns, paper windows and stone lanterns follow `XX.atmo.lamp` (fallba
 the burner are always lit. Emissive values exceed 1 at dusk / night so the atmosphere bloom picks them up. Two extra
 passes in `XX.drawFxLate`: additive halo sprites on every light point (all qualities) and screen-space light pools
 that light terrain / steps / walls around each light (quality `med`+).
+
+## Detail layer (`XX.arch.sect`)
+
+Files: `41-sect-1-kit.js` (mesh tools, parts, instance lists), `41-sect-2-parts.js` (roof, eaves, 斗拱, beams, columns, doors, stone, lanterns),
+`41-sect-2-places.js` (hall porch, gate lions, burner, bridge trim, treads, swords), `41-sect-3-gl.js` (ornament atlas, shader `xaSect`, buffers, LOD, draw, shadow).
+
+Every chunk of `40-arch.js` and of the builders named in `sect.labels` (`route`, `sagaSects`, `towerSpace`, `mijing`, `danfang`) exists twice:
+
+| version | where | used |
+|-|-|-|
+| **coarse** (the old mesh, unchanged) | shared buffer; first `nc` indices of the chunk | quality low, reflections, far (> `cfg.near`), far shadow cascade, **hero collision** |
+| **core** | shared buffer; indices `nc … n` | always (surfaces that needed no better version) |
+| **fine** | second buffer `K.fb`, indices `f0 … f0+fn` | med / high, nearer than `cfg.near` (100 m high, 55 m med), dithered over the last 10 m |
+| **parts** | instances of 80-odd shared meshes with 1–3 levels of detail | as fine; per grid cell (9 m), roof cells facing away are skipped |
+
+How a builder gets it: while `SX` is on, `box`, `lathe`, `sweep`, `band(BEAM|DOUGONG)`, `roofSkirt`, `xieshan`, `hipRoof`, `column`, `latticeWalls`, `platform`, `balustrade`,
+`stepsBlock`, lanterns, plaques and banners upgrade themselves. For hand-made faces use `K.detail(old, D => D.something(…))`: `old` stays the coarse version.
+`K.coarse(fn)` marks coarse-only geometry, `K.toFine(fn)` writes into the fine buffer. Neither may register colliders, ground or lights, and the detail code never
+takes numbers from the seeded `K.rnd()` (it has `D.rnd`), so layouts, collision and saves do not depend on it.
+
+New part: `D.part(name, [fine, …, rough], [switch distances …, vanish], { r, sh })` with builders at the origin, then `D.put(name, x, y, z, yaw, scale, tint)` in the current local
+frame. `sh: 1` = casts in the near cascades. A tint is multiplied into the vertex colour unless `p2` is 255.
+Vertex `aMat.w`: bit 7 = wood grain runs along u, low bits = height above the building's base in 5 cm steps (rain splash, dirt).
+Chamfers share the two face normals, so the interpolated normal is shorter there: the shader reads that as an edge and wears it.
+
+Material ids of the detail shader (0–16 as before): 20 glazed tile (p1 0 cap, 1 pan, 2 瓦當, 3 滴水, 4 ridge, 5 ridge relief, 6 ornament), 21 carved stone (p1 1 scroll, 2/5 lotus, 3/4 panel, 6 drum, 7 cloud),
+22 painted timber (p1 1/2 beams, 3/4 rafter ends, 6 gable, 7 bracket, 8 board, 9 pole, 10 雀替, 11 column band, 12 coffer), 23 lacquer (p1 1 bare timber, 2 column, 3/4 carved panel), 24 paper (p1 1–3 lattice drawn, +10 open), 25 name board.
+All surfaces read the material library and are lit by `xmCore`; ornament comes from one 2048² canvas atlas on unit 19 (relief cells = height).
+Shadows: cascade 0 draws fine geometry up to `cfg.near`, cascade 1 up to half of it, cascade 2 the coarse version.
+Knobs: `sect.cfg.near`, `.lod` (multiplier on part distances), `.off` (true = coarse everywhere). `sect.stats`: `inst, verts, tris, parts, calls, drawnTris`.
 
 ## Public API — `XX.arch`
 
@@ -93,7 +123,6 @@ reflection pass only chunks near water are drawn (lake pavilion, creek bridge, s
 - 摘星樓 was only seen through foliage; no close inspection of its proportions.
 - The contact shadow also darkens the lowest ~0.9 m of anything standing inside the footprint band.
 - Plaques use a canvas-2D text atlas (12 cells); it relies on a CJK serif font being available on the device.
-- No per-building LOD meshes (only distance / frustum culling); total geometry is small enough not to need it yet.
 
 ## Requests to other modules
 

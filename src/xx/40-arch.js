@@ -41,6 +41,27 @@ const H = (x, z) => { try { return hAt(x, z); } catch (e) { return 0; } };
 const VSZ = 32, MAXV = 900000, MAXI = 2100000;   // [XX town] MAXV 520 k -> 680 k (the town shares the buffer; CPU copy freed after upload); [青州] -> 900 k / 2.1 M for the 青州 islands + 青溪坊市
 let AB = new ArrayBuffer(MAXV * VSZ), F = new Float32Array(AB), B = new Uint8Array(AB), I8 = new Int8Array(AB);
 let IX = new Uint32Array(MAXI), nv = 0, ni = 0, overflow = false;
+// [XX sect] (docs/modules/arch.md "Detail layer") While a sect chunk is built with SX on, simple shapes go into the shared buffer as the coarse
+// version (far distance, quality low, hero collision) and 41-sect-*.js writes the detailed version into a second "fine" stream / instance lists.
+let limV = MAXV, limI = MAXI, SX = false, inFine = false, cW = 0, cBase = -1e9;
+let FB = { AB: null, F: null, B: null, I8: null, IX: null, nv: 0, ni: 0, maxV: 720000, maxI: 3000000 };
+const fineRnd = XX.rng ? XX.rng(777) : Math.random;
+function toFine(fn) {
+  if (inFine) return fn();
+  if (!FB.AB) { FB.AB = new ArrayBuffer(FB.maxV * VSZ); FB.F = new Float32Array(FB.AB); FB.B = new Uint8Array(FB.AB); FB.I8 = new Int8Array(FB.AB); FB.IX = new Uint32Array(FB.maxI); }
+  const s = [AB, F, B, I8, IX, nv, ni, bx0, by0, bz0, bx1, by1, bz1, rnd];
+  AB = FB.AB; F = FB.F; B = FB.B; I8 = FB.I8; IX = FB.IX; nv = FB.nv; ni = FB.ni; limV = FB.maxV; limI = FB.maxI; rnd = fineRnd; inFine = true;
+  try { return fn(); } finally {
+    FB.nv = nv; FB.ni = ni; inFine = false; limV = MAXV; limI = MAXI;
+    AB = s[0]; F = s[1]; B = s[2]; I8 = s[3]; IX = s[4]; nv = s[5]; ni = s[6]; bx0 = s[7]; by0 = s[8]; bz0 = s[9]; bx1 = s[10]; by1 = s[11]; bz1 = s[12]; rnd = s[13];
+  }
+}
+let coDepth = 0;
+function coarse(fn) {                                   // geometry that the detail layer replaces near the camera
+  if (!SX || inFine || !chunk || coDepth) return fn();
+  const a = ni; coDepth++; try { fn(); } finally { coDepth--; }
+  if (ni > a) { const R = chunk.co || (chunk.co = []), l = R[R.length - 1]; if (l && l[1] === a) l[1] = ni; else R.push([a, ni]); }
+}
 
 // current transform (affine, uniform scale): world = m * local + t
 let T = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], x: 0, y: 0, z: 0, k: 1, yaw: 0 };
@@ -78,18 +99,18 @@ function toW(x, y, z) {
   return W3;
 }
 function V(x, y, z, nx, ny, nz, u, v, ao) {
-  if (nv >= MAXV) { overflow = true; return 0; }
+  if (nv >= limV) { overflow = true; return 0; }
   const m = T.m, o = nv * 8, b = nv * VSZ + 20, ik = 127 / T.k;
   const wx = T.x + m[0] * x + m[1] * y + m[2] * z, wy = T.y + m[3] * x + m[4] * y + m[5] * z, wz = T.z + m[6] * x + m[7] * y + m[8] * z;
   F[o] = wx; F[o + 1] = wy; F[o + 2] = wz; F[o + 3] = u; F[o + 4] = v;
   I8[b] = (m[0] * nx + m[1] * ny + m[2] * nz) * ik; I8[b + 1] = (m[3] * nx + m[4] * ny + m[5] * nz) * ik; I8[b + 2] = (m[6] * nx + m[7] * ny + m[8] * nz) * ik;
   I8[b + 3] = clamp((ao === undefined ? cAO : ao * cAO), 0, 1) * 127;
-  B[b + 4] = cR; B[b + 5] = cG; B[b + 6] = cB; B[b + 7] = cE; B[b + 8] = cM; B[b + 9] = cP1; B[b + 10] = cP2; B[b + 11] = 0;
+  B[b + 4] = cR; B[b + 5] = cG; B[b + 6] = cB; B[b + 7] = cE; B[b + 8] = cM; B[b + 9] = cP1; B[b + 10] = cP2; B[b + 11] = cW | (cBase > -1e8 ? clamp((wy - cBase) * 20, 0, 127) : 127);   // [XX sect] w: bit 7 grain along u, low bits height above the building's base (5 cm)
   if (wx < bx0) bx0 = wx; if (wx > bx1) bx1 = wx; if (wy < by0) by0 = wy; if (wy > by1) by1 = wy; if (wz < bz0) bz0 = wz; if (wz > bz1) bz1 = wz;
   return nv++;
 }
-function Q(a, b, c, d) { if (ni + 6 > MAXI) { overflow = true; return; } IX[ni++] = a; IX[ni++] = b; IX[ni++] = c; IX[ni++] = a; IX[ni++] = c; IX[ni++] = d; }
-function TRI(a, b, c) { if (ni + 3 > MAXI) { overflow = true; return; } IX[ni++] = a; IX[ni++] = b; IX[ni++] = c; }
+function Q(a, b, c, d) { if (ni + 6 > limI) { overflow = true; return; } IX[ni++] = a; IX[ni++] = b; IX[ni++] = c; IX[ni++] = a; IX[ni++] = c; IX[ni++] = d; }
+function TRI(a, b, c) { if (ni + 3 > limI) { overflow = true; return; } IX[ni++] = a; IX[ni++] = b; IX[ni++] = c; }
 
 // colour / material state
 function col(c, jit) {
@@ -108,13 +129,16 @@ function face(p0, p1, p2, p3, u0, v0, u1, v1, aoA, aoB) {
   if (bx * bx + by * by + bz * bz < 1e-10) { bx = p2[0] - p0[0]; by = p2[1] - p0[1]; bz = p2[2] - p0[2]; }
   let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = hyp(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
   if (u0 === undefined) { u0 = 0; v0 = 0; u1 = hyp(ax, ay, az); v1 = hyp(bx, by, bz); }
+  cW = ax * ax + ay * ay + az * az > bx * bx + by * by + bz * bz ? 128 : 0;
   const a = V(p0[0], p0[1], p0[2], nx, ny, nz, u0, v0, aoA), b = V(p1[0], p1[1], p1[2], nx, ny, nz, u1, v0, aoA),
     c = V(p2[0], p2[1], p2[2], nx, ny, nz, u1, v1, aoB), d = V(p3[0], p3[1], p3[2], nx, ny, nz, u0, v1, aoB);
-  Q(a, b, c, d);
+  Q(a, b, c, d); cW = 0;
 }
 // axis-aligned (local) box: centre x,z; y0..y1
 function box(cx, y0, cz, sx, sy, sz, o) {
-  o = o || {}; const hx = sx / 2, hz = sz / 2, y1 = y0 + sy, a0 = o.ao0, a1 = o.ao1, us = o.us || 1, vs = o.vs || 1;
+  o = o || {};
+  if (SX && !inFine && !coDepth && cM !== M.GLOW && cM !== M.LATTICE) { coarse(() => box(cx, y0, cz, sx, sy, sz, o)); if (cM === M.BEAM) A.sect.beamBox(cx, y0, cz, sx, sy, sz); else toFine(() => A.sect.bbox(cx, y0, cz, sx, sy, sz, o)); return; }   // [XX sect] chamfered
+  const hx = sx / 2, hz = sz / 2, y1 = y0 + sy, a0 = o.ao0, a1 = o.ao1, us = o.us || 1, vs = o.vs || 1;
   const x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz;
   face([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 0, 0, sx * us, sy * vs, a0, a1);
   face([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], 0, 0, sz * us, sy * vs, a0, a1);
@@ -125,7 +149,9 @@ function box(cx, y0, cz, sx, sy, sz, o) {
 }
 // surface of revolution, profile [[r,y],...] bottom -> top
 function lathe(x, y, z, prof, n, o) {
-  o = o || {}; const ph = o.phase || 0;
+  o = o || {};
+  if (SX && !inFine && !coDepth && cM !== M.FLAME) { coarse(() => lathe(x, y, z, prof, n, o)); toFine(() => A.sect.turnOld(x, y, z, prof, n, o)); return; }   // [XX sect] round, smooth
+  const ph = o.phase || 0;
   for (let j = 0; j < prof.length - 1; j++) {
     const r0 = prof[j][0], y0 = prof[j][1], r1 = prof[j + 1][0], y1 = prof[j + 1][1];
     let nr = y1 - y0, ny = -(r1 - r0); const l = hyp(nr, ny) || 1; nr /= l; ny /= l;
@@ -141,7 +167,9 @@ function lathe(x, y, z, prof, n, o) {
 function cyl(x, y, z, r0, r1, h, n, o) { lathe(x, y, z, [[r0, 0], [r1, h], [0, h]], n || 8, o); }
 // box section swept along a 3D polyline (section sits ON the line: width w, height h upwards)
 function sweep(pts, w, h, o) {
-  o = o || {}; const n = pts.length; if (n < 2) return; const sec = []; let len = 0; const L = [0];
+  o = o || {}; const n = pts.length; if (n < 2) return;
+  if (SX && !inFine && !coDepth) { coarse(() => sweep(pts, w, h, o)); toFine(() => A.sect.sweepOld(pts, w, h, o)); return; }   // [XX sect] chamfered section
+  const sec = []; let len = 0; const L = [0];
   for (let i = 0; i < n; i++) {
     const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, n - 1)];
     let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = hyp(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
@@ -183,7 +211,9 @@ function offsetPoly(p, d) {
 }
 // vertical or slanted band around a polygon: y0 (offset out0) -> y1 (offset out1)
 function band(p, y0, y1, out0, out1, o) {
-  o = o || {}; const a = out0 ? offsetPoly(p, out0) : p, b = out1 ? offsetPoly(p, out1) : p, n = p.length;
+  o = o || {};
+  if (SX && !inFine && !coDepth && (cM === M.BEAM || cM === M.DOUGONG)) { const dg = cM === M.DOUGONG; coarse(() => band(p, y0, y1, out0, out1, o)); if (dg) A.sect.bracketRing(p, y0, y1, out0, out1, o); else A.sect.beamRing(p, y0, y1, out0, out1, o); return; }
+  const a = out0 ? offsetPoly(p, out0) : p, b = out1 ? offsetPoly(p, out1) : p, n = p.length;
   for (let k = 0; k < n; k++) {
     if (o.skip && o.skip(k)) continue;
     const k1 = (k + 1) % n, len = hyp(b[k1][0] - b[k][0], b[k1][1] - b[k][1]);
@@ -205,11 +235,16 @@ function beginChunk(name, o) {
   endChunk(); o = o || {};
   chunk = { name, i0: ni, n: 0, far: o.far || 700, refl: !!o.refl, x: 0, y: 0, z: 0, r: 0 };
   if (o.farLow) chunk.farLow = o.farLow;   // [XX town] far distance at quality low
+  cBase = -1e9; if (SX) { chunk.sect = 1; chunk.f0 = FB.ni; A.sect.open(chunk); }
   bx0 = by0 = bz0 = 1e9; bx1 = by1 = bz1 = -1e9;
 }
 function endChunk() {
   if (!chunk) return;
-  chunk.n = ni - chunk.i0;
+  chunk.n = ni - chunk.i0; chunk.nc = 0;
+  if (chunk.sect) {                                     // [XX sect] coarse triangles first, so that both sets are one contiguous draw
+    chunk.fn = FB.ni - chunk.f0;
+    if (chunk.co) { const src = IX.slice(chunk.i0, ni), i0 = chunk.i0; let w = i0; for (const r of chunk.co) { IX.set(src.subarray(r[0] - i0, r[1] - i0), w); w += r[1] - r[0]; } chunk.nc = w - i0; let q = i0; for (const r of chunk.co) { if (r[0] > q) { IX.set(src.subarray(q - i0, r[0] - i0), w); w += r[0] - q; } q = r[1]; } if (ni > q) IX.set(src.subarray(q - i0), w); chunk.co = null; }
+  }
   if (chunk.n > 0) {
     chunk.x = (bx0 + bx1) / 2; chunk.y = (by0 + by1) / 2; chunk.z = (bz0 + bz1) / 2;
     chunk.r = hyp(bx1 - bx0, by1 - by0, bz1 - bz0) / 2 + .5;
@@ -343,7 +378,7 @@ function roofSkirt(out, inn, yE, yT, o) {
     }
     for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nvr - 1; j++) { const q = base + i * nvr + j; Q(q, q + nvr, q + nvr + 1, q + 1); }
     // eave fascia (drip tiles)
-    if (o.fascia !== false) {
+    if (o.fascia !== false) coarse(() => {
       style(o.tile ? [o.tile[0] * .8, o.tile[1] * .8, o.tile[2] * .8] : C.tileDk, M.EAVE);
       const fh = o.fh || .2; let acc = 0, prev = null;
       for (let i = 0; i < nu; i++) {
@@ -351,11 +386,11 @@ function roofSkirt(out, inn, yE, yT, o) {
         if (prev) { const l = hyp(p[0] - prev[0], p[2] - prev[2]); face([prev[0], prev[1] - fh, prev[2]], [p[0], p[1] - fh, p[2]], [p[0], p[1] + .02, p[2]], [prev[0], prev[1] + .02, prev[2]], acc, 0, acc + l, 1); acc += l; }
         prev = p;
       }
-    }
+    });
     tips.push(S(k, 0, 1, [0, 0, 0]));
   }
   // hip ridges
-  if (o.hips !== false) {
+  if (o.hips !== false) coarse(() => {
     style(o.ridge || C.ridge, M.PLAIN);
     for (let k = 0; k < n; k++) {
       const pts = [];
@@ -366,11 +401,13 @@ function roofSkirt(out, inn, yE, yT, o) {
       const hw = o.hipW || .26;
       sweep(pts, hw, hw * 1.05, { taper: t => t > .8 ? 1 - (t - .8) * 3.2 : 1 });
     }
-  }
+  });
+  if (SX && !inFine && !coDepth) A.sect.skirt({ n, out, inn, I, S, yE, yT, sag, dir }, o);   // [XX sect] tiles, eaves, ridges
   return tips;
 }
 // 鴟吻 ridge-end ornament, local +Z points outwards along the ridge
 function chiwen(x, y, z, yaw, s) {
+  if (SX && !inFine && !coDepth) { coarse(() => chiwen(x, y, z, yaw, s)); A.sect.chiwen(x, y, z, yaw, s); return; }
   sub(x, y, z, yaw, () => {
     style(C.ridge, M.PLAIN);
     sweep([[0, 0, -.55], [0, .05, .1], [0, .5, .3], [0, 1.0, .16], [0, 1.3, -.2], [0, 1.32, -.5]], .34, .4, { taper: t => 1.15 - t * .6 });
@@ -378,6 +415,7 @@ function chiwen(x, y, z, yaw, s) {
   }, { scale: s || 1 });
 }
 function finial(x, y, z, s) {
+  if (SX && !inFine && !coDepth) { coarse(() => finial(x, y, z, s)); A.sect.finial(x, y, z, s); return; }
   sub(x, y, z, 0, () => {
     style(C.ridge, M.PLAIN); lathe(0, 0, 0, [[.5, -.15], [.42, .1], [.2, .22], [.16, .4]], 8);
     style(C.gold, M.GOLD); lathe(0, 0, 0, [[.16, .4], [.34, .55], [.38, .75], [.26, .95], [.1, 1.05], [.07, 1.3], [.16, 1.42], [.1, 1.56], [0, 1.9]], 8);
@@ -398,7 +436,7 @@ function xieshan(cx, cz, hx, hz, yE, inset, rise, o) {
     }
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) { const q = base + i * vs.length + j; Q(q, q + vs.length, q + vs.length + 1, q + 1); }
   }
-  for (const sx of [1, -1]) {
+  coarse(() => { for (const sx of [1, -1]) {
     // gable wall (山花)
     const xg = cx + sx * (ihx - .5);
     style(o.gable || C.ochre, M.PLAIN, .03);
@@ -419,10 +457,12 @@ function xieshan(cx, cz, hx, hz, yE, inset, rise, o) {
   // main ridge + ornaments
   style(o.ridge || C.ridge, M.PLAIN);
   const rp = []; for (const t of xs) rp.push([cx + t * ihx, yR + lift(t) - .05, cz]);
-  sweep(rp, .36, .55);
+  sweep(rp, .36, .55); });
   const cs = o.chiwen === undefined ? 1 : o.chiwen;
+  if (SX && !inFine && !coDepth) A.sect.gables({ cx, cz, ihx, ihz, yT, yR, hR, d2, lift, slopeLen, cs }, o);
   if (cs) { chiwen(cx + ihx - .1, yR + lift(1) + .1, cz, PI / 2, cs); chiwen(cx - ihx + .1, yR + lift(1) + .1, cz, -PI / 2, cs); }
-  style(C.gold, M.GOLD); lathe(cx, yR + .45, cz, [[.16, 0], [.3, .2], [.2, .45], [.06, .6], [0, .9]], 6);
+  if (SX && !inFine && !coDepth) coarse(() => { style(C.gold, M.GOLD); lathe(cx, yR + .45, cz, [[.16, 0], [.3, .2], [.2, .45], [.06, .6], [0, .9]], 6); }); else {
+  style(C.gold, M.GOLD); lathe(cx, yR + .45, cz, [[.16, 0], [.3, .2], [.2, .45], [.06, .6], [0, .9]], 6); }
   return { yR: yR + .5, tips };
 }
 // 廡殿 (simple hip) roof with a short ridge along local X
@@ -430,13 +470,15 @@ function hipRoof(cx, cz, hx, hz, yE, rise, o) {
   o = o || {}; const ihx = Math.max(hx - hz * 1.05, .3);
   const tips = roofSkirt(rectPoly(cx, cz, hx, hz), rectPoly(cx, cz, ihx, .07), yE, yE + rise, o);
   style(o.ridge || C.ridge, M.PLAIN);
-  sweep([[cx - ihx, yE + rise - .05, cz], [cx, yE + rise - .1, cz], [cx + ihx, yE + rise - .05, cz]], .3, .4);
+  coarse(() => sweep([[cx - ihx, yE + rise - .05, cz], [cx, yE + rise - .1, cz], [cx + ihx, yE + rise - .05, cz]], .3, .4));
+  if (SX && !inFine && !coDepth) A.sect.ridge([[cx - ihx, yE + rise - .05, cz], [cx, yE + rise - .1, cz], [cx + ihx, yE + rise - .05, cz]], .3, .4, o);
   const cs = o.chiwen === undefined ? .6 : o.chiwen;
   if (cs) { chiwen(cx + ihx - .05, yE + rise + .05, cz, PI / 2, cs); chiwen(cx - ihx + .05, yE + rise + .05, cz, -PI / 2, cs); }
   return tips;
 }
 // vermilion column on a stone drum
 function column(x, y, z, h, r, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => column(x, y, z, h, r, o)); A.sect.column(x, y, z, h, r, o); return; }
   o = o || {};
   style(C.stone, M.PLAIN, .03); lathe(x, y, z, [[r * 1.7, 0], [r * 1.8, .12], [r * 1.25, .3]], 8);
   style(o.col || C.verm, M.WOOD, .04); lathe(x, y, z, [[r, .28], [r * .94, h]], 8, { ao: (j, e) => e ? .5 : 1 });
@@ -444,6 +486,7 @@ function column(x, y, z, h, r, o) {
 }
 // hanging lantern; (x,y,z) = attachment point
 function hangLantern(x, y, z, s, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => hangLantern(x, y, z, s, o)); A.sect.lantern(x, y, z, s, o); return; }
   o = o || {}; s = s || 1;
   sub(x, y, z, 0, () => {
     style(C.dark, M.PLAIN); box(0, -.3, 0, .03, .3, .03, { noTop: 1 });
@@ -457,6 +500,7 @@ function hangLantern(x, y, z, s, o) {
 }
 // 石燈籠
 function stoneLantern(x, y, z, yaw, s, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => stoneLantern(x, y, z, yaw, s, o)); A.sect.stoneLantern(x, y, z, yaw, s, o); return; }
   o = o || {}; s = (s || 1) * .74;                   // [visual] human scale: the largest lantern is now ~2.5 m, a path lantern ~1.7 m
   sub(x, y, z, yaw || 0, () => {
     style(o.col || C.stoneDk, M.PLAIN, .05);
@@ -474,6 +518,7 @@ function stoneLantern(x, y, z, yaw, s, o) {
 }
 // white-stone balustrade along a 3D polyline (local). o: h, sp, collide, lowY
 function balustrade(pts, o) {
+  if (SX && !inFine && !coDepth) { let P; coarse(() => { P = balustrade(pts, o); }); A.sect.balustrade(P, o); return P; }
   o = o || {}; const h = o.h || 1.05, sp = o.sp || 2.1, posts = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1], l = hyp(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / sp));
@@ -501,6 +546,7 @@ function balustrade(pts, o) {
 }
 // flight of steps descending along local +Z from the top edge at (x,z); a = local yaw of the descent direction
 function stepsBlock(x, z, a, width, yLow, yHigh, n, run, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => stepsBlock(x, z, a, width, yLow, yHigh, n, run, o)); A.sect.steps(x, z, a, width, yLow, yHigh, n, run, o); return; }
   o = o || {};
   sub(x, 0, z, a, () => {
     const rise = (yHigh - yLow) / (n + 1), hw = width / 2;
@@ -527,6 +573,7 @@ function stepsBlock(x, z, a, width, yLow, yHigh, n, run, o) {
 }
 // 須彌座 stone platform (local rect), top at height h; registers ground + collider
 function platform(x0, x1, z0, z1, h, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => platform(x0, x1, z0, z1, h, o)); A.sect.platform(rectPoly((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2), h, o, .18); return; }
   o = o || {}; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sx = x1 - x0, sz = z1 - z0, sink = o.sink || 1.2;
   style(C.stoneDk, M.STONE, .03); box(cx, -sink, cz, sx + .5, sink + .32, sz + .5, { ao0: .7, ao1: .9 });
   style(C.stone, M.STONE, .03); box(cx, .32, cz, sx - .1, h - .62, sz - .1, { ao0: .8, ao1: .8, noTop: 1 });
@@ -536,6 +583,7 @@ function platform(x0, x1, z0, z1, h, o) {
   if (o.collide !== false) colBox(cx, cz, sx / 2 + .2, sz / 2 + .2, 0, -sink, h - .3);
 }
 function ngonPlatform(N, R, h, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => ngonPlatform(N, R, h, o)); A.sect.platform(ngon(N, R), h, o, h > .5 ? .15 : 0); return; }
   o = o || {}; const p = ngon(N, R), sink = o.sink || 1.2;
   style(C.stoneDk, M.STONE, .03); band(offsetPoly(p, .2), -sink, .3, 0, 0, { ao0: .7 });
   style(C.stoneDk, M.PLAIN, .03); band(p, .3, .3, .2, 0);
@@ -547,6 +595,7 @@ function ngonPlatform(N, R, h, o) {
 }
 // name plaque facing local +Z, centred at (x,y,z)
 function plaque(x, y, z, w, h, name, yaw, tilt) {
+  if (SX && !inFine && !coDepth) { coarse(() => plaque(x, y, z, w, h, name, yaw, tilt)); A.sect.plaque(x, y, z, w, h, name, yaw, tilt); return; }
   sub(x, y, z, yaw || 0, () => {
     style(C.gold, M.GOLD); box(0, -h / 2 - .08, -.06, w + .16, h + .16, .12, { bot: 1 });
     style([1, 1, 1], M.PLAQUE, 0, plaqueId(name));
@@ -555,6 +604,7 @@ function plaque(x, y, z, w, h, name, yaw, tilt) {
 }
 // banner on a pole (cloth waves in the vertex shader)
 function banner(x, y, z, yaw, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => banner(x, y, z, yaw, o)); A.sect.banner(x, y, z, yaw, o); return; }
   o = o || {}; const h = o.h || 6.2, cw = o.w || .95, ch = o.len || 3.6;
   sub(x, y, z, yaw || 0, () => {
     style(C.stoneDk, M.PLAIN); box(0, -.4, 0, .5, .75, .5);
@@ -574,6 +624,7 @@ function banner(x, y, z, yaw, o) {
 }
 // rectangular wall ring with lattice panels between piers; skip(k) to leave sides open
 function latticeWalls(p, y0, y1, o) {
+  if (SX && !inFine && !coDepth) { coarse(() => latticeWalls(p, y0, y1, o)); A.sect.walls(p, y0, y1, o || {}); return; }
   o = o || {};
   style(o.col || C.verm, M.LATTICE, .02, o.type || 0, clamp((y1 - y0) * 20, 0, 255));
   band(p, y0, y1, 0, 0, { unit: o.leaf || 1.0, ao0: o.ao0 === undefined ? 1 : o.ao0, ao1: o.ao1 === undefined ? .5 : o.ao1, skip: o.skip });
@@ -582,7 +633,8 @@ function latticeWalls(p, y0, y1, o) {
 // ====================================================================================================
 // 4. buildings
 // ====================================================================================================
-function place(s, y, fn, o) { sub(s.x, y, s.z, s.yaw || 0, fn, { scale: (o && o.scale) || s.scale || 1 }); }
+function place(s, y, fn, o) { cBase = y; sub(s.x, y, s.z, s.yaw || 0, fn, { scale: (o && o.scale) || s.scale || 1 }); }
+function detail(old, neu) { coarse(old); if (SX && !inFine && !coDepth) neu(A.sect); }   // [XX sect] old = the coarse version, neu(A.sect) = what replaces it near the camera
 function baseY(s) { return (s.gy !== undefined && isFinite(s.gy)) ? s.gy : H(s.x, s.z); }
 function noteBuilding(s, y, r, h) { A.buildings.push({ id: s.id, kind: s.kind, name: s.name, x: s.x, y, z: s.z, yaw: s.yaw || 0, r, h }); }
 const blobs = [];   // contact shadows {x,y,z,rx,rz,yaw,k}
@@ -605,24 +657,24 @@ function buildHall(s) {
     for (const sx of [-1, 1]) column(sx * XW, PH, -1.6, HC, .33);
     // walls: front doors, side/back windows
     const yW = PH + .05, yL = PH + 4.35;
-    for (let i = 0; i < xs.length - 1; i++) {
+    for (let i = 0; i < xs.length - 1; i++) detail(() => {
       const x0 = xs[i], x1 = xs[i + 1], w = x1 - x0, leaves = Math.round(w / .9);
       style(C.verm, M.LATTICE, .02, 0, (yL - yW) * 20);
       face([x0, yW, ZW], [x1, yW, ZW], [x1, yL, ZW], [x0, yL, ZW], 0, 0, leaves, 1, 1, .5);
       style(C.ochre, M.LATTICE, .02, 1, (yL - yW) * 20);
       face([x1, yW, ZB], [x0, yW, ZB], [x0, yL, ZB], [x1, yL, ZB], 0, 0, leaves, 1, 1, .5);
-    }
+    }, D => { D.bay([xs[i], ZW], [xs[i + 1], ZW], PH, yL, 0, { pad: .3 }); D.bay([xs[i + 1], ZB], [xs[i], ZB], PH, yL, 1, { pad: .3 }); });
     for (const sx of [-1, 1]) for (const zz of [[ZB, -1.6], [-1.6, ZW]]) {
-      style(C.ochre, M.LATTICE, .02, 1, (yL - yW) * 20);
-      face([sx * XW, yW, zz[0]], [sx * XW, yW, zz[1]], [sx * XW, yL, zz[1]], [sx * XW, yL, zz[0]], 0, 0, 3, 1, 1, .5);
+      detail(() => { style(C.ochre, M.LATTICE, .02, 1, (yL - yW) * 20);
+        face([sx * XW, yW, zz[0]], [sx * XW, yW, zz[1]], [sx * XW, yL, zz[1]], [sx * XW, yL, zz[0]], 0, 0, 3, 1, 1, .5); }, D => D.bay([sx * XW, zz[sx > 0 ? 1 : 0]], [sx * XW, zz[sx > 0 ? 0 : 1]], PH, yL, 1, { pad: .3 }));
     }
-    style(C.stone, M.STONE, .02); band(rectPoly(0, (ZW + ZB) / 2, XW + .12, (ZW - ZB) / 2 + .12), PH, PH + .5, 0, 0, { skip: k => k === 3 });
+    coarse(() => { style(C.stone, M.STONE, .02); band(rectPoly(0, (ZW + ZB) / 2, XW + .12, (ZW - ZB) / 2 + .12), PH, PH + .5, 0, 0, { skip: k => k === 3 }); });
     // lintels and painted beams
     style(C.vermDk, M.WOOD, .02); band(rectPoly(0, (ZW + ZB) / 2, XW + .05, (ZW - ZB) / 2 + .05), yL, PH + HC - .5, 0, 0, { ao0: .6, ao1: .45 });
     const ring = rectPoly(0, (ZF + ZB) / 2, XW + .22, (ZF - ZB) / 2 + .22);
-    style(C.beam, M.BEAM, .02); band(ring, PH + HC - .55, PH + HC + .1, 0, 0, { ao0: .75, ao1: .6 });
-    style(C.beam, M.BEAM, .02); band(offsetPoly(ring, -.44), PH + HC - .55, PH + HC + .1, 0, 0, { ao0: .5, ao1: .4 });
-    style(C.dark, M.PLAIN); face([-XW, PH + HC + .08, ZF], [XW, PH + HC + .08, ZF], [XW, PH + HC + .08, ZW], [-XW, PH + HC + .08, ZW], 0, 0, 1, 1, .5, .5);
+    style(C.beam, M.BEAM, .02); band(ring, PH + HC - .55, PH + HC + .1, 0, 0, { ao0: .75, ao1: .6, cuts: xs.map(x => [x, ZF]).concat(xs.map(x => [x, ZB]), [[XW, -1.6], [-XW, -1.6], [XW, ZW], [-XW, ZW]]) });
+    style(C.beam, M.BEAM, .02); band(offsetPoly(ring, -.44), PH + HC - .55, PH + HC + .1, 0, 0, { ao0: .5, ao1: .4, inner: 1 });
+    detail(() => { style(C.dark, M.PLAIN); face([-XW, PH + HC + .08, ZF], [XW, PH + HC + .08, ZF], [XW, PH + HC + .08, ZW], [-XW, PH + HC + .08, ZW], 0, 0, 1, 1, .5, .5); }, D => D.porch(xs, PH + HC, ZF, ZW, .33));
     // brackets
     style(C.beamBlue, M.DOUGONG); band(ring, PH + HC + .1, PH + HC + .95, .05, .85, { vnorm: 1, ao0: .55, ao1: .8 });
     // lower roof
@@ -681,6 +733,7 @@ function buildPagoda(s, o) {
         for (const t of tips) hangLantern(t[0] * .97, t[1] - .15, t[2] * .97, .85);
         // 平座 ledge under the next storey
         style(C.vermDk, M.WOOD, .02); band(ngon(N, rN + .1), yE + rise - .2, yE + rise + .12, .3, .3, { ao0: .6 });
+        if (SX) A.sect.rail(ngon(N, rN + .34), yE + rise + .12, .62);
         y = yE + rise + .05;
       } else {
         const rise = o.topRise || 3.0;
@@ -714,16 +767,16 @@ function buildPavilion(s, o) {
       style(C.vermDk, M.WOOD, .03);
       sweep([[a[0], PH + .42, a[1]], [b[0], PH + .42, b[1]]], .42, .08, { vert: 1, bot: 1 });
       sweep([[a[0], PH + .85, a[1]], [b[0], PH + .85, b[1]]], .08, .08, { vert: 1, bot: 1 });
-      style(C.verm, M.LATTICE, .02, 2, 8); const n = I.nrm[k];
-      face([a[0], PH + .5, a[1]], [b[0], PH + .5, b[1]], [b[0], PH + .85, b[1]], [a[0], PH + .85, a[1]], 0, 0, 4, 1);
+      const n = I.nrm[k]; detail(() => { style(C.verm, M.LATTICE, .02, 2, 8);
+        face([a[0], PH + .5, a[1]], [b[0], PH + .5, b[1]], [b[0], PH + .85, b[1]], [a[0], PH + .85, a[1]], 0, 0, 4, 1); }, D => D.frieze(a, b, PH + .5, .35));
       style(C.vermDk, M.WOOD); const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; box(mx - n[0] * .12, PH, mz - n[1] * .12, .1, .42, .1);
       const w0 = toW(mx, 0, mz); XX.colliders.push(tagCol({ x: w0[0], z: w0[2], hw: .25 * T.k, hd: I.len[k] / 2 * T.k, yaw: T.yaw + Math.atan2(b[0] - a[0], b[1] - a[1]), bot: wy(PH - .2), top: wy(PH + .9), arch: 1 })); nCol++;
     }
     // beams, hanging frieze, brackets
     style(C.beam, M.BEAM, .02); band(cols, PH + HC - .5, PH + HC - .1, .1, .1, { ao0: .75, ao1: .6 });
-    style(C.verm, M.LATTICE, .02, 2, 8); band(cols, PH + HC - .95, PH + HC - .5, 0, 0, { unit: .5, ao0: .8, ao1: .7 });
+    detail(() => { style(C.verm, M.LATTICE, .02, 2, 8); band(cols, PH + HC - .95, PH + HC - .5, 0, 0, { unit: .5, ao0: .8, ao1: .7 }); }, D => { for (let k = 0; k < N; k++) { D.frieze(cols[k], cols[(k + 1) % N], PH + HC - .93, .42); D.quetiPair(cols[k], cols[(k + 1) % N], PH + HC - .93, .62, .17); } });
     style(C.beamBlue, M.DOUGONG); band(cols, PH + HC - .1, PH + HC + .3, .1, .5, { vnorm: 1, ao0: .55, ao1: .8 });
-    style(C.wood, M.PLAIN); polyTop(offsetPoly(cols, .1), PH + HC + .05);
+    detail(() => { style(C.wood, M.PLAIN); polyTop(offsetPoly(cols, .1), PH + HC + .05); }, D => D.ceiling(offsetPoly(cols, .1), PH + HC + .05));
     const yE = PH + HC + .28, over = o.over || 1.7;
     let tips;
     if (o.double) {
@@ -762,14 +815,14 @@ function gateBody(s) {
       const h = Math.abs(x) < 4 ? hi : ho;
       style(C.stone, M.STONE, .03); box(x, -.8, 0, 1.15, 1.9, 1.5, { ao0: .7 });
       style(C.white, M.PLAIN, .02); box(x, 1.1, 0, 1.3, .16, 1.65);
-      for (const sz of [-1, 1]) { style(C.stone, M.PLAIN, .03); sub(x, 1.26, sz * 1.0, 0, () => lathe(0, 0, 0, [[.5, -.5], [.5, .5]], 10), { tz: PI / 2 }); }
+      for (const sz of [-1, 1]) detail(() => { style(C.stone, M.PLAIN, .03); sub(x, 1.26, sz * 1.0, 0, () => lathe(0, 0, 0, [[.5, -.5], [.5, .5]], 10), { tz: PI / 2 }); }, D => D.drum(x, .62, sz * .98, sz > 0 ? 0 : PI, 1.05));
       style(C.verm, M.WOOD, .03); lathe(x, 1.26, 0, [[.4, 0], [.36, h - 1.26]], 10);
       style(C.gold, M.GOLD); lathe(x, 1.26, 0, [[.42, 0], [.42, .16]], 10); lathe(x, h - .9, 0, [[.4, 0], [.39, .14]], 10);
       colBox(x, 0, .62, .82, 0, -1, h);
     }
     // centre bay
     style(C.beam, M.BEAM, .02); box(0, 5.2, 0, xi * 2 + 1.5, .62, .46, { bot: 1, ao0: .75 }); box(0, 7.0, 0, xi * 2 + 1.7, .5, .5, { bot: 1, ao0: .75 });
-    style(C.verm, M.LATTICE, .02, 2, 22); face([-xi, 5.82, .12], [xi, 5.82, .12], [xi, 7.0, .12], [-xi, 7.0, .12], 0, 0, 6, 1); face([xi, 5.82, -.12], [-xi, 5.82, -.12], [-xi, 7.0, -.12], [xi, 7.0, -.12], 0, 0, 6, 1);
+    detail(() => { style(C.verm, M.LATTICE, .02, 2, 22); face([-xi, 5.82, .12], [xi, 5.82, .12], [xi, 7.0, .12], [-xi, 7.0, .12], 0, 0, 6, 1); face([xi, 5.82, -.12], [-xi, 5.82, -.12], [-xi, 7.0, -.12], [xi, 7.0, -.12], 0, 0, 6, 1); }, D => { D.frieze([-xi, 0], [xi, 0], 5.82, 1.18); D.quetiPair([-xi, 0], [xi, 0], 5.2, 1.5, .36); });
     plaque(0, 6.42, .3, 3.3, 1.12, s.name, 0, .1); plaque(0, 6.42, -.3, 3.3, 1.12, s.name, PI, .1);
     style(C.beamBlue, M.DOUGONG); band(rectPoly(0, 0, xi + .8, .3), 7.5, 8.15, 0, .7, { vnorm: 1, ao0: .55, ao1: .8 });
     const t0 = hipRoof(0, 0, xi + 2.3, 2.0, 8.1, 1.5, { up: .95, upLen: 2.2, swp: .6, tipLen: .6, hipW: .24, chiwen: .85 });
@@ -777,7 +830,7 @@ function gateBody(s) {
     for (const sx of [-1, 1]) {
       const cx = sx * (xi + xo) / 2, w = xo - xi;
       style(C.beam, M.BEAM, .02); box(cx, 4.0, 0, w + 1.0, .52, .42, { bot: 1, ao0: .75 }); box(cx, 5.35, 0, w + 1.3, .42, .44, { bot: 1, ao0: .75 });
-      style(C.verm, M.LATTICE, .02, 2, 16); face([cx - w / 2, 4.52, .1], [cx + w / 2, 4.52, .1], [cx + w / 2, 5.35, .1], [cx - w / 2, 5.35, .1], 0, 0, 4, 1); face([cx + w / 2, 4.52, -.1], [cx - w / 2, 4.52, -.1], [cx - w / 2, 5.35, -.1], [cx + w / 2, 5.35, -.1], 0, 0, 4, 1);
+      detail(() => { style(C.verm, M.LATTICE, .02, 2, 16); face([cx - w / 2, 4.52, .1], [cx + w / 2, 4.52, .1], [cx + w / 2, 5.35, .1], [cx - w / 2, 5.35, .1], 0, 0, 4, 1); face([cx + w / 2, 4.52, -.1], [cx - w / 2, 4.52, -.1], [cx - w / 2, 5.35, -.1], [cx + w / 2, 5.35, -.1], 0, 0, 4, 1); }, D => { D.frieze([cx - w / 2, 0], [cx + w / 2, 0], 4.52, .83); D.quetiPair([cx - w / 2, 0], [cx + w / 2, 0], 4.0, 1.2, .36); });
       style(C.beamBlue, M.DOUGONG); band(rectPoly(cx, 0, w / 2 + .7, .28), 5.77, 6.3, 0, .55, { vnorm: 1, ao0: .55, ao1: .8 });
       const t1 = hipRoof(cx + sx * .3, 0, w / 2 + 1.75, 1.7, 6.25, 1.2, { up: .8, upLen: 1.8, swp: .5, tipLen: .5, hipW: .2, chiwen: .65 });
       for (const t of t1) if (t[0] * sx > Math.abs(cx)) hangLantern(t[0] - sx * .12, t[1] - .15, t[2] * .94, .9);
@@ -791,7 +844,7 @@ function gateBody(s) {
 // into the rock bastions, a pair of stone lions and the two guardian disciples' plinths; plaque 「雲夢宗」 both sides.
 // Faces down the stairway (site yaw π: local +Z = south). The opening (|x| ≤ 10.6) is barrier L10 (47-route-build.js).
 function lion(x, y, z, yaw, s, mirror) {
-  sub(x, y, z, yaw, () => {
+  sub(x, y, z, yaw, () => detail(() => {
     style(C.stoneDk, M.STONE, .03, 3); box(0, -.6, 0, 1.5, 1.05, 2.1, { ao0: .7 });                       // plinth (須彌座)
     style(C.stone, M.PLAIN, .03); box(0, .45, 0, 1.7, .14, 2.3); box(0, .59, 0, 1.4, .5, 1.95); box(0, 1.09, 0, 1.65, .14, 2.2);
     style([.66, .65, .62], M.PLAIN, .04);
@@ -804,7 +857,7 @@ function lion(x, y, z, yaw, s, mirror) {
     style([.66, .65, .62], M.PLAIN, .04);
     sub(mirror ? -.42 : .42, 1.42, .78, 0, () => lathe(0, 0, 0, [[.0, -.2], [.3, -.15], [.32, .08], [0, .2]], 8));   // ball / cub under one paw
     sweep([[0, 1.5, -.7], [0, 1.95, -.95], [0, 2.3, -.8]], .16, .16, {});                                 // tail
-  }, { scale: s || 1 });
+  }, D => D.lion(mirror)), { scale: s || 1 });
   colBox(x, z, .8 * (s || 1), 1.15 * (s || 1), yaw, y - 1, y + 2.4 * (s || 1));
 }
 function buildGrandGate(s) {
@@ -820,8 +873,8 @@ function buildGrandGate(s) {
       const a = [sx * 10.6, 0], b = [sx * 14.2, 3.4], dx = b[0] - a[0], dz = b[1] - a[1], l = hyp(dx, dz), yaw = Math.atan2(dx, dz);
       sub((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yaw, () => {
         style(C.stoneDk, M.STONE, .03, 1); box(0, -1, 0, 1.3, 2.0, l + .4, { ao0: .7 });
-        style(C.verm, M.PLAIN, .03); box(0, 1, 0, .9, 3.6, l, { ao0: .75, noTop: 1 });
-        style(C.white, M.PLAIN, .02); for (const sxx of [-1, 1]) box(sxx * .46, 1.7, 0, .03, 1.9, l - 1.4);   // carved panel frame
+        detail(() => { style(C.verm, M.PLAIN, .03); box(0, 1, 0, .9, 3.6, l, { ao0: .75, noTop: 1 });
+        style(C.white, M.PLAIN, .02); for (const sxx of [-1, 1]) box(sxx * .46, 1.7, 0, .03, 1.9, l - 1.4); }, D => D.screenWall(l));   // carved panel frame
         style(C.beam, M.BEAM, .02); box(0, 4.3, 0, 1.0, .32, l + .2, { bot: 1 });
         hipRoof(0, 0, .95, l / 2 + .45, 4.62, .6, { up: .35, upLen: .8, swp: .2, tipLen: .25, hipW: .12 });
       });
@@ -887,22 +940,23 @@ function buildBridge(s) {
       face([-hw, ya, z0], [hw, ya, z0], [hw, yb, z1], [-hw, yb, z1], 0, z0, hw * 2, z1);
       for (const sx of [-1, 1]) {
         const x = sx * (hw + .12), xw = sx * hw;
-        style(C.white, M.PLAIN, .02);     // cornice
+        coarse(() => { style(C.white, M.PLAIN, .02);     // cornice
         face([x, ya - .3, z0], [x, yb - .3, z1], [x, yb + .02, z1], [x, ya + .02, z0], z0, 0, z1, .3);
         face([xw, ya - .3, z0], [x, ya - .3, z0], [x, yb - .3, z1], [xw, yb - .3, z1]);
-        face([x, ya + .02, z0], [x, yb + .02, z1], [xw, yb + .02, z1], [xw, ya + .02, z0]);
+        face([x, ya + .02, z0], [x, yb + .02, z1], [xw, yb + .02, z1], [xw, ya + .02, z0]); });
         style(C.stone, M.STONE, .03);     // spandrel
         face([xw, ia, z0], [xw, ib, z1], [xw, yb - .3, z1], [xw, ya - .3, z0], z0, ia, z1, ya, .7, 1);
-        if (ia > -D - 5 || ib > -D - 5) {   // arch ring
+        if (ia > -D - 5 || ib > -D - 5) coarse(() => {   // arch ring
           style(C.white, M.STONE, .03, 4); const xr = sx * (hw + .07), ra = Math.max(ia, -D - .0), rb = Math.max(ib, -D - .0);
           face([xr, ra, z0], [xr, rb, z1], [xr, rb + .62, z1], [xr, ra + .62, z0], z0, 0, z1, 1);
-        }
+        });
       }
       // intrados
       if (ia > -D - 5 || ib > -D - 5) { style(C.stoneDk, M.STONE, .03); const ra = Math.max(ia, -D), rb = Math.max(ib, -D); face([-hw, ra, z0], [hw, ra, z0], [hw, rb, z1], [-hw, rb, z1], 0, z0, hw * 2, z1, .5, .5); }
     }
+    if (SX) A.sect.bridgeTrim(hw, hd, dy, q => Math.max(iy(q), -D), span, th);
     // keystone ornaments
-    for (const sx of [-1, 1]) { style(C.stone, M.PLAIN, .03); box(sx * (hw + .14), arch - th - .1, 0, .2, th + .1, .9, { bot: 1 }); }
+    for (const sx of [-1, 1]) { style(C.stone, M.PLAIN, .03); box(sx * (hw + .14), arch - th - .1, 0, .2, th + .1, .9, { bot: 1 }); if (SX) A.sect.head(sx * (hw + .22), arch - th * .5, 0, sx * PI / 2, big ? 1.7 : 1); }
     // balustrades following the deck
     for (const sx of [-1, 1]) {
       const pts = [], n = Math.round(len / 2.1);
@@ -927,8 +981,8 @@ function stoneSword(h, broken, runeK) {
   const y0 = -1.6, y1 = broken ? h * (.35 + rnd() * .2) : yG, w0 = bw * .82, w1 = bw;
   const f = (xa, za, xb, zb, xa1, za1, xb1, zb1, yt0, yt1) => face([xa, y0, za], [xb, y0, zb], [xb1, yt1, zb1], [xa1, yt0, za1], 0, 0, hyp(xb - xa, zb - za), y1 - y0, .8, 1);
   const k = broken ? .5 : 0;
-  f(-w0, 0, 0, bt, -w1, 0, 0, bt, y1 - k * bw, y1 + k * bw); f(0, bt, w0, 0, 0, bt, w1, 0, y1 + k * bw, y1 + 2 * k * bw);
-  f(w0, 0, 0, -bt, w1, 0, 0, -bt, y1 + 2 * k * bw, y1 + k * bw); f(0, -bt, -w0, 0, 0, -bt, -w1, 0, y1 + k * bw, y1 - k * bw);
+  detail(() => { f(-w0, 0, 0, bt, -w1, 0, 0, bt, y1 - k * bw, y1 + k * bw); f(0, bt, w0, 0, 0, bt, w1, 0, y1 + k * bw, y1 + 2 * k * bw);
+  f(w0, 0, 0, -bt, w1, 0, 0, -bt, y1 + 2 * k * bw, y1 + k * bw); f(0, -bt, -w0, 0, 0, -bt, -w1, 0, y1 + k * bw, y1 - k * bw); }, D => D.blade(y0, y1, w0, w1, bt, k * bw));
   // rune line
   style(C.rune, M.GLOW); emis(runeK === undefined ? .7 : runeK); cP1 = 160;
   for (const sz of [-1, 1]) face([-bw * .1, .3, sz * (bt + .012)], [bw * .1, .3, sz * (bt + .012)], [bw * .1, y1 - .4, sz * (bt + .012)], [-bw * .1, y1 - .4, sz * (bt + .012)], 0, 0, 1, 1);
@@ -1009,7 +1063,7 @@ function buildBurner(x, z, s) {
     style(C.stone, M.STONE, .03); band(p8, -.6, .32, 0, 0, { ao0: .8 }); style(C.step, M.STONE, .02, 3); polyTop(p8, .32);
     const p8b = ngon(8, 1.5); style(C.white, M.STONE, .03); band(p8b, .32, .64, 0, 0); style(C.step, M.STONE, .02, 3); polyTop(p8b, .64);
     gCirc(0, 0, 2.1, .32); gCirc(0, 0, 1.38, .64);
-    style(C.bronze, M.GOLD, .04, 1);
+    detail(() => { style(C.bronze, M.GOLD, .04, 1);
     for (let k = 0; k < 3; k++) { const a = k * TAU / 3 + .5; lathe(Math.sin(a) * .7, .64, Math.cos(a) * .7, [[.16, 0], [.2, .12], [.14, .5], [.22, .8]], 6); }
     lathe(0, 1.25, 0, [[.3, 0], [.85, .2], [1.08, .6], [1.02, 1.0], [.86, 1.2], [.98, 1.3], [1.0, 1.42], [.8, 1.42], [.78, 1.2]], 12);
     for (const sx of [-1, 1]) { box(sx * .98, 2.6, 0, .12, .62, .5, { bot: 1 }); }
@@ -1017,7 +1071,7 @@ function buildBurner(x, z, s) {
     for (const q of rectPoly(0, 0, .55, .55)) lathe(q[0], 2.6, q[1], [[.06, 0], [.06, .7]], 5);
     roofSkirt(rectPoly(0, 0, 1.05, 1.05), rectPoly(0, 0, .08, .08), 3.3, 4.0, { up: .35, upLen: .7, swp: .2, tile: C.bronze, ridge: C.bronze, hipW: .1, tipLen: .25, fh: .07, rows: [0, .35, .7, 1], aoTop: 1 });
     style(C.gold, M.GOLD); lathe(0, 3.98, 0, [[.1, 0], [.16, .12], [.06, .3], [0, .42]], 6);
-    style(C.fire, M.GLOW); emis(.9); cP1 = 255; lathe(0, 2.62, 0, [[.7, 0], [.3, .16], [0, .2]], 10); emis(0);
+    style(C.fire, M.GLOW); emis(.9); cP1 = 255; lathe(0, 2.62, 0, [[.7, 0], [.3, .16], [0, .2]], 10); emis(0); }, D => D.ding());
     colCircle(0, 0, 1.25, 0, 4);
     light(0, 2.9, 0, 1.6, C.fire, .9, 'fire', true);
     blob(0, 0, 3.2, 3.2, .35);
@@ -1061,10 +1115,11 @@ function buildStairs(st) {
   const kw = grand ? .55 : .4, kh = grand ? .34 : .26;
   for (let k = 0; k < n; k++) {
     const a = bnd[k], b = bnd[k + 1], y = ys[k];
+    const yp = k ? ys[k - 1] : y - .3; detail(() => {
     style(C.step, M.STONE, .035, 2);
     face([a.x - a.nx * hw, y, a.z - a.nz * hw], [a.x + a.nx * hw, y, a.z + a.nz * hw], [b.x + b.nx * hw, y, b.z + b.nz * hw], [b.x - b.nx * hw, y, b.z - b.nz * hw], 0, k * run, w, (k + 1) * run);
-    const yp = k ? ys[k - 1] : y - .3;
     if (Math.abs(y - yp) > .012) { style(C.stoneDk, M.STONE, .03, 2); face([a.x - a.nx * hw, yp, a.z - a.nz * hw], [a.x + a.nx * hw, yp, a.z + a.nz * hw], [a.x + a.nx * hw, y, a.z + a.nz * hw], [a.x - a.nx * hw, y, a.z - a.nz * hw], 0, 0, w, Math.abs(y - yp), .7, .95); }
+    }, D => D.tread(a, b, hw, y, yp, k < n - 1 ? ys[k + 1] : y));
     // kerbs
     const ya = Math.max(y, k ? ys[k - 1] : y) + kh, yb = Math.max(y, k < n - 1 ? ys[k + 1] : y) + kh;
     for (const sg of [-1, 1]) {
@@ -1145,6 +1200,7 @@ function safeBuild(label, fn) { try { fn(); } catch (e) { endChunk(); XX.logErr(
 function buildAll() {
   const Wd = XX.world || {}, sites = Wd.sites || [];
   rnd = XX.rng ? XX.rng(4040) : Math.random;
+  SX = !!A.sect;   // [XX sect] arch's own content has the detail layer
   let k = 0;
   for (const s of sites) {
     k++;
@@ -1177,9 +1233,10 @@ function buildAll() {
     head('mapleClimb', '聽濤', false, { off: 4 });
   });
   endChunk();
+  SX = false;
   // [XX town] registered builders run after arch's own content (sect stats snapshot first: arch output stays unchanged)
   A.statsArch = { tris: ni / 3, verts: nv, chunks: A.chunks.length, colliders: nCol, lights: A.lights.length, ground: GP.length };
-  for (const b of builders) safeBuild(b.label, () => { b.fn(A.kit); endChunk(); });
+  for (const b of builders) safeBuild(b.label, () => { SX = !!(A.sect && A.sect.labels[b.label]); try { b.fn(A.kit); } finally { endChunk(); SX = false; } });
   GPT = GP; colTag = null; lightNoPool = false; T = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], x: 0, y: 0, z: 0, k: 1, yaw: 0 };
   endChunk();
 }
@@ -1190,7 +1247,10 @@ A.kit = {
   sub, toW, V, Q, TRI, face, box, lathe, cyl, sweep, rectPoly, ngon, polyInfo, offsetPoly, band, polyTop, roofSkirt, xieshan, hipRoof, column, hangLantern,
   stoneLantern, balustrade, stepsBlock, platform, ngonPlatform, plaque, banner, latticeWalls, chiwen, beginChunk, endChunk, style, col, mat, emis, ao, colBox, colCircle,
   gRamp, gBox, gCirc, light, blob, plaqueId, C, M: Object.assign({}, M, { PLASTER: 14, WILLOW: 15, FLOAT: 16 }), H,
-  rnd: () => rnd(),
+  rnd: () => rnd(), root(fn) {                          // [XX sect] run fn at the origin with its own style state (building a shared part in the middle of a building)
+    const t = T, q = [cR, cG, cB, cE, cM, cP1, cP2, cAO, cW, cBase]; T = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], x: 0, y: 0, z: 0, k: 1, yaw: 0 }; cAO = 1; cW = 0; cBase = -1e9;
+    try { return fn(); } finally { T = t; [cR, cG, cB, cE, cM, cP1, cP2, cAO, cW, cBase] = q; }
+  }, coarse, toFine, detail, fb: FB, sectOn(b) { SX = !!b && !!A.sect; }, get SX() { return SX; }, base(y) { cBase = y; }, grain(b) { cW = b ? 128 : 0; }, finial, mul3,
   get nv() { return nv; }, get ni() { return ni; }, get T() { return T; },
   groundTarget(list) { GPT = list || GP; },
   plaqueTry(name, st) { const key = st && st.key ? name + '|' + st.key : name; if (plaques.indexOf(key) < 0 && plaques.length >= 48) return -1; return plaqueId(name, st); },
@@ -1512,6 +1572,7 @@ function initGL() {
   gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, VSZ, 28);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IX.subarray(0, ni), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
+  if (A.sect) { A.sect.gl = { vb, ib }; A.sect.cmf = uploadCmf; try { A.sect.pack(); } catch (e) { XX.logErr('arch:sectPack', e); A.sect.gl = null; } }   // [XX sect]
   tex = makePlaqueTex();
   A.stats.tris = ni / 3; A.stats.verts = nv; A.stats.chunks = A.chunks.length; A.stats.colliders = nCol; A.stats.lights = A.lights.length;
   // [solid] hand the triangles to the hero's collision (12-solid.js) before the CPU copies go; soft materials stay out
@@ -1653,7 +1714,7 @@ function seeThrough(refl) {   // [XX town] game mode, player in the town: dither
 }
 const _cmfCache = { id: '', t: [0, 0, 0, 0], v: [0, 0, 0, 0] };
 function _hex3(h) { const v = parseInt(String(h || '#888888').slice(1), 16); return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; }
-function uploadCmf() {
+function uploadCmf(p) {
   const cmf = XX.ch2Cmf;
   const id = (cmf && cmf.id && cmf.id !== 'sect_yunmeng') ? cmf.id : '';
   if (_cmfCache.id !== id) {
@@ -1665,15 +1726,15 @@ function uploadCmf() {
       _cmfCache.v = [vr[0], vr[1], vr[2], 0.85];
     }
   }
-  const ut = prog.u('xaCmfTile'), uv = prog.u('xaCmfVerm');
+  p = p || prog; const ut = p.u('xaCmfTile'), uv = p.u('xaCmfVerm');
   if (ut) gl.uniform4f(ut, _cmfCache.t[0], _cmfCache.t[1], _cmfCache.t[2], _cmfCache.t[3]);
   if (uv) gl.uniform4f(uv, _cmfCache.v[0], _cmfCache.v[1], _cmfCache.v[2], _cmfCache.v[3]);
 }
 function archDraw(refl) {
   if (!A.ready || !A.cfg.enabled || !prog) return;
   pickProg();
-  const cam = S.cam.pos, dd = A.cfg.drawDist * (refl ? .5 : 1), k = lampK(), lowQ = qTier() === 0;
-  let drawn = 0;
+  const cam = S.cam.pos, dd = A.cfg.drawDist * (refl ? .5 : 1), k = lampK(), lowQ = qTier() === 0, sect = !refl && A.sect && A.sect.on(qTier()) ? A.sect : null;   // [XX sect] med and better: sect chunks go to 41-sect-3-gl.js
+  let drawn = 0; if (sect) sect.begin();
   for (let i = 0; i < A.chunks.length; i++) {
     const c = A.chunks[i];
     if (refl && !c.refl) continue;
@@ -1682,6 +1743,7 @@ function archDraw(refl) {
     if (d > (c.farLow && lowQ ? c.farLow : c.far) * dd) continue;
     if (c.farOf) { const q = c.farOf; if (hyp(q.x - cam[0], q.z - cam[2]) - q.r <= (q.farLow && lowQ ? q.farLow : q.far) * dd) continue; }   // [XX route] far LOD of a detail chunk: only while that one is not drawn
     if (!XX.sphereVisible(c.x, c.y, c.z, c.r)) continue;
+    if (sect && c.sect) { sect.add(c); continue; }
     if (!drawn) {
       gl.useProgram(prog); setCommon(prog);
       gl.uniform4f(prog.u('xaLamp'), k, 1, A.cfg.lampGain, XX.game && XX.world && XX.world.town ? 1 : 0);   // [XX town] w: town lamplight fill on
@@ -1693,6 +1755,7 @@ function archDraw(refl) {
     }
     gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, c.i0 * 4); drawn++;
   }
+  if (sect) sect.flush(cam, qTier(), k, tex);
   if (!refl) A.stats.drawn = drawn;
 }
 archDraw.label = 'arch:draw';
@@ -1706,14 +1769,16 @@ let shProg = null;
 function archShadow(c) {
   if (!A.ready || !A.cfg.enabled || !prog) return;
   if (!shProg) shProg = program(VS, SFS, 'xaShadow');
-  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false;
+  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false; const sect = A.sect && A.sect.on(qTier()) ? A.sect : null, sl = [];
   for (let i = 0; i < A.chunks.length; i++) {
     const k = A.chunks[i]; if (k.hidden || k.noShadow || k.r < minR || !c.vis(k.x, k.y, k.z, k.r)) continue;
     const d = hyp(k.x - cam[0], k.z - cam[2]) - k.r; if (d > (k.farLow && lowQ ? k.farLow : k.far) * dd) continue;
     if (k.farOf) { const q = k.farOf; if (hyp(q.x - cam[0], q.z - cam[2]) - q.r <= (q.farLow && lowQ ? q.farLow : q.far) * dd) continue; }
+    if (sect && k.sect) { sl.push(k); continue; }
     if (!bound) { bound = true; gl.useProgram(shProg); setCommon(shProg); gl.bindVertexArray(vao); }
     gl.drawElements(gl.TRIANGLES, k.n, gl.UNSIGNED_INT, k.i0 * 4);
   }
+  if (sect) sect.shadow(sl, c, cam, qTier());
 }
 archShadow.label = 'arch:shadow';
 function archBlobs() {
