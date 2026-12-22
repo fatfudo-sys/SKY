@@ -4,6 +4,8 @@ Files: `src/xx/05-world-early.js` (early: height function, world data, flags), `
 field, vegetation masks, scatter, extra waterfalls, cloud-sea rescue, helpers), plus terrain/water/vegetation edits
 in `src/engine.html` (every one marked `[XX world]`, all gated on game mode; `#dev` still shows the demo island).
 
+Trees: positions here (`30-world.js` scatter), meshes / species / shading in `trees.md`.
+
 Coordinates: metres, world is +-512, `+z` = north on the map (the main stairway climbs towards +z), y up.
 Engine water plane is y = 0. Cloud sea is y = -12, abyss floor y = -64.
 
