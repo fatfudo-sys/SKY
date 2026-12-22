@@ -152,7 +152,7 @@ function effectiveAura(nid) {
   if (n.id === 'qz_yunmeng') a += feedbackBonus();
   if (n.id === 'qz_east_sea') {
     const tod = (typeof S !== 'undefined' && S.tod != null) ? S.tod : 12;
-    if (tod >= 19 || tod < 5) a += 1.0; // 夜間潮汐靈眼 +1.0×
+    if (XX.day ? XX.day.isNight() : (tod >= 19 || tod < 5)) a += 1.0; // 夜間潮汐靈眼 +1.0×
   }
   return +a.toFixed(1);
 }
@@ -169,6 +169,7 @@ function applyAuraToRealm() {
   }
 }
 
+XX.on('nightChange', () => applyAuraToRealm());      // [XX day] 東海夜潮: the bonus starts and ends with the night
 // 宗門 CMF 換皮（複用雲夢宗 40-arch.js 幾何，僅切換調色盤、匾額、旗字與光效色）
 function getSectCMF(sid) { return SECTS[sid] || SECTS.sect_yunmeng; }
 function applySectCMF(sid) {

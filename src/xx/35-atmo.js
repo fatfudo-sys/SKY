@@ -12,13 +12,10 @@ const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * 
 const DEF = {
   enabled: true,        // master switch for the light/fog grade (false = engine's analytic sky)
   sky: 1,               // 0..1 painted-sky amount
-  fog: 1.08,            // aerial-perspective density multiplier
-  mist: 1.45,           // height-mist density multiplier  [visual] default morning moved toward the 'mist' preset
-  mistFalloff: 20,      // metres for the height mist to thin by 1/e above the cloud top
+  fog: 1,               // aerial-perspective density multiplier
+  mist: 1,              // height-mist density multiplier
+  mistFalloff: 15,      // metres for the height mist to thin by 1/e above the cloud top
   cloudSea: 1,          // 0 = off, 1 = on (opacity multiplier)
-  seaTex: false,        // [perf] cloud-sea value noise from the baked lattice texture instead of ALU hash12 (see SEA_FS).
-                        // Off by default: 17 % SLOWER on SwiftShader (the only GL measured); expected faster on real
-                        // GPUs (1 texelFetch vs 4 hash12) — flip with XX.atmo.set({seaTex:true}) to A/B on hardware.
   wisps: 1.0,           // mid-height drifting mist banks, 0..1.5
   wispY: 22,            // metres above the cloud top
   post: true,           // whole post chain
@@ -35,43 +32,48 @@ const DEF = {
   shockwave: true,       // screen-space shockwave refraction & chromatic aberration
   petals: 1, motes: 1, birds: 1, leaves: 1, fallMist: 1,   // ambient life densities 0..2
   cloud: .44,           // sky cloud cover (S.cloud)
-  cycle: false,         // slow day cycle
-  cycleSpeed: .25       // game hours per real minute while cycle is on
+  cloudShadow: .55      // depth of the drifting cloud shadows, 0..1
 };
 const cfg = A.cfg = Object.assign({}, DEF, A.cfg || null);
 
-// ------------------------------------------------------------------ palettes (display-referred RGB)
-// t = hour. zen/hor/horSun: sky + fog colours. sun: direct light (moon at night). amb: ambient. mist: height mist / cloud sea.
-// fogK, mistK: density multipliers. lamp: 0..1 "lanterns should be lit". sat/warm: grade modifiers.
-const K = (t, name, zen, hor, horSun, sun, amb, mist, fogK, mistK, lamp, sat) => ({ t, name, zen, hor, horSun, sun, amb, mist, fogK, mistK, lamp, sat });
-const NIGHT = ['night', [.030, .055, .125], [.110, .165, .280], [.155, .210, .340], [.36, .46, .72], [.150, .205, .330], [.200, .255, .390], .9, 1.15, 1, .9];
+// ------------------------------------------------------------------ palettes (display-referred RGB = sqrt of linear light)
+// Keyed by the ALTITUDE OF THE SUN in degrees (XX.day), never by the clock: every hour is continuous, and so is the 24 → 0 wrap.
+// Colours follow clear humid summer air: direct sun = transmittance through the air mass (white at 82°, gold at 12°, deep orange at 2°),
+// blue dome + pale horizon, orange → rose → blue hour, then a moonlit night that is dark, cool and nearly neutral.
+// zen/hor/horSun: sky + haze colours (hor away from the sun, horSun under it). sun: direct light. cl: light on the clouds (they keep the sun
+// longer than the ground). amb: ambient. mist: height mist / cloud sea. fogK, mistK: densities. lamp 0..1. sat: grade.
+const K = (alt, zen, hor, horSun, sun, cl, amb, mist, fogK, mistK, lamp, sat) => ({ alt, zen, hor, horSun, sun, cl, amb, mist, fogK, mistK, lamp, sat });
 const KEYS = [
-  K(0, ...NIGHT),
-  K(4.7, ...NIGHT),
-  K(6.3, 'dawn', [.34, .44, .64], [.86, .70, .68], [.97, .73, .54], [.98, .64, .45], [.43, .42, .53], [.82, .72, .75], 1.15, 1.35, .55, .96),
-  K(8.5, 'morning', [.37, .64, .75], [.82, .87, .82], [.99, .88, .68], [1.04, .89, .66], [.44, .54, .59], [.92, .925, .89], 1, 1, 0, 1),
-  K(12.5, 'day', [.32, .58, .79], [.77, .86, .88], [.90, .90, .82], [1.0, .95, .84], [.46, .56, .63], [.87, .91, .93], .85, .8, 0, 1),
-  K(15.8, 'afternoon', [.34, .57, .75], [.81, .85, .80], [.97, .87, .68], [1.04, .88, .66], [.45, .53, .60], [.88, .89, .86], .95, .9, 0, 1),
-  K(17.7, 'dusk', [.31, .36, .60], [.88, .66, .56], [.98, .62, .38], [.97, .66, .47], [.40, .40, .54], [.84, .70, .68], 1.1, 1.2, .7, .94),
-  K(19.3, ...NIGHT),
-  K(24, ...NIGHT)
+  K(-17, [.040, .056, .090], [.090, .112, .150], [.094, .116, .154], [0, 0, 0], [0, 0, 0], [.228, .254, .294], [.150, .178, .222], .85, 1.0, 1, .92),
+  K(-10, [.050, .080, .150], [.130, .165, .235], [.185, .190, .240], [0, 0, 0], [0, 0, 0], [.250, .282, .338], [.185, .220, .290], .9, 1.05, 1, .93),
+  K(-6, [.112, .164, .268], [.262, .306, .400], [.520, .400, .370], [0, 0, 0], [.10, .05, .06], [.315, .350, .435], [.300, .330, .420], 1.0, 1.1, .95, .96),
+  K(-3, [.172, .258, .398], [.420, .425, .490], [.830, .540, .390], [0, 0, 0], [.52, .27, .21], [.395, .420, .490], [.460, .440, .500], 1.05, 1.15, .8, .98),
+  K(-.6, [.200, .322, .505], [.555, .525, .550], [1.00, .640, .390], [.80, .36, .16], [1.05, .52, .30], [.415, .432, .486], [.620, .550, .550], 1.08, 1.15, .55, 1),
+  K(3, [.205, .375, .630], [.660, .650, .660], [1.06, .760, .480], [1.00, .58, .29], [1.14, .74, .47], [.412, .436, .485], [.760, .690, .640], 1.05, 1.1, .25, 1),
+  K(8, [.205, .415, .690], [.735, .765, .775], [1.05, .860, .620], [1.10, .77, .48], [1.18, .92, .70], [.408, .447, .500], [.840, .810, .770], 1.0, 1.05, .05, 1),
+  K(16, [.190, .425, .715], [.750, .820, .850], [1.00, .910, .760], [1.16, .92, .68], [1.20, 1.04, .88], [.425, .470, .520], [.870, .880, .870], .95, .95, 0, 1),
+  K(34, [.165, .415, .725], [.725, .825, .885], [.920, .920, .880], [1.14, 1.00, .83], [1.20, 1.11, 1.00], [.436, .480, .526], [.870, .905, .925], .9, .85, 0, 1),
+  K(83, [.140, .395, .725], [.690, .815, .900], [.780, .860, .905], [1.08, .995, .88], [1.16, 1.12, 1.05], [.442, .488, .532], [.865, .910, .940], .85, .75, 0, 1)
 ];
+// mornings are clearer, cooler and pinker, evenings dustier and more golden: multipliers fading in below 25°
+const AM = { horSun: [1.0, .97, 1.13], sun: [1.0, .985, 1.10], cl: [1.0, .96, 1.14], hor: [1.02, 1.0, 1.05], mist: [1.02, 1.0, 1.05] };
+const MOONC = [.555, .620, .710];     // moonlight at full strength (dark-adapted: slightly blue, far from saturated)
 A.keys = KEYS;
 const PRESETS = A.presets = {
-  dawn: { tod: 6.35 }, morning: { tod: 8.5 }, day: { tod: 11.5 }, dusk: { tod: 17.65 }, night: { tod: 22.5 },
-  mist: { tod: 7.6, fog: 1.7, mist: 2.6, wisps: 1.3, cloud: .72, bloom: .6 }
+  dawn: { tod: 5.3 }, morning: { tod: 8 }, day: { tod: 11.5 }, dusk: { tod: 18.5 }, night: { tod: 22.5 },
+  mist: { tod: 7, fog: 1.9, mist: 2.6, wisps: 1.3, cloud: .72, bloom: .6 }
 };
-const PAL = A.palette = { zen: [0, 0, 0], hor: [0, 0, 0], horSun: [0, 0, 0], sun: [0, 0, 0], amb: [0, 0, 0], mist: [0, 0, 0], disk: [0, 0, 0], fogK: 1, mistK: 1, lamp: 0, sat: 1, night: 0 };
+const PAL = A.palette = { zen: [0, 0, 0], hor: [0, 0, 0], horSun: [0, 0, 0], sun: [0, 0, 0], cl: [0, 0, 0], amb: [0, 0, 0], mist: [0, 0, 0], disk: [0, 0, 0], fogK: 1, mistK: 1, lamp: 0, sat: 1, night: 0, moon: 0, fwd: 1 };
+const PKEYS = ['zen', 'hor', 'horSun', 'sun', 'cl', 'amb', 'mist'];
 const XA4 = [CS.y, 0, .05, 0];
-const l3 = (o, a, b, t) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; };
-function palAt(tod) {
-  tod = ((tod % 24) + 24) % 24;
-  let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].t <= tod) i++;
-  const a = KEYS[i], b = KEYS[i + 1]; let t = clamp((tod - a.t) / Math.max(b.t - a.t, 1e-4), 0, 1); t = t * t * (3 - 2 * t);
-  l3(PAL.zen, a.zen, b.zen, t); l3(PAL.hor, a.hor, b.hor, t); l3(PAL.horSun, a.horSun, b.horSun, t);
-  l3(PAL.sun, a.sun, b.sun, t); l3(PAL.amb, a.amb, b.amb, t); l3(PAL.mist, a.mist, b.mist, t);
+function palAt(alt, tod) {
+  let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].alt <= alt) i++;
+  const a = KEYS[i], b = KEYS[i + 1], t = clamp((alt - a.alt) / (b.alt - a.alt), 0, 1);
+  for (let k = 0; k < PKEYS.length; k++) { const n = PKEYS[k], o = PAL[n], u = a[n], v = b[n]; o[0] = u[0] + (v[0] - u[0]) * t; o[1] = u[1] + (v[1] - u[1]) * t; o[2] = u[2] + (v[2] - u[2]) * t; }
   PAL.fogK = a.fogK + (b.fogK - a.fogK) * t; PAL.mistK = a.mistK + (b.mistK - a.mistK) * t;
   PAL.lamp = a.lamp + (b.lamp - a.lamp) * t; PAL.sat = a.sat + (b.sat - a.sat) * t;
+  const am = (1 - sst(10, 14, tod)) * sst(1.5, 3.5, tod) * (1 - sst(12, 30, alt));
+  if (am > 0) for (const n in AM) { const o = PAL[n], m = AM[n]; o[0] *= 1 + (m[0] - 1) * am; o[1] *= 1 + (m[1] - 1) * am; o[2] *= 1 + (m[2] - 1) * am; }
   return PAL;
 }
 // A 6-minute front independent of the day/night clock. Preserve the time preset
@@ -96,38 +98,62 @@ A.weather = function(mode, snap=false) {
   weatherTick(0,snap);
   return true;
 };
-const SUNV = [0, 0, 0];
+const SUNV = [0, 0, 0], KDIR = [0, 1, 0], SDIR = [0, 1, 0], MDIR = [0, 1, 0];
+const DAY = XX.day;
+// geometry + engine defaults, called by updateLight() before the XX_light chain. Returns false = let the engine compute its analytic light.
+// The key light is the sun until it is 4.7° under the horizon (its direct light is long gone, only the clouds still glow), then the moon:
+// both intensities are 0 at the hand-over, so nothing jumps.
+const HAND = -4.7;
+A.light = function (L) {
+  if (!DAY) return false;
+  DAY.sunDir(S.tod, SDIR); DAY.moonDir(S.tod, MDIR);
+  const alt = Math.asin(clamp(SDIR[1], -1, 1)) * 57.29578;
+  L.sunDir = SDIR; L.moonDir = MDIR; L.alt = alt; L.night = 1 - sst(-9.5, -.5, alt);
+  const malt = Math.asin(clamp(MDIR[1], -1, 1)) * 57.29578, ph = (1 + Math.cos(DAY.moonPhase())) / 2;
+  L.moonUp = sst(-1.5, 9, malt); PAL.moon = L.moonUp * (.62 + .38 * ph) * sst(-5.2, -11, alt);
+  const kd = L.keySun = alt > HAND, d = kd ? SDIR : MDIR, y = Math.max(d[1], kd ? .055 : .24), n = 1 / Math.hypot(d[0], y, d[2]);
+  KDIR[0] = d[0] * n; KDIR[1] = y * n; KDIR[2] = d[2] * n; L.dir = KDIR;
+  L.fogK = 1; L.xa = XA4; if (!L.mist) L.mist = PAL.mist;
+  return !!cfg.enabled;
+};
 function gradeLight(L) {
-  const p = palAt(S.tod), sy = L.sunDir[1], night = L.night || 0;
-  // direct light keeps the engine's sun/moon hand-over envelope
-  const k = sy > -.035 ? sst(-.05, .07, sy) : sst(-.02, -.16, sy);
-  SUNV[0] = p.sun[0] * k; SUNV[1] = p.sun[1] * k; SUNV[2] = p.sun[2] * k;
-  const sk = sst(-.05, .07, sy);
-  PAL.disk[0] = Math.min(1, p.sun[0]) * sk; PAL.disk[1] = Math.min(1, p.sun[1] * .96) * sk; PAL.disk[2] = Math.min(1, p.sun[2] * .9) * sk;
+  const p = palAt(L.alt, S.tod), night = L.night, mk = PAL.moon;
+  // sun: its disc needs ~1° to clear the horizon; moon: stands in once twilight is over
+  if (L.keySun) { const k = sst(-1.1, .9, L.alt); SUNV[0] = p.sun[0] * k; SUNV[1] = p.sun[1] * k; SUNV[2] = p.sun[2] * k; }
+  else { SUNV[0] = MOONC[0] * mk; SUNV[1] = MOONC[1] * mk; SUNV[2] = MOONC[2] * mk; }
+  if (mk > 0) { p.cl[0] += MOONC[0] * mk * .9; p.cl[1] += MOONC[1] * mk * .9; p.cl[2] += MOONC[2] * mk * .9; }
+  PAL.fwd = L.keySun ? sst(HAND, -2, L.alt) : sst(0, .4, mk);     // directional cloud glow fades out before the key light changes places
+  const dk = sst(-1.3, -.2, L.alt), lo = 1 - sst(2, 14, L.alt);
+  PAL.disk[0] = dk; PAL.disk[1] = dk * (1 - .46 * lo); PAL.disk[2] = dk * (1 - .80 * lo);
   PAL.night = night;
-  L.sun = SUNV; L.amb = p.amb; L.hor = p.hor; L.horSun = p.horSun; L.zen = p.zen; L.disk = PAL.disk; L.mist = p.mist;
-  L.fogK = (L.fogK == null ? 1 : L.fogK) * cfg.fog * p.fogK;
-  XA4[0] = CS.y + 3; XA4[1] = .011 * cfg.mist * p.mistK; XA4[2] = 1 / Math.max(4, cfg.mistFalloff); XA4[3] = clamp(cfg.sky, 0, 1);
+  L.sun = SUNV; L.amb = p.amb; L.hor = p.hor; L.horSun = p.horSun; L.zen = p.zen; L.disk = PAL.disk; L.mist = p.mist; L.morn = mk;
+  L.fogK = (L.fogK == null ? 1 : L.fogK) * cfg.fog * p.fogK * .40;
+  XA4[0] = CS.y + 2; XA4[1] = .0082 * cfg.mist * p.mistK; XA4[2] = 1 / Math.max(4, cfg.mistFalloff); XA4[3] = 1;
   L.xa = XA4;
-  const shelter = clamp(wx.cover*1.4 + wx.haze*.16,0,.68);
+  const shelter = clamp(wx.cover*1.4 + wx.haze*.16,0,.62);     // an overcast front: less direct light, greyer and slightly brighter shade
   for(let i=0;i<3;i++){ SUNV[i]*=1-shelter; PAL.disk[i]*=1-shelter; }
-  L.fogK *= 1 + .68*wx.haze;
+  if (shelter > 0) { const g = shelter * .55, a = p.amb, m = (a[0] + a[1] + a[2]) / 3 * (1 + .12 * (1 - night)); a[0] += (m - a[0]) * g; a[1] += (m * 1.02 - a[1]) * g; a[2] += (m * 1.06 - a[2]) * g;
+    const gz = shelter * .5, z = p.zen, h = p.hor; for (let i = 0; i < 3; i++) z[i] += (h[i] * .80 - z[i]) * gz; }
+  L.fogK *= 1 + .9*wx.haze;
   XA4[1] *= 1 + wx.haze;
-  // [XX route] 青冥林 mood (docs/modules/route.md §6.3): under the canopy the air thickens, the sun dims, the shade turns blue-green
+  // [XX route] 青冥林 mood (docs/modules/route.md §6.3): under the canopy the air thickens, the sun dims, the shade turns green
   const fm = FOREST.k;
   if (fm > .002) {
-    L.fogK *= 1 + .8 * fm; XA4[1] *= 1 + .6 * fm;
-    SUNV[0] *= 1 - .22 * fm; SUNV[1] *= 1 - .18 * fm; SUNV[2] *= 1 - .2 * fm;
-    AMBV[0] = p.amb[0] * (1 - .16 * fm); AMBV[1] = p.amb[1] * (1 + .04 * fm); AMBV[2] = p.amb[2] * (1 - .04 * fm); L.amb = AMBV;
+    L.fogK *= 1 + 4.2 * fm; XA4[1] *= 1 + .35 * fm;
+    SUNV[0] *= 1 - .06 * fm; SUNV[1] *= 1 - .03 * fm; SUNV[2] *= 1 - .10 * fm;
+    const up = 1 + (.22 + .30 * night) * fm;   // leaves scatter light downwards; at night the eye adapts
+    AMBV[0] = p.amb[0] * up * (1 - .05 * fm); AMBV[1] = p.amb[1] * up * (1 + .05 * fm); AMBV[2] = p.amb[2] * up * (1 - .10 * fm); L.amb = AMBV;
   }
   A.lamp = p.lamp; A.night = night; A.forest = fm;
 }
 const AMBV = [0, 0, 0];
-const FOREST = { k: 0, t: 0, acc: 1 };
+const FOREST = { k: 0, t: 0, acc: 1, x: 1e9, z: 0, snap: 1 };
 function forestTick(dt) {
   const RWd = XX.route && XX.route.world; if (!RWd || !RWd.forestMask || typeof S === 'undefined' || !S.cam) return;
   FOREST.acc += dt;
   if (FOREST.acc >= .2) { FOREST.acc = 0; const c = S.cam.pos; let m = 0; try { m = RWd.forestMask(c[0], c[2]) * .6 + RWd.forestMask(c[0] + 6, c[2]) * .1 + RWd.forestMask(c[0] - 6, c[2]) * .1 + RWd.forestMask(c[0], c[2] + 6) * .1 + RWd.forestMask(c[0], c[2] - 6) * .1; } catch (e) { m = 0; } FOREST.t = m > 0 ? Math.min(1, m * 1.25) : 0; }
+  { const c = S.cam.pos, dx = c[0] - FOREST.x, dz = c[2] - FOREST.z; FOREST.x = c[0]; FOREST.z = c[2]; if (dx * dx + dz * dz > 1600) { FOREST.acc = 1; FOREST.snap = 1; return; } }   // teleport: no fade
+  if (FOREST.snap && FOREST.acc < .2) { FOREST.snap = 0; FOREST.k = FOREST.t; }
   FOREST.k += (FOREST.t - FOREST.k) * (1 - Math.exp(-dt * .9));
 }
 {
@@ -153,26 +179,29 @@ A.set = function (o) {
   applyCfg();
   return cfg;
 };
-A.get = () => Object.assign({ tod: S.tod, preset: A.current }, cfg);
+A.get = () => Object.assign({ tod: S.tod, preset: A.current, mode: A.timeMode() }, cfg);
 A.preset = function (name) {
   const p = PRESETS[name]; if (!p) return false;
   // a preset resets the weather knobs it may touch, then applies its own
   cfg.fog = DEF.fog; cfg.mist = DEF.mist; cfg.wisps = DEF.wisps; cfg.cloud = DEF.cloud; cfg.bloom = DEF.bloom;
-  A.current = name; A.set(p);
+  A.current = name; A.set(p);      // the hour moves (offline) and time keeps running; A.timeMode(name) also holds it
   XX.emit('atmoPreset', name);
   return true;
 };
-A.current = 'morning';
+A.current = 'flow';
+// 時辰 setting: 'flow' = the running clock (XX.day), otherwise a preset whose hour is held for this player
+A.timeMode = function (name) {
+  if (name === undefined) return DAY && DAY.held ? A.current : 'flow';
+  if (name !== 'flow') { if (!PRESETS[name]) return false; if (DAY) DAY.hold(true); return A.preset(name); }
+  cfg.fog = DEF.fog; cfg.mist = DEF.mist; cfg.wisps = DEF.wisps; cfg.cloud = DEF.cloud; cfg.bloom = DEF.bloom; applyCfg();
+  A.current = 'flow'; if (DAY) DAY.hold(false); XX.emit('atmoPreset', 'flow'); return true;
+};
 // [integration] the engine auto-quality (AQ.lvl 0..4, frame-time driven) lowers the effective tier too:
 // lvl >= 2 drops one tier (no shafts), lvl >= 4 drops to the 'low' tier (single cloud step, one bloom level, 50 % sprites).
 A.quality = () => { const q = typeof qName === 'string' ? qName : 'med'; let t = q === 'low' ? 0 : q === 'med' ? 1 : q === 'high' ? 2 : 3; try { const l = AQ.on ? AQ.lvl : 0; if (l >= 4) t = 0; else if (l >= 2) t = Math.max(0, Math.min(t, 2) - 1); } catch (e) { /* no AQ */ } return t; };
-function setTod(h) {
-  h = ((h % 24) + 24) % 24;
-  try { if (XX.debug && XX.debug.setTod) XX.debug.setTod(h); else S.tod = h; } catch (e) { S.tod = h; }
-}
+function setTod(h) { if (DAY) { DAY.set(h); return; } S.tod = ((h % 24) + 24) % 24; }
 function applyCfg() {
   S.cloud = clamp(cfg.cloud + wx.cover, 0, 1);
-  S.todFlow = !!cfg.cycle; if (cfg.cycle) S.todSp = clamp(cfg.cycleSpeed, 0, 30);
 }
 
 // ------------------------------------------------------------------ GL resources
@@ -180,114 +209,85 @@ const G = { ok: false, sea: null, spr: null, post: null };
 const FSVS = `layout(location=0) in vec2 aP;out vec2 vNdc;void main(){vNdc=aP;gl_Position=vec4(aP,1.,1.);}`;
 const LIN = `float xaLin(float d){return 2.*.08*5000./(5000.08-(d*2.-1.)*4999.92);}`;
 
-// ---- cloud sea + mid-height mist banks: one fullscreen ray/plane pass on the canvas, soft depth fade against the scene
-// [perf] optional (cfg.seaTex): value noise from a baked 256x256 lattice texture (each texel holds its 4 cell corners;
-// one texelFetch + the usual smoothstep mix in full precision) instead of 4 hash12 per vnoise (~60-80 vnoise per sea
-// pixel). Same octaves, rotations, weights and thresholds; only the lattice values differ from hash12.
-const XAVN_TEX = `uniform highp sampler2D xaNz;
-float xaVN(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);vec4 h=texelFetch(xaNz,ivec2(i)&255,0);
- return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);}`;
-const XAVN_ALU = `float xaVN(vec2 p){return vnoise(p);}`;
-const SEA_FS = `in vec2 vNdc;out vec4 o;uniform mat4 uInvVP;uniform highp sampler2D uSceneD;
-uniform vec4 xaC;uniform vec4 xaD;uniform vec3 xaFwd;   // xaC: top y, thickness, opacity, quality  xaD: wisp y, wisp amount, time, -
+// ---- cloud sea + drifting mist banks: one fullscreen pass on the canvas, depth-tested in the shader against the scene.
+// The sea is a stratocumulus deck seen from above: a relief surface marched in the baked cloud noise of 36-sky.js (unit 21), lit like a thick
+// scattering medium (wrapped diffuse, self-shadow towards the sun, sky light in the hollows, forward glow), hazy between the billows and
+// dissolving into the horizon colour. The mist between the spires is a thin ray-marched slab of the 3-D noise (unit 20).
+const SEA_FS = `in vec2 vNdc;out vec4 o;uniform mat4 uInvVP;uniform highp sampler2D uSceneD;uniform highp sampler3D xsN3;uniform sampler2D xsN2;uniform sampler2D xsCov;uniform vec4 xaS;
+uniform vec4 xaC;uniform vec4 xaD;uniform vec3 xaFwd;uniform vec3 xaCl;uniform vec4 xaG;   // xaS: shadows of the cumulus on the deck (offset xz, strength, cover)  xaC: top y, thickness, opacity, quality  xaD: wisp y, wisp amount, time, layer gap
+uniform vec2 xaWeather; // cloud cover, valley haze multiplier      xaG: radians per pixel, -, -, -      xaCl: light on the clouds
 ${LIN}
-@XAVN@
-float xaF(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*xaVN(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s/.9375;}
-float xaH(vec2 p){vec2 w=uWind.xy*xaD.z;float big=xaF(p*.0042+w*.008+1.3);float n=big*.50+xaF(p*.0125-w*.016+3.7)*.32+xaF(p*.043+w*.03+9.1)*.18;
- float h=smoothstep(.24,.74,n);return h*h*(1.6-.6*h)+.10*smoothstep(.55,.8,big);}   // [visual] puffier tops: broad banks with rounded cauliflower heads
-vec3 xaHz(vec3 rd){float sw=pow(clamp(dot(normalize(rd.xz+1e-5),normalize(uSunDir.xz+1e-5))*.5+.5,0.,1.),2.5);return mix(uHor,uHorSun,sw);}
-// World-space slabs. Clip against the opaque scene before marching and integrate
-// front to back with Beer-Lambert transmittance. rgb is premultiplied throughout.
-uniform vec2 xaWeather; // cloud cover, valley haze multiplier
-float xaNoise3(vec3 p){
- float k=floor(p.y),f=fract(p.y);vec2 q=p.xz+k*vec2(37.,17.);
- return mix(xaVN(q),xaVN(q+vec2(37.,17.)),f*f*(3.-2.*f));
-}
-float xaDensity(vec3 p,float cover){
- float profile=smoothstep(0.,.24,p.y)*(1.-smoothstep(.58,1.,p.y));
- vec3 q=p*vec3(1.,2.1,1.);
- float n=xaNoise3(q)*.71+xaNoise3(q*2.73+7.2)*.29;
- return profile*smoothstep(.58-.34*cover,.88-.32*cover,n);
-}
-vec4 xaBank(vec3 rd,float ts,float base,float height,bool high,vec3 hz){
- float reach=high?1900.:390.;
- float slope=abs(rd.y)<.00001?.00001:rd.y;
- vec2 cut=(vec2(base,base+height)-uCam.y)/slope;
- float lo=max(min(cut.x,cut.y),high?1.:10.);
- float hi=min(max(cut.x,cut.y),min(ts,reach));
- if(hi<=lo)return vec4(0.);
- int count=xaC.w>2.5?12:7;
- float stride=(hi-lo)/float(count);
- float jitter=.15+.7*hash12(gl_FragCoord.xy);
- vec3 scale=vec3(high?.005:.014,1./height,high?.005:.014);
- vec3 drift=vec3(uWind.x,0.,uWind.y)*xaD.z*(high?.009:.016);
- float cover=high?xaWeather.x:clamp(.32+.22*xaWeather.y,0.,1.);
- float k=high?.021*xaWeather.x:.008*xaD.y*xaWeather.y;
- float forward=pow(max(dot(rd,uL),0.),8.);
- vec4 sum=vec4(0.);
- for(int i=0;i<12;i++){
-  if(i>=count||sum.a>.975)break;
-  float t=lo+(float(i)+jitter)*stride;
-  vec3 p=(uCam+rd*t-vec3(0.,base,0.))*scale+drift;
-  float rho=xaDensity(p,cover)*(1.-smoothstep(.65*reach,reach,t));
-  if(rho<.002)continue;
-  float shadow=xaDensity(p+uL*scale*(height*.32),cover);
-  float light=exp(-shadow*1.9);
-  vec3 col=uAmb*(.7+.42*p.y)+uSunC*light*(.44+.45*forward);
-  col=mix(col,high?hz:uXAMist,high?.22:.52);
-  float a=(1.-exp(-k*rho*stride))*(1.-sum.a);
-  sum+=vec4(col,1.)*a;
- }
- return sum*xaC.z;
-}
+vec3 xaHz(vec3 rd){return skyHz(normalize(rd.xz+1e-5));}
+// relief 0..1 of the deck: cells ~150 m, billows ~45 m, long swells; lod from the pixel footprint so it never shimmers
+float xaH(vec2 p,float lod){vec2 w=uWind.xy*xaD.z;
+ float big=textureLod(xsN2,p*.00017+w*.00010+.21,0.).g;
+ float a=textureLod(xsN2,p*.00058-w*.0008,lod).r,b=textureLod(xsN2,mat2(.80,.60,-.60,.80)*p*.0019-w*.0013+.37,lod+1.7).r;
+ float h=a*.74+b*.26;return clamp(h*(.55+.62*smoothstep(.25,.80,big))+.20*(big-.5),0.,1.);}
+float xaBankD(vec3 q,float cover){float u=q.y;float prof=smoothstep(0.,.22,u)*(1.-smoothstep(.45,1.,u));if(prof<=.001)return 0.;
+ float n=texture(xsN3,q*vec3(.42,.30,.42)).r*.70+texture(xsN3,q*vec3(1.35,.8,1.35)+.3).g*.30;return prof*smoothstep(.62-.30*cover,.92-.26*cover,n+.12*(1.-u));}
+vec4 xaBank(vec3 rd,float ts,float base,float height,vec3 hz){
+ float reach=640.,sl=abs(rd.y)<1e-5?1e-5:rd.y;vec2 cut=(vec2(base,base+height)-uCam.y)/sl;
+ float lo=max(min(cut.x,cut.y),14.),hi=min(max(cut.x,cut.y),min(ts,reach));if(hi<=lo)return vec4(0.);
+ int count=xaC.w>2.5?12:8;float st=(hi-lo)/float(count),j=hash12(gl_FragCoord.xy+fract(uTime)*61.);
+ vec3 sc=vec3(.0062,1./height,.0062),dr=vec3(uWind.x,.012,uWind.y)*xaD.z*.010;float cover=clamp(.30+.22*xaWeather.y,0.,1.),k=.0062*xaD.y*xaWeather.y;
+ float mu=max(dot(rd,uL),0.),fw=.42+.75*pow(mu,6.);vec4 sum=vec4(0.);
+ for(int i=0;i<12;i++){if(i>=count||sum.a>.97)break;float t=lo+(float(i)+j)*st;vec3 q=(uCam+rd*t-vec3(0.,base,0.))*sc;q.xz-=dr.xz;
+  float d=xaBankD(q,cover)*smoothstep(14.,70.,t)*(1.-smoothstep(.55*reach,reach,t));if(d<.003)continue;
+  float sh=exp(-xaBankD(q+uL*sc*height*.30,cover)*1.7);vec3 col=mix(uAmb*(.86+.42*q.y)+uSunC*sh*fw,mix(uXAMist,hz,.4),.45);
+  float a=(1.-exp(-k*d*st))*(1.-sum.a);sum+=vec4(col,1.)*a;}
+ return sum;}
 void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
  float dep=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r;
  float ts=dep>=.99999?1e6:xaLin(dep)/max(dot(rd,xaFwd),.05);
  float top=xaC.x,th=xaC.y;vec4 acc=vec4(0.);vec3 hz=xaHz(rd);
  if(uCam.y>top){
   if(rd.y<-1e-4){float t0=(top-uCam.y)/rd.y;
-   if(t0<ts){float inv=1./max(-rd.y,.10);vec3 p=uCam+rd*t0;float h=xaH(p.xz);float t1=t0+(1.-h)*th*.9*inv;
-    if(xaC.w>.5){p=uCam+rd*t1;h=xaH(p.xz);t1=t0+(1.-h)*th*.9*inv;p=uCam+rd*t1;h=mix(h,xaH(p.xz),.5);t1=t0+(1.-h)*th*.9*inv;}
-    p=uCam+rd*t1;
-    float a=1.-exp(-max(ts-t1,0.)*.11);
-    float diff=.5;
-    if(xaC.w>.5){float e=5.;float hx=xaH(p.xz+vec2(e,0.)),hz2=xaH(p.xz+vec2(0.,e));
-     vec3 N=normalize(vec3((h-hx)*th*7.,e,(h-hz2)*th*7.));diff=clamp(dot(N,uL)*.5+.5,0.,1.);diff=mix(diff,diff*diff*(3.-2.*diff),.6);}
-    float ao=mix(.40,1.,smoothstep(.0,.85,h));
-    vec3 alb=mix(uXAMist,vec3(1.),.45);
-    vec3 col=alb*(uAmb*mix(vec3(.84,.92,1.06),vec3(1.06),ao)*(.62+.44*ao)+uSunC*(.06+.74*diff)*ao);
-    float mu=max(dot(rd,uSunDir),0.);col+=uSunC*(pow(mu,6.)*.16*h+pow(mu,2.)*.10*smoothstep(.55,1.,h))*(1.-uNight);
-    col=min(col,vec3(1.04));
-    float f=1.-exp(-t1*.0011);col=mix(col,mix(hz,uXAMist,.35),f);
+   if(t0<ts){
+    float inv=1./max(-rd.y,1e-4),t=t0,lod=max(0.,log2(t0*xaG.x*inv*.32+1e-4));lod=min(lod,6.5);
+    int N=xaC.w<.5?5:xaC.w<1.5?9:14;float ds=min(th*inv/float(N),max(9.,t0*.055)),pd=0.,h=0.;
+    // march the relief, then one secant step between the last two samples
+    for(int i=0;i<14;i++){if(i>=N)break;vec3 p=uCam+rd*t;float hr=1.-(top-p.y)/th;h=xaH(p.xz,lod);float d=h-hr;if(d>0.){t-=ds*d/max(d+pd,1e-3)*step(1.,float(i));break;}pd=-d;t+=ds;}
+    vec3 p=uCam+rd*t;h=xaH(p.xz,lod);
+    float e=max(3.,t*.008),rf=1./(1.+t*.00022);
+    float hx=xaH(p.xz+vec2(e,0.),lod),hq=xaH(p.xz+vec2(0.,e),lod);float ht=th*1.25*rf;
+    vec3 n=normalize(vec3((h-hx)*ht,e*.62,(h-hq)*ht));
+    if(xaC.w>1.5&&t<900.){vec2 dq=p.xz*.0090-uWind.xy*xaD.z*.003;float f0=textureLod(xsN2,dq,lod).a,k=(1.-smoothstep(250.,900.,t))*1.1;n=normalize(n+vec3(f0-textureLod(xsN2,dq+vec2(.0035,0.),lod).a,0.,f0-textureLod(xsN2,dq+vec2(0.,.0035),lod).a)*k*1.2);h+=(f0-.36)*.06*k;}
+    // sunlight: soft terminator, shadow of the neighbouring billows, light leaking through the crests
+    float nl=dot(n,uL),dif=smoothstep(-.42,.95,nl);float sh=1.;
+    if(xaC.w>.5){vec2 ld=uL.xz;float up=uL.y/th,oc=0.;for(int i=0;i<4;i++){float s=i==0?14.:i==1?34.:i==2?72.:140.;oc=max(oc,(xaH(p.xz+ld*s,lod+.5)-(h+up*s))*(i==3?.7:1.));}sh=exp(-max(oc,0.)*4.2);}
+    if(xaS.z>.01)sh*=1.-xaS.z*.9*smoothstep(0.,.30,(texture(xsCov,(p.xz+xaS.xy)/15000.).r-1.+xaS.w)/(.35+xaS.w));
+    float ao=smoothstep(-.05,.72,h);float mu=dot(rd,uL);
+    float crest=smoothstep(.45,.85,h);
+    vec3 skyL=mix(mix(uHor,uAmb,.55)*.62,mix(uZen,uHor,.60)*.80+uAmb*.22,.35+.65*ao);
+    vec3 col=skyL*(.52+.26*ao)+uSunC*((.06+.56*dif*dif)*mix(.18,1.,sh)+.05*crest);
+    col+=xaCl*(exp((mu-1.)*9.)*.42+exp((mu-1.)*2.4)*.10)*(.35+.65*crest)*mix(.5,1.,sh);
+    // vapour hanging between the billows, then aerial perspective into the horizon
+    vec3 mc=mix(uXAMist,hz,.35);col=mix(col,mc*(.90+.10*ao),.62*(1.-exp(-(t-t0)*.0042)));
+    vec3 T=exp(-t*uFogD*vec3(.62,.82,1.10)*.55);col=col*T+mix(hz,uXAMist,.18*T.g)*(1.-T);col=mix(col,skyBase(normalize(vec3(rd.x,.004,rd.z))),smoothstep(2500.,14000.,t));
+    float a=1.-exp(-max(ts-t,0.)*.085-max(ts-t0,0.)*.004);
     acc=vec4(col*a,a)*xaC.z;}}
- }else if(top-uCam.y>th*2.){ // [青州] far under the layer (the lower world): a cloud ceiling overhead + a soft haze
-  vec3 hzc=mix(hz,uXAMist,.5);float A=1.-exp(-min(ts,4000.)*.0013);vec3 col=hzc;
-  if(rd.y>1e-3){float tc=(top-th-uCam.y)/rd.y;if(tc<ts){vec3 p=uCam+rd*tc;float n=xaF(p.xz*.0045+uWind.xy*xaD.z*.01)*.7+xaF(p.xz*.017)*.3;
-   vec3 cc=uXAMist*(uAmb*(.80+.34*n)+uSunC*(.10+.24*n));cc=mix(cc,hzc,1.-exp(-tc*.0008));
-   float ca=clamp(.78+.2*n,0.,.97);col=mix(col,cc,ca);A=max(A,ca);}}
+ }else if(top-uCam.y>th*1.5){ // [青州] far under the deck (the lower world): a broken ceiling with sky in the gaps, glowing where it is thin
+  float hk=1.-exp(-min(ts,5000.)*uFogD*.35);vec3 col=hz;float A=0.;
+  if(rd.y>1e-3){float tc=(top-th*.7-uCam.y)/rd.y;if(tc<ts){vec3 p=uCam+rd*tc;float lod=clamp(log2(tc*xaG.x/rd.y*.6+1e-4),0.,6.);vec2 w=uWind.xy*xaD.z;
+   float a1=textureLod(xsN2,p.xz*.00090-w*.0010,lod).r,a2=textureLod(xsN2,mat2(.8,.6,-.6,.8)*p.xz*.0027-w*.0018,lod+1.4).r,bg=textureLod(xsN2,p.xz*.00023+.2,0.).g;
+   float d=a1*.62+a2*.38+(bg-.5)*1.5+.35*(xaWeather.x-.45);float ca=smoothstep(.50,.72,d),thick=smoothstep(.55,1.0,d);
+   float mu=max(dot(rd,uL),0.);vec3 cc=mix(uHor,uAmb*1.25,.35+.45*thick)*(1.0-.42*thick)+xaCl*(.30*(1.-thick)+.95*pow(mu,7.)*(1.-.75*thick)+.05);
+   cc=mix(cc,hz,1.-exp(-tc*.00022));ca*=smoothstep(.0,.05,rd.y);col=cc;A=ca;}}
   acc=vec4(col*A,A)*xaC.z;
- }else{ // camera inside / under the layer: everything dissolves
-  float a=1.-exp(-min(ts,4000.)*mix(.02,.09,clamp((top-uCam.y)/th,0.,1.)));acc=vec4(uXAMist*a,a)*xaC.z;}
- if(xaC.w>=2.&&uCam.y>top-th*2.){
-  // Keep the sea behind the valley layer when looking down from the summit.
-  float limit=ts;
-  if(rd.y<-.0001&&uCam.y>top)limit=min(limit,(top-uCam.y)/rd.y);
-  vec4 valley=xaBank(rd,limit,xaD.x-18.,104.,false,hz);
-  vec4 sky=xaBank(rd,limit,top+288.,118.,true,hz);
-  vec4 banks=rd.y>=0.?valley+sky*(1.-valley.a):sky+valley*(1.-sky.a);
-  acc=banks+acc*(1.-banks.a);
- }else{
- // drifting mist banks on sparse planes: one low among the terraces / spire feet, one (med+) higher at hall level
- for(int k=0;k<2;k++){if(k==1&&xaC.w<.5)break;
- float y2=xaD.x+float(k)*xaD.w;float dy=y2-uCam.y;
- if(xaD.y>.01&&abs(rd.y)>1e-4&&uCam.y>top){float t2=dy/rd.y;
-  if(t2>0.&&t2<ts){vec3 p=uCam+rd*t2;vec2 w=uWind.xy*xaD.z*(1.+.5*float(k));float sd2=11.+float(k)*23.;
-   float n=xaF(p.xz*vec2(.0052,.0075)+w*.02+sd2)*.75+xaF(p.xz*.021-w*.01+sd2*.3)*.25;
-   float cov=smoothstep(.46-.0*float(k),.76,n)*smoothstep(.0,.25,xaVN(p.xz*.0016+5.+sd2)+.10-.07*float(k));
-   float a=cov*(.66-.22*float(k))*xaD.y*(1.-exp(-(ts-t2)*.035))*smoothstep(16.,64.,t2)*smoothstep(3.,20.,abs(dy))*(1.-smoothstep(700.,2600.,t2));
-   a=clamp(a,0.,.85);
-   vec3 col=mix(uXAMist,vec3(1.),.35)*(uAmb*1.0+uSunC*.46);col=min(col,vec3(1.03));col=mix(col,hz,1.-exp(-t2*.0012));
-   if(dy<0.)acc=acc*(1.-a)+vec4(col*a,a);else acc=vec4(col*a+acc.rgb*(1.-a),a+acc.a*(1.-a));}}}
+  if(ts<1e5){float a=hk*.35;acc=acc*(1.-a)+vec4(hz*a,a);}
+  float a2=1.-exp(-min(ts,4000.)*.05*(1.-smoothstep(1.5,2.4,(top-uCam.y)/th)));acc=acc*(1.-a2)+vec4(mix(uXAMist,hz,.25)*a2,a2);
+ }else{ // camera inside / just under the deck: everything dissolves
+  float a=1.-exp(-min(ts,4000.)*mix(.02,.09,clamp((top-uCam.y)/th,0.,1.))*mix(1.,.55,smoothstep(1.,1.5,(top-uCam.y)/th)));acc=vec4(mix(uXAMist,hz,.25)*a,a)*xaC.z;}
+ if(xaD.y>.01&&uCam.y>top-th*2.){
+  if(xaC.w>=2.){float lim=ts;if(rd.y<-.0001&&uCam.y>top)lim=min(lim,(top-uCam.y)/rd.y);
+   vec4 v=xaBank(rd,lim,xaD.x-24.,86.,hz);acc=v+acc*(1.-v.a);
+  }else for(int k=0;k<2;k++){if(k==1&&xaC.w<.5)break;   // low / med: two sparse planes instead of the slab
+   float y2=xaD.x+float(k)*xaD.w,dy=y2-uCam.y;if(abs(rd.y)<1e-4||uCam.y<top)continue;float t2=dy/rd.y;if(t2<=0.||t2>=ts)continue;
+   vec3 p=uCam+rd*t2;vec2 w=uWind.xy*xaD.z*(1.+.5*float(k));float sd=.27*float(k);
+   float n=texture(xsN2,p.xz*vec2(.0011,.0016)-w*.004+sd).g*.75+texture(xsN2,p.xz*.0043-w*.006+sd).g*.25;
+   float a=smoothstep(.54,.80,n)*(.50-.16*float(k))*xaD.y*(1.-exp(-(ts-t2)*.035))*smoothstep(16.,64.,t2)*smoothstep(3.,20.,abs(dy))*(1.-smoothstep(500.,1800.,t2));a=clamp(a,0.,.7);
+   vec3 col=mix(uXAMist*(uAmb*1.0+uSunC*.42),hz,1.-exp(-t2*.0012));
+   if(dy<0.)acc=acc*(1.-a)+vec4(col*a,a);else acc=vec4(col*a+acc.rgb*(1.-a),a+acc.a*(1.-a));}
  }
  if(acc.a<.004)discard;
  o=acc;}`;
@@ -549,23 +549,6 @@ function ensureRT(w, h) {
   return RT.ok;
 }
 
-// 256x256 RGBA8 lattice: texel (i,j) = values at corners (i,j), (i+1,j), (i,j+1), (i+1,j+1), wrapping at 256
-function makeNoiseTex() {
-  const N = 256, v = new Float32Array(N * N), d = new Uint8Array(N * N * 4);
-  const fr = x => x - Math.floor(x);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {   // hash12, as in the engine's GLSL
-    let x = fr(i * .1031), y = fr(j * .1031), z = fr(i * .1031);
-    const k = x * (y + 33.33) + y * (z + 33.33) + z * (x + 33.33); x += k; y += k; z += k;
-    v[j * N + i] = fr((x + y) * z);
-  }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const i1 = (i + 1) & 255, j1 = (j + 1) & 255, o = (j * N + i) * 4;
-    d[o] = Math.round(v[j * N + i] * 255); d[o + 1] = Math.round(v[j * N + i1] * 255);
-    d[o + 2] = Math.round(v[j1 * N + i] * 255); d[o + 3] = Math.round(v[j1 * N + i1] * 255);
-  }
-  return XX.makeTex(N, N, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, d, gl.NEAREST);
-}
-
 const SEEDS = { petal: 320, mote: 150, bird: 27, mist: 44 };
 const SPR = { vao: {}, n: {} };
 const FLOCK = new Float32Array(16), FALLS = new Float32Array(16);
@@ -582,10 +565,7 @@ function hdrTierOk() {
 A.wantHDR = () => G.ok && !!G.post && cfg.enabled && cfg.post && cfg.film && hdrTierOk();
 A.isHDR = () => !!SF.hdr;
 function initGL() {
-  G.seaA = G.sea = mkProg(FSVS, SEA_FS.replace('@XAVN@', XAVN_ALU), 'xaSea');
-  try { G.nz = makeNoiseTex(); } catch (e) { G.nz = null; XX.logErr('atmo noise tex', e); }
-  G.seaT = G.nz ? mkProg(FSVS, SEA_FS.replace('@XAVN@', XAVN_TEX), 'xaSeaT') : null;
-  if (G.seaT) { gl.useProgram(G.seaT); gl.uniform1i(G.seaT.u('xaNz'), 7); }
+  G.sea = mkProg(FSVS, SEA_FS, 'xaSea'); if (G.sea) { gl.useProgram(G.sea); gl.uniform1i(G.sea.u('xsN3'), 20); gl.uniform1i(G.sea.u('xsN2'), 21); gl.uniform1i(G.sea.u('xsCov'), 24); }   // baked by 36-sky.js
   G.spr = mkProg(SPR_VS, SPR_FS, 'xaSpr');
   const pb = mkProg(FSVS, P_BRIGHT, 'xaBright'), pl = mkProg(FSVS, P_BLUR, 'xaBlur'), ps = mkProg(FSVS, P_SHAFT, 'xaShaft'),
     pg = mkProg(FSVS, P_GRADE, 'xaGrade'), pa = mkProg(FSVS, P_ADD, 'xaAdd');
@@ -696,7 +676,7 @@ XX.drawFxLate.push(function atmoSky(dt) {
   if (!G.ok || !cfg.enabled) return;
   const q = A.quality();
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-  const seaP = (cfg.seaTex && G.seaT) || G.seaA;
+  const seaP = G.sea;
   if (seaP && cfg.cloudSea > 0) {
     const p = seaP; gl.useProgram(p); setCommon(p);
     { // camera forward = unprojected screen centre (no allocation; follows any camera override)
@@ -705,11 +685,11 @@ XX.drawFxLate.push(function atmoSky(dt) {
       const fl = Math.hypot(fx, fy, fz) || 1; FWD[0] = fx / fl; FWD[1] = fy / fl; FWD[2] = fz / fl;
     }
     gl.uniformMatrix4fv(p.u('uInvVP'), false, invVP);
-    gl.uniform4f(p.u('xaC'), CS.y, (CS.thickness || 14) * 1.5, clamp(cfg.cloudSea, 0, 1), q);
-    gl.uniform4f(p.u('xaD'), CS.y + cfg.wispY, cfg.wisps * (q ? 1 : .8) * (q < 2 ? 1 + .42*wx.haze : 1), time, 66);   // [XX route] wisp layers 66 m apart (the lower layer no longer cuts through the stairway)
+    gl.uniform4f(p.u('xaC'), CS.y, (CS.thickness || 14) * 2.6, clamp(cfg.cloudSea, 0, 1), q);
+    gl.uniform4f(p.u('xaD'), CS.y + cfg.wispY, cfg.wisps * (q ? 1 : .8) * (q < 2 ? 1 + .42*wx.haze : 1) * PAL.mistK, time, 66);   // [XX route] wisp layers 66 m apart (the lower layer no longer cuts through the stairway)
     gl.uniform2f(p.u('xaWeather'), S.cloud, 1 + wx.haze);
     gl.uniform3fv(p.u('xaFwd'), FWD);
-    if (p === G.seaT) XX.bindTex(G.nz);
+    gl.uniform3f(p.u('xaCl'), PAL.cl[0] * PAL.fwd, PAL.cl[1] * PAL.fwd, PAL.cl[2] * PAL.fwd); const sk = XX.sky; if (sk) gl.uniform4f(p.u('xaS'), sk.shx || 0, sk.shz || 0, sk.str || 0, sk.cv || 0); gl.uniform4f(p.u('xaG'), 2 * Math.tan(29 * Math.PI / 180) / rndH(), 0, 0, 0);
     gl.bindVertexArray(fsVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (typeof stats === 'object' && stats) stats.draws++;
   }

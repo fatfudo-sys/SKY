@@ -620,7 +620,7 @@ float treeSh1(vec3 p,vec3 n){if(uSMOn<.5)return 1.;vec3 s=smCoord(p,n,dot(n,uL))
  float r=s.z-.0007;float t=uSMTex.x*1.5;
  float acc=texture(uTSM,vec3(s.xy,r))*2.+texture(uTSM,vec3(s.xy+vec2(t,t),r))+texture(uTSM,vec3(s.xy-vec2(t,t),r));
  return mix(1.,acc*.25,ed);}
-vec3 shTint(float sh){return mix(${XA?'vec3(.74,.90,1.05)':'vec3(.80,.86,1.06)'},vec3(1.),sh);}
+vec3 shTint(float sh){return mix(${XA?'vec3(.93,.97,1.02)':'vec3(.80,.86,1.06)'},vec3(1.),sh);}
 
 // ===== Atmosphere: analytic single scattering (Rayleigh + Mie + ozone), night sky, aerial perspective =====
 uniform vec3 uSunDir;uniform vec3 uMoonDir;uniform float uNight;uniform vec3 uHorSun;uniform float uMorn;
@@ -635,30 +635,58 @@ vec3 skyDay(vec3 d,vec3 s){float mu=dot(d,s);vec3 ext=A_BR+A_KM;
  ins+=2.3*pow(clamp(s.y+.08,0.,1.),.7)*.06*vec3(.3,.55,1.);
  ins*=mix(vec3(1.),vec3(1.,.93,1.14),uMorn*(1.-smoothstep(.04,.4,s.y)));   // dawn: cooler, pinker than dusk
  vec3 c=1.-exp(-ins*1.3);float l=dot(c,vec3(.2126,.7152,.0722));return max(vec3(0.),l+(c-l)*1.35);}
-vec3 skyBase(vec3 d){d.y=max(d.y,0.);vec3 c=skyDay(d,uSunDir);
-${XA?` {// [XX atmo] painted sky: cream horizon -> pale teal zenith from the graded light colours, wide warm sun glow
-  float sw=pow(clamp(dot(normalize(d.xz+1e-5),normalize(uSunDir.xz+1e-5))*.5+.5,0.,1.),2.5);
-  vec3 hz=mix(uHor,uHorSun,sw*(1.-.6*d.y));float gy=pow(1.-d.y,3.2);
-  vec3 g=mix(uZen,hz,gy)+ (hz-uZen)*.18*exp(-d.y*5.);
-  float mu=max(dot(d,uSunDir),0.);g+=uHorSun*(pow(mu,5.)*.10+pow(mu,48.)*.30)*(1.-uNight)*smoothstep(-.12,.05,uSunDir.y);
-  c=mix(c,g,uXA.w);}`:''}
+${XA?`// [XX sky] graded physical sky (src/xx/35-atmo.js computes the colours from the sun altitude): uZen zenith, uHor horizon away from the sun,
+// uHorSun horizon under the sun, uMorn moonlight 0..1. Sky, fog, water reflection and cloud sea all read the same function.
+vec3 skyHz(vec2 dh){float c=dot(dh,normalize(uSunDir.xz+1e-5))*.5+.5;return mix(uHor,uHorSun,c*c*c);}
+vec3 skyBase(vec3 d){float y=max(d.y,0.),sy=uSunDir.y;vec2 dh=normalize(d.xz+1e-5);
+ vec3 hz=skyHz(dh);vec3 c=mix(uZen,hz,.60*exp(-y*3.4)+.40*exp(-y*12.));
+ float vis=smoothstep(-.115,.02,sy);
+ if(vis>0.){float a=1.-dot(d,uSunDir);   // forward (Mie) scattering: wide glow, aureole, white core
+  c+=uHorSun*(.13*exp(-a*3.2)+.17*exp(-a*17.)+.42*exp(-a*170.))*vis;
+  float tw=smoothstep(.05,-.035,sy)*smoothstep(-.15,-.055,sy);   // dusk / dawn: Belt of Venus over the Earth's shadow, opposite the sun
+  if(tw>0.){float an=.5-.5*dot(dh,normalize(uSunDir.xz+1e-5));an*=an;float e=(y+sy*.9)*9.-1.3;c+=vec3(.21,.075,.085)*exp(-e*e)*an*tw;c*=1.-.20*an*tw*exp(-sq(y*9.));}}
+ if(uMorn>0.){float b=1.-dot(d,uMoonDir);c+=vec3(.20,.225,.27)*uMorn*(.34*exp(-b*150.)+.14*exp(-b*14.)+.055*exp(-b*2.6));}
+ return c;}`:`vec3 skyBase(vec3 d){d.y=max(d.y,0.);vec3 c=skyDay(d,uSunDir);
  float y=pow(d.y,.5);c+=mix(vec3(.05,.08,.15),vec3(.012,.025,.06),y)*uNight;
  float mm=max(dot(d,uMoonDir),0.);c+=vec3(.30,.38,.55)*(pow(mm,48.)*.30+pow(mm,6.)*.05)*uNight;
- return c;}
+ return c;}`}
+${XA?`// [XX sky] aerial perspective: exponential haze (thins with height), wavelength-dependent extinction, single-scatter in-light that is bluish near
+// and takes the horizon colour far away (so the far field meets skyBase), plus the height mist that rests on the cloud sea.
 vec3 fog(vec3 col,vec3 p){float d=distance(p,uCam);vec3 v=(p-uCam)/max(d,1e-3);
+ float hk=exp(-clamp(mix(p.y,uCam.y,.5),0.,300.)*.0030);
+ float tau=d*uFogD*hk;vec3 T=exp(-tau*vec3(.70,.92,1.30));
+ vec2 dh=normalize(v.xz+1e-5);float mu=dot(v,uSunDir),sw=dot(dh,normalize(uSunDir.xz+1e-5))*.5+.5;
+ vec3 hz=mix(uHor,uHorSun,sw*sw*sw);
+ vec3 ins=mix(mix(uZen,hz,.42),hz,clamp(1.15-T.g,0.,1.));ins=mix(ins,uZen,clamp(v.y*1.3,0.,.42));
+ ins+=uHorSun*.13*exp((mu-1.)*4.)*(1.-uNight);
+ vec3 c=col*T+ins*(1.-T);
+ float kk=clamp(uXA.z*(p.y-uCam.y),-9.,30.),fi=abs(kk)>1e-3?(1.-exp(-kk))/kk:1.;
+ float od=min(uXA.y*d*min(exp(-uXA.z*(uCam.y-uXA.x)),2.5)*fi,8.);od*=od/(od+.22);
+ return mix(mix(uXAMist,uHorSun,sw*sw*sw*.32),c,mix(exp(-od),1.,.05));}
+// Drifting cloud shadows: a coarse 8x8 shade field over the land (uCS, filled by the sky module from the same coverage map that draws the
+// clouds; world position projected along the light), thresholded after interpolation. Folded into treeSh / treeSh1 below, so every lit
+// shader gets it. uCS0 = origin xz, 1 / cell size, strength (0 = off).
+uniform vec4 uCS[16];uniform vec4 uCS0;
+float cloudShV(ivec2 i){i=clamp(i,ivec2(0),ivec2(7));int k=i.y*8+i.x;return uCS[k>>2][k&3];}
+float cloudSh(vec3 p){if(uCS0.w<=.001)return 1.;
+ vec2 q=(p.xz-uL.xz*(p.y/max(uL.y,.2))-uCS0.xy)*uCS0.z;q+=vec2(sin(q.y*8.3+q.x*3.1),sin(q.x*9.1-q.y*4.3))*.055+vec2(sin(q.y*21.+1.7),sin(q.x*19.))*.018;
+ vec2 e=min(q,7.-q);vec2 f=fract(q);ivec2 i=ivec2(floor(q));
+ float v=mix(mix(cloudShV(i),cloudShV(i+ivec2(1,0)),f.x),mix(cloudShV(i+ivec2(0,1)),cloudShV(i+ivec2(1,1)),f.x),f.y);
+ v=mix(.30,v,smoothstep(-.5,.8,min(e.x,e.y)));
+ return 1.-uCS0.w*smoothstep(.30,.72,v);}
+float xsTreeSh(vec3 p,vec3 n){return treeSh(p,n)*cloudSh(p);}
+float xsTreeSh1(vec3 p,vec3 n){return treeSh1(p,n)*cloudSh(p);}
+#define treeSh(p,n) xsTreeSh(p,n)
+#define treeSh1(p,n) xsTreeSh1(p,n)
+`:`vec3 fog(vec3 col,vec3 p){float d=distance(p,uCam);vec3 v=(p-uCam)/max(d,1e-3);
  float hk=mix(1.,.42,smoothstep(15.,140.,p.y))*mix(1.,.6,smoothstep(20.,120.,uCam.y));
  // per-channel extinction: blue scatters most, so distance pulls colours toward the blue sky (aerial perspective)
  vec3 T=exp(-d*uFogD*hk*vec3(.62,.90,1.38));
  vec2 vh=normalize(v.xz+1e-5),sh=normalize(uSunDir.xz+1e-5);
  vec3 ins=mix(uHor,uHorSun,pow(clamp(dot(vh,sh)*.5+.5,0.,1.),4.));
  ins=mix(ins,uZen,clamp(v.y*1.5,0.,.45));
-${XA?` vec3 c=col*T+ins*(1.-T);
- // [XX atmo] layered height mist: exponential layer resting on the cloud sea, integrated along the view ray
- float kk=clamp(uXA.z*(p.y-uCam.y),-9.,30.),fi=abs(kk)>1e-3?(1.-exp(-kk))/kk:1.;
- float od=min(uXA.y*d*min(exp(-uXA.z*(uCam.y-uXA.x)),4.)*fi,8.);
- float sw=pow(clamp(dot(vh,sh)*.5+.5,0.,1.),3.);
- return mix(mix(uXAMist,uHorSun,sw*.35),c,mix(exp(-od),1.,.06));}`:` return col*T+ins*(1.-T);}`}
-float roadW(float h){return ${XW?'1.':'smoothstep(3.5,5.5,h)'};}
+ return col*T+ins*(1.-T);}
+`}float roadW(float h){return ${XW?'1.':'smoothstep(3.5,5.5,h)'};}
 vec2 roadFG(vec2 p){vec2 t=clamp(p+HALF,vec2(0),vec2(${RN-1}.0-.001));ivec2 i=ivec2(floor(t));vec2 f=fract(t);
  vec2 a=texelFetch(uRoad,i,0).rg,b=texelFetch(uRoad,i+ivec2(1,0),0).rg,c=texelFetch(uRoad,i+ivec2(0,1),0).rg,d=texelFetch(uRoad,i+ivec2(1,1),0).rg;
  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
@@ -6074,6 +6102,8 @@ function skyDayJS(d,s){const mu=d[0]*s[0]+d[1]*s[1]+d[2]*s[2],ext=A_BR.map(b=>b+
     const mt=1+(MORN[i]-1)*L.morn*(1-sstep(.04,.4,s[1]));const ins=(2.3*Ts*(A_BR[i]*.75*(1+mu*mu)+A_KM*hg*.45)/ext[i]*tv+fill*FC[i])*mt;return 1-Math.exp(-ins*1.3)});
   const l=.2126*c[0]+.7152*c[1]+.0722*c[2];return c.map(x=>Math.max(0,l+(x-l)*1.35))}
 function updateLight(){
+  /*[XX sky] game mode: XX.day gives the sun / moon, the atmo module (first in the XX_light chain) all colours*/
+  if(XA&&window.XX&&XX.atmo&&XX.atmo.light&&XX.atmo.light(L)){xxCall('XX_light',L);return}
   L.morn=sstep(13,11,S.tod)*sstep(1,3,S.tod);const ang=2*Math.PI*(S.tod-6)/24,el=.92*Math.sin(ang),az=-1.2+(S.tod-6)/12*2.6;
   const sun=[Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)];L.sunDir=sun;
   const mel=clamp(.18-el*.8,.22,1.05),maz=az+Math.PI+.35;L.moonDir=[Math.cos(maz)*Math.cos(mel),Math.sin(mel),Math.sin(maz)*Math.cos(mel)];
@@ -6113,7 +6143,7 @@ function setCommon(p){let l;const u=n=>p.u(n);
     cU1f(u('uBrushIn'),ED.size*(1-Math.min(ED.soft,.97)));const hc=ED_TOOLS[ED.tool][1];cU3f(u('uBrushC'),parseInt(hc.slice(1,3),16)/255,parseInt(hc.slice(3,5),16)/255,parseInt(hc.slice(5,7),16)/255)}if(l=u('uClipY'))cU1f(l,CLIPY);if(l=u('uCam'))cUv(l,3,S.cam.pos);if(l=u('uTime'))cU1f(l,time);
   if(l=u('uL'))cUv(l,3,L.dir);if(l=u('uSunC'))cUv(l,3,L.sun);if(l=u('uAmb'))cUv(l,3,L.amb);
   if(l=u('uHor'))cUv(l,3,L.hor);if(l=u('uZen'))cUv(l,3,L.zen);if(l=u('uFogD'))cU1f(l,.0021*S.aer*(L.fogK==null?1:L.fogK));
-  if(l=u('uSunDir'))cUv(l,3,L.sunDir);if(l=u('uMoonDir'))cUv(l,3,L.moonDir);if(l=u('uNight'))cU1f(l,L.night);if(l=u('uHorSun'))cUv(l,3,L.horSun);if(l=u('uMorn'))cU1f(l,L.morn);if(l=u('uXA'))cUv(l,4,L.xa);if(l=u('uXAMist'))cUv(l,3,L.mist);
+  if(l=u('uSunDir'))cUv(l,3,L.sunDir);if(l=u('uMoonDir'))cUv(l,3,L.moonDir);if(l=u('uNight'))cU1f(l,L.night);if(l=u('uHorSun'))cUv(l,3,L.horSun);if(l=u('uMorn'))cU1f(l,L.morn);if(l=u('uXA'))cUv(l,4,L.xa);if(l=u('uXAMist'))cUv(l,3,L.mist);if(XA&&L.cs&&(l=u('uCS0'))){cUv(l,4,L.cs0);if(l=u('uCS'))cUv(l,4,L.cs)}
   if(l=u('uWind'))cU4f(l,Math.cos(S.wind.d),Math.sin(S.wind.d),S.wind.s,0);if(l=u('uContrast'))cU1f(l,S.gC);
   if(l=u('uRoadDepth'))cU1f(l,S.roadDepth);if(l=u('uRoadDetail'))cU1f(l,S.roadDetail);
   if(l=u('uCast'))cUv(l,4,casters);if(l=u('uNCast'))cU1i(l,S.shadow?nCast:0);
@@ -6647,8 +6677,8 @@ function renderReflection(w,h,rect){S.reflDone=false;const rd=AQ.reflDiv;if(!S.r
     const m=M,X0=rect[0],X1=rect[2],Y0=rect[1],Y1=rect[3];   /*NDC x ≥ X0 ⇔ row0 − X0·row3 ≥ 0, etc. (replaces the four side planes)*/
     for(let c=0;c<4;c++){const r0=m[c*4],r1=m[c*4+1],r3=m[c*4+3];planes[c]=r0-X0*r3;planes[4+c]=X1*r3-r0;planes[8+c]=r1-Y0*r3;planes[12+c]=Y1*r3-r1}}
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.frontFace(gl.CW);
-  try{let p=progs.terrain;gl.useProgram(p);setCommon(p);const sn=8;gl.uniform2f(p.u('uCenter'),Math.round(savePos[0]/sn)*sn,Math.round(savePos[2]/sn)*sn);
-    gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++;
+  try{const lowW=XA&&savePos[1]<XW_CY-54;let p=progs.terrain;gl.useProgram(p);setCommon(p);const sn=8;gl.uniform2f(p.u('uCenter'),Math.round(savePos[0]/sn)*sn,Math.round(savePos[2]/sn)*sn);
+    if(!lowW){gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++}
     drawTrees(!!XW);
     if(!XW){p=progs.prop;gl.useProgram(p);setCommon(p);gl.bindVertexArray(prop.vao);gl.drawElementsInstanced(gl.TRIANGLES,prop.count,gl.UNSIGNED_SHORT,0,lastPropN);stats.draws++}
     drawRocks(progs.rock,true,null,XW?60:0);if(MD.inst.length)mdDraw(progs.mdl,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);drawRaft(progs.mesh);if(AQ.lvl<2){drawChar(true);drawKid(true);drawRabbits(true)}
@@ -6680,8 +6710,8 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   gl.bindFramebuffer(gl.FRAMEBUFFER,SF.ms);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   const q=gpuBegin();
-  let p=progs.terrainM||progs.terrain;gl.useProgram(p);setCommon(p);const sn=8;gl.uniform2f(p.u('uCenter'),Math.round(S.cam.pos[0]/sn)*sn,Math.round(S.cam.pos[2]/sn)*sn);
-  gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++;
+  const lowW=XA&&S.cam.pos[1]<XW_CY-54;/*[XX sky] in the lower world (青州) the mountain's terrain skirt would close the sky*/let p=progs.terrainM||progs.terrain;gl.useProgram(p);setCommon(p);const sn=8;gl.uniform2f(p.u('uCenter'),Math.round(S.cam.pos[0]/sn)*sn,Math.round(S.cam.pos[2]/sn)*sn);
+  if(!lowW){gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++}
   /*[XX] hook 4a (main opaque pass, target SF.ms, right after the terrain, before trees/grass): big opaque occluders drawn here (e.g. the
     architecture) let early-Z reject the trees/grass behind them. Same GL state contract as XX_drawOpaque; window.XX_drawOccluders(refl=false)*/xxDraw('XX_drawOccluders',SF.ms,w,h,false);
   drawTrees();
@@ -6697,7 +6727,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   drawCapGrass();
   drawFootprints();
   drawParticles(0);
-  gl.depthMask(false);p=progs.sky;gl.useProgram(p);setCommon(p);gl.uniformMatrix4fv(p.u('uInvVP'),false,invVP);gl.uniform2f(p.u('uCloudW'),S.cloudOff[0],S.cloudOff[1]);gl.uniform1f(p.u('uCloud'),S.cloud);gl.uniform3fv(p.u('uSunDisk'),L.disk);gl.bindVertexArray(fsVAO);gl.drawArrays(gl.TRIANGLES,0,3);stats.draws++;gl.depthMask(true);
+  gl.depthMask(false);/*[XX sky] 36-sky.js draws the game sky*/if(!(XA&&typeof window.XX_sky==='function'&&window.XX_sky(w,h))){p=progs.sky;gl.useProgram(p);setCommon(p);gl.uniformMatrix4fv(p.u('uInvVP'),false,invVP);gl.uniform2f(p.u('uCloudW'),S.cloudOff[0],S.cloudOff[1]);gl.uniform1f(p.u('uCloud'),S.cloud);gl.uniform3fv(p.u('uSunDisk'),L.disk);gl.bindVertexArray(fsVAO);gl.drawArrays(gl.TRIANGLES,0,3);stats.draws++;}gl.depthMask(true);
   drawWaterfall();
   chgUpdate(dt||0);drawCharge();drawSwordTrail();
   /*[XX] hook 5 (after sky + waterfall + sword trail, still in SF.ms; depth buffer holds the opaque scene)*/xxDraw('XX_drawFx',SF.ms,w,h,dt||0);

@@ -367,8 +367,11 @@ unless noted): `sun` (direct light colour, moon at night), `dir` (unit vector **
 `night` (0..1), `morn` (0..1), `fogK` (fog density multiplier, reset to 1 before the hook). Mutate them to grade
 the frame — every program gets them through `setCommon` (`uSunC,uL,uAmb,uHor,uHorSun,uZen,uFogD…`).
 Only one function can be the hook: chain if another module set it (`const prev=window.XX_light`).
-Knobs without a hook: `S.tod` (hours; use `XX.debug.setTod`/`setSlider('tod',h)` so the dev slider stays in sync),
-`S.cloud` (0..1), `S.aer` (haze, `uFogD=.0021*S.aer*L.fogK`), `S.wind.s/.d`, `S.todFlow`, `S.todSp`.
+Knobs without a hook: `S.tod` (hours; read-only for modules: the clock is `XX.day`, see `modules/day.md`; `XX.debug.setTod(h)` sets **and holds** it),
+`S.cloud` (0..1), `S.aer` (haze, `uFogD=.0021*S.aer*L.fogK`), `S.wind.s/.d`.
+Day / night: `XX.day.isNight()`, `.nightK()`, `.dayK()`; events `newDay`, `nightChange`, `todJump`. An in-game day lasts one real hour.
+Cloud shadows arrive through `treeSh(p,n)` / `treeSh1(p,n)` (macros over the real functions); `cloudSh(p)` alone gives the factor.
+Texture units **20–24** are the sky module's (20, 21, 24 stay bound: sample them, never bind over them).
 Sky and fog *shaders* (`skyFS`, `fog()` in COMMON) are the atmosphere owner's to edit.
 
 ### 4.5 Input (hook 9)
@@ -724,12 +727,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
   captures `hyp = Math.hypot`): 2- and 3-argument calls compute `Math.sqrt(a*a+b*b[+c*c])`; any other arity (spread,
   0/1/4+ args) goes to the native function. Differs from native by < 1e-12 relative; no Infinity/NaN corner cases
   occur in game code. Applies in `#dev` too (00/05 run there).
-- **atmo cloud sea** (`35-atmo.js`), **opt-in**: `XX.atmo.set({seaTex:true})` switches the sea to value noise from a
-  baked 256×256 RGBA8 lattice texture (`G.nz`, texel = the 4 cell-corner values, `texelFetch` + smoothstep mix in full
-  precision; program `xaSeaT`, texture bound on **unit 7** for that draw) instead of 4 `hash12` per `vnoise`. Octaves,
-  rotations, weights, thresholds and quality branches are unchanged; billows sit elsewhere (different lattice values,
-  same statistics, look verified by screenshot). **Default off**: on SwiftShader it measured 17 % slower (seaA atmoSky
-  150 → 176 ms), so it is only worth enabling after an A/B on real hardware. Default program `xaSea` = original shader.
+- **atmo cloud sea** (`35-atmo.js`): samples the baked noise of `36-sky.js` (units 20 / 21 / 24); no per-pixel hashing. The `seaTex` option is gone.
 - **atmo post**: the bloom screen-blend (`c + b·(1−c)`, levels A / C / shaft D) is folded into the grade pass. For that
   one draw the grade program samples RT.a / RT.c / RT.d on **units 8 / 9 / 10** and immediately re-binds the engine's
   `SF.ct` / `SF.dt` / `RFL.ct` there (the only place a module borrows engine units; guarded: when `SF` / `RFL` are not
@@ -1133,7 +1131,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
   no bake), 1 med (coarse layer), 2 high/ultra. `uSurface` (shared GGX/skin/silk BRDF, `XX_SURFACE_FS`) = 1 only on high/ultra with rung <2.
 - **Water**: `uSSRSteps` (screen-space reflection march, 10 high / 18 ultra, 0 otherwise or when the camera is under water), `uSwell` (secondary swell
   in `waveHD`; the CPU `waterH` does not include it, ≈3 cm difference).
-- **`XX.atmo.weather(mode[,snap])`**: `'auto'|'clear'|'cloudy'|'fog'` (auto = 6-minute cycle independent of `S.tod`); `XX.atmo.set({film,dof,contact})`.
+- **`XX.atmo.weather(mode[,snap])`**: `'auto'|'clear'|'cloudy'|'fog'` (auto = 6-minute cycle independent of the hour); `XX.atmo.set({film,dof,contact})`.
   Pause-menu settings keys: `weather`, `film`, `dof` (additive in the settings object).
 - **`XX.gpuFx.status() → {backend,reason,drawn,active}`** (`src/xx/65-gpu-fx.js`): combat motes on `skillCast`/`enemyHit`. 'WebGPU' backend = one startup
   compute pass baking 3 families × 48 steps × 256 paths into a 256×144 RGBA32F atlas, read back once and uploaded; otherwise an analytic vertex path

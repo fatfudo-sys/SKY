@@ -978,12 +978,13 @@ XX.tick.push(Object.assign(function qmTick(dt) {
   }
   treesIn(!!(S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6 && inPlain(S.cam.pos[0], S.cam.pos[2])));
   if (low && built) { const o = { x: OX - P.x, y: P.y - OY, z: P.z - OZ }; QM.collideL(o, .34); if (o.hit) { P.x = OX - o.x; P.z = o.z + OZ; P.vx *= .6; P.vz *= .6; } }
-  LOW.k += ((S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 30, 0, 1) : 0) - LOW.k) * (1 - Math.exp(-dt * 3));
+  const lk = S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 30, 0, 1) : 0; if (lk === 1 && LOW.k < .05) LOW.k = 1;   // [XX sky] teleported down: no fade through the valley mist
+  LOW.k += (lk - LOW.k) * (1 - Math.exp(-dt * 3));
 }, { label: 'qingming:tick' }));
 // 雲下：天光較暗、偏冷，霧較濃
 { const prev = window.XX_light; window.XX_light = function qmLight(L) { if (typeof prev === 'function') prev(L); const k = LOW.k; if (k <= .001) return;
   const sc = (a, m) => { if (a && a.length >= 3) { a[0] *= m[0]; a[1] *= m[1]; a[2] *= m[2]; } };
-  sc(L.sun, [1 - .42 * k, 1 - .40 * k, 1 - .34 * k]); sc(L.amb, [1 - .04 * k, 1 + .0 * k, 1 + .06 * k]); sc(L.horSun, [1 - .3 * k, 1 - .3 * k, 1 - .25 * k]);
+  sc(L.sun, [1 - .42 * k, 1 - .40 * k, 1 - .34 * k]); { const u = 1 + .28 * k * (L.night || 0); sc(L.amb, [u - .04 * k, u, u + .03 * k]); } sc(L.horSun, [1 - .3 * k, 1 - .3 * k, 1 - .25 * k]);
   L.fogK = (L.fogK || 1) * (1 + .3 * k);
   if (L.xa && L.xa.length >= 3) { L.xa[0] = L.xa[0] + (OY - 28 - L.xa[0]) * k; L.xa[1] *= 1 - .4 * k; }   // the mist layer that rests on the cloud sea rests on the plain instead
 }; }
