@@ -641,18 +641,23 @@ if (typeof XX.every === 'function') {
       const n = ECO.nodes[i];
       if (n.until && now >= n.until) { n.until = 0; if (n.fig) n.fig.hide = false; if (n.it) n.it.off = false; }
     }
+    for (let i = 0; i < ECO.wildlife.length; i++) { const w = ECO.wildlife[i]; if (w.until && now >= w.until) { w.until = 0; w.fig.hide = false; if (w.it) w.it.off = false; } }
+  }, 'worldGatherEcoTick');
+  // wildlife walks its circle every frame (the bodies are animated from the real ground speed); deer stop to graze now and then
+  XX.reg('tick', function worldGatherWildlife(dt) {
+    dt = Math.min(0.1, dt || 0);
     for (let i = 0; i < ECO.wildlife.length; i++) {
-      const w = ECO.wildlife[i];
-      if (w.until && now >= w.until) { w.until = 0; w.fig.hide = false; if (w.it) w.it.off = false; }
-      w.ang += w.spd * dt;
+      const w = ECO.wildlife[i], deer = w.kind === 'deer';
+      if (deer) { const q = (XX.time / 17 + i * 0.37) % 1, go = q < 0.45 ? 1 : 0; w.go = (w.go == null ? go : w.go) + (go - (w.go || 0)) * Math.min(1, dt * 1.6); if (w.go < 0.01) { w.fig.mv = 0; continue; } }
+      w.ang += w.spd * dt * (deer ? w.go * 0.8 : 1);
       const nx = w.cx + Math.cos(w.ang) * w.r, nz = w.cz + Math.sin(w.ang) * w.r;
-      w.fig.yaw = Math.atan2(nx - w.fig.x, nz - w.fig.z);
+      w.fig.yaw = Math.atan2(-Math.sin(w.ang), Math.cos(w.ang));
       w.fig.x = nx; w.fig.z = nz;
       if (w.kind === 'bird') w.fig.y = safeY(w.cx, w.cz) + w.alt + Math.sin(w.ang * 2) * 0.6;
-      else if (w.kind === 'deer') { w.fig.y = safeY(nx, nz); w.fig.mv = 0.55; w.fig.ph = (w.fig.ph || 0) + dt * 4; }
+      else if (deer) { w.fig.y = safeY(nx, nz); w.fig.mv = 0.55 * w.go; w.fig.ph = (w.fig.ph || 0) + dt * 4 * w.go; }
       else if (w.kind === 'koi' && w.it) { w.it.x = nx; w.it.z = nz; }
     }
-  }, 'worldGatherEcoTick');
+  }, 'worldGatherWildlife');
 }
 
 XX.worldGather = {

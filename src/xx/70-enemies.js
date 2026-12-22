@@ -1168,7 +1168,7 @@ function buildInstances() {
       if (kd === 1 && e.vis) kit.want(e.T.model);
       if (!e.vis && kd === 2 && pass === 0 && d < 24 && kit.hasShadow()) { animOf(e); KF.d = d; KF.main = false; KF.flash = 0; KF.dis = e.dieT > 0 ? sst(.3, 1, A.die) : 0; KF.rim = 0; KF.frozen = e.frozen; KF.cmf = null; kit.add(e, A, KF); }   // off screen, but its shadow may reach into view
       if (!e.vis || near !== (pass === 0)) continue;
-      const fn = MODELS[e.T.model]; if (!fn && kd < 2) continue;
+      const fn = MODELS[e.T.model] || (kd < 2 && XX.mobKit && XX.mobKit.defs[e.T.model] && (!kit || kit.errors[e.T.model]) ? mPlain : null); if (!fn && kd < 2) continue;      // no old model: hidden for the moment its body needs (kit.want hurries it)
       animOf(e); A.hi = near;
       const age = tm - e.bornT;
       gFlash = clamp(1 - (tm - (e.hitT || -9)) / .16, 0, 1) * .75;
@@ -1317,76 +1317,14 @@ function mBamboo(e, A) {
   }
 }
 
-// ---- 青狐 / 赤楓狼 ----
-const FOX = { k: .92, fur: [.34, .7, .64], back: [.22, .52, .52], belly: [.93, .96, .9], chest: [.95, .97, .94], sock: [.16, .36, .4], earIn: [.98, .72, .84], eye: [1, .82, .3], tail: [.34, .7, .64], tip: [.97, .98, .96], mark: LILAC, ear: .24, snout: .17, tails: 2, legR: .05 };
-const WOLF = { k: 1.32, fur: [.5, .15, .13], back: [.26, .08, .09], belly: [.8, .5, .36], chest: [.82, .56, .4], sock: [.16, .07, .08], earIn: [.22, .08, .08], eye: [1, .9, .35], tail: [.92, .34, .12], tip: [1, .78, .3], mark: null, ear: .15, snout: .26, tails: 1, legR: .066, wolf: true, mane: [[1, .55, .14], [.92, .26, .1], [1, .78, .28]] };
-function mCanine(e, A, Q) {
-  const k = Q.k, run = min(1, A.mv), ph = A.ph, bob = sin(ph * 2) * .035 * run, br = A.br * .008;
-  const dash = A.ak === 'dash', crouch = A.pull * (dash ? .16 : .09), lunge = A.hit, howl = A.ak === 'cast' ? A.pull : 0;
-  mT(0, (.5 + bob - crouch) * k, lunge * .25 * k); mRX(A.pull * .16 - lunge * .2 + sin(ph) * .05 * run - howl * .25); mS(k);
-  put(SPH, .2, .2 + br, .4, Q.fur);
-  at(SPH, 0, -.07, .02, .165, .14, .34, Q.belly);
-  at(SPH, 0, .08, -.1, .165, .14, .28, Q.back);
-  at(SPH, 0, .02, .27, .19, .2, .2, Q.chest);
-  // legs (trot): front pair at z .24, hind at −.26
-  const sw = .75 * run, sp = dash ? lunge : 0;
-  limb(.11, -.06, .25, sin(ph) * sw - A.pull * .35 - sp * 1.1, .25 + max(0, cos(ph)) * .7 * run, .06, .2, .21, Q.legR, Q.fur, Q.sock, Q.sock);
-  limb(-.11, -.06, .25, -sin(ph) * sw - A.pull * .35 - sp * 1.1, .25 + max(0, -cos(ph)) * .7 * run, -.06, .2, .21, Q.legR, Q.fur, Q.sock, Q.sock);
-  limb(.12, -.05, -.27, -sin(ph) * sw + A.pull * .3 + sp * 1.0, -.5 + max(0, -cos(ph)) * .5 * run, .06, .21, .21, Q.legR * 1.15, Q.fur, Q.sock, Q.sock);
-  limb(-.12, -.05, -.27, sin(ph) * sw + A.pull * .3 + sp * 1.0, -.5 + max(0, cos(ph)) * .5 * run, -.06, .21, .21, Q.legR * 1.15, Q.fur, Q.sock, Q.sock);
-  // head
-  mPush(); mT(0, .17, .42); mRX(-.12 - A.pull * .2 + lunge * .3 + sin(A.t * .7) * .05 - howl * .9); mRY(sin(A.t * .5) * .18 * (1 - run));
-  put(SPH, .165, .15, .17, Q.fur);
-  at(SPH, 0, -.05, .05, .135, .1, .15, Q.chest);
-  atR(CONE, 0, -.025, .1, PI / 2, 0, 0, .085, Q.snout, .07, Q.chest);
-  at(SPH, 0, .0, .1 + Q.snout * .92, .028, .024, .026, DARK);
-  atR(CONE, 0, -.07, .08, PI / 2 + (lunge + howl) * .5 + A.pull * .25, 0, 0, .06, Q.snout * .8, .03, Q.belly);
-  for (let s = -1; s <= 1; s += 2) {
-    mPush(); mT(s * .1, .1, -.03); mRZ(-s * .3); mRX(-.12 - A.pull * .45); put(CONE, .062, Q.ear, .036, Q.fur); at(CONE, 0, .02, .014, .036, Q.ear * .7, .02, Q.earIn); mp--;
-    at(SPH, s * .078, .035, .122, .03, .036, .022, Q.eye, 2);
-    at(SPH, s * .084, .037, .138, .012, .026, .01, DARK);
-  }
-  if (Q.mark) at(CRY, 0, .105, .125, .02, .036, .014, Q.mark, 2.2);
-  if (Q.wolf) { atR(BOX, .075, .085, .125, .1, 0, .45, .05, .014, .03, Q.back); atR(BOX, -.075, .085, .125, .1, 0, -.45, .05, .014, .03, Q.back); atR(BOX, 0, .025, .2, .12, 0, 0, .05, .03, .13, Q.back); at(SPH, 0, -.02, -.06, .2, .19, .16, Q.back);
-    atR(CONE, .045, -.05, .25, PI, 0, 0, .012, .05, .012, WHITE); atR(CONE, -.045, -.05, .25, PI, 0, 0, .012, .05, .012, WHITE); }
-  mp--;
-  // mane of maple leaves (wolf)
-  if (Q.mane) for (let i = 0; i < 6; i++) { const u = i / 5; atR(DROP, (i & 1 ? .05 : -.05), .2 - u * .05, .3 - u * .5, -.75 - u * .25 + sin(A.t * 3 + i) * .07 - run * .2, 0, (i & 1 ? -.3 : .3), .085, .26 - u * .06, .022, Q.mane[i % 3], .15); }
-  // tail(s)
-  for (let i = 0; i < Q.tails; i++) {
-    const s = Q.tails > 1 ? (i ? 1 : -1) : 0;
-    mPush(); mT(s * .05, .08, -.36); mRY(s * .45 + sin(A.t * 2.2 + i * 2) * .25); mRX(-1.05 + sin(A.t * 1.6 + i) * .12 + run * .35 - A.pull * .4);
-    put(DROP, .12, .62, .12, Q.tail, Q.mane ? .12 : 0); at(DROP, 0, .3, 0, .08, .36, .08, Q.tip, Q.mane ? .5 : .1); mp--;
-  }
+// ---- any model of the creature kit (docs/modules/mobkit.md) when the kit itself cannot run: a plain body the size of the creature, so that nothing hostile is ever invisible ----
+function mPlain(e, A) {
+  const s = 1 / (e.sc || 1), h = (e.h || 1) * s, r = max(.12, (e.r || .4) * s), bob = abs(sin(A.ph)) * .04 * h * min(1, A.mv), c = [.36, .31, .26];
+  at(SPH, 0, h * .55 + bob, -r * .1, r * .62, h * .28, r * 1.15, c); at(SPH, 0, h * .78 + bob, r * 1.05 + A.hit * r * .3, r * .38, h * .18, r * .46, c);
+  for (let i = 0; i < 4; i++) at(CYL, (i & 1 ? 1 : -1) * r * .38, h * .22, (i < 2 ? .65 : -.75) * r + sin(A.ph + (i % 3 ? 0 : PI)) * .2 * r * min(1, A.mv), r * .13, h * .24, r * .13, c);
 }
-function mFox(e, A) { mCanine(e, A, FOX); }
-function mWolf(e, A) { mCanine(e, A, WOLF); }
 
-// ---- 石蟾 ----
-const TD = [.44, .5, .42], TD_L = [.74, .76, .62], TD_D = [.24, .28, .26], MOSS = [.36, .58, .26], JADE = [.45, .95, .7];
-function mToad(e, A) {
-  const mvk = min(1, A.mv), hop = abs(sin(A.ph)) * .2 * mvk, br = A.br * .02, cr = A.pull * .13 * (e.air > 0 ? 0 : 1), leap = e.air > 0 ? 1 : 0;
-  mT(0, hop, 0); mRX(-leap * .3 + A.hit * .12);
-  at(SPH, 0, .37 - cr, -.06, .52, .34 + br, .56, TD);
-  at(SPH, 0, .25 - cr, .1, .47, .22, .5, TD_L);
-  at(SPH, 0, .27 - cr, .4, .27 + br * 3, .17 + br * 4, .2, TD_L);
-  at(SPH, 0, .5 - cr, .3, .41, .24, .36, TD);
-  at(SPH, 0, .445 - cr, .43, .35, .025 + A.hit * .09 + (A.ak === 'cast' ? A.pull * .08 : 0), .25, DARK);
-  for (let s = -1; s <= 1; s += 2) {
-    at(SPH, s * .23, .72 - cr, .3, .135, .135, .135, TD);
-    at(SPH, s * .25, .745 - cr, .365, .09, .095, .075, GOLD, 1.1);
-    at(SPH, s * .258, .75 - cr, .425, .028, .065, .03, DARK);
-    limb(s * .42, .3 - cr, .32, .3 - leap * .9, -.55, s * .45, .2, .17, .085, TD, TD, TD_D);
-    at(SPH, s * .5, .25, -.3, .2, .25 + leap * .1, .33, TD);
-    at(SPH, s * .6, .06 - leap * .05, -.1 - leap * .4, .14, .06, .27, TD_D);
-    at(SPH, s * .3, .6 - cr, -.1, .16, .1, .2, MOSS);
-  }
-  atR(CRY, .12, .72 - cr, -.22, .3, .4, .2, .13, .2, .13, TD_D);
-  atR(CRY, -.2, .68 - cr, -.34, -.3, 1, -.3, .11, .17, .11, TD_L);
-  atR(CRY, .0, .74 - cr, -.42, -.5, 2, .1, .08, .2, .08, JADE, .9 + A.pull);
-  at(SPH, -.05, .68 - cr, .02, .2, .07, .16, MOSS);
-  if (A.ak === 'bite' && A.hit > .05) atR(CYL, 0, .44 - cr, .45, PI / 2, 0, 0, .05, A.hit * 4.6, .03, PINK);
-}
+const MOSS = [.36, .58, .26];
 
 // ---- 楓葉妖 ----
 const FL_OR = [1, .5, .14], FL_CORE = [1, .8, .4], FL_RED = [.92, .2, .1], MASK = [.97, .95, .9], RED = [.85, .12, .1], LEAVES = [[.9, .22, .1], [1, .52, .12], [1, .78, .25]];
@@ -1643,31 +1581,6 @@ function mBoss(e, A) {
 
 // ---- [XX route] 青冥林 models: 灰狼 / 山豬 / 墨蛛 / 古木精 / 白額山君, and the human figure (rivals, plaza people; fallback
 //      renderer when the route build lane's figure batch is absent) ----
-const GWOLF = Object.assign({}, WOLF, { fur: [.5, .52, .54], back: [.3, .31, .34], belly: [.82, .8, .76], chest: [.86, .84, .8], sock: [.2, .2, .22], earIn: [.3, .28, .3], tail: [.46, .48, .5], tip: [.86, .86, .84], mane: null, k: 1.3 });
-function mGreyWolf(e, A) { mCanine(e, A, GWOLF); }
-const BOAR = [.36, .26, .2], BOAR_D = [.2, .14, .11], BOAR_S = [.52, .4, .3], TUSK = [.95, .92, .82];
-function mBoar(e, A) {
-  const run = min(1.2, A.mv), ph = A.ph, dash = A.ak === 'dash', lunge = A.hit, crouch = A.pull * (dash ? .14 : .06);
-  mT(0, .52 - crouch + sin(ph * 2) * .03 * run, lunge * (dash ? .1 : .3)); mRX(A.pull * .18 - lunge * .15 + (dash ? .12 : 0));
-  at(SPH, 0, .08, -.05, .36, .34, .58, BOAR); at(SPH, 0, .2, .18, .34, .32, .36, BOAR_D);
-  at(SPH, 0, -.06, -.04, .28, .2, .48, BOAR_S);
-  for (let i = 0; i < 6; i++) { const u = i / 5; atR(DROP, 0, .38 - u * .1, .3 - u * .7, -.4 - u * .3, 0, 0, .06, .22 - u * .06, .04, BOAR_D, 0); }
-  const sw = .8 * min(1, run) + (dash ? .4 : 0);
-  limb(.17, -.12, .3, sin(ph) * sw, .3 + max(0, cos(ph)) * .6 * run, .04, .2, .18, .07, BOAR_D, BOAR_D, DARK);
-  limb(-.17, -.12, .3, -sin(ph) * sw, .3 + max(0, -cos(ph)) * .6 * run, -.04, .2, .18, .07, BOAR_D, BOAR_D, DARK);
-  limb(.17, -.12, -.36, -sin(ph) * sw, -.4 + max(0, -cos(ph)) * .5 * run, .04, .2, .18, .075, BOAR, BOAR_D, DARK);
-  limb(-.17, -.12, -.36, sin(ph) * sw, -.4 + max(0, cos(ph)) * .5 * run, -.04, .2, .18, .075, BOAR, BOAR_D, DARK);
-  mPush(); mT(0, .12, .55); mRX(-.25 + A.pull * .3 - lunge * .45 + sin(A.t * .9) * .05);
-  put(SPH, .24, .22, .26, BOAR_D);
-  atR(CYL, 0, -.04, .16, PI / 2, 0, 0, .12, .2, .11, BOAR_S); at(SPH, 0, -.04, .37, .11, .09, .03, [.5, .32, .3]);
-  for (let s = -1; s <= 1; s += 2) {
-    atR(CONE, s * .12, -.06, .27, -.6, 0, s * .5, .03, .2, .03, TUSK);
-    at(SPH, s * .12, .08, .15, .03, .03, .02, [1, .45, .2], 1.6);
-    mPush(); mT(s * .14, .18, -.05); mRZ(-s * .5); put(CONE, .06, .14, .04, BOAR_D); mp--;
-  }
-  mp--;
-  mPush(); mT(0, .2, -.6); mRX(-1.2 + sin(A.t * 4) * .3); put(CYL, .02, .18, .02, BOAR_D); mp--;
-}
 const SPD = [.1, .08, .14], SPD2 = [.2, .14, .26], SPR = [.85, .16, .3], SPEYE = [1, .25, .35];
 function mSpider(e, A) {
   const run = min(1.2, A.mv), ph = A.ph, cast = A.ak === 'cast', lunge = A.hit, rear = cast ? A.pull * .5 : 0;
@@ -1710,37 +1623,6 @@ function mTreant(e, A) {
     at(DROP, s * .05, .1, 0, .16, .3, .1, TLEAF);
     mp--;
   }
-}
-const TG = [.92, .58, .22], TG_D = [.08, .07, .08], TG_W = [.97, .95, .9], TG_EYE = [1, .86, .3];
-function mTiger(e, A) {
-  const run = min(1.2, A.mv), ph = A.ph, dash = A.ak === 'dash', roar = A.ak === 'cast' || A.ak === 'roar', lunge = A.hit, crouch = A.pull * (dash ? .22 : .1);
-  const sweep = A.ak === 'sweep';
-  mT(0, .95 - crouch + sin(ph * 2) * .04 * run, lunge * (dash ? .2 : .45)); mRX(A.pull * .14 - lunge * .16 - (roar ? A.pull * .2 : 0)); mRY(sweep ? A.pull * 1.2 - A.hit * 2.4 : 0);
-  put(SPH, .42, .4, .95, TG); at(SPH, 0, -.14, .05, .36, .25, .82, TG_W);
-  for (let i = 0; i < 7; i++) { const z = .55 - i * .17; for (let s = -1; s <= 1; s += 2) atR(BOX, s * .3, .12, z, 0, 0, s * .9, .03, .2, .035, TG_D); atR(BOX, 0, .39, z, 0, 0, 0, .2, .025, .03, TG_D); }
-  const sw = .8 * min(1, run) + (dash ? .5 * lunge : 0);
-  limb(.24, -.18, .55, sin(ph) * sw - A.pull * .4 - (dash ? lunge * 1.2 : 0), .25 + max(0, cos(ph)) * .7 * run, .05, .42, .4, .12, TG, TG, TG_W);
-  limb(-.24, -.18, .55, -sin(ph) * sw - A.pull * .4 - (dash ? lunge * 1.2 : 0), .25 + max(0, -cos(ph)) * .7 * run, -.05, .42, .4, .12, TG, TG, TG_W);
-  limb(.25, -.15, -.62, -sin(ph) * sw + A.pull * .35, -.55 + max(0, -cos(ph)) * .5 * run, .05, .45, .42, .13, TG, TG, TG_W);
-  limb(-.25, -.15, -.62, sin(ph) * sw + A.pull * .35, -.55 + max(0, cos(ph)) * .5 * run, -.05, .45, .42, .13, TG, TG, TG_W);
-  // head
-  mPush(); mT(0, .3, .98); mRX(-.1 - A.pull * .2 + lunge * .25 - (roar ? A.pull * .6 : 0) + sin(A.t * .6) * .04); mRY(sin(A.t * .4) * .15 * (1 - min(1, run)));
-  put(SPH, .34, .3, .32, TG); at(SPH, 0, -.1, .2, .26, .17, .2, TG_W);
-  at(SPH, 0, .14, .2, .2, .08, .14, TG_W);                                    // the white brow (白額)
-  at(BOX, 0, .2, .3, .06, .01, .012, TG_D); at(BOX, 0, .15, .32, .08, .01, .012, TG_D); at(BOX, 0, .1, .33, .06, .01, .012, TG_D); at(BOX, 0, .15, .32, .01, .06, .012, TG_D);   // 王
-  at(SPH, 0, -.02, .42, .07, .05, .04, [.3, .18, .16]);
-  const jaw = (roar ? A.pull : 0) * .5 + (A.ak === 'bite' ? A.pull * .3 : 0);
-  atR(SPH, 0, -.2, .2, jaw, 0, 0, .2, .07, .18, TG_W);
-  for (let s = -1; s <= 1; s += 2) {
-    at(SPH, s * .13, .06, .28, .05, .04, .03, TG_EYE, 2.2); at(SPH, s * .14, .06, .31, .015, .035, .012, DARK);
-    mPush(); mT(s * .22, .25, 0); mRZ(-s * .4); put(CONE, .09, .16, .05, TG); at(CONE, 0, .02, .02, .05, .1, .02, TG_W); mp--;
-    atR(CONE, s * .06, -.13, .34, PI, 0, 0, .02, .09 + jaw * .1, .02, TG_W);
-  }
-  mp--;
-  // tail
-  mPush(); mT(0, .2, -.95); mRY(sin(A.t * 1.4) * .3 + (sweep ? (A.pull - A.hit) * 1.6 : 0)); mRX(-1.2 + sin(A.t * 1.1) * .15 + run * .4);
-  for (let i = 0; i < 4; i++) { at(CYL, 0, 0, 0, .07 - i * .008, .32, .07 - i * .008, i & 1 ? TG_D : TG); mT(0, .3, 0); mRX(.25); }
-  at(SPH, 0, .05, 0, .07, .12, .07, TG_D); mp--;
 }
 // human figure: look tokens 'man|woman|boy, colours…, headwear, weapon'; poses: guard bow kneel sit cheer (e.pose) + attacks (A.ak)
 const HSKIN = [.97, .82, .7], HHAIR = [.09, .07, .08];
@@ -1833,31 +1715,6 @@ function mHuman(e, A) {
   if (ws === 'flyingSword' && !kneel && !sit) { const a = A.t * 1.6; gatR(BLADE, sin(a) * .5, .7 + sin(a * 2) * .08, -.45 + cos(a) * .25, PI / 2, a, 0, .05, .9, .015, [1, .86, .45], 1.4, .75); }
 }
 
-// ---- [realms] 野兔 (brown-grey, long ears, puff tail; hop squash) — visibly unlike the engine's white 垂耳兔 pets ----
-const HR = [.61, .525, .44], HR_D = [.47, .4, .33], HR_B = [.85, .8, .72], HR_IN = [.93, .7, .7];
-function mHare(e, A) {
-  const run = min(1, A.mv), hp = run > .05 ? abs(sin(A.ph * .9)) : 0, up = hp * .14 * run, sq = 1 + (hp - .5) * .16 * run, br = A.br * .01;
-  const nib = run < .05 ? max(0, sin(A.t * 1.3)) * .25 : 0, flop = sin(A.t * 1.7 + e.seed * 9) * .12;
-  mT(0, .15 + up, 0); mRX(-run * .18 + hp * .2 * run);
-  put(SPH, .13, .12 * sq + br, .19 / sq, HR);
-  at(SPH, 0, -.035, .03, .1, .085, .15, HR_B);
-  for (let s = -1; s <= 1; s += 2) {
-    at(SPH, s * .075, -.02, -.07, .065, .085, .1, HR_D);                                        // haunches
-    at(SPH, s * .065, -.12 + up * .3, -.05 + hp * .06 * run, .035, .028, .09, HR_D);          // hind feet
-    at(SPH, s * .045, -.1, .12 - hp * .05 * run, .026, .05, .03, HR);                          // forepaws
-  }
-  at(SPH, 0, .03, -.19, .045, .045, .045, WHITE);                                               // puff tail
-  mPush(); mT(0, .08 - nib * .1, .16); mRX(.15 + nib - run * .1);
-  put(SPH, .08, .075, .09, HR);
-  at(SPH, 0, -.025, .06, .045, .035, .04, HR_B);
-  at(SPH, 0, -.015, .095, .013, .011, .01, PINK);
-  for (let s = -1; s <= 1; s += 2) {
-    at(SPH, s * .048, .022, .045, .016, .019, .014, DARK);
-    mPush(); mT(s * .033, .06, -.025); mRZ(-s * (.18 + run * .1)); mRX(-.35 - run * .5 + flop * s);
-    at(SPH, 0, .1, 0, .026, .12, .017, HR); at(SPH, 0, .1, .009, .014, .09, .009, HR_IN); mp--;
-  }
-  mp--;
-}
 // ---- [realms] gather nodes (85 / 05 `kind:'gather'`): static figures drawn with the same instanced primitives (0 extra draws) ----
 const LOG = [.46, .33, .2], LOG_D = [.32, .22, .13], LOG_E = [.78, .64, .44], BMB = [.42, .66, .3], BMB_D = [.27, .46, .2], HB = [.35, .58, .26];
 const FLW = [[1, 1, .92], [1, .86, .3], [1, .62, .72], [.8, .7, 1]];
@@ -1921,37 +1778,6 @@ function mBerry(e, A) {
   at(SPH, .22, .32, .18, .28, .26, .28, [.30, .60, .28]);
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.seed * 5; at(SPH, cos(a) * .32, .42 + (i & 1) * .16, sin(a) * .30, .06, .06, .06, bc, .42); }
 }
-function mDeer(e, A) {
-  const mv = A.mv || 0, sp = sin(A.ph || 0) * mv * .45;
-  at(SPH, 0, .62, 0, .22, .21, .46, DEER_C);
-  at(SPH, 0, .54, -.04, .17, .13, .36, DEER_B);
-  at(SPH, 0, .68, -.46, .08, .08, .12, WHITE);
-  for (let s = -1; s <= 1; s += 2) {
-    atR(CYL, s * .14, .28, .28, sp * s, 0, 0, .042, .56, .042, DEER_C);
-    atR(CYL, s * .14, .28, -.28, -sp * s, 0, 0, .042, .56, .042, DEER_C);
-  }
-  mPush(); mT(0, .86, .34); mRX(-.28);
-  at(CYL, 0, .18, 0, .095, .38, .095, DEER_C);
-  at(SPH, 0, .42, .08, .11, .1, .17, DEER_C);
-  for (let s = -1; s <= 1; s += 2) {
-    atR(CONE, s * .08, .52, -.02, -.3, 0, -s * .35, .022, .26, .022, [.9, .86, .75]);
-    atR(CONE, s * .15, .62, .02, .2, 0, -s * .7, .016, .14, .016, [.9, .86, .75]);
-  }
-  mp--;
-}
-function mBird(e, A) {
-  const fl = sin(A.t * 11 + e.seed * 8) * .58;
-  const bc = (e.cmf && e.cmf.vfxCol) || [.38, .88, .78];
-  at(SPH, 0, 0, 0, .09, .08, .18, bc, .2);
-  at(SPH, 0, .05, .16, .065, .065, .075, [.88, .98, .95], .2);
-  atR(CONE, 0, .04, .24, PI / 2, 0, 0, .02, .07, .02, [1, .82, .3]);
-  atR(DROP, 0, -.01, -.22, -PI / 2, 0, 0, .055, .18, .018, bc, .18);
-  for (let s = -1; s <= 1; s += 2) {
-    mPush(); mT(s * .08, .02, .02); mRZ(s * fl);
-    at(BOX, s * .20, 0, -.02, .20, .015, .09, bc, .18);
-    mp--;
-  }
-}
 function mKoi(e, A) {
   const wag = sin(A.t * 5.2 + e.seed * 6) * .28;
   const kc = (e.cmf && e.cmf.vfxCol) || [1.0, .46, .24];
@@ -1992,7 +1818,7 @@ function mCropPlot(e, A) {
     at(CRY, 0, 1.02 + sin(A.t * 3 + e.seed * 5) * .06, 0, .1, .2, .1, [1, .9, .45], .8);
   }
 }
-const MODELS = { hare: mHare, gwood: mGWood, gbamboo: mGBamboo, gherb: mGHerb, ore: mOre, lingzhi: mLingzhi, lotus: mLotus, spiritherb: mSpiritHerb, berry: mBerry, deer: mDeer, bird: mBird, koi: mKoi, cropPlot: mCropPlot, bamboo: mBamboo, fox: mFox, wolf: mWolf, toad: mToad, leafwisp: mLeafWisp, serpent: mSerpent, icewisp: mIceWisp, puppet: mPuppet, golem: mGolem, boss: mBoss, greywolf: mGreyWolf, boar: mBoar, spider: mSpider, treant: mTreant, tiger: mTiger, human: mHuman };
+const MODELS = { gwood: mGWood, gbamboo: mGBamboo, gherb: mGHerb, ore: mOre, lingzhi: mLingzhi, lotus: mLotus, spiritherb: mSpiritHerb, berry: mBerry, koi: mKoi, cropPlot: mCropPlot, bamboo: mBamboo, leafwisp: mLeafWisp, serpent: mSerpent, icewisp: mIceWisp, puppet: mPuppet, golem: mGolem, boss: mBoss, spider: mSpider, treant: mTreant, human: mHuman };
 
 // ===============================================================================================================
 // I. PUBLIC API + DEBUG + REGISTRATION

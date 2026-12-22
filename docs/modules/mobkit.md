@@ -1,4 +1,4 @@
-# mobkit — the creature kit (`src/xx/71-mobkit.js`, `72-mobkit-anim.js`, `72-mobkit-gl.js`; creatures in `72-mobs-*.js`)
+# mobkit — the creature kit (`src/xx/71-mobkit.js`, `72-mobkit-anim.js`, `72-mobkit-gl.js`; creatures in `72-mobs-*.js`, `73-mob-beasts.js`)
 
 `XX.mobKit` turns a written description of an animal — bones, muscles, coat, pose — into a skinned, furred or scaled creature at runtime.
 No assets: the body is a blended distance field meshed once when the game starts, the materials are shader code.
@@ -10,8 +10,9 @@ def.coat(v)  colour, markings, fur, wetness        → paint buffer per variant 
 def.pose(r, A, e)  joint rotations, gait helpers   → bone matrices                                         (every frame per creature)
 ```
 
-A type is drawn by the kit as soon as `KIT.register(modelName, def)` exists **and** its body has been built; until then (and for every model without
-a def) the old primitive model in `70-enemies.js` is drawn, so models can be replaced one at a time.
+A type is drawn by the kit as soon as `KIT.register(modelName, def)` exists **and** its body has been built. For a model that still has an old primitive version in
+`MODELS` (`70-enemies.js`) that one is drawn until then. Models without one (all mammals, birds, toads) stay hidden for the moment their body needs: `KIT.want` puts a body that
+is in view first and gives the build `KIT.hurry` (9) instead of `KIT.budget` (3.5) ms per frame. If the kit itself cannot run, `mPlain` draws a plain body of the creature's size.
 
 ## Conventions
 - Model space: metres at scale 1, feet at y = 0, **+Y up, +Z forward, +X = the creature's left**. Give coordinates for the left side inside `b.mirror()`.
@@ -38,7 +39,8 @@ KIT.register('boar', {
   fx: (e, A, g) => {},                             // extra effects with the old primitives: g.gat(g.SPH, x,y,z, sx,sy,sz, col, em, alpha) …
   tipCol: [.8,.76,.7], tipAmt: .5,                 // guard-hair tips (× v.tip)
   sheen: 1, strand: 1.3, furFreq: 21,              // hair gloss, strand sharpness, texture tiles per metre (higher = finer hair)
-  wet: .3, relief: 1, aoR: .09, thinR: .022, scale: 1
+  wet: .3, relief: 1,      // relief: bump height of skin / pebbles / scales; on fur < 1 evens out the dark gaps between locks (plush, pale coats: rabbit .28)
+  aoR: .09, thinR: .022, scale: 1
 });
 ```
 `aoR` = occlusion radius, `thinR` = thickness that counts as translucent (`v.thin`). Raise both for large animals.
@@ -62,6 +64,7 @@ Options: `mode, col, col2 (tip), rough, em, metal, trans, lod` (last LOD that sh
 
 ## coat(v, V) — one call per vertex
 In: `v.x y z  nx ny nz  ao thin  u v  side`, `v.w(tag)` 0..1 influence of tagged volumes, `v.near(point, r0, r1)`, `v.dist(point)`, `v.n(freq, seed)`, `v.fbm(freq, seed, oct)`, `v.mouth()`, `v.local(at, s, by)` → `v.lx (≥ 0) ly lz`.
+`v.metal` 0..1 with `v.mode = 'metal'` (iron plates that are part of the body).
 Out: `v.base(c) .mix(c, w) .mul(k)`; `v.mark(c2, value)` a second colour with a **crisp, hair-broken edge** where the interpolated value crosses .5 — pass a ramp (0 far outside, .5 edge, 1 inside), `KIT.math.stripe(phase, width, softness)` makes one; `v.fur` length in metres (0 = bare), `v.lean` 0 stands up … 1 flat, `v.comb(x,y,z,w)` turn the hair, `v.tip` light tips, `v.rough`, `v.em` glowing marking, `v.trans` translucency (ears, webs), `v.mode`, `v.ao`.
 
 ## pose(r, A, e)
@@ -138,25 +141,21 @@ KIT.register('piglet', {
 
 ## Rendering notes
 - Per model and LOD one instanced draw (two with fur); bone rows (3 texels per bone, ≤ 64 bones, ≤ 64 creatures) in an RGBA32F texture on unit 26, a 64³ RGBA8 detail volume (strands, strand id, fbm, cell borders) on unit 25. Both are bound before every draw.
-- LOD by distance / height: < 9 / < 26 (×.75 on medium, ×.5 on low). Shells: high 16 / 11 / 7 / 4, ultra 20 near, medium 8 / 5, low none; at most 600 k shell triangles per frame, nearest creatures first. Alpha-to-coverage, no blending, no sorting.
+- LOD by distance / height: < 6.5 / < 26 (×.75 on medium, ×.5 on low). Shells: high 16 / 10 / 5 / 3, ultra 20 near, medium 8 / 5, low none; at most 600 k shell triangles per frame, nearest creatures first. Alpha-to-coverage, no blending, no sorting.
 - Lighting is `window.XM_GLSL` (`xmLight`, `xmLightT`) when that library is loaded, else a built-in fallback with the same signatures. Shadows are cast through `XX.drawShadow` when it exists (also by near creatures just off screen); the blob shadow is weakened then.
 - Creatures farther than 30 m are posed every second frame; frozen ones keep their pose.
 
 ## Measured cost (shared 4-core machine, software GL; JS times are noisy)
 - Pose + instance build, 24 creatures: about 0.6 ms per frame (old primitives, on low: about 0.45 ms).
 - 8 creatures added to a frame: high +5 draws / +199 k triangles (old +1 / +143 k), low +3 / +32 k (old +5 / +143 k).
+- 24 beasts of `73-mob-beasts.js` 6–13 m from the player (27 kit creatures with wildlife): high 22 draws / 264 k triangles, low 14 / 72 k; pose + instance build 0.6–0.8 ms per frame (1.2 ms with the machine under full load; old primitives 0.38 ms).
 - Building one body: 180–270 ms of JS, sliced at 3.5 ms per frame; the target was < 150 ms and is **not** reached on this machine. Until it is done the old model is shown.
 - "No errors" from the tool does not prove a good mesh: look at the picture from the side and from behind after every change to a body.
 
 ## Models still on the old path
 | model | types (colours) |
 |---|---|
-| `wolf` | chilang 赤狼 (fire) |
-| `fox` | qinghu 青狐; qz_ember_fox `#e06338` |
-| `boar` | yezhu 野豬; qz_iron_boar `#7c7672` |
-| `hare` | yetu 野兔 |
 | `spider` | mozhu 墨蛛; qz_ore_spider `#5d5952`, qz_corpse_spider `#7a2c48` |
-| `toad` | shichan 石蟾; qz_lava_toad `#c44b2c` |
 | `bamboo` | zhuling 竹靈 |
 | `treant` | gumu 古木; qz_moss_treant `#3c6e45` |
 | `golem` | shikui 石傀; qz_bixia_guard `#52786a`, qz_blood_golem `#6e1e26` |
@@ -164,7 +163,25 @@ KIT.register('piglet', {
 | `leafwisp` | fengyao 風妖 (translucent); qz_ancient_sword `#e6dca8` |
 | `icewisp` | bingpo 冰魄 (translucent); qz_frost_spirit `#8cd8f5` |
 | `boss` | canjian 殘劍靈尊 (translucent) |
-| figures | `deer bird koi` (91-world-gather, colour in `cmf.vfxCol`), gather nodes `gwood gbamboo gherb ore lingzhi lotus spiritherb berry`, `cropPlot`; `human` is drawn by 48-figbridge |
+| figures | `koi` (91-world-gather, colour in `cmf.vfxCol`), gather nodes `gwood gbamboo gherb ore lingzhi lotus spiritherb berry`, `cropPlot`; `human` is drawn by 48-figbridge |
 
 Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valley_tiger `#8b6f4e`), `serpent` (hanjiao, qz_lake_serpent `#2e88a6`, qz_reef_jiao `#1e5070`). 世界妖王 (99-worldboss) and the tower reuse the same types at larger scale; the fur length grows with scale^.62.
-The chilang can start from `KIT.wolfBody` with its own coat.
+
+### Beasts (`73-mob-beasts.js`)
+| model | used by | notes |
+|---|---|---|
+| `fox` / `emberfox` | qinghu / qz_ember_fox | two / three tails: `chain()` bones, moved by `tails()` |
+| `wolf` | chilang | `KIT.wolfBody` + ruff, mane cards, maple leaves; howl on `cast` |
+| `boar` / `ironboar` | yezhu / qz_iron_boar | own `boarPose` (paws the ground, runs through the dash, tusk hook); plates are `b.sdf` shells round the trunk |
+| `hare` | yetu | bounding gait `bound(r, c, a, hop, L)`: c = place in the cycle, driven by distance; `sitUp()` |
+| `rabbit` | engine `RB.list` | behaviour stays in `engine.html`; `rabbits()` (hooked before `KIT.end`) adds the nearest 16 (8 on low) with `e.rb` = the rabbit; `window.drawRabbits` is silent while the kit works (`#dev` still draws the old ones); white, fawn and grey patches by seed |
+| `toad` / `lavatoad` | shichan / qz_lava_toad | hop below, walk under .9 m/s; `e.air` stretches the hind legs; tongue = bone `tg1` pushed 4.7 m forward by `hit`; throat sac fills with `pull` of `cast` |
+| `bird` | wildlife figures | y = 0 is its middle; single flight feathers, flap / glide bursts, banks with the turn rate; `''` teal, `blue` by `cmf.vfxCol` |
+| `deer` | wildlife figures | sika stag; grazes when standing |
+
+青州 types copy a base type, so their models are set at the end of the file (`onReady`). Wildlife now moves every frame (`worldGatherWildlife` in 91-world-gather).
+
+**Deep folds**: `_ik` turns the pole with the bone inside the plane of the limb, so a crouching hare's thigh may swing past the line hip → hock. Animals that rest folded (hare, toad)
+are best modelled a few centimetres too tall, with the pose letting them sink, so that thigh and belly get separate skin weights.
+
+**Preview without a browser**: everything up to the paint buffer is plain JS; load 71, 72-anim and the creature file in node with a stub `window.XX`, `KIT.buildSync(name, def)`, and rasterise `M.geo` / `M.idx`.
