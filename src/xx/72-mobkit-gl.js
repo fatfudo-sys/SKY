@@ -259,8 +259,8 @@ KIT.add = function (e, A, f) {
     r.R = s.R; r.P = s.P; r.sc = s.S; r.crouch = 0; r.begin(s, s.fresh ? 0 : dt + (s.lag || 0)); D.pose(r, A, e); r.solve(); s.fresh = false; s.posed = true; s.lag = 0;
   } else { s.lag = (s.lag || 0) + dt; r.R = s.R; r.P = s.P; r.sc = s.S; }
   eul(A.fl > 0 ? -A.fl * .12 : 0, e.yaw, 0, E9); r.write(BT, nE * MAXB * 12, e.x, e.y + (e.air || 0), e.z, E9, sc * (D.scale || 1) * vs);
-  const c = f.cmf, I = n.I; I[1] = e.seed || 0; I[2] = f.flash; I[3] = f.dis; const t = c && c.tint; I[4] = t ? t[0] : 1; I[5] = t ? t[1] : 1; I[6] = t ? t[2] : 1; I[7] = t ? t[3] : 0; I[8] = c && c.sat != null ? c.sat : 1; I[9] = c && c.em || 0; I[10] = f.rim; I[11] = f.frozen ? .85 : 0; const v = c && c.vfxCol || ZERO3; I[12] = v[0]; I[13] = v[1]; I[14] = v[2]; I[15] = sc * (D.scale || 1) * vs;
-  const q = d / max(.45, e.h || 1), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = q < 9 * a ? 0 : q < 26 * a ? 1 : 2; n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (Q === 1 ? (q < 4 ? 8 : q < 9 ? 5 : 0) : q < 4 ? (Q > 2 ? 20 : 16) : q < 7 ? 11 : q < 12 ? 7 : q < 18 ? 4 : 0) : 0; n.sm = q < 3 ? 0 : 1;
+  const c = f.cmf, I = n.I; I[1] = e.seed || 0; I[2] = f.flash; I[3] = f.dis; const t = c && c.tint; I[4] = t ? t[0] : 1; I[5] = t ? t[1] : 1; I[6] = t ? t[2] : 1; I[7] = t ? t[3] : 0; I[8] = c && c.sat != null ? c.sat : 1; I[9] = c && c.em || 0; I[10] = f.rim; I[11] = f.frozen ? .85 : 0; const v = c && c.vfxCol || ZERO3; I[12] = v[0]; I[13] = v[1]; I[14] = v[2]; I[15] = sc * (D.scale || 1) * vs; if (D.mats) KIT.matInst(I, s, e);
+  const q = d / max(.45, e.h || 1) * (D.lodK || 1) * (1 + .04 * max(0, (G.n || 0) - 10)), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = q < 9 * a ? 0 : q < 26 * a ? 1 : 2; n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (Q === 1 ? (q < 4 ? 8 : q < 9 ? 5 : 0) : q < 4 ? (Q > 2 ? 20 : 16) : q < 7 ? 11 : q < 12 ? 7 : q < 18 ? 4 : 0) : 0; n.sm = q < 3 ? 0 : 1;
   let key = ''; const V = D.variants; if (V) { const k = D.variantOf ? D.variantOf(e) : e.type; if (k && V[k]) { if (M.paints.has(k)) key = k; else if (!(M.pend || (M.pend = {}))[k]) { M.pend[k] = true; KIT.later(KIT.paint(M, V[k]), b => M.paints.set(k, b)); } } }
   let id = MID.get(M.name); if (id == null) { id = MID.size + 1; MID.set(M.name, id); } n.e = e; n.M = M; n.key = key; n.d = d; n.main = f.main; n.row = nE; n.sc = sc; n.ord = (f.main ? 0 : 1e9) + id * 1e5 + (key ? hashK(key) % 97 : 0) * 1e3 + n.lod * 100; nE++; return true;
 };
@@ -287,7 +287,7 @@ const ready = b => { if (!b.M.gl) upload(b.M); gl.bindVertexArray(vaoOf(b.M, b.k
 KIT.draw = function (refl) {
   if (G.fail || !nE) return; if (!G.ok) return; if (!refl) { G.stats.draws = 0; G.stats.tris = 0; }
   const p = G.p.body, ms = !refl && typeof SF !== 'undefined' && SF.samples > 1; gl.useProgram(p); setCommon(p); bindTex(); if (ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.colorMask(true, true, true, false);
-  for (let i = 0; i < nB; i++) { const b = BA[i]; if (!b.main) continue; ready(b); inst(b, 1); uni(p, b, refl ? 1 : b.sh || 1); go(b, b.M.lods[refl ? max(1, b.lod) : b.lod].solid, b.n); }
+  for (let i = 0; i < nB; i++) { const b = BA[i]; if (!b.main || b.M.def.mats) continue; ready(b); inst(b, 1); uni(p, b, refl ? 1 : b.sh || 1); go(b, b.M.lods[refl ? max(1, b.lod) : b.lod].solid, b.n); }
   if (!refl) {
     let any = false; for (let i = 0; i < nB; i++) if (BA[i].main && BA[i].sh) any = true;
     if (any) {
@@ -295,13 +295,14 @@ KIT.draw = function (refl) {
       for (let i = 0; i < nB; i++) { const b = BA[i]; if (!b.main || !b.sh) continue; ready(b); inst(b, b.sh); uni(q, b, b.sh); go(b, b.M.lods[b.sm].fur, b.n * b.sh); }
     }
   }
+  if (KIT.matDraw) KIT.matDraw(refl);
   if (ms) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.colorMask(true, true, true, true);
   gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
 };
 KIT.drawGhosts = function () {
-  if (!G.ok || !nE) return; let any = false; for (let i = 0; i < nB; i++) if (BA[i].main && BA[i].M.lods[BA[i].lod].ghost[1]) any = true; if (!any) return;
+  if (!G.ok || !nE) return; if (KIT.matGhosts) KIT.matGhosts(); let any = false; for (let i = 0; i < nB; i++) if (BA[i].main && !BA[i].M.def.mats && BA[i].M.lods[BA[i].lod].ghost[1]) any = true; if (!any) return;
   const p = G.p.ghost; gl.useProgram(p); setCommon(p); bindTex(); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-  for (let i = 0; i < nB; i++) { const b = BA[i], r = b.main && b.M.lods[b.lod].ghost; if (!r || !r[1]) continue; ready(b); inst(b, 1); uni(p, b, 1); go(b, r, b.n); }
+  for (let i = 0; i < nB; i++) { const b = BA[i], r = b.main && b.M.lods[b.lod].ghost; if (!r || !r[1] || b.M.def.mats) continue; ready(b); inst(b, 1); uni(p, b, 1); go(b, r, b.n); }
   gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
 };
 // shadow cascades (docs/VISUAL_SPEC.md §2): c = {i, mat, x, y, z, r, texel}; VP is already the light matrix
@@ -311,6 +312,7 @@ KIT.shadow = function (c) {
   for (let i = 0; i < nB; i++) { const b = BA[i], R = c.r * 1.5; if (b.x1 < c.x - R || b.x0 > c.x + R || b.z1 < c.z - R || b.z0 > c.z + R) continue; ready(b); inst(b, 1); uni(p, b, b.sh || 1); go(b, b.M.lods[c.i > 0 ? 2 : min(2, max(1, b.lod))].solid, b.n); }
   gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
 };
+KIT.io = { SKIN, BA, get n() { return nB; }, ready, inst, go, bindTex, DU, BU };      // for renderers of other surface sets (73-mob-materials.js)
 KIT.hasShadow = () => !!XX.drawShadow && typeof SM !== 'undefined' && !!SM.on && SM.n > 1;
 KIT.init = function () { if (G.ok || G.fail) return; try { initGL(); } catch (e) { G.fail = true; for (const k in KIT.defs) KIT.errors[k] = e; if (XX.logErr) XX.logErr('mobKit.gl', e); } };
 if (XX.onReady) XX.onReady(function mobKitInit() {

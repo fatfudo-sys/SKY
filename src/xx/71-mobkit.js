@@ -102,7 +102,7 @@ class Body {
   sdf(bone, c, R, fn, o) { c = this._p(c); R *= this.q; const s = this.s, v = this._add(FUN, bone, o, R * .3, [c[0], c[1], c[2]]); v.fn = s > 0 ? fn : (x, y, z) => fn(-x, y, z); v.c = c; v.R = R; return this; }
   // tube through control points: radii per point; bones = 'name' (bones name0..nameN-1 from bones_) or [names]; o.seg capsules; o.uv = [around, rowsPerMetre] → scale coordinates
   tube(bones, pts, radii, o) {
-    o = o || {}; const bn = Array.isArray(bones) ? bones.map(b => this._b(b)[0]) : (() => { const a = []; for (let i = 0; ; i++) { const j = this.bi[bones + i + this.sfx] != null ? this.bi[bones + i + this.sfx] : this.bi[bones + i]; if (j == null) break; a.push(j); } return a; })();
+    o = o || {}; const bn = Array.isArray(bones) ? bones.map(b => this._b(b)[0]) : (() => { const a = []; for (let i = 0; ; i++) { const j = this.bi[bones + i + this.sfx] != null ? this.bi[bones + i + this.sfx] : this.bi[bones + i]; if (j == null) break; a.push(j); } return a.length ? a : [this._b(bones)[0]]; })();
     const n = o.seg || max(4, (pts.length - 1) * 4), P = pts.map(p => this._p(p)); let u = 0; const names = bn.map(i => i);
     for (let i = 0; i < n; i++) {
       const t0 = i / n, t1 = (i + 1) / n, m = pts.length - 1, a = spl(P, t0 * m), b = spl(P, t1 * m), ra = this.q * max(.001, spl(radii, t0 * m)), rb = this.q * max(.001, spl(radii, t1 * m)), L = hyp(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -509,6 +509,7 @@ function* build(name, def) {
   const T = def.tris || [12000, 3600, 900]; let m = null, RS = def.resK || 1;   // def.resK: put the value reported in info.resK here to skip the correcting second extraction
   if (b.V.length) {
     m = yield* extract(b, T[0], RS); const k = m.idx.length / 3 / T[0]; if (k > 1.25 || k < .55) m = yield* extract(b, T[0], RS *= clamp(sqrt(k), .5, 3));   // one correction towards the triangle budget
+    if (def.sculpt) { yield; yield* def.sculpt(b, m); }          // fine relief in the mesh itself (73-mob-materials.js)
     yield* finish(b, m);
   } else m = { n: 0, pos: new Float32Array(0), N: new Float32Array(0), idx: new Int32Array(0), cell: new Float32Array(0), J: new Uint8Array(0), W: new Uint8Array(0), ao: new Float32Array(0), thin: new Float32Array(0), uv: new Float32Array(0), comb: new Float32Array(0), TW: new Float32Array(0), tix: {}, nT: 0, nb: { o: new Int32Array(1), a: new Int32Array(0) } };
   // hard parts: append vertices; occlusion from the body field at the root of each vertex
@@ -540,11 +541,11 @@ const KIT = XX.mobKit = {
   MODE, Body, GST, PST, defs: Object.create(null), models: Object.create(null), deadline: 0, budget: 3.5, queue: [], job: null, log: [], errors: Object.create(null),
   math: { eul, norm3, cross3, mix3, noise3, fbm3, sst, clamp, spl },
   // register(modelName, def): from now on every creature whose T.model is modelName is drawn by the kit once its body has been built
-  register(name, def) { KIT.defs[name] = def; def.name = name; delete KIT.models[name]; delete KIT.errors[name]; const q = KIT.queue.indexOf(name); if (q < 0) KIT.queue.push(name); return def; },
+  register(name, def) { KIT.defs[name] = def; def.name = name; delete KIT.models[name]; delete KIT.errors[name]; const q = KIT.queue.indexOf(name); if (q < 0 && !def.lazy) KIT.queue.push(name); return def; },      // def.lazy: built on the first want()
   has(name) { return !!KIT.defs[name] && !KIT.errors[name]; },
   ready(name) { const m = KIT.models[name]; return !!m && m.ready; },
   // move a model to the front of the build queue (called when a creature of that kind comes into view)
-  want(name) { if (KIT.models[name] || (KIT.job && KIT.job.name === name)) return; const q = KIT.queue.indexOf(name); if (q > 0) { KIT.queue.splice(q, 1); KIT.queue.unshift(name); } },
+  want(name) { if (KIT.models[name] || (KIT.job && KIT.job.name === name)) return; const q = KIT.queue.indexOf(name); if (q < 0 && !KIT.has(name)) return; if (q) { if (q > 0) KIT.queue.splice(q, 1); KIT.queue.unshift(name); } },
   // any other sliced work: generator + callback (extra paint jobs, textures); runs before the model queue
   later(g, done) { KIT.tasks.push({ name: '', g, done, ms: 0 }); }, tasks: [],
   // run build work for up to `ms` milliseconds
