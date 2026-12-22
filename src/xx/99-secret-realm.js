@@ -267,7 +267,7 @@
   const mine = p => { const r = XX.craft.calcRate(DAN[p].rec, { assist: 'none' }); return r ? r.rate : 0; };
   const matsText = p => recOf(p).mats.map(([i, n]) => iname(i) + ' ' + TL.has(i) + '/' + n).join('、');
   const lack = p => recOf(p).mats.filter(([i, n]) => TL.has(i) < n);
-  const rateText = p => '（' + matsText(p) + '；赤爐代煉 ' + DAN[p].rate + '%，自己煉 ' + mine(p) + '%，按 L）';
+  const rateText = p => '（' + matsText(p) + '；赤爐代煉 ' + DAN[p].rate + '%，自己煉 ' + mine(p) + '%；' + (XX.dan ? XX.dan.whereText(DAN[p].rec) : '按 L') + '）';
   function alchemist(p, tail, head) {
     const d = DAN[p], miss = lack(p), lv = XX.craft.stats('alchemy').lv, me = mine(p); tail = tail || [{ label: '離開', leave: true, act: () => null }];
     const text = (head ? head + '\n\n' : '') + '「' + iname(p) + '，我替你開爐，十爐能成' + (d.rate >= 30 ? '三' : d.rate >= 20 ? '兩' : '一') + '爐，不是我謙虛。」赤爐敲敲爐壁，「丹隨主人。自己採的藥、自己守的火，丹才認得你。煉丹師的等級練上去，比求誰都強。」';

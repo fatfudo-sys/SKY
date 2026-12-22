@@ -1280,3 +1280,7 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - 配方 `alc_13`、`alc_15`、`alc_17`–`alc_20`；`brk: 1` 的配方有火候心得（失敗一爐 +6%，存於煉丹存檔的 `ins`）。
 - 任務步驟改寫時：在該回加 `rev` 與 `mig(舊步 → 新步)`，進行中的舊存檔會自動對應。
 - 除錯：`XX.mijing.debugWin()`（清場）、`debugSkip()`（略過試煉／採藥）。
+
+## 丹道（99-zdan.js）
+- `XX.dan`：`venues`（town / peak / guild / zong）、`here()`、`gate(配方)` → `{ ok, reason, fee }`、`open(處所, 分頁)`（`null` = 總覽）、`buy`、`sell`、`buyPrice`、`sellPrice`、`left`、`orders`、`order`、`commission(處所, 配方)`、`examWhy(品)`、`startExam(品)`、`answer(選項)`、`badge`、`value(id)`、`debugSet({…})`。
+- 掛勾 `XX.craft.setDan({ gate, bonus, barHTML, title })`；`XX.craft.gradeOf(配方)` 回傳 1–5 品。存檔鍵 `dan`。事件 `danExam(品)`、`danOrder(處所, 丹, 數)`、`danTrade(方向, id, 價)`。設計數值見 `ALCHEMY.md`。

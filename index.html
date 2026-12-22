@@ -34324,6 +34324,10 @@ if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
 const MAX_LV = 20;
 const SAVE_KEY = 'craft';
 const TIER_NAMES = ['', '一階・凡品', '二階・靈品', '三階・玄品', '四階・地品', '五階・天品', '六階・仙傳'];
+const PILL_GRADE = [0, 1, 2, 3, 4, 5, 5], PILL_NAMES = ['', '凡品', '黃品', '玄品', '地品', '天階', '天階上乘'];
+const PILL_COLS = ['', '#cfd6dc', '#e9cf7c', '#5cc4ff', '#b594ff', '#ffb35c', '#ffb35c'];
+const gradeOf = rec => PILL_GRADE[rec.tier] || 1;
+let DAN = null;
 const TIER_COLS = ['', '#b8c4cc', '#52d694', '#5cc4ff', '#b594ff', '#ffd666', '#ff8aa3'];
 const QUALITY_META = [
 { tier: 0, id: 'norm', label: '下品', color: '#cfd6dc', gearMult: 1.0, pillXp: 0 },
@@ -34384,6 +34388,10 @@ const RECIPES = [
 { id: 'alc_18', type: 'alchemy', tier: 5, reqLv: 15, name: '紫府護魂凝神丹', out: 'pill_08', qty: 1, base: 56, stones: 300, time: 4.4, xp: 280, mats: [['tr_46', 1], ['tr_50', 2], ['mj_moonice', 1]], desc: '結丹輔藥：護住神魂，結丹成功率提高。' },
 { id: 'alc_19', type: 'alchemy', tier: 6, reqLv: 17, name: '混元九轉金丹', out: 'pill_09', qty: 1, base: 54, stones: 520, time: 5.0, xp: 380, mats: [['tr_47', 1], ['tr_12', 1], ['mj_corefire', 1]], desc: '化嬰輔藥：化嬰成功率提高。' },
 { id: 'alc_20', type: 'alchemy', tier: 6, reqLv: 18, name: '孕嬰天劫化神丹', out: 'pill_10', qty: 1, base: 52, stones: 700, time: 5.4, xp: 460, brk: 1, mats: [['mj_ginseng', 1], ['mj_jademilk', 1], ['mj_coldmarrow', 1], ['mj_thunderfire', 1]], desc: '元嬰期必需突破大丹！四味主藥出自秘境第三重。' },
+{ id: 'alc_21', type: 'alchemy', tier: 2, reqLv: 5, name: '疾風輕身丹', out: 'pill_b1', qty: 2, base: 80, stones: 26, time: 2.2, xp: 58, mats: [['mint', 3], ['tr_01', 2], ['toadVenom', 1]], desc: '十分鐘內移動 +12%、閃轉更輕。' },
+{ id: 'alc_22', type: 'alchemy', tier: 3, reqLv: 8, name: '赤焰破軍丹', out: 'pill_b2', qty: 2, base: 73, stones: 60, time: 2.9, xp: 100, mats: [['tr_33', 1], ['tr_02', 1], ['tr_01', 3]], desc: '十分鐘內外功、法攻 +10%。' },
+{ id: 'alc_23', type: 'alchemy', tier: 4, reqLv: 12, name: '玄龜鎮岳丹', out: 'pill_b3', qty: 2, base: 67, stones: 130, time: 3.5, xp: 170, mats: [['tr_37', 1], ['tr_10', 1], ['tr_05', 1]], desc: '十分鐘內氣血上限 +12%、減傷 +5%。' },
+{ id: 'alc_24', type: 'alchemy', tier: 5, reqLv: 16, name: '太清悟道丹', out: 'pill_b4', qty: 1, base: 57, stones: 320, time: 4.5, xp: 310, mats: [['tr_12', 1], ['tr_46', 1], ['tr_05', 2]], desc: '十五分鐘內全屬性提升，內力回復 +40%。' },
 { id: 'frg_01', type: 'forging', tier: 1, reqLv: 1, name: '精鋼快意刀', out: 'eq_wp_01', qty: 1, base: 94, stones: 10, time: 1.6, xp: 26, mats: [['oldIron', 3], ['wood', 2]], desc: '一階佩刀・外功 +22。' },
 { id: 'frg_02', type: 'forging', tier: 1, reqLv: 1, name: '粗布俠客練功勁裝', out: 'eq_rb_01', qty: 1, base: 94, stones: 10, time: 1.6, xp: 26, mats: [['boarHide', 2], ['harePelt', 2]], desc: '一階勁裝・氣血 +90、外防 +14。' },
 { id: 'frg_03', type: 'forging', tier: 1, reqLv: 2, name: '精鐵淬火石', out: 'it_25', qty: 2, base: 90, stones: 12, time: 1.5, xp: 28, mats: [['oldIron', 2], ['it_50', 1]], desc: '裝備 +1~+6 淬鍊強化必備礦石。' },
@@ -34455,6 +34463,7 @@ return l >= MAX_LV ? 0 : Math.round(60 * Math.pow(l, 1.4));
 function rankTitle(type, lv) {
 const l = Math.max(1, lv || 1);
 if (type === 'alchemy') {
+if (DAN) return DAN.title(l);
 if (l >= 18) return '仙丹宗師';
 if (l >= 15) return '五品丹聖';
 if (l >= 11) return '四品丹宗';
@@ -34557,7 +34566,8 @@ const assist = o.assist || 'none';
 const assistBonus = assist === 'charm' ? 12 : assist === 'stones' ? 8 : 0;
 const extraStones = assist === 'stones' ? rec.tier * 20 : 0;
 const insight = rec.brk ? Math.min(30, 6 * Math.max(0, SC.ins[rec.id] | 0)) : 0;
-const raw = rec.base + lvMod + f.rate + auraBonus + assistBonus + insight;
+const db = DAN && rec.type === 'alchemy' ? DAN.bonus(rec) : { place: 0, badge: 0 };
+const raw = rec.base + lvMod + f.rate + auraBonus + assistBonus + insight + db.place + db.badge;
 const rate = Math.max(5, Math.min(98, Math.round(raw)));
 return {
 recipeId: rec.id,
@@ -34567,6 +34577,8 @@ furnaceBonus: f.rate,
 auraBonus,
 assistBonus,
 insight,
+placeBonus: db.place,
+badgeBonus: db.badge,
 extraStones,
 rate,
 timeSec: Math.max(0.5, +(rec.time * f.timeMult).toFixed(2))
@@ -34576,13 +34588,15 @@ function canAfford(rec, opts) {
 const o = opts || {};
 const assist = o.assist || 'none';
 const extraStones = assist === 'stones' ? rec.tier * 20 : 0;
-const totalStones = rec.stones + extraStones;
+const gate = DAN && rec.type === 'alchemy' ? DAN.gate(rec) : { ok: true, fee: 0 };
+if (!gate.ok) return { ok: false, reason: gate.reason, place: true };
+const totalStones = rec.stones + extraStones + gate.fee;
 if (stones() < totalStones) return { ok: false, reason: '靈石不足（需 ' + totalStones + '）' };
 if (assist === 'charm' && has('it_27') < 1) return { ok: false, reason: '缺少護爐穩火符' };
 for (const [id, qty] of rec.mats) {
 if (has(id) < qty) return { ok: false, reason: '缺少材料：' + iname(id) + '（' + has(id) + '/' + qty + '）' };
 }
-return { ok: true, totalStones };
+return { ok: true, totalStones, fee: gate.fee };
 }
 function craft(recipeId, opts) {
 const rec = RECIPE_MAP[recipeId];
@@ -34821,6 +34835,7 @@ if (it) { curSel = it.dataset.sel; renderPanel(); return; }
 const as = e.target.closest('[data-assist]');
 if (as) { curAssist = as.dataset.assist; renderPanel(); return; }
 if (e.target.id === 'xxCraftUpFurnace') { upgradeFurnace(curTab === 'alchemy' ? 'alchemy' : 'forging'); return; }
+if (e.target.id === 'xxCraftDan') { closePanel(); if (XX.dan) XX.dan.open(null, 'map'); return; }
 if (e.target.id === 'xxCraftDo') { if (curSel) craft(curSel, { assist: curAssist }); return; }
 if (e.target.id === 'xxCraftEnhProt') { curEnhProtect = !!e.target.checked; renderPanel(); return; }
 if (e.target.id === 'xxCraftDoEnh') { if (curSel) enhanceGear(curSel, { protect: curEnhProtect }); return; }
@@ -34850,7 +34865,7 @@ const st = getStats(profType);
 const pct = st.need > 0 ? Math.min(100, Math.round((st.xp / st.need) * 100)) : 100;
 const nf = st.nextFurnace;
 const nfHint = nf ? ('升級「' + nf.name + '」：靈石 ' + nf.stones + '・' + nf.mats.map(([id, q]) => iname(id) + '×' + q).join('、')) : '已達最高階爐鼎';
-el.querySelector('#xxCraftBar').innerHTML =
+el.querySelector('#xxCraftBar').innerHTML = (curTab === 'alchemy' && DAN ? DAN.barHTML() : '') +
 '<div class="cr-xpwrap">' +
 '<b>' + (profType === 'alchemy' ? '煉丹師' : '煉器師') + ' Lv.' + st.lv + '</b>' +
 '<span class="cr-tag" style="color:#ffd86b">' + esc(st.rank) + '</span>' +
@@ -34916,17 +34931,18 @@ return;
 listEl.innerHTML = (FGx ? FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') : '') + list.map(r => {
 const ok = canAfford(r, { assist: 'none' }).ok;
 return '<div class="cr-item' + (r.id === curSel ? ' on' : '') + '" data-sel="' + esc(r.id) + '">' +
-'<span><span style="color:' + TIER_COLS[r.tier] + '">[' + r.tier + '階]</span> ' + esc(r.name) + '</span>' +
+'<span><span style="color:' + (r.type === 'alchemy' ? PILL_COLS : TIER_COLS)[r.tier] + '">[' + (r.type === 'alchemy' ? PILL_NAMES[r.tier].slice(0, 2) : r.tier + '階') + ']</span> ' + esc(r.name) + '</span>' +
 '<span class="cr-tag ' + (ok ? 'cr-ok' : '') + '">Lv.' + r.reqLv + '</span></div>';
 }).join('') + (FGx ? FGx.listHTML(curSel) : '');
 const rec = RECIPE_MAP[curSel];
 if (!rec) { detEl.innerHTML = ''; return; }
 const rateInfo = calcRate(rec.id, { assist: curAssist });
 const afford = canAfford(rec, { assist: curAssist });
+const g = DAN && rec.type === 'alchemy' ? DAN.gate(rec) : null, fee = g && g.ok ? g.fee : 0;
 detEl.innerHTML =
 '<div style="display:flex;justify-content:space-between;align-items:center">' +
-'<h3 style="margin:0;color:' + TIER_COLS[rec.tier] + '">' + esc(rec.name) + '</h3>' +
-'<span class="cr-tag">' + TIER_NAMES[rec.tier] + '・建議 Lv.' + rec.reqLv + '</span>' +
+'<h3 style="margin:0;color:' + (rec.type === 'alchemy' ? PILL_COLS : TIER_COLS)[rec.tier] + '">' + esc(rec.name) + '</h3>' +
+'<span class="cr-tag">' + (rec.type === 'alchemy' ? PILL_NAMES[rec.tier] : TIER_NAMES[rec.tier]) + '・建議 Lv.' + rec.reqLv + '</span>' +
 '</div>' +
 '<div style="color:#bfc7c2;margin-top:4px">' + esc(rec.desc) + '</div>' +
 '<div style="margin-top:6px">產出：<b>' + esc(iname(rec.out)) + ' ×' + rec.qty + '</b>　熟練度：<b>+' + rec.xp + '</b>（失敗仍得 35%）</div>' +
@@ -34936,13 +34952,13 @@ rec.mats.map(([id, qty]) => {
 const cur = has(id);
 return '<div>・' + esc(iname(id)) + '：<span class="' + (cur >= qty ? 'cr-ok' : 'cr-no') + '">' + cur + ' / ' + qty + '</span></div>';
 }).join('') +
-'<div>・靈石：<span class="' + (stones() >= rec.stones + rateInfo.extraStones ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + (rec.stones + rateInfo.extraStones) + '</span></div>' +
+'<div>・靈石：<span class="' + (stones() >= rec.stones + rateInfo.extraStones + fee ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + (rec.stones + rateInfo.extraStones + fee) + '</span>' + (fee ? '（含爐火錢 ' + fee + '）' : '') + '</div>' +
 '</div>' +
 '<div class="cr-mats">' +
 '<div><b>成功率試算：<span style="color:#ffd86b;font-size:15px">' + rateInfo.rate + '%</span></b></div>' +
 '<div style="font-size:12px;color:#b8c7be">基礎 ' + rateInfo.base + '% ' +
 (rateInfo.lvMod >= 0 ? '+ 師階 +' + rateInfo.lvMod + '%' : '− 越階 ' + Math.abs(rateInfo.lvMod) + '%') +
-' + 爐鼎 +' + rateInfo.furnaceBonus + '% + 靈氣 +' + rateInfo.auraBonus + '% + 輔材 +' + rateInfo.assistBonus + '%' + (rateInfo.insight ? ' + 火候心得 +' + rateInfo.insight + '%' : '') + '</div>' +
+' + 爐鼎 +' + rateInfo.furnaceBonus + '% + 靈氣 +' + rateInfo.auraBonus + '% + 輔材 +' + rateInfo.assistBonus + '%' + (rateInfo.insight ? ' + 火候心得 +' + rateInfo.insight + '%' : '') + (rateInfo.placeBonus ? ' + 地火 +' + rateInfo.placeBonus + '%' : '') + (rateInfo.badgeBonus ? ' + 銘牌 +' + rateInfo.badgeBonus + '%' : '') + '</div>' +
 '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' +
 '<button class="cr-tab' + (curAssist === 'none' ? ' on' : '') + '" data-assist="none">無輔材</button>' +
 '<button class="cr-tab' + (curAssist === 'stones' ? ' on' : '') + '" data-assist="stones">穩火靈石 (+8%，+' + (rec.tier * 20) + '靈石)</button>' +
@@ -35017,6 +35033,9 @@ closePanel();
 });
 }
 XX.craft = {
+setDan: h => { DAN = h; },
+gradeOf: id => (RECIPE_MAP[id] ? gradeOf(RECIPE_MAP[id]) : 0),
+pillNames: PILL_NAMES,
 recipes: RECIPES,
 furnaces: FURNACES,
 upgradeCurve: UPGRADE_CURVE,
@@ -42321,8 +42340,8 @@ Y('huo', 1, '四入秘境：丹霞谷底的「地肺火窟」，封取地肺火�
 O('赤爐', 'pill_05', 5, '帶著四味主藥，請赤爐開第一爐', { once: 1 }),
 T('蘇清荷@qz_danxia:6,4', '丹爐邊的蘇清荷', () => XX.townLife.has('pill_05') ? ['「成了？第一爐就成了？！」蘇清荷抱著你又叫又跳，跳到一半想起男女有別，又跳開三步。', '「可是赤爐前輩說，這種運氣一輩子只有一次。」她認真起來，「結丹、化嬰，還要更難的丹。我們得自己學會。」'] : ['「廢了……」蘇清荷蹲在爐灰前面，用樹枝撥來撥去，「四個秘境，跑得腿都斷了，一聲響就沒了。」', '她忽然抬起頭：「赤爐前輩煉的時候，我數了他的呼吸。火候差半息，是因為他不知道這些藥是怎麼來的。」', '「可是你知道。」她把四十頁筆記塞進你手裡，「求人不如求己。你來煉，我教你，從最簡單的丹開始。」'], '好，我自己煉', [['「你自己為什麼不煉？」', '「我……我一緊張就會炸爐。」她聲音越來越小，「可是你在的時候，好像比較不會。」', { bond: { 蘇清荷: 6 }, items: { herb: 12, tr_01: 8, tr_06: 2 }, dan: 400 }], ['「蘇師父在上，請受弟子一拜。」', '「不許叫師父！」她滿臉通紅，隔了一會兒又小聲說，「……再叫一次。」', { bond: { 蘇清荷: 6 }, items: { herb: 12, tr_01: 8, tr_06: 2 }, dan: 400 }]]),
 R('赤爐', '向赤爐請教火候', [['「第一味下什麼？」', ['紫猴花', '鐘乳液', '地火種'], 2, '「先有火，才有爐。」'], ['「火色發青了，怎麼辦？」', ['加柴', '以鐘乳液壓一壓', '跑'], 1, '「穩。」蘇清荷在旁邊飛快地記筆記。'], ['「丹在爐裡叫，聽見沒有？像什麼？」', ['像要炸', '像水剛要滾', '像貓'], 1, '「對！水將滾未滾，就是那一刻。」'], ['「最後一味，是什麼？」', ['玉髓果', '再加火種', '靈石'], 0, '「玉髓定形。」'], ['「丹若廢了，怎麼辦？」', ['換個爐子', '記下錯在哪裡，再採藥，再開爐', '怪丹師'], 1, '「我花了二十年才想通這一條。」']], { need: 3, intro: '「要自己煉？」赤爐眼睛亮了，把剩下的半邊眉毛也用濕布蓋上，「好！我問，你答。答得出來，這座爐子隨你用。」', win: '「行，有我當年三分樣子。」赤爐想了想，「眉毛記得留著。」', lose: '「噗」的一聲，爐裡冒出一股黑煙。赤爐平靜地說：「再來。」', rw: { dan: 300 } }),
-C(3, '自己開爐練手三次（煉低階丹藥最穩，成敗都長煉丹熟練度）', { skip: 'pill_05' }),
-O('赤爐', 'pill_05', 5, '煉成天地築基丹：自己煉（煉丹等級越高、失敗越多，成算越大）或再託赤爐；藥材不足可重入四處秘境', { rw: { items: { pill_06: 1, pill_45: 2 } } }),
+C(3, '自己開爐練手三次（凡品丹隨處可煉，成敗都長煉丹熟練度）', { skip: 'pill_05' }),
+O('赤爐', 'pill_05', 5, '煉成天地築基丹：自己煉（地品丹須借青州城丹師公會或丹宗的爐火；煉丹等級越高、失敗越多，成算越大）或再託赤爐；藥材不足可重入四處秘境', { rw: { items: { pill_06: 1, pill_45: 2 } } }),
 T('赤爐', '丹成', ['赤爐把那顆丹對著陽光看了很久，像在看一枚小小的月亮。', '「上頭有四種味道。」他說，「樹影、石頭、湖水、火。買來的丹，只有一種味道，銅錢味。」', '「以後要煉更難的丹，還是這條路：秘境、藥、爐子。」他把爐門鑰匙的備份丟給你，「結金丹的藥，在秘境第二重。等你築基了，再來找我。」'], '收下鑰匙'),
 T('蘇清荷@qz_danxia:6,4', '突破之前', ['「書上說，築基時會看見自己最放不下的事。」蘇清荷替你把香點好，「不管看見什麼，都要記得醒過來。」', '「我就在外面。我會每隔一炷香叫一次你的名字。」她很認真地說，「就像對病人那樣。」'], '好'),
 M(5, '服天地築基丹，突破至築基期（修為圓滿後於角色面板突破；若失敗，可再入秘境採藥煉丹）'),
@@ -43411,7 +43430,7 @@ const recOf = p => XX.craft.recipes.find(r => r.id === DAN[p].rec);
 const mine = p => { const r = XX.craft.calcRate(DAN[p].rec, { assist: 'none' }); return r ? r.rate : 0; };
 const matsText = p => recOf(p).mats.map(([i, n]) => iname(i) + ' ' + TL.has(i) + '/' + n).join('、');
 const lack = p => recOf(p).mats.filter(([i, n]) => TL.has(i) < n);
-const rateText = p => '（' + matsText(p) + '；赤爐代煉 ' + DAN[p].rate + '%，自己煉 ' + mine(p) + '%，按 L）';
+const rateText = p => '（' + matsText(p) + '；赤爐代煉 ' + DAN[p].rate + '%，自己煉 ' + mine(p) + '%；' + (XX.dan ? XX.dan.whereText(DAN[p].rec) : '按 L') + '）';
 function alchemist(p, tail, head) {
 const d = DAN[p], miss = lack(p), lv = XX.craft.stats('alchemy').lv, me = mine(p); tail = tail || [{ label: '離開', leave: true, act: () => null }];
 const text = (head ? head + '\n\n' : '') + '「' + iname(p) + '，我替你開爐，十爐能成' + (d.rate >= 30 ? '三' : d.rate >= 20 ? '兩' : '一') + '爐，不是我謙虛。」赤爐敲敲爐壁，「丹隨主人。自己採的藥、自己守的火，丹才認得你。煉丹師的等級練上去，比求誰都強。」';
@@ -44335,6 +44354,299 @@ debugSockets(uid, n) { const s = TL.gearSpec(uid); if (!s) return false; s.so = 
 
 })()}catch(e){console.error('[XX load] 99-yaohe.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-yaohe.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-yaohe.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-yaohe.js
+</script>
+<script data-xx="99-zdan.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
+{
+const TL = XX.townLife, CR = XX.craft, C = XX.combat, P = S.player, PL = XX.player, QZ = XX.qingzhou, QM = XX.qingming, ES = XX.enemySys;
+const KEY = 'dan', PERIOD = 1200, TAU = Math.PI * 2;
+const hyp = Math.hypot, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = Math.random;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = m => { try { XX.ui.toast(m); } catch (e) { } };
+const banner = (a, b) => { try { XX.ui.banner(a, b, 'gold'); } catch (e) { } };
+const iname = id => (TL.items[id] ? TL.items[id].name : id), has = id => TL.has(id) | 0;
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+for (const ev of ['danExam', 'danOrder', 'danTrade']) if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
+const GN = ['', '凡品', '黃品', '玄品', '地品', '天階'], GC = ['#9aa3a0', '#cfd6dc', '#e9cf7c', '#5cc4ff', '#b594ff', '#ffb35c'];
+const BADGE = [
+{ n: '丹徒' }, { n: '凡品丹師', lv: 2, v: 'town', rep: 0, st: 40 }, { n: '黃品丹師', lv: 5, v: 'peak', rep: 0, st: 120 },
+{ n: '玄品丹師', lv: 8, v: 'peak', rep: 4, st: 300 }, { n: '地品丹師', lv: 11, v: 'guild', rep: 12, st: 800 }, { n: '天階丹師', lv: 15, v: 'zong', rep: 30, st: 2000 }
+];
+const FEE = [0, 0, 4, 12, 40, 120];
+const V = {
+town: { n: '回春堂', full: '青竹鎮・回春堂', npc: '葉郎中', max: 1, fire: 0, cur: '文', x: 14.7, z: -251.5, r: 13, rate: [0, 90], say: '「凡品的丹，我這小爐子還行。再往上，得上仙山。」',
+mats: [['herb', 10, 8], ['tr_01', 10, 15], ['honeysuckle', 8, 8], ['mint', 8, 6], ['toadVenom', 3, 26], ['it_27', 2, 70]], pills: [['pill_11', 6, 24], ['pill_12', 5, 56], ['pill_13', 5, 60], ['pill_41', 3, 95]] },
+peak: { n: '丹峰丹房', full: '雲夢宗・丹峰丹房', npc: '青藜長老', max: 3, fire: 3, cur: '靈石', x: -34, z: 3, r: 13, yaw: Math.PI / 2, rate: [0, 96, 74, 52], say: '「黃品養氣，玄品養神。丹峰的爐子，只給守得住火的弟子。」',
+mats: [['tr_01', 12], ['tr_02', 3], ['toadVenom', 4], ['tr_33', 3], ['tr_03', 1], ['tr_04', 1], ['tr_05', 2], ['it_27', 3]], pills: [['pill_14', 3], ['pill_16', 3], ['pill_b1', 3], ['pill_02', 1], ['pill_03', 1], ['pill_47', 2], ['pill_b2', 2]] },
+guild: { n: '丹師公會', full: '青州城・南市丹師公會', npc: '沈百味', max: 4, fire: 5, cur: '靈石', u: -262, v: 72, r: 13, yaw: Math.PI / 2, rate: [0, 98, 82, 60, 33], say: '「公會只認銘牌，不認門第。地品的爐，全青州除了丹宗，只有這一口。」',
+mats: [['tr_05', 4], ['tr_33', 4], ['tr_37', 2], ['tr_10', 2], ['tr_06', 1, 0, 1], ['mj_jade', 1, 0, 1], ['tr_50', 1, 0, 1], ['tr_45', 1, 0, 1], ['it_27', 4]], pills: [['pill_16', 4], ['pill_47', 3], ['pill_b2', 3], ['pill_45', 2], ['pill_06', 1], ['pill_b3', 2]] },
+zong: { n: '丹宗天爐', full: '丹宗・碧竹天爐', npc: '竹九齡', max: 5, fire: 8, cur: '靈石', reg: 'qz_danxia', at: [8, 3], r: 34, rate: [0, 98, 88, 68, 40, 20], say: '「天階丹要的不是火，是地脈。青州的地脈，只在我丹宗腳下開了一個口。」（丹霞谷）',
+mats: [['tr_10', 3], ['tr_05', 4], ['tr_46', 2], ['tr_12', 1, 0, 1], ['tr_47', 1, 0, 1], ['tr_50', 2, 0, 1], ['tr_45', 2, 0, 1], ['it_27', 4]], pills: [['pill_45', 3], ['pill_b3', 3], ['pill_08', 1], ['pill_b4', 1], ['pill_18', 1]] }
+};
+const VID = Object.keys(V), RARE = 2.4;
+for (const id of VID) V[id].id = id;
+{ const g = V.guild; g.x = QM ? QM.O.x - g.u : 1e6; g.z = QM ? QM.O.z + g.v : 1e6; const r = QZ && QZ.region && QZ.region('qz_danxia'), z = V.zong; z.x = r ? r.x : 1e6; z.z = r ? r.z : 1e6; }
+const RX = CR.recipes.filter(r => r.type === 'alchemy'), RM = {}, OUT = {};
+for (const r of RX) { RM[r.id] = r; OUT[r.out] = r; }
+const gr = rec => CR.gradeOf(rec.id);
+Object.assign(TL.buffs, {
+dan_b1: { name: '疾風輕身', ch: '疾', dur: 600, mods: { move: 12 }, desc: '移動 +12%' },
+dan_b2: { name: '赤焰破軍', ch: '焰', dur: 600, mods: { physAtk: 10, spellAtk: 10 }, desc: '外功與法攻 +10%' },
+dan_b3: { name: '玄龜鎮岳', ch: '龜', dur: 600, mods: { hp: 12, dr: 5 }, desc: '氣血上限 +12%、減傷 +5%' },
+dan_b4: { name: '太清悟道', ch: '悟', dur: 900, mods: { allStat: 6, mpRegen: 40 }, desc: '全屬性 +6%、內力回復 +40%' }
+});
+{ const N = { pill_b1: ['疾風輕身丹', 'dan_b1'], pill_b2: ['赤焰破軍丹', 'dan_b2'], pill_b3: ['玄龜鎮岳丹', 'dan_b3'], pill_b4: ['太清悟道丹', 'dan_b4'] };
+for (const k in N) if (!TL.items[k]) TL.items[k] = { name: N[k][0], kind: 'use', buff: N[k][1], desc: TL.buffs[N[k][1]].desc + '，持續 ' + TL.buffs[N[k][1]].dur / 60 + ' 分鐘' }; }
+let SV = null;
+const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d), obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+function load() {
+let v = null; try { v = XX.save.get(KEY, null); } catch (e) { v = null; } v = obj(v);
+SV = { b: clamp(num(v.b, 0) | 0, 0, 5), rep: Math.max(0, num(v.rep, 0) | 0), pt: Math.max(0, num(v.pt, 0)), cyc: num(v.cyc, -1) | 0, seed: num(v.seed, 0) || 1 + Math.floor(rnd() * 1e6), buy: obj(v.buy), sold: obj(v.sold), ord: obj(v.ord), ex: v.ex && BADGE[v.ex.g] ? { g: v.ex.g | 0 } : null, n: Math.max(0, num(v.n, 0) | 0) };
+}
+const save = () => { try { XX.save.set(KEY, SV); } catch (e) { } };
+load(); XX.on('saveModeChanged', load);
+let was = '';
+XX.on('state', n => { let raw = null; try { raw = XX.save.get(KEY, null); } catch (e) { raw = null; } if (!raw || n === 'title' || (was !== 'play' && was !== 'paused')) load(); was = n; });
+const lv = () => CR.stats('alchemy').lv;
+const title = l => (SV.b >= 5 && l >= 20 ? '丹聖' : BADGE[SV.b].n);
+const yOk = v => v.id === 'peak' ? P.y > 130 : v.id === 'town' ? P.y < 60 : P.y < 130;
+function here() { for (const id of VID) { const v = V[id]; if (hyp(P.x - v.x, P.z - v.z) < v.r && yOk(v)) return v; } return null; }
+const joined = () => { try { return !!TL.joined(); } catch (e) { return true; } };
+const usable = v => !!v && (v.id !== 'peak' || joined());
+const venuesFor = g => VID.filter(id => V[id].max >= g).map(id => V[id]);
+const whereText = recId => { const r = RM[recId], g = r ? gr(r) : 1; return g <= 1 ? '隨處可煉，按 L' : '須到' + venuesFor(g).map(v => ({ peak: '宗門丹峰', guild: '青州城丹師公會', zong: '丹宗（丹霞谷）' }[v.id])).join('、') + '開爐'; };
+function gate(rec) {
+const g = gr(rec), v = here(), top = usable(v) ? v.max : 1;
+if (g > Math.max(1, top)) return { ok: false, fee: 0, reason: GN[g] + '丹' + (v ? '這裡的爐火煉不動，' : '隨身小爐煉不動，') + whereText(rec.id) };
+return { ok: true, fee: g > 1 && SV.b < g ? FEE[g] : 0 };
+}
+const bonus = rec => { const v = here(); return { place: usable(v) ? v.fire : 0, badge: SV.b >= gr(rec) ? 2 * SV.b : 0 }; };
+function barHTML() {
+const v = here(), u = usable(v);
+return '<div style="flex-basis:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap">爐火：<b style="color:' + GC[u ? v.max : 1] + '">' + (u ? v.full + '（可煉至' + GN[v.max] + '，成功率 +' + v.fire + '%）' : '隨身小爐（只能煉凡品）') + '</b><button class="cr-btn" id="xxCraftDan">丹道總覽</button></div>';
+}
+CR.setDan({ gate, bonus, barHTML, title });
+const MATV = { herb: .4, tr_01: .8, honeysuckle: .4, mint: .3, toadVenom: 1.3, tr_02: 12, tr_03: 50, tr_04: 60, tr_07: 120, ration: .2 };
+const val = {};
+function value(id) {
+if (val[id]) return val[id];
+const r = OUT[id];
+if (!r) return (val[id] = MATV[id] || Math.max(.2, (TL.items[id] && TL.items[id].sell) || 4));
+let c = r.stones; for (const [m, n] of r.mats) c += value(m) * n;
+return (val[id] = c / r.qty / (r.base / 100) * 1.6);
+}
+const COIN = { pill_01: 1, tr_02: 1, pill_11: 1, pill_12: 1, pill_13: 1, pill_41: 1 };
+const mats = {}; for (const r of RX) for (const [m] of r.mats) mats[m] = Math.max(mats[m] || 0, gr(r));
+const cyc = () => Math.floor(SV.pt / PERIOD);
+function roll() {
+const c = cyc(); if (c === SV.cyc) return false;
+const gap = Math.max(1, c - SV.cyc); SV.cyc = c; SV.buy = {};
+for (const k in SV.sold) { SV.sold[k] = Math.floor(SV.sold[k] / Math.pow(2, Math.min(gap, 6))); if (!SV.sold[k]) delete SV.sold[k]; }
+SV.ord = {}; for (const id of VID) SV.ord[id] = makeOrders(V[id]);
+save(); return true;
+}
+const flux = (v, id) => .85 + .35 * hash(SV.seed + '|' + SV.cyc + '|' + v.id + '|' + id);
+const disc = () => 1 - .03 * SV.b;
+const row = (v, id) => v.mats.concat(v.pills).find(w => w[0] === id);
+function buyPrice(v, id) {
+const w = row(v, id); if (!w) return 0; const f = flux(v, id) * disc();
+if (v.cur === '文') return Math.max(1, Math.round(w[2] * f));
+return Math.max(1, Math.ceil(value(id) * (OUT[id] ? 1.25 : 1.3) * (w[3] ? RARE : 1) * f));
+}
+const left = (v, id) => { const w = row(v, id), b = obj(SV.buy[v.id])[id] | 0; return w ? Math.max(0, w[1] - b) : 0; };
+const sellable = (v, id) => { const r = OUT[id], g = r ? gr(r) : mats[id]; if (!g || id === 'it_40' || !TL.items[id]) return false; if (v.cur === '文') return r ? g === 1 : !!v.mats.find(w => w[0] === id); return g >= 2 && g <= v.max && !COIN[id] && value(id) >= 5; };
+const SOLDMAX = 12;
+function sellPrice(v, id) {
+const sat = Math.max(.4, 1 - .05 * (SV.sold[id] | 0)), f = flux(v, id) * (1 + .04 * SV.b) * sat;
+if (v.cur === '文') { const w = row(v, id); return w ? Math.max(1, Math.floor(w[2] * .42 * f)) : 0; }
+return Math.max(1, Math.floor(value(id) * (OUT[id] ? .5 : .45) * f));
+}
+const purse = v => (v.cur === '文' ? TL.coins() : PL.stones | 0);
+const pay = (v, n) => { if (purse(v) < n) { toast(v.cur === '文' ? '銅錢不足（需 ' + n + ' 文）。' : '靈石不足（需 ' + n + '）。'); return false; } earn(v, -n); return true; };
+const earn = (v, n) => { if (v.cur === '文') TL.addCoins(n, 'dan'); else C.addStones(n); };
+function buy(vid, id) {
+const v = V[vid]; if (!v || !at(v)) return false; roll();
+if (left(v, id) < 1) { toast('這一輪的貨賣完了。'); return false; }
+const c = buyPrice(v, id); if (!pay(v, c)) return false;
+(SV.buy[vid] = obj(SV.buy[vid]))[id] = (SV.buy[vid][id] | 0) + 1; TL.give(id, 1); save(); XX.emit('danTrade', 'buy', id, c); toast('購得 ' + iname(id) + '（−' + c + ' ' + v.cur + '）'); return c;
+}
+function sell(vid, id) {
+const v = V[vid]; if (!v || !at(v) || !sellable(v, id)) return false; roll();
+if ((SV.sold[id] | 0) >= SOLDMAX) { toast('市面上這味貨太多了，過一陣子再來。'); return false; }
+const c = sellPrice(v, id); if (!TL.take(id, 1)) return false;
+SV.sold[id] = (SV.sold[id] | 0) + 1; earn(v, c); save(); XX.emit('danTrade', 'sell', id, c); toast('賣出 ' + iname(id) + '（+' + c + ' ' + v.cur + '）'); return c;
+}
+const at = v => usable(v) && here() === v;
+const WHO = { town: ['林大娘', '打漁的老周', '武館的小徒弟', '過路的鏢師', '客棧許掌櫃'], peak: ['外門弟子', '執法堂', '靈獸園師妹', '閉關的師叔', '庶務堂'], guild: ['州府捕快', '城東富商', '散修劉三', '鎮遠鏢局', '赤砂幫商隊'], zong: ['青嵐劍閣', '玄水宗', '翠微門', '御靈門', '一位不肯留名的前輩'] };
+function makeOrders(v) {
+const l = lv(); let pool = RX.filter(r => gr(r) <= v.max && gr(r) >= Math.max(1, v.max - 1) && !r.brk && r.out !== 'it_40' && !/^pill_0[1-4]$/.test(r.out) && (v.cur === '文' ? gr(r) === 1 : gr(r) > 1)).sort((a, b) => a.reqLv - b.reqLv);
+const can = pool.filter(r => r.reqLv <= l + 2); pool = can.length >= 2 ? can : pool.slice(0, 3);
+const out = [], used = {};
+for (let i = 0; i < 3; i++) {
+const h = k => hash(SV.seed + '#' + SV.cyc + v.id + i + k), rest = pool.filter(q => !used[q.id]), r = rest[Math.floor(h('r') * rest.length)]; if (!r) break; used[r.id] = 1;
+const n = 1 + Math.floor(h('n') * (gr(r) >= 4 ? 2 : 3)), w = row(v, r.out), unit = v.cur === '文' ? (w ? w[2] : 30) * .8 : value(r.out) * .84;
+out.push({ p: r.out, n, pay: Math.max(1, Math.round(unit * n)), who: WHO[v.id][Math.floor(h('w') * 5)], d: 0 });
+}
+return out;
+}
+function order(vid, i) {
+const v = V[vid]; if (!v || !at(v)) return false; roll(); const o = SV.ord[vid] && SV.ord[vid][i]; if (!o || o.d) return false;
+if (has(o.p) < o.n) { toast('還缺 ' + iname(o.p) + '（' + has(o.p) + '/' + o.n + '）'); return false; }
+TL.take(o.p, o.n); o.d = 1; const g = OUT[o.p] ? gr(OUT[o.p]) : 1; earn(v, o.pay); SV.rep += g; SV.n++; save();
+const x = CR.addXp('alchemy', 15 * g * o.n); XX.emit('danOrder', vid, o.p, o.n); toast('丹單交付：+' + o.pay + ' ' + v.cur + '・丹譽 +' + g + '・熟練度 +' + x.gain); return true;
+}
+const comm = (v, r) => { const g = gr(r), mj = XX.mijing && XX.mijing.dan[r.out]; let rate = v.rate[g] || 0; if (rate && mj) rate = v.id === 'zong' ? mj.rate : Math.min(rate, mj.rate); return { rate, fee: v.cur === '文' ? 10 + r.stones * 2 : Math.round(r.stones * 1.2 + [0, 5, 20, 50, 60, 100][g]) }; };
+const lack = r => r.mats.filter(([m, n]) => has(m) < n);
+function commission(vid, rid, force) {
+const v = V[vid], r = RM[rid]; if (!v || !r || !at(v) || gr(r) > v.max) return null; const c = comm(v, r), miss = lack(r);
+if (miss.length) { toast('還缺：' + miss.map(m => iname(m[0])).join('、')); return null; }
+if (!pay(v, c.fee)) return null;
+for (const [m, n] of r.mats) TL.take(m, n);
+const ok = (force != null ? force : rnd() * 100) < c.rate; if (ok) TL.give(r.out, r.qty);
+try { XX.xvfx && XX.xvfx.alchemyFx && XX.xvfx.alchemyFx(XX.body || null, Math.min(3, gr(r)), ok, ok); } catch (e) { }
+const x = CR.addXp('alchemy', r.xp * .2);
+toast(ok ? v.npc + '開爐成丹：' + iname(r.out) + ' ×' + r.qty + '（旁觀火候，熟練度 +' + x.gain + '）' : '炸爐，藥材盡毀。（旁觀火候，熟練度 +' + x.gain + '）'); return { ok, rate: c.rate };
+}
+const FIRE = [['爐火由紅轉青，該怎麼做？', '減柴壓火', ['添柴助火', '開蓋看丹', '念一遍口訣']], ['藥性相沖的兩味主藥，如何下爐？', '分先後，中間隔一味溫藥', ['一起下，速戰速決', '各煉一爐再捏在一起', '只下一味']], ['成丹前爐身輕鳴，代表什麼？', '丹氣將凝，不可驚動', ['爐子要裂了', '火太小', '有人在敲爐']], ['炸爐之後，第一件事是什麼？', '記下火候，再清爐', ['立刻再開一爐', '怪藥材不好', '把爐子賣掉']], ['藥材年份不足時，該如何補救？', '減少火力，拉長溫養', ['加倍火力', '多放水', '照常煉製']]];
+const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let QZQ = null;
+function examWhy(g) { const b = BADGE[g]; if (!b || !b.n || g < 1) return '無此品'; if (SV.b >= g) return '已通過'; if (lv() < b.lv) return '煉丹須達 ' + b.lv + ' 級（現為 ' + lv() + ' 級）'; if (SV.rep < b.rep) return '丹譽須達 ' + b.rep + '（現為 ' + SV.rep + '；完成丹單可得）'; return ''; }
+function startExam(g) {
+if (examWhy(g) || !at(V[BADGE[g].v])) return false;
+const pool = shuf(RX.filter(r => gr(r) === g && r.out !== 'it_40')), all = Object.keys(mats), list = [];
+for (const r of pool.slice(0, 2)) { const good = r.mats[Math.floor(rnd() * r.mats.length)][0], bad = shuf(all.filter(m => !r.mats.some(k => k[0] === m))).slice(0, 3); list.push({ q: '煉「' + r.name + '」，下列哪一味是必需的？', a: iname(good), o: shuf([good].concat(bad)).map(iname) }); }
+const f = FIRE[Math.floor(rnd() * FIRE.length)]; list.push({ q: f[0], a: f[1], o: shuf([f[1]].concat(f[2])) });
+QZQ = { g, i: 0, ok: 0, list }; render(); return true;
+}
+function answer(k) {
+if (!QZQ) return false; const q = QZQ.list[QZQ.i], good = q.o[k] === q.a; if (good) QZQ.ok++; toast(good ? '答對了。' : '不對，應是「' + q.a + '」。'); QZQ.i++;
+if (QZQ.i >= QZQ.list.length) { const g = QZQ.g, ok = QZQ.ok >= 2; QZQ = null; if (ok) { SV.ex = { g }; save(); toast('筆試通過！請在此處親手煉成一爐' + GN[g] + '丹。'); } else toast('筆試未過，回去把丹方再看一遍吧。'); }
+render(); return good;
+}
+XX.on('craftDone', r => { try {
+if (!r || !r.success || !SV.ex) return; const rec = RM[r.recipeId], g = SV.ex.g; if (!rec || gr(rec) !== g || here() !== V[BADGE[g].v]) return;
+SV.ex = null; if (SV.b >= g) { save(); return; } SV.b = g; save(); C.addStones(BADGE[g].st); TL.give('it_27', 2);
+banner(BADGE[g].n, '丹師銘牌・' + V[BADGE[g].v].full); toast('獲頒「' + BADGE[g].n + '」銘牌：靈石 +' + BADGE[g].st + '、護爐穩火符 ×2'); XX.emit('danExam', g); render();
+} catch (e) { XX.logErr('dan.exam', e); } });
+let el = null, on = false, VN = null, TAB = 'map';
+const TABS = [['map', '丹道'], ['ord', '丹單'], ['ref', '託煉'], ['buy', '買'], ['sell', '賣'], ['exam', '考核']];
+function ensure() {
+if (el) return el;
+const st = document.createElement('style');
+st.textContent = '#xxDan{position:fixed;inset:0;z-index:121;display:none;align-items:center;justify-content:center;background:rgba(6,10,9,.5);font-family:"Noto Serif TC","Songti TC",serif;color:#ece5d4}#xxDan.on{display:flex}' +
+'#xxDan .d-box{width:min(780px,95vw);max-height:88vh;display:flex;flex-direction:column;background:rgba(20,25,23,.97);border:1px solid rgba(226,198,131,.5);border-radius:12px;box-shadow:0 16px 50px rgba(0,0,0,.6)}' +
+'#xxDan .d-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)}#xxDan .d-h b{color:#f3dfb0;font-size:16px;letter-spacing:.08em}#xxDan .d-h .sp{flex:1}' +
+'#xxDan button{font-family:inherit;font-size:13px;color:#fff6dc;background:rgba(196,170,118,.2);border:1px solid rgba(226,198,131,.5);border-radius:6px;padding:5px 12px;cursor:pointer;white-space:nowrap}#xxDan button:hover{background:rgba(196,170,118,.36)}#xxDan button:disabled{opacity:.42;cursor:not-allowed}#xxDan button.on{background:#c4aa76;color:#1c1a14}' +
+'#xxDan .d-t{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 0}#xxDan .d-b{padding:12px 16px 16px;overflow-y:auto;font-size:13px;line-height:1.6}#xxDan .d-r{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:5px;border-radius:7px;background:rgba(255,255,255,.04)}#xxDan .d-r>div{flex:1;min-width:0}' +
+'#xxDan small{color:#b7b9ae;font-size:12px}#xxDan .g{font-size:12px;margin-right:6px}#xxDan .p{color:#9ad6ff;white-space:nowrap}#xxDan h4{margin:10px 0 6px;color:#f3dfb0;font-size:14px}#xxDan .no{color:#f0a08a}';
+document.head.appendChild(st);
+el = document.createElement('div'); el.id = 'xxDan'; document.body.appendChild(el);
+el.addEventListener('click', e => {
+if (e.target === el) { close(); return; }
+const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+if (d.x) close(); else if (d.tab) { TAB = d.tab; QZQ = null; } else if (d.buy) buy(VN, d.buy); else if (d.sell) sell(VN, d.sell); else if (d.ord) order(VN, +d.ord); else if (d.ref) commission(VN, d.ref);
+else if (d.exam) startExam(+d.exam); else if (d.ans) answer(+d.ans); else if (d.brew) { close(); CR.open('alchemy', d.brew === '1' ? null : d.brew); }
+if (on) render();
+});
+addEventListener('keydown', e => { if (on && e.code === 'Escape') { close(); e.stopPropagation(); } }, true);
+return el;
+}
+const tag = g => '<span class="g" style="color:' + GC[g] + '">[' + GN[g] + ']</span>';
+const matLine = r => r.mats.map(([m, n]) => '<span class="' + (has(m) < n ? 'no' : '') + '">' + esc(iname(m)) + ' ' + has(m) + '/' + n + '</span>').join('、');
+const BODY = {
+map() {
+const st = CR.stats('alchemy'), nx = BADGE[SV.b + 1];
+return '<div class="d-r"><div><b>' + title(st.lv) + '</b>　煉丹 ' + st.lv + ' 級（' + (st.need ? st.xp + '/' + st.need : '滿級') + '）　丹譽 ' + SV.rep + '<br><small>' + (nx ? '下一面銘牌：' + nx.n + '——煉丹 ' + nx.lv + ' 級、丹譽 ' + nx.rep + '，到' + V[nx.v].full + '應考' : '五品銘牌俱全。') + '<br>銘牌：同品以下成功率 +' + 2 * SV.b + '%、免爐火錢、購物 −' + 3 * SV.b + '%、賣價 +' + 4 * SV.b + '%</small></div></div><h4>何處可煉何丹</h4>' +
+'<div class="d-r"><div>' + tag(1) + '隨身小爐<br><small>按 L，處處可用</small></div></div>' +
+VID.map(id => { const v = V[id], lo = id === 'town' ? 1 : id === 'peak' ? 2 : v.max; return '<div class="d-r"><div>' + (lo < v.max ? tag(lo) : '') + tag(v.max) + '<b>' + v.full + '</b>　' + v.npc + '<br><small>' + v.say + (id === 'peak' && !joined() ? '（入宗後開放）' : '') + '</small></div></div>'; }).join('') +
+'<h4>丹方</h4>' + RX.slice().sort((a, b) => gr(a) - gr(b) || a.reqLv - b.reqLv).map(r => '<div class="d-r"><div>' + tag(gr(r)) + esc(r.name) + ' <small>建議 ' + r.reqLv + ' 級　' + matLine(r) + '</small></div></div>').join('');
+},
+ord(v) { return '<small>有人等丹。交付得賞金、丹譽與熟練度；每輪行情換一批。</small>' + (SV.ord[v.id] || []).map((o, i) => { const r = OUT[o.p]; return '<div class="d-r"><div>' + tag(r ? gr(r) : 1) + '<b>' + esc(iname(o.p)) + ' ×' + o.n + '</b><br><small>' + o.who + '所求　持有 ' + has(o.p) + '</small></div><span class="p">' + o.pay + ' ' + v.cur + '</span><button data-ord="' + i + '"' + (o.d || has(o.p) < o.n ? ' disabled' : '') + '>' + (o.d ? '已交付' : '交付') + '</button></div>'; }).join(''); },
+ref(v) { return '<small>由' + v.npc + '代煉，藥材自備，失敗則藥材盡毀。</small>' + RX.filter(r => gr(r) <= v.max).sort((a, b) => gr(b) - gr(a) || a.reqLv - b.reqLv).map(r => { const c = comm(v, r), me = CR.calcRate(r.id, { assist: 'none' }).rate; return '<div class="d-r"><div>' + tag(gr(r)) + '<b>' + esc(r.name) + ' ×' + r.qty + '</b><br><small>' + matLine(r) + '<br>代煉 ' + c.rate + '%　自己煉 ' + me + '%</small></div><span class="p">' + c.fee + ' ' + v.cur + '</span><button data-ref="' + r.id + '"' + (lack(r).length || purse(v) < c.fee ? ' disabled' : '') + '>託煉</button><button data-brew="' + r.id + '">自煉</button></div>'; }).join(''); },
+buy(v) { const f = (h, L) => '<h4>' + h + '</h4>' + L.map(w => { const n = left(v, w[0]), c = buyPrice(v, w[0]); return '<div class="d-r"><div><b>' + esc(iname(w[0])) + '</b>' + (w[3] ? ' <span class="no">稀</span>' : '') + ' <small>餘 ' + n + '　持有 ' + has(w[0]) + '<br>' + esc((TL.items[w[0]] || {}).desc || '') + '</small></div><span class="p">' + c + ' ' + v.cur + '</span><button data-buy="' + w[0] + '"' + (n < 1 || purse(v) < c ? ' disabled' : '') + '>' + (n < 1 ? '售罄' : '買') + '</button></div>'; }).join(''); return f('藥材', v.mats) + f('丹藥', v.pills); },
+sell(v) { const L = Object.keys(TL.state.bag).filter(id => has(id) > 0 && sellable(v, id)); return '<small>賣得越多價越低，每輪行情回升一半。' + (v.cur === '文' ? '這裡只收凡品丹與尋常草藥。' : '這裡收黃品以上、' + GN[v.max] + '以下的丹藥與藥材。') + '</small>' + (L.length ? L.map(id => { const s = SV.sold[id] | 0; return '<div class="d-r"><div>' + (OUT[id] ? tag(gr(OUT[id])) : '') + '<b>' + esc(iname(id)) + '</b> <small>持有 ' + has(id) + (s ? '　本輪已售 ' + s + '/' + SOLDMAX : '') + '</small></div><span class="p">' + sellPrice(v, id) + ' ' + v.cur + '</span><button data-sell="' + id + '"' + (s >= SOLDMAX ? ' disabled' : '') + '>賣一份</button></div>'; }).join('') : '<div class="d-r"><div>行囊裡沒有這裡收的東西。</div></div>'); },
+exam(v) {
+if (QZQ) { const q = QZQ.list[QZQ.i]; return '<h4>筆試・' + BADGE[QZQ.g].n + '（' + (QZQ.i + 1) + '/3，答對兩題通過）</h4><p>' + esc(q.q) + '</p>' + q.o.map((o, i) => '<div class="d-r"><div>' + esc(o) + '</div><button data-ans="' + i + '">選這個</button></div>').join(''); }
+return '<small>先答三問，再在此處親手煉成一爐同品的丹（藥材自備，失敗可再煉，不必重考筆試）。</small>' + BADGE.map((b, g) => { if (!g || b.v !== v.id) return ''; const w = examWhy(g), p = SV.ex && SV.ex.g === g; return '<div class="d-r"><div>' + tag(g) + '<b>' + b.n + '</b><br><small>煉丹 ' + b.lv + ' 級、丹譽 ' + b.rep + '　賞 ' + b.st + ' 靈石' + (w ? '<br><span class="' + (SV.b >= g ? '' : 'no') + '">' + w + '</span>' : p ? '<br>筆試已過：請在此煉成任一' + GN[g] + '丹' : '') + '</small></div>' + (p ? '<button data-brew="1">開爐</button>' : '<button data-exam="' + g + '"' + (w ? ' disabled' : '') + '>應考</button>') + '</div>'; }).join('');
+}
+};
+function render() {
+if (!on) return; roll(); const v = VN ? V[VN] : null; if (!v) TAB = 'map';
+const old = el.querySelector('.d-b'), top = old && el.dataset.t === TAB ? old.scrollTop : 0; el.dataset.t = TAB;
+const m = Math.ceil((PERIOD - SV.pt % PERIOD) / 60);
+el.innerHTML = '<div class="d-box"><div class="d-h"><b>' + (v ? v.full : '丹道總覽') + '</b><small>' + (v ? v.npc + '　' : '') + '行情 ' + m + ' 分後更新</small><span class="sp"></span><span class="p">' + (v ? '持有 ' + purse(v) + ' ' + v.cur : '') + '</span>' + (v ? '<button data-brew="1">開爐煉丹</button>' : '') + '<button data-x="1">關閉</button></div>' +
+(v ? '<div class="d-t">' + TABS.map(t => '<button data-tab="' + t[0] + '" class="' + (t[0] === TAB ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>' : '') + '<div class="d-b">' + BODY[TAB](v) + '</div></div>';
+if (top) el.querySelector('.d-b').scrollTop = top;
+}
+function open(vid, tab) {
+const v = vid ? V[vid] : null; if (v && !usable(v)) { toast('丹峰只為宗門弟子開爐，先拜入雲夢宗吧。'); return false; }
+if (v && here() !== v) { toast('離得太遠了。'); return false; }
+ensure(); VN = v ? vid : null; TAB = v ? tab || 'ord' : 'map'; QZQ = null; on = true; render(); el.classList.add('on'); return true;
+}
+function close() { on = false; QZQ = null; if (el) el.classList.remove('on'); }
+const MEN = {
+peak: { n: '青藜長老', title: '雲夢宗・丹峰長老', look: 'man,old,teal,topknot,staff', idle: ['「火是藥的影子。你盯著火，藥就跑不了。」', '「清荷那丫頭，炸了我七口爐子。第八口，她煉成了。」'] },
+guild: { n: '沈百味', title: '青州城・丹師公會會長', look: 'man,stocky,ochre,bun,fan', idle: ['「凡、黃、玄、地、天，五品五塊牌。青州城裡掛得起地品的，一隻手數得完。」', '「行情一刻三變，手裡有丹，心裡不慌。」'] },
+zong: { n: '竹九齡', title: '碧竹丹宗・掌爐長老', look: 'man,old,white,topknot,staff', idle: ['「赤爐師弟開爐靠緣分，我開爐靠地脈。都不太可靠。」', '「天階丹成，山會響一聲。我守爐四十年，聽過九次。」'] }
+};
+const spot = id => {
+const v = V[id], m = MEN[id]; if (m.p) return m.p;
+if (id === 'zong') { const q = XX.saga && XX.saga.place ? XX.saga.place('qz_danxia:8,3') : { x: v.x + 8, z: v.z + 3 }; m.p = { x: q.x, z: q.z, yaw: Math.atan2(v.x - q.x, v.z - q.z) }; }
+else { const s = Math.sin(v.yaw), c = Math.cos(v.yaw); m.p = { x: v.x + 4.9 * s + 1.6 * c, z: v.z + 4.9 * c - 1.6 * s, yaw: v.yaw }; }
+m.p.y = XX.groundY(m.p.x, m.p.z, id === 'peak' ? 400 : id === 'zong' ? 400 : hAt(m.p.x, m.p.z) + 2); return m.p;
+};
+let sayN = 0;
+const service = id => [{ label: '丹藥・丹單・考核', pri: true, act: () => { setTimeout(() => { try { open(id); } catch (e) { XX.logErr('dan.open', e); } }, 60); return null; } }, { label: '開爐煉丹', act: () => { setTimeout(() => CR.open('alchemy'), 60); return null; } }];
+const talkTo = id => { const m = MEN[id]; return XX.ui.talk({ id: 'dan_' + id, seal: m.n[0], name: m.n, title: m.title, text: m.idle[sayN++ % m.idle.length] + '\n\n' + V[id].say, choices: service(id).concat([{ label: '離開', leave: true, act: () => null }]) }); };
+if (XX.ui && XX.ui.talk) { const t0 = XX.ui.talk; XX.ui.talk = function (d) { try { if (d && d.name === '葉郎中' && Array.isArray(d.choices) && here() === V.town && !d.choices.some(c => c && c.dan)) d.choices.unshift({ label: '丹藥・丹單・考核', dan: 1, act: service('town')[0].act }); } catch (e) { XX.logErr('dan.talk', e); } return t0.apply(this, arguments); }; }
+function rmFig(m) { const f = m.fig; m.fig = null; if (!f) return; f.dead = true; f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); }
+XX.onReady(function danInit() {
+const F = XX.playerFx; if (F && F.addInteractable) for (const id in MEN) { const p = spot(id); F.addInteractable({ id: 'dan_' + id, x: p.x, y: null, z: p.z, r: 3, prio: .9, label: '交談・' + MEN[id].n, onInteract: () => talkTo(id) }); }
+}, 'danInit');
+let slow = 0, st5 = 0;
+XX.tick.push(function danTick(dt) {
+if (XX.state === 'play') SV.pt += dt;
+if ((slow += dt) < .5) return; slow = 0;
+for (const id in MEN) { const m = MEN[id], p = spot(id), near = hyp(p.x - P.x, p.z - P.z) < 90 && Math.abs(p.y - P.y) < 90; if (near && !m.fig) { m.fig = ES.figure({ T: { model: 'human', hover: 0, far: 110 }, x: p.x, y: p.y, z: p.z, yaw: p.yaw, r: .42, h: 1.75, look: m.look, glow: 0, pose: 'idle', sc: 1 }); Object.assign(m.fig, { name: m.n, title: m.title, sagaFig: 1 }); ES.figures.push(m.fig); } else if (!near && m.fig) rmFig(m); }
+if (++st5 >= 60) { st5 = 0; save(); }
+if (on && VN && here() !== V[VN]) close();
+});
+if (XX.saga && XX.saga.blockers) XX.saga.blockers.push((x, z) => hyp(x - V.guild.x, z - V.guild.z) < 6.5);
+XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('danfang', function danBuild(K) {
+const M = K.M, CC = K.C;
+for (const [id, name, tile, wall] of [['peak', '丹峰丹房', [.20, .36, .33], [.34, .22, .16]], ['guild', '丹師公會', [.24, .26, .30], [.40, .24, .16]]]) {
+const v = V[id]; if (Math.abs(v.x) > 1e5) continue; const y = id === 'peak' ? XX.groundY(v.x, v.z, 400) : hAt(v.x, v.z);
+K.beginChunk('dan:' + id, { far: 260, farLow: 200 });
+K.sub(v.x, y, v.z, v.yaw, () => {
+K.platform(-4.4, 4.4, -3.4, 3, .3, { sink: 2 });
+for (const sx of [-1, 1]) for (const sz of [-2.8, 2.4]) K.column(sx * 3.7, .3, sz, 3.7, .17, { col: wall });
+K.style(wall, M.WOOD, .04); K.box(0, 3.75, -.2, 8.2, .3, 6, { bot: 1 }); K.box(0, .3, -2.9, 7.4, 3.4, .14); K.colBox(0, -2.9, 3.7, .15, 0, 0, 4);
+K.hipRoof(0, -.2, 5.3, 4.3, 4.05, 2.1, { tile });
+if (K.plaqueTry(name) >= 0) K.plaque(0, 3.45, 2.86, 2.3, .62, name, 0, 0);
+K.sub(0, .3, -.5, 0, () => {
+K.style([.44, .32, .17], M.GOLD, .04); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; K.cyl(Math.sin(a) * .62, 0, Math.cos(a) * .62, .09, .14, .6, 6); }
+K.lathe(0, .5, 0, [[.4, 0], [.92, .3], [1, .75], [.78, 1.15], [.86, 1.28], [.5, 1.6], [.16, 1.82], [.2, 1.98], [0, 2.14]], 12);
+K.style([1, .5, .16], M.GLOW); K.emis(1); K.lathe(0, .22, 0, [[.42, 0], [.3, .2], [0, .32]], 7); K.emis(0); K.colCircle(0, 0, 1.05, -.3, 2.6); K.light(0, .7, 0, 7, [1, .55, .2], .9, 'lantern');
+});
+for (const s of [-1, 1]) K.sub(s * 2.75, .3, -2.35, 0, () => {
+K.style([.34, .22, .14], M.WOOD, .04); K.box(0, 0, 0, 1.6, 2.2, .7); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { K.style([.46 + (i + j) % 3 * .03, .31, .19], M.WOOD, .04); K.box(-.57 + i * .38, .16 + j * .4, .36, .32, .32, .05); K.style(CC.gold, M.GOLD); K.box(-.57 + i * .38, .29 + j * .4, .4, .06, .06, .04); } K.colBox(0, 0, .8, .35, 0, -.3, 2.2);
+});
+});
+K.endChunk();
+}
+});
+if (QZ && QZ.paintMap) { const p0 = QZ.paintMap; QZ.paintMap = function (g, sx, sy) { const r = p0.apply(this, arguments);
+try { for (const id of ['guild', 'zong']) { const v = V[id], m = QZ.mapXY(v.x, v.z), t = '丹・' + v.n; g.font = '700 12px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(t, m.x * sx, m.y * sy - 14); g.fillStyle = '#9a4a12'; g.fillText(t, m.x * sx, m.y * sy - 14); } } catch (e) { XX.logErr('dan.map', e); }
+return r; }; }
+XX.dan = {
+venues: V, badges: BADGE, grades: GN, recipes: RX, open, close, isOpen: () => on, here: () => { const v = here(); return v ? v.id : null; }, gate: id => gate(RM[id]), whereText, value, spot, talkTo,
+buy, sell, buyPrice: (v, id) => (roll(), buyPrice(V[v], id)), sellPrice: (v, id) => (roll(), sellPrice(V[v], id)), sellable: (v, id) => sellable(V[v], id), left: (v, id) => left(V[v], id), order, orders: v => (roll(), SV.ord[v]), commission, commInfo: (v, id) => comm(V[v], RM[id]), examWhy, startExam, answer,
+get quiz() { return QZQ; }, get state() { return SV; }, get badge() { return SV.b; }, load, save,
+debugSet(o) { Object.assign(SV, o); roll(); save(); render(); }
+};
+}
+
+})()}catch(e){console.error('[XX load] 99-zdan.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zdan.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zdan.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-zdan.js
 </script>
 <script data-xx="99-zhuji.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(function () {
 const PL = XX.player, C = XX.combat;

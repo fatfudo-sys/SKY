@@ -28,6 +28,11 @@ const MAX_LV = 20;
 const SAVE_KEY = 'craft';
 
 const TIER_NAMES = ['', '一階・凡品', '二階・靈品', '三階・玄品', '四階・地品', '五階・天品', '六階・仙傳'];
+// 丹藥的品階：凡、黃、玄、地、天（五、六階皆天階）；各品須有相應的爐火，見 99-zdan.js
+const PILL_GRADE = [0, 1, 2, 3, 4, 5, 5], PILL_NAMES = ['', '凡品', '黃品', '玄品', '地品', '天階', '天階上乘'];
+const PILL_COLS = ['', '#cfd6dc', '#e9cf7c', '#5cc4ff', '#b594ff', '#ffb35c', '#ffb35c'];
+const gradeOf = rec => PILL_GRADE[rec.tier] || 1;
+let DAN = null;                              // 丹道系統掛勾：gate(rec) → { ok, reason, fee }，bonus(rec) → { place, badge }，barHTML()，title(lv)
 const TIER_COLS = ['', '#b8c4cc', '#52d694', '#5cc4ff', '#b594ff', '#ffd666', '#ff8aa3'];
 
 const QUALITY_META = [
@@ -99,6 +104,12 @@ const RECIPES = [
   { id: 'alc_18', type: 'alchemy', tier: 5, reqLv: 15, name: '紫府護魂凝神丹', out: 'pill_08', qty: 1, base: 56, stones: 300, time: 4.4, xp: 280, mats: [['tr_46', 1], ['tr_50', 2], ['mj_moonice', 1]], desc: '結丹輔藥：護住神魂，結丹成功率提高。' },
   { id: 'alc_19', type: 'alchemy', tier: 6, reqLv: 17, name: '混元九轉金丹',   out: 'pill_09', qty: 1, base: 54, stones: 520, time: 5.0, xp: 380, mats: [['tr_47', 1], ['tr_12', 1], ['mj_corefire', 1]], desc: '化嬰輔藥：化嬰成功率提高。' },
   { id: 'alc_20', type: 'alchemy', tier: 6, reqLv: 18, name: '孕嬰天劫化神丹', out: 'pill_10', qty: 1, base: 52, stones: 700, time: 5.4, xp: 460, brk: 1, mats: [['mj_ginseng', 1], ['mj_jademilk', 1], ['mj_coldmarrow', 1], ['mj_thunderfire', 1]], desc: '元嬰期必需突破大丹！四味主藥出自秘境第三重。' },
+
+  // [丹道] 四味增益丹（買賣、丹單與日常戰鬥用）
+  { id: 'alc_21', type: 'alchemy', tier: 2, reqLv: 5,  name: '疾風輕身丹',     out: 'pill_b1', qty: 2, base: 80, stones: 26,  time: 2.2, xp: 58,  mats: [['mint', 3], ['tr_01', 2], ['toadVenom', 1]], desc: '十分鐘內移動 +12%、閃轉更輕。' },
+  { id: 'alc_22', type: 'alchemy', tier: 3, reqLv: 8,  name: '赤焰破軍丹',     out: 'pill_b2', qty: 2, base: 73, stones: 60,  time: 2.9, xp: 100, mats: [['tr_33', 1], ['tr_02', 1], ['tr_01', 3]], desc: '十分鐘內外功、法攻 +10%。' },
+  { id: 'alc_23', type: 'alchemy', tier: 4, reqLv: 12, name: '玄龜鎮岳丹',     out: 'pill_b3', qty: 2, base: 67, stones: 130, time: 3.5, xp: 170, mats: [['tr_37', 1], ['tr_10', 1], ['tr_05', 1]], desc: '十分鐘內氣血上限 +12%、減傷 +5%。' },
+  { id: 'alc_24', type: 'alchemy', tier: 5, reqLv: 16, name: '太清悟道丹',     out: 'pill_b4', qty: 1, base: 57, stones: 320, time: 4.5, xp: 310, mats: [['tr_12', 1], ['tr_46', 1], ['tr_05', 2]], desc: '十五分鐘內全屬性提升，內力回復 +40%。' },
 
   // ---- 煉器（forging） ----
   { id: 'frg_01', type: 'forging', tier: 1, reqLv: 1,  name: '精鋼快意刀',     out: 'eq_wp_01', qty: 1, base: 94, stones: 10,  time: 1.6, xp: 26,  mats: [['oldIron', 3], ['wood', 2]], desc: '一階佩刀・外功 +22。' },
@@ -182,6 +193,7 @@ function xpNeed(lv) {
 function rankTitle(type, lv) {
   const l = Math.max(1, lv || 1);
   if (type === 'alchemy') {
+    if (DAN) return DAN.title(l);
     if (l >= 18) return '仙丹宗師';
     if (l >= 15) return '五品丹聖';
     if (l >= 11) return '四品丹宗';
@@ -293,7 +305,8 @@ function calcRate(recipeId, opts) {
   const assistBonus = assist === 'charm' ? 12 : assist === 'stones' ? 8 : 0;
   const extraStones = assist === 'stones' ? rec.tier * 20 : 0;
   const insight = rec.brk ? Math.min(30, 6 * Math.max(0, SC.ins[rec.id] | 0)) : 0;     // 每失敗一爐，下一爐 +6%（至多 +30%），成丹後歸零
-  const raw = rec.base + lvMod + f.rate + auraBonus + assistBonus + insight;
+  const db = DAN && rec.type === 'alchemy' ? DAN.bonus(rec) : { place: 0, badge: 0 };                       // 地火與丹師銘牌
+  const raw = rec.base + lvMod + f.rate + auraBonus + assistBonus + insight + db.place + db.badge;
   const rate = Math.max(5, Math.min(98, Math.round(raw)));
   return {
     recipeId: rec.id,
@@ -303,6 +316,8 @@ function calcRate(recipeId, opts) {
     auraBonus,
     assistBonus,
     insight,
+    placeBonus: db.place,
+    badgeBonus: db.badge,
     extraStones,
     rate,
     timeSec: Math.max(0.5, +(rec.time * f.timeMult).toFixed(2))
@@ -313,13 +328,15 @@ function canAfford(rec, opts) {
   const o = opts || {};
   const assist = o.assist || 'none';
   const extraStones = assist === 'stones' ? rec.tier * 20 : 0;
-  const totalStones = rec.stones + extraStones;
+  const gate = DAN && rec.type === 'alchemy' ? DAN.gate(rec) : { ok: true, fee: 0 };
+  if (!gate.ok) return { ok: false, reason: gate.reason, place: true };
+  const totalStones = rec.stones + extraStones + gate.fee;
   if (stones() < totalStones) return { ok: false, reason: '靈石不足（需 ' + totalStones + '）' };
   if (assist === 'charm' && has('it_27') < 1) return { ok: false, reason: '缺少護爐穩火符' };
   for (const [id, qty] of rec.mats) {
     if (has(id) < qty) return { ok: false, reason: '缺少材料：' + iname(id) + '（' + has(id) + '/' + qty + '）' };
   }
-  return { ok: true, totalStones };
+  return { ok: true, totalStones, fee: gate.fee };
 }
 
 function craft(recipeId, opts) {
@@ -587,6 +604,7 @@ function ensurePanel() {
     const as = e.target.closest('[data-assist]');
     if (as) { curAssist = as.dataset.assist; renderPanel(); return; }
     if (e.target.id === 'xxCraftUpFurnace') { upgradeFurnace(curTab === 'alchemy' ? 'alchemy' : 'forging'); return; }
+    if (e.target.id === 'xxCraftDan') { closePanel(); if (XX.dan) XX.dan.open(null, 'map'); return; }
     if (e.target.id === 'xxCraftDo') { if (curSel) craft(curSel, { assist: curAssist }); return; }
     if (e.target.id === 'xxCraftEnhProt') { curEnhProtect = !!e.target.checked; renderPanel(); return; }
     if (e.target.id === 'xxCraftDoEnh') { if (curSel) enhanceGear(curSel, { protect: curEnhProtect }); return; }
@@ -620,7 +638,7 @@ function renderPanel() {
   const nf = st.nextFurnace;
   const nfHint = nf ? ('升級「' + nf.name + '」：靈石 ' + nf.stones + '・' + nf.mats.map(([id, q]) => iname(id) + '×' + q).join('、')) : '已達最高階爐鼎';
 
-  el.querySelector('#xxCraftBar').innerHTML =
+  el.querySelector('#xxCraftBar').innerHTML = (curTab === 'alchemy' && DAN ? DAN.barHTML() : '') +
     '<div class="cr-xpwrap">' +
       '<b>' + (profType === 'alchemy' ? '煉丹師' : '煉器師') + ' Lv.' + st.lv + '</b>' +
       '<span class="cr-tag" style="color:#ffd86b">' + esc(st.rank) + '</span>' +
@@ -693,7 +711,7 @@ function renderPanel() {
   listEl.innerHTML = (FGx ? FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') : '') + list.map(r => {
     const ok = canAfford(r, { assist: 'none' }).ok;
     return '<div class="cr-item' + (r.id === curSel ? ' on' : '') + '" data-sel="' + esc(r.id) + '">' +
-      '<span><span style="color:' + TIER_COLS[r.tier] + '">[' + r.tier + '階]</span> ' + esc(r.name) + '</span>' +
+      '<span><span style="color:' + (r.type === 'alchemy' ? PILL_COLS : TIER_COLS)[r.tier] + '">[' + (r.type === 'alchemy' ? PILL_NAMES[r.tier].slice(0, 2) : r.tier + '階') + ']</span> ' + esc(r.name) + '</span>' +
       '<span class="cr-tag ' + (ok ? 'cr-ok' : '') + '">Lv.' + r.reqLv + '</span></div>';
   }).join('') + (FGx ? FGx.listHTML(curSel) : '');
 
@@ -702,10 +720,11 @@ function renderPanel() {
   const rateInfo = calcRate(rec.id, { assist: curAssist });
   const afford = canAfford(rec, { assist: curAssist });
 
+  const g = DAN && rec.type === 'alchemy' ? DAN.gate(rec) : null, fee = g && g.ok ? g.fee : 0;
   detEl.innerHTML =
     '<div style="display:flex;justify-content:space-between;align-items:center">' +
-      '<h3 style="margin:0;color:' + TIER_COLS[rec.tier] + '">' + esc(rec.name) + '</h3>' +
-      '<span class="cr-tag">' + TIER_NAMES[rec.tier] + '・建議 Lv.' + rec.reqLv + '</span>' +
+      '<h3 style="margin:0;color:' + (rec.type === 'alchemy' ? PILL_COLS : TIER_COLS)[rec.tier] + '">' + esc(rec.name) + '</h3>' +
+      '<span class="cr-tag">' + (rec.type === 'alchemy' ? PILL_NAMES[rec.tier] : TIER_NAMES[rec.tier]) + '・建議 Lv.' + rec.reqLv + '</span>' +
     '</div>' +
     '<div style="color:#bfc7c2;margin-top:4px">' + esc(rec.desc) + '</div>' +
     '<div style="margin-top:6px">產出：<b>' + esc(iname(rec.out)) + ' ×' + rec.qty + '</b>　熟練度：<b>+' + rec.xp + '</b>（失敗仍得 35%）</div>' +
@@ -715,13 +734,13 @@ function renderPanel() {
         const cur = has(id);
         return '<div>・' + esc(iname(id)) + '：<span class="' + (cur >= qty ? 'cr-ok' : 'cr-no') + '">' + cur + ' / ' + qty + '</span></div>';
       }).join('') +
-      '<div>・靈石：<span class="' + (stones() >= rec.stones + rateInfo.extraStones ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + (rec.stones + rateInfo.extraStones) + '</span></div>' +
+      '<div>・靈石：<span class="' + (stones() >= rec.stones + rateInfo.extraStones + fee ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + (rec.stones + rateInfo.extraStones + fee) + '</span>' + (fee ? '（含爐火錢 ' + fee + '）' : '') + '</div>' +
     '</div>' +
     '<div class="cr-mats">' +
       '<div><b>成功率試算：<span style="color:#ffd86b;font-size:15px">' + rateInfo.rate + '%</span></b></div>' +
       '<div style="font-size:12px;color:#b8c7be">基礎 ' + rateInfo.base + '% ' +
         (rateInfo.lvMod >= 0 ? '+ 師階 +' + rateInfo.lvMod + '%' : '− 越階 ' + Math.abs(rateInfo.lvMod) + '%') +
-        ' + 爐鼎 +' + rateInfo.furnaceBonus + '% + 靈氣 +' + rateInfo.auraBonus + '% + 輔材 +' + rateInfo.assistBonus + '%' + (rateInfo.insight ? ' + 火候心得 +' + rateInfo.insight + '%' : '') + '</div>' +
+        ' + 爐鼎 +' + rateInfo.furnaceBonus + '% + 靈氣 +' + rateInfo.auraBonus + '% + 輔材 +' + rateInfo.assistBonus + '%' + (rateInfo.insight ? ' + 火候心得 +' + rateInfo.insight + '%' : '') + (rateInfo.placeBonus ? ' + 地火 +' + rateInfo.placeBonus + '%' : '') + (rateInfo.badgeBonus ? ' + 銘牌 +' + rateInfo.badgeBonus + '%' : '') + '</div>' +
       '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="cr-tab' + (curAssist === 'none' ? ' on' : '') + '" data-assist="none">無輔材</button>' +
         '<button class="cr-tab' + (curAssist === 'stones' ? ' on' : '') + '" data-assist="stones">穩火靈石 (+8%，+' + (rec.tier * 20) + '靈石)</button>' +
@@ -803,6 +822,9 @@ if (typeof addEventListener === 'function') {
 }
 
 XX.craft = {
+  setDan: h => { DAN = h; },
+  gradeOf: id => (RECIPE_MAP[id] ? gradeOf(RECIPE_MAP[id]) : 0),
+  pillNames: PILL_NAMES,
   recipes: RECIPES,
   furnaces: FURNACES,
   upgradeCurve: UPGRADE_CURVE,
