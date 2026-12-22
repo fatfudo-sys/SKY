@@ -1,0 +1,29 @@
+# terra — ground, cliffs and rocks (both worlds)
+
+Files: `src/xx/07-terra.js` (GLSL: `XT_SRC.LIB` with `xtRock`, terrain VS/FS), `src/xx/08-cliff-core.js` (cliff mesher, pure JS, also runs in a worker),
+`src/xx/31-cliff.js` (programs, skin quadtree, shadows, camera / flight push), `src/xx/32-stones.js` (boulders, loose stones, ledge plants).
+**Med and better only.** Low keeps the engine's `terrainFS` / `rockFS` and meshes. Looks only: `hAt`, colliders and scatter are untouched.
+
+## Ground (`TER_FS`)
+- Same grid as before (mirror pass: 192² instead of 384²). Normals from a B-spline over the 2 m grid. Layers mix by relief (`xmMix`): soil, litter under trees, pebbles, turf, rock on slopes, shore.
+- Paths: road distance field `uRoad`; `trK` 1 = packed earth (ruts, stones, roots), 0 = stone. Stone patterns: `DRESSED` pads (1 rings, 2 courses; keep in step with `PAVE` in 30-world.js), the axis road, town strips, 青州 flags, else irregular flags.
+- 青州 paint (`uPaint`) tints the soil; nearly grey paint becomes quarry gravel.
+- `uXT` = grid centre xz, mode (0 camera grid, 1 world mesh), inset: steep walls step back .5 m behind the skin, once every root chunk is there.
+- `xtGeo` replaces a flat vertex normal on a steep triangle, so turf is never stretched down a wall.
+
+## Cliff skin
+- Surface nets over `field()` = height field plus an **outward-only** displacement (beds, flutes, overhangs, up to ~4 m) where the slope is above ~2 (feet cannot stand there). It is 0 beside walkable ground, buildings (`XX.solid.sets()`), paths, falls, caves, and never rises above the highest ground within 4 m.
+- Chunks 16·2^lod m, voxel .5 / 1 / 2 / 4 m. `TIER.split` = distances at which a chunk splits. Built in a worker, on the main thread under software GL (complete in the same frame, for the tools). A chunk splits only when all four children exist, so there is never a hole.
+- Vertex, 20 bytes: position f32×3; normal + AO i8×4; cavity, ledge soil, bed tone, openness u8×4 (`xtRock`'s `k`).
+- `XX.cliff.air(x,y,z)` = distance to the grown rock (> 0 outside). Pushes a flying hero out and pulls the camera in; the engine's collision does not know the skin.
+- New buildings against a cliff: register solids before `XX.ready` ends and the skin keeps clear.
+
+## Rocks, stones, plants
+- `XT_rocks()` hands `drawRocks` finer eroded meshes (inward ≤ 8 %, outward ≤ 3 %) and `RK_FS`; far LOD, instances and colliders are the engine's. Hit cracks and flash still work.
+- Loose stones: 2 m cells seeded by position, within 20 / 36 / 48 m, half height ≤ .25 m on walkable ground, no collision.
+- Ledge plants: points from the lod 2 chunks.
+
+## Tools
+`XX.cliff.on = false` = old look; `.skin`, `.plants`; `XX.cliff.debug()` = chunks, triangles, build ms, `boot` [compile, world mask] ms.
+Cost on high against the old look (perf.mjs): 問道坪 1.85 → 2.24 M triangles, 213 → 268 draws; 碧玉湖 2.79 → 3.43 M, 277 → 361.
+To test the worker under software GL, build with `software` in 31-cliff.js forced to false: tools then need several frames before the skin is complete.

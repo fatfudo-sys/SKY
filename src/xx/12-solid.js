@@ -63,6 +63,7 @@ function soup(data, stride, soft) {
 }
 // two：法線朝向不可靠的網格，兩面都擋、兩面都能站
 SOL.addSoup = function (data, stride, soft, label, two) { const t0 = performance.now(), [T, n] = soup(data, stride, soft), s = makeSet(T, n, label); if (s) { s.two = !!two; SETS.push(s); } SOL.stats.tris += n; SOL.stats.buildMs += Math.round(performance.now() - t0); };
+SOL.sets = () => SETS;   // 31-cliff.js 讀取：建築貼著的岩壁不長凸岩
 SOL.shape = (data, stride, soft, label, two) => { const [T, n] = soup(data, stride, soft), s = makeSet(T, n, label); if (s) s.two = !!two; return s; };
 // 會動的物體：shape 為區域座標（+Z 向前），at(out) 填 out.x/y/z/yaw，回傳 false = 這一幀不存在
 SOL.addBody = function (shape, at) { if (!shape) return null; const b = { shape, at, x: 0, y: 0, z: 0, yaw: 0, c: 1, s: 0, on: false, r: Math.max(Math.hypot(shape.x0, shape.z0), Math.hypot(shape.x1, shape.z1)) + 1 }; BODIES.push(b); SOL.stats.bodies = BODIES.length; return b; };

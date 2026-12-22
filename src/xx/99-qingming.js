@@ -979,7 +979,7 @@ function drawLower(refl) {
   if (!G.ok || !camLow() || !WO.low) return;
   const cam = S.cam.pos, P = S.player, here = P && inPlain(P.x, P.z) && P.y < CYW;
   // terrain
-  const t = G.ter; gl.useProgram(t.p); setCommon(t.p); gl.disable(gl.CULL_FACE);
+  const t = G.ter, xt = window.XT_terProg ? XT_terProg(refl) : null; if (xt) gl.uniform4f(xt.u('uXT'), 0, 0, 1, refl ? 0 : XT_inset()); else { gl.useProgram(t.p); setCommon(t.p); } gl.disable(gl.CULL_FACE);   // [XX terra] 07-terra.js at med and better
   gl.bindVertexArray(t.vao); let n = 0;
   for (const tl of TER.tiles) {
     const d = Math.hypot(tl.cx - cam[0], tl.cz - cam[2]) - tl.r; if (d > 1500) continue;
