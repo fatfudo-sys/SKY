@@ -751,13 +751,14 @@ function buildAgents(){
 }
 function updateAgents(dt){for(const k in MESH)MESH[k].n=0;
   const put=(m,x,y,z,yaw,col,spd)=>{const M=MESH[m];if(M.n>=M.max)return;const o=M.n*8;M.arr[o]=OX-x;M.arr[o+1]=y+QG+OY;M.arr[o+2]=z+OZ;M.arr[o+3]=-yaw;M.arr[o+4]=col[0];M.arr[o+5]=col[1];M.arr[o+6]=col[2];M.arr[o+7]=spd;M.n++;};
-  for(const a of AG){let x,y,z,yaw;
+  const LF=window.XX.qzLife,LV=LF&&LF.ready&&LF.cfg.on;   // [XX qzlife] 人物、牲口改由 99-qz-0c-crowd.js 畫；這裡只剩船
+  for(const a of AG){let x,y,z,yaw;if(LV&&!LF.boats[a.m])continue;
     if(a.P){a.s+=a.dir*a.spd*dt;const[px,pz,tx,tz]=samplePath(a.P,a.s);x=px+tz*a.lat;z=pz-tx*a.lat;yaw=Math.atan2(tx*a.dir,tz*a.dir);
       y=a.boat?WY:heightAt(x,z);if(a.boat&&Math.abs(x)<30&&Math.abs(z)<30){} }
     else{x=a.x;y=a.y;z=a.z;yaw=a.yaw;}
     if(a.m==='big'||a.m==='bigM'||a.m==='small'){a.wx=OX-x;a.wy=y+QG+OY;a.wz=z+OZ;a.wyaw=-yaw}
     put(a.m,x,y,z,yaw,a.col,a.spd);
-    if(a.ch){const c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<a.ch.length;i++){const q=a.ch[i];if(!a.chc){a.chc=a.ch.map(()=>[pick(ROBES),rnd()<0.5?'p1':'p0'])};
+    if(a.ch&&!LV){const c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<a.ch.length;i++){const q=a.ch[i];if(!a.chc){a.chc=a.ch.map(()=>[pick(ROBES),rnd()<0.5?'p1':'p0'])};
       put(a.chc[i][1],x+q[0]*c+q[2]*s,y+q[1],z-q[0]*s+q[2]*c,yaw+(i%2?2.2:0),a.chc[i][0],0);}}}
   for(const k in MESH){const M=MESH[k];if(!M.n||!M.ib)continue;gl.bindBuffer(gl.ARRAY_BUFFER,M.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,M.arr,0,M.n*8);}}
 
@@ -800,8 +801,9 @@ void main(){vec3 p=aP,n=aN,col=aC.rgb;
   if(XX.solid){XX.solid.addSoup(STAT.data,10,o=>STAT.data[o+9]>.01||(HIDE&&STAT.rq[o/30|0]),'qingming',true);for(const a of AG)if(MESH[a.m]&&MESH[a.m].shape)XX.solid.addBody(MESH[a.m].shape,q=>{if(a.wx==null||!inLower())return false;q.x=a.wx;q.y=a.wy;q.z=a.wz;q.yaw=a.wyaw})}
   QR.ok=true}
 // 每幀：鏡頭附近的分塊才畫（遠處的街坊交給霧）；人物只在玩家身處下界時更新
+function step(){if(!QR.ok||QR.lastT===time)return;const dt=QR.lastT<0?0:Math.min(time-QR.lastT,.1);QR.lastT=time;updateAgents(dt)}
 function draw(cam,farD,agents){if(!QR.ok)return 0;const p=QR.p;gl.useProgram(p);setCommon(p);gl.disable(gl.CULL_FACE);
-  if(agents&&QR.lastT!==time){const dt=QR.lastT<0?0:Math.min(time-QR.lastT,.1);QR.lastT=time;updateAgents(dt)}
+  if(agents)step();
   gl.uniform1i(p.u('uMode'),0);gl.uniform1f(p.u('uBob'),0);gl.bindVertexArray(QR.vao);let n=0;
   for(const t of QR.tiles){if(Math.hypot(t.cx-cam[0],t.cz-cam[2])-t.r>farD)continue;if(!boxVisible(t.x0,t.y0-.5,t.z0,t.x1,t.y1+.5,t.z1))continue;const m=HIDE?t.keep:t.count;if(!m)continue;gl.drawArrays(gl.TRIANGLES,t.first,m);n++}
   if(agents){gl.uniform1i(p.u('uMode'),1);
@@ -828,7 +830,7 @@ function collideL(o,pr){qcNear(o.x,o.z,b=>{if(b.top<o.y+.25||b.bot>o.y+1.7)retur
     if(d>1e-4){lx=cx+dx/d*pr;lz=cz+dz/d*pr}else{const pen=[lx+b.hx,b.hx-lx,lz+b.hz,b.hz-lz],m=Math.min(...pen),k=pen.indexOf(m);if(k===0)lx=-b.hx-pr;else if(k===1)lx=b.hx+pr;else if(k===2)lz=-b.hz-pr;else lz=b.hz+pr}
     o.x=b.x+lx*b.c+lz*b.s;o.z=b.z-lx*b.s+lz*b.c;o.hit=1})}
 function blocked(x,z,y,pr){let hit=false;qcNear(x,z,b=>{if(hit||b.top<y+.25||b.bot>y+1.7)return;const dx0=x-b.x,dz0=z-b.z,lx=dx0*b.c-dz0*b.s,lz=dx0*b.s+dz0*b.c;if(Math.abs(lx)<b.hx+pr&&Math.abs(lz)<b.hz+pr)hit=true});return hit}
-return{REC,VS:()=>QR.VS,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
+return{REC,VS:()=>QR.VS,step,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
   meshes:()=>MESH,nTrees:()=>nTrees,distPath,samplePath,roadMask,wet};
 })();
 
