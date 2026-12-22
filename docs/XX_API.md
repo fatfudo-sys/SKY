@@ -729,11 +729,8 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
   0/1/4+ args) goes to the native function. Differs from native by < 1e-12 relative; no Infinity/NaN corner cases
   occur in game code. Applies in `#dev` too (00/05 run there).
 - **atmo cloud sea** (`35-atmo.js`): samples the baked noise of `36-sky.js` (units 20 / 21 / 24); no per-pixel hashing. The `seaTex` option is gone.
-- **atmo post**: the bloom screen-blend (`c + b·(1−c)`, levels A / C / shaft D) is folded into the grade pass. For that
-  one draw the grade program samples RT.a / RT.c / RT.d on **units 8 / 9 / 10** and immediately re-binds the engine's
-  `SF.ct` / `SF.dt` / `RFL.ct` there (the only place a module borrows engine units; guarded: when `SF` / `RFL` are not
-  reachable it falls back to the old blended add passes). Removes 1 (low), 2 (med) or 3 (high/ultra with shafts)
-  full-canvas read-modify-write passes per frame.
+- **post** (`36-post.js`, docs/modules/post.md): the chain owns texture units 22, 23 and 25–31 and borrows none of the engine's; its low-res layers are joined in one
+  full-resolution grade pass.
 - **arch light pools** (`40-arch.js`): near lights (camera within 1.6 R) draw a box of half-size R around the light
   with `cullFace(FRONT)` (back faces only, depth test off) instead of a full-screen quad; far lights keep the
   screen-aligned quad. 42 verts per instance (6 quad + 36 box) in a separate `poolVAO` that shares the halo instance
@@ -1125,10 +1122,10 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 - **HDR scene** (`ensureSceneFB`, `[XX atmo]`): in game mode with `XX.atmo.wantHDR()` (post + film on, tier high/ultra; a governor-driven
   tier change only applies after 3–4 s of hysteresis) and `EXT_color_buffer_float`, the MSAA target `SF.ms`, the resolve `SF.ct`, the bloom RTs
   and the composite `SF.frame`/`SF.color` are RGBA16F. Order: opaque → `SF.res` (`SF.ct`/`SF.dt`) → water/mist/late FX drawn into `SF.frame` →
-  `atmoPost` (13-tap bloom, DoF around the player, contact shading, ACES, grade/dither; NaN/Inf-sanitised) → framebuffer 0, which FSR redirects to
+  `atmoPost` (`36-post.js`: AO + bounce, shafts, bloom, adaptation, DoF, film curve, grade; NaN/Inf-sanitised) → framebuffer 0, which FSR redirects to
   `FSR.fb` → EASU → RCAS. `XX.atmo.isHDR()` = `SF.hdr`. Any failure sets `SF.failedHDR` (RGBA8 path; cleared again by `XX.atmo.set({film|post|enabled})`).
 - **Texture units 14/15**: `setCommon` binds the baked **stone field** (512² RGBA8, `uMineral`, sampler on unit 14) for terrain/rock/arch programs
-  when `uStone>0`; the grade pass binds `SF.dt`/`SF.ct` on 14/15 and unbinds them. `uStone` = 0 low (or governor rung ≥3: neutral value, no fetch,
+  when `uStone>0`; `uStone` = 0 low (or governor rung ≥3: neutral value, no fetch,
   no bake), 1 med (coarse layer), 2 high/ultra. `uSurface` (shared GGX/skin/silk BRDF, `XX_SURFACE_FS`) = 1 only on high/ultra with rung <2.
 - **Water**: `uSSRSteps` (screen-space reflection march, 10 high / 18 ultra, 0 otherwise or when the camera is under water), `uSwell` (secondary swell
   in `waveHD`; the CPU `waterH` does not include it, ≈3 cm difference).

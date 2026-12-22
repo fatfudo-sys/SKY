@@ -1,6 +1,6 @@
 # atmo — 天光雲霧 (sky, light, mist, cloud sea, ambient life, post-processing)
 
-Files: `src/xx/35-atmo.js` (late module), plus sky / fog / light edits in `src/engine.html`, every one marked
+Files: `src/xx/35-atmo.js` (late module; post-processing is in `36-post.js`, [post.md](post.md)), plus sky / fog / light edits in `src/engine.html`, every one marked
 `[XX atmo]` and gated on game mode through the build-time constant `XA = XXG()` (`#dev` keeps the demo look).
 
 ## What it does
@@ -22,11 +22,7 @@ Files: `src/xx/35-atmo.js` (late module), plus sky / fog / light edits in `src/e
   waterfall bases. Colours and densities follow `XX.zone` (id `maple` / `bamboo`, else kind `safe / scenic / wild /
   boss`). In addition, gold / maple / blossom trees within 46 m of the player shed real leaves through the engine's
   `spawnPart` kind 1 — capped at about 110 live, and skipped when `parts.length > 2300`.
-- **Post** (`XX.post`; at high/ultra the scene is RGBA16F and the pass reads `SF.color`, no `grabScreen`; ACES `xaFilm` with a small toe lift/saturation restore, DoF around the player, contact shading, NaN/Inf-sanitised input): `grabScreen` → quarter-res bright pass → separable blur (+ an eighth-res wide level at
-  `med`+) → colour grade on the canvas (soft S-curve, lifted teal shadows, warm highlights, saturation, vignette, a
-  little dither) → bloom added with a *screen* blend so glows never clip → at `high`+ a sun glow / light-shaft pass
-  built from sky visibility in `uSceneD`. Anything brighter than about 0.8 blooms, so lanterns, VFX and water glints
-  glow without extra work.
+- **Post**: see [post.md](post.md) (`src/xx/36-post.js`).
 - **Water**: the scattering colours in `waterFS` are jade-teal in game; wind is calmed to 0.38.
 
 ## Public API — `XX.atmo`
@@ -54,20 +50,19 @@ Event: `XX.on('atmoPreset', name => …)`.
 
 `enabled true` (false = engine's analytic sky, no mist, no cloud sea, no post), `fog 1` (aerial density),
 `mist 1` (height-mist density), `mistFalloff 15` (m), `cloudSea 1`, `wisps .65`, `wispY 30` (m above the cloud top),
-`post true`, `bloom .5`, `bloomThresh .8`, `contact .82` (high/ultra), `film true` (ACES + float targets), `dof 1` (0 off / 1 自然 / 2 人像), `grade 1`, `sat 1.06`, `exposure 1.04`, `vignette .32`, `shafts .68`,
+the post knobs (`post film bloom contact dof exposure adapt …`: [post.md](post.md)),
 `petals 1`, `motes 1`, `birds 1`, `leaves 1`, `fallMist 1`, `cloud .44` (sky cloud cover → `S.cloud`),
 `cloudShadow .55` (cloud shadows on the land). The old `cycle` / `cycleSpeed` / `seaTex` knobs are gone.
 
 ### Quality scaling
 
-| engine quality | cloud sea | sprites | bloom | shafts |
-|-|-|-|-|-|
-| low | 5 relief steps, no self-shadow | 50 % | 1 level | off |
-| med | 9 steps, self-shadow | 80 % | 2 levels | off |
-| high / ultra | 14 steps, detail, mist slab | 100 % | 13-tap, 2 levels | on |
+| engine quality | cloud sea | sprites |
+|-|-|-|
+| low | 5 relief steps, no self-shadow | 50 % |
+| med | 9 steps, self-shadow | 80 % |
+| high / ultra | 14 steps, detail, mist slab | 100 % |
 
-Cost at `high`: 1 fullscreen blended pass (cloud sea), 4 instanced sprite draws (≈ 525 quads), 1 screen copy,
-7–9 quarter / eighth-res passes, 1 fullscreen grade, 2–3 fullscreen blended adds.
+Cost at `high`: 1 fullscreen blended pass (cloud sea), 4 instanced sprite draws (≈ 525 quads); post: see post.md.
 
 ## Engine edits (`[XX atmo]`)
 
@@ -100,7 +95,6 @@ For other shader authors: just call `fog(col, worldPos)` as documented — the m
   the cloud-sea pass (up to ~50 noise lookups per covered pixel at `med`+) and of the post chain is unmeasured.
 - The water surface is not in the scene depth, so a cloud-sea pixel can never be hidden by water alone (not an issue
   with the current map: every water body has terrain under it above the cloud top).
-- Light shafts are a screen-space sun glow from sky visibility; they only show when the sun is on or near the screen.
 - Waterfall mist puffs use `W.fallImpact` / `W.waterfalls` at load; falls added later are not picked up.
 - Settings are not persisted (the hud may store `XX.atmo.get()` and re-apply it with `set`).
 
