@@ -1,5 +1,5 @@
 // 89-ch2-world.js — 第二章《青州問道・萬宗爭鋒》世界系統（水墨青州大地圖、護山陣/傳送陣/飛舟、14宗三等外交、CMF換皮、靈脈濃度、資源與靈獸）
-// 對應資料：data/json/world_qingzhou.json & docs/STORY_CH2.md
+// 對應資料：data/json/world_qingzhou.json & docs/archive/STORY_CH2_v1.md
 const XX = window.XX; if (!XX) return;
 const TL = XX.townLife, C = XX.combat, P = S.player, FX = XX.fx || {};
 if (!TL) { XX.logErr('ch2World', new Error('townLife missing — ch2World disabled')); return; }

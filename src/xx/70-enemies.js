@@ -250,7 +250,8 @@ function statsOf(type, p, elite) {
 
 // [integration] structures: stand on arch decks (altar dais, bridges, stepped flights) instead of clipping through them
 const archY = (x, z, h) => { const A = XX.arch, g = A && A.groundAt; if (!g) return h; let a = null; try { a = g(x, z, h + 1.6); } catch (err) { a = null; } return a != null && a > h ? a : h; };
-const feetY = (t, x, z) => { let h = hAt(x, z); if (t.swim && h < -.35) h = -.35; else h = archY(x, z, h); return h + (t.hover || 0); };
+const swimY = (x, z) => (W.lowerAt && W.lowerAt(x, z) && typeof waterH === 'function' ? waterH(x, z) : 0) - .35;   // [青州] the lower world has its own water level
+const feetY = (t, x, z) => { let h = hAt(x, z); const wy = t.swim ? swimY(x, z) : 0; if (t.swim && h < wy) h = wy; else h = archY(x, z, h); return h + (t.hover || 0); };
 // spawn points must stay clear of buildings (XX.arch.buildings: {x,z,r})
 function inBuilding(x, z, pad) { const A = XX.arch, B = A && A.buildings; if (!B) return false; for (let i = 0; i < B.length; i++) { const b = B[i], rr = (b.r || 2) + (pad || 0), dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz < rr * rr) return true; } return false; }
 // can an enemy of type t stand at (x,z)? fromH = current terrain height (slope test), or null

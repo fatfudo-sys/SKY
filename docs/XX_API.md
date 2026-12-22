@@ -1252,7 +1252,7 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
   - 進度存 `XX.ch2World.state.flags.qzc`：`{done, on:{id:{s,k,v}}, track, b, n}`。
   - `TL.quest`／`TL.markers` 被包裝：只有人在平原且有追蹤中的城中任務時才取代主線顯示。頭頂名牌是 `#qzcTags`（！可接、？可交）。
   - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。
-- 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`objective()`、`talkTo(pid)`、`duel(pid)`、`debugKills(n)`、`debugWinDuel()`。
+- 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`talkTo(pid)`。
 
 ## 官方 MMOG：登入、同步、共同打怪、GM（93-multiplayer.js・93-netmob.js・99-gm.js・cloudflare/worker.mjs）
 - **登入** `XX.mp.enter({name,password,room,copy})` → `{ok,src,reload}`（或 `{conflict,finish}`）。存檔的取捨在 `XX.save.adoptMmog`：同一台電腦用本機檔，換電腦用雲端檔。許多模組只在載入時讀一次存檔，所以存檔換人時一定要 `XX.save.planReload(plan)` 重新載入頁面；標題畫面 `runPlan()` 會接續。`XX.save.frozen` 為真時不再寫入任何存檔（帳號已在別處登入）。
@@ -1262,3 +1262,13 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
   - 不共享：切磋對手（`noKill`）、木人樁、修練塔、鎮上木箱。
 - **GM** `XX.gm`：面板只有 GM 看得到；指令 `{op: set|gear|item|heal|tp|mob|report}` 由 `applyCmd` 在被管理者的電腦上執行。對方離線時排入雲端，下次登入生效（`live:1` 的指令不排隊）。
 - 傷害由各玩家的電腦計算，伺服器只轉送，沒有防作弊。
+
+## 第二、三章任務引擎（99-saga-1-engine.js … 99-saga-6-tales.js）
+- 內容：`-3-ch2`／`-4-ch3` 主線、`-5-side`／`-6-tales` 支線、`-2-build` 宗門建築。故事與任務表見 `docs/STORY_CH2.md`、`docs/STORY_CH3.md`。
+- 一條任務由步驟組成：`T` 交談、`L` 勘查、`K` 討伐、`G` 採集、`W` 守禦、`B` 首領、`D` 對決、`E` 護送、`X` 追逐、`F` 御劍、`Q` 依序點陣、`H` 入定守心、`R` 問答、`I` 交付、`M` 境界、`P` 抵達。語法見引擎檔第 3 節。
+- 人物寫法：`'名字'` 用既有人物；`'名字@地點'` 只在該步驟出現；`'名字@mate'` 為同行者。
+- 地點寫法：`PL_` 的鍵、平原座標 `[u, v]`、或 `'qz_據點:右,前'`。
+- 進度：`XX.ch2World.state.flags.saga`＝`{v, m, on:{id:{s,k,v}}, done, fl, bond, track}`，隨第二章存檔與雲端同步。
+- `XX.saga`：`accept(id)`、`abandon(id)`、`track(id)`、`talkTo(名字)`、`open()`（任務錄，按鍵 Y）、`available()`、`actives()`、`bond(名字)`。事件：`sagaStep`、`sagaDone`、`sagaChapter`、`sagaBond`。
+- 除錯：`XX.saga.debugJump(章, 回)`、`debugWin()`；時長估算 `node tools/saga_time.mjs`。
+- 戰鬥難度：`TUNE`（引擎檔）與 `lvOf(q)`；敵人威力跟隨玩家，並限制在該回的上下限內。

@@ -1187,7 +1187,7 @@ const builders = [];
 A.addBuilder = function (label, fn) { if (typeof fn === 'function') builders.push({ label: String(label || 'builder'), fn }); };
 A.kit = {
   sub, toW, V, Q, TRI, face, box, lathe, cyl, sweep, rectPoly, ngon, polyInfo, offsetPoly, band, polyTop, roofSkirt, xieshan, hipRoof, column, hangLantern,
-  stoneLantern, balustrade, stepsBlock, platform, plaque, banner, latticeWalls, chiwen, beginChunk, endChunk, style, col, mat, emis, ao, colBox, colCircle,
+  stoneLantern, balustrade, stepsBlock, platform, ngonPlatform, plaque, banner, latticeWalls, chiwen, beginChunk, endChunk, style, col, mat, emis, ao, colBox, colCircle,
   gRamp, gBox, gCirc, light, blob, plaqueId, C, M: Object.assign({}, M, { PLASTER: 14, WILLOW: 15, FLOAT: 16 }), H,
   rnd: () => rnd(),
   get nv() { return nv; }, get ni() { return ni; }, get T() { return T; },
