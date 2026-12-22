@@ -213,13 +213,11 @@ function buildTreads(sg) {
   const n = sg.n, run = sg.L / n, hw = SW / 2, M = K.M;
   for (let j = 0; j < n; j++) {
     const yt = sg.a.y + RISE * (j + 1), yb = yt - RISE - .04, s0 = j * run, s1 = (j + 1) * run, uo = (j * .53) % 1.6;
-    K.detail(() => {   // [XX sect] coarse version; near the camera 41-sect-2-places.js draws worn treads with a rounded nosing
     K.style(COL.tread, M.STONE, .045, 2);
     K.face(P3(sg, s0, -hw, yb), P3(sg, s0, hw, yb), P3(sg, s0, hw, yt - .035), P3(sg, s0, -hw, yt - .035), uo, 0, uo + SW, RISE, .5, .88);   // riser
     K.face(P3(sg, s0, -hw, yt - .035), P3(sg, s0, hw, yt - .035), P3(sg, s0 + .035, hw, yt), P3(sg, s0 + .035, -hw, yt), uo, 0, uo + SW, .05, .9, 1);   // bevel
     const strip = (l0, l1, worn) => { if (worn) K.col(COL.treadWorn, .03); K.face(P3(sg, s0 + .035, l0, yt), P3(sg, s0 + .035, l1, yt), P3(sg, s1, l1, yt), P3(sg, s1, l0, yt), uo + l0 + hw, 0, uo + l1 + hw, run, 1, .96); };
     strip(-hw, -hw * .42, false); strip(-hw * .42, hw * .42, true); K.col(COL.tread, .045); strip(hw * .42, hw, false);
-    }, D => { const f = s => { const q = P3(sg, s, 0, 0); return { x: q[0], z: q[2], tx: sg.dx, tz: sg.dz, nx: sg.px, nz: sg.pz }; }; D.tread(f(s0), f(s1), hw, yt, yt - RISE, yt + RISE, 1); });
   }
   // walkable: tread j top = a.y + rise·(j+1) (gRamp stepped form: lo + Δ/(n+1)·(floor(q·n)+1), Δ = rise·(n+1))
   const cx = (sg.a.x + sg.b.x) / 2, cz = (sg.a.z + sg.b.z) / 2;
