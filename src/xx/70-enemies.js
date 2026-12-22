@@ -33,12 +33,12 @@ const T = {
   staggerPct: .1,                // one hit ≥ this share of hpMax interrupts a normal mob's wind-up
   spawner: true,
   aggroCap: 8,                   // [XX route] new proximity aggro is deferred while this many enemies are already aggro'd
-  eliteNight: .1,                // [XX route] forest elite chance at night (tod < 5.5 or > 19.5)
+  eliteNight: .1,                // [XX route] forest elite chance at night (XX.day.isNight)
   respawnDen: 300                // [XX route] 白額山君 respawn
 };
 // [XX route] 青冥林 zones: shorter leash, longer respawn (kills keep the trail clear for a while), closer pop-in (route.md §8)
 const FT = { leash: 26, giveUp: 30, respawn: 45, minSpawnDist: 22, forest: true };
-const isNight = () => { const t = typeof S !== 'undefined' && S && isFinite(S.tod) ? S.tod : 12; return t < 5.5 || t > 19.5; };
+const isNight = () => { if (XX.day) return XX.day.isNight(); const t = typeof S !== 'undefined' && S && isFinite(S.tod) ? S.tod : 12; return t < 5.5 || t > 19.5; };
 
 // reference player at a level (data pack curve): hp = level.hp + vit·24, pdef = vit·1.8, vit = 10 + Σ realm bonuses
 const REF = [];

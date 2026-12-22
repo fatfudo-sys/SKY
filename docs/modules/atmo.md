@@ -5,20 +5,18 @@ Files: `src/xx/35-atmo.js` (late module), plus sky / fog / light edits in `src/e
 
 ## What it does
 
-- **Light + sky palette.** `window.XX_light` (chained after any earlier hook) replaces `L.sun / amb / hor / horSun /
-  zen / disk` with a hand-painted palette interpolated over `S.tod` (keys: night, dawn 6.3, morning 8.5, day 12.5,
-  afternoon 15.8, dusk 17.7, night 19.3+). The engine still owns the sun / moon direction and the sun-to-moon
-  hand-over. Default time is a golden morning (08:30).
-- **Painted sky.** `skyBase()` (COMMON) blends the analytic sky into a gradient built from the same `uZen / uHor /
-  uHorSun`, with a wide warm sun glow; sky, fog, water reflection and cloud sea therefore always agree. `skyFS`:
-  softer, streakier, brighter cloud layer; below the horizon the sky is the mist colour.
-- **Layered height mist.** `fog()` (COMMON) adds an exponential mist layer resting on the cloud sea, integrated
-  analytically along the view ray: spire bases and waterfall feet dissolve, tops stay crisp. Every engine and module
-  shader that calls `fog()` gets it for free. Shadow tint (`shTint`) is cooler / more teal in game.
-- **Cloud sea.** One fullscreen ray-plane pass in `XX.drawFxLate` at `XX.world.cloudSea.y` (thickness from the same
-  object): two-step parallax billows, sun-lit normals, soft depth fade against the terrain (`uSceneD`), distance fade
-  into the horizon colour. A second sparse plane (`wispY` above the cloud top) draws drifting mist banks between the
-  spires. When the camera is inside or under the layer the view dissolves into mist.
+- **Light + sky palette.** `XX.atmo.light(L)` (called first in `updateLight`) owns the whole light state in game: sun / moon direction, the hand-over
+  between them, and a palette keyed by the **altitude of the sun** (`KEYS`, −17° … 83°; `AM` tints mornings). Every hour is continuous, 24 → 0
+  included. Direct sun follows the air mass (white at noon, gold at 12°, orange at 2°), then rose / blue hour and a dim, nearly neutral moonlight
+  scaled by the phase. Clock, sun and moon: `docs/modules/day.md`.
+- **Sky base.** `skyBase()` (COMMON): zenith → horizon gradient, Mie glow and aureole around the sun, Belt of Venus opposite, moon glow. Sky, fog, water
+  reflection and cloud sea all use it. Clouds, stars and moon: `36-sky.js` (`day.md`).
+- **Aerial perspective + height mist.** `fog()` (COMMON): haze thinning with height, bluish in-scatter near and horizon colour far away, plus the mist
+  layer resting on the cloud sea with a soft knee (thin mist stays thin: the lake is no longer white). Every shader that calls `fog()` gets it.
+- **Cloud sea.** One fullscreen pass in `XX.drawFxLate` at `XX.world.cloudSea.y`: a stratocumulus relief marched in the baked noise of `36-sky.js`
+  (units 20 / 21 / 24), soft terminator, billow self-shadow, shadows of the cumulus above, forward glow, vapour between the billows, fade into the
+  sky. Under it (青州 lower world) the same noise makes a broken ceiling. Between the spires: a thin ray-marched mist slab (high+) or sparse
+  planes (low / med).
 - **Ambient life** (stateless instanced sprites animated in the vertex shader, wrapped around the camera; they use
   **no** engine particles): 320 petals, 150 spirit motes (靈光), 27 distant birds in 3 flocks, 28 mist puffs at the
   waterfall bases. Colours and densities follow `XX.zone` (id `maple` / `bamboo`, else kind `safe / scenic / wild /
@@ -36,12 +34,13 @@ Files: `src/xx/35-atmo.js` (late module), plus sky / fog / light edits in `src/e
 | Member | Meaning |
 |-|-|
 | `XX.atmo.set({...}) -> cfg` | change knobs (unknown keys ignored, numbers / booleans coerced). `tod` (hours) is accepted too. |
-| `XX.atmo.get() -> object` | copy of the knobs plus `tod` and `preset`. |
+| `XX.atmo.get() -> object` | copy of the knobs plus `tod`, `preset` and `mode` (`'flow'` or the held preset). |
 | `XX.atmo.preset(name) -> bool` | `'dawn' \| 'morning' \| 'day' \| 'dusk' \| 'night' \| 'mist'`. Resets the weather knobs (`fog, mist, wisps, cloud, bloom`) and applies the preset. `false` for an unknown name. Emits `'atmoPreset'(name)`. |
+| `XX.atmo.timeMode([name]) -> bool \| string` | `'flow'` = the running clock (default), a preset name = that hour, held. What 選單・天色 calls. |
 | `XX.atmo.presets` | the preset table (add your own: `{tod, fog, mist, wisps, cloud, bloom, ...}`). |
-| `XX.atmo.current` | name of the last preset applied (default `'morning'`). |
+| `XX.atmo.current` | name of the last preset applied (default `'flow'`). |
 | `XX.atmo.cfg` | live knob object (prefer `set`). |
-| `XX.atmo.keys` | palette key list `{t,name,zen,hor,horSun,sun,amb,mist,fogK,mistK,lamp,sat}` — edit in place to retune. |
+| `XX.atmo.keys` | palette key list `{alt,zen,hor,horSun,sun,cl,amb,mist,fogK,mistK,lamp,sat}` — edit in place to retune. |
 | `XX.atmo.palette` | palette of the current frame (same fields + `disk`, `night`). Read-only. |
 | `XX.atmo.lamp` | 0..1 "lanterns should be lit" (0 by day, ~0.6 dawn / dusk, 1 at night). For arch / hud. |
 | `XX.atmo.night` | 0..1 engine night factor of the current frame. |
@@ -53,19 +52,19 @@ Event: `XX.on('atmoPreset', name => …)`.
 
 ### Knobs (defaults)
 
-`enabled true` (false = engine's analytic sky, no mist, no cloud sea, no post), `sky 1`, `fog 1` (aerial density),
-`mist 1` (height-mist density), `mistFalloff 20` (m), `cloudSea 1`, `wisps .65`, `wispY 30` (m above the cloud top),
+`enabled true` (false = engine's analytic sky, no mist, no cloud sea, no post), `fog 1` (aerial density),
+`mist 1` (height-mist density), `mistFalloff 15` (m), `cloudSea 1`, `wisps .65`, `wispY 30` (m above the cloud top),
 `post true`, `bloom .5`, `bloomThresh .8`, `contact .82` (high/ultra), `film true` (ACES + float targets), `dof 1` (0 off / 1 自然 / 2 人像), `grade 1`, `sat 1.06`, `exposure 1.04`, `vignette .32`, `shafts .68`,
 `petals 1`, `motes 1`, `birds 1`, `leaves 1`, `fallMist 1`, `cloud .44` (sky cloud cover → `S.cloud`),
-`cycle false`, `cycleSpeed .25` (game hours per real minute; drives `S.todFlow / S.todSp`).
+`cloudShadow .55` (cloud shadows on the land). The old `cycle` / `cycleSpeed` / `seaTex` knobs are gone.
 
 ### Quality scaling
 
 | engine quality | cloud sea | sprites | bloom | shafts |
 |-|-|-|-|-|
-| low | 1 parallax step, no normals | 50 % | 1 level | off |
-| med | full | 80 % | 2 levels | off |
-| high / ultra | full + volumetric clouds / valley bank | 100 % | 13-tap, 2 levels | on |
+| low | 5 relief steps, no self-shadow | 50 % | 1 level | off |
+| med | 9 steps, self-shadow | 80 % | 2 levels | off |
+| high / ultra | 14 steps, detail, mist slab | 100 % | 13-tap, 2 levels | on |
 
 Cost at `high`: 1 fullscreen blended pass (cloud sea), 4 instanced sprite draws (≈ 525 quads), 1 screen copy,
 7–9 quarter / eighth-res passes, 1 fullscreen grade, 2–3 fullscreen blended adds.
@@ -75,7 +74,7 @@ Cost at `high`: 1 fullscreen blended pass (cloud sea), 4 instanced sprite draws 
 - `const XA = XXG()`; COMMON uniforms `uXA` (mist top y, mist density, 1/falloff, painted-sky amount) and `uXAMist`
   (mist colour); `setCommon` uploads them from `L.xa` / `L.mist` (defaults set in `updateLight`, so nothing breaks
   without this module).
-- `skyBase`, `fog`, `shTint` in COMMON; `cloudD`, cloud colour and the below-horizon colour in `skyFS`.
+- `skyBase`, `fog`, `shTint`, `cloudSh` (cloud shadows, wrapped around `treeSh` / `treeSh1` by macro) in COMMON; `cloudD`, cloud colour and the below-horizon colour in `skyFS`.
 - terrainFS: the world module's under-cloud fade now targets `uXAMist`.
 - waterFS: jade scattering colours.
 
@@ -97,17 +96,12 @@ For other shader authors: just call `fog(col, worldPos)` as documented — the m
 
 ## Known gaps
 
-- `cycle:true` sets `S.todFlow`, but the hour only advances in rendered frames; it was not seen moving in the
-  headless test (which used `XX.debug.step`), so the day cycle is untested end to end.
 - Frame rate was only observed under the software renderer (~1 fps regardless of settings); the real-GPU cost of
   the cloud-sea pass (up to ~50 noise lookups per covered pixel at `med`+) and of the post chain is unmeasured.
-- The cloud sea is a shaded plane, not volumetric: seen from far above it reads as a soft sheet with gentle billows
-  rather than towering cumulus, and it has no parallax when the camera dips into it.
 - The water surface is not in the scene depth, so a cloud-sea pixel can never be hidden by water alone (not an issue
   with the current map: every water body has terrain under it above the cloud top).
 - Light shafts are a screen-space sun glow from sky visibility; they only show when the sun is on or near the screen.
 - Waterfall mist puffs use `W.fallImpact` / `W.waterfalls` at load; falls added later are not picked up.
-- The sky has no extra lantern or star work; the night look relies on the engine's stars and moon plus the palette.
 - Settings are not persisted (the hud may store `XX.atmo.get()` and re-apply it with `set`).
 
 ## Requests to other modules

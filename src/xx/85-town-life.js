@@ -558,7 +558,15 @@ function qxp(n, x, y, z) {                 // town-quest 修為 (src 'quest' —
   if (g > 0) floatAt(x != null ? x : P.x, (y != null ? y : P.y) + 2.5, z != null ? z : P.z, '修為 +' + g, '#d9c8ff', .95);
   return g;
 }
-function newDay() { ST.day = (ST.day | 0) + 1; ST.stock = {}; save(); }
+// [XX day] an in-game day now passes every real hour. The things that refresh "tomorrow" (clinic stock 易筋鍛骨丹 / 百年老山野參, 靈泉水) may
+// do so at most DAY_CAP times per real calendar day, whether midnight came by itself or by a night at the inn.
+const DAY_CAP = 4, realDay = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+function newDay() {
+  const k = realDay(); if (ST.rd !== k) { ST.rd = k; ST.rn = 0; }
+  if ((ST.rn | 0) >= DAY_CAP) { save(); return false; }
+  ST.rn = (ST.rn | 0) + 1; ST.day = (ST.day | 0) + 1; ST.stock = {}; save(); return true;
+}
+XX.on('newDay', () => { if (ST && XX.state !== 'title') newDay(); });
 // [realms review R2-F2/F4] paid task hand-ins per giver: 凡人 4, 後天+ 2 per 20-minute window of PLAY time (ST.pt) — an inn sleep
 // or a reload no longer resets the cap
 const PAY_WIN = 1200;
@@ -878,7 +886,7 @@ function respawnLabel() {
   if (ST.respawn === 'camp') return { btn: '回問道坪', sb: '氣血歸零……\n回到天梯腳的問道坪，調息再戰。' };
   return ST.respawn === 'home' ? { btn: '回家', sb: '氣血歸零，魂歸故里……\n回到沈家小院，重整旗鼓。' } : { btn: '回土地廟', sb: '氣血歸零，魂歸故里……\n土地公庇佑，重整旗鼓。' };
 }
-function setTod(h) { try { if (XX.atmo && XX.atmo.set) { XX.atmo.set({ tod: h }); return; } } catch (e) { /* atmo optional */ } try { XX.debug.setTod(h); } catch (e) { /* engine */ } }
+function setTod(h) { if (XX.day) return XX.day.set(h);   /* false while online: the shared clock cannot be moved by one player */ try { if (XX.atmo && XX.atmo.set) { XX.atmo.set({ tod: h }); return; } } catch (e) { /* atmo optional */ } try { XX.debug.setTod(h); } catch (e) { /* engine */ } }
 function resetRuntime() { LS.on = -1; GA.node = null; MOXA.on = false; MOXA.flee = 0; for (const n of GNODES) n.until = 0; gatherRestore(); crateClear(); DR.on = null; DR.cue = null; try { if (dojoUp()) C.clearDummies(); } catch (e) { /* combat */ } }
 // begin(isNew, {skip}) — the HUD calls this from 開始修行 / 繼續修行 before it places the player.
 // Returns {teleport, banner}: teleport → the HUD respawns the player at XX.world.spawn (the chosen start).
@@ -890,8 +898,8 @@ function begin(isNew, opt) {
     if (opt.skip) { try { if (XX.realm && XX.realm.skipStart) XX.realm.skipStart(); } catch (e) { XX.logErr('townLife.realmSkip', e); } }   // [realms] 後天 1 + 煉氣 1
     applyRespawn(); save(); recalc();
     try { if (RL && RL.begin) RL.begin(true, opt); } catch (e) { XX.logErr('townLife.routeBegin', e); }
-    if (opt.skip) return { teleport: false };
-    try { if (XX.atmo && XX.atmo.preset) XX.atmo.preset('morning'); } catch (e) { /* atmo */ }
+    if (opt.skip) { if (XX.day) { XX.day.newGame(); setTod(8); } return { teleport: false }; }
+    if (XX.day) XX.day.newGame(); else try { if (XX.atmo && XX.atmo.preset) XX.atmo.preset('morning'); } catch (e) { /* atmo */ }
     setTod(7);
     return { teleport: true, banner: ['煙雨鎮', '雲夢山下・凡塵水鄉'] };
   }
@@ -1108,8 +1116,9 @@ function restCh(price, after, label) {
     PL.hp = PL.hpMax; PL.mp = PL.mpMax;
     if (price > 0) {   // inn: the time jumps to the next 08:00 or 18:00
       let tod = 12; try { tod = S.tod; } catch (e) { tod = 12; }
+      if (XX.day && XX.day.online() && !XX.day.held) { if (XX.ui.fade) XX.ui.fade(1100); return after('歇了一覺，氣血與內力都回滿了。（天時與眾人同步，窗外仍是' + XX.day.shi() + '）'); }
       if (!(tod >= 8 && tod < 18)) newDay();       // [realms] sleeping to the morning starts a new in-game day (daily stock / RC-6)
-      const toDusk = tod >= 8 && tod < 18, fn = () => { try { if (XX.atmo && XX.atmo.preset) XX.atmo.preset(toDusk ? 'dusk' : 'morning'); } catch (e) { /* atmo */ } setTod(toDusk ? 18 : 8); };
+      const toDusk = tod >= 8 && tod < 18, fn = () => { if (XX.day && tod >= 18) XX.day.n++; if (!XX.day) try { if (XX.atmo && XX.atmo.preset) XX.atmo.preset(toDusk ? 'dusk' : 'morning'); } catch (e) { /* atmo */ } setTod(toDusk ? (XX.day ? 18.4 : 18) : 8); };
       if (XX.ui.fade) XX.ui.fade(1100, fn); else fn();
       return after('一覺睡到' + (toDusk ? '黃昏' : '天明') + '，氣血與內力都回滿了。');
     }
@@ -1481,7 +1490,7 @@ function syncProps() {
   const nt = isNightT();
   for (const n of WT.npcs) { const r = npcRec(n.id); if (!r) continue; r.off = (n.day && nt) || (n.night && !nt) || (n.id === 'boatman' && RIDE.on) || false; }
 }
-function isNightT() { const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
+function isNightT() { if (XX.day) return XX.day.isNight(); const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
 XX.on('townReady', () => { try { bindAll(); syncProps(); } catch (e) { XX.logErr('townLife.rebind', e); } });
 
 // =====================================================================================================
@@ -1498,7 +1507,7 @@ XX.reg('tick', function townLifeTick(dt) {
     gatherTick(dt); moxaTick(dt); lessonTick(dt);                        // [realms]
     for (const k in ST.taskCd) { ST.taskCd[k] -= dt; if (ST.taskCd[k] <= 0) delete ST.taskCd[k]; }
     ST.pt = (ST.pt || 0) + dt;
-    { let t = 12; try { t = S.tod; } catch (e) { t = 12; } if (isFinite(t)) { if (lastTod != null && lastTod - t > 12) newDay(); lastTod = t; } }
+    if (!XX.day) { let t = 12; try { t = S.tod; } catch (e) { t = 12; } if (isFinite(t)) { if (lastTod != null && lastTod - t > 12) newDay(); lastTod = t; } }
   }
   slowT -= dt; if (slowT > 0) return; slowT = .25;
   if (XX.state !== 'play' && XX.state !== 'paused') return;

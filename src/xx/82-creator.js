@@ -250,7 +250,7 @@ function open(o, onDone, onBack) {
   try {
     const hh = curHero(), a = atmo();
     CR.mode = mode; CR.skip = !!o.skip; CR.onDone = typeof onDone === 'function' ? onDone : null; CR.onBack = typeof onBack === 'function' ? onBack : null;
-    CR.prev = { state: XX.state, preset: a && a.preset, tod: (() => { try { return S.tod; } catch (e) { return null; } })(), dna: hh && hh.dna ? Object.assign({}, hh.dna) : null };
+    CR.prev = { state: XX.state, preset: a && a.preset, tod: (() => { try { return S.tod; } catch (e) { return null; } })(), day: XX.day ? XX.day.snap() : null, dna: hh && hh.dna ? Object.assign({}, hh.dna) : null };
     CR.lightSet = false; CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.locked = [false, false, false];
     CR.dna = Object.assign({}, (hh && hh.dna) || HE.GAME_DNA);
     if (mode === 'new') { CR.rpg = freshRpg(CR.skip); CR.reuse = !!(hh && hh.dna); }
@@ -266,13 +266,14 @@ function open(o, onDone, onBack) {
     setTab(lookOk() ? (mode === 'mirror' ? 'face' : 'fate') : 'fate', true);
     CR.peek = CR.swPeek = 0; CR.cardShot = false;
     stageCam(true); stagePose(); stageGrass(true);
+    if (XX.day) setLight('morning');      // [XX day] the clock may stand at midnight: the stage opens in morning light
     XX.emit('creatorOpen', mode);
     return true;
   } catch (e) { logE('open', e); CR.open = false; D.body.classList.remove('xc-open'); return false; }
 }
 function restoreLight() {     // 天光 is a preview only: the value at open comes back on every close (§2.2), 入世 / 定容 included
   if (CR.lightSet && CR.prev) {
-    try { if (CR.prev.preset && XX.atmo && XX.atmo.preset) XX.atmo.preset(CR.prev.preset); if (CR.prev.tod != null) { if (XX.atmo && XX.atmo.set) XX.atmo.set({ tod: CR.prev.tod }); else S.tod = CR.prev.tod; } } catch (e) { logE('light', e); }
+    try { if (!XX.day && CR.prev.preset && XX.atmo && XX.atmo.preset) XX.atmo.preset(CR.prev.preset); if (CR.prev.tod != null) { if (XX.day) { XX.atmo.timeMode(CR.prev.day.held ? CR.prev.preset : 'flow'); XX.day.restore(CR.prev.day); } else if (XX.atmo && XX.atmo.set) XX.atmo.set({ tod: CR.prev.tod }); else S.tod = CR.prev.tod; } } catch (e) { logE('light', e); }
     CR.lightSet = false;
   }
 }
@@ -442,7 +443,8 @@ function resetView() { CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.frame = T
 function cycleFrame() { const i = FRAMES.findIndex(f => f[0] === CR.frame); CR.frame = FRAMES[(i + 1) % FRAMES.length][0]; syncCtl(); }
 let syncCtl = () => {};
 function setLight(v) {
-  try { if (XX.atmo && XX.atmo.preset && XX.atmo.preset(v)) CR.lightSet = true; } catch (e) { logE('light', e); }
+  try { if (XX.atmo && (XX.atmo.timeMode ? XX.atmo.timeMode(v) : XX.atmo.preset(v))) CR.lightSet = true; }   // [XX day] a held preview hour; restoreLight() gives the running clock back
+  catch (e) { logE('light', e); }
 }
 
 // =====================================================================================================

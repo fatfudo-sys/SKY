@@ -1690,7 +1690,7 @@ function routePos(route, d, out) {
 }
 const RP = [0, 0, 0];
 let walkAcc = 0;
-function isNight() { const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
+function isNight() { if (XX.day) return XX.day.isNight(); const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
 function folkTick(dt) {
   if (!TN.ready || !fProg || !TN.cfg.enabled || !TN.cfg.folk) return;
   dt = Math.min(dt || 0, .1); CLK += dt;
@@ -1886,7 +1886,7 @@ function initFx() {
 }
 function mistDensity() {
   const t = (typeof S !== 'undefined' && isFinite(S.tod)) ? S.tod : 12;
-  let k = .07 + .36 * Math.exp(-Math.pow((t - 6.4) / 1.6, 2)) + .14 * Math.exp(-Math.pow((t - 19) / 1.6, 2));   // [XX town] dawn mist reads (AD-14)
+  let k = .07 + .36 * Math.exp(-Math.pow((t - 5.4) / 1.5, 2)) + .14 * Math.exp(-Math.pow((t - 19.6) / 1.5, 2));   // [XX town] dawn mist reads (AD-14); [XX day] centred on the real sunrise / sunset
   try { if (XX.atmo && XX.atmo.current === 'mist') k += .14; } catch (e) { }
   return k;
 }

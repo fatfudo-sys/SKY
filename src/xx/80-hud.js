@@ -224,7 +224,7 @@ body.xh-modal #xh{opacity:0}
 .xh-row[data-r=tod]>span,.xh-row[data-r=q]>span{white-space:nowrap;flex:none}.xh-row[data-r=q] .xh-seg button,.xh-row[data-r=rs] .xh-seg button{min-width:0;padding:0 7px;letter-spacing:0}.xh-row[data-r=rs]>span{white-space:nowrap;flex:none}.xh-row[data-r=rs] .xh-seg button{font-size:12px}
 .xh-qinfo{font:500 12px/1.3 ${SERIF};letter-spacing:.08em;color:rgba(60,50,40,.62);text-align:right;padding:0 2px 2px;min-height:15px}
 #xhFps{position:fixed;left:50%;transform:translateX(-50%);top:3px;z-index:40;pointer-events:none;font:600 12px/1 ui-monospace,monospace;color:rgba(255,250,235,.86);text-shadow:0 1px 2px rgba(0,0,0,.6);display:none}#xhFps.on{display:block}
-.xh-row[data-r=tod]>span{white-space:nowrap;flex:none}.xh-row[data-r=tod] .xh-seg button{min-width:0;padding:0 6px;font-size:13px;white-space:nowrap;letter-spacing:0}
+.xh-row[data-r=tod]{flex-wrap:wrap}.xh-row[data-r=tod]>span{white-space:nowrap;flex:none}.xh-row[data-r=tod] .xh-seg{flex:1 0 100%}.xh-row[data-r=tod] .xh-seg button{flex:1 0 auto;min-width:0;padding:0 3px;font-size:13px;white-space:nowrap;letter-spacing:0}
 .xh-seg button:first-child{border-left:0}.xh-seg button:hover{background:rgba(38,34,30,.12)}
 .xh-seg button.on{background:var(--cin);color:#fff3da}
 .xh-x{position:absolute;right:12px;top:12px;width:34px;height:34px;font:400 20px/1 ${SERIF};color:var(--ink2);background:none;border:1px solid transparent;border-radius:50%;cursor:pointer;transition:all .15s;z-index:3}
@@ -279,6 +279,8 @@ body.xh-modal #xh{opacity:0}
 #xhMap{width:100%;height:100%;border-radius:50%;background:#e9dfc8;box-shadow:0 0 0 2px #c9a352,0 0 0 5px rgba(20,14,8,.62),0 6px 20px rgba(0,0,0,.45);display:block}
 #xhMapW::after{content:'北';position:absolute;left:50%;top:-7px;transform:translateX(-50%);width:18px;height:18px;border-radius:2px;background:var(--cin);color:#fff3da;font:700 11px/18px ${KAI};text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 #xhZone{font:600 13px/1.2 ${SERIF};letter-spacing:.32em;text-indent:.32em;color:#fff6e2;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.85);margin-top:3px;white-space:nowrap}
+#xhClock{display:flex;align-items:center;gap:5px;margin-top:4px;padding:1px 9px 2px 7px;border-radius:9px;background:rgba(22,17,12,.5);font:600 12px/1.25 ${SERIF};font-variant-numeric:tabular-nums;letter-spacing:.06em;color:#fff6e2;text-shadow:0 1px 2px #000;white-space:nowrap}
+#xhClock svg{width:14px;height:14px;flex:none;overflow:visible}#xhClock.held{opacity:.72}
 #xhStone{display:flex;align-items:center;gap:7px;padding:2px 14px 3px 10px;font:600 13px/1.2 ${SERIF};font-variant-numeric:tabular-nums;color:#fff6e2;background:${B_DARK2} center/100% 100% no-repeat;text-shadow:0 1px 2px #000}
 #xhStone::before{content:'';width:9px;height:9px;transform:rotate(45deg);background:linear-gradient(135deg,#f3e6ff,#a58be0 55%,#5b3fb0);box-shadow:0 0 7px #c9b2ff}
 #xhStone.pop span{animation:xhPop .4s}
@@ -855,7 +857,7 @@ const root = h('div', null,
   '<div class="xh-bar hp"><u></u><i></i><s></s><b>氣血</b><span></span></div>' +
   '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
   '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div><div class="xp xp2" style="display:none"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
-  '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
+  '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhClock"></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
   '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
   '<div id="xhTg"><div class="t"><span class="el"></span><span class="nm"></span><span class="xh-chip lv"></span><span class="xh-chip eli">精英</span><span class="lk"></span></div>' +
@@ -1286,6 +1288,17 @@ XX.keyMap.bag = XX.keyMap.bag || ['KeyI'];   // [XX town] 行囊
 for (const [k, ch, act, ttl] of [['book', '技', 'skillBook', '技能書'], ['sheet', '人', 'sheet', '角色'], ['bag', '囊', 'bag', '行囊'], ['map', '圖', 'map', '輿圖'], ['pause', '☰', 'pause', '選單']].concat(TOUCH ? [['med', '坐', 'meditate', '打坐']] : [])) {
   const b = h('button', null, esc(ch) + '<i>' + esc(keyName(act)) + '</i>', btBox); b.type = 'button'; b.title = ttl + (keyName(act) ? '（' + keyName(act) + '）' : ''); b.setAttribute('aria-label', ttl);
   onTap(b, () => { if (k === 'med') XX.press('meditate'); else if (k === 'bag') openBag(); else openModal(k); }, 'btn'); BTN[k] = b;
+}
+// [XX day] 時辰 under the minimap: sun (day) or the moon with its phase (night), 時辰 name and clock; one DOM write per in-game minute (2.5 s)
+{
+  const ck = $('#xhClock'); let key = '';
+  XX.tick.push(function hudClock() {
+    const D0 = XX.day; if (!D0) return; const t = D0.hhmm(), dn = S.tod >= D0.rise && S.tod < D0.set_, k = t + (dn ? 'd' : 'n') + (D0.held ? 'h' : ''); if (k === key) return; key = k;
+    let ic; if (dn) { const low = D0.sunAlt() < 8, c = low ? '#ffb45e' : '#ffe08a'; ic = '<g stroke="' + c + '" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="3.4" fill="' + c + '" stroke="none"/><path d="M8 .9v1.9M8 13.200v1.9M.9 8h1.9M13.2 8h1.9M3 3l1.300 1.300M11.700 11.700L13 13M13 3l-1.300 1.300M4.300 11.700L3 13"/></g>'; }
+    else { const p = D0.moonPhase(), f = Math.cos(p), r = 5.6, s = p < 0 ? 1 : 0; ic = '<circle cx="8" cy="8" r="' + r + '" fill="rgba(190,205,235,.2)"/><path fill="#dfe8fb" d="M8 ' + (8 - r) + 'A' + r + ' ' + r + ' 0 0 ' + s + ' 8 ' + (8 + r) + 'A' + (Math.abs(f) * r).toFixed(2) + ' ' + r + ' 0 0 ' + (f > 0 ? s : 1 - s) + ' 8 ' + (8 - r) + 'Z"/>'; }
+    ck.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ic + '</svg><span>' + D0.shi() + ' ' + t + '</span>'; ck.classList.toggle('held', D0.held);
+    ck.title = (D0.held ? '天色已定格（選單・天色 → 自然流轉）' : '一日夜＝現實 60 分鐘') + '・日出 ' + D0.hhmm(D0.rise) + '・日落 ' + D0.hhmm(D0.set_);
+  });
 }
 shield(btBox); shield($('#xhMapW')); onTap($('#xhMapW'), () => openModal('map'), 'map');
 
@@ -2049,13 +2062,13 @@ mkSeg($('[data-r=ar]', paEl), ONOFF, () => pfSet('autoRotate'), v => pfPut('auto
 mkSeg($('[data-r=sh]', paEl), ONOFF, () => pfSet('camShake'), v => pfPut('camShake', v));
 // [integration] camera invert-Y (player module setting) and atmosphere presets / post chain (atmosphere module), persisted
 mkSeg($('[data-r=iy]', paEl), ONOFF, () => pfSet('invertY'), v => pfPut('invertY', v));
-const TODN = [['dawn', '破曉'], ['morning', '晨光'], ['day', '白晝'], ['dusk', '黃昏'], ['night', '月夜'], ['mist', '霧隱']];
+const TODN = [['flow', '自然流轉'], ['dawn', '破曉'], ['morning', '晨光'], ['day', '白晝'], ['dusk', '黃昏'], ['night', '月夜'], ['mist', '霧隱']];
 const atmoGet = () => { try { return XX.atmo ? XX.atmo.get() : null; } catch (e) { return null; } };
 mkSeg($('[data-r=weather]', paEl), [['auto','流轉'],['clear','晴朗'],['cloudy','多雲'],['fog','山霧']],
   () => SET.weather || 'auto', v => {
     if (XX.atmo && XX.atmo.weather(v)) { SET.weather = v; saveSet(); }
   });
-mkSeg($('[data-r=tod]', paEl), TODN, () => { const a = atmoGet(); return (a && a.preset) || SET.tod || 'morning'; }, v => { try { if (XX.atmo && XX.atmo.preset(v)) { SET.tod = v; saveSet(); } } catch (e) { XX.logErr('hud.tod', e); } });
+mkSeg($('[data-r=tod]', paEl), TODN, () => { const a = atmoGet(); return (a && a.mode) || SET.tod || 'flow'; }, v => { try { if (XX.atmo && XX.atmo.timeMode(v)) { SET.tod = v; SET.todV = 2; saveSet(); } } catch (e) { XX.logErr('hud.tod', e); } });
 for(const [key,items,def] of [['film',ONOFF,true],['dof',[[0,'關'],[1,'自然'],[2,'人像']],1]]){
   mkSeg($('[data-r='+key+']',paEl),items,()=>SET[key]??def,v=>{
     XX.atmo.set({[key]:v}); SET[key]=v; saveSet();
@@ -2612,7 +2625,8 @@ XX.onReady(function hudInit() {
   try { if (SET.fsr && SET.fsr !== 'off') applyF(SET.fsr); } catch (e) { XX.logErr('hud.fsr', e); }   // applies on software GL too (the FSR path is the same)
   try { fpsEl.classList.toggle('on', !!SET.fps); } catch (e) { /* dom */ }
   try { if (SET.sfx === false) S.sfx = false; } catch (e) { /* engine */ }
-  try { if (XX.atmo) { XX.atmo.set({film:SET.film??true,dof:SET.dof??1}); if (SET.weather) XX.atmo.weather(SET.weather,true); if (SET.tod && SET.tod !== 'morning') XX.atmo.preset(SET.tod); if (SET.post === false) XX.atmo.set({ post: false }); } } catch (e) { XX.logErr('hud.atmo', e); }
+  try { if (XX.atmo) { XX.atmo.set({film:SET.film??true,dof:SET.dof??1}); if (SET.weather) XX.atmo.weather(SET.weather,true); if (SET.todV !== 2) { if (!SET.tod || SET.tod === 'morning') SET.tod = 'flow'; SET.todV = 2; saveSet(); }   // [XX day] 'morning' was only the old default: such saves move to 自然流轉; a deliberately chosen hour stays
+    XX.atmo.timeMode(SET.tod); if (SET.post === false) XX.atmo.set({ post: false }); } } catch (e) { XX.logErr('hud.atmo', e); }
   try { if ('autoRespawn' in C) C.autoRespawn = false; } catch (e) { /* combat missing */ }
   syncSegs(); updSlow();
 }, 'hudInit');

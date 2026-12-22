@@ -1255,8 +1255,8 @@ function fxSites() {
     }
   } catch (e) { XX.logErr('route:fxSites', e); }
 }
-function dayK() { const t = (typeof S !== 'undefined' && isFinite(S.tod)) ? S.tod : 12; return sst(5.6, 7.2, t) * (1 - sst(17.6, 19.0, t)); }
-function nightK() { const t = (typeof S !== 'undefined' && isFinite(S.tod)) ? S.tod : 12; return Math.max(sst(18.2, 19.8, t), 1 - sst(4.6, 6.0, t)); }
+function dayK() { if (XX.day) return XX.day.dayK(); const t = (typeof S !== 'undefined' && isFinite(S.tod)) ? S.tod : 12; return sst(5.6, 7.2, t) * (1 - sst(17.6, 19.0, t)); }
+function nightK() { if (XX.day) return XX.day.nightK(); const t = (typeof S !== 'undefined' && isFinite(S.tod)) ? S.tod : 12; return Math.max(sst(18.2, 19.8, t), 1 - sst(4.6, 6.0, t)); }
 const FX_BLOB = [];   // filled by the figure pass each frame: [x, y, z, r, a]
 function fxPut(n, k, x, y, z, ux, uy, uz, t, vx, vy, vz, seed, r, g, b, a) {
   if (n >= FXMAX) return n; const o = n * 16;

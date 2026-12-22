@@ -137,7 +137,8 @@ No global level is shown anywhere. Enemy plates / target frame / boss bar: 「�
 
 ## Pause-menu graphics rows (engine update)
 
-Under 畫質: 天色 (preset), **天氣** (`weather`: 流轉 auto / 晴朗 / 多雲 / 山霧 → `XX.atmo.weather`), 柔光後製 (`post`), **電影色調** (`film`, 開/關),
+Under 畫質: 天色 (`SET.tod`: 自然流轉 `flow` = default, or a fixed hour → `XX.atmo.timeMode`; `SET.todV` 2 marks migrated saves), **天氣** (`weather`: 流轉 auto / 晴朗 / 多雲 / 山霧 → `XX.atmo.weather`), 柔光後製 (`post`), **電影色調** (`film`, 開/關),
 **景深** (`dof`: 關/自然/人像). All persisted in the settings object (`weather`, `film`, `dof`; absent = defaults, old saves load unchanged) and
 re-applied in `hudInit`. The `.xh-qinfo` line shows 目前畫質 (+ HDR / WebGPU 粒子 when not upscaling; with 升頻 on it is the short upscale line only).
 
+`#xhClock` under the minimap: 時辰 + clock with a sun / moon-phase icon, written once per in-game minute (`docs/modules/day.md`).

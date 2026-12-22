@@ -424,7 +424,7 @@ Ambient (13, `ambient:true`; short barks only):
 | `watchman` | 更夫 | 鎮前街 → 鎮西街 → square → east quay | walker, night only, lantern (+ light) |
 | `boatPoler` | 艄公 | the moving boat | `pole` |
 
-Total 30 bodies (+1 spare). Night: `day` ambients hide 19:30–05:30 (from `S.tod`), the watchman appears; the
+Total 30 bodies (+1 spare). Night: `day` ambients hide 19:16–04:36 (`XX.day.isNight`), the watchman appears; the
 functional NPCs stay (gameplay first) but shops light their lanterns.
 
 ### 3.3 Props with gameplay (canonical positions; lane B builds, lane C makes them interactable)
@@ -955,7 +955,7 @@ DOM mutations 1.8 per frame (unchanged from the pre-C town run). Screens: `.shot
 - `XX.emit` forwards three arguments only; the slot / skill of a hit is read from `e.hitSlot` / `e.hitSk`.
 - One assertion of the old flow (`left click = basic attack`, p03b) failed once and passed on the two reruns:
   it looks timing-dependent, not related to the town.
-- The rest-at-inn time jump uses `XX.atmo.preset` + `set({tod})`; if atmo is missing it falls back to `XX.debug.setTod`.
+- The rest-at-inn time jump uses `XX.day.set` (offline); online the shared clock stays and only the healing applies.
 
 ## Lane B report
 
@@ -1135,7 +1135,7 @@ stalls, walker grounding), `src/xx/85-town-life.js`, `src/xx/80-hud.js` (dialog 
   迎仙橋, 廊橋 and 歸家橋; three tea customers (one 說書的) at the porch tables; two children at the well; a porter, a
   farmer on 鎮西街, a woman on the 小西河 quay, an old man on 後街. Night roster (`night:true`): two lantern carriers
   on the quays, two people under the inn eaves, two under the tea-house awning (plus the existing 更夫).
-  Day-only bystanders hide 19:30–05:30 and their prompt is off then (85 `syncProps`).
+  Day-only bystanders hide 19:16–04:36 and their prompt is off then (85 `syncProps`).
   - 45: `MAXF` 40 → 64; `MOVERS` generalises the single mover (every non-moored boat with a `route`, optional
     `phase`; its poler is the NPC whose `boat` names it); boat instances are ordered sampans first, ferry last and drawn
     with **one instanced draw per hull kind** (was one draw per boat), so 3 sampans + ferry = 2 draws.
