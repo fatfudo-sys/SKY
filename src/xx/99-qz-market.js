@@ -1,7 +1,7 @@
 // 99-qz-market.js — 青溪散修坊市：以「煙雨水巷」江南水鄉場景作坊市（一河兩岸、石拱橋、白牆黛瓦、垂柳、燈籠），
-//   建在東南雲海的一座浮島上（青州大地圖「青溪散修坊市」= 宗門外的市集）。
+//   位於雲海之下青州平原的東端、雲夢仙山腳下汴河源頭（宗門外的市集；平原見 99-qingming.js 的平台 qz_market）。
 //   · 幾何：原場景的程序生成碼原樣移植（同一隨機種子與佈局），改寫成 arch 幾何批次；細桿減面、山牆分段減半、遠景土丘略去，
-//     兩岸草地、圍牆與浮島岩基為新增。比例 ×1.1。
+//     兩岸草地與圍牆為新增（南牆東岸留門，接往青州城的大路）。比例 ×1.1。
 //   · 可行走：兩岸街巷與石拱橋（橋面高度沿用原場景的 deck 曲線）；屋舍、河岸、橋欄、圍牆皆有碰撞。坊市全區為安全區。
 //   · 店家：赤砂幫分舵（白玉衡，第二章第二回）、臨水客棧（歇息）、回春丹坊、萬用雜貨、千錘煉器鋪、懸賞榜、聽雨茶樓、
 //     永和當鋪、土地廟、北渡口（飛舟渡口）；坊市北端的傳送陣可開青州大地圖。
@@ -10,7 +10,8 @@
   const XX = window.XX;
   if (!XX || !XX.game) return;
   const QZ = XX.qingzhou, W2 = XX.ch2World, TL = XX.townLife, C = XX.combat, PL = XX.player, P = S.player;
-  if (!QZ || !W2 || !QZ.spec || !QZ.spec.qz_market) { XX.logErr && XX.logErr('qzMarket', new Error('qingzhou missing — 青溪坊市 disabled')); return; }
+  const QMg = XX.qingming;
+  if (!QZ || !W2 || !QZ.spec || !QZ.spec.qz_market || !QMg) { XX.logErr && XX.logErr('qzMarket', new Error('qingzhou missing — 青溪坊市 disabled')); return; }
   const hyp = Math.hypot;
   const toast = m => { try { XX.ui.toast(m); } catch (e) { /* hud */ } };
   const has = id => (TL && TL.has ? TL.has(id) : 0), give = (id, n) => (TL && TL.give ? TL.give(id, n || 1) : 0);
@@ -203,7 +204,10 @@
   }
 
   // ---- placement ------------------------------------------------------------------------------------------
-  const SP = QZ.spec.qz_market, SC = 1.1, MX = SP.x, MZ = SP.z, MY = SP.y, HX = 22, HZ = 46;
+  // the plain's market pad (local rect, flattened to pad.h): centre it there; the plain is mirrored east–west (x = OX − u)
+  const SP = QZ.spec.qz_market, PAD = SP.pad, O = QMg.O, SC = 1.1, HX = 22, HZ = 46;
+  const MX = PAD && PAD.rect ? O.x - (PAD.rect[0] + PAD.rect[2]) / 2 : SP.x, MZ = PAD && PAD.rect ? O.z + (PAD.rect[1] + PAD.rect[3]) / 2 : SP.z, MY = PAD ? PAD.h + O.y - .26 * 1.1 : SP.y;   // street level = the pad
+  const GATE_S = [5, 13];   // gap in the south wall (local x), on the east bank: the road from 青州城 comes in here
   const deckL = x => .33 + 2 * Math.max(0, 1 - (x / 6.2) ** 2) ** 1.3;
   function hl(lx, lz) {
     if (Math.abs(lx) > HX || Math.abs(lz) > HZ) return null;
@@ -214,7 +218,7 @@
   const W = (lx, lz) => ({ x: MX + lx * SC, z: MZ + lz * SC });
   const ARR = { lx: 11, lz: 40 };
   const arrive = W(ARR.lx, ARR.lz - 3), gate = W(ARR.lx, ARR.lz);
-  QZ.addRegion({ id: 'qz_market', x: MX, z: MZ, y: MY, rb: hyp(HX, HZ) * SC + 1,
+  QZ.addRegion({ id: 'qz_market', own: true, x: MX, z: MZ, y: MY, rb: hyp(HX, HZ) * SC + 1,
     h: (x, z) => { const v = hl((x - MX) / SC, (z - MZ) / SC); return v == null ? null : MY + v * SC; },
     arrive: { x: arrive.x, z: arrive.z, yaw: Math.PI }, gate: { x: gate.x, z: gate.z } });
 
@@ -262,24 +266,10 @@
         });
         K.colBox((x0 + x1) / 2, (z0 + z1) / 2, .25, L / 2, a, -1, 2.4);
       };
-      wallSeg(-HX, -HZ, -HX, HZ); wallSeg(HX, -HZ, HX, HZ); wallSeg(-HX, HZ, HX, HZ); wallSeg(-HX, -HZ, HX, -HZ);
-      // rock base of the island (rounded rectangle, tapering to a tip)
-      const ring = []; const RC = 5, NPT = 6;
-      const corners = [[HX - RC, HZ - RC, 0], [HX - RC, -HZ + RC, -Math.PI / 2], [-HX + RC, -HZ + RC, Math.PI], [-HX + RC, HZ - RC, Math.PI / 2]];
-      for (const [cx, cz, a0] of corners) for (let i = 0; i <= NPT; i++) { const a = a0 - i / NPT * Math.PI / 2; ring.push([cx + Math.sin(a + Math.PI / 2) * RC, cz + Math.cos(a + Math.PI / 2) * RC]); }
-      const DEP = [.18, -.6, -4, -10, -18, -28, -38], SCL = [1.02, 1.03, .95, .82, .62, .36, .08];
-      let prev = null; const n = ring.length;
-      for (let i = 0; i < DEP.length; i++) {
-        const row = [];
-        for (let k = 0; k < n; k++) {
-          const p = ring[k], j = i > 1 ? 1 + .07 * Math.sin(k * 1.9 + i * 2.3) : 1, x = p[0] * SCL[i] * j, z = p[1] * SCL[i] * j, l = hyp(p[0], p[1]) || 1;
-          K.col(i < 2 ? [.47, .47, .42] : [.36 - i * .02, .35 - i * .02, .33 - i * .02], .06); K.mat(M.STONE, 0);
-          row.push(K.V(x, DEP[i] - (i > 1 ? (Math.sin(k * 2.7 + i) + 1) : 0), z, p[0] / l, i < 2 ? 0 : -.5, p[1] / l, k * 2, DEP[i]));
-        }
-        if (prev) for (let k = 0; k < n; k++) { const k1 = (k + 1) % n; K.Q(prev[k], prev[k1], row[k1], row[k]); }
-        prev = row;
-      }
-      K.col([.2, .2, .21]); const tip = K.V(0, -46, 0, 0, -1, 0, 0, 0); for (let k = 0; k < n; k++) K.TRI(prev[k], tip, prev[(k + 1) % n]);
+      wallSeg(-HX, -HZ, -HX, HZ); wallSeg(HX, -HZ, HX, HZ); wallSeg(-HX, HZ, HX, HZ); wallSeg(-HX, -HZ, GATE_S[0], -HZ); wallSeg(GATE_S[1], -HZ, HX, -HZ);
+      // 南門：門柱與門額
+      for (const gx of GATE_S) { K.style([.5, .5, .45], M.STONE, .03); K.box(gx, -.2, -HZ, .7, 2.9, .7); K.style([.18, .23, .24], M.TILE, .03); K.box(gx, 2.7, -HZ, .95, .2, .95); }
+      K.style([.32, .2, .13], M.WOOD, .03); K.box((GATE_S[0] + GATE_S[1]) / 2, 2.55, -HZ, GATE_S[1] - GATE_S[0] + .4, .3, .34);
       // colliders: houses, canal banks, bridge rails
       for (const w of GEN.walls) K.colBox((w[0] + w[1]) / 2, (w[2] + w[3]) / 2, (w[1] - w[0]) / 2, (w[3] - w[2]) / 2, 0, -1, 5);
       for (const s of [-1, 1]) for (const zs of [-1, 1]) K.colBox(s * 4.22, zs * (1.4 + (HZ - 1.4) / 2), .12, (HZ - 1.4) / 2, 0, -1, 2.2);

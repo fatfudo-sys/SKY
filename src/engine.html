@@ -6497,6 +6497,7 @@ function eyeH(){const P=S.player;return S.horse&&!P.onRaft?2.6:P.fly?1.0:1.45}
 // ===================== Locomotion: walk/run, jump, dodge, flight =====================
 const GRAV=22,JUMP_V=7.4,DODGE_T=.34;
 // [XX] hook 8: movement tunables (mutable; the defaults are the demo's hard-coded numbers)
+const XB={x0:-HALF,x1:HALF,z0:-HALF,z1:HALF};/*[XX 青州] movement bounds (the game widens them for the lower world, 99-qingming.js)*/
 const MOVE={walk:3.2,run:7,fly:11,flyRun:19,swim:2.2,swimRun:3.4,flyTop:380/*[XX route] was 220: the sect stands 110 m higher*/,flyUp:5.5,flyDown:-7,flySink:-1.1,edge:10,slope:1.6,step:.5,jumpK:1,djK:.92,flyHold:.4,dodgeCd:.6,dodgeV0:3,dodgeV1:11};
 // ground height including rock tops (only rocks whose top is at or below the feet + step height)
 function groundAt(x,z,curY){let h=Math.max(hAt(x,z),mdTopAt(x,z,curY));for(const rk of rockList()){const dx=x-rk.x,dz=z-rk.z,lim=rk.r*2.4;if(Math.abs(dx)>lim||Math.abs(dz)>lim)continue;
@@ -6582,7 +6583,7 @@ function update(dt){if(HIT.stop>0){HIT.stop-=dt;dt*=.06}const k=S.keys,P=S.playe
     if(swim){const fl=flowAt(P.x,P.z);tx+=fl[0]*.8;tz+=fl[1]*.8}
     const a=1-Math.exp(-dt*(P.fly?2.6:P.air?2.2:S.horse?2.4:9));P.vx=lerp(P.vx,tx,a);P.vz=lerp(P.vz,tz,a);
     if(P.dodge>0){const k2=Math.sqrt(P.dodge/DODGE_T);P.vx=P.ddir[0]*(MOVE.dodgeV0+MOVE.dodgeV1*k2);P.vz=P.ddir[1]*(MOVE.dodgeV0+MOVE.dodgeV1*k2)}
-    const nx=clamp(P.x+P.vx*dt,-HALF+MOVE.edge,HALF-MOVE.edge),nz=clamp(P.z+P.vz*dt,-HALF+MOVE.edge,HALF-MOVE.edge);
+    const nx=clamp(P.x+P.vx*dt,XB.x0+MOVE.edge,XB.x1-MOVE.edge),nz=clamp(P.z+P.vz*dt,XB.z0+MOVE.edge,XB.z1-MOVE.edge);
     if(S.horse&&waterH(nx,nz)-hAt(nx,nz)>1.35&&!P.air){P.vx*=.2;P.vz*=.2}else{const g0=hAt(P.x,P.z),ok=(x,z)=>(P.air||P.fly)?groundAt(x,z,P.y)<P.y+.35:((hAt(x,z)-g0)/(Math.hypot(x-P.x,z-P.z)+1e-4)<MOVE.slope||hAt(x,z)<waterH(x,z)+.3||xxPlat(x,z,P.y));
       if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z)){P.x=nx;P.vz*=.3}else if(ok(P.x,nz)){P.z=nz;P.vx*=.3}else{P.vx*=.3;P.vz*=.3}}
     rockCollide();mdCollide();bCollide();/*[XX] hook 11: XX.colliders*/xxCollide();
@@ -7625,7 +7626,7 @@ function mgPointerRay(cx,cy){if(!invVP)return null;const r=canvas.getBoundingCli
 const mgGY=(x,z)=>Math.max(hAt(x,z),waterH(x,z));
 // 落點：一律落在地面；超過射程（或指向天空）就沿水平方向取射程上的地面點
 function mgGroundAim(aim){const P=S.player;let dx=aim[0]-P.x,dz=aim[2]-P.z,d=Math.hypot(dx,dz);
-  if(!aim.ground||d>MG.RANGE){if(d<.1){dx=Math.sin(P.yaw);dz=Math.cos(P.yaw);d=1}const L=Math.min(d,MG.RANGE);dx=dx/d*L;dz=dz/d*L;const x=clamp(P.x+dx,-HALF+2,HALF-2),z=clamp(P.z+dz,-HALF+2,HALF-2);return[x,mgGY(x,z),z]}
+  if(!aim.ground||d>MG.RANGE){if(d<.1){dx=Math.sin(P.yaw);dz=Math.cos(P.yaw);d=1}const L=Math.min(d,MG.RANGE);dx=dx/d*L;dz=dz/d*L;const x=clamp(P.x+dx,XB.x0+2,XB.x1-2),z=clamp(P.z+dz,XB.z0+2,XB.z1-2);return[x,mgGY(x,z),z]}
   return[aim[0],mgGY(aim[0],aim[2]),aim[2]]}
 function mgHand(){const P=S.player,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);return[P.x+fx*.45+fz*.18,P.y+(P.fly?1.0:1.3),P.z+fz*.45-fx*.18]}
 function mgCast(aim){const P=S.player;if(typeof ED!=='undefined'&&ED.on)return;if(MG.cd>0)return;if(P.onRaft){toast('木筏上無法施法');return}
@@ -7689,7 +7690,7 @@ function mgTick(dt){MG.cd=Math.max(0,MG.cd-dt);MG.flash=Math.max(0,MG.flash-dt*2
       else if(mgHitTree(m.x,m.y,m.z))why='tree';
       else if(mgHitBld(m.x,m.y,m.z))why='bld';
       else{for(const rk of rockList()){const dx=rk.x-m.x,dz=rk.z-m.z;if(Math.abs(dx)>4||Math.abs(dz)>4)continue;const g=rockGeom(rk);if(Math.hypot(dx,dz)<g.R*.95&&m.y<g.top&&m.y>g.bot){why='rock';break}}}
-      if(!why&&(m.t>=m.life||Math.abs(m.x)>HALF-1||Math.abs(m.z)>HALF-1))why='ground'}
+      if(!why&&(m.t>=m.life||m.x<XB.x0+1||m.x>XB.x1-1||m.z<XB.z0+1||m.z>XB.z1-1))why='ground'}
     for(let k=0;k<3;k++){const b=k*.05;spawnPart(m.x-m.vx*b,m.y-m.vy*b,m.z-m.vz*b,(Math.random()-.5)*.4,(Math.random()-.5)*.4,(Math.random()-.5)*.4,k?elPC(0,[.55,.8,1]):elPC(1,[.95,.98,1]),k?.08:.2,1,k?.25:.06,5);parts[parts.length-1].g=0}
     if(why){mgExplode(m,why);MG.list.splice(i,1)}}
   mgUI()}

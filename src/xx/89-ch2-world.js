@@ -390,10 +390,15 @@ function drawInkMap() {
   const bg = g.createLinearGradient(0, 0, W, 0);
   bg.addColorStop(0, '#e9dfc7'); bg.addColorStop(0.76, '#efe7d6'); bg.addColorStop(1, '#c3d8e0');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // [青州] the real geography (the plain under the clouds, the 雲夢 mountain at the lower right) when 99-qingzhou paints it
+  let painted = false;
+  try { if (XX.qingzhou && XX.qingzhou.paintMap) painted = XX.qingzhou.paintMap(g, sx, sy, W, H) !== false; } catch (e) { XX.logErr('ch2World.paintMap', e); }
   // 靈脈主幹流向（西高東低）
+  if (!painted) {
   g.save(); g.strokeStyle = 'rgba(72,158,150,.28)'; g.lineWidth = 10; g.lineCap = 'round';
   g.beginPath(); g.moveTo(230 * sx, 320 * sy); g.quadraticCurveTo(460 * sx, 460 * sy, 620 * sx, 440 * sy); g.quadraticCurveTo(780 * sx, 600 * sy, 860 * sx, 740 * sy); g.stroke();
   g.strokeStyle = 'rgba(130,210,198,.4)'; g.lineWidth = 3; g.stroke(); g.restore();
+  }
   // 航線
   const seen = new Set();
   g.lineWidth = 1.6;

@@ -1234,11 +1234,17 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - API: `state`, `open(uid)`, `close`, `give`, `make(type, {tier, p, prefix, el, name})`, `sockets`, `embed(uid, i, coreId)`, `unembed`, `melt`, `debugDrop(tier, type)`, `debugSockets(uid, n)`.
 - 打孔道具: `yh_drill` 穿靈鑽 (socket 1/2/3 at 100/70/40 %, consumed on failure; 吳貨郎 300 文; 領主+ kills 4 %, bosses 30 %, world boss 100 %; first clear of every 10th tower floor) and `yh_drill2` 天工鑽 (always succeeds; world boss 25 %, tower floors 50/100/…). Used from the 妖核 panel (`XX.yaohe.drill(uid, id)` sets `spec.so`).
 
-## 青州實景（99-qingzhou.js）／青溪坊市（99-qz-market.js）
+## 青州大地圖（99-qingming.js）／青州實景（99-qingzhou.js）／青溪坊市（99-qz-market.js）
 
-- 青州大地圖每個節點都是雲海中的浮空島（`XX.qingzhou.regions`），位於主大陸外圈。`hAt` 被包裝成在島上回傳島面高度（`hAt.qingzhou`）。
-- 傳送：地圖上點擊前往會觸發 `ch2Node` 事件，接著 `arriveAt(nid)` 把玩家傳送到該島的傳送陣；選 `qz_yunmeng` 則回到雲夢宗飛舟台。從島邊墜落會被送回傳送陣。每座島的傳送陣可以重新打開大地圖。
-- 怪物：每座島有自己的 zone（`qz:true`），`randomPoint` 改成從島面挑選生成點。怪物類型 `qz_<id>` 由既有模型複製而來。
-- 章節目標 `OBJ[2..20]`：討伐 N 隻、對決 NPC（`startCustomDuel`）、對話。進度存在 `S2.flags.qz`；HUD 任務文字與導引目標由 `XX.ch2.quest` 包裝提供。第 10 回在內境達到第 5 重時自動完成。
-- 青溪散修坊市（市集）直接沿用江南煙雨水巷場景（運河、拱橋、民居、垂柳、烏篷船），比例 1.1，原點 (450,118,−350)。店家：客棧、醫館、雜貨（陣石／馴獸符／打孔鑽）、鐵匠鋪（鍛造）、茶館（傳聞）、當鋪、懸賞榜、土地廟、渡口（大地圖）。
-- 除錯：`XX.qingzhou.go(nid)`、`objective()`、`talkTo(pid)`、`duel(pid)`、`debugKills(n)`、`debugWinDuel()`。
+- **仙凡兩層**：雲海（`W.cloudSea.y` = −12）之上是雲夢仙山（仙界）；雲海之下是青州平原（凡間，以清明上河圖為藍本）。平原 1024 m 見方，中心 `XX.qingming.O` = (1200, −175, 300)，位於仙山東北方雲下。在仙山上看不到平原（被雲海遮住）；御劍越過雲海往下飛、或縱身躍下，就能落到平原。
+- **場景**（99-qingming.js，以上傳的 SKYLANDS_QingmingShanghe 場景生成）：場景東西鏡像（`世界 x = O.x − u`），汴河從仙山那一側（東緣山腳）流向中央的青州城（城牆、護城河、虹橋、街市、行人／驢／駱駝／轎／船約 1700 個）。四周山區是任務地圖預留地，各處山中平台由 `SPOTS_Q` 預先整平（`XX.qingming.addPad` 可再加）。
+  - 地形：2 m 高度網格，16×16 地塊，遠近兩級細節；鏡像後的三角形繞序相反，所以地形 shader 不用 `gl_FrontFacing`。
+  - 引擎掛鉤：`hAt`／`waterH` 在平原範圍內改回傳平原高度與水面（y = O.y）；`XB` 是玩家活動邊界（引擎原本固定 ±HALF，現在在平原時改用平原範圍）；`W.lowerAt(x,z)` 讓救援、怪物站立檢查略過雲海下的區域；只有鏡頭在雲下時才會繪製平原與把平原的樹加入 `trees`。
+  - 大氣：鏡頭遠在雲層之下時，雲海 shader 畫成頭頂的雲頂加一層薄霧，不再整片白；`XX_light` 依深度 k 壓暗陽光，並把 `L.xa` 霧層的底面移到平原上。
+  - API `XX.qingming`：`inPlain`、`inLower`、`local`／`world`、`h`／`hq`、`spot(id)`（世界座標）、`spots`、`waterAt`、`occupied`、`blocked`、`mapLayer()`（小地圖／大地圖用的俯瞰圖）、`go(id)`、`stats()`。
+- **據點**（99-qingzhou.js）：大地圖的 16 個節點加上新增的「青州城」都是平原上的實際地點（`XX.qingzhou.regions`，取自 `XX.qingming.spot`）。大地圖的節點位置依實際地理重新排列，並畫出平原俯瞰、雲霧層與右下的雲夢仙山（`paintMap`）。
+  - 傳送：地圖上點擊「前往」會觸發 `ch2Node`，接著 `arriveAt` 傳送到該地的傳送陣；選 `qz_yunmeng` 回到仙山飛舟台。站在哪個據點範圍內，就自動設為目前節點。
+  - 怪物：每個據點有自己的 zone，`randomPoint` 只在乾地、非建築、坡度不陡的地方生成；平原整體 zone `qz_plain` 不生怪。怪物類型 `qz_<id>` 由既有模型複製而來。
+  - 章節目標 `OBJ[2..20]`：討伐 N 隻、對決 NPC（`startCustomDuel`）、對話；NPC 站位依據點朝向轉換並找空地。
+- **青溪散修坊市**：沿用江南水巷場景（比例 1.1），放在仙山腳下汴河源頭的平台上（`SPOTS_Q.qz_market.pad`，平台中央挖出運河槽）。南牆在東岸開門，接往青州城的大路。坊市自己的地面以 `own: true` 的 region 覆蓋 `hAt`。
+- 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`objective()`、`talkTo(pid)`、`duel(pid)`、`debugKills(n)`、`debugWinDuel()`。

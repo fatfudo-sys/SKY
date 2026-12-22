@@ -1,10 +1,9 @@
-// 99-qingzhou.js — 青州實景：大地圖上的據點化為主峰外圍雲海中的浮島
-//   · 十四處據點各一座浮島（青溪散修坊市另見 99-qz-market.js），依生態有地形起伏、林木、礦晶、熔岩、靈湖、礁石、宗門山門；
-//     上中下游的浮島高度不同，彼此遙遙相望。
-//   · 大地圖「乘飛舟前往 / 傳送陣瞬移」即真正傳送到該島的傳送陣；返回雲夢仙山則落在南崖雲海飛舟台。
-//     島上傳送陣〔F〕再開大地圖。御劍飛離浮島、回到雲夢地界，所在據點會自動更新。
-//   · 島面高度經 hAt 回報，玩家與妖怪都站在島上；島外是雲海，墜落會被接回傳送陣。
-//   · 妖怪：第二章新妖怪（沿用既有模型、換名換屬性），境界按下游 / 中游 / 上游遞增；宗門島與傳送陣周圍是安全區。
+// 99-qingzhou.js — 青州實景：大地圖上的據點＝雲海之下青州平原（99-qingming.js）上的實際地點
+//   · 青州城（宋城＋虹橋街市）居中；鏡湖、巨木森林、黑風礦場、山洞在平原與山腳；平原四周的山區是任務地圖預留地，
+//     丹霞谷、紫雲主脈、劍廬洞府、血祭壇、萬獸谷、符籙峰、青嵐宗、試劍台各在山中平台上；青溪坊市（宗門外市集）在仙山腳下（99-qz-market.js）。
+//   · 大地圖「乘飛舟前往 / 傳送陣瞬移」即傳送到該地；返回雲夢仙山則落在雲海飛舟台。各地的傳送陣〔F〕再開大地圖。
+//     平原是連成一片的：步行、御劍、或從仙山縱身躍下雲海都能抵達；所在據點會自動更新。
+//   · 妖怪：第二章新妖怪（沿用既有模型、換名換屬性），境界按下游 / 中游 / 上游遞增；宗門、城池與傳送陣周圍是安全區。
 //   · 第二章各回在對應據點有實際目標（交談 / 討伐 / 對決），任務列會顯示進度與目標位置。
 //   API XX.qingzhou { regions, region(id), at(x,z), go(id), addRegion(reg), objective(), npcs() }
 (() => {
@@ -26,81 +25,44 @@
   function seeded(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 
   // ---------------------------------------------------------------------------------------------
-  // 1. regions: placement (probed clear of the backdrop peaks), biome, height
+  // 1. regions: places on the 青州 plain (99-qingming.js spots)
   // ---------------------------------------------------------------------------------------------
-  // y: 下游 ~118-135, 中游 ~150-180, 上游 ~200-230. R: island radius. amp: hills. pal: ground palette.
-  const SPEC = {
-    qz_market:        { x: 450,  z: -350, y: 118 },                                                   // 99-qz-market.js
-    qz_forest:        { x: 160,  z: -290, y: 126, R: 44, amp: 3.2, pal: 'forest', trees: 34, rocks: 8 },
-    qz_mine:          { x: 300,  z: -30,  y: 134, R: 42, amp: 4.0, pal: 'cavern', crystals: [.62, .5, 1], cave: 1, rocks: 16 },
-    qz_danxia:        { x: 270,  z: -450, y: 168, R: 44, amp: 5.0, pal: 'danxia', lava: 1, rocks: 14, peak: { a: 2.2, d: 26, h: 16, s: 11 } },
-    qz_lake:          { x: 160,  z: -450, y: 150, R: 46, amp: 1.6, pal: 'lake', pond: { a: .6, d: 22, r: 12 }, trees: 14, pavilion: 1 },
-    qz_grotto_bixia:  { x: -300, z: -450, y: 160, R: 42, amp: 3.0, pal: 'grotto', grotto: 1, trees: 12, rocks: 10 },
-    qz_beast_valley:  { x: -410, z: -450, y: 156, R: 46, amp: 3.6, pal: 'forest', trees: 26, rocks: 12, peak: { a: -1.2, d: 28, h: 9, s: 10 } },
-    qz_bone_cave:     { x: 400,  z: 450,  y: 176, R: 42, amp: 3.6, pal: 'bone', crystals: [.78, .32, 1], cave: 1, rocks: 14, bones: 1 },
-    qz_qinglan:       { x: 440,  z: 240,  y: 186, R: 44, amp: 1.8, pal: 'sect', sect: 1, trees: 14 },
-    qz_east_sea:      { x: 450,  z: 350,  y: 108, R: 44, amp: 1.0, pal: 'sea', reef: 1, wreck: 1, rocks: 6 },
-    qz_ziyun:         { x: -450, z: -90,  y: 228, R: 46, amp: 2.4, pal: 'ziyun', sect: 1, trees: 16, peak: { a: Math.PI, d: 26, h: 30, s: 12 } },
-    qz_grotto_sword:  { x: -430, z: -310, y: 214, R: 42, amp: 3.0, pal: 'grotto', grotto: 1, swords: 1, rocks: 10, trees: 6 },
-    qz_talisman_peak: { x: -450, z: 200,  y: 224, R: 46, amp: 2.0, pal: 'sect', sect: 1, trees: 18, peak: { a: Math.PI * .9, d: 28, h: 22, s: 11 } },
-    qz_blood_altar:   { x: -320, z: 450,  y: 204, R: 42, amp: 3.0, pal: 'blood', crystals: [1, .2, .25], altar: 1, rocks: 12, bones: 1 },
-    qz_arena_island:  { x: 100,  z: 310,  y: 200, R: 46, amp: .8, pal: 'sea', arena: 1, rocks: 6 }
-  };
-  const PAL = {
-    forest: { g: [.30, .44, .23], a: [.22, .35, .19], r: [.37, .35, .31] },
-    cavern: { g: [.40, .38, .35], a: [.31, .30, .29], r: [.27, .26, .27] },
-    danxia: { g: [.58, .34, .23], a: [.68, .42, .26], r: [.44, .24, .19] },
-    lake:   { g: [.36, .50, .31], a: [.28, .43, .27], r: [.40, .40, .37] },
-    grotto: { g: [.34, .41, .29], a: [.27, .34, .25], r: [.38, .38, .35] },
-    bone:   { g: [.38, .34, .36], a: [.29, .26, .30], r: [.25, .22, .26] },
-    sect:   { g: [.38, .47, .32], a: [.31, .41, .28], r: [.46, .46, .43] },
-    sea:    { g: [.76, .70, .52], a: [.66, .61, .45], r: [.40, .41, .40] },
-    ziyun:  { g: [.40, .46, .37], a: [.52, .50, .58], r: [.50, .49, .52] },
-    blood:  { g: [.36, .27, .27], a: [.28, .19, .20], r: [.24, .19, .20] }
-  };
+  const QM = XX.qingming;
+  if (!QM) { XX.logErr && XX.logErr('qingzhou', new Error('qingming missing — 青州實景 disabled')); return; }
   const TIERP = { downstream: [12, 16], midstream: [17, 23], upstream: [25, 32] };
   const PLV = { qz_east_sea: [20, 25], qz_blood_altar: [28, 34], qz_arena_island: [30, 36] };
-  const SAFE_ALL = { qz_market: 1, qz_qinglan: 1, qz_ziyun: 1, qz_talisman_peak: 1, qz_arena_island: 1 };
-
-  const REG = [];          // { id, x, z, y, rb (bounding radius), h(x,z) -> y | null, arrive: {x,z,yaw}, gate: {x,z} }
+  const SAFE_ALL = { qz_market: 1, qz_qinglan: 1, qz_ziyun: 1, qz_talisman_peak: 1, qz_arena_island: 1, qz_city: 1 };
+  const ELN = { qz_forest: 'wood', qz_mine: 'earth', qz_danxia: 'fire', qz_lake: 'water', qz_grotto_bixia: 'metal', qz_beast_valley: 'wood', qz_bone_cave: 'poison_yin',
+    qz_qinglan: 'wood', qz_east_sea: 'water', qz_ziyun: 'metal', qz_grotto_sword: 'metal', qz_talisman_peak: 'wood', qz_blood_altar: 'poison_yin', qz_arena_island: 'metal', qz_market: 'wood' };
+  const SPEC = {};         // id -> spot (world): kept for 99-qz-market.js
+  const REG = [];          // { id, x, z, y, rb, h(x,z) -> y | null, own (h overrides the plain), arrive: {x,z,yaw}, gate: {x,z} }
   const REGI = {};
   function addRegion(r) { if (!r || !r.id || REGI[r.id]) return null; REG.push(r); REGI[r.id] = r; return r; }
-  function islandFns(id, sp) {
-    const r = seeded('qz-' + id), ph = []; for (let i = 0; i < 8; i++) ph.push(r() * TAU);
-    const R = sp.R || 44;
-    const edge = a => R * (.87 + .07 * Math.sin(3 * a + ph[0]) + .04 * Math.sin(5 * a + ph[1]) + .02 * Math.sin(9 * a + ph[2]));
-    const hill = (x, z) => .5 * Math.sin(x * .085 + ph[3]) * Math.cos(z * .075 + ph[4]) + .3 * Math.sin((x + z) * .16 + ph[5]) + .2 * Math.sin(x * .21 - z * .18 + ph[6]);
-    const pk = sp.peak ? { x: Math.cos(sp.peak.a) * sp.peak.d, z: Math.sin(sp.peak.a) * sp.peak.d } : null;
-    const pd = sp.pond ? { x: Math.cos(sp.pond.a) * sp.pond.d, z: Math.sin(sp.pond.a) * sp.pond.d, r: sp.pond.r } : null;
-    // local height (dx, dz from the centre); null outside the rim
-    function hl(dx, dz) {
-      const d = hyp(dx, dz), e = edge(Math.atan2(dz, dx)); if (d > e) return null;
-      let y = sp.y;
-      const fl = sm(clamp((d - 10) / 12, 0, 1));
-      y += (sp.amp || 2) * (hill(dx, dz) * .5 + .5) * fl;
-      if (pk) { const q = (dx - pk.x) * (dx - pk.x) + (dz - pk.z) * (dz - pk.z); y += sp.peak.h * Math.exp(-q / (sp.peak.s * sp.peak.s)) * fl; }
-      if (pd) { const q = hyp(dx - pd.x, dz - pd.z) / pd.r; if (q < 1.25) y -= 1.6 * sm(clamp(1.25 - q, 0, 1)); }
-      y -= 1.3 * sm(clamp((d / e - .9) / .1, 0, 1));
-      return y;
+  // forward (yaw) frame: a = [right, forward] metres
+  const fwd = (s, a) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return { x: s.x + a[1] * n - a[0] * c, z: s.z + a[1] * c + a[0] * n }; };
+  // nearest standable point: on dry plain ground, not in a house / wall, not too steep
+  function freeNear(x, z, rMax) {
+    for (let k = 0; k < 90; k++) {
+      const a = k * 2.39996, d = k === 0 ? 0 : 1.2 * Math.sqrt(k) * ((rMax || 12) / 11), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      const y = hAt(px, pz); if (QM.waterAt(px, pz) || QM.blocked(px, pz, y, .6)) continue;
+      const e = .9, sl = hyp(hAt(px + e, pz) - hAt(px - e, pz), hAt(px, pz + e) - hAt(px, pz - e)) / (2 * e); if (sl > .55) continue;
+      return { x: px, z: pz, y };
     }
-    return { edge, hill, hl, pk, pd, R, ph };
+    return { x, z, y: hAt(x, z) };
   }
-  const ISL = {};
-  for (const id in SPEC) {
-    if (id === 'qz_market' || !NODES[id]) continue;
-    const sp = SPEC[id], F = islandFns(id, sp); ISL[id] = F;
-    addRegion({ id, x: sp.x, z: sp.z, y: sp.y, rb: F.R * 1.0 + 2, sp, F,
-      h: (x, z) => F.hl(x - sp.x, z - sp.z),
-      arrive: { x: sp.x, z: sp.z - 3.5, yaw: 0 }, gate: { x: sp.x, z: sp.z } });
+  for (const id in QM.spots) {
+    const s = QM.spot(id); if (!s) continue; SPEC[id] = s;
+    if (id === 'qz_market' || (!NODES[id] && id !== 'qz_city')) continue;
+    const a = freeNear(s.x, s.z, 10), g = fwd(Object.assign({}, s, { x: a.x, z: a.z }), [0, -3.5]);
+    addRegion({ id, x: s.x, z: s.z, y: s.y, rb: s.r, spot: s, h: (x, z) => hAt(x, z),
+      arrive: { x: a.x, z: a.z, yaw: s.yaw }, gate: { x: g.x, z: g.z } });
   }
-
-  // hAt: islands report their own ground; the mainland and the void are untouched
+  // regions that carry their own ground (the market) answer before the plain does
   if (typeof hAt === 'function' && !hAt.qingzhou) {
     const h0 = hAt;
     const hQ = function (x, z) {
-      if (x * x + z * z < 62500) return h0(x, z);       // mainland (every island lies past r 250)
       for (let i = 0; i < REG.length; i++) {
-        const r = REG[i], dx = x - r.x, dz = z - r.z;
+        const r = REG[i]; if (!r.own) continue; const dx = x - r.x, dz = z - r.z;
         if (dx * dx + dz * dz < r.rb * r.rb) { const y = r.h(x, z); if (y != null) return y; }
       }
       return h0(x, z);
@@ -108,7 +70,40 @@
     hQ.qingzhou = true;
     hAt = hQ;   // eslint-disable-line no-global-assign
   }
-  function at(x, z, m) { for (const r of REG) if (hyp(x - r.x, z - r.z) < r.rb + (m || 0)) return r; return null; }
+  function at(x, z, m) { let best = null, bd = 1e9; for (const r of REG) { const d = hyp(x - r.x, z - r.z) - r.rb - (m || 0); if (d < 0 && d < bd) { bd = d; best = r; } } return best; }
+
+  // ---- 大地圖：節點座標改依實際地理（平原在左上、雲夢仙山在右下），並畫出平原俯瞰、雲霧層與仙山 --------------------
+  if (!NODES.qz_city) NODES.qz_city = { id: 'qz_city', name: '青州城', x: 300, y: 300, biome: 'market', tier: 'downstream', aura: 1.0, owner: null, tp: 1, tpl: null,
+    res: [], drops: [], nb: ['qz_market', 'qz_lake', 'qz_arena_island', 'qz_east_sea', 'qz_grotto_sword'] };
+  const R0 = QM.rect, MK = .66;
+  const mp = (x, z) => ({ x: x >= R0.x0 ? 40 + (R0.x1 - x) * MK : 40 + (R0.x1 - R0.x0) * MK + (R0.x0 - x) * .3, y: 70 + (R0.z1 - z) * MK });
+  for (const id in NODES) {
+    const sp = id === 'qz_yunmeng' ? { x: 0, z: 0 } : SPEC[id]; if (!sp) continue;
+    const m = mp(sp.x, sp.z); NODES[id].x = Math.round(m.x); NODES[id].y = Math.round(m.y);
+  }
+  if (NODES.qz_market && NODES.qz_market.nb.indexOf('qz_city') < 0) NODES.qz_market.nb.push('qz_city');
+  function paintMap(g, sx, sy, Wc, Hc) {
+    const L = QM.mapLayer && QM.mapLayer(); if (!L) return false;
+    const a = mp(R0.x1, R0.z1), b = mp(R0.x0, R0.z0), w = (b.x - a.x) * sx, h = (b.y - a.y) * sy;
+    g.save();
+    g.globalAlpha = .9; g.drawImage(L.cv, a.x * sx, a.y * sy, w, h);
+    g.globalAlpha = 1; g.fillStyle = 'rgba(236,226,200,.28)'; g.fillRect(a.x * sx, a.y * sy, w, h);
+    g.strokeStyle = 'rgba(60,48,32,.55)'; g.lineWidth = 2; g.strokeRect(a.x * sx, a.y * sy, w, h);
+    g.font = '12px "Noto Serif TC",serif'; g.fillStyle = 'rgba(60,48,32,.75)'; g.textAlign = 'center';
+    g.fillText('四方山區・任務秘境（預留）', (a.x + (b.x - a.x) / 2) * sx, (a.y - 8) * sy);
+    // 雲霧層：平原與仙山之間
+    const cx0 = b.x, m = mp(0, 0);
+    for (let k = 0; k < 26; k++) { const yy = (60 + k * 33) * sy, xx = (cx0 + 22 + 16 * Math.sin(k * 1.7)) * sx, r = (34 + 12 * Math.sin(k * 2.3)) * sx;
+      const gr = g.createRadialGradient(xx, yy, 0, xx, yy, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(xx, yy, r, 0, 7); g.fill(); }
+    g.save(); g.translate((cx0 + 30) * sx, (a.y + 40) * sy); g.rotate(Math.PI / 2); g.font = '700 13px "Noto Serif TC",serif'; g.fillStyle = 'rgba(90,110,120,.8)'; g.fillText('雲　霧　層', 0, 0); g.restore();
+    // 雲夢仙山
+    g.fillStyle = 'rgba(60,72,66,.82)'; g.beginPath(); g.moveTo((m.x - 70) * sx, (m.y + 120) * sy); g.lineTo((m.x - 20) * sx, (m.y - 70) * sy); g.lineTo(m.x * sx, (m.y - 40) * sy);
+    g.lineTo((m.x + 22) * sx, (m.y - 96) * sy); g.lineTo((m.x + 70) * sx, (m.y + 120) * sy); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(m.x * sx, (m.y + 46) * sy, 92 * sx, 16 * sy, 0, 0, 7); g.fill();
+    g.font = '11px "Noto Serif TC",serif'; g.fillStyle = 'rgba(40,40,40,.7)'; g.fillText('仙界・雲上', m.x * sx, (m.y - 104) * sy); g.fillText('凡間・雲下', (a.x + 70) * sx, (b.y + 16) * sy);
+    g.restore();
+    return true;
+  }
 
   // ---------------------------------------------------------------------------------------------
   // 2. 第二章新妖怪: existing models, new names / elements (NEW_ENEMIES in 90-ch2-story.js)
@@ -134,217 +129,15 @@
     qz_grotto_sword: [['ancient_sword', 3], ['bixia_guard', 1]],
     qz_blood_altar:  [['blood_cultist', 3], ['corpse_spider', 2], ['blood_golem', 1]]
   };
-  const ELN = { forest: 'wood', cavern: 'earth', danxia: 'fire', lake: 'water', grotto: 'metal', bone: 'poison_yin', sect: 'wood', sea: 'water', ziyun: 'metal', blood: 'poison_yin' };
   const ZW = (XX.world && XX.world.zones) || null;
   for (const r of REG.concat([{ id: 'qz_market', x: SPEC.qz_market.x, z: SPEC.qz_market.z, rb: 58 }])) {
     const n = NODES[r.id]; if (!n || !ZW) continue;
     const lv = PLV[r.id] || TIERP[n.tier] || [14, 18];
-    ZW.push({ id: r.id, name: n.name, kind: SAFE_ALL[r.id] ? 'scenic' : 'wild', x: r.x, z: r.z, r: r.rb, lv, element: ELN[(SPEC[r.id] || {}).pal] || 'wood', safe: !!SAFE_ALL[r.id], prio: 3, qz: true });
-    if (!SAFE_ALL[r.id]) ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: r.x, z: r.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true });
+    ZW.push({ id: r.id, name: n.name, kind: SAFE_ALL[r.id] ? 'scenic' : 'wild', x: r.x, z: r.z, r: r.rb, lv, element: ELN[r.id] || 'wood', safe: !!SAFE_ALL[r.id], prio: 3, qz: true });
+    if (!SAFE_ALL[r.id]) ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: r.arrive.x, z: r.arrive.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true });
     const mix = (MIX[r.id] || []).map(m => [T(m[0]), m[1]]).filter(m => m[0]);
     if (mix.length && ES.zonePop) ES.zonePop[r.id] = { cap: r.id === 'qz_blood_altar' || r.id === 'qz_bone_cave' ? 9 : 8, mix, tune: { leash: 26, giveUp: 30, respawn: 50, minSpawnDist: 14 } };
   }
-
-  // ---------------------------------------------------------------------------------------------
-  // 3. geometry: islands (top grid + rock skirt) and their biome props
-  // ---------------------------------------------------------------------------------------------
-  function ringQ(K, cx, y, cz, r0, r1, n) {
-    for (let k = 0; k < n; k++) {
-      const a0 = k / n * TAU, a1 = (k + 1) / n * TAU, s0 = Math.sin(a0), c0 = Math.cos(a0), s1 = Math.sin(a1), c1 = Math.cos(a1);
-      K.face([cx + s0 * r1, y, cz + c0 * r1], [cx + s1 * r1, y, cz + c1 * r1], [cx + s1 * r0, y, cz + c1 * r0], [cx + s0 * r0, y, cz + c0 * r0], 0, 0, 1, 1);
-    }
-  }
-  const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  function buildIsland(K, reg) {
-    const sp = reg.sp, F = reg.F, pal = PAL[sp.pal] || PAL.forest, M = K.M, cx = sp.x, cz = sp.z;
-    const NS = 56, NR = 10, rr = seeded('qzb-' + reg.id);
-    const top = [];   // [ring][seg] -> vertex index
-    const hgt = (x, z) => { const y = F.hl(x - cx, z - cz); return y == null ? sp.y - 1.3 : y; };
-    const nrm = (x, z) => { const e = .8, a = hgt(x + e, z) - hgt(x - e, z), b = hgt(x, z + e) - hgt(x, z - e); const l = hyp(a, 2 * e, b); return [-a / l, 2 * e / l, -b / l]; };
-    K.mat(M.PLAIN); K.emis(0);
-    const vtx = (x, z, t) => {
-      const y = hgt(x, z), n = nrm(x, z), d = hyp(x - cx, z - cz);
-      let c = mix3(pal.g, pal.a, clamp(F.hill(x - cx, z - cz) * .5 + .5 + (rr() - .5) * .25, 0, 1));
-      c = mix3(c, pal.r, clamp((1 - n[1]) * 3.2, 0, 1));
-      if (t > .93) c = mix3(c, pal.r, .5);
-      if (d < 7.5) c = mix3(c, [.56, .55, .51], sm(clamp((7.5 - d) / 1.5, 0, 1)));
-      if (F.pd && hyp(x - cx - F.pd.x, z - cz - F.pd.z) < F.pd.r * 1.12) c = mix3(c, [.42, .44, .36], .6);
-      K.col(c, .03);
-      return K.V(x, y, z, n[0], n[1], n[2], x * .5, z * .5);
-    };
-    const c0 = vtx(cx, cz, 0);
-    for (let j = 1; j <= NR; j++) {
-      const t = j / NR, row = [];
-      for (let k = 0; k < NS; k++) { const a = k / NS * TAU, e = F.edge(a) * Math.min(t, .998); row.push(vtx(cx + Math.cos(a) * e, cz + Math.sin(a) * e, t)); }
-      top.push(row);
-    }
-    for (let k = 0; k < NS; k++) { const k1 = (k + 1) % NS; K.TRI(c0, top[0][k], top[0][k1]); }
-    for (let j = 1; j < NR; j++) for (let k = 0; k < NS; k++) { const k1 = (k + 1) % NS; K.Q(top[j - 1][k], top[j][k], top[j][k1], top[j - 1][k1]); }
-    // rock skirt down to a jagged tip
-    const DEP = [0, 1.6, 5, 11, 19, 29, 40], SC = [1, .99, .92, .78, .57, .32, .06];
-    let prev = null;
-    for (let i = 0; i < DEP.length; i++) {
-      const row = [];
-      for (let k = 0; k < NS; k++) {
-        const a = k / NS * TAU, e = F.edge(a) * .998, j = i ? 1 + .09 * Math.sin(a * 7 + i * 1.7 + F.ph[1]) + .05 * Math.sin(a * 13 + i) : 1;
-        const x = cx + Math.cos(a) * e * SC[i] * j, z = cz + Math.sin(a) * e * SC[i] * j, y = (i ? sp.y - 1.3 : hgt(cx + Math.cos(a) * e, cz + Math.sin(a) * e)) - DEP[i] - (i ? (Math.sin(a * 5 + i) + 1) * 1.2 : 0);
-        K.col(mix3(pal.r, [.16, .16, .18], i / (DEP.length - 1) * .8), .06);
-        const nx = Math.cos(a), nz = Math.sin(a), ny = i < 2 ? 0 : -.55, l = hyp(nx, ny, nz);
-        row.push(K.V(x, y, z, nx / l, ny / l, nz / l, a * e * .3, y * .3));
-      }
-      if (prev) for (let k = 0; k < NS; k++) { const k1 = (k + 1) % NS; K.Q(prev[k], prev[k1], row[k1], row[k]); }
-      prev = row;
-    }
-    K.col([.16, .16, .18]); const tip = K.V(cx, sp.y - 48, cz, 0, -1, 0, 0, 0);
-    for (let k = 0; k < NS; k++) K.TRI(prev[k], tip, prev[(k + 1) % NS]);
-
-    // --- plaza: paved disc + 傳送陣 rune rings + four lamp posts
-    const py = hgt(cx, cz);
-    K.style(K.C.step, M.STONE, .02, 3); K.polyTop(K.ngon(24, 6.6, cx, cz), py + .03);
-    K.style(K.C.stoneDk, M.STONE, .02); K.band(K.ngon(24, 6.6, cx, cz), py - .3, py + .03, 0, 0);
-    K.style(K.C.rune, M.GLOW); K.emis(.75); ringQ(K, cx, py + .06, cz, 3.1, 3.45, 40); ringQ(K, cx, py + .06, cz, 1.1, 1.3, 24);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; K.sub(cx + Math.sin(a) * 2.2, py + .06, cz + Math.cos(a) * 2.2, a, () => K.face([-.08, 0, -.8], [.08, 0, -.8], [.08, 0, .8], [-.08, 0, .8], 0, 0, 1, 1)); }
-    K.emis(0);
-    for (let k = 0; k < 4; k++) {
-      const a = (k + .5) / 4 * TAU, x = cx + Math.sin(a) * 5.4, z = cz + Math.cos(a) * 5.4;
-      K.style(K.C.stoneDk, M.STONE, .03); K.box(x, py, z, .5, 1.5, .5); K.style(K.C.lampPaper, M.GLOW); K.emis(1); K.box(x, py + 1.5, z, .34, .34, .34); K.emis(0);
-      K.colCircle(x, z, .35, py - 1, py + 2);
-    }
-    K.light(cx, py + 2.2, cz, 12, [.72, .62, 1], .8, 'lantern', true);
-
-    const RP = (minD, maxD, tries, okFn) => { for (let i = 0; i < (tries || 30); i++) { const a = rr() * TAU, d = minD + rr() * (maxD - minD), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; const y = F.hl(x - cx, z - cz); if (y == null) continue; if (F.pd && hyp(x - cx - F.pd.x, z - cz - F.pd.z) < F.pd.r + 2.5) continue; if (okFn && !okFn(x, z)) continue; return [x, y, z]; } return null; };
-    const R = F.R;
-    // trees
-    for (let i = 0; i < (sp.trees || 0); i++) {
-      const p = RP(9, R * .86); if (!p) continue;
-      const s = .8 + rr() * .7, pine = sp.pal === 'ziyun' || sp.pal === 'sect' ? rr() < .7 : rr() < .35;
-      K.sub(p[0], p[1] - .1, p[2], rr() * TAU, () => {
-        K.style([.30, .21, .14], M.WOOD, .05); K.cyl(0, 0, 0, .28, .18, pine ? 3.4 : 2.6, 6);
-        if (pine) { K.style([.16, .30, .20], M.PLAIN, .08); for (let j = 0; j < 3; j++) K.lathe(0, 1.6 + j * 1.15, 0, [[1.9 - j * .45, 0], [0, 1.9 - j * .2]], 7); }
-        else { K.style(mix3(pal.g, [.20, .40, .18], .6), M.PLAIN, .1); K.lathe(0, 1.8, 0, [[0, 0], [1.5, .5], [2.0, 1.5], [1.5, 2.6], [0, 3.1]], 7); }
-      }, { scale: s });
-      K.colCircle(p[0], p[2], .35 * s, p[1] - 1, p[1] + 4);
-    }
-    // rocks
-    for (let i = 0; i < (sp.rocks || 0); i++) {
-      const p = RP(10, R * .9); if (!p) continue;
-      const s = .7 + rr() * 1.6;
-      K.sub(p[0], p[1] - .3, p[2], rr() * TAU, () => { K.style(pal.r, M.STONE, .08); K.lathe(0, 0, 0, [[1, 0], [1.15, .45], [.85, 1.05], [.35, 1.45], [0, 1.55]], 6); }, { scale: s, tx: (rr() - .5) * .3 });
-      K.colCircle(p[0], p[2], .95 * s, p[1] - 1, p[1] + 1.4 * s);
-    }
-    // crystals (礦洞 / 萬骨洞 / 血魔分壇)
-    if (sp.crystals) for (let i = 0; i < 12; i++) {
-      const p = RP(9, R * .85); if (!p) continue;
-      const s = .6 + rr() * .9;
-      for (let j = 0; j < 3; j++) K.sub(p[0] + (rr() - .5) * 1.2, p[1] - .2, p[2] + (rr() - .5) * 1.2, rr() * TAU, () => { K.style(sp.crystals, M.GLOW); K.emis(.55); K.lathe(0, 0, 0, [[.28, 0], [.22, 1.7], [0, 2.4]], 5); K.emis(0); }, { scale: s * (1 - j * .25), tx: (rr() - .5) * .6, tz: (rr() - .5) * .6 });
-      if (i % 4 === 0) K.light(p[0], p[1] + 1.5, p[2], 7, sp.crystals, .7, 'lantern');
-    }
-    // cave mouth: a rock arch over a dark recess
-    if (sp.cave) {
-      const a = Math.PI / 2, x = cx + Math.cos(a) * (R * .62), z = cz + Math.sin(a) * (R * .62), y = hgt(x, z), yaw = Math.atan2(cx - x, cz - z);
-      K.sub(x, y - .4, z, yaw, () => {
-        K.style(pal.r, M.STONE, .07);
-        K.lathe(0, 0, -2.5, [[7.5, 0], [7, 3.2], [5, 6.5], [2, 8.2], [0, 8.6]], 9);
-        K.style([.05, .05, .06], M.PLAIN); K.box(0, 0, 1.6, 4.2, 4.4, 2.6);
-        K.style(pal.r, M.STONE, .07); for (const sx of [-2.5, 2.5]) K.lathe(sx, 0, 3.6, [[1.1, 0], [1, 3.4], [.6, 5.2], [0, 5.6]], 6);
-      });
-      K.colCircle(x - Math.sin(yaw) * 2.5, z - Math.cos(yaw) * 2.5, 6.6, y - 1, y + 8);
-    }
-    // lava cracks (丹霞)
-    if (sp.lava) for (let i = 0; i < 10; i++) {
-      const p = RP(10, R * .85); if (!p) continue;
-      K.sub(p[0], p[1] + .04, p[2], rr() * TAU, () => { K.style([1, .42, .12], M.GLOW); K.emis(.9); for (let j = 0; j < 4; j++) K.face([-.12 + j * .3, 0, -1.4 + j * .5], [.12 + j * .3, 0, -1.4 + j * .5], [.18 + j * .3, 0, -.6 + j * .5], [-.06 + j * .3, 0, -.6 + j * .5], 0, 0, 1, 1); K.emis(0); });
-      if (i % 3 === 0) K.light(p[0], p[1] + 1, p[2], 6, [1, .45, .15], .8, 'lantern');
-    }
-    // pond (靈湖)
-    if (F.pd) {
-      const x = cx + F.pd.x, z = cz + F.pd.z, y = sp.y - .55;
-      K.style([.22, .46, .52], M.PLAIN); K.emis(.12); K.polyTop(K.ngon(28, F.pd.r * 1.08, x, z), y); K.emis(0);
-      K.style(K.C.stone, M.STONE, .05); K.band(K.ngon(28, F.pd.r * 1.12, x, z), y - .2, y + .25, 0, 0);
-      K.colCircle(x, z, F.pd.r * 1.05, y - 2, y + 2.5);
-      if (sp.pavilion) {
-        const a = Math.atan2(F.pd.z, F.pd.x) + .9, px = x + Math.cos(a) * (F.pd.r + 4.5), pz = z + Math.sin(a) * (F.pd.r + 4.5), py2 = hgt(px, pz);
-        K.sub(px, py2, pz, 0, () => {
-          K.style(K.C.stone, M.STONE); K.polyTop(K.ngon(6, 2.6), .25); K.band(K.ngon(6, 2.6), -.4, .25, 0, 0);
-          for (const q of K.ngon(6, 2.2)) { K.style(K.C.verm, M.WOOD); K.cyl(q[0], .25, q[1], .13, .12, 2.5, 6); }
-          K.style(K.C.tile, M.TILE, .03); K.lathe(0, 2.7, 0, [[3.2, 0], [2.2, .5], [.6, 1.4], [0, 1.9]], 6);
-        });
-      }
-    }
-    // grotto: a mossy mound with a stone door and steles
-    if (sp.grotto) {
-      const a = -Math.PI / 2, x = cx + Math.cos(a) * (R * .6), z = cz + Math.sin(a) * (R * .6), y = hgt(x, z), yaw = Math.atan2(cx - x, cz - z);
-      K.sub(x, y - .5, z, yaw, () => {
-        K.style(pal.r, M.STONE, .06); K.lathe(0, 0, -3, [[8, 0], [7.6, 2.8], [5.5, 5.8], [2.5, 7.4], [0, 7.8]], 10);
-        K.style([.30, .31, .30], M.STONE, .03); K.box(0, 0, 1.3, 3.6, 4.2, .6); K.style([.20, .21, .22], M.STONE); K.box(0, .2, 1.62, 2.4, 3.3, .08);
-        K.style(K.C.gold, M.GOLD); K.box(0, 1.8, 1.68, .3, .3, .05);
-        for (const sx of [-3.4, 3.4]) { K.style([.34, .35, .34], M.STONE, .04); K.box(sx, 0, 2.6, .9, 2.4, .3); }
-      });
-      K.colCircle(x - Math.sin(yaw) * 3, z - Math.cos(yaw) * 3, 6.8, y - 1, y + 7);
-    }
-    // swords (太古劍修洞府): broken blades in the ground
-    if (sp.swords) for (let i = 0; i < 16; i++) {
-      const p = RP(9, R * .8); if (!p) continue;
-      K.sub(p[0], p[1] - .2, p[2], rr() * TAU, () => { K.style([.70, .72, .76], M.GOLD, .04); K.box(0, 0, 0, .1, 1.5 + rr(), .03); K.box(0, .1, 0, .4, .07, .07); }, { tz: (rr() - .5) * .5, tx: (rr() - .5) * .4 });
-    }
-    // bones
-    if (sp.bones) for (let i = 0; i < 14; i++) {
-      const p = RP(9, R * .85); if (!p) continue;
-      K.sub(p[0], p[1] + .05, p[2], rr() * TAU, () => { K.style([.82, .78, .70], M.PLAIN, .05); K.cyl(0, .1, 0, .09, .07, 1.3, 5, {}); K.lathe(0, 1.3, 0, [[.0, 0], [.18, .08], [.2, .25], [0, .4]], 5); }, { tz: Math.PI / 2 * .95 });
-    }
-    // reef + wreck (東海)
-    if (sp.reef) for (let i = 0; i < 10; i++) {
-      const a = rr() * TAU, e = F.edge(a) * (.9 + rr() * .2), x = cx + Math.cos(a) * e, z = cz + Math.sin(a) * e;
-      K.sub(x, sp.y - 3, z, rr() * TAU, () => { K.style([.34, .40, .42], M.STONE, .08); K.lathe(0, 0, 0, [[1.6, 0], [1.4, 2.5], [.7, 4.2], [0, 5]], 6); }, { scale: .7 + rr() * .8 });
-    }
-    if (sp.wreck) {
-      const p = RP(16, R * .7); if (p) K.sub(p[0], p[1] - .5, p[2], rr() * TAU, () => {
-        K.style([.30, .20, .13], M.WOOD, .05);
-        const hull = [[0, 4.5], [1.6, 2.4], [1.9, -1], [1.3, -4], [-1.3, -4], [-1.9, -1], [-1.6, 2.4]];
-        K.band(hull, 0, 1.8, -.4, 0); K.band(hull, 1.8, 2.1, 0, 0);
-        K.style([.25, .17, .11], M.WOOD); K.cyl(0, 0, -.5, .16, .12, 5.5, 6);
-        K.style([.80, .74, .60], M.CLOTH); K.face([0, 2.6, -.4], [0, 2.4, 1.8], [0, 5, -.2], [0, 5.2, -.4], 0, 0, 1, 1);
-      }, { tz: .25 });
-      if (p) K.colCircle(p[0], p[2], 3.2, p[1] - 1, p[1] + 3);
-    }
-    // altar (血魔分壇)
-    if (sp.altar) {
-      const a = Math.PI / 2, x = cx + Math.cos(a) * 18, z = cz + Math.sin(a) * 18, y = hgt(x, z);
-      K.sub(x, y, z, 0, () => {
-        for (let i = 0; i < 3; i++) { K.style(i ? [.30, .16, .16] : [.22, .14, .14], M.STONE, .04); K.polyTop(K.ngon(8, 6 - i * 1.6), .5 + i * .5); K.band(K.ngon(8, 6 - i * 1.6), -.4 + i * .5, .5 + i * .5, 0, 0); }
-        K.style([1, .16, .2], M.GLOW); K.emis(.9); K.lathe(0, 1.5, 0, [[.6, 0], [.45, 4.5], [0, 5.5]], 6); K.emis(0);
-      });
-      K.light(x, y + 4, z, 14, [1, .2, .2], 1, 'lantern', true);
-      K.colCircle(x, z, 2.2, y - 1, y + 7);
-      for (let k = 0; k < 5; k++) { const b = k / 5 * TAU, bx = x + Math.sin(b) * 9, bz = z + Math.cos(b) * 9; K.banner(bx, hgt(bx, bz), bz, b + Math.PI, { col: [.45, .08, .1], h: 4.6, len: 2.8 }); }
-    }
-    // sect gate (宗門島 + 演武島), plaque from the owner's plaque name
-    if (sp.sect || sp.arena) {
-      const n = NODES[reg.id], s = n && n.owner && W2.SECTS[n.owner], gz = cz - 9.5, gy = hgt(cx, gz);
-      K.sub(cx, gy, gz, 0, () => {
-        K.style(K.C.stoneDk, M.STONE, .03); for (const sx of [-3, 3]) K.box(sx, -.2, 0, 1, .7, 1);
-        K.style(K.C.verm, M.WOOD, .03); for (const sx of [-3, 3]) K.cyl(sx, .5, 0, .32, .28, 5.2, 10);
-        K.style(K.C.beam, M.BEAM, .02); K.box(0, 5.1, 0, 7.8, .5, .5, { bot: 1 });
-        K.style(K.C.tile, M.TILE, .03); K.box(0, 5.6, 0, 8.8, .32, 1.5, { bot: 1 }); K.style(K.C.ridge, M.TILE); K.box(0, 5.92, 0, 8.2, .22, .3, { bot: 1 });
-        const txt = s ? s.plaque : (n ? n.name : '');
-        if (txt && K.plaqueTry(txt) >= 0) K.plaque(0, 4.45, .32, 2.3, .8, txt, 0, .08);
-      });
-      for (const sx of [-3, 3]) K.colCircle(cx + sx, gz, .55, gy - 1, gy + 6);
-      for (const sx of [-7, 7]) K.banner(cx + sx, hgt(cx + sx, gz), gz, 0, { col: sx < 0 ? K.C.lilac : [.30, .55, .70], h: 5.2, len: 3 });
-    }
-    if (sp.arena) {
-      const ay = py;
-      K.style(K.C.stone, M.STONE, .02, 3); K.polyTop(K.ngon(32, 15, cx, cz + 12), ay + .02);
-      K.style(K.C.gold, M.GOLD); ringQ(K, cx, ay + .05, cz + 12, 14.4, 14.8, 48);
-      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, x = cx + Math.sin(a) * 16, z = cz + 12 + Math.cos(a) * 16, y = hgt(x, z); K.style(K.C.verm, M.WOOD); K.cyl(x, y, z, .35, .3, 6, 8); K.style(K.C.lampPaper, M.GLOW); K.emis(1); K.box(x, y + 6, z, .5, .5, .5); K.emis(0); K.colCircle(x, z, .5, y - 1, y + 7); }
-    }
-  }
-  XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('qingzhou', function qzBuild(K) {
-    for (const r of REG) {
-      if (!r.sp || !r.F) continue;
-      try { K.beginChunk('qz:' + r.id, { far: 620, farLow: 420 }); buildIsland(K, r); K.endChunk(); } catch (e) { K.endChunk(); XX.logErr('qz.build:' + r.id, e); }
-    }
-  });
 
   // ---------------------------------------------------------------------------------------------
   // 4. travel: the map's 乘飛舟 / 傳送陣 now really moves the player
@@ -354,7 +147,7 @@
   function arriveAt(id) {
     const r = REGI[id];
     if (!r) {
-      if (id === 'qz_yunmeng' && hyp(P.x, P.z) > 250) { const b = W2.POS_BOAT || { x: 32, z: -32 }; tpFx(); XX.teleport(b.x, b.z - 3, Math.PI); tpFx(); }
+      if (id === 'qz_yunmeng' && (QM.inPlain(P.x, P.z) || hyp(P.x, P.z) > 250)) { const b = W2.POS_BOAT || { x: 32, z: -32 }; tpFx(); XX.teleport(b.x, b.z - 3, Math.PI); tpFx(); }
       return false;
     }
     const a = r.arrive; tpFx();
@@ -374,9 +167,9 @@
   }
 
   // ---------------------------------------------------------------------------------------------
-  // 5. people: 傳送陣 + chapter NPCs / rivals standing on their island
+  // 5. people: 傳送陣 + chapter NPCs / rivals standing at their place
   // ---------------------------------------------------------------------------------------------
-  // spot: offset from the island centre (or market-local helper); duel: single rival def; kill: foes to clear first
+  // spot: offset in the place's own frame (right, forward) (or market-local helper); duel: single rival def; kill: foes to clear first
   const OBJ = {
     2:  { node: 'qz_market', talk: 'bai' },
     3:  { node: 'qz_forest', kill: 6, talk: 'qinzhi' },
@@ -398,7 +191,7 @@
     19: { node: 'qz_arena_island', talk: 'zhishi' },
     20: { node: 'qz_arena_island', duel: ['lu'] }
   };
-  // who stands where (offset from the island centre; the market gives its own spots)
+  // who stands where (offset in the place's own frame; the market gives its own spots)
   const PEOPLE = {
     bai:       { node: 'qz_market', name: '白玉衡', title: '赤砂幫・青溪分舵主', look: 'man,young,indigo,silver,fan' },
     qinzhi:    { node: 'qz_forest', name: '秦芷', title: '翠微門・藥圃弟子', look: 'woman,young,teal,topknot,sword', at: [6, 10] },
@@ -420,9 +213,11 @@
   };
   function spotOf(pid) {
     const pe = PEOPLE[pid]; if (!pe) return null;
-    if (pe.spot) return pe.spot;                                     // set by the market module
+    if (pe.spot) return pe.spot;                                     // set by the market module (or cached)
     const r = REGI[pe.node]; if (!r || !pe.at) return null;
-    const x = r.x + pe.at[0], z = r.z + pe.at[1], y = r.h(x, z); return { x, z, y: y == null ? r.y : y, yaw: Math.atan2(r.x - x, r.z - z) };
+    const s = r.spot || r, p = fwd(s, pe.at), f = freeNear(p.x, p.z, 9);
+    pe.spot = { x: f.x, z: f.z, y: f.y, yaw: Math.atan2(r.x - f.x, r.z - f.z) };
+    return pe.spot;
   }
   const FIG = {};    // pid -> figure
   const INT = [];
@@ -576,10 +371,11 @@
       if (!r) return rp0.apply(this, arguments);
       rnd = rnd || Math.random;
       for (let k = 0; k < (tries || 30); k++) {
-        const a = rnd() * TAU, d = 11 + Math.sqrt(rnd()) * (r.rb - 15), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, y = r.h(x, z);
-        if (y == null || y < r.y - .8) continue;
-        const F = r.F; if (F && F.pd && hyp(x - r.x - F.pd.x, z - r.z - F.pd.z) < F.pd.r + 2) continue;
-        const e = .8, sl = hyp((r.h(x + e, z) || y) - (r.h(x - e, z) || y), (r.h(x, z + e) || y) - (r.h(x, z - e) || y)) / (2 * e); if (sl > .7) continue;
+        const a = rnd() * TAU, d = 8 + Math.sqrt(rnd()) * (r.rb - 8), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d;
+        if (!QM.inPlain(x, z) || QM.waterAt(x, z) || QM.occupied(x, z)) continue;
+        const y = hAt(x, z); if (Math.abs(y - r.y) > 28) continue;
+        if (hyp(x - r.arrive.x, z - r.arrive.z) < 11) continue;
+        const e = .8, sl = hyp(hAt(x + e, z) - hAt(x - e, z), hAt(x, z + e) - hAt(x, z - e)) / (2 * e); if (sl > .7) continue;
         return { x, y, z };
       }
       return null;
@@ -642,21 +438,17 @@
     if ((tT -= dt) > 0) return; tT = .5;
     try {
       initInter();
-      const rf = at(P.x, P.z, 45);
-      if (rf && !P.fly && !PL.dead && P.y < rf.y - 25) { const a = rf.arrive; XX.teleport(a.x, a.z, a.yaw); toast('雲海罡風將你托回傳送陣。'); }
-      const r = at(P.x, P.z, 12);
-      if (r) {
-        if (false) { const a = r.arrive; XX.teleport(a.x, a.z, a.yaw); toast('雲海罡風將你托回傳送陣。'); }
-        if (ST().curNode !== r.id && hyp(P.x - r.x, P.z - r.z) < r.rb) { SYNC = true; setNode(r.id); SYNC = false; }
-      } else if (hyp(P.x, P.z) < 260 && ST().curNode !== 'qz_yunmeng' && REGI[ST().curNode]) { setNode('qz_yunmeng'); }
-      const nr = at(P.x, P.z, 140);
+      const r = at(P.x, P.z, 0);
+      if (r && NODES[r.id]) { if (ST().curNode !== r.id) { SYNC = true; setNode(r.id); SYNC = false; } }
+      else if (!QM.inPlain(P.x, P.z) && hyp(P.x, P.z) < 520 && ST().curNode !== 'qz_yunmeng' && REGI[ST().curNode]) setNode('qz_yunmeng');
+      const nr = at(P.x, P.z, 110);
       if (nr !== near) { if (near) showPeople(near.id, false); near = nr; if (near) showPeople(near.id, true); }
       check10();
     } catch (e) { XX.logErr('qz.tick', e); }
   }, 'qzTick');
 
   XX.qingzhou = {
-    regions: REG, spec: SPEC, people: PEOPLE, objectives: OBJ,
+    regions: REG, spec: SPEC, people: PEOPLE, objectives: OBJ, paintMap, mapXY: mp,
     region: id => REGI[id] || null, at, addRegion, arriveAt,
     go(id) { const r = REGI[id]; if (!r) return false; arriveAt(id); return true; },
     objective: () => { const o = obj(); return o ? Object.assign({ step: stepOf(), progress: Object.assign({}, Q()) }, o) : null; },

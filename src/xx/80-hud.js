@@ -1616,7 +1616,9 @@ function drawMini() {
   if (c.width !== px) { c.width = c.height = px; }
   const g = MAP.g || (MAP.g = c.getContext('2d')), R = TUNE.mapRange, s = px / (2 * R), h2 = px / 2;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, px, px);
-  if (MAP.layer) g.drawImage(MAP.layer, mX(P.x) - R * MAP.k, mY(P.z) - R * MAP.k, 2 * R * MAP.k, 2 * R * MAP.k, 0, 0, px, px);
+  const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] the lower world has its own layer
+  if (QL) g.drawImage(QL.cv, (QL.x1 - P.x - R) * QL.k, (QL.z1 - P.z - R) * QL.k, 2 * R * QL.k, 2 * R * QL.k, 0, 0, px, px);
+  else if (MAP.layer) g.drawImage(MAP.layer, mX(P.x) - R * MAP.k, mY(P.z) - R * MAP.k, 2 * R * MAP.k, 2 * R * MAP.k, 0, 0, px, px);
   const list = XX.enemies;
   if (list) for (let i = 0; i < list.length; i++) {
     const e = list[i]; if (!e || !e.alive || e.noMap) continue;
@@ -1659,10 +1661,12 @@ function drawBigMap() {
   const css = c.clientWidth || 480, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
   if (c.width !== px) c.width = c.height = px;
   // [XX town] centred a little south and widened so the 煙雨鎮 shelf (z −196…−378) fits with the whole mountain
-  const g = c.getContext('2d'), E = (XX.world && XX.world.town) ? 336 : 292, CZ = (XX.world && XX.world.town) ? -40 : 0, s = px / (2 * E), W = XX.world || {}, used = [];
-  const X = x => px / 2 - x * s, Y = z => px / 2 - (z - CZ) * s;
+  const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] whole plain while down there
+  const g = c.getContext('2d'), E = QL ? (QL.x1 - QL.x0) / 2 : (XX.world && XX.world.town) ? 336 : 292, CX = QL ? (QL.x0 + QL.x1) / 2 : 0, CZ = QL ? (QL.z0 + QL.z1) / 2 : (XX.world && XX.world.town) ? -40 : 0, s = px / (2 * E), W = XX.world || {}, used = [];
+  const X = x => px / 2 - (x - CX) * s, Y = z => px / 2 - (z - CZ) * s;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
-  if (MAP.layer) g.drawImage(MAP.layer, mX(E), mY(CZ + E), 2 * E * MAP.k, 2 * E * MAP.k, 0, 0, px, px);
+  if (QL) g.drawImage(QL.cv, 0, 0, QL.cv.width, QL.cv.height, 0, 0, px, px);
+  else if (MAP.layer) g.drawImage(MAP.layer, mX(E), mY(CZ + E), 2 * E * MAP.k, 2 * E * MAP.k, 0, 0, px, px);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const label = (t, x, y, f, col, sw, opt) => {
     g.font = f; const hw = g.measureText(t).width / 2 + 3 * dpr, hh = 8 * dpr;

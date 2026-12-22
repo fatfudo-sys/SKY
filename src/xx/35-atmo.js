@@ -260,9 +260,15 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
     col=min(col,vec3(1.04));
     float f=1.-exp(-t1*.0011);col=mix(col,mix(hz,uXAMist,.35),f);
     acc=vec4(col*a,a)*xaC.z;}}
+ }else if(top-uCam.y>th*2.){ // [青州] far under the layer (the lower world): a cloud ceiling overhead + a soft haze
+  vec3 hzc=mix(hz,uXAMist,.5);float A=1.-exp(-min(ts,4000.)*.0013);vec3 col=hzc;
+  if(rd.y>1e-3){float tc=(top-th-uCam.y)/rd.y;if(tc<ts){vec3 p=uCam+rd*tc;float n=xaF(p.xz*.0045+uWind.xy*xaD.z*.01)*.7+xaF(p.xz*.017)*.3;
+   vec3 cc=uXAMist*(uAmb*(.80+.34*n)+uSunC*(.10+.24*n));cc=mix(cc,hzc,1.-exp(-tc*.0008));
+   float ca=clamp(.78+.2*n,0.,.97);col=mix(col,cc,ca);A=max(A,ca);}}
+  acc=vec4(col*A,A)*xaC.z;
  }else{ // camera inside / under the layer: everything dissolves
   float a=1.-exp(-min(ts,4000.)*mix(.02,.09,clamp((top-uCam.y)/th,0.,1.)));acc=vec4(uXAMist*a,a)*xaC.z;}
- if(xaC.w>=2.){
+ if(xaC.w>=2.&&uCam.y>top-th*2.){
   // Keep the sea behind the valley layer when looking down from the summit.
   float limit=ts;
   if(rd.y<-.0001&&uCam.y>top)limit=min(limit,(top-uCam.y)/rd.y);

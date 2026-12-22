@@ -258,9 +258,13 @@ function canStand(t, x, z, fromH, stepLen) {
   const h = hAt(x, z);
   if (!(h > -1e3)) return false;
   const cy = W.cloudSea ? W.cloudSea.y : -12;
+  if (W.lowerAt && W.lowerAt(x, z)) {                                                     // [青州] the lower world under the clouds: its own water level
+    if (typeof waterH === 'function' && waterH(x, z) > h - .3 && !t.swim && !t.hover) return false;
+  } else {
   if (h < cy + 8 && !(h < .3 && h > -6 && W.isWater && W.isWater(x, z))) return false;    // abyss / under the clouds
   if (h < -.3 && !t.swim && !t.hover) return false;                                       // water
   if (h < -1.6 && !t.swim) return false;
+  }
   if (t.mundane) { if (!meadowAt(x, z, 1.5) || h < .8) return false; }                    // [realms] hares never leave their meadow (RC-5) nor step down its banks
   else if (W.isSafe && W.isSafe(x, z)) return false;                                      // sect grounds, stairs …
   const RF = W.route && W.route.face; if (RF && x >= RF.x0 - 2 && x <= RF.x1 + 2 && z >= RF.z0 - 6 && z <= RF.z1) return false;   // [XX route] monsters never set foot on the 千級天梯 face

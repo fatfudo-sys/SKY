@@ -562,7 +562,7 @@ void main(){xwMain();o.a*=smoothstep(xwFade.x,xwFade.y,vPos.y);}`;
       safe.t += dt;
       if (safe.t > .5) { safe.t = 0; if (W.inIsland(P.x, P.z) && Math.abs(P.y - hAt(P.x, P.z)) < 1.2) { safe.x = P.x; safe.z = P.z; safe.y = P.y; safe.ok = true; } }
     }
-    if (P.y < CY - T.rescueDepth && !P.fly) {
+    if (P.y < CY - T.rescueDepth && !P.fly && !(W.lowerAt && W.lowerAt(P.x, P.z))) {   // [青州] the lower world under the clouds is real ground
       fallT += dt;
       if (fallT > .6) {
         fallT = 0;
