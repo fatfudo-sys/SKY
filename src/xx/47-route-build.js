@@ -206,7 +206,8 @@ const COL = {
   timberLt: [.46, .33, .21], straw: [.64, .55, .34], canvas: [.80, .74, .62], red: [.62, .13, .09], earth: [.33, .26, .19], bark: [.27, .21, .16], moss: [.30, .40, .22],
   bone: [.84, .80, .70], rock: [.42, .43, .40], gold: [.84, .64, .26]
 };
-let K = null;   // arch kit while building
+let K = null;   // mesh kit while building (XX.townKit.kit, 44-townkit.js)
+const PT = XX.townKit ? XX.townKit.parts : null;
 function P3(sg, s, l, y) { return [sg.a.x + sg.dx * s + sg.px * l, y, sg.a.z + sg.dz * s + sg.pz * l]; }
 function buildTreads(sg) {
   const n = sg.n, run = sg.L / n, hw = SW / 2, M = K.M;
@@ -233,7 +234,7 @@ function buildWalls(piece) {
       const deep = side > 0 ? 7.5 : 1.3;
       K.style(COL.wall, M.STONE, .03, 0);
       K.sweep([P3(sg, 0, side * off, sg.a.y - deep), P3(sg, sg.L, side * off, sg.b.y - deep)], .5, deep + .2, { vert: 1, bot: 0 });
-      K.style(COL.coping, M.PLAIN, .02);
+      K.style(COL.coping, M.STONE, .04, 3);
       K.sweep([P3(sg, 0, side * off, sg.a.y + .2), P3(sg, sg.L, side * off, sg.b.y + .2)], .6, .1, { vert: 1, bot: 1 });
     }
   }
@@ -273,7 +274,7 @@ function railColliders(pl, step, h, duel) {
 }
 function railFar(pl) {   // far LOD: a plain rail bar + post stubs every ~4.4 m
   const M = K.M;
-  K.style(COL.rail, M.PLAIN, .02);
+  K.style(COL.rail, M.STONE, .04, 3);
   for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1]; K.sweep([[a[0], a[1] + .78, a[2]], [b[0], b[1] + .78, b[2]]], .16, .2, { vert: 1, bot: 1, noCap: 1 }); }
   for (const p of resample(pl, 4.4)) K.box(p[0], p[1] - .05, p[2], .2, 1.1, .2, { noTop: 0 });
 }
@@ -296,7 +297,7 @@ const LANTS = [];
 function buildLanternFull(L, pool) {
   const M = K.M, yb = L.y + .3;
   K.style(COL.wall, M.STONE, .03, 0); K.box(L.x, L.y - (L.side > 0 ? 6 : 1.2), L.z, .78, (L.side > 0 ? 6 : 1.2) + .3, .78, { ao0: .6 });
-  K.style(COL.coping, M.PLAIN, .02); K.box(L.x, yb - .1, L.z, .9, .1, .9);
+  K.style(COL.coping, M.STONE, .04, 3); K.box(L.x, yb - .1, L.z, .9, .1, .9);
   const n0 = XX.arch.lights.length;
   K.noPool(!pool);
   K.stoneLantern(L.x, yb, L.z, Math.atan2(L.sg.dx, L.sg.dz), 1.05);
@@ -307,7 +308,7 @@ function buildLanternFar(L) {
   const M = K.M, yb = L.y + .3;
   K.style(COL.wall, M.STONE, .03, 0); K.box(L.x, yb - 1.2, L.z, .7, 1.2 + .9, .7);
   K.style([1, .7, .4], M.GLOW); K.emis(1); K.box(L.x, yb + .9, L.z, .34, .34, .34); K.emis(0);
-  K.style(COL.wall, M.PLAIN); K.box(L.x, yb + 1.24, L.z, .62, .16, .62);
+  K.style(COL.wall, M.STONE, .04, 3); K.box(L.x, yb + 1.24, L.z, .62, .16, .62);
 }
 // landing paving (rect pads): large slabs + a darker kerb; walkable 2 cm above the terrain pad
 function paveRect(p, y, medal) {
@@ -331,10 +332,10 @@ function stele(x, y, z, yaw, text, o) {
   o = o || {}; const M = K.M, s = o.s || 1;
   K.sub(x, y, z, yaw, () => {
     K.style(COL.paveDk, M.STONE, .03, 3); K.box(0, -.5, 0, 1.5, .8, .9, { ao0: .7 });
-    K.style(COL.coping, M.PLAIN, .02); K.box(0, .3, 0, 1.3, .12, .76);
+    K.style(COL.coping, M.STONE, .04, 3); K.box(0, .3, 0, 1.3, .12, .76);
     K.style(o.col || [.62, .62, .59], M.STONE, .025, 3); K.box(0, .42, 0, .98, 2.25, .3);
     K.sweep([[-.49, 2.62, 0], [-.3, 2.82, 0], [0, 2.9, 0], [.3, 2.82, 0], [.49, 2.62, 0]], .3, .14, {});
-    K.style([.40, .41, .40], M.PLAIN, .02); K.box(0, .62, .151, .7, 1.95, .01);
+    K.style([.40, .41, .40], M.STONE, .02, 3); K.box(0, .62, .151, .7, 1.95, .01);
   }, { scale: s });
   const it = atlasItem(text, { v: true }), fx = Math.sin(yaw), fz = Math.cos(yaw);
   const h = Math.min(1.85, .44 * text.length) * s;
@@ -372,7 +373,6 @@ function buildCore(piece) {
 }
 function buildStairway() {
   const A = XX.arch, M = K.M;
-  const chunkNamed = name => { const c = A.chunks[A.chunks.length - 1]; return c && c.name === name ? c : null; };
   // core (treads, walls, landing paving, steles, barrier posts): two chunks for the whole stairway (always in range)
   const half = Math.ceil(PIECES.length / 2);
   for (let g = 0; g < 2; g++) {
@@ -386,20 +386,19 @@ function buildStairway() {
     const lines = railLines(piece);
     // detail: balustrades + lanterns
     const dName = 'tianti:d' + pi;
-    K.beginChunk(dName, { far: 160, farLow: 110 });
+    const det = K.beginChunk(dName, { far: 160, farLow: 110 });
     K.balustrade(lines.out, { h: .95, sp: 2.2, col: COL.rail, panel: COL.panel, sink: .1 });
     for (const pl of lines.inn) K.balustrade(pl, { h: .95, sp: 2.2, col: COL.rail, panel: COL.panel, sink: .1 });
     const myL = LANTS.filter(L => piece.indexOf(L.sg) >= 0);
     myL.forEach((L, k) => buildLanternFull(L, k % 2 === 0));
     K.endChunk();
-    const det = chunkNamed(dName);
     // far LOD
     const fName = 'tianti:f' + pi;
-    K.beginChunk(fName, { far: 3200 });
+    const far = K.beginChunk(fName, { far: 3200 });
     railFar(lines.out); for (const pl of lines.inn) railFar(pl);
     for (const L of myL) buildLanternFar(L);
     K.endChunk();
-    const far = chunkNamed(fName); if (far && det) far.farOf = det;
+    far.farOf = det;
     railColliders(lines.out, 4.4, 1.05); for (const pl of lines.inn) railColliders(pl, 8.8, 1.05);
   }
 }
@@ -443,9 +442,9 @@ function buildBalcony(b) {
     for (const sx of [-1, 0, 1]) for (let j = 0; j < 3; j++) K.box(sx * (b.w / 2 - .6), -1.3 - j * .55, -b.d / 2 + .6 + (2 - j) * .45, .42, .55, .9 + j * .9);   // stepped corbels
   });
   const pl = [Cw(-b.w / 2 + .15, .1, y), Cw(-b.w / 2 + .15, b.d - .15, y), Cw(b.w / 2 - .15, b.d - .15, y), Cw(b.w / 2 - .15, .1, y)];
-  K.style(COL.rail, M.PLAIN, .03);
+  K.style(COL.rail, M.STONE, .04, 3);
   for (const q of resample(pl, 1.5)) { K.box(q[0], y - .02, q[2], .16, .86, .16); K.box(q[0], y + .84, q[2], .22, .08, .22); }
-  for (const hh of [.8, .4]) { K.style(hh > .5 ? COL.coping : COL.rail, M.PLAIN, .02); for (let i = 0; i < pl.length - 1; i++) K.sweep([[pl[i][0], y + hh, pl[i][2]], [pl[i + 1][0], y + hh, pl[i + 1][2]]], hh > .5 ? .14 : .06, hh > .5 ? .09 : .06, { vert: 1, bot: 1 }); }
+  for (const hh of [.8, .4]) { K.style(hh > .5 ? COL.coping : COL.rail, M.STONE, .03, 3); for (let i = 0; i < pl.length - 1; i++) K.sweep([[pl[i][0], y + hh, pl[i][2]], [pl[i + 1][0], y + hh, pl[i + 1][2]]], hh > .5 ? .14 : .06, hh > .5 ? .09 : .06, { vert: 1, bot: 1 }); }
   const gx = b.x + b.nx * b.d / 2, gz = b.z + b.nz * b.d / 2;
   K.gBox(gx, gz, Math.abs(ux) * b.w / 2 + Math.abs(b.nx) * b.d / 2, Math.abs(uz) * b.w / 2 + Math.abs(b.nz) * b.d / 2, y + .02);
   if (b.text) markerFloor(atlasItem(b.text), gx, y + .03, gz, yaw + PI, .55 * b.text.length, .55, [.32, .30, .28], 50);
@@ -453,7 +452,6 @@ function buildBalcony(b) {
 }
 function buildPads() {
   const A = XX.arch, M = K.M;
-  const chunkNamed = name => { const c = A.chunks[A.chunks.length - 1]; return c && c.name === name ? c : null; };
   const open = (x, z) => distToLegs(x, z) < SW / 2 + .45 || inBalcMouth(x, z);
   let k = 0;
   K.beginChunk('tianti:pads', { far: 3200 });   // the four corner pads (core + rails + lanterns): one draw
@@ -469,7 +467,7 @@ function buildPads() {
     for (const run of runs) {
       K.style(COL.wall, M.STONE, .03, 0);
       for (let i = 0; i < run.length - 1; i++) K.sweep([[run[i][0], y - 6, run[i][2]], [run[i + 1][0], y - 6, run[i + 1][2]]], .5, 6.32, { vert: 1 });
-      K.style(COL.coping, M.PLAIN, .02);
+      K.style(COL.coping, M.STONE, .04, 3);
       for (let i = 0; i < run.length - 1; i++) K.sweep([[run[i][0], y + .22, run[i][2]], [run[i + 1][0], y + .22, run[i + 1][2]]], .6, .1, { vert: 1, bot: 1 });
     }
     const L = LANDBY[landId];
@@ -481,7 +479,7 @@ function buildPads() {
     }
     if (landId === 't2' || landId === 't3') {   // turning pads: a stone bench facing the view
       const bxp = p.x + (landId === 't2' ? -1 : 1) * (r.hl - 1.6) + (landId === 't3' ? -6 : 0), bz = p.z - r.hw + 1.4;
-      K.style(COL.coping, M.STONE, .03, 3); K.box(bxp, y, bz, 2.4, .42, .6); K.style(COL.wall, M.PLAIN); for (const sx of [-1, 1]) K.box(bxp + sx * 1.0, y, bz, .3, .4, .5);
+      K.style(COL.coping, M.STONE, .03, 3); K.box(bxp, y, bz, 2.4, .42, .6); K.style(COL.wall, M.STONE, .04, 3); for (const sx of [-1, 1]) K.box(bxp + sx * 1.0, y, bz, .3, .4, .5);
       K.gBox(bxp, bz, 1.2, .3, y + .44); K.colBox(bxp, bz, 1.2, .3, 0, y - 1, y + .3);
     }
     for (const run of runs) K.balustrade(run, { h: .95, sp: 2.2, col: COL.rail, panel: COL.panel, sink: .1 });
@@ -503,7 +501,7 @@ function buildPads() {
     K.beginChunk('tianti:fc', { far: 3200 });
     for (const run of runs) {
       K.style(COL.wall, M.STONE, .03, 0); for (let i = 0; i < run.length - 1; i++) K.sweep([[run[i][0], y - 8, run[i][2]], [run[i + 1][0], y - 8, run[i + 1][2]]], .5, 8.3, { vert: 1 });
-      K.style(COL.coping, M.PLAIN, .02); for (let i = 0; i < run.length - 1; i++) K.sweep([[run[i][0], y + .22, run[i][2]], [run[i + 1][0], y + .22, run[i + 1][2]]], .6, .1, { vert: 1, bot: 1 });
+      K.style(COL.coping, M.STONE, .04, 3); for (let i = 0; i < run.length - 1; i++) K.sweep([[run[i][0], y + .22, run[i][2]], [run[i + 1][0], y + .22, run[i + 1][2]]], .6, .1, { vert: 1, bot: 1 });
     }
     markerFloor(atlasItem('千級'), FC.x, y + .03, FC.z - 3.5, 0, 3.0, 1.5, [.30, .30, .29], 60);
     markerFloor(atlasItem('', { kind: 'cloud' }), FC.x, y + .025, FC.z + .5, 0, 4.2, 4.2, [.32, .33, .32], 60);
@@ -514,11 +512,11 @@ function buildPads() {
       for (let i = 0; i < ps.length; i++) {
         const p = ps[i], end = i === 0 || i === ps.length - 1, w = end ? .62 : .4, h = end ? 1.45 : 1.02;
         K.style(COL.wall, M.STONE, .03, 0); K.box(p[0], p[1] - .12, p[2], w, h + .12, w, { ao0: .7 });
-        K.style(COL.coping, M.PLAIN, .02); K.box(p[0], p[1] + h, p[2], w + .14, .12, w + .14); K.box(p[0], p[1] + h + .12, p[2], w * .55, end ? .3 : .14, w * .55);
+        K.style(COL.coping, M.STONE, .04, 3); K.box(p[0], p[1] + h, p[2], w + .14, .12, w + .14); K.box(p[0], p[1] + h + .12, p[2], w * .55, end ? .3 : .14, w * .55);
         if (i < ps.length - 1) {
           const q = ps[i + 1];
           K.style(COL.panel, M.STONE, .03, 1); K.sweep([[p[0], p[1] - .05, p[2]], [q[0], q[1] - .05, q[2]]], .2, .72, { vert: 1, bot: 1, noCap: 1 });
-          K.style(COL.coping, M.PLAIN, .02); K.sweep([[p[0], p[1] + .67, p[2]], [q[0], q[1] + .67, q[2]]], .3, .16, { vert: 1, bot: 1, noCap: 1 });
+          K.style(COL.coping, M.STONE, .04, 3); K.sweep([[p[0], p[1] + .67, p[2]], [q[0], q[1] + .67, q[2]]], .3, .16, { vert: 1, bot: 1, noCap: 1 });
         }
       }
     }
@@ -543,10 +541,12 @@ function logH(x, y, z, yaw, len, r, o) {   // horizontal log along local +Z (yaw
   const M = K.M; o = o || {};
   K.sub(x, y + r, z, yaw, () => {
     K.sub(0, 0, -len / 2, 0, () => {
-      K.style(o.col || COL.bark, M.WOOD, .06);
-      K.sub(0, 0, 0, 0, () => K.lathe(0, 0, 0, [[r * .95, 0], [r, len * .1], [r * .92, len * .55], [r * .82, len], [r * .5, len + .02], [0, len + .02]], 7), { tx: PI / 2 });
+      const f = n => { const w = hs(x * 3, len) * 9, c = t => [Math.sin(t * 3 + w) * r * .16, Math.cos(t * 2.3 + w) * r * .08, t * len], q = Math.max(5, Math.round(len * 1.6)); K.style(o.col || COL.bark, M.BARK, .05); K.sheet((u, v) => { const a = -u * TAU, e = c(v), k = r * (1 - v * .16) * (1 + .07 * Math.sin(a * 3 + w + v * 5) + .05 * Math.sin(a * 7 + v * 13)); return [e[0] + Math.sin(a) * k, e[1] + Math.cos(a) * k, e[2]]; }, n, q, TAU * r, len);
+        for (const e of [0, 1]) { const m = c(e), k = r * (1 - e * .16) * .99; K.style([.52, .40, .26], M.WOOD, .05, 1); const o0 = K.V(m[0], m[1], m[2], 0, 0, e ? 1 : -1, 0, 0), b0 = K.nv; for (let i = 0; i <= n; i++) { const a = i / n * TAU; K.V(m[0] + Math.sin(a) * k, m[1] + Math.cos(a) * k, m[2], 0, 0, e ? 1 : -1, Math.sin(a) * k, Math.cos(a) * k); } for (let i = 0; i < n; i++) K.TRI(o0, b0 + i, b0 + i + 1); }
+        if (n > 9 && len > 2.5) for (let i = 0; i < 3; i++) { const t = .2 + .3 * i, m = c(t), a = w + i * 2.2; K.style(o.col || COL.bark, M.BARK, .05); K.tube([[m[0] + Math.sin(a) * r * .7, m[1] + Math.cos(a) * r * .7, m[2]], [m[0] + Math.sin(a) * r * 1.5, m[1] + Math.cos(a) * r * 1.5, m[2] + r * .5]], r * .24, r * .16, 7); } };
+      K.coarse(() => f(8), 0, len / 2); K.fine(() => f(16), 0, len / 2);
     });
-    if (o.moss !== false) { K.style(COL.moss, M.PLAIN, .08); K.box(0, r * .55, 0, r * 1.1, r * .36, len * .7, { noTop: 0 }); }
+    if (o.moss !== false) { K.style(COL.moss, M.ROCK, .08, 255); PT.solo(() => K.sheet((u, v) => { const a = (u - .5) * 2.1 * (1 - .5 * Math.pow(Math.abs(v * 2 - 1), 3)), k = r * (.90 + .16 * Math.cos((u - .5) * PI) * (1 - Math.pow(Math.abs(v * 2 - 1), 4)) + .05 * Math.sin(v * 19 + u * 6)); return [Math.sin(a) * k, Math.cos(a) * k, (v - .5) * len * .78]; }, 8, 14, r * 2, len * .7, { flip: 1 })); }
   });
 }
 function plaqueQuad(x, y, z, yaw, w, h, text, st) {   // arch atlas plaque (styled cell); silently skipped when the atlas is full
@@ -576,25 +576,22 @@ function paifang(x, z, yaw, w, h, front, back, o) {
       K.colBox(sx * w / 2, 0, .5, .62, 0, -1, h);
     }
     K.style(cp, wood ? M.WOOD : M.STONE, .03, 3); K.box(0, h - .95, 0, w + 1.6, .42, .5, { bot: 1 }); K.box(0, h - 2.05, 0, w + .6, .32, .42, { bot: 1 });
-    if (!wood) { K.style([.42, .44, .43], M.PLAIN, .02); K.box(0, h - 1.73, 0, .5, .78, .38, { bot: 1 }); }
+    if (!wood) { K.style([.42, .44, .43], M.STONE, .02, 3); K.box(0, h - 1.73, 0, .5, .78, .38, { bot: 1 }); }
     K.hipRoof(0, 0, w / 2 + 1.3, .75, h - .5, .85, { up: .45, upLen: 1.1, swp: .25, tipLen: .35, hipW: .14, tile: wood ? [.30, .26, .22] : K.C.tileStone, ridge: wood ? [.22, .18, .15] : K.C.stoneDk });
     if (front) plaqueQuad(0, h - 1.36, .27, 0, Math.min(w - .4, .62 * front.length + .3), .62, front, o.st || PST.tianti);
     if (back) plaqueQuad(0, h - 1.36, -.27, PI, Math.min(w - .4, .62 * back.length + .3), .62, back, o.st || PST.tianti);
-    if (o.moss) { K.style(COL.moss, M.PLAIN, .1); K.box(0, h - .53, 0, w + 1.3, .05, .55); }
+    if (o.moss) { K.style(COL.moss, M.ROCK, .1, 255); K.box(0, h - .53, 0, w + 1.3, .05, .55); }
   });
 }
 function tent(x, z, yaw, w, l, h) {
   const M = K.M, y = H(x, z);
   K.sub(x, y, z, yaw, () => {
-    K.style(COL.canvas, M.CLOTH, .03, 0, 3);
-    const hw = w / 2, hl = l / 2;
-    K.face([-hw, 0, -hl], [-hw, 0, hl], [0, h, hl], [0, h, -hl], 0, 0, 1, 1);   // left slope
-    K.face([hw, 0, hl], [hw, 0, -hl], [0, h, -hl], [0, h, hl], 0, 0, 1, 1);     // right slope
-    K.face([-hw, 0, -hl], [0, h, -hl], [hw, 0, -hl], [hw, 0, -hl], 0, 0, 1, 1);  // back
-    K.style([.72, .66, .55], M.CLOTH, .03, 0, 3);
-    K.face([-hw, 0, hl], [-hw * .4, 0, hl + .6], [0, h, hl], [0, h, hl], 0, 0, 1, 1);   // door flaps folded open
-    K.face([hw * .4, 0, hl + .6], [hw, 0, hl], [0, h, hl], [0, h, hl], 0, 0, 1, 1);
-    K.style(COL.timber, M.WOOD, .04); K.box(0, 0, hl + .05, .08, h + .25, .08); K.box(0, 0, -hl - .05, .08, h + .25, .08);
+    const hw = w / 2, hl = l / 2, cv = [.62, .57, .46], fold = (u, v) => .035 * Math.sin(u * 17 + x) * v + .02 * Math.sin(u * 41) * v;
+    for (const s of [-1, 1]) { K.style(cv, M.CLOTH, .03, 0, 3); K.sheet((u, v) => { const sg = Math.sin(v * PI), pull = .05 * Math.abs(Math.sin(u * PI * 3)) * v; return [s * (.03 + hw * v * 1.02 - .10 * sg - fold(u, v)), h * (1 - v) - .05 * sg * h * .5 - .06 * Math.sin(u * PI) * (1 - v) + pull * .3, (u - .5) * l]; }, 24, 9, l, hyp(hw, h), s > 0 ? { flip: 1 } : null); }
+    K.sheet((u, v) => { const e = (u - .5) * 2 * (1 - v); return [e * hw * .98, v * h * .98, -hl - .02 + .05 * Math.sin(v * PI) + fold(u * 2, 1 - v)]; }, 14, 8, w, h);   // back
+    K.style([.55, .50, .40], M.CLOTH, .03, 0, 3); for (const s of [-1, 1]) K.sheet((u, v) => { const o = 1 - v; return [s * lerp(hw, hw * .42, u) * o + s * .02, v * h * .97, hl + (.55 * u + .06 * Math.sin(u * 9 + s)) * o + .02]; }, 8, 8, 1, h);   // door flaps tied open
+    for (const s of [-1, 1]) for (const e of [-.92, 0, .92]) { PT.rope([[s * hw * .98, .06, e * hl], [s * (hw + .42), -.02, e * hl * 1.12]], .008); K.style(COL.timberLt, M.WOOD, .08); K.tube([[s * (hw + .40), .10, e * hl * 1.12], [s * (hw + .47), -.2, e * hl * 1.13]], .02, .01, 5); }
+    K.style(COL.timber, M.WOOD, .04); for (const e of [hl + .05, -hl - .05]) K.tube([[0, -.1, e], [0, h + .25, e]], .042, .034, 8);
     K.sweep([[0, h, -hl - .1], [0, h, hl + .1]], .07, .07, {});
     K.style([.34, .30, .24], M.CLOTH, .05, 0, 3); K.face([-hw + .2, .02, -hl + .2], [hw - .2, .02, -hl + .2], [hw - .2, .02, hl - .2], [-hw + .2, .02, hl - .2]);   // bedroll mat
   });
@@ -604,9 +601,9 @@ function campfire(x, z, s, glowK) {
   const M = K.M, y = H(x, z); s = s || 1;
   K.sub(x, y, z, 0, () => {
     K.style(COL.rock, M.STONE, .08, 5);
-    for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = .62; K.sub(Math.sin(a) * r, 0, Math.cos(a) * r, a, () => K.box(0, -.06, 0, .3, .24, .22)); }
+    for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = .62; K.style(COL.rock, M.ROCK, .10, 0); K.rock(Math.sin(a) * r, -.03, Math.cos(a) * r, .32 + .08 * hs('cf', k), .24 + .06 * hs('cg', k), .26, k * 3.1 + x); }
     K.style([.16, .12, .09], M.WOOD, .05);
-    for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .3; K.sub(0, .12, 0, a, () => K.box(0, -.06, 0, .12, .12, 1.0), { tx: .35 }); }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .3; K.style([.15, .115, .09], M.BARK, .08); K.tube([[Math.sin(a) * .52, .04, Math.cos(a) * .52], [Math.sin(a) * -.12, .36, Math.cos(a) * -.12]], .062, .05, 8); }
     K.style([1, .62, .25], M.FLAME, 0, 140); K.lathe(0, .1, 0, [[.36, 0], [.26, .4], [.1, .8], [0, 1.1]], 7);
   }, { scale: s });
   K.light(x, y + .6 * s, z, 2.6 * s, [1, .55, .2], glowK || 1.1, 'fire', true);
@@ -614,7 +611,7 @@ function campfire(x, z, s, glowK) {
 }
 function seat(x, z, yaw, kind) {
   const M = K.M, y = H(x, z);
-  if (kind === 'stump') { K.style(COL.bark, M.WOOD, .06); K.lathe(x, y - .2, z, [[.32, 0], [.3, .62], [.27, .64], [0, .64]], 7); K.gCirc(x, z, .3, y + .44); K.colCircle(x, z, .3, y - 1, y + .2); }
+  if (kind === 'stump') { K.style(COL.bark, M.BARK, .06); K.lathe(x, y - .2, z, [[.38, 0], [.32, .2], [.295, .62], [.27, .64]], 10); K.style([.52, .40, .26], M.WOOD, .04, 1); K.lathe(x, y + .43, z, [[.275, 0], [0, .012]], 12, { raw: 1 }); K.gCirc(x, z, .3, y + .44); K.colCircle(x, z, .3, y - 1, y + .2); }
   else { logH(x, y, z, yaw, 1.8, .22, { moss: false }); K.gRamp(x, z, .25, .9, yaw, y + .44, y + .44, 0, 0); }
 }
 
@@ -643,7 +640,7 @@ function buildCamp() {
     K.sub(tx, y, tz, PI / 2, () => {
       K.style([.36, .17, .10], M.WOOD, .03); K.box(0, .72, 0, 1.7, .07, .72);
       K.style(COL.timber, M.WOOD, .04); for (const a of [[-.75, -.3], [.75, -.3], [.75, .3], [-.75, .3]]) K.box(a[0], 0, a[1], .07, .72, .07);
-      K.style([.86, .82, .70], M.PLAIN, .02); K.box(-.3, .79, 0, .5, .05, .36); K.style([.45, .16, .12], M.PLAIN); K.box(-.3, .78, 0, .52, .02, .38);   // 名冊
+      K.style([.86, .82, .70], M.PAPER, .02); K.box(-.3, .79, 0, .5, .05, .36); K.style([.45, .16, .12], M.CLOTH, 0, 0, 3); K.box(-.3, .78, 0, .52, .02, .38);   // 名冊
       K.style([.12, .12, .13], M.PLAIN); K.box(.35, .79, .05, .22, .04, .16);   // ink stone
       K.style(COL.timberLt, M.WOOD); K.sweep([[.35, .84, -.2], [.55, .84, -.12]], .02, .02, {});   // brush
     });
@@ -663,11 +660,10 @@ function buildCamp() {
   {
     const x = -79, z = -160.5, y = H(x, z);
     K.sub(x, y, z, 1.1, () => {
-      K.style(COL.timber, M.WOOD, .04); for (const sx of [-1, 1]) K.box(sx * .8, 0, 0, .08, 1.4, .08); K.box(0, 1.25, 0, 1.8, .06, .06); K.box(0, .5, 0, 1.8, .05, .05);
-      K.style([.55, .57, .6], M.PLAIN); for (let k = 0; k < 4; k++) K.sweep([[-.6 + k * .4, .45, .02], [-.6 + k * .4, 1.75, .02]], .03, .02, {});
+      PT.weaponRack(1.9, 1.7, .3, 6);
     });
     K.colBox(x, z, .95, .2, 1.1, y - 1, y + 1.6);
-    K.style([.50, .38, .24], M.CLOTH, .05, 0, 3); for (const p of [[-60.6, -158.8], [-61.2, -159.6]]) K.lathe(p[0], H(p[0], p[1]), p[1], [[.25, 0], [.32, .2], [.26, .45], [.1, .55], [0, .56]], 7);
+    K.style([.50, .38, .24], M.CLOTH, .05, 0, 3); for (const p of [[-60.6, -158.8], [-61.2, -159.6]]) PT.sack(p[0], H(p[0], p[1]) - .02, p[1], 1, p[0]);
   }
   K.endChunk();
 }
@@ -678,7 +674,7 @@ function buildTownGate() {
   const gx = -70.4, gz = -246.2, dir = Math.atan2(-72 - -58, -247 - -241), y = H(gx, gz);
   K.sub(gx, y, gz, dir, () => {
     for (const sx of [-1, 1]) {
-      K.style([.33, .22, .14], M.WOOD, .05); K.box(sx * 2.1, -.5, 0, .32, 4.3, .32);
+      K.style([.30, .22, .155], M.WOOD, .05); K.lathe(sx * 2.1, -.5, 0, [[.19, 0], [.17, 2], [.165, 4.3], [0, 4.3]], 10); K.style(COL.paveDk, M.STONE, .04, 3); K.lathe(sx * 2.1, -.3, 0, [[.34, 0], [.35, .4], [.26, .52], [0, .52]], 10); PT.bracket(sx * 2.1 - sx * .0, 3.62, .1, .5, .6, [.30, .20, .13]);
       K.style([.30, .20, .13], M.WOOD, .05);
       K.sub(sx * 1.95, 0, .15, sx * 1.35, () => { for (let k = 0; k < 7; k++) K.box(sx * (.13 + k * .26), .05, 0, .2, 2.45 + (k % 2) * .12, .06); K.box(sx * .92, .5, .04, 1.8, .12, .05); K.box(sx * .92, 1.9, .04, 1.8, .12, .05); });
     }
@@ -687,7 +683,7 @@ function buildTownGate() {
     plaqueQuad(0, 3.2, .2, 0, 1.4, .46, '西柵', PST.forest); plaqueQuad(0, 3.2, -.2, PI, 1.4, .46, '西柵', PST.forest);
     // palisade
     K.style([.36, .26, .17], M.WOOD, .06);
-    for (const sx of [-1, 1]) for (let k = 0; k < 14; k++) { const xx = sx * (2.5 + k * .34); K.box(xx, -.4, 0, .22, 2.5 + .25 * Math.sin(k * 1.7), .22); }
+    for (const sx of [-1, 1]) for (let k = 0; k < 14; k++) { const xx = sx * (2.5 + k * .34); const ht = 2.5 + .25 * Math.sin(k * 1.7) - .4, ln = .05 * (hs('pl', k * sx) - .5); K.style([.36, .28, .20], M.BARK, .10); K.lathe(xx + ln, -.4, 0, [[.17, 0], [.16, ht * .5], [.145, ht + .22], [.02, ht + .40], [0, ht + .40]], 8); }
     K.box(-4.8, 1.6, 0, 4.6, .1, .08); K.box(4.8, 1.6, 0, 4.6, .1, .08);
   });
   for (const sx of [-1, 1]) K.colCircle(gx + Math.cos(dir) * sx * 2.1, gz - Math.sin(dir) * sx * 2.1, .3, y - 1, y + 4);
@@ -720,7 +716,7 @@ function buildTownGate() {
       K.style([.36, .37, .36], M.STONE, .05, 5); K.box(0, -.45, 0, 1.9, .8, 1.0, { ao0: .7 });
       K.style([.30, .31, .31], M.STONE, .04, 5); K.box(0, .35, 0, 1.45, 2.35, .34);
       K.sweep([[-.72, 2.7, 0], [0, 2.95, 0], [.72, 2.7, 0]], .34, .14, {});
-      K.style([.22, .22, .24], M.PLAIN, .02); K.box(0, .55, .172, 1.12, 1.9, .01);
+      K.style([.22, .22, .24], M.STONE, .02, 3); K.box(0, .55, .172, 1.12, 1.9, .01);
       // carved sword glyphs: six thin blades fanned across the face
       K.style([.62, .62, .64], M.STONE, .02, 2);
       for (let k = 0; k < 6; k++) { const ox = -.45 + k * .18; K.sub(ox, 1.15 + (k % 2) * .18, .18, 0, () => { K.box(0, 0, 0, .035, .9, .02); K.box(0, -.32, 0, .16, .03, .02); }, { tz: (k - 2.5) * .06 }); }
@@ -752,13 +748,9 @@ function buildTownGate() {
   }
   K.endChunk();
 }
-function rockLump(x, y, z, sx, sy, sz, yaw, tilt) {   // a rough boulder from three jittered boxes
-  const M = K.M;
-  K.sub(x, y, z, yaw || 0, () => {
-    K.style(COL.rock, M.STONE, .07, 5);
-    K.box(0, -sy * .3, 0, sx, sy * 1.1, sz, { ao0: .6 });
-    K.sub(sx * .12, sy * .55, -sz * .1, .5, () => K.box(0, 0, 0, sx * .8, sy * .45, sz * .75), { tx: .1 });
-    K.sub(-sx * .2, sy * .2, sz * .15, -.4, () => K.box(0, 0, 0, sx * .6, sy * .5, sz * .7), { tz: .12 });
+function rockLump(x, y, z, sx, sy, sz, yaw, tilt, claw) {   // a weathered boulder with moss on its shoulders (footprint of the three old boxes)
+  K.sub(x, y - sy * .12, z, yaw || 0, () => { K.style(COL.rock, K.M.ROCK, .07, 170); const f = K.rock(0, -sy * .2, 0, sx * 1.30, sy * 1.48, sz * 1.26, sx * 7 + y);
+    if (claw) PT.solo(() => { K.style([.13, .11, .10], K.M.PLAIN, .05); for (let k = 0; k < 4; k++) { const u = (1 - (yaw || 0) / TAU + (k - 1.5) * .034 + 1) % 1; K.tube([0, .25, .5, .75, 1].map(t => f(u + .012 * Math.sin(t * 3), .74 - t * .30, 1)), .030, .012, 5); } });   // scores follow the stone
   }, { tz: tilt || 0 });
 }
 function buildForest() {
@@ -769,17 +761,17 @@ function buildForest() {
     let tx = -168, tz = -300, ts = 3.4;
     try { let bd = 12; for (const t of trees) { const d = hyp(t.x - tx, t.z - tz); if (d < bd && t.s > 2.4) { bd = d; tx = t.x; tz = t.z; ts = t.s; } } } catch (e) { /* engine trees not readable */ }
     const y = H(tx, tz), R = .42 * ts;
-    K.style(COL.straw, M.WOOD, .05); K.lathe(tx, y + 2.35, tz, [[R + .08, 0], [R + .13, .08], [R + .08, .16]], 14);
+    K.style(COL.straw, M.WEAVE, .05, 1); K.lathe(tx, y + 2.35, tz, [[R + .08, 0], [R + .13, .08], [R + .08, .16]], 14);
     for (let k = 0; k < 11; k++) {
       const a = k / 11 * TAU + .2, x0 = tx + Math.sin(a) * (R + .14), z0 = tz + Math.cos(a) * (R + .14), l = .9 + hs('rib', k) * .7;
       K.style(COL.red, M.CLOTH, .08, 0, 3);
       K.sub(x0, y + 2.38, z0, a, () => { const pv = []; K.face([-.07, -l, .01], [.07, -l, .01], [.07, 0, .01], [-.07, 0, .01], 0, 0, 1, 1); });
     }
-    K.style(COL.bark, M.WOOD, .06);
+    K.style(COL.bark, M.BARK, .06);
     for (let k = 0; k < 8; k++) {
       const a = k / 8 * TAU + hs('root', k) * .6, l = 3.2 + hs('rootl', k) * 2.6, pts = [];
       for (let i = 0; i <= 4; i++) { const t = i / 4, r = R * .8 + l * t, x = tx + Math.sin(a + t * .25) * r, z = tz + Math.cos(a + t * .25) * r; pts.push([x, H(x, z) - .25 + .55 * (1 - t), z]); }
-      K.sweep(pts, .55, .42, { taper: t => 1 - t * .8 });
+      K.tube(pts, .30, .06, 9);
     }
     // offering altar toward the clearing
     const ax = tx + (-168 - tx) * .0 + 0, az = tz + 4.6, ay = H(ax, az);
@@ -793,10 +785,10 @@ function buildForest() {
     K.sub(hx, y, hz, yaw, () => {
       K.style([.30, .21, .13], M.WOOD, .06);
       for (const p of [[-1.8, -1.3, 2.3], [1.8, -1.3, 2.3], [-1.8, 1.3, 1.6], [1.8, 1.3, 1.6]]) K.box(p[0], -.3, p[1] * -1, .16, p[2] + .3, .16);
-      K.style(COL.straw, M.TILE, .06); K.face([-2.2, 2.35, 1.6], [2.2, 2.35, 1.6], [2.2, 1.45, -1.75], [-2.2, 1.45, -1.75], 0, 0, 4.4, 3.6);
+      for (let q = 0; q < 6; q++) { K.style(COL.straw, M.WEAVE, .08, 1); K.sheet((u, v) => { const t = (q + v * 1.25) / 6; return [(u - .5) * (4.5 + .06 * Math.sin(q)), lerp(2.35, 1.45, t) + .10 * (1 - v) + .03 - .015 * Math.abs(Math.sin(u * 47 + q)) * v, lerp(1.6, -1.75, t)]; }, 20, 2, 4.4, .7, { flip: 1 }); }
       K.style([.26, .18, .12], M.WOOD, .07); for (let k = 0; k < 9; k++) K.box(-2 + k * .5, -.2, 1.35, .48, 2.4, .08);   // back planks
       K.style([.55, .42, .28], M.CLOTH, .1, 0, 3); K.face([-1.4, .9, 1.28], [-.5, .9, 1.28], [-.5, 2.0, 1.28], [-1.4, 2.0, 1.28]); K.style([.62, .58, .52], M.CLOTH, .1, 0, 3); K.face([.4, 1.0, 1.28], [1.3, 1.0, 1.28], [1.3, 1.9, 1.28], [.4, 1.9, 1.28]);
-      K.style(COL.bark, M.WOOD, .05); K.lathe(1.2, -.1, -.4, [[.34, 0], [.32, .55], [0, .55]], 7);
+      K.style(COL.bark, M.BARK, .05); K.lathe(1.2, -.1, -.4, [[.34, 0], [.32, .55], [0, .55]], 7);
       K.style([.45, .35, .25], M.WOOD, .05); for (let k = 0; k < 5; k++) K.box(-1.3 + k * .15, 0, .9, .12, .7, .12);
     });
     K.colBox(hx, hz, 2.2, 1.5, yaw, y - 1, y + 2.3);
@@ -808,9 +800,10 @@ function buildForest() {
     const P0 = (RT.forest && RT.forest.pond) || { x: -196, z: -305, r: 9 };
     const bx = -187.6, bz = -300.4, y = H(bx, bz), yaw = Math.atan2(-165 - bx, -280 - bz);   // faces the arriving path
     K.sub(bx, y, bz, yaw, () => {
-      K.style([.34, .36, .34], M.STONE, .05, 5); K.lathe(0, -.2, 0, [[1.25, 0], [1.3, .3], [1.05, .75], [.55, 1.0], [0, 1.05]], 10);
-      K.lathe(0, .25, 1.35, [[.0, -.2], [.28, -.1], [.3, .15], [.18, .35], [0, .4]], 8);
-      for (const p of [[-.9, .8], [.9, .8], [-.9, -.8], [.9, -.8]]) K.box(p[0], -.2, p[1], .34, .4, .44);
+      K.style([.34, .36, .34], M.STONE, .05, 5); PT.solo(() => { K.sheet((u, v) => { const a = u * TAU, p = v * PI / 2, hx = Math.abs(Math.sin(a * 4)) * .03 * Math.sin(p * 2) + .025 * Math.cos(p * 9); return [Math.sin(a) * Math.cos(p) * (1.12 + hx), .10 + Math.sin(p) * (.80 + hx), Math.cos(a) * Math.cos(p) * (1.32 + hx)]; }, 40, 12, 7, 1.6); K.lathe(0, -.2, 0, [[1.05, 0], [1.1, .2], [1.20, .28], [1.12, .36]], 22, { raw: 1 });
+        K.sheet((u, v) => { const a = u * TAU, q = v * v * (3 - 2 * v), r = (.24 - .05 * v + .09 * Math.sin(Math.max(0, v - .5) * 2 * PI)) * (v > .95 ? .4 : 1); return [Math.sin(a) * r, .30 + q * .42 + Math.cos(a) * r * .9, 1.05 + v * .85]; }, 14, 12, 1.5, 1.1, { flip: 1 }); for (const e of [-1, 1]) K.lathe(e * .17, .86, 1.72, [[.05, 0], [.055, .04], [0, .07]], 8); });
+      PT.ghost(() => { K.latheN(0, -.2, 0, [[1.25, 0], [1.3, .3], [1.05, .75], [.55, 1.0], [0, 1.05]], 10); K.latheN(0, .25, 1.35, [[.0, -.2], [.28, -.1], [.3, .15], [.18, .35], [0, .4]], 8); });
+      for (const p of [[-.9, .8], [.9, .8], [-.9, -.8], [.9, -.8]]) K.rock(p[0] * 1.05, -.12, p[1] * 1.1, .52, .46, .66, p[0] * 3 + p[1]);
       K.style([.50, .51, .49], M.STONE, .04, 3); K.box(0, .8, -.1, .8, 1.75, .24);
       K.sweep([[-.4, 2.55, -.1], [0, 2.7, -.1], [.4, 2.55, -.1]], .24, .1, {});
     });
@@ -820,11 +813,11 @@ function buildForest() {
     // (AD17) lily pads on the dark water and reed beds along the far bank
     for (let k = 0; k < 22; k++) {
       const a = hs('lily', k) * TAU, r = 2.5 + hs('lilr', k) * (P0.r - 4), x = P0.x + Math.cos(a) * r, z = P0.z + Math.sin(a) * r, s2 = .28 + hs('lils', k) * .3;
-      K.style(k % 5 ? [.20, .36, .16] : [.26, .40, .18], M.PLAIN, .05);
+      K.style(k % 5 ? [.17, .29, .12] : [.24, .34, .14], M.LEAF, .05);
       K.sub(x, .03, z, hs('lila', k) * TAU, () => K.lathe(0, 0, 0, [[s2, 0], [s2, .015], [0, .02]], 9));
-      if (k % 6 === 0) { K.style([.92, .86, .90], M.PLAIN, .03); K.lathe(x + .08, .04, z, [[.09, 0], [.12, .07], [0, .1]], 6); }
+      if (k % 6 === 0) { K.style([.88, .74, .80], M.LEAF, .03); K.lathe(x + .08, .04, z, [[.09, 0], [.12, .07], [0, .1]], 6); }
     }
-    K.style([.40, .46, .24], M.PLAIN, .08);
+    K.style([.36, .41, .20], M.LEAF, .10);
     for (let k = 0; k < 26; k++) {
       const a = -2.9 + hs('reed', k) * 3.4, rr = P0.r - .6 + hs('reedr', k) * 1.4, x0 = P0.x + Math.cos(a) * rr, z0 = P0.z + Math.sin(a) * rr;
       for (let j = 0; j < 7; j++) {
@@ -844,26 +837,24 @@ function buildForest() {
     // claw scores readable at 8 m, two braziers lit at dusk
     K.sub(ex, ey, ez, yaw, () => {
       for (const sx of [-1, 1]) {
-        rockLump(sx * 3.7, 0, .2, 2.5, 2.7, 2.7, sx * .35, sx * .05);
-        rockLump(sx * 3.35, 2.4, -.1, 2.1, 2.3, 2.4, -sx * .55, sx * .13);
-        rockLump(sx * 2.95, 4.4, .15, 1.9, 1.6, 2.2, sx * .85, sx * .22);
+        rockLump(sx * 3.7, 0, .2, 2.5, 2.7, 2.7, sx * .35, sx * .05, sx > 0);
+        rockLump(sx * 3.35, 2.4, -.1, 2.1, 2.3, 2.4, -sx * .55, sx * .13, true);
+        rockLump(sx * 2.95, 4.4, .15, 1.9, 1.6, 2.2, sx * .85, sx * .22, sx < 0);
       }
-      K.sub(-.3, 5.7, 0, .12, () => { K.style(COL.rock, M.STONE, .07, 5); K.box(0, -.5, 0, 8.6, 1.4, 2.7, { ao0: .55 }); K.box(1.3, .7, -.3, 4.4, 1.0, 2.1); }, { tz: .09 });
+      K.sub(-.3, 5.7, 0, .12, () => { K.style(COL.rock, M.ROCK, .07, 200); K.rock(0, -.75, 0, 9.4, 1.9, 3.2, 3.3); K.rock(1.5, .4, -.3, 5.0, 1.5, 2.5, 8.1); }, { tz: .09 });
       K.sub(.7, 6.9, .9, 0, () => {   // the tiger head looking east down the den path, nose dipped
-        K.style([.46, .44, .40], M.STONE, .07, 5);
-        K.box(0, 0, 0, 3.1, 2.1, 2.5, { ao0: .6 }); K.box(0, .25, 1.5, 1.9, 1.15, 1.5); K.box(0, -.55, 1.35, 1.7, .55, 1.3);
-        for (const sx of [-1, 1]) { K.sub(sx * 1.15, 1.95, -.25, sx * .3, () => K.box(0, 0, 0, .75, .85, .6), { tz: -sx * .25 }); K.box(sx * .72, 1.35, 1.0, .95, .35, .5); }
-        K.style([.10, .09, .08], M.PLAIN, .02); for (const sx of [-1, 1]) K.box(sx * .62, .95, 1.27, .42, .24, .06);
-        K.box(0, -.12, 2.26, 1.1, .16, .06);
-        K.style(COL.moss, M.PLAIN, .1); K.box(0, 2.08, -.2, 2.6, .12, 2.0);
+        K.style([.46, .44, .40], M.ROCK, .05, 150);
+        K.rock(0, 0, 0, 3.6, 2.5, 3.0, 2.2); K.rock(0, .10, 1.45, 2.2, 1.35, 2.0, 5.4); K.rock(0, -.65, 1.3, 1.8, .75, 1.7, 7.7);
+        for (const sx of [-1, 1]) { K.sub(sx * 1.15, 1.85, -.25, sx * .3, () => K.rock(0, 0, 0, .85, 1.15, .7, 4 + sx), { tz: -sx * .25 }); K.rock(sx * .74, 1.22, 1.0, 1.1, .5, .75, 9 + sx); }
+        K.style([.10, .09, .08], M.PLAIN, .02); for (const sx of [-1, 1]) PT.solo(() => K.rock(sx * .62, .98, 1.22, .50, .22, .42, 3 + sx));
+        K.style(COL.moss, M.ROCK, .1, 255); PT.solo(() => K.rock(0, 2.02, -.3, 2.4, .35, 1.9, 6.2));
       }, { tx: .22 });
-      K.style(COL.moss, M.PLAIN, .1); K.box(0, 6.55, -.4, 7.8, .12, 2.1);
+      K.style(COL.moss, M.ROCK, .1, 255); PT.solo(() => K.rock(-.2, 6.40, -.4, 7.4, .5, 2.3, 1.2));
       // braziers
       for (const sx of [-1, 1]) { K.style(COL.timber, M.WOOD, .04); K.box(sx * 5.6, 0, 2.4, .16, 1.6, .16); K.style([.24, .20, .16], M.GOLD, .03, 1); K.lathe(sx * 5.6, 1.55, 2.4, [[.12, 0], [.34, .22], [.36, .32], [0, .32]], 8); K.style([1, .62, .25], M.FLAME, 0, 140); K.lathe(sx * 5.6, 1.82, 2.4, [[.24, 0], [.14, .34], [0, .62]], 6); }
     });
     for (const sx of [-1, 1]) { const lx = ex + 2.4, lz = ez + Math.sin(yaw) * sx * 5.6; K.light(lx, ey + 2.3, lz, 3.2, [1, .55, .2], 1.0, 'fire', true); FIRES.push({ x: lx, y: ey + 2, z: lz }); }
     for (const sx of [-1, 1]) K.colBox(ex - Math.cos(yaw) * sx * 3.5, ez + Math.sin(yaw) * sx * 3.5, 1.3, 1.35, yaw, ey - 1, ey + 6);
-    for (const [dz, dy, sz] of [[3.6, 2.4, 1.9], [-3.2, 1.7, 1.7], [3.9, 4.1, 1.5], [-3.5, 3.6, 1.6]]) markerFace(atlasItem('', { kind: 'claw' }), ex + 1.45, ey + dy, ez + dz, PI / 2, sz, sz, [.13, .11, .10], 45);
     K.style(COL.bone, M.PLAIN, .06);
     for (let k = 0; k < 9; k++) {
       const a = hs('bone', k) * TAU, r = 3 + hs('boner', k) * 7, x = den.x + Math.sin(a) * r, z = den.z + Math.cos(a) * r, y = H(x, z);
@@ -892,13 +883,13 @@ function buildForest() {
         acc += l;
       }
       for (const side of posts) {
-        K.style([.32, .23, .15], M.WOOD, .06);
+        K.style([.30, .23, .165], M.BARK, .08);
         for (const p of side) K.lathe(p[0], p[1] - .4, p[2], [[.09, 0], [.08, 1.45], [.05, 1.55], [0, 1.58]], 6);
-        K.style([.60, .52, .34], M.WOOD, .05);
+        K.style([.52, .44, .30], M.WEAVE, .05, 1);
         for (let i = 0; i < side.length - 1; i++) {
           const a = side[i], b = side[i + 1]; if (hyp(b[0] - a[0], b[2] - a[2]) > 6) continue;
           const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .78, (a[2] + b[2]) / 2];
-          K.sweep([[a[0], a[1] + .95, a[2]], m, [b[0], b[1] + .95, b[2]]], .04, .04, {});
+          K.tube([[a[0], a[1] + .95, a[2]], [lerp(a[0], m[0], .5), lerp(a[1] + .95, m[1], .72), lerp(a[2], m[2], .5)], m, [lerp(b[0], m[0], .5), lerp(b[1] + .95, m[1], .72), lerp(b[2], m[2], .5)], [b[0], b[1] + .95, b[2]]], .022, .022, 6);
           XX.colliders.push({ x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, hw: .08, hd: hyp(b[0] - a[0], b[2] - a[2]) / 2, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), bot: Math.min(a[1], b[1]) - 1, top: Math.max(a[1], b[1]) + 1, route: 1 }); nColB++;
         }
       }
@@ -951,7 +942,7 @@ function buildPlaza() {
     const sx = STELE.x, sz = STELE.z, yaw = STELE.yaw === undefined ? PI : STELE.yaw, y = H(sx, sz);
     K.sub(sx, y, sz, yaw, () => {
       K.style([.50, .51, .49], M.STONE, .03, 3); K.box(0, -.4, 0, 2.2, .62, 1.3, { ao0: .7 });
-      K.style([.80, .80, .76], M.PLAIN, .02);
+      K.style([.80, .80, .76], M.STONE, .02, 3);
       for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; K.sub(Math.sin(a) * .78, .22, Math.cos(a) * .48, a, () => K.lathe(0, 0, 0, [[.0, 0], [.2, .08], [.16, .3], [0, .42]], 5), { tx: -.35 }); }   // lotus petals
       K.lathe(0, .2, 0, [[.9, 0], [.86, .3], [.62, .42], [0, .42]], 12);
       // (AD5) a carved spirit stele: weathered jade-grey stone body, raised frame, dark rune grooves (they glow only while
@@ -988,7 +979,7 @@ function buildPlaza() {
       const a0 = k / N * TAU, a1 = (k + 1) / N * TAU;
       K.face([cx + Math.sin(a0) * R, yb - .8, cz + Math.cos(a0) * R], [cx + Math.sin(a1) * R, yb - .8, cz + Math.cos(a1) * R], [cx + Math.sin(a1) * R, top - .16, cz + Math.cos(a1) * R], [cx + Math.sin(a0) * R, top - .16, cz + Math.cos(a0) * R], k * R * TAU / N, 0, (k + 1) * R * TAU / N, 1.0, .65, 1);
     }
-    K.style([.70, .69, .65], M.PLAIN, .02);
+    K.style([.70, .69, .65], M.STONE, .02, 3);
     for (let k = 0; k < N; k++) {
       const a0 = k / N * TAU, a1 = (k + 1) / N * TAU, Ro = R + .12;
       K.face([cx + Math.sin(a0) * Ro, top - .18, cz + Math.cos(a0) * Ro], [cx + Math.sin(a1) * Ro, top - .18, cz + Math.cos(a1) * Ro], [cx + Math.sin(a1) * Ro, top, cz + Math.cos(a1) * Ro], [cx + Math.sin(a0) * Ro, top, cz + Math.cos(a0) * Ro]);
@@ -1028,10 +1019,10 @@ function buildPlaza() {
       K.style([.40, .14, .09], M.WOOD, .03); K.box(0, .74, 0, 2.6, .08, .9);
       K.style([.28, .10, .07], M.WOOD, .03); for (const sx of [-1, 1]) K.box(sx * 1.15, 0, 0, .14, .74, .8);
       K.style(COL.gold, M.GOLD); K.box(0, .62, 0, 2.6, .04, .92);
-      K.style([.86, .82, .70], M.PLAIN, .02); K.box(-.6, .82, 0, .55, .06, .38); K.style([.45, .16, .12], M.PLAIN); K.box(-.6, .81, 0, .57, .02, .4);
+      K.style([.86, .82, .70], M.PAPER, .02); K.box(-.6, .82, 0, .55, .06, .38); K.style([.45, .16, .12], M.CLOTH, 0, 0, 3); K.box(-.6, .81, 0, .57, .02, .4);
       K.style([.32, .27, .18], M.GOLD, .02, 1); K.lathe(.55, .82, 0, [[.1, 0], [.14, .1], [.12, .2], [0, .2]], 8);
       K.style([1, .6, .3], M.GLOW, 0, 255); K.emis(.8); for (const dx of [-.04, 0, .04]) K.box(.55 + dx, 1.0, 0, .01, .24, .01); K.emis(0);
-      K.style([.86, .80, .62], M.PLAIN, .02); K.sub(.05, .86, .1, 0, () => K.lathe(0, 0, 0, [[.05, -.3], [.05, .3]], 6), { tz: PI / 2 });
+      K.style([.86, .80, .62], M.PAPER, .02); K.sub(.05, .86, .1, 0, () => K.lathe(0, 0, 0, [[.05, -.3], [.05, .3]], 6), { tz: PI / 2 });
     });
     K.colBox(tx, tz, 1.35, .5, 0, y - 1, y + .8);
     const wx = -20, wz = 4, wy = H(wx, wz);
@@ -1786,7 +1777,7 @@ underShadow.label = 'route:underShadow';
 // ====================================================================================================
 let BUILT = false;
 XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('route', function routeBuilder(K0) {
-  K = K0; const t0 = now(), A = XX.arch, nv0 = K.ni, nl0 = A.lights.length, nc0 = (XX.colliders || []).length;
+  K = XX.townKit.kit; const t0 = now(), A = XX.arch, nv0 = K.ni, nl0 = A.lights.length, nc0 = (XX.colliders || []).length;
   const step = (name, fn) => { try { fn(); } catch (e) { XX.logErr('route:build:' + name, e); } };
   step('stairway', buildStairway); step('pads', buildPads); step('risers', riserMarks);
   step('foot', buildFoot); step('camp', buildCamp); step('townGate', buildTownGate);
@@ -1795,8 +1786,7 @@ XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('route', function routeBuild
   BUILT = true;
   BLD.stats.tris = (K.ni - nv0) / 3; BLD.stats.lights = A.lights.length - nl0; BLD.stats.pools = A.lights.slice(nl0).filter(l => l.pool !== false).length;
   BLD.stats.colliders = (XX.colliders || []).length - nc0 + BAR_LIST.length; BLD.stats.railColliders = nColB; BLD.stats.buildMs = Math.round(now() - t0);
-  K = null;
-});
+});   // K stays: the level-of-detail closures run after the builders
 if (!XX.arch || !XX.arch.addBuilder) XX.logErr('route:build', new Error('XX.arch.addBuilder missing — static route geometry skipped'));
 
 const CROWD_SPEC = [];

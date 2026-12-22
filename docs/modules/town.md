@@ -358,6 +358,32 @@ each canal; no player can enter a building body; screenshots (1280×720, quality
 (dawn + dusk), 望鎮台 looking down, square → 牌坊 inside, 玉帶橋 crown looking north (reflections), tea quay, 中洲
 from 廊橋, harbour + cloud sea, night lanterns on the canal, aerial; `#dev` unchanged.
 
+### 2.9 The mesh kit (2026-12, second wave): `44-townkit.js`, `44-townshade.js`, `44-townparts.js`
+
+All static geometry of 煙雨鎮 (45) and of the route (47) is written through `XX.townKit.kit`, not through the arch kit any more. The kit has the
+arch kit's functions (`box`, `lathe`, `sweep`, `face`, `sub`, `hipRoof` …; colliders, ground, lights and blobs are passed on to it) and its own
+buffers, shader and level of detail. It must be used while the arch builders run, like the arch kit.
+
+- **`K.coarse(fn, x, z)` / `K.fine(fn, x, z)`** — the same thing twice: `coarse` is the plain shape (drawn far away, casts the shadow, goes into
+  `XX.solid`), `fine` the relief (tiles as geometry, mouldings, slabs, goods). Closures run later, so nothing inside them may register colliders,
+  ground or lights. Outside both, geometry is always drawn and solid. `parts.solo(fn)` = drawn, not solid; `parts.ghost(fn)` = solid, not drawn.
+- **Relief streams**: `fine` is kept as a list per 24 m bin and built around the camera while the game runs (`TK._step`: ≤ ¼ of the frame time,
+  nearest bin first, own buffers; dropped 70 m past the range). Range `XX.townKit.cfg.near` 54 m (high), `nearMed` 40 m (med), none at low.
+- **Materials** `K.M.*` map to matlib layers: PLASTER 14 (p1 wall seed: age, streaks, brick patches; p2 wall height × 20; v = metres above the foot;
+  the back face is a clean inside wall), TILE 1, CLAY 17, BRICK 18, STONE 2 (p1 block size, p2 1 = canal wall), PAVE 21 (p1 moss, p2 wear; puddles
+  by world noise), WOOD 4, LATTICE 3, ROCK 19, BARK 27, WEAVE 20, CLOTH 8, CERAMIC 23, PAPER 24, IRON 25, LEAF 22, WILLOW 15, PLAQUE 9 (own atlas,
+  48 cells, 36 used). `#define LITE` is the cheap variant without matlib (low tier, auto-quality ≥ 3 and the water reflection).
+- **UV rule**: masonry spanning several quads must share one seed and continuous uv (see `strip` in `buildBridge`), else the courses break.
+- `parts`: `limeFace`, `frontWall` (openings with reveals), `coping`, `zuotou`, `window`, `room`, `door`, `couplet`, `jar`, `basket`, `table`,
+  `laundry`, `slab`, `weaponRack` … — shared by town and route.
+- `streetPaving()` lays single slabs on `TD.streets` / `TD.pads` and small setts between them and the walls; purely visual (≤ 3 cm), the ground
+  function is unchanged. `boatFleet()` draws every boat of `TD.boats` as a chunk with a moving frame (`xf`); the boats' `XX.solid` body is `emitBoat`.
+- **Draw calls**: the far bins of one owner (`beginChunk`) lie side by side in the index buffer and `add` / `put` in 44-townshade join neighbours
+  into one call; at low, in reflections and in shadows the hidden bins between the first and the last visible one go along, so an owner is one call. Each boat kind has a
+  plain hull (`boatShape(kind, 1)`, chunk field `lo`) for low, shadows, reflections and beyond 45 m.
+- `gableRoof({ endsCap })`: pass `capZ` = half depth of the wall below, else the plaster triangle hangs in the air under deep eaves.
+- `XX.townKit.stats`: `tris` far mesh, `near` relief tris currently built, `drawn` / `drawnTris` last frame, `buildMs`.
+
 ---
 
 ## 3. People and gameplay
@@ -645,7 +671,7 @@ Measured with `tools/perf.mjs` (virtual 60 Hz, Lv0 auto-quality). Baseline numbe
 | item | budget |
 |-|-|
 | draws issued by town code, any view, med | **≤ 25** total = main ≤ 12 chunks + 2 folk (figures, boats) + ≤ 3 dojo dummies (only near the dojo) + 1 mist; reflection ≤ 6 shell chunks (+2 folk at high only) |
-| town static mesh | ≤ 180 k tris total (shell ≈ 70 k, detail ≈ 110 k), ≤ 240 k verts; ≤ 120 k tris drawn in any town view at med |
+| town static mesh (first version; since wave 2 see §2.9: + ≤ 0.8 M tris in a town view at high; low + 5 % tris, same draws) | ≤ 180 k tris total (shell ≈ 70 k, detail ≈ 110 k), ≤ 240 k verts; ≤ 120 k tris drawn in any town view at med |
 | NPC / boats | ≤ 31 figure instances × ≤ 800 tris, ≤ 2 boat instances; CPU ≤ 0.05 ms/frame |
 | lights | ≤ 90 town lights (halos instanced, no new draws); ≤ 40 with pools |
 | colliders / ground prims | ≤ 350 / ≤ 220 (ground fn with bbox early-out) |

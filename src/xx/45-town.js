@@ -82,14 +82,14 @@ const FERRY = { on: false, t: 0, dur: 3, from: null, to: null, cb: null, south: 
 if (!TD) { XX.logErr('town:layout', new Error('XX.world.town missing — town not built')); return; }
 
 // ====================================================================================================
-// 1. build helpers (kit = XX.arch.kit; all geometry lot-local: +Z = front / forward, +X = left, y relative to TY)
+// 1. build helpers (kit = XX.townKit.kit, 44-townkit.js; all geometry lot-local: +Z = front / forward, +X = left, y relative to TY)
 // ====================================================================================================
-const PMISS = [];
+const PMISS = [], PT = XX.townKit ? XX.townKit.parts : null;   // PT: joinery, masonry, goods (44-townparts.js)
 let K = null, M = null, SH = true, GPL = [], LIT = 0, POOLS = 0;
 const P = {
   plaster: [.88, .86, .81], plasterW: [.84, .83, .79], plasterG: [.70, .70, .68], granite: [.53, .53, .51], quay: [.50, .52, .52], coping: [.55, .56, .55], graniteLt: [.60, .60, .57], graniteDk: [.43, .44, .43],
-  tile: [.165, .175, .185], tileDk: [.12, .125, .13], timber: [.24, .16, .11], timberLt: [.40, .28, .18], timberRed: [.36, .17, .11], lacquer: [.075, .065, .06],
-  red: [.62, .12, .08], ochre: [.64, .44, .27], straw: [.66, .56, .34], bamboo: [.56, .60, .34], brick: [.38, .34, .31], paper: [.88, .82, .66],
+  tile: [.30, .315, .325], tileDk: [.17, .175, .18], clay: [.29, .30, .305], stoneP: [.56, .555, .53], timber: [.24, .16, .11], timberLt: [.40, .28, .18], timberRed: [.36, .17, .11], lacquer: [.075, .065, .06],
+  red: [.62, .12, .08], ochre: [.60, .47, .31], straw: [.66, .56, .34], bamboo: [.56, .60, .34], brick: [.38, .34, .31], paper: [.88, .82, .66],
   iron: [.20, .20, .21], bronze: [.36, .30, .20], jar: [.30, .20, .13], jarGlaze: [.18, .14, .11], cloth1: [.20, .28, .48], cloth2: [.72, .62, .40], cloth3: [.66, .22, .16],
   leaf: [.30, .45, .20], soil: [.30, .23, .16], willow: [.45, .55, .35], water: [.20, .30, .30]
 };
@@ -114,13 +114,7 @@ function lantern(x, y, z, s, pool) {   // red hanging lantern (detail pass), reg
   if (SH) return; K.noPool(!pool); K.hangLantern(x, y, z, s || .9); K.noPool(false); LIT++; if (pool) POOLS++;
 }
 function lampMesh(x, y, z, s) {   // red lantern mesh without a light (interiors): glows with the lamp level only
-  if (SH) return; s = s || 1;
-  sub(x, y, z, 0, () => {
-    st([.12, .1, .09], M.PLAIN); bx(0, -.3 * s, 0, .03, .3 * s, .03);
-    st([.75, .58, .25], M.GOLD, 0, 1); K.lathe(0, -.36 * s, 0, [[.1 * s, 0], [.12 * s, .06 * s], [.05 * s, .08 * s]], 6);
-    st([.86, .2, .1], M.GLOW, 0, 0); K.setEmis(255); K.lathe(0, -.82 * s, 0, [[.1 * s, 0], [.2 * s, .1 * s], [.23 * s, .23 * s], [.2 * s, .37 * s], [.1 * s, .46 * s]], 7); K.setEmis(0);
-    st([.75, .58, .25], M.GOLD, 0, 1); K.lathe(0, -.88 * s, 0, [[.05 * s, 0], [.11 * s, .06 * s]], 6);
-  });
+  if (!SH) K.lanternMesh(x, y, z, s || 1);
 }
 function bracketLantern(x, y, z, dir, s, pool) {   // timber arm out of a wall (dir: local +1 = +Z) + lantern
   if (SH) return; st(P.timber, M.WOOD); K.sweep([[x, y, z], [x, y + .12, z + dir * .32], [x, y + .05, z + dir * .55]], .06, .06, { bot: 1 });
@@ -131,7 +125,7 @@ function sign(x, y, z, w, h, text, sty, o) {
   if (SH) return; o = o || {};
   const id = K.plaqueTry(text, sty); if (id < 0) PMISS.push(text);
   sub(x, y, z, o.yaw || 0, () => {
-    if (!o.noFrame) { st(o.frame || P.timber, M.WOOD); bx(0, -h / 2 - .06, -.05, w + .12, h + .12, .08, { bot: 1 }); }
+    if (!o.noFrame) { st(o.frame || P.timber, M.WOOD, .03, 2); bx(0, -h / 2 - .06, -.05, w + .12, h + .12, .055, { bot: 1 }); K.fine(() => { st(o.frame || P.timber, M.WOOD, .03, 2); for (const s of [-1, 1]) { bx(0, s * (h / 2 + .025) - .035, .012, w + .14, .07, .05, { bot: 1 }); bx(s * (w / 2 + .025), -h / 2, .012, .07, h, .05); st(P.iron, M.IRON); bx(s * w * .36, h / 2 + .03, -.01, .03, .14, .012); st(o.frame || P.timber, M.WOOD, .03, 2); } }); }
     if (id < 0) { st(o.blank || P.lacquer, M.PLAIN); K.face([-w / 2, -h / 2, .01], [w / 2, -h / 2, .01], [w / 2, h / 2, .01], [-w / 2, h / 2, .01]); return; }
     K.style([1, 1, 1], M.PLAQUE, 0, id, sty && sty.v ? 1 : 0);
     K.face([-w / 2, -h / 2, .012], [w / 2, -h / 2, .012], [w / 2, h / 2, .012], [-w / 2, h / 2, .012], 0, 0, 1, 1);
@@ -147,143 +141,66 @@ function huangzi(x, y, z, side, glyph, bg, fg) {
   sub(x + side * .62, y - .95, z, PI / 2, () => {   // cloth plane faces local +X of the parent (along the street)
     if (id < 0) return;
     K.style([1, 1, 1], M.PLAQUE, 0, id, 1);
-    K.face([-.3, -.8, 0], [.3, -.8, 0], [.3, .8, 0], [-.3, .8, 0], 0, 0, 1, 1);
-    K.face([.3, -.8, -.01], [-.3, -.8, -.01], [-.3, .8, -.01], [.3, .8, -.01], 0, 0, 1, 1);
-    st([.6, .1, .08], M.PLAIN); bx(0, .78, 0, .66, .06, .04);
+    for (const s of [1, -1]) K.sheet((u, v) => [s * (-.3 + .6 * u), -.8 + 1.6 * v, s * .004 + (.03 * Math.sin(u * 5.5 * s + 1) + .015 * Math.sin(v * 6)) * (1 - v)], 8, 12, 1, 1);
+    st([.46, .09, .07], M.WOOD, .03, 2); K.tube([[-.35, .81, 0], [.35, .81, 0]], .022, .022, 7); K.tube([[-.32, -.81, .01], [.32, -.81, .01]], .016, .016, 6);
   });
 }
 // plaster walls of a rect (band); skip(k): 0 left(+X) 1 back(-Z) 2 right(-X) 3 front(+Z)
-function walls(x0, x1, z0, z1, y0, y1, o) {
-  o = o || {};
-  st(o.col || P.plaster, M.PLASTER, .015, o.seed || 0, clamp((y1 - y0) * 20, 0, 255));
-  K.band(K.rectPoly((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2), y0, y1, 0, 0, { skip: o.skip, ao0: .9, ao1: o.ao1 === undefined ? .62 : o.ao1 });
+function walls(x0, x1, z0, z1, y0, y1, o) {   // o.base: height the wash is measured from (damp foot), o.top: wall top (rain streaks)
+  o = o || {}; const b = o.base === undefined ? y0 : o.base, t = o.top === undefined ? y1 : o.top, p = K.rectPoly((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2); let u = 0;
+  for (let k = 0; k < 4; k++) { const a = p[k], q = p[(k + 1) % 4]; if (!(o.skip && o.skip(k))) PT.limeFace([a[0], y0, a[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [a[0], y1, a[1]], b, k & 1 ? t : o.sideTop || t, o.seed || 0, .9, o.ao1 === undefined ? .74 : o.ao1, k & 1 ? u : e => 40 + e[2]); u += hyp(q[0] - a[0], q[1] - a[1]); }
 }
-function plasterQuad(p0, p1, p2, p3, base, top, seed) {   // one plaster face; v = metres above `base`
-  st(P.plaster, M.PLASTER, .015, seed || 0, clamp((top - base) * 20, 0, 255));
-  const len = hyp(p1[0] - p0[0], p1[2] - p0[2]);
-  K.face(p0, p1, p2, p3, 0, p0[1] - base, len, p3[1] - base, .9, .65);
-}
-function plinth(x0, x1, z0, z1, h) { st(P.granite, M.STONE, .03, 0); bx((x0 + x1) / 2, -.6, (z0 + z1) / 2, x1 - x0, h + .6, z1 - z0, { ao0: .7 }); }
+function plasterQuad(p0, p1, p2, p3, base, top, seed) { PT.limeFace(p0, p1, p2, p3, base, top, seed || 0, .9, .74); }
+function plinth(x0, x1, z0, z1, h) { st(P.granite, M.STONE, .03, 0); bx((x0 + x1) / 2, -.6, (z0 + z1) / 2, x1 - x0, h + .52, z1 - z0, { ao0: .7 }); st(P.graniteLt, M.STONE, .04, 5); bx((x0 + x1) / 2, h - .10, (z0 + z1) / 2, x1 - x0 + .06, .10, z1 - z0 + .06); }
 // double-pitch 硬山 roof, ridge along local X. zF > zB eave lines, yE eave height, yR ridge.
 // o: sag, up (end lift), ridge (bool), orn ('wen'|'buji'|null), endsCap (close gable triangles with plaster), hipEnds
 function gableRoof(x0, x1, zF, zB, yE, yR, o) {
-  o = o || {};
-  const zc = (zF + zB) / 2, hd = (zF - zB) / 2, sag = o.sag === undefined ? .42 : o.sag, up = o.up || 0, nx = Math.max(3, Math.round((x1 - x0) / 1.6));
-  const rows = [0, .2, .42, .64, .84, 1], prof = v => v * (1 - sag) + sag * (1 - (1 - v) * (1 - v));
-  const Y = (u, v) => yR - (yR - yE) * prof(v) + up * Math.pow(Math.abs(2 * u - 1), 4) * v * v;
-  const slopeLen = hyp(hd, yR - yE);
-  for (const sg of [1, -1]) {
-    st(o.tile || P.tile, M.TILE, .03, 0, 1); const base = K.nv;
-    for (let i = 0; i <= nx; i++) for (const v of rows) {
-      const u = i / nx, x = lerp(x0, x1, u), z = zc + sg * hd * v, y = Y(u, v);
-      const e = .01, dy = (Y(u, Math.min(v + e, 1)) - Y(u, Math.max(v - e, 0))) / (Math.min(v + e, 1) - Math.max(v - e, 0)) / hd;
-      const l = hyp(1, dy); K.V(x, y, z, 0, 1 / l, -dy * sg / l, x, v * slopeLen, lerp(.82, 1, clamp(v * 2, 0, 1)));
-    }
-    const nr = rows.length;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nr - 1; j++) { const q = base + i * nr + j; K.Q(q, q + nr, q + nr + 1, q + 1); }
-    // drip-tile fascia
-    st(P.tileDk, M.EAVE, 0, 1);
-    for (let i = 0; i < nx; i++) {
-      const ua = i / nx, ub = (i + 1) / nx, xa = lerp(x0, x1, ua), xb = lerp(x0, x1, ub), z = zc + sg * hd, ya = Y(ua, 1), yb = Y(ub, 1);
-      K.face([xa, ya - .16, z], [xb, yb - .16, z], [xb, yb + .02, z], [xa, ya + .02, z], xa, 0, xb, 1);
-    }
-  }
-  if (o.ridge !== false) {
-    st(P.tileDk, M.PLAIN, .02);
-    K.sweep([[x0 + .05, yR - .06, zc], [x1 - .05, yR - .06, zc]], .3, .3, { vert: 1 });
-    st(P.plasterW, M.PLAIN); K.sweep([[x0 + .1, yR + .06, zc], [x1 - .1, yR + .06, zc]], .32, .05, { vert: 1, noCap: 1 });
-    if (o.orn !== null) for (const sx of [-1, 1]) {
-      const xe = sx > 0 ? x1 - .05 : x0 + .05;
-      st(P.tileDk, M.PLAIN);
-      K.sweep([[xe - sx * .35, yR + .1, zc], [xe, yR + .16, zc], [xe + sx * .18, yR + .42, zc], [xe + sx * .08, yR + .62, zc]], .2, .2, { taper: t => 1 - t * .45 });
-    }
-  }
-  if (o.endsCap) for (const sx of [-1, 1]) {   // plaster gable triangle (plain 硬山 flush ends)
-    const xe = sx > 0 ? x1 - (o.capIn || .2) : x0 + (o.capIn || .2), pts = [];
-    for (let k = 0; k <= 8; k++) { const v = Math.abs(1 - k / 4); pts.push([xe, Y(sx > 0 ? 1 : 0, v) - .02, zc + (k / 4 - 1) * hd]); }
-    st(P.plaster, M.PLASTER, .01, 0, 60);
-    for (let k = 0; k < 8; k++) { const a = pts[k], b = pts[k + 1]; K.face([xe, yE - .3, a[2]], [xe, yE - .3, b[2]], b, a, a[2], a[1] - yE + 3, b[2], b[1] - yE + 3); }
+  o = o || {}; const L = x1 - x0, zc = (zF + zB) / 2, hd = (zF - zB) / 2, sag = o.sag === undefined ? .42 : o.sag, up = o.up || 0, prof = v => v * (1 - sag) + sag * (1 - (1 - v) * (1 - v));
+  const Y = (u, v) => yR - (yR - yE) * prof(v) + up * Math.pow(Math.abs(2 * u - 1), 4) * v * v, len = hyp(hd, yR - yE);
+  for (const sg of [1, -1]) K.roofPlane((t, v) => [x0 + t, Y(clamp(t / L, 0, 1), v), zc + sg * hd * v], { t0: 0, t1: L, len, rows: 6, tile: o.tile || P.tile, raft: o.raft === undefined ? .55 : o.raft });
+  if (o.ridge !== false) K.ridge([x0 + .05, yR, zc], [x1 - .05, yR, zc], { col: P.clay, orn: o.orn, curl: o.orn === null ? .04 : .16 });
+  if (o.endsCap) for (const sx of [-1, 1]) {   // plaster gable triangle (plain 硬山 flush ends) under a verge of tiles
+    const xe = sx > 0 ? x1 - (o.capIn || .2) : x0 + (o.capIn || .2), pts = [], vg = d => pts.map(q => [sx > 0 ? x1 - .10 : x0 + .10, q[1] + d, q[2]]); for (let k = 0; k <= 8; k++) { const v = Math.abs(1 - k / 4); pts.push([xe, Y(sx > 0 ? 1 : 0, v) - .02, zc + (k / 4 - 1) * hd]); }
+    st(o.capCol || P.plaster, M.PLASTER, .01, o.seed || 0, clamp((yR - yE + 3) * 20, 0, 255)); const cz = (o.capZ || hd) / hd, cap = []; for (let k = 0; k <= 8; k++) { const q = (k / 4 - 1) * cz; cap.push([xe, Y(sx > 0 ? 1 : 0, Math.abs(q)) - .02, zc + q * hd]); } for (let k = 0; k < 8; k++) { const a = cap[k], b = cap[k + 1];   // no wider than the wall below, or its foot hangs in the air under the eaves
+      K.face([xe, yE - .3, a[2]], [xe, yE - .3, b[2]], b, a, a[2], 2.7, b[2], b[1] - yE + 3, .9, .7); }
+    st(P.clay, M.CLAY, .03, 1); K.sweep(vg(.05), .20, .10, { bot: 1 }); st(P.timber, M.WOOD, .05); K.sweep(vg(-.26), .045, .24, { bot: 1 });
   }
   return Y;
 }
 // single-slope pent roof (腰簷 / 披簷 / awning) along local X from zIn (yIn) out to zOut (yOut)
 function pentRoof(x0, x1, zIn, zOut, yIn, yOut, o) {
-  o = o || {}; const nx = Math.max(2, Math.round((x1 - x0) / 1.8)), rows = [0, .5, 1], len = hyp(zOut - zIn, yIn - yOut), sg = Math.sign(zOut - zIn) || 1;
-  st(o.tile || P.tile, M.TILE, .03, 0, 1); const base = K.nv;
-  const dy = (yIn - yOut) / Math.abs(zOut - zIn), l = hyp(1, dy);
-  for (let i = 0; i <= nx; i++) for (const v of rows) { const x = lerp(x0, x1, i / nx), y = lerp(yIn, yOut, v) - .06 * Math.sin(v * PI); K.V(x, y, lerp(zIn, zOut, v), 0, 1 / l, sg * dy / l, x, v * len, lerp(.75, 1, v)); }
-  for (let i = 0; i < nx; i++) for (let j = 0; j < 2; j++) { const q = base + i * 3 + j; K.Q(q, q + 3, q + 4, q + 1); }
-  st(P.tileDk, M.EAVE, 0, 1); const zo = zOut;
-  K.face([x0, yOut - .14, zo], [x1, yOut - .14, zo], [x1, yOut + .02, zo], [x0, yOut + .02, zo], 0, 0, x1 - x0, 1);
-  if (o.ridge !== false) { st(P.tileDk, M.PLAIN); K.sweep([[x0, yIn - .04, zIn + sg * .06], [x1, yIn - .04, zIn + sg * .06]], .16, .14, { vert: 1 }); }
+  o = o || {}; const sg = Math.sign(zOut - zIn) || 1, L = x1 - x0, len = hyp(zOut - zIn, yIn - yOut);
+  K.roofPlane((t, v) => [x0 + t, lerp(yIn, yOut, v) - .06 * Math.sin(v * PI), lerp(zIn, zOut, v)], { t0: 0, t1: L, len, rows: len > 1.4 ? 3 : 2, tile: o.tile || P.tile, raft: 0 });
+  if (o.ridge !== false) { st(P.clay, M.CLAY, .03, 1); K.sweep([[x0, yIn - .02, zIn + sg * .07], [x1, yIn - .02, zIn + sg * .07]], .15, .13, { vert: 1 }); st(P.clay, M.CLAY, .03); K.sweep([[x0 - .03, yIn + .10, zIn + sg * .07], [x1 + .03, yIn + .10, zIn + sg * .07]], .19, .04, { vert: 1, bot: 1 }); }
+  st(P.clay, M.CLAY, .03, 1); for (const x of [x0 + .07, x1 - .07]) K.sweep([[x, yIn + .03, zIn], [x, (yIn + yOut) / 2 - .03, (zIn + zOut) / 2], [x, yOut + .03, zOut]], .13, .07, {});
 }
 // gable wall slab at x = xw (outer side sgx), between zF..zB, from yB up to the profile; type 'mt2'|'mt3'|'plain'|'guan'
-function gable(xw, sgx, zF, zB, yB, yE, yR, type, Yroof) {
-  const t = .34, zc = (zF + zB) / 2, hd = (zF - zB) / 2 + .12, prof = [];
-  if (type === 'mt2' || type === 'mt3') {
-    const n = type === 'mt3' ? 3 : 2, top = yR + .75, low = yE + .62, dh = (top - low) / (n - 1), e = [];
-    for (let i = 0; i < n; i++) e.push(hd * (i + 1) / n);
-    // levels: L_i = top - i*dh on |z-zc| in (e_{i-1}, e_i]
-    const pts = [];
-    for (let i = n - 1; i >= 0; i--) { const L = top - i * dh; pts.push([zc + e[i], L]); pts.push([zc + (i ? e[i - 1] : 0), L]); }
-    for (let i = 0; i < n; i++) { const L = top - i * dh; if (i === 0) { pts.push([zc - 0, L]); } pts.push([zc - (i ? e[i - 1] : 0), L]); pts.push([zc - e[i], L]); }
-    // de-dup consecutive equal points
-    for (const q of pts) { const l = prof[prof.length - 1]; if (!l || Math.abs(l[0] - q[0]) > 1e-4 || Math.abs(l[1] - q[1]) > 1e-4) prof.push(q); }
-  } else if (type === 'guan') {
-    for (let k = 0; k <= 14; k++) { const z = zF + .12 - (zF - zB + .24) * k / 14, a = Math.abs(z - zc) / hd; prof.push([z, yE + .45 + (yR + 1.05 - yE - .45) * Math.pow(Math.cos(a * PI / 2), 1.25)]); }
-  } else {
-    for (let k = 0; k <= 8; k++) { const v = Math.abs(1 - k / 4); prof.push([zc + (1 - k / 4) * hd, Yroof ? Yroof(.5, v) + .16 : lerp(yR, yE, v) + .16]); }
-  }
-  const xo = xw + sgx * t / 2, xi = xw - sgx * t / 2, seed = Math.round(hs(xw * 7 + zF, 3) * 200);
-  st(P.plaster, M.PLASTER, .012, seed, clamp((yR + 1 - yB) * 20, 0, 255));
+function gable(xw, sgx, zF, zB, yB, yE, yR, type, Yroof, seed) {
+  const t = .34, zc = (zF + zB) / 2, hd = (zF - zB) / 2 + .12, prof = [], step = type === 'mt2' || type === 'mt3';
+  if (step) {
+    const n = type === 'mt3' ? 3 : 2, top = yR + .75, low = yE + .62, dh = (top - low) / (n - 1), e = [0]; for (let i = 0; i < n; i++) e.push(hd * (i + 1) / n);
+    for (let i = n - 1; i > 0; i--) prof.push([zc + e[i + 1], top - i * dh], [zc + e[i], top - i * dh]); prof.push([zc + e[1], top], [zc - e[1], top]); for (let i = 1; i < n; i++) prof.push([zc - e[i], top - i * dh], [zc - e[i + 1], top - i * dh]);
+  } else for (let k = 0; k <= 18; k++) { const z = zF + .12 - (zF - zB + .24) * k / 18, a = Math.abs(z - zc) / hd; prof.push([z, yE + .45 + (yR + 1.05 - yE - .45) * Math.pow(Math.cos(a * PI / 2), 1.25)]); }   // 觀音兜
+  const xo = xw + sgx * t / 2, xi = xw - sgx * t / 2, F = (a, b, c, d, top, nx, nz) => { if (((b[2] - a[2]) * -nx + (b[0] - a[0]) * nz) * (d[1] - a[1]) < 0) { [a, b] = [b, a]; [c, d] = [d, c]; } PT.limeFace(a, b, c, d, PL, top, seed || 0, .92, .82, e => 40 + e[2]); };   // (nx, nz): outward
   for (let k = 0; k < prof.length - 1; k++) {
-    const a = prof[k], b = prof[k + 1]; if (Math.abs(a[0] - b[0]) < 1e-4) {   // riser
-      const y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
-      K.face([xo, y0, a[0]], [xi, y0, a[0]], [xi, y1, a[0]], [xo, y1, a[0]], 0, y0 - 1.9, t, y1 - 1.9); continue;
-    }
-    for (const xx of [xo, xi]) K.face([xx, yB, a[0]], [xx, yB, b[0]], [xx, b[1], b[0]], [xx, a[1], a[0]], a[0], yB - .3, b[0], b[1] - .3 + (yB - yB), .9, .8);
+    const a = prof[k], b = prof[k + 1]; if (Math.abs(a[0] - b[0]) < 1e-4) { const y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); F([xo, y0, a[0]], [xi, y0, a[0]], [xi, y1, a[0]], [xo, y1, a[0]], y1, 0, a[0] - zc); continue; }
+    for (const xx of [xo, xi]) F([xx, yB, a[0]], [xx, yB, b[0]], [xx, b[1], b[0]], [xx, a[1], a[0]], Math.max(a[1], b[1]), xx === xo ? sgx : -sgx, 0);
   }
-  const f = prof[0], l = prof[prof.length - 1];
-  for (const q of [f, l]) K.face([xo, yB, q[0]], [xi, yB, q[0]], [xi, q[1], q[0]], [xo, q[1], q[0]], 0, yB - .3, t, q[1] - .3);
-  // coping: tile cap on every run (horizontal or sloped), 座頭 at the outer ends of horizontal steps
-  st(P.tileDk, M.PLAIN, .02);
+  const f = prof[0], l = prof[prof.length - 1]; for (const q of [f, l]) F([xo, yB, q[0]], [xi, yB, q[0]], [xi, q[1], q[0]], [xo, q[1], q[0]], q[1], 0, q[0] - zc);
+  if (!step) { const up = d => prof.map((q, i) => [xw, q[1] + d, q[0] + (i ? i === prof.length - 1 ? -.12 : 0 : .12)]); st(P.brick, M.BRICK, .03); K.sweep(up(-.07), t + .12, .07, { bot: 1 }); st(P.clay, M.CLAY, .03, 1); K.sweep(up(0), t + .26, .07, { bot: 1 }); K.sweep(up(.07), .15, .12, {}); st(P.clay, M.CLAY, .03); K.sweep(up(.19), .18, .035, { bot: 1 }); return prof; }
   for (let k = 0; k < prof.length - 1; k++) {
-    const a = prof[k], b = prof[k + 1]; if (Math.abs(a[0] - b[0]) < 1e-4) continue;
-    const dz = Math.sign(b[0] - a[0]), ext = .14;
-    K.sweep([[xw, a[1], a[0] - dz * ext], [xw, b[1], b[0] + dz * ext]], t + .3, .1, { vert: 1 });
-    K.sweep([[xw, a[1] + .1, a[0] - dz * ext * .5], [xw, b[1] + .1, b[0] + dz * ext * .5]], .12, .1, { vert: 1 });
-  }
-  if (type === 'mt2' || type === 'mt3') {
-    for (let k = 0; k < prof.length - 1; k++) {
-      const a = prof[k], b = prof[k + 1]; if (Math.abs(a[0] - b[0]) < 1e-4 || Math.abs(a[1] - b[1]) > 1e-3) continue;
-      // outer end = the end farther from zc
-      const outer = Math.abs(a[0] - zc) > Math.abs(b[0] - zc) ? a : b, d = Math.sign(outer[0] - zc) || 1;
-      K.sweep([[xw, outer[1] + .08, outer[0] - d * .1], [xw, outer[1] + .2, outer[0] + d * .16], [xw, outer[1] + .42, outer[0] + d * .3]], .34, .12, { taper: q => 1 - q * .5 });
-    }
+    const a = prof[k], b = prof[k + 1]; if (Math.abs(a[0] - b[0]) < 1e-4) continue; const oa = Math.abs(a[0] - zc) > Math.abs(b[0] - zc) + .01, mid = Math.abs(Math.abs(a[0] - zc) - Math.abs(b[0] - zc)) < .02, dz = Math.sign(b[0] - a[0]);
+    const A = [xw, a[1], a[0] - dz * (oa || mid ? .16 : 0)], B = [xw, b[1], b[0] + dz * (!oa || mid ? .16 : 0)]; PT.coping(A, B, t / 2 + .07);
+    if (oa || mid) PT.zuotou(xw, a[1] + .10, A[2], -dz, 1); if (!oa || mid) PT.zuotou(xw, b[1] + .10, B[2], dz, 1);
   }
   return prof;
 }
 // lattice window panel (lit at night) on a facade plane z (facing +Z)
-function windowPanel(cx, y0, z, w, h, o) {
-  o = o || {};
-  st(o.frame || P.timber, M.WOOD); bx(cx, y0 - .08, z + .02, w + .16, .08, .1); bx(cx, y0 + h, z + .02, w + .16, .08, .1);
-  bx(cx - w / 2 - .04, y0, z + .02, .08, h, .1); bx(cx + w / 2 + .04, y0, z + .02, .08, h, .1);
-  K.style(o.col || P.timberRed, M.LATTICE, .02, o.type === undefined ? 2 : o.type, clamp(h * 20, 0, 255));
-  const n = Math.max(1, Math.round(w / .5));
-  K.face([cx + w / 2, y0, z + .03], [cx - w / 2, y0, z + .03], [cx - w / 2, y0 + h, z + .03], [cx + w / 2, y0 + h, z + .03], 0, 0, n, 1);
-  if (o.sill !== false) { st(P.granite, M.PLAIN); bx(cx, y0 - .16, z + .06, w + .3, .08, .18); }
-}
+function windowPanel(cx, y0, z, w, h, o) { PT.window(cx, y0, z, w, h, o); }
 // door on a facade plane (facing +Z): stone frame, lacquer leaves, 春聯, step; o.open = leaves swung in
-function door(cx, z, w, h, o) {
-  o = o || {};
-  st(P.granite, M.STONE, .02, 0); bx(cx - w / 2 - .09, 0, z + .03, .18, h + .02, .16); bx(cx + w / 2 + .09, 0, z + .03, .18, h + .02, .16); bx(cx, h, z + .03, w + .4, .2, .18);
-  if (o.open) { st([.05, .045, .045], M.PLAIN); K.face([cx + w / 2, 0, z - .05], [cx - w / 2, 0, z - .05], [cx - w / 2, h, z - .05], [cx + w / 2, h, z - .05]); st(P.lacquer, M.WOOD); bx(cx + w / 2 - .05, 0, z - .45, .06, h, .8); bx(cx - w / 2 + .05, 0, z - .45, .06, h, .8); }
-  else { st(o.col || P.lacquer, M.WOOD); K.face([cx + w / 2, 0, z + .01], [cx - w / 2, 0, z + .01], [cx - w / 2, h, z + .01], [cx + w / 2, h, z + .01]); st(P.bronze, M.GOLD, 0, 1); bx(cx - .12, h * .48, z + .02, .06, .1, .04); bx(cx + .12, h * .48, z + .02, .06, .1, .04); }
-  if (o.couplets !== false) { st(P.red, M.PLAIN, .03); bx(cx - w / 2 - .34, h * .25, z + .02, .24, h * .62, .02); bx(cx + w / 2 + .34, h * .25, z + .02, .24, h * .62, .02); bx(cx, h + .24, z + .02, w * .8, .22, .02); }
-  st(P.granite, M.STONE, .02, 3); bx(cx, -.5, z + .25, w + .5, .5 + (o.step || 0), .5);
-}
+function door(cx, z, w, h, o) { PT.door(cx, z, w, h, o); }
 // 門罩: small tile hood over a door
-function hood(cx, y, z, w) { st(P.timber, M.WOOD); bx(cx - w / 2 + .1, y - .25, z + .25, .08, .25, .5); bx(cx + w / 2 - .1, y - .25, z + .25, .08, .25, .5); pentRoof(cx - w / 2, cx + w / 2, z, z + .62, y + .28, y - .02, { ridge: true }); }
+function hood(cx, y, z, w) { for (const s of [-1, 1]) PT.bracket(cx + s * (w / 2 - .12), y + .06, z, .5, .42, P.timber); st(P.timber, M.WOOD, .04); bx(cx, y - .02, z + .5, w - .1, .08, .08); pentRoof(cx - w / 2, cx + w / 2, z, z + .66, y + .36, y + .04, { ridge: true }); }
 function contact(x, z, rx, rz, k) { if (SH) K.blob(x, z, rx, rz, k || .5); }
 
 // ====================================================================================================
@@ -298,82 +215,87 @@ function house(L, o) {
   const fl = o.floors || L.floors || 1, h1 = o.h1 || (3.1 + r(1) * .4), h2 = fl > 1 ? (o.h2 || 2.7 + r(2) * .3) : 0;
   const yF2 = PL + h1, yE = PL + h1 + h2, rise = Math.min(hz * .58, 2.5), yR = yE + rise, ov = .72;
   const gt = o.gable || (r(3) < .42 ? 'mt3' : r(3) < .74 ? 'mt2' : 'plain');
-  const mt = gt !== 'plain', front = o.front || 'door';
+  const mt = gt !== 'plain', front = o.front || 'door', seed = Math.round(r(4) * 200);
   const zF = hz + ov, zB = -hz - ov, yEave = yE - ov * rise / hz * .7;
   const proj = fl > 1 && front !== 'shop' && !o.balcony && !o.upperPlaster ? .32 : 0;
   const rx0 = mt || gt === 'guan' ? -hx + .17 : -hx - .28, rx1 = -rx0;
-  const rec = front === 'shop' ? 1.7 : 0;
+  const rec = front === 'shop' ? 1.7 : 0, openF = front === 'shop' || front === 'open', yl = fl > 1 ? yF2 : yE;
+  // front openings: the door, windows beside it, or a run of plank shutters
+  const dx = o.doorX === undefined ? (w > 6 ? 0 : (r(7) - .5) * (w - 2.4) * .6) : o.doorX, dw = o.wide || 1.3, ops = [], wins = []; let shut = false; const sT = Math.min(PL + 2.45, yl - .35), sx0 = -hx + .35, sx1 = hx - .35;
+  if (!openF) {
+    shut = o.shutters !== undefined ? o.shutters : (front === 'door' && !L.site && isFinite(L.x) && TD.canalDist(L.x + Math.sin(L.yaw) * (hz + 3), L.z + Math.cos(L.yaw) * (hz + 3)) < 6.5);   // 門板: canal-side trades
+    if (shut) ops.push({ x: 0, w: sx1 - sx0, y: PL + .02, h: sT - PL - .02 }); else {
+      if (front === 'door') ops.push({ x: dx, w: dw, y: PL, h: 2.25 }); const nwin = Math.floor((w - dw - 1.2) / 2.2);
+      for (let k = 0; k < nwin; k++) for (const sx of [-1, 1]) { const x = dx + sx * (dw / 2 + 1.0 + k * 2.1); if (Math.abs(x) < hx - .8 && !(o.winSkip && o.winSkip(x))) { wins.push(x); ops.push({ x, w: 1.1, y: PL + 1.0, h: 1.15 }); } }
+    }
+  }
+  const upW = fl > 1 && o.upperPlaster ? [-1, 1].map(sx => ({ x: sx * w * .24, w: 1.0, y: yF2 + .7, h: 1.1 })) : [];
   shell(() => {
     plinth(-hx - .08, hx + .08, -hz - .08, hz + .08, PL);
-    // walls: ground storey all round except an open front; upper storey: sides + back (+ front when plastered)
-    const openF = front === 'shop' || front === 'open';
-    walls(-hx, hx, -hz, hz, PL, fl > 1 ? yF2 : yE, { skip: openF ? (k => k === 3) : null, seed: r(4) * 200, ao1: fl > 1 ? .85 : .62 });
-    if (fl > 1) walls(-hx, hx, -hz, hz, yF2, yE, { skip: o.upperPlaster ? null : (k => k === 3), seed: r(5) * 200 });
+    walls(-hx, hx, -hz, hz, PL, yE, { skip: k => k === 3, seed, base: PL, top: yE, sideTop: mt ? yR + 6 : 0 });   // sides and back in one coat, foot to eave
+    if (!openF) PT.frontWall(hx, hz, PL, fl > 1 && !o.upperPlaster ? yF2 : yE, PL, fl > 1 && !o.upperPlaster ? yF2 : yE, seed, ops.concat(upW), .16);
     if (openF) {   // lintel band over the open front
-      const yl = fl > 1 ? yF2 : yE; plasterQuad([hx, yl - .45, hz], [-hx, yl - .45, hz], [-hx, yl, hz], [hx, yl, hz], PL, yl);
+      plasterQuad([hx, yl - .45, hz], [-hx, yl - .45, hz], [-hx, yl, hz], [hx, yl, hz], PL, yl, seed);
+      st(P.timber, M.WOOD, .03); bx(0, yl - .56, hz - .02, w - .2, .17, .17);
       // recessed back wall + ceiling + floor of the shop bay / open hall
       const zb = front === 'shop' ? hz - rec : -hz + .02;
-      if (front === 'shop') { st([.30, .26, .22], M.WOOD, .02); K.face([hx, PL, zb], [-hx, PL, zb], [-hx, yl - .4, zb], [hx, yl - .4, zb], 0, 0, w, yl); }
-      st(P.timber, M.WOOD); K.face([-hx, yl - .44, hz], [hx, yl - .44, hz], [hx, yl - .44, zb], [-hx, yl - .44, zb]);
-      st(P.graniteLt, M.STONE, .02, 3); K.face([-hx, PL + .01, zb], [hx, PL + .01, zb], [hx, PL + .01, hz], [-hx, PL + .01, hz], 0, 0, w, hz - zb);
-      for (const sx of [-1, 1]) { st(P.timber, M.WOOD, .03); bx(sx * (hx - .12), PL, hz - .12, .2, yl - .45 - PL, .2); }
+      if (front === 'shop') { st([.36, .28, .21], M.WOOD, .02, 1); K.face([hx, PL, zb], [-hx, PL, zb], [-hx, yl - .4, zb], [hx, yl - .4, zb], 0, 0, w, yl, .7, .5); }
+      st(P.timber, M.WOOD, 0, 1); K.face([-hx, yl - .44, hz], [hx, yl - .44, hz], [hx, yl - .44, zb], [-hx, yl - .44, zb], undefined, 0, 0, 0, .75, .5);
+      st([.47, .46, .44], M.STONE, .02, 3); K.face([-hx, PL + .01, zb], [hx, PL + .01, zb], [hx, PL + .01, hz], [-hx, PL + .01, hz], 0, 0, w, hz - zb, .6, 1);
+      for (const sx of [-1, 1]) { st(P.timber, M.WOOD, .03); bx(sx * (hx - .12), PL, hz - .12, .2, yl - .45 - PL, .2); st(P.graniteLt, M.STONE, .04, 3); K.lathe(sx * (hx - .12), PL, hz - .12, [[.19, 0], [.19, .06], [.15, .12], [0, .12]], 8); }
       gB(0, (zb + hz) / 2, hx - .2, (hz - zb) / 2, PL);
     }
-    // gables (stepped 馬頭牆 / 觀音兜 / plain)
-    if (gt === 'plain') gableRoof(rx0, rx1, zF, zB, yEave, yR, { endsCap: true, capIn: .45, up: .12 });
+    if (gt === 'plain') gableRoof(rx0, rx1, zF, zB, yEave, yR, { endsCap: true, capIn: .275, capZ: hz, up: .12, seed });
     else gableRoof(rx0, rx1, zF, zB, yEave, yR, { orn: null });
-    if (mt || gt === 'guan') for (const sx of [-1, 1]) gable(sx * hx, sx, zF - .55, zB + .55, yE - .35, yE, yR, gt);
+    if (mt || gt === 'guan') for (const sx of [-1, 1]) gable(sx * (hx - .145), sx, zF - .55, zB + .55, yE - .35, yE, yR, gt, null, seed);
     contact(0, 0, hx + .9, hz + .9, .42);
     if (front === 'open') {   // open hall: walls + front posts only (the floor is walkable)
       col(0, -hz, hx + .05, .2, 0, -1, yE + 1.5); for (const sx of [-1, 1]) { col(sx * hx, 0, .2, hz + .05, 0, -1, yE + 1.5); colC(sx * (hx - .12), hz - .12, .18, -1, yE); }
-      st(P.timber, M.WOOD, .03); for (const sx of [-1, 1]) { bx(sx * hx / 3, PL, hz - .3, .24, yE - PL - .4, .24); colC(sx * hx / 3, hz - .3, .16, -1, yE); }
+      for (const sx of [-1, 1]) { st(P.timber, M.WOOD, .03); K.lathe(sx * hx / 3, PL, hz - .3, [[.125, 0], [.115, yE - PL - .4]], 8); st(P.graniteLt, M.STONE, .04, 3); K.lathe(sx * hx / 3, PL, hz - .3, [[.20, 0], [.21, .05], [.155, .14], [0, .14]], 8); colC(sx * hx / 3, hz - .3, .16, -1, yE); }
     } else col(0, -rec / 2, hx + .05, hz - rec / 2 + .05, 0, -1, yE + 1.5);
+    // eave timbers: purlin on bracket arms
+    st(P.timber, M.WOOD, .04); const ye = yE - .16, z2 = hz + .40, nb = Math.max(2, Math.round(w / 2.2)); for (const sg of fl > 1 && !o.upperPlaster ? [-1] : [-1, 1]) { K.sweep([[-hx + .2, ye - .14, sg * z2], [hx - .2, ye - .14, sg * z2]], .12, .12, { vert: 1, bot: 1 }); for (let k = 0; k <= nb; k++) { const x = lerp(-hx + .35, hx - .35, k / nb); bx(x, ye - .27, sg * (hz + .24), .10, .13, .52, { bot: 1 }); } }
   });
   // ---- front facade ----
   const lit = o.lanterns === undefined ? r(6) < .23 : o.lanterns;
-  if (front === 'door' || front === 'wall') {
-    detail(() => {
-      const dx = o.doorX === undefined ? (w > 6 ? 0 : (r(7) - .5) * (w - 2.4) * .6) : o.doorX, dw = o.wide || 1.3;
-      if (front === 'door') sub(0, PL, 0, 0, () => { door(dx, hz, dw, 2.25, { open: o.open, couplets: true }); });
-      if (front === 'door' && !o.noHood) hood(dx, PL + 2.62, hz, dw + .9);
-      const shut = o.shutters !== undefined ? o.shutters : (front === 'door' && !L.site && isFinite(L.x) && TD.canalDist(L.x + Math.sin(L.yaw) * (hz + 3), L.z + Math.cos(L.yaw) * (hz + 3)) < 6.5);
-      if (shut) {   // 門板: plank shutters across the street front (canal-side trades), a few boards taken down
-        const yT = Math.min(PL + 2.45, (fl > 1 ? yF2 : yE) - .35), x0 = -hx + .35, x1 = hx - .35, n = Math.max(4, Math.round((x1 - x0) / .32));
-        st(P.timber, M.WOOD, .02); bx(0, yT, hz + .02, x1 - x0 + .2, .14, .16); bx(0, PL, hz + .02, x1 - x0 + .2, .1, .16);
-        for (let k = 0; k < n; k++) {
-          const xa = lerp(x0, x1, k / n), xb = lerp(x0, x1, (k + 1) / n), xm = (xa + xb) / 2;
-          if (Math.abs(xm - dx) < dw / 2 + .05) continue;
-          const off = hs(id + 'mb', k) < .22;
-          st(off ? [.10, .08, .07] : (k % 2 ? [.40, .29, .19] : [.36, .26, .17]), M.WOOD, .03); bx(xm, PL + .1, hz + (off ? -.25 : .03), xb - xa - .025, yT - PL - .1, .05);
-        }
-      } else {
-        const nwin = Math.floor((w - dw - 1.2) / 2.2);
-        for (let k = 0; k < nwin; k++) for (const sx of [-1, 1]) { const x = dx + sx * (dw / 2 + 1.0 + k * 2.1); if (Math.abs(x) < hx - .8) windowPanel(x, PL + 1.0, hz, 1.1, 1.15, { type: 2 }); }
-      }
-      if (fl === 1 && w > 5) windowPanel(0, yE - .9, -hz - .04, 1.0, .5, { type: 2, sill: false });
+  if (!openF) {
+    shell(() => {
+      const open = o.open || (front === 'door' && r(9) < .3);
+      if (front === 'door') sub(0, PL, 0, 0, () => door(dx, hz, dw, 2.25, { open, couplets: true, col: r(13) < .5 ? P.lacquer : [.27, .15, .095] }));
+      if (shut) {
+        PT.shutters(sx0, sx1, PL, sT, hz, x => Math.abs(x - dx) < dw / 2 + .34, r(14)); PT.solo(() => { st([.03, .028, .026], M.PLAIN); for (const s of [-1, 1]) { const a = s > 0 ? dx + dw / 2 + .1 : sx0, b = s > 0 ? sx1 : dx - dw / 2 - .1; K.face([b, PL, hz - .1], [a, PL, hz - .1], [a, sT, hz - .1], [b, sT, hz - .1]); } });
+      } else for (const x of wins) windowPanel(x, PL + 1.0, hz - .12, 1.1, 1.15, {});
     });
+    detail(() => { if (front === 'door' && !o.noHood) hood(dx, PL + 2.62, hz, dw + .9); if (fl === 1 && w > 5) sub(0, 0, 0, PI, () => windowPanel(0, yE - .9, hz + .03, 1.0, .5, { sill: false, shut: 1 })); });
   }
-  if (front === 'shop') detail(() => shopInterior(hx, hz, rec, PL, fl > 1 ? yF2 : yE, o.goods || 'general'));
+  if (front === 'shop') detail(() => shopInterior(hx, hz, rec, PL, yl, o.goods || 'general', r(15)));
+  if (front === 'open') detail(() => {   // roof frame seen from the hall: tie beams on the posts, hanging shelf, wainscot
+    st(P.timber, M.WOOD, .05); for (const x of [-hx / 3, hx / 3]) { bx(x, yl - .72, 0, .2, .24, d - .3, { bot: 1 }); st(P.timber, M.WOOD, .05); K.lathe(x, PL, -hz * .45, [[.12, 0], [.11, yl - PL - .72]], 8); st(P.graniteLt, M.STONE, .04, 3); K.lathe(x, PL, -hz * .45, [[.19, 0], [.2, .05], [.15, .13], [0, .13]], 8); st(P.timber, M.WOOD, .05); }
+    for (let k = 0; k < 5; k++) { const z = lerp(-hz + .6, hz - .6, k / 4); bx(0, yl - .52, z, w - .3, .08, .1, { bot: 1 }); }
+    st([.30, .20, .135], M.WOOD, .04, 1); for (const sx of [-1, 1]) K.face([sx * (hx - .03), PL, -hz], [sx * (hx - .03), PL, hz - .2], [sx * (hx - .03), PL + .95, hz - .2], [sx * (hx - .03), PL + .95, -hz], 0, 0, d, .95, .6, .85); K.face([hx, PL, -hz + .05], [-hx, PL, -hz + .05], [-hx, PL + .95, -hz + .05], [hx, PL + .95, -hz + .05], 0, 0, w, .95, .55, .7); st(P.timber, M.WOOD, .04); for (const sx of [-1, 1]) bx(sx * (hx - .05), PL + .95, 0, .06, .05, d - .3); bx(0, PL + .95, -hz + .07, w - .1, .05, .06);
+  });
   if (fl > 1) {
     if (!o.upperPlaster) {
-      shell(() => {   // timber upper facade (projecting 挑樓)
-        const zf = hz + proj;
-        st(P.timber, M.WOOD, .03); bx(0, yF2 - .12, hz + proj / 2, w, .22, proj + .12);
-        const n = Math.max(2, Math.round(w / 1.7));
-        for (let k = 0; k <= n; k++) { const x = -hx + .1 + (w - .2) * k / n; bx(x, yF2, zf, .14, yE - yF2, .14); }
-        if (proj > 0) for (const sx of [-1, 1]) { st(P.timber, M.WOOD); K.face([sx * (hx - .03), yF2, hz], [sx * (hx - .03), yF2, zf], [sx * (hx - .03), yE, zf], [sx * (hx - .03), yE, hz]); }
-        K.style(P.timberRed, M.LATTICE, .02, 0, clamp((yE - yF2 - .1) * 20, 0, 255));
-        K.face([hx - .1, yF2 + .1, zf], [-hx + .1, yF2 + .1, zf], [-hx + .1, yE - .02, zf], [hx - .1, yE - .02, zf], 0, 0, n * 2, 1);
+      shell(() => {   // timber upper facade (projecting 挑樓): posts, rails, a row of leaves, some of them open
+        const zf = hz + proj, n = Math.max(2, Math.round(w / 1.7)), y0 = yF2 + .10, y1 = yE - .10;
+        st(P.timber, M.WOOD, .03); bx(0, yF2 - .12, hz + proj / 2, w, .22, proj + .12, { bot: 1 }); bx(0, y1, zf, w, .12, .14); bx(0, y0 - .02, zf + .04, w - .1, .07, .16);
+        for (let k = 0; k <= n; k++) { const x = -hx + .1 + (w - .2) * k / n; bx(x, yF2, zf + .03, .14, yE - yF2, .14); }
+        if (proj > 0) for (const sx of [-1, 1]) { st(P.timber, M.WOOD, 0, 1); K.face([sx * (hx - .03), yF2, hz], [sx * (hx - .03), yF2, zf], [sx * (hx - .03), yE, zf], [sx * (hx - .03), yE, hz]); }
+        K.seed(); const wc = r(16) < .5 ? P.timberRed : [.30, .21, .145]; for (let k = 0; k < n; k++) {
+          const xa = -hx + .17 + (w - .2) * k / n, xb = xa + (w - .2) / n - .14, xm = (xa + xb) / 2, lw = (xb - xa) / 3, op = hs(id + 'lf', k) < .22;
+          if (op) { PT.room(xm, y0, zf - .05, xb - xa, y1 - y0, .8, { lamp: k % 2 ? .2 : 0 }); K.seed(); for (const s of [-1, 1]) PT.leaf(xm + s * lw, y0, zf + .03, lw, y1 - y0, s * (1.0 + hs(id, k + 40) * .5), s, wc); }
+          else for (let q = -1; q <= 1; q++) PT.leaf(xm + q * lw, y0, zf, lw, y1 - y0, 0, 0, wc);
+        }
+        PT.ghost(() => { st(P.timberRed, M.WOOD); K.face([hx, yF2, zf], [-hx, yF2, zf], [-hx, yE, zf], [hx, yE, zf]); });
       });
-    } else detail(() => { for (const sx of [-1, 1]) windowPanel(sx * w * .24, yF2 + .7, hz, 1.0, 1.1, { type: 2 }); });
-    if (!o.noSideWin) detail(() => { for (const sx of [-1, 1]) if (r(10 + sx) < .7) sub(sx * (hx + .01), 0, (r(12) - .5) * hz * .5, sx * PI / 2, () => windowPanel(0, yF2 + .75, 0, .8, .85, { type: 2 })); });
+    } else detail(() => { for (const q of upW) windowPanel(q.x, q.y, hz - .12, q.w, q.h, {}); });
+    if (!o.noSideWin) detail(() => { for (const sx of [-1, 1]) if (r(10 + sx) < .7) sub(sx * (hx + .01), 0, (r(12) - .5) * hz * .5, sx * PI / 2, () => windowPanel(0, yF2 + .75, 0, .8, .85, { shut: 1 })); });
     if (o.balcony) shell(() => {   // cantilevered balcony with 美人靠
       const bz = hz + 1.05;
-      st(P.timber, M.WOOD, .03); bx(0, yF2 - .16, hz + .55, w - .3, .18, 1.1);
-      for (let k = 0; k <= 4; k++) { const x = -hx + .3 + (w - .6) * k / 4; K.sweep([[x, yF2 - 1.0, hz], [x, yF2 - .55, hz + .55], [x, yF2 - .16, bz - .05]], .1, .1, { bot: 1 }); bx(x, yF2, bz - .05, .1, 1.0, .1); }
-      bx(0, yF2 + .42, bz - .05, w - .3, .06, .08);
-      sub(0, yF2 + .44, bz - .05, 0, () => { K.style(P.timberRed, M.LATTICE, .02, 2, 12); K.face([hx - .15, 0, 0], [-hx + .15, 0, 0], [-hx + .15, .6, .18], [hx - .15, .6, .18], 0, 0, Math.round(w * 2.5), 1); });
-      st(P.timber, M.WOOD); K.sweep([[-hx + .15, yF2 + 1.04, bz + .13], [hx - .15, yF2 + 1.04, bz + .13]], .08, .06, { vert: 1 });
+      st(P.timberLt, M.WOOD, .03, 1); bx(0, yF2 - .06, hz + .55, w - .3, .08, 1.1, { bot: 1 }); st(P.timber, M.WOOD, .03); bx(0, yF2 - .20, bz - .06, w - .3, .15, .1, { bot: 1 });
+      for (let k = 0; k <= 4; k++) { const x = -hx + .3 + (w - .6) * k / 4; PT.bracket(x, yF2 - .06, hz, .98, 1.0, P.timber); bx(x, yF2, bz - .05, .1, 1.06, .1); }
+      bx(0, yF2 + .42, bz - .09, w - .3, .05, .26, { bot: 1 }); PT.balusters(-hx + .15, hx - .15, yF2 + .47, .56, bz - .03, .2, P.timberRed);
+      const xs = [-hx + .15, hx - .15]; PT.ghost(() => K.face([xs[1], yF2, bz], [xs[0], yF2, bz], [xs[0], yF2 + 1.0, bz + .1], [xs[1], yF2 + 1.0, bz + .1])); st(P.timber, M.WOOD, .04, 1); K.face([xs[1], yF2, bz - .08], [xs[0], yF2, bz - .08], [xs[0], yF2 + .42, bz - .08], [xs[1], yF2 + .42, bz - .08]);
     });
     if (!o.noWaist) shell(() => pentRoof(-hx - .05, hx + .05, hz + proj, hz + proj + .95, yF2 + .45, yF2 + .02));
   }
@@ -384,61 +306,57 @@ function house(L, o) {
   if (o.sign) { const sy = o.signY || (fl > 1 ? yF2 - .55 : yE - .62); sign(0, sy, hz + .1, Math.min(w * .5, o.sign[0].length * .62 + .5), .62, o.sign[0], o.sign[1] || ST.sign); }
   if (o.huang) huangzi(hx - .35, (fl > 1 ? yF2 - .2 : yE - .35), hz + .5, 1, o.huang[0], o.huang[1], o.huang[2]);
   if (r(8) < .3 && !L.site) detail(() => pots(hx - .6, hz + .35));
+  else if (!L.site && !openF) detail(() => clutter(hx, hz, r));
   return { yE, yR, yF2, hx, hz };
 }
-function pots(x, z) {   // potted plants by the door
-  st(P.jar, M.PLAIN, .05); K.lathe(x, PL, z, [[.12, 0], [.2, .12], [.2, .34], [.24, .38]], 7);
-  st(P.leaf, M.PLAIN, .12); K.lathe(x, PL + .36, z, [[.22, 0], [.34, .18], [.22, .42], [0, .52]], 6);
+function clutter(hx, hz, r) {   // household things against the front wall, inside the eaves drip line (never in the street)
+  const k = r(20), x = (r(21) < .5 ? -1 : 1) * (hx - .62), z = hz + .30;
+  if (k < .22) { PT.jar(x, 0, z, .72, null, {}); PT.jar(x - Math.sign(x) * .52, 0, z + .02, .55, null, { lid: true }); }
+  else if (k < .40) { PT.basket(x, 0, z, .24, .34); sub(x - Math.sign(x) * .5, 0, z - .05, 0, () => PT.basket(0, 0, 0, .19, .2, { handle: 1 })); }
+  else if (k < .56) { for (let i = 0; i < 3; i++) for (let j = 0; j < 4 - i; j++) { st([.40, .31, .22], M.BARK, .14); K.lathe(x + (j - (3 - i) / 2) * .15, .02 + i * .13, hz + .28, [[0, -.0], [.07, 0], [.07, .001], [0, .001]], 3, { raw: 1 }); sub(x + (j - (3 - i) / 2) * .15, .08 + i * .13, hz + .06, 0, () => K.tube([[0, 0, 0], [0, 0, .46]], .072, .068, 7)); } }   // firewood
+  else if (k < .70) { st(P.bamboo, M.BAMBOO, .1); for (let i = 0; i < 4; i++) K.tube([[x + i * .06, 0, z + .1 - i * .03], [x + i * .09 - .1, 2.0 + i * .12, hz + .06]], .02, .015, 5); }   // poles leaning on the wall
+  else if (k < .82) { PT.crock(x, 0, z + .06, .30, .5, null, true); PT.plant(x, .44, z + .06, .26, 22, r(22) * 9); }
 }
-function shopInterior(hx, hz, rec, y0, yl, goods) {
-  const zb = hz - rec;
-  st(P.timberLt, M.WOOD, .03); bx(-.6, y0, hz - .55, 2 * hx - 2.4, .95, .5);   // counter (gap at +X side)
-  st(P.timber, M.WOOD); bx(-.6, y0 + .95, hz - .55, 2 * hx - 2.3, .06, .62);
-  for (let k = 0; k < 3; k++) { st(P.timber, M.WOOD); bx(0, y0 + .9 + k * .65, zb + .18, 2 * hx - .6, .05, .34); }
+function pots(x, z) { const k = hs(x * 3 + z, 5) * 9; PT.flowerPot(x, 0, z, 1.25, k); PT.flowerPot(x - Math.sign(x) * .55, 0, z + .02, .85, k + .6); }
+function shopInterior(hx, hz, rec, y0, yl, goods, k0) {
+  const zb = hz - rec, W = 2 * hx - 2.4, cz = hz - .55;
+  st([.36, .24, .155], M.WOOD, .03, 1); bx(-.6, y0, cz, W, .93, .46); st([.42, .29, .19], M.WOOD, .03, 1); bx(-.6, y0 + .93, cz, W + .12, .055, .62);   // counter (gap at +X side)
+  K.fine(() => { const n = Math.max(3, Math.round(W / .8)); for (let i = 0; i < n; i++) { const x = -.6 - W / 2 + (i + .5) * W / n, pw = W / n - .14; st([.26, .17, .11], M.WOOD, .05); for (const s of [-1, 1]) bx(x + s * (pw / 2 + .03), y0 + .08, cz + .235, .05, .78, .025); bx(x, y0 + .08, cz + .235, pw, .06, .025); bx(x, y0 + .80, cz + .235, pw, .06, .025); } st([.24, .16, .10], M.WOOD, .05); bx(-.6, y0, cz + .235, W, .07, .03);
+    const ax = -.6 + W * .28; st(P.timber, M.WOOD, .05); for (const s of [-1, 1]) { bx(ax, y0 + .985, cz + s * .10 + .05, .36, .025, .018); bx(ax + s * .18, y0 + .985, cz + .05, .018, .025, .22); } for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { st([.16, .10, .07], M.WOOD, .1, 2); K.latheN(ax - .15 + i * .0375, y0 + .985, cz - .02 + j * .028 + (hs(i, j) > .5 ? .03 : 0), [[0, .004], [.012, .012], [0, .02]], 6); }   // abacus
+    st(P.paper, M.PAPER, .04); bx(-.6 - W * .15, y0 + .985, cz + .06, .26, .018, .19); });
   if (goods === 'herbs') {   // 藥櫃: drawer wall
-    st([.42, .28, .17], M.WOOD, .02); bx(0, y0, zb + .2, 2 * hx - 1.2, yl - y0 - .7, .36);
-    st([.20, .13, .08], M.PLAIN); for (let i = 1; i < 6; i++) bx(-hx + .6 + (2 * hx - 1.2) * i / 6, y0, zb + .39, .03, yl - y0 - .7, .02);
-    for (let j = 1; j < 5; j++) bx(0, y0 + (yl - y0 - .7) * j / 5, zb + .39, 2 * hx - 1.2, .03, .02);
+    const Wd = 2 * hx - 1.2, Hd = yl - y0 - .7; st([.42, .28, .17], M.WOOD, .02, 1); bx(0, y0, zb + .2, Wd, Hd, .36);
+    K.coarse(() => { const nx = Math.round(Wd / .34), ny = Math.floor((Hd - .5) / .26), z = zb + .386, r = (a, b, c, d) => K.face([a, b, z], [c, b, z], [c, d, z], [a, d, z]); st([.17, .11, .075], M.WOOD, 0); for (let i = 0; i <= nx; i++) { const x = -Wd / 2 + i * Wd / nx; r(x - .014, y0 + .46, x + .014, y0 + .46 + ny * .26); } for (let j = 0; j <= ny; j++) { const y = y0 + .45 + j * .26; r(-Wd / 2, y, Wd / 2, y + .025); } st(P.paper, M.PAPER); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = -Wd / 2 + (i + .5) * Wd / nx, y = y0 + .615 + j * .26; r(x - .07, y, x + .07, y + .05); } });
+    K.fine(() => { const nx = Math.round(Wd / .34), ny = Math.floor((Hd - .5) / .26), w = Wd / nx; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = -Wd / 2 + (i + .5) * w, y = y0 + .46 + j * .26, q = hs(i * 7, j) < .04 ? .10 : 0; st([.45, .30, .185], M.WOOD, .10); bx(x, y, zb + .385 + q / 2, w - .022, .235, .02 + q); st(P.bronze, M.GOLD, .04, 1); K.latheN(x, y + .10, zb + .40 + q, [[.012, 0], [.014, .012], [0, .02]], 6); st(P.paper, M.PAPER, .08); bx(x, y + .155, zb + .398 + q, w * .42, .05, .003); } st([.25, .16, .10], M.WOOD, .05); bx(0, y0 + .42, zb + .40, Wd, .035, .05); bx(0, y0, zb + .39, Wd, .06, .05); bx(0, y0 + Hd, zb + .24, Wd + .1, .07, .48); for (let i = 0; i < 7; i++) PT.jar(-Wd / 2 + .4 + i * (Wd - .8) / 6, y0 + Hd + .07, zb + .24, .36, i % 2 ? PT.C.celadon : [.75, .75, .72], { lid: true }); });
+    st(P.bronze, M.GOLD, 0, 1); K.lathe(-.6 - W * .32, y0 + .985, cz, [[.05, 0], [.075, .05], [.085, .12], [.095, .125], [.07, .12]], 9);   // mortar
   } else {
-    for (let k = 0; k < 7; k++) { const x = -hx + .7 + k * (2 * hx - 1.4) / 6, y = y0 + .95 + (k % 3) * .65; st(k % 2 ? P.jar : P.straw, M.PLAIN, .08); K.lathe(x, y, zb + .2, [[.1, 0], [.15, .12], [.13, .26], [.08, .3]], 6); }
+    for (let k = 0; k < 3; k++) { st([.34, .23, .15], M.WOOD, .05, 1); bx(0, y0 + .9 + k * .62, zb + .18, 2 * hx - .6, .04, .36); } st(P.timber, M.WOOD, .05); for (let k = 0; k <= 4; k++) bx(lerp(-hx + .32, hx - .32, k / 4), y0, zb + .18, .06, yl - y0 - .5, .34);
+    K.coarse(() => { for (let k = 0; k < 7; k++) { st(k % 2 ? P.jar : P.straw, M.CERAMIC, .08); K.latheN(-hx + .7 + k * (2 * hx - 1.4) / 6, y0 + .94 + (k % 3) * .62, zb + .2, [[.1, 0], [.15, .12], [.13, .26], [.08, .3]], 6); } });
+    K.fine(() => { const n = Math.round((2 * hx - .8) / .30); for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const x = -hx + .5 + i * .30, y = y0 + .94 + j * .62, q = hs(i * 3 + j * 17, k0 * 9); if (q < .16) continue; if (q < .40) PT.jar(x, y, zb + .2, .34 + q * .2, [P.jar, PT.C.celadon, [.66, .65, .60], P.jarGlaze][(q * 40 | 0) % 4]); else if (q < .58) { for (let m = 0; m < 3; m++) { st([[.36, .42, .52], [.60, .50, .36], [.52, .24, .18], [.62, .62, .56]][(i + m) % 4], M.CLOTH, .08, 0, 3); sub(x, y + .045 + m * .085, zb + .04, 0, () => K.tube([[0, 0, 0], [0, 0, .3]], .042, .042, 9)); } } else if (q < .74) PT.basket(x, y, zb + .2, .12, .16, { fill: (a, b, c, e) => PT.heap(a, b, c, e, [.55, .40, .22], .05, 12) }); else if (q < .88) { st([.46, .33, .21], M.WOOD, .12, 1); bx(x, y, zb + .2, .22, .16 + q * .1, .2); } else for (let m = 0; m < 5; m++) { st([.78, .77, .72], M.CERAMIC, .05); K.latheN(x, y + m * .022, zb + .2, [[.04, 0], [.085, .035], [.08, .035], [.03, .008]], 12); } } });
   }
-  if (goods === 'general') for (let k = 0; k < 3; k++) { st(P.straw, M.PLAIN, .06); K.lathe(-hx + .8 + k * .9, yl - 1.25, hz - .3, [[.04, 0], [.22, .12], [.26, .3], [.02, .32]], 7); st(P.timber, M.PLAIN); bx(-hx + .8 + k * .9, yl - .93, hz - .3, .02, .5, .02); }
+  if (goods === 'general') for (let k = 0; k < 3; k++) { const x = -hx + .8 + k * .9; PT.basket(x, yl - 1.25, hz - .3, .22, .26, { handle: 1 }); PT.rope([[x, yl - .78, hz - .3], [x, yl - .42, hz - .3]], .008); }
+  lampMesh(.4, yl - .5, hz - .95, .7);
 }
-function stools(x, z, n, rad) { for (let k = 0; k < n; k++) { const a = k / n * TAU + .4; st(P.timberLt, M.WOOD, .05); K.lathe(x + Math.sin(a) * rad, 0, z + Math.cos(a) * rad, [[.16, 0], [.12, .2], [.16, .42], [.18, .45], [0, .46]], 6); } }
-function table(x, z, rr, h) { st(P.timberLt, M.WOOD, .04); bx(x, (h || .78) - .06, z, rr * 2, .06, rr * 2); st(P.timber, M.WOOD); for (const a of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bx(x + a[0] * (rr - .1), 0, z + a[1] * (rr - .1), .07, (h || .78) - .06, .07); }
-function jars(x, z, n, sc) { for (let k = 0; k < n; k++) { const a = hs(x * 3 + z, k) * TAU, rr = k ? .55 : 0, s = (sc || 1) * (.8 + hs(z, k) * .4); st(k % 2 ? P.jarGlaze : P.jar, M.GOLD, .04, 1); K.lathe(x + Math.sin(a) * rr, 0, z + Math.cos(a) * rr, [[.2 * s, 0], [.34 * s, .22 * s], [.36 * s, .45 * s], [.24 * s, .72 * s], [.2 * s, .78 * s], [.22 * s, .82 * s], [0, .8 * s]], 8); } }
-function sacks(x, z, n) { for (let k = 0; k < n; k++) { st([.80, .74, .60], M.CLOTH, .04, 0, 3); K.lathe(x + (k % 3) * .5, (k > 2 ? .55 : 0), z + (k % 2) * .1, [[.2, 0], [.27, .18], [.25, .45], [.12, .58], [0, .6]], 7); } }
-function laundry(x0, z0, x1, z1, cols) {   // bamboo pole on two crossed posts with cloth
-  st(P.bamboo, M.WOOD); for (const p of [[x0, z0], [x1, z1]]) { K.sweep([[p[0] - .3, 0, p[1]], [p[0] + .05, 2.1, p[1]]], .05, .05, {}); K.sweep([[p[0] + .3, 0, p[1]], [p[0] - .05, 2.1, p[1]]], .05, .05, {}); }
-  K.sweep([[x0, 2.02, z0], [x1, 2.02, z1]], .05, .05, { vert: 1 });
-  const n = cols.length;
-  for (let k = 0; k < n; k++) {
-    const t0 = (k + .2) / n, t1 = (k + .85) / n, a = [lerp(x0, x1, t0), lerp(z0, z1, t0)], b = [lerp(x0, x1, t1), lerp(z0, z1, t1)], ln = .8 + hs(x0, k) * .6;
-    K.style(cols[k], M.CLOTH, .03); K.setP(0, 3);   // plain cloth (no sect emblem)
-    const rows = 4;
-    for (let j = 0; j < rows; j++) {
-      const v0 = j / rows, v1 = (j + 1) / rows;
-      K.setP(v0 * 255); const A = K.V(a[0], 2.0 - ln * v0, a[1], 0, 0, 1, 0, v0), B = K.V(b[0], 2.0 - ln * v0, b[1], 0, 0, 1, 1, v0);
-      K.setP(v1 * 255); const Cc = K.V(b[0], 2.0 - ln * v1, b[1], 0, 0, 1, 1, v1), D = K.V(a[0], 2.0 - ln * v1, a[1], 0, 0, 1, 0, v1);
-      K.Q(A, B, Cc, D);
-    }
-  }
-}
+function stools(x, z, n, rad) { for (let k = 0; k < n; k++) { const a = k / n * TAU + .4; PT.stool(x + Math.sin(a) * rad, 0, z + Math.cos(a) * rad, k + x); } }
+function table(x, z, rr, h) { PT.table(x, 0, z, rr, h || .78); PT.teaSet(x, h || .78, z, Math.round(x * 7 + z * 3) & 7); }
+function jars(x, z, n, sc) { for (let k = 0; k < n; k++) { const a = hs(x * 3 + z, k) * TAU, rr = k ? .55 : 0; PT.jar(x + Math.sin(a) * rr, 0, z + Math.cos(a) * rr, (sc || 1) * (.8 + hs(z, k) * .4)); } }
+function sacks(x, z, n) { for (let k = 0; k < n; k++) PT.sack(x + (k % 3) * .52, k > 2 ? .54 : 0, z + (k % 2) * .1, 1, k * 1.7 + x); }
+function laundry(x0, z0, x1, z1, cols) { PT.laundry(x0, z0, x1, z1, cols); }
 // enclosure wall segment (local), plaster with tile coping, collider
 function wallSeg(x0, z0, x1, z1, h, o) {
   o = o || {};
-  const dx = x1 - x0, dz = z1 - z0, l = hyp(dx, dz), a = Math.atan2(dx, dz), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+  const dx = x1 - x0, dz = z1 - z0, l = hyp(dx, dz), a = Math.atan2(dx, dz), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, seed = Math.round(hs(x0 + z0, 1) * 200);
   shell(() => {
     sub(mx, 0, mz, a, () => {
-      st(P.granite, M.STONE, .02, 0); bx(0, -.5, 0, .42, .8, l + .1);
-      st(P.plaster, M.PLASTER, .015, hs(x0 + z0, 1) * 200, clamp(h * 20, 0, 255)); bx(0, .3, 0, .32, h - .3, l, { noTop: 1, ao1: .75 });
-      st(P.tileDk, M.PLAIN, .02); K.sweep([[0, h, -l / 2 - .12], [0, h, l / 2 + .12]], .66, .1, { vert: 1 });
-      K.sweep([[0, h + .1, -l / 2 - .05], [0, h + .1, l / 2 + .05]], .14, .12, { vert: 1 });
-      if (o.lou) for (let k = 1; k < Math.floor(l / 1.6); k++) if (k % 2) {   // 漏窗: grey tile tracery in a stone frame (not a black hole)
+      st(P.granite, M.STONE, .02, 0); bx(0, -.5, 0, .44, .80, l + .1); st(P.graniteLt, M.STONE, .04, 5); bx(0, .24, 0, .48, .07, l + .12);
+      for (const s of [1, -1]) PT.limeFace([s * .16, .3, s * -l / 2], [s * .16, .3, s * l / 2], [s * .16, h, s * l / 2], [s * .16, h, s * -l / 2], 0, h, seed + (s > 0 ? 0 : 7), .9, .8); for (const s of [1, -1]) PT.limeFace([s * -.16, .3, s * l / 2], [s * .16, .3, s * l / 2], [s * .16, h, s * l / 2], [s * -.16, h, s * l / 2], 0, h, seed);
+      PT.coping([0, h, -l / 2 - .06], [0, h, l / 2 + .06], .26);
+      if (o.lou) for (let k = 1; k < Math.floor(l / 1.6); k++) if (k % 2) {   // 漏窗: tile tracery in a brick frame
         const zc = -l / 2 + k * 1.6, yc = h - .95;
-        st([.60, .60, .58], M.STONE, .02, 3); bx(0, yc - .38, zc, .38, .08, .82); bx(0, yc + .3, zc, .38, .08, .82); bx(0, yc - .3, zc - .37, .38, .6, .08); bx(0, yc - .3, zc + .37, .38, .6, .08);
-        st([.22, .23, .24], M.PLAIN); bx(0, yc - .3, zc, .335, .6, .66);
-        st([.52, .53, .53], M.PLAIN); for (const q of [-.18, 0, .18]) { bx(0, yc - .3, zc + q, .35, .6, .035); bx(0, yc - .03 + q * .9 - .1, zc, .35, .035, .66); }
+        st([.60, .60, .58], M.STONE, .02, 3); bx(0, yc - .38, zc, .38, .08, .82, { bot: 1 }); bx(0, yc + .3, zc, .38, .08, .82, { bot: 1 }); bx(0, yc - .3, zc - .37, .38, .6, .08); bx(0, yc - .3, zc + .37, .38, .6, .08);
+        PT.solo(() => { st([.15, .165, .15], M.PLAIN); for (const s of [-1, 1]) K.face([s * .165, yc - .3, zc - s * .33], [s * .165, yc - .3, zc + s * .33], [s * .165, yc + .3, zc + s * .33], [s * .165, yc + .3, zc - s * .33]); });
+        K.coarse(() => { st([.42, .43, .43], M.CLAY); for (const q of [-.18, 0, .18]) bx(0, yc - .3, zc + q, .36, .6, .035, { noTop: 1 }); }, 0, zc);
+        K.fine(() => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const z = zc - .2475 + i * .165, y = yc - .225 + j * .15, p = []; for (let q = 0; q <= 5; q++) { const t = q / 5 * PI / 2; p.push([s * .172, y - .075 + Math.sin(t) * .075, z - .0825 + Math.cos(t) * .0825]); } for (const m of [[1, 1], [-1, -1]]) { st([.46, .47, .47], M.CLAY, .08); K.sweep(p.map(e => [e[0], y + (e[1] - y) * m[0], z + (e[2] - z) * m[1]]), .03, .014, { bot: 1, noCap: 1 }); } } }, 0, zc);
       }
     });
     col(mx, mz, .2, l / 2, a, -1, h + .1);
@@ -449,33 +367,37 @@ function gateHouse(z, gw, h, text, o) {
   o = o || {};
   const hw = gw / 2 + 1.0;
   shell(() => {
-    st(P.plaster, M.PLASTER, .015, 40, clamp((h + .4) * 20, 0, 255));
-    for (const sx of [-1, 1]) bx(sx * (gw / 2 + .5), 0, z, 1.0, h + .3, .6);
-    st(P.granite, M.STONE, .02, 0); for (const sx of [-1, 1]) bx(sx * (gw / 2 + .1), 0, z + .2, .2, h - .45, .3); bx(0, h - .5, z + .2, gw + .6, .25, .3);
-    st(P.timber, M.WOOD); bx(0, h - .25, z, gw + 2.2, .3, 1.0);
-    gableRoof(-hw - .3, hw + .3, z + 1.05, z - 1.05, h + .25, h + 1.15, { endsCap: true, capIn: .3, up: .18 });
+    for (const sx of [-1, 1]) { const X = sx * (gw / 2 + .5); for (const f of [[X - .5, z + .3, X + .5, z + .3], [X + .5, z + .3, X + .5, z - .3], [X + .5, z - .3, X - .5, z - .3], [X - .5, z - .3, X - .5, z + .3]]) PT.limeFace([f[0], 0, f[1]], [f[2], 0, f[3]], [f[2], h + .3, f[3]], [f[0], h + .3, f[1]], 0, h + .3, 40, .9, .7, f[0]); st(P.granite, M.STONE, .02, 0); bx(X, -.4, z, 1.06, .72, .68); }
+    st(P.stoneP, M.STONE, .04, 2); for (const sx of [-1, 1]) bx(sx * (gw / 2 + .1), 0, z + .2, .2, h - .45, .3); bx(0, h - .5, z + .2, gw + .6, .25, .3);
+    st(P.timber, M.WOOD, .03); bx(0, h - .25, z, gw + 2.2, .18, .5, { bot: 1 }); for (const sg of [-1, 1]) { bx(0, h - .04, z + sg * .55, gw + 2.3, .15, .13, { bot: 1 }); for (let k = 0; k < 5; k++) bx(lerp(-hw + .1, hw - .1, k / 4), h - .08, z + sg * .42, .12, .13, .7, { bot: 1 }); }
+    PT.limeFace([hw, h - .1, z + .28], [-hw, h - .1, z + .28], [-hw, h + .5, z + .28], [hw, h + .5, z + .28], 0, h + .5, 41); PT.limeFace([-hw, h - .1, z - .28], [hw, h - .1, z - .28], [hw, h + .5, z - .28], [-hw, h + .5, z - .28], 0, h + .5, 41);
+    gableRoof(-hw - .3, hw + .3, z + 1.05, z - 1.05, h + .25, h + 1.15, { endsCap: true, capIn: .3, capZ: .5, up: .18, raft: .1 });
     col(-(gw / 2 + .5), z, .5, .32, 0, -1, h + 1); col(gw / 2 + .5, z, .5, .32, 0, -1, h + 1);
     if (o.wings) for (const sx of [-1, 1]) {   // 八字牆
       sub(sx * (gw / 2 + 1.0), 0, z, sx * -.55, () => {
-        st(P.granite, M.STONE, .02, 1); bx(sx * 1.2, -.3, .15, 2.56, .75, .46);                                             // plinth
-        st(P.plaster, M.PLASTER, .015, 77, clamp(h * 20, 0, 255)); bx(sx * 1.2, .45, .15, 2.4, h - .95, .34, { noTop: 1 });
-        st(P.tileDk, M.PLAIN); K.sweep([[sx * 2.5, h - .5, .15], [sx * -.1, h - .5, .15]], .78, .1, { vert: 1 });           // tiled coping
-        st(P.tile, M.TILE, .02, 0); for (const sz of [-1, 1]) K.face([sx * 2.5, h - .4, .15 + sz * .39], [sx * -.1, h - .4, .15 + sz * .39], [sx * -.1, h - .26, .15], [sx * 2.5, h - .26, .15], 0, 0, 2.6, .4);
-        st(P.tileDk, M.PLAIN); K.sweep([[sx * 2.55, h - .26, .15], [sx * -.15, h - .26, .15]], .14, .12, { vert: 1 });
-        st([.36, .35, .34], M.STONE, .02, 0); bx(sx * 1.2, h * .22, .33, 1.55, 1.5, .05);                                    // 磚雕 panel: brick frame
-        st([.64, .62, .58], M.STONE, .02, 3); bx(sx * 1.2, h * .22 + .14, .36, 1.25, 1.22, .03);
-        st([.44, .43, .41], M.PLAIN); bx(sx * 1.2, h * .22 + .5, .38, .5, .5, .02); bx(sx * 1.2, h * .22 + .72, .39, .7, .06, .01); bx(sx * 1.2, h * .22 + .48, .39, .06, .55, .01);
+        const X = sx * 1.2, x0 = X - 1.2, x1 = X + 1.2, y1 = h - .5; st(P.granite, M.STONE, .02, 1); bx(X, -.3, .15, 2.56, .75, .46); st(P.graniteLt, M.STONE, .04, 5); bx(X, .38, .15, 2.62, .08, .52);
+        for (const s of [1, -1]) PT.limeFace([X - s * 1.2, .45, .15 + s * .17], [X + s * 1.2, .45, .15 + s * .17], [X + s * 1.2, y1, .15 + s * .17], [X - s * 1.2, y1, .15 + s * .17], 0, y1, 77); for (const s of [1, -1]) PT.limeFace([X + s * 1.2, .45, .15 + s * .17], [X + s * 1.2, .45, .15 - s * .17], [X + s * 1.2, y1, .15 - s * .17], [X + s * 1.2, y1, .15 + s * .17], 0, y1, 78);
+        PT.coping([x0 - .06, y1, .15], [x1 + .06, y1, .15], .27); brickCarving(X, h * .22, .32, 1.55, 1.5);
       });
       col(sx * (gw / 2 + 2.0), z + .55, 1.2, .2, sx * -.55 + PI / 2, -1, h);
     }
   });
   detail(() => {
-    st(P.lacquer, M.WOOD); for (const sx of [-1, 1]) bx(sx * (gw / 2 - .1), 0, z - .55, .08, h - .55, gw / 2 - .1 > .9 ? .9 : gw / 2 - .1);
-    st(P.granite, M.STONE, .02, 3); bx(0, -.4, z + .5, gw + .8, .55, .6);
-    st(P.red, M.PLAIN, .03); for (const sx of [-1, 1]) bx(sx * (gw / 2 + .55), .9, z + .31, .26, 1.5, .02);
+    const lw = gw / 2 - .1 > .9 ? .9 : gw / 2 - .1; sub(0, 0, z - .1, 0, () => PT.doorPair(0, 0, 0, gw - .02, h - .5, P.lacquer, 1.5, 1.5)); st(P.timber, M.WOOD, .04); bx(0, 0, z + .02, gw, .03, .12);
+    st(P.graniteLt, M.STONE, .04, 1); bx(0, -.4, z + .5, gw + .8, .55, .6);
+    for (const sx of [-1, 1]) PT.couplet(sx * (gw / 2 + .55), .9, z + .315, .26, 1.5, Math.round(gw * 10), sx);
     for (const sx of [-1, 1]) lantern(sx * (gw / 2 + .35), h - .5, z + .75, .85, sx > 0);
   });
   if (text) sign(0, h + .02, z + .52, Math.min(gw + .6, text.length * .6 + .5), .58, text, o.sty || ST.sign);
+}
+// 磚雕: brick frame round a carved panel (vase, flower, scrolled corners)
+function brickCarving(x, y, z, w, h) {
+  st([.44, .43, .41], M.BRICK, .03); bx(x, y, z, w, .13, .07); bx(x, y + h - .13, z, w, .13, .07); for (const s of [-1, 1]) bx(x + s * (w / 2 - .065), y + .13, z, .13, h - .26, .07); st([.60, .585, .55], M.STONE, .02, 3); bx(x, y + .13, z - .01, w - .26, h - .26, .05);
+  K.fine(() => {
+    st([.52, .505, .47], M.STONE, .03, 3); for (const e of [.17, h - .20]) bx(x, y + e, z + .02, w - .36, .03, .035); for (const s of [-1, 1]) bx(x + s * (w / 2 - .195), y + .17, z + .02, .03, h - .34, .035);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { const cx = x + a * (w / 2 - .24), cy = y + h / 2 + b * (h / 2 - .24), p = []; for (let i = 0; i <= 14; i++) { const t = i / 14 * 4.6, r = .16 - t * .028; p.push([cx - a * (.15 - Math.cos(t) * r), cy - b * (.15 - Math.sin(t) * r), z + .02]); } K.tube(p, .018, .008, 5); }
+    const cy = y + h * .30; K.latheN(x, cy, z + .012, [[.09, 0], [.10, .03], [.15, .16], [.13, .26], [.06, .33], [.055, .37], [.085, .40]], 14); for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2.3, r = .24 + .08 * (i % 2), bx_ = x + Math.sin(a) * r, by = cy + .42 + Math.cos(a) * r * .9; K.tube([[x, cy + .38, z + .03], [x + Math.sin(a) * r * .5, cy + .42 + Math.cos(a) * r * .55, z + .04], [bx_, by, z + .03]], .010, .007, 4); for (let q = 0; q < 5; q++) { const e = q / 5 * TAU + i; sub(bx_ + Math.sin(e) * .035, by + Math.cos(e) * .035, z + .028, 0, () => K.latheN(0, 0, 0, [[0, -.02], [.028, 0], [0, .02]], 6)); } }
+  }, x, z);
 }
 
 // world <-> lot-local
@@ -502,21 +424,21 @@ function buildTea(L) {
     st(P.timber, M.WOOD); bx(0, PL, -h.hz + .5, 2 * h.hx - 1.2, 1.0, .6);   // tea counter
     jars(-h.hx + .9, -h.hz + .8, 2, .8);
     for (let k = 0; k < 4; k++) { st(k % 2 ? P.bronze : [.30, .26, .22], M.GOLD, .03, 1); K.lathe(-2.4 + k * 1.3, PL + 1.0, -h.hz + .5, [[.1, 0], [.15, .08], [.14, .18], [.07, .24], [0, .26]], 8); }   // kettles on the counter
-    st(P.brick, M.STONE, .04, 4); bx(h.hx - 1.3, PL, -h.hz + .75, 1.1, .8, .9); st([1, .5, .2], M.GLOW, 0, 255); K.setEmis(170); bx(h.hx - 1.3, PL + .8, -h.hz + .75, .5, .02, .4); K.setEmis(0);   // stove
+    st(P.brick, M.BRICK, .04); bx(h.hx - 1.3, PL, -h.hz + .75, 1.1, .8, .9); st([1, .5, .2], M.GLOW, 0, 255); K.setEmis(170); bx(h.hx - 1.3, PL + .8, -h.hz + .75, .5, .02, .4); K.setEmis(0);   // stove
     st(P.bronze, M.GOLD, .02, 1); K.lathe(h.hx - 1.3, PL + .82, -h.hz + .75, [[.16, 0], [.2, .12], [.12, .26], [0, .28]], 8);
-    for (let k = 0; k < 3; k++) { const x = -3 + k * 3; st([.24, .17, .12], M.WOOD); bx(x, PL + 1.6, -h.hz + .13, .9, 1.7, .03); st([.86, .82, .70], M.PLAIN, .03); bx(x, PL + 1.72, -h.hz + .15, .76, 1.46, .01); st([.28, .30, .30], M.PLAIN); bx(x + (k - 1) * .05, PL + 2.0, -h.hz + .158, .4, .6, .005); }   // hanging scrolls
+    for (let k = 0; k < 3; k++) { const x = -3 + k * 3; PT.scrollPic(x, PL + 1.55, -h.hz + .10, .8, 1.6, k * 5 + 2); }   // hanging scrolls
     for (const x of [-3, 3]) { table(x, -3.1, .45); stools(x, -3.1, 4, .7); }
     for (const x of [-4.5, -1.5, 1.5, 4.5]) lantern(x, h.yE - 1.25, h.hz + 2.4, .7, false);
     // chess table (下棋老者) on the quay
     const c = toLocal(L, 12.5, -266); table(c[0], c[1], .38, .7); st(P.paper, M.PLAIN); bx(c[0], .7, c[1], .55, .01, .55);
-    const s1 = toLocal(L, 12.5, -265.2), s2 = toLocal(L, 12.5, -266.8); for (const q of [s1, s2]) { st(P.granite, M.PLAIN, .05); K.lathe(q[0], 0, q[1], [[.2, 0], [.17, .42], [0, .44]], 7); }
+    const s1 = toLocal(L, 12.5, -265.2), s2 = toLocal(L, 12.5, -266.8); for (const q of [s1, s2]) { st(P.granite, M.STONE, .05, 3); K.lathe(q[0], 0, q[1], [[.2, 0], [.17, .42], [0, .44]], 7); }
   });
 }
 function buildSmith(L) {
   const h = house(L, { front: 'open', h1: 3.3, gable: 'plain', lanterns: true, sign: ['周記鐵匠鋪'], huang: ['鐵', '#3b3936'] });
   shell(() => {   // brick hearth + chimney through the roof (back-left corner)
-    st(P.brick, M.STONE, .04, 4); bx(2.0, PL, -2.2, 2.2, 1.0, 1.8); bx(2.6, PL + 1.0, -3.2, 1.0, h.yR + 1.4 - PL - 1.0, 1.0);
-    st(P.tileDk, M.PLAIN); bx(2.6, h.yR + 1.4, -3.2, 1.3, .12, 1.3);
+    st(P.brick, M.BRICK, .04); bx(2.0, PL, -2.2, 2.2, 1.0, 1.8); bx(2.6, PL + 1.0, -3.2, 1.0, h.yR + 1.4 - PL - 1.0, 1.0);
+    st(P.clay, M.CLAY); bx(2.6, h.yR + 1.4, -3.2, 1.3, .12, 1.3);
     col(2.0, -2.4, 1.15, 1.1, 0, -1, 3);
   });
   detail(() => {
@@ -529,40 +451,40 @@ function buildSmith(L) {
     st(P.brick, M.GLOW, 0, 255); K.setEmis(150); bx(2.0, PL + 1.0, -2.0, 1.5, .1, 1.1); K.setEmis(0);   // ember bed (always glowing)
     st([.9, .45, .15], M.GLOW, 0, 255); K.setEmis(200); bx(2.6, h.yR + 1.38, -3.2, .5, .03, .5); K.setEmis(0);   // glow at the chimney mouth
     st(P.timberLt, M.WOOD); bx(-2.6, PL, -2.4, .8, .9, 1.6);   // bellows
-    st(P.iron, M.PLAIN); for (let k = 0; k < 4; k++) bx(-h.hx + .6, PL + .6 + k * .4, -1 + k * .5, .06, .9, .06);
+    st(P.iron, M.IRON); for (let k = 0; k < 4; k++) bx(-h.hx + .6, PL + .6 + k * .4, -1 + k * .5, .06, .9, .06);
     jars(h.hx - .8, h.hz + .5, 1, .8);
   });
 }
 function buildPawn(L) {
-  const h = house(L, { floors: 2, upperPlaster: true, front: 'door', h1: 3.6, h2: 3.1, gable: 'mt3', wide: 1.6, open: true, lanterns: true, noWaist: true, sign: ['永和當鋪'] });
+  const h = house(L, { floors: 2, upperPlaster: true, front: 'door', winSkip: x => x > 0, h1: 3.6, h2: 3.1, gable: 'mt3', wide: 1.6, open: true, lanterns: true, noWaist: true, sign: ['永和當鋪'] });
   sign(-h.hx * .52, h.yF2 + 1.55, h.hz + .03, 2.0, 2.0, '當', ST.dang, { noFrame: true });
   detail(() => { st([.07, .06, .06], M.PLAIN); bx(2.45, PL + 1.15, h.hz + .005, 1.42, 1.25, .03); st(P.granite, M.STONE, .02, 0); bx(2.45, PL + 1.05, h.hz + .01, 1.7, .1, .2);   // recessed opening + sill behind the grille
-    st(P.iron, M.PLAIN); for (let k = 0; k < 6; k++) bx(1.9 + k * .22, PL + 1.2, h.hz + .05, .04, 1.1, .04); st(P.timber, M.WOOD); bx(2.45, PL + 1.15, h.hz + .05, 1.5, .08, .1); bx(2.45, PL + 2.32, h.hz + .05, 1.5, .08, .1); });
+    st(P.iron, M.IRON); for (let k = 0; k < 6; k++) bx(1.9 + k * .22, PL + 1.2, h.hz + .05, .04, 1.1, .04); st(P.timber, M.WOOD); bx(2.45, PL + 1.15, h.hz + .05, 1.5, .08, .1); bx(2.45, PL + 2.32, h.hz + .05, 1.5, .08, .1); });
 }
 function buildShop(L, o) {
   const h = house(L, Object.assign({ front: 'shop', lanterns: true, gable: 'mt2' }, o));
-  if (o.goods === 'general') detail(() => { sacks(h.hx - 1.6, h.hz + .5, 5); st(P.straw, M.PLAIN, .06); K.lathe(-h.hx + .7, 0, h.hz + .6, [[.3, 0], [.34, .32], [.36, .4], [0, .38]], 8); });
-  if (o.goods === 'herbs') detail(() => { st(P.straw, M.PLAIN, .05); for (let k = 0; k < 2; k++) { bx(h.hx - .9 - k * 1.1, 0, h.hz + .7, .8, .6, .6); st([.55, .62, .38], M.PLAIN, .15); bx(h.hx - .9 - k * 1.1, .6, h.hz + .7, .7, .06, .5); st(P.straw, M.PLAIN, .05); } });
+  if (o.goods === 'general') detail(() => { sacks(h.hx - 1.6, h.hz + .5, 5); PT.basket(-h.hx + .7, 0, h.hz + .6, .36, .40, { fill: (a, b, c, e) => PT.heap(a, b, c, e, [.50, .30, .17], .08, 22) }); });
+  if (o.goods === 'herbs') detail(() => { for (let k = 0; k < 2; k++) { const x = h.hx - .9 - k * 1.1, z = h.hz + .7; st(P.timberLt, M.WOOD, .06, 1); bx(x, .42, z, .84, .05, .64); st(P.timber, M.WOOD, .05); for (const a of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bx(x + a[0] * .36, 0, z + a[1] * .26, .05, .42, .05, { noTop: 1 }); st(P.straw, M.WEAVE, .06); K.lathe(x, .47, z, [[.36, 0], [.40, .07], [.385, .07], [.35, .015], [0, .012]], 14); K.fine(() => { for (let q = 0; q < 70; q++) { const a = q * 2.39996, rr = .33 * Math.sqrt(q / 70); st(k ? [.40, .22, .13] : [.34, .38, .19], M.LEAF, .3); sub(x + Math.sin(a) * rr, .487 + .02 * hs(q, k), z + Math.cos(a) * rr, a * 3, () => K.face([-.03, 0, -.012], [.03, .008, -.010], [.03, .002, .012], [-.03, .01, .010])); } }, x, z); } });
 }
 function buildTemple(L) {
   const hx = L.w / 2, hz = L.d / 2, yE = 2.9, yR = 4.1;
   shell(() => {
     st(P.granite, M.STONE, .03, 0); bx(0, -.6, 0, L.w + .5, 1.05, L.d + .5);
-    st(P.ochre, M.PLAIN, .03); K.band(K.rectPoly(0, 0, hx, hz), .45, yE, 0, 0, { skip: k => k === 3, ao0: .8, ao1: .6 });
+    st(P.ochre, M.PLASTER, .02, 60, (yE - .45) * 20); K.band(K.rectPoly(0, 0, hx, hz), .45, yE, 0, 0, { skip: k => k === 3, ao0: .8, ao1: .6 });
     for (const sx of [-1, 1]) { bx(sx * (hx - .45), .45, hz - .2, .9, yE - .45, .4); }
-    gableRoof(-hx - .35, hx + .35, hz + .75, -hz - .75, yE - .2, yR, { endsCap: true, capIn: .5, up: .3, sag: .5 });
+    gableRoof(-hx - .35, hx + .35, hz + .75, -hz - .75, yE - .2, yR, { endsCap: true, capIn: .36, capZ: hz, capCol: P.ochre, seed: 60, up: .3, sag: .5 });
     col(0, -.3, hx + .25, hz - .1, 0, -1, yR);
     contact(0, 0, hx + 1, hz + 1, .4);
   });
   detail(() => {
-    st([.30, .14, .09], M.PLAIN); K.face([hx - .5, .45, -hz + .5], [-hx + .5, .45, -hz + .5], [-hx + .5, yE - .1, -hz + .5], [hx - .5, yE - .1, -hz + .5]);   // warm dark niche wall (behind the figure)
+    st([.42, .22, .14], M.PLASTER, 0, 20, 200); K.face([hx - .5, .45, -hz + .5], [-hx + .5, .45, -hz + .5], [-hx + .5, yE - .1, -hz + .5], [hx - .5, yE - .1, -hz + .5]);   // warm dark niche wall (behind the figure)
     st([.42, .18, .12], M.WOOD); bx(0, .45, -.95, 1.5, .35, .7);                                                     // seat
     st([.70, .52, .22], M.GOLD); K.lathe(0, .8, -.85, [[.36, 0], [.38, .35], [.27, .42], [.24, .78], [.13, .86], [.17, 1.0], [.15, 1.12], [0, 1.15]], 8);   // seated 土地公
     st([.92, .90, .86], M.PLAIN); K.lathe(0, 1.55, -.67, [[.1, 0], [.12, .12], [0, .2]], 6);                       // white beard
     st([.20, .16, .12], M.PLAIN); bx(0, 1.94, -.85, .36, .12, .3);                                                     // hat
-    st(P.red, M.PLAIN); bx(0, .45, -.1, 1.4, .8, .6); st([.78, .62, .25], M.PLAIN); bx(0, 1.0, .205, 1.42, .06, .01);   // altar + red cloth with a gold hem
+    st(P.red, M.PAPER); bx(0, .45, -.1, 1.4, .8, .6); st([.78, .62, .25], M.PLAIN); bx(0, 1.0, .205, 1.42, .06, .01);   // altar + red cloth with a gold hem
     st([1, .72, .35], M.GLOW, 0, 255); K.setEmis(255); for (const sx of [-1, 1]) K.lathe(sx * .45, 1.25, -.05, [[.035, 0], [.035, .18], [0, .21]], 5); K.setEmis(0);   // candles (always lit)
-    st(P.red, M.PLAIN, .03); for (const sx of [-1, 1]) bx(sx * (hx - .45), .9, hz + .01, .3, 1.5, .02);
+    for (const sx of [-1, 1]) PT.couplet(sx * (hx - .45), .9, hz + .01, .3, 1.5, 0, sx);
     for (const sx of [-1, 1]) lantern(sx * (hx - .5), yE - .25, hz + .35, .75, sx > 0);
     const c = toLocal(L, -13.2, -218);   // 香爐 (prop incense)
     st(P.granite, M.STONE, .02, 1); bx(c[0], 0, c[1], .9, .35, .9);
@@ -578,7 +500,7 @@ function buildPaifang(L) {
       const h = Math.abs(x) < 3 ? hIn : hOut;
       st(P.granite, M.STONE, .03, 1); bx(x, -.5, 0, .52, h + .5, .52, { ao0: .8 });
       st(P.graniteDk, M.STONE, .02, 0); bx(x, -.5, 0, .9, .85, 1.9);
-      for (const sz of [-1, 1]) { st(P.graniteLt, M.PLAIN, .02); K.lathe(x, .35, sz * .72, [[.3, 0], [.36, .2], [.3, .5], [0, .55]], 8); }
+      for (const sz of [-1, 1]) { PT.drum(x, .35, sz * .72, .34, .55); }
       col(x, 0, .45, .95, 0, -1, h);
     }
     st(P.granite, M.STONE, .02, 1);
@@ -600,14 +522,14 @@ function buildEscort(L) {
   sub(0, 0, -hz + 3.1, 0, () => house(fake('board_hall', 2 * hx - .8, 5.6, 1), { front: 'open', h1: 3.5, gable: 'mt2', lanterns: true }));
   detail(() => {
     { const bid = K.plaqueTry('鏢', ST.cl('biao', '#8a1c12', '#f4d47c')); for (const sx of [-1, 1]) K.banner(sx * 3.6, 0, 2.6, PI / 2, { col: [.70, .16, .10], h: 6.0, w: .9, len: 2.6, variant: bid >= 0 ? 10 + bid : 1 }); }   // 「鏢」 pennants
-    st(P.timber, M.WOOD); bx(-hx + .5, 0, -1, .5, 1.8, 3.2); st(P.iron, M.PLAIN); for (let k = 0; k < 5; k++) bx(-hx + .7, .5, -2.2 + k * .6, .04, 1.6, .04);
+    sub(-hx + .5, 0, -1, PI / 2, () => PT.weaponRack(3.2, 1.8, .5, 7));
     sacks(hx - 1.4, -.5, 4); jars(hx - 1.2, 2.5, 2, .9);
     // 告示牌 noticeboard (prop) outside the front wall
     const c = toLocal(L, -12, -250.5);
     sub(c[0], 0, c[1], 0, () => {
       st(P.timber, M.WOOD); for (const sx of [-1, 1]) bx(sx * .85, 0, 0, .12, 2.3, .12);
       st(P.timberLt, M.WOOD, .03); bx(0, .9, 0, 1.6, 1.15, .08);
-      st(P.paper, M.PLAIN, .06); for (let k = 0; k < 4; k++) bx(-.55 + k * .36, 1.05 + (k % 2) * .25, .05, .3, .45, .01);
+      st(P.paper, M.PAPER, .06); for (let k = 0; k < 4; k++) bx(-.55 + k * .36, 1.05 + (k % 2) * .25, .05, .3, .45, .01);
       pentRoof(-1.05, 1.05, -.3, .35, 2.45, 2.2); pentRoof(-1.05, 1.05, .3, -.35, 2.45, 2.2, { ridge: false });
     });
     colC(c[0], c[1], .5, -1, 2.4);
@@ -621,9 +543,9 @@ function buildDojo(L) {
   sub(0, 0, -4.0, 0, () => house(fake('dojo_hall', 2 * hx - .8, 6.6, 1), { front: 'open', h1: 3.8, gable: 'mt3', lanterns: true }));
   detail(() => {
     for (const sx of [-1, 1]) {   // weapon racks + stone weights
-      sub(sx * (hx - .6), 0, 3.2, 0, () => { st(P.timber, M.WOOD); bx(0, 0, 0, .3, 1.9, 2.6); st(P.timberLt, M.WOOD); bx(0, 1.7, 0, .35, .1, 2.7); bx(0, .5, 0, .35, .08, 2.7); st(P.iron, M.PLAIN); for (let k = 0; k < 6; k++) bx(sx * -.08, .4, -1.1 + k * .44, .03, 1.75, .03); });
+      sub(sx * (hx - .6), 0, 3.2, 0, () => { sub(0, 0, 0, sx * -PI / 2, () => PT.weaponRack(2.6, 1.9, .3, 6 + sx)); });
       col(sx * (hx - .6), 3.2, .2, 1.3, 0, -1, 2);
-      st(P.granite, M.PLAIN, .05); for (let k = 0; k < 2; k++) K.lathe(sx * (hx - 1.3), 0, 6.2 - k * .8, [[.3, 0], [.34, .18], [.3, .34], [0, .36]], 8);
+      st(P.granite, M.STONE, .05, 3); for (let k = 0; k < 2; k++) K.lathe(sx * (hx - 1.3), 0, 6.2 - k * .8, [[.3, 0], [.34, .18], [.3, .34], [0, .36]], 8);
     }
     for (const id of ['post1', 'post2', 'post3']) { const p = byProp[id]; if (!p) continue; const c = toLocal(L, p.x, p.z); st(P.graniteDk, M.STONE, .02, 3); K.lathe(c[0], -.05, c[1], [[.5, 0], [.5, .1], [.42, .14], [0, .14]], 10); }
   });
@@ -644,12 +566,12 @@ function buildHall(L) {
   detail(() => {
     st(P.timber, M.WOOD); bx(0, .9, -6.4, 4.5, 1.1, .9);   // tiered altar with ancestral tablets (神龕)
     st(P.timberRed, M.WOOD); bx(0, 2.0, -6.7, 3.6, .45, .55); bx(0, 2.45, -6.95, 2.6, .42, .4);
-    st(P.red, M.PLAIN); bx(0, 1.0, -5.93, 4.3, .95, .02); st([.80, .62, .26], M.PLAIN); bx(0, 1.9, -5.92, 4.32, .08, .02);   // red altar cloth, gold hem
+    st([.46, .075, .055], M.CLOTH, 0, 0, 3); K.sheet((u, v) => [(u - .5) * 4.3, 1.0 + v * .95, -5.90 + .035 * Math.sin(u * 53) * (1 - v) + .02 * Math.sin(u * 21 + 1) * (1 - v)], 48, 5, 4.3, .95, { flip: 1 }); st([.80, .62, .26], M.PLAIN); bx(0, 1.9, -5.92, 4.32, .08, .02);   // red altar cloth, gold hem
     for (let k = 0; k < 5; k++) { st(P.lacquer, M.WOOD); bx(-1.4 + k * .7, 2.45, -6.6, .32, .55 + (k === 2 ? .2 : 0), .06); st([.72, .56, .24], M.GOLD, 0, 1); bx(-1.4 + k * .7, 2.55, -6.565, .2, .36, .01); }
     for (let k = 0; k < 3; k++) { st(P.lacquer, M.WOOD); bx(-.75 + k * .75, 2.87, -6.85, .3, .6, .06); st([.72, .56, .24], M.GOLD, 0, 1); bx(-.75 + k * .75, 2.97, -6.815, .18, .4, .01); }
     st([1, .72, .35], M.GLOW, 0, 255); K.setEmis(255); for (const x of [-2.0, -1.65, 1.65, 2.0]) K.lathe(x, 2.0, -6.05, [[.05, 0], [.05, .3], [0, .33]], 5); K.setEmis(0);   // candles (always lit)
-    st(P.lacquer, M.WOOD); bx(0, 3.55, -6.98, 2.6, .8, .05); st([.75, .58, .25], M.GOLD, 0, 1); bx(0, 3.62, -6.95, 2.3, .66, .01); st(P.lacquer, M.WOOD); bx(0, 3.67, -6.94, 2.1, .56, .01);   // plaque board
-    st(P.red, M.PLAIN); for (const sx of [-1, 1]) bx(sx * 3.0, 1.0, -6.97, .4, 2.4, .02);   // couplet strips
+    st(P.lacquer, M.WOOD); bx(0, 3.55, -6.98, 2.6, .8, .05); st([.75, .58, .25], M.GOLD, 0, 1); bx(0, 3.62, -6.95, 2.3, .66, .01); st(P.lacquer, M.WOOD); bx(0, 3.67, -6.94, 2.1, .56, .01); sign(0, 3.95, -6.92, 2.0, .5, '祖德流芳', ST.sign, { noFrame: true });   // plaque board
+    for (const sx of [-1, 1]) PT.couplet(sx * 3.0, 1.0, -6.97, .4, 2.4, 2, sx);   // couplet strips
     for (const sx of [-1, 1]) lampMesh(sx * 2.6, 4.2, -4.6, 1.25);
     const c = toLocal(L, -14.5, -315);   // big bronze burner in the 天井
     st(P.granite, M.STONE, .02, 1); bx(c[0], 0, c[1], 1.3, .4, 1.3);
@@ -675,7 +597,7 @@ function buildHome(L) {
   });
   detail(() => {
     for (let k = 0; k < 5; k++) { st(P.timberLt, M.WOOD, .08); bx(ws[0] - .5, k * .22, ws[1] - .6 + (k % 2) * .5, .9, .2, .9); }
-    st([.40, .30, .20], M.WOOD); bx(ws[0] + 1.6, 0, ws[1] + .4, .5, .45, .5); st(P.iron, M.PLAIN); bx(ws[0] + 1.6, .45, ws[1] + .4, .05, .5, .05);
+    st([.40, .30, .20], M.WOOD); bx(ws[0] + 1.6, 0, ws[1] + .4, .5, .45, .5); st(P.iron, M.IRON); bx(ws[0] + 1.6, .45, ws[1] + .4, .05, .5, .05);
     laundry(-hx + 1.2, 1.4, -hx + 1.2, 5.4, [P.cloth1, [.84, .82, .76], [.50, .62, .70]]);
     jars(hx - 1.1, 1.6, 2, .85);
   });
@@ -690,18 +612,18 @@ function buildFarm(L) {
         st(P.timber, M.WOOD); for (const p of [[-1.3, -1], [1.3, -1], [-1.3, 1], [1.3, 1]]) bx(p[0], 0, p[1], .12, 2.3, .12);
         pentRoof(-1.6, 1.6, -1.3, 1.3, 2.6, 2.2);
         st(P.timberLt, M.WOOD); bx(0, .5, 0, 1.6, .08, 1.0); bx(-.7, 0, -.4, .08, 1.5, .08); bx(.7, 0, -.4, .08, 1.5, .08); bx(0, 1.4, -.4, 1.5, .08, .08);
-        st(P.cloth1, M.PLAIN); bx(0, .58, .1, 1.2, .01, .8);
+        st(P.cloth1, M.CLOTH, 0, 0, 3); bx(0, .58, .1, 1.2, .01, .8);
       });
       laundry(2.0, 1.0, 2.0, 5.4, [P.cloth1, [.28, .36, .58], P.cloth1, [.62, .58, .70]]);
-      const b = byProp.basket; if (b) { const c = toLocal(L, b.x, b.z); st(P.straw, M.PLAIN, .05); K.lathe(c[0], 0, c[1], [[.22, 0], [.32, .1], [.36, .34], [.38, .38], [0, .3]], 9); st(P.bamboo, M.WOOD); K.sweep([[c[0] - .32, .36, c[1]], [c[0], .7, c[1]], [c[0] + .32, .36, c[1]]], .04, .04, {}); }
+      const b = byProp.basket; if (b) { const c = toLocal(L, b.x, b.z); PT.basket(c[0], 0, c[1], .34, .38, { handle: 1 }); }
     }
     if (L.id === 'farm1') { jars(hx - .9, hz - .8, 2, .8); laundry(-hx + .8, hz - 3.8, -hx + .8, hz - .6, [[.60, .52, .40], P.cloth1]); }
     if (L.id === 'farm3') {   // chicken coop + water jars
       sub(-2.4, 0, 2.4, 0, () => { st(P.timberLt, M.WOOD, .05); bx(0, 0, 0, 1.4, .9, 1.0); pentRoof(-.8, .8, -.6, .6, 1.15, .9, { ridge: false }); });
-      for (let k = 0; k < 5; k++) { const a = hs('ch', k) * TAU, x = -1 + Math.sin(a) * 1.6, z = 3.4 + Math.cos(a) * 1.2; st(k % 2 ? [.86, .82, .72] : [.55, .34, .18], M.PLAIN); K.lathe(x, 0, z, [[.0, .05], [.11, .1], [.12, .2], [.07, .3], [0, .32]], 5); st(P.red, M.PLAIN); bx(x, .3, z + .05, .03, .05, .05); }
+      for (let k = 0; k < 5; k++) { const a = hs('ch', k) * TAU, x = -1 + Math.sin(a) * 1.6, z = 3.4 + Math.cos(a) * 1.2; st(k % 2 ? [.86, .82, .72] : [.55, .34, .18], M.PLAIN); K.lathe(x, 0, z, [[.0, .05], [.11, .1], [.12, .2], [.07, .3], [0, .32]], 5); st(P.red, M.PAPER); bx(x, .3, z + .05, .03, .05, .05); }
     }
   });
-  if (L.id === 'farm3') detail(() => { const j = byProp.waterJar; if (!j) return; const c = toLocal(L, j.x, j.z); st(P.jarGlaze, M.GOLD, .03, 1); K.lathe(c[0], 0, c[1], [[.3, 0], [.5, .25], [.55, .55], [.48, .82], [.5, .86], [.35, .84]], 10); st(P.water, M.PLAIN); K.face([c[0] - .4, .8, c[1] - .4], [c[0] + .4, .8, c[1] - .4], [c[0] + .4, .8, c[1] + .4], [c[0] - .4, .8, c[1] + .4]); colC(c[0], c[1], .55, -1, .9); jars(c[0] + 1.2, c[1] - .3, 2, .7); });
+  if (L.id === 'farm3') detail(() => { const j = byProp.waterJar; if (!j) return; const c = toLocal(L, j.x, j.z); PT.crock(c[0], 0, c[1], .54, .86, null, true); colC(c[0], c[1], .55, -1, .9); jars(c[0] + 1.2, c[1] - .3, 2, .7); });
 }
 function buildFerryShed(L) {
   const hx = L.w / 2, hz = L.d / 2;
@@ -812,20 +734,39 @@ function quayGeometry(cell) {
     const Pp = r.pts;
     for (let i = 0; i < Pp.length - 1; i++) {
       const a = Pp[i], b = Pp[i + 1]; if (cellOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) !== cell) continue;
-      const ua = r.len[i], ub = r.len[i + 1];
-      st(P.granite, M.STONE, .03, 0, 1); K.face([a[0], -1.0, a[1]], [b[0], -1.0, b[1]], [b[0], 1.62, b[1]], [a[0], 1.62, a[1]], ua, 0, ub, 2.62, .7, 1);   // p2 1: town revetment (small courses, wet line, moss)
-      const oa = [a[0] + a[2] * .16, a[1] + a[3] * .16], ob = [b[0] + b[2] * .16, b[1] + b[3] * .16], qa = [a[0] - a[2] * 1.2, a[1] - a[3] * 1.2], qb = [b[0] - b[2] * 1.2, b[1] - b[3] * 1.2];
-      st(P.coping, M.STONE, .025, 3); K.face([oa[0], 1.65, oa[1]], [ob[0], 1.65, ob[1]], [qb[0], 1.65, qb[1]], [qa[0], 1.65, qa[1]], ua, 0, ub, 1.36);
-      st(P.granite, M.STONE, .02, 1); K.face([oa[0], 1.42, oa[1]], [ob[0], 1.42, ob[1]], [ob[0], 1.65, ob[1]], [oa[0], 1.65, oa[1]], ua, 0, ub, .23);
+      const ua = r.len[i], ub = r.len[i + 1], O = (p, e, y) => [p[0] + p[2] * e, y, p[1] + p[3] * e];
+      st(P.granite, M.STONE, .03, 0, 1); K.face([a[0], -1.0, a[1]], [b[0], -1.0, b[1]], [b[0], 1.42, b[1]], [a[0], 1.42, a[1]], ua, 0, ub, 2.42, .7, 1);   // p2 1: town revetment (small courses, wet line, moss)
+      K.coarse(() => { st(P.coping, M.STONE, .025, 3); K.face(O(a, .16, 1.65), O(b, .16, 1.65), O(b, -1.2, 1.65), O(a, -1.2, 1.65), ua, 0, ub, 1.36); st(P.granite, M.STONE, .02, 1); K.face(O(a, .16, 1.42), O(b, .16, 1.42), O(b, .16, 1.65), O(a, .16, 1.65), ua, 0, ub, .23); }, a[0], a[1]);
       // quay street deck (條石 laid across the street) over the band the 2 m terrain grid smears (d 1.2 … ≤ 3.6)
-      const ea = deckExt(r, i), eb = deckExt(r, i + 1);
-      if (ea > 1.5 && eb > 1.5) {
-        const fa = [a[0] - a[2] * ea, a[1] - a[3] * ea], fb = [b[0] - b[2] * eb, b[1] - b[3] * eb];
-        st(P.quay, M.STONE, .035, 4); K.face([qa[0], 1.65, qa[1]], [qb[0], 1.65, qb[1]], [fb[0], 1.65, fb[1]], [fa[0], 1.65, fa[1]], ua, 0, ub, ea - 1.2);
-        st(P.granite, M.STONE, .02, 1); K.face([fa[0], 1.5, fa[1]], [fb[0], 1.5, fb[1]], [fb[0], 1.65, fb[1]], [fa[0], 1.65, fa[1]], ua, 0, ub, .15);
-      }
+      const ea = deckExt(r, i), eb = deckExt(r, i + 1), deck = ea > 1.5 && eb > 1.5;
+      if (deck) { K.coarse(() => { st(P.quay, M.STONE, .035, 4); K.face(O(a, -1.2, 1.65), O(b, -1.2, 1.65), O(b, -eb, 1.65), O(a, -ea, 1.65), ua, 0, ub, ea - 1.2); }, a[0], a[1]); st(P.granite, M.STONE, .02, 1); K.face(O(a, -ea, 1.5), O(b, -eb, 1.5), O(b, -eb, 1.645), O(a, -ea, 1.645), ua, 0, ub, .15); }
+      // near: every coping stone on its own, nosed and out of line by a finger's breadth, then one course of slabs per metre
+      K.fine(() => {
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, l = hyp(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, nx = (a[2] + b[2]) / 2, nz = (a[3] + b[3]) / 2, k = hs(r.kind, i), j = (k - .5) * .03; st(P.coping, M.STONE, .10, 3); const dn = .012 * hs(i, 3);
+        sub(mx + nx * j, 0, mz + nz * j, Math.atan2(tx, tz), () => { const s = Math.sign(nx * tz - nz * tx) || 1; bx(s * -.18, 1.42, 0, .70, .232 - dn, l - .012, { bot: 1 }); });
+        const e0 = .54, e1 = deck ? (ea + eb) / 2 : 1.2, n = Math.max(1, Math.round((e1 - e0) / 1.05)); for (let q = 0; q < n; q++) { const w = (e1 - e0) / n, c = e0 + (q + .5) * w; const xa = a[0] - a[2] * c, za = a[1] - a[3] * c, xb = b[0] - b[2] * c, zb = b[1] - b[3] * c, lc = hyp(xb - xa, zb - za); for (let h = 0; h < 2; h++) { const f = .25 + h * .5; PT.slab(lerp(xa, xb, f), lerp(za, zb, f), nx, nz, w, lc / 2, 1.645, clamp((q === 0 ? .22 : 0) + (TD.lotAt(mx - nx * (c + w), mz - nz * (c + w), .3) ? .55 : 0), 0, 1), q === (n > 1 ? 1 : 0) ? .7 : .35, i * 7.3 + q * 3.1 + h + r.pts.length); } }
+      }, a[0], a[1]);
     }
   }
+}
+// near paving of the streets and squares: single slabs over the painted ground, worn down the middle, mossy and broken at the wall feet
+function streetPaving() {
+  let own = 0; const B = {}, taken = new Map(), key = (x, z) => Math.round(x / .34) * 8192 + Math.round(z / .34), ok = (x, z, m, dk) => !TD.lotAt(x, z, m) && CD(x, z) > 1.3 && (dk || !onDeck(x, z)) && z < -206.5 && Math.abs(H(x, z) - TY) < .05;
+  const put = (x, z, ux, uz, L, W, moss, wear, sd, dy) => {
+    for (const p of [[0, 0], [.45, .42], [-.45, .42], [.45, -.42], [-.45, -.42]]) { const px = x + ux * L * p[0] - uz * W * p[1], pz = z + uz * L * p[0] + ux * W * p[1], o = taken.get(key(px, pz)); if ((!dy && o !== undefined && o !== own) || !ok(px, pz, .02, dy)) return; }
+    for (let a = -L / 2 + .1; a < L / 2; a += .2) for (let b = -W / 2 + .1; b < W / 2; b += .2) { const q = key(x + ux * a - uz * b, z + uz * a + ux * b); if (!taken.has(q)) taken.set(q, own); } const near = TD.lotAt(x, z, .75) ? .6 : TD.lotAt(x, z, 1.5) ? .25 : 0, g = Math.floor(x / 12) + ',' + Math.floor(z / 12); (B[g] || (B[g] = [])).push([x, z, ux, uz, L, W, clamp(moss + near, 0, 1), wear, sd, dy || 0]);
+  };
+  for (const s of TD.streets) {
+    if (s.stairs || s.quay || /Road/.test(s.id)) continue; const hw = s.w / 2; let row = 0; own++;
+    for (let i = 0; i < s.pts.length - 1; i++) { const a = s.pts[i], b = s.pts[i + 1], ax = a[0], az = a[a.length - 1], dx = b[0] - ax, dz = b[b.length - 1] - az, l = hyp(dx, dz), ux = dx / l, uz = dz / l;
+      for (let t = 0; t < l; row++) { const rw = .52 + .24 * hs(s.id, row), c = t + rw / 2, X = ax + ux * c, Z = az + uz * c; let e = -hw - .55 + .3 * hs(row, 2); while (e < hw + .5) { const L = .62 + .75 * hs(row, Math.round(e * 9) + 77), m = e + L / 2, q = Math.abs(m) / hw; if (q < 1.05 || hs(row * 3, e | 0) < .6) put(X + uz * m, Z - ux * m, uz, -ux, L, rw, clamp(q * .55 - .25, 0, .6), clamp(1.1 - q * 1.3, 0, 1), row * 5.7 + e); e += L; } t += rw; } }
+  }
+  for (const p of TD.pads) { let row = 0; own++; for (let z = p.z - p.r; z < p.z + p.r; row++) { const rw = .62 + .2 * hs(p.id, row), hw = Math.sqrt(Math.max(0, p.r * p.r - (z + rw / 2 - p.z) * (z + rw / 2 - p.z))) + .2; let e = -hw + .5 * hs(row, 8); while (e < hw) { const L = .75 + .7 * hs(row, Math.round(e * 7) + 3); put(p.x + e + L / 2, z + rw / 2, 1, 0, L, rw, clamp(Math.abs(e / p.r) - .6, 0, .4), clamp(1 - hyp(e, z - p.z) / p.r, 0, 1) * .8, row * 3.3 + e); e += L; } z += rw; } }
+  // what is left between the streets, the quay decks and the house walls: small setts, mossy
+  own++; const [bx0, bx1, bz0, bz1] = TD.bbox; let rw = 0; const nearSt = (x, z) => { for (const s of TD.streets) { if (s.stairs || /Road/.test(s.id)) continue; const q = s.pts; for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1], ax = a[0], az = a[a.length - 1], dx = b[0] - ax, dz = b[b.length - 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); if (hyp(x - ax - dx * t, z - az - dz * t) < s.w / 2 + 4.4) return true; } } return false; };
+  const full = (x, z) => { for (const p of [[0, 0], [.36, 0], [-.36, 0], [0, .25], [0, -.25]]) if (taken.get(key(x + p[0], z + p[1])) === undefined) return false; return true; };
+  for (let z = bz0; z < Math.min(bz1, -206); z += .54, rw++) for (let x = bx0 + (rw % 2) * .4; x < bx1; x += .8) if (ok(x, z, 0, 1) && !full(x, z) && TD.lotAt(x, z, 3.4) && nearSt(x, z)) put(x, z, 1, 0, .8, .54, .12, .1, rw * 7.1 + x, -.014);
+  for (const g in B) { const l = B[g]; K.fine(() => { for (const q of l) PT.slab(q[0], q[1], q[2], q[3], q[4], q[5], TY + .022 + q[9] + .008 * hs(q[8], 1), q[6], q[7], q[8]); }, l[0][0], l[0][1]); TN.stats.slabs = (TN.stats.slabs || 0) + l.length; }
 }
 // how far (from the water line) the deck reaches at run point i: the 2 m terrain grid slopes down to the canal bed for ~2–4 m behind the
 // revetment, so the deck runs on until the ground is back at street level (≤ 5.4 m); it stops at lots and other water. It used to stop
@@ -877,7 +818,7 @@ function quayDetail(cell) {
         shell(() => colC(x, z, .14, 0, 4.4));
         detail(() => sub(x, 1.65, z, yaw, () => { st(P.granite, M.STONE, .02, 0); bx(0, 0, 0, .36, .3, .36); st(P.timber, M.WOOD, .04); bx(0, .3, 0, .13, 2.6, .13); K.sweep([[0, 2.7, -.05], [0, 2.82, .4], [0, 2.76, .75]], .07, .07, { bot: 1 }); lantern(0, 2.76, .72, .8, false); }));
       }
-      if (r.len[i] >= nextM && !busy) { nextM = r.len[i] + 13; detail(() => { const x = p[0] - p[2] * .3, z = p[1] - p[3] * .3; st(P.graniteDk, M.STONE, .05, 1); K.lathe(x, 1.62, z, [[.15, 0], [.165, .2], [.15, .36], [.11, .44], [0, .47]], 8); st([.13, .12, .11], M.PLAIN); K.lathe(x, 1.9, z, [[.168, 0], [.168, .05], [0, .05]], 8); }); }   // 纜石: rounded post, worn rope groove
+      if (r.len[i] >= nextM && !busy) { nextM = r.len[i] + 13; detail(() => { const x = p[0] - p[2] * .3, z = p[1] - p[3] * .3; st(P.graniteDk, M.STONE, .05, 1); K.lathe(x, 1.62, z, [[.15, 0], [.165, .2], [.15, .36], [.11, .44], [0, .47]], 8); K.fine(() => { for (let q = 0; q < 3; q++) PT.ring(x, 1.86 + q * .026, z, .172, .013, 14); }, x, z); st(P.iron, M.IRON); }); }   // 纜石: rounded post, worn rope groove
     }
   }
 }
@@ -899,14 +840,16 @@ function buildBridge(b) {
       const N = Math.ceil(len / .5);
       // spandrels (both faces) + vault
       st(P.granite, M.STONE, .03, b.kind === 'covered' || b.kind === 'slab' ? 1 : 0);
+      const skin = [[], [], []], strip = (l, fl, ny) => { K.seed(); K.setExt(0, 0); const b0 = K.nv; let g = 0; l.forEach((q, i) => { if (i) g += hyp(q[0][2] - l[i - 1][0][2], q[0][1] - l[i - 1][0][1]); for (const p of q) K.V(p[0], p[1], p[2], ny ? 0 : Math.sign(p[0]), ny ? -1 : 0, 0, ny ? p[0] : p[2], ny ? g : p[1], ny ? .5 : .92); }); for (let i = 0; i < l.length - 1; i++) { const a = b0 + i * 2; if (fl) { K.TRI(a, a + 3, a + 2); K.TRI(a, a + 1, a + 3); } else { K.TRI(a, a + 2, a + 3); K.TRI(a, a + 3, a + 1); } } };
       for (let i = 0; i < N; i++) {
         const s0 = i / N * len, s1 = (i + 1) / N * len, t0 = deck(s0) - (stepped ? .05 : .02), t1 = deck(s1) - (stepped ? .05 : .02);
         const flat = b.kind === 'slab' || b.kind === 'covered';
         const b0 = flat ? (Math.abs(s0 - sc) < S ? t0 - .5 : -1.9) : intr(s0), b1 = flat ? (Math.abs(s1 - sc) < S ? t1 - .5 : -1.9) : intr(s1);
-        for (const sx of [-1, 1]) K.face([sx * hw, b0, s0], [sx * hw, b1, s1], [sx * hw, t1, s1], [sx * hw, t0, s0], s0, b0, s1, t0, .85, 1);
-        if (b0 > -1.8 || b1 > -1.8) { st(P.graniteDk, M.STONE, .02, 1); K.face([-hw, b0, s0], [hw, b0, s0], [hw, b1, s1], [-hw, b1, s1], 0, s0, b.w, s1, .5, .5); st(P.granite, M.STONE, .03, flat ? 1 : 0); }
-        if (!stepped) { st(b.kind === 'covered' ? P.timberLt : P.graniteLt, b.kind === 'covered' ? M.WOOD : M.STONE, .02, 2); K.face([-hw, t0 + .02, s0], [hw, t0 + .02, s0], [hw, t1 + .02, s1], [-hw, t1 + .02, s1], 0, s0, b.w, s1); st(P.granite, M.STONE, .03, flat ? 1 : 0); }
+        for (const q of i ? [[s1, b1, t1]] : [[s0, b0, t0], [s1, b1, t1]]) for (const k of [0, 1]) { const x = k ? hw : -hw; skin[k].push([[x, q[1], q[0]], [x, q[2], q[0]]]); }
+        if (b0 > -1.8 || b1 > -1.8) { st(P.graniteDk, M.STONE, .02, 1); if (!skin[2].length) skin[2].push([[-hw, b0, s0], [hw, b0, s0]]); skin[2].push([[-hw, b1, s1], [hw, b1, s1]]); st(P.granite, M.STONE, .03, flat ? 1 : 0); }
+        if (!stepped) { st(b.kind === 'covered' ? P.timberLt : P.graniteLt, b.kind === 'covered' ? M.WOOD : M.STONE, .02, b.kind === 'covered' ? 1 : 2, b.kind === 'covered' ? 1 : 0); K.face([-hw, t0 + .02, s0], [hw, t0 + .02, s0], [hw, t1 + .02, s1], [-hw, t1 + .02, s1], 0, s0, b.w, s1); st(P.granite, M.STONE, .03, flat ? 1 : 0); }
       }
+      strip(skin[0]); strip(skin[1], 1); st(P.graniteDk, M.STONE, .02, 1); strip(skin[2], 1, 1);   // coursed masonry runs through the whole face
       if (!(b.kind === 'slab' || b.kind === 'covered')) {   // arch ring + keystone on both faces
         const ring = []; for (let k = 0; k <= 20; k++) { const s = sc - S + 2 * S * k / 20; ring.push([0, intr(s), s]); }
         st(P.graniteLt, M.STONE, .02, 4);
@@ -928,7 +871,7 @@ function buildBridge(b) {
           const pts = []; for (let k = 0; k <= 8; k++) { const s = lerp(.35, len - .35, k / 8); pts.push([sx * (hw - .1), deck(s) - .02, s]); }
           K.balustrade(pts, { h: b.kind === 'slab' ? .55 : .78, sp: b.kind === 'archHigh' ? 1.3 : 1.6, col: P.granite, panel: b.kind === 'archHigh' ? P.graniteLt : P.granite, sink: .3 });
           railCol(pts, b.kind === 'slab' ? .55 : .78, 8);
-          for (const s of [.2, len - .2]) { st(P.graniteLt, M.PLAIN, .02); K.lathe(sx * (hw - .1), TY - .1, s + (s < 1 ? -.35 : .35), [[.26, 0], [.3, .25], [.24, .55], [0, .62]], 8); }
+          for (const s of [.2, len - .2]) { PT.drum(sx * (hw - .1), TY - .1, s + (s < 1 ? -.35 : .35), .3, .62); }
         }
       } else {   // 廊橋: columns, benches, roof
         const nC = Math.max(3, Math.round(len / 2.6)), yE = TY + rise + 2.7;
@@ -944,7 +887,7 @@ function buildBridge(b) {
           });
           col(sx * (hw - .2), (s0 + s1) / 2, .2, (s1 - s0) / 2, 0, TY - 1, TY + rise + 1.1);
         }
-        sub(0, 0, len / 2, PI / 2, () => gableRoof(-len / 2 - .7, len / 2 + .7, hw + .85, -hw - .85, yE - .1, yE + 1.15, { endsCap: true, capIn: .55, up: .35 }));
+        sub(0, 0, len / 2, PI / 2, () => gableRoof(-len / 2 - .7, len / 2 + .7, hw + .85, -hw - .85, yE - .1, yE + 1.15, { endsCap: true, capIn: .55, capZ: hw, up: .35 }));
         st(P.timber, M.WOOD); for (const sx of [-1, 1]) bx(sx * (hw - .15), yE - .25, len / 2, .2, .25, len - .4);
       }
       contact(0, len / 2, hw + .6, len / 2, .25);
@@ -1057,27 +1000,17 @@ function buildTerrace() {
 }
 
 // ---- willows (WILLOW material: hanging lacy strands sway in the VS) ------------------------------------
-function tube(pts, r0, r1, n) {   // round tube along a 3D polyline (local), tapering r0 -> r1
-  const base = K.nv, m = pts.length;
-  for (let i = 0; i < m; i++) {
-    const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, m - 1)]; let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = hyp(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-    let ux = 0, uy = 0, uz = 1; if (Math.abs(tz) > .9) { ux = 1; uz = 0; }
-    let sx = ty * uz - tz * uy, sy = tz * ux - tx * uz, sz = tx * uy - ty * ux; const sl = hyp(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
-    const vx = ty * sz - tz * sy, vy = tz * sx - tx * sz, vz = tx * sy - ty * sx, r = lerp(r0, r1, i / (m - 1));
-    for (let k = 0; k <= n; k++) { const q = k / n * TAU, c = Math.cos(q), s = Math.sin(q), nx = sx * c + vx * s, ny = sy * c + vy * s, nz = sz * c + vz * s; K.V(pts[i][0] + nx * r, pts[i][1] + ny * r, pts[i][2] + nz * r, nx, ny, nz, k / n * r * 6, i * .7); }
-  }
-  for (let i = 0; i < m - 1; i++) for (let k = 0; k < n; k++) { const q = base + i * (n + 1) + k; K.Q(q, q + 1, q + n + 2, q + n + 1); }
-}
+function tube(pts, r0, r1, n) { K.tube(pts, r0, r1, n); }
 function willow(x, z, k) {   // 垂柳: leaning trunk over the water, arching limbs, a soft crown and ~100 fine hanging strands
   const r = j => hs('willow' + k, j), g = [CD(x + .6, z) - CD(x - .6, z), CD(x, z + .6) - CD(x, z - .6)], gl = hyp(g[0], g[1]) || 1, lx = -g[0] / gl, lz = -g[1] / gl;
   const h = 3.4 + r(1) * 1.0, lean = 1.0 + r(2) * .45, y0 = H(x, z) - .1, tx = lx * lean, tz = lz * lean;
   sub(x, y0, z, 0, () => {
     shell(() => colC(0, 0, .34, -1, 3));
     detail(() => {
-      st([.34, .29, .23], M.WOOD, .05);
+      st([.34, .29, .23], M.BARK, .05);
       const wbase = H(x, z), bend = (r(4) - .5) * .5;
       const trunk = []; for (let i = 0; i <= 6; i++) { const t = i / 6, e = t * t * (1.6 - .6 * t); trunk.push([tx * e + lz * bend * Math.sin(t * PI) * .5, h * t, tz * e - lx * bend * Math.sin(t * PI) * .5]); }
-      tube(trunk, .30, .15, 8);
+      tube(trunk, .30, .15, 12);
       for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + r(5) * 2; tube([[Math.sin(a) * .42, -.12, Math.cos(a) * .42], [Math.sin(a) * .22, .1, Math.cos(a) * .22], [Math.sin(a) * .08, .55, Math.cos(a) * .08]], .07, .12, 5); }   // root flare
       // boughs: each one leaves the trunk steeply, sweeps up and over in one smooth curve and ends in a long droop; twigs fork off it.
       // (they used to be three straight pieces with sharp elbows that read as spider legs)
@@ -1085,7 +1018,7 @@ function willow(x, z, k) {   // 垂柳: leaning trunk over the water, arching li
       const bough = (o, a, R, rise, r0, n, k) => {
         const pts = [], cv = (r(60 + k) - .5) * .7;
         for (let q = 0; q <= n; q++) { const t = q / n, a2 = a + cv * t, u = R * (1 - Math.pow(1 - t, 1.35)); pts.push([o[0] + Math.sin(a2) * u, o[1] + rise * Math.sin(Math.min(1, t * 1.18) * PI * .62) * 1.08 - rise * .75 * Math.pow(Math.max(0, t - .55) / .45, 2) * .9, o[2] + Math.cos(a2) * u]); }
-        tube(pts, r0, .012, r0 > .05 ? 6 : 4); return pts;
+        K.coarse(() => tube(pts.filter((p, i) => i % 2 === 0 || i === n), r0, .012, r0 > .05 ? 4 : 3)); K.fine(() => tube(pts, r0, .012, r0 > .05 ? 7 : 5)); return pts;
       };
       for (let i = 0; i < boughs; i++) {
         const a = i / boughs * TAU + r(3) * 3 + (r(30 + i) - .5) * .4, toW = Math.max(0, Math.sin(a) * lx + Math.cos(a) * lz), R = (1.25 + r(10 + i) * .7) * (.75 + .5 * toW), low = i % 3;
@@ -1152,25 +1085,49 @@ function boatMesh(kind) {
   quad([.05, .5, -Lh + .3], [-.05, .5, -Lh + .3], [-.05, -.1, -Lh - 1.3], [.05, -.1, -Lh - 1.3], 5);
   return out;
 }
-function emitBoat(kind, x, z, yaw) {
-  const m = boatMesh(kind), cols = { 4: P.straw, 5: [.36, .26, .17], 10: [.085, .08, .075], 15: [.13, .11, .09] };
-  sub(x, 0, z, yaw, () => {
-    for (let i = 0; i < m.slot.length; i += 3) {
-      K.style(cols[m.slot[i]] || P.timber, M.FLOAT, .02);
-      const ids = [];
-      for (let j = 0; j < 3; j++) { const o = (i + j) * 3, px = m.pos[o], py = m.pos[o + 1], pz = m.pos[o + 2], w = K.toW(px, py, pz), ux = w[0] - x, uz = w[2] - z; ids.push(K.V(px, py, pz, m.nor[o], m.nor[o + 1], m.nor[o + 2], ux, uz)); }
-      K.TRI(ids[0], ids[1], ids[2]);
-    }
-  });
+function emitBoat(kind, x, z, yaw) {   // moored: the solid body where it lies; the drawn boat is a floating chunk (boatFleet)
+  const m = boatMesh(kind);
+  sub(x, 0, z, yaw, () => PT.ghost(() => { st(P.timber, M.WOOD); for (let i = 0; i < m.slot.length; i += 3) { const ids = []; for (let j = 0; j < 3; j++) { const o = (i + j) * 3; ids.push(K.V(m.pos[o], m.pos[o + 1], m.pos[o + 2], m.nor[o], m.nor[o + 1], m.nor[o + 2], 0, 0)); } K.TRI(ids[0], ids[1], ids[2]); } }));
+}
+// the drawn boats: one built mesh per kind (local frame, +Z bow, y 0 = waterline), drawn at each boat's live place
+function boatShape(kind, lo) {   // lo: the plain version (low tier, reflections, shadows, beyond 45 m)
+  const big = kind === 'ferry', Lh = big ? 3.3 : 2.85, W = big ? .78 : .62, hw = z => W * Math.max(.06, 1 - Math.pow(Math.abs(z / (Lh + .1)), 2.3)), top = z => .42 + .3 * Math.pow(Math.abs(z) / Lh, 3), bot = z => -.24 * (1 - Math.pow(z / (Lh + .1), 2)), dark = [.17, .125, .09], oil = [.38, .27, .175];
+  const sec = (z, k, o) => { const a = Math.min(k, 1) * PI / 2, w = hw(z) + (o || 0), t = top(z), b = bot(z); return [Math.pow(Math.sin(a), .62) * w, b + (t - b) * (1 - Math.pow(Math.cos(a), .75)) - (o || 0) * .3]; };   // section, 0 keel .. 1 sheer
+  const NZ = lo ? 10 : 26, ST_ = lo ? 2 : 5; for (const s of [-1, 1]) for (let k = 0; k < ST_; k++) for (let i = 0; i < NZ; i++) {   // lapped strakes: each one stands proud of the one below
+    const z0 = lerp(-Lh, Lh, i / NZ), z1 = lerp(-Lh, Lh, (i + 1) / NZ), p = (z, q, o) => { const e = sec(z, q, o); return [s * e[0], e[1], z]; }, a = k / ST_, b = (k + 1) / ST_ + .015; st(k > 3 ? oil : dark, M.FLOAT, i % 6 ? 0 : .06); K.setP(1, 1);
+    K.face(p(z0, a, .012), p(z1, a, .012), p(z1, b, .0), p(z0, b, .0), z0, k * .2, z1, k * .2 + .2, .8, 1); if (!lo) K.face(p(z0, a, 0), p(z1, a, 0), p(z1, a, .012), p(z0, a, .012), z0, 0, z1, .02, .4, .4);
+    if (lo ? k : k > 1) { st(oil, M.FLOAT, .02); K.setP(1, 1); K.face(p(z0, a, -.03), p(z1, a, -.03), p(z1, b, -.03), p(z0, b, -.03), z0, k * .2, z1, k * .2 + .2, .45, .8); }
+  }
+  for (const s of [-1, 1]) { const p = []; for (let i = 0; i <= NZ; i++) { const z = lerp(-Lh, Lh, i / NZ); p.push([s * (hw(z) - .01), top(z) - .02, z]); } st([.44, .32, .21], M.WOOD, .03); K.sweep(p, .075, .05, { vert: 1, bot: 1 }); st(dark, M.WOOD, .03); K.sweep(p.map(q => [q[0] + s * .03, q[1] - .10, q[2]]), .03, .05, { vert: 1, bot: 1 }); }
+  for (const e of [-1, 1]) { const z = e * Lh; st([.40, .29, .19], M.WOOD, .04, 1); bx(0, top(z) - .06, z * .955, hw(z * .9) * 2.1, .06, .42, { bot: 1 }); bx(0, top(z) - .20, z + e * .02, hw(z) * 2 + .10, .22, .07, { bot: 1 }); }   // transom decks
+  for (let i = 0; i < (lo ? 0 : 9); i++) { const z = lerp(-Lh * .74, Lh * .74, i / 8), p = []; for (let k = 0; k <= 8; k++) { const q = k / 8 * 2 - 1, e = sec(z, Math.abs(q), -.035); p.push([Math.sign(q) * e[0], e[1], z]); } st(dark, M.WOOD, .06); K.sweep(p, .05, .045, { bot: 1 }); }   // ribs
+  for (let k = 0; k < 5; k++) { const w = W * .30, x = (k - 2) * w * .98; st([.42, .31, .21], M.WOOD, .10, 1); for (const q of [[-Lh * .72, -.05], [0, Lh * .72]]) { const z = (q[0] + q[1]) / 2, lz = q[1] - q[0], m = Math.max(Math.abs(q[0]), Math.abs(q[1])); if (Math.abs(x) + w / 2 > hw(m) * .98) { bx(x * .9, .085, z * .72, w - .012, .03, lz * .66); continue; } bx(x, .085, z, w - .012, .03, lz - .01); } }   // bottom boards
+  for (const z of big ? [-2.3, 1.5, 2.3] : [1.6, -1.75]) { st([.42, .30, .20], M.WOOD, .06, 1); bx(0, top(z) - .13, z, hw(z) * 1.9, .035, .24, { bot: 1 }); }   // thwarts
+  if (kind !== 'fishing') for (const s of big ? [[-1.6, .9, .7]] : [[-1.25, .25, .6], [.4, 1.05, .52]]) {   // 烏篷: tarred mats on bent bamboo hoops
+    const R = s[2], arc = (a, r, z) => [Math.cos(a) * r, .3 + Math.sin(a) * r * 1.05, z], m = Math.max(2, Math.round((s[1] - s[0]) / .5));
+    for (let q = 0; q < m; q++) { const z0 = lerp(s[0], s[1], q / m), z1 = lerp(s[0], s[1], (q + 1) / m) + .05, r = R + .012 * (q % 2); for (const o of [1, -1]) { st([.105, .098, .088], M.WEAVE, .05, 2); K.sheet((u, v) => arc(.02 + u * (PI - .04), r + (o > 0 ? .012 : 0) + .006 * Math.sin(u * 40), lerp(z0, z1, v)), lo ? 8 : 20, lo ? 1 : 2, PI * R, z1 - z0, { ao: () => o > 0 ? 1 : .5 }); } }
+    if (lo) continue; for (let q = 0; q <= m; q++) { const z = lerp(s[0], s[1], q / m), p = []; for (let k = 0; k <= 16; k++) p.push(arc(k / 16 * PI, R + .028, z)); st([.50, .43, .24], M.BAMBOO, .08); K.tube(p, .014, .014, 5); }
+    for (const a of [.5, 1.05, PI / 2, PI - 1.05, PI - .5]) { st([.46, .40, .23], M.BAMBOO, .08); const p0 = arc(a, R + .032, s[0] - .04), p1 = arc(a, R + .032, s[1] + .06); K.tube([p0, p1], .011, .011, 5); }
+  }
+  st([.52, .46, .24], M.BAMBOO, .06); K.tube([[W * .62, .52, -Lh * .75], [W * .60, .56, Lh * .95]], .022, .016, 6);   // 篙
+  st([.40, .29, .19], M.WOOD, .05); K.sweep([[.02, .62, -Lh + .75], [0, .47, -Lh + .05], [-.02, .02, -Lh - .95]], .05, .045, { bot: 1 }); K.sweep([[-.02, .02, -Lh - .92], [-.03, -.28, -Lh - 1.55]], .15, .028, { bot: 1 });   // 櫓
+  if (lo) return; PT.rope([[0, top(Lh) + .02, Lh - .1], [.12, top(Lh) + .03, Lh - .24], [.02, top(Lh) + .035, Lh - .36], [-.12, top(Lh) + .03, Lh - .24], [0, top(Lh) + .05, Lh - .14]], .016);
+  if (kind === 'fishing') { PT.basket(.1, .12, -.6, .24, .3); PT.basket(-.22, .12, .5, .18, .22); st([.46, .44, .36], M.CLOTH, .05, 0, 3); K.sheet((u, v) => { const a = u * TAU, r = .34 * v * (1 + .15 * Math.sin(a * 5)); return [Math.sin(a) * r, .13 + .16 * (1 - v * v) + .02 * Math.sin(a * 7 + v * 5), .05 + Math.cos(a) * r * 1.2]; }, 16, 4, 1.4, .4); } else PT.jar(-.2, .115, Lh * .55, .38);
+}
+function boatFleet() {
+  const at = {}; for (const kind of ['sampan', 'fishing', 'ferry']) { const nm = 'town:boat:' + kind; K.beginChunk(nm + ':lo', { far: 260 }); PT.solo(() => boatShape(kind, 1)); K.endChunk(); const lo = K.lastChunk(nm + ':lo'); if (lo) K.chunks.splice(K.chunks.indexOf(lo), 1); K.beginChunk(nm, { far: 260, farLow: 120 }); PT.solo(() => boatShape(kind)); K.endChunk(); at[kind] = K.lastChunk(nm); if (at[kind]) at[kind].lo = lo; if (at[kind]) K.chunks.splice(K.chunks.indexOf(at[kind]), 1); }
+  for (const b of TD.boats) { const c = at[b.kind] || at.sampan, r = byBoat[b.id]; if (!c || !r) continue; K.chunks.push(Object.assign({}, c, { name: 'town:boat:' + b.id, x: b.x, y: .5, z: b.z, r: 4.6, xf: o => { o[0] = r.x; o[1] = 0; o[2] = r.z; o[3] = r.yaw || 0; return o; } })); }
 }
 // ---- props ---------------------------------------------------------------------------------------------
 function buildWell(x, z) {
   sub(x, H(x, z), z, .3, () => {
-    shell(() => { st(P.granite, M.STONE, .03, 1); K.lathe(0, 0, 0, [[.75, 0], [.78, .55], [.66, .62], [.5, .62], [.5, .5], [0, .5]], 10); colC(0, 0, .8, -1, 1); });
+    shell(() => { st(P.stoneP, M.STONE, .03, 3); K.lathe(0, 0, 0, [[.75, 0], [.79, .30], [.78, .52], [.72, .61], [.60, .63], [.52, .60], [.5, .5], [.5, .2], [0, .19]], 12); colC(0, 0, .8, -1, 1); });
     detail(() => {
-      st(P.timber, M.WOOD); for (const sx of [-1, 1]) bx(sx * .7, 0, 0, .12, 2.1, .12); bx(0, 1.95, 0, 1.6, .1, .1);
-      st(P.timberLt, M.WOOD); K.lathe(0, 1.72, 0, [[.13, 0], [.13, .18], [0, .18]], 7); st(P.jar, M.PLAIN); K.lathe(.3, .62, .25, [[.12, 0], [.16, .3], [0, .3]], 6);
-      pentRoof(-.95, .95, -.75, .3, 2.5, 2.08, {}); pentRoof(-.95, .95, .75, -.3, 2.5, 2.08, { ridge: false });
+      st(P.graniteLt, M.STONE, .05, 3); K.lathe(0, -.12, 0, [[1.25, 0], [1.25, .16], [0, .17]], 8, { phase: PI / 8 });
+      for (const sx of [-1, 1]) { st(P.timber, M.WOOD, .05); bx(sx * .86, 0, 0, .13, 2.1, .13); K.sweep([[sx * .86, 1.6, 0], [sx * .5, 1.98, 0]], .07, .07, { bot: 1 }); } bx(0, 1.95, 0, 1.95, .12, .12, { bot: 1 });
+      st(P.timberLt, M.WOOD, .05); sub(-.8, 1.45, 0, 0, () => K.tube([[0, 0, 0], [1.6, 0, 0]], .07, .07, 9)); K.fine(() => { for (let i = 0; i < 7; i++) { const p = []; for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU; p.push([-.14 + i * .034 + k * .0034, 1.45 + Math.sin(a) * .082, Math.cos(a) * .082]); } PT.rope(p, .014); } PT.rope([[.02, 1.38, .08], [.02, .95, .08], [.02, .80, .08]], .012); st(P.timber, M.WOOD); K.sweep([[.8, 1.45, 0], [.98, 1.45, 0], [.98, 1.2, 0]], .035, .035, { bot: 1 }); K.sweep([[.96, 1.2, 0], [1.16, 1.2, 0]], .035, .035, { bot: 1 }); });
+      for (const q of [[.02, .52, .08, .8], [.95, .05, .72, 1]]) { st([.42, .31, .21], M.WOOD, .06, 1); K.lathe(q[0], q[1], q[2], [[.12, 0], [.155, .26], [.14, .26], [.11, .04], [0, .04]], 10); st(P.iron, M.IRON); K.fine(() => { PT.ring(q[0], q[1] + .06, q[2], .13, .007, 14); PT.ring(q[0], q[1] + .21, q[2], .152, .007, 14); }); }
+      pentRoof(-1.05, 1.05, -.02, .85, 2.62, 2.12, {}); pentRoof(-1.05, 1.05, .02, -.85, 2.62, 2.12, { ridge: false });
     });
   });
 }
@@ -1180,17 +1137,21 @@ function vegPlot(cx, cz, w, d) {
     detail(() => {
       const rows = Math.round(w / 1.1);
       for (let i = 0; i < rows; i++) {
-        const x = -w / 2 + (i + .5) * w / rows; st(P.soil, M.PLAIN, .06); bx(x, -.1, 0, .7, .32, d);
-        for (let j = 0; j < Math.round(d / .55); j++) { const z = -d / 2 + (j + .5) * .55, s = .7 + hs('veg' + i, j) * .5; st(i % 3 === 1 ? [.42, .58, .26] : P.leaf, M.PLAIN, .12); K.lathe(x, .2, z, [[.04, 0], [.2 * s, .1 * s], [.16 * s, .24 * s], [0, .28 * s]], 5); }
+        const x = -w / 2 + (i + .5) * w / rows; st(P.soil, M.SOIL, .06); K.sheet((u, v) => { const q = u * 2 - 1, e = Math.min(1, Math.min(v, 1 - v) * 9); return [x + q * .42 + .03 * Math.sin(v * 21 + i), -.06 + (.24 + .04 * Math.sin(v * 33 + i * 2)) * Math.pow(Math.max(0, 1 - q * q), .7) * (.4 + .6 * e), (v - .5) * d]; }, 6, 22, .9, d, { flip: 1 });
+        for (let j = 0; j < Math.round(d / .55); j++) { const z = -d / 2 + (j + .5) * .55, s = .7 + hs('veg' + i, j) * .5, c = i % 3 === 1 ? [.36, .50, .20] : [.24, .38, .15];
+          K.coarse(() => { st(c, M.LEAF, .12); K.latheN(x, .14, z, [[.04, 0], [.2 * s, .1 * s], [.16 * s, .24 * s], [0, .28 * s]], 5); }, x, z);
+          K.fine(() => { for (let q = 0; q < 11; q++) { const a = q * 2.39996 + j, el = .35 + q * .1, L = .30 * s * (1.1 - q * .05), W = L * .34; st(c, M.LEAF, .14); sub(x, .14, z, a, () => K.sheet((u, v) => { const t = v, ww = W * Math.sin(Math.min(1, t * 1.15 + .08) * PI) * (1 + .10 * Math.sin(t * 22)); return [(u - .5) * 2 * ww, L * Math.sin(el) * t * (1.5 - .7 * t) + .05 * Math.abs(u - .5) * s, L * Math.cos(el) * t]; }, 2, 4, W, L)); } }, x, z); }
       }
-      st(P.bamboo, M.WOOD); for (const sx of [-1, 1]) K.sweep([[sx * (w / 2 + .3), .55, -d / 2 - .3], [sx * (w / 2 + .3), .55, d / 2 + .3]], .04, .04, { vert: 1 });
+      for (const sx of [-1, 1]) for (let k = 0; k <= 10; k++) { st(P.bamboo, M.BAMBOO, .12); const z = lerp(-d / 2 - .3, d / 2 + .3, k / 10), X = sx * (w / 2 + .3); K.tube([[X, -.1, z], [X + .02 * Math.sin(k * 5), .62 + .08 * hs(k, sx), z]], .016, .013, 5); }
+      st(P.bamboo, M.BAMBOO, .1); for (const sx of [-1, 1]) for (const e of [.22, .5]) K.tube([[sx * (w / 2 + .3), e, -d / 2 - .35], [sx * (w / 2 + .3), e + .02, d / 2 + .35]], .014, .012, 5);
     });
   });
 }
 function crateProp(x, z) {
+  const cr = (w, h, d) => { st(P.timberLt, M.WOOD, .06, 1); bx(0, 0, 0, w, h, d); K.fine(() => { const e = .055, t = .022; for (const s of [-1, 1]) { st([.36, .25, .16], M.WOOD, .08); for (const y of [0, h - .07]) { bx(0, y, s * (d / 2 + t / 2), w + .02, .07, t); bx(s * (w / 2 + t / 2), y, 0, t, .07, d); } for (const q of [-1, 1]) { bx(q * (w / 2 - .035), .07, s * (d / 2 + t / 2), .07, h - .14, t); } K.sweep([[-w / 2 + .06, .09, s * (d / 2 + .008)], [w / 2 - .06, h - .09, s * (d / 2 + .008)]], .02, .055, { bot: 1 }); st(P.iron, M.IRON); for (const q of [-1, 1]) for (const y of [.035, h - .035]) K.latheN(q * (w / 2 - .035), y, s * (d / 2 + t), [[.008, -.006], [.008, .006], [0, .008]], 5); } }); };
   sub(x, H(x, z), z, .5, () => {
-    shell(() => { st(P.timberLt, M.WOOD, .05); bx(0, 0, 0, 1.0, .7, .75); bx(.2, .7, .1, .6, .45, .5); st(P.timber, M.WOOD); for (const sx of [-1, 1]) bx(sx * .32, -.01, 0, .07, .72, .77); colC(0, 0, .55, -1, 1); });
-    detail(() => { st([.62, .14, .10], M.CLOTH, .03); bx(0, .69, 0, 1.02, .03, .12); st(P.straw, M.PLAIN); K.lathe(-.75, 0, .2, [[.2, 0], [.3, .25], [.32, .42], [0, .38]], 7); });
+    shell(() => { cr(1.0, .7, .75); sub(.2, .7, .1, .12, () => cr(.6, .45, .5)); colC(0, 0, .55, -1, 1); });
+    detail(() => { PT.basket(-.75, 0, .2, .28, .4, { fill: (a, b, c, e) => PT.heap(a, b, c, e, [.52, .30, .16], .07, 12) }); PT.rope([[-.52, .72, -.2], [-.2, .725, -.1], [-.3, .725, .22], [-.51, .70, .25], [-.525, .4, .28]], .014); });
   });
 }
 function northLanding() {   // 北碼頭: timber landing stage on the 玉帶河 head (ferry quick travel)
@@ -1210,8 +1171,8 @@ function squareDetail() {
     for (const sx of [-1, 1]) sub(sx * 3.9, H(sx * 3.9, -210.6), -210.6, 0, () => { st(P.granite, M.STONE, .02, 0); bx(0, 0, 0, .4, .3, .4); st(P.timberRed, M.WOOD); bx(0, .3, 0, .14, 2.8, .14); K.sweep([[0, 2.95, 0], [-sx * .4, 3.05, 0]], .06, .06, { bot: 1 }); lantern(-sx * .38, 3.0, 0, .85, true); });
     const f = byNpc.flower; if (f) sub(f.x - 1.2, TY, f.z - .4, PI / 2, () => {   // flower cart
       st(P.timberLt, M.WOOD, .04); bx(0, .55, 0, 1.4, .1, .8); bx(0, .65, -.38, 1.4, .25, .04); bx(0, .65, .38, 1.4, .25, .04);
-      st(P.timber, M.WOOD); for (const sx of [-1, 1]) K.lathe(sx * .5, .38, 0, [[.38, -.38], [.38, -.34], [0, -.34]], 10);
-      for (let k = 0; k < 9; k++) { st([[.92, .52, .62], [.95, .86, .55], [.86, .30, .30], [.94, .94, .90]][k % 4], M.PLAIN, .1); K.lathe(-.5 + (k % 3) * .5, .65, -.25 + Math.floor(k / 3) * .25, [[.0, 0], [.14, .08], [.12, .18], [0, .2]], 5); }
+      for (const sz of [-1, 1]) sub(-.1, .40, sz * .46, 0, () => { st(P.timber, M.WOOD, .05); const p = []; for (let k = 0; k <= 20; k++) { const a = k / 20 * TAU; p.push([Math.sin(a) * .37, Math.cos(a) * .37, 0]); } K.tube(p, .028, .028, 6); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; K.sweep([[Math.sin(a) * .04, Math.cos(a) * .04, 0], [Math.sin(a) * .36, Math.cos(a) * .36, 0]], .03, .03, { noCap: 1 }); } K.tube([[0, 0, -.07], [0, 0, .07]], .06, .06, 8); }); st(P.timber, M.WOOD, .05); for (const sz of [-1, 1]) K.sweep([[.7, .55, sz * .34], [1.35, .62, sz * .3]], .045, .045, { bot: 1 }); bx(.62, 0, 0, .05, .55, .05);
+      for (let k = 0; k < 9; k++) { const x = -.5 + (k % 3) * .5, z = -.25 + Math.floor(k / 3) * .25; st([.40, .23, .15], M.CERAMIC, .08); K.lathe(x, .65, z, [[.07, 0], [.10, .12], [.11, .13], [.09, .13], [0, .11]], 8); PT.plant(x, .75, z, .21, 26, k * 1.7, [[.80, .42, .50], [.84, .72, .38], [.72, .20, .19], [.88, .86, .80]][k % 4]); }
     });
   });
 }
@@ -1221,45 +1182,35 @@ function stall(n) {
   const fx = Math.sin(n.yaw), fz = Math.cos(n.yaw), tx = n.x + fx * 1.1, tz = n.z + fz * 1.1, y = H(tx, tz) > TY - .3 ? TY : H(tx, tz);
   col(tx, tz, .82, .42, n.yaw, y - .2, y + .75);
   detail(() => sub(tx, y, tz, n.yaw, () => {
-    // table: board on trestles, blue cloth skirt
-    st(P.timberLt, M.WOOD, .04); bx(0, .56, 0, 1.6, .06, .76);
-    st(P.timber, M.WOOD); for (const a of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bx(a[0] * .7, 0, a[1] * .3, .06, .56, .06);
-    st([.20, .30, .50], M.CLOTH, .03, 0, 3); bx(0, .2, .39, 1.6, .36, .01);
+    // table: boards on trestles, blue cloth skirt that hangs in folds
+    st(P.timberLt, M.WOOD, .06, 1); for (let k = 0; k < 4; k++) bx(0, .575, -.285 + k * .19, 1.62, .045, .185, { bot: 1 });
+    for (const s of [-1, 1]) { st(P.timber, M.WOOD, .05); for (const e of [-1, 1]) K.sweep([[s * .66, 0, e * .36], [s * .66, .575, e * .22]], .055, .055, { noCap: 1 }); bx(s * .66, .2, 0, .045, .05, .6); }
+    st([.17, .25, .42], M.CLOTH, .03, 0, 3); K.cloth((u, v) => [(u - .5) * 1.68, .625 - Math.max(0, v - .12) * .52, .30 + Math.min(v, .12) * .75 + (v > .12 ? (.018 * Math.sin(u * 34) + .010 * Math.sin(u * 71 + 2)) * (v - .1) * 1.3 : 0)], 40, 7, (u, v) => v > .5 ? (v - .5) * .2 : 0);
     const T0 = .62;
     if (n.stall === 'fruit') {
-      for (let k = 0; k < 3; k++) {
-        const bxp = -.5 + k * .5; st(P.straw, M.PLAIN, .06); K.lathe(bxp, T0, 0, [[.13, 0], [.22, .08], [.24, .14], [0, .1]], 8);
-        const c = [[.95, .55, .15], [.92, .70, .55], [.55, .72, .25]][k]; st(c, M.PLAIN, .08);
-        for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + k; K.lathe(bxp + Math.sin(a) * .1 * (j ? 1 : 0), T0 + .12, Math.cos(a) * .1 * (j ? 1 : 0), [[0, 0], [.055, .03], [.06, .06], [.04, .1], [0, .11]], 6); }
-      }
-      st(P.straw, M.PLAIN, .06); K.lathe(-1.15, 0, -.2, [[.18, 0], [.26, .3], [.28, .42], [0, .38]], 8);   // basket on the ground
-      st([.95, .55, .15], M.PLAIN, .08); for (let j = 0; j < 3; j++) K.lathe(-1.15 + (j - 1) * .1, .4, -.2, [[0, 0], [.06, .03], [.065, .07], [0, .12]], 6);
+      for (let k = 0; k < 3; k++) PT.basket(-.5 + k * .5, T0, 0, .21, .13, { fill: (a, b, c, e) => PT.heap(a, b, c, e, [[.80, .42, .11], [.74, .42, .30], [.40, .52, .18]][k], .072, 16) });
+      PT.basket(-1.15, 0, -.2, .27, .40, { fill: (a, b, c, e) => PT.heap(a, b, c, e, [.78, .42, .12], .08, 14) });
+      st(P.bronze, M.GOLD, .03, 1); K.lathe(.72, T0 + .005, .2, [[.02, 0], [.09, .02], [.095, .028], [0, .01]], 10);
     } else if (n.stall === 'umbrella') {
-      const cols = [[.78, .30, .18], [.86, .66, .34], [.30, .40, .55], [.62, .20, .22]];
-      for (let k = 0; k < 5; k++) { st(cols[k % 4], M.PLAIN, .05); K.sweep([[-.6, T0 + .05 + (k % 2) * .08, -.25 + k * .12], [.62, T0 + .05 + (k % 2) * .08, -.25 + k * .12]], .055, .055, {}); }
-      for (let k = 0; k < 3; k++) {   // half-open umbrellas standing beside the table
-        sub(.95 + k * .28, 0, -.15 + k * .2, k, () => { st(P.bamboo, M.WOOD); bx(0, 0, 0, .025, 1.0, .025); st(cols[(k + 1) % 4], M.PLAIN, .04); K.lathe(0, .55, 0, [[.04, 0], [.32, .3], [.05, .42], [0, .43]], 8); });
-      }
+      const cols = [[.62, .24, .15], [.72, .55, .30], [.26, .34, .44], [.50, .17, .17]];
+      for (let k = 0; k < 5; k++) { const Y = T0 + .045 + (k % 2) * .075, Z = -.25 + k * .12; st(cols[k % 4], M.PAPER, .06); K.tube([[-.42, Y, Z], [-.30, Y, Z], [.45, Y, Z], [.52, Y, Z]], .012, .034, 9); st(P.bamboo, M.BAMBOO, .06); K.tube([[.5, Y, Z], [.72, Y, Z]], .012, .012, 6); K.tube([[-.5, Y, Z], [-.42, Y, Z]], .008, .008, 5); }
+      for (let k = 0; k < 3; k++) sub(.95 + k * .28, 0, -.15 + k * .2, k, () => { st(P.bamboo, M.BAMBOO, .06); K.tube([[0, 0, 0], [0, 1.02, 0]], .013, .011, 6); st(cols[(k + 1) % 4], M.PAPER, .04); K.sheet((u, v) => { const a = u * TAU, r = .02 + .24 * v * (1 - .12 * Math.abs(Math.sin(a * 6))); return [Math.sin(a) * r, .98 - v * .44, Math.cos(a) * r]; }, 48, 3, 1.5, .5, { flip: 1 }); });
     } else if (n.stall === 'fan') {
-      const cols = [[.92, .88, .76], [.86, .62, .55], [.62, .72, .70], [.95, .90, .80]];
-      for (let k = 0; k < 6; k++) {
-        const x = -.62 + k * .25, t = k % 2 ? -.12 : .1;
-        st(P.bamboo, M.WOOD); bx(x, T0, t, .02, .18, .02);
-        sub(x, T0 + .34, t, 0, () => { st(cols[k % 4], M.PLAIN, .03); K.face([-.16, -.16, 0], [.16, -.16, 0], [.16, .16, 0], [-.16, .16, 0]); K.face([.16, -.16, -.005], [-.16, -.16, -.005], [-.16, .16, -.005], [.16, .16, -.005]); });
-      }
-      // folding fans laid open on the cloth
-      for (let k = 0; k < 2; k++) { st(cols[(k + 2) % 4], M.PLAIN, .03); K.lathe(-.35 + k * .6, T0 + .01, .25, [[.28, 0], [.28, .005], [0, .006]], 7); }
+      const cols = [[.80, .76, .64], [.72, .52, .45], [.52, .60, .58], [.82, .78, .68]];
+      for (let k = 0; k < 6; k++) sub(-.62 + k * .25, T0 + .34, k % 2 ? -.12 : .1, (k - 2.5) * .06, () => { st(P.bamboo, M.BAMBOO, .06); K.tube([[0, -.34, 0], [0, -.13, 0]], .010, .010, 6); const p = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; p.push([Math.sin(a) * .155, Math.cos(a) * .15 + .01, 0]); } K.tube(p, .006, .006, 5); st(cols[k % 4], M.CLOTH, .03, 0, 3); for (const s of [1, -1]) { const c = K.V(0, .01, s * .002, 0, 0, s, .5, .5), b = K.nv; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; K.V(Math.sin(a) * .155, Math.cos(a) * .15 + .01, s * .002, 0, 0, s, Math.sin(a), Math.cos(a)); } for (let i = 0; i < 18; i++) K.TRI(c, b + i, b + i + 1); } st([.30, .36, .24], M.LEAF, .1); for (let i = 0; i < 4; i++) K.face([-.06 + i * .03, -.06 + i * .02, .004], [-.05 + i * .035, -.07 + i * .02, .004], [.01 + i * .02, .06, .004], [0 + i * .02, .055, .004]); });
+      for (let k = 0; k < 2; k++) sub(-.35 + k * .6, T0 + .012, .18, k * .4, () => { st(cols[(k + 2) % 4], M.PAPER, .03); K.sheet((u, v) => { const a = (u - .5) * 2.3, r = .10 + v * .17; return [Math.sin(a) * r, .012 * Math.abs(((u * 14) % 1) - .5) * 2, Math.cos(a) * r - .12]; }, 28, 1, .6, .2, { flip: 1 }); st(P.bamboo, M.BAMBOO, .06); for (let i = 0; i <= 7; i++) { const a = (i / 7 - .5) * 2.3; K.sweep([[0, .004, -.12], [Math.sin(a) * .11, .006, Math.cos(a) * .11 - .12]], .009, .004, {}); } });
     } else if (n.stall === 'bun') {
-      for (let k = 0; k < 2; k++) { st(P.bamboo, M.WOOD, .05); for (let j = 0; j < 3; j++) K.lathe(-.35 + k * .7, T0 + j * .13, 0, [[.25, 0], [.25, .12], [0, .13]], 10); st(P.straw, M.PLAIN); K.lathe(-.35 + k * .7, T0 + .39, 0, [[.26, 0], [.12, .08], [0, .1]], 10); }
-      st(P.brick, M.STONE, .04, 4); bx(1.2, 0, -.1, .55, .55, .55); st([1, .5, .2], M.GLOW, 0, 255); K.setEmis(150); bx(1.2, .55, -.1, .3, .02, .3); K.setEmis(0);
-      st(P.bronze, M.GOLD, .02, 1); K.lathe(1.2, .57, -.1, [[.22, 0], [.24, .12], [0, .14]], 8);
+      for (let k = 0; k < 2; k++) { const X = -.35 + k * .7; for (let j = 0; j < 3; j++) { st([.62, .50, .30], M.WEAVE, .06); K.lathe(X, T0 + j * .125, 0, [[.245, 0], [.25, .01], [.25, .11], [.235, .12], [.0, .118]], 14); st(P.bamboo, M.BAMBOO, .05); K.fine(() => { PT.ring(X, T0 + j * .125 + .015, 0, .25, .012, 20); PT.ring(X, T0 + j * .125 + .105, 0, .25, .012, 20); }); }
+        if (k) { st([.64, .52, .31], M.WEAVE, .05); K.lathe(X, T0 + .375, 0, [[.255, 0], [.22, .05], [.10, .085], [0, .095]], 14, { sm: 1 }); PT.ring(X, T0 + .49, 0, .03, .008, 10); } else for (let i = 0; i < 7; i++) { const a = i * TAU / 6, q = i < 6 ? .145 : 0; st([.86, .83, .75], M.CERAMIC, .02); K.lathe(X + Math.sin(a) * q, T0 + .375, Math.cos(a) * q, [[.045, 0], [.066, .02], [.055, .05], [.02, .066], [0, .062]], 10, { sm: 1 }); } }
+      st(P.brick, M.BRICK, .04); bx(1.2, 0, -.1, .55, .55, .55); st([.05, .04, .035], M.PLAIN); bx(1.2, .1, .178, .24, .22, .01); st([1, .5, .2], M.GLOW, 0, 255); K.setEmis(150); bx(1.2, .55, -.1, .3, .02, .3); bx(1.2, .11, .184, .16, .06, .01); K.setEmis(0);
+      st(P.iron, M.IRON, .02); K.lathe(1.2, .57, -.1, [[.16, 0], [.22, .05], [.25, .12], [.235, .125], [.2, .06], [0, .03]], 14); st([.70, .66, .55], M.CERAMIC); K.lathe(1.2, .655, -.1, [[.215, 0], [0, .002]], 14, { raw: 1 });
     }
-    // oil-paper parasol on a bamboo pole behind the keeper's shoulder
-    const pc = n.stall === 'fruit' ? [.30, .44, .52] : n.stall === 'bun' ? [.70, .52, .30] : n.stall === 'fan' ? [.82, .62, .58] : [.74, .28, .18];
+    // oil-paper parasol on a bamboo pole behind the keeper's shoulder: pleated skin over split ribs
+    const pc = n.stall === 'fruit' ? [.27, .37, .42] : n.stall === 'bun' ? [.60, .45, .27] : n.stall === 'fan' ? [.68, .50, .45] : [.58, .22, .14];
     sub(-.95, 0, -1.25, 0, () => {
-      st(P.bamboo, M.WOOD); bx(0, 0, 0, .05, 2.45, .05);
-      st(pc, M.PLAIN, .03); K.lathe(0, 2.05, 0, [[1.35, 0], [1.0, .2], [.5, .36], [0, .44]], 16); K.lathe(0, 2.03, 0, [[0, .42], [.5, .34], [1.0, .18], [1.33, -.01]], 16);
-      st(P.timberLt, M.WOOD); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; K.sweep([[0, 1.75, 0], [Math.sin(a) * 1.1, 2.08, Math.cos(a) * 1.1]], .012, .012, {}); }
+      st(P.graniteDk, M.STONE, .04, 3); K.lathe(0, -.02, 0, [[.24, 0], [.24, .12], [.18, .16], [0, .16]], 9); st(P.bamboo, M.BAMBOO, .05); K.tube([[0, 0, 0], [0, 2.52, 0]], .028, .022, 8); const N = 24, sk = (o, d) => (u, v) => { const a = u * TAU, q = Math.abs(((u * N) % 1) - .5) * 2, r = .03 + 1.36 * v * (1 - .012 * (1 - q)); return [Math.sin(a) * r, 2.50 - .46 * Math.pow(v, 1.25) + d - .025 * (1 - q) * v, Math.cos(a) * r]; };
+      st(pc, M.PAPER, .02); K.sheet(sk(0, 0), N * 2, 6, 8, 1.5, { flip: 1 }); K.sheet(sk(0, -.006), N * 2, 6, 8, 1.5, { ao: () => .7 }); st([pc[0] * .55, pc[1] * .55, pc[2] * .55], M.PAPER); K.sheet((u, v) => { const p = sk(0, .003)(u, .93 + v * .075); return p; }, N * 2, 1, 8, .1, { flip: 1 });
+      K.fine(() => { for (let k = 0; k < N; k++) { const a = k / N * TAU, S_ = Math.sin(a), C_ = Math.cos(a); st(P.bamboo, M.BAMBOO, .08); K.sweep([[S_ * .04, 2.475, C_ * .04], [S_ * .7, 2.275, C_ * .7], [S_ * 1.36, 2.02, C_ * 1.36]], .012, .010, { bot: 1, noCap: 1 }); K.sweep([[S_ * .04, 1.86, C_ * .04], [S_ * .74, 2.245, C_ * .74]], .009, .008, { bot: 1, noCap: 1 }); } K.latheN(0, 1.83, 0, [[.045, 0], [.05, .03], [.03, .06]], 10); K.latheN(0, 2.46, 0, [[.05, 0], [.055, .03], [.02, .09], [0, .10]], 10); });
     });
   }));
 }
@@ -1299,7 +1250,7 @@ function reeds() {
       for (let j = 0; j < cl; j++) {
         const q = hs('rq' + k, j) * TAU, r2 = hs('rr' + k, j) * .7, px = x + Math.cos(q) * r2, pz = z + Math.sin(q) * r2, h = 1.2 + hs('rh' + k, j) * 1.1, yaw = hs('ry' + k, j) * PI;
         const lx = Math.cos(yaw) * .085, lz = Math.sin(yaw) * .085, bend = (hs('rb' + k, j) - .5) * .5, y0 = Math.min(H(px, pz), -.3);
-        st(j % 3 ? [.60, .64, .38] : [.72, .66, .44], M.PLAIN, .08);
+        st(j % 3 ? [.42, .47, .24] : [.58, .52, .32], M.LEAF, .10);
         const tipx = px + Math.cos(q) * bend, tipz = pz + Math.sin(q) * bend;
         K.face([px - lx, y0, pz - lz], [px + lx, y0, pz + lz], [tipx + lx * .15, h, tipz + lz * .15], [tipx - lx * .15, h, tipz - lz * .15], 0, 0, 1, 1);
         if (j % 4 === 0) { st([.42, .30, .18], M.PLAIN, .06); bx(tipx, h - .28, tipz, .05, .22, .05); }   // seed head
@@ -1310,7 +1261,7 @@ function reeds() {
     for (let k = 0; k < 7; k++) {
       const a = hs('rk' + b.id, k) * TAU, x = b.x + Math.cos(a) * (b.r + .3), z = b.z + Math.sin(a) * (b.r + .3);
       if (NAT(x, z) < .6) continue;
-      const s2 = .35 + hs('rks', k) * .5; st(P.graniteDk, M.STONE, .05, 5); K.lathe(x, -.4, z, [[s2, 0], [s2 * 1.1, s2 * .45], [s2 * .7, s2 * .85], [0, s2 * .95]], 7);
+      const s2 = .35 + hs('rks', k) * .5; st(P.graniteDk, M.ROCK, .05, 150); K.rock(x, -.4, z, s2 * 2.3, s2 * 1.15, s2 * 2, k * 3.7);
     }
   }
 }
@@ -1348,8 +1299,8 @@ function lotBuilder(L) {
 }
 function buildTown(kit) {
   const t0 = performance.now();
-  K = kit; M = kit.M; GPL = []; LIT = 0; POOLS = 0;
-  const ni0 = K.ni, nv0 = K.nv, nc0 = (XX.arch.chunks || []).length, col0 = XX.colliders.length, li0 = XX.arch.lights.length;
+  K = XX.townKit.kit; M = K.M; GPL = []; LIT = 0; POOLS = 0;
+  const ni0 = K.ni, nv0 = K.nv, col0 = XX.colliders.length, li0 = XX.arch.lights.length;
   K.colTag('town'); K.groundTarget(GPL);
   const items = [], add = (cell, label, fn) => items.push({ cell, label, fn });
   for (const L of TD.lots) add(LOTCELL[L.id] || cellOf(L.x, L.z), 'lot:' + L.id, () => sub(L.x, TY, L.z, L.yaw, () => lotBuilder(L)));
@@ -1372,14 +1323,13 @@ function buildTown(kit) {
     K.beginChunk('town:' + c + ':detail', { far: TN.cfg.detailDist, farLow: TN.cfg.detailDistLow }); SH = false; for (const it of items) if (it.cell === c) run(it);
   }
   const crate = byProp.crate;
-  if (crate) { K.beginChunk('town:crate', { far: 140, farLow: 90 }); SH = true; run({ label: 'crate', fn: () => crateProp(crate.x, crate.z) }); SH = false; run({ label: 'crate', fn: () => crateProp(crate.x, crate.z) }); }
-  K.endChunk(); SH = true;
+  if (crate) { K.beginChunk('town:crate', { far: 140, farLow: 90 }); K.direct(true); SH = true; run({ label: 'crate', fn: () => crateProp(crate.x, crate.z) }); SH = false; run({ label: 'crate', fn: () => crateProp(crate.x, crate.z) }); K.direct(false); }
+  K.endChunk(); run({ label: 'boats', fn: boatFleet }); run({ label: 'paving', fn: streetPaving }); SH = true;
   K.groundTarget(null); K.colTag(null); K.noPool(false);
   const st2 = TN.stats;
-  st2.tris = (K.ni - ni0) / 3; st2.verts = K.nv - nv0; st2.chunks = (XX.arch.chunks || []).length - nc0; st2.colliders = XX.colliders.length - col0;
+  st2.tris = (K.ni - ni0) / 3; st2.verts = K.nv - nv0; st2.colliders = XX.colliders.length - col0;
   st2.ground = GPL.length; st2.lights = XX.arch.lights.length - li0; st2.pools = XX.arch.lights.slice(li0).filter(l => l.pool !== false).length; st2.flights = FLIGHTS.length;
   st2.buildMs = Math.round(performance.now() - t0); st2.plaqueMiss = PMISS.length; TN.plaqueMiss = PMISS;
-  TN.chunks = (XX.arch.chunks || []).filter(c => c.name.startsWith('town:'));
   TN.debugFlights = FLIGHTS.map(f => ({ x: f.cx, z: f.cz, nx: f.nx, nz: f.nz }));   // test hook (河埠頭 centres + water normal)
   BUILT = true;
 }
@@ -1768,7 +1718,7 @@ function folkDraw(refl) {
     // boats: mover + ferry
     let m = 0; bCount = 0;
     for (const id of FOLK_BOATS) {
-      const b = byBoat[id]; if (!b) continue; const dx = b.x - cam[0], dz = b.z - cam[2]; if (dx * dx + dz * dz > 250 * 250 || !(XX.shadowSees || XX.sphereVisible)(b.x, .3, b.z, 3.5)) continue;
+      const b = byBoat[id]; if (!b || XX.townKit.ready) continue; /* drawn by boatFleet */ const dx = b.x - cam[0], dz = b.z - cam[2]; if (dx * dx + dz * dz > 250 * 250 || !(XX.shadowSees || XX.sphereVisible)(b.x, .3, b.z, 3.5)) continue;
       const o = m * 16; bInst[o] = b.x; bInst[o + 1] = 0; bInst[o + 2] = b.z; bInst[o + 3] = b.yaw; bInst[o + 4] = 1; bInst[o + 5] = 99; bInst[o + 6] = hs(id, 3) * 6; bInst[o + 7] = id === 'b3' ? 1 : 0;
       for (let k = 8; k < 16; k++) bInst[o + k] = 0; bInst[o + 11] = 0; bInst[o + 15] = 1; m++;
     }
@@ -1918,6 +1868,7 @@ fxDraw.label = 'town:fx';
 XX.onReady(function townInit() {
   try {
     if (BUILT) XX.groundFns.push(townGround);
+    TN.chunks = K.chunks.filter(c => c.name.startsWith('town:')); TN.stats.chunks = TN.chunks.length; TN.stats.tris = TN.chunks.reduce((a, c) => a + c.n / 3, 0);   // [44-townkit] near / far pairs exist after its flush
     for (const s of TN.sites) { s.y = resolveY(s.x, s.z); s.door[1] = resolveY(s.door[0], s.door[2]); }
     for (const p of TN.props) p.y = resolveY(p.x, p.z);
     initFolk();
