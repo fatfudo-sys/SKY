@@ -827,12 +827,28 @@ function quayGeometry(cell) {
     }
   }
 }
-function deckExt(r, i) {   // how far (from the water line) the deck may reach at run point i: ≤ 3.6, stops at lots, other water, low ground
-  if (!r.ext) r.ext = [];
-  if (r.ext[i] !== undefined) return r.ext[i];
-  const p = r.pts[i]; let e = 1.2;
-  for (let t = 1.4; t <= 3.61; t += .2) { const x = p[0] - p[2] * t, z = p[1] - p[3] * t; if (CD(x, z) < 1.1 || H(x, z) < 1.25 || TD.lotAt(x, z, .05) || z > -206) break; e = t; }
-  return (r.ext[i] = e);
+// how far (from the water line) the deck reaches at run point i: the 2 m terrain grid slopes down to the canal bed for ~2–4 m behind the
+// revetment, so the deck runs on until the ground is back at street level (≤ 5.4 m); it stops at lots and other water. It used to stop
+// where the ground was low — exactly where it was needed — which left the paving sagging beside the coping.
+const DECK_MAX = 5.4;
+function deckExt(r, i) {
+  if (!r.ext) {
+    const raw = r.pts.map(p => {
+      let e = 1.2, ok = 0;
+      for (let t = 1.4; t <= DECK_MAX + .01; t += .2) { const x = p[0] - p[2] * t, z = p[1] - p[3] * t; if (CD(x, z) < 1.1 || TD.lotAt(x, z, .05) || z > -206) break; e = t; if (t >= 3.6 && H(x, z) > 1.56) { ok = 1; break; } if (H(x, z) > 1.56) ok = 1; }
+      return ok || H(p[0] - p[2] * e, p[1] - p[3] * e) > .4 ? e : 1.2;   // no street behind (open bank): coping only
+    });
+    // even out the outer edge: never shorter than needed, no saw-tooth
+    r.ext = raw.map((e, k) => { let m = e, lo = 1e9; for (let q = -3; q <= 3; q++) { const v = raw[k + q]; if (v === undefined) continue; if (v > 1.5 && v < e - .01) lo = Math.min(lo, v); m = Math.max(m, v); }
+      const p = r.pts[k]; let f = e; for (let t = e; t <= m + .01; t += .2) { const x = p[0] - p[2] * t, z = p[1] - p[3] * t; if (CD(x, z) < 1.1 || TD.lotAt(x, z, .05) || z > -206) break; f = t; } return e > 1.5 ? f : e; });
+  }
+  return r.ext[i];
+}
+// the same deck for the walkers (townGround): true when (x,z) lies on a deck strip
+let DECKQ = null;
+function onDeck(x, z) {
+  if (!DECKQ) { DECKQ = new Map(); for (const r of boundaryRuns()) for (let i = 0; i < r.pts.length; i++) { const p = r.pts[i], e = deckExt(r, i); if (e < 1.5) continue; for (let t = 0; t <= e; t += .5) { const k = Math.round(p[0] - p[2] * t) * 4096 + Math.round(p[1] - p[3] * t); DECKQ.set(k, 1); } } }
+  return DECKQ.has(Math.round(x) * 4096 + Math.round(z));
 }
 function quayDetail(cell) {
   for (const f of FLIGHTS) {
@@ -1058,30 +1074,37 @@ function willow(x, z, k) {   // 垂柳: leaning trunk over the water, arching li
   sub(x, y0, z, 0, () => {
     shell(() => colC(0, 0, .34, -1, 3));
     detail(() => {
-      st([.25, .21, .17], M.WOOD, .06);
-      const trunk = [[0, 0, 0], [tx * .15, h * .3, tz * .15], [tx * .55, h * .68, tz * .55], [tx, h, tz]];
-      tube(trunk, .27, .15, 7);
-      const limbs = 7, roots = [], wbase = H(x, z);
-      for (let i = 0; i < limbs; i++) {   // limbs arch up and out, then droop (weeping habit); biased towards the water
-        const a = i / limbs * TAU + r(3) * 3, rr = 1.3 + r(10 + i) * 1.1, bias = .55 + .45 * Math.max(0, Math.sin(a) * lx + Math.cos(a) * lz);
-        const R = rr * (.6 + .6 * bias), ex = tx + Math.sin(a) * R, ez = tz + Math.cos(a) * R, ey = h + .55 + r(20 + i) * .5;
-        const mx = tx + Math.sin(a) * R * .45, mz = tz + Math.cos(a) * R * .45, my = ey + .45;
-        const lp = [[tx * .9, h - .35, tz * .9], [mx, my, mz], [ex, ey, ez], [ex + Math.sin(a) * .35, ey - .45, ez + Math.cos(a) * .35]];
-        tube(lp, .11, .03, 5);
-        for (let q = 0; q < 3; q++) { const t = .35 + q * .3, A = lp[1], B = lp[2]; roots.push([lerp(A[0], B[0], t), lerp(A[1], B[1], t) + .05, lerp(A[2], B[2], t)]); }
-        roots.push(lp[3]);
+      st([.34, .29, .23], M.WOOD, .05);
+      const wbase = H(x, z), bend = (r(4) - .5) * .5;
+      const trunk = []; for (let i = 0; i <= 6; i++) { const t = i / 6, e = t * t * (1.6 - .6 * t); trunk.push([tx * e + lz * bend * Math.sin(t * PI) * .5, h * t, tz * e - lx * bend * Math.sin(t * PI) * .5]); }
+      tube(trunk, .30, .15, 8);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + r(5) * 2; tube([[Math.sin(a) * .42, -.12, Math.cos(a) * .42], [Math.sin(a) * .22, .1, Math.cos(a) * .22], [Math.sin(a) * .08, .55, Math.cos(a) * .08]], .07, .12, 5); }   // root flare
+      // boughs: each one leaves the trunk steeply, sweeps up and over in one smooth curve and ends in a long droop; twigs fork off it.
+      // (they used to be three straight pieces with sharp elbows that read as spider legs)
+      const roots = [], boughs = 9;
+      const bough = (o, a, R, rise, r0, n, k) => {
+        const pts = [], cv = (r(60 + k) - .5) * .7;
+        for (let q = 0; q <= n; q++) { const t = q / n, a2 = a + cv * t, u = R * (1 - Math.pow(1 - t, 1.35)); pts.push([o[0] + Math.sin(a2) * u, o[1] + rise * Math.sin(Math.min(1, t * 1.18) * PI * .62) * 1.08 - rise * .75 * Math.pow(Math.max(0, t - .55) / .45, 2) * .9, o[2] + Math.cos(a2) * u]); }
+        tube(pts, r0, .012, r0 > .05 ? 6 : 4); return pts;
+      };
+      for (let i = 0; i < boughs; i++) {
+        const a = i / boughs * TAU + r(3) * 3 + (r(30 + i) - .5) * .4, toW = Math.max(0, Math.sin(a) * lx + Math.cos(a) * lz), R = (1.25 + r(10 + i) * .7) * (.75 + .5 * toW), low = i % 3;
+        const o = trunk[low === 0 ? 6 : low === 1 ? 5 : 6], pts = bough(o, a, R, (low === 1 ? .95 : .78) + r(20 + i) * .32, .085, 8, i);
+        for (let q = 3; q < pts.length; q++) { roots.push(pts[q]); if (q > 4) roots.push(pts[q]); }
+        for (let q = 0; q < 3; q++) { const s0 = pts[2 + q * 2], b = bough(s0, a + (q & 1 ? -1 : 1) * (.7 + r(40 + i * 3 + q) * .5), .55 + r(70 + i * 3 + q) * .5, .28, .028, 4, 20 + i * 3 + q); roots.push(b[2], b[3], b[4]); }
       }
-      // crown: a soft dome of short, dense strands over the limbs (reads as foliage, not twigs)
-      const N = 116;
+      // crown: a soft dome of short, dense strands that hides the boughs, then long curtains from every bough and twig
+      const N = 340, NC = 200, shoots = roots.slice();
       for (let i = 0; i < N; i++) {
-        let ax, ay, az; const crown = i < 42;
-        if (crown) { const a = r(100 + i) * TAU, rr = Math.sqrt(r(200 + i)) * 1.9; ax = tx + Math.sin(a) * rr; az = tz + Math.cos(a) * rr; ay = h + 1.25 - .2 * rr * rr + r(300 + i) * .35; }
-        else { const R0 = roots[i % roots.length], jj = r(600 + i); ax = R0[0] + (r(700 + i) - .5) * .7; az = R0[2] + (r(800 + i) - .5) * .7; ay = R0[1] - jj * .25; }
+        let ax, ay, az; const crown = i < NC;
+        if (crown && i % 5 < 2) { const a = r(100 + i) * TAU, rr = Math.sqrt(r(200 + i)) * 1.6; ax = tx + Math.sin(a) * rr; az = tz + Math.cos(a) * rr; ay = h + 1.5 - .28 * rr * rr + r(300 + i) * .28; }
+        else if (crown) { const R0 = shoots[(i * 5) % shoots.length]; ax = R0[0] + (r(700 + i) - .5) * .3; az = R0[2] + (r(800 + i) - .5) * .3; ay = R0[1] + .2 + r(300 + i) * .16; }   // sprigs over the boughs
+        else { const R0 = roots[(i * 7) % roots.length], jj = r(600 + i); ax = R0[0] + (r(700 + i) - .5) * .34; az = R0[2] + (r(800 + i) - .5) * .34; ay = R0[1] + .04 - jj * .12; }
         const wx = x + ax, wz = z + az, cd = CD(wx, wz), overW = cd < -.2;
         // over the water the strands reach ~0.5 m above it; over a quay or street they stop above head height (2.3 m)
         const floor = crown ? y0 + ay - (.7 + r(900 + i) * .6) : overW ? .45 + r(400 + i) * .5 : Math.max(wbase, TY) + 2.3 + r(400 + i) * .5;
         const len = Math.max(.5, y0 + ay - floor), a2 = Math.atan2(ax - tx, az - tz), radx = Math.sin(a2), radz = Math.cos(a2), tgx = Math.cos(a2), tgz = -Math.sin(a2), wd = crown ? .3 : .22;
-        K.style(P.willow, M.WILLOW, .12, Math.floor(r(500 + i) * 255), 0);
+        K.style(P.willow, M.WILLOW, .16, Math.floor(r(500 + i) * 255), 0);
         const base = K.nv, seg = len > 2.5 ? 6 : 4;
         for (let j = 0; j <= seg; j++) {
           const t = j / seg, out = .3 * t * t, px = ax + radx * out, pz = az + radz * out, py = ay - len * t, w2 = wd * (1 - .4 * t) / 2;
@@ -1370,7 +1393,7 @@ function townGround(x, z, curY) {
   if (x < BB[0] || x > BB[1] || z < BB[2] || z > BB[3] || !BUILT) return null;
   const lim = (curY === undefined || curY === null) ? 1e9 : curY + .5001;
   let best = K ? K.groundEval(GPL, x, z, curY) : null;
-  if (z < -205.4) { const d = CD(x, z); if (d > -.16 && (d < 1.22 || (d < 3.62 && H(x, z) > 1.25)) && 1.65 <= lim && (best === null || 1.65 > best) && NAT(x, z) < .5) best = 1.65; }   // coping + quay deck (not on the natural banks)
+  if (z < -205.4) { const d = CD(x, z); if (d > -.16 && (d < 1.22 || (d < DECK_MAX && onDeck(x, z))) && 1.65 <= lim && (best === null || 1.65 > best) && NAT(x, z) < .5) best = 1.65; }   // coping + quay deck (not on the natural banks)
   return best;
 }
 townGround.label = 'town:ground';
@@ -1612,6 +1635,10 @@ function initFolk() {
     // two boat meshes in one VBO: the ferry uses the second range
     for (const q of merge) { kinds.push([all.pos.length / 3, q.pos.length / 3]); for (let i = 0; i < q.slot.length; i++) { all.pos.push(q.pos[i * 3], q.pos[i * 3 + 1], q.pos[i * 3 + 2]); all.nor.push(q.nor[i * 3], q.nor[i * 3 + 1], q.nor[i * 3 + 2]); all.inf.push(0, q.slot[i], 0, 0); } }
     BOATK = kinds;
+    if (XX.solid) for (const id of FOLK_BOATS) {   // [solid] 行駛中的船也擋人、也站得住
+      const q = id === 'b3' ? bf : bm, n = q.slot.length, D = new Float32Array(n * 6); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { D[i * 6 + k] = q.pos[i * 3 + k]; D[i * 6 + 3 + k] = q.nor[i * 3 + k]; }
+      XX.solid.addBody(XX.solid.shape(D, 6, null, 'boat:' + id), o => { const b = byBoat[id]; if (!b) return false; o.x = b.x; o.y = 0; o.z = b.z; o.yaw = b.yaw; });
+    }
     bInst = new Float32Array(Math.max(2, FOLK_BOATS.length) * 16);
     const b = mk({ pos: new Float32Array(all.pos), nor: new Float32Array(all.nor), inf: new Float32Array(all.inf) }, 0, bInst); bVAO = b.vao; bIB = b.ib;
     // per-NPC state

@@ -6575,7 +6575,7 @@ function update(dt){if(HIT.stop>0){HIT.stop-=dt;dt*=.06}const k=S.keys,P=S.playe
   const run=k.has('ShiftLeft')||k.has('ShiftRight')||(typeof VPAD!=='undefined'&&VPAD.act&&VPAD.m>.92);
   /*[XX] hook 8: XX_canMove()===false freezes player input (cast lock / death / menus)*/P.lock=XXG()&&typeof window.XX_canMove==='function'&&xxCall('XX_canMove')===false;if(P.lock){mx=mz=0;S.act.jump=S.act.dodge=false}
   if(P.onRaft){raftDeck(dt,mx,mz,run,f,r);P.air=P.fly=false;P.dodge=0}
-  else{const g0=hAt(P.x,P.z),dep=waterH(P.x,P.z)-g0,xhi=XXG()&&P.y>g0+dep+.25;const swim=!S.horse&&dep>1.15&&!P.air&&!P.fly&&!xhi,wade=dep>.12&&!P.air&&!P.fly&&!xhi;
+  else{/*[XX] 12-solid*/const xsol=XXG()&&XX.solid;if(xsol)xsol.begin(P);const spx=P.x,spz=P.z;const g0=hAt(P.x,P.z),dep=waterH(P.x,P.z)-g0,xhi=XXG()&&P.y>g0+dep+.25;const swim=!S.horse&&dep>1.15&&!P.air&&!P.fly&&!xhi,wade=dep>.12&&!P.air&&!P.fly&&!xhi;
     moveActions(dt,mx,mz,f,r,swim);
     let vm=S.horse?(run?16:7):(run?MOVE.run:MOVE.walk);if(swim)vm=run?MOVE.swimRun:MOVE.swim;else if(wade)vm*=S.horse?.75:.6;
     if(P.fly)vm=run?MOVE.flyRun:MOVE.fly;/*[XX] hook 8: XX_speedMul*/vm*=xxSpeedMul();if(!P.fly&&P.air)vm=Math.max(vm,Math.hypot(P.vx,P.vz)*.98);
@@ -6586,10 +6586,10 @@ function update(dt){if(HIT.stop>0){HIT.stop-=dt;dt*=.06}const k=S.keys,P=S.playe
     const nx=clamp(P.x+P.vx*dt,XB.x0+MOVE.edge,XB.x1-MOVE.edge),nz=clamp(P.z+P.vz*dt,XB.z0+MOVE.edge,XB.z1-MOVE.edge);
     if(S.horse&&waterH(nx,nz)-hAt(nx,nz)>1.35&&!P.air){P.vx*=.2;P.vz*=.2}else{const g0=hAt(P.x,P.z),ok=(x,z)=>(P.air||P.fly)?groundAt(x,z,P.y)<P.y+.35:((hAt(x,z)-g0)/(Math.hypot(x-P.x,z-P.z)+1e-4)<MOVE.slope||hAt(x,z)<waterH(x,z)+.3||xxPlat(x,z,P.y));
       if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z)){P.x=nx;P.vz*=.3}else if(ok(P.x,nz)){P.z=nz;P.vx*=.3}else{P.vx*=.3;P.vz*=.3}}
-    rockCollide();mdCollide();bCollide();/*[XX] hook 11: XX.colliders*/xxCollide();
+    rockCollide();mdCollide();bCollide();/*[XX] hook 11: XX.colliders*/xxCollide();if(xsol)xsol.step(P,spx,spz);
     const sp=Math.hypot(P.vx,P.vz);if(sp>.2&&!(P.dodge>0&&P.dback)){let d=Math.atan2(P.vx,P.vz)-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*clamp(dt*(S.horse?5:10),0,1)}
     P.ph+=dt*sp*2.4;
-    const w1=waterH(P.x,P.z),g1=verticalMove(dt,w1);
+    const w1=waterH(P.x,P.z),g1=verticalMove(dt,w1);if(xsol)xsol.end(P);
     if(w1-g1>.12){
         if(!P.waterContact){addRipple(P.x,P.z,P.swim?.044:.029);P.rt=0;}
         if(!RW.on&&!S.horse&&sp>.45){P.rt+=dt;if(P.rt>(P.swim?.61:.46)){P.rt=0;

@@ -1028,7 +1028,7 @@ const EXEC = {
     if (c.tgt && alive(c.tgt)) len = clamp(hyp(c.tgt.x - P.x, c.tgt.z - P.z) + 1.4, Math.min(2.5, len), len);
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     let d = 0; const y0 = P.y;                                    // walk the path: stop at walls / steep rises / world edge
-    for (let s = .5; s <= len + 1e-3; s += .5) { const x = P.x + fx * s, z = P.z + fz * s, h = XX.groundY(x, z, P.y + 1.2); if (h - P.y > 1.4 || Math.abs(x) > 500 || Math.abs(z) > 500 || (h < -.9 && !P.fly)) break; d = s; }
+    for (let s = .5; s <= len + 1e-3; s += .5) { const x = P.x + fx * s, z = P.z + fz * s, h = XX.solid ? XX.solid.heroGround(x, z, P.y + 1.2) : XX.groundY(x, z, P.y + 1.2); if (h - P.y > 1.4 || (XX.solid && XX.solid.blocked(x, z, Math.max(h, P.y))) || Math.abs(x) > 500 || Math.abs(z) > 500 || (h < -.9 && !P.fly)) break; d = s; }
     d = Math.max(.6, Math.min(d, len));
     const dur = clamp(d / 34, .1, .22);
     DASH = { sk, rank, slot, t: 0, dur, x0: P.x, z0: P.z, x1: P.x + fx * d, z1: P.z + fz * d, yaw: c.yaw, w: sk.params.width || 1.6, hit: false, n: sk.hits, d };
@@ -1093,7 +1093,7 @@ function dashTick(dt) {
   const k = clamp(d.t / d.dur, 0, 1), e = 1 - (1 - k) * (1 - k);
   const x = lerp(d.x0, d.x1, e), z = lerp(d.z0, d.z1, e);
   P.x = x; P.z = z; P.vx = P.vz = 0; P.yaw = d.yaw;
-  if (!P.fly && !P.air) P.y = XX.groundY(x, z, P.y + 1.2);
+  if (!P.fly && !P.air) P.y = XX.solid ? XX.solid.heroGround(x, z, P.y + 1.2) : XX.groundY(x, z, P.y + 1.2);
   if (!d.hit && k >= .45) { d.hit = true; dashHit(d, 0); for (let i = 1; i < d.n; i++) after(i * .11, dashHit, d, i); }
   if (k >= 1) {
     XX.lockMove('xxDash', false); DASH = null;

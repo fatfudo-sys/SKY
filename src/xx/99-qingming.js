@@ -157,7 +157,7 @@ function hq(x, z) {
   return lerp(lerp(Hq[k], Hq[k + 1], fx), lerp(Hq[k + GN], Hq[k + GN + 1], fx), fz);
 }
 function qHAt(x, z) { const d = qmDeck(x, z); return d > -1e8 ? d : hq(x, z); }
-const QTREES = [];
+const QTREES = [], QROCKS = [];
 buildGrid();
 
 // =====================================================================================================
@@ -345,6 +345,8 @@ function streetRow(g,P,s0,s1,side,setback,o={}){
 
 // ================= 樹：改用 SKYLANDS 風格樹（0 闊葉大樹・1 細枝樹・2 針葉）=================
 let nTrees=0;
+// 石頭：改用引擎的岩石（與仙山同款：有碰撞、可站、可擊碎、可探礦）。原本畫進場景的圓塊照樣跑一次亂數再退回，佈局不變
+function qRock(g,x,y,z,r,sy,blob){const n=g.n;blob();g.n=n;let h=2166136261;for(const v of[x,z,r]){h^=Math.round(v*64);h=Math.imul(h,16777619)}h=(h>>>0)/4294967296;QROCKS.push({x,z,y:y+QG-r*.12,r:r*.92,sy,seed:h,rot:h*40%6.283})}
 function qTree(x,z,type,s){if(Math.abs(x)>500||Math.abs(z)>500)return;const y=qHAt(x,z);if(y<1.2)return;QTREES.push({x,z,y:y-.15,s,seed:rnd(),rot:rnd()*6.283,type});nTrees++;occMark(x,z,2.5,2.5,0);}
 function willow(g,x,z,s=1){qTree(x,z,1,0.85*s)}
 function bareTree(g,x,z,s=1){qTree(x,z,1,0.7*s)}
@@ -572,7 +574,7 @@ function buildQuarry(g){const Q=QQ,fx=Q.x,fz=Q.z+Q.rz*1.0;
   {const x=fx-6,z=fz+14,y=heightAt(x,z);g.setT(x,y,z,0.2);g.tbox(0,0,0,6,6,3.6,3.6,5,[0.56,0.50,0.44]);g.cyl(0,5,0,0.9,0.7,5,8,[0.45,0.40,0.36]);g.box(0,0.3,3.05,1.4,1.3,0.1,[0.95,0.48,0.18]);
     g.box(0,0,-4.5,5,0.6,3,[0.38,0.33,0.3]);g.setT(0,0,0,0);occMark(x,z,5,6,0.2);qcAdd(x,z,0.2,3,3,QG-1,y+QG+5)}
   for(let i=0;i<16;i++){const x=fx+R(-40,40),z=fz+R(-4,30);if(!occFree(x,z,2)||roadMask(x,z)>0.05)continue;const y=heightAt(x,z),r=R(1.4,3.2),ore=rnd()<0.6;
-    g.setT(x,y,z,0);g.blob(0,r*0.15,0,r,r*0.55,r*R(0.8,1.2),ore?[0.34,0.31,0.30]:[0.58,0.42,0.30],0,0.35);occMark(x,z,r,r,0)}
+    qRock(g,x,y,z,r,r*.72,()=>{g.setT(x,y,z,0);g.blob(0,r*0.15,0,r,r*0.55,r*R(0.8,1.2),ore?[0.34,0.31,0.30]:[0.58,0.42,0.30],0,0.35)});occMark(x,z,r,r,0)}
   for(let i=0;i<10;i++){const x=fx+R(-36,36),z=fz+R(0,26);if(!occFree(x,z,2)||roadMask(x,z)>0.05)continue;const y=heightAt(x,z),yaw=R(0,3);g.setT(x,y,z,yaw);
     for(let a=0;a<3;a++)for(let b=0;b<3-a;b++)g.box((b-(2-a)/2)*1.3,a*0.8,0,1.2,0.78,1.0,vary([0.72,0.70,0.66],0.06));occMark(x,z,2.5,1.5,yaw)}
   // 台階上的絞車與採石工
@@ -597,7 +599,7 @@ function buildForest(g){const F=QFOREST,pts=[];let tries=0;
   // 林下：蕨叢、苔石、倒木、林中小廟
   for(let i=0;i<900;i++){const x=R(F.x0,F.x1),z=R(F.z0,F.z1);if(wet(x,z,3)||roadMask(x,z)>0.02||OCC.has(occKey(x,z)))continue;const y=heightAt(x,z),r=R(0.6,1.5);
     g.setT(x,y,z,R(0,6.28));g.blob(0,r*0.25,0,r,r*0.45,r*0.9,vary(pick([[0.22,0.36,0.20],[0.27,0.42,0.22],[0.20,0.31,0.19]]),0.1),0.35,0.35)}
-  for(let i=0;i<40;i++){const x=R(F.x0,F.x1),z=R(F.z0,F.z1);if(wet(x,z,3)||roadMask(x,z)>0.05||!occFree(x,z,2))continue;const y=heightAt(x,z),r=R(0.8,2.2);g.setT(x,y,z,0);g.blob(0,r*0.3,0,r,r*0.7,r,vary([0.38,0.44,0.32],0.1),0,0.3)}
+  for(let i=0;i<40;i++){const x=R(F.x0,F.x1),z=R(F.z0,F.z1);if(wet(x,z,3)||roadMask(x,z)>0.05||!occFree(x,z,2))continue;const y=heightAt(x,z),r=R(0.8,2.2);qRock(g,x,y,z,r,r*.85,()=>{g.setT(x,y,z,0);g.blob(0,r*0.3,0,r,r*0.7,r,vary([0.38,0.44,0.32],0.1),0,0.3)})}
   for(let i=0;i<24;i++){const x=R(F.x0+20,F.x1-20),z=R(F.z0+20,F.z1-20);if(wet(x,z,3)||roadMask(x,z)>0.05||!occFree(x,z,4))continue;const a=R(0,6.28),L=R(8,16),y=heightAt(x,z),rr=R(0.45,0.8);
     const ex=Math.cos(a)*L/2,ez=Math.sin(a)*L/2;g.setT(0,0,0,0);g.beam([x-ex,heightAt(x-ex,z-ez)+rr*0.7,z-ez],[x+ex,heightAt(x+ex,z+ez)+rr*0.7,z+ez],rr,C.trunk,0,rr*0.7);
     g.blob(x,y+rr*1.3,z,rr*1.6,rr*0.5,rr*1.6,[0.32,0.44,0.24],0,0.3);qcAdd(x,z,-a,L/2,rr,QG+y-1,QG+y+rr*1.4)}
@@ -678,11 +680,22 @@ function buildScene(){
   for(let i=0;i<1600;i++){const x=R(-500,500),z=R(-500,-185);if(quarryE(x,z)<1.1||caveAt(x,z,2,30)||wet(x,z,5)||!occFree(x,z,2))continue;const h=qHAt(x,z)-QG;if(h<5)continue;if(fbm(x*0.02,z*0.02)<0.45)continue;pineTree(g,x,z,R(1.2,2.2));}
   for(let i=0;i<500;i++){const x=R(-500,500),z=R(185,500);if(inShrub(x,z)||lakeE(x,z)<1.5||wet(x,z,5)||!occFree(x,z,2)||qHAt(x,z)-QG<4)continue;pineTree(g,x,z,R(1.4,2.4));}
   
+  scatterRocks();
   // 所有靜態幾何 y += QG（舊座標地面 0 → SKYLANDS 地面 QG）
   const raw=g.out();for(let i=0;i<raw.length;i+=10){raw[i]=OX-raw[i];raw[i+1]+=QG+OY;raw[i+2]+=OZ;raw[i+3]=-raw[i+3];}
   STAT=tileSplit(raw);
   buildAgents();
 }
+// 山坡、河岸、湖邊、洞口與礦場的岩石（自己的亂數：不影響房屋、樹木的佈局）
+function scatterRocks(){let s=0x51f15e;const q=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296},U=(a,b)=>a+(b-a)*q();
+  const ok=(x,z,r)=>{if(Math.abs(x)>490||Math.abs(z)>490||roadMask(x,z)>.02||!occFree(x,z,r+1))return false;for(const p of PADS)if(padD(p,x,z)<r+2)return false;for(const k of QROCKS)if((k.x-x)**2+(k.z-z)**2<(k.r+r+2)**2)return false;return true};
+  const add=(x,z,r)=>{const h=hq(x,z);QROCKS.push({x,z,y:h-r*.25,r,sy:r*U(.55,.9),seed:q(),rot:q()*6.283})};
+  const fill=(n,fn)=>{let c=0,t=0;while(c<n&&t++<n*60){const[x,z,r]=fn();if(ok(x,z,r)){add(x,z,r);c++}}};
+  fill(110,()=>{const north=q()<.6,x=U(-480,480),z=north?U(-480,-150):U(215,480),r=q()<.3?U(2.2,4.6):U(.6,1.7);const h=hq(x,z);return[h>QG+2&&h<QG+90?x:1e4,z,r]});
+  fill(46,()=>{const x=U(-110,470),sd=q()<.5?1:-1,z=riverZ(x)+sd*(QRW+U(-.6,3.2));return[x,z,U(.5,1.5)]});
+  fill(22,()=>{const a=U(0,6.283),k=U(.98,1.16);return[QLAKE.x+Math.cos(a)*QLAKE.rx*k,QLAKE.z+Math.sin(a)*QLAKE.rz*k,U(.5,1.7)]});
+  fill(30,()=>{const a=U(0,6.283),k=U(.5,1.3);return[QQ.x+Math.cos(a)*QQ.rx*k,QQ.z+Math.sin(a)*QQ.rz*k,U(.7,2.4)]});
+  for(const c of QCAVES)if(c.kind===0)fill(5,()=>{const[x,z]=caveW(c,U(-22,-4),(q()<.5?1:-1)*U(c.w/2+1.5,c.w/2+9));return[x,z,U(.6,1.6)]})}
 function tileSplit(a){const T=64,tiles=new Map();const nt=a.length/30;
   for(let t=0;t<nt;t++){const o=t*30;const cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3;const k=Math.floor(cx/T)*4096+Math.floor(cz/T);let e=tiles.get(k);if(!e)tiles.set(k,e=[]);e.push(t)}
   const out=new Float32Array(a.length);let p=0;const list=[];
@@ -737,6 +750,7 @@ function updateAgents(dt){for(const k in MESH)MESH[k].n=0;
     if(a.P){a.s+=a.dir*a.spd*dt;const[px,pz,tx,tz]=samplePath(a.P,a.s);x=px+tz*a.lat;z=pz-tx*a.lat;yaw=Math.atan2(tx*a.dir,tz*a.dir);
       y=a.boat?WY:heightAt(x,z);if(a.boat&&Math.abs(x)<30&&Math.abs(z)<30){} }
     else{x=a.x;y=a.y;z=a.z;yaw=a.yaw;}
+    if(a.m==='big'||a.m==='bigM'||a.m==='small'){a.wx=OX-x;a.wy=y+QG+OY;a.wz=z+OZ;a.wyaw=-yaw}
     put(a.m,x,y,z,yaw,a.col,a.spd);
     if(a.ch){const c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<a.ch.length;i++){const q=a.ch[i];if(!a.chc){a.chc=a.ch.map(()=>[pick(ROBES),rnd()<0.5?'p1':'p0'])};
       put(a.chc[i][1],x+q[0]*c+q[2]*s,y+q[1],z-q[0]*s+q[2]*c,yaw+(i%2?2.2:0),a.chc[i][0],0);}}}
@@ -772,7 +786,9 @@ void main(){vec3 p=aP,n=aN,col=aC.rgb;
   const st=mk(STAT.data);QR.vao=st.vao;QR.tiles=STAT.tiles;
   const defs={p0:[meshPerson(0),2400,.8],p1:[meshPerson(1),1400,.8],p2:[meshPerson(2),500,.8],donkey:[meshDonkey(),40,.75],camel:[meshCamel(),20,1.45],sedan:[meshSedan(),10,-1],
     bigM:[meshBoat(17,2.5,true,true),40,-5],big:[meshBoat(17,2.5,true,false),40,-5],small:[meshBoat(8,1.2,false,false),40,-5]};
-  for(const k in defs){const[d,max,piv]=defs[k];const o=mk(d,max);const M=MESH[k];Object.assign(M,o,{piv,bob:piv===-5?.05:0,max,arr:M.arr})}
+  for(const k in defs){const[d,max,piv]=defs[k];const o=mk(d,max);const M=MESH[k];Object.assign(M,o,{piv,bob:piv===-5?.05:0,max,arr:M.arr});if(piv===-5)M.shape=XX.solid&&XX.solid.shape(d,10,null,'qm:'+k,true)}
+  // 實體碰撞（12-solid.js）：房屋、城牆、虹橋、洞穴、棧橋＝場景三角面（會隨風擺的草叢布幔不收）；船＝會動的物體
+  if(XX.solid){XX.solid.addSoup(STAT.data,10,o=>STAT.data[o+9]>.01,'qingming',true);for(const a of AG)if(MESH[a.m]&&MESH[a.m].shape)XX.solid.addBody(MESH[a.m].shape,q=>{if(a.wx==null||!inLower())return false;q.x=a.wx;q.y=a.wy;q.z=a.wz;q.yaw=a.wyaw})}
   QR.ok=true}
 // 每幀：鏡頭附近的分塊才畫（遠處的街坊交給霧）；人物只在玩家身處下界時更新
 function draw(cam,farD,agents){if(!QR.ok)return 0;const p=QR.p;gl.useProgram(p);setCommon(p);gl.disable(gl.CULL_FACE);
@@ -959,10 +975,13 @@ const hLocal = (u, v) => qHAt(u, v);
 const inLower = () => { const P = S.player; return !!P && inPlain(P.x, P.z) && P.y < CYW - 4; };
 if (W) { W.lowerAt = inPlain; W.lower = { O: { x: OX, y: OY, z: OZ }, rect: { x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 } }; }
 // 站在城牆、虹橋、屋頂之上（原場景的碰撞盒頂面）
-XX.groundFns.push(Object.assign(function qmGround(x, z, curY) { if (!inPlain(x, z) || curY > CYW) return null; const t = QM.topAt(OX - x, z - OZ, curY - OY); return t > -1e8 ? t + OY : null; }, { label: 'qingming:ground' }));
-const TREE0 = { n: -1, on: false };
+XX.groundFns.push(Object.assign(function qmGround(x, z, curY) { if (!inPlain(x, z) || curY > CYW || (XX.solid && XX.solid.active)) return null; const t = QM.topAt(OX - x, z - OZ, curY - OY); return t > -1e8 ? t + OY : null; }, { label: 'qingming:ground' }));
+const TREE0 = { n: -1, on: false }, QROCKW = [];   // QROCKW：同一批物件重複使用，探礦冷卻與擊碎狀態才留得住
 function treesIn(on) {
   if (on === TREE0.on) return;
+  if (!QROCKW.length) for (const k of QROCKS) QROCKW.push({ x: OX - k.x, z: k.z + OZ, y: k.y + OY, r: k.r, sy: k.sy, seed: k.seed, rot: k.rot, qm: 1 });
+  if (on) for (const k of QROCKW) rocks.push(k); else for (let i = rocks.length - 1; i >= 0; i--) if (rocks[i].qm) rocks.splice(i, 1);
+  HIT.ver++;
   if (on) { TREE0.n = trees.length; for (const t of QTREES) trees.push({ x: OX - t.x, z: t.z + OZ, y: t.y + OY, s: t.s, seed: t.seed, rot: t.rot, type: t.type, qm: 1 }); }
   else if (TREE0.n >= 0) { trees.length = TREE0.n; }
   TREE0.on = on;
@@ -977,7 +996,7 @@ XX.tick.push(Object.assign(function qmTick(dt) {
     else { XB.x0 = -HALF; XB.x1 = PX1 - 2; XB.z0 = -HALF; XB.z1 = PZ1 - 2; }
   }
   treesIn(!!(S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6 && inPlain(S.cam.pos[0], S.cam.pos[2])));
-  if (low && built) { const o = { x: OX - P.x, y: P.y - OY, z: P.z - OZ }; QM.collideL(o, .34); if (o.hit) { P.x = OX - o.x; P.z = o.z + OZ; P.vx *= .6; P.vz *= .6; } }
+  if (low && built && !(XX.solid && XX.solid.on)) { const o = { x: OX - P.x, y: P.y - OY, z: P.z - OZ }; QM.collideL(o, .34); if (o.hit) { P.x = OX - o.x; P.z = o.z + OZ; P.vx *= .6; P.vz *= .6; } }
   LOW.k += ((S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 30, 0, 1) : 0) - LOW.k) * (1 - Math.exp(-dt * 3));
 }, { label: 'qingming:tick' }));
 // 雲下：天光較暗、偏冷，霧較濃

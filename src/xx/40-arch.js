@@ -1481,6 +1481,8 @@ function initGL() {
   gl.bindVertexArray(null);
   tex = makePlaqueTex();
   A.stats.tris = ni / 3; A.stats.verts = nv; A.stats.chunks = A.chunks.length; A.stats.colliders = nCol; A.stats.lights = A.lights.length;
+  // [solid] hand the triangles to the hero's collision (12-solid.js) before the CPU copies go; soft materials stay out
+  if (XX.solid) try { const SOFT = { 8: 1, 13: 1, 15: 1 }, N3 = [0, 0, 0]; XX.solid.addMesh({ label: 'arch', two: true, F, fs: 8, IX, ni, soft: v => SOFT[B[v * VSZ + 28]], nrm: v => { const b = v * VSZ + 20; N3[0] = I8[b]; N3[1] = I8[b + 1]; N3[2] = I8[b + 2]; return N3; } }); } catch (e) { XX.logErr('arch:solid', e); }
   AB = F = B = I8 = IX = null;   // free the CPU copies
 }
 
