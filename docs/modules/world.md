@@ -146,6 +146,7 @@ POI cliffEdge. Flat paths: lakeShore, bambooLake, shrineRoad, mapleRoad (rest), 
 - 15 `window.XX_rockOk(x,z,r) -> bool` — veto engine cliff-rock placement (sites, paths, arena kept clear).
 - `XW` gate (= `XX.worldData` when it has `WATER`): water plane discarded and `waterH` returns -1000 outside the WATER
   capsules; river flow / sea / shore profile / sand / road profile / river weeds / raft all off in game.
+- **Med and better draw ground, cliffs and rocks with `docs/modules/terra.md`; the terrainFS / rockFS notes here describe the low tier.**
 - terrainFS: flagstone paving on paths and pads, tread/riser banding on stair paths, limestone cliffs (strata, streaks,
   moss, hanging green), jade grass palette (COMMON `grassBase`), mossy dark lake shore, fade to mist colour below the cloud top.
 - [XX route] `TREE_CAP` 2600; tint 5 `forestDark` (deep blue-green leaves, darker bark; not slender like tint 4); per-tree lean
