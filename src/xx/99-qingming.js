@@ -1033,6 +1033,7 @@ XX.qingming = {
   blocked: (x, z, y, r) => QM.blocked(OX - x, z - OZ, (y == null ? hAt(x, z) : y) - OY, r || .4),
   city: () => { const c = QM.CITY(); return { x0: OX - c.x1, x1: OX - c.x0, z0: c.z0 + OZ, z1: c.z1 + OZ }; },
   mapLayer,
+  treeNear: (x, z, r) => { const u = OX - x, v = z - OZ, r2 = r * r; for (const t of QTREES) if ((t.x - u) ** 2 + (t.z - v) ** 2 < r2) return true; return false; },
   stats: () => ({ built, cpuMs: CPU_MS, glMs: G.buildMs, tris: TER ? TER.n / 3 : 0, scene: QM.STAT() ? QM.STAT().data.length / 10 : 0, trees: QTREES.length, agents: QM.AG().length, drawn: G.stats }),
   go(id) { const s = spot(id); if (!s) return false; XX.teleport(s.x, s.z, s.yaw, s.y + .2); return true; }
 };

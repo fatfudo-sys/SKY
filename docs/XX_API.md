@@ -1247,4 +1247,9 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
   - 怪物：每個據點有自己的 zone，`randomPoint` 只在乾地、非建築、坡度不陡的地方生成；平原整體 zone `qz_plain` 不生怪。怪物類型 `qz_<id>` 由既有模型複製而來。
   - 章節目標 `OBJ[2..20]`：討伐 N 隻、對決 NPC（`startCustomDuel`）、對話；NPC 站位依據點朝向轉換並找空地。
 - **青溪散修坊市**：沿用江南水巷場景（比例 1.1），放在仙山腳下汴河源頭的平台上（`SPOTS_Q.qz_market.pad`，平台中央挖出運河槽）。南牆在東岸開門，接往青州城的大路。坊市自己的地面以 `own: true` 的 region 覆蓋 `hAt`。
+- **青州城居民與任務**（99-qz-city.js，`XX.qzCity`）：12 位居民（`NPC`，座標為平原本地 `[u,v]`，`freeAt` 會避開房屋、水面與樹）加懸賞榜。
+  - 任務表 `QUESTS`：主線「青州疑雲」`m1`–`m7`（`pre` 串接）、支線 `s1`–`s7`；懸賞 `b_<據點>` 可重複接，榜上同時三張。步驟種類 `talk` / `look` / `kill` / `duel`；新增任務只要在表裡加一筆，查看地點加在 `SPOT`。
+  - 進度存 `XX.ch2World.state.flags.qzc`：`{done, on:{id:{s,k,v}}, track, b, n}`。
+  - `TL.quest`／`TL.markers` 被包裝：只有人在平原且有追蹤中的城中任務時才取代主線顯示。頭頂名牌是 `#qzcTags`（！可接、？可交）。
+  - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。
 - 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`objective()`、`talkTo(pid)`、`duel(pid)`、`debugKills(n)`、`debugWinDuel()`。
