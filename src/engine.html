@@ -6913,9 +6913,8 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   if(RFL.ct){gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,RFL.ct);}gl.activeTexture(gl.TEXTURE0);
   // ---- water: samples the scene for refraction / thickness, manual depth test ----
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
-  if(!wv.any){/*[perf] no real-water capsule in view: the water FS would discard every fragment; its only other effect is alpha=1 on
-    plant-marked pixels (rgb unchanged), reproduced by clearing the canvas alpha*/gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true)}
-  else{
+  /*plant-marked pixels: alpha back to 1 (rgb unchanged); the water FS reads the mark from the resolved copy SF.ct*/gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
+  if(wv.any){
   p=progs.water;gl.useProgram(p);setCommon(p);const ws=waterGrid.snap;gl.uniform2f(p.u('uWC'),Math.round(S.cam.pos[0]/ws)*ws,Math.round(S.cam.pos[2]/ws)*ws);
   gl.uniform2f(p.u('uNF'),.08,5000);gl.uniform2f(p.u('uScr'),w,h);gl.uniform1f(p.u('uMurk'),S.murk);gl.uniform1f(p.u('uRefrK'),S.refrK);gl.uniform4fv(p.u('uFS'),FS);gl.uniform1i(p.u('uNFS'),nFS);
   const nr=packRock(), b=rockLab.b;gl.uniform1i(p.u('uNRock'),nr);

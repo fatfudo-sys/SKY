@@ -147,8 +147,7 @@ vec3 skyR(vec3 r){vec3 c=skyBase(r);
 #define TX(q,T) textureLod(uWN,q,lb-log2(float(T)))   // explicit level: a third of the cost of an anisotropic fetch; what it blurs away comes back as roughness
 void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);vec2 suv=gl_FragCoord.xy/uScr;
  float lF=linZ(gl_FragCoord.z),lS=linZ(texelFetch(uSceneD,ip,0).r);vec4 sc0=texelFetch(uSceneC,ip,0);float plant=1.-sc0.a;
- if(plant>.985){o=vec4(sc0.rgb,1.);return;}
- if(lS<lF-.02){if(plant>.002){o=vec4(sc0.rgb,1.);return;}discard;}
+ if(plant>.985||lS<lF-.02)discard;   // the canvas alpha of plant pixels is cleared before this draw (engine), so the occlusion query counts water only
  float terrH=hW(p);if(LOWW){vec2 q=abs(p-uWO.xz);if(max(q.x,q.y)>HALF)discard;}else if(terrH< -8.||xwWetD(p)>0.)discard;
  float dist=distance(vPos,uCam),depV=max(vPos.y-uWO.y-terrH,0.),fp=max(length(dx),length(dy)),lb=max(log2(fp*300.),-3.);vec3 V=(uCam-vPos)/dist,rd=-V;
  // ---- which water: x lake … river / canal, y pond-dark
