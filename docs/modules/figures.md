@@ -841,3 +841,6 @@ stair views (+ 1 … 9 ms of a 1.5–1.8 s software frame; plaza is below the fo
 - **Light**: the FS uses `XM_GLSL` (`xmLight`, `xmLightT`), the same sun, sky, shadow and lamp fill as the streets; woven cloth, silk sheen, creases from the crowd's texture array (unit 31), Kajiya-Kay hair, metal. `aoBake()` stores vertex AO in `aN.w`.
 - Far-tier figures (> 35 m) are posed every second frame, staggered; `st.buf` keeps their last bones.
 - Unnamed townsfolk are drawn by `99-qz-0e-upfolk.js` (see `qzlife.md`); `48-figbridge.js` skips every record whose `up` is defined.
+- At ease (anim 0): weight on one leg, loose elbows; a look with `gear.sheath: 'hip'` keeps the left hand on the hilt (IK mode 7). The sheath hangs 27° back, close to the robe, and the tassel of a hip sword falls over the pommel. `cheer2` comes in bursts (about 2 s in 7).
+- The sleeve head shares its weight between chest and upper arm (.6), so a raised or bent arm no longer leaves a corner at the shoulder. Token looks have no gauze shawl (披帛) any more; named sect ladies keep theirs.
+- `FK.bake(key, first)`: `first` puts the look at the head of the queue. 48 does this for the nearest person who is still waiting.

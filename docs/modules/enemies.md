@@ -160,3 +160,6 @@ Procedural models from 7 instanced primitives (sphere, box, cone, cylinder, blad
 ## Realms review fixes (2026-12-17)
 - 白額山君 `expMul .78` (≈ 2.5 後天 levels at 後天 20 instead of 3.2).
 - 野兔 修為 comes from `XX.realm.hareXp()` (4 + ⌊lv/2⌋ × meadow fatigue 16/H above H = 16; H decays with τ = 300 s of play).
+
+## Block figure of people
+`MODELS.human` is only an emergency figure. While the refined body is still being baked, `XX.figBridge.pending(e)` is true and nothing is drawn. The block figure appears only when figKit is off or failed on that look, after a minute of waiting (1.5 s beyond 45 m without a place in the bridge's list of 48), or beyond the bridge's distance (88 m, 55 m on 低).
