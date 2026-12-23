@@ -13,10 +13,11 @@ for (const z of [.78, .40, 0, -.40, -.78]) SITES.push([0, z]);
 for (const s of [1, -1]) for (const [x, z] of [[.46, .62], [.59, .21], [.59, -.21], [.46, -.62]]) SITES.push([s * x, z]);
 for (let i = 0; i < 22; i++) { const a = (i + .5) / 22 * TAU; SITES.push([sin(a) * 1.13, cos(a) * 1.13]); }
 let GE = null, GI = null;      // seam distance and scute id on a grid over the map: filled on the first build
-function seams() {
-  if (GE) return; GE = new Float32Array(GN * GN); GI = new Uint8Array(GN * GN);
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = (i / (GN - 1) * 2 - 1) * GR, z = (j / (GN - 1) * 2 - 1) * GR, wx = x + (noise3(x * 5, 2, z * 5) - .5) * .035, wz = z + (noise3(x * 5, 7, z * 5) - .5) * .035; let b = 9, k = 0; for (let q = 0; q < SITES.length; q++) { const d = (wx - SITES[q][0]) ** 2 + (wz - SITES[q][1]) ** 2; if (d < b) { b = d; k = q; } }
-    let e = 9; for (let q = 0; q < SITES.length; q++) if (q !== k) { const s = SITES[q], t = SITES[k], l = Math.hypot(s[0] - t[0], s[1] - t[1]), d = ((wx - s[0]) ** 2 + (wz - s[1]) ** 2 - b) / (2 * l); if (d < e) e = d; } GE[j * GN + i] = e * 1.05; GI[j * GN + i] = k; }
+function* seams() {             // def.prep: a few rows per slice, so that a phone does not stop when the first 負碑老龜 appears
+  if (GE) return; const E = new Float32Array(GN * GN), I = new Uint8Array(GN * GN);
+  for (let j = 0; j < GN; j++) { if (j && j % 8 === 0) yield; for (let i = 0; i < GN; i++) { const x = (i / (GN - 1) * 2 - 1) * GR, z = (j / (GN - 1) * 2 - 1) * GR, wx = x + (noise3(x * 5, 2, z * 5) - .5) * .035, wz = z + (noise3(x * 5, 7, z * 5) - .5) * .035; let b = 9, k = 0; for (let q = 0; q < SITES.length; q++) { const d = (wx - SITES[q][0]) ** 2 + (wz - SITES[q][1]) ** 2; if (d < b) { b = d; k = q; } }
+    let e = 9; for (let q = 0; q < SITES.length; q++) if (q !== k) { const s = SITES[q], t = SITES[k], l = Math.hypot(s[0] - t[0], s[1] - t[1]), d = ((wx - s[0]) ** 2 + (wz - s[1]) ** 2 - b) / (2 * l); if (d < e) e = d; } E[j * GN + i] = e * 1.05; I[j * GN + i] = k; } }
+  GE = E; GI = I;
 }
 const Q = { e: 0, id: 0, rho: 0, d: 0 };
 function shellAt(x, y, z) {
@@ -51,10 +52,10 @@ function stele(b) {
   const W = (x, y, z) => { const X = x * cr - y * sr, Y = x * sr + y * cr, Z = z; return [X, ST.y + Y * ct - Z * st, ST.z + Y * st + Z * ct]; };
   // strokes: 3 columns of 5 signs, each a few short bars; the lower right is rubbed away
   const bars = []; let q = 77; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let c = 0; c < 3; c++) for (let r = 0; r < 5; r++) { const cx = (c - 1) * .165, cy = .17 + r * .128, n = 4 + (rnd() * 3 | 0); for (let i = 0; i < n; i++) { const hz = rnd() < .58, l = .022 + rnd() * .026; bars.push([cx + (rnd() - .5) * .055, cy + (rnd() - .5) * .070, hz ? l : .0042, hz ? .0042 : l, (rnd() - .5) * .25]); } }
-  const ink = (x, y) => { let k = 0; for (const e of bars) { const c = cos(e[4]), s = sin(e[4]), dx = x - e[0], dy = y - e[1], a = abs(dx * c + dy * s) - e[2], d = abs(-dx * s + dy * c) - e[3]; k = max(k, 1 - sst(-.003, .009, max(a, d))); } return k * sst(.72, .50, fbm3(x * 6 + 2, y * 6, 5, 3) + .25 * sst(.0, .30, x) * sst(.45, .1, y)); };
+  const ink = (x, y) => { let k = 0; for (const e of bars) { if ((x - e[0]) * (x - e[0]) + (y - e[1]) * (y - e[1]) > .004) continue; const c = cos(e[4]), s = sin(e[4]), dx = x - e[0], dy = y - e[1], a = abs(dx * c + dy * s) - e[2], d = abs(-dx * s + dy * c) - e[3]; k = max(k, 1 - sst(-.003, .009, max(a, d))); } return k && k * sst(.72, .50, fbm3(x * 6 + 2, y * 6, 5, 3) + .25 * sst(.0, .30, x) * sst(.45, .1, y)); };
   const face = (s, u, v, front) => { const x = (u * 2 - 1), top = crest(x), y = v * top, ex = 1 - sst(.90, 1, abs(x)), ey = 1 - sst(.93, 1, v), round = 1 - .42 * (1 - ex) * (1 - ex) - .30 * (1 - ey), w = ST.w * (1 - .012 * sin(y * 19) - .02 * noise3(y * 9, s, 3)), n = (fbm3(x * 2.2, y * 7, s * 3 + 1, 3) - .5) * .016; return W(x * w, y, s * (ST.th * round + n - (front ? .0105 * ink(x * w, y) : 0))); };
   const col = [.445, .435, .405], dk = [.215, .210, .190], O = { mode: 'stone', col, col2: dk, rough: .9 };
-  sheet(b, 'stele', 34, 50, (u, v) => face(1, u, v, true), Object.assign({ t: (u, v) => { const x = (u * 2 - 1), y = v * crest(x); return .85 * ink(x * ST.w, y) + .45 * sst(.55, .75, fbm3(x * 3, y * 4, 9, 3)); } }, O)); sheet(b, 'stele', 14, 18, (u, v) => face(-1, 1 - u, v, false), Object.assign({ t: (u, v) => .5 * sst(.5, .7, fbm3(u * 3, v * 4, 9, 3)) }, O));
+  sheet(b, 'stele', 28, 42, (u, v) => face(1, u, v, true), Object.assign({ t: (u, v) => { const x = (u * 2 - 1), y = v * crest(x); return .85 * ink(x * ST.w, y) + .45 * sst(.55, .75, fbm3(x * 3, y * 4, 9, 3)); } }, O)); sheet(b, 'stele', 14, 18, (u, v) => face(-1, 1 - u, v, false), Object.assign({ t: (u, v) => .5 * sst(.5, .7, fbm3(u * 3, v * 4, 9, 3)) }, O));
   for (const s of [1, -1]) sheet(b, 'stele', 4, 14, (u, v) => { const f = face(1, s > 0 ? 1 : 0, v, false), g = face(-1, s > 0 ? 1 : 0, v, false), t = s > 0 ? u : 1 - u, r = sin(PI * t) * .010 * (.5 + noise3(v * 12, t * 3, s)); return [f[0] + (g[0] - f[0]) * t + s * r, f[1] + (g[1] - f[1]) * t, f[2] + (g[2] - f[2]) * t]; }, Object.assign({ t: () => .3 }, O));
   sheet(b, 'stele', 22, 5, (u, v) => { const f = face(1, u, 1, false), g = face(-1, u, 1, false); return [f[0] + (g[0] - f[0]) * v, f[1] + (g[1] - f[1]) * v + (noise3(u * 14, v * 3, 6) - .35) * .055 * sin(PI * v), f[2] + (g[2] - f[2]) * v]; }, Object.assign({ t: () => .12 }, O, { col: [.52, .505, .47] }));
   // roots: from the cracks of the stone over the dome into the seams
@@ -72,7 +73,7 @@ function stele(b) {
 // anatomy
 // ===============================================================================================================
 function turtleBody(b) {
-  seams(); KIT.quadBones(b, TB); b.bone('stele', 'body', [0, 1.36, -.115], { flow: [0, 1, 0] });
+  KIT.quadBones(b, TB); b.bone('stele', 'body', [0, 1.36, -.115], { flow: [0, 1, 0] });
   b.sdf('body', [0, 1.0, SH.z0], .98, shellAt, { k: .004, res: .0265, tag: 'shell', sk: .02 });
   b.with({ res: .026, k: .022, tag: 'cav' }, () => { b.ell('body', [0, .555, .760], [.500, .135, .345], { cut: true }); b.ell('body', [0, .640, .800], [.250, .200, .400], { cut: true }); b.ell('body', [0, .535, -.830], [.455, .130, .300], { cut: true }); b.mirror(() => { b.ell('body', [.520, .500, .560], [.190, .150, .240], { cut: true }); b.ell('body', [.520, .490, -.560], [.190, .145, .220], { cut: true }); }); });
   b.box('body', [0, .420, -.050], [.320, .008, .570], .076, { k: .05, res: .034, tag: 'plas' }); b.box('body', [0, .440, -.01], [.480, .030, .17], .060, { k: .09, res: .034, tag: 'plas' });
@@ -184,7 +185,7 @@ function turtlePose(r, A, e) {
   if (e.type === 'qz_moon_turtle') r.scl(B.stele, .001);
 }
 KIT.register('turtle', {
-  tris: [22000, 5600, 1350], resK: 1.83, furMax: .035, body: turtleBody, coat: turtleCoat, pose: turtlePose, mode: 'pebble', tipCol: [.50, .55, .28], tipAmt: .45, sheen: .2, strand: 1.2, furFreq: 15, wet: .16, relief: .55, aoR: .17, thinR: .03, lazy: true,
+  tris: [18000, 5600, 1350], lodK: 1.6, prep: seams, resK: 1.83, furMax: .035, body: turtleBody, coat: turtleCoat, pose: turtlePose, mode: 'pebble', tipCol: [.50, .55, .28], tipAmt: .45, sheen: .2, strand: 1.2, furFreq: 15, wet: .16, relief: .55, aoR: .17, thinR: .03, lazy: true,
   keep: (x, y, z) => (z > .92 && y > .7 ? 2.2 : 0),
   // growth rings: the shell's texture coordinate u counts rings from the seam inwards (the ring rows of the 'scale' mode draw them per pixel)
   sculpt: function* (b, m) { let uv = null; Object.defineProperty(m, 'uv', { configurable: true, enumerable: true, get: () => uv, set(a) { uv = a; for (let i = 0; i < m.n; i++) { const y = m.pos[i * 3 + 1]; if (y < .5) continue; const x = m.pos[i * 3], z = m.pos[i * 3 + 2]; shellAt(x, y, z); const E = Q.e + .008 * (noise3(x * 11, y * 11, z * 11) - .5) * sst(0, .03, Q.e); a[i * 2] = (E < .13 ? E : .13 + .05 * (1 - Math.exp((.13 - E) / .05))) / (Q.id < 13 ? .0180 : .0150); a[i * 2 + 1] = 0; } } }); },

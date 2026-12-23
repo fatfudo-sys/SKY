@@ -7704,7 +7704,7 @@ function tgPos(T){const o=T.ref;
   else if(T.kind==='raft'){T.x=RAFT.X[0];T.z=RAFT.X[2];T.y=RAFT.X[1];T.h=.8;T.rad=1.4;T.reach=3.2;T.atk=false;T.act='登船'}
   else if(T.kind==='bld'){T.x=bCX(o.ci);T.z=bCX(o.cj);const c=bCorners(o.ci,o.cj);T.y=c.hi;T.h=4.2;T.rad=1.9;T.reach=3.6;T.atk=false;T.act='查看'}
   /*[XX] hook 12: kind 'xx' = candidate from an XX.targets provider (o is the live candidate object)*/
-  else if(T.kind==='xx'){T.x=o.x;T.z=o.z;T.y=o.y!=null?o.y:hAt(o.x,o.z);T.h=o.h||1.6;T.rad=o.r||.5;T.reach=o.reach||T.rad+1.5;T.atk=o.atk!==false;T.act=o.act||'攻擊'}
+  else if(T.kind==='xx'){T.x=o.x;T.z=o.z;T.y=(o.y!=null?o.y:hAt(o.x,o.z))+(o.airUp||0);T.h=o.h||1.6;T.rad=o.r||.5;T.reach=o.reach||T.rad+1.5;T.atk=o.atk!==false;T.act=o.act||'攻擊'}
   return T}
 function tgValid(T){if(!T)return false;const o=T.ref;if(T.kind==='xx')return XXG()&&o.alive!==false&&!o.dead;
   if(T.kind==='rabbit')return!o.dead;if(T.kind==='rock')return!o.broken;if(T.kind==='raft')return!S.player.onRaft;

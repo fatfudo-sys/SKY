@@ -190,9 +190,10 @@
   function turtleHit(dmg, o) {                                  // this = the turtle; called by 60-combat before the blow counts
     const e = this; if (!(e.guard > .5) || !e.cur || e.cur.id !== 'guard') return dmg;
     if (o && o.dot) return dmg * TU.dot;
-    if (behind(e, P.x, P.z)) { breakGuard(e); return dmg * TU.backMul; }
+    const al = !!o && o.slot === 'ally' && o.x != null;           // a companion's blow is judged by where the companion stands, and never shakes the player's hands
+    if (behind(e, al ? o.x : P.x, al ? o.z : P.z)) { breakGuard(e); return dmg * TU.backMul; }
     const tm = N.now();
-    if (!(tm - e.refT < TU.reflectEvery)) {
+    if (!al && !(tm - e.refT < TU.reflectEvery)) {
       e.refT = tm; const back = min(dmg * TU.reflect, (PL.hpMax || 100) * TU.reflectMax);
       float(e, '反震', '#d8c49a', .95);
       try { XX.fx.hitFlash(e.x + sin(e.yaw) * e.r, e.y + e.h * .5, e.z + cos(e.yaw) * e.r, 'earth', .8); } catch (er) { /* fx */ }
@@ -215,10 +216,10 @@
 
   XX.on('enemySpawn', e => {
     if (!e || !e.T || !e.T.beast) return;
-    e.lift = 0; e.mist = 0; e.mistT = 0; e.burrow = 0; e.guard = 0; e.underT = 0; e.isUnder = false; e.noLock = false; e.rockT = -9; e.landed = false; e.puffT = 0; e.refT = -9; e.airUp = 0; e.wasG = false;
+    e.lift = 0; e.mist = 0; e.mistT = 0; e.burrow = 0; e.guard = 0; e.underT = 0; e.isUnder = false; e.noLock = false; e.rockT = -9; e.landed = false; e.puffT = 0; e.refT = -9; e.relock = 0; e.airUp = 0; e.wasG = false;
     if (e.type === 'qz_stele_turtle') e.takeHit = turtleHit;
   });
-  XX.on('enemyHit', (e, dealt) => { if (e && e.mistT > 0 && dealt > 0 && !e.rep) e.mistT = min(e.mistT, N.now() + .25); });      // a blow that lands tears the mist
+  XX.on('enemyHit', (e, dealt) => { if (e && e.mistT > 0 && dealt > 0) e.mistT = min(e.mistT, N.now() + .25); });      // a blow that lands tears the mist
 
   XX.reg('tick', function qzBeastsTick(dt) {
     if ((XX.state !== 'play' && XX.state !== 'dead') || !(dt > 0)) return;
@@ -227,7 +228,8 @@
       const e = L[i], f = e && TICK[e.type]; if (!f || !e.alive || e.state === 'dead') continue;
       f(e, dt);
       if (e.T.own) e.airUp = e.lift; else if (e.lift > 0 || e.burrow > 0 || e.sunk) { e.air = e.lift - e.burrow * (e.h + .3); e.sunk = e.air !== 0; }
-      if (e.noLock && XX.target && XX.target() === e) XX.lockOff();
+      if (e.noLock && XX.target && XX.target() === e) { e.relock = XX.isHardLock() ? N.now() + 5 : 0; XX.lockOff(); }
+      else if (e.relock && !e.noLock) { if (N.now() < e.relock && !XX.isHardLock() && near(e, 24)) XX.lockOn(e); e.relock = 0; }      // back in sight: a manual lock is taken up again
     }
   }, 'qzBeastsTick');
 

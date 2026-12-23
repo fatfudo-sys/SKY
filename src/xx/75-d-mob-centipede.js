@@ -67,7 +67,7 @@ function body(b) {
     // walking legs: five joints and a claw; coloured from ochre to a rust foot
     for (let i = 0; i < LN; i++) {
       const y = legYaw(i), l = legLen(i) / .245, c = cos(y), s = sin(y), H = [hipX(i), hipY, hipZ(i)], P = (d, h) => [H[0] + d * c * l, h, H[2] + d * s * l], t = lerp(.9, 1.08, legU(i));
-      limb(b, 'g' + i, [[H[0] - .02, hipY, H[2]], P(.040, hipY + .030), P(.098, hipY + .062), P(.156, hipY + .036), P(.200, hipY - .040), P(.228, .040), P(.248, .002)], [.021, .0155, .0205, .0150, .0190, .0135, .0160, .0110, .0128, .0085, .0095, .0060, .0010].map(x => x * t), { mode: 'bone', col: OCHRE, col2: AMBER, rough: .34, seg: 12, sides: 5, lod: 2 });
+      limb(b, 'g' + i, [[H[0] - .02, hipY, H[2]], P(.040, hipY + .030), P(.098, hipY + .062), P(.156, hipY + .036), P(.200, hipY - .040), P(.228, .040), P(.248, .002)], [.021, .0155, .0205, .0150, .0190, .0135, .0160, .0110, .0128, .0085, .0095, .0060, .0010].map(x => x * t), { far: 1, mode: 'bone', col: OCHRE, col2: AMBER, rough: .34, seg: 12, sides: 5, lod: 2 });
       b.ball('g' + i, P(.098, hipY + .062), [.0215 * t, .019 * t, .0215 * t], { mode: 'chitin', col: [.17, .075, .04], rough: .3, seg: 3, lod: 0 }); b.ball('g' + i, P(.198, hipY - .037), .0150 * t, { mode: 'chitin', col: [.17, .075, .04], rough: .3, seg: 3, lod: 0 });
     }
     // tail pair: thicker, spined, held backwards like a second pair of feelers

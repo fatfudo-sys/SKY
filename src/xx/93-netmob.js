@@ -218,7 +218,7 @@ function onHits(from, m) {
   }
 }
 // damage dealt by others: a quieter number than one's own
-function otherHit(e, dmg, crit) { e.fl = Math.min(1, e.fl + .35); if (hyp(P.x - e.x, P.z - e.z) < 45) { try { XX.ui.floatText(e.x + (Math.random() - .5) * .8, e.y + e.h + .35, e.z, (crit ? '✦' : '') + Math.round(dmg), '#a9bccb', .8); } catch (er) { /* hud */ } } }
+function otherHit(e, dmg, crit) { if (e.mistT > 0) e.mistT = Math.min(e.mistT, XX.time + .25); e.fl = Math.min(1, e.fl + .35); if (hyp(P.x - e.x, P.z - e.z) < 45) { try { XX.ui.floatText(e.x + (Math.random() - .5) * .8, e.y + e.h + .35, e.z, (crit ? '✦' : '') + Math.round(dmg), '#a9bccb', .8); } catch (er) { /* hud */ } } }
 
 // ---------------------------------------------------------------------------------------------------------------
 // puppets

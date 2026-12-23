@@ -330,8 +330,12 @@ if (XX.ui && typeof XX.ui.talk === 'function') {
     try {
       if (d && d.id !== 'saga' && FOLK[d.name] && live() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
         const id = wantTalk(d.name);
-        if (id) { const s = stepDlg(id, d); if (s) return orig.call(this, s); }
-        const m = menuFor(d.name); if (m.length) d = Object.assign({}, d, { choices: m.concat(d.choices || []) });
+        const w = who(d.name), here = !w.pos || hyp(P.x - w.pos.x, P.z - w.pos.z) < 150;       // two people can share a name (阿蓮 in the town and in the market): offers belong to the one the engine knows
+        const m = here ? menuFor(d.name).filter(c => !id || c.label !== '？' + QI[id].name) : [], own = d.choices || [];
+        let at = 0; while (at < own.length && /^[！？]/.test(own[at].label || '')) at++;                 // the person's own main line stays on top
+        const all = m.length ? Object.assign({}, d, { choices: own.slice(0, at).concat(m, own.slice(at)) }) : d;
+        if (id) { const s = stepDlg(id, all); if (s) return orig.call(this, s); }
+        d = all;
       }
     } catch (e) { XX.logErr('saga.wrap', e); }
     return orig.call(this, d);                   // 嚴格模式下 arguments 不跟著 d 變：用 arguments 會漏掉上面加的支線選項
@@ -577,6 +581,8 @@ function runTick(dt) {
     f.x += dx / q * s; f.z += dz / q * s; f.y = XX.groundY(f.x, f.z, f.y + 2); f.yaw = Math.atan2(dx, dz); f.mv = 1;
   }
 }
+// the creatures a kill step asks for by name: the spawner keeps two of them in a zone where they live, over and above its normal crowd
+ES.wanted = () => { let o = null; for (const id of actives()) { const st = stepOf(id); if (st && st.k === 'kill' && st.at === '*' && st.types) o = (o || []).concat(st.types); } return o; };
 XX.on('enemyKilled', e => {
   try {
     if (!e || e.dummy || e.rd || e.saga) return; let r = null, ch = false;

@@ -7,7 +7,7 @@ const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null), SV = () => PE.
 const toast = m => { try { XX.ui.toast(m); } catch (e) { /* hud */ } }, save = () => { try { XX.save.set('people', SV()); } catch (e) { /* storage */ } };
 const iname = i => (TL.items[i] ? TL.items[i].name : i), pick = a => a[(Math.random() * a.length) | 0];
 const dayKey = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };             // 與 99-zp-1 的 today() 相同
-const today = () => { const v = SV(), k = dayKey(); if (v.day !== k) { v.day = k; v.d = {}; save(); } return v.d; };
+const today = () => { const v = SV(), k = dayKey(); if (!(v.day >= k && v.day <= k + 1)) { v.day = k; v.d = {}; save(); } return v.d; };
 const bye = { label: '告辭', leave: true, act: () => null }, back = n => ({ label: '說別的', act: () => PE.menu(n) });
 const D = (n, text, choices, why) => ({ id: 'ppl', seal: n.name[0], name: n.name, title: n.title, text, choices: (choices || []).concat([back(n), bye]), why });
 const live = (o, k, get) => Object.defineProperty(o, k, { get, configurable: true, enumerable: true });                  // 每次讀取才算的欄位
@@ -123,7 +123,7 @@ const ge = PE.add('葛藤婆', '採藥人', 'woman,old,green,headscarf,basket,st
   () => (ES.types[CENTI] ? '「墨蚣出沒的地方，石頭都是黑的。你低頭看看，自己踩的是什麼顏色。」' : '「蜘蛛結網，是等人。等人的東西，你別讓牠等到。」')
 ], { yaw: .5, off: [-0.7, -2.4], svc: '拔毒', night: 1 /* 不當別人送信的收件人：洞口太遠也太險 */, er: ['mat', 'find'], erMat: [['herb', 8], ['honeysuckle', 5], ['toadVenom', 3]], like: ['qingcha', 'tr_02', 'crop_yam'], thanks: '「懂事。」她把東西塞進藥簍最底下，那是放好藥的位置。',
   heal: 10, healSay: '「藥很苦。苦就對了，甜的是她們拿來騙小孩的。好了，站起來走兩步。」',
-  shop: [['pill_11', 14], ['pill_12', 42]], shopSay: '「洞口的價，不比城裡貴。死人不會回頭買藥，我得讓你們活著。」', buy: [[SAC, 44, 6], ['toadVenom', 13, 8]],
+  shop: [['pill_11', 14], ['pill_12', 42]], shopSay: '「洞口的價，不比城裡貴。死人不會回頭買藥，我得讓你們活著。」', buy: [[SAC, 44, 6]],
   swap: [[SAC, 1, 'pill_11', 4, 3], [SAC, 2, 'pill_14', 1, 2]], swapSay: '「毒囊給我，藥給你。以毒換藥，這買賣我做了六十年。」',
   more(add) {
     const v = venom().length;
@@ -210,7 +210,7 @@ const centi = typed(CENTI, 'qz_corpse_spider', 4, 'qz_bone_cave', '百足墨蚣'
 Sd('r3', '洞口的藥', '葛藤婆', () => ['「年輕人，腿腳好不好？」葛藤婆往山下指了指，「獵戶家後頭的白骨草熟了，就這兩天。過了，又要等一年。」', mob(CENTI, '「可是這幾天墨蚣老往洞外鑽，我得守著洞口，走不開。你替我採藥，順手再打掉幾條，藥分你一半。」', '「可是這幾天血蛛老往洞外爬，我得守著洞口，走不開。你替我採藥，順手再打掉幾隻，藥分你一半。」')], [
   GA('farm7', 4, '白骨草', '在山腳獵戶家附近採四株白骨草', { model: 'gherb', verb: '採' }), centi,
   T('葛藤婆', '回去見葛藤婆', () => ['葛藤婆把草藥一根一根排好，排到第四根，手停了。', '「夠了。三副藥，救三個。」她把藥包進油紙，' + mob(CENTI, '「山腳獵戶家的，前天踩到墨蚣。小的那個才五歲，還問我，那條黑黑的是不是龍。」', '「山腳獵戶家的，前天撞進蛛網裡。小的那個才五歲，還問我，那白白的是不是雪。」')], '藥包收好', [['「我順路送去。」', '「你認得路？……認得就好。跟他們說，是山上撿的，不要錢。說是我給的，他們又要殺雞。」', bd('葛藤婆', 14)], ['「您自己的手也在發黑。」', '她把手縮進袖子裡。「老毛病。藥不夠的時候，總得有人先試。」你把她的手拉出來，替她上了藥。她沒有再說話，也沒有抽回去。', bd('葛藤婆', 16)]])
-], { st: 170, exp: 18, items: { pill_14: 1, pill_11: 3 } });
+], { st: 170, exp: 18, items: { pill_14: 1, pill_11: 3 } }, { when: () => { const R = RLM(); return !!R && R.P() >= 16; } });
 
 const ape = typed('qz_ore_ape', 'qz_ore_spider', 5, 'qz_mine', '玄鐵礦猿', '玄鐵噬礦蛛', { mate: ['范小滿'] });
 Sd('r4', '誰先到十', '范小滿', () => ['「來賭一把。」范小滿把劍往肩上一扛，' + mob('qz_ore_ape', '「黑風礦洞來了一群玄鐵礦猿，拳頭硬得像鐵砧。誰先打倒十隻，誰就是同期第一。」', '「黑風礦洞的噬礦蛛又下崽了，牙口好得能啃鐵。誰先打倒十隻，誰就是同期第一。」'), '「要是沒有十隻呢？」你問。「那就先到先得。」他已經在綁鞋帶了，「走，我跟你一起去。別誤會，是監督你，怕你多報。」'], [

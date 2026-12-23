@@ -19,7 +19,7 @@ const ALL = [], BY = {}, TOWN = {};
 let SV = XX.save.get('people', null); if (!SV || typeof SV !== 'object') SV = {};
 for (const k of ['met', 'cd', 'd', 'w', 'once']) if (!SV[k] || typeof SV[k] !== 'object') SV[k] = {};
 const save = () => { try { XX.save.set('people', SV); } catch (e) { /* storage */ } };
-const today = () => { const d = new Date(), k = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); if (SV.day !== k) { SV.day = k; SV.d = {}; save(); } return SV.d; };
+const today = () => { const d = new Date(), k = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); if (!(SV.day >= k && SV.day <= k + 1)) { SV.day = k; SV.d = {}; save(); } return SV.d; };
 const used = k => today()[k] | 0, use = (k, n) => { today()[k] = used(k) + (n || 1); save(); };
 const cdLeft = k => Math.max(0, (SV.cd[k] || 0) - Date.now()), cool = (k, min) => { SV.cd[k] = Date.now() + min * 6e4; save(); };
 const mins = ms => Math.ceil(ms / 6e4);

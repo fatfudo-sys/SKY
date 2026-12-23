@@ -148,7 +148,7 @@ Object.assign(Body.prototype, {
       const cb = h.P.length / 3, p = at(0), d = at(.02), n = norm3([p[0] - d[0], p[1] - d[1], p[2] - d[2]]), w = bw(0); h.P.push(p[0], p[1], p[2]); h.N.push(n[0], n[1], n[2]); h.T.push(n[0], n[1], n[2]); h.C.push(0); h.U.push(0, 0); h.B.push(w[0], w[1], w[2]);
       for (let j = 0; j < sd; j++) I.push(cb, base + j + 1, base + j);
     };
-    mk(sg, sd, h.I); if (h.o.lod >= 1 && sg * sd > 14) { h.I1 = []; mk(max(2, sg >> 1), max(3, (sd >> 1) + 1), h.I1); }
+    mk(sg, sd, h.I); if (h.o.lod >= 1 && sg * sd > 14) { h.I1 = []; mk(max(2, sg >> 1), max(3, (sd >> 1) + 1), h.I1); if (h.o.far) { h.I2 = []; mk(3, 3, h.I2); } }
   },
   // eyeball: a true sphere shaded with sclera, iris, pupil, wet cornea and glint. pos, radius, gaze direction; o.iris, o.sclera, o.pupil (0 round … 1 vertical slit, -1 horizontal), o.irisR (fraction .3–.8), o.glow, o.lid colour used when it blinks
   eye(bone, c, r, dir, o) {
@@ -504,6 +504,7 @@ function* simplify(m, src, target, imp, sid) {
 // geometry buffer: 32 bytes per vertex — position (3 f32) | normal + – (s8×4) | bones (u8×4) | weights (u8×4) | uv (2 f32)
 const GST = 32;
 function* build(name, def) {
+  if (def.prep) { yield* def.prep(); yield; }        // tables the body needs, filled in slices
   const t0 = nowMs(), b = new Body(def); def.name = name; def.body(b); if (!b.bones.length) throw new Error('mobKit: ' + name + ' has no bones');
   for (const p of b.bones) if (!p.flow) p.flow = FLOW0;
   const T = def.tris || [12000, 3600, 900]; let m = null, RS = def.resK || 1;   // def.resK: put the value reported in info.resK here to skip the correcting second extraction
@@ -527,7 +528,7 @@ function* build(name, def) {
   const L0 = m.idx.length / 3 > T[0] * 1.3 ? yield* simplify(m, m.idx, T[0], imp, sid) : m.idx, L1 = m.n ? yield* simplify(m, L0, T[1], imp, sid) : L0, L2 = m.n ? yield* simplify(m, L1, T[2], imp, sid) : L0, bodyL = [L0, L1, L2];
   const parts = [], range = []; let cnt = 0; const app = a => { const r = [cnt, a.length]; parts.push(a); cnt += a.length; return r; };
   for (let l = 0; l < 3; l++) {
-    const solid = [], gh = []; for (const h of hp) { if (h.o.lod < l) continue; const I = l && h.I1 ? h.I1 : h.I, dst = h.o.ghost ? gh : solid; for (let i = 0; i < I.length; i++) dst.push(I[i] + h.v0); }
+    const solid = [], gh = []; for (const h of hp) { if (h.o.lod < l) continue; const I = l > 1 && h.I2 ? h.I2 : l && h.I1 ? h.I1 : h.I, dst = h.o.ghost ? gh : solid; for (let i = 0; i < I.length; i++) dst.push(I[i] + h.v0); }
     const fr = furTris(bodyL[l], D);
     const r = app(bodyL[l]), s = app(Int32Array.from(solid)); range.push({ solid: [r[0], r[1] + s[1]], fur: app(fr), ghost: app(Int32Array.from(gh)), tris: (r[1] + s[1]) / 3 });
     yield;

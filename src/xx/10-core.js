@@ -238,6 +238,7 @@ XX.bind('attack', e => XX.doAttack(e));
 XX.lockNext = function () { tgLock(); return XX.target(); };           // lock nearest, or cycle when already locked
 XX.lockOff = function () { TGT.cur = null; TGT.hard = false; TGT.go = null; };
 XX.target = function () { const T = TGT.cur; return T && T.kind === 'xx' && tgValid(T) ? T.ref : null; };
+XX.lockOn = function (e) { const T = tgScan().find(t => t.kind === 'xx' && t.ref === e); if (T) { TGT.cur = T; TGT.hard = true; TGT.auto = true; } return !!T; };      // manual lock on one creature
 XX.isHardLock = () => !!TGT.hard;
 XX.bind('lock', (e, code) => { if (code === 'Mouse1' && TGT.hard) XX.lockOff(); else XX.lockNext(); });
 // Esc: emits 'escape'; with XX.autoPause it toggles play <-> paused (the hud module may take over by setting XX.autoPause=false)

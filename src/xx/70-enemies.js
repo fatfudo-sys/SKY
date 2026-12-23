@@ -920,11 +920,11 @@ function zonePoint(z, minD) {
   }
   return best;
 }
-function spawnGroup(z, pop, minD) {
-  const type = pickType(pop, z.id); if (!type) return 0;
+function spawnGroup(z, pop, minD, want) {
+  const type = want || pickType(pop, z.id); if (!type) return 0;
   const p = zonePoint(z, minD); if (!p) return 0;
   const t = TYPES[type], zs = ZST[z.id], p0 = z.lv ? z.lv[0] : 1, p1 = z.lv ? z.lv[1] : p0;
-  const cnt = t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
+  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
   const mo = (pop.mix.find(m => m[0] === type) || [])[2] || null, nl = NIGHT && pop.nightLv ? pop.nightLv : 0;
   const minP = max(1, mo && mo.minP || 1), baseP = max(minP, p0 + rnd() * (p1 - p0) + nl); let made = 0;     // [realms STEP 4] P uniform in the zone range
   for (let i = 0; i < max(1, cnt); i++) {
@@ -964,6 +964,10 @@ function spawnerTick(dt) {
     if (d > T.activeRange) { if (zs.n === 0 && d > T.activeRange + 30) zs.filled = false; continue; }
     if (pop.boss && !(BOSSES[z.id] && BOSSES[z.id].alive) && tm - (BOSS_DEAD[z.id] != null ? BOSS_DEAD[z.id] : -1e9) > (pop.bossRespawn ? T[pop.bossRespawn] : T.respawnBoss)) spawnBoss(z, pop);
     for (let i = zs.pending.length - 1; i >= 0; i--) if (zs.pending[i] <= tm) zs.pending.splice(i, 1);
+    if (zs.filled && pop.cap && tm >= (zs.qt || 0) && LIVE.length < T.maxActive) {        // [saga] a quest asks for a kind that is rare here
+      zs.qt = tm + 3; let q = null; try { q = XX.enemySys.wanted ? XX.enemySys.wanted() : null; } catch (err) { XX.logErr('enemies.wanted', err); }
+      if (q) for (const m of pop.mix) if (q.indexOf(m[0]) >= 0 && !(m[2] && m[2].night && !NIGHT)) { let c = 0; for (const e of LIVE) if (e.type === m[0] && e.zone === z.id && e.alive) c++; if (c < 2) { spawnGroup(z, pop, T.minSpawnDist, m[0]); break; } }
+    }
     const want = pop.cap - zs.pending.length;
     if (!pop.cap) continue;
     if (pop.suppress) { let sup = false; try { sup = !!pop.suppress(); } catch (err) { sup = false; } if (sup) continue; }   // [realms] RC-4 (85: 林口 while a mortal fetches the crate)

@@ -539,7 +539,7 @@ function damageEnemy(e, amount, o) {
   if (e.hp == null) e.hp = e.hpMax || 1;
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg; e.hitT = XX.time; e.hitEl = el; e.hitCrit = crit;
-  const top = (e.y != null ? e.y : hAt(e.x, e.z)) + (e.h || 1.6);
+  const top = (e.y != null ? e.y : hAt(e.x, e.z)) + (e.h || 1.6) + (e.airUp || 0);
   if (!o.silent) floatAt(e.x + (rnd() - .5) * .5, top + (o.dot ? 0 : .25) + rnd() * .3, e.z + (rnd() - .5) * .5, (crit ? '✦' : '') + dmg, o.dot ? pal(el).css : crit ? '#ffd24a' : pal(el).css, o.dot ? .8 : crit ? 1.5 : 1.05);
   if (!o.dot && !o.noFx) { try { fxHit(e, el, crit, o.heavy); } catch (err) { XX.logErr('combat.fxHit', err); } }
   // knockback
@@ -1975,7 +1975,7 @@ function fxImpact(x, y, z, el, size) {
   elSparks(x, y, z, el, 6, 4.5);
 }
 function fxHit(e, el, crit, heavy) {
-  const x = e.x + (rnd() - .5) * .3, y = eY(e) + (e.h || 1.6) * (.45 + rnd() * .25), z = e.z + (rnd() - .5) * .3, k = (crit ? 1.45 : 1) * (heavy ? 1.3 : 1);
+  const x = e.x + (rnd() - .5) * .3, y = eY(e) + (e.airUp || 0) + (e.h || 1.6) * (.45 + rnd() * .25), z = e.z + (rnd() - .5) * .3, k = (crit ? 1.45 : 1) * (heavy ? 1.3 : 1);
   FX.glow({ x, y, z, r: .8 * k, element: el, style: 1, dur: .2, a: 1.2 });
   const a = rnd() * 6.283, l = (.9 + rnd() * .5) * k, dy = (rnd() - .5) * .9;
   FX.beam({ x0: x - Math.cos(a) * l, y0: y - dy, z0: z - Math.sin(a) * l, x1: x + Math.cos(a) * l, y1: y + dy, z1: z + Math.sin(a) * l, w: .32 * k, element: el, style: 0, sweep: .25, dur: .22, a: 1.3 });

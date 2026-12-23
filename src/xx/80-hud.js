@@ -1612,7 +1612,7 @@ function drawBigMap() {
   else if (MAP.layer) g.drawImage(MAP.layer, mX(E), mY(CZ + E), 2 * E * MAP.k, 2 * E * MAP.k, 0, 0, px, px);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const label = (t, x, y, f, col, sw, opt) => {
-    g.font = f; const hw = g.measureText(t).width / 2 + 3 * dpr, hh = 8 * dpr;
+    g.font = f; const hw = g.measureText(t).width / 2 + 3 * dpr, hh = 8 * dpr; if (x > -hw && x < px + hw) x = Math.max(hw, Math.min(px - hw, x));
     if (opt) for (const u of used) if (Math.abs(u[0] - x) < u[2] + hw && Math.abs(u[1] - y) < u[3] + hh) return false;
     used.push([x, y, hw, hh]); g.lineWidth = sw || 3 * dpr; g.strokeStyle = 'rgba(246,239,222,.92)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); return true;
   };

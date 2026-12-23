@@ -67,7 +67,7 @@ function apeBody(b) {
   });
   b.xf(HD.at, HD.s, HD.by, () => apeHead(b));
   // ---- iron ore: scabs that have grown through the hide over the shoulders, the nape and the back of the forearms ----
-  const IR = { mode: 'metal', col: [.300, .295, .298], col2: [.330, .235, .180], rough: .50, metal: .60, faces: 13 };
+  const IR = { mode: 'metal', col: [.470, .475, .490], col2: [.400, .325, .275], rough: .42, metal: .45, faces: 13 };
   const put = (bn, p, n, sz, sd, k) => { n = norm3(n); const rx = Math.atan2(n[2], n[1]), rz = -Math.asin(n[0]); chunk(b, bn, [p[0] + n[0] * sz * .18, p[1] + n[1] * sz * .18, p[2] + n[2] * sz * .18], [sz * (.80 + .3 * fr(sd * .37)), sz * (k || .62), sz * (.85 + .4 * fr(sd * .71))], sd, Object.assign({ rot: [rx, 0, rz] }, IR, { col: mix3(IR.col, [.44, .435, .43], fr(sd * .618) * .6), lod: sz > .055 ? 2 : 1 })); b.point(sz > .05 ? 'ore' : 'oreS', p); };
   b.mirror(s => { const k = s > 0 ? 0 : 40;
     for (const [bn, p, n, sz, h] of [['scap', [.300, 1.465, .205], [.45, .88, -.05], .092, .80], ['scap', [.395, 1.405, .285], [.72, .62, .25], .074, .75], ['scap', [.355, 1.415, .110], [.58, .74, -.34], .070, .8], ['scap', [.225, 1.510, .275], [.28, .95, .10], .062, .75], ['hum', [.490, 1.290, .240], [.95, .28, .05], .064, .7], ['scap', [.255, 1.482, .095], [.35, .85, -.35], .058, .8], ['hum', [.460, 1.300, .345], [.75, .30, .55], .046], ['hum', [.490, 1.175, .280], [.96, .05, .22], .044], ['chest', [.170, 1.475, .035], [.25, .90, -.32], .050],
@@ -110,7 +110,7 @@ function apeHead(b) {
 // coat: coarse charcoal hair, long on the arms, short on the saddle; bare leaden face, chest, hands and feet; rust where the ore breaks through
 // ===============================================================================================================
 function apeCoat(v, V) {
-  const fur = V.fur || [.232, .222, .218], dark = V.dark || [.160, .152, .150], grey = V.grey || [.380, .365, .350], rust = V.rust || [.270, .205, .165], skin = V.skin || [.225, .203, .198], deep = [.085, .073, .073], pale = V.pale || [.315, .285, .272];
+  const fur = V.fur || [.315, .292, .275], dark = V.dark || [.225, .208, .198], grey = V.grey || [.480, .460, .435], rust = V.rust || [.375, .260, .185], skin = V.skin || [.225, .203, .198], deep = [.085, .073, .073], pale = V.pale || [.315, .285, .272];
   const y = v.y, z = v.z, ax = abs(v.x), n = v.fbm(6, 3), n2 = v.fbm(21, 7), arm = v.w('arm') + v.w('shoulder'), fore = v.w('fore'), leg = v.w('thigh') + v.w('shin'), hand = v.w('hand'), foot = v.w('foot') + v.w('nail'), hd = min(1, v.w('head') + v.w('skull') + v.w('crest') + v.w('cheek') + v.w('jaw') + v.w('face') + v.w('brow') + v.w('ridge') + v.w('nose') + v.w('lid')), ear = min(1, v.w('ear') + v.w('earIn'));
   const up = sst(-.1, .75, v.ny), back = up * sst(.42, .10, z) * (1 - hd) * (1 - min(1, arm * 1.2)) * (1 - fore);
   v.base(fur).mix(dark, .55 * min(1, arm + fore + leg)).mix(rust, .35 * sst(.45, .75, n)).mix(grey, back * (.35 + .4 * n)); v.mark(grey, min(.5, .5 * sst(.35, .9, n2 + .25 * up - .1) * (1 - hd * .8)));
@@ -185,7 +185,7 @@ function apePose(r, A, e) {
   r.rot(B.jaw, jaw - .070, 0, 0); r.mov(B.jaw, 0, -jaw * .006, 0);
 }
 KIT.register('ape', {
-  tris: [21000, 5400, 1300], resK: 1.85, furMax: .125, body: apeBody, coat: apeCoat, pose: apePose, tipCol: [.42, .39, .36], tipAmt: .45, sheen: .55, strand: 1.5, furFreq: 16, wet: .14, aoR: .16, thinR: .025, lazy: true,
+  tris: [21000, 5400, 1300], lodK: 1.2, resK: 1.85, furMax: .125, body: apeBody, coat: apeCoat, pose: apePose, tipCol: [.42, .39, .36], tipAmt: .45, sheen: .55, strand: 1.5, furFreq: 16, wet: .14, aoR: .16, thinR: .025, lazy: true,
   rig: r => { for (const L of r.legs) L.pole0 = Float32Array.from(L.pole); },
   keep: (x, y, z) => (z > .70 && y > 1.28 ? 2.2 : 0),
   variants: { '': {}, qz_ore_ape: {},
