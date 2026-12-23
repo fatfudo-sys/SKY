@@ -52,16 +52,19 @@ function* makeWorldG(id) {   // in steps: 99-qingming.js prepares the plain afte
     for (const id2 in Q.spots) { const s = Q.spots[id2]; if (s && s.cave != null) { const w = Q.spot(id2); if (w) mark(w.x, w.z, 34, 1); } }
   }
   yield; if (worlds[id]) return worlds[id]; const core = XT_CLIFF(); yield* core.initG(o); if (worlds[id]) return worlds[id]; const w = worlds[id] = { id, o, core, map: new Map(), list: [], roots: N * CELL / 128 };
-  if (worker) worker.postMessage({ t: 'init', w: id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, top: o.top, paths: o.paths } });
-  Cfg.worlds[id] = w; return w;
+  tell(w); Cfg.worlds[id] = w; return w;
 }
+// the worker must have a world before it is asked for a chunk of it, whichever of the two was made first
+// (a phone boots at 低, so the world can be made before the worker starts)
+function tell(w) { if (!worker || w.told === worker) return; const o = w.o; w.told = worker; worker.postMessage({ t: 'init', w: w.id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, top: o.top, paths: o.paths } }); }
+function dropWorker() { wFail = true; if (worker) worker.terminate(); worker = null; wBusy = 0; ready.length = 0; for (const w of worlds) if (w) for (const c of w.map.values()) if (c.st === 1) c.st = 0; }   // the main thread builds from here on
 Cfg.make = makeWorld; Cfg.prepare = function* (id) { if (active()) { startWorker(); yield* makeWorldG(id); } };
 function startWorker() {
   if (worker || wFail || software) return; try {
     const src = 'const F=' + window.XT_CLIFF.toString() + ';const W={};onmessage=e=>{const m=e.data;if(m.t==="init"){(W[m.w]=F()).init(m.o);return}let r=null,er=null;const t=performance.now();try{r=W[m.w].chunk(m.l,m.x,m.z)}catch(x){er=String(x)}postMessage({w:m.w,k:m.k,r,er,ms:performance.now()-t},r?[r.v,r.i.buffer].concat(r.pl?[r.pl.buffer]:[]):[])}';
     const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); worker = new Worker(u);
-    worker.onmessage = e => { wBusy--; const m = e.data, w = worlds[m.w]; if (m.er) XX.logErr('cliff worker', new Error(m.er)); if (w) ready.push([w, m.k, m.r, m.ms]); };
-    worker.onerror = () => { wFail = true; worker = null; wBusy = 0; for (const w of worlds) if (w) for (const c of w.map.values()) if (c.st === 1) c.st = 0; };
+    worker.onmessage = e => { const m = e.data, w = worlds[m.w]; if (m.er) { console.warn('[cliff worker]', m.er); dropWorker(); return; } wBusy--; if (w) ready.push([w, m.k, m.r, m.ms]); };
+    worker.onerror = dropWorker;
   } catch (e) { wFail = true; worker = null; }
 }
 const ready = [];
@@ -95,6 +98,7 @@ function select() {   // once a frame: choose, request, upload
     if (!wants.length) break; wants.sort((a, b) => (b.l - a.l) || (a.d - b.d)); if (!sync) break;
     const lim = software ? 9000 : 6; for (const c of wants) { build(w, c); if (performance.now() - t0 > lim) break; } if (performance.now() - t0 > lim) break;
   }
+  if (worker) tell(w);
   if (worker) for (const c of wants) { if (wBusy > (w.full ? 4 : 63)) break; c.st = 1; wBusy++; worker.postMessage({ w: w.id, k: c.k, l: c.l, x: c.x, z: c.z }); }
   Cfg.stats.queue = wants.length;
   if (w.map.size > T.cap * 3 || Cfg.stats.chunks > T.cap) { const old = [...w.map.values()].filter(c => c.use < frame - 120 && c.l < 3 && c.st !== 1).sort((a, b) => a.use - b.use); for (const c of old.slice(0, 40)) drop(w, c); }
