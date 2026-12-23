@@ -1151,6 +1151,12 @@ function figure(o) {
   return Object.assign({ T: { model: 'human', hover: 0 }, x: 0, y: 0, z: 0, yaw: 0, r: .4, h: 1.75, sc: 1, seed: rnd(), bornT: -99, dieT: -1, hitT: -9, frozen: false, air: 0, fl: 0, ph: 0, mv: 0,
     state: 'idle', stT: 0, cur: null, enrage: 0, boss: false, elite: false, phase: 1, vis: false, pose: '', look: '' }, o || null);
 }
+function blob(e, d, k) {                    // soft contact shadow
+  if (nSh >= SHCAP || d >= 70) return; const o = nSh * 8, gy = e.T.hover || e.air ? hAt(e.x, e.z) : e.y, rr = e.r * (e.T.model === 'serpent' ? 1.7 : 1.45); if (gy <= -.2) return;
+  SHD[o] = e.x; SHD[o + 1] = gy; SHD[o + 2] = e.z; SHD[o + 3] = rr;
+  SHD[o + 4] = (hAt(e.x + .6, e.z) - hAt(e.x - .6, e.z)) / 1.2 * rr; SHD[o + 5] = (hAt(e.x, e.z + .6) - hAt(e.x, e.z - .6)) / 1.2 * rr;
+  SHD[o + 6] = (SM.on && SM.n > 1 ? .2 : .42) * k / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
+}
 function buildInstances() {
   NO.fill(0); NG.fill(0); nSh = 0; R.nearWater = false; R.drawn = 0;
   const kit = XX.mobKit && XX.mobKit.gl && XX.mobKit.gl.ok && !XX.mobKit.off ? XX.mobKit : null; if (kit) kit.begin();
@@ -1158,7 +1164,8 @@ function buildInstances() {
   const q = typeof qName === 'string' ? qName : 'med', hiD = q === 'low' ? 26 : q === 'med' ? 40 : 58;
   DL.length = 0;
   for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.onDeath === onDeath) DL.push(e); }
-  for (let i = 0; i < EXT.length; i++) { const e = EXT[i]; if (e && !e.hide && !e.dead) DL.push(e); }
+  const ND = XX.nodes; if (ND) ND.begin();
+  for (let i = 0; i < EXT.length; i++) { const e = EXT[i]; if (!e) continue; if (ND && ND.take(e, cx, cz)) { if (e.vis && !e.hide && e.T.model !== 'koi' && e.T.model !== 'cropPlot') blob(e, hyp(e.x - cx, e.z - cz), 1); continue; } if (!e.hide && !e.dead) DL.push(e); }      // [nodes] things to gather are drawn by 77-nodes.js
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < DL.length; i++) {
       const e = DL[i];
@@ -1202,14 +1209,7 @@ function buildInstances() {
       gTintW = 0; gSat = 1; gEmAdd = 0;
       R.drawn++;
       if (e.y < 2.5 && !e.T.far) R.nearWater = true;          // [realms] small mundane things (野兔, gather nodes) are not mirrored
-      if (nSh < SHCAP && d < 70 && e.dieT < 0 && !e._v2) {
-        const o = nSh * 8, gy = e.T.hover || e.air ? hAt(e.x, e.z) : e.y, rr = e.r * (e.T.model === 'serpent' ? 1.7 : 1.45);
-        if (gy > -.2) {
-          SHD[o] = e.x; SHD[o + 1] = gy; SHD[o + 2] = e.z; SHD[o + 3] = rr;
-          SHD[o + 4] = (hAt(e.x + .6, e.z) - hAt(e.x - .6, e.z)) / 1.2 * rr; SHD[o + 5] = (hAt(e.x, e.z + .6) - hAt(e.x, e.z - .6)) / 1.2 * rr;
-          SHD[o + 6] = (SM.on && SM.n > 1 ? .2 : .42) * (kd !== 2 ? 1 : kit.hasShadow() && d < 40 ? 1 : 1.3) * (1 - gDis) / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
-        }
-      }
+      if (e.dieT < 0 && !e._v2) blob(e, d, (kd !== 2 ? 1 : kit.hasShadow() && d < 40 ? 1 : 1.3) * (1 - gDis));
     }
     if (pass === 0) NOL.set(NO);
   }
@@ -1437,110 +1437,7 @@ function mHuman(e, A) {
   if (ws === 'flyingSword' && !kneel && !sit) { const a = A.t * 1.6; gatR(BLADE, sin(a) * .5, .7 + sin(a * 2) * .08, -.45 + cos(a) * .25, PI / 2, a, 0, .05, .9, .015, [1, .86, .45], 1.4, .75); }
 }
 
-// ---- [realms] gather nodes (85 / 05 `kind:'gather'`): static figures drawn with the same instanced primitives (0 extra draws) ----
-const LOG = [.46, .33, .2], LOG_D = [.32, .22, .13], LOG_E = [.78, .64, .44], BMB = [.42, .66, .3], BMB_D = [.27, .46, .2], HB = [.35, .58, .26];
-const FLW = [[1, 1, .92], [1, .86, .3], [1, .62, .72], [.8, .7, 1]];
-function mGWood(e, A) {
-  for (let i = 0; i < 4; i++) { const y = .09 + (i > 2 ? .16 : 0), x = (i % 3 - 1) * .19 + (i > 2 ? .095 : 0); atR(CYL, x, y, 0, PI / 2, 0, 0, .085, .85, .085, i & 1 ? LOG : LOG_D); at(SPH, x, y, .425, .07, .07, .012, LOG_E); at(SPH, x, y, -.425, .07, .07, .012, LOG_E); }
-  atR(CYL, .3, .03, .25, PI / 2, 1.2, 0, .02, .6, .02, LOG_D); atR(CYL, -.32, .03, -.2, PI / 2, .5, 0, .018, .5, .018, LOG);
-}
-function mGBamboo(e, A) {
-  const sw = sin(A.t * 1.1 + e.seed * 7) * .05;
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.05 + e.seed, rr = .12 + (i % 3) * .1, x = cos(a) * rr, z = sin(a) * rr, h = 1.6 + ((i * 37) % 5) * .2;
-    mPush(); mT(x, 0, z); mRZ(sw + (i - 2.5) * .03); mRX((i % 2 ? .04 : -.04));
-    at(CYL, 0, h / 2, 0, .035, h, .035, i & 1 ? BMB : BMB_D); for (let k = 1; k < 4; k++) at(CYL, 0, h * k / 4, 0, .042, .02, .042, BMB_D);
-    atR(DROP, .06, h * .9, 0, 0, a, -1.1, .05, .26, .015, LEAF); atR(DROP, -.06, h * .75, 0, 0, a + 2, 1.1, .05, .24, .015, LEAF2); mp--;
-  }
-}
-function mGHerb(e, A) {
-  const sw = sin(A.t * 1.4 + e.seed * 5) * .08;
-  for (let i = 0; i < 7; i++) { const a = i * .9 + e.seed * 3, rr = .08 + (i % 3) * .09; atR(CONE, cos(a) * rr, .1, sin(a) * rr, sw + (i % 2 ? .25 : -.2), a, 0, .05, .34, .02, i & 1 ? HB : LEAF); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.6 + e.seed * 2, rr = .12 + (i & 1) * .07, x = cos(a) * rr, z = sin(a) * rr; atR(CYL, x, .14, z, sw, 0, 0, .01, .3, .01, HB); at(SPH, x + sw * .3, .31, z, .045, .03, .045, FLW[(i + ((e.seed * 4) | 0)) % 4], .25); }
-}
-// ---- [Wave B] 多元靈礦 / 靈植 / 野生小靈獸 / 4 階段 3D 靈田模型（複用既有 7 種基礎幾何，0 額外 Draw Call） ----
-const RK_C = [.36, .38, .42], SOIL = [.34, .24, .16], SOIL_W = [.24, .16, .10], DEER_C = [.72, .54, .34], DEER_B = [.92, .86, .74];
-function mOre(e, A) {
-  const cc = (e.cmf && e.cmf.vfxCol) || [0.55, 0.85, 1.0];
-  at(SPH, 0, .22, 0, .55, .32, .48, RK_C);
-  atR(CRY, .18, .42, .05, .25, .4, -.3, .16, .42, .16, cc, .45);
-  atR(CRY, -.2, .38, -.08, -.2, 1.2, .35, .14, .36, .14, cc, .52);
-  atR(CRY, .02, .48, -.16, -.12, .2, .1, .12, .48, .12, cc, .58);
-}
-function mLingzhi(e, A) {
-  const cap = (e.cmf && e.cmf.vfxCol) || [.78, .32, .22], rim = [1.0, .82, .48];
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2.1 + e.seed * 4, r = i ? .18 : 0, h = .28 + (i ? .06 : .14);
-    mPush(); mT(cos(a) * r, 0, sin(a) * r); mRY(a);
-    at(CYL, 0, h * .45, 0, .04, h * .9, .04, [.55, .35, .22]);
-    at(SPH, .06, h, 0, .18 - i * .03, .055, .15 - i * .02, cap, .28);
-    at(SPH, .06, h + .01, 0, .12 - i * .02, .04, .1 - i * .01, rim, .35);
-    mp--;
-  }
-}
-function mLotus(e, A) {
-  const sw = sin(A.t * 1.2 + e.seed * 5) * .06;
-  const pet = (e.cmf && e.cmf.vfxCol) || [1.0, .78, .88];
-  at(CYL, 0, .02, 0, .42, .03, .42, [.22, .58, .34]);
-  at(CYL, .32, .03, -.24, .24, .03, .24, [.26, .64, .38]);
-  mPush(); mT(0, .06, 0); mRZ(sw);
-  for (let i = 0; i < 6; i++) { const a = i * TAU / 6; atR(DROP, cos(a) * .08, .05, sin(a) * .08, .55, -a + PI / 2, 0, .06, .19, .025, pet, .38); }
-  at(SPH, 0, .08, 0, .06, .04, .06, [1, .9, .36], .45);
-  mp--;
-}
-function mSpiritHerb(e, A) {
-  const sw = sin(A.t * 1.5 + e.seed * 6) * .07;
-  const hc = (e.cmf && e.cmf.vfxCol) || [.42, .92, .64];
-  for (let i = 0; i < 6; i++) { const a = i * 1.05 + e.seed * 3; atR(DROP, cos(a) * .1, .06, sin(a) * .1, sw + .45, -a + PI / 2, 0, .05, .36, .02, i & 1 ? hc : HB, .22); }
-  at(CRY, 0, .38, 0, .07, .14, .07, hc, .65);
-}
-function mBerry(e, A) {
-  const bc = (e.cmf && e.cmf.vfxCol) || [1.0, .38, .32];
-  at(SPH, 0, .38, 0, .45, .38, .42, [.24, .52, .25]);
-  at(SPH, .22, .32, .18, .28, .26, .28, [.30, .60, .28]);
-  for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.seed * 5; at(SPH, cos(a) * .32, .42 + (i & 1) * .16, sin(a) * .30, .06, .06, .06, bc, .42); }
-}
-function mKoi(e, A) {
-  const wag = sin(A.t * 5.2 + e.seed * 6) * .28;
-  const kc = (e.cmf && e.cmf.vfxCol) || [1.0, .46, .24];
-  at(SPH, 0, 0, 0, .09, .07, .24, WHITE, .12);
-  at(SPH, 0, .03, .08, .075, .055, .11, kc, .22);
-  at(SPH, 0, .03, -.08, .065, .05, .09, kc, .22);
-  mPush(); mT(0, 0, -.24); mRY(wag);
-  atR(DROP, 0, 0, -.12, -PI / 2, 0, 0, .015, .20, .10, kc, .24);
-  mp--;
-}
-function mCropPlot(e, A) {
-  const elC = e.elCol || [.82, .66, .35], crC = e.cropCol || [.45, .88, .48];
-  const stg = e.stage | 0;
-  // 木框與土壟
-  at(BOX, 0, .05, 0, 1.05, .06, 1.05, e.watered ? SOIL_W : SOIL);
-  for (let s = -1; s <= 1; s += 2) {
-    at(BOX, 0, .09, s * 1.08, 1.12, .08, .06, LOG_D);
-    at(BOX, s * 1.08, .09, 0, .06, .08, 1.08, LOG_D);
-    for (let t = -1; t <= 1; t += 2) {
-      at(CYL, s * 1.05, .18, t * 1.05, .05, .26, .05, elC, .28);
-      if (e.unlocked) at(CRY, s * 1.05, .36, t * 1.05, .05, .09, .05, elC, .45);
-    }
-  }
-  if (stg === 1) {
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) at(CONE, i * .5, .18, j * .5, .05, .16, .05, [.48, .82, .38]);
-  } else if (stg === 2) {
-    const sw = sin(A.t * 1.6 + e.seed * 6) * .06;
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      atR(CYL, i * .5, .28, j * .5, sw, 0, 0, .025, .36, .025, HB);
-      at(SPH, i * .5 + sw * .4, .44, j * .5, .13, .08, .13, [.38, .78, .36]);
-    }
-  } else if (stg >= 3) {
-    const sw = sin(A.t * 1.8 + e.seed * 6) * .06;
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      atR(CYL, i * .5, .34, j * .5, sw, 0, 0, .03, .48, .03, HB);
-      at(SPH, i * .5 + sw * .4, .58, j * .5, .14, .12, .14, crC, .52);
-    }
-    at(CRY, 0, 1.02 + sin(A.t * 3 + e.seed * 5) * .06, 0, .1, .2, .1, [1, .9, .45], .8);
-  }
-}
-const MODELS = { gwood: mGWood, gbamboo: mGBamboo, gherb: mGHerb, ore: mOre, lingzhi: mLingzhi, lotus: mLotus, spiritherb: mSpiritHerb, berry: mBerry, koi: mKoi, cropPlot: mCropPlot, serpent: mSerpent, human: mHuman };
+const MODELS = { serpent: mSerpent, human: mHuman };      // gather nodes, crops, koi, chests: 76-nodes-geo.js / 77-nodes.js
 
 // ===============================================================================================================
 // I. PUBLIC API + DEBUG + REGISTRATION

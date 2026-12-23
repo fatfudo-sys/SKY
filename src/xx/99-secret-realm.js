@@ -118,7 +118,7 @@
   // things to press F on inside the realm
   function node(n) {
     const F = XX.playerFx; n.y = RUN.s.y;
-    if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 80 }, x: n.x, y: n.y, z: n.z, yaw: rnd() * 6, r: .4, h: .9, sc: n.sc || 1.3, glow: .6 }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
+    if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 80 }, x: n.x, y: n.y, z: n.z, yaw: rnd() * 6, r: .4, h: .9, sc: n.sc || 1.3, glow: .6, ore: n.ore }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
     if (n.act && F && F.addInteractable) n.off = F.addInteractable({ id: 'mj_node', x: n.x, y: null, z: n.z, r: n.r || 2.4, prio: 1.2, label: () => n.label, onInteract: () => { try { if (RUN) n.act(n); } catch (e) { XX.logErr('mijing.act', e); } } });
     RUN.nodes.push(n); return n;
   }
@@ -142,7 +142,7 @@
     echo: { begin() {                                    // 聽玉: watch the pillars light up, then strike them in the same order
         const R = RUN, n = 5; R.len = 2 + R.tier; R.order = []; for (let i = 0; i < R.len; i++) { let k; do k = (rnd() * n) | 0; while (k === R.order[i - 1]); R.order.push(k); }
         R.pos = []; R.show = 0; R.st = 1; R.hit = 0;
-        for (let i = 0; i < n; i++) { const p = ringPos(i, n, 8); R.pos.push(p); node(Object.assign({}, p, { model: 'ore', sc: 1.9, label: '敲響玉柱', act: () => TR.echo.strike(i) })); }
+        for (let i = 0; i < n; i++) { const p = ringPos(i, n, 8); R.pos.push(p); node(Object.assign({}, p, { model: 'ore', ore: 'jade', sc: 1.9, label: '敲響玉柱', act: () => TR.echo.strike(i) })); }
         R.hint = '玉柱正在鳴響，記住次序'; toast(R.hint);
       },
       lit(i, el) { const p = RUN.pos[i]; fx('pillar', { x: p.x, y: RUN.s.y, z: p.z, r: 1, taper: .6, h: 9, style: 0, element: el, dur: .8, a: 1 }); },

@@ -166,13 +166,13 @@ void main(){
  float len=mix(.62,1.,d.g)*mix(.60,1.,cl),t=(h+(fract(d.g*7.31)-.5)*1.2/mkU.y)/len;float th=mix(.18,.93,pow(clamp(t,0.,1.),mkPm.x));float aa=max(fwidth(d.r)*1.1,.05);al=smoothstep(th-aa,th+aa,d.r)*step(t,1.);
  al*=smoothstep(.0012,.004,fl);if(al<.06)discard;
  float nv=abs(dot(N,V));vec3 T=normalize(vT*(.55+.5*h)*vX.w*0.+normalize(vT+N*(.9-.75*h)));T=normalize(T+(d.g-.5)*.35*cross(N,vT));
- float sf=fd(.0065);vec3 alb=coatC((d.g-.5)*.26+(.5-cl)*.22);alb*=mix(plush(.94,.76),plush(1.05,1.18),d.g)*mix(.88,1.10,k.g)*mix(1.,mix(.66,1.17,cl),fd(.016))*(1.+(dt(vP*1.3+fA.y).b-.5)*.35);alb=mix(alb,mkTip.rgb,mkTip.a*vX.y*mix(.45,smoothstep(.42,.95,t),sf)*(.4+.6*d.g));
+ float sf=fd(.0065);vec3 alb=coatC((d.g-.5)*.26+(.5-cl)*.22);alb*=mix(plush(.94,.76),plush(1.05,1.18),d.g)*mix(plush(.98,.88),plush(1.02,1.10),k.g)*mix(1.,mix(.66,1.17,cl),fd(.016))*(1.+(dt(vP*1.3+fA.y).b-.5)*plush(.05,.35));alb=mix(alb,mkTip.rgb,mkTip.a*vX.y*mix(.45,smoothstep(.42,.95,t),sf)*(.4+.6*d.g));
  alb*=.93+.14*fract(fA.y*7.13);float ao=vA.a*mix(plush(.90,.80),mix(plush(.78,.46),1.,pow(h,.7)),sf)*mix(1.,mix(.80,1.,cl),fd(.016));
 #else
  vec3 alb;float ao=vA.a;
  if(fMode==13){eye(V,sh,lin);}
  else if(fMode==0){                                                // ---- fur base coat: strand streaks along the comb direction, bare skin where the fur is short
-  vec4 d;float s=furBase(d),cl=mkU.x<1.?.5:clump(vP*mkU.w*pow(max(fD.w,.2),.38));float bare=1.-smoothstep(.0008,.0035,vM.x*mkU.z),f=fd(.006);alb=coatC(((s-.5)*.36+(.5-cl)*.22)*(1.-bare));alb*=mix(1.,mix(plush(.90,.66),plush(1.05,1.22),s),f*(1.-bare))*mix(1.,mix(.66,1.14,cl),fd(.016)*(1.-bare)*step(1.,mkU.x)*smoothstep(.004,.02,vM.x*mkU.z))*(1.+(dt(vP*1.3+fA.y).b-.5)*.35);alb*=.93+.14*fract(fA.y*7.13);
+  vec4 d;float s=furBase(d),cl=mkU.x<1.?.5:clump(vP*mkU.w*pow(max(fD.w,.2),.38));float bare=1.-smoothstep(.0008,.0035,vM.x*mkU.z),f=fd(.006);alb=coatC(((s-.5)*.36+(.5-cl)*.22)*(1.-bare));alb*=mix(1.,mix(plush(.90,.66),plush(1.05,1.22),s),f*(1.-bare))*mix(1.,mix(.66,1.14,cl),fd(.016)*(1.-bare)*step(1.,mkU.x)*smoothstep(.004,.02,vM.x*mkU.z))*(1.+(dt(vP*1.3+fA.y).b-.5)*plush(.05,.35));alb*=.93+.14*fract(fA.y*7.13);
   float under=mkU.y>1.5?plush(.94,.74):1.;alb=mix(alb,mix(alb,mkTip.rgb,.4),mkTip.a*vX.y*(1.-bare)*.8);
   if(bare>.02){vec4 e=dt(vP*mkU.w*1.6);float g=smoothstep(0.,.35,e.a);alb*=mix(1.,.72+.32*g,bare*fd(.004));if(mkU.x>.5)nn=bump(N,g*.0006*fD.w*bare*fd(.004));}
   if(mkU.x>1.5)nn=normalize(mix(nn,bump(N,s*.0016*fD.w),.6*f*(1.-bare)));ao*=mix(1.,mix(plush(.92,.7),1.,s)*under,1.-bare);

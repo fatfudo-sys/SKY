@@ -496,7 +496,7 @@ function nodeList() {                            // what the active steps need r
   for (const id of actives()) {
     const a = Z().on[id], st = stepOf(id), T0 = QI[id].name; if (!st) continue;
     if (talks(st.k)) person(st.npc, () => '交談・' + who(st.npc).name, () => talkTo(st.npc));
-    else if (st.k === 'look') st.spots.forEach((s, i) => { if (a.v.indexOf(i) >= 0 || (st.seq && i !== a.v.length)) return; out.push({ key: 'l:' + id + i, p: place(s[0]), r: 3.6, glow: 1, label: () => '查看・' + s[1], act: () => lookAt(id, i) }); });
+    else if (st.k === 'look') st.spots.forEach((s, i) => { if (a.v.indexOf(i) >= 0 || (st.seq && i !== a.v.length)) return; out.push({ key: 'l:' + id + i, p: place(s[0]), r: 3.6, glow: 1, model: /箱|匣/.test(s[1]) ? 'chest' : null, label: () => '查看・' + s[1], act: () => lookAt(id, i) }); });
     else if (st.k === 'gather') { const c = place(st.at); for (let i = 0; i < st.n; i++) if (a.v.indexOf(i) < 0) out.push({ key: 'g:' + id + i, p: near(c, i * 3 + 1, st.n * 3 + 1, 7 + (i * 5) % 13), r: 2.6, model: st.model, label: () => (st.verb || '採集') + '・' + st.name, act: () => pick(id, i) }); }
     else if (st.k === 'seq') { const c = place(st.at); st.order.forEach((n, i) => { const j = hash(id + n) % 97 + i * 100, pos = near(c, (i * 3 + (hash(id) % 5)) % st.order.length, st.order.length, 6.5); out.push({ key: 's:' + id + i, p: pos, r: 2.4, glow: a.v.indexOf(i) >= 0 ? 2 : 1, j, label: () => (st.verb || '點亮') + '・' + n, act: () => light(id, i) }); }); }
     else if (st.k === 'fly') { const f = st.path[0]; if (!RUN) out.push({ key: 'f:' + id, p: place(f[0]), r: 4, glow: 1, label: () => '御劍・' + T0, act: () => startRun(id) }); }
@@ -514,7 +514,7 @@ function rebuild() {
   const F = XX.playerFx; if (!F || !F.addInteractable) return;
   const want = nodeList(), keep = {};
   for (const n of want) keep[n.key] = n;
-  for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; delete keep[n.key]; } }
+  for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig && !(XX.nodes && XX.nodes.keep(n.fig))) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; delete keep[n.key]; } }
   for (const k in keep) {
     const w = keep[k], o = { id: 'saga_' + k, x: w.p.x, y: null, z: w.p.z, r: w.r, prio: 1.3, label: w.label, onInteract: () => { try { w.act(); } catch (e) { XX.logErr('saga.act', e); } } };
     NODES_.push({ key: k, x: w.p.x, y: w.p.y, z: w.p.z, npc: w.npc, mate: w.mate, model: w.model, face: w.face, glow: w.glow, o, off: F.addInteractable(o), act: w.act });
@@ -527,7 +527,7 @@ function showNodes(hide) {                       // figures only while the playe
     if (!n.npc && !n.model) continue;
     const on = !(hide && n.key[0] === 'd') && hyp(n.x - P.x, n.z - P.z) < 105 && Math.abs(n.y - P.y) < 120;
     if (on && !n.fig) {
-      if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 110 }, x: n.x, y: n.y, z: n.z, yaw: hash(n.key) % 6, r: .4, h: .9, sc: 1.25, glow: .5 }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
+      if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 110 }, x: n.x, y: n.y, z: n.z, yaw: hash(n.key) % 6, r: .4, h: .9, sc: 1.25, glow: .5, nm: String(n.o.label()) }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
       else n.fig = mkFig(n.npc, { x: n.x, y: n.y, z: n.z, yaw: n.face ? Math.atan2(n.face.x - n.x, n.face.z - n.z) : Math.atan2(P.x - n.x, P.z - n.z) }, { pose: /sword|spear|sabre|daggers/.test(lookOf(n.npc).look) ? 'guard' : 'idle' });
     } else if (!on && n.fig) { rmFig(n.fig); n.fig = null; }
   }

@@ -190,10 +190,8 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 Triangles LOD 0 / 1 / 2 (thousands): spider 22 / 4.5 / 1.7, orespider 23 / 5.2 / 2.5, treant 35 / 5.7 / 2.3, golem 23 / 5 / 1.3, bronzeguard 24 / 5.5 / 2, bamboo 25 / 4.3 / 1.7, leafwisp 5.4 / .5 / .5,
 icewisp 11 / 4 / 1.9, puppet 24 / 4 / 2, bonepuppet 27 / 4 / 1.7, swordwisp 1.5 / .7 / .5, boss 36 / 8.5 / 3.9.
 
-## Models still on the old path
-| model | types (colours) |
-|---|---|
-| figures | `koi` (91-world-gather, colour in `cmf.vfxCol`), gather nodes `gwood gbamboo gherb ore lingzhi lotus spiritherb berry`, `cropPlot`; `human` is drawn by 48-figbridge |
+## Other figures
+`human` is drawn by 48-figbridge; gather nodes, crops, koi and chests by `77-nodes.js` (docs/modules/nodes.md).
 
 Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valley_tiger `#8b6f4e`), `serpent` (hanjiao, qz_lake_serpent `#2e88a6`, qz_reef_jiao `#1e5070`). 世界妖王 (99-worldboss) and the tower reuse the same types at larger scale; the fur length grows with scale^.62.
 
