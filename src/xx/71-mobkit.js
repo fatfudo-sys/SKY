@@ -271,6 +271,12 @@ function fieldD(off, n) {                    // same, from the distances already
   return g >= 0 ? smin(m, d, GK[g]) : d;
 }
 
+// for body(b), after the volumes: hit(o, dir) walks from the point o inside the body outwards and returns { p, n } on its surface — roots for locks of hair, plates, fringes
+Body.prototype.toSkin = function () {
+  packField(this); const n = this.V.length, off = lstN = 0; for (let i = 0; i < n; i++) LST[i] = i; const f = (x, y, z) => field(off, n, x, y, z);
+  return (o, d) => { d = norm3(d); let t = 0; for (let i = 0; i < 60; i++) { const v = f(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t); if (v > -.0008) break; t += max(.0015, -v * .85); } const p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], e = .006; return { p, n: norm3([f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]), f(p[0], p[1] + e, p[2]) - f(p[0], p[1] - e, p[2]), f(p[0], p[1], p[2] + e) - f(p[0], p[1], p[2] - e)]) }; };
+};
+
 // ===============================================================================================================
 // D. SURFACE EXTRACTION — adaptive octree: cells shrink near small volumes (each volume carries its own `res`), one vertex per crossing
 //    cell (surface-nets mean, then projected onto the iso-surface), polygons around minimal edges → crack-free at any size mix
@@ -411,7 +417,7 @@ const FLOW0 = norm3([0, -.35, -1]);
 const Z3 = [0, 0, 0];
 class PaintV {
   constructor(b, m) { this.b = b; this.m = m; this.i = 0; this.x = this.y = this.z = this.nx = this.ny = this.nz = 0; this.ao = 1; this.thin = 0; this.u = 0; this.v = 0; this.side = 1; this.variant = null; this.reset(); }
-  reset() { this.r = this.g = this.bl = .5; this.r2 = this.g2 = this.b2 = .1; this.pat = 0; this.fur = 0; this.rough = .7; this.em = 0; this.tip = 0; this.trans = 0; this.cx = this.cy = this.cz = 0; this.mode = -1; this.lean = .75; this.metal = 0; }
+  reset() { this.r = this.g = this.bl = .5; this.r2 = this.g2 = this.b2 = .1; this.pat = 0; this.fur = 0; this.rough = .7; this.em = 0; this.tip = 0; this.trans = 0; this.cx = this.cy = this.cz = 0; this.mode = -1; this.lean = .75; this.metal = 0; this.ch = 0; }
   // ---- queries ----
   w(tag) { const m = this.m, t = m.tix[tag]; return t == null ? 0 : m.TW[this.i * m.nT + t]; }                      // 0..1 influence of volumes with this tag
   near(name, r0, r1) { let d = 1e9; const P = this.b.pts; for (let i = 0; i < P.length; i++) if (P[i].n === name) d = min(d, hyp(this.x - P[i].p[0], this.y - P[i].p[1], this.z - P[i].p[2])); return 1 - sst(r0, r1, d); }   // 1 within r0 of the anchor → 0 at r1
@@ -431,7 +437,7 @@ class PaintV {
   comb(x, y, z, w) { w = w == null ? 1 : w; this.cx += (x - this.cx) * w; this.cy += (y - this.cy) * w; this.cz += (z - this.cz) * w; return this; }
 }
 const s8 = x => Math.round(clamp(x, -1, 1) * 127), u8 = x => Math.round(clamp(x, 0, 1) * 255);
-// paint buffer: 20 bytes per vertex — comb.xyz + translucency | colour A + ao | colour B + pattern | fur, mode, emissive, roughness | tip, lean, metal, –
+// paint buffer: 20 bytes per vertex — comb.xyz + translucency | colour A + ao | colour B + pattern | fur, mode, emissive, roughness | tip, lean, metal, glow channel
 const PST = 20;
 function* paint(M, variant) {
   const { b, m, def } = M, n = m.n, tot = M.nv, buf = new ArrayBuffer(tot * PST), S = new Int8Array(buf), D = new Uint8Array(buf), v = new PaintV(b, m), md = MODE[def.mode || 'fur'], maxF = def.furMax || .05, C = new Float32Array(n * 3), FR = new Float32Array(n);
@@ -441,7 +447,7 @@ function* paint(M, variant) {
     v.cx = m.comb[i * 3]; v.cy = m.comb[i * 3 + 1]; v.cz = m.comb[i * 3 + 2]; v.trans = 0;
     if (def.coat) def.coat(v, v.variant); C[i * 3] = v.cx; C[i * 3 + 1] = v.cy; C[i * 3 + 2] = v.cz; FR[i] = v.fur;
     const o = i * PST; S[o + 3] = s8(v.trans); D[o + 4] = u8(v.r); D[o + 5] = u8(v.g); D[o + 6] = u8(v.bl); D[o + 7] = u8(v.ao); D[o + 8] = u8(v.r2); D[o + 9] = u8(v.g2); D[o + 10] = u8(v.b2); D[o + 11] = u8(v.pat);
-    D[o + 12] = u8(v.fur / maxF); D[o + 13] = v.mode < 0 ? md : MODE[v.mode] != null ? MODE[v.mode] : v.mode; D[o + 14] = u8(v.em); D[o + 15] = u8(v.rough); D[o + 16] = u8(v.tip); D[o + 17] = u8(v.lean); D[o + 18] = u8(v.metal);
+    D[o + 12] = u8(v.fur / maxF); D[o + 13] = v.mode < 0 ? md : MODE[v.mode] != null ? MODE[v.mode] : v.mode; D[o + 14] = u8(v.em); D[o + 15] = u8(v.rough); D[o + 16] = u8(v.tip); D[o + 17] = u8(v.lean); D[o + 18] = u8(v.metal); D[o + 19] = v.ch;
   } };
   yield* loop(n, 128, run);
   // smooth the comb field, project it on the tangent plane
@@ -453,8 +459,9 @@ function* paint(M, variant) {
     for (let i = 0; i < h.n; i++) {
       const o = (h.v0 + i) * PST, t = h.C[i]; S[o] = s8(h.T[i * 3]); S[o + 1] = s8(h.T[i * 3 + 1]); S[o + 2] = s8(h.T[i * 3 + 2]); S[o + 3] = s8(H.trans); D[o + 7] = u8(h.AO[i]);
       if (E) { for (let k = 0; k < 3; k++) { D[o + 4 + k] = u8(E.iris[k]); D[o + 8 + k] = u8(E.sclera[k]); } D[o + 11] = u8(E.pupil * .5 + .5); D[o + 12] = u8(E.irisR); D[o + 14] = u8(E.glow); D[o + 15] = u8(E.lid[0]); D[o + 16] = u8(E.lid[1]); D[o + 17] = u8(E.lid[2]); }
-      else { for (let k = 0; k < 3; k++) { D[o + 4 + k] = u8(H.col[k] + (c2[k] - H.col[k]) * t); D[o + 8 + k] = u8(c2[k]); } D[o + 11] = u8(t); D[o + 12] = 0; D[o + 14] = u8(H.em * (H.emTip ? t : 1)); D[o + 15] = u8(H.rough); D[o + 16] = u8(H.tip || 0); D[o + 17] = u8(.75); }
-      D[o + 13] = mdh; D[o + 18] = u8(H.metal);
+      else { for (let k = 0; k < 3; k++) { D[o + 4 + k] = u8(H.col[k] + (c2[k] - H.col[k]) * t); D[o + 8 + k] = u8(c2[k]); } D[o + 11] = u8(t); D[o + 12] = 0; D[o + 14] = u8(H.em * (H.emTip ? (H.emTip < 0 ? 1 - t : t) : 1)); D[o + 15] = u8(H.rough); D[o + 16] = u8(H.tip || 0); D[o + 17] = u8(.75); }
+      if (h.K) { const K = h.K, q = i * 8; for (let k = 0; k < 3; k++) { D[o + 4 + k] = u8(K[q + k]); D[o + 8 + k] = u8(K[q + 3 + k]); } D[o + 14] = u8(K[q + 6]); S[o + 3] = s8(K[q + 7]); }      // a part painted vertex by vertex: colour, second colour, emissive, translucency
+      D[o + 13] = mdh; D[o + 18] = u8(H.metal); D[o + 19] = H.ch || 0;
     }
   }
   return buf;
@@ -505,13 +512,15 @@ function* simplify(m, src, target, imp, sid) {
 const GST = 32;
 function* build(name, def) {
   if (def.prep) { yield* def.prep(); yield; }        // tables the body needs, filled in slices
-  const t0 = nowMs(), b = new Body(def); def.name = name; def.body(b); if (!b.bones.length) throw new Error('mobKit: ' + name + ' has no bones');
+  const t0 = nowMs(), b = new Body(def); def.name = name; const bg = def.body(b); if (bg && bg.next) yield* bg;      // body may be a generator that yields between its parts
+   if (!b.bones.length) throw new Error('mobKit: ' + name + ' has no bones');
   for (const p of b.bones) if (!p.flow) p.flow = FLOW0;
   const T = def.tris || [12000, 3600, 900]; let m = null, RS = def.resK || 1;   // def.resK: put the value reported in info.resK here to skip the correcting second extraction
   if (b.V.length) {
     m = yield* extract(b, T[0], RS); const k = m.idx.length / 3 / T[0]; if (k > 1.25 || k < .55) m = yield* extract(b, T[0], RS *= clamp(sqrt(k), .5, 3));   // one correction towards the triangle budget
     if (def.sculpt) { yield; yield* def.sculpt(b, m); }          // fine relief in the mesh itself (73-mob-materials.js)
     yield* finish(b, m);
+    if (def.uvOf) yield* loop(m.n, 512, (i0, i1) => { for (let i = i0; i < i1; i++) def.uvOf(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2], m.uv, i * 2); });      // rows of scales on a body that is not one tube
   } else m = { n: 0, pos: new Float32Array(0), N: new Float32Array(0), idx: new Int32Array(0), cell: new Float32Array(0), J: new Uint8Array(0), W: new Uint8Array(0), ao: new Float32Array(0), thin: new Float32Array(0), uv: new Float32Array(0), comb: new Float32Array(0), TW: new Float32Array(0), tix: {}, nT: 0, nb: { o: new Int32Array(1), a: new Int32Array(0) } };
   // hard parts: append vertices; occlusion from the body field at the root of each vertex
   let nv = m.n; const hp = b.hard; for (const h of hp) { h.n = h.P.length / 3; h.v0 = nv; nv += h.n; h.AO = new Float32Array(h.n); let all = 0; let hx = 0, hy = 0, hz = 0, hr = 0; for (let i = 0; i < h.P.length; i += 3) { hx += h.P[i]; hy += h.P[i + 1]; hz += h.P[i + 2]; } hx /= h.n; hy /= h.n; hz /= h.n; for (let i = 0; i < h.P.length; i += 3) hr = max(hr, hyp(h.P[i] - hx, h.P[i + 1] - hy, h.P[i + 2] - hz));

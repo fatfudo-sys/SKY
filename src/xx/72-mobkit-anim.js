@@ -124,6 +124,11 @@ KIT.track = function (s, e, dt) {
   const a = 1 - Math.exp(-dt * (l < s.v * .5 ? 16 : 9)); s.vx += (lx - s.vx) * a; s.vz += (lz - s.vz) * a; s.v = Math.hypot(s.vx, s.vz); s.turn += (clamp(dy / dt, -6, 6) - s.turn) * (1 - Math.exp(-dt * 6));
 };
 
+// strength 0..1 of the three glow channels (v.ch in the coat, ch: 1..3 on hard parts): their emissive value is multiplied by it in the vertex shader.
+// Call it in the pose; the values are kept until the next call. 5 bits each, carried behind the bone row number of the instance (72-mobkit-gl.js)
+const q31 = x => Math.round(clamp(x || 0, 0, 1) * 31);
+KIT.glow = (s, a, b, c) => { s.gk3 = (q31(a) + q31(b) * 32 + q31(c) * 1024) / 65536; };
+
 // ---------------------------------------------------------------------------------------------------------------
 // GAITS
 // ---------------------------------------------------------------------------------------------------------------
