@@ -16,7 +16,7 @@ export { createAvatar };
 /** 圖層：不透明／描邊／薄紗（寫深度，趁場景緩衝還在時畫）／光效（水面之後才畫） */
 const SOLID = 0, LINE = 1, SHEER = 2, FX = 3, bit = (...l) => l.reduce((m, x) => m | (1 << x), 0);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), has = (f) => { try { return f(); } catch { return undefined; } };
-const UNIT = 24; // 角色貼圖從這個單元開始：0–2 地形、3 陰影、4–23 引擎各模組常駐；25 之後後製每次重綁
+const UNIT = 24; // 角色貼圖借用 24–31；其中有引擎常駐的（天空雜訊、樹葉），所以用前由 hold() 記下、用後由 tidy() 還原
 
 /* ---------- 引擎 uniform ---------- */
 const TABLE = {
@@ -103,8 +103,8 @@ export const attached = () => (current?.avatar ? current : null);
 
 async function setup(o, slot) {
   const depth = live(() => SF.dt, 0x0DE1), U = { uSkyLit: { value: [1, 1, 1] }, uSkyLate: { value: 0 }, uSkyFade: { value: 0.35 }, uSkyDepth: { value: depth } }; installHost(U);
-  const R = new WebGLRenderer({ gl }); R.textureUnitBase = UNIT; R.restoreState = false; R.frameToken = 0; R.shadowMap.enabled = false; R.info.autoReset = false;
-  let avatar; try { avatar = await createAvatar({ look: o.look, weapon: o.weapon, stance: o.stance, save: o.save, castShadow: true, onProgress: o.onProgress }); } catch (e) { R.dispose(); tidy(); setHost(); throw e; }
+  let held = null; hold(); const R = new WebGLRenderer({ gl }); R.textureUnitBase = UNIT; R.restoreState = false; R.frameToken = 0; R.shadowMap.enabled = false; R.info.autoReset = false; tidy();
+  let avatar; try { avatar = await createAvatar({ look: o.look, weapon: o.weapon, stance: o.stance, save: o.save, castShadow: true, onProgress: o.onProgress }); } catch (e) { hold(); R.dispose(); tidy(); setHost(); throw e; }
   const scene = new Scene(), P = S.player, pos = new Vector3(P.x, P.y, P.z), last = new Vector3(), e1 = new Euler(0, 0, 0, 'YXZ'), q1 = new Quaternion(), grip = new Vector3(), tip = new Vector3(), palm = new Vector3(), a = avatar.object, off = [], reg = (l, f) => { off.push(XX.reg(l, f, 'character')); };
   scene.add(a); a.scale.setScalar(o.scale); let lost = gl.isContextLost(), dead = false, failed = false, posed = false, near = true, ms = 0, cam = { view: new Float64Array(16), projection: new Float64Array(16) }, err = 0; const light = new Matrix4(), IDENT = new Matrix4(), count = { calls: 0, triangles: 0, ms: 0 };
   /* failed：連續出錯後停用仙子，原主角照常顯示，玩家不會變成隱形 */
@@ -143,19 +143,21 @@ async function setup(o, slot) {
   const seen = () => near && (typeof sphereVis !== 'function' || sphereVis(P.x, P.y + 0.95, P.z, 2.6));
   function pass(kind, layers, late = 0) {
     const s = xxPass; if (!s) return; const t0 = performance.now(); lights(); U.uSkyLate.value = late; G.uRes.value.set(s.w, s.h); G.uLinePx.value = o.line; const i = R.info.render, c0 = i.calls, n0 = i.triangles;
-    R.renderInto({ framebuffer: s.fb, viewport: [0, 0, s.w, s.h], camera: camera(), scene, layersMask: layers, pass: kind, srgb: true }); count.calls += i.calls - c0; count.triangles += i.triangles - n0; tidy(); count.ms += performance.now() - t0;
+    hold(); R.renderInto({ framebuffer: s.fb, viewport: [0, 0, s.w, s.h], camera: camera(), scene, layersMask: layers, pass: kind, srgb: true }); count.calls += i.calls - c0; count.triangles += i.triangles - n0; tidy(); count.ms += performance.now() - t0;
   }
   /** xxGLReset 不管的狀態由這裡還原，免得影響後面的引擎繪製（混合係數不必：引擎每次開混合都自己設） */
   function tidy() {
     gl.disable(gl.SCISSOR_TEST); gl.frontFace(CLIPY > -1e8 ? gl.CW : gl.CCW); gl.cullFace(gl.BACK); gl.disable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 0); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL); gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    for (let u = UNIT; u < UNIT + 8; u++) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.bindSampler(u, null); } gl.activeTexture(gl.TEXTURE0);
+    held?.forEach(([flat, array, sampler], i) => { gl.activeTexture(gl.TEXTURE0 + UNIT + i); gl.bindTexture(gl.TEXTURE_2D, flat); gl.bindTexture(gl.TEXTURE_2D_ARRAY, array); gl.bindSampler(UNIT + i, sampler); }); held = null; gl.activeTexture(gl.TEXTURE0);
   }
+  /** 記下借用單元上原本的貼圖；一定要和 tidy() 成對、中間不能有 await */
+  function hold() { held = Array.from({ length: 8 }, (_, i) => { gl.activeTexture(gl.TEXTURE0 + UNIT + i); return [gl.getParameter(gl.TEXTURE_BINDING_2D), gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY), gl.getParameter(gl.SAMPLER_BINDING)]; }); gl.activeTexture(gl.TEXTURE0); }
   const safe = (f, need = showing) => (...x) => { if (!need()) return; try { f(...x); } catch (e) { if (++err >= 3) { failed = true; console.error('[character] 連續出錯，先停用角色', e); } throw e; } };
 
   reg('lateTick', safe(tick, alive));
   if (XX.drawShadow) reg('drawShadow', safe((k) => {
     if (!o.shadow || !(k.i === 0 || (k.i === 1 && P.y - hAt(P.x, P.z) > 5)) || !k.vis(P.x, P.y + 0.95, P.z, 1.6)) return; const s = xxPass || { fb: SM.fbs?.[k.slot] ?? SM.fb, w: SM.size, h: SM.size }, t0 = performance.now(), i = R.info.render, c0 = i.calls, n0 = i.triangles;
-    light.fromArray(k.mat); R.renderInto({ framebuffer: s.fb, viewport: [0, 0, s.w, s.h], camera: { view: IDENT, projection: light }, scene, layersMask: bit(SOLID, SHEER), pass: 'shadow', srgb: false }); count.calls += i.calls - c0; count.triangles += i.triangles - n0; tidy(); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); count.ms += performance.now() - t0;
+    light.fromArray(k.mat); hold(); R.renderInto({ framebuffer: s.fb, viewport: [0, 0, s.w, s.h], camera: { view: IDENT, projection: light }, scene, layersMask: bit(SOLID, SHEER), pass: 'shadow', srgb: false }); count.calls += i.calls - c0; count.triangles += i.triangles - n0; tidy(); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); count.ms += performance.now() - t0;
   }));
   reg('draw', safe((refl) => { if (refl) { if (o.reflect && near && AQ.lvl < 2) pass('all', bit(SOLID, SHEER)); } else if (seen() && !inside()) pass('opaque', bit(SOLID, LINE)); }));
   reg('drawFx', safe(() => { if (seen() && !inside()) pass('transparent', bit(SHEER)); }));
@@ -167,8 +169,8 @@ async function setup(o, slot) {
     /** 上一次讀取以來的成本：{ calls, triangles, drawMs, poseMs }（CPU 時間） */
     cost() { const r = { calls: count.calls, triangles: count.triangles, drawMs: count.ms, poseMs: ms }; count.calls = count.triangles = count.ms = 0; return r; },
     on: (e, f) => avatar.on(e, f), save: () => avatar.save(),
-    dispose() { if (dead) return; dead = true; off.forEach((f) => f()); if (typeof SM !== 'undefined') SM.dirty = true; /* 低畫質會沿用上一張陰影圖 */ motion.dispose(); hero.undo(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); avatar.dispose(); R.dispose?.(); if (!gl.isContextLost()) tidy(); setHost(); if (current === c) current = null; },
+    dispose() { if (dead) return; dead = true; off.forEach((f) => f()); if (typeof SM !== 'undefined') SM.dirty = true; /* 低畫質會沿用上一張陰影圖 */ motion.dispose(); if (!gl.isContextLost()) hold(); hero.undo(); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); avatar.dispose(); R.dispose?.(); if (!gl.isContextLost()) tidy(); setHost(); if (current === c) current = null; },
   });
   // 先編譯，第一次出現才不會卡一下
-  try { sort(); R.compile(scene); tidy(); return c; } catch (e) { c.dispose(); throw e; }
+  try { sort(); hold(); R.compile(scene); tidy(); return c; } catch (e) { c.dispose(); throw e; }
 }
