@@ -350,7 +350,7 @@ function interTick(dt) {
   if (best !== INTER.cur) { INTER.cur = best; XX.emit('interactFocus', best); }
 }
 function interUI() {
-  const o = INTER.cur, txt = o ? '〔' + keyLabel('interact') + '〕' + (typeof o.label === 'function' ? o.label(o) : (o.label || '互動')) : '';
+  const o = INTER.cur, txt = o ? (document.body.classList.contains('touch') ? '' : '〔' + keyLabel('interact') + '〕') + (typeof o.label === 'function' ? o.label(o) : (o.label || '互動')) : '';
   if (txt === INTER.shown) return;
   INTER.shown = txt;
   if (!INTER.el) {
@@ -358,8 +358,7 @@ function interUI() {
     css.textContent = '#xpPrompt{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:46;padding:8px 22px;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;' +
       'font:600 17px/1.3 "Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.12em;color:#2b2330;background:linear-gradient(180deg,rgba(250,244,232,.96),rgba(240,230,214,.92));' +
       'border:1px solid #c9a45c;border-radius:4px;box-shadow:0 2px 14px rgba(40,20,60,.35),inset 0 0 0 2px rgba(255,255,255,.4);opacity:0;pointer-events:none;transition:opacity .18s}' +
-      '#xpPrompt.on{opacity:1;pointer-events:auto}' +
-      'body.touch #xpPrompt{bottom:calc(256px + env(safe-area-inset-bottom));padding:10px 26px;font-size:18px}';
+      '#xpPrompt.on{opacity:1;pointer-events:auto}';      // touch position: 81-touch-ui.js
     document.head.appendChild(css);
     INTER.el = document.createElement('div'); INTER.el.id = 'xpPrompt';
     let lastTap = 0;

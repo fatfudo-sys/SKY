@@ -10,7 +10,7 @@ other modules is guarded (`XX.combat`, `XX.DB`, `XX.world`, `XX.enemySys` may be
 | Title screen | `#xhTitle` | Over live 3D vista (slow camera orbit). 開始修行 / 繼續修行 (only with save) / 操作說明 / 畫質. Module ends with `XX.setState('title')`. |
 | Player frame | `#xhPF` | Realm tablet of the primary track, sub-stage, level *inside the realm* (「12 級」), a small second line for the other track (「仙・煉氣 3 級」), 氣血, martial bar 體力/內力, thin 靈力 bar (only with 引氣入體), gold 修為 line (「修為 43%」 / 「修為圓滿」). realms.md §8.1. |
 | Buff / status chips | `#xhBuffs` | From `player.buffs` / `player.statuses`, timers + stacks. |
-| Skill bar | `#xhSB` | dodge + melee/ranged/buff + passive; procedural jade-seal icons, conic cooldown sweep, cost, insufficient state, key labels, press flash, tooltips. On touch it becomes a thumb cluster around the engine 攻 button. |
+| Skill bar | `#xhSB` | dodge + melee/ranged/buff + passive; procedural jade-seal icons, conic cooldown sweep, cost, insufficient state, key labels, press flash, tooltips. On touch the slots become the arc round 攻 (see Touch layout). |
 | Target card / boss bar | `#xhTg`, `#xhBoss` | Replace the engine `#tgCard` (hidden). Boss bar from `bossStart/bossPhase/bossEnd` or `XX.enemySys.boss`. |
 | World bars + damage numbers | `#xhCv` canvas | One 2D canvas, pooled floats, no DOM per enemy. |
 | Minimap / big map | `#xhMap`, map panel (M) | 1024² ink-wash layer baked once from `hAt`/`waterH`/`XX.world`. |
@@ -31,7 +31,7 @@ XX.ui.floatText(x, y, z, text, color, size, opts) // world-space number; text st
 XX.ui.banner(title, sub, kind)                    // kind: '' ink | 'gold' | 'cin' (boss). '突破・X' -> realm cinematic; sub containing 'Lv.' -> gold
 XX.ui.realmBanner(name, sub)                      // breakthrough cinematic
 XX.ui.zoneBanner(zone)                            // {name, kind, ...}
-XX.ui.prompt(text, key)                           // text falsy = hide; key false = no key cap; tappable on touch (presses 'interact')
+XX.ui.prompt(text, key)                           // text falsy = hide; key false = no key cap (touch never shows one); tappable on touch (presses 'interact')
 XX.ui.open(name)                                  // 'book' | 'sheet' | 'pause' | 'map' | 'help'
 XX.ui.close()
 XX.ui.isOpen()                                    // name or null
@@ -59,6 +59,35 @@ name, 0–1000 bar with 10 landing ticks, gold when cleared; hidden while the bo
 `title・name  N級`. Zone kind `trial` → 「登仙試煉・競者攔路」.
 Actions bound: `skillBook`, `sheet`, `map` (states play + paused). `XX.autoPause` is set to `false`
 (HUD owns Esc).
+
+## Touch layout (`src/xx/81-touch-ui.js`)
+
+Runs only when the engine sets `body.touch`; on a desktop the module returns at once. It owns **every** touch position:
+other modules keep their desktop rules and must not add `body.touch` positions of their own. In `80-hud.js` the desktop-only
+media rules start with `${NT}` (`:where(body:not(.touch))`, zero specificity).
+
+| Group | Landscape | Portrait |
+|---|---|---|
+| top left | minimap with 北 (tap = map), time, 選單 button, one quest line (tap = 任務錄) | same; the quest line is full width under the minimap |
+| top right | 囊 人 技 圖 煉 with red dots; under it 仙／武 (tap = next focus, shown once 仙道 is open) and the active effects | same |
+| top centre | target bar or boss bar, then `#xtStack` | under the quest line |
+| bottom centre | level, 氣血, 內力 / 靈力, two xp hairlines (`#xhPF`) | full width along the bottom |
+| bottom left | stick (appears where the thumb lands; faint ring at rest); chat corner while online | same, above the bars |
+| bottom right | 攻; 跳 above right, 閃 lower right; 近 / 遠 / 副 on the arc; 丹 and 鎖 outside it; 降 above 跳 while flying | same, smaller |
+
+- **Move or resize a button**: edit `PAD` (centre from the right / bottom edge and diameter, before `--k`; one triple per orientation).
+  Sizes per screen height are the variables `--k`, `--map`, `--btn` in the media queries. `--sl --sr --st --sb` are the safe-area insets.
+- **Live elements are adopted, not copied**: `#xhMapW`, `#xhPF`, `#xhBuffs`, `#xhQuest`, `#xhQuickMenu` move into `#xt` / `#xtMenu`, so 80-hud keeps updating them.
+- **`#xtStack`**: toasts, banner, hint, FPS, 效能詳情, meditation bar and the like share one column under the boss / target bar with a
+  capped height, so nothing in it can reach a control; a toast or banner that would be cut waits (`fit`). To add a passing line, append it there (`XX.touchUI.stack`).
+- **One prompt**: `#xpPrompt` (or `#xhPrompt` when a module sets one) right of the centre, above the arc.
+- **選單**: backdrop + full-height panel; info, credit line, 44 px close button; a tap outside closes. The model credit lives here (licence: keep it).
+- `HIDE` = the states in which stick and controls are hidden: any `XX.ui` panel, 選單 (`xh-menu`), another module's panel (`xt-panel`, listed in `PANELS`: add new panel ids there), title, death.
+- **Fingers**: each control follows its own pointer id, so it works with other fingers down; no `click` is needed. `VPAD.reset()` (engine.html) lets
+  go of the stick, held buttons, camera drag and pinch; it runs when a panel opens, on `blur` and when the page is hidden.
+- Exports: `XX.touchUI = {root, stack, sync(), release()}`; absent on desktop.
+- **Check**: load `tools/hudcheck.js` into the page and call `__chk()` → `{n, out}`; `out` lists every pair closer than 8 px, every control that
+  is covered (`elementFromPoint`), off screen, too small or cut. It must be empty at 1000x466, 915x412, 844x390, 740x360, 412x915, 360x740.
 
 ## Tuning knobs (`XX.hud.tune`)
 
@@ -90,7 +119,7 @@ Actions bound: `skillBook`, `sheet`, `map` (states play + paused). `XX.autoPause
   typography was not seen. Vertical text uses per-character spans because `writing-mode` rendered badly
   on the host.
 - Toasts appear at the top of an open panel and can briefly cover its title.
-- In phone landscape the onboarding hint is hidden while a banner shows (space conflict).
+- On touch the onboarding hint is hidden while a banner shows (space conflict).
 - Uses CSS `:has()` for three overlap rules (Chrome 105+, Safari 15.4+); older browsers only lose those
   hide-on-overlap niceties.
 - Attribute "−" only removes pending (unconfirmed) points; confirmed points need 洗點重修.
@@ -103,7 +132,6 @@ Actions bound: `skillBook`, `sheet`, `map` (states play + paused). `XX.autoPause
 - **combat**: crit float texts are detected by the '✦' prefix; a `{crit:true}` opt would be cleaner
   (`opts.crit` is already honoured).
 - **player / core**: player position is not saved, so 繼續修行 resumes at the spawn point.
-- **player**: the touch 坐 button calls `XX.press('meditate')`; confirm the action name.
 - **core**: a camera-sensitivity / invert-Y setting hook would let the pause menu expose it.
 - **enemies**: `enemy.elite` / `enemy.boss` flags and `def.element` are read when present for bar styling.
 - **enemies / route** (route review fixes): the target frame's chip shows `entity.chip` when set (rivals 「競者」 / 「天驕」,

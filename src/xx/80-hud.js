@@ -173,26 +173,20 @@ function skillIcon(skOrId, px) {
 // CSS
 // ---------------------------------------------------------------------------------------------------------------
 const B_DARK = brush('#120e0a', 5, .58), B_DARK2 = brush('#120e0a', 11, .5), B_INK = brush('#1d1915', 9, .93), B_CIN = brush('#b23a2c', 4, .95), B_GOLD = brush('#a87f2e', 6, .92);
+const NT = ':where(body:not(.touch))';      // desktop-only position rules; the touch layout is owned by 81-touch-ui.js
 const CSS = `
 body.xx-game{--ink:#26221e;--ink2:#5d5448;--ink3:#8c8170;--paper:#f3ebd9;--paper2:#e7dcc4;--gold:#b08532;--gold2:#ecd391;--cin:#b23a2c;--jade:#3f8d78;--lilac:#a58be0}
 body.xx-game #tgCard,body.xx-game #toast,body.xx-game #vzoom{display:none!important}
 body.xx-game #gl{cursor:default}
 body.xx-game #gl:active{cursor:grabbing}
 body.xx-game #xhBtns,body.xx-game #xxCraftBtn,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
-body.xx-game.touch #vbGust,body.xx-game.touch #vbSlash,body.xx-game.touch #vbHorse,body.xx-game.touch #vbDown{display:none!important}
 body.xx-game #gcCredit{z-index:45;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
-body.xx-game .vbtn{background:rgba(22,17,12,.55);border:1.5px solid rgba(236,211,145,.72);color:#f6efe0;font-family:${KAI};font-weight:700;font-size:20px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 0 0 3px rgba(0,0,0,.25)}
-body.xx-game .vbtn.big{font-size:24px}body.xx-game .vbtn.sm{font-size:14px}
-body.xx-game .vbtn.on{background:rgba(178,58,44,.8);border-color:#fff3cf}
-body.xx-game #vbLock{right:152px;bottom:152px;width:46px;height:46px;font-size:15px}
-body.xx-game #vjHint{border-color:rgba(236,211,145,.5);color:rgba(246,239,224,.75);font-family:${SERIF};letter-spacing:.3em}
-body.xx-game #vjBase{border-color:rgba(236,211,145,.6);background:rgba(22,17,12,.35)}body.xx-game #vjKnob{background:radial-gradient(circle at 40% 35%,#fff8e6,#d9c48c)}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
-body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
+body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
 body[data-xs=title] #vpad *{pointer-events:none!important}
-body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
+body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
 #xh,#xhTop,#xhMid,#xhM,#xhTitle,#xhTip,#xhDead,#xhOver{font-family:${SERIF};-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #xh *,#xhTop *,#xhMid *,#xhM *,#xhTitle *,#xhTip *,#xhDead *,#xhOver *{box-sizing:border-box}
 #xh button,#xhM button,#xhTitle button,#xhDead button,#xhOver button{font-family:inherit;touch-action:manipulation}
@@ -245,9 +239,6 @@ body.xh-modal #xh{opacity:0}
 #xhQuickMenu button span{font-size:10.5px;letter-spacing:.06em;opacity:.92;white-space:nowrap}
 #xhQuickMenu button i{font-style:normal;font-size:9px;color:#c9b898;opacity:.85}
 #xhQuickMenu button.dot::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#e8604a;box-shadow:0 0 5px #ff9a80}
-#xhTalkBtn{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(256px + env(safe-area-inset-bottom));z-index:46;display:none;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:linear-gradient(180deg,rgba(250,244,232,.96),rgba(232,218,188,.94));border:2px solid #c9a352;color:#2b231b;font:700 15px/1 ${SERIF};box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;pointer-events:auto}
-#xhTalkBtn.on{display:inline-flex}
-#xhTalkBtn .tk-f{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--cin);color:#fff3da;font:700 13px/1 ${KAI}}
 #xhPF .rl{flex:none;width:34px;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 17px/1.08 ${KAI};color:var(--gold2);background:linear-gradient(180deg,#30231a,#17110c);border:1px solid #c9a352;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),0 0 14px rgba(236,211,145,.22);text-shadow:0 0 8px rgba(236,200,120,.55)}
 #xhPF .m{display:flex;flex-direction:column;gap:5px;width:238px;justify-content:center}
 #xhPF .t{display:flex;align-items:center;gap:8px;font:600 14px/1.1 ${SERIF};letter-spacing:.16em;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8)}
@@ -261,7 +252,7 @@ body.xh-modal #xh{opacity:0}
 #xhPF .xp{display:flex;align-items:center;gap:8px}
 #xhPF .xp .xh-bar{flex:1;height:4px;border-color:rgba(236,211,145,.35);border-radius:1px}
 #xhPF .xp i{background:linear-gradient(90deg,#b08532,#f4dc9a);box-shadow:0 0 6px #f4dc9a;transition:transform .4s ease-out}
-#xhPF .xp2{margin-top:-3px}#xhPF.dual{padding-bottom:24px}body.touch #xhPF.dual{padding-bottom:22px}#xhPF .xp2 i{background:linear-gradient(90deg,#7b5bc4,#d9c8ff);box-shadow:0 0 6px #b9a0f0}#xhPF .xp2 em{color:#d9c9f2}
+#xhPF .xp2{margin-top:-3px}#xhPF.dual{padding-bottom:24px}#xhPF .xp2 i{background:linear-gradient(90deg,#7b5bc4,#d9c8ff);box-shadow:0 0 6px #b9a0f0}#xhPF .xp2 em{color:#d9c9f2}
 #xhPF .xp em{font:600 10px/1 ${SERIF};font-style:normal;color:var(--gold2);letter-spacing:.08em;text-shadow:0 1px 2px #000;min-width:54px;text-align:right}
 #xhPF.low .hp i{animation:xhLow .8s infinite alternate}
 @keyframes xhLow{to{filter:brightness(1.7)}}
@@ -353,7 +344,6 @@ body.xh-modal #xh{opacity:0}
 .xh-sl.pl .cd{border-radius:50%}.xh-sl.pl .co{right:-6px;top:-5px;padding:1px 4px;border-radius:7px;background:rgba(20,14,26,.85);color:#e3d6ff;box-shadow:0 0 0 1px #a58be0}
 .xh-sl.dg .ic{border-radius:50%;background:radial-gradient(circle at 40% 30%,#4a3d58,#17121c);box-shadow:inset 0 0 0 2px #a58be0,0 3px 10px rgba(0,0,0,.55);font:900 22px/46px ${KAI};text-align:center;color:#eadfff;text-shadow:0 0 8px #a58be0}
 .xh-sl.dg .cd{border-radius:50%}
-body.touch .xh-sl .ky,body.touch #xhBtns button i{display:none}
 
 /* ---- prompt, hints ---- */
 #xhPrompt{position:absolute;left:50%;bottom:calc(126px + env(safe-area-inset-bottom));transform:translate(-50%,8px);padding:6px 20px 7px;font:600 15px/1.3 ${SERIF};letter-spacing:.16em;color:#fff6e2;background:${B_DARK} center/100% 100% no-repeat;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;text-shadow:0 1px 2px #000}
@@ -649,10 +639,10 @@ body.xh-ink #xhTitle .ink{display:block}
 
 /* ---- responsive ---- */
 @media (max-width:1000px) and (min-width:761px) and (min-height:521px){.sh-body{grid-template-columns:282px 1fr;grid-template-rows:auto 1fr}.sh-body .c1{grid-row:1/span 2}.sh-body .c2{grid-column:2;grid-row:1}.sh-body .c3{grid-column:2;grid-row:2;align-self:start}}
-@media (max-width:1100px){#xhBoss{width:min(520px,calc(100vw - 40px));top:118px}#xhBoss.on~#xhTg,#xhTg.low{top:190px}}
+@media (max-width:1100px){${NT} #xhBoss{width:min(520px,calc(100vw - 40px));top:118px}${NT} #xhBoss.on~#xhTg,${NT} #xhTg.low{top:190px}}
 @media (max-width:900px){
-  #xhPF .m{width:190px}#xhMapW{width:104px;height:104px}#xhTg{top:112px}
-  #xhHint{top:auto;bottom:calc(120px + env(safe-area-inset-bottom));max-width:min(300px,80vw)}
+  ${NT} #xhPF .m{width:190px}${NT} #xhMapW{width:104px;height:104px}${NT} #xhTg{top:112px}
+  ${NT} #xhHint{top:auto;bottom:calc(120px + env(safe-area-inset-bottom));max-width:min(300px,80vw)}
 }
 @media (max-width:760px),(max-height:520px){
   .xh-panel{max-width:100vw;max-height:100vh;max-height:100dvh}
@@ -662,8 +652,8 @@ body.xh-ink #xhTitle .ink{display:block}
 }
 @media (max-width:760px){
   #xhTL{transform:scale(.88)}#xhTR{transform:scale(.88)}
-  #xhMapW{width:92px;height:92px}
-  #xhTg{top:186px;width:270px;margin-left:-135px}#xhBoss{top:184px}#xhBoss .nm{font-size:19px}#xhTg.low,#xhBoss.on~#xhTg{top:258px}
+  ${NT} #xhMapW{width:92px;height:92px}
+  ${NT} #xhTg{top:186px;width:270px;margin-left:-135px}${NT} #xhBoss{top:184px}#xhBoss .nm{font-size:19px}${NT} #xhTg.low,${NT} #xhBoss.on~#xhTg{top:258px}
   #xhBanner{top:37%;padding:12px 34px 16px}#xhBanner .tt{font-size:28px}#xhBanner .ss{font-size:12px}
   .bk-body{grid-template-columns:1fr;grid-template-rows:auto 1fr;position:relative}
   .bk-tabs{display:flex;overflow-x:auto;overflow-y:hidden;padding:4px 8px 6px;border-right:0;border-bottom:1px solid rgba(90,70,40,.22)}
@@ -685,7 +675,7 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .q{padding:10px 0 0}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
 @media (max-height:520px){
-  #xhTL{transform:scale(.8)}#xhTR{transform:scale(.72)}#xhTg{top:6px}
+  #xhTL{transform:scale(.8)}#xhTR{transform:scale(.72)}${NT} #xhTg{top:6px}
   #xhBanner{top:30%;padding:8px 28px 11px}#xhBanner .tt{font-size:23px}#xhBanner .ss{font-size:11px}
   .bk-body{grid-template-columns:132px 1fr 270px}.bk-tab{padding:6px 6px 6px 10px;font-size:13px}
   .bk-tree{overflow-y:auto;scrollbar-width:thin}.bk-cols{flex:none;height:470px}
@@ -694,35 +684,12 @@ body.xh-ink #xhTitle .ink{display:block}
   .xh-ph{padding:8px 54px 4px 16px}
   #xhTitle .menu{bottom:6vh}.xh-mi{font-size:17px;padding:5px 30px}.xh-mi.first{font-size:19px}
 }
-/* touch: skill slots become a thumb cluster around the engine's 攻 button */
-body.touch #xhSB{left:auto;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:248px;height:248px;padding:0;background:none;display:block;z-index:22}
-body.touch #xhSB .sep{display:none}
-body.touch #xhSB .xh-sl{position:absolute;width:56px;height:56px}
-body.touch #xhSB .xh-sl .ic,body.touch #xhSB .xh-sl .cd{border-radius:50%}
-body.touch #xhSB .xh-sl .ic{box-shadow:0 0 0 2px rgba(236,211,145,.75),0 3px 10px rgba(0,0,0,.55)}
-body.touch #xhSB .xh-sl .rg{border-radius:50%}
-body.touch #xhSB .xh-sl[data-s=melee]{right:84px;bottom:88px}
-body.touch #xhSB .xh-sl[data-s=ranged]{right:164px;bottom:76px}
-body.touch #xhSB .xh-sl[data-s=buff]{right:78px;bottom:164px}
-body.touch #xhSB .xh-sl.pas{right:186px;bottom:186px;width:34px;height:34px;display:none}
-body.touch #xhSB .xh-sl.pl{right:6px;bottom:172px;width:48px;height:48px}
-/* touch: menu buttons need a real thumb target (the corner block is scaled .88 / .72 on phones) */
-body.touch #xhTR{align-items:flex-end}
-body.touch #xhBtns{flex-wrap:wrap;justify-content:flex-end;gap:10px;width:158px;margin-top:6px}
-body.touch #xhBtns button{width:46px;height:46px;font-size:21px;line-height:44px}
-@media (max-height:520px){body.touch #xhBtns{position:absolute;right:calc(100% + 12px);top:0;display:grid;grid-template-columns:56px 56px;gap:8px;width:auto;margin:0}body.touch #xhBtns button{width:56px;height:56px;font-size:25px;line-height:54px}}
-body.touch #xhPrompt{bottom:calc(270px + env(safe-area-inset-bottom));pointer-events:auto;z-index:46}
-body.touch #xhToasts{bottom:calc(400px + env(safe-area-inset-bottom))}
-@media (max-height:520px){body.touch #xhToasts{bottom:calc(10px + env(safe-area-inset-bottom))}}
-body.touch #xhHint{top:auto;bottom:calc(252px + env(safe-area-inset-bottom));max-width:min(250px,60vw);font-size:12.5px}
-@media (max-height:520px){body.touch #xhHint{bottom:auto;top:92px;max-width:226px;font-size:12px}#xhTg{top:6px!important}#xhBoss{top:4px!important;width:min(420px,calc(100vw - 420px))}#xhBoss.on~#xhTg{top:64px!important}}
+@media (max-height:520px){${NT} #xhTg{top:6px!important}${NT} #xhBoss{top:4px!important;width:min(420px,calc(100vw - 420px))}${NT} #xhBoss.on~#xhTg{top:64px!important}}
 #xhMid:has(#xhRealm.on) #xhBanner{opacity:0!important}
 #xhMid.boss #xhBanner{margin-top:12vh}   /* [XX route AD13] the boss bar owns the top: banners drop below it */
 @media (max-height:520px){body:has(#xhBanner.on) #xhHint,body:has(#xhRealm.on) #xhHint{opacity:0!important}}
-body.touch:has(#xhPrompt.on) #xhHint{opacity:0!important}
 
 /* ---- [XX town] 煙雨鎮: dialog scroll, coins, quest tracker, new-game choice, fade ---- */
-body.touch #xpPrompt{pointer-events:auto}
 #xhCoin{display:none;align-items:center;gap:7px;padding:2px 14px 3px 10px;font:600 13px/1.2 ${SERIF};font-variant-numeric:tabular-nums;color:#fff6e2;background:${B_DARK2} center/100% 100% no-repeat;text-shadow:0 1px 2px #000}
 #xhCoin.on{display:flex}#xhCoin.pop span{display:inline-block;animation:xhPop .4s}
 #xhCoin::before{content:'';width:12px;height:12px;border-radius:50%;background:linear-gradient(#3a2a12,#3a2a12) center/4px 4px no-repeat,radial-gradient(circle,#f6e2a0,#c8963a 70%,#8a6020);box-shadow:0 0 5px rgba(240,200,110,.55),inset 0 0 0 1px rgba(90,60,20,.6)}
@@ -801,11 +768,9 @@ body.touch #xpPrompt{pointer-events:auto}
 #xhNewG .bt{display:flex;justify-content:center;margin-top:14px}
 #xhFade{position:fixed;inset:0;z-index:30;background:#0d0a08;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
 #xhFade.on{opacity:1;visibility:visible;transition:opacity .45s}
-/* [UI] skill-slot role tags: 近 / 遠 / 副 on the three combat slots, 普 on the basic-attack button; dodge (閃) is shown on touch too */
+/* [UI] skill-slot role tags: 近 / 遠 / 副 on the three combat slots */
 .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{position:absolute;left:-3px;top:-3px;z-index:2;min-width:17px;height:17px;padding:0 2px;border-radius:9px;text-align:center;font:700 11px/16px ${SERIF};color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75);pointer-events:none}
 .xh-sl[data-s=melee]::before{content:'近'}.xh-sl[data-s=ranged]::before{content:'遠'}.xh-sl[data-s=buff]::before{content:'副'}
-#vbAtk::after{content:'普';position:absolute;left:-2px;top:-2px;min-width:17px;height:17px;border-radius:9px;text-align:center;font:700 11px/16px serif;color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75)}
-body.touch #xhSB .xh-sl.dg{display:block;right:12px;bottom:112px}
 body.xh-modal #gcCredit,body[data-xs=title] #gcCredit{display:none!important}
 body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
 /* [desktop UI] calmer secondary panels: quest tracker & credit recede until needed; stat badge keeps clear of the minimap */
@@ -815,7 +780,7 @@ body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
   #gcCredit{opacity:.4!important;font-size:9.5px!important;max-width:42vw!important}
   .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{left:-6px;top:-7px}
 }
-/* [mobile UI] compact HUD (touch phones): secondary info (quest / zone / 靈石 / 銅錢 / 採集 / credit) folds into the top-left 選單 card */
+/* the menu card shows zone / quest / credit lines only on touch (81-touch-ui.js) */
 #xhQMInfo{display:none}
 /* [HUD] 採集 lives in the 選單 card on every device: the bottom-right badge sat on top of the skill bar */
 #xxGatherHud{display:none!important}
@@ -824,25 +789,7 @@ body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
 #xhQMInfo .g{color:#9ef0a8;cursor:pointer}#xhQMInfo .g .gt{display:flex;justify-content:space-between;gap:8px;font-weight:600}#xhQMInfo .g .gt em{font-style:normal;font-weight:500;font-size:11px}
 #xhQMInfo .g .gb{height:4px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#xhQMInfo .g .gb i{display:block;height:100%;background:linear-gradient(90deg,#68c78a,#ffd86b)}
 #xhQMInfo .g .gd{display:none;margin-top:5px;font-size:11px;line-height:1.55;color:#cfe2d4}#xhQMInfo .g.open .gd{display:block}#xhQMInfo .g b{color:#ecd391}
-@media (max-width:760px),(max-height:520px){
-  body.touch #xhQuest,body.touch #xhZone,body.touch #xhStone,body.touch #xhCoin,body.touch #xhBtns,body.touch #xhTR #xhBtns,body.touch #xxGatherHud,body.touch #gcCredit{display:none!important}
-  body.touch #xhPF{padding:8px 22px 12px 10px;gap:8px}body.touch #xhPF .m{width:176px;gap:4px}body.touch #xhPF .rl{min-height:70px;width:30px;font-size:15px}
-  body.touch #xhPF .t{font-size:13px}body.touch #xhPF .xp em{display:none}
-  body.touch #xhBuffs{max-width:220px;min-height:0;padding-top:2px}
-  body.touch #xhQuickMenu{width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);overflow-y:auto;overscroll-behavior:contain}
-  body.touch #xhQuickMenu.on #xhQMInfo .r,body.touch #xhQuickMenu.on #xhQMInfo .q,body.touch #xhQuickMenu.on #xhQMInfo .cr{display:block}body.touch #xhQuickMenu.on #xhQMInfo .r{display:flex}
-  #xhQMInfo .r{display:flex;flex-wrap:wrap;gap:4px 14px;color:#ecd391;font-weight:600}
-  #xhQMInfo .q{margin-top:4px;white-space:pre-line}#xhQMInfo .q b{color:#ecd391;letter-spacing:.14em;margin-right:6px}
-  #xhQMInfo .q em{font-style:normal;opacity:.9}#xhQMInfo .q i{display:block;font-style:normal;opacity:.65;font-size:11px}
-  #xhQMInfo .g{margin-top:3px}
-  #xhQMInfo .cr{margin-top:5px;font-size:9.5px;line-height:1.35;opacity:.55;letter-spacing:0}
-}
-@media (max-width:760px) and (orientation:portrait){
-  body.touch #xhTg{top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important;left:max(12px,env(safe-area-inset-left));margin-left:0;width:min(210px,calc(100vw - 150px));padding:6px 18px 8px}
-  body.touch #xhBoss{top:calc(max(10px,env(safe-area-inset-top)) + 100px)!important;width:calc(100vw - 24px)}
-  body.touch #xhBoss.on~#xhTg{top:calc(max(10px,env(safe-area-inset-top)) + 160px)!important}
-  body.touch #xhTR{gap:3px}
-}
+@media (max-width:760px),(max-height:520px){#xhQMInfo .g{margin-top:3px}}
 @media (prefers-reduced-motion:reduce){#xhRealm .rays{animation:none}}
 `;
 h('style', null, null, D.head).textContent = CSS;
@@ -862,7 +809,7 @@ const root = h('div', null,
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
   '<div id="xhTg"><div class="t"><span class="el"></span><span class="nm"></span><span class="xh-chip lv"></span><span class="xh-chip eli">精英</span><span class="lk"></span></div>' +
   '<div class="xh-bar"><u></u><i></i><span></span></div><div class="st"></div></div>' +
-  '<div id="xhSB"></div><div id="xhPrompt"></div><button id="xhTalkBtn" type="button" aria-label="互動對話"><span class="tk-f">F</span><span class="tk-t">對話</span></button><div id="xhHint" class="xh-paper"></div>', D.body);
+  '<div id="xhSB"></div><div id="xhPrompt"></div><div id="xhHint" class="xh-paper"></div>', D.body);
 root.id = 'xh';
 const top = h('div', null, '<div id="xhToasts"></div>', D.body);
 top.id = 'xhTop';
@@ -939,7 +886,7 @@ function realmBanner(name, sub) {
 XX.on('realm', (tier, name) => { setTimeout(guard(() => { if (performance.now() - realmT > 12000 || (name && name !== realmName)) realmBanner(name || (XX.DB && XX.DB.realms[tier - 1] && XX.DB.realms[tier - 1].name) || '', ''); }, 'realm'), 30); });
 const pEl = $('#xhPrompt'); let pTxt = '';
 function prompt(text, key) {
-  const s = text ? (key === false ? '' : '<span class="xh-kbd">' + esc(key || keyName('interact') || 'F') + '</span> ') + esc(text) : '';
+  const s = text ? (key === false || TOUCH ? '' : '<span class="xh-kbd">' + esc(key || keyName('interact') || 'F') + '</span> ') + esc(text) : '';
   if (s === pTxt) return; pTxt = s;
   if (s) pEl.innerHTML = s;
   pEl.classList.toggle('on', !!s);
@@ -1303,7 +1250,7 @@ for (const [k, ch, act, ttl] of [['book', '技', 'skillBook', '技能書'], ['sh
 shield(btBox); shield($('#xhMapW')); onTap($('#xhMapW'), () => openModal('map'), 'map');
 
 // Consolidated top-left quick menu (hidden until clicking #xhPF)
-const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF'), talkBtn = $('#xhTalkBtn'), talkBtnTx = $('.tk-t', talkBtn);
+const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF');
 const QM_BTNS = {};
 const QM_ITEMS = [
   ['book',   '技', '技能書',   'K',   () => openModal('book')],
@@ -1352,7 +1299,7 @@ function setQuickMenu(on) {
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
-  qmEl.classList.toggle('on', show);
+  qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);
   if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
 }
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
@@ -1369,29 +1316,6 @@ D.addEventListener('pointerdown', e => {
   if (e.target && e.target.closest && (e.target.closest('#xhTL') || e.target.closest('#xhQuickMenu'))) return;
   setQuickMenu(false);
 }, true);
-shield(talkBtn);
-{
-  let lastTalk = 0;
-  const doTalk = e => {
-    const now = Date.now();
-    if (now - lastTalk < 220) return;
-    lastTalk = now;
-    e.preventDefault(); e.stopPropagation();
-    try { XX.press('interact'); } catch (er) { /* */ }
-  };
-  talkBtn.addEventListener('pointerdown', doTalk);
-  talkBtn.addEventListener('click', doTalk);
-}
-function syncTalkBtn() {
-  let cur = null;
-  try { cur = XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable(); } catch (e) { cur = null; }
-  const show = !!(cur && XX.state === 'play' && (TOUCH || D.body.classList.contains('touch')));
-  talkBtn.classList.toggle('on', show);
-  if (show && talkBtnTx) {
-    const lbl = typeof cur.label === 'function' ? cur.label(cur) : (cur.label || '對話');
-    talkBtnTx.textContent = String(lbl).replace(/^交談・|^查看/, '').slice(0, 6) || '對話';
-  }
-}
 
 function updSlow() {
   const sv = Math.round(PL.stones || 0); if (sv !== stV) { if (stV >= 0 && sv > stV) pulse(stEl, 'pop'); stV = sv; stTx.textContent = fmt(sv); }
@@ -1411,7 +1335,6 @@ function updSlow() {
     if (sp && ms) sp.textContent = ms.status === 'online' ? ('在線 ' + (ms.peerCount + 1)) : '連線';
   }
   if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial);
-  syncTalkBtn();
   try { updTown(); } catch (e) { XX.logErr('hud.town', e); }
 }
 // [XX town] coin chip (銅錢) + main-quest tracker, both driven by XX.townLife (absent = hidden)
@@ -1428,7 +1351,7 @@ function updTown() {
   if (on !== qt.on) { qt.on = on; qtEl.classList.toggle('on', on); }
   if (!on) return;
   const key = q.stage + '|' + q.title + '|' + q.text;
-  if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = q.text; if (first) pulse(qtEl, 'pop'); }
+  if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = TOUCH ? String(q.text).replace(/（[A-Z]）/g, '').replace(/ *\bSpace\b */g, '「跳」') : q.text; if (first) pulse(qtEl, 'pop'); }
   let d = '';
   if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
@@ -2089,9 +2012,9 @@ paEl.addEventListener('click', guard(e => {
 }, 'pause'));
 function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
-  if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('▼')) + row('閃避（無敵）', K('閃')) +
-    '<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', K('坐')) + row('交談・查看', '點擊畫面提示') +
-    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖')) + row('選單', K('☰'));
+  if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('降')) + row('閃避（無敵）', K('閃')) +
+    '<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', '選單 → ' + K('坐')) + row('交談・查看', '點右側互動鈕') +
+    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('任務錄', '點任務列') + row('其餘卷宗・設定', K('選單'));
   const k = a => K(keyName(a));
   return '<h4>行動</h4>' + row('移動', K('W') + K('A') + K('S') + K('D')) + row('奔跑', K('Shift')) + row('跳躍・二段跳', k('jump')) + row('御劍飛行', '空中再按 ' + k('jump')) +
     row('飛行升・降', k('jump') + ' / ' + k('descend')) + row('閃避（無敵）', k('dodge')) + row('轉動視角・縮放', '拖曳滑鼠・滾輪') + row('打坐回復', K(keyName('meditate') || 'Z')) +
@@ -2532,12 +2455,12 @@ const nearEnemy = r => { const l = XX.enemies; if (!l) return false; for (let i 
 const HINTS = [
   { id: 'move', t: '行走江湖', d: () => TOUCH ? '左下拖曳搖桿移動，推到底即奔跑；右側拖曳轉動視角。' : K2('W') + K2('A') + K2('S') + K2('D') + ' 移動，按住 ' + K2('Shift') + ' 奔跑；拖曳滑鼠轉動視角，滾輪縮放。', ok: () => hintFlag.moved > 8 },
   { id: 'jump', t: '輕功', d: () => TOUCH ? '按 ' + K2('跳') + ' 躍起，空中再按可二段跳。' : K2(keyName('jump')) + ' 跳躍，空中再按一次可二段跳。', ok: () => hintFlag.jump },
-  { id: 'talk', t: '交談', when: () => { try { return !!(XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable()); } catch (e) { return false; } }, d: () => TOUCH ? '點一下畫面中央的提示，即可與人交談或查看物件。' : '靠近人物或物件時按 ' + K2(keyName('interact')) + ' 交談、查看。', ok: () => hintFlag.talk },   // [XX town]
+  { id: 'talk', t: '交談', when: () => { try { return !!(XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable()); } catch (e) { return false; } }, d: () => TOUCH ? '點一下畫面右側的互動鈕，即可與人交談或查看物件。' : '靠近人物或物件時按 ' + K2(keyName('interact')) + ' 交談、查看。', ok: () => hintFlag.talk },   // [XX town]
   { id: 'atk', t: '出招', when: () => nearEnemy(26) || hintFlag.moved > 60, d: () => TOUCH ? '按 ' + K2('攻') + ' 施展普攻三連，命中可回復' + resName() + '。' : '點擊左鍵或 ' + K2(keyName('attack')) + ' 施展普攻三連，命中可回復' + resName() + '。', ok: () => hintFlag.atk },
   { id: 'skill', t: '功法', when: () => nearEnemy(22) || hintFlag.atk, d: () => TOUCH ? '右下的圓形技能鈕可施展近戰、遠程與增益功法。' : K2(keyName('melee')) + ' 近戰技、' + K2(keyName('ranged')) + ' 遠程技、' + K2(keyName('buff')) + ' 增益技，留意冷卻與' + resName() + '消耗。', ok: () => hintFlag.skill },
   { id: 'dodge', t: '瞬步', when: () => nearEnemy(14), d: () => (TOUCH ? '敵人蓄力時按 ' + K2('閃') : '敵人蓄力時按 ' + K2(keyName('dodge'))) + ' 閃避，瞬步期間免疫傷害。', ok: () => hintFlag.dodge },
   { id: 'lock', t: '鎖定', when: () => nearEnemy(16) && hintFlag.atk, d: () => (TOUCH ? '按 ' + K2('鎖') : '按 ' + K2(keyName('lock')) + ' 或滑鼠中鍵') + ' 鎖定目標，再按切換下一個。', ok: () => hintFlag.lock },
-  { id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('▼') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
+  { id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('降') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
   { id: 'book', t: '修習', when: () => { const R = XX.realm && XX.realm.ready ? XX.realm.state() : null; return (R ? R.m.lv >= 2 || R.m.r > 0 : (PL.lv | 0) >= 2) || (PL.skillPts | 0) > 3; }, d: () => TOUCH ? '升級可得屬性點與技能點：按右上 ' + K2('技') + ' 修習功法，' + K2('人') + ' 分配六維。' : '升級可得屬性點與技能點：' + K2(keyName('skillBook')) + ' 開啟技能書修習功法，' + K2(keyName('sheet')) + ' 分配六維屬性。', ok: () => hintFlag.book }
 ];
 function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + '<br><button type="button" class="sk">不再提示</button></div>'; hEl.classList.add('on'); }
@@ -2604,7 +2527,6 @@ XX.on('state', (s, prev) => {
 });
 XX.on('respawn', () => { dEl.classList.remove('on'); });
 XX.on('playerDead', () => { BQ.length = 0; });
-D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#xpPrompt')) { e.stopPropagation(); try { XX.press('interact'); } catch (er) { /* guarded by core */ } } }, true);
 
 let mapAcc = 1, slowN = 0;
 const PROF = { n: 0, dom: 0, overlay: 0, map: 0, hint: 0 };   // [integration] cumulative ms per section (XX.hud.prof)
@@ -2723,7 +2645,6 @@ Object.assign(XX.ui, {
   talk: talkShow, talkOpen: () => M.cur === 'talk', talkClose: () => { if (M.cur === 'talk') closeModal(); }, fade, deathText,   // [XX town]
   cards   // [XX route]
 });
-XX.on('interactFocus', () => { try { syncTalkBtn(); } catch (e) { /* */ } });
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });

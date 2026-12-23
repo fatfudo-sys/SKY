@@ -480,7 +480,7 @@ function onMsg(msg) {
     case 'join': if (msg.p) { addOrUpdatePeer(msg.p); pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' }); XX.emit('mpPeerJoin', msg.p); syncBtn(); sendPos(true); } break;
     case 'pos': if (msg.p) { if (!MP.peers.has(msg.p.id)) { addOrUpdatePeer(msg.p); syncBtn(); } addOrUpdatePeer(msg.p); } break;
     case 'leave': removePeer(msg.id); pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' }); XX.emit('mpPeerLeave', msg); syncBtn(); break;
-    case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
+    case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id && !XX.touchUI) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
     case 'fx': peerFx(msg); break;
     case 'gmSay': try { XX.ui.banner('天音傳世', msg.text); } catch (e) { /* hud */ } pushChat({ sys: true, text: '【GM】' + msg.text }); break;
     case 'saveNow':                                       // 另一台電腦正在登入：先把最新進度存上去

@@ -49,9 +49,9 @@ function set(v) {
   }
   return on;
 }
-// bottom left, the one corner no other panel uses; with touch controls the stick is there: then small, in the free middle under the prompts
-let small = false;
-function place() { const t = document.body.classList.contains('touch'); small = t || innerHeight < 900; Object.assign(el.style, t ? { left: '50%', top: '138px', bottom: '', transform: 'translateX(-50%)' } : { left: '10px', top: '', bottom: '24px', transform: '' }, small ? { fontSize: '10px', lineHeight: '1.22', padding: '4px 7px', minWidth: '0' } : { fontSize: '13px', lineHeight: '1.45', padding: '8px 11px', minWidth: '330px' }); }
+// bottom left, the one corner no other panel uses; on touch 81-touch-ui.js puts it in the top-centre column, so it is only a few lines there
+let small = false; const touch = () => document.body.classList.contains('touch');
+function place() { small = touch() || innerHeight < 900; Object.assign(el.style, { left: '10px', top: '', bottom: '24px', transform: '' }, small ? { fontSize: '10px', lineHeight: '1.22', padding: '4px 7px', minWidth: '0' } : { fontSize: '13px', lineHeight: '1.45', padding: '8px 11px', minWidth: '330px' }); }
 const pad = (s, n) => { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 2 : 1; return s + ' '.repeat(Math.max(0, n - w)); };
 const M = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n));
 function read() {
@@ -67,6 +67,11 @@ function show() {
   L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關')); if (!small) L.push('');
   if (!ext) L.push('此瀏覽器不提供 GPU 計時，以下只有三角形數'); else if (!r.gpu) L.push('GPU 計時尚無結果（顯示卡忙碌或計時中斷）');
   L.push(pad('項目', 10) + (r.gpu ? pad('GPU ms', 9) : '') + pad('三角形', 9) + '繪製');
+  if (touch()) {      // phone: three items per line
+    const c = n => pad(n + ' ' + (r.gpu ? r.ms[n].toFixed(1) + '/' : '') + M(r.tris[n]), 17); L.length = 2;
+    for (let i = 0; i < N; i += 3) L.push(NAMES.slice(i, i + 3).map(c).join(''));
+    L.push('合計 ' + (r.gpu ? r.total.toFixed(1) + ' ms　' : '') + M(r.trisTotal) + ' 三角　' + Math.round(r.drawsTotal) + ' 繪製'); el.textContent = L.join('\n'); zero(); return;
+  }
   const mx = Math.max(.01, ...NAMES.map(n => r.ms[n] || 0));
   for (const n of NAMES) L.push(pad(n, 10) + (r.gpu ? pad(r.ms[n].toFixed(2), 9) : '') + pad(M(r.tris[n]), 9) + pad(String(Math.round(r.draws[n])), 5) + (r.gpu ? '▇'.repeat(Math.round(r.ms[n] / mx * 10)) : ''));
   L.push(pad('合計', 10) + (r.gpu ? pad(r.total.toFixed(2), 9) : '') + pad(M(r.trisTotal), 9) + Math.round(r.drawsTotal)); if (!small) L.push('', String(gpuName).replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 64));

@@ -410,7 +410,7 @@ Rules of the key path:
 |-|-|-|
 | `jump` | `Space` | engine (fixed) |
 | `dodge` | `KeyC` | engine (remappable: the engine reads `XX.keyMap.dodge`, string or array) |
-| `descend` | `KeyX` | engine: descend in sword flight (string or array; the touch ▼ button does the same) |
+| `descend` | `KeyX` | engine: descend in sword flight (string or array; the touch 降 button does the same) |
 | `attack` | `KeyJ` (+ left tap, touch 攻) | `XX.doAttack` → `XX.onAttack` or engine `attack()` |
 | `melee` | `KeyQ` | – (combat binds) |
 | `ranged` | `KeyE`, `Mouse2` | – |
@@ -431,8 +431,8 @@ XX.bindUp('KeyQ', release);                                               // key
 
 Handlers are guarded. A handler bound to an action follows `XX.keyMap` changes. Every `XX.keyMap` value may be a
 code or an array of codes (also `dodge` and `descend`, which the engine reads directly). `XX.press(action)` works for
-every action including `'dodge'` and `'jump'`. Touch: the engine pad keeps 攻/跳/閃/▼/鎖/＋/－; 風/斬/馬/五/互/解/法 are
-hidden in game mode — add skill buttons that call `XX.press('melee')` etc.
+every action including `'dodge'` and `'jump'`. Touch: `81-touch-ui.js` places every control (`docs/modules/hud.md`, Touch layout); `VPAD.reset()` lets go of the stick,
+held buttons and camera drag. Do not add `body.touch` positions elsewhere.
 
 ### 4.6 Colliders and standable surfaces (hook 11)
 
