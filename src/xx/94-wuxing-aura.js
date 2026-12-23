@@ -435,12 +435,7 @@ function revealAllHotspots() {
   return top;
 }
 
-if (typeof XX.every === 'function') {
-  XX.every(1.0, () => {
-    getTideMap();
-    renderHud();
-  }, 'auraTick');
-}
+{ let t = 0; XX.reg('tick', function auraTick(dt) { if ((t += dt || 0) >= 1) { t = 0; if (hudEl) renderHud(); } }); }   // 探靈面板逐秒更新、時限到了收起（原掛在不存在的 XX.every 上，一開就不再收）
 if (typeof XX.on === 'function') {
   XX.on('state', renderHud);
   XX.on('saveModeChanged', () => { loadState(); renderHud(); });

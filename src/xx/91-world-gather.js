@@ -584,7 +584,8 @@ function ecoInit() {
   for (const [zid, fIdx] of floraPlans) {
     const z = zBy(zid); if (!z || !z.r) continue;
     for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2 + 1.1 + fIdx * 0.5, r = z.r * (0.28 + (k % 2) * 0.28);
+      const a = (k / 3) * Math.PI * 2 + 1.1 + fIdx * 0.5; let r = z.r * (0.28 + (k % 2) * 0.28);
+      while (r > 4 && safeY(z.x + Math.cos(a) * r, z.z + Math.sin(a) * r) < -4) r *= 0.85;   // 落在崖外雲中的一株，拉回地面
       const x = z.x + Math.cos(a) * r, zz = z.z + Math.sin(a) * r, y = Math.max(0.05, safeY(x, zz));
       const spec = ECO_FLORA[fIdx];
       const fig = ES.figure({ T: { model: spec.model, hover: 0, far: 55 }, x, y, z: zz, yaw: a, sc: 1.0, r: 0.45, h: 0.6, cmf: { vfxCol: spec.col } });
@@ -599,7 +600,7 @@ function ecoInit() {
   }
 
   // 3. 多元野生小靈獸（18 隻：靈鹿 6、碧羽靈雀 6、錦紋靈鯉 6）
-  const deerPts = [[-110, -110], [-132, -135], [-170, -250], [-210, -260], [-108, -12], [-96, 18]];
+  const deerPts = [[-110, -110], [-132, -135], [-170, -250], [-210, -260], [-100, -27], [-81, 19]];   // 末兩隻原在碧玉湖底（水深 2–3 米），移到岸上
   deerPts.forEach(([x, z], i) => {
     const y = safeY(x, z), fig = ES.figure({ T: { model: 'deer', hover: 0, far: 70 }, x, y, z, yaw: i * 1.1, r: 0.5, h: 1.25 });
     ES.figures.push(fig);
@@ -611,12 +612,12 @@ function ecoInit() {
     ES.figures.push(fig);
     ECO.wildlife.push({ id: 'bird_' + i, kind: 'bird', name: '碧羽靈雀', cx: x, cz: z, alt, r: 9 + (i % 3) * 4, ang: i * 1.05, spd: 0.55, fig });
   });
-  const koiPts = [[-116, 4], [-122, 12], [-108, -2], [-19.5, -356], [-15, -353], [6, -350]];
+  const koiPts = [[-116, 4], [-122, 12], [-108, -2], [-19.5, -356], [-15, -353], [4, -352]];
   koiPts.forEach(([x, z], i) => {
     const y = Math.min(0.05, safeY(x, z)) + 0.12;
     const fig = ES.figure({ T: { model: 'koi', hover: 0, far: 55 }, x, y, z, yaw: 0, r: 0.3, h: 0.2, cmf: { vfxCol: i % 2 ? [1.0, 0.44, 0.22] : [1.0, 0.86, 0.28] } });
     ES.figures.push(fig);
-    const w = { id: 'koi_' + i, kind: 'koi', name: '錦紋靈鯉', cx: x, cz: z, r: 2.2 + (i % 2) * 1.2, ang: i * 1.3, spd: 0.8, fig, until: 0, it: null };
+    const w = { id: 'koi_' + i, kind: 'koi', name: '錦紋靈鯉', cx: x, cz: z, r: i === 5 ? 1.2 : 2.2 + (i % 2) * 1.2, ang: i * 1.3, spd: 0.8, fig, until: 0, it: null };
     if (pfx && pfx.addInteractable) {
       w.it = { id: w.id, x, y, z, r: 2.8, off: false, label: () => '捕捉・錦紋靈鯉', onInteract: () => {
         if (Date.now() < w.until) return;
@@ -634,15 +635,17 @@ function ecoInit() {
 }
 
 if (typeof XX.onReady === 'function') XX.onReady(ecoInit, 'worldGatherEcoInit');
-if (typeof XX.every === 'function') {
-  XX.every(0.08, dt => {
+{ // 這裡原本掛在 XX.every 上，而那個函式從未存在：採過的靈礦靈草、捕過的靈鯉在同一局裡一直沒有回來，靈獸也不走動
+  let ecoT = 0;
+  XX.reg('tick', function worldGatherEcoTick(dt) {
+    if ((ecoT += dt || 0) < 0.25) return; ecoT = 0;
     const now = Date.now();
     for (let i = 0; i < ECO.nodes.length; i++) {
       const n = ECO.nodes[i];
       if (n.until && now >= n.until) { n.until = 0; if (n.fig) n.fig.hide = false; if (n.it) n.it.off = false; }
     }
     for (let i = 0; i < ECO.wildlife.length; i++) { const w = ECO.wildlife[i]; if (w.until && now >= w.until) { w.until = 0; w.fig.hide = false; if (w.it) w.it.off = false; } }
-  }, 'worldGatherEcoTick');
+  });
   // wildlife walks its circle every frame (the bodies are animated from the real ground speed); deer stop to graze now and then
   XX.reg('tick', function worldGatherWildlife(dt) {
     dt = Math.min(0.1, dt || 0);
@@ -657,7 +660,7 @@ if (typeof XX.every === 'function') {
       else if (deer) { w.fig.y = safeY(nx, nz); w.fig.mv = 0.55 * w.go; w.fig.ph = (w.fig.ph || 0) + dt * 4 * w.go; }
       else if (w.kind === 'koi' && w.it) { w.it.x = nx; w.it.z = nz; }
     }
-  }, 'worldGatherWildlife');
+  });
 }
 
 XX.worldGather = {

@@ -345,7 +345,8 @@ function migrate(t) {                      // fill / repair fields in place; unk
   t.v = Math.max(TOWN_V, t.v | 0); t.coins = Math.max(0, Math.round(+t.coins || 0)); t.main = clamp(t.main | 0, 0, 9); t.dojo = (t.dojo | 0) & 7;
   if (!SPAWNS[t.respawn]) t.respawn = t.sect ? 'sect' : 'home';
   if (isObj(t.gx)) for (const uid in t.gx) if (!regGear(uid, t.gx[uid])) delete t.gx[uid];   // [equip v3] gear instances back into ITEMS before the bag check
-  for (const k in t.bag) { const n = t.bag[k] | 0; if (n > 0 && ITEMS[k]) t.bag[k] = n; else delete t.bag[k]; }
+  if (!isObj(t.late)) t.late = {};           // 後面的模組（丹田、妖核、秘境、丹房）此時還沒登記自己的物品：先寄放，登記後由 lateBag() 放回，不再丟棄
+  for (const k in t.bag) { const n = t.bag[k] | 0; if (n > 0 && ITEMS[k]) t.bag[k] = n; else { if (n > 0 && !/^gx/.test(k)) t.late[k] = (t.late[k] | 0) + n; delete t.bag[k]; } }
   if (!isObj(t.gear)) t.gear = { blade: null, robe: null };
   for (const sl of GEAR_SLOTS) { const g = t.gear[sl]; if (g && !(isObj(g) && ITEMS[g.id] && gearSlotOf(ITEMS[g.id]) === sl)) t.gear[sl] = null; else if (g === undefined) t.gear[sl] = null; }
   for (const k in t.buffs) if (!BUFFS[k] || !(+t.buffs[k] > 0)) delete t.buffs[k];
@@ -362,9 +363,11 @@ function migrate(t) {                      // fill / repair fields in place; unk
   return t;
 }
 let ST = null;
+function lateBag() { const L = ST && ST.late; if (L) for (const k in L) if (ITEMS[k]) { if (L[k] > 0) ST.bag[k] = (ST.bag[k] | 0) + (L[k] | 0); delete L[k]; } }
+XX.reg('tick', lateBag, 'townLateBag');
 function loadState() {
   const t = XX.save.get('town', null);
-  if (isObj(t) && (typeof t.main === 'number' || typeof t.born === 'string')) { ST = migrate(t); if (GNREF) gatherRestore(); return 'loaded'; }
+  if (isObj(t) && (typeof t.main === 'number' || typeof t.born === 'string')) { ST = migrate(t); lateBag(); if (GNREF) gatherRestore(); return 'loaded'; }
   ST = playerProgress() ? legacy('legacy') : blank('town');           // no / corrupt `town` key: a pre-town save keeps playing as a sect disciple
   if (ST.born === 'legacy') save();
   return ST.born;

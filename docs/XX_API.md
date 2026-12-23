@@ -1237,7 +1237,7 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
   - 地形：2 m 高度網格，16×16 地塊，遠近兩級細節；鏡像後的三角形繞序相反，所以地形 shader 不用 `gl_FrontFacing`。
   - 引擎掛鉤：`hAt`／`waterH` 在平原範圍內改回傳平原高度與水面（y = O.y）；`XB` 是玩家活動邊界（引擎原本固定 ±HALF，現在在平原時改用平原範圍）；`W.lowerAt(x,z)` 讓救援、怪物站立檢查略過雲海下的區域；只有鏡頭在雲下時才會繪製平原與把平原的樹加入 `trees`。
   - 大氣：鏡頭遠在雲層之下時，雲海 shader 畫成頭頂的雲頂加一層薄霧，不再整片白；`XX_light` 依深度 k 壓暗陽光，並把 `L.xa` 霧層的底面移到平原上。
-  - API `XX.qingming`：`inPlain`、`inLower`、`local`／`world`、`h`／`hq`、`spot(id)`（世界座標）、`spots`、`waterAt`、`occupied`、`blocked`、`mapLayer()`（小地圖／大地圖用的俯瞰圖）、`go(id)`、`stats()`。
+  - API `XX.qingming`：`inPlain`、`inLower`、`local`／`world`、`h`／`hq`、`spot(id)`（世界座標）、`spots`、`waterAt(x, z)`（下界水面是 y −175，旱地 `waterH` 回 −1e3；門檻是 −900，別拿 −100 比）、`occupied`、`blocked`、`mapLayer()`（小地圖／大地圖用的俯瞰圖）、`go(id)`、`stats()`。
 - **建築外觀**（99-qz-b*.js，見 `docs/modules/qzbuild.md`）：99-qingming.js 的房屋、城牆、橋、攤、船產生器只負責佈局、佔用與碰撞資料，參數記在 `XX.qingming.rec`，畫面與實體碰撞用 `XX.qzKit` / `XX.qzBuild` 依同一份參數重做的實物模型。 夜燈用 `XX.qzKit.lamp({x,y,z,R,k,h,c,ck})`（燈路、熄燈時辰、光池光暈，見同一份文件），不要在青州推 `XX.arch.lights`。
 - **據點**（99-qingzhou.js）：大地圖的 16 個節點加上新增的「青州城」都是平原上的實際地點（`XX.qingzhou.regions`，取自 `XX.qingming.spot`）。大地圖的節點位置依實際地理重新排列，並畫出平原俯瞰、雲霧層與右下的雲夢仙山（`paintMap`）。
   - 傳送：地圖上點擊「前往」會觸發 `ch2Node`，接著 `arriveAt` 傳送到該地的傳送陣；選 `qz_yunmeng` 回到仙山飛舟台。站在哪個據點範圍內，就自動設為目前節點。

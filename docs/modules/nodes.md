@@ -33,3 +33,12 @@ Measured on ultra at 1920x1080 against the primitive version (`tools/perf.mjs`, 
 
 ## Testing
 Quest things follow `it.off` once every 16 rendered frames, so a still taken after fewer frames can miss them. Their height is the floor under the roof (`floorY`), not the interactable's own `y`.
+
+## Timers and saves (regression test of round 4)
+- There is no `XX.every`. Periodic work is `XX.reg('tick', fn)` with its own accumulator. Until round 4 four callbacks hung on the missing function and never ran:
+  respawn of ore / herbs / koi (`worldGatherEcoTick`, 28 s / 45 s), the walk of the wildlife (`worldGatherWildlife`) and the growth steps of a bed
+  while nobody touches it (`farmTick`), and the refresh and closing of the 探靈 panel (`auraTick`). A fifth, `xvfxAmbient` in 66 (idle sparkles), is still off on purpose: it would cost particles.
+- `XX.townLife` checks a loaded bag before the later modules have added their items (99-dantian, 99-zdan, 99-secret-realm, monster cores). Unknown ids now wait in `state.late`
+  and `lateBag()` puts them back once the id exists; before, they were deleted at every page load.
+- `XX.debug.step` does not decay `HIT.stop` (the renderer does): set `HIT.stop = 0` in a test that waits for timers.
+- Quest places on the plain (`freeAt` in 99-saga-1-engine) avoid water, buildings, trees and anything `XX.solid` blocks.

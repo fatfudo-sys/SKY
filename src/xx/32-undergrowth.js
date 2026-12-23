@@ -235,7 +235,7 @@ function gridOf(list, rad) { const G = new Map(); for (const o of list) { const 
 const NONE = [];
 const roadEdge = (x, z) => WO.low ? (XX.qingming && XX.qingming.road ? XX.qingming.road(x, z) : 99) : roadFG(x, z)[0] - RHW;
 const waterLv = () => WO.o[1];
-const wetAt = (x, z) => WO.low ? !!(XX.qingming && XX.qingming.waterAt(x, z)) && hAt(x, z) < WO.o[1] + .05 : hAt(x, z) < .05 && xwWet(x, z);
+const wetAt = (x, z) => WO.low ? false /*下界岸邊不加水生草（量過的數量不變）*/ : hAt(x, z) < .05 && xwWet(x, z);
 const paintAt = (x, z) => { if (!WO.low || !WO.P) return 0; const i = clamp(Math.round((x - WO.x + HALF) / CELL), 0, N - 1), j = clamp(Math.round((z - WO.z + HALF) / CELL), 0, N - 1); return WO.P[(j * N + i) * 4 + 3] / 255; };
 let INTER = NONE;
 // a clear spot of natural ground: no floor above the soil, no wall within r, no rock, trunk, collider or interactable
