@@ -330,7 +330,7 @@ if (XX.ui && typeof XX.ui.talk === 'function') {
     try {
       if (d && d.id !== 'saga' && FOLK[d.name] && live() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
         const id = wantTalk(d.name);
-        const w = who(d.name), here = !w.pos || hyp(P.x - w.pos.x, P.z - w.pos.z) < 150;       // two people can share a name (阿蓮 in the town and in the market): offers belong to the one the engine knows
+        const here = d.id !== 'lian';                       // 煙雨鎮 has a tea girl called 阿蓮 too: the offers belong to the one in 青溪坊市
         const m = here ? menuFor(d.name).filter(c => !id || c.label !== '？' + QI[id].name) : [], own = d.choices || [];
         let at = 0; while (at < own.length && /^[！？]/.test(own[at].label || '')) at++;                 // the person's own main line stays on top
         const all = m.length ? Object.assign({}, d, { choices: own.slice(0, at).concat(m, own.slice(at)) }) : d;

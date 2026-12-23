@@ -30,6 +30,7 @@ function bigBody(b, P) {
     let p = W.at; P.J = [p]; for (let j = 0; j < 3; j++) { b.bone('w' + j, j ? 'w' + (j - 1) : 'body', p, { flow: [.2, 0, -1] }); p = [p[0] + cos(W.sw[j]) * W.l[j], p[1], p[2] - sin(W.sw[j]) * W.l[j]]; P.J.push(p); }
     P.fans.forEach(f => { const a = P.J[f.arm], q = P.J[f.arm + 1]; f.at = [lerp(a[0], q[0], f.u), a[1], lerp(a[2], q[2], f.u) - .012 * W.q]; b.bone('f' + f.i, 'w' + f.arm, f.at, { flow: [cos(f.sp), 0, -sin(f.sp)] }); });
   });
+  if (P.folded) b.mirror(() => b.bone('cl', 'body', P.wing.at, { flow: [0, -.2, -1] }));      // the closed wing: its own set of feathers on the flank, see setWing
   P.trunk(b);
   b.tube('n', N.pts, N.r, { seg: N.n * 3, k: .022, tag: 'neck', res: N.res || .013, uv: [1, 1] });
   P.skull(b);
@@ -39,7 +40,7 @@ function bigBody(b, P) {
     b.with({ res: G.res, k: .008, tag: 'leg' }, () => { b.cap('tib', G.knee, G.hock, G.r[2] * .95, G.r[3]); b.ell(['tib', 'mt'], G.hock, [G.r[3] * 1.35, G.r[3] * 1.9, G.r[3] * 1.6], { k: .010 }); b.cap('mt', G.hock, G.foot, G.r[3] * 1.05, G.r[3] * .92); b.ell('foot', [G.foot[0], G.foot[1], G.foot[2] + .002], [G.r[3] * 1.4, G.r[3] * 1.3, G.r[3] * 1.6], { k: .008 }); });
     const f = G.foot, t = G.toe, TO = { mode: 'pebble', col: G.col, col2: G.col2 || G.col, rough: .5, lod: 2 };
     for (const [a, l] of [[-.42, .92], [.04, 1.08], [.48, .95], [PI - .25, .36]]) { const s = sin(a), c = cos(a), r = G.r[3] * .72, up = l < .5 ? .030 * t / .12 : 0; b.rod('foot', [[f[0], f[1] - .003 + up, f[2]], [f[0] + s * t * l * .34, f[1] * .72 + up * .6, f[2] + c * t * l * .34], [f[0] + s * t * l * .7, f[1] * .32 + up * .1, f[2] + c * t * l * .7], [f[0] + s * t * l, f[1] * .20, f[2] + c * t * l]], [r * 1.15, r, r * .85, r * .55], as({ seg: 8, sides: 6 }, TO)); b.spike('foot', [f[0] + s * t * l * .97, f[1] * .24, f[2] + c * t * l * .97], [f[0] + s * t * l * (1 + G.claw), .001, f[2] + c * t * l * (1 + G.claw)], r * .55, { col: [.06, .055, .055], col2: [.16, .15, .15], bend: [0, r * G.claw * 2, 0], seg: 4, sides: 5, lod: 0 }); }
-    wing(b, P);
+    wing(b, P); if (P.folded) P.folded(b);
   });
   // tail
   for (let i = 0; i < T.n; i++) { const a = (i / (T.n - 1) - .5) * T.fan, y = T.at[1] + .010 - abs(a) * .03, l = T.l * (1 - .18 * abs(a) / T.fan * 2), z = T.at[2] - .02; b.strip('tail', [[sin(a) * .03, y, z], [sin(a) * (.03 + l * .5), y - .012, z - cos(a) * l * .5], [sin(a) * (.03 + l * .86), y - .035, z - cos(a) * l * .86], [sin(a) * (.03 + l), y - .045, z - cos(a) * l]], [T.w * .6, T.w, T.w * .9, T.w * .15], [cos(a), 0, sin(a)], { mode: 'feather', fc: 'tail', cup: -.2, seg: 5, rough: .55, trans: .4, lod: 2 }); }
@@ -79,7 +80,7 @@ function bigRig(r, P) {
   const R = r.rest, B = r.B, N = P.neck.n, nb = []; for (let i = 0; i < N; i++) nb.push(B['n' + i]); r.nb = nb; r.ne = new Float32Array(N); r.nq = new Float32Array(N);
   for (let i = 0; i < N; i++) { const a = nb[i] * 3, c = (i < N - 1 ? nb[i + 1] : B.head) * 3; r.ne[i] = Math.atan2(R[c + 1] - R[a + 1], R[c + 2] - R[a + 2]); }
   const basis = (x, z) => { const u = [x, 0, z], v = [0, 1, 0], w = cross3(u, v); return Float32Array.from([...u, ...v, ...w]); }, W = P.wing;
-  r.wg = SD.map((S, s) => { const k = s ? -1 : 1; return { k, arm: [0, 1, 2].map(j => ({ b: B['w' + j + S], bs: basis(k * cos(W.sw[j]), -sin(W.sw[j])) })), fan: P.fans.map(f => ({ b: B['f' + f.i + S], f, bs: basis(k * cos(f.sp), -sin(f.sp)) })), p: new Float32Array(12), f: new Float32Array(27) }; });
+  r.wg = SD.map((S, s) => { const k = s ? -1 : 1; return { k, cl: P.folded ? B['cl' + S] : -1, arm: [0, 1, 2].map(j => ({ b: B['w' + j + S], bs: basis(k * cos(W.sw[j]), -sin(W.sw[j])) })), fan: P.fans.map(f => ({ b: B['f' + f.i + S], f, bs: basis(k * cos(f.sp), -sin(f.sp)) })), p: new Float32Array(12), f: new Float32Array(27) }; });
 }
 // set one wing: w = 0 folded … 1 spread; el = elevation of the three arm segments when spread, tw = twist (trailing edge down > 0), fw = whole wing swept forward
 function setWing(r, P, g, w, e0, e1, e2, tw, fw, flex) {
@@ -92,7 +93,10 @@ function setWing(r, P, g, w, e0, e1, e2, tw, fw, flex) {
     const rt2 = j === 2 ? .30 * out : 0, q3 = g.p;      // folded: the bare wrist draws back under its coverts
     r.scl(g.arm[j].b, j === 1 ? 1 - .30 * out : 1, 1 - (j === 2 ? .94 : j ? .78 : .45) * out, 1 - (j === 2 ? .94 : j ? .78 : .45) * out); const ex = dx * yc - dz * ys, ez = dz * yc + dx * ys; put(r, br, Q, B0, g.arm[j].b, g.arm[j].bs, lerp(x, q3[3], rt2) * k, lerp(y, q3[4], rt2), lerp(z, q3[5], rt2), ex * k, dy, ez, (nx * yc - nz * ys) * k, ny, nz * yc + nx * ys); const p = g.p, c = j * 3; p[c] = x; p[c + 1] = y; p[c + 2] = z; x += ex * W.l[j]; y += dy * W.l[j]; z += ez * W.l[j]; p[c + 3] = x; p[c + 4] = y; p[c + 5] = z;
   }
+  // closed wing ↔ flight feathers: thirty feathers folded into one plane never lie as cleanly as a wing modelled shut, so the two change places in the first moment of opening
+  const sh = P.folded ? sst(.05, .24, w) : 1; if (P.folded) { const c = max(.001, 1 - sst(.10, .30, w)); r.scl(g.cl, c, c, c); if (sh < 1) for (const a of g.arm) r.scl(a.b, 1, max(.02, sh), max(.02, sh)); }
   for (let i = 0; i < g.fan.length; i++) {
+    if (P.folded) { const c = max(.001, sh); r.scl(g.fan[i].b, c, c, c); }
     const G = g.fan[i], f = G.f, j = f.arm, o = j * 9, p = g.p, c = j * 3, u = f.u, A = g.f, ph = lerp(f.fo, f.sp, wt) + (f.k === 'p' ? flex * .35 : 0) * wa - fw * wa * (f.k === 'p' ? 1.25 : f.k === 's' ? .9 : .5), cs = cos(ph), ss = sin(ph);
     // folded feathers lie one over the other: tertials outside, primaries inside
     const s = (f.k === 't' ? .012 : f.k === 's' ? 0 : -.012) * out * W.q, X = lerp(p[c], p[c + 3], u) + A[o + 3] * .012 * W.q + A[o + 6] * s, Y = lerp(p[c + 1], p[c + 4], u) + A[o + 4] * .012 * W.q + A[o + 7] * s, Z = lerp(p[c + 2], p[c + 5], u) + A[o + 5] * .012 * W.q + A[o + 8] * s;
@@ -186,6 +190,13 @@ const CR = {
     const BK = { mode: 'bone', col: [.235, .245, .205], col2: [.470, .475, .360], rough: .34, lod: 2 };
     b.spike('head', [0, 1.5395, .4480], [0, 1.5080, .6280], .0150, as({}, BK, { bend: [0, .0060, .004], flat: [[1, 0, 0], .72], pow: .62, seg: 9, sides: 9 })); b.spike('beak', [0, 1.5290, .4470], [0, 1.5040, .6200], .0118, as({}, BK, { bend: [0, -.0035, .004], flat: [[1, 0, 0], .74], pow: .60, seg: 8, sides: 8, col: [.25, .25, .20] }));
     b.mirror(() => { b.eye('head', [.0238, 1.5500, .4275], .0088, [.93, .10, .34], { iris: [.230, .085, .035], irisR: .93, sclera: [.05, .045, .045], seg: 8 }); b.point('eye', [.0285, 1.5505, .4290]); b.spike('head', [.0085, 1.5385, .4930], [.0070, 1.5350, .5200], .0026, { mode: 'bone', col: [.05, .05, .045], pow: .4, seg: 3, sides: 4, lod: 0 }); });
+  },
+  // the wing shut: white coverts in even rows over the flank, the long black tertials arching down over the tail
+  folded(b) {
+    const S = (a, z, u) => { const q = 1.02 - .80 * max(0, -.08 - z) - 1.1 * max(0, z - .13); return [sin(a) * (.140 * q + u), .948 + cos(a) * (.124 * q + u), z]; };
+    const R = [[.185, .105, .0225, .60, 1.75], [.140, .115, .0235, .50, 1.95], [.090, .120, .0245, .42, 2.02], [.038, .125, .0255, .36, 2.04], [-.016, .130, .0265, .34, 2.02], [-.070, .135, .0270, .34, 1.96]];
+    R.forEach(([z, l, w, a0, a1], r) => { const n = Math.round((a1 - a0) * .135 / w * 1.45); for (let c = 0; c < n; c++) { const a = lerp(a0, a1, (c + (r & 1 ? .5 : 0)) / (n - .5)), L = l * (.96 + .08 * hash(c * 3 + r * 17)); b.strip('cl', [S(a, z, .004), S(a, z - L * .45, .019), S(a, z - L * .85, .022), S(a, z - L, .018)], [w * .7, w, w * .92, w * .25], [cos(a), -sin(a), 0], { mode: 'feather', fc: r < 2 ? 'les' : 'cov', cup: .16, seg: 4, lod: r & 1 ? 1 : 2, rough: .6, trans: .2 }); } });
+    for (let i = 0; i < 9; i++) { const u = i / 8, a = lerp(.16, 1.80, u), k = 1 - .30 * u + .05 * hash(i + 5), s = sin(a), c = cos(a); b.strip('cl', [[s * .098, .950 + c * .100, -.095], [s * .118, .945 + c * .092, -.200], [s * .112, .905 + c * .070, -.200 - .125 * k], [s * .090, .815 + c * .050, -.200 - .205 * k], [s * .066, .715 + c * .040 + .05 * u, -.200 - .235 * k]], [.020, .031, .032, .024, .004], [c, -s, 0], { mode: 'feather', fc: 'ter', cup: .20, seg: 7, lod: 2, rough: .5, trans: .15 }); }
   },
   // mantle and scapulars: overlapping rows of contour feathers over the back and the root of the wing, breast plumes at the base of the neck
   extra(b) {
