@@ -144,7 +144,8 @@ const SPOTS_Q = {
   qz_talisman_peak: { name: '符籙峰',     x: -170, z: 430,  yaw: Math.PI, r: 36, safe: true, pad: { r: 24, fall: 18 } },
   qz_qinglan:       { name: '青嵐宗',     x: 130,  z: 440,  yaw: Math.PI, r: 40, safe: true, pad: { r: 30, fall: 22 } },
   qz_east_sea:      { name: '汴河渡口',   x: -430, z: -132, yaw: -1.2, r: 46, pad: { r: 18, fall: 14 } },
-  qz_arena_island:  { name: '試劍台',     x: -300, z: 212,  yaw: Math.PI, r: 34, safe: true, pad: { r: 24, fall: 16 } }
+  qz_arena_island:  { name: '試劍台',     x: -300, z: 212,  yaw: Math.PI, r: 34, safe: true, pad: { r: 24, fall: 16 } },
+  qz_ziyun_foot:    { name: '紫雲外麓',   x: -187, z: -424, yaw: Math.PI, r: 56 }      // 沒有 pad：地形由 98-qz-ziyun-ground.js 在 QM.build() 之後才改，平原其餘部分的亂數次序不變
 };
 for (const id in SPOTS_Q) { const s = SPOTS_Q[id]; s.id = id; if (s.pad) { const p = Object.assign({ id }, s.pad); if (!p.rect) { p.x = s.x; p.z = s.z; } s.padRef = addPad(p); } }
 
@@ -860,6 +861,10 @@ if (built) for (const [P, w] of QM.ROADS) {
     }
   }
 }
+// 場景與道路都定案之後才改地形的地方（XX.qmLate，見 98-qz-ziyun-ground.js）
+const LATE = [];
+for (const L of XX.qmLate || []) try { if (built) L.shape({ Hq, GN, LH, QTREES, QROCKS, OCC: QM.OCC, occKey: QM.occKey, hq, RD }); if (L.spot) Object.assign(SPOTS_Q[L.id], L.spot); LATE.push(L); } catch (e) { XX.logErr('qingming:late ' + L.id, e); }
+const lateAt = (x, z) => { for (const L of LATE) if (x > L.x0 && x < L.x1 && z > L.z0 && z < L.z1) return L; return null; };
 const hsh = (a, b) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const mixc = (a, b, t) => t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const FIELD = [[.70, .62, .36], [.44, .56, .27], [.56, .47, .33], [.74, .68, .34], [.50, .58, .30], [.62, .55, .34]];
@@ -888,6 +893,7 @@ function groundCol(x, z, h, ny, k) {
   if (h < 0) c = mixc(c, [.30, .30, .25], sstep(0, -1.2, h));
   for (const id in SPOTS_Q) { const s = SPOTS_Q[id], p = s.padRef; if (!p || p.rect) continue; const d = Math.hypot(x - p.x, z - p.z) - p.r;
     if (d < 2) c = mixc(c, PAVED[id] ? [.62, .60, .55] : [.58, .52, .42], sstep(2, -1, d) * (PAVED[id] ? .9 : .6)); }
+  const late = lateAt(x, z); if (late) c = late.col(x, z, h, ny, c);
   return c;
 }
 const TQ = 32, NT = 16, TV = TQ + 1;      // 16 × 16 tiles of 64 m, 2 m quads
@@ -969,6 +975,7 @@ function* groundGrids() {
     let c0r = CCOL[q * 3], c1r = CCOL[q * 3 + 1], c2r = CCOL[q * 3 + 2];
     { const e = quarryE(x, z); if (e >= 1.04 && e < 1.24 && !mk && !occ && cv < .1) { const v = .85 * (1 - sstep(1.04, 1.24, e)); if (v > w) { w = v; [c0r, c1r, c2r] = mixc([.62, .58, .52], [.27, .37, .27], sstep(10, 34, hh) * .7); } } }   // the waste thins out downhill, in the tone groundCol gives the quarry (low shows it as it is)
     if (hh > 4 && w < .3 && !mk && !occ && cv < .1) { const v = sstep(4, 11, hh) * clamp(1 - Math.exp(-1.5 * GR[k]) + .75 * sstep(.02, .42, fbm(x * .014 + 3, z * .014, 3) + n2 * .22) - .12, 0, .95); if (v > w) { w = v; c0r = SCRUB[0]; c1r = SCRUB[1]; c2r = SCRUB[2]; } }
+    const late = lateAt(x, z); if (late) { const q0 = m[o] / 255, L = late.grid(x, z, sl, q0, w, c0r, c1r, c2r); if (L.g !== q0) { m[o + 1] = Math.min(m[o + 1], L.g * 90); m[o] = L.g * 255; } w = L.w; c0r = L.r; c1r = L.gr; c2r = L.b; }
     pt[o] = clamp(c0r * w, 0, 1) * 255; pt[o + 1] = clamp(c1r * w, 0, 1) * 255; pt[o + 2] = clamp(c2r * w, 0, 1) * 255; pt[o + 3] = w * 255;
   }
   // roads, 1 m grid: signed distance (0 = centre … RHW = edge) and surface (1 stone flags in town and on the main street, 1.001 packed earth in the country)
@@ -1044,7 +1051,7 @@ function treesIn(on) {
   if (!QROCKW.length) for (const k of QROCKS) QROCKW.push({ x: OX - k.x, z: k.z + OZ, y: k.y + OY, r: k.r, sy: k.sy, seed: k.seed, rot: k.rot, qm: 1 });
   if (on) for (const k of QROCKW) rocks.push(k); else for (let i = rocks.length - 1; i >= 0; i--) if (rocks[i].qm) rocks.splice(i, 1);
   HIT.ver++;
-  if (on) { TREE0.n = trees.length; for (const t of QTREES) trees.push({ x: OX - t.x, z: t.z + OZ, y: t.y + OY, s: t.s, seed: t.seed, rot: t.rot, type: t.type, qm: 1 }); }
+  if (on) { TREE0.n = trees.length; for (const t of QTREES) trees.push({ x: OX - t.x, z: t.z + OZ, y: t.y + OY, s: t.s, seed: t.seed, rot: t.rot, type: t.type, lx: t.lx, lz: t.lz, qm: 1 }); }
   else if (TREE0.n >= 0) { trees.length = TREE0.n; }
   TREE0.on = on;
 }
@@ -1121,7 +1128,7 @@ function* mapSteps() {
   MAPL = { cv, k, x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 };
 }
 // spot → world placement (for travel / objectives)
-function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, local: { x: s.x, z: s.z } }; }
+function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, arrive: s.arrive || null, arena: s.arena || null, avoid: s.avoid || null, local: { x: s.x, z: s.z } }; }
 XX.qingming = {
   O: { x: OX, y: OY, z: OZ }, rect: { x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 }, cloudY: CYW,
   inPlain, inLower, local, world, h: hLocal, hq, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, rec: QM.REC, waterAt: (x, z) => waterH(x, z) > -900,   // 旱地回 -1e3，下界水面是 OY（-175）

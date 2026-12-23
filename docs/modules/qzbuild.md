@@ -51,3 +51,4 @@ K.add({ x, z, k: 'my', fn(b, lod) {           // 模組載入時或 arch 建造�
 ## 除錯
 
 `XX.qzKit.stats`（各級三角面、cells、MB、建造 ms）、`XX.qzBuild.stats`、`XX.qzBuild.ready`、`XX.qzKit.lampStat()`（登記的燈、這一幀的光暈與光池數）。
+- 紫雲外麓（地形晚一步改的 `XX.qmLate`、風偃松、焦石盆地）另見 `ziyunfoot.md`。

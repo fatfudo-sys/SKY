@@ -28,7 +28,7 @@
   const PLV = { qz_east_sea: [20, 25], qz_blood_altar: [28, 34], qz_arena_island: [30, 36] };
   const SAFE_ALL = { qz_market: 1, qz_qinglan: 1, qz_ziyun: 1, qz_talisman_peak: 1, qz_arena_island: 1, qz_city: 1 };
   const ELN = { qz_forest: 'wood', qz_mine: 'earth', qz_danxia: 'fire', qz_lake: 'water', qz_grotto_bixia: 'metal', qz_beast_valley: 'wood', qz_bone_cave: 'poison_yin',
-    qz_qinglan: 'wood', qz_east_sea: 'water', qz_ziyun: 'metal', qz_grotto_sword: 'metal', qz_talisman_peak: 'wood', qz_blood_altar: 'poison_yin', qz_arena_island: 'metal', qz_market: 'wood' };
+    qz_qinglan: 'wood', qz_east_sea: 'water', qz_ziyun: 'metal', qz_grotto_sword: 'metal', qz_ziyun_foot: 'lightning', qz_talisman_peak: 'wood', qz_blood_altar: 'poison_yin', qz_arena_island: 'metal', qz_market: 'wood' };
   const SPEC = {};         // id -> spot (world): kept for 99-qz-market.js
   const REG = [];          // { id, x, z, y, rb, h(x,z) -> y | null, own (h overrides the plain), arrive: {x,z,yaw}, gate: {x,z} }
   const REGI = {};
@@ -48,7 +48,7 @@
   for (const id in QM.spots) {
     const s = QM.spot(id); if (!s) continue; SPEC[id] = s;
     if (id === 'qz_market' || (!NODES[id] && id !== 'qz_city')) continue;
-    const a = freeNear(s.x, s.z, 10), g = fwd(Object.assign({}, s, { x: a.x, z: a.z }), [0, -3.5]);
+    const a = s.arrive ? { x: s.arrive.x, z: s.arrive.z } : freeNear(s.x, s.z, 10), g = fwd(Object.assign({}, s, { x: a.x, z: a.z }), [0, -3.5]);
     addRegion({ id, x: s.x, z: s.z, y: s.y, rb: s.r, spot: s, h: (x, z) => hAt(x, z),
       arrive: { x: a.x, z: a.z, yaw: s.yaw }, gate: { x: g.x, z: g.z } });
   }
@@ -122,6 +122,7 @@
     qz_bone_cave:    [['bone_puppet', 3], ['corpse_spider', 3]],
     qz_east_sea:     [['sea_pirate', 3], ['lake_serpent', 2], ['reef_jiao', .7]],
     qz_grotto_sword: [['ancient_sword', 3], ['bixia_guard', 1]],
+    qz_ziyun_foot:   [['ancient_sword', 2], ['valley_tiger', 2], ['frost_spirit', 1.5], ['bixia_guard', 1]],
     qz_blood_altar:  [['blood_cultist', 3], ['corpse_spider', 2], ['blood_golem', 1]]
   };
   const ZW = (XX.world && XX.world.zones) || null;
@@ -129,6 +130,7 @@
     const n = NODES[r.id]; if (!n || !ZW) continue;
     const lv = PLV[r.id] || TIERP[n.tier] || [14, 18];
     ZW.push({ id: r.id, name: n.name, kind: SAFE_ALL[r.id] ? 'scenic' : 'wild', x: r.x, z: r.z, r: r.rb, lv, element: ELN[r.id] || 'wood', safe: !!SAFE_ALL[r.id], prio: 3, qz: true });
+    if (r.spot && r.spot.arena) ZW[ZW.length - 1].arena = r.spot.arena;                       // 王者的圓場（世界座標 { x, z, r }）
     if (!SAFE_ALL[r.id]) ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: r.arrive.x, z: r.arrive.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true });
     const mix = (MIX[r.id] || []).map(m => [T(m[0]), m[1]]).filter(m => m[0]);
     if (mix.length && ES.zonePop) ES.zonePop[r.id] = { cap: r.id === 'qz_blood_altar' || r.id === 'qz_bone_cave' ? 9 : 8, mix, tune: { leash: 26, giveUp: 30, respawn: 50, minSpawnDist: 14 } };
@@ -226,6 +228,7 @@
         if (!QM.inPlain(x, z) || QM.waterAt(x, z) || QM.occupied(x, z)) continue;
         const y = hAt(x, z); if (Math.abs(y - r.y) > 28) continue;
         if (hyp(x - r.arrive.x, z - r.arrive.z) < 11) continue;
+        if (r.spot && r.spot.avoid && r.spot.avoid(x, z, y)) continue;
         const e = .8, sl = hyp(hAt(x + e, z) - hAt(x - e, z), hAt(x, z + e) - hAt(x, z - e)) / (2 * e); if (sl > .7) continue;
         return { x, y, z };
       }
