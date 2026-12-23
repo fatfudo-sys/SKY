@@ -285,7 +285,7 @@ try {
   for (const v of views) for (const q of quals) {
     const t0 = Date.now();
     await page.evaluate(({ v, q }) => { __PERF.go(v, q); __PERF.countFrames(2, __PERF.before); }, { v, q });       // 2 warm-up frames (FBO realloc, instance buffers)
-    await page.evaluate(() => { if (typeof WQ !== 'undefined') { WQ.q = null; WQ.wait = false; WQ.any = null; } });
+    await page.evaluate(() => { if (typeof WQ !== 'undefined') { WQ.any = null; } });
     for (let i = 0; i < 12; i++) { if (await page.evaluate(() => { __PERF.countFrames(1, __PERF.before); __PERF.gl.finish(); return typeof WQ === 'undefined' || WQ.any !== null; }) && i > 1) break; await page.waitForTimeout(60); }      // the water occlusion query answers between tasks
     await page.evaluate(() => { __PERF.water = typeof WQ === 'undefined' || WQ.any; });      // stubbed frames cannot ask: keep the real answer
     await page.evaluate(n => { __PERF.countFrames(n, __PERF.before, true); }, +(A.settle || 40));   // streamed near meshes and time-sliced lists settle (draws stubbed)

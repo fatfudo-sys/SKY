@@ -6816,17 +6816,11 @@ function drawWaterfall(){if(!WF.vao||XXF('noWaterfall'))return;const c=S.cam.pos
 // and the water grid are only needed when a capsule's box is in the view frustum. Returns {any, rect}: rect = padded NDC rectangle
 // [x0,y0,x1,y1] of the visible capsules (null = whole screen). '#dev' (XW null): always {any:true, rect:null}.
 const WVIS={any:true,rect:null,r:[0,0,0,0]};
-// [perf] Is any of it seen past walls, banks and trees? Every third frame the water grid is drawn without colour against the finished depth of the opaque
-// scene inside an occlusion query. Not one sample for .6 s → the mirror image is not rendered (青州 streets, plazas behind a wall).
-const WQ={q:null,wait:false,any:true,pin:false,n:0,seen:-9,x:0,z:0};
-function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];
-  if(WQ.wait&&gl.getQueryParameter(WQ.q,gl.QUERY_RESULT_AVAILABLE)){WQ.wait=false;WQ.any=!!gl.getQueryParameter(WQ.q,gl.QUERY_RESULT)}if(WQ.any||WQ.pin)WQ.seen=time;
+// [perf] Is any of it seen past walls, banks and trees? 33-water.js wraps the water draw itself in an occlusion query and writes the answer into WQ.any.
+// Not one sample for .6 s → the mirror image is not rendered (青州 streets, plazas behind a wall). WQ.pin: tools/perf-inject.js holds the answer.
+const WQ={any:true,pin:false,seen:-9,x:0,z:0};
+function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin)WQ.seen=time;
   return Math.abs(time-WQ.seen)<.6}
-function waterProbe(){if(WQ.wait||!S.refl||!AQ.reflDiv||WQ.n++%3||!waterGrid.vao)return;if(!WQ.q){WQ.q=gl.createQuery();WQ.p=WQ.p||program(SRC.waterVS,'in vec3 vPos;in vec2 vBase;out vec4 o;void main(){vec2 p=vBase;'+(XW?'if(LOWW){vec2 q=abs(p-uWO.xz);if(max(q.x,q.y)>HALF)discard;}else if(hgt(p)-uWO.y< -8.||xwWetD(p)>0.)discard;':'')+'o=vec4(1.);}','waterProbe')/*same outline as the water shader*/}
-  const p=WQ.p,ws=waterGrid.snap;gl.useProgram(p);setCommon(p);gl.uniform2f(p.u('uWC'),Math.round(S.cam.pos[0]/ws)*ws,Math.round(S.cam.pos[2]/ws)*ws);
-  gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.colorMask(false,false,false,false);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE,WQ.q);
-  gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;gl.bindVertexArray(null);
-  gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);gl.colorMask(true,true,true,true);gl.depthMask(true);WQ.wait=true}
 function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!XW.WATER||!XW.WATER.length)return WVIS;
   let any=false,full=false,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const m=VP;
   for(const c of XW.WATER){const ax=Math.min(c.x0,c.x1)-c.r-2,bx=Math.max(c.x0,c.x1)+c.r+2,az=Math.min(c.z0,c.z1)-c.r-2,bz=Math.max(c.z0,c.z1)+c.r+2;
@@ -6906,7 +6900,6 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   gpm(6);drawWaterfall();gpm(7);
   chgUpdate(dt||0);drawCharge();drawSwordTrail();
   /*[XX] hook 5 (after sky + waterfall + sword trail, still in SF.ms; depth buffer holds the opaque scene)*/xxDraw('XX_drawFx',SF.ms,w,h,dt||0);
-  if(XA&&wv.any){gpm(6);waterProbe()}
   // ---- resolve MSAA → colour+depth textures, then copy colour to the canvas ----
   gpm(8);  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,SF.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,SF.res);
   gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
@@ -6934,7 +6927,8 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
    gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
    const near=!XXF('noWaterfall')&&Math.hypot(S.cam.pos[0]-WF.x,S.cam.pos[2]-WF.z)<260;gl.uniform4f(p.u('uWF'),WF.ix,WF.z,3.4,near?1:0);}
     gl.uniform4fv(p.u('uWA'),WA);gl.uniform4fv(p.u('uWB'),WB);gl.uniform1i(p.u('uNW'),$('cWake').checked?nWake:0);
-  gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;}
+  /*[XX water] 33-water.js*/if(window.XX_waterBind){XX_waterBind(p);XX_waterQuery(true)}
+  gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;if(window.XX_waterQuery)XX_waterQuery(false);}
   gpm(7);drawParticles(1);mdGizmo();
   /*[XX] hook 5d: late blended VFX on the finished canvas (after water + mist). No depth buffer: DEPTH_TEST off, depth write off; SF.ct/SF.dt on units 8/9 for manual occlusion*/xxDraw('XX_drawFxLate',SF.frame,w,h,dt||0,undefined,true);
   gl.depthMask(true);

@@ -374,6 +374,7 @@ Cloud shadows arrive through `treeSh(p,n)` / `treeSh1(p,n)` (macros over the rea
 Texture units **28, 29** hold the tree atlases (`docs/modules/trees.md`; stay bound: never bind over them). `XX.trees.add({kind,x,y,z,s,rot,seed})` places a tree outside `trees[]`.
 
 Texture units **20–24** are the sky module's (20, 21, 24 stay bound: sample them, never bind over them).
+Texture units **25, 26** are shared scratch of the creature kit and the water (`docs/modules/water.md`): bind right before your own draw, never rely on what is there. `XX.water.bind(p)` binds the baked wave / caustic / foam texture for `uniform sampler2D uWN`.
 Sky and fog *shaders* (`skyFS`, `fog()` in COMMON) are the atmosphere owner's to edit.
 
 ### 4.5 Input (hook 9)

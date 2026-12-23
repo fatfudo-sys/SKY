@@ -30,6 +30,7 @@ XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
  float fine=mix(.5,xtWall(p,w,7.3,.16,2.9),1.-smoothstep(.25,.9,px*7.));   // hair-thin runs, so a curtain has a torn edge
  float ink=smoothstep(.53,.68,st+(k.x-.3)*.12+(fine-.5)*.52+(.5-r.h)*.34)*steep*clus;
  r.alb=mix(r.alb,r.alb*vec3(.62,.63,.61)+vec3(.02,.022,.018),ink*(LOWW?.34:.50));r.rough=mix(r.rough,.80,ink*.5);
+ if(!LOWW){float fw=1.-min(smoothstep(6.,17.,length(p.xz-vec2(-173.4,8.))),smoothstep(2.5,8.5,length(p.xz-vec2(-139.,142.))));if(fw>0.){fw*=smoothstep(.15,.65,fw+(st-.5)*1.1+(fine-.5)*.35);r.alb*=mix(1.,.50,fw);r.rough=mix(r.rough,.30,fw);}}   // [water] spray keeps the rock beside the two great falls wet and dark
  float lime=smoothstep(.58,.72,1.-st)*steep*k.w;r.alb=mix(r.alb,r.alb*1.18+vec3(.045,.043,.036),lime*.5);
  // far walls and needles: fissures between columns, tiers with green on them, blocks of tone. The mesh is too coarse out there to carry them
  if(d>55.&&steep>.2){float fm=smoothstep(55.,150.,d)*steep;vec3 tg=normalize(vec3(-N.z,1e-4,N.x));float a=xtWall(p,w,.17,.013,21.),b=xtWall(p+tg*1.4,w,.17,.013,21.),ff=1.-smoothstep(.18,.55,px),fs=(1.-smoothstep(.015,.075,abs(a-.47)))*ff;
@@ -161,8 +162,6 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
    XMat b=gnd(wy<-.25||n1<.45?SAND_PEBBLE:MUD,p,g1,g2,N);b.alb*=mix(vec3(.92,.95,.88),vec3(.62,.68,.58),smoothstep(.2,-.8,wy));m=xmMix(m,b,wet,3.);m.alb*=mix(1.,.66,wet*(1.-smoothstep(.15,.5,wy)));m.rough=mix(m.rough,.38,wet*smoothstep(.5,.0,wy));}}
  float sh=castShadow(p)*treeSh(P,N);m.ao*=1.-M.a*.30;
  vec3 col=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
- if(wy<.3&&xsh>.01){float wd=max(-wy,0.);vec2 cq=p*.7;float tt=uTime*.5;vec2 w2=vec2(vnoise(cq*.8+tt*.3),vnoise(cq*.8-tt*.25+5.))*1.6;
-  float cn=abs(vnoise(cq*1.5+w2+tt)-.5)*2.;float ca=pow(1.-cn,7.)*smoothstep(0.,.6,wd)*exp(-wd*.35);col+=uSunC*ca*.55*sh;}
  vec3 c=fog(col,P);
  if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(p*.03)));   // everything under the cloud sea dissolves into mist
  o=vec4(c,1.);}`;

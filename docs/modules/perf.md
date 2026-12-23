@@ -39,7 +39,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 ## Rules that keep the frame cheap
 
 - Order: walls (`XX.drawOcc`) → trees → grass → **ground**, then the rock skin → the rest. The ground has the dearest shader and is mostly covered; on open ground the skin runs under it.
-- The mirror image is rendered only when water samples passed an occlusion query in the last .6 s (`waterProbe` / `waterSeen`).
+- The mirror image is rendered only when water samples passed an occlusion query in the last .6 s (`XX_waterQuery` in 33-water.js round the water draw, `waterSeen` in the engine).
 - Material detail ends with size on screen: parallax fades 2.8–4.8 tiles away, normal maps 34–52 tiles (`06-matlib.js`).
 - A data-dependent `break` in a loop with `texture()` makes ANGLE emit level-0 fetches: use it only for textures without mip maps (shadow maps).
 
