@@ -6,7 +6,7 @@
   'use strict';
   const XX = window.XX; if (!XX || !XX.game) return;
   const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  const CFG = { on: true, dist: 88, distLow: 55, town: 58, townLow: 34, keep: 6 };
+  const CFG = { on: true, dist: 88, distLow: 55, town: 88, townLow: 40, keep: 6 };
   const REC = new Map();                 // owner → { id, sp, an, anT, town, on }
   const CAND = [];
   const A = { idle: 0, walk: 1, talk: 2, bow: 3, sit: 13, cheer: 17, guard: 18, run: 19, atk1: 20, atk2: 21, atk3: 22, cast: 23, dodge: 24, hurt: 25, kneel: 26, block: 27, throw: 29, bowFist: 30, sitDef: 31, cheer2: 32 };
@@ -35,7 +35,7 @@
       for (const e of ES.figures) if (human(e) && !e.hide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), D, 0);
       for (const e of XX.enemies || []) if (human(e) && !e.hide) add(e, hyp(e.x - cam[0], e.z - cam[2]), D, 0);
     }
-    if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.id === 'yunshang') continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
+    if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.up !== undefined || r.id === 'yunshang') continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
     CAND.sort((a, b) => a.d - b.d);
     const n = Math.max(6, F.max() - F.own(b_dist()));
     CAND.length = Math.min(CAND.length, n);

@@ -1704,7 +1704,7 @@ function folkDraw(refl) {
   let n = 0;
   if (!refl) {
     for (const r of TN.npcs) {
-      const s = NS[r.id]; if (!s || !s.vis || r._v2 || n >= MAXF) continue;
+      const s = NS[r.id]; if (!s || !s.vis || r._v2 || r.up || n >= MAXF) continue;
       const sc = r.scale || 1, dx = r.x - cam[0], dz = r.z - cam[2]; if (dx * dx + dz * dz > fd * fd) continue;
       if (!(XX.shadowSees || XX.sphereVisible)(r.x, r.y + .9 * sc, r.z, 1.4 * sc)) continue;
       const o = n * 16, a = animId(r, s);
@@ -1773,7 +1773,7 @@ function townChunksTick() {
   }
   TN.stats.drawn = drawn;
 }
-TN.folkPose = r => { const s = NS[r.id]; if (!s) return null; s.an = animId(r, s); return s; };      // 48-figbridge
+TN.folkPose = r => { const s = NS[r.id]; if (!s) return null; s.an = animId(r, s); s.tk = s.faceUntil > CLK; return s; };      // 48-figbridge
 folkDraw.label = 'town:folk';
 folkTick.label = 'town:folkTick';
 
