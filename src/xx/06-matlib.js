@@ -654,6 +654,7 @@ const arr = (type, name, f) => `const ${type} ${name}[${NL}]=${type}[${NL}](${T.
 const GLSL_LIB = `
 struct XMat{vec3 alb;vec3 n;float rough;float ao;float h;};
 vec3 xmEye=vec3(0.);                                                                                 // optional: set to normalize(uCam-P) before xmUV/xmBlocks to get parallax there
+#define XM_0 int(min(uTime,0.))
 float xmLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 mat2 xmRot(float a){float k=cos(a),s=sin(a);return mat2(k,s,-s,k);}
 // broad tone drift so that no two metres of a wall are the same; m in metres
@@ -671,22 +672,28 @@ void xmOne(int L,vec2 uv,vec2 gx,vec2 gy,float id,vec2 vt,bool nrm,out vec4 a,ou
  if(nrm){n=textureGrad(uXmN,vec3(q,float(L)),hx,hy);vec2 t=n.rg*2.-1.;t=abs(t.x)+abs(t.y)<.012?vec2(0.):t;t/=sqrt(max(1.-dot(t,t),.03));n.rg=t*R;}}
 void xmPlane(int L,vec2 uv,vec2 gx,vec2 gy,vec2 vt,bool nrm,out vec4 a,out vec4 n){
  float k=(vnoise(uv*vec2(.83,.71)+17.7)*.7+vnoise(uv*1.9+3.3)*.3)*7.,i=floor(k),f=k-i,b=uXmQ<1.5||!nrm?.08:.22;bool A=f<.5+b,B=f>.5-b;     // med and far off: narrow band, few pixels read twice
- vec4 a2,n2;if(A)xmOne(L,uv,gx,gy,i,vt,nrm,a,n);if(B){xmOne(L,uv,gx,gy,i+1.,vt,nrm,a2,n2);if(!A){a=a2;n=n2;}}
- if(A&&B){float t=(f-.5+b)/(2.*b);float w=smoothstep(.22,.78,t+2.2*t*(1.-t)*(a2.a-a.a));a=mix(a,a2,w);n=mix(n,n2,w);}
- if(uXmQ>1.5&&nrm&&XM_SIZE[L]>3.5){float px=max(dot(gx,gx),dot(gy,gy)),fd=1.-smoothstep(1.6e-6,1.6e-5,px);           // big rock tiles: the rock again at a fifth of the size when seen from close by
-  if(fd>0.){vec2 e=vec2(5.3,L==ROCK_STRATA?4.:5.3);xmOne(L,uv*e+a.a*.02,gx*e,gy*e,3.,vec2(0.),true,a2,n2);a.rgb*=mix(vec3(1.),clamp(a2.rgb/XM_MEAN[L].rgb,.55,1.45),.45*fd);n.rg+=n2.rg*.50*fd;n.a*=mix(1.,n2.a,.6*fd);}}}
+ // One xmOne in a loop (0 region, 1 neighbour, 2 close-up detail) instead of three calls: the Windows compiler (FXC) copies every call out in full, and a big program
+ // then took minutes. XM_0 is always 0, but the compiler cannot know it and keeps the loop.
+ float px=max(dot(gx,gx),dot(gy,gy)),fd=uXmQ>1.5&&nrm&&XM_SIZE[L]>3.5?1.-smoothstep(1.6e-6,1.6e-5,px):0.;vec4 a2,n2;a=n=vec4(0.);int m=(fd>0.?3:2)+XM_0;       // big rock tiles: the rock again at a fifth of the size when seen from close by
+ for(int s=A?0:1;s<m;s++){if(s==1&&!B)continue;bool z=s==2;vec2 e=z?vec2(5.3,L==ROCK_STRATA?4.:5.3):vec2(1.);
+  xmOne(L,uv*e+(z?a.a*.02:0.),gx*e,gy*e,z?3.:i+float(s),z?vec2(0.):vt,nrm,a2,n2);
+  if(z){a.rgb*=mix(vec3(1.),clamp(a2.rgb/XM_MEAN[L].rgb,.55,1.45),.45*fd);n.rg+=n2.rg*.50*fd;n.a*=mix(1.,n2.a,.6*fd);}
+  else if(s==0||!A){a=a2;n=n2;}
+  else{float t=(f-.5+b)/(2.*b);float w=smoothstep(.22,.78,t+2.2*t*(1.-t)*(a2.a-a.a));a=mix(a,a2,w);n=mix(n,n2,w);}}}
 vec3 xmBump(vec3 N,vec3 g){vec3 r=N+g-N*dot(N,g);return r*inversesqrt(max(dot(r,r),1e-6));}
-XMat xmTri(int L,vec3 p,vec3 N,float tilesPerM,float dist){                                     // tilesPerM <= 0: natural size
- vec3 gx=dFdx(p),gy=dFdy(p);vec2 mm=p.xz+p.y*vec2(.73,.41);if(uXmQ<.5)return xmFlat(L,N,mm);
+XMat xmTriG(int L,vec3 p,vec3 gx,vec3 gy,vec3 N,float tilesPerM,float dist){                    // tilesPerM <= 0: natural size; gx,gy = dFdx(p),dFdy(p)
+ vec2 mm=p.xz+p.y*vec2(.73,.41);if(uXmQ<.5)return xmFlat(L,N,mm);
  float s=tilesPerM>0.?tilesPerM:1./XM_SIZE[L];vec3 q=p*s;gx*=s;gy*=s;
  vec3 w=abs(N);w*=w;w*=w;if(uXmQ<1.5)w*=w*w;w/=w.x+w.y+w.z;w=max(w-.035,0.);w/=w.x+w.y+w.z;
  float fd=1.-smoothstep(34.,52.,dist*s);bool nrm=fd>0.;float par=uXmQ>1.5&&dist*s<4.8?min(XM_DEPTH[L],.12)*s*(1.-smoothstep(2.8,4.8,dist*s)):0.;
  if(L==ROCK_MOSS)par*=.45;
  vec3 V=par>0.?normalize(uCam-p):vec3(0.);vec4 a=vec4(0.),n=vec4(0.),ta,tn;vec3 g=vec3(0.);
- if(w.y>0.){vec2 vt=par>0.&&w.y>.4?V.xz/max(abs(V.y),.5)*par*xmGz(V.y):vec2(0.);xmPlane(L,q.xz+vec2(.37,.11),gx.xz,gy.xz,vt,nrm,ta,tn);a+=ta*w.y;n+=tn*w.y;g.xz+=tn.xy*w.y;}
- if(w.x>0.){vec2 vt=par>0.&&w.x>.4?V.zy/max(abs(V.x),.5)*par*xmGz(V.x):vec2(0.);xmPlane(L,q.zy+vec2(.71,.0),gx.zy,gy.zy,vt,nrm,ta,tn);a+=ta*w.x;n+=tn*w.x;g.zy+=tn.xy*w.x;}
- if(w.z>0.){vec2 vt=par>0.&&w.z>.4?V.xy/max(abs(V.z),.5)*par*xmGz(V.z):vec2(0.);xmPlane(L,q.xy+vec2(.19,.0),gx.xy,gy.xy,vt,nrm,ta,tn);a+=ta*w.z;n+=tn*w.z;g.xy+=tn.xy*w.z;}
+ int m=3+XM_0;for(int s=0;s<m;s++){float wi=s==0?w.y:s==1?w.x:w.z;if(wi<=0.)continue;                                         // the three planes; one call in a loop, see xmPlane
+  vec2 vt=vec2(0.);if(par>0.&&wi>.4){vec3 v=s==0?V.xzy:s==1?V.zyx:V;vt=v.xy/max(abs(v.z),.5)*par*xmGz(v.z);}
+  xmPlane(L,s==0?q.xz+vec2(.37,.11):s==1?q.zy+vec2(.71,.0):q.xy+vec2(.19,.0),s==0?gx.xz:s==1?gx.zy:gx.xy,s==0?gy.xz:s==1?gy.zy:gy.xy,vt,nrm,ta,tn);
+  a+=ta*wi;n+=tn*wi;vec2 h=tn.xy*wi;g+=s==0?vec3(h.x,0.,h.y):s==1?vec3(0.,h.y,h.x):vec3(h,0.);}
  return XMat(a.rgb*xmMacro(L,mm),xmBump(N,g*fd),mix(XM_MEAN[L].a,n.b,fd),mix(.93,n.a,fd),a.a);}
+XMat xmTri(int L,vec3 p,vec3 N,float tilesPerM,float dist){return xmTriG(L,p,dFdx(p),dFdy(p),N,tilesPerM,dist);}
 // uv in tiles; g1,g2 = dFdx(uv),dFdy(uv) taken where uv is continuous (outside branches, before fract/floor)
 XMat xmUVg(int L,vec2 uv,vec2 g1,vec2 g2,vec3 N,vec3 T,vec3 B,float dist){
  float sz=XM_SIZE[L];if(uXmQ<.5)return xmFlat(L,N,uv*sz);

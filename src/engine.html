@@ -607,7 +607,8 @@ vec4 mask(vec2 p){return texture(uMask,((p-uWO.xz+HALF)/CELL+.5)/float(NN));}
 float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 vec2 hash22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
- return mix(mix(hash12(i),hash12(i+vec2(1,0)),u.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),u.x),u.y);}
+ // hash12 of the four corners at once: same numbers, a quarter of the code. This stands 30-80 times in the large programs and was half of their compile time on Windows
+ vec4 X=fract(vec4(i.x,i.x+1.,i.x,i.x+1.)*.1031),Y=fract(vec4(i.yy,i.yy+1.)*.1031),D=X*(Y+33.33)+Y*(X+33.33)+X*(X+33.33),A=X+D,h=fract((A+(Y+D))*A);vec2 k=mix(h.xz,h.yw,u.x);return mix(k.x,k.y,u.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vnoise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
 float gust(vec2 p){vec2 q=(p-uWind.xy*uTime*(3.+8.*uWind.z))*.035;return smoothstep(.38,.85,vnoise(q)*.62+vnoise(q*2.3+3.7)*.38);}
 ${XW_GLSL}vec3 grassBase(vec2 p,float hue,float dry){ // meadow colour: lush, plain and dry zones at 50, 16 and 5 m. Blades, turf, ledges and caps all read it, so they agree
@@ -2625,16 +2626,21 @@ function compile(type,src,name){const s=gl.createShader(type);gl.shaderSource(s,
 // While the terrain is computed, bootWarm() hands the driver the large programs of the boot, all at once and without asking; program() picks up what is
 // already on its way (same source → same program object) and checks it exactly as before. XX.warm: functions (low: the player chose 低) → [[vs,fs],…]. #dev: unused.
 const PWARM=new Map();let warmed=false,warmProgs=null;
-function programWarm(vs,fs){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh})}
+function programWarm(vs,fs,late){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh,late:!!late})}
 const terrainMainFS=()=>SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)discard;','void main(){');
-function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s]of f(low))programWarm(v,s);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
+function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s,l]of f(low))programWarm(v,s,l);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
 /*[boot] wait for the prepared programs without blocking: asking for LINK_STATUS too early makes the browser's GPU thread stand still until the driver is done; with a cold
   shader cache that can last long enough for the browser to restart the GPU process (lost context). COMPLETION_STATUS never blocks.*/
 async function warmWait(p,m){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;if(!par||!all)return;
-  for(;;){let n=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false)n++;
-    if(!n||gl.isContextLost()||performance.now()-t0>12e4)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all);await new Promise(r=>setTimeout(r,30))}
+  let tl=0;for(;;){let n=0,l=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false){n++;if(o.late)l++}
+    const t=performance.now()-t0;if(n===l&&!tl)tl=t;   /*only programs with a stand-in are left: a short while more, then the game starts with the stand-ins*/
+    if(!n||gl.isContextLost()||t>12e4||n===l&&t-tl>2500)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all+(t>6e3?'　（第一次或更新後要準備畫面，請稍候）':''));await new Promise(r=>setTimeout(r,30))}
   window.XX_warmMs=Math.round(performance.now()-t0)}
-function warmEnd(){for(const o of PWARM.values()){gl.deleteProgram(o.p);for(const s of o.sh)gl.deleteShader(s)}window.XX_warmLeft=[...PWARM.keys()].map(k=>k.length+':'+k.slice(0,60));PWARM.clear()}   /*nothing should be left: a rest means a source changed after it was handed over*/
+/*A program that has a stand-in: progLate(vs,fs) gives a function that says whether it can be used without a wait. The first call hands it to the driver if nobody has yet
+  (quality raised in play); asked twice a second at most, never blocks.*/
+function progLate(vs,fs){let ok=false,t=-1e9;return()=>{if(ok)return true;const now=performance.now();if(now-t<500)return false;t=now;const par=gl.getExtension('KHR_parallel_shader_compile');if(!par)return ok=true;if(gl.isContextLost())return false;
+  const k=vs+'\u0001'+fs;if(!PWARM.has(k)){programWarm(vs,fs,true);return false}return ok=gl.getProgramParameter(PWARM.get(k).p,par.COMPLETION_STATUS_KHR)!==false}}
+function warmEnd(){const L=[];for(const[k,o]of PWARM){if(o.late)continue;L.push(k.length+':'+k.slice(0,60));gl.deleteProgram(o.p);for(const s of o.sh)gl.deleteShader(s);PWARM.delete(k)}window.XX_warmLeft=L}   /*nothing should be left: a rest means a source changed after it was handed over*/
 function program(vs,fs,name){const k=vs+'\u0001'+fs,W=PWARM.size?PWARM.get(k):null,p=W?W.p:gl.createProgram();
   if(W){PWARM.delete(k);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){gl.deleteProgram(p);return program(vs,fs,name)}}   /*the plain way reports what is wrong*/
   else{gl.attachShader(p,compile(gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs,name+'.vs'));

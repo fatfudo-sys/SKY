@@ -113,3 +113,23 @@ Views: `qzStreet`, `qzBridge` (river bank), `qzNight`. `--settle N`, `--count-fr
 
 Largest: MSAA colour + depth 214, shadow maps 80, material library 91, trees 91, sky 38, creature/figure atlas 17 + 32. In a settled scene no buffer or
 texture is created or re-specified per frame; ten changes of world add 0.6 MB (detail built on the way), quality and size changes nothing.
+
+## 啟動編譯時間（Windows / FXC）
+
+Windows 的 Chrome 經 ANGLE → FXC 編譯著色器。FXC 會把**每一次函式呼叫整份展開**，所以大小要看展開後，不是看原始碼。
+2026-12 的「卡在 凝聚靈氣 37／39」就是 `41-sect-3-gl`（`xmOne` 展開 139 份）與 `44-townshade`（226 份）兩個程式。
+
+用真的 `d3dcompiler_47.dll`＋ANGLE 的 `libGLESv2.dll`（取自 Electron win32 發行檔，在 Wine 下執行）量到的 CPU 時間：
+
+| 程式 | 之前 | 之後 |
+|---|---|---|
+| 宗門建築 `xaSect` | 125 s | 13 s |
+| 青州城 `tkTown` | 108 s 以上（未編完即中止） | 20 s |
+| 採集物 `77-nodes` | 26 s | 17 s |
+| 地形 | 16–18 s | 12 s |
+
+規則：
+- 材質分支裡**不要**直接呼叫 `xmTri` / `xmUVg` / `rel`。先登記要什麼（`kL`、`kp`…），在一個地方讀一次。
+- 同一函式要連叫幾次時，用迴圈加 `XM_0`（永遠是 0，但編譯器不知道），否則會被展開。
+- `vnoise` 四個角一次算完；不要改回四次 `hash12`。
+- 有替代畫法的程式在 `XX.warm` 加第三個元素 `true`（late），用 `progLate(vs, fs)` 問是否可用：載入最多多等 2.5 秒就進場，先用簡單版，編好自動換上，不會阻塞。

@@ -2217,6 +2217,7 @@ const arr = (type, name, f) => `const ${type} ${name}[${NL}]=${type}[${NL}](${T.
 const GLSL_LIB = `
 struct XMat{vec3 alb;vec3 n;float rough;float ao;float h;};
 vec3 xmEye=vec3(0.);                                                                                 // optional: set to normalize(uCam-P) before xmUV/xmBlocks to get parallax there
+#define XM_0 int(min(uTime,0.))
 float xmLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 mat2 xmRot(float a){float k=cos(a),s=sin(a);return mat2(k,s,-s,k);}
 // broad tone drift so that no two metres of a wall are the same; m in metres
@@ -2234,22 +2235,28 @@ void xmOne(int L,vec2 uv,vec2 gx,vec2 gy,float id,vec2 vt,bool nrm,out vec4 a,ou
  if(nrm){n=textureGrad(uXmN,vec3(q,float(L)),hx,hy);vec2 t=n.rg*2.-1.;t=abs(t.x)+abs(t.y)<.012?vec2(0.):t;t/=sqrt(max(1.-dot(t,t),.03));n.rg=t*R;}}
 void xmPlane(int L,vec2 uv,vec2 gx,vec2 gy,vec2 vt,bool nrm,out vec4 a,out vec4 n){
  float k=(vnoise(uv*vec2(.83,.71)+17.7)*.7+vnoise(uv*1.9+3.3)*.3)*7.,i=floor(k),f=k-i,b=uXmQ<1.5||!nrm?.08:.22;bool A=f<.5+b,B=f>.5-b;     // med and far off: narrow band, few pixels read twice
- vec4 a2,n2;if(A)xmOne(L,uv,gx,gy,i,vt,nrm,a,n);if(B){xmOne(L,uv,gx,gy,i+1.,vt,nrm,a2,n2);if(!A){a=a2;n=n2;}}
- if(A&&B){float t=(f-.5+b)/(2.*b);float w=smoothstep(.22,.78,t+2.2*t*(1.-t)*(a2.a-a.a));a=mix(a,a2,w);n=mix(n,n2,w);}
- if(uXmQ>1.5&&nrm&&XM_SIZE[L]>3.5){float px=max(dot(gx,gx),dot(gy,gy)),fd=1.-smoothstep(1.6e-6,1.6e-5,px);           // big rock tiles: the rock again at a fifth of the size when seen from close by
-  if(fd>0.){vec2 e=vec2(5.3,L==ROCK_STRATA?4.:5.3);xmOne(L,uv*e+a.a*.02,gx*e,gy*e,3.,vec2(0.),true,a2,n2);a.rgb*=mix(vec3(1.),clamp(a2.rgb/XM_MEAN[L].rgb,.55,1.45),.45*fd);n.rg+=n2.rg*.50*fd;n.a*=mix(1.,n2.a,.6*fd);}}}
+ // One xmOne in a loop (0 region, 1 neighbour, 2 close-up detail) instead of three calls: the Windows compiler (FXC) copies every call out in full, and a big program
+ // then took minutes. XM_0 is always 0, but the compiler cannot know it and keeps the loop.
+ float px=max(dot(gx,gx),dot(gy,gy)),fd=uXmQ>1.5&&nrm&&XM_SIZE[L]>3.5?1.-smoothstep(1.6e-6,1.6e-5,px):0.;vec4 a2,n2;a=n=vec4(0.);int m=(fd>0.?3:2)+XM_0;       // big rock tiles: the rock again at a fifth of the size when seen from close by
+ for(int s=A?0:1;s<m;s++){if(s==1&&!B)continue;bool z=s==2;vec2 e=z?vec2(5.3,L==ROCK_STRATA?4.:5.3):vec2(1.);
+  xmOne(L,uv*e+(z?a.a*.02:0.),gx*e,gy*e,z?3.:i+float(s),z?vec2(0.):vt,nrm,a2,n2);
+  if(z){a.rgb*=mix(vec3(1.),clamp(a2.rgb/XM_MEAN[L].rgb,.55,1.45),.45*fd);n.rg+=n2.rg*.50*fd;n.a*=mix(1.,n2.a,.6*fd);}
+  else if(s==0||!A){a=a2;n=n2;}
+  else{float t=(f-.5+b)/(2.*b);float w=smoothstep(.22,.78,t+2.2*t*(1.-t)*(a2.a-a.a));a=mix(a,a2,w);n=mix(n,n2,w);}}}
 vec3 xmBump(vec3 N,vec3 g){vec3 r=N+g-N*dot(N,g);return r*inversesqrt(max(dot(r,r),1e-6));}
-XMat xmTri(int L,vec3 p,vec3 N,float tilesPerM,float dist){                                     // tilesPerM <= 0: natural size
- vec3 gx=dFdx(p),gy=dFdy(p);vec2 mm=p.xz+p.y*vec2(.73,.41);if(uXmQ<.5)return xmFlat(L,N,mm);
+XMat xmTriG(int L,vec3 p,vec3 gx,vec3 gy,vec3 N,float tilesPerM,float dist){                    // tilesPerM <= 0: natural size; gx,gy = dFdx(p),dFdy(p)
+ vec2 mm=p.xz+p.y*vec2(.73,.41);if(uXmQ<.5)return xmFlat(L,N,mm);
  float s=tilesPerM>0.?tilesPerM:1./XM_SIZE[L];vec3 q=p*s;gx*=s;gy*=s;
  vec3 w=abs(N);w*=w;w*=w;if(uXmQ<1.5)w*=w*w;w/=w.x+w.y+w.z;w=max(w-.035,0.);w/=w.x+w.y+w.z;
  float fd=1.-smoothstep(34.,52.,dist*s);bool nrm=fd>0.;float par=uXmQ>1.5&&dist*s<4.8?min(XM_DEPTH[L],.12)*s*(1.-smoothstep(2.8,4.8,dist*s)):0.;
  if(L==ROCK_MOSS)par*=.45;
  vec3 V=par>0.?normalize(uCam-p):vec3(0.);vec4 a=vec4(0.),n=vec4(0.),ta,tn;vec3 g=vec3(0.);
- if(w.y>0.){vec2 vt=par>0.&&w.y>.4?V.xz/max(abs(V.y),.5)*par*xmGz(V.y):vec2(0.);xmPlane(L,q.xz+vec2(.37,.11),gx.xz,gy.xz,vt,nrm,ta,tn);a+=ta*w.y;n+=tn*w.y;g.xz+=tn.xy*w.y;}
- if(w.x>0.){vec2 vt=par>0.&&w.x>.4?V.zy/max(abs(V.x),.5)*par*xmGz(V.x):vec2(0.);xmPlane(L,q.zy+vec2(.71,.0),gx.zy,gy.zy,vt,nrm,ta,tn);a+=ta*w.x;n+=tn*w.x;g.zy+=tn.xy*w.x;}
- if(w.z>0.){vec2 vt=par>0.&&w.z>.4?V.xy/max(abs(V.z),.5)*par*xmGz(V.z):vec2(0.);xmPlane(L,q.xy+vec2(.19,.0),gx.xy,gy.xy,vt,nrm,ta,tn);a+=ta*w.z;n+=tn*w.z;g.xy+=tn.xy*w.z;}
+ int m=3+XM_0;for(int s=0;s<m;s++){float wi=s==0?w.y:s==1?w.x:w.z;if(wi<=0.)continue;                                         // the three planes; one call in a loop, see xmPlane
+  vec2 vt=vec2(0.);if(par>0.&&wi>.4){vec3 v=s==0?V.xzy:s==1?V.zyx:V;vt=v.xy/max(abs(v.z),.5)*par*xmGz(v.z);}
+  xmPlane(L,s==0?q.xz+vec2(.37,.11):s==1?q.zy+vec2(.71,.0):q.xy+vec2(.19,.0),s==0?gx.xz:s==1?gx.zy:gx.xy,s==0?gy.xz:s==1?gy.zy:gy.xy,vt,nrm,ta,tn);
+  a+=ta*wi;n+=tn*wi;vec2 h=tn.xy*wi;g+=s==0?vec3(h.x,0.,h.y):s==1?vec3(0.,h.y,h.x):vec3(h,0.);}
  return XMat(a.rgb*xmMacro(L,mm),xmBump(N,g*fd),mix(XM_MEAN[L].a,n.b,fd),mix(.93,n.a,fd),a.a);}
+XMat xmTri(int L,vec3 p,vec3 N,float tilesPerM,float dist){return xmTriG(L,p,dFdx(p),dFdy(p),N,tilesPerM,dist);}
 // uv in tiles; g1,g2 = dFdx(uv),dFdy(uv) taken where uv is continuous (outside branches, before fract/floor)
 XMat xmUVg(int L,vec2 uv,vec2 g1,vec2 g2,vec3 N,vec3 T,vec3 B,float dist){
  float sz=XM_SIZE[L];if(uXmQ<.5)return xmFlat(L,N,uv*sz);
@@ -2826,7 +2833,8 @@ vec4 mask(vec2 p){return texture(uMask,((p-uWO.xz+HALF)/CELL+.5)/float(NN));}
 float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 vec2 hash22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
- return mix(mix(hash12(i),hash12(i+vec2(1,0)),u.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),u.x),u.y);}
+ // hash12 of the four corners at once: same numbers, a quarter of the code. This stands 30-80 times in the large programs and was half of their compile time on Windows
+ vec4 X=fract(vec4(i.x,i.x+1.,i.x,i.x+1.)*.1031),Y=fract(vec4(i.yy,i.yy+1.)*.1031),D=X*(Y+33.33)+Y*(X+33.33)+X*(X+33.33),A=X+D,h=fract((A+(Y+D))*A);vec2 k=mix(h.xz,h.yw,u.x);return mix(k.x,k.y,u.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vnoise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
 float gust(vec2 p){vec2 q=(p-uWind.xy*uTime*(3.+8.*uWind.z))*.035;return smoothstep(.38,.85,vnoise(q)*.62+vnoise(q*2.3+3.7)*.38);}
 ${XW_GLSL}vec3 grassBase(vec2 p,float hue,float dry){ // meadow colour: lush, plain and dry zones at 50, 16 and 5 m. Blades, turf, ledges and caps all read it, so they agree
@@ -4807,14 +4815,17 @@ function compile(type,src,name){const s=gl.createShader(type);gl.shaderSource(s,
 if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(s);const ls=src.split('\n');const m=/ERROR: \d+:(\d+)/.exec(log);
 reportError('[shader '+name+']\n'+log+(m?'\n> '+ls[m[1]-1]:''));throw new Error('shader '+name)}return s}
 const PWARM=new Map();let warmed=false,warmProgs=null;
-function programWarm(vs,fs){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh})}
+function programWarm(vs,fs,late){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh,late:!!late})}
 const terrainMainFS=()=>SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)discard;','void main(){');
-function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s]of f(low))programWarm(v,s);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
+function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s,l]of f(low))programWarm(v,s,l);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
 async function warmWait(p,m){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;if(!par||!all)return;
-for(;;){let n=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false)n++;
-if(!n||gl.isContextLost()||performance.now()-t0>12e4)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all);await new Promise(r=>setTimeout(r,30))}
+let tl=0;for(;;){let n=0,l=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false){n++;if(o.late)l++}
+const t=performance.now()-t0;if(n===l&&!tl)tl=t;
+if(!n||gl.isContextLost()||t>12e4||n===l&&t-tl>2500)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all+(t>6e3?'　（第一次或更新後要準備畫面，請稍候）':''));await new Promise(r=>setTimeout(r,30))}
 window.XX_warmMs=Math.round(performance.now()-t0)}
-function warmEnd(){for(const o of PWARM.values()){gl.deleteProgram(o.p);for(const s of o.sh)gl.deleteShader(s)}window.XX_warmLeft=[...PWARM.keys()].map(k=>k.length+':'+k.slice(0,60));PWARM.clear()}
+function progLate(vs,fs){let ok=false,t=-1e9;return()=>{if(ok)return true;const now=performance.now();if(now-t<500)return false;t=now;const par=gl.getExtension('KHR_parallel_shader_compile');if(!par)return ok=true;if(gl.isContextLost())return false;
+const k=vs+'\u0001'+fs;if(!PWARM.has(k)){programWarm(vs,fs,true);return false}return ok=gl.getProgramParameter(PWARM.get(k).p,par.COMPLETION_STATUS_KHR)!==false}}
+function warmEnd(){const L=[];for(const[k,o]of PWARM){if(o.late)continue;L.push(k.length+':'+k.slice(0,60));gl.deleteProgram(o.p);for(const s of o.sh)gl.deleteShader(s);PWARM.delete(k)}window.XX_warmLeft=L}
 function program(vs,fs,name){const k=vs+'\u0001'+fs,W=PWARM.size?PWARM.get(k):null,p=W?W.p:gl.createProgram();
 if(W){PWARM.delete(k);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){gl.deleteProgram(p);return program(vs,fs,name)}}
 else{gl.attachShader(p,compile(gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs,name+'.vs'));
@@ -16731,62 +16742,81 @@ void main(){
   if((m==4||m==23)&&!red){ float l=dot(c,vec3(.3,.6,.1)); c=mix(c,mix(vec3(l),c,.62)*.74,smoothstep(.24,.36,l)); }
   if(vW.z>-195.){ float l=dot(c,vec3(.3,.6,.1)); if((m==20||m==1)&&!back&&xaCmfTile.w>0.)c=mix(c,xaCmfTile.rgb*l*2.4,xaCmfTile.w); else if((m==23||m==4)&&red&&xaCmfVerm.w>0.)c=mix(c,xaCmfVerm.rgb*l*3.2,xaCmfVerm.w); }
 
-  if(m==20||(m==1&&!back)){                                                                          // ---- glazed roof
-    vec2 q=vUV*vec2(.58,.68)+seed*vec2(17.,31.); float worn=smoothstep(.60,.82,n2*.55+n1*.45+edge*.25),cap=0.,moss=smoothstep(.50,.78,n1)*.55;
-    if(m==1){                                                                                        // far: rows and courses in the shader
-      vec2 g=vUV/vec2(.29,.34),i=floor(g),f=g-i; float x=(f.x-.5)*2.,ax=abs(x),fd=1.-smoothstep(.25,.75,px/.29); cap=smoothstep(.60,.50,ax); float sl=cap>.5?x*1.4/sqrt(max(1.-x*x*2.9,.14)):-(1.-ax)*sign(x)*.7,id=hash12(i+3.7);
-      N=xmBump(N,(T*sl-B*smoothstep(.86,1.,f.y)*.8)*fd); k=xmUVg(TILE_CLAY,g*vec2(.58,.68)+floor(id*8.)*.37,gX/.29*.58,gY/.34*.68,N,T,B,d); c*=.86+.28*id; ao*=mix(.80,1.-.50*smoothstep(.2,0.,abs(ax-.55))-.25*(1.-cap)-.3*smoothstep(.12,.0,f.y),fd); moss*=1.-cap*.6;
-    }else if(p1<1.5){ cap=1.-p1; k=xmUVg(TILE_CLAY,q,gX*.58,gY*.68,N,T,B,d); ao*=mix(1.,.55,smoothstep(.80,1.,vUV.y)); worn=max(worn,(1.-smoothstep(.0,.09,vUV.y))*.55*n2); moss*=mix(1.3,.35,cap); if(p1>.5)c*=.90; }
-    else{ float h=.6; if(p1<2.5)h=rel(C_disc,(vUV-.5)*1.02+.5,vec2(1.),vec2(.17),.006,N); else if(p1<3.5)h=rel(C_drip,vUV,vec2(1.),vec2(.16,.14),.006,N); else if(p1>4.5&&p1<5.5)h=rel(C_ridge,vec2(fract(vUV.x*.5+floor(seed*2.)*.5),vUV.y),vec2(.5,1.),vec2(.92,.27),.014,N);
-      k=xmTri(TILE_CLAY,vW,N,0.,d); if(p1<5.5&&p1!=4.){ c*=.62+.62*h; worn=max(worn*.7,smoothstep(.72,1.,h)*.35); } moss*=.5+.5*up; if(p1>5.5)c*=.75+.35*ao; }
-    vec3 clay=vec3(.40,.33,.265)*k.alb/XM_MEAN[TILE_CLAY].rgb; alb=xmTint(k,TILE_CLAY,c); alb=mix(alb,clay,worn*.62); float dust=smoothstep(.35,.9,n1*.6+n2*.4)*(.35+.65*up); alb=mix(alb,vec3(.33,.32,.285),dust*.30); alb=mix(alb,vec3(.17,.20,.10)*(.7+.6*k.h),moss*(1.-.6*k.h)*(.4+.6*up)); ro=mix(.50,1.05,max(worn,max(dust*.6,moss)));
-  }else if(m==1){ c=red?c*.9:vec3(.30,.20,.14); L=WOOD_PLANK; float r=smoothstep(.40,.5,abs(fract(vUV.x/.29)-.5)); c*=mix(.62,1.05,r); ao*=.75;                    // underside of the roof boards
-  }else if(m==21||m==2||m==14||(m==0&&!red)){                                                        // ---- stone, plaster
-    float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); bool wt=m==21&&c.r>.42&&dot(c,vec3(.333))>.40; float h=-1.,jn=0.;
-    if(m==14){ k=xmTri(PLASTER,vW,N,0.,d); alb=xmTint(k,PLASTER,c); }
-    else if(m==0&&sat>.14&&c.g<=c.r){ k=xmTri(WOOD_BEAM,vW,N,0.,d); alb=xmTint(k,WOOD_BEAM,c); }
-    else if(m==2&&!flat2){ vec2 sz=p1<.5?vec2(.92,.46):p1<1.5?vec2(1.35,.58):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(.92,.92):p1<4.5?vec2(.5,2.):p1<5.5?vec2(3.,1.6):p1<6.5?vec2(.30,.076):p1<7.5?vec2(1.34,3.):vec2(1.62,9.); vec2 uv=vUV; if(p1>7.5)uv.x+=fract(vC.r*317.)*1.62; k=xmBlocks(p1>5.5&&p1<6.5?ASHLAR:ASHLAR,uv,sz,p1>6.5?0.:.5,p1>5.5&&p1<6.5?.007:.009,N,T,B,d); jn=xmJ; alb=mix(xmTint(k,ASHLAR,c),k.alb*c/.57,.25)*(p1>2.5&&p1<3.5?.92+.16*xmId.y:1.); }
-    else{ if(p1>.5&&m==21){ vec2 f=vUV; h=1.; if(p1<1.5){ f=vec2(fract(vUV.x/1.25),vUV.y/.156+.08); if(vUV.y<.0||f.y>1.)h=.4; else h=rel(C_scroll,f,vec2(.8,6.4),vec2(1.25,.156),.012,N); } else if(p1<2.5||(p1>4.5&&p1<5.5)){ float hh=.31; f=vec2(fract(vUV.x/.9),p1<2.5?fract(clamp(1.-vUV.y/.10,.02,.98)):clamp(vUV.y/.12,.02,.98)); h=rel(p1<2.5?C_lotus:C_lotus2,f,vec2(1.1,6.),vec2(.9,.14),.016,N); } else if(p1<3.5){ f=vec2(fract(vUV.x/1.6),vUV.y/.40); h=f.y<1.&&f.y>0.?rel(C_panel,f,vec2(.625,2.5),vec2(1.6,.4),.018,N):.4; } else if(p1<4.5)h=rel(C_panel,f,vec2(1.),vec2(.9,.32),.014,N); else if(p1<6.5)h=rel(C_drum,f,vec2(1.),vec2(.67),.018,N); else h=rel(C_cloud,fract(vUV*vec2(3.2,4.5)),vec2(3.2,4.5),vec2(.31,.22),.010,N); }
-      if(wt){ k=xmTri(MARBLE,vW,N,0.,d); alb=xmTint(k,MARBLE,c); ro=1.35; } else { k=xmTri(ASHLAR,vW,N,0.,d); alb=xmTint(k,ASHLAR,c); } if(h>=0.){ alb*=.80+.25*h; k.ao*=.66+.34*smoothstep(.2,.7,h); } }
-    // weathering: rain streaks under edges, soil near the ground, lichen and moss where water stays
-    float low=(1.-smoothstep(.0,.55+.5*n1,hb))*(vM.w>.5?.35:1.), cav=1.-smoothstep(.35,.85,ao*k.ao); alb*=mix(1.,.72,drip*.6); alb=mix(alb,alb*vec3(.66,.61,.52),low*.6*(.6+.8*n2)*(1.-.5*up)); alb=mix(alb,alb*vec3(.66,.64,.58),cav*.55); if(!wt&&m!=14)alb=mix(alb,c,.38); alb*=1.+.14*edge*(1.-low);
-    float li=smoothstep(.66,.80,vnoise(wh*5.3)*.6+n1*.4)*(1.-smoothstep(12.,60.,d)*.5); alb=mix(alb,vec3(.50,.51,.41),li*.38); float mo=smoothstep(.52,.86,n1*.55+n2*.25+low*.22+cav*.25+jn*.35)*(p1>2.5&&p1<3.5&&m==2?.35:.8)*(m==14?.2:1.); alb=mix(alb,vec3(.19,.225,.10)*(.7+.6*n2),mo*(1.-.5*k.h)); ro=mix(ro,1.1,mo);
-  }else if(m==23||m==4||(m==0&&red)||(m==22&&p1<.5)||(m==22&&p1>6.5)){                                // ---- lacquer, timber, plain pigment
-    bool gr=vX.z>.5; vec2 uv=(gr?vUV.yx:vUV)+seed*vec2(3.1,7.7); vec3 tg=gr?B:T,bg=gr?T:B; float lac=(m==23&&p1>.5&&p1<1.5)?.35:m==22?.6:1.; bool pan=m==23&&p1>2.5;
-    if(m==22){ if(p1>7.5&&p1<8.5){ c=pow(orn(C_board,vec2(fract(vUV.x+.5),clamp(vUV.y/.9,0.,1.)),vec2(1.,1.1)),vec3(1.)); } else if(p1>8.5&&p1<9.5){ float t=fract(vUV.x*.55),b=step(.5,t); c=mix(c,vec3(.17,.33,.28),b); c=mix(c,vec3(.56,.53,.43),smoothstep(.035,.02,min(min(t,1.-t),abs(t-.5)))*.8); } else if(p1>9.5&&p1<10.5){ float h=rel(C_ridge,fract(vUV*vec2(1.1,2.2)),vec2(1.1,2.2),vec2(.9,.45),.012,N); c=mix(c*.75,vec3(.66,.50,.23),smoothstep(.62,.80,h)*.7); } else if(p1>11.5)c=orn(C_coffer,fract(vUV),vec2(1.)); else if(p1>10.5)c=orn(C_cap,vec2(fract(vUV.x),vUV.y),vec2(1.)); }
-    XMat w; if(flat2||m==0||(m==4))w=xmTri(WOOD_BEAM,vW,N,0.,d); else w=xmUVg(WOOD_BEAM,uv/XM_SIZE[WOOD_BEAM],(gr?gX.yx:gX)/XM_SIZE[WOOD_BEAM],(gr?gY.yx:gY)/XM_SIZE[WOOD_BEAM],N,tg,bg,d);
-    float h=1.; if(pan){ h=rel(p1>3.5?C_ruyi:C_ruyi,p1>3.5?vec2(vUV.y,vUV.x):vUV,vec2(1.),vec2(.45),.016,N); w.n=N; }
-    float low=1.-smoothstep(.02,.40+.25*n1,hb),fl=vnoise(uv*vec2(9.,2.6))*.55+vnoise(uv*vec2(31.,8.))*.45; bool col=m==23&&p1>1.5&&p1<2.5; if(col)fl=mix(fl,vnoise(vW.xz*7.+vW.y*vec2(1.7,2.3))*.6+n1*.4,.72); float worn=smoothstep(.60,.80,fl*.62+(1.-w.h)*.16+edge*.34+low*.24+.10*n1-.02); if(m==22)worn=smoothstep(.70,.86,fl*.62+(1.-w.h)*.2+edge*.25+.08*n1);
-    k=w; k.n=normalize(mix(N,w.n,mix(.95,.16,lac*(1.-worn)))); vec3 wood=xmTint(w,WOOD_BEAM,mix(vec3(.34,.25,.185),c,.20)),lq=c*(.88+.24*fl)*mix(1.,.80+.20*w.h/.7,1.-lac*.7); lq=mix(lq,lq*1.08+vec3(.030,.028,.024),smoothstep(.35,.8,n1)*.7);                   // sun-bleached, chalky
-    if(m==22)lq=mix(lq,vec3(dot(lq,vec3(.333))),.22); if(pan){ lq*=.72+.42*h; lq=mix(lq,vec3(.62,.46,.21),smoothstep(.66,.84,h)*.42); } alb=mix(lq,wood,worn*mix(1.,.8,lac)); if(col){ alb=mix(alb,vec3(dot(alb,vec3(.333))),.12)*mix(.90,.74,drip*.5); if(d<9.){ float cr=abs(vnoise(uv*vec2(14.,5.))-.5)+abs(vnoise(uv*vec2(46.,19.)+7.)-.5)*.6; alb*=1.-.38*smoothstep(.05,.015,cr)*(1.-d/9.); } }
-    alb=mix(alb,alb*vec3(.62,.58,.52)+vec3(.012),low*.55); k.rough=mix(mix(.86,m==22?.80:.46,lac),.88,worn); k.rough=mix(k.rough,.8,smoothstep(.45,.85,n2)*.45); k.ao=mix(1.,w.ao,mix(.6,.12,lac*(1.-worn)));
-  }else if(m==22){                                                                                    // ---- painted timber
-    vec3 q=c; if(p1<2.5){ float Lh=max(p2/5.,.5),e=min(4.,Lh*.36),u=vUV.x,s=min(u,Lh-u); if(s<e){ float f=s/e; q=orn(C_beam,vec2(f,vUV.y),vec2(1./e,1.)); }else{ float f=fract((s-e)/4.); q=orn(C_fang,vec2(f,vUV.y),vec2(.25,1.)); if(p1>1.5)q=mix(q,q.bgr*vec3(.5,1.05,.75),.6); } }
-    else if(p1<3.5)q=orn(C_raf,vUV,vec2(1.)); else if(p1<4.5)q=orn(C_fly,vUV,vec2(1.)); else if(p1<6.5){ float h=rel(C_gable,vec2(vUV.x,vUV.y*1.25),vec2(1.,1.25),vec2(5.,2.4),.05,N); q=mix(c*(.55+.6*h),vec3(.60,.45,.21),smoothstep(.62,.8,h)*.75); }
-    vec2 uv=vec2(vUV.y,vUV.x)*.45; k=xmUVg(WOOD_BEAM,uv+seed*3.,gX.yx*.45,gY.yx*.45,N,B,T,d); if(flat2)k=xmTri(WOOD_BEAM,vW,N,0.,d); float fl=vnoise(vUV*vec2(5.,17.))*.6+vnoise(vUV*vec2(23.,61.))*.4,worn=smoothstep(.64,.80,fl*.72+(1.-k.h)*.22+.12*n1); alb=mix(q*(.86+.2*k.h),xmTint(k,WOOD_BEAM,vec3(.33,.25,.19)),worn*.8); alb=mix(alb,vec3(dot(alb,vec3(.333))),.20); k.n=normalize(mix(N,k.n,.6)); k.rough=.84; k.ao=mix(1.,k.ao,.6);
-  }else if(m==24||m==3){                                                                              // ---- paper windows; far lattice in the shader
-    float bar=0.,pap=1.; bool opn=m==24&&p1>9.5; if(opn)p1-=10.; vec3 bc=vec3(.40,.115,.085);
-    if(m==24){ if(p1>.5){ float s=p2/1000.; vec2 g=vUV/s; float w=.018/s,a=px/s; vec2 t; if(p1>2.5){ g=vec2(g.x+g.y,g.x-g.y)/1.35; w/=.95; } t=abs(fract(g)-.5); float cv=w*(2.-w); vec2 b=smoothstep(vec2(.5-w*.5-a),vec2(.5-w*.5+a),t); bar=mix(max(b.x,b.y),cv,smoothstep(.35,.9,a)); bc=vC.rgb*.95; } else bc=c; c=vec3(.76,.70,.57); }
-    else{ float fu=fract(vUV.x),v=vUV.y,Hm=max(p2/20.,.5),lat0=p1<.5?.36:(p1<1.5?.44:(p1<2.5?0.:.36)); bc=c; if(p1>.5&&p1<1.5&&v<lat0){ c=vec3(.42,.41,.39); bar=0.; pap=0.; } else if(v<lat0){ bar=1.; bc*=.82+.18*step(abs(fu-.5),.32); } else { vec2 g=vec2(fu,(v-lat0)*Hm)/.115; float a=px/.115,w=.16; vec2 b=smoothstep(vec2(.5-w*.5-a),vec2(.5-w*.5+a),abs(fract(g)-.5)); bar=mix(max(b.x,b.y),.30,smoothstep(.35,.9,a)); bar=max(bar,max(step(fu,.07),step(.93,fu))); } c=pap>.5?vec3(.76,.70,.57):c; }
-    if(opn&&bar<max(ign,.04))discard;
-    k=xmTri(PAPER,vW,N,0.,d); alb=mix(xmTint(k,PAPER,c),bc,bar); float hs=hash12(floor(vW.xz*.23)+floor(vW.y*.21)*3.7),lit=smoothstep(.22,.40,hs); float mot=.78+.44*vnoise(vW.xz*1.3+vW.y*.9);
-    alb*=mix(1.,.80,smoothstep(.45,.9,n1)*.6); tr=alb*(1.-bar)*.35*pap; glow=vec3(1.,.60,.27)*xaLamp.x*(.18+.92*lit)*mot*(1.-bar)*pap*.80; if(back)glow*=1.1; k.rough=.86;
-  }else if(m==5){                                                                                     // ---- lit silk / oiled paper
-    float on=max(xaLamp.x,m==5&&vM.w<.5?p1/255.:0.),fl=.90+.10*sin(uTime*5.+hash12(floor(vW.xz*2.))*40.),f=max(dot(N,V),0.); k=xmTri(SILK,vW,N,0.,d); vec3 cs=c; alb=xmTint(k,SILK,cs*.92); alb*=1.-.35*smoothstep(.6,.95,n2); float rb=1.; if(vM.w>.5&&p1>8.5&&p1<9.5){ float w=abs(sin(vUV.x/.232*6.)); rb=mix(.80,smoothstep(.0,.30,w),1.-smoothstep(12.,45.,d)); alb*=.42+.58*rb; alb*=.80+.20*smoothstep(.0,.16,vUV.y)*smoothstep(.60,.44,vUV.y); } tr=cs*.55; glow=mix(cs,cs*vec3(1.05,.86,.62)+vec3(.10,.04,0.),f*f)*em*fl*(.04+1.55*on*(.35+.80*f*f))*(.45+.55*rb); k.rough=.62;
-  }else if(m==7){                                                                                     // ---- gilding / bronze
-    bool br=p1>.5; c*=mix(vec3(1.),vec3(.82,.95,.92),float(br)); if(br){ if(p1>1.5)ao*=.6+.4*(p1<2.5?rel(C_fret,vec2(fract(vUV.x*1.25),clamp(vUV.y*5.,0.,1.)),vec2(1.25,5.),vec2(.8,.2),.014,N):rel(C_cloud,fract(vUV*vec2(2.2,2.6)),vec2(2.2,2.6),vec2(.45,.38),.016,N)); k=xmTri(METAL_BRONZE,vW,N,0.,d); alb=mix(k.alb,xmTint(k,METAL_BRONZE,c*.8),.35)*.62; metal=xmMetal(METAL_BRONZE,k); float ve=smoothstep(.45,.8,n1*.6+drip*.35+(1.-ao)*.5); alb=mix(alb,vec3(.23,.40,.34),ve*.45); metal*=1.-ve*.6; ro=1.05; }
-    else{ k=xmTri(METAL_GOLD,vW,N,0.,d); alb=mix(k.alb,xmTint(k,METAL_GOLD,c),.6); float ta=smoothstep(.50,.85,n2*.5+n1*.3+(1.-ao)*.5); alb=mix(alb,vec3(.30,.17,.09),ta*.55); metal=xmMetal(METAL_GOLD,k)*(1.-ta*.7); ro=1.25+ta*.6; }
-  }else if(m==8){                                                                                     // ---- cloth
+  // Every material names what it wants, and the relief and the material are each read at ONE place below. The Windows shader compiler copies every call out in
+  // full: with a call in each branch this program took it minutes. Keep it that way: no xmTri / xmUVg / rel in the branches.
+  bool stone=m==21||m==2||m==14||(m==0&&!red),lacq=m==23||m==4||(m==0&&red)||(m==22&&(p1<.5||p1>6.5)),wt=m==21&&c.r>.42&&dot(c,vec3(.333))>.40;
+  float h=stone?-1.:m==20?.6:1.; { vec4 rc=vec4(0.); vec2 rf=vUV,rs=vec2(1.),rz=vec2(1.); float rd=0.;
+    if(m==20){ if(p1<1.5); else if(p1<2.5){ rc=C_disc; rf=(vUV-.5)*1.02+.5; rz=vec2(.17); rd=.006; } else if(p1<3.5){ rc=C_drip; rz=vec2(.16,.14); rd=.006; } else if(p1>4.5&&p1<5.5){ rc=C_ridge; rf=vec2(fract(vUV.x*.5+floor(seed*2.)*.5),vUV.y); rs=vec2(.5,1.); rz=vec2(.92,.27); rd=.014; } }
+    else if(m==21){ if(p1<.5); else if(p1<1.5){ rf=vec2(fract(vUV.x/1.25),vUV.y/.156+.08); if(vUV.y<.0||rf.y>1.)h=.4; else{ rc=C_scroll; rs=vec2(.8,6.4); rz=vec2(1.25,.156); rd=.012; } } else if(p1<2.5||(p1>4.5&&p1<5.5)){ rf=vec2(fract(vUV.x/.9),p1<2.5?fract(clamp(1.-vUV.y/.10,.02,.98)):clamp(vUV.y/.12,.02,.98)); rc=p1<2.5?C_lotus:C_lotus2; rs=vec2(1.1,6.); rz=vec2(.9,.14); rd=.016; }
+      else if(p1<3.5){ rf=vec2(fract(vUV.x/1.6),vUV.y/.40); if(rf.y<1.&&rf.y>0.){ rc=C_panel; rs=vec2(.625,2.5); rz=vec2(1.6,.4); rd=.018; } else h=.4; } else if(p1<4.5){ rc=C_panel; rz=vec2(.9,.32); rd=.014; } else if(p1<6.5){ rc=C_drum; rz=vec2(.67); rd=.018; } else{ rc=C_cloud; rs=vec2(3.2,4.5); rf=fract(vUV*rs); rz=vec2(.31,.22); rd=.010; } }
+    else if(m==22){ if(p1>9.5&&p1<10.5){ rc=C_ridge; rs=vec2(1.1,2.2); rf=fract(vUV*rs); rz=vec2(.9,.45); rd=.012; } else if(p1>=4.5&&p1<6.5){ rc=C_gable; rf=vec2(vUV.x,vUV.y*1.25); rs=vec2(1.,1.25); rz=vec2(5.,2.4); rd=.05; } }
+    else if(m==23&&p1>2.5){ rc=C_ruyi; if(p1>3.5)rf=vUV.yx; rz=vec2(.45); rd=.016; }
+    else if(m==7&&p1>1.5){ if(p1<2.5){ rc=C_fret; rf=vec2(fract(vUV.x*1.25),clamp(vUV.y*5.,0.,1.)); rs=vec2(1.25,5.); rz=vec2(.8,.2); rd=.014; } else{ rc=C_cloud; rs=vec2(2.2,2.6); rf=fract(vUV*rs); rz=vec2(.45,.38); rd=.016; } }
+    if(rd>0.)h=rel(rc,rf,rs,rz,rd,N); }
+  int kL=-1; bool kU=false; vec2 ku=vec2(0.),k1=ku,k2=ku; vec3 kT=T,kB=B; float cap=0.,gild=0.; vec4 rt=vec4(0.);
+  if(m==1&&!back){                                                                                   // far roofs: rows and courses in the shader
+    vec2 g=vUV/vec2(.29,.34),i=floor(g),f=g-i; float x=(f.x-.5)*2.,ax=abs(x),fd=1.-smoothstep(.25,.75,px/.29); cap=smoothstep(.60,.50,ax); float sl=cap>.5?x*1.4/sqrt(max(1.-x*x*2.9,.14)):-(1.-ax)*sign(x)*.7,id=hash12(i+3.7);
+    N=xmBump(N,(T*sl-B*smoothstep(.86,1.,f.y)*.8)*fd); rt=vec4(id,ax,f.y,fd); kL=TILE_CLAY; kU=true; ku=g*vec2(.58,.68)+floor(id*8.)*.37; k1=gX/.29*.58; k2=gY/.34*.68;
+  }else if(m==20){ kL=TILE_CLAY; if(p1<1.5){ kU=true; ku=vUV*vec2(.58,.68)+seed*vec2(17.,31.); k1=gX*.58; k2=gY*.68; }
+  }else if(m==1)kL=WOOD_PLANK;
+  else if(stone){ float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); kL=m==14?PLASTER:m==0&&sat>.14&&c.g<=c.r?WOOD_BEAM:m==2&&!flat2?-1:wt?MARBLE:ASHLAR; }
+  else if(lacq){ kL=WOOD_BEAM; kU=!(flat2||m==0||m==4); bool gr=vX.z>.5; float S=1./XM_SIZE[WOOD_BEAM]; ku=((gr?vUV.yx:vUV)+seed*vec2(3.1,7.7))*S; k1=(gr?gX.yx:gX)*S; k2=(gr?gY.yx:gY)*S; kT=gr?B:T; kB=gr?T:B; }
+  else if(m==22){ kL=WOOD_BEAM; kU=!flat2; ku=vUV.yx*.45+seed*3.; k1=gX.yx*.45; k2=gY.yx*.45; kT=B; kB=T; }
+  else if(m==24||m==3)kL=PAPER; else if(m==5)kL=SILK; else if(m==7)kL=p1>.5?METAL_BRONZE:METAL_GOLD;
+  else if(m==8){                                                                                     // cloth: the pattern and the wind come before the weave
     if(p2>9.5&&p2<249.){ float idx=p2-10.; vec2 uv=vec2(vUV.y,vUV.x),s=vec2(.25,1./12.); c=textureGrad(xaTex,vec2((mod(idx,4.)+uv.x)/4.,(floor(idx/4.)+1.-uv.y)/12.),gX.yx*s,gY.yx*s).rgb; c*=c; }
     else if(p2<2.5){ float bd=max(max(step(vUV.x,.09),step(.91,vUV.x)),max(step(vUV.y,.03),step(.955,vUV.y))); vec3 g=vec3(.60,.44,.19); c=mix(c,vec3(dot(c,vec3(.333))),.25)*.82; vec3 bo=c; c=mix(c,g,bd); vec2 e=vec2(vUV.x-.5,(vUV.y-.3)*3.8); float r=length(e),a=atan(e.y,e.x),aa=px*1.5; float ring=smoothstep(.37,.37-aa-.01,r)*smoothstep(.31,.31+aa+.01,r)+smoothstep(.30,.44,.5+.5*cos(a*8.)-abs(r-.17)*4.6)+smoothstep(.06,.05,r); float st=step(abs(vUV.x-.5),.030)*step(.52,vUV.y)*step(vUV.y,.88)*step(.25,fract(vUV.y*14.)); c=mix(c,g*1.1,clamp(max(ring,st),0.,1.)*(1.-bd)*.85); if(vUV.y>.97&&fract(vUV.x*5.)>.5)discard; c*=1.-.18*smoothstep(.6,1.,vUV.y); float th=clamp(max(max(ring,st),bd),0.,1.),fw=1.-smoothstep(.0012,.004,length(dx)+length(dy)); N=xmBump(N,T*sin((vUV.x*.9+vUV.y*3.4)*1100.)*.22*th*fw); }      // satin stitch
     if(p2<249.){                                                                                       // the wind of the vertex shader bends the light as well; soft pleats fall from the rod
       float ph=uTime*1.7+vW.x*.6+vW.z*.6+vW.y*1.1,sw=(cos(ph)*.16+cos(ph*2.3+1.)*.138)*p1/255.; vec3 g=vec3(.6,1.1,.6)*sw; N=normalize(N-(g-N*dot(g,N)));
       float pf=vUV.x*17.+sin(vUV.y*4.1+vC.g*40.)*1.1+sin(uTime*.9+vUV.y*3.)*.35*vUV.y,am=.16+.20*vUV.y; N=xmBump(N,T*(cos(pf)+.45*cos(pf*2.3+1.7))*am); ao*=.90+.10*sin(pf);
       vec2 tw=vUV*vec2(.95,3.4)*620.; float wf=1.-smoothstep(.0012,.0035,length(dx)+length(dy)); c*=1.+.16*wf*sin(tw.x)*sin(tw.y); c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.16); }
-    k=xmTri(CLOTH,vW,N,0.,d); alb=xmTint(k,CLOTH,c); tr=alb*.38; k.rough=.9; ao=max(ao,.72);
+    kL=CLOTH;
+  }else if(m==25){ vec4 q=vec4(mod(p1,4.)*.25,.5+floor(p1/4.)*uXsP.y,uXsP); c=orn(q,vUV,vec2(1.)); vec3 r=orn(q,vUV+vec2(.004,.008),vec2(1.)); float g2=smoothstep(.22,.42,r.r); gild=smoothstep(.22,.42,c.r); N=xmBump(N,(T+B)*(g2-gild)*-.7); kL=LACQUER; }
+  if(kL>=0){ if(kU)k=xmUVg(kL,ku,k1,k2,N,kT,kB,d); else k=xmTriG(kL,vW,dx,dy,N,0.,d); }
+
+  if(m==20||(m==1&&!back)){                                                                          // ---- glazed roof
+    float worn=smoothstep(.60,.82,n2*.55+n1*.45+edge*.25),moss=smoothstep(.50,.78,n1)*.55;
+    if(m==1){ c*=.86+.28*rt.x; ao*=mix(.80,1.-.50*smoothstep(.2,0.,abs(rt.y-.55))-.25*(1.-cap)-.3*smoothstep(.12,.0,rt.z),rt.w); moss*=1.-cap*.6;
+    }else if(p1<1.5){ cap=1.-p1; ao*=mix(1.,.55,smoothstep(.80,1.,vUV.y)); worn=max(worn,(1.-smoothstep(.0,.09,vUV.y))*.55*n2); moss*=mix(1.3,.35,cap); if(p1>.5)c*=.90; }
+    else{ if(p1<5.5&&p1!=4.){ c*=.62+.62*h; worn=max(worn*.7,smoothstep(.72,1.,h)*.35); } moss*=.5+.5*up; if(p1>5.5)c*=.75+.35*ao; }
+    vec3 clay=vec3(.40,.33,.265)*k.alb/XM_MEAN[TILE_CLAY].rgb; alb=xmTint(k,TILE_CLAY,c); alb=mix(alb,clay,worn*.62); float dust=smoothstep(.35,.9,n1*.6+n2*.4)*(.35+.65*up); alb=mix(alb,vec3(.33,.32,.285),dust*.30); alb=mix(alb,vec3(.17,.20,.10)*(.7+.6*k.h),moss*(1.-.6*k.h)*(.4+.6*up)); ro=mix(.50,1.05,max(worn,max(dust*.6,moss)));
+  }else if(m==1){ c=red?c*.9:vec3(.30,.20,.14); L=WOOD_PLANK; float r=smoothstep(.40,.5,abs(fract(vUV.x/.29)-.5)); c*=mix(.62,1.05,r); ao*=.75;                    // underside of the roof boards
+  }else if(stone){                                                        // ---- stone, plaster
+    float jn=0.;
+    if(m==2&&!flat2){ vec2 sz=p1<.5?vec2(.92,.46):p1<1.5?vec2(1.35,.58):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(.92,.92):p1<4.5?vec2(.5,2.):p1<5.5?vec2(3.,1.6):p1<6.5?vec2(.30,.076):p1<7.5?vec2(1.34,3.):vec2(1.62,9.); vec2 uv=vUV; if(p1>7.5)uv.x+=fract(vC.r*317.)*1.62; k=xmBlocks(p1>5.5&&p1<6.5?ASHLAR:ASHLAR,uv,sz,p1>6.5?0.:.5,p1>5.5&&p1<6.5?.007:.009,N,T,B,d); jn=xmJ; alb=mix(xmTint(k,ASHLAR,c),k.alb*c/.57,.25)*(p1>2.5&&p1<3.5?.92+.16*xmId.y:1.); }
+    else{ alb=xmTint(k,kL,c); if(wt)ro=1.35; if(h>=0.){ alb*=.80+.25*h; k.ao*=.66+.34*smoothstep(.2,.7,h); } }
+    // weathering: rain streaks under edges, soil near the ground, lichen and moss where water stays
+    float low=(1.-smoothstep(.0,.55+.5*n1,hb))*(vM.w>.5?.35:1.), cav=1.-smoothstep(.35,.85,ao*k.ao); alb*=mix(1.,.72,drip*.6); alb=mix(alb,alb*vec3(.66,.61,.52),low*.6*(.6+.8*n2)*(1.-.5*up)); alb=mix(alb,alb*vec3(.66,.64,.58),cav*.55); if(!wt&&m!=14)alb=mix(alb,c,.38); alb*=1.+.14*edge*(1.-low);
+    float li=smoothstep(.66,.80,vnoise(wh*5.3)*.6+n1*.4)*(1.-smoothstep(12.,60.,d)*.5); alb=mix(alb,vec3(.50,.51,.41),li*.38); float mo=smoothstep(.52,.86,n1*.55+n2*.25+low*.22+cav*.25+jn*.35)*(p1>2.5&&p1<3.5&&m==2?.35:.8)*(m==14?.2:1.); alb=mix(alb,vec3(.19,.225,.10)*(.7+.6*n2),mo*(1.-.5*k.h)); ro=mix(ro,1.1,mo);
+  }else if(lacq){                                // ---- lacquer, timber, plain pigment
+    bool gr=vX.z>.5; vec2 uv=(gr?vUV.yx:vUV)+seed*vec2(3.1,7.7); float lac=(m==23&&p1>.5&&p1<1.5)?.35:m==22?.6:1.; bool pan=m==23&&p1>2.5;
+    if(m==22){ if(p1>7.5&&p1<8.5){ c=pow(orn(C_board,vec2(fract(vUV.x+.5),clamp(vUV.y/.9,0.,1.)),vec2(1.,1.1)),vec3(1.)); } else if(p1>8.5&&p1<9.5){ float t=fract(vUV.x*.55),b=step(.5,t); c=mix(c,vec3(.17,.33,.28),b); c=mix(c,vec3(.56,.53,.43),smoothstep(.035,.02,min(min(t,1.-t),abs(t-.5)))*.8); } else if(p1>9.5&&p1<10.5){ c=mix(c*.75,vec3(.66,.50,.23),smoothstep(.62,.80,h)*.7); } else if(p1>11.5)c=orn(C_coffer,fract(vUV),vec2(1.)); else if(p1>10.5)c=orn(C_cap,vec2(fract(vUV.x),vUV.y),vec2(1.)); }
+    XMat w=k; if(pan)w.n=N;
+    float low=1.-smoothstep(.02,.40+.25*n1,hb),fl=vnoise(uv*vec2(9.,2.6))*.55+vnoise(uv*vec2(31.,8.))*.45; bool col=m==23&&p1>1.5&&p1<2.5; if(col)fl=mix(fl,vnoise(vW.xz*7.+vW.y*vec2(1.7,2.3))*.6+n1*.4,.72); float worn=smoothstep(.60,.80,fl*.62+(1.-w.h)*.16+edge*.34+low*.24+.10*n1-.02); if(m==22)worn=smoothstep(.70,.86,fl*.62+(1.-w.h)*.2+edge*.25+.08*n1);
+    k=w; k.n=normalize(mix(N,w.n,mix(.95,.16,lac*(1.-worn)))); vec3 wood=xmTint(w,WOOD_BEAM,mix(vec3(.34,.25,.185),c,.20)),lq=c*(.88+.24*fl)*mix(1.,.80+.20*w.h/.7,1.-lac*.7); lq=mix(lq,lq*1.08+vec3(.030,.028,.024),smoothstep(.35,.8,n1)*.7);                   // sun-bleached, chalky
+    if(m==22)lq=mix(lq,vec3(dot(lq,vec3(.333))),.22); if(pan){ lq*=.72+.42*h; lq=mix(lq,vec3(.62,.46,.21),smoothstep(.66,.84,h)*.42); } alb=mix(lq,wood,worn*mix(1.,.8,lac)); if(col){ alb=mix(alb,vec3(dot(alb,vec3(.333))),.12)*mix(.90,.74,drip*.5); if(d<9.){ float cr=abs(vnoise(uv*vec2(14.,5.))-.5)+abs(vnoise(uv*vec2(46.,19.)+7.)-.5)*.6; alb*=1.-.38*smoothstep(.05,.015,cr)*(1.-d/9.); } }
+    alb=mix(alb,alb*vec3(.62,.58,.52)+vec3(.012),low*.55); k.rough=mix(mix(.86,m==22?.80:.46,lac),.88,worn); k.rough=mix(k.rough,.8,smoothstep(.45,.85,n2)*.45); k.ao=mix(1.,w.ao,mix(.6,.12,lac*(1.-worn)));
+  }else if(m==22){                                                                                    // ---- painted timber
+    vec3 q=c; if(p1<2.5){ float Lh=max(p2/5.,.5),e=min(4.,Lh*.36),u=vUV.x,s=min(u,Lh-u); if(s<e){ float f=s/e; q=orn(C_beam,vec2(f,vUV.y),vec2(1./e,1.)); }else{ float f=fract((s-e)/4.); q=orn(C_fang,vec2(f,vUV.y),vec2(.25,1.)); if(p1>1.5)q=mix(q,q.bgr*vec3(.5,1.05,.75),.6); } }
+    else if(p1<3.5)q=orn(C_raf,vUV,vec2(1.)); else if(p1<4.5)q=orn(C_fly,vUV,vec2(1.)); else if(p1<6.5){ q=mix(c*(.55+.6*h),vec3(.60,.45,.21),smoothstep(.62,.8,h)*.75); }
+    float fl=vnoise(vUV*vec2(5.,17.))*.6+vnoise(vUV*vec2(23.,61.))*.4,worn=smoothstep(.64,.80,fl*.72+(1.-k.h)*.22+.12*n1); alb=mix(q*(.86+.2*k.h),xmTint(k,WOOD_BEAM,vec3(.33,.25,.19)),worn*.8); alb=mix(alb,vec3(dot(alb,vec3(.333))),.20); k.n=normalize(mix(N,k.n,.6)); k.rough=.84; k.ao=mix(1.,k.ao,.6);
+  }else if(m==24||m==3){                                                                              // ---- paper windows; far lattice in the shader
+    float bar=0.,pap=1.; bool opn=m==24&&p1>9.5; if(opn)p1-=10.; vec3 bc=vec3(.40,.115,.085);
+    if(m==24){ if(p1>.5){ float s=p2/1000.; vec2 g=vUV/s; float w=.018/s,a=px/s; vec2 t; if(p1>2.5){ g=vec2(g.x+g.y,g.x-g.y)/1.35; w/=.95; } t=abs(fract(g)-.5); float cv=w*(2.-w); vec2 b=smoothstep(vec2(.5-w*.5-a),vec2(.5-w*.5+a),t); bar=mix(max(b.x,b.y),cv,smoothstep(.35,.9,a)); bc=vC.rgb*.95; } else bc=c; c=vec3(.76,.70,.57); }
+    else{ float fu=fract(vUV.x),v=vUV.y,Hm=max(p2/20.,.5),lat0=p1<.5?.36:(p1<1.5?.44:(p1<2.5?0.:.36)); bc=c; if(p1>.5&&p1<1.5&&v<lat0){ c=vec3(.42,.41,.39); bar=0.; pap=0.; } else if(v<lat0){ bar=1.; bc*=.82+.18*step(abs(fu-.5),.32); } else { vec2 g=vec2(fu,(v-lat0)*Hm)/.115; float a=px/.115,w=.16; vec2 b=smoothstep(vec2(.5-w*.5-a),vec2(.5-w*.5+a),abs(fract(g)-.5)); bar=mix(max(b.x,b.y),.30,smoothstep(.35,.9,a)); bar=max(bar,max(step(fu,.07),step(.93,fu))); } c=pap>.5?vec3(.76,.70,.57):c; }
+    if(opn&&bar<max(ign,.04))discard;
+    alb=mix(xmTint(k,PAPER,c),bc,bar); float hs=hash12(floor(vW.xz*.23)+floor(vW.y*.21)*3.7),lit=smoothstep(.22,.40,hs); float mot=.78+.44*vnoise(vW.xz*1.3+vW.y*.9);
+    alb*=mix(1.,.80,smoothstep(.45,.9,n1)*.6); tr=alb*(1.-bar)*.35*pap; glow=vec3(1.,.60,.27)*xaLamp.x*(.18+.92*lit)*mot*(1.-bar)*pap*.80; if(back)glow*=1.1; k.rough=.86;
+  }else if(m==5){                                                                                     // ---- lit silk / oiled paper
+    float on=max(xaLamp.x,m==5&&vM.w<.5?p1/255.:0.),fl=.90+.10*sin(uTime*5.+hash12(floor(vW.xz*2.))*40.),f=max(dot(N,V),0.); vec3 cs=c; alb=xmTint(k,SILK,cs*.92); alb*=1.-.35*smoothstep(.6,.95,n2); float rb=1.; if(vM.w>.5&&p1>8.5&&p1<9.5){ float w=abs(sin(vUV.x/.232*6.)); rb=mix(.80,smoothstep(.0,.30,w),1.-smoothstep(12.,45.,d)); alb*=.42+.58*rb; alb*=.80+.20*smoothstep(.0,.16,vUV.y)*smoothstep(.60,.44,vUV.y); } tr=cs*.55; glow=mix(cs,cs*vec3(1.05,.86,.62)+vec3(.10,.04,0.),f*f)*em*fl*(.04+1.55*on*(.35+.80*f*f))*(.45+.55*rb); k.rough=.62;
+  }else if(m==7){                                                                                     // ---- gilding / bronze
+    bool br=p1>.5; c*=mix(vec3(1.),vec3(.82,.95,.92),float(br)); if(br){ if(p1>1.5)ao*=.6+.4*h; alb=mix(k.alb,xmTint(k,METAL_BRONZE,c*.8),.35)*.62; metal=xmMetal(METAL_BRONZE,k); float ve=smoothstep(.45,.8,n1*.6+drip*.35+(1.-ao)*.5); alb=mix(alb,vec3(.23,.40,.34),ve*.45); metal*=1.-ve*.6; ro=1.05; }
+    else{ alb=mix(k.alb,xmTint(k,METAL_GOLD,c),.6); float ta=smoothstep(.50,.85,n2*.5+n1*.3+(1.-ao)*.5); alb=mix(alb,vec3(.30,.17,.09),ta*.55); metal=xmMetal(METAL_GOLD,k)*(1.-ta*.7); ro=1.25+ta*.6; }
+  }else if(m==8){                                                                                     // ---- cloth
+    alb=xmTint(k,CLOTH,c); tr=alb*.38; k.rough=.9; ao=max(ao,.72);
   }else if(m==9||m==25){                                                                              // ---- name boards
     if(m==9){ float idx=p1; vec2 uv=p2>.5?vec2(1.-vUV.y,vUV.x):vUV; c=textureLod(xaTex,vec2((mod(idx,4.)+uv.x)/4.,(floor(idx/4.)+1.-uv.y)/12.),1.5).rgb; c*=c; alb=c; }
-    else{ vec4 q=vec4(mod(p1,4.)*.25,.5+floor(p1/4.)*uXsP.y,uXsP); c=orn(q,vUV,vec2(1.)); vec3 r=orn(q,vUV+vec2(.004,.008),vec2(1.)); float g=smoothstep(.22,.42,c.r),g2=smoothstep(.22,.42,r.r); N=xmBump(N,(T+B)*(g2-g)*-.7); k=xmTri(LACQUER,vW,N,0.,d); alb=mix(c*(.8+.4*n2),c*(.85+.3*n1),g); metal=g*.75*(1.-.5*smoothstep(.5,.8,n2)); k.rough=mix(.42,.40,g); }
+    else{ float g=gild; alb=mix(c*(.8+.4*n2),c*(.85+.3*n1),g); metal=g*.75*(1.-.5*smoothstep(.5,.8,n2)); k.rough=mix(.42,.40,g); }
     glow=c*vec3(1.,.8,.5)*.16*xaLamp.x;
   }else if(m==12||m==6){                                                                              // ---- far beams and bracket bands
     if(m==12){ float f=fract(vUV.x/4.),s=min(f,1.-f)*2.; c=s<.7?orn(C_beam,vec2(s/.7,clamp(vUV.y,0.,1.)),vec2(.7,1.)):orn(C_fang,vec2(s*.6,clamp(vUV.y,0.,1.)),vec2(.3,1.)); }
@@ -16794,7 +16824,7 @@ void main(){
   }else if(m==11){ float f=fract(vUV.x/.29),r=length(vec2((f-.5)*.29,(vUV.y-.5)*.2))/.075; float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,.6)*.8; alb=c*mix(.45,1.05,smoothstep(1.1,.9,r))*(1.+.25*smoothstep(.8,.6,r)*smoothstep(.4,.55,r)); k.rough=.55;
   }else if(m==13){ float t=clamp(vUV.y/(p1>.5&&p1<200.?p1/128.:1.2),0.,1.),fn=vnoise(vec2((vW.x+vW.z)*3.2,vW.y*2.4-uTime*3.6))*.7+vnoise(vec2((vW.x-vW.z)*7.,vW.y*5.-uTime*6.))*.3; if(fn<t*1.25-.22)discard; vec3 f=mix(vec3(1.,.84,.40),vec3(1.,.30,.06),clamp(t*1.2+(.5-fn)*.5,0.,1.)); o=vec4(fog(f*(1.6-.8*t)*(.85+.15*sin(uTime*11.+vW.x*5.))*xaLamp.y,vW),1.); return; }
 
-  if(L>=0){ k=xmTri(L,vW,N,0.,d); alb=xmTint(k,L,c); }
+  if(L>=0)alb=xmTint(k,L,c);
   float sh=treeSh(vW,Ng); ao=clamp(ao*k.ao,0.,1.); vec3 nn=m==22||m==23||m==4?k.n:(m==21||m==20||m==1||m==2||m==14||m==0||m==7||m==24||m==8)?k.n:N;
   vec3 col=xmCore(alb,nn,V,vW,clamp(k.rough*ro,.06,1.),metal,ao,sh,tr);
   { vec3 a=alb*alb; float dn=clamp(.62-.5*nn.y,0.,1.); vec3 bo=uSunC*uSunC*max(uL.y,.0)*vec3(.115,.102,.080)*dn*(1.-.75*max(dot(Ng,uL),0.)*sh)*(.35+.65*ao);                    // sunlit paving lights the timber under the eaves
@@ -16842,7 +16872,8 @@ for (const j of ord) { const k = bl[j], b = k.b; c.fb.push({ x: (b[0] + b[3]) / 
 }
 FB.IX = out; FB.ni = w; D.stats.lodMs = Math.round(performance.now() - t0);
 }
-(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, FS()]]);
+(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, FS(), true]]);
+let ready = null;
 D.pack = function () {
 const FB = K.fb; if (!FB.AB) return; levels(FB); let total = 0; const S = D.stats, one = 1 / D.cfg.cell; for (const g of D.groups) for (const n in g.inst) total += g.inst[n].length / 13;
 const f = new Float32Array(total * 13), u = new Uint32Array(f.buffer); let w = 0;
@@ -16866,7 +16897,7 @@ const vb = buf(H.v); vaoF = gl.createVertexArray(); gl.bindVertexArray(vaoF); gl
 gl.bindVertexArray(null); instB = buf(H.inst); vaoI = gl.createVertexArray(); gl.bindVertexArray(vaoI); gl.bindBuffer(gl.ARRAY_BUFFER, vb); meshAttr(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bindBuffer(gl.ARRAY_BUFFER, instB); instPtr(0); for (const l of [5, 6, 7, 8]) gl.vertexAttribDivisor(l, 1); gl.bindVertexArray(null); H = null;
 }
 function instPtr(i) { const o = i * STR; loc(5, 4, gl.FLOAT, false, STR, o); loc(6, 4, gl.FLOAT, false, STR, o + 16); loc(7, 4, gl.FLOAT, false, STR, o + 32); loc(8, 4, gl.UNSIGNED_BYTE, true, STR, o + 48); }
-D.on = tier => { if (tier < 1 || failed || D.cfg.off || !D.gl) return false; if (!prog) { if (!H || !window.XM_GLSL) return false; try { upload(); } catch (e) { failed = true; XX.logErr('arch:sect', e); return false; } } return true; };
+D.on = tier => { if (tier < 1 || failed || D.cfg.off || !D.gl) return false; if (!prog) { if (!H || !window.XM_GLSL || !(ready || (ready = progLate(VS, FS())))()) return false; try { upload(); } catch (e) { failed = true; XX.logErr('arch:sect', e); return false; } } return true; };
 let FPX = 700, TIER = 2; const PLN = new Float64Array(24);
 const nearOf = tier => Math.min(D.cfg.near, Math.max(FPX * .10, 55)) * (tier > 1 ? 1 : .55);
 const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z), dist = (c, cam) => Math.max(len3(c.x - cam[0], c.y - cam[1], c.z - cam[2]) - c.r, 0);
@@ -17577,6 +17608,10 @@ void main(){
   p.y+=sin(ph*1.3)*.03+sin(ph*.71+1.)*.015+(sin(ph*1.1)*p.x+cos(ph*.9)*p.z)*.022;p=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s)+tkM.xyz;n=vec3(n.x*c+n.z*s,n.y,n.z*c-n.x*s);}
  vW=p;vN=n;vAO=aNor.w;vUV=uv;vC=aCol;vM=m;vE=aExt*.001;gl_Position=uVP*vec4(p,1.);}`;
 const FS = lite => `${lite ? '#define LITE 1\n' : ''}${lite ? window.XM_GLSL.replace('uniform float uXmQ;', 'const float uXmQ=0.;') : window.XM_GLSL}
+#ifdef LITE
+#define xmTriG(L,p,gx,gy,N,t,d) xmFlat(L,N,(p).xz+(p).y*vec2(.73,.41))
+#define xmUVg(L,uv,g1,g2,N,T,B,d) xmFlat(L,N,(uv)*XM_SIZE[L])
+#endif
 in vec3 vW;in vec3 vN;in vec2 vUV;in vec4 vC;in float vAO;flat in vec4 vM;flat in vec2 vE;out vec4 o;
 uniform vec4 tkL;uniform vec4 tkP;uniform vec4 tkCT;uniform vec4 tkCV;uniform highp sampler2D tkTex;
 float gAA,gPx;vec2 gA,gB2;float gT;
@@ -17620,20 +17655,47 @@ void main(){
   N=normalize(N+(T*s.x*q.x+B*s.y*q.y)*f*.85);edge=max(q.x,q.y)*f;}
  vec2 w2=vec2(vW.x+vW.z*.37,vW.y);float n1=vnoise(vW.xz*.45+vW.y*.3),n2=vnoise(vW.xz*1.9+vW.y*1.3+5.);
 
- if(m==1){                                                                                        // ---- small grey tiles: pan and cover columns, lapped courses
-  if(back){k=xmTri(WOOD_PLANK,vW,N,0.,d);c=xmTint(k,WOOD_PLANK,vec3(.26,.19,.14));N=k.n;ro=.8;ao*=.6*k.ao;}
-  else{vec2 g=vec2(vUV.x/.24,vUV.y/.115),f;float col=floor(g.x);f.x=g.x-col;float x=(f.x-.5)*2.,ax=abs(x),cap=smoothstep(.62,.56,ax);g.y+=cap>.5?.5:0.;g.y+=(hash12(vec2(col,3.))-.5)*.22;float row=floor(g.y);f.y=g.y-row;
+ // Every material first names what it wants; the read itself stands at ONE place below. The Windows shader compiler copies every call out in full: with a call in
+ // each branch (23 of them) this program took it minutes, and the game hung on the loading screen. Keep it that way: no xmTri / xmUVg in the branches.
+ int kL=-1,kL2=-1;vec3 kp=vW;float kt=0.,cap=0.;bool kU=false;vec4 kq=vec4(0.),rt=vec4(0.);vec2 sz=vec2(1.);
+ if(m==1){if(back)kL=WOOD_PLANK;else{                                                              // small grey tiles: pan and cover columns, lapped courses
+   vec2 g=vec2(vUV.x/.24,vUV.y/.115),f;float col=floor(g.x);f.x=g.x-col;float x=(f.x-.5)*2.,ax=abs(x);cap=smoothstep(.62,.56,ax);g.y+=cap>.5?.5:0.;g.y+=(hash12(vec2(col,3.))-.5)*.22;float row=floor(g.y);f.y=g.y-row;
    float fd=1.-smoothstep(.02,.06,px),fy=1.-smoothstep(.012,.035,px);vec2 id=vec2(hash12(vec2(col,row)+cap*17.),hash12(vec2(row,col)*1.7+3.));
-   vec3 gN=N;if(p1<.5){float sl=cap>.5?x*1.45:-(1.-ax)*sign(x)*1.3;N=xmBump(N,T*sl*fd);ao*=mix(.72,cap>.5?1.:.42+.35*smoothstep(1.,.6,ax),fd);}
+   if(p1<.5){float sl=cap>.5?x*1.45:-(1.-ax)*sign(x)*1.3;N=xmBump(N,T*sl*fd);ao*=mix(.72,cap>.5?1.:.42+.35*smoothstep(1.,.6,ax),fd);}
    N=xmBump(N,(B*(-.16+.9*smoothstep(.90,1.,f.y))+T*(id.x-.5)*.16)*fy);
-   k=xmTri(TILE_CLAY,vW+vec3(id*3.,0.),N,0.,d);float tv=mix(.95,.74+.5*id.x,.4+.6*fy);c=xmTint(k,TILE_CLAY,c)*tv*mix(vec3(1.),vec3(.92,.98,1.10),step(.86,id.y)*fy);N=k.n;ro=mix(.62,.9,k.rough);
-   ao*=k.ao*mix(1.,mix(.40,1.,smoothstep(.0,.30,f.y)),fy);
+   rt=vec4(id,fy,f.y);kL=TILE_CLAY;kp+=vec3(id*3.,0.);}
+ }else if(m==2){sz=p2>.5&&p2<1.5?vec2(.86,.40):p1<.5?vec2(.9,.45):p1<1.5?vec2(1.4,.6):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(1.25):p1<4.5?vec2(.5,2.):vec2(3.,1.6);
+  if(!okT||(vE.x>0.&&(vE.x<sz.x*1.45||vE.y<=0.)&&vE.y<sz.y*1.45)){kL=ASHLAR;kp+=sd*7.;}
+ }else if(m==21){kL=FLAGSTONE;kp+=sd*9.;}else if(m==3){kL=WOOD_BEAM;kp+=sd*3.;}
+ else if(m==4||m==16){kL=p1>1.5&&p1<2.5?LACQUER:p1>.5?WOOD_PLANK:WOOD_BEAM;kU=okT;kq=vec4(1./XM_SIZE[kL],sd*7.3,floor(sd*13.)*.37,p2>.5?1.:0.);}
+ else if(m==7)kL=p1>.5?METAL_BRONZE:METAL_GOLD;else if(m==25)kL=IRON;
+ else if(m==8){                                                                                   // cloth, dyed or painted; the wind bends its light before the weave is read
+  vec2 uv=vUV*vec2(mu,mv);if(!okT)uv=w2;float at=1.;
+  if(p2>9.5){float ix=p2-10.;vec2 q=vec2(vUV.y,back?vUV.x:1.-vUV.x),t=vec2((mod(ix,4.)+q.x)/4.,(floor(ix/4.)+1.-q.y)/12.);c=texture(tkTex,t).rgb;}
+  else if(p2<2.5){float bd=max(max(step(vUV.x,.09),step(.91,vUV.x)),max(step(vUV.y,.03),step(.955,vUV.y)));vec2 e=vec2(vUV.x-.5,(vUV.y-.3)*3.8);float r=length(e),rg=smoothstep(.36,.33,r)*smoothstep(.24,.27,r)+smoothstep(.13,.10,r);c=mix(c,vec3(.80,.62,.28),max(bd,rg));}
+  else if(c.b>c.r*1.3){float cx=floor(uv.x*9.);vec2 q=fract(vec2(uv.x*9.,uv.y*9.+.5*mod(cx,2.)))-.5;float fw=smoothstep(.02,.05,px);c=mix(c,vec3(.74,.76,.74),mix(smoothstep(.22,.17,length(q)),.12,fw)*.85);}
+  c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.20)*.92;
+  if(okT){float ph=uTime*1.7+vW.x*.6+vW.z*.6+vW.y*1.1,sw=(cos(ph)*.13+cos(ph*2.3+1.)*.115)*p1/255.;vec3 g=vec3(.6,1.1,.6)*sw;N=normalize(N-(g-N*dot(g,N)));                                  // the wind bends the light too; pleats; weave
+   float pf=uv.x*15.+sin(uv.y*1.3+sd*30.)*1.1,am=.10+.12*p1/255.;N=xmBump(N,T*(cos(pf)+.45*cos(pf*2.3+1.7))*am);ao*=.92+.08*sin(pf);float wf=1.-smoothstep(.0012,.0035,px);c*=1.+.16*wf*sin(uv.x*620.)*sin(uv.y*620.);}
+  kL=CLOTH;
+ }else if(m==14)kL=PLASTER;else if(m==17){kL=TILE_CLAY;kp+=sd;}else if(m==18){kL=BRICK_GREY;kt=2.;kU=okT;kq=vec4(2.,vec2(floor(sd*5.)*.5),0.);}
+ else if(m==19){kL=ROCK_KARST;kp+=sd*5.;kt=.45;kL2=ROCK_MOSS;}else if(m==20){if(p1>.5&&p1<1.5){kL=THATCH;kU=okT;kq=vec4(1./XM_SIZE[THATCH],sd,sd,0.);}}
+ else if(m==23)kL=TILE_CLAY;else if(m==24)kL=PAPER;else if(m==26){kL=BAMBOO;kU=okT;kq=vec4(1./XM_SIZE[BAMBOO],0.,sd,0.);}else if(m==27){kL=BARK_BROAD;kU=okT;kq=vec4(1./XM_SIZE[BARK_BROAD],0.,0.,0.);}
+ else if(m==29){float r=length(vUV),R=5.75,w=r<R?R/7.:r<7.05?1.30:r<7.80?.75:.40,rb=r<R?0.:r<7.05?R:r<7.80?7.05:7.80,ri=floor((r-rb)/w),rm=rb+(ri+.5)*w,nn=max(6.,floor(6.2832*rm/(r<R?1.05:1.35)+.5)),ai=mod(floor((atan(vUV.x,vUV.y)/6.2832+.5)*nn+.5*mod(ri,2.)),nn);
+  kp+=vec3(hash12(vec2(ai,ri+rb*3.))*5.,0.,hash12(vec2(ri*7.+rb,ai+3.))*7.);kL=r>R?FLAGSTONE:MARBLE;kL2=METAL_BRONZE;}
+ else if(m==28)kL=SOIL;else if(m!=5&&m!=9&&m!=11&&m!=13&&m!=15&&m!=22){kL=PLASTER;kp+=sd;kt=1.4;}
+ XMat k2nd;if(kL>=0){
+  if(kU){bool sw=kq.w>.5;k=xmUVg(kL,(sw?vUV.yx:vUV)*kq.x+kq.yz,(sw?ux.yx:ux)*kq.x,(sw?uy.yx:uy)*kq.x,N,sw?B:T,sw?T:B,d);}
+  else{int kn=(kL2>=0?2:1)+XM_0;for(int s=0;s<kn;s++){XMat t=xmTriG(s==0?kL:kL2,s==0?kp:vW,dx,dy,N,s==0?kt:0.,d);if(s==0)k=t;else k2nd=t;}}}
+
+ if(m==1){                                                                                        // ---- small grey tiles: pan and cover columns, lapped courses
+  if(back){c=xmTint(k,WOOD_PLANK,vec3(.26,.19,.14));N=k.n;ro=.8;ao*=.6*k.ao;}
+  else{float fy=rt.z,fv=rt.w;vec2 id=rt.xy;float tv=mix(.95,.74+.5*id.x,.4+.6*fy);c=xmTint(k,TILE_CLAY,c)*tv*mix(vec3(1.),vec3(.92,.98,1.10),step(.86,id.y)*fy);N=k.n;ro=mix(.62,.9,k.rough);
+   ao*=k.ao*mix(1.,mix(.40,1.,smoothstep(.0,.30,fv)),fy);
    float li=smoothstep(.60,.80,vnoise(vW.xz*7.)*.55+n1*.5);c=mix(c,vec3(.50,.52,.46),li*.45*(.4+.6*cap));                    // lichen
    float mo=smoothstep(.56,.80,n1*.7+n2*.35)*(1.-cap*.75);c=mix(c,vec3(.20,.25,.11)*(.7+.6*k.h),mo*.75);ro=mix(ro,.95,mo);}
  }else if(m==2){                                                                                  // ---- masonry / dressed stone
-  vec2 sz=p2>.5&&p2<1.5?vec2(.86,.40):p1<.5?vec2(.9,.45):p1<1.5?vec2(1.4,.6):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(1.25):p1<4.5?vec2(.5,2.):vec2(3.,1.6);
-  bool one=!okT||(vE.x>0.&&(vE.x<sz.x*1.45||vE.y<=0.)&&vE.y<sz.y*1.45);
-  if(one){k=xmTri(ASHLAR,vW+sd*7.,N,0.,d);k.alb*=.86+.28*sd;}else k=xmBlocks(ASHLAR,vUV+vec2(sd*3.,0.),sz,.5,.011,N,T,B,d);
+  if(kL>=0){k.alb*=.86+.28*sd;}else k=xmBlocks(ASHLAR,vUV+vec2(sd*3.,0.),sz,.5,.011,N,T,B,d);
   c=mix(xmTint(k,ASHLAR,c),k.alb*(dot(c,vec3(.33))/.52),.35);N=k.n;ro=k.rough;ao*=k.ao;c*=1.+.18*edge;
   if(okT&&vE.x>0.&&vE.y<=0.){float js=p1>3.5&&p1<4.5?.46:1.35,jf=vUV.y/js+sd*3.,ji=floor(jf),jd=min(fract(jf),1.-fract(jf))*js,jn=1.-smoothstep(.004,.010+px,jd);c*=(.90+.20*hash12(vec2(ji,sd*91.)))*(1.-.42*jn);ao*=1.-.35*jn;}   // long copings: butt joints
   c*=mix(1.,.80,smoothstep(.45,.85,n1)*.6);float up=sat(Ng.y);
@@ -17643,13 +17705,13 @@ void main(){
    float al=(1.-smoothstep(wl+.05,wl+.55+.5*vnoise(vW.xz*2.1),vW.y))*step(wl-.1,vW.y);c=mix(c,vec3(.17,.22,.10)*(.6+.8*k.h),al*.75);c*=mix(1.,.42,wt);ro=mix(ro,.22,wt);
    c*=1.-.35*smoothstep(.55,.9,vnoise(vec2(vUV.x*2.3,vW.y*.45)));}
  }else if(m==21){                                                                                 // ---- street slab: one stone; p1 moss (wall foot), p2 wear (middle of the street)
-  k=xmTri(FLAGSTONE,vW+sd*9.,N,0.,d);float we=p2/255.,mo=p1/255.;c=mix(xmTint(k,FLAGSTONE,c),k.alb,.5)*(.80+.40*sd)*mix(1.,1.14,we);N=normalize(mix(k.n,Ng,.35*we));ro=mix(k.rough,.55,we*.6);ao*=k.ao;
+  float we=p2/255.,mo=p1/255.;c=mix(xmTint(k,FLAGSTONE,c),k.alb,.5)*(.80+.40*sd)*mix(1.,1.14,we);N=normalize(mix(k.n,Ng,.35*we));ro=mix(k.rough,.55,we*.6);ao*=k.ao;
   vec2 e=min(vUV,vE-vUV);float rim=1.-smoothstep(.0,.05+.07*n2,min(e.x,e.y));c*=1.-.35*rim*(1.-we*.5);
   float gm=sat(mo*1.25+rim*.45-.35+.5*(n2-.5))*smoothstep(.25,.6,n1+mo*.5);c=mix(c,mix(vec3(.24,.21,.15),vec3(.19,.25,.10),smoothstep(.3,.7,n2+mo*.2))*(.6+.8*k.h),gm);ro=mix(ro,.95,gm);
   float pd=vnoise(vW.xz*.55+3.)*.62+vnoise(vW.xz*1.9)*.26+.12*(1.-k.h),wet=smoothstep(.52,.68,pd),pl=smoothstep(.655,.672,pd)*(1.-gm);c*=mix(1.,.66,wet);ro=mix(ro,.45,wet*.8);c=mix(c,c*.62,pl);ro=mix(ro,.05,pl);N=normalize(mix(N,vec3(0.,1.,0.),pl));ao=mix(ao,1.,pl*.6);
  }else if(m==3){                                                                                  // ---- lattice leaf: moulded frame, bars with depth, oiled paper behind
   float Hm=max(p2/20.,.2);bool pn=p1<1.5||p1>2.5;float y0=pn&&Hm>1.?.36*Hm:0.;vec2 q=vec2(fract(vUV.x)*mu,vUV.y*Hm);gA=vec2(.045,y0>0.?y0+.03:.045);gB2=vec2(mu-.045,Hm-.05);gT=floor(fract(sd*7.31)*2.99);
-  k=xmTri(WOOD_BEAM,vW+sd*3.,N,0.,d);vec3 wd=xmTint(k,WOOD_BEAM,c);vec3 W=mix(k.n,N,.3);float D=.030;vec2 vt=vec2(dot(V,T),dot(V,B)*(vUV.y>=0.?1.:1.))/max(dot(V,Ng),.28)*D;vec3 al=wd;ro=.62;float f0=1.;
+  vec3 wd=xmTint(k,WOOD_BEAM,c);vec3 W=mix(k.n,N,.3);float D=.030;vec2 vt=vec2(dot(V,T),dot(V,B)*(vUV.y>=0.?1.:1.))/max(dot(V,Ng),.28)*D;vec3 al=wd;ro=.62;float f0=1.;
   if(q.y<y0){vec2 a=min(q-vec2(.055,.055),vec2(mu-.055,y0-.02)-q);float e=min(a.x,a.y),bv=smoothstep(0.,.004,e)*(1.-smoothstep(.016,.022,e)),in2=smoothstep(.04,.044,e)*(1.-smoothstep(.055,.06,e));vec2 s=a.x<a.y?vec2(q.x<mu*.5?1.:-1.,0.):vec2(0.,q.y<y0*.5?1.:-1.);
    W=xmBump(W,(T*s.x+B*s.y)*(in2-bv)*-.9*(1.-smoothstep(.006,.02,px)));al*=mix(1.,.80,smoothstep(.0,.02,e));ao*=1.-.35*bv;}
   else{f0=bars(q);float s1=max(bars(q-vt*.5),bars(q-vt)),pa=(1.-f0)*(1.-s1);vec3 pc=vec3(.66,.60,.47)*(.82+.25*vnoise(vUV*vec2(3.,5.)+sd*9.));vec2 Lt=vec2(dot(uL,T),dot(uL,B))/max(dot(uL,Ng),.3)*D;float sp=dot(uL,Ng)>.05?bars(q-vt+Lt):0.;
@@ -17658,8 +17720,7 @@ void main(){
    float on=step(.30,hash12(floor(vec2(vUV.x*.5+sd*31.,vW.y*.31)+floor(vW.xz*.11)))),gl=.55+.55*exp(-3.*length((fract(vUV*vec2(.5,1.))-vec2(.5,.45))*vec2(1.,1.4)));glow=vec3(1.,.60,.26)*tkL.x*1.25*on*gl*(pa+.10*(1.-f0));}
   float gp=1.-smoothstep(.002,.002+gAA*1.5,min(fract(vUV.x)*mu,mu-fract(vUV.x)*mu));al*=1.-.65*gp;c=al;N=normalize(W);
  }else if(m==4||m==16){                                                                           // ---- timber: beam, plank, lacquer; grain along the piece
-  bool lq=p1>1.5&&p1<2.5;int L=lq?LACQUER:p1>.5?WOOD_PLANK:WOOD_BEAM;float S=XM_SIZE[L];
-  if(okT){vec2 uv=vUV,g1=ux,g2=uy;vec3 t=T,b=B;if(p2>.5){uv=uv.yx;g1=g1.yx;g2=g2.yx;t=B;b=T;}k=xmUVg(L,uv/S+vec2(sd*7.3,floor(sd*13.)*.37),g1/S,g2/S,N,t,b,d);}else k=xmTri(L,vW,N,0.,d);
+  bool lq=p1>1.5&&p1<2.5;int L=kL;
   float lm=dot(c,vec3(.33));vec3 wc=xmTint(k,L,c);if(lq){vec3 rt=k.alb/max(XM_MEAN[L].rgb,vec3(.01));float chip=smoothstep(1.5,3.,rt.g/max(rt.r,.05));wc=mix(mix(c,vec3(dot(c,vec3(.3,.6,.1))),.12)*clamp(dot(rt,vec3(.5,.3,.2)),.55,1.5),vec3(.30,.22,.15),chip*.7);}else wc=mix(wc,k.alb*lm/dot(XM_MEAN[L].rgb,vec3(.33)),.30);
   float we=lq?.0:smoothstep(.45,.9,n1*.6+.4*n2)*.45;wc=mix(wc,vec3(dot(wc,vec3(.34)))*vec3(1.05,1.02,.96)*1.25,we);c=wc*(.90+.20*sd)*(1.+.35*edge);N=k.n;ro=lq?clamp(k.rough*.85,.22,.7):k.rough;ao*=k.ao;
   if(m==16){float wt=1.-smoothstep(.05,.16,vW.y);c*=mix(1.,.5,wt);ro=mix(ro,.2,wt);}
@@ -17668,17 +17729,10 @@ void main(){
   if(p2>.5){float a=fract(vUV.x/.123),rb=1.-smoothstep(.0,.16,min(a,1.-a));c*=1.-.35*rb*(1.-smoothstep(.01,.04,px));float ce=.55+.75*pow(sat(dot(N,V)),1.5);glow=c*em*(.05+2.1*kk)*fl*ce;c*=.80;tr=c*.6;ro=.7;N=xmBump(N,T*(a-.5)*.5);}
   else{glow=c*em*(.16+2.3*kk)*fl;c*=.75;}
  }else if(m==7){                                                                                  // ---- metal
-  int L=p1>.5?METAL_BRONZE:METAL_GOLD;k=xmTri(L,vW,N,0.,d);c=p1>.5?xmTint(k,L,c):mix(k.alb,xmTint(k,L,c),.5);me=xmMetal(L,k);N=k.n;ro=k.rough;ao*=k.ao;
- }else if(m==25){k=xmTri(IRON,vW,N,0.,d);c=xmTint(k,IRON,c);me=xmMetal(IRON,k);N=k.n;ro=k.rough;ao*=k.ao;
+  int L=p1>.5?METAL_BRONZE:METAL_GOLD;c=p1>.5?xmTint(k,L,c):mix(k.alb,xmTint(k,L,c),.5);me=xmMetal(L,k);N=k.n;ro=k.rough;ao*=k.ao;
+ }else if(m==25){c=xmTint(k,IRON,c);me=xmMetal(IRON,k);N=k.n;ro=k.rough;ao*=k.ao;
  }else if(m==8){                                                                                  // ---- cloth, dyed or painted
-  vec2 uv=vUV*vec2(mu,mv);if(!okT)uv=w2;float at=1.;
-  if(p2>9.5){float ix=p2-10.;vec2 q=vec2(vUV.y,back?vUV.x:1.-vUV.x),t=vec2((mod(ix,4.)+q.x)/4.,(floor(ix/4.)+1.-q.y)/12.);c=texture(tkTex,t).rgb;}
-  else if(p2<2.5){float bd=max(max(step(vUV.x,.09),step(.91,vUV.x)),max(step(vUV.y,.03),step(.955,vUV.y)));vec2 e=vec2(vUV.x-.5,(vUV.y-.3)*3.8);float r=length(e),rg=smoothstep(.36,.33,r)*smoothstep(.24,.27,r)+smoothstep(.13,.10,r);c=mix(c,vec3(.80,.62,.28),max(bd,rg));}
-  else if(c.b>c.r*1.3){float cx=floor(uv.x*9.);vec2 q=fract(vec2(uv.x*9.,uv.y*9.+.5*mod(cx,2.)))-.5;float fw=smoothstep(.02,.05,px);c=mix(c,vec3(.74,.76,.74),mix(smoothstep(.22,.17,length(q)),.12,fw)*.85);}
-  c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.20)*.92;
-  if(okT){float ph=uTime*1.7+vW.x*.6+vW.z*.6+vW.y*1.1,sw=(cos(ph)*.13+cos(ph*2.3+1.)*.115)*p1/255.;vec3 g=vec3(.6,1.1,.6)*sw;N=normalize(N-(g-N*dot(g,N)));                                  // the wind bends the light too; pleats; weave
-   float pf=uv.x*15.+sin(uv.y*1.3+sd*30.)*1.1,am=.10+.12*p1/255.;N=xmBump(N,T*(cos(pf)+.45*cos(pf*2.3+1.7))*am);ao*=.92+.08*sin(pf);float wf=1.-smoothstep(.0012,.0035,px);c*=1.+.16*wf*sin(uv.x*620.)*sin(uv.y*620.);}
-  k=xmTri(CLOTH,vW,N,0.,d);c=xmTint(k,CLOTH,c)*(.90+.2*n2);N=k.n;ro=.92;tr=c*.36;ao*=.9;
+  c=xmTint(k,CLOTH,c)*(.90+.2*n2);N=k.n;ro=.92;tr=c*.36;ao*=.9;
  }else if(m==9){                                                                                  // ---- lettered board / cloth sign
   vec2 uv=p2>.5&&p2<2.5?vec2(1.-vUV.y,vUV.x):vUV,t=vec2((mod(p1,4.)+uv.x)/4.,(floor(p1/4.)+1.-uv.y)/12.);c*=texture(tkTex,t).rgb;float gd=p2>1.5?0.:smoothstep(.12,.35,c.r-c.b);ro=p2>1.5?.9:ro;if(p2<1.5)ro=mix(.55,.35,gd);me=gd*.6;glow=c*vec3(1.,.8,.5)*.10*tkL.x;c*=.88+.2*n2;
  }else if(m==11){                                                                                 // ---- far eave line: discs and drips
@@ -17688,7 +17742,7 @@ void main(){
   c=mix(vec3(1.,.84,.40),vec3(1.,.30,.06),sat(t*1.2+(.5-fn)*.5));o=vec4(fog(c*(1.6-.8*t)*(.85+.15*sin(uTime*11.+vW.x*5.)),vW),1.);return;
  }else if(m==14){                                                                                 // ---- lime wash: streaks under the coping, damp foot, repairs, cracks, bare brick
   float hy=vUV.y,top=max(p2/20.,.5);vec2 q=vec2(vUV.x+p1*1.73,hy);float wh=hash12(vec2(floor(p1),3.7)),a1=vnoise(q*vec2(.37,.52)),a2=vnoise(q*vec2(1.15,.95)+3.7),a3=vnoise(q*vec2(4.3,3.1)+p1),a4=vnoise(q*vec2(13.,11.));float fd=1.-smoothstep(.01,.05,px);
-  k=xmTri(PLASTER,vW,N,0.,d);float mk=a1*.50+a2*.33+a3*.13+a4*.04+.10*sat(1.-hy/1.4)-.05*smoothstep(top-.8,top,hy);
+  float mk=a1*.50+a2*.33+a3*.13+a4*.04+.10*sat(1.-hy/1.4)-.05*smoothstep(top-.8,top,hy);
   vec2 mg=okT?vec2(dFdx(mk)*uy.y-dFdy(mk)*ux.y,dFdy(mk)*ux.x-dFdx(mk)*uy.x)/det:vec2(0.);mg=clamp(mg/vec2(mu,mv),-3.,3.);
   c*=k.alb/XM_MEAN[PLASTER].rgb;N=k.n;ro=k.rough;ao*=k.ao;
   c*=mix(vec3(.85,.86,.85),vec3(.98,1.02,1.06),smoothstep(.32,.66,a1*.6+a2*.4));                                                       // coats of different age
@@ -17705,22 +17759,22 @@ void main(){
   if(ign<1.-smoothstep(1.2,3.6,d))discard;float v=vUV.y,Lf=.085,sg=floor(v/Lf),q=fract(v/Lf),s=mod(sg,2.)*2.-1.,cx=.5+s*(.1+.26*q),lw=.125*pow(sin(pow(q,.8)*3.1416),.75)*(1.-.35*q),lf=max(step(abs(vUV.x-cx),lw),step(abs(vUV.x-.5),.035)),fw=fwidth(v/Lf);
   lf=mix(lf,step(ign,.78),smoothstep(.35,.8,fw));if(lf<.5)discard;c*=vec3(.80,.80,.62)*(.76+.30*hash12(vec2(sg,p1))+.1*smoothstep(1.,3.,v));ao=mix(ao,1.,.4);ro=.6;tr=c*vec3(1.05,1.15,.55);
  }else if(m==17){                                                                                 // ---- fired clay of ridges and copings; p1 1: tiles stood on edge
-  k=xmTri(TILE_CLAY,vW+sd,N,0.,d);c=xmTint(k,TILE_CLAY,c);N=k.n;ro=.85;ao*=k.ao;if(p1>.5&&okT){float f=fract(vUV.y/.034),j=1.-smoothstep(.0,.35,min(f,1.-f)),fd=1.-smoothstep(.006,.02,px);N=xmBump(N,B*(f-.5)*1.1*fd);ao*=1.-.6*j*fd;c*=1.-.15*(1.-fd)+.25*(hash12(vec2(floor(vUV.y/.034),sd))-.5)*fd;}
+  c=xmTint(k,TILE_CLAY,c);N=k.n;ro=.85;ao*=k.ao;if(p1>.5&&okT){float f=fract(vUV.y/.034),j=1.-smoothstep(.0,.35,min(f,1.-f)),fd=1.-smoothstep(.006,.02,px);N=xmBump(N,B*(f-.5)*1.1*fd);ao*=1.-.6*j*fd;c*=1.-.15*(1.-fd)+.25*(hash12(vec2(floor(vUV.y/.034),sd))-.5)*fd;}
   c=mix(c,vec3(.48,.50,.44),smoothstep(.60,.80,vnoise(vW.xz*6.+vW.y*5.)*.6+n1*.4)*.5);c=mix(c,vec3(.19,.24,.11),smoothstep(.6,.85,n2*.6+n1*.4)*.6*sat(Ng.y+.4));
- }else if(m==18){if(okT)k=xmUVg(BRICK_GREY,vUV*2.+floor(sd*5.)*.5,ux*2.,uy*2.,N,T,B,d);else k=xmTri(BRICK_GREY,vW,N,2.,d);c=mix(k.alb,xmTint(k,BRICK_GREY,c),.6);N=k.n;ro=k.rough;ao*=k.ao;c*=mix(1.,.72,smoothstep(.5,.9,n1));
+ }else if(m==18){c=mix(k.alb,xmTint(k,BRICK_GREY,c),.6);N=k.n;ro=k.rough;ao*=k.ao;c*=mix(1.,.72,smoothstep(.5,.9,n1));
  }else if(m==19){                                                                                 // ---- living rock with moss on its shoulders; p1 moss
-  k=xmTri(ROCK_KARST,vW+sd*5.,N,.45,d);c=mix(xmTint(k,ROCK_KARST,c),k.alb,.5);float mo=smoothstep(.62,.95,Ng.y*.62+n2*.35+n1*.3+k.h*.15)*p1/255.;XMat g=xmTri(ROCK_MOSS,vW,N,0.,d);k=xmMix(k,g,mo,4.);c=mix(c,g.alb*vec3(.85,.95,.7),smoothstep(.3,.7,mo));N=k.n;ro=k.rough;ao*=k.ao;
+  c=mix(xmTint(k,ROCK_KARST,c),k.alb,.5);float mo=smoothstep(.62,.95,Ng.y*.62+n2*.35+n1*.3+k.h*.15)*p1/255.;k=xmMix(k,k2nd,mo,4.);c=mix(c,k2nd.alb*vec3(.85,.95,.7),smoothstep(.3,.7,mo));N=k.n;ro=k.rough;ao*=k.ao;
   if(vW.y<.35&&vW.z<-200.){float wt=1.-smoothstep(.15,.32,vW.y);c*=mix(1.,.45,wt);ro=mix(ro,.2,wt);}
  }else if(m==20){                                                                                 // ---- plaited bamboo / straw; p1 0 basket, 1 straw, 2 black boat mat
   vec2 q=vUV*(okT?1.:0.)+(okT?vec2(0.):w2);
-  if(p1>.5&&p1<1.5){if(okT)k=xmUVg(THATCH,vUV/XM_SIZE[THATCH]+sd,ux/XM_SIZE[THATCH],uy/XM_SIZE[THATCH],N,T,B,d);else k=xmTri(THATCH,vW,N,0.,d);c=mix(k.alb,xmTint(k,THATCH,c),.6);N=k.n;ro=.95;ao*=k.ao;}
+  if(p1>.5&&p1<1.5){c=mix(k.alb,xmTint(k,THATCH,c),.6);N=k.n;ro=.95;ao*=k.ao;}
   else{float s=p1>1.5?.038:.024;vec2 g=q/s,i=floor(g),f=g-i;float ov=mod(i.x+i.y,2.),fd=1.-smoothstep(.006,.016,px),a=ov>.5?f.x:f.y,b=ov>.5?f.y:f.x,h=sin(a*3.1416),j=smoothstep(.0,.14,min(b,1.-b));N=xmBump(N,((ov>.5?T:B)*(a-.5)*1.1+(ov>.5?B:T)*(b-.5)*.35)*fd);c*=mix(.86,(.62+.42*h)*j*(.85+.3*hash12(i)),fd)*(.85+.3*n2);ao*=mix(.9,.55+.45*h*j,fd);ro=p1>1.5?.6:.75;}
  }else if(m==22){k=xmFlat(GRASS_GROUND,N,vW.xz);c*=.82+.34*hash12(floor(vW.xz*17.));tr=c*vec3(1.1,1.2,.55);ro=.65;c*=k.alb/XM_MEAN[GRASS_GROUND].rgb;                          // leaves, petals, reeds
  }else if(m==23){                                                                                 // ---- glazed ware: thin glaze over the shoulder, bare foot
-  k=xmTri(TILE_CLAY,vW,N,0.,d);float gz=smoothstep(.42,.60,n2*.4+sat(vUV.y*1.2)*.6);vec3 cl=xmTint(k,TILE_CLAY,mix(c,vec3(.42,.28,.19),.6));c=mix(cl,c*(.85+.35*n2),gz);N=normalize(mix(k.n,Ng,gz*.8));ro=mix(.85,.24,gz);ao*=mix(k.ao,1.,gz);
- }else if(m==24){k=xmTri(PAPER,vW,N,0.,d);c=xmTint(k,PAPER,c);N=k.n;ro=.9;tr=c*.5;
- }else if(m==26){if(okT)k=xmUVg(BAMBOO,vUV/XM_SIZE[BAMBOO]+vec2(0.,sd),ux/XM_SIZE[BAMBOO],uy/XM_SIZE[BAMBOO],N,T,B,d);else k=xmTri(BAMBOO,vW,N,0.,d);c=mix(k.alb,xmTint(k,BAMBOO,c),.65);N=k.n;ro=k.rough;ao*=k.ao;
- }else if(m==27){if(okT)k=xmUVg(BARK_BROAD,vUV/XM_SIZE[BARK_BROAD],ux/XM_SIZE[BARK_BROAD],uy/XM_SIZE[BARK_BROAD],N,T,B,d);else k=xmTri(BARK_BROAD,vW,N,0.,d);c=mix(k.alb,xmTint(k,BARK_BROAD,c),.5);N=k.n;ro=k.rough;ao*=k.ao;c=mix(c,vec3(.20,.26,.12),smoothstep(.55,.85,n2*.6+n1*.4)*.5);
+  float gz=smoothstep(.42,.60,n2*.4+sat(vUV.y*1.2)*.6);vec3 cl=xmTint(k,TILE_CLAY,mix(c,vec3(.42,.28,.19),.6));c=mix(cl,c*(.85+.35*n2),gz);N=normalize(mix(k.n,Ng,gz*.8));ro=mix(.85,.24,gz);ao*=mix(k.ao,1.,gz);
+ }else if(m==24){c=xmTint(k,PAPER,c);N=k.n;ro=.9;tr=c*.5;
+ }else if(m==26){c=mix(k.alb,xmTint(k,BAMBOO,c),.65);N=k.n;ro=k.rough;ao*=k.ao;
+ }else if(m==27){c=mix(k.alb,xmTint(k,BARK_BROAD,c),.5);N=k.n;ro=k.rough;ao*=k.ao;c=mix(c,vec3(.20,.26,.12),smoothstep(.55,.85,n2*.6+n1*.4)*.5);
  }else if(m==29){                                                                                 // ---- 太極 of the sword arena: uv = metres from the centre, +v = head of the light half
   vec2 q=vUV;float r=length(q),R=5.75,h=R*.5,a=atan(q.x,q.y),lt,ds,bz=0.,js=1.;
   #define TJC(e) sat((e)/px+.5)
@@ -17738,15 +17792,15 @@ void main(){
   if(r>R&&r<7.05){float s8=a/.785398+8.5,si=mod(floor(s8),8.),u=(fract(s8)-.5)*.785398*r,v=(r-R-.30)/.27,vi=floor(v),bits=si<.5?7.:si<1.5?3.:si<2.5?5.:si<3.5?1.:si<4.5?0.:si<5.5?4.:si<6.5?2.:6.;
    if(vi>=0.&&vi<3.){float yang=mod(floor(bits/exp2(vi)),2.),dv=abs(fract(v)-.5)*.27-.075,du=abs(u)-.62;if(yang<.5)du=max(du,.085-abs(u));bz=max(bz,TJC(-max(dv,du)));}}
   float wr=smoothstep(.30,.75,vnoise(vW.xz*.7+3.)*.6+n1*.45)*(1.-smoothstep(3.2,7.6,r)*.7),pol=1.-smoothstep(1.6,5.6,r+n2*1.2);                 // feet polish the middle
-  int L=r>R?FLAGSTONE:MARBLE;k=xmTri(L,vW+vec3(id.x*5.,0.,id.y*7.),N,0.,d);
+  int L=kL;
   vec3 cl=vec3(.50,.488,.452),cd=vec3(.108,.112,.116),co=r<7.05?vec3(.34,.345,.335):r<7.80?vec3(.27,.275,.27):vec3(.44,.44,.415);float tn=.86+.28*id.x;
   c=xmTint(k,L,r>R?co:mix(cd,cl,lt))*tn;if(r<R)c*=mix(1.,.93+.14*id.y,lt);c+=(1.-lt)*ins*.018*wr;c=mix(c,vec3(dot(c,vec3(.34))),.15);
   N=normalize(mix(k.n,Ng,.35+.45*pol*ins));ro=mix(k.rough,r>R?.72:.50,.6)-.20*pol*ins-.06*wr;ao*=k.ao;
   float bev=(1.-smoothstep(.0045,.016,jd))*(1.-smoothstep(.006,.02,px));c*=1.+.10*bev;c=mix(mix(vec3(.10,.095,.08),vec3(.13,.16,.07),smoothstep(5.,8.,r)*smoothstep(.35,.65,n2)),c,js);ao*=mix(.6,1.,js);ro=mix(.95,ro,js);
   c*=mix(1.,.80,smoothstep(.45,.85,n1)*.5)*(1.-.22*smoothstep(5.2,8.1,r)*n2);                                                // dust and weather towards the rim
-  if(bz>.003){XMat g=xmTri(METAL_BRONZE,vW,N,0.,d);vec3 bc=mix(xmTint(g,METAL_BRONZE,vec3(.36,.27,.15)),vec3(.20,.25,.20),smoothstep(.5,.8,n2)*.35);c=mix(c,bc,bz);ro=mix(ro,mix(.42,.62,n2),bz);N=normalize(mix(N,g.n,bz*.5));me=xmMetal(METAL_BRONZE,g)*.75*bz;ao=mix(ao,1.,bz*.5);}
- }else if(m==28){k=xmTri(SOIL,vW,N,0.,d);c=xmTint(k,SOIL,c);N=k.n;ro=k.rough;ao*=k.ao;
- }else{k=xmTri(PLASTER,vW+sd,N,1.4,d);c=xmTint(k,PLASTER,c)*(.94+.12*n2);N=normalize(mix(k.n,Ng,.5));ro=.85;ao*=k.ao;}
+  if(bz>.003){XMat g=k2nd;vec3 bc=mix(xmTint(g,METAL_BRONZE,vec3(.36,.27,.15)),vec3(.20,.25,.20),smoothstep(.5,.8,n2)*.35);c=mix(c,bc,bz);ro=mix(ro,mix(.42,.62,n2),bz);N=normalize(mix(N,g.n,bz*.5));me=xmMetal(METAL_BRONZE,g)*.75*bz;ao=mix(ao,1.,bz*.5);}
+ }else if(m==28){c=xmTint(k,SOIL,c);N=k.n;ro=k.rough;ao*=k.ao;
+ }else{c=xmTint(k,PLASTER,c)*(.94+.12*n2);N=normalize(mix(k.n,Ng,.5));ro=.85;ao*=k.ao;}
  // street dirt climbing the first hand of everything that stands on the ground
  if(vW.z<-205.&&m!=21&&m!=14&&m!=15&&m!=5&&vW.y>1.55&&Ng.y<.7){float g=(1.-smoothstep(.02,.30+.25*n1,vW.y-1.63))*.55;c=mix(c,vec3(.25,.23,.17),g);ro=mix(ro,.95,g);}
  float sh=treeSh(vW,Ng);if(m==5)sh=mix(sh,.8,.75);ao=sat(ao);
@@ -17763,8 +17817,9 @@ const SFS = `in vec2 vUV;flat in vec4 vM;out vec4 o;void main(){int m=int(vM.x+.
  if(m==15){float v=vUV.y/.085,q=fract(v),s=mod(floor(v),2.)*2.-1.;if(abs(vUV.x-.5-s*(.1+.26*q))>.15*sin(q*3.1416)*(1.-.3*q)&&abs(vUV.x-.5)>.035)discard;}o=vec4(1.);}`;
 let vao = null, pFull = null, pLite = null, pSh = null, bad = false;
 const tier = () => { try { const t = qName === 'low' ? 0 : qName === 'med' ? 1 : 2; return AQ.on && AQ.lvl >= 3 ? 0 : t; } catch (e) { return 1; } };
-(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, FS(false)]]);
-function prog(lite) { if (lite) return pLite || (pLite = program(VS, FS(true), 'tkLite')); if (!pFull && !bad) try { pFull = program(VS, FS(false), 'tkTown'); } catch (e) { bad = true; XX.logErr('townkit:shader', e); } return pFull || prog(true); }
+(XX.warm = XX.warm || []).push(low => low ? [[VS, FS(true)]] : [[VS, FS(true)], [VS, FS(false), true]]);
+let ready = null;
+function prog(lite) { if (lite) return pLite || (pLite = program(VS, FS(true), 'tkLite')); if (!pFull && !bad) { if (!(ready || (ready = progLate(VS, FS(false))))()) return prog(true); try { pFull = program(VS, FS(false), 'tkTown'); } catch (e) { bad = true; XX.logErr('townkit:shader', e); } } return pFull || prog(true); }
 const _c = { id: null, t: [0, 0, 0, 0], v: [0, 0, 0, 0] }, hex = h => { const v = parseInt(String(h || '#888888').slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255, .85]; };
 function cmf() { const q = XX.ch2Cmf, id = q && q.id && q.id !== 'sect_yunmeng' ? q.id : ''; if (_c.id !== id) { _c.id = id; _c.t = id ? hex(q.tile) : [0, 0, 0, 0]; _c.v = id ? hex(q.verm) : [0, 0, 0, 0]; } return _c; }
 function inR(c, cam, t, k) { if (c.par) c = c.par; if (c.near) { if (t < 1) return false; return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (t < 2 ? TK.cfg.nearMed : TK.cfg.near) * k; } return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (c.farLow && t < 1 ? c.farLow : c.far) * k; }
