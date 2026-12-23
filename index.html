@@ -8732,7 +8732,7 @@ gl.uniform1f(p.u('uReflOn'),S.reflDone?1:0);gl.uniform1f(p.u('uGlint'),S.glint?1
 gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
 const near=!XXF('noWaterfall')&&Math.hypot(S.cam.pos[0]-WF.x,S.cam.pos[2]-WF.z)<260;gl.uniform4f(p.u('uWF'),WF.ix,WF.z,3.4,near?1:0);}
 gl.uniform4fv(p.u('uWA'),WA);gl.uniform4fv(p.u('uWB'),WB);gl.uniform1i(p.u('uNW'),$('cWake').checked?nWake:0);
-if(window.XX_waterBind){XX_waterBind(p);XX_waterQuery(true)}
+if(window.XX_waterBind){XX_waterBind(p,FS,WA,WB);XX_waterQuery(true)}
 gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;if(window.XX_waterQuery)XX_waterQuery(false);}
 gpm(7);drawParticles(1);mdGizmo();
 xxDraw('XX_drawFxLate',SF.frame,w,h,dt||0,undefined,true);
@@ -12484,13 +12484,14 @@ SRC.waterVS = `layout(location=0) in vec2 aG;uniform vec2 uWC;out vec3 vPos;out 
 void main(){vec2 g=sign(aG)*(abs(aG)*70.+pow(abs(aG),vec2(4.))*2900.);vec2 p=uWC+g;float dep=uWO.y-hgt(p);float d=length(p-uCam.xz);
  float h=d<260.?waveHD(p,dep).x*(1.-smoothstep(140.,260.,d))+ripple(p).x:0.;vPos=vec3(p.x,h+uWO.y,p.y);vBase=p;gl_Position=uVP*vec4(vPos,1.);}`;
 SRC.waterFS = `in vec3 vPos;in vec2 vBase;out vec4 o;
-uniform sampler2D uSceneC;uniform sampler2D uSceneD;uniform vec2 uNF;uniform vec2 uScr;uniform float uMurk;uniform float uRefrK;uniform vec4 uFS[16];uniform int uNFS;
+uniform sampler2D uSceneC;uniform sampler2D uSceneD;uniform vec2 uNF;uniform vec2 uScr;uniform float uMurk;uniform float uRefrK;uniform int uNFS;
 uniform sampler2D uRefl;uniform float uReflOn;uniform float uGlint;uniform vec4 uSwim;uniform float uCaust;uniform float uCaustK;uniform vec3 uPlayer;uniform float uSurf;uniform float uPadSh;
 uniform sampler2D uPM;uniform vec3 uPM0;uniform sampler2D uDW;uniform vec4 uDW0;uniform float uDuckR;uniform int uSSRSteps;
 uniform sampler2D uWN;uniform sampler2D uWF2;uniform vec4 uFM;uniform sampler2D uDA;uniform sampler2D uDB;uniform vec4 uDS;uniform vec4 uDP;uniform vec3 uDC;   // dome maps of 36-sky.js: slide, (blend, forward glow, on), cloud light
 uniform vec4 uFl[3];uniform vec4 uFlD[3];uniform int uNFl;      // falls: impact x,z, reach, strength · lateral axis xz, half width
 uniform vec4 uFi[6];uniform int uNFi;uniform vec4 uBo[4];uniform vec4 uBoD[4];uniform int uNBo;uniform vec4 uRfI;   // fish x,z,dir,phase · boats x,z,vx,vz · half width, half length, bow dir xz · mirror height px / (2 tan), -, -, tier
-uniform vec4 uWA[32];uniform vec4 uWB[32];uniform int uNW;
+// foam spots and wake trails live in a block: phones allow as few as 224 plain fragment uniform vectors
+layout(std140) uniform XwB{vec4 uFS[16];vec4 uWA[32];vec4 uWB[32];};uniform int uNW;
 ${W.LIGHT}
 ${RIV_GLSL}
 float hW(vec2 p){return hgt(p)-uWO.y;}   // ground above this world's water level
@@ -12628,7 +12629,12 @@ void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);v
 const FI = [], fiU = new Float32Array(24), boU = new Float32Array(16), boD = new Float32Array(16), flU = new Float32Array(12), flD = new Float32Array(12); let nFi = 0, nBo = 0, nFl = 0, fiT = 0;
 let rflTex = null;
 W.flow = w => { if (G.flow[w]) return; const t0 = performance.now(); try { w ? flowPlain() : flowMountain(); } catch (e) { XX.logErr('water:flow', e); G.flow[w] = mkFlow(1, 1, new Uint8Array([127, 127, 0, 255])); G.fm[w] = [0, 0, 1, 1]; } W.stats.flowMs = +(performance.now() - t0).toFixed(1); };
-window.XX_waterBind = function (p) {
+const UBB = 2, ubData = new Float32Array(320); let ub = null;
+window.XX_waterBind = function (p, fs, wa, wb) {
+if (!ub) { ub = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, ub); gl.bufferData(gl.UNIFORM_BUFFER, ubData.byteLength, gl.DYNAMIC_DRAW); }
+if (!p._ub) { p._ub = 1; const i = gl.getUniformBlockIndex(p, 'XwB'); if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, i, UBB); }
+if (fs) { ubData.set(fs, 0); ubData.set(wa, 64); ubData.set(wb, 192); }
+gl.bindBuffer(gl.UNIFORM_BUFFER, ub); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, ubData); gl.bindBuffer(gl.UNIFORM_BUFFER, null); gl.bindBufferBase(gl.UNIFORM_BUFFER, UBB, ub);
 W.bind(p); const w = WO.low ? 1 : 0;
 if (!p._wu) { p._wu = 1; gl.uniform1i(p.u('uWF2'), UF); gl.uniform1i(p.u('uDA'), 22); gl.uniform1i(p.u('uDB'), 23); }
 if (!G.flow[w]) W.flow(w);
@@ -34666,6 +34672,7 @@ body.xx-game #vjBase{border-color:rgba(236,211,145,.6);background:rgba(22,17,12,
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
 body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
 body[data-xs=title] #vpad *{pointer-events:none!important}
+body.xh-qm #vjZone{opacity:0!important;pointer-events:none!important}
 body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
 #xh,#xhTop,#xhMid,#xhM,#xhTitle,#xhTip,#xhDead,#xhOver{font-family:${SERIF};-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #xh *,#xhTop *,#xhMid *,#xhM *,#xhTitle *,#xhTip *,#xhDead *,#xhOver *{box-sizing:border-box}
@@ -35794,6 +35801,7 @@ if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval
 if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
 if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { } }
 qmEl.classList.toggle('on', show);
+D.body.classList.toggle('xh-qm', show);
 if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
 }
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
