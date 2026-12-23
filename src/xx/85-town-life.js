@@ -510,7 +510,7 @@ function useItem(id) {
     if (PL.dead) return '……';
     if (!take(id)) return '';
     let ok = false;
-    try { ok = !!(C.usePill && C.usePill(id, true)); } catch (e) { ok = false; }
+    if (!it.healHp) try { ok = !!(C.usePill && C.usePill(id, true)); } catch (e) { ok = false; }   // healHp: the item's own effect; the combat table has another pill under pill_18
     if (!ok) {
       // Fallback for crafted cultivation / recovery pills not in combat DB
       const parts = [];
