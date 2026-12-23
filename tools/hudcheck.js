@@ -2,7 +2,7 @@
 window.__chk=function(){const out=[];const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;let o=1;for(let n=e;n&&n.nodeType===1;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none')return false;o*=+c.opacity}return getComputedStyle(e).visibility==='visible'&&o>.02};
  const q=s=>[...document.querySelectorAll(s)].filter(vis);
  const C=q('#xt .xt-b,#xhMapW,#xhQuest,#xtWay,#vbtns .vbtn,.xh-sl,#xpPrompt.on,#xhPrompt.on,#mjBar button,#xxBondStop,#xhHint .sk,#xtMenu button').map(e=>({e,c:1}));
- const R=q('#xhClock,#xhPF,#xhTg.on,#xhBoss.on,#xhStep.on,.xh-bf.on,#xtStack>*,#xtChat>div,#xxPartyHud,#vjHint').map(e=>({e,c:0}));
+ const R=q('#xhClock,#xhPF,#xhTg.on,#xhBoss.on,#xhStep.on,.xh-bf.on,#xtStack>*,#xtFeed .xh-toast,#xtChat>div,#xxPartyHud,#vjHint').map(e=>({e,c:0}));
  const menu=document.body.classList.contains('xh-menu');
  const A=C.concat(R).map(o=>{let r=o.e.getBoundingClientRect();const k=o.e.closest('#xtStack,#xhBuffs');if(k&&k!==o.e){const q=k.getBoundingClientRect();r=new DOMRect(Math.max(r.x,q.x),Math.max(r.y,q.y),Math.max(0,Math.min(r.right,q.right)-Math.max(r.x,q.x)),Math.max(0,Math.min(r.bottom,q.bottom)-Math.max(r.y,q.y)))}const cs=getComputedStyle(o.e),ic=o.e.querySelector(':scope>.ic');const round=Math.abs(r.width-r.height)<3&&(cs.borderRadius==='50%'||!!ic||o.e.id==='xhMapW');return{...o,r,round,n:o.e.id||o.e.dataset.s||o.e.dataset.k||o.e.dataset.qm||o.e.className||o.e.tagName}}).filter(a=>a.r.width>0&&a.r.height>0);
  const gap=(a,b)=>{const ra=a.r,rb=b.r;if(a.round&&b.round)return Math.hypot((ra.x+ra.width/2)-(rb.x+rb.width/2),(ra.y+ra.height/2)-(rb.y+rb.height/2))-ra.width/2-rb.width/2;

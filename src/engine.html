@@ -426,7 +426,7 @@ body.xx-game #toast{font-family:inherit}
 'use strict';
 const $=id=>document.getElementById(id);
 const errBox=$('err');const errs=[];
-function reportError(m){errs.push(m);errBox.textContent=errs.slice(-6).join('\n\n');errBox.style.display='block';console.error(m)}
+function reportError(m){if(window.XX_quietErr){console.warn(...arguments);return}errs.push(m);errBox.textContent=errs.slice(-6).join('\n\n');errBox.style.display='block';console.error(m)}
 addEventListener('error',e=>reportError('[error] '+e.message));
 addEventListener('unhandledrejection',e=>reportError('[promise] '+(e.reason&&e.reason.stack||e.reason)));
 
@@ -6214,7 +6214,9 @@ async function buildWorld(){
       const d=Math.hypot(i-ci,j-cj)*CELL,o=(j*N+i)*4;maskData[o+3]=Math.max(maskData[o+3],(1-sstep(.5,R,d))*95)}}
 }
 
-warmProgs=program=>({terrain:program(SRC.terrainVS,SRC.terrainFS,'terrain'),sky:program(SRC.fsVS,SRC.skyFS,'sky'),water:program(SRC.waterVS,SRC.waterFS,'water'),
+// a driver that refuses the full water (uniform limits of phones) gets the plain one: the game must start
+function waterProg(program){if(!SRC.waterLiteFS)return program(SRC.waterVS,SRC.waterFS,'water');window.XX_quietErr=true;try{return program(SRC.waterVS,SRC.waterFS,'water')}catch(e){console.warn('[water] full shader refused, plain water used');window.XX_quietErr=false;window.XX_waterLite=true;return program(SRC.waterVS,SRC.waterLiteFS,'waterLite')}finally{window.XX_quietErr=false}}
+warmProgs=program=>({terrain:program(SRC.terrainVS,SRC.terrainFS,'terrain'),sky:program(SRC.fsVS,SRC.skyFS,'sky'),water:waterProg(program),
     prop:program(SRC.propVS,SRC.propFS,'prop'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')});
 function initGL(){
   setLoad(.75,'凝聚靈氣 …');
@@ -6935,7 +6937,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
    gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
    const near=!XXF('noWaterfall')&&Math.hypot(S.cam.pos[0]-WF.x,S.cam.pos[2]-WF.z)<260;gl.uniform4f(p.u('uWF'),WF.ix,WF.z,3.4,near?1:0);}
     gl.uniform4fv(p.u('uWA'),WA);gl.uniform4fv(p.u('uWB'),WB);gl.uniform1i(p.u('uNW'),$('cWake').checked?nWake:0);
-  /*[XX water] 33-water.js*/if(window.XX_waterBind){XX_waterBind(p);XX_waterQuery(true)}
+  /*[XX water] 33-water.js*/if(window.XX_waterBind){XX_waterBind(p,FS,WA,WB);XX_waterQuery(true)}
   gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;if(window.XX_waterQuery)XX_waterQuery(false);}
   gpm(7);drawParticles(1);mdGizmo();
   /*[XX] hook 5d: late blended VFX on the finished canvas (after water + mist). No depth buffer: DEPTH_TEST off, depth write off; SF.ct/SF.dt on units 8/9 for manual occlusion*/xxDraw('XX_drawFxLate',SF.frame,w,h,dt||0,undefined,true);

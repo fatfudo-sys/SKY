@@ -252,7 +252,7 @@ function getTideMap() {
     cachedEpoch = ep;
     cachedMap = tideMapForEpoch(ep);
     if (lastEpoch >= 0 && lastEpoch !== ep) {
-      toast('【靈脈潮汐】天地靈氣輪轉，各處靈氣倍率已刷新（×0.5～×5.0）！按 V 施展探靈術查看。');
+      toast('【靈脈潮汐】各處靈氣倍率已刷新，按 V 施展探靈術查看。');
       XX.emit('auraTide', { epoch: ep, map: cachedMap });
     }
     lastEpoch = ep;

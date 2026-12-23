@@ -111,13 +111,14 @@ void main(){vec2 g=sign(aG)*(abs(aG)*70.+pow(abs(aG),vec2(4.))*2900.);vec2 p=uWC
  float h=d<260.?waveHD(p,dep).x*(1.-smoothstep(140.,260.,d))+ripple(p).x:0.;vPos=vec3(p.x,h+uWO.y,p.y);vBase=p;gl_Position=uVP*vec4(vPos,1.);}`;
 
 SRC.waterFS = `in vec3 vPos;in vec2 vBase;out vec4 o;
-uniform sampler2D uSceneC;uniform sampler2D uSceneD;uniform vec2 uNF;uniform vec2 uScr;uniform float uMurk;uniform float uRefrK;uniform vec4 uFS[16];uniform int uNFS;
+uniform sampler2D uSceneC;uniform sampler2D uSceneD;uniform vec2 uNF;uniform vec2 uScr;uniform float uMurk;uniform float uRefrK;uniform int uNFS;
 uniform sampler2D uRefl;uniform float uReflOn;uniform float uGlint;uniform vec4 uSwim;uniform float uCaust;uniform float uCaustK;uniform vec3 uPlayer;uniform float uSurf;uniform float uPadSh;
 uniform sampler2D uPM;uniform vec3 uPM0;uniform sampler2D uDW;uniform vec4 uDW0;uniform float uDuckR;uniform int uSSRSteps;
 uniform sampler2D uWN;uniform sampler2D uWF2;uniform vec4 uFM;uniform sampler2D uDA;uniform sampler2D uDB;uniform vec4 uDS;uniform vec4 uDP;uniform vec3 uDC;   // dome maps of 36-sky.js: slide, (blend, forward glow, on), cloud light
 uniform vec4 uFl[3];uniform vec4 uFlD[3];uniform int uNFl;      // falls: impact x,z, reach, strength · lateral axis xz, half width
 uniform vec4 uFi[6];uniform int uNFi;uniform vec4 uBo[4];uniform vec4 uBoD[4];uniform int uNBo;uniform vec4 uRfI;   // fish x,z,dir,phase · boats x,z,vx,vz · half width, half length, bow dir xz · mirror height px / (2 tan), -, -, tier
-uniform vec4 uWA[32];uniform vec4 uWB[32];uniform int uNW;
+// foam spots and wake trails live in a block: phones allow as few as 224 plain fragment uniform vectors
+layout(std140) uniform XwB{vec4 uFS[16];vec4 uWA[32];vec4 uWB[32];};uniform int uNW;
 ${W.LIGHT}
 ${RIV_GLSL}
 float hW(vec2 p){return hgt(p)-uWO.y;}   // ground above this world's water level
@@ -253,11 +254,31 @@ void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);v
  vec3 c=sqrt(max(col,0.));float own=clamp((1.-dot(Tr,vec3(.333)))*(1.-Fr)+Fr*(1.-rfA)+fm*.5,0.,1.);c=mix(c,fog(c,vPos),own);
  o=vec4(mix(mix(sc0.rgb,c,edge),sc0.rgb,plant),1.);}`;
 
+// plain water for drivers that refuse the shader above (engine: waterProg)
+SRC.waterLiteFS = `in vec3 vPos;in vec2 vBase;out vec4 o;
+uniform sampler2D uSceneC;uniform sampler2D uSceneD;uniform vec2 uNF;uniform vec2 uScr;uniform float uMurk;
+float linZ(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
+void main(){vec2 uv=gl_FragCoord.xy/uScr;float zs=linZ(texture(uSceneD,uv).r),zw=linZ(gl_FragCoord.z);if(zs<zw)discard;
+ vec3 V=normalize(uCam-vPos);float dist=length(uCam-vPos);vec2 p=vPos.xz;
+ vec2 g=waveHD(p,uWO.y-hgt(p)).yz*.3+ripple(p).yz+.035*vec2(sin(p.x*2.1+p.y*.9+uTime*1.3)+sin(p.x*4.7-p.y*3.1+uTime*2.1)*.6,sin(p.y*2.3-p.x*.7+uTime*1.1)+sin(p.y*5.1+p.x*2.7-uTime*1.9)*.6)*(1.-smoothstep(20.,120.,dist));
+ vec3 N=normalize(vec3(-g.x,1.,-g.y));float th=max(zs-zw,0.);
+ vec2 ruv=clamp(uv+N.xz*.03*min(th,1.),.001,.999);if(linZ(texture(uSceneD,ruv).r)<zw)ruv=uv;
+ vec3 bed=texture(uSceneC,ruv).rgb;float k=1.-exp(-th*(.35+uMurk));
+ vec3 deep=vec3(.10,.24,.23)*(.35+.65*dot(uAmb+uSunC*.5,vec3(.33)));vec3 c=mix(bed,deep,k*.85);
+ vec3 R=reflect(-V,N);R.y=abs(R.y);float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);c=mix(c,skyBase(R),clamp(F,0.,.8));
+ c+=uSunC*pow(max(dot(R,uL),0.),220.)*.6;c=mix(c,fog(c,vPos),k);
+ o=vec4(mix(texture(uSceneC,uv).rgb,c,smoothstep(0.,.08,th)),1.);}`;
+
 // ------------------------------------------------------------------ per-frame binding (engine: right before the water draw)
 const FI = [], fiU = new Float32Array(24), boU = new Float32Array(16), boD = new Float32Array(16), flU = new Float32Array(12), flD = new Float32Array(12); let nFi = 0, nBo = 0, nFl = 0, fiT = 0;
 let rflTex = null;
 W.flow = w => { if (G.flow[w]) return; const t0 = performance.now(); try { w ? flowPlain() : flowMountain(); } catch (e) { XX.logErr('water:flow', e); G.flow[w] = mkFlow(1, 1, new Uint8Array([127, 127, 0, 255])); G.fm[w] = [0, 0, 1, 1]; } W.stats.flowMs = +(performance.now() - t0).toFixed(1); };
-window.XX_waterBind = function (p) {
+const UBB = 2, ubData = new Float32Array(320); let ub = null;   // uniform block binding 2 (46-figures.js holds 0 and 1)
+window.XX_waterBind = function (p, fs, wa, wb) {
+  if (!ub) { ub = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, ub); gl.bufferData(gl.UNIFORM_BUFFER, ubData.byteLength, gl.DYNAMIC_DRAW); }
+  if (!p._ub) { p._ub = 1; const i = gl.getUniformBlockIndex(p, 'XwB'); if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, i, UBB); }
+  if (fs) { ubData.set(fs, 0); ubData.set(wa, 64); ubData.set(wb, 192); }
+  gl.bindBuffer(gl.UNIFORM_BUFFER, ub); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, ubData); gl.bindBuffer(gl.UNIFORM_BUFFER, null); gl.bindBufferBase(gl.UNIFORM_BUFFER, UBB, ub);
   W.bind(p); const w = WO.low ? 1 : 0;
   if (!p._wu) { p._wu = 1; gl.uniform1i(p.u('uWF2'), UF); gl.uniform1i(p.u('uDA'), 22); gl.uniform1i(p.u('uDB'), 23); }
   if (!G.flow[w]) W.flow(w);

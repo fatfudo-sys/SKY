@@ -107,7 +107,7 @@ function awaken(uid) {
   toast('開光成功！器靈「' + S.n + '」甦醒（' + S.label + '）');
   refresh(); return { ok: true, spirit: S };
 }
-// 拆解：換回洗煉砂、精魄、器魂（玄品以上另有器靈石）；穿著中與傳世器不可
+// 拆解：換回洗煉砂、精魄、器魂（地品以上另有器靈石）；穿著中與傳世器不可
 function salvageGain(sp) {
   const out = [['mt_sand', 1 + sp.g + (sp.q >= 3 ? 1 : 0)], ['mt_soul', Math.round((sp.g + 1) * (2 + sp.q))]];
   for (const e of sp.els) out.push(['mt_jp_' + e, 1 + Math.floor(sp.g / 2)]);
@@ -264,7 +264,8 @@ function listGen(tab) {
 const gcol = g => (GG.GRADES[g] && GG.GRADES[g].col) || '#cfd6dc';
 const costHTML = c => {
   if (!c) return '';
-  const rows = c.mats.map(([id, n]) => '<div>・' + esc(iname(id)) + '：<span class="' + (has(id) >= n ? 'cr-ok' : 'cr-no') + '">' + has(id) + ' / ' + n + '</span></div>');
+  const pic = id => { const h = XX.itemPage ? XX.itemPage.icon(id, 26) : ''; return h ? '<span class="xx-bi">' + h + '</span>' : ''; };
+  const rows = c.mats.map(([id, n]) => '<div>' + (pic(id) || '・') + esc(iname(id)) + '：<span class="' + (has(id) >= n ? 'cr-ok' : 'cr-no') + '">' + has(id) + ' / ' + n + '</span></div>');
   if (c.stones) rows.push('<div>・靈石：<span class="' + (stones() >= c.stones ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + c.stones + '</span></div>');
   if (c.exp) rows.push('<div>・修為：<span class="' + ((PL.exp | 0) >= c.exp ? 'cr-ok' : 'cr-no') + '">' + Math.floor(PL.exp) + ' / ' + c.exp + '</span></div>');
   return '<div class="cr-mats"><div><b>消耗</b></div>' + rows.join('') + '</div>';

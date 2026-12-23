@@ -618,6 +618,7 @@ function ensurePanel() {
   return panelEl;
 }
 
+const pic = (id, px) => { const h = XX.itemPage ? XX.itemPage.icon(id, px) : ''; return h ? '<span class="xx-bi">' + h + '</span>' : ''; };   // 物品小圖；裝備沒有圖
 function ownedGearIds() {
   const out = [];
   if (!TL || !TL.state || !TL.state.bag || !TL.items || !TL.gearSlotOf) return out;
@@ -683,7 +684,7 @@ function renderPanel() {
       html += '<div class="cr-mats">' +
         '<div>下一階：<b>+' + info.nextUp + '</b>（成功率 <b style="color:#ffd86b">' + info.rate + '%</b>，含煉器師加成 +' + st.enhBonus + '%）</div>' +
         '<div>消耗靈石：<span class="' + (stOk ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + info.row.stones + '</span></div>' +
-        '<div>淬鍊材料：' + esc(iname(info.row.mat)) + ' <span class="' + (matOk ? 'cr-ok' : 'cr-no') + '">' + has(info.row.mat) + ' / ' + info.row.qty + '</span></div>' +
+        '<div>淬鍊材料：' + pic(info.row.mat, 26) + esc(iname(info.row.mat)) + ' <span class="' + (matOk ? 'cr-ok' : 'cr-no') + '">' + has(info.row.mat) + ' / ' + info.row.qty + '</span></div>' +
         (info.row.down ? '<div style="color:#f5b87a;margin-top:4px">⚠ +7 以上失敗會掉 1 級</div>' : '') +
         '<label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer">' +
         '<input type="checkbox" id="xxCraftEnhProt"' + (curEnhProtect ? ' checked' : '') + '> 使用護爐穩火符（' + has('it_27') + '/1，成功率 +6% 且防掉階）</label>' +
@@ -711,7 +712,7 @@ function renderPanel() {
   listEl.innerHTML = (FGx ? FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') : '') + list.map(r => {
     const ok = canAfford(r, { assist: 'none' }).ok;
     return '<div class="cr-item' + (r.id === curSel ? ' on' : '') + '" data-sel="' + esc(r.id) + '">' +
-      '<span><span style="color:' + (r.type === 'alchemy' ? PILL_COLS : TIER_COLS)[r.tier] + '">[' + (r.type === 'alchemy' ? PILL_NAMES[r.tier].slice(0, 2) : r.tier + '階') + ']</span> ' + esc(r.name) + '</span>' +
+      '<span>' + pic(r.out, 26) + '<span style="color:' + (r.type === 'alchemy' ? PILL_COLS : TIER_COLS)[r.tier] + '">[' + (r.type === 'alchemy' ? PILL_NAMES[r.tier].slice(0, 2) : r.tier + '階') + ']</span> ' + esc(r.name) + '</span>' +
       '<span class="cr-tag ' + (ok ? 'cr-ok' : '') + '">Lv.' + r.reqLv + '</span></div>';
   }).join('') + (FGx ? FGx.listHTML(curSel) : '');
 
@@ -723,7 +724,7 @@ function renderPanel() {
   const g = DAN && rec.type === 'alchemy' ? DAN.gate(rec) : null, fee = g && g.ok ? g.fee : 0;
   detEl.innerHTML =
     '<div style="display:flex;justify-content:space-between;align-items:center">' +
-      '<h3 style="margin:0;color:' + (rec.type === 'alchemy' ? PILL_COLS : TIER_COLS)[rec.tier] + '">' + esc(rec.name) + '</h3>' +
+      '<h3 style="margin:0;color:' + (rec.type === 'alchemy' ? PILL_COLS : TIER_COLS)[rec.tier] + '">' + pic(rec.out, 48) + esc(rec.name) + '</h3>' +
       '<span class="cr-tag">' + (rec.type === 'alchemy' ? PILL_NAMES[rec.tier] : TIER_NAMES[rec.tier]) + '・建議 Lv.' + rec.reqLv + '</span>' +
     '</div>' +
     '<div style="color:#bfc7c2;margin-top:4px">' + esc(rec.desc) + '</div>' +
@@ -732,7 +733,7 @@ function renderPanel() {
       '<div><b>所需材料</b></div>' +
       rec.mats.map(([id, qty]) => {
         const cur = has(id);
-        return '<div>・' + esc(iname(id)) + '：<span class="' + (cur >= qty ? 'cr-ok' : 'cr-no') + '">' + cur + ' / ' + qty + '</span></div>';
+        return '<div>' + (pic(id, 26) || '・') + esc(iname(id)) + '：<span class="' + (cur >= qty ? 'cr-ok' : 'cr-no') + '">' + cur + ' / ' + qty + '</span></div>';
       }).join('') +
       '<div>・靈石：<span class="' + (stones() >= rec.stones + rateInfo.extraStones + fee ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + (rec.stones + rateInfo.extraStones + fee) + '</span>' + (fee ? '（含爐火錢 ' + fee + '）' : '') + '</div>' +
     '</div>' +

@@ -92,6 +92,12 @@ body.touch #xhStep{top:calc(var(--st) + 8px);min-width:0;width:var(--tw);padding
 #xtStack{position:fixed;left:50%;top:calc(var(--st) + var(--stk));transform:translateX(-50%);z-index:34;width:var(--sw);max-height:var(--sh);--sw:max(220px,calc(100vw - 2*(262px + max(var(--sl),var(--sr)))));--sh:calc(100vh - 292px - var(--st) - var(--sb));
   display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden;pointer-events:none;color:#f6efe0;font-family:${SERIF};-webkit-user-select:none;user-select:none}
 @supports (height:100dvh){#xtStack{--sh:calc(100dvh - 292px - var(--st) - var(--sb))}}
+/* landscape: messages go under the quest line, clear of the target and the names over the mobs (portrait and panels: in the stack) */
+#xtFeed{position:fixed;left:calc(var(--sl) + 12px);top:calc(var(--st) + 72px + var(--map));width:min(250px,calc(50vw - 150px - var(--sl)*.5));z-index:20;overflow:hidden;pointer-events:none;color:#f6efe0;font-family:${SERIF}}
+body.touch:has(#xxPartyHud) #xtFeed{top:calc(var(--st) + 90px + var(--map))}
+#xtFeed #xhToasts{position:static!important;transform:none!important;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:auto;max-width:100%;margin:0}
+#xtFeed .xh-toast{max-width:100%;padding:2px 9px 3px 8px;font-size:11.5px;line-height:1.35;letter-spacing:0;white-space:normal;text-align:left;color:#fff3da;background:linear-gradient(90deg,rgba(18,12,8,.74),rgba(18,12,8,.5));border:0;border-left:2px solid var(--cin,#b23a2c);border-radius:2px;box-shadow:none;text-shadow:0 1px 2px #000}
+#xtFeed .xh-toast:nth-last-child(n+3){display:none}
 #xtStack>*{position:static!important;transform:none!important;flex:none;max-width:100%!important;margin:0!important}
 #xtStack :is(button,[data-a]){pointer-events:auto;touch-action:none}
 ${HIDE} #xtStack>:not(#xhToasts){display:none!important}
@@ -282,9 +288,10 @@ xt.append(pf, $('#xhSB'), $('#xhPrompt'));
 const chat = add('<button type="button" class="xt-b" aria-label="聊天">語</button><div></div>', 'xtChat'), chatTx = $('div', chat);
 { const d = $('#vbDown'); if (d) d.textContent = '降'; }
 const stack = el('div', null, null, D.body); stack.id = 'xtStack'; stack.append($('#xhToasts'), $('#xhBanner'), $('#xhHint'), $('#xhFps'));
+const feed = el('div', null, null, D.body), tBox = $('#xhToasts'); feed.id = 'xtFeed';
 const menu = el('div', null, null, D.body); menu.id = 'xtMenu'; menu.append(qm);
 const head = el('div', 'xt-hd', '<span class="xh-seal"></span><div><b></b><span class="r2"></span></div>'), closeB = el('button', 'xt-b xt-x', '✕'); closeB.type = 'button'; closeB.setAttribute('aria-label', '關閉');
-qm.prepend(head, closeB); { const s = el('button', null, '<b>探</b><span>探靈術</span>'); s.type = 'button'; s.dataset.k = 'scan'; qm.insertBefore(s, $('[data-qm=mouse]', qm)); s.addEventListener('click', e => { e.stopPropagation(); XX.hud.setQuickMenu(false); if (XX.aura && XX.aura.scan) XX.aura.scan(); }); }      // only a key (V) elsewhere
+qm.prepend(head, closeB); { const s = el('button', null, '<b>探</b><span>探靈術</span>'); s.type = 'button'; s.dataset.k = 'scan'; const mm = $('[data-qm=mouse]', qm); qm.insertBefore(s, mm); if (mm) mm.style.display = 'none'; s.addEventListener('click', e => { e.stopPropagation(); XX.hud.setQuickMenu(false); if (XX.aura && XX.aura.scan) XX.aura.scan(); }); }      // only a key (V) elsewhere
 const credit = el('div', null, null, qm); credit.id = 'xtCredit';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -326,14 +333,15 @@ XX.on('mpMessage', m => {
 // ---------------------------------------------------------------------------------------------------------------
 // state: hide the controls and let go of every finger whenever something covers the game
 // ---------------------------------------------------------------------------------------------------------------
-const PANELS = '#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on';
+const PANELS = '#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
 const body = D.body, free = () => { for (const id of [...downs.keys()]) rel(id); if (VPAD.reset) VPAD.reset(); };
 let covered = false, fly = false, panel = false, fc = null, onl = null, lastT = 0, lastS = 0;
-function cover() { const c = body.classList, v = c.contains('xh-modal') || c.contains('xh-menu') || c.contains('xt-panel') || c.contains('xc-open') || XX.state !== 'play'; if (v !== covered) { covered = v; if (v) free(); if (c.contains('xh-menu')) headRefresh(); } }
+function place() { const h = !covered && innerWidth > innerHeight ? feed : stack; if (tBox.parentNode !== h) { h === stack ? stack.prepend(tBox) : h.append(tBox); for (const e of tBox.children) e.classList.remove('xt-nofit'); } }
+function cover() { const c = body.classList, v = c.contains('xh-modal') || c.contains('xh-menu') || c.contains('xt-panel') || c.contains('xc-open') || XX.state !== 'play'; if (v !== covered) { covered = v; place(); if (v) free(); if (c.contains('xh-menu')) headRefresh(); } }
 new MutationObserver(cover).observe(body, { attributes: true, attributeFilter: ['class', 'data-xs'] });
 XX.on('state', cover);
 addEventListener('orientationchange', free);
-let wide = innerWidth > innerHeight; addEventListener('resize', () => { const w = innerWidth > innerHeight; if (w !== wide) { wide = w; free(); } });      // the stick base would stay where the old layout had it
+let wide = innerWidth > innerHeight; addEventListener('resize', () => { const w = innerWidth > innerHeight; if (w !== wide) { wide = w; free(); place(); } });      // the stick base would stay where the old layout had it
 D.addEventListener('touchstart', () => { if (D.pointerLockElement) D.exitPointerLock(); }, { capture: true, passive: true });      // a mouse lock would send every tap to the canvas
 function headRefresh() {
   const P = XX.player || {}, two = P.realm2Text || '';
@@ -343,7 +351,7 @@ function headRefresh() {
 }
 function fit() {             // a toast or banner is shown whole or not at all
   const b = stack.getBoundingClientRect(); if (!stack.childElementCount) return;
-  for (const e of [...$('#xhToasts').children, $('#xhBanner'), $('#xhHint'), $('#mjBar'), $('#xxBondStop')]) if (e) e.classList.toggle('xt-nofit', e.offsetHeight > 0 && e.getBoundingClientRect().bottom > b.bottom + 2);
+  for (const e of [...(tBox.parentNode === stack ? tBox.children : []), $('#xhBanner'), $('#xhHint'), $('#mjBar'), $('#xxBondStop')]) if (e) e.classList.toggle('xt-nofit', e.offsetHeight > 0 && e.getBoundingClientRect().bottom > b.bottom + 2);
   const g = $('#xhGpu'); if (g) g.classList.toggle('xt-nofit', b.bottom - g.getBoundingClientRect().top < 24);
 }
 let bfN = -1;
@@ -368,5 +376,5 @@ function sync() {
 }
 XX.drawUI.push(function touchUi() { sync(); });
 setInterval(() => { if (performance.now() - lastT > 300) sync(); }, 200);      // the panels that stop the frame loop must still be seen
-cover();
+cover(); place();
 XX.touchUI = { root: xt, stack, sync() { lastT = lastS = 0; sync(); }, release: free };

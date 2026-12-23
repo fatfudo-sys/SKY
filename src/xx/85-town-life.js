@@ -177,7 +177,7 @@ const ITEMS = {
   it_27: { name: '護爐穩火符', kind: 'mat', sell: 24, desc: '煉丹／煉器輔材：成功率 +12%、失敗返還半數材料，強化 +7 以上可防掉階' },
   // [equip v4] 煉器 materials (93-gear-refine): 洗煉砂 重鑄詞綴 · 器靈石 開光 · 器魂 拆解所得、可兌換傳世器 · 五行精魄 (below) 注靈
   mt_sand: { name: '洗煉砂', kind: 'mat', sell: 8, desc: '煉器：重鑄詞綴之用。拆解裝備、精英妖物可得，吳貨郎亦有販售' },
-  mt_spirit: { name: '器靈石', kind: 'mat', sell: 60, desc: '煉器：為 +10 以上的裝備開光、喚醒器靈之用。拆解玄品以上裝備、首領可得' },
+  mt_spirit: { name: '器靈石', kind: 'mat', sell: 60, desc: '煉器：為 +10 以上的裝備開光、喚醒器靈之用。拆解地品以上裝備、首領可得' },
   mt_soul: { name: '器魂', kind: 'mat', sell: 3, desc: '拆解裝備所得的器物殘魂。集滿可在煉器閣兌換一件傳世器' },
   it_compass: { name: '尋脈靈氣盤', kind: 'use', auraTool: 'compass', sell: 35, desc: '使用後 10 分鐘內即時顯示腳下靈氣值、五行偏向與 5 分鐘潮汐爆發點' },
   it_aura_talisman: { name: '測靈符', kind: 'use', auraTool: 'board', sell: 12, desc: '使用後立即揭示全圖所有靈脈熱點本輪 5 分鐘潮汐倍率排行榜' },
@@ -510,7 +510,7 @@ function useItem(id) {
     if (PL.dead) return '……';
     if (!take(id)) return '';
     let ok = false;
-    try { ok = !!(C.usePill && C.usePill(id, true)); } catch (e) { ok = false; }
+    if (!it.healHp) try { ok = !!(C.usePill && C.usePill(id, true)); } catch (e) { ok = false; }   // healHp: the item's own effect; the combat table has another pill under pill_18
     if (!ok) {
       // Fallback for crafted cultivation / recovery pills not in combat DB
       const parts = [];
@@ -1564,7 +1564,7 @@ XX.on('enemyKilled', e => {
 });
 XX.townLife = {
   get state() { return ST; },
-  items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE,
+  items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE, drops: DROPS,
   coins, addCoins, has, give, take, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
   quest, setStage, markers, talk, job: () => ST.job, takeJob, dropJob,
   respawnLabel, setRespawn, joined: () => !!ST.sect, joinSect,

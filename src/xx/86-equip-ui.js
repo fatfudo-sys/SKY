@@ -1,6 +1,6 @@
-// 86-equip-ui.js — 行囊・裝備 panel (replaces the dialog-style bag)
+// 86-equip-ui.js — 行囊・裝備頁（道具另頁，見 86-d-item-page.js；直接開啟用 XX.equipUi.open()）
 // Layout: 戰力 on top; equipment slots left (頭 身 下 腳) and right (騎 武 飾 法器 令) around the hero figure;
-// a detail strip for the selected item; tabbed item grid below (武防 / 丹 / 材 / 其他).
+// a detail strip for the selected piece; the carried equipment below, filtered by category.
 // Works on top of XX.townLife (items, bag counts, equip / useItem). Slots that have no item type yet show as 未得.
 const XX = window.XX;
 const TL = XX.townLife;
@@ -13,18 +13,10 @@ const LEFT = [['head', '頭', '頭冠'], ['body', '身', '衣袍'], ['legs', '�
 const RIGHT = [['mount', '騎', '坐騎'], ['weapon', '武', '兵器'], ['jewel', '飾', '佩飾'], ['artifact', '法器', '法器'], ['token', '令', '令牌']];
 const GEAR_OF = { head: 'head', body: 'robe', legs: 'legs', feet: 'feet', mount: 'mount', weapon: 'blade', jewel: 'jewel', artifact: 'offhand', token: 'token' };
 const TOKENS = ['token', 'letter'];               // carried 令 / 薦書 shown in the 令 slot (display only)
-const TABS = [['gear', '武防'], ['pill', '丹'], ['mat', '材'], ['misc', '其他']];
 const EL_COL = { physical: '#d9cfb8', metal: '#f0d27a', wood: '#7fd68f', water: '#6fb8f0', fire: '#f08a5a', earth: '#d8a868', lightning: '#b99cf2', ice: '#a8e4f4', poison_yin: '#9ed873', holy_zen: '#f4e3a0' };
 
 const elCol = e => EL_COL[e] || (XX.gearGen && XX.gearGen.ELS[e] ? XX.gearGen.ELS[e].col : '');
 const elName = e => (XX.gearGen && XX.gearGen.ELS[e] ? XX.gearGen.ELS[e].n : '');
-function tabOf(it) {
-  if (!it) return 'misc';
-  if (TL.gearSlotOf(it)) return 'gear';
-  if (it.kind === 'pill' || it.kind === 'brk' || it.kind === 'treasure') return 'pill';
-  if (it.kind === 'mat') return 'mat';
-  return 'misc';
-}
 function meta(id) { try { return XX.craft && XX.craft.gearMeta ? XX.craft.gearMeta(id) : null; } catch (e) { return null; } }
 function nameOf(id) {
   const it = ITEMS[id]; if (!it) return id;
@@ -112,7 +104,7 @@ function equippedId(slot) {
 }
 
 // ---- DOM ----
-let el = null, open = false, tab = 'gear', sel = null, msg = '', lastPow = -1, flt = 'all', sortBy = 'grade', tip = null;
+let el = null, open = false, sel = null, msg = '', lastPow = -1, flt = 'all', sortBy = 'grade', tip = null;
 // [equip v7] 武防 filter by category: 頭 上物 下身 鞋 法器 介子 劍 刀 拳套 棍 (+ 奇門 騎 令), shared with the 煉器閣
 const FLT = (XX.gearGen && XX.gearGen.UI_CATS) || [];
 const catOf = it => (XX.gearGen && XX.gearGen.catOf ? XX.gearGen.catOf(it) : null);
@@ -155,10 +147,6 @@ const CSS = `
 #xxEq .dt .tx .ms{color:#a8322a}
 #xxEq .bt{flex:none;padding:8px 18px;border:1px solid #8a6a32;border-radius:4px;background:linear-gradient(#f8efd8,#e4d2a8);font:700 14px/1 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;color:#3a2a18;cursor:pointer}
 #xxEq .bt.pri{background:linear-gradient(#c24a3a,#8e2c22);color:#fbe9d0;border-color:#6a1e16}
-#xxEq .tabs{display:flex;gap:6px;padding:8px 16px 6px}
-#xxEq .tab{flex:1;padding:7px 0;border:1px solid #9a7a42;border-radius:4px 4px 0 0;background:rgba(255,250,236,.5);font:700 15px/1 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.2em;color:#6a5234;cursor:pointer}
-#xxEq .tab.on{background:#a8322a;color:#fbe9d0;border-color:#6a1e16}
-#xxEq .tab em{font-style:normal;font-size:11px;opacity:.75;margin-left:2px;letter-spacing:0}
 #xxEq .grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;align-content:start;padding:6px 16px 16px}
 #xxEq .it{position:relative;aspect-ratio:1;border:1px solid #9a7a42;border-radius:6px;background:rgba(255,250,236,.7);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:3px}
 #xxEq .it .c{font:700 22px/1 "Kaiti TC","STKaiti","KaiTi",serif;color:var(--ec,#5a4630)}
@@ -209,11 +197,7 @@ const CSS = `
   #xxEq .sl{width:54px;height:54px}#xxEq .sl .c{font-size:19px}#xxEq .sl .n{font-size:9px;max-width:50px}
   #xxEq .col{gap:6px}#xxEq .top{min-height:46%}#xxEq .fig svg{height:190px}
   #xxEq .dt{margin:0 8px;padding:6px 6px}#xxEq .grid{padding:6px 8px 14px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
-  #xxEq .tabs{padding:6px 8px 4px}
 }
-@media (max-height:520px){
-  #xxEq .eq{height:100vh;height:100dvh;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
-  #xxEq .fig svg{height:150px}#xxEq .fig{min-height:0}
 }
 /* [bag v2] filter chips: one scrolling row (the sort button stays pinned at the right) */
 #xxEq .flt{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:6px}
@@ -230,12 +214,28 @@ const CSS = `
   #xxEq .fig svg{height:320px}
   #xxEq .bot{grid-column:2;grid-row:2/4;min-width:0;min-height:0;border-top:0;border-left:1px solid #8a6a32;box-shadow:-8px 0 24px rgba(0,0,0,.25);border-radius:0 0 6px 0}
   #xxEq .dt{flex:none;min-height:96px;max-height:200px;margin:10px 14px 0}
-  #xxEq .tabs{padding:10px 14px 6px}#xxEq .flt{padding:0 14px 6px}#xxEq .grid{padding:6px 14px 16px}
+  #xxEq .flt{padding:10px 14px 6px}#xxEq .grid{padding:6px 14px 16px}
   #xxEq .pw .sets{max-width:420px}
 }
 @media (max-width:899px) and (min-height:521px){
   #xxEq .top{min-height:34%}#xxEq .dt{max-height:120px}
-}`;
+}
+/* 頁籤（與道具頁共用 .xx-sw） */
+#xxEq .xx-sw{background:#33261b}
+/* 手機橫向：左為人物與裝備欄，右為說明與清單 */
+@media (max-height:540px) and (min-width:641px){
+  #xxEq .eq{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);background:linear-gradient(90deg,rgba(246,239,222,.5),rgba(246,239,222,.08) 40%,rgba(246,239,222,0) 46%)}
+  #xxEq .hd{grid-column:1/-1;padding:5px calc(12px + env(safe-area-inset-right,0px)) 5px calc(12px + env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(246,239,222,.94),rgba(246,239,222,.7))}
+  #xxEq .x{width:44px;height:44px}#xxEq .xx-sw button{min-width:56px;padding:0 8px;font-size:15px}
+  #xxEq .pw{grid-column:1;font-size:15px;padding:2px 0}#xxEq .pw b{font-size:18px}#xxEq .pw .sets{display:none}
+  #xxEq .top{grid-column:1;min-height:0;height:100%;padding:0 8px 6px calc(10px + env(safe-area-inset-left,0px));gap:4px}
+  #xxEq .col{gap:4px}#xxEq .sl{width:52px;height:min(52px,calc((100vh - 106px)/5));border-radius:5px;padding:1px}#xxEq .sl .c{font-size:17px}#xxEq .sl .n{font-size:9px;max-width:48px;margin-top:1px}
+  #xxEq .fig{min-height:0}#xxEq .fig svg{height:150px}#xxEq .fig .nm{font-size:14px}#xxEq .fig .rl{font-size:11px}
+  #xxEq .bot{grid-column:2;grid-row:2/4;min-width:0;border-top:0;border-left:1px solid #8a6a32;padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #xxEq .dt{flex:none;min-height:56px;max-height:42vh;margin:6px 10px 0;padding:5px 8px;gap:8px}#xxEq .dt .tx{font-size:12px;line-height:1.45}#xxEq .dt .bt{padding:0 12px;height:40px;letter-spacing:.1em}
+  #xxEq .flt{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 10px 5px}#xxEq .flt button{flex:none;padding:9px 11px}#xxEq .flt .so{order:-1;margin-left:0}#xxEq .grid{padding:3px 10px 10px;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px}
+}
+`;
 const FIG = (robe, weapon) => `<svg viewBox="0 0 120 260" aria-hidden="true">
   <defs><linearGradient id="xxEqRobe" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${robe}" stop-opacity=".95"/><stop offset="1" stop-color="${robe}" stop-opacity=".55"/></linearGradient></defs>
   <ellipse cx="60" cy="250" rx="42" ry="7" fill="rgba(60,40,20,.18)"/>
@@ -252,9 +252,9 @@ function ensure() {
   if (el) return el;
   const st = D.createElement('style'); st.textContent = CSS; D.head.appendChild(st);
   el = D.createElement('div'); el.id = 'xxEq';
-  el.innerHTML = '<div class="eq" role="dialog" aria-label="行囊・裝備"><div class="hd"><span class="seal">囊</span><span class="ttl">行囊</span><span class="cur"></span><button class="x" type="button" aria-label="關閉">×</button></div>' +
+  el.innerHTML = '<div class="eq" role="dialog" aria-label="行囊・裝備"><div class="hd">' + (XX.itemPage ? XX.itemPage.swHTML('gear') : '<span class="seal">囊</span><span class="ttl">裝備</span>') + '<span class="cur"></span><button class="x" type="button" aria-label="關閉">×</button></div>' +
     '<div class="pw"></div><div class="top"><div class="col L"></div><div class="fig"></div><div class="col R"></div></div>' +
-    '<div class="bot"><div class="dt"></div><div class="tabs"></div><div class="flt"></div><div class="grid"></div></div></div>';
+    '<div class="bot"><div class="dt"></div><div class="flt"></div><div class="grid"></div></div></div>';
   D.body.appendChild(el);
   for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'])
     el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'wheel' || t === 'touchstart' });
@@ -264,7 +264,7 @@ function ensure() {
     if (!t) return;
     const a = t.dataset.a, v = t.dataset.v;
     if (a === 'close') close();
-    else if (a === 'tab') { tab = v; render(); }
+    else if (a === 'page') { if (v === 'item') { close(); XX.itemPage.open(); } }
     else if (a === 'slot') { sel = { slot: v }; msg = ''; render(); }
     else if (a === 'item') { sel = { id: v }; msg = ''; render(); }
     else if (a === 'act') act(v);
@@ -314,7 +314,7 @@ function detailHTML() {
       h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>　<span>' + esc(row[2]) + '</span><br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + afxHTML(it) + setHTML(it) + '<br>' + esc(it.desc || '');
       if (GEAR_OF[sel.slot]) btn = (it.gen && XX.craft ? '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>' : '') + (it.sockets > 0 && XX.yaohe ? '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>' : '') + '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>';
     } else if (sel.slot === 'token') h = '<b>令牌</b><br>身上沒有令牌。問道牌、薦書等信物會顯示在此。';
-    else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在下方「武防」中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
+    else h = '<b>' + esc(row[2]) + '</b><br>尚未裝備。在裝備清單中點選可裝備的器物；吳貨郎有賣凡品，靈品、玄品可在煉器坊鍛造。';
   } else if (sel && sel.id && ITEMS[sel.id] && TL.has(sel.id)) {
     const id = sel.id, it = ITEMS[id], gs = TL.gearSlotOf(it), gear = TL.gear ? TL.gear() : {};
     const eq = gs && gear[gs] && gear[gs].id === id;
@@ -322,8 +322,6 @@ function detailHTML() {
     if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
     if (it.sockets > 0 && XX.yaohe) btn += '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>';
     if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
-    else if (it.kind === 'pill' || it.kind === 'treasure') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">服用</button>';
-    else if (it.kind === 'use') btn = '<button class="bt pri" type="button" data-a="act" data-v="use">使用</button>';
   } else h = '點選裝備欄或物品查看詳情。';
   if (msg) h += '<br><span class="ms">' + esc(msg) + '</span>';
   return '<div class="tx">' + h + '</div>' + btn;
@@ -368,34 +366,26 @@ function render() {
   fig.innerHTML = (live ? '<div class="stg"></div>' : FIG(robeCol, !!equippedId('weapon'))) + '<div class="lab"><div class="nm">' + esc(PL.name || '無名') + '</div><div class="rl">' + esc(realm) + (PL.lv ? '　' + PL.lv + ' 級' : '') + '</div>' + (live ? '<div class="hint">拖曳旋轉</div>' : '') + '</div>';
   if (live) requestAnimationFrame(() => stage(false));
   el.querySelector('.dt').innerHTML = detailHTML();
-  const bag = (TL.state && TL.state.bag) || {}, count = { gear: 0, pill: 0, mat: 0, misc: 0 }, list = [];
-  const gear = TL.gear ? TL.gear() : {};
-  const slotCnt = {};
+  const bag = (TL.state && TL.state.bag) || {}, list = [], gear = TL.gear ? TL.gear() : {}, slotCnt = {};
   for (const k in bag) {
-    const it = ITEMS[k]; if (!it || !(bag[k] > 0)) continue; const t = tabOf(it); count[t]++; if (t !== tab) continue;
-    const ct = t === 'gear' ? catOf(it) : null; if (ct) slotCnt[ct] = (slotCnt[ct] || 0) + 1;
-    if (t === 'gear' && flt !== 'all' && ct !== flt) continue;
-    list.push(k);
+    const it = ITEMS[k]; if (!it || !(bag[k] > 0) || !TL.gearSlotOf(it)) continue;
+    const ct = catOf(it); if (ct) slotCnt[ct] = (slotCnt[ct] || 0) + 1;
+    if (flt === 'all' || ct === flt) list.push(k);
   }
-  el.querySelector('.tabs').innerHTML = TABS.map(([k, n]) => '<button type="button" class="tab' + (k === tab ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + n + '<em>' + count[k] + '</em></button>').join('');
-  // [equip v5] 武防: filter by slot, sort by 品階 / 戰力 (default: worn first, then grade, then slot)
-  const fe = el.querySelector('.flt');
-  if (tab === 'gear') {
-    fe.style.display = '';
-    fe.innerHTML = '<button type="button" data-a="flt" data-v="all"' + (flt === 'all' ? ' class="on"' : '') + '>全部</button>' +
-      FLT.map(([k, n]) => '<button type="button" data-a="flt" data-v="' + k + '" class="' + (flt === k ? 'on' : '') + (slotCnt[k] ? '' : ' z') + '">' + n + (slotCnt[k] ? ' ' + slotCnt[k] : '') + '</button>').join('') +
-      '<button type="button" class="so" data-a="sort">' + (sortBy === 'grade' ? '依品階' : '依類別') + ' ⇅</button>';
-    const worn = k => { const gs = TL.gearSlotOf(ITEMS[k]); return gs && gear[gs] && gear[gs].id === k ? 1 : 0; };
-    const gr = k => (ITEMS[k].gen ? ITEMS[k].grade * 10 + (ITEMS[k].qual | 0) : -1);
-    const so = k => FLT.findIndex(f => f[0] === catOf(ITEMS[k]));
-    list.sort((a, b) => worn(b) - worn(a) || (sortBy === 'grade' ? gr(b) - gr(a) || so(a) - so(b) : so(a) - so(b) || gr(b) - gr(a)));
-  } else fe.style.display = 'none';
+  // [equip v5] filter by slot, sort by 品階 / 類別 (worn first, then grade, then slot)
+  el.querySelector('.flt').innerHTML = '<button type="button" data-a="flt" data-v="all"' + (flt === 'all' ? ' class="on"' : '') + '>全部</button>' +
+    FLT.map(([k, n]) => '<button type="button" data-a="flt" data-v="' + k + '" class="' + (flt === k ? 'on' : '') + (slotCnt[k] ? '' : ' z') + '">' + n + (slotCnt[k] ? ' ' + slotCnt[k] : '') + '</button>').join('') +
+    '<button type="button" class="so" data-a="sort">' + (sortBy === 'grade' ? '依品階' : '依類別') + ' ⇅</button>';
+  const worn = k => { const gs = TL.gearSlotOf(ITEMS[k]); return gs && gear[gs] && gear[gs].id === k ? 1 : 0; };
+  const gr = k => (ITEMS[k].gen ? ITEMS[k].grade * 10 + (ITEMS[k].qual | 0) : -1);
+  const so = k => FLT.findIndex(f => f[0] === catOf(ITEMS[k]));
+  list.sort((a, b) => worn(b) - worn(a) || (sortBy === 'grade' ? gr(b) - gr(a) || so(a) - so(b) : so(a) - so(b) || gr(b) - gr(a)));
   el.querySelector('.grid').innerHTML = list.length ? list.map(k => {
     const it = ITEMS[k], g = !!TL.gearSlotOf(it), gs = g ? TL.gearSlotOf(it) : null, eq = gs && gear[gs] && gear[gs].id === k;
     const col = it.element ? elCol(it.element) : '', gc = it.gen ? GRADE_COL[it.grade] : '', m = g ? meta(k) : null;
     return '<div class="it' + (g ? ' g' : '') + (it.gen ? ' gx' : '') + (sel && sel.id === k ? ' sel' : '') + '" data-a="item" data-v="' + esc(k) + '" data-tip="' + esc(k) + '" style="' + (col ? '--ec:' + col + ';' : '') + (gc ? '--gc:' + gc : '') + '">' +
       (eq ? '<span class="eqd">裝</span>' : '') + (it.spirit ? '<span class="sp">靈</span>' : '') + (it.sockets > 0 ? '<span class="so">' + it.cores.map(c => c ? '◆' : '◇').join('') + '</span>' : '') + (it.gen && it.els && it.els.length ? '<span class="el">' + it.els.map(e => esc(elName(e))).join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '') + '<span class="c">' + esc(Array.from(it.short || it.name)[0]) + '</span><span class="n">' + esc(it.gen ? it.plain : it.name) + '</span><span class="q">' + (it.gen ? (XX.gearGen.GRADES[it.grade] || {}).n || '' : bag[k]) + '</span></div>';
-  }).join('') : '<div class="none">此類物品空空如也</div>';
+  }).join('') : '<div class="none">沒有此類裝備</div>';
 }
 // ---- live 3D paper doll: the in-game hero, framed through the panel's centre by the stage camera ----
 let prevState = 'play', yawOff = 0;
@@ -464,6 +454,5 @@ XX.on('equipChanged', gearLook);
 XX.on('charReady', () => setTimeout(gearLook, 1500));
 setTimeout(gearLook, 4000);
 
-TL.openBagDialog = TL.openBag;            // the old dialog-style bag stays reachable
-TL.openBag = toggle;                       // HUD / 囊 button / I key all route here
+if (!XX.itemPage) TL.openBag = toggle;    // normally the 道具 page owns the 囊 button and the I key
 XX.equipUi = { open: openEq, close, toggle, power, isOpen: () => open };

@@ -37,7 +37,7 @@ void mkSkin(out vec4 a,out vec4 b,out vec4 c){a=b=c=vec4(0.);int r=int(iA.x+.5);
 `;
 // mkU: quality 0..3 | shells | longest fur (m) | detail tiles per metre
 const VS = SKIN + `uniform vec4 mkU;out vec3 vW;out vec3 vN;out vec3 vT;out vec3 vP;out vec3 vC;out vec4 vA;out vec4 vB;out vec4 vM;out vec4 vX;out vec3 vUp;out vec2 vU;
-flat out vec4 fA;flat out vec4 fB;flat out vec4 fC;flat out vec4 fD;flat out int fMode;
+flat out vec4 fA;flat out vec4 fB;flat out vec4 fC;flat out vec4 fD;
 void main(){
  vec4 a,b,c;mkSkin(a,b,c);vec4 p=vec4(aP,1.);vec3 w=vec3(dot(a,p),dot(b,p),dot(c,p));mat3 R=transpose(mat3(a.xyz,b.xyz,c.xyz));
  vec3 N=normalize(R*aN.xyz+1e-6),T=normalize(R*aT.xyz+vec3(1e-5));float h=0.;
@@ -47,7 +47,7 @@ void main(){
  vec2 wd=uWind.xy*uWind.z*(.5+.5*sin(uTime*2.3+dot(w.xz,vec2(1.7,1.1))))*.35;
  vec3 dir=N*(1.-ln*.72*sqrt(h))+T*ln*(.42+.50*h)+vec3(wd.x,-.22,wd.y)*h;w+=dir*L*h+N*.0015*fk;
 #endif
- vW=w;vN=N;vT=T;vP=aP;vC=aT.xyz;vA=aA;vB=aB;vM=aM;vX=vec4(aT.w,aX.x,h,aX.z);vUp=R*vec3(0.,1.,0.);vU=aU;fA=iA;fB=iB;fC=iC;fD=iD;fMode=int(aM.y*255.+.5);
+ vW=w;vN=N;vT=T;vP=aP;vC=aT.xyz;vA=aA;vB=aB;vM=aM;vX=vec4(aT.w,aX.x,h,aX.z);vUp=R*vec3(0.,1.,0.);vU=aU;fA=vec4(floor(aM.y*255.+.5),iA.yzw);fB=iB;fC=iC;fD=iD;
  gl_Position=uVP*vec4(w,1.);
 }`.replace('*(1.+.25*(texture(uH_dummy(),vec2(0.)).r))', '');
 
@@ -66,7 +66,8 @@ vec3 xmLight(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao,floa
 vec3 xmLightT(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float ao,float sh,vec3 trans){return xf_light(alb,N,V,P,rough,0.,ao,sh,trans);}
 `;
 const FSH = () => `precision highp sampler3D;
-in vec3 vW;in vec3 vN;in vec3 vT;in vec3 vP;in vec3 vC;in vec4 vA;in vec4 vB;in vec4 vM;in vec4 vX;in vec3 vUp;in vec2 vU;flat in vec4 fA;flat in vec4 fB;flat in vec4 fC;flat in vec4 fD;flat in int fMode;out vec4 o;
+in vec3 vW;in vec3 vN;in vec3 vT;in vec3 vP;in vec3 vC;in vec4 vA;in vec4 vB;in vec4 vM;in vec4 vX;in vec3 vUp;in vec2 vU;flat in vec4 fA;flat in vec4 fB;flat in vec4 fC;flat in vec4 fD;out vec4 o;
+#define fMode int(fA.x+.5)   // carried in fA.x: phones may allow only 15 varying vectors
 uniform highp sampler3D mkD;uniform vec4 mkU;uniform vec4 mkTip;uniform vec4 mkPm;   // mkTip: guard-hair tip colour, amount | mkPm: strand sharpness, sheen, wetness, detail scale
 #ifdef GHOST
 uniform highp sampler2D uSceneD;
