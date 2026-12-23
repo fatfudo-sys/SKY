@@ -368,7 +368,7 @@ function ensureMapDOM() {
   document.head.appendChild(st);
   MAP_EL = document.createElement('div');
   MAP_EL.id = 'qzMap';
-  MAP_EL.innerHTML = `<div id="qzBox"><div id="qzLeft"><div id="qzHdr"><span><b>青州大地圖</b>　九州之中下游・靈脈西高東低</span><span><button class="qz-close" id="qzX">關閉（N / Esc）</button></span></div><canvas id="qzCv" width="760" height="580"></canvas></div><div id="qzSide"></div></div>`;
+  MAP_EL.innerHTML = `<div id="qzBox"><div id="qzLeft"><div id="qzHdr"><span><b>青州大地圖</b>　九州之中下游・靈脈西高東低</span><span><button class="qz-close" id="qzX">${document.body.classList.contains('touch') ? '關閉' : '關閉（N / Esc）'}</button></span></div><canvas id="qzCv" width="760" height="580"></canvas></div><div id="qzSide"></div></div>`;
   document.body.appendChild(MAP_EL);
   MAP_CV = MAP_EL.querySelector('#qzCv');
   MAP_EL.querySelector('#qzX').onclick = closeMap;

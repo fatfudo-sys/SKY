@@ -151,6 +151,7 @@ body.touch .xh-sl .cd{inset:0}
 body.touch .xh-sl .cd::after{content:'';position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(#f4dc9a calc(100% - var(--p,0%)),rgba(18,12,8,.6) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
 body.touch .xh-sl .tx{font-size:calc(var(--k)*18px)}body.touch .xh-sl:is(.dg,.pl) .tx{font-size:calc(var(--k)*15px)}
 body.touch .xh-sl.cdon:is(.dg,.pl) .ic{color:rgba(248,237,210,.25);text-shadow:none}
+body.touch .xh-sl.cdon:not(.dg,.pl) .ic{filter:brightness(.42)}      /* the seconds read against a dark icon */
 body.touch .xh-sl .co{right:50%;top:auto;bottom:-3px;transform:translateX(50%);padding:1px 5px;border-radius:7px;background:rgba(18,12,8,.82);box-shadow:0 0 0 1px rgba(236,211,145,.35);font-size:9.5px;line-height:1.1}
 body.touch .xh-sl .co:empty{display:none}
 body.touch .xh-sl.pl .co{right:50%;top:auto;padding:1px 5px;box-shadow:0 0 0 1px rgba(236,211,145,.35);color:#dff5e4}
@@ -211,7 +212,24 @@ body.touch #xxEq .x{width:44px;height:44px}
 /* ---- other panels: nothing of them may leave a phone screen ---- */
 body.touch #xxMpPanel{right:auto;left:50%;bottom:auto;top:calc(var(--st) + 8px);transform:translateX(-50%);width:min(460px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px - var(--st) - var(--sb))}
 body.touch #xxMpPanel .mp-hdr{flex:none}body.touch #xxMpPanel .mp-bd{overflow-y:auto;overscroll-behavior:contain;min-height:0}body.touch #xxMpPanel :is(input,button.mp-btn){min-height:36px;font-size:13px}body.touch #xxMpClose{min-width:44px;font-size:18px!important}body.touch #xxMpPanel .mp-chat{flex:none}
-@media (orientation:landscape) and (max-height:520px) and (max-width:760px){body.touch .bk-body{grid-template-columns:132px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}body.touch .bk-tabs{display:block;overflow:hidden auto;border-bottom:0;border-right:1px solid rgba(90,70,40,.22)}body.touch .bk-tab{width:100%}}
+@media (orientation:landscape) and (max-height:520px) and (max-width:760px){body.touch .bk-body{grid-template-columns:150px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}body.touch .bk-tabs{display:block;overflow:hidden auto;border-bottom:0;border-right:1px solid rgba(90,70,40,.22)}body.touch .bk-tab{width:100%}}
+
+body.touch :is(.xh-x,#xxYh .x){width:44px;height:44px;font-size:22px}body.touch .xh-x{top:4px;right:4px}
+body.touch :is(#xxCraft .cr-x,#xxFarmPanel [data-act=close],#scClose,#qzMap .qz-close,#xxSaga header button,#xxDan [data-x],#xxGm .gm-h button){min-width:56px;min-height:44px;font-size:14px}
+body.touch #xhTalk .tk-ch .xh-btn{min-height:44px}body.touch #xhTalk .tk-ch .xh-btn .k{display:none}
+body.touch #xhTalk .tk-ch .xh-btn{padding-left:14px}
+@media (orientation:landscape) and (max-width:760px){body.touch #xhTalk{padding:12px 16px calc(14px + var(--sb)) 74px;max-height:86vh}body.touch #xhTalk .tk-ch{margin-top:8px}body.touch #xhTalk .tk-ch .xh-btn:not(.leave){flex:1 1 200px}body.touch #xhTalk .tk-tx{line-height:1.7;min-height:1.7em}}
+body.touch .bk-tab{letter-spacing:0;gap:4px;min-height:36px}
+body.touch #xxFarmPanel [data-act=close]{white-space:nowrap}
+@media (orientation:landscape) and (max-height:520px){body.touch #xxCraft .cr-box{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}body.touch #xxCraft .cr-body{min-height:0;max-height:none;flex:1 1 auto}body.touch #xxCraft .cr-hdr{padding:6px 14px}body.touch #xxFarmPanel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}}      /* the 開爐 button was below the box edge */
+@media (max-width:480px){body.touch #xxFarmPanel .fm-hdr{flex-wrap:wrap}body.touch #xxFarmPanel .fm-hdr h3{flex:1 1 100%}body.touch #xxFarmPanel .fm-hdr>div{flex:1 1 100%}body.touch #xxFarmPanel [data-act=close]{margin-left:auto}body.touch #xxFarmPanel .fm-hdr :is(span,button){white-space:nowrap}}
+@media (max-width:760px){body.touch #xhBook .bk-close{width:44px;height:44px}}
+@media (orientation:portrait) and (max-width:760px){      /* 青州: the map was squeezed into a strip beside its details */
+  body.touch #qzBox{width:calc(100vw - 16px);height:min(760px,calc(100vh - 24px));height:min(760px,calc(100dvh - 24px - var(--st) - var(--sb)));grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  body.touch #qzCv{flex:none;height:auto;aspect-ratio:760/580}body.touch #qzSide{border-left:0;border-top:1px solid rgba(140,122,91,.35)}
+}
+@media (orientation:landscape) and (max-height:520px){body.touch #qzBox{width:calc(100vw - 16px - var(--sl) - var(--sr));height:calc(100vh - 12px);height:calc(100dvh - 12px);grid-template-columns:minmax(0,1fr) 250px}body.touch #qzHdr{padding:3px 8px 3px 14px}body.touch :is(#qzHdr span:first-child){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#xtStack #xhHint .sk{position:relative}#xtStack #xhHint .sk::after{content:'';position:absolute;inset:-10px -14px}
 
 /* ---- landscape sizes ---- */
 @media (orientation:landscape){#xt #xhBuffs{max-height:var(--bfh,none);overflow:hidden}}
@@ -266,7 +284,8 @@ const chat = add('<button type="button" class="xt-b" aria-label="聊天">語</bu
 const stack = el('div', null, null, D.body); stack.id = 'xtStack'; stack.append($('#xhToasts'), $('#xhBanner'), $('#xhHint'), $('#xhFps'));
 const menu = el('div', null, null, D.body); menu.id = 'xtMenu'; menu.append(qm);
 const head = el('div', 'xt-hd', '<span class="xh-seal"></span><div><b></b><span class="r2"></span></div>'), closeB = el('button', 'xt-b xt-x', '✕'); closeB.type = 'button'; closeB.setAttribute('aria-label', '關閉');
-qm.prepend(head, closeB); const credit = el('div', null, null, qm); credit.id = 'xtCredit';
+qm.prepend(head, closeB); { const s = el('button', null, '<b>探</b><span>探靈術</span>'); s.type = 'button'; s.dataset.k = 'scan'; qm.insertBefore(s, $('[data-qm=mouse]', qm)); s.addEventListener('click', e => { e.stopPropagation(); XX.hud.setQuickMenu(false); if (XX.aura && XX.aura.scan) XX.aura.scan(); }); }      // only a key (V) elsewhere
+const credit = el('div', null, null, qm); credit.id = 'xtCredit';
 
 // ---------------------------------------------------------------------------------------------------------------
 // taps. Browsers make no click for a second finger, so while the left thumb is on the stick a button that listens to 'click' would be dead:
@@ -314,6 +333,8 @@ function cover() { const c = body.classList, v = c.contains('xh-modal') || c.con
 new MutationObserver(cover).observe(body, { attributes: true, attributeFilter: ['class', 'data-xs'] });
 XX.on('state', cover);
 addEventListener('orientationchange', free);
+let wide = innerWidth > innerHeight; addEventListener('resize', () => { const w = innerWidth > innerHeight; if (w !== wide) { wide = w; free(); } });      // the stick base would stay where the old layout had it
+D.addEventListener('touchstart', () => { if (D.pointerLockElement) D.exitPointerLock(); }, { capture: true, passive: true });      // a mouse lock would send every tap to the canvas
 function headRefresh() {
   const P = XX.player || {}, two = P.realm2Text || '';
   head.children[0].textContent = P.track2 ? '雙' : (P.realm || '凡')[0]; $('b', head).textContent = P.name || '無名修士';

@@ -8,6 +8,8 @@ const clamp = XX.clamp;
 const SERIF = '"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",serif';
 const KAI = '"Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi",' + SERIF;
 const TOUCH = D.body.classList.contains('touch');
+// other modules name keys in their texts (「按 N 開…」, 「（B）」): a phone has no keys, so there the text names the button instead
+const noKeys = s => s == null ? '' : !TOUCH ? String(s) : String(s).replace(/（[A-Z]）|〔[A-Z]〕/g, '').replace(/ *\bSpace\b */g, '「跳」').replace(/按 ?[B-Z] ?(?=[開施打傳])/g, '由「選單」');
 const guard = (fn, label) => XX.safe(fn, 'hud.' + label);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function h(tag, cls, html, parent) { const e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
@@ -833,7 +835,7 @@ function onTap(el, fn, label) { el.addEventListener('click', guard(e => { e.stop
 const toastBox = $('#xhToasts'), toasts = [];
 function toastOut(t) { if (t.out) return; t.out = true; t.el.classList.add('out'); setTimeout(() => { t.el.remove(); const i = toasts.indexOf(t); if (i >= 0) toasts.splice(i, 1); }, 420); }
 function uiToast(msg) {
-  msg = String(msg == null ? '' : msg).trim(); if (!msg) return;
+  msg = noKeys(msg == null ? '' : msg).trim(); if (!msg) return;
   const lv = /^修為精進[\s　]*(.*)$/.exec(msg);
   if (lv) { banner('修為精進', lv[1], 'gold'); return; }
   if (XX.state === 'title') return;
@@ -1351,7 +1353,7 @@ function updTown() {
   if (on !== qt.on) { qt.on = on; qtEl.classList.toggle('on', on); }
   if (!on) return;
   const key = q.stage + '|' + q.title + '|' + q.text;
-  if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = TOUCH ? String(q.text).replace(/（[A-Z]）/g, '').replace(/ *\bSpace\b */g, '「跳」') : q.text; if (first) pulse(qtEl, 'pop'); }
+  if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = noKeys(q.text); if (first) pulse(qtEl, 'pop'); }
   let d = '';
   if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
@@ -2578,7 +2580,7 @@ function tkReveal(done) {
   TK.h = setInterval(() => { try { TK.n = Math.min(L, TK.n + step); TK.tx.textContent = TK.txt.slice(0, TK.n); if (TK.n >= L) clearInterval(TK.h); } catch (e) { clearInterval(TK.h); } }, 17);
 }
 function tkBtn(c, parent, num) {
-  const b = h('button', 'xh-btn' + (c.pri ? ' pri' : '') + (c.disabled ? ' dis' : '') + (c.leave ? ' leave' : ''), (num ? '<span class="k">' + num + '</span>' : '') + '<span class="l">' + esc(c.label) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>' + (c.note ? '<span class="p">' + esc(c.note) + '</span>' : ''), parent);
+  const b = h('button', 'xh-btn' + (c.pri ? ' pri' : '') + (c.disabled ? ' dis' : '') + (c.leave ? ' leave' : ''), (num ? '<span class="k">' + num + '</span>' : '') + '<span class="l">' + esc(noKeys(c.label)) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>' + (c.note ? '<span class="p">' + esc(c.note) + '</span>' : ''), parent);
   b.type = 'button'; b.dataset.i = TK.all.length; TK.all.push(c);
   if (c.disabled && c.reason) b.title = c.reason;
   return b;
@@ -2589,14 +2591,14 @@ function talkShow(d) {
   if (prev && prev !== d && typeof prev.onLeave === 'function') { try { prev.onLeave(); } catch (e) { XX.logErr('hud.talkLeave', e); } }
   TK.seal.textContent = String(d.seal || (d.name || '　')[0]); TK.nm.textContent = d.name || ''; TK.ti.textContent = d.title || '';
   TK.co.textContent = d.coins != null ? '銅錢 ' + fmt(d.coins) + ' 文' + (d.stones != null ? '　靈石 ' + fmt(d.stones) : '') : '';
-  const txt = String(d.text || ''); const same = txt === TK.txt && prev && prev.name === d.name; TK.txt = txt; tkReveal(same || d.instant);
+  const txt = noKeys(d.text || ''); const same = txt === TK.txt && prev && prev.name === d.name; TK.txt = txt; tkReveal(same || d.instant);
   TK.ch.innerHTML = ''; let num = 0;
   if (d.cols && d.cols.length) {
     const g = h('div', 'tk-cols', null, TK.ch);
     for (const col of d.cols) { const box = h('div', null, '<h5>' + esc(col.head || '') + '</h5>', g); if (!col.items || !col.items.length) h('div', 'none', esc(col.none || '（無）'), box); else for (const c of col.items) tkBtn(c, box, 0); }
   }
   for (const c of d.choices || []) { const lv = !!c.leave; const b = tkBtn(c, TK.ch, lv ? 0 : (++num <= 9 ? num : 0)); if (!lv && num <= 9) TK.keys[num] = +b.dataset.i; }
-  if (d.why) h('div', 'tk-why', esc(d.why), TK.ch);
+  if (d.why) h('div', 'tk-why', esc(noKeys(d.why)), TK.ch);
   if (!(d.choices || []).some(c => c.leave)) tkBtn({ label: '離開', leave: true, act: () => null }, TK.ch, 0);
   if (M.cur !== 'talk') { TK.openT = performance.now(); openModal('talk'); }
   return true;
@@ -2648,7 +2650,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }

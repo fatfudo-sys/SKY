@@ -85,6 +85,10 @@ media rules start with `${NT}` (`:where(body:not(.touch))`, zero specificity).
 - `HIDE` = the states in which stick and controls are hidden: any `XX.ui` panel, 選單 (`xh-menu`), another module's panel (`xt-panel`, listed in `PANELS`: add new panel ids there), title, death.
 - **Fingers**: each control follows its own pointer id, so it works with other fingers down; no `click` is needed. `VPAD.reset()` (engine.html) lets
   go of the stick, held buttons, camera drag and pinch; it runs when a panel opens, on `blur` and when the page is hidden.
+- **Key names in texts**: `XX.hud.noKeys(s)` turns 「按 N 開…」, 「（B）」 and 「Space」 into 「由「選單」開…」, nothing and 「跳」 on touch and returns the text unchanged on a
+  desktop. Toasts, the quest line and dialogs pass through it; use it for any other text that names a key.
+- **Mouse lock**: on touch 鼠標模式 never locks by itself (a lock sends every tap to the canvas); a touch also ends a lock. 探靈術 (key V) has its own 選單 button.
+- **Turning the phone** lets go of all fingers; close buttons of every panel are at least 44 px.
 - Exports: `XX.touchUI = {root, stack, sync(), release()}`; absent on desktop.
 - **Check**: load `tools/hudcheck.js` into the page and call `__chk()` → `{n, out}`; `out` lists every pair closer than 8 px, every control that
   is covered (`elementFromPoint`), off screen, too small or cut. It must be empty at 1000x466, 915x412, 844x390, 740x360, 412x915, 360x740.

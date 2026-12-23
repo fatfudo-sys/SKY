@@ -568,7 +568,7 @@ document.addEventListener('mousemove', XX.safe(e => {
   cam.pitch = clamp(cam.pitch - (e.movementY || 0) * .0022 * s * (SET.invertY ? -1 : 1), -1.35, .45);
 }, 'player.mouseLook'));
 XX.on('state', s => { if (s !== 'play' && document.pointerLockElement === canvas) safeCall('exitLock', () => document.exitPointerLock()); });
-XX.bind('mouseLook', () => { const on = setPointerLock(!SET.pointerLock); XX.ui.toast(on ? '滑鼠視角：已鎖定（點擊畫面生效，Esc 釋放）' : '滑鼠視角：拖曳模式'); if (on) wantLock(); });
+XX.bind('mouseLook', () => { const on = setPointerLock(!SET.pointerLock); const touch = document.body.classList.contains('touch'); XX.ui.toast(on ? (touch ? '滑鼠視角：開（接上滑鼠點擊畫面時生效）' : '滑鼠視角：已鎖定（點擊畫面生效，Esc 釋放）') : '滑鼠視角：拖曳模式'); if (on && !touch) wantLock(); });      // touch: a lock sends every tap to the canvas and there is no Esc, so only a real mouse click may lock
 function saveSettings() { safeCall('saveSettings', () => XX.save.set('playerSettings', Object.assign({}, SET))); }
 function setSetting(k, v) { if (!(k in SET)) return false; if (k === 'pointerLock') setPointerLock(v); else { SET[k] = v; saveSettings(); } return true; }
 

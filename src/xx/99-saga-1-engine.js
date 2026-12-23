@@ -712,7 +712,7 @@ const VIEW = {
     const z = Z(), c = chNow(); let h = '';
     if (c && z.on[c.id]) h += '<h3>' + esc((c.ch === 2 ? '第二章《下山任務》' : '第三章《青州風雲》') + '　' + c.vol) + '</h3>' + sect({ name: '第' + c.no + '回　' + c.name }, esc(line(c.id)) + '\n<em>' + esc(c.sum || '') + '　（' + (z.on[c.id].s + 1) + '/' + c.steps.length + '）</em>', z.track ? '<button data-a="track" data-i="">追蹤主線</button>' : '<em>追蹤中</em>');
     for (const n of [2, 3]) { const L_ = CH[n].filter(q => z.done[q.id]); if (L_.length) h += '<h3>' + (n === 2 ? '第二章' : '第三章') + '・已歷 ' + L_.length + '/' + CH[n].length + ' 回</h3>' + L_.map(q => sect({ name: '第' + q.no + '回　' + q.name }, esc(q.sum || ''))).join(''); }
-    if (!h && XX.touchUI) { const q = XX.townLife && XX.townLife.quest && XX.townLife.quest(); if (q && !q.hidden && q.text) h = sect({ name: q.title || '主線' }, esc(q.text.replace(/（F）/g, '').replace(/\s*Space\s*/g, '「跳」'))) + '<p>完成第一章《天梯問道》後，宗門會派你下山。</p>'; }      // the phone's quest line opens this page
+    if (!h && XX.touchUI) { const q = XX.townLife && XX.townLife.quest && XX.townLife.quest(); if (q && !q.hidden && q.text) h = sect({ name: q.title || '主線' }, esc(XX.hud.noKeys(q.text))) + '<p>完成第一章《天梯問道》後，宗門會派你下山。</p>'; }      // the phone's quest line opens this page
     return h || '<p>完成第一章《天梯問道》後，宗門會派你下山。</p>';
   },
   on() {

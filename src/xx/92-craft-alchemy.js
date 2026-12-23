@@ -588,7 +588,7 @@ function ensurePanel() {
           '<button class="cr-tab" data-tab="spirit">開光</button>' +
           '<button class="cr-tab" data-tab="salvage">拆解</button>' +
         '</div></div>' +
-        '<button class="cr-x" id="xxCraftClose">關閉 (L)</button>' +
+        '<button class="cr-x" id="xxCraftClose">' + (document.body.classList.contains('touch') ? '關閉' : '關閉 (L)') + '</button>' +
       '</div>' +
       '<div class="cr-bar" id="xxCraftBar"></div>' +
       '<div class="cr-body"><div class="cr-list" id="xxCraftList"></div><div class="cr-det" id="xxCraftDet"></div></div>' +
