@@ -194,6 +194,8 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 | `swordwisp` `boss` | 75 | qz_ancient_sword; canjian 殘劍靈尊 (54 bones, colours per phase) |
 | `ape` | 75-b-mob-ape | qz_ore_ape 玄鐵礦猿, qz_silver_ape 銀背山魈 |
 | `turtle` | 75-c-mob-turtle | qz_stele_turtle 負碑老龜, qz_moon_turtle |
+| `swordguard` | 75-f-mob-swordguard | qz_sword_guard 古劍侍 (`e.guard`) |
+| `bloodsoldier` | 75-g-mob-bloodsoldier | qz_blood_soldier 血河鬼卒 (`e.revive`) |
 
 `KIT.bodyOf` (75) maps a type to another body than its base type. qz_heisha_thug, qz_sea_pirate and qz_blood_cultist are people: `T.model = 'human'` + `T.look` (48-figbridge.js).
 世界妖王 (99-worldboss), the tower and the secret realms reuse the same types at larger scale.
@@ -262,3 +264,19 @@ Model `turtle`, type `qz_stele_turtle`; variant key `qz_moon_turtle` (scale 2.2,
 - The stele and its roots hang on the bone `stele` (rigid on `body`).
 
 Triangles LOD 0 / 1 / 2 (thousands): ape 27.9 / 7 / 2.2, turtle 36.7 / 7.6 / 2.7 (13.6 k are the stele, roots and moss). Both are `lazy`. Build in node on the shared machine, JS only: ape 0.6 to 1.1 s, turtle 0.9 to 1.2 s, against 0.9 s for the tiger in the same runs.
+
+### 古劍侍 swordguard (`75-f-mob-swordguard.js`)
+Model `swordguard`, type `qz_sword_guard`. Empty armour, 2.0 m to the top of the helm; `T.h` 2.0, `T.r` about .5. 47 bones, rig `biRig`. Bronze jian in `sword` (on `handR`), broad guard plate in `plate` (on `foreL`).
+- **Guard**: set `e.guard` 0..1 at any time; the pose follows through a spring. Blade and plate cross in front of the chest, knees bend, steps get short. An attack takes the arms out of the guard by itself, but lower `e.guard` before a wind-up so that the player can read it. Absent = 0. Move him slowly (about 1 m/s or less) while it is up.
+- Attacks: `sweep` (wide cut from his right), `bite` (thrust with a step), `slam` (overhead, both hands), `dash` / `leap` (long lunge), `cast` and the other spell names (sword raised, five blades of light `lb0..4` rise behind him). Reach of the point from the centre (at scale 1): sweep 1.6 m, slam 1.5, bite 2.0, dash 2.1.
+- Death: he kneels on his sword and goes dark until `A.die` .22, then helm, shoulders, plate and sword fall to the ground, seen before the dissolve is far.
+- `KIT.arm` (shared, use it for other armoured figures): `lamellae(b, nu, nv, fn, o)` is a generator and sets bevelled plates one by one on any sheet `fn(u, v)` (`mats` with shares, `keep` for lost ones, `loose`, `cord`; `far: false` leaves them out of LOD 2); `shade(b, fn)` stores a contact shadow for the part added last, `bake(v)` as the first call in the coat applies it; `bead`, `arc`, `moss`; `gaze` is a look-at limited to what a neck can do; `carry(r, A, REST, GUARD, g, ATK, names)` blends absolute joint angles rest → guard → wind-up → strike; `lay(r, bone, q, x, y, z, rx, ry, rz)` after `r.solve()` puts a loose piece on the ground; `tipUp(r, bone, l, gap)` as the last call keeps the end of a held weapon out of the floor.
+- `...KIT.arm.sliced(function* (b) {…})` inside `reg` replaces `body` for figures with many hard parts: yield between parts, `both(b, gen)` instead of `b.mirror`. In one piece this body took about 300 ms, the soldier 150.
+
+### 血河鬼卒 bloodsoldier (`75-g-mob-bloodsoldier.js`)
+Model `bloodsoldier`, type `qz_blood_soldier`. About 1.9 m standing, hunched; the pennant reaches 2.4 m. `T.h` 1.9, `T.r` about .45. 39 bones, rig `biRig`. Halberd in `spear` (on `handR`), crystal crust by `crust(b, bone, p, normal, size, count, seed)`, whose anchors `crust` / `crustS` stain the hide around it.
+- He limps: the right leg is stiff and drags, the trunk is thrown over it. The gait is made for 1 to 4.5 m/s.
+- Attacks: `sweep`, `bite` (thrust), `slam`, `dash` / `leap`, `roar` and the other spell names (arms flung open, jaw wide). Reach of the point from the centre (at scale 1): sweep and slam 2.0 m, bite 2.3, dash 2.4. The crust glows with the wind-up.
+- **Rising again**: `e.revive` 0..1; 0 = heap on the ground, 1 = standing, absent = normal. Drive it with a steady ramp of 1.6 to 2.5 s: until .34 the pieces slide together, until .75 the legs come under him, then the trunk rolls up; the crust glows all the way. Attack poses are ignored below 1, so start none. The heap of `A.die` .36 is the same as `e.revive` 0: to let him lie, keep the enemy alive with `e.revive = 0` instead of a finished death, because the dissolve belongs to `A.die`.
+
+Triangles LOD 0 / 1 / 2 (thousands): swordguard 26.7 / 6.2 / 2.4, bloodsoldier 23.2 / 7.2 / 2.3; `lodK` 1.3 and 1.35, both `lazy`. Build in node on the loaded shared machine: 0.8 to 1.0 s and 1.4 to 2.9 s of JS; own body steps mostly under 30 ms, pose .03 to .15 ms.
