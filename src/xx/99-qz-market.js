@@ -120,7 +120,7 @@
    function gabled(x,j,w,d,h,y=.19,variant=0,k=white){body(x,j,w,d,h,y,k);Rf(x,j,w,d,y+h,.86+d*.095);for(const a of [-1,1])gable(s*(x+a*(w/2-.04)),z+j,d,y+h,.86+d*.095,variant);}
    function porch(f,y,j,len,reach,k=wood,base=.27){leanTo(s*f,y,z+j,len,-s,reach);for(const a of [-.43,0,.43]){if(a===0)continue;const p=j+a*len;B(f-reach+.12,base,p,.14,y-base-.24,.14,k);B(f-reach+.12,base-.05,p,.23,.15,.23,stone,6);T([f-reach+.12,y-.54,p],[f-.15,y-.19,p],.047,k);}B(f-reach*.45,base-.09,j,reach,.09,len,stone,3);}
    function door(x,y,j,w,h,k=dark){B(x,y,j,.13,h,w,k);for(const a of [-1,1]){B(x-.075,y,j+a*w*.49,.14,h+.04,.09,wood);B(x-.10,y+h*.45,j+a*.11,.05,.07,.07,ochre);}B(x-.07,y+h,j,.16,.12,w+.18,wood);}
-   function banner(x,y,j,h,k){T([x+.32,y+.10,j],[x-.12,y+.10,j],.027,wood);B(x,y-h,j,.047,h,.42,k);B(x-.027,y-h+.07,j,.018,.028,.37,ochre);B(x-.03,y-.11,j,.018,.028,.37,ochre);}
+   function banner(x,y,j,h,k){T([x+.32,y+.10,j],[x-.12,y+.10,j],.027,wood);if(E.banner&&!E.mute){E.banner(s*(x-.02),y+.07,z+j,h,k);return;}B(x,y-h,j,.047,h,.42,k);B(x-.027,y-h+.07,j,.018,.028,.37,ochre);B(x-.03,y-.11,j,.018,.028,.37,ochre);}
    function jar(x,y,j,r,k){T([x,y,j],[x,y+r*1.35,j],r,k,10);T([x,y+r*1.33,j],[x,y+r*1.49,j],r*.79,dark,10);}
    function lantern(x,y,j,k=red){T([x,y+.22,j],[x,y,j],.017,wood);blob(s*x,y-.12,z+j,.14,.17,.14,k,8);B(x,y-.18,j,.17,.13,.17,[.94,.39,.10],2);}
    function rail(x,y,j,len,k=wood){B(x,y+.55,j,.09,.08,len,k);B(x,y+.09,j,.09,.07,len,k);for(let i=0;i<13;i++)B(x,y+.11,j+len*(i/12-.5),.05,.47,.055,k);}
@@ -248,7 +248,7 @@
         setM(k, m); const i = [a, b, c, d].map(p => { const t = uv(p, ny); return K.V(p[0], p[1], p[2], nx, ny, nz, t[0], t[1]); }); K.Q(i[0], i[1], i[2], i[3]);
       }
     };
-    const MS = XX.qzMason && XX.qzMason(MX, MY, MZ, SC); if (MS) { E.box = MS.box; E.rod = MS.rod; E.blob = MS.blob; E.roof = MS.roof; E.leafy = MS.leafy; E.willow = MS.willow; Object.defineProperty(E, 'off', { get: () => MS.off, set: v => { MS.off = v; } }); }   // [qzbuild] 牆木石瓦改由建築套件繪製
+    const MS = XX.qzMason && XX.qzMason(MX, MY, MZ, SC); if (MS) { E.box = MS.box; E.rod = MS.rod; E.blob = MS.blob; E.roof = MS.roof; E.leafy = MS.leafy; E.willow = MS.willow; E.banner = MS.banner; Object.defineProperty(E, 'off', { get: () => MS.off, set: v => { MS.off = v; } }); }   // [qzbuild] 牆木石瓦改由建築套件繪製
     K.beginChunk('qz:market', { far: 560, farLow: 380 });
     K.sub(MX, MY, MZ, 0, () => {
       GEN = jnGen(E);
@@ -278,9 +278,9 @@
       K.style(K.C.rune, M.GLOW); K.emis(.75);
       for (let k = 0; k < 32; k++) { const a0 = k / 32 * 6.2832, a1 = (k + 1) / 32 * 6.2832; for (const [r0, r1] of [[2.6, 2.9], [.9, 1.05]]) K.face([ARR.lx + Math.sin(a0) * r1, .33, ARR.lz + Math.cos(a0) * r1], [ARR.lx + Math.sin(a1) * r1, .33, ARR.lz + Math.cos(a1) * r1], [ARR.lx + Math.sin(a1) * r0, .33, ARR.lz + Math.cos(a1) * r0], [ARR.lx + Math.sin(a0) * r0, .33, ARR.lz + Math.cos(a0) * r0], 0, 0, 1, 1); }
       K.emis(0);
-      K.light(ARR.lx, 2.2, ARR.lz, 10, [.72, .62, 1], .8, 'lantern', true);
+      K.light(ARR.lx, 1.0, ARR.lz, 1.6, [.78, .74, 1], .3, 'lantern', true);
       if (K.plaqueTry('青溪坊市') >= 0) { K.plaque(-6.35, 2.8, 35.62, 1.4, .36, '青溪坊市', Math.PI, 0); K.plaque(-6.35, 2.8, 36.3, 1.4, .36, '青溪坊市', 0, 0); }
-      for (const [s, z] of [[-1, -29], [1, 7], [1, -15], [1, -8], [-1, -15], [1, 21]]) K.light(s * 6.4, 2.2, z, 7, K.C.lanternGlow, .9, 'lantern');
+      if (!MS) for (const [s, z] of [[-1, -29], [1, 7], [1, -15], [1, -8], [-1, -15], [1, 21]]) K.light(s * 6.4, 2.2, z, 7, K.C.lanternGlow, .9, 'lantern');
     }, { scale: SC });
     K.endChunk(); if (MS) MS.flush();
   });

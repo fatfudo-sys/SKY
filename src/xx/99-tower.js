@@ -314,19 +314,24 @@
       // rim: curb + railing (collides: nobody walks off the edge)
       K.style(Cc.white, M.PLAIN, .02); K.band(K.ngon(28, R + .25), -.35, .3, 0, 0);
       const pr = K.ngon(28, R - .2), pts = pr.map(q => [q[0], .3, q[1]]); pts.push(pts[0]);
-      K.balustrade(pts, { collide: 1, sp: 2.3, h: 1.1 });
+      if (XX.qzSites) {   // [qzbuild] the railing itself is in qzSites.tower; here only what stops people, one box per bay as K.balustrade made them
+        for (let i = 0; i < 28; i++) for (let j = 0; j < 2; j++) {
+          const a = pts[i], b = pts[i + 1], ax = a[0] + (b[0] - a[0]) * j / 2, az = a[2] + (b[2] - a[2]) * j / 2, dx = (b[0] - a[0]) / 2, dz = (b[2] - a[2]) / 2;
+          XX.colliders.push({ x: SP.x + ax + dx / 2, z: SP.z + az + dz / 2, hw: .15, hd: Math.hypot(dx, dz) / 2 + .08, yaw: Math.atan2(dx, dz), bot: SP.y - .3, top: SP.y + 1.55, arch: 1 });
+        }
+      } else K.balustrade(pts, { collide: 1, sp: 2.3, h: 1.1 });
       // eight stone lanterns + four vermilion 華表 with lamps
       for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU; K.stoneLantern(Math.sin(a) * (R - 2.1), .02, Math.cos(a) * (R - 2.1), a + Math.PI, 1.25); }
       for (let k = 0; k < 4; k++) {
         const a = (k + .5) / 4 * TAU, x = Math.sin(a) * (R - 3.6), z = Math.cos(a) * (R - 3.6);
-        K.light(x, 8.9, z, 9, Cc.lanternGlow, 1.1, 'lantern');
+        K.light(x, 8.9, z, 2.0, Cc.lanternGlow, .8, 'lantern');
         K.colCircle(x, z, .7, -.2, 9);
       }
       // entrance arch behind the arrival point, plaque facing the ring
       const gz = -(R - 2.4);
       if (K.plaqueTry('修練塔') >= 0) K.plaque(0, 4.75, gz + .36, 2.4, .85, '修練塔', 0, .08);
       for (const sx of [-3.2, 3.2]) K.colCircle(sx, gz, .6, -.2, 7);
-      K.light(0, 3.5, 0, 22, [.75, .62, 1], .7, 'lantern', true);
+      K.light(0, 1.2, 0, 2.6, [.82, .80, 1], .22, 'lantern', true);
     });
     K.endChunk();
 

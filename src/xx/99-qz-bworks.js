@@ -5,7 +5,8 @@
 'use strict';
 const XX=window.XX,KT=XX&&XX.qzKit,P=KT&&KT.parts;if(!P)return;const M=KT.M,TC=P.TC,hyp=Math.hypot,lerp=(a,b,t)=>a+(b-a)*t;
 const near=(k,r,e)=>{const s=(k[0]+k[1]+k[2])/ (r[0]+r[1]+r[2]);return Math.abs(k[0]/ s-r[0])+Math.abs(k[1]/ s-r[1])+Math.abs(k[2]/ s-r[2])<e;},div=(k,r,g)=>k.map((v,i)=>v/ r[i]*(g||1));
-function matOf(k,m){ // → [材質, 倍率, 燈光]
+const leafC=k=>k[1]>k[0]*1.12&&k[2]<k[1]*.75;
+function matOf(k,m){if(leafC(k)&&m!==2)return[M.LEAF,[k[0]*.86,k[1]*.86,k[2]*.70],0]; // → [材質, 倍率, 燈光]
   if(m===2)return k[2]<.3&&k[1]>.5?[M.GLOW,[1,.62,.30],0]:k[0]<.4?[M.PAPER,[.6,.58,.5],0]:[M.PAPER,[1,1,1],.85];
   if(m===4||near(k,[.18,.23,.24],.10)&&k[1]<.32)return[M.RIB,[.9,.92,.94],0];if(m===5||near(k,[.88,.86,.77],.10)&&k[0]>.6)return[M.PLASTER,[1.02,1,.96],0];
   const mx=Math.max(...k),mn=Math.min(...k);if(m===3||m===6||(mx-mn)/ mx<.18)return mx<.3?[M.IRON,[1,1,1],0]:[M.STONE,div(k,[.56,.56,.49]),0];
@@ -13,10 +14,11 @@ function matOf(k,m){ // → [材質, 倍率, 燈光]
 }
 XX.qzMason=function(ox,oy,oz,sc){
   const L=[],big=[],put=(o,x,z)=>{o.x=x;o.z=z;L.push(o);return true;},S=p=>p.map(v=>v*sc);let base=.19*sc,off=null;const at=p=>off?[p[0]+off[0],p[1]+off[1],p[2]+off[2]]:p;
-  const E={set off(v){off=v;},get off(){return off;},leafy:k=>k[1]>k[0]*1.12&&k[2]<k[1]*.75,
+  const E={set off(v){off=v;},get off(){return off;},leafy:()=>false,
     box(x,y,z,w,h,d,k,m){[x,y,z]=at([x,y,z]);if(m===1){for(let i=0;i<8;i++)big.push({x:x*sc,z:(z+d*((i+.5)/ 8-.5))*sc,fn(b,lod){b.mat(M.POND,[.078,.112,.088]);b.box(x*sc,y*sc,(z+d*((i+.5)/ 8-.5))*sc,w*sc,h*sc,d*sc/ 8,{skip:55});}});return true;}return put({t:0,a:S([x,y,z,w,h,d]),q:matOf(k,m),m,s:Math.max(w,h,d)*sc,s2:[w,h,d].sort((a,b)=>a-b)[1]*sc},x*sc,z*sc);},
     rod(a,b,r,s,k,n){a=at(a);b=at(b);const q=matOf(k,0);if(n>=8&&r>.1&&q[0]!==M.STONE&&q[0]!==M.LACQ)q[0]=q[0]===M.WOOD&&r<.22?M.WOOD:M.CERAMIC,q[1]=q[0]===M.CERAMIC?k.map(v=>v*1.1):q[1];return put({t:1,a:S(a),b:S(b),r:r*sc,r1:s*sc,n,q,s:hyp(a[0]-b[0],a[1]-b[1],a[2]-b[2])*sc,s2:r*2*sc},a[0]*sc,a[2]*sc);},
-    blob(x,y,z,a,b,d,k){[x,y,z]=at([x,y,z]);const hot=k[0]>.7&&k[1]<.5&&k[2]<.2&&b>a;return put({t:2,a:S([x,y,z,a,b,d]),hot,q:hot?[M.GLOW,[1,k[1]+.12,.22],0]:[M.CERAMIC,k,0],s:a*2*sc,s2:a*2*sc},x*sc,z*sc);},
+    blob(x,y,z,a,b,d,k){[x,y,z]=at([x,y,z]);const hot=k[0]>.7&&k[1]<.5&&k[2]<.2&&b>a;const lf=leafC(k);return put({t:2,a:S([x,y,z,a,b,d]),hot,lf,q:lf?matOf(k,0):hot?[M.GLOW,[1,k[1]+.12,.22],0]:[M.CERAMIC,k,0],s:a*2*sc,s2:a*2*sc},x*sc,z*sc);},
+    banner(x,y,z,h,k){big.push({x:x*sc,z:z*sc,fn(b,lod){const q=P.hash(x*3,z*7),m=(k[0]+k[1]+k[2])/ 3;b.push(x*sc,y*sc,z*sc,Math.PI/ 2);P.banner(b,lod,0,0,0,.50*sc,h*sc*1.12,k.map(v=>v*.78+m*.34),[0,1,3,4,7,2,30][(q*7)|0]);b.pop();}});return true;},
     q(a,b,c,d,k,m){if(m===1)return false;const p=[a,b,c,d].map(v=>S(at(v)));return put({t:3,p,q:matOf(k,m),m,s:9,s2:9},p[0][0],p[0][2]);},
     tri(a,b,c,k,m){return E.q(a,b,c,c,k,m);},
     roof(x,z,w,d,y,h){big.push({x:x*sc,z:z*sc,fn(b,lod){const hd=d*sc/ 2,H=h*sc,ov=.42*sc,t=ov/ (hd+ov);b.push(x*sc,y*sc,z*sc);P.roof(b,lod,{kind:'gable',hw:w*sc/ 2,hd,ov,ovx:.40*sc,cy:H*(.36*t+.64*Math.pow(t,1.75))-.14,rh:H,wood:TC.dark,sd:(P.hash(x,z)*255)|0,gable:{m:M.PLASTER,c:[1.02,1,.96]},tint:[.92,.94,.96]});b.pop();}});return true;},
@@ -31,16 +33,16 @@ XX.qzMason=function(ox,oy,oz,sc){
     add(x,z,fn){big.push({x:x*sc,z:z*sc,fn});return true;},
     flush(){
       const C=new Map(),nx=o=>Math.floor(o.x/ 8)*4096+Math.floor(o.z/ 8);for(const o of L){const k=nx(o);(C.get(k)||C.set(k,[]).get(k)).push(o);}
-      for(const[,A]of C)KT.add({x:ox+A[0].x,z:oz+A[0].z,k:'mason',fn(b,lod){b.push(ox,oy,oz);for(const o of A)one(b,lod,o);b.pop();}});
+      for(const[,A]of C){const ck=[0,2,3,5,6,3][(P.hash(A[0].x,A[0].z)*6)|0];for(const o of A)if((o.t===2&&o.hot||o.t===0&&o.q[0]===M.GLOW&&o.a[4]>.2*sc&&o.a[3]<.5*sc)&&KT.lamp)KT.lamp({x:ox+o.a[0],y:oy+o.a[1],z:oz+o.a[2],R:5.2,k:.9,h:.18,ck});KT.add({x:ox+A[0].x,z:oz+A[0].z,k:'mason',ck,fn(b,lod){b.push(ox,oy,oz);for(const o of A)one(b,lod,o);b.pop();}});}
       for(const g of big)KT.add({x:ox+g.x,z:oz+g.z,k:'mason',fn(b,lod){b.push(ox,oy,oz);g.fn(b,lod);b.pop();}});return L.length+big.length;
     }};
   function pick(b,o,vertical,w){const q=o.q;let id=q[0];if(id===M.STONE&&w>1.2){b.mat(vertical?M.ASHLAR:M.FLAG,q[1]).aux(vertical?2:0);return;}b.mat(id,q[1],id===M.GLOW?.85:1);if(id===M.PLASTER)b.aux(56);}
   function one(b,lod,o){
-    if(lod>=2&&(o.s<.5||o.s2<(lod===3?.10:.13))||lod===1&&o.s<.1)return;const a=o.a;b.seed(((Math.abs(a?a[0]:o.p[0][0])*37+Math.abs(a?a[2]:o.p[0][2])*91)|0)&255);b.lamp(o.q[2]);
-    if(o.t===0){const[x,y,z,w,h,d]=a,wall=o.q[0]===M.PLASTER;pick(b,o,h>.22,Math.max(w,d));b.seed(((Math.abs(x)*37+Math.abs(z)*91+y*17)|0)&255);
-      if(o.q[0]===M.RIB){b.mat(M.ROOF,o.q[1]);b.box(x,y,z,w,h,d,{skip:0});}else b.box(x,y,z,w,h,d,{ch:wall?0:Math.min(.018,Math.min(w,h,d)*.22),skip:0,v0:wall||h>.22?y-base:0,a0:wall?.86:.9,a1:wall?.72:1});if(o.q[0]===M.PAPER&&lod===0){ /* 紙窗：格心已由原碼的木條畫出 */ }}
+    if(lod>=2&&(o.s<.5||o.s2<(lod===3?.10:.13))||lod===1&&o.s<.1)return;const a=o.a;b.seed(((Math.abs(a?a[0]:o.p[0][0])*37+Math.abs(a?a[2]:o.p[0][2])*91)|0)&255);const sW=o.q[0]===M.PLASTER?(Math.floor(o.x/ 9)*37+Math.floor(o.z/ 9)*91)&255:-1;if(sW>=0)b.seed(sW);b.lamp(o.q[2]);
+    if(o.t===0){const[x,y,z,w,h,d]=a,wall=o.q[0]===M.PLASTER;pick(b,o,h>.22,Math.max(w,d));b.seed(sW>=0?sW:((Math.abs(x)*37+Math.abs(z)*91+y*17)|0)&255);
+      if(o.q[0]===M.RIB){b.mat(M.ROOF,o.q[1]);b.box(x,y,z,w,h,d,{skip:0});}else b.box(x,y,z,w,h,d,{ch:wall?0:Math.min(.018,Math.min(w,h,d)*.22),skip:0,v0:wall||h>.22?y-base:0,a0:wall?.86:.9,a1:wall?.72:1});if(lod<2&&o.q[0]===M.GLOW&&h>.2*sc&&w<.5*sc){b.mat(M.WOOD,[.55,.45,.38]).lamp(0);const e=.022*sc;for(const i of[-1,1])for(const j of[-1,1])b.box(x+i*w/ 2,y-.01,z+j*d/ 2,e*1.5,h+.02,e*1.5,{ch:.005});for(const t of[0,.5,1])for(const i of[-1,1]){b.box(x,y+(h-e)*t,z+i*d/ 2,w,e,e,{ch:.004});b.box(x+i*w/ 2,y+(h-e)*t,z,e,e,d,{ch:.004});}for(const i of[-1,1]){b.box(x+i*w*.17,y,z,e*.7,h,d+e*.8,{ch:.003});b.box(x,y,z+i*d*.17,w+e*.8,h,e*.7,{ch:.003});}}if(o.q[0]===M.PAPER&&lod===0){ /* 紙窗：格心已由原碼的木條畫出 */ }}
     else if(o.t===1){pick(b,o,1,0);b.pole(a,o.b,o.r,o.r1,lod===0?o.r>.1?12:o.r>.03?8:5:o.r>.1?7:4,3);}
-    else if(o.t===2){if(o.hot){P.lantern(b,lod,a[0],a[1],a[2],a[3]*1.05,o.q[1],{noCord:1});}else{pick(b,o,1,0);b.lump(a[0],a[1],a[2],a[3],a[4],a[5],lod===0?12:7,lod===0?7:4,0,()=>.5);}}
+    else if(o.t===2){if(o.hot){P.lantern(b,lod,a[0],a[1],a[2],a[3]*1.05,o.q[1],{noCord:1});}else if(o.lf&&lod<3&&(lod<2||a[3]>.5))P.foliage(b,lod,a,o.q[1]);else{pick(b,o,1,0);b.lump(a[0],a[1],a[2],a[3],a[4],a[5],lod===0?12:7,lod===0?7:4,0,()=>.5);}}
     else{const[A,B,C,D]=o.p,ux=C[0]-A[0],uy=C[1]-A[1],uz=C[2]-A[2],vx=(D[0]===C[0]&&D[1]===C[1]&&D[2]===C[2]?B[0]:D[0])-B[0]||B[0]-A[0],vy=D===C?B[1]-A[1]:D[1]-B[1],vz=D===C?B[2]-A[2]:D[2]-B[2];let nX=uy*vz-uz*vy,nY=uz*vx-ux*vz,nZ=ux*vy-uy*vx;let l=hyp(nX,nY,nZ);if(l<1e-7)return;nX/=l;nY/=l;nZ/=l;if(nY<-.2&&o.q[0]===M.RIB){nX=-nX;nY=-nY;nZ=-nZ;}
       let hx=nZ,hz=-nX;l=hyp(hx,hz);if(l<.05){hx=1;hz=0;}else{hx/=l;hz/=l;}const sx=nY*hz-0*nZ,sy=nZ*hx-nX*hz,sz=0*nX-nY*hx,tile=o.q[0]===M.RIB;pick(b,o,Math.abs(nY)<.6,l>.05?2:2);if(tile)b.mat(M.ROOF,o.q[1]);
       const i=b.nv;b.need(4,6);for(const p of o.p){const u=p[0]*hx+p[2]*hz,v=Math.abs(nY)<.6&&!tile?p[1]-base:p[0]*sx+p[1]*sy+p[2]*sz;b.V(p[0],p[1],p[2],nX,nY,nZ,hx,0,hz,tile?u/ .27:u,tile?Math.abs(v):v,1);}b.Q(i,i+1,i+2,i+3);}

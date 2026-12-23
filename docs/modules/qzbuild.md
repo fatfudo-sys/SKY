@@ -1,6 +1,6 @@
 # qzbuild — 青州建築實物模型
 
-檔案（載入順序＝檔名順序）：`99-qz-bkit.js`（網格建構器、材質、shader、分塊串流）→ `99-qz-bparts.js`（構件：屋面、柱、格扇、斗栱、旗幌、陶器…）→ `99-qz-build.js`（各類建築與船的產生器）→ `99-qz-bworks.js`（坊市色塊 → 實物材質的轉換器）→ `99-qz-bsites.js`（告示榜、井、石燈、祭壇、紙鳶、石碑、修練塔空間、秘境石坪）。
+檔案（載入順序＝檔名順序）：`99-qz-bkit.js`（網格建構器、材質、shader、燈路、分塊串流）→ `99-qz-blamp.js`（夜燈：光暈與光池）→ `99-qz-bparts.js`（構件：屋面、柱、格扇、斗栱、旗幌、火盆、葉叢、陶器…）→ `99-qz-build.js`（各類建築與船的產生器）→ `99-qz-bworks.js`（坊市色塊 → 實物材質的轉換器）→ `99-qz-bsites.js`（告示榜、井、石燈、祭壇、紙鳶、石碑、修練塔空間、秘境石坪）。
 
 ## 資料流
 
@@ -10,6 +10,8 @@
 4. 碰撞：`XX.solid.addSoup(K.solidSoup(), 6, null, 'qzbuild', true)`。**可站立面（屋面、橋面、棧橋、船甲板）與舊模型同高（數公分內），改模型時要守住。**
 
 座標：平原本地 `(u, h, v)` → 世界 `(O.x − u, …)`，東西鏡像。kit 一律用世界座標；法線朝向由螢幕導數判定，所以繞序不必管。
+
+林野：灌木、蕨、倒木、鐘乳石、洞底壁也用 `mk()` 記錄（`bush` `log` `stal` `cvback`）。灌木近看是 `XX.under.add` 種下的真枝葉（`plants()`），kit 只畫 33 m 外的叢團；蕨類只有低畫質才畫。
 
 岩塊：`buildCaves` 期間 `ISO = true`，`GB.blob` 把二十面體頂點記成 `iso`，近看細分加起伏，碰撞仍是原外殼。
 坊市：`jnGen` 的 `box / rod / blob / q / roof` 經 `XX.qzMason` 依「顏色 + 材質碼」轉成真材質；**`roof` 每次耗 128 次、`willow` 每株耗 440 次亂數，`blob` 耗 n×5 次，改動時要保留，否則佈局會變。** 運河水面 `M.POND`、垂柳 `M.LEAF` 也在 kit shader 內。
@@ -30,9 +32,17 @@ K.add({ x, z, k: 'my', fn(b, lod) {           // 模組載入時或 arch 建造�
 - `lod` 0 近（到瓦當、格心）、1 中、2 遠（整片屋面＋shader 瓦壟）、3 碰撞。lod 2 的三角面是常駐成本，單棟請壓在 1 k 內。
 - `P.roof` 的 `kind`：`gable` 懸山、`hip` 廡殿、`xie` 歇山、`skirt` 腰簷；`thatch: 1` 茅草、`rich: 1` 有走獸脊飾。
 - 字：`KIT.WORDS` 的索引（圖集在開機時畫一次）；匾用 `P.textBoard`，旗用 `P.banner(…, word)`。
-- 夜燈：`b.lamp(v)` 自發光、`b.lt` 烘入的燈光，兩者都乘 `XX.atmo.lamp`。真正的點光源在模組載入時推進 `XX.arch.lights`。
+- 夜燈：見下節。
 - 平原外的浮空場地（修練塔、秘境）用 `K.space(x, y, z)` 登記，鏡頭在 420 m 內才由 `qzbuild:space` 畫。
+
+## 夜裡的燈
+
+- **燈路**：每個頂點的材質位元組高 3 位是燈路 0–7，`b.circ(n)`、item 的 `ck`、窗用的 `b.wk` 決定；`sched()`（bkit）依 `XX.atmo.lamp`（各路門檻不同，黃昏一路一路亮）與 `S.tod`（22:06 起陸續熄）算出 8 個亮度，一個 uniform 陣列就能開關全城的燈。0 公燈整夜、1–3 店家（3 = 酒樓茶坊夜市，過子時才熄、寅時復燃）、4–6 住家、7 火盆。
+- **一戶的夜** `night(R)`：亮不亮、掛不掛燈籠、哪一路。每約 14 m 有一戶 `pub`（公燈），所以三更半夜街上仍走得動。
+- **烘入**：`b.lamp(v)`（窗紙、店內）、`b.lt = [x,y,z,r,k,…]`（燈籠照到的牆柱）；都乘該頂點的燈路。
+- **光暈與光池**：`lights(REC)` 把每盞燈交給 `K.lamp({x,y,z,R,k,h,c,ck})`；`99-qz-blamp.js` 每幀挑看得見的寫進實例緩衝，光池一次、光暈一次繪製（白天零成本，低畫質只有光暈）。光池半徑 3.6–9 m、看受光面方向；不要再往 `XX.arch.lights` 推街燈，那裡的 `r` 會乘 5.5。船燈走 `K.boatLamps`。
+- 火舌：`GLOW` 材質 + `aux`（離炭面高度）→ 白天縮回炭面，夜裡搖動。
 
 ## 除錯
 
-`XX.qzKit.stats`（各級三角面、cells、MB、建造 ms）、`XX.qzBuild.stats`、`XX.qzBuild.ready`。
+`XX.qzKit.stats`（各級三角面、cells、MB、建造 ms）、`XX.qzBuild.stats`、`XX.qzBuild.ready`、`XX.qzKit.lampStat()`（登記的燈、這一幀的光暈與光池數）。
