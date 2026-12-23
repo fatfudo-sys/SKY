@@ -80,7 +80,7 @@ void main(){if(vPos.y<uClipY)discard;int P=int(vK.x+.5);float A=vK.z,B=vK.w,u=vU
   else if(P==22&&A>.5&&A<1.5){float r=fract(u*7.);float k=step(.25,r)*step(r,.75)*step(.42,vnoise(vec2(floor(u*7.)*7.+r*5.,v*38.)))*step(.06,u)*step(u,.92)*step(.08,v)*step(v,.90);c=mix(c,vec3(.13,.11,.10),k*.8*det);c=mix(c,vec3(.42,.32,.20),smoothstep(.55,.8,vnoise(vU.xy*4.))*.5);}
   else if(P==19&&A>1.5){vec2 q=vec2(u*1.25,v+u*.42)-vec2(.36,.52);float r=length(q),g1=smoothstep(.03,.012,abs(r-.21)),g2=smoothstep(.028,.010,abs(q.x+.05*sin(q.y*26.)))*step(r,.19),g3=smoothstep(.024,.010,abs(q.y+.04*sin(q.x*30.)))*step(r,.17);c=mix(c,vec3(.55,.09,.07),max(g1,max(g2,g3)));al=1.;}}
  vec3 col;if(soft)col=sqrt(max(plLeaf(c,tr,N,V,ao,sh,gls),0.));else col=dot(tr,tr)>0.?xmLightT(c,N,V,vPos,rough,ao,sh,tr):xmLight(c,N,V,vPos,rough,metal,ao,sh);
- if(vT.w>.01){float t=fract(uTime*.27+vI.x*3.7),b=(vO.y*.8+vO.x*.45+.75-t*7.)*5.;col+=mix(vec3(1.),vT.rgb,.5)*exp(-b*b)*.13*vT.w*(.35+.65*pow(1.-abs(dot(Ng,V)),1.5));} // a soft gleam runs over it just before the star
+ if(vT.w>.01){float t=fract(uTime*.27+vI.x*3.7),b=(vO.y*.8+vO.x*.45+.75-t*7.)*5.;col+=mix(vec3(1.),vT.rgb,.5)*exp(-b*b)*.13*vT.w*(.35+.65*pow(1.-min(abs(dot(Ng,V)),1.),1.5));} // a soft gleam runs over it just before the star
  o=vec4(fog(col,vPos),al);}`;
 // ---------------------------------------------------------------- meshes: far levels first, one piece at a time after boot, or at once when a figure needs it
 const MESH = NM.map(() => [null, null]); let ib = null, pM = null, pS = null, OUT = null;

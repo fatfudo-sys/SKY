@@ -42,6 +42,19 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - The mirror image is rendered only when water samples passed an occlusion query in the last .6 s (`XX_waterQuery` in 33-water.js round the water draw, `waterSeen` in the engine).
 - Material detail ends with size on screen: parallax fades 2.8–4.8 tiles away, normal maps 34–52 tiles (`06-matlib.js`).
 - A data-dependent `break` in a loop with `texture()` makes ANGLE emit level-0 fetches: use it only for textures without mip maps (shadow maps).
+  With mip maps take the level outside the loop and call `textureLod`. `fwidth` / `dFdx` in such a loop reads 0: take it before the loop.
+- A loop with `texture()` or a derivative also makes ANGLE mark every `if` around it `[flatten]`: on D3D all branches before it in an else-if chain run for every pixel. `textureLod` in the loop avoids that.
+
+## Numbers the software renderer forgives
+
+- `pow(x, y)` with x < 0 is undefined (NaN: a black dot; `pSan` in 36-post.js stops it there). Two unit vectors can give a dot product above 1, so write
+  `pow(1.-clamp(dot(N,V),0.,1.),k)` and `pow(1.-min(abs(dot(N,V)),1.),k)`, and `pow(abs(x),2.)` for a signed x.
+- With MSAA a varying is read at the pixel centre, which may lie outside the triangle: a 0..1 coordinate can come out as 1.02. Clamp it before `pow(1.-v,k)`.
+- Built meshes and the hero model hold a few zero normals; `normalize(0)` is NaN and spreads over the whole triangle: `normalize(R*aN+1e-6)` in vertex shaders.
+- The time stamp of the first animation frame can be older than a `performance.now()` taken just before (a long task ran in between). `loop` keeps `raw` ≥ 0:
+  a negative step once left the hero without a clip and ended the frame loop at boot.
+- Limits, measured on all programs of all tiers (translator: ANGLE): ≤ 12 samplers (water), ≤ 213 fragment uniform vectors (water; phones allow 224: do not add to it),
+  ≤ 16 varyings / 54 components (creature kit), no vertex shader above 156 uniform vectors.
 
 ## Where the frame goes
 

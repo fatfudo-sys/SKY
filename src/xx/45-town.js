@@ -1526,7 +1526,7 @@ void main(){
   float sh=treeSh(vW,N); float ndl=dot(N,uL); float toon=smoothstep(-.1,.38,ndl);
   vec3 am=uAmb*(.62+.38*N.y);
   vec3 col=vCol*(am+uSunC*toon*sh*.88);
-  col+=pow(1.-max(dot(N,Vd),0.),3.)*uHor*.2;
+  col+=pow(1.-clamp(dot(N,Vd),0.,1.),3.)*uHor*.2;
   col+=vCol*vEm*(.25+2.4*xtL.x);
   o=vec4(fog(col,vW),1.);
 }`;

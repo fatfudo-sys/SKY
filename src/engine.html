@@ -987,7 +987,7 @@ vec3 g5Light(vec3 alb,vec3 N,vec3 P,float sh,float ao,float ndl,out float b1){
  vec3 lc=alb*mix(vec3(1.),vec3(1.07,1.,.88),uRkWarm)*(uAmb*.55+uSunC*.82);
  vec3 c=mix(sc,lc,b1);if(uRkBands>2.5)c=mix(c,mix(lc,lc*1.12+vec3(.035,.03,.015)*uRkWarm,.85),b2);
  c+=alb*vec3(.10,.085,.06)*max(-N.y,0.)*(1.-b1)*.9;
- c+=sky*pow(1.-max(dot(N,V),0.),4.)*.18*mix(.6,1.,1.-b1);
+ c+=sky*pow(1.-clamp(dot(N,V),0.,1.),4.)*.18*mix(.6,1.,1.-b1);
  return c*shTint(mix(1.,sh,.35));}
 vec3 roadBS(vec2 p){vec2 t=p-uWO.xz+HALF;vec2 i0=floor(t);vec2 f=t-i0;vec2 g=1.-f;
  vec4 wx=vec4(g.x*g.x*g.x,3.*f.x*f.x*f.x-6.*f.x*f.x+4.,-3.*f.x*f.x*f.x+3.*f.x*f.x+3.*f.x+1.,f.x*f.x*f.x)/6.;
@@ -1266,7 +1266,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 Nf=normalize(cross(dFdx(vPos),dFdy(vPo
  float ndl=dot(N,uL);float toon=vType<.5?smoothstep(.0,.12,ndl):smoothstep(-.1,.25,ndl);
  float ao=vType>.5&&vType<1.5?mix(.55,1.,clamp(vLoc.y*.5+.5,0.,1.)):1.;
  float tsh=treeSh(vPos,N);vec3 col=alb*(uAmb*ao*(.7+.3*N.y)+uSunC*toon*.95*tsh);
- vec3 V=normalize(uCam-vPos);col+=alb*uSunC*pow(1.-max(dot(N,V),0.),3.)*.18*tsh;
+ vec3 V=normalize(uCam-vPos);col+=alb*uSunC*pow(1.-clamp(dot(N,V),0.,1.),3.)*.18*tsh;
  o=vec4(fog(col,vPos),1.);}`;
 // River weeds. One instance per cell of a river-aligned band around the camera:
 // instance -> (x step along the river, signed offset across it). Ribbon built from gl_VertexID.
@@ -1994,7 +1994,7 @@ void main(){
  float back=pow(max(dot(-V,uL),0.),3.)*smoothstep(.6,1.,r)*.35;
  vec3 col=alb*(uAmb*.85+uSunC*(wrap*.95+back)*sh)*shTint(sh);
  col+=uSunC*spec*sh;
- col=mix(col,mix(uHor,uZen,.4)*.9,pow(1.-max(dot(N,V),0.),4.)*.18);
+ col=mix(col,mix(uHor,uZen,.4)*.9,pow(1.-clamp(dot(N,V),0.,1.),4.)*.18);
  o=vec4(fog(col,vPos),0.);}`;
 SRC.padMaskFS=`in vec3 vPos;in vec3 vN;in vec3 vL;in float vRim;in vec4 vI;out vec4 o;void main(){o=vec4(1.);}`;
 // ---- water-lily flower: three petal layers + stamens, follows the surface ----
@@ -2091,13 +2091,13 @@ SRC.rockFS=`${STONE_FS}
 in vec3 vPos;in vec3 vN;in vec3 vCol;in vec2 vK;in float vSeed;in float vC;out vec4 o;
 uniform vec4 uHits[12];uniform int uNHits;
 // Impact cracks: radial jagged lines + one broken ring + lighter chipped crater, in world space around each hit.
-float crackAt(vec3 P,vec3 N,out float crater){float c=0.;crater=0.;
+float crackAt(vec3 P,vec3 N,out float crater){float c=0.,fw=length(fwidth(P))*.6+.002;crater=0.;   // before the loop: D3D reads derivatives as 0 in a loop that can break
  for(int i=0;i<12;i++){if(i>=uNHits)break;vec4 H=uHits[i];vec3 d=P-H.xyz;float r=length(d);if(r>H.w)continue;
   vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0,1,0):vec3(1,0,0))),t2=cross(N,t1);
   vec2 q=vec2(dot(d,t1),dot(d,t2));float rr=length(q)+1e-4,a=atan(q.y,q.x);
   float jag=a+(vnoise(vec2(rr*7.,a*2.3)+float(i)*3.1)-.5)*.6;
   float sp=abs(sin(jag*3.5+float(i)*1.7))*rr/3.5;            // world distance to the nearest of 7 radial cracks
-  float w=.010+.014*(1.-rr/H.w);float aa=fwidth(sp)+.002;
+  float w=.010+.014*(1.-rr/H.w);float aa=fw;
   float rad=(1.-smoothstep(w,w+aa,sp))*(1.-smoothstep(H.w*.55,H.w,rr))*smoothstep(.02,.06,rr);
   float rg=abs(rr-H.w*.36*(1.+.25*(vnoise(vec2(a*2.,float(i)))-.5)));float ring=(1.-smoothstep(w*.8,w*.8+aa,rg))*step(.35,vnoise(vec2(a*3.,float(i)+9.)));
   c=max(c,max(rad,ring));crater=max(crater,1.-smoothstep(H.w*.12,H.w*.26,rr+(vnoise(q*14.)-.5)*.04));}
@@ -2168,7 +2168,7 @@ void main(){if(vPos.y<uClipY)discard;
   float toon=smoothstep(.0,.12,dot(N,uL));
   col=alb*(uAmb*ao*(.62+.38*max(N.y,0.))+uSunC*toon*.95*sh)*shTint(sh);
   col+=alb*uSunC*vK.y*.10*toon*sh;
-  col+=alb*uSunC*pow(1.-max(dot(N,V),0.),3.)*.12*sh;
+  col+=alb*uSunC*pow(1.-clamp(dot(N,V),0.,1.),3.)*.12*sh;
  }else{
   // ---- G2 banded lighting ----
   // Light term: N.L, cast shadow folded in so tree/self shadows land on the same dark band.
@@ -2196,7 +2196,7 @@ void main(){if(vPos.y<uClipY)discard;
   // Convex edges: thin lift on creases that face the light; concave base darkened by AO.
   col+=alb*uSunC*vK.y*.14*tone*(1.-uRkG4);
   // Rim of sky light on silhouettes (stays in the cool range so it reads as atmosphere, not plastic).
-  float fr=pow(1.-max(dot(N,V),0.),4.);
+  float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
   col+=sky*fr*.18*mix(.6,1.,1.-tone);
   col*=shTint(mix(1.,sh,.35));
  }
@@ -2267,7 +2267,7 @@ uniform vec3 uHemRoot;
 out vec3 vPos;out vec3 vN;out vec2 vUV;out vec3 vRP;
 mat4 bm(uint i){int x=int(i)*4;return mat4(texelFetch(uBoneTex,ivec2(x,0),0),texelFetch(uBoneTex,ivec2(x+1,0),0),texelFetch(uBoneTex,ivec2(x+2,0),0),texelFetch(uBoneTex,ivec2(x+3,0),0));}
 void main(){mat4 Sk=bm(aBI.x)*aBW.x;if(aBW.y>0.)Sk+=bm(aBI.y)*aBW.y;if(aBW.z>0.)Sk+=bm(aBI.z)*aBW.z;if(aBW.w>0.)Sk+=bm(aBI.w)*aBW.w;
- vec4 wp=uModel*(Sk*vec4(aP,1.));vec3 n=normalize(mat3(uModel)*(mat3(Sk)*aN));
+ vec4 wp=uModel*(Sk*vec4(aP,1.));vec3 n=normalize(mat3(uModel)*(mat3(Sk)*aN)+1e-7);
  if(uGarment!=0){
   // Anchored collar/waist. Match the shorter open front of the gauze to
   // its inner skirt. Keep the UV seam continuous on closed sleeves.
@@ -2338,7 +2338,7 @@ uniform int uElK;uniform vec3 uElA;uniform vec3 uElB;uniform vec3 uElC;uniform v
 float elH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float elN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(elH(i),elH(i+vec3(1,0,0)),f.x),mix(elH(i+vec3(0,1,0)),elH(i+vec3(1,1,0)),f.x),f.y),mix(mix(elH(i+vec3(0,0,1)),elH(i+vec3(1,0,1)),f.x),mix(elH(i+vec3(0,1,1)),elH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float elPat(vec3 q,float id,float t){
- if(id<.5){float ln=.5+.5*sin(q.y*90.+elN(q*9.)*4.);float sw=exp(-pow(fract(q.y*.7-t*.45)-.5,2.)*90.);return ln*.25+sw;}            // 金：拉絲紋＋掃光
+ if(id<.5){float ln=.5+.5*sin(q.y*90.+elN(q*9.)*4.);float sw=exp(-pow(abs(fract(q.y*.7-t*.45)-.5),2.)*90.);return ln*.25+sw;}            // 金：拉絲紋＋掃光
  if(id<1.5){float n=elN(q*7.+vec3(0.,-t*.25,0.))+.5*elN(q*15.);return 1.-smoothstep(0.,.07,abs(n-.75));}                          // 木：藤蔓脈絡
  if(id<2.5){float c=sin(q.x*16.+t*1.8+sin(q.y*10.-t*1.2)*1.6)*sin(q.z*16.-t*1.5+sin(q.y*12.+t)*1.3);return pow(1.-abs(c),7.)+.15*elN(q*5.-t*.3);} // 水：流動水紋
  if(id<3.5){float n=elN(q*8.-vec3(0.,t*1.3,0.))+.5*elN(q*17.-vec3(0.,t*2.,0.));float cr=1.-smoothstep(0.,.08,abs(n-.75));return cr*(.75+.25*sin(t*9.+q.y*20.));} // 火：上竄熔岩裂紋
@@ -2361,14 +2361,14 @@ void main(){
  vec3 litC=alb*(uAmb*.42+uSunC*.80);
  vec3 shC=alb*(uAmb*1.22)*vec3(.93,.95,1.05)+alb*vec3(.05,.03,.04);
  vec3 col=mix(shC,litC,lit);
- float rim=pow(1.-max(dot(N,V),0.),4.);col+=mix(uHor,uZen,.4)*rim*.22*(1.-uSoft*.6);
+ float rim=pow(1.-clamp(dot(N,V),0.,1.),4.);col+=mix(uHor,uZen,.4)*rim*.22*(1.-uSoft*.6);
  col+=uSunC*pow(max(dot(N,normalize(V+uL)),0.),40.)*.06*lit;
  if(uElK==3){ // [XX visual] silk robe: scene-lit, clamped albedo, darker lining, soft sheen, faint rim, sparse sparkle
   vec3 a3=min(alb,vec3(.78))*(1.-.30*uNight);if(uElS!=0.&&(gl_FrontFacing==(uElS>0.)))a3*=vec3(.66,.60,.76);
   float dif=smoothstep(-.30,.80,dot(N,uL))*mix(.30,1.,sh);
   col=a3*(uAmb*(.92+.20*N.y)+uSunC*.54*dif)+a3*vec3(.04,.03,.045);
   col+=uSunC*a3*pow(max(dot(N,normalize(V+uL)),0.),14.)*.16*dif;
-  float rimS=pow(1.-max(dot(N,V),0.),3.);col+=uElG*rimS*uElRim*(.22+.6*dot(uAmb,vec3(.333)));
+  float rimS=pow(1.-clamp(dot(N,V),0.,1.),3.);col+=uElG*rimS*uElRim*(.22+.6*dot(uAmb,vec3(.333)));
   vec2 sg=floor(vUV*vec2(760.,560.));float sh1=hash12(sg);
   col+=vec3(1.,.84,.96)*step(.9955,sh1)*pow(.5+.5*sin(uTime*(1.5+sh1*3.)+sh1*900.),6.)*.6*(.35+dif);}
  if(uSurface>.5){
@@ -2390,7 +2390,7 @@ void main(){
    col+=skin*xsSkin(alb,N,V,sh);
   }
  }
- if(uElK>0&&uElK<3){float T=uElP.x,pat=elPat(elQ,uElP.y,uTime);float rimE=pow(1.-max(dot(N,V),0.),3.);
+ if(uElK>0&&uElK<3){float T=uElP.x,pat=elPat(elQ,uElP.y,uTime);float rimE=pow(1.-clamp(dot(N,V),0.,1.),3.);
   float e=uElK==2?uElP.w*(.35+pat*(.4+.5*T))+rimE*uElRim*1.2:uElP.w*pat*elM+rimE*uElRim*(T>1.5?.7:T>.5?.25:0.)*elM;
   col+=uElG*e*(1.+.12*sin(uTime*3.+vRP.y*4.)*step(1.5,T));}
  o=vec4(fog(col,vPos),1.);}`;
@@ -2406,9 +2406,9 @@ void main(){if(vPos.y<uClipY)discard;vec4 b=uBase*vC;if(uHasTex==1)b*=texture(uT
  float aa=fwidth(ndl)+.02;float toon=smoothstep(-.02-aa,.02+aa,ndl);float soft=clamp(ndl*.85+.15,0.,1.);float lt=mix(soft,toon,uToonM)*mix(.55,1.,sh);
  vec3 sky=mix(uHor,uZen,.5+.5*N.y);
  vec3 col=b.rgb*(uAmb*(.62+.38*max(N.y,0.))+uSunC*lt*.95)*shTint(sh);
- col+=b.rgb*sky*pow(1.-max(dot(N,V),0.),4.)*.25;
+ col+=b.rgb*sky*pow(1.-clamp(dot(N,V),0.,1.),4.)*.25;
  col+=uSunC*pow(max(dot(N,normalize(V+uL)),0.),40.)*.08*lt*(1.-uToonM*.6);
- float rim=pow(1.-max(dot(N,V),0.),2.);col=mix(col,uSelC,uSel*(.12+.45*rim));
+ float rim=pow(1.-clamp(dot(N,V),0.,1.),2.);col=mix(col,uSelC,uSel*(.12+.45*rim));
  o=vec4(fog(col,vPos),1.);}`;
 SRC.mdlDepthFS=`in vec3 vPos;in vec3 vN;in vec2 vUV;in vec4 vC;out vec4 o;void main(){o=vec4(1);}`;
 SRC.gizVS=`layout(location=0) in vec3 aP;layout(location=1) in vec3 aC;out vec3 vC;void main(){vC=aC;gl_Position=uVP*vec4(aP,1.);}`;
@@ -2433,7 +2433,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-
  float sh=treeSh(vPos,N),nd=dot(N,uL),aa=fwidth(nd)+.015,lt=smoothstep(-.03-aa,.05+aa,nd)*mix(uSMOn>1.5?.16:.5,1.,sh);
  vec3 sky=mix(uHor,uZen,.5+.5*N.y);
  vec3 col=alb*(uAmb*(.6+.4*max(N.y,0.))*mix(vec3(1.),normalize(sky+1e-3)*1.5,.25)+uSunC*lt*.95)*shTint(sh);
- col+=alb*sky*pow(1.-max(dot(N,V),0.),4.)*.22;
+ col+=alb*sky*pow(1.-clamp(dot(N,V),0.,1.),4.)*.22;
  o=vec4(fog(col,vPos),1.);}`;
 SRC.bldDepthFS=`out vec4 o;void main(){o=vec4(1);}`;
 SRC.bldGVS=`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aK;out vec3 vPos;out vec3 vN;out vec2 vK;
@@ -2483,7 +2483,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-
  if(uKind==2){alb*=.93+.07*step(.5,fract(vL.y*5.));}
  float sh=treeSh(vPos,N);float toon=smoothstep(-.1,.3,dot(N,uL));
  vec3 col=alb*(uAmb*(.6+.4*N.y)+uSunC*toon*sh*.95)*shTint(sh);
- col+=alb*uSunC*pow(1.-abs(dot(N,normalize(uCam-vPos))),3.)*.12*sh;
+ col+=alb*uSunC*pow(1.-min(abs(dot(N,normalize(uCam-vPos))),1.),3.)*.12*sh;
  o=vec4(fog(col,vPos),1.);}`;
 
 // ===== stylised trees (Genshin-like): leaf-card canopy + spherical normals + banded light =====
@@ -2553,7 +2553,7 @@ void main(){if(vPos.y<uClipY)discard;
   float sunShade=uSMOn>.5?sm:1.-canopyOcc*.78;
   float ambientShade=1.-canopyOcc*.30-below;
   vec3 col=alb*(uAmb*(.55+.45*ao)*ambientShade+uSunC*toon*ao*.9*sunShade);
-  col+=alb*uSunC*pow(1.-max(dot(N,V),0.),3.)*.15*ao*sunShade;
+  col+=alb*uSunC*pow(1.-clamp(dot(N,V),0.,1.),3.)*.15*ao*sunShade;
   o=vec4(fog(col,vPos),1.);return;}
  float lid=0.,vein=0.,a=1.;
  if(vD.x<1.5){float sd=leafSD(vUV,vD.z,lid,vein);float aw=fwidth(sd)*.9+1e-5;a=clamp(sd/aw+.5,0.,1.);if(a<.02)discard;}
@@ -2585,7 +2585,7 @@ void main(){if(vPos.y<uClipY)discard;
  alb=mix(alb,alb*vec3(.80,.88,1.04),(1.-step(.5,layer))*.6*(1.-lsh*.5));
  alb=mix(alb,mix(md,lt,.7)*1.04,step(1.5,layer)*.32*lsh);
  vec3 col=alb*(uAmb*.56+uSunC*.80*mix(.62,1.,lsh));
- float fr=pow(1.-abs(dot(N,V)),2.5);float back=clamp(dot(-V,uL)*.5+.5,0.,1.);
+ float fr=pow(1.-min(abs(dot(N,V)),1.),2.5);float back=clamp(dot(-V,uL)*.5+.5,0.,1.);
  col+=lt*uSunC*fr*(.10+.55*back*back)*ao*.55*mix(.3,1.,lsh);
  o=vec4(fog(col,vPos),a);}`;
 
@@ -3414,7 +3414,7 @@ function gcUpdate(dt){const g=CH.md.gc,P=S.player,c=Math.cos(P.yaw),s=Math.sin(P
   if(g.relReq){g.relReq=0;if(C.release&&!swim&&mode!=='fly'){g.cur=null;gcPlay(g,C.release,1.25,false,C.release.dur*.05);g.atkHold=C.release.dur*.75/1.25}}
   if(g.sh){const want=swim?1:0,wf=(!swim&&mode==='fly')?1:0;g.sh.w=Math.max(0,Math.min(1,g.sh.w+(want?dt*3:-dt*3)));g.sh.wf=Math.max(0,Math.min(1,(g.sh.wf||0)+(wf?dt*2.5:-dt*3)))}
   if(CHG.on&&C.charge&&!swim&&mode!=='fly')gcPlay(g,C.charge,1,true);
-  else if(g.atkHold>0&&((!mode&&!swim)||g.skillForce)){}
+  else if(g.cur&&g.atkHold>0&&((!mode&&!swim)||g.skillForce)){}
   else if(mode==='dodge'&&C.dodge){const pr=1-(P.dodge||0)/DODGE_T;gcPlay(g,C.dodge,0,false);g.cur.t=pr*C.dodge.dur}
   else if(mode==='fly'&&g.sh&&C.yujian)gcPlay(g,C.yujian,1,true);
   else if(mode==='fly'||mode==='jump')gcPlay(g,C.fall,1,true);
@@ -3892,13 +3892,13 @@ void main(){float a=aUV.x*6.2831853;vec3 d=vec3(cos(a),0.,sin(a));vec3 p;
   const FS=`in vec2 vUV;in vec3 vPos;in vec3 vN;out vec4 o;uniform float uMode;uniform float uT;uniform float uI;uniform vec3 uC1;uniform vec3 uC2;uniform float uRingR;
 float fh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y);}
-void main(){vec3 V=normalize(uCam-vPos);float u=vUV.x,v=vUV.y;vec3 col;float a;
+void main(){vec3 V=normalize(uCam-vPos);float u=vUV.x,v=clamp(vUV.y,0.,1.);vec3 col;float a;
  if(uMode<.5){ // 光柱：上捲條紋＋邊緣亮
   float s1=fn(vec2(u*28.,v*2.5-uT*3.2)),s2=fn(vec2(u*11.+3.,v*1.2-uT*1.7));float st=pow(s1,3.)*1.8+pow(s2,2.)*.7;
-  float fade=smoothstep(0.,.06,v)*pow(1.-v,1.6);float ed=pow(1.-abs(dot(normalize(vN),V)),1.5);
+  float fade=smoothstep(0.,.06,v)*pow(1.-v,1.6);float ed=pow(1.-min(abs(dot(normalize(vN),V)),1.),1.5);
   a=(st*.9+ed*1.1+.12)*fade;col=mix(uC2,uC1,clamp(st*.6+ed*.5,0.,1.));}
  else if(uMode<1.5){ // 地面：衝擊環＋魔法陣
-  float r=v;float ring=exp(-pow((r-uRingR)*14.,2.))*1.4;float c1=(1.-smoothstep(0.,.012,abs(r-.42)))+(1.-smoothstep(0.,.012,abs(r-.58)));
+  float r=v;float ring=exp(-pow(abs(r-uRingR)*14.,2.))*1.4;float c1=(1.-smoothstep(0.,.012,abs(r-.42)))+(1.-smoothstep(0.,.012,abs(r-.58)));
   float tick=step(.82,fract(u*36.+uT*.25))*(1.-smoothstep(0.,.02,abs(r-.5)-.05));float glow=exp(-r*5.)*1.2;
   a=(ring+(c1+tick*.8)*.9+glow)*(1.-smoothstep(.85,1.,r));col=mix(uC2,uC1,clamp(glow+ring*.5,0.,1.));}
  else if(uMode<2.5){ // 螺旋風帶
@@ -3907,7 +3907,7 @@ void main(){vec3 V=normalize(uCam-vPos);float u=vUV.x,v=vUV.y;vec3 col;float a;
  else{ // 龍捲風牆：多層斜向風絲＋雲霧噪聲＋邊緣
   float w1=fn(vec2(u*14.+v*5.-uT*2.6,v*3.-uT*.8)),w2=fn(vec2(u*36.+v*11.-uT*4.1,v*9.));
   float str=pow(w1,2.2)*1.3+pow(w2,4.)*1.6;float b=fract(u*5.+v*1.6-uT*1.4);float band=1.-smoothstep(0.,.18,abs(b-.5));
-  float ed=pow(1.-abs(dot(normalize(vN),V)),2.);float fade=smoothstep(0.,.08,v)*(1.-smoothstep(.75,1.,v));
+  float ed=pow(1.-min(abs(dot(normalize(vN),V)),1.),2.);float fade=smoothstep(0.,.08,v)*(1.-smoothstep(.75,1.,v));
   a=(str*.8+band*.35+ed*.9+.08)*fade;col=mix(uC2,uC1,clamp(str*.5+ed*.4,0.,1.));}
  o=vec4(col*a*uI,1.);}`;
   CHG.prog=program(VS,FS,'chg');const nu=48,nv=24,P=[],I=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)P.push(i/nu,j/nv);
@@ -5109,7 +5109,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 alb=vC;vec3 N=normalize(vN);vec3 V=nor
  if(dot(N,V)<0.)N=-N;float sh=treeSh1(vPos,vec3(0,1,0));
  float lt=min(dot(N,uL)*.5+.5,mix(.35,1.,sh));float lit=smoothstep(.36,.62,lt);
  vec3 litC=alb*(uAmb*.45+uSunC*.82);vec3 shC=alb*(uAmb*1.18)*vec3(.92,.95,1.06)+alb*vec3(.06,.03,.03);
- vec3 col=mix(shC,litC,lit);float rim=pow(1.-max(dot(N,V),0.),3.5);col+=mix(uHor,uZen,.4)*rim*.25;
+ vec3 col=mix(shC,litC,lit);float rim=pow(1.-clamp(dot(N,V),0.,1.),3.5);col+=mix(uHor,uZen,.4)*rim*.25;
  col+=uSunC*pow(max(dot(N,normalize(V+uL)),0.),36.)*.08*lit;col+=alb*uGlow;o=vec4(fog(col,vPos),1.);}`;
   KID.prog=program(VS,FS,'kid');const all=Object.assign(kidBuild(),{staff:staffBuild()},horseBuild(),rabbitBuild());KID.parts={};KID.tris=0;
   for(const[k,m]of Object.entries(all)){const a=new Float32Array(m.v),vao=gl.createVertexArray();gl.bindVertexArray(vao);const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
@@ -7041,7 +7041,7 @@ function waterfallFX(dt){if(!S.mist||XXF('noWaterfall'))return;const c=S.cam.pos
     spawnPart(WF.ix+(Math.random()-.3)*1.6,.15+Math.random()*.4,WF.z+zr,.6+Math.random()*1.2,.3+Math.random()*.7,(Math.random()-.5)*.6,[.93,.96,.98],.22+Math.random()*.3,1,2.4+Math.random()*1.8,3);
     if(Math.random()<.35){const a=Math.random()*6.283,sp=1+Math.random()*2.2;spawnPart(WF.ix,.1,WF.z+zr*.8,Math.cos(a)*sp+.6,2.5+Math.random()*3,Math.sin(a)*sp,[.86,.94,.98],.03+Math.random()*.04,.7,.9,2);}}}
 let todUI=0;
-function loop(now){const raw=(now-last)/1000;let dt=Math.min(raw,.1);/*[XX] XX.paused (state 'paused') freezes; XX.timeScale = module-owned slow motion*/if(XXG())dt*=XX.paused?0:(typeof XX.timeScale==='number'&&XX.timeScale===XX.timeScale?clamp(XX.timeScale,0,4):1);last=now;time+=dt;
+function loop(now){const raw=Math.max(0,(now-last)/1000);/* a frame time stamp can be older than `last` (first frame after a long task) */let dt=Math.min(raw,.1);/*[XX] XX.paused (state 'paused') freezes; XX.timeScale = module-owned slow motion*/if(XXG())dt*=XX.paused?0:(typeof XX.timeScale==='number'&&XX.timeScale===XX.timeScale?clamp(XX.timeScale,0,4):1);last=now;time+=dt;
   {const ws=.004+.03*S.wind.s;S.cloudOff[0]+=Math.cos(S.wind.d)*ws*dt;S.cloudOff[1]+=Math.sin(S.wind.d)*ws*dt}
   if(S.todFlow){S.tod=(S.tod+dt*S.todSp/60)%24;todUI+=dt;if(todUI>.25){todUI=0;$('tod').value=S.tod;$('todV').textContent=fmtT(S.tod)}}if(!shoreLab.paused)shoreLab.clock=(shoreLab.clock+dt)%640;
   const js0=performance.now();try{if(!shoreLab.paused)tickRock(dt);waterfallFX(dt);combatTick(dt);update(dt);edTick(dt);render(dt)}catch(e){reportError('[frame] '+(e.stack||e));return}{const v=performance.now()-js0;if(v<200)AQ.js=AQ.js==null?v:lerp(AQ.js,v,.06)}autoQuality(raw);profTick(raw);hud(raw);requestAnimationFrame(loop)}
@@ -7470,7 +7470,7 @@ function swtUpdate(){if(!CH.ok||!CH.md||!CH.md.gc){SWT.h.length=0;return}if(SWT.
   SWT.h.push({t:time,b,tp:t});if(SWT.h.length>40)SWT.h.shift();
   if(L&&Math.random()<.7){const f=.6+Math.random()*.4;spawnPart(b[0]+(t[0]-b[0])*f,b[1]+(t[1]-b[1])*f,b[2]+(t[2]-b[2])*f,(t[0]-L.tp[0])*8,(t[1]-L.tp[1])*8+.3,(t[2]-L.tp[2])*8,Math.random()<.4?[1,1,1]:elPC(0,[.6,.88,1]),.02+Math.random()*.025,1,.25+Math.random()*.2,5);parts[parts.length-1].g=0}}
 function swtInit(){const VS=`layout(location=0)in vec3 aP;layout(location=1)in vec2 aA;out vec2 vA;out vec3 vPos;void main(){vA=aA;vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
-  const FS=`in vec2 vA;in vec3 vPos;out vec4 o;uniform vec3 uTA;uniform vec3 uTB;uniform float uTI;void main(){float age=vA.x,v=vA.y;float a=pow(1.-age,1.6)*smoothstep(0.,.35,v)*(.35+.65*v);
+  const FS=`in vec2 vA;in vec3 vPos;out vec4 o;uniform vec3 uTA;uniform vec3 uTB;uniform float uTI;void main(){float age=clamp(vA.x,0.,1.),v=vA.y;float a=pow(1.-age,1.6)*smoothstep(0.,.35,v)*(.35+.65*v);
    float core=smoothstep(.72,1.,v)*pow(1.-age,3.);vec3 c=mix(uTA,uTB,v*v)+vec3(1.)*core*.9;o=vec4(c*a*1.25*uTI,1.);}`;
   SWT.prog=program(VS,FS,'swordTrail');SWT.vao=gl.createVertexArray();gl.bindVertexArray(SWT.vao);SWT.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,SWT.vb);
   SWT.cap=4096;gl.bufferData(gl.ARRAY_BUFFER,SWT.cap*20,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null)}

@@ -59,7 +59,7 @@ uniform vec4 xsW;uniform vec3 xsKey;uniform vec3 xsQ;   // xsW: wind offset xz (
 const float RE=9e5,CB=${CB}.,CT=${CT}.;
 float dens(vec3 p,bool fine,float lod,out float u){   // lod: texels of the 620 m detail tile a sample stands for (log2)
  float h=p.y+dot(p.xz,p.xz)/(2.*RE);u=(h-CB)/(CT-CB);if(u<=0.||u>=1.)return 0.;
- vec2 w=(p.xz+xsW.xy);float v=texture(xsCov,w/${TILE}.).r;float x=(v-1.+xsW.w)/(.16+.62*xsW.w);if(x<=0.)return 0.;x=min(x,1.);
+ vec2 w=(p.xz+xsW.xy);float v=textureLod(xsCov,w/${TILE}.,max(lod-2.6,0.)).r;float x=(v-1.+xsW.w)/(.16+.62*xsW.w);if(x<=0.)return 0.;x=min(x,1.);
  vec3 q=vec3(w.x,h+xsW.z,w.y);vec4 n=textureLod(xsN3,q/2700.,max(lod-2.1,0.));
  float top=(.20+.80*x)*(.60+.75*n.a);if(u>=top)return 0.;
  // a gradient field (never a plateau), so the lumps displace the surface instead of texturing a block: domes above a flat condensation level

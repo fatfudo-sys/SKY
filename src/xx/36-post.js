@@ -277,7 +277,7 @@ vec3 oetf(vec3 c){c=clamp(c,0.,1.);return mix(12.92*c,1.055*pow(c,vec3(1./2.4))-
 void main(){vec2 uv=vNdc*.5+.5;
  vec2 wO=vec2(0.);float ca=0.;
  for(int i=0;i<4;i++){vec4 v=xWave[i];if(v.w<=.001)continue;vec2 d=(uv-v.xy)*vec2(xH.z,1.);float ds=length(d);
-  float ring=exp(-pow((ds-v.z)/max(.045,v.z*.32),2.));wO-=d/max(ds,1e-4)*ring*v.w*.035;ca+=ring*v.w*.012;}
+  float ring=exp(-pow(abs(ds-v.z)/max(.045,v.z*.32),2.));wO-=d/max(ds,1e-4)*ring*v.w*.035;ca+=ring*v.w*.012;}
  vec2 u=clamp(uv+wO,vec2(.001),vec2(.999));
  vec3 c;
  if(ca>.0005){vec2 k=wO*.14;c=vec3(pSan(texture(xT,clamp(u+k,vec2(.001),vec2(.999))).rgb).r,pSan(texture(xT,u).rgb).g,pSan(texture(xT,clamp(u-k,vec2(.001),vec2(.999))).rgb).b);}

@@ -40,7 +40,7 @@ const VS = SKIN + `uniform vec4 mkU;out vec3 vW;out vec3 vN;out vec3 vT;out vec3
 flat out vec4 fA;flat out vec4 fB;flat out vec4 fC;flat out vec4 fD;flat out int fMode;
 void main(){
  vec4 a,b,c;mkSkin(a,b,c);vec4 p=vec4(aP,1.);vec3 w=vec3(dot(a,p),dot(b,p),dot(c,p));mat3 R=transpose(mat3(a.xyz,b.xyz,c.xyz));
- vec3 N=normalize(R*aN.xyz),T=normalize(R*aT.xyz+vec3(1e-5));float h=0.;
+ vec3 N=normalize(R*aN.xyz+1e-6),T=normalize(R*aT.xyz+vec3(1e-5));float h=0.;
 #ifdef SHELL
  float sN=mkU.y,k=sN-1.-float(gl_InstanceID%int(sN+.5));h=(k+1.)/sN;           // outermost shell first: early depth test
  float fk=pow(max(iD.w,.2),.62),L=aM.x*mkU.z*fk*(1.+.25*(texture(uH_dummy(),vec2(0.)).r));float ln=aX.y;
@@ -56,7 +56,7 @@ const XM_FALLBACK = `
 float xf_D(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(3.1416*d*d+1e-6);}
 vec3 xf_env(vec3 d,float r){vec3 up=mix(uHor,uZen,smoothstep(0.,.75,d.y)),dn=uAmb*vec3(.36,.33,.28);vec3 c=mix(dn,up,smoothstep(-.12-.5*r,.12+.5*r,d.y));return c*c;}
 vec3 xf_light(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao,float sh,vec3 trans){
- vec3 A=alb*alb,H=normalize(V+uL);float nl=dot(N,uL),nv=clamp(dot(N,V),.02,1.),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),l=max(nl,0.),a=max(rough*rough,.004);
+ vec3 A=alb*alb,H=normalize(V+uL);float nl=dot(N,uL),nv=clamp(dot(N,V),.02,1.),nh=max(dot(N,H),0.),vh=clamp(dot(V,H),0.,1.),l=max(nl,0.),a=max(rough*rough,.004);
  vec3 F0=mix(vec3(.04),A,metal),sun=uSunC*(uSunC+2.*uAmb),F=F0+(1.-F0)*pow(1.-vh,5.);float k=(rough+1.)*(rough+1.)*.125,g=1./((nv*(1.-k)+k)*(l*(1.-k)+k)*4.+1e-3);
  vec3 df=A*(1.-metal);vec3 up=uAmb*mix(vec3(1.),uZen/max(dot(uZen,vec3(.333)),.05),.22),gd=uAmb*vec3(.62,.58,.5);vec3 amb=mix(gd,up,N.y*.5+.5);amb*=amb;
  vec3 c=df*(sun*l*sh+amb*ao)+trans*trans*sun*sh*max(-nl*.8+.2,0.)*.9+trans*trans*amb*.35;
@@ -116,14 +116,14 @@ Sf surface(float sh,vec3 V){
   if(belly<.5){vec2 id;float occ,al,dv;float h=scaleTile(vU,.78,id,occ,al,dv);float rn=hash12(id+17.);
    vec3 c=A*mix(.72,1.22,rn*.6+.4*al);c=mix(c,A*1.5+.03,smoothstep(.80,.97,al)*.5);c=mix(c,A*.35,smoothstep(.35,0.,al)*.55);s.alb=mix(A*.93,c,det);
    if(Q>.5&&det>.01){s.N=normalize(mix(s.N,bump3(s.N,scaleH(vU)*mkPm.w*.0075*fD.w,scaleH(vU+ux)*mkPm.w*.0075*fD.w,scaleH(vU+uy)*mkPm.w*.0075*fD.w),det*.95));}s.ao*=mix(.86,mix(.38,1.,occ),det);s.rough=mix(s.rough+.12,s.rough*mix(.8,1.35,rn),det);
-   float ir=pow(1.-abs(dot(s.N,V)),2.);s.alb+=A.zxy*ir*.35*(rn-.2)*det;}
+   float ir=pow(1.-min(abs(dot(s.N,V)),1.),2.);s.alb+=A.zxy*ir*.35*(rn-.2)*det;}
   else{float f=fract(vU.x),r=floor(vU.x);float rn=hash12(vec2(r,3.));s.alb=mix(B*.96,B*mix(.86,1.08,rn)*mix(.6,1.,smoothstep(0.,.2,f)),det);if(Q>.5)s.N=normalize(mix(s.N,bump3(s.N,bellyH(vU.x)*mkPm.w*.007*fD.w,bellyH(vU.x+ux.x)*mkPm.w*.007*fD.w,bellyH(vU.x+uy.x)*mkPm.w*.007*fD.w),det));s.ao*=mix(1.,smoothstep(-.05,.18,f)*.5+.5,det);s.rough=s.rough*1.1;}
   s.alb*=1.+big*.35;s.coat=mkPm.z;s.coatR=.10+.08*dt(vP*5.).b;}
  else if(m==2||m==4){                                              // ---- pebbled / wet skin
   float cs=m==2?1.:.22,fq=m==2?1.:2.2;vec4 d=dt(vP*mkU.w*.42*fq),e=dt(vP*mkU.w*1.3*fq+.37);float f1=fd(.012/fq),f2=fd(.004);float h=(smoothstep(0.,.55,d.a)*.0022*f1+smoothstep(0.,.5,e.a)*.0007*f2)*cs*fD.w;
   s.alb=coatC((d.b-.5)*.35)*(1.+big*.5)*mix(1.,mix(.62,1.08,smoothstep(0.,.4,d.a)),f1*cs);if(Q>.5)s.N=bump(s.N,h*mkPm.w);s.ao*=mix(1.,.6+.4*smoothstep(0.,.35,d.a),f1*cs);s.rough*=.85+.4*e.b;s.coat=mkPm.z*(m==4?1.:.8);s.coatR=.14+.12*d.b;s.trans=s.alb*vX.x*vec3(1.,.42,.3);}
  else if(m==3||m==17){                                             // ---- chitin / horn plates: hard, layered, pitted
-  vec4 d=dt(vP*mkU.w*.5),e=dt(vP*mkU.w*2.1);float f1=fd(.01);s.alb=coatC((d.b-.5)*.2)*(.82+.4*d.b);if(Q>.5)s.N=bump(s.N,((d.b-.5)*.0022-smoothstep(.62,.9,e.r)*.0006*fd(.003))*f1*fD.w*mkPm.w);s.ao*=1.-.25*smoothstep(.6,.9,e.r)*fd(.004);s.rough=s.rough*(.7+.6*d.b);s.coat=mkPm.z;s.coatR=.16;float ir=pow(1.-abs(dot(s.N,V)),3.);s.alb=mix(s.alb,s.alb.gbr*1.6+.02,ir*.4);}
+  vec4 d=dt(vP*mkU.w*.5),e=dt(vP*mkU.w*2.1);float f1=fd(.01);s.alb=coatC((d.b-.5)*.2)*(.82+.4*d.b);if(Q>.5)s.N=bump(s.N,((d.b-.5)*.0022-smoothstep(.62,.9,e.r)*.0006*fd(.003))*f1*fD.w*mkPm.w);s.ao*=1.-.25*smoothstep(.6,.9,e.r)*fd(.004);s.rough=s.rough*(.7+.6*d.b);s.coat=mkPm.z;s.coatR=.16;float ir=pow(1.-min(abs(dot(s.N,V)),1.),3.);s.alb=mix(s.alb,s.alb.gbr*1.6+.02,ir*.4);}
  else if(m==5||m==16){                                             // ---- feather vanes / leaves: uv.x −1..1 across, uv.y along
   float x=vU.x,y=vU.y;float bar=sin((y*46.+abs(x)*9.)*3.1416);float f=1.-smoothstep(.2,.7,fwidth(y*46.));s.alb=mix(vA.rgb,vB.rgb,.0)*(1.+.16*bar*f)*(1.-.35*(1.-smoothstep(.0,.07,abs(x))));if(m==16)s.alb=vA.rgb*(.8+.4*dt(vP*3.+fA.y).b)*(1.+.3*(1.-smoothstep(.0,.06,abs(x))));if(Q>.5)s.N=bump(s.N,(bar*.0004*f-abs(x)*.0012)*fD.w);s.trans=s.alb*vX.x*(m==16?vec3(1.2,1.25,.5):vec3(1.));}
  else if(m==6){                                                    // ---- stone: strata, pits, cracks, moss on top
@@ -135,7 +135,7 @@ Sf surface(float sh,vec3 V){
   float t=vB.a;vec4 b=dt(vP*9.);float ring=sin(vU.x*70.+b.b*5.);s.alb=vA.rgb*(.84+.3*b.b)*(1.+.06*ring*fd(.004));s.ao*=mix(.62,1.,smoothstep(0.,.35,t));s.rough=clamp(s.rough+.18*(b.b-.5),.12,1.);if(Q>.5)s.N=bump(s.N,(ring*.0003+(b.b-.5)*.001)*fd(.005)*fD.w);s.trans=s.alb*.25*smoothstep(.4,1.,t);s.coat=.35*(1.-s.rough);s.coatR=.2;}
  else if(m==10){vec2 u=vU*vec2(60.,220.);float f=1.-smoothstep(.25,.7,max(fwidth(u.x),fwidth(u.y)));s.alb=vA.rgb*(1.+f*.12*sin(u.x*6.28)*sin(u.y*6.28))*(.85+.3*dt(vP*2.).b);s.rough=.9;s.trans=s.alb*vX.x*.6;}
  else if(m==11){                                                   // ---- crystal / spirit body: inner fractures, fresnel, glow
-  vec3 R=refract(-V,s.N,.72);vec4 a=dt(vP*1.7+R*.09),b=dt(vP*4.1+R*.2);float in1=smoothstep(.1,.0,abs(a.b-.5))+.5*smoothstep(.12,0.,abs(b.b-.5));float nv=abs(dot(s.N,V));s.alb=mix(vA.rgb*.55,vB.rgb,.25+.5*a.b);s.em+=dec(mix(vA.rgb,vec3(1.),.25))*(in1*.45+pow(1.-nv,2.5)*.7)*(.25+vM.z*1.6);s.rough=.09;s.coat=.6;s.coatR=.04;s.trans=vA.rgb*.6;}
+  vec3 R=refract(-V,s.N,.72);vec4 a=dt(vP*1.7+R*.09),b=dt(vP*4.1+R*.2);float in1=smoothstep(.1,.0,abs(a.b-.5))+.5*smoothstep(.12,0.,abs(b.b-.5));float nv=min(abs(dot(s.N,V)),1.);s.alb=mix(vA.rgb*.55,vB.rgb,.25+.5*a.b);s.em+=dec(mix(vA.rgb,vec3(1.),.25))*(in1*.45+pow(1.-nv,2.5)*.7)*(.25+vM.z*1.6);s.rough=.09;s.coat=.6;s.coatR=.04;s.trans=vA.rgb*.6;}
  else if(m==12){vec4 b=dt(vP*3.1),e=dt(vP*11.);float pit=smoothstep(.55,.8,b.b*.6+e.b*.4);s.alb=mix(vA.rgb*(.8+.4*e.b),vB.rgb,pit*vB.a);s.metal=mix(vX.w,.0,pit*.8);s.rough=clamp(s.rough+.3*(b.b-.4)+pit*.3,.12,.95);if(Q>.5)s.N=bump(s.N,(e.b-.5)*.0025*fD.w*fd(.01));}
  else if(m==14){                                                   // ---- fins, webs: rays and veined membrane
   float x=fract(vU.x),rw=fwidth(vU.x),ry=(1.-smoothstep(.07-rw*.5,.10+rw,min(x,1.-x)))*(1.-smoothstep(.35,1.,rw));float v=vU.y;vec4 a=dt(vP*4.);float ve=smoothstep(.06,.0,abs(a.b-.5))*.5;s.alb=mix(vA.rgb,vB.rgb,smoothstep(.15,1.,v))*(.8+.4*a.b);s.alb=mix(s.alb,vB.rgb*.55,ry*.7);s.alb*=1.-ve*.35;s.trans=mix(vA.rgb,vB.rgb,.5)*vX.x*(1.-ry*.7);s.coat=mkPm.z;s.coatR=.18;s.rough=.4;
@@ -214,7 +214,7 @@ void main(){
  lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,.5)*ed*2.2;
  vec3 col=fog(enc(lin),vW);
 #ifdef GHOST
- float ga=clamp((vX.w>0.?vX.w:.55)*(.35+.65*pow(1.-abs(dot(N,V)),1.3)),0.,1.)*(1.-fA.w*.5);if(fMode==15||fMode==14||fMode==16)ga=.62*(1.-vU.y*.55);o=vec4(col*ga,ga);
+ float ga=clamp((vX.w>0.?vX.w:.55)*(.35+.65*pow(1.-min(abs(dot(N,V)),1.),1.3)),0.,1.)*(1.-fA.w*.5);if(fMode==15||fMode==14||fMode==16)ga=.62*(1.-vU.y*.55);o=vec4(col*ga,ga);
 #else
  o=vec4(col,al);
 #endif

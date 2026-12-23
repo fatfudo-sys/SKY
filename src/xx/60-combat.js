@@ -1656,7 +1656,7 @@ void main(){
     else a=g*.7+exp(-r*r*30.)*.75;
     a*=smoothstep(1.,.7,r)*(xfB.x>0.?fin*fout:(1.-t)*(1.-t)); col=mix(xfC2,xfC1,clamp(a*.7,0.,1.));
   }else if(xfMode==3){
-    float u=uv.x; float y=abs(uv.y-.5)*2.;
+    float u=clamp(uv.x,0.,1.); float y=abs(uv.y-.5)*2.;
     if(xfStyle==1){                       // 3-branch fractal lightning
       float st=floor(age*28.);
       float off=(fbm(vec2(u*5.5+seed, st*.37))-.5)*1.45*sin(u*3.14159);
@@ -1689,7 +1689,7 @@ void main(){
       a=(core*1.6*tp+halo*.55*(.5+.8*n))*step(u,head)*smoothstep(0.,.35,u+ (1.-t)*.6-.5*t)*(1.-smoothstep(.5,1.,t)); col=mix(xfC2,xfC1,clamp(core*1.1,0.,1.))+xfC3*halo*.3;
     }
   }else if(xfMode==4){
-    float u=uv.x, v=uv.y; vec3 V=normalize(uCam-vW); float fr=abs(dot(normalize(vN),V));
+    float u=uv.x, v=clamp(uv.y,0.,1.); vec3 V=normalize(uCam-vW); float fr=abs(dot(normalize(vN),V));
     if(xfStyle==1){                       // aura: rising rings + soft wall
       float ln=xfLine(fract(v*2.5-age*1.1),.5,.09); float st=vnoise(vec2(u*36.+seed, v*2.-age*2.5));
       a=(ln*.7+st*st*.6+.12)*pow(1.-v,1.6)*fin*fout; col=mix(xfC2,xfC1,ln*.6)+xfC3*st*.3;
@@ -1703,7 +1703,7 @@ void main(){
     }
     a*=xfStyle==2 ? .55+.45*(1.-fr) : smoothstep(0.,.75,fr)*(.5+.5*fr);
   }else if(xfMode==5){
-    vec3 V=normalize(uCam-vW); float fr=pow(1.-abs(dot(normalize(vN),V)),2.4);
+    vec3 V=normalize(uCam-vW); float fr=pow(1.-min(abs(dot(normalize(vN),V)),1.),2.4);
     vec2 hc=uv*vec2(16.,8.); hc.x+=step(1.,mod(floor(hc.y),2.))*.5; vec2 hf=abs(fract(hc)-.5); float hex=smoothstep(.36,.5,max(hf.x,hf.y));
     float sw=xfLine(fract(uv.y*3.-age*.35),.5,.05);
     a=(fr*1.35+hex*(.10+fr*.55)+sw*.18+.04+xfB.x*(.35+.6*hex))*fin*fout; col=mix(xfC2,xfC1,clamp(fr+xfB.x,0.,1.))+xfC3*hex*.3;

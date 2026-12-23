@@ -189,7 +189,7 @@ void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);v
   float ar=e.x*.55+al*.30,q=sd-ar,fa=exp(-max(al,0.)/19.)*smoothstep(-1.,2.,al)*min(sp,1.6);
   float cr=exp(-q*q*(1.1/(1.+al*.05)))*fa;grad+=(vec2(-u.y,u.x)*sign(dot(d,vec2(-u.y,u.x)))*.9-u*.42)*cos(q*2.6)*cr*.17;
   float tr=(1.-smoothstep(e.x*.4,e.x*.75+al*.05,sd))*smoothstep(e.y*1.7,e.y*2.05,al)*exp(-(al-e.y*2.)/13.);turb=max(turb,tr*min(sp,1.));bf=max(bf,max(cr*smoothstep(.55,.9,cr+grain*.45),tr*.75)*min(sp,1.));}
- vec3 N=normalize(vec3(-grad.x,1.,-grad.y));float nv=max(dot(N,V),.012);
+ vec3 N=normalize(vec3(-grad.x,1.,-grad.y));float nv=clamp(dot(N,V),.012,1.);
  // ---- through the surface
  float th0=max(lS-lF,0.);vec3 rt=normalize(cross(rd,vec3(0.,1.,0.))+vec3(1e-5,0.,0.)),up=cross(rt,rd),sl=vec3(grad.x,0.,grad.y);
  vec2 of=vec2(dot(sl,rt),dot(sl,up))*.055*uRefrK*clamp(th0,0.,2.2)/(1.+lF*.07);of.x*=uScr.y/uScr.x;

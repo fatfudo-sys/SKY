@@ -1455,7 +1455,7 @@ void main(){
   lit+=uAmb*vec3(.9,.8,.6)*.12*max(-N.y,0.)+uSunC*.09*(1.-toon)*(1.-.5*N.y)*ao;
   if(m==14) lit+=am*.30*(.6+.4*ao)+uSunC*.05;                                                  // [XX town] lime plaster: soft bounce light in the shade
   vec3 col=c*lit*shTint(min(sh,mix(max(ok,.5),1.,occ))*toon);
-  float fres=pow(1.-max(dot(N,Vd),0.),3.);
+  float fres=pow(1.-clamp(dot(N,Vd),0.,1.),3.);
   col+=fres*uHor*.16*xaP.x*(.4+.6*ao)*(.5+.5*N.y+.3);
   vec3 Hh=normalize(uL+Vd);
   if(uSurface>.5 && m==7){

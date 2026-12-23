@@ -229,17 +229,17 @@ float xaH(vec2 p,float lod){vec2 w=uWind.xy*xaD.z;
  float big=textureLod(xsN2,p*.00017+w*.00010+.21,0.).g;
  float a=textureLod(xsN2,p*.00058-w*.0008,lod).r,b=textureLod(xsN2,mat2(.80,.60,-.60,.80)*p*.0019-w*.0013+.37,lod+1.7).r;
  float h=a*.74+b*.26;return clamp(h*(.55+.62*smoothstep(.25,.80,big))+.20*(big-.5),0.,1.);}
-float xaBankD(vec3 q,float cover){float u=q.y;float prof=smoothstep(0.,.22,u)*(1.-smoothstep(.45,1.,u));if(prof<=.001)return 0.;
- float n=texture(xsN3,q*vec3(.42,.30,.42)).r*.70+texture(xsN3,q*vec3(1.35,.8,1.35)+.3).g*.30;return prof*smoothstep(.62-.30*cover,.92-.26*cover,n+.12*(1.-u));}
+float xaBankD(vec3 q,float cover,float lod){float u=q.y;float prof=smoothstep(0.,.22,u)*(1.-smoothstep(.45,1.,u));if(prof<=.001)return 0.;
+ float n=textureLod(xsN3,q*vec3(.42,.30,.42),max(lod-1.7,0.)).r*.70+textureLod(xsN3,q*vec3(1.35,.8,1.35)+.3,lod).g*.30;return prof*smoothstep(.62-.30*cover,.92-.26*cover,n+.12*(1.-u));}
 vec4 xaBank(vec3 rd,float ts,float base,float height,vec3 hz){
  float reach=640.,sl=abs(rd.y)<1e-5?1e-5:rd.y;vec2 cut=(vec2(base,base+height)-uCam.y)/sl;
  float lo=max(min(cut.x,cut.y),14.),hi=min(max(cut.x,cut.y),min(ts,reach));if(hi<=lo)return vec4(0.);
- int count=xaC.w>2.5?12:8;float st=(hi-lo)/float(count),j=hash12(gl_FragCoord.xy+fract(uTime)*61.);
+ int count=xaC.w>2.5?12:8;float st=(hi-lo)/float(count),j=hash12(gl_FragCoord.xy+fract(uTime)*61.),lod=log2(max(st*.24,1.));   // level from the step length: an implicit one is always 0 in this loop on D3D and the grain would flicker
  vec3 sc=vec3(.0062,1./height,.0062),dr=vec3(uWind.x,.012,uWind.y)*xaD.z*.010;float cover=clamp(.30+.22*xaWeather.y,0.,1.),k=.0062*xaD.y*xaWeather.y;
  float mu=max(dot(rd,uL),0.),fw=.42+.75*pow(mu,6.);vec4 sum=vec4(0.);
  for(int i=0;i<12;i++){if(i>=count||sum.a>.97)break;float t=lo+(float(i)+j)*st;vec3 q=(uCam+rd*t-vec3(0.,base,0.))*sc;q.xz-=dr.xz;
-  float d=xaBankD(q,cover)*smoothstep(14.,70.,t)*(1.-smoothstep(.55*reach,reach,t));if(d<.003)continue;
-  float sh=exp(-xaBankD(q+uL*sc*height*.30,cover)*1.7);vec3 col=mix(uAmb*(.86+.42*q.y)+uSunC*sh*fw,mix(uXAMist,hz,.4),.45);
+  float d=xaBankD(q,cover,lod)*smoothstep(14.,70.,t)*(1.-smoothstep(.55*reach,reach,t));if(d<.003)continue;
+  float sh=exp(-xaBankD(q+uL*sc*height*.30,cover,lod)*1.7);vec3 col=mix(uAmb*(.86+.42*q.y)+uSunC*sh*fw,mix(uXAMist,hz,.4),.45);
   float a=(1.-exp(-k*d*st))*(1.-sum.a);sum+=vec4(col,1.)*a;}
  return sum;}
 void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
@@ -290,7 +290,8 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
   }else for(int k=0;k<2;k++){if(k==1&&xaC.w<.5)break;   // low / med: two sparse planes instead of the slab
    float y2=xaD.x+float(k)*xaD.w,dy=y2-uCam.y;if(abs(rd.y)<1e-4||uCam.y<top)continue;float t2=dy/rd.y;if(t2<=0.||t2>=ts)continue;
    vec3 p=uCam+rd*t2;vec2 w=uWind.xy*xaD.z*(1.+.5*float(k));float sd=.27*float(k);
-   float n=texture(xsN2,p.xz*vec2(.0011,.0016)-w*.004+sd).g*.75+texture(xsN2,p.xz*.0043-w*.006+sd).g*.25;
+   float lo=log2(max(t2/max(abs(rd.y),.03)*6.9e-6*float(textureSize(xsN2,0).x),1.));   // explicit: in a loop that can break D3D always reads level 0
+   float n=textureLod(xsN2,p.xz*vec2(.0011,.0016)-w*.004+sd,max(lo-1.5,0.)).g*.75+textureLod(xsN2,p.xz*.0043-w*.006+sd,lo).g*.25;
    float a=smoothstep(.54,.80,n)*(.50-.16*float(k))*xaD.y*(1.-exp(-(ts-t2)*.035))*smoothstep(16.,64.,t2)*smoothstep(3.,20.,abs(dy))*(1.-smoothstep(500.,1800.,t2));a=clamp(a,0.,.7);
    vec3 col=mix(uXAMist*(uAmb*1.0+uSunC*.42),hz,1.-exp(-t2*.0012));
    if(dy<0.)acc=acc*(1.-a)+vec4(col*a,a);else acc=vec4(col*a+acc.rgb*(1.-a),a+acc.a*(1.-a));}

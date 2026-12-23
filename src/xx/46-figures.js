@@ -1284,7 +1284,7 @@ void main(){
   if(add.r+add.g+add.b>0.) col=sqrt(col*col+add);
   col+=alb*vec3(1.,.58,.28)*xrLamp*(.45+.55*ao)*(vW.z<-199.?.20:.05);              // the lamplight that lies in the streets (44-townshade)
   if(mdl==6.||(fl&16u)!=0u) col=alb*(1.1+.12*sin(uTime*6.+vR.y*20.))+vGl.rgb*vGl.a*.5;
-  if(slot>1&&vGl.a>0.){ float fr=pow(1.-max(dot(N,V),0.),2.5); col+=vGl.rgb*vGl.a*(slot==8||slot==5?.3+.9*fr:.05+1.2*fr); if(slot==8||slot==5) col+=alb*vGl.a*.35; }
+  if(slot>1&&vGl.a>0.){ float fr=pow(1.-clamp(dot(N,V),0.,1.),2.5); col+=vGl.rgb*vGl.a*(slot==8||slot==5?.3+.9*fr:.05+1.2*fr); if(slot==8||slot==5) col+=alb*vGl.a*.35; }
   col=mix(col,vec3(1.,.92,.85),clamp(vHA.x,0.,1.)*.7);
   if(gp){ float a=(.34+.44*pow(1.-abs(dot(Ng,V)),2.))*mix(.3,1.,smoothstep(0.,11.,vHem))*(1.-.3*uNight); o=vec4(fog(col,vW),a*vHA.y); return; }      // fig R2-02: soft hems, lighter at night
   o=vec4(fog(col,vW),1.);
