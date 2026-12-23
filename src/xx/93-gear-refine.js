@@ -264,7 +264,8 @@ function listGen(tab) {
 const gcol = g => (GG.GRADES[g] && GG.GRADES[g].col) || '#cfd6dc';
 const costHTML = c => {
   if (!c) return '';
-  const rows = c.mats.map(([id, n]) => '<div>・' + esc(iname(id)) + '：<span class="' + (has(id) >= n ? 'cr-ok' : 'cr-no') + '">' + has(id) + ' / ' + n + '</span></div>');
+  const pic = id => { const h = XX.itemPage ? XX.itemPage.icon(id, 26) : ''; return h ? '<span class="xx-bi">' + h + '</span>' : ''; };
+  const rows = c.mats.map(([id, n]) => '<div>' + (pic(id) || '・') + esc(iname(id)) + '：<span class="' + (has(id) >= n ? 'cr-ok' : 'cr-no') + '">' + has(id) + ' / ' + n + '</span></div>');
   if (c.stones) rows.push('<div>・靈石：<span class="' + (stones() >= c.stones ? 'cr-ok' : 'cr-no') + '">' + stones() + ' / ' + c.stones + '</span></div>');
   if (c.exp) rows.push('<div>・修為：<span class="' + ((PL.exp | 0) >= c.exp ? 'cr-ok' : 'cr-no') + '">' + Math.floor(PL.exp) + ' / ' + c.exp + '</span></div>');
   return '<div class="cr-mats"><div><b>消耗</b></div>' + rows.join('') + '</div>';

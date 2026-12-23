@@ -1564,7 +1564,7 @@ XX.on('enemyKilled', e => {
 });
 XX.townLife = {
   get state() { return ST; },
-  items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE,
+  items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE, drops: DROPS,
   coins, addCoins, has, give, take, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
   quest, setStage, markers, talk, job: () => ST.job, takeJob, dropJob,
   respawnLabel, setRespawn, joined: () => !!ST.sect, joinSect,
