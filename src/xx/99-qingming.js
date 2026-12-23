@@ -865,14 +865,16 @@ const mixc = (a, b, t) => t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a
 const FIELD = [[.70, .62, .36], [.44, .56, .27], [.56, .47, .33], [.74, .68, .34], [.50, .58, .30], [.62, .55, .34]];
 const CITYR = { x0: QMOAT.x0 + 6, x1: QMOAT.x1 - 6, z0: QMOAT.z0 + 6, z1: QMOAT.z1 - 6 };
 const PAVED = { qz_ziyun: 1, qz_talisman_peak: 1, qz_qinglan: 1, qz_arena_island: 1, qz_blood_altar: 1, qz_east_sea: 1 };
+// field strips 10 x 28 m, their borders a little crooked: [u, distance from the middle line in strips, hash of the strip]
+function fieldAt(x, z) { const u = x * .8 + z * .6 + perlin(x * .045 + 3, z * .045) * 2.2, v = -x * .6 + z * .8 + perlin(x * .05, z * .05 + 9) * 2.6, fi = Math.floor(u / 10), fj = Math.floor(v / 28); return [u, Math.min(Math.abs(u / 10 - fi - .5), Math.abs(v / 28 - fj - .5)), hsh(fi, fj)]; }
 function groundCol(x, z, h, ny, k) {
   const n1 = fbm(x * .028, z * .028, 2), n2 = perlin(x * .19, z * .19);
   let c = mixc([.40, .50, .27], [.53, .57, .31], .5 + .55 * n1 + .15 * n2);
   const rural = sstep(130, 230, x) * (1 - sstep(QG + 2.5, QG + 6, h));
   if (rural > 0) {   // 東郊田野：斜向的長條田塊
-    const u = x * .8 + z * .6, v = -x * .6 + z * .8, fi = Math.floor(u / 10), fj = Math.floor(v / 28), r = hsh(fi, fj);
-    let f = FIELD[(r * FIELD.length) | 0]; f = mixc(f, [f[0] * .82, f[1] * .82, f[2] * .8], .5 + .5 * Math.sin(u * 2.3));
-    const edge = Math.min(Math.abs(u / 10 - fi - .5), Math.abs(v / 28 - fj - .5)); c = mixc(c, f, rural * (r < .88 ? 1 : 0) * sstep(.5, .44, edge));
+    const [u, edge, r] = fieldAt(x, z);
+    let f = FIELD[(r * FIELD.length) | 0]; f = mixc(f, [f[0] * .84, f[1] * .84, f[2] * .82], .5 + .5 * n2);
+    c = mixc(c, f, rural * (r < .88 ? 1 : 0) * sstep(.5, .44, edge));
   }
   if (x > CITYR.x0 && x < CITYR.x1 && z > CITYR.z0 && z < CITYR.z1) c = mixc(c, [.60, .54, .43], .8 + .1 * n2);
   else if (Math.abs(x) < 150 && Math.abs(z - 26) < 90) c = mixc(c, [.56, .52, .40], .35);
@@ -945,16 +947,16 @@ function groundGrids() {
     const a = Hq[j * GN + Math.max(gi - 1, 0)], b = Hq[j * GN + Math.min(gi + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + gi], d = Hq[Math.min(j + 1, GN - 1) * GN + gi], sl = Math.hypot(a - b, c - d) / 4;
     const city = x > CITYR.x0 && x < CITYR.x1 && z > CITYR.z0 && z < CITYR.z1, rd = RD[q], n1 = fbm(x * .03 + 7, z * .03, 2), n2 = perlin(x * .11, z * .11 + 3);
     // weight of the painted colour (what is not meadow or rock)
-    let w = 0, g = sstep(.62, .40, sl) * sstep(.15, .9, y);                       // g: grass density
+    let w = 0, mk = false, g = sstep(.62, .40, sl) * sstep(.15, .9, y);                       // g: grass density
     const rural = sstep(130, 230, x) * (1 - sstep(QG + 2.5, QG + 6, y));
-    if (rural > 0) { const u = x * .8 + z * .6, v = -x * .6 + z * .8, fi = Math.floor(u / 10), fj = Math.floor(v / 28), rr = hsh(fi, fj), ed = Math.min(Math.abs(u / 10 - fi - .5), Math.abs(v / 28 - fj - .5));
-      if (rr < .88) { const f = rural * sstep(.5, .44, ed), crop = ((rr * FIELD.length) | 0) % 6; w = Math.max(w, f * .85); g *= 1 - f * (crop === 1 || crop === 4 ? .35 : crop === 0 || crop === 3 ? .55 : .97); } }
+    if (rural > 0) { const [u, ed, rr] = fieldAt(x, z);
+      if (rr < .88) { const f = rural * sstep(.5, .37, ed), crop = ((rr * FIELD.length) | 0) % 6; w = Math.max(w, f * .85); g *= 1 - f * (crop === 1 || crop === 4 ? .35 : crop === 0 || crop === 3 ? .55 : .97); } }
     if (city) { w = Math.max(w, .9); g *= .10 + .25 * sstep(.15, .5, n1 + n2 * .4); }
     else if (Math.abs(x) < 150 && Math.abs(z - 26) < 90) { w = Math.max(w, .35 * sstep(-.2, .3, n2)); g *= .55; }
     if (quarryE(x, z) < 1.08) { w = Math.max(w, .85); g *= .12; }
-    for (const id in SPOTS_Q) { const p = SPOTS_Q[id].padRef; if (!p || p.rect) continue; const e = Math.hypot(x - p.x, z - p.z) - p.r; if (e < 2) { const f = sstep(2, -1, e); w = Math.max(w, f * (PAVED[id] ? .95 : .7)); g *= 1 - f; } }
+    for (const id in SPOTS_Q) { const p = SPOTS_Q[id].padRef; if (!p) continue; if (p.rect) { const R = p.rect; if (x > R[0] - 1 && x < R[2] + 1 && z > R[1] - 1 && z < R[3] + 1) { mk = true; w = 0; } continue; } const e = Math.hypot(x - p.x, z - p.z) - p.r; if (e < 2) { const f = sstep(2, -1, e); w = Math.max(w, f * (PAVED[id] ? .95 : .7)); g *= 1 - f; } }
     if (y < .5) w = Math.max(w, sstep(.5, 0, y) * .6);
-    const occ = QM.OCC.has(QM.occKey(x, z)); if (occ) g *= .25;                                         // under and around houses, stalls, rocks
+    const occ = QM.OCC.has(QM.occKey(x, z)); if (mk) g = .8; else if (occ) g *= .25;   /* the market's paving and houses are cut out by XX.grassCut */                                         // under and around houses, stalls, rocks
     const hh = y - QG; g *= .55 + .45 * sstep(-.35, .3, n1) ; g *= 1 - .55 * sstep(20, 60, hh); g *= 1 - .75 * AO[k] / 95 * .5;
     m[o] = clamp(g, 0, 1) * 255; m[o + 1] = clamp(g * sstep(.12, .42, n2 + n1 * .5) * (rural > .5 ? .35 : .8), 0, 1) * 255; m[o + 2] = clamp(.35 + n1 * .9 + (rural > 0 ? .1 : 0), 0, 1) * 255; m[o + 3] = Math.max(AO[k], occ ? 60 : 0);
     pt[o] = clamp(CCOL[q * 3] * w, 0, 1) * 255; pt[o + 1] = clamp(CCOL[q * 3 + 1] * w, 0, 1) * 255; pt[o + 2] = clamp(CCOL[q * 3 + 2] * w, 0, 1) * 255; pt[o + 3] = w * 255;

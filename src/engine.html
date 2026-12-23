@@ -610,10 +610,12 @@ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
  return mix(mix(hash12(i),hash12(i+vec2(1,0)),u.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vnoise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
 float gust(vec2 p){vec2 q=(p-uWind.xy*uTime*(3.+8.*uWind.z))*.035;return smoothstep(.38,.85,vnoise(q)*.62+vnoise(q*2.3+3.7)*.38);}
-${XW_GLSL}vec3 grassBase(vec2 p,float hue,float dry){
- ${XW?'vec3 a=vec3(.24,.42,.19),b=vec3(.48,.59,.255),c=vec3(.14,.31,.21);':'vec3 a=vec3(.39,.59,.18),b=vec3(.56,.70,.24),c=vec3(.27,.48,.16);'}
+${XW_GLSL}vec3 grassBase(vec2 p,float hue,float dry){ // meadow colour: lush, plain and dry zones at 50, 16 and 5 m. Blades, turf, ledges and caps all read it, so they agree
+ ${XW?`float n0=vnoise(p*.02),n1=vnoise(p*.063+13.),n2=vnoise(p*.21+5.);
+ vec3 g=mix(mix(vec3(.175,.295,.165),vec3(.275,.39,.19),smoothstep(.25,.72,n0*.48+n1*.34+n2*.18)),vec3(.43,.51,.26),hue*.7);
+ return mix(g,vec3(.55,.515,.345),clamp(dry*.36+smoothstep(.46,.76,n1*.46+n2*.30+(1.-n0)*.24)*.48,0.,.66));}`:`vec3 a=vec3(.39,.59,.18),b=vec3(.56,.70,.24),c=vec3(.27,.48,.16);
  vec3 g=mix(mix(c,a,smoothstep(.2,.8,vnoise(p*.02))),b,hue*.7);
- return mix(g,${XW?'vec3(.60,.60,.39)':'vec3(.66,.69,.30)'},dry*.42);}
+ return mix(g,vec3(.66,.69,.30),dry*.42);}`}
 float castShadow(vec2 p){float s=1.;for(int i=0;i<16;i++){if(i>=uNCast)break;vec4 c=uCast[i];float d=distance(p,c.xy);
  s=min(s,1.-c.w*(1.-smoothstep(c.z*.45,c.z,d)));}return s;}
 vec3 smAt(int i,int c,vec3 p,vec3 n,float ndl){return (uSMat[i]*vec4(p+n*uSMC[c].z*(.75+1.35*(1.-abs(ndl))),1.)).xyz*.5+.5;}
@@ -958,7 +960,7 @@ vec3 plLeaf(vec3 alb,vec3 tr,vec3 N,vec3 V,float ao,float sh,float gloss){
  return c;}
 vec3 plTurf(vec3 alb,vec3 N,vec3 V,float ao,float sh){vec3 a=alb*alb,S=uSunC*uSunC*PL_SUN*sh;float nl=max(dot(N,uL),0.),gz=sqrt(max(1.-uL.y*uL.y,0.));
  float f=dot(normalize(V.xz+1e-4),normalize(uL.xz+1e-4)),k=1.-clamp(abs(V.y),0.,1.);
- return a*S*(nl*.60+gz*(.13+.17*max(f,0.)*k))+a*vec3(1.35,1.15,.42)*S*gz*max(-f,0.)*k*.30+a*plAmb(N)*ao*.86;}
+ return a*S*(nl*.60+gz*(.13+.17*max(f,0.)*k))+a*vec3(1.12,1.08,.55)*S*gz*max(-f,0.)*k*.26+a*plAmb(N)*ao*.86;}
 `;
 SRC.terrainFS=`${STONE_FS}
 ${PLANT_GLSL}
@@ -1377,13 +1379,13 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
 // Works in linear light with the constants of xmLight (06-matlib.js) and returns the display encoding. plLeaf: one thin leaf (N towards the viewer);
 // plTurf: the mean of a whole lawn seen from afar. Upright leaves catch a low sun full on, so grass does not follow the N.L of the ground below it.
 SRC.bladeVS=`${PLANT_GLSL}
-uniform float uS;uniform int uLv;uniform vec2 uOrig;uniform ivec2 uTile;uniform int uTS;uniform vec4 uR;uniform int uSeg;uniform int uClump;uniform float uDK;
-uniform float uGH;uniform float uDens;uniform float uBW;uniform vec3 uPlayer;uniform int uGQ;uniform float uPxA; // uGQ 0 low, 1 med, 2 high · uPxA metres per pixel at 1 m
+uniform float uS;uniform int uLv;uniform vec2 uOrig;uniform ivec2 uTile;uniform int uTS;uniform vec4 uR;uniform int uSeg;uniform float uDK;
+uniform float uGH;uniform float uDens;uniform float uBW;uniform vec3 uPlayer;uniform float uPxA; // low quality and #dev; med and up draw 32-grass.js · uPxA metres per pixel at 1 m
 out vec3 vPos;out vec3 vN;out float vT;out vec3 vCol;out float vSh;out vec4 vK;out float vLvl;out float vFar; // vK: side -1..1, depth under the canopy, kind (0 leaf, 1 dead, 2 seed head), ao
 void cullV(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vN=vec3(0,1,0);vT=0.;vCol=vec3(0);vSh=1.;vK=vec4(0);vLvl=0.;vFar=0.;}
 float rAt(int i){return i==0?uR.x:(i==1?uR.y:(i==2?uR.z:uR.w));}
 void main(){
- int id=gl_InstanceID/uClump,wing=gl_InstanceID%uClump;
+ int id=gl_InstanceID;
  int li=id%uTS,lj=id/uTS;
  int st=1<<uLv;
  ivec2 g=ivec2(floor(uOrig/uS+.5))+(uTile*uTS+ivec2(li,lj))*st;
@@ -1409,10 +1411,8 @@ void main(){
  float wS=smoothstep(.50,.70,pb*.72+shd*.34+.10*(1.-M.b)),wM=smoothstep(.42,.62,pa*.7+pb*.3)*(1.-.6*shd),dry=.05+.17*M.b+.05*pa;
  int sp=r3.x>1.-dry?3:r3.x<wS*.80?2:fract(r3.x*7.31)<wM*.72?1:fract(r3.x*13.7)<.17+.2*(1.-meadow)?4:0;
  vec2 cen;vec2 ch;
- if(uGQ>0){vec2 q=p/.66,b=floor(q-.5);float m=9.;for(int k=0;k<4;k++){vec2 o=b+vec2(k&1,k>>1),hh=hash22(o+17.3),c=o+.14+hh*.72;float e=dot(c-q,c-q);if(e<m){m=e;cen=c*.66;ch=hh.yx;}}}
- else{vec2 cc=floor(p/1.15);ch=hash22(cc+17.3);cen=(cc+.15+ch*.7)*1.15;}
+ {vec2 cc=floor(p/1.15);ch=hash22(cc+17.3);cen=(cc+.15+ch*.7)*1.15;}
  vec2 toC=p-cen;
- if(uGQ>0){float pull=(sp==2?.62:sp==1?.40:sp==3?.30:.14)*(1.-smoothstep(uR.y*.6,uR.z*.8,d));p-=toC*pull;toC*=1.-pull*.6;bh=hgt(p);h0=rw>.001?bh+roadProf(rsd)*rw:bh;}
  float macro=vnoise(p*.035);
  float Hb=uGH*(.72+.55*ch.x)*(.55+.45*dens)*(.8+.4*macro)*(1.-.32*M.a)*mix(.18,1.,pk*pk*(3.-2.*pk))*mix(.86,1.45,meadow)*mix(.84,1.26,wM);
  ${XW?'Hb*=mix(.65,1.,smoothstep(.7,2.8,distance(vec3(p.x,bh,p.y),uCam)));if(rw>.001)Hb*=mix(.72,1.,smoothstep(RHW+.4,RHW+3.,abs(rsd)));/*[XX visual]*/':''}
@@ -1425,20 +1425,9 @@ void main(){
  else if(sp==3){Hh*=.86;Wk=.85;arch=.55+.45*r1.y;kind=1.;fan=.9;}
  else if(sp==4){Hh*=.62;Wk=1.75;arch=.5+.4*r1.y;}
  vec2 lean=(r3.yx-.5)*(sp==3?1.5:.85)+toC*fan;
- ${XW?`if(wing>0){
-   float extra=1.-smoothstep(wing<3?9.:5.5,wing<3?15.:9.,d);
-   if(extra<.02){cullV();return;}
-   float az=6.283*r3.x+float(wing)*2.399;
-   vec2 aw=vec2(cos(az),sin(az));lean+=aw*.5;
-   Hh*=extra*(.57+.34*r1.y);p+=aw*(.022+.05*r2.x);
-   if(wing>1){Hh=min(Hh,uGH*(.42+.4*r1.y)*mix(.3,1.,pk)*extra);Wk=.62;arch=.35+.6*r1.y;fan=.3;p+=(r1-.5)*.06;}   // short fine blades fill the floor between the tufts
-   r1.y=fract(r1.y+float(wing)*.37);
- }`:''}
- bool head=uGQ>0&&uLv<2&&uSeg>=3&&wing==0&&(sp==1||sp==0)&&fract(r2.y*9.7+r1.x*3.1)>(sp==1?.90:.985)&&grow>.9;
- if(head){Hh=Hb*(1.05+.75*r2.y);Wk=.92;arch=.25+.45*r1.y;kind=2.;lean*=.55;}
  float gs=gust(p);vec2 wd=uWind.xy;
  float fl=sin(uTime*(2.2+r1.x*2.)+dot(p,vec2(.55,.4))+r3.x*6.28);
- vec2 wind=wd*uWind.z*(.10+.75*gs+.08*fl)+vec2(-wd.y,wd.x)*uWind.z*fl*.06;if(head)wind*=1.25;
+ vec2 wind=wd*uWind.z*(.10+.75*gs+.08*fl)+vec2(-wd.y,wd.x)*uWind.z*fl*.06;
  vec2 fuv=(p-uField0.xy)/uField0.z+.5;float fe=smoothstep(0.,.1,min(min(fuv.x,fuv.y),min(1.-fuv.x,1.-fuv.y)));
  vec2 fdp=vec2(0),trp=vec2(0);if(fe>0.){fdp=texture(uField,fuv).xy*fe;trp=texture(uTrample,fuv).xy*fe;}
  float trl=min(length(trp),1.);
@@ -1446,18 +1435,16 @@ void main(){
  vec2 off=bend*Hh;float ol=length(off);if(ol>.94*Hh){off*=.94*Hh/max(ol,1e-5);ol=.94*Hh;}
  float ty=max(sqrt(max(Hh*Hh-ol*ol,0.)),Hh*.1);
  vec3 P0=vec3(p.x,h0-.01,p.y),P2=P0+vec3(off.x*(1.+.30*arch),ty*(1.-.40*arch*min(ol/Hh*1.6,1.)),off.y*(1.+.30*arch)),P1=P0+vec3(off.x*.20,ty*(.88+.16*arch),off.y*.20);
- if(uGQ>0&&!head&&fract(r1.x*17.3+r2.y)>(sp==3?.62:.945)){vec2 kd=normalize(off+vec2(.01,0.));P1=P0+vec3(off.x*.3,ty*.98,off.y*.3);P2=P1+vec3(kd.x*.46,-.30-.35*r1.y,kd.y*.46)*Hh;P2.y=max(P2.y,h0+.012);}   // snapped
  int vid=gl_VertexID;int sg=vid/2;bool tip=sg>=uSeg;float t=tip?1.:float(sg)/float(uSeg);
  float it=1.-t;vec3 pos=it*it*P0+2.*it*t*P1+t*t*P2;
  vec3 tg=normalize(2.*it*(P1-P0)+2.*t*(P2-P1)+vec3(0,1e-4,0));
  float ang=r1.y*6.2832;vec2 fd=vec2(cos(ang),sin(ang));
  vec2 toCam=normalize(uCam.xz-p+1e-4);vec2 pp=vec2(-toCam.y,toCam.x);
- fd=normalize(mix(fd,pp*sign(dot(fd,pp)+1e-4),head?.9:.45));
+ fd=normalize(mix(fd,pp*sign(dot(fd,pp)+1e-4),0.45));
  float tw=(r3.y-.5)*1.5*t;fd=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*fd;
  vec3 side=vec3(fd.x,0,fd.y);
- float W=uBW*(.58+.65*r2.x)*Wk*pow(1.55,lf);if(uGQ>1){W*=mix(.48,1.,smoothstep(7.,uR.x,d));W=min(W,Hh*mix(.15,.6,smoothstep(7.,uR.x,d)));}else W=min(W,Hh*mix(.21,.6,smoothstep(uR.x*.7,uR.y,d)));
+ float W=uBW*(.58+.65*r2.x)*Wk*pow(1.55,lf);W=min(W,Hh*mix(.21,.6,smoothstep(uR.x*.7,uR.y,d)));
  float prof=uSeg==1?.55:mix(.42,1.,smoothstep(0.,.30,t))*(1.-pow(t,1.9));
- if(head)prof=t<.60?.13:.12+.50*sin(clamp((t-.60)/.40,0.,1.)*3.1416*.98);
  W=min(max(W*prof,uPxA*distance(pos,uCam)*.62),W*max(prof,.5)*1.6);
  float sgn=(vid%2==0)?-1.:1.;
  pos+=side*sgn*W*.5*(tip?0.:1.);
@@ -1470,7 +1457,6 @@ void main(){
  c*=sp==2?vec3(.80,.92,.88):sp==1?vec3(1.06,1.03,.92):sp==4?vec3(1.02,1.10,.86):vec3(1.);
  c*=mix(vec3(.80,.90,.94),vec3(1.16,1.07,.88),meadow)*(.84+.32*r1.x);c=mix(c,c*vec3(1.22,1.02,.72),smoothstep(.72,1.,ch.y)*.34);   // whole tufts that turn yellow
  if(sp==3)c=mix(vec3(.50,.43,.27),vec3(.64,.57,.38),r2.y)*(.8+.3*r1.x);
- else if(head)c=mix(c,t<.58?vec3(.42,.46,.24):mix(vec3(.50,.44,.30),vec3(.46,.36,.33),r1.y),.75);
  vCol=mix(c,far,vFar*.85)*(1.+trl*.10);
  float can=max(Hb*1.02,.02);
  vK=vec4(sgn*(tip?0.:1.),clamp(1.-(pos.y-h0)/can,0.,1.)*dens,kind,1.-M.a*.5);
@@ -1481,23 +1467,23 @@ SRC.bladeFS=`${PLANT_GLSL}in vec3 vPos;in vec3 vN;in float vT;in vec3 vCol;in fl
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vPos);float s=abs(vK.x),dead=step(.5,vK.z)*step(vK.z,1.5),hd=step(1.5,vK.z);
  vec3 alb=vCol*mix(.90,1.10,vT);
  alb=mix(alb,vec3(.42,.37,.24),(1.-smoothstep(.0,.26,vT))*.42*(1.-dead)*(1.-vFar*.7));          // old sheaths at the foot
- alb=mix(alb,alb*vec3(1.30,1.10,.70)+vec3(.05,.03,.0),smoothstep(.70,1.,vT)*.45*(1.-hd)*(1.-vFar*.6));   // tips dry out first
+ alb=mix(alb,alb*vec3(1.22,1.06,.80)+vec3(.03,.02,.0),smoothstep(.70,1.,vT)*.40*(1.-hd)*(1.-vFar*.6));   // tips dry out first
  alb*=1.+(.12*(1.-smoothstep(.0,.30,s))-.05)*(1.-vFar)*(1.-hd);                                                          // pale midrib
  if(hd>.5&&vT>.58)alb*=.78+.44*step(.5,fract(vT*46.+s*1.4));                                                     // spikelets
  float dp=vK.y*(1.-.45*vFar);
  float pen=exp(-dp*dp*1.7/(max(uL.y,0.)*.75+.34));                                                                                 // the sun reaches the tips, not the feet
  float ao=mix(mix(1.,.24,dp),.86,vFar*.6)*vK.w,sh=mix(1.,vSh,uSMOn>1.5?.96:.80);
- vec3 tr=alb*mix(vec3(1.22,1.14,.62),vec3(.85,.75,.5),max(dead,hd));
+ vec3 tr=alb*mix(vec3(1.00,1.05,.64),vec3(.85,.75,.5),max(dead,hd));
  vec3 c=plLeaf(alb,tr,N,V,ao,sh*pen,(1.-dead)*(1.-hd)*.8*(1.-vFar));
  c=mix(c,plTurf(vCol,vec3(0.,1.,0.),V,vK.w,sh),vFar*.72);
  vec3 col=sqrt(max(c,0.));
  if(uDebug==1){vec3 lc[4]=vec3[4](vec3(1,.3,.3),vec3(1,.8,.2),vec3(.3,.9,1),vec3(.8,.4,1));col=mix(col,lc[int(vLvl)],.6);if(fract(vLvl)>.2)col*=1.25;}
  o=vec4(fog(col,vPos),1.);}`;
 // small wild flowers in drifts of one species, and foxtail grass. No vertex data: 6 stem + 6 leaf + 24 head vertices (a dished disc whose petals are cut out in the FS)
-SRC.flowerVS=`uniform vec2 uOrig;uniform int uFN;uniform float uFS;uniform float uFR;uniform float uGH;uniform float uDens;uniform vec3 uPlayer;uniform float uPxA;
+SRC.flowerVS=`layout(location=0) in vec2 iF;uniform vec2 uOrig;uniform int uFN;uniform float uFS;uniform float uFR;uniform float uGH;uniform float uDens;uniform vec3 uPlayer;uniform float uPxA;
 out vec3 vPos;out vec3 vN;out vec3 vCol;out float vSh;out vec4 vQ; // vQ: disc xy (or spike side / along), part (0 stem / leaf, 1 flower, 2 spike), species + seed
 void cullV(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vN=vec3(0,1,0);vCol=vec3(0);vSh=1.;vQ=vec4(0);}
-void main(){ivec2 g=ivec2(floor(uOrig/uFS+.5))+ivec2(gl_InstanceID%uFN,gl_InstanceID/uFN);
+void main(){ivec2 g=ivec2(floor(uOrig/uFS+.5))+ivec2(iF)+ivec2(gl_InstanceID%uFN,(gl_InstanceID/uFN)%uFN); // iF: square of 32-grass.js, 0 without it
  vec2 r1=hash22(vec2(g)*.913+3.1),r2=hash22(vec2(g)*.171+.7);vec2 p=(vec2(g)+r1)*uFS-HALF;
  float d=distance(p,uCam.xz);if(d>uFR){cullV();return;}
  vec4 M=mask(p);float bh=hgt(p);float rw=roadW(bh);float rsd=rw>.001?roadSD(p):99.;
@@ -5682,7 +5668,7 @@ function drawRocks(p,cull,sm,maxD){if(!S.facet||!ROCK.vars.length)return;const x
       if(cull&&!boxVisible(rk.x-R,rk.y-sy,rk.z-R,rk.x+R,rk.y+sy*1.2,rk.z+R))continue;
       if(sm){if(SM.ci===2&&R+sy<1.6)continue;const rn=1+Math.hypot(R,sy*1.2)*1.5/SM.E;if(Math.abs(sm[0]*rk.x+sm[4]*rk.y+sm[8]*rk.z+sm[12])>rn||Math.abs(sm[1]*rk.x+sm[5]*rk.y+sm[9]*rk.z+sm[13])>rn)continue}
       let ox=0,oz=0,fl=0;if(rk.hitT){const t=time-rk.hitT;if(t<.45){const w=Math.exp(-t*11)*Math.sin(t*70)*.07*Math.min(1,1.4/Math.max(rk.r,.5));ox=rk.hitDir[0]*w;oz=rk.hitDir[1]*w;fl=Math.max(0,1-t/.11)}}
-      let A=RI,o;if(lod){const dx=rk.x-cpx,dz=rk.z-cpz,M=45*Math.max(sx,sy,sz);if((sm||dx*dx+dz*dz>M*M)&&!rk.hits?.length&&!rk.hitT){A=RL;o=nl*11;nl++}else{o=n*11;n++}}else{o=n*11;n++}   /*far: projected size < ~1/45 rad*/
+      let A=RI,o;if(lod){const dx=rk.x-cpx,dz=rk.z-cpz,M=(xt?26:45)*Math.max(sx,sy,sz);if((sm||dx*dx+dz*dz>M*M)&&!rk.hits?.length&&!rk.hitT){A=RL;o=nl*11;nl++}else{o=n*11;n++}}else{o=n*11;n++}   /*far: projected size < ~1/45 rad*/
       A[o]=rk.x+ox;A[o+1]=rk.y;A[o+2]=rk.z+oz;A[o+3]=rk.rot;A[o+4]=sx;A[o+5]=sy;A[o+6]=sz;A[o+7]=rk.seed;A[o+8]=(.66+rk.seed*.08)*(1+fl*1.3);A[o+9]=(.64+rk.seed*.06)*(1+fl*1.3);A[o+10]=.58*(1+fl*1.4)}
     if(n){gl.bindVertexArray(V.vao);gl.bindBuffer(gl.ARRAY_BUFFER,V.inst);gl.bufferSubData(gl.ARRAY_BUFFER,0,ROCK.inst,0,n*11);
       gl.drawArraysInstanced(gl.TRIANGLES,0,V.count,n);stats.draws++;drawn+=n}
@@ -6223,10 +6209,11 @@ async function buildWorld(){
 function initGL(){
   setLoad(.75,'凝聚靈氣 …');
   progs={terrain:program(SRC.terrainVS,SRC.terrainFS,'terrain'),sky:program(SRC.fsVS,SRC.skyFS,'sky'),water:program(SRC.waterVS,SRC.waterFS,'water'),
-    prop:program(SRC.propVS,SRC.propFS,'prop'),blade:program(SRC.bladeVS,SRC.bladeFS,'blade'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')};
+    prop:program(SRC.propVS,SRC.propFS,'prop'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')};
   // Editor/debug shaders: compile lazily on first use so game boot skips 8 unused programs.
   const lazyP=(k,vs,fs,lbl)=>{let v=null;Object.defineProperty(progs,k,{enumerable:true,configurable:true,get(){return v||(v=program(vs,fs,lbl))},set(x){v=x}})};
   lazyP('fieldDbg',SRC.fsVS,SRC.fieldDbgFS,'fieldDbg');
+  lazyP('blade',SRC.bladeVS,SRC.bladeFS,'blade');   // low and #dev only: 32-grass.js draws the lawn from med up
   lazyP('mdl',SRC.mdlVS,SRC.mdlFS,'model');
   lazyP('bld',SRC.bldVS,SRC.bldFS,'building');
   lazyP('bldG',SRC.bldGVS,SRC.bldGFS,'buildGround');
@@ -6673,9 +6660,9 @@ function grassSegments(base,px){
 // metres covered by one pixel at 1 m distance (from the projection of the frame): blades never get thinner than about half a pixel
 function grassPxA(){const v=VP;return 2/(Math.hypot(v[1],v[5],v[9])*Math.max(1,rndH()))}
 function drawGrass(){if(!S.grass)return;const p=progs.blade;gl.useProgram(p);setCommon(p);
-  const QR=AQ.on&&AQ.grass<1?Q.R.map(r=>r*AQ.grass):Q.R;/*[perf] governor hook: AQ.grass 1 … .5 pulls all detail rings in*/gl.uniform1f(p.u('uS'),Q.s);{const dk=p.u('uDK');if(dk)gl.uniform1f(dk,qName==='low'?1.12:1.46)}gl.uniform4f(p.u('uR'),...QR);gl.uniform1f(p.u('uBW'),Q.bw*S.gW);{const l=p.u('uGQ');if(l)gl.uniform1i(l,!XW||qName==='low'?0:qName==='med'?1:2)}const pxA=grassPxA();{const l=p.u('uPxA');if(l)gl.uniform1f(l,pxA)}gl.bindVertexArray(emptyVAO);
+  const QR=AQ.on&&AQ.grass<1?Q.R.map(r=>r*AQ.grass):Q.R;/*[perf] governor hook: AQ.grass 1 … .5 pulls all detail rings in*/gl.uniform1f(p.u('uS'),Q.s);{const dk=p.u('uDK');if(dk)gl.uniform1f(dk,qName==='low'?1.12:1.46)}gl.uniform4f(p.u('uR'),...QR);gl.uniform1f(p.u('uBW'),Q.bw*S.gW);const pxA=grassPxA();{const l=p.u('uPxA');if(l)gl.uniform1f(l,pxA)}gl.bindVertexArray(emptyVAO);
   const bladePx=.902*rndH()*.68*S.gH*(AQ.on&&AQ.lvl>=2?.78:1);
-  const segU=p.u('uSeg'),clumpU=p.u('uClump');let previousClump=0;
+  const segU=p.u('uSeg');
   const cx=S.cam.pos[0],cz=S.cam.pos[2],snap=Q.s*8;stats.inst=0;stats.tiles=0;
   for(let Lv=0;Lv<4;Lv++){const R=QR[Lv],rin=Lv?QR[Lv-1]:0,sp=Q.s*(1<<Lv);
     const ox=Math.floor((cx+HALF-R)/snap)*snap,oz=Math.floor((cz+HALF-R)/snap)*snap;
@@ -6693,9 +6680,7 @@ function drawGrass(){if(!S.grass)return;const p=progs.blade;gl.useProgram(p);set
       const range=Math.max(1,Math.sqrt(dx*dx+dz*dz+dy*dy));
       const seg=XW?grassSegments(Q.seg[Lv],bladePx/range):Q.seg[Lv];
       if(seg!==priorSeg){gl.uniform1i(segU,seg);priorSeg=seg}
-      const clump=XW&&Lv===0&&range<15&&(qName==='high'||qName==='ultra')&&(!AQ.on||AQ.lvl<2)?(qName==='ultra'?6:range<8?4:2):1;
-      if(previousClump!==clump){gl.uniform1i(clumpU,clump);previousClump=clump}
-      gl.uniform2i(tl,ti,tj);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*seg+1,TS*TS*clump);stats.draws++;stats.inst+=TS*TS*clump;stats.tiles++}}
+      gl.uniform2i(tl,ti,tj);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*seg+1,TS*TS);stats.draws++;stats.inst+=TS*TS;stats.tiles++}}
   if(S.flowers){const f=progs.flower;gl.useProgram(f);setCommon(f);const FS=.42,FR=Math.min(26,Q.R[1]);const ox=Math.floor((cx+HALF-FR)/FS)*FS,oz=Math.floor((cz+HALF-FR)/FS)*FS,FN=Math.ceil(2*FR/FS)+2;
     gl.uniform2f(f.u('uOrig'),ox,oz);gl.uniform1i(f.u('uFN'),FN);gl.uniform1f(f.u('uFS'),FS);gl.uniform1f(f.u('uFR'),FR);{const l=f.u('uPxA');if(l)gl.uniform1f(l,pxA)}
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.drawArraysInstanced(gl.TRIANGLES,0,36,FN*FN);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);stats.draws++}
