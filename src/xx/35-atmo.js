@@ -127,7 +127,7 @@ function gradeLight(L) {
   // sun: its disc needs ~1° to clear the horizon; moon: stands in once twilight is over
   if (L.keySun) { const k = sst(-1.1, .9, L.alt); SUNV[0] = p.sun[0] * k; SUNV[1] = p.sun[1] * k; SUNV[2] = p.sun[2] * k; }
   else { SUNV[0] = MOONC[0] * mk; SUNV[1] = MOONC[1] * mk; SUNV[2] = MOONC[2] * mk; }
-  if (mk > 0) { p.cl[0] += MOONC[0] * mk * .9; p.cl[1] += MOONC[1] * mk * .9; p.cl[2] += MOONC[2] * mk * .9; }
+  if (mk > 0) { p.cl[0] += MOONC[0] * mk * .5; p.cl[1] += MOONC[1] * mk * .5; p.cl[2] += MOONC[2] * mk * .5; }   // moonlit clouds: a stop and a half above the sky, not white
   PAL.fwd = L.keySun ? sst(HAND, -2, L.alt) : sst(0, .4, mk);     // directional cloud glow fades out before the key light changes places
   const dk = sst(-1.3, -.2, L.alt), lo = 1 - sst(2, 14, L.alt);
   PAL.disk[0] = dk; PAL.disk[1] = dk * (1 - .46 * lo); PAL.disk[2] = dk * (1 - .80 * lo);
@@ -274,11 +274,11 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
     acc=vec4(col*a,a)*xaC.z;}}
  }else if(top-uCam.y>th*1.5){ // [青州] far under the deck (the lower world): a broken ceiling with sky in the gaps, glowing where it is thin
   float hk=1.-exp(-min(ts,5000.)*uFogD*.35);vec3 col=hz;float A=0.;
-  if(rd.y>1e-3){float tc=(top-th*.7-uCam.y)/rd.y;if(tc<ts){vec3 p=uCam+rd*tc;float lod=clamp(log2(tc*xaG.x/rd.y*.6+1e-4),0.,6.);vec2 w=uWind.xy*xaD.z;
-   float a1=textureLod(xsN2,p.xz*.00090-w*.0010,lod).r,a2=textureLod(xsN2,mat2(.8,.6,-.6,.8)*p.xz*.0027-w*.0018,lod+1.4).r,bg=textureLod(xsN2,p.xz*.00023+.2,0.).g;
-   float d=a1*.62+a2*.38+(bg-.5)*1.5+.35*(xaWeather.x-.45);float ca=smoothstep(.50,.72,d),thick=smoothstep(.55,1.0,d);
-   float mu=max(dot(rd,uL),0.);vec3 cc=mix(uHor,uAmb*1.25,.35+.45*thick)*(1.0-.42*thick)+xaCl*(.30*(1.-thick)+.95*pow(mu,7.)*(1.-.75*thick)+.05);
-   cc=mix(cc,hz,1.-exp(-tc*.00022));ca*=smoothstep(.0,.05,rd.y);col=cc;A=ca;}}
+  if(rd.y>1e-3){float H=top-th*.7-uCam.y,tc=H/(rd.y+.03);if(tc<ts){vec2 q=uCam.xz+rd.xz*H/(rd.y+.38),w=uWind.xy*xaD.z;   // the lookup bends down like a shell: patches keep their shape near the horizon instead of being drawn out into streaks
+   float lod=clamp(log2(H*xaG.x*2.6),0.,6.),a1=textureLod(xsN2,q*.0011-w*.0010,lod).g,a2=textureLod(xsN2,mat2(.8,.6,-.6,.8)*q*.0034-w*.0018,lod+.6).g,bg=textureLod(xsN2,q*.00031+.2,0.).g;
+   float d=.5+(a1-.5)*1.1+(a2-.5)*.42+(bg-.5)*1.4+.40*(xaWeather.x-.55);float ca=smoothstep(.50,.95,d),thick=smoothstep(.60,1.1,d);
+   float mu=max(dot(rd,uL),0.);vec3 cc=mix(uHor,uAmb*1.25,.35+.45*thick)*(1.0-.30*thick)+xaCl*(.22*(1.-.6*thick)+.75*pow(mu,9.)*(1.-.75*thick)+.05);
+   cc=mix(cc,hz,1.-exp(-tc*.00022));ca*=.54*smoothstep(.02,.22,rd.y);col=cc;A=ca;}}
   acc=vec4(col*A,A)*xaC.z;
   if(ts<1e5){float a=hk*.35;acc=acc*(1.-a)+vec4(hz*a,a);}
   float a2=1.-exp(-min(ts,4000.)*.05*(1.-smoothstep(1.5,2.4,(top-uCam.y)/th)));acc=acc*(1.-a2)+vec4(mix(uXAMist,hz,.25)*a2,a2);

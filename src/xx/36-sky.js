@@ -47,8 +47,13 @@ function buildCoverage() {
   const vn = (u, v, m) => { const a = lat(m), x = u * m, y = v * m, i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const I = i % m, J = j % m, I1 = (I + 1) % m, J1 = (J + 1) % m; return (a[J * m + I] * (1 - f) + a[J * m + I1] * f) * (1 - g) + (a[J1 * m + I] * (1 - f) + a[J1 * m + I1] * f) * g; };
   const pts = m => { const x = lat(m), y = lat(m + 100); return (u, v) => { const px = u * m, py = v * m, i = Math.floor(px), j = Math.floor(py); let d = 9; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = (i + a + m) % m, J = (j + b + m) % m, dx = i + a + x[J * m + I] - px, dy = j + b + y[J * m + I] - py; d = Math.min(d, dx * dx + dy * dy); } return 1 - Math.min(1, Math.sqrt(d)); }; };
   const wA = pts(7), wB = pts(15), wC = pts(34);
-  for (let j = 0; j < CN; j++) for (let i = 0; i < CN; i++) { const u = i / CN, v = j / CN; COV[j * CN + i] = wA(u, v) * .40 + wB(u, v) * .26 + wC(u, v) * .15 + vn(u, v, 5) * .42 + vn(u, v, 13) * .16 + vn(u, v, 29) * .10; }
-  const id = Array.from(COV.keys()).sort((a, b) => COV[a] - COV[b]); for (let k = 0; k < id.length; k++) COV[id[k]] = k / (id.length - 1);
+  for (let j = 0; j < CN; j++) for (let i = 0; i < CN; i++) { const u = i / CN, v = j / CN; COV[j * CN + i] = wA(u, v) * .40 + wB(u, v) * .24 + wC(u, v) * .07 + vn(u, v, 5) * .42 + vn(u, v, 13) * .16 + vn(u, v, 29) * .05; }
+  opening(COV, 4); const id = Array.from(COV.keys()).sort((a, b) => COV[a] - COV[b]); for (let k = 0; k < id.length; k++) COV[id[k]] = k / (id.length - 1);
+}
+// grey opening with a disc: whatever is narrower than ~500 m is taken away at every level of cover, so no lone puffs are left over
+function opening(F, R) {
+  const o = [], N = CN * CN; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R + 1) o.push(x, y);
+  for (const sg of [1, -1]) { const T = Float32Array.from(F); for (let i = 0; i < N; i++) { const x = i % CN, y = i / CN | 0; let m = 9; for (let k = 0; k < o.length; k += 2) { const v = sg * T[((y + o[k + 1] + CN) % CN) * CN + (x + o[k] + CN) % CN]; if (v < m) m = v; } F[i] = sg * m; } }
 }
 function covAt(x, z) { const u = (x / TILE - Math.floor(x / TILE)) * CN, v = (z / TILE - Math.floor(z / TILE)) * CN, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, I = i % CN, J = j % CN, I1 = (I + 1) % CN, J1 = (J + 1) % CN;
   return (COV[J * CN + I] * (1 - f) + COV[J * CN + I1] * f) * (1 - g) + (COV[J1 * CN + I] * (1 - f) + COV[J1 * CN + I1] * f) * g; }
@@ -60,14 +65,14 @@ const float RE=9e5,CB=${CB}.,CT=${CT}.;
 float dens(vec3 p,bool fine,float lod,out float u){   // lod: texels of the 620 m detail tile a sample stands for (log2)
  float h=p.y+dot(p.xz,p.xz)/(2.*RE);u=(h-CB)/(CT-CB);if(u<=0.||u>=1.)return 0.;
  vec2 w=(p.xz+xsW.xy);float v=texture(xsCov,w/${TILE}.).r;float x=(v-1.+xsW.w)/(.16+.62*xsW.w);if(x<=0.)return 0.;x=min(x,1.);
- vec3 q=vec3(w.x,h+xsW.z,w.y);vec4 n=textureLod(xsN3,q/2700.,max(lod-2.1,0.));
- float top=(.20+.80*x)*(.60+.75*n.a);if(u>=top)return 0.;
+ vec3 q=vec3(w.x,h+xsW.z,w.y);vec4 n=textureLod(xsN3,q/2700.,max(lod-2.1,0.));x=clamp(x+(n.a-.5)*.9*(1.-x),0.,1.);   // ragged outline
+ float top=(.24+.76*x)*(.55+.80*n.a);if(u>=top)return 0.;
  // a gradient field (never a plateau), so the lumps displace the surface instead of texturing a block: domes above a flat condensation level
- float s=min(x*2.1,(1.-u/top)*1.25);s*=smoothstep(0.,.055,u);
- float d=s-(1.-n.r)*.40-(1.-n.g)*.86+.20;
+ float s=min(x*2.4,(1.-u/top)*1.25);s*=smoothstep(0.,.07,u);
+ float d=s-(1.-n.r)*.46-(1.-n.g)*.72+.14;
  if(d<=0.)return 0.;
  if(fine){vec4 e=textureLod(xsN3,q/620.,lod);float er=mix(1.-e.g,e.g,clamp(u*8.,0.,1.));er=er*.66+mix(textureLod(xsN3,q/200.,min(lod+1.6,4.)).b,.38,smoothstep(1.5,3.,lod))*.34;d-=(1.-er)*.58*(1.-smoothstep(.25,1.,d));}
- return clamp(d*4.2,0.,1.)*(.55+.6*u);}
+ return clamp(d*mix(2.2,4.6,clamp(u*2.5,0.,1.)),0.,1.)*(.50+.65*u);}   // ragged and thin below, firm on the lit tops
 void main(){vec2 p=vNdc/.97;float r2=dot(p,p);if(r2>1.09){o=vec4(0.);return;}
  vec3 rd=vec3(2.*p.x,1.-r2,2.*p.y)/(1.+r2);rd=normalize(vec3(rd.x,max(rd.y,.002),rd.z));
  float b=RE*rd.y;float t0=-b+sqrt(b*b+2.*RE*CB+CB*CB),t1=-b+sqrt(b*b+2.*RE*CT+CT*CT);
@@ -75,12 +80,12 @@ void main(){vec2 p=vNdc/.97;float r2=dot(p,p);if(r2>1.09){o=vec4(0.);return;}
  t1=min(t1,t0+11000.);int N=int(xsQ.x);float st=(t1-t0)/float(N);float lod=log2(max(st*.40,t0*xsQ.z)/9.7);lod=clamp(lod,0.,5.);vec2 jq=mod(floor(gl_FragCoord.xy),2.);float t=t0+st*(.125+.5*jq.x+.25*abs(jq.x-jq.y));   // four offsets per 2 x 2 texels; the lookup averages exactly those
 
  vec3 sum=vec3(0.);float T=1.;const float K=.022;
- for(int i=0;i<128;i++){if(i>=N||T<.012)break;vec3 q=rd*t;float u;float d=dens(q,true,lod,u);
-  if(d>.004){float od=0.,ls=70.;float s=0.;for(int k=0;k<6;k++){if(k>=int(xsQ.y))break;s+=ls*.5;float uu;od+=dens(q+xsKey*s,k<2,lod+float(k)*.6,uu)*ls;s+=ls*.5;ls*=1.75;}
-   od*=K*.62;float E=.66*exp(-od)+.26*exp(-od*.30)+.13*exp(-od*.075);E*=1.-.42*exp(-d*st*K*1.4-od*2.);
+ for(int i=0;i<128;i++){if(i>=N||t>t1||T<.02)break;float ss=T<.4?st*2.:st;vec3 q=rd*t;float u;float d=dens(q,true,lod,u);
+  if(d>.004){float od=0.,ls=70.;float s=0.;for(int k=0;k<6;k++){if(k>=int(xsQ.y))break;s+=ls*.5;float uu;od+=dens(q+xsKey*s,k<2&&T>.4,lod+float(k)*.6,uu)*ls;s+=ls*.5;ls*=1.75;}
+   od*=K*.62;float E=.54*exp(-od*.85)+.30*exp(-od*.24)+.20*exp(-od*.05);E*=1.-.42*exp(-d*st*K*1.4-od*2.);
    float amb=(.38+.62*smoothstep(0.,.75,u))*(1.-.35*clamp(d,0.,1.));
-   float a=1.-exp(-d*K*st);sum+=vec3(E,amb,min(t/far,1.))*(T*a);T*=1.-a;}
-  t+=st;}
+   float a=1.-exp(-d*K*ss);sum+=vec3(E,amb,min(t/far,1.))*(T*a);T*=1.-a;}
+  t+=ss;}   // deep inside (little light comes back) the steps are twice as long
  float a=1.-T;a*=1.-smoothstep(.62*far,far,t0);sum*=a/max(1.-T,1e-4);
  o=vec4(sum,a);}`.replace('float dens(', 'float xRemapC(float v,float a,float b){return clamp((v-a)/max(b-a,1e-3),0.,1.);}\nfloat dens(');
 
@@ -126,11 +131,13 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
   ci*=xsCi.z*smoothstep(.01,.20,y);float a=1.-max(dot(rd,uL),0.);
   vec3 cc=xsCl*(.60+.55*xsMo.w*exp(-a*7.))+mix(uZen,uHor,.6)*.42;c=mix(c,cc,clamp(ci*.50,0.,.62));}
  // cumulus from the dome maps
- if(xsP.z>.5&&y>-.004){vec4 d=mix(dome(xsDA,rd,xsSh.xy),dome(xsDB,rd,xsSh.zw),xsP.x);
-  if(d.a>.004){vec3 v=d.rgb/d.a;float al=d.a;
-   if(xsCi.w>.5){vec2 g=rd.xz/(y+.09);vec2 n=vec2(textureLod(xsN2,g*.55-xsSh.xy*.55,0.).a,textureLod(xsN2,g*1.9-xsSh.xy*1.9,0.).a)-.36;float e=n.x*.8+n.y*.6;al=clamp(al+e*4.*al*(1.-al),0.,1.);v.r*=1.+e*.22;}
-   float a=1.-dot(rd,uL);float ph=.80+xsMo.w*(.30*exp(-a*2.4)+(1.-al*.80)*(1.10*exp(-a*13.)+1.5*exp(-a*90.)));   // forward peak through thin edges = silver lining
-   vec3 amb=mix(mix(uHor,uAmb,.60)*.60,mix(uZen,uHor,.62)*.92+.03,v.g);
+ if(xsP.z>.5&&y>-.004){float er=0.;vec3 dd=rd;   // fine wisps from the 2-D noise: they bend the lookup and fray the edge (they drift with the wind, no jump when a map is replaced)
+  if(xsCi.w>.5){vec2 g=rd.xz/(y+.35)-(xsCi.xy-vec2(0.,3.3))*.9;vec4 n1=textureLod(xsN2,g*.60,0.),n2=textureLod(xsN2,g*2.1,0.);er=(n1.a-.49)*.55+(n2.g-.5)*.70;dd=normalize(rd+vec3(n1.g-.5,0.,n2.g-.5)*.05);}
+  vec4 d=mix(dome(xsDA,dd,xsSh.xy),dome(xsDB,dd,xsSh.zw),xsP.x);
+  if(d.a>.004){vec3 v=d.rgb/d.a;float al=d.a;v.r*=mix(.45,1.,smoothstep(.15,1.,al));   // a thin veil scatters little: the rim melts into the sky instead of outlining the cloud
+   al=clamp(al+er*5.*al*(1.-al),0.,1.);v.r*=1.+er*.30;
+   float a=1.-dot(rd,uL);float ph=.86+xsMo.w*(.16*exp(-a*5.)+(1.-al*.80)*(1.00*exp(-a*13.)+1.5*exp(-a*90.)));   // forward peak through thin edges = silver lining, near the sun only
+   vec3 amb=mix(mix(mix(uHor,uAmb,.60),uZen,.20)*.64,mix(uZen,uHor,.62)*.92+.03,v.g);
    vec3 cc=xsCl*v.r*1.16*ph+amb*(.62+.36*v.g);
    float dist=v.b*34.;float hz=1.-exp(-dist*.060);cc=mix(cc,skyBase(rd),clamp(hz,0.,.93));
    c=mix(c,cc,al*smoothstep(-.004,.03,y));}}

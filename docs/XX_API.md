@@ -1297,7 +1297,7 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - `WO.low`：鏡頭在平原時為 true（`render()` 開頭由 `WO.set()` 決定）。`WO.h / m / r / paint` 是平原的高度、植被遮罩、道路與地色貼圖，`WO.H / WO.M` 是 CPU 陣列，`WO.o = [x, 水面 y, z]`，`WO.cy` 約為雲海高度。
 - Shader：`uWO`（vec3，仙山為 0）平移 `hgt() / mask() / roadFG()` 的取樣位置；`LOWW` 是「目前是平原」的判斷。水面、岸邊濕帶、焦散都要用 `y − uWO.y`。
 - `uPaint`（單元 18）只在平原有內容。
-- 平原上 `boxVisible` / `XX.sphereVisible` 會排除高於 `WO.cy` 的物件；自己寫可見性判斷的模組要自行處理。
+- 平原上 `boxVisible` / `XX.sphereVisible` 會排除高於 `WO.cy` 的物件（`sphereVisible` 也排除中心高過 `WO.cy + 20` 的大球：遠景石階曾掛在青州天上）；自己寫可見性判斷的模組要自行處理。
 - 平原網格由 `src/xx/99-qingming.js` 的 `groundGrids()` 建立。
 
 ## 貼圖單元（整合後）

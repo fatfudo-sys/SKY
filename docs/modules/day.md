@@ -49,6 +49,12 @@ Limits keyed to the real date (秘境, 修練塔, 青州 people) and the 20-minu
 - **Cumulus**: ray-marched (Perlin-Worley erosion, sun + sky light stored apart) into a stereographic dome map, a few rows per frame: one map every
   7 s. Two finished maps are cross-faded and slid with the wind, and coloured per pixel with the current light, so colours never lag.
   A jump of the hour or of the cover marches a whole map at once. Tiers: 640² × 36 steps, 1024² × 60, 1408² × 96, 1664² × 120; a software rasteriser gets 640² × 48.
+- **Shape and light of the cumulus**: the coverage map gets a grey opening (`opening`, disc of 4 texels, about 500 m) before it is ranked, so nothing narrower than that
+  survives as a lone puff at any cover; `n.a` makes its outline ragged. The visible sky darkens thin cloud (`v.r *= mix(.45, 1, …al)`): a rim that is as bright as the body
+  reads as a white sticker outline. The forward glow is narrow (near the sun only). Fine wisps bend the dome lookup and fray the edge (mostly the soft `g` channel: the cell noise `a` alone draws a crocheted lace overhead); their coordinate is
+  `rd.xz / (y + .35)`, which keeps them round near the horizon, and they drift with the total wind (no jump when a map is replaced). `33-water.js` (`skyR`) repeats the colour formula: change both.
+- **March cost**: once less than 40 % of the light is left (`T < .4`) the steps are twice as long and the light march drops its fine octave; this pays for the softer density (same time per map as before).
+- **Moonlit clouds**: `PAL.cl` gets half the moonlight (`gradeLight` in `35-atmo.js`).
 - **Cirrus**, **stars** (turn around the pole, twinkle, colours), **Milky Way**, **moon** (maria, craters, phase, earthshine), limb-darkened **sun**.
 - **Cloud shadows**: every shader that calls `treeSh()` / `treeSh1()` gets them. `cloudSh(p)` in COMMON returns the factor for others. Input is
   `uCS` (8 × 8 coverage samples pinned to the cloud field) and `uCS0`; no texture. Knob: `XX.atmo.set({cloudShadow})`.
