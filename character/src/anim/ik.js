@@ -76,7 +76,7 @@ export class PoseSolver {
     const turn = q[0].setFromAxisAngle(Y, P[0]), hipQ = eul('hipR', q[1]), hipP = at('hip', v[0]).add(this.J.hips), [hips, spine, chest, neck, head] = this.core;
     hips.position.copy(hipP).applyQuaternion(turn); hips.quaternion.copy(turn).multiply(hipQ);
     eul('spine', spine.quaternion); eul('chest', chest.quaternion); eul('neck', neck.quaternion); eul('head', head.quaternion);
-    for (const s of this.side) { s.last = s.twist; this._arm(P, s); this._leg(P, s, hipP, hipQ); }
+    this.frame = (this.frame || 0) + 1; for (const s of this.side) { s.last = s.twist; this._arm(P, s); this._leg(P, s, hipP, hipQ); }
   }
   _mir(s, src, dst) { return s.sg > 0 ? dst.copy(src) : dst.set(src.x, -src.y, -src.z, src.w); } // X 鏡射
   /** 鎖骨：手臂抬高或前伸時跟著帶（u 為上臂方向） */

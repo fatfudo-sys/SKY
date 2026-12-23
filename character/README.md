@@ -39,8 +39,8 @@ node character/build.mjs                      # 輸出到 character/dist/（已�
 node character/build.mjs --out /某處 --no-minify
 ```
 
-- `character-bridge.js`：傳統 script，提供全域物件 `SkyCharacter`（約 1.1 MB）
-- `showcase.html`：角色展示頁，單一檔案、可離線從 `file://` 開啟（約 1.2 MB）
+- `character-bridge.js`：傳統 script，提供全域物件 `SkyCharacter`（約 1.5 MB）
+- `showcase.html`：角色展示頁，單一檔案、可離線從 `file://` 開啟（約 1.6 MB）
 
 角色原始碼預設用 `character/src/`；要拿另一份來比對時，給 `--src` 參數或環境變數 `CHARACTER_SRC`。
 
@@ -74,7 +74,7 @@ a.on('attack:hit', (e) => {});              // e.move、e.combo、e.angle（弧�
 
 | 類別 | 內容 |
 | --- | --- |
-| 持法 | `draw()` 手持、`sheathe()` 收在身上、`float()` 御器浮空、`ride(on)` 踏劍。劍、刀、長刀有鞘，拔出後鞘留在身上（裂嶽、天狼彎刀除外） |
+| 持法 | `draw()` 手持、`sheathe()` 收在身上、`float()` 御器浮空、`ride(on)` 踏劍。劍、刀、長刀有鞘，刃順著鞘滑出，鞘留在身上；裂嶽、天狼彎刀與棍杖用皮扣帶；背負的兵器有背帶，佩腰的有掛繩 |
 | 動作 | `play(名稱, { fade, speed, onDone, lift })`、`cancel()`。循環：`idle` `walk` `run` `float` `fall` `meditate`；單次：`jump` `spin` `cast` `bow` `wave` `dodge` `hurt` |
 | 造型、兵器 | `setLook(…)`、`equip({ id, tier, elements })`、`equip(null)` 卸下 |
 | 讀取 | `edge(a, b)` 刃線、`hand('R')` 手掌位置、`meshes()` 網格與用途、`save()` 純 JSON 存檔 |

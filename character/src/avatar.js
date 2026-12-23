@@ -11,16 +11,18 @@ import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';
 import { SWORDS, cleanSword } from './sword/index.js';
+import { makeHarness } from './sword/harness.js';
 
 export { G, OUTFITS, HAIRS, DEFAULT_LOOK, SWORDS };
 const V3 = GX.Vector3, Q4 = GX.Quaternion, clamp = GX.MathUtils.clamp, UP = new V3(0, 1, 0), sm = (a, b, x) => GX.MathUtils.smoothstep(x, a, b), HOLD = SLOTS.hold[0], TI = SLOTS.tilt[0];
 export const STANCES = ['sheathed', 'drawn', 'float'];
-/** 收鞘時兵器繫在哪裡（靜止座標）：at 握點、a 尖端朝向、x 刃口朝向。長髮會披在兵器外面（springs.js 的 prop 碰撞體） */
+/** 收鞘時兵器繫在哪裡（靜止座標）：at 握點、a 尖端朝向、x 刃口朝向；pull 拔到一半時鞘被帶斜的朝向、reach 手臂順著鞘能抽出多長、slip 鞘往後讓多少。長髮會披在兵器外面（springs.js 的 prop 碰撞體） */
 const CARRY = {
-  back: { bone: 'chest', at: [-0.124, 1.448, -0.100], a: [0.38, -0.91, -0.17], sit: [0.92, -0.32, -0.20], x: [0.9, 0.40, 0], n: [0, 0, -1] },
+  back: { bone: 'chest', at: [-0.124, 1.448, -0.100], a: [0.38, -0.91, -0.17], sit: [0.92, -0.32, -0.20], x: [0.9, 0.40, 0], n: [0, 0, -1], pull: [0.52, -0.84, -0.15], reach: 0.31, slip: 0.10 },
   pole: { bone: 'chest', at: [-0.180, 1.372, -0.122], a: [-0.38, 0.90, 0.22], x: [0.9, 0.40, 0], n: [0, 0, -1] },
-  hip: { bone: 'hips', at: [0.140, 1.020, 0.160], a: [0.26, -0.34, -0.90], sit: [0.42, 0.04, -0.90], x: [0.15, -0.90, 0.40], n: [1, 0, 0] },
+  hip: { bone: 'hips', at: [0.140, 1.020, 0.160], a: [0.26, -0.34, -0.90], sit: [0.42, 0.04, -0.90], x: [0.15, -0.90, 0.40], n: [1, 0, 0], pull: [0.70, -0.28, -0.66], reach: 0.42, slip: 0.10 },
 };
+CARRY.hook = { ...CARRY.hip, a: [0.34, -0.60, -0.72] }; // 彎刀的刃大幅上勾：刀身放陡，尖端才不會橫著伸到身後
 /** 舞袖三式：劍氣沿手的軌跡 [起, 迄, 哪隻手]、揮動的傾斜 */
 export const SWING = { attack1: [0.17, 0.50, 'R'], attack2: [0.18, 0.56, 'L'], attack3: [0.34, 0.60, 'R'] }, SLANT = { attack1: -0.5, attack2: 0.5, attack3: -0.62 };
 const CANCEL = { attack1: 0.56, attack2: 0.62, attack3: 0.95 }; // 各式可接下一招的時間點
@@ -77,10 +79,10 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   function hold(where, T = 0.45) { if (at === where) return; at = where; shift(T); relax(); emit(where === 'hand' ? 'drawn' : where === 'body' ? 'sheathed' : 'float'); }
   function to(next) {
     if (!STANCES.includes(next)) return Promise.resolve(false); if (next === want && !anim.over && at === { drawn: 'hand', sheathed: 'body', float: 'air' }[next]) return Promise.resolve(true); if (next === want && anim.over && wait) return going;
-    finish(false); want = next; if (anim.over) anim.unlayer(); const p = promise();
+    finish(false); want = next; const was = anim.over && /^(draw|stow)_/.test(anim.over.c.name) ? anim.over : null, back = was ? 1 - was.t / was.c.dur : 0; if (anim.over) anim.unlayer(); const p = promise();
     if (!W || fist() || next === 'float' || at === 'air' || riding || show || bare || busy || clip() === 'meditate') { hold(next === 'drawn' ? 'hand' : next === 'float' ? 'air' : 'body'); finish(true); return p; } // 兵器正浮在空中：直接飛回手中或背上
-    if (next === 'drawn' ? at === 'hand' : at === 'body') { relax(); finish(true); return p; }
-    const c = kind(); anim.layer(next === 'drawn' ? `draw_${c}` : `stow_${c}`, { onEvent: (e) => { if (e === 'draw:take') hold('hand', 0.16); else if (e === 'stow:give') hold('body', 0.16); }, onDone: (ok) => { if (ok) finish(true); } }); return p;
+    if (!was && (next === 'drawn' ? at === 'hand' : at === 'body')) { relax(); finish(true); return p; }
+    const c = kind(), nm = `${next === 'drawn' ? 'draw' : 'stow'}_${c}`; anim.layer(nm, { at: back * CLIPS[nm].dur, onEvent: (e) => { const T = cover() ? 0 : 0.16; if (e === 'draw:take') hold('hand', T); else if (e === 'stow:give') hold('body', T); }, onDone: (ok) => { if (ok) finish(true); } }); return p;
   }
   /** 立刻完成進行中的拔收（要出招、打坐時） */
   function settle() { if (!anim.over) return; anim.unlayer(); hold(want === 'drawn' ? 'hand' : want === 'float' ? 'air' : 'body', 0.3); finish(true); }
@@ -89,23 +91,43 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   const v = new V3(), v2 = new V3(), v3 = new V3(), qa = new Q4(), qb = new Q4(), e = new V3(), hp = pose(), bp = pose(), M = new GX.Matrix4(), M2 = new GX.Matrix4();
   let frame = '', gw = 0, ow = 0, slide = 0, meet = 0, plant = null, held = '', rideT = 0, flat = 1, rode = null, time = 0, spread = 1, power = 0.8; const sway = { a: new V3(), w: new V3(), p: new V3(), v: new V3(), on: false }, sp = { ...pose(), s: 1 }, sw = { ...pose(), s: 1 };
   /** 鞘留在身上：兵器在手、收起、打坐或踏劍時都在；御器浮空、換裝、展示兵器時不出現 */
-  const cased = () => !!W?.sheathInfo && at !== 'air' && !show && !bare;
+  const cased = () => !!W?.sheathInfo && (at !== 'air' || glide?.out) && !show && !bare;
+  /** 真的有鞘（不是皮托）：刃要順著鞘出入 */
+  const cover = () => { const i = W?.sheathInfo; return i && !i.open ? i : null; };
+  let glide = null, stay = '', tuck = 1, caseK = 0, dressKey = null, dressSeen = null, dressT = 0, dressFor = null;
   /** 從目前的位置平順移到新的附著點：記下差距，之後衰減到 0 */
-  function shift(T) { off.T = T; off.t = 0; off.fresh = true; }
-  function carry(out) {
-    const g = G0(), C = CARRY[g.carry] || CARRY.back, R = rig.rest, t = [0, 0, 0], b = C.bone === 'chest' ? grasp.chest : grasp.hips; (rig.warp?.body || ((x, y, z, o) => { o[0] = x; o[1] = y; o[2] = z; }))(...C.at, t);
-    const a = v.set(...C.a); /* 端坐時鞘放平，尾端才不會插進地面 */ if (sit > 0.001 && C.sit) a.lerp(v2.set(...C.sit), sit); a.normalize(); const x = v2.set(...C.x); x.addScaledVector(a, -x.dot(a)).normalize(); x.negate(); v3.crossVectors(x, a); out.q.setFromRotationMatrix(M.makeBasis(x, a, v3)); // 兵器 -X（刃）朝 C.x
+  function shift(T) { if (!T) { off.T = 1; off.t = 2; off.fresh = false; return; } off.T = T; off.t = 0; off.fresh = true; }
+  function carry(out, still = false) {
+    const g = G0(), I = cover(), C = W.state.id === 'wandao' ? CARRY.hook : CARRY[g.carry] || CARRY.back, R = rig.rest, t = [0, 0, 0], b = C.bone === 'chest' ? grasp.chest : grasp.hips; (rig.warp?.body || ((x, y, z, o) => { o[0] = x; o[1] = y; o[2] = z; }))(...C.at, t);
+    const a = v.set(...C.a); /* 端坐時鞘放平，尾端才不會插進地面 */ if (sit > 0.001 && C.sit && !still) a.lerp(v2.set(...C.sit), sit); a.normalize(); const x = v2.set(...C.x); x.addScaledVector(a, -x.dot(a)).normalize(); x.negate(); v3.crossVectors(x, a); out.q.setFromRotationMatrix(M.makeBasis(x, a, v3)); // 兵器 -X（刃）朝 C.x
     const c = g.c(g.y); out.p.set(c[0], g.y, c[1]).multiplyScalar(-g.S).applyQuaternion(out.q); // 握點為原點
-    const l = sway.a.length(); if (l > 1e-5) { qa.setFromAxisAngle(v.copy(sway.a).multiplyScalar(1 / l), l); out.p.applyQuaternion(qa); out.q.premultiply(qa); }
-    bp.p.set(...t).sub(R[C.bone]).add(out.p).addScaledVector(v.set(...C.n), (Math.max(g.hz, (W.sheathInfo?.t || 0) + 0.004) - 0.02) * g.S); bp.q.copy(out.q); return mul(b, bp, out);
+    if (I && lean > 0.001 && !still) { // 拔、收的途中：鞘繞著掛點被帶斜，並順著自己的方向往後讓一點
+      const [px, py] = I.arc.at(0.12), q0 = qa.copy(out.q), k = bp.p.set(px, py, 0).multiplyScalar(g.S).applyQuaternion(q0).clone(); a.set(...C.a).normalize().lerp(v2.set(...C.pull).normalize(), lean).normalize(); const y = v2.set(0, 1, 0).applyQuaternion(q0); out.q.premultiply(qb.setFromUnitVectors(y, a)); out.p.add(k).sub(bp.p.set(px, py, 0).multiplyScalar(g.S).applyQuaternion(out.q)).addScaledVector(a, C.slip * lean); }
+    const l = still ? 0 : sway.a.length(); if (l > 1e-5) { qa.setFromAxisAngle(v.copy(sway.a).multiplyScalar(1 / l), l); out.p.applyQuaternion(qa); out.q.premultiply(qa); }
+    bp.p.set(...t).sub(R[C.bone]).add(out.p).addScaledVector(v.set(...C.n), (I ? Math.max(Math.min(g.hz, 0.03), I.t + 0.013) - 0.02 : Math.max(g.hz, (W.sheathInfo?.t || 0) + 0.004) - 0.02) * g.S); bp.q.copy(out.q); if (still) { out.p.copy(bp.p).add(R[C.bone]); return out; } return mul(b, bp, out);
   }
+  /** 刃順著鞘的弧抽出 d 公尺（未含身高縮放）時，兵器的姿態 */
+  function along(d, out) { const { arc: A } = cover(), S = G0().S, w = A.k * d / S, c = Math.cos(w), n = Math.sin(w); out.q.copy(sp.q).multiply(qa.setFromAxisAngle(v.set(0, 0, 1), w)); out.p.set(A.ox - (A.ox * c - A.oy * n), A.oy - (A.ox * n + A.oy * c), 0).multiplyScalar(S).applyQuaternion(sp.q).add(sp.p); return out; }
+  let lean = 0; const ln = pose(), L0 = { d: 0, line: 0, meet: 0, cut: 99, hold: 0 };
+  /** 拔收的進度（依動作時間）：d 抽出多長、line 兵器聽鞘的（1）還是聽手的（0）、cut 刃凝到哪裡、hold 左手扶鞘 */
+  function drawing(o, out_) {
+    const c = o.c, I = cover(), S = G0().S, C = CARRY[G0().carry] || CARRY.back, [a, b] = c.pull, t = o.t, all = I.depth * S + 0.008, far = Math.min(all, C.reach * grasp.armLen / 0.375), cut = I.mouth + far / S, len = W.length; L0.far = far;
+    if (out_) { const x = clamp((t - a) / (b - a), 0, 1), e = x * x * (3 - 2 * x) * 0.6 + x * x * 0.4; L0.d = far * e; L0.line = t < a ? 0 : 1 - sm(b, b + 0.10, t); L0.meet = at === 'hand' ? 1 - sm(b + 0.05, b + 0.27, t) : sm(a - 0.25, a - 0.01, t); lean = sm(a, b - 0.04, t) * (1 - sm(b + 0.03, b + 0.36, t)); L0.hold = sm(a - 0.24, a - 0.02, t) * (1 - sm(b + 0.06, b + 0.28, t)); L0.cut = far > all - 0.02 || t < b - 0.10 ? 99 : t < b ? cut + (b - t) * 2.4 : t < b + 0.38 ? cut + (len + 0.10 - cut) * sm(b + 0.10, b + 0.38, t) : 99; }
+    else { const x = clamp((t - a) / (b - a), 0, 1), e = 1 - (x * x * (3 - 2 * x) * 0.6 + (1 - (1 - x) * (1 - x)) * 0.4); L0.d = far * e; L0.line = at === 'hand' ? sm(a - 0.11, a - 0.02, t) : 1; L0.meet = at === 'hand' ? sm(a - 0.18, a - 0.03, t) : 1 - sm(b + 0.02, b + 0.24, t); lean = sm(a - 0.36, a - 0.03, t) * (1 - sm(a + 0.04, b, t)); L0.hold = sm(a - 0.26, a - 0.04, t) * (1 - sm(b, b + 0.2, t)); L0.cut = far > all - 0.02 || t < a - 0.40 || t > a + 0.08 ? 99 : cut + (len + 0.10 - cut) * (1 - sm(a - 0.40, a - 0.12, t)); }
+  }
+  /** 左手虎口扶住鞘口（佩刀拔收時）：把鞘當成一根扁柄來握 */
+  let scab = null; function scabGrip() { const I = cover(), k = W.state.id + T_(); if (scab?.key === k) return scab; const e = 0.78, R = (y, g) => { const s = I.at(I.arc.to(0, y)[0]), c = Math.cos(g), n = Math.sin(g); return 1 / Math.pow(Math.pow(Math.abs(c) / s.w, 1 / e) + Math.pow(Math.abs(n) / s.z, 1 / e), e); }, C = (y) => { const t = I.arc.to(0, y)[0]; return [I.arc.at(t, I.at(t).c)[0], 0]; }; return (scab = { key: k, S: G0().S, c: C, rad: R, dist: (x, y, z) => { const c = C(y), l = Math.hypot(x - c[0], z); return l - R(y, Math.atan2(z, x - c[0])); } }); }
+  const freed = Array.from({ length: 4 }, () => new Q4()), eased = Array.from({ length: 4 }, () => new Q4()); let linger = 0;
   /** 動畫算完、寫進骨骼之後：接近中的手對準柄 → 定出兵器姿態 → 副手與手指貼上去 */
   anim.hands = (P, dt) => {
     sit += ((loop === 'meditate' && !busy ? 1 : 0) - sit) * (anim.snap ? 1 : 1 - Math.exp(-dt * 5)); if (seen !== fairy.springs) { seen = fairy.springs; grasp.refresh(); } // 換裝、改體型後，手的尺寸要重量
-    if (!W || fist() || bare) { gw = ow = 0; fairy.springs.setProp(); return; } grasp.fk(); const g = G0(), R = grasp.side.R; const o = anim.over, c = o?.c, S = g.S, where = holds(), inHand = where === 'hand', out_ = !!c?.name.startsWith('draw'), sheathed = cased(); if (sheathed) { carry(sp); sp.s = S; }
+    if (!W || fist() || bare) { gw = ow = 0; fairy.springs.setProp(); return; } grasp.fk(); const g = G0(), R = grasp.side.R; const o = anim.over, c = o?.c, S = g.S, where = abide(dt), inHand = where === 'hand', out_ = !!c?.name.startsWith('draw'), sheathed = cased(), pull = !!(c?.pull && cover() && sheathed); if (pull) drawing(o, out_); else { lean *= anim.snap ? 0 : Math.exp(-dt * 12); if (lean < 0.002) lean = 0; L0.line = L0.hold = 0; L0.cut = 99; } if (sheathed) { carry(sp); sp.s = S; }
     // 1. 拔收：手逐漸對準繫在身上的柄，碰到的瞬間完全貼合
     meet = !c?.take || out_ && at === 'hand' ? 0 : out_ || at === 'hand' ? sm(c.take - (out_ ? 0.25 : 0.19), c.take - 0.01, o.t) : 1 - sm(c.take + 0.02, c.take + 0.26, o.t);
-    if (meet > 0) { carry(tgt); toHand(R, tgt, g, g.y + P[HOLD + 2], S, hp); grasp.reach(anim.solver, R, hp, poleOf(P, 'R'), meet); }
+    if (pull) { meet = L0.meet; along(L0.d, ln); }
+    if (meet > 0) { pull ? (tgt.p.copy(ln.p), tgt.q.copy(ln.q)) : carry(tgt); toHand(R, tgt, g, g.y + P[HOLD + 2], S, hp); grasp.reach(anim.solver, R, hp, poleOf(P, 'R'), meet); }
+    if (!anim.snap && c?.take && !inHand) R.arm.forEach((b, i) => { const l = freed[i], x = l.angleTo(b.quaternion), m = 23 * dt; if (freed.on && x > m) b.quaternion.copy(qa.copy(l).slerp(b.quaternion, m / x)); }); // 空手伸去、收回的途中：前臂翻轉的方向換邊時，用幾幀轉過去，不一幀翻面
+    freed.on = true; R.arm.forEach((b, i) => freed[i].copy(b.quaternion)); if (c?.take && !inHand) grasp.fkArm(R);
     if (inHand) {
       const wy = g.y + P[HOLD + 2], lean = g.plant === undefined ? 0 : P[HOLD + 3], two = g.two ? clamp(P[HOLD], 0, 1) : 0; grasp.weaponAt(R, g, wy, P[TI], S, tgt);
       for (let i = 0; two > 0.01 && i < 3; i++) { // 雙手兵器：副手搆不到時，主手把柄往副手那側帶，任何體型都握得住
@@ -114,14 +136,17 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
         const h = v.copy(tgt.p).add(v2.set(0, wy * S, 0).applyQuaternion(tgt.q)); h.y += ((g.plant - g.lo) * S - h.y) * lean; plant ||= v3.set(h.x + 0.075, 0, h.z + 0.010).clone(); /* 杖尾靠內、杖頭微微向外，頭飾不擋臉 */ if (Math.hypot(h.x - plant.x, h.z - plant.z) > 0.10) { plant.x += (h.x - plant.x) * 0.1; plant.z += (h.z - plant.z) * 0.1; }
         const ax = h.clone().sub(plant), len = ax.length(), y = wy + (g.lo + len / S - wy) * lean; ax.multiplyScalar(1 / len); const q0 = tgt.q.clone(), up = v2.set(0, 1, 0).applyQuaternion(q0); tgt.q.premultiply(qa.setFromUnitVectors(up, ax)); tgt.q.copy(q0.slerp(tgt.q, lean)).multiply(qa.setFromAxisAngle(UP, Math.PI / 2 * lean)); const cc = g.c(y); tgt.p.copy(h).sub(v2.set(cc[0], y, cc[1]).multiplyScalar(S).applyQuaternion(tgt.q));
         toHand(R, tgt, g, y, S, hp, P[TI]); grasp.reach(anim.solver, R, hp, poleOf(P, 'R'), 1); hp.q.copy(R.hand.q); grasp.seat(R, tgt, g, y, S, hp); tgt.p.add(R.hand.p).sub(hp.p); } else plant = null; // 手腕彎到極限時手轉不到位，改由杖身貼著手掌
+      if (pull && L0.line > 0) { tgt.p.lerp(ln.p, L0.line); tgt.q.slerp(ln.q, L0.line); } // 刃還在鞘裡：只能順著鞘走
     } else plant = null;
-    if (where === 'body') carry(tgt); hang(sheathed ? sp : where === 'body' && meet < 0.3 ? tgt : null, g, where === 'body');
+    if (where === 'body') { if (pull) along(L0.d, tgt); else if (glide && cover()) along(glide.d, tgt); else carry(tgt); } hang(sheathed ? sp : where === 'body' && meet < 0.3 ? tgt : null, g, where === 'body');
     // 3. 兵器在根座標中的姿態（含剛換手時的殘差）
     if (inHand || where === 'body') { tgt.s = S; settleOffset(tgt, dt); }
     // 4. 手指、副手
     const near = off.t < off.T ? 1 - sm(0.03, 0.12, off.p.length() * decay()) : 1, k = 1 - Math.exp(-dt * 20); gw += ((inHand ? near : meet > 0.75 ? sm(0.75, 1, meet) : 0) - gw) * (anim.snap ? 1 : k); const two = inHand && g.two ? clamp(P[HOLD], 0, 1) * near : 0; ow += (two - ow) * (anim.snap ? 1 : 1 - Math.exp(-dt * 12));
     if (gw > 0.01) { grasp.fingers(R, tgt, g, S); grasp.close(R, gw); }
-    if (ow > 0.01 && g.two) offhand(P, g, S, dt);
+    if (ow > 0.01 && g.two) offhand(P, g, S, dt); else if (pull && L0.hold > 0.01 && g.carry === 'hip') { const L = grasp.side.L, G = scabGrip(), y = W.sheathInfo.arc.at(0.034)[1], pole = { x: 0.75, y: -0.35, z: -0.55 }; e.copy(sp.p).add(v2.set(0, y * S, 0).applyQuaternion(sp.q)).sub(L.shoulder); e.set(-0.55, -0.25, 0.80); grasp.handAt(L, sp, G, y, e, 0.1, S, hp); grasp.reach(anim.solver, L, hp, pole, L0.hold); grasp.fingers(L, sp, G, S); grasp.close(L, L0.hold); }
+    // 左臂同樣設限：拔收中途反悔、扶鞘的手要放開時，手肘換邊用幾幀轉過去
+    linger = c?.take ? 0.4 : Math.max(0, linger - dt); { const L = grasp.side.L, ease = !anim.snap && linger > 0 && ow < 0.02 && !isAttack(busy) && eased.on; L.arm.forEach((b, i) => { const l = eased[i], x = l.angleTo(b.quaternion), m = 21 * dt; if (ease && x > m) b.quaternion.copy(qa.copy(l).slerp(b.quaternion, m / x)); l.copy(b.quaternion); }); eased.on = true; }
   };
   /** 揹著的兵器撐開長髮：在背後放一根膠囊給布料物理 */
   const pa = new V3(), pb = new V3(), cInv = pose();
@@ -139,7 +164,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     // 手指方向取前臂方向：反覆兩次收斂；柄上的位置在搆得到的範圍內滑動
     let best = 9, pick = y; for (let i = -8; i <= 8; i++) { const q = clamp(want + i * 0.03, g.reach[0] + P[HOLD + 2], g.reach[1] + P[HOLD + 2]), d = Math.max(0, grip(g.y + q).distanceTo(L.shoulder) - max - 0.03 * grasp.fat) * 30 + Math.abs(q - want); if (d < best) { best = d; pick = q; } } slide += (pick - want - slide) * (1 - Math.exp(-dt * 14)); y = want + slide;
     if (ow < 0.03) grab = null; const g0 = grab, wi = qb.copy(tgt.q).invert().clone(); // 手指繞柄的方位：前臂與柄幾乎平行時方向不明確，慢慢轉過去，不會一幀翻面
-    const steer = (e) => { const l = v.copy(e).applyQuaternion(wi), m = Math.hypot(l.x, l.z), t = Math.atan2(l.z, l.x); if (g0 === null) { grab = t; return; } const d = t - g0 - 2 * Math.PI * Math.round((t - g0) / (2 * Math.PI)); grab = g0 + clamp(d * (1 - Math.exp(-dt * 40 * Math.min(1, m * m * 5))), -12 * dt, 12 * dt); { const tw = anim.solver.side[0].last ?? 0, x = tw > 0.9 ? tw - 0.9 : tw < -2.6 ? tw + 2.6 : 0; if (x && m < 0.75) grab += clamp(x * Math.sign(l.y) * (1 - m / 0.75) * 0.5, -10 * dt, 10 * dt); } /* 方向不明確時，順便把前臂轉回舒服的範圍 */ e.set(Math.cos(grab) * m, l.y, Math.sin(grab) * m).applyQuaternion(tgt.q); if (m < 0.02) e.add(v.set(Math.cos(grab), 0, Math.sin(grab)).applyQuaternion(tgt.q).multiplyScalar(0.05)); };
+    const steer = (e) => { const l = v.copy(e).applyQuaternion(wi), m = Math.hypot(l.x, l.z), t = Math.atan2(l.z, l.x); if (g0 === null) { grab = t; return; } const d = t - g0 - 2 * Math.PI * Math.round((t - g0) / (2 * Math.PI)); grab = g0 + clamp(d * (1 - Math.exp(-dt * 40 * Math.min(1, m * m * 5))), -12 * dt, 12 * dt); { const tw = anim.solver.side[0].ikTwist ?? 0, x = tw > 0.9 ? tw - 0.9 : tw < -2.6 ? tw + 2.6 : 0; if (x && m < 0.75) grab += clamp(x * Math.sign(l.y) * (1 - m / 0.75) * 0.5, -10 * dt, 10 * dt); } /* 方向不明確時，順便把前臂轉回舒服的範圍 */ e.set(Math.cos(grab) * m, l.y, Math.sin(grab) * m).applyQuaternion(tgt.q); if (m < 0.02) e.add(v.set(Math.cos(grab), 0, Math.sin(grab)).applyQuaternion(tgt.q).multiplyScalar(0.05)); };
     const pole = poleOf(P, 'L'), el = v2.copy(L.elbow); for (let i = 0; i < 3; i++) { const c = grip(g.y + y); e.copy(c).sub(el).normalize(); const t = clamp(e.dot(ax) * 0.6, -0.30, 0.55); steer(e); grasp.handAt(L, tgt, g, g.y + y, e, t, S, hp); elbowAt(L, hp.p, pole, el); }
     const base = L.arm.map((b, i) => armQ[i].copy(b.quaternion)); for (let i = 0; i < 3; i++) { // 前臂扭轉與腕部上限會讓手腕偏離要求約一公分：量出偏差，補進下一次的目標
       grasp.reach(anim.solver, L, hp, pole, 1); seat.q.copy(L.hand.q); grasp.seat(L, tgt, g, g.y + y, S, seat); hp.p.add(seat.p).sub(L.hand.p); L.arm.forEach((b, n) => b.quaternion.copy(base[n])); }
@@ -156,10 +181,23 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   /** 兵器此刻該在哪：手、身上、空中、腳下、展示 */
   function holds() { if (show) return 'show'; if (riding) return 'air'; if (loop === 'meditate' && !busy) return 'air'; const c = clip(); if (at === 'hand') return FREE.has(c) ? 'air' : 'hand'; return at; }
 
+  /** 進出鞘的過場：御器、打坐離身時先順著鞘抽出；回來時先飛到鞘口對準，再滑進去 */
+  function abide(dt) {
+    let h = holds(); if (!cover() || anim.over || !cur.live || h === 'show') { glide = null; stay = h; return h; } const all = cover().depth * G0().S + 0.03;
+    if (glide) { glide.t += dt; const t = glide.t; if (glide.out ? h !== 'air' : h !== 'body') { glide = null; if (h === 'body') shift(0.3); } else if (glide.out) { const x = Math.min(1, t / 0.24); glide.d = all * x * x; if (x >= 1) glide = null; else h = 'body'; } else { glide.d = all * (1 - sm(0.40, 0.66, t)); if (t > 0.66) glide = null; } }
+    else if (h !== stay && stay) { if (stay === 'body' && h === 'air') { glide = { out: true, t: 0, d: 0 }; h = 'body'; } else if (h === 'body') { glide = { t: 0, d: all }; shift(0.28); shiftNext = false; } }
+    stay = glide?.out ? 'air' : h; return h;
+  }
+  /** 依目前的服裝、體型重做揹帶。拖動體型滑桿時等停手再做 */
+  function strapOn(dt) {
+    const k = W.dressed, now = W.state.id + T_(); if (k && dressFor === now && dressKey === fairy.springs) return; if (dressSeen !== fairy.springs) { dressSeen = fairy.springs; dressT = 0; } if (k && dressFor === now && (dressT += dt) < 0.2) return; dressT = 0; dressKey = fairy.springs; dressFor = now;
+    const g = G0(), q = carry(pose(), true); W.dress(makeHarness(rig, W.sheathInfo, { ...q, s: g.S }, { hip: g.carry === 'hip', T: T_(), pal: W.sheathInfo.pal, light: fairy.look.outfit === 'susha', key: fairy.springs }));
+  }
   const shown = () => !bare && object.visible && fairy.object.visible;
   function place(dt) {
-    if (!W) return; time += dt; rootNow(); const h = holds(), T = W.state.tier, isFist = fist(), on = cased(); W.sheath.visible = on && shown();
-    if (on) { sw.s = sp.s * root.s; bp.p.copy(sp.p).multiplyScalar(root.s); bp.q.copy(sp.q); mul(root, bp, sw); put(W.sheath, sw, 1); swayStep(dt, sw.p); }
+    if (!W) return; time += dt; rootNow(); const h = glide?.out ? 'body' : holds(), T = W.state.tier, isFist = fist(), on = cased(), live = cur.live; caseK = live ? clamp(caseK + (on ? dt : -dt) / 0.35, 0, 1) : on ? 1 : 0; W.sheath.visible = (on || caseK > 0 && !show && !bare && !!W.sheathInfo) && shown(); if (W.sheath.visible) { strapOn(dt); W.setCase(caseK); if (!on) carry(sp); }
+    if (cover()) { const o = anim.over, c = o?.c, dr = c?.name.startsWith('draw'), full = h === 'show' || (c?.pull ? (dr ? o.t > c.pull[1] + 0.04 : o.t < c.pull[0] - 0.36) : h !== 'body'); tuck = !live || h === 'show' ? +full : clamp(tuck + (full ? dt / 0.34 : -dt / 0.30), 0, 1); W.setTuck(tuck); W.setReveal(L0.cut); } else W.setTuck(1);
+    if (W.sheath.visible) { sw.s = G0().S * root.s; bp.p.copy(sp.p).multiplyScalar(root.s); bp.q.copy(sp.q); mul(root, bp, sw); put(W.sheath, sw, 1); swayStep(dt, sw.p); }
     if (isFist && !show) { // 戴在手上；御空時改踩上一把長兵器
       const o = W.object; own.matrixWorld && o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); o.visible = shown();
       W.wear(rig, own); vis('worn', false, false, false, at === 'body' ? 0.35 : 0.8); W.setSpread(1); W.update(dt); if (!riding || bare) { if (mount) mount.object.visible = false; rode = null; cur.live = false; return; }
@@ -167,10 +205,10 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     }
     const X = isFist && !show ? mount : W; if (mount) mount.object.visible = X === mount; X.object.visible = !!show || shown(); const fresh = rode !== X || !cur.live; rode = X;
     if (h === 'hand' || h === 'body') { // 剛性附著：根座標 → 世界
-      cur.s = tgt.s * root.s; bp.p.copy(tgt.p).multiplyScalar(root.s); bp.q.copy(tgt.q); mul(root, bp, cur); flat += (1 - flat) * (1 - Math.exp(-dt * 9)); held = h; rideT = 0; const go = isAttack(busy) ? 1 : 0; vis(h, false, false, false, h === 'hand' ? 0.6 + 0.4 * go : 0.3); spread += ((h === 'hand' ? 0.55 + 0.45 * go : 0) - spread) * (1 - Math.exp(-dt * 6)); if (!on) { if (h === 'body') swayStep(dt, cur.p); else sway.on = false; }
+      cur.s = tgt.s * root.s; bp.p.copy(tgt.p).multiplyScalar(root.s); bp.q.copy(tgt.q); mul(root, bp, cur); flat += (1 - flat) * (1 - Math.exp(-dt * 9)); held = h; rideT = 0; const go = isAttack(busy) ? 1 : 0; vis(h, false, false, false, h === 'hand' ? 0.6 + 0.4 * go : 0.3); spread += ((h === 'hand' ? (0.55 + 0.45 * go) * tuck : 0) - spread) * (1 - Math.exp(-dt * 6)); if (!on) { if (h === 'body') swayStep(dt, cur.p); else sway.on = false; }
     } else choreo(h, X, dt, fresh);
     if (frame !== h) { if ((h === 'hand' || h === 'body') && frame && !off.fresh && frame !== 'hand' && frame !== 'body') shiftNext = true; frame = h; }
-    X.setSpread(spread); put(X.object, cur, flat); cur.live = true; X.update(dt);
+    X.setStill(h === 'hand' || h === 'body'); X.setSpread(spread); put(X.object, cur, flat); cur.live = true; X.update(dt);
   }
   let shiftNext = false;
   /** 世界姿態寫回掛載節點底下的局部姿態 */
@@ -196,7 +234,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   /* ── 對外 ── */
   function mountWeapon(state) {
     const s = weaponState(state); if (!s) { if (W) { W.dispose(); W = null; } if (mount) { mount.dispose(); mount = null; } grasp.side.R.key = grasp.side.L.key = ''; gw = ow = 0; if (anim.over) anim.unlayer(); finish(false); relax(); return; }
-    if (!W) { W = createWeapon({ ...s, castShadow }); own.add(W.object, W.sheath); cur.live = false; if (at === 'hand' || at === 'body') shift(0.01); } else W.set(s);
+    if (!W) { W = createWeapon({ ...s, castShadow, carried: true }); own.add(W.object, W.sheath); cur.live = false; if (at === 'hand' || at === 'body') shift(0.01); } else W.set(s);
     if (s.id && SWORDS[s.id].cat !== 'quan') ridden = s.id; relax();
   }
   let last = '';

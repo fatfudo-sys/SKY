@@ -29,8 +29,8 @@ export function createWeapon(opt) {
   const sync = () => { b.set(a.state); };
   place();
   const api = {
-    object, get uniforms() { return a.uniforms; }, get state() { return a.state; }, get length() { return a.length; }, get min() { return a.min; }, get max() { return a.max; }, get cat() { return a.cat; }, get grip() { return a.grip; }, get sheath() { return a.sheath; }, get sheathInfo() { return a.sheathInfo; }, get pair() { return pair(); }, get worn() { return !!worn; }, get busy() { return a.busy; },
-    get stats() { const x = a.stats, y = pair() ? b.stats : { tris: 0, draws: 0 }; return { tris: x.tris + y.tris, draws: x.draws + y.draws }; },
+    object, get uniforms() { return a.uniforms; }, get state() { return a.state; }, get length() { return a.length; }, get min() { return a.min; }, get max() { return a.max; }, get cat() { return a.cat; }, get grip() { return a.grip; }, get sheath() { return a.sheath; }, get sheathInfo() { return a.sheathInfo; }, get dressed() { return a.dressed; }, dress: (h) => a.dress(h), setCase: (k) => a.setCase(k), setTuck: (k) => a.setTuck(k), setStill: (k) => a.setStill(k), get tuck() { return a.tuck; }, setReveal: (y) => a.setReveal(y), get pair() { return pair(); }, get worn() { return !!worn; }, get busy() { return a.busy; },
+    get stats() { const x = a.stats, y = pair() ? b.stats : { tris: 0, draws: 0 }; return { tris: x.tris + y.tris, draws: x.draws + y.draws, sheath: x.sheath }; },
     fx: { vis: a.fx.vis, get beam() { return a.fx.beam; }, get shock() { return a.fx.shock; }, place() { Object.assign(b.fx.vis, a.fx.vis); a.fx.place(); b.fx.place(); } },
     set(patch) { job = null; const before = pair(); a.set(patch); sync(); if (pair() !== before || !worn) place(); return api; },
     upgrade(to, o) { if (!pair()) return a.upgrade(to, o); if (job) return Promise.resolve(false); const p = job = Promise.all([a.upgrade(to, o), b.upgrade(to)]).then(([r]) => { if (job !== p) return false; job = null; sync(); return r; }); return p; },

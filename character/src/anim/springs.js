@@ -263,7 +263,7 @@ export class SpringSystem {
     if (w0 <= 0) return; const p = this.p, q = this.q, len = Math.sqrt(bb);
     for (let i = c.pin + 1; i <= c.n; i++) {
       const j = (c.o + i) * 3, x = p[j] - ax, y = p[j + 1] - ay, z = p[j + 2] - az, t0 = (x * bx + y * by + z * bz) / bb, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0, r = (C.ra + (C.rb - C.ra) * t + R[i] * this.slim) * S; if (r <= 0) continue;
-      const out = Math.abs(t0 - t) * len / r, co = x * _u.x + y * _u.y + z * _u.z, la = (x * _s.x + y * _s.y + z * _s.z) - (bx * t * _s.x + by * t * _s.y + bz * t * _s.z), k = la / (1.15 * r + (C.wide || 0)), e = r * Math.exp(-k * k) * (1 - 0.6 * Math.min(1, out)) - co; if (e <= 0 || out >= 1.6) continue;
+      const out = Math.abs(t0 - t) * len / r, co = x * _u.x + y * _u.y + z * _u.z, la = (x * _s.x + y * _s.y + z * _s.z) - (bx * t * _s.x + by * t * _s.y + bz * t * _s.z), k = la / (1.15 * r + (C.wide || 0)), e = r * Math.exp(-k * k) * (1 - 0.6 * Math.min(1, out)) - co; if (e <= 0 || out >= 1.6 || C.tag === 'hipprop' && co < -1.5 * r) continue; // 腰間的兵器只托住貼近它的布；身體另一側的袖子不受牽動
       const m = Math.min(0.03 * S, e) * w0 * (1 - sm(0.2, 1.6, out)) * (C.arm ? sm(0.05, 0.35, t0) : 1); p[j] += _u.x * m; p[j + 1] += _u.y * m; p[j + 2] += _u.z * m; q[j] += _u.x * m; q[j + 1] += _u.y * m; q[j + 2] += _u.z * m;
     }
   }

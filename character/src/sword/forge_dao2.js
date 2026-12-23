@@ -1,22 +1,52 @@
-// 刀・第二組：長刀（雙手環首長刀）、本命刀（胚刀→蓮華魂晶）、妖刀（鬼面日式彎刀）。單刃：刃在 -X、刀背在 +X。
-import { GX, kit, blade, start, join, torus, tube, cone, ball, box, both, spike, lathe, grip, collar, IRON, pal, at } from './forge.js';
-const { lerp, clamp, smooth } = kit, PI = Math.PI, X = kit.xf;
+// 刀・第二組：長刀（雙手環首長刀）、本命刀（胚刀→蓮華魂晶）、妖刀（鬼面日本刀）。單刃：刃在 -X、刀背在 +X。
+// 反刀一律先照直的做，最後連鐔帶柄整把順著反勢彎過去（arc），所以橫手、刃文、鍔與柄都和刀身垂直，不會像剪紙。
+import * as GX from '../gl/index.js';
+import * as kit from '../core/kit.js';
+import * as K from './craft.js';
+import { start, IRON, pal, at } from './forge.js';
+const { lerp, clamp, smooth } = kit, PI = Math.PI, TAU = PI * 2, J = K.fin, hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);
 
-/* ── 共用 ── */
-/** 單刃刀身：刀背沿 cu(y) 延續，刃側在鋒尖 tl 段向刀背收攏 */
-const saber = (L, W, cu, tl, k = .66, keep = .86) => {
-  const w = (y) => W(y) * (y > L - tl ? Math.pow(clamp((L - y) / tl), k) : 1), c = (y) => cu(y) + (W(y) - w(y)) * keep;
-  return { w, c, spine: (y) => c(y) + w(y), edge: (y) => c(y) - w(y), slope: (y) => Math.atan((cu(Math.min(L, y + .01)) - cu(Math.max(0, y - .01))) / .02), half: (y) => [c(y) - w(y), c(y) + w(y)] };
-};
-/** 以頂點色把配件染成指定色（紙符、象牙、朱砂），ref 為該材質的亮色 */
-const tint = (g, hex, ref) => { const a = new GX.Color(hex), b = new GX.Color(ref), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set([a.r / b.r, a.g / b.g, a.b / b.b], i * 3); g.setAttribute('color', new GX.BufferAttribute(c, 3)); return g; };
-const poly = (pts, d, bv = .0016) => kit.plate(pts, d, bv, { bevelSegments: 2 });
-const curveP = (pts, n = 8) => new GX.CatmullRomCurve3(pts.map((p) => new GX.Vector3(...p, 0)), false, 'centripetal').getPoints(pts.length * n).map((p) => [p.x, p.y]);
-const oct = (r, p, s = [1, 1, 1]) => X(new GX.OctahedronGeometry(r, 0), { p, s });
-/** 飄帶 */
-const ribbon = (pts, wd, side = [1, 0, .25]) => kit.ribbon(pts, side, (t) => wd * (.55 + .45 * Math.sin(PI * clamp(t * .8 + .1))) * (t > .94 ? (1 - t) / .06 * .8 + .2 : 1), { segs: 36, nu: 3, thickness: .0016, bulge: .004 });
+/* ── 共用工法 ── */
+const move = (g, p, r = [0, 0, 0], s = 1) => K.xf(g, { p, r, s });
+/** 中線先列成表，逐頂點只查表。順著反勢彎：直刀座標 (x,y) → 中線 cu(y) 上、垂直於切線量 x。量握把的外皮一起彎 */
+const arc = (cu) => { const N0 = 500, y0 = -.8, st = .005, C = new Float64Array(N0), D = new Float64Array(N0); for (let i = 0; i < N0; i++) { const y = y0 + i * st; C[i] = cu(y); D[i] = (cu(y + 1e-3) - cu(y - 1e-3)) / 2e-3; } const tab = (A) => (y) => { const q = Math.max(0, Math.min(N0 - 1.001, (y - y0) / st)), k = q | 0; return A[k] + (A[k + 1] - A[k]) * (q - k); }, slope = tab(D); cu = tab(C); const B = (g) => { if (Array.isArray(g)) return g.map(B); const P = g.attributes.position.array, N = g.attributes.normal.array; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], a = Math.atan(slope(y)), c = Math.cos(a), s = Math.sin(a), nx = N[i], ny = N[i + 1]; P[i] = cu(y) + x * c; P[i + 1] = y - x * s; N[i] = nx * c + ny * s; N[i + 1] = ny * c - nx * s; } if (g.userData.hull) B(g.userData.hull); return g; }; B.at = (x, y) => { const a = Math.atan(slope(y)); return [cu(y) + x * Math.cos(a), y - x * Math.sin(a), a]; }; return B; };
+/** 參數曲面：S(u,v)→[x,y,z]，法線由鄰點求。uv 以公尺計。closed＝u 向接合；ao／wear 可為 fn(u,v) */
+function skin(S, nu, nv, { fin = 'iron', closed = false, ao = null, wear = null, flip = 1 } = {}) {
+  const n = (nu + 1) * (nv + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), T = new Float32Array(n * 2), I = [], e = 1e-3; let k = 0, len = 0, q = null;
+  for (let j = 0; j <= nv; j++) { const v = j / nv; let w = 0, l = null; for (let i = 0; i <= nu; i++, k++) { const u = i / nu, p = S(u, v), a = S(closed ? (u + e) % 1 : Math.min(1, u + e), v), b = S(closed ? (u + 1 - e) % 1 : Math.max(0, u - e), v), c = S(u, Math.min(1, v + e)), d = S(u, Math.max(0, v - e)), ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2], vx = c[0] - d[0], vy = c[1] - d[1], vz = c[2] - d[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, m = (hyp(x, y, z) || 1) * flip; P.set(p, k * 3); if (hyp(x, y, z) < 1e-13) { const w2 = v > .5 ? v - .02 : v + .02, A = S(0, w2), Q = S(.3, w2), D = S(.65, w2), f1 = [Q[0] - A[0], Q[1] - A[1], Q[2] - A[2]], f2 = [D[0] - A[0], D[1] - A[1], D[2] - A[2]], c0 = [f1[1] * f2[2] - f1[2] * f2[1], f1[2] * f2[0] - f1[0] * f2[2], f1[0] * f2[1] - f1[1] * f2[0]], l0 = (hyp(...c0) || 1) * flip * (v > .5 ? 1 : -1); N.set(c0.map((q0) => q0 / l0), k * 3); } else N.set([x / m, y / m, z / m], k * 3); // 極點：取附近一圈的平面法線
+      if (l) w += hyp(p[0] - l[0], p[1] - l[1], p[2] - l[2]); l = p; if (!i) { if (q) len += hyp(p[0] - q[0], p[1] - q[1], p[2] - q[2]); q = p; } T[k * 2] = w; T[k * 2 + 1] = len; } }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; flip > 0 ? I.push(a, b, d, a, d, c) : I.push(a, d, b, a, c, d); }
+  const g = new GX.BufferGeometry(); g.setAttribute('position', new GX.BufferAttribute(P, 3)); g.setAttribute('normal', new GX.BufferAttribute(N, 3)); g.setAttribute('uv', new GX.BufferAttribute(T, 2)); g.setIndex(I); K.paint(g, fin); const B = g.attributes.aBake.array; for (let j = 0, i = 0; j <= nv; j++) for (let q2 = 0; q2 <= nu; q2++, i++) { if (ao) B[i * 4] = ao(q2 / nu, j / nv); if (wear) B[i * 4 + 1] = wear(q2 / nu, j / nv); } return g;
+}
+/** 平放的鍛片：輪廓寫在 (x,z) 平面，厚度沿 Y。鍔、切羽、鈨都是這樣套在莖上的 */
+const flat = (P, y, o) => move(K.plate(P, o), [0, y, 0], [-PI / 2, 0, 0]);
+const oval = (a, b, n = 2.3, m = 36) => Array.from({ length: m }, (_, i) => { const t = i / m * TAU, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.pow(Math.abs(c), 2 / n) * a, Math.sign(s) * Math.pow(Math.abs(s), 2 / n) * b]; });
+/** 研磨刃的逐面加工。sub 為正面各面的細分數；fn(第幾面, 該面的頂點編號, 頂點數) */
+function facets(g, sub, fn) { const C = sub.map((n) => n + 1), w = C.reduce((a, b) => a + b), R = Math.round((g.attributes.position.count) / (2 * w + 5)); let o = 0; for (let s = 0; s < 2; s++) sub.forEach((_, i) => { fn(i, o, R * C[i]); o += R * C[i]; }); return g; }
+/** 只改一段頂點的料（同種類內） */
+const dye = (g, f, from, n, ok = null) => { f = J(f); const c = g.attributes.color.array, m = g.attributes.aMat.array; for (let i = from; i < from + n; i++) if (!ok || ok(i)) { c.set(f.c, i * 3); m.set([f.k, f.r, f.m, f.p], i * 4); } };
+/** 不要描邊：組裝時以每件幾何的第一個頂點判斷，放一個不用的流光頂點在最前面即可（極細的亮點、嵌絲描了邊會變黑點） */
+const bare = (g) => { const h = K.paint(new GX.BufferGeometry().setAttribute('position', new GX.BufferAttribute(new Float32Array(g.attributes.position.array.slice(0, 3)), 3)).setAttribute('normal', new GX.BufferAttribute(new Float32Array([0, 1, 0]), 3)).setAttribute('uv', new GX.BufferAttribute(new Float32Array(2), 2)), 'glow'); h.setIndex([0, 0, 0]); return K.join([h, g]); };
+/** 一把小片：Q 為 [中心, 法線, 長軸方向, 半長, 半寬, 料?]。沸、沙流用 */
+function flecks(Q, f) { const n = Q.length, P = new Float32Array(n * 12), N = new Float32Array(n * 12), T = new Float32Array(n * 8), I = []; Q.forEach(([p, m, d, a, b], i) => { const e = [m[1] * d[2] - m[2] * d[1], m[2] * d[0] - m[0] * d[2], m[0] * d[1] - m[1] * d[0]]; [[a, 0], [0, b], [-a, 0], [0, -b]].forEach(([s, t], k) => { for (let q = 0; q < 3; q++) { P[(i * 4 + k) * 3 + q] = p[q] + d[q] * s + e[q] * t; N[(i * 4 + k) * 3 + q] = m[q]; } T.set([p[0], p[1]], (i * 4 + k) * 2); }); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const g = new GX.BufferGeometry(); g.setAttribute('position', new GX.BufferAttribute(P, 3)); g.setAttribute('normal', new GX.BufferAttribute(N, 3)); g.setAttribute('uv', new GX.BufferAttribute(T, 2)); g.setIndex(I); return K.paint(g, f); }
+/** 細窄長帶（布條、緒的尾端）：中心線、半寬 fn(t)、厚 */
+const sash = (pts, w, f, { seg = 22, t = .0008, up = [0, 0, 1], rad = 6 } = {}) => K.sweep(pts, (q) => [w(q), t], { seg, rad, fin: f, up });
+/** 箍：上下緣各一道凸弦，中間略沉 */
+const band = (y, h, r, f, { rz = .80, n = 2.25, seg = 20, mid = .94, x = null } = {}) => K.loft({ prof: [[r * .88, y], [r, y], [r * mid, y + h * .30], [r * mid, y + h * .70], [r, y + h], [r * .88, y + h]], rz, n, seg, bevel: .0003, fin: f, x });
+/** 單刃的薄靈片（浮刃、焰芯用） */
+const glass = (l, wd, k, o = {}) => K.blade({ y0: 0, y1: l, w: (y) => wd * Math.pow(Math.max(0, Math.sin(PI * Math.pow(clamp(y / l), .62))), .8), c: (y) => k * (y / l) ** 2, th: .0026, sec: 'diamond', tip: l * .3, rows: 40, tipRows: 8, hone: .0006, ...o });
+/** 套口：順著刀身斷面包一圈的金屬套（鈨、吞口）。P 為正面由刃到背的 [u, 高]；cut(u) 上緣的起伏；上口收一圈倒角。一面一片，稜線才利 */
+function sleeve(b, y0, y1, e, f, P, cut = null) {
+  const F = [...P.slice(0, -1), P.at(-1), ...P.slice(0, -1).reverse().map(([u, h]) => [u, -h]), [-1.03, 0]], n = F.length, S = (u, v) => { const a = u * n, i = Math.min(n - 1, a | 0), t = a - i, A = F[i], B = F[(i + 1) % n], q = lerp(A[0], B[0], t), y = lerp(y0, y1 + (cut ? cut(q) : 0), v), W = b.w(y) + e + .0006 * (1 - v); return [(b.c ? b.c(y) : 0) + q * W, y, lerp(A[1], B[1], t) * (b.th(0) + e + .0006 * (1 - v))]; }, g = [];
+  for (let i = 0; i < n; i++) g.push(skin((u, v) => S((i + u * .9999) / n, lerp(.01, .97, v)), cut ? (Math.abs(F[i][0] - F[(i + 1) % n][0]) > .3 ? 7 : 1) : 1, 2, { fin: f, flip: -1 }));
+  for (const [v0, k0, k1] of [[.97, 1, .965], [1, .965, .80]]) g.push(skin((u, v) => { const p = S(u, lerp(v0, 1, v)), k = lerp(k0, k1, v), c = b.c ? b.c(p[1]) : 0; return [c + (p[0] - c) * k, p[1] + v * 1e-5, p[2] * k]; }, cut ? 40 : 24, 1, { fin: f, closed: true, flip: -1, wear: () => (v0 < 1 ? .8 : .2) })); const out = K.join(g); out.userData.S = S; return out;
+}
+/** 切面靈晶：n 角雙錐，腰部一圈直面，面面分明。r 腰半徑、h 半高、k 肩的位置 */
+function cut(r, h, n = 6, k = .42) { const R = [[0, -h], [r * .80, -h * k], [r, -h * .06], [r, h * .06], [r * .80, h * k], [0, h]], P = [], N = [], I = [], at2 = ([q, y], a) => [Math.cos(a) * q, y, Math.sin(a) * q]; for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, q = [at2(R[j], a), at2(R[j], b), at2(R[j + 1], b), at2(R[j + 1], a)], m = [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)], dy = R[j + 1][1] - R[j][1], dr = (R[j + 1][0] - R[j][0]) * Math.cos(PI / n), l = hyp(dy, dr), o = P.length / 3; for (const p of q) { P.push(...p); N.push(m[0] * dy / l, -dr / l, m[2] * dy / l); } I.push(o, o + 2, o + 1, o, o + 3, o + 2); } const g = new GX.BufferGeometry(); g.setAttribute('position', new GX.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new GX.BufferAttribute(new Float32Array(N), 3)); g.setIndex(I); return K.paint(K.planar(g), 'gem'); }
+/** 小銅泡：省料的半球，朝 ±Z */
+const stud = (x, y, z, q, h, f, n = 7) => { const d = Math.sign(z); return skin((u, v) => { const a = u * TAU, k = v * PI / 2; return [x + Math.cos(a) * Math.cos(k) * q, y + Math.sin(a) * Math.cos(k) * q, z + d * (Math.sin(k) * h - .0001)]; }, n, 2, { fin: f, closed: true, flip: d, wear: (u, v) => v * .5, ao: (u, v) => .6 + .4 * v }); };
 
-/* ══ 一、長風：雙手長刀。長直微彎、長柄、環首 ══ */
+/* ══ 一、長風：雙手環首長刀。直身微彎、近背一道血槽、刀尖上段開反刃；環首由柄莖打彎鍛成 ══ */
 const CD = [
   IRON,
   pal(['#cfd8de', '#56667a'], ['#c9a562', '#634624'], ['#3f5f86', '#1c2b45'], ['#33486b', '#18233a']),
@@ -24,271 +54,273 @@ const CD = [
   pal(['#e8f4ff', '#577fa8'], ['#eed292', '#82602e'], ['#2f88c4', '#123f74'], ['#24629a', '#e8d39a']),
   pal(['#ffffff', '#79a6d2'], ['#ffe6ac', '#a37a3a'], ['#48aee8', '#1a5296'], ['#2c72b8', '#ffeab4']),
 ];
+/** 如意雲刀格：整塊銅透雕。橫臂末端分成上下兩道卷雲，中間吐出雲尾；筆畫有真的厚度。中央一塊厚實的如意形台座套住刀莖。k 尺寸、H 台座半厚 */
+function cloudHook(k, H, T, metal, dark) {
+  const Z = (p) => p.map(([x, y]) => [x * k, y * k]), S = (P, n = 24) => { const c = kit.curve(P.map(([x, y]) => [x, y, 0])); return Array.from({ length: n + 1 }, (_, i) => { const q = c(i / n); return [q.x, q.y]; }); }, bud = (a, b, e) => (t) => (t > .93 ? lerp(lerp(a, b, .93), e, (t - .93) / .07) : lerp(a, b, t)) * k * 1.14;
+  const L = [[S([[.004, .0010], [.018, .0024], [.030, -.0006], [.040, -.0010], [.050, .0030], [.0600, .0030], [.0700, .0068], [.0790, .0160]], 34), (t) => k * (t < .4 ? lerp(.0085, .0052, t / .4) : lerp(.0052, .0013, (t - .4) / .6))],
+    [[...S([[.026, .0010], [.0350, .0020], [.0480, .0070]], 8), ...K.volute(.0440, .0195, .0132, .0036, -1.25, 1.28, 36)], bud(.0036, .0027, .0040)], [[...S([[.024, -.0010], [.0320, -.0040], [.0440, -.0068]], 8), ...K.volute(.0415, -.0165, .0100, .0030, 1.30, -1.22, 30)], bud(.0034, .0024, .0034)], [K.volute(.0228, .0128, .0068, .0022, -1.5, -1.05, 22), bud(.0026, .0020, .0028)]];
+  if (T > 1) L.push([S([[.0560, .0180], [.0610, .0270], [.0600, .0380], [.0535, .0470]], 14), (t) => k * lerp(.0034, .0012, t)], [S([[.0500, -.0190], [.0560, -.0230], [.0640, -.0220], [.0700, -.0160]], 12), (t) => k * lerp(.0028, .0012, t)]);
+  const wing = K.openwork([1, -1].flatMap((m) => L.map(([p, w]) => ({ p: Z(p).map(([x, y]) => [m * x, y]), w }))), { H: .0050 + .0004 * T, edge: .0026, chamfer: .0021, k: .0020, cell: at(T, 0, .0017, .0018, .0021, .0027), fin: metal }), on = (x, y) => [x, y, .0050 + .0004 * T, 0, 0, 1], wire = K.both(K.join([1, -1].flatMap((m) => L.slice(0, T > 3 ? 2 : 9).map(([p], i) => K.strip(on, Z(p.slice(i ? 3 : 8, i ? -2 : -7)).filter((q, j) => j % at(T, 1, 2, 2, 2, 2) === 0).map(([x, y]) => [m * x, y]), { w: .00055 * k, groove: .0005, fin: T > 1 ? 'silver' : dark, smoothPath: false }))))); // 雲身中央一道錯銀線
+  const boss = K.plate(K.outline([Z([[0, .0250], [.0035, .0195], [.0100, .0190]]), Z([[.0100, .0190], [.0190, .0160], [.0190, .0040]]), Z([[.0190, .0040], [.0170, -.0080], [.0085, -.0160], [0, -.0205]])], { mirror: true, div: 4 }), { d: H * 2, bevel: .0018, round: .0008, steps: [[.0012, 0], [.0003, -.0009]], fin: metal, floor: T > 1 ? dark : null }); return K.join([wing, boss, wire]);
+}
+/** 環內三葉：由環頂垂下，中葉長、兩側葉外捲（漢唐環首的樣式） */
+function trefoil(R, h, o) { const P = K.outline([[[0, .10], [.11, .08], [.13, -.14]], [[.13, -.14], [.34, -.06], [.60, -.18], [.70, -.46], [.55, -.70]], [[.55, -.70], [.52, -.48], [.38, -.40], [.24, -.50]], [[.24, -.50], [.33, -.78], [.22, -1.08], [0, -1.42]]].map((s) => s.map(([x, y]) => [x * R, y * R])), { mirror: true }), F = K.field(P, { cell: .0009, reach: .008 }), V = K.lines(F, [[[0, -.45 * R], [0, -1.25 * R]], ...[1, -1].map((m) => [[m * .10 * R, -.30 * R], [m * .36 * R, -.22 * R], [m * .55 * R, -.36 * R]])]); return K.relief(P, { sdf: F, h: (x, y, d) => h * (.55 + .45 * Math.min(1, d / (.13 * R))) - h * .32 * Math.exp(-((V(x, y) / (.0011 + .034 * (R - .035))) ** 2)), edge: h * .4, round: .0014, ...o }); }
+/** 一口小長刀：刀屏用。原點在護手 */
+function small(l, steel, metal, wrap) { const w = (y) => .0140 * (y > l - .055 ? Math.max(1e-4, 1 - Math.pow(1 - (l - y) / .055, 1.8)) : 1), bl = K.blade({ y0: 0, y1: l, w, c: (y) => .022 * (y / l) ** 2 + .0140 - w(y), th: (y) => .0030 - .0010 * y / l, sec: { back: 'flat', m: [{}, { arc: .04, sub: 2 }, {}], at: (q) => [[-1, q.e], [-1 + q.h, q.eh()], [.30, 1], [1, .82]] }, tip: .055, tipRows: 5, rows: 16, hone: .0009, fin: steel }), H = K.handle({ y0: -.056, y1: -.004, rx: .0062, rz: .0050 }); K.bake(bl, { glow: 0 }); return [bl, K.join([flat(oval(.0190, .0085, 2.1, 16), -.001, { d: .0050, bevel: .0008, fin: metal }), K.core(H, { fin: wrap, seg: 10, rows: 1 }), K.loft({ prof: [[.0050, -.0580], [.0074, -.0560], [.0074, -.0510], [.0064, -.0500]], rz: .82, seg: 8, bevel: .0002, fin: metal }), move(K.ring(.0118, .0026, { seg: 12, rad: 4, fin: metal }), [0, -.0685, 0])])]; }
 function changdao(T) {
-  const s = start(CD, T), L = at(T, .98, 1.04, 1.10, 1.17, 1.25), W = at(T, .0188, .0215, .0238, .0258, .0280), A = at(T, .045, .055, .066, .078, .090), gl = at(T, .34, .36, .375, .39, .405);
-  const b = saber(L, (y) => W * (.96 + .10 * smooth(L * .45, L * .85, y)), (y) => A * Math.pow(clamp(y / L), 2.2), .11 + .008 * T);
-  s.len = L; s.half = b.half;
-  s.add('blade', blade({ y0: 0, y1: L, w: b.w, c: b.c, th: .0050 + .0002 * T, sec: 'sabre', n: 84 }));
-  s.add('grip', grip(-gl, -.010, .0132, .74, .03));
-  s.add('metal', [collar(-.028, .0145, .018), collar(-gl - .006, .0142, .020)]);
-  // 環首
-  const R = at(T, .030, .035, .040, .045, .050), ry = -gl - R - .004;
-  s.add(T ? 'metal' : 'dark', X(torus(R, .0058 + .0004 * T, 48), { p: [0, ry, 0] }));
-  if (T === 0) {
-    s.add('metal', poly([[-.034, .006], [.034, .006], [.040, -.001], [.030, -.010], [-.030, -.010], [-.040, -.001]], .024, .003));
-    s.add('dark', [collar(-gl * .5, .0137, .012)]);
-    s.add('grip', ribbon([[0, ry - R, 0], [.012, ry - R - .045, .004], [.004, ry - R - .09, 0]], .007));
-    return s;
+  const s = start(CD, T), L = at(T, .98, 1.04, 1.10, 1.17, 1.25), W = at(T, .0180, .0198, .0214, .0230, .0248), A = at(T, .045, .055, .066, .078, .090), gl = at(T, .34, .36, .375, .39, .405), cu = (y) => (y <= 0 ? 0 : A * Math.pow(y / L, 2.2)), B = arc(cu), put = (g, a) => { for (const q of [g].flat(9)) s.add('fit', a ? q : B(q), a); };
+  const metal = [J('iron', { c: '#77736c', p: .45, r: .5 }), J('bronze', { p: .12, r: .33 }), J('oldgold', { r: .29 }), J('gilt', { r: .25 }), J('gilt', { c: '#f0cd80', r: .20 })][T], dark = [J('black'), J('shakudo', { c: '#3d4658' }), J('silver', { c: '#aab2b8', r: .32 }), J('silver', { r: .25 }), J('silver', { c: '#e6ebec', r: .20 })][T], steel = [J('dull', { c: '#949697', r: .42, p: .6 }), J('steel', { c: '#b4bcc4', p: .38 }), J('folded', { c: '#aab4be', p: .62 }), J('folded', { c: '#b0bdca', r: .22, p: .60 }), J('bright', { c: '#d3dde6', r: .17, p: .45 })][T];
+  /* 刀身：上段三成開反刃，背由厚漸成刃 */
+  const kl = W * 3.6, fy = L - kl - .16 - .02 * T, wd = (y) => W * (.97 + .10 * smooth(L * .45, L * .85, y)), wy = wd(L - kl), w = (y) => (y <= L - kl ? wd(y) : Math.max(2e-6, wy * (1 - Math.pow(1 - clamp((L - y) / kl), 1.7)))), c = (y) => (y <= L - kl ? wd(y) * 0 : wy - w(y)), th0 = .0043 + .0001 * T, th = (y) => th0 * (1 - .36 * clamp(y / L)), b = { w, c, th };
+  const sec = T ? { back: 'flat', m: [{}, { arc: .02, sub: 1 }, { arc: -.03, sub: 2 }, { arc: -1, sub: 4, groove: 1 }, {}], at: (q) => [[-1, q.e], [-1 + q.h, q.eh()], [-.44, .66], [.34, 1], [.70, 1], [1, lerp(.92, .10, smooth(fy, fy + .07, q.y))]] } : { back: 'flat', m: [{}, { arc: .05, sub: 3 }, { sub: 2 }], at: (q) => [[-1, q.e], [-1 + q.h, q.eh()], [.18, .97], [1, 1]] };
+  const r = kit.rng(8), nicks = T ? [] : [[.24, -1, .0014, .0030], [.41, -1, .0007, .0016], [.55, -1, .0018, .0040], [.565, -1, .0008, .0018], [.78, -1, .0010, .0022], ...Array.from({ length: 2 }, () => [.12 + r() * .7, -1, .0004, .0012])], zoneY = at(T, 0, .30, .44, .60, .80) * L;
+  const g = K.blade({ y0: -.004, y1: L, w, c, th, sec, tip: kl, tipRows: 14, rows: at(T, 40, 40, 44, 46, 44), hone: .0011, ricasso: T ? .012 : 0, nicks, fuller: T ? { w: W * .36, d: .34, y0: .035, y1: fy + .01 } : null, fin: steel, zone: (u, y) => (T ? .85 * smooth(-.46, -.42, u) * (u < .33 ? 1 : 0) * smooth(zoneY, zoneY - .10, y) : .02) });
+  if (!T) facets(g, [1, 3, 2], (i, o, n) => { if (i === 2) dye(g, J('iron', { c: '#5c5a57', p: .42, r: .55 }), o, n); }); // 凡鐵只磨出刃面，近背仍留鍛黑皮
+  s.len = L; s.half = (y) => [cu(y) + c(y) - w(y), cu(y) + c(y) + w(y)]; s.add('blade', B(g));
+  /* 柄：可容雙手 */
+  const tw = at(T, .0014, .0010, .0011, .0011, .0011), H = K.handle({ y0: -gl, y1: T ? -.022 : -.010, rx: (v) => (.0136 + (T > 2 ? .0006 : 0) + .0001 * T - tw * (T < 2 ? 1 : 1.4)) * (1 + .035 * Math.sin(PI * v * 2)), rz: (v) => (.0104 + (T > 2 ? .0006 : 0) + .0001 * T - tw * (T < 2 ? 1 : 1.4)) * (1 + .035 * Math.sin(PI * v * 2)), n: 2.3 });
+  if (T === 0) { put(K.core(H, { fin: J('wood', { c: '#5b3f2a' }), seg: 18, rows: 10 })); for (const [a, e] of [[-.168, -.024], [-gl + .010, -gl + .085]]) put(K.spiral(H, { w: .0046, t: .0018, y0: a, y1: e, seg: 10, prof: 3, fin: J('hemp', { c: '#8f7750' }) })); for (const z of [1, -1]) put(K.rivet([0, -.212, z * .0091], [0, 0, z], .0030, { fin: metal })); }
+  else if (T === 1) { put(K.core(H, { fin: 'darkwood', seg: 16, rows: 6 })); put(K.spiral(H, { w: .0106, t: .0010, pitch: .0084, y0: -gl + .004, y1: -.0225, seg: 14, prof: 4, lap: .24, fin: J('ito', { c: '#33527e', r: .55 }) })); }
+  else { put(K.core(H, { fin: [0, 0, J('blackleather', { c: '#1e2a3c' }), J('rayskin', { c: '#2f6a94' }), J('gilt', { c: '#d2b06a', r: .34 })][T], seg: 22, rows: 10 })); const mid = -gl * .52, tape = J(T === 2 ? 'leather' : 'ito', { c: at(T, 0, 0, '#31557f', '#e4dcc0', '#2b65a0'), r: .5 }); for (const [a, e] of [[-gl + .008, mid - .006], [mid + .006, -.023]]) put(K.crossWrap(H, { y0: a, y1: e, s: .0235, w: .0098, t: .0011, pinch: .62, twist: .4, seg: T > 3 ? 13 : 16, prof: 3, fin: tape }));
+    put(band(mid - .0065, .013, .0143, metal, { rz: .77 })); for (const [a, e] of [[-gl + .008, mid - .006], [mid + .006, -.023]]) { const span = e - a - .0098 * .4, m = Math.max(1, Math.round(span / .0235)), st = span / m; for (let i = 0; i < m; i++) for (const z of i ? [1, -1] : [1]) { const y = a + .0098 * .2 + (i + (z > 0 ? .5 : 0)) * st, p = H.at(0, y); put(stud(0, y, z * p[2], .0022, .0010, T === 2 ? dark : metal)); } } } // 菱眼裡各釘一顆小銅泡；背面的菱眼錯開半格
+  put(band(T ? -.0245 : -.0238, T ? .0110 : .0160, .0147, metal, { rz: .78 })); if (T === 1) put(band(-gl * .52, .013, .0146, metal, { rz: .78 }));
+  /* 環首：柄末束一節，環由此打彎接回，接口包一道箍 */
+  const R = at(T, .030, .035, .040, .045, .050), q = .0054 + .0004 * T, ry = -gl - R - .010, collar = J(T ? metal : metal); put(K.loft({ prof: [[q * .9, -gl - .012], [q * 1.30, -gl - .0105], [q * 1.30, -gl - .0060], [.0128, -gl - .0020], [.0148, -gl + .0010], [.0148, -gl + .0100], [.0128, -gl + .0112]], rz: .80, n: 2.2, seg: 22, bevel: .0004, fin: collar }));
+  put(move(K.ring(R, q, { seg: T > 3 ? 36 : 44, rad: T > 3 ? 8 : 10, flat: .82, fin: T ? metal : J('iron', { c: '#6d6963', p: .5, r: .52 }) }), [0, ry, 0])); if (!T) { put(move(K.loft({ prof: [[q * 1.05, -.006], [q * 1.16, -.004], [q * 1.16, .004], [q * 1.05, .006]], seg: 12, bevel: .0004, fin: metal }), [0, ry - R, 0], [0, 0, PI / 2])); }
+  if (T) { for (const z of [1, -1]) put(move(K.ring(R, .0009, { seg: 36, rad: 4, fin: dark }), [0, ry, z * q * .80])); put(move(trefoil(R, .0042, { cell: at(T, 0, .0017, .0018, .0020, .0034), fin: metal }), [0, ry + R - q * .8, 0])); for (const z of [1, -1]) put(K.cab([0, ry + R * .50, z * .0034], [0, 0, z], .0030 + .0004 * T, { bezel: dark, seg: 10, sy: 1.25 })); }
+  if (T === 0) { // 一枚小鐵盤當護手；環上繫著半截舊布
+    put(K.boxed(flat(oval(.0300, .0215, 2.3, 30), -.0045, { d: .0070, bevel: .0012, fin: J('iron', { c: '#6f6b64', p: .6 }) }), -.0085)); const cl = J('linen', { c: '#8f7f66', r: .92 }), y = ry - R; put(move(K.ring(.0072, .0024, { seg: 16, rad: 6, fin: cl }), [0, y, 0], [0, PI / 2, 0])); put(K.offgrip(sash([[0, y - .006, .001], [.010, y - .034, .006], [.004, y - .060, .002], [.011, y - .085, .004]], (t) => .0062 * (t > .96 ? .5 : 1) * (.55 + .45 * smooth(0, .25, t)), cl, { up: [.3, 0, 1] }))); put(K.offgrip(sash([[0, y - .006, -.001], [-.007, y - .026, -.004], [-.004, y - .052, .000]], (t) => .0054 * (.55 + .45 * smooth(0, .25, t)), cl, { seg: 12, up: [-.4, 0, 1] }))); return s;
   }
-  // 雲鉤刀格
-  const k = at(T, 0, 1, 1.14, 1.30, 1.46), guard = curveP([[0, .016], [.020, .014], [.040, .022], [.058, .038], [.062, .022], [.052, .002], [.030, -.012], [0, -.018]]).map(([x, y]) => [x * k, y * k]);
-  s.add('metal', poly([...guard, ...guard.slice(1, -1).reverse().map(([x, y]) => [-x, y])], .026 + .002 * T, .004));
-  for (const g of both(X(ball([0, 0, 0], .0085 + .0008 * T, [1, 1.2, .65]), { p: [0, 0, .0140 + .001 * T] }))) s.add('gem', g);
-  // 吞口：包住刀根、上緣尖舌沿刀背延伸
-  const th = .085 + .014 * T;
-  s.add('metal', blade({ y0: 0, y1: th, w: (y) => b.w(y) + .0042, c: b.c, th: .0074, sec: 'flat', n: 12, cut1: (u) => -th * .62 * (1 - Math.pow(Math.abs(u), 1.6)) }));
-  for (const z of both(X(oct(.0060 + .0006 * T, [0, 0, 0], [.8, 1.7, .6]), { p: [0, th * .24 + .006, .0088] }))) s.add('gem', z);
-  for (const f of [.34, .66]) s.add('metal', collar(-gl * f, .0139, .013));
-  // 環首內三葉
-  for (const a of [0, 1.15, -1.15]) s.add('metal', spike([0, ry - R * .55], a, R * (a ? 1.05 : 1.35), R * .22, 0, { th: .0032, sec: 'diamond', base: .2 }));
-  s.add('gem', ball([0, ry - R * .55, 0], R * .22));
-  // 刀背血槽線
-  const line = (y0, y1, off, r, z) => tube(Array.from({ length: 14 }, (_, i) => { const y = lerp(y0, y1, i / 13); return [b.c(y) + b.w(y) * off, y, z]; }), r, { segs: 36, radial: 5 });
-  for (const z of [1, -1]) s.add('dark', line(th * .8, L * (.66 + .05 * T), .48, .0016, z * (.0046 + .0002 * T)));
-  if (T < 3) s.tassel = [0, ry - R - .006, 0];
-  if (T >= 2) {
-    // 刀背回鉤
-    const hooks = T === 2 ? [.56, .68] : T === 3 ? [.52, .64] : [.46, .57, .68];
-    for (const [i, f] of hooks.entries()) { const y = L * f, x = b.spine(y) - .004, k2 = .84 + .09 * T - .08 * i; s.add('metal', poly([[0, -.052], [.020, -.030], [.040, .006], [.046, .060], [.031, .032], [.018, .022], [0, .030]].map(([u, v]) => [x + u * k2 + (b.spine(y + v * k2) - b.spine(y)), y + v * k2]), .0085, .0026)); }
-    for (const z of [1, -1]) s.add('glow', line(th + .02, L * .86, -.02, .0014 + .0002 * T, z * (.0056 + .0002 * T)));
-    for (const m of [1, -1]) s.add('metal', tube([[m * .020, -.008, 0], [m * .050, -.030, 0], [m * .052, -.062, 0], [m * .036, -.072, 0], [m * .030, -.058, 0]], (t) => .0052 * (1 - .72 * t), { segs: 18 }));
-    s.add('dark', X(torus(R * .62, .0026, 36), { p: [0, ry, 0] }));
+  const k = at(T, 0, .98, 1.10, 1.22, 1.36), HG = .0118 + .0006 * T; put(K.boxed(cloudHook(k, HG, T, metal, J('shakudo', { c: '#2c3a52', r: .36 })), at(T, 0, -.0240, -.0270, -.0300, -.0335))); for (const z of [1, -1]) put(K.cab([0, .0005, z * HG * .97], [0, 0, z], .0062 + .0005 * T, { bezel: dark, sy: 1.2, claws: T > 2 ? 4 : 0, seg: 16 }));
+  /* 吞口：上緣尖舌沿刀背延伸，雲線錯銀 */
+  const ty = .046 + .006 * T, tongue = (u) => (.040 + .008 * T) * Math.pow(clamp((u + 1) / 2), 2.2) - .004 * Math.exp(-(((u + .15) / .25) ** 2)), mouth = sleeve(b, .004, ty, .0013, metal, [[-1, .34], [.34, 1.02], [1, .98], [1.02, 0]], tongue); put(mouth); put(sleeve(b, .003, .0125 + .001 * T, .0027, metal, [[-1, .34], [.34, 1.02], [1, .98], [1.02, 0]])); put(sleeve(b, .0140 + .001 * T, .0160 + .001 * T, .0020, dark, [[-1, .34], [.34, 1.02], [1, .98], [1.02, 0]])); // 吞口分兩階：下緣厚箍、一圈銀弦、上面薄片
+  const S = mouth.userData.S, onM = (u, d, z) => { const y = ty + tongue(u) - d, h = u < .34 ? lerp(.34, 1.02, (u + 1) / 1.34) : lerp(1.02, .98, (u - .34) / .66); return [u * (w(y) + .0014), y, z * (h * (th0 + .0014) + .0001), 0, 0, z]; }; for (const z of [1, -1]) { put(K.strip((u, d) => onM(u, d, z), Array.from({ length: 12 }, (_, i) => [lerp(-.92, .92, i / 11), .0030]), { w: .00045, groove: .0004, fin: dark, smoothPath: false })); if (T > 1) { put(K.strip((u, d) => onM(u, d, z), Array.from({ length: 12 }, (_, i) => [lerp(-.86, .86, i / 11), .0062]), { w: .0003, groove: .0003, fin: dark, smoothPath: false, glow: T > 2 ? .5 : 0 })); const vx = -.12 * W, vy = ty * .60, cv = [[...K.volute(vx, vy, .0021, .0098, -2.2, 1.35, 30), ...[[.36, .80], [.58, 1.05], [.76, 1.36], [.86, 1.62]].map(([a, v]) => [a * W, ty * v])], K.volute(.42 * W, ty * .40, .0060, .0014, 2.7, -1.05, 18)]; for (const P of cv) put(K.strip((x, y) => { const u = x / w(y), h = u < .34 ? lerp(.34, 1.02, (u + 1) / 1.34) : 1.0; return [x, y, z * (h * (th0 + .0016) + .0001), 0, 0, z]; }, P, { w: .00055, groove: .0004, fin: dark, smoothPath: false })); } }
+  if (T < 3) { s.tassel = [0, ry - R - q * .6, 0]; s.cord = at(T, 0, '#33527e', '#2f618f'); }
+  if (T > 1) {
+    /* 刀背回鉤：與刀身同鋼鍛出，根部跨一枚鎏金鞍、鉚釘貫穿 */
+    const hooks = T === 2 ? [.50, .62] : T === 3 ? [.48, .60] : [.42, .53, .64]; for (const [i, f] of hooks.entries()) { const y = L * f, m = (.80 + .08 * T) * (1 - .10 * i), t = th(y), P = K.outline([[[-.006, -.034], [.004, -.026], [.016, -.008], [.024, .018], [.0215, .044]], [[.0215, .044], [.0150, .026], [.0080, .017]], [[.0080, .017], [.0100, .008], [.0040, .003], [-.006, .008]]].map((c2) => c2.map(([x, v]) => [x * m, v * m])), { div: 3 }); put(move(K.plate(P, { d: t * 1.76, bevel: .0013, round: .0006, fin: steel }), [w(y) - .0002, y, 0]));
+      for (const z of [1, -1]) { put(move(K.plate(K.outline([[[-.0050, -.0200], [.0030, -.0170], [.0040, -.0070]], [[.0040, -.0070], [.0022, .0000], [-.0050, .0030]], [[-.0050, .0030], [-.0082, -.0080], [-.0050, -.0200]]], { div: 2 }).map(([x, v]) => [x * m, v * m]), { d: .0018, bevel: .0005, fin: metal }), [w(y), y, z * (t * .93 + .0004)])); for (const v of [-.0135, -.0035]) put(stud(w(y) - .0018 * m, y + v * m, z * (t * .93 + .0013), .0015, .0008, dark, 6)); } }
+    /* 靈脈：血槽底嵌一縷蜿蜒金絲，槽底透光 */
+    const vein = (z) => K.strip((x, y) => [x * w(y), y, z * th(y) * .70, 0, 0, z], Array.from({ length: 44 }, (_, i) => { const y = lerp(ty + .05, fy - .02, i / 43); return [.52 + .055 * Math.sin(y * 62), y]; }), { w: .0006, groove: .0006, glow: .85, fin: metal, smoothPath: false }); put(vein(1)); put(vein(-1));
   }
-  if (T >= 3) {
-    // 影刃：刀背外側浮空分刃
-    const seg = T === 3 ? [[.14, .36], [.40, .60], [.64, .80]] : [[.10, .30], [.33, .53], [.56, .74], [.77, .93]];
-    for (const [i, [a, e]] of seg.entries()) { const y0 = L * a, y1 = L * e, o = .030 + .004 * T, ww = (y) => .0115 * Math.pow(Math.sin(PI * clamp(lerp(.12, .94, (y - y0) / (y1 - y0)))), .6) + .0008; s.add('blade', blade({ y0, y1, w: ww, c: (y) => b.spine(y) + o + .030 * Math.pow((y - y0) / (y1 - y0), 2), th: .0036, sec: 'diamond', n: 18 }), { p: [0, 0, 0], bob: .006, ph: i * 1.3 }); s.add('gem', oct(.0085, [0, 0, 0], [.8, 1.7, .8]), { p: [b.spine(y0) + o * .6, y0 - .006, 0], bob: .006, ph: i * 1.3 }); }
-    // 環首雙輪
-    s.add('metal', torus(R + .022, .0028, 64), { p: [0, ry, 0], spin3: [.5, .9, 0] });
-    s.add('glow', torus(R + .040, .0012, 64), { p: [0, ry, 0], spin3: [-.7, .4, .5] });
-    // 長帶
-    for (const m of [1, -1]) { const py = ry - R * .75, l = T === 3 ? .18 : .22, n = m > 0 ? 1 : .80; s.add(m > 0 ? 'dark' : 'metal', ribbon([[0, 0, 0], [m * .040, -l * .20, .01 * m], [m * .024, -l * .48, -.012 * m], [m * .060, -l * .72, .008], [m * .048, -l, 0]].map(([x, y, z]) => [x * n, y * n, z]), .0105, [1, .35 * m, .5]), { p: [m * R * .6, py, 0], tail: 1, ph: m > 0 ? 0 : 1.7 }); }
-    for (const m of [1, -1]) s.add('metal', spike([m * .050 * k, .030 * k], m * .72, .085 + .02 * (T - 3), .0115, m * -.022, { th: .0036, sec: 'diamond', base: .35 }));
+  if (T > 2) {
+    /* 雲鉤外側各出一支鋼翅 */
+    for (const m of [1, -1]) put(K.boxed(move(K.blade({ y0: 0, y1: .092 + .02 * (T - 3), w: (y) => .0088 * Math.pow(Math.max(0, Math.sin(PI * lerp(.18, 1, y / (.092 + .02 * (T - 3))))), .8), c: (y) => m * -.018 * (y / .1) ** 2, th: .0034, sec: 'hollow', tip: .04, tipRows: 8, rows: 60, hone: .0007, fin: steel }), [m * .0535 * k, .024 * k, 0], [0, 0, -m * .52]))); for (const p of s.parts.slice(-2)) K.bake(p.geo, { glow: 0 });
+    /* 影刃：刀背外側分出的薄晶刃，各有鎏金刃根 */
+    const seg = T === 3 ? [[.14, .36], [.40, .60], [.64, .80]] : [[.10, .30], [.33, .53], [.56, .74], [.77, .93]]; for (const [i, [a, e]] of seg.entries()) { const l = L * (e - a), [x, y, sl] = B.at(W + .034 + .004 * T, L * a), an = { p: [x, y, 0], bob: .006, ph: i * 1.3 }, rz = [0, 0, -sl - .05]; s.add('crystal', move(glass(l, .0112, .020), [0, 0, 0], rz), an); s.add('fit', move(K.join([move(cut(.0044, .0085, 4), [0, -.0100, 0]), K.loft({ prof: [[.0024, -.0035], [.0052, -.0020], [.0058, .0030], [.0030, .0085], [.0010, .0140]], rz: .62, seg: 10, bevel: .0003, fin: metal })]), [0, 0, 0], rz), an); }
+    /* 雙輪：一前一後斜套在環首外，像渾儀的兩道環 */
+    for (const [i, [rr, tl, sp]] of [[R + q + .010, .34, .7], [R + q + .026, -.30, -.5]].entries()) s.add('fit', K.join([move(K.ring(rr, .0022 - .0004 * i, { seg: 44, rad: 5, flat: 1.5, fin: i ? dark : metal }), [0, 0, 0], [PI / 2, 0, 0]), ...Array.from({ length: 6 }, (_, j) => { const a = j / 6 * TAU; return move(i ? K.paint(cut(.0032, .0036, 6), metal) : cut(.0034, .0062, 4), [Math.cos(a) * rr, 0, Math.sin(a) * rr]); })]), { p: [0, ry, 0], tilt: tl, spin: sp });
+    /* 長帶 */
+    for (const m of [1, -1]) { const l = (T === 3 ? .18 : .22) * (m > 0 ? 1 : .8), cl = J('linen', { c: m > 0 ? at(T, 0, 0, 0, '#2f6fa8', '#3a86c8') : '#e8dcb8', r: .62 }), o = m > 0 ? 0 : -.0018; s.add('fit', K.join([sash([[0, 0, 0], [m * .034, -l * .20, .010 * m], [m * .020, -l * .48, -.012 * m], [m * .052, -l * .74, .008], [m * .042, -l, 0]], (t) => .0100 * (.35 + .65 * smooth(0, .22, t)) * (t > .97 ? .55 : 1), cl, { seg: 30, up: [.25 * m, 0, 1], t: .0007 }), move(K.ring(q * 1.25, .0026, { seg: 14, rad: 6, fin: cl }), [0, .0015, 0], [0, PI / 2, 0])]), { p: [m * R * .55, ry - R * .835, o], tail: 1, ph: m > 0 ? 0 : 1.7 }); }
   }
-  if (T >= 4) {
-    // 背後日輪與刃側刀陣
-    const oy = .36;
-    s.add('metal', torus(.142, .0050, 96), { p: [0, oy, -.034], bob: .004, ph: 0 });
-    s.add('glow', torus(.124, .0016, 96), { p: [0, oy, -.034], bob: .004, ph: 0 });
-    const flames = join(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * PI + PI / 12; return spike([Math.sin(a) * .145, Math.cos(a) * .145], a + .22, i % 2 ? .045 : .072, .0105, -.018, { th: .003, sec: 'diamond', base: .5 }); }));
-    s.add('metal', flames, { p: [0, oy, -.034], bob: .004, ph: 0 });
-    // 刀翼：左右各三口小長刀，於日輪兩側斜張成雙翼
-    for (const m of [1, -1]) for (let i = 0; i < 3; i++) {
-      const a = .20 + i * .36, l = .31 - .038 * i, q = saber(l, () => .0150, (v) => .024 * Math.pow(clamp(v / l), 2), .07);
-      const an = { p: [m * (.175 + .088 * i), oy + .175 - .072 * i, -.022], bob: .009, ph: i * .9 + (m > 0 ? 0 : .5), sway: m * .004 };
-      const tf = (g, p = [0, 0, 0], r) => { let h = X(g, { r, p: [p[0], p[1] - l / 2, p[2]] }); if (m < 0) h = X(h, { r: [0, PI, 0] }); return X(h, { r: [0, 0, -m * a] }); };
-      s.add('blade', tf(blade({ y0: 0, y1: l, w: q.w, c: q.c, th: .0034, sec: 'sabre', n: 28 })), an);
-      s.add('metal', [tf(box(.046, .008, .013, [0, 0, 0]), [0, -.002, 0]), tf(torus(.0125, .0030, 24), [0, -.068, 0])], an);
-      s.add('grip', tf(grip(-.056, -.004, .0062)), an);
-    }
+  if (T > 3) {
+    /* 日輪：雙環夾珠，外緣十二道焰芒；左右三口小長刀張成刀屏 */
+    const oy = .36, an = { p: [0, oy, -.034], bob: .004, ph: 0 }, FP = K.outline([[[-.0090, -.004], [-.0105, .010], [-.0020, .030], [.0060, .044], [.0040, .068]], [[.0040, .068], [.0135, .046], [.0115, .024], [.0090, .010], [.0090, -.004]]]), FF = K.field(FP, { cell: .0010, reach: .008 }), FV = K.lines(FF, [[[-.001, .002], [.002, .022], [.0085, .038], [.0068, .056]]]), flame = K.relief(FP, { sdf: FF, h: (x, y, d) => .0030 * (.6 + .4 * Math.min(1, d / .003)) - .0011 * Math.exp(-((FV(x, y) / .0022) ** 2)), edge: .0010, round: .0016, cell: .0062, fin: metal });
+    s.add('fit', K.join([K.ring(.142, .0048, { seg: 48, rad: 5, flat: .9, fin: metal }), K.ring(.126, .0020, { seg: 56, rad: 4, fin: dark }), ...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU, p = [Math.sin(a) * .134, Math.cos(a) * .134, 0]; return cut(.0040, .0060, 4).translate(...p); }), ...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU + PI / 12; return move(flame, [Math.sin(a) * .143, Math.cos(a) * .143, 0], [0, 0, -a - .10], i % 2 ? .68 : 1); })]), an);
+    for (let i = 0; i < 3; i++) { const l = .31 - .038 * i, a = .20 + i * .36, G = small(l, steel, metal, J('ito', { c: '#2b65a0' })); for (const m of [1, -1]) { const a2 = { p: [m * (.175 + .088 * i), oy + .175 - .072 * i, -.022], bob: .009, ph: i * .9 + (m > 0 ? 0 : .5), sway: m * .004 }; G.forEach((gg, j) => { let h = move(gg, [0, -l / 2, 0]); if (m < 0) h = kit.mirrorX(h); s.add(j ? 'fit' : 'blade', move(h, [0, 0, 0], [0, 0, -m * a]), a2); }); } }
   }
   return s;
 }
 
-/* ══ 二、本命刀：由粗胚養成的蓮華魂晶之刃 ══ */
+/* ══ 二、本命刀：由粗胚養成的蓮華魂晶之刃。胚是鍛打未成的鐵條；刀成則分作兩股，懷裡抱著魂晶 ══ */
 const BM = [
   { ...IRON, blade: ['#8d8b8c', '#38363a'] },
-  pal(['#e4dfe6', '#6e6078'], ['#d8ae86', '#70473a'], ['#c4869c', '#62364e'], ['#6c4a68', '#2e1c30']),
-  pal(['#f0e8f2', '#80698e'], ['#e8c096', '#7e5040'], ['#e290ac', '#7c385a'], ['#7a4a74', '#2e1a34']),
-  pal(['#f9f0fa', '#8c70a4'], ['#f4d2a6', '#8c5c44'], ['#f49cbc', '#94406c'], ['#854a82', '#f2d4b0']),
-  pal(['#ffffff', '#a490c8'], ['#ffe6bc', '#a87450'], ['#ffaccc', '#ac4c80'], ['#96549a', '#ffeccc']),
+  pal(['#e4dfe6', '#6e6078'], ['#d8a878', '#70473a'], ['#c4869c', '#62364e'], ['#8c4a66', '#2e1c30']),
+  pal(['#f0e8f2', '#80698e'], ['#e2b47c', '#7e5040'], ['#e290ac', '#7c385a'], ['#a5506f', '#2e1a34']),
+  pal(['#f9f0fa', '#8c70a4'], ['#ecc58a', '#8c5c44'], ['#f49cbc', '#94406c'], ['#c06a88', '#f2d4b0']),
+  pal(['#ffffff', '#a490c8'], ['#f4d6a0', '#a87450'], ['#ffaccc', '#ac4c80'], ['#d88aa4', '#ffeccc']),
 ];
-/** 立體蓮瓣一圈 */
-const petals = (n, r, len, wd, tilt, y, off = 0) => join(Array.from({ length: n }, (_, i) => { const a = off + i / n * 2 * PI, g = kit.shell((u, v) => { const x = u * 2 - 1, q = wd * Math.pow(Math.sin(PI * lerp(.12, 1, v)), .7) * (1 - .25 * v); return [x * q, v * len * Math.cos(tilt * (.45 + v * .55)), r + v * len * Math.sin(tilt * (.45 + v * .55)) - .45 * x * x * q - (v > .8 ? (v - .8) * len * .25 : 0)]; }, 6, 10, { thickness: .0018 }); return X(g, { r: [0, a, 0], p: [0, y, 0] }); }));
-/** 平面蓮瓣（光背用），由原點向上 */
-const leafPts = (len, wd) => { const R = curveP([[0, 0], [wd * .75, len * .18], [wd, len * .46], [wd * .62, len * .72], [wd * .16, len * .90], [0, len]], 3); return [...R, ...R.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; };
+/** 粗胚：扁鐵條，兩面滿是鎚坑，邊緣起伏，一端斜切。D 為鎚坑 [y, x, 半徑, 深] */
+function billet(L, w, c, th, f) {
+  const r = kit.rng(23), cell = .017, NR = Math.ceil(L / cell) + 2, D = Array.from({ length: NR * 4 }, (_, i) => [((i >> 2) + r() * .8) * cell, ((i & 1 ? 1 : -1) * (.28 + r() * .50)), .0085 + r() * .0055, .0005 + r() * .0009]); // 每排每面兩坑
+  const dent = (x, y, s) => { const q = Math.floor(y / cell); let d = 0; for (let j = Math.max(0, q - 1); j <= Math.min(NR - 1, q + 1); j++) for (let k = 0; k < 2; k++) { const e = D[j * 4 + k + (s > 0 ? 0 : 2)], t = ((x * .021 - e[1] * .021) ** 2 + (y - e[0]) ** 2) / (e[2] * e[2]); if (t < 1) d = Math.max(d, e[3] * (1 - t)); } return d; };
+  const XZ = (u) => { const s = u < .5 ? -1 : 1, t = (u < .5 ? u : u - .5) * 2, X = -s * lerp(1 - 2 * t, Math.cos(PI * t), .6); return [X, s * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(X), 4.4)), 1 / 3.2), s]; }, cap = 5 / 84, NX = 24, NY = 220, tab = [-1, 1].map((s) => Float32Array.from({ length: (NX + 1) * (NY + 1) }, (_, i) => { const X = (i % (NX + 1)) / NX * 2 - 1; return dent(X, ((i / (NX + 1)) | 0) / NY * L, s) * smooth(1, .75, Math.abs(X)); })), bite = (u, v) => { const [X, , s] = XZ(u), a = clamp((X + 1) / 2) * NX, b = Math.min(1, v / (1 - cap)) * NY, i = Math.min(NX - 1, a | 0), j = Math.min(NY - 1, b | 0), A = tab[s > 0 ? 1 : 0], k = j * (NX + 1) + i; return lerp(lerp(A[k], A[k + 1], a - i), lerp(A[k + NX + 1], A[k + NX + 2], a - i), b - j); }; // 橫向近乎均分，鎚坑才圓；坑深先烘成表
+  const S = (u, v) => { const [X, Z, s] = XZ(u), k = v < 1 - cap ? 1 : Math.sqrt(Math.max(0, 1 - ((v - 1 + cap) / cap) ** 2 * .9999)), y = Math.min(1, v / (1 - cap)) * L, q = X * lerp(.2, 1, k); return [c(y) + q * w(y), y - .040 * smooth(L * .80, L, y) * (1 - q) / 2, (Z * th(y) - s * bite(u, v)) * k]; };
+  const g = skin(S, 28, 84, { fin: f, closed: true, wear: (u, v) => (Math.abs(XZ(u)[0]) > .9 ? .5 : .22 - Math.min(.2, bite(u, v) * 200)), ao: (u, v) => 1 - Math.min(.22, bite(u, v) * 170) });
+  const P = g.attributes.position.array, M = g.attributes.aMat.array, C = g.attributes.color.array, N = g.attributes.aB.array, U = g.attributes.uv.array; for (let i = 0; i < P.length / 3; i++) { const y = P[i * 3 + 1], u = (P[i * 3] - c(y)) / w(y), e = smooth(-.45, -.85, u + .10 * Math.sin(y * 70)); for (let q = 0; q < 3; q++) C[i * 3 + q] = lerp(C[i * 3 + q], .34, e * .8); M[i * 4 + 1] -= .10 * e; M[i * 4 + 3] *= 1 - e * .7; N[i * 2] = w(y); U[i * 2] = u; U[i * 2 + 1] = y; } return K.bake(g, { glow: .02 }); // 刃側試磨過，露出底下的青灰鐵
+}
+/** 蓮瓣一圈，繞著扁圓的刀根長（ax/az 為根部橢圓） */
+const lotus = (n, ax, az, y, o, off = 0) => { const g = K.petal({ cup: .36, curl: .85, ridge: .0007, thick: .0019, nu: 6, nv: 8, ...o }); return K.join(Array.from({ length: n }, (_, i) => { const a = off + i / n * TAU; return move(g, [Math.sin(a) * ax, y, Math.cos(a) * az], [0, a, 0]); })); };
+/** 掐絲蓮瓣：鎏金絲圍出瓣形、中間一道筋，框裡嵌一片晶。傳回 [晶, 金絲] */
+const leaf = (l, wd, d, f, seg = 24) => { const R = [[0, 0], [wd * .62, l * .15], [wd, l * .42], [wd * .72, l * .70], [wd * .22, l * .90], [0, l]], P = K.outline([R], { mirror: true, div: 3 }), Q = [...R, ...R.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x, y, 0]); return [K.plate(P, { d, bevel: d * .3, fin: 'gem' }), K.join([K.sweep(Q, d * .62 + .0006, { seg, rad: 5, closed: true, fin: f }), K.sweep([[0, l * .02, d * .2], [0, l * .45, d * .5], [0, l * .84, d * .2]], (t) => (d * .5 + .0004) * (1 - .8 * t), { seg: 6, rad: 5, fin: f })])]; };
 function benming(T) {
-  const s = start(BM, T), L = at(T, .735, .80, .87, .95, 1.04), W = at(T, .0240, .0215, .0240, .0262, .0286), gl = at(T, .185, .20, .21, .22, .23);
+  const s = start(BM, T), L = at(T, .735, .80, .87, .95, 1.04), W = at(T, .0240, .0215, .0240, .0262, .0286), gl = at(T, .203, .20, .21, .22, .23), put = (g, a) => { for (const q of [g].flat(9)) s.add('fit', q, a); }; s.len = L;
   if (T === 0) {
-    // 胚刀：鍛痕起伏、厚而鈍、斜切平頭
-    const r = kit.rng(23), N = Array.from({ length: 24 }, () => r() - .5), nz = (y) => { const q = clamp(y / L) * 22, i = Math.floor(q); return lerp(N[i], N[i + 1], smooth(0, 1, q - i)); };
-    const w = (y) => W * (.66 + .34 * smooth(0, L * .75, y) + .26 * nz(y)), c = (y) => .016 * Math.pow(y / L, 2) + .004 * nz(L - y);
-    s.len = L; s.half = (y) => [c(y) - w(y), c(y) + w(y)];
-    s.add('blade', blade({ y0: 0, y1: L, w, c, th: .0074, sec: 'flat', n: 66, cut1: (u) => -.050 * (1 - u) / 2 - .008 * Math.abs(u), taper: .35 }));
-    s.add('dark', lathe([[.0001, -gl - .012], [.010, -gl - .008], [.0112, -.10], [.013, -.006], [.015, .002], [.0001, .006]], 0, .72));
-    for (let i = 0; i < 11; i++) s.add('grip', X(torus(.0122, .0030, 20), { r: [PI / 2 + (i % 2 ? .22 : -.16), 0, 0], p: [0, -.018 - i * (gl - .022) / 10, 0], s: [1, 1, .80] }));
-    s.add('grip', [ball([0, -gl - .016, 0], .012, [1, .8, .85]), ribbon([[.002, -gl - .018, 0], [.016, -gl - .038, .004], [.010, -gl - .058, 0], [.016, -gl - .078, 0]], .0055)]);
-    return s;
+    const r = kit.rng(23), N = Array.from({ length: 24 }, () => r() - .5), nz = (y) => { const q = clamp(y / L) * 22, i = Math.floor(q); return lerp(N[i], N[i + 1], smooth(0, 1, q - i)); }, w = (y) => W * (.66 + .30 * smooth(0, L * .75, y) + .13 * nz(y)), c = (y) => .016 * (y / L) ** 2 + .003 * nz(L - y), iron = J('iron', { c: '#66635f', p: .24, r: .44 });
+    s.half = (y) => [c(y) - w(y), c(y) + w(y)]; s.add('blade', billet(L, w, c, (y) => .0068 - .0022 * y / L, iron));
+    const H = K.handle({ y0: -gl - .004, y1: .002, rx: (v) => lerp(.0104, .0126, v), rz: (v) => lerp(.0076, .0086, v), n: 3 }); put(K.core(H, { fin: iron, seg: 18, rows: 4 })); put(K.loft({ prof: [[0, -gl - .0165], [.0070, -gl - .0155], [.0092, -gl - .0110], [.0100, -gl - .0030]], rz: .76, n: 3, seg: 16, bevel: .0010, fin: iron })); // 莖尾敲扁
+    const cl = J('linen', { c: '#9c8a6c', r: .94 }); put(K.spiral(H, { w: .0205, t: .0021, pitch: .0122, y0: -gl + .001, y1: -.006, seg: 20, prof: 5, lap: .22, sink: .05, fin: cl })); for (const y of [-gl + .012, -.026]) put(K.spiral(K.handle({ y0: y - .0048, y1: y + .0048, rx: .0136, rz: .0106, n: 2.4 }), { w: .0026, t: .0013, seg: 14, prof: 3, fin: J('twine', { c: '#7a6242' }) })); // 舊布條一圈壓一圈，兩端麻線紮緊
+    put(K.offgrip(sash([[.006, -gl + .008, .0100], [.014, -gl - .014, .0110], [.010, -gl - .038, .006], [.016, -gl - .064, .004]], (t) => .0068 * (t > .95 ? .6 : 1) * (.6 + .4 * smooth(0, .3, t)), cl, { up: [.4, 0, 1], seg: 16 }))); for (const m of [1, -1]) put(K.offgrip(K.sweep([[.011 * m, -.026, .008], [.017 * m, -.032, .010], [.0165 * m, -.044, .009]], .0008, { seg: 8, rad: 5, fin: J('twine', { c: '#7a6242' }) }))); return s;
   }
-  const A = at(T, 0, .045, .058, .070, .084), Wf = (y) => { const v = clamp(y / L); return W * (.74 + .10 * (1 - v) * (1 - v) + .62 * Math.exp(-Math.pow((v - .70) / .19, 2))); };
-  const b = saber(L, Wf, (y) => A * Math.pow(clamp(y / L), 2.6) - .012 * Math.sin(PI * clamp(y / L)), .19, .72, .92);
-  const cy = L * .215, open = at(T, 0, 0, .023, .030, .038), y1 = cy + .085 + .008 * T;
-  s.len = L;
-  s.half = (y) => { const h = b.half(y); if (T >= 2 && y < y1) { const o = open * Math.sin(PI * clamp(y / y1)); return [h[0] - o, h[1] + o]; } return h; };
-  if (T < 2) s.add('blade', blade({ y0: 0, y1: L, w: b.w, c: b.c, th: .0052, sec: 'sabre', n: 80 }));
-  else {
-    // 刀身下段分為兩股，環抱魂晶
-    const bulge = (y) => open * Math.pow(Math.sin(PI * clamp(y / y1)), .8);
-    for (const m of [1, -1]) s.add('blade', blade({ y0: 0, y1: y1 + .030, w: (y) => b.w(y) * (.62 - .14 * smooth(y1 - .04, y1 + .03, y)), c: (y) => b.c(y) + m * (b.w(y) * .5 + bulge(y)), th: .0050, sec: 'diamond', n: 34 }));
-    s.add('blade', blade({ y0: y1 - .012, y1: L, w: b.w, c: b.c, th: .0054, sec: 'sabre', n: 70, cut0: (u) => .034 * (1 - Math.abs(u)) }));
-    // 魂晶
-    const q = at(T, 0, 0, .0205, .0240, .0285);
-    s.add('metal', [cone([b.c(cy), cy - q * 2.9, 0], [0, 1, 0], q * 1.45, q * .52), cone([b.c(cy), cy + q * 2.9, 0], [0, -1, 0], q * 1.45, q * .52), ...[1, -1].map((m) => tube([[b.c(cy), cy - q * 2.6, 0], [b.c(cy) + m * q * 1.15, cy - q * 1.5, 0], [b.c(cy) + m * q * .85, cy - q * .4, 0]], (t) => .0030 * (1 - .8 * t), { segs: 12 }))]);
-    const fl = { p: [b.c(cy), cy, 0], bob: .004, ph: 0, spin: .7 };
-    s.add('gem', oct(q, [0, 0, 0], [.85, 1.9, .85]), fl);
-    if (T >= 3) { s.add('crystal', oct(q * 1.55, [0, 0, 0], [.9, 1.8, .9]), { ...fl, spin: -.4 }); s.add('metal', X(torus(q * 1.9, .0020, 48), { r: [PI / 2, 0, 0] }), { p: [b.c(cy), cy, 0], tilt: .32, spin: 1.1, bob: .004, ph: 0 }); }
-    s.add('glow', tube(Array.from({ length: 12 }, (_, i) => { const y = lerp(y1 + .02, L * .86, i / 11); return [b.c(y) + b.w(y) * .10, y, 0]; }), (t) => (.0022 + .0004 * T) * (1 - .8 * t), { segs: 30, radial: 6, up: [0, 0, 1], section: (a) => [Math.cos(a * 2 * PI) * .8, Math.sin(a * 2 * PI) * 2.6] }));
+  /* 刀身：腰細腹寬的蓮瓣形。黃階一體；玄階以上由左右兩半合成，下段分開、上段在中脊合而為一 */
+  const A = at(T, 0, .045, .058, .070, .084), kl = .20, Wf = (y) => { const v = clamp(y / L); return W * (.72 + .10 * (1 - v) * (1 - v) + .62 * Math.exp(-(((v - .70) / .19) ** 2))); }, w = (y) => (y > L - kl ? Math.max(2e-6, Wf(y) * (1 - Math.pow(1 - clamp((L - y) / kl), 1.75))) : Wf(y)), c = (y) => A * Math.pow(clamp(y / L), 2.6) - .012 * Math.sin(PI * clamp(y / L)) + (Wf(y) - w(y)) * .86, th0 = .0047 + .00015 * T, th = (y) => th0 * (1 - .32 * clamp(y / L)), cy = L * .215, open = at(T, 0, 0, .023, .030, .038), y1 = cy + .118 + .010 * T, bul = (y) => (T < 2 || y >= y1 || y <= 0 ? 0 : open * Math.pow(Math.sin(PI * y / y1), y > y1 / 2 ? 1.55 : .8));
+  s.half = (y) => { const o = bul(y); return [c(y) - w(y) - o, c(y) + w(y) + o]; };
+  const steel = [0, J('steel', { c: '#bdb8c0', p: .42 }), J('folded', { c: '#b9b2be', p: .66 }), J('folded', { c: '#c4bcca', r: .22, p: .62 }), J('bright', { c: '#d6d0dc', r: .17, p: .48 })][T], metal = [0, J('copper', { c: '#c08a62', p: .14 }), J('oldgold', { c: '#d6a567', r: .29 }), J('gilt', { c: '#e6bd78', r: .25 }), J('gilt', { c: '#f0cf90', r: .20 })][T], dark = [0, J('shakudo', { c: '#5d4854' }), J('silver', { c: '#bcaeb4', r: .32 }), J('silver', { c: '#d8cdd2', r: .26 }), J('silver', { c: '#ece4e8', r: .20 })][T], rose = [0, J('lacquer', { c: '#9c4660', r: .24 }), J('jade', { c: '#d08a9c', p: .7 }), J('jade', { c: '#dc9aac', p: .75 }), J('whitejade', { c: '#ecb8c4', p: .8 })][T], pale = [0, rose, J('whitejade', { c: '#ecd4d2' }), J('whitejade', { c: '#f0dcd8' }), J('whitejade', { c: '#f6ebe4' })][T], zoneY = at(T, 0, .36, .56, .68, .86) * L, rows = at(T, 0, 50, 44, 44, 42);
+  if (T === 1) s.add('blade', K.blade({ y0: -.004, y1: L, w, c, th, tip: kl, tipRows: 20, rows, hone: .0012, ricasso: .02, fin: steel, sec: { back: 'roof', m: [{}, { arc: .03, sub: 2 }, { arc: -.03, sub: 2 }, { arc: -.05, sub: 2 }], at: (q) => [[-1, q.e], [-1 + q.h, q.eh()], [-.30, .74], [.24, 1], [1, .42]] }, zone: (u, y) => .85 * smooth(zoneY, zoneY - .10, y) * smooth(.12, .20, y) }));
+  else for (const m of [-1, 1]) {
+    const mg = (y) => smooth(y1 - .004, y1 + .045, y), hw = (y) => Math.max(1e-6, w(y) / 2), cc = (y) => c(y) + m * (w(y) / 2 + bul(y)), inn = (q) => lerp(.07, 1, mg(q.y)), R = (q) => [lerp(-m * -.02, .12, mg(q.y)), lerp(.95, .80, mg(q.y))]; // 分股處脊在各股正中；合併後脊移到接縫，兩半就是同一把刀
+    const sec = m < 0 ? { m: [{}, { arc: .03, sub: 2 }, { arc: -.02, sub: 2 }, {}], at: (q) => { const [u, h] = R(q), i = inn(q); return [[-1, q.e], [-1 + q.h, q.eh()], [u, h], [.985, Math.max(i, .07) - .004], [1, i]]; } } : { back: 'flat', m: [{}, { arc: -.02, sub: 2 }, { arc: .03, sub: 2 }], at: (q) => { const [u, h] = R(q), i = inn(q); return [[-1, i], [-.985, i - .004], [-u, h], [1, .40]]; } };
+    const g = K.blade({ y0: -.004, y1: L, w: hw, c: cc, th, sec, tip: kl, tipRows: 18, rows, hone: .0012, fin: steel, zone: (u, y) => .85 * smooth(y1 + .03, y1 + .07, y) * smooth(zoneY, zoneY - .12, y) }), P = g.attributes.position.array, U = g.attributes.uv.array, B = g.attributes.aB.array; for (let i = 0; i < P.length / 3; i++) { const y = U[i * 2 + 1]; if (y > y1) { U[i * 2] = clamp((P[i * 3] - c(y)) / w(y), -1, 1); B[i * 2] = w(y); } } s.add('blade', g); // 刻紋以整把刀的中線為準
   }
-  s.add('grip', grip(-gl, -.012, .0122, .80, .12));
-  s.add('metal', [collar(-.026, .0136, .016), collar(-gl - .004, .0134, .014)]);
-  // 蓮苞 → 蓮座
-  const P = at(T, 0, .050, .062, .072, .082);
-  s.add('metal', lathe([[.0001, -.026], [.014, -.022], [.022, -.008], [.021, .006], [.012, .012], [.0001, .012]], 0, .9));
-  s.add('dark', petals(7, .012, P, .0135 + .0010 * T, at(T, 0, .48, .85, 1.02, 1.12), -.004, .2));
-  if (T >= 2) s.add('metal', petals(7, .015, P * .92, .013 + .001 * T, at(T, 0, 0, 1.45, 1.55, 1.68), -.012, .65));
-  if (T >= 3) s.add('dark', petals(10, .018, P * 1.05, .0145, at(T, 0, 0, 0, 2.05, 2.15), -.018, .1));
-  // 劍首蓮蓬與靈珠
-  const py = -gl - .012;
-  s.add('metal', lathe([[.0001, -.026], [.010, -.022], [.019, -.008], [.012, .002], [.0001, .004]], py, .85));
-  s.add('gem', ball([0, py - .032, 0], .0075 + .0008 * T));
-  if (T >= 2) s.add('dark', petals(6, .008, .030 + .004 * T, .009, 2.35, py - .006, .1));
-  s.tassel = [0, py - .042, 0];
-  if (T >= 3) {
-    // 浮空蓮瓣刃
-    const n = T === 3 ? 2 : 3;
-    for (const m of [1, -1]) for (let i = 0; i < n; i++) { const x = m * (.078 + .034 * i), y = .075 + .062 * i + (T - 3) * .015; const an = { p: [x, y, .006], bob: .012, ph: i * 1.5 + m, sway: m * .007 }, rz = -m * (.30 + .26 * i), tf = { r: [0, 0, rz], p: [0, -.02, 0] }; s.add('crystal', X(poly(leafPts(.178 - .022 * i, .031 - .003 * i), .006, .0018), tf), an); s.add('dark', X(poly(leafPts(.082 - .010 * i, .0135 - .001 * i), .0085, .002), tf), an); s.add('metal', X(spike([0, .070 - .008 * i], 0, .085 - .012 * i, .0042, 0, { th: .0046, sec: 'diamond', base: .2 }), tf), an); }
+  if (T > 1) {
+    /* 魂晶：上下各一枚蓮萼托著，萼莖長自兩股分合之處；晶體懸在中間緩緩自轉 */
+    const q = at(T, 0, 0, .0200, .0235, .0280), x = c(cy), stem = (a, b, up) => { const d = up ? -1 : 1; return [K.sweep([[c(a), a, 0], [lerp(c(a), x, .6), lerp(a, b, .6), 0], [x, b - d * .003, 0]], (t) => (up ? .0034 * smooth(-.05, .75, t) : .0046 - .0012 * t), { seg: 10, rad: 8, fin: metal }), move(lotus(5, .0030, .0030, 0, { len: q * 1.05, w: q * .42, tilt: .95, curl: -.75, cup: .5, nu: 4, nv: 6, thick: .0016, fin: metal }), [x, b - d * .004, 0], [up ? PI : 0, 0, 0]), move(K.loft({ prof: [[.0030, -.0050], [.0062, -.0034], [.0062, -.0016], [.0040, .0010], [0, .0030]], seg: 14, bevel: .0003, fin: dark }), [x, b - d * .004, 0], [up ? PI : 0, 0, 0])]; };
+    put(stem(.018, cy - q * 2.02, false)); put(stem(y1 + .030, cy + q * 2.02, true)); const fl = { p: [x, cy, 0], bob: .003, ph: 0, spin: .7 }; s.add('fit', cut(q * .80, q * 1.72, 6), fl);
+    for (const m of [1, -1]) for (const [ya, yb, dd] of [[cy - q * 2.3, cy - q * .7, 1], [cy + q * 2.1, cy + q * .6, -1]]) { const xs = c(ya) + m * (bul(ya) + .0042); put(K.sweep([[xs, ya, 0], [xs - m * .0050, lerp(ya, yb, .35), .0020], [xs - m * .0020, lerp(ya, yb, .75), .0050], [xs - m * .0062, yb, .0044], [xs - m * .0092, yb - dd * .0052, .0030], [xs - m * .0060, yb - dd * .0070, .0030]], (t) => .0019 * (1 - .65 * t), { seg: 16, rad: 6, fin: metal })); } // 股上生出的藤鬚
+    if (T > 2) s.add('fit', K.join([move(K.ring(q * 1.02, .0014, { seg: 34, rad: 6, flat: 1.6, fin: metal }), [0, 0, 0], [PI / 2, 0, 0]), ...[0, 1, 2].map((i) => { const a = i / 3 * TAU; return move(cut(.0026, .0050, 4), [Math.cos(a) * q * 1.02, 0, Math.sin(a) * q * 1.02]); })]), { p: [x, cy, 0], tilt: .26, spin: -1.1, bob: .003, ph: 0 });
+    /* 中脊靈紋：合股之後沿脊嵌一縷金絲 */
+    const on = (z) => (u, y) => [c(y) + u * w(y), y, z * (th(y) * Math.min(1, Math.pow(w(y) / w(L - kl), .85)) * (1 - Math.abs(u) * .4) + .0001), 0, 0, z]; for (const z of [1, -1]) put(K.strip(on(z), Array.from({ length: 30 }, (_, i) => [0, lerp(y1 + .056, L * .90, i / 29)]), { w: .00065, groove: .0005, glow: .7, fin: metal, smoothPath: false }));
   }
-  if (T >= 4) {
-    // 蓮華光背：兩重大瓣與法輪
-    const oy = cy, an = { p: [0, oy, -.040], bob: .004, ph: 0 };
-    const big = [], rib = [], small = [];
-    for (let i = 0; i < 9; i++) { const a = (i - 4) * .56, rz = { r: [0, 0, -a] }, l = .205 - .012 * Math.abs(i - 4); big.push(X(X(poly(leafPts(l, .038), .0036, .0012), { p: [0, .085, 0] }), rz)); rib.push(X(spike([0, .10], 0, l * .72, .0050, 0, { th: .0036, sec: 'diamond', base: .2 }), rz)); }
-    for (let i = 0; i < 10; i++) { const a = (i - 4.5) * .56; small.push(X(X(poly(leafPts(.088, .021), .006, .0016), { p: [0, .074, 0] }), { r: [0, 0, -a] })); }
-    s.add('crystal', join(big), an); s.add('metal', join(rib), an); s.add('dark', join(small), { ...an, p: [0, oy, -.030] });
-    s.add('metal', torus(.082, .0038, 72), { ...an, p: [0, oy, -.030] });
-    s.add('glow', torus(.104, .0016, 80), an);
-    // 環身靈魄
-    for (let i = 0; i < 6; i++) s.add('gem', oct(.0105, [0, 0, 0], [.75, 1.5, .75]), { orbit: [.14 + .02 * (i % 2), i * PI / 3, .55], p: [0, L * (.46 + .075 * i), 0], bob: .012, ph: i });
-    // 刀尖化蓮
-    const top = { p: [b.c(L) + .004, L + .068, 0], bob: .010, ph: 2, rock: .5 };
-    const ring = (n, len, wd, d, off = 0) => join(Array.from({ length: n }, (_, i) => X(poly(leafPts(len, wd), d, .0012), { r: [0, 0, off + i / n * 2 * PI] })));
-    s.add('crystal', ring(8, .082, .023, .004), top); s.add('dark', ring(8, .050, .015, .008, PI / 8), top); for (const z of [1, -1]) s.add('gem', ball([0, 0, z * .006], .0145), top); s.add('metal', torus(.0185, .0032, 32), top);
+  /* 柄：黃階絨皮、玄階絲繩、地天兩階整支粉玉雕成 */
+  const tw = at(T, 0, .0012, .0014, 0, 0), yb = -gl, yt = -.020, bg = (v) => 1 + .075 * Math.sin(PI * v), rx = (v) => (.0131 - tw) * bg(v), rz = (v) => (.0108 - tw) * bg(v), H = K.handle({ y0: yb, y1: yt, rx, rz, n: 2.1 });
+  if (T === 1) { put(K.core(H, { fin: 'darkwood', seg: 16, rows: 5 })); put(K.spiral(H, { w: .0116, t: .0012, pitch: .0092, y0: yb + .002, y1: yt, seg: 16, prof: 5, lap: .24, fin: J('suede', { c: '#8a4c60' }) })); }
+  else if (T === 2) { put(K.core(H, { fin: 'darkwood', seg: 14, rows: 4 })); put(K.spiral(H, { w: .0040, t: .0016, y0: yb + .002, y1: yt, seg: 12, prof: 3, fin: J('silk', { c: '#a5506f', r: .42 }) })); put(K.offgrip(K.crossWrap(K.handle({ y0: yb + .006, y1: yt - .003, rx: (v) => .0131 * bg(v), rz: (v) => .0108 * bg(v), n: 2.1 }), { s: .046, w: .0013, t: .0006, pinch: 1, seg: 26, prof: 2, fin: dark }))); }
+  else { const n = 5, tws = 2.4, S = (u, v) => { const y = lerp(yb, yt, v), a = -u * TAU, k = 1 - .085 * Math.pow(Math.abs(Math.sin((a * n + v * tws * TAU) / 2)), 9); return [Math.cos(a) * rx(v) * 1.03 * k, y, Math.sin(a) * rz(v) * 1.03 * k]; }; put(skin(S, 40, 30, { fin: T === 3 ? rose : J('whitejade', { c: '#f0ccd0' }), closed: true, ao: (u, v) => 1 - .5 * Math.pow(Math.abs(Math.sin((-u * TAU * n + v * tws * TAU) / 2)), 9) })); // 玉柄雕五道螺旋瓣，溝裡嵌金絲
+    for (let i = 0; i < n; i++) put(K.sweep(Array.from({ length: 22 }, (_, j) => { const v = j / 21, a = (i * TAU - v * tws * TAU) / n; return [Math.cos(a) * rx(v) * .978, lerp(yb, yt, v), Math.sin(a) * rz(v) * .978]; }), .0010, { seg: 28, rad: 5, fin: metal })); }
+  put(band(yt - .002, .0090, T > 2 ? .0146 : .0140, metal, { rz: .84, n: 2.1 })); put(band(yb - .006, .0110, T > 2 ? .0147 : .0138, metal, { rz: .84, n: 2.1 }));
+  /* 蓮座：花托包住刀根，花苞逐階盛開 */
+  const P = at(T, 0, .046, .058, .066, .074), pw = at(T, 0, .0135, .0150, .0160, .0174), rx0 = w(.01) + bul(.012), gy = at(T, 0, -.012, -.020, -.0519, -.0627);
+  put(K.loft({ prof: [[.0128, -.0150], [.0165, -.0125], [.0225, -.0050], [.0235, .0010], [.0215, .0060], [.0150, .0085], [0, .0085]], rz: .80, seg: 30, bevel: .0004, flute: [10, .06], fin: metal }));
+  const ring = (n, y, o, off, kx = 1) => put(K.boxed(lotus(n, .0150 * kx, .0100 * kx, y, o, off), gy));
+  if (T === 1) { ring(6, .003, { len: P, w: pw * 1.10, tilt: .52, curl: -.42, cup: .55, fin: rose, rim: metal }, 0); ring(6, .000, { len: P * .74, w: pw * 1.05, tilt: .68, curl: -.12, cup: .5, fin: metal }, TAU / 12, 1.15); }
+  else { ring(8, .005, { len: P * .80, w: pw * .90, tilt: at(T, 0, 0, .62, .66, .70), curl: .35, fin: pale, rim: T > 2 ? metal : null }, 0); ring(8, .002, { len: P, w: pw, tilt: at(T, 0, 0, .98, 1.05, 1.08), curl: .55, fin: rose, rim: T > 2 ? metal : null }, TAU / 16, 1.12); if (T > 2) ring(10, -.0035, { len: P * 1.08, w: pw, tilt: 1.50, curl: .15, fin: T > 3 ? pale : rose, rim: metal }, .1, 1.2); ring(T > 2 ? 8 : 7, -.006, { len: P * .74, w: pw * .82, tilt: at(T, 0, 0, 1.55, 1.78, 1.82), curl: .75, cup: .2, fin: metal }, .3, 1.1); }
+  /* 劍首：倒垂的蓮蓬，底面嵌七粒蓮子 */
+  const py = yb - .006; put(K.loft({ prof: [[0, py - .0255], [.0145, py - .0255], [.0168, py - .0235], [.0165, py - .0205], [.0120, py - .0085], [.0100, py - .0030], [.0112, py + .0008]], rz: .92, seg: 28, bevel: .0005, flute: [9, .07], fin: metal })); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; put(K.rivet([Math.cos(a) * .0094, py - .0254, Math.sin(a) * .0086], [0, -1, 0], .0021, { fin: T > 1 ? pale : dark, seg: 7 })); }
+  if (T > 1) put(move(lotus(7, .0085, .0080, 0, { len: .026 + .003 * T, w: .0088, tilt: .70, curl: .75, nu: 5, nv: 6, fin: rose, rim: T > 2 ? metal : null }), [0, py - .0045, 0], [PI, 0, 0])); put(K.cab([0, py - .0255, 0], [0, -1, 0], .0042 + .0004 * T, { bezel: dark, seg: 14 })); put(move(K.ring(.0032, .0009, { seg: 16, rad: 6, fin: metal }), [0, py - .0322 - .0002 * T, 0])); s.tassel = [0, py - .0350 - .0002 * T, 0]; s.cord = at(T, 0, '#8c4a62', '#b0587a', '#cf7c98', '#e6a4b6');
+  if (T > 2) { // 浮空瓣刃：掐絲琺瑯般的晶瓣
+    const n = 2; for (let i = 0; i < n; i++) { const G = leaf(.158 - .020 * i, .0265 - .003 * i, .0034, metal), m2 = move(K.petal({ len: .060 - .008 * i, w: .0105 - .001 * i, tilt: .12, curl: .3, cup: .3, nu: 5, nv: 6, fin: rose }), [0, .002, .0030]), sep = [m2, K.xf(m2, { r: [0, PI, 0] }), move(cut(.0046, .0080, 5), [0, -.006, 0])]; for (const m of [1, -1]) { const an = { p: [m * (.078 + .034 * i + (T - 3) * .030), .075 + .062 * i - (T - 3) * .045 * (1 + i), .006], bob: .012, ph: i * 1.5 + m, sway: m * .007 }, r = [0, 0, -m * (.30 + .26 * i + (T - 3) * .75)], sh = move(G[0], [0, -.02, 0]); s.add('crystal', K.xf(sh, { r }), an); s.add('fit', K.xf(move(K.join([G[1], ...sep]), [0, -.02, 0]), { r }), an); } }
+  }
+  if (T > 3) {
+    /* 蓮華光背：九片掐絲大瓣，前疊十片粉玉小瓣，根部收進一道聯珠環 */
+    const an = { p: [0, cy, -.040], bob: .004, ph: 0 }, G = leaf(.205, .047, .0030, metal, 22), big = [], wire = []; for (let i = 0; i < 9; i++) { const o = { r: [0, 0, -(i - 4) * .56] }, k = 1 - .06 * Math.abs(i - 4) / 1.5; big.push(K.xf(move(G[0], [0, .080, 0], [0, 0, 0], k), o)); wire.push(K.xf(move(G[1], [0, .080, 0], [0, 0, 0], k), o)); }
+    const pt = K.petal({ len: .118, w: .0330, tilt: .12, curl: .50, cup: .34, nu: 6, nv: 7, fin: rose, rim: metal }), pi = K.petal({ len: .078, w: .0235, tilt: .26, curl: .30, cup: .42, nu: 5, nv: 5, fin: pale, rim: metal }), sm = [...Array.from({ length: 10 }, (_, i) => K.xf(move(pt, [0, .078, .0045]), { r: [0, 0, -(i - 4.5) * .56] })), ...Array.from({ length: 9 }, (_, i) => K.xf(move(pi, [0, .076, .0120]), { r: [0, 0, -(i - 4) * .56] }))], beads = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * TAU; return move(K.paint(cut(.0036, .0036, 5, .7), pale), [Math.sin(a) * .0800, Math.cos(a) * .0800, .0040]); }); s.add('crystal', K.join(big), an); s.add('fit', K.join([...wire, ...sm, ...beads, K.ring(.0800, .0044, { seg: 36, rad: 5, flat: .8, fin: metal })]), an);
+    for (let i = 0; i < 6; i++) s.add('fit', cut(.0072, .0150, 5), { orbit: [.14 + .02 * (i % 2), i * PI / 3, .55], p: [0, L * (.46 + .075 * i), 0], bob: .012, ph: i }); // 環身靈魄
+    /* 刀尖化蓮：一朵真的蓮花在鋒尖上盛開 */
+    const top = { p: [c(L), L + .064, 0], bob: .008, ph: 2, rock: .10 }, face = (g) => K.xf(g, { r: [1.02, 0, -.10] }); s.add('crystal', face(lotus(8, .010, .010, .000, { len: .078, w: .0200, tilt: 1.12, curl: .10, cup: .3, nu: 5, nv: 7, fin: 'gem' }, 0)), top); s.add('fit', face(K.join([lotus(8, .009, .009, .004, { len: .052, w: .0150, tilt: .74, curl: .25, cup: .4, nu: 5, nv: 7, fin: rose, rim: metal }, TAU / 16), lotus(5, .006, .006, .006, { len: .034, w: .0110, tilt: .34, curl: .1, cup: .5, nu: 4, nv: 6, fin: pale }, 0), K.loft({ prof: [[0, -.0085], [.0035, -.0060], [.0110, .0010], [.0125, .0050], [.0090, .0080], [0, .0085]], seg: 16, bevel: .0004, fin: metal }), move(cut(.0070, .0110, 6), [0, .0200, 0])])), top);
   }
   return s;
 }
 
-/* ══ 三、妖刀：鎬造反刀、菱卷柄。角、眼、符、鬼火逐階現形 ══ */
+/* ══ 三、妖刀：鎬造日本刀。橫手、刃文、鈨、切羽、鍔、緣頭、目貫、目釘俱全；角、眼、符、鬼火逐階現形 ══ */
 const YD = [
   IRON,
-  pal(['#d4d2da', '#57526a'], ['#b89258', '#5a3e22'], ['#4a3550', '#1d1224'], ['#43283f', '#190e1c']),
-  pal(['#cfc4dc', '#43305c'], ['#c49a5a', '#5e3a22'], ['#8c2c40', '#36101f'], ['#5c1f34', '#1e0a14']),
-  pal(['#c8b4dc', '#38204e'], ['#d4a45c', '#663a20'], ['#b02c38', '#420e1a'], ['#761c2e', '#e6cfae']),
-  pal(['#e2c8ee', '#40185a'], ['#f0c06c', '#7e4620'], ['#d8323a', '#560c1a'], ['#961c2c', '#f4dcb0']),
+  pal(['#d4d2da', '#57526a'], ['#c9a468', '#5a3e22'], ['#4a3550', '#1d1224'], ['#8c1f26', '#190e1c']),
+  pal(['#cfc4dc', '#43305c'], ['#cda45a', '#5e3a22'], ['#8c2c40', '#36101f'], ['#9c1f28', '#1e0a14']),
+  pal(['#c8b4dc', '#38204e'], ['#e0b05e', '#663a20'], ['#b02c38', '#420e1a'], ['#a81f28', '#e6cfae']),
+  pal(['#e2c8ee', '#40185a'], ['#f0c878', '#7e4620'], ['#d8323a', '#560c1a'], ['#b3202a', '#f4dcb0']),
 ];
-/** 鬼面（正面朝 +Z，原點在面心） */
-function oni(k = 1) {
-  const face = curveP([[0, .022], [.014, .024], [.030, .030], [.036, .010], [.028, -.012], [.018, -.030], [0, -.038]]);
-  const F = poly([...face, ...face.slice(1, -1).reverse().map(([x, y]) => [-x, y])], .016, .005);
-  const horn = [], brow = [], eye = [], fang = [], mouth = [];
-  for (const m of [1, -1]) {
-    horn.push(tube([[m * .018, .022, 0], [m * .034, .040, .002], [m * .046, .066, 0], [m * .040, .094, -.004]], (t) => .0075 * (1 - .9 * t), { segs: 18 }));
-    brow.push(tube([[m * .002, .005, .010], [m * .014, .014, .012], [m * .032, .018, .006]], (t) => .0046 * (1 - .6 * t), { segs: 10 }));
-    eye.push(ball([m * .0135, .0035, .0085], .0058, [1.3, .75, .7]));
-    fang.push(cone([m * .0095, -.0230, .0090], [m * .2, 1, .15], .016, .0034), cone([m * .0060, -.0105, .0095], [0, -1, .1], .009, .0024));
-  }
-  mouth.push(poly([[-.015, -.011], [.015, -.011], [.010, -.024], [-.010, -.024]], .004, .001));
-  const S = (g) => X(join(g), { s: k });
-  return { face: X(F, { s: k }), horn: S(horn), brow: S(brow), eye: S(eye), fang: S(fang), mouth: X(join(mouth), { p: [0, 0, .0082 * k], s: k }), nose: X(ball([0, -.005, .010], .0062, [1, 1.15, .9]), { s: k }) };
+/** 日本刀身（直的，之後再彎）。鎬造、庵棟；平地暗而細、鎬地磨成鏡、帽子另磨，刃文由刃口量起、在鋒尖反折（帽子）。
+ *  刃文的距離放大 2.4 倍再寫進頂點：著色器的雜訊相對變小，匂口才細而連綿，不像撕破的紙。
+ *  傳回 { g 刀身, nie 沸, w, c, yk 橫手, edge(y) } */
+function nihonto(T, L, W, { steel, hamon, wave, nie = 0, hi = null, zone, nicks = [], rows = 74 }) {
+  const kl = W * 2 * at(T, 1.25, 1.30, 1.38, 1.46, 1.58), yk = L - kl, wd = (y) => W * (1 - .24 * smooth(.04, yk, y) + .045 * Math.exp(-Math.max(0, y) / .035)), wy = wd(yk);
+  // 鋒：刀背直走到尖，刃口以一道飽滿的弧（ふくら）收上去；弧在橫手處與刃線相切
+  const w = (y) => (y <= yk ? wd(y) : Math.max(2e-6, wy * (1 - Math.pow(1 - clamp((L - y) / kl), 1.85)))), c = (y) => (y <= yk ? 0 : wy - w(y)), edge = (y) => c(y) - w(y);
+  const th0 = .00395 + T * .0001, th = (y) => th0 * (1 - .30 * clamp(y / yk)), body = 3, sub = hi ? [1, body, 1, 4, 1] : [1, body, 2], tail = hi ? [[.45, .965], [.87, .83], [1, .78]] : [[1, .78]];
+  const sec = { back: 'roof', m: hi ? [{}, { arc: .05, sub: body }, {}, { arc: -1, sub: 4, groove: 1 }, {}] : [{}, { arc: .05, sub: body }, { sub: 2 }], at: (q) => [[-1, q.e], [-1 + q.h, q.eh()], [.34, 1], ...tail] };
+  const g = K.blade({ y0: -.004, y1: L, w, c, th, sec, tip: kl, tipRows: 13, rows, hone: .0011, ricasso: .012, yokote: yk, nicks, fuller: hi ? { w: .003, d: .42, y0: .02, y1: yk - .012 } : null, fin: steel, zone, keep: .80, hamon: 1e-4 });
+  const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, A = g.attributes.aB.array, B = g.attributes.aBake.array, M = g.attributes.aMat.array, C = g.attributes.color.array, E = Array.from({ length: 110 }, (_, i) => { const y = i < 60 ? lerp(-.01, yk, i / 59) : lerp(yk, L, (i - 59) / 50); return [edge(y), y]; });
+  const dist = (x, y) => { let d = 9; const m = 1 + (y < yk ? (y + .01) / (yk + .01) * 59 : 59 + (y - yk) / kl * 50) | 0; for (let i = Math.max(1, m - 12); i < Math.min(E.length, m + (y > yk - .02 ? 50 : 12)); i++) { const a = E[i - 1], b = E[i]; if (Math.min(Math.abs(a[1] - y), Math.abs(b[1] - y)) > .05) continue; const ex = b[0] - a[0], ey = b[1] - a[1], t = clamp(((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1)), q = hyp(x - a[0] - ex * t, y - a[1] - ey * t); if (q < d) d = q; } return d; };
+  const H = (y) => (y < yk ? hamon + wave(y) * smooth(0, .03, y) : hamon * .86), ji = J('steel', { c: '#8f969e', r: .115, p: .04 }), in2 = (x, y) => Math.max(H(y) - dist(x, y), y > yk ? .0030 * smooth(L - .020, L - .009, y) - (wy - x) : -9);
+  facets(g, sub, (i, o, n) => { const back = i >= 2; if (back && T) dye(g, ji, o, n, (k) => P[k * 3 + 1] < yk || i > 2); for (let k = o; k < o + n; k++) { const x = P[k * 3], y = P[k * 3 + 1], up = y > yk; B[k * 4 + 3] = T && (!back || up) ? clamp(.5 + 2.4 * in2(x, y) / (8.2 * A[k * 2]), .012, 1) * smooth(.004, .012, y) : 0; if (up && T) { N[k * 3 + 1] += .10; M[k * 4 + 1] += .07; for (let q = 0; q < 3; q++) C[k * 3 + q] *= 1.12; } if (U[k * 2] > .33 || y < .03) B[k * 4 + 2] = T ? 0 : B[k * 4 + 2]; } }); // 鎬地（棒磨成鏡，比平地暗而亮滑）不刻紋；帽子另一道磨法，在橫手處折一下
+  if (!nie) return { g, w, c, yk, edge, th };
+  // 沸：刃文邊上一粒粒會閃的晶點。法線各朝各的，轉動時此明彼滅；再加幾道金筋順著刃走
+  const r = kit.rng(77 + T), Q = [], surf = (y, d) => { const W0 = w(y), u = clamp(-1 + d / W0, -1, .30), h = clamp(1.1e-3 / W0, 0, .4), z = lerp(.17, 1, clamp((u + 1 - h) / (1.34 - h))) + .2 * Math.max(0, (u + 1) * (.34 - u)) * .55; return [c(y) + u * W0, y, z * th(y) * Math.min(1, Math.pow(W0 / wy, .80))]; };
+  for (let i = 0; i < nie; i++) { const y = lerp(.034, yk - .002, r()), gold = i % 17 === 0, s = r() + r() + r() - 1.5, d = H(y) + (gold ? -.0022 * r() : s * .0019 - .0002), z = i % 2 ? 1 : -1, p = surf(y, Math.max(.0014, d)), a = r() * TAU, k = .1 + .5 * r(), m = [Math.cos(a) * k, Math.sin(a) * k, 1], l = hyp(...m) * z, len = gold ? .0022 + .0035 * r() : .00011 + .00022 * r() * r(); p[2] = z * (p[2] + .00016); Q.push([p, [m[0] / l, m[1] / l, m[2] / l * z * z], [gold ? (.5 - r()) * .16 : Math.sin(a), gold ? 1 : Math.cos(a), 0], len, gold ? .00010 : len * .8]); }
+  for (const q of Q) { q[1][2] = Math.abs(q[1][2]) * Math.sign(q[0][2]); } return { g, w, c, yk, edge, th, nie: bare(flecks(Q, J('plain', { c: '#f4f8fc', r: .16, m: .15 }))) };
 }
-/** 撕裂符紙（頂端在原點，向下垂）：紙面、朱砂字 */
-function ofuda(s, T, h, wd, anim, rz = 0) {
-  const ref = YD[T].metal[0], R = { r: [0, 0, rz] };
-  s.add('metal', tint(X(poly([[-wd, -.012], [wd, -.012], [wd * 1.06, -h * .55], [wd * .9, -h * .86], [wd * .55, -h * .80], [wd * .18, -h], [-wd * .22, -h * .84], [-wd * .62, -h * .95], [-wd * 1.0, -h * .78], [-wd * .94, -h * .4]], .0022, .0006), R), '#eee3c2', ref), anim);
-  const ink = [box(wd * 1.15, .0038, .0034, [0, -.022, 0]), box(.0030, h * .46, .0034, [0, -h * .45, 0]), box(wd * .9, .0032, .0034, [0, -h * .34, 0]), X(box(wd * .95, .0030, .0034, [0, 0, 0]), { r: [0, 0, .5], p: [0, -h * .50, 0] }), X(box(wd * .85, .0030, .0034, [0, 0, 0]), { r: [0, 0, -.55], p: [0, -h * .60, 0] })];
-  s.add('metal', tint(X(join(ink), R), '#b81e22', ref), anim);
-  s.add('metal', tube([[0, .004, 0], [0, -.014, 0]], .0012, { segs: 4, radial: 5 }), anim);
+/** 鈨：一整塊銅包住刀根，鎬線隨刀起稜；上階作二重鈨（下半截外加一層） */
+const habaki = (b, y0, y1, f, two = null) => { const P = [[-1, .30], [.34, 1], [1, .80], [1.045, 0]]; return two ? [sleeve(b, y0, y1, .0008, f, P), sleeve(b, y0, lerp(y0, y1, .60), .0017, two, P)] : sleeve(b, y0, y1, .0011, f, P); };
+/** 柄卷：鮫皮上一粒粒的親粒、菱目、目貫、目釘、緣、頭。直的，之後一起彎 */
+function dressTsuka(put, H, T, yt, yb, { ito, same, metal, fine, menuki }) {
+  const y0 = yb + .0125, y1 = yt - .0122, sp = .0188, w = .0090, t = .00108, turns = Math.max(1, Math.round((y1 - y0 - w * .4) / sp)), s = (y1 - y0 - w * .4) / turns, win = (n, back) => y0 + w * .2 + (n + (back ? 0 : .5)) * s;
+  put(K.core(H, { fin: same, seg: 22, rows: 6 })); put(K.crossWrap(H, { y0, y1, s: sp, w, t, pinch: .60, twist: 1.05, seg: 16, prof: 3, fin: ito }));
+  const r = kit.rng(5), D = [], bead = J('ivory', { c: same.bead || '#e6dfca', r: .30 }); for (let n = 0; n < turns; n++) for (const back of [0, 1]) for (let i = 0; i < (T > 2 ? 1 : 2); i++) { const a = back * PI + (i ? (r() - .5) * .95 : 0), y = win(n, back) + (i ? (r() - .5) * .0062 * (1 - Math.abs(Math.sin(a)) * .8) : 0), p = H.at(a, y); D.push([p, i ? .00075 + r() * .0004 : .0015]); }
+  const dome = (p, q) => { const n = p.slice(3), e = [n[2], 0, -n[0]]; return skin((u, v) => { const a = -u * TAU, k = v * PI / 2, c = Math.cos(k) * q, h = Math.sin(k) * q * .55 - q * .05; return [p[0] + n[0] * h + e[0] * Math.cos(a) * c, p[1] + Math.sin(a) * c, p[2] + n[2] * h + e[2] * Math.cos(a) * c]; }, q > .0014 ? 6 : 4, 2, { fin: bead, closed: true, flip: -1, wear: (u, v) => v * .5, ao: (u, v) => .55 + .45 * v }); }; put(K.join(D.map(([p, q]) => dome(p, q))));
+  if (menuki) { const P = K.outline([[[0, .0180], [.0024, .0135], [.0046, .0100]], [[.0046, .0100], [.0036, .0072], [.0054, .0040]], [[.0054, .0040], [.0040, .0010], [.0052, -.0030]], [[.0052, -.0030], [.0034, -.0070], [.0020, -.0110], [0, -.0170]]], { mirror: true }), F = K.field(P, { cell: .0008, reach: .007 }), mk = K.relief(P, { sdf: F, h: (x, q, d) => .0008 + .0016 * Math.min(1, d / .0030) + .0005 * Math.cos((q - Math.abs(x) * 1.3) * 2000) - .0008 * Math.exp(-((x / .0007) ** 2)), edge: .0005, round: .0012, cell: .0017, both: false, fin: menuki }); for (const back of [0, 1]) { const y = win(back ? Math.round(turns * .30) : Math.round(turns * .66), back) + (back ? s * .5 : -s * .5), p = H.at(back * PI, y, .0010); put(move(mk, [p[0], y, p[2]], [0, back * PI, 0])); } } // 目貫壓在柄卷底下、只露出一半
+  const my = win(Math.round(turns * .84), 0); put(K.peg(H.at(0, my, .0002).slice(0, 3), [0, 0, 1], .0024, { h: .0007, fin: T ? 'bamboo' : J('bamboo', { c: '#8a713f' }) })); put(K.peg(H.at(PI, my, .0002).slice(0, 3), [0, 0, -1], .0021, { h: .0007, fin: 'bamboo' }));
+  const rx = .0143, rz = .76; put(K.loft({ prof: [[rx * .9, yt - .0124], [rx, yt - .0124], [rx * 1.01, yt - .0026], [rx * 1.05, yt - .0018], [rx * 1.05, yt], [rx * .8, yt]], rz, n: 2.35, seg: 20, bevel: .0003, fin: metal })); // 緣：口緣一道覆輪
+  put(K.loft({ prof: [[0, yb - .0050], [rx * .62, yb - .0046], [rx * .90, yb - .0030], [rx * 1.02, yb + .0006], [rx * 1.03, yb + .0098], [rx * 1.05, yb + .0106], [rx * 1.05, yb + .0126], [rx * .86, yb + .0126]], rz, n: 2.5, seg: 20, bevel: .0004, fin: metal })); // 頭
+  if (T) { put(band(yt - .0032, .0034, rx * 1.058, fine, { rz, n: 2.35, seg: 20, mid: 1 })); for (const z of [1, -1]) { put(K.rivet([0, yb + .0040, z * rx * rz * 1.02], [0, 0, z], .0026, { h: .0012, fin: fine, seg: 12 })); put(K.sweep([[-.0062, yb + .0128, z * .0098], [-.0052, yb + .0062, z * .0113], [0, yb + .0040, z * .0124], [.0052, yb + .0062, z * .0113], [.0062, yb + .0128, z * .0098]], (q) => [.0022, .0008], { seg: 12, rad: 6, fin: ito, up: [0, 0, 1] })); } } // 卷緒由鵐目穿過頭金再收回來
 }
-/** 鬼火：淚滴焰體＋焰芯 */
+/** 鍔：真的有厚度、耳、切羽台、櫃孔；輪廓寫在 (刃背, 左右) 平面 */
+const mokko = (r, k, n = 40) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, q = 1 - k * Math.pow(Math.abs(Math.sin(2 * a)), 4); return [Math.cos(a) * r * q, Math.sin(a) * r * .90 * q]; });
+/** 有年輪節的角：由座口長出來，根粗尖細 */
+const horn = (pts, r, f, { seg = 26, rad = 8, rings = 9 } = {}) => K.sweep(pts, (t) => r * Math.pow(1 - t * .985, .82) * (1 + .075 * Math.pow(Math.abs(Math.sin(t * rings * PI)), 5) * (1 - t) * 1.4), { seg, rad, fin: f, wear: .25 });
+/** 左右、前後都對稱的雕件只雕四分之一，再鏡射（省四分之三的時間） */
+const quad = (g, front = false) => { const a = K.join(K.pair(g)); return front ? a : K.join(K.both(a)); };
+/** 鬼首（距離場，左右前後對稱：|x|、|z|）。0,0 是鍔面，刀由頂門穿出 */
+const oniF = (() => { const { smin, smax, ell, cap, ball, rope } = K.SD, lip = [[0, .0212, .0190], [.0090, .0216, .0178], [.0185, .0160, .0110]], low = [[0, .0026, .0186], [.0110, .0040, .0165], [.0190, .0110, .0105]];
+  return (x, y, z) => { x = Math.abs(x); z = Math.abs(z); let d = ell(x, y, z, 0, .034, 0, .0240, .0290, .0160); d = smin(d, ell(x, y, z, 0, .0100, 0, .0205, .0125, .0165), .007); d = smin(d, ball(x, y, z, .0178, .0262, .0100, .0072), .004); if (d > .018 || d < -.009) return d; // 離皮面還遠，細節不必算
+    d = smin(d, cap(x, y, z, [.0010, .0318, .0205], [.0250, .0520, .0098], .0052, .0042), .0022); d = smin(d, cap(x, y, z, [.0008, .0425, .0170], [.0160, .0565, .0085], .0034, .0024), .0018); d = smin(d, cap(x, y, z, [0, .0490, .0145], [0, .0600, .0080], .0026, .0018), .0018); // 怒眉往上挑、額上疊兩道皺
+    d = smax(d, -ell(x, y, z, .0112, .0300, .0205, .0066, .0050, .0060), .002); d = smin(d, cap(x, y, z, [0, .0350, .0195], [0, .0262, .0232], .0026, .0048), .002); d = smin(d, ball(x, y, z, .0060, .0250, .0196, .0038), .0014); d = smax(d, -ball(x, y, z, .0042, .0224, .0236, .0015), .001);
+    d = smax(d, -cap(x, y, z, [.0088, .0268, .0212], [.0190, .0165, .0150], .0013, .0010), .0014); d = smax(d, -ell(x, y, z, 0, .0118 + x * x * 16, .0215, .0162, .0074, .0115), .0014); d = Math.min(d, rope(x, y, z, lip, (t) => .0026 - .0008 * t)); d = Math.min(d, rope(x, y, z, low, (t) => .0028 - .0010 * t)); return d; }; })();
+const oni = (cell, f, plain = false) => { const g = quad(K.carve(oniF, { b: [[-cell * 1.6, -.0060, -cell * 1.6], [.0300, .0680, .0290]], cell, fin: f, tag: plain ? null : (x, y, z) => (Math.abs(x) < .0150 && z < .0178 && z > .006 && Math.abs(y - .0118 - x * x * 16) < .0062 ? J('lacquer', { c: '#3c080a', r: .3 }) : null) }), plain), tooth = (P, q) => K.sweep(P, (t) => q * Math.pow(1 - t * .97, .75), { seg: 4, rad: 5, fin: plain ? f : 'ivory', wear: .3 }), lock = (P, q) => K.sweep(P, (t) => q * Math.pow(1 - t * .97, .7), { seg: 6, rad: 6, fin: f });
+  const side = K.join([tooth([[.0106, .0035, .0135], [.0126, .0095, .0200], [.0142, .0225, .0212]], .0030), tooth([[.0070, .0215, .0176], [.0070, .0150, .0205], [.0064, .0080, .0204]], .0024), ...[.0016, .0045].map((x) => tooth([[x, .0212, .0188], [x, .0185, .0200], [x, .0158, .0199]], .0016)), ...[.0022, .0062].map((x) => tooth([[x, .0030, .0182], [x, .0055, .0194], [x, .0078, .0192]], .0014)),
+    lock([[.020, .030, .004], [.029, .030, .005], [.034, .037, .002], [.032, .044, -.001]], .0050), lock([[.019, .021, .006], [.030, .019, .007], [.037, .025, .003], [.036, .032, .000]], .0054), lock([[.018, .012, .007], [.029, .008, .008], [.037, .012, .004], [.038, .019, .001]], .0050), lock([[.014, .005, .008], [.024, .001, .009], [.032, .002, .005], [.035, .007, .002]], .0042)]), rim = K.both(K.join(K.pair(side))); if (plain) return K.join([g, rim[0]]); // 眼珠另外嵌進眼窩：上緣被怒眉壓住，虹膜是靈晶、瞳孔一道豎縫
+  const e = []; for (const m of [1, -1]) e.push(ball3(m * .0112, .0302, .0128, .0058, .0050, .0052, J('gilt', { r: .2 }), 12), ball3(m * .0114, .0300, .0165, .0030, .0032, .0022, 'gem', 10), K.sweep([[m * .0113, .0276, .0180], [m * .0113, .0300, .0189], [m * .0113, .0324, .0180]], (t) => [.0007 * Math.sin(PI * lerp(.1, .9, t)), .0003], { seg: 4, rad: 4, fin: 'blacklacquer', up: [0, 0, 1] })); return K.join([g, ...rim, ...K.both(K.join(e))]); };
+/** 橢球：眼珠 */
+const ball3 = (x, y, z, a, b, c, f, n = 14) => skin((u, v) => { const p = u * TAU, q = (v - .5) * PI, k = Math.cos(q); return [x + Math.cos(p) * k * a, y + Math.sin(q) * b, z + Math.sin(p) * k * c]; }, n, n >> 1, { fin: f, closed: true, flip: -1 });
+/** 刀背開眼：眼瞼是從鋼裡撐開的一道杏形隆起，眼白、虹膜、豎瞳都是實體。長軸順著刀身 */
+const eyeGeo = (cell, f) => { const { smax } = K.SD, ves = (x, y, a, b) => { const q = (a * a - b * b) / (2 * b); return hyp(Math.abs(x) + q, y) - (q + b); }, lid = (x, y, z) => { z = Math.abs(z); let d = smax(ves(x, y, .0235, .0088), hyp(z, x * .55) - .0082, .005); return smax(d, -Math.max(ves(x, y, .0150, .0050), .0030 - z), .0016); };
+  const out = [quad(K.carve(lid, { b: [[-cell * 1.6, -.0265, -cell * 1.6], [.0112, .0265, .0105]], cell, fin: f })), ball3(0, 0, 0, .0064, .0158, .0070, J('ivory', { c: '#e6d3b6', r: .10 }), 10)]; for (const z of [1, -1]) out.push(ball3(0, 0, z * .0052, .0043, .0044, .0026, 'gem', 9), K.sweep([[0, -.0040, z * .0070], [0, 0, z * .0081], [0, .0040, z * .0070]], (t) => [.0011 * Math.sin(PI * lerp(.08, .92, t)), .0003], { seg: 4, rad: 4, fin: J('blacklacquer', { r: .06 }), up: [0, 0, 1] })); return K.join(out); };
+/** 符：楮紙一張，邊緣撕裂焦黃，朱砂字；上端以麻線繫著。原點在繫線處，往下垂 */
+const ofuda = (h, w, rz = 0, k = 0, lite = false) => {
+  const r = kit.rng(31 + k), NU = lite ? 4 : 6, NV = lite ? 5 : 9, torn = Array.from({ length: NU + 1 }, (_, i) => .90 + .10 * r() - (i === 2 || i === 5 ? .09 : 0)), side = Array.from({ length: 20 }, () => (r() - .5) * .06), cu = (x, y) => .0024 * Math.sin(-y / h * 4.2 + k) + .0018 * (x / w) ** 2, sheet = (z) => skin((u, v) => { const i = Math.min(NU - 1, u * NU | 0), e = lerp(torn[i], torn[i + 1], u * NU - i), n = Math.round(v * NV), x = (u * 2 - 1) * w * (1 + (u < .001 || u > .999 ? side[n + (u > .5 ? 10 : 0)] : 0)), y = lerp(-.010, -h * e, v); return [x, y, cu(x, y) + z * .00035]; }, NU, NV, { fin: J('linen', { c: '#e4d6b2', r: .85 }), flip: -z, ao: (u, v) => 1 - .5 * smooth(.86, 1, v) - .3 * smooth(.92, 1, Math.abs(u * 2 - 1)) });
+  const S = (P, a) => K.strip((x, y) => [x, y, cu(x, y) + .00045, 0, 0, 1], P.map(([x, y]) => [x * w, -h * y]), { seg: (P.length > 3 ? 12 : 6) >> (lite ? 1 : 0), w: a * w, groove: 0, fin: J('lacquer', { c: '#a3161a', r: .55 }), lift: .00012 }), T0 = [[[[-.5, .165], [-.40, .19]], .09], [[[0, .150], [.02, .18]], .09], [[[.5, .165], [.42, .19]], .09], [[[-.66, .235], [0, .225], [.68, .24]], .075], [[[0, .235], [-.02, .36], [.01, .47]], .085], [[[-.50, .30], [0, .29], [.52, .305]], .06], [[[-.04, .33], [-.30, .40], [-.66, .45]], .075], [[[.04, .33], [.32, .41], [.68, .455]], .085], [[[-.56, .52], [.52, .505], [.50, .60], [-.50, .615], [-.52, .69], [.50, .68], [.40, .79], [-.10, .82]], .065], [[[0, .47], [.02, .66], [0, .87]], .055]], front = K.join((lite ? T0.slice(3) : T0).map((q) => S(...q))), back = K.xf(front, { p: [0, 0, 0] }); { const p = back.attributes.position.array, n = back.attributes.normal.array, I = back.index.array; for (let i = 0; i < p.length; i += 3) { p[i + 2] -= .0015; n[i + 2] *= -1; } for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; } // 墨透到背面
+  return move(K.join([sheet(1), sheet(-1), front, back, K.sweep([[0, .003, .0010], [.0010, -.004, .0012], [0, -.0125, .0016]], .0007, { seg: 5, rad: 4, fin: 'twine' }), move(K.ring(.0021, .0005, { seg: 10, rad: 4, fin: 'twine' }), [0, -.0130, cu(0, -.013) + .0004])]), [0, 0, 0], [0, 0, rz]);
+};
+/** 鬼火：外焰與焰芯兩層薄晶，尾端捲開 */
 function wisp(s, p, r, ph, lean = 0) {
-  const an = { p, bob: .016, ph, sway: .012 }, R = { r: [0, 0, lean] };
-  s.add('crystal', X(tube([[0, -r, 0], [0, 0, 0], [r * .35, r * 1.3, 0], [-r * .15, r * 2.2, 0], [r * .30, r * 3.2, 0]], (t) => r * (t < .25 ? Math.sin(t / .25 * PI / 2) * .96 + .04 : Math.pow(1 - (t - .25) / .75, 1.2) + .02), { segs: 22, radial: 10, up: [0, 0, 1] }), R), an);
-  s.add('glow', ball([0, -r * .1, 0], r * .46, [1, 1.2, 1]), an);
-  s.add('crystal', X(spike([r * .5, r * .2], .45, r * 2.0, r * .30, r * .5, { th: r * .18 }), R), an);
+  const an = { p, bob: .016, ph, sway: .012 }, R = [0, 0, lean], fl = (k, b) => K.sweep([[0, -r * k, 0], [0, 0, 0], [r * .42 * b, r * 1.3 * k, 0], [-r * .22 * b, r * 2.3 * k, 0], [r * .42 * b, r * 3.4 * k, 0]], (t) => { const q = r * k * (t < .25 ? Math.sin(t / .25 * PI / 2) * .96 + .02 : Math.pow(1 - (t - .25) / .75, 1.25) + .01); return [q, q * .8]; }, { seg: 12, rad: 6, fin: 'gem', up: [0, 0, 1] });
+  s.add('crystal', move(K.join([fl(1, 1), fl(.55, -.7), move(fl(.45, 1.3), [r * .50, r * .35, 0], [0, 0, -.40])]), [0, 0, 0], R), an);
 }
+const ghost2 = (s, g, an) => s.add('fit', g, an);
 function yaodao(T) {
-  const s = start(YD, T), L = at(T, .78, .84, .90, .97, 1.05), W = at(T, .0168, .0180, .0196, .0214, .0236), A = at(T, .058, .066, .076, .088, .102), gl = at(T, .255, .265, .275, .285, .30);
-  const cu = (y) => A * Math.pow(Math.abs(y) / L, 1.75), b = saber(L, (y) => W * (1.04 - .12 * clamp(y / L)), cu, .075 + .008 * T, .55, .80);
-  s.len = L; s.half = b.half;
-  s.add('blade', blade({ y0: 0, y1: L, w: b.w, c: b.c, th: .0056, sec: 'sabre', n: 90 }));
-  // 柄：順著反勢微彎
-  const gx = (y) => cu(y) * .9, hilt = Array.from({ length: 10 }, (_, i) => { const y = lerp(-.008, -gl, i / 9); return [gx(y), y, 0]; });
-  s.add('grip', tube(hilt, (t) => { const q = .0132 * (1 - .07 * Math.sin(PI * t)); return [q, q * .74]; }, { segs: 40, radial: 16, up: [0, 0, 1] }));
-  // 菱形鮫皮目與目貫
-  const ref = YD[T].metal[0], nd = Math.floor((gl - .05) / .030);
-  for (let i = 0; i < nd; i++) { const y = -.042 - i * .030; for (const z of [1, -1]) s.add('metal', tint(oct(.0062, [gx(y), y, z * .0094], [.85, 1.55, .34]), T < 3 ? '#cfc6ac' : '#f0d9a0', ref)); }
-  s.add('metal', lathe([[.0001, -.020], [.010, -.019], [.0145, -.012], [.0145, .006], [.012, .007]], -gl, .76).translate(gx(gl), 0, 0));
-  // 鎺
-  if (T) s.add('metal', blade({ y0: .004, y1: .046, w: (y) => b.w(y) + .0022, c: b.c, th: .0074, sec: 'flat', n: 6, cut1: (u) => .008 * u }));
-  // 鍔
-  const tr = at(T, .032, .040, .045, .050, .056);
-  if (T === 0) { s.add('dark', lathe([[.0001, -.0045], [tr - .003, -.0045], [tr, 0], [tr - .003, .0045], [.0001, .0045]], 0, .80)); return s; }
-  const mokko = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * 2 * PI, r = tr * (1 - .10 * Math.pow(Math.abs(Math.sin(2 * a)), 3)); return [Math.cos(a) * r, Math.sin(a) * r * .82]; });
-  s.add('dark', X(poly(mokko, .010, .0026), { r: [PI / 2, 0, 0] }));
-  s.add('metal', X(kit.tube(mokko.map(([x, z]) => [x, 0, z]), .0030, { closed: true, segs: 72, radial: 8 }), {}));
-  s.add('metal', collar(-.020, .0142, .014, .76));
-  s.tassel = [gx(gl), -gl - .022, 0];
-  // 朱色下緒：自鍔背側垂下的長緒與結
-  s.add('dark', ball([tr * .80, -.014, .006], .0095, [1, .85, .9]));
-  for (const [i, l] of [[0, .185], [1, .135]].map(([i, l]) => [i, l + .016 * T])) s.add('dark', ribbon([[0, 0, 0], [.022 + .012 * i, -l * .25, .006], [.016 + .018 * i, -l * .55, -.004], [.040 + .016 * i, -l * .80, .004], [.034 + .022 * i, -l, 0]], .0085 - .001 * i), { p: [tr * .80, -.016, .006 - .010 * i], tail: 1, ph: i * 1.6 });
-  if (T === 1) {
-    for (const z of [1, -1]) s.add('gem', ball([0, -.001, z * tr * .80], .0058, [1.3, .9, .7]));
-    for (const m of [1, -1]) s.add('metal', tube([[m * tr * .8, .002, 0], [m * (tr + .016), .010, 0], [m * (tr + .019), .030, 0], [m * (tr + .009), .042, 0]], (t) => .0072 * (1 - .9 * t), { segs: 18 }));
-    return s;
-  }
-  // 鬼角鍔
-  const hk = at(T, 0, 0, 1, 1.30, 1.75);
-  for (const m of [1, -1]) {
-    s.add('metal', tube([[m * tr * .8, .002, 0], [m * (tr + .022 * hk), .012 * hk, 0], [m * (tr + .030 * hk), .044 * hk, 0], [m * (tr + .016 * hk), .082 * hk, 0]], (t) => .0090 * (.8 + .2 * hk) * (1 - .93 * t), { segs: 24 }));
-    s.add('dark', tube([[m * tr * .7, -.003, 0], [m * (tr + .018 * hk), -.016 * hk, 0], [m * (tr + .034 * hk), -.012 * hk, 0], [m * (tr + .042 * hk), .006 * hk, 0]], (t) => .0058 * (1 - .9 * t), { segs: 16 }));
-  }
-  // 妖眼（沿刀背）：眼瞼、眼珠、豎瞳
-  const eyeAt = (y, k, anim) => {
-    const x = b.spine(y) - .0035, a = b.slope(y), tf = (g) => X(g, { r: [0, 0, -a], p: [x, y, 0] });
-    const lid = curveP([[-.0165, 0], [-.006, .0095], [.006, .0100], [.0175, .002]]), low = curveP([[.0175, .002], [.006, -.0092], [-.006, -.0088], [-.0165, 0]]);
-    s.add('dark', tf(X(poly([...lid, ...low.slice(1, -1)], .0130, .0030), { s: [k, k, 1] })), anim);
-    for (const z of [1, -1]) { s.add('gem', tf(ball([.001 * k, 0, z * .0062], .0064 * k, [1.25, .95, .55])), anim); s.add('metal', tf(tint(ball([.001 * k, 0, z * .0098], .0030 * k, [.34, 1.7, .5]), '#1a0508', ref)), anim); }
-    s.add('metal', tf(tube([[-.017 * k, 0, 0], [-.005 * k, .0112 * k, 0], [.008 * k, .0112 * k, 0], [.024 * k, .006 * k, 0]], (t) => .0020 * k * (1 - .7 * t), { segs: 14, radial: 6 })), anim);
-  };
-  const ne = at(T, 0, 0, 1, 3, 5);
-  for (let i = 0; i < ne; i++) eyeAt(T === 2 ? .100 : lerp(.135, L * .72, i / Math.max(1, ne - 1)), at(T, 0, 0, 1.35, 1.32, 1.46) * (1 - .075 * i));
-  // 符紙
-  const hang = (x, y, z, h, wd, ph, rz) => ofuda(s, T, h, wd, { p: [x, y, z], tail: 1, ph }, rz);
-  hang(-tr - .004, -.010, .004, .105 + .012 * T, .0125 + .0008 * T, 0, -.20);
-  if (T >= 3) hang(tr + .024 * hk, -.004, -.012, .090 + .012 * T, .0125, 1.8, .24);
-  // 鬼面鍔
-  if (T >= 3) {
-    const o = oni(at(T, 0, 0, 0, 1.0, 1.22));
-    for (const [mat, g, col] of [['metal', o.face], ['dark', o.horn], ['metal', o.brow], ['gem', o.eye], ['metal', o.fang, '#f2ead2'], ['metal', o.mouth, '#240608'], ['metal', o.nose]]) for (const q of both(X(g, { p: [0, -.006, tr * .82 - .002] }))) s.add(mat, col ? tint(q, col, ref) : q);
-    // 妖紋刃文
-    for (const z of [1, -1]) s.add('glow', tube(Array.from({ length: 34 }, (_, i) => { const y = lerp(.052, L - .07, i / 33); return [b.c(y) - b.w(y) * (.46 + .20 * Math.sin(i * 1.55) * (i % 3 ? 1 : .3)), y, z * .0042]; }), .0011 + .0002 * (T - 3), { segs: 120, radial: 5 }));
-    wisp(s, [-.115, L * .26, .02], .0165, 0, .18); wisp(s, [b.spine(L * .5) + .085, L * .50, -.02], .0145, 2.1, -.18); wisp(s, [b.edge(L * .74) - .075, L * .72, 0], .012, 4.0, .12);
-  }
-  if (T >= 4) {
-    // 背後鬼影
-    const oy = L * .34, o = oni(3.3), an = { p: [0, oy, -.085], bob: .012, ph: 1.3 };
-    s.add('dark', [o.face, o.nose, o.horn], an); s.add('metal', o.brow, an);
-    s.add('metal', [tint(X(o.mouth, {}), '#240608', ref), ...[1, -1].map((m) => tint(X(ball([0, 0, 0], .017, [1.7, .85, .35]), { r: [0, 0, m * .38], p: [m * .046, .012, .027] }), '#2a060c', ref))], an);
-    for (const m of [1, -1]) s.add('gem', X(ball([0, 0, 0], .014, [1.6, .7, .6]), { r: [0, 0, m * .38], p: [m * .046, .012, .032] }), an);
-    s.add('metal', [1, -1].flatMap((m) => [cone([m * .031, -.076, .032], [m * .2, 1, .1], .052, .0090), cone([m * .019, -.035, .034], [0, -1, .1], .028, .0062)]).map((g) => tint(g, '#f2ead2', ref)), an);
-    // 斷裂注連繩環與垂符
-    const R = .215, rope = (ph) => tube(Array.from({ length: 80 }, (_, i) => { const t = i / 79, a = lerp(.42, 2 * PI - .42, t), q = .0062 * Math.sin(PI * clamp(t * .9 + .05)), tw = a * 17 + ph, r = R + Math.cos(tw) * q; return [Math.sin(a) * r, Math.cos(a) * r, Math.sin(tw) * q]; }), (t) => .0064 * (.35 + .65 * Math.sin(PI * clamp(t * .9 + .05))), { segs: 180, radial: 6 });
-    const ring = { p: [0, oy, -.050], bob: .006, ph: 0 };
-    s.add('metal', tint(join([rope(0), rope(PI)]), '#d9c48c', ref), ring);
-    for (const [i, a] of [1.05, 1.95, -1.05, -1.95].entries()) ofuda(s, T, .105, .0125, { p: [Math.sin(a) * R, oy + Math.cos(a) * R - .004, -.040], tail: 1, ph: i * 1.4 });
-    for (const [i, a] of [.62, 1.5, 2.4, -.62, -1.5, -2.4].entries()) s.add('dark', spike([Math.sin(a) * (R + .006), Math.cos(a) * (R + .006)], a, .058 - .006 * (i % 3), .0095, .012 * Math.sign(a), { th: .0035, sec: 'diamond', base: .5 }), ring);
-    wisp(s, [.135, .02, .02], .0175, 3.1, -.2); wisp(s, [-.14, -.10, 0], .0135, 5.2, .2); wisp(s, [b.c(L) + .035, L + .075, 0], .016, 1.0, -.3);
-  }
-  return s;
+  const s = start(YD, T), L = at(T, .78, .84, .90, .97, 1.05), W = at(T, .0155, .0163, .0173, .0184, .0197), A = at(T, .058, .066, .076, .088, .102), gl = at(T, .255, .265, .275, .285, .30), cu = (y) => A * (y < 0 ? .9 : 1) * Math.pow(Math.abs(y) / L, 1.75), B = arc(cu), put = (g, a) => { for (const q of [g].flat(9)) s.add('fit', a ? q : B(q), a); };
+  const metal = [J('iron', { c: '#6f6a63', p: .55, r: .5 }), J('shakudo'), J('shakudo', { c: '#443a49' }), J('shakudo', { c: '#3a3240', r: .26 }), J('shakudo', { c: '#352c3a', r: .22 })][T], fine = [metal, J('brass', { c: '#c9a05a' }), J('oldgold'), J('gilt', { r: .26 }), J('gilt', { c: '#f0cd80', r: .20 })][T], hornF = J('horn', { c: at(T, 0, '#6a5136', '#8d6f4a', '#c9ab78', '#ead6a8'), r: .30 });
+  /* 刀身 */
+  const steel = [J('dull', { c: '#8d8e90', r: .42, p: .55 }), J('steel', { c: '#a9afb6', r: .27, p: .42 }), J('folded', { c: '#a4a6b2', r: .28, p: .58 }), J('folded', { c: '#a3a1b1', r: .27, p: .62 }), J('folded', { c: '#aca9ba', r: .25, p: .66 })][T], q = (y, f, p) => Math.sin(y * f + p), wave = [() => 0, (y) => .0008 * q(y, 60, 0) + .0005 * q(y, 137, 1), (y) => .0022 * Math.pow(Math.abs(q(y, 80, .4 + 1.5 * q(y, 21, 0))), .75) - .0012 + .0006 * q(y, 41, 2), (y) => .0030 * Math.pow(Math.abs(q(y, 70, .2 + 1.4 * q(y, 19, 1))), .7) - .0016 + .0012 * q(y, 133, 1), (y) => .0042 * Math.pow(.5 + .5 * q(y, 118, 1.6 * q(y, 23, 0)), 1.6) - .0018 + .0011 * q(y, 47, 1)][T];
+  const zoneY = at(T, 0, .30, .44, .60, .80) * L, b = nihonto(T, L + W * Math.sin(Math.atan(1.75 * A / L)) * .75, W, { steel, hamon: at(T, .0050, .0062, .0066, .0070, .0072), wave, nie: at(T, 0, 380, 460, 520, 560), hi: T > 2, rows: at(T, 50, 80, 84, 66, 45), nicks: T ? [] : [[.31, -1, .0011, .0024], [.462, -1, .0006, .0015], [.585, -1, .0014, .0030], [.60, -1, .0006, .0012]], zone: (u, y) => (T ? .85 * smooth(-.62, -.40, u) * smooth(zoneY, zoneY - .10, y) : .02) });
+  s.len = L; s.half = (y) => [cu(y) + b.edge(y), cu(y) + b.c(y) + b.w(y)]; s.add('blade', B(b.g)); if (b.nie) s.add('blade', B(b.nie));
+  if (T > 2) { const k = (z) => K.strip((x, y) => { const t = b.th(y); return [b.w(y) * .66, y, z * t * .53, 0, 0, z]; }, Array.from({ length: 26 }, (_, i) => [0, lerp(.052, b.yk - .022, i / 25)]), { w: .0021, groove: 0, fin: J('lacquer', { c: '#8e1416', r: .22 }), smoothPath: false, lift: .0001 }); s.add('fit', B(bare(K.join([k(1), k(-1)])))); } // 朱塗之樋：血槽底上朱漆
+  /* 鈨、切羽、鍔 */
+  const tr = at(T, .0365, .0390, .0400, .0415, .0440), td = .0052, y0 = td / 2, sp = .0014, hY = at(T, .026, .029, .031, .032, .034); put(habaki(b, y0 + sp * .9, hY, T ? J('gilt', { c: at(T, 0, '#d3a168', '#e2b872', '#ecc56f', '#f0cd80'), r: .27 }) : J('iron', { c: '#7a746b', p: .5 }), T > 1 ? J('copper', { c: '#c98f5c', r: .30 }) : null));
+  const hole = (z) => oval(.0066, .0036, 2, 16).map(([x, y]) => [x, y + z * tr * .60]), pin = (z) => oval(.0021, .0021, 2, 13).map(([x, y]) => [x + tr * .72, y + z * .0062]);
+  put(K.boxed(flat(T ? mokko(tr, at(T, 0, .10, .12, .13, .14)) : oval(tr, tr * .95, 2, 40), 0, { d: td, bevel: T ? .0011 : .0009, round: .0004, holes: T ? [...(T < 3 ? [hole(1), hole(-1)] : []), pin(1), pin(-1)] : [], steps: T && T < 3 ? [[.0016, 0], [.0004, -.0009]] : [], fin: T ? J('black', { c: '#45403f', p: at(T, 0, .28, .20, .12, .06) }) : J('rusty', { p: .55 }) }), at(T, -.012, -.021, -.019, -.041, -.050)));
+  for (const z of [1, -1]) put(flat(oval(W + .0035, .0118, 2.2, 22), z * (y0 + sp / 2 - (T ? .0004 : 0)), { d: sp, bevel: .0004, fin: T ? J('copper', { c: T > 1 ? '#d9a860' : '#c08a58' }) : metal }));
+  if (T > 1) put(K.offgrip(K.sweep(mokko(tr + .0002, at(T, 0, 0, .12, .13, .14), 40).map(([x, z]) => [x, 0, z]), () => [.0008, .0013], { seg: 48, rad: 5, closed: true, fin: fine, up: [0, 1, 0], wear: .3 }))); // 覆輪
+  if (T === 2) for (const z of [1, -1]) { const on = (x, y) => [x, y, y0 - .0009, 0, 0, 1], G = [1, -1].flatMap((m) => [K.volute(m * tr * .70, tr * .30 * z, .0072, .0014, m > 0 ? 2.4 : .7, m * z * 1.1, 16), K.volute(m * tr * .55, tr * .56 * z, .0052, .0012, m > 0 ? -.6 : 3.7, -m * z * 1, 14)]).map((P) => K.strip(on, P, { w: .0005, groove: .0003, fin: fine, smoothPath: false })); const g = move(K.join(G), [0, 0, 0], [-PI / 2, 0, 0]); put(g); put(K.xf(K.join(G), { r: [PI / 2, 0, 0] })); break; } // 布目象嵌的唐草，鍔的兩面都有
+  /* 柄 */
+  const yt = -(y0 + sp - .0003), yb = -gl - .0145, H = K.handle({ y0: yb, y1: yt, rx: (v) => (.0132 - .0016) * (1 - .07 * Math.sin(PI * v)), rz: (v) => (.0099 - .0016) * (1 - .07 * Math.sin(PI * v)), n: 2.35 });
+  if (!T) { put(K.core(H, { fin: J('wood', { c: '#4e3626' }), seg: 20, rows: 8 })); put(K.crossWrap(H, { y0: yb + .012, y1: yt - .0122, s: .0215, w: .0118, t: .0011, pinch: .8, twist: .5, seg: 20, prof: 3, fin: J('ito', { c: '#6a5640', r: .85 }) })); const rx = .0141; for (const [y, h] of [[yt - .0122, .0122], [yb - .001, .0135]]) put(K.loft({ prof: [[y < -.1 ? 0 : rx * .8, y], [rx * .97, y + (y < -.1 ? .0006 : 0)], [rx, y + h * .5], [rx * .98, y + h], [rx * .8, y + h]], rz: .77, n: 2.4, seg: 24, bevel: .0008, fin: metal })); for (const z of [1, -1]) put(K.peg(H.at(z > 0 ? 0 : PI, yt - .034, .0012).slice(0, 3), [0, 0, z], .0024, { h: .0007, fin: J('bamboo', { c: '#8a713f' }) })); return s; }
+  const same = J(T === 3 ? 'blacklacquer' : 'rayskin', { c: at(T, 0, '#d8d1bd', '#cfc3ae', '#2a1a1c', '#e8dcc0'), r: .36 }); same.bead = T === 3 ? '#3a2628' : null; dressTsuka(put, H, T, yt, yb, { ito: J('ito', { c: at(T, 0, '#241a2c', '#5a1420', '#7d1a22', '#a01e26'), r: .5 }), same, metal, fine, menuki: fine });
+  s.tassel = [...B.at(0, yb - .0065).slice(0, 2), 0]; s.cord = at(T, 0, '#7c1a22', '#8c1a22', '#9a1c22', '#b0202a'); put(K.ring(.0030, .0008, { seg: 16, rad: 6, fin: fine }).translate(0, yb - .0068, 0));
+  /* 腕貫緒：朱緒穿過鍔上兩個小孔打結垂下 */
+  const red = J('silk', { c: at(T, 0, '#a5202a', '#ab1f28', '#b3222a', '#c2262e'), p: .5, r: .45 }), hx = tr * .72; put(K.offgrip(K.sweep([[hx, .0050, -.0062], [hx, .0058, 0], [hx, .0050, .0062], [hx, -.003, .0064], [hx + .002, -.012, .0030], [hx + .002, -.012, -.0030], [hx, -.003, -.0064]], .0015, { seg: 22, rad: 5, closed: true, fin: red })));
+  const kn = [hx + .002, -.0135, 0]; put(K.offgrip(K.join([0, 1, 2].map((i) => move(K.ring(.0034, .0018, { seg: 14, rad: 5, fin: red }), kn, [i * 1.05 + .3, i * 1.2, .5]))))); // 三環相套的結
+  const floss = K.sweep([[.0012, -.002, 0], [.0030, -.012, 0], [.0034, -.026, 0]], (t) => .0014 * (1 - .5 * t), { seg: 4, rad: 4, fin: J('floss', { c: '#b0202a' }) }); for (const [i, l] of [[0, .150 + .014 * T], [1, .108 + .012 * T]]) { const e = [.012 + .012 * i, -l, 0]; s.add('fit', K.join([K.sweep([[0, 0, 0], [.010 + .008 * i, -l * .25, .004], [.004 + .010 * i, -l * .60, -.003], e], .00155, { seg: 18, rad: 5, fin: red }), move(K.loft({ prof: [[.0021, -.0035], [.0027, -.0030], [.0027, .0030], [.0021, .0035]], seg: 10, bevel: .0003, fin: fine }), e), ...Array.from({ length: 5 }, (_, k) => move(floss, [e[0], -l, 0], [0, k / 5 * TAU, 0], 1 + .06 * (k % 3)))]), { p: kn, tail: 1, ph: i * 1.6 }); }
+  /* 角：鍔的兩側有鎏金座，角由座中長出 */
+  const seat = (m, r, tilt) => put(move(K.loft({ prof: [[r * 1.25, -.0016], [r * 1.38, 0], [r * 1.30, .0030], [r * .90, .0044]], seg: 16, bevel: .0003, fin: fine }), [m * (tr - .0030), y0 - .001, 0], [0, 0, -m * tilt]));
+  if (T === 1) { for (const m of [1, -1]) { seat(m, .0050, .25); put(K.boxed(horn([[m * (tr - .003), y0, 0], [m * (tr + .003), .013, 0], [m * (tr + .003), .024, 0], [m * (tr - .002), .034, 0]], .0052, hornF, { seg: 20, rings: 6 }))); } return s; }
+  const hk = at(T, 0, 0, 1, .92, 1.15), big = (m) => horn([[m * (tr - .003), y0, 0], [m * (tr + .016 * hk), .016 * hk, .002], [m * (tr + .024 * hk), .044 * hk, .001], [m * (tr + .010 * hk), .084 * hk, -.002]], .0068 + .0008 * T, hornF, { seg: 26, rad: 9, rings: 11 });
+  for (const m of [1, -1]) { seat(m, .0066 + .0008 * T, .45); put(K.boxed(big(m))); put(K.offgrip(horn([[m * (tr - .007), -y0 + .001, .004], [m * (tr + .006), -.011, .005], [m * (tr + .020), -.013, .002], [m * (tr + .031), -.003, 0]], .0046, J('horn', { c: '#3a2620' }), { seg: 18, rad: 7, rings: 6 }))); }
+  /* 刀背之眼 */
+  const eye = eyeGeo(at(T, 0, 0, .0022, .0029, .0046), J('shakudo', { c: at(T, 0, 0, '#5b4658', '#553a4e', '#5d3d52'), r: .32 })), ne = at(T, 0, 0, 1, 3, 5); for (let i = 0; i < ne; i++) { const y = T === 2 ? .115 : lerp(T === 3 ? .165 : .160, L * .74, i / (ne - 1)), k = at(T, 0, 0, 1.05, 1.0, 1.05) * (1 - .07 * i); put(move(eye, [b.w(y) - .0052 * k, y, 0], [0, 0, 0], k)); }
+  /* 符：繫在角上 */
+  const hang = (m, h, w, ph, rz) => s.add('fit', ofuda(h, w, rz, ph), { p: [m * (tr + (T > 2 ? .020 : .016) * hk), .010 * hk - .008, .010], tail: 1, ph }); hang(-1, .100 + .010 * T, .0115 + .0008 * T, 0, -.10); if (T > 2) hang(1, .090 + .010 * T, .0118, 1.8, .14);
+  if (T < 3) return s;
+  /* 鬼首：套在鈨外、咬住鍔面，刀由頂門而出 */
+  const k = at(T, 0, 0, 0, 1.0, 1.12), hy = y0 + sp; put(K.boxed(move(oni(at(T, 0, 0, 0, .0031, .0044), T > 3 ? J('lacquer', { c: '#8e1518', r: .20 }) : J('black', { c: '#5a524e', p: .22, r: .42 })), [0, hy, 0], [0, 0, 0], k)));
+  for (const m of [1, -1]) { const R = [m * .0215 * k, hy + .0500 * k, 0]; put(move(K.loft({ prof: [[.0088 * k, -.004], [.0092 * k, 0], [.0088 * k, .0030], [.0074 * k, .0036]], seg: 16, bevel: .0003, fin: fine }), R, [0, 0, -m * .62])); put(K.boxed(horn([R, [m * .036 * k, hy + .066 * k, 0], [m * .045 * k, hy + .090 * k, .001], [m * .040 * k, hy + (.118 + .012 * (T - 3)) * k, -.002]], .0074 * k, hornF, { seg: 27, rad: 9, rings: 11 }))); }
+  if (T === 3) { wisp(s, [-.112, L * .30, .02], .0165, 0, .18); wisp(s, [cu(L * .5) + .105, L * .52, -.02], .0145, 2.1, -.18); wisp(s, [cu(L * .74) - .095, L * .72, 0], .012, 4.0, .12); return s; }
+  /* 鬼面：背後懸一張朱漆大鬼面，角是同一對骨角的放大；斷了的注連繩與垂符封著它 */
+  const oy = L * .34, an = { p: [0, oy, -.085], bob: .012, ph: 1.3 }, G = 3.1, gf = J('lacquer', { c: '#7a1216', r: .24 }), ghost = [move(oni(.0056, gf), [0, -.031 * G, 0], [0, 0, 0], [G, G, G * .62])]; for (const m of [1, -1]) ghost.push(horn([[m * .018 * G, .020 * G, 0], [m * .034 * G, .036 * G, 0], [m * .042 * G, .060 * G, 0], [m * .034 * G, .088 * G, 0]], .0072 * G, hornF, { seg: 16, rad: 7, rings: 8 })); s.add('fit', K.join(ghost), an);
+  for (const m of [1, -1]) ghost2(s, move(K.sweep([[m * .012 * G, -.001 * G, .0125 * G], [m * .0185 * G, .0012 * G, .0110 * G], [m * .0245 * G, .0060 * G, .0080 * G]].map(([x, y, z]) => [x * .62 + m * .010, y - .004, z + .022]), (t) => [.0075 * Math.sin(PI * lerp(.06, .96, t)), .0030], { seg: 10, rad: 7, fin: 'glow', up: [0, 0, 1] }), [0, 0, 0]), an);
+  const R = .215, a0 = .42, rope = (ph) => K.sweep(Array.from({ length: 50 }, (_, i) => { const t = i / 49, a = lerp(a0, TAU - a0, t), q = .0060 * Math.sin(PI * clamp(t * .9 + .05)), tw = a * 17 + ph, r = R + Math.cos(tw) * q; return [Math.sin(a) * r, Math.cos(a) * r, Math.sin(tw) * q]; }), (t) => .0062 * (.40 + .60 * Math.sin(PI * clamp(t * .9 + .05))), { seg: 56, rad: 5, fin: J('hemp', { c: '#c3a566', p: .5 }) }), ring = { p: [0, oy, -.050], bob: .006, ph: 0 }, end = [1, -1].flatMap((m) => Array.from({ length: 6 }, (_, i) => { const x = m * Math.sin(a0) * R, y = Math.cos(a0) * R, z = (i - 3) * .0016, f = (i % 3 - 1) * .008; return K.sweep([[x, y, z * .5], [x - m * .016, y + .006 + f * .4, z], [x - m * (.032 + .004 * (i % 2)), y + .004 + f, z * 2.6]], (t) => .0013 * (1 - .8 * t), { seg: 4, rad: 4, fin: J('hemp', { c: '#c9ad70' }) }); })); // 斷口炸開的草莖
+  s.add('fit', K.join([rope(0), rope(PI), ...end]), ring);
+  for (const [i, a] of [1.05, 1.95, -1.05, -1.95].entries()) s.add('fit', ofuda(.100, .0120, 0, i + 2, true), { p: [Math.sin(a) * R, oy + Math.cos(a) * R - .006, -.042], tail: 1, ph: i * 1.4 });
+  wisp(s, [.150, .02, .02], .0175, 3.1, -.2); wisp(s, [-.150, -.08, 0], .0135, 5.2, .2); wisp(s, [cu(L) + .055, L + .072, 0], .016, 1.0, -.3); return s;
 }
 
 export const WEAPONS = {

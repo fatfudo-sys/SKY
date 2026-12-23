@@ -35,7 +35,7 @@ export class Animator {
     if (fade <= 0 || !this.started) { this.fade = 0; this.snap = true; return; } this.fade = Math.max(fade, c.minFade || 0, from.minFade || 0); this.fadeT = 0; this.capture = true;
   }
   /** 疊加層：只蓋過動作片段有寫到的欄位（例如走路時上半身拔劍，腳步照走）。同時只有一層，結束後自動淡出 */
-  layer(name, { onDone = null, onEvent = null } = {}) { const c = CLIPS[name]; if (!c) return false; if (this.over) this.unlayer(); this.over = { c, t: 0, w: 0, onDone, onEvent }; return true; }
+  layer(name, { onDone = null, onEvent = null, at = 0 } = {}) { const c = CLIPS[name]; if (!c) return false; if (this.over) this.unlayer(); this.over = { c, t: at, w: 0, onDone, onEvent }; return true; }
   /** 立刻收掉疊加層（被別的動作打斷） */
   unlayer() { const o = this.over; this.over = null; if (!o) return; this.capture = true; this.fade = Math.max(this.fade, 0.25); this.fadeT = 0; o.onDone?.(false); }
   _layer(P, dt) {
@@ -54,7 +54,8 @@ export class Animator {
     this._gait(dt, env); let c = this.clip;
     if (c.events) for (const [t, n] of c.events) if (t0 <= t && this.time > t) this._emit(n, t);
     if (!c.loop && this.time >= c.dur) { const cb = this.onDone; this.onDone = null; this._switch(this.loop, c.out ?? 0.45); this.speed = 1; cb?.(c.name); c = this.clip; }
-    this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.over) this._layer(P, dt);
+    this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
+    if (this.over) { const cap = this.capture; this._layer(P, dt); if (this.capture && !cap && !this.snap) { this.late = this.fade; this.capture = false; this.fade = 0; } } // 疊加層的事件（換手）換了底下的動作：這一幀的姿勢仍是舊的，過場留到下一幀才記差距，否則手臂會跳一下
     this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
     if (this.springs) { // 與物理系統的橋接：地面高度、動作自帶氣流
       const y = this.out[0]; this.springs.whirl = c.whirl && !this.snap ? clamp(wrapA(y - (this.lastTurn ?? y)), -1.5, 1.5) : 0; this.lastTurn = y;
