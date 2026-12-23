@@ -455,6 +455,7 @@ function syncFigures() {
     fig.elCol = elColRgb(p.el);
     fig.watered = !!(pr && pr.watered);
     fig.stage = pr ? pr.stage : 0;
+    fig.crop = pr ? pr.crop : '';
     fig.cropCol = pr && CROPS[pr.crop] ? elColRgb(CROPS[pr.crop].el) : [0.45, 0.88, 0.48];
   }
 }

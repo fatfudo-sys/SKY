@@ -565,7 +565,7 @@ function ecoInit() {
       const x = z.x + Math.cos(a) * r, zz = z.z + Math.sin(a) * r, y = safeY(x, zz);
       if (y < -0.2) continue;
       const spec = ECO_ORES[(oIdx + (k === 2 ? 4 : 0)) % ECO_ORES.length];
-      const fig = ES.figure({ T: { model: 'ore', hover: 0, far: 65 }, x, y, z: zz, yaw: a, sc: 1.05, r: 0.6, h: 1.0, cmf: { vfxCol: spec.col } });
+      const fig = ES.figure({ T: { model: 'ore', hover: 0, far: 65 }, x, y, z: zz, yaw: a, sc: 1.05, r: 0.6, h: 1.0, ore: spec.id, cmf: { vfxCol: spec.col } });
       ES.figures.push(fig);
       const n = { id: 'eco_ore_' + (idx++), kind: 'ore', name: spec.name, x, y, z: zz, drop: spec.drop, stones: spec.stones, xp: 14, until: 0, fig, it: null };
       if (pfx && pfx.addInteractable) {

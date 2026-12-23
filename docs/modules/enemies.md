@@ -148,7 +148,7 @@ Procedural models from 7 instanced primitives (sphere, box, cone, cylinder, blad
   - Death pays 修為 `XX.realm.hareXp()` (src `'hare'`), with no 靈石 or exp.
 - **`e.yao`**: true for every 70 monster except mundane animals. 60 makes a 凡人's hits on a `yao` deal 0.
 - **`zonePop[id].suppress()`**: when it returns true, the spawner skips that zone (85 sets `forestEdge` for RC-4).
-- **Models** `gwood` / `gbamboo` / `gherb`: the gathering nodes (external figures, `far: 45`).
+- **Gathering nodes** (`gwood` `gbamboo` `gherb` `ore` …), crops, koi and chests are external figures drawn by `77-nodes.js` (docs/modules/nodes.md).
 - **`T.far`**: a per-type draw distance. Entities with `far` do not switch the reflection pass on.
 
 > **realms STEP 4**: enemy level is the float hidden power `p` (zone `lv` ranges are P ranges); stats/exp come from `statsOf(type, p, elite)` with `exp = 10·p^1.5 × (boss 12 | elite 2.5)`; `e.rl` holds the realm label shown on nameplates. See `docs/modules/realms.md` §7 and the STEP 4 deviations.

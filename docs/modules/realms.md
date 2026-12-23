@@ -1031,7 +1031,7 @@ gathering, lessons, 艾香, 殘頁, shops, quest 修為), `docs/XX_API.md`. `20-
 2. **Spawn distance.** `minSpawnDist` is 9 / 6.5 (spec 12), because the meadows are small. The meadow cap is 7 / 5 and
    respawn is 40 s (RC-6).
 3. **Gather nodes are 70 figures, not a 45-town batch.** The 24 nodes are drawn by `XX.enemySys.figure()` with the new
-   primitive models `gwood` / `gbamboo` / `gherb` (0 extra draws: they ride the enemy instancing).
+   primitive models `gwood` / `gbamboo` / `gherb` (now real models, see docs/modules/nodes.md).
    - `fig.hide` / `it.off` hide a node for 120 s.
    - The interactables are registered by 85 `gatherInit()`.
 4. **`XX.body`** (10-core) was added, because 62 shadows the engine's `S` with its own realm state.

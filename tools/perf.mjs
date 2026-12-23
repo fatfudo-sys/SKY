@@ -86,6 +86,9 @@ const VIEWS = [
   { id: 'forest', name: '青冥林古道 (forest trail near the old camphor)', extra: true, x: -185, z: -276, yaw: -1.9, cam: [-1.9, -.04, 7] },
   { id: 'stairsMid', name: '千級天梯第五百級「雲中」 (stairway landing L5)', extra: true, x: -19, z: -113, yaw: 1.5, cam: [1.5, .05, 8] },
   { id: 'gateTop', name: '山門前回望千級天梯 (forecourt looking down the stairway)', extra: true, x: 0, z: -58, yaw: Math.PI, cam: [Math.PI, -.28, 9] },
+  // [XX nodes] things to gather and beds (extra)
+  { id: 'farm', name: '許家農舍靈田 (garden beds and town herbs)', extra: true, x: -59, z: -316, yaw: -2.62, cam: [-2.62, -.2, 7] },
+  { id: 'oreGrove', name: '竹林靈礦 (ore outcrop in the bamboo grove)', extra: true, x: -112, z: -98, yaw: -2.69, cam: [-2.69, -.16, 6] },
   // [XX route] lane B views (extra): forest at night (fireflies, mushroom glow), mid-stairway looking up, 選拔 plaza, 虎嘯岩
   { id: 'forestNight', name: '青冥林古道夜 (forest trail at night: fireflies)', extra: true, x: -185, z: -276, yaw: -1.9, cam: [-1.9, -.04, 7], tod: 22 },
   { id: 'tiantiMid', name: '千級天梯中段仰望 (mid-stairway looking up toward the gate)', extra: true, x: -19, z: -113, yaw: 0, cam: [0, .05, 8] },
