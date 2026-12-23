@@ -263,7 +263,7 @@ function journal(sect, esc) {
   let h = '<p>已結識 ' + ALL.filter(n => SV.met[n.name]).length + '/' + ALL.length + ' 人・辦成小差事 ' + (SV.e | 0) + ' 件</p>';
   for (const [a, t] of [['sect', '雲夢宗'], ['town', '煙雨鎮'], ['city', '青州']]) {
     const L_ = ALL.filter(n => n.area === a); h += '<h3>' + t + '（' + L_.filter(n => SV.met[n.name]).length + '/' + L_.length + '）</h3>';
-    h += L_.map(n => { const m = SV.met[n.name], v = bond(n), c = G.comp[n.name]; return sect({ name: (m ? n.name + '　' : '？？？　') + n.title }, '<em>' + esc(where(n) + '・' + (m ? BT(v) + ' ' + v + '・' + svcText(n) : '尚未結識')) + '</em>', (c ? '<button data-a="ppl-bye" data-i="' + esc(n.name) + '">請回</button>' : '') + '<button data-a="ppl-go" data-i="' + esc(n.name) + '">指引</button>'); }).join('');
+    h += L_.map(n => { const m = SV.met[n.name], v = bond(n), c = G.comp[n.name]; const rl = m && XX.people.realmText ? XX.people.realmText(n.name) : ''; return sect({ name: (m ? n.name + '　' : '？？？　') + n.title + (rl ? '・' + rl : '') }, '<em>' + esc(where(n) + '・' + (m ? BT(v) + ' ' + v + '・' + svcText(n) : '尚未結識')) + '</em>', (c ? '<button data-a="ppl-bye" data-i="' + esc(n.name) + '">請回</button>' : '') + '<button data-a="ppl-go" data-i="' + esc(n.name) + '">指引</button>'); }).join('');
   }
   return h;
 }

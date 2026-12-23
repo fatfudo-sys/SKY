@@ -113,7 +113,7 @@
   function bondP() {
     const r = RLM(); if (!r) return Math.max(1, (PL.lv | 0) / 3 + .4);
     const p = r.P();
-    try { const q = r.canonInv(p), rt = r.realms && r.realms[q.r]; const lv = q.lv + 1; if (rt && lv <= rt.max) return Math.max(p + .05, r.canonP(q.r, lv)); if (r.realms && r.realms[q.r + 1]) return Math.max(p + .05, r.canonP(q.r + 1, 1)); } catch (e) { /* */ }
+    try { const q = r.canonInv(p), rt = r.realms && r.realms[q.r]; const lv = q.lv + 1; if (rt && lv <= rt.max) return Math.max(p + .05, r.canonP(q.r, lv)); if (q.r < 3 && r.realms && r.realms[q.r + 1]) return Math.max(p + .05, r.canonP(q.r + 1, 1)); } catch (e) { /* */ }
     return p + .4;
   }
   const lab = p => { const r = RLM(); try { return r ? r.label(p).text : 'Lv.' + Math.round(p); } catch (e) { return ''; } };

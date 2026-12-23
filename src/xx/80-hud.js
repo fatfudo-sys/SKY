@@ -2589,7 +2589,7 @@ function talkShow(d) {
   if (!d || typeof d !== 'object') { if (M.cur === 'talk') closeModal(); return false; }
   const prev = TK.d; TK.d = d; TK.bag = !!d.bag; TK.all = []; TK.keys = [];
   if (prev && prev !== d && typeof prev.onLeave === 'function') { try { prev.onLeave(); } catch (e) { XX.logErr('hud.talkLeave', e); } }
-  TK.seal.textContent = String(d.seal || (d.name || '　')[0]); TK.nm.textContent = d.name || ''; TK.ti.textContent = d.title || '';
+  TK.seal.textContent = String(d.seal || (d.name || '　')[0]); TK.nm.textContent = d.name || ''; TK.ti.textContent = d.title || ''; if (XX.people && XX.people.realmTag) XX.people.realmTag(d, TK.ti);   // [99-zp-5-realm] 境界小籤
   TK.co.textContent = d.coins != null ? '銅錢 ' + fmt(d.coins) + ' 文' + (d.stones != null ? '　靈石 ' + fmt(d.stones) : '') : '';
   const txt = noKeys(d.text || ''); const same = txt === TK.txt && prev && prev.name === d.name; TK.txt = txt; tkReveal(same || d.instant);
   TK.ch.innerHTML = ''; let num = 0;

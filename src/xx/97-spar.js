@@ -207,7 +207,8 @@
   // ---------------------------------------------------------------------------------------------
   function infoText(n, kind) {
     const t = diffOf(n.rel), p = pOf(n), mv = (n.moves || []).map(a => a.n).filter(Boolean);
-    return '修為：' + lab(p) + '　難度：' + DIFF[t][0] + '\n招式：' + (mv.length ? mv.join('、') : '—') +
+    const hb = XX.people && XX.people.holdsBack && XX.people.holdsBack(n.name, p) && !/壓低/.test(n.ch || '');   // 境界遠高於此的人，出手有分寸
+    return '修為：' + lab(p) + (hb ? '（已壓低境界）' : '') + '　難度：' + DIFF[t][0] + '\n招式：' + (mv.length ? mv.join('、') : '—') +
       '\n' + (kind === 'town' ? '勝可得：修為、銅錢、材料、丹藥，偶得兵器' : '勝可得：修為、靈石、煉器材料、丹藥、裝備') +
       (SV.w[n.id] ? '\n已勝 ' + SV.w[n.id] + ' 場' : '') + (cooling(n) ? '\n（十分鐘內已切磋過：獎勵僅少量修為）' : '');
   }

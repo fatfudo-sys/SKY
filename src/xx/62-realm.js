@@ -345,13 +345,22 @@ function showBreak(id, ok, info) {
 // ---------------------------------------------------------------------------------------------------------------
 // labels (enemies / zones / rivals): canonical path, cached per 0.01 P
 // ---------------------------------------------------------------------------------------------------------------
-const LBL = {}; let lblN = 0; const SHORT = ['凡人', '後天', '先天', '宗師'];
+// P above the canonical 宗師 100 (20.2) stays 「宗師圓滿」 up to 25.7 (a full martial track is 25.5); from there on the label is an
+// immortal realm, at the P a player of that realm really has (total = max + 0.25·min of both tracks): [from, to, r], levels 1 … RT[r].max
+const LBL = {}; let lblN = 0; const SHORT = ['凡人', '後天', '先天', '宗師', '煉氣', '築基', '金丹', '元嬰'];
+const IMM = [[25.7, 34.4, 5], [35, 48.2, 6], [49, 65, 7]], TOP3 = canonP(3, RT[3].max) + .2, TOP7 = 65.2;
 function label(p) {
   p = +p || 1; const key = Math.round(p * 100);
   let o = LBL[key]; if (o) return o;
-  const q = canonInv(p);
-  const sh = SHORT[q.r], top = q.r === 3 && p >= canonP(3, RT[3].max) + .2;
-  o = { r: q.r, name: RT[q.r].name, short: sh, lv: q.lv, text: top ? '宗師圓滿' : sh + ' ' + q.lv + ' 級', full: top ? '武道宗師圓滿' : RT[q.r].name + ' ' + q.lv + ' 級' };
+  let r, lv, top = false;
+  if (p < IMM[0][0]) { const q = canonInv(p); r = q.r; lv = q.lv; top = r === 3 && p >= TOP3; }
+  else {
+    let k = IMM.length - 1; while (p < IMM[k][0]) k--;
+    const a = IMM[k]; r = a[2]; top = p >= TOP7;
+    lv = clamp(Math.floor(1 + (p - a[0]) * (RT[r].max - 1) / (a[1] - a[0]) + 1e-6), 1, RT[r].max);
+  }
+  const sh = SHORT[r];
+  o = { r, name: RT[r].name, short: sh, lv, top, text: top ? sh + '圓滿' : sh + ' ' + lv + ' 級', full: top ? RT[r].name.replace('期', '') + '圓滿' : RT[r].name + ' ' + lv + ' 級' };
   if (lblN < 4000) { LBL[key] = o; lblN++; }
   return o;
 }
@@ -359,7 +368,7 @@ function label(p) {
 function zoneText(p0, p1) {
   const a = label(p0), b = label(p1 == null ? p0 : p1);
   if (a === b || a.text === b.text) return a.text;
-  if (a.r === b.r && a.text !== '宗師圓滿' && b.text !== '宗師圓滿') return a.short + ' ' + a.lv + '–' + b.lv + ' 級';
+  if (a.r === b.r && !a.top && !b.top) return a.short + ' ' + a.lv + '–' + b.lv + ' 級';
   return a.text + '–' + b.text;
 }
 // [STEP 3] 壽元 (display only, D14): max over both tracks of life[0] + life[1]·lv

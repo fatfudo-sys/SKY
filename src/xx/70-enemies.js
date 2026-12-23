@@ -41,10 +41,15 @@ const FT = { leash: 26, giveUp: 30, respawn: 45, minSpawnDist: 22, forest: true 
 const isNight = () => { if (XX.day) return XX.day.isNight(); const t = typeof S !== 'undefined' && S && isFinite(S.tod) ? S.tod : 12; return t < 5.5 || t > 19.5; };
 
 // reference player at a level (data pack curve): hp = level.hp + vit·24, pdef = vit·1.8, vit = 10 + Σ realm bonuses
-const REF = [];
+// The data pack stops at 50. Past it a real 金丹 / 元嬰 player's toughness hp·(1 + def/100) grows almost exactly quadratically (元嬰 multiplies
+// hp by 四肢百骸 and adds 體魄): measured ×1 at P 50, ×1.94 at 54.6, ×2.86 at 58.1, ×3.94 at 61.5, ×5.18 at 65 (元嬰 400). REFX is that fit, so a
+// normal hit costs the same share at 65 as at 50. No one gains P that fast after 65 (only 破限), and just the tower goes deeper: from there the
+// slope fades (same value and slope at 65, limit ×13) and deep floors harden step by step.
+const REF = [], REFX = p => { const d = p - 50; return d <= 15 ? 1 + .1718 * d + .0072 * d * d : 5.197 + 7.756 * (1 - Math.exp((15 - d) / 20)); };
 function refPlayer(lv) {
-  lv = clamp(lv | 0, 1, 60);
+  lv = clamp(lv | 0, 1, 999);
   if (REF[lv]) return REF[lv];
+  if (lv > 50) { const b = refPlayer(50); return REF[lv] = { hp: b.hp * REFX(lv), def: b.def }; }
   let hp = 300 + lv * 110 + lv * lv * 9, def = 18 + lv * 3;
   try {
     const DB = XX.DB, L = DB.level(min(lv, DB.maxLevel)); let vit = 10;

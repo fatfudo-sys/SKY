@@ -1024,7 +1024,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 ### realms STEP 3 (UI) addendum
 - **`XX.realm`** (62) adds:
   - `label(p)` → `{r, name, short, lv, text, full}`: canonical label of a power value; `text` is the short plate form
-    「後天 5 級」, `full` 「後天境 5 級」 (cached per 0.01 P; also 「宗師圓滿」).
+    「後天 5 級」, `full` 「後天境 5 級」 (cached per 0.01 P; also 「宗師圓滿」, and from P 25.7 「築基 37 級」 … 「元嬰圓滿」).
   - `zoneText(p0, p1)`: zone / map range text — same realm 「後天 3–10 級」, else 「凡人 4 級–後天 3 級」.
   - `lifespan()` (壽元, display only), `short(r)` (凡人 / 後天 / 先天 / 宗師).
   - `meters()` → `{r, lv, bar, N, capN, kou, xf, zq, capZq, qh, yh, yi, yiN, prof:{sword|sabre|fist:{v, tier, min, next, cur}},

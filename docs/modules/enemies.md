@@ -30,7 +30,7 @@ XX.enemySys = {
   remove(e)                   // silent despawn, no reward, no events
   clear()                     // removes all enemies of this module and resets zone bookkeeping
   stats(type, lv, elite) -> {lv, hp, atk, def, mdef, exp, stones}
-  refPlayer(lv) -> {hp, def}  // reference player used by the curve
+  refPlayer(lv) -> {hp, def}  // reference player used by the curve (data pack to 50, fitted growth above)
   list  (getter)              // live enemies (same array every call; do not mutate)
   count (getter), boss (getter: live boss or null), inCombat (getter: number of aggro'd enemies)
   aggro(e)                    // force aggro

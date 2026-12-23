@@ -124,6 +124,23 @@ slowest (caps 20/30/30) at P 17.74 — both legal; the chance formulas (§4) mak
 `< 7.84` → 後天 `1 + (P − 2)/0.24`, `< 12.34` → 先天 `1 + (P − 7.84)/0.22`, else 宗師 `1 + (P − 12.34)/0.2`
 (> 40 → 「宗師圓滿」). Floor the level. Text 「後天 12 級」.
 
+**Immortal labels (added with the 金丹 / 元嬰 content; replaces 「宗師圓滿」 for everything above).** `canonP` / `canonInv` and the save
+migration are untouched and stay martial only. With the current caps `label(P)` reads:
+
+| P | label | what a player there is |
+|-|-|-|
+| < 20.4 | canonical martial path, 宗師 up to 100 級 | |
+| 20.4 – 25.7 | 宗師圓滿 | a full martial track alone is P 25.5 |
+| 25.7 – 34.4 | 築基 1 – 200 級 (holds 200 up to 35) | 築基 1 – 200 with full 宗師 = 29.8 – 34.4 |
+| 35 – 48.2 | 金丹 1 – 300 級 (holds 300 up to 49) | 金丹 1 – 300 with full 宗師 = 36.4 – 48.2 |
+| 49 – 65 | 元嬰 1 – 400 級 | 元嬰 1 – 400 with full 宗師 = 51.2 – 65 |
+| ≥ 65.2 | 元嬰圓滿 | only 破限 goes further |
+
+The label is monotone in P. It measures total strength (both tracks), so early in a realm it reads higher than the player's own
+仙道 level and meets it at the cap. `label()` returns `{r, name, short, lv, top, text, full}`: `r` is the realm index 0–7 (never 4: 煉氣-strength
+things keep the martial label), `top` marks the two 圓滿 texts. `zoneText` gives 「金丹 1–295 級」 or 「築基 65 級–元嬰 275 級」.
+People's own realms (dialogue title, 人物 page) are not derived from P: see `99-zp-5-realm.js` and `docs/PEOPLE.md`.
+
 ### 2.3 修為 per level
 
 ```
@@ -547,6 +564,10 @@ Same failure rule as T1–T3 (on the immortal track). The panel lists them with 
 
 - `spawn(type, x, z, {p})`: `e.p` float (from `o.p`, or `o.lv` for legacy callers), `e.lv = round(e.p)`; `statsOf(t, p)`
   interpolates `refPlayer` between `floor(p)` and `ceil(p)` (cache by integer stays); hp/atk/def formulas unchanged.
+- **Above P 50** (added later): `refPlayer(p).hp = refPlayer(50).hp · REFX(p)`, `d = p − 50`: `1 + .1718 d + .0072 d²` up to P 65, then
+  `5.197 + 7.756 (1 − e^(−(p−65)/20))` (value and slope continuous). Values at P ≤ 50 are unchanged. Hits a 青狐 needs to kill a real
+  player (full 宗師, 1/6 of the points in 體魄, no gear): 金丹 1/150/300 = 45/42/51, 元嬰 1/100/200/300/400 = 54/55/55/55/55 (before: 65 → 285).
+  The tower (`pOf` unbounded) is the only content past 65: attack grows 5–14 % per floor from 88 to 115 (up to 27 % below 88), then the slope fades.
 - `e.exp = E(p) · (boss 12 | elite 2.5 | 1) · (t.expMul || 1)`; `onDeath` reward → `XX.realm.gain(ex · f, 'kill')`
   (boss `'boss'`). `e.yao = !t.mundane`.
 - New type `yetu` + `hare` model + flee AI (§3.1); spawner/`canStand` meadow exception.
