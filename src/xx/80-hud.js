@@ -192,6 +192,7 @@ body.xx-game #vjBase{border-color:rgba(236,211,145,.6);background:rgba(22,17,12,
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
 body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
 body[data-xs=title] #vpad *{pointer-events:none!important}
+body.xh-qm #vjZone{opacity:0!important;pointer-events:none!important}
 body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
 #xh,#xhTop,#xhMid,#xhM,#xhTitle,#xhTip,#xhDead,#xhOver{font-family:${SERIF};-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #xh *,#xhTop *,#xhMid *,#xhM *,#xhTitle *,#xhTip *,#xhDead *,#xhOver *{box-sizing:border-box}
@@ -1353,6 +1354,7 @@ function setQuickMenu(on) {
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show);
+  D.body.classList.toggle('xh-qm', show);   // 選單蓋住左下的移動搖桿：展開時收起，觸控才點得到選單
   if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
 }
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
