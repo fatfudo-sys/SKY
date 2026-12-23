@@ -1018,7 +1018,8 @@ function fromTokens(look, seed) {
   if (fem && !cover && !has('mask') && !has('veil')) { if (named && !old) orn.push(pick(['flower', 'jadePin', 'pearls', 'comb', 'tieRibbon', 'buyao'], 8)); else orn.push(hair.style === 'ponyHigh' ? 'tieRibbon' : 'pinWood'); }
   if (fem && named && r(9) < .7) orn.push('earring');
   if (!fem && !kid && hair.style === 'topknot' && !has('headband')) orn.push(has('gold') ? 'crownGold' : has('silver') ? 'crownSilver' : named ? pick(['wrap', 'pinWood', 'jadePin', 'pinWood'], 2) : r(2) < .5 ? 'wrap' : 'pinWood');
-  if (old && !fem) hair.beard = named ? pick(['long', 'mid', 'long'], 10) : 'long'; else if (!fem && !kid && named && !has('young') && !has('scholar') && r(10) < .3) hair.beard = 'short'; if (has('beard')) hair.beard = old ? 'long' : 'mid';
+  if (has('bald') && !fem) { hair.style = 'bald'; orn.length = 0; orn.push('scalpDots'); }                    // 僧人
+  if (old && !fem) hair.beard = named ? pick(['long', 'mid', 'long'], 10) : 'long'; else if (!fem && !kid && named && !has('young') && !has('scholar') && !has('bald') && r(10) < .3) hair.beard = 'short'; if (has('beard')) hair.beard = old ? 'long' : 'mid';
   let robe; const work = has('short') || has('patched') || has('apron') || has('leatherapron') || has('barearms') || has('pole') || has('suoyi');
   if (kid) robe = { sleeve: 'rolled', sash: 1, ribbon: .2, legs: 1, layers: [{ slot: 'outer', hem: 'knee', rHem: .2, amp: .01, pat: has('patched') ? 'patch' : 'hem' }] };
   else if (work && !fem) robe = { sleeve: 'rolled', sash: 'rope', wraps: 1, legs: 1, torsoPat: has('patched') ? PT.patch : 0, layers: [{ slot: 'outer', hem: 'thigh', amp: .012, pat: has('patched') ? 'patch' : 'hem', cloth: .6 }] };

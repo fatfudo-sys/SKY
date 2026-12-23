@@ -831,9 +831,10 @@ function can(id, o) {
   } else if (id === 'T4') { base = canT4(out, o, req, com, vit); if (base == null) return out; }
   else { base = canImm(out, o, req, com, id); if (base == null) return out; }
   if (pity) out.parts.push(['保底', pity]);
+  let aid = 0; for (const f of XX.brkAids || []) { let a = null; try { a = f(id); } catch (e) { XX.logErr('realm.brkAid', e); } if (a && a[1]) { out.parts.push([a[0], a[1]]); aid += a[1]; } }   // 旁人的助力：f(id) → [名目, 加成]｜null（99-zp-6 護法印）
   const pid = PILL_OF[id] || AUX_OF[id], bp = pid && DB.breakPills && DB.breakPills[pid], have = pid ? (TL() && TL().has ? TL().has(pid) | 0 : 0) : 0;
   if (bp) { const use = !!o.pill && have > 0, bb = out.jyK ? Math.round(bp.bonus * out.jyK) : bp.bonus; out.pill = { id: pid, name: bp.name, bonus: bb, have, use }; if (use) out.parts.push([bp.name, bb]); }
-  const raw = base + pity + (out.pill && out.pill.use ? out.pill.bonus : 0) + (out.jyB || 0);
+  const raw = base + pity + (out.pill && out.pill.use ? out.pill.bonus : 0) + (out.jyB || 0) + aid;
   out.chance = Math.round(clamp(raw, 5, 95));
   if (out.chance < 50 && (id === 'T1' || id === 'T2' || id === 'T3')) out.hint = id === 'T1' ? '再練幾級、多攢內力，成功率更高' : id === 'T2' ? '再練幾級、多凝幾縷先天真氣，成功率更高' : '再練幾級、多悟一種真意，成功率更高';
   for (const p of out.parts) p[1] = Math.round(p[1] * 10) / 10;
