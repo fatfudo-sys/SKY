@@ -55,7 +55,7 @@ function freeAt(u, v, rMax, clear) {
   const x0 = QM.O.x - u, z0 = QM.O.z + v;
   for (let k = 0; k < 160; k++) {
     const a = k * 2.39996, d = k ? .6 * Math.sqrt(k) * ((rMax || 6) / 6) : 0, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d, y = gY(x, z);
-    if (QM.waterAt(x, z) || QM.blocked(x, z, y, .7) || QM.treeNear(x, z, clear || 1.8) || BLOCK.some(f => f(x, z))) continue;
+    if (QM.waterAt(x, z) || QM.blocked(x, z, y, .7) || QM.treeNear(x, z, clear || 1.8) || BLOCK.some(f => f(x, z)) || XX.solid && XX.solid.blocked(x, z, y + .05, .25)) continue;
     if (Math.abs(gY(x + .8, z) - gY(x - .8, z)) > 1 || Math.abs(gY(x, z + .8) - gY(x, z - .8)) > 1) continue;
     return { x, z, y };
   }

@@ -693,7 +693,7 @@ function close() {
 function toggle() { return panelOpen ? close() : open(); }
 
 if (typeof XX.onReady === 'function') XX.onReady(() => { ensureUI(); initPlots(); }, 'farmInit');
-if (typeof XX.every === 'function') XX.every(1.0, () => { syncFigures(); if (panelOpen) render(); }, 'farmTick');
+{ let t = 0; XX.reg('tick', function farmTick(dt) { if ((t += dt || 0) >= 1) { t = 0; syncFigures(); } }); }   // 作物隨時間換成下一階段的樣子（原掛在不存在的 XX.every 上）
 if (typeof XX.on === 'function') {
   XX.on('state', syncBtnVis);
   XX.on('saveModeChanged', () => { loadState(); syncFigures(); render(); });

@@ -1101,7 +1101,7 @@ function mapLayer() {
 function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, local: { x: s.x, z: s.z } }; }
 XX.qingming = {
   O: { x: OX, y: OY, z: OZ }, rect: { x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 }, cloudY: CYW,
-  inPlain, inLower, local, world, h: hLocal, hq, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, rec: QM.REC, waterAt: (x, z) => waterH(x, z) > -1e2,
+  inPlain, inLower, local, world, h: hLocal, hq, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, rec: QM.REC, waterAt: (x, z) => waterH(x, z) > -900,   // 旱地回 -1e3，下界水面是 OY（-175）
   occupied: (x, z) => QM.OCC.has(QM.occKey(OX - x, z - OZ)), road: (x, z) => { const u = OX - x, v = z - OZ, i = clamp(Math.round((u + LH) / 2), 0, GN - 1), j = clamp(Math.round((v + LH) / 2), 0, GN - 1); return RD[j * GN + i]; },
   blocked: (x, z, y, r) => QM.blocked(OX - x, z - OZ, (y == null ? hAt(x, z) : y) - OY, r || .4),
   city: () => { const c = QM.CITY(); return { x0: OX - c.x1, x1: OX - c.x0, z0: c.z0 + OZ, z1: c.z1 + OZ }; },

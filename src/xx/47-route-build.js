@@ -1048,6 +1048,7 @@ function buildPlaza() {
       if (Math.abs(x) < 13 && z < 0) continue; if (z > -2 && Math.abs(x) < 30) continue;
       if (avoid.some(q => hyp(x - q[0], z - q[1]) < q[2])) continue;
       if (Math.abs(H(x, z) - y0) > .6) continue;
+      if (hyp(x + 34, z - 3) < 6) { n++; continue; }   // 丹峰丹房（99-zdan）的地基：這一支不立，其餘不變
       K.banner(x, H(x, z), z, Math.atan2(-x, -z) + PI / 2, { col: [.92, .95, .97], h: 6.2, w: .95, len: 3.4, variant: id >= 0 ? 10 + id : 1 });
       n++;
     }
