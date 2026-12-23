@@ -39,7 +39,7 @@ that light terrain / steps / walls around each light (quality `med`+).
 ## Detail layer (`XX.arch.sect`)
 
 Files: `41-sect-1-kit.js` (mesh tools, parts, instance lists), `41-sect-2-parts.js` (roof, eaves, 斗拱, beams, columns, doors, stone, lanterns),
-`41-sect-2-places.js` (hall porch, gate lions, burner, daises, bridge trim, treads, swords), `41-sect-4-craft.js` (plank walls, cabinet, furnace, totem, posts), `41-sect-3-gl.js` (ornament atlas, shader `xaSect`, buffers, LOD, draw, shadow).
+`41-sect-2-places.js` (hall porch, gate lions, burner, daises, bridge trim, treads, swords), `41-sect-4-craft.js` (plank walls, cabinet, furnace, totem, posts, blood pillar, watchtower, cage, regional hall interior, floor inlays), `41-sect-3-gl.js` (ornament atlas, shader `xaSect`, buffers, LOD, draw, shadow).
 
 Every chunk of `40-arch.js` and of the builders named in `sect.labels` (`route`, `sagaSects`, `towerSpace`, `mijing`, `danfang`) exists twice:
 
@@ -57,6 +57,10 @@ takes numbers from the seeded `K.rnd()` (it has `D.rnd`), so layouts, collision 
 
 New part: `D.part(name, [fine, …, rough], [switch distances …, vanish], { r, sh })` with builders at the origin, then `D.put(name, x, y, z, yaw, scale, tint)` in the current local
 frame. `sh: 1` = casts in the near cascades. A tint is multiplied into the vertex colour unless `p2` is 255.
+
+- **Gate lions**: body + face by `sculpt` (`lionPr`, `facePr`), eyes and teeth by `lionBits` (small `turn` pieces; the grid of 3 cm cannot hold them).
+- **Light pools by day**: rune pools (lilac) only light up after dark and every other always-on pool keeps 20 % by day; before that the gate columns on the maple path turned pink in sunlight.
+- **Regional halls** (`99-saga-2-build.js`): `D.hallIn(width, wall, flag)` = the near version of table, chairs, screen and shelves; `D.watchtower`, `D.bloodPillar`, `D.runes`, `D.cage`, `D.mask`, `D.inlay`, `D.yao`, `D.talisman`, `D.ceil` likewise; `K.hearth(y, r, h)` = charcoal fire under a furnace. The coarse versions still own collision.
 Vertex `aMat.w`: bit 7 = wood grain runs along u, low bits = height above the building's base in 5 cm steps (rain splash, dirt).
 Chamfers share the two face normals, so the interpolated normal is shorter there: the shader reads that as an edge and wears it.
 

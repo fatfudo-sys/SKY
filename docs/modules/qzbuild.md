@@ -43,6 +43,11 @@ K.add({ x, z, k: 'my', fn(b, lod) {           // 模組載入時或 arch 建造�
 - **光暈與光池**：`lights(REC)` 把每盞燈交給 `K.lamp({x,y,z,R,k,h,c,ck})`；`99-qz-blamp.js` 每幀挑看得見的寫進實例緩衝，光池一次、光暈一次繪製（白天零成本，低畫質只有光暈）。光池半徑 3.6–9 m、看受光面方向；不要再往 `XX.arch.lights` 推街燈，那裡的 `r` 會乘 5.5。船燈走 `K.boatLamps`。
 - 火舌：`GLOW` 材質 + `aux`（離炭面高度）→ 白天縮回炭面，夜裡搖動。
 
+## 石台地面（`99-qz-bpave.js`）
+
+`XX.qzKit.parts.floor`：淺浮雕地面，`arena(b, lod, radius)`（通天塔擂台：太極、八瓣、卷草環、邊石）、`realm(b, lod, tint, glow)`（祕境入口環）、`isles(x, y, z)`（塔空間四周的遠浮島，`solid: false`）。只畫，不改可走高度：lod 3 仍是原來的圓盤。
+燈箱：`one()` 遇到帶 `GLOW` 的小方盒會改成紙燈（`PAPER` + `lamp`）加深色木頂。
+
 ## 除錯
 
 `XX.qzKit.stats`（各級三角面、cells、MB、建造 ms）、`XX.qzBuild.stats`、`XX.qzBuild.ready`、`XX.qzKit.lampStat()`（登記的燈、這一幀的光暈與光池數）。

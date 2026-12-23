@@ -1256,3 +1256,7 @@ Numbers: `XX.town.stats` tris 130 276 (+3.1 k for the stalls), colliders 220, li
 - **Gather nodes persist**: `town.gn[nodeId]` = seconds until the node regrows (≤ 120), written on every `save()` and restored at load /
   `begin`; a reload no longer refills all 24 nodes.
 - 凡人 task 修為 = `base + 3·lv` (62 `taskXp`).
+
+## Rooms a player can walk into (45-town.js)
+聽雨茶館, 周記鐵匠鋪, 敦本堂 (祠堂), 鏢局正廳, 武館 hall: `house(front: 'open')` lines the walls with smoke-stained lime at low AO. 土地廟 has a sculpted 土地公, a cloth in folds and offerings (`buildTemple`). Shops
+have a 1.7 m bay only; 客棧, 當鋪 and the houses are closed. New furniture goes in `PT.solo` (drawn, not solid) with the old block in `PT.ghost` (solid, not drawn), so collision never changes.

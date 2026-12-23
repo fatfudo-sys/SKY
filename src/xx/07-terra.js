@@ -153,7 +153,7 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
     else{vec2 q=p;if(tR>.5)cs=vec2(1.55,.46);if(dp.w>2.5){float cw=abs(p.x);if(cw<.8){cs=vec2(1.6,1.25);q=vec2(p.x+.8,p.y);}else{q=p.yx;cs=vec2(1.3,.64);q.y-=.16;}}else if(LOWW)cs=vec2(1.35,.58);
      float rw=floor(q.y/cs.y);c=vec2(floor(q.x/cs.x+hash12(vec2(rw,7.1))*.9),rw);if(dp.w>2.5&&abs(p.x)<.8)c.x=0.;vec2 f=vec2(dp.w>2.5&&abs(p.x)<.8?q.x/cs.x:q.x/cs.x+hash12(vec2(rw,7.1))*.9-c.x,q.y/cs.y-rw);
      vec2 e=min(f,1.-f)*cs;k=min(e.x,e.y);s=e.x<e.y?vec2(sign(f.x-.5),0.):vec2(0.,sign(f.y-.5));if(dp.w>2.5&&abs(p.x)>=.8)s=s.yx;}
-    id=vec3(hash12(c+3.1),hash12(c*1.37+41.7),hash12(c.yx*1.71+9.3));L=id.z>.86?ASHLAR:FLAGSTONE;jw=.018;pl*=dp.w>.5?.85:tR>.5?.9:.5;if(LOWW)gn*=vec3(.94,.92,.88);
+    id=vec3(hash12(c+3.1),hash12(c*1.37+41.7),hash12(c.yx*1.71+9.3));gn*=id.z>.86?vec3(.87,.895,.91):vec3(1.);jw=.018;pl*=dp.w>.5?.85:tR>.5?.9:.5;if(LOWW)gn*=vec3(.94,.92,.88);
    }else{       // irregular flags: distance to the bisector of the two nearest cells
     vec2 q=p*1.28+vec2(vnoise(p*.8),vnoise(p*.8+9.))*.35,fi=floor(q),ff=q-fi,b1=vec2(0.),b2=vec2(0.),ci=vec2(0.);float d1=9.,d2=9.;
     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=vec2(float(i),float(j)),v=c+hash22(fi+c)*.70+.15-ff;float l=dot(v,v);if(l<d1){d2=d1;b2=b1;d1=l;b1=v;ci=fi+c;}else if(l<d2){d2=l;b2=v;}}
@@ -170,7 +170,7 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
  // ---- water's edge, bed of lakes and rivers
  float xsh=LOWW?1.:(wy<1.6?xwShore(p):0.);if(xsh>.01&&wy<1.6){float wet=(1.-smoothstep(.05,.75,wy+(n2-.5)*.35))*xsh;if(wet>.01){
    XMat b=gnd(wy<-.25||n1<.45?SAND_PEBBLE:MUD,p,g1,g2,N);b.alb*=mix(vec3(.92,.95,.88),vec3(.62,.68,.58),smoothstep(.2,-.8,wy));m=xmMix(m,b,wet,3.);m.alb*=mix(1.,.66,wet*(1.-smoothstep(.15,.5,wy)));m.rough=mix(m.rough,.38,wet*smoothstep(.5,.0,wy));}}
- float sh=castShadow(p)*treeSh(P,N);m.ao*=1.-M.a*.30;
+ float sh=castShadow(p)*treeSh(P,N);m.ao*=1.-M.a*.30;if(LOWW)m.ao*=1.-.75*smoothstep(.42,1.,M.a);
  vec3 col=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
  vec3 c=fog(col,P);
  if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(p*.03)));   // everything under the cloud sea dissolves into mist

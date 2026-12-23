@@ -2243,21 +2243,9 @@ function dummyShadow(c) {
     gl.uniformMatrix4fv(dummySh.u('xdM'), false, XX.mat.trs(d.x, d.y, d.z, d.yaw, d.elite ? 1.25 : 1, undefined, undefined, M16)); gl.drawArrays(gl.TRIANGLES, 0, dummyMesh.n); }
 }
 function drawDummies(refl) {
-  if (!DUMMIES.length) return;
+  if (!DUMMIES.length || !XX.dummyModel) return;
   if (!dummyProg) {
-    const VS = `layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; uniform mat4 xdM; out vec3 vW; out vec3 vN;
-      void main(){vec4 w=xdM*vec4(aPos,1.); vW=w.xyz; vN=mat3(xdM)*aNor; gl_Position=uVP*w;}`;
-    const FS = `in vec3 vW; in vec3 vN; out vec4 o; uniform vec3 xdC; uniform float xdF;
-      void main(){ if(vW.y<uClipY)discard; vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N; float toon=smoothstep(-.1,.3,dot(N,uL));
-        vec3 c=xdC*(vec3(.74,.76,.84)*(.85+.15*N.y)+vec3(.5,.46,.38)*toon); c=mix(c,vec3(1.,.95,.9),xdF); o=vec4(fog(c,vW),1.);}`;
-    dummyVS = VS; dummyProg = program(VS, FS, 'xxDummy');
-    const v = [], seg = 10, ring = (y, r) => { const a = []; for (let i = 0; i <= seg; i++) { const t = i / seg * PI * 2; a.push([Math.sin(t) * r, y, Math.cos(t) * r, Math.sin(t), 0, Math.cos(t)]); } return a; };
-    const prof = [[0, .34], [.12, .3], [.9, .24], [1.25, .3], [1.38, .16], [1.48, .2], [1.66, .24], [1.8, .12], [1.82, 0]];
-    for (let k = 0; k < prof.length - 1; k++) { const A = ring(prof[k][0], prof[k][1]), B = ring(prof[k + 1][0], prof[k + 1][1]); for (let i = 0; i < seg; i++) v.push(...A[i], ...B[i], ...B[i + 1], ...A[i], ...B[i + 1], ...A[i + 1]); }
-    const arm = (x0, x1, y, t) => { const q = [[x0, y - t, -t], [x1, y - t, -t], [x1, y + t, -t], [x0, y + t, -t], [x0, y - t, t], [x1, y - t, t], [x1, y + t, t], [x0, y + t, t]]; const f = [[0, 1, 2, 3, 0, 0, -1], [5, 4, 7, 6, 0, 0, 1], [3, 2, 6, 7, 0, 1, 0], [0, 4, 5, 1, 0, -1, 0]]; for (const [a, b, c, d, nx, ny, nz] of f) for (const i of [a, b, c, a, c, d]) v.push(...q[i], nx, ny, nz); };
-    arm(-.75, .75, 1.2, .07);
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = buf(new Float32Array(v)); attr(0, vb, 3, 24, 0); attr(1, vb, 3, 24, 12); gl.bindVertexArray(null);
-    dummyMesh = { vao, n: v.length / 6 };
+    dummyMesh = XX.dummyModel(); dummyVS = dummyMesh.vs; dummyProg = program(dummyVS, dummyMesh.fs, 'xxDummy');   // 61-dummy.js
   }
   gl.useProgram(dummyProg); setCommon(dummyProg); gl.bindVertexArray(dummyMesh.vao);
   for (const d of DUMMIES) {
@@ -2266,7 +2254,7 @@ function drawDummies(refl) {
     d.y = XX.groundY(d.x, d.z, d.y + 1);
     const f = clamp(1 - (XX.time - (d.hitT || -9)) / .18, 0, 1), fr = d.frozen ? 1 : 0;
     gl.uniformMatrix4fv(dummyProg.u('xdM'), false, XX.mat.trs(d.x, d.y, d.z, d.yaw + Math.sin((XX.time - (d.hitT || -9)) * 30) * f * .25, d.elite ? 1.25 : 1, undefined, undefined, M16));
-    gl.uniform3f(dummyProg.u('xdC'), lerp(.8, .55, fr), lerp(.62, .78, fr), lerp(.42, .98, fr)); gl.uniform1f(dummyProg.u('xdF'), f * .6);
+    gl.uniform1f(dummyProg.u('xdZ'), fr); gl.uniform1f(dummyProg.u('xdF'), f * .6);
     gl.drawArrays(gl.TRIANGLES, 0, dummyMesh.n);
   }
 }

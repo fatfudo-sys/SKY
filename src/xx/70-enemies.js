@@ -1084,7 +1084,7 @@ void main(){
   if(xeEdge>0.){ if(dot(N,V)>.02)discard; vec3 oc=vC.rgb*.2*(uAmb*.8+uSunC*.4)+vC.rgb*vC.a*.15; oc=mix(oc,vec3(1.),vPar.x*.6); o=vec4(fog(oc,vW),1.); return; }
   if(dot(N,V)<0.)N=-N;
   float sh=treeSh1(vW,vec3(0.,1.,0.));
-  float lt=min(dot(N,uL)*.5+.5,mix(.35,1.,sh)); float lit=smoothstep(.30,.70,lt);
+  float lt=min(dot(N,uL)*.5+.5,mix(.35,1.,sh)); float lit=smoothstep(.12,.98,lt);
   vec3 alb=vC.rgb*mix(.66,1.08,smoothstep(-.7,.9,vY)); alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,.86);
   vec3 litC=alb*(uAmb*.5+uSunC*.82); vec3 shC=alb*(uAmb*1.12)*vec3(.9,.95,1.08)+alb*vec3(.05,.03,.045);
   vec3 col=mix(shC,litC,lit);
@@ -1234,13 +1234,11 @@ function drawEnemies(refl) {
   if (XX.mobKit && XX.mobKit.draw) XX.mobKit.draw(refl);
   if (!R.inst && !nSh) return;
   const p = R.pO; gl.useProgram(p); setCommon(p);
-  for (let pass = 0; pass < (refl ? 1 : 2); pass++) {
-    gl.uniform1f(p.u('xeEdge'), pass ? .0017 : 0);
-    for (let i = 0; i < NPR; i++) {
-      const n = pass ? NOL[i] : NO[i]; if (!n) continue;
-      gl.bindVertexArray(R.vaoO[i]); gl.drawArraysInstanced(gl.TRIANGLES, R.first[i], R.count[i], n);
-      if (typeof stats === "object" && stats) stats.draws++;
-    }
+  gl.uniform1f(p.u('xeEdge'), 0);      // (the inverted-hull ink pass is gone: what still uses these primitives is a stand-in or an effect)
+  for (let i = 0; i < NPR; i++) {
+    const n = NO[i]; if (!n) continue;
+    gl.bindVertexArray(R.vaoO[i]); gl.drawArraysInstanced(gl.TRIANGLES, R.first[i], R.count[i], n);
+    if (typeof stats === "object" && stats) stats.draws++;
   }
   if (!refl && nSh) {
     const s = R.pS; gl.useProgram(s); setCommon(s);
