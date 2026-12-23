@@ -85,16 +85,17 @@ function bigRig(r, P) {
 // set one wing: w = 0 folded … 1 spread; el = elevation of the three arm segments when spread, tw = twist (trailing edge down > 0), fw = whole wing swept forward
 function setWing(r, P, g, w, e0, e1, e2, tw, fw, flex) {
   const W = P.wing, R = r.R, Q = r.P, B0 = r.B.body, br = B0 * 9, rt = r.rest, k = g.k, wa = sst(0, 1, w), wt = sst(.10, .95, w), out = 1 - wa, yc = cos(W.toe * out), ys = sin(W.toe * out), f0 = W.tuck * out;      // folded: elbows out and wrists tucked into the breast, feathers converging over the tail
+  const hd = P.folded ? .3 + .7 * sst(.12, .30, w) : 1;             // a shut wing keeps its arm inside the body
   let x = W.at[0] + W.out * out, y = W.at[1] - P.at[1] + W.up * out, z = W.at[2] - P.at[2];
   for (let j = 0; j < 3; j++) {
     const el = lerp(W.foldEl, j === 0 ? e0 : j === 1 ? e1 : e2, wa), t = tw * wa * (.5 + .35 * j), sw = lerp(W.fsw[j], W.sw[j], wt) + (j === 0 ? -fw : j === 1 ? fw * -.4 - flex * .55 : flex * .75) * wa, ce = cos(el), se = sin(el), ct = cos(t), st = sin(t);
     // plane of this segment: a outward, c backward, n normal
     const ax = ce, ay = se, cx = st * se, cy = -st * ce, cz = -ct, nx = -se * ct, ny = ce * ct, nz = -st, cs = cos(sw), ss = sin(sw), dx = ax * cs + cx * ss, dy = ay * cs + cy * ss, dz = cz * ss, f = g.f, o = j * 9; f[o] = ax; f[o + 1] = ay; f[o + 2] = 0; f[o + 3] = cx; f[o + 4] = cy; f[o + 5] = cz; f[o + 6] = nx; f[o + 7] = ny; f[o + 8] = nz;
     const rt2 = j === 2 ? .30 * out : 0, q3 = g.p;      // folded: the bare wrist draws back under its coverts
-    r.scl(g.arm[j].b, j === 1 ? 1 - .30 * out : 1, 1 - (j === 2 ? .94 : j ? .78 : .45) * out, 1 - (j === 2 ? .94 : j ? .78 : .45) * out); const ex = dx * yc - dz * ys, ez = dz * yc + dx * ys; put(r, br, Q, B0, g.arm[j].b, g.arm[j].bs, lerp(x, q3[3], rt2) * k, lerp(y, q3[4], rt2), lerp(z, q3[5], rt2), ex * k, dy, ez, (nx * yc - nz * ys) * k, ny, nz * yc + nx * ys); const p = g.p, c = j * 3; p[c] = x; p[c + 1] = y; p[c + 2] = z; x += ex * W.l[j]; y += dy * W.l[j]; z += ez * W.l[j]; p[c + 3] = x; p[c + 4] = y; p[c + 5] = z;
+    r.scl(g.arm[j].b, j === 1 ? 1 - .30 * out : 1, 1 - (j === 2 ? .94 : j ? .78 : .45) * out, 1 - (j === 2 ? .94 : j ? .78 : .45) * out); const ex = dx * yc - dz * ys, ez = dz * yc + dx * ys; put(r, br, Q, B0, g.arm[j].b, g.arm[j].bs, lerp(x, q3[3], rt2) * k * hd, lerp(y, q3[4], rt2) - (1 - hd) * .05 * W.q, lerp(z, q3[5], rt2), ex * k, dy, ez, (nx * yc - nz * ys) * k, ny, nz * yc + nx * ys); const p = g.p, c = j * 3; p[c] = x; p[c + 1] = y; p[c + 2] = z; x += ex * W.l[j]; y += dy * W.l[j]; z += ez * W.l[j]; p[c + 3] = x; p[c + 4] = y; p[c + 5] = z;
   }
   // closed wing ↔ flight feathers: thirty feathers folded into one plane never lie as cleanly as a wing modelled shut, so the two change places in the first moment of opening
-  const sh = P.folded ? sst(.05, .24, w) : 1; if (P.folded) { const c = max(.001, 1 - sst(.10, .30, w)); r.scl(g.cl, c, c, c); if (sh < 1) for (const a of g.arm) r.scl(a.b, 1, max(.02, sh), max(.02, sh)); }
+  const sh = P.folded ? sst(.12, .30, w) : 1; if (P.folded) { const c = max(.001, 1 - sst(.16, .34, w)); r.scl(g.cl, c, c, c); if (sh < 1) for (const a of g.arm) { const c = max(.02, sh); r.scl(a.b, c, c, c); }; }
   for (let i = 0; i < g.fan.length; i++) {
     if (P.folded) { const c = max(.001, sh); r.scl(g.fan[i].b, c, c, c); }
     const G = g.fan[i], f = G.f, j = f.arm, o = j * 9, p = g.p, c = j * 3, u = f.u, A = g.f, ph = lerp(f.fo, f.sp, wt) + (f.k === 'p' ? flex * .35 : 0) * wa - fw * wa * (f.k === 'p' ? 1.25 : f.k === 's' ? .9 : .5), cs = cos(ph), ss = sin(ph);
@@ -114,7 +115,7 @@ function bigPose(r, A, e, P) {
   // ---- flying or standing ----
   const up = max(0, (e.lift || 0)), fall = 1 - sst(0, .26, d), y0 = max(0, up - (e.air || 0)) / sc * fall, air = r.spring(up > .3 && d <= 0 ? 1 : 0, 1.7, .95), f = clamp(air, 0, 1), dq = sst(.01, .33, d);
   const run = sst(.05, .4, v) * (1 - f) * still, hurry = sst(P.walk || 1.1, (P.walk || 1.1) * 2.2, v), ppl = r.spring(pl, 3.2, .8), hh = r.spring(ht, 5, .8);
-  const open = r.spring(d > 0 ? .30 * (1 - sst(.5, 1, d) * .4) : clamp(max(f * (dash ? 1 - .10 * pl - .62 * ht : 1), sweep ? max(pl, ht) : 0, cast ? max(pl, ht) : 0, dash ? .35 * pl + .55 * ht : 0, hurry * run * .25, fl * .35), 0, 1), 2.6, .78), w = clamp(open, 0, 1);
+  const open = r.spring(d > 0 ? .30 * (1 - sst(.5, 1, d) * .4) : clamp(max(f * (dash ? 1 - .10 * pl - .62 * ht : 1), sweep ? max(pl, ht) : 0, cast ? max(pl, ht) : 0, dash ? (P.folded ? 0 : .35 * pl) + .55 * ht : 0, P.folded ? 0 : max(hurry * run * .25, fl * .35)), 0, 1), 2.6, .78), w = clamp(open, 0, 1);
   // ---- wing beat: strokes in bursts, gliding between them; slow and deep, faster while rising or hovering ----
   const hover = f * (1 - sst(.8, 2.6, v)), cy = fr(t / 6.2 + .3), burst = r.spring(max(cy < .62 ? 1 : 0, hover, f < .9 ? 1 : 0), 1.2, 1); s.fp = fr((s.fp || 0) + dt * (P.beat || 1.35) * (1 + .35 * hover)); const ph = s.fp * TAU, dn = cos(ph), rs = max(0, -sin(ph)), am = P.amp * burst * f * (1 - .85 * max(sweep ? max(pl, ht) : 0, dash ? max(pl * .6, ht) : 0, cast ? max(pl, ht) * .7 : 0));
   // ---- trunk ----
@@ -193,14 +194,14 @@ const CR = {
   },
   // the wing shut: white coverts in even rows over the flank, the long black tertials arching down over the tail
   folded(b) {
-    const S = (a, z, u) => { const q = 1.02 - .80 * max(0, -.08 - z) - 1.1 * max(0, z - .13); return [sin(a) * (.140 * q + u), .948 + cos(a) * (.124 * q + u), z]; };
+    const S = (a, z, u) => { const q = 1.02 - .80 * max(0, -.08 - z) - 1.1 * max(0, z - .13); u += .020 * gs(a - .95, .55) * gs(z - .09, .11); return [sin(a) * (.140 * q + u), .948 + cos(a) * (.124 * q + u), z]; };
     const R = [[.185, .105, .0225, .60, 1.75], [.140, .115, .0235, .50, 1.95], [.090, .120, .0245, .42, 2.02], [.038, .125, .0255, .36, 2.04], [-.016, .130, .0265, .34, 2.02], [-.070, .135, .0270, .34, 1.96]];
     R.forEach(([z, l, w, a0, a1], r) => { const n = Math.round((a1 - a0) * .135 / w * 1.45); for (let c = 0; c < n; c++) { const a = lerp(a0, a1, (c + (r & 1 ? .5 : 0)) / (n - .5)), L = l * (.96 + .08 * hash(c * 3 + r * 17)); b.strip('cl', [S(a, z, .004), S(a, z - L * .45, .019), S(a, z - L * .85, .022), S(a, z - L, .018)], [w * .7, w, w * .92, w * .25], [cos(a), -sin(a), 0], { mode: 'feather', fc: r < 2 ? 'les' : 'cov', cup: .16, seg: 4, lod: r & 1 ? 1 : 2, rough: .6, trans: .2 }); } });
     for (let i = 0; i < 9; i++) { const u = i / 8, a = lerp(.16, 1.80, u), k = 1 - .30 * u + .05 * hash(i + 5), s = sin(a), c = cos(a); b.strip('cl', [[s * .098, .950 + c * .100, -.095], [s * .118, .945 + c * .092, -.200], [s * .112, .905 + c * .070, -.200 - .125 * k], [s * .090, .815 + c * .050, -.200 - .205 * k], [s * .066, .715 + c * .040 + .05 * u, -.200 - .235 * k]], [.020, .031, .032, .024, .004], [c, -s, 0], { mode: 'feather', fc: 'ter', cup: .20, seg: 7, lod: 2, rough: .5, trans: .15 }); }
   },
   // mantle and scapulars: overlapping rows of contour feathers over the back and the root of the wing, breast plumes at the base of the neck
   extra(b) {
-    let i = 0; const row = (r, z, k, l0, am, w) => { const n = Math.round(am * k * .135 / w * 1.25); for (let c = 0; c < n; c++, i++) { const a = ((c + .5 + (r & 1) * .5 - .25) / n - .5) * 2 * am, l = l0 * (.92 + .2 * hash(i)), P = (t, u) => { const zz = z - l * t, q = k - .55 * max(0, -.10 - zz) * 1.6 - .5 * max(0, zz - .12); return [sin(a) * (.137 * q + u), .948 + cos(a) * (.121 * q + u) - .02 * max(0, -zz) * 5 * t, zz]; }; b.strip('body', [P(0, -.012), P(.45, .009), P(.85, .012), P(1, .006)], [w * .6, w, w * .9, w * .12], [cos(a), -sin(a), 0], { mode: 'feather', fc: r < 3 ? 'les' : 'scap', cup: .22, seg: 3, lod: 1, rough: .62, trans: .2 }); } };
+    let i = 0; const row = (r, z, k, l0, am, w) => { const n = Math.round(am * k * .135 / w * 1.25); for (let c = 0; c < n; c++, i++) { const a = ((c + .5 + (r & 1) * .5 - .25) / n - .5) * 2 * am, l = l0 * (.92 + .2 * hash(i)), P = (t, u) => { const zz = z - l * t, q = k - .55 * max(0, -.10 - zz) * 1.6 - .5 * max(0, zz - .12); return [sin(a) * (.137 * q + u), .948 + cos(a) * (.121 * q + u) - .02 * max(0, -zz) * 5 * t, zz]; }; b.strip('body', [P(0, -.012), P(.45, .009), P(.85, .012), P(1, .006)], [w * .6, w, w * .9, w * .12], [cos(a), -sin(a), 0], { mode: 'feather', fc: r < 3 ? 'les' : 'scap', cup: .22, seg: 3, lod: 1, rough: .62, trans: .2, ao: false }); } };
     row(0, .225, 1.00, .10, 2.10, .024); row(0, .190, 1.06, .115, 2.15, .026); row(1, .160, .98, .095, 1.80, .022); row(2, .110, 1.0, .105, 1.75, .024); row(3, .055, 1.0, .120, 1.55, .026); row(4, -.005, 1.0, .135, 1.25, .028); row(5, -.070, .98, .150, 1.05, .030); row(6, -.140, .92, .150, .95, .030);
   },
   def: {
