@@ -270,6 +270,7 @@ function house(L, o) {
   }
   if (front === 'shop') detail(() => shopInterior(hx, hz, rec, PL, yl, o.goods || 'general', r(15)));
   if (front === 'open') detail(() => {   // roof frame seen from the hall: tie beams on the posts, hanging shelf, wainscot
+    { const y0 = PL + .9, y1 = yl - .42, a = hx - .035, b = -hz + .045; PT.solo(() => { st([.60, .56, .48], M.PLASTER, .02, 20, 200); K.face([-a, y0, b], [a, y0, b], [a, y1, b], [-a, y1, b], 0, 2, w, y1 - y0 + 2, .62, .42); for (const s of [-1, 1]) K.face([-s * a, y0, s > 0 ? hz - .2 : b], [-s * a, y0, s > 0 ? b : hz - .2], [-s * a, y1, s > 0 ? b : hz - .2], [-s * a, y1, s > 0 ? hz - .2 : b], 0, 2, d, y1 - y0 + 2, .7, .45); }); }      // walls of a room: smoke-stained lime, less sky light than outside
     st(P.timber, M.WOOD, .05); for (const x of [-hx / 3, hx / 3]) { bx(x, yl - .72, 0, .2, .24, d - .3, { bot: 1 }); st(P.timber, M.WOOD, .05); K.lathe(x, PL, -hz * .45, [[.12, 0], [.11, yl - PL - .72]], 8); st(P.graniteLt, M.STONE, .04, 3); K.lathe(x, PL, -hz * .45, [[.19, 0], [.2, .05], [.15, .13], [0, .13]], 8); st(P.timber, M.WOOD, .05); }
     for (let k = 0; k < 5; k++) { const z = lerp(-hz + .6, hz - .6, k / 4); bx(0, yl - .52, z, w - .3, .08, .1, { bot: 1 }); }
     st([.30, .20, .135], M.WOOD, .04, 1); for (const sx of [-1, 1]) K.face([sx * (hx - .03), PL, -hz], [sx * (hx - .03), PL, hz - .2], [sx * (hx - .03), PL + .95, hz - .2], [sx * (hx - .03), PL + .95, -hz], 0, 0, d, .95, .6, .85); K.face([hx, PL, -hz + .05], [-hx, PL, -hz + .05], [-hx, PL + .95, -hz + .05], [hx, PL + .95, -hz + .05], 0, 0, w, .95, .55, .7); st(P.timber, M.WOOD, .04); for (const sx of [-1, 1]) bx(sx * (hx - .05), PL + .95, 0, .06, .05, d - .3); bx(0, PL + .95, -hz + .07, w - .1, .05, .06);
@@ -426,7 +427,8 @@ function buildTea(L) {
     for (let k = 0; k < 4; k++) { st(k % 2 ? P.bronze : [.30, .26, .22], M.GOLD, .03, 1); K.lathe(-2.4 + k * 1.3, PL + 1.0, -h.hz + .5, [[.1, 0], [.15, .08], [.14, .18], [.07, .24], [0, .26]], 8); }   // kettles on the counter
     st(P.brick, M.BRICK, .04); bx(h.hx - 1.3, PL, -h.hz + .75, 1.1, .8, .9); st([1, .5, .2], M.GLOW, 0, 255); K.setEmis(170); bx(h.hx - 1.3, PL + .8, -h.hz + .75, .5, .02, .4); K.setEmis(0);   // stove
     st(P.bronze, M.GOLD, .02, 1); K.lathe(h.hx - 1.3, PL + .82, -h.hz + .75, [[.16, 0], [.2, .12], [.12, .26], [0, .28]], 8);
-    for (let k = 0; k < 3; k++) { const x = -3 + k * 3; PT.scrollPic(x, PL + 1.55, -h.hz + .10, .8, 1.6, k * 5 + 2); }   // hanging scrolls
+    for (let k = 0; k < 3; k++) { const x = -3 + k * 3; PT.scrollPic(x, PL + 1.22, -h.hz + .10, .8, 1.42, k * 5 + 2); }   // hanging scrolls
+    PT.solo(() => { st(P.timber, M.WOOD, .05); bx(0, PL + 2.72, -h.hz + .22, h.hx * 2 - .3, .05, .40); bx(0, PL + 3.20, -h.hz + .22, h.hx * 2 - .3, .05, .40); for (let k = 0; k < 8; k++) { const cw = (h.hx * 2 - .3) / 8, x = -h.hx + .15 + (k + .5) * cw; st([.30, .205, .135], M.WOOD, .08); bx(x, PL + 2.77, -h.hz + .22, cw - .05, .43, .37); st(P.timber, M.WOOD); bx(x, PL + 2.80, -h.hz + .41, .03, .37, .02); st(P.bronze, M.GOLD, 0, 1); for (const s of [-1, 1]) bx(x + s * .06, PL + 2.96, -h.hz + .413, .03, .05, .015); } });      // row of wall cupboards under the ceiling
     for (const x of [-3, 3]) { table(x, -3.1, .45); stools(x, -3.1, 4, .7); }
     for (const x of [-4.5, -1.5, 1.5, 4.5]) lantern(x, h.yE - 1.25, h.hz + 2.4, .7, false);
     // chess table (下棋老者) on the quay
@@ -442,15 +444,23 @@ function buildSmith(L) {
     col(2.0, -2.4, 1.15, 1.1, 0, -1, 3);
   });
   detail(() => {
-    st([1, .62, .25], M.FLAME, 0, 90); K.setEmis(255); for (let k = 0; k < 4; k++) K.lathe(1.5 + k * .34, PL + 1.06, -2.0 + (k % 2 ? .18 : -.15), [[.24, 0], [.2, .16], [.13, .34], [.06, .5], [0, .62 + .08 * (k % 3)]], 8); K.setEmis(0);   // broad licking hearth fire (p1: flame height scale)
+    PT.solo(() => {   // hearth: brick rim, a bed of coal with embers in the gaps, thin licking flames (p1: flame height scale)
+      st([.31, .27, .24], M.BRICK, .06); for (const q of [[2.0, -1.36, 1.9, .16], [1.13, -2.0, .16, 1.44], [2.87, -2.0, .16, 1.44], [2.0, -2.66, 1.9, .16]]) bx(q[0], PL + 1.0, q[1], q[2], .17, q[3]);
+      for (let k = 0; k < 26; k++) { const h = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }, x = 2.0 + (h(k, 1) - .5) * 1.45, z = -2.0 + (h(k, 2) - .5) * 1.05, r = .07 + h(k, 3) * .07; st([.085, .078, .075], M.STONE, .3, 3); K.lathe(x, PL + 1.045 + h(k, 4) * .03, z, [[r, 0], [r * .95, r * .6], [r * .45, r * 1.25], [0, r * 1.3]], 5); }
+      st([1, .62, .25], M.FLAME, 0, 70); for (let k = 0; k < 7; k++) { const a = k * 2.4, q = .10 + k * .055, h = .56 - k * .045, r = .105 - k * .006; K.lathe(2.0 + Math.sin(a) * q * 1.5, PL + 1.08, -2.0 + Math.cos(a) * q, [[r, 0], [r * .92, h * .22], [r * .5, h * .6], [0, h]], 7); }
+    });
     K.light(2.0, PL + 1.5, -2.0, 1.4, [1, .55, .2], 1.3, 'fire', true); LIT++; POOLS++;
     { const av = toLocal(L, 6.55, -289), g = H(6.55, -289) > 1.2 ? 1.65 - TY : 0;   // anvil in front of 周鐵匠 (his hammer lands on it)
       st(P.timber, M.WOOD, .04); K.lathe(av[0], g, av[1], [[.3, 0], [.28, .42], [.3, .48], [0, .48]], 8);
       st(P.iron, M.GOLD, 0, 1); bx(av[0], g + .48, av[1], .3, .22, .5); bx(av[0], g + .7, av[1], .34, .12, .78); K.sweep([[av[0], g + .76, av[1] + .39], [av[0], g + .74, av[1] + .58]], .12, .08, {});
       colC(av[0], av[1], .4, -1, 1.2); }
-    st(P.brick, M.GLOW, 0, 255); K.setEmis(150); bx(2.0, PL + 1.0, -2.0, 1.5, .1, 1.1); K.setEmis(0);   // ember bed (always glowing)
+    st([.78, .20, .05], M.GLOW, 0, 255); K.setEmis(95); bx(2.0, PL + 1.0, -2.0, 1.6, .055, 1.16); K.setEmis(0);   // ember bed (always glowing)
     st([.9, .45, .15], M.GLOW, 0, 255); K.setEmis(200); bx(2.6, h.yR + 1.38, -3.2, .5, .03, .5); K.setEmis(0);   // glow at the chimney mouth
-    st(P.timberLt, M.WOOD); bx(-2.6, PL, -2.4, .8, .9, 1.6);   // bellows
+    PT.ghost(() => { st(P.timberLt, M.WOOD); bx(-2.6, PL, -2.4, .8, .9, 1.6); }); PT.solo(() => {   // piston bellows (風箱): boarded chest in a frame, valve flaps, two push rods with a cross handle
+      for (let k = 0; k < 4; k++) { st([.33, .235, .16], M.WOOD, .10); bx(-2.6, PL + .10 + k * .185, -2.4, .70, .178, 1.50); } st(P.timber, M.WOOD, .05); for (const a of [-1, 1]) { for (const b of [-1, 1]) bx(-2.6 + a * .36, PL, -2.4 + b * .76, .10, .92, .10); bx(-2.6 + a * .36, PL + .82, -2.4, .09, .09, 1.5); bx(-2.6, PL + .82, -2.4 + a * .76, .7, .09, .09); bx(-2.6, PL + .06, -2.4 + a * .76, .7, .09, .09); }
+      st([.30, .21, .14], M.WOOD, .05); bx(-2.6, PL + .85, -2.4, .74, .035, 1.54); for (const a of [-1, 1]) { st([.20, .17, .15], M.WOOD); bx(-2.6 + a * .17, PL + .22, -1.635, .20, .20, .02); st(P.timberLt, M.WOOD); K.tube([[-2.6 + a * .17, PL + .60, -1.66], [-2.6 + a * .17, PL + .60, -1.12]], .022, .022, 7); } st(P.timberLt, M.WOOD); K.tube([[-2.86, PL + .60, -1.12], [-2.34, PL + .60, -1.12]], .028, .028, 7);
+      st([.37, .27, .18], M.WOOD, .06); K.lathe(.15, PL, -1.0, [[.30, 0], [.34, .46], [.34, .50], [.29, .50], [.28, .38], [0, .38]], 14); st(P.iron, M.IRON); for (const y of [.10, .38]) K.lathe(.15, PL + y, -1.0, [[.327 + y * .04, 0], [.327 + y * .04, .045]], 14);      // quenching tub
+    });
     st(P.iron, M.IRON); for (let k = 0; k < 4; k++) bx(-h.hx + .6, PL + .6 + k * .4, -1 + k * .5, .06, .9, .06);
     jars(h.hx - .8, h.hz + .5, 1, .8);
   });
@@ -479,11 +489,23 @@ function buildTemple(L) {
   detail(() => {
     st([.42, .22, .14], M.PLASTER, 0, 20, 200); K.face([hx - .5, .45, -hz + .5], [-hx + .5, .45, -hz + .5], [-hx + .5, yE - .1, -hz + .5], [hx - .5, yE - .1, -hz + .5]);   // warm dark niche wall (behind the figure)
     st([.42, .18, .12], M.WOOD); bx(0, .45, -.95, 1.5, .35, .7);                                                     // seat
-    st([.70, .52, .22], M.GOLD); K.lathe(0, .8, -.85, [[.36, 0], [.38, .35], [.27, .42], [.24, .78], [.13, .86], [.17, 1.0], [.15, 1.12], [0, 1.15]], 8);   // seated 土地公
-    st([.92, .90, .86], M.PLAIN); K.lathe(0, 1.55, -.67, [[.1, 0], [.12, .12], [0, .2]], 6);                       // white beard
-    st([.20, .16, .12], M.PLAIN); bx(0, 1.94, -.85, .36, .12, .3);                                                     // hat
-    st(P.red, M.PAPER); bx(0, .45, -.1, 1.4, .8, .6); st([.78, .62, .25], M.PLAIN); bx(0, 1.0, .205, 1.42, .06, .01);   // altar + red cloth with a gold hem
-    st([1, .72, .35], M.GLOW, 0, 255); K.setEmis(255); for (const sx of [-1, 1]) K.lathe(sx * .45, 1.25, -.05, [[.035, 0], [.035, .18], [0, .21]], 5); K.setEmis(0);   // candles (always lit)
+    PT.solo(() => {   // seated 土地公: painted clay, robe and sleeves, white beard, a merchant's cap, staff and ingot
+      const T = (x, y, z, p, n) => K.lathe(x, y, z, p, n || 14, { sm: 1 }), skin = [.56, .40, .28], hair = [.60, .58, .53], gd = [.62, .47, .22];
+      st([.34, .125, .085], M.PLAIN); T(0, .8, -.80, [[.40, 0], [.43, .10], [.39, .24], [.29, .40], [.265, .58], [.23, .74], [.13, .84], [0, .86]], 18); for (const s of [-1, 1]) { T(s * .20, .80, -.56, [[.15, 0], [.165, .12], [.14, .26], [0, .31]]); K.tube([[s * .21, 1.54, -.82], [s * .33, 1.36, -.74], [s * .27, 1.20, -.58], [s * .10, 1.20, -.50]], .085, .105, 9); }
+      st(gd, M.GOLD, 0, 1); T(0, 1.17, -.80, [[.292, 0], [.305, .03], [.292, .06]], 18); T(0, .81, -.80, [[.425, 0], [.445, .025], [.43, .05]], 18);
+      st(skin, M.PLAIN); T(0, 1.63, -.81, [[.06, 0], [.105, .04], [.128, .12], [.122, .20], [.09, .27], [0, .30]], 16); for (const s of [-1, 1]) { T(s * .126, 1.70, -.82, [[.012, 0], [.026, .04], [.022, .09], [0, .11]], 7); T(s * .07, 1.16, -.45, [[.03, 0], [.045, .04], [.03, .08], [0, .09]], 8); } T(0, 1.73, -.685, [[.024, 0], [.016, .05], [0, .07]], 7);
+      st([.10, .08, .07], M.PLAIN); for (const s of [-1, 1]) bx(s * .048, 1.775, -.690, .034, .012, .012); st(hair, M.PLAIN); for (const s of [-1, 1]) { bx(s * .050, 1.805, -.690, .056, .018, .020); K.tube([[s * .012, 1.722, -.678], [s * .055, 1.705, -.69], [s * .085, 1.64, -.70]], .014, .004, 5); }
+      T(0, 1.36, -.655, [[0, 0], [.035, .10], [.062, .22], [.060, .30], [.03, .35]], 10);
+      st([.095, .10, .12], M.PLAIN); T(0, 1.86, -.815, [[.138, 0], [.145, .05], [.132, .10], [.140, .17], [.10, .21], [0, .22]], 16); st(gd, M.GOLD, 0, 1); bx(0, 1.89, -.675, .05, .05, .02); T(.07, 1.235, -.45, [[.02, 0], [.05, .02], [.055, .05], [.02, .05], [.025, .08], [0, .09]], 9);
+      st([.36, .26, .17], M.WOOD); K.tube([[-.33, .82, -.50], [-.31, 1.40, -.52], [-.34, 1.98, -.56], [-.27, 2.06, -.56]], .020, .024, 7);
+    });
+    PT.ghost(() => { st(P.red, M.PAPER); bx(0, .45, -.1, 1.4, .8, .6); }); PT.solo(() => {      // offering table under a red cloth that hangs in folds, gold hem; burner and fruit on it
+      st([.30, .145, .10], M.WOOD, .04); bx(0, 1.19, -.1, 1.56, .06, .68); for (const a of [-1, 1]) for (const b of [-1, 1]) bx(a * .68, .45, -.1 + b * .26, .08, .75, .08);
+      st([.42, .070, .052], M.CLOTH, 0, 0, 3); const F = (u, v) => (.022 * Math.sin(u * 44) + .014 * Math.sin(u * 19 + 1)) * (1 - v); K.sheet((u, v) => [(u - .5) * 1.50, .56 + v * .635, .245 + F(u, v)], 36, 4, 1.5, .64, { flip: 1 }); st([.60, .46, .20], M.PLAIN); K.sheet((u, v) => [(u - .5) * 1.505, .60 + v * .045, .251 + F(u, .06 + v * .07)], 36, 1, 1.5, .05, { flip: 1 });
+      st(P.bronze, M.GOLD, 0, 1); K.lathe(0, 1.25, .02, [[.05, 0], [.10, .03], [.115, .09], [.10, .12], [.115, .135], [.09, .135], [0, .11]], 14, { sm: 1 }); st([.45, .30, .20], M.PLAIN); for (let k = 0; k < 3; k++) K.tube([[(k - 1) * .018, 1.36, .02], [(k - 1) * .03, 1.58, .02 + (k % 2) * .01]], .003, .003, 4);
+      for (const s of [-1, 1]) { st([.50, .52, .50], M.STONE, 0, 3); K.lathe(s * .26, 1.25, .04, [[.05, 0], [.045, .03], [.11, .055], [.10, .05], [0, .04]], 12); st(s > 0 ? [.62, .30, .07] : [.50, .33, .14], M.PLAIN, .06); for (let k = 0; k < 4; k++) { const a = k * 2.09, q = k < 3 ? .045 : 0; K.lathe(s * .26 + Math.sin(a) * q, 1.295 + (k < 3 ? 0 : .055), .04 + Math.cos(a) * q, [[.012, 0], [.038, .02], [.040, .045], [.02, .07], [0, .072]], 8, { sm: 1 }); } }
+    });
+    for (const sx of [-1, 1]) PT.candle(sx * .55, 1.25, -.02, 1.15);   // candles (always lit)
     for (const sx of [-1, 1]) PT.couplet(sx * (hx - .45), .9, hz + .01, .3, 1.5, 0, sx);
     for (const sx of [-1, 1]) lantern(sx * (hx - .5), yE - .25, hz + .35, .75, sx > 0);
     const c = toLocal(L, -13.2, -218);   // 香爐 (prop incense)
@@ -569,7 +591,7 @@ function buildHall(L) {
     st([.46, .075, .055], M.CLOTH, 0, 0, 3); K.sheet((u, v) => [(u - .5) * 4.3, 1.0 + v * .95, -5.90 + .035 * Math.sin(u * 53) * (1 - v) + .02 * Math.sin(u * 21 + 1) * (1 - v)], 48, 5, 4.3, .95, { flip: 1 }); st([.80, .62, .26], M.PLAIN); bx(0, 1.9, -5.92, 4.32, .08, .02);   // red altar cloth, gold hem
     for (let k = 0; k < 5; k++) { st(P.lacquer, M.WOOD); bx(-1.4 + k * .7, 2.45, -6.6, .32, .55 + (k === 2 ? .2 : 0), .06); st([.72, .56, .24], M.GOLD, 0, 1); bx(-1.4 + k * .7, 2.55, -6.565, .2, .36, .01); }
     for (let k = 0; k < 3; k++) { st(P.lacquer, M.WOOD); bx(-.75 + k * .75, 2.87, -6.85, .3, .6, .06); st([.72, .56, .24], M.GOLD, 0, 1); bx(-.75 + k * .75, 2.97, -6.815, .18, .4, .01); }
-    st([1, .72, .35], M.GLOW, 0, 255); K.setEmis(255); for (const x of [-2.0, -1.65, 1.65, 2.0]) K.lathe(x, 2.0, -6.05, [[.05, 0], [.05, .3], [0, .33]], 5); K.setEmis(0);   // candles (always lit)
+    for (const x of [-2.0, -1.65, 1.65, 2.0]) PT.candle(x, 2.0, -6.12, 1.4);   // candles (always lit)
     st(P.lacquer, M.WOOD); bx(0, 3.55, -6.98, 2.6, .8, .05); st([.75, .58, .25], M.GOLD, 0, 1); bx(0, 3.62, -6.95, 2.3, .66, .01); st(P.lacquer, M.WOOD); bx(0, 3.67, -6.94, 2.1, .56, .01); sign(0, 3.95, -6.92, 2.0, .5, '祖德流芳', ST.sign, { noFrame: true });   // plaque board
     for (const sx of [-1, 1]) PT.couplet(sx * 3.0, 1.0, -6.97, .4, 2.4, 2, sx);   // couplet strips
     for (const sx of [-1, 1]) lampMesh(sx * 2.6, 4.2, -4.6, 1.25);
@@ -1523,10 +1545,9 @@ const FFS = `in vec3 vW; in vec3 vN; flat in vec3 vCol; flat in float vEm; out v
 void main(){
   if(vW.y<uClipY)discard;
   vec3 N=normalize(vN); vec3 Vd=normalize(uCam-vW); if(dot(N,Vd)<0.)N=-N;
-  float sh=treeSh(vW,N); float ndl=dot(N,uL); float toon=smoothstep(-.1,.38,ndl);
-  vec3 am=uAmb*(.62+.38*N.y);
-  vec3 col=vCol*(am+uSunC*toon*sh*.88);
-  col+=pow(1.-max(dot(N,Vd),0.),3.)*uHor*.2;
+  float sh=treeSh(vW,N); float ndl=dot(N,uL);      // stand-in people and boats (until 46/48/99-qz take over): plain diffuse light
+  vec3 am=uAmb*(.62+.38*N.y), cl=mix(vCol,vec3(dot(vCol,vec3(.3,.6,.1))),.35)*.86;
+  vec3 col=cl*(am+uSunC*clamp(ndl*.9+.1,0.,1.)*sh*.88);
   col+=vCol*vEm*(.25+2.4*xtL.x);
   o=vec4(fog(col,vW),1.);
 }`;

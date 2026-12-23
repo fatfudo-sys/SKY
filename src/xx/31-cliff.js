@@ -17,7 +17,7 @@ void main(){vec3 P=vPos,N=normalize(vN.xyz),V=normalize(uCam-P);float d=distance
   float tx=dot(P.xz,vec2(-o.y,o.x)),fd=1.-smoothstep(14.,60.,d),n0=vnoise(vec2(tx*.9,P.y*.4)),s1=mix(.5,vnoise(vec2(tx*7.,P.y*1.1)),fd),s2=mix(.5,vnoise(vec2(tx*31.,P.y*2.6)),1.-smoothstep(5.,18.,d));gr=smoothstep(.05,.30,gr);
   float so=gr*(1.-smoothstep(.35+.75*n0,.70+1.0*n0,up+(m.h-.5)*.3));m.alb=mix(m.alb,vec3(.285,.225,.165)*(.65+.55*m.h)*(.85+.3*s2),so*.88);m.rough=mix(m.rough,.95,so);
   float hg=gr*(1.-smoothstep(-.02,.09,up-.05-.62*n0*n0-.55*s1*s1-.22*s2));m.alb=mix(m.alb,gm*mix(vec3(.74,.74,.70),vec3(1.10,1.02,.86),s2)*(.62+.38*smoothstep(.7,-.1,up)),hg);m.n=normalize(mix(m.n,vec3(o.x*.5,.8,o.y*.5),hg*.6));}}}
- float sh=treeSh(P,N);vec3 c=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
+ if(LOWW&&d<90.)m.ao*=1.-.75*smoothstep(.42,1.,mask(P.xz).a);float sh=treeSh(P,N);vec3 c=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
  c=fog(c,P);if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(P.xz*.03)));o=vec4(c,1.);}`;
 const PR = {};
 const prog = (k, v, f) => PR[k] || (PR[k] = program(v, f, 'xt-' + k));

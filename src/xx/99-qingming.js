@@ -957,8 +957,11 @@ function groundGrids() {
     for (const id in SPOTS_Q) { const p = SPOTS_Q[id].padRef; if (!p) continue; if (p.rect) { const R = p.rect; if (x > R[0] - 1 && x < R[2] + 1 && z > R[1] - 1 && z < R[3] + 1) { mk = true; w = 0; } continue; } const e = Math.hypot(x - p.x, z - p.z) - p.r; if (e < 2) { const f = sstep(2, -1, e); w = Math.max(w, f * (PAVED[id] ? .95 : .7)); g *= 1 - f; } }
     if (y < .5) w = Math.max(w, sstep(.5, 0, y) * .6);
     const occ = QM.OCC.has(QM.occKey(x, z)); if (mk) g = .8; else if (occ) g *= .25;   /* the market's paving and houses are cut out by XX.grassCut */                                         // under and around houses, stalls, rocks
+    let cv = 0; if (z < -90) for (const cc of QCAVES) { const rx = x - cc.mx, rz = z - cc.mz, u = rx * cc.dx + rz * cc.dz - cc.ur, v = Math.abs(rx * cc.dz - rz * cc.dx) - cc.w / 2; if (u > -4 && u < cc.L + 3 - cc.ur && v < 3) cv = Math.max(cv, sstep(-4, 5, u) * (1 - sstep(1.2, 3, v))); }      // under the roof of a cave: no grass, gravel, no sky light
+    if (cv > 0) { g *= 1 - Math.min(1, cv * 2.2); w = Math.max(w, Math.min(.92, cv * 2)); }
     const hh = y - QG; g *= .55 + .45 * sstep(-.35, .3, n1) ; g *= 1 - .55 * sstep(20, 60, hh); g *= 1 - .75 * AO[k] / 95 * .5;
-    m[o] = clamp(g, 0, 1) * 255; m[o + 1] = clamp(g * sstep(.12, .42, n2 + n1 * .5) * (rural > .5 ? .35 : .8), 0, 1) * 255; m[o + 2] = clamp(.35 + n1 * .9 + (rural > 0 ? .1 : 0), 0, 1) * 255; m[o + 3] = Math.max(AO[k], occ ? 60 : 0);
+    m[o] = clamp(g, 0, 1) * 255; m[o + 1] = clamp(g * sstep(.12, .42, n2 + n1 * .5) * (rural > .5 ? .35 : .8), 0, 1) * 255; m[o + 2] = clamp(.35 + n1 * .9 + (rural > 0 ? .1 : 0), 0, 1) * 255; m[o + 3] = Math.max(AO[k], occ ? 60 : 0, cv * 255);
+    if (cv > .3) { CCOL[q * 3] = .40; CCOL[q * 3 + 1] = .39; CCOL[q * 3 + 2] = .375; }
     pt[o] = clamp(CCOL[q * 3] * w, 0, 1) * 255; pt[o + 1] = clamp(CCOL[q * 3 + 1] * w, 0, 1) * 255; pt[o + 2] = clamp(CCOL[q * 3 + 2] * w, 0, 1) * 255; pt[o + 3] = w * 255;
   }
   // roads, 1 m grid: signed distance (0 = centre … RHW = edge) and surface (1 stone flags in town and on the main street, 1.001 packed earth in the country)

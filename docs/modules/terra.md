@@ -30,3 +30,7 @@ Files: `src/xx/07-terra.js` (GLSL: `XT_SRC.LIB` with `xtRock`, terrain VS/FS), `
 `XX.cliff.on = false` = old look; `.skin`, `.plants`; `XX.cliff.debug()` = chunks, triangles, build ms, `boot` [compile, world mask] ms.
 Cost on high against the old look (perf.mjs): 問道坪 1.85 → 2.24 M triangles, 213 → 268 draws; 碧玉湖 2.79 → 3.43 M, 277 → 361.
 To test the worker under software GL, build with `software` in 31-cliff.js forced to false: tools then need several frames before the skin is complete.
+
+## Caves of 青州
+`groundGrids()` (99-qingming.js) writes the cave corridors (`QCAVES`) into the 青州 mask: grass 0, paint grey (gravel), `a` = 255 under the roof. Terrain and cliff skin darken their
+ambient light where `LOWW` and `mask().a > .42` (tree shade stays below .38, occupied ground at .24). The cages and flags of 白骨洞 stand in / at the mouth of its cave (`FEAT.cages`, 99-saga-2-build.js), not at fixed offsets from the spot, which lies on a 45° slope.

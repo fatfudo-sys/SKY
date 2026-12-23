@@ -145,3 +145,7 @@ Debug (not in normal play): `XX.debug.dummies(n, {hp,dist,lv,element,def,mdef,im
   they get `+yi.range` reach (`skillRange`), `+yi.cone` degrees (`arc_cone`), and 0.14 s after firing `yiArt()` repeats the 3rd-swing
   意 release (劍氣 line with pierce / 刀意 armour break / 拳罡 ring + echo strikes). `yi.skill` is ×(1 + .06·band).
 - The first 意 release of a fight (10 s gap) floats the 意 name; the 劍氣 beam is drawn twice (wide metal + thin holy core, a 1.5–1.6).
+
+## Training dummies (`61-dummy.js`)
+`XX.dummyModel()` returns `{vs, fs, vao, n}`: turned hardwood trunk with rope bands, three arms, a leg, sleepers and struts; `drawDummies` in `60-combat.js` only sets `xdZ`
+(frozen) and `xdF` (hit flash). Hit volume, positions and sway are unchanged.

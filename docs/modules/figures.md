@@ -835,6 +835,8 @@ stair views (+ 1 … 9 ms of a 1.5–1.8 s software frame; plaza is below the fo
 (≈ 0.7–1 MB per measured window), i.e. not figure code.
 
 ## Restyle: natural figures (townsfolk pass) — overrides the toon rules above
+- **Stand-ins**: a figure whose look is not baked yet (first seconds, or after eviction) is still drawn by `xrFig` (47), `xtFolk` (45) or `mHuman` (70). These have no ink line and no toon step any more; route figures
+  first wait up to 0.9 s for their bake. `BLD.stats.figDrawn − figV2`, `XX.town.stats.folkDrawn` count them.
 - **No ink outline**: `FK.cfg.outline = false`; the outline indices are still built but never drawn (set it to true to get them back).
 - **Heads**: `SCULPT` + `sculpt(face)` build a displacement grid with `XX.qzLife.fig.headSDF`, so named people share the sculpted head of the 青州 crowd. `HSC` head scales are natural (about 7.2 heads). Fringe (`hair.bang`) only for the young; men, elders and working women comb the hair back. The face atlas is painted in millimetres (eyes, brows, lips, stubble), 8 rows: 4 expressions, then masks for iris, brow and blush.
 - **Hands**: at the near level a palm, four fingers, a thumb; the weapon and lantern hand closes. Cloth shoes with a pale sole, socks, sloped sleeve heads, sash ribbons that lie on the skirt.

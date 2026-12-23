@@ -325,7 +325,7 @@ const C = {
   stone: [.60, .59, .555], stoneDk: [.47, .48, .46], stoneOld: [.44, .47, .45], step: [.50, .50, .475],   // [visual] warm grey, never clips
   gold: [.84, .64, .26], beam: [.10, .29, .31], beamBlue: [.12, .20, .36], white: [.66, .65, .61], lampPaper: [1, .66, .32],
   paper: [.93, .84, .62], lantern: [.96, .30, .12], lanternGlow: [1, .62, .26], bronze: [.30, .27, .19],
-  lilac: [.70, .58, .88], pink: [.93, .62, .74], rune: [.66, .58, 1], fire: [1, .55, .18], dark: [.10, .07, .06]
+  lilac: [.42, .44, .56], pink: [.93, .62, .74], rune: [.66, .58, 1], fire: [1, .55, .18], dark: [.10, .07, .06]
 };
 const M = { PLAIN: 0, TILE: 1, STONE: 2, LATTICE: 3, WOOD: 4, GLOW: 5, DOUGONG: 6, GOLD: 7, CLOTH: 8, PLAQUE: 9, BEAM: 12, FLAME: 13, EAVE: 11 };
 
@@ -602,6 +602,12 @@ function plaque(x, y, z, w, h, name, yaw, tilt) {
     face([-w / 2, -h / 2, .012], [w / 2, -h / 2, .012], [w / 2, h / 2, .012], [-w / 2, h / 2, .012], 0, 0, 1, 1);
   }, { tx: tilt || 0 });
 }
+// charcoal fire under a furnace: lumps, embers between them, short tongues of flame (r radius, h height of the flames)
+function hearth(y, r, h) {
+  style([.12, .105, .10], M.STONE, .25, 3); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * Math.sqrt((i + .4) / 9); lathe(Math.sin(a) * q, y, Math.cos(a) * q, [[r * .26, 0], [r * .24, r * .12], [r * .10, r * .22], [0, r * .23]], 5); }
+  style([1, .34, .08], M.GLOW); emis(.55); lathe(0, y, 0, [[r * .95, .01], [r * .7, r * .10], [0, r * .13]], 9); emis(0);
+  style([1, .62, .25], M.FLAME, 0, h * 165); for (let i = 0; i < 5; i++) { const a = i * 1.9 + .4, q = i ? r * .52 : 0, k = h * (i ? .62 + .2 * (i % 2) : 1); lathe(Math.sin(a) * q, y + r * .10, Math.cos(a) * q, [[r * .24, 0], [r * .20, k * .25], [r * .10, k * .62], [0, k]], 6); }
+}
 // banner on a pole (cloth waves in the vertex shader)
 function banner(x, y, z, yaw, o) {
   if (SX && !inFine && !coDepth) { coarse(() => banner(x, y, z, yaw, o)); A.sect.banner(x, y, z, yaw, o); return; }
@@ -701,7 +707,7 @@ function buildHall(s) {
     noteBuilding(s, gy, 19 * T.k, R.yR * T.k);
   });
   // banners flanking the stairs (own transform, not scaled)
-  place(s, gy, () => { for (const sx of [-1, 1]) { banner(sx * 8.6 - .5, 0, 19.5, 0, { col: C.lilac }); banner(sx * 13.5 - .5, 0, 19.5, 0, { col: C.pink, variant: 1 }); } }, { scale: 1 });
+  place(s, gy, () => { for (const sx of [-1, 1]) { banner(sx * 8.6 - .5, 0, 19.5, 0, { col: [.36, .40, .52] }); banner(sx * 13.5 - .5, 0, 19.5, 0, { col: [.58, .20, .15], variant: 1 }); } }, { scale: 1 });
 }
 
 // ---- 寶塔 / 樓: stacked N-gon tiers ------------------------------------------------------------------
@@ -910,13 +916,11 @@ function barrierGate(x, z, yaw, name, o) {
     style(C.verm, M.WOOD, .02); box(0, h - 1.15, 0, hw * 2 + 1.5, .36, .34, { bot: 1 });
     box(0, h - .8, 0, .3, .95, .3);
     plaque(0, h - .34, .2, 1.5, .62, name, 0, 0); plaque(0, h - .34, -.2, 1.5, .62, name, PI, 0);
-    // talisman strips (結界符) glowing lilac
+    // talisman strips (結界符): yellow paper, vermilion script that glimmers a little
     for (let i = -3; i <= 3; i++) {
       if (i === 0) continue;
-      style([.5, .4, .8], M.GLOW); emis(.45); cP1 = 255;
-      const xx = i * hw * .26, l = .42 + .2 * ((i + 4) % 2);
-      face([xx - .06, h - 1.15 - l, .02], [xx + .06, h - 1.15 - l, .02], [xx + .06, h - 1.15, .02], [xx - .06, h - 1.15, .02]);
-      emis(0);
+      const xx = i * hw * .26, l = .42 + .2 * ((i + 4) % 2), y1 = h - 1.15, q = (x0, x1, a, b, z) => face([xx + x0, y1 - a, z], [xx + x1, y1 - a, z], [xx + x1, y1 - b, z], [xx + x0, y1 - b, z]);
+      style([.66, .56, .34], M.CLOTH, 0, 0, 3); q(-.065, .065, l, 0, .02); style([.62, .10, .05], M.GLOW); emis(.12); for (const z of [.017, .023]) { q(-.038, .038, .075, .060, z); q(-.006, .006, l - .06, .10, z); for (let k = 0; k < 3; k++) q(k & 1 ? -.034 : -.006, k & 1 ? .006 : .034, .15 + k * l * .22, .138 + k * l * .22, z); q(-.042, .042, l - .045, l - .06, z); } emis(0);
     }
     light(0, h - 1.5, 0, 2.2, C.rune, .8, 'rune', true);
     hangLantern(-hw * .62, h - 1.15, 0, 1.0); hangLantern(hw * .62, h - 1.15, 0, 1.0);
@@ -1244,7 +1248,7 @@ function buildAll() {
 const builders = [];
 A.addBuilder = function (label, fn) { if (typeof fn === 'function') builders.push({ label: String(label || 'builder'), fn }); };
 A.kit = {
-  sub, toW, V, Q, TRI, face, box, lathe, cyl, sweep, rectPoly, ngon, polyInfo, offsetPoly, band, polyTop, roofSkirt, xieshan, hipRoof, column, hangLantern,
+  sub, toW, V, Q, TRI, face, box, hearth, lathe, cyl, sweep, rectPoly, ngon, polyInfo, offsetPoly, band, polyTop, roofSkirt, xieshan, hipRoof, column, hangLantern,
   stoneLantern, balustrade, stepsBlock, platform, ngonPlatform, plaque, banner, latticeWalls, chiwen, beginChunk, endChunk, style, col, mat, emis, ao, colBox, colCircle,
   gRamp, gBox, gCirc, light, blob, plaqueId, C, M: Object.assign({}, M, { PLASTER: 14, WILLOW: 15, FLOAT: 16 }), H,
   rnd: () => rnd(), root(fn) {                          // [XX sect] run fn at the origin with its own style state (building a shared part in the middle of a building)
@@ -1299,7 +1303,8 @@ void main(){
   vec3 c=vC.rgb; float em=vC.a; float spec=0.; float ao=vAO; vec3 glow=vec3(0.);
   if(vW.z>-195.){                                                                                   // [XX ch2] live CMF reskin for sect architecture (town stays unchanged)
     if(m==1&&!back&&xaCmfTile.w>0.){ float lm=max(.18,dot(c,vec3(.299,.587,.114))); c=mix(c,xaCmfTile.rgb*(lm*2.55),xaCmfTile.w); }
-    else if(m==4&&xaCmfVerm.w>0.){ float lm=max(.18,dot(c,vec3(.299,.587,.114))); c=mix(c,xaCmfVerm.rgb*(lm*2.65),xaCmfVerm.w); }
+    else if(m==4&&xaCmfVerm.w>0.&&c.r>c.g*1.7){ float lm=max(.18,dot(c,vec3(.299,.587,.114))); c=mix(c,xaCmfVerm.rgb*(lm*2.65),xaCmfVerm.w); }
+    else if(m==4&&c.r>c.g*1.7)c=vec3(.36,.145,.110)*clamp(dot(c,vec3(.3,.6,.1))/.235,.55,1.15);   // aged lacquer, as the fine version in 41-sect-3-gl.js
   }
   float nz=vnoise(vW.xz*.9+vW.y*.7);
   if(m==1){
@@ -1606,7 +1611,7 @@ void main(){
 function initHalos() {
   haloProg = program(HVS, HFS, 'xaHalo');
   const L = A.lights, n = L.length, d = new Float32Array(n * 8);
-  for (let i = 0; i < n; i++) { const l = L[i], o = i * 8; d[o] = l.x; d[o + 1] = l.y; d[o + 2] = l.z; d[o + 3] = l.r; d[o + 4] = l.color[0] * l.k; d[o + 5] = l.color[1] * l.k; d[o + 6] = l.color[2] * l.k; d[o + 7] = l.always ? 1 : 0; }
+  for (let i = 0; i < n; i++) { const l = L[i], o = i * 8; d[o] = l.x; d[o + 1] = l.y; d[o + 2] = l.z; d[o + 3] = l.r; d[o + 4] = l.color[0] * l.k; d[o + 5] = l.color[1] * l.k; d[o + 6] = l.color[2] * l.k; d[o + 7] = l.always ? (l.kind === 'rune' ? .12 : 1) : 0; }
   haloVAO = gl.createVertexArray(); gl.bindVertexArray(haloVAO);
   const qb = buf(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1])); attr(0, qb, 2, 8, 0);
   const ib = buf(d); attr(1, ib, 4, 32, 0, 1); attr(2, ib, 4, 32, 16, 1);
@@ -1643,7 +1648,7 @@ function initBlobs() {
 const PVS = `layout(location=0) in vec4 aV; layout(location=1) in vec4 aI; layout(location=2) in vec4 aC;
 uniform vec4 xaH; out vec3 vCol; out vec4 vL; flat out float vUp;
 void main(){
-  vec3 c=aI.xyz; float R=aI.w*xaH.z; float al=mod(aC.a,2.); vUp=step(1.5,aC.a); float k=mix(xaH.x,1.,al*.6); float dc=distance(uCam,c);
+  vec3 c=aI.xyz; float R=aI.w*xaH.z; float al=mod(aC.a,2.); vUp=step(1.5,aC.a); float k=mix(xaH.x,1.,al*.2); float dc=distance(uCam,c);
   k*=1.-smoothstep(xaH.w*.7,xaH.w,dc);
   vec4 cp=uVP*vec4(c,1.);
   bool nr=dc<R*1.6; vec4 gp;
@@ -1681,7 +1686,7 @@ function archPools() {
 let poolIB = null, nPool = 0;   // [XX town] pool instances: lights without pool:false
 function initPoolVAO() {
   const L = A.lights.filter(l => l.pool !== false), n = L.length, d = new Float32Array(Math.max(n, 1) * 8);
-  for (let i = 0; i < n; i++) { const l = L[i], o = i * 8; d[o] = l.x; d[o + 1] = l.y; d[o + 2] = l.z; d[o + 3] = l.r; d[o + 4] = l.color[0] * l.k; d[o + 5] = l.color[1] * l.k; d[o + 6] = l.color[2] * l.k; d[o + 7] = (l.always ? 1 : 0) + (l.upOnly ? 2 : 0); }
+  for (let i = 0; i < n; i++) { const l = L[i], o = i * 8; d[o] = l.x; d[o + 1] = l.y; d[o + 2] = l.z; d[o + 3] = l.r; const q = l.k * (l.kind === 'rune' ? .5 : 1); d[o + 4] = l.color[0] * q; d[o + 5] = l.color[1] * q; d[o + 6] = l.color[2] * q; d[o + 7] = (l.always && l.kind !== 'rune' ? 1 : 0) + (l.upOnly ? 2 : 0); }   // rune light only after dark: by day its lilac turned red lacquer pink
   poolIB = n === A.lights.length && !L.some(l => l.upOnly) ? haloIB : buf(d); nPool = n;
   const v = [-1, -1, 0, 0, 1, 1, 0, 0, 1, -1, 0, 0, -1, -1, 0, 0, -1, 1, 0, 0, 1, 1, 0, 0];
   for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) {

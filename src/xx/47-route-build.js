@@ -670,8 +670,8 @@ function buildCamp() {
   {
     const id = K.plaqueTry('雲夢宗開山收徒', PST.sect);
     const y = H(-61.8, -153.2);
-    K.banner(-61.8, y, -153.2, -PI / 2 - .3, { col: [.36, .30, .62], h: 5.6, w: .95, len: 3.6, variant: id >= 0 ? 10 + id : 1 });
-    K.banner(-78.2, H(-78.2, -155.4), -155.4, PI / 2 + .2, { col: [.36, .30, .62], h: 5.0, w: .85, len: 3.0, variant: 1 });
+    K.banner(-61.8, y, -153.2, -PI / 2 - .3, { col: [.27, .32, .46], h: 5.6, w: .95, len: 3.6, variant: id >= 0 ? 10 + id : 1 });
+    K.banner(-78.2, H(-78.2, -155.4), -155.4, PI / 2 + .2, { col: [.27, .32, .46], h: 5.0, w: .85, len: 3.0, variant: 1 });
   }
   campfire(-70.4, -151.6, 1);
   FIRES.push({ x: -70.4, y: H(-70.4, -151.6) + .6, z: -151.6 });
@@ -871,7 +871,7 @@ function buildForest() {
       }, { tx: .22 });
       K.style(COL.moss, M.ROCK, .1, 255); PT.solo(() => K.rock(-.2, 6.40, -.4, 7.4, .5, 2.3, 1.2));
       // braziers
-      for (const sx of [-1, 1]) { K.style(COL.timber, M.WOOD, .04); K.box(sx * 5.6, 0, 2.4, .16, 1.6, .16); K.style([.24, .20, .16], M.GOLD, .03, 1); K.lathe(sx * 5.6, 1.55, 2.4, [[.12, 0], [.34, .22], [.36, .32], [0, .32]], 8); K.style([1, .62, .25], M.FLAME, 0, 140); K.lathe(sx * 5.6, 1.82, 2.4, [[.24, 0], [.14, .34], [0, .62]], 6); }
+      for (const sx of [-1, 1]) { const gl = Math.min(0, H(ex + 2.4, ez - sx * 5.6) - ey) - .3; K.style(COL.timber, M.WOOD, .04); K.box(sx * 5.6, gl, 2.4, .16, 1.6 - gl, .16); for (const q of [-1, 1]) { K.box(sx * 5.6 + q * .22, gl, 2.4, .12, .75, .5); } K.style([.24, .20, .16], M.GOLD, .03, 1); K.lathe(sx * 5.6, 1.55, 2.4, [[.12, 0], [.34, .22], [.36, .32], [0, .32]], 8); K.style([1, .62, .25], M.FLAME, 0, 140); K.lathe(sx * 5.6, 1.82, 2.4, [[.24, 0], [.14, .34], [0, .62]], 6); }
     });
     for (const sx of [-1, 1]) { const lx = ex + 2.4, lz = ez + Math.sin(yaw) * sx * 5.6; K.light(lx, ey + 2.3, lz, 3.2, [1, .55, .2], 1.0, 'fire', true); FIRES.push({ x: lx, y: ey + 2, z: lz }); }
     for (const sx of [-1, 1]) K.colBox(ex - Math.cos(yaw) * sx * 3.5, ez + Math.sin(yaw) * sx * 3.5, 1.3, 1.35, yaw, ey - 1, ey + 6);
@@ -1444,7 +1444,6 @@ function figVS(kitVS) {
   else townPose = `    float tP=0., tY=0., hP=0., hY=clamp(iB.w,-1.1,1.1), aLp=.05, aRp=.05, aLr=.06, aRr=-.06, lLp=0., lRp=0., sk=0., dy=0.;\n`;
   return `layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aInf;
 layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; layout(location=5) in vec4 iC; layout(location=6) in vec4 iD; layout(location=7) in vec4 iE; layout(location=8) in vec4 iF;
-uniform float xrOut;
 out vec3 vW; out vec3 vN; flat out vec3 vCol; flat out float vEm; flat out vec4 vGl; flat out vec2 vHA; flat out float vGz;
 vec3 rx(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);}
 vec3 rz(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x*c-v.y*s,v.x*s+v.y*c,v.z);}
@@ -1478,7 +1477,6 @@ ${FIG_POSE}
   if(part==1||part==2||part==3||part==4||part==8||part==9){ p=hip+ry(rx(p-hip,tP),tY); n=ry(rx(n,tP),tY); }
   p.y+=dy; p.z+=fz; p.x+=fx;
   n=normalize(n);
-  if(xrOut>.5) p+=n*(.022/max(iB.x,.3));
   p*=iB.x; vec3 w=iA.xyz+ry(p,iA.w); vN=ry(n,iA.w); vW=w;
   vec3 c1=iC.xyz, c2=iD.xyz;
   vec3 col=slot==0?c1:slot==1?c2:slot==2?vec3(.86,.68,.54):slot==3?(old?vec3(.80,.79,.76):vec3(.06,.055,.05)):slot==4?vec3(.62,.52,.32):
@@ -1486,23 +1484,20 @@ ${FIG_POSE}
     slot==11?vec3(1.,.42,.16):slot==12?vec3(.66,.62,.54):slot==13?(((bits&2u)!=0u)?c2:c1):slot==14?(((bits&4194304u)!=0u)?vec3(.66,.13,.09):c2*.8):slot==15?(iE.a>.01?iE.rgb:vec3(.6,.9,1.)):slot==16?vec3(.92,.92,.9):vec3(.13,.11,.09);
   vCol=col; vEm=slot==11?1.:slot==15?1.4:slot==6?.06:0.; vGl=iE; vHA=iF.xy; vGz=slot==16?1.:0.;
   vec4 cp=uVP*vec4(w,1.);
-  if(xrOut>.5) cp.z+=.00025*cp.w;
   gl_Position=on?cp:vec4(2.,2.,2.,1.);
 }`;
 }
-const FIGFS = `in vec3 vW; in vec3 vN; flat in vec3 vCol; flat in float vEm; flat in vec4 vGl; flat in vec2 vHA; flat in float vGz; out vec4 o; uniform float xrOut; uniform float xrLamp;
+const FIGFS = `in vec3 vW; in vec3 vN; flat in vec3 vCol; flat in float vEm; flat in vec4 vGl; flat in vec2 vHA; flat in float vGz; out vec4 o; uniform float xrLamp;
 void main(){
   if(vW.y<uClipY)discard;
-  if(vGz>.5){ if(xrOut>.5)discard; ivec2 q=ivec2(gl_FragCoord.xy)&1; if(q.x==q.y)discard; }
+  if(vGz>.5){ ivec2 q=ivec2(gl_FragCoord.xy)&1; if(q.x==q.y)discard; }
   if(vHA.y<.995){ vec2 f=floor(gl_FragCoord.xy); float d=fract(sin(dot(f,vec2(12.9898,78.233)))*43758.5453); if(d>vHA.y)discard; }
   vec3 N=normalize(vN); vec3 Vd=normalize(uCam-vW);
-  if(xrOut>.5){ if(dot(N,Vd)>.05)discard; o=vec4(fog(vec3(.035,.03,.04)+vGl.rgb*vGl.a*.6,vW),1.); return; }
   if(dot(N,Vd)<0.)N=-N;
-  float sh=treeSh(vW,N); float ndl=dot(N,uL); float toon=smoothstep(-.1,.38,ndl);
-  vec3 am=uAmb*(.62+.38*N.y);
-  vec3 col=vCol*(am+uSunC*toon*sh*.88);
+  float sh=treeSh(vW,N); float ndl=dot(N,uL);      // stand-in while the v2 look is baked: plain cloth, no ink line, no toon step
+  vec3 am=uAmb*(.62+.38*N.y), cl=mix(vCol,vec3(dot(vCol,vec3(.3,.6,.1))),.35)*.86;
+  vec3 col=cl*(am+uSunC*clamp(ndl*.9+.1,0.,1.)*sh*.88);
   float rim=pow(1.-max(dot(N,Vd),0.),3.);
-  col+=rim*uHor*.2;
   col+=vCol*vEm*(.35+2.*xrLamp);
   col+=vGl.rgb*vGl.a*(.1+1.3*rim);
   col=mix(col,vec3(1.,.96,.9),clamp(vHA.x,0.,1.)*.75);
@@ -1555,7 +1550,7 @@ const FIGAPI = BLD.fig = {
   add(spec) {
     spec = spec || {};
     let slot = FIGS.indexOf(null); if (slot < 0) slot = FIGS.length;
-    const f = { id: 'f' + (figSeq++), slot, who: null, fk: null, look: null, bits: 0, b2: 0, c1: [.5, .5, .5], c2: [.3, .3, .3], g: 1, x: 0, y: 0, z: 0, yaw: 0, scale: 1, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, cmb: 0, vis: true, v2only: false, gl: [0, 0, 0, 0],
+    const f = { id: 'f' + (figSeq++), slot, who: null, fk: null, look: null, bits: 0, b2: 0, c1: [.5, .5, .5], c2: [.3, .3, .3], g: 1, x: 0, y: 0, z: 0, yaw: 0, scale: 1, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, cmb: 0, vis: true, v2only: false, wq: 0, gl: [0, 0, 0, 0],
       d2: .5, fd: .5, blob: [0, 0, 0, 0, 0] };      // every per-frame field exists from the start (stable shape, double fields: no per-frame boxing)
     figApply(f, Object.assign({ look: spec.look || '' }, spec));
     if (spec.y === undefined) { try { f.y = XX.groundY(f.x, f.z, H(f.x, f.z) + 200); } catch (e) { f.y = H(f.x, f.z); } }
@@ -1619,9 +1614,10 @@ function figDraw(refl) {
   for (const f of FIG_SORT) {
     if (n + m >= max) break;
     if (f.d2 < 45 * 45) FX_BLOB.push(f.blob), f.blob[0] = f.x, f.blob[1] = f.y, f.blob[2] = f.z, f.blob[3] = ((f.fk && f.fk.L && f.fk.L.d.blob) || .55) * f.scale, f.blob[4] = (SM.on && SM.n > 1 ? .26 : .55) * f.alpha * (1 - sst(30, 45, Math.sqrt(f.d2)));
-    if (v2on && f.fk && f.fk.key && K.isBaked(f.fk.key)) { FIG_V2.push(f); m++; continue; }
+    if (v2on && f.fk && f.fk.key && K.isBaked(f.fk.key)) { f.wq = 0; FIG_V2.push(f); m++; continue; }
     if (v2on && f.fk && f.fk.key) K.bake(f.fk.key);      // not on the GPU yet, or evicted by newer faces
     if (f.v2only) continue;                               // 48-figbridge: its owner still draws it
+    if (v2on && f.fk && f.fk.key) { if (!f.wq) f.wq = XX.time + .9; if (XX.time < f.wq) continue; }      // the bake is a matter of frames: no stand-in flashes up meanwhile
     const o = n * 24;
     figData[o] = f.x; figData[o + 1] = f.y; figData[o + 2] = f.z; figData[o + 3] = f.yaw;
     figData[o + 4] = f.scale; figData[o + 5] = f.anim; figData[o + 6] = f.animT; figData[o + 7] = f.head;
@@ -1638,8 +1634,7 @@ function figDraw(refl) {
   let lamp = 0; try { lamp = XX.town && XX.town.lamp ? XX.town.lamp() : nightK(); } catch (e) { }
   gl.uniform1f(figProg.u('xrLamp'), lamp);
   gl.bindVertexArray(figVAO); gl.bindBuffer(gl.ARRAY_BUFFER, figIB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, figData, 0, n * 24);
-  gl.uniform1f(figProg.u('xrOut'), 0); gl.drawElementsInstanced(gl.TRIANGLES, figN, gl.UNSIGNED_INT, 0, n);
-  gl.uniform1f(figProg.u('xrOut'), 1); gl.drawElementsInstanced(gl.TRIANGLES, figN, gl.UNSIGNED_INT, 0, n);
+  gl.drawElementsInstanced(gl.TRIANGLES, figN, gl.UNSIGNED_INT, 0, n);
 }
 figDraw.label = 'route:fig';
 // near / mid shadow cascades: v2 figures through the kit, folk-style figures from the last staged instances
@@ -1649,7 +1644,7 @@ function figShadow(c) {
   const K = XX.figKit; if (K && K.ok && K.ready && K.shadow && FIG_V2.length) K.shadow(c);
   if (!figFolkN) return;
   if (!figShProg) figShProg = XX.depthProg(figVS(FIG.kit.VS), 'xrFigSh');
-  gl.useProgram(figShProg); setCommon(figShProg); gl.uniform1f(figShProg.u('xrOut'), 0);
+  gl.useProgram(figShProg); setCommon(figShProg);
   gl.bindVertexArray(figVAO); gl.drawElementsInstanced(gl.TRIANGLES, figN, gl.UNSIGNED_INT, 0, figFolkN);
 }
 figShadow.label = 'route:figShadow';
