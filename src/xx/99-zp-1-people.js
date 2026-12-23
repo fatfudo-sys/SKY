@@ -70,6 +70,7 @@ function menu(n, first) {
   if (n.teach) add_('請指點一二', () => teach(n), { disabled: used('t' + n.id) > 0, reason: '今日已請教過' });
   if (n.game) add_({ rps: '猜拳', pot: '投壺', riddle: '猜謎' }[n.game], () => game(n), { note: '小賭' });
   if (n.pal) add_('邀你同行打怪', () => pal(n), { disabled: v < 10, reason: '交情還淺（需 10）' });
+  if (n.more) { try { n.more(add_, n); } catch (e) { XX.logErr('people.more', e); } }   // 個人專屬的選項（99-zp-4-realms.js）
   add_('送點東西', () => gift(n), { note: BT(v) + ' ' + v });
   add_('閒聊', () => { chat(n); return menu(n, line(n)); });
   ch.push(bye); return D(n, o, ch);
@@ -258,7 +259,7 @@ XX.reg('tick', function peopleTick(dt) { if (XX.state !== 'play' || (tk -= dt) >
 // =====================================================================================================
 const dayOnly = n => { const r = n.town && XX.town && XX.town.npc && XX.town.npc(n.town), d = r && ((XX.world.town && XX.world.town.npcs) || []).find(x => x.id === n.town); return !!(d && d.day); };
 function where(n) { return n.town ? '煙雨鎮' + (n.night ? '（夜裡）' : dayOnly(n) ? '（白天）' : '') : n.city ? '青州・' + G.place(n.city).n : n.zone || '雲夢宗'; }
-function svcText(n) { const o = []; if (n.er) o.push('小差事'); if (n.duel) o.push('比試・' + XX.spar.DIFF[XX.spar.diffOf(n.duel[0])][0] + (n.duel[2] ? '（賭鬥）' : '')); if (n.dan) o.push('比煉丹'); if (n.forge) o.push('比煉器'); if (n.shop || n.buy) o.push('買賣'); if (n.swap) o.push('換物'); if (n.heal != null) o.push('療傷'); if (n.buff) o.push('款待'); if (n.teach) o.push('指點'); if (n.game) o.push('小賭'); if (n.pal) o.push('同行'); return o.join('・') || '閒聊'; }
+function svcText(n) { const o = []; if (n.er) o.push('小差事'); if (n.duel) o.push('比試・' + XX.spar.DIFF[XX.spar.diffOf(n.duel[0])][0] + (n.duel[2] ? '（賭鬥）' : '')); if (n.dan) o.push('比煉丹'); if (n.forge) o.push('比煉器'); if (n.shop || n.buy) o.push('買賣'); if (n.swap) o.push('換物'); if (n.heal != null) o.push('療傷'); if (n.buff) o.push('款待'); if (n.teach) o.push('指點'); if (n.game) o.push('小賭'); if (n.pal) o.push('同行'); if (n.svc) o.push(n.svc); return o.join('・') || '閒聊'; }
 function journal(sect, esc) {
   let h = '<p>已結識 ' + ALL.filter(n => SV.met[n.name]).length + '/' + ALL.length + ' 人・辦成小差事 ' + (SV.e | 0) + ' 件</p>';
   for (const [a, t] of [['sect', '雲夢宗'], ['town', '煙雨鎮'], ['city', '青州']]) {
@@ -278,7 +279,7 @@ const MK = [];
 TL.markers = function () { const b = m0.apply(this, arguments); if (!GO) return b; const q = TL.quest(); if (q !== QO || !QO.target) return b; MK.length = 0; MK.push({ kind: 'quest', x: QO.target.x, z: QO.target.z, name: GO.name }); for (const m of b) if (m.kind !== 'quest') MK.push(m); return MK; };
 
 XX.people = {
-  add, list: ALL, by: BY, of: n => BY[n] || null, open, posOf, menu, errQuest, errSpec, duelDef, contest, round, journal, click,
+  add, list: ALL, by: BY, of: n => BY[n] || null, open, posOf, menu, shop, duelDlg, errQuest, errSpec, duelDef, contest, round, journal, click,
   titleOf: n => (BY[n] ? BY[n].title : ''), townTalk: r => { const n = TOWN[r.id]; return n ? open(n.name) : false; },
   get state() { return SV; }, sync, init, bond: n => (BY[n] ? bond(BY[n]) : 0), go: n => click('ppl-go', n)
 };
