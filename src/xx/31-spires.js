@@ -16,5 +16,11 @@ XX.onReady(() => {
       if (W.padAt && W.padAt(x, z, 3)) continue; const q = hs(x, z, 5); XX.trees.add({ kind: q < .3 ? 'pine' : 'camphorB', x, y: y - .25, z, s: q < .3 ? .2 + .3 * q : .13 + .16 * q, rot: q * 40, seed: q }); m++; shrubs++;
     }
   }
-  if (XX.cliff) XX.cliff.stats.spires = [bent, shrubs];
+  // the rock shelves of the stair face and the terrace rims: bushes along the broken edge and at the foot of the walls, single dwarf pines. Nobody walks there
+  let shelf = 0; for (let z = -170; z < -28; z += 4) for (let x = -62; x < 64; x += 4) {
+    const q = hs(x, z, 7), px = x + 4 * q, pz = z + 4 * hs(z, x, 8), y = hAt(px, pz); if (y < 12 || Math.hypot(px, pz) < 50 || Math.hypot(hAt(px + 1, pz) - hAt(px - 1, pz), hAt(px, pz + 1) - hAt(px, pz - 1)) / 2 > .7) continue;
+    let up = 0, dn = 0; for (let k = 0; k < 8; k++) { const h = hAt(px + 3.6 * Math.cos(k * .785), pz + 3.6 * Math.sin(k * .785)) - y; if (h > 5) up++; else if (h < -5) dn++; } if (!(up || dn) || q > (up ? .62 : .5) || W.pathDist(px, pz) < 6.5 || (W.padAt && W.padAt(px, pz, 3)) || (XX.solid && XX.solid.ground && XX.solid.ground(px, pz, y + 9) > y + .3)) continue;
+    const e = hs(px, pz, 9), pine = e < .14; XX.trees.add({ kind: pine ? 'pine' : 'camphorB', x: px, y: y - (pine ? .2 : .55), z: pz, s: pine ? .22 + .8 * e : .10 + .15 * e, rot: e * 40, seed: e }); shelf++;
+  }
+  if (XX.cliff) XX.cliff.stats.spires = [bent, shrubs, shelf];
 }, 'spires');

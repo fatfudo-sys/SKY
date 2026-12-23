@@ -16,15 +16,16 @@ window.XT_CLIFF = function XTC() {
     return mix(mix(mix(PV[PT[a + K]], PV[PT[b + K]], u), mix(PV[PT[c + K]], PV[PT[d + K]], u), v), mix(mix(PV[PT[a + K1]], PV[PT[b + K1]], u), mix(PV[PT[c + K1]], PV[PT[d + K1]], u), v), w);
   }
   // ---- world
-  let W = null, N, C, HF, H, OX, OZ, WS, WL, REL, EX, HM, FLOOR;
-  // o: {H, N, cell, half, ox, oz, floor, soft: Uint8Array (1 = keep the wall flat here), paths: Uint8Array (1 = walked on, any slope)}
+  let W = null, N, C, HF, H, OX, OZ, WS, WL, REL, EX, ET, HM, HW, PD, FLOOR, SPK = [];
+  // o: {H, N, cell, half, ox, oz, floor, soft: 0..1 (1 = keep the wall flat here), top: height up to which soft holds, paths: Uint8Array (1 = walked on, any slope)}
   function init(o) { for (const g = initG(o); !g.next().done;); }
   function* initG(o) {   // in steps
-    W = o; H = o.H; N = o.N; C = o.cell; HF = o.half; OX = o.ox; OZ = o.oz; FLOOR = o.floor; EX = o.soft; const n = N * N, G = new Float32Array(n), walk = new Uint8Array(n); REL = new Float32Array(n); HM = Float32Array.from(H);
+    W = o; H = o.H; N = o.N; C = o.cell; HF = o.half; OX = o.ox; OZ = o.oz; FLOOR = o.floor; EX = o.soft; ET = o.top; const n = N * N, G = new Float32Array(n), walk = new Uint8Array(n); REL = new Float32Array(n); HM = Float32Array.from(H);
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       const k = j * N + i, gx = mx(ab(H[k + 1] - H[k]), ab(H[k] - H[k - 1])) / C, gz = mx(ab(H[k + N] - H[k]), ab(H[k] - H[k - N])) / C; G[k] = mx(gx, gz);
       const lx = mn(ab(H[k + 1] - H[k]), ab(H[k] - H[k - 1])) / C, lz = mn(ab(H[k + N] - H[k]), ab(H[k] - H[k - N])) / C; walk[k] = (lx * lx + lz * lz < 1.9 && H[k] > FLOOR) || o.paths[k] ? 1 : 0;
     }
+    PD = new Float32Array(n); for (let j = 3; j < N - 3; j++) for (let i = 3; i < N - 3; i++) if (o.paths[j * N + i]) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) PD[(j + b) * N + i + a] = 1;
     // walkable heights within 6 m of every node near a wall, merged when closer than 1.5 m, nearest three kept
     WS = new Int32Array(n); const L = [0, 0]; const near = new Uint8Array(n), R = 3;
     for (let j = 4; j < N - 4; j++) for (let i = 4; i < N - 4; i++) if (G[j * N + i] > 1.3) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) near[(j + b) * N + i + a] = 1;
@@ -32,10 +33,14 @@ window.XT_CLIFF = function XTC() {
       if (i === 4 && !(j & 31)) yield;
       const k = j * N + i; if (!near[k]) continue; const hs = []; let lo = 1e9, hi = -1e9;
       for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const q = k + b * N + a, h = H[q]; if (h < lo) lo = h; if (h > hi) hi = h; const d2 = a * a + b * b; if (!walk[q] || d2 > R * R + 1) continue; const d = sq(d2) * C; let f = 0; for (const e of hs) if (ab(e[0] - h) < 1.5) { f = 1; if (d < e[1]) { e[1] = d; e[0] = h; } break; } if (!f) hs.push([h, d]); }
-      let top = -1e9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b < 6) top = mx(top, H[k + b * N + a]); HM[k] = top;                      // rock never grows above the highest ground within 4 m
+      let top = -1e9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b < 6) top = mx(top, H[k + b * N + a] - 1.2 * sq(a * a + b * b)); HM[k] = top;                      // rock never grows above the highest ground within 4 m, and stays lower the further out it stands: no fins along a rim
       REL[k] = hi - lo; if (!hs.length) continue; hs.sort((a, b) => a[1] - b[1]); const m = mn(hs.length, 4); WS[k] = L.length; L.push(m); for (let q = 0; q < m; q++) L.push(hs[q][0], hs[q][1]);
     }
     WL = Float32Array.from(L);
+    // needles one node thick fall through the meshes of the coarse levels: a list of them
+    SPK = []; for (let j = 5; j < N - 5; j++) for (let i = 5; i < N - 5; i++) { const k = j * N + i, h = H[k]; let q = 0; if (h > FLOOR) for (const d of [1, N, N + 1, N - 1]) if (h - mx(H[k - d], H[k + d]) > 6) q++; if (q > 2) SPK.push(OX - HF + i * C, OZ - HF + j * C, h); }
+    // a wall that runs askew over the 2 m grid is a row of equal folds: a blurred copy of the heights says where the wall would run without them
+    HW = Float32Array.from(H); let B = new Float32Array(n); for (let q = 0; q < 8; q++) { const d = q & 1 ? N : 1; B.set(HW); for (let k = N; k < n - N; k++) B[k] = .25 * (HW[k - d] + HW[k + d]) + .5 * HW[k]; const t = HW; HW = B; B = t; }
   }
   const gi = (x, o) => mn(mx((x - o + HF) / C, 0), N - 1.001);
   function hB(x, z) { const tx = gi(x, OX), tz = gi(z, OZ), i = fl(tx), j = fl(tz), u = tx - i, v = tz - j, k = j * N + i; return mix(mix(H[k], H[k + 1], u), mix(H[k + N], H[k + N + 1], u), v); }
@@ -51,58 +56,100 @@ window.XT_CLIFF = function XTC() {
     const s = hS(x, z), gx = sp[1], gz = sp[2], g = sq(gx * gx + gz * gz), tx = gi(x, OX), tz = gi(z, OZ), i = fl(tx), j = fl(tz), u = tx - i, v = tz - j, k = j * N + i;
     c.x = x; c.z = z; c.hb = hB(x, z); c.hs = s; c.g = g; c.ny = 1 / sq(1 + g * g); c.gx = gx / (g + 1e-6); c.gz = gz / (g + 1e-6);
     { const bx = mix(H[k + 1] - H[k], H[k + N + 1] - H[k + N], v) / C, bz = mix(H[k + N] - H[k], H[k + N + 1] - H[k + 1], u) / C, b = sq(bx * bx + bz * bz); c.nb = 1 / sq(1 + b * b); c.Mb = ss(1.5, 2.3, b); }   // the same for the ground feet really stand on
-    c.M = ss(1.5, 2.3, g); const w = c.w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], q = c.q = [k, k + 1, k + N, k + N + 1]; let r = 0, e = 0, m = 0; for (let a = 0; a < 4; a++) { r += w[a] * REL[q[a]]; e += w[a] * EX[q[a]]; m += w[a] * HM[q[a]]; } c.rel = r; c.ex = e; c.hm = m;
-    c.amp = mix(1.1, 4.1, ss(9, 46, r)) * (1 - e) * c.M;
+    c.M = ss(1.5, 2.3, g); const w = c.w || (c.w = [0, 0, 0, 0]), q = c.q || (c.q = [0, 0, 0, 0]); w[0] = (1 - u) * (1 - v); w[1] = u * (1 - v); w[2] = (1 - u) * v; w[3] = u * v; q[0] = k; q[1] = k + 1; q[2] = k + N; q[3] = k + N + 1; let r = 0, e = 0, m = 0, pd = 0, et = -1e9, hw = 0; for (let a = 0; a < 4; a++) { hw += w[a] * HW[q[a]]; r += w[a] * REL[q[a]]; e += w[a] * EX[q[a]]; m += w[a] * HM[q[a]]; pd += w[a] * PD[q[a]]; if (EX[q[a]] > 0) et = mx(et, ET[q[a]]); } c.rel = r; c.ex = c.ey = e; c.et = et; c.hm = m; c.hw = hw; c.in = null; c.lo = c.hi = 0; c.sp = -1e9; c.win = -1; c.rl = 0;
+    { const b = HF - mx(ab(x - OX), ab(z - OZ)); if (b < 17) { const t = ss(9, 17, b); c.M *= t; c.Mb *= t; } }                          // the grid ends here
+    c.amp = mix(1.1, 4.1, ss(9, 46, r)) * c.M;
     // plan pattern: joint-bounded columns (voronoi), warped
-    const wx = x + 5 * (n2(x * .05, z * .05) - .5) + 2 * n2(x * .19, z * .19 + 9), wz = z + 5 * (n2(x * .05 + 31, z * .05 + 7) - .5) + 2 * n2(x * .19 + 17, z * .19), S = 8.5, X = wx / S, Z = wz / S, I = fl(X), J = fl(Z); let d1 = 9, d2 = 9, a1 = 0, b1 = 0, dx1 = 0, dz1 = 0, dx2 = 0, dz2 = 0;
+    const wx = x + 15 * (n2(x * .026, z * .026) - .5) + 2 * n2(x * .19, z * .19 + 9), wz = z + 15 * (n2(x * .026 + 31, z * .026 + 7) - .5) + 2 * n2(x * .19 + 17, z * .19), S = 8.5,   // the slow warp makes slim and broad columns side by side
+      X = wx / S, Z = wz / S, I = fl(X), J = fl(Z); let d1 = 9, d2 = 9, a1 = 0, b1 = 0, dx1 = 0, dz1 = 0, dx2 = 0, dz2 = 0;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ddx = I + a + .12 + .76 * h2(I + a, J + b) - X, ddz = J + b + .12 + .76 * h2b(I + a, J + b) - Z, d = ddx * ddx + ddz * ddz; if (d < d1) { d2 = d1; dx2 = dx1; dz2 = dz1; d1 = d; a1 = I + a; b1 = J + b; dx1 = ddx; dz1 = ddz; } else if (d < d2) { d2 = d; dx2 = ddx; dz2 = ddz; } }
-    c.jx = wx + 1.1 * n2(x * .45, z * .45); c.jz = wz + 1.1 * n2(x * .45 + 5, z * .45 + 3); c.ca = a1; c.cb = b1; c.ce = (d2 - d1) * .5 / sq((dx2 - dx1) * (dx2 - dx1) + (dz2 - dz1) * (dz2 - dz1) + 1e-6) * S; c.ch = h2(a1 + 7, b1 + 3);
+    c.jx = wx + 1.1 * n2(x * .45, z * .45); c.jz = wz + 1.1 * n2(x * .45 + 5, z * .45 + 3); c.ca = a1; c.cb = b1; c.ce = (d2 - d1) * .5 / sq((dx2 - dx1) * (dx2 - dx1) + (dz2 - dz1) * (dz2 - dz1) + 1e-6) * S; c.ch = h2(a1 + 7, b1 + 3); c.bh = h2(fl((a1 + (b1 & 1)) / 3), fl(b1 / 3) + 60);   // bh: buttress, several columns that stand out or back together
     c.bw = 7 * n2(x * .018 + 3, z * .018) + 1.6 * n2(x * .085, z * .085) + (x * .06 + z * .035);                                         // dip and folding of the beds
     const th = x * -c.gz + z * c.gx; c.fx = x * .34 + 40 + n2(x * .3, z * .3) * .7; c.fz = z * .34; c.bg = n2(x * .021 + 50, z * .021 + 8);
+    // rims nobody walks along on purpose break up: single blocks stand out by up to 3 m, their tops a little lower than the turf
+    { const sx = fl(c.jx * .37 + c.ch * 3), sz = fl(c.jz * .37), k = h2(sx + 5, sz + 71), o = 1 - ss(0, .5, pd); c.lb = o <= 0 ? 0 : o * (.10 + 1.1 * ss(.35, .75, c.ch) + 1.35 * ss(.40, .85, k)) * (.6 + .7 * n2(x * .13 + 7, z * .13)); c.ld = .10 + .95 * h2(sx + 31, sz + 9); }
     return c;
   }
-  let oCav = 0, oTone = 0, kR = 1, kF = 1;   // kR, kF: flutes / small lumps, faded where the voxels are too coarse for them
-  function amp(c, y) {   // 0 beside walkable ground … 1 on open walls
-    let A = 0; for (let a = 0; a < 4; a++) { const s = WS[c.q[a]]; let t = 1; if (s) for (let m = WL[s], p = s + 1; m > 0; m--, p += 2) { const e = y - WL[p], far = WL[p + 1]; t = mn(t, e > 0 ? ss(1.6, 7.5, e + far * .35) : ss(.9, 5, -e + far * .3)); } A += c.w[a] * t; } return A;
+  let oCav = 0, oTone = 0, oD = 0, oR = 0, kR = 1, kF = 1;   // kR, kF: flutes / small lumps, faded where the voxels are too coarse for them
+  function amp(c, y) {   // 0 beside walkable ground … 1 on open walls. c.rl: how much of a broken block hangs on the rim here
+    // soft ends a few metres above the building it protects: the rock over a stair or a roof is free again
+    let A = 0, L = 0; c.ey = c.ex > 0 ? c.ex * (1 - ss(c.et + 1, c.et + 6, y)) : 0; const lb = c.lb, d0 = c.ld; for (let a = 0; a < 4; a++) { const s = WS[c.q[a]]; let t = 1, l = 0; if (s) for (let m = WL[s], p = s + 1; m > 0; m--, p += 2) { const e = y - WL[p], far = WL[p + 1]; t = mn(t, e > 0 ? ss(1.6, 7.5, e + far * .35) : ss(.9, 5, -e + far * .3)); if (lb > 0 && e < 0 && e > -7) l = mx(l, ss(d0, d0 + .45, -e) * (1 - ss(2 + 3 * d0, 7, -e)) * (1 - ss(3, 5.6, far))); } A += c.w[a] * t; L += c.w[a] * l; } c.rl = L; return A;
   }
   function disp(c, y, A) {
+    const rim = c.rl * c.lb * (1 - ss(0, .4, c.ey));
     const yb = y + c.bw, P = 6.2, r = yb / P, b0 = fl(r), sh = h2(b0, 11) * .5, b = r - b0 < sh ? b0 - 1 : b0, t0 = b === b0 ? b0 + sh : b0 - 1 + h2(b0 - 1, 11) * .5, t1 = b === b0 ? b0 + 1 + h2(b0 + 1, 11) * .5 : b0 + sh, len = (t1 - t0) * P, t = (yb - t0 * P) / len;
     const bh = h2(b, 23), jog = h2(c.ca * 3 + fl(b / (2 + 2 * c.ch)), c.cb * 5 + 1), foot = (yb - t0 * P);                                    // block of this column between two bedding planes
     const lat = n2(c.x * .055 + b * 7.3, c.z * .055 + b * 3.1), prot = (bh * .55 + jog * .45) * (.35 + 1.3 * lat);
     const nt = 1 - ss(0, .55 + .5 * bh, foot), top = ss(0, 1.3, (1 - t) * len), crk = 1 - ss(.05, .75 + 1.1 * h2(c.ca + 1, c.cb), c.ce), wide = ss(.55, .95, h2(c.ca + 19, c.cb + 4)) * (1 - ss(.3, 1.8, c.ce));
     const f1 = n3(c.x * .16, y * .10, c.z * .16), f2 = n3(c.fx, y * .11, c.fz), f3 = n3(c.x * 1.35 + 9, y * .42, c.z * 1.35), fl2 = 1 - ab(f2 * 2 - 1), rib = fl2 * fl2 * fl2 * ss(.3, .7, c.bg + (f1 - .5) * .6) * kR;
+    // tiers: every twenty metres or so the wall steps back above a ledge; single slanted fractures cut through columns and beds
+    const ty = (y + c.bw * 1.4 + (c.bh - .5) * 13) / 21, tb = fl(ty), tq = ss(.30, .55, n2(c.x * .042 + tb * 5.1, c.z * .042 + tb * 2.3)), tp = (ss(0, .30, ty - tb) - .62) * tq, tn = (1 - ss(0, .05, ty - tb)) * tq;
+    const fu = (c.x * .62 + c.z * .47 + y * (c.bg > .5 ? .34 : -.27)) / 27 + .35 * n2(c.x * .06, c.z * .06 + 4), fw = fl(fu), fa = ab(fu - fw - .5) * 27, frc = h2(fw, 91) > .42 ? 1 - ss(.15, .85, fa) : 0;
     // spalled blocks: thin beds broken by joints about two metres apart, each a little further out or in than its neighbour; massive rock between such zones
     let blk = 0, gap = 0; if (kF > 0) { const v = yb * .62 + n2(c.x * .3, c.z * .3) * .5, sb = fl(v), ju = c.jx * (.36 + .3 * h2(sb, 5)) + sb * .37, jv = c.jz * (.36 + .3 * h2(sb, 6)) + sb * .71, ho = h2(fl(ju) + sb * 13, fl(jv) + sb * 5), z = ss(.34, .56, n3(c.x * .05 + 3, y * .045, c.z * .05 + 8)); blk = (ho - .5) * (.15 + .20 * z) * kF; gap = (1 - ss(.0, .13, v - sb)) * (.3 + .7 * z) * kF; }
-    let s = .10 + blk - .045 * gap + .34 * prot + .30 * f1 + .16 * jog - .15 * nt * (.4 + bh) + .05 * top - .30 * crk - .34 * wide - .15 * rib + .11 * (f3 - .5) * kF;
+    let s = .10 + blk - .045 * gap + .34 * prot + .30 * f1 + .16 * jog - .15 * nt * (.4 + bh) + .05 * top - .30 * crk - .34 * wide - .15 * rib + .11 * (f3 - .5) * kF + .30 * tp + .34 * (c.bh - .5) - .26 * frc;
     s = s < 0 ? s * .2 : s; if (s < .02) s = .02;
-    oCav = cl(crk * .75 + nt * .65 + wide * .5 + rib * .55 + (.45 - f1) * .5 + gap * .28 - blk * 1.2); oTone = h2(b, 41);
+    oCav = cl(crk * .75 + frc * .7 + tn * .4 + nt * .65 + wide * .5 + rib * .55 + (.45 - f1) * .5 + gap * .28 - blk * 1.2); oTone = h2(b, 41);
     const small = .16 * (f3 * .5 + (1 - nt) * .3 + (1 - crk) * .2) - .02 * rib;                                                            // what is left where people pass: a hand's breadth
-    return mix(-.30, .035 + small * (.45 + .55 * A) + c.amp * A * s, mix(c.Mb, c.M, A * (1 - c.ex)));
+    return mix(-.30, .035 + small * (.45 + .55 * A) + c.amp * (1 - c.ey) * A * s + rim, mix(c.Mb, c.M, A * (1 - c.ey)));
   }
   // signed distance-like value: < 0 rock
-  function f(c, y, A) { const m = c.M * A * (1 - c.ex), h = mix(c.hb, c.hs, m); return mx((y - h) * mix(c.nb, c.ny, m) - disp(c, y, A), (y - c.hm) * .8); }
+  function f0(c, y, A) { const m = c.M * A * (1 - c.ey), h = mix(c.hb, c.hs, m); const ny = mix(c.nb, c.ny, m); oD = oR = (y - h) * ny; if (oD > 0 && m > 0) oD = mix(oD, mn(oD, mx((y - c.hw) * ny, oD - 1.5)), m); return mx(oD - disp(c, y, A), (y - c.hm) * .8); }
+  // … and only where rock carries it: every step of the way back to the wall has to be rock too, otherwise a slab would hang in the air beyond a cleft
+  let P = [], pn = 0; const neu = () => pn < P.length ? P[pn++] : P[pn++] = {};   // column records are used again from chunk to chunk
+  const SO = [.5, 1, 1.6, 2.4, 3.3, 4.3];
+  function f(c, y, A) {
+    let v = f0(c, y, A); c.win = -1; if (v > .35 || oR < .6) return v; const a = oCav, b = oTone, L = c.in || (c.in = [null, null, null, null, null, null]);
+    for (let k = 0; k < 6; k++) { const i = L[k] || (L[k] = col(c.x + c.gx * SO[k], c.z + c.gz * SO[k], neu())); if (y < mn(i.hs, i.hb)) break; const w = f0(i, y, amp(i, y)); if (w > v) { v = w; c.win = k; if (v > .35) break; } }
+    oCav = a; oTone = b; return v;
+  }
+  const I1 = {};
+  function fk(c, y, A, k) { let v = f0(c, y, A); if (k >= 0) { col(c.x + c.gx * SO[k], c.z + c.gz * SO[k], I1); v = mx(v, f0(I1, y, amp(I1, y))); } return v; }   // the same beside a point whose bearing step k is known
   const FC = {};
-  function field(x, y, z) { if (!W || ab(x - OX) > HF - 9 || ab(z - OZ) > HF - 9) return 9; col(x, z, FC); if (FC.M < .05) return 9; return f(FC, y, amp(FC, y)); }
+  function field(x, y, z) { pn = 0; kR = kF = 1; if (!W || ab(x - OX) > HF - 9 || ab(z - OZ) > HF - 9) return 9; col(x, z, FC); if (FC.M < .05) return 9; return f(FC, y, amp(FC, y)); }
 
   // surface nets over one square of the plan. lod 0..3: voxel .5 1 2 4 m, 32 voxels a side
   const NV = 32, VX = [.5, 1, 2, 4];
-  function chunk(lod, ix, iz) {
-    const s = VX[lod], n = NV + 2; kR = lod > 2 ? .25 : 1; kF = lod > 2 ? 0 : lod > 1 ? .6 : 1; const x0 = OX - HF + ix * NV * s - s, z0 = OZ - HF + iz * NV * s - s, cs = new Array(n * n); let any = false;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * s, z = z0 + j * s; if (x < OX - HF + 9 || z < OZ - HF + 9 || x > OX + HF - 9 || z > OZ + HF - 9) return null; const c = col(x, z, {}); cs[j * n + i] = c; if (c.M > .02 && c.hb > FLOOR) any = true; }
+  // the samples of a column worth looking at; at the coarse levels also the needle that stands in its square
+  function span(c, lod, s) {
+    const a = mn(c.hb, c.hs), b = mx(c.hb, c.hs), d = .3 + c.amp * 1.05 + mx(c.lb, 1.5 * c.M); c.lo = fl(mx((a - .4 / c.ny) / s - 1, FLOOR / s)); c.hi = mx(c.lo, fl((b + d / c.ny) / s) + 2);
+    if (lod > 1) for (let q = 0; q < SPK.length; q += 3) if (fl((SPK[q] - c.x) / s + .5) === 0 && fl((SPK[q + 1] - c.z) / s + .5) === 0) { c.sp = mx(c.sp, SPK[q + 2]); c.hi = mx(c.hi, fl(c.sp / s) + 1); }
+    return c;
+  }
+  // … and there the bare ground between two samples must not look out of its skin
+  function fv(c, y, lod, s) { y *= s; const v = f(c, y, amp(c, y)); return lod > 1 && (y < c.sp || (c.M > .5 && y < c.hb - .5)) ? mn(v, -.3 * s) : v; }
+  function tidy(lod, n, s, x0, z0, cs, lo, hi, of, F) {
+    // crumbs: a handful of rock samples (12 to 70, about the same size at every level) that touch nothing else would show as pebbles hovering before the wall. Neighbours beyond the edge are asked for, so both chunks decide alike
+    const cap = [210, 120, 36, 36][lod], S1 = new Uint8Array(F.length), id = (a, b, h) => (b + 9) * 64 * 4096 + (a + 9) * 4096 + h + 600, far = {}, V6 = [1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1]; const rock = (i, j, y) => { if (i >= 0 && j >= 0 && i < n && j < n) { const k = j * n + i, p = y - lo[k]; return y < lo[k] || (y <= hi[k] && F[of[k] + p] < 0); } const q = i + ',' + j, c = far[q] || (far[q] = span(col(x0 + i * s, z0 + j * s, neu()), lod, s)); return y < c.lo || (y <= c.hi && fv(c, y, lod, s) < 0); };
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, c = cs[k]; for (let y = mx(lo[k], fl(mn(c.hb, c.hs) / s)); y <= hi[k]; y++) {
+        const p = of[k] + y - lo[k]; if (F[p] >= 0) continue; if (y - 1 < lo[k] || S1[p - 1] || (i && y >= lo[k - 1] && y <= hi[k - 1] && S1[of[k - 1] + y - lo[k - 1]]) || (j && y >= lo[k - n] && y <= hi[k - n] && S1[of[k - n] + y - lo[k - n]])) S1[p] = 1; if (S1[p]) continue; const L = [i, j, y], in1 = new Set([id(i, j, y)]); let ok = false;
+        for (let q = 0; q < L.length && !ok; q += 3) for (let e = 0; e < 18; e += 3) { const a = L[q] + V6[e], b = L[q + 1] + V6[e + 1], h = L[q + 2] + V6[e + 2], d = id(a, b, h); if (in1.has(d) || !rock(a, b, h)) continue; if (L.length >= cap) { ok = true; break; } in1.add(d); L.push(a, b, h); }
+        if (ok) S1[p] = 1; for (let q = 0; q < L.length; q += 3) { const a = L[q], b = L[q + 1]; if (a < 0 || b < 0 || a >= n || b >= n) continue; const t = b * n + a, h = L[q + 2]; if (h >= lo[t] && h <= hi[t]) if (ok) S1[of[t] + h - lo[t]] = 1; else F[of[t] + h - lo[t]] = s * .2; } } }
+      // then what one voxel cannot show: spurs that hang on by one side go, and at the coarse levels slits one voxel wide are closed
+      const E = new Uint8Array(F.length); for (let p = 0; p < F.length; p++) E[p] = F[p] < 0 ? 1 : 0; const R = (i, j, y) => { if (i < 0 || j < 0 || i >= n || j >= n) return rock(i, j, y) ? 1 : 0; const k = j * n + i; return y < lo[k] ? 1 : y > hi[k] ? 0 : E[of[k] + y - lo[k]]; };
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, c = cs[k]; if (c.M < .05) continue; for (let y = mx(lo[k], fl(mx(c.hb, c.hs) / s) + (lod > 1 ? 0 : 1)), p = of[k] + y - lo[k]; y <= hi[k]; y++, p++) {
+        if (E[p]) { if (c.sp > 0 || (y > lo[k] && E[p - 1] && y < hi[k] && E[p + 1])) continue; if (R(i - 1, j, y) + R(i + 1, j, y) + R(i, j - 1, y) + R(i, j + 1, y) + R(i, j, y - 1) + R(i, j, y + 1) < 2) F[p] = s * .2; }
+        else if (lod > 1 && F[p] < 5 && ((R(i - 1, j, y) && R(i + 1, j, y)) || (R(i, j - 1, y) && R(i, j + 1, y)))) F[p] = -.2 * s; } }
+  }
+  // samples sit half a voxel off, so the outermost vertices lie on the border of the square and squares of different levels meet without a slit
+  function chunk(lod, ix, iz) { pn = 0;
+    const s = VX[lod], n = NV + 2; kR = lod > 2 ? .25 : 1; kF = lod > 2 ? 0 : lod > 1 ? .6 : 1; const x0 = OX - HF + (ix * NV - .5) * s, z0 = OZ - HF + (iz * NV - .5) * s, cs = new Array(n * n); let any = false;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * s, z = z0 + j * s; const c = col(x, z, neu()); cs[j * n + i] = c; if (c.M > .02 && mx(c.hb, c.hm) > FLOOR) any = true; }
     if (!any) return null;
     const lo = new Int32Array(n * n), hi = new Int32Array(n * n), of = new Int32Array(n * n); let tot = 0;
-    for (let k = 0; k < n * n; k++) { const c = cs[k], a = mn(c.hb, c.hs), b = mx(c.hb, c.hs), d = .3 + c.amp * 1.05; lo[k] = fl(mx((a - .4 / c.ny) / s - 1, FLOOR / s)); hi[k] = mx(lo[k], fl((b + d / c.ny) / s) + 2); of[k] = tot; tot += hi[k] - lo[k] + 1; }
+    for (let k = 0; k < n * n; k++) { const c = span(cs[k], lod, s); lo[k] = c.lo; hi[k] = c.hi; of[k] = tot; tot += hi[k] - lo[k] + 1; }
     const F = new Float32Array(tot);
-    for (let k = 0; k < n * n; k++) { const c = cs[k]; for (let y = lo[k], p = of[k]; y <= hi[k]; y++, p++) F[p] = f(c, y * s, amp(c, y * s)); }
+    for (let k = 0; k < n * n; k++) { const c = cs[k]; for (let y = lo[k], p = of[k]; y <= hi[k]; y++, p++) F[p] = fv(c, y, lod, s); }
+    tidy(lod, n, s, x0, z0, cs, lo, hi, of, F);
     const at = (k, y) => y < lo[k] ? -1 : y > hi[k] ? 1 : F[of[k] + y - lo[k]];
-    const m = n - 1, V = [], K = new Array(m * m), VC = [], Q = [], cell = new Float64Array(8), c8 = [0, 1, n, n + 1];
+    const m = n - 1, BD = [], V = [], K = new Array(m * m), VC = [], Q = [], cell = new Float64Array(8), c8 = [0, 1, n, n + 1];
     for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
       const k = j * n + i; let a = 1e9, b = -1e9; for (const q of c8) { a = mn(a, lo[k + q]); b = mx(b, hi[k + q]); } const map = new Int32Array(b - a + 2).fill(-1); K[j * m + i] = [a - 1, map];
       for (let y = a - 1; y <= b; y++) {
         let ms = 0; for (let q = 0; q < 8; q++) { const v = cell[q] = at(k + c8[q & 3], y + (q >> 2)); if (v < 0) ms |= 1 << q; } if (!ms || ms === 255) continue;
         let px = 0, py = 0, pz = 0, e = 0; const ed = (p, q, ax) => { const A = cell[p], B = cell[q]; if ((A < 0) === (B < 0)) return; const t = A / (A - B); e++; px += (p & 1) + (ax === 0 ? t : 0); pz += ((p >> 1) & 1) + (ax === 1 ? t : 0); py += (p >> 2) + (ax === 2 ? t : 0); };
         ed(0, 1, 0); ed(2, 3, 0); ed(4, 5, 0); ed(6, 7, 0); ed(0, 2, 1); ed(1, 3, 1); ed(4, 6, 1); ed(5, 7, 1); ed(0, 4, 2); ed(1, 5, 2); ed(2, 6, 2); ed(3, 7, 2);
-        map[y - a + 1] = V.length / 3; V.push(x0 + (i + px / e) * s, (y + py / e) * s, z0 + (j + pz / e) * s);
+        map[y - a + 1] = V.length / 3; V.push(x0 + (i + px / e) * s, (y + py / e) * s, z0 + (j + pz / e) * s); BD.push((i === 0 ? 1 : i === m - 1 ? 2 : 0) | (j === 0 ? 4 : j === m - 1 ? 8 : 0));
       }
     }
     if (!V.length) return null;
@@ -118,18 +165,22 @@ window.XT_CLIFF = function XTC() {
       }
     }
     // attributes; triangles whose corners all lie under the ground are dropped
-    const nv = V.length / 3, nd = new Uint8Array(nv), U = new Uint8Array(nv * 8), I8 = new Int8Array(U.buffer), e = mx(.22, s * .3), cc = {}, c2 = {}; const pl = []; let y0 = 1e9, y1 = -1e9;
+    const nv = V.length / 3, nd = new Uint8Array(nv), U = new Uint8Array(nv * 8), I8 = new Int8Array(U.buffer), e = mx(.22, s * .3), cc = {}, c2 = {}; const pl = [], p0 = pn; let y0 = 1e9, y1 = -1e9;
     for (let v = 0; v < nv; v++) {
-      const x = V[v * 3], y = V[v * 3 + 1], z = V[v * 3 + 2]; col(x, z, cc); const A = amp(cc, y); nd[v] = cc.M > .03 && y > FLOOR + 2 ? 1 : 0; if (!nd[v]) continue; if (y < y0) y0 = y; if (y > y1) y1 = y;
-      const f0 = f(cc, y, A), cav = oCav, tone = oTone; let gy = f(cc, y + e, A) - f0; col(x + e, z, c2); let gx = f(c2, y, A) - f0; col(x, z + e, c2); let gz = f(c2, y, A) - f0; const l = sq(gx * gx + gy * gy + gz * gz) + 1e-9; gx /= l; gy /= l; gz /= l;
+      const x = V[v * 3], y = V[v * 3 + 1], z = V[v * 3 + 2]; pn = p0; col(x, z, cc); const A = amp(cc, y); nd[v] = (cc.M > .14 || y > cc.hb + .35) && y > FLOOR + 2 ? 1 : 0; if (!nd[v]) continue; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      const v0 = f(cc, y, A), cav = oCav, tone = oTone; const bk = cc.win, rl = cc.rl, ey = cc.ey; let gy = fk(cc, y + e, cc.lb > 0 ? amp(cc, y + e) : A, bk) - v0; col(x + e, z, c2); c2.rl = rl; c2.ey = ey; let gx = fk(c2, y, A, bk) - v0; col(x, z + e, c2); c2.rl = rl; c2.ey = ey; let gz = fk(c2, y, A, bk) - v0; const l = sq(gx * gx + gy * gy + gz * gz) + 1e-9; gx /= l; gy /= l; gz /= l;
       // openness: how much air there is a little outside and above
-      const q = 1.1; col(x + gx * q, z + gz * q, c2); const o1 = f(c2, y + gy * q + .5, A) / q; col(x + gx * 2.6, z + gz * 2.6, c2); const o2 = f(c2, y + gy * 2.6 + 1.6, A) / 3; const ao = cl(.28 + .42 * cl(o1) + .36 * cl(o2));
+      const q = 1.1; col(x + gx * q, z + gz * q, c2); c2.ey = ey; const o1 = f0(c2, y + gy * q + .5, A) / q; col(x + gx * 2.6, z + gz * 2.6, c2); c2.ey = ey; const o2 = f0(c2, y + gy * 2.6 + 1.6, A) / 3; const ao = cl(.28 + .42 * cl(o1) + .36 * cl(o2));
       const o = v * 8; I8[o] = gx * 127; I8[o + 1] = gy * 127; I8[o + 2] = gz * 127; I8[o + 3] = ao * 127; U[o + 4] = cl(cav) * 255; U[o + 5] = cl(ss(.45, .8, gy) * (1 - cav * .5)) * 255; U[o + 6] = tone * 255; U[o + 7] = A * 255;
       if (lod === 2 && gy > .52 && A > .25 && ao > .35) { const r = h2(fl(x * 3.1), fl(z * 3.7 + y)); if (r < .62) pl.push(x, y, z, gx, gy, gz, r / .62); } else if (lod === 2 && A > .5 && gy > -.15 && cav > .45) { const r = h2(fl(x * 2.3 + y), fl(z * 2.9)); if (r < .05) pl.push(x, y, z, gx, gy, gz, 2 + r * 20); }
     }
-    const I = []; for (let t = 0; t < Q.length; t += 3) if (nd[Q[t]] || nd[Q[t + 1]] || nd[Q[t + 2]]) I.push(Q[t], Q[t + 1], Q[t + 2]); if (!I.length) return null;
-    const re = new Int32Array(nv).fill(-1), D = []; let c = 0; for (let t = 0; t < I.length; t++) { const v = I[t]; if (re[v] < 0) { re[v] = c++; D.push(v); } I[t] = re[v]; }
-    const buf = new ArrayBuffer(c * 20), f32 = new Float32Array(buf), u8 = new Uint8Array(buf); for (let q = 0; q < c; q++) { const v = D[q]; f32[q * 5] = V[v * 3]; f32[q * 5 + 1] = V[v * 3 + 1]; f32[q * 5 + 2] = V[v * 3 + 2]; if (nd[v]) u8.set(U.subarray(v * 8, v * 8 + 8), q * 20 + 12); else { u8[q * 20 + 13] = 127; u8[q * 20 + 15] = 100; } }
+    const I = [], HM8 = []; for (let t = 0; t < Q.length; t += 3) if (nd[Q[t]] || nd[Q[t + 1]] || nd[Q[t + 2]]) I.push(Q[t], Q[t + 1], Q[t + 2]); if (!I.length) return null;
+    // a hem along the border, folded into the rock: beside a square of another level the two surfaces do not quite meet
+    { const ed = new Map(); for (let t = 0; t < I.length; t += 3) for (let q = 0; q < 3; q++) { const a = I[t + q], b = I[t + (q + 1) % 3]; if (!(BD[a] & BD[b])) continue; const k = a < b ? a * 1e6 + b : b * 1e6 + a; if (ed.has(k)) ed.set(k, null); else ed.set(k, [a, b]); }
+      const hem = {}, h = v => { if (hem[v] === undefined) { hem[v] = V.length / 3; const o = v * 8, l = s * .9 / 127; V.push(V[v * 3] - I8[o] * l, V[v * 3 + 1], V[v * 3 + 2] - I8[o + 2] * l); HM8.push(v); } return hem[v]; };
+      for (const e of ed.values()) if (e && nd[e[0]] && nd[e[1]]) { const a = h(e[0]), b = h(e[1]); I.push(e[1], e[0], a, e[1], a, b); } }
+    const re = new Int32Array(V.length / 3).fill(-1), D = []; let c = 0; for (let t = 0; t < I.length; t++) { const v = I[t]; if (re[v] < 0) { re[v] = c++; D.push(v); } I[t] = re[v]; }
+    const buf = new ArrayBuffer(c * 20), f32 = new Float32Array(buf), u8 = new Uint8Array(buf); for (let q = 0; q < c; q++) { const v = D[q]; f32[q * 5] = V[v * 3]; f32[q * 5 + 1] = V[v * 3 + 1]; f32[q * 5 + 2] = V[v * 3 + 2]; const w = v < nv ? v : HM8[v - nv]; if (nd[w]) u8.set(U.subarray(w * 8, w * 8 + 8), q * 20 + 12); else { u8[q * 20 + 13] = 127; u8[q * 20 + 15] = 100; } }
     return { v: buf, i: c > 65535 ? new Uint32Array(I) : new Uint16Array(I), nv: c, y0, y1, pl: pl.length ? new Float32Array(pl) : null };
   }
   return { init, initG, chunk, field, col, amp, disp, n2, n3 };

@@ -4,7 +4,7 @@
 const XX = window.XX, XT = window.XT_SRC;
 if (!XX || !XT || !window.XT_CLIFF || !XX.mat) return;
 const Cfg = XX.cliff = { on: true, skin: true, plants: true, stats: { chunks: 0, tris: 0, drawn: 0, built: 0, ms: 0, queue: 0 }, worlds: [] };
-const TIER = { med: { split: [0, 32, 100], cap: 260 }, high: { split: [22, 60, 160], cap: 420 }, ultra: { split: [38, 120, 320], cap: 700 } };   // distance below which lod 1 → 0, 2 → 1, 3 → 2
+const TIER = { med: { split: [0, 25, 72], cap: 260 }, high: { split: [18, 45, 114], cap: 420 }, ultra: { split: [31, 86, 215], cap: 700 } };   // distance below which lod 1 → 0, 2 → 1, 3 → 2
 const active = () => Cfg.on && XX.game && qName !== 'low' && !XX.mat.stats.bad;
 
 // ------------------------------------------------------------------ programs
@@ -13,8 +13,8 @@ const SK_FS = `${XT.LIB}
 in vec3 vPos;in vec4 vN;in vec4 vK;out vec4 o;
 void main(){vec3 P=vPos,N=normalize(vN.xyz),V=normalize(uCam-P);float d=distance(P,uCam);vec3 gm=grassBase(P.xz,.5,.45);
  vec3 Ng=xtGeo(P,N);vec4 k=vK;if(LOWW)k.x*=.5;k.y*=smoothstep(.35,.6,Ng.y);N=Ng;XMat m=xtRock(P,N,d,k,0.,gm);float ao=clamp(vN.w*1.02,0.,1.);m.ao*=LOWW?ao*.5+.5:ao*.8+.2;   // hollows stay readable: bounced light reaches them
- if(d<260.&&Ng.y<.72){vec2 o=normalize(Ng.xz+1e-4);float up=hgt(P.xz-o*1.5)-P.y;if(up>-.9&&up<1.6){float gr=mask(P.xz-o*2.2).r;if(gr>.05){   // under the rim: a dark lip of soil and roots, turf hanging over it in strands
-  float tx=dot(P.xz,vec2(-o.y,o.x)),fd=1.-smoothstep(14.,60.,d),n0=vnoise(vec2(tx*.9,P.y*.4)),s1=mix(.5,vnoise(vec2(tx*7.,P.y*1.1)),fd),s2=mix(.5,vnoise(vec2(tx*31.,P.y*2.6)),1.-smoothstep(5.,18.,d));gr=smoothstep(.05,.30,gr);
+ if(d<260.&&Ng.y<.72){vec2 o=normalize(vN.xz+1e-4);float up=hgt(P.xz-o*1.5)-P.y;if(up>-.9&&up<1.6){float gr=mask(P.xz-o*2.2).r;if(gr>.05){   // under the rim: a dark lip of soil and roots, turf hanging over it in strands
+  float tx=abs(o.x)>abs(o.y)?P.z:P.x,fd=1.-smoothstep(14.,60.,d),n0=vnoise(vec2(tx*.9,P.y*.4)),s1=mix(.5,vnoise(vec2(tx*7.,P.y*1.1)),fd),s2=mix(.5,vnoise(vec2(tx*31.,P.y*2.6)),1.-smoothstep(5.,18.,d));gr=smoothstep(.05,.30,gr)*smoothstep(-.65,-.2,up);
   float so=gr*(1.-smoothstep(.35+.75*n0,.70+1.0*n0,up+(m.h-.5)*.3));m.alb=mix(m.alb,vec3(.285,.225,.165)*(.65+.55*m.h)*(.85+.3*s2),so*.88);m.rough=mix(m.rough,.95,so);
   float hg=gr*(1.-smoothstep(-.02,.09,up-.05-.62*n0*n0-.55*s1*s1-.22*s2));m.alb=mix(m.alb,gm*mix(vec3(.74,.74,.70),vec3(1.10,1.02,.86),s2)*(.62+.38*smoothstep(.7,-.1,up)),hg);m.n=normalize(mix(m.n,vec3(o.x*.5,.8,o.y*.5),hg*.6));}}}
  float sh=treeSh(P,N);vec3 c=xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,sh);
@@ -28,14 +28,14 @@ function warm() { if (!active()) return; prog('ter', XT.TER_VS, XT.TER_FS(false)
 const worlds = [null, null]; let worker = null, wBusy = 0, wFail = false;
 const software = (() => { try { return /swiftshader|llvmpipe|software/i.test(gpuName); } catch (e) { return false; } })();
 function maskWorld(o, box) {   // where the skin must stay flat: buildings, falls, caves; and what people walk on whatever its slope
-  const { H, N, soft } = o, R = 2.6; const px = x => (x - o.ox + o.half) / o.cell, pz = z => (z - o.oz + o.half) / o.cell;
+  const { H, N, soft, top } = o, R = 2.6; const px = x => (x - o.ox + o.half) / o.cell, pz = z => (z - o.oz + o.half) / o.cell;
   o.disc = (x, z, r, f) => { const i0 = Math.max(0, Math.floor(px(x - r))), i1 = Math.min(N - 1, Math.ceil(px(x + r))), j0 = Math.max(0, Math.floor(pz(z - r))), j1 = Math.min(N - 1, Math.ceil(pz(z + r))); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot((i - px(x)) * o.cell, (j - pz(z)) * o.cell); if (d <= r) f(j * N + i, d); } };
   for (const s of (XX.solid && XX.solid.sets ? XX.solid.sets() : [])) {
     if (s.x1 < o.ox - o.half || s.x0 > o.ox + o.half || s.z1 < o.oz - o.half || s.z0 > o.oz + o.half) continue; const T = s.T;
     for (let q = 0; q < s.n * 9; q += 9) {
       const x0 = Math.min(T[q], T[q + 3], T[q + 6]) - R, x1 = Math.max(T[q], T[q + 3], T[q + 6]) + R, z0 = Math.min(T[q + 2], T[q + 5], T[q + 8]) - R, z1 = Math.max(T[q + 2], T[q + 5], T[q + 8]) + R, y0 = Math.min(T[q + 1], T[q + 4], T[q + 7]) - 3, y1 = Math.max(T[q + 1], T[q + 4], T[q + 7]) + 2;
       const i0 = Math.max(1, Math.ceil(px(x0))), i1 = Math.min(N - 2, Math.floor(px(x1))), j0 = Math.max(1, Math.ceil(pz(z0))), j1 = Math.min(N - 2, Math.floor(pz(z1)));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * N + i; if (soft[k] >= 1) continue; const a = Math.min(H[k], H[k + 1], H[k - 1], H[k + N], H[k - N]), b = Math.max(H[k], H[k + 1], H[k - 1], H[k + N], H[k - N]); if (b > y0 && a < y1) soft[k] = 1; }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * N + i; if (soft[k] >= 1 && top[k] >= y1) continue; const a = Math.min(H[k], H[k + 1], H[k - 1], H[k + N], H[k - N]), b = Math.max(H[k], H[k + 1], H[k - 1], H[k + N], H[k - N]); if (b > y0 && a < y1) { soft[k] = 1; if (y1 > top[k]) top[k] = y1; } }
     }
   }
 }
@@ -43,7 +43,7 @@ function makeWorld(id) { const g = makeWorldG(id); let r; while (!(r = g.next())
 function* makeWorldG(id) {   // in steps: 99-qingming.js prepares the plain after the boot
   if (worlds[id]) return worlds[id]; if (id && !WO.ready) return null; const n = N * N;
   const o = id ? { H: Float32Array.from(WO.H), N, cell: CELL, half: HALF, ox: WO.x, oz: WO.z, floor: WO.y - 3 } : { H: Float32Array.from(H), N, cell: CELL, half: HALF, ox: 0, oz: 0, floor: XW_CY - 16 };
-  o.soft = new Float32Array(n); o.paths = new Uint8Array(n); yield; maskWorld(o); yield; const mark = (x, z, r, v) => o.disc(x, z, r, (k, d) => { const t = v * Math.min(1, (r - d) / 3 + .3); if (t > o.soft[k]) o.soft[k] = t; });
+  o.soft = new Float32Array(n); o.top = new Float32Array(n).fill(-1e9); o.paths = new Uint8Array(n); yield; maskWorld(o); yield; const mark = (x, z, r, v) => o.disc(x, z, r, (k, d) => { const t = v * Math.min(1, (r - d) / 3 + .3); if (t > o.soft[k]) o.soft[k] = t; o.top[k] = 1e9; });
   if (!id) {
     const W = XX.world; for (const p of W.paths) for (let s = 0; s < p.pts.length - 1; s++) { const a = p.pts[s], b = p.pts[s + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), m = Math.ceil(L / 1.5) || 1; for (let q = 0; q <= m; q++) { const t = q / m; o.disc(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t, p.w * .5 + 1.7, k => { o.paths[k] = 1; }); } }
     for (const w of W.waterfalls) { const fx = Math.sin(w.yaw || 0), fz = Math.cos(w.yaw || 0); for (let q = -2; q <= 4; q++) mark(w.x + fx * q * 2, w.z + fz * q * 2, (w.width || 6) * .5 + 5.5, 1); } mark(WF.x, WF.z, WF.width * .5 + 7, 1);
@@ -52,7 +52,7 @@ function* makeWorldG(id) {   // in steps: 99-qingming.js prepares the plain afte
     for (const id2 in Q.spots) { const s = Q.spots[id2]; if (s && s.cave != null) { const w = Q.spot(id2); if (w) mark(w.x, w.z, 34, 1); } }
   }
   yield; if (worlds[id]) return worlds[id]; const core = XT_CLIFF(); yield* core.initG(o); if (worlds[id]) return worlds[id]; const w = worlds[id] = { id, o, core, map: new Map(), list: [], roots: N * CELL / 128 };
-  if (worker) worker.postMessage({ t: 'init', w: id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, paths: o.paths } });
+  if (worker) worker.postMessage({ t: 'init', w: id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, top: o.top, paths: o.paths } });
   Cfg.worlds[id] = w; return w;
 }
 Cfg.make = makeWorld; Cfg.prepare = function* (id) { if (active()) { startWorker(); yield* makeWorldG(id); } };

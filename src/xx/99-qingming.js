@@ -942,6 +942,10 @@ function* groundGrids() {
   const n = N, h = new Float32Array(n * n), m = new Uint8Array(n * n * 4), pt = new Uint8Array(n * n * 4), AO = new Float32Array(n * n), c0 = [0, 0, 0];
   for (const t of QTREES) { const R = (t.type === 0 ? 4.6 : 2.9) * t.s, ci = (LH - t.x) / 2, cj = (t.z + LH) / 2, rr = R / 2;
     for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(n - 1, Math.ceil(cj + rr)); j++) for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(n - 1, Math.ceil(ci + rr)); i++) { const d = Math.hypot(i - ci, j - cj) * 2, v = (1 - sstep(.5, R, d)) * 95; if (v > AO[j * n + i]) AO[j * n + i] = v; } }
+  const GR = new Float32Array(n * n);   // [XX terra] where the hill trees stand in groups: scrub and litter lie between them, bare soil and rock stay outside
+  for (const t of QTREES) { if (t.type !== 2) continue; const R = 9 + 4 * t.s, ci = (LH - t.x) / 2, cj = (t.z + LH) / 2, rr = R / 2;
+    for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(n - 1, Math.ceil(cj + rr)); j++) for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(n - 1, Math.ceil(ci + rr)); i++) { const v = 1 - ((i - ci) * (i - ci) + (j - cj) * (j - cj)) / (rr * rr); if (v > 0) GR[j * n + i] += v * v; } }
+  const SCRUB = [.33, .355, .215];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!i && !(j & 7)) yield;
     const k = j * n + i, gi = Math.min(GN - 1, n - i), q = j * GN + gi, x = -LH + gi * 2, z = -LH + j * 2, y = Hq[q], o = k * 4; h[k] = y + OY;
     const a = Hq[j * GN + Math.max(gi - 1, 0)], b = Hq[j * GN + Math.min(gi + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + gi], d = Hq[Math.min(j + 1, GN - 1) * GN + gi], sl = Math.hypot(a - b, c - d) / 4;
@@ -959,7 +963,10 @@ function* groundGrids() {
     const occ = QM.OCC.has(QM.occKey(x, z)); if (mk) g = .8; else if (occ) g *= .25;   /* the market's paving and houses are cut out by XX.grassCut */                                         // under and around houses, stalls, rocks
     const hh = y - QG; g *= .55 + .45 * sstep(-.35, .3, n1) ; g *= 1 - .55 * sstep(20, 60, hh); g *= 1 - .75 * AO[k] / 95 * .5;
     m[o] = clamp(g, 0, 1) * 255; m[o + 1] = clamp(g * sstep(.12, .42, n2 + n1 * .5) * (rural > .5 ? .35 : .8), 0, 1) * 255; m[o + 2] = clamp(.35 + n1 * .9 + (rural > 0 ? .1 : 0), 0, 1) * 255; m[o + 3] = Math.max(AO[k], occ ? 60 : 0);
-    pt[o] = clamp(CCOL[q * 3] * w, 0, 1) * 255; pt[o + 1] = clamp(CCOL[q * 3 + 1] * w, 0, 1) * 255; pt[o + 2] = clamp(CCOL[q * 3 + 2] * w, 0, 1) * 255; pt[o + 3] = w * 255;
+    let c0r = CCOL[q * 3], c1r = CCOL[q * 3 + 1], c2r = CCOL[q * 3 + 2];
+    { const e = quarryE(x, z); if (e >= 1.04 && e < 1.24 && !mk && !occ) { const v = .85 * (1 - sstep(1.04, 1.24, e)); if (v > w) { w = v; [c0r, c1r, c2r] = mixc([.62, .58, .52], [.27, .37, .27], sstep(10, 34, hh) * .7); } } }   // the waste thins out downhill, in the tone groundCol gives the quarry (low shows it as it is)
+    if (hh > 4 && w < .3 && !mk && !occ) { const v = sstep(4, 11, hh) * clamp(1 - Math.exp(-1.5 * GR[k]) + .75 * sstep(.02, .42, fbm(x * .014 + 3, z * .014, 3) + n2 * .22) - .12, 0, .95); if (v > w) { w = v; c0r = SCRUB[0]; c1r = SCRUB[1]; c2r = SCRUB[2]; } }
+    pt[o] = clamp(c0r * w, 0, 1) * 255; pt[o + 1] = clamp(c1r * w, 0, 1) * 255; pt[o + 2] = clamp(c2r * w, 0, 1) * 255; pt[o + 3] = w * 255;
   }
   // roads, 1 m grid: signed distance (0 = centre … RHW = edge) and surface (1 stone flags in town and on the main street, 1.001 packed earth in the country)
   const rt = new Float32Array(RN * RN * 2);
