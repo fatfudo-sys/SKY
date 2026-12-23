@@ -330,7 +330,7 @@ function spawn(type, x, z, o) {
   const auraFx = (XX.aura && XX.aura.effects && !t.mundane) ? XX.aura.effects(x, z) : { mobPowMul: 1, mobExpMul: 1, rankBoost: 0 };
   const mutate = !t.mundane && (!t.boss || o.rank != null || o.prefix != null);
   const rankIdx = mutate
-    ? clamp(o.rank != null ? (o.rank | 0) : (t.elite ? max(3, pickRankIdx(auraFx.rankBoost, false)) : pickRankIdx(auraFx.rankBoost, !!o.elite)), 0, 7)
+    ? clamp(o.rank != null ? (o.rank | 0) : (t.elite ? max(3, pickRankIdx(auraFx.rankBoost + (t.rankBoost || 0), false)) : pickRankIdx(auraFx.rankBoost, !!o.elite)), 0, 7)
     : (t.boss ? 6 : 1);
   const rk = RANKS[rankIdx];
   let pref = null;
@@ -514,6 +514,7 @@ function pickAttack(e) {
     if ((a.shape === 'dash' || a.shape === 'leap') && e.rooted) continue;
     if (a.shape === 'summon' && countSummons(e) >= 3) continue;
     if (a.howl && !packNear(e)) continue;
+    if (a.when && !a.when(e)) continue;      // [beasts] 99-qz-beasts: an art with its own condition
     CAND[i] = a.w8; tot += a.w8;
   }
   if (!(tot > 0)) return null;
@@ -548,6 +549,7 @@ function startAttack(e, a, quick) {
         let x = e.x, z = e.z;
         if (a.at === 'player') { x = FOE.x + (FOE.vx || 0) * .25; z = FOE.z + (FOE.vz || 0) * .25; }
         e.ax = x; e.az = z;
+        if (a.fly) base.delay += a.fly;      // [beasts] thrown: it leaves the hand at the strike and lands this much later
         e.strike = C.enemyStrike(Object.assign(base, { shape: 'circle', x, z, r: a.r * s }));
         break;
       }
@@ -1155,7 +1157,7 @@ function blob(e, d, k) {                    // soft contact shadow
   if (nSh >= SHCAP || d >= 70) return; const o = nSh * 8, gy = e.T.hover || e.air ? hAt(e.x, e.z) : e.y, rr = e.r * (e.T.model === 'serpent' ? 1.7 : 1.45); if (gy <= -.2) return;
   SHD[o] = e.x; SHD[o + 1] = gy; SHD[o + 2] = e.z; SHD[o + 3] = rr;
   SHD[o + 4] = (hAt(e.x + .6, e.z) - hAt(e.x - .6, e.z)) / 1.2 * rr; SHD[o + 5] = (hAt(e.x, e.z + .6) - hAt(e.x, e.z - .6)) / 1.2 * rr;
-  SHD[o + 6] = (SM.on && SM.n > 1 ? .2 : .42) * k / (1 + (e.air + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
+  SHD[o + 6] = (SM.on && SM.n > 1 ? .2 : .42) * k * (1 - (e.burrow || 0)) / (1 + (max(0, e.air) + (e.airUp || 0) + (e.T.hover || 0)) * .5); SHD[o + 7] = 0; nSh++;
 }
 function buildInstances() {
   NO.fill(0); NG.fill(0); nSh = 0; R.nearWater = false; R.drawn = 0;
@@ -1180,6 +1182,7 @@ function buildInstances() {
       const age = tm - e.bornT;
       gFlash = clamp(1 - (tm - (e.hitT || -9)) / .16, 0, 1) * .75;
       gDis = e.dieT > 0 ? .06 + A.die * .94 : age < T.spawnT ? 1 - age / T.spawnT : 0;
+      if (e.mist > 0 && !(e.dieT > 0)) gDis = max(gDis, e.mist * .46);      // [beasts] 霧隱鶴 in its mist: broken up, never gone
       const cmf = e.cmf;
       gRim = e.boss ? (e.phase >= 3 || e.glow ? .9 : -.5) : (cmf && cmf.rim ? cmf.rim : (e.elite || e.glow ? .85 : now() < e.enrage ? .5 : 0));
       if (cmf && cmf.tint) { gTintR = cmf.tint[0]; gTintG = cmf.tint[1]; gTintB = cmf.tint[2]; gTintW = cmf.tint[3]; } else { gTintW = 0; }
@@ -1187,12 +1190,13 @@ function buildInstances() {
       gEmAdd = (cmf && cmf.em) ? cmf.em : 0;
       gSeed = e.seed; gFrz = e.frozen ? .6 : 0; gA = e.dieT > 0 ? 1 - A.die * .5 : 1;
       if (kd === 2) {
-        KF.d = d; KF.main = true; KF.flash = gFlash; KF.dis = gDis = e.dieT > 0 ? max(.001, sst(.32, 1, A.die)) : age < T.spawnT ? 1 - age / T.spawnT : 0; KF.rim = gRim; KF.frozen = e.frozen; KF.cmf = cmf; kit.add(e, A, KF);
+        KF.d = d; KF.main = true; KF.flash = gFlash; KF.dis = gDis = e.dieT > 0 ? max(.001, sst(.32, 1, A.die)) : max(age < T.spawnT ? 1 - age / T.spawnT : 0, (e.mist || 0) * .46); KF.rim = gRim; KF.frozen = e.frozen; KF.cmf = cmf; kit.add(e, A, KF);
         const kf = kit.defs[e.T.model].fx; if (kf) { mId(); mT(e.x, e.y + e.air, e.z); mRY(e.yaw); mS(e.sc); kf(e, A, KFX); }      // extra effects drawn with the old primitives (breath cones …), in the creature's space
       } else if (!e._v2 && !(XX.figBridge && XX.figBridge.pending(e))) {      // 48-figbridge draws this person with the refined rig (or will in a moment)
         mId(); mT(e.x, e.y + e.air + A.die * .5, e.z); mRY(e.yaw); if (A.fl > 0) mRX(-A.fl * .22); mS(e.sc * (1 + A.die * .12));
         fn(e, A);
       }
+      if (e.T.extra && e.dieT < 0) { mId(); e.T.extra(e, A, KFX); }      // [beasts] world-space props (thrown rock, moving mound of earth)
       if (cmf && cmf.crown > 0 && e.dieT < 0) {
         const vc = cmf.vfxCol || [1, 0.85, 0.4], bh = (e.T.h || 1.2) + 0.38;
         mId(); mT(e.x, e.y + e.air + bh * e.sc + sin(tm * 3 + e.seed * 6) * 0.08, e.z); mRY(tm * 1.4 + e.seed * 6);
@@ -1453,6 +1457,7 @@ const API = XX.enemySys = {
     act(e, dt, tg) { FOE = tg || P; try { think(e, dt); } finally { FOE = P; } },
     attack(e, i, quick, tg) { const a = e.T.attacks[i]; if (!a) return; FOE = tg || P; try { e.dist = hyp(FOE.x - e.x, FOE.z - e.z); startAttack(e, a, quick); } finally { FOE = P; } },
     aimed(e, tg, fn) { const t = FOE; FOE = tg; try { return fn(); } finally { FOE = t; } },
+    canStand,      // [beasts]
     cancel: cancelAttack, setAggro, settle, bossSetPhase, bossEngage,
     valid(e, tg, range) { const t = FOE, d = e.dist; FOE = tg; e.dist = hyp(tg.x - e.x, tg.z - e.z); const ok = playerValid(e, range); FOE = t; e.dist = d; return ok; }
   },
@@ -1477,7 +1482,8 @@ Object.assign(XX.debug, {
   enemyTable() { const o = {}; for (const lv of [1, 3, 5, 8, 10, 12, 15, 18, 20]) { o[lv] = { ref: refPlayer(lv), mob: statsOf('qinghu', lv, false), base: { hp: Math.round(hpBase(lv)), atk: +atkBase(lv).toFixed(1), def: defBase(lv) } }; } return o; }
 });
 
-XX.targets.push(function xxEnemyTargets() { return LIVE; });
+const LOCKS = [];      // [beasts] LIVE without what cannot be locked at the moment (e.noLock: under the ground, far off in mist); same array every scan
+XX.targets.push(function xxEnemyTargets() { let n = 0; for (let i = 0; i < LIVE.length; i++) if (!LIVE[i].noLock) LOCKS[n++] = LIVE[i]; LOCKS.length = n; return LOCKS; });
 XX.reg('tick', enemiesTick, 'enemiesTick');
 XX.reg('draw', drawEnemies, 'enemiesDraw'); if (XX.drawShadow) XX.reg('drawShadow', enemyShadow, 'enemiesShadow');
 XX.reg('drawFxLate', function enemiesGhosts() { drawGhosts(); }, 'enemiesGhosts');

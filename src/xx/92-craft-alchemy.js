@@ -111,6 +111,10 @@ const RECIPES = [
   { id: 'alc_23', type: 'alchemy', tier: 4, reqLv: 12, name: '玄龜鎮岳丹',     out: 'pill_b3', qty: 2, base: 67, stones: 130, time: 3.5, xp: 170, mats: [['tr_37', 1], ['tr_10', 1], ['tr_05', 1]], desc: '十分鐘內氣血上限 +12%、減傷 +5%。' },
   { id: 'alc_24', type: 'alchemy', tier: 5, reqLv: 16, name: '太清悟道丹',     out: 'pill_b4', qty: 1, base: 57, stones: 320, time: 4.5, xp: 310, mats: [['tr_12', 1], ['tr_46', 1], ['tr_05', 2]], desc: '十五分鐘內全屬性提升，內力回復 +40%。' },
 
+  // [青州新獸] 霧隱鶴羽、負碑龜甲（99-qz-beasts.js）
+  { id: 'alc_25', type: 'alchemy', tier: 3, reqLv: 7,  name: '鶴羽輕身丹',     out: 'pill_b1', qty: 3, base: 76, stones: 48,  time: 2.6, xp: 88,  mats: [['craneFeather', 2], ['mint', 2]], desc: '以霧隱鶴羽入藥，十分鐘內移動 +12%、閃轉更輕。' },
+  { id: 'alc_26', type: 'alchemy', tier: 4, reqLv: 11, name: '負碑鎮岳丹',     out: 'pill_b3', qty: 2, base: 68, stones: 120, time: 3.4, xp: 160, mats: [['turtlePlate', 2], ['tr_05', 1]], desc: '龜甲研粉入丹，十分鐘內氣血上限 +12%、減傷 +5%。' },
+
   // ---- 煉器（forging） ----
   { id: 'frg_01', type: 'forging', tier: 1, reqLv: 1,  name: '精鋼快意刀',     out: 'eq_wp_01', qty: 1, base: 94, stones: 10,  time: 1.6, xp: 26,  mats: [['oldIron', 3], ['wood', 2]], desc: '一階佩刀・外功 +22。' },
   { id: 'frg_02', type: 'forging', tier: 1, reqLv: 1,  name: '粗布俠客練功勁裝', out: 'eq_rb_01', qty: 1, base: 94, stones: 10, time: 1.6, xp: 26, mats: [['boarHide', 2], ['harePelt', 2]], desc: '一階勁裝・氣血 +90、外防 +14。' },
@@ -138,7 +142,9 @@ const RECIPES = [
   { id: 'frg_23', type: 'forging', tier: 3, reqLv: 8,  name: '雲錦百褶仙裙', out: 'eq_lg_03', qty: 1, base: 74, stones: 90, time: 3.0, xp: 110, mats: [['tr_38', 1], ['spiderSilk', 3]], desc: '玄品下裳・氣血 +360、外防 +32、閃避 +4%。' },
   { id: 'frg_24', type: 'forging', tier: 3, reqLv: 9,  name: '凌波仙履',     out: 'eq_ft_03', qty: 1, base: 72, stones: 95, time: 3.1, xp: 115, mats: [['tr_21', 1], ['harePelt', 4]], desc: '玄品鞋履・移速 +10%、閃避 +5%。' },
   { id: 'frg_25', type: 'forging', tier: 3, reqLv: 9,  name: '五行靈珠串',   out: 'eq_jw_03', qty: 1, base: 72, stones: 100, time: 3.2, xp: 120, mats: [['tr_19', 1], ['tr_20', 2]], desc: '玄品佩飾・外功 +20、法攻 +40、暴擊 +4%、暴傷 +10%。' },
-  { id: 'frg_26', type: 'forging', tier: 3, reqLv: 10, name: '踏雲麒麟',     out: 'eq_mt_03', qty: 1, base: 70, stones: 140, time: 3.4, xp: 140, mats: [['tr_21', 2], ['tr_22', 1]], desc: '玄品靈獸坐騎・移速 +22%、氣血 +300、閃避 +3%。' }
+  { id: 'frg_26', type: 'forging', tier: 3, reqLv: 10, name: '踏雲麒麟',     out: 'eq_mt_03', qty: 1, base: 70, stones: 140, time: 3.4, xp: 140, mats: [['tr_21', 2], ['tr_22', 1]], desc: '玄品靈獸坐騎・移速 +22%、氣血 +300、閃避 +3%。' },
+  { id: 'frg_27', type: 'forging', tier: 2, reqLv: 6,  name: '鶴羽踏雲靴',   out: 'eq_ft_02', qty: 1, base: 84, stones: 42, time: 2.3, xp: 66, mats: [['craneFeather', 2], ['harePelt', 1]], desc: '以鶴羽襯底的踏雲輕靴・移速 +6%、閃避 +2%。' },
+  { id: 'frg_28', type: 'forging', tier: 2, reqLv: 6,  name: '龜甲穩火符',   out: 'it_27',    qty: 4, base: 82, stones: 40, time: 2.2, xp: 64, mats: [['turtlePlate', 1], ['bamboo', 2]], desc: '龜甲刻符，一片可成四張護爐穩火符。' }
 ];
 const RECIPE_MAP = Object.create(null);
 for (const r of RECIPES) RECIPE_MAP[r.id] = r;

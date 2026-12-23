@@ -31,7 +31,16 @@
     chilang: [['atkSpd', 7, '狼性'], ['dmgMelee', 6, '撕咬']], fengyao: [['dmgSpell', 7, '楓火妖術']], hanjiao: [['hp', 8, '蛟血'], ['statusRes', 10, '寒鱗']],
     bingpo: [['statusRes', 14, '冰魄'], ['mp', 10, '寒魄凝神']], jiankui: [['dmgSword', 12, '劍傀殘意'], ['pen', 8, '劍鋒']], shikui: [['dr', 3.5, '石軀'], ['def', 12, '石甲']],
     canjian: [['dmgSword', 12, '殘劍劍魄'], ['critDmg', 20, '萬劍歸宗']], huilang: [['move', 4, '狼行'], ['atkSpd', 5, '群狼']], yezhu: [['dmgMelee', 8, '野性衝撞'], ['hp', 6, '厚皮']],
-    mozhu: [['dmgDot', 12, '墨毒'], ['statusChance', 8, '蛛絲']], gumu: [['hpRegen', 14, '古木生息'], ['hp', 9, '年輪']], shanjun: [['critDmg', 20, '虎威'], ['dmg', 5, '山君之怒']]
+    mozhu: [['dmgDot', 12, '墨毒'], ['statusChance', 8, '蛛絲']], gumu: [['hpRegen', 14, '古木生息'], ['hp', 9, '年輪']], shanjun: [['critDmg', 20, '虎威'], ['dmg', 5, '山君之怒']],
+    // 青州妖怪（99-qingzhou.js、99-qz-beasts.js）
+    qz_qingya_wolf: [['move', 5, '青嵐風行'], ['atkSpd', 6, '群狼']], qz_iron_boar: [['def', 11, '鐵甲'], ['dmgMelee', 7, '蠻衝']], qz_moss_treant: [['hpRegen', 15, '千年生息'], ['hp', 9, '年輪']],
+    qz_heisha_thug: [['dmgMartial', 7, '黑煞拳勁'], ['hp', 6, '礦奴悍骨']], qz_ore_spider: [['pen', 8, '噬礦鐵牙'], ['def', 9, '礦殼']], qz_lava_toad: [['dmgDot', 12, '熔岩'], ['def', 8, '赤蟾甲']],
+    qz_ember_fox: [['dmgSpell', 8, '赤霞妖火'], ['dodge', 3, '狐影']], qz_lake_serpent: [['hp', 8, '蟒血'], ['statusRes', 10, '碧鱗']], qz_frost_spirit: [['mp', 10, '寒鏡凝神'], ['statusRes', 12, '水靈']],
+    qz_bixia_guard: [['dr', 3.5, '青銅身'], ['def', 12, '遺府銅甲']], qz_valley_tiger: [['critDmg', 16, '虎威'], ['dmgMelee', 7, '虎爪']], qz_bone_puppet: [['lifesteal', 2, '陰骨噬生'], ['dmgSword', 9, '骨刃']],
+    qz_corpse_spider: [['dmgDot', 13, '腐毒'], ['lifesteal', 2, '血絲']], qz_sea_pirate: [['dmgMartial', 7, '海寇刀路'], ['crit', 2, '搏命']], qz_reef_jiao: [['hp', 10, '巨蛟之血'], ['critDmg', 16, '歸墟怒潮']],
+    qz_ancient_sword: [['dmgSword', 13, '太古劍意'], ['pen', 9, '劍魂']], qz_blood_cultist: [['lifesteal', 2.5, '血魔功'], ['dmgSpell', 7, '血咒']], qz_blood_golem: [['dr', 3.5, '血晶軀'], ['lifesteal', 2, '鎮壇血陣']],
+    qz_ore_ape: [['dmgMelee', 9, '裂石巨力'], ['def', 9, '玄鐵背甲']], qz_mist_crane: [['dodge', 3.5, '霧隱'], ['move', 5, '鶴翔']], qz_ink_centipede: [['dmgDot', 14, '百足墨毒'], ['pen', 7, '破土']],
+    qz_stele_turtle: [['dr', 4, '負碑'], ['hp', 10, '龜息']]
   };
   // 詞綴（70-enemies PREFIXES）
   const PREF = {
