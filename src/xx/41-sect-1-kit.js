@@ -5,7 +5,7 @@ const K = A.kit, { sub, V, Q, TRI, face, toFine, polyInfo, offsetPoly } = K;
 const PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const D = A.sect = {
   labels: { route: 1, sagaSects: 1, towerSpace: 1, mijing: 1, danfang: 1 },     // arch builders whose chunks get the detail layer too
-  groups: [], parts: {}, partList: [], cfg: { near: 100, lod: 1, cell: 9 }, stats: {},
+  groups: [], parts: {}, partList: [], cfg: { near: 100, lod: 1, cell: 9, triPx: 3, err: 2.2 }, stats: {},
   M: { TILE: 20, STONE: 21, PAINT: 22, LACQ: 23, PAPER: 24, PLQ: 25 }                    // material ids of the detail shader (41-sect-3-gl.js); 0–16 as in 40-arch.js
 };
 const rnd = XX.rng ? XX.rng(9091) : Math.random;
@@ -55,7 +55,8 @@ function psweep(pts, P, o) {
     }
     if (cp.length) caps.push([cp, i ? 1 : -1, [tx, ty, tz]]);
   }
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < (P.open ? m - 1 : m); j++) { const j1 = (j + 1) % m, a = base + i * m; Q(a + j, a + j1, a + m + j1, a + m + j); }
+  const nz = []; for (let j = 0; j < (P.open ? m - 1 : m); j++) { const a = P[j], b = P[(j + 1) % m]; if (hyp(a[0] - b[0], a[1] - b[1]) > 1e-6) nz.push(j); }      // a sharp corner (b = 0) has two points in one place
+  for (let i = 0; i < n - 1; i++) for (const j of nz) { const j1 = (j + 1) % m, a = base + i * m; Q(a + j, a + j1, a + m + j1, a + m + j); }
   K.grain(0);
   if (!o.noCap && !P.open) for (const [cp, s, t] of caps) { let x = 0, y = 0, z = 0; for (const q of cp) { x += q[0]; y += q[1]; z += q[2]; } const c = V(x / m, y / m, z / m, t[0] * s, t[1] * s, t[2] * s, 0, 0), b0 = K.nv; for (let j = 0; j < m; j++) V(cp[j][0], cp[j][1], cp[j][2], t[0] * s, t[1] * s, t[2] * s, P[j][0], P[j][1]); for (let j = 0; j < m; j++) TRI(c, b0 + j, b0 + (j + 1) % m); }
 }
@@ -144,14 +145,17 @@ function sculpt(prims, cell, o) {
   };
   const fld = (x, y, z) => { let d = 1e3; for (const p of L) { const k = p[8] === undefined ? .06 : p[8], ux = x - p.c[0], uy = y - p.c[1], uz = z - p.c[2], lim = p.R + Math.abs(k) + Math.min(Math.abs(d), 9) + .01; if (ux * ux + uy * uy + uz * uz > lim * lim) continue; const e = dp(p, x, y, z); if (k < 0) { const h = Math.max(-k - Math.abs(d + e), 0) / -k; d = Math.max(d, -e) + h * h * -k * .25; } else { const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * .25; } } if (o.cutY !== undefined) d = Math.max(d, o.cutY - y); return d; };
   const G = new Float32Array(nx * ny * nz), at = (i, j, k) => (k * ny + j) * nx + i;
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) G[at(i, j, k)] = fld(x0 + i * cell, y0 + j * cell, z0 + k * cell);
+  for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) {      // blocks of 4³ nodes far from the surface keep one value
+    const f = fld(x0 + (i + 1.5) * cell, y0 + (j + 1.5) * cell, z0 + (k + 1.5) * cell), far = Math.abs(f) > cell * 4.2, k1 = Math.min(k + 4, nz), j1 = Math.min(j + 4, ny), i1 = Math.min(i + 4, nx);
+    for (let c = k; c < k1; c++) for (let b = j; b < j1; b++) for (let a = i; a < i1; a++) G[at(a, b, c)] = far ? f : fld(x0 + a * cell, y0 + b * cell, z0 + c * cell);
+  }
   const vid = new Int32Array(nx * ny * nz).fill(-1);
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let sx = 0, sy = 0, sz = 0, c = 0; const g = (a, b, d) => G[at(i + a, j + b, k + d)];
     const ed = (a, b, d, e, f, h) => { const u = g(a, b, d), v = g(e, f, h); if (u < 0 !== v < 0) { const t = u / (u - v); sx += a + (e - a) * t; sy += b + (f - b) * t; sz += d + (h - d) * t; c++; } };
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { ed(0, a, b, 1, a, b); ed(a, 0, b, a, 1, b); ed(a, b, 0, a, b, 1); } if (!c) continue;
     let x = x0 + (i + sx / c) * cell, y = y0 + (j + sy / c) * cell, z = z0 + (k + sz / c) * cell, X, Y, Z; const e = cell * .3;
-    for (let it = 0; it < 2; it++) { const f = fld(x, y, z); X = fld(x + e, y, z) - fld(x - e, y, z); Y = fld(x, y + e, z) - fld(x, y - e, z); Z = fld(x, y, z + e) - fld(x, y, z - e); const l = hyp(X, Y, Z) || 1; X /= l; Y /= l; Z /= l; if (!it) { x -= X * f; y -= Y * f; z -= Z * f; } }
+    for (let it = 0; it < 2; it++) { const p = fld(x + e, y - e, z - e), q = fld(x - e, y - e, z + e), r = fld(x - e, y + e, z - e), s = fld(x + e, y + e, z + e), f = (p + q + r + s) * .25; X = p - q - r + s; Y = r + s - p - q; Z = q + s - p - r; const l = Math.sqrt(X * X + Y * Y + Z * Z) || 1; X /= l; Y /= l; Z /= l; if (!it) { x -= X * f; y -= Y * f; z -= Z * f; } }
     const q = cell * 2.2, ao = clamp(.35 + .65 * (fld(x + X * q, y + Y * q, z + Z * q) / q) * .7 + .65 * .3 * (fld(x + X * q * 3, y + Y * q * 3, z + Z * q * 3) / (q * 3)), .25, 1);
     if (o.col) o.col(x, y, z, ao); const t = o.uv ? o.uv(x, y, z) : [x, y]; vid[at(i, j, k)] = V(x, y, z, X, Y, Z, t[0], t[1], ao);
   }
@@ -168,9 +172,14 @@ D.turnOld = (x, y, z, P, n, o) => { let r = 0; for (const p of P) r = Math.max(r
 D.sweepOld = (pts, w, h, o) => psweep(pts, rectProf(w, h, o.drop ? -h : 0, Math.min(.022, Math.min(w, h) * .22)), { vert: o.vert, taper: o.taper, noCap: o.noCap });
 
 // ---- parts: small meshes drawn as instances. lods = builders from fine to rough, dist = switch distances (m), the last one = where it vanishes. --------
+// root of the mean triangle area (m): on screen a level is too fine once its triangles get smaller than a pixel (41-sect-3-gl.js)
+function edgeOf(a, b) {
+  const X = K.fb.IX, F = K.fb.F; let s = 0; if (!F || b <= a) return 1; for (let i = a; i < b; i += 3) { const p = X[i] * 8, q = X[i + 1] * 8, r = X[i + 2] * 8, ax = F[q] - F[p], ay = F[q + 1] - F[p + 1], az = F[q + 2] - F[p + 2], bx = F[r] - F[p], by = F[r + 1] - F[p + 1], bz = F[r + 2] - F[p + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; s += Math.sqrt(x * x + y * y + z * z); }
+  return Math.sqrt(s * .5 / ((b - a) / 3));
+}
 function part(name, lods, dist, o) {
   let p = D.parts[name]; if (p) return p; p = D.parts[name] = Object.assign({ name, L: [], d: dist, r: 1, id: D.partList.length }, o || {}); D.partList.push(p);
-  const t0 = performance.now(); K.root(() => toFine(() => { for (const f of lods) { const i0 = K.ni; f(); p.L.push([i0, K.ni - i0]); } })); p.ms = performance.now() - t0; return p;
+  const t0 = performance.now(); K.root(() => toFine(() => { for (const f of lods) { const i0 = K.ni; f(); p.L.push([i0, K.ni - i0, edgeOf(i0, K.ni)]); } })); p.ms = performance.now() - t0; return p;
 }
 let G = null;                                             // instance group of the open chunk
 D.open = chunk => { G = chunk.g = { chunk, inst: {}, seg: [] }; D.groups.push(G); };

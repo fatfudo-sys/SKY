@@ -306,16 +306,16 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
       K.sub(v.x, y, v.z, v.yaw, () => {
         K.platform(-4.4, 4.4, -3.4, 3, .3, { sink: 2 });
         for (const sx of [-1, 1]) for (const sz of [-2.8, 2.4]) K.column(sx * 3.7, .3, sz, 3.7, .17, { col: wall });
-        K.style(wall, M.WOOD, .04); K.box(0, 3.75, -.2, 8.2, .3, 6, { bot: 1 }); K.box(0, .3, -2.9, 7.4, 3.4, .14); K.colBox(0, -2.9, 3.7, .15, 0, 0, 4);
+        K.style(wall, M.WOOD, .04); K.box(0, 3.75, -.2, 8.2, .3, 6, { bot: 1 }); K.detail(() => K.box(0, .3, -2.9, 7.4, 3.4, .14), D => D.planks(0, .3, -2.9, 7.4, 3.4, .14, wall)); K.colBox(0, -2.9, 3.7, .15, 0, 0, 4);
         K.hipRoof(0, -.2, 5.3, 4.3, 4.05, 2.1, { tile });
         if (K.plaqueTry(name) >= 0) K.plaque(0, 3.45, 2.86, 2.3, .62, name, 0, 0);
         K.sub(0, .3, -.5, 0, () => {                      // 丹爐
-          K.style([.44, .32, .17], M.GOLD, .04); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; K.cyl(Math.sin(a) * .62, 0, Math.cos(a) * .62, .09, .14, .6, 6); }
-          K.lathe(0, .5, 0, [[.4, 0], [.92, .3], [1, .75], [.78, 1.15], [.86, 1.28], [.5, 1.6], [.16, 1.82], [.2, 1.98], [0, 2.14]], 12);
+          K.detail(() => { K.style([.44, .32, .17], M.GOLD, .04); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; K.cyl(Math.sin(a) * .62, 0, Math.cos(a) * .62, .09, .14, .6, 6); }
+          K.lathe(0, .5, 0, [[.4, 0], [.92, .3], [1, .75], [.78, 1.15], [.86, 1.28], [.5, 1.6], [.16, 1.82], [.2, 1.98], [0, 2.14]], 12); }, D => D.stove(.5, .96));
           K.style([1, .5, .16], M.GLOW); K.emis(1); K.lathe(0, .22, 0, [[.42, 0], [.3, .2], [0, .32]], 7); K.emis(0); K.colCircle(0, 0, 1.05, -.3, 2.6); K.light(0, .7, 0, 7, [1, .55, .2], .9, 'lantern');
         });
         for (const s of [-1, 1]) K.sub(s * 2.75, .3, -2.35, 0, () => {     // 藥櫃
-          K.style([.34, .22, .14], M.WOOD, .04); K.box(0, 0, 0, 1.6, 2.2, .7); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { K.style([.46 + (i + j) % 3 * .03, .31, .19], M.WOOD, .04); K.box(-.57 + i * .38, .16 + j * .4, .36, .32, .32, .05); K.style(CC.gold, M.GOLD); K.box(-.57 + i * .38, .29 + j * .4, .4, .06, .06, .04); } K.colBox(0, 0, .8, .35, 0, -.3, 2.2);
+          K.detail(() => { K.style([.34, .22, .14], M.WOOD, .04); K.box(0, 0, 0, 1.6, 2.2, .7); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { K.style([.46 + (i + j) % 3 * .03, .31, .19], M.WOOD, .04); K.box(-.57 + i * .38, .16 + j * .4, .36, .32, .32, .05); K.style(CC.gold, M.GOLD); K.box(-.57 + i * .38, .29 + j * .4, .4, .06, .06, .04); } }, D => D.cabinet(1.6, 2.2, .7, 4, 5, [.34, .22, .14])); K.colBox(0, 0, .8, .35, 0, -.3, 2.2);
         });
       });
       K.endChunk();

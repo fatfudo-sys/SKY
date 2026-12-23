@@ -5,7 +5,7 @@ const K = A.kit, C = K.C, M0 = K.M, M = D.M, { sub, V, Q, face, style, toFine, n
 const PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, r2 = v => Math.round(v * 100) / 100;
 const W1 = [1, 1, 1], NOTINT = 255;
 const P = {   // aged pigments and materials
-  tile: [.235, .31, .315], ridge: [.18, .245, .255], red: [.355, .135, .105], redDk: [.265, .10, .082], timber: [.31, .195, .13], green: [.195, .315, .27], blue: [.15, .21, .30], line: [.52, .50, .41],
+  tile: [.235, .31, .315], ridge: [.18, .245, .255], red: [.325, .136, .110], redDk: [.245, .102, .084], timber: [.31, .195, .13], green: [.195, .315, .27], blue: [.15, .21, .30], line: [.52, .50, .41],
   stone: [.60, .59, .555], white: [.585, .575, .535], gold: [.80, .60, .25], nail: [.46, .43, .35], cream: [.72, .66, .52], ochre: [.50, .29, .17]
 };
 D.P = P;
@@ -90,14 +90,14 @@ const chiwenPr = [   // +Z = outward end of the ridge; the mouth bites the ridge
   [0, 1.18, .14, 0, 1.52, .20, .05, .045, .03], [0, 1.50, .20, 0, 1.60, .22, .09, .05, .03]
 ];
 const glaze = () => style(W1, M.TILE, 0, 6);
-const chiwenP = () => part('chiwen', [() => { glaze(); sculpt(chiwenPr, .036, { mirror: 1 }); }, () => { glaze(); sculpt(chiwenPr, .085, { mirror: 1 }); }], [24, 220], { r: 1.7, sh: 1 });
+const chiwenP = () => part('chiwen', [() => { glaze(); sculpt(chiwenPr, .045, { mirror: 1 }); }, () => { glaze(); sculpt(chiwenPr, .085, { mirror: 1 }); }, () => { glaze(); sculpt(chiwenPr, .17, { mirror: 1 }); }], [24, 60, 220], { r: 1.7, sh: 1 });
 D.chiwen = (x, y, z, yaw, s) => { chiwenP(); put('chiwen', x, y - .12, z, yaw, (s || 1) * .95, P.ridge); };
 const beastPr = [[0, .05, .0, 0, .13, -.06, .075, .085, .04], [0, .15, -.03, 0, .25, .05, .07, .055, .04], [.045, .02, .09, .04, .16, .06, .022, .025, .03], [0, .29, .08, 0, .29, .11, .065, .05, .04], [0, .27, .13, 0, .265, .17, .035, .028, .03], [.045, .35, .05, .055, .39, .03, .02, .008, .02], [.05, .28, .02, .055, .21, -.02, .035, .03, .03], [.06, .04, -.03, .07, .03, .04, .04, .03, .03], [0, .14, -.13, 0, .30, -.15, .03, .018, .03], [0, .33, -.13, 0, .35, -.08, .03, .012, .02]];
 const immortalPr = [[0, .04, -.10, 0, .12, .12, .06, .05, .05], [0, .13, .12, 0, .24, .17, .035, .03, .04], [0, .25, .17, 0, .25, .23, .035, .012, .02], [0, .10, -.12, 0, .22, -.24, .05, .012, .04], [0, .14, -.02, 0, .27, -.01, .055, .04, .03], [0, .33, 0, 0, .35, 0, .042, .038, .02], [0, .39, 0, 0, .41, -.01, .02, .015, .02], [.05, .22, .02, .05, .17, .08, .02, .016, .02]];
-const beastP = () => { part('beast', [() => { glaze(); sculpt(beastPr, .0135, { mirror: 1 }); }, () => { glaze(); sculpt(beastPr, .03, { mirror: 1 }); }], [11, 75], { r: .4 }); part('immortal', [() => { glaze(); sculpt(immortalPr, .0135, { mirror: 1 }); }, () => { glaze(); sculpt(immortalPr, .03, { mirror: 1 }); }], [11, 75], { r: .4 }); };
+const beastP = () => { part('beast', [() => { glaze(); sculpt(beastPr, .018, { mirror: 1 }); }, () => { glaze(); sculpt(beastPr, .032, { mirror: 1 }); }, () => { glaze(); sculpt(beastPr, .055, { mirror: 1 }); }, () => { glaze(); sculpt(beastPr, .10, { mirror: 1 }); }], [5, 14, 42, 75], { r: .4 }); part('immortal', [() => { glaze(); sculpt(immortalPr, .018, { mirror: 1 }); }, () => { glaze(); sculpt(immortalPr, .032, { mirror: 1 }); }, () => { glaze(); sculpt(immortalPr, .055, { mirror: 1 }); }, () => { glaze(); sculpt(immortalPr, .10, { mirror: 1 }); }], [5, 14, 42, 75], { r: .4 }); };
 // dragon head on a neck, facing +Z: 螭首 under the balustrades (stone), 套獸 on the corner beams and 垂獸 on the hips (glaze)
 const headPr = [[0, 0, -.12, 0, .02, .10, .115, .115, .04], [0, .03, .14, 0, .05, .22, .125, .10, .05], [0, .055, .24, 0, .075, .37, .075, .055, .04], [0, .10, .37, 0, .125, .40, .035, .02, .02], [0, -.055, .16, 0, -.06, .33, .07, .035, .03], [0, .0, .27, 0, .0, .46, .018, .04, -.02], [.065, .115, .18, .072, .118, .20, .038, .03, .02], [.06, .15, .10, .10, .21, -.06, .03, .012, .03], [.10, .03, .06, .15, .07, -.06, .045, .015, .03], [.10, -.05, .04, .14, -.06, -.08, .045, .015, .03], [.045, .10, .36, .055, .12, .35, .02, .015, .02]];
-const headP = () => { part('chi', [() => { style(W1, M.STONE, 0, 0); sculpt(headPr, .017, { mirror: 1 }); }, () => { style(W1, M.STONE, 0, 0); sculpt(headPr, .04, { mirror: 1 }); }], [12, 70], { r: .5, sh: 1 }); part('glzHead', [() => { glaze(); sculpt(headPr, .017, { mirror: 1 }); }, () => { glaze(); sculpt(headPr, .04, { mirror: 1 }); }], [12, 80], { r: .5 }); };
+const headP = () => { part('chi', [() => { style(W1, M.STONE, 0, 0); sculpt(headPr, .020, { mirror: 1 }); }, () => { style(W1, M.STONE, 0, 0); sculpt(headPr, .04, { mirror: 1 }); }, () => { style(W1, M.STONE, 0, 0); sculpt(headPr, .085, { mirror: 1 }); }], [6, 18, 70], { r: .5, sh: 1 }); part('glzHead', [() => { glaze(); sculpt(headPr, .022, { mirror: 1 }); }, () => { glaze(); sculpt(headPr, .04, { mirror: 1 }); }, () => { glaze(); sculpt(headPr, .085, { mirror: 1 }); }], [6, 18, 80], { r: .5 }); };
 const orbP = () => part('orb', [() => { style(P.ridge, M.TILE, 0, 6, NOTINT); turn(0, -.15, 0, [[.52, 0], [.5, .12], [.36, .2], [.30, .32], [.34, .38], [.30, .44], [.18, .52], [.16, .6]], 20); style(P.gold, M0.GOLD, 0, 0, NOTINT); turn(0, .42, 0, [[.17, 0], [.30, .08], [.36, .2], [.33, .34], [.2, .46], [.10, .54], [.085, .70], [.15, .78], [.17, .86], [.13, .95], [.07, 1.02], [.05, 1.16], [.075, 1.22], [.05, 1.30], [0, 1.52]], 20); }, () => { style(P.ridge, M.TILE, 0, 6, NOTINT); turn(0, -.15, 0, [[.52, 0], [.3, .3], [.16, .6]], 9); style(P.gold, M0.GOLD, 0, 0, NOTINT); turn(0, .42, 0, [[.17, 0], [.36, .2], [.1, .54], [.17, .86], [.05, 1.16], [0, 1.52]], 9); }], [22, 300], { r: 1.7, sh: 1 });
 D.finial = (x, y, z, s) => { orbP(); put('orb', x, y, z, 0, s || 1); };
 
@@ -108,6 +108,7 @@ const rafP = () => {
   const sq = b => { const w = .05, w2 = .042; style(P.green, M.LACQ, 0, 1); for (const [x, y] of [[1, 0], [-1, 0], [0, -1]]) { const q = K.nv, t = [y, -x]; for (const [z, h] of [[0, w], [1, w2]]) for (const s of [-1, 1]) V((x + t[0] * s) * h, (y + t[1] * s) * h, z, x, y, 0, s * h, z, z ? 1 : .6); Q(q, q + 1, q + 3, q + 2); } style(P.green, M.PAINT, 0, 4); const c = K.nv; V(-w2, -w2, 1, 0, 0, 1, 0, 0); V(w2, -w2, 1, 0, 0, 1, 1, 0); V(w2, w2, 1, 0, 0, 1, 1, 1); V(-w2, w2, 1, 0, 0, 1, 0, 1); Q(c, c + 1, c + 2, c + 3); };
   part('rafF', [sq], [70], { r: 1 });
 };
+const boardProf = (w, h, y) => prof([[-w / 2, y + h], [-w / 2, y], [w / 2, y], [w / 2, y + h]], 0, 1);          // boards under the tiles: front, underside, back
 // everything a hip roof needs near the camera. R = { n, out, inn, I, S, yE, yT } from roofSkirt(); o.eIn = depth of the open eave (m)
 D.skirt = (R, o) => {
   const { n, out, inn, I, S } = R, tc = tileCol(o.tile), rc = ridgeCol(o.ridge), big = Math.max(...I.len) > 5.5, pitch = o.pitch || (big ? .29 : .235); rafP(); hipP(); beastP(); headP();
@@ -125,9 +126,9 @@ D.skirt = (R, o) => {
         putM(nm, [Z[2] / h * kr, 0, -Z[0] / h * kr], [-Z[0] / h * Z[1] / l * kr, h / l * kr, -Z[2] / h * Z[1] / l * kr], Z, [a3[0], a3[1] - d, a3[2]]);
       }
     }
-    toFine(() => { const pt = v => { const L = []; for (let i = 0; i <= 28; i++) { const t = i / 28, w = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); L.push(S(k, w, v, [0, 0, 0])); } return L; };
-      style(P.red, M.LACQ, 0, 1); psweep(pt(1 - .035 / ins), rectProf(.06, .075, -.072, .008), { vert: 1 });                                   // 大連檐 board under the tile ends
-      style(P.redDk, M.LACQ, 0, 1); psweep(pt(vM + .03 / ins), rectProf(.05, .05 * kr, -.10 * kr - .0, .006), { vert: 1 }); });
+    toFine(() => { const ns = big ? 16 : 10, pt = v => { const L = []; for (let i = 0; i <= ns; i++) { const t = i / ns, w = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); L.push(S(k, w, v, [0, 0, 0])); } return L; };
+      style(P.red, M.LACQ, 0, 1); psweep(pt(1 - .035 / ins), boardProf(.06, .075, -.072), { vert: 1, noCap: 1 });                                   // 大連檐 board under the tile ends
+      style(P.redDk, M.LACQ, 0, 1); psweep(pt(vM + .03 / ins), boardProf(.05, .05 * kr, -.10 * kr), { vert: 1, noCap: 1 }); });
   }
   if (o.hips === false) return;
   const hw = (o.hipW || .26) / .25, nb = o.beasts === undefined ? (big ? 5 : 2) : o.beasts;

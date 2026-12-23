@@ -101,7 +101,7 @@ void main(){
  }else if(m==4||m==16){                                                                           // ---- timber: beam, plank, lacquer; grain along the piece
   bool lq=p1>1.5&&p1<2.5;int L=lq?LACQUER:p1>.5?WOOD_PLANK:WOOD_BEAM;float S=XM_SIZE[L];
   if(okT){vec2 uv=vUV,g1=ux,g2=uy;vec3 t=T,b=B;if(p2>.5){uv=uv.yx;g1=g1.yx;g2=g2.yx;t=B;b=T;}k=xmUVg(L,uv/S+vec2(sd*7.3,floor(sd*13.)*.37),g1/S,g2/S,N,t,b,d);}else k=xmTri(L,vW,N,0.,d);
-  float lm=dot(c,vec3(.33));vec3 wc=xmTint(k,L,c);if(lq){vec3 rt=k.alb/max(XM_MEAN[L].rgb,vec3(.01));float chip=smoothstep(1.5,3.,rt.g/max(rt.r,.05));wc=mix(c*clamp(dot(rt,vec3(.5,.3,.2)),.55,1.5),vec3(.30,.22,.15),chip*.7);}else wc=mix(wc,k.alb*lm/dot(XM_MEAN[L].rgb,vec3(.33)),.30);
+  float lm=dot(c,vec3(.33));vec3 wc=xmTint(k,L,c);if(lq){vec3 rt=k.alb/max(XM_MEAN[L].rgb,vec3(.01));float chip=smoothstep(1.5,3.,rt.g/max(rt.r,.05));wc=mix(mix(c,vec3(dot(c,vec3(.3,.6,.1))),.12)*clamp(dot(rt,vec3(.5,.3,.2)),.55,1.5),vec3(.30,.22,.15),chip*.7);}else wc=mix(wc,k.alb*lm/dot(XM_MEAN[L].rgb,vec3(.33)),.30);
   float we=lq?.0:smoothstep(.45,.9,n1*.6+.4*n2)*.45;wc=mix(wc,vec3(dot(wc,vec3(.34)))*vec3(1.05,1.02,.96)*1.25,we);c=wc*(.90+.20*sd)*(1.+.35*edge);N=k.n;ro=lq?clamp(k.rough*.85,.22,.7):k.rough;ao*=k.ao;
   if(m==16){float wt=1.-smoothstep(.05,.16,vW.y);c*=mix(1.,.5,wt);ro=mix(ro,.2,wt);}
  }else if(m==5){                                                                                  // ---- things that shine
@@ -113,10 +113,13 @@ void main(){
  }else if(m==25){k=xmTri(IRON,vW,N,0.,d);c=xmTint(k,IRON,c);me=xmMetal(IRON,k);N=k.n;ro=k.rough;ao*=k.ao;
  }else if(m==8){                                                                                  // ---- cloth, dyed or painted
   vec2 uv=vUV*vec2(mu,mv);if(!okT)uv=w2;float at=1.;
-  if(p2>9.5){float ix=p2-10.;vec2 q=vec2(vUV.y,1.-vUV.x),t=vec2((mod(ix,4.)+q.x)/4.,(floor(ix/4.)+1.-q.y)/12.);c=texture(tkTex,t).rgb;}
+  if(p2>9.5){float ix=p2-10.;vec2 q=vec2(vUV.y,back?vUV.x:1.-vUV.x),t=vec2((mod(ix,4.)+q.x)/4.,(floor(ix/4.)+1.-q.y)/12.);c=texture(tkTex,t).rgb;}
   else if(p2<2.5){float bd=max(max(step(vUV.x,.09),step(.91,vUV.x)),max(step(vUV.y,.03),step(.955,vUV.y)));vec2 e=vec2(vUV.x-.5,(vUV.y-.3)*3.8);float r=length(e),rg=smoothstep(.36,.33,r)*smoothstep(.24,.27,r)+smoothstep(.13,.10,r);c=mix(c,vec3(.80,.62,.28),max(bd,rg));}
   else if(c.b>c.r*1.3){float cx=floor(uv.x*9.);vec2 q=fract(vec2(uv.x*9.,uv.y*9.+.5*mod(cx,2.)))-.5;float fw=smoothstep(.02,.05,px);c=mix(c,vec3(.74,.76,.74),mix(smoothstep(.22,.17,length(q)),.12,fw)*.85);}
-  k=xmTri(CLOTH,vW,N,0.,d);c=xmTint(k,CLOTH,c)*(.90+.2*n2);N=k.n;ro=.92;tr=c*.42;ao*=.9;
+  c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.20)*.92;
+  if(okT){float ph=uTime*1.7+vW.x*.6+vW.z*.6+vW.y*1.1,sw=(cos(ph)*.13+cos(ph*2.3+1.)*.115)*p1/255.;vec3 g=vec3(.6,1.1,.6)*sw;N=normalize(N-(g-N*dot(g,N)));                                  // the wind bends the light too; pleats; weave
+   float pf=uv.x*15.+sin(uv.y*1.3+sd*30.)*1.1,am=.10+.12*p1/255.;N=xmBump(N,T*(cos(pf)+.45*cos(pf*2.3+1.7))*am);ao*=.92+.08*sin(pf);float wf=1.-smoothstep(.0012,.0035,px);c*=1.+.16*wf*sin(uv.x*620.)*sin(uv.y*620.);}
+  k=xmTri(CLOTH,vW,N,0.,d);c=xmTint(k,CLOTH,c)*(.90+.2*n2);N=k.n;ro=.92;tr=c*.36;ao*=.9;
  }else if(m==9){                                                                                  // ---- lettered board / cloth sign
   vec2 uv=p2>.5&&p2<2.5?vec2(1.-vUV.y,vUV.x):vUV,t=vec2((mod(p1,4.)+uv.x)/4.,(floor(p1/4.)+1.-uv.y)/12.);c*=texture(tkTex,t).rgb;float gd=p2>1.5?0.:smoothstep(.12,.35,c.r-c.b);ro=p2>1.5?.9:ro;if(p2<1.5)ro=mix(.55,.35,gd);me=gd*.6;glow=c*vec3(1.,.8,.5)*.10*tkL.x;c*=.88+.2*n2;
  }else if(m==11){                                                                                 // ---- far eave line: discs and drips
@@ -159,6 +162,30 @@ void main(){
  }else if(m==24){k=xmTri(PAPER,vW,N,0.,d);c=xmTint(k,PAPER,c);N=k.n;ro=.9;tr=c*.5;
  }else if(m==26){if(okT)k=xmUVg(BAMBOO,vUV/XM_SIZE[BAMBOO]+vec2(0.,sd),ux/XM_SIZE[BAMBOO],uy/XM_SIZE[BAMBOO],N,T,B,d);else k=xmTri(BAMBOO,vW,N,0.,d);c=mix(k.alb,xmTint(k,BAMBOO,c),.65);N=k.n;ro=k.rough;ao*=k.ao;
  }else if(m==27){if(okT)k=xmUVg(BARK_BROAD,vUV/XM_SIZE[BARK_BROAD],ux/XM_SIZE[BARK_BROAD],uy/XM_SIZE[BARK_BROAD],N,T,B,d);else k=xmTri(BARK_BROAD,vW,N,0.,d);c=mix(k.alb,xmTint(k,BARK_BROAD,c),.5);N=k.n;ro=k.rough;ao*=k.ao;c=mix(c,vec3(.20,.26,.12),smoothstep(.55,.85,n2*.6+n1*.4)*.5);
+ }else if(m==29){                                                                                 // ---- 太極 of the sword arena: uv = metres from the centre, +v = head of the light half
+  vec2 q=vUV;float r=length(q),R=5.75,h=R*.5,a=atan(q.x,q.y),lt,ds,bz=0.,js=1.;
+  #define TJC(e) sat((e)/px+.5)
+  float l1=length(q-vec2(0.,h)),l2=length(q+vec2(0.,h));                                                                   // two half circles make the curve
+  lt=q.y>0.?max(TJC(h-l1),TJC(q.x)):min(TJC(l2-h),TJC(q.x));
+  ds=min(q.x<0.&&q.y>0.?abs(l1-h):min(r,length(q-vec2(0.,R))),q.x>0.&&q.y<0.?abs(l2-h):min(r,length(q+vec2(0.,R))));
+  float e1=l1-R*.125,e2=l2-R*.125;lt=mix(lt,0.,TJC(-e1));lt=mix(lt,1.,TJC(-e2));
+  #define TJL(e,w) (sat(((w)-(e))/px+.5)*min(1.,2.*(w)/px))
+  float ins=TJC(R-r);bz=max(TJL(ds,.022)*ins,max(TJL(abs(e1),.02),TJL(abs(e2),.02)));bz=max(bz,max(TJL(abs(r-R),.045),max(TJL(abs(r-7.05),.035),TJL(abs(r-7.78),.02))));
+  // courses: rings of about 0.8 m, stones of about 1.1 m, staggered from ring to ring
+  float w=r<R?R/7.:r<7.05?1.30:r<7.80?.75:.40,rb=r<R?0.:r<7.05?R:r<7.80?7.05:7.80,ri=floor((r-rb)/w),rm=rb+(ri+.5)*w,nn=max(6.,floor(6.2832*rm/(r<R?1.05:1.35)+.5)),af=(a/6.2832+.5)*nn+.5*mod(ri,2.),ai=mod(floor(af),nn),rf=(r-rb)-ri*w;
+  float jd=min(min(rf,w-rf),min(fract(af),1.-fract(af))*6.2832*r/nn);vec2 id=vec2(hash12(vec2(ai,ri+rb*3.)),hash12(vec2(ri*7.+rb,ai+3.)));
+  if(r<R*.125*0.+.42)jd=9.;js=1.-TJL(jd,.0045);
+  // trigrams (先天八卦) laid in bronze: bit 0 = inner line
+  if(r>R&&r<7.05){float s8=a/.785398+8.5,si=mod(floor(s8),8.),u=(fract(s8)-.5)*.785398*r,v=(r-R-.30)/.27,vi=floor(v),bits=si<.5?7.:si<1.5?3.:si<2.5?5.:si<3.5?1.:si<4.5?0.:si<5.5?4.:si<6.5?2.:6.;
+   if(vi>=0.&&vi<3.){float yang=mod(floor(bits/exp2(vi)),2.),dv=abs(fract(v)-.5)*.27-.075,du=abs(u)-.62;if(yang<.5)du=max(du,.085-abs(u));bz=max(bz,TJC(-max(dv,du)));}}
+  float wr=smoothstep(.30,.75,vnoise(vW.xz*.7+3.)*.6+n1*.45)*(1.-smoothstep(3.2,7.6,r)*.7),pol=1.-smoothstep(1.6,5.6,r+n2*1.2);                 // feet polish the middle
+  int L=r>R?FLAGSTONE:MARBLE;k=xmTri(L,vW+vec3(id.x*5.,0.,id.y*7.),N,0.,d);
+  vec3 cl=vec3(.50,.488,.452),cd=vec3(.108,.112,.116),co=r<7.05?vec3(.34,.345,.335):r<7.80?vec3(.27,.275,.27):vec3(.44,.44,.415);float tn=.86+.28*id.x;
+  c=xmTint(k,L,r>R?co:mix(cd,cl,lt))*tn;if(r<R)c*=mix(1.,.93+.14*id.y,lt);c+=(1.-lt)*ins*.018*wr;c=mix(c,vec3(dot(c,vec3(.34))),.15);
+  N=normalize(mix(k.n,Ng,.35+.45*pol*ins));ro=mix(k.rough,r>R?.72:.50,.6)-.20*pol*ins-.06*wr;ao*=k.ao;
+  float bev=(1.-smoothstep(.0045,.016,jd))*(1.-smoothstep(.006,.02,px));c*=1.+.10*bev;c=mix(mix(vec3(.10,.095,.08),vec3(.13,.16,.07),smoothstep(5.,8.,r)*smoothstep(.35,.65,n2)),c,js);ao*=mix(.6,1.,js);ro=mix(.95,ro,js);
+  c*=mix(1.,.80,smoothstep(.45,.85,n1)*.5)*(1.-.22*smoothstep(5.2,8.1,r)*n2);                                                // dust and weather towards the rim
+  if(bz>.003){XMat g=xmTri(METAL_BRONZE,vW,N,0.,d);vec3 bc=mix(xmTint(g,METAL_BRONZE,vec3(.36,.27,.15)),vec3(.20,.25,.20),smoothstep(.5,.8,n2)*.35);c=mix(c,bc,bz);ro=mix(ro,mix(.42,.62,n2),bz);N=normalize(mix(N,g.n,bz*.5));me=xmMetal(METAL_BRONZE,g)*.75*bz;ao=mix(ao,1.,bz*.5);}
  }else if(m==28){k=xmTri(SOIL,vW,N,0.,d);c=xmTint(k,SOIL,c);N=k.n;ro=k.rough;ao*=k.ao;
  }else{k=xmTri(PLASTER,vW+sd,N,1.4,d);c=xmTint(k,PLASTER,c)*(.94+.12*n2);N=normalize(mix(k.n,Ng,.5));ro=.85;ao*=k.ao;}
  // street dirt climbing the first hand of everything that stands on the ground

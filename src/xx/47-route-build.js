@@ -209,15 +209,34 @@ const COL = {
 let K = null;   // mesh kit while building (XX.townKit.kit, 44-townkit.js)
 const PT = XX.townKit ? XX.townKit.parts : null;
 function P3(sg, s, l, y) { return [sg.a.x + sg.dx * s + sg.px * l, y, sg.a.z + sg.dz * s + sg.pz * l]; }
+// one tread near the camera: riser under a rounded, chipped nosing, a hollow worn by feet, dirt and moss where tread and riser meet
+const h1 = (i, s) => { const t = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return t - Math.floor(t); }, n1d = (x, s) => { const i = Math.floor(x), f = x - i, w = f * f * (3 - 2 * f); return lerp(h1(i, s), h1(i + 1, s), w); };
+const NOSE = [[.012, -1, -1, 0, .45, 1], [.012, -.052, -1, .15, .62, 0], [-.016, -.034, -.98, .05, .95, 0], [.010, 0, -.42, .90, 1, 0], [1, 0, 0, 1, .66, 2]];      // along (m), up (m), normal, ao, kind: 1 foot of the riser, 2 back edge
+function nearTread(sg, j, s0, run, yt, uo, tn) {
+  const M = K.M, hw = SW / 2, m = 7, sd = sg.a.x * 1.7 + sg.a.z * .9 + j * 3.3, o = K.nv, k = NOSE.length;
+  for (let i = 0; i <= m; i++) {
+    const l = lerp(-hw, hw, i / m), wear = Math.exp(-Math.pow(l / hw * 1.5, 2)), w = wear * .003 + .002 * n1d(l * 1.4, sd), lx = (wear * l / (hw * hw) * .18 + (n1d(l * 1.4 + .3, sd) - n1d(l * 1.4 - .3, sd)) * .10) * -1, chip = Math.pow(Math.max(0, n1d(l * 1.3 + 9, sd) - .62) / .38, 1.4), mo = clamp(n1d(l * 1.1 + 4, sd + 5) * 1.5 - .45, 0, 1) * (1 - wear * .75); let v = 0;
+    for (let q = 0; q < k; q++) {
+      const e = NOSE[q], al = e[5] === 2 ? run + .012 : e[0] + (q > 1 && q < 4 ? chip * .026 : 0), up = e[5] === 1 ? -RISE - .01 : e[5] === 2 ? -.002 : e[1] - (q > 2 ? w : 0) - (q === 3 ? chip * .014 : 0), g = e[5] ? mo : 0, c = COL.tread, b = tn * (q === 3 ? 1 + .06 * wear : 1);
+      if (q) { const z = NOSE[q - 1]; v += q === 1 ? RISE - .04 : q === k - 1 ? run : hyp(e[0] - z[0], e[1] - z[1]); }
+      K.style([lerp(c[0] * b, .25, g), lerp(c[1] * b, .29, g), lerp(c[2] * b, .15, g)], M.STONE, 0, 2); const p = P3(sg, s0 + al, l, yt + up); const tx = q === 3 ? lx : 0; K.V(p[0], p[1], p[2], sg.dx * e[2] + sg.px * tx, e[3], sg.dz * e[2] + sg.pz * tx, uo + l + hw, v, e[4] * (1 - .25 * chip * (q === 3 ? 1 : 0)));
+    }
+  }
+  for (let i = 0; i < m; i++) for (let q = 0; q < k - 1; q++) { const a = o + i * k + q; K.Q(a, a + k, a + k + 1, a + 1); }
+}
 function buildTreads(sg) {
   const n = sg.n, run = sg.L / n, hw = SW / 2, M = K.M;
   for (let j = 0; j < n; j++) {
-    const yt = sg.a.y + RISE * (j + 1), yb = yt - RISE - .04, s0 = j * run, s1 = (j + 1) * run, uo = (j * .53) % 1.6;
-    K.style(COL.tread, M.STONE, .045, 2);
-    K.face(P3(sg, s0, -hw, yb), P3(sg, s0, hw, yb), P3(sg, s0, hw, yt - .035), P3(sg, s0, -hw, yt - .035), uo, 0, uo + SW, RISE, .5, .88);   // riser
-    K.face(P3(sg, s0, -hw, yt - .035), P3(sg, s0, hw, yt - .035), P3(sg, s0 + .035, hw, yt), P3(sg, s0 + .035, -hw, yt), uo, 0, uo + SW, .05, .9, 1);   // bevel
-    const strip = (l0, l1, worn) => { if (worn) K.col(COL.treadWorn, .03); K.face(P3(sg, s0 + .035, l0, yt), P3(sg, s0 + .035, l1, yt), P3(sg, s1, l1, yt), P3(sg, s1, l0, yt), uo + l0 + hw, 0, uo + l1 + hw, run, 1, .96); };
-    strip(-hw, -hw * .42, false); strip(-hw * .42, hw * .42, true); K.col(COL.tread, .045); strip(hw * .42, hw, false);
+    const top = sg.a.y + RISE * (j + 1), yt = 0, yb = -RISE - .04, s0 = j * run, s1 = (j + 1) * run, uo = (j * .53) % 1.6, t1 = .93 + .14 * K.rnd(), t2 = .94 + .12 * K.rnd(), m = P3(sg, s0, 0, yt); K.rnd();
+    const tone = (c, t) => K.style([c[0] * t, c[1] * t, c[2] * t], M.STONE, 0, 2);
+    K.sub(0, top, 0, 0, () => { K.coarse(() => {      // in a frame at the tread's own height, so that the chunk bounds stay tight
+      tone(COL.tread, t1);
+      K.face(P3(sg, s0, -hw, yb), P3(sg, s0, hw, yb), P3(sg, s0, hw, yt - .035), P3(sg, s0, -hw, yt - .035), uo, 0, uo + SW, RISE, .5, .88);   // riser
+      K.face(P3(sg, s0, -hw, yt - .035), P3(sg, s0, hw, yt - .035), P3(sg, s0 + .035, hw, yt), P3(sg, s0 + .035, -hw, yt), uo, 0, uo + SW, .05, .9, 1);   // bevel
+      const strip = (l0, l1) => K.face(P3(sg, s0 + .035, l0, yt), P3(sg, s0 + .035, l1, yt), P3(sg, s1, l1, yt), P3(sg, s1, l0, yt), uo + l0 + hw, 0, uo + l1 + hw, run, 1, .96);
+      strip(-hw, -hw * .42); tone(COL.treadWorn, t2); strip(-hw * .42, hw * .42); tone(COL.tread, t1); strip(hw * .42, hw);
+    }, m[0], m[2]);
+    K.fine(() => nearTread(sg, j, s0, run, yt, uo, t1), m[0], m[2]); });
   }
   // walkable: tread j top = a.y + rise·(j+1) (gRamp stepped form: lo + Δ/(n+1)·(floor(q·n)+1), Δ = rise·(n+1))
   const cx = (sg.a.x + sg.b.x) / 2, cz = (sg.a.z + sg.b.z) / 2;
@@ -231,7 +250,9 @@ function buildWalls(piece) {
       if (side < 0 && sg.zone === 'land') continue;     // landings open to the notch on the inner side
       const deep = side > 0 ? 7.5 : 1.3;
       K.style(COL.wall, M.STONE, .03, 0);
-      K.sweep([P3(sg, 0, side * off, sg.a.y - deep), P3(sg, sg.L, side * off, sg.b.y - deep)], .5, deep + .2, { vert: 1, bot: 0 });
+      K.mat(M.STONE, 1, 0); K.seed();                                         // coursed ashlar: uv = metres along, world height, so the courses stay level under a rising flight
+      for (const f of [1, -1]) { const l = side * off + f * .25, a = P3(sg, 0, l, 0), b = P3(sg, sg.L, l, 0), o = K.nv, nx = sg.px * f, nz = sg.pz * f; for (const [p, y, u] of [[a, sg.a.y - deep, 0], [b, sg.b.y - deep, sg.L], [b, sg.b.y + .2, sg.L], [a, sg.a.y + .2, 0]]) K.V(p[0], y, p[2], nx, 0, nz, u, y, y < Math.min(sg.a.y, sg.b.y) - 1 ? .8 : 1); K.Q(o, o + 1, o + 2, o + 3); }
+      for (const [e, y] of [[0, sg.a.y], [sg.L, sg.b.y]]) { const l0 = side * off - .25, l1 = side * off + .25; K.face(P3(sg, e, l0, y - deep), P3(sg, e, l1, y - deep), P3(sg, e, l1, y + .2), P3(sg, e, l0, y + .2)); }      // ends
       K.style(COL.coping, M.STONE, .04, 3);
       K.sweep([P3(sg, 0, side * off, sg.a.y + .2), P3(sg, sg.L, side * off, sg.b.y + .2)], .6, .1, { vert: 1, bot: 1 });
     }
@@ -333,6 +354,7 @@ function stele(x, y, z, yaw, text, o) {
     K.style(COL.coping, M.STONE, .04, 3); K.box(0, .3, 0, 1.3, .12, .76);
     K.style(o.col || [.62, .62, .59], M.STONE, .025, 3); K.box(0, .42, 0, .98, 2.25, .3);
     K.sweep([[-.49, 2.62, 0], [-.3, 2.82, 0], [0, 2.9, 0], [.3, 2.82, 0], [.49, 2.62, 0]], .3, .14, {});
+    for (const z of [.13, -.13]) { const f = z > 0 ? 1 : -1, A = [[-.49, 2.60], [.49, 2.60], [.49, 2.70], [.3, 2.90], [0, 2.98], [-.3, 2.90], [-.49, 2.70]], o = K.nv; for (const q of A) K.V(q[0], q[1], z, 0, 0, f, q[0] + .5, q[1], .9); for (let i = 1; i < 6; i++) f > 0 ? K.TRI(o, o + i, o + i + 1) : K.TRI(o, o + i + 1, o + i); }      // tympanum: the head of the slab is solid
     K.style([.40, .41, .40], M.STONE, .02, 3); K.box(0, .62, .151, .7, 1.95, .01);
   }, { scale: s });
   const it = atlasItem(text, { v: true }), fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -560,8 +582,8 @@ function plaqueQuad(x, y, z, yaw, w, h, text, st) {   // arch atlas plaque (styl
 const PST = {
   tianti: { key: 'rt1', bg: '#16222e', bg2: '#0c141c', fg: '#e8c870', border: '#b8954a' },
   forest: { key: 'rt2', bg: '#2a1e14', bg2: '#1a120c', fg: '#d8c49a', border: '#6a5236', shadow: 'rgba(0,0,0,.7)' },
-  pen: { key: 'rt3', bg: '#8a1c12', bg2: '#6a140c', fg: '#f4d47c', cloth: true },
-  sect: { key: 'rt4', bg: '#eef2f2', bg2: '#d4e2ea', fg: '#a01c14', border: '#c8a040', cloth: true }   // (AD5) sect white-azure silk, crimson script
+  pen: { key: 'rt3', bg: '#7c2219', bg2: '#5e1a12', fg: '#dcc07a', cloth: true, v: true },
+  sect: { key: 'rt4', bg: '#eef2f2', bg2: '#d4e2ea', fg: '#8e2219', border: '#b8964a', cloth: true, v: true }   // (AD5) sect white-azure silk, crimson script
 };
 // stone 牌坊 (two pillars, two beams, a hipped cap, plaque both faces)
 function paifang(x, z, yaw, w, h, front, back, o) {
@@ -982,22 +1004,10 @@ function buildPlaza() {
       const a0 = k / N * TAU, a1 = (k + 1) / N * TAU, Ro = R + .12;
       K.face([cx + Math.sin(a0) * Ro, top - .18, cz + Math.cos(a0) * Ro], [cx + Math.sin(a1) * Ro, top - .18, cz + Math.cos(a1) * Ro], [cx + Math.sin(a1) * Ro, top, cz + Math.cos(a1) * Ro], [cx + Math.sin(a0) * Ro, top, cz + Math.cos(a0) * Ro]);
     }
-    // 太極 floor as a coloured polar grid (light / dark stone), outer band of slate
-    const taiji = (u, v) => {   // u, v in [-1, 1]: true = dark
-      const r = hyp(u, v); if (r > .86) return 2;
-      const s = 1 / .86, x = u * s, z = v * s;
-      if (hyp(x, z - .5) < .13) return 1; if (hyp(x, z + .5) < .13) return 0;
-      if (hyp(x, z - .5) < .5) return 0; if (hyp(x, z + .5) < .5) return 1;
-      return x < 0 ? 1 : 0;
-    };
-    const NR = 10, NA = 48, Ro = R + .12;
-    for (let i = 0; i < NR; i++) for (let k = 0; k < NA; k++) {
-      const r0 = i / NR * Ro, r1 = (i + 1) / NR * Ro, a0 = k / NA * TAU, a1 = (k + 1) / NA * TAU, rm = (r0 + r1) / 2 / Ro, am = (a0 + a1) / 2;
-      const t = taiji(Math.sin(am) * rm, Math.cos(am) * rm);
-      K.style(t === 2 ? [.46, .36, .24] : t === 1 ? [.12, .13, .15] : [.90, .89, .84], M.STONE, .02, 3);   // (AD5) high-contrast 太極 inlay, bronze outer band
-      const P = (r, a) => [cx + Math.sin(a) * r, top + .002, cz + Math.cos(a) * r];
-      K.face(P(r0, a0), P(r0, a1), P(r1, a1), P(r1, a0), 0, 0, 1, 1);
-    }
+    // 太極 floor: one disc, drawn by the shader (M.TAIJI, 44-townshade.js) from metres round the centre
+    const Ro = R + .12, NA = 48; for (let i = 0; i < 480; i++) K.rnd();      // the draws of the old coloured grid: later layouts keep their numbers
+    K.style([.6, .59, .55], M.TAIJI, 0, 0); const P = (r, a) => [cx + Math.sin(a) * r, top + .002, cz + Math.cos(a) * r], uv = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
+    for (let i = 0; i < 2; i++) { const r0 = i ? 4 : 0, r1 = i ? Ro : 4, o = K.nv; for (let k = 0; k <= NA; k++) for (const r of [r0, r1]) { const a = k / NA * TAU, p = P(r, a), t = uv(r, a); K.V(p[0], p[1], p[2], 0, 1, 0, t[0], t[1], 1); } for (let k = 0; k < NA; k++) { const j = o + k * 2; if (i) K.TRI(j, j + 1, j + 2); K.TRI(j + 2, j + 1, j + 3); } }
     K.gCirc(cx, cz, Ro, top);
     XX.colliders.push({ x: cx, z: cz, r: Ro, bot: yb - 1, top: top - .08, route: 1 }); nColB++;
     for (const dir of [0, PI]) {   // step flights: 4 risers of .2 m

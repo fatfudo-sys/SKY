@@ -44,12 +44,28 @@ const lionPr = () => {
   for (let i = 0; i < 6; i++) { const a = .5 + i * .42; L.push([Math.sin(a) * .37, 1.10 - i * .02, .32 + Math.cos(a) * .36, Math.sin(a) * .37, 1.10, .32 + Math.cos(a) * .36, .045, .045, .02]); }
   return L;
 };
+// the face once more on a finer grid, a few millimetres outside the body: heavy brows, lids and pupils, nostrils, folded lips, fangs, tongue, forelock
+const facePr = () => [[0, 1.62, .42, 0, 1.60, .56, .358, .366, .08], [0, 1.51, .80, 0, 1.50, .97, .212, .178, .06], [0, 1.36, .70, 0, 1.33, .90, .162, .122, .04],
+  [0, 1.59, .86, 0, 1.62, 1.05, .075, .075, .04], [.05, 1.60, 1.10, .06, 1.60, 1.09, .066, .060, .025], [.13, 1.77, .83, .24, 1.79, .68, .080, .066, .022], [.22, 1.52, .74, .24, 1.45, .66, .10, .09, .05],
+  [.045, 1.47, 1.12, .165, 1.43, .93, .050, .046, .018], [.03, 1.345, 1.02, .13, 1.36, .84, .040, .040, .02], [0, 1.415, .80, 0, 1.40, 1.17, .045, .058, -.018], [.055, 1.575, 1.165, .06, 1.58, 1.13, .024, .020, -.010],
+  [.135, 1.665, .895, .135, 1.665, .90, .058, .058, .006], [.140, 1.668, .952, .140, 1.668, .945, .020, .020, -.006], [.10, 1.455, 1.045, .10, 1.375, 1.035, .024, .010, .006], [0, 1.365, .86, 0, 1.385, 1.05, .055, .040, .012],
+  [0, 1.90, .72, 0, 1.86, .80, .075, .055, .015], [.12, 1.91, .66, .13, 1.87, .74, .070, .050, .015]];
 const mane = (x, y, z) => K.setP((y > 1.0 && z < .52 + (y - 1.6) * .3 && z > -.3 + (1.6 - y) * .1) || (y < .4 && x > .08 && z > .66 && hyp(x - .30, y - .17, z - .84) < .21) ? 7 : 0);      // carved curls
-const lionP = () => part('lion', [() => { style(W1, M.STONE, 0, 0); const p = lionPr(); p.push([.30, .17, .84, .30, .17, .84, .20, .20, .03]); p[p.length - 1].solo = 1; sculpt(p, .044, { mirror: 1, uv: (x, y, z) => [x + z, y], col: mane }); }, () => { style(W1, M.STONE, 0, 0); sculpt(lionPr(), .10, { mirror: 1 }); }], [20, 190], { r: 1.4, sh: 1 });
+const lionP = () => part('lion', [() => { style(W1, M.STONE, 0, 0); const p = lionPr(); for (let i = 6; i < 9; i++) { p[i][6] -= .045; p[i][7] -= .045; } p[9][6] += .02; p[9][7] += .02; p.splice(10, 3);      /* the head under the face mesh stays well inside it */ p.push([.30, .17, .84, .30, .17, .84, .20, .20, .03]); p[p.length - 1].solo = 1; sculpt(p, .058, { mirror: 1, uv: (x, y, z) => [x + z, y], col: mane }); K.setP(0); sculpt(facePr(), .027, { mirror: 1 }); }, () => { style(W1, M.STONE, 0, 0); sculpt(lionPr(), .10, { mirror: 1 }); }, () => { style(W1, M.STONE, 0, 0); sculpt(lionPr(), .20, { mirror: 1 }); }], [16, 45, 190], { r: 1.4, sh: 1 });
 D.lion = mirror => {
   lionP(); toFine(() => { const p = rectPoly(0, 0, .72, 1.02); ringProf(p, [[.06, -.6], [.06, .10], [.03, .13], [.03, .22], [0, .25, 1], [-.06, .33, 1], [-.08, .36], [-.08, .66], [-.06, .69, 1], [0, .76, 1], [.03, .79], [.03, .90], [.06, .93], [.06, 1.06], [.04, 1.09]], i => style(P.stone, M.STONE, 0, i === 3 ? 1 : i === 6 ? 3 : i === 10 ? 1 : 0)); style(P.stone, M.STONE, 0, 0); fan(offsetPoly(p, .04), 1.09); style(P.white, M.STONE, 0, 0); bbox(0, 1.09, .02, 1.24, .12, 1.86, { bev: .03 }); });
   putM('lion', [mirror ? -1 : 1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1.2, -.12], P.white);
 };
+
+// moulded stone step of a dais or plinth (y0 = how deep it goes down, y1 = its top): kerb stones round slabs; carve: scroll band in the waist
+D.dais = (p, y0, y1, o) => toFine(() => {
+  o = o || {}; const st = q => style(P.stone, M.STONE, 0, q || 0), b = o.base === undefined ? y1 - .32 : o.base, h = y1 - b, y = t => b + h * t;
+  ringProf(p, o.carve ? [[.05, y0], [.05, y(.14)], [.03, y(.19)], [.02, y(.22), 1], [-.03, y(.32), 1], [-.045, y(.36)], [-.045, y(.66)], [-.03, y(.70), 1], [.01, y(.79), 1], [.025, y(.82)], [.025, y(.95)], [.005, y1]]
+    : [[.035, y0], [.035, y(.42)], [.012, y(.50)], [.012, y(.62)], [.03, y(.68), 1], [.045, y(.76)], [.045, y(.93)], [.022, y1]], i => o.carve ? st(i === 5 ? 3 : i === 3 || i === 4 ? 2 : i === 7 || i === 8 ? 5 : 0) : i ? st(0) : style(P.stone, M0.STONE, 0, 1));
+  const a = offsetPoly(p, o.carve ? .005 : .022), c = offsetPoly(p, -(o.kerb || .40)), I = polyInfo(a), n = p.length; style(P.stone, M0.STONE, 0, 7);
+  for (let k = 0; k < n; k++) { const k1 = (k + 1) % n, q = K.nv, L = I.len[k]; K.grain(1); V(a[k][0], y1, a[k][1], 0, 1, 0, 0, 0); V(a[k1][0], y1, a[k1][1], 0, 1, 0, L, 0); V(c[k1][0], y1, c[k1][1], 0, 1, 0, L - .12, .42); V(c[k][0], y1, c[k][1], 0, 1, 0, .12, .42); Q(q, q + 1, q + 2, q + 3); K.grain(0); }
+  style(o.top || P.stone, M0.STONE, 0, 3); fan(c, y1);
+});
 
 // ================================================================ bronze burner ===================================================================
 D.ding = () => toFine(() => {
