@@ -128,6 +128,7 @@ void main(){if(vPos.y<uClipY)discard;if(vI.w<.999&&SM_IGN<vI.w)discard;int k=int
  else c=leafShade(k,vPos,V,N,N,(s.b-.2)/.8*.96,clamp(mix(.26,.56,clamp(vH,0.,1.))*(.30+1.6*(s.b-.2)/.8)*(k==${K.blossom}||k==${K.bamboo}||k==${K.fir}||k==${K.firBig}?1.7:1.),.08,1.),vnoise(vU0*vec2(56.,21.)+vI.y*9.),vI.y,vI.z,sh,60.);
  o=vec4(fog(c,vPos),a);}`;
 
+(XX.warm = XX.warm || []).push(() => [[IMP_VS, IMP_FS]]);   // [boot]
 // ------------------------------------------------------------------ state
 const st = { ready: false, res: 0, ires: 0, tL: null, tI: null, M: [], ms: 0, bakes: 0, drawn: new Int32Array(4) };
 const RES = { low: [384, 64], med: [512, 96], high: [1024, 128], ultra: [1024, 160] };
