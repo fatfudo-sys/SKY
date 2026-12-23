@@ -358,12 +358,15 @@ function fill(cx, cz, k, ms) {
 const VS = `layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aU;layout(location=3) in vec4 aC;layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;layout(location=6) in vec4 iC;
 uniform vec4 uUD; // fade start, fade end, follow ground, wrap
 uniform vec4 uUP; // camera -> hero line: hero xyz, on
+uniform vec2 uUL; // detail level: border distance (0: no fade), 0 near mesh / 1 far mesh
+flat out float vLf;
 out vec3 vPos;out vec3 vN;flat out float vPt;out vec4 vU;out vec3 vC;out vec4 vI; // vI: translucency, seed, contact ao, shade
 void main(){
  vec3 b=iA.xyz;float dc=distance(b,uCam),sd=iB.y,sc=iB.x,k=1.-smoothstep(uUD.x,uUD.y,dc*(1.25-.42*fract(sd*7.7)));
  if(uUP.w>.5&&uUP.w<1.5){vec3 sg=uUP.xyz-uCam,q=b+vec3(0.,.35,0.)-uCam;float L2=dot(sg,sg);if(L2>1.){float t=clamp(dot(q,sg)/L2,0.,1.);k*=max(smoothstep(.35,.95,length(q-sg*t)),smoothstep(.86,.97,t));}k*=smoothstep(.5,1.3,dc);}   // nothing tall between the camera and the hero
  float ct=texelFetch(uCut,ivec2(clamp(b.xz-uWO.xz+HALF,vec2(0),vec2(1023.))),0).r;k*=uUD.z>.5?1.:mix(.12,1.,smoothstep(0.,30.,uTime-ct));
- if(k<.02){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vN=vec3(0,1,0);vPt=0.;vU=vec4(0);vC=vec3(0);vI=vec4(0);return;}
+ if(k<.02){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vN=vec3(0,1,0);vLf=0.;vPt=0.;vU=vec4(0);vC=vec3(0);vI=vec4(0);return;}
+ vLf=uUL.x>0.?clamp((distance(b.xz,uCam.xz)/uUL.x-.86)*7.5,0.,1.):0.;vLf=uUL.y>.5?(uUL.x>0.?vLf-1.:0.):vLf;   // the two meshes of a plant dissolve into each other over the last 13 % before the border: > 0 this share of the near mesh is gone, < 0 this share of the far one
  vec3 p=aP.xyz*sc,n=aN.xyz;float c=cos(iA.w),s=sin(iA.w);
  if(uUD.w>.5){float R=iB.w,a=clamp(p.x/R,-3.1,3.1),r=R*(1.+.32*exp(-p.y*2.6)*step(R,99.))+p.z*k,ca=cos(a),sa=sin(a);p=vec3(sa*r,p.y*k,ca*r-R);n=vec3(n.x*ca+n.z*sa,n.y,n.z*ca-n.x*sa);if(p.y<.06){vec2 w=b.xz+vec2(c*p.x+s*p.z,-s*p.x+c*p.z);p.y+=hgt(w)-b.y;}}
  else p*=k;
@@ -380,8 +383,8 @@ void main(){
  gl_Position=uVP*vec4(vPos,1.);}`;
 const FS = `${window.XM_GLSL}
 ${PLANT_GLSL}
-uniform vec4 uUP;in vec3 vPos;in vec3 vN;flat in float vPt;in vec4 vU;in vec3 vC;in vec4 vI;out vec4 o;
-void main(){if(vPos.y<uClipY)discard;
+uniform vec4 uUP;flat in float vLf;in vec3 vPos;in vec3 vN;flat in float vPt;in vec4 vU;in vec3 vC;in vec4 vI;out vec4 o;
+void main(){if(vPos.y<uClipY)discard;if(vLf!=0.&&(vLf>0.?SM_IGN<vLf:SM_IGN>=1.+vLf))discard;
  if(uUP.w>1.5){vec3 dc=vPos-uCam;float oc=smoothstep(2.4,5.2,length(dc));vec3 sg=uUP.xyz-uCam;float L2=dot(sg,sg);if(L2>1.){float t=clamp(dot(dc,sg)/L2,0.,1.),dl=length(dc-sg*t);oc=min(oc,max(smoothstep(.8,2.3,dl),smoothstep(.72,.9,t)));}
   if(oc<.999&&hash12(floor(gl_FragCoord.xy)+vI.y*9.)>oc)discard;}   // ivy goes with its trunk (treeFS, uOccP)
  int P=int(vPt+.5);vec3 V=normalize(uCam-vPos),N=normalize(vN),Ng=N;float d=distance(uCam,vPos),px=length(fwidth(vU.xy)),u=vU.x,v=vU.y,A=vU.z,al=1.;
@@ -429,14 +432,14 @@ const SFS = `in vec3 vPos;in vec3 vN;flat in float vPt;in vec4 vU;in vec3 vC;in 
 const LIST = Array.from({ length: NS * 2 }, () => []);
 function occupy(on) { const b = XX.route && XX.route.build; if (b && b.cfg) { if (on && b.cfg.under && !U._r) { U._r = true; b.cfg.under = false; } else if (!on && U._r) { U._r = false; b.cfg.under = true; } } }   // the plain ferns of 47-route-build stand in at quality low
 function stage(vis, k, dens, cx, cz, only) {                             // copies the visible cells to STAGE; LIST[s*2+lod] = [first, count]
-  const nk = mn(k, 1) * .86; for (const L of LIST) L.length = 0;
-  for (const src of [cells.values(), extra]) for (const c of src) { if (!c.n) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.sqrt(dx * dx + dz * dz) - c.r; if (d > (c.layer ? 24 : 95) * k || (only && (c.layer || d > only))) continue; if (!vis(c)) continue; for (const e of c.sp) { const s = SPEC[e[0]]; if (d > s.far * k || (only && !s.sh)) continue; const nr = s.near * nk; if (only || d > nr) LIST[e[0] * 2 + 1].push(c, e); else { LIST[e[0] * 2].push(c, e); if (d + c.r * 2 > nr) LIST[e[0] * 2 + 1].push(c, e); } } }
+  const nk = mn(k, 1) * .84; for (const L of LIST) L.length = 0;
+  for (const src of [cells.values(), extra]) for (const c of src) { if (!c.n) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.sqrt(dx * dx + dz * dz) - c.r; if (d > (c.layer ? 24 : 95) * k || (only && (c.layer || d > only))) continue; if (!vis(c)) continue; for (const e of c.sp) { const s = SPEC[e[0]]; if (d > s.far * k || (only && !s.sh)) continue; const nr = s.near * nk; if (only || d > nr) LIST[e[0] * 2 + 1].push(c, e); else { LIST[e[0] * 2].push(c, e); if (d + c.r * 2 > nr * .86) LIST[e[0] * 2 + 1].push(c, e); } } }
   let n = 0;
   for (let q = 0; q < LIST.length; q++) {
-    const L = LIST[q], n0 = n, nr = SPEC[q >> 1].near * nk, n2 = nr * nr, far = q & 1;
-    for (let i = 0; i < L.length; i += 2) {                             // cells that straddle the level border appear in both lists; each plant picks its side
+    const L = LIST[q], n0 = n, nr = SPEC[q >> 1].near * nk, n1 = nr * nr * .74, n2 = nr * nr, far = q & 1;
+    for (let i = 0; i < L.length; i += 2) {                             // cells that straddle the level border appear in both lists; each plant picks its side, between .86 and 1 of the border it is drawn in both and dissolves (uUL)
       const c = L[i], e = L[i + 1], D = c.D, m = mn(Math.ceil(e[2] * dens), MAXI - n), cut = !only && hyp(c.x - cx, c.z - cz) - c.r <= nr; if (m <= 0) break;
-      for (let w = 0, a = e[1]; w < m; w++, a += FI) { if (cut) { const x = D[a] - cx, z = D[a + 2] - cz; if ((x * x + z * z > n2 ? 1 : 0) !== far) continue; } for (let t = 0, b = n * FI; t < FI; t++) STAGE[b + t] = D[a + t]; n++; }
+      for (let w = 0, a = e[1]; w < m; w++, a += FI) { if (cut) { const x = D[a] - cx, z = D[a + 2] - cz; const q2 = x * x + z * z; if (far ? q2 < n1 : q2 > n2) continue; } for (let t = 0, b = n * FI; t < FI; t++) STAGE[b + t] = D[a + t]; n++; }
     }
     L.first = n0; L.cnt = n - n0;
   }
@@ -445,7 +448,7 @@ function stage(vis, k, dens, cx, cz, only) {                             // copi
 }
 function drawAll(p, k, st) {
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); let tris = 0, dr = 0; const lU = p.u('uUD'), lP = p.u('uUP'), P = S.player, third = S.cam.dist > 0 && !window.LOOK;
-  for (let i = 0; i < LIST.length; i++) { const L = LIST[i]; if (!L.cnt) continue; const s = SPEC[i >> 1], m = s.m[i & 1]; if (lU) gl.uniform4f(lU, s.far * k * .72, s.far * k, s.gnd ? 1 : 0, s.wrap ? 1 : 0); if (lP) gl.uniform4f(lP, P.x, P.y + 1, P.z, third && s.tall ? 1 : s.wrap && S.cam.dist > 0 ? 2 : 0);
+  for (let i = 0; i < LIST.length; i++) { const L = LIST[i]; if (!L.cnt) continue; const s = SPEC[i >> 1], m = s.m[i & 1]; if (lU) gl.uniform4f(lU, s.far * k * .72, s.far * k, s.gnd ? 1 : 0, s.wrap ? 1 : 0); gl.uniform2f(p.u('uUL'), st ? s.near * mn(k, 1) * .84 : 0, i & 1); if (lP) gl.uniform4f(lP, P.x, P.y + 1, P.z, third && s.tall ? 1 : s.wrap && S.cam.dist > 0 ? 2 : 0);
     for (let a = 0; a < 3; a++) gl.vertexAttribPointer(4 + a, 4, gl.FLOAT, false, FI * 4, L.first * FI * 4 + a * 16); gl.drawElementsInstanced(gl.TRIANGLES, m[1], U.itype[0], m[0] * U.itype[1], L.cnt); tris += m[1] / 3 * L.cnt; dr++; }
   gl.bindVertexArray(null); if (st) stats.draws += dr; return [tris, dr];
 }

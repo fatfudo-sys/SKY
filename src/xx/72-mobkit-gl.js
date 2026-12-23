@@ -255,17 +255,20 @@ KIT.begin = () => { nE = 0; G.t0 = performance.now(); };
 // put a creature into this frame. A = pose inputs of 70-enemies (t, br, pull, hit, wp, ak, die, fl, mv, ph); f = {d camera distance, main visible in the main pass, flash, dis, rim, frozen, cmf}
 KIT.add = function (e, A, f) {
   const M = KIT.models[e.T.model]; if (!M || nE >= MAXI || M.nb > MAXB) return false; const n = EN[nE], s = KIT.state(e, M), r = M.rig, tm = XX.time, vk = M.def.variants && M.def.variants[e.type], vs = vk && vk.scale || 1, dt = s.t < 0 ? 0 : clamp(tm - s.t, 0, .12), sc = e.sc || 1, d = f.d;
-  s.t = tm; KIT.track(s, e, dt); const D = M.def; if (e.dieT > 0 && !s.side) s.side = (e.seed || 0) < .5 ? 1 : -1;
+  const D = M.def; s.t = tm; s.fs = sc * (D.scale || 1) * vs; KIT.track(s, e, dt); if (e.dieT > 0 && !s.side) s.side = (e.seed || 0) < .5 ? 1 : -1;
   if (!s.posed || (!f.frozen && (d < 30 * max(1, sc) || ((XX.frame + nE) & 1)))) {
     A.near = d < 26 * max(1, sc) && f.main; A.sc = sc; A.look = 0; const P = typeof S !== 'undefined' && S.player; if (P && !e.dead && e.alive !== false && e.dieT <= 0) { const dx = P.x - e.x, dz = P.z - e.z, dd = Math.hypot(dx, dz); if (dd < 16 && dd > .4) { let y = (Math.atan2(dx, dz) - e.yaw) % TAU; if (y > Math.PI) y -= TAU; else if (y < -Math.PI) y += TAU; if (abs(y) < 2.2) { A.look = e.aggro ? 1 : sst(13, 7, dd) * .8; A.lookYaw = y; A.lookPitch = -Math.atan2(P.y + 1.3 - e.y - (e.h || 1) * .8, dd); } } }
-    r.R = s.R; r.P = s.P; r.sc = s.S; r.crouch = 0; r.begin(s, s.fresh ? 0 : dt + (s.lag || 0)); D.pose(r, A, e); r.solve(); s.fresh = false; s.posed = true; s.lag = 0;
+    r.ent = e; r.R = s.R; r.P = s.P; r.sc = s.S; r.crouch = 0; r.begin(s, s.fresh ? 0 : dt + (s.lag || 0)); D.pose(r, A, e); r.solve(); s.fresh = false; s.posed = true; s.lag = 0;
   } else { s.lag = (s.lag || 0) + dt; r.R = s.R; r.P = s.P; r.sc = s.S; }
   eul(A.fl > 0 ? -A.fl * .12 : 0, e.yaw, 0, E9); r.write(BT, nE * MAXB * 12, e.x, e.y + (e.air || 0), e.z, E9, sc * (D.scale || 1) * vs);
   const c = f.cmf, I = n.I; I[1] = e.seed || 0; I[2] = f.flash; I[3] = f.dis; const t = c && c.tint; I[4] = t ? t[0] : 1; I[5] = t ? t[1] : 1; I[6] = t ? t[2] : 1; I[7] = t ? t[3] : 0; I[8] = c && c.sat != null ? c.sat : 1; I[9] = c && c.em || 0; I[10] = f.rim; I[11] = f.frozen ? .85 : 0; const v = c && c.vfxCol || ZERO3; I[12] = v[0]; I[13] = v[1]; I[14] = v[2]; I[15] = sc * (D.scale || 1) * vs; if (D.mats) KIT.matInst(I, s, e);
-  const q = d / max(.45, e.h || 1) * (D.lodK || 1) * (1 + .04 * max(0, (G.n || 0) - 10)), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = q < 6.5 * a ? 0 : q < 26 * a ? 1 : 2; n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (Q === 1 ? (q < 4 ? 8 : q < 9 ? 5 : 0) : q < 4 ? (Q > 2 ? 20 : 16) : q < 6.5 ? 10 : q < 10 ? 5 : q < 18 ? 3 : 0) : 0; n.sm = q < 3 ? 0 : 1;
+  const q = d / max(.45, e.h || 1) * (D.lodK || 1) * (1 + .04 * max(0, (G.n || 0) - 10)), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = s.l0 = band(s.l0, q / a, LB); n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (s.l1 = band(s.l1, q, Q === 1 ? SB1 : SB2), Q === 1 ? SH1[s.l1] : s.l1 ? SH2[s.l1] : Q > 2 ? 20 : 16) : 0; n.sm = s.l2 = band(s.l2, q, MB);
   let key = ''; const V = D.variants; if (V) { const k = D.variantOf ? D.variantOf(e) : e.type; if (k && V[k]) { if (M.paints.has(k)) key = k; else if (!(M.pend || (M.pend = {}))[k]) { M.pend[k] = true; KIT.later(KIT.paint(M, V[k]), b => M.paints.set(k, b)); } } }
   let id = MID.get(M.name); if (id == null) { id = MID.size + 1; MID.set(M.name, id); } n.e = e; n.M = M; n.key = key; n.d = d; n.main = f.main; n.row = nE; n.sc = sc; n.ord = (f.main ? 0 : 1e9) + id * 1e5 + (key ? hashK(key) % 97 : 0) * 1e3 + n.lod * 100; nE++; return true;
 };
+// which band of distances q lies in; a creature that is already in one keeps it until it is 8 % past the border, so walking along a border never flickers
+function band(was, q, B) { let i = 0; while (i < B.length && q >= B[i]) i++; if (was == null || i === was || i > was + 1 || i < was - 1) return i; return i > was ? (q > B[was] * 1.08 ? i : was) : q < B[i] / 1.08 ? i : was; }
+const LB = [6.5, 26], MB = [3], SB1 = [4, 9], SH1 = [8, 5, 0], SB2 = [4, 6.5, 10, 18], SH2 = [20, 10, 5, 3, 0];
 const hashK = k => { let h = 7; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 9973; return h + 1; };
 const FB = 600e3;      // shell triangles per frame (high); nearest creatures first
 KIT.end = function () {

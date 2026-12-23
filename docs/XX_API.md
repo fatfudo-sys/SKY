@@ -1205,7 +1205,7 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 
 ## 世界首領 (99-worldboss.js) — `XX.worldBoss`
 - Every 5–7.5 min (first after 150 s of play) one wild region spawns a giant boss: an existing monster model at 領主 rank, ×2.45 scale (≈4.2× base), hp = 120 standard monsters of its P (P = max(zone top, player P) + 1.5), atk ×1.25.
-- Light pillar (`XX.fx.pillar`, h 220, refreshed every 1.4 s) + minimap marker (wraps `townLife.markers`).
+- Light pillar (`XX.fx.pillar`, h 220, refreshed every 1.4 s; thin within ≈ 25 m of the camera so that the boss stays visible, full from ≈ 80 m) + minimap marker (wraps `townLife.markers`).
 - Engaged (aggro or player < 38 m): minion waves every 8 s (cap 8, regional pool); sect members (2–4 figures, `RL.joined()` only) arrive after 3.5 s — half clear minions, half press the boss; hits = 0.17 × standard hp at player P via `C.damageEnemy`.
 - Abandoned > 120 m for 45 s → heals, allies leave. Idle 15 min → leaves. Kill: 修為 E(P)×10, 靈石, 2 boss gear, dt_02, 25% dt_03.
 - API: `state`, `spawn(regionIdx, nearPlayer)`, `despawn()`, `allies()`, `regions`, `tune`, `debugAllies()`. Events `worldBossSpawn`, `worldBossAllies`, `worldBossDown`; uses `bossStart`/`bossEnd` for the HUD bar.

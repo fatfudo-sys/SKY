@@ -318,3 +318,5 @@ function lowBoxes() {
   WVIS.any = any; if (any && !full) { const P = .16; x0 = Math.max(-1, x0 - P); y0 = Math.max(-1, y0 - P); x1 = Math.min(1, x1 + P); y1 = Math.min(1, y1 + P); if (x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) < 3.6) { const r = WVIS.r; r[0] = x0; r[1] = y0; r[2] = x1; r[3] = y1; WVIS.rect = r; } }
   return WVIS;
 }; }
+// turning round to a lake: its mirror image is there from the first frame, not only once the query has answered
+{ const v1 = waterVis; let was = true; waterVis = function () { const r = v1(); if (r.any && !was) WQ.seen = time; was = r.any; return r; }; }
