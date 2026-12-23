@@ -1920,6 +1920,7 @@ function doStart(isNew, opt) {
   } else {
     try { if (XX.mp && XX.mp.disconnect) XX.mp.disconnect(true); } catch (e) { /* mp */ }
     // the page was loaded with the other mode's character: start again so that no module keeps its data
+    if (isNew && !o.noReload && (XX.save.used || !XX.save.bootEmpty)) { const keep = {}; for (const k of ['settings', 'playerSettings']) { const v = XX.save.get(k); if (v !== undefined) keep[k] = v; } XX.save.data = keep; XX.save.planReload({ mode: 'single', act: 'new', opt: { skip: !!o.skip, hero: o.hero || null } }); return; }   // 重入仙途：清掉舊角色的全部進度再載入
     if (XX.save.stale && !o.noReload) { XX.save.planReload({ mode: 'single', act: isNew ? 'new' : 'cont', opt: isNew ? { skip: !!o.skip, hero: o.hero || null } : null }); return; }
   }
   if (isNew) { try { if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }

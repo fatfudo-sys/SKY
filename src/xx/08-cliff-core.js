@@ -38,9 +38,9 @@ window.XT_CLIFF = function XTC() {
     }
     WL = Float32Array.from(L);
     // needles one node thick fall through the meshes of the coarse levels: a list of them
-    SPK = []; for (let j = 5; j < N - 5; j++) for (let i = 5; i < N - 5; i++) { const k = j * N + i, h = H[k]; let q = 0; if (h > FLOOR) for (const d of [1, N, N + 1, N - 1]) if (h - mx(H[k - d], H[k + d]) > 6) q++; if (q > 2) SPK.push(OX - HF + i * C, OZ - HF + j * C, h); }
+    yield; SPK = []; for (let j = 5; j < N - 5; j++) for (let i = 5; i < N - 5; i++) { const k = j * N + i, h = H[k]; let q = 0; if (h > FLOOR) for (const d of [1, N, N + 1, N - 1]) if (h - mx(H[k - d], H[k + d]) > 6) q++; if (q > 2) SPK.push(OX - HF + i * C, OZ - HF + j * C, h); }
     // a wall that runs askew over the 2 m grid is a row of equal folds: a blurred copy of the heights says where the wall would run without them
-    HW = Float32Array.from(H); let B = new Float32Array(n); for (let q = 0; q < 8; q++) { const d = q & 1 ? N : 1; B.set(HW); for (let k = N; k < n - N; k++) B[k] = .25 * (HW[k - d] + HW[k + d]) + .5 * HW[k]; const t = HW; HW = B; B = t; }
+    HW = Float32Array.from(H); let B = new Float32Array(n); for (let q = 0; q < 8; q++) { yield; const d = q & 1 ? N : 1; B.set(HW); for (let k = N; k < n - N; k++) B[k] = .25 * (HW[k - d] + HW[k + d]) + .5 * HW[k]; const t = HW; HW = B; B = t; }
   }
   const gi = (x, o) => mn(mx((x - o + HF) / C, 0), N - 1.001);
   function hB(x, z) { const tx = gi(x, OX), tz = gi(z, OZ), i = fl(tx), j = fl(tz), u = tx - i, v = tz - j, k = j * N + i; return mix(mix(H[k], H[k + 1], u), mix(H[k + N], H[k + N + 1], u), v); }

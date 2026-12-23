@@ -349,7 +349,7 @@ function migrate(t) {                      // fill / repair fields in place; unk
   for (const k in t.bag) { const n = t.bag[k] | 0; if (n > 0 && ITEMS[k]) t.bag[k] = n; else { if (n > 0 && !/^gx/.test(k)) t.late[k] = (t.late[k] | 0) + n; delete t.bag[k]; } }
   if (!isObj(t.gear)) t.gear = { blade: null, robe: null };
   for (const sl of GEAR_SLOTS) { const g = t.gear[sl]; if (g && !(isObj(g) && ITEMS[g.id] && gearSlotOf(ITEMS[g.id]) === sl)) t.gear[sl] = null; else if (g === undefined) t.gear[sl] = null; }
-  for (const k in t.buffs) if (!BUFFS[k] || !(+t.buffs[k] > 0)) delete t.buffs[k];
+  for (const k in t.buffs) if (!BUFFS[k] || !(+t.buffs[k] > 0)) { if (+t.buffs[k] > 0) t.late['buff:' + k] = +t.buffs[k]; delete t.buffs[k]; }
   if (t.job && !(isObj(t.job) && JOBS.find(j => j.id === t.job.id))) t.job = null;
   if (t.sect) t.main = 9;
   for (const k in t.tasks) if (!TASKS.find(q => q.id === k) || !isObj(t.tasks[k])) delete t.tasks[k];
@@ -363,7 +363,7 @@ function migrate(t) {                      // fill / repair fields in place; unk
   return t;
 }
 let ST = null;
-function lateBag() { const L = ST && ST.late; if (L) for (const k in L) if (ITEMS[k]) { if (L[k] > 0) ST.bag[k] = (ST.bag[k] | 0) + (L[k] | 0); delete L[k]; } }
+function lateBag() { const L = ST && ST.late; if (L) for (const k in L) { const b = k.startsWith('buff:') ? k.slice(5) : ''; if (b ? BUFFS[b] : ITEMS[k]) { if (b) { ST.buffs[b] = Math.max(+ST.buffs[b] || 0, +L[k] || 0); recalc(); } else if (L[k] > 0) ST.bag[k] = (ST.bag[k] | 0) + (L[k] | 0); delete L[k]; } } }
 XX.reg('tick', lateBag, 'townLateBag');
 function loadState() {
   const t = XX.save.get('town', null);
@@ -907,6 +907,7 @@ function begin(isNew, opt) {
     return { teleport: true, banner: ['煙雨鎮', '雲夢山下・凡塵水鄉'] };
   }
   applyRespawn(); recalc();
+  { const s = XX.save.get('player', null); if (s && s.hp > PL.hp) PL.hp = Math.min(s.hp, PL.hpMax); if (s && s.mp > PL.mp) PL.mp = Math.min(s.mp, PL.mpMax); }   // 裝備加成此時才算進上限
   try { if (RL && RL.begin) RL.begin(false, opt); } catch (e) { XX.logErr('townLife.routeBegin', e); }
   return { teleport: !ST.sect };
 }
