@@ -632,8 +632,9 @@ function render() {
               const match = WX() && WX().cropMod ? WX().cropMod(c.el, selP.el) : { speed: 1, relation: 'neutral' };
               const relTag = match.relation === 'same' ? ' <span style="color:#ffd86b">同源</span>' : match.relation === 'gen' ? ' <span style="color:#8ef0a8">相生</span>' : match.relation === 'counter' ? ' <span style="color:#ff8a8a">相剋</span>' : '';
               const canPlant = selChk.ok && !selPr && c.tier <= selP.tier && have > 0;
+              const pic = XX.itemPage ? XX.itemPage.icon(c.id, 30) : '';
               return '<div class="fm-srow">' +
-                '<div><span style="color:' + elColor(c.el) + '">[' + elLabel(c.el) + ']</span> <b>' + esc(c.name) + '</b>' + relTag +
+                '<div>' + (pic ? '<span class="xx-bi" style="float:left;margin:1px 7px 0 0">' + pic + '</span>' : '') + '<span style="color:' + elColor(c.el) + '">[' + elLabel(c.el) + ']</span> <b>' + esc(c.name) + '</b>' + relTag +
                 '<div style="font-size:10px;color:#9eb5a6">' + (c.tier) + '階・' + fmtSec(c.growSec) + '・種子 ' + have + '</div></div>' +
                 '<div style="display:flex;gap:4px">' +
                   '<button class="fm-btn gray" data-buy="' + c.id + '">買' + c.seedCost + '文</button>' +

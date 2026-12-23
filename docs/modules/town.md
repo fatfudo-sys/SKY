@@ -949,7 +949,7 @@ overlay, new-game chooser, death texts, 行囊 button, fade), `src/xx/60-combat.
   前朝古錢 (80 文), 靈石 → 20 文 (one way); 鏢局 告示 / 阿武: 3 deliveries + 4 hunts (one at a time, kept across death);
   渡船 北碼頭 ⇄ 南渡口 (2 文, fade, calls `XX.town.ferryRide` if present); farm pickups (菜畦 艾草, 竹籃 8 文, 水缸 舊錢).
   Ambient NPCs answer with barks.
-- **行囊** (`I`, button 囊): use / equip / unequip; blade and robe feed `C.modSources` (`physAtkFlat`, `hpFlat`,
+- **行囊** (`I`, button 囊; since split into a 道具 page and a 裝備 page, see [bag.md](bag.md)): use / equip / unequip; blade and robe feed `C.modSources` (`physAtkFlat`, `hpFlat`,
   `pdefFlat`); town buffs show in the buff row. The pill key (`1`) uses carried pills first, free of 靈石.
 - **Copper**: kills in zones with lv ≤ 6 drop 1–4 文 (+10 elite) and 35 % a material; the coin chip shows in town (and
   for mortals everywhere), pops on change.
