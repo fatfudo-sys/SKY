@@ -334,7 +334,7 @@ if (XX.ui && typeof XX.ui.talk === 'function') {
         const m = menuFor(d.name); if (m.length) d = Object.assign({}, d, { choices: m.concat(d.choices || []) });
       }
     } catch (e) { XX.logErr('saga.wrap', e); }
-    return orig.apply(this, arguments);
+    return orig.call(this, d);                   // 嚴格模式下 arguments 不跟著 d 變：用 arguments 會漏掉上面加的支線選項
   };
 }
 
