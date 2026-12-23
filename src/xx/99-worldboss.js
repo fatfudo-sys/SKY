@@ -125,8 +125,10 @@
     const F = XX.fx; if (!F || !F.pillar) return;
     const el = W.reg.el || 'holy_zen', y = (e.y || gY(e.x, e.z)) - 1;
     try {
-      F.pillar({ x: e.x, y, z: e.z, r: 1.6, taper: .55, h: 220, style: 0, element: el, dur: TU.pillarT + .6, a: .95, hdr: 2.2 });
-      F.pillar({ x: e.x, y, z: e.z, r: 4.2, taper: 1.1, h: 60, style: 1, element: 'holy_zen', dur: TU.pillarT + .6, a: .4, hdr: 1.4 });
+      // a beacon from afar; close up it thins out, or it would stand in front of the beast it marks
+      const c = S.cam.pos, d = Math.max(0, Math.min(1, (hyp(c[0] - e.x, c[2] - e.z) - 22 - e.r * 2) / 60)), k = .16 + .84 * d * d * (3 - 2 * d);
+      F.pillar({ x: e.x, y, z: e.z, r: 1.6, taper: .55, h: 220, style: 0, element: el, dur: TU.pillarT + .6, a: .95 * k, hdr: 1.2 + k });
+      F.pillar({ x: e.x, y, z: e.z, r: 4.2, taper: 1.1, h: 60, style: 1, element: 'holy_zen', dur: TU.pillarT + .6, a: .4 * Math.max(.4, k), hdr: 1.4 });
     } catch (er) { /* fx */ }
   }
   function wave(e) {

@@ -402,8 +402,8 @@ function bound(r, c, a, hop, L) {
   r.mov(B.body, 0, up - sq * .018, 0); r.rot(B.body, pit, 0, 0); r.rot(B.hips, ext * .42, 0, 0); r.rot(B.chest, -ext * .16, 0, 0); r.rot(B.neck, -pit * .5, 0, 0); r.rot(B.head, -pit * .4, 0, 0);
   for (let i = 0; i < 4; i++) {
     const g = r.legs[i], hind = !g.front, st = g.side > 0 ? 0 : hind ? .015 : .07; let q = fr(c + 1 - st), z, y, lp; g.on = true;
-    if (hind) { if (q < .28) { const u = q / .28; z = -1.25 * sw * u; y = 0; lp = 1.15 * u * u; } else { const u = (q - .28) / .72, s = sst(.12, .92, u); z = -1.25 * sw + 1.25 * sw * s + sw * .22 * sin(PI * s) * s; y = up * (1 - s * .5) + .045 * sin(PI * min(1, u * 1.1)); lp = 1.15 * (1 - sst(.15, .8, u)); } }
-    else if (q < .62) { const u = q / .62, s = sst(.1, .95, u); z = sw * 1.15 * s; y = up * .95 + .040 * sin(PI * u) + .012 * sin(PI * min(1, q * 6)) * (1 - s); lp = .9 * sin(PI * min(1, u * 1.15)) * (1 - .4 * s); } else { const u = (q - .62) / .38; z = sw * 1.15 * (1 - u) - sw * .35 * sin(PI * u); y = .020 * sst(.62, .86, u) * sst(1, .9, u); lp = .5 * sst(.5, .8, u) * sst(1, .9, u); }
+    if (hind) { const b = min(.28, 1.25 * sw / L); if (q < b) { const u = q / b; z = -1.25 * sw * u; y = 0; lp = 1.15 * u * u; } else { const u = (q - b) / (1 - b), s = sst(.12, .92, u); z = -1.25 * sw + 1.25 * sw * s + sw * .22 * sin(PI * s) * s; y = up * (1 - s * .5) + .045 * sin(PI * min(1, u * 1.1)); lp = 1.15 * (1 - sst(.15, .8, u)); } }
+    else if (q < .62) { const u = q / .62, s = sst(.1, .95, u); z = sw * 1.15 * s; y = up * .95 + .040 * sin(PI * u) + .012 * sin(PI * min(1, q * 6)) * (1 - s); lp = .9 * sin(PI * min(1, u * 1.15)) * (1 - .4 * s); } else { const b = min(.30, 1.5 * sw / L), u = (q - .62) / b, w = (q - .62 - b) / (.38 - b); z = u < 1 ? sw * 1.15 - L * b * u : (sw * 1.15 - L * b) * (1 - sst(0, 1, w)); y = u < 1 ? 0 : .030 * sin(PI * w); lp = u < 1 ? .4 * u * u : .4 + .3 * sin(PI * w) - .4 * w; }      // both pairs stand still on the ground while the body passes over them
     g.tx = g.rx; g.tz = g.rz + z * a; g.ty = g.ry + y * a; g.lp = lp * a; g.fp = lp * a * (hind ? .9 : 1.2);
   }
   return up;
@@ -425,6 +425,7 @@ function harePose(r, A, e) {
   const pl = A.pull * (1 - d), ht = A.hit * (1 - d); if (pl + ht > .001) { r.crouch += .022 * pl - .012 * ht; r.mov(B.body, 0, .030 * ht, .115 * ht - .035 * pl); r.rot(B.body, .10 * pl - .24 * ht, 0, 0); r.rot(B.neck, -.35 * pl + .50 * ht, 0, 0); r.rot(B.head, .22 * pl + .12 * ht, 0, 0); r.rot(B.jaw, .14 * pl + .62 * ht, 0, 0); for (let i = 0; i < 4; i++) { const g = r.legs[i]; if (g.front) { g.tz += .13 * ht; g.ty = (g.ty || 0) + (.075 + .03 * g.side) * ht; g.lp += .5 * ht; g.fp += .6 * ht; } } }
   const ep = r.spring(-1.05 * fast - .30 * run - .75 * nib * .3 - .9 * pl - .7 * ht, 3.2, .5), tw = sin(A.t * 1.7) > .9 ? sin(A.t * 34) * .12 : 0, br = A.br; for (const [S, k] of [['L', 1], ['R', -1]]) { r.rot(B['ear' + S], ep * .75 + .05 * sin(A.t * .9 + k), k * tw, k * (-.12 + ep * .12)); r.rot(B['ear1' + S], ep * .35 + .03 * sin(A.t * 1.3 + k), 0, 0); }
   r.scl(B.chest, 1 + br * .022, 1 + br * .016, 1); r.scl(B.hips, 1 + br * .012, 1 + br * .01, 1); r.scl(B.jaw, 1, 1 + .1 * nib * sin(A.t * 22), 1); r.rot(B.tail0, -.3 * run, 0, 0);
+  AN.slope(r, A, e, .3); if (d <= 0) AN.settle(r, A, e, B.body, 1);
   const nose = .5 + .5 * sin(A.t * 24); r.mov(B.head, 0, .0006 * nose * (1 - run), 0); r.mov(B.body, 0, -r.crouch - LU * (1 - .75 * run) * (1 - .6 * clamp(al, 0, 1)), 0);
   if (d > 0) { const q = AN.fall(r, A, B.body, .17, .045, s.side || 1); for (let i = 0; i < 4; i++) { const g = r.legs[i]; g.tz += (g.front ? .05 : -.07) * q; g.lp += q * .5; g.fp += q * .7; } r.rot(B.neck, q * .2, 0, 0); r.rot(B.earL, -.6 * q, 0, 0); r.rot(B.earR, -.6 * q, 0, 0); }
 }
@@ -433,6 +434,7 @@ function lopPose(r, A, e) {
   const B = r.B, R = e.rb || null, t = A.t, hopping = !!(R && R.st === 'hop'), u = hopping ? min(1, R.hop) : 0, fast = R && R.fast ? 1 : 0, a = r.spring(hopping ? 1 : 0, 9, 1), run = !R ? sst(.05, .5, r.st.v) : a, c = R ? (hopping ? u : 1) : fr(r.st.ph = r.st.ph + r.st.v * r.dt / .6);
   const stun = R ? min(1, R.stun * 2) : 0, sit = r.spring(R && R.sit && !hopping ? 1 : R && R.calm > (typeof time === 'number' ? time : 0) && !hopping ? .7 : 0, 1.3, .85), nib = idle(r, A, 1, 4) * (1 - sit) * (1 - run);
   bound(r, c, max(run, hopping ? .999 : 0), fast ? .20 : .13, fast ? .9 : .5); sitUp(r, clamp(sit, 0, 1), .80); r.rot(B.neck, nib * .55, 0, 0); r.rot(B.head, nib * .20 + sin(t * 13) * .03 * nib, 0, 0); A.yaw = R ? R.look * .6 : 0; lagoLook(r, A, 1 - run, .5); A.yaw = 0;
+  AN.slope(r, A, e, .25); AN.settle(r, A, e, B.body, 1);
   if (stun > 0) { r.rot(B.body, 0, 0, sin(t * 11) * .16 * stun); r.rot(B.head, .1 * stun, sin(t * 8) * .35 * stun, cos(t * 8) * .3 * stun); }
   const lift = -.75 * sin(PI * clamp(u * 1.05, 0, 1)) * (hopping ? 1 : 0) + (R ? clamp(R.ear, -1, 1) * .25 : 0), ep = r.spring(lift, 4.5, .28), er = r.spring(-(r.st.turn || 0) * .08, 3, .3), br = A.br; for (const [S, k] of [['L', 1], ['R', -1]]) { r.rot(B['ear' + S], er * .5, 0, k * (-ep * .70 + .03 * sin(t * 1.1 + k)) - sit * k * .06); r.rot(B['ear1' + S], er + sit * .30, 0, k * -ep * .65); r.rot(B['ear2' + S], er * 1.2, 0, k * -ep * .35 + k * .02 * sin(t * 1.4 + k)); }
   r.scl(B.chest, 1 + br * .025, 1 + br * .018, 1); r.scl(B.hips, 1 + br * .018, 1 + br * .014, 1); r.mov(B.head, 0, .0008 * sin(t * 26) * (1 - run), 0); r.mov(B.body, 0, -LU * (1 - .6 * run) * (1 - .6 * clamp(sit, 0, 1)), 0);
@@ -475,7 +477,7 @@ function toadLimbs(b) {
   });
 }
 function toadBody(b, lava) {
-  b.bone('body', null, [0, .340, -.050], { flow: [0, -.2, -1] }); b.bone('hips', 'body', [0, .360, -.270], { flow: [0, -.3, -1] }); b.bone('head', 'body', [0, .420, .120], { flow: [0, 0, -1] }); b.bone('jaw', 'head', [0, .375, .135], { flow: [0, 0, -1] }); b.bone('sac', 'body', [0, .260, .260], { flow: [0, -.5, -1] }); b.bone('tg0', 'head', [0, .368, .200]); b.bone('tg1', 'tg0', [0, .372, .420]);
+  b.bone('body', null, [0, .340, -.050], { flow: [0, -.2, -1] }); b.bone('hips', 'body', [0, .360, -.270], { flow: [0, -.3, -1] }); b.bone('head', 'body', [0, .420, .120], { flow: [0, 0, -1] }); b.bone('jaw', 'head', [0, .375, .135], { flow: [0, 0, -1] }); b.bone('sac', 'body', [0, .260, .260], { flow: [0, -.5, -1] }); for (let i = 0; i < 6; i++) b.bone('tg' + i, i ? 'tg' + (i - 1) : 'head', [0, .368 + .0008 * i, .200 + .044 * i]);
   toadLimbs(b);
   b.with({ res: .027, k: .09 }, () => {
     b.ell('body', [0, .350, -.050], [.350, .245, .370], { rot: [-.12, 0, 0], tag: 'trunk' }); b.ell('body', [0, .215, -.010], [.350, .165, .350], { tag: 'belly' }); b.ell('hips', [0, .390, -.290], [.215, .175, .200], { rot: [.35, 0, 0], tag: 'trunk' }); b.ell('hips', [0, .285, -.400], [.150, .130, .120], { tag: 'trunk' });
@@ -494,7 +496,7 @@ function toadBody(b, lava) {
     b.point('eye2', [.200, .560, .285]);
   });
   b.mouth('jaw', [.330, .3920, .130], [.300, .3780, .600], { gap: .0095, tongue: false, res: .0150 });
-  b.rod(['tg0', 'tg1'], [[0, .364, .180], [0, .366, .300], [0, .372, .420]], [.050, .036, .030], { mode: 'skin', col: [.55, .20, .19], col2: [.72, .32, .29], rough: .18, seg: 14, sides: 8, lod: 2 }); b.ball('tg1', [0, .372, .425], [.050, .022, .052], { mode: 'skin', col: [.66, .27, .25], rough: .15, lod: 1 });
+  b.rod(['tg0', 'tg1', 'tg2', 'tg3', 'tg4', 'tg5'], [[0, .364, .180], [0, .366, .300], [0, .372, .420]], [.050, .036, .030], { mode: 'skin', col: [.55, .20, .19], col2: [.72, .32, .29], rough: .18, seg: 20, sides: 8, lod: 2 }); b.ball('tg5', [0, .372, .425], [.050, .022, .052], { mode: 'skin', col: [.66, .27, .25], rough: .15, lod: 1 });
   // the load on its back
   const RK = lava ? [[[-.090, .600, -.020], [.120, .060, .110], .5, .12], [[.120, .585, -.070], [.095, .070, .100], -.6, -.18], [[-.020, .600, -.190], [.110, .066, .095], .2, .02], [[-.165, .520, -.200], [.085, .050, .095], .9, .38], [[.165, .510, -.225], [.085, .055, .085], -.3, -.36], [[.020, .530, -.345], [.105, .060, .080], .7, 0], [[-.220, .490, -.040], [.060, .045, .080], .1, .6], [[.235, .490, .010], [.055, .040, .070], .4, -.62]]
     : [[[-.070, .598, -.040], [.135, .052, .120], .5, .12], [[.130, .570, -.110], [.090, .060, .105], -.7, -.25], [[-.040, .575, -.215], [.115, .058, .085], .2, .10], [[.040, .520, -.350], [.095, .050, .070], .8, -.04], [[-.205, .505, -.150], [.070, .042, .090], 1.1, .5]];
@@ -515,24 +517,32 @@ function toadCoat(v, V) {
   if (v.w('nostril') > .4) v.mix([.05, .04, .03], .8); const m = v.mouth(); if (m > .05) { v.mix([.30, .10, .09], m); v.pat *= 1 - m; v.em *= 1 - m; if (m > .5) { v.mode = 'skin'; v.rough = .25; } } if (v.w('lid') > .6) { v.mode = 'skin'; v.rough = .4; }
 }
 function toadPose(r, A, e) {
-  const B = r.B, s = r.st, t = A.t, v = s.v, k = A.ak, pl = A.pull, ht = A.hit, air = clamp((e.air || 0) / .5, 0, 1), d = A.die, run = sst(.06, .45, v), hopk = r.spring(v > .9 ? 1 : 0, 3, 1), L = lerp(.62, .75 + .22 * v, hopk), asc = r.spring(e.air || 0, 12, 1); s.va = lerp(s.va || 0, r.dt > 0 ? ((e.air || 0) - (s.a0 || 0)) / r.dt : 0, .4); s.a0 = e.air || 0;
+  const B = r.B, s = r.st, t = A.t, v = s.v, k = A.ak, pl = A.pull, ht = A.hit, air = clamp((e.air || 0) / .5, 0, 1), d = A.die, act = 1 - sst(0, .4, max(pl, ht)), run = sst(.06, .45, v) * act, hopk = r.spring(v > .9 ? 1 : 0, 3, 1), L = lerp(.62, .75 + .22 * v, hopk), asc = r.spring(e.air || 0, 12, 1); s.va = lerp(s.va || 0, r.dt > 0 ? ((e.air || 0) - (s.a0 || 0)) / r.dt : 0, .4); s.a0 = e.air || 0;
   s.ph = fr(s.ph + v * r.dt / L); if (run < .02) s.ph += (Math.round(s.ph) - s.ph) * min(1, r.dt * 8); const c = s.ph, br = A.br, H = r.legs;
   // hop: push .0–.22, flight to .62, landing on the hands, hind feet drawn up under the body
   const up = .16 * sin(PI * clamp((c - .08) / .60, 0, 1)) * hopk * run, pit = (-.30 * gs(c - .20, .13) + .20 * gs(c - .64, .13)) * hopk * run, sq = (gs(c - .02, .07) + gs(c - 1, .06) + gs(c - .74, .06) * .6) * hopk * run, wk = (1 - hopk) * run;
   let y = up - sq * .04 - br * .004, rx = pit, z = 0; const crouch = (k === 'leap' ? pl * (1 - air) : k === 'bite' ? pl * .5 : pl * .4); y -= crouch * .085; rx += k === 'leap' ? -pl * .30 * (1 - air) : k === 'bite' ? pl * .10 - ht * .12 : k === 'cast' ? -pl * .22 + ht * .14 : 0; z += k === 'bite' ? -pl * .08 + ht * .10 : k === 'cast' ? -pl * .06 + ht * .10 : 0;
   rx += air * clamp(-s.va * .09, -.42, .42); y -= (k === 'leap' ? ht * (1 - air) * .10 : 0); r.mov(B.body, wk * .025 * sin(c * TAU), y, z); r.rot(B.body, rx, wk * .10 * sin(c * TAU), wk * .05 * cos(c * TAU));
   for (let i = 0; i < 4; i++) {
-    const g = H[i], hind = !g.front, sd = g.side; g.on = true; g.tx = g.rx; g.tz = g.rz; g.ty = g.ry; g.lp = 0; g.fp = 0; if (AN.groundRel && A.near && !air) { const yw = e.yaw, sc = e.sc || 1, C = cos(yw), S = sin(yw); g.ty += AN.groundRel(e, e.x + (g.rx * C + g.rz * S) * sc, e.z + (-g.rx * S + g.rz * C) * sc) / sc; }
-    const hz = -L * .5 * hopk * run;
-    if (hopk * run > .01) { if (hind) { if (c < .22) { const u = c / .22; g.tz += hz * 1.1 * u; g.lp = 1.5 * u * u * hopk; g.fp = g.lp; } else { const u = (c - .22) / .78, q = sst(.1, .75, u); g.tz += hz * 1.1 * (1 - q); g.ty += up * (1 - q) + .05 * sin(PI * min(1, u * 1.3)) * hopk; g.lp = 1.5 * hopk * (1 - sst(.05, .7, u)); g.fp = g.lp; } } else { if (c < .60) { const u = c / .6; g.tz += .20 * sst(.2, 1, u) * hopk; g.ty += up * .9 + .03 * sin(PI * u) * hopk; g.fp = .7 * sin(PI * u) * hopk; } else { const u = (c - .6) / .4; g.tz += .20 * (1 - u) * hopk; } } }
-    if (wk > .01) { const p = fr(c + (i === 0 || i === 3 ? 0 : .5)), st = L * .5, b = .62; if (p < b) g.tz += st * (.5 - p / b) * wk; else { const q = (p - b) / (1 - b); g.tz += st * (-.5 + sst(0, 1, q)) * wk; g.ty += .07 * sin(PI * q) * wk; g.fp += .5 * sin(PI * q) * wk; } }
+    const g = H[i], hind = !g.front, sd = g.side; g.on = true; g.tx = g.rx; g.tz = g.rz; g.ty = g.ry; g.lp = 0; g.fp = 0; 
+    const hw = hopk * run;
+    if (hw > .01) {      // on the ground a foot moves back by exactly what the body moves forward; the hind feet trail in flight, soles up, then swing under the belly
+      if (hind) { const q = fr(c + .16); if (q < .38) { const u = max(0, (q - .16) / .22); g.tz += L * (.16 - q) * hw; g.lp = 1.5 * u * u * hw; } else { const u = (q - .38) / .62, w = sst(0, .22, u) * sst(.72, .30, u), b = sst(.25, .92, u); g.tz += (L * lerp(-.22, .16, b) - .20 * w) * hw; g.ty += (up * (1 - b) * .75 + .05 * sin(PI * min(1, u * 1.2))) * hw; g.lp = (1.5 * (1 - sst(.2, .75, u)) + .85 * w) * hw; } g.fp = g.lp; }
+      else { const q = fr(c + .40); if (q < .30) g.tz += L * (.16 - q) * hw; else { const u = (q - .30) / .70, b = sst(.05, .85, u); g.tz += L * lerp(-.14, .16, b) * hw; g.ty += (up * .9 + .035 * sin(PI * u)) * hw; g.fp = .8 * sin(PI * u) * (1 - b * .5) * hw; } }
+    }
+    if (wk > .01) { const p = fr(c + (i === 0 || i === 3 ? 0 : .5)), b = .62, st = L * b; if (p < b) g.tz += st * (.5 - p / b) * wk; else { const q = (p - b) / (1 - b); g.tz += st * (-.5 + sst(0, 1, q)) * wk; g.ty += .07 * sin(PI * q) * wk; g.fp += .5 * sin(PI * q) * wk; } }
     if (air > 0) { const u = air * sst(-6, 3, s.va + 2); if (hind) { g.tx = lerp(g.tx, g.rx * .72, u); g.tz = lerp(g.tz, g.rz - .74, u); g.ty = lerp(g.ty, .16, u); g.lp = lerp(g.lp, 2.35, u); g.fp = lerp(g.fp, 2.5, u); } else { g.tz = lerp(g.tz, g.rz - .16 + .30 * (1 - u), air); g.ty = lerp(g.ty, .10, air); g.fp = lerp(g.fp, .9 * u, air); } }
     if (k === 'cast' && hind === false) g.tz += ht * .02 * sd;
   }
-  let hp = 0; const jaw = k === 'bite' ? sst(.02, .25, ht) * .42 + pl * .03 : k === 'cast' ? ht * .55 : k === 'leap' ? .05 * ht : 0, gu = .5 + .5 * sin(t * 7.5), sn = sin(t * .31) * sin(t * .17 + 1), fl = A.fl || 0;
-  hp = (k === 'bite' ? -ht * .10 : 0) - rx * .35 - fl * .15 + (A.look > 0 ? clamp(A.lookPitch, -.3, .2) * A.look * .4 : 0); r.rot(B.head, hp, clamp(r.spring(A.look > 0 ? clamp(A.lookYaw, -.7, .7) * A.look * .45 : sn * .18, 2, .9), -.4, .4) * (1 - pl), fl * .08); r.rot(B.jaw, jaw + fl * .10, 0, 0); r.rot(B.hips, -rx * .3 + sq * .15, 0, 0);
+  AN.slope(r, A, e, .7); if (!air && d <= 0) AN.settle(r, A, e, B.body, 1);
+  let hp = 0; const jaw = k === 'bite' ? sst(.0, .22, ht) * .62 + pl * .05 : k === 'cast' ? ht * .55 : k === 'leap' ? .05 * ht : 0, gu = .5 + .5 * sin(t * 7.5), sn = sin(t * .31) * sin(t * .17 + 1), fl = A.fl || 0;
+  hp = (k === 'bite' ? -sst(0, .3, ht) * .24 : 0) - rx * .35 - fl * .15 + (A.look > 0 ? clamp(A.lookPitch, -.3, .2) * A.look * .4 : 0); r.rot(B.head, hp, clamp(r.spring(A.look > 0 ? clamp(A.lookYaw, -.7, .7) * A.look * .45 : sn * .18, 2, .9), -.4, .4) * (1 - pl), fl * .08); r.rot(B.jaw, jaw + fl * .10, 0, 0); r.rot(B.hips, -rx * .3 + sq * .15, 0, 0);
   const inf = r.spring(k === 'cast' ? pl : 0, 5, .5), q = 1 + .06 * gu * (1 - run) + inf * .85; r.scl(B.sac, 1 + (q - 1) * .7, q, 1 + (q - 1) * .75); r.scl(B.body, 1 + br * .022 + inf * .06 + fl * .04, 1 + br * .02, 1);
-  if (k === 'bite' && ht > .02) { const D = ht * 4.7 / (r.M.def.scale || 1); r.rot(B.tg0, -(rx + hp) + .035 * ht, 0, 0); r.mov(B.tg1, 0, -.01 * ht, D); r.scl(B.tg0, 1 - .40 * ht, 1 - .45 * ht, 1); r.scl(B.tg1, 1 + .9 * ht, 1 + .7 * ht, 1); } else { r.mov(B.tg0, 0, -.006, -.05); }
+  // the tongue: six joints. It is thrown in a shallow arc, a wave runs out along it, and it comes back slack; it aims along the ground, up or down a slope
+  if (k === 'bite' && ht > .02) {
+    const sc = s.fs || 1, D = ht * 4.7 * (e.sc || 1) / sc, F = 4.7 * (e.sc || 1), gy = typeof hAt === 'function' && !(e.T.swim) ? clamp((hAt(e.x + sin(e.yaw) * F, e.z + cos(e.yaw) * F) - hAt(e.x, e.z)) / F, -.6, .6) : 0, back = e.state === 'recover' ? 1 : 0, am = ht * (.05 + (back ? .34 * (1 - ht) : .22 * (1 - ht)) + .03 * sin(t * 30)), w0 = back ? t * 9 : ht * 5; r.rot(B.tg0, -(rx + hp) + .045 * ht - (Math.atan(gy) - Math.atan(s.pit)) * ht, 0, 0); let ox = 0, oy = 0;
+    for (let i = 1; i < 6; i++) { const u = i / 5, x = am * .8 * sin(u * 5.2 - w0) * u, y = am * 1.1 * sin(u * PI * .95) + am * .5 * sin(u * 7 - w0) * u; r.mov(B['tg' + i], x - ox, y - oy, D / 5); ox = x; oy = y; const q = 1 - (i < 5 ? .46 : -.9) * ht; r.scl(B['tg' + i], q, i < 5 ? q : 1 + .5 * ht, 1); } r.scl(B.tg0, 1 - .3 * ht, 1 - .4 * ht, 1);
+  } else r.mov(B.tg0, 0, -.006, -.05);
   if (d > 0) { const w = sst(0, .34, d), a = w * w, sg = s.side || 1; r.rot(B.body, .10 * a, .3 * a * sg, sg * 2.98 * a); r.mov(B.body, -sg * .25 * a, .03 * a + .26 * sin(PI * a), 0); for (const g of H) { g.follow = max(g.follow, sst(.02, .3, w)); g.lp *= 1 - w; g.ty -= .10 * a; g.tx += g.side * .05 * a; g.fp = g.front ? .9 * a : -.5 * a; g.tz += (g.front ? -.05 : .10) * a; } r.rot(B.jaw, .16 * a, 0, 0); r.rot(B.head, -.14 * a, 0, 0); }
 }
 const TOAD0 = { mode: 'pebble', noFur: true, furMax: .01, relief: 1.2, aoR: .13, thinR: .03, coat: toadCoat, pose: toadPose, rig(r) { for (const s of ['L', 'R']) { r.addLeg('fem' + s, 'tib' + s, 'mt' + s, 'fot' + s, { front: false }); r.addLeg('arm' + s, 'rad' + s, null, 'han' + s, { front: true }); } }, keep: (x, y, z) => (z > .2 && y > .36 ? 1.6 : 0) };

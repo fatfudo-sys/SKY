@@ -1639,12 +1639,12 @@ function routePos(route, d, out) {
   return out;
 }
 const RP = [0, 0, 0];
-let walkAcc = 0;
+let walkAcc = 0, lastTod = NaN;
 function isNight() { if (XX.day) return XX.day.isNight(); const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
 function folkTick(dt) {
   if (!TN.ready || !fProg || !TN.cfg.enabled || !TN.cfg.folk) return;
   dt = Math.min(dt || 0, .1); CLK += dt;
-  const night = isNight(), P0 = S.player;
+  const night = isNight(), P0 = S.player, jump = !(Math.abs((S.tod || 0) - lastTod) < .1); lastTod = S.tod || 0;
   // moving boat + poler
   for (const MV of MOVERS) {
     MV.d = (MV.d + dt * TN.cfg.boatSpeed) % MV.len;
@@ -1662,7 +1662,10 @@ function folkTick(dt) {
   walkAcc += dt; const step = walkAcc >= 1 / 30 ? walkAcc : 0; if (step) walkAcc = 0;
   for (const r of TN.npcs) {
     const s = NS[r.id]; if (!s) continue;
-    s.vis = !r.hidden && !(r.day && night) && !(r.night && !night);
+    const here = !r.hidden && !(r.day && night) && !(r.night && !night);
+    // day folk and night folk change shifts only where nobody looks: never in front of the camera (a clock jump or a story switch acts at once)
+    if (here !== s.vis && (jump || s.vis === undefined || r.hidden || s.hid || hyp(r.x - S.cam.pos[0], r.z - S.cam.pos[2]) > 60 || !(XX.sphereVisible && XX.sphereVisible(r.x, r.y + .9, r.z, 1.8)))) s.vis = here;
+    s.hid = r.hidden;
     if (s.emote) { s.emoteT += dt; if (s.emoteT > 1.8) s.emote = null; }
     if (step && r.walker && r.route && s.vis && !s.pinned) {
       const talking = s.faceUntil > CLK;

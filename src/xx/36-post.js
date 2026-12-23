@@ -133,7 +133,7 @@ void main(){vec2 uv=vNdc*.5+.5;float d=textureLod(xD,uv,0.).r,z=pZ(d);
  vec3 r=xF.xyz+xR.xyz*vNdc.x*xR.w+xU.xyz*vNdc.y*xU.w;float rl=length(r);vec3 dir=r/rl;
  ivec2 q=ivec2(gl_FragCoord.xy)&3;float j=(float(((q.x*5+q.y*7)&15))+.5)/16.;
  vec3 c=vec3(0.);
- if(xQ.x>.001){
+ if(xQ.x>0.){
   float L=min(z*rl,xQ.z);int n=int(xQ.y);float a=0.,wt=0.,mu=dot(dir,uL);
   for(int i=0;i<24;i++){if(i>=n)break;float t=(float(i)+j)/float(n);float s=L*t*(.45+.55*t);
    vec3 P=uCam+dir*s;float w=(.45+1.1*t)*exp(-s*.012)*exp(-max(P.y-xQ.w,0.)*.035);a+=treeSh1(P,uL)*w;wt+=w;}
@@ -142,7 +142,7 @@ void main(){vec2 uv=vNdc*.5+.5;float d=textureLod(xD,uv,0.).r,z=pZ(d);
   float g=.62,hg=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);
   c+=uSunC*a*(hg*.9+.22)*xQ.x;
  }
- if(xS.w>.001){
+ if(xS.w>0.){
   vec2 dv=xS.xy-uv;float acc=0.,ws=0.;
   for(int i=0;i<16;i++){float f=(float(i)+j)/16.;vec2 k=uv+dv*f*.94;float w=1.-f*.5;
    float inb=step(0.,k.x)*step(k.x,1.)*step(0.,k.y)*step(k.y,1.);
@@ -477,10 +477,11 @@ function passShafts(w, h, q) {
   const n = A.night || 0, sy = L.sunDir[1], clear = 1 - clamp(wx.cover * 1.5 + wx.haze * .32, 0, .88);
   const low = 1 - sst(.12, .62, sy), up = sst(-.03, .10, sy), fo = A.forest || 0;
   // beams belong to low sun and to the gaps of a canopy; a trace remains for the moon
-  const vol = cfg.shafts * clear * (up * (.05 + .95 * Math.max(low, fo * .38)) + (up < .02 ? .14 * n : 0)) * .0080 * (1 + .6 * wx.haze + 1.1 * fo);
-  const s = sunScreen(), rad = s[2] * clear * cfg.shafts * up * (1 - n);
+  let vol = cfg.shafts * clear * (up * (.05 + .95 * Math.max(low, fo * .38)) + .14 * n * (1 - sst(0, .06, up))) * .0080 * (1 + .6 * wx.haze + 1.1 * fo);
+  const s = sunScreen(); let rad = s[2] * clear * cfg.shafts * up * (1 - n);
+  vol *= sst(.00055, .0013, vol); rad *= sst(.005, .04, rad);      // both fade in from nothing: a plain threshold made the haze of the whole valley appear in one frame after sunrise
   let on = false; try { on = !!SM.on; } catch (e) { /* no shadow map */ }
-  if (!(rad > .01) && !(on && vol > 2e-4)) return null;
+  if (!(rad > 0) && !(on && vol > 0)) return null;
   const a = lazy('sh', Math.max(8, w >> 2), Math.max(8, h >> 2), RT.hdr, 1), b = lazy('sh2', a.w, a.h, RT.hdr, 1); if (!a.ok || !b.ok) return null;
   to(a); let p = use(PG.sh); setCommon(p); basis(p); XX.bindTex(SF.dt, U.xD);
   gl.uniform4f(p.u('xS'), s[0], s[1], w / h, rad); gl.uniform4f(p.u('xQ'), on ? vol : 0, AQ.on && AQ.ao ? 10 : q > 2 ? 18 : 14, 85, S.cam.pos[1] + 2);

@@ -80,6 +80,11 @@ Out: `v.base(c) .mix(c, w) .mul(k)`; `v.mark(c2, value)` a second colour with a 
 | `serpent(r, A, e, g)` | a chain laid along a curve, front part raised by `g.th(i, u)`; returns the neck end for `r.place(head…)` |
 | `fall(r, A, bone, h, rr, side)` | collapse on the side |
 
+**Feet and ground.** All sizes inside a pose are in model units; `s.fs` (set by `KIT.add`) is the full scale `e.sc × def.scale × variant scale`: use it, never `e.sc`, to go to metres. The stance of a leg covers exactly `duty × stride`,
+so planted feet do not slide; when the leg is too short for that, `duty` shrinks, not the sweep. `r.floor(x, z)` = ground height under a point of the creature. Models that place their own feet (toad, hare) call
+`AN.slope(r, A, e, span)` and `AN.settle(r, A, e, bone, k)`: feet on the terrain, soles and trunk along the slope. While `AN.fall` runs, `r.lying` keeps lower legs and tails (`r.soft`) on the ground.
+`hunter` bites with the mouth wide open from the end of the wind-up to 60 % of the strike and shut at its end; after a pounce `s.rk` fades the gait out so that it does not run on on the spot.
+
 The dissolve starts after 32 % of the death time, so the fall is seen first.
 
 ## A small complete example
@@ -150,6 +155,7 @@ KIT.register('piglet', {
 - 8 creatures added to a frame: high +5 draws / +199 k triangles (old +1 / +143 k), low +3 / +32 k (old +5 / +143 k).
 - 24 beasts of `73-mob-beasts.js` 6–13 m from the player (27 kit creatures with wildlife): high 22 draws / 264 k triangles, low 14 / 72 k; pose + instance build 0.6–0.8 ms per frame (1.2 ms with the machine under full load; old primitives 0.38 ms).
 - 24 mixed creatures of 74 / 75 in one view (high): 111 k triangles, 15 draws, 0.6 ms median (p90 1.3 ms) for poses and instances; old primitives 0.26 ms in the same view. From the 11th creature on, LOD distances shrink by 4 % each.
+- LOD, shell count and pattern detail have hysteresis (`band()`, state on the creature): a level is left only 8 % beyond its border.
 - Building a body of 74 / 75: 0.03–0.6 s of JS in node, 3.5 ms per frame in the background and 6 ms per frame while a spawned creature waits for it.
 - Building one body: 180–270 ms of JS, sliced at 3.5 ms per frame; the target was < 150 ms and is **not** reached on this machine. Until it is done the old model is shown.
 - "No errors" from the tool does not prove a good mesh: look at the picture from the side and from behind after every change to a body.
@@ -203,7 +209,7 @@ Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valle
 | `boar` / `ironboar` | yezhu / qz_iron_boar | own `boarPose` (paws the ground, runs through the dash, tusk hook); plates are `b.sdf` shells round the trunk |
 | `hare` | yetu | bounding gait `bound(r, c, a, hop, L)`: c = place in the cycle, driven by distance; `sitUp()` |
 | `rabbit` | engine `RB.list` | behaviour stays in `engine.html`; `rabbits()` (hooked before `KIT.end`) adds the nearest 16 (8 on low) with `e.rb` = the rabbit; `window.drawRabbits` is silent while the kit works (`#dev` still draws the old ones); white, fawn and grey patches by seed |
-| `toad` / `lavatoad` | shichan / qz_lava_toad | hop below, walk under .9 m/s; `e.air` stretches the hind legs; tongue = bone `tg1` pushed 4.7 m forward by `hit`; throat sac fills with `pull` of `cast` |
+| `toad` / `lavatoad` | shichan / qz_lava_toad | hop below, walk under .9 m/s; `e.air` stretches the hind legs; tongue = six bones `tg0…tg5` thrown 4.7 m by `hit` in a shallow arc that follows the slope, slack on the way back; throat sac fills with `pull` of `cast` |
 | `bird` | wildlife figures | y = 0 is its middle; single flight feathers, flap / glide bursts, banks with the turn rate; `''` teal, `blue` by `cmf.vfxCol` |
 | `deer` | wildlife figures | sika stag; grazes when standing |
 

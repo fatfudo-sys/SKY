@@ -149,7 +149,7 @@ function treantPose(r, A, e) {
   strike(r, A, TREANT_ATK); const sw = r.spring(clamp(-s.vz * .05 + A.pull * .08 - A.hit * .14 - fl * .1, -.25, .25), .9, .22), sx = r.spring(clamp(s.turn * .03 + w * .02, -.2, .2), .9, .25);
   for (let i = 0; i < 5; i++) { r.rot(B['br' + i], sw * .6 + sin(t * .9 + i * 2) * .014, 0, sx + sin(t * .75 + i) * .014); r.rot(B['bq' + i], sw * 1.2 + sin(t * 1.4 + i * 1.7) * .03, 0, sx * 1.5 + sin(t * 1.2 + i * 2.3) * .03); }
   r.st.gk = max(A.pull, A.hit) * 1.6 + (e.aggro ? .4 : 0);
-  if (d > 0) { const q = AN.fall(r, A, B.hips, .86, .30, s.side || 1); r.rot(B.armL, -.5 * q, 0, .5 * q); r.rot(B.armR, -.4 * q, 0, -.5 * q); r.rot(B.head, .1 * q, 0, 0); r.st.gk = 0; }
+  if (d > 0) { const q = AN.fall(r, A, B.hips, .86, .30, s.side || 1); const lo = s.side > 0; r.rot(B.armL, (lo ? -.5 : -1.1) * q, 0, (lo ? .5 : -.1) * q); r.rot(B.armR, (lo ? -1.1 : -.4) * q, 0, (lo ? .1 : -.5) * q); r.rot(B.head, .1 * q, 0, 0); r.st.gk = 0; }
 }
 const biRig = r => { for (const s of ['L', 'R']) r.addLeg('thigh' + s, 'shin' + s, null, 'foot' + s, {}); };
 reg('treant', {
@@ -210,7 +210,7 @@ function golemPose(r, A, e) {
   r.rot(B.armL, w * .34 + .04, 0, .05 + sin(t * .9) * .012); r.rot(B.armR, -w * .34 + .04, 0, -.05 - sin(t * .9) * .012); r.rot(B.foreL, -.18 - max(0, w) * .3, 0, 0); r.rot(B.foreR, -.18 - max(0, -w) * .3, 0, 0); strike(r, A, GOLEM_ATK);
   s.gk = act * 2.2 + (e.aggro ? .35 : 0);
   // the thrown boulder: torn out of the ground during the wind-up, then a lob to the aimed point (same path as the telegraph)
-  let k = .0001, X = 0, Y = -3, Z = 0; const sc = e.sc || 1; if (A.ak === 'cast' && e.state === 'windup' && !(d > 0)) { const q = A.wp; if (q < .45) { k = sst(.10, .35, q); X = -1.0; Y = lerp(-.3, 3.55, sst(.12, .42, q)); Z = .55; } else { const u = (q - .45) / .55, wx = lerp(0, (e.ax == null ? e.x : e.ax) - e.x, u) / sc, wz = lerp(0, (e.az == null ? e.z : e.az) - e.z, u) / sc, c = cos(e.yaw), n = sin(e.yaw); k = 1; X = wx * c - wz * n - 1.0 * (1 - u); Z = wx * n + wz * c + .55 * (1 - u); Y = 3.55 + (sin(u * PI) * 5 - u * 3.3) / Math.max(.7, sc); } } r.place(B.stone, X, Y, Z, A.wp * 5, A.wp * 3, 0); r.scl(B.stone, k);
+  let k = .0001, X = 0, Y = -3, Z = 0; const sc = s.fs || e.sc || 1; if (A.ak === 'cast' && e.state === 'windup' && !(d > 0)) { const q = A.wp; if (q < .45) { k = sst(.10, .35, q); X = -1.0; Y = lerp(-.3, 3.55, sst(.12, .42, q)); Z = .55; } else { const u = (q - .45) / .55, wx = lerp(0, (e.ax == null ? e.x : e.ax) - e.x, u) / sc, wz = lerp(0, (e.az == null ? e.z : e.az) - e.z, u) / sc, c = cos(e.yaw), n = sin(e.yaw); k = 1; X = wx * c - wz * n - 1.0 * (1 - u); Z = wx * n + wz * c + .55 * (1 - u); Y = 3.55 + (sin(u * PI) * 5 - u * 3.3) / Math.max(.7, sc); } } r.place(B.stone, X, Y, Z, A.wp * 5, A.wp * 3, 0); r.scl(B.stone, k);
   if (d > 0) { // the light goes out and the rocks fall apart
     const q = sst(0, .34, d), g = q * q; s.gk = 0; for (const L of r.legs) { L.follow = 0; } r.mov(B.hips, 0, -.78 * g, -.10 * g); r.rot(B.hips, .30 * g, .2 * g, .10 * g); r.mov(B.chest, .05 * g, -.22 * g, .06 * g); r.rot(B.chest, .75 * g, .25 * g, .22 * g); r.mov(B.head, .06 * g, -.22 * g, .16 * g); r.rot(B.head, .7 * g, .4 * g, .5 * g); r.mov(B.armL, .06 * g, -.18 * g, .05 * g); r.rot(B.armL, -.9 * g, 0, .55 * g); r.mov(B.armR, -.06 * g, -.20 * g, .05 * g); r.rot(B.armR, -.5 * g, 0, -.65 * g); r.rot(B.foreL, -.5 * g, 0, .3 * g); r.rot(B.foreR, -.6 * g, 0, -.3 * g); }
 }
@@ -263,7 +263,7 @@ function bambooPose(r, A, e) {
   const B = r.B, s = AN.biped(r, A, e, { stride: .62, lift: .09 }), t = A.t, d = A.die, fl = A.fl || 0, w = s.arm, p = s.ph * TAU, bend = r.spring(-A.pull * .16 + A.hit * .22 - fl * .25 + s.vz * .03, 2.0, .22), sd = r.spring(sin(t * .8) * .03 + s.turn * .04, 1.4, .25);
   r.mov(B.hips, 0, s.bob * .8 + abs(sin(p)) * .02 * s.run, 0); r.rot(B.hips, 0, sin(p) * .18 * s.run, sin(p) * .09 * s.run); for (const q of [B.waist, B.chest]) r.rot(q, bend * .8, -w * .1, -sd - sin(p) * .05 * s.run); r.rot(B.head, bend * .6 + sin(t * 1.1) * .03, 0, -sd * 1.2); look(r, A, B.head, .7);
   r.rot(B.crown, -bend * 1.4 + sin(t * 1.7) * .05, 0, sd * 1.6 + sin(t * 1.3) * .05); for (const [q, m] of [['L', 1], ['R', -1]]) { r.rot(B['arm' + q], m * w * .55 + sin(t * 1.2 + m) * .05, 0, m * (.05 + .05 * sin(t * 1.4))); r.rot(B['fore' + q], -.15 - max(0, m * w) * .4, 0, 0); r.rot(B['hand' + q], sin(t * 1.9 + m) * .12, 0, 0); r.rot(B['lf' + q], bend * -1.5 + sin(t * 1.6 + m) * .06, 0, m * .06 * sin(t * 2.1)); }
-  strike(r, A, BAM_ATK); s.gk = max(A.pull, A.hit) * 2; if (d > 0) { const q = AN.fall(r, A, B.hips, .42, .10, s.side || 1); r.rot(B.waist, 0, 0, -.12 * q); r.rot(B.armL, -.6 * q, 0, .5 * q); r.rot(B.armR, -.4 * q, 0, -.5 * q); s.gk = 0; }
+  strike(r, A, BAM_ATK); s.gk = max(A.pull, A.hit) * 2; if (d > 0) { const q = AN.fall(r, A, B.hips, .42, .10, s.side || 1); const lo = s.side > 0; r.rot(B.waist, 0, 0, -.12 * q); r.rot(B.armL, (lo ? -.6 : -1.1) * q, 0, (lo ? .5 : -.1) * q); r.rot(B.armR, (lo ? -1.1 : -.4) * q, 0, (lo ? .1 : -.5) * q); s.gk = 0; }
 }
 reg('bamboo', { resK: 1.7, tris: [18000, 2800, 750], lodK: 1.6, mode: 'cane', aoR: .07, thinR: .015, glow: [.62, 1, .32, .9], body: bambooBody, coat: bambooCoat, pose: bambooPose, rig: biRig });
 

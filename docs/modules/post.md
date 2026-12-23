@@ -15,6 +15,7 @@ File: `src/xx/36-post.js` (split out of `35-atmo.js`; registers the `XX.post` ca
 3. **Shafts** (¼ res, HDR only): 14 / 22 steps through the shadow map with `treeSh1` (any shadow implementation behind that function works) + radial
    sky visibility toward the sun; HG phase; depth-aware blur. Strong at low sun, a trace at noon and under the moon. Fully lit air is damped, so
    the result reads as beams, not as a veil.
+   Both shaft strengths start from nothing (`sst` on `vol`, `rad`), never at a threshold: haze must not switch on in one frame after sunrise.
 4. **DoF** (½ res gather) only while a lens is wanted: `dof:1` = camera closer than ≈ 4 m, or a dialog is open (`XX.ui.talkOpen()`), or `XX.atmo.portrait`; `dof:2` = always.
 5. **Bloom pyramid** (¼ → 1/64…1/256): soft-knee threshold on the exposed linear value, Karis-weighted 13-tap down, tent up with normalised blends.
    Alpha carries log luminance → **eye adaptation** into a 1×1 texture (EV in 16 bit, −.40…+.70 stops, .38 at night, faster to dark than to bright scenes, no

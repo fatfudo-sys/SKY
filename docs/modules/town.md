@@ -1040,7 +1040,7 @@ Files: `src/xx/45-town.js` (new, about 1650 lines), `src/xx/40-arch.js` (additiv
   - The union mesh is 1492 tris. A figure rasterises about 500–750 of them; the parts it does not have are collapsed
     in the VS.
   - All 18 procedural animations, plus `nod` / `cheer` emotes.
-  - Behaviour: walkers follow their route at 30 Hz; day/night rosters follow `S.tod`; standing NPCs turn their head
+  - Behaviour: walkers follow their route at 30 Hz; day/night rosters follow `S.tod` (a figure changes shift only outside the camera view or beyond 60 m, at once after a clock jump); standing NPCs turn their head
     towards a player within 5 m.
   - Placement: the washer sits on the nearest 河埠頭 tread, the fisher in his boat and the poler on the moving boat.
 - **FX.** Program `xtFx`, one instanced draw in `drawFxLate` with a manual soft depth test.
