@@ -426,7 +426,7 @@ body.xx-game #toast{font-family:inherit}
 'use strict';
 const $=id=>document.getElementById(id);
 const errBox=$('err');const errs=[];
-function reportError(m){if(window.XX_quietErr){console.warn(...arguments);return}errs.push(m);errBox.textContent=errs.slice(-6).join('\n\n');errBox.style.display='block';console.error(m)}
+function reportError(m){if(window.XX_quietErr||(typeof gl!=='undefined'&&gl.isContextLost())){console.warn(...arguments);return}errs.push(m);errBox.textContent=errs.slice(-6).join('\n\n');errBox.style.display='block';console.error(m)}
 addEventListener('error',e=>reportError('[error] '+e.message));
 addEventListener('unhandledrejection',e=>reportError('[promise] '+(e.reason&&e.reason.stack||e.reason)));
 
@@ -2626,7 +2626,14 @@ function compile(type,src,name){const s=gl.createShader(type);gl.shaderSource(s,
 // already on its way (same source → same program object) and checks it exactly as before. XX.warm: functions (low: the player chose 低) → [[vs,fs],…]. #dev: unused.
 const PWARM=new Map();let warmed=false,warmProgs=null;
 function programWarm(vs,fs){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh})}
-function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);for(const f of XX.warm||[])for(const[v,s]of f(low))programWarm(v,s);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
+const terrainMainFS=()=>SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)discard;','void main(){');
+function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s]of f(low))programWarm(v,s);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
+/*[boot] wait for the prepared programs without blocking: asking for LINK_STATUS too early makes the browser's GPU thread stand still until the driver is done; with a cold
+  shader cache that can last long enough for the browser to restart the GPU process (lost context). COMPLETION_STATUS never blocks.*/
+async function warmWait(p,m){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;if(!par||!all)return;
+  for(;;){let n=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false)n++;
+    if(!n||gl.isContextLost()||performance.now()-t0>12e4)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all);await new Promise(r=>setTimeout(r,30))}
+  window.XX_warmMs=Math.round(performance.now()-t0)}
 function warmEnd(){for(const o of PWARM.values()){gl.deleteProgram(o.p);for(const s of o.sh)gl.deleteShader(s)}window.XX_warmLeft=[...PWARM.keys()].map(k=>k.length+':'+k.slice(0,60));PWARM.clear()}   /*nothing should be left: a rest means a source changed after it was handed over*/
 function program(vs,fs,name){const k=vs+'\u0001'+fs,W=PWARM.size?PWARM.get(k):null,p=W?W.p:gl.createProgram();
   if(W){PWARM.delete(k);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){gl.deleteProgram(p);return program(vs,fs,name)}}   /*the plain way reports what is wrong*/
@@ -6256,7 +6263,7 @@ function initGL(){
   gl.bindVertexArray(null);
   /*[perf] main-pass terrain variant without the reflection clip discard: a shader that can discard loses early depth test/write on many GPUs
     (Intel, mobile); only the reflection pass (CLIPY=0) needs it. Same code otherwise.*/
-  {const fs=SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)discard;','void main(){');progs.terrainM=fs!==SRC.terrainFS?program(SRC.terrainVS,fs,'terrainMain'):progs.terrain}
+  {const fs=terrainMainFS();progs.terrainM=fs!==SRC.terrainFS?program(SRC.terrainVS,fs,'terrainMain'):progs.terrain}
   treeMeshes=[0,1,2].map(buildTreeMesh);
   initTreeSM();bakeLeafAtlas();
   initM2GL();initAquaticGL();initRippleGL();initRocks();
@@ -7460,7 +7467,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='r
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!ED.on&&!XXG()&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))chgStart()});addEventListener('keyup',e=>{S.keys.delete(e.code);if(XXG()){xxKeyUp(e);return}if(e.code==='KeyG')chgRelease()});addEventListener('blur',()=>{S.keys.clear();xxBlur()});
 
 window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dropBodies,toggleRaft,addCrate,SF,SM,trees,treeStats,goTree,S,stats,setQuality,hAt,roadSD,findPath,goPath,place,shoreLab,CH,parsePMX,chLoadFiles,HIT,attack,rockCollide,rockGeom,AQ,aqApply,SITES,aquaZone,AQP,PM,DW,RW,RQ,rqCur,ROCK,rebuildRocks,buildRockVariant};
-(async()=>{try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();initGL();setLoad(1,'道成');setQuality(qName);resetRaft(55);
+(async()=>{try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();if(!warmed)bootWarm();await warmWait(.75);initGL();setLoad(1,'道成');setQuality(qName);resetRaft(55);
   /*[XX] hook 3: spawn*/if(XXG()&&typeof window.XX_spawn==='function')xxCall('XX_spawn');else scene(9);chInitUI();chRestore().then(gcAutoClaris);edInitUI();mdInitUI();bInitUI();uiInit();lbInit();$('bMd').addEventListener('click',()=>$('mdPanel').classList.toggle('show'));
   /*[XX] hook 3: ready (GL, progs, world and spawn exist; the character model is still loading asynchronously)*/xxCall('XX_ready');
   /*[XX matlib] bake the material arrays behind the loading screen (only when a program uses them)*/if(window.XM_boot)await XM_boot(setLoad);setTimeout(warmEnd,6e4);   /*some are first drawn a little later*/
