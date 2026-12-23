@@ -85,7 +85,7 @@ so planted feet do not slide; when the leg is too short for that, `duty` shrinks
 `AN.slope(r, A, e, span)` and `AN.settle(r, A, e, bone, k)`: feet on the terrain, soles and trunk along the slope. While `AN.fall` runs, `r.lying` keeps lower legs and tails (`r.soft`) on the ground.
 `hunter` bites with the mouth wide open from the end of the wind-up to 60 % of the strike and shut at its end; after a pounce `s.rk` fades the gait out so that it does not run on on the spot.
 
-The dissolve starts after 32 % of the death time, so the fall is seen first.
+The dissolve starts after 32 % of the death time, so the fall is seen first. A type can change both: `T.dieT`, `T.dieDis` (enemies.md).
 
 ## A small complete example
 ```js
@@ -307,7 +307,7 @@ a hard part may carry its own paint per vertex in `h.K` (8 floats: colour, secon
 ### 紫霄雷麟 qilin (`75-j-mob-qilin.js`)
 2.6 m at the withers, 4.7 m to the antler tips, 4.8 m long. Suggested `T.h` 3.0, `T.r` 1.6. Variant key `qz_thunder_cub` 紫霄幼麟 (`scale` .36, larger head, small knobs of antler; about .95 m at the withers, `T.h` 1.0).
 - **`e.phase`**: 2 lights the seams between the scales, 3 also the mane, the beard and the tail from inside, with a flicker; both fade in over about a second. **`e.charge`**: antler veins as on the stag, and the seams a little.
-- Attacks: `dash`, `slam` (rears, stamps), `sweep` (antlers from side to side), `bite`, `cast`, `rain`, `roar`. Slow walk and canter; death: kneels, sinks, lowers the head and stays lying. It lies by 45 % of the shared `tune.dieT` (1.35 s), because the dissolve starts at 32 %; a longer death for the boss would need its own time there.
+- Attacks: `dash`, `slam` (rears, stamps), `sweep` (antlers from side to side), `bite`, `cast`, `rain`, `roar`. Slow walk and canter; death: kneels, sinks, lowers the head and stays lying. The lying down ends at `A.die` .6; `qz_thunder_qilin` has its own `dieT` 8 s and `dieDis` .78, so it is seen in full before the dissolve.
 - Scale rows follow one axis from the tail over the back to the head (`uvOf`); fur takes over at chest, throat, elbows, hocks and lower legs in the coat.
 
 Build in node on the shared machine, JS only: thunderstag 1.0 s, moth 0.6 s, qilin 1.2 s, against 0.9 s for the tiger. Longest slice 31 / 45 / 50 ms on a cold start (tiger 35 to 56).

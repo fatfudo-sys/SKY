@@ -122,7 +122,7 @@
     qz_bone_cave:    [['bone_puppet', 3], ['corpse_spider', 3]],
     qz_east_sea:     [['sea_pirate', 3], ['lake_serpent', 2], ['reef_jiao', .7]],
     qz_grotto_sword: [['ancient_sword', 3], ['bixia_guard', 1]],
-    qz_ziyun_foot:   [['ancient_sword', 2], ['valley_tiger', 2], ['frost_spirit', 1.5], ['bixia_guard', 1]],
+    qz_ziyun_foot:   [['valley_tiger', 1], ['frost_spirit', .7], ['ancient_sword', .4]],       // 少數過客；主角是 99-qz-remnant 補進來的雷角鹿、山魈、夜裡的噬靈蛾
     qz_blood_altar:  [['blood_cultist', 3], ['corpse_spider', 2], ['blood_golem', 1]]
   };
   const ZW = (XX.world && XX.world.zones) || null;

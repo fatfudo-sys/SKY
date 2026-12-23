@@ -76,7 +76,7 @@ Boss: waits in front of the altar on the approach-road side, engages inside the 
 | `leash`, `giveUp`, `resetHeal` | 30 m, 34 m, 0.35/s | reset behaviour |
 | `assistR` | 11 m | pack assist radius |
 | `lodMid`, `lodFar`, `drawDist` | 32, 64, 120 m | AI / draw LOD |
-| `dieT`, `spawnT` | 1.35 s, 0.7 s | dissolve durations |
+| `dieT`, `spawnT` | 1.35 s, 0.7 s | dissolve durations. A type may set its own `dieT` (length of its death, 0..1 of it is `A.die`) and `dieDis` (share after which it dissolves, default .32) |
 | `staggerPct` | 0.10 | interrupt threshold |
 | `spawner` | true | ambient spawner switch |
 
@@ -196,17 +196,18 @@ API: `XX.qzBeasts { tune, types, drops, behind(e, x, z), breakGuard(e), under(e)
 | `qz_thunder_stag` | 雷角鹿 | qz_ziyun_foot (5) | `thunderstag` (deer) | gore, charge (+ discharge circle where it stops), antlerRing |
 | `qz_silver_ape` | 銀背山魈 | qz_ziyun_foot (1), elite | `ape`, variant `qz_silver_ape` (tiger) | backhand, leap, rockThrow, ringSlam (two rings of six circles, one can stand between them) |
 | `qz_thunder_qilin` | 紫霄雷麟 | boss of qz_ziyun_foot, P 33 | `qilin` (tiger) | gore, stomp, charge; phase 2 marks, skyBolt; phase 3 storm; *grounded* |
+| `qz_thunder_cub` | 紫霄幼麟 | none: story fight of 〈開飯〉 at qz_blood_altar (scale 1, times about 1.5 from its rank) | `qilin`, variant `qz_thunder_cub` (tiger) | gore, stomp, charge, spark |
 
 *Italic* attacks have `w8 0` and `max -9`: `pickAttack` never takes them, the owner starts them (`N.attack`) when their moment comes. So they reach the other computers like any attack, and mirrors derive every body number from attack progress.
 
 - Body numbers: `e.guard`, `e.lift` (moth 1.2-2 m; `e.airUp` for the plate), `e.revive` (0 heap, 1 standing, `undefined` normal), `e.charge`, `e.phase`, `e.daze` (true while stunned by its own charge or drained of thunder).
 - **Guard** 3.2 s: front x.25, poison and burns x.6, from behind (`qzBeasts.behind`) x1.35 and broken; also broken by a heavy hit, one blow of 14 % hpMax or more, or a stun. Three blocked blows call `counter`.
 - **Drain**: 4.5 % of the player's 內力 every .5 s for 3 s, one thread per target at a time. Snaps beyond 7 m, on any direct hit, or when the target falls.
-- **Night**: mix entries carry `{night:true}`. By day idle moths fly off (`flit`: rise, fade, `ES.remove`, no kill); one that is fighting finishes the fight. At nightfall a full zone retires up to 3 idle far-off common monsters so that moths can come (caps unchanged).
+- **Night**: mix entries carry `{night:true}`. By day idle moths fly off (`flit`: rise, fade, `ES.remove`, no kill); one that is fighting finishes the fight. At nightfall a full zone retires up to 3 idle far-off common monsters until three moths are there (caps unchanged; `ZST[zone].next` names the kind that takes the freed place). The place's own mix in 99-qingzhou (tiger 1, frost spirit .7, ancient sword .4) is kept low against stag 6, ape 1.2, moth 5.
 - **Heap**: `e.beforeDeath` (called by `killEnemy` on the owner) turns the first death into `rise`: 3 s as a heap with 10 % hp, status-immune, then up again with 45 %. Not when the last blow was fire, lightning or 佛光, when the kill did not come from a blow (scripts), or for summons. In the heap those three elements do x3. `enemyKilled` fires once, on the true death.
 - **Stag**: neutral. Within 9.5 m it faces the player and charges up as a warning; `aggro` is 4.6 m. Missing, or running into a wall or tree (`openWay` probes the way and shortens the telegraph), stuns it 2.2 s.
 - **Boss**: `phases: [.7, .35]`. Marks: ring, cross or marching line, chosen from the aimed point, so every computer draws the same figure. `skyBolt` follows its victim, locks, and falls 1.1 s later; with a copper pillar within 5 m of the victim it goes there instead, harms nobody and grounds the boss (3.2 s, damage taken x1.3; that pillar rests 16 s). `storm`: four waves of three 60 degree sectors, the wheel turns 30 degrees each time, warning 1.25 s; then a long recovery with x1.3 damage. Damage from more than 3 m outside the arena is x.25. Pillars come from `zone.arena.pillars` or `zone.pillars` (`{x,z}` or `[x,z]`), else four are placed 3 m inside the rim and drawn here.
-- Defeat is a yield: `bannerEnd`, a toast, and it lies there about 5 s (`tune.lieT`) before it fades. For the game it is an ordinary boss kill. Respawn `ES.tune.respawnQilin` 420 s.
+- Defeat is a yield: `bannerEnd`, a toast, and it lies down slowly (about 5 s) and fades after 6 (`dieT` 8, `dieDis` .78). For the game it is an ordinary boss kill. Respawn `ES.tune.respawnQilin` 420 s.
 - `settleZones()` runs at load and again when the world is ready; it creates `zonePop.qz_ziyun_foot` only when that zone exists.
 
 Hooks marked `[remnant]`: 70 `attack.lay(e, base, foe, strikes)` (push extra strikes; they are cancelled with the attack), `T.phases` with two thresholds, `T.phaseEl`, one `phaseBanner` pair per phase, `zonePop.bossP`; 60 `e.beforeDeath(o)` (and `tickStatusList` stops when a tick wiped the list). 99-qz-beasts exports `rock` (the ape's boulder).

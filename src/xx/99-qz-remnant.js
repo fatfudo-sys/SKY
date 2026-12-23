@@ -21,7 +21,7 @@
     fallT: .4, heapHp: .1, heapMul: 3, reviveHp: .45,                                             // blood soldier: hp of the heap; × damage of fire, thunder and 佛光 against it; hp it rises with
     daze: 2.2,                                                                         // s a stag that ran into something, or past everybody, stands stunned
     pillarR: 5, pillarRest: 16, grounded: 1.3, outMul: .25, outR: 3,                   // qilin: m within which a pillar draws the bolt; s it needs afterwards; × damage while the thunder has left it; damage from outside the arena (m past the rim)
-    sectorT: 1.3, sectorWarn: 1.25, sectorTurn: 30, lieT: 5,
+    sectorT: 1.3, sectorWarn: 1.25, sectorTurn: 30,
     retire: 3
   };
   const st = (id, chance, stacks, dur) => ({ id, chance, stacks: stacks || 1, dur });
@@ -136,7 +136,7 @@
   const DEFS = (XX.mobKit && XX.mobKit.defs) || {}, body = (m, alt) => (DEFS[m] ? m : alt);
   const TYPES = {
     qz_sword_guard: {
-      name: '古劍侍', element: 'metal', hp: 1.2, atk: 1.7, def: 1.35, mdef: 1.05, speed: 4.5, r: .55, h: 2.05, aggro: 13, reach: 2.3, stride: 2.2, model: body('swordguard', 'puppet'),
+      name: '古劍侍', element: 'metal', hp: 1.2, atk: 1.7, def: 1.35, mdef: 1.05, speed: 4.5, r: .55, h: 2.05, dieT: 2.4, dieDis: .5, aggro: 13, reach: 2.3, stride: 2.2, model: body('swordguard', 'puppet'),
       attacks: [
         { id: 'thrust', anim: 'bite', shape: 'line', min: 0, max: 4, cd: 2.5, wind: .6, act: .18, rec: .55, mult: .95, len: 4.8, w: 1.2, lunge: 1, status: st('sword_wound', .35) },
         { id: 'wideCut', anim: 'sweep', shape: 'cone', min: 0, max: 3, cd: 4.5, wind: .8, rec: .6, mult: 1.1, r: 3.7, angle: 165, kb: 3 },
@@ -146,7 +146,7 @@
       ]
     },
     qz_spirit_moth: {
-      name: '噬靈蛾', element: 'poison_yin', hp: .5, atk: 1.3, def: .8, speed: 4.4, r: .5, h: .9, aggro: 13, keep: [2.6, 4.6], stride: 2, model: body('moth', 'leafwisp'), pack: 3, assist: true, expMul: .7, night: true,
+      name: '噬靈蛾', element: 'poison_yin', hp: .5, atk: 1.3, def: .8, speed: 4.4, r: .5, h: .9, dieT: 1.9, dieDis: .45, aggro: 13, keep: [2.6, 4.6], stride: 2, model: body('moth', 'leafwisp'), pack: 3, assist: true, expMul: .7, night: true,
       attacks: [
         { id: 'wingcut', anim: 'bite', shape: 'cone', min: 0, max: 2.8, cd: 3, wind: .6, act: .16, rec: .5, mult: .7, r: 3, angle: 100, lunge: .8 },
         { id: 'drain', anim: 'breath', shape: SELF, min: 0, max: 5.6, cd: 9, wind: .9, act: 3, rec: .5, mult: 0, cast: true, w8: 1.6, when: e => !drained(e) },
@@ -164,7 +164,7 @@
       ]
     },
     qz_thunder_stag: {
-      name: '雷角鹿', element: 'lightning', hp: 1.1, atk: 1.75, def: 1, mdef: 1.3, speed: 7, r: .65, h: 1.75, aggro: 4.6, reach: 2.2, stride: 2.2, model: body('thunderstag', 'deer'),
+      name: '雷角鹿', element: 'lightning', hp: 1.1, atk: 1.75, def: 1, mdef: 1.3, speed: 7, r: .75, h: 2, aggro: 4.6, reach: 2.2, stride: 2.2, model: body('thunderstag', 'deer'),
       attacks: [
         { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 2.8, cd: 2.3, wind: .55, act: .16, rec: .5, mult: .9, r: 3.1, angle: 90, kb: 3, lunge: 1 },
         { id: 'charge', anim: 'dash', shape: 'dash', min: 4.5, max: 14, cd: 7, wind: 1.25, act: .45, rec: .8, mult: 1.3, len: 14, w: 2, kb: 5, w8: 1.8, lay: layCharge },
@@ -181,7 +181,7 @@
       ]
     },
     qz_thunder_qilin: {
-      name: '紫霄雷麟', title: '紫雲外麓之主', element: 'lightning', hp: 18, atk: 3.2, def: 1.2, mdef: 1.2, speed: 6.4, r: 1.35, h: 2.6, aggro: 24, reach: 3.2, stride: 1.7, model: body('qilin', 'tiger'),
+      name: '紫霄雷麟', title: '紫雲外麓之主', element: 'lightning', hp: 18, atk: 3.2, def: 1.2, mdef: 1.2, speed: 6.4, r: 1.5, h: 3, dieT: 8, dieDis: .78, aggro: 24, reach: 3.2, stride: 1.7, model: body('qilin', 'tiger'),
       boss: true, inArena: true, sa: 3, phases: [.7, .35], phaseEl: 'lightning', banner: ['紫霄雷麟', '紫雲外麓之主'], bannerEnd: ['雷息收鳴', '紫霄雷麟伏地稱服'], phaseBanner: [['引雷入地', '紫霄雷麟'], ['紫霄雷暴', '紫霄雷麟']],
       attacks: [
         { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 3.8, cd: 2.2, wind: .7, act: .2, rec: .55, mult: .95, r: 4.4, angle: 110, lunge: 1.2, kb: 2, w8: 2 },
@@ -191,6 +191,15 @@
         { id: 'skyBolt', anim: 'cast', shape: SELF, min: 0, max: 30, cd: 15, wind: 1.6, act: 1.3, rec: .5, mult: 1.6, ph: 2, w8: 2.6, lay: layFollow },
         { id: 'storm', anim: 'rain', shape: SELF, min: 0, max: 30, cd: 28, wind: 2.4, act: 4.1, rec: 4.6, mult: 1.2, ph: 3, w8: 5, lay: layStorm },
         { id: 'grounded', anim: 'daze', shape: SELF, min: 0, max: -9, cd: 0, wind: .2, act: .1, rec: 3.2, mult: 0, w8: 0 }                                   // never picked: a pillar has taken its thunder
+      ]
+    },
+    qz_thunder_cub: {                                      // only in the story 〈開飯〉: no arena, no phases, no storm. The body is .36 of the grown one; the quest enlarges it
+      name: '紫霄幼麟', element: 'lightning', hp: 1.4, atk: 1.7, def: 1, mdef: 1.2, speed: 5.6, r: .55, h: 1.1, aggro: 14, reach: 1.9, stride: 1.7, model: body('qilin', 'tiger'), dieT: 6, dieDis: .78,
+      attacks: [
+        { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 2.6, cd: 2.4, wind: .6, act: .18, rec: .55, mult: .9, r: 2.8, angle: 100, lunge: .9, kb: 2 },
+        { id: 'stomp', anim: 'slam', shape: 'circle', at: SELF, min: 0, max: 3.2, cd: 7, wind: .95, rec: .7, mult: 1, r: 3.2, kb: 3, status: st('shock', .3) },
+        { id: 'charge', anim: 'dash', shape: 'dash', min: 4, max: 11, cd: 7, wind: 1, act: .36, rec: .8, mult: 1.15, len: 10, w: 1.7, kb: 3, w8: 1.3 },
+        { id: 'spark', anim: 'cast', shape: 'circle', at: 'player', min: 2, max: 12, cd: 8, wind: 1.1, rec: .6, mult: 1, r: 2.4, cast: true, status: st('shock', .5) }
       ]
     }
   };
@@ -210,7 +219,7 @@
     const mix = (z, type, w, cap, o) => { const p = ZP[z]; if (!p || p.mix.some(m => m[0] === type)) return; p.mix.push(o ? [type, w, o] : [type, w]); if (cap) (p.maxOf || (p.maxOf = {}))[type] = cap; };
     mix('qz_grotto_sword', 'qz_sword_guard', 2.5, 4); mix('qz_grotto_sword', 'qz_spirit_moth', 2, 3, { night: true });
     mix('qz_blood_altar', 'qz_blood_soldier', 3, 4);
-    mix(FOOT, 'qz_thunder_stag', 6, 5); mix(FOOT, 'qz_silver_ape', 1.2, 1); mix(FOOT, 'qz_spirit_moth', 5, 4, { night: true });
+    mix(FOOT, 'qz_thunder_stag', 6, 5); if (ZP[FOOT]) ZP[FOOT].maxOf = Object.assign({ qz_frost_spirit: 1, qz_valley_tiger: 2, qz_ancient_sword: 1 }, ZP[FOOT].maxOf); mix(FOOT, 'qz_silver_ape', 1.2, 1); mix(FOOT, 'qz_spirit_moth', 5, 4, { night: true });
     const f = ZP[FOOT]; if (f && !f.boss) { f.boss = BOSS; f.bossAt = 'centre'; f.bossRespawn = 'respawnQilin'; f.bossP = 33; }
   }
   settleZones(); if (XX.onReady) XX.onReady(settleZones, 'qzRemnantZones');
@@ -381,18 +390,14 @@
     }
   }
   // it is beaten, not killed: it lies down, stays a while with its head on the ground, then fades into the mist of the mountain
-  let LYING = null, lieT = 0;
+  // (T.dieT / T.dieDis: down by about 5 s, dissolving after 6)
   XX.on('bossEnd', (e, won) => {
-    if (!won || !e || e.type !== BOSS) return; LYING = e; lieT = 0;
+    if (!won || !e || e.type !== BOSS) return;
     if (near(e, 60)) toast(e.credit === false ? '雷麟收起角上的雷，伏地低首，認了輸。' : '雷麟收起角上的雷，伏地低首，把一片舊鱗推到你腳邊。它認了輸，你也沒有再出手。');
   });
-  function lying(dt) {
-    const e = LYING; if (!e || !(e.dieT >= 0) || ES.list.indexOf(e) >= 0) { LYING = null; return; }
-    e.charge = max(0, (e.charge || 0) - dt); lieT += dt;
-    if (e.dieT < .45) e.dieT -= dt * .6; else if (lieT < TU.lieT) e.dieT = .451; else LYING = null;
-  }
+  function cubTick(e, dt) { const w = e.state === 'windup', to = e.cur && (w || e.state === 'strike') ? (e.cur.id === 'spark' ? 1 : .55) : e.aggro ? .25 : .1; e.charge += clamp(to - e.charge, -1.8 * dt, 1.8 * dt); if (e.charge > .3 && near(e, 45) && (e.puffT -= dt) <= 0) { e.puffT = .3 - .2 * e.charge; volt(e, e.h * .9, 1, .4); } }
 
-  const TICK = { qz_sword_guard: guardTick, qz_spirit_moth: mothTick, qz_blood_soldier: soldierTick, qz_thunder_stag: stagTick, qz_silver_ape: QB.rock.tick, qz_thunder_qilin: qilinTick };
+  const TICK = { qz_sword_guard: guardTick, qz_spirit_moth: mothTick, qz_blood_soldier: soldierTick, qz_thunder_stag: stagTick, qz_silver_ape: QB.rock.tick, qz_thunder_qilin: qilinTick, qz_thunder_cub: cubTick };
   const HIT = { qz_sword_guard: guardHit, qz_blood_soldier: soldierHit, qz_thunder_qilin: qilinHit };
   TYPES.qz_spirit_moth.extra = mothDraw; TYPES.qz_blood_soldier.extra = soldierDraw; TYPES.qz_silver_ape.extra = QB.rock.draw; TYPES[BOSS].extra = qilinDraw;
 
@@ -427,15 +432,14 @@
   function makeRoom(dt) {
     if ((roomT -= dt) > 0) return; roomT = 3; const night = isNight();
     for (const z of ['qz_grotto_sword', FOOT]) {
-      const zs = N.zst[z], pop = ES.zonePop[z]; if (!night) { roomed[z] = 0; continue; } if (!zs || !pop || !zs.filled || roomed[z] >= TU.retire || zs.n < pop.cap) continue;
+      const zs = N.zst[z], pop = ES.zonePop[z]; if (!night) { roomed[z] = 0; if (zs) zs.next = null; continue; } if (!zs || !pop || !zs.filled || roomed[z] >= TU.retire || zs.n < pop.cap) continue;
       let moths = 0, pick = null; for (const e of ES.list) { if (e.zone !== z) continue; if (e.T.night) moths++; else if (!pick && !e.rep && !e.aggro && !e.boss && !e.elite && e.state !== 'return' && e.dist > 24 && !(XX.sphereVisible && XX.sphereVisible(e.x, e.y + 1, e.z, 2))) pick = e; }
-      if (!moths && pick) { ES.remove(pick); roomed[z] = (roomed[z] | 0) + 1; }
+      if (moths < 3 && pick) { ES.remove(pick); zs.next = 'qz_spirit_moth'; roomed[z] = (roomed[z] | 0) + 1; }
     }
   }
 
   XX.reg('tick', function qzRemnantTick(dt) {
     if ((XX.state !== 'play' && XX.state !== 'dead') || !(dt > 0)) return;
-    if (LYING) lying(dt);
     if (ES.tune.spawner) makeRoom(dt);
     const L = ES.list;
     for (let i = L.length - 1; i >= 0; i--) {

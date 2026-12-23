@@ -43,7 +43,7 @@
     qz_stele_turtle: [['dr', 4, '負碑'], ['hp', 10, '龜息']],
     // 築基敵手（99-qz-remnant.js）
     qz_sword_guard: [['dmgSword', 13, '守洞劍意'], ['dr', 3.5, '劍守']], qz_spirit_moth: [['mp', 12, '噬靈'], ['mpRegen', 15, '鱗粉聚靈']], qz_blood_soldier: [['hpRegen', 15, '血身重聚'], ['lifesteal', 2.5, '血河煞']],
-    qz_thunder_stag: [['move', 5, '雷蹄'], ['dmgSpell', 8, '角雷']], qz_silver_ape: [['dmgMelee', 10, '銀背神力'], ['hp', 10, '山魈血氣']], qz_thunder_qilin: [['critDmg', 22, '紫霄雷威'], ['statusRes', 14, '麟甲'], ['dmgSpell', 9, '引雷']]
+    qz_thunder_stag: [['move', 5, '雷蹄'], ['dmgSpell', 8, '角雷']], qz_silver_ape: [['dmgMelee', 10, '銀背神力'], ['hp', 10, '山魈血氣']], qz_thunder_qilin: [['critDmg', 22, '紫霄雷威'], ['statusRes', 14, '麟甲'], ['dmgSpell', 9, '引雷']], qz_thunder_cub: [['critDmg', 14, '稚雷'], ['statusRes', 9, '幼麟之甲']]
   };
   // 詞綴（70-enemies PREFIXES）
   const PREF = {
