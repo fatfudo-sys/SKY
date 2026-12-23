@@ -104,9 +104,12 @@ window.XM_bind = function (loc) {
     st.boundF = XX.frame; gl.activeTexture(gl.TEXTURE0 + UA); gl.bindTexture(gl.TEXTURE_2D_ARRAY, st.tA); gl.activeTexture(gl.TEXTURE0 + UN); gl.bindTexture(gl.TEXTURE_2D_ARRAY, st.tN); gl.activeTexture(gl.TEXTURE0);
   }
 };
-// boot (async, behind the loading screen)
+// boot, first half: hand the bake's shaders to the driver while the terrain is computed (engine bootWarm); the size is settled when the bake starts
+window.XM_warm = function () { if (need() && !software && !st.job) begin(wantRes()); };
+// boot, second half (async, behind the loading screen)
 window.XM_boot = async function (msg) {
-  if (!window.XM_WANTED || !need()) return; const J = begin(wantRes()); let t = performance.now();
+  if (!window.XM_WANTED || !need()) { if (st.job && !st.job.set) release(st.job, false); return; }
+  const J = st.job || begin(wantRes()); if (!J.set) { J.res = wantRes(); J.lv = Math.round(Math.log2(J.res)) + 1; } let t = performance.now();
   while (st.job) { const i = J.i; step(J, false); if (J.i === i || performance.now() - t > 24) { msg(1, '研磨材質 ' + J.i + ' / ' + NL); await new Promise(r => setTimeout(r, J.i === i ? 8 : 0)); t = performance.now(); } }
 };
 XX.tick.push(function matlibTick() { if (st.job) step(st.job, false); else if (st.used && !st.sync && need()) begin(wantRes()); });

@@ -12,6 +12,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
   (governor) and the ripple query stay off meanwhile; the governor is fed the sum.
 - A new pass in `render()`: put `gpm(id)` before it and `gpm(previous id)` after it. Never open a `TIME_ELAPSED` query elsewhere without
   testing `GPM.on` and `gq.run`.
+- Place: bottom left; with touch controls small, in the middle under the prompts (`place()`). Below 900 px of height the small form is used.
 - `XX.gpuProf.set(true|false)`, `.on()`, `.supported`, `.read()` (last second as an object).
 
 ## 動態解析度 (`autoQuality`, `AQ_RUNGS` in `src/engine.html`)
@@ -43,6 +44,25 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - Material detail ends with size on screen: parallax fades 2.8–4.8 tiles away, normal maps 34–52 tiles (`06-matlib.js`).
 - A data-dependent `break` in a loop with `texture()` makes ANGLE emit level-0 fetches: use it only for textures without mip maps (shadow maps).
 
+## Boot: what is prepared when
+
+- `bootWarm()` (`src/engine.html`) runs once all modules are read, while `buildWorld` still computes the terrain: it creates, compiles and links the
+  large programs **without asking for their status**, so the driver works on them in parallel. `program(vs,fs,name)` takes the prepared program when
+  the source is identical and checks it as usual; otherwise it compiles normally. A module adds its own with
+  `(XX.warm = XX.warm || []).push(low => [[vs, fs], …])` (`low` = the player chose 低). List only what the boot really uses. `XX_warmLeft` shows,
+  one minute after the boot, which prepared programs nobody took (source changed afterwards, or not needed).
+- `XM_warm` does the same for the material bake; `XM_boot` then only has to draw.
+- 青州 cannot be seen from the mountain, so its terrain, houses, maps and colliders are built after the loading screen in 6 ms slices
+  (`laterWork`, `99-qingming.js`; the builders are generators, a `yield` marks a place to stop). `XX.teleport` into the plain, or a player or camera
+  near the clouds, finishes the rest at once. `XX.qingming.prepared` tells whether it is done, `XX.qingming.prepare()` finishes it.
+- Time never runs backwards: `loop` treats a time stamp older than the previous one as 0. A script that drove frames with its own clock used to
+  feed −30 s into the exposure filter, and the scene stayed black (seen as "high → low → high is black").
+- The same slices also prepare what the first frame of 青州 used to build on the spot: overview map (`mapSteps`), wall skin (`XX.cliff.prepare(1)`), river
+  current (`XX.water.flow(1)`), house detail round the market gate (`qzKit.stream`). First entry: one frame of about 0.8 s before, ordinary frames now.
+- Long loops in build code are generators with a `yield` every few ms of work: `XX.solid.addSoupG`, `facePix`, `simplify` (71-mobkit). The plain
+  functions next to them (`addSoup`, `makeWorld`, `mapLayer`) run the same code to the end at once.
+- Lost WebGL context (`84-ctxlost.js`): save, show a message with a reload button. Nothing is rebuilt.
+
 ## Where the frame goes
 
 1920×1080 + FSR 品質 (scene 1470×827 = 1.22 Mpx, 4 samples, RGBA16F), `tools/perf.mjs --fsr quality --count-frames 24 --overdraw`, before → after the
@@ -67,3 +87,15 @@ Texture fetches per shaded pixel (counted in the source): soft shadow 26 → 10�
 AO at 極 (½ res): 30 horizon + 12 contact → 20 + 10.
 
 Views: `qzStreet`, `qzBridge` (river bank), `qzNight`. `--settle N`, `--count-frames N`, `--overdraw`: see the head of `tools/perf.mjs`.
+
+## Memory (counted at 1920×1080 output, both worlds prepared)
+
+| | textures | buffers | render buffers | JS heap after GC (480×270) |
+|-|-|-|-|-|
+| before the rebuild, 極 | 343 MB | 112 MB | 214 MB | 150 MB |
+| now, 極 | 529 MB | 245–267 MB | 214 MB | 285–310 MB |
+| before, 高 | 250 MB | 112 MB | 148 MB | |
+| now, 高 | 471 MB | 224–246 MB | 148 MB | |
+
+Largest: MSAA colour + depth 214, shadow maps 80, material library 91, trees 91, sky 38, creature/figure atlas 17 + 32. In a settled scene no buffer or
+texture is created or re-specified per frame; ten changes of world add 0.6 MB (detail built on the way), quality and size changes nothing.

@@ -21,6 +21,7 @@ void main(){vec3 P=vPos,N=normalize(vN.xyz),V=normalize(uCam-P);float d=distance
  c=fog(c,P);if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(P.xz*.03)));o=vec4(c,1.);}`;
 const PR = {};
 const prog = (k, v, f) => PR[k] || (PR[k] = program(v, f, 'xt-' + k));
+(XX.warm = XX.warm || []).push(low => !low && active() ? [[XT.TER_VS, XT.TER_FS(false)], [SK_VS, SK_FS]] : []);   // [boot] compiled while the terrain is computed
 function warm() { if (!active()) return; prog('ter', XT.TER_VS, XT.TER_FS(false)); prog('skin', SK_VS, SK_FS); }
 
 // ------------------------------------------------------------------ worlds
@@ -38,22 +39,23 @@ function maskWorld(o, box) {   // where the skin must stay flat: buildings, fall
     }
   }
 }
-function makeWorld(id) {
+function makeWorld(id) { const g = makeWorldG(id); let r; while (!(r = g.next()).done); return r.value; }
+function* makeWorldG(id) {   // in steps: 99-qingming.js prepares the plain after the boot
   if (worlds[id]) return worlds[id]; if (id && !WO.ready) return null; const n = N * N;
   const o = id ? { H: Float32Array.from(WO.H), N, cell: CELL, half: HALF, ox: WO.x, oz: WO.z, floor: WO.y - 3 } : { H: Float32Array.from(H), N, cell: CELL, half: HALF, ox: 0, oz: 0, floor: XW_CY - 16 };
-  o.soft = new Float32Array(n); o.paths = new Uint8Array(n); maskWorld(o); const mark = (x, z, r, v) => o.disc(x, z, r, (k, d) => { const t = v * Math.min(1, (r - d) / 3 + .3); if (t > o.soft[k]) o.soft[k] = t; });
+  o.soft = new Float32Array(n); o.paths = new Uint8Array(n); yield; maskWorld(o); yield; const mark = (x, z, r, v) => o.disc(x, z, r, (k, d) => { const t = v * Math.min(1, (r - d) / 3 + .3); if (t > o.soft[k]) o.soft[k] = t; });
   if (!id) {
     const W = XX.world; for (const p of W.paths) for (let s = 0; s < p.pts.length - 1; s++) { const a = p.pts[s], b = p.pts[s + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), m = Math.ceil(L / 1.5) || 1; for (let q = 0; q <= m; q++) { const t = q / m; o.disc(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t, p.w * .5 + 1.7, k => { o.paths[k] = 1; }); } }
     for (const w of W.waterfalls) { const fx = Math.sin(w.yaw || 0), fz = Math.cos(w.yaw || 0); for (let q = -2; q <= 4; q++) mark(w.x + fx * q * 2, w.z + fz * q * 2, (w.width || 6) * .5 + 5.5, 1); } mark(WF.x, WF.z, WF.width * .5 + 7, 1);
   } else {
-    const Q = XX.qingming; for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const x = WO.x - HALF + i * CELL, z = WO.z - HALF + j * CELL; if (Q.occupied(x, z)) mark(x, z, 5, 1); }
+    const Q = XX.qingming; for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { if (i === 2 && !(j & 63)) yield; const x = WO.x - HALF + i * CELL, z = WO.z - HALF + j * CELL; if (Q.occupied(x, z)) mark(x, z, 5, 1); }
     for (const id2 in Q.spots) { const s = Q.spots[id2]; if (s && s.cave != null) { const w = Q.spot(id2); if (w) mark(w.x, w.z, 34, 1); } }
   }
-  const core = XT_CLIFF(); core.init(o); const w = worlds[id] = { id, o, core, map: new Map(), list: [], roots: N * CELL / 128 };
+  yield; if (worlds[id]) return worlds[id]; const core = XT_CLIFF(); yield* core.initG(o); if (worlds[id]) return worlds[id]; const w = worlds[id] = { id, o, core, map: new Map(), list: [], roots: N * CELL / 128 };
   if (worker) worker.postMessage({ t: 'init', w: id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, paths: o.paths } });
   Cfg.worlds[id] = w; return w;
 }
-Cfg.make = makeWorld;
+Cfg.make = makeWorld; Cfg.prepare = function* (id) { if (active()) { startWorker(); yield* makeWorldG(id); } };
 function startWorker() {
   if (worker || wFail || software) return; try {
     const src = 'const F=' + window.XT_CLIFF.toString() + ';const W={};onmessage=e=>{const m=e.data;if(m.t==="init"){(W[m.w]=F()).init(m.o);return}let r=null,er=null;const t=performance.now();try{r=W[m.w].chunk(m.l,m.x,m.z)}catch(x){er=String(x)}postMessage({w:m.w,k:m.k,r,er,ms:performance.now()-t},r?[r.v,r.i.buffer].concat(r.pl?[r.pl.buffer]:[]):[])}';

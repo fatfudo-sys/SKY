@@ -14,20 +14,23 @@ const SETS = [], BODIES = [];
 const SOL = XX.solid = { on: true, active: false, stats: { tris: 0, buildMs: 0, bodies: 0 } };
 
 // ---- 靜態三角面集合：每面 9 個浮點（a,b,c；繞序調成與法線同向），加 2 m 格索引 ------------------------------------
-function makeSet(T, n, label) {
+// 帶星號的版本分步執行（99-qingming.js 進場後分幀建立）；同步版本一次跑完，結果相同
+const run = g => { let r; while (!(r = g.next()).done); return r.value; };
+const makeSet = (T, n, label) => run(makeSetG(T, n, label));
+function* makeSetG(T, n, label) {
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
   for (let i = 0; i < n * FLT; i += 3) { const x = T[i], z = T[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   if (!n) return null;
   const nx = Math.floor((x1 - x0) / CELL) + 1, nz = Math.floor((z1 - z0) / CELL) + 1, st = new Uint32Array(nx * nz + 1);
-  const each = fn => {
-    for (let t = 0; t < n; t++) {
+  const each = function* (fn) {
+    for (let t = 0; t < n; t++) { if (!(t & 8191)) yield;
       const o = t * FLT, ax = T[o], az = T[o + 2], bx = T[o + 3], bz = T[o + 5], cx = T[o + 6], cz = T[o + 8];
       const i0 = Math.floor((Math.min(ax, bx, cx) - x0) / CELL), i1 = Math.floor((Math.max(ax, bx, cx) - x0) / CELL), j0 = Math.floor((Math.min(az, bz, cz) - z0) / CELL), j1 = Math.floor((Math.max(az, bz, cz) - z0) / CELL);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * nx + i, t);
     }
   };
-  each(k => { st[k + 1]++; }); for (let k = 0; k < nx * nz; k++) st[k + 1] += st[k];
-  const at = st.slice(), li = new Uint32Array(st[nx * nz]); each((k, t) => { li[at[k]++] = t; });
+  yield* each(k => { st[k + 1]++; }); for (let k = 0; k < nx * nz; k++) st[k + 1] += st[k];
+  const at = st.slice(), li = new Uint32Array(st[nx * nz]); yield* each((k, t) => { li[at[k]++] = t; });
   return { T, n, x0, z0, x1, z1, nx, nz, st, li, label };
 }
 // 把一面寫進 T；法線 (nx,ny,nz) 與繞序不合就對調
@@ -53,9 +56,10 @@ SOL.addMesh = function (o) {
   SOL.stats.tris += n; SOL.stats.buildMs += Math.round(performance.now() - t0);
 };
 // 無索引的三角面（每頂點 stride 個浮點：位置 0–2、法線 3–5；soft(offset) → 不收）
-function soup(data, stride, soft) {
+const soup = (data, stride, soft) => run(soupG(data, stride, soft));
+function* soupG(data, stride, soft) {
   const nt = data.length / stride / 3 | 0, T = new Float32Array(nt * FLT); let n = 0;
-  for (let t = 0; t < nt; t++) {
+  for (let t = 0; t < nt; t++) { if (!(t & 4095)) yield;
     const o = t * stride * 3; if (soft && soft(o)) continue; const a = o, b = o + stride, c = b + stride;
     if (put(T, n, [data[a], data[a + 1], data[a + 2]], [data[b], data[b + 1], data[b + 2]], [data[c], data[c + 1], data[c + 2]], data[a + 3], data[a + 4], data[a + 5])) n++;
   }
@@ -63,6 +67,7 @@ function soup(data, stride, soft) {
 }
 // two：法線朝向不可靠的網格，兩面都擋、兩面都能站
 SOL.addSoup = function (data, stride, soft, label, two) { const t0 = performance.now(), [T, n] = soup(data, stride, soft), s = makeSet(T, n, label); if (s) { s.two = !!two; SETS.push(s); } SOL.stats.tris += n; SOL.stats.buildMs += Math.round(performance.now() - t0); };
+SOL.addSoupG = function* (data, stride, soft, label, two) { const [T, n] = yield* soupG(data, stride, soft), s = yield* makeSetG(T, n, label); if (s) { s.two = !!two; SETS.push(s); } SOL.stats.tris += n; };
 SOL.sets = () => SETS;   // 31-cliff.js 讀取：建築貼著的岩壁不長凸岩
 SOL.shape = (data, stride, soft, label, two) => { const [T, n] = soup(data, stride, soft), s = makeSet(T, n, label); if (s) s.two = !!two; return s; };
 // 會動的物體：shape 為區域座標（+Z 向前），at(out) 填 out.x/y/z/yaw，回傳 false = 這一幀不存在

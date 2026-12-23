@@ -775,8 +775,8 @@ function build(){for(const k of['p0','p1','p2','donkey','camel','sedan','bigM','
     else{const rr=p.r+5;for(let x=-rr;x<=rr;x+=1.5)for(let z=-rr;z<=rr;z+=1.5)if(x*x+z*z<rr*rr)OCC.add(occKey(p.x+x,p.z+z));}}
   buildScene();}
 const QR={p:null,vao:null,tiles:[],ok:false,lastT:-1};
-function initGL(){if(!STAT)return;
-  HIDE=!!(XX.qzBuild&&XX.qzBuild.init&&XX.qzBuild.init(REC,MESH));   // [qzbuild] 新模型就緒才隱藏舊方塊
+function* initGL(){if(!STAT)return;
+  HIDE=!!(XX.qzBuild&&XX.qzBuild.init&&(yield* XX.qzBuild.init(REC,MESH)));   // [qzbuild] 新模型就緒才隱藏舊方塊
   const VS=`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 iPos;layout(location=4) in vec4 iCol;
 uniform int uMode;uniform float uPivot;uniform float uBob;out vec3 vPos;out vec3 vN;out vec3 vC;
 void main(){vec3 p=aP,n=aN,col=aC.rgb;
@@ -793,13 +793,13 @@ void main(){vec3 p=aP,n=aN,col=aC.rgb;
     gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24);
     const o={vao,cnt:data.length/10};if(max){o.ib=buf(new Float32Array(max*8),gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);attr(3,o.ib,4,32,0,1);attr(4,o.ib,4,32,16,1)}
     gl.bindVertexArray(null);return o};
-  const st=mk(STAT.data);QR.vao=st.vao;QR.tiles=STAT.tiles;
+  yield;const st=mk(STAT.data);QR.vao=st.vao;QR.tiles=STAT.tiles;
   const defs={p0:[meshPerson(0),2400,.8],p1:[meshPerson(1),1400,.8],p2:[meshPerson(2),500,.8],donkey:[meshDonkey(),40,.75],camel:[meshCamel(),20,1.45],sedan:[meshSedan(),10,-1],
     bigM:[meshBoat(17,2.5,true,true),40,-5],big:[meshBoat(17,2.5,true,false),40,-5],small:[meshBoat(8,1.2,false,false),40,-5]};
-  for(const k in defs){const[d,max,piv]=defs[k];const o=mk(d,max);const M=MESH[k];Object.assign(M,o,{piv,bob:piv===-5?.05:0,max,arr:M.arr});if(piv===-5)M.shape=XX.solid&&XX.solid.shape(d,10,null,'qm:'+k,true)}
+  for(const k in defs){const[d,max,piv]=defs[k];const o=mk(d,max);const M=MESH[k];Object.assign(M,o,{piv,bob:piv===-5?.05:0,max,arr:M.arr});if(piv===-5)M.shape=XX.solid&&XX.solid.shape(d,10,null,'qm:'+k,true);yield}
   // 實體碰撞（12-solid.js）：房屋、城牆、虹橋、洞穴、棧橋＝場景三角面（會隨風擺的草叢布幔不收）；船＝會動的物體
-  if(XX.solid){XX.solid.addSoup(STAT.data,10,o=>STAT.data[o+9]>.01||(HIDE&&STAT.rq[o/30|0]),'qingming',true);for(const a of AG)if(MESH[a.m]&&MESH[a.m].shape)XX.solid.addBody(MESH[a.m].shape,q=>{if(a.wx==null||!inLower())return false;q.x=a.wx;q.y=a.wy;q.z=a.wz;q.yaw=a.wyaw})}
-  QR.ok=true}
+  if(XX.solid){yield*XX.solid.addSoupG(STAT.data,10,o=>STAT.data[o+9]>.01||(HIDE&&STAT.rq[o/30|0]),'qingming',true);for(const a of AG)if(MESH[a.m]&&MESH[a.m].shape)XX.solid.addBody(MESH[a.m].shape,q=>{if(a.wx==null||!inLower())return false;q.x=a.wx;q.y=a.wy;q.z=a.wz;q.yaw=a.wyaw})}
+  STAT={data:{length:STAT.data.length}};QR.ok=true}   // the vertex data is on the GPU and in the collider set now
 // 每幀：鏡頭附近的分塊才畫（遠處的街坊交給霧）；人物只在玩家身處下界時更新
 function step(){if(!QR.ok||QR.lastT===time)return;const dt=QR.lastT<0?0:Math.min(time-QR.lastT,.1);QR.lastT=time;updateAgents(dt)}
 function draw(cam,farD,agents){if(!QR.ok)return 0;const p=QR.p;gl.useProgram(p);setCommon(p);gl.disable(gl.CULL_FACE);
@@ -892,7 +892,7 @@ function groundCol(x, z, h, ny, k) {
 }
 const TQ = 32, NT = 16, TV = TQ + 1;      // 16 × 16 tiles of 64 m, 2 m quads
 let TER = null;
-function buildTerrain() {
+function* buildTerrain() {
   const vPer = TV * TV + 4 * TV, nv = NT * NT * vPer, V = new Float32Array(nv * 10);
   const fineN = TQ * TQ * 6 + 4 * TQ * 6, coarseN = (TQ / 2) * (TQ / 2) * 6 + 4 * (TQ / 2) * 6;
   const I = new Uint32Array(NT * NT * (fineN + coarseN)); let ip = 0;
@@ -900,8 +900,8 @@ function buildTerrain() {
   const nrm = (i, j) => { const a = Hq[j * GN + Math.max(i - 1, 0)], b = Hq[j * GN + Math.min(i + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + i], d = Hq[Math.min(j + 1, GN - 1) * GN + i];
     const nx = (a - b), nz = (c - d), ny = 4, l = Math.hypot(nx, ny, nz); return [nx / l, ny / l, nz / l]; };
   const CC = new Float32Array(GN * GN * 3);
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const k = j * GN + i, n = nrm(i, j), c = groundCol(-LH + i * 2, -LH + j * 2, Hq[k], n[1], k); CC[k * 3] = c[0]; CC[k * 3 + 1] = c[1]; CC[k * 3 + 2] = c[2]; }
-  for (let tj = 0; tj < NT; tj++) for (let ti = 0; ti < NT; ti++) {
+  for (let j = 0; j < GN; j++) { if (!(j & 15)) yield; for (let i = 0; i < GN; i++) { const k = j * GN + i, n = nrm(i, j), c = groundCol(-LH + i * 2, -LH + j * 2, Hq[k], n[1], k); CC[k * 3] = c[0]; CC[k * 3 + 1] = c[1]; CC[k * 3 + 2] = c[2]; } }
+  for (let tj = 0; tj < NT; tj++) for (let ti = 0; ti < NT; ti++) { if (!(ti & 7)) yield;
     const base = (tj * NT + ti) * vPer; let y0 = 1e9, y1 = -1e9;
     const put = (v, i, j, dy) => { const k = j * GN + i, n = nrm(i, j), o = v * 10, y = Hq[k] + dy; V[o] = OX - (-LH + i * 2); V[o + 1] = y + OY; V[o + 2] = -LH + j * 2 + OZ;
       V[o + 3] = -n[0]; V[o + 4] = n[1]; V[o + 5] = n[2]; const sk = dy < 0 ? .78 : 1; V[o + 6] = CC[k * 3] * sk; V[o + 7] = CC[k * 3 + 1] * sk; V[o + 8] = CC[k * 3 + 2] * sk; V[o + 9] = 0;
@@ -938,11 +938,11 @@ const G = { ok: false, ter: null, water: null, stats: { tiles: 0, scene: 0 } };
 // 地面、草、花、水全部用仙山那一套著色器（engine.html 的 terrain / blade / flower / water）：這裡只提供青州的高度、植被、道路與地面顏色四張圖（WO）
 const TER_VS = `layout(location=0) in vec3 aP;out vec3 vPos;void main(){vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
 let CCOL = null;      // ground colours on the 2 m grid (buildTerrain)
-function groundGrids() {
+function* groundGrids() {
   const n = N, h = new Float32Array(n * n), m = new Uint8Array(n * n * 4), pt = new Uint8Array(n * n * 4), AO = new Float32Array(n * n), c0 = [0, 0, 0];
   for (const t of QTREES) { const R = (t.type === 0 ? 4.6 : 2.9) * t.s, ci = (LH - t.x) / 2, cj = (t.z + LH) / 2, rr = R / 2;
     for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(n - 1, Math.ceil(cj + rr)); j++) for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(n - 1, Math.ceil(ci + rr)); i++) { const d = Math.hypot(i - ci, j - cj) * 2, v = (1 - sstep(.5, R, d)) * 95; if (v > AO[j * n + i]) AO[j * n + i] = v; } }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!i && !(j & 7)) yield;
     const k = j * n + i, gi = Math.min(GN - 1, n - i), q = j * GN + gi, x = -LH + gi * 2, z = -LH + j * 2, y = Hq[q], o = k * 4; h[k] = y + OY;
     const a = Hq[j * GN + Math.max(gi - 1, 0)], b = Hq[j * GN + Math.min(gi + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + gi], d = Hq[Math.min(j + 1, GN - 1) * GN + gi], sl = Math.hypot(a - b, c - d) / 4;
     const city = x > CITYR.x0 && x < CITYR.x1 && z > CITYR.z0 && z < CITYR.z1, rd = RD[q], n1 = fbm(x * .03 + 7, z * .03, 2), n2 = perlin(x * .11, z * .11 + 3);
@@ -963,28 +963,28 @@ function groundGrids() {
   }
   // roads, 1 m grid: signed distance (0 = centre … RHW = edge) and surface (1 stone flags in town and on the main street, 1.001 packed earth in the country)
   const rt = new Float32Array(RN * RN * 2);
-  for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
+  for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) { if (!i && !(j & 63)) yield;
     const x = LH - i, z = -LH + j, gx = clamp((x + LH) / 2, 0, GN - 1.001), gz = clamp((z + LH) / 2, 0, GN - 1.001), a = Math.floor(gx), b = Math.floor(gz), u = gx - a, v = gz - b, q = b * GN + a;
     const d = (RD[q] * (1 - u) + RD[q + 1] * u) * (1 - v) + (RD[q + GN] * (1 - u) + RD[q + GN + 1] * u) * v, o = (j * RN + i) * 2;
     rt[o] = d > 60 ? 99 : Math.max(0, d + RHW); rt[o + 1] = x > QMOAT.x0 - 4 && x < QMOAT.x1 + 12 && z > QMOAT.z0 - 4 && z < QMOAT.z1 + 12 ? 1 : 1.0012;
-  }
+  } yield;
   WO.h = XX.makeTex(n, n, gl.R32F, gl.RED, gl.FLOAT, h, gl.NEAREST); WO.m = XX.makeTex(n, n, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, m, gl.LINEAR);
   WO.r = XX.makeTex(RN, RN, gl.RG32F, gl.RG, gl.FLOAT, rt, gl.NEAREST); WO.paint = XX.makeTex(n, n, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pt, gl.LINEAR);
   gl.activeTexture(gl.TEXTURE0 + 18); gl.bindTexture(gl.TEXTURE_2D, WO.paint); gl.activeTexture(gl.TEXTURE0);
   WO.H = h; WO.M = m; WO.P = pt; WO.x = OX; WO.y = OY; WO.z = OZ; WO.cy = CYW + 6; WO.ready = true; CCOL = null;
 }
-function initGL() {
-  QM.initGL();
+function* initGL() {
+  yield* QM.initGL(); yield;
   const pT = program(TER_VS, SRC.terrainFS, 'qmTer');
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const b = buf(TER.V); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
-  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TER.I, gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TER.I, gl.STATIC_DRAW); TER.V = TER.I = null;
   gl.bindVertexArray(null);
-  G.ter = { p: pT, vao };
-  groundGrids();
+  G.ter = { p: pT, vao }; yield;
+  yield* groundGrids();
   G.ok = true;
 }
 const camLow = () => S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6;
@@ -1066,21 +1066,35 @@ if (ZW) {
   ZW.push({ id: 'qz_cityzone', name: '青州城', kind: 'town', x0: OX - QMOAT.x1 - 6, z0: QMOAT.z0 + OZ - 6, x1: OX - QMOAT.x0 + 6, z1: QMOAT.z1 + OZ + 6, lv: [1, 1], safe: true, noSpawn: true, prio: 6, qm: true });
 }
 XX.onReady(function qmInit() {
-  const t0 = performance.now();
-  try { buildTerrain(); } catch (e) { XX.logErr('qingming:terrain', e); return; }
-  try { initGL(); } catch (e) { XX.logErr('qingming:gl', e); return; }
   XX.draw.push(drawLower); if (XX.drawShadow) XX.drawShadow.push(shadowLower);
-  try { shadowHills(); } catch (e) { XX.logErr('qingming:hills', e); }
-  G.buildMs = Math.round(performance.now() - t0);
+  later = laterWork(); const slice = () => { if (!later) return; prepare(6); requestAnimationFrame(slice); }; requestAnimationFrame(slice);
 }, 'qingming');
+// [boot] Nothing of the plain can be seen or walked on from the mountain, so its meshes, maps and colliders are made after the loading screen, 6 ms a frame
+// (about three seconds, mostly behind the title menu). Whoever goes there earlier — XX.teleport, or falling below the clouds — gets the rest at once.
+let later = null;
+function* laterWork() {
+  if (XX.water && XX.water.flow) XX.water.flow(0); yield;   // the mountain's canals: the first look at water asked for them in the middle of a frame
+  try { yield* buildTerrain(); } catch (e) { XX.logErr('qingming:terrain', e); return; } yield;
+  try { yield* initGL(); } catch (e) { XX.logErr('qingming:gl', e); return; } yield;
+  try { shadowHills(); } catch (e) { XX.logErr('qingming:hills', e); } yield;
+  // what its first frame asks for: overview map, wall skin, river current, the houses round the gate most people arrive at
+  try {
+    yield* mapSteps(); yield; if (XX.cliff && XX.cliff.prepare) yield* XX.cliff.prepare(1); yield; if (XX.water && XX.water.flow) XX.water.flow(1); yield;
+    const K = XX.qzKit, a = spot('qz_market'); if (K && K.on && a) for (let k = 0; k < 400; k++) { K.stream([a.x, a.y + 3, a.z], 3); if (!K.pending) break; yield; }
+  } catch (e) { XX.logErr('qingming:warm', e); }
+}
+function prepare(ms) { const t0 = performance.now(); let d = false; while (later && !d && (ms == null || performance.now() - t0 < ms)) d = later.next().done; G.buildMs = (G.buildMs || 0) + performance.now() - t0; if (d) { later = null; G.buildMs = Math.round(G.buildMs); } }
+{ const tp = XX.teleport; XX.teleport = function (x, z) { if (later && inPlain(x, z)) prepare(); return tp.apply(this, arguments); }; }
+XX.tick.push(function qmPrepare() { if (later && ((S.player && S.player.y < CYW + 10) || S.cam.pos[1] < CYW + 10)) prepare(); });
 
 // 俯瞰圖（小地圖／大地圖用）：方向與遊戲小地圖一致（世界 +x 在左、+z 在上），像素 (i,j) ↔ 世界 (PX1 − i/k, PZ1 − j/k)
 let MAPL = null;
-function mapLayer() {
-  if (MAPL) return MAPL;
+function mapLayer() { if (!MAPL) for (const g = mapSteps(); !g.next().done;); return MAPL; }
+function* mapSteps() {
+  if (MAPL) return;
   const n = 512, k = n / (2 * LH), cv = document.createElement('canvas'); cv.width = cv.height = n;
   const g = cv.getContext('2d'), img = g.createImageData(n, n), d = img.data;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!i && !(j & 15)) yield;
     const x = PX1 - (i + .5) / k, z = PZ1 - (j + .5) / k, u = OX - x, v = z - OZ, h = hq(u, v), o = (j * n + i) * 4;
     const gi = clamp(Math.round((u + LH) / 2), 0, GN - 1), gj = clamp(Math.round((v + LH) / 2), 0, GN - 1);
     let c;
@@ -1095,7 +1109,6 @@ function mapLayer() {
   }
   g.putImageData(img, 0, 0);
   MAPL = { cv, k, x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 };
-  return MAPL;
 }
 // spot → world placement (for travel / objectives)
 function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, local: { x: s.x, z: s.z } }; }
@@ -1105,7 +1118,7 @@ XX.qingming = {
   occupied: (x, z) => QM.OCC.has(QM.occKey(OX - x, z - OZ)), road: (x, z) => { const u = OX - x, v = z - OZ, i = clamp(Math.round((u + LH) / 2), 0, GN - 1), j = clamp(Math.round((v + LH) / 2), 0, GN - 1); return RD[j * GN + i]; },
   blocked: (x, z, y, r) => QM.blocked(OX - x, z - OZ, (y == null ? hAt(x, z) : y) - OY, r || .4),
   city: () => { const c = QM.CITY(); return { x0: OX - c.x1, x1: OX - c.x0, z0: c.z0 + OZ, z1: c.z1 + OZ }; },
-  mapLayer,
+  mapLayer, prepare: () => prepare(), get prepared() { return !later; },
   treeNear: (x, z, r) => { const u = OX - x, v = z - OZ, r2 = r * r; for (const t of QTREES) if ((t.x - u) ** 2 + (t.z - v) ** 2 < r2) return true; return false; },
   stats: () => ({ built, cpuMs: CPU_MS, glMs: G.buildMs, tris: TER ? TER.n / 3 : 0, scene: QM.STAT() ? QM.STAT().data.length / 10 : 0, trees: QTREES.length, agents: QM.AG().length, drawn: G.stats }),
   go(id) { const s = spot(id); if (!s) return false; XX.teleport(s.x, s.z, s.yaw, s.y + .2); return true; }

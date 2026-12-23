@@ -9,10 +9,10 @@ const UB=27,UI=30,UF=31; // texture units: motion table, instances, faces + crea
 // 1. 臉與布紋貼圖（256²×7：六張臉的五官、一張可拼接的衣褶法線）
 // =====================================================================================================
 const TS=256;
-function facePix(id,F,D){
+function*facePix(id,F,D){
   const old=F.age>.5,fem=id[0]==='f'||id==='of',kid=id==='k',g=(a,s)=>exp(-sq(a/s)),ln=(d,w)=>sst(w,w*.25,abs(d));
   const eh=(kid?.0066:fem?.0056:.0047)*(old?.82:1),ew=(kid?.0142:.0146)*(F.ew||1),ir=kid?.0064:.0057,bw=(kid?.0017:fem?.0016:.0030)*(F.bw||1),by=(fem?.0195:.0185)+(F.by||0),MW=F.mw||1;
-  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){
+  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){if(!i&&!(j&15))yield;
   const x=(i+.5)/TS*.168-.084,y=(j+.5)/TS*.168-.106,X=abs(x),o=(j*TS+i)*4;let dk=0,rd=0,sc=0,ri=0;
   const ex=(X-.0312)/ew,tl=(X-.0312)*.10*(F.sl==null?1:F.sl),ey=y-.0012-tl;
   if(abs(ex)<1.35){
@@ -31,10 +31,10 @@ function facePix(id,F,D){
   D[o]=255*clamp(dk,0,1);D[o+1]=255*clamp(rd,0,1);D[o+2]=255*sc;D[o+3]=255*ri;
   }
 }
-function creasePix(D){
+function*creasePix(D){
   const H=new Float32Array(TS*TS),hh=(i,j,s)=>h1(i*7.13+j*157.7+s*31.3),pn=(x,y,nx,ny,s)=>{const i=floor(x),j=floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),w=(a,b)=>hh(((a%nx)+nx)%nx,((b%ny)+ny)%ny,s);return mix(mix(w(i,j),w(i+1,j),u),mix(w(i,j+1),w(i+1,j+1),u),v);};
-  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){const u=i/TS,v=j/TS,a=pn(u*4,v*4,4,4,9)-.5,b=pn(u*3,v*3,3,3,4)-.5;let h=0;h+=pow(1-abs(pn(u*5+a*1.0,v*2+b*.7,5,2,1)*2-1),2.2)*.55;h+=pow(1-abs(pn(u*8+b*1.6,v*5+a*1.4,8,5,2)*2-1),2.6)*.30;h+=pn(u*14+a,v*9+b,14,9,3)*.15;H[j*TS+i]=h;}
-  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){const A=(a,b)=>H[((j+b+TS)%TS)*TS+(i+a+TS)%TS],dx=(A(1,0)-A(-1,0))*7,dy=(A(0,1)-A(0,-1))*7,l=1/hypot(dx,dy,1),o=(j*TS+i)*4;D[o]=127.5-127.5*dx*l;D[o+1]=127.5-127.5*dy*l;D[o+2]=255*clamp(H[j*TS+i],0,1);D[o+3]=255;}
+  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){if(!i&&!(j&15))yield;const u=i/TS,v=j/TS,a=pn(u*4,v*4,4,4,9)-.5,b=pn(u*3,v*3,3,3,4)-.5;let h=0;h+=pow(1-abs(pn(u*5+a*1.0,v*2+b*.7,5,2,1)*2-1),2.2)*.55;h+=pow(1-abs(pn(u*8+b*1.6,v*5+a*1.4,8,5,2)*2-1),2.6)*.30;h+=pn(u*14+a,v*9+b,14,9,3)*.15;H[j*TS+i]=h;}
+  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){if(!i&&!(j&63))yield;const A=(a,b)=>H[((j+b+TS)%TS)*TS+(i+a+TS)%TS],dx=(A(1,0)-A(-1,0))*7,dy=(A(0,1)-A(0,-1))*7,l=1/hypot(dx,dy,1),o=(j*TS+i)*4;D[o]=127.5-127.5*dx*l;D[o+1]=127.5-127.5*dy*l;D[o+2]=255*clamp(H[j*TS+i],0,1);D[o+3]=255;}
 }
 const FACE_ID=['m','m2','o','f','of','k','-','m3','m4','f2','f3']; // layer 6: the creases
 
@@ -113,13 +113,14 @@ LIFE.gl={VS,FS,UB,UI,UF,TS,facePix,creasePix,FACE_ID};
 const G=LIFE.G={ok:false,p:null,pd:null,mesh:new Map(),frames:0},IW=100,IH=24,IN=new Float32Array(IW*5*IH*4),CAP=IW*IH;
 const bind=(u,t,tex)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(t,tex);};
 const f16=(()=>{const f=new Float32Array(1),u=new Uint32Array(f.buffer);return v=>{f[0]=v;const x=u[0],s=(x>>>16)&0x8000,e=((x>>>23)&255)-112,m=(x>>>13)&1023;return e<=0?s:e>30?s|0x7bff:(s|(e<<10))+m+((x>>>12)&1);};})();
+(XX.warm=XX.warm||[]).push(()=>[[VS,FS]]);   // [boot]
 function*setup(){
   G.p=program(VS,FS,'qzLife');yield;G.pd=XX.depthProg(VS,'qzLifeShadow');yield;
   const T=yield*MO.bake(),H=MO.rows(),h=new Uint16Array(T.length);for(let i=0;i<T.length;i++)h[i]=f16(T[i]);yield;
   G.tb=gl.createTexture();bind(UB,gl.TEXTURE_2D,G.tb);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA16F,MO.W,H);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,MO.W,H,gl.RGBA,gl.HALF_FLOAT,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);G.bs=[1/MO.W,1/H];
   G.ti=gl.createTexture();bind(UI,gl.TEXTURE_2D,G.ti);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,IW*5,IH);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
   G.tf=gl.createTexture();bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,TS,TS,FACE_ID.length);gl.activeTexture(gl.TEXTURE0);
-  for(let i=0;i<FACE_ID.length;i++){const D=new Uint8Array(TS*TS*4);if(i!==6)facePix(FACE_ID[i],FIG.FACES[FACE_ID[i]],D);else creasePix(D);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.activeTexture(gl.TEXTURE0);yield;}
+  for(let i=0;i<FACE_ID.length;i++){const D=new Uint8Array(TS*TS*4);if(i!==6)yield*facePix(FACE_ID[i],FIG.FACES[FACE_ID[i]],D);else yield*creasePix(D);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.activeTexture(gl.TEXTURE0);yield;}
   bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);
 }
 function upload(key,L,m){ // m = {buf, n, idx}
@@ -276,5 +277,5 @@ LIFE.hide=()=>{for(let i=A.length-1;i>=0;i--)if(A[i].show)A.splice(i,1);};
 XX.onReady(()=>{
   try{populate(QM.AG());if(LIFE.extras)LIFE.extras(person);}catch(e){LIFE.err=e;XX.logErr('qzLife.populate',e);return;}
   XX.draw.push(drawLife);if(XX.drawShadow)XX.drawShadow.push(shadowLife);
-  XX.lateTick.push(Object.assign(()=>{if(!G.done&&!LIFE.err)slice(QMG.inLower()?(G.ok?4:12):3.5);},{label:'qzLife:build'}));
+  XX.lateTick.push(Object.assign(()=>{if(!G.done&&!LIFE.err)slice(XX.state!=='play'?8:QMG.inLower()?(G.ok?4:12):3.5);},{label:'qzLife:build'}));
 },'qzLife');

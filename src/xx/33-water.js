@@ -61,13 +61,17 @@ function flowMountain() {   // canals and the creek: along the capsule axes, fas
   for (let i = 0; i < C.length - 1; i++) segs.push([C[i][0], C[i][1], C[i + 1][0], C[i + 1][1], 7, .55]);
   if (T) for (const c of T) for (let i = 0; i < c.pts.length - 1; i++) segs.push([c.pts[i][0], c.pts[i][1], c.pts[i + 1][0], c.pts[i + 1][1], c.hw + .8, .22]);
   const X0 = -214, Z0 = -380, w = 256, h = 336, st = 1.1, D = new Uint8Array(w * h * 4);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = X0 + (i + .5) * st, z = Z0 + (j + .5) * st; let fx = 0, fz = 0, s = 0;
-    for (const q of segs) {
-      const dx = q[2] - q[0], dz = q[3] - q[1], l = Math.hypot(dx, dz), t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (l * l))), d = Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t) / q[4];
-      if (d < 1) { const k = (1 - d * d) * (1 - d * d); fx += dx / l * q[5] * k; fz += dz / l * q[5] * k; s += k; }
+  const A = new Float64Array(w * h * 3), at = (v, o, n) => Math.max(0, Math.min(n, Math.floor((v - o) / st - .5)));
+  for (const q of segs) {   // [boot] each reach touches only its own box of the map
+    const dx = q[2] - q[0], dz = q[3] - q[1], l = Math.hypot(dx, dz), i1 = at(Math.max(q[0], q[2]) + q[4], X0, w - 2) + 1, j1 = at(Math.max(q[1], q[3]) + q[4], Z0, h - 2) + 1;
+    for (let j = at(Math.min(q[1], q[3]) - q[4], Z0, h - 1); j <= j1; j++) for (let i = at(Math.min(q[0], q[2]) - q[4], X0, w - 1); i <= i1; i++) {
+      const x = X0 + (i + .5) * st, z = Z0 + (j + .5) * st, o = (j * w + i) * 3, t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (l * l))), d = Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t) / q[4];
+      if (d < 1) { const k = (1 - d * d) * (1 - d * d); A[o] += dx / l * q[5] * k; A[o + 1] += dz / l * q[5] * k; A[o + 2] += k; }
     }
-    if (s > 1) { fx /= s; fz /= s; } const o = (j * w + i) * 4; D[o] = enc(fx); D[o + 1] = enc(fz); D[o + 3] = 255;
+  }
+  for (let k = 0; k < w * h; k++) {
+    let fx = A[k * 3], fz = A[k * 3 + 1]; const s = A[k * 3 + 2];
+    if (s > 1) { fx /= s; fz /= s; } const o = k * 4; D[o] = enc(fx); D[o + 1] = enc(fz); D[o + 3] = 255;
   }
   G.fm[0] = [X0, Z0, 1 / (w * st), 1 / (h * st)]; G.flow[0] = mkFlow(w, h, D);
 }
@@ -252,10 +256,11 @@ void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);v
 // ------------------------------------------------------------------ per-frame binding (engine: right before the water draw)
 const FI = [], fiU = new Float32Array(24), boU = new Float32Array(16), boD = new Float32Array(16), flU = new Float32Array(12), flD = new Float32Array(12); let nFi = 0, nBo = 0, nFl = 0, fiT = 0;
 let rflTex = null;
+W.flow = w => { if (G.flow[w]) return; const t0 = performance.now(); try { w ? flowPlain() : flowMountain(); } catch (e) { XX.logErr('water:flow', e); G.flow[w] = mkFlow(1, 1, new Uint8Array([127, 127, 0, 255])); G.fm[w] = [0, 0, 1, 1]; } W.stats.flowMs = +(performance.now() - t0).toFixed(1); };
 window.XX_waterBind = function (p) {
   W.bind(p); const w = WO.low ? 1 : 0;
   if (!p._wu) { p._wu = 1; gl.uniform1i(p.u('uWF2'), UF); gl.uniform1i(p.u('uDA'), 22); gl.uniform1i(p.u('uDB'), 23); }
-  if (!G.flow[w]) { const t0 = performance.now(); try { w ? flowPlain() : flowMountain(); } catch (e) { XX.logErr('water:flow', e); G.flow[w] = mkFlow(1, 1, new Uint8Array([127, 127, 0, 255])); G.fm[w] = [0, 0, 1, 1]; } W.stats.flowMs = +(performance.now() - t0).toFixed(1); }
+  if (!G.flow[w]) W.flow(w);
   gl.activeTexture(gl.TEXTURE0 + UF); gl.bindTexture(gl.TEXTURE_2D, G.flow[w]); gl.uniform4fv(p.u('uFM'), G.fm[w]);
   if (S.reflDone) {   // the mirror gets a mip chain: rough and distant water reads the small levels
     gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RFL.ct); gl.generateMipmap(gl.TEXTURE_2D);

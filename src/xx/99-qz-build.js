@@ -337,7 +337,7 @@ function lights(REC){
 // =================== 掛載 ===================
 const QB=XX.qzBuild={GEN,boat,ready:false,boats:{},stats:K.stats};let MESH=null;
 const BD={bigM:[17,2.5,true,true],big:[17,2.5,true,false],small:[8,1.2,false,false]};
-QB.init=function(REC,mesh){
+QB.init=function*(REC,mesh){   // 分步執行（99-qingming.js 的 later()）；回傳 true ＝ 新模型就緒
   try{
     const t0=performance.now();MESH=mesh;lights(REC);for(const R of REC){
       const fn=GEN[R.k];if(!fn)continue;let x=R.T[0],z=R.T[2];
@@ -346,8 +346,8 @@ QB.init=function(REC,mesh){
       if(R.k==='wall'){const[ax,az,bx,bz]=R.a,L=hyp(bx-ax,bz-az),n=Math.max(1,Math.round(L/ 26));for(let i=0;i<n;i++){const t=(i+.5)/ n,q=Object.assign({},R,{seg:[L*i/ n,L*(i+1)/ n]});const ox=R.a[4],oz=R.a[5];const dir=ox||oz?[oz,-ox]:[1,0];const mx=(ax+bx)/ 2+dir[0]*(t-.5)*L,mz=(az+bz)/ 2+dir[1]*(t-.5)*L;K.add({x:OX-mx,z:OZ+mz,fn:(b,l)=>GEN.wall(b,l,q),k:'wall'});}continue;}
       K.add({x:OX-x,z:OZ+z,fn:(b,l)=>fn(b,l,R),k:R.k,R,ck:CKD[R.k]|0});
     }
-    if(!K.buildStatic())return false;const nb=K.stats.ms;K.initGL();if(XX.solid)XX.solid.addSoup(K.solidSoup(),6,null,'qzbuild',true);
-    for(const k in BD){const L=[];for(const l of[0,1,2,2]){const b=new K.Bld(1<<14);b.lod=l;b.wk=6;b.noRope=L.length>2;boat(b,l,...BD[k]);L.push(K.upload(b));}/* [3] 倒影用：無細索，免得半解析度倒影出現虛線 */QB.boats[k]=L;}
+    yield;if(!(yield* K.buildStatic()))return false;const nb=K.stats.ms;yield;yield* K.initGL();yield;if(XX.solid)yield*XX.solid.addSoupG(yield*K.solidSoup(),6,null,'qzbuild',true);
+    for(const k in BD){const L=[];for(const l of[0,1,2,2]){const b=new K.Bld(1<<14);b.lod=l;b.wk=6;b.noRope=L.length>2;boat(b,l,...BD[k]);L.push(K.upload(b));yield;}/* [3] 倒影用：無細索，免得半解析度倒影出現虛線 */QB.boats[k]=L;}
     XX.onReady(()=>plants(REC),'qzbuild:plants');QB.ready=true;QB.ms=[nb,Math.round(performance.now()-t0)];return true;
   }catch(e){XX.logErr&&XX.logErr('qzbuild:init',e);K.on=false;return false;}
 };

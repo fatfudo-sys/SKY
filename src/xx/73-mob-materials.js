@@ -167,6 +167,7 @@ void main(){
 
 const DGR = new Float32Array(64 * 3);
 let pS = null, pV = null;
+(XX.warm = XX.warm || []).push(() => [[IO.SKIN + VS, FS()], [IO.SKIN + VVS, VFS]]);   // [boot]
 function build() {
   pS = program(IO.SKIN + VS, FS(), 'mkMats'); pV = program(IO.SKIN + VVS, VFS, 'mkVolume');
   for (const p of [pS, pV]) { gl.useProgram(p); gl.uniform1i(p.u('mkD'), IO.DU); gl.uniform1i(p.u('mkB'), IO.BU); }

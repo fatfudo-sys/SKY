@@ -39,7 +39,8 @@ function wrap() {
 function set(v) {
   v = !!v; if (v === on) return on; on = v;
   if (on) {
-    if (!el) { el = document.createElement('div'); el.id = 'xhGpu'; el.style.cssText = 'position:fixed;left:10px;top:116px;z-index:60;pointer-events:none;font:13px/1.45 ui-monospace,Consolas,"Noto Sans TC","Microsoft JhengHei",monospace;color:#eef3ea;background:rgba(12,16,18,.78);border:1px solid rgba(220,205,160,.35);border-radius:6px;padding:8px 11px;white-space:pre;min-width:330px'; document.body.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'xhGpu'; el.style.cssText = 'position:fixed;z-index:60;pointer-events:none;font:13px/1.45 ui-monospace,Consolas,"Noto Sans TC","Microsoft JhengHei",monospace;color:#eef3ea;background:rgba(12,16,18,.78);border:1px solid rgba(220,205,160,.35);border-radius:6px;padding:8px 11px;white-space:pre'; document.body.appendChild(el); }
+    place();
     el.textContent = '效能詳情：量測中 …'; el.style.display = ''; zero(); wrap(); GPM.mark = mark; GPM.on = true; timer = setInterval(show, 1000);
   } else {
     GPM.on = false; if (cur) { try { gl.endQuery(ext.TIME_ELAPSED_EXT); } catch (e) { /* lost */ } pool.push(cur[0]); cur = null; } F = null;
@@ -48,6 +49,9 @@ function set(v) {
   }
   return on;
 }
+// bottom left, the one corner no other panel uses; with touch controls the stick is there: then small, in the free middle under the prompts
+let small = false;
+function place() { const t = document.body.classList.contains('touch'); small = t || innerHeight < 900; Object.assign(el.style, t ? { left: '50%', top: '138px', bottom: '', transform: 'translateX(-50%)' } : { left: '10px', top: '', bottom: '24px', transform: '' }, small ? { fontSize: '10px', lineHeight: '1.22', padding: '4px 7px', minWidth: '0' } : { fontSize: '13px', lineHeight: '1.45', padding: '8px 11px', minWidth: '330px' }); }
 const pad = (s, n) => { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 2 : 1; return s + ' '.repeat(Math.max(0, n - w)); };
 const M = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n));
 function read() {
@@ -56,16 +60,16 @@ function read() {
   r.w = rndW(); r.h = rndH(); r.ow = canvas.width; r.oh = canvas.height; r.msaa = SF.samples; r.hdr = !!SF.hdr; r.quality = qName; r.auto = XX.autoState ? XX.autoState() : null; return r;
 }
 function show() {
-  if (!acc.f) { el.textContent = '效能詳情：畫面暫停中'; zero(); return; }
+  place(); if (!acc.f) { el.textContent = '效能詳情：畫面暫停中'; zero(); return; }
   const r = last = read(), L = [], a = r.auto, Qn = { low: '低', med: '中', high: '高', ultra: '極' }[r.quality] || r.quality;
   L.push(r.fps.toFixed(0) + ' FPS　每幀 ' + r.frameMs.toFixed(1) + ' ms　程式 ' + r.jsMs.toFixed(1) + ' ms');
   L.push('算繪 ' + r.w + '×' + r.h + (r.w !== r.ow ? ' → ' + r.ow + '×' + r.oh : '') + '　MSAA×' + (r.msaa || 1) + (r.hdr ? '　HDR' : ''));
-  L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關')); L.push('');
+  L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關')); if (!small) L.push('');
   if (!ext) L.push('此瀏覽器不提供 GPU 計時，以下只有三角形數'); else if (!r.gpu) L.push('GPU 計時尚無結果（顯示卡忙碌或計時中斷）');
   L.push(pad('項目', 10) + (r.gpu ? pad('GPU ms', 9) : '') + pad('三角形', 9) + '繪製');
   const mx = Math.max(.01, ...NAMES.map(n => r.ms[n] || 0));
   for (const n of NAMES) L.push(pad(n, 10) + (r.gpu ? pad(r.ms[n].toFixed(2), 9) : '') + pad(M(r.tris[n]), 9) + pad(String(Math.round(r.draws[n])), 5) + (r.gpu ? '▇'.repeat(Math.round(r.ms[n] / mx * 10)) : ''));
-  L.push(pad('合計', 10) + (r.gpu ? pad(r.total.toFixed(2), 9) : '') + pad(M(r.trisTotal), 9) + Math.round(r.drawsTotal)); L.push(''); L.push(String(gpuName).replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 64));
+  L.push(pad('合計', 10) + (r.gpu ? pad(r.total.toFixed(2), 9) : '') + pad(M(r.trisTotal), 9) + Math.round(r.drawsTotal)); if (!small) L.push('', String(gpuName).replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 64));
   el.textContent = L.join('\n'); zero();
 }
 // XX.gpuProf.set(true|false) · .on() · .supported · .read() = the last published second
