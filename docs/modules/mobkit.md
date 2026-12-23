@@ -189,6 +189,8 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 | `leafwisp` `icewisp` | 74 | fengyao (maple cloak round a flame); bingpo, qz_frost_spirit |
 | `puppet` `bonepuppet` | 75-mobs-armoured | jiankui; qz_bone_puppet |
 | `swordwisp` `boss` | 75 | qz_ancient_sword; canjian 殘劍靈尊 (54 bones, colours per phase) |
+| `ape` | 75-b-mob-ape | qz_ore_ape 玄鐵礦猿, qz_silver_ape 銀背山魈 |
+| `turtle` | 75-c-mob-turtle | qz_stele_turtle 負碑老龜, qz_moon_turtle |
 
 `KIT.bodyOf` (75) maps a type to another body than its base type. qz_heisha_thug, qz_sea_pirate and qz_blood_cultist are people: `T.model = 'human'` + `T.look` (48-figbridge.js).
 世界妖王 (99-worldboss), the tower and the secret realms reuse the same types at larger scale.
@@ -219,3 +221,20 @@ Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valle
 are best modelled a few centimetres too tall, with the pose letting them sink, so that thigh and belly get separate skin weights.
 
 **Preview without a browser**: everything up to the paint buffer is plain JS; load 71, 72-anim and the creature file in node with a stub `window.XX`, `KIT.buildSync(name, def)`, and rasterise `M.geo` / `M.idx`.
+
+### 玄鐵礦猿 ape (`75-b-mob-ape.js`)
+Model `ape`, type `qz_ore_ape`; variant key `qz_silver_ape` (銀背山魈: scale 1.24, silver saddle, blue and red face ridges, grey ore). Knuckle-walking height 1.75 m at the crest, about 2.3 m reared; `T.h` 1.8 fits.
+- Standard quadruped skeleton without a tail: `mc` is the upright metacarpus, `pawF` the folded fingers (one fist), `mt` / `pawH` a flat foot. Extra bone `rockR` in the right fist.
+- `chunk(b, bone, c, [rx, ry, rz], seed, o)` (also `KIT.chunk`): convex ore or boulder cut by random planes, about 40 flat triangles, mode `metal` or `stone`. The anchors `ore` / `oreS` set by `put` let the coat wear the hair away and stain the hide round each scab.
+- Pose: `rear` pitches the trunk **about the hips** (not about `body`), `fist(L, u, x, y, z, lp, fy, out)` moves an arm target by the amount `u` and turns the elbow outwards by changing `L.pole`; `rig` keeps the rest pole in `L.pole0`, and the pose resets it every frame.
+- Attacks: `slam` (rears, both fists down about 1 m in front), `cast` (digs with the right hand from 0 to 40 % of the wind-up, boulder in the fist until 62 % of `A.hit`, so a thrown projectile should start there), `sweep` (backhand, side by `e.seed`), `roar` / `summon` / `breath` / `rain` (chest beating), `dash` / `leap` (both arms reach out), anything else = bite.
+
+### 負碑老龜 turtle (`75-c-mob-turtle.js`)
+Model `turtle`, type `qz_stele_turtle`; variant key `qz_moon_turtle` (scale 2.2, dark shell with pale seams, `stele` bone scaled to nothing). Shell 1.5 m, stele up to 2.25 m, about 2.35 m long; `T.h` 1.7 to 2.2 fits. Meant for speeds up to about 1.5 m/s (the gait never trots).
+- Shell = one `b.sdf` (`shellAt`) with a flat map of 35 scute centres; the seam distance comes from a 256² table. Growth rings are drawn per pixel by the plate rows of mode `scale`: a setter placed on `m.uv` in `def.sculpt` writes "rings from the seam" into `u`, and the coat sets the pattern to 1. Moss is short fur on the same surface.
+- `skin` ties the shell surface to `body`, so the neck and the shoulders never pull at it. The opening in front is cut high enough for the head to be drawn in.
+- **Guard**: set `e.guard` to 0..1 at any time (also during idle). The pose follows it through a spring in about .3 s: the body sits down, head and legs go in, the look-at stops. Above .5 the attack poses are ignored, so lower it before an attack starts. Absent = 0.
+- Attacks: `slam` (rises, then drops the body), `bite` (also `dash`, `sweep`, …: head drawn back, then a neck lunge to about 1.6 m in front of the centre), `cast` / `roar` / `summon` / `breath` / `rain` (head raised, mouth open; a forefoot is lifted and stamped for `cast`, `summon`, `rain`). Death: it sinks down with the neck stretched out.
+- The stele and its roots hang on the bone `stele` (rigid on `body`).
+
+Triangles LOD 0 / 1 / 2 (thousands): ape 27.9 / 7 / 2.2, turtle 36.7 / 7.6 / 2.7 (13.6 k are the stele, roots and moss). Both are `lazy`. Build in node on the shared machine, JS only: ape 0.6 to 1.1 s, turtle 0.9 to 1.2 s, against 0.9 s for the tiger in the same runs.
