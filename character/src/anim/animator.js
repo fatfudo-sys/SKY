@@ -25,7 +25,7 @@ export class Animator {
 
   /** 播放動作。循環動作重複呼叫不會重來；單次動作結束後自動回到上一個循環動作 */
   play(name, { fade = 0.28, speed = 1, onDone = null, lift = 1 } = {}) {
-    const c = CLIPS[name]; if (!c) return false; this.air = lift; this.speed = speed; this.onDone = onDone;
+    const c = Object.hasOwn(CLIPS, name) && CLIPS[name]; if (!c) return false; if (!(speed > 0 && speed < 1e3)) speed = 1; if (!(fade >= 0 && fade < 60)) fade = 0.28; if (!Number.isFinite(lift)) lift = 1; this.air = lift; this.speed = speed; this.onDone = onDone;
     if (c.loop && c === this.clip && fade > 0) { this.loop = c; return true; }
     this._switch(c, fade); return true;
   }
@@ -47,7 +47,7 @@ export class Animator {
   }
   setExpression(name, w = 1) { if (w > 0) this.user[name] = w; else delete this.user[name]; }
   /** 看向世界座標（頭、頸、眼一起分擔），null 取消 */
-  lookAt(p) { this.look = p ? (this.look || new V3()).copy(p) : null; }
+  lookAt(p) { const q = Array.isArray(p) ? p : p && [p.x, p.y, p.z]; this.look = q && [0, 1, 2].every((i) => Number.isFinite(q[i])) ? (this.look || new V3()).fromArray(q) : null; }
 
   update(dt, env = {}) {
     dt = clamp(+dt || 0, 0, 0.1); const h = dt * this.speed; this.clock += dt; const t0 = this.time; this.time += h;

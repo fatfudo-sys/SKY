@@ -1,6 +1,8 @@
 // 素紗仙裙・下半身：白腰封＋淡紫繫帶（前方兩朵小結、後方長帶）、百褶內裙、兩層薄紗、襯褲與紗褲腳、素白平底布鞋。
 // 裙身所有布層共用一個「布面座標」(θ, y)：θ=0 正前、90° 為 +X 側、180° 正後；一圈 12 條骨鏈驅動內裙、薄紗與飄帶，
 // 因此腿推開內裙時外層會一起讓開，層與層不會互穿。摺線的深淺與紗的疏密在著色器裡以褶的相位計算，與幾何褶完全對齊。
+/** 不產生暫存陣列的長度計算：裙擺每幀要算很多次 */
+const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 
 export function build(ctx) {
@@ -22,7 +24,7 @@ export function build(ctx) {
   /** 布面：lay 0=內裙 1=外紗；off=沿法線外移 */
   const surf = (th, y, lay = 0, off = 0) => {
     const a = INNER(y), b = lay ? OUTER(y) : a, w = lerp(a[0], b[0], lay), zf = lerp(a[1], b[1], lay), zb = lerp(a[2], b[2], lay), zc = lerp(-0.004, 0.0155, smooth(0.85, 1.08, y));
-    const s = Math.sin(th), c = Math.cos(th), d = c > 0 ? zf - zc : zc - zb; let nx = s / w, nz = c / d; const l = Math.hypot(nx, nz); return [w * s + nx / l * off, y, zc + d * c + nz / l * off];
+    const s = Math.sin(th), c = Math.cos(th), d = c > 0 ? zf - zc : zc - zb; let nx = s / w, nz = c / d; const l = hyp(nx, nz); return [w * s + nx / l * off, y, zc + d * c + nz / l * off];
   };
   // 褶：相位帶一點不規則，腰間密而淺，往下併成較寬的摺浪
   const warp = (th, a) => 0.42 * Math.sin(3 * th + a) + 0.25 * Math.sin(5 * th + 2.1 * a) + 0.12 * Math.sin(11 * th + 3.3 * a);
@@ -121,7 +123,7 @@ export function build(ctx) {
 
   // ───────────────────────── 5. 腰封與繫帶 ─────────────────────────
   /** 腰身表面外 off 處（沿真正的法線量，前後左右等距；早先用等比放大，兩側會多離開四成） */
-  const waist = (th, y, off) => { const [w, zf, zb] = anat.torsoAt(y), zc = (zf + zb) / 2, h = (zf - zb) / 2, s = Math.sin(th), c = Math.cos(th), l = Math.hypot(s / w, c / h), nx = s / w / l, nz = c / h / l; let x = w * s, z = zc + h * c; if (y > 1.10 && c > 0) { const d = anat.bodySDF([x, y, z]); x -= nx * d; z -= nz * d; } return [x + nx * off, y, z + nz * off]; };
+  const waist = (th, y, off) => { const [w, zf, zb] = anat.torsoAt(y), zc = (zf + zb) / 2, h = (zf - zb) / 2, s = Math.sin(th), c = Math.cos(th), l = hyp(s / w, c / h), nx = s / w / l, nz = c / h / l; let x = w * s, z = zc + h * c; if (y > 1.10 && c > 0) { const d = anat.bodySDF([x, y, z]); x -= nx * d; z -= nz * d; } return [x + nx * off, y, z + nz * off]; };
   const flat = (g) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, 0, 0.5); return g; };
   const beltG = (rows, n) => flat(kit.grid((u, v) => { const r = rows[Math.round(v * (rows.length - 1))], th = u * TAU; return waist(th, r[0] + (r[3] || 0) * Math.sin(th + 0.9), r[1]); }, n, rows.length - 1, { closedU: true }));
   const addBelt = (rows, n, col) => rig.add(beltG(rows, n), band, { name: 'veilsk_belt', skin: 'body', color: () => col, shade: (p, i) => rows[Math.floor(i / (n + 1))][2] });
@@ -173,8 +175,8 @@ export function build(ctx) {
   rig.add(flat(kit.grid((u, v) => { const y = lerp(0.80, 1.09, v); return waist(u * TAU, y, 0.003 - 0.0025 * smooth(1.02, 1.09, y)); }, 24, 5, { closedU: true })), cloth, { name: 'veilsk_pants', skin: 'body', color: () => cMain, shade: 0.55, outline: false });
 
   // 腳：腿 + 足跟 + 足背，平滑相接
-  const ell = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k = Math.hypot(x, y, z); return (k - 1) * Math.min(...r); }, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-  const footSDF = (p) => { const y = clamp(p[1], 0.05, 1), [cx, cz, rx, rz] = anat.legAt(y); let d = (Math.hypot((p[0] - cx) / rx, (p[2] - cz) / rz) - 1) * Math.min(rx, rz); if (p[1] < 0.05) d = Math.hypot(Math.max(d, 0), 0.05 - p[1]); d = smin(d, ell(p, [0.0635, 0.042, -0.040], [0.0180, 0.028, 0.0205]), 0.016); d = smin(d, ell(p, [0.0640, 0.026, 0.014], [0.0230, 0.0215, 0.070]), 0.034); d = smin(d, ell(p, [0.0440, 0.106, -0.031], [0.0050, 0.0075, 0.0080]), 0.012); return smin(d, ell(p, [0.0825, 0.100, -0.037], [0.0050, 0.0075, 0.0080]), 0.012); };
+  const ell = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k = hyp(x, y, z); return (k - 1) * Math.min(...r); }, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+  const footSDF = (p) => { const y = clamp(p[1], 0.05, 1), [cx, cz, rx, rz] = anat.legAt(y); let d = (hyp((p[0] - cx) / rx, (p[2] - cz) / rz) - 1) * Math.min(rx, rz); if (p[1] < 0.05) d = hyp(Math.max(d, 0), 0.05 - p[1]); d = smin(d, ell(p, [0.0635, 0.042, -0.040], [0.0180, 0.028, 0.0205]), 0.016); d = smin(d, ell(p, [0.0640, 0.026, 0.014], [0.0230, 0.0215, 0.070]), 0.034); d = smin(d, ell(p, [0.0440, 0.106, -0.031], [0.0050, 0.0075, 0.0080]), 0.012); return smin(d, ell(p, [0.0825, 0.100, -0.037], [0.0050, 0.0075, 0.0080]), 0.012); };
   const FP = [[-0.032, 0.34], [-0.034, 0.24], [-0.034, 0.18], [-0.034, 0.145], [-0.033, 0.120], [-0.030, 0.100], [-0.022, 0.082], [-0.008, 0.066], [0.012, 0.054], [0.034, 0.046], [0.056, 0.041], [0.074, 0.038]], FA = [0, 0, 0, 0.05, 0.16, 0.36, 0.62, 0.90, 1.15, 1.30, 1.40, 1.45]; // 截面中心 (z,y) 與前傾角
   pair(kit.grid((u, v) => {
     const j = Math.round((1 - v) * (FP.length - 1)), [z, y] = FP[j], a = FA[j], th = u * TAU, d = [Math.sin(th), Math.cos(th) * Math.sin(a), Math.cos(th) * Math.cos(a)], o = [0.0635, y, z];
@@ -262,7 +264,7 @@ function drape({ GX, rig, kit }, ring, ribs, skirtAt, sitAt, wRing, FOLD) {
       for (let j = 1; j <= NJ; j++) {
         for (const it of R) {
           const d0 = it.dir[j]; // 掀裙角度的軟上限，再依上段被頂起的程度混向垂落方向
-          const cy = clamp(-d0.y, -1, 1), th = Math.acos(cy), A = 0.92; if (th > A) { const t2 = A + (th - A) * 0.3, h = Math.hypot(d0.x, d0.z) || 1e-6; d0.set(d0.x / h * Math.sin(t2), -Math.cos(t2), d0.z / h * Math.sin(t2)); }
+          const cy = clamp(-d0.y, -1, 1), th = Math.acos(cy), A = 0.92; if (th > A) { const t2 = A + (th - A) * 0.3, h = hyp(d0.x, d0.z) || 1e-6; d0.set(d0.x / h * Math.sin(t2), -Math.cos(t2), d0.z / h * Math.sin(t2)); }
           const g = it.G[j] += (smooth(0.15, 0.9, it.lift) * 0.85 * (1 - bell) - it.G[j]) * (1 - Math.exp(-dt * 14)); if (g > 0.001) d0.lerp(fall.copy(it.U).multiplyScalar(0.10).setY(-1).normalize(), g).normalize();
           it.T.copy(it.F).addScaledVector(up, 0.12); it.T.addScaledVector(d0, -it.T.dot(d0)); if (it.T.lengthSq() < 1e-4) it.T.copy(up).addScaledVector(d0, -d0.y); it.T.normalize();
           let a = 0; let m = bad(it, j, 0); if (m > 0) { let lo = 0, best = m, ba = 0; a = 0.16; while (a < 2.2 && (m = bad(it, j, a)) > 0) { if (m < best) { best = m; ba = a; } lo = a; a += 0.16; } if (a >= 2.2) a = ba; else for (let n = 0; n < 5; n++) { const c = (lo + a) / 2; bad(it, j, c) > 0 ? lo = c : a = c; } } it.need[j] = a; }
@@ -294,22 +296,22 @@ function drape({ GX, rig, kit }, ring, ribs, skirtAt, sitAt, wRing, FOLD) {
       sink = 0.40 * (1 - smooth(0.22, 0.72, want)); // 起身、坐下途中座面還不承重：布順著腿往下垂，不會懸在半空露出小腿
       // (a) 每條鏈在平面上由腰直直走向座緣；先記下沿線的障礙高度
       for (const it of R) {
-        const P = it.P[0], n1 = NR - 1; mP.multiplyMatrices(inv, it.parent.matrixWorld); P.copy(it.c.points[0]).sub(it.root).applyMatrix4(mP); const ex = Math.sin(it.az) * RIM, ez = Math.cos(it.az) * RIM; it.ds = Math.hypot(ex - P.x, ez - P.z) / n1;
-        for (let n = 0; n < NR; n++) { const x = it.X[n] = lerp(P.x, ex, n / n1), z = it.Z[n] = lerp(P.z, ez, n / n1); it.ob[n] = Math.max(legTop(x, z), seatY(Math.hypot(x, z)) + LIFT - sink); }
+        const P = it.P[0], n1 = NR - 1; mP.multiplyMatrices(inv, it.parent.matrixWorld); P.copy(it.c.points[0]).sub(it.root).applyMatrix4(mP); const ex = Math.sin(it.az) * RIM, ez = Math.cos(it.az) * RIM; it.ds = hyp(ex - P.x, ez - P.z) / n1;
+        for (let n = 0; n < NR; n++) { const x = it.X[n] = lerp(P.x, ex, n / n1), z = it.Z[n] = lerp(P.z, ez, n / n1); it.ob[n] = Math.max(legTop(x, z), seatY(hyp(x, z)) + LIFT - sink); }
       }
       // (b) 兩鏈之間的布也要越過腿：不足的高度依遠近分給兩側
       for (let pass = 0; pass < 2; pass++) for (const A of R) { const B = R[(A.i + 1) % M]; for (let n = 2; n < NR; n++) for (const f of [0.5, 0.25, 0.75]) { const g = 1 - f, d = legTop(A.X[n] * g + B.X[n] * f, A.Z[n] * g + B.Z[n] * f) - A.ob[n] * g - B.ob[n] * f; if (d > 0) { const q = d / (g * g + f * f); A.ob[n] += q * g; B.ob[n] += q * f; } } }
       for (const it of R) {
-        const P = it.P, H = it.h, O = it.ob, ds = it.ds; for (let n = 1; n < NR; n++) O[n] = Math.min(O[n], P[0].y - 0.40 * Math.min(n * ds, 0.12)); O[0] = H[0] = P[0].y; let nc = 1; for (let n = 1; n < NR; n++) if (O[n] > seatY(Math.hypot(it.X[n], it.Z[n])) + LIFT + 0.03 - sink) nc = n; // 最外側的支撐（膝、小腿、臀）
+        const P = it.P, H = it.h, O = it.ob, ds = it.ds; for (let n = 1; n < NR; n++) O[n] = Math.min(O[n], P[0].y - 0.40 * Math.min(n * ds, 0.12)); O[0] = H[0] = P[0].y; let nc = 1; for (let n = 1; n < NR; n++) if (O[n] > seatY(hyp(it.X[n], it.Z[n])) + LIFT + 0.03 - sink) nc = n; // 最外側的支撐（膝、小腿、臀）
         // (c) 腰到支撐點之間像搭著的布（上凸包＋一點下垂），越過支撐點就陡降到座面，再順著花瓣攤開
         for (let a = 0; a < nc;) { let b = a + 1, m = -1e9; for (let n = a + 1; n <= nc; n++) { const t = (O[n] - H[a]) / (n - a); if (t >= m) { m = t; b = n; } } const y0 = H[a], y1 = O[b]; for (let n = a + 1; n <= b; n++) { const t = (n - a) / (b - a); H[n] = Math.max(O[n], lerp(y0, y1, t) - 0.60 * (b - a) * ds * t * (1 - t)); } a = b; }
         for (let n = nc + 1; n < NR; n++) H[n] = Math.max(O[n], H[n - 1] - ds * SL);
         for (let z = 0; z < 5; z++) { let a = H[0]; for (let n = 1; n < NR - 1; n++) { const b = H[n]; H[n] = Math.max(O[n], (a + 2 * b + H[n + 1]) / 4); a = b; } }
         // (d) 沿布線量弧長放關節：第 2 關節靠向膝頭、第 3 關節靠向落地處，折線才會貼著轉角
-        const rim = 0.530 + 0.018 * Math.cos(it.az) + 0.018 * Math.sin(it.i * 2.4 + 0.7); let sC = 0, sF = 0, sH = 0, s = 0; for (let n = 1; n < NR; n++) { s += Math.hypot(ds, H[n] - H[n - 1]); if (!sH && Math.hypot(it.X[n], it.Z[n]) >= rim) sH = s; if (n === nc) sC = s; if (!sF && n > nc && H[n] < O[n] + 0.012) sF = s; }
+        const rim = 0.530 + 0.018 * Math.cos(it.az) + 0.018 * Math.sin(it.i * 2.4 + 0.7); let sC = 0, sF = 0, sH = 0, s = 0; for (let n = 1; n < NR; n++) { s += hyp(ds, H[n] - H[n - 1]); if (!sH && hyp(it.X[n], it.Z[n]) >= rim) sH = s; if (n === nc) sC = s; if (!sF && n > nc && H[n] < O[n] + 0.012) sF = s; }
         const S0 = it.sj, len = it.len, trim = clamp((sH || s) / it.sum, 0.76, 1.30) /* 下擺收在花瓣上；多出的長度視同堆褶 */; let c = 0; for (let j = 1; j < P.length; j++) { c += len[j - 1] * trim; S0[j] = c; }
         const d2 = clamp(sC - S0[2], -0.05, 0.05), d3 = clamp(sF - S0[3], -0.05, 0.05); S0[1] += d2 * 0.5; S0[2] += d2; S0[3] += d3; S0[4] += d3 * 0.5; 
-        { let j = 1, q = 0; for (let n = 1; n < NR && j < P.length; n++) { const l = Math.hypot(ds, H[n] - H[n - 1]); while (j < P.length && (q + l >= S0[j] || n === NR - 1)) { const f = (S0[j] - q) / l; P[j].set(lerp(it.X[n - 1], it.X[n], f), lerp(H[n - 1], H[n], f), lerp(it.Z[n - 1], it.Z[n], f)); it.nj[j] = n; j++; } q += l; } }
+        { let j = 1, q = 0; for (let n = 1; n < NR && j < P.length; n++) { const l = hyp(ds, H[n] - H[n - 1]); while (j < P.length && (q + l >= S0[j] || n === NR - 1)) { const f = (S0[j] - q) / l; P[j].set(lerp(it.X[n - 1], it.X[n], f), lerp(H[n - 1], H[n], f), lerp(it.Z[n - 1], it.Z[n], f)); it.nj[j] = n; j++; } q += l; } }
         for (let z = 0; z < 3; z++) for (let j = 1; j < P.length - 1; j++) { let up = 0; const a = P[j], b = P[j + 1], n0 = it.nj[j], n1 = it.nj[j + 1]; for (let n = n0; n < n1; n++) up = Math.max(up, O[n] - lerp(a.y, b.y, (n - n0) / (n1 - n0))); if (up > 0) { a.y += up * 0.6; b.y += up * 0.6; } } // 關節之間的直線也不能切進腿或蓮座
       }
       // (e) 目標形狀以腰為原點做時間平滑：動作中跟得緊，坐定後放慢，呼吸時布面不會細抖

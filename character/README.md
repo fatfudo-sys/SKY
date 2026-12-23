@@ -74,7 +74,7 @@ a.on('attack:hit', (e) => {});              // e.move、e.combo、e.angle（弧�
 
 | 類別 | 內容 |
 | --- | --- |
-| 持法 | `draw()` 手持、`sheathe()` 收在身上、`float()` 御器浮空、`ride(on)` 踏劍 |
+| 持法 | `draw()` 手持、`sheathe()` 收在身上、`float()` 御器浮空、`ride(on)` 踏劍。劍、刀、長刀有鞘，拔出後鞘留在身上（裂嶽、天狼彎刀除外） |
 | 動作 | `play(名稱, { fade, speed, onDone, lift })`、`cancel()`。循環：`idle` `walk` `run` `float` `fall` `meditate`；單次：`jump` `spin` `cast` `bow` `wave` `dodge` `hurt` |
 | 造型、兵器 | `setLook(…)`、`equip({ id, tier, elements })`、`equip(null)` 卸下 |
 | 讀取 | `edge(a, b)` 刃線、`hand('R')` 手掌位置、`meshes()` 網格與用途、`save()` 純 JSON 存檔 |
@@ -130,6 +130,8 @@ c.dispose();                                // 完整拆除，遊戲恢復原樣
 | 御劍飛行 | 站到自己的兵器上 |
 | 游泳 | 漂浮 |
 | 鏡頭貼到身上或第一人稱 | 不畫本體，影子與倒影照舊 |
+
+若角色連續出錯三次，橋接層會停用仙子、讓原主角回來，玩家不會變成隱形；錯誤印在主控台。
 
 橋接層只讀遊戲狀態，不改數值，所以手感、判定與傷害都和原本相同。
 

@@ -13,6 +13,7 @@ import { WEAPONS as GUN } from './forge_gun.js';
 import { WEAPONS as QUAN } from './forge_quan.js';
 import { makeSwordFX, profileTex, ghostGeometry } from './fx.js';
 import { probeGrip } from './holds.js';
+import { sheathGeometry, hasSheath } from './sheath.js';
 export { ELEMENTS, VOID, affinity, cleanElements };
 export { G } from '../core/toon.js';
 /** 由低到高 */
@@ -34,10 +35,10 @@ register({ ...JIAN, ...DAO1, ...DAO2, ...GUN, ...QUAN });
 export function cleanSword(d) { d = d && typeof d === 'object' ? d : {}; const t = Math.round(Number(d.tier)); return { id: has(SWORDS, d.id) ? d.id : 'taisu', tier: Number.isFinite(t) ? Math.min(4, Math.max(0, t)) : 0, elements: cleanElements(d.elements) }; }
 /* 幾何唯讀，可由多把劍共用。沒有人用時立即釋放顯示卡上的緩衝區；記憶體中的陣列再留最近幾件，換回來只需重新上傳，不必重算 */
 const geoCache = new Map(), KEEP = 4;
-export const cacheStats = () => { let live = 0, idle = 0, bytes = 0; const size = (g) => { for (const a of [g.index, ...Object.values(g.attributes)]) bytes += a?.array.byteLength || 0; }; for (const P of geoCache.values()) { P.refs ? live++ : idle++; P.batch.forEach((b) => size(b.geo)); size(P.ghost); } return { live, idle, bytes }; };
+export const cacheStats = () => { let live = 0, idle = 0, bytes = 0; const size = (g) => { for (const a of [g.index, ...Object.values(g.attributes)]) bytes += a?.array.byteLength || 0; }; for (const P of geoCache.values()) { P.refs ? live++ : idle++; P.batch.forEach((b) => size(b.geo)); size(P.ghost); if (P.sheath) size(P.sheath.geo); } return { live, idle, bytes }; };
 function use(id, T) { const P = forge(id, T); P.refs++; return P; }
 function release(P) {
-  if (!P || --P.refs > 0) return; for (const b of P.batch) b.geo.dispose(); P.ghost.dispose(); P.prof.dispose();
+  if (!P || --P.refs > 0) return; for (const b of P.batch) b.geo.dispose(); P.ghost.dispose(); P.prof.dispose(); P.sheath?.geo.dispose();
   geoCache.delete(P.key); geoCache.set(P.key, P); const idle = [...geoCache.values()].filter((q) => !q.refs); while (idle.length > KEEP) geoCache.delete(idle.shift().key); // 排到最後＝最近用過
 }
 function forge(id, T) {
@@ -46,6 +47,7 @@ function forge(id, T) {
   for (const { mat, anim, bone, g } of groups.values()) { const m = kit.merge(g); smoothNormals(m); P.tris += m.index.count / 3; P.parts.push({ mat, anim, bone, geo: m }); if (!anim?.orbit) { m.computeBoundingBox(); const o = anim?.p?.[1] || 0; P.min = Math.min(P.min, m.boundingBox.min.y + o); P.max = Math.max(P.max, m.boundingBox.max.y + o); } }
   P.grip = probeGrip(d.parts.filter((p) => !p.anim && !p.bone && p.mat !== 'crystal' && p.mat !== 'glow').map((p) => p.geo), SWORDS[id], P, d.parts.filter((p) => p.anim && !p.bone).map((p) => { p.geo.computeBoundingBox(); const b = p.geo.boundingBox, o = p.anim.p?.[1] || 0; return [b.min.y + o, b.max.y + o]; }));
   const blades = P.parts.filter((p) => p.mat === 'blade'); P.ghost = ghostGeometry(kit.merge(blades.filter((p) => !p.anim?.p?.[0]).map((p) => p.geo)), 12); const k = SWORDS[id].fxScale || 1; P.prof = profileTex((y) => d.half(y * k).map((v) => v / k), d.len / k); if (d.tassel) { const t = kit.tassel([0, 0, 0], .085 + .012 * T, .0075 + .0006 * T, 12); P.tas = ['knot', 'threads'].map((k) => { const g = t[k], n = g.attributes.position.count; g.setAttribute('aB', new GX.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.attributes.color) g.setAttribute('color', new GX.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); if (!g.index) g.setIndex([...Array(n).keys()]); smoothNormals(g); return g; }); }
+  if (hasSheath(P.grip.kind, id)) { P.sheath = sheathGeometry(d, T, SWORDS[id].fxScale || 1); smoothNormals(P.sheath.geo); }
   batch(P); P.parts = P.tas = null; /* 已併進 batch，釋放暫存 */ geoCache.set(key, P); return P;
 }
 /** 同材質的零件併成一個蒙皮幾何：槽 0 是兵器本體，其餘是指骨、浮空件與劍穗；每種材質只畫一次 */
@@ -68,6 +70,7 @@ function smoothNormals(g) { const p = g.attributes.position, n = g.attributes.no
 const LINE = { blade: '#26304c', metal: '#4a2c1c', dark: '#161a2c', grip: '#231a20', thread: '#231a20', gem: '#1f3350' };
 export function createSword(opt = {}) {
   const st = cleanSword(opt), U = swordUniforms(), object = new GX.Group(), body = new GX.Group(), fx = makeSwordFX(U); object.name = 'sword'; object.add(body); body.add(fx.group);
+  const sheath = new GX.Group(); sheath.name = 'sheath'; sheath.visible = false;
   const pool = {}; let cur = null, time = 0, job = null, open = 1, spread = 1; const Q = new GX.Quaternion(), q2 = new GX.Quaternion(), v = new GX.Vector3(), last = new GX.Vector3(), lag = new GX.Vector3(), down = new GX.Vector3(), Y = new GX.Vector3(0, -1, 0); let warm = false;
   function build() {
     const P = use(st.id, st.tier); if (cur) { body.remove(cur.group); cur.skel.dispose(); release(cur.P); } const group = new GX.Group(), M = {}, floats = []; // 材質固定共用一組，換階只改顏色，不重編著色器
@@ -77,6 +80,8 @@ export function createSword(opt = {}) {
     const skel = new GX.Skeleton(slots, slots.map(() => new GX.Matrix4())), I = new GX.Matrix4();
     const put = (geo, m, order) => { const o = new GX.SkinnedMesh(geo, m); o.bind(skel, I); o.frustumCulled = false; o.renderOrder = order; o.castShadow = !!opt.castShadow && !m.transparent; group.add(o); return o; };
     for (const { mat: k, geo } of P.batch) { const m = mat(k); put(geo, m, k === 'crystal' ? 9 : 0); if (m.userData.outlineWidth) { const o = put(geo, pool[k + '_o'] ||= outlineMaterial(m), 0); o.layers.set(1); o.userData.isOutline = true; o.castShadow = false; } }
+    for (const o of [...sheath.children]) sheath.remove(o); if (P.sheath) { // 鞘：只有角色單元會掛上去，單獨展示兵器時不出現
+      const m = pool.sheath ||= swordMaterial('metal', U, '#ffffff', '#6f6a86', '#1c1b2a'); for (const k of [m, pool.sheath_o ||= outlineMaterial(m)]) { const o = new GX.Mesh(P.sheath.geo, k), line = k !== m; o.name = 'sheath'; o.frustumCulled = false; if (line) { o.layers.set(1); o.userData.isOutline = true; } else o.castShadow = !!opt.castShadow; sheath.add(o); } }
     body.add(group); cur = { P, group, floats, tas, bones, skel }; U.uTier.value = st.tier; U.uLen.value = P.len; U.uSurf.value = SWORDS[st.id].surf || 0; fx.set(st.tier, P.len, P.prof, P.ghost, SWORDS[st.id].fxScale || 1); paint(); pose(0);
   }
   function paint() { const [a, b] = st.elements.map((e) => ELEMENTS[e]), A = a || VOID, B = b || A; U.uC1.value.set(A.c); U.uD1.value.set(A.d); U.uK1.value = A.k; U.uC2.value.set(B.c); U.uD2.value.set(B.d); U.uK2.value = B.k; U.uDual.value = b ? 1 : 0; U.uClash.value = affinity(st.elements).clash ? 1 : 0; fx.place(); }
@@ -88,6 +93,8 @@ export function createSword(opt = {}) {
   const swing = new GX.Vector3();
   const api = { object, body, fx, uniforms: U,
     get state() { return { id: st.id, tier: st.tier, elements: [...st.elements] }; }, get length() { return cur.P.len; }, get min() { return cur.P.min; }, get max() { return cur.P.max; }, get cat() { return SWORDS[st.id].cat; }, get grip() { return cur.P.grip; },
+    /** 劍鞘（獨立的節點，與兵器同一座標系）。沒有鞘的兵器 sheathInfo 為 null */
+    sheath, get sheathInfo() { return cur.P.sheath || null; },
     /** 拳套：get(骨名) 回傳該骨在本兵器座標系的世界矩陣；null 表示回到獨立展示 */
     bind(get) { if (!get) { for (const g of Object.values(cur.bones)) { g.matrix.identity(); g.matrixWorldNeedsUpdate = true; } return; } const inv = get('hand').clone().invert(); for (const [b, g] of Object.entries(cur.bones)) { g.matrix.multiplyMatrices(inv, get(b)); g.matrixWorldNeedsUpdate = true; } }, get busy() { return !!job; },
     get stats() { let tris = 0, draws = 0; body.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible) { draws++; if (o.isMesh && !o.userData.isOutline) tris += (o.geometry.index?.count || 0) / 3; } }); return { tris, draws }; },
@@ -100,7 +107,7 @@ export function createSword(opt = {}) {
     /** 0..1：光環、繞飛碎片等外張零件的大小（背掛時收到 0，手持時略收，不影響兵器本體） */
     setSpread(k) { spread = k; },
     update(dt) { time += dt; body.updateWorldMatrix(true, false); v.setFromMatrixPosition(object.matrixWorld); if (warm && dt > 0) { const s = 1 / dt; lag.lerp(down.subVectors(v, last).multiplyScalar(s).clampLength(0, 5), 1 - Math.exp(-8 * dt)); } last.copy(v); warm = true; object.getWorldQuaternion(Q).invert(); down.copy(lag).applyQuaternion(Q); swing.set(GX.MathUtils.clamp(down.x * .10, -.5, .5), 0, GX.MathUtils.clamp(-down.z * .10, -.5, .5)); if (job) advance(dt); pose(dt); },
-    dispose() { cancel(); object.removeFromParent(); cur.skel.dispose(); fx.set(st.tier, 1, null, new GX.BufferGeometry()); release(cur.P); Object.values(pool).forEach((m) => { scope().outlines.delete(m); m.dispose(); }); fx.dispose(); } };
+    dispose() { cancel(); object.removeFromParent(); sheath.removeFromParent(); cur.skel.dispose(); fx.set(st.tier, 1, null, new GX.BufferGeometry()); release(cur.P); Object.values(pool).forEach((m) => { scope().outlines.delete(m); m.dispose(); }); fx.dispose(); } };
   function cancel() { if (!job) return; const { res } = job; job = null; res(false); } // 中途換兵器：讓等待突破的人收到「沒成」
   function reset() { U.uWhite.value = 0; U.uRev.value = 99; body.position.y = 0; body.rotation.y = 0; fx.beam.visible = fx.shock.visible = false; fx.gather(0); fx.place(); fx.open(open = 1); }
   function advance(dt) { // 聚靈 1.1 秒 → 閃白換形 → 劍身自根部重新凝成

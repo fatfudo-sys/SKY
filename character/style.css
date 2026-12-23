@@ -31,6 +31,8 @@ kbd{font:14px/1 var(--f);display:inline-block;min-width:22px;padding:4px 5px;mar
 @media (hover:none),(pointer:coarse){#stick{display:block}#acts kbd,#help{display:none}}
 @media (max-width:760px){body::before{content:"";position:fixed;inset:0 0 auto;height:230px;background:linear-gradient(#1b2f52cc,#1b2f5200);pointer-events:none}#title,#views{z-index:1}#title{left:16px;top:max(16px,env(safe-area-inset-top));gap:8px}#title h1{font-size:44px}#title p{font-size:16px}#views{right:10px;top:max(12px,env(safe-area-inset-top));gap:8px}#views button{min-width:44px;padding:0 8px;font-size:15px}#views input{width:96px}#help{display:none}#acts{justify-content:flex-start;left:0;transform:none;width:100%}}
 @media (max-width:760px) and (min-width:560px){#acts{justify-content:center}}
+@media (min-width:761px) and (max-width:1100px){#help{bottom:calc(max(3.4vh,14px) + 112px)}}
+@media (min-width:761px) and (max-width:960px){#acts{left:calc(50% - 90px)}}
 @media (max-height:520px){#title h1{font-size:40px}#title p{display:none}#views{gap:6px}#help{display:none}#stick{bottom:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ── 妝奩（換裝） ── */

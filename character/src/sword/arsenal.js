@@ -15,21 +15,21 @@ export function createWeapon(opt) {
     for (const [i, s] of [a, b].entries()) { const o = s.object; o.matrixAutoUpdate = true; o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); if (pair()) { o.position.x = i ? 0.075 : -0.075; o.scale.x = i ? -1 : 1; } s.bind(null); }
     worn = null;
   }
-  const W = [new GX.Matrix4(), new GX.Matrix4()], T = new GX.Matrix4();
+  const W = [new GX.Matrix4(), new GX.Matrix4()], T = new GX.Matrix4(), U = new GX.Matrix4();
   /** 綁到手上：每幀在骨架更新後呼叫 */
   function wear(rig) {
-    worn = rig; b.object.visible = true;
+    worn = rig; b.object.visible = true; object.updateWorldMatrix(true, false); U.copy(object.matrixWorld).invert();
     for (const [i, s] of [a, b].entries()) {
       const S = i ? 'R_' : 'L_', wrist = (rig.rest0?.[S + 'hand'] || rig.rest[S + 'hand']), k = [1, 1, 1]; // k：體型調整對手臂粗細、長短的縮放，手套跟著放大
       if (rig.warp) { const w0 = wrist.toArray(), p0 = [0, 0, 0], p1 = [0, 0, 0]; rig.warp.arm(...w0, p0); for (let j = 0; j < 3; j++) { const d = w0.slice(); d[j] += 0.002; rig.warp.arm(...d, p1); k[j] = (p1[j] - p0[j]) / 0.002; } }
       const get = (bone) => { const n = S + bone, rest = rig.rest0?.[n] || rig.rest[n]; rig.map[n].updateWorldMatrix(true, false); return W[i].clone().copy(rig.map[n].matrixWorld).multiply(T.makeScale(...k)).multiply(T.makeTranslation(tmp.copy(wrist).sub(rest).x, tmp.y, tmp.z)).multiply(M[i]); };
-      const m = get('hand'); s.object.matrixAutoUpdate = false; s.object.matrix.copy(m); s.object.matrixWorldNeedsUpdate = true; s.bind(get);
+      s.object.matrixAutoUpdate = false; s.object.matrix.multiplyMatrices(U, get('hand')); /* 手的姿態是世界座標，要換到掛載節點底下，角色走到哪都戴得住 */ s.object.matrixWorldNeedsUpdate = true; s.bind(get);
     }
   }
   const sync = () => { b.set(a.state); };
   place();
   const api = {
-    object, get uniforms() { return a.uniforms; }, get state() { return a.state; }, get length() { return a.length; }, get min() { return a.min; }, get max() { return a.max; }, get cat() { return a.cat; }, get grip() { return a.grip; }, get pair() { return pair(); }, get worn() { return !!worn; }, get busy() { return a.busy; },
+    object, get uniforms() { return a.uniforms; }, get state() { return a.state; }, get length() { return a.length; }, get min() { return a.min; }, get max() { return a.max; }, get cat() { return a.cat; }, get grip() { return a.grip; }, get sheath() { return a.sheath; }, get sheathInfo() { return a.sheathInfo; }, get pair() { return pair(); }, get worn() { return !!worn; }, get busy() { return a.busy; },
     get stats() { const x = a.stats, y = pair() ? b.stats : { tris: 0, draws: 0 }; return { tris: x.tris + y.tris, draws: x.draws + y.draws }; },
     fx: { vis: a.fx.vis, get beam() { return a.fx.beam; }, get shock() { return a.fx.shock; }, place() { Object.assign(b.fx.vis, a.fx.vis); a.fx.place(); b.fx.place(); } },
     set(patch) { job = null; const before = pair(); a.set(patch); sync(); if (pair() !== before || !worn) place(); return api; },

@@ -225,7 +225,7 @@ export class WebGLRenderer {
     if (!p) { p = new Program(this.gl, m.name, key, vs, fs); this.programs.set(key, p); this.info.programs.push(p); } p.refs++; c.variants.set(k, p); return p;
   }
   /** 沒有材質再用的程式才刪 */
-  #drop(c) { for (const p of c.variants.values()) if (--p.refs === 0) { for (const e of p.geos) for (const k of [p.id * 2, p.id * 2 + 1]) { const v = e.vaos.get(k); if (v) { this.gl.deleteVertexArray(v.vao); e.vaos.delete(k); } } this.gl.deleteProgram(p.handle); this.programs.delete(p.key); const i = this.info.programs.indexOf(p); if (i >= 0) this.info.programs.splice(i, 1); } }
+  #drop(c) { for (const p of c.variants.values()) if (--p.refs === 0) { for (const e of p.geos) for (const k of [p.id * 2, p.id * 2 + 1]) { const v = e.vaos.get(k); if (v) { this.gl.deleteVertexArray(v.vao); e.vaos.delete(k); } } if (!p.ready || !p.ok) p.sh.forEach((s) => this.gl.deleteShader(s)); this.gl.deleteProgram(p.handle); this.programs.delete(p.key); const i = this.info.programs.indexOf(p); if (i >= 0) this.info.programs.splice(i, 1); } }
   #variant(o, m) { return this.#program(m, !!o.isSkinnedMesh, o.morphTargetInfluences?.length || 0); }
   /** 預先編譯整個場景（含目前隱藏的物件），避免第一次出現時卡頓 */
   compile(scene) { if (this.#lost) return; scene.traverse((o) => { if (!o.material) return; this.#variant(o, o.material); if (o.castShadow) this.#variant(o, this.#caster(o.material)); }); }

@@ -1,6 +1,8 @@
 // 飄動物理：每條 rig.chains 是一串粒子，固定子步積分；衣料以「設計姿勢」為平衡點，
 // 所以靜止時等於設定圖，動起來才像薄紗。最後把粒子位置換算成骨骼旋轉。
 import * as GX from '../gl/index.js';
+/** 不產生暫存陣列的長度計算：物理每幀要算上萬次，Math.hypot 會一直配置記憶體 */
+const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 
 const HZ = 120, MAX_SUB = 8, ITER = 2;
 const FOLLOW = 45, ACC = 600; // 輸出追隨：速率 1/s、角加速度上限 rad/s²
@@ -141,12 +143,12 @@ export class SpringSystem {
   _hostPose(c, P, Q) { const h = c.host, k = (h.o + c.hostI) * 3, p = this.p; P.set(p[k], p[k + 1], p[k + 2]); Q.copy(h.Q[c.hostI]); }
   /** 垂掛基準：保留母骨水平朝向（yaw），依 hang 去掉傾斜 */
   _base(Q, hang, out) {
-    let y = Q.y, w = Q.w; const l = Math.hypot(y, w); if (l < 1e-4) { y = 0; w = 1; } else { y /= l; w /= l; }
+    let y = Q.y, w = Q.w; const l = hyp(y, w); if (l < 1e-4) { y = 0; w = 1; } else { y /= l; w /= l; }
     out.copy(Q); if (hang > 0) out.slerp(_qh.set(0, y, 0, w), hang * Math.min(1, l * 3)); return out;
   }
 
   update(dt, env = {}) {
-    const root = this.rig.root, e = root.matrixWorld.elements, S = Math.hypot(e[0], e[1], e[2]) || 1; if (!(dt > 0)) dt = 0;
+    const root = this.rig.root, e = root.matrixWorld.elements, S = hyp(e[0], e[1], e[2]) || 1; if (!(dt > 0)) dt = 0;
     dt = Math.min(dt, 0.1); this._readAnchors(); _rp.set(e[12], e[13], e[14]); quatFromMat(e, _rq); this.ground = _rp.y + this.groundOffset * S;
     if (this.dirty || Math.abs(S - this.scale) > 1e-4 * S) { this.dirty = false; this.scale = S; this.rootP.copy(_rp); this.rootQ.copy(_rq); this._snap(); this.fresh = true; if (this.old) this._adopt(); }
     if (dt > 0) { this._carry(dt); this._windField(dt, env); const n = Math.max(1, Math.min(MAX_SUB, Math.round(dt * HZ))); for (const L of this.levels) { this._attach(L); for (let s = 1; s <= n; s++) this._step(L, dt / n, s / n); this._write(L, dt); } } else for (const L of this.levels) this._write(L);
@@ -195,7 +197,7 @@ export class SpringSystem {
         const k = (c.o + i) * 3, j = k + 3, l = len[c.o + i] * S; q[j] = p[j]; q[j + 1] = p[j + 1]; q[j + 2] = p[j + 2];
         _c.set(d[k], d[k + 1], d[k + 2]).multiplyScalar(S).applyQuaternion(i < c.pin ? Q : R); this.r[k] = _c.x; this.r[k + 1] = _c.y; this.r[k + 2] = _c.z;
         if (i < c.pin) { p[j] = p[k] + _c.x; p[j + 1] = p[k + 1] + _c.y; p[j + 2] = p[k + 2] + _c.z; v[j] = (p[j] - q[j]) * inv; v[j + 1] = (p[j + 1] - q[j + 1]) * inv; v[j + 2] = (p[j + 2] - q[j + 2]) * inv; continue; }
-        let tx = _c.x + ex * l * c.bend, ty = _c.y + ey * l * c.bend, tz = _c.z + ez * l * c.bend; const tl = l / (Math.hypot(tx, ty, tz) || 1); tx = p[k] + tx * tl; ty = p[k + 1] + ty * tl; tz = p[k + 2] + tz * tl;
+        let tx = _c.x + ex * l * c.bend, ty = _c.y + ey * l * c.bend, tz = _c.z + ez * l * c.bend; const tl = l / (hyp(tx, ty, tz) || 1); tx = p[k] + tx * tl; ty = p[k + 1] + ty * tl; tz = p[k + 2] + tz * tl;
         const f = T * 1.35 - i * 0.75, wx = W.x * g1 * bz + U.x * fl + tb * Math.sin(f + c.phase * 0.5), wy = W.y * g1 * bz + U.y * fl + tb * 0.35 * Math.sin(f * 1.3 + c.phase), wz = W.z * g1 * bz + U.z * fl + tb * Math.sin(f * 0.81 + c.phase * 0.7 + 2.1);
         const m = 1 / (1 + h * (ca + ci) + h * h * K);
         v[j] = (v[j] + h * (K * (tx - p[j]) + ca * wx + ci * v[k])) * m; v[j + 1] = (v[j + 1] + h * (K * (ty - p[j + 1]) + ca * wy + ci * v[k + 1])) * m; v[j + 2] = (v[j + 2] + h * (K * (tz - p[j + 2]) + ca * wz + ci * v[k + 2])) * m;
@@ -208,7 +210,7 @@ export class SpringSystem {
     for (let it = 0; it < ITER; it++) { this._lateral(L.pairs, S); for (const c of L.chains) { this._collide(c, S); this._length(c, S, false); } }
     const lim = 14 * S;
     for (const c of L.chains) for (let i = c.pin + 1; i <= c.n; i++) {
-      const j = (c.o + i) * 3; let x = (p[j] - q[j]) * inv, y = (p[j + 1] - q[j + 1]) * inv, z = (p[j + 2] - q[j + 2]) * inv; const s = Math.hypot(x, y, z);
+      const j = (c.o + i) * 3; let x = (p[j] - q[j]) * inv, y = (p[j + 1] - q[j + 1]) * inv, z = (p[j + 2] - q[j + 2]) * inv; const s = hyp(x, y, z);
       if (!(s < 1e4)) { this.dirty = true; x = y = z = 0; } else if (s > lim) { const u = lim / s; x *= u; y *= u; z *= u; } v[j] = x; v[j + 1] = y; v[j + 2] = z;
     }
   }
@@ -222,9 +224,9 @@ export class SpringSystem {
   /** 由根到尾還原段長；cone=true 時把每段限制在設計方向的圓錐內 */
   _length(c, S, cone) {
     const p = this.p, R = this.r; for (let i = c.pin; i < c.n; i++) {
-      const k = (c.o + i) * 3, j = k + 3, l = this.len[c.o + i] * S, L = 1 / l; let x = p[j] - p[k], y = p[j + 1] - p[k + 1], z = p[j + 2] - p[k + 2], m = 1 / (Math.hypot(x, y, z) || 1e-6); x *= m; y *= m; z *= m;
+      const k = (c.o + i) * 3, j = k + 3, l = this.len[c.o + i] * S, L = 1 / l; let x = p[j] - p[k], y = p[j + 1] - p[k + 1], z = p[j + 2] - p[k + 2], m = 1 / (hyp(x, y, z) || 1e-6); x *= m; y *= m; z *= m;
       const rx = R[k] * L, ry = R[k + 1] * L, rz = R[k + 2] * L, co = x * rx + y * ry + z * rz;
-      if (cone && co < c.cosL) { let u = x - rx * co, v = y - ry * co, w = z - rz * co; const g = c.sinL / (Math.hypot(u, v, w) || 1e-6); x = rx * c.cosL + u * g; y = ry * c.cosL + v * g; z = rz * c.cosL + w * g; }
+      if (cone && co < c.cosL) { let u = x - rx * co, v = y - ry * co, w = z - rz * co; const g = c.sinL / (hyp(u, v, w) || 1e-6); x = rx * c.cosL + u * g; y = ry * c.cosL + v * g; z = rz * c.cosL + w * g; }
       p[j] = p[k] + x * l; p[j + 1] = p[k + 1] + y * l; p[j + 2] = p[k + 2] + z * l;
     }
   }
@@ -254,7 +256,7 @@ export class SpringSystem {
       for (let i = 1; i <= c.n; i++) { const j = o + i * 3, e = (this.rest[j + 2] - z0 - c.back * i / c.n) * S - ((p[j] - p[o]) * _c.x + (p[j + 1] - p[o + 1]) * _c.y + (p[j + 2] - p[o + 2]) * _c.z); if (e > 0) { const f = e * 0.5; p[j] += _c.x * f; p[j + 1] += _c.y * f; p[j + 2] += _c.z * f; q[j] += _c.x * f; q[j + 1] += _c.y * f; q[j + 2] += _c.z * f; } }
     }
     const bowl = c.limb ? (this.seat || 0) : 0, rx = this.rootP.x, rz = this.rootP.z; // 蓮座花瓣內緣：袖子收在座內
-    for (let i = c.pin + 1; i <= c.n; i++) { const j = (c.o + i) * 3; if (bowl) { const x = p[j] - rx, z = p[j + 2] - rz, r = Math.hypot(x, z); if (p[j + 1] < gy + bowl * 0.16 && r > 0.30 * S) { const m = 1 + (0.30 * S / r - 1) * bowl * 0.5; p[j] = rx + x * m; p[j + 2] = rz + z * m; } } if (p[j + 1] < gy) { p[j + 1] = gy; q[j] += (p[j] - q[j]) * 0.25; q[j + 2] += (p[j + 2] - q[j + 2]) * 0.25; } }
+    for (let i = c.pin + 1; i <= c.n; i++) { const j = (c.o + i) * 3; if (bowl) { const x = p[j] - rx, z = p[j + 2] - rz, r = hyp(x, z); if (p[j + 1] < gy + bowl * 0.16 && r > 0.30 * S) { const m = 1 + (0.30 * S / r - 1) * bowl * 0.5; p[j] = rx + x * m; p[j + 2] = rz + z * m; } } if (p[j + 1] < gy) { p[j + 1] = gy; q[j] += (p[j] - q[j]) * 0.25; q[j + 2] += (p[j + 2] - q[j + 2]) * 0.25; } }
   }
   /** 前片搭腿：每條腿在「正面方向」形成一個平滑隆起（橫向用高斯過渡，兩腿之間像繃著的布），布只會被往正面托起 → 不會在兩腿間來回跳 */
   _drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, w0) { // _u = 推的方向、_s = 橫向
@@ -292,14 +294,14 @@ const ZERO = [0, 0, 0], _a = new V3(), _b = new V3(), _c = new V3(), _dp = new V
 const _q = new Q4(), _qh = new Q4(), _qi = new Q4(), _qr = new Q4(), _dq = new Q4(), _rq = new Q4(), _m = new GX.Matrix4();
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** 取四元數的水平轉動分量 */
-function yaw(q, out) { const l = Math.hypot(q.y, q.w); return l < 1e-4 ? out.identity() : out.set(0, q.y / l * Math.sign(q.w || 1), 0, Math.abs(q.w) / l); }
+function yaw(q, out) { const l = hyp(q.y, q.w); return l < 1e-4 ? out.identity() : out.set(0, q.y / l * Math.sign(q.w || 1), 0, Math.abs(q.w) / l); }
 const _pp = [0, 0, 0];
 /** 兩粒子(陣列位移 i,j)差向量去掉沿鏈分量後的長度；分量存入 _pp */
 function perp(p, i, j) {
   let tx = p[i] - p[i - 3] + p[j] - p[j - 3], ty = p[i + 1] - p[i - 2] + p[j + 1] - p[j - 2], tz = p[i + 2] - p[i - 1] + p[j + 2] - p[j - 1]; const q = tx * tx + ty * ty + tz * tz || 1e-9;
-  const x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], d = (x * tx + y * ty + z * tz) / q; _pp[0] = x - tx * d; _pp[1] = y - ty * d; _pp[2] = z - tz * d; return Math.hypot(_pp[0], _pp[1], _pp[2]);
+  const x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], d = (x * tx + y * ty + z * tz) / q; _pp[0] = x - tx * d; _pp[1] = y - ty * d; _pp[2] = z - tz * d; return hyp(_pp[0], _pp[1], _pp[2]);
 }
 /** 四元數 → 旋轉向量（最短路徑） */
-function rotVec(q, out) { const g = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z); return l < 1e-8 ? out.set(0, 0, 0) : out.set(q.x, q.y, q.z).multiplyScalar(g * 2 * Math.atan2(l, q.w * g) / l); }
+function rotVec(q, out) { const g = q.w < 0 ? -1 : 1, l = hyp(q.x, q.y, q.z); return l < 1e-8 ? out.set(0, 0, 0) : out.set(q.x, q.y, q.z).multiplyScalar(g * 2 * Math.atan2(l, q.w * g) / l); }
 function capDist(P, a, b, ra, rb) { const d = b.clone().sub(a), t = Math.min(1, Math.max(0, P.clone().sub(a).dot(d) / (d.lengthSq() || 1e-9))); return P.distanceTo(d.multiplyScalar(t).add(a)) - (ra + (rb - ra) * t); }
-function quatFromMat(e, out) { const s = 1 / (Math.hypot(e[0], e[1], e[2]) || 1), t = _m.elements; t[0] = e[0] * s; t[1] = e[1] * s; t[2] = e[2] * s; t[4] = e[4] * s; t[5] = e[5] * s; t[6] = e[6] * s; t[8] = e[8] * s; t[9] = e[9] * s; t[10] = e[10] * s; return out.setFromRotationMatrix(_m); }
+function quatFromMat(e, out) { const s = 1 / (hyp(e[0], e[1], e[2]) || 1), t = _m.elements; t[0] = e[0] * s; t[1] = e[1] * s; t[2] = e[2] * s; t[4] = e[4] * s; t[5] = e[5] * s; t[6] = e[6] * s; t[8] = e[8] * s; t[9] = e[9] * s; t[10] = e[10] * s; return out.setFromRotationMatrix(_m); }
