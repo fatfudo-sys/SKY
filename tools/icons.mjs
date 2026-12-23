@@ -13,7 +13,7 @@ for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) { const k = av[i
 let require = createRequire(import.meta.url); let pw;
 try { pw = require('playwright'); } catch (e) { pw = createRequire('/home/user/SKY/')('playwright'); }
 
-const files = fs.readdirSync(SRC).sort(), mods = files.filter(f => /^86-(a|a\d|b|c)-.*icons.*\.js$/.test(f));
+const files = fs.readdirSync(SRC).sort(), mods = files.filter(f => /^86-(a|a\d|b|c|e)-.*icons.*\.js$/.test(f));
 // names: tools/icons-items.json (dump of XX.townLife.items without equipment), plus a static read of the tables for newer items
 const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/icons-items.json'), 'utf8')), re = /['"]?([\w]+)['"]?\s*(?::|=|\]\s*=)\s*\{\s*name:\s*'([^']+)',\s*kind:\s*'(\w+)'([^}]*)/g;
 for (const f of files) { const t = fs.readFileSync(path.join(SRC, f), 'utf8'); let m; while ((m = re.exec(t))) { const s = /sell:\s*(\d+)/.exec(m[4]), d = /desc:\s*'([^']*)'/.exec(m[4]); if (!items[m[1]] && /^(pill|brk|treasure|use|mat|quest)$/.test(m[3])) items[m[1]] = { name: m[2], kind: m[3], sell: s ? +s[1] : undefined, desc: d ? d[1] : '' }; } }

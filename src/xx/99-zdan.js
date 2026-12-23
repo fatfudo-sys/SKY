@@ -38,7 +38,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   for (const id of VID) V[id].id = id;
   { const g = V.guild; g.x = QM ? QM.O.x - g.u : 1e6; g.z = QM ? QM.O.z + g.v : 1e6; const r = QZ && QZ.region && QZ.region('qz_danxia'), z = V.zong; z.x = r ? r.x : 1e6; z.z = r ? r.z : 1e6; }
   const RX = CR.recipes.filter(r => r.type === 'alchemy'), RM = {}, OUT = {};
-  for (const r of RX) { RM[r.id] = r; OUT[r.out] = r; }
+  for (const r of RX) { RM[r.id] = r; if (!OUT[r.out]) OUT[r.out] = r; }
   const gr = rec => CR.gradeOf(rec.id);
 
   // 增益丹

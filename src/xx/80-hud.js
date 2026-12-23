@@ -948,7 +948,7 @@ function drawBars(dt) {
     if (d2 > R2) continue;
     const isT = e === tgt, hurt = e.hp < e.hpMax;
     if (!(isT || hurt || e.aggro || e.elite || d2 < 196)) continue;
-    XX.project(e.x, (e.y || 0) + (e.h || 1.6) + (e.air || 0) + .38, e.z, PRJ);
+    XX.project(e.x, (e.y || 0) + (e.h || 1.6) + (e.air || 0) + (e.airUp || 0) + .38, e.z, PRJ);
     if (!PRJ.on || PRJ.w <= .1) continue;
     const rk = e.rank | 0, sc = clamp(15 / PRJ.w, .55, 1.08), w = Math.round((rk >= 6 ? 92 : rk >= 3 || e.elite ? 76 : 54) * sc), hh = Math.max(3, Math.round((rk >= 5 ? 8 : e.elite ? 7 : 5) * sc));
     const x = Math.round(PRJ.x - w / 2), y = Math.round(PRJ.y - hh);

@@ -533,6 +533,7 @@ function damageEnemy(e, amount, o) {
     }
     if (PL.mp < 1 && !o.dot) { dmg = Math.max(1, Math.round(dmg * .5)); if (!(XX.time - IMM.t2 < 8)) { IMM.t2 = XX.time; try { XX.ui.toast('內力枯竭，傷妖乏力'); } catch (err) { /* hud */ } } }
   }
+  if (typeof e.takeHit === 'function') { try { dmg = Math.max(1, Math.round(e.takeHit(dmg, o))); } catch (err) { XX.logErr('enemy.takeHit', err); } }      // [beasts] a creature's own guard (負碑老龜)
   if (e.shield > 0) { const ab = Math.min(e.shield, dmg); e.shield -= ab; dmg -= ab; if (dmg <= 0) { floatAt(e.x, (e.y || 0) + (e.h || 1.6) + .2, e.z, '格擋', '#cfd8e8', .9); return 0; } }
   if (o.dot && mod('dotCrit') > 0 && rnd() * 100 < D.crit) { dmg = Math.round(dmg * D.critDmg / 100); crit = true; }
   if (e.hp == null) e.hp = e.hpMax || 1;
@@ -768,7 +769,7 @@ function queryLine(x0, z0, x1, z1, width, y, out) {
 }
 function queryNearest(x, z, r, exclude, y) {
   const E = XX.enemies; let best = null, bd = 1e9;
-  for (let i = 0; i < E.length; i++) { const e = E[i]; if (!alive(e) || (exclude && (exclude === e || (exclude.has && exclude.has(e))))) continue; const d = hyp(e.x - x, e.z - z) - (e.r || .5); if (d > r || d >= bd) continue; if (y != null && Math.abs(eY(e) - y) > 6) continue; bd = d; best = e; }
+  for (let i = 0; i < E.length; i++) { const e = E[i]; if (!alive(e) || e.noLock || (exclude && (exclude === e || (exclude.has && exclude.has(e))))) continue; const d = hyp(e.x - x, e.z - z) - (e.r || .5); if (d > r || d >= bd) continue; if (y != null && Math.abs(eY(e) - y) > 6) continue; bd = d; best = e; }
   return best;
 }
 // pickTarget(range, halfAngleDeg=assist, yaw=facing): locked target when in range, else the best enemy inside the front cone
@@ -778,7 +779,7 @@ function pickTarget(range, halfDeg, yaw) {
   if (yaw == null) yaw = P.yaw; const half = (halfDeg == null ? T.assistDeg : halfDeg) * PI / 180;
   const E = XX.enemies, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bs = 1e9;
   for (let i = 0; i < E.length; i++) {
-    const e = E[i]; if (!alive(e)) continue; const dx = e.x - P.x, dz = e.z - P.z, d = hyp(dx, dz) || 1e-3;
+    const e = E[i]; if (!alive(e) || e.noLock) continue; const dx = e.x - P.x, dz = e.z - P.z, d = hyp(dx, dz) || 1e-3;
     if (d - (e.r || .5) > range || Math.abs(eY(e) - P.y) > 8) continue;
     const a = Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)); if (a > half && d > 1.6) continue;
     const sc = d + a * 4; if (sc < bs) { bs = sc; best = e; }

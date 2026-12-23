@@ -163,3 +163,25 @@ Procedural models from 7 instanced primitives (sphere, box, cone, cylinder, blad
 
 ## Block figure of people
 `MODELS.human` is only an emergency figure. While the refined body is still being baked, `XX.figBridge.pending(e)` is true and nothing is drawn. The block figure appears only when figKit is off or failed on that look, after a minute of waiting (1.5 s beyond 45 m without a place in the bridge's list of 48), or beyond the bridge's distance (88 m, 55 m on 低).
+
+## 青州新獸 (`src/xx/99-qz-beasts.js`)
+
+| key | name | zone (maxOf) | model (fallback) | attacks |
+|---|---|---|---|---|
+| `qz_ore_ape` | 玄鐵礦猿 | qz_mine (3) | `ape` (tiger) | backhand, groundSlam (kb 7), rockThrow (circle r 2.7; it leaves the hand at the strike and lands `fly` .65 s later, when the circle closes) |
+| `qz_mist_crane` | 霧隱鶴 | qz_lake (3) | `crane` (deer) | stab, buffet (slow), dive (`e.lift` up to 3.8 m, line 14 m), mist |
+| `qz_ink_centipede` | 百足墨蚣 | qz_bone_cave (3) | `centipede` (spider) | bite (poison x2), spit, burrow, then always erupt (circle r 3) |
+| `qz_stele_turtle` | 負碑老龜 | qz_lake (2), elite | `turtle` (toad) | bodySlam, shunt, stelePulse (ring r 7.5, slow), guard |
+
+Zone caps are unchanged. All of it is ordinary `attacks` data, so the owner replicates by attack index and mirrors play the same art; the module derives the rest each tick, for its own creatures and for mirrors:
+
+- `e.lift` (metres), `e.burrow`, `e.mist`, `e.guard` (0..1). **Bodies apply `lift` and `burrow` themselves in the pose.** `e.air` is only used for the borrowed fallback models. `e.airUp` = lift, for the shadow and the HP plate.
+- `e.noLock`: left out of the lock-on provider, `pickTarget` and `queryNearest`. Set while the centipede is under (`burrow > .92`) and while a crane is in mist more than 9 m away. An area art still hits a misted crane.
+- Under the ground: `invuln`, `statusImmune`, moving mound. Normally 2.5 s; `tune.under` (3 s) is a hard cap whatever the state machine does. If the target is gone, out of reach or dead, it erupts where it is.
+- Mist lasts 6 s, thins to .2 while the crane winds up a blow, and tears when a hit lands.
+- Guard (3.5 s): `e.takeHit(dmg, o)`, called by `damageEnemy`, gives front x.2, dot x.5, from behind (over 110 degrees off its facing) x1.6 and `breakGuard` (1.9 s stagger). A front hit throws back 15 % of the damage, at most 3.5 % of the player's 氣血, at most every .35 s. The hint 「繞到背後」 shows once per save (`qzBeasts.guardHint`).
+- On a mirror, breaking the guard is sent to the owner as a 1 s stun; a stun-immune turtle (highest ranks) keeps its guard on the owner's side.
+
+Hooks in 70, marked `[beasts]`: `attack.when(e)`, `type.extra(e, A, KFX)` (world-space props), `attack.fly`, `type.rankBoost`, `net.canStand`.
+Drops (chance per kill; x1.6 for rank 3+ except the turtle): 舊鐵料 .5 and 烏金玄鐵錠 .22 / 霧隱鶴羽 .45 / 劇毒蜈蚣千足囊 .4 / 負碑龜甲 .8. Recipes `alc_25`, `alc_26`, `frg_27`, `frg_28`. 妖核 innates for every `qz_*` type are in 99-yaohe.
+API: `XX.qzBeasts { tune, types, drops, behind(e, x, z), breakGuard(e), under(e) }`.
