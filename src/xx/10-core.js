@@ -476,7 +476,7 @@ XX.mat = {
 };
 // frustum test against the planes of the pass being drawn (main or reflection): false = certainly outside
 XX.sphereVisible = function (x, y, z, r) {
-  if (WO.low && y - r > WO.cy) return false;   // [青州] nothing of the mountain world shows from the plain
+  if (WO.low && (y - r > WO.cy || y > WO.cy + 20)) return false;   // [青州] nothing of the mountain world shows from the plain (nor its big far-LOD chunks, whose spheres reach below the deck)
   for (let k = 0; k < 24; k += 4) {
     const a = planes[k], b = planes[k + 1], c = planes[k + 2];
     if (a * x + b * y + c * z + planes[k + 3] < -r * Math.hypot(a, b, c)) return false;

@@ -17,6 +17,8 @@ Files: `src/xx/35-atmo.js` (late module; post-processing is in `36-post.js`, [po
   (units 20 / 21 / 24), soft terminator, billow self-shadow, shadows of the cumulus above, forward glow, vapour between the billows, fade into the
   sky. Under it (青州 lower world) the same noise makes a broken ceiling. Between the spires: a thin ray-marched mist slab (high+) or sparse
   planes (low / med).
+- **Lower world (青州).** The same pass draws a thin altocumulus veil overhead (at most 54 % opaque) in front of the cumulus of the sky dome. Its lookup bends like a shell
+  (`H/(rd.y+.38)`): a flat ceiling only 130 m up was drawn out into streaks near the horizon.
 - **Ambient life** (stateless instanced sprites animated in the vertex shader, wrapped around the camera; they use
   **no** engine particles): 320 petals, 150 spirit motes (靈光), 27 distant birds in 3 flocks, 28 mist puffs at the
   waterfall bases. Colours and densities follow `XX.zone` (id `maple` / `bamboo`, else kind `safe / scenic / wild /

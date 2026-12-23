@@ -145,8 +145,8 @@ vec4 waterTrace(vec3 a,vec3 ray,float range,float jit){vec4 s=uVP*vec4(a,1.),dl=
  return vec4(0.);}
 vec4 dome(sampler2D s,vec3 d,vec2 sh){d=normalize(d-vec3(sh.x,0.,sh.y)*d.y);return textureLod(s,.5+.485*d.xz/(1.+max(d.y,0.)),0.);}
 vec3 skyR(vec3 r){vec3 c=skyBase(r);
- if(uDP.z>.5){vec4 d=mix(dome(uDA,r,uDS.xy),dome(uDB,r,uDS.zw),uDP.x);if(d.a>.004){vec3 v=d.rgb/d.a;float a=1.-dot(r,uL),ph=.80+uDP.y*(.30*exp(-a*2.4)+(1.-d.a*.8)*(1.1*exp(-a*13.)+1.5*exp(-a*90.)));
-   vec3 am=mix(mix(uHor,uAmb,.60)*.60,mix(uZen,uHor,.62)*.92+.03,v.g),cc=uDC*v.r*1.16*ph+am*(.62+.36*v.g);cc=mix(cc,c,clamp(1.-exp(-v.b*2.04),0.,.93));c=mix(c,cc,d.a*smoothstep(-.004,.03,r.y));}}
+ if(uDP.z>.5){vec4 d=mix(dome(uDA,r,uDS.xy),dome(uDB,r,uDS.zw),uDP.x);if(d.a>.004){vec3 v=d.rgb/d.a;v.r*=mix(.45,1.,smoothstep(.15,1.,d.a));float a=1.-dot(r,uL),ph=.86+uDP.y*(.16*exp(-a*5.)+(1.-d.a*.8)*(exp(-a*13.)+1.5*exp(-a*90.)));
+   vec3 am=mix(mix(mix(uHor,uAmb,.60),uZen,.20)*.64,mix(uZen,uHor,.62)*.92+.03,v.g),cc=uDC*v.r*1.16*ph+am*(.62+.36*v.g);cc=mix(cc,c,clamp(1.-exp(-v.b*2.04),0.,.93));c=mix(c,cc,d.a*smoothstep(-.004,.03,r.y));}}
  return c*c;}
 #define TX(q,T) textureLod(uWN,q,lb-log2(float(T)))   // explicit level: a third of the cost of an anisotropic fetch; what it blurs away comes back as roughness
 void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);vec2 suv=gl_FragCoord.xy/uScr;
