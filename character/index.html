@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>漣月 修仙遊戲仙女角色</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="仙女角色漣月站在月下鏡湖上，可拖曳旋轉視角"></canvas>
+<header id="title"><h1>漣月</h1><p><span>踏月而行</span><span>步步生蓮</span></p></header>
+<nav id="views" aria-label="檢視">
+  <div role="group" aria-label="視角"><button data-view="front">正面</button><button data-view="side">側面</button><button data-view="back">背面</button><button data-view="face">臉部</button></div>
+  <div role="group" aria-label="模型顯示"><button data-mode="toon" aria-pressed="true">彩色</button><button data-mode="clay" aria-pressed="false">素模</button><button data-mode="wire" aria-pressed="false">布線</button></div>
+  <label for="light">光向<input id="light" type="range" min="-180" max="180" value="28"></label>
+  <output id="stats" hidden></output>
+</nav>
+<button id="armbtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 3v9.5H9.8V5zM6 14.5h12M12 14.5V20M10.2 21.5h3.6M12 5v6"/></svg>兵器<kbd>X</kbd></button>
+<button id="dressbtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 12 7l4-4 5 4-2 5-3-1v10H8V11l-3 1-2-5zM8 14h8"/></svg>更換造型<kbd>G</kbd></button>
+<div id="stick" aria-hidden="true"><i></i></div>
+<footer id="acts" role="toolbar" aria-label="動作"></footer>
+<p id="help"><kbd>R</kbd> 拔出或收回兵器<br>拖曳轉視角，滾輪縮放<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走，加 <kbd>Shift</kbd> 奔行</p>
+<div id="load" role="status"><b>漣月</b><span id="loadt">正在凝聚形神</span><i><u id="bar"></u></i></div>
+<noscript>這個頁面需要開啟 JavaScript 才能顯示角色。</noscript>
+<script src="./src/boot-check.js"></script>
+<script type="module" src="./src/scene/main.js"></script>
+</body>
+</html>
