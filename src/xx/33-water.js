@@ -254,6 +254,21 @@ void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);v
  vec3 c=sqrt(max(col,0.));float own=clamp((1.-dot(Tr,vec3(.333)))*(1.-Fr)+Fr*(1.-rfA)+fm*.5,0.,1.);c=mix(c,fog(c,vPos),own);
  o=vec4(mix(mix(sc0.rgb,c,edge),sc0.rgb,plant),1.);}`;
 
+// plain water for drivers that refuse the shader above (engine: waterProg)
+SRC.waterLiteFS = `in vec3 vPos;in vec2 vBase;out vec4 o;
+uniform sampler2D uSceneC;uniform sampler2D uSceneD;uniform vec2 uNF;uniform vec2 uScr;uniform float uMurk;
+float linZ(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
+void main(){vec2 uv=gl_FragCoord.xy/uScr;float zs=linZ(texture(uSceneD,uv).r),zw=linZ(gl_FragCoord.z);if(zs<zw)discard;
+ vec3 V=normalize(uCam-vPos);float dist=length(uCam-vPos);vec2 p=vPos.xz;
+ vec2 g=waveHD(p,uWO.y-hgt(p)).yz*.3+ripple(p).yz+.035*vec2(sin(p.x*2.1+p.y*.9+uTime*1.3)+sin(p.x*4.7-p.y*3.1+uTime*2.1)*.6,sin(p.y*2.3-p.x*.7+uTime*1.1)+sin(p.y*5.1+p.x*2.7-uTime*1.9)*.6)*(1.-smoothstep(20.,120.,dist));
+ vec3 N=normalize(vec3(-g.x,1.,-g.y));float th=max(zs-zw,0.);
+ vec2 ruv=clamp(uv+N.xz*.03*min(th,1.),.001,.999);if(linZ(texture(uSceneD,ruv).r)<zw)ruv=uv;
+ vec3 bed=texture(uSceneC,ruv).rgb;float k=1.-exp(-th*(.35+uMurk));
+ vec3 deep=vec3(.10,.24,.23)*(.35+.65*dot(uAmb+uSunC*.5,vec3(.33)));vec3 c=mix(bed,deep,k*.85);
+ vec3 R=reflect(-V,N);R.y=abs(R.y);float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);c=mix(c,skyBase(R),clamp(F,0.,.8));
+ c+=uSunC*pow(max(dot(R,uL),0.),220.)*.6;c=mix(c,fog(c,vPos),k);
+ o=vec4(mix(texture(uSceneC,uv).rgb,c,smoothstep(0.,.08,th)),1.);}`;
+
 // ------------------------------------------------------------------ per-frame binding (engine: right before the water draw)
 const FI = [], fiU = new Float32Array(24), boU = new Float32Array(16), boD = new Float32Array(16), flU = new Float32Array(12), flD = new Float32Array(12); let nFi = 0, nBo = 0, nFl = 0, fiT = 0;
 let rflTex = null;
