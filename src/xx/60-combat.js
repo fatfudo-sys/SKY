@@ -443,7 +443,7 @@ function tickStatusList(t, dt, isP) {
         let dmg = s.power * s.def.value * s.stacks;
         if (s.id === 'karma_fire') dmg *= 1 + .15 * Math.max(0, debuffCount(t) - 1);
         if (isP) damagePlayer(dmg, { element: s.el, dot: true, raw: true, noDodge: true, status: null });
-        else { dmg *= 1 + mod('dmgDot') / 100; damageEnemy(t, dmg, { element: s.el, dot: true, statusId: s.id }); if (t.alive === false) return; }
+        else { dmg *= 1 + mod('dmgDot') / 100; damageEnemy(t, dmg, { element: s.el, dot: true, statusId: s.id }); if (t.alive === false || a[i] !== s) return; }      // [remnant] a[i]: the tick can end in beforeDeath, which wipes the list
       }
     }
     if (s.t <= 0) { a.splice(i, 1); changed = true; }
@@ -572,6 +572,7 @@ function damageEnemy(e, amount, o) {
 }
 function killEnemy(e, o) {
   if (e.alive === false) return;
+  if (!e.rep && typeof e.beforeDeath === 'function') { try { if (e.beforeDeath(o)) return; } catch (err) { XX.logErr('enemy.beforeDeath', err); } }      // [remnant] 血河鬼卒: the first fall is not yet a death
   let credit = !(o && o.noCredit);
   if (!e.rep && XX.netmob) { try { if (!XX.netmob.died(e)) credit = false; } catch (err) { XX.logErr('netmob.died', err); } }   // [XX mp] tell the others who earned it
   e.hp = 0; e.alive = false; e.deadT = XX.time; e.credit = credit;

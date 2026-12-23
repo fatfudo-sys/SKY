@@ -581,6 +581,7 @@ function startAttack(e, a, quick) {
       }
       default: break;
     }
+    if (a.lay) { if (!e.strikes) e.strikes = []; a.lay(e, base, FOE, e.strikes); }      // [remnant] 99-qz-remnant: an art that lays out strikes of its own; what it pushes is cancelled with the art
   } catch (err) { XX.logErr('enemies.attack', err); }
   if (NET && !e.rep) NET.attack(e, i, quick);
   e.cdG = tm + e.windDur + a.act + e.recDur + (e.boss ? .55 * haste : .3 + rnd() * .5);
@@ -839,7 +840,7 @@ function bossDied(e) {
 }
 function bossCheckPhase(e) {
   if (!e.alive || e.hp <= 0) return;
-  const r = e.hp / e.hpMax, PH = e.T.phases, ph = PH ? (r <= PH[0] ? 2 : 1) : r <= .33 ? 3 : r <= .66 ? 2 : 1;
+  const r = e.hp / e.hpMax, PH = e.T.phases, ph = PH ? (r <= PH[1] ? 3 : r <= PH[0] ? 2 : 1) : r <= .33 ? 3 : r <= .66 ? 2 : 1;
   if (ph <= e.phase) return;
   bossSetPhase(e, ph);
 }
@@ -849,11 +850,12 @@ function bossSetPhase(e, ph) {
   const A = e.T.attacks; for (let i = 0; i < A.length; i++) if (A[i].ph && A[i].ph <= ph) e.cds[i] = 0;
   const F = XX.fx;
   try {
-    if (F && F.burst) F.burst(e.x, e.y + 1, e.z, 7, ph === 3 ? 'fire' : 'metal', 1.4);
-    if (F && F.pillar) F.pillar({ x: e.x, z: e.z, r: 2.4, h: 14, style: 1, element: e.T.phases ? 'earth' : 'lilac', dur: 1.5, a: .8 });
+    if (F && F.burst) F.burst(e.x, e.y + 1, e.z, 7, e.T.phaseEl || (ph === 3 ? 'fire' : 'metal'), 1.4);
+    if (F && F.pillar) F.pillar({ x: e.x, z: e.z, r: 2.4, h: 14, style: 1, element: e.T.phaseEl || (e.T.phases ? 'earth' : 'lilac'), dur: 1.5, a: .8 });
     if (typeof HIT !== 'undefined') HIT.shake = max(HIT.shake || 0, .45);
   } catch (err) { }
-  if (e.T.phaseBanner) banner(e.T.phaseBanner[0], e.T.phaseBanner[1]); else banner(ph === 2 ? '劍意甦醒' : '萬劍歸宗', '殘劍靈尊');
+  const pb = e.T.phaseBanner && Array.isArray(e.T.phaseBanner[0]) ? e.T.phaseBanner[ph - 2] : e.T.phaseBanner;      // [remnant] one pair per phase
+  if (pb) banner(pb[0], pb[1]); else banner(ph === 2 ? '劍意甦醒' : '萬劍歸宗', '殘劍靈尊');
   XX.emit('bossPhase', e, ph);
 }
 function inArena(e, x, z, m) { const d = hyp(x - e.cx, z - e.cz), lim = (e.arenaR || 24) - (m || 1); return d <= lim ? null : lim / d; }
@@ -939,7 +941,7 @@ function spawnGroup(z, pop, minD, want) {
 function spawnBoss(z, pop) {
   const a = z.arena || { x: z.x, z: z.z, r: 22 };
   if (pop.bossAt === 'centre') {     // [XX route] 虎嘯岩: the tiger lies in the middle of its den, facing the entrance (east)
-    const e = spawn(pop.boss, a.x + 1.5, a.z, { p: z.lv ? z.lv[1] : 6.6, yaw: PI / 2, zone: z.id });
+    const e = spawn(pop.boss, a.x + 1.5, a.z, { p: pop.bossP || (z.lv ? z.lv[1] : 6.6), yaw: PI / 2, zone: z.id });      // [remnant] bossP
     if (e) { e.nk = z.id; e.arenaR = a.r || 13; e.cx = a.x; e.cz = a.z; e.bossZone = z.id; e.hx = e.x; e.hz = e.z; }
     return e;
   }

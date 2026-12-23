@@ -115,6 +115,10 @@ const RECIPES = [
   { id: 'alc_25', type: 'alchemy', tier: 3, reqLv: 7,  name: '鶴羽輕身丹',     out: 'pill_b1', qty: 3, base: 76, stones: 48,  time: 2.6, xp: 88,  mats: [['craneFeather', 2], ['mint', 2]], desc: '以霧隱鶴羽入藥，十分鐘內移動 +12%、閃轉更輕。' },
   { id: 'alc_26', type: 'alchemy', tier: 4, reqLv: 11, name: '負碑鎮岳丹',     out: 'pill_b3', qty: 2, base: 68, stones: 120, time: 3.4, xp: 160, mats: [['turtlePlate', 2], ['tr_05', 1]], desc: '龜甲研粉入丹，十分鐘內氣血上限 +12%、減傷 +5%。' },
 
+  // [青州築基] 噬靈鱗粉、雷紋鹿角、紫霄麟甲、古劍殘片、血河令（99-qz-remnant.js）
+  { id: 'alc_27', type: 'alchemy', tier: 3, reqLv: 9,  name: '鱗粉聚靈丹',     out: 'pill_16', qty: 3, base: 74, stones: 66,  time: 2.9, xp: 102, mats: [['mothDust', 2], ['tr_05', 1]], desc: '噬靈蛾吸走的靈氣都在鱗粉裡，煉出來還給自己。提升修為與內息。' },
+  { id: 'alc_28', type: 'alchemy', tier: 5, reqLv: 14, name: '麟甲引雷結金丹', out: 'pill_07', qty: 1, base: 58, stones: 380, time: 4.6, xp: 300, brk: 1, mats: [['tr_12', 1], ['tr_10', 1], ['qilinScale', 1], ['thunderAntler', 2]], desc: '金丹期必需突破大丹！以紫霄麟甲、雷紋鹿角代替秘境的兩味主藥。' },
+
   // ---- 煉器（forging） ----
   { id: 'frg_01', type: 'forging', tier: 1, reqLv: 1,  name: '精鋼快意刀',     out: 'eq_wp_01', qty: 1, base: 94, stones: 10,  time: 1.6, xp: 26,  mats: [['oldIron', 3], ['wood', 2]], desc: '一階佩刀・外功 +22。' },
   { id: 'frg_02', type: 'forging', tier: 1, reqLv: 1,  name: '粗布俠客練功勁裝', out: 'eq_rb_01', qty: 1, base: 94, stones: 10, time: 1.6, xp: 26, mats: [['boarHide', 2], ['harePelt', 2]], desc: '一階勁裝・氣血 +90、外防 +14。' },
@@ -144,7 +148,9 @@ const RECIPES = [
   { id: 'frg_25', type: 'forging', tier: 3, reqLv: 9,  name: '五行靈珠串',   out: 'eq_jw_03', qty: 1, base: 72, stones: 100, time: 3.2, xp: 120, mats: [['tr_19', 1], ['tr_20', 2]], desc: '玄品佩飾・外功 +20、法攻 +40、暴擊 +4%、暴傷 +10%。' },
   { id: 'frg_26', type: 'forging', tier: 3, reqLv: 10, name: '踏雲麒麟',     out: 'eq_mt_03', qty: 1, base: 70, stones: 140, time: 3.4, xp: 140, mats: [['tr_21', 2], ['tr_22', 1]], desc: '玄品靈獸坐騎・移速 +22%、氣血 +300、閃避 +3%。' },
   { id: 'frg_27', type: 'forging', tier: 2, reqLv: 6,  name: '鶴羽踏雲靴',   out: 'eq_ft_02', qty: 1, base: 84, stones: 42, time: 2.3, xp: 66, mats: [['craneFeather', 2], ['harePelt', 1]], desc: '以鶴羽襯底的踏雲輕靴・移速 +6%、閃避 +2%。' },
-  { id: 'frg_28', type: 'forging', tier: 2, reqLv: 6,  name: '龜甲穩火符',   out: 'it_27',    qty: 4, base: 82, stones: 40, time: 2.2, xp: 64, mats: [['turtlePlate', 1], ['bamboo', 2]], desc: '龜甲刻符，一片可成四張護爐穩火符。' }
+  { id: 'frg_28', type: 'forging', tier: 2, reqLv: 6,  name: '龜甲穩火符',   out: 'it_27',    qty: 4, base: 82, stones: 40, time: 2.2, xp: 64, mats: [['turtlePlate', 1], ['bamboo', 2]], desc: '龜甲刻符，一片可成四張護爐穩火符。' },
+  { id: 'frg_29', type: 'forging', tier: 4, reqLv: 11, name: '殘劍回爐',     out: 'tr_24',    qty: 1, base: 72, stones: 90, time: 3.2, xp: 150, mats: [['swordRelic', 3], ['it_50', 1]], desc: '古劍殘片回爐重鍛，三片取一塊庚金太白神鐵。' },
+  { id: 'frg_30', type: 'forging', tier: 4, reqLv: 12, name: '血煞抽絲',     out: 'tr_39',    qty: 1, base: 70, stones: 100, time: 3.4, xp: 160, mats: [['bloodSigil', 3], ['spiderSilk', 2]], desc: '煉盡血河令上的血煞，抽成一縷幽冥血蠶神絲。' }
 ];
 const RECIPE_MAP = Object.create(null);
 for (const r of RECIPES) RECIPE_MAP[r.id] = r;
