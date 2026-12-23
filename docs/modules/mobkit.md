@@ -188,6 +188,8 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 | `golem` `bronzeguard` | 74 | shikui, qz_blood_golem; qz_bixia_guard (cast bronze) |
 | `leafwisp` `icewisp` | 74 | fengyao (maple cloak round a flame); bingpo, qz_frost_spirit |
 | `puppet` `bonepuppet` | 75-mobs-armoured | jiankui; qz_bone_puppet |
+| `centipede` | 75-d-mob-centipede | qz_ink_centipede 百足墨蚣 |
+| `crane` | 75-e-mob-crane | qz_mist_crane 霧隱鶴; `KIT.bigBird(P)` builds other large birds |
 | `swordwisp` `boss` | 75 | qz_ancient_sword; canjian 殘劍靈尊 (54 bones, colours per phase) |
 | `ape` | 75-b-mob-ape | qz_ore_ape 玄鐵礦猿, qz_silver_ape 銀背山魈 |
 | `turtle` | 75-c-mob-turtle | qz_stele_turtle 負碑老龜, qz_moon_turtle |
@@ -196,6 +198,7 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 世界妖王 (99-worldboss), the tower and the secret realms reuse the same types at larger scale.
 
 Triangles LOD 0 / 1 / 2 (thousands): spider 22 / 4.5 / 1.7, orespider 23 / 5.2 / 2.5, treant 35 / 5.7 / 2.3, golem 23 / 5 / 1.3, bronzeguard 24 / 5.5 / 2, bamboo 25 / 4.3 / 1.7, leafwisp 5.4 / .5 / .5,
+centipede 25 / 6.9 / 3.5, crane 18 / 6.5 / 2.4 (build 0.4 to 0.6 s of JS in node, pose 0.1 to 0.25 ms),
 icewisp 11 / 4 / 1.9, puppet 24 / 4 / 2, bonepuppet 27 / 4 / 1.7, swordwisp 1.5 / .7 / .5, boss 36 / 8.5 / 3.9.
 
 ## Other figures
@@ -216,6 +219,26 @@ Done: `greywolf` (huilang, qz_qingya_wolf `#5da678`), `tiger` (shanjun, qz_valle
 | `deer` | wildlife figures | sika stag; grazes when standing |
 
 青州 types copy a base type, so their models are set at the end of the file (`onReady`). Wildlife now moves every frame (`worldGatherWildlife` in 91-world-gather).
+
+### 百足墨蚣 `centipede` (`75-d-mob-centipede.js`)
+3.2 m scolopender (4 m with feelers and tail legs), back .30 m above the ground, .85 m tall with the front raised, 1.2 m in the wind-up of `bite` / `cast`. `e.x, e.z` is where the raised front meets the ground: about 1 m of animal
+lies in front of it and 2.1 m behind. Suggested `T.r` ≈ .8, `T.h` ≈ .9.
+- **Bones**: exactly 64, the limit: 19 trunk, head, 2 claws, 2 × 2 feelers, 2 tail legs, one bone for each of the 36 walking legs. A leg is stiff; its bone is aimed from the hip to the foot and stretched a little.
+- **Trunk**: headings of the segments are kept in the world (`e._mk.cp`) and dragged like a rope, at most .40 rad per joint, so the body follows the path of the front. `AN.serpent` is not used.
+- **Feet**: planted in the world while they stand and stepped in a metachronal wave (phase .145 per pair, left and right half a cycle apart). Standing feet move .03 to .11 m/s at 0.8 to 4 m/s.
+- **Plates**: `plate()` makes one tergite with side margin, two sutures and an overlapping lip as a hard part; the rust margin is the `t > .5` half of the chitin mode.
+- `ak`: `bite` rears and strikes down, `dash` / `leap` draws into an S and darts low, `cast` / `breath` rears with open claws and throws venom drops (`fx`; the projectile itself belongs to the skill). Other kinds use the bite.
+- **`e.burrow`** 0..1: up to .16 the front bends over into an arch, from .10 on every joint slides along the path body → arch → straight down; from .985 the whole animal is 2 m deeper. Count it back down to come out. The model makes no earth: dust and mound are up to the caller. Do not move `e` while it goes in.
+- Death: rolls over half on its back, body curling to one side, legs drawn in.
+
+### 霧隱鶴 `crane` and `KIT.bigBird(P)` (`75-e-mob-crane.js`)
+1.6 m tall when alert, 2.8 to 3 m across. Suggested `T.h` ≈ 1.65, `T.r` ≈ .55. White, slate-black neck, secondaries and tertials (the black „tail“ of a standing crane is its folded tertials), bare red crown, translucent pale tips with a ghost strip.
+- **`e.lift`**: metres above the ground, > .3 = flying. The pose lifts the body itself. `e.air` may be set to the same value (name label, blob shadow): what `e.air` already lifts is subtracted. **Do not add it to `e.y`.** On the ground (`lift` 0) the wings fold in about .4 s.
+- **Wings**: 3 arm bones and 12 fan bones per side (2 tertial, 5 secondary, 5 primary); each fan carries its flight feathers and four rows of coverts. `setWing(r, P, g, w, e0, e1, e2, tw, fw, flex)`: `w` 0 folded … 1 spread, elevation of the three arm segments, twist, forward sweep, bend of the wrist. All angles lie in the plane of the wing, folding turns that plane down against the flank.
+- **Neck**: `P.neck.pose` = elevation of each neck bone for `alert fly feed back stab call dive dead`.
+- `ak`: `bite` / other = beak stab, `dash` = dive with half-closed wings (in the air) or a rush, `sweep` = wing buffet, `cast` = spread wings, head up, beak open. All work in the air and on the ground. Idle: feeds, looks round, stands on one leg.
+- Death: `lift` is taken back to the ground during the first quarter of the death.
+- **Another large bird** (雷羽鵬): `KIT.register('peng', KIT.bigBird(Object.assign({}, KIT.craneSpec, {…})))` with its own `neck {n, pts, r, pose}`, `head`, `leg`, `wing {l, sw, pri, sec, ter, cov …}`, `tail`, `skull(b)`, `trunk(b)`, `extra(b)`, `beat`, `amp`; size and colours in `def` (`scale`, `variants: { '': { white, belly, pri, tip, sec, sec2, ter2, cov, les, und, leg, crown, ink } }`). Tables in `neck.pose` need `neck.n` entries. Tried with a 9 m raptor.
 
 **Deep folds**: `_ik` turns the pole with the bone inside the plane of the limb, so a crouching hare's thigh may swing past the line hip → hock. Animals that rest folded (hare, toad)
 are best modelled a few centimetres too tall, with the pose letting them sink, so that thigh and belly get separate skin weights.
