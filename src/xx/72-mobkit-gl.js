@@ -47,7 +47,9 @@ void main(){
  vec2 wd=uWind.xy*uWind.z*(.5+.5*sin(uTime*2.3+dot(w.xz,vec2(1.7,1.1))))*.35;
  vec3 dir=N*(1.-ln*.72*sqrt(h))+T*ln*(.42+.50*h)+vec3(wd.x,-.22,wd.y)*h;w+=dir*L*h+N*.0015*fk;
 #endif
- vW=w;vN=N;vT=T;vP=aP;vC=aT.xyz;vA=aA;vB=aB;vM=aM;vX=vec4(aT.w,aX.x,h,aX.z);vUp=R*vec3(0.,1.,0.);vU=aU;fA=vec4(floor(aM.y*255.+.5),iA.yzw);fB=iB;fC=iC;fD=iD;
+ vW=w;vN=N;vT=T;vP=aP;vC=aT.xyz;vA=aA;vB=aB;vM=aM;
+ if(aX.w>.002){float g=floor(fract(iA.x)*65536.+.5),c=aX.w*255.;vM.z*=(c<1.5?mod(g,32.):c<2.5?-mod(floor(g/32.),32.):floor(g/1024.))/15.5;}      // glow channels 1..3 of this creature (KIT.glow), packed behind the row number; 1 = twice the painted value; channel 2 is negative = light only in the seams between scales
+ vX=vec4(aT.w,aX.x,h,aX.z);vUp=R*vec3(0.,1.,0.);vU=aU;fA=vec4(floor(aM.y*255.+.5),iA.yzw);fB=iB;fC=iC;fD=iD;
  gl_Position=uVP*vec4(w,1.);
 }`.replace('*(1.+.25*(texture(uH_dummy(),vec2(0.)).r))', '');
 
@@ -117,7 +119,7 @@ Sf surface(float sh,vec3 V){
   if(belly<.5){vec2 id;float occ,al,dv;float h=scaleTile(vU,.78,id,occ,al,dv);float rn=hash12(id+17.);
    vec3 c=A*mix(.72,1.22,rn*.6+.4*al);c=mix(c,A*1.5+.03,smoothstep(.80,.97,al)*.5);c=mix(c,A*.35,smoothstep(.35,0.,al)*.55);s.alb=mix(A*.93,c,det);
    if(Q>.5&&det>.01){s.N=normalize(mix(s.N,bump3(s.N,scaleH(vU)*mkPm.w*.0075*fD.w,scaleH(vU+ux)*mkPm.w*.0075*fD.w,scaleH(vU+uy)*mkPm.w*.0075*fD.w),det*.95));}s.ao*=mix(.86,mix(.38,1.,occ),det);s.rough=mix(s.rough+.12,s.rough*mix(.8,1.35,rn),det);
-   float ir=pow(1.-min(abs(dot(s.N,V)),1.),2.);s.alb+=A.zxy*ir*.35*(rn-.2)*det;}
+   float ir=pow(1.-min(abs(dot(s.N,V)),1.),2.);s.alb+=A.zxy*ir*.35*(rn-.2)*det;s.em+=dec(B)*max(-vM.z,0.)*mix(.16,(1.-smoothstep(.05,.45,occ))*1.3,det);}
   else{float f=fract(vU.x),r=floor(vU.x);float rn=hash12(vec2(r,3.));s.alb=mix(B*.96,B*mix(.86,1.08,rn)*mix(.6,1.,smoothstep(0.,.2,f)),det);if(Q>.5)s.N=normalize(mix(s.N,bump3(s.N,bellyH(vU.x)*mkPm.w*.007*fD.w,bellyH(vU.x+ux.x)*mkPm.w*.007*fD.w,bellyH(vU.x+uy.x)*mkPm.w*.007*fD.w),det));s.ao*=mix(1.,smoothstep(-.05,.18,f)*.5+.5,det);s.rough=s.rough*1.1;}
   s.alb*=1.+big*.35;s.coat=mkPm.z;s.coatR=.10+.08*dt(vP*5.).b;}
  else if(m==2||m==4){                                              // ---- pebbled / wet skin
@@ -197,7 +199,7 @@ void main(){
  float ndv=clamp(dot(N,V),0.,1.),fre=pow(1.-ndv,3.);
  vec3 aur=dec(fD.rgb);
  // authored markings and affix veins glow in the creature's element colour
- float pulse=.72+.28*sin(uTime*2.6+fA.y*20.);if(fMode!=13&&fMode!=11){float mk=vM.z;
+ float pulse=.72+.28*sin(uTime*2.6+fA.y*20.);if(fMode!=13&&fMode!=11){float mk=max(vM.z,0.);
 #ifdef SHELL
   mk*=.55;
 #endif
@@ -248,7 +250,7 @@ function vaoOf(M, key) {
 // ===============================================================================================================
 // FRAME: begin → add(creature) … → end; then draw() per pass
 // ===============================================================================================================
-const EN = []; for (let i = 0; i < MAXI; i++) EN.push({ e: null, M: null, key: '', lod: 0, sh: 0, sm: 0, d: 0, ord: 0, main: true, sc: 1, I: new Float32Array(NF), row: i }); let nE = 0;
+const EN = []; for (let i = 0; i < MAXI; i++) EN.push({ e: null, M: null, key: '', lod: 0, sh: 0, sm: 0, d: 0, ord: 0, main: true, sc: 1, I: new Float32Array(NF), row: i, gk: 0 }); let nE = 0;
 const BA = []; for (let i = 0; i < MAXI * 2; i++) BA.push({ M: null, key: '', lod: 0, first: 0, n: 0, sh: 0, sm: 0, x: 0, z: 0, r: 0 }); let nB = 0, nSh = 0, mainB = 0; const ORD = [];
 const E9 = new Float64Array(9), EA = new Float64Array(9), EB = new Float64Array(9), MID = new Map(), ZERO3 = [1, .88, .55];
 const qual = () => { const q = typeof qName === 'string' ? qName : 'med'; let l = q === 'low' ? 0 : q === 'med' ? 1 : q === 'high' ? 2 : 3; if (typeof AQ !== 'undefined' && AQ && AQ.on && AQ.lvl >= 2) l = min(l, AQ.lvl >= 3 ? 0 : 1); return l; };
@@ -265,7 +267,7 @@ KIT.add = function (e, A, f) {
   const c = f.cmf, I = n.I; I[1] = e.seed || 0; I[2] = f.flash; I[3] = f.dis; const t = c && c.tint; I[4] = t ? t[0] : 1; I[5] = t ? t[1] : 1; I[6] = t ? t[2] : 1; I[7] = t ? t[3] : 0; I[8] = c && c.sat != null ? c.sat : 1; I[9] = c && c.em || 0; I[10] = f.rim; I[11] = f.frozen ? .85 : 0; const v = c && c.vfxCol || ZERO3; I[12] = v[0]; I[13] = v[1]; I[14] = v[2]; I[15] = sc * (D.scale || 1) * vs; if (D.mats) KIT.matInst(I, s, e);
   const q = d / max(.45, e.h || 1) * (D.lodK || 1) * (1 + .04 * max(0, (G.n || 0) - 10)), Q = G.q = qual(), a = Q === 0 ? .5 : Q === 1 ? .75 : 1; n.lod = s.l0 = band(s.l0, q / a, LB); n.sh = !D.noFur && f.main && Q > 0 && M.lods[0].fur[1] ? (s.l1 = band(s.l1, q, Q === 1 ? SB1 : SB2), Q === 1 ? SH1[s.l1] : s.l1 ? SH2[s.l1] : Q > 2 ? 20 : 16) : 0; n.sm = s.l2 = band(s.l2, q, MB);
   let key = ''; const V = D.variants; if (V) { const k = D.variantOf ? D.variantOf(e) : e.type; if (k && V[k]) { if (M.paints.has(k)) key = k; else if (!(M.pend || (M.pend = {}))[k]) { M.pend[k] = true; KIT.later(KIT.paint(M, V[k]), b => M.paints.set(k, b)); } } }
-  let id = MID.get(M.name); if (id == null) { id = MID.size + 1; MID.set(M.name, id); } n.e = e; n.M = M; n.key = key; n.d = d; n.main = f.main; n.row = nE; n.sc = sc; n.ord = (f.main ? 0 : 1e9) + id * 1e5 + (key ? hashK(key) % 97 : 0) * 1e3 + n.lod * 100; nE++; return true;
+  let id = MID.get(M.name); if (id == null) { id = MID.size + 1; MID.set(M.name, id); } n.e = e; n.M = M; n.key = key; n.d = d; n.main = f.main; n.row = nE; n.gk = s.gk3 || 0; n.sc = sc; n.ord = (f.main ? 0 : 1e9) + id * 1e5 + (key ? hashK(key) % 97 : 0) * 1e3 + n.lod * 100; nE++; return true;
 };
 // which band of distances q lies in; a creature that is already in one keeps it until it is 8 % past the border, so walking along a border never flickers
 function band(was, q, B) { let i = 0; while (i < B.length && q >= B[i]) i++; if (was == null || i === was || i > was + 1 || i < was - 1) return i; return i > was ? (q > B[was] * 1.08 ? i : was) : q < B[i] / 1.08 ? i : was; }
@@ -277,7 +279,7 @@ KIT.end = function () {
   let left = G.q > 1 ? FB : FB * .4; for (let i = 0; i < nE; i++) EN[i].dn = false; for (let k = 0; k < nE; k++) { let b = -1; for (let i = 0; i < nE; i++) if (!EN[i].dn && (b < 0 || EN[i].d < EN[b].d)) b = i; const n = EN[b]; n.dn = true; if (!n.sh) continue; const t = n.M.lods[n.sm].fur[1] / 3; if (n.sh * t > left) { if (n.sm === 0) n.sm = 1; const u = n.M.lods[n.sm].fur[1] / 3; n.sh = min(n.sh, Math.floor(left / u)); if (n.sh < 4) n.sh = 0; left -= n.sh * u; } else left -= n.sh * t; n.ord += n.sh * 2 + n.sm; }
   for (let i = 0; i < nE; i++) EN[i].ord += EN[i].sh ? 0 : 0;
   ORD.length = nE; for (let i = 0; i < nE; i++) { let j = i; const n = EN[i]; while (j > 0 && ORD[j - 1].ord > n.ord) { ORD[j] = ORD[j - 1]; j--; } ORD[j] = n; }
-  nB = 0; let cr = 0; for (let i = 0; i < nE; i++) { const n = ORD[i], I = n.I; I[0] = n.row; IB.set(I, i * NF); let b = nB ? BA[nB - 1] : null; if (!b || b.M !== n.M || b.key !== n.key || b.lod !== n.lod || b.sh !== n.sh || b.sm !== n.sm || b.main !== n.main) { b = BA[nB++]; b.M = n.M; b.key = n.key; b.lod = n.lod; b.sh = n.sh; b.sm = n.sm; b.main = n.main; b.first = i; b.n = 0; b.x0 = b.z0 = 1e9; b.x1 = b.z1 = -1e9; } b.n++; const r = (n.e.h || 1) * 1.6; b.x0 = min(b.x0, n.e.x - r); b.x1 = max(b.x1, n.e.x + r); b.z0 = min(b.z0, n.e.z - r); b.z1 = max(b.z1, n.e.z + r); if (n.main) cr++; }
+  nB = 0; let cr = 0; for (let i = 0; i < nE; i++) { const n = ORD[i], I = n.I; I[0] = n.row + n.gk; IB.set(I, i * NF); let b = nB ? BA[nB - 1] : null; if (!b || b.M !== n.M || b.key !== n.key || b.lod !== n.lod || b.sh !== n.sh || b.sm !== n.sm || b.main !== n.main) { b = BA[nB++]; b.M = n.M; b.key = n.key; b.lod = n.lod; b.sh = n.sh; b.sm = n.sm; b.main = n.main; b.first = i; b.n = 0; b.x0 = b.z0 = 1e9; b.x1 = b.z1 = -1e9; } b.n++; const r = (n.e.h || 1) * 1.6; b.x0 = min(b.x0, n.e.x - r); b.x1 = max(b.x1, n.e.x + r); b.z0 = min(b.z0, n.e.z - r); b.z1 = max(b.z1, n.e.z + r); if (n.main) cr++; }
   if (nE && G.ok) {
     gl.activeTexture(gl.TEXTURE0 + BU); gl.bindTexture(gl.TEXTURE_2D, G.bone); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAXB * 3, nE, gl.RGBA, gl.FLOAT, BT, 0); gl.activeTexture(gl.TEXTURE0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, IB, 0, nE * NF); gl.bindBuffer(gl.ARRAY_BUFFER, null);
