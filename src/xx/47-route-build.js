@@ -1129,7 +1129,7 @@ void main(){
   }else if(k==1){ a=exp(-q.y*q.y*9.)*(1.-smoothstep(.0,1.,t))*(.8+.2*sin(xrT*5.+q.x*9.)); c*=1.4; }
   else if(k==3){ float y=q.y*.5+.5; a=exp(-q.x*q.x*4.5)*(smoothstep(0.,.08,y))*(1.-smoothstep(.35,1.,y))*(.8+.2*sin(y*30.-xrT*6.))*t; a+=exp(-q.x*q.x*30.)*(1.-y)*.6*t; }
   else if(k==4){ float y=q.y*.5+.5; a=exp(-q.x*q.x*2.6)*smoothstep(0.,.25,y)*(1.-smoothstep(.55,1.,y))*t*(.8+.2*sin(xrT*.6+seed*9.+q.x*2.)); float dust=step(.985,xrH(floor(vec2(q.x*30.,y*60.-xrT*1.5)+seed))); a+=dust*.5*t*exp(-q.x*q.x*2.); }
-  else if(k==5){ float r=length(q); a=exp(-pow((r-.93)*26.,2.))*.9+exp(-pow((r-.86)*60.,2.))*.4*(.5+.5*sin(atan(q.y,q.x)*24.+xrT*3.)); a*=t*(.8+.2*sin(xrT*4.)); }
+  else if(k==5){ float r=length(q); a=exp(-pow(abs(r-.93)*26.,2.))*.9+exp(-pow(abs(r-.86)*60.,2.))*.4*(.5+.5*sin(atan(q.y,q.x)*24.+xrT*3.)); a*=t*(.8+.2*sin(xrT*4.)); }
   else if(k==6){ a=(1.-smoothstep(.55,1.,abs(q.x)))*(1.-smoothstep(.3,1.,abs(q.y)))*t; a+=exp(-dot(q,q)*1.5)*.25*t; }
   else if(k==10){   // (AD7) a thin cloud band drifting across the stair face (seen from the town; fades near the climber / edge-on)
     float xm=(q.x*.5+.5)*wl; float n1=xrVN(vec2(xm*.03+xrT*.015+seed,q.y*1.2+seed*3.)), n2=xrVN(vec2(xm*.09-xrT*.03,q.y*2.6+seed*7.));
@@ -1501,7 +1501,7 @@ void main(){
   float sh=treeSh(vW,N); float ndl=dot(N,uL); float toon=smoothstep(-.1,.38,ndl);
   vec3 am=uAmb*(.62+.38*N.y);
   vec3 col=vCol*(am+uSunC*toon*sh*.88);
-  float rim=pow(1.-max(dot(N,Vd),0.),3.);
+  float rim=pow(1.-clamp(dot(N,Vd),0.,1.),3.);
   col+=rim*uHor*.2;
   col+=vCol*vEm*(.35+2.*xrLamp);
   col+=vGl.rgb*vGl.a*(.1+1.3*rim);

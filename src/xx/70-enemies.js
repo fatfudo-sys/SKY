@@ -1088,7 +1088,7 @@ void main(){
   vec3 alb=vC.rgb*mix(.66,1.08,smoothstep(-.7,.9,vY)); alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,.86);
   vec3 litC=alb*(uAmb*.5+uSunC*.82); vec3 shC=alb*(uAmb*1.12)*vec3(.9,.95,1.08)+alb*vec3(.05,.03,.045);
   vec3 col=mix(shC,litC,lit);
-  float ndv=max(dot(N,V),0.); float rim=pow(1.-ndv,3.2);
+  float ndv=clamp(dot(N,V),0.,1.); float rim=pow(1.-ndv,3.2);
   col+=mix(uHor,uZen,.4)*rim*.36; col*=.90+.16*N.y;
   col+=uSunC*pow(max(dot(N,normalize(V+uL)),0.),40.)*.1*lit;
   float rk=vPar.z; vec3 rc=rk>0.?vec3(1.,.74,.26):vec3(.72,.5,1.);
@@ -1102,7 +1102,7 @@ void main(){
 ` + DIS + `void main(){
   if(gl_FragCoord.z>texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r)discard;
   float edge; if(xeDis(vW,vPar,edge)<.5)discard;
-  vec3 N=normalize(vN),V=normalize(uCam-vW); float ndv=dot(N,V); if(ndv<0.)discard;
+  vec3 N=normalize(vN),V=normalize(uCam-vW); float ndv=min(dot(N,V),1.); if(ndv<0.)discard;
   float f=pow(1.-ndv,1.7);
   float a=vPar.z*(.3+.7*f); a*=mix(1.,1.-smoothstep(.1,1.,vY),xeTip);
   vec3 col=vC.rgb*(.6+vC.a)+vec3(1.,.97,1.)*f*.4*(1.+vC.a);

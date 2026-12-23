@@ -37,7 +37,7 @@ void main(){float ty=vI.x,sd=vI.y,age=vI.z,r=vL.z,an=atan(vL.y,vL.x),dist=distan
  float dr=0.;vec3 Nd=N;if(ty<.5&&!back&&dist<7.){vec2 g=vL.xy*vI.w*24.,c=floor(g),h=hash22(c+sd*91.);if(h.x>.93-.10*(1.-r)&&r<.93){float R=.20+.24*fract(h.y*7.);vec2 d=(fract(g)-.5-(h-.5)*.35)/R;float l=dot(d,d);
    if(l<1.){dr=1.-smoothstep(.75,1.,l);Nd=normalize(N+vec3(d.x*.0,0.,0.)+vec3(d.x,0.,d.y)*.9);}}dr*=1.-smoothstep(3.5,7.,dist);}
  N=normalize(mix(N,Nd,dr)+vec3(nf-.5,0.,nz-.5)*.10*(1.-dr));float sh=treeSh1(vPos,vec3(0,1,0))*castShadow(vPos.xz);
- vec3 S=wSun()*sh,A=wAmb(max(N.y,0.));float nl=dot(N,uL),bl=max(-dot(V,uL),0.);vec3 H=normalize(V+uL);float nh=max(dot(N,H),0.),nv=max(dot(N,V),.02),F=.04+.96*pow(1.-nv,5.);
+ vec3 S=wSun()*sh,A=wAmb(max(N.y,0.));float nl=dot(N,uL),bl=max(-dot(V,uL),0.);vec3 H=normalize(V+uL);float nh=max(dot(N,H),0.),nv=clamp(dot(N,V),.02,1.),F=.04+.96*pow(1.-nv,5.);
  if(dr>0.)alb*=mix(1.,.55,dr);
  vec3 col=alb*(S*max(nl*.9+.1,0.)+A*ao)+tr*S*(max(-nl,0.)*.9+bl*bl*.30*smoothstep(.55,1.,r)+.06);
  float g2=mix(38.,900.,dr);col+=S*(g2+2.)*.125*pow(nh,g2)*.04*mix(gl*2.2,1.,dr);

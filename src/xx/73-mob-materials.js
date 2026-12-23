@@ -19,7 +19,7 @@ out vec3 vW;out vec3 vN;out vec3 vT;out vec3 vP;out vec3 vR;out vec3 vC;out vec4
 flat out vec4 fA;flat out vec4 fB;flat out vec4 fC;flat out vec4 fD;flat out vec4 fG;
 void main(){
  vec4 a,b,c;mkSkin(a,b,c);vec4 p=vec4(aP,1.);vec3 w=vec3(dot(a,p),dot(b,p),dot(c,p));mat3 R=transpose(mat3(a.xyz,b.xyz,c.xyz));
- vW=w;vN=normalize(R*aN.xyz);vT=normalize(R*aT.xyz+vec3(1e-5));vP=aP;vR=aN.xyz;vC=aT.xyz;vA=aA;vB=aB;vM=aM;vX=vec4(aT.w,aU,aX.z>0.?aX.z:aX.y);
+ vW=w;vN=normalize(R*aN.xyz+1e-6);vT=normalize(R*aT.xyz+vec3(1e-5));vP=aP;vR=aN.xyz;vC=aT.xyz;vA=aA;vB=aB;vM=aM;vX=vec4(aT.w,aU,aX.z>0.?aX.z:aX.y);
  fA=iA;fB=iB;fC=iC;fD=iD;fG=vec4(mkGr[int(aJ.x+.5)],floor(aM.y*255.+.5)+(aX.x>.6?.5:0.));gl_Position=uVP*vec4(w,1.);}`;
 const FS = () => `precision highp sampler3D;
 in vec3 vW;in vec3 vN;in vec3 vT;in vec3 vP;in vec3 vR;in vec3 vC;in vec4 vA;in vec4 vB;in vec4 vM;in vec4 vX;
@@ -97,8 +97,8 @@ Sf surf(float sh){
   s.alb=mix(s.alb,vec3(.16,.07,.03),smoothstep(.70,1.0,r+.35*(rn-.5))*.6*smoothstep(.4,.6,dt(vP*15.).b+.1));s.N=bmp(N0,Bw*(k-c)*.5);s.rough=.5+.2*rn;s.trans=s.alb*vX.x*vec3(.80,.62,.40);s.coat=.08;s.coatR=.3;
   float hot=smoothstep(.35,1.05,r)*vM.z;s.em+=dec(inner())*mkGl.a*pulse()*(1.+gkOf())*(hot*(.25+rn)*.08+vM.z*(1.-smoothstep(.01,.012+w*1.3,d))*.40);}
  else if(m==43){                                                   // ---- ice: refraction looks into the body, fracture sheets, trapped air, blue absorption
-  vec3 rw=refract(-V,N0,.77),rd=toR(rw);float nv=abs(dot(N0,V)),Q=mkU.x;vec3 c=vec3(0.),ab=vec3(1.);float D=0.,cl=0.;int n=Q<.5?1:Q<1.5?2:4;
-  for(int i=0;i<n;i++){D+=.028+.03*float(i);vec3 p=vP+rd*D;vec4 a=dt(p*1.45+.3),b=dt(p*5.3);float fr=(1.-smoothstep(.0,.055+gPx,a.a))*smoothstep(.38,.6,b.b+.08);float bub=smoothstep(.80,.93,dt(p*3.7).r)*smoothstep(.5,.7,a.b);
+  vec3 rw=refract(-V,N0,.77),rd=toR(rw);float nv=min(abs(dot(N0,V)),1.),Q=mkU.x;vec3 c=vec3(0.),ab=vec3(1.);float D=0.,cl=0.;int n=Q<.5?1:Q<1.5?2:4;float lb=log2(max(gPx*64.,1e-3));      // explicit level: an implicit one in this loop makes D3D run every branch above for every pixel
+  for(int i=0;i<n;i++){D+=.028+.03*float(i);vec3 p=vP+rd*D;vec4 a=textureLod(mkD,p*1.45+.3,lb+.54),b=textureLod(mkD,p*5.3,lb+2.41);float fr=(1.-smoothstep(.0,.055+gPx,a.a))*smoothstep(.38,.6,b.b+.08);float bub=smoothstep(.80,.93,textureLod(mkD,p*3.7,lb+1.89).r)*smoothstep(.5,.7,a.b);
    float ml=smoothstep(.52,.80,a.b);c+=ab*(vec3(.80,.92,.98)*(fr*1.5+bub*.6)+vec3(.45,.68,.82)*ml*.22);ab*=mix(vec3(1.),exp(-vec3(4.2,1.30,.62)*(.22+.5*ml)),.75);cl+=fr+ml*.5;}
   c/=.55*float(n)+.45;vec3 bg=xmSkyRefl(rw,.25)*vec3(.55,.80,.92);vec3 A=xmSkyAmb(N0)+dec(uSunC)*sh*(.25+.5*max(dot(-N0,uL)*.5+.5,0.));
   s.em+=(bg*ab*ab*.50+A*dec(mix(vA.rgb,vec3(1.),.10))*c*.30+A*dec(vA.rgb)*.05)*s.ao+dec(inner())*(gw*(1.4+cl*.8)+pow(1.-nv,3.)*.10*mkGl.a);
@@ -123,7 +123,7 @@ Sf surf(float sh){
 #ifndef GHOST
 void main(){
  if(vW.y<uClipY)discard;float ed=0.;if(fA.w>0.){float n=dt(vP*2.1/max(1.,mkU.y)+fA.y).b*.7+dt(vP*6.3/max(1.,mkU.y)).r*.3,t=fA.w*1.12-.06;if(n<t)discard;ed=1.-smoothstep(t,t+.045,n);}
- V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
+ V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR+1e-6);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
  Tr=vC-R0*dot(vC,R0)+vec3(1e-4,2e-4,0.);Tr=normalize(Tr-R0*dot(Tr,R0));Br=cross(R0,Tr);Tw=vT-N0*dot(vT,N0)+vec3(1e-4,2e-4,0.);Tw=normalize(Tw-N0*dot(Tw,N0));Bw=cross(N0,Tw);gPx=length(fwidth(vP))*.7;
  float sh=treeSh1(vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<.04)discard;
  vec3 alb=s.alb*(.93+.14*fract(fA.y*7.13));vec3 tc=fB.rgb/max(dot(fB.rgb,vec3(.33)),.2);float lum=dot(alb,vec3(.3,.55,.15));alb=lum+(alb-lum)*fC.x;alb*=mix(vec3(1.),tc,max(fB.w,0.)*.34);float fz=frOf();if(fz>0.)alb=mix(alb,vec3(.62,.78,.88),fz*.75);
@@ -140,25 +140,27 @@ void main(){
 // ---- spirit volumes: a hull (unit sphere stretched to mkVr around mkVc) whose inside is raymarched through the 64³ detail volume ----
 const VVS = `uniform vec4 mkU;uniform vec3 mkVc;uniform vec3 mkVr;out vec3 vW;out vec3 vP;out vec3 vN;out vec4 vA;out vec4 vX;flat out vec3 vCr;flat out vec3 vUp;flat out vec4 fA;flat out vec4 fB;flat out vec4 fC;flat out vec4 fD;flat out vec4 fG;
 void main(){vec4 a,b,c;mkSkin(a,b,c);vec4 p=vec4(aP,1.);vec3 w=vec3(dot(a,p),dot(b,p),dot(c,p));mat3 R=transpose(mat3(a.xyz,b.xyz,c.xyz));float k=1./max(dot(R[1],R[1]),1e-8);
- vW=w;vP=aP;vN=normalize(R*aN.xyz);vA=vec4(aA.rgb,aM.z);vX=vec4(aT.w,aU,aX.z);vCr=(transpose(R)*(uCam-vec3(a.w,b.w,c.w)))*k;vUp=vec3(R[1].y,0.,0.);fA=iA;fB=iB;fC=iC;fD=iD;fG=vec4(0.,0.,0.,floor(aM.y*255.+.5));gl_Position=uVP*vec4(w,1.);}`;
+ vW=w;vP=aP;vN=normalize(R*aN.xyz+1e-6);vA=vec4(aA.rgb,aM.z);vX=vec4(aT.w,aU,aX.z);vCr=(transpose(R)*(uCam-vec3(a.w,b.w,c.w)))*k;vUp=vec3(R[1].y,0.,0.);fA=iA;fB=iB;fC=iC;fD=iD;fG=vec4(0.,0.,0.,floor(aM.y*255.+.5));gl_Position=uVP*vec4(w,1.);}`;
 const VFS = `precision highp sampler3D;
 in vec3 vW;in vec3 vP;in vec3 vN;in vec4 vA;in vec4 vX;flat in vec3 vCr;flat in vec3 vUp;flat in vec4 fA;flat in vec4 fB;flat in vec4 fC;flat in vec4 fD;flat in vec4 fG;out vec4 o;
 uniform highp sampler3D mkD;uniform highp sampler2D uSceneD;uniform vec4 mkU;uniform vec3 mkVc;uniform vec3 mkVr;uniform vec4 mkVk;uniform vec3 mkC0;uniform vec3 mkC1;uniform vec3 mkC2;
 float lz(float z){float n=.08,f=5000.;return 2.*n*f/(f+n-(z*2.-1.)*(f-n));}
+float gL;                                                           // level of mkD at scale 1, set in main: an implicit one inside the march is undefined after continue / break
 float dens(vec3 p,float t,float k,out float heat){                  // p in the unit sphere, y up; heat 0 rim .. 1 core
  int kd=int(mkVk.x);float y=p.y*.5+.5;vec3 q=p*mkVr;float n,r,R;
  if(kd==1){                                                        // flame: wide low belly, tongues torn upwards
-  vec3 f=q*mkVk.z-vec3(0.,t*mkVk.w,0.);n=texture(mkD,f*vec3(1.,.55,1.)).b*.62+texture(mkD,f*vec3(2.3,1.2,2.3)+.3).b*.38;p.xz+=(vec2(texture(mkD,f*.5+.1).b,texture(mkD,f*.5+.6).b)-.5)*.55*y;
+  vec3 f=q*mkVk.z-vec3(0.,t*mkVk.w,0.);n=textureLod(mkD,f*vec3(1.,.55,1.),gL).b*.62+textureLod(mkD,f*vec3(2.3,1.2,2.3)+.3,gL+1.2).b*.38;p.xz+=(vec2(textureLod(mkD,f*.5+.1,gL-1.).b,textureLod(mkD,f*.5+.6,gL-1.).b)-.5)*.55*y;
   R=.62*pow(max(1.-y,0.),.62)*smoothstep(-.04,.22,y)+.02;r=length(p.xz);float d=(R-r)/max(R,.12);d+=(n-.5)*(1.2+2.2*y);heat=clamp(d*1.1+.12-y*.35,0.,1.);return smoothstep(.02,.55,d);}
  if(kd==2){                                                        // frost: a slow veil that sinks and trails
-  float a=t*.22+p.y*1.4;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec3 f=vec3(p.x*mkVr.x,q.y+t*mkVk.w,p.z*mkVr.z)*mkVk.z;n=texture(mkD,f*vec3(1.,.6,1.)).b*.6+texture(mkD,f*2.3+.3).b*.4;
+  float a=t*.22+p.y*1.4;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec3 f=vec3(p.x*mkVr.x,q.y+t*mkVk.w,p.z*mkVr.z)*mkVk.z;n=textureLod(mkD,f*vec3(1.,.6,1.),gL).b*.6+textureLod(mkD,f*2.3+.3,gL+1.2).b*.4;
   R=mix(.16,.86,smoothstep(0.,.62,y))*sqrt(max(1.-pow(max(y-.55,0.)/.45,2.),0.));r=length(p.xz);float d=1.-r/max(R,.05);heat=clamp(d,0.,1.);return smoothstep(.40,.86,n+d*.42-.18)*smoothstep(0.,.25,d)*smoothstep(0.,.12,y);}
- float a=t*.35-y*2.6;vec2 z=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec3 f=vec3(z.x*mkVr.x,q.y-t*mkVk.w,z.y*mkVr.z)*mkVk.z;n=texture(mkD,f*vec3(1.,.38,1.)).b*.62+texture(mkD,f*vec3(2.1,.8,2.1)+.3).b*.38;   // 3: spirit smoke rising out of the ground into a garment
+ float a=t*.35-y*2.6;vec2 z=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec3 f=vec3(z.x*mkVr.x,q.y-t*mkVk.w,z.y*mkVr.z)*mkVk.z;n=textureLod(mkD,f*vec3(1.,.38,1.),gL).b*.62+textureLod(mkD,f*vec3(2.1,.8,2.1)+.3,gL+1.07).b*.38;   // 3: spirit smoke rising out of the ground into a garment
  R=mix(.95,.40,smoothstep(.0,.75,y));r=length(p.xz);float d=1.-r/R;heat=clamp(1.-abs(d-.25)*2.2,0.,1.);return smoothstep(.44,.82,n+d*.30-.06)*smoothstep(0.,.3,d)*smoothstep(1.,.62,y)*smoothstep(0.,.10,y);}
 void main(){
- vec3 V=normalize(uCam-vW);float sd=lz(texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r),zf=lz(gl_FragCoord.z);vec3 tint=mix(vec3(1.),fD.rgb/max(max(fD.r,max(fD.g,fD.b)),.2),step(.001,abs(fB.w))*(fB.w<0.?0.:.55));vec3 rep=fD.rgb*fD.rgb;float gk=1.+floor(fC.w)*.01,dis=1.-fA.w;
- if(fG.w>60.5){if(zf>sd)discard;float nv=abs(dot(normalize(vN),V)),e=pow(1.-nv,1.6)*.6+.4*(1.-smoothstep(.1,.95,abs(vX.y)));vec3 c=vA.rgb*vA.rgb*tint;if(fB.w<0.)c=mix(c,rep,.8);float n=texture(mkD,vP*1.7-vec3(0.,uTime*.25,0.)).b;c*=e*vA.a*gk*(.4+1.1*n)*dis;o=vec4(sqrt(c)*.9,0.);o.rgb=fog(o.rgb,vW)-fog(vec3(0.),vW);o.rgb=max(o.rgb,vec3(0.));return;}
+ float pw=length(fwidth(vP));vec3 V=normalize(uCam-vW);float sd=lz(texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r),zf=lz(gl_FragCoord.z);vec3 tint=mix(vec3(1.),fD.rgb/max(max(fD.r,max(fD.g,fD.b)),.2),step(.001,abs(fB.w))*(fB.w<0.?0.:.55));vec3 rep=fD.rgb*fD.rgb;float gk=1.+floor(fC.w)*.01,dis=1.-fA.w;
+ if(fG.w>60.5){if(zf>sd)discard;float nv=min(abs(dot(normalize(vN),V)),1.),e=pow(1.-nv,1.6)*.6+.4*(1.-smoothstep(.1,.95,abs(vX.y)));vec3 c=vA.rgb*vA.rgb*tint;if(fB.w<0.)c=mix(c,rep,.8);float n=texture(mkD,vP*1.7-vec3(0.,uTime*.25,0.)).b;c*=e*vA.a*gk*(.4+1.1*n)*dis;o=vec4(sqrt(c)*.9,0.);o.rgb=fog(o.rgb,vW)-fog(vec3(0.),vW);o.rgb=max(o.rgb,vec3(0.));return;}
  vec3 ro=(vCr-mkVc)/mkVr,rd=(vP-vCr)/mkVr;float a=dot(rd,rd),b=dot(ro,rd),D=b*b-a*(dot(ro,ro)-1.);if(D<=0.)discard;D=sqrt(D);float t0=max((-b-D)/a,0.),t1=min((-b+D)/a,sd/zf);if(t1<=t0)discard;
+ gL=log2(max(pw*45.*mkVk.z,1e-3));
  int N=mkU.x<.5?5:mkU.x<1.5?9:mkU.x<2.5?14:18;float ds=(t1-t0)/float(N),L=ds*length(vP-vCr),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.4+.3;float T=1.;vec3 c=vec3(0.);float tm=uTime+fA.y*17.;
  vec3 amb=uAmb*uAmb+uSunC*uSunC*.35;
  for(int i=0;i<N;i++){vec3 p=ro+rd*(t0+(float(i)+j)*ds);float h,d=dens(p,tm,0.,h);if(d<.003)continue;d*=mkVk.y*(mkVk.x>2.5?smoothstep(1.,.45,length(p)):1.);float x=exp(-d*L);vec3 e=h<.5?mix(mkC2,mkC1,h*2.):mix(mkC1,mkC0,h*2.-1.);e=e*e*tint;if(fB.w<0.)e=mix(e,rep*dot(e,vec3(.4)),.75);

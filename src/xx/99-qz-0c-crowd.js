@@ -51,7 +51,7 @@ void main(){int id=uBase+gl_InstanceID;ivec2 t=ivec2((id%100)*5,id/100);vec4 a=t
  mat4 M=qzM(b.x);if(b.z>.001)M=M*(1.-b.z)+qzM(b.y)*b.z;
  vec4 P=vec4(aP,1.);vec3 nn=aN.xyz;if(abs(e.w)>.004){float hw=0.;for(int k=0;k<4;k++)hw+=aW[k]*(aB[k]==4u?1.:aB[k]==3u?.4:0.);if(hw>0.){float A=e.w*hw,sA=sin(A),cA=cos(A);P.z+=.012;P.xz=vec2(P.x*cA+P.z*sA,P.z*cA-P.x*sA);P.z-=.012;nn.xz=vec2(nn.x*cA+nn.z*sA,nn.z*cA-nn.x*sA);}} // the head turns about the neck
  if(int(aN.w*127.+.5)==19){vec2 f=vec2(aU.x*32.-.5,aU.y*32.-.5)*.168-vec2(0.,.022);vec4 r=fract(d.y*vec4(3.7,7.1,13.3,17.9)+.31)-.5; // nobody has quite the same face: jaw, chin, nose, cheeks
-  float g=exp(-pow(f.x/.014,2.)-pow((f.y+.028)/.018,2.)),k=exp(-pow((abs(f.x)-.045)/.020,2.)-pow((f.y+.035)/.022,2.));P.x*=1.+r.x*.15*smoothstep(-.015,-.07,f.y);P.y+=r.y*.011*smoothstep(-.055,-.10,f.y);P.z+=r.z*.008*g+r.w*.006*k;P.x+=f.x*r.z*.3*g+sign(f.x)*r.w*.007*k;}
+  float g=exp(-pow(abs(f.x)/.014,2.)-pow(abs(f.y+.028)/.018,2.)),k=exp(-pow(abs(abs(f.x)-.045)/.020,2.)-pow(abs(f.y+.035)/.022,2.));P.x*=1.+r.x*.15*smoothstep(-.015,-.07,f.y);P.y+=r.y*.011*smoothstep(-.055,-.10,f.y);P.z+=r.z*.008*g+r.w*.006*k;P.x+=f.x*r.z*.3*g+sign(f.x)*r.w*.007*k;}
  vec3 p=vec3(dot(M[0],P),dot(M[1],P),dot(M[2],P)),n=vec3(dot(M[0].xyz,nn),dot(M[1].xyz,nn),dot(M[2].xyz,nn));
  p*=b.w;p.xz*=d.z;p.y+=d.x*clamp(p.z,-3.5,3.5)*mix(1.-smoothstep(.05*b.w,.95*b.w,p.y)*.96,1.,e.z);
  float s=sin(a.w),k=cos(a.w);p=vec3(p.x*k+p.z*s,p.y,-p.x*s+p.z*k)+a.xyz;n=vec3(n.x*k+n.z*s,n.y,-n.x*s+n.z*k);

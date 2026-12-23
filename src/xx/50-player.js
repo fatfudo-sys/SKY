@@ -1014,8 +1014,8 @@ void main(){vec2 q=vUV*2.-1.;float a=0.;vec3 c=vC.rgb;float bias=.02,soft=.35;
  else if(vK<1.5){float r=length(q);float p1=xpPetal(q,8.,.36,.97,0.),p2=xpPetal(q,8.,.15,.6,.3927),p3=xpPetal(q,6.,.03,.3,.2);
   a=p1*.8+p2+p3*.9+exp(-r*r*26.)*.7+exp(-r*r*3.2)*.22*smoothstep(1.,.5,r);
   c=mix(c,vec3(1.,.70,.90),smoothstep(.2,.95,r)*.65)+vec3(.35)*(p2+p3)*.5;bias=.3;soft=.25;}
- else if(vK<2.5){float e=1.-abs(q.y);a=pow(e,2.2)*.5+pow(e,9.)*.9;}
- else{float e=1.-abs(q.y);a=pow(e,3.)*sin(3.14159*vUV.x);}
+ else if(vK<2.5){float e=max(1.-abs(q.y),0.);a=pow(e,2.2)*.5+pow(e,9.)*.9;}
+ else{float e=max(1.-abs(q.y),0.);a=pow(e,3.)*sin(3.14159*vUV.x);}
  a*=vC.a;if(a<.002)discard;
  float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r;
  float k=clamp((xpLin(sd)-xpLin(gl_FragCoord.z)+bias)/soft,0.,1.);
@@ -1027,7 +1027,7 @@ void main(){mat4 Sk=xpBm(aBI.x)*aBW.x;if(aBW.y>0.)Sk+=xpBm(aBI.y)*aBW.y;if(aBW.z
  vec4 wp=xpModel*(Sk*vec4(aP,1.));vW=wp.xyz;vN=normalize(mat3(xpModel)*(mat3(Sk)*aN));gl_Position=uVP*wp;}`;
 const GFS = `in vec3 vW;in vec3 vN;out vec4 o;uniform vec3 xpCol;uniform float xpA;uniform highp sampler2D uSceneD;
 void main(){if(gl_FragCoord.z>texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r)discard;
- vec3 N=normalize(vN),V=normalize(uCam-vW);float f=pow(1.-abs(dot(N,V)),1.5);
+ vec3 N=normalize(vN),V=normalize(uCam-vW);float f=pow(1.-min(abs(dot(N,V)),1.),1.5);
  o=vec4(xpCol*(.07+f*.85)*xpA,1.);}`;
 function fxInit() {
   if (G.prog || G.bad) return !!G.prog;
