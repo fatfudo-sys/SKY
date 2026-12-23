@@ -782,7 +782,7 @@ function decoGeom(ex, addV, addGrid, bi, iHead, iH1) {
 function decoOff(n) { const m = /^Hanfu_Deco([ABC])_/.exec(n); return m ? decoLv < DECO_LV[m[1]] || !!(m[1] === 'C' && STY.cur === 'updo') : null; }
 function buildExtras(md) {
   const t0 = now(), nTex = CH.glTex.length;
-  const ex = extrasGeom(md), g = md.gc;
+  const ex = STY.pre && STY.pre.md === md ? STY.pre.ex : extrasGeom(md), g = md.gc; STY.pre = null;
   const nv0 = md.nv, n = ex.rest.length, nv = nv0 + n;
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), biA = new Uint16Array(nv * 4), bwA = new Float32Array(nv * 4), ev = new Float32Array(nv).fill(1);
   pos.set(md.pos); nrm.set(md.nrm); uv.set(md.uv); biA.set(md.bi); bwA.set(md.bw); if (md.edgeV && md.edgeV.length === nv0) ev.set(md.edgeV);
@@ -838,7 +838,7 @@ let decoT = null;
 function decoTick() {
   try {
     if (!hasCH() || !CH.md || !CH.mats || !CH.md.gc || !texReady() || !gate()) return;
-    if (!STY.built && !STY.err && !Q.running) { const st = XX.state; if (st === 'title' || st === 'menu' || (st === 'play' && !(XX.enemySys && XX.enemySys.inCombat))) { try { buildExtras(CH.md); setStyle(STY.cur); } catch (e) { STY.err = true; logE('extras', e); } } }
+    if (!STY.built && !STY.err && !Q.running) { const st = XX.state; if (st === 'title' || st === 'menu' || (st === 'play' && !(XX.enemySys && XX.enemySys.inCombat))) { try { if (!STY.pre || STY.pre.md !== CH.md) { STY.pre = { md: CH.md, ex: extrasGeom(CH.md) }; return; } buildExtras(CH.md); setStyle(STY.cur); } catch (e) { STY.err = true; logE('extras', e); } } }   // [boot] shapes on one tick, mesh on the next
     let r = 0; try { const a = XX.realm && XX.realm.state && XX.realm.state(); r = a && a.i ? a.i.r | 0 : 0; } catch (e) { r = 0; }
     const lv = r >= 6 ? 2 : r >= 5 ? 1 : 0; if (decoFix === null && lv !== decoLv) { decoLv = lv; refreshSkip(); }
   } catch (e) { logE('decoTick', e); clearInterval(decoT); }

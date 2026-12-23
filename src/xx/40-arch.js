@@ -1561,6 +1561,7 @@ function paintCell(g, cx, cy, st) {
   g.restore();
 }
 
+(XX.warm = XX.warm || []).push(() => [[VS, FS]]);   // [boot]
 function initGL() {
   prog = progStd = program(VS, FS, 'xaArch');
   vao = gl.createVertexArray(); gl.bindVertexArray(vao);

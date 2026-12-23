@@ -7,7 +7,7 @@
 1. `99-qingming.js` 的舊產生器照跑：亂數順序、`occMark`、`qcAdd`、人物與出生點完全不變。每支產生器被 `rk()`（或區段用 `mk()`）包住，把參數記進 `XX.qingming.rec`，並把自己產生的頂點區段記進 `REP`。
 2. `QM.initGL` 呼叫 `XX.qzBuild.init(REC, MESH)`；成功後 `HIDE = true`，被取代的三角面不畫、不進碰撞（`tileSplit` 把它們排在每塊後段，`keep` 之後略過）。初始化失敗就照舊畫方塊。
 3. 每筆 rec 變成一個 kit item `{x, z, k, fn(b, lod)}`，按 32 m 分格。lod 2 全部在開機建好；lod 3（最簡）只給碰撞；lod 1／0 在鏡頭接近時逐幀少量建造，離開後釋放（距離表 `R0`/`R1`，low 只在 22 m 內用 L1）。
-4. 碰撞：`XX.solid.addSoup(K.solidSoup(), 6, null, 'qzbuild', true)`。**可站立面（屋面、橋面、棧橋、船甲板）與舊模型同高（數公分內），改模型時要守住。**
+4. 碰撞：`XX.solid.addSoupG(K.solidSoup() …, 'qzbuild', true)`（分步，結果同 addSoup）。**可站立面（屋面、橋面、棧橋、船甲板）與舊模型同高（數公分內），改模型時要守住。**
 
 座標：平原本地 `(u, h, v)` → 世界 `(O.x − u, …)`，東西鏡像。kit 一律用世界座標；法線朝向由螢幕導數判定，所以繞序不必管。
 

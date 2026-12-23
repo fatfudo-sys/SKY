@@ -221,6 +221,7 @@ void main(){
 }`;
 const DVS = SKIN + `uniform vec4 mkU;void main(){vec4 a,b,c;mkSkin(a,b,c);vec4 p=vec4(aP+aN.xyz*aM.x*mkU.z*step(aM.y,.001)*.30*step(1.5,mkU.y),1.);gl_Position=uVP*vec4(dot(a,p),dot(b,p),dot(c,p),1.);if(iA.w>.62)gl_Position=vec4(2.,2.,2.,1.);}`;
 
+(XX.warm = XX.warm || []).push(() => [[VS, FSH()], ['#define SHELL\n' + VS, '#define SHELL\n' + FSH()], [VS, '#define GHOST\n' + FSH()]]);   // [boot]
 function initGL() {
   G.p.body = program(VS, FSH(), 'mkBody'); G.p.shell = program('#define SHELL\n' + VS, '#define SHELL\n' + FSH(), 'mkShell'); G.p.ghost = program(VS, '#define GHOST\n' + FSH(), 'mkGhost');
   for (const k in G.p) { gl.useProgram(G.p[k]); gl.uniform1i(G.p[k].u('mkD'), DU); gl.uniform1i(G.p[k].u('mkB'), BU); }

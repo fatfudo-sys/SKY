@@ -288,26 +288,27 @@ function upload(b){
 function freeMesh(m){gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertexArray(m.vao);KIT.stats.mb-=m.bytes/ 1048576;}
 const guard=(it,b,lod)=>{const nv=b.nv,ni=b.ni,st=b.st.length;b.lod=lod;b.lt=null;b.ca=255;b.cl=0;b.cw=0;b.ck=it.ck|0;b.wk=null;try{it.fn(b,lod);}catch(e){b.nv=nv;b.ni=ni;if(KIT.err!==e.message){KIT.err=e.message;XX.logErr&&XX.logErr('qzbuild:item',e);}}while(b.st.length>st)b.pop();};
 // L2：整張圖一個緩衝，每格一段；同時把碰撞級（3）收成三角面交給 XX.solid
-function buildStatic(){
+function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分幀執行
   const t0=performance.now();KIT.cells.clear();cells.length=0;
   for(const it of KIT.items){const k=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS);let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
   const b=new Bld(1<<17),C=new Bld(1<<16);
   for(const c of cells){
     c.i0=b.ni;const v0=b.nv;for(const it of c.items){guard(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;
     for(let i=v0;i<b.nv;i++){const o=i*7,x=b.f[o],y=b.f[o+1],z=b.f[o+2];if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
-    c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;
+    c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;yield;
   }
   KIT.solid=C;KIT.far=b;KIT.stats.l2=b.ni/ 3;KIT.stats.cells=cells.length;KIT.stats.col=C.ni/ 3;KIT.stats.ms=Math.round(performance.now()-t0);return b.ni>0;
 }
 // 碰撞級 → 12-solid 用的三角湯（位置＋法線，6 個浮點）
-function solidSoup(){
-  const C=KIT.solid,n=C.ni,D=new Float32Array(n*6),f=C.f;for(let i=0;i<n;i+=3){
+function* solidSoup(){
+  const C=KIT.solid,n=C.ni,D=new Float32Array(n*6),f=C.f;for(let i=0;i<n;i+=3){if(!(i%12288))yield;
     const a=C.ix[i]*7,b=C.ix[i+1]*7,c=C.ix[i+2]*7,ux=f[b]-f[a],uy=f[b+1]-f[a+1],uz=f[b+2]-f[a+2],vx=f[c]-f[a],vy=f[c+1]-f[a+1],vz=f[c+2]-f[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=hyp(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
     let o=i*6;for(const p of[a,b,c]){D[o]=f[p];D[o+1]=f[p+1];D[o+2]=f[p+2];D[o+3]=nx;D[o+4]=ny;D[o+5]=nz;o+=6;}}
   KIT.solid=null;return D;
 }
-function initGL(){
-  const p=KIT.p=program(VS,FS(),'qzBld');gl.useProgram(p);const l=p.u('uTxt');if(l)gl.uniform1i(l,7);KIT.txt=atlas();
+(XX.warm=XX.warm||[]).push(()=>[[VS,FS()]]);   // [boot]
+function* initGL(){
+  const p=KIT.p=program(VS,FS(),'qzBld');gl.useProgram(p);const l=p.u('uTxt');if(l)gl.uniform1i(l,7);yield;KIT.txt=atlas();yield;
   const b=KIT.far;REG.m=upload(b);KIT.stats.mb+=REG.m.bytes/ 1048576;KIT.far=null;KIT.on=true;
 }
 const tier=()=>qName==='low'?0:qName==='med'?1:qName==='high'?2:3;

@@ -167,4 +167,5 @@ drawGrass = function drawLawn() {
   if (!W || W.low !== WO.low) { W = pyramid(); if (!W) return engineGrass(); } if (!vao) buffers();
   GR.stats.draws = 0; GR.stats.tris = 0; const pxA = grassPxA(); blades(pxA); if (S.flowers) flowers(pxA); gl.bindVertexArray(null);
 };
+(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, SRC.bladeFS]]);   // [boot]
 XX.onReady(() => { if (XX.game && qName !== 'low' && !prog) prog = program(VS, SRC.bladeFS, 'lawn'); }, 'grass');

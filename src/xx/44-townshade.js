@@ -206,6 +206,7 @@ const SFS = `in vec2 vUV;flat in vec4 vM;out vec4 o;void main(){int m=int(vM.x+.
 
 let vao = null, pFull = null, pLite = null, pSh = null, bad = false;
 const tier = () => { try { const t = qName === 'low' ? 0 : qName === 'med' ? 1 : 2; return AQ.on && AQ.lvl >= 3 ? 0 : t; } catch (e) { return 1; } };
+(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, FS(false)]]);   // [boot]
 function prog(lite) { if (lite) return pLite || (pLite = program(VS, FS(true), 'tkLite')); if (!pFull && !bad) try { pFull = program(VS, FS(false), 'tkTown'); } catch (e) { bad = true; XX.logErr('townkit:shader', e); } return pFull || prog(true); }
 const _c = { id: null, t: [0, 0, 0, 0], v: [0, 0, 0, 0] }, hex = h => { const v = parseInt(String(h || '#888888').slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255, .85]; };
 function cmf() { const q = XX.ch2Cmf, id = q && q.id && q.id !== 'sect_yunmeng' ? q.id : ''; if (_c.id !== id) { _c.id = id; _c.t = id ? hex(q.tile) : [0, 0, 0, 0]; _c.v = id ? hex(q.verm) : [0, 0, 0, 0]; } return _c; }

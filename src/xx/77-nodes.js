@@ -165,6 +165,7 @@ function shadow(c) {
 }
 shadow.label = 'nodes:shadow';
 XX.reg('draw', draw, 'nodesDraw'); if (XX.drawShadow) XX.reg('drawShadow', shadow, 'nodesShadow');
+(XX.warm = XX.warm || []).push(() => [[VS, FS]]);   // [boot]
 XX.onReady(function nodesInit() {
   try { pM = program(VS, FS, 'xxNodes'); if (XX.depthProg) pS = XX.depthProg(VS, 'nodesSh'); } catch (e) { N.on = false; XX.logErr('nodes.init', e); return; }
   let i = 0; const q = []; for (const l of [1, 0]) NM.forEach((_, k) => q.push([k, l])); const go = () => { if (i >= q.length) return; const [k, l] = q[i++]; try { gl.bindVertexArray(null); mesh(k, l); } catch (e) { XX.logErr('nodes.mesh', e); } setTimeout(go, 40); }; setTimeout(go, 60);

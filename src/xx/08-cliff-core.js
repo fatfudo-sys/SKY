@@ -18,7 +18,8 @@ window.XT_CLIFF = function XTC() {
   // ---- world
   let W = null, N, C, HF, H, OX, OZ, WS, WL, REL, EX, HM, FLOOR;
   // o: {H, N, cell, half, ox, oz, floor, soft: Uint8Array (1 = keep the wall flat here), paths: Uint8Array (1 = walked on, any slope)}
-  function init(o) {
+  function init(o) { for (const g = initG(o); !g.next().done;); }
+  function* initG(o) {   // in steps
     W = o; H = o.H; N = o.N; C = o.cell; HF = o.half; OX = o.ox; OZ = o.oz; FLOOR = o.floor; EX = o.soft; const n = N * N, G = new Float32Array(n), walk = new Uint8Array(n); REL = new Float32Array(n); HM = Float32Array.from(H);
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       const k = j * N + i, gx = mx(ab(H[k + 1] - H[k]), ab(H[k] - H[k - 1])) / C, gz = mx(ab(H[k + N] - H[k]), ab(H[k] - H[k - N])) / C; G[k] = mx(gx, gz);
@@ -28,6 +29,7 @@ window.XT_CLIFF = function XTC() {
     WS = new Int32Array(n); const L = [0, 0]; const near = new Uint8Array(n), R = 3;
     for (let j = 4; j < N - 4; j++) for (let i = 4; i < N - 4; i++) if (G[j * N + i] > 1.3) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) near[(j + b) * N + i + a] = 1;
     for (let j = 4; j < N - 4; j++) for (let i = 4; i < N - 4; i++) {
+      if (i === 4 && !(j & 31)) yield;
       const k = j * N + i; if (!near[k]) continue; const hs = []; let lo = 1e9, hi = -1e9;
       for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const q = k + b * N + a, h = H[q]; if (h < lo) lo = h; if (h > hi) hi = h; const d2 = a * a + b * b; if (!walk[q] || d2 > R * R + 1) continue; const d = sq(d2) * C; let f = 0; for (const e of hs) if (ab(e[0] - h) < 1.5) { f = 1; if (d < e[1]) { e[1] = d; e[0] = h; } break; } if (!f) hs.push([h, d]); }
       let top = -1e9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b < 6) top = mx(top, H[k + b * N + a]); HM[k] = top;                      // rock never grows above the highest ground within 4 m
@@ -130,5 +132,5 @@ window.XT_CLIFF = function XTC() {
     const buf = new ArrayBuffer(c * 20), f32 = new Float32Array(buf), u8 = new Uint8Array(buf); for (let q = 0; q < c; q++) { const v = D[q]; f32[q * 5] = V[v * 3]; f32[q * 5 + 1] = V[v * 3 + 1]; f32[q * 5 + 2] = V[v * 3 + 2]; if (nd[v]) u8.set(U.subarray(v * 8, v * 8 + 8), q * 20 + 12); else { u8[q * 20 + 13] = 127; u8[q * 20 + 15] = 100; } }
     return { v: buf, i: c > 65535 ? new Uint32Array(I) : new Uint16Array(I), nv: c, y0, y1, pl: pl.length ? new Float32Array(pl) : null };
   }
-  return { init, chunk, field, col, amp, disp, n2, n3 };
+  return { init, initG, chunk, field, col, amp, disp, n2, n3 };
 };

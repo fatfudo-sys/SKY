@@ -218,6 +218,7 @@ function levels(FB) {
   }
   FB.IX = out; FB.ni = w; D.stats.lodMs = Math.round(performance.now() - t0);
 }
+(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, FS()]]);   // [boot]
 // after buildAll(): order the instances by part and grid cell, keep compact CPU copies until the GPU needs them
 D.pack = function () {
   const FB = K.fb; if (!FB.AB) return; levels(FB); let total = 0; const S = D.stats, one = 1 / D.cfg.cell; for (const g of D.groups) for (const n in g.inst) total += g.inst[n].length / 13;
