@@ -13,7 +13,7 @@ vec3 xtGeo(vec3 p,vec3 N){vec3 g=cross(dFdx(p),dFdy(p));g/=max(length(g),1e-9);g
 vec3 xtLum3(vec3 c){return vec3(dot(c,vec3(.3,.5,.2)));}
 // two side projections (sharp blend) of a noise that is stretched along the fall line
 float xtWall(vec3 p,vec2 w,float fx,float fy,float s){return vnoise(vec2(p.z*fx+s,p.y*fy))*w.x+vnoise(vec2(p.x*fx+s+7.7,p.y*fy))*w.y;}
-// k: x cavity 0..1, y soil on ledges 0..1, z tone of the bed 0..1, w open face 0..1 (from the skin mesh; terrain passes estimates)
+// k: x cavity 0..1, y soil on ledges 0..1, z tone of the bed 0..1, w open face 0..1 (from the skin mesh; terrain passes estimates); w above 1 = freshly quarried, no moss
 XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
  vec2 w=N.xz*N.xz;w*=w;w+=1e-4;w/=w.x+w.y;float steep=1.-smoothstep(.45,.8,N.y);
  float big=vnoise(vec2(dot(p.xz,vec2(.8,.6))*.041+hue*7.,p.y*.052))*.6+vnoise(vec2(dot(p.xz,vec2(-.6,.8))*.11,p.y*.13)+3.7)*.4;
@@ -22,8 +22,8 @@ XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
  float iron=smoothstep(.56,.80,vnoise(vec2(p.x+p.z,p.y*1.4)*.085+hue*3.+11.)*.62+vnoise(vec2(p.x-p.z,p.y)*.33+5.)*.25+k.x*.28)*steep;
  base=mix(base,vec3(.585,.505,.40),iron*.42);
  XMat r=xmTri(ROCK_KARST,p,N,0.,d);float ct=mix(1.,.58,smoothstep(12.,90.,d));   // cracks and pits lose contrast with distance: large forms carry the far view
- r.alb=base*pow(clamp(mix(xtLum3(r.alb),r.alb,.65)/vec3(.447),.34,1.75),vec3(ct));
- float bed=smoothstep(.62,.98,k.z+(vnoise(p.xz*.06+p.y*.05)-.5)*.7)*steep*.62;
+ r.ao=mix(1.,r.ao,.78);r.alb=base*pow(clamp(mix(xtLum3(r.alb),r.alb,.65)/vec3(.447),.45,1.75),vec3(ct));
+ float bed=smoothstep(.62,.98,k.z+(vnoise(p.xz*.06+p.y*.05)-.5)*.7)*steep*.62*(.30+.70*smoothstep(.36,.60,big));   // thin beds come and go along the wall
  if(bed>.02){XMat t=xmTri(ROCK_STRATA,p,N,0.,d);t.alb=base*vec3(1.02,.99,.95)*pow(clamp(mix(xtLum3(t.alb),t.alb,.3)/vec3(.42),.3,1.8),vec3(ct*.8));r=xmMix(r,t,bed,1.);}
  // dark lichen curtains and pale lime runs below the ledges, both along the fall line
  float px=length(fwidth(p.xz))+.0001,f1=1.-smoothstep(.25,.9,px*2.2),st=xtWall(p,w,.52,.022,1.3)*.60+mix(.5,xtWall(p,w,2.1,.05,5.1),f1)*.40,clus=smoothstep(.42,.70,xtWall(p,w,.075,.019,8.)*.7+k.x*.3);
@@ -31,12 +31,12 @@ XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
  float ink=smoothstep(.53,.68,st+(k.x-.3)*.12+(fine-.5)*.52+(.5-r.h)*.34)*steep*clus;
  r.alb=mix(r.alb,r.alb*vec3(.62,.63,.61)+vec3(.02,.022,.018),ink*(LOWW?.34:.50));r.rough=mix(r.rough,.80,ink*.5);
  if(!LOWW){float fw=1.-min(smoothstep(6.,17.,length(p.xz-vec2(-173.4,8.))),smoothstep(2.5,8.5,length(p.xz-vec2(-139.,142.))));if(fw>0.){fw*=smoothstep(.15,.65,fw+(st-.5)*1.1+(fine-.5)*.35);r.alb*=mix(1.,.50,fw);r.rough=mix(r.rough,.30,fw);}}   // [water] spray keeps the rock beside the two great falls wet and dark
- float lime=smoothstep(.58,.72,1.-st)*steep*k.w;r.alb=mix(r.alb,r.alb*1.18+vec3(.045,.043,.036),lime*.5);
+ float lime=smoothstep(.58,.72,1.-st)*steep*min(k.w,1.);r.alb=mix(r.alb,r.alb*1.18+vec3(.045,.043,.036),lime*.5);
  // far walls and needles: fissures between columns, tiers with green on them, blocks of tone. The mesh is too coarse out there to carry them
  if(d>55.&&steep>.2){float fm=smoothstep(55.,150.,d)*steep;vec3 tg=normalize(vec3(-N.z,1e-4,N.x));float a=xtWall(p,w,.17,.013,21.),b=xtWall(p+tg*1.4,w,.17,.013,21.),ff=1.-smoothstep(.18,.55,px),fs=(1.-smoothstep(.015,.075,abs(a-.47)))*ff;
   float by=p.y*.09+vnoise(p.xz*.021)*1.5+vnoise(p.xz*.17)*.22,bl=fract(by),bi=floor(by),le=smoothstep(.0,.05,bl)*(1.-smoothstep(.09,.30,bl))*step(.40,hash12(vec2(bi,3.7)))*smoothstep(.52,.72,vnoise(p.xz*.13+bi*5.)*.7+vnoise(p.xz*.6+bi)*.3);
   r.n=normalize(r.n+(tg*(a-b)*1.7*ff+vec3(0.,le*.5,0.))*fm);r.alb*=1.-fm*(.30*fs+.14*le);r.ao*=1.-.30*fs*fm;
-  r.alb*=mix(1.,.76+.44*vnoise(vec2(dot(p.xz,vec2(.8,.6))*.07+hue*3.,p.y*.037)),fm);r.alb=mix(r.alb,turf*vec3(.70,.74,.68)*(.7+.5*fine),le*fm*.60);}
+  r.alb*=mix(1.,.66+.46*vnoise(vec2(dot(p.xz,vec2(.8,.6))*.07+hue*3.,p.y*.037)),fm);r.alb=mix(r.alb,turf*vec3(.70,.74,.68)*(.7+.5*fine),le*fm*.60);}
  // living green: moss film in damp hollows, cushions on what faces up, soil and turf on the ledges
  float mn=vnoise(p.xz*.37+p.y*.21+4.)*.6+vnoise(p.xz*1.7-p.y*.9)*.4;
  float film=smoothstep(.50,.78,mn*.55+k.x*.45+max(N.y,0.)*.42+(big-.5)*.3)*(1.-ink*.6);
@@ -89,36 +89,45 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
  vec3 hh=xtH(p);float tR=LOWW?0.:xwTownR(p);hh.yz*=1.-tR*(1.-smoothstep(.06,.3,abs(P.y-1.6)));   // flat streets read flat (the 2 m grid smears the canal carve)
  vec3 N=normalize(vec3(-hh.y,1.,-hh.z));Tx=normalize(vec3(1.,hh.y,0.));Bz=normalize(vec3(0.,hh.z,1.));xmEye=uXmQ>1.5?V:vec3(0.);
  N=xtGeo(P,N);
- vec4 M=mask(p);float slope=1.-N.y,n1=vnoise(p*.43+3.),n2=vnoise(p*1.9+11.),n3=vnoise(p*.071+5.),n4=dC<60.?vnoise(p*7.3):.5;
+ vec4 M=mask(p);float slope=1.-N.y,n1=vnoise(p*.43+3.),n2=vnoise(mat2(1.52,-1.14,1.14,1.52)*p+11.),n3=vnoise(p*.071+5.),n4=dC<60.?vnoise(p*7.3):.5;
  vec3 gm=grassBase(p,.5,M.b);
  // ---- what lies here: rock breaks through where the slope is steep, first as scattered outcrops
  float out1=smoothstep(.60,.74,n3*.55+n1*.33+n2*.12)*smoothstep(.10,.24,slope)*.75;
- float rockW=smoothstep(.27,.43,slope+(n1-.5)*.12+(n2-.5)*.06+(n3-.5)*.08);rockW=max(rockW,out1);
+ n2=mix(n2,.5,.65*smoothstep(60.,190.,dC));
+ vec4 pt=vec4(0.);float spF=0.,scr=0.;if(LOWW){pt=texture(uPaint,(p+vec2(n1-.5,n3-.5)*vec2(3.4,5.)-uWO.xz+HALF)/(2.*HALF));pt.rgb/=max(pt.a,.004);   // painted ground of 青州: nearly grey = quarry waste, dark green = scrub and litter around the groves
+  spF=smoothstep(.18,.74,pt.a+(n1-.5)*.24)*(1.-smoothstep(.10,.14,max(pt.r,max(pt.g,pt.b))-min(pt.r,min(pt.g,pt.b))));scr=pt.a*step(pt.r,pt.g*.96)*step(pt.g,.40);}
+ float rockW=smoothstep(.27,.43,slope+(n1-.5)*.12+(n2-.5)*.06+(n3-.5)*.08-.09*spF-.16*scr);rockW=max(rockW,out1*(1.-spF)*(1.-.7*scr));
  rockW*=1.-tR*(1.-smoothstep(2.6,3.4,P.y));
  vec3 rf=xtRoad(p);float sd=rf.x;float frag=(n2-.5)*.42+(n4-.5)*.22+(n1-.5)*.40;
  float trK=0.,road=0.,worn=0.;if(sd<RHW+3.){trK=clamp((roadFG(p).y-1.)*1000.,0.,1.);road=1.-smoothstep(RHW-.10,RHW+.10,sd+frag*mix(.30,1.,trK));worn=(1.-smoothstep(RHW,RHW+2.2,sd+frag*1.6))*(1.-road);}
+ road*=1.-smoothstep(.30,.46,slope);worn*=1.-smoothstep(.34,.50,slope);   // paving ends where the ground stands up: behind it is rock
  float gw=clamp(M.r*uDens*1.15,0.,1.),shade=smoothstep(.10,.55,M.a+(n1-.5)*.35);
  float under=(1.-smoothstep(uGrassFar*.35,uGrassFar*1.05,dC))*gw;            // blades stand here: we look at the ground between them
  // the lip of a terrace or cliff: turf tears off in lobes, soil and stone show, what stays is dry
- float lip=0.;if(gw>.02&&dC<420.&&road<.985){vec2 q=vec2(1.,0.)*(1.15+.9*n1);float lo=min(min(hgt(p+q),hgt(p-q)),min(hgt(p+q.yx),hgt(p-q.yx)));lip=smoothstep(.75,2.4,hh.x-lo-length(hh.yz)*q.x*.9);}
+ // and below a wall lies what fell from it: chips, damp soil, less light
+ float lip=0.,foot=0.;if(road<.985&&dC<(slope<.45?300.:40.)){vec2 q=vec2(1.,0.)*(1.15+.9*n1);float a=hgt(p+q),b=hgt(p-q),c=hgt(p+q.yx),e=hgt(p-q.yx),k=length(hh.yz)*q.x*.9;lip=smoothstep(.75,2.4,hh.x-min(min(a,b),min(c,e))-k)*smoothstep(.0,.04,gw)*step(slope,.45);foot=smoothstep(1.,3.6,max(max(a,b),max(c,e))-hh.x-k)*(1.-tR);}
+ rockW=max(rockW,smoothstep(.50,.64,n1*.45+n2*.35+n4*.10+lip*.16)*lip);
  XMat m;bool G=rockW<.985&&road<.985;
- vec4 pt=vec4(0.);if(LOWW){pt=texture(uPaint,(p-uWO.xz+HALF)/(2.*HALF));pt.rgb/=max(pt.a,.004);}
  if(G){
-  float n5=vnoise(p*.93+17.),fr=1.-.65*smoothstep(30.,140.,dC),turf=smoothstep(-.02,.56,gw*1.1+(n1-.5)*.26+((n5-.5)*.34+(n2-.5)*.40+(n4-.5)*.16)*fr-worn*(.50+.5*n1)-slope*.30-lip*(.30+1.1*n5));turf*=mix(.35,1.,smoothstep(.0,.06,gw));
+  float n5=vnoise(p*.93+17.),fr=1.-.50*smoothstep(30.,140.,dC),turf=smoothstep(-.02,.56,gw*1.1+(n1-.5)*.26+((n5-.5)*.34+(n2-.5)*.40+(n4-.5)*.16)*fr-worn*(.50+.5*n1)-slope*.30-lip*(.30+1.1*n5)-foot*(.25+.8*n5)-.24*smoothstep(.52,.72,n3*.6+n1*.4));turf*=mix(.35,1.,smoothstep(.0,.06,gw));
   float cov=smoothstep(.22,.80,pt.a+((n1-.5)*.45+(n5-.5)*.35+(n2-.5)*.25)*smoothstep(.0,.2,pt.a));turf*=1.-cov*.60;
-  float sat=max(pt.r,max(pt.g,pt.b))-min(pt.r,min(pt.g,pt.b));bool spoil=cov>.5&&sat<.10;   // grey paint = quarry waste
-  int L=spoil?SAND_PEBBLE:shade+(n4-.5)*.3>.5?SOIL_LITTER:worn*(.6+n2)>.52?SAND_PEBBLE:SOIL;
+  float mxd=1.-abs(2.*spF-1.);bool spoil=spF+((n4-.5)*.5+(n5-.5)*.8+(n2-.5)*.5)*mxd>.5;
+  int L=spoil?SAND_PEBBLE:shade+(n4-.5)*.3>.5?SOIL_LITTER:max(worn,foot*.9)*(.6+n2)>.52?SAND_PEBBLE:SOIL;
   vec3 sc=mix(vec3(.335,.27,.195),vec3(.455,.375,.27),n3*.6+n1*.4);
   float fu=.5;if(LOWW&&cov>.3&&!spoil&&dC<90.){float fk=(1.-smoothstep(.10,.34,px))*smoothstep(.3,.6,cov);vec2 fq=vec2(uWO.x-p.x,p.y-uWO.z);fu=mix(.5,.5+.5*sin(dot(fq,vec2(.8,.6))*7.4+n1*5.+n2*1.6),fk*smoothstep(.25,.6,n1*.6+n2*.4)*.7);}   // old furrows of the painted fields
-  if(turf<.985){m=gnd(L,p,g1,g2,N);
-   if(L==SOIL)m.alb=xmTint(m,L,cov>.01?mix(sc,mix(xtLum3(pt.rgb),pt.rgb,.62)*(.66+.24*n1)*(.90+.20*fu),cov):sc);else if(L==SAND_PEBBLE)m.alb*=spoil?vec3(.80,.86,.93):LOWW?vec3(.64,.60,.53):vec3(.72,.68,.60);else m.alb*=mix(vec3(.80,.74,.62),vec3(1.),n1);
-   m.ao*=.80+.40*fu;m.alb=mix(m.alb,mix(vec3(.45,.415,.275),gm,.40)*(.50+.75*m.h),clamp(.45+gw*.9-worn*.45-cov,0.,.80)*smoothstep(.20,.58,n2*.45+n5*.3+n4*.25));}
+  if(turf<.985){float gs=1.,du=0.,gu=0.;if(spoil){   // waste of the quarry: sorted by size down the slope, washed into gullies, dust between
+    float z=n3*.42+n1*.33+n5*.25;gs=z>.52?.34:z>.44?.62:1.;du=1.-smoothstep(.0,.045,min(abs(z-.52),abs(z-.44)));vec2 q=vec2(p.x*.40+(n1-.5)*1.5,p.y*.05);gu=vnoise(q);float dg=vnoise(q+vec2(.10,0.))-gu;gu=smoothstep(.56,.80,gu);du=clamp(du*.8+(1.-smoothstep(.35,.55,n5*.6+n2*.4))*.55,0.,1.)*(1.-gu*.8);
+    m=gnd(L,p*gs,g1*gs,g2*gs,N);m.n=xmBump(m.n,Tx*dg*-2.6);m.alb=mix(xtLum3(m.alb),m.alb,.45)*mix(vec3(.80,.82,.83),vec3(.64,.625,.60),gu)*(.82+.36*n3)*(gs>.9?1.10:gs>.5?.97:.82);m.alb=mix(m.alb,vec3(.545,.52,.475)*(.80+.30*n4),du*(1.-.55*smoothstep(.45,.8,m.h)));m.ao*=1.-.30*gu;}
+   else m=gnd(L,p,g1,g2,N);
+   if(L==SOIL)m.alb=xmTint(m,L,cov>.01?mix(sc,mix(xtLum3(pt.rgb),pt.rgb,.62)*(.66+.24*n1)*(.90+.20*fu),cov):sc);else if(L==SAND_PEBBLE)m.alb*=spoil?vec3(1.):LOWW?vec3(.64,.60,.53):vec3(.72,.68,.60);else m.alb*=mix(vec3(.80,.74,.62),vec3(1.),n1);
+   if(LOWW)m.alb=mix(m.alb,vec3(.47,.425,.36)*(.55+.8*m.h),mxd*.55);
+   m.ao*=.80+.40*fu;m.alb=mix(m.alb,mix(vec3(.45,.415,.275),gm,.40)*(.50+.75*m.h),clamp(.45+gw*.9-worn*.45-cov-foot*.35,0.,.80)*smoothstep(.20,.58,n2*.45+n5*.3+n4*.25));m.alb*=1.-.26*foot;}
   if(turf>.015){XMat t=gnd(GRASS_GROUND,p,g1,g2,N);
-   vec3 tg=gm*mix(vec3(.84,.89,.86),vec3(1.10,1.05,.94),smoothstep(.2,.8,n3*.5+n1*.5))*(.88+.24*n2);
+   vec3 tg=gm*mix(vec3(.76,.84,.82),vec3(1.16,1.08,.92),smoothstep(.2,.8,n3*.5+n1*.5))*(.88+.24*n2);
    tg=mix(tg,tg*vec3(1.16,1.05,.84)+vec3(.035,.022,.012),clamp(worn*.8*n5+lip*.6,0.,1.));t.alb=xmTint(t,GRASS_GROUND,tg);                       // trodden and dry turf is paler
    if(dC<26.){float cl=smoothstep(.60,.68,n5*.55+n2*.45)*(1.-smoothstep(16.,26.,dC));if(cl>.01){vec2 cq=p*17.,ci=floor(cq);vec2 cf=cq-ci-.5+(hash22(ci)-.5)*.5;float cr=length(cf),ca=atan(cf.y,cf.x)*1.5+hash12(ci)*6.;   // clover: three leaflets with a pale mark
      float lf=1.-smoothstep(.30,.40,cr*(1.22-.30*abs(cos(ca))));t.alb=mix(t.alb,mix(vec3(.16,.25,.12),vec3(.29,.39,.21),hash12(ci+3.))*(1.+.35*smoothstep(.07,.0,abs(cr-.19))),lf*cl);t.ao*=1.-.25*(1.-lf)*cl;}}
-   t.ao*=1.-.30*under;t.alb*=1.-.24*under;if(turf<.985)m=xmMix(m,t,turf,4.);else m=t;}
+   t.alb*=1.-.30*foot*n5;t.ao*=1.-.30*under;t.alb*=1.-.24*under;if(turf<.985)m=xmMix(m,t,turf,4.);else m=t;}
  }
  // ---- paths, squares, streets
  if(road>.015){XMat r;float a=max(sd,0.),lane=1.-smoothstep(.25,1.35,a);
@@ -155,8 +164,9 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
   }
   if(G)m=xmMix(m,r,road,6.);else m=r;}
  if(rockW>.015&&road<.985){float w=rockW*(1.-road);
-  vec4 k=vec4(clamp((.5-n1)*.5+M.a*.3,0.,1.),clamp(gw+.15,0.,1.)*smoothstep(.45,.25,slope),fract(sin(floor((P.y+n3*9.)*.16)*12.9898)*437.585),1.);
-  XMat r=xtRock(P,N,dC,k,0.,gm);if(G||road>.015)m=xmMix(m,r,w,5.);else m=r;}
+  vec4 k=vec4(clamp((.5-n1)*.5+M.a*.3,0.,1.),clamp(gw+.15,0.,1.)*smoothstep(.45,.25,slope),fract(sin(floor((P.y+n3*9.)*.16)*12.9898)*437.585),1.+2.8*spF);
+  XMat r=xtRock(P,N,dC,k,0.,gm);if(spF>.01)r.alb=mix(r.alb,vec3(.545,.52,.475)*(.75+.35*n4),spF*(1.-smoothstep(.45,1.,w+(n2-.5)*.3))*.75);   // stone dust settles on what looks out of the waste
+  r.ao*=1.-.35*foot;r.alb*=1.-.15*foot;if(G||road>.015)m=xmMix(m,r,w,5.-3.2*spF);else m=r;}
  // ---- water's edge, bed of lakes and rivers
  float xsh=LOWW?1.:(wy<1.6?xwShore(p):0.);if(xsh>.01&&wy<1.6){float wet=(1.-smoothstep(.05,.75,wy+(n2-.5)*.35))*xsh;if(wet>.01){
    XMat b=gnd(wy<-.25||n1<.45?SAND_PEBBLE:MUD,p,g1,g2,N);b.alb*=mix(vec3(.92,.95,.88),vec3(.62,.68,.58),smoothstep(.2,-.8,wy));m=xmMix(m,b,wet,3.);m.alb*=mix(1.,.66,wet*(1.-smoothstep(.15,.5,wy)));m.rough=mix(m.rough,.38,wet*smoothstep(.5,.0,wy));}}
