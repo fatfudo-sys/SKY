@@ -20,7 +20,7 @@
     drainR: 7, drainEvery: .5, drain: .045, drainHeal: .02,                             // moth: m at which the thread snaps; share of the player's 內力 per beat, share of its own hp it gains
     fallT: .4, heapHp: .1, heapMul: 3, reviveHp: .45,                                             // blood soldier: hp of the heap; × damage of fire, thunder and 佛光 against it; hp it rises with
     daze: 2.2,                                                                         // s a stag that ran into something, or past everybody, stands stunned
-    pillarR: 5, pillarRest: 16, grounded: 1.3, outMul: .25, outR: 3,                   // qilin: m within which a pillar draws the bolt; s it needs afterwards; × damage while the thunder has left it; damage from outside the arena (m past the rim)
+    pillarR: 5, pillarRest: 16, grounded: 1.3, outMul: .25, outR: 1.5,                   // qilin: m within which a pillar draws the bolt; s it needs afterwards; × damage while the thunder has left it; damage from outside the arena (m past the rim)
     sectorT: 1.3, sectorWarn: 1.25, sectorTurn: 30,
     retire: 3
   };
@@ -63,9 +63,18 @@
     }
     return L;
   }
+  // how far it could run at its target now: a stag on broken ground does not begin a run of a step or two
+  function runWay(e) {
+    const t = now(); if (t - e.wayT < .3) return e.way; e.wayT = t;
+    const f = foe(e), yaw = Math.atan2(f.x - e.x, f.z - e.z), fx0 = sin(yaw), fz0 = cos(yaw); let L = 0, h = hAt(e.x, e.z);
+    while (L < 5) { const x = e.x + fx0 * (L + .8), z = e.z + fz0 * (L + .8); if (!N.canStand(e.T, x, z, h, .8)) break; h = hAt(x, z); L += .8; }
+    return e.way = L < 4 ? L : openWay(e, fx0, fz0, L);
+  }
   function layCharge(e, base, F, S0) {
     const a = e.cur, s = e.sc, yaw = e.ayaw, fx0 = sin(yaw), fz0 = cos(yaw), L0 = hyp(e.ax - e.x, e.az - e.z), want = min(a.len * s, e.dist + 3.5), L = openWay(e, fx0, fz0, L0);
-    e.bump = L < L0 - .1 || L0 < want - .85; e.hitOk = false;
+    e.hitOk = false;
+    const h0 = hAt(e.ax, e.az), wall = L0 < want - .85 && (hAt(e.ax + fx0 * .8, e.az + fz0 * .8) - h0 > 1 || hAt(e.ax + fx0 * 1.6, e.az + fz0 * 1.6) - h0 > 1.9);      // a rock face stuns it; a mere slope only ends the run
+    e.bump = L < L0 - .1 || wall;
     if (L < L0 - .1) { if (e.strike) e.strike.cancel(); e.ax = e.x + fx0 * L; e.az = e.z + fz0 * L; e.strike = C.enemyStrike(Object.assign({}, base, { shape: 'line', x: e.x, z: e.z, yaw, len: L + e.r + .8, w: a.w * s })); }
     if (e.strike) e.strike.s.onStrike = q => { e.hitOk = q && !(XX.isDodging && XX.isDodging()); };
     circle(S0, base, e.ax, e.az, 3.2 * s, e.windDur + a.act + .5, .6, { kb: 2, status: st('shock', .5) });      // what was gathered in the antlers discharges where it stops
@@ -167,7 +176,7 @@
       name: '雷角鹿', element: 'lightning', hp: 1.1, atk: 1.75, def: 1, mdef: 1.3, speed: 7, r: .75, h: 2, aggro: 4.6, reach: 2.2, stride: 2.2, model: body('thunderstag', 'deer'),
       attacks: [
         { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 2.8, cd: 2.3, wind: .55, act: .16, rec: .5, mult: .9, r: 3.1, angle: 90, kb: 3, lunge: 1 },
-        { id: 'charge', anim: 'dash', shape: 'dash', min: 4.5, max: 14, cd: 7, wind: 1.25, act: .45, rec: .8, mult: 1.3, len: 14, w: 2, kb: 5, w8: 1.8, lay: layCharge },
+        { id: 'charge', anim: 'dash', shape: 'dash', min: 4.5, max: 14, cd: 7, wind: 1.25, act: .45, rec: .8, mult: 1.3, len: 14, w: 2, kb: 5, w8: 1.8, lay: layCharge, when: e => runWay(e) >= 4 },
         { id: 'antlerRing', anim: 'cast', shape: 'circle', at: SELF, min: 0, max: 4, cd: 9, wind: 1.1, rec: .7, mult: 1, r: 4.4, status: st('shock', .6) }
       ]
     },
@@ -181,7 +190,7 @@
       ]
     },
     qz_thunder_qilin: {
-      name: '紫霄雷麟', title: '紫雲外麓之主', element: 'lightning', hp: 18, atk: 3.2, def: 1.2, mdef: 1.2, speed: 6.4, r: 1.5, h: 3, dieT: 8, dieDis: .78, aggro: 24, reach: 3.2, stride: 1.7, model: body('qilin', 'tiger'),
+      name: '紫霄雷麟', title: '紫雲外麓之主', element: 'lightning', hp: 25, atk: 2.6, def: 1.2, mdef: 1.2, speed: 6.4, r: 1.5, h: 3, dieT: 8, dieDis: .78, aggro: 24, reach: 3.2, stride: 1.7, model: body('qilin', 'tiger'),
       boss: true, inArena: true, sa: 3, phases: [.7, .35], phaseEl: 'lightning', banner: ['紫霄雷麟', '紫雲外麓之主'], bannerEnd: ['雷息收鳴', '紫霄雷麟伏地稱服'], phaseBanner: [['引雷入地', '紫霄雷麟'], ['紫霄雷暴', '紫霄雷麟']],
       attacks: [
         { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 3.8, cd: 2.2, wind: .7, act: .2, rec: .55, mult: .95, r: 4.4, angle: 110, lunge: 1.2, kb: 2, w8: 2 },
@@ -304,7 +313,7 @@
     return true;
   }
   function soldierTick(e, dt) {
-    const up = curId(e) === 'rise';
+    const up = curId(e) === 'rise'; if (up) e.risen = true;                          // [mp] on mirrors too: whoever takes the place over knows that it has fallen once
     if (up && e.state === 'windup') {
       const u = e.stT / (e.windDur || 1); if (e.revive == null || !e.wasUp) { motes(e.x, e.y, e.z, 14, BLOOD2, 1, .8, .5, .05, 5); hint('heap', e, '血河鬼卒倒下還會重聚。趁它是一灘血泥，再補一記；用火、雷、佛光了結，它就起不來。'); }
       e.revive = .82 * sst(.72, 1, u); e.statusImmune = true; e.wasUp = true; e.invuln = e.stT < TU.fallT ? 1 : 0;
@@ -318,7 +327,7 @@
       e.wasUp = false; e.revive = min(1, e.revive + dt * 2.5); if (e.revive >= 1) { e.revive = undefined; e.statusImmune = false; }
     }
     if (e.sealed && !heap(e)) { e.sealed = false; e.invuln = 0; } else if (heap(e)) e.sealed = true;
-    if (e.risen && !e.rep && e.state === 'idle' && e.hp >= e.hpMax) e.risen = false;      // back home and whole again
+    if (e.risen && e.state === 'idle' && e.hp >= e.hpMax) e.risen = false;      // back home and whole again
   }
   const HEAPC = [BLOOD, [.34, .03, .05], [.55, .50, .44]];
   function soldierDraw(e, A, K) {                               // only when a borrowed body stands in: the pool it lies in
@@ -419,13 +428,13 @@
   XX.on('enemySpawn', e => {
     if (!e || !e.T || !e.T.rem) return;
     e.lift = e.type === 'qz_spirit_moth' ? 1.5 : 0; e.airUp = e.lift; e.mist = 0; e.guard = 0; e.guardN = 0; e.counter = false; e.charge = 0; e.daze = false; e.revive = undefined; e.risen = false; e.wasUp = false; e.sealed = false; e.lastEl = ''; e.lastT = -9;
-    e.tether = false; e.pulled = false; e.drainT = 0; e.dayT = 0; e.puffT = 0; e.refT = -9; e.landed = false; e.rockT = -9; e.bump = false; e.hitOk = false; e.ranOut = false; e.wave = 0; e.locked = false; e.toPillar = -1; e.noLock = false;
+    e.tether = false; e.pulled = false; e.drainT = 0; e.dayT = 0; e.puffT = 0; e.refT = -9; e.landed = false; e.rockT = -9; e.bump = false; e.way = 0; e.wayT = -9; e.hitOk = false; e.ranOut = false; e.wave = 0; e.locked = false; e.toPillar = -1; e.noLock = false;
     if (e.type === BOSS) e.pilT = new Float64Array(12);
     if (HIT[e.type]) e.takeHit = HIT[e.type];
     if (e.type === 'qz_blood_soldier') e.beforeDeath = firstFall;
     hitWrap(e);
   });
-  XX.on('enemyHit', (e, dealt) => { if (e && e.rep && e.tether && dealt > 0) snap(e, true); });      // the thread breaks at once on the screen of whoever hit it
+  XX.on('enemyHit', (e, dealt) => { if (e && e.rep && e.tether && dealt > 0 && !e.hitDot) snap(e, true); });      // the thread breaks at once on the screen of whoever hit it
 
   // nightfall in a full place: a few idle ones out of sight make room, or no moth would ever come (caps stay as they are)
   let roomT = 0; const roomed = {};

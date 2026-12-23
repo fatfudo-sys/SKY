@@ -11,6 +11,8 @@
 | `89-ch2-world.js` | 節點與兩條雙向航線 |
 | `engine.html`、`07-terra.js` | `xwFoot(p)`：界內為 1，岩石轉紫灰、草轉石楠色（固定世界座標，沒有新 uniform） |
 | `32-stones.js` | 界內削直的牆上不放散石 |
+| `engine.html` rockFS | 低畫質的石頂草帽用 `xwFoot` 調成當地的顏色，只多一次呼叫 |
+| `98-qz-ziyun-ground.js` `edge()` | 石頭底面有一角懸空超過半個半徑的，不論原有或新放，一律拿掉 |
 
 ## 座標與版面
 

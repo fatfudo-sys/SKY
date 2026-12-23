@@ -355,10 +355,10 @@ function ensureMapDOM() {
 #qzMap{position:fixed;inset:0;z-index:90;background:rgba(16,20,22,.82);display:none;align-items:center;justify-content:center;font-family:"Noto Serif TC","Songti TC",serif;color:#2b2620}
 #qzMap.open{display:flex}
 #qzBox{width:min(1040px,95vw);height:min(640px,90vh);background:linear-gradient(155deg,#f4ede0,#e4dac4);border:2px solid #8c7a5b;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 290px;overflow:hidden}
-#qzLeft{position:relative;display:flex;flex-direction:column}
+#qzLeft{position:relative;display:flex;flex-direction:column;min-height:0}
 #qzHdr{padding:10px 16px;background:rgba(43,40,34,.08);border-bottom:1px solid rgba(140,122,91,.35);display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.12em}
 #qzHdr b{font-size:17px;color:#2d251b}
-#qzCv{width:100%;flex:1;display:block;cursor:pointer}
+#qzCv{width:100%;flex:1;min-height:0;display:block;cursor:pointer}
 #qzSide{background:rgba(250,245,232,.92);border-left:1px solid rgba(140,122,91,.35);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
 #qzSide h3{margin:0;font-size:17px;color:#2b2419;border-bottom:1px solid rgba(140,122,91,.3);padding-bottom:6px}
 .qz-tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:11px;color:#fff;margin-right:4px}

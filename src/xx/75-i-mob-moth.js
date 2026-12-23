@@ -104,7 +104,7 @@ KIT.register('moth', {
     const ab = f * (.16 + .10 * st * am) + (dash ? -.15 * Q : 0) + (bite ? .30 * Q : 0) + (cast ? .20 * P : 0) + dq * -.35; r.rot(B.ab0, -ab * .5 + .02 * A.br, 0, j1 * .06 * f); r.rot(B.ab1, -ab * .7 + .02 * A.br, j1 * .08 * f, 0); r.rot(B.ab2, -ab * .8, j2 * .10 * f, 0);
     const ly = A.look > 0 ? clamp(A.lookYaw, -.7, .7) * A.look : sin(t * .5) * .25; r.rot(B.head, -pit * .45 * live + (bite ? .10 * P : 0) + .25 * dq, ly * .7 * live, 0);
     const un = r.spring(clamp(bite ? P * .35 + Q * 1.1 : .06 + .05 * sin(t * .8), 0, 1) * live + .3 * dq, 3.5, .7), co = 1 - clamp(un, 0, 1); for (let i = 0; i < 5; i++) r.rot(B[PRN[i]], co * (i ? 1.62 : .95) - (i ? 0 : .28 * un) + (i === 4 ? .5 * un : .06 * un) + (bite ? .10 * Q * sin(t * 26 - i) : 0), 0, 0);
-    s.mothY = by; KIT.glow(s, clamp(.22 + .10 * sin(t * 1.3) + .55 * (cast ? max(P, Q) : 0) + .40 * (bite ? Q : 0) + .25 * f * .5, 0, 1) * (1 - .8 * fallen), 0, 0); s.dust = cast ? max(P * .7, Q) * live : f * .12 * live;
+    s.mothY = by; KIT.glow(s, clamp(.80 + .14 * sin(t * 1.3) + .55 * (cast ? max(P, Q) : 0) + .40 * (bite ? Q : 0) + .25 * f * .5, 0, 1) * (1 - .8 * fallen), 0, 0); s.dust = cast ? max(P * .7, Q) * live : f * .12 * live;
   },
   // scales shed from the wings: always the same few flakes, each on its own loop; more of them while it casts
   fx(e, A, g) {

@@ -62,13 +62,15 @@
     const i0 = Math.max(0, Math.floor((L.c[0] - R + LH) / 2)), i1 = Math.min(GN - 1, Math.ceil((L.c[0] + R + LH) / 2)), j0 = Math.max(0, Math.floor((L.c[1] - R + LH) / 2)), j1 = Math.min(GN - 1, Math.ceil((L.c[1] + R + LH) / 2));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = -LH + i * 2, v = -LH + j * 2, k = j * GN + i; Hq[k] = height(u, v, Hq[k]); const m = mask(u, v); if (m > 0) { OCC.delete(occKey(u, v)); const d = pathD(u, v); if (d < RD[k]) RD[k] = d; } }
     const slope = (x, z) => hyp(hq(x + 1, z) - hq(x - 1, z), hq(x, z + 1) - hq(x, z - 1)) / 2;
-    const keep = (a, m, s) => { for (let i = a.length - 1; i >= 0; i--) { const t = a[i], h = old.get(t); if (h === undefined || mask(t.x, t.z) <= .02) continue; if (!clear(t.x, t.z, m) || slope(t.x, t.z) > s) { a.splice(i, 1); continue; } t.y += hq(t.x, t.z) - h; if (a === QTREES) { const l = .12 + .14 * (t.seed * 7 % 1); t.lx = L.wind[0] * l; t.lz = L.wind[1] * l; t.s *= .82; } } };
+    const edge = (x, z, y, r) => { for (let i = 0; i < 8; i++) if (y - hq(x + Math.sin(i * .785) * r, z + Math.cos(i * .785) * r) > r * .5) return true; return false; };      // half of it would hang over a cut edge
+    const keep = (a, m, s) => { for (let i = a.length - 1; i >= 0; i--) { const t = a[i], h = old.get(t); if (h === undefined || mask(t.x, t.z) <= .02) continue; if (!clear(t.x, t.z, m) || slope(t.x, t.z) > s || (a === QROCKS && edge(t.x, t.z, t.y + hq(t.x, t.z) - h, t.r))) { a.splice(i, 1); continue; } t.y += hq(t.x, t.z) - h; if (a === QTREES) { const l = .12 + .14 * (t.seed * 7 % 1); t.lx = L.wind[0] * l; t.lz = L.wind[1] * l; t.s *= .82; } } };
     keep(QTREES, 2.4, 1.3); keep(QROCKS, 3, 1.6);
     // 散落的紫灰岩塊（小的可敲）；位置由雜湊決定，不動用場景的亂數
     for (let i = 0, n = 0; i < 260 && n < 30; i++) {
       const a = h2(i, 5) * 6.2832, d = Math.sqrt(h2(i, 6)) * 52, u = L.c[0] + Math.cos(a) * d, v = L.c[1] + Math.sin(a) * d, big = n % 4 === 0, r = big ? 1.9 + 1.3 * h2(i, 7) : .75 + .8 * h2(i, 7);
       if (!clear(u, v, r + .5) || slope(u, v) > .7 || QROCKS.some(k => hyp(k.x - u, k.z - v) < k.r + r + 1.5) || QTREES.some(t => hyp(t.x - u, t.z - v) < r + 1.4)) continue;
-      QROCKS.push({ x: u, z: v, y: hq(u, v) - r * .22, r, sy: r * (.6 + .3 * h2(i, 8)), seed: h2(i, 9), rot: h2(i, 10) * 6.283 }); n++;
+      n++; if (edge(u, v, hq(u, v) - r * .22, r)) continue;
+      QROCKS.push({ x: u, z: v, y: hq(u, v) - r * .22, r, sy: r * (.6 + .3 * h2(i, 8)), seed: h2(i, 9), rot: h2(i, 10) * 6.283 });
     }
   }
   L.wind = [-.8, .6];                                                                           // 樹都倒向同一邊：山外來的風（世界座標方向）

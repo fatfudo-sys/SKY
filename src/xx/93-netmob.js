@@ -122,6 +122,7 @@ function info(e) {
   };
   if (e.cmf || !e.T.boss) d.rk = e.rank;
   if (e.summon) d.su = 1;
+  if (e.risen) d.rs = 1;                                // 血河鬼卒: it has already stood up once
   if (e.owner && e.owner.nid) d.ow = e.owner.nid;
   if (e.wb && XX.worldBoss) d.wb = XX.worldBoss.index();
   return d;
@@ -188,11 +189,11 @@ const myParty = () => { try { return XX.social.party().id || ''; } catch (e) { r
 // my hits on somebody else's monster
 // ---------------------------------------------------------------------------------------------------------------
 function box(e) { let b = out.get(e.src); if (!b) out.set(e.src, b = { h: new Map(), st: [] }); return b; }
-function hit(e, dmg, crit, el) {
+function hit(e, dmg, crit, el, dot) {             // dot: poison and burns travel apart from blows, so the owner can tell them
   e.lastHit = wall(); e.my = (e.my || 0) + dmg;
-  const b = box(e), q = b.h.get(e.nid);
+  const b = box(e), k = dot ? e.nid + '~' : e.nid, q = b.h.get(k);
   if (q) { q[1] += dmg; q[2] = q[2] || crit ? 1 : 0; q[4] += e.nkx || 0; q[5] += e.nkz || 0; }
-  else b.h.set(e.nid, [e.nid, dmg, crit ? 1 : 0, el || 'physical', e.nkx || 0, e.nkz || 0]);
+  else { const a = [e.nid, dmg, crit ? 1 : 0, el || 'physical', e.nkx || 0, e.nkz || 0]; if (dot) a.push(1); b.h.set(k, a); }
   e.nkx = e.nkz = 0;
 }
 function status(e, id, stacks) { const b = box(e); if (b.st.length < 40) b.st.push([e.nid, id, stacks | 0]); }
@@ -213,7 +214,7 @@ function onHits(from, m) {
     if (!e.noKb && !e.boss) { e.kvx = (e.kvx || 0) + (+q[4] || 0); e.kvz = (e.kvz || 0) + (+q[5] || 0); }
     if (e.mundane) e.hitT = XX.time;
     otherHit(e, dmg, q[2]);
-    try { N.aimed(e, pr || P, () => { e.dist = hyp((pr || P).x - e.x, (pr || P).z - e.z); e.onHit(dmg, { element: q[3], crit: !!q[2], dot: false, kb: 0, skill: null }); }); } catch (err) { XX.logErr('netmob.onHit', err); }
+    try { N.aimed(e, pr || P, () => { e.dist = hyp((pr || P).x - e.x, (pr || P).z - e.z); e.onHit(dmg, { element: q[3], crit: !!q[2], dot: !!q[6], kb: 0, skill: null }); }); } catch (err) { XX.logErr('netmob.onHit', err); }
     if (e.hp <= 0) C.killEnemy(e, {});
   }
 }
@@ -237,6 +238,7 @@ function make(from, d) {
   e.src = from; e.name = d.nm; e.title = d.ti; e.hpMax = d.hm; e.hp = d.hp; e.atk = d.at; e.def = d.df; e.mdef = d.md; e.exp = d.xp; e.stones = d.sn;
   e.hx = d.hx; e.hz = d.hz; e.cx = d.cx; e.cz = d.cz; e.arenaR = d.ar; e.phase = d.ph || 1;
   if (d.lq) { if (d.lq[0]) e.leash = d.lq[0]; if (d.lq[1]) e.giveUp = d.lq[1]; if (d.lq[2]) e.respawnT = d.lq[2]; }
+  if (d.rs) e.risen = true;
   if (d.ow) e.owner = reg.get(d.ow) || e.owner;
   e.nx = +d.x; e.nz = +d.z; e.nyaw = +d.w || 0; e.nvx = e.nvz = 0; e.nT = wall(); if (e.lastHit == null) e.lastHit = -1e9;
   if (d.wb != null && XX.worldBoss) XX.worldBoss.adopt(e, d.wb);

@@ -1326,7 +1326,7 @@ Object.assign(R, {
   P: () => CACHE.p, Pm: () => CACHE.pm, Pi: () => CACHE.pi,
   isMortal: mortal, hasImmortal: () => !!S.i,
   track: trackInfo, primary, label, row, derive, baseStat, fantai, totals,
-  gain, styleOf, style, need: t => need(t || primary()), meets, reqText: q => (q && q.text) || '',
+  gain, full: t => isFull(t), styleOf, style, need: t => need(t || primary()), meets, reqText: q => (q && q.text) || '',
   setFocus(f) { if (!S.i || (f !== 'm' && f !== 'mix' && f !== 'i')) return false; S.focus = f; S.flags.fc = 1; sync(); try { C.recalc(); } catch (e) { /* combat */ } save(true); return true; },
   capN: (r, lv) => capN(r == null ? S.m.r : r, lv == null ? S.m.lv : lv), capZq, canonP, canonInv, E,
   reset, skipStart, setCanonical, load, save, bridgeJoin,

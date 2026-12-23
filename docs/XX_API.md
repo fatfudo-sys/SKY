@@ -1172,6 +1172,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 ## 仙武雙修修為分流（62-realm）
 
 - `realm.gain(n, src, track)`：`track` 'm' | 'i' 時整筆只入該道（不再依 focus 拆分，亦不溢流到另一道）；`src` 傳 'm' / 'i' 等同指定 track。
+- `realm.full(track)`：該道已圓滿、再得修為也不會增加時為 true。`gain` 即使圓滿也照樣回傳數字，要判斷請用這個。
 - `realm.styleOf(skillId)`：普攻與江湖武學（jw / jn / mo / mu）＝'m' 武功；其餘宗門仙術＝'i' 仙法。
 - 打怪：依最後一擊的招式分流（70-enemies）。採集：只入武道（91）。比試／青梅竹馬比試：依近期命中以哪一道為主（`realm.style()`）；鎖血練習每 10 息依同法給少量修為。
 - 任務、丹藥等其他來源維持原本的主修（focus）分配。
@@ -1286,6 +1287,7 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 
 - `XX.people { add(名, 身分, 外貌, 位置, 台詞, 本事), list, of(名), open(名), posOf, menu, contest, journal, state }`。位置：`[x, z, yaw]`、`'crowd:鍵'`（47 的群眾）、`'town:id'`（鎮民）、`'@地點'`（青州）。存檔鍵 `people`；交情存在 `saga.bond`。事件 `peopleTalk(名)`、`peopleErrand(名)`、`peopleContest(名, 種類, 勝)`、`peopleGift(名, 物)`。
 - `XX.saga` 新增：支線選項 `early: 1`（入門後）／`'t'`（鎮上階段），不必等第二章；`kill` 的地點可為 `'*'`（任意妖物，`near` 為指引處）；`craft` 步驟 `cr: 'forge'`；酬謝 `coin`、`forge`；`folk`（名字 → 位置）、`tagSrc`（頭頂名字來源）、`companion(名, 分鐘)`、`live()`、`mortal()`。
+- `XX.saga` 的 `boss` 步驟可帶 `spare(e)`：最後一擊不殺，`e.yielded = true`、留 1 點氣血，算打贏，然後呼叫 `spare(e)` 由任務決定牠的去處（不發 `enemyKilled`，沒有掉落）。同行的人若是這一步的對手，不會同時站在兩邊。進行中的對話或交物步驟要找某人，而他正與你同行：走到他原處 40 m 內，他就回去等你。
 - `XX.spar.bout(n, { win() → [酬謝文字], lose(), at: {x,y,z,r}, banner })`：外部發起的比試；有 `at` 時就地交手，不上比武台。
 - `XX.figBridge { cfg, recs, count }`：每 0.25 秒挑最近的人形（`enemySys.figures`、人形敵人、鎮民）交給 `figKit` 繪製，擁有者設 `_v2`；`e.noV2` 可退出。`XX.figKit` 的外貌改為 LRU 快取（63 種），`resolve(名字, 外貌)` 依名字產生固定長相。
 - `XX.heroDeco.set(0–2 | null)`：主角飾物階級（0 髮釵耳墜腰佩、1 築基雲肩、2 結丹花冠；`null` 依境界）。

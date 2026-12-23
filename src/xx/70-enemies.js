@@ -926,7 +926,8 @@ function spawnGroup(z, pop, minD, want) {
   const type = want || pickType(pop, z.id); if (!type) return 0;
   const p = zonePoint(z, minD); if (!p) return 0;
   const t = TYPES[type], zs = ZST[z.id], p0 = z.lv ? z.lv[0] : 1, p1 = z.lv ? z.lv[1] : p0;
-  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
+  let room = 9; if (pop.maxOf && pop.maxOf[type] != null) { room = pop.maxOf[type]; for (let i = 0; i < LIVE.length; i++) if (LIVE[i].zone === z.id && LIVE[i].type === type) room--; }      // [remnant] a pack stays within maxOf too
+  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, room, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
   const mo = (pop.mix.find(m => m[0] === type) || [])[2] || null, nl = NIGHT && pop.nightLv ? pop.nightLv : 0;
   const minP = max(1, mo && mo.minP || 1), baseP = max(minP, p0 + rnd() * (p1 - p0) + nl); let made = 0;     // [realms STEP 4] P uniform in the zone range
   for (let i = 0; i < max(1, cnt); i++) {
@@ -1197,7 +1198,7 @@ function buildInstances() {
       gDis = e.dieT > 0 ? (e.T.dieDis ? dieDis(e, A.die) : .06 + A.die * .94) : age < T.spawnT ? 1 - age / T.spawnT : 0;
       if (e.mist > 0 && !(e.dieT > 0)) gDis = max(gDis, e.mist * .46);      // [beasts] 霧隱鶴 in its mist: broken up, never gone
       const cmf = e.cmf;
-      gRim = e.boss ? (e.phase >= 3 || e.glow ? .9 : -.5) : (cmf && cmf.rim ? cmf.rim : (e.elite || e.glow ? .85 : now() < e.enrage ? .5 : 0));
+      gRim = e.boss ? ((e.phase >= 3 && !e.T.phaseEl) || e.glow ? .9 : -.5) : (cmf && cmf.rim ? cmf.rim : (e.elite || e.glow ? .85 : now() < e.enrage ? .5 : 0));
       if (cmf && cmf.tint) { gTintR = cmf.tint[0]; gTintG = cmf.tint[1]; gTintB = cmf.tint[2]; gTintW = cmf.tint[3]; } else { gTintW = 0; }
       gSat = (cmf && cmf.sat != null) ? cmf.sat : 1;
       gEmAdd = (cmf && cmf.em) ? cmf.em : 0;

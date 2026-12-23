@@ -2159,6 +2159,7 @@ void main(){if(vPos.y<uClipY)discard;
   float gn=vnoise(vPos.xz*.55+vSeed)*.7+vnoise(vPos.xz*1.9)*.3;
   vec3 grass=mix(vec3(.34,.56,.17),vec3(.47,.66,.21),gn);
   grass*=.92+.16*smoothstep(.55,.8,vnoise(vPos.xz*4.+vSeed*2.));      // tufts
+  ${XW?'grass=mix(grass,dot(grass,vec3(.36,.44,.20))*vec3(.92,.80,.84),xwFoot(vPos.xz)*.85);   // [XX ziyunfoot] low: caps in the colour of the ground there':''}
   alb=mix(alb*(1.-capLip*.30),grass,cap);
  }
  alb=mix(alb,vec3(.38,.58,.19),moss*.85);

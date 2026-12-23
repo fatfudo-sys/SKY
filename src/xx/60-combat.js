@@ -562,9 +562,9 @@ function damageEnemy(e, amount, o) {
     for (const n of near) if (n !== e) { damageEnemy(n, dmg * T.shockSplash, { element: 'lightning', splash: true, silent: false, noFx: true }); fxBolt(e.x, top - .5, e.z, n.x, (n.y || 0) + (n.h || 1.6) * .6, n.z, 'lightning', .7); }
   }
   if (typeof e.onHit === 'function') { try { e.onHit(dealt, { element: el, crit, dot: !!o.dot, kb, skill: sk }); } catch (err) { XX.logErr('enemy.onHit', err); } }
-  e.hitSlot = o.slot || ''; e.hitSk = sk ? sk.id : '';   // [XX town] XX.emit forwards 3 args: the slot / skill of this hit ride on the enemy
+  e.hitDot = !!o.dot; e.hitSlot = o.slot || ''; e.hitSk = sk ? sk.id : '';   // [XX town] XX.emit forwards 3 args: the slot / skill of this hit ride on the enemy
   XX.emit('enemyHit', e, dealt, crit);
-  if (e.rep) { if (e.hp < 1) e.hp = 1; try { XX.netmob.hit(e, dmg, crit, el); } catch (err) { XX.logErr('netmob.hit', err); } return dealt; }   // [XX mp] the owner decides the kill
+  if (e.rep) { if (e.hp < 1) e.hp = 1; try { XX.netmob.hit(e, dmg, crit, el, !!o.dot); } catch (err) { XX.logErr('netmob.hit', err); } return dealt; }   // [XX mp] the owner decides the kill
   // [XX route] non-lethal opponents (千級天梯 rivals, the 比武 duel): a killing blow makes them yield instead (route.md §6.4)
   if (e.hp <= 0 && e.noKill) { e.hp = 1; e.invuln = 1.5; if (!e.yielded) { e.yielded = true; if (typeof e.onYield === 'function') { try { e.onYield({ by: o.slot || '', skill: sk ? sk.id : '' }); } catch (err) { XX.logErr('enemy.onYield', err); } } } return dealt; }
   if (e.hp <= 0) killEnemy(e, o);

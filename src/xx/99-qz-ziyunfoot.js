@@ -206,8 +206,8 @@
   });
   // 石楠似的紫花矮叢：伏地的枝團，頂上一層細穗
   function heath(b, lod, x, y, z, s, sd) {
-    const r = P.rng(sd * 9999 | 0), n = lod === 2 ? 14 : lod ? 60 : 240, fl = sd < .72; b.mat(M.LEAF, [.215, .20, .16]); b.lump(x, y + s * .10, z, s * .92, s * .62, s * .92, lod === 2 ? 5 : 7, 3, .2, r);
-    for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()), g0 = fl && r() < .66, px = x + cos(a) * q * s, pz = z + sin(a) * q * s, h = s * (.62 + .34 * r()) * (1.12 - .72 * q * q), y1 = y + h * (g0 ? .62 : .25), w = s * (lod === 2 ? .17 : lod ? .06 : .028) * (.7 + .6 * r()), tx = cos(a) * q * s * .28, tz = sin(a) * q * s * .28, e = r() * 3.14, cx = cos(e) * w, cz = sin(e) * w; const g = g0 ? jit(r() < .5 ? [.50, .31, .49] : [.40, .26, .46], r, .5) : jit([.30, .31, .20], r, .4);
+    const r = P.rng(sd * 9999 | 0), n = lod === 2 ? 14 : lod ? 60 : 240, fl = sd < .72; b.mat(M.LEAF, [.145, .135, .115]); b.lump(x, y + s * .04, z, s * .74, s * .38, s * .74, lod === 2 ? 5 : 7, 3, .2, r);
+    for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()), g0 = fl && r() < .66, px = x + cos(a) * q * s, pz = z + sin(a) * q * s, h = s * (.62 + .34 * r()) * (1.12 - .72 * q * q), y1 = y + h * (g0 ? .46 : .10), w = s * (lod === 2 ? .17 : lod ? .06 : .028) * (.7 + .6 * r()), tx = cos(a) * q * s * .28, tz = sin(a) * q * s * .28, e = r() * 3.14, cx = cos(e) * w, cz = sin(e) * w; const g = g0 ? jit(r() < .5 ? [.50, .31, .49] : [.40, .26, .46], r, .5) : jit([.30, .31, .20], r, .4);
       b.mat(M.LEAF, g).aux(22); b.face([px - cx, y1, pz - cz], [px + cx, y1, pz + cz], [px + tx + cx * .6, y + h, pz + tz + cz * .6], [px + tx - cx * .6, y + h, pz + tz - cz * .6], 0, 0, 0, .45, 1); }
   }
 
