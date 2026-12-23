@@ -249,5 +249,5 @@
     } catch (er) { XX.logErr('qzBeasts.drop', er); }
   });
 
-  XX.qzBeasts = { tune: TU, drops: DROPS, types: BEASTS, behind, breakGuard, under: e => !!e.isUnder };
+  XX.qzBeasts = { rock: { tick: apeTick, draw: apeDraw }, tune: TU, drops: DROPS, types: BEASTS, behind, breakGuard, under: e => !!e.isUnder };
 })();

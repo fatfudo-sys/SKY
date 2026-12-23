@@ -68,13 +68,14 @@ function cell(i, j, low) {
   let waste = false; if (low) { const k = (Math.max(0, Math.min(N - 1, Math.round((z - WO.z + HALF) / 2))) * N + Math.max(0, Math.min(N - 1, Math.round((x - WO.x + HALF) / 2)))) * 4, P = WO.P; waste = !!P && WO.M[k + 3] < 107 && P[k + 3] > 150 && Math.max(P[k], P[k + 1], P[k + 2]) - Math.min(P[k], P[k + 1], P[k + 2]) < P[k + 3] * .11; }   // grey paint: the quarry
   if (low && !waste && Q.occupied(x, z)) return out; const inT = !low && W.town && W.town.isTown && W.town.isTown(x, z);
   const sl = (a, b) => { const gx = (hAt(a + 1, b) - hAt(a - 1, b)) / 2, gz = (hAt(a, b + 1) - hAt(a, b - 1)) / 2; return Math.hypot(gx, gz); }, g = sl(x, z);
+  const zf = low && XX.ziyunFoot && XX.ziyunFoot.mask(WO.x - x, z - WO.z) > .1; if (zf && g > .95) return out;   // [ziyunfoot] cut walls without a skin: nothing may cling to them
   let rd = 99, tr = 1; if (low) { const v = Q.road ? Q.road(x, z) : 99; rd = (v == null ? 99 : v) + RHW; } else { const v = roadFG(x, z); rd = v[0]; tr = v[1] > 1.0004 ? 1 : 0; }
   // how many and how large
   const bank = y - wy < 1. && (low || W.isWater(x, z) || W.isWater(x + 3, z) || W.isWater(x - 3, z) || W.isWater(x, z + 3) || W.isWater(x, z - 3)) ? 1 : 0; let foot = 0, rim = 0; if (g < 1.3) for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const h = hAt(x + a, z + b); if (h > y + 4.5) foot = 1; else if (h < y - 4.5) rim = 1; }
   const p1 = hs(i, j, 5); let n = 0, s0 = .03, s1 = .09;
   if (inT) return out; if (waste) { if (g < .1 || g > 1.6) return out; const q = hs(i >> 1, j >> 1, 3); n = q < .3 ? 16 : q < .65 ? 6 : 1; s0 = .035; s1 = q < .3 ? .40 : q < .65 ? .16 : .75; } else if (foot) { n = 9; s0 = .05; s1 = .24; } else if (rim && !low && rd > RHW + 1.5) { n = 5; s0 = .05; s1 = .42; } else if (bank) { n = 7; s0 = .05; s1 = .20; } else if (rd < RHW + 1.5 && rd > RHW - .5) { n = tr ? 6 : 3; s0 = .03; s1 = .11; } else if (rd <= RHW - .5) { if (!tr) return out; n = p1 < .55 ? 3 : 1; s0 = .025; s1 = .06; } else if (g > .55) { n = p1 < .5 ? 4 : 1; s0 = .06; s1 = g > 1.7 ? .5 : .22; } else if (p1 < .10) { n = 3; s0 = .05; s1 = .2; }
   for (let k = 0; k < n; k++) {
-    const a = hs(i, j, k * 7 + 11), b = hs(j, i, k * 7 + 13), c = hs(i + k * 31, j, 17), px = x0 + a * 2, pz = z0 + b * 2; if (!low && rd < RHW + 1.4 && !tr && roadFG(px, pz)[0] < RHW + .1) continue; const s = s0 + (s1 - s0) * c * c * c * (waste ? c * c : 1), py = hAt(px, pz), gl2 = sl(px, pz); if (gl2 > 3) continue;
+    const a = hs(i, j, k * 7 + 11), b = hs(j, i, k * 7 + 13), c = hs(i + k * 31, j, 17), px = x0 + a * 2, pz = z0 + b * 2; if (!low && rd < RHW + 1.4 && !tr && roadFG(px, pz)[0] < RHW + .1) continue; const s = s0 + (s1 - s0) * c * c * c * (waste ? c * c : 1), py = hAt(px, pz), gl2 = sl(px, pz); if (gl2 > (zf ? 1.1 : 3)) continue;
     const sy = Math.min(s * (.45 + .4 * hs(k, i, j + 3)), .25); let sd = hs(i, k, j + 9); if (waste) sd = (Math.floor(sd * 17) + .45 + .35 * a) / 17.3;   // freshly broken: no moss, no brown ones
     out.push(px, py + sy * (s < .07 ? .05 : .22) - gl2 * s * .3, pz, s, sy, s * (.7 + .3 * a), sd, c * 40 % 6.28);
   } return out;

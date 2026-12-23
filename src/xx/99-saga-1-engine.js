@@ -201,9 +201,9 @@ function apply(w) {
   if (w.st) { C.addStones(w.st); o.push('靈石 +' + w.st); } if (w.coin) { TL.addCoins(w.coin, 'saga'); o.push(w.coin + ' 文'); }
   for (const i in w.items || {}) if (TL.give(i, w.items[i])) o.push(iname(i) + ' ×' + w.items[i]);
   if (w.exp) {                                // exp × EXPK = same-level kills' worth of 修為, shared by both tracks (a level needs ≈ 2)
-    const r = RLM(), n = Math.round((r && r.E ? r.E(pP()) : 600) * w.exp * EXPK); let g = 0;
-    try { if (r && r.state().i) g = (r.gain(Math.ceil(n / 2), 'quest', 'i') | 0) + (r.gain(Math.ceil(n / 2), 'quest', 'm') | 0); else g = r ? r.gain(n, 'quest') : C.gainExp(n); } catch (e) { XX.logErr('saga.exp', e); }
-    if (g) o.push('修為 +' + (g | 0));
+    const r = RLM(), n = Math.round((r && r.E ? r.E(pP()) : 600) * w.exp * EXPK); let g = 0, lost = 0;      // lost: share that falls on a track already 圓滿; a quest pays it in 靈石
+    try { if (r && r.state().i) for (const t of ['i', 'm']) { if (r.full && r.full(t)) lost += .5; else g += r.gain(Math.ceil(n / 2), 'quest', t) | 0; } else g = r ? r.gain(n, 'quest') : C.gainExp(n); } catch (e) { XX.logErr('saga.exp', e); }
+    if (g) o.push('修為 +' + (g | 0)); if (lost && w.st) { const s = Math.round(w.exp * 3 * lost); C.addStones(s); o.push('修為圓滿，折靈石 +' + s); }
   }
   for (const s in w.rep || {}) { W2.addRep('sect_' + s, w.rep[s]); }
   for (const n in w.bond || {}) addBond(n, w.bond[n]);
@@ -277,9 +277,11 @@ function stepDlg(id, back) {
   };
   const tail = back ? [{ label: '先談別的', act: () => back }] : [Object.assign({}, leave, { label: '稍後再談' })], ttl = (q.main ? '第' + q.no + '回・' : '支線・') + q.name;
   if (st.k === 'talk') {
-    if (st.ch) return pages(w.name, say(st.say), st.ch.map(c => ({ label: c[0], pri: true, act: () => {
-      const b = Z().on[id]; if (!b || b.s !== si) return null; const g = apply(c[2]); if (g.length) toast('獲得：' + g.join('、')); if (!c[1]) return done();
-      save(); return pages(w.name, say(c[1]), [{ label: st.go || '繼續', pri: true, act: done }], ttl); } })).concat(tail), ttl);
+    const answer = c => pages(w.name, say(c[1]), [{ label: st.go || '繼續', pri: true, act: done }], ttl);
+    if (st.ch && a.c && a.c[0] === si && st.ch[a.c[1]] && st.ch[a.c[1]][1]) return answer(st.ch[a.c[1]]);      // already answered, then left: the reply again, not the choice (its effect counts once)
+    if (st.ch) return pages(w.name, say(st.say), st.ch.map((c, ci) => ({ label: c[0], pri: true, act: () => {
+      const b = Z().on[id]; if (!b || b.s !== si) return null; if (b.c && b.c[0] === si) return stepDlg(id); b.c = [si, ci]; const g = apply(c[2]); if (g.length) toast('獲得：' + g.join('、')); if (!c[1]) return done();
+      save(); return answer(c); } })).concat(tail), ttl);
     return pages(w.name, say(st.say), [{ label: st.go || '繼續', pri: true, act: done }].concat(tail), ttl);
   }
   if (st.k === 'hand') {
@@ -381,6 +383,7 @@ function startFight(id) {
     if (!e) { FIGHT = null; return false; }
     let std = 0; try { std = ES.stats({ hp: 1, atk: 1, def: 1, mdef: 1 }, FIGHT.p, false).hp; } catch (er) { std = 0; }
     if (std > 0) e.hpMax = e.hp = Math.round(std * (st.hpK || 26) * TUNE.bossHp); e.atk = +(e.atk * TUNE.bossAtk).toFixed(1); e.ccImmune = true; e.noKb = true;
+    if (st.spare) e.beforeDeath = () => { e.hp = 1; e.yielded = true; e.invuln = 999; return true; };      // beaten, not killed: st.spare(e) shows what becomes of it
     FIGHT.boss = e; FIGHT.foes.push(e); banner(st.name, st.title || q.name); XX.emit('bossStart', e);
   } else if (st.k === 'escort') { FIGHT.fig = mkFig(st.npc, c); FIGHT.pi = 1; FIGHT.dist = 0; FIGHT.len = 0; let a = c; for (const s of st.path.slice(1)) { const b = place(s); FIGHT.len += hyp(b.x - a.x, b.z - a.z); a = b; } toast(st.npc + '：「有勞道友，我們走。」'); }
   else if (st.k === 'wave') nextWave();
@@ -400,7 +403,7 @@ function endFight() {
   if (F.boss) XX.emit('bossEnd', F.boss, false);
   if (F.fig) rmFig(F.fig); DIRTY = true;
 }
-function winFight() { const F = FIGHT; FIGHT = null; if (F.fig) rmFig(F.fig); for (const e of F.foes) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } } if (F.boss) XX.emit('bossEnd', F.boss, true); advance(F.q); DIRTY = true; }
+function winFight() { const F = FIGHT; FIGHT = null; if (F.fig) rmFig(F.fig); if (F.boss && F.st.spare) { try { F.st.spare(F.boss); } catch (er) { XX.logErr('saga.spare', er); } } for (const e of F.foes) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } } if (F.boss) XX.emit('bossEnd', F.boss, true); advance(F.q); DIRTY = true; }
 function failFight(why) { const F = FIGHT; endFight(); if (F) toast(why + '　（回到原地可再試一次）'); }
 function fightTick(dt) {
   const F = FIGHT, st = F.st; F.t += dt; if (F.duel) return;
@@ -415,7 +418,7 @@ function fightTick(dt) {
     for (const m of [60, 30]) if (h0 > m && F.hp <= m) toast((st.guard || st.npc) + '只剩 ' + m + '%！');
     if (F.hp <= 0) { failFight((st.guard || st.npc) + '沒能守住。'); return; }
   }
-  if (st.k === 'boss') { if (!F.boss.alive) { winFight(); return; }
+  if (st.k === 'boss') { if (!F.boss.alive || F.boss.yielded) { winFight(); return; }
     if (st.adds && (F.wt += dt) > 14) { F.wt = 0; if (alive < 4) { const A = typesOf(st.adds); for (let i = 0; i < 2; i++) { const e = mob(A[(rnd() * A.length) | 0], F, F.p - 1.5, { rank: 0 }); if (e) F.foes.push(e); } } } }
   else if (st.k === 'wave') { if (!alive) { F.wt += dt; if (F.wave >= st.waves) { if (F.wt > .8) winFight(); } else if (F.wt > 2.5) { F.wt = 0; nextWave(); } } else F.wt = 0; }
   else if (st.k === 'hold') {
@@ -458,6 +461,7 @@ function rmFig(f) { f.dead = true; f.hide = true; const i = ES.figures.indexOf(f
 function wantMates() {
   const id = cur(), q = id && QI[id], st = id && stepOf(id); let m = !q || !(q.early || inLower()) ? [] : st && st.mate !== undefined ? st.mate : q.mate; m = typeof m === 'function' ? m(Z().fl) || [] : m || [];
   for (const n in COMP) { if (COMP[n] < now()) { delete COMP[n]; toast(n + '：「就送到這裡，改日再同行。」'); } else if (m.indexOf(n) < 0) m = m.concat(n); }
+  const F = st && st.foes; if (F) m = m.filter(n => !F.some(f => (typeof f === 'string' ? f : f.name) === n));      // the one you are to fight does not walk at your side as well
   return m;
 }
 function syncMates() {
@@ -698,7 +702,7 @@ function tags() {
         const x = p.x, z = p.z, y = p.y + (l.nm ? 2.05 : 2.75), w = M[3] * x + M[7] * y + M[11] * z + M[15];
         if (w > .3) { const nx = (M[0] * x + M[4] * y + M[8] * z + M[12]) / w, ny = (M[1] * x + M[5] * y + M[9] * z + M[13]) / w;
           if (Math.abs(nx) < 1 && Math.abs(ny) < 1) { vis = true; if (!t) { t = TAG[k] = { el: document.createElement('div'), key: '' }; box.appendChild(t.el); }
-            const key = l.g + (d < 26 ? l.nm : ''); if (t.key !== key) { t.key = key; t.el.className = l.g === '？' ? 'q' : l.m ? 'm' : ''; t.el.innerHTML = (l.g ? '<b>' + l.g + '</b>' : '') + (d < 26 && l.nm ? l.nm + '<small>' + (lookOf(l.nm).title || '') + '</small>' : ''); }
+            const key = l.g + (d < 26 ? l.nm + ((XX.people && XX.people.titleOf(l.nm)) || '') : ''); if (t.key !== key) { t.key = key; t.el.className = l.g === '？' ? 'q' : l.m ? 'm' : ''; t.el.innerHTML = (l.g ? '<b>' + l.g + '</b>' : '') + (d < 26 && l.nm ? l.nm + '<small>' + ((XX.people && XX.people.titleOf(l.nm)) || lookOf(l.nm).title || '') + '</small>' : ''); }
             t.el.style.transform = 'translate(' + (r.left + (nx * .5 + .5) * r.width).toFixed(1) + 'px,' + (r.top + (.5 - ny * .5) * r.height).toFixed(1) + 'px) translate(-50%,-100%)'; t.el.style.opacity = clamp((far - d) / (far * .25), 0, 1).toFixed(2); } }
       }
     }

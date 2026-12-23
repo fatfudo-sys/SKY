@@ -9,6 +9,7 @@
 | `src/xx/86-b-icons-mat.js` | 其餘材料：礦石、靈石、獸材、精魄、靈液、符陣、古錢、鑽具，以及妖核四階 `yh_core_0`～`yh_core_3`（備用，尚無呼叫者） |
 | `src/xx/86-c-icons-quest.js` | 任務物品、貨幣 `ui_coin` `ui_stone`、道具頁分類圖示 `ui_*` |
 | `src/xx/86-e-icons-beasts.js` | 青州新獸材料：霧隱鶴羽 `craneFeather`、負碑龜甲 `turtlePlate` |
+| `src/xx/86-f-icons-remnant.js` | 青州築基材料：噬靈鱗粉 `mothDust`、雷紋鹿角 `thunderAntler`、紫霄麟甲 `qilinScale`、古劍殘片 `swordRelic`、血河令 `bloodSigil` |
 | `tools/icons.mjs` | 總覽圖工具，不需建置、不需開遊戲 |
 | `tools/icons-items.json` | 物品名稱表（工具用）；新加的物品另由工具直接讀 `src/xx` 補上 |
 

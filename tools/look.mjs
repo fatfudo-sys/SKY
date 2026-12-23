@@ -97,7 +97,7 @@ try {
       if (st !== 'idle' || o.attack || o.speed) {            // hold a pose: applied after every tick, before drawing
         let k = 0; const N = 45, v0 = o.speed || (st === 'walk' ? 1.2 : st === 'run' ? 0 : 0); window.LOOKHOLD = () => { k++; const q = Math.min(1, k / N); es.forEach((e, i) => {
           const v = st === 'run' && !o.speed ? e.T.speed : v0; hold[i][0] += Math.sin(e.yaw) * v / 60; hold[i][1] += Math.cos(e.yaw) * v / 60; e.x = hold[i][0]; e.z = hold[i][1]; e.y = hAt(e.x, e.z); e.yaw = Math.PI + (yaw || 0); e.mv = Math.min(1.2, v / 2.5); e.ph += v / 60 * (e.T.stride || 2); e.state = st === 'walk' || st === 'run' || st === 'hit' || st === 'die' || st === 'frozen' ? 'idle' : st; e.stT = pr * q;
-          e.windDur = e.actDur = e.recDur = 1; e.cur = Object.assign({}, e.T.attacks.find(a => a.anim === an) || e.T.attacks[0] || {}, { anim: an }); e.fl = st === 'hit' ? pr : 0; if (st === 'hit') e.hitT = XX.time - .05; e.frozen = st === 'frozen'; if (st === 'die') { e.dieT = Math.max(.001, pr * q * (XX.enemySys.tune.dieT || 1.35)); } }); };
+          e.windDur = e.actDur = e.recDur = 1; e.cur = Object.assign({}, e.T.attacks.find(a => a.anim === an) || e.T.attacks[0] || {}, { anim: an }); e.fl = st === 'hit' ? pr : 0; if (st === 'hit') e.hitT = XX.time - .05; e.frozen = st === 'frozen'; if (st === 'die') { e.dieT = Math.max(.001, pr * q * (e.T.dieT || XX.enemySys.tune.dieT || 1.35)); } }); };
         for (let j = 0; j < N + 5; j++) { XX.time += 1 / 60; LOOKHOLD(); XX.enemySys.benchBuild(1); }
       }
       X += es[0] && types.length === 1 ? es[0].x - X : 0; Z += es[0] && types.length === 1 ? es[0].z - Z : 0;

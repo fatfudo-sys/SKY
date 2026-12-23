@@ -57,8 +57,9 @@ const NODES = {
   qz_bone_cave:     { id: 'qz_bone_cave',     name: '陰煞萬骨洞',       x: 680, y: 340, biome: 'cavern',   tier: 'midstream',  aura: 3.2, owner: 'sect_yinsha',   tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_51', 'tr_08', 'tr_27'],             annex: 1, nb: ['qz_mine', 'qz_qinglan', 'qz_east_sea', 'qz_blood_altar'] },
   qz_qinglan:       { id: 'qz_qinglan',       name: '青嵐劍閣',         x: 620, y: 440, biome: 'sect',     tier: 'midstream',  aura: 3.0, owner: 'sect_qinglan',  tp: 1, tpl: 'tpl_mountain', res: [],                              drops: ['q2_t2_badge'],                         nb: ['qz_market', 'qz_mine', 'qz_danxia', 'qz_grotto_bixia', 'qz_bone_cave', 'qz_ziyun'] },
   qz_east_sea:      { id: 'qz_east_sea',      name: '東海歸墟・蓬萊礁', x: 900, y: 260, biome: 'sea',      tier: 'midstream',  aura: 3.8, owner: 'sect_yinsha',   tp: 0, tpl: 'tpl_sea',      res: ['spirit_field', 'spirit_beast', 'stone_mine'], drops: ['tr_46', 'tr_25', 'it_42', 'it_51'], beasts: ['beast_tide_jiao'], annex: 1, nb: ['qz_bone_cave', 'qz_arena_island'] },
-  qz_ziyun:         { id: 'qz_ziyun',         name: '紫雲主脈仙山',     x: 300, y: 510, biome: 'mountain', tier: 'upstream',   aura: 4.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'],    beasts: ['beast_thunder_qilin'], nb: ['qz_qinglan', 'qz_grotto_bixia', 'qz_beast_valley', 'qz_grotto_sword', 'qz_talisman_peak', 'qz_blood_altar'] },
-  qz_grotto_sword:  { id: 'qz_grotto_sword',  name: '太古劍修洞府',     x: 260, y: 690, biome: 'grotto',   tier: 'upstream',   aura: 5.0, owner: null,            tp: 0, tpl: 'tpl_grotto',   res: ['spirit_field'],                drops: ['tr_55', 'tr_62', 'tr_24'],             nb: ['qz_grotto_bixia', 'qz_ziyun'] },
+  qz_ziyun:         { id: 'qz_ziyun',         name: '紫雲主脈仙山',     x: 300, y: 510, biome: 'mountain', tier: 'upstream',   aura: 4.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'],    beasts: ['beast_thunder_qilin'], nb: ['qz_qinglan', 'qz_grotto_bixia', 'qz_beast_valley', 'qz_grotto_sword', 'qz_talisman_peak', 'qz_blood_altar', 'qz_ziyun_foot'] },
+  qz_grotto_sword:  { id: 'qz_grotto_sword',  name: '太古劍修洞府',     x: 260, y: 690, biome: 'grotto',   tier: 'upstream',   aura: 5.0, owner: null,            tp: 0, tpl: 'tpl_grotto',   res: ['spirit_field'],                drops: ['tr_55', 'tr_62', 'tr_24'],             nb: ['qz_grotto_bixia', 'qz_ziyun', 'qz_ziyun_foot'] },
+  qz_ziyun_foot:    { id: 'qz_ziyun_foot',    name: '紫雲外麓',         x: 256, y: 692, biome: 'mountain', tier: 'upstream',   aura: 4.6, owner: null,            tp: 0, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'],    nb: ['qz_ziyun', 'qz_grotto_sword'] },
   qz_talisman_peak: { id: 'qz_talisman_peak', name: '玄清百草雙靈峰',   x: 230, y: 320, biome: 'sect',     tier: 'upstream',   aura: 4.8, owner: 'sect_xuanqing', tp: 1, tpl: 'tpl_mountain', res: ['spirit_field'],                drops: ['it_15', 'it_20', 'tr_12'],             nb: ['qz_ziyun', 'qz_blood_altar', 'qz_arena_island'] },
   qz_blood_altar:   { id: 'qz_blood_altar',   name: '幽冥血魔殿分壇',   x: 450, y: 190, biome: 'cavern',   tier: 'upstream',   aura: 4.5, owner: 'sect_xuemo',    tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'it_59', 'tr_27', 'tr_39', 'tr_53'], annex: 1, nb: ['qz_bone_cave', 'qz_ziyun', 'qz_talisman_peak', 'qz_arena_island'] },
   qz_arena_island:  { id: 'qz_arena_island',  name: '青州天道演武島',   x: 680, y: 120, biome: 'sea',      tier: 'upstream',   aura: 5.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_sea',      res: [],                              drops: ['it_63', 'q2_t1_seal'],                 nb: ['qz_east_sea', 'qz_talisman_peak', 'qz_blood_altar'] }
@@ -354,10 +355,10 @@ function ensureMapDOM() {
 #qzMap{position:fixed;inset:0;z-index:90;background:rgba(16,20,22,.82);display:none;align-items:center;justify-content:center;font-family:"Noto Serif TC","Songti TC",serif;color:#2b2620}
 #qzMap.open{display:flex}
 #qzBox{width:min(1040px,95vw);height:min(640px,90vh);background:linear-gradient(155deg,#f4ede0,#e4dac4);border:2px solid #8c7a5b;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 290px;overflow:hidden}
-#qzLeft{position:relative;display:flex;flex-direction:column}
+#qzLeft{position:relative;display:flex;flex-direction:column;min-height:0}
 #qzHdr{padding:10px 16px;background:rgba(43,40,34,.08);border-bottom:1px solid rgba(140,122,91,.35);display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.12em}
 #qzHdr b{font-size:17px;color:#2d251b}
-#qzCv{width:100%;flex:1;display:block;cursor:pointer}
+#qzCv{width:100%;flex:1;min-height:0;display:block;cursor:pointer}
 #qzSide{background:rgba(250,245,232,.92);border-left:1px solid rgba(140,122,91,.35);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
 #qzSide h3{margin:0;font-size:17px;color:#2b2419;border-bottom:1px solid rgba(140,122,91,.3);padding-bottom:6px}
 .qz-tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:11px;color:#fff;margin-right:4px}
@@ -415,7 +416,7 @@ function drawInkMap() {
     }
   }
   g.setLineDash([]);
-  // 16 節點
+  // 各節點
   for (const k in NODES) {
     const n = NODES[k], x = n.x * sx, y = n.y * sy;
     const isSel = k === SEL_NODE, isCur = k === S2.curNode, isAn = S2.annexed.indexOf(k) >= 0;

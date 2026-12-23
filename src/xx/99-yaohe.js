@@ -40,7 +40,10 @@
     qz_corpse_spider: [['dmgDot', 13, '腐毒'], ['lifesteal', 2, '血絲']], qz_sea_pirate: [['dmgMartial', 7, '海寇刀路'], ['crit', 2, '搏命']], qz_reef_jiao: [['hp', 10, '巨蛟之血'], ['critDmg', 16, '歸墟怒潮']],
     qz_ancient_sword: [['dmgSword', 13, '太古劍意'], ['pen', 9, '劍魂']], qz_blood_cultist: [['lifesteal', 2.5, '血魔功'], ['dmgSpell', 7, '血咒']], qz_blood_golem: [['dr', 3.5, '血晶軀'], ['lifesteal', 2, '鎮壇血陣']],
     qz_ore_ape: [['dmgMelee', 9, '裂石巨力'], ['def', 9, '玄鐵背甲']], qz_mist_crane: [['dodge', 3.5, '霧隱'], ['move', 5, '鶴翔']], qz_ink_centipede: [['dmgDot', 14, '百足墨毒'], ['pen', 7, '破土']],
-    qz_stele_turtle: [['dr', 4, '負碑'], ['hp', 10, '龜息']]
+    qz_stele_turtle: [['dr', 4, '負碑'], ['hp', 10, '龜息']],
+    // 築基敵手（99-qz-remnant.js）
+    qz_sword_guard: [['dmgSword', 13, '守洞劍意'], ['dr', 3.5, '劍守']], qz_spirit_moth: [['mp', 12, '噬靈'], ['mpRegen', 15, '鱗粉聚靈']], qz_blood_soldier: [['hpRegen', 15, '血身重聚'], ['lifesteal', 2.5, '血河煞']],
+    qz_thunder_stag: [['move', 5, '雷蹄'], ['dmgSpell', 8, '角雷']], qz_silver_ape: [['dmgMelee', 10, '銀背神力'], ['hp', 10, '山魈血氣']], qz_thunder_qilin: [['critDmg', 22, '紫霄雷威'], ['statusRes', 14, '麟甲'], ['dmgSpell', 9, '引雷']], qz_thunder_cub: [['critDmg', 14, '稚雷'], ['statusRes', 9, '幼麟之甲']]
   };
   // 詞綴（70-enemies PREFIXES）
   const PREF = {

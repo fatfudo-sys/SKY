@@ -39,8 +39,9 @@ const shown = r => { try { const s = XX.town.folkPose ? XX.town.folkPose(r) : nu
 function posOf(n) {
   if (n.town) { const r = XX.town && XX.town.npc && XX.town.npc(n.town); return r ? { x: r.x, y: r.y, z: r.z, up: true, hid: !!r.hidden || !shown(r) } : null; }
   if (n.crowd) { const b = XX.route && XX.route.build, f = b && b.fig && b.crowd && b.fig.get(b.crowd[n.crowd]); return f ? { x: f.x, y: f.y, z: f.z, up: true } : null; }
+  if (n.where) { const id = n.where(); if (!id) return null; if (n.wid !== id) { n.wid = n.city = id; n.pos = null; } }         // 去處隨劇情變：where() → 地點 id，空值 = 還沒出場
   if (n.pos) return n.pos;
-  if (n.city) { const p = G.place(n.city), a = hash(n.name) % 7 * .9; const q = n.off ? { x: p.x + n.off[0], z: p.z + n.off[1] } : { x: p.x + Math.cos(a) * 2.6, z: p.z + Math.sin(a) * 2.6 }; q.y = XX.groundY(q.x, q.z, p.y + 3); if (Math.abs(q.y - p.y) > 1.6) { q.x = p.x; q.z = p.z; q.y = p.y; } return (n.pos = q); }
+  if (n.city) { const p = G.place(n.city), a = hash(n.name) % 7 * .9; const q = n.off ? { x: p.x + n.off[0], z: p.z + n.off[1] } : { x: p.x + Math.cos(a) * 2.6, z: p.z + Math.sin(a) * 2.6 }; q.y = XX.groundY(q.x, q.z, p.y + 3); if (Math.abs(q.y - p.y) > 1.6) { q.x = p.x; q.z = p.z; q.y = p.y; } if (p.up) q.up = true; return (n.pos = q); }
   return (n.pos = { x: n.at[0], z: n.at[1], y: XX.groundY(n.at[0], n.at[1], 400), up: true });
 }
 const bond = n => G.bond(n.name), BT = v => v >= 75 ? '莫逆之交' : v >= 45 ? '知交' : v >= 20 ? '熟識' : v > 0 ? '點頭之交' : '初識';
@@ -237,12 +238,16 @@ function init() {
 }
 function sync() {
   revive();
+  const asked = {}; for (const id of G.actives()) { const s = G.step(id); if (s && (s.k === 'talk' || s.k === 'hand')) asked[s.npc] = 1; }
   for (const n of ALL) {
-    const p = posOf(n), d = p ? hyp(p.x - P.x, p.z - P.z) : 1e9, away = G.mates.some(m => m.name === n.name) || (n.dd && RL && RL.duel && RL.duel() && XX.spar.busy() && (XX.enemies || []).some(e => e.rival && e.name === n.name)), busy = away || NODE(n);
+    const p = posOf(n), d = p ? hyp(p.x - P.x, p.z - P.z) : 1e9;
+    if (G.comp[n.name] && asked[n.name] && d < 40) { G.companion(n.name, 0); toast(n.name + '走回原處等你。'); }       // 任務要找的人正陪著走：帶他回到老地方，他就站回去
+    const away = G.mates.some(m => m.name === n.name) || (n.dd && RL && RL.duel && RL.duel() && XX.spar.busy() && (XX.enemies || []).some(e => e.rival && e.name === n.name)), busy = away || NODE(n);
     n.vis = p && d < (n.town ? 15 : 26) && !busy && !p.hid ? p : null;
     if (n.town) continue;
     n.o.off = !p || busy || d > 40; if (p) { n.o.x = p.x; n.o.z = p.z; }
     if (n.crowd) continue;
+    if (n.fig && p && hyp(n.fig.x - p.x, n.fig.z - p.z) > 2) { n.fig.dead = n.fig.hide = true; const i = ES.figures.indexOf(n.fig); if (i >= 0) ES.figures.splice(i, 1); n.fig = null; }   // 搬了家
     const on = p && !busy && d < NEAR && Math.abs(p.y - P.y) < 120;
     if (on && !n.fig) { n.yaw0 = Array.isArray(n.at) && n.at[2] != null ? n.at[2] : n.yaw != null ? n.yaw : hash(n.name) % 6; n.fig = ES.figure({ T: { model: 'human', hover: 0, far: 110 }, x: p.x, y: p.y, z: p.z, yaw: n.yaw0, r: .42, h: 1.75, look: n.look, glow: 0, pose: n.pose || 'idle', sc: n.sc || 1 }); n.fig.name = n.name; n.fig.title = n.title; ES.figures.push(n.fig); }
     else if (!on && n.fig) { n.fig.dead = n.fig.hide = true; const i = ES.figures.indexOf(n.fig); if (i >= 0) ES.figures.splice(i, 1); n.fig = null; }
@@ -258,12 +263,13 @@ XX.reg('tick', function peopleTick(dt) { if (XX.state !== 'play' || (tk -= dt) >
 // 5. 任務錄「人物」頁
 // =====================================================================================================
 const dayOnly = n => { const r = n.town && XX.town && XX.town.npc && XX.town.npc(n.town), d = r && ((XX.world.town && XX.world.town.npcs) || []).find(x => x.id === n.town); return !!(d && d.day); };
-function where(n) { return n.town ? '煙雨鎮' + (n.night ? '（夜裡）' : dayOnly(n) ? '（白天）' : '') : n.city ? '青州・' + G.place(n.city).n : n.zone || '雲夢宗'; }
+function where(n) { if (n.where) posOf(n); return n.town ? '煙雨鎮' + (n.night ? '（夜裡）' : dayOnly(n) ? '（白天）' : '') : n.city ? (G.place(n.city).up ? '雲夢宗・' : '青州・') + G.place(n.city).n : n.zone || '雲夢宗'; }
 function svcText(n) { const o = []; if (n.er) o.push('小差事'); if (n.duel) o.push('比試・' + XX.spar.DIFF[XX.spar.diffOf(n.duel[0])][0] + (n.duel[2] ? '（賭鬥）' : '')); if (n.dan) o.push('比煉丹'); if (n.forge) o.push('比煉器'); if (n.shop || n.buy) o.push('買賣'); if (n.swap) o.push('換物'); if (n.heal != null) o.push('療傷'); if (n.buff) o.push('款待'); if (n.teach) o.push('指點'); if (n.game) o.push('小賭'); if (n.pal) o.push('同行'); if (n.svc) o.push(n.svc); return o.join('・') || '閒聊'; }
 function journal(sect, esc) {
-  let h = '<p>已結識 ' + ALL.filter(n => SV.met[n.name]).length + '/' + ALL.length + ' 人・辦成小差事 ' + (SV.e | 0) + ' 件</p>';
+  const SEEN = ALL.filter(n => !n.where || n.where());
+  let h = '<p>已結識 ' + SEEN.filter(n => SV.met[n.name]).length + '/' + SEEN.length + ' 人・辦成小差事 ' + (SV.e | 0) + ' 件</p>';
   for (const [a, t] of [['sect', '雲夢宗'], ['town', '煙雨鎮'], ['city', '青州']]) {
-    const L_ = ALL.filter(n => n.area === a); h += '<h3>' + t + '（' + L_.filter(n => SV.met[n.name]).length + '/' + L_.length + '）</h3>';
+    const L_ = SEEN.filter(n => n.area === a); h += '<h3>' + t + '（' + L_.filter(n => SV.met[n.name]).length + '/' + L_.length + '）</h3>';
     h += L_.map(n => { const m = SV.met[n.name], v = bond(n), c = G.comp[n.name]; const rl = m && XX.people.realmText ? XX.people.realmText(n.name) : ''; return sect({ name: (m ? n.name + '　' : '？？？　') + n.title + (rl ? '・' + rl : '') }, '<em>' + esc(where(n) + '・' + (m ? BT(v) + ' ' + v + '・' + svcText(n) : '尚未結識')) + '</em>', (c ? '<button data-a="ppl-bye" data-i="' + esc(n.name) + '">請回</button>' : '') + '<button data-a="ppl-go" data-i="' + esc(n.name) + '">指引</button>'); }).join('');
   }
   return h;

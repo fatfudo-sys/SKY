@@ -76,7 +76,7 @@ Boss: waits in front of the altar on the approach-road side, engages inside the 
 | `leash`, `giveUp`, `resetHeal` | 30 m, 34 m, 0.35/s | reset behaviour |
 | `assistR` | 11 m | pack assist radius |
 | `lodMid`, `lodFar`, `drawDist` | 32, 64, 120 m | AI / draw LOD |
-| `dieT`, `spawnT` | 1.35 s, 0.7 s | dissolve durations |
+| `dieT`, `spawnT` | 1.35 s, 0.7 s | dissolve durations. A type may set its own `dieT` (length of its death, 0..1 of it is `A.die`) and `dieDis` (share after which it dissolves, default .32) |
 | `staggerPct` | 0.10 | interrupt threshold |
 | `spawner` | true | ambient spawner switch |
 
@@ -185,3 +185,31 @@ Zone caps are unchanged. All of it is ordinary `attacks` data, so the owner repl
 Hooks in 70, marked `[beasts]`: `attack.when(e)`, `type.extra(e, A, KFX)` (world-space props), `attack.fly`, `type.rankBoost`, `net.canStand`.
 Drops (chance per kill; x1.6 for rank 3+ except the turtle): 舊鐵料 .5 and 烏金玄鐵錠 .22 / 霧隱鶴羽 .45 / 劇毒蜈蚣千足囊 .4 / 負碑龜甲 .8. Recipes `alc_25`, `alc_26`, `frg_27`, `frg_28`. 妖核 innates for every `qz_*` type are in 99-yaohe.
 API: `XX.qzBeasts { tune, types, drops, behind(e, x, z), breakGuard(e), under(e) }`.
+
+## 青州築基敵手 (`src/xx/99-qz-remnant.js`)
+
+| key | name | zone (maxOf) | model (fallback) | attacks |
+|---|---|---|---|---|
+| `qz_sword_guard` | 古劍侍 | qz_grotto_sword (4) | `swordguard` (puppet) | thrust, wideCut, swordLight (line 13 m), guard, *counter* |
+| `qz_spirit_moth` | 噬靈蛾 | qz_grotto_sword (3), qz_ziyun_foot (4), night only | `moth` (leafwisp) | wingcut, drain, dust (slow), *flit* |
+| `qz_blood_soldier` | 血河鬼卒 | qz_blood_altar (4) | `bloodsoldier` (puppet) | chop, rush, bloodMist, *rise* |
+| `qz_thunder_stag` | 雷角鹿 | qz_ziyun_foot (5) | `thunderstag` (deer) | gore, charge (+ discharge circle where it stops), antlerRing |
+| `qz_silver_ape` | 銀背山魈 | qz_ziyun_foot (1), elite | `ape`, variant `qz_silver_ape` (tiger) | backhand, leap, rockThrow, ringSlam (two rings of six circles, one can stand between them) |
+| `qz_thunder_qilin` | 紫霄雷麟 | boss of qz_ziyun_foot, P 33 | `qilin` (tiger) | gore, stomp, charge; phase 2 marks, skyBolt; phase 3 storm; *grounded* |
+| `qz_thunder_cub` | 紫霄幼麟 | none: story fight of 〈開飯〉 at qz_blood_altar (scale 1, times about 1.5 from its rank) | `qilin`, variant `qz_thunder_cub` (tiger) | gore, stomp, charge, spark |
+
+*Italic* attacks have `w8 0` and `max -9`: `pickAttack` never takes them, the owner starts them (`N.attack`) when their moment comes. So they reach the other computers like any attack, and mirrors derive every body number from attack progress.
+
+- Body numbers: `e.guard`, `e.lift` (moth 1.2-2 m; `e.airUp` for the plate), `e.revive` (0 heap, 1 standing, `undefined` normal), `e.charge`, `e.phase`, `e.daze` (true while stunned by its own charge or drained of thunder).
+- **Guard** 3.2 s: front x.25, poison and burns x.6, from behind (`qzBeasts.behind`) x1.35 and broken; also broken by a heavy hit, one blow of 14 % hpMax or more, or a stun. Three blocked blows call `counter`; poison and burn ticks do not count, a guest's neither (`netmob.hit(..., dot)` sends them apart, 7th field of the `eh` row).
+- **Drain**: 4.5 % of the player's 內力 every .5 s for 3 s, one thread per target at a time. Snaps beyond 7 m, on any direct hit (not on poison or burn ticks: `e.hitDot`), or when the target falls.
+- **Night**: mix entries carry `{night:true}`. By day idle moths fly off (`flit`: rise, fade, `ES.remove`, no kill); one that is fighting finishes the fight. At nightfall a full zone retires up to 3 idle far-off common monsters until three moths are there (caps unchanged; `ZST[zone].next` names the kind that takes the freed place). The place's own mix in 99-qingzhou (tiger 1, frost spirit .7, ancient sword .4) is kept low against stag 6, ape 1.2, moth 5.
+- **Heap**: `e.beforeDeath` (called by `killEnemy` on the owner) turns the first death into `rise`: 3 s as a heap with 10 % hp, status-immune, then up again with 45 %. Not when the last blow was fire, lightning or 佛光, when the kill did not come from a blow (scripts), or for summons. In the heap those three elements do x3. `e.risen` is set on mirrors too and travels as `rs` in the netmob info, so a new owner after a handover does not raise it a second time. `enemyKilled` fires once, on the true death.
+- **Stag**: neutral. Within 9.5 m it faces the player and charges up as a warning; `aggro` is 4.6 m. Missing, or running into a wall or tree (`openWay` probes the way and shortens the telegraph), stuns it 2.2 s. A mild slope only ends the run; a rock face (more than 1 m up within .8 m, or 1.9 m within 1.6 m) stuns. `charge` is chosen only with 4 m of open way (`runWay`).
+- **Boss**: `phases: [.7, .35]`. Marks: ring, cross or marching line, chosen from the aimed point, so every computer draws the same figure. `skyBolt` follows its victim, locks, and falls 1.1 s later; with a copper pillar within 5 m of the victim it goes there instead, harms nobody and grounds the boss (3.2 s, damage taken x1.3; that pillar rests 16 s). `storm`: four waves of three 60 degree sectors, the wheel turns 30 degrees each time, warning 1.25 s; then a long recovery with x1.3 damage. Damage from more than 1.5 m outside the arena (`TU.outR`) is x.25, so no ring exists where the boss can be hit but not hit back. Numbers: hp 25, atk 2.6; in 24 simulated fights at P 30 to 32 the player won 19, median about two minutes. Pillars come from `zone.arena.pillars` or `zone.pillars` (`{x,z}` or `[x,z]`), else four are placed 3 m inside the rim and drawn here.
+- Defeat is a yield: `bannerEnd`, a toast, and it lies down slowly (about 5 s) and fades after 6 (`dieT` 8, `dieDis` .78). For the game it is an ordinary boss kill. Respawn `ES.tune.respawnQilin` 420 s.
+- `settleZones()` runs at load and again when the world is ready; it creates `zonePop.qz_ziyun_foot` only when that zone exists.
+
+Hooks marked `[remnant]`: 70 `attack.lay(e, base, foe, strikes)` (push extra strikes; they are cancelled with the attack), `T.phases` with two thresholds, `T.phaseEl` (such a boss keeps its own rim colour in the last phase, no red), one `phaseBanner` pair per phase, `zonePop.bossP`; 60 `e.beforeDeath(o)` (and `tickStatusList` stops when a tick wiped the list). `spawnGroup` cuts a pack to what `zonePop.maxOf` still allows. 99-qz-beasts exports `rock` (the ape's boulder).
+Drops: 古劍殘片 .4 / 噬靈鱗粉 .45 / 血河令 .38 / 雷紋鹿角 .4 / 青竹靈玉礦 .5 and 雷擊千年桃木心 .35 / the boss: 紫霄麟甲 always, 雷紋鹿角 .6, 紫霄神雷精魄 .35, one of `tr_10` `tr_12`, and .35 for one of `mj_moonice` `mj_corefire`. Recipes `alc_27`, `alc_28` (pill_07 without the two secret-realm herbs), `frg_29`, `frg_30`. Pictures in 86-f, 妖核 innates in 99-yaohe.
+API: `XX.qzRemnant { tune, types, drops, pillars(e), breakGuard(e), isHeap(e), night(), zones() }`.

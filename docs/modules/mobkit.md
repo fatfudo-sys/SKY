@@ -85,7 +85,7 @@ so planted feet do not slide; when the leg is too short for that, `duty` shrinks
 `AN.slope(r, A, e, span)` and `AN.settle(r, A, e, bone, k)`: feet on the terrain, soles and trunk along the slope. While `AN.fall` runs, `r.lying` keeps lower legs and tails (`r.soft`) on the ground.
 `hunter` bites with the mouth wide open from the end of the wind-up to 60 % of the strike and shut at its end; after a pounce `s.rk` fades the gait out so that it does not run on on the spot.
 
-The dissolve starts after 32 % of the death time, so the fall is seen first.
+The dissolve starts after 32 % of the death time, so the fall is seen first. A type can change both: `T.dieT`, `T.dieDis` (enemies.md).
 
 ## A small complete example
 ```js
@@ -194,12 +194,18 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 | `swordwisp` `boss` | 75 | qz_ancient_sword; canjian 殘劍靈尊 (54 bones, colours per phase) |
 | `ape` | 75-b-mob-ape | qz_ore_ape 玄鐵礦猿, qz_silver_ape 銀背山魈 |
 | `turtle` | 75-c-mob-turtle | qz_stele_turtle 負碑老龜, qz_moon_turtle |
+| `swordguard` | 75-f-mob-swordguard | qz_sword_guard 古劍侍 (`e.guard`) |
+| `bloodsoldier` | 75-g-mob-bloodsoldier | qz_blood_soldier 血河鬼卒 (`e.revive`) |
+| `thunderstag` | 75-h-mob-thunderstag | qz_thunder_stag 雷角鹿; `KIT.hoofed` = parts and animation for other hoofed beasts |
+| `moth` | 75-i-mob-moth | qz_spirit_moth 噬靈蛾 |
+| `qilin` | 75-j-mob-qilin | qz_thunder_qilin 紫霄雷麟 (zone boss), variant qz_thunder_cub 紫霄幼麟 |
 
 `KIT.bodyOf` (75) maps a type to another body than its base type. qz_heisha_thug, qz_sea_pirate and qz_blood_cultist are people: `T.model = 'human'` + `T.look` (48-figbridge.js).
 世界妖王 (99-worldboss), the tower and the secret realms reuse the same types at larger scale.
 
 Triangles LOD 0 / 1 / 2 (thousands): spider 22 / 4.5 / 1.7, orespider 23 / 5.2 / 2.5, treant 35 / 5.7 / 2.3, golem 23 / 5 / 1.3, bronzeguard 24 / 5.5 / 2, bamboo 25 / 4.3 / 1.7, leafwisp 5.4 / .5 / .5,
 centipede 25 / 6.9 / 3.5, crane 18 / 6.5 / 2.4 (build 0.4 to 0.6 s of JS in node, pose 0.1 to 0.25 ms),
+thunderstag 29 / 7.2 / 2.3, moth 25 / 8.2 / 1.1, qilin 32 / 8.6 / 2.3,
 icewisp 11 / 4 / 1.9, puppet 24 / 4 / 2, bonepuppet 27 / 4 / 1.7, swordwisp 1.5 / .7 / .5, boss 36 / 8.5 / 3.9.
 
 ## Other figures
@@ -262,3 +268,46 @@ Model `turtle`, type `qz_stele_turtle`; variant key `qz_moon_turtle` (scale 2.2,
 - The stele and its roots hang on the bone `stele` (rigid on `body`).
 
 Triangles LOD 0 / 1 / 2 (thousands): ape 27.9 / 7 / 2.2, turtle 36.7 / 7.6 / 2.7 (13.6 k are the stele, roots and moss). Both are `lazy`. Build in node on the shared machine, JS only: ape 0.6 to 1.1 s, turtle 0.9 to 1.2 s, against 0.9 s for the tiger in the same runs.
+
+### 古劍侍 swordguard (`75-f-mob-swordguard.js`)
+Model `swordguard`, type `qz_sword_guard`. Empty armour, 2.0 m to the top of the helm; `T.h` 2.0, `T.r` about .5. 47 bones, rig `biRig`. Bronze jian in `sword` (on `handR`), broad guard plate in `plate` (on `foreL`).
+- **Guard**: set `e.guard` 0..1 at any time; the pose follows through a spring. Blade and plate cross in front of the chest, knees bend, steps get short. An attack takes the arms out of the guard by itself, but lower `e.guard` before a wind-up so that the player can read it. Absent = 0. Move him slowly (about 1 m/s or less) while it is up.
+- Attacks: `sweep` (wide cut from his right), `bite` (thrust with a step), `slam` (overhead, both hands), `dash` / `leap` (long lunge), `cast` and the other spell names (sword raised, five blades of light `lb0..4` rise behind him). Reach of the point from the centre (at scale 1): sweep 1.6 m, slam 1.5, bite 2.0, dash 2.1.
+- Death: he kneels on his sword and goes dark until `A.die` .22, then helm, shoulders, plate and sword fall to the ground, seen before the dissolve is far.
+- `KIT.arm` (shared, use it for other armoured figures): `lamellae(b, nu, nv, fn, o)` is a generator and sets bevelled plates one by one on any sheet `fn(u, v)` (`mats` with shares, `keep` for lost ones, `loose`, `cord`; `far: false` leaves them out of LOD 2); `shade(b, fn)` stores a contact shadow for the part added last, `bake(v)` as the first call in the coat applies it; `bead`, `arc`, `moss`; `gaze` is a look-at limited to what a neck can do; `carry(r, A, REST, GUARD, g, ATK, names)` blends absolute joint angles rest → guard → wind-up → strike; `lay(r, bone, q, x, y, z, rx, ry, rz)` after `r.solve()` puts a loose piece on the ground; `tipUp(r, bone, l, gap)` as the last call keeps the end of a held weapon out of the floor.
+- `...KIT.arm.sliced(function* (b) {…})` inside `reg` replaces `body` for figures with many hard parts: yield between parts, `both(b, gen)` instead of `b.mirror`. In one piece this body took about 300 ms, the soldier 150.
+
+### 血河鬼卒 bloodsoldier (`75-g-mob-bloodsoldier.js`)
+Model `bloodsoldier`, type `qz_blood_soldier`. About 1.9 m standing, hunched; the pennant reaches 2.4 m. `T.h` 1.9, `T.r` about .45. 39 bones, rig `biRig`. Halberd in `spear` (on `handR`), crystal crust by `crust(b, bone, p, normal, size, count, seed)`, whose anchors `crust` / `crustS` stain the hide around it.
+- He limps: the right leg is stiff and drags, the trunk is thrown over it. The gait is made for 1 to 4.5 m/s.
+- Attacks: `sweep`, `bite` (thrust), `slam`, `dash` / `leap`, `roar` and the other spell names (arms flung open, jaw wide). Reach of the point from the centre (at scale 1): sweep and slam 2.0 m, bite 2.3, dash 2.4. The crust glows with the wind-up.
+- **Rising again**: `e.revive` 0..1; 0 = heap on the ground, 1 = standing, absent = normal. Drive it with a steady ramp of 1.6 to 2.5 s: until .34 the pieces slide together, until .75 the legs come under him, then the trunk rolls up; the crust glows all the way. Attack poses are ignored below 1, so start none. The heap of `A.die` .36 is the same as `e.revive` 0: to let him lie, keep the enemy alive with `e.revive = 0` instead of a finished death, because the dissolve belongs to `A.die`.
+
+Triangles LOD 0 / 1 / 2 (thousands): swordguard 26.7 / 6.2 / 2.4, bloodsoldier 23.2 / 7.2 / 2.3; `lodK` 1.3 and 1.35, both `lazy`. Build in node on the loaded shared machine: 0.8 to 1.0 s and 1.4 to 2.9 s of JS; own body steps mostly under 30 ms, pose .03 to .15 ms.
+
+### Light that a creature controls: glow channels
+Markings with `v.em` normally glow at a fixed strength. Set `v.ch` (coat) or the option `ch` (hard part) to 1, 2 or 3 and the pose sets that channel per creature and frame with `KIT.glow(s, a, b, c)` (`s = r.st`; 0..1 each, .5 = the painted `em`). It travels packed in an existing instance number, so it costs no uniform and no varying.
+- **Channel 2 is for `scale` surfaces**: it lights only the seams between the scales, in the second colour (`v.r2 g2 b2`, keep `v.pat` below .5).
+- `emTip: 1` / `-1` on a hard part: glow strongest at the tip / at the root.
+
+Other additions made with these creatures: `def.uvOf(x, y, z, uv, o)` writes the scale coordinates (u = rows towards the tail, v = scales round the body) for a body that is not one tube; `const hit = b.toSkin()` after the volumes, then `hit(from, dir)` → `{p, n}` on the skin, to root hair and tufts;
+a hard part may carry its own paint per vertex in `h.K` (8 floats: colour, second colour, em, trans); `body` may be a generator (`function*`) and `yield` between its parts (not inside `b.mirror`), so that a large body never blocks a frame.
+
+### 雷角鹿 thunderstag (`75-h-mob-thunderstag.js`) and `KIT.hoofed`
+1.5 m at the withers, about 3 m to the antler tips. Suggested `T.h` 2.0, `T.r` .8, `T.speed` up to 7.
+- **`e.charge`** 0..1: light in the antler veins (channel 1); above .12 small discharges jump between the tips (`fx`). Every attack adds a little by itself, `cast` the most.
+- Attacks: `dash` (antlers down), `bite` (forefoot strike, toss), `slam` (rears in the wind-up, stamps in the strike), `sweep`, `cast` / `rain` / `roar`. Idle: grazes, flicks ears and tail.
+- `KIT.hoofed`: `limbs(b, L, size, o)`, `hoof(b, bone, joint, size, o)` cloven hoof, `antler(b, bone, spec, horn, vein)` beam with tines and vein lines, `mane(b, bones, p, n, dir, len, w, o)` one lock on the skin (**world coordinates, also inside `b.mirror`**), `pose(r, A, e, g)` the whole animation from a gait table `g` (returns the charge), `sparks(…)`, `tip(…)`. `g.lie: true` = dies by lying down slowly.
+
+### 噬靈蛾 moth (`75-i-mob-moth.js`)
+1.5 m wingspan. Suggested `T.h` .9, `T.r` .6. **`e.lift`** as for the crane: metres above the ground, the pose lifts the body itself and takes off what `e.air` already lifts; do not add it to `e.y`. 1.2 to 2 in a fight. At 0 it sits on its legs with the wings roofed.
+- Wings are fans of vertices with their own paint (veins, bands, frayed edge); three bones per forewing, two per hindwing. The eye spots glimmer on channel 1, stronger in a `cast`.
+- Attacks: `dash`, `bite` (the proboscis uncoils and drinks), `cast` and all others (rears up in the air, scales fall as dust). Death: spirals down on its back, the wings crumple.
+
+### 紫霄雷麟 qilin (`75-j-mob-qilin.js`)
+2.6 m at the withers, 4.7 m to the antler tips, 4.8 m long. Suggested `T.h` 3.0, `T.r` 1.6. Variant key `qz_thunder_cub` 紫霄幼麟 (`scale` .36, larger head, small knobs of antler; about .95 m at the withers, `T.h` 1.0).
+- **`e.phase`**: 2 lights the seams between the scales, 3 also the mane, the beard and the tail from inside, with a flicker; both fade in over about a second. **`e.charge`**: antler veins as on the stag, and the seams a little.
+- Attacks: `dash`, `slam` (rears, stamps), `sweep` (antlers from side to side), `bite`, `cast`, `rain`, `roar`. Slow walk and canter; death: kneels, sinks, lowers the head and stays lying. The lying down ends at `A.die` .6; `qz_thunder_qilin` has its own `dieT` 8 s and `dieDis` .78, so it is seen in full before the dissolve.
+- Scale rows follow one axis from the tail over the back to the head (`uvOf`); fur takes over at chest, throat, elbows, hocks and lower legs in the coat.
+
+Build in node on the shared machine, JS only: thunderstag 1.0 s, moth 0.6 s, qilin 1.2 s, against 0.9 s for the tiger. Longest slice 31 / 45 / 50 ms on a cold start (tiger 35 to 56).

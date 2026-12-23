@@ -581,6 +581,7 @@ function startAttack(e, a, quick) {
       }
       default: break;
     }
+    if (a.lay) { if (!e.strikes) e.strikes = []; a.lay(e, base, FOE, e.strikes); }      // [remnant] 99-qz-remnant: an art that lays out strikes of its own; what it pushes is cancelled with the art
   } catch (err) { XX.logErr('enemies.attack', err); }
   if (NET && !e.rep) NET.attack(e, i, quick);
   e.cdG = tm + e.windDur + a.act + e.recDur + (e.boss ? .55 * haste : .3 + rnd() * .5);
@@ -793,8 +794,8 @@ function enemiesTick(dt) {
     if (!e.alive || e.state === 'dead') {
       if (e.dieT < 0) { e.dieT = 0; e.state = 'dead'; cancelAttack(e); unlist(e); }
       e.dieT += dt;
-      if (e.vis && e.dieT < T.dieT * .75 && rnd() < dt * 16) deathMotes(e, 1);
-      if (e.dieT > T.dieT) remove(e);
+      const dl = dieLen(e); if (e.vis && e.dieT < dl * .75 + (e.T.dieDis || 0) * dl * .2 && !(e.dieT < (e.T.dieDis || 0) * dl) && rnd() < dt * 16) deathMotes(e, 1);
+      if (e.dieT > dl) remove(e);
       continue;
     }
     if (e.rep) {                                  // [XX mp] a monster another player's computer runs
@@ -839,7 +840,7 @@ function bossDied(e) {
 }
 function bossCheckPhase(e) {
   if (!e.alive || e.hp <= 0) return;
-  const r = e.hp / e.hpMax, PH = e.T.phases, ph = PH ? (r <= PH[0] ? 2 : 1) : r <= .33 ? 3 : r <= .66 ? 2 : 1;
+  const r = e.hp / e.hpMax, PH = e.T.phases, ph = PH ? (r <= PH[1] ? 3 : r <= PH[0] ? 2 : 1) : r <= .33 ? 3 : r <= .66 ? 2 : 1;
   if (ph <= e.phase) return;
   bossSetPhase(e, ph);
 }
@@ -849,11 +850,12 @@ function bossSetPhase(e, ph) {
   const A = e.T.attacks; for (let i = 0; i < A.length; i++) if (A[i].ph && A[i].ph <= ph) e.cds[i] = 0;
   const F = XX.fx;
   try {
-    if (F && F.burst) F.burst(e.x, e.y + 1, e.z, 7, ph === 3 ? 'fire' : 'metal', 1.4);
-    if (F && F.pillar) F.pillar({ x: e.x, z: e.z, r: 2.4, h: 14, style: 1, element: e.T.phases ? 'earth' : 'lilac', dur: 1.5, a: .8 });
+    if (F && F.burst) F.burst(e.x, e.y + 1, e.z, 7, e.T.phaseEl || (ph === 3 ? 'fire' : 'metal'), 1.4);
+    if (F && F.pillar) F.pillar({ x: e.x, z: e.z, r: 2.4, h: 14, style: 1, element: e.T.phaseEl || (e.T.phases ? 'earth' : 'lilac'), dur: 1.5, a: .8 });
     if (typeof HIT !== 'undefined') HIT.shake = max(HIT.shake || 0, .45);
   } catch (err) { }
-  if (e.T.phaseBanner) banner(e.T.phaseBanner[0], e.T.phaseBanner[1]); else banner(ph === 2 ? '劍意甦醒' : '萬劍歸宗', '殘劍靈尊');
+  const pb = e.T.phaseBanner && Array.isArray(e.T.phaseBanner[0]) ? e.T.phaseBanner[ph - 2] : e.T.phaseBanner;      // [remnant] one pair per phase
+  if (pb) banner(pb[0], pb[1]); else banner(ph === 2 ? '劍意甦醒' : '萬劍歸宗', '殘劍靈尊');
   XX.emit('bossPhase', e, ph);
 }
 function inArena(e, x, z, m) { const d = hyp(x - e.cx, z - e.cz), lim = (e.arenaR || 24) - (m || 1); return d <= lim ? null : lim / d; }
@@ -924,7 +926,8 @@ function spawnGroup(z, pop, minD, want) {
   const type = want || pickType(pop, z.id); if (!type) return 0;
   const p = zonePoint(z, minD); if (!p) return 0;
   const t = TYPES[type], zs = ZST[z.id], p0 = z.lv ? z.lv[0] : 1, p1 = z.lv ? z.lv[1] : p0;
-  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
+  let room = 9; if (pop.maxOf && pop.maxOf[type] != null) { room = pop.maxOf[type]; for (let i = 0; i < LIVE.length; i++) if (LIVE[i].zone === z.id && LIVE[i].type === type) room--; }      // [remnant] a pack stays within maxOf too
+  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, room, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
   const mo = (pop.mix.find(m => m[0] === type) || [])[2] || null, nl = NIGHT && pop.nightLv ? pop.nightLv : 0;
   const minP = max(1, mo && mo.minP || 1), baseP = max(minP, p0 + rnd() * (p1 - p0) + nl); let made = 0;     // [realms STEP 4] P uniform in the zone range
   for (let i = 0; i < max(1, cnt); i++) {
@@ -939,7 +942,7 @@ function spawnGroup(z, pop, minD, want) {
 function spawnBoss(z, pop) {
   const a = z.arena || { x: z.x, z: z.z, r: 22 };
   if (pop.bossAt === 'centre') {     // [XX route] 虎嘯岩: the tiger lies in the middle of its den, facing the entrance (east)
-    const e = spawn(pop.boss, a.x + 1.5, a.z, { p: z.lv ? z.lv[1] : 6.6, yaw: PI / 2, zone: z.id });
+    const e = spawn(pop.boss, a.x + 1.5, a.z, { p: pop.bossP || (z.lv ? z.lv[1] : 6.6), yaw: PI / 2, zone: z.id });      // [remnant] bossP
     if (e) { e.nk = z.id; e.arenaR = a.r || 13; e.cx = a.x; e.cz = a.z; e.bossZone = z.id; e.hx = e.x; e.hz = e.z; }
     return e;
   }
@@ -972,7 +975,7 @@ function spawnerTick(dt) {
     if (!pop.cap) continue;
     if (pop.suppress) { let sup = false; try { sup = !!pop.suppress(); } catch (err) { sup = false; } if (sup) continue; }   // [realms] RC-4 (85: 林口 while a mortal fetches the crate)
     if (!zs.filled) { let guard = 0; while (zs.n < want && LIVE.length < T.maxActive && guard++ < pop.cap * 2) spawnGroup(z, pop, pop.meadow ? pop.tune.minSpawnDist : 18); zs.filled = true; }
-    else if (zs.n < want && LIVE.length < T.maxActive && tm >= zs.t) { zs.t = tm + (spawnGroup(z, pop, (pop.tune && pop.tune.minSpawnDist) || T.minSpawnDist) ? T.spawnEvery : .6); }
+    else if (zs.n < want && LIVE.length < T.maxActive && tm >= zs.t) { const made = spawnGroup(z, pop, (pop.tune && pop.tune.minSpawnDist) || T.minSpawnDist, zs.next); if (made) zs.next = null; zs.t = tm + (made ? T.spawnEvery : .6); }      // [remnant] zs.next: the kind that takes the next free place
   }
 }
 
@@ -1144,6 +1147,8 @@ void main(){ float d=length(vQ); float a=(1.-smoothstep(.35,1.,d))*vA; if(a<.004
   R.ok = true;
 }
 
+const dieLen = e => (e.T && e.T.dieT) || T.dieT;      // T.dieT / T.dieDis of a type: its own length of death, share of it after which it dissolves (default .32)
+const dieDis = (e, d) => sst((e.T && e.T.dieDis) || .32, 1, d);
 const A = { t: 0, ph: 0, mv: 0, br: 0, pull: 0, hit: 0, wp: 0, ak: '', fl: 0, hi: true, die: 0 };
 function animOf(e) {
   A.t = (e.frozen ? e.bornT : XX.time) * 1 + e.seed * 20; A.ph = e.ph; A.mv = min(1.2, e.mv); A.br = e.frozen ? 0 : sin(A.t * 2.2); A.fl = e.fl;
@@ -1152,7 +1157,7 @@ function animOf(e) {
   else if (e.state === 'strike') { const p = clamp(e.stT / (e.actDur || .2), 0, 1); A.pull = 1 - sst(0, .35, p); A.hit = sst(0, .4, p); A.wp = 1; }
   else if (e.state === 'recover') { const p = clamp(e.stT / (e.recDur || .4), 0, 1); A.hit = 1 - sst(0, 1, p); A.wp = 1; }
   else if (e.state === 'phase') { A.pull = sst(0, .4, e.stT) * (1 - sst(1.2, 1.6, e.stT)); A.ak = 'roar'; }
-  A.die = e.dieT > 0 ? min(1, e.dieT / T.dieT) : 0;
+  A.die = e.dieT > 0 ? min(1, e.dieT / dieLen(e)) : 0;
 }
 
 // [XX route] external figures drawn with these primitives (rivals / plaza people when the route build lane's figure batch is
@@ -1184,22 +1189,22 @@ function buildInstances() {
       if (pass === 0) { e.vis = d < (e.T.far || T.drawDist) && (!XX.sphereVisible || (XX.shadowSees || XX.sphereVisible)(e.x, e.y + e.h * .5, e.z, e.h * .8 + e.r + (e.boss ? 5 : 1.2))); }
       const kd = kit && kit.defs[e.T.model] && !e._v2 ? (kit.models[e.T.model] ? 2 : 1) : 0;      // [mobKit] 2 = drawn by the creature kit (72-mobkit-gl.js), 1 = its body is still being built → old model
       if (kd === 1 && e.vis) kit.want(e.T.model);
-      if (!e.vis && kd === 2 && pass === 0 && d < 24 && kit.hasShadow()) { animOf(e); KF.d = d; KF.main = false; KF.flash = 0; KF.dis = e.dieT > 0 ? sst(.3, 1, A.die) : 0; KF.rim = 0; KF.frozen = e.frozen; KF.cmf = null; kit.add(e, A, KF); }   // off screen, but its shadow may reach into view
+      if (!e.vis && kd === 2 && pass === 0 && d < 24 && kit.hasShadow()) { animOf(e); KF.d = d; KF.main = false; KF.flash = 0; KF.dis = e.dieT > 0 ? dieDis(e, A.die) : 0; KF.rim = 0; KF.frozen = e.frozen; KF.cmf = null; kit.add(e, A, KF); }   // off screen, but its shadow may reach into view
       if (!e.vis || near !== (pass === 0)) continue;
       const fn = MODELS[e.T.model] || (kd < 2 && XX.mobKit && XX.mobKit.defs[e.T.model] ? (!kit || kit.errors[e.T.model] ? mPlain : XX.mobKit.defs[e.T.model].mats ? mShade : null) : null); if (!fn && kd < 2) continue;      // body not ready: spirits show as a mist, beasts wait the moment their body needs (kit.want hurries it); kit unusable: plain body
       animOf(e); A.hi = near;
       const age = tm - e.bornT;
       gFlash = clamp(1 - (tm - (e.hitT || -9)) / .16, 0, 1) * .75;
-      gDis = e.dieT > 0 ? .06 + A.die * .94 : age < T.spawnT ? 1 - age / T.spawnT : 0;
+      gDis = e.dieT > 0 ? (e.T.dieDis ? dieDis(e, A.die) : .06 + A.die * .94) : age < T.spawnT ? 1 - age / T.spawnT : 0;
       if (e.mist > 0 && !(e.dieT > 0)) gDis = max(gDis, e.mist * .46);      // [beasts] 霧隱鶴 in its mist: broken up, never gone
       const cmf = e.cmf;
-      gRim = e.boss ? (e.phase >= 3 || e.glow ? .9 : -.5) : (cmf && cmf.rim ? cmf.rim : (e.elite || e.glow ? .85 : now() < e.enrage ? .5 : 0));
+      gRim = e.boss ? ((e.phase >= 3 && !e.T.phaseEl) || e.glow ? .9 : -.5) : (cmf && cmf.rim ? cmf.rim : (e.elite || e.glow ? .85 : now() < e.enrage ? .5 : 0));
       if (cmf && cmf.tint) { gTintR = cmf.tint[0]; gTintG = cmf.tint[1]; gTintB = cmf.tint[2]; gTintW = cmf.tint[3]; } else { gTintW = 0; }
       gSat = (cmf && cmf.sat != null) ? cmf.sat : 1;
       gEmAdd = (cmf && cmf.em) ? cmf.em : 0;
       gSeed = e.seed; gFrz = e.frozen ? .6 : 0; gA = e.dieT > 0 ? 1 - A.die * .5 : 1;
       if (kd === 2) {
-        KF.d = d; KF.main = true; KF.flash = gFlash; KF.dis = gDis = e.dieT > 0 ? max(.001, sst(.32, 1, A.die)) : max(age < T.spawnT ? 1 - age / T.spawnT : 0, (e.mist || 0) * .46); KF.rim = gRim; KF.frozen = e.frozen; KF.cmf = cmf; kit.add(e, A, KF);
+        KF.d = d; KF.main = true; KF.flash = gFlash; KF.dis = gDis = e.dieT > 0 ? max(.001, dieDis(e, A.die)) : max(age < T.spawnT ? 1 - age / T.spawnT : 0, (e.mist || 0) * .46); KF.rim = gRim; KF.frozen = e.frozen; KF.cmf = cmf; kit.add(e, A, KF);
         const kf = kit.defs[e.T.model].fx; if (kf) { mId(); mT(e.x, e.y + e.air, e.z); mRY(e.yaw); mS(e.sc); kf(e, A, KFX); }      // extra effects drawn with the old primitives (breath cones …), in the creature's space
       } else if (!e._v2 && !(XX.figBridge && XX.figBridge.pending(e))) {      // 48-figbridge draws this person with the refined rig (or will in a moment)
         mId(); mT(e.x, e.y + e.air + A.die * .5, e.z); mRY(e.yaw); if (A.fl > 0) mRX(-A.fl * .22); mS(e.sc * (1 + A.die * .12));
