@@ -211,15 +211,15 @@ const PT = XX.townKit ? XX.townKit.parts : null;
 function P3(sg, s, l, y) { return [sg.a.x + sg.dx * s + sg.px * l, y, sg.a.z + sg.dz * s + sg.pz * l]; }
 // one tread near the camera: riser under a rounded, chipped nosing, a hollow worn by feet, dirt and moss where tread and riser meet
 const h1 = (i, s) => { const t = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return t - Math.floor(t); }, n1d = (x, s) => { const i = Math.floor(x), f = x - i, w = f * f * (3 - 2 * f); return lerp(h1(i, s), h1(i + 1, s), w); };
-const NOSE = [[.012, -1, -1, 0, .45, 1], [.012, -.052, -1, .15, .62, 0], [-.016, -.040, -.9, -.35, .9, 0], [-.014, -.014, -.92, .4, 1, 0], [.012, 0, -.2, .98, 1, 0], [1, 0, 0, 1, .66, 2]];      // along (m), up (m), normal, ao, kind: 1 foot of the riser, 2 back edge
+const NOSE = [[.012, -1, -1, 0, .45, 1], [.012, -.052, -1, .15, .62, 0], [-.016, -.034, -.98, .05, .95, 0], [.010, 0, -.42, .90, 1, 0], [1, 0, 0, 1, .66, 2]];      // along (m), up (m), normal, ao, kind: 1 foot of the riser, 2 back edge
 function nearTread(sg, j, s0, run, yt, uo, tn) {
-  const M = K.M, hw = SW / 2, m = 12, sd = sg.a.x * 1.7 + sg.a.z * .9 + j * 3.3, o = K.nv, k = NOSE.length;
+  const M = K.M, hw = SW / 2, m = 7, sd = sg.a.x * 1.7 + sg.a.z * .9 + j * 3.3, o = K.nv, k = NOSE.length;
   for (let i = 0; i <= m; i++) {
-    const l = lerp(-hw, hw, i / m), wear = Math.exp(-Math.pow(l / hw * 1.5, 2)), w = wear * .003 + .002 * n1d(l * 1.4, sd), lx = (wear * l / (hw * hw) * .18 + (n1d(l * 1.4 + .3, sd) - n1d(l * 1.4 - .3, sd)) * .10) * -1, chip = Math.pow(Math.max(0, n1d(l * 2.3 + 9, sd) - .70) / .30, 1.4), mo = clamp(n1d(l * 1.1 + 4, sd + 5) * 1.5 - .45, 0, 1) * (1 - wear * .75); let v = 0;
+    const l = lerp(-hw, hw, i / m), wear = Math.exp(-Math.pow(l / hw * 1.5, 2)), w = wear * .003 + .002 * n1d(l * 1.4, sd), lx = (wear * l / (hw * hw) * .18 + (n1d(l * 1.4 + .3, sd) - n1d(l * 1.4 - .3, sd)) * .10) * -1, chip = Math.pow(Math.max(0, n1d(l * 1.3 + 9, sd) - .62) / .38, 1.4), mo = clamp(n1d(l * 1.1 + 4, sd + 5) * 1.5 - .45, 0, 1) * (1 - wear * .75); let v = 0;
     for (let q = 0; q < k; q++) {
-      const e = NOSE[q], al = e[5] === 2 ? run + .012 : e[0] + (q > 1 && q < 5 ? chip * .028 : 0), up = e[5] === 1 ? -RISE - .01 : e[5] === 2 ? -.002 : e[1] - (q > 2 ? w : 0) - (q === 3 ? chip * .022 : q === 4 ? chip * .012 : 0), g = e[5] ? mo : 0, c = COL.tread, b = tn * (q > 2 && q < 5 ? 1 + .06 * wear : 1);
+      const e = NOSE[q], al = e[5] === 2 ? run + .012 : e[0] + (q > 1 && q < 4 ? chip * .026 : 0), up = e[5] === 1 ? -RISE - .01 : e[5] === 2 ? -.002 : e[1] - (q > 2 ? w : 0) - (q === 3 ? chip * .014 : 0), g = e[5] ? mo : 0, c = COL.tread, b = tn * (q === 3 ? 1 + .06 * wear : 1);
       if (q) { const z = NOSE[q - 1]; v += q === 1 ? RISE - .04 : q === k - 1 ? run : hyp(e[0] - z[0], e[1] - z[1]); }
-      K.style([lerp(c[0] * b, .25, g), lerp(c[1] * b, .29, g), lerp(c[2] * b, .15, g)], M.STONE, 0, 2); const p = P3(sg, s0 + al, l, yt + up); const tx = q > 3 && e[5] !== 2 ? lx : 0; K.V(p[0], p[1], p[2], sg.dx * e[2] + sg.px * tx, e[3], sg.dz * e[2] + sg.pz * tx, uo + l + hw, v, e[4] * (1 - .25 * chip * (q === 3 ? 1 : 0)));
+      K.style([lerp(c[0] * b, .25, g), lerp(c[1] * b, .29, g), lerp(c[2] * b, .15, g)], M.STONE, 0, 2); const p = P3(sg, s0 + al, l, yt + up); const tx = q === 3 ? lx : 0; K.V(p[0], p[1], p[2], sg.dx * e[2] + sg.px * tx, e[3], sg.dz * e[2] + sg.pz * tx, uo + l + hw, v, e[4] * (1 - .25 * chip * (q === 3 ? 1 : 0)));
     }
   }
   for (let i = 0; i < m; i++) for (let q = 0; q < k - 1; q++) { const a = o + i * k + q; K.Q(a, a + k, a + k + 1, a + 1); }
