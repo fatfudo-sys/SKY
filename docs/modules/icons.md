@@ -6,8 +6,8 @@
 |---|---|
 | `src/xx/86-a-item-icons.js` | 登錄、算繪、收尾、快取、`tag` 延遲填圖，以及共用畫具 kit |
 | `src/xx/86-a2-icons-base.js` | 丹藥、破境丹、天材地寶、用品、靈草靈果、作物、種子（77 種），以及未定義物品的通用畫法 |
-| `src/xx/86-b-icons-mat.js` | 其餘材料（尚未建立） |
-| `src/xx/86-c-icons-quest.js` | 任務物品（尚未建立） |
+| `src/xx/86-b-icons-mat.js` | 其餘材料：礦石、靈石、獸材、精魄、靈液、符陣、古錢、鑽具，以及妖核四階 `yh_core_0`～`yh_core_3`（備用，尚無呼叫者） |
+| `src/xx/86-c-icons-quest.js` | 任務物品、貨幣 `ui_coin` `ui_stone`、道具頁分類圖示 `ui_*` |
 | `tools/icons.mjs` | 總覽圖工具，不需建置、不需開遊戲 |
 | `tools/icons-items.json` | 物品名稱表（工具用）；新加的物品另由工具直接讀 `src/xx` 補上 |
 
@@ -25,7 +25,8 @@ XX.itemIcons.fill()             // 很晚才插入 tag 時，手動再掃一次
 
 - 介面用法：`el.innerHTML = I.tag(id, 56)`。同一段程式插入即可；已快取的圖在下一次繪製前填好（不閃），新的圖每幀約 5 ms 逐一補上，每幀至少一張。
 - 快取上限 14 MB，最久未用者先丟；`url` 另存 80 筆。
-- `grade` 順序：`opts.grade` → 檔內 `GR` 表 → 說明文字的「天／地／玄／靈品」→ 售價。
+- `XX.itemIcons.stats()`：`{ n, bytes, cap }`，測試用。
+- `grade` 順序：`opts.grade` → `XX.DB.pill`、`XX.DB.treasures` 的 `rarity`（名稱相符時）→ 檔內 `GR` 表 → 說明文字的「天／地／玄／靈品」→ 售價。
 
 `opts`：`fit`（以中心縮放，超框時用）、`dx` `dy`（位移）、`grade`、`outline: 0`（不加外框）、`seed`（指定亂數種子）。其餘欄位原樣傳給 painter 的 `o`，另有 `o.id` `o.name` `o.kind`。
 

@@ -68,15 +68,13 @@ def('letter', (g, K) => {
   });
 });
 // 問道牌: narrow competitor's tag — carved stair climbing to a gate
-def('token', (g, K) => {
-  const c = '#b98348'; K.shadow(50, 92, 24, 5); loop(K, 50, 21, 17, 9, '#6a7f8c'); K.at(50, 52, -5, 1, () => {
-    K.solid(K.P('M-12 -36 L12 -36 L21 -26 L21 37 L16 42 L-16 42 L-21 37 L-21 -26Z'), c, { mat: 'wood', vert: 1, bevel: 7 }); cut(K, 'M-9 -31 L9 -31 L16 -23 L16 35 L13 37 L-13 37 L-16 35 L-16 -23Z', c, 1.4);
-    K.fill(K.ell(0, -28, 3, 2.8), '#2a1812');
-    K.solid(K.P('M-14 34 L-14 28 L-7 28 L-7 21 L0 21 L0 14 L7 14 L7 7 L14 7 L14 34Z'), '#d8a868', { bevel: 3 }); for (const d of ['M-7 28 L14 28', 'M0 21 L14 21', 'M7 14 L14 14']) cut(K, d, c, 1);
-    raise(K, 'M-1 -10 L-1 12 M11 -10 L11 5', '#e0c088', 3.2); K.solid(K.P('M-1 -8 L11 -8 L11 -3 L-1 -3Z'), '#6a3a24', { bevel: 1 });
-    K.solid(K.P('M-10 -7 C-5 -9 -2 -12 -1 -15 L11 -15 C12 -12 15 -9 18 -9 L17 -6 Q5 -10 -9 -4Z'), '#4f7f7a', { bevel: 1.5 }); K.solid(K.P('M-5 -15 C-2 -16 0 -19 1 -22 L9 -22 C10 -19 12 -16 15 -16 L14 -13 Q5 -16 -4 -12Z'), '#4f7f7a', { bevel: 1.5 });
+def('token', (g, K) => {                                               // 山門一座、石階三級，其餘留白
+  const c = '#b27a42'; K.shadow(50, 92, 24, 5); loop(K, 50, 19, 17, 9, '#6a7f8c'); K.at(50, 52, -5, 1, () => {
+    K.solid(K.P('M-14 -37 L14 -37 L25 -26 L25 38 L19 43 L-19 43 L-25 38 L-25 -26Z'), c, { mat: 'wood', vert: 1, bevel: 8 }); cut(K, 'M-11 -32 L11 -32 L20 -23 L20 36 L17 38 L-17 38 L-20 36 L-20 -23Z', c, 1.4); K.fill(K.ell(0, -30, 3, 2.8), '#2a1812');
+    K.soft(0, 6, 18, '#fff0c0', .85, 1.2); for (const s of [-1, 1]) K.solid(K.P(`M${s * 9} -4 L${s * 13.4} -4 L${s * 13.4} 26 L${s * 9} 26Z`), '#7c2c20', { bevel: 1.6 }); K.solid(K.P('M-15 -3 L15 -3 L15 2 L-15 2Z'), '#c89a48', { bevel: 1 });
+    K.solid(K.P('M-20 -4 C-13 -7 -9 -12 -7 -18 L7 -18 C9 -12 13 -7 20 -4 L18 0 Q0 -6 -18 0Z'), '#3f746e', { bevel: 2.4 }); [[16, 29], [12, 24], [8, 19]].forEach((q, i) => K.solid(K.P(`M${-q[0]} ${q[1]} L${q[0]} ${q[1]} L${q[0] + 1} ${q[1] + 6} L${-q[0] - 1} ${q[1] + 6}Z`), i % 2 ? '#dcc49c' : '#ecd8b0', { bevel: 1.2 }));
   });
-  K.rope([[50, 21], [56, 26], [68, 30], [76, 42]], 2.2, '#6a7f8c'); K.ball(76, 43, 4, '#d8e0d8', { gloss: .9 });
+  K.rope([[50, 19], [58, 24], [72, 28], [81, 40]], 2.2, '#6a7f8c'); K.ball(81, 42, 4.4, '#d8e0d8', { gloss: .9 }); K.tassel(81, 46, 18, 7, '#4f7f7a');
 });
 // 驅妖艾香: three moxa rolls tied together, one lit, leaf in front
 def('moxa', (g, K) => {

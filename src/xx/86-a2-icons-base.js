@@ -20,14 +20,13 @@ const dish = (K, x, y, r, c, o) => { K.lathe(x, [[y, r], [y + r * .16, r * .88],
 
 // ===== 1. 丹藥 =====
 // 金創散: folded powder paper, spilled ochre powder
-def('pill_11', (g, K) => {
-  K.shadow(50, 86, 42, 7); const c = '#c2562e';
-  K.at(58, 40, 14, 1, () => {
-    K.solid(K.P('M-30 -20 L28 -26 L32 22 L-26 28Z'), '#e9d8b0', { mat: 'paper', bevel: 8 }); K.solid(K.P('M-30 -20 L28 -26 L2 6Z'), '#f6ead0', { mat: 'paper', bevel: 5 }); K.solid(K.P('M32 22 L28 -26 L2 6Z'), '#d2bb88', { mat: 'paper', bevel: 5 });
-    K.rope([[-29, 0], [2, 4], [31, -2]], 3.6, RED); K.rope([[0, -23], [2, 4], [4, 26]], 3.6, RED); K.rope([[2, 4], [-8, -8], [-13, 2], [2, 4]], 2.6, RED); K.rope([[2, 4], [14, -7], [18, 3], [2, 4]], 2.6, RED); K.ball(2, 4, 4, RED, { gloss: .4 });
-  });
-  K.solid(K.blob([[8, 84], [16, 76], [24, 66], [32, 58], [40, 64], [50, 74], [64, 80], [70, 86], [40, 90], [16, 89]]), c, { mat: 'stone', bevel: 8, hi: '#f0965c' }); for (let i = 0; i < 26; i++) { const x = K.rr(10, 80), y = K.rr(82, 92); g.fillStyle = K.al(i % 2 ? '#7a2c18' : '#e8885a', .95); g.beginPath(); g.arc(x, y, K.rr(.6, 1.6), 0, TAU); g.fill(); }
-});
+def('pill_11', (g, K) => {                                             // 攤開的藥紙，一堆赭紅藥粉，木匙一柄
+  K.shadow(50, 88, 44, 7); const c = '#b8482a', pp = '#ecdcb4';
+  K.solid(K.P('M6 66 L30 42 L52 34 L78 44 L95 64 L72 84 L48 92 L26 82Z'), pp, { mat: 'paper', bevel: 6 }); K.solid(K.P('M30 42 L52 34 L48 16 L38 22Z'), K.lit(pp, .4), { mat: 'paper', bevel: 3 }); K.solid(K.P('M52 34 L78 44 L76 26 L62 18Z'), K.shade(pp, .14), { mat: 'paper', bevel: 3 }); K.folds([[30, 42, 38, 62, 48, 91], [78, 44, 66, 66, 48, 91], [7, 66, 24, 68, 40, 72]], pp, 1.4);
+  K.solid(K.blob([[22, 71], [30, 60], [38, 48], [46, 39], [54, 42], [62, 54], [74, 66], [77, 72], [62, 79], [40, 80]]), c, { mat: 'stone', bevel: 9, hi: '#f4a468', lo: '#5c1c18' }); K.soft(42, 50, 10, '#ffd0a0', .5); for (let i = 0; i < 30; i++) { const a = K.rr(0, TAU); g.fillStyle = K.al(i % 2 ? '#7a2414' : '#e47c4c', .95); g.beginPath(); g.arc(50 + Math.cos(a) * K.rr(26, 36), 71 + Math.sin(a) * K.rr(8, 14), K.rr(.6, 1.5), 0, TAU); g.fill(); }
+  K.tube([[60, 58], [76, 38], [94, 14]], 5, 6.4, '#8a5a34'); K.solid(K.ell(56, 61, 10, 6.4, -42), '#9c683c', { bevel: 3 }); K.solid(K.ell(56.4, 59.6, 7, 4, -42), c, { bevel: 2, hi: '#f4a468' });
+  K.rope([[14, 90], [28, 94], [40, 88], [30, 85], [20, 93]], 2.4, RED);
+}, { fit: .97 });
 // 小還丹: turned wooden box, three wax pills
 def('pill_12', (g, K) => {
   K.shadow(50, 86, 38, 7);
@@ -132,23 +131,21 @@ def('pill_03', (g, K) => {
   K.spark(50, 49, 11, '#ffe9a8');
 });
 // 開脈通玄靈丹: violet pill, glowing meridian branches
-def('pill_04', (g, K) => {
-  K.shadow(50, 88, 30, 7); K.glow(50, 48, 46, '#7fe8e0', .45);
-  const m = (s, w) => { const L = ['M50 82 C48 66 52 58 50 46', 'M50 60 C42 56 34 56 28 46', 'M50 54 C60 50 66 48 72 36', 'M50 46 C46 38 44 32 40 22', 'M50 48 C54 38 56 32 60 24', 'M34 53 C30 58 26 62 25 66', 'M64 47 C70 50 74 54 76 60']; for (const d of L) K.beam(K.P(d), '#58e0d0', w); };
-  K.ball(50, 50, 33, '#5a3f8c', { gloss: .9, sss: '#a070e0', in() { m(0, 1.5); } });
-  for (const q of [[28, 46], [72, 36], [40, 22], [60, 24], [50, 46], [25, 66], [76, 60]]) K.spark(q[0], q[1], 4.5, '#b8fff0');
-});
+def('pill_04', (g, K) => {                                             // 玉脈如枝，托起一枚開竅的紫丹
+  K.shadow(50, 92, 28, 5); K.glow(50, 42, 46, '#7fe8e0', .5); const j = '#46b8a4', T = (p, a, b) => K.tube(p, a, b, j);
+  T([[52, 60], [58, 34], [54, 6]], 5, 1.6); T([[44, 62], [38, 36], [30, 10]], 5, 1.6);
+  K.ball(50, 43, 25, '#5a3f8c', { gloss: .9, sss: '#b080f0', in() { for (const d of ['M50 70 C46 58 56 52 50 40 C46 32 52 26 50 18', 'M50 52 C40 50 36 44 34 36', 'M52 46 C60 44 64 38 66 30']) K.beam(K.P(d), '#58e0d0', 1.3); } });
+  K.solid(K.blob([[36, 91], [44, 80], [50, 74], [57, 80], [66, 91], [50, 94]]), j, { mat: 'jade', bevel: 5 });
+  T([[50, 82], [34, 76], [20, 58], [18, 38], [11, 26]], 9, 1.8); T([[21, 56], [10, 52], [5, 44]], 4, 1.4); T([[50, 82], [67, 76], [81, 58], [83, 36], [91, 22]], 9, 1.8); T([[81, 56], [91, 52], [96, 45]], 4, 1.4); T([[50, 84], [46, 72], [38, 66], [32, 56]], 6, 1.6); T([[50, 84], [57, 72], [66, 64]], 6, 1.6);
+  for (const q of [[11, 26], [5, 44], [30, 10], [54, 6], [91, 22], [96, 45]]) K.spark(q[0], q[1], 5, '#b8fff0');
+}, { fit: .94 });
 // 天地築基丹: heaven above, earth below, on a square stone base
-def('pill_05', (g, K) => {
-  K.shadow(50, 89, 40, 7); K.glow(50, 40, 40, '#ffe2a0', .5);
-  K.solid(K.P('M14 74 L30 64 L70 64 L86 74 L70 83 L30 83Z'), '#a59a88', { mat: 'stone', bevel: 4 }); K.solid(K.P('M14 74 L30 83 L70 83 L86 74 L86 82 L70 92 L30 92 L14 82Z'), '#75695c', { mat: 'stone', bevel: 4 }); K.line(K.P('M30 83 L30 92 M70 83 L70 92'), '#3a322c', 1);
-  K.lathe(50, [[62, 13], [68, 18], [73, 20]], '#c9973e', { mat: 'metal' });
-  K.ball(50, 40, 29, '#4f8cc8', { gloss: .9, in() {
-    g.fillStyle = K.lin(0, 10, 0, 44, 0, '#24508c', 1, '#a8dcf0'); g.fillRect(20, 10, 60, 34); g.fillStyle = K.lin(0, 38, 0, 70, 0, '#d8a24a', 1, '#6b3a1c'); g.beginPath(); g.moveTo(20, 46); g.lineTo(30, 38); g.lineTo(37, 43); g.lineTo(48, 31); g.lineTo(58, 42); g.lineTo(65, 37); g.lineTo(80, 47); g.lineTo(80, 72); g.lineTo(20, 72); g.fill();
-    g.strokeStyle = K.al('#5a2c12', .6); g.lineWidth = 1.2; for (const y of [52, 58, 64]) { g.beginPath(); g.moveTo(20, y); g.quadraticCurveTo(36, y - 6, 50, y); g.quadraticCurveTo(66, y + 5, 80, y - 2); g.stroke(); } g.beginPath(); g.moveTo(48, 31); g.lineTo(45, 40); g.lineTo(50, 46); g.stroke();
-    for (const q of [[34, 24], [58, 22], [68, 30]]) { K.soft(q[0], q[1], 9, '#ffffff', .8, .5); }
-  } });
-  K.spark(62, 17, 6, '#fff0c0');
+def('pill_05', (g, K) => {                                             // 方壇三層為地，圓丹懸空為天
+  K.shadow(50, 92, 44, 6); K.glow(50, 28, 34, '#ffe2a0', .75); K.back(() => { g.fillStyle = K.lin(0, 4, 0, 62, 0, K.al('#fff0c0', 0), .4, K.al('#fff0c0', .5), 1, K.al('#fff0c0', .15)); g.beginPath(); g.moveTo(34, 0); g.lineTo(66, 0); g.lineTo(70, 62); g.lineTo(30, 62); g.fill(); });
+  const tier = (y, w, h, c) => { const d = w * .3; K.solid(K.P(`M${50 - w} ${y} L50 ${y + d} L50 ${y + d + h} L${50 - w} ${y + h}Z`), c, { mat: 'stone', bevel: 2 }); K.solid(K.P(`M${50 + w} ${y} L50 ${y + d} L50 ${y + d + h} L${50 + w} ${y + h}Z`), K.shade(c, .4), { mat: 'stone', bevel: 2 }); K.solid(K.P(`M${50 - w} ${y} L50 ${y - d} L${50 + w} ${y} L50 ${y + d}Z`), K.lit(c, .3), { mat: 'stone', bevel: 2 }); };
+  tier(74, 44, 8, '#8c7c68'); tier(65, 33, 8, '#9c8a70'); tier(57, 21, 7, '#b49c70'); K.line(K.P('M34 57 L50 52.2 L66 57 L50 61.8Z'), '#f0c860', 1.4);
+  K.ball(50, 27, 21, '#d89a34', { gloss: .9, sss: '#ffe890', in() { K.fill(K.P('M26 4 L74 4 L74 24 C62 34 56 14 44 24 C38 30 32 32 26 28Z'), '#3f74b8'); K.line(K.P('M26 28 C32 32 38 30 44 24 C56 14 62 34 74 24'), '#fff0c0', 1.8); swirl(K, 58, 38, 9, '#8a4c18', 1.2); } });
+  K.spark(43, 16, 8, '#fff4d0'); K.motes(7, '#ffe8a0', 18, 34, 82, 60);
 });
 // 定心降塵丹: still grey-blue pill in a celadon bowl, dust settling
 def('pill_06', (g, K) => {
@@ -345,10 +342,11 @@ def('tr_05', (g, K) => {
   const c = '#a83248', r = '#f2d8a0'; cap(K, 50, 12, 24, 15, c, r); cap(K, 30, 26, 24, 15, c, r, -8); cap(K, 71, 25, 24, 15, c, r, 8); cap(K, 50, 37, 25, 15, '#bc3e50', r); cap(K, 20, 46, 25, 16, c, r, -8); cap(K, 80, 45, 25, 16, c, r, 8); cap(K, 50, 61, 28, 17, '#bc3e50', r); cap(K, 22, 71, 28, 17, c, r, -6); cap(K, 79, 68, 28, 17, c, r, 6); K.motes(9, '#ffc8f0', 12, 4, 90, 80);
 });
 // 紫猴花: monkey-face blossom, spotted lip
-def('tr_06', (g, K) => {
-  K.shadow(50, 92, 22, 5); K.glow(50, 40, 40, '#c890ff', .4); stem(K, [[50, 93], [54, 76], [50, 56]], 5); K.leaf(53, 80, -66, 32, 15, '#4c8a48', { prof: 'ovate', serr: 7, bend: -26 }); K.leaf(53, 76, 64, 34, 15, '#579650', { prof: 'ovate', serr: 7, bend: 26 });
-  const c = '#8a48b8', q = { prof: 'spoon', tip: '#c890e8', base: '#4a2278', vein: 4, vc: '#d8b0f0', va: .5 }; for (const a of [-30, 30]) K.leaf(50 + a * .1, 46, a, 40, 34, c, q); for (const a of [-96, 96]) K.leaf(50, 46, a, 38, 32, '#9654c4', Object.assign({ bend: a * .16 }, q)); K.leaf(50, 42, 180, 38, 44, '#b070d8', Object.assign({}, q, { tip: '#e8c0f8' }));
-  K.solid(K.blob([[50, 32], [61, 38], [62, 50], [50, 58], [38, 50], [39, 38]]), '#e8c45c', { bevel: 5, hi: '#fff0b0' }); K.ball(44, 42, 3.4, '#3a1230', { gloss: .7 }); K.ball(56, 42, 3.4, '#3a1230', { gloss: .7 }); K.line(K.P('M40.5 37.6 Q44 34.4 47.6 37 M59.5 37.6 Q56 34.4 52.4 37'), '#6b2c3c', 2); K.line(K.P('M45.5 52 Q50 55 54.5 52'), '#5a1c3c', 1.7); K.fill(K.ell(48.7, 48, 1), '#6b2c3c'); K.fill(K.ell(51.3, 48, 1), '#6b2c3c'); for (const d of [[44, 64], [50, 68], [56, 64], [47, 73], [54, 74]]) K.fill(K.ell(d[0], d[1], 1.5), '#5a1f7a');
+def('tr_06', (g, K) => {                                               // 紫毛絨瓣，中央兩點深斑，形似小猴而非猴
+  K.shadow(50, 93, 20, 4.5); K.glow(50, 40, 42, '#c890ff', .45); stem(K, [[50, 94], [55, 78], [50, 56]], 5); K.leaf(53, 82, -64, 34, 14, '#4c8a48', { prof: 'ovate', serr: 7, bend: -28 }); K.tube([[54, 76], [70, 74], [80, 62], [90, 66], [88, 76], [81, 74]], 3.4, 1.4, '#7a4aa0');
+  const c = '#8a4cb8', q = { prof: 'petal', tip: '#d0a0ec', base: '#4a2278', vein: 4, vc: '#dcb8f0', va: .45 }; for (const s of [-1, 1]) { K.leaf(50 + s * 5, 44, s * 118, 34, 20, c, Object.assign({ bend: s * 26 }, q)); K.leaf(50 + s * 5, 34, s * 46, 38, 27, '#9a5cc8', Object.assign({ bend: s * 14 }, q)); } K.leaf(50, 32, 0, 28, 20, c, q);
+  K.fur(K.blob([[50, 22], [64, 28], [68, 42], [61, 56], [50, 64], [39, 56], [32, 42], [36, 28]]), '#6e3a9c', { n: 110, len: 5, dir: 180, bevel: 7 });
+  K.solid(K.blob([[50, 40], [57, 34], [62, 41], [57, 53], [50, 59], [43, 53], [38, 41], [43, 34]]), '#e6cf9c', { bevel: 5, hi: '#fff4d0', lo: '#a4704c', line: .6 }); for (const s of [-1, 1]) K.fill(K.ell(50 + s * 5, 43, 2.1, 3.2, s * 16), '#4a1c50'); for (const d of [[50, 51], [47.6, 54], [52.4, 54]]) K.fill(K.ell(d[0], d[1], .9), '#7a3a68'); K.motes(6, '#e8c0ff', 14, 10, 86, 60);
 });
 // 腐骨千蛛毒花: black-green flower with spider legs and a skull heart
 def('tr_08', (g, K) => {
@@ -377,10 +375,12 @@ def('mj_jade', (g, K) => {
   for (const q of [[40, 58, 14], [67, 60, 13], [54, 46, 16]]) K.ball(q[0], q[1], q[2], '#3fcf90', { gloss: 1, sss: '#f0ffd8', in() { K.soft(q[0] + 2, q[1] + 3, q[2] * .7, '#f4ffe0', .8); } }); K.spark(48, 38, 9);
 });
 // 千歲人形參: the root has grown a face and red sash
-def('mj_ginseng', (g, K) => {
-  K.shadow(50, 95, 32, 4, .4); K.glow(50, 56, 48, '#ffd070', .6); for (const a of [-76, 76, -40, 40, 0]) K.leaf(50, 24, a, 25, 11, '#4f9a48', { prof: 'ovate', bend: a * .3, vc: '#f0dc80' }); for (const q of [[45, 9], [55, 9], [50, 5], [50, 12]]) K.ball(q[0], q[1], 3.8, '#e03024', { gloss: .9 });
-  ginseng(K, g, '#e6bc6c'); K.ball(50, 33, 14, '#edc87c', { gloss: .5, sss: '#fff0c0' }); K.line(K.P('M42 33 Q44.5 30.5 47 33 M53 33 Q55.5 30.5 58 33'), '#5a3414', 1.4); K.line(K.P('M47 39 Q50 41.5 53 39'), '#8a3a20', 1.3); K.soft(42, 37, 4, '#f07050', .6); K.soft(58, 37, 4, '#f07050', .6); K.rope([[38, 54], [50, 58], [62, 54]], 3.4, RED); K.ball(50, 58, 2.8, GOLD); K.motes(8, '#ffe08a', 8, 20, 92, 90);
-}, { fit: .95 });
+def('mj_ginseng', (g, K) => {                                          // 人形在參體輪廓，頭部只有年輪皺紋
+  K.shadow(50, 95, 32, 4, .4); K.glow(50, 56, 48, '#ffd070', .6); for (const a of [-80, 80, -44, 44, 4]) K.leaf(50, 24, a, 27, 11, '#3f8a44', { prof: 'ovate', bend: a * .3, vc: '#f0dc80', serr: 7 }); for (const q of [[44, 9], [55, 8], [50, 4], [50, 12]]) K.ball(q[0], q[1], 3.8, '#d8281c', { gloss: .9 });
+  ginseng(K, g, '#d8a856'); K.solid(K.blob([[50, 21], [60, 25], [63, 34], [58, 43], [50, 46], [42, 43], [37, 34], [40, 25]]), '#dcae5e', { bevel: 6, gloss: .4 });
+  g.lineCap = 'round'; for (const l of ['M41 28 Q50 32 59 27', 'M39 34 Q48 38 61 33', 'M42 40 Q51 43 58 39', 'M40 64 Q50 68 60 63', 'M41 70 Q48 73 54 71']) { K.line(K.P(l), '#7a4a20', 1.2); K.line(K.P(l), K.al('#fff0c0', .35), .5); }
+  K.rope([[38, 53], [50, 57], [62, 53]], 3.4, RED); K.ball(50, 57, 2.8, GOLD); K.motes(9, '#ffe08a', 8, 20, 92, 90); K.spark(41, 28, 6, '#fff0b8');
+}, { fit: .92, dy: 2.5 });
 // 雷炎火蓮: fire lotus with violet lightning
 def('mj_thunderfire', (g, K) => {
   K.shadow(50, 90, 34, 6); K.glow(50, 44, 50, '#ff6a2c', .6); K.flame(24, 66, 20, 44, '#e8501e', { lean: -8 }); K.flame(76, 66, 20, 44, '#e8501e', { lean: 8 });

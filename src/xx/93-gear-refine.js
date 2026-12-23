@@ -107,7 +107,7 @@ function awaken(uid) {
   toast('開光成功！器靈「' + S.n + '」甦醒（' + S.label + '）');
   refresh(); return { ok: true, spirit: S };
 }
-// 拆解：換回洗煉砂、精魄、器魂（玄品以上另有器靈石）；穿著中與傳世器不可
+// 拆解：換回洗煉砂、精魄、器魂（地品以上另有器靈石）；穿著中與傳世器不可
 function salvageGain(sp) {
   const out = [['mt_sand', 1 + sp.g + (sp.q >= 3 ? 1 : 0)], ['mt_soul', Math.round((sp.g + 1) * (2 + sp.q))]];
   for (const e of sp.els) out.push(['mt_jp_' + e, 1 + Math.floor(sp.g / 2)]);

@@ -44,10 +44,12 @@ const LORE = {
   tr_18: '色澤漆黑，份量比尋常鐵沉十倍。', tr_19: '冰涼刺骨的銀藍礦晶。', tr_20: '生於靈脈深處、導靈極佳的碧綠寶玉。', tr_21: '遭天雷劈中而不死，反而化晶的桃樹心。', tr_22: '觸手溫熱如火炭，導火極快。', tr_23: '透明中閃爍銀色波紋的奇異礦石。', tr_24: '白金神鐵，僅氣息便可割裂皮肉。', tr_25: '自星空墜落的玄黑神鐵。', tr_27: '戰場怨血滲入地底，萬載凝結而成。', tr_33: '火紅圓潤，仍散著熾熱靈力。', tr_34: '千年毒蜈的毒腺結晶。', tr_35: '韌性驚人、水火難侵的妖蛟主筋。', tr_36: '殺伐氣息極重的妖丹。', tr_37: '厚足三寸，堅勝精鐵。', tr_38: '萬載冰蠶吐絲結成的晶瑩神繭。', tr_39: '吸食妖血吐出的暗紅絲線。',
   tr_45: '地底岩漿孕育的穩定火種。', tr_46: '一滴重若千鈞的極陰神水。', tr_47: '被玉瓶封住的一線紫雷。', tr_50: '歷萬年滴落匯聚的乳白玉液。', tr_53: '沉重無浮力、專蝕靈光的漆黑冥水。', tr_55: '殘留一絲鋒銳劍意的水墨拓片。', tr_62: '武道強者破碎虛空時留下的真意結晶。', it_24: '宗門長老方能持有。', it_25: '凡間鐵匠與低階器修常用。', it_41: '羊皮卷上繪有詭秘的山川走勢。', it_43: '刀客劍俠開戰前習慣性的動作。', it_44: '書院與佛寺打坐時常燃的線香。', it_50: '灰白透明，蘊含一絲天地靈氣。', it_51: '碧綠晶石，靈氣濃郁十倍。', it_52: '光芒純淨的無瑕仙石。', it_56: '青玉小劍造型，刻有持令者的神識印記。', it_57: '雕有八卦雷紋的紫銅腰牌。', it_58: '以四階虎牙穿繩製成。', it_59: '觸手陰寒刺骨的血玉鬼牌。', it_61: '透出淡淡藥香的翡翠牌。'
 };
+const EFF = { pill_45: '服下增修為 +280', pill_47: '服下增修為 +180' };       // amounts fixed in TL.useItem
 function effectOf(id) {
   const it = ITEMS[id], b = it.buff && TL.buffs[it.buff];
   if (b) return b.name + '：' + b.desc + '，持續 ' + Math.round(b.dur / 60) + ' 分鐘';
-  return it.kind === 'pill' || it.kind === 'brk' || it.kind === 'treasure' || it.kind === 'use' ? it.desc || '' : '';
+  const p = it.kind === 'pill' && XX.DB.pill && XX.DB.pill[id]; if (p && p.name === it.name && p.desc) return p.desc;      // what the pill really does
+  if (EFF[id]) return EFF[id]; return it.kind === 'pill' || it.kind === 'brk' || it.kind === 'treasure' || it.kind === 'use' ? it.desc || '' : '';
 }
 const nameIdx = {}; let nameN = 0;
 /** Item id from its display name (non-equipment only). */
@@ -64,6 +66,7 @@ const MISC_SRC = {
   mt_sand: ['煉器', '拆解裝備；精英與首領妖物亦有'], mt_spirit: ['煉器', '拆解地品以上裝備；首領、世界首領、修練塔亦有'], mt_soul: ['煉器', '拆解裝備'],
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
+  oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['任務', '青州主線劇情'],
   lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田總覽 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
 };
 function sources(id) {
@@ -83,7 +86,7 @@ function sources(id) {
     if (JP.test(id)) { add('掉落', '各地妖物（少見）'); add('煉器', '拆解同屬性裝備'); }
     if (XX.mijing) for (const m of Object.values(XX.mijing.list)) m.get.forEach((g, t) => { if (g && g[id]) add('秘境', m.name + ' 第' + '一二三'[t - 1] + '重'); });
     if (XX.realm && XX.realm.jiyuan) for (const j of XX.realm.jiyuan) if (j.item === id) add('機緣', '雲夢山中，僅此一回');
-    const m = MISC_SRC[id]; if (m) add(m[0], m[1]);
+    const m = MISC_SRC[id]; if (m) add(m[0], m[1]); if (ITEMS[id].kind === 'quest' && !Object.keys(G).length) add('任務', '劇情與差事所得');
   } catch (e) { XX.logErr('itemPage.sources', e); }
   return Object.keys(G).map(k => [k, few(G[k], 3)]);
 }
@@ -230,6 +233,7 @@ const swHTML = on => '<div class="xx-sw" role="tablist"><button type="button" ro
 
 let el = null, $ = null, open = false, prev = 'play', cat = 'all', sel = null, amt = 1, list = [], msg = '', msgT = 0, raf = 0, cardKey = '';
 const tiles = new Map();
+const small = () => innerHeight <= 540 || innerWidth <= 700;                 // phone tiles are 62–80 px wide: 128 px pictures are enough, 192 would cost twice the memory
 const portrait = () => innerWidth <= 700 && innerHeight > 540;
 function ensure() {
   if (el) return el;
@@ -277,7 +281,7 @@ function collect() {
 function catBar() { const f = {}; for (const id in SV.nw) if (TL.has(id) && ITEMS[id]) f[catOf(id)] = f.all = 1; for (const b of $.cats.children) { const k = b.dataset.v, z = k !== 'all' && !counts[k]; b.className = (k === cat ? 'on' : '') + (z ? ' z' : ''); b.disabled = z; const d = b.querySelector('i'); if (f[k] && !d) b.appendChild(D.createElement('i')); else if (!f[k] && d) d.remove(); } }
 function tile(o) {
   let t = tiles.get(o.id);
-  if (!t) { t = D.createElement('button'); t.type = 'button'; t.className = 't g' + o.g; t.dataset.a = 'item'; t.dataset.v = o.id; t.title = iname(o.id); t.innerHTML = '<span class="p">' + I.tag(o.id, 80) + '<span class="s">' + stars(o.g) + '</span></span><span class="n"></span>'; tiles.set(o.id, t); }
+  if (!t) { t = D.createElement('button'); t.type = 'button'; t.className = 't g' + o.g; t.dataset.a = 'item'; t.dataset.v = o.id; t.title = iname(o.id); t.innerHTML = '<span class="p">' + I.tag(o.id, small() ? 64 : 80) + '<span class="s">' + stars(o.g) + '</span></span><span class="n"></span>'; tiles.set(o.id, t); }
   const s = cnt(o.n), n = t.lastElementChild.className === 'n' ? t.lastElementChild : t.querySelector('.n'); if (n.textContent !== s) { n.textContent = s; t.setAttribute('aria-label', iname(o.id) + '，' + o.n); }
   const w = t.querySelector('.w'); if (SV.nw[o.id] && !w) { const x = D.createElement('span'); x.className = 'w'; x.textContent = '新'; t.appendChild(x); } else if (!SV.nw[o.id] && w) w.remove();
   t.classList.toggle('on', o.id === sel); return t;
@@ -305,7 +309,7 @@ function card() {
   if (cardKey !== id) {
     cardKey = id; const ef = effectOf(id), lo = LORE[id], so = sources(id), us = uses(id), d = it.desc || '';
     $.ct.className = 'ct g' + g; $.ct.innerHTML = '<h3>' + esc(it.name) + '</h3><div class="k">' + GN[g] + '・' + CAT_N[catOf(id)][0] + '</div><div class="s" aria-label="' + g + ' 星">' + stars(g) + '</div>' + I.tag(id, 160) + '<div class="h">持有<b></b></div>';
-    $.cb.innerHTML = (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(it.buff && ef.includes(d.split('，')[0])) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
+    $.cb.innerHTML = (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(ef && (d.length < 9 || (it.buff && /分鐘/.test(d)))) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
     $.cb.scrollTop = 0; paint($.ct);
   }
   $.ct.querySelector('.h b').textContent = n.toLocaleString(); $.ms.textContent = msg;

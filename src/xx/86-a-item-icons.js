@@ -303,8 +303,8 @@ function find(id) { return defs.get(id) || (guess && guess(id, items()[id] || {}
 const snap = px => { for (const v of [48, 64, 96, 128, 192, 256, 384]) if (px <= v) return v; return 512; };
 
 // 1 凡 2 靈 3 玄 4 地 5 天 — explicit where neither price nor text tells enough
-const GR = { pill_01: 2, pill_02: 3, pill_03: 3, pill_04: 3, pill_05: 4, pill_06: 3, pill_07: 5, pill_08: 4, pill_09: 5, pill_10: 5, pill_16: 2, pill_45: 3, pill_47: 3, pill_b1: 2, pill_b2: 3, pill_b3: 3, pill_b4: 4, tr_01: 2, tr_02: 3, tr_03r: 3, tr_03: 4, tr_04: 4, tr_07: 5, tr_09: 5, tr_11: 4, lingquan: 3, dt_01: 2, dt_02: 4, dt_03: 5, mt_soul: 3, oldCoin: 1, parcel: 1, crate: 1, letter: 2, token: 2, moxa: 2, it_38: 3, q_outer_badge: 1, q_rogue_note: 2, q_jade_pendant: 4, q_corrupt_flag: 3, q_sword_seal: 4, q_secret_order: 3, q_sword_heart_jade: 5, q_core_token: 4, q_master_scroll: 5, q2_exit_pass: 4, q2_annex_flag: 3, q2_vein_map: 3, q2_bixia_key: 4, q2_t2_invite: 3, q2_t2_badge: 4, q2_parents_diary: 4, q2_t1_invite: 4, q2_t1_seal: 5, it_24: 5 };
-const PLACE = { 凡: 1, 黃: 2, 靈: 2, 玄: 3, 地: 4, 天: 5 };
+const GR = { pill_01: 2, pill_02: 3, pill_03: 3, pill_04: 3, pill_05: 4, pill_06: 3, pill_07: 5, pill_08: 4, pill_09: 5, pill_10: 5, pill_16: 2, pill_45: 2, pill_47: 3, pill_b1: 2, pill_b2: 3, pill_b3: 3, pill_b4: 4, tr_01: 2, tr_02: 3, tr_03r: 3, tr_03: 4, tr_04: 4, tr_07: 5, tr_09: 5, tr_11: 4, lingquan: 3, dt_01: 2, dt_02: 4, dt_03: 5, mt_soul: 3, oldCoin: 1, parcel: 1, crate: 1, letter: 2, token: 2, moxa: 2, it_38: 3, q_outer_badge: 1, q_rogue_note: 2, q_jade_pendant: 4, q_corrupt_flag: 3, q_sword_seal: 4, q_secret_order: 3, q_sword_heart_jade: 5, q_core_token: 4, q_master_scroll: 5, q2_exit_pass: 4, q2_annex_flag: 3, q2_vein_map: 3, q2_bixia_key: 4, q2_t2_invite: 3, q2_t2_badge: 4, q2_parents_diary: 4, q2_t1_invite: 4, q2_t1_seal: 5, it_24: 5 };
+const PLACE = { 凡: 1, 黃: 2, 靈: 2, 玄: 3, 地: 4, 天: 5, 仙: 5 };
 const api = XX.itemIcons = {
   /** Register a painter: def(id | [ids], painter(g, kit, o), opts). opts reach the painter as o (with id, name, kind); opts.fit (scale about the centre), .dx, .dy, .grade, .outline = 0, .seed are read here. */
   def(ids, paint, opts) { for (const id of [].concat(ids)) { defs.set(id, { paint, opts: opts || {} }); for (const k of [...cache.keys()]) if (k.startsWith(id + '@')) { bytes -= cache.get(k).width ** 2 * 4; cache.delete(k); urls.delete(k); } } },
@@ -323,10 +323,13 @@ const api = XX.itemIcons = {
   /** HTML for one picture, px in CSS pixels. Filled before the next paint when cached, otherwise a few per frame. */
   tag(id, px) { px = px || 56; const n = snap(px * Math.min(2, window.devicePixelRatio || 1)); wake(); return '<canvas class="xx-ii" data-ii="' + String(id).replace(/[^\w-]/g, '') + '" width="' + n + '" height="' + n + '" style="width:' + px + 'px;height:' + px + 'px" aria-hidden="true"></canvas>'; },
   fill: () => wake(),
+  /** Cache size, for tests. */
+  stats: () => ({ n: cache.size, bytes, cap: CAP }),
   /** Rarity 1–5. */
   grade(id) {
-    const d = defs.get(id); if (d && d.opts.grade) return d.opts.grade; if (GR[id]) return GR[id];
-    const it = items()[id]; if (!it) return 1; const t = (it.name || '') + (it.desc || ''), m = /([天地玄黃靈凡])品/.exec(t); let v = m ? PLACE[m[1]] : 0;
+    const d = defs.get(id); if (d && d.opts.grade) return d.opts.grade; const it = items()[id], B = XX.DB || {}, r = it && ((B.pill && B.pill[id]) || (B.treasures && B.treasures[id]));
+    if (r && r.name === it.name && PLACE[(r.rarity || '')[0]]) return PLACE[r.rarity[0]];       // the game's own table comes first
+    if (GR[id]) return GR[id]; if (!it) return 1; const t = (it.name || '') + (it.desc || ''), m = /([天地玄黃靈凡])品/.exec(t); let v = m ? PLACE[m[1]] : 0;
     const s = it.sell || 0, p = s >= 200 ? 5 : s >= 80 ? 4 : s >= 35 ? 3 : s >= 10 ? 2 : 1; if (!v) v = s ? p : (it.kind === 'quest' ? 3 : 2);
     return Math.max(1, Math.min(5, v));
   }
