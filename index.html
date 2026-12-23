@@ -9265,14 +9265,14 @@ const pad=document.createElement('div');pad.id='vpad';pad.innerHTML=`<div id="vj
    <div id="vzoom"><button type="button" class="vbtn sm" id="vbZin" aria-label="拉近">＋</button><button type="button" class="vbtn sm" id="vbZout" aria-label="拉遠">－</button></div>`;
 document.body.appendChild(pad);
 const Z=pad.querySelector('#vjZone'),B=pad.querySelector('#vjBase'),K=pad.querySelector('#vjKnob'),Hn=pad.querySelector('#vjHint'),R=55;let jid=null,cx=0,cy=0;
-const jEnd=()=>{jid=null;VPAD.act=false;VPAD.mx=VPAD.mz=VPAD.m=0;B.style.display='none';Hn.style.display='';K.style.transform=''};
+const ups=[];const jEnd=()=>{jid=null;VPAD.act=false;VPAD.mx=VPAD.mz=VPAD.m=0;B.style.display='none';Hn.style.display='';K.style.transform=''};
 Z.addEventListener('pointerdown',e=>{if(jid!==null)return;e.preventDefault();jid=e.pointerId;if(!document.pointerLockElement){try{Z.setPointerCapture(e.pointerId)}catch(_){}}const r=Z.getBoundingClientRect();cx=e.clientX;cy=e.clientY;
 B.style.left=(cx-r.left)+'px';B.style.top=(cy-r.top)+'px';B.style.display='block';Hn.style.display='none';VPAD.act=true;VPAD.mx=VPAD.mz=VPAD.m=0});
 Z.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.preventDefault();let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(!isFinite(d))return;if(d>R){dx*=R/d;dy*=R/d}
 K.style.transform=`translate(${dx}px,${dy}px)`;const m=Math.min(1,d/R);const dz=m<.12?0:1;VPAD.mx=dz*dx/R;VPAD.mz=dz*-dy/R;VPAD.m=dz*m});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>Z.addEventListener(t,e=>{if(e.pointerId===jid)jEnd()}));
 const hold=(id,down,up)=>{const b=pad.querySelector(id);let pid=null;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}b.classList.add('on');down&&down()});
-const rel=e=>{if(pid===null||e.pointerId!==pid)return;pid=null;b.classList.remove('on');up&&up()};['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,rel));b.addEventListener('contextmenu',e=>e.preventDefault())};
+const rel=e=>{if(pid===null||e.pointerId!==pid)return;pid=null;b.classList.remove('on');up&&up()};['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,rel));ups.push(id=>{if(pid!==null&&(id==null||id===pid)){if(id==null)S.spT=0;rel({pointerId:pid})}});b.addEventListener('contextmenu',e=>e.preventDefault())};
 hold('#vbAtk',()=>xxAttack());
 hold('#vbJump',()=>{S.spT=performance.now();if(!(XXG()&&S.player.fly))S.act.jump=true;S.keys.add('Space')},()=>{S.keys.delete('Space');if(XXG())xxSpaceUp()});
 hold('#vbDodge',()=>{S.act.dodge=true});
@@ -9283,9 +9283,11 @@ let zt=null;const zoom=k=>{const f=()=>{S.cam.dist=clamp(S.cam.dist*k,2,90)};f()
 hold('#vbZin',()=>zoom(.96),()=>clearInterval(zt));hold('#vbZout',()=>zoom(1.04),()=>clearInterval(zt));
 const tp=new Map();let pd=0;canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null}});
 canvas.addEventListener('pointermove',e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>0&&d>0)S.cam.dist=clamp(S.cam.dist*pd/d,2,90);pd=d;drag=null}});
-['pointerup','pointercancel'].forEach(t=>canvas.addEventListener(t,e=>{tp.delete(e.pointerId);if(tp.size<2)pd=0}));
+['pointerup','pointercancel'].forEach(t=>canvas.addEventListener(t,e=>{tp.delete(e.pointerId);if(tp.size<2)pd=0;if(tp.size===1){const[a]=[...tp.values()];drag={x:a[0],y:a[1],sx:a[0],sy:a[1],t:-1e9,b:0}}}));
+VPAD.reset=()=>{jEnd();for(const f of ups)f();if(tp.size){tp.clear();pd=0;drag=null}};
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{if(e.pointerId===jid)jEnd();for(const f of ups)f(e.pointerId)},true));
 setInterval(()=>{const ed=typeof ED!=='undefined'&&ED.on;document.body.classList.toggle('editing',!!ed);const P=S.player,dn=pad.querySelector('#vbDown');if(dn)dn.style.opacity=P&&P.fly?'1':'.35';if(ed&&VPAD.act)jEnd()},250);
-addEventListener('blur',jEnd);
+addEventListener('blur',VPAD.reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)VPAD.reset()});
 let seen=false;try{seen=!!localStorage.getItem('skyPadHint');localStorage.setItem('skyPadHint','1')}catch(_){}if(!seen){setTimeout(()=>toast('手機操作：左下拖曳移動（推到底＝跑）· 右側拖曳轉鏡頭 · 雙指縮放 · 右上 ☰ 開介面'),1500)}
 })();
 const EL_LIST=[
@@ -14296,8 +14298,8 @@ for (const f of wrapped) f(); wrapped = []; clearInterval(timer); if (el) el.sty
 }
 return on;
 }
-let small = false;
-function place() { const t = document.body.classList.contains('touch'); small = t || innerHeight < 900; Object.assign(el.style, t ? { left: '50%', top: '138px', bottom: '', transform: 'translateX(-50%)' } : { left: '10px', top: '', bottom: '24px', transform: '' }, small ? { fontSize: '10px', lineHeight: '1.22', padding: '4px 7px', minWidth: '0' } : { fontSize: '13px', lineHeight: '1.45', padding: '8px 11px', minWidth: '330px' }); }
+let small = false; const touch = () => document.body.classList.contains('touch');
+function place() { small = touch() || innerHeight < 900; Object.assign(el.style, { left: '10px', top: '', bottom: '24px', transform: '' }, small ? { fontSize: '10px', lineHeight: '1.22', padding: '4px 7px', minWidth: '0' } : { fontSize: '13px', lineHeight: '1.45', padding: '8px 11px', minWidth: '330px' }); }
 const pad = (s, n) => { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 2 : 1; return s + ' '.repeat(Math.max(0, n - w)); };
 const M = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n));
 function read() {
@@ -14313,6 +14315,11 @@ L.push('算繪 ' + r.w + '×' + r.h + (r.w !== r.ow ? ' → ' + r.ow + '×' + r.
 L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關')); if (!small) L.push('');
 if (!ext) L.push('此瀏覽器不提供 GPU 計時，以下只有三角形數'); else if (!r.gpu) L.push('GPU 計時尚無結果（顯示卡忙碌或計時中斷）');
 L.push(pad('項目', 10) + (r.gpu ? pad('GPU ms', 9) : '') + pad('三角形', 9) + '繪製');
+if (touch()) {
+const c = n => pad(n + ' ' + (r.gpu ? r.ms[n].toFixed(1) + '/' : '') + M(r.tris[n]), 17); L.length = 2;
+for (let i = 0; i < N; i += 3) L.push(NAMES.slice(i, i + 3).map(c).join(''));
+L.push('合計 ' + (r.gpu ? r.total.toFixed(1) + ' ms　' : '') + M(r.trisTotal) + ' 三角　' + Math.round(r.drawsTotal) + ' 繪製'); el.textContent = L.join('\n'); zero(); return;
+}
 const mx = Math.max(.01, ...NAMES.map(n => r.ms[n] || 0));
 for (const n of NAMES) L.push(pad(n, 10) + (r.gpu ? pad(r.ms[n].toFixed(2), 9) : '') + pad(M(r.tris[n]), 9) + pad(String(Math.round(r.draws[n])), 5) + (r.gpu ? '▇'.repeat(Math.round(r.ms[n] / mx * 10)) : ''));
 L.push(pad('合計', 10) + (r.gpu ? pad(r.total.toFixed(2), 9) : '') + pad(M(r.trisTotal), 9) + Math.round(r.drawsTotal)); if (!small) L.push('', String(gpuName).replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 64));
@@ -23466,7 +23473,7 @@ if (d < r && Math.abs((o.y == null ? P.y : o.y) - P.y) < 3 && sc < bd) { bd = sc
 if (best !== INTER.cur) { INTER.cur = best; XX.emit('interactFocus', best); }
 }
 function interUI() {
-const o = INTER.cur, txt = o ? '〔' + keyLabel('interact') + '〕' + (typeof o.label === 'function' ? o.label(o) : (o.label || '互動')) : '';
+const o = INTER.cur, txt = o ? (document.body.classList.contains('touch') ? '' : '〔' + keyLabel('interact') + '〕') + (typeof o.label === 'function' ? o.label(o) : (o.label || '互動')) : '';
 if (txt === INTER.shown) return;
 INTER.shown = txt;
 if (!INTER.el) {
@@ -23474,8 +23481,7 @@ const css = document.createElement('style');
 css.textContent = '#xpPrompt{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:46;padding:8px 22px;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;' +
 'font:600 17px/1.3 "Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.12em;color:#2b2330;background:linear-gradient(180deg,rgba(250,244,232,.96),rgba(240,230,214,.92));' +
 'border:1px solid #c9a45c;border-radius:4px;box-shadow:0 2px 14px rgba(40,20,60,.35),inset 0 0 0 2px rgba(255,255,255,.4);opacity:0;pointer-events:none;transition:opacity .18s}' +
-'#xpPrompt.on{opacity:1;pointer-events:auto}' +
-'body.touch #xpPrompt{bottom:calc(256px + env(safe-area-inset-bottom));padding:10px 26px;font-size:18px}';
+'#xpPrompt.on{opacity:1;pointer-events:auto}';
 document.head.appendChild(css);
 INTER.el = document.createElement('div'); INTER.el.id = 'xpPrompt';
 let lastTap = 0;
@@ -23661,7 +23667,7 @@ cam.yaw -= (e.movementX || 0) * .0026 * s;
 cam.pitch = clamp(cam.pitch - (e.movementY || 0) * .0022 * s * (SET.invertY ? -1 : 1), -1.35, .45);
 }, 'player.mouseLook'));
 XX.on('state', s => { if (s !== 'play' && document.pointerLockElement === canvas) safeCall('exitLock', () => document.exitPointerLock()); });
-XX.bind('mouseLook', () => { const on = setPointerLock(!SET.pointerLock); XX.ui.toast(on ? '滑鼠視角：已鎖定（點擊畫面生效，Esc 釋放）' : '滑鼠視角：拖曳模式'); if (on) wantLock(); });
+XX.bind('mouseLook', () => { const on = setPointerLock(!SET.pointerLock); const touch = document.body.classList.contains('touch'); XX.ui.toast(on ? (touch ? '滑鼠視角：開（接上滑鼠點擊畫面時生效）' : '滑鼠視角：已鎖定（點擊畫面生效，Esc 釋放）') : '滑鼠視角：拖曳模式'); if (on && !touch) wantLock(); });
 function saveSettings() { safeCall('saveSettings', () => XX.save.set('playerSettings', Object.assign({}, SET))); }
 function setSetting(k, v) { if (!(k in SET)) return false; if (k === 'pointerLock') setPointerLock(v); else { SET[k] = v; saveSettings(); } return true; }
 const LOOK = { mats: null, e: -1, ew: -1, tc: -1, tw: -1, on: true, swIdle: .56 };
@@ -34521,6 +34527,7 @@ const clamp = XX.clamp;
 const SERIF = '"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",serif';
 const KAI = '"Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi",' + SERIF;
 const TOUCH = D.body.classList.contains('touch');
+const noKeys = s => s == null ? '' : !TOUCH ? String(s) : String(s).replace(/（[A-Z]）|〔[A-Z]〕/g, '').replace(/ *\bSpace\b */g, '「跳」').replace(/按 ?[B-Z] ?(?=[開施打傳])/g, '由「選單」');
 const guard = (fn, label) => XX.safe(fn, 'hud.' + label);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function h(tag, cls, html, parent) { const e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
@@ -34668,27 +34675,20 @@ return (ICON[key] = cv.toDataURL('image/png'));
 } catch (e) { XX.logErr('hud.icon', e); return ''; }
 }
 const B_DARK = brush('#120e0a', 5, .58), B_DARK2 = brush('#120e0a', 11, .5), B_INK = brush('#1d1915', 9, .93), B_CIN = brush('#b23a2c', 4, .95), B_GOLD = brush('#a87f2e', 6, .92);
+const NT = ':where(body:not(.touch))';
 const CSS = `
 body.xx-game{--ink:#26221e;--ink2:#5d5448;--ink3:#8c8170;--paper:#f3ebd9;--paper2:#e7dcc4;--gold:#b08532;--gold2:#ecd391;--cin:#b23a2c;--jade:#3f8d78;--lilac:#a58be0}
 body.xx-game #tgCard,body.xx-game #toast,body.xx-game #vzoom{display:none!important}
 body.xx-game #gl{cursor:default}
 body.xx-game #gl:active{cursor:grabbing}
 body.xx-game #xhBtns,body.xx-game #xxCraftBtn,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
-body.xx-game.touch #vbGust,body.xx-game.touch #vbSlash,body.xx-game.touch #vbHorse,body.xx-game.touch #vbDown{display:none!important}
 body.xx-game #gcCredit{z-index:45;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
-body.xx-game .vbtn{background:rgba(22,17,12,.55);border:1.5px solid rgba(236,211,145,.72);color:#f6efe0;font-family:${KAI};font-weight:700;font-size:20px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 0 0 3px rgba(0,0,0,.25)}
-body.xx-game .vbtn.big{font-size:24px}body.xx-game .vbtn.sm{font-size:14px}
-body.xx-game .vbtn.on{background:rgba(178,58,44,.8);border-color:#fff3cf}
-body.xx-game #vbLock{right:152px;bottom:152px;width:46px;height:46px;font-size:15px}
-body.xx-game #vjHint{border-color:rgba(236,211,145,.5);color:rgba(246,239,224,.75);font-family:${SERIF};letter-spacing:.3em}
-body.xx-game #vjBase{border-color:rgba(236,211,145,.6);background:rgba(22,17,12,.35)}body.xx-game #vjKnob{background:radial-gradient(circle at 40% 35%,#fff8e6,#d9c48c)}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
-body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
+body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
 body[data-xs=title] #vpad *{pointer-events:none!important}
-body.xh-qm #vjZone{opacity:0!important;pointer-events:none!important}
-body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhTalkBtn,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
+body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
 #xh,#xhTop,#xhMid,#xhM,#xhTitle,#xhTip,#xhDead,#xhOver{font-family:${SERIF};-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #xh *,#xhTop *,#xhMid *,#xhM *,#xhTitle *,#xhTip *,#xhDead *,#xhOver *{box-sizing:border-box}
 #xh button,#xhM button,#xhTitle button,#xhDead button,#xhOver button{font-family:inherit;touch-action:manipulation}
@@ -34741,9 +34741,6 @@ body.xh-modal #xh{opacity:0}
 #xhQuickMenu button span{font-size:10.5px;letter-spacing:.06em;opacity:.92;white-space:nowrap}
 #xhQuickMenu button i{font-style:normal;font-size:9px;color:#c9b898;opacity:.85}
 #xhQuickMenu button.dot::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#e8604a;box-shadow:0 0 5px #ff9a80}
-#xhTalkBtn{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(256px + env(safe-area-inset-bottom));z-index:46;display:none;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:linear-gradient(180deg,rgba(250,244,232,.96),rgba(232,218,188,.94));border:2px solid #c9a352;color:#2b231b;font:700 15px/1 ${SERIF};box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;pointer-events:auto}
-#xhTalkBtn.on{display:inline-flex}
-#xhTalkBtn .tk-f{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--cin);color:#fff3da;font:700 13px/1 ${KAI}}
 #xhPF .rl{flex:none;width:34px;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 17px/1.08 ${KAI};color:var(--gold2);background:linear-gradient(180deg,#30231a,#17110c);border:1px solid #c9a352;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),0 0 14px rgba(236,211,145,.22);text-shadow:0 0 8px rgba(236,200,120,.55)}
 #xhPF .m{display:flex;flex-direction:column;gap:5px;width:238px;justify-content:center}
 #xhPF .t{display:flex;align-items:center;gap:8px;font:600 14px/1.1 ${SERIF};letter-spacing:.16em;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8)}
@@ -34757,7 +34754,7 @@ body.xh-modal #xh{opacity:0}
 #xhPF .xp{display:flex;align-items:center;gap:8px}
 #xhPF .xp .xh-bar{flex:1;height:4px;border-color:rgba(236,211,145,.35);border-radius:1px}
 #xhPF .xp i{background:linear-gradient(90deg,#b08532,#f4dc9a);box-shadow:0 0 6px #f4dc9a;transition:transform .4s ease-out}
-#xhPF .xp2{margin-top:-3px}#xhPF.dual{padding-bottom:24px}body.touch #xhPF.dual{padding-bottom:22px}#xhPF .xp2 i{background:linear-gradient(90deg,#7b5bc4,#d9c8ff);box-shadow:0 0 6px #b9a0f0}#xhPF .xp2 em{color:#d9c9f2}
+#xhPF .xp2{margin-top:-3px}#xhPF.dual{padding-bottom:24px}#xhPF .xp2 i{background:linear-gradient(90deg,#7b5bc4,#d9c8ff);box-shadow:0 0 6px #b9a0f0}#xhPF .xp2 em{color:#d9c9f2}
 #xhPF .xp em{font:600 10px/1 ${SERIF};font-style:normal;color:var(--gold2);letter-spacing:.08em;text-shadow:0 1px 2px #000;min-width:54px;text-align:right}
 #xhPF.low .hp i{animation:xhLow .8s infinite alternate}
 @keyframes xhLow{to{filter:brightness(1.7)}}
@@ -34849,7 +34846,6 @@ body.xh-modal #xh{opacity:0}
 .xh-sl.pl .cd{border-radius:50%}.xh-sl.pl .co{right:-6px;top:-5px;padding:1px 4px;border-radius:7px;background:rgba(20,14,26,.85);color:#e3d6ff;box-shadow:0 0 0 1px #a58be0}
 .xh-sl.dg .ic{border-radius:50%;background:radial-gradient(circle at 40% 30%,#4a3d58,#17121c);box-shadow:inset 0 0 0 2px #a58be0,0 3px 10px rgba(0,0,0,.55);font:900 22px/46px ${KAI};text-align:center;color:#eadfff;text-shadow:0 0 8px #a58be0}
 .xh-sl.dg .cd{border-radius:50%}
-body.touch .xh-sl .ky,body.touch #xhBtns button i{display:none}
 
 /* ---- prompt, hints ---- */
 #xhPrompt{position:absolute;left:50%;bottom:calc(126px + env(safe-area-inset-bottom));transform:translate(-50%,8px);padding:6px 20px 7px;font:600 15px/1.3 ${SERIF};letter-spacing:.16em;color:#fff6e2;background:${B_DARK} center/100% 100% no-repeat;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;text-shadow:0 1px 2px #000}
@@ -35145,10 +35141,10 @@ body.xh-ink #xhTitle .ink{display:block}
 
 /* ---- responsive ---- */
 @media (max-width:1000px) and (min-width:761px) and (min-height:521px){.sh-body{grid-template-columns:282px 1fr;grid-template-rows:auto 1fr}.sh-body .c1{grid-row:1/span 2}.sh-body .c2{grid-column:2;grid-row:1}.sh-body .c3{grid-column:2;grid-row:2;align-self:start}}
-@media (max-width:1100px){#xhBoss{width:min(520px,calc(100vw - 40px));top:118px}#xhBoss.on~#xhTg,#xhTg.low{top:190px}}
+@media (max-width:1100px){${NT} #xhBoss{width:min(520px,calc(100vw - 40px));top:118px}${NT} #xhBoss.on~#xhTg,${NT} #xhTg.low{top:190px}}
 @media (max-width:900px){
-  #xhPF .m{width:190px}#xhMapW{width:104px;height:104px}#xhTg{top:112px}
-  #xhHint{top:auto;bottom:calc(120px + env(safe-area-inset-bottom));max-width:min(300px,80vw)}
+  ${NT} #xhPF .m{width:190px}${NT} #xhMapW{width:104px;height:104px}${NT} #xhTg{top:112px}
+  ${NT} #xhHint{top:auto;bottom:calc(120px + env(safe-area-inset-bottom));max-width:min(300px,80vw)}
 }
 @media (max-width:760px),(max-height:520px){
   .xh-panel{max-width:100vw;max-height:100vh;max-height:100dvh}
@@ -35158,8 +35154,8 @@ body.xh-ink #xhTitle .ink{display:block}
 }
 @media (max-width:760px){
   #xhTL{transform:scale(.88)}#xhTR{transform:scale(.88)}
-  #xhMapW{width:92px;height:92px}
-  #xhTg{top:186px;width:270px;margin-left:-135px}#xhBoss{top:184px}#xhBoss .nm{font-size:19px}#xhTg.low,#xhBoss.on~#xhTg{top:258px}
+  ${NT} #xhMapW{width:92px;height:92px}
+  ${NT} #xhTg{top:186px;width:270px;margin-left:-135px}${NT} #xhBoss{top:184px}#xhBoss .nm{font-size:19px}${NT} #xhTg.low,${NT} #xhBoss.on~#xhTg{top:258px}
   #xhBanner{top:37%;padding:12px 34px 16px}#xhBanner .tt{font-size:28px}#xhBanner .ss{font-size:12px}
   .bk-body{grid-template-columns:1fr;grid-template-rows:auto 1fr;position:relative}
   .bk-tabs{display:flex;overflow-x:auto;overflow-y:hidden;padding:4px 8px 6px;border-right:0;border-bottom:1px solid rgba(90,70,40,.22)}
@@ -35181,7 +35177,7 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .q{padding:10px 0 0}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
 @media (max-height:520px){
-  #xhTL{transform:scale(.8)}#xhTR{transform:scale(.72)}#xhTg{top:6px}
+  #xhTL{transform:scale(.8)}#xhTR{transform:scale(.72)}${NT} #xhTg{top:6px}
   #xhBanner{top:30%;padding:8px 28px 11px}#xhBanner .tt{font-size:23px}#xhBanner .ss{font-size:11px}
   .bk-body{grid-template-columns:132px 1fr 270px}.bk-tab{padding:6px 6px 6px 10px;font-size:13px}
   .bk-tree{overflow-y:auto;scrollbar-width:thin}.bk-cols{flex:none;height:470px}
@@ -35190,35 +35186,12 @@ body.xh-ink #xhTitle .ink{display:block}
   .xh-ph{padding:8px 54px 4px 16px}
   #xhTitle .menu{bottom:6vh}.xh-mi{font-size:17px;padding:5px 30px}.xh-mi.first{font-size:19px}
 }
-/* touch: skill slots become a thumb cluster around the engine's 攻 button */
-body.touch #xhSB{left:auto;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:248px;height:248px;padding:0;background:none;display:block;z-index:22}
-body.touch #xhSB .sep{display:none}
-body.touch #xhSB .xh-sl{position:absolute;width:56px;height:56px}
-body.touch #xhSB .xh-sl .ic,body.touch #xhSB .xh-sl .cd{border-radius:50%}
-body.touch #xhSB .xh-sl .ic{box-shadow:0 0 0 2px rgba(236,211,145,.75),0 3px 10px rgba(0,0,0,.55)}
-body.touch #xhSB .xh-sl .rg{border-radius:50%}
-body.touch #xhSB .xh-sl[data-s=melee]{right:84px;bottom:88px}
-body.touch #xhSB .xh-sl[data-s=ranged]{right:164px;bottom:76px}
-body.touch #xhSB .xh-sl[data-s=buff]{right:78px;bottom:164px}
-body.touch #xhSB .xh-sl.pas{right:186px;bottom:186px;width:34px;height:34px;display:none}
-body.touch #xhSB .xh-sl.pl{right:6px;bottom:172px;width:48px;height:48px}
-/* touch: menu buttons need a real thumb target (the corner block is scaled .88 / .72 on phones) */
-body.touch #xhTR{align-items:flex-end}
-body.touch #xhBtns{flex-wrap:wrap;justify-content:flex-end;gap:10px;width:158px;margin-top:6px}
-body.touch #xhBtns button{width:46px;height:46px;font-size:21px;line-height:44px}
-@media (max-height:520px){body.touch #xhBtns{position:absolute;right:calc(100% + 12px);top:0;display:grid;grid-template-columns:56px 56px;gap:8px;width:auto;margin:0}body.touch #xhBtns button{width:56px;height:56px;font-size:25px;line-height:54px}}
-body.touch #xhPrompt{bottom:calc(270px + env(safe-area-inset-bottom));pointer-events:auto;z-index:46}
-body.touch #xhToasts{bottom:calc(400px + env(safe-area-inset-bottom))}
-@media (max-height:520px){body.touch #xhToasts{bottom:calc(10px + env(safe-area-inset-bottom))}}
-body.touch #xhHint{top:auto;bottom:calc(252px + env(safe-area-inset-bottom));max-width:min(250px,60vw);font-size:12.5px}
-@media (max-height:520px){body.touch #xhHint{bottom:auto;top:92px;max-width:226px;font-size:12px}#xhTg{top:6px!important}#xhBoss{top:4px!important;width:min(420px,calc(100vw - 420px))}#xhBoss.on~#xhTg{top:64px!important}}
+@media (max-height:520px){${NT} #xhTg{top:6px!important}${NT} #xhBoss{top:4px!important;width:min(420px,calc(100vw - 420px))}${NT} #xhBoss.on~#xhTg{top:64px!important}}
 #xhMid:has(#xhRealm.on) #xhBanner{opacity:0!important}
 #xhMid.boss #xhBanner{margin-top:12vh}   /* [XX route AD13] the boss bar owns the top: banners drop below it */
 @media (max-height:520px){body:has(#xhBanner.on) #xhHint,body:has(#xhRealm.on) #xhHint{opacity:0!important}}
-body.touch:has(#xhPrompt.on) #xhHint{opacity:0!important}
 
 /* ---- [XX town] 煙雨鎮: dialog scroll, coins, quest tracker, new-game choice, fade ---- */
-body.touch #xpPrompt{pointer-events:auto}
 #xhCoin{display:none;align-items:center;gap:7px;padding:2px 14px 3px 10px;font:600 13px/1.2 ${SERIF};font-variant-numeric:tabular-nums;color:#fff6e2;background:${B_DARK2} center/100% 100% no-repeat;text-shadow:0 1px 2px #000}
 #xhCoin.on{display:flex}#xhCoin.pop span{display:inline-block;animation:xhPop .4s}
 #xhCoin::before{content:'';width:12px;height:12px;border-radius:50%;background:linear-gradient(#3a2a12,#3a2a12) center/4px 4px no-repeat,radial-gradient(circle,#f6e2a0,#c8963a 70%,#8a6020);box-shadow:0 0 5px rgba(240,200,110,.55),inset 0 0 0 1px rgba(90,60,20,.6)}
@@ -35297,11 +35270,9 @@ body.touch #xpPrompt{pointer-events:auto}
 #xhNewG .bt{display:flex;justify-content:center;margin-top:14px}
 #xhFade{position:fixed;inset:0;z-index:30;background:#0d0a08;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
 #xhFade.on{opacity:1;visibility:visible;transition:opacity .45s}
-/* [UI] skill-slot role tags: 近 / 遠 / 副 on the three combat slots, 普 on the basic-attack button; dodge (閃) is shown on touch too */
+/* [UI] skill-slot role tags: 近 / 遠 / 副 on the three combat slots */
 .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{position:absolute;left:-3px;top:-3px;z-index:2;min-width:17px;height:17px;padding:0 2px;border-radius:9px;text-align:center;font:700 11px/16px ${SERIF};color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75);pointer-events:none}
 .xh-sl[data-s=melee]::before{content:'近'}.xh-sl[data-s=ranged]::before{content:'遠'}.xh-sl[data-s=buff]::before{content:'副'}
-#vbAtk::after{content:'普';position:absolute;left:-2px;top:-2px;min-width:17px;height:17px;border-radius:9px;text-align:center;font:700 11px/16px serif;color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75)}
-body.touch #xhSB .xh-sl.dg{display:block;right:12px;bottom:112px}
 body.xh-modal #gcCredit,body[data-xs=title] #gcCredit{display:none!important}
 body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
 /* [desktop UI] calmer secondary panels: quest tracker & credit recede until needed; stat badge keeps clear of the minimap */
@@ -35311,7 +35282,7 @@ body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
   #gcCredit{opacity:.4!important;font-size:9.5px!important;max-width:42vw!important}
   .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{left:-6px;top:-7px}
 }
-/* [mobile UI] compact HUD (touch phones): secondary info (quest / zone / 靈石 / 銅錢 / 採集 / credit) folds into the top-left 選單 card */
+/* the menu card shows zone / quest / credit lines only on touch (81-touch-ui.js) */
 #xhQMInfo{display:none}
 /* [HUD] 採集 lives in the 選單 card on every device: the bottom-right badge sat on top of the skill bar */
 #xxGatherHud{display:none!important}
@@ -35320,25 +35291,7 @@ body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
 #xhQMInfo .g{color:#9ef0a8;cursor:pointer}#xhQMInfo .g .gt{display:flex;justify-content:space-between;gap:8px;font-weight:600}#xhQMInfo .g .gt em{font-style:normal;font-weight:500;font-size:11px}
 #xhQMInfo .g .gb{height:4px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#xhQMInfo .g .gb i{display:block;height:100%;background:linear-gradient(90deg,#68c78a,#ffd86b)}
 #xhQMInfo .g .gd{display:none;margin-top:5px;font-size:11px;line-height:1.55;color:#cfe2d4}#xhQMInfo .g.open .gd{display:block}#xhQMInfo .g b{color:#ecd391}
-@media (max-width:760px),(max-height:520px){
-  body.touch #xhQuest,body.touch #xhZone,body.touch #xhStone,body.touch #xhCoin,body.touch #xhBtns,body.touch #xhTR #xhBtns,body.touch #xxGatherHud,body.touch #gcCredit{display:none!important}
-  body.touch #xhPF{padding:8px 22px 12px 10px;gap:8px}body.touch #xhPF .m{width:176px;gap:4px}body.touch #xhPF .rl{min-height:70px;width:30px;font-size:15px}
-  body.touch #xhPF .t{font-size:13px}body.touch #xhPF .xp em{display:none}
-  body.touch #xhBuffs{max-width:220px;min-height:0;padding-top:2px}
-  body.touch #xhQuickMenu{width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);overflow-y:auto;overscroll-behavior:contain}
-  body.touch #xhQuickMenu.on #xhQMInfo .r,body.touch #xhQuickMenu.on #xhQMInfo .q,body.touch #xhQuickMenu.on #xhQMInfo .cr{display:block}body.touch #xhQuickMenu.on #xhQMInfo .r{display:flex}
-  #xhQMInfo .r{display:flex;flex-wrap:wrap;gap:4px 14px;color:#ecd391;font-weight:600}
-  #xhQMInfo .q{margin-top:4px;white-space:pre-line}#xhQMInfo .q b{color:#ecd391;letter-spacing:.14em;margin-right:6px}
-  #xhQMInfo .q em{font-style:normal;opacity:.9}#xhQMInfo .q i{display:block;font-style:normal;opacity:.65;font-size:11px}
-  #xhQMInfo .g{margin-top:3px}
-  #xhQMInfo .cr{margin-top:5px;font-size:9.5px;line-height:1.35;opacity:.55;letter-spacing:0}
-}
-@media (max-width:760px) and (orientation:portrait){
-  body.touch #xhTg{top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important;left:max(12px,env(safe-area-inset-left));margin-left:0;width:min(210px,calc(100vw - 150px));padding:6px 18px 8px}
-  body.touch #xhBoss{top:calc(max(10px,env(safe-area-inset-top)) + 100px)!important;width:calc(100vw - 24px)}
-  body.touch #xhBoss.on~#xhTg{top:calc(max(10px,env(safe-area-inset-top)) + 160px)!important}
-  body.touch #xhTR{gap:3px}
-}
+@media (max-width:760px),(max-height:520px){#xhQMInfo .g{margin-top:3px}}
 @media (prefers-reduced-motion:reduce){#xhRealm .rays{animation:none}}
 `;
 h('style', null, null, D.head).textContent = CSS;
@@ -35354,7 +35307,7 @@ const root = h('div', null,
 '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
 '<div id="xhTg"><div class="t"><span class="el"></span><span class="nm"></span><span class="xh-chip lv"></span><span class="xh-chip eli">精英</span><span class="lk"></span></div>' +
 '<div class="xh-bar"><u></u><i></i><span></span></div><div class="st"></div></div>' +
-'<div id="xhSB"></div><div id="xhPrompt"></div><button id="xhTalkBtn" type="button" aria-label="互動對話"><span class="tk-f">F</span><span class="tk-t">對話</span></button><div id="xhHint" class="xh-paper"></div>', D.body);
+'<div id="xhSB"></div><div id="xhPrompt"></div><div id="xhHint" class="xh-paper"></div>', D.body);
 root.id = 'xh';
 const top = h('div', null, '<div id="xhToasts"></div>', D.body);
 top.id = 'xhTop';
@@ -35373,7 +35326,7 @@ function onTap(el, fn, label) { el.addEventListener('click', guard(e => { e.stop
 const toastBox = $('#xhToasts'), toasts = [];
 function toastOut(t) { if (t.out) return; t.out = true; t.el.classList.add('out'); setTimeout(() => { t.el.remove(); const i = toasts.indexOf(t); if (i >= 0) toasts.splice(i, 1); }, 420); }
 function uiToast(msg) {
-msg = String(msg == null ? '' : msg).trim(); if (!msg) return;
+msg = noKeys(msg == null ? '' : msg).trim(); if (!msg) return;
 const lv = /^修為精進[\s　]*(.*)$/.exec(msg);
 if (lv) { banner('修為精進', lv[1], 'gold'); return; }
 if (XX.state === 'title') return;
@@ -35425,7 +35378,7 @@ try { if (typeof HIT !== 'undefined') HIT.shake = Math.max(HIT.shake || 0, .25);
 XX.on('realm', (tier, name) => { setTimeout(guard(() => { if (performance.now() - realmT > 12000 || (name && name !== realmName)) realmBanner(name || (XX.DB && XX.DB.realms[tier - 1] && XX.DB.realms[tier - 1].name) || '', ''); }, 'realm'), 30); });
 const pEl = $('#xhPrompt'); let pTxt = '';
 function prompt(text, key) {
-const s = text ? (key === false ? '' : '<span class="xh-kbd">' + esc(key || keyName('interact') || 'F') + '</span> ') + esc(text) : '';
+const s = text ? (key === false || TOUCH ? '' : '<span class="xh-kbd">' + esc(key || keyName('interact') || 'F') + '</span> ') + esc(text) : '';
 if (s === pTxt) return; pTxt = s;
 if (s) pEl.innerHTML = s;
 pEl.classList.toggle('on', !!s);
@@ -35766,7 +35719,7 @@ ck.title = (D0.held ? '天色已定格（選單・天色 → 自然流轉）' : 
 });
 }
 shield(btBox); shield($('#xhMapW')); onTap($('#xhMapW'), () => openModal('map'), 'map');
-const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF'), talkBtn = $('#xhTalkBtn'), talkBtnTx = $('.tk-t', talkBtn);
+const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF');
 const QM_BTNS = {};
 const QM_ITEMS = [
 ['book', '技', '技能書', 'K', () => openModal('book')],
@@ -35815,8 +35768,7 @@ clearInterval(qmInfoTimer);
 if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
 if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
 if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { } }
-qmEl.classList.toggle('on', show);
-D.body.classList.toggle('xh-qm', show);
+qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);
 if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
 }
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
@@ -35833,29 +35785,6 @@ if (!qmEl.classList.contains('on')) return;
 if (e.target && e.target.closest && (e.target.closest('#xhTL') || e.target.closest('#xhQuickMenu'))) return;
 setQuickMenu(false);
 }, true);
-shield(talkBtn);
-{
-let lastTalk = 0;
-const doTalk = e => {
-const now = Date.now();
-if (now - lastTalk < 220) return;
-lastTalk = now;
-e.preventDefault(); e.stopPropagation();
-try { XX.press('interact'); } catch (er) { }
-};
-talkBtn.addEventListener('pointerdown', doTalk);
-talkBtn.addEventListener('click', doTalk);
-}
-function syncTalkBtn() {
-let cur = null;
-try { cur = XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable(); } catch (e) { cur = null; }
-const show = !!(cur && XX.state === 'play' && (TOUCH || D.body.classList.contains('touch')));
-talkBtn.classList.toggle('on', show);
-if (show && talkBtnTx) {
-const lbl = typeof cur.label === 'function' ? cur.label(cur) : (cur.label || '對話');
-talkBtnTx.textContent = String(lbl).replace(/^交談・|^查看/, '').slice(0, 6) || '對話';
-}
-}
 function updSlow() {
 const sv = Math.round(PL.stones || 0); if (sv !== stV) { if (stV >= 0 && sv > stV) pulse(stEl, 'pop'); stV = sv; stTx.textContent = fmt(sv); }
 const z = XX.zone, zn = z ? z.name : (XX.world && XX.world.name) || ''; if (zn !== znV) { znV = zn; znEl.textContent = zn; }
@@ -35874,7 +35803,6 @@ const sp = $('span', QM_BTNS.mp);
 if (sp && ms) sp.textContent = ms.status === 'online' ? ('在線 ' + (ms.peerCount + 1)) : '連線';
 }
 if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial);
-syncTalkBtn();
 try { updTown(); } catch (e) { XX.logErr('hud.town', e); }
 }
 const TLf = () => { const t = XX.townLife; return t && typeof t === 'object' && t.state ? t : null; };
@@ -35890,7 +35818,7 @@ const q = t.quest ? t.quest() : null, on = !!(q && !q.hidden && q.text);
 if (on !== qt.on) { qt.on = on; qtEl.classList.toggle('on', on); }
 if (!on) return;
 const key = q.stage + '|' + q.title + '|' + q.text;
-if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = q.text; if (first) pulse(qtEl, 'pop'); }
+if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = noKeys(q.text); if (first) pulse(qtEl, 'pop'); }
 let d = '';
 if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
 if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
@@ -36499,9 +36427,9 @@ else if (a === 'title') confirmBox('返回標題畫面？修為進度已自動�
 }, 'pause'));
 function helpHTML() {
 const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
-if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('▼')) + row('閃避（無敵）', K('閃')) +
-'<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', K('坐')) + row('交談・查看', '點擊畫面提示') +
-'<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖')) + row('選單', K('☰'));
+if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('降')) + row('閃避（無敵）', K('閃')) +
+'<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', '選單 → ' + K('坐')) + row('交談・查看', '點右側互動鈕') +
+'<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('任務錄', '點任務列') + row('其餘卷宗・設定', K('選單'));
 const k = a => K(keyName(a));
 return '<h4>行動</h4>' + row('移動', K('W') + K('A') + K('S') + K('D')) + row('奔跑', K('Shift')) + row('跳躍・二段跳', k('jump')) + row('御劍飛行', '空中再按 ' + k('jump')) +
 row('飛行升・降', k('jump') + ' / ' + k('descend')) + row('閃避（無敵）', k('dodge')) + row('轉動視角・縮放', '拖曳滑鼠・滾輪') + row('打坐回復', K(keyName('meditate') || 'Z')) +
@@ -36920,12 +36848,12 @@ const nearEnemy = r => { const l = XX.enemies; if (!l) return false; for (let i 
 const HINTS = [
 { id: 'move', t: '行走江湖', d: () => TOUCH ? '左下拖曳搖桿移動，推到底即奔跑；右側拖曳轉動視角。' : K2('W') + K2('A') + K2('S') + K2('D') + ' 移動，按住 ' + K2('Shift') + ' 奔跑；拖曳滑鼠轉動視角，滾輪縮放。', ok: () => hintFlag.moved > 8 },
 { id: 'jump', t: '輕功', d: () => TOUCH ? '按 ' + K2('跳') + ' 躍起，空中再按可二段跳。' : K2(keyName('jump')) + ' 跳躍，空中再按一次可二段跳。', ok: () => hintFlag.jump },
-{ id: 'talk', t: '交談', when: () => { try { return !!(XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable()); } catch (e) { return false; } }, d: () => TOUCH ? '點一下畫面中央的提示，即可與人交談或查看物件。' : '靠近人物或物件時按 ' + K2(keyName('interact')) + ' 交談、查看。', ok: () => hintFlag.talk },
+{ id: 'talk', t: '交談', when: () => { try { return !!(XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable()); } catch (e) { return false; } }, d: () => TOUCH ? '點一下畫面右側的互動鈕，即可與人交談或查看物件。' : '靠近人物或物件時按 ' + K2(keyName('interact')) + ' 交談、查看。', ok: () => hintFlag.talk },
 { id: 'atk', t: '出招', when: () => nearEnemy(26) || hintFlag.moved > 60, d: () => TOUCH ? '按 ' + K2('攻') + ' 施展普攻三連，命中可回復' + resName() + '。' : '點擊左鍵或 ' + K2(keyName('attack')) + ' 施展普攻三連，命中可回復' + resName() + '。', ok: () => hintFlag.atk },
 { id: 'skill', t: '功法', when: () => nearEnemy(22) || hintFlag.atk, d: () => TOUCH ? '右下的圓形技能鈕可施展近戰、遠程與增益功法。' : K2(keyName('melee')) + ' 近戰技、' + K2(keyName('ranged')) + ' 遠程技、' + K2(keyName('buff')) + ' 增益技，留意冷卻與' + resName() + '消耗。', ok: () => hintFlag.skill },
 { id: 'dodge', t: '瞬步', when: () => nearEnemy(14), d: () => (TOUCH ? '敵人蓄力時按 ' + K2('閃') : '敵人蓄力時按 ' + K2(keyName('dodge'))) + ' 閃避，瞬步期間免疫傷害。', ok: () => hintFlag.dodge },
 { id: 'lock', t: '鎖定', when: () => nearEnemy(16) && hintFlag.atk, d: () => (TOUCH ? '按 ' + K2('鎖') : '按 ' + K2(keyName('lock')) + ' 或滑鼠中鍵') + ' 鎖定目標，再按切換下一個。', ok: () => hintFlag.lock },
-{ id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('▼') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
+{ id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('降') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
 { id: 'book', t: '修習', when: () => { const R = XX.realm && XX.realm.ready ? XX.realm.state() : null; return (R ? R.m.lv >= 2 || R.m.r > 0 : (PL.lv | 0) >= 2) || (PL.skillPts | 0) > 3; }, d: () => TOUCH ? '升級可得屬性點與技能點：按右上 ' + K2('技') + ' 修習功法，' + K2('人') + ' 分配六維。' : '升級可得屬性點與技能點：' + K2(keyName('skillBook')) + ' 開啟技能書修習功法，' + K2(keyName('sheet')) + ' 分配六維屬性。', ok: () => hintFlag.book }
 ];
 function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + '<br><button type="button" class="sk">不再提示</button></div>'; hEl.classList.add('on'); }
@@ -36988,7 +36916,6 @@ if (s === 'play' && M.cur) closeModal(true);
 });
 XX.on('respawn', () => { dEl.classList.remove('on'); });
 XX.on('playerDead', () => { BQ.length = 0; });
-D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#xpPrompt')) { e.stopPropagation(); try { XX.press('interact'); } catch (er) { } } }, true);
 let mapAcc = 1, slowN = 0;
 const PROF = { n: 0, dom: 0, overlay: 0, map: 0, hint: 0 };
 XX.drawUI.push(function hudFrame() {
@@ -37032,7 +36959,7 @@ TK.n = 0; TK.tx.textContent = '';
 TK.h = setInterval(() => { try { TK.n = Math.min(L, TK.n + step); TK.tx.textContent = TK.txt.slice(0, TK.n); if (TK.n >= L) clearInterval(TK.h); } catch (e) { clearInterval(TK.h); } }, 17);
 }
 function tkBtn(c, parent, num) {
-const b = h('button', 'xh-btn' + (c.pri ? ' pri' : '') + (c.disabled ? ' dis' : '') + (c.leave ? ' leave' : ''), (num ? '<span class="k">' + num + '</span>' : '') + '<span class="l">' + esc(c.label) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>' + (c.note ? '<span class="p">' + esc(c.note) + '</span>' : ''), parent);
+const b = h('button', 'xh-btn' + (c.pri ? ' pri' : '') + (c.disabled ? ' dis' : '') + (c.leave ? ' leave' : ''), (num ? '<span class="k">' + num + '</span>' : '') + '<span class="l">' + esc(noKeys(c.label)) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>' + (c.note ? '<span class="p">' + esc(c.note) + '</span>' : ''), parent);
 b.type = 'button'; b.dataset.i = TK.all.length; TK.all.push(c);
 if (c.disabled && c.reason) b.title = c.reason;
 return b;
@@ -37043,14 +36970,14 @@ const prev = TK.d; TK.d = d; TK.bag = !!d.bag; TK.all = []; TK.keys = [];
 if (prev && prev !== d && typeof prev.onLeave === 'function') { try { prev.onLeave(); } catch (e) { XX.logErr('hud.talkLeave', e); } }
 TK.seal.textContent = String(d.seal || (d.name || '　')[0]); TK.nm.textContent = d.name || ''; TK.ti.textContent = d.title || '';
 TK.co.textContent = d.coins != null ? '銅錢 ' + fmt(d.coins) + ' 文' + (d.stones != null ? '　靈石 ' + fmt(d.stones) : '') : '';
-const txt = String(d.text || ''); const same = txt === TK.txt && prev && prev.name === d.name; TK.txt = txt; tkReveal(same || d.instant);
+const txt = noKeys(d.text || ''); const same = txt === TK.txt && prev && prev.name === d.name; TK.txt = txt; tkReveal(same || d.instant);
 TK.ch.innerHTML = ''; let num = 0;
 if (d.cols && d.cols.length) {
 const g = h('div', 'tk-cols', null, TK.ch);
 for (const col of d.cols) { const box = h('div', null, '<h5>' + esc(col.head || '') + '</h5>', g); if (!col.items || !col.items.length) h('div', 'none', esc(col.none || '（無）'), box); else for (const c of col.items) tkBtn(c, box, 0); }
 }
 for (const c of d.choices || []) { const lv = !!c.leave; const b = tkBtn(c, TK.ch, lv ? 0 : (++num <= 9 ? num : 0)); if (!lv && num <= 9) TK.keys[num] = +b.dataset.i; }
-if (d.why) h('div', 'tk-why', esc(d.why), TK.ch);
+if (d.why) h('div', 'tk-why', esc(noKeys(d.why)), TK.ch);
 if (!(d.choices || []).some(c => c.leave)) tkBtn({ label: '離開', leave: true, act: () => null }, TK.ch, 0);
 if (M.cur !== 'talk') { TK.openT = performance.now(); openModal('talk'); }
 return true;
@@ -37092,17 +37019,373 @@ skillIcon, showTip: showTipHTML, hideTip,
 talk: talkShow, talkOpen: () => M.cur === 'talk', talkClose: () => { if (M.cur === 'talk') closeModal(); }, fade, deathText,
 cards
 });
-XX.on('interactFocus', () => { try { syncTalkBtn(); } catch (e) { } });
 addEventListener('keydown', e => {
 if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }
 
 })()}catch(e){console.error('[XX load] 80-hud.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'80-hud.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 80-hud.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/80-hud.js
+</script>
+<script data-xx="81-touch-ui.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const D = document, XX = window.XX;
+if (!XX || !XX.hud || !D.body.classList.contains('touch')) return;
+const $ = (s, r) => (r || D).querySelector(s), S0 = S;
+const SERIF = '"Noto Serif TC","Songti TC","PMingLiU",serif', KAI = '"Kaiti TC","STKaiti","BiauKai","DFKai-SB","KaiTi","Noto Serif TC","Songti TC",serif';
+function el(tag, cls, html, parent) { const e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+const PAD = [
+['#vbAtk', [118, 82, 80], [104, 90, 76]],
+['#vbJump', [41, 130, 54], [37, 136, 50]],
+['.xh-sl.dg', [41, 41, 54], [37, 41, 50]],
+['.xh-sl[data-s=melee]', [199, 60, 52], [179, 70, 50]],
+['.xh-sl[data-s=ranged]', [188, 128, 52], [169, 132, 50]],
+['.xh-sl[data-s=buff]', [131, 165, 52], [116, 167, 50]],
+['.xh-sl.pl', [255, 104, 42], [116, 229, 42]],
+['#vbLock', [194, 199, 42], [176, 201, 42]],
+['#vbDown', [41, 187, 44], [37, 191, 44]]
+];
+const padCss = n => PAD.map(p => { const [r, b, d] = p[n]; return `body.touch ${p[0]}{width:calc(var(--k)*${d}px);height:calc(var(--k)*${d}px);right:calc(var(--sr) + var(--k)*${r - d / 2}px);bottom:calc(var(--cb) + var(--k)*${b - d / 2}px)}`; }).join('');
+const HIDE = 'body:is(.xh-modal,.xh-menu,.xt-panel,.xc-open,[data-xs=title],[data-xs=menu],[data-xs=dead])';
+const LACQ = 'radial-gradient(circle at 38% 28%,rgba(78,58,42,.86),rgba(28,20,14,.8) 62%,rgba(14,10,7,.84))', RIM = '0 0 0 1px rgba(236,211,145,.82),0 0 0 3px rgba(18,12,8,.55),0 3px 10px rgba(0,0,0,.45),inset 0 0 0 3px rgba(0,0,0,.22)';
+const CSS = `
+body.touch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--k:1;--map:84px;--cb:var(--sb);--btn:44px;
+  --tw:min(400px,calc(100vw - 2*(272px + max(var(--sl),var(--sr)))));--stk:84px;--bf:0px;
+  --pw:min(380px,calc(100vw - 2*(max(var(--sl),var(--sr)) + var(--k)*233px)))}
+#xt,#xt *,#xtMenu,#xtMenu *,#xtStack *{box-sizing:border-box}
+#xt{position:fixed;inset:0;z-index:21;pointer-events:none;color:#f6efe0;font-family:${SERIF};-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#xt button{font-family:inherit}
+#xhTL,#xhTR{display:none}
+${HIDE} :is(#xt,#xt *,#vpad,#vpad *,#xpPrompt){visibility:hidden!important;pointer-events:none!important}
+body.touch #xxMpTags{z-index:8}
+body.touch #gcCredit{display:none!important}          /* licence text: last line of the 選單 panel */
+
+/* ---- round lacquer buttons ---- */
+.xt-b{position:relative;width:var(--btn);height:var(--btn);padding:0;border:0;border-radius:50%;background:${LACQ};box-shadow:${RIM};color:#ecd391;font:700 21px/var(--btn) ${KAI};text-align:center;pointer-events:auto;touch-action:none;transition:transform .1s,filter .1s}
+.xt-b:active,.xt-b.dn{transform:scale(.92);filter:brightness(1.45)}
+.xt-b.dot::after{content:'';position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#e8472f;box-shadow:0 0 0 1.5px #1a120c,0 0 7px #ff8a70}
+
+/* ---- top left: minimap, time, 選單, one quest line ---- */
+body.touch #xt #xhMapW{position:absolute;left:calc(var(--sl) + 12px);top:calc(var(--st) + 12px);width:var(--map);height:var(--map);touch-action:none}
+#xt #xhMap{box-shadow:0 0 0 1.5px #d8b566,0 0 0 4px rgba(18,12,8,.6),0 4px 14px rgba(0,0,0,.4)}
+#xt #xhMapW::after{top:-9px;width:16px;height:16px;border-radius:50%;font-size:10px;line-height:16px}
+#xt #xhClock{position:absolute;left:calc(var(--sl) + 12px);top:calc(var(--st) + 16px + var(--map));width:var(--map);margin:0;padding:0;justify-content:center;gap:3px;background:none;font-size:11px;letter-spacing:0;line-height:16px;text-shadow:0 1px 2px #000,0 0 4px #000}
+#xt #xhClock svg{width:12px;height:12px}
+#xtMenuB{position:absolute;left:calc(var(--sl) + 12px + var(--map) + 14px);top:calc(var(--st) + 8px)}
+#xtMenuB i{position:absolute;left:12px;right:12px;height:2px;border-radius:2px;background:#ecd391}#xtMenuB i:nth-child(1){top:15px}#xtMenuB i:nth-child(2){top:21px}#xtMenuB i:nth-child(3){top:27px}
+#xt #xhQuest{position:absolute;left:calc(var(--sl) + 10px);top:calc(var(--st) + 36px + var(--map));width:auto;max-width:min(250px,calc(50vw - 150px - var(--sl)*.5));height:30px;margin:0;padding:0 12px 0 6px;align-items:center;gap:7px;pointer-events:auto;touch-action:none;opacity:1;
+  background:linear-gradient(90deg,rgba(18,12,8,.66),rgba(18,12,8,.42) 70%,rgba(18,12,8,0));border-radius:15px 0 0 15px;white-space:nowrap}
+#xt #xhQuest .xh-seal{margin:0;font-size:12px;border-radius:50%}
+#xt #xhQuest>div{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
+#xt #xhQuest b{display:none}                                        /* the chapter title is in the 選單 panel */
+#xt #xhQuest em{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font-size:12.5px;letter-spacing:.02em}
+#xt #xhQuest i{flex:none;margin:0;font-size:10.5px;letter-spacing:0;color:#ecd391}
+body.touch #xxPartyHud{left:calc(var(--sl) + 12px);top:calc(var(--st) + 70px + var(--map));max-width:min(230px,calc(50vw - 150px));min-width:0;padding:0;border:0;background:none;pointer-events:none;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000,0 0 4px #000}
+body.touch #xxPartyHud>div{display:inline;margin-right:5px}
+${HIDE} #xxPartyHud{display:none!important}
+
+/* ---- top right: the five most used entries; under them 仙／武 and the active effects ---- */
+#xtTop{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 8px);display:flex;gap:8px}
+#xtSide{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 62px);width:252px;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px}
+#xtWay{position:relative;flex:none;display:none;height:26px;padding:0 3px;border:0;border-radius:13px;background:rgba(18,12,8,.66);box-shadow:0 0 0 1px rgba(236,211,145,.6);pointer-events:auto;touch-action:none}
+#xtWay.on{display:flex;align-items:center}
+#xtWay::after{content:'';position:absolute;inset:-7px -6px -8px}
+#xtWay b{width:22px;height:20px;border-radius:10px;font:700 13px/20px ${KAI};color:rgba(246,239,224,.5);text-align:center}
+#xtWay b.on.i{background:linear-gradient(#8565d8,#5a41a8);color:#fff}#xtWay b.on.m{background:linear-gradient(#c24634,#8c2a1e);color:#fff3da}
+#xt #xhBuffs{flex:1;min-width:0;max-width:none;min-height:0;padding:0;margin:0;flex-direction:row-reverse;gap:14px 6px;align-content:flex-start}
+#xt .xh-bf{width:25px;height:25px;border-width:1.5px;font-size:12.5px;line-height:22px}
+#xt .xh-bf:nth-child(n+13){display:none}
+#xt .xh-bf em{bottom:-10px;font-size:9.5px}
+
+/* ---- top centre: boss or target; #xtStack = everything that comes and goes, in one column under it ---- */
+body.touch #xhTg{top:calc(var(--st) + 8px);width:var(--tw);margin:0;transform:translate(-50%,-8px);padding:5px 14px 8px}
+body.touch #xhTg.on{transform:translate(-50%,0)}
+body.touch #xhTg .t{gap:5px;margin-bottom:4px;font-size:13px;letter-spacing:.04em}
+body.touch #xhTg .t .xh-chip{height:16px;padding:0 5px;font-size:10px;line-height:16px;letter-spacing:0;flex:none}
+@media (max-width:900px) and (orientation:landscape){body.touch #xhTg{padding:5px 10px 8px}body.touch #xhTg .t{gap:4px}body.touch #xhTg .t .eli{display:none!important}body.touch #xhTg .t .lv{padding:0 3px;font-size:9.5px}}      /* the name of an elite already says so */
+body.touch #xhTg .t .lk{width:1em;overflow:hidden;flex:none;letter-spacing:0}
+body.touch #xhTg .xh-bar{height:11px}body.touch #xhTg .xh-bar span{font-size:10px}
+body.touch :is(#xhTg,#xhBoss) .st{margin-top:4px;gap:5px}body.touch :is(#xhTg,#xhBoss) .xh-st{width:19px;height:19px;font-size:10px;line-height:16px}
+body.touch #xhBoss{top:calc(var(--st) + 6px);width:var(--tw)}
+body.touch #xhBoss .ti{display:none}
+body.touch #xhBoss .nm{display:flex;align-items:center;justify-content:center;gap:5px;font-size:17px;line-height:1.3;letter-spacing:.1em;text-indent:0;white-space:nowrap}
+body.touch #xhBoss .nm small{font-size:10.5px;letter-spacing:0;margin:0;overflow:hidden;text-overflow:ellipsis}body.touch #xhBoss .ph{margin:0;gap:4px;flex:none}
+body.touch #xhBoss .bw{padding:0 12px;margin-top:2px}body.touch #xhBoss .xh-bar{height:12px}
+body.touch #xhStep{top:calc(var(--st) + 8px);min-width:0;width:var(--tw);padding:4px 10px 7px}body.touch #xhStep b{font-size:12.5px;letter-spacing:.06em;text-indent:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xtStack{position:fixed;left:50%;top:calc(var(--st) + var(--stk));transform:translateX(-50%);z-index:34;width:var(--sw);max-height:var(--sh);--sw:max(220px,calc(100vw - 2*(262px + max(var(--sl),var(--sr)))));--sh:calc(100vh - 292px - var(--st) - var(--sb));
+  display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden;pointer-events:none;color:#f6efe0;font-family:${SERIF};-webkit-user-select:none;user-select:none}
+@supports (height:100dvh){#xtStack{--sh:calc(100dvh - 292px - var(--st) - var(--sb))}}
+/* landscape: messages go under the quest line, clear of the target and the names over the mobs (portrait and panels: in the stack) */
+#xtFeed{position:fixed;left:calc(var(--sl) + 12px);top:calc(var(--st) + 72px + var(--map));width:min(250px,calc(50vw - 150px - var(--sl)*.5));z-index:20;overflow:hidden;pointer-events:none;color:#f6efe0;font-family:${SERIF}}
+body.touch:has(#xxPartyHud) #xtFeed{top:calc(var(--st) + 90px + var(--map))}
+#xtFeed #xhToasts{position:static!important;transform:none!important;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:auto;max-width:100%;margin:0}
+#xtFeed .xh-toast{max-width:100%;padding:2px 9px 3px 8px;font-size:11.5px;line-height:1.35;letter-spacing:0;white-space:normal;text-align:left;color:#fff3da;background:linear-gradient(90deg,rgba(18,12,8,.74),rgba(18,12,8,.5));border:0;border-left:2px solid var(--cin,#b23a2c);border-radius:2px;box-shadow:none;text-shadow:0 1px 2px #000}
+#xtFeed .xh-toast:nth-last-child(n+3){display:none}
+#xtStack>*{position:static!important;transform:none!important;flex:none;max-width:100%!important;margin:0!important}
+#xtStack :is(button,[data-a]){pointer-events:auto;touch-action:none}
+${HIDE} #xtStack>:not(#xhToasts){display:none!important}
+body[data-xs=title] #xtStack{display:none!important}
+body:is(.xh-modal,.xh-menu,.xt-panel) #xtStack{top:calc(var(--st) + 8px);width:min(420px,60vw)}
+#xtStack #xhToasts{order:0;flex-direction:column;gap:4px;width:auto}
+#xtStack #xhToasts:empty{display:none}
+#xtStack .xh-toast{max-width:100%;padding:3px 12px 4px 10px;font-size:12px;line-height:1.35;letter-spacing:.03em;color:#fff3da;background:rgba(18,12,8,.78);border:0;border-left:2px solid var(--cin);border-radius:2px;box-shadow:0 0 0 1px rgba(236,211,145,.35);text-shadow:0 1px 2px #000}
+#xtStack .xh-toast:nth-last-child(n+3){display:none}                 /* the two newest only */
+#xtStack .xt-nofit{visibility:hidden}            /* a line that would be cut in half waits (see fit) */
+#xtStack #xhBanner{order:-1;display:none;position:relative!important;left:0;top:0;min-width:0;width:max-content;padding:8px 34px 11px}#xtStack #xhBanner.on{display:block}
+#xtStack #xhBanner .tt{font-size:22px;letter-spacing:.2em;text-indent:.2em}#xtStack #xhBanner .ss{font-size:11px;letter-spacing:.08em;text-indent:.08em}
+body:has(#xhRealm.on) #xhBanner{opacity:0!important}
+#xtStack #mjBar{order:2;gap:4px 8px;flex-wrap:wrap;justify-content:center;padding:4px 10px;font-size:12px}#xtStack #mjBar button{min-height:32px;padding:3px 14px}
+#xtStack #xxBondStop{order:2;min-height:36px}
+#xtStack #xhHint{order:3;display:none;padding:6px 10px 7px 8px;gap:7px;font-size:12px;line-height:1.45;letter-spacing:0;opacity:.92}#xtStack #xhHint.on{display:flex}
+#xtStack #xhHint .xh-seal{font-size:12px;margin-top:1px}#xtStack #xhHint .bd b{display:inline;font-size:12.5px;letter-spacing:.06em;margin-right:6px}#xtStack #xhHint .bd br{display:none}
+#xtStack #xhHint .sk{margin:0 0 0 8px;padding:4px 2px;font-size:11px}
+body:has(#xhBanner.on) #xtStack #xhHint{display:none}
+#xtStack #xxAuraHud{order:4;width:auto;padding:4px 10px;font-size:11px;line-height:1.4}#xtStack #xxAuraHud .ah-sub,#xtStack #xxAuraHud .ah-row:nth-child(n+2){display:none}#xtStack #xxAuraHud .ah-list{margin-top:2px;padding-top:2px}
+#xtStack #xhFps{order:5}
+#xtStack #xhGpu{order:6}
+
+/* ---- bottom centre: 氣血 with 內力 / 靈力 and the 修為 hairline ---- */
+#xt #xhPF{position:absolute;left:50%;bottom:calc(var(--sb) + 10px);transform:translateX(-50%);width:var(--pw);padding:0;background:none;pointer-events:none;display:block;filter:none}
+#xt #xhPF :is(.rl,.nm,.sub,.t2,#xhMenuBadge,.xp em){display:none!important}
+#xt #xhPF .m{width:100%;display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 6px;align-items:center}
+#xt #xhPF .t{grid-column:1;grid-row:1}
+#xt #xhPF .t .lv{min-width:40px;height:18px;padding:0 6px;border-radius:9px;background:rgba(18,12,8,.75);box-shadow:0 0 0 1px rgba(236,211,145,.8);color:#ecd391;font-size:11.5px;line-height:18px;letter-spacing:0;text-align:center}
+#xt #xhPF .xh-bar{width:100%;margin:0;border-radius:8px;border-color:rgba(236,211,145,.55)}
+#xt #xhPF .hp{grid-column:2/-1;grid-row:1;height:15px;box-shadow:0 0 0 2px rgba(18,12,8,.45),inset 0 1px 3px rgba(0,0,0,.7)}
+#xt #xhPF .hp b{display:none}#xt #xhPF .hp span{right:0;left:0;text-align:center;font-size:11px}
+#xt #xhPF .mp{grid-column:1/-1;grid-row:2;height:11px}#xt #xhPF .sp{grid-column:3;grid-row:2;height:11px}
+#xt #xhPF .m:has(.sp:not([style*="none"])){grid-template-columns:auto calc(50% - 26px) 1fr}
+#xt #xhPF .m:has(.sp:not([style*="none"])) .mp{grid-column:1/3}
+#xt #xhPF :is(.mp,.sp) b{left:6px;font-size:8.5px;letter-spacing:0;margin:0}#xt #xhPF :is(.mp,.sp) span{right:6px;font-size:8.5px;margin:0}
+#xt #xhPF .xp{grid-column:1/-1;height:2px;margin:0}#xt #xhPF .xp .xh-bar{height:2px;border:0;border-radius:1px;background:rgba(12,9,6,.55)}
+
+/* ---- thumb pad ---- */
+body.touch #vbtns{inset:0;width:auto;height:auto;right:0;bottom:0}
+body.touch #xhSB{position:static;display:block;width:0;height:0;max-width:none;padding:0;background:none}
+body.touch #xhSB .sep{display:none}
+body.touch #vbDodge{display:none}      /* the 閃 slot of the skill bar is the one with the cooldown */
+body.touch .xh-sl{position:absolute}body.touch .xh-sl .ky{display:none}
+body.xx-game.touch .vbtn{border:0;background:${LACQ};box-shadow:${RIM};color:#f8edd2;font:700 calc(var(--k)*21px)/1 ${KAI};-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 3px #000}
+body.xx-game.touch .vbtn.on{background:radial-gradient(circle at 40% 30%,#d8604a,#7a2217);color:#fff}
+body.xx-game.touch #vbAtk{font-size:calc(var(--k)*36px);background:radial-gradient(circle at 38% 28%,rgba(158,62,44,.92),rgba(84,26,18,.88) 60%,rgba(38,13,9,.9));box-shadow:0 0 0 1.5px #ecd391,0 0 0 5px rgba(18,12,8,.5),0 0 0 6px rgba(236,211,145,.32),0 4px 14px rgba(0,0,0,.5),inset 0 0 14px rgba(0,0,0,.35)}
+body.xx-game.touch #vbAtk.on{filter:brightness(1.35)}
+body.xx-game.touch #vbLock{font-size:calc(var(--k)*17px)}
+body.xx-game.touch #vbDown{display:none;font-size:calc(var(--k)*18px);opacity:1!important}body.xx-game.touch.xt-fly #vbDown{display:flex}
+body.touch .xh-sl :is(.ic,.cd,.rg){border-radius:50%}
+body.touch .xh-sl .ic{box-shadow:${RIM};background-size:112%;background-position:center}
+body.touch .xh-sl:is(.dg,.pl) .ic{display:flex;align-items:center;justify-content:center;line-height:1;background:${LACQ};box-shadow:${RIM};color:#f8edd2;text-shadow:0 1px 3px #000;font-weight:700;font-size:calc(var(--k)*21px)}
+body.touch .xh-sl.pl .ic{font-size:calc(var(--k)*17px);color:#bff0cc}
+body.touch .xh-sl.emp .ic{background:rgba(18,12,8,.45);box-shadow:0 0 0 1px rgba(236,211,145,.4)}
+body.touch .xh-sl .cd{inset:0}
+body.touch .xh-sl .cd::after{content:'';position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(#f4dc9a calc(100% - var(--p,0%)),rgba(18,12,8,.6) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
+body.touch .xh-sl .tx{font-size:calc(var(--k)*18px)}body.touch .xh-sl:is(.dg,.pl) .tx{font-size:calc(var(--k)*15px)}
+body.touch .xh-sl.cdon:is(.dg,.pl) .ic{color:rgba(248,237,210,.25);text-shadow:none}
+body.touch .xh-sl.cdon:not(.dg,.pl) .ic{filter:brightness(.42)}      /* the seconds read against a dark icon */
+body.touch .xh-sl .co{right:50%;top:auto;bottom:-3px;transform:translateX(50%);padding:1px 5px;border-radius:7px;background:rgba(18,12,8,.82);box-shadow:0 0 0 1px rgba(236,211,145,.35);font-size:9.5px;line-height:1.1}
+body.touch .xh-sl .co:empty{display:none}
+body.touch .xh-sl.pl .co{right:50%;top:auto;padding:1px 5px;box-shadow:0 0 0 1px rgba(236,211,145,.35);color:#dff5e4}
+body.touch .xh-sl[data-s=melee]::before,body.touch .xh-sl[data-s=ranged]::before,body.touch .xh-sl[data-s=buff]::before{left:-2px;top:-2px;min-width:16px;height:16px;padding:0 1px;font-size:10px;line-height:14px}
+body.touch #vjZone{width:42vw;height:58vh;height:58dvh}
+body.xx-game.touch #vjHint{left:calc(var(--sl) + 34px);bottom:calc(var(--sb) + var(--ring));width:calc(var(--k)*108px);height:calc(var(--k)*108px);border:1px solid rgba(236,211,145,.4);background:radial-gradient(circle,rgba(236,211,145,.16) 0 17%,rgba(236,211,145,.34) 17.5% 19%,rgba(18,12,8,.16) 19.5%);box-shadow:0 0 0 3px rgba(18,12,8,.14),inset 0 0 0 5px rgba(18,12,8,.1);font-size:0;color:transparent}
+body.xx-game.touch #vjBase{width:calc(110px + 24px);height:calc(110px + 24px);margin:-67px 0 0 -67px;border:1.5px solid rgba(236,211,145,.6);background:radial-gradient(circle,rgba(18,12,8,.12) 40%,rgba(18,12,8,.42));box-shadow:0 0 0 3px rgba(18,12,8,.25)}
+body.xx-game.touch #vjKnob{background:radial-gradient(circle at 40% 32%,#fff6df,#d9bf83 70%,#a98a4a);box-shadow:0 0 0 1px rgba(18,12,8,.6),0 3px 10px rgba(0,0,0,.45)}
+
+/* ---- the one interaction prompt (#xhPrompt = progress lines and timed calls; it takes the same place) ---- */
+body.touch #xt #xhPrompt,body.touch #xpPrompt{left:auto;right:calc(var(--sr) + var(--k)*226px);bottom:calc(var(--sb) + var(--k)*144px);transform:none;z-index:22;max-width:calc(50vw - var(--k)*150px);min-width:88px;height:44px;padding:0 18px 0 8px;display:flex;align-items:center;gap:8px;overflow:hidden;
+  border:0;border-radius:22px;background:linear-gradient(90deg,rgba(30,21,14,.9),rgba(30,21,14,.72));box-shadow:0 0 0 1px rgba(236,211,145,.85),0 0 0 3px rgba(18,12,8,.45),0 4px 14px rgba(0,0,0,.4);color:#fff3da;font:700 15px/1.15 ${SERIF};letter-spacing:.04em;text-shadow:0 1px 2px #000;touch-action:none;white-space:nowrap;text-overflow:ellipsis}
+body.touch #xpPrompt:not(.on),body.touch #xt #xhPrompt:not(.on){visibility:hidden;pointer-events:none}
+body.touch #xt #xhPrompt.on{pointer-events:auto;padding-left:18px}
+body.touch #xpPrompt::before{content:'應';flex:none;width:30px;height:30px;border-radius:50%;background:var(--cin);box-shadow:inset 0 0 0 1px rgba(255,235,200,.6);font:700 16px/30px ${KAI};text-align:center;color:#fff3da}
+body:has(#xhPrompt.on) #xpPrompt{visibility:hidden!important;pointer-events:none!important}
+
+/* ---- online chat corner ---- */
+#xtChat{position:absolute;left:calc(var(--sl) + 10px);bottom:calc(var(--sb) + 8px);display:none;align-items:center;gap:8px;max-width:calc(50vw - var(--pw)/2 - 20px - var(--sl))}
+#xtChat.on{display:flex}
+#xtChat .xt-b{--btn:40px;flex:none;font-size:18px}
+#xtChat div{min-width:0;font:500 11px/1.4 ${SERIF};color:#fff6e2;text-shadow:0 1px 2px #000,0 0 4px #000}
+#xtChat p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#xtChat p b{color:#9fdcff;font-weight:600}#xtChat p.s{color:#e6d3a0}#xtChat p.me b{color:#a9efb4}
+
+/* ---- 選單: full-height panel, tap outside closes ---- */
+#xtMenu{position:fixed;inset:0;z-index:31;display:none;background:rgba(10,7,5,.46);touch-action:none}
+body.xh-menu #xtMenu{display:block}
+#xtMenu #xhQuickMenu.on{position:absolute;left:0;top:0;bottom:0;width:min(640px,calc(100vw - 88px - var(--sr)));margin:0;padding:calc(var(--st) + 10px) 16px calc(var(--sb) + 10px) calc(var(--sl) + 18px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;gap:8px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  border:0;border-radius:0;box-shadow:1px 0 0 rgba(236,211,145,.7),4px 0 0 rgba(18,12,8,.6),12px 0 40px rgba(0,0,0,.5);background:linear-gradient(180deg,rgba(38,27,19,.97),rgba(20,14,10,.97));-webkit-backdrop-filter:none;backdrop-filter:none;font-family:${SERIF};color:#f6efe0;animation:xtIn .2s ease-out}
+@keyframes xtIn{from{transform:translateX(-24px);opacity:0}}
+#xtMenu .xt-hd{grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:46px;padding-right:54px}
+#xtMenu .xt-hd .xh-seal{font-size:25px;border-radius:50%}
+#xtMenu .xt-hd b{display:block;font:700 18px/1.25 ${KAI};letter-spacing:.12em;color:#ecd391}#xtMenu .xt-hd span.r2{font:500 12px/1.35 ${SERIF};color:#e6d9bf}
+#xtMenu .xt-x{position:absolute;right:14px;top:calc(var(--st) + 10px);font:400 19px/1 ${SERIF};z-index:2;display:flex;align-items:center;justify-content:center;padding:0}
+#xtMenu #xhQuickMenu.on #xhQMInfo{grid-column:1/-1;padding:6px 0 8px;border-top:1px solid rgba(236,211,145,.28);border-bottom:1px solid rgba(236,211,145,.28);margin:0 0 2px;font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+#xtMenu #xhQuickMenu.on #xhQMInfo .r{display:flex;flex-wrap:wrap;gap:2px 14px;color:#ecd391;font-weight:600;align-content:start}
+#xtMenu #xhQuickMenu.on #xhQMInfo .q{display:block;grid-row:1/3;grid-column:2;white-space:pre-line}#xhQMInfo .q b{color:#ecd391;margin-right:6px}#xhQMInfo .q em{font-style:normal;opacity:.92}#xhQMInfo .q i{font-style:normal;opacity:.7;margin-left:6px}
+#xtMenu #xhQMInfo .g{padding:2px 0}
+#xtMenu #xhQuickMenu>button:not(.xt-x){min-height:max(56px,min(78px,15vh));padding:7px 2px 6px;gap:4px;border-radius:6px;border:0;background:linear-gradient(180deg,rgba(255,240,208,.09),rgba(255,240,208,.03));box-shadow:inset 0 0 0 1px rgba(236,211,145,.32);touch-action:manipulation}
+#xtMenu #xhQuickMenu>button:not(.xt-x):active{background:rgba(178,58,44,.7)}
+#xtMenu #xhQuickMenu>button b{font-size:23px}#xtMenu #xhQuickMenu>button span{font-size:12px;letter-spacing:.04em}#xtMenu #xhQuickMenu>button i{display:none}
+#xtMenu #xhQuickMenu>button.dot::after{right:8px;top:7px;width:9px;height:9px}
+#xtCredit{grid-column:1/-1;padding-top:4px;font:400 10.5px/1.45 sans-serif;color:rgba(246,239,224,.68);-webkit-user-select:text;user-select:text}
+
+/* ---- 行囊 (86-equip-ui.js) on a phone held sideways: hero and slots left, detail and items right; the stock layout left the items below the fold ---- */
+body.touch #xxEq .x{width:44px;height:44px}
+@media (orientation:landscape) and (max-height:520px){
+  body.touch #xxEq .eq{width:100vw;height:100vh;height:100dvh;padding:0 var(--sr) 0 var(--sl);border:0;border-radius:0;display:grid;grid-template-columns:minmax(300px,43%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;background:linear-gradient(90deg,rgba(246,239,222,.4) 0,rgba(246,239,222,.06) 40%,rgba(246,239,222,0) 44%)}
+  body.touch #xxEq .hd{grid-column:1/-1;grid-row:1;padding:4px 8px 4px 14px;background:linear-gradient(180deg,rgba(246,239,222,.94),rgba(240,231,210,.86))}body.touch #xxEq .seal{width:32px;height:32px;font-size:19px}body.touch #xxEq .ttl{font-size:19px}
+  body.touch #xxEq .pw{grid-column:1;grid-row:2;font-size:14px;padding:3px 0 0}body.touch #xxEq .pw b{font-size:17px}body.touch #xxEq .pw .sets{max-height:34px;overflow-y:auto;font-size:10.5px}
+  body.touch #xxEq .top{grid-column:1;grid-row:3;min-height:0;height:100%;padding:2px 10px 6px;gap:4px}
+  body.touch #xxEq .col{gap:5px}body.touch #xxEq .sl{width:46px;height:46px}body.touch #xxEq .sl .c{font-size:16px}body.touch #xxEq .sl .n{font-size:9px;margin-top:2px;max-width:42px}
+  body.touch #xxEq .fig .nm{font-size:14px;margin:0}body.touch #xxEq .fig .rl{font-size:10.5px}body.touch #xxEq .fig .hint{display:none}body.touch #xxEq .fig svg{height:150px}
+  body.touch #xxEq .bot{grid-column:2;grid-row:2/4;min-width:0;min-height:0;border-top:0;border-left:1px solid #8a6a32}
+  body.touch #xxEq .dt{flex:none;margin:4px 10px 0;min-height:44px;max-height:34vh;padding:6px 6px}body.touch #xxEq .tabs{padding:6px 10px 4px}body.touch #xxEq .tab{padding:8px 0}body.touch #xxEq .flt{padding:0 10px 5px}body.touch #xxEq .grid{padding:4px 10px 12px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+}
+
+/* ---- other panels: nothing of them may leave a phone screen ---- */
+body.touch #xxMpPanel{right:auto;left:50%;bottom:auto;top:calc(var(--st) + 8px);transform:translateX(-50%);width:min(460px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px - var(--st) - var(--sb))}
+body.touch #xxMpPanel .mp-hdr{flex:none}body.touch #xxMpPanel .mp-bd{overflow-y:auto;overscroll-behavior:contain;min-height:0}body.touch #xxMpPanel :is(input,button.mp-btn){min-height:36px;font-size:13px}body.touch #xxMpClose{min-width:44px;font-size:18px!important}body.touch #xxMpPanel .mp-chat{flex:none}
+@media (orientation:landscape) and (max-height:520px) and (max-width:760px){body.touch .bk-body{grid-template-columns:150px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}body.touch .bk-tabs{display:block;overflow:hidden auto;border-bottom:0;border-right:1px solid rgba(90,70,40,.22)}body.touch .bk-tab{width:100%}}
+
+body.touch :is(.xh-x,#xxYh .x){width:44px;height:44px;font-size:22px}body.touch .xh-x{top:4px;right:4px}
+body.touch :is(#xxCraft .cr-x,#xxFarmPanel [data-act=close],#scClose,#qzMap .qz-close,#xxSaga header button,#xxDan [data-x],#xxGm .gm-h button){min-width:56px;min-height:44px;font-size:14px}
+body.touch #xhTalk .tk-ch .xh-btn{min-height:44px}body.touch #xhTalk .tk-ch .xh-btn .k{display:none}
+body.touch #xhTalk .tk-ch .xh-btn{padding-left:14px}
+@media (orientation:landscape) and (max-width:760px){body.touch #xhTalk{padding:12px 16px calc(14px + var(--sb)) 74px;max-height:86vh}body.touch #xhTalk .tk-ch{margin-top:8px}body.touch #xhTalk .tk-ch .xh-btn:not(.leave){flex:1 1 200px}body.touch #xhTalk .tk-tx{line-height:1.7;min-height:1.7em}}
+body.touch .bk-tab{letter-spacing:0;gap:4px;min-height:36px}
+body.touch #xxFarmPanel [data-act=close]{white-space:nowrap}
+@media (orientation:landscape) and (max-height:520px){body.touch #xxCraft .cr-box{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}body.touch #xxCraft .cr-body{min-height:0;max-height:none;flex:1 1 auto}body.touch #xxCraft .cr-hdr{padding:6px 14px}body.touch #xxFarmPanel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}}      /* the 開爐 button was below the box edge */
+@media (max-width:480px){body.touch #xxFarmPanel .fm-hdr{flex-wrap:wrap}body.touch #xxFarmPanel .fm-hdr h3{flex:1 1 100%}body.touch #xxFarmPanel .fm-hdr>div{flex:1 1 100%}body.touch #xxFarmPanel [data-act=close]{margin-left:auto}body.touch #xxFarmPanel .fm-hdr :is(span,button){white-space:nowrap}}
+@media (max-width:760px){body.touch #xhBook .bk-close{width:44px;height:44px}}
+@media (orientation:portrait) and (max-width:760px){      /* 青州: the map was squeezed into a strip beside its details */
+  body.touch #qzBox{width:calc(100vw - 16px);height:min(760px,calc(100vh - 24px));height:min(760px,calc(100dvh - 24px - var(--st) - var(--sb)));grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  body.touch #qzCv{flex:none;height:auto;aspect-ratio:760/580}body.touch #qzSide{border-left:0;border-top:1px solid rgba(140,122,91,.35)}
+}
+@media (orientation:landscape) and (max-height:520px){body.touch #qzBox{width:calc(100vw - 16px - var(--sl) - var(--sr));height:calc(100vh - 12px);height:calc(100dvh - 12px);grid-template-columns:minmax(0,1fr) 250px}body.touch #qzHdr{padding:3px 8px 3px 14px}body.touch :is(#qzHdr span:first-child){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#xtStack #xhHint .sk{position:relative}#xtStack #xhHint .sk::after{content:'';position:absolute;inset:-10px -14px}
+
+/* ---- landscape sizes ---- */
+@media (orientation:landscape){#xt #xhBuffs{max-height:var(--bfh,none);overflow:hidden}}
+@media (orientation:landscape) and (max-height:340px){body.touch #xhTg .t .lv{display:none}}
+@media (orientation:landscape) and (max-width:760px){body.touch #xhBoss .nm{font-size:14px;letter-spacing:0;gap:2px}body.touch #xhBoss .ph{gap:2px}body.touch #xhTg .t{font-size:12px;letter-spacing:0;gap:3px}body.touch #xhTg .t .lv{padding:0 2px;font-size:9px}}
+@media (orientation:landscape){${padCss(1)}body.touch{--ring:52px}}
+@media (orientation:landscape) and (min-height:400px){body.touch{--k:1.08;--map:92px}#xtStack{--sh:calc(100vh - 306px - var(--st) - var(--sb))}@supports (height:100dvh){#xtStack{--sh:calc(100dvh - 306px - var(--st) - var(--sb))}}}
+@media (orientation:landscape) and (min-height:450px){body.touch{--k:1.16;--map:100px}#xtStack{--sh:calc(100vh - 320px - var(--st) - var(--sb))}@supports (height:100dvh){#xtStack{--sh:calc(100dvh - 320px - var(--st) - var(--sb))}}}
+@media (orientation:landscape) and (min-height:640px){body.touch{--k:1.34;--map:128px;--btn:50px;--tw:min(480px,calc(100vw - 2*(304px + max(var(--sl),var(--sr)))))}#xtSide{top:calc(var(--st) + 70px);width:282px}#xtStack{--sh:calc(100vh - 380px - var(--st) - var(--sb))}#xtMenuB i:nth-child(1){top:18px}#xtMenuB i:nth-child(2){top:24px}#xtMenuB i:nth-child(3){top:30px}#xtMenuB i{left:15px;right:15px}}
+/* ---- portrait: same groups; the bars run along the bottom, the pad and the stick stand above them ---- */
+@media (orientation:portrait){${padCss(2)}
+  body.touch{--map:74px;--btn:40px;--cb:calc(var(--sb) + 48px);--ring:112px;--tw:min(340px,calc(100vw - 40px));--stk:calc(212px + var(--bf));--pw:min(420px,calc(100vw - 24px - var(--sl) - var(--sr)))}
+  #xtMenuB{left:calc(var(--sl) + 98px);top:calc(var(--st) + 56px)}#xtMenuB i{left:11px;right:11px}#xtMenuB i:nth-child(1){top:13px}#xtMenuB i:nth-child(2){top:19px}#xtMenuB i:nth-child(3){top:25px}
+  .xt-b{font-size:19px}
+  #xtSide{top:calc(var(--st) + 58px);width:min(224px,calc(100vw - 158px - var(--sl) - var(--sr)))}
+  #xt #xhQuest{top:calc(var(--st) + 34px + var(--map) + var(--bf));max-width:min(300px,calc(100vw - 24px))}
+  body.touch #xxPartyHud{top:calc(var(--st) + 68px + var(--map) + var(--bf));max-width:calc(50vw - 20px)}
+  body.touch #xhTg{top:calc(var(--st) + 142px + var(--bf))}body.touch #xhBoss,body.touch #xhStep{top:calc(var(--st) + 140px + var(--bf))}
+  body.touch:has(#xxPartyHud.on){--pt:16px}body.touch:has(#xxPartyHud.on) :is(#xhTg,#xhBoss,#xhStep){margin-top:16px}
+  #xtStack{--sw:calc(100vw - 32px);--sh:calc(100vh - 620px - var(--bf) - var(--st) - var(--sb));min-height:0;margin-top:var(--pt,0px)}
+  @supports (height:100dvh){#xtStack{--sh:calc(100dvh - 620px - var(--bf) - var(--st) - var(--sb))}}
+  body.touch #xt #xhPrompt,body.touch #xpPrompt{right:calc(var(--sr) + 14px);bottom:calc(var(--cb) + 258px);max-width:calc(62vw)}
+  #xtChat{bottom:calc(var(--sb) + 56px);max-width:calc(100vw - 90px - var(--sl) - var(--sr))}
+  #xtMenu #xhQuickMenu.on{right:0;bottom:auto;width:auto;max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);grid-template-columns:repeat(4,minmax(0,1fr));padding:calc(var(--st) + 10px) 14px 16px;box-shadow:0 1px 0 rgba(236,211,145,.7),0 4px 0 rgba(18,12,8,.6),0 12px 40px rgba(0,0,0,.5)}
+  @keyframes xtIn{from{transform:translateY(-20px);opacity:0}}
+  #xtMenu #xhQuickMenu.on #xhQMInfo{grid-template-columns:1fr}#xtMenu #xhQuickMenu.on #xhQMInfo .q{grid-row:auto;grid-column:auto}
+  #xtMenu #xhQuickMenu>button:not(.xt-x){min-height:66px}
+}
+@media (orientation:portrait) and (min-width:600px){body.touch{--k:1.3;--map:110px;--btn:48px}#xtMenuB{left:calc(var(--sl) + 136px);top:calc(var(--st) + 66px)}#xtSide{top:calc(var(--st) + 66px)}body.touch #xhTg{top:calc(var(--st) + 178px + var(--bf))}body.touch #xhBoss,body.touch #xhStep{top:calc(var(--st) + 176px + var(--bf))}body.touch{--stk:calc(250px + var(--bf))}body.touch #xt #xhPrompt,body.touch #xpPrompt{bottom:calc(var(--cb) + 336px)}}
+@media (max-height:399px) and (orientation:landscape){#xtMenu #xhQuickMenu>button:not(.xt-x){min-height:52px;gap:2px;padding:4px 2px}#xtMenu #xhQuickMenu>button b{font-size:20px}#xtMenu #xhQuickMenu.on{gap:6px}}
+`;
+el('style', null, null, D.head).textContent = CSS;
+const xt = el('div', null, null, D.body); xt.id = 'xt';
+const add = (html, id, cls, tag, parent) => { const e = el(tag || 'div', cls, html, parent || xt); e.id = id; if (tag === 'button') e.type = 'button'; return e; };
+const mapW = $('#xhMapW'), quest = $('#xhQuest'), pf = $('#xhPF'), qm = $('#xhQuickMenu');
+xt.append(mapW, $('#xhClock'));
+const menuB = add('<i></i><i></i><i></i>', 'xtMenuB', 'xt-b', 'button'); menuB.setAttribute('aria-label', '選單');
+xt.append(quest); quest.setAttribute('role', 'button');
+const topRow = add('', 'xtTop'), TOPB = [];
+for (const [id, ch, lbl] of [['bag', '囊', '行囊'], ['sheet', '人', '角色'], ['book', '技', '技能書'], ['map', '圖', '輿圖'], ['craft', '煉', '煉丹煉器']]) {
+const b = el('button', 'xt-b', ch, topRow), src = $('[data-qm=' + id + ']', qm); b.type = 'button'; b.dataset.k = id; b.setAttribute('aria-label', lbl); TOPB.push([b, src]);
+}
+const side = add('', 'xtSide'), way = add('<b class="i">仙</b><b class="m">武</b>', 'xtWay', null, 'button', side); way.setAttribute('aria-label', '主修：仙道／武道'); side.append($('#xhBuffs')); const bfBox = $('#xhBuffs');
+pf.removeAttribute('tabindex'); pf.removeAttribute('role'); pf.title = '';
+xt.append(pf, $('#xhSB'), $('#xhPrompt'));
+const chat = add('<button type="button" class="xt-b" aria-label="聊天">語</button><div></div>', 'xtChat'), chatTx = $('div', chat);
+{ const d = $('#vbDown'); if (d) d.textContent = '降'; }
+const stack = el('div', null, null, D.body); stack.id = 'xtStack'; stack.append($('#xhToasts'), $('#xhBanner'), $('#xhHint'), $('#xhFps'));
+const feed = el('div', null, null, D.body), tBox = $('#xhToasts'); feed.id = 'xtFeed';
+const menu = el('div', null, null, D.body); menu.id = 'xtMenu'; menu.append(qm);
+const head = el('div', 'xt-hd', '<span class="xh-seal"></span><div><b></b><span class="r2"></span></div>'), closeB = el('button', 'xt-b xt-x', '✕'); closeB.type = 'button'; closeB.setAttribute('aria-label', '關閉');
+qm.prepend(head, closeB); { const s = el('button', null, '<b>探</b><span>探靈術</span>'); s.type = 'button'; s.dataset.k = 'scan'; const mm = $('[data-qm=mouse]', qm); qm.insertBefore(s, mm); if (mm) mm.style.display = 'none'; s.addEventListener('click', e => { e.stopPropagation(); XX.hud.setQuickMenu(false); if (XX.aura && XX.aura.scan) XX.aura.scan(); }); }
+const credit = el('div', null, null, qm); credit.id = 'xtCredit';
+const TAP = '.xt-b,#xhMapW,#xhQuest,#xtWay,#xhHint .sk,#mjBar button,#xxBondStop', downs = new Map();
+const act = new Map([[menuB, () => XX.hud.setQuickMenu(true)], [quest, () => $('[data-qm=saga]', qm).click()], [way, cycleWay], [$('button', chat), () => { XX.mp.open(); const c = $('#xxMpPanel .mp-bd'); if (c) c.scrollTop = 1e5; }], [closeB, () => XX.hud.setQuickMenu(false)]]);
+for (const [b, src] of TOPB) act.set(b, () => src.click());
+function rel(id) { const d = downs.get(id); if (d) { d.classList.remove('dn'); downs.delete(id); } return d; }
+D.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest(TAP); if (t) { rel(e.pointerId); downs.set(e.pointerId, t); t.classList.add('dn'); } }, true);
+addEventListener('pointerup', e => {
+const t = rel(e.pointerId); if (!t) return;
+const r = t.getBoundingClientRect(); if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) return;
+try { const f = act.get(t); if (f) f(); else t.click(); } catch (er) { XX.logErr('touchUi.tap', er); }
+}, true);
+addEventListener('pointercancel', e => rel(e.pointerId), true);
+const eat = e => { if (e.cancelable) e.preventDefault(); };
+for (const n of [xt, $('#vpad'), stack]) n.addEventListener('touchend', eat, { passive: false });
+menu.addEventListener('touchend', e => { if (e.target === menu || closeB.contains(e.target)) eat(e); }, { passive: false });
+D.addEventListener('touchend', e => { if (e.target.id === 'xpPrompt') eat(e); }, { passive: false });
+for (const b of [menuB, quest, way, closeB, topRow, chat]) b.addEventListener('click', e => { e.stopPropagation(); if (e.detail === 0 && act.has(e.target)) act.get(e.target)(); });
+const focus = () => { const R = XX.realm && XX.realm.ready ? XX.realm.state() : null; return R && R.i ? R.focus || 'm' : ''; };
+function cycleWay() { const n = { m: 'i', i: 'mix', mix: 'm' }[focus()]; if (n && XX.realm.setFocus(n)) { XX.ui.toast('主修：' + { m: '武道為主', i: '仙道為主', mix: '仙武同修' }[n]); slow(); } }
+const lines = [], esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+XX.on('mpMessage', m => {
+let h = ''; const p = m && m.p ? m.p.name || m.p.id : m && (m.name || m.id);
+if (!m) return; if (m.t === 'chat') h = '<p' + (XX.mp && m.id === XX.mp.id() ? ' class="me"' : '') + '><b>' + esc(p) + '</b>：' + esc(m.text) + '</p>';
+else if (m.t === 'join') h = '<p class="s">' + esc(p) + ' 踏入了此地</p>'; else if (m.t === 'leave') h = '<p class="s">' + esc(p) + ' 離開了此地</p>'; else return;
+lines.push(h); if (lines.length > 2) lines.shift(); chatTx.innerHTML = lines.join('');
+});
+const PANELS = '#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
+const body = D.body, free = () => { for (const id of [...downs.keys()]) rel(id); if (VPAD.reset) VPAD.reset(); };
+let covered = false, fly = false, panel = false, fc = null, onl = null, lastT = 0, lastS = 0;
+function place() { const h = !covered && innerWidth > innerHeight ? feed : stack; if (tBox.parentNode !== h) { h === stack ? stack.prepend(tBox) : h.append(tBox); for (const e of tBox.children) e.classList.remove('xt-nofit'); } }
+function cover() { const c = body.classList, v = c.contains('xh-modal') || c.contains('xh-menu') || c.contains('xt-panel') || c.contains('xc-open') || XX.state !== 'play'; if (v !== covered) { covered = v; place(); if (v) free(); if (c.contains('xh-menu')) headRefresh(); } }
+new MutationObserver(cover).observe(body, { attributes: true, attributeFilter: ['class', 'data-xs'] });
+XX.on('state', cover);
+addEventListener('orientationchange', free);
+let wide = innerWidth > innerHeight; addEventListener('resize', () => { const w = innerWidth > innerHeight; if (w !== wide) { wide = w; free(); place(); } });
+D.addEventListener('touchstart', () => { if (D.pointerLockElement) D.exitPointerLock(); }, { capture: true, passive: true });
+function headRefresh() {
+const P = XX.player || {}, two = P.realm2Text || '';
+head.children[0].textContent = P.track2 ? '雙' : (P.realm || '凡')[0]; $('b', head).textContent = P.name || '無名修士';
+$('.r2', head).textContent = (P.realmText || (P.realm || '凡人') + '　' + (P.rlv != null ? P.rlv : P.lv || 1) + ' 級') + (two ? '　' + two : '') + '　' + $('.xp em', pf).textContent + (P.track2 ? '　' + $('.xp2 em', pf).textContent : '');
+const c = D.getElementById('gcCredit'); credit.textContent = c ? c.textContent : '';
+}
+function fit() {
+const b = stack.getBoundingClientRect(); if (!stack.childElementCount) return;
+for (const e of [...(tBox.parentNode === stack ? tBox.children : []), $('#xhBanner'), $('#xhHint'), $('#mjBar'), $('#xxBondStop')]) if (e) e.classList.toggle('xt-nofit', e.offsetHeight > 0 && e.getBoundingClientRect().bottom > b.bottom + 2);
+const g = $('#xhGpu'); if (g) g.classList.toggle('xt-nofit', b.bottom - g.getBoundingClientRect().top < 24);
+}
+let bfN = -1;
+function effectRows() {
+let n = 0; for (const e of bfBox.children) if (e.classList.contains('on')) n++; const w = innerWidth, k = n * 1e4 + w; if (k === bfN) return; bfN = k;
+const cap = Math.max(1, Math.floor((side.clientWidth - (way.offsetWidth || -8) - 8 + 6) / 31)); const h = $('#vbLock').getBoundingClientRect().top - side.getBoundingClientRect().top - 6; if (h > 0) body.style.setProperty('--bfh', Math.max(1, Math.floor((h + 2) / 39)) * 39 - 2 + 'px'); else bfN = -1;
+body.style.setProperty('--bf', Math.max(0, Math.ceil(n / cap) - 1) * 39 + 'px');
+}
+function slow() {
+effectRows(); fit();
+for (const [b, src] of TOPB) b.classList.toggle('dot', src.classList.contains('dot'));
+let any = false; for (const s of qm.querySelectorAll('button.dot')) if (!TOPB.some(t => t[1] === s)) any = true; menuB.classList.toggle('dot', any);
+const f = focus(); if (f !== fc) { fc = f; way.classList.toggle('on', !!f); way.children[0].classList.toggle('on', f !== 'm'); way.children[1].classList.toggle('on', f !== 'i'); }
+const o = !!(XX.mp && XX.mp.online()); if (o !== onl) { onl = o; chat.classList.toggle('on', o); }
+for (const id of ['xhGpu', 'mjBar', 'xxBondStop', 'xxAuraHud']) { const e = D.getElementById(id); if (e && e.parentNode !== stack) stack.append(e); }
+}
+function sync() {
+const t = performance.now(); if (t - lastT < 80) return; lastT = t;
+const v = !!(S0.player && S0.player.fly); if (v !== fly) { fly = v; body.classList.toggle('xt-fly', v); if (!v && S0.keys) S0.keys.delete('XXDown'); }
+const p = !!D.querySelector(PANELS); if (p !== panel) { panel = p; body.classList.toggle('xt-panel', p); }
+if (t - lastS > 240) { lastS = t; slow(); }
+}
+XX.drawUI.push(function touchUi() { sync(); });
+setInterval(() => { if (performance.now() - lastT > 300) sync(); }, 200);
+cover(); place();
+XX.touchUI = { root: xt, stack, sync() { lastT = lastS = 0; sync(); }, release: free };
+
+})()}catch(e){console.error('[XX load] 81-touch-ui.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'81-touch-ui.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 81-touch-ui.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/81-touch-ui.js
 </script>
 <script data-xx="82-creator.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX = window.XX; if (!XX) return;
 const HE = XX.hero; if (!HE) return;
@@ -44323,7 +44606,7 @@ st.textContent = `
 document.head.appendChild(st);
 MAP_EL = document.createElement('div');
 MAP_EL.id = 'qzMap';
-MAP_EL.innerHTML = `<div id="qzBox"><div id="qzLeft"><div id="qzHdr"><span><b>青州大地圖</b>　九州之中下游・靈脈西高東低</span><span><button class="qz-close" id="qzX">關閉（N / Esc）</button></span></div><canvas id="qzCv" width="760" height="580"></canvas></div><div id="qzSide"></div></div>`;
+MAP_EL.innerHTML = `<div id="qzBox"><div id="qzLeft"><div id="qzHdr"><span><b>青州大地圖</b>　九州之中下游・靈脈西高東低</span><span><button class="qz-close" id="qzX">${document.body.classList.contains('touch') ? '關閉' : '關閉（N / Esc）'}</button></span></div><canvas id="qzCv" width="760" height="580"></canvas></div><div id="qzSide"></div></div>`;
 document.body.appendChild(MAP_EL);
 MAP_CV = MAP_EL.querySelector('#qzCv');
 MAP_EL.querySelector('#qzX').onclick = closeMap;
@@ -45664,7 +45947,7 @@ panelEl.innerHTML =
 '<button class="cr-tab" data-tab="spirit">開光</button>' +
 '<button class="cr-tab" data-tab="salvage">拆解</button>' +
 '</div></div>' +
-'<button class="cr-x" id="xxCraftClose">關閉 (L)</button>' +
+'<button class="cr-x" id="xxCraftClose">' + (document.body.classList.contains('touch') ? '關閉' : '關閉 (L)') + '</button>' +
 '</div>' +
 '<div class="cr-bar" id="xxCraftBar"></div>' +
 '<div class="cr-body"><div class="cr-list" id="xxCraftList"></div><div class="cr-det" id="xxCraftDet"></div></div>' +
@@ -46672,7 +46955,7 @@ break;
 case 'join': if (msg.p) { addOrUpdatePeer(msg.p); pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' }); XX.emit('mpPeerJoin', msg.p); syncBtn(); sendPos(true); } break;
 case 'pos': if (msg.p) { if (!MP.peers.has(msg.p.id)) { addOrUpdatePeer(msg.p); syncBtn(); } addOrUpdatePeer(msg.p); } break;
 case 'leave': removePeer(msg.id); pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' }); XX.emit('mpPeerLeave', msg); syncBtn(); break;
-case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
+case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id && !XX.touchUI) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
 case 'fx': peerFx(msg); break;
 case 'gmSay': try { XX.ui.banner('天音傳世', msg.text); } catch (e) { } pushChat({ sys: true, text: '【GM】' + msg.text }); break;
 case 'saveNow':
@@ -47480,7 +47763,7 @@ if (ep !== cachedEpoch || !cachedMap) {
 cachedEpoch = ep;
 cachedMap = tideMapForEpoch(ep);
 if (lastEpoch >= 0 && lastEpoch !== ep) {
-toast('【靈脈潮汐】天地靈氣輪轉，各處靈氣倍率已刷新（×0.5～×5.0）！按 V 施展探靈術查看。');
+toast('【靈脈潮汐】各處靈氣倍率已刷新，按 V 施展探靈術查看。');
 XX.emit('auraTide', { epoch: ep, map: cachedMap });
 }
 lastEpoch = ep;
@@ -55063,6 +55346,7 @@ main() {
 const z = Z(), c = chNow(); let h = '';
 if (c && z.on[c.id]) h += '<h3>' + esc((c.ch === 2 ? '第二章《下山任務》' : '第三章《青州風雲》') + '　' + c.vol) + '</h3>' + sect({ name: '第' + c.no + '回　' + c.name }, esc(line(c.id)) + '\n<em>' + esc(c.sum || '') + '　（' + (z.on[c.id].s + 1) + '/' + c.steps.length + '）</em>', z.track ? '<button data-a="track" data-i="">追蹤主線</button>' : '<em>追蹤中</em>');
 for (const n of [2, 3]) { const L_ = CH[n].filter(q => z.done[q.id]); if (L_.length) h += '<h3>' + (n === 2 ? '第二章' : '第三章') + '・已歷 ' + L_.length + '/' + CH[n].length + ' 回</h3>' + L_.map(q => sect({ name: '第' + q.no + '回　' + q.name }, esc(q.sum || ''))).join(''); }
+if (!h && XX.touchUI) { const q = XX.townLife && XX.townLife.quest && XX.townLife.quest(); if (q && !q.hidden && q.text) h = sect({ name: q.title || '主線' }, esc(XX.hud.noKeys(q.text))) + '<p>完成第一章《天梯問道》後，宗門會派你下山。</p>'; }
 return h || '<p>完成第一章《天梯問道》後，宗門會派你下山。</p>';
 },
 on() {
