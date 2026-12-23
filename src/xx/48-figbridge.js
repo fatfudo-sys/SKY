@@ -37,7 +37,7 @@
     }
     if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.up !== undefined || r.id === 'yunshang') continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
     CAND.sort((a, b) => a.d - b.d);
-    const n = Math.max(6, F.max() - F.own(b_dist()));
+    const n = Math.max(6, XX.route.build.cfg.figMax || 48);      // only a list of candidates, the same length on every quality: 47 figDraw draws the nearest F.max() of all figures in view, so the budget holds; a shorter list left people nearby as block figures
     CAND.length = Math.min(CAND.length, n);
     const keep = new Set(); for (const c of CAND) keep.add(c.o);
     for (const o of [...REC.keys()]) if (!keep.has(o)) drop(o);
@@ -47,16 +47,15 @@
       REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
     }
   }
-  const b_dist = () => { const c = XX.route.build.cfg; return typeof qName === 'string' && qName === 'low' ? c.figDistLow : c.figDist; };
   function sync() {
     const F = FIG(), K = XX.figKit; if (!F || !K || !K.ok || !K.ready) { if (REC.size) for (const [o] of REC) o._v2 = false; return; }
-    const now = XX.time || 0, TT = XX.enemySys && XX.enemySys.tune, dieT = TT && TT.dieT || 1.35, spT = TT && TT.spawnT || .7;
+    const now = XX.time || 0, TT = XX.enemySys && XX.enemySys.tune, dieT = TT && TT.dieT || 1.35, spT = TT && TT.spawnT || .7; let nd = 1e9, nk = null;
     for (const [o, R] of REC) {
       if (o.dead && !R.town) { drop(o); continue; }
       const f = F.get(R.id); if (!f) { REC.delete(o); o._v2 = false; continue; }
       const nm = R.town ? R.look : o.look; if (nm && nm !== R.look) { drop(o); continue; }          // changed clothes: comes back next selection
       const ok = !!(f.fk && K.isBaked(f.fk.key)), sp = R.sp;
-      if (!ok && f.fk && f.fk.key) K.bake(f.fk.key);
+      if (ok) o._v2w = 0; else if (f.fk && f.fk.key) { K.bake(f.fk.key); const d = hyp(o.x - S.cam.pos[0], o.z - S.cam.pos[2]); if (!o.hide && d < nd) { nd = d; nk = f.fk.key; } }
       let an, yaw = o.yaw, head = 0, al = 1, y = o.y, vis = !o.hide;
       if (R.town) { const s = XX.town.folkPose(o); an = s.an; yaw = s.yaw; head = s.head; vis = s.vis && !o.hidden; }
       else {
@@ -69,6 +68,16 @@
       sp.glow = o.frozen ? ICE : o.glowCol || (o.boss || o.elite ? RED : null);
       F.set(R.id, sp); o._v2 = ok && vis;
     }
+    if (nk) K.bake(nk, true);      // the nearest one waiting is baked next
+  }
+  // 70-enemies asks before it draws its old block figure: true while the refined body is still on its way (nothing is drawn then, never a box).
+  // False when the kit is off or failed on this look, and after a minute of waiting (1.5 s beyond 45 m without a place in the list): then the old figure is better than nobody.
+  function pending(e) {
+    const b = XX.route && XX.route.build, K = XX.figKit; if (!CFG.on || !b || !b.fig || !K || !K.ok || !b.cfg.figs || !b.cfg.enabled || b.cfg.figRig !== 'v2' || !human(e)) return false;
+    const t = performance.now(), R = REC.get(e); if (!e._v2w) e._v2w = t;
+    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]); if (d > (typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
+    if (R) { const f = b.fig.get(R.id); if (!f || !f.fk || !f.fk.key || (K.badLooks && K.badLooks[f.fk.key])) return false; }
+    return t - e._v2w < (R || !b.ready || d < 45 ? 6e4 : 1500);
   }
   const ICE = [.5, .8, 1, .5], RED = [1, .35, .2, .35];
   function bridgeTick(dt) {
@@ -77,5 +86,5 @@
   }
   bridgeTick.label = 'fig:bridge';
   XX.onReady(() => { XX.lateTick.push(bridgeTick); }, 'figBridge');
-  XX.figBridge = { cfg: CFG, recs: REC, select, get count() { return REC.size; } };
+  XX.figBridge = { cfg: CFG, recs: REC, select, pending, get count() { return REC.size; } };
 })();

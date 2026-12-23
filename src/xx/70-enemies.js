@@ -1189,7 +1189,7 @@ function buildInstances() {
       if (kd === 2) {
         KF.d = d; KF.main = true; KF.flash = gFlash; KF.dis = gDis = e.dieT > 0 ? max(.001, sst(.32, 1, A.die)) : age < T.spawnT ? 1 - age / T.spawnT : 0; KF.rim = gRim; KF.frozen = e.frozen; KF.cmf = cmf; kit.add(e, A, KF);
         const kf = kit.defs[e.T.model].fx; if (kf) { mId(); mT(e.x, e.y + e.air, e.z); mRY(e.yaw); mS(e.sc); kf(e, A, KFX); }      // extra effects drawn with the old primitives (breath cones …), in the creature's space
-      } else if (!e._v2) {      // 48-figbridge draws this person with the refined rig
+      } else if (!e._v2 && !(XX.figBridge && XX.figBridge.pending(e))) {      // 48-figbridge draws this person with the refined rig (or will in a moment)
         mId(); mT(e.x, e.y + e.air + A.die * .5, e.z); mRY(e.yaw); if (A.fl > 0) mRX(-A.fl * .22); mS(e.sc * (1 + A.die * .12));
         fn(e, A);
       }

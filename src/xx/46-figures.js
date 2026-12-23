@@ -478,7 +478,7 @@ function bArms(M, S, d, Q) {
     const u = s > 0 ? 5 : 8, sh = [J[u * 3], J[u * 3 + 1], J[u * 3 + 2]], dir = S.armDir[s > 0 ? 0 : 1], sb = s > 0 ? 21 : 22;
     // [XX folk] the sleeve head sits a little lower and inward, so that the shoulder slopes instead of standing up as a puff
     const at = t => { const e = 1 - sst(0, .34, t), p = v3.add(sh, v3.mul(dir, L * Math.max(t, 0))), q = t < 0 ? -t : 0; return [p[0] - s * (.024 * k * e + q * .062 * k), p[1] - .032 * k * e + Math.sin(Math.min(1, q) * 1.45) * .046 * k, p[2]]; }, uT = S.ua / L;
-    const wArm = t => t < .12 ? [2, u, 1 - sst(0, .12, t) * .9] : t < uT - .06 ? W1(u) : t < uT + .06 ? [u, u + 1, 1 - sst(uT - .06, uT + .06, t)] : t < .97 ? W1(u + 1) : [u + 1, u + 2, .6];
+    const wArm = t => t < .12 ? [2, u, .60 - sst(0, .12, t) * .5] : t < uT - .06 ? W1(u) : t < uT + .06 ? [u, u + 1, 1 - sst(uT - .06, uT + .06, t)] : t < .97 ? W1(u + 1) : [u + 1, u + 2, .6];
     const ar = b.armR, fore = b.fore || 1;
     // fix F01: rounded shoulder cap — two shrinking rings above the shoulder joint close the sleeve top into a dome
     const dome = Q.far ? [] : Q.small ? [[-.92, .28], [-.62, .64], [-.3, .89]] : [[-.6, .66]];
@@ -494,7 +494,7 @@ function bArms(M, S, d, Q) {
       const rfT = t => t <= uT ? lerp(cap + .008, cap, t / uT) : lerp(cap, ar * fore + .034, ue(t));
       const rbT = t => t <= uT ? lerp(cap + .008, cap, t / uT) * 1.05 : lerp(cap * 1.05, cuff * 1.4, ue(t));
       const wS = (t, q) => { if (t <= uT + .02) return wArm(t); const w = sst(uT, uT + .22, t) * Math.min(1, bk(q) * 1.6); return w < .01 ? wArm(t) : [u + 1, sb, 1 - w]; };
-      const rings = dome.map(([t, m]) => ({ c: at(t), t: dir, rx: rxT(0) * m, rzf: rfT(0) * m, rzb: rbT(0) * m, w: [2, u, 1], hem: 255 }))
+      const rings = dome.map(([t, m]) => ({ c: at(t), t: dir, rx: rxT(0) * m, rzf: rfT(0) * m, rzb: rbT(0) * m, w: [2, u, .92 - .3 * m], hem: 255 }))
         .concat(ts.map(t => ({ c: at(t), rx: rxT(t), rzf: rfT(t), rzb: rbT(t), wq: q => wS(t, q), cl: sst(uT, 1, t) * .5, hemq: q => (L * (1 - t) + lobe(q)) * 100 })));
       const ne = Q.slv[0] >= 7 ? 2 : 1;
       for (let e = 1; e <= ne; e++) rings.push({ c: v3.add(at(1), v3.mul(dir, .012 * e)), rx: rxT(1) * (1 - .05 * e), rzf: rfT(1) * (1 - .04 * e), rzb: rbT(1) * (1 - .04 * e), dyq: q => -lobe(q) * e / ne * .42 * bk(q), dz: q => -lobe(q) * e / ne * .85 * bk(q), wq: q => [u + 1, sb, 1 - Math.min(1, Math.max(.3, bk(q) * 1.6))], clq: q => .5 + .5 * e / ne, hemq: q => lobe(q) * (1 - e / ne) * 100 });
@@ -502,7 +502,7 @@ function bArms(M, S, d, Q) {
       if (Q.arm) loft(M, [.6, .8, .99].map(t => ({ c: at(t), rx: ar * (t > .9 ? .72 : .85) * fore, rz: ar * (t > .9 ? .7 : .82) * fore, w: wArm(t) })), Q.arm, { slot: SL.skin });
     } else {
       const end = kind === 'rolled' ? .66 : 1, ts = Q.arm >= 8 ? [0, .15, uT - .05, uT + .05, .75, end] : [0, uT, end];
-      const rings = dome.map(([t, m]) => ({ c: at(t), rx: (ar + .02) * m * (R.armSlim || 1), t: dir, rz: (ar + .02) * m * (R.armSlim || 1), w: [2, u, 1], hem: 255 }))
+      const rings = dome.map(([t, m]) => ({ c: at(t), rx: (ar + .02) * m * (R.armSlim || 1), t: dir, rz: (ar + .02) * m * (R.armSlim || 1), w: [2, u, .92 - .3 * m], hem: 255 }))
         .concat(ts.map(t => ({ c: at(t), rx: (t < .1 ? ar + .02 : ar * (t > uT ? .9 * fore : 1) + .008) * (R.armSlim || 1), rz: (t < .1 ? ar + .02 : ar * (t > uT ? .88 * fore : 1) + .006) * (R.armSlim || 1), w: wArm(t), hem: t === end ? 0 : 255 })));
       loft(M, rings, Q.arm || 5, { slot: R.sleeveSlot === undefined ? SL.outer : R.sleeveSlot, pat: kind === 'rolled' ? PT.hem : 0 });
       if (kind === 'rolled') { if (Q.small) tube(M, [at(end - .03), at(end + .025)], [ar * fore + .02, ar * fore + .018], 8, wArm(end), { slot: R.sleeveSlot === undefined ? SL.outer : R.sleeveSlot });
@@ -690,7 +690,8 @@ function bWeapon(M, S, d, Q) {
     if (Q.far) { tube(t, [[-.045, .028, 0], [.045, .028, 0]], [.012, .012], 3, WP, { slot: SL.gold }); return; }
     blob(t, [0, -.112, 0], .016, .016, .016, Q.small ? 5 : 4, Q.small ? 3 : 2, WP, { slot: SL.gold });
     blob(t, [0, .028, 0], .048, .011, .019, Q.small ? 7 : 6, Q.small ? 3 : 2, WP, { slot: SL.gold });
-    if (Q.rib) sheet(t, [[0, -.12, 0], [0, -.2, .01], [0, -.27, .02]], [1, 0, 0], [.006, .01, .012], [0, 0, 1], () => WP, { slot: SL.accent, cl: x => x });
+    if (Q.rib && g.sheath === 'hip') sheet(t, [[.004, -.122, 0], [.034, -.085, .006], [.042, .005, .010]], [0, 0, 1], [.005, .009, .012], [1, 0, 0], () => WP, { slot: SL.accent, cl: x => x });      // worn blade down: the tassel falls over the pommel
+    else if (Q.rib) sheet(t, [[0, -.12, 0], [0, -.2, .01], [0, -.27, .02]], [1, 0, 0], [.006, .01, .012], [0, 0, 1], () => WP, { slot: SL.accent, cl: x => x });
   };
   if (wp === 'jian' || wp === 'dao') xfInto(M, LOC, null, t => { hilt(t); const T2 = { o: [0, .036, 0], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }; xfInto(t, T2, null, b => wBlade(b, wp === 'dao' ? .66 : .74, wp === 'dao' ? .028 : .017, Q, SL.steel, { curve: wp === 'dao' ? .05 : 0 })); });
   else if (wp === 'spear' || wp === 'staff' || wp === 'ironStaff' || wp === 'ringStaff') {
@@ -747,7 +748,7 @@ function sheathXf(S, d) {
   const g = d.gear || {}; if (!g.sheath || !(g.weapon === 'jian' || g.weapon === 'dao')) return null;
   const tp = [0, 0, 0];
   if (g.sheath === 'back') { const bz = torsoAt(S, S.yCh + .05, tp)[2]; return { bone: 2, T: frame([-.13 * S.k, S.ySh + .12, -bz - .06], [.42, -.9, -.04], [0, 0, 1]) }; }
-  torsoAt(S, S.yWaist - .02, tp); return { bone: 0, T: frame([tp[0] + .055, S.yWaist + .03, .02], [.07, -.8, -.6], [0, 1, 0]) };     // fig R2-11: behind the leg in front view
+  torsoAt(S, S.yWaist - .02, tp); return { bone: 0, T: frame([tp[0] + .045, S.yWaist + .03, .02], [.09, -.88, -.44], [0, 1, 0]) };     // fig R2-11: behind the leg in front view; hangs from the belt, 27° back, close to the robe
 }
 // ---- extras: kasaya band (FS cut), beads, cape, pendant, neck ring, bangles, gourd ----
 function bExtras(M, S, d, Q) {
@@ -1024,7 +1025,7 @@ function fromTokens(look, seed) {
   else if (work) robe = { sleeve: 'rolled', sash: 1, ribbon: .25, layers: [{ slot: 'inner', hem: 'ankle', rHem: .23, amp: .012, pat: 'hem' }, { slot: 'outer', hem: 'knee', rHem: .22, amp: .012, pat: has('patched') ? 'patch' : 'hem', ease: .03 }] };
   else if (!has('robe') && (W === 'dao' || W === 'spear' || W === 'daggers' || (W === 'staff' && !old) || (named && W === 'jian' && r(11) < .4))) { robe = FIGHTER(named ? pick(['knee', 'calf', 'knee'], 12) : 'knee'); if (named) robe.bracer = pick(['leather', 'metal', 'cloth'], 13); }
   else robe = LONG({ cuff: fem ? .16 : .15, lobe: fem ? .28 : .2, silk: outer === TOKC.white || has('gold') || has('silver') ? ['outer'] : [] });
-  if (named && robe.layers) { const pt = has('patched') || work ? null : pick(['hem', 'cloud', 'brocade', 'hem', 'brocade'], 14); if (pt) robe.layers = robe.layers.map(l => l.slot === 'outer' ? Object.assign({}, l, { pat: pt }) : l); if (fem && !work && !old && r(15) < .4) robe.pibo = 1; if (!fem && !work && !kid && r(16) < .25) robe.sleeve = 'narrow'; robe.sashW = .9 + r(17) * .5; }
+  if (named && robe.layers) { const pt = has('patched') || work ? null : pick(['hem', 'cloud', 'brocade', 'hem', 'brocade'], 14); if (pt) robe.layers = robe.layers.map(l => l.slot === 'outer' ? Object.assign({}, l, { pat: pt }) : l); if (!fem && !work && !kid && r(16) < .25) robe.sleeve = 'narrow'; robe.sashW = .9 + r(17) * .5; }
   const ex = []; if (has('apron') || has('leatherapron')) ex.push('apron'); if (has('suoyi')) ex.push('suoyi'); if (has('pole')) ex.push('poles'); if (has('kettle')) ex.push('kettle'); if (has('umbrella')) ex.push('umbrella'); if (has('lantern')) ex.push('lantern'); if (has('basket')) ex.push('backpack'); if (has('medbox')) ex.push('medbox'); if (has('beads')) ex.push('beadsBig');
   if (named && !work && !kid) { const e2 = pick(['pendant', 'pendant', 'gourd', '', 'cape', ''], 18); if (e2 && !(e2 === 'gourd' && fem) && !(e2 === 'cape' && !W)) ex.push(e2); }
   const skin = fem ? (oldF ? '#EACBB4' : pick(['#F6DACB', '#F8E0D4', '#F0CFBA'], 19)) : old ? '#EDCBB6' : named ? pick(['#E4BEA0', '#DDB08C', '#ECCBB0', '#D6A680'], 19) : '#E4BEA0';
@@ -1428,7 +1429,10 @@ function poseEval(an, u, t, head, desc, c, ikm, cmb) {
     tP += sin(t * 1.7) * .018;
     if (an < .5 || an > 98.5) { aLp += sin(t * .9) * .03; aRp += sin(t * .9 + 1) * .03; hY += sin(t * .23) * .25; hx = sin(t * 2.5) * .012; tP += sin(t * 1.4) * .008;
       tP += desc.slouch || 0;
-      if (old) { aLp = aRp = -.28; aLr = .22; aRr = -.22; eL = eR = .9; } else if (desc.idleHands === 'fold') { ik = 1; mode = 1; wL = wR = .25; } }
+      if (old) { aLp = aRp = -.28; aLr = .22; aRr = -.22; eL = eR = .9; } else if (desc.idleHands === 'fold') { ik = 1; mode = 1; wL = wR = .25; }
+      else {     // at ease: the weight on one leg, trunk and hips turned a little against each other, elbows loose; who wears a sword keeps the left hand on it
+        const s = sin(t * .21), k = sst(-.5, .5, s) * 2 - 1; hx += .014 * k; tY += .05 * k; lLp += .05 - .05 * k; lRp -= .05 + .05 * k; kL = .06 + .06 * sst(0, 1, -k); kR = .06 + .06 * sst(0, 1, k); eL = .34; eR = .30; aLp += .04; aRp += .06;
+        if ((desc.gear || NOGEAR).sheath === 'hip' && !desc.hold) { ik = 1; mode = 7; wL = .3; } } }
     else if (an < 1.5) { const w = sin(t * 6.4); lLp = w * .42; lRp = -w * .42; aLp = -w * .32; aRp = w * .32; dy = abs(cos(t * 6.4)) * .035; sk = w * .08; eL = .25 + max(0, -w) * .2; eR = .25 + max(0, w) * .2; }
     else if (an < 2.5) { aRp = .55 + .3 * sin(t * 2.3); aRr = -.25; hP += sin(t * 3.1) * .06; eR = .9 + .3 * sin(t * 2.3); hP += sin(t * 2.1) * .04; }
     else if (an < 3.5) { const b = sst(0, .4, sin(t * 1.1)); tP += .5 * b; hP += .1 * b; aLp = .55; aRp = .55; aLr = -.25; aRr = .25; ik = 1; mode = 2; wL = wR = 1.1; }
@@ -1473,7 +1477,10 @@ function poseEval(an, u, t, head, desc, c, ikm, cmb) {
     else if (an < 29.5) { aRp = lerp(lerp(.4, -.9, wu), 1.7, stk); aRp = lerp(aRp, .5, rc); aRr = -.25; tY = .5 * wu - .9 * stk + .4 * rc; tP = .25 * stk * (1 - rc); lLp = .4 * stk; lRp = -.3 * stk; aLp = .9 * wu * (1 - stk) + .3; eR = lerp(1.3, .1, stk); }
     else if (an < 30.5) { const k = sst(0, .35, u); aLp = 1.22 * k + .05; aRp = 1.22 * k + .05; aLr = -.62 * k + .06; aRr = .62 * k - .06; tP = .5 * sst(.15, .6, u) * (1 - .15 * sst(2.4, 3.2, u)); hP = .22 * k;      /* fig R2-13: a readable bow, held */ ik = k; mode = 2; wL = wR = 1.1 * k; }
     else if (an < 31.5) { dy = -.76; lLp = 1.45; lRp = 1.25; sk = 1.25; tP = -.28; hP = .28 + .06 * sin(t * .8); aLp = -.55; aRp = -.5; aLr = .25; aRr = -.25; kL = 2.0; kR = 1.8; eL = eR = .3; }
-    else { const s = abs(sin(t * 6)); aLr = 2.5 + .3 * s; aRr = -2.5 - .3 * s; dy = s * .08; hP = -.12; eL = eR = .3; }
+    else {     // cheering comes in bursts (2 s in every 7) with a rest between; the sword hand stays on the hilt
+      const q = (t * .14) % 1, k = sst(0, .06, q) * (1 - sst(.24, .33, q)), s = abs(sin(t * 6)) * k, sw = (desc.gear || NOGEAR).sheath === 'hip';
+      aRr = -.06 - 2.15 * k - .25 * s; aRp = .06 + .35 * k; eR = .3 + .45 * k - .3 * s; dy = s * .05; hP = -.12 * k; lLp = .05; lRp = -.05; kL = kR = .06 + .1 * s; hY += sin(t * .23) * .2;
+      if (sw) { ik = 1; mode = 7; wL = .3; eL = .34; } else { aLr = .06 + 2.15 * k + .25 * s; aLp = .06 + .35 * k; eL = .34 + .45 * k - .3 * s; } }
   }
   if (cmb && (an === 1 || an === 19)) { const brr = sin(t * 1.9 + head) * .02; aRp = .95 + brr; aRr = -.32; aLp = .5; aLr = .14; eR = 1.0; eL = 1.35; wL = .5; wR = 0; tY = -.22; hY -= .15; ik = 0; }
   if (desc.hold && (an < 2.5 || (an > 15.5 && an < 19.5))) { ik = 1; mode = 5; aLp = .42; aLr = .34; eL = 1.25; wL = .2; }      // umbrella / lantern held up in the left hand
@@ -1699,7 +1706,8 @@ function* bakeGen(key) {
     [hO[0] - .01 - hY[0] * .02, hO[1] - cy + .03 - hY[1] * .02, hO[2] + .03 - hY[2] * .02, .9, -.4, -.3,               // 4 hands on the hilt at the left hip (fix F04)
       hO[0] - .015 - hY[0] * .085, hO[1] - cy + .02 - hY[1] * .085, hO[2] + .035 - hY[2] * .085, -.5, -.6, -.6, 3],
     [S.shX + .1, S.ySh - cy - .2, .12, .8, -.5, -.3, 0, 0, 0, 0, 0, 0, 1],      // 5 polearm held upright at the left side, hand at chest height (fig R2-09d: no raised sleeve)
-    [S.shX + .08, S.ySh - cy - .12, .14, .8, -.5, -.2, -.02, S.ySh - cy - .04, cz2 + .2, -.8, -.5, .05, 3]   // 6 cast with a staff: left hand on the shaft, right hand seal
+    [S.shX + .08, S.ySh - cy - .12, .14, .8, -.5, -.2, -.02, S.ySh - cy - .04, cz2 + .2, -.8, -.5, .05, 3],   // 6 cast with a staff: left hand on the shaft, right hand seal
+    [hO[0] + .045 - hY[0] * .05, hO[1] - cy + .035 - hY[1] * .05, hO[2] - .035 - hY[2] * .05, .22, -.45, -.9, 0, 0, 0, 0, 0, 0, 1]     // 7 at ease: the left hand rests on the hilt
   ];
   let sheathR = null; if (sx) { const T = sx.T; sheathR = new Float32Array([T.X[0], T.Y[0], T.Z[0], T.X[1], T.Y[1], T.Z[1], T.X[2], T.Y[2], T.Z[2]]); }
   const len = g.weapon === 'spear' ? 2.1 : g.weapon === 'ironStaff' ? 1.8 : 1.7;
@@ -1711,7 +1719,7 @@ function* bakeGen(key) {
   if (FK.cfg.keepMesh) BAKED[key].M = { P: M.P.slice(), B: M.B.slice(), I0: M.I[0].slice() };
   FK.stats.looks = Object.keys(BAKED).length; FK.stats.vboKB = G.vCap >> 10; FK.stats.iboKB = G.iCap >> 10;
 }
-FK.bake = function (key) { if (!key || (key in BAKED) || !LK[key] || QUEUE.indexOf(key) >= 0 || (BAKING && BAKING.key === key)) return; QUEUE.push(key); };
+FK.bake = function (key, first) { if (!key || (key in BAKED) || !LK[key] || (BAKING && BAKING.key === key)) return; const i = QUEUE.indexOf(key); if (i >= 0) { if (first && i) { QUEUE.splice(i, 1); QUEUE.unshift(key); } return; } if (first) QUEUE.unshift(key); else QUEUE.push(key); };
 FK._dbg = () => G;
 FK._pose = function (key, an, u) { const L = BAKED[key]; if (!L) return null; const f = { id: 'dp', x: 0, y: 0, z: 0, yaw: 0, scale: 1, anim: an, animT: u, head: 0 }, st = newState(3); poseFig(f, L, st, 5, 1 / 60, false); return { WR: Array.from(WR), WT: Array.from(WT), J: Array.from(L.S.J) }; };
 // tools: CPU-skin a baked look (needs cfg.keepMesh before the bake) → posed positions of the near-LOD vertices (+ slot, bones)

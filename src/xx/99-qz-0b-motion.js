@@ -49,10 +49,10 @@ function human(R,c,ph){
   const s=R.top/1.7,P=new Pose(R.J,PAR),b=BN,o=c,S=(o.stride||0),w=o.stride?1:0,q=ph,st=o.stoop||0,F=R.id==='F'?1:0;
   const t2=wave(q),br=o.stride?0:wave(q,o.breath||1);
   // ---- hips and spine ----
-  const bob=w?-(.012+(.030+.024*cos((q*2-.12)*TAU))*clamp(sq(S/s/1.3),.35,1.1)*(o.bob||1))*s:-.004*s+.0015*br,sway=w?cos((q-.14)*TAU)*-.016*s*(o.sway||1):(o.shift||0)*s;
+  const bob=w?-(.003+(.030+.024*cos((q*2-.12)*TAU))*clamp(sq(S/s/1.3),.35,1.1)*(o.bob||1))*s:-.004*s+.0015*br,sway=w?cos((q-.14)*TAU)*-.016*s*(o.sway||1):(o.shift||0)*s;
   P.off=[sway,bob-(o.squat||0),o.lean?-.02*s:0];const tw=w?wave(q,1,.25)*.11*(o.twist==null?1:o.twist):0,li=w?cos((q-.14)*TAU)*.045*(o.sway||1):(o.tilt||0);
-  P.rot(b.pelvis,(o.lean||0)*.35,tw,li);P.rot(b.spine,(o.lean||0)*.35+st*.5+(o.bend||0),-tw*.8,-li*.9+(o.side||0));P.rot(b.chest,(o.lean||0)*.3+st*.6-.012*br,-tw*.9+(o.turn||0),-li*.3);
-  const hd=o.head||[0,0,0];P.rot(b.neck,-(o.lean||0)*.5-st*.45+.02+hd[0]*.4,(tw*.4)+hd[1]*.4,0);P.rot(b.head,-(o.lean||0)*.3-st*.30+hd[0]*.6,tw*.3+hd[1]*.6,hd[2]);
+  P.rot(b.pelvis,(o.lean||0)*.35,tw,li);P.rot(b.spine,(o.lean||0)*.35+st*.5+(o.bend||0)+w*.045,-tw*.8,-li*.9+(o.side||0));P.rot(b.chest,(o.lean||0)*.3+st*.6-.012*br,-tw*.9+(o.turn||0),-li*.3);
+  const hd=o.head||[0,0,0];P.rot(b.neck,-(o.lean||0)*.5-st*.45+.02-w*.03+hd[0]*.4,(tw*.4)+hd[1]*.4,0);P.rot(b.head,-(o.lean||0)*.3-st*.30+hd[0]*.6,tw*.3+hd[1]*.6,hd[2]);
   // ---- legs ----
   const foot={};
   for(const[Z,k]of[['L',1],['R',-1]]){
