@@ -662,7 +662,11 @@ const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-perfo
 if(!gl){XX_LOAD.fail('此瀏覽器不支援 WebGL2，請使用最新版 Chrome / Edge。');throw new Error('no webgl2')}
 const timerExt=gl.getExtension('EXT_disjoint_timer_query_webgl2');
 const dbgExt=gl.getExtension('WEBGL_debug_renderer_info');
-const gpuName=dbgExt?gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+const gpuName=dbgExt?gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),D3D=/Direct3D|D3D11/i.test(gpuName);
+// Direct3D takes flat values from the FIRST vertex of a triangle, GL from the last: ANGLE then adds a geometry shader to every draw with a flat varying (slow on older
+// Radeons). Draws whose flat values are the same at all three vertices say so with flatFirst(true) … flatFirst(false).
+const pvExt=D3D?gl.getExtension('WEBGL_provoking_vertex'):null;
+function flatFirst(on){if(pvExt)pvExt.provokingVertexWEBGL(on?pvExt.FIRST_VERTEX_CONVENTION_WEBGL:pvExt.LAST_VERTEX_CONVENTION_WEBGL)}
 $('pGpuName').textContent=gpuName;
 if(/swiftshader|llvmpipe|software/i.test(gpuName)){qName='low';Q=QUALITY.low}
 // 手機／平板：預設低畫質，避免一開始就以 2× 解析度全效果運行（自動畫質仍會再往上調）
@@ -726,20 +730,23 @@ float smEdge(vec2 uv){vec2 e=min(uv,1.-uv);return smoothstep(0.,.06,min(e.x,e.y)
 #else
 #define SM_IGN .37
 #endif
+// One shadow tap. On Direct3D an implicit-gradient fetch inside a loop or behind a varying condition makes ANGLE and FXC run BOTH sides of every branch
+// around it. The map has one level, so a fetch with explicit zero gradients is the same picture and leaves the branches real; phones keep the plain call.
+#define SM_T(c) ${D3D?'textureGrad(uTSM,c,vec2(0.),vec2(0.))':'texture(uTSM,c)'}
 #define SM_GLOW mix(.6,.3,smoothstep(.15,.65,uL.y))
 // long terrain shadows: layer 4 stores, per map texel, the height below which the land between here and the light hides it (see SRC.smHorFS);
 // sampled 1.8 – 4.4 texels out along the normal and higher up on steep ground: a cliff nearly parallel to the light would show the steps of the grid otherwise
 float smHor(vec3 p,vec3 n,float rnd){vec2 q=(p.xz-uSMH.xy)*uSMH.zw+n.xz*(4.4-2.6*clamp(n.y,0.,1.))*uSMTex.x/uSMH2.z;vec2 b=min(q,1.-q);float in1=smoothstep(0.,.015,min(b.x,b.y))*uSMH2.w;
  float r=1.-(p.y+.35+min(length(n.xz)/max(n.y,.1),7.)*1.6-uSMH2.x)*uSMH2.y,a=0.,k=uSMH2.z;vec2 o=vec2(cos(rnd*6.283),sin(rnd*6.283))*uSMTex.x*(.5+1.5*fract(rnd*7.31));q=clamp(q,.003,.997)*k;
- for(int i=0;i<4;i++){if(in1<=0.)break;float B=(float(i)+rnd)*.25<uSMP.x?.5:0.;a+=texture(uTSM,vec4(q+o+vec2(B,0.),4.,r));o=vec2(-o.y,o.x);}
+ for(int i=0;i<4;i++){if(in1<=0.)break;float B=(float(i)+rnd)*.25<uSMP.x?.5:0.;a+=SM_T(vec4(q+o+vec2(B,0.),4.,r));o=vec2(-o.y,o.x);}
  return mix(1.,a*.25,in1);}
 float smHor1(vec3 p,vec3 n){vec2 q=(p.xz-uSMH.xy)*uSMH.zw+n.xz*(4.4-2.6*clamp(n.y,0.,1.))*uSMTex.x/uSMH2.z;vec2 b=min(q,1.-q);float r=1.-(p.y+.35+min(length(n.xz)/max(n.y,.1),7.)*1.6-uSMH2.x)*uSMH2.y;q=clamp(q,.003,.997)*uSMH2.z;if(SM_IGN<uSMP.x)q.x+=.5;
- return mix(1.,texture(uTSM,vec4(q,4.,r)),smoothstep(0.,.015,min(b.x,b.y))*uSMH2.w);}
+ return mix(1.,SM_T(vec4(q,4.,r)),smoothstep(0.,.015,min(b.x,b.y))*uSMH2.w);}
 // soft shadow, 1 lit … 0 shaded. n = surface normal. The two levels that cover p share one tap budget (a tap goes to the finer level with
 // probability w), so cost is constant and cascade borders dissolve. High/ultra: penumbra width from the caster distance (contact hardening).
 float treeSh(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),it=uSMTex.x;vec3 s0=smAt(0,0,p,n,ndl);float e0=smEdge(s0.xy);
- if(uSMOn<1.5){if(e0<=0.)return 1.;float r=s0.z-.0004,t=it*1.2,acc=texture(uTSM,vec4(s0.xy,0.,r))*2.;
-  for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 d=vec2(cos(a),sin(a));acc+=texture(uTSM,vec4(s0.xy+d*t*1.5,0.,r))*1.+texture(uTSM,vec4(s0.xy+(d+vec2(-d.y,d.x))*t,0.,r))*.75;}
+ if(uSMOn<1.5){if(e0<=0.)return 1.;float r=s0.z-.0004,t=it*1.2,acc=SM_T(vec4(s0.xy,0.,r))*2.;
+  for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 d=vec2(cos(a),sin(a));acc+=SM_T(vec4(s0.xy+d*t*1.5,0.,r))*1.+SM_T(vec4(s0.xy+(d+vec2(-d.y,d.x))*t,0.,r))*.75;}
   return mix(1.,acc/9.,e0);}
  vec3 s1=smAt(1,1,p,n,ndl),s2=smAt(2,2,p,n,ndl),s3=smAt(3,2,p,n,ndl);float e1=smEdge(s1.xy),e2=smEdge(s2.xy)*smEdge(s3.xy),rnd=SM_IGN;
  // receiver plane: depth change (m, away from the light) per metre across the map — no acne at any filter width
@@ -750,18 +757,18 @@ float treeSh(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),it=uSMTex.
  float acc=0.,pen=0.;
  if(uSMP.y>1.5){
   {float f=0.,iE=.5/uSMC[1].x,iR=1./uSMC[1].y;vec2 d=v;   // blocker estimate on the mid map: a tap at radius r only counts casters at least r/tan(sun) away
-   for(int i=0;i<6;i++){if(e1<=0.)break;float r=uSMP.w*sqrt((float(i)+.6)/6.);vec2 o=d*r;f+=1.-texture(uTSM,vec4(s1.xy+o*iE,1.,s1.z+(dot(g,o)-r/uSMP.z)*iR));d=GA*d;}
+   for(int i=0;i<6;i++){if(e1<=0.)break;float r=uSMP.w*sqrt((float(i)+.6)/6.);vec2 o=d*r;f+=1.-SM_T(vec4(s1.xy+o*iE,1.,s1.z+(dot(g,o)-r/uSMP.z)*iR));d=GA*d;}
    pen=uSMP.w*sqrt(f/6.)*e1;}
   float r0=max(pen,uSMC[c0].z*1.15),r1=max(pen,uSMC[c1].z*1.15);
   // [perf] 16 taps in three interleaved rounds (0,3,…15 · 1,4,…13 · 2,5,…14): when the six of the first round agree the pixel is plain sun or plain shade
   const mat2 GA3=mat2(.60844,.79360,-.79360,.60844);vec2 v0=v;float cnt=16.;int i=0;
   for(int j=0;j<16;j++){if(j==6){if(acc<.01||acc>5.99){cnt=6.;break;}i=1;v=GA*v0;}else if(j==11){i=2;v=GA*(GA*v0);}float fi=float(i),k=sqrt((fi+.5)/16.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
    if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
-   vec2 o=v*k*(f?r0:r1);acc+=texture(uTSM,vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA3*v;i+=3;}
+   vec2 o=v*k*(f?r0:r1);acc+=SM_T(vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA3*v;i+=3;}
   acc/=cnt;}
  else{for(int i=0;i<8;i++){float fi=float(i),k=sqrt((fi+.5)/8.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
    if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
-   vec2 o=v*k*uSMC[c].z*1.7;acc+=texture(uTSM,vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA*v;}
+   vec2 o=v*k*uSMC[c].z*1.7;acc+=SM_T(vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA*v;}
   acc*=.125;}
  if(!nr&&!md)acc=mix(1.,acc,e2);
  if(acc<=0.)return 0.;return acc*mix(SM_GLOW,1.,smHor(p,n,rnd));}   // mountain shade keeps a part of the light: with the sun behind a ridge most of the sky glow still comes from that side
@@ -770,7 +777,7 @@ float treeSh1(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),rnd=SM_IG
  if(uSMOn>1.5){s1=smAt(1,1,p,n,ndl);s2=smAt(2,2,p,n,ndl);s3=smAt(3,2,p,n,ndl);e1=smEdge(s1.xy);e2=smEdge(s2.xy)*smEdge(s3.xy);h=smHor1(p,n);}
  vec2 d=vec2(1.,.4);
  for(int i=0;i<4;i++){float k=(float(i)+rnd)*.25;bool f=uSMOn<1.5||e>k,m=e1>k,B=fract(k*2.+rnd)<uSMP.x;   // each tap picks its level: borders blend in fine steps
-  vec3 a=f?s0:m?s1:B?s3:s2;float L=f?0.:m?1.:B?3.:2.,t=f?t0:uSMTex.x*1.3;acc+=mix(1.,texture(uTSM,vec4(a.xy+d*t,L,a.z-b)),f?1.:m?1.:e2);d=vec2(-d.y,d.x);}
+  vec3 a=f?s0:m?s1:B?s3:s2;float L=f?0.:m?1.:B?3.:2.,t=f?t0:uSMTex.x*1.3;acc+=mix(1.,SM_T(vec4(a.xy+d*t,L,a.z-b)),f?1.:m?1.:e2);d=vec2(-d.y,d.x);}
  return (uSMOn<1.5?mix(1.,acc*.25,e):acc*.25)*mix(SM_GLOW,1.,h);}
 vec3 shTint(float sh){return mix(${XA?'(uSMOn>1.5?vec3(.93,.96,.99):vec3(.74,.90,1.05))':'vec3(.80,.86,1.06)'},vec3(1.),sh);}   // with cascades whole streets lie in shade: the blue of uAmb is enough there
 
@@ -2746,7 +2753,7 @@ function program(vs,fs,name){const k=vs+'\u0001'+fs,W=PWARM.size?PWARM.get(k):nu
   else{gl.attachShader(p,compile(gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs,name+'.vs'));
   gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs,name+'.fs'));
   gl.linkProgram(p)}if(!gl.getProgramParameter(p,gl.LINK_STATUS)){reportError('[link '+name+'] '+gl.getProgramInfoLog(p));throw new Error('link')}
-  p.c={};p.name=name;p.u=n=>(n in p.c)?p.c[n]:(p.c[n]=gl.getUniformLocation(p,n));
+  p.c={};p.name=name;p.u=n=>(n in p.c)?p.c[n]:(p.c[n]=gl.getUniformLocation(p,n));if(window.XM_tab)XM_tab(p);
   gl.useProgram(p);const a=p.u('uH'),b=p.u('uMask'),c=p.u('uRoad'),d=p.u('uTSM');if(a)gl.uniform1i(a,0);if(b)gl.uniform1i(b,1);if(c)gl.uniform1i(c,2);if(d)gl.uniform1i(d,3);[['uField',4],['uTrample',5],['uCut',6],['uSceneC',8],['uSceneD',9],['uRefl',10],['uPM',11],['uDW',12],['uRW',13],['uXmA',16],['uXmN',17],['uPaint',18]].forEach(([n,u])=>{const l=p.u(n);if(l){gl.uniform1i(l,u);if(u===16)window.XM_WANTED=true}});return p}
 function buf(d,t=gl.ARRAY_BUFFER,u=gl.STATIC_DRAW){const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u);return b}
 function attr(loc,b,size,stride=0,off=0,div=0){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,off);gl.vertexAttribDivisor(loc,div)}
@@ -6234,13 +6241,13 @@ function ensureSceneFB(w,h){
   const fmt=hdr?gl.RGBA16F:gl.RGBA8,type=hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE;
   SF.w=w;SF.h=h;SF.want=AQ.msaa;
   if(SF.ms){gl.deleteFramebuffer(SF.ms);gl.deleteFramebuffer(SF.res);gl.deleteRenderbuffer(SF.rbC);gl.deleteRenderbuffer(SF.rbD);gl.deleteTexture(SF.ct);gl.deleteTexture(SF.dt)}
-  let smp=Math.min(AQ.msaa||4,gl.getParameter(gl.MAX_SAMPLES)||0);
-  if(hdr||smp===2){
+  let smp=AQ.msaa===1?0:Math.min(AQ.msaa||4,gl.getParameter(gl.MAX_SAMPLES)||0);
+  if(smp&&(hdr||smp===2)){
     const counts=f=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,f,gl.SAMPLES)||[]);
     const depth=counts(gl.DEPTH_COMPONENT24);
     const both=counts(fmt).filter(n=>depth.includes(n)),lo=Math.max(0,...both.filter(n=>n<=smp)),up=both.filter(n=>n>1&&n<=4);smp=lo>1?lo:up.length?Math.min(...up):lo;   /*a device without 2 samples takes the next count it has, never none*/
   }
-  SF.samples=smp;   /*[perf] AQ.msaa: 4, or 2 on the lowest governor rungs*/
+  SF.samples=smp;   /*[perf] AQ.msaa: 4, 2 on the lower governor rungs, 1 = none on the last*/
   SF.rbC=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,SF.rbC);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,smp,fmt,w,h);
   SF.rbD=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,SF.rbD);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,smp,gl.DEPTH_COMPONENT24,w,h);
   SF.ms=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,SF.ms);
@@ -6331,7 +6338,7 @@ async function buildWorld(){
 // a driver that refuses the full water (uniform limits of phones) gets the plain one: the game must start
 function waterProg(program){if(!SRC.waterLiteFS)return program(SRC.waterVS,SRC.waterFS,'water');window.XX_quietErr=true;try{return program(SRC.waterVS,SRC.waterFS,'water')}catch(e){console.warn('[water] full shader refused, plain water used');window.XX_quietErr=false;window.XX_waterLite=true;return program(SRC.waterVS,SRC.waterLiteFS,'waterLite')}finally{window.XX_quietErr=false}}
 warmProgs=program=>({terrain:program(SRC.terrainVS,SRC.terrainFS,'terrain'),sky:program(SRC.fsVS,SRC.skyFS,'sky'),water:waterProg(program),
-    prop:program(SRC.propVS,SRC.propFS,'prop'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')});
+    prop:program(SRC.propVS,SRC.propFS,'prop'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),treeC:SRC.treeCardFS?program(SRC.treeVS,SRC.treeCardFS,'treeCard'):null,propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')});
 function initGL(){
   if(!warmed)bootWarm();progs=warmProgs(program);
   // Editor/debug shaders: compile lazily on first use so game boot skips 8 unused programs.
@@ -6419,7 +6426,7 @@ function cU4f(l,a,b,d,e){if(!l)return;const c=l._c||(l._c=[NaN,NaN,NaN,NaN]);if(
 function cUv(l,k,v){if(!l)return;const n=v.length;let c=l._c,same=!!c&&c.length===n;if(same)for(let i=0;i<n;i++)if(c[i]!==v[i]){same=false;break}
   if(same)return;if(!c||c.length!==n)c=l._c=new Array(n);for(let i=0;i<n;i++)c[i]=v[i];
   if(k===0)gl.uniformMatrix4fv(l,false,v);else if(k===3)gl.uniform3fv(l,v);else gl.uniform4fv(l,v)}
-function setCommon(p){let l;const u=n=>p.u(n);
+function setCommon(p){let l;const u=n=>p.u(n);if(!p._xt&&window.XM_tab)XM_tab(p);
   if(l=u('uMineral')){
     // [XX perf] stone relief is tiered: low (or governor rung>=3) = neutral and the 512 field is never baked; med = coarse layer
     const sl=!XXG()?2:(qName==='low'||(AQ.on&&AQ.lvl>=3))?0:(qName==='med'||(AQ.on&&AQ.lvl>=2))?1:2;
@@ -7086,7 +7093,7 @@ const gq={pending:[],last:null,run:false};
 function gpuBegin(){if(!timerExt||GPM.on||gq.pending.length>3)return null;const q=gl.createQuery();gl.beginQuery(timerExt.TIME_ELAPSED_EXT,q);gq.run=true;return q}
 function gpuEnd(q){gq.run=false;if(q){gl.endQuery(timerExt.TIME_ELAPSED_EXT);gq.pending.push(q)}}
 function gpuPoll(){if(!timerExt)return;const dis=gl.getParameter(timerExt.GPU_DISJOINT_EXT);while(gq.pending.length){const q=gq.pending[0];if(!gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))break;gq.pending.shift();
-  if(!dis){const ms=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;if(ms<500)gq.last=gq.last==null?ms:lerp(gq.last,ms,.1)}gl.deleteQuery(q)}}
+  if(!dis){const ms=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gq.last=gq.last==null?Math.min(ms,500):lerp(gq.last,Math.min(ms,500),.1)}gl.deleteQuery(q)}}
 
 const ft=[];let hudT=0;
 const fmtK=n=>n>=1e6?(n/1e6).toFixed(2)+'M':(n/1e3).toFixed(1)+'k';
@@ -7168,7 +7175,7 @@ let todUI=0;
 function loop(now){const raw=Math.max(0,(now-last)/1000);/* a frame time stamp can be older than `last` (first frame after a long task) */let dt=Math.min(raw,.1);/*[XX] XX.paused (state 'paused') freezes; XX.timeScale = module-owned slow motion*/if(XXG())dt*=XX.paused?0:(typeof XX.timeScale==='number'&&XX.timeScale===XX.timeScale?clamp(XX.timeScale,0,4):1);last=now;time+=dt;
   {const ws=.004+.03*S.wind.s;S.cloudOff[0]+=Math.cos(S.wind.d)*ws*dt;S.cloudOff[1]+=Math.sin(S.wind.d)*ws*dt}
   if(S.todFlow){S.tod=(S.tod+dt*S.todSp/60)%24;todUI+=dt;if(todUI>.25){todUI=0;$('tod').value=S.tod;$('todV').textContent=fmtT(S.tod)}}if(!shoreLab.paused)shoreLab.clock=(shoreLab.clock+dt)%640;
-  const js0=performance.now();try{if(!shoreLab.paused)tickRock(dt);waterfallFX(dt);combatTick(dt);update(dt);edTick(dt);render(dt)}catch(e){reportError('[frame] '+(e.stack||e));return}{const v=performance.now()-js0;if(v<200)AQ.js=AQ.js==null?v:lerp(AQ.js,v,.06)}autoQuality(raw);profTick(raw);hud(raw);requestAnimationFrame(loop)}
+  const js0=performance.now();try{if(!shoreLab.paused)tickRock(dt);waterfallFX(dt);combatTick(dt);update(dt);edTick(dt);render(dt)}catch(e){reportError('[frame] '+(e.stack||e));return}{const v=performance.now()-js0;if(v<200)AQ.js=AQ.js==null?v:lerp(AQ.js,v,.06);autoQuality(raw);AQ.jsF=v}profTick(raw);hud(raw);requestAnimationFrame(loop)}
 
 // ---------- auto quality: windowed, vsync-aware governor ----------
 // AQ_LV = the coarse level 0..4 that the modules read (AQ.lvl: mist, weeds, ripples, cap grass, module VFX shed at lvl ≥ 2/3/4).
@@ -7183,7 +7190,7 @@ const AQ_LV=[
 // Savings nobody sees come first (rarer mid shadow map, smaller mirror, fewer occlusion samples, then shorter grass / detail distances), then the
 // render scale, and the coarse levels ≥ 2 (which drop material and creature detail) only when that is not enough.
 //  sm extra frames between two mid shadow maps · refl mirror divisor · ao 1 = fewer occlusion / shaft samples (36-post.js) · gd grass distance+density
-//  (AQ.grass) · lod detail distances (AQ.lod) · cost expected GPU time relative to R0
+//  (AQ.grass) · lod detail distances (AQ.lod) · lite the emergency floor for weak integrated GPUs: no MSAA, flat materials (AQ.lite) · cost expected GPU time relative to R0
 const AQ_RUNGS=[
   {lvl:0,sm:0,refl:2,ao:0,gd:1,  lod:1,  scale:1,  msaa:4,cost:1,  label:'R0 全效果'},
   {lvl:1,sm:2,refl:3,ao:1,gd:.9, lod:1,  scale:1,  msaa:4,cost:.93,label:'R1 陰影隔幀 · 倒影 1/3'},
@@ -7192,12 +7199,13 @@ const AQ_RUNGS=[
   {lvl:1,sm:3,refl:4,ao:1,gd:.7, lod:.8, scale:.84,msaa:2,cost:.69,label:'R4 84%'},
   {lvl:2,sm:3,refl:4,ao:1,gd:.65,lod:.8, scale:.77,msaa:2,cost:.58,label:'R5 77% · 細節降一級'},
   {lvl:3,sm:4,refl:0,ao:1,gd:.6, lod:.75,scale:.7, msaa:2,cost:.48,label:'R6 70% · 倒影關'},
-  {lvl:4,sm:4,refl:0,ao:1,gd:.5, lod:.7, scale:.6, msaa:2,cost:.38,label:'R7 60% · 水霧減量 · 水草關'}];
-const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,sm:0,scaleOverride:null,
+  {lvl:4,sm:4,refl:0,ao:1,gd:.5, lod:.7, scale:.6, msaa:2,cost:.38,label:'R7 60% · 水霧減量 · 水草關'},
+  {lvl:4,sm:4,refl:0,ao:1,gd:.35,lod:.5, scale:.5, msaa:1,cost:.26,lite:1,label:'R8 輕量 50% · 無反鋸齒 · 平色材質'}];
+const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,jsF:0,sm:0,scaleOverride:null,
   ring:new Float32Array(150),rn:0,ri:0,win:0,hold:0,p50:16.7,p90:16.7,mean:16.7,miss:0,bad:0,stable:0,vsync:0,
   probe:null,fail:[],run:null,block:0,t:0,lastChange:0,hist:[],why:''};
 function aqRung(r,why){r=clamp(r|0,0,AQ_RUNGS.length-1);const R=AQ_RUNGS[r],prevScale=AQ.scale;
-  AQ.rung=r;AQ.lvl=R.lvl;AQ.reflDiv=R.refl;AQ.msaa=R.msaa;AQ.ao=R.ao;AQ.grass=R.gd;AQ.lod=R.lod;AQ.sm=R.sm;SM.every=R.sm||(XW?2:1);AQ.lastChange=time;AQ.stable=0;AQ.bad=0;
+  AQ.rung=r;AQ.lvl=R.lvl;AQ.reflDiv=R.refl;AQ.msaa=R.msaa;AQ.ao=R.ao;AQ.grass=R.gd;AQ.lod=R.lod;AQ.lite=R.lite||0;AQ.sm=R.sm;SM.every=R.sm||(XW?2:1);AQ.lastChange=time;AQ.stable=0;AQ.bad=0;
   AQ.hist.push([+time.toFixed(1),r,why||'']);if(AQ.hist.length>40)AQ.hist.shift();
   AQ.rn=0;AQ.ri=0;AQ.win=0;AQ.hold=.35;   /*fresh window after every change; the first frames after it pay for new render targets*/
   const sc=AQ.scaleOverride!=null?AQ.scaleOverride:R.scale;if(sc!==prevScale){AQ.scale=sc;resize()}}   /*the MSAA count is picked up by ensureSceneFB*/
@@ -7210,7 +7218,11 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // Frames that are late although the GPU is idle (a 50 Hz screen, a busy CPU) are no reason to go down: known from the GPU timer, or, where the browser
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
 function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;
-  if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);return} // tab switches / loading stalls
+  /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
+  if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&XX.paused)&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
+    if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;
+    if(AQ.rung<AQ_RUNGS.length-1){const pr=AQ.probe;if(pr){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));AQ.probe=null}AQ.slow=0;aqRung(AQ_RUNGS.length-1,'slow');return}}
+  else AQ.slow=0;
   if(XXG()&&XX.paused){AQ.hold=Math.max(AQ.hold,.5);return} // [perf] paused menus skip the GL render (pausedSkip): their frame times say nothing about the scene
   AQ.ema=lerp(AQ.ema,ms,.06);AQ.t+=raw;
   if(AQ.hold>0){AQ.hold-=raw;return}
@@ -7219,16 +7231,16 @@ function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;
   const T=AQ.target,L=AQ.ring.length,arr=[];let sum=0,miss=0;for(let k=1;k<=AQ.rn&&sum<1000;k++){const v=AQ.ring[(AQ.ri-k+L)%L];arr.push(v);sum+=v;if(v>T*1.5)miss++}
   const n=arr.length;arr.sort((a,b)=>a-b);AQ.p50=arr[n>>1];AQ.p90=arr[Math.floor(n*.9)];AQ.miss=miss/n;{const k=Math.max(1,n-Math.ceil(n*.05));let u=0;for(let i=0;i<k;i++)u+=arr[i];AQ.mean=u/k}
   if(!AQ.on){if(AQ.mode!=='fixed'&&AQ.rung)aqRung(0,'off');return}
-  const m=AQ.mean,last=AQ_RUNGS.length-1,cost=r=>AQ_RUNGS[r].cost,g=AQ.gpu,late=m>T*1.04;
+  const m=AQ.mean,last=AQ_RUNGS.length-1,cost=r=>AQ_RUNGS[r].cost,g=AQ.gpu,late=m>T*1.04,floor=AQ.rung>=last-1&&m>T*1.5?last:last-1;   // the light rung costs much of the picture: only when the one before it stays below 40 FPS
   if(AQ.probe){const pr=AQ.probe;if(AQ.t-pr.t<1.6&&m<T*1.12)return;AQ.probe=null;
-    if(late){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));aqRung(pr.from,'probe-fail');return}AQ.fail[pr.to]=(AQ.fail[pr.to]||0)*.4}
+    if(AQ_RUNGS[pr.from].lite?m>T*1.5:late){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));aqRung(pr.from,'probe-fail');return}AQ.fail[pr.to]=(AQ.fail[pr.to]||0)*.4}
   if(late){AQ.stable=0;AQ.why='';
     if(g!=null&&g<T*.72){AQ.why=AQ.js>T*.8?'CPU':'螢幕';AQ.bad=0;return}
     if(AQ.t<AQ.block)return;
     if(++AQ.bad<2&&m<T*1.25)return;
     const R=AQ.run;if(g==null&&R&&cost(AQ.rung)<cost(R.r)*.5&&m>R.m*.94){AQ.block=AQ.t+600;AQ.run=null;AQ.why='CPU';aqRung(R.r,'no-gain');return}   // half the picture cost and not one frame faster: it is not the picture
-    if(AQ.rung<last){if(!R)AQ.run={r:AQ.rung,m};
-      const k=g!=null?T*.95/Math.max(g,T*.98):T*.96/m;let to=AQ.rung+1;while(to<last&&cost(to)>cost(AQ.rung)*k)to++;aqRung(Math.min(to,AQ.rung+(g!=null?4:2)),'down');return}
+    if(AQ.rung<floor){if(!R)AQ.run={r:AQ.rung,m};
+      const k=g!=null?T*.95/Math.max(g,T*.98):T*.96/m;let to=AQ.rung+1;while(to<floor&&cost(to)>cost(AQ.rung)*k)to++;aqRung(Math.min(to,AQ.rung+(g!=null?4:2)),'down');return}
     // [perf] HUD 畫質「自動」(XX.qualityAuto): still missing at the last rung for 6 s → one quality tier down (never up, 30 s cooldown)
     if(window.XX&&window.XX.qualityAuto===true){AQ.tierRun=(AQ.tierRun||0)+.5;
       if(AQ.tierRun>=6&&AQ.t-(AQ.tierT==null?-1e9:AQ.tierT)>30){const Q4=['low','med','high','ultra'],i=Q4.indexOf(qName);AQ.tierRun=0;
@@ -7390,7 +7402,7 @@ if(typeof window.XX==='object'&&window.XX){
     state:()=>({mode:FSR.mode,k:FSR.k,on:FSR.on,bad:FSR.bad,why:FSR.why,w:rndW(),h:rndH(),ow:canvas.width,oh:canvas.height,sharp:FSR.sharp})}}
 function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css))return;const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);let d=dpr*Q.dpr;
   const B=(PX_BUDGET[qName]||2.6)*1e6;if(css*d*d>B)d=Math.max(Math.min(d,Q.dpr),Math.sqrt(B/css));d=Math.round(d*32)/32;
-  d*=AQ.scale;AQ.px=d;canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(200,Math.floor(innerHeight*d))}
+  d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}   // the floor keeps the aspect: a width clamped alone squeezed the picture on upright phones
 // [XX] governor / render-scale API (the HUD settings show and override it)
 //  XX.setAuto(mode[,rung]) mode 'auto' (governor on) | 'off' (rung 0, governor off) | 'fixed' (governor off, hold rung)
 //  XX.autoState() → {on,mode,rung,rungs,lvl,label,quality,scale,px,refl,smEvery,msaa,p50,p90,miss,vsyncHz,budgetMs,gpuMs,probing,override}

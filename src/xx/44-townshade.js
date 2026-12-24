@@ -20,7 +20,7 @@ void main(){
 const FS = lite => `${lite ? '#define LITE 1\n' : ''}${lite ? window.XM_GLSL.replace('uniform float uXmQ;', 'const float uXmQ=0.;') : window.XM_GLSL}
 #ifdef LITE
 #define xmTriG(L,p,gx,gy,N,t,d) xmFlat(L,N,(p).xz+(p).y*vec2(.73,.41))
-#define xmUVg(L,uv,g1,g2,N,T,B,d) xmFlat(L,N,(uv)*XM_SIZE[L])
+#define xmUVg(L,uv,g1,g2,N,T,B,d) xmFlat(L,N,(uv)*XM_SD[L].x)
 #endif
 in vec3 vW;in vec3 vN;in vec2 vUV;in vec4 vC;in float vAO;flat in vec4 vM;flat in vec2 vE;out vec4 o;
 uniform vec4 tkL;uniform vec4 tkP;uniform vec4 tkCT;uniform vec4 tkCV;uniform highp sampler2D tkTex;
@@ -77,7 +77,7 @@ void main(){
  }else if(m==2){sz=p2>.5&&p2<1.5?vec2(.86,.40):p1<.5?vec2(.9,.45):p1<1.5?vec2(1.4,.6):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(1.25):p1<4.5?vec2(.5,2.):vec2(3.,1.6);
   if(!okT||(vE.x>0.&&(vE.x<sz.x*1.45||vE.y<=0.)&&vE.y<sz.y*1.45)){kL=ASHLAR;kp+=sd*7.;}
  }else if(m==21){kL=FLAGSTONE;kp+=sd*9.;}else if(m==3){kL=WOOD_BEAM;kp+=sd*3.;}
- else if(m==4||m==16){kL=p1>1.5&&p1<2.5?LACQUER:p1>.5?WOOD_PLANK:WOOD_BEAM;kU=okT;kq=vec4(1./XM_SIZE[kL],sd*7.3,floor(sd*13.)*.37,p2>.5?1.:0.);}
+ else if(m==4||m==16){kL=p1>1.5&&p1<2.5?LACQUER:p1>.5?WOOD_PLANK:WOOD_BEAM;kU=okT;kq=vec4(1./XM_SD[kL].x,sd*7.3,floor(sd*13.)*.37,p2>.5?1.:0.);}
  else if(m==7)kL=p1>.5?METAL_BRONZE:METAL_GOLD;else if(m==25)kL=IRON;
  else if(m==8){                                                                                   // cloth, dyed or painted; the wind bends its light before the weave is read
   vec2 uv=vUV*vec2(mu,mv);if(!okT)uv=w2;float at=1.;
@@ -89,8 +89,8 @@ void main(){
    float pf=uv.x*15.+sin(uv.y*1.3+sd*30.)*1.1,am=.10+.12*p1/255.;N=xmBump(N,T*(cos(pf)+.45*cos(pf*2.3+1.7))*am);ao*=.92+.08*sin(pf);float wf=1.-smoothstep(.0012,.0035,px);c*=1.+.16*wf*sin(uv.x*620.)*sin(uv.y*620.);}
   kL=CLOTH;
  }else if(m==14)kL=PLASTER;else if(m==17){kL=TILE_CLAY;kp+=sd;}else if(m==18){kL=BRICK_GREY;kt=2.;kU=okT;kq=vec4(2.,vec2(floor(sd*5.)*.5),0.);}
- else if(m==19){kL=ROCK_KARST;kp+=sd*5.;kt=.45;kL2=ROCK_MOSS;}else if(m==20){if(p1>.5&&p1<1.5){kL=THATCH;kU=okT;kq=vec4(1./XM_SIZE[THATCH],sd,sd,0.);}}
- else if(m==23)kL=TILE_CLAY;else if(m==24)kL=PAPER;else if(m==26){kL=BAMBOO;kU=okT;kq=vec4(1./XM_SIZE[BAMBOO],0.,sd,0.);}else if(m==27){kL=BARK_BROAD;kU=okT;kq=vec4(1./XM_SIZE[BARK_BROAD],0.,0.,0.);}
+ else if(m==19){kL=ROCK_KARST;kp+=sd*5.;kt=.45;kL2=ROCK_MOSS;}else if(m==20){if(p1>.5&&p1<1.5){kL=THATCH;kU=okT;kq=vec4(1./XM_SD[THATCH].x,sd,sd,0.);}}
+ else if(m==23)kL=TILE_CLAY;else if(m==24)kL=PAPER;else if(m==26){kL=BAMBOO;kU=okT;kq=vec4(1./XM_SD[BAMBOO].x,0.,sd,0.);}else if(m==27){kL=BARK_BROAD;kU=okT;kq=vec4(1./XM_SD[BARK_BROAD].x,0.,0.,0.);}
  else if(m==29){float r=length(vUV),R=5.75,w=r<R?R/7.:r<7.05?1.30:r<7.80?.75:.40,rb=r<R?0.:r<7.05?R:r<7.80?7.05:7.80,ri=floor((r-rb)/w),rm=rb+(ri+.5)*w,nn=max(6.,floor(6.2832*rm/(r<R?1.05:1.35)+.5)),ai=mod(floor((atan(vUV.x,vUV.y)/6.2832+.5)*nn+.5*mod(ri,2.)),nn);
   kp+=vec3(hash12(vec2(ai,ri+rb*3.))*5.,0.,hash12(vec2(ri*7.+rb,ai+3.))*7.);kL=r>R?FLAGSTONE:MARBLE;kL2=METAL_BRONZE;}
  else if(m==28)kL=SOIL;else if(m!=5&&m!=9&&m!=11&&m!=13&&m!=15&&m!=22){kL=PLASTER;kp+=sd;kt=1.4;}

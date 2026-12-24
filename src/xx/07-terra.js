@@ -44,7 +44,7 @@ XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
  vec3 gr=mix(vec3(.21,.255,.12),vec3(.33,.36,.17),mn);gr=mix(mix(r.alb*vec3(.72,.76,.62),gr,.35),gr,smoothstep(.05,.45,N.y));r.alb=mix(r.alb,gr*(.60+.95*r.h)*mix(1.,.86,k.x),film*(LOWW?.42:.58)*smoothstep(-.2,.3,N.y+.25));
  float top=smoothstep(.44,.78,N.y-.13*k.w+(mn-.5)*.5+k.y*.25+(r.h-.5)*.22);top*=1.-.45*zf;
  if(top>.02){vec3 T=vec3(1.,0.,0.),B=vec3(0.,0.,1.);bool sod=k.y+(mn-.5)*.6>.45;int L=sod?GRASS_GROUND:ROCK_MOSS;
-  XMat m=xmUV(L,p.xz/XM_SIZE[L],N,T,B,d);m.alb=sod?xmTint(m,L,turf*.92):mix(xtLum3(m.alb),m.alb,.68)*vec3(.90,.91,.80);r=xmMix(r,m,top,5.);}
+  XMat m=xmUV(L,p.xz/XM_SD[L].x,N,T,B,d);m.alb=sod?xmTint(m,L,turf*.92):mix(xtLum3(m.alb),m.alb,.68)*vec3(.90,.91,.80);r=xmMix(r,m,top,5.);}
  r.ao*=1.-.55*k.x*k.x-.12*k.x;r.alb*=1.-.22*k.x;
  return r;}
 `;
@@ -68,13 +68,13 @@ vec3 xtRoad(vec2 p){vec2 t=clamp(p-uWO.xz+HALF,vec2(1.),vec2(${1024 - 2}.0));vec
  for(int j=0;j<3;j++){vec3 v=vec3(texelFetch(uRoad,b+ivec2(-1,j-1),0).r,texelFetch(uRoad,b+ivec2(0,j-1),0).r,texelFetch(uRoad,b+ivec2(1,j-1),0).r);float a=dot(v,wx);r+=vec3(a*wy[j],dot(v,dx)*wy[j],a*dy[j]);}
  return r;}
 vec3 Tx,Bz;float dC;
-XMat gnd(int L,vec2 p,vec2 g1,vec2 g2,vec3 N){float s=1./XM_SIZE[L];return xmUVg(L,p*s,g1*s,g2*s,N,Tx,Bz,dC);}
+XMat gnd(int L,vec2 p,vec2 g1,vec2 g2,vec3 N){float s=1./XM_SD[L].x;return xmUVg(L,p*s,g1*s,g2*s,N,Tx,Bz,dC);}
 // one paving stone. m: metres, k: distance to its edge, sd: unit direction towards that edge, id: random numbers of the stone, jw: joint width, wear 0..1, pl: planted joint 0..1
 XMat stone(int L,vec2 m,vec2 g1,vec2 g2,float k,vec2 sd,vec3 id,float jw,float wear,float pl,vec3 base,vec3 N,vec3 gm){
- float S=1./XM_SIZE[L],px=max(length(g1),length(g2));XMat r;
+ float S=1./XM_SD[L].x,px=max(length(g1),length(g2));XMat r;
  float wob=dC<24.?((vnoise(m*7.+id.xy*37.)-.5)*.026+(vnoise(m*27.)-.5)*.010)*(1.-smoothstep(12.,24.,dC)):0.;
  if(uXmQ<.5)r=xmFlat(L,N,m);else{vec4 a,n;vec2 vt=vec2(0.);float ds=dC*S;bool nn=ds<60.;
-  if(uXmQ>1.5&&ds<7.)vt=vec2(dot(xmEye,Tx),dot(xmEye,Bz))/max(abs(dot(xmEye,N)),.5)*min(XM_DEPTH[L],.12)*S*(1.-smoothstep(4.,7.,ds));
+  if(uXmQ>1.5&&ds<7.)vt=vec2(dot(xmEye,Tx),dot(xmEye,Bz))/max(abs(dot(xmEye,N)),.5)*min(XM_SD[L].y,.12)*S*(1.-smoothstep(4.,7.,ds));
   xmOne(L,m*S+id.xy*7.,g1*S,g2*S,floor(id.z*8.),vt,nn,a,n);n.rg*=mix(1.,.62,wear);r=XMat(a.rgb,xmBump(N,Tx*n.x+Bz*n.y),n.b,n.a,a.a);}
  r.alb=xmTint(r,L,base*(.86+.26*id.x)*vec3(1.+.06*(id.y-.35),1.,1.-.09*(id.y-.35)));
  float pn=vnoise(m*3.1+9.)*.6+vnoise(m*8.7)*.4;jw*=1.+pl*pn*1.1;

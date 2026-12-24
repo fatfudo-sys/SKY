@@ -27,7 +27,7 @@ const palU = new Float32Array(NK * 20); KN.forEach((n, k) => PAL[n].forEach((r, 
 const VS_IN = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aC;layout(location=2) in vec4 aN;layout(location=3) in vec4 aT;layout(location=4) in vec4 aB;layout(location=5) in vec2 aUV;layout(location=6) in vec4 aF;
 layout(location=7) in vec4 iP;layout(location=8) in vec4 iD;layout(location=9) in vec4 iE;`;
 SRC.treeVS = `${VS_IN}
-out vec3 vPos;out vec3 vN;out vec3 vT;out vec3 vB;out vec3 vC;out vec2 vUV;out vec4 vA;flat out vec4 vI;
+out vec3 vPos;out vec3 vN;out vec3 vT;out vec3 vB;out vec3 vC;out vec2 vUV;out vec4 vA;flat out vec4 vI;flat out vec2 vL;uniform vec4 uLK[${NK}];   // vL: atlas layer, how much a sparse spray thins out per mip level
 void main(){bool card=aF.x>.5;vec3 p=aP;float rank=aT.w*.5+.5,f=clamp(iE.x,.02,1.);
  if(card){float k=pow(f,-.45)*smoothstep(0.,.12*f+.004,f*1.0001-rank);p=aC+(aP-aC)*k;}          // fewer cards farther away: the rest grows, the others shrink into their twig
  float c=cos(iD.x),s=sin(iD.x);mat2 R=mat2(c,-s,s,c);p*=iP.w;p.xz=R*p.xz;vec3 n=aN.xyz,t=aT.xyz,b=aB.xyz;n.xz=R*n.xz;t.xz=R*t.xz;b.xz=R*b.xz;p.xz+=iD.zw*p.y;
@@ -36,30 +36,32 @@ void main(){bool card=aF.x>.5;vec3 p=aP;float rank=aT.w*.5+.5,f=clamp(iE.x,.02,1
  float w=.22+uWind.z*(.55+.9*g),ph=aF.z*6.283+iD.y*31.,q=aF.y*aF.y;vec3 wv=vec3(wd.x,.35,wd.y)*sin(uTime*(1.25+aF.z*.8)+ph)+vec3(-wd.y,-.2,wd.x)*.6*sin(uTime*(1.9+aF.z)+ph*1.7);
  p+=wv*(q*w*.085*iP.w)+vec3(wd.x,0.,wd.y)*(q*uWind.z*g*.16*iP.w);                                // boughs and hanging shoots
  if(card)p+=n*(sin(uTime*(3.6+aB.w*2.)+aB.w*60.)*.022*(.4+uWind.z*1.6)*aF.w*iP.w);              // leaves
- vPos=iP.xyz+p;vN=n;vT=t;vB=b;vC=aC*iP.w;vUV=aUV;vA=vec4(aN.w*.5+.5,aB.w*.5+.5,aF.x,card?aF.w:aP.y);vI=vec4(iE.z,iD.y,iE.w,iE.y);
+ vPos=iP.xyz+p;vN=n;vT=t;vB=b;vC=aC*iP.w;vUV=aUV;vA=vec4(aN.w*.5+.5,aB.w*.5+.5,aF.x,card?aF.w:aP.y);vI=vec4(iE.z,iD.y,iE.w,iE.y);vL=uLK[int(iE.z+.5)].xy;
  gl_Position=uVP*vec4(vPos,1.);}`;
 const KEEP = { camphor: .05, ginkgo: .03, maple: .07, blossom: .11, sweetgum: .06, willow: .15, bamboo: .13, pine: .05, fir: .10, giant: .05 };            // how much a sparse spray thins out per mip level
-const LAYG = `const float TL[${NK}]=float[${NK}](${LAY.map(n => n + '.').join(',')});const float TK[${NK}]=float[${NK}](${LAY.map(n => KEEP[LN[n]].toFixed(2)).join(',')});`;
+const LKU = new Float32Array(NK * 4); LAY.forEach((n, i) => { LKU[i * 4] = n; LKU[i * 4 + 1] = KEEP[LN[n]]; });      // looked up per vertex: a constant array in a pixel shader is filled anew by every pixel on Direct3D (perf.md)
 // alpha of a spray: keeps its coverage down the mip chain (thin needles would fade away) and is sharpened to about a pixel for alpha-to-coverage
-const LEAFA_G = `${LAYG}uniform highp sampler2DArray uLeafT;uniform vec2 uLeafR;
+const LEAFA_G = `flat in vec2 vL;uniform highp sampler2DArray uLeafT;uniform vec2 uLeafR;
 const float LBIAS=-.8;float leafLod(vec2 uv){vec2 a=dFdx(uv)*uLeafR.x,b=dFdy(uv)*uLeafR.x;return max(.5*log2(max(min(dot(a,a),dot(b,b))*2.,max(dot(a,a),dot(b,b))*.25)+1e-6)+LBIAS,0.);}
-vec4 leafTx(vec2 uv,int k,out float a){vec4 s=texture(uLeafT,vec3(uv,TL[k]),LBIAS);a=s.a*(1.+TK[k]*leafLod(uv));return s;}`;
+vec4 leafTx(vec2 uv,out float a){vec4 s=texture(uLeafT,vec3(uv,vL.x),LBIAS);a=s.a*(1.+vL.y*leafLod(uv));return s;}`;
 SRC.treeDepthFS = `in vec3 vPos;in vec3 vN;in vec3 vT;in vec3 vB;in vec3 vC;in vec2 vUV;in vec4 vA;flat in vec4 vI;out vec4 o;
 ${LEAFA_G}
-void main(){if(vA.z>.5){float a;leafTx(vUV,int(vI.x),a);if(a<.5)discard;}o=vec4(1.);}`;
+void main(){if(vA.z>.5){float a;leafTx(vUV,a);if(a<.5)discard;}o=vec4(1.);}`;
 const LIB = `${window.XM_GLSL}
 uniform vec4 uPal[${NK * 5}];
 // foliage: soft crown normal for the volume, leaf normal for the detail; light passes through leaves, and what the shadow map calls shade is
-// partly light that was filtered by other leaves
-vec3 leafShade(int k,vec3 P,vec3 V,vec3 Nc,vec3 Nl,float tone,float ao,float cs,float is,float var,float sh,float d){
+// partly light that was filtered by other leaves. twig (rgb, roughness; roughness 0 = a leaf): wood on the spray, same light without the leaf terms.
+// One call of the light for both: two calls behind an if are both run by Direct3D, and compiled twice
+vec3 leafShade(int k,vec3 P,vec3 V,vec3 Nc,vec3 Nl,float tone,float ao,float cs,float is,float var,float sh,float d,vec4 twig,vec3 Nt){
  vec4 c0=uPal[k*5],c1=uPal[k*5+1],c2=uPal[k*5+2],c3=uPal[k*5+3];float t=clamp(tone,0.,1.);vec3 alb;
  if(k==${K.blossom}){alb=t<.2?vec3(.33,.34,.17):mix(c0.rgb,c1.rgb,smoothstep(.2,.75,t));}else alb=mix(c0.rgb,c1.rgb,t);
  float ih=fract(is*17.31),h=smoothstep(1.-c2.w*1.25,1.15-c2.w*.4,fract(cs*7.77)*.55+ih*.6);vec3 tr=c3.rgb;
  if(k==${K.sweetgum}&&var>1.5){alb=mix(vec3(.40,.31,.08),vec3(.66,.52,.17),t);tr=vec3(.68,.50,.10);h*=.6;}
- alb=mix(alb,c2.rgb*(.62+.55*t),h);tr=mix(tr,c2.rgb*1.15,h*.6);
+ alb=mix(alb,c2.rgb*(.62+.55*t),h);tr=mix(tr,c2.rgb*1.15,h*.6);vec3 t3=tr;
  alb*=vec3(1.+(ih-.5)*.12,1.,1.-(ih-.5)*.16)*(.92+.16*fract(cs*3.3));if(var>.5&&var<1.5)alb*=vec3(.88,.93,.95);
  float wn=c3.w*(1.-.6*smoothstep(20.,90.,d));vec3 N=normalize(Nc*(1.-.35*wn)+Nl*wn);
- float rg=mix(max(c0.w,.60),.85,smoothstep(6.,50.,d));vec3 c=xmLightT(alb,N,V,P,rg,ao,sh,tr*c1.w*mix(1.,.8,ao));
+ float rg=mix(max(c0.w,.60),.85,smoothstep(6.,50.,d));tr*=c1.w*mix(1.,.8,ao);if(twig.w>0.){alb=twig.rgb;N=Nt;rg=twig.w;tr=vec3(0.);}
+ vec3 c=xmLightT(alb,N,V,P,rg,ao,sh,tr);if(twig.w>0.)return c;tr=t3;
  vec3 S=uSunC*uSunC*XM_SUN,T=tr*tr;float up=.55+.45*Nc.y;
  return sqrt(c*c+T*S*c1.w*ao*(.075+.15*up*(1.-sh)*max(uL.y,.22))+alb*alb*xmSkyAmb(Nc)*.10*(1.-ao));}
 `;
@@ -67,8 +69,9 @@ const OCC = `uniform vec4 uOccP;
 void occFade(vec3 P,float r){if(uOccP.w<.5)return;vec3 dc=P-uCam;float occ=smoothstep(2.4,5.2,length(dc));vec3 sg=uOccP.xyz-uCam;float L2=dot(sg,sg);
  if(L2>1.){float tt=clamp(dot(dc,sg)/L2,0.,1.);float dl=length(dc-sg*tt);occ=min(occ,max(smoothstep(.8,2.3,dl),smoothstep(.72,.9,tt)));}
  if(occ<.999&&fract(SM_IGN+r)>occ)discard;}`;                          // [XX route] foliage / boles between the camera and the player dither out
+// wood and cards are two programs: a card is decided by its alpha, and most of its pixels are holes. Those must cost one texture read, not the bark
 SRC.treeFS = `in vec3 vPos;in vec3 vN;in vec3 vT;in vec3 vB;in vec3 vC;in vec2 vUV;in vec4 vA;flat in vec4 vI;out vec4 o;
-${LIB}${LEAFA_G}${OCC}
+${LIB}${OCC}
 vec3 bark(int k,vec3 V,float d,vec3 N0,float sh){
  vec4 b=uPal[k*5+4];int L=int(b.w);vec3 T=normalize(vT),B=normalize(vB),C=cross(B,T);vec3 q=vC,nq=normalize(vec3(dot(N0,T),dot(N0,B),dot(N0,C)));float wet=vI.z>.5&&vI.z<1.5?1.:0.,is=fract(vI.y*7.13),ao=vA.x;
  if(k==${K.bamboo}){float a=smoothstep(.25,.85,is);vec3 bc=mix(b.rgb,vec3(.46,.44,.21),a*.55);   // culm: smooth, waxy under the node, a pale ring and a dark scar
@@ -84,14 +87,19 @@ vec3 bark(int k,vec3 V,float d,vec3 N0,float sh){
  return xmLight(alb,n,V,vPos,mix(m.rough,.97,mo),0.,m.ao*mix(.35,1.,ao),sh);}
 void main(){if(vPos.y<uClipY)discard;if(vI.w<.999&&SM_IGN>=vI.w)discard;occFade(vPos,vA.y*13.+vI.y*7.);
  vec3 V=normalize(uCam-vPos);float d=distance(uCam,vPos);int k=int(vI.x+.5);vec3 N=normalize(vN);
- if(vA.z<.5){float sh=d<45.?treeSh(vPos,N):treeSh1(vPos,N);o=vec4(fog(bark(k,V,d,N,sh),vPos),1.);return;}
- float a;vec4 s=leafTx(vUV,k,a);vec3 T=normalize(vT),B=normalize(vB),F=cross(T,B);float fv=dot(F,V);
- a=(a-.48)/max(fwidth(a),.02)+.5;a*=smoothstep(.03,.20,abs(fv));if(a<.06)discard;a=min(a,1.);
+ float sh=d<45.?treeSh(vPos,N):treeSh1(vPos,N);o=vec4(fog(bark(k,V,d,N,sh),vPos),1.);}`;
+SRC.treeCardFS = `in vec3 vPos;in vec3 vN;in vec3 vT;in vec3 vB;in vec3 vC;in vec2 vUV;in vec4 vA;flat in vec4 vI;out vec4 o;uniform vec2 uA0;
+${LIB}${LEAFA_G}${OCC}
+void main(){if(vPos.y<uClipY)discard;
+ float a;vec4 s=leafTx(vUV,a);vec3 T=normalize(vT),B=normalize(vB),F=cross(T,B),V=normalize(uCam-vPos);float fv=dot(F,V);
+ a=(a-.48)/max(fwidth(a),.02)+.5;a*=smoothstep(.03,.20,abs(fv));if(a<uA0.x)discard;a=min(a,1.);            // nothing dear before this line
+ if(vI.w<.999&&SM_IGN>=vI.w)discard;occFade(vPos,vA.y*13.+vI.y*7.);o=vec4(0.,0.,0.,a);if(uA0.y<.5){
+ float d=distance(uCam,vPos);int k=int(vI.x+.5);vec3 N=normalize(vN);
  vec2 e=s.rg*2.-1.;vec3 Nl=normalize(T*e.x+B*e.y+F*sqrt(max(1.-dot(e,e),.05))*(fv<0.?-1.:1.));
- float sh=d<45.?treeSh(vPos,N):treeSh1(vPos,N);vec3 c;
- if(s.b<.17){vec3 bk=uPal[k*5+4].rgb*(.55+2.6*s.b);if(k==${K.bamboo})bk=vec3(.34,.37,.17);c=xmLight(bk,normalize(N*.4+Nl),V,vPos,.9,0.,vA.x,sh);}
- else c=leafShade(k,vPos,V,N,Nl,(s.b-.2)/.8,vA.x,vA.y,vI.y,vI.z,sh,d);
- o=vec4(fog(c,vPos),a);}`;
+ float sh=d<45.?treeSh(vPos,N):treeSh1(vPos,N);vec4 tw=vec4(0.);
+ if(s.b<.17){tw=vec4(uPal[k*5+4].rgb*(.55+2.6*s.b),.9);if(k==${K.bamboo})tw.rgb=vec3(.34,.37,.17);}
+ vec3 c=leafShade(k,vPos,V,N,Nl,(s.b-.2)/.8,vA.x,vA.y,vI.y,vI.z,sh,d,tw,normalize(N*.4+Nl));
+ o=vec4(fog(c,vPos),a);}}`;
 const SPRAY_VS = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aK;out vec3 vN;out vec4 vK;out float vZ;void main(){vN=aN;vK=aK;vZ=aP.z;gl_Position=vec4(aP.xy*2.-1.,-aP.z*1.6,1.);}`;
 const SPRAY_FS = `in vec3 vN;in vec4 vK;in float vZ;out vec4 o;
 void main(){vec3 n=normalize(vN);if(n.z<0.)n=-n;float x=vK.x,y=vK.y,t=vK.z;int c=int(vK.w+.5);if(c==1){o=vec4(n.xy*.5+.5,.03+.09*(n.x*-.3+.7),1.);return;}
@@ -106,7 +114,7 @@ const IMPB_FS = `in vec3 vPos;in vec3 vN;in vec3 vT;in vec3 vB;in vec3 vC;in vec
 ${LEAFA_G}
 void main(){vec3 N=normalize(vN);float t;int k=int(vI.x+.5);
  if(vA.z<.5){if(dot(N,uBZ)<0.)N=-N;t=.03+.12*(.35+.65*vA.x)*(.8+.4*vnoise(vec2(vUV.x*9.,vC.y*2.)));}
- else{float a;vec4 s=leafTx(vUV,k,a);if(a<(TK[k]>.12?.33:.42))discard;vec3 T=normalize(vT),B=normalize(vB),F=cross(T,B);vec2 e=s.rg*2.-1.;vec3 Nl=normalize(T*e.x+B*e.y+F*sqrt(max(1.-dot(e,e),.05))*(dot(F,uBZ)<0.?-1.:1.));
+ else{float a;vec4 s=leafTx(vUV,a);if(a<(vL.y>.12?.33:.42))discard;vec3 T=normalize(vT),B=normalize(vB),F=cross(T,B);vec2 e=s.rg*2.-1.;vec3 Nl=normalize(T*e.x+B*e.y+F*sqrt(max(1.-dot(e,e),.05))*(dot(F,uBZ)<0.?-1.:1.));
   float w=uPal[k*5+3].w*.55;N=normalize(N*(1.-.35*w)+Nl*w);t=s.b<.17?s.b:.2+.8*clamp((s.b-.2)/.8*mix(.42,1.,vA.x),0.,1.);}
  vec2 q=vec2(dot(N,uBX),dot(N,uBY));o=vec4(q*.5+.5,t,1.);}`;
 const IMP_VS = `layout(location=0) in vec4 iP;layout(location=1) in vec4 iD;layout(location=2) in vec4 iE;uniform vec4 uKB[${NK}];
@@ -118,15 +126,15 @@ void main(){int id=gl_VertexID%6;vec2 q=vec2(id==1||id==2||id==4?1.:-1.,id==2||i
  float a=(az-iD.x)/6.2831853*${IA}.+${IA * 2}.,i=floor(a);vW=a-i;vec2 uv=q*.5*.985+.5;vU0=(vec2(mod(i,${IA}.),float(r))+uv)/vec2(${IA}.,${IE}.);vU1=(vec2(mod(i+1.,${IA}.),float(r))+uv)/vec2(${IA}.,${IE}.);
  vPos=C+p;vX=X;vY=Y;vZ=Z;vI=vec4(iE.z,iD.y,iE.w,iE.y);vH=(p.y+b.x*iP.w)/(2.*b.x*iP.w);vR=b.y*iP.w;gl_Position=uVP*vec4(vPos,1.);}`;
 const IMP_FS = `in vec3 vPos;in vec2 vU0;in vec2 vU1;flat in vec4 vI;flat in vec3 vX;flat in vec3 vY;flat in vec3 vZ;flat in float vW;in float vH;flat in float vR;out vec4 o;
-${LIB}uniform highp sampler2DArray uImpT;uniform vec2 uImpR;
+${LIB}uniform highp sampler2DArray uImpT;uniform vec2 uImpR;uniform vec2 uA0;
 void main(){if(vPos.y<uClipY)discard;if(vI.w<.999&&SM_IGN<vI.w)discard;int k=int(vI.x+.5);
  vec4 s0=texture(uImpT,vec3(vU0,vI.x)),s1=texture(uImpT,vec3(vU1,vI.x));float w=smoothstep(.25,.75,vW),w0=s0.a*(1.-w),w1=s1.a*w,A=w0+w1;vec2 g=dFdx(vU0)*uImpR,h=dFdy(vU0)*uImpR;float l=max(.5*log2(max(dot(g,g),dot(h,h))+1e-6),0.);
- float a=A*(1.+.16*l);a=(a-.42)/max(fwidth(a),.10)+.5;if(a<.06)discard;a=min(a,1.);vec3 s=(s0.rgb*w0+s1.rgb*w1)/max(A,1e-3);
+ float a=A*(1.+.16*l);a=(a-.42)/max(fwidth(a),.10)+.5;if(a<uA0.x)discard;a=min(a,1.);o=vec4(0.,0.,0.,a);if(uA0.y<.5){vec3 s=(s0.rgb*w0+s1.rgb*w1)/max(A,1e-3);
  vec2 e=s.rg*2.-1.;vec3 N=normalize(vX*e.x+vY*e.y+vZ*sqrt(max(1.-dot(e,e),.04))),V=normalize(uCam-vPos);float d=distance(uCam,vPos);
- float bulge=sqrt(max(1.-dot(e,e),0.));vec3 Q=vPos+vZ*vR*.45*bulge;float sh=treeSh1(Q+uL*vR*.55,N);sh*=mix(.20,.72,smoothstep(-.15,.85,dot(N,uL)));vec3 c;                      // the crown's own shade comes from the normal: the map only knows its neighbours here
- if(s.b<.17){vec3 bk=uPal[k*5+4].rgb*(.30+4.*s.b);c=xmLight(bk,N,V,vPos,.95,0.,clamp(s.b*4.5,.25,.8),sh);}
- else c=leafShade(k,vPos,V,N,N,(s.b-.2)/.8*.96,clamp(mix(.26,.56,clamp(vH,0.,1.))*(.30+1.6*(s.b-.2)/.8)*(k==${K.blossom}||k==${K.bamboo}||k==${K.fir}||k==${K.firBig}?1.7:1.),.08,1.),vnoise(vU0*vec2(56.,21.)+vI.y*9.),vI.y,vI.z,sh,60.);
- o=vec4(fog(c,vPos),a);}`;
+ float bulge=sqrt(max(1.-dot(e,e),0.));vec3 Q=vPos+vZ*vR*.45*bulge;float sh=treeSh1(Q+uL*vR*.55,N);sh*=mix(.20,.72,smoothstep(-.15,.85,dot(N,uL)));vec4 tw=vec4(0.);float ao=clamp(mix(.26,.56,clamp(vH,0.,1.))*(.30+1.6*(s.b-.2)/.8)*(k==${K.blossom}||k==${K.bamboo}||k==${K.fir}||k==${K.firBig}?1.7:1.),.08,1.);                      // the crown's own shade comes from the normal: the map only knows its neighbours here
+ if(s.b<.17){tw=vec4(uPal[k*5+4].rgb*(.30+4.*s.b),.95);ao=clamp(s.b*4.5,.25,.8);}
+ vec3 c=leafShade(k,vPos,V,N,N,(s.b-.2)/.8*.96,ao,vnoise(vU0*vec2(56.,21.)+vI.y*9.),vI.y,vI.z,sh,60.,tw,N);
+ o=vec4(fog(c,vPos),a);}}`;
 
 (XX.warm = XX.warm || []).push(() => [[IMP_VS, IMP_FS]]);   // [boot]
 // ------------------------------------------------------------------ state
@@ -184,7 +192,7 @@ function bake() {
   }
   gl.activeTexture(gl.TEXTURE0); st.bakes++; st.bakeMs = performance.now() - t0;
 }
-function setTex(p) { let l; if (l = p.u('uLeafT')) gl.uniform1i(l, UL); if (l = p.u('uImpT')) gl.uniform1i(l, UI); if (l = p.u('uLeafR')) gl.uniform2f(l, st.res || wantRes()[0], 0); if (l = p.u('uImpR')) gl.uniform2f(l, (st.ires || wantRes()[1]) * IA, (st.ires || wantRes()[1]) * IE); }
+function setTex(p) { let l; if (l = p.u('uLK')) gl.uniform4fv(l, LKU); if (l = p.u('uLeafT')) gl.uniform1i(l, UL); if (l = p.u('uImpT')) gl.uniform1i(l, UI); if (l = p.u('uLeafR')) gl.uniform2f(l, st.res || wantRes()[0], 0); if (l = p.u('uImpR')) gl.uniform2f(l, (st.ires || wantRes()[1]) * IA, (st.ires || wantRes()[1]) * IE); }
 function useP(p) { gl.useProgram(p); setCommon(p); if (p._tr !== st.bakes) { p._tr = st.bakes; setTex(p); let l; if (l = p.u('uPal')) gl.uniform4fv(l, palU); if (l = p.u('uKB')) { const a = new Float32Array(NK * 4); st.M.forEach((m, k) => { a[k * 4] = m.cy; a[k * 4 + 1] = m.br; }); gl.uniform4fv(l, a); } } }
 const bakeIfNeeded = () => { const [r, ir] = wantRes(); if (r !== st.res || ir !== st.ires) keepGL(bake); };
 
@@ -204,25 +212,51 @@ function addTree(o) { const k = K[o.kind]; if (k == null) return false; extra.pu
 // ------------------------------------------------------------------ draw lists
 const bins = []; for (let i = 0; i < NK * 3 + 1; i++) bins.push({ a: new Float32Array(12 * 32), n: 0 });
 function put(b, t, k, f, fade) { let a = b.a; if ((b.n + 1) * 12 > a.length) { a = new Float32Array(a.length * 2); a.set(b.a); b.a = a; } const o = b.n++ * 12; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s; a[o + 4] = t.rot; a[o + 5] = t.seed - Math.floor(t.seed); a[o + 6] = t.lx || 0; a[o + 7] = t.lz || 0; a[o + 8] = f; a[o + 9] = fade; a[o + 10] = k; a[o + 11] = t._v; }
-function flush(m, b) { gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); if (m.isz < b.a.length) { gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); m.isz = b.a.length; } gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * 12); }
+// an instance buffer per mesh holds the lists of all its levels one after another, so that wood and cards are two draws of one upload
+function flush(m, b) { gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); if (m.isz < b.a.length) { gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); m.isz = b.a.length; } gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * 12); from(m, 0); }
+function from(m, first) { if ((m.first || 0) === first) return; m.first = first; for (let i = 0; i < 3; i++) gl.vertexAttribPointer(7 + i, 4, gl.FLOAT, false, 48, first * 48 + i * 16); }      // needs vao and inst bound
+function flushAll(k) {
+  const m = st.M[k], b0 = bins[k * 3], b1 = bins[k * 3 + 1], b2 = bins[k * 3 + 2], n = b0.n + b1.n + b2.n; if (!n) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.inst);
+  if (m.isz < n * 12) { m.isz = Math.max(n * 12, m.isz * 2); gl.bufferData(gl.ARRAY_BUFFER, m.isz * 4, gl.DYNAMIC_DRAW); }
+  let o = 0; for (const b of [b0, b1, b2]) { b.o = o; if (b.n) gl.bufferSubData(gl.ARRAY_BUFFER, o * 48, b.a, 0, b.n * 12); o += b.n; }
+}
 function drawBin(k, lod, b, f) { const m = st.M[k], B = m.blocks[lod]; flush(m, b); gl.drawElementsInstanced(gl.TRIANGLES, B.wood + Math.min(m.cardIdx, Math.ceil(m.cards * f) * 6), m.ty, B.off * (m.big ? 4 : 2), b.n); stats.draws++; }
+function drawPart(k, lod, cards) {
+  const b = bins[k * 3 + lod]; if (!b.n) return; const m = st.M[k], B = m.blocks[lod], n = cards ? Math.min(m.cardIdx, Math.ceil(m.cards * fmax[k * 3 + lod]) * 6) : B.wood; if (!n) return;
+  gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); from(m, b.o); gl.drawElementsInstanced(gl.TRIANGLES, n, m.ty, (B.off + (cards ? B.wood : 0)) * (m.big ? 4 : 2), b.n); stats.draws++;
+}
 const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 1.25 } };
-const fmax = new Float32Array(NK * 3);
+const fmax = new Float32Array(NK * 3); let vis = new Float64Array(4096);
 function gather(refl) {
-  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), 1440) * .902 * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0;
+  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), 1440) * .902 * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
+  if (vis.length < trees.length + extra.length) vis = new Float64Array(trees.length + extra.length + 256);
   for (let i = 0, n = trees.length, N = n + extra.length; i < N; i++) {
     const t = i < n ? trees[i] : extra[i - n]; if (WO.low ? t.y > WO.cy : t.low) continue; const k = t._kt === t.type && t._k != null ? t._k : kindOf(t), m = st.M[k], s = t.s, R = m.rad * s; if (!boxVisible(t.x - R, t.y - 1, t.z - R, t.x + R, t.y + m.top * s + 1, t.z + R)) continue;
-    const dx = t.x - cx, dy = t.y + m.top * s * .5 - cy, dz = t.z - cz, px = m.top * s * ppu / Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz)) * bias;
+    const dx = t.x - cx, dy = t.y + m.top * s * .5 - cy, dz = t.z - cz; vis[nv++] = Math.floor(Math.min(1e5, Math.sqrt(dx * dx + dy * dy + dz * dz)) * 16) * 16384 + i;      // distance (1/16 m) and index in one number
+  }
+  vis.subarray(0, nv).sort();                                                                 // near trees first: they hide the leaves behind them before those are shaded
+  for (let j = 0, n = trees.length; j < nv; j++) {
+    const i = vis[j] % 16384, t = i < n ? trees[i] : extra[i - n], k = t._k, m = st.M[k], s = t.s, dx = t.x - cx, dy = t.y + m.top * s * .5 - cy, dz = t.z - cz, px = m.top * s * ppu / Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz)) * bias;
     if (px < LOD.imp * 1.12) { const fd = px <= LOD.imp ? 0 : (px / LOD.imp - 1) / .12; put(I, t, k, 0, fd); far++; if (fd <= 0) continue; const f = .15; put(bins[k * 3 + 2], t, k, f, fd); fmax[k * 3 + 2] = Math.max(fmax[k * 3 + 2], f); continue; }
     const f = Math.min(1, .15 + .85 * Math.max(0, px - LOD.imp * 1.12) / (LOD.full - LOD.imp)), l = px >= LOD.p0 ? 0 : px >= LOD.p1 ? 1 : 2, b = k * 3 + l; put(bins[b], t, k, f, 1); if (f > fmax[b]) fmax[b] = f; if (l) far++; else near++; cards += Math.ceil(m.cards * f);
   }
   treeStats.near = near; treeStats.far = far; treeStats.cards = cards;
 }
 drawTrees = function drawTreesXX(refl) {
-  if (!st.ready) return; bakeIfNeeded(); gather(refl); const P = S.player, p = progs.tree; useP(p); if (!refl && P && S.cam.dist > 0) gl.uniform4f(p.u('uOccP'), P.x, P.y + 1.1, P.z, 1); else gl.uniform4f(p.u('uOccP'), 0, 0, 0, 0);
+  if (!st.ready) return; bakeIfNeeded(); gather(refl); const P = S.player, on = !refl && P && S.cam.dist > 0, ms = refl || typeof SF === 'undefined' || SF.samples > 1, a0 = ms ? .06 : .5;      // no MSAA: no alpha-to-coverage, the edge is a plain cut
+  const use = p => { useP(p); const l = p.u('uOccP'); if (l) on ? gl.uniform4f(l, P.x, P.y + 1.1, P.z, 1) : gl.uniform4f(l, 0, 0, 0, 0); if (p.u('uA0')) gl.uniform2f(p.u('uA0'), a0, 0); return p; };
+  for (let k = 0; k < NK; k++) flushAll(k); flatFirst(true);
+  use(progs.tree); for (let l = 0; l < 3; l++) for (let k = 0; k < NK; k++) drawPart(k, l, false);
   gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  for (let k = 0; k < NK; k++) for (let l = 0; l < 3; l++) { const b = bins[k * 3 + l]; if (b.n) drawBin(k, l, b, fmax[k * 3 + l]); }
-  const I = bins[NK * 3]; if (I.n) { useP(st.pI); flush(st.imp, I); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, I.n); stats.draws++; }
+  // Direct3D (desktop GPUs, 64 pixels to a wave: one leaf that stays keeps the whole wave busy): the holes and the depth first with the same program (uA0.y = 1 stops
+  // behind the alpha test), then the light only where a leaf is really seen. Phones sort by tile themselves and take the single pass
+  const two = st.prepass == null ? D3D : st.prepass, I = bins[NK * 3]; if (I.n) flush(st.imp, I);
+  for (let s = two ? 0 : 1; s < 2; s++) {
+    if (two) { gl.depthFunc(s ? gl.EQUAL : gl.LEQUAL); gl.depthMask(!s); }
+    let p = use(progs.treeC); if (!s) gl.uniform2f(p.u('uA0'), a0, 1); for (let l = 0; l < 3; l++) for (let k = 0; k < NK; k++) drawPart(k, l, true);
+    if (I.n) { p = use(st.pI); if (!s) gl.uniform2f(p.u('uA0'), a0, 1); gl.bindVertexArray(st.imp.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, I.n); stats.draws++; }
+  }
+  if (two) { gl.depthFunc(gl.LEQUAL); gl.depthMask(true); } flatFirst(false);
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(null);
 };
 // shadow maps: fewer, a little larger cards than the picture has, so that the sun finds its way through a crown

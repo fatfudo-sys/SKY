@@ -38,7 +38,7 @@ vec3 nz(vec3 p,float f,float amp){float e=.35/f/8.,h=dt(p*f).b;return -(Tw*(dt((
 struct Mt{vec3 k;vec3 s;float rough;float ao;float h;};            // k: albedo / layer mean, s: slope in world space
 // one library layer in the rest pose: projected along the grain of the bone (v = grain), or on the uv of the part (metres) when it has them
 Mt mt(int L,float tpm,float turn){
- Mt r;float s=tpm>0.?tpm:1./XM_SIZE[L];vec4 M=XM_MEAN[L];
+ Mt r;float s=tpm>0.?tpm:1./XM_SD[L].x;vec4 M=XM_MEAN[L];
  if(uXmQ<.5){vec3 q=vP*2.1;q-=fG.xyz*dot(q,fG.xyz)*.8;vec4 d=dt(q+.13);float x=d.b*.7+dt(q*2.7).b*.3;r.k=vec3(.55+.9*x);r.s=vec3(0.);r.rough=M.a;r.ao=.75+.4*x;r.h=x;return r;}
  vec4 a=vec4(0.),n=vec4(0.),t;vec3 S=vec3(0.);
  if(fract(fG.w)>.2){vec2 u=vX.yz*s+vec2(turn*3.7,turn*1.3),gx=dFdx(vX.yz)*s,gy=dFdy(vX.yz)*s;a=textureGrad(uXmA,vec3(u,float(L)),gx,gy);n=textureGrad(uXmN,vec3(u,float(L)),gx,gy);vec2 k=(n.rg*2.-1.)*1.25;S=Bw*k.x+Tw*k.y;}

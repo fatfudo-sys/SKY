@@ -36,7 +36,7 @@ Two mipmapped, anisotropic `TEXTURE_2D_ARRAY`s, 512² per layer, baked on the GP
 in display/gamma space, a = height) and unit **17** `uXmN` (rg = tangent normal, b = roughness, a = cavity/AO). `setCommon(p)` binds
 them and sets `uXmQ` (0 off → functions return neutral, 1 med: one projection / no parallax, 2 full) for any program that uses them.
 
-Layers (`const int` in GLSL, `XX.mat.L.<NAME>` in JS), physical tile size in metres in `XM_SIZE`:
+Layers (`const int` in GLSL, `XX.mat.L.<NAME>` in JS), physical tile size in metres in `XM_SD[L].x`:
 WOOD_PLANK, WOOD_BEAM (grain along v), LACQUER (aged red/black lacquer over timber: fine craquelure, tintable), TILE_CLAY (roof-tile
 clay close-up), PLASTER (lime wash, stains), ASHLAR (dressed granite), FLAGSTONE (natural split slab surface), MARBLE, BRICK_GREY
 (青磚 with joints), COBBLE, ROCK_KARST (weathered limestone), ROCK_STRATA, ROCK_MOSS, SOIL, SOIL_LITTER (leaf litter + twigs), MUD, SAND_PEBBLE,

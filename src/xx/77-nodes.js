@@ -70,7 +70,7 @@ void main(){if(vPos.y<uClipY)discard;int P=int(vK.x+.5);float A=vK.z,B=vK.w,u=vU
   vec2 su=vec2(u*24.,z*78.);su.x+=.5*mod(floor(su.y),2.);vec2 sf=fract(su)-vec2(.5,.0);float ed=smoothstep(.30,.52,length(sf*vec2(1.,.62)));float sc=(1.-hd)*(1.-smoothstep(.16,.5,length(fwidth(su))));c*=1.-.28*ed*sc;c*=1.+.16*(1.-ed)*sc;N=normalize(N+(Bt*(sf.y-.4)+T*sf.x)*.35*sc);rough=.22;}
  else if(P==18){c*=.7+.6*ns;rough=.95;}
  else{ // boards, bark, bamboo, metal, cloth, paper: library layers along the piece
-  int L=P==6?BARK_BROAD:P==8?WOOD_PLANK:P==12?BAMBOO:P==13?IRON:P==14?METAL_BRONZE:P==19?CLOTH:P==22?PAPER:P==10?SKIN_WET:METAL_GOLD;float sz=XM_SIZE[L]*(P==6?.55:P==8?1.1:1.);vec2 uv=vU.xy/sz+vI.x*vec2(3.1,1.7);
+  int L=P==6?BARK_BROAD:P==8?WOOD_PLANK:P==12?BAMBOO:P==13?IRON:P==14?METAL_BRONZE:P==19?CLOTH:P==22?PAPER:P==10?SKIN_WET:METAL_GOLD;float sz=XM_SD[L].x*(P==6?.55:P==8?1.1:1.);vec2 uv=vU.xy/sz+vI.x*vec2(3.1,1.7);
   XMat m=xmUV(L,uv,N,T,Bt,d);vec3 b=c;c=xmTint(m,L,b);N=m.n;rough=m.rough;ao*=m.ao;
   if(P==13||P==14){metal=xmMetal(L,m);c=mix(c,vec3(.33,.18,.10)*(.7+.6*ns),P==13?smoothstep(.55,.8,n3(vO*19.))*.6:0.);metal*=P==13?1.-smoothstep(.55,.8,n3(vO*19.))*.8:1.;}
   else if(P==23){metal=.85;c=b*(.85+.3*ns);rough=.33;}

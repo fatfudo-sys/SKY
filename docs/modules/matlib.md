@@ -19,8 +19,8 @@ void main(){ vec3 N=normalize(vN), V=normalize(uCam-vW); float d=distance(uCam,v
 | GLSL | |
 |---|---|
 | `XMat{alb,n,rough,ao,h}` | display-referred albedo, world normal, perceptual roughness, AO, relief 0..1 |
-| `xmTri(L,p,N,tilesPerM,dist)` | triplanar; `tilesPerM<=0` = natural size `1/XM_SIZE[L]` |
-| `xmUV(L,uv,N,T,B,dist)` | `uv` in **tiles** (metres / `XM_SIZE[L]`), v along the grain / up |
+| `xmTri(L,p,N,tilesPerM,dist)` | triplanar; `tilesPerM<=0` = natural size `1/XM_SD[L].x` |
+| `xmUV(L,uv,N,T,B,dist)` | `uv` in **tiles** (metres / `XM_SD[L].x`), v along the grain / up |
 | `xmUVg(L,uv,g1,g2,N,T,B,dist)` | same with explicit `dFdx/dFdy(uv)`: use it when uv jumps (fract, per-piece offsets) or inside a branch |
 | `xmBlocks(L,m,size,bond,joint,N,T,B,dist)` | masonry, slabs, boards of any size; `m` in metres, `bond` .5 = running bond, `joint` in metres; sets `xmJ` (joint mask), `xmId` (random id per unit) |
 | `xmMix(a,b,w,sharp)` | relief-aware blend (moss on rock, snow on tiles); sharp 1 soft … 8 crisp |
@@ -32,6 +32,9 @@ void main(){ vec3 N=normalize(vN), V=normalize(uCam-vW); float d=distance(uCam,v
 `xmEye` (global): set it to `normalize(uCam-P)` before `xmUV/xmUVg/xmBlocks` to get parallax there at `uXmQ` 2; `xmTri` does it by itself.
 Derivatives are taken at the top of each function, so call them outside non-uniform branches, or use `xmUVg` with gradients taken outside.
 Add emissive and lamp light after `xmLight`, before `fog`.
+
+Per-layer numbers come from the uniform block `XmTab` (binding 3): `XM_SD[L]` tile size and relief depth in metres, `XM_AT[L]`, `XM_MEAN[L]` mean albedo and roughness.
+`program()`, `programH()` and `setCommon()` connect it (`XM_tab(p)`); a program linked by hand must call it too. They must not go back to constant arrays: `perf.md`, *Direct3D*.
 
 ## Rules for other shaders
 

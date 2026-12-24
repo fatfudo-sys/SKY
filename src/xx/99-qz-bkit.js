@@ -159,23 +159,25 @@ function atlas(){
 
 // ---- shader -----------------------------------------------------------------------------------------------------------
 // aI：整批平移 + 轉向（靜態為 0；船逐艘設定）
+// 部位 → 材質層：由頂點端查表後以 flat 傳入（像素端的常數陣列在 Direct3D 上每個像素都要重寫一次，見 perf.md）
+const LY='WOOD_BEAM,WOOD_PLANK,LACQUER,TILE_CLAY,TILE_CLAY,TILE_CLAY,PLASTER,BRICK_GREY,ASHLAR,FLAGSTONE,SOIL,THATCH,PAPER,CLOTH,IRON,BAMBOO,ROCK_KARST,PAPER,SOIL,THATCH,WOOD_PLANK,MARBLE,SOIL,BARK_BROAD,WOOD_BEAM,METAL_BRONZE,ASHLAR,THATCH,COBBLE,CLOTH,CLOTH,CLOTH'.split(',');
 const VS=`layout(location=0) in vec3 aP;layout(location=1) in vec4 aNT;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;layout(location=4) in vec4 aX;
-uniform vec4 uAt;uniform vec2 uTilt;uniform float uCk[8];uniform float uBk;flat out float vK;out vec3 vW;out vec3 vN;out vec3 vT;out vec2 vU;out vec3 vC;out vec4 vX;flat out int vM;
+uniform int uLY[32];uniform vec4 uAt;uniform vec2 uTilt;uniform float uCk[8];uniform float uBk;flat out float vK;out vec3 vW;out vec3 vN;out vec3 vT;out vec2 vU;out vec3 vC;out vec4 vX;flat out ivec2 vML;int vM;
 vec3 od(vec2 e){vec3 v=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(v.y<0.)v.xz=(1.-abs(v.zx))*vec2(v.x>=0.?1.:-1.,v.z>=0.?1.:-1.);return normalize(v);}
-void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>5;vM=mc&31;vK=uCk[ck]*uBk;if(ck==7)vK*=.88+.12*sin(uTime*9.+aP.x*2.7)*sin(uTime*5.3+aP.z*1.9);
+void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>5;vM=mc&31;vML=ivec2(vM,uLY[vM]);vK=uCk[ck]*uBk;if(ck==7)vK*=.88+.12*sin(uTime*9.+aP.x*2.7)*sin(uTime*5.3+aP.z*1.9);
  if(vM==29||(vM==13||vM==30)&&aX.w>0.){float s=vM==29?pow(aU.y*(32767./512.),2.)*.85:aX.w,w=sin(uTime*1.7+p.x*.9+p.z*.7)*.6+sin(uTime*3.1+p.x*1.9+p.y*1.3)*.4;w=(w+.6)*(.35+uWind.z);p.x+=uWind.x*w*s*.42;p.z+=uWind.y*w*s*.42;p.y+=abs(w)*s*.06;}
  if(vM==17&&aX.w>0.){float f=aX.w,on=uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
  if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
  vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
 const FS=()=>`${window.XM_GLSL}
-in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in int vM;out vec4 o;flat in float vK;uniform sampler2D uTxt;
-const int LY[32]=int[32](WOOD_BEAM,WOOD_PLANK,LACQUER,TILE_CLAY,TILE_CLAY,TILE_CLAY,PLASTER,BRICK_GREY,ASHLAR,FLAGSTONE,SOIL,THATCH,PAPER,CLOTH,IRON,BAMBOO,ROCK_KARST,PAPER,SOIL,THATCH,WOOD_PLANK,MARBLE,SOIL,BARK_BROAD,WOOD_BEAM,METAL_BRONZE,ASHLAR,THATCH,COBBLE,CLOTH,CLOTH,CLOTH);
+in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in ivec2 vML;out vec4 o;flat in float vK;uniform sampler2D uTxt;
+#define vM vML.x
 #define WG (.42+.75*vnoise(vW.xz*.55+vW.y*.33+3.))
 float bar(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
 void main(){if(vW.y<uClipY)discard;if(vM==30&&distance(uCam,vW)<.7+1.5*hash12(gl_FragCoord.xy))discard;   // foliage opens up in front of the lens
  vec3 N=normalize(vN),T=normalize(vT-N*dot(vT,N)+1e-6),B=cross(N,T),Q=cross(dFdx(vW),dFdy(vW));if(dot(N,Q)*dot(Q,uCam-vW)<0.)N=-N;vec3 G=N,V=normalize(uCam-vW);   // facing from the geometry, not from the winding (the plain is mirrored)
 float d=distance(uCam,vW);
- int L=LY[vM];float sz=XM_SIZE[L],met=0.,ao=vX.x,sd=vX.z,ax=vX.w*255.,glow=0.;vec3 tr=vec3(0.);
+ int L=vML.y;float sz=XM_SD[L].x,met=0.,ao=vX.x,sd=vX.z,ax=vX.w*255.,glow=0.;vec3 tr=vec3(0.);
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
@@ -207,7 +209,7 @@ float d=distance(uCam,vW);
   alb*=mix(vec3(1.),vec3(.60,.56,.48),dirt*.75);alb*=vec3(.86,.845,.815)*(.86+.24*n1);
   float sp=(fract(sd*7.31)-.62)*.34+vnoise(vU*vec2(1.1,1.4)+sd*77.)*.62+vnoise(vU*4.3+sd*31.)*.26+vnoise(vU*17.)*.12-.10*smoothstep(.3,1.6,vU.y)+.02;float kn=step(.5,ax);
   float e=smoothstep(.655,.690+px*2.,sp)*kn,ed=smoothstep(.625,.66,sp)*(1.-e)*kn;
-  if(e>.001){vec2 qk=vec2(1./XM_SIZE[SOIL]);XMat s=xmUVg(SOIL,vU*qk+sd,g1*qk,g2*qk,N,T,B,d);float str=vnoise(vec2(vU.x*22.+vU.y*9.,vU.y*31.-vU.x*7.));alb=mix(alb,s.alb*vec3(1.38,1.47,1.52)*(.85+.4*str),e*.85);n=normalize(mix(n,s.n,e));rough=mix(rough,.97,e);ao*=1.-.25*e*(1.-smoothstep(.66,.70,sp));}
+  if(e>.001){vec2 qk=vec2(1./XM_SD[SOIL].x);XMat s=xmUVg(SOIL,vU*qk+sd,g1*qk,g2*qk,N,T,B,d);float str=vnoise(vec2(vU.x*22.+vU.y*9.,vU.y*31.-vU.x*7.));alb=mix(alb,s.alb*vec3(1.38,1.47,1.52)*(.85+.4*str),e*.85);n=normalize(mix(n,s.n,e));rough=mix(rough,.97,e);ao*=1.-.25*e*(1.-smoothstep(.66,.70,sp));}
   alb*=1.+.05*ed;}
  else if(vM==7){float H=vU.y;float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4)*exp(-max(H-.2,0.)*.5);alb=mix(alb,vec3(.66,.65,.60)*(.8+.4*m.h),eff*.35);float ms=exp(-max(H,0.)*1.5)*smoothstep(.35,.75,n1*.5+n2*.5);alb=mix(alb,vec3(.20,.22,.12),ms*.55);
   float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
@@ -308,7 +310,7 @@ function* solidSoup(){
 }
 (XX.warm=XX.warm||[]).push(()=>[[VS,FS()]]);   // [boot]
 function* initGL(){
-  const p=KIT.p=program(VS,FS(),'qzBld');gl.useProgram(p);const l=p.u('uTxt');if(l)gl.uniform1i(l,7);yield;KIT.txt=atlas();yield;
+  const p=KIT.p=program(VS,FS(),'qzBld');gl.useProgram(p);gl.uniform1iv(p.u('uLY'),LY.map(n=>XM_BAKE.L[n]));const l=p.u('uTxt');if(l)gl.uniform1i(l,7);yield;KIT.txt=atlas();yield;
   const b=KIT.far;REG.m=upload(b);KIT.stats.mb+=REG.m.bytes/ 1048576;KIT.far=null;KIT.on=true;
 }
 const tier=()=>qName==='low'?0:qName==='med'?1:qName==='high'?2:3;
@@ -338,11 +340,11 @@ const levelOf=(c,q)=>{const k=AQ.on?AQ.lod:1;return c.m[0]&&c.d<R0[q]*k*1.1?0:c.
 function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform2f(p.u('uTilt'),0,0);gl.uniform1f(p.u('uBk'),1);}
 let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
-  if(!KIT.on)return 0;if(!refl)tick(e);const p=KIT.p,q=tier();bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;
+  if(!KIT.on)return 0;if(!refl)tick(e);const p=KIT.p,q=tier();bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
   const near=[],farL=[];for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;const L=refl?2:levelOf(c,q);if(L===2)farL.push(c);else near.push([c,L]);}
   near.sort((a,b)=>a[0].d-b[0].d);for(const[c,L]of near){const m=c.m[L];gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);tr+=m.n;KIT.stats.drawn++;}
   for(const c of farL){if(run0>=0&&run1===c.i0)run1=c.i0+c.n2;else{flushRun();run0=c.i0;run1=c.i0+c.n2;}tr+=c.n2;}flushRun();   // [perf] near walls first: they hide most of the far ones
-  gl.bindVertexArray(null);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
+  gl.bindVertexArray(null);flatFirst(false);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
 }
 function shadow(c){
   if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;
