@@ -1032,7 +1032,7 @@ function hitPlan(sk) {
     case 'arc_cone': return { n, gap: clamp(.5 / n, .08, .2), first: 0 };
     case 'circle_aoe': return { n, gap: clamp(.7 / n, .12, .3), first: sk.params.targetPoint ? .12 : 0 };
     case 'line_pierce': return { n, gap: clamp(.36 / n, .07, .14), first: 0 };
-    case 'dash_strike': return { n, gap: .11, first: .08 };
+    case 'dash_strike': return { n, gap: .11, first: .035 };
     default: return { n: 1, gap: 0, first: 0 };
   }
 }
