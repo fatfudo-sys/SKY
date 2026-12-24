@@ -43,7 +43,7 @@ const BODY = {
   b: { H: 1.40, hh: .24, sw: .140, wa: .115, hip: .130, neckR: .038, armR: .034, legR: .056, jaw: .96, round: 1 }
 };
 // joints + the body measurements every builder needs
-// fix F01: anime head scale over the body table (the young looks read small-headed next to Claris); 7-head elder / big monk kept
+// fix F01: anime head scale over the body table (the young looks read small-headed next to the hero); 7-head elder / big monk kept
 const HSC = { f: .945, m: .93, b: 1.0, stocky: .94, e: .94, big: .92 };      // [XX folk] natural head size: ~ 7.2 heads, the sculpted head below
 function skel(d) {
   const b = Object.assign({}, BODY[d.body] || BODY.m); if (d.H) b.H = d.H; if (d.hh) b.hh = d.hh; if (d.girth) { b.wa *= d.girth; b.hip *= d.girth; b.sw *= Math.sqrt(d.girth); }
@@ -1816,7 +1816,7 @@ function drawImpl(list, n) {
   gl.useProgram(p); setCommon(p);
   let lamp = 0; try { lamp = XX.town && XX.town.lamp ? XX.town.lamp() : 0; } catch (e) { }
   gl.uniform1f(p.u('xrLamp'), lamp);
-  gl.uniform1f(p.u('xfOutK'), 1.9 * 2 * Math.tan(29 * PI / 180) / Math.max(1, rndH()));      // ≈ Claris' edge width (fix F07)
+  gl.uniform1f(p.u('xfOutK'), 1.9 * 2 * Math.tan(29 * PI / 180) / Math.max(1, rndH()));      // ≈ the hero's edge width (fix F07)
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, G.tex);
   { const LG = XX.qzLife && XX.qzLife.G, on = !!(LG && LG.tfOk), tx = on ? LG.tf : XF_ANY || (XF_ANY = blankArray()); gl.activeTexture(gl.TEXTURE31); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx); gl.uniform1i(p.u('xfCr'), 31); gl.uniform1f(p.u('xfCrOn'), on && !low ? 1 : 0); }      // creases of 99-qz-0c
   gl.activeTexture(gl.TEXTURE0);

@@ -394,7 +394,7 @@ function stage(snap) {
   if (!open || !stageOk()) return;
   const fig = el.querySelector('.fig'); if (!fig) return;
   const r = fig.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!r.height) return;
-  const P = S.player, hgt = (XX.hero && XX.hero.get && XX.hero.get() && XX.hero.get().dna && XX.hero.get().dna.height) || 1.62;
+  const P = S.player, hgt = HERO.height;
   const fov = 30, frac = Math.max(.2, (r.height - 40) / H);
   const dist = Math.max(1.6, hgt * 1.18 / (frac * 2 * Math.tan(fov * Math.PI / 360)));
   const cx = (r.left + r.width / 2) / W * 2 - 1, cy = 1 - (r.top + (r.height - 30) / 2) / H * 2;
@@ -429,30 +429,6 @@ addEventListener('keydown', e => {
 setInterval(() => { try { if (open && power() !== lastPow) render(); } catch (e) { /* ui */ } }, 500);
 if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChanged', render); XX.on('state', s => { if (open && s !== 'play' && s !== 'paused' && s !== 'menu') close(); }); }
 
-// ---- live look: the equipped robe recolours the hanfu, the weapon recolours the blade (XX.playerFx.lookParams) ----
-const hexRgb = s => { const n = parseInt(String(s).slice(1), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lighten = (c, k) => mix3(c, [1, 1, 1], k), darken = (c, k) => c.map(z => z * (1 - k));
-const BLADE_OF = { metal: 'jadeSword', holy_zen: 'jadeSword', wood: 'lotusSword', water: 'iceSword', ice: 'iceSword', fire: 'fireSword', lightning: 'darkSword', poison_yin: 'darkSword' };
-let lookBase = null;
-function gearLook() {
-  const fx = XX.playerFx; if (!fx || !fx.lookParams) return;
-  try {
-    const LP = fx.lookParams();
-    if (!lookBase) lookBase = { pal: LP.pal || null, edge: LP.edge || null, silkG: LP.silkG || null, swPal: LP.swPal || null };
-    const g = TL.gear ? TL.gear() : {}, robe = g.robe && ITEMS[g.robe.id], blade = g.blade && ITEMS[g.blade.id];
-    const o = {};
-    if (robe && robe.element && elCol(robe.element)) {
-      const G = hexRgb(elCol(robe.element)), M = lighten(G, .78), B = darken(G, .6), R = lighten(G, .25), L = darken(G, .35);
-      o.pal = { C: M, B: mix3(M, G, .6), A: darken(mix3(B, L, .4), .35), G: R, P: R, L: lighten(R, .5) }; o.edge = darken(L, .55); o.silkG = lighten(R, .15);
-    } else { o.pal = lookBase.pal; o.edge = lookBase.edge; o.silkG = lookBase.silkG; }
-    const BP = XX.hero && XX.hero.look && XX.hero.look.tables ? XX.hero.look.tables.BLADE_PAL : null;
-    o.swPal = blade && blade.element && BP && BLADE_OF[blade.element] ? BP[BLADE_OF[blade.element]] : lookBase.swPal;
-    fx.lookParams(o);
-  } catch (e) { XX.logErr('equipUi.look', e); }
-}
-XX.on('equipChanged', gearLook);
-XX.on('charReady', () => setTimeout(gearLook, 1500));
-setTimeout(gearLook, 4000);
-
+// (the weapon in her hand follows the equipped blade's class: 51-hero-body.js, wantWeapon)
 if (!XX.itemPage) TL.openBag = toggle;    // normally the 道具 page owns the 囊 button and the I key
 XX.equipUi = { open: openEq, close, toggle, power, isOpen: () => open };

@@ -1,5 +1,8 @@
 # town — 煙雨鎮 (a mortal Jiangnan water town below the 雲夢山門)
 
+> **2026-12 更新**：主角已改為原創角色「漣月」（`docs/modules/lianyue.md`）。本文凡提到舊主角模型、`CH`、`RIB`、`53-hero-look.js`、
+> `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
+
 Binding spec for three implementation lanes. **Lane A `terrain` runs first, alone.** Then **lane B `build`** and
 **lane C `life`** run in parallel against the contracts in §7. Every lane appends its own "Lane X report" section at the
 end of this file (what was built, verified numbers, known gaps); nobody rewrites another lane's sections.
@@ -15,7 +18,6 @@ sits on the horizon line under the spires).
 
 Iron rules (repeated because they bind every lane): the per-frame loop must never throw (all work through `XX.tick` /
 `XX.draw*` registries, top-level code guarded); `#dev` keeps the pristine demo (every engine edit gated on game mode,
-marked `[XX town]`); keep the Claris CC BY-NC credit; all player-facing text in Traditional Chinese; existing saves
 (`yunmeng.save.v1`) keep loading and keep their position; no performance regression outside the town (§6); do not
 git commit or push.
 

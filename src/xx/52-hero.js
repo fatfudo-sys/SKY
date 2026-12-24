@@ -212,13 +212,20 @@ function fixRpg(r) {
   o.alloc0 = fixAlloc(r.alloc0);
   return o;
 }
+// 漣月's look (outfit, hair, colours, body, face): only the shape is checked here, the values by cleanLook() when it is put on
+function fixLook(l) {
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
+  const o = {}; for (const k of ['outfit', 'hair']) if (typeof l[k] === 'string' && /^[a-z0-9_]{1,24}$/i.test(l[k])) o[k] = l[k];
+  for (const k of ['colors', 'body', 'face']) if (l[k] && typeof l[k] === 'object' && !Array.isArray(l[k])) o[k] = JSON.parse(JSON.stringify(l[k]));
+  return Object.keys(o).length && JSON.stringify(o).length < 8192 ? o : null;
+}
 function fixHero(o) {
-  const L = { v: 1, made: 'legacy', t: Date.now(), dna: null, rpg: null, granted: 0 };
+  const L = { v: 1, made: 'legacy', t: Date.now(), dna: null, look: null, rpg: null, granted: 0 };
   try {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return L;
     let sz = 0; try { sz = JSON.stringify(o).length; } catch (e) { return L; }
     if (sz > 32768 || o.v !== 1) return L;
-    const h = { v: 1, made: o.made === 'creator' ? 'creator' : 'legacy', t: (typeof o.t === 'number' && isFinite(o.t)) ? o.t : Date.now(), dna: fixDna(o.dna), rpg: fixRpg(o.rpg), granted: o.granted === 1 || o.granted === true ? 1 : 0 };
+    const h = { v: 1, made: o.made === 'creator' ? 'creator' : 'legacy', t: (typeof o.t === 'number' && isFinite(o.t)) ? o.t : Date.now(), dna: fixDna(o.dna), look: fixLook(o.look), rpg: fixRpg(o.rpg), granted: o.granted === 1 || o.granted === true ? 1 : 0 };
     if (h.made === 'legacy') h.rpg = null;      // 易容 on a legacy save: look only, no stat effect (§6)
     return h;
   } catch (e) { logE('fix', e); return L; }
@@ -439,7 +446,7 @@ function onStart(isNew, opt) {
         HERO = fixHero(src); HERO.made = 'creator'; if (!HERO.rpg) HERO.rpg = fixRpg({});
         if (!opt.skip && HERO.rpg.given) HERO.rpg.sur = '沈';      // 自凡塵起: 沈家小院
         MODC = null;
-        setName(); recalc(); apply(HERO.dna);
+        setName(); recalc(); apply(HERO.look);
         let got = [];
         try { got = grant(); } catch (e) { logE('grant', e); }
         HERO.granted = 1; store(true);
@@ -454,20 +461,20 @@ function onStart(isNew, opt) {
         MODC = null; setName(); recalc();
       }
     } else {
-      setName(); MODC = null; recalc(); apply(HERO && HERO.dna);
+      setName(); MODC = null; recalc(); apply(HERO && HERO.look);
       if (!HERO || HERO.made !== 'creator') HINT.want = true;
     }
   } catch (e) { logE('onStart', e); }
 }
 function commit(h) {     // 易容 confirm / tools: store a hero object (validated); never grants
-  HERO = fixHero(Object.assign({}, h, { v: 1, t: Date.now() })); MODC = null; store(); setName(); recalc(); apply(HERO.dna); XX.emit('heroCommit', HERO, []); return HERO;
+  HERO = fixHero(Object.assign({}, h, { v: 1, t: Date.now() })); MODC = null; store(); setName(); recalc(); apply(HERO.look); XX.emit('heroCommit', HERO, []); return HERO;
 }
 function reset() { HERO = null; MODC = null; FUTURE = false; try { const d = XX.save.data; if (d && d.hero !== undefined) { delete d.hero; XX.save.flush(); } } catch (e) { logE('reset', e); } setName(); recalc(); apply(null); }
-// appearance: the jobs live in 53-hero-look.js (H.look); without it nothing is applied for any DNA
-const STATS = { applyMs: 0, jobs: 0, groups: [] };
-function apply(dna, o) {
-  if (H.look && H.look.apply) { try { return H.look.apply(dna, o); } catch (e) { logE('apply', e); } }
-  const g = dnaDiff(dna ? fixDna(dna) : null); STATS.groups = g; XX.emit('heroApplied', g); return g;
+// appearance: `look` belongs to 漣月 (51-hero-body.js). `dna` is the look of the former model: kept in the save as it is, not drawn any more
+const STATS = { groups: [] };
+function apply(look) {
+  try { const B = XX.heroBody; if (B && B.setLook) B.setLook(look || null); } catch (e) { logE('apply', e); }
+  XX.emit('heroApplied', []); return [];
 }
 
 // =====================================================================================================

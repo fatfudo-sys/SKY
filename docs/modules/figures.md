@@ -1,13 +1,16 @@
 # figures — refined route figures 競爭者・弟子 (binding implementation spec)
 
+> **2026-12 更新**：主角已改為原創角色「漣月」（`docs/modules/lianyue.md`）。本文凡提到舊主角模型、`CH`、`RIB`、`53-hero-look.js`、
+> `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
+
 User request (verbatim): 「把ncp競爭者和弟子的模型做精緻」. Scope: every figure drawn by the route figure batch
 `XX.route.build.fig` (47 §6): the 15 stairway rivals incl. the boss 慕容凌霄, 林岫, 玄松長老, 雲裳 (plaza **and** camp),
 the two 山門 guardians, the plaza / ring disciples, the post-join sparring pairs, the crowd candidates (plaza, camp) and
 lane L's fallback watchers. **Out of scope**: the 煙雨鎮 ambient folk (45-town `xtFolk`) — they stay on the old rig and
 must not change by a single pixel (except 雲裳, who is handed over to the new batch at the camp, §7.3).
 
-Art target: the user's `ref2.png` (white / lilac / pink layered 仙子 robes, long hair, soft aura) and the player Claris
-(CH pipeline: anime two-tone, ink outline). The new figures must read as *the same world as Claris*: soft cel shading,
+Art target: the user's `ref2.png` (white / lilac / pink layered 仙子 robes, long hair, soft aura) and the player the former model
+(CH pipeline: anime two-tone, ink outline). The new figures must read as *the same world as the former model*: soft cel shading,
 flowing layered cloth, believable 7-head proportions, anime faces — never blocky.
 
 ---
@@ -15,11 +18,11 @@ flowing layered cloth, believable 7-head proportions, anime faces — never bloc
 ## 0. Decision
 
 Two prototypes were compared (scratchpad `fig/proto.html` + `proto3_*.png` = **A, procedural**; `fig/B/` = **B,
-Claris-derived**: Claris skeleton, clips, body/head/hair re-tinted, GPU-instanced bone-texture skinning).
+the former model-derived**: the former model skeleton, clips, body/head/hair re-tinted, GPU-instanced bone-texture skinning).
 
-| criterion | A procedural | B Claris-derived |
+| criterion | A procedural | B the former model-derived |
 |-|-|-|
-| visual quality today | layered robes, collars, sleeves, trims read well; faces readable but flat; hair a jagged sheet; neck too long; light frontal | anime head + clumped hair + real clip motion look better at close range; but every figure is Claris (clone risk), men are her body with a delta, proportions read short / chibi, sword is her greatsword |
+| visual quality today | layered robes, collars, sleeves, trims read well; faces readable but flat; hair a jagged sheet; neck too long; light frontal | anime head + clumped hair + real clip motion look better at close range; but every figure is the former model (clone risk), men are her body with a delta, proportions read short / chibi, sword is her greatsword |
 | ceiling | owned geometry → men, elders, boys, the big monk and the Miao girl get their own proportions; can be sculpted up | capped by one female body and greatsword clips; rugged men are its stated weakest point |
 | animation | port of existing poses + new elbows / knees / springs; combat is hand-keyed | real combat clips (big plus), but bow / 抱拳 / kneel / sit / cheer must be synthesised anyway; staff / spear / fan ride greatsword arcs |
 | perf (SwiftShader) | ≈ today: 2 draws, ≤ 92 k tris processed, 2-bone skinning | 5 draws, 4-bone skinning; 24 × LOD0 measured 120–140 ms; LOD mix projected +30–45 ms worst |
@@ -29,9 +32,9 @@ Claris-derived**: Claris skeleton, clips, body/head/hair re-tinted, GPU-instance
 **Winner: A (procedural), with B's best ideas grafted in** to close the close-range quality gap:
 
 1. **3-tier LOD** with a near cap (B) instead of 2 tiers.
-2. **Clumped, volumetric anime hair** (the Claris hair *method*: tapered strand clumps with thickness, outlined, framing
-   the face; side locks; ahoge-free) instead of A's jagged sheet — technique only, no Claris data.
-3. **Sculpted anime head** (cranium, cheek curve, V jaw, small chin; proportions *measured* from Claris as reference
+2. **Clumped, volumetric anime hair** (the the former model hair *method*: tapered strand clumps with thickness, outlined, framing
+   the face; side locks; ahoge-free) instead of A's jagged sheet — technique only, no the former model data.
+3. **Sculpted anime head** (cranium, cheek curve, V jaw, small chin; proportions *measured* from the former model as reference
    numbers only) instead of A's faceted head; neck shortened.
 4. **Face atlas with tint masks** (B): per-instance iris colour, brow / lash colour = hair colour (white brows on the
    elder), plus rugged (stubble / scar), old, boy and masked cells.
@@ -43,7 +46,7 @@ Claris-derived**: Claris skeleton, clips, body/head/hair re-tinted, GPU-instance
 8. B's richer per-character details where better (scar on 柳三刀, 108-bead mala on 靜音, silver shoulder plates on the
    guardians, jade pendant + half cape on 慕容, iris colours, 何 sisters' three distinct hair silhouettes).
 
-Claris data is **not** used by the figures (licence position unchanged; `--no-glb` keeps refined NPCs). The Claris credit
+the former model data is **not** used by the figures (licence position unchanged; `--no-glb` keeps refined NPCs). The the former model credit
 line stays untouched.
 
 ---
@@ -157,7 +160,7 @@ legs under robes and the outline; the face atlas still projects onto the far hea
 - **Hair** (graft 2): cap shell offset +6 mm over the cranium with a face cut-out (forehead line at the bangs' roots).
   **Clump** = tapered strand of 3–5 segments, cross-section a flattened diamond (4 verts: thickness ≈ 25 % of width),
   tip pointed, slight S curve; bangs: 7–9 clumps fanned from a parting, tips at brow height, 2 longer side locks to the
-  jaw framing the face (Claris read). Styles: `long` (10–14 back clumps to the waist on hairA/hairB spring bones),
+  jaw framing the face (the former model read). Styles: `long` (10–14 back clumps to the waist on hairA/hairB spring bones),
   `halfUp` (long + a bun 半翻髻 + 步搖 pins), `twinLoops` 雙環髻 (two torus loops), `ponyHigh` (tie ring + 6 clumps on the
   spring chain), `ponyLow`, `topknot` (bun + crown / pin / cloth wrap), `looseKnot` (topknot + 4 stray clumps), `short`
   (boy spikes), `bald` (no cap; scalp shaded), `veiled` (hair hidden). Sheen: half-vector ring band in the FS (§4).
@@ -295,7 +298,7 @@ One program `xrFig2`, built by a **module-local** `programH(hdr, vs, fs, name)` 
   `aa = fwidth(lt)+.01`, `lit = mix(smoothstep(.47-aa,.52+aa,lt), 1., uSoft*.75)`, `litC = alb*(uAmb*.42+uSunC*.80)`,
   `shC = alb*(uAmb*1.22)*vec3(.93,.95,1.05)+alb*vec3(.05,.03,.04)`, rim `mix(uHor,uZen,.4)*pow(1-N·V,4)*.22*(1-uSoft*.6)`,
   spec `uSunC*pow(N·H,40)*.06*lit`. Shadow `sh = treeSh1(vPos, up)`. Then `fog(col, vPos)`; `if (vPos.y < uClipY) discard`.
-- **Shading models** (palette `w`): `0 cloth` (uSoft .15); `1 skin` (uSoft .75, face nearly flat-lit as Claris);
+- **Shading models** (palette `w`): `0 cloth` (uSoft .15); `1 skin` (uSoft .75, face nearly flat-lit as the former model);
   `2 hair` (uSoft .2 + sheen: a half-vector ring band `pow(1-abs(dot(T,H)-.25)…)` in hair colour × 1.6, tinted
   `mix(uHor,uZen)`); `3 silk` (the `chrFS uElK==3` branch: `min(alb,.78)*(1-.30*uNight)`, soft sheen, faint rim, **no
   sparkle**) — used for white / pale robes and the named characters' outer layers; `4 metal / gold` (spec 24, .35 +
@@ -313,7 +316,7 @@ One program `xrFig2`, built by a **module-local** `programH(hdr, vs, fs, name)` 
 - **Hit / glow / alpha** exactly as 47's `FIGFS` today: hit flash `mix(col, vec3(1,.92,.85), hit*.7)`; glow = rim
   `glow.rgb * pow(1-N·V, 2.5) * glow.a * 1.4` + a faint body tint `* .15`; alpha < 1 → screen-door.
 - **Outline** (second pass, same program, `uOut = 1`): expand along the skinned normal by
-  `k * distance(wp, uCam)` with `k = 1.5 px * 2*tan(fovY/2) / canvas.height` (same formula as `drawChar`, ≈ the Claris
+  `k * distance(wp, uCam)` with `k = 1.5 px * 2*tan(fovY/2) / canvas.height` (same formula as `drawChar`, ≈ the the former model
   line width), clamped to ≤ 2.5 cm; head verts × .5 (thin face line); colour
   `mix(vec3(.10,.08,.12), alb*.32, .55) * (uAmb*.6 + uSunC*.5)`, fogged. Front faces discarded by the normal test
   `dot(N, V) > 0` (no cull-state change, as 47 today). Drawn from the `nearOut` / `midOut` index blocks only.
@@ -473,7 +476,7 @@ her itself. Interactable, dialogue and quest marker stay the town's. If the kit 
 | Thin sheets (ribbons, bangs, pibo, gauze) | one-sided with flipped normals for back faces, no-outline, gauze screen-door (no sorting) |
 | Bake hitches | ≤ 3 ms slices; looks baked before the camp is reachable; unbaked figures draw on the folk path |
 | SwiftShader vertex cost | 2-bone skin, 3 generated LODs, near cap 6, outline only near / mid; §9 gates |
-| Close-range gap vs Claris (textured, ≈ 4.5 k tris) | same shading constants and outline, sculpted head + clumped hair + face atlas; NPCs may stay simpler than the player |
+| Close-range gap vs the former model (textured, ≈ 4.5 k tris) | same shading constants and outline, sculpted head + clumped hair + face atlas; NPCs may stay simpler than the player |
 | `#dev` / rules | 46 GL init game-mode only; no text; credit line untouched; per-frame `try` |
 
 ---
@@ -528,7 +531,7 @@ of day, and puts the camera at 3.2 m (full body) or 1.1 m (head and shoulders). 
 | camp | `f13_camp_yunshang.png`: the 問道坪 with 雲裳 (new rig), campA–C, the town's ambient folk absent from the shot or unchanged |
 
 Review standard (the user's request is 精緻): no box / cylinder reads; faces readable at 3 m; robe layers, collars,
-sleeves, sash and hair clumps distinct; same shading / outline weight as Claris standing next to them (take one shot
+sleeves, sash and hair clumps distinct; same shading / outline weight as the former model standing next to them (take one shot
 with the player in frame: `f14_with_player.png`).
 
 ### 10.3 Perf
@@ -542,10 +545,9 @@ with the player in frame: `f14_with_player.png`).
   --hang 60`): 92 PASS / 0 FAIL as in route.md §15.1; also `fx4/t.json` (findings flow).
 - Town flows `fx4/reg/run.sh` (sx, f73, sb, so, sdth, sm): same PASS counts as route.md §15.1.
 - `#dev`: `node tools/shot.mjs --url-hash "#dev" --out .shots/fig/dev.png` → pristine demo, no `XX.errors`, loop alive.
-- `--no-glb` build: figures still refined (no Claris dependency).
+- `--no-glb` build: figures still refined (no the former model dependency).
 - `BLD.cfg.figRig = 'folk'` at runtime and a forced `XX.figKit.ok = false`: old figures return, no errors, camp 雲裳 back
   on the town rig.
-- Credit line for Claris (CC BY-NC 4.0, gacogames) present in the built HTML.
 
 ---
 
@@ -564,7 +566,7 @@ with the player in frame: `f14_with_player.png`).
 6. **One test figure per archetype**: 雲裳 (sect woman, ref2 look), 慕容凌霄 (noble man + flying sword), 玄松長老 (elder +
    beard), 鐵頭陀 (big monk), 石小虎 (boy / short tunic), 藍鳳兒 (Miao short skirt), 夜梟 (mask / hood). Hook in 47 behind
    `BLD.cfg.figRig = 'v2'` for these keys only (others stay on the folk path).
-7. Gate: self-test PASS; `f02`, `f06`, `f07`, `f08`, `f09`, `f12` shots reviewed against ref2 / Claris and iterated;
+7. Gate: self-test PASS; `f02`, `f06`, `f07`, `f08`, `f09`, `f12` shots reviewed against ref2 / the former model and iterated;
    perf `plaza` + `gateTop` within §9; `#dev` pristine.
 
 ### STEP 2 — roster and integration
@@ -604,13 +606,13 @@ Minimum changes from the binding text above, each forced by something that prove
    sleeve lobes hang from the elbow (`sleeveL/R` pivot = elbow, droop = .72 × forearm elevation).
 7. **Outline pass:** geometric back-face shell (`CULL_FACE` + `cullFace(FRONT)`, like the engine's MMD edge pass), so
    every triangle is re-wound counter-clockwise about its averaged vertex normal at upload. Width =
-   `3.0 × 2·tan(29°) / canvas.height` per metre of camera distance (clamped to 2.5 cm; head ½), which matched Claris'
+   `3.0 × 2·tan(29°) / canvas.height` per metre of camera distance (clamped to 2.5 cm; head ½), which matched the former model's
    edge weight in the side-by-side shot.
 8. **Gauze** (lilac outer layer, 披帛, cape): ordered 4 × 4 Bayer stipple at 56 % instead of a hash stipple (the hash
    read as sparkle noise at 1280 × 720).
 9. **Heads:** head heights (`hh`) raised ≈ 4–5 % over §2.2 (f .246, m .25, e .245, big .254, b .24) and the lower face
    shortened (chin at `H − .94 hh`), eyes enlarged ≈ 15 % — the §2.2 values read as small-headed and long-faced next
-   to Claris.
+   to the former model.
 10. **Triangle budgets** are met per look (self-test, near / mid / far):
     雲裳 3370 / 1088 / 366, 慕容凌霄 3388 / 1164 / 436, 玄松長老 3018 / 1092 / 434, 鐵頭陀 3384 / 1200 / 448,
     石小虎 2382 / 890 / 398, 藍鳳兒 3344 / 1194 / 416, 夜梟 2528 / 1056 / 418. To get there the near robes use
@@ -775,7 +777,7 @@ Review 1 (art, F01–F16) and review 2 (QA, F1–F11) were fixed in 46 / 47 / 87
 13. **Verification (fix round).** selfTest PASS (39 looks, normal and `--no-glb` builds); `fx4/fp.json` 92 PASS;
     sx 69, f73 75, sb 47, sdth 12, so 11, `fx4/t` 20 PASS, ms OK; sm: every migration field matches and the toast
     「舊山道已崩塌，須取道青冥林。」 is logged by a `XX.ui.toast` wrapper (QA F8 is capture timing in the old step file,
-    not a game bug); `#dev` pristine (game = false, beach demo); Claris credit present in the build.
+    not a game bug); `#dev` pristine (game = false, beach demo); the former model credit present in the build.
 
 ## Final round (after review 3 of the fix round, R2-01 … R2-13) — final state
 
@@ -807,7 +809,6 @@ Triangle budgets unchanged (selfTest `BUD` 4.2 k / 1.35 k / 520): worst looks �
 - Full playthrough `fx4/fp.json`: **92 PASS / 0 FAIL**. Regression flows, 0 FAIL: sx 69, f73 75 (the first f73 run had one
   FAIL, "left click = basic attack 0" at the spawn training dummy — real-time input timing on the 1-fps renderer; an identical
   re-run passed 75 / 0), sb 47, town sdth 12, town so 11, fx4 t 20; ms and sm ran clean (no PASS markers, no errors). Town folk (45 ambient villagers) untouched.
-- Claris credit (CC BY-NC 4.0, gacogames) present 3 × in the build.
 
 ### Perf (final; `.perf/fig.json`, quality med, `--seg-cb`, one run, 1280 × 720) vs `.perf/route.json`
 

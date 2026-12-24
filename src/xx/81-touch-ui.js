@@ -35,7 +35,6 @@ body.touch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px
 #xhTL,#xhTR{display:none}
 ${HIDE} :is(#xt,#xt *,#vpad,#vpad *,#xpPrompt){visibility:hidden!important;pointer-events:none!important}
 body.touch #xxMpTags{z-index:8}
-body.touch #gcCredit{display:none!important}          /* licence text: last line of the 選單 panel */
 
 /* ---- round lacquer buttons ---- */
 .xt-b{position:relative;width:var(--btn);height:var(--btn);padding:0;border:0;border-radius:50%;background:${LACQ};box-shadow:${RIM};color:#ecd391;font:700 21px/var(--btn) ${KAI};text-align:center;pointer-events:auto;touch-action:none;transition:transform .1s,filter .1s}
@@ -200,7 +199,7 @@ body.xh-menu #xtMenu{display:block}
 #xtMenu #xhQuickMenu>button:not(.xt-x):active{background:rgba(178,58,44,.7)}
 #xtMenu #xhQuickMenu>button b{font-size:23px}#xtMenu #xhQuickMenu>button span{font-size:12px;letter-spacing:.04em}#xtMenu #xhQuickMenu>button i{display:none}
 #xtMenu #xhQuickMenu>button.dot::after{right:8px;top:7px;width:9px;height:9px}
-#xtCredit{grid-column:1/-1;padding-top:4px;font:400 10.5px/1.45 sans-serif;color:rgba(246,239,224,.68);-webkit-user-select:text;user-select:text}
+
 
 /* ---- 行囊 (86-equip-ui.js) on a phone held sideways: hero and slots left, detail and items right; the stock layout left the items below the fold ---- */
 body.touch #xxEq .x{width:44px;height:44px}
@@ -292,7 +291,6 @@ const feed = el('div', null, null, D.body), tBox = $('#xhToasts'); feed.id = 'xt
 const menu = el('div', null, null, D.body); menu.id = 'xtMenu'; menu.append(qm);
 const head = el('div', 'xt-hd', '<span class="xh-seal"></span><div><b></b><span class="r2"></span></div>'), closeB = el('button', 'xt-b xt-x', '✕'); closeB.type = 'button'; closeB.setAttribute('aria-label', '關閉');
 qm.prepend(head, closeB); { const s = el('button', null, '<b>探</b><span>探靈術</span>'); s.type = 'button'; s.dataset.k = 'scan'; const mm = $('[data-qm=mouse]', qm); qm.insertBefore(s, mm); if (mm) mm.style.display = 'none'; s.addEventListener('click', e => { e.stopPropagation(); XX.hud.setQuickMenu(false); if (XX.aura && XX.aura.scan) XX.aura.scan(); }); }      // only a key (V) elsewhere
-const credit = el('div', null, null, qm); credit.id = 'xtCredit';
 
 // ---------------------------------------------------------------------------------------------------------------
 // taps. Browsers make no click for a second finger, so while the left thumb is on the stick a button that listens to 'click' would be dead:
@@ -347,7 +345,6 @@ function headRefresh() {
   const P = XX.player || {}, two = P.realm2Text || '';
   head.children[0].textContent = P.track2 ? '雙' : (P.realm || '凡')[0]; $('b', head).textContent = P.name || '無名修士';
   $('.r2', head).textContent = (P.realmText || (P.realm || '凡人') + '　' + (P.rlv != null ? P.rlv : P.lv || 1) + ' 級') + (two ? '　' + two : '') + '　' + $('.xp em', pf).textContent + (P.track2 ? '　' + $('.xp2 em', pf).textContent : '');
-  const c = D.getElementById('gcCredit'); credit.textContent = c ? c.textContent : '';
 }
 function fit() {             // a toast or banner is shown whole or not at all
   const b = stack.getBoundingClientRect(); if (!stack.childElementCount) return;

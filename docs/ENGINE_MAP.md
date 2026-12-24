@@ -6,7 +6,7 @@ Consolidated from chunk_1..9.md + datapack.md, spot-checked against source. Line
 
 One classic `<script>` (`'use strict'`, 414-6581), custom WebGL2, no libraries. Layout: CSS 8-144; static DOM 149-412; constants/math/noise 416-446; analytic terrain 448-498; GL bootstrap 501-511; height API 513-523; GLSL prelude `COMMON` 525-678 (prepended to every shader by `program(vs,fs,name)` 2023); shader sources `SRC.*` 680-2018; meshes/rocks 2040-2278; character pipeline 2295-3225; map editor + `.skymap` 3227-3513; model import `MD` 3515-3829; buildings `BD` 3830-4207 and 4585-4652; procedural kid/horse/rabbits 4209-4582; props library 4654-4820; combat/SFX 4837-4905; particles/field/raft 4991-5250; global state `const S` 5269; `buildWorld()` 5275-5312; `initGL()` 5314; light 5342-5367; `setCommon(p)` 5368; locomotion + camera 5703-5774; `render(dt)` 5804-5856; `loop` 5950-5953; input 6115-6133; bootstrap IIFE 6136; sword trail 6139; mobile pad 6168; five-element equipment 6229; target lock 6340; magic orb + mana 6477.
 
-- Boot (6136): `buildWorld → edInit → buildAquatic → initGL → setQuality → resetRaft(55) → scene(9) → chInitUI; chRestore().then(gcAutoClaris) → edInitUI; mdInitUI; bInitUI; uiInit; lbInit → hide #loading → rAF(loop)`.
+- Boot (6136): `buildWorld → edInit → buildAquatic → initGL → setQuality → resetRaft(55) → scene(9) → edInitUI; mdInitUI; bInitUI; uiInit; lbInit → hide #loading → rAF(loop)`.
 - Frame (5953), one try/catch: `tickRock; waterfallFX; combatTick; update; edTick; render`, then `autoQuality; profTick; hud`. Any exception stops the loop permanently.
 - `render` (5805-5856): `updateLight → updateCasters → renderTreeSM → fieldStep → rippleStep → renderPadMask → ensureSceneFB`; opaque into 4x MSAA `SF.ms`: terrain → `drawTrees` → `drawGrass` → `drawWeeds` → `drawAquatic` → props → `drawRaft` → line 5821 `chUpdate; drawChar; drawKid; drawRabbits; drawGeo; mdDraw; bDraw` → `drawRocks` → `drawCapGrass` → `drawFootprints` → `drawParticles(0)` → sky (5826, fullscreen, depthMask off) → `drawWaterfall` → line 5828 `chgUpdate; drawCharge; drawSwordTrail` → blit to `SF.res` and canvas (5830-5833) → `renderReflection` (mirror about y=0; draws at 5802) → water pass (units 8/9/10) → `drawParticles(1)` → `mdGizmo`.
 - House style for extension: rebind a function declaration, `{const _u=update;update=function(dt){_u(dt);...}}`. Existing wrappers: `update` 4065, 4582, 6272, 6418, 6565; `render` 6464; `attack` 6404; `doHit` 4581; `bParts`/`bVariants` 4114, 4121, 4588, 4645; `chUpdate` 2678, 3213.
@@ -40,13 +40,11 @@ Where to add: lock-on already exists (`TGT` 6342, range 9, keep 13, kinds rabbit
 
 ## 3. Character pipeline
 
-- `CH` singleton (2424): one VAO, bone matrices in RGBA32F on TEXTURE15, diffuse on TEXTURE14; `chBuild` 2438, `chUpdate` 2496, `drawChar(refl)` 2511 (per-material pass + inverted-hull outline; returns unless `#cChOn` checked and `CH.ok`). `CH.wristW` = right-hand world position; `CH.model`; `chToWorld`.
-- Loaders: `parsePMX` 2296; `parseGLTFChar` 2572 (GLB/glTF/VRM baked to PMX-shaped `md`, bones renamed to MMD Japanese names — the animation contract).
-- Built-in model: `gcLoadClaris` 3216 reads DOM `#clarisGLB`. That tag was stripped from `demo_code.html`; in `/home/user/xianxia/demo_original.html` it is a separate `<script type="application/octet-stream" id="clarisGLB">` at line 6582, after the main script. The final build must re-attach it. Licence CC BY-NC 4.0; credit overlay `CLARIS_CREDIT` 3215 must stay.
+- `HERO` (hero interface, drawn by `heroDraw(pass)`, moved by `heroUpdate(dt)`): implemented by `src/xx/51-hero-body.js`; see `docs/modules/lianyue.md`. The PMX / glTF character loader is gone.
 - Clip player `gcAnimInit` 2688: `C={idle,walk,run,dodge,fall,atk[3],charge,release,yujian}` by regex on clip names; `gcPlay` 2747; state machine `gcUpdate` 2749-2781.
 - Attack animation (2757): rising edge of `P.atk>0` plays `C.atk[g.combo%3]` at rate 1.45, combo resets after 1.2 s; `g.relReq=1` plays `C.release` (2758); `CHG.on` loops `C.charge` (2760). No dedicated skill clips: skills must reuse atk1-3/charge/release/dodge/yujian. Add `g.skillReq={clip,rate}` beside 2758.
 - Procedural fallback `poseCharacter` 2366 (`st.mode` jump/dodge/fly, swing from `st.atk`).
-- Costume and extras (Claris-name dependent): hanfu `hfBuild` 2901-3055, ribbons `RIB` 3073-3120, sheath 2796, hair physics 2836, sword-flight pose 3056-3072, sword trail `SWT` 6139-6166, five-element overlay `elMat` 6258 (`uElK,uElA/B/C,uElG`).
+- Sword trail `SWT`: reads `HERO.blade` and `HERO.trail`.
 - `drawKid` is hard-disabled (4469). `KM` builder 4217 + `'kid'` toon shader 4370 + rabbit pipeline remain the cheap rigid-part creature path.
 
 ## 4. World
@@ -83,7 +81,7 @@ Where to add: lock-on already exists (`TGT` 6342, range 9, keep 13, kinds rabbit
 
 ## 8. Integration plan
 
-Append the game as new classic `<script>` blocks after line 6581 (before the re-attached `#clarisGLB` tag). Top-level `const/let` (`S, CH, HIT, BD, MG, TGT, progs, gl, parts, rings`) and function declarations are visible and rebindable from later scripts. One shared namespace `window.XX` with per-module files: `xx-data` (JSON), `xx-world`, `xx-arch`, `xx-atmo`, `xx-player`, `xx-combat` (skills + VFX), `xx-enemies`, `xx-hud`. Each module registers `XX.tick.push(fn)` / `XX.draw.push(fn)`; a single core block wraps `update` and `render` once.
+Append the game as new classic `<script>` blocks after line 6581 . Top-level `const/let` (`S, HERO, HIT, BD, MG, TGT, progs, gl, parts, rings`) and function declarations are visible and rebindable from later scripts. One shared namespace `window.XX` with per-module files: `xx-data` (JSON), `xx-world`, `xx-arch`, `xx-atmo`, `xx-player`, `xx-combat` (skills + VFX), `xx-enemies`, `xx-hud`. Each module registers `XX.tick.push(fn)` / `XX.draw.push(fn)`; a single core block wraps `update` and `render` once.
 
 Minimal in-place hooks (one worker applies these first; others then own disjoint modules):
 
@@ -108,7 +106,7 @@ Data: embed the 24 starter skills (<15 KB) or all 280 as positional arrays (~94 
 2. Water, reflection, swim, `waterH`, building wet tests assume a y=0 plane and hard-coded river/coast coordinates; a cloud-sea world must restyle rather than move it, and suppress river/shore/weed/sand terms in JS and GLSL together.
 3. `COMMON` edits affect all ~35 programs; `treeDepthFS` is regex-extracted from `treeFS` (2015); JS/GLSL twins (`skyDayJS`/`skyDay`, `hAt`/`hgtR`, roads) must stay in sync; constants are baked into shader text.
 4. Wrapper order: references captured early (`addEventListener('click',slash)` 6043, `window.__SKY`) bypass later wrappers; the target-lock wrapper overwrites `VPAD`.
-5. Character is a singleton bound to Claris names and clips; the GLB is absent from `demo_code.html`; skinned enemies need refactoring, so use rigid-part (`KM`) or instanced enemies. Model licence is non-commercial.
+5. The hero is a singleton with her own renderer (`XX.heroBody`); enemies and NPCs use rigid-part (`KM`) or instanced figures.
 6. Only three attack clips plus charge/release: skill variety must come from VFX, timing and motion, not animation.
 7. Caps: 3000 particles (O(n) shift, per-particle `hAt`), 4 rings, 900 prop instances, 16 casters, 5 building shapes (no curved eaves without a new shape), full `bRebuild` on any change.
 8. Heightfield cannot make true floating islands; steep slopes (limit 1.6) block walking, so peaks need stairs, flight or flattened pads.

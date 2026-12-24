@@ -19,11 +19,12 @@ node tools/shot.mjs --out /abs/x.png [--wait 20000] [--w 960 --h 540] [--eval "j
                     [--steps steps.json] [--file built.html] [--keep] [--hang 30] [--eval-timeout 300]
 ```
 
-**build.mjs** (Node 22, no deps) = `src/engine.html` + every `src/xx/NN-*.js` (sorted by name) + `assets/claris.glb`.
+**build.mjs** (Node 22, no deps) = `src/engine.html` + every `src/xx/NN-*.js` (sorted by name) + the hero bundle `src/lianyue/` (`tools/bundle-esm.mjs`).
 
 - `NN < 10` → one classic `<script>` each, **before** the engine's main script (the engine does not exist yet).
 - `NN >= 10` → one classic `<script>` each, **after** the main script.
-- `assets/claris.glb` → `<script type="application/octet-stream" id="clarisGLB">` (base64), last.
+- `src/lianyue/index.js` and its imports → one `<script data-xx="lianyue">` that defines `window.XX_LIANYUE()`; runs when first called.
+- `src/third-party.txt` → comment at the top of the page. The build fails on traces of the former hero model or any binary model.
 - **File names**: every `*.js` in `src/xx` must be named `NN-name.js` (two digits). Anything else (`5-x.js`,
   `100-x.js`, `world.js`) **fails the build** instead of silently dropping out of the game.
 - `</script` and `<!--` inside module JS are rewritten to `\x3c/script` / `\x3c!--` (they would break the HTML
@@ -72,8 +73,8 @@ prints console errors / page errors, `XX_loadErrors`, the `#err` text, `XX.error
   to have it printed. Engine globals are in scope.
 - `--steps file.json`: `[{"keys":"KeyQ","eval":"…","evalFile":"f.js","after":2000,"out":"/abs/a.png"}, …]` —
   several eval/screenshot steps in **one** launch (a launch costs ~25–30 s).
-- The Claris model finishes loading ~25–40 s after page load under software rendering. Wait for it in an eval:
-  `for(let i=0;i<160&&!(CH.ok&&CH.md&&CH.md.gc);i++)await new Promise(r=>setTimeout(r,500));`
+- The hero is built in the background after `ready` (a few seconds under software rendering). Wait for her in an eval:
+  `await XX.heroBody.whenReady` (`false` = creation failed, the stand-in figure stays).
 - Logic tests must not depend on real time: `XX.debug.step(n, dt=1/60)` runs `n` fixed simulation steps
   (`combatTick` + `update`, including all `XX.tick` callbacks) without rendering. Animation-clip requests
   (`XX.playClip`) are consumed in the **render** path (`chUpdate`), so check them in a later step.
@@ -256,7 +257,7 @@ A module must tolerate a missing peer (stubs return neutral values and `console.
 | Event | Args | Emitted by |
 |-|-|-|
 | `ready` | – | core, right before the first frame |
-| `charReady` | `CH.md` | core, when the Claris model has finished loading (async, after `ready`) |
+| `charReady` | `HERO` | 51, when the hero can be drawn (async, after `ready`) |
 | `spawn` / `respawn` | spawn object / – | core |
 | `state` | `new, prev` | core `setState` |
 | `escape` | event | core (Esc pressed, any state) |
@@ -309,8 +310,7 @@ All are no-ops unless `XX.game===true`. Engine helpers: `XXG()` (game mode?), `X
 
 ### 4.2 Spawn / ready (hook 3)
 
-Boot: `buildWorld → edInit → buildAquatic → initGL → setQuality → resetRaft(55) → XX_spawn() → chInitUI, Claris
-load (async) → UI init → XX_ready() → hide #loading → loop`. Core implements both: `XX_spawn` teleports to
+Boot: `buildWorld → edInit → buildAquatic → initGL → setQuality → resetRaft(55) → XX_spawn() → UI init → XX_ready() → hide #loading → loop`. Core implements both: `XX_spawn` teleports to
 `XX.world.spawn` (`XX.teleport(x,z,yaw,y)` — `spawn.y` optional, see §3.2; camera pitch −0.2, dist 6.5 unless
 `spawn.pitch/dist`), `XX_ready` runs `XX.ready`.
 
@@ -505,13 +505,11 @@ is auto-approached first (ground only). Demo targets (rabbits, rocks, raft) are 
 
 ### 4.8 Character clips (hook 10)
 
-`XX.playClip(name, rate=1, opts)` → `false` when the Claris clip player is not loaded yet.
-`name`: `'atk1' | 'atk2' | 'atk3' | 'charge' | 'release' | 'dodge' | 'yujian' | 'idle' | 'walk' | 'run' | 'fall'`.
-`opts`: `loop` (false), `t0` (start fraction 0..0.95), `hold` (seconds the clip owns the body; default the rest of
-the clip × 0.9 / rate), `force` (keep it while airborne / flying / swimming; default: locomotion wins). The request
-is consumed on the next rendered frame, cross-fades from the current clip (restarts when it is the same clip) and
-the locomotion state machine resumes when `hold` expires. `XX.stopClip()` ends it early. There are no other clips:
-variety must come from VFX, rate, `t0` and motion. A normal attack (`attack()` → `P.atk`) plays atk1→2→3 by itself.
+`XX.playClip(name, rate=1, opts)` → `false` while the hero is not ready.
+`name`: a key of `XX.heroActs` (`src/xx/51-hero-acts.js`): `atk1 atk2 atk3 charge release dodge hurt bow wave spin cast gather mine` …
+`opts`: `t0` (start fraction 0..0.9), `hold` (seconds the clip owns the body before walking may interrupt it), `rate`.
+The clip starts at once and cross-fades; `XX.stopClip()` ends it early; `HERO.clipDur(name)` = seconds at rate 1.
+A normal attack (`attack()` → `P.atk`) plays `basic1..3` by itself, following `XX.combat.comboIdx()`.
 
 ### 4.9 Movement (hook 8)
 
@@ -541,8 +539,8 @@ variety must come from VFX, rate, `t0` and motion. A normal attack (`attack()` �
 `body.xx-game` hides `#perf, #panel, #help, #uiTog, #mgBar, #eqBtn, #eqPanel, #edBar, #mdPanel, #geoPanel,
 #bdHint` and the sandbox touch buttons with `display:none!important` (DOM kept — never remove engine ids), sets the
 serif font stack, and restyles `#loading` (paper + gold). Still visible and available for restyling: `#toast`,
-`#tgRet`, `#tgCard`, `#gcCredit` (Claris CC BY-NC credit — **must stay visible**), `#err`, `#vpad`.
-Z-indices in use: canvas 0, credit 5, target 9, vpad 20, loading 20, panels 30–40.
+`#tgRet`, `#tgCard`, `#err`, `#vpad`.
+Z-indices in use: canvas 0, target 9, vpad 20, loading 20, panels 30–40.
 
 ---
 
@@ -585,11 +583,9 @@ swims when depth > 1.15. `rocks`, `trees` arrays; `rockList()` (visible, incl. m
 - Shock rings: `rings.push({x,z,R:0,str:1.5,speed:20,max:14})` — 4 visible; bend grass, roughen water.
   `addRipple(x,z,amp)` for water.
 - `sfx('swing'|'hit'|'break', gain)` procedural audio (needs a user gesture; gated by `S.sfx`). No music.
-- `toast(msg)` engine toast (2.6 s). `CH.expr.smile = 1.5` makes the character smile briefly.
-- `CH` character singleton: `CH.ok` (model loaded), `CH.md` (model; `CH.md.gc` = clip player once Claris is in),
-  `CH.model` (model matrix), **`CH.wristW`** = `[x,y,z]` world position of the right hand (sword grip; `null`
-  until the first animated frame — fall back to `[P.x, P.y+1.2, P.z]`), `CH.height` 1.62,
-  `swordBlade(P,0)` → `[base, tip]` world points of the blade.
+- `toast(msg)` engine toast (2.6 s). `HERO.expr.smile = 1.5` makes the character smile briefly.
+- `HERO` (= `XX.heroBody`): `HERO.ready`, `HERO.matrix`, `HERO.hand` = `[x,y,z]` of the right hand (`null` until ready — fall back
+  to `[P.x, P.y+1.2, P.z]`), `HERO.height`, `HERO.blade` = `{base, tip}`; `swordBlade(P,0)` → `[base, tip]`.
 - `HIT = {stop, shake, …}`, `TGT` (target lock state: `cur, hard, auto, list`), `MG` (orb/mana: hidden in game
   mode), `EL` (five-element costume/weapon tint: `elSet('w'|'c', element −1..4, tier 0..2)`), `CHG` (charge FX).
 
@@ -862,31 +858,11 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 - 80: 「易容」 is always in the pause menu (toasts 「此刻不宜易容」 when `canMirror()` is false); the player frame shows
   the name; the 人物 sheet starts with `XX.hero.sheetTag()`; `hasSave` also counts a creator hero.
 
-## Addendum — character creation STEP 2: appearance (`53-hero-look.js`; spec `docs/modules/charcreate.md` §3)
+## Addendum — the hero's body and look
 
-- **`XX.hero.look`** (53; Claris build only, gate `look.gate()` = `CH.ok` + Claris + `md.gc`/`md.hf`/`md.gcx` + `#clarisGLB`):
-  - `want(dna, {hold})` — live preview (creator): diffs the DNA per look group (`parts blade pal body sculpt headPaint
-    hairPaint atlas skinBody`) against what is applied and runs only the changed groups as a sliced job queue
-    (8 ms per frame, up to 15 % of a slow frame). Texture groups: ≥ 120 ms between repaints of one texture, one per
-    frame; with `hold:true` (slider `input`) the heavy `atlas` / `skinBody` wait for the release (`change`).
-  - `apply(dna)` (= `want(dna, {hold:false})`; `XX.hero.apply` delegates here; `commit`, `onStart` and `reset` call it),
-    `idle()` → Promise (queue empty), `stats()` (= `XX.hero.stats()`: `applyMs` = CPU ms of the boot apply,
-    `wallMs`, `jobs`, `groups`, `last` per group, `extractMs`, `masked`, `err`), `ready` (= `XX.hero.ready`: resolves
-    after the boot apply of a saved custom hero; `doStart` never awaits it).
-  - Boot: at `charReady` a saved hero with non-default groups is applied while every `CH.mats[i].skip` is forced true and
-    `RIB.on` false (hard reveal after 1.5 s).
-  - The default look (`GAME_DNA`, or any group equal to it) does no work: textures come back from the engine's own
-    upload blobs (`md.texFiles`), `md.pos` from a saved copy, `CH.height`/`CH.scale` from the values at first use.
-  - Pure helpers for tools/tests: `atlasDNA(N, pal)`, `GAME_PAL`, `palOf(dna)`, `paintHead(bmp, dna)` → canvas,
-    `paintHair` / `skinBody` (generators), `rawImages()` (raw head / hair / body bitmaps decoded from `#clarisGLB`),
-    `sculptInit(md)`, `tables` (`BODY_PRESETS FACE_PRESETS MAKEUP SECTS SWATCH BLADE_PAL`), `_st`.
-  - 53 wraps `gcSample` (flag only), `clHairSim` and `gcMats` outside 50's wrappers (body scale after the cross-fade,
-    before 50's sit / relax pose); the wrappers cost one flag test when the body is default.
-- **`XX.playerFx.lookParams(o)`** (50): `{pal:{A,B,C,G,P,L}|null, swPal|null, edge:[r,g,b]|null, hairTint|null,
-  swIdle|null, silkG|null, seatK}` — overwrites the `ling` / `lingjian` `EL_LIST` entries in place (null = the
-  original numbers), the outline colour of the `_ek` 1/3 materials, the hair diffuse, `LOOK.swIdle`, `XX_silk.G`;
-  `seatK` (= height / 1.62) scales `SIT.seat` and the camera eye height. Returns the state; `lookParams()` reads it.
-  **`XX.playerFx.medW()`** → `MED.w` (meditation blend, read-only).
+See `docs/modules/lianyue.md`: `XX.heroBody` (`HERO` in the engine), `HERO.setLook(look)`, `HERO.snapshot(opts)`, `XX.heroActs`.
+`XX.hero.apply(look)` puts a look on; the hero save carries `look` beside the older `dna`, which is kept but no longer drawn.
+
 - **`tools/perf.mjs --eval-file f.js`**: page-side script run after the game reaches `play` and before measuring (its
   value, awaited, is logged), e.g. `await XX.hero.look.apply(Object.assign({}, XX.hero.GAME_DNA, {...}))`. perf.mjs
   also accepts the creator (跳過序章 opens it) with `XX.creator.debugAccept()`.

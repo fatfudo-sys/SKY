@@ -793,7 +793,7 @@ function pickTarget(range, halfDeg, yaw) {
 // ===============================================================================================================
 const BASIC_SK = { id: 'basic', name: '普攻', slot: 'melee', element: T.basic.element, scaling: T.basic.scaling, mult: 1, hits: 1, kb: 0, chance: 0, status: null, stacks: 0,
   rank: { dmg: 0, chance: 0, cd: 0, cost: 0 }, tags: ['weapon', 'melee_focus', 'martial_origin'], ascend: null, rarityIdx: 0, params: {}, range: T.basic.range };
-let combo = -1, lastSwing = -9, buffer = null;
+let combo = -1, lastSwing = -9, buffer = null; C.comboIdx = () => (combo < 0 ? 0 : combo);     // 0..2: the swing being played (51-hero-body.js)
 const SPEC = { skill: null, rank: 1, mult: null, hitMult: null, crit: null, critBonus: 0, slot: '', basic: false, noCrit: false, kb: 0 };
 const OPT = { kb: 0, x: 0, z: 0, slot: '', heavy: false, element: null, crit: false, dot: false, silent: false, noFx: false, splash: false };
 function basicAttack(ev) {
@@ -1125,7 +1125,7 @@ function launchQ(q) { launch(q.sk, q.rank, q.slot, q.c, q.a, q.i, q.per, q.homin
 function launch(sk, rank, slot, c, ang, idx, per, homing) {
   if (PL.dead) return;
   const p = sk.params, style = projStyle(sk);
-  const w = CH.wristW, yaw = c.yaw + (homing ? 0 : ang);
+  const w = HERO.hand, yaw = c.yaw + (homing ? 0 : ang);
   const o = {
     sk, rank, slot, style, el: sk.element, hostile: false, per: per || 1,
     x: (w ? w[0] : P.x) + Math.sin(c.yaw) * .5, y: (w ? w[1] : P.y + 1.2) + .1, z: (w ? w[2] : P.z) + Math.cos(c.yaw) * .5,
@@ -2042,7 +2042,7 @@ function fxBasicSlash(i) {
 function fxCastStart(c) {
   const sk = c.sk, el = sk.element, g = gr(sk); c.fx = [];
   if (c.castT >= .2) {
-    const w = CH.wristW;
+    const w = HERO.hand;
     c.fx.push(FX.glow({ x: w ? w[0] : P.x, y: w ? w[1] : P.y + 1.2, z: w ? w[2] : P.z, r: .5 + c.castT * 1.2, element: el, style: 1, steady: 1, dur: c.castT + .1, a: 1 }));
     c.fx.push(FX.circle({ follow: P, r: 1.2 + c.castT * 1.4, element: el, style: 0, sides: 6, petals: 6, dur: c.castT + .25, a: .8 }));
   }

@@ -1,12 +1,15 @@
 # charcreate — 修仙人物創造系統 (binding integration spec)
 
+> **2026-12 更新**：主角已改為原創角色「漣月」（`docs/modules/lianyue.md`）。本文凡提到舊主角模型、`CH`、`RIB`、`53-hero-look.js`、
+> `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
+
 User request (verbatim): 「開始加入修仙人物創造系統」, with the user's own creator
 「雲夢仙途 · 完整 3D 修仙人物創造與捏臉系統」 v21 (「坐姿手部」) attached. The working copy is in the scratchpad, `cc/cc21.html`,
 with `head.html`, `main.js` and `cc.glb` split out. Background maps: `cc/MAP_CREATOR.md` and `cc/MAP_GAME.md`.
 Line numbers: `cc/main.js` = **C:**, `src/engine.html` = **E:**, game modules = **NN:line**.
 
 Scope: a character creator inside the game that does two things:
-1. It shapes **how the player's Claris looks** (body, face, make-up, hair, costume colours, sword) on the engine's own
+1. It shapes **how the player's the former model looks** (body, face, make-up, hair, costume colours, sword) on the engine's own
    CH pipeline.
 2. It records **who the player is** (name, 出身, 靈根, 命格, 志向, 隨身劍). These choices are translated onto the
    game's existing systems at game-scale numbers.
@@ -22,7 +25,7 @@ Out of scope:
 
 | # | Decision |
 |-|-|
-| D1 | **Port, don't embed.** The creator's CH is a fork of the engine's Claris pipeline: same GLB, same `md` shape, same skinning. Its appearance features are ported as **game modules that drive the engine's live CH**. No second WebGL context, no iframe, no creator shader. |
+| D1 | **Port, don't embed.** The creator's CH is a fork of the engine's the former model pipeline: same GLB, same `md` shape, same skinning. Its appearance features are ported as **game modules that drive the engine's live CH**. No second WebGL context, no iframe, no creator shader. |
 | D2 | **In-engine creator scene.** The player stands at the title vista spawn and the HUD is hidden. A close stage camera and the game's own renderer are used: fog, shadows, outline, `XX_silk`, the `ling` look. The UI is an ink-and-paper overlay in the 80-hud style (§2). What you see in the creator is exactly what you play. |
 | D3 | **Zero-cost default.** A missing `hero` save key, or a DNA whose groups equal `GAME_DNA` (§3.1), does **no work** and changes **no pixel**. The proof is a screenshot diff against the baseline. Old saves are never forced through the creator. |
 | D4 | **No `src/engine.html` edits in STEP 1–3.** Everything goes through existing seams: `m.skip`, `CH.glTex` re-upload, `CH.height`/`CH.scale`, wrapping `gcSample`/`clHairSim`/`gcMats` by bare re-assignment (as 50 already does), `RIB.on`, `HAIRP.on`, `EL_LIST` entries owned by 50, the engine's own `hfRecolorPx`. |
@@ -31,7 +34,6 @@ Out of scope:
 | D7 | Tables live in the module (`XX.hero.tables`), not in `data/`. They are integration design tables, not datapack content, and `tools/gen-data.mjs` stays untouched. |
 | D8 | Save key `hero` (v1) inside `yunmeng.save.v1`. |
 | D9 | Re-open later as **易容**: appearance only. It is available from the pause menu, and from a 〔F〕對鏡梳妝 interactable at the 沈家小院 door that the module registers itself. |
-| D10 | The Claris CC BY-NC 4.0 credit (`CLARIS_CREDIT`, `#gcCredit`) stays visible in game and creator, and the card carries it too. The project stays non-commercial. |
 
 ---
 
@@ -49,12 +51,12 @@ Out of scope:
 | `src/engine.html`, `45`, `46`, `47`, `85`, `20-data`, `tools/gen-data.mjs` | **no change** | — |
 | `docs/modules/charcreate.md` | this file (+ "as built" sections per step) | |
 | `docs/XX_API.md` | addendum: `XX.hero`, `XX.creator`, `XX.cam.stage`, `XX.playerFx.lookParams`, save key `hero`, events | |
-| `README.md` | feature line; credits: Claris (unchanged) + "創角系統移植自使用者提供之 雲夢仙途 創角 v21" | |
+| `README.md` | feature line; credits: the former model (unchanged) + "創角系統移植自使用者提供之 雲夢仙途 創角 v21" | |
 
 Module rules (from `build.mjs` and `XX_API`):
 - Each file runs in its own IIFE. The 70 creator names that collide with game names (`CH RIB HAIRP SIT gl canvas
   toast gcWorld hfGenerate …`, see `cc/cc_names.txt`) must **not** be declared. Ported helpers get a `cc`/`hl` prefix.
-- **Engine globals are used bare, never through `window.`**: `CH`, `RIB`, `GCM`, `CLARIS_CREDIT`, `EL_LIST`, `EL_T` are
+- **Engine globals are used bare, never through `window.`**: `CH`, `RIB`, `GCM`, `(credit line)`, `EL_LIST`, `EL_T` are
   top-level `const`s (lexical globals, **not** properties of `window` — `window.CH` is `undefined`). Guard with
   `typeof CH !== 'undefined'`. Function declarations (`gcMats`, `gcSample`, `clHairSim`, `hfRecolorPx`) and `var HAIRP`
   are wrapped by bare re-assignment, exactly as 50 does (`gcMats = function …`).
@@ -130,7 +132,7 @@ Module rules (from `build.mjs` and `XX_API`):
 - **Light:** 「天光」 segment 晨/午/暮/夜. It sets time of day via `XX.atmo.preset` / `setTod` if present. The value at
   open is restored on close. There is no other lighting.
 - **Pose:** idle clip. After STEP 4: the relax idle (§4.6). The 劍 tab and 命格 card can preview `Combat_Idle`.
-- **Credit:** a footer line inside the creator panel renders the engine global `CLARIS_CREDIT` verbatim plus
+- **Credit:** a footer line inside the creator panel renders the engine global `(credit line)` verbatim plus
   「非商業用途」. `#gcCredit` stays visible: the panel keeps bottom-left 60 vw × 18 px clear.
 
 ### 2.3 UI (繁體中文, 水墨＋鎏金)
@@ -240,20 +242,20 @@ writes the clip channels, every frame; `gcUpdate` then cross-fades with the prev
 - At first use, store `base` = copies of the bind positions of the head-material vertices (~280) and the hair
   vertices (~2.8 k after STEP 3), taken from `md.pos`.
 - Write the result into `md.pos` and into `CH.posBuf` (`bufferSubData` on the touched range).
-  - Correction: the Claris glTF has **no morphs** (`parseGLTFChar` returns `morphs:[]`, E:2857), so `CH.morph.U` is
+  - Correction: the the former model glTF has **no morphs** (`parseGLTFChar` returns `morphs:[]`, E:2857), so `CH.morph.U` is
     empty and `chMorph` never rewrites `posBuf`; there is no engine blink on the player (50's "eyes closed" in
     meditation writes `CH.blink`, which has nothing to drive). For safety with other models, 53 also copies the
     touched range into `CH.morph.base`, but nothing depends on it.
-- **Model gate (all of §3):** every look job runs only when `CH.ok && /claris/i.test(CH.md.name) && CH.md.gc &&
-  CH.md.hf` and `#clarisGLB` exists. A `--no-glb` build or a user-loaded PMX/cached model gets the RPG side only;
-  the creator hides the 身段/容顏/髮/衣飾 tabs with the note 「此版本未內建 Claris 模型，僅可設定命格」.
+- **Model gate (all of §3):** every look job runs only when `CH.ok && /former-model/i.test(CH.md.name) && CH.md.gc &&
+  CH.md.hf` and `#heroGLB` exists. A `--no-glb` build or a user-loaded PMX/cached model gets the RPG side only;
+  the creator hides the 身段/容顏/髮/衣飾 tabs with the note 「此版本未內建 the former model 模型，僅可設定命格」.
 - **Guard:** the head mesh's raw bbox y must fall in 2.48..2.86 ± 2 %. Otherwise the sculpt is disabled with
   `XX.logErr('hero.sculpt', …)` (protection against a different GLB).
 - Cost: ≤ 1 ms per apply. The creator applies it live on slider input, coalesced per animation frame.
 
 ### 3.4 Textures (painted once; never per frame)
 - **Raw images:** the engine keeps only recoloured blobs, so 53 extracts the raw head, hair and body PNGs from
-  `#clarisGLB`:
+  `#heroGLB`:
   1. base64 → bytes;
   2. GLB JSON chunk;
   3. `images[].bufferView` → Blob → `createImageBitmap`.
@@ -316,7 +318,7 @@ writes the clip channels, every frame; `gcUpdate` then cross-fades with the prev
   - **No 裙 toggle.** The engine has only four hanfu materials (`Hanfu_InnerSkirt`, `Hanfu_OuterGauze`,
     `Hanfu_Belt`, `Hanfu_Sleeve`; there is no `OuterSkirt`), and in game mode `hfCullBody` **deletes the body
     triangles under the inner skirt** (hip, thighs and shins down to 88 % of the skirt, E:3259–3268). Hiding the
-    skirt would show holes. The creator's `Claris_OrigFlaps` split does not exist in the game.
+    skirt would show holes. The creator's `the former model_OrigFlaps` split does not exist in the game.
   - The flag is `skip = origSkip || partOff`, where `origSkip` is what `chBuild` set (`diffuse[3] < .01`); never
     overwrite it with `false`.
   - 53 re-applies the flags whenever the `CH.mats` identity changes (`chBuild` makes new objects).
@@ -378,7 +380,7 @@ mut:null|'ice'|'thunder', fates:[id,id,id], rolls, aspire, blade, alloc0:{stat:n
   - The 仙籍卡 and the 角色 sheet header.
 - **道號:** optional, 2–4 characters. It is shown on the card and the sheet only, and becomes editable in 易容 after
   joining the sect.
-- **稱謂:** `addr` defaults to `'f'` for new characters (Claris is a woman). For legacy saves `addr` is undefined and
+- **稱謂:** `addr` defaults to `'f'` for new characters (the former model is a woman). For legacy saves `addr` is undefined and
   all text stays as today.
   - The player is addressed as male in **three** places, not one: 87:617 「恭喜**師弟**入門」 (雲裳), 85:566
     「**小兄弟**要找差事」 (鏢局), 87:226 「**小哥哥**，嚐嚐我的蝶粉」 (藍鳳兒 bark). No pronoun/他 references exist.
@@ -576,7 +578,7 @@ town state that `begin()` creates, which is why they run in `onStart` *after* `b
 
 - **Export/import:**
   - 匯出 downloads `yunmeng-hero.json` as
-    `{ fmt:'yunmeng.hero', v:1, dna, rpg, credit: CLARIS_CREDIT }`.
+    `{ fmt:'yunmeng.hero', v:1, dna, rpg, credit: (credit line) }`.
   - 匯入 accepts that format or the **creator's own export** `{ version:7, dna, rpg }`:
     - The DNA is mapped key by key.
     - From the RPG, the name, 道號, roots (with `rootMode:'chosen'`) and fates (re-validated) are imported.
@@ -707,7 +709,7 @@ export/import.
   clip afterwards.
 - One `chBuild(md)` rebuild (never `chTextures`; assert `CH.glTex.length` is unchanged), with this checklist after
   the rebuild:
-  - `md.name` still matches /claris/i;
+  - `md.name` still matches /former-model/i;
   - `md.gc.C.yujian` and `g.sh` intact;
   - `HAIRP.ch = null` (re-init);
   - `RIB.ready = false`;
@@ -774,14 +776,13 @@ export/import.
 ---
 
 ## 10. Licence / credit (binding)
-- Claris © gacogames, CC BY-NC 4.0:
-  - `CLARIS_CREDIT` stays in `#gcCredit`, which shows while `/claris/i.test(CH.md.name)`. Rebuilds keep the name.
+  - `(credit line)` stays in `#gcCredit`, which shows while `/former-model/i.test(CH.md.name)`. Rebuilds keep the name.
   - The creator footer, the 仙籍卡 PNG (it contains a render of the modified model — an adaptation, so attribution
-    and "modified" are required there; `CLARIS_CREDIT` already says 已修改) and the exported JSON carry the credit.
-    `CLARIS_CREDIT` is a lexical `const`: read it bare, not as `window.CLARIS_CREDIT` (which is `undefined`).
-  - The credit also shows in a `--no-glb` build only when a Claris model is actually loaded (unchanged engine rule).
+    and "modified" are required there; `(credit line)` already says 已修改) and the exported JSON carry the credit.
+    `(credit line)` is a lexical `const`: read it bare, not as `window.(credit line)` (which is `undefined`).
+  - The credit also shows in a `--no-glb` build only when a the former model model is actually loaded (unchanged engine rule).
   - No commercial use.
-  - Note for the user (not a game change): the uploaded creator page v21 itself embeds the Claris GLB but shows no
+  - Note for the user (not a game change): the uploaded creator page v21 itself embeds the the former model GLB but shows no
     credit anywhere; if that page is shared on its own it should get the same credit line.
 - The creator code is the user's own work, ported with attribution in README.
 
@@ -810,11 +811,11 @@ Changes made in this file, and why:
 | R2 | §2.2, §3.6, §7 | The heroine is **visible on the title** (title screenshot `.shots/route/f73_01_title.png`); 50:888 is the spirit-FX flag, not the character. "Painted while the title hides her" was false; the boot apply would visibly pop. | Skip-mask her while the boot queue runs (≤ 1.5 s), atomic swaps. |
 | R3 | §2.1, §3.6 | `doStart` awaiting `XX.hero.ready` would make it async; scripts call `XX.hud.start` and expect `play` on return. | `doStart` stays synchronous. |
 | R4 | §3.2 | Scaling bones in an outer `gcMats` wrapper runs *after* 50's sit IK and the hair solve (both in the `clHairSim` path), so hands-on-knees/feet and hair would be solved on the unscaled skeleton. The restore buffer was also unnecessary: `gcSample` resets all locals to rest every frame. Cross-fade happens after sampling. | `gcSample` flag + outer `clHairSim`/`gcMats` wrappers apply the scale after the blend and before 50's poses; no restore; lift converted to parent space; legs blend to 1 by `MED.w`; `seatK` for `SIT.seat`; scale uses `H0` cached at charReady. |
-| R5 | §3.3, §8 | Claris (glTF) has **no morphs** (`morphs:[]`), so there is no blink and `CH.morph.base` never rewrites the buffer; the "blink still works" test was impossible. | Corrected; test replaced by a buffer read-back. |
+| R5 | §3.3, §8 | the former model (glTF) has **no morphs** (`morphs:[]`), so there is no blink and `CH.morph.base` never rewrites the buffer; the "blink still works" test was impossible. | Corrected; test replaced by a buffer read-back. |
 | R6 | §3.1, §3.5 | No `Hanfu_OuterSkirt` exists, and in game mode `hfCullBody` deletes the body under `Hanfu_InnerSkirt` → hiding 裙 shows holes. Also `m.skip=false` would un-skip transparent materials. | 裙 toggle removed; `skip = origSkip \|\| partOff`. |
 | R7 | §3.4 | The engine's body texture is `hfRecolorPx(…,'hanfu')`-recoloured, not raw; painting skin on the raw image would drop the robe recolour. | `skinBody` = engine `hfRecolorPx` + skin tint, with an identity test. |
-| R8 | §3.3 | No gate for `--no-glb`, a cached PMX or a user model (`#clarisGLB` missing / name not Claris). | Model gate; RPG-only creator in that case. |
-| R9 | §1 | `CH`, `RIB`, `CLARIS_CREDIT`, `EL_LIST` are lexical `const`s — `window.CH` is `undefined`. | Module rule: bare names with `typeof` guards. |
+| R8 | §3.3 | No gate for `--no-glb`, a cached PMX or a user model (`#heroGLB` missing / name not the former model). | Model gate; RPG-only creator in that case. |
+| R9 | §1 | `CH`, `RIB`, `(credit line)`, `EL_LIST` are lexical `const`s — `window.CH` is `undefined`. | Module rule: bare names with `typeof` guards. |
 | R10 | §7 | 低-tier rules broke D3 (ribbons vanish for every 低 player, legacy too) and "hair sim every other frame" flickers (hair bones reset each frame). Extras add no bones, so "rigid extras" was moot. | No tier rules; `pRibbon`/`hairPhys` only. |
 | R11 | §4 | 50 **already has** relaxed idle arms (`RELAX`) and a lotus pose with hands on the knees (`SIT`). | STEP 4 is a compare-and-tune pass inside 50, not a port. |
 | R12 | §5.4 | The stele root is a shipped mechanic (earned from skill use / stats, route.md §5.3). Overriding it with the creator's root silently removes it. Thunder→metal also contradicted 87's lightning→fire. 跳過序章 never reaches the stele. | 天定 keeps `computeRoot`'s element (the roll only gives the grade); 自擇 overrides; 紫雷→fire; 跳過序章 reveals at start; `computeRoot` itself untouched. |
@@ -832,7 +833,7 @@ Changes made in this file, and why:
 | R24 | §8 | `XX.debug.combat()` does not exist; old-save shots would catch the new hint/prompt. | `derived()`/`mods()` diff; hints off for pixel tests; new flow-safety tests (返回, yaw, PL untouched, IME, drag, pause, reload, `--no-glb`). |
 | R25 | §1, §7 | `tools/perf.mjs` cannot seed a custom hero. | Additive `--eval-file` flag in STEP 2. |
 | R26 | STEP 3 | `hairExtrasBuild` samples a T-pose and calls `gcMats`, resetting `g.sh.w/wf`; with our wrappers it would bake the body scale/sit pose into the extras. | `BODY.suspend`, `MED.w === 0`, only in `title`/`menu`, re-sample afterwards. |
-| R27 | §9, §10 | 46 is already in the tree; card PNG is an adaptation; `CLARIS_CREDIT` is not on `window`; the user's own v21 page shows no credit. | Coordination and licence notes updated. |
+| R27 | §9, §10 | 46 is already in the tree; card PNG is an adaptation; `(credit line)` is not on `window`; the user's own v21 page shows no credit. | Coordination and licence notes updated. |
 
 Verified as correct (no change): `drawChar` honours `m.skip` (E:2716); `RIB.on`/`HAIRP.on` exist and are honoured;
 `hfAtlasXX` at E:3119; `XX.townLife.give/addCoins/joined`, `XX.route.life.duel`, `XX.combat.allocateStat/derived/
@@ -841,7 +842,7 @@ the rite card reads `XX.player.name` (87:693); `XX.setState('menu')` is a valid 
 `#dev` skips modules ≥ 10; texture unit 7 is the module scratch unit.
 
 ### Open questions for the user (defaults chosen; the spec follows the default unless told otherwise)
-1. **稱謂 default for new characters = 師妹 (female forms)**, because the model is Claris. Legacy saves keep today's
+1. **稱謂 default for new characters = 師妹 (female forms)**, because the model is the former model. Legacy saves keep today's
    male forms. Alternative: keep male forms for everyone.
 2. **靈根 「天定」 = the stele still reads your play style** (today's mechanic) and the hidden roll only sets how pure
    the root is; 「自擇」 picks the element outright. Alternative: 天定 fully decides the element at creation.
@@ -859,7 +860,7 @@ in `src/xx/50-player.js`. Where the spec and the code disagreed, the smallest wo
 | # | spec | as built | why |
 |-|-|-|-|
 | D1 | §8 STEP 1 #8: 返回 leaves `XX.save.data` byte-equal | 82 wraps `XX.save.set`: while the creator is open in **new** mode every write is dropped (counted in `XX.creator._st.held`). 易容 (mirror) mode is not gated. | 60's 15 s autosave keeps running in `menu` (60's `combatTick` returns early only in `title`) and rewrote `player` while the creator was open. Nothing in the dropped writes matters: 入世 rewrites everything via `doStart`, 返回 goes back to the title. |
-| D2 | §2.2 framings 全身 3.4/34°/0.55, 半身 1.9/30°/0.78, 面容 0.95/24°/0.93 | 全身 4.3/34°/0.50, 半身 2.5/30°/0.72, 面容 1.3/24°/0.83 (look point as a fraction of the model height) | Measured on the in-game Claris: her eyes sit at ≈ 0.83 × height (large chibi head), so 0.93 framed the hair top and 0.95 m cut the face. The new numbers frame the face/bust/whole figure with the panel on the left (`sx` from the panel's right edge). |
+| D2 | §2.2 framings 全身 3.4/34°/0.55, 半身 1.9/30°/0.78, 面容 0.95/24°/0.93 | 全身 4.3/34°/0.50, 半身 2.5/30°/0.72, 面容 1.3/24°/0.83 (look point as a fraction of the model height) | Measured on the in-game the former model: her eyes sit at ≈ 0.83 × height (large chibi head), so 0.93 framed the hair top and 0.95 m cut the face. The new numbers frame the face/bust/whole figure with the panel on the left (`sx` from the panel's right edge). |
 | D3 | §5.1 `hairStyle` enum | `'ponytail'` is accepted on import as an alias of `'pony'` | creator v7 exports use `ponytail`. |
 | D4 | §2.1 pause-menu 「易容」 | the button is **always** present in the pause menu (not added only when `XX.creator` exists); the click checks `XX.creator.canMirror()` and otherwise toasts 「此刻不宜易容」 | 80 builds the pause menu at parse time, before 82 loads. Side effect: the pause menu is one row taller, so pause-menu screenshots differ from the pre-change build (gameplay shots do not). |
 | D5 | §5.2 name display | in addition: the player frame `#xhPF` shows the name (`.nm` line, empty for legacy) and the 人物 sheet starts with `XX.hero.sheetTag()` (name · 道號 · 出身 · 命格 in one line) | the spec asks for the name to be visible after 繼續; these are the two places the HUD already had room. |
@@ -933,7 +934,7 @@ the creator's 自擇 preview with the affinity line, and `#dev`.
 
 | # | spec | as built | why |
 |-|-|-|-|
-| D40 | §4 / §8 STEP 4 "palms on the knees", "IK hand-to-knee error ≤ 2 cm" | the palm target starts on the top of the knee (shin origin + `SIT.palm[1]` = .30 shin lengths up, about the skirt surface). It then slides up the thigh towards the hip, at most `SIT.slide` = .6 of the thigh, just until the wrist target is within `SIT.reach` = .97 of the arm length (closed form, per side, per frame). The error measured is palm centre vs. that rest point: ≤ 1.35 cm over the 4 presets and 3 slider extremes. The rest point sits 9–21 cm from the knee joint (before: 14–25 cm, palms floating in front of the belly / hips). Ground clamp: the target never goes below the feet (`P.y`, through `T.medHover − SIT.seat`) + 3.5 cm, not world y = 0 (creator bug 3). | Claris's arms (≈ 22 + 21 cm) cannot reach a lotus knee: the wrist reach ends at about hip height, so the shoulder-to-knee distance exceeds the arm length by 4–13 cm depending on the preset. A forward lean does not help (the deficit is sideways and downward). Sliding the rest point up the thigh is the smallest change that keeps the hands visibly on the legs and makes the IK exact. |
+| D40 | §4 / §8 STEP 4 "palms on the knees", "IK hand-to-knee error ≤ 2 cm" | the palm target starts on the top of the knee (shin origin + `SIT.palm[1]` = .30 shin lengths up, about the skirt surface). It then slides up the thigh towards the hip, at most `SIT.slide` = .6 of the thigh, just until the wrist target is within `SIT.reach` = .97 of the arm length (closed form, per side, per frame). The error measured is palm centre vs. that rest point: ≤ 1.35 cm over the 4 presets and 3 slider extremes. The rest point sits 9–21 cm from the knee joint (before: 14–25 cm, palms floating in front of the belly / hips). Ground clamp: the target never goes below the feet (`P.y`, through `T.medHover − SIT.seat`) + 3.5 cm, not world y = 0 (creator bug 3). | the former model'ss arms (≈ 22 + 21 cm) cannot reach a lotus knee: the wrist reach ends at about hip height, so the shoulder-to-knee distance exceeds the arm length by 4–13 cm depending on the preset. A forward lean does not help (the deficit is sideways and downward). Sliding the rest point up the thigh is the smallest change that keeps the hands visibly on the legs and makes the IK exact. |
 | D41 | §4 "adopt tuning numbers only" for the idle hands | numbers only (see Built). v21's `orientRelaxHand`, the breathing on UpperBody/head and the sword-forward variant are **not** ported. | In the game's idle the right hand holds the sword, and v21's hand orientation for that case needs its `swFwd` / `orientSwordHandR` (a 劍 tab state the game does not have). Before/after idle shots are visually equivalent, with the hands a little closer to the robe as in v21's 「雲夢靜立（垂手）」. |
 | D42 | §8 STEP 4 "no per-frame allocation (heap flat over 600 frames)" | 50's pose helpers (`qOfMat`, `qFromTo`, `qNlerp`, `aimNode`, `sitPose`, the new IK) use `hyp3/hyp4` (`Math.sqrt`) instead of `Math.hypot`, `mInv` → `mInvTo` (scratch matrix), and `relaxApply`'s two temp arrays → `RELAX.ua/fa`. Measured (V8 `--expose-gc`, precise memory): the gc'd heap stays flat over 5 × 600 frames in meditation and idle, as it did before STEP 4. The `clHairSim` pose path dropped from ≈ 10 KB to ≈ 1.4 KB allocated per frame (of which ≈ 0.36 KB is the new hands). Cost: +0.03 ms per frame while meditating (SwiftShader). | `Math.hypot` boxes its result (≈ 48 B per call), and the pose code calls it ~200 times per frame. Same math; the results differ only in the last float bits. |
 | D43 | §8 STEP 4 "`dmg_<root el>` +3 % for skills of the root element" | "Skills of the root element" = 87's `SK_EL` grouping, the same one the stele reads: metal → `dmg_metal`; wood → `dmg_wood` + `dmg_poison_yin`; water → `dmg_water` + `dmg_ice`; fire → `dmg_fire` + `dmg_lightning`; earth → `dmg_earth` + `dmg_holy_zen`. Each key gets +3. | A water root earned by casting ice skills would otherwise not boost those skills. |
@@ -1044,7 +1045,7 @@ Two reviews of the integrated creator (A: art / UX, F1–F19; B: QA / perf, B-F1
 fate / origin integration, the 人物 sheet line and the stele banner are all shipped. Default decisions (§12) are in force:
 new characters use female forms (師妹・小姑娘) while legacy saves keep the male forms; 天定 keeps the stele's element and
 rolls the grade only; 自擇 picks the element; there is no skirt toggle.
-The Claris credit is visible in game, in the creator (both layouts), on the title screen (text shadow) and on the card.
+The the former model credit is visible in game, in the creator (both layouts), on the title screen (text shadow) and on the card.
 
 **Verification** (headless Chromium + SwiftShader, `node tools/shot.mjs`; rigs in the scratchpad `ccb/fin/`):
 

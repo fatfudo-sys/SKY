@@ -182,7 +182,6 @@ body.xx-game #tgCard,body.xx-game #toast,body.xx-game #vzoom{display:none!import
 body.xx-game #gl{cursor:default}
 body.xx-game #gl:active{cursor:grabbing}
 body.xx-game #xhBtns,body.xx-game #xxCraftBtn,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
-body.xx-game #gcCredit{z-index:45;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
@@ -773,16 +772,14 @@ body.xh-ink #xhTitle .ink{display:block}
 /* [UI] skill-slot role tags: 近 / 遠 / 副 on the three combat slots */
 .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{position:absolute;left:-3px;top:-3px;z-index:2;min-width:17px;height:17px;padding:0 2px;border-radius:9px;text-align:center;font:700 11px/16px ${SERIF};color:#fff6e2;background:rgba(40,30,18,.86);border:1px solid rgba(236,211,145,.75);pointer-events:none}
 .xh-sl[data-s=melee]::before{content:'近'}.xh-sl[data-s=ranged]::before{content:'遠'}.xh-sl[data-s=buff]::before{content:'副'}
-body.xh-modal #gcCredit,body[data-xs=title] #gcCredit{display:none!important}
 body:has(#xhQuickMenu.on) #xhHint{opacity:0!important;pointer-events:none}
-/* [desktop UI] calmer secondary panels: quest tracker & credit recede until needed; stat badge keeps clear of the minimap */
+/* [desktop UI] calmer secondary panels: quest tracker recedes until needed; stat badge keeps clear of the minimap */
 @media (min-width:761px){
   #xhQuest{opacity:.82;max-width:250px;transition:opacity .2s}#xhQuest.pop{opacity:1}
   #xhHint{max-width:270px;font-size:13px}
-  #gcCredit{opacity:.4!important;font-size:9.5px!important;max-width:42vw!important}
   .xh-sl[data-s=melee]::before,.xh-sl[data-s=ranged]::before,.xh-sl[data-s=buff]::before{left:-6px;top:-7px}
 }
-/* the menu card shows zone / quest / credit lines only on touch (81-touch-ui.js) */
+/* the menu card shows zone / quest lines only on touch (81-touch-ui.js) */
 #xhQMInfo{display:none}
 /* [HUD] 採集 lives in the 選單 card on every device: the bottom-right badge sat on top of the skill bar */
 #xxGatherHud{display:none!important}
@@ -1289,10 +1286,8 @@ function qmInfoRefresh() {   // [mobile UI] mirror the hidden corner widgets int
           '<div class="gd">採集速度 <b>' + (+st.speedMult).toFixed(2) + '×</b>　額外數量 <b>' + Math.round(st.extraQtyChance * 100) + '%</b><br>靈石產量 <b>' + (+st.stoneMult).toFixed(2) + '×</b>　稀有 <b>' + (+st.rarityMult).toFixed(2) + '×</b><br>品質 中 ' + Math.round((qq.fine || 0) * 100) + '%・上 ' + Math.round((qq.sup || 0) * 100) + '%・極 ' + Math.round((qq.perf || 0) * 100) + '%</div></div>';
       }
     } catch (e) { /* gather module optional */ }
-    const cr = D.getElementById('gcCredit') ? D.getElementById('gcCredit').textContent : '';
     qmInfo.innerHTML = '<div class="r"><span>' + esc(znEl.textContent) + '</span><span>靈石 ' + esc(stTx.textContent) + '</span><span>' + esc(coTx.textContent) + ' 文</span></div>' + q +
-      g +
-      (cr ? '<div class="cr">' + esc(cr) + '</div>' : '');
+      g;
   } catch (e) { /* info is best-effort */ }
 }
 function setQuickMenu(on) {
