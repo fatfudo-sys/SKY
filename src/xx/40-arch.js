@@ -1489,7 +1489,7 @@ vec3 xaMat(int m,float p1,float p2,vec3 c,vec3 N,vec3 V,float vao){
     vec2 g=vUV/vec2(.44,.40),i=floor(g),f=g-i; float x=(f.x-.5)*2.,ax=abs(x),px=max(length(ux),length(uy)); float fd=1.-smoothstep(.10,.30,px);
     float cap=smoothstep(.50,.46,ax); float sl=cap>.5?x*.82/sqrt(max(1.-x*x*3.6,.12)):-(1.-ax)*sign(x)*.9; vec2 id=vec2(hash12(i+3.7),hash12(i*1.3+9.1));
     float lip=smoothstep(.90,1.,f.y); N=xmBump(N,(T*sl-B*lip*.9*(cap>.5?1.:.6))*fd);
-    k=xmUVg(TILE_CLAY,(vUV+floor(id*8.)*.37)/XM_SIZE[TILE_CLAY],ux/XM_SIZE[TILE_CLAY],uy/XM_SIZE[TILE_CLAY],N,T,B,d);
+    k=xmUVg(TILE_CLAY,(vUV+floor(id*8.)*.37)/XM_SD[TILE_CLAY].x,ux/XM_SD[TILE_CLAY].x,uy/XM_SD[TILE_CLAY].x,N,T,B,d);
     alb=mix(c*(.96+.36*id.x),xmTint(k,TILE_CLAY,c*(.96+.36*id.x)),.85); alb=mix(alb,k.alb,.18*id.y);
     float gut=smoothstep(.16,.0,abs(ax-.50)); ao*=mix(.80,1.-.55*gut-.25*(1.-cap)*(1.-gut)-.35*smoothstep(.10,.0,f.y),fd); ro=.62;                      // glazed
   }else if(m==2){ vec2 sz=p2>.5?vec2(.72,.36):p1<.5?vec2(.9,.45):p1<1.5?vec2(1.4,.6):p1<2.5?vec2(1.6,3.):p1<3.5?vec2(1.25,1.25):p1<4.5?vec2(.5,2.):vec2(3.,1.6);

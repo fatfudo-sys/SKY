@@ -35,6 +35,8 @@ y -40 it is only drawn in 青州). 青溪坊市 uses it for its riverside willow
 - Unit **28** `uLeafT`: spray array (normal.xy, tone, alpha; tone < .17 is twig wood). Unit **29** `uImpT`: impostors, 8 azimuths ×
   3 elevations per mesh. Both stay bound: sample them, never bind over them. Sizes by quality: low 384 / 64, med 512 / 96,
   high 1024 / 128, ultra 1024 / 160 px; re-baked when the tier changes.
+- Two programs share `SRC.treeVS`: wood (`progs.tree`, bark) and cards (`progs.treeC`, alpha test before anything dear). All levels of a mesh lie one after another in its
+  instance buffer (`flushAll`, `drawPart`); trees are sorted near to far. On Direct3D cards and impostors get a depth pass first (`uA0` = alpha threshold, 1 = depth pass; `perf.md`).
 - `leafShade()`: `xmLightT` plus a filtered-light term, so a shaded crown is green and not black. `bark()`: matlib `BARK_PINE`,
   `BARK_BROAD`, `BAMBOO` in straightened coordinates, moss, lichen, soil line; culms get wax and a scar at each node.
 - `XX.trees.LOD`: projected height in px (× tier bias) that switches wood level (`p0`, `p1`) and impostor (`imp`, dithered);

@@ -1023,6 +1023,9 @@ function drawLower(refl) {
   // the water itself is the engine's (waterFS), drawn after the opaque scene is resolved
 }
 drawLower.label = 'qingming:draw';
+// [perf] the houses of the plain are drawn before trees and grass (XX.drawOcc); drawLower then only adds the boats
+function occLower(refl) { if (refl || !G.ok || !camLow() || !WO.low || !XX.qzBuild || !XX.qzBuild.occ) return; const P = S.player, here = P && inPlain(P.x, P.z) && P.y < CYW; XX.qzBuild.occ(S.cam.pos, here ? 900 : 700); }
+occLower.label = 'qingming:occ';
 function shadowLower(c) { if (!G.ok || !camLow()) return; const P = S.player, on = P && inPlain(P.x, P.z) && P.y < CYW; if (XX.qzBuild && XX.qzBuild.shadow) XX.qzBuild.shadow(c, on); QM.shadow(c, on); }
 shadowLower.label = 'qingming:shadow';
 // the plain's height field for the engine's long terrain shadows (mirrored east–west like the mesh)
@@ -1083,7 +1086,7 @@ if (ZW) {
   ZW.push({ id: 'qz_cityzone', name: '青州城', kind: 'town', x0: OX - QMOAT.x1 - 6, z0: QMOAT.z0 + OZ - 6, x1: OX - QMOAT.x0 + 6, z1: QMOAT.z1 + OZ + 6, lv: [1, 1], safe: true, noSpawn: true, prio: 6, qm: true });
 }
 XX.onReady(function qmInit() {
-  XX.draw.push(drawLower); if (XX.drawShadow) XX.drawShadow.push(shadowLower);
+  XX.draw.push(drawLower); if (XX.drawOcc) XX.drawOcc.push(occLower); if (XX.drawShadow) XX.drawShadow.push(shadowLower);
   later = laterWork(); const slice = () => { if (!later) return; prepare(6); requestAnimationFrame(slice); }; requestAnimationFrame(slice);
 }, 'qingming');
 // [boot] Nothing of the plain can be seen or walked on from the mountain, so its meshes, maps and colliders are made after the loading screen, 6 ms a frame

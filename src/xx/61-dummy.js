@@ -8,7 +8,7 @@ void main(){vec4 w=xdM*vec4(aPos,1.); vW=w.xyz; mat3 R=mat3(xdM); vN=R*aNor; vG=
 const FS = `${window.XM_GLSL}
 in vec3 vW; in vec3 vN; in vec3 vG; in vec4 vU; out vec4 o; uniform float xdF; uniform float xdZ;
 void main(){ if(vW.y<uClipY)discard; vec3 V=normalize(uCam-vW),N=normalize(vN),B=normalize(vG-N*dot(vG,N)),T=cross(B,N); float d=distance(uCam,vW),ao=vU.w; xmEye=V;
- bool rope=vU.z>.5; int L=rope?THATCH:WOOD_BEAM; XMat m=xmUV(L,vU.xy/XM_SIZE[L],N,T,B,d);
+ bool rope=vU.z>.5; int L=rope?THATCH:WOOD_BEAM; XMat m=xmUV(L,vU.xy/XM_SD[L].x,N,T,B,d);
  float n=vnoise(vU.xy*vec2(9.,2.3)+vU.z*7.),wr=smoothstep(.35,.75,n)*(1.-abs(vU.z));                                  // hands have polished the wood unevenly
  vec3 c=rope?vec3(.47,.39,.25):mix(vec3(.30,.225,.158),vec3(.41,.315,.225),wr);
  m.alb=xmTint(m,L,c); float ck=abs(vnoise(vec2(vU.x*13.,vU.y*.9+3.))-.5),cr=rope?0.:smoothstep(.035,.008,ck)*step(.5,vnoise(vU.xy*vec2(3.,1.4)+11.)); m.alb*=1.-.62*cr; m.ao*=1.-.5*cr; m.rough=mix(m.rough,.52,wr*.6);

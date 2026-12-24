@@ -5,7 +5,7 @@ Target: 60 FPS at 極 + FSR 品質 on an integrated GPU (≤ 14 ms of GPU time).
 ## 效能詳情 (`src/xx/37-gpuprof.js`)
 
 Settings → 效能詳情. Every second: GPU ms, triangles and draws per pass (陰影 倒影 不透明 樹 草 天空 水 特效 後製 合計), FPS, script ms, the size
-really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name. Without `EXT_disjoint_timer_query_webgl2` it says so and shows only the counts.
+really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name (last line, always shown: a laptop with two chips may use the slow one; Windows 設定 → 顯示器 → 圖形 → Chrome → 高效能). Without `EXT_disjoint_timer_query_webgl2` it says so and shows only the counts.
 
 - `render()` calls `gpm(id)` at each pass boundary; while the readout is off that is one boolean test. While it is on, a mark ends the
   running `TIME_ELAPSED` query and starts the next, so queries cannot nest or overlap and 合計 is the sum of all segments. The whole-frame query
@@ -27,15 +27,52 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 | R5 | 6th | 1/4 | " | .65 | .8 | 2 | .77 | 2 |
 | R6 | 7th | off | " | .6 | .75 | 2 | .7 | 3 |
 | R7 | 7th | off | " | .5 | .7 | 2 | .6 | 4 |
+| R8 輕量 | 7th | off | " | .35 | .5 | none | .5 | 4, `AQ.lite` |
 
 - Twice a second it compares the mean frame of the last second (worst 5 % dropped) with 16.7 ms. 4 % over twice in a row, or 25 % over once
   → down, as many rungs as the timer asks for (without a timer at most two). Then a third of a second of rest.
+- R8 is the floor for weak integrated GPUs: flat materials (`uXmQ` 0 at any quality), no MSAA (cut-out edges are a plain threshold: `uA0` in 31-trees-gl.js).
+  Entered only when R7 stays above 25 ms (40 FPS); left again by the normal probation once R7 stays below 25 ms.
+- Frames above 250 ms: one to three are a stall and ignored; the 4th in a row (8th without a timer) goes straight to R8. (Before, a GPU that needed 268 ms was left at R0 for ever.)
 - Up: one rung on probation (1.6 s). A failed probation goes back and doubles the wait before the next one (up to 4 min).
 - Late frames with an idle GPU (< 12 ms by the timer: CPU, 50 Hz screen) change nothing. Without a timer: if half the picture cost did not make
   frames faster, back to where it was, and quiet for 10 min.
 - It never treats a slow frame rate as a slow display. (It used to: 22 ms steady was read as a 48 Hz screen and accepted.)
 - On unless the player switched 動態解析度 off (`SET.dynRes === false`).
 - A module with a distance of its own multiplies it by `AQ.on?AQ.lod:1`; plants by `AQ.grass`.
+
+## Direct3D: no constant arrays in pixel shaders (4 FPS on a Radeon Vega 8, 2026-12)
+
+青溪坊市, night, 低 R7, 792×446: trees 186 ms (31k triangles), opaque 78 ms, while grass and post were normal and a phone ran 高. ANGLE writes
+`const vec4 T[34]=vec4[34](…)` as a plain `static` HLSL array; FXC cannot put that into a constant buffer, declares `dcl_indexableTemp` and copies the
+whole table with `mov`s at the start of **every pixel**, before any `discard`. The tree program had 364 dwords of it (160 `mov`s), the houses 312. A GCN lane has 256
+registers, so the driver must move it to main memory (inferred: no AMD driver here); tree cards discard 85 % of their pixels but all of them paid. Mobile drivers fold such tables.
+
+- **Never** `const T X[n]=T[n](…)` in a fragment shader with an index that is not a loop constant. Use the uniform block (`XmTab`, binding 3, connected by `XM_tab(p)` in
+  `program()` / `setCommon()`), or look it up in the vertex shader and pass it `flat` (`vL` in the trees, `vML` in 99-qz-bkit.js). `build.mjs` refuses new ones.
+- Test for the cheap exits first: read the alpha texture and `discard` before shadows, fog and light. Different matter in one draw (bark / leaf) = two programs.
+- One call of `xmLight*` per shader. It holds derivatives, so two calls in the two halves of an `if` are both run.
+- Shadow taps go through `SM_T(c)`: on Direct3D `textureGrad` with zero gradients, elsewhere `texture`. An implicit-gradient fetch behind a varying condition or in a loop
+  makes D3D run both sides of all branches around it (`treeSh` **and** `treeSh1`).
+- On Direct3D the tree cards and impostors are drawn twice with the same program (`uA0.y`): holes and depth, then light with `EQUAL` and no depth writes. A wave has 64 pixels; one
+  that stays keeps all of them busy, so discard alone saves little on small leaves. `XX.trees.st.prepass = true|false` forces it.
+- A draw with `flat` varyings gets a geometry shader from ANGLE (D3D takes the first vertex, GL the last). If the values are the same at all three vertices, wrap it in
+  `flatFirst(true)` … `flatFirst(false)`.
+- Walls before leaves holds for the plain too: `occLower` (99-qingming.js) draws the `qzKit` houses in `XX.drawOcc`.
+
+Real ANGLE + `d3dcompiler_47.dll`, before → after (static instructions; dwords of per-pixel tables; CPU time of FXC, one run each, ±10 %):
+
+| program | instructions | table dwords | compile s |
+|-|-|-|-|
+| tree (before: one program) → wood + cards | 4051 → 2534 + 1338 | 364 → 0 | 5.2 → 2.6 + .5 |
+| – per hole pixel of a card, table fill included | about 1250 → 65 (102 with the fade near the player) | | |
+| 坊市 / 青州 houses `qzBld` | 5759 → 5645 | 312 → 0 | 10.1 → 8.7 |
+| `tkTown` · `xaSect` | 6076 → 6002 · 4639 → 4519 | 340 → 0 each | 11.8 → 11.8 · 7.0 → 6.5 |
+| `xxNodes` · `qzLife` | 5146 → 5166 · 3257 → 3382 | 288 → 0 · 298 → 0 | 11.7 → 12.1 · 3.9 → 3.8 |
+| `tkLite` · `xfFig` · `under` | 4582 → 4493 · 2619 → 2665 · 2656 → 2664 | 204 · 156 · 180 → 0 | 6.2 → 5.9 · 4.6 → 3.6 · – |
+| ground `xt-ter` · `xt-rock` | 8376 → 8699 · 3390 → 3482 | 126 · 108 → 0 | 23.6 → 22.7 · 3.7 → 4.3 |
+
+In that view (793×446, counted in the page): up to 2.4 M card pixels enter, 0.12 M are lit (0.33 per pixel; before: every one ran the bark path).
 
 ## Rules that keep the frame cheap
 

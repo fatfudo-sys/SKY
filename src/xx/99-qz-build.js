@@ -359,6 +359,7 @@ function boats(p,e,far,sh,c,refl){
   gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform1f(p.u('uBk'),1);gl.uniform2f(p.u('uTilt'),0,0);gl.bindVertexArray(null);
 }
 let drew=-1,drewS=-1;const spc=refl=>{if(!QB.ready||drew===XX.frame||!K.nearSpace(S.cam.pos))return;K.draw(S.cam.pos,420,refl);},spcS=c=>{if(!QB.ready||drewS===XX.frame||!K.nearSpace(S.cam.pos))return;K.shadow(c);};spc.label=spcS.label='qzbuild:space';XX.onReady(()=>{XX.draw.push(spc);if(XX.drawShadow)XX.drawShadow.push(spcS);},'qzbuild:space');
-QB.draw=function(e,far,agents,refl){if(!QB.ready)return;drew=XX.frame;K.draw(e,far,refl);if(agents)boats(K.p,e,far*.8,false,null,refl);};
+let occ=false;QB.occ=function(e,far){if(!QB.ready)return;occ=true;K.draw(e,far,false);};   // 牆先畫（XX.drawOcc），樹葉與草才不會在牆後白算
+QB.draw=function(e,far,agents,refl){if(!QB.ready)return;drew=XX.frame;if(refl||!occ)K.draw(e,far,refl);else{K.bind(K.p);gl.uniform1fv(K.p.u('uCk'),K.sched());XX.bindTex(K.txt,7);gl.disable(gl.CULL_FACE);}if(!refl)occ=false;if(agents)boats(K.p,e,far*.8,false,null,refl);};
 QB.shadow=function(c,agents){if(!QB.ready)return;drewS=XX.frame;K.shadow(c);if(agents&&c.i<2&&!c.low)boats(K.pD,S.cam.pos,0,true,c);};
 })();

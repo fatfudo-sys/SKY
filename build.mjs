@@ -254,6 +254,9 @@ for (const f of files) {
     if (modOk) console.warn(`[build] stripJS fallback to raw for src/xx/${f}`);
   }
   if (!modOk) { ok = false; continue; }
+  // Constant arrays in shaders: Direct3D fills them anew for every pixel (docs/modules/perf.md). The three below are small or indexed by unrolled loops only.
+  for (const m of codeRaw.matchAll(/\bconst\s+(?:highp\s+|mediump\s+)?(?:float|u?int|[iu]?vec[234]|mat[234])\s+(\w+)\s*\[/g))
+    if (!['Q', 'WV', 'EL'].includes(m[1])) { console.error(`[build] src/xx/${f}: shader constant array "${m[1]}" — use a uniform block, a uniform or a flat varying`); ok = false; }
   outModBytes += Buffer.byteLength(finalText);
   if (!useSplit && /String\.raw/.test(codeRaw) && finalText.includes('\\x3c') && /<\/script|<!--/i.test(codeRaw))
     console.warn(`[build] warning: src/xx/${f} uses String.raw and contains "</script" or "<!--": inside String.raw the escape \\x3c is kept literally`);

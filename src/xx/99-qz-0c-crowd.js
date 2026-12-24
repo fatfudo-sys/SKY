@@ -84,7 +84,7 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
    else if(S==${SL.CA}&&pt>.74){float l=pt>.87?ln1(fract(vU.x*26.)-.5,.10,px*26.):max(ln1(fract(vU.x*15.)-.5,.07,px*15.),ln1(fract(vU.y*15.)-.5,.07,px*15.));alb*=1.-.22*l*f;}
    else if(uUp.x>.5&&S==${SL.CC}&&vT.b>vT.r*1.28){vec2 q=vU*11.;q.x+=.5*mod(floor(q.y),2.);vec2 c=fract(q)-.5;float r=length(c),a=atan(c.y,c.x),e=px*11.,m=max(smoothstep(.20+e,.20,r)*smoothstep(.0,.35,cos(a*5.)*.5+.5),smoothstep(.07+e,.07,r));m=max(m,smoothstep(.05+e,.05,length(abs(c)-.38)));alb=mix(alb,vec3(.66,.68,.66),m*.72*f*(1.-smoothstep(.10,.4,e)));} // 藍印花布
    else if(S==${SL.CB}&&pt<.22){float b=max(ln1(vO.y-.20,.010,px),ln1(vO.y-.228,.003,px));alb*=1.-.26*b*f;}} // a woven border
-  if(near>0.){float z=1./XM_SIZE[CLOTH];XMat m=xmUVg(S==${SL.SILK}?SILK:CLOTH,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[S==${SL.SILK}?SILK:CLOTH].rgb,.6,1.5),near*.85);N=normalize(mix(N,m.n,near*.8));rough=mix(rough,min(rough,m.rough+.12),near*.4);}
+  if(near>0.){float z=1./XM_SD[CLOTH].x;XMat m=xmUVg(S==${SL.SILK}?SILK:CLOTH,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[S==${SL.SILK}?SILK:CLOTH].rgb,.6,1.5),near*.85);N=normalize(mix(N,m.n,near*.8));rough=mix(rough,min(rough,m.rough+.12),near*.4);}
   if(S==${SL.SILK})rough=min(rough,.62);tr=alb*vec3(.30,.26,.22);
  }else if(S==${SL.SKIN}||S==${SL.FACE}){
   rough=.58;float gl0=0.;alb=mix(alb,vec3(dot(alb,vec3(.34,.5,.16))),.10)*(1.-.10*vnoise(vO.xy*vec2(90.,70.)+sd*9.)*near);
@@ -98,7 +98,7 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
   vec3 c0=S==${SL.HAT}?vec3(.60,.50,.33):vec3(.50,.39,.24);alb=vC.rgb*c0*mix(vec3(1.),vec3(.74,.70,.68),sd*sd);vec2 q=S==${SL.HAT}?vec2(vU.x/max(vU.y,.004)*7.64,vU.y*105.):vU*vec2(58.,105.);float f=(1.-smoothstep(.20,.60,px*(S==${SL.HAT}?105.:90.)))*(uCheap>0?0.:1.);
   if(S==${SL.HAT})q.x*=vU.y>.12?2.:1.;vec2 i=floor(q),c=fract(q)-.5;float od=mod(i.x+i.y,2.);float h=od>.5?1.-sq(c.y*2.)*.8:1.-sq(c.x*2.)*.9,rn=hash12(i*vec2(1.,.37)+floor(sd*50.));
   alb*=mix(1.,(.52+.52*h)*(.84+.32*rn),f);ao*=mix(1.,.6+.4*h,f*.6);if(f>0.)N=normalize(N+(od>.5?B*c.y:T*c.x)*.9*f);rough=.66;tr=S==${SL.HAT}?alb*.35:vec3(0.);alb*=.92+.16*vnoise(vO.xz*14.+sd*20.);
- }else if(S==${SL.WOOD}){alb=vC.rgb*vec3(.34,.25,.17);rough=.74;if(near>0.){float z=1./XM_SIZE[WOOD_BEAM];XMat m=xmUVg(WOOD_BEAM,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[WOOD_BEAM].rgb,.4,1.7),near);N=normalize(mix(N,m.n,near));rough=mix(rough,m.rough,near);ao*=mix(1.,m.ao,near);}
+ }else if(S==${SL.WOOD}){alb=vC.rgb*vec3(.34,.25,.17);rough=.74;if(near>0.){float z=1./XM_SD[WOOD_BEAM].x;XMat m=xmUVg(WOOD_BEAM,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[WOOD_BEAM].rgb,.4,1.7),near);N=normalize(mix(N,m.n,near));rough=mix(rough,m.rough,near);ao*=mix(1.,m.ao,near);}
  }else if(S==${SL.PAPER}){float r=vU.y,a=vU.x/max(r,.004),f=1.-smoothstep(.002,.012,px);alb*=.93+.10*vnoise(vO.xz*22.);float rb=abs(fract(a*18./6.28318)-.5)*6.28318/18.*r;alb*=1.-.40*(1.-smoothstep(.0015,.0045+px,rb))*f*(uCheap>0?0.:1.);alb*=1.-.34*smoothstep(.020,.012,abs(r-.40*vI.w))-.25*smoothstep(.52,.545,r)*step(.3,sd);rough=.42;tr=alb*vec3(.95,.85,.70);
  }else if(S==${SL.ROPE}){alb=vC.rgb*vec3(.42,.34,.24);rough=.92;}
  else if(S==${SL.METAL}){alb=vC.rgb*vec3(.36,.36,.37);rough=.42;metal=.85;if(near>0.){float n=vnoise(vO.xy*60.)*.5+vnoise(vO.zy*140.)*.5;rough+=.30*n*near;alb*=1.-.35*smoothstep(.55,.8,n)*near;}}

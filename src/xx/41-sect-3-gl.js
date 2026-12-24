@@ -121,7 +121,7 @@ void main(){
   }else if(m==20){ kL=TILE_CLAY; if(p1<1.5){ kU=true; ku=vUV*vec2(.58,.68)+seed*vec2(17.,31.); k1=gX*.58; k2=gY*.68; }
   }else if(m==1)kL=WOOD_PLANK;
   else if(stone){ float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); kL=m==14?PLASTER:m==0&&sat>.14&&c.g<=c.r?WOOD_BEAM:m==2&&!flat2?-1:wt?MARBLE:ASHLAR; }
-  else if(lacq){ kL=WOOD_BEAM; kU=!(flat2||m==0||m==4); bool gr=vX.z>.5; float S=1./XM_SIZE[WOOD_BEAM]; ku=((gr?vUV.yx:vUV)+seed*vec2(3.1,7.7))*S; k1=(gr?gX.yx:gX)*S; k2=(gr?gY.yx:gY)*S; kT=gr?B:T; kB=gr?T:B; }
+  else if(lacq){ kL=WOOD_BEAM; kU=!(flat2||m==0||m==4); bool gr=vX.z>.5; float S=1./XM_SD[WOOD_BEAM].x; ku=((gr?vUV.yx:vUV)+seed*vec2(3.1,7.7))*S; k1=(gr?gX.yx:gX)*S; k2=(gr?gY.yx:gY)*S; kT=gr?B:T; kB=gr?T:B; }
   else if(m==22){ kL=WOOD_BEAM; kU=!flat2; ku=vUV.yx*.45+seed*3.; k1=gX.yx*.45; k2=gY.yx*.45; kT=B; kB=T; }
   else if(m==24||m==3)kL=PAPER; else if(m==5)kL=SILK; else if(m==7)kL=p1>.5?METAL_BRONZE:METAL_GOLD;
   else if(m==8){                                                                                     // cloth: the pattern and the wind come before the weave
