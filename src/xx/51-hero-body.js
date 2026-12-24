@@ -7,7 +7,7 @@ const P = S.player, PL = XX.player, CFG = HERO.cfg = {
   outline: { low: 1, med: 1, high: 1, ultra: 1 },     // 描邊；低階機真的不夠快時把 low 設成 0
   settle: 1.5, settleUp: 12,                          // 畫質改變後等幾秒才換一副身體（往上調時等久一點，免得自動畫質來回跳）
   budget: 5, budgetTitle: 28, share: .22, shareTitle: .6,   // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面，後者不超過 50 毫秒就不覺得卡）；機器很慢時放寬到幀時間的 share
-  face: .57, shade: .54, sunMax: 1.04                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限
+  face: .57, shade: .54, sunMax: .84, skin: .88, skinShade: .92, hairShade: .74                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限；肌膚受光的最低亮度、肌膚與頭髮的背光至少是受光的幾倍
 };
 let LY = null, av = null, R = null, scene = null, gen = null, dead = false, fails = 0;
 HERO.kind = 'none'; HERO.progress = 0; HERO.stage = '';
@@ -17,7 +17,7 @@ const now = () => performance.now(), clamp = XX.clamp, frame = () => new Promise
 // =====================================================================================================
 // 1. 光：她用自己的卡通著色，陰影、霧、水面剪裁用 SKY 的（同一份 COMMON，識別字加 hk_ 前綴）
 // =====================================================================================================
-const U = {}, UN = ['uTSM', 'uSMat', 'uSMOn', 'uSMTex', 'uSMC', 'uSMP', 'uSMH', 'uSMH2', 'uL', 'uHor', 'uZen', 'uHorSun', 'uSunDir', 'uNight', 'uFogD', 'uXA', 'uXAMist', 'uCS', 'uCS0', 'uCam', 'uClipY', 'uTime', 'uSceneD', 'uLate'];
+const U = {}, UN = ['uTSM', 'uSMat', 'uSMOn', 'uSMTex', 'uSMC', 'uSMP', 'uSMH', 'uSMH2', 'uL', 'uHor', 'uZen', 'uHorSun', 'uSunDir', 'uNight', 'uFogD', 'uXA', 'uXAMist', 'uCS', 'uCS0', 'uCam', 'uClipY', 'uTime', 'uSceneD', 'uLate', 'uWatY'];
 for (const n of UN) U['hk_' + n] = { value: null };
 function hostGLSL() {
   let src = COMMON.split('\n').slice(1).join('\n'); const names = new Set();
@@ -26,32 +26,37 @@ function hostGLSL() {
   for (const m of src.matchAll(/#define (\w+)/g)) names.add(m[1]);
   src = src.replace(/\b[A-Za-z_]\w*\b/g, w => names.has(w) || /^u[A-Z]/.test(w) ? 'hk_' + w : w).replace(/#ifdef XX_FS/g, '#if 1');
   return src + `
-uniform highp sampler2D hk_uSceneD; uniform float hk_uLate;
+uniform highp sampler2D hk_uSceneD; uniform float hk_uLate, hk_uWatY;
 vec3 hk_enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));}
 float hostShadow(vec3 wp,vec3 n){return hk_treeSh1(wp,normalize(n+1e-6));}
 vec3 hostLight(vec3 c,vec3 wp){if(wp.y<hk_uClipY)discard;
  if(hk_uLate>.5&&gl_FragCoord.z>texelFetch(hk_uSceneD,ivec2(gl_FragCoord.xy),0).r+2e-6)discard; // 水面之後才畫的薄紗：自己跟場景深度比
+ if(hk_uLate>.5&&wp.y<hk_uWatY)discard; // 涉水時水面下的那一截已由水面蓋過（內裙仍透過水看得到），不可再疊到水上
  return hk_fog(hk_enc(c),wp);}`;
 }
 const lin = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4), CS0 = new Float32Array(64), Z4 = [0, 0, 0, 0], sunV = [0, 0, 0], shV = [0, 0, 0], smTex = [0, 0];
 let tsm = null, sdt = null;
-const lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+const WARM = [1.0, 1, 1.0], COOL = [.99, 1, 1.03], lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
 // o（可省略）：快照用的打光 { dir, sun:[r,g,b], shade:[r,g,b] }，同時關掉陰影、霧與剪裁
 function feed(o, late) {
   const s = (n, v) => { U['hk_' + n].value = v; }, G = LY.G;
   tsm.handle = SM.tex; sdt.handle = SF.dt || R.blankDepth;
   smTex[0] = 1 / Math.max(SM.size, 1); smTex[1] = SM.texel || .05;
-  s('uTSM', tsm); s('uSceneD', sdt); s('uLate', late ? 1 : 0); s('uSMat', SM.mats); s('uSMOn', o || !SM.on ? 0 : SM.n); s('uSMTex', smTex); s('uSMC', SM.uC); s('uSMP', SM.uP); s('uSMH', SM.uH); s('uSMH2', SM.uH2);
+  s('uTSM', tsm); s('uSceneD', sdt); s('uLate', late ? 1 : 0); { const wy = late ? waterH(P.x, P.z) : -1e9; s('uWatY', wy > hAt(P.x, P.z) + .03 ? wy : -1e9); } s('uSMat', SM.mats); s('uSMOn', o || !SM.on ? 0 : SM.n); s('uSMTex', smTex); s('uSMC', SM.uC); s('uSMP', SM.uP); s('uSMH', SM.uH); s('uSMH2', SM.uH2);
   s('uL', L.dir); s('uHor', L.hor); s('uZen', L.zen); s('uHorSun', L.horSun); s('uSunDir', L.sunDir); s('uNight', L.night); s('uFogD', o ? 0 : .0021 * S.aer * (L.fogK == null ? 1 : L.fogK));
   s('uXA', o ? Z4 : L.xa); s('uXAMist', L.mist); s('uCS', L.cs || CS0); s('uCS0', o || !L.cs0 ? Z4 : L.cs0); s('uCam', S.cam.pos); s('uClipY', o ? -1e9 : CLIPY); s('uTime', time);
   const lt = o || HERO.light;                                                      // HERO.light：展示時改用自己的主光（創角、裝備頁）
-  if (lt) { G.uLightDir.value.set(...lt.dir).normalize(); G.uSun.value.setRGB(...(lt.sun || [1, 1, 1]).map(lin)); G.uShadeTint.value.setRGB(...(lt.shade || [.9, .9, .94]).map(lin)); G.uRimPower.value = .4; }
+  if (lt) { G.uLightDir.value.set(...lt.dir).normalize(); G.uSun.value.setRGB(...(lt.sun || [1, 1, 1]).map(lin)); G.uShadeTint.value.setRGB(...(lt.shade || [.9, .9, .94]).map(lin)); G.uSkinSun.value.copy(G.uSun.value); G.uSkinShade.value.copy(G.uShadeTint.value); G.uHairShade.value.copy(G.uShadeTint.value); G.uRimPower.value = .4; }
   else {
     // 白天跟著太陽與天光走；入夜後兩者都很暗，保留色調、只把亮度墊到看得清臉的程度
     for (let i = 0; i < 3; i++) { sunV[i] = L.amb[i] * .42 + L.sun[i] * .8; shV[i] = L.amb[i] * 1.12; }
     const a = lum(sunV), b = lum(shV), ka = Math.max(1, CFG.face / Math.max(a, .02)) * Math.min(1, CFG.sunMax / Math.max(a, .02)), kb = Math.max(1, CFG.shade / Math.max(b, .02));
     const soft = (v, k, l, t) => { const x = v * k; return k > 1.01 ? x + (l * k - x) * t : x; };                 // 墊亮時略往灰靠，月光才不會變成藍臉
-    G.uSun.value.setRGB(...sunV.map(v => lin(Math.min(1.35, soft(v, ka, a, .35))))); G.uShadeTint.value.setRGB(...shV.map(v => lin(Math.min(1.02, soft(v + (b - v) * .4, kb, b, .30)))));
+    for (let i = 0; i < 3; i++) { sunV[i] = Math.min(1.35, soft(sunV[i], ka, a, .35)); shV[i] = Math.min(1.02, soft(shV[i] + (b - shV[i]) * .4, kb, b, .30)); }
+    G.uSun.value.setRGB(...sunV.map(lin)); G.uShadeTint.value.setRGB(...shV.map(lin));
+    // 肌膚：受光與背光都往自然色靠，背光至少有受光的 CFG.skinShade 倍；頭髮的陰影也收斂一點，銀髮才不會變成藍灰
+    const ls = Math.max(lum(sunV), .02), lh = Math.max(lum(shV), .02), Ls = Math.max(ls, CFG.skin), Lh = Math.max(lh, Ls * CFG.skinShade), Lr = Math.max(lh, ls * CFG.hairShade), tone = (c, l, L1, k, w) => c.setRGB(lin((v => v + (w[0] - v) * k)(c0(0, l)) * L1), lin((v => v + (w[1] - v) * k)(c0(1, l)) * L1), lin((v => v + (w[2] - v) * k)(c0(2, l)) * L1)); let src = sunV; const c0 = (i, l) => src[i] / l;
+    tone(G.uSkinSun.value, ls, Ls, .4, WARM); src = shV; tone(G.uSkinShade.value, lh, Lh, .7, WARM); tone(G.uHairShade.value, lh, Lr, .5, COOL);
     G.uLightDir.value.set(L.dir[0], L.dir[1], L.dir[2]).normalize(); G.uRimPower.value = .55 * (1 - .45 * (L.night || 0));
   }
 }
@@ -61,7 +66,20 @@ function feed(o, late) {
 // =====================================================================================================
 const tier = t => t[qName] != null ? t[qName] : t.high;
 const level = () => (LY.LEVELS[qName] ? qName : 'high'), soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
-function fail(e, l) { XX.logErr('heroBody.' + l, e); dead = true; gen = null; for (const q of queue.splice(0)) q.done(); HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; sayReady(false); }
+// 放棄她、換替身：每幀的更新與繪製都停掉，等在暖機隊伍裡的人放行，資源只釋放一次
+function fail(e, l) {
+  if (dead) return; XX.logErr('heroBody.' + l, e); dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
+  HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; HERO.tick = HERO.draw = null; HERO.play = () => false; HERO.stop = () => { }; HERO.clipDur = () => 1; HERO.blade = HERO.streak = HERO.hand = HERO.matrix = HERO.cut = null; HERO.trail = HERO.hold = 0; HERO.board.w = 0; HERO.board.tip = null;
+  const a = av; av = null; if (a) try { if (scene) scene.remove(a.object); a.dispose(); } catch (x) { XX.logErr('heroBody.dispose', x); } sayReady(false);
+}
+/** 驅動不接受的程式。身體（臉、衣、髮的本體）畫不出來＝不能用她；描邊、光環、兵器光效少了就算了，只記一筆 */
+function broken(list, root) {
+  const bad = []; for (const p of list || []) {
+    const need = p.objects.some(o => { const r = LY.meshRole(o); if (r !== 'solid' && r !== 'sheer' && r !== 'prepass' || o.material.isEffect) return false; for (let q = o; q; q = q.parent) if (q === root.fairy.rig.root) return !/halo/.test(o.name + o.material.name); return false; });
+    if (need) bad.push(p.name + '：' + (p.log || '').trim().slice(0, 300)); else if (!broken[p.name]) { broken[p.name] = 1; console.warn('[漣月] 這個裝飾用的著色器不能用，略過：' + p.name); }
+  }
+  return bad.length ? new Error('著色器不被接受：' + bad.join('｜')) : null;
+}
 async function start() {
   if (av || dead || HERO.stage) return;
   HERO.stage = 'parts'; const t0 = now(); let worst = 0, last = now();
@@ -73,15 +91,17 @@ async function start() {
     const h = XX.hero && XX.hero.get ? XX.hero.get() : null;
     av = await LY.createAvatar({ look: LY.cleanLook(h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { HERO.progress = .7 * k; }, onPause: async () => { mark(); if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
     tall(); mark(); HERO.stage = 'gpu'; await frame();
-    const GX = LY.GX; R = new GX.WebGLRenderer({ gl }); R.info.autoReset = false; scene = new GX.Scene(); scene.add(av.object); tsm = new GX.ExternalTexture(SM.tex, 0x8C1A); sdt = new GX.ExternalTexture(SF.dt);
+    const GX = LY.GX; R = new GX.WebGLRenderer({ gl }); R.hostState = HS.def; R.info.autoReset = false; scene = new GX.Scene(); scene.add(av.object); tsm = new GX.ExternalTexture(SM.tex, 0x8C1A); sdt = new GX.ExternalTexture(SF.dt);
     M4a = new GX.Matrix4(); q1 = new GX.Quaternion(); q2 = new GX.Quaternion(); q3 = new GX.Quaternion(); v1 = new GX.Vector3(); v2 = new GX.Vector3();
     av.on('equip', () => { tagT = 0; }); tag(); wantWeapon(true);
-    HERO.stats = { create: Math.round(now() - t0), worst: Math.round(worst), modules: 0, gpu: 0, gpuWorst: 0 }; gpuT0 = now(); av.beforeShow = warmUp; gen = R.warm(av.object); steps = 0;
+    HERO.stats = { create: Math.round(now() - t0), worst: Math.round(worst), modules: 0, gpu: 0, gpuWorst: 0 }; gpuT0 = now(); av.beforeShow = dress; gen = R.warm(av.object); steps = 0;
   } catch (e) { fail(e, 'create'); }
 }
 // 已經在場上之後的暖機（新衣、新兵器、新的一副身體）：排隊，一次一件；done 之後才露面，第一次畫就不會停頓
 const queue = []; let onGen = null;
-function warmUp(root) { return new Promise(done => { if (dead) done(); else queue.push({ root, done }); }); }
+function warmUp(root) { return new Promise(done => { if (dead) done([]); else queue.push({ root, done }); }); }
+/** 換裝時新衣露面之前：暖機，有身體用的程式不能用就丟例外，舊衣留著 */
+const dress = async root => { const x = broken(await warmUp(root), av); if (x && !dead) throw x; };
 let steps = 0, gpuT0 = 0, frT = 0, frMs = 16;
 function allow() { const t = XX.state === 'title' || XX.state === 'menu' || !HERO.ready && XX.state !== 'play'; return Math.max(t ? CFG.budgetTitle : CFG.budget, Math.min(t ? 400 : 150, frMs * (t ? CFG.shareTitle : CFG.share))); }
 function pump() {                       // 每一幀做幾步暖機
@@ -93,11 +113,11 @@ function pump() {                       // 每一幀做幾步暖機
     if (SM.tex) { feed(null, 0); }
     for (;;) {
       const a = now(), r = gen.next(), d = now() - a; HERO.stats.gpuWorst = Math.max(HERO.stats.gpuWorst, Math.round(d));
-      if (r.done) { gen = null; if (onGen) { const f = onGen; onGen = null; f(); return; } if (!HERO.ready) { HERO.stats.gpu = Math.round(now() - gpuT0); up(); } return; }
+      if (r.done) { gen = null; if (onGen) { const f = onGen; onGen = null; f(r.value); return; } if (!HERO.ready) { const x = broken(r.value, av); if (x) return fail(x, 'shader'); HERO.stats.gpu = Math.round(now() - gpuT0); up(); } return; }
       steps++; HERO.progress = Math.max(HERO.progress, Math.min(.99, .7 + steps * .0011));
       if (r.value === 'wait' || now() - t0 > max) return;
     }
-  } catch (e) { if (onGen) { const f = onGen; onGen = null; gen = null; XX.logErr('heroBody.warm', e); f(); } else fail(e, 'warm'); }
+  } catch (e) { if (onGen) { const f = onGen; onGen = null; gen = null; XX.logErr('heroBody.warm', e); f([]); } else fail(e, 'warm'); }
 }
 // 畫質改變：照新的精細度在背後另建一副身體，造型、兵器、姿態照舊，備妥才換上，舊的整副釋放
 let chain = Promise.resolve(), swapT = 0, swapQ = '', swapping = false;
@@ -112,7 +132,7 @@ async function rebuild(q) {
   if (dead || q !== level()) return; const was = HERO.level, t0 = now(); let a = null, last = now(); wantQ = q; LY.setDetail(q);
   try {
     a = await LY.createAvatar({ look: av.look, weapon: av.weapon ? av.weapon.state : null, stance: av.stance, onPause: async () => { if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
-    a.beforeShow = warmUp; await warmUp(a.object); if (dead) { a.dispose(); return; }
+    a.beforeShow = dress; const x = broken(await warmUp(a.object), a); if (dead) { a.dispose(); return; } if (x) throw x;
   } catch (e) { if (a) a.dispose(); LY.setDetail(was); throw e; }                 // 建不成就留著原來那一副
   for (const lim = now() + 8000; !dead && (PL.dead || (ONE.act || ONE.lay || PEND) && now() < lim);) await frame();          // 倒地或招式進行中不換身，免得動作斷掉
   if (dead) { a.dispose(); return; }
@@ -127,7 +147,7 @@ function tag() { av.object.traverse(o => { if (o.geometry && LY.meshRole(o) === 
 // =====================================================================================================
 // 3. 狀態 → 動作（對照表在 51-hero-acts.js）。連段序號、命中時刻、走跑速度都由遊戲決定
 // =====================================================================================================
-const ONE = { act: null, k: '', until: 0, hold: 0, force: false, hit: 0, out: 0, pri: 0 }, E = { atk: 0, dodge: 0, jumps: 0, air: false, dead: false, combo: 0, comboT: -9, airT: 0, hurtT: 0, fall: 0, yaw: 0, keep: 0, keepT: 0, back: false, off: 0, talkT: 0, talk0: 0 };
+const ONE = { act: null, k: '', until: 0, hold: 0, force: false, hit: 0, out: 0, pri: 0 }, E = { atk: 0, dodge: 0, jumps: 0, air: false, dead: false, combo: 0, comboT: -9, airT: 0, hurtT: 0, fall: 0, yaw: 0, keep: 0, keepT: 0, back: false, off: 0, runT: -9, deadT: 0, talkT: 0, talk0: 0 };
 let loopK = '', fightT = -99, M4a, q1, q2, q3, v1, v2;
 const acts = () => XX.heroActs, tune = () => XX.heroTune, T0 = () => XX.time || time;
 function resolve(a) {                   // → 片段名稱
@@ -142,7 +162,7 @@ const LAY = { k: '', a: null, hit: 0, out: 0 }, upper = () => P.fly || P.air || 
 function play(name, o) {
   if (dead || P.swim && !/^(dead|rise)$/.test(name)) return false; o = o || {}; let a = acts()[name]; if (!a) return false;
   if (o.hit != null && XX.heroBeat && !a.freeze && !a.loop) { const j = info(a); return j ? beat(name, a, j, o) : false; }
-  ONE.path = null; ONE.lay = false; SEQ = null;
+  ONE.path = null; ONE.lay = false; SEQ = null; if (!/^dodge/.test(name)) face0();
   const up = (P.fly ? a.fly : a.layer) && upper() && (a = acts()[P.fly ? a.fly : a.layer]), i = a && info(a); if (!i) return false;
   if (a.loop && !a.once) { loopK = ''; return true; }
   const rate = o.rate > 0 && !a.once ? o.rate : 1, sp = i.sp * rate, len = i.end - i.t0, hold = o.hold != null ? +o.hold : a.freeze ? .4 : a.free ? 0 : Math.min(len / sp * .7, .6);
@@ -161,8 +181,10 @@ function play(name, o) {
 //   o.clock 'atk'＝跟著 P.atk 走（頓幀、攻速都已算在內）｜{cast:sk}＝施法放出之前跟著詠唱走，保證命中幀對上
 //   o.n／o.gap 多段：每一擊揮一次；片段自己有夠多的命中事件（flurry）就只播一次
 let SEQ = null, PEND = null;
+const face0 = () => { if (E.back) { E.keepT = 0; E.back = false; } };      // 後閃收步時不轉身；一出招就把朝向還給遊戲
 const casting = sk => { const c = XX.combat && XX.combat.casting && XX.combat.casting(); return c && c.sk === sk && !c.fired ? c : null; };
 function beat(name, a, i, o) {
+  if (!/^dodge/.test(name)) face0();
   if (o.delay > 0) { PEND = { name, o: Object.assign({}, o, { delay: 0, e0: o.delay }), sk: o.clock && o.clock.cast, t: o.delay }; return true; }
   // 邊跑、騰空、飛行：對照表有 layer／fly 欄、avatar 有 layer() 時只動上半身，節奏照樣對上
   const lk = av.layer && (P.fly ? a.fly : upper() && a.layer), la = lk && acts()[lk], li = la && info(la); if (li) { a = la; i = li; }
@@ -182,7 +204,7 @@ function beatTick(dt) {
   const a = av.fairy.anim, c = ONE.clk; let e = ONE.e + clamp(T0() - ONE.t0, 0, .1); ONE.t0 = T0();      // XX.time：頓幀時跟著慢下來，多段傷害也照它排
   if (c === 'atk') { if (P.atk > 0) e = P.atkLen - P.atk; else ONE.clk = null; }
   else if (c && c.cast) { const k = casting(c.cast); if (k) e = k.t - ONE.e0; else { ONE.clk = null; if (SEQ && !SEQ.t) SEQ.t = T0() + SEQ.first; } }
-  ONE.e = e = Math.max(ONE.e, e); const sp = Math.max(0, ONE.path.at(e) - (q ? q.t : a.time)) / Math.max(1e-4, Math.min(dt, 1 / 15)); if (q) q.speed = sp; else a.speed = sp;
+  ONE.e = e = Math.max(ONE.e, e); const sp = Math.max(1e-4, ONE.path.at(e) - (q ? q.t : a.time)) / Math.max(1e-4, Math.min(dt, 1 / 15)); if (q) q.speed = sp; else a.speed = sp;
   const S0 = SEQ; if (S0 && S0.t && T0() >= S0.t + Math.min(.035, S0.gap * .28)) {      // 這一擊到了（命中的姿勢留一兩格）→ 起下一擊
     S0.i++; if (S0.i >= S0.n) { SEQ = null; return; } S0.t += S0.gap; const left = S0.t - T0(), lastOne = S0.i === S0.n - 1;
     if (left > .02) { const u = ONE.until; play(S0.names[S0.i % S0.names.length], { hit: left, len: left + (lastOne ? .22 : 0), tight: S0.gap < .13, seq: 1, hold: Math.max(u - T0(), left + (lastOne ? .10 : .02)) }); SEQ = S0; ONE.run = !lastOne; beatTick0(); }
@@ -193,7 +215,7 @@ function stop() { SEQ = PEND = null; ONE.path = null; ONE.lay = false; if (av.la
 function loop(k) {
   const a = acts()[k]; if (!a) return; if (a.pace && loopK === k) av.fairy.anim.speed = clamp(Math.hypot(P.vx, P.vz) / a.pace, .7, 1.45);
   if (loopK === k) return; const was = loopK; loopK = k;
-  if (a.ride) { av.ride(true); return; } if (av.riding) av.ride(false);
+  if (a.ride) { if (!PL.dead) av.ride(true); return; } if (av.riding) av.ride(false);
   av.play(a.clip, { fade: k === 'run' || k === 'walk' || k === 'wade' ? .2 : was === 'fly' ? .35 : .3 });
 }
 // 閃避：鎖定對手時身體保持面向他，依方向選前、後、左、右；沒有目標就是轉身往前閃
@@ -215,12 +237,17 @@ function drive() {
     if ((P.jumps | 0) === 1 && E.jumps !== 1 && P.vy > 0 && !(P.atk > 0)) play('jump', { hold: .24 });
     if ((P.jumps | 0) === 2 && E.jumps === 1) play('jump2', { hold: .46 });
     E.airT += dtN;
-  } else { if (E.air && E.airT > .22 && !P.fly && !swim && !av.layered && !(P.dodge > 0) && (!ONE.act || /^jump/.test(ONE.k))) { if (E.fall > 13) play('landHard', { hold: .34 }); else if (sp < 1.2) play('land', { hold: 0 }); } E.airT = 0; } if (P.air) E.fall = Math.max(0, -P.vy);
-  if (PL.dead && !E.dead) play('dead', { hold: 1e9 }); if (!PL.dead && E.dead) { stop(); play('rise', { hold: .9 }); }
+  } else { if (E.air && E.airT > .22 && !PL.dead && !P.fly && !swim && !av.layered && !(P.dodge > 0) && (!ONE.act || /^jump/.test(ONE.k))) { if (E.fall > 13) play('landHard', { hold: .34 }); else if (sp < 1.2) play('land', { hold: 0 }); } E.airT = 0; } if (P.air) E.fall = Math.max(0, -P.vy);
+  if (PL.dead && !(ONE.act && ONE.k === 'dead')) {                 // 倒下：先離開飛劍；人在高處就先往下掉，碰到地面（或水面）才倒。動作被別的事收掉時也會再補上
+    if (!E.dead) { stop(); E.deadT = t; } if (av.riding) av.ride(false);
+    if (!(P.air && !swim && t - E.deadT < 8 && P.y - ground() > 1.2) && play('dead', { hold: 1e9 }) && av.holding !== 'body') av.sheathe();       // 兵器一併收回鞘裡，不懸在身旁
+  }
+  if (!PL.dead && E.dead) { stop(); play('rise', { hold: .9 }); }
   E.atk = P.atk; E.dodge = P.dodge; E.jumps = P.air ? P.jumps | 0 : 0; E.air = P.air; E.dead = !!PL.dead;
   if (CHG.on && !(ONE.act && ONE.k === 'charge')) { if (!(LAY.k === 'charge' && av.layered)) play('charge', { hold: 1e9 }); } else if (!CHG.on && (ONE.act && ONE.k === 'charge' && ONE.until > t + 1e8 || LAY.k === 'charge' && av.layered && LAY.until > t + 1e8)) stop();
   // ---- 進行中的單次動作 ----
   if (ONE.act) {
+    if (ONE.k === 'stop' && inputs()) ONE.until = 0;                  // 又要走了：立刻讓開
     const a = av.fairy.anim, busy = !!av.busy, tm = a.time;
     if (busy && ONE.act.freeze && tm >= ONE.act.freeze) a.speed = t < ONE.until ? 1e-4 : Math.max(a.speed, 1.4);     // 停住，等換動作
     if (busy && ONE.hit && tm > ONE.hit) a.speed = ONE.out * (HIT.stop > 0 ? .06 : 1);
@@ -231,14 +258,17 @@ function drive() {
   beatTick(dtN);
   // ---- 循環 ----
   const idle = !P.fly && !swim && !P.air && sp <= Tn.moveMin, tk = t < E.talkT && idle && !PL.meditating; if (tk && t > E.talk0 + .5 && !(XX.ui && XX.ui.talkOpen && XX.ui.talkOpen())) E.talkT = 0;
-  if (!ONE.act && idle && loopK === 'run' && !PL.meditating && !P.onRaft && !S.horse && !av.layered) play('stop', { hold: 0 });
+  // 急停：跑著放開方向鍵。減速只有約 0.2 秒，等到完全停住就太晚，所以掉到走路的速度就開始（腳只剩十公分左右的滑行）
+  if (loopK === 'run' && sp > 2.5) { E.runT = t; } const brk = t - E.runT < .3 && sp < Tn.walkMax && !inputs();
+  if (!ONE.act && brk && (loopK === 'run' || loopK === 'walk') && !P.air && !P.fly && !swim && !PL.dead && !PL.meditating && !P.onRaft && !S.horse && !av.layered) { E.runT = -9; play('stop', { hold: .26 }); }
   if (!ONE.act) loop(P.fly ? 'fly' : swim ? (sp > .4 ? 'swim' : 'swimIdle') : P.air ? 'fall' : S.horse ? 'ride' : P.onRaft ? 'raft' : PL.meditating ? 'meditate' : sp > Tn.moveMin ? (wading() ? 'wade' : sp < Tn.walkMax * (loopK === 'walk' ? 1.1 : .9) ? 'walk' : 'run') : tk ? 'talk' : 'idle');
-  else if (P.fly !== av.riding && !swim) av.ride(!!P.fly);
+  else if (P.fly !== av.riding && !swim && !PL.dead) av.ride(!!P.fly);
   // ---- 兵器：戰鬥中握在手上，平時收在背後 ----
   let fight = false; try { fight = !!(XX.enemySys && XX.enemySys.inCombat > 0); } catch (e) { /* optional */ } if (fight) fightT = t;
   const la = acts()[loopK], want = la && la.sheathe || ONE.act && ONE.act.sheathe ? 'sheathed' : t - fightT < Tn.combatHold ? 'drawn' : 'sheathed';
   if (av.stance !== want && (!ONE.act || ONE.act.sheathe && ONE.act.freeze == null) && !av.layered && !P.air && !P.fly && !PL.meditating) want === 'drawn' ? av.draw() : av.sheathe();
 }
+const ground = () => { let y = hAt(P.x, P.z); try { if (XX.groundY) y = Math.max(y, XX.groundY(P.x, P.z, P.y + .5)); } catch (e) { /* 只用地形 */ } return y; };
 const wading = () => { const w = waterH(P.x, P.z); return w > P.y + .12 && w - hAt(P.x, P.z) > .12; };
 XX.on('playerHit', (left, o) => {
   if (!av || !HERO.ready || PL.dead || o && o.dot) return; const t = T0(), kb = o && +o.kb || 0, Tn = tune(), hard = kb >= Tn.heavy || o && o.interrupt; if (t - E.hurtT < (hard ? .5 : .9) || P.air || P.fly || P.swim || P.dodge > 0) return;
@@ -267,7 +297,7 @@ let va, vb, dtN = 0, warp = true, lx = 0, ly = 0, lz = 0, swimK = 0;
 function place(dt) {
   const o = av.object, swim = P.swim && !P.onRaft, sp = Math.hypot(P.vx, P.vz); swimK += ((swim ? 1 : 0) - swimK) * (1 - Math.exp(-dt * 5)); if (swimK < .003) swimK = 0;
   let y = P.y + (HERO.lift || 0) + (P.fly ? Math.sin(time * 2.2) * .06 : 0) + (S.horse ? 1.18 : 0), pitch = P.fly ? HERO.pitch : 0, pv = .9;
-  if (E.keepT > 0 && E.back && !(P.dodge > 0)) { if (inputs()) E.keepT = 0; else P.yaw = E.keep; }      // 後閃收步時不轉身
+  if (E.keepT > 0 && E.back && !(P.dodge > 0)) { if (inputs() || P.atk > 0 || PL.castLock > 0 || CHG.on) face0(); else P.yaw = E.keep; }      // 後閃收步時不轉身
   if (E.keepT > 0) { E.keepT -= dt; E.off = wrap(E.keep - P.yaw); } else E.off *= Math.exp(-dt * 12);      // 側閃：身體仍面向對手，閃完再轉回來
   if (swimK) y += swimK * Math.sin(time * 1.9) * .02;      // 游泳的姿勢在片段裡（原點在水面下 1.15 公尺），這裡只有水波的浮沉
   // 先繞胸口俯仰，再繞前進軸側傾
@@ -276,6 +306,8 @@ function place(dt) {
   o.position.copy(v2); o.quaternion.copy(q1); o.updateMatrixWorld(true);
   const d = Math.hypot(P.x - lx, P.y - ly, P.z - lz); lx = P.x; ly = P.y; lz = P.z; if (warp || d > 2.5 + Math.hypot(sp, P.vy || 0) * Math.max(dt, .05) * 2) { warp = false; av.reset(); }      // 傳送：衣髮重新垂好
 }
+// 更新出錯：先把動作與姿勢清乾淨再試；連續二十次都不行才換替身
+function heal() { ONE.act = null; ONE.path = null; ONE.lay = false; SEQ = PEND = null; LAY.k = ''; LAY.a = null; loopK = ''; try { av.heal(); } catch (e) { /* 下一輪再試 */ } }
 function tick(dt) {
   dtN = dt; if (!va) { va = new LY.GX.Vector3(); vb = new LY.GX.Vector3(); }
   try {
@@ -298,7 +330,7 @@ function tick(dt) {
     const b = HERO.board; b.w += ((av.riding ? 1 : 0) - b.w) * (1 - Math.exp(-dt * 5)); if (av.riding && ok) { b.hilt = bH; b.tip = bT; for (let i = 0; i < 3; i++) { bH[i] = base[i]; bT[i] = tip[i]; } } else b.tip = null;
     if (now() > tagT) { tagT = now() + 700; tag(); wantWeapon(false); watchLevel(); }
     fails = 0;
-  } catch (e) { if (++fails > 20) fail(e, 'tick'); else throw e; }
+  } catch (e) { if (++fails > 20) fail(e, 'tick'); else { if (fails % 5 === 1) heal(); throw e; } }
 }
 
 // =====================================================================================================
@@ -306,9 +338,11 @@ function tick(dt) {
 // =====================================================================================================
 const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], cam = { view: null, projection: null }, req = { framebuffer: null, viewport: [0, 0, 1, 1], camera: cam, scene: null, layersMask: 1, pass: 'opaque', srgb: false };
 let mv = null, mp = null, late = false, lateFB = null, lateRB = null, lateK = '';
-function into(pass, fb, w, h, mask, view, proj) {
+// 引擎在六個呼叫點上的固定狀態（量過：低、中畫質，日夜、陸上、水上、出招）。讓渲染器不必向顯示卡程序逐項讀回來再還原，每幀省下約百次等待
+const HS = { def: {}, shadow: { polygonOffset: [1, 1] }, reflection: { frontFace: 0x0900 } };
+function into(pass, fb, w, h, mask, view, proj, hs) {
   mv = mv || new LY.GX.Matrix4(); mp = mp || new LY.GX.Matrix4(); mv.fromArray(view); mp.fromArray(proj); cam.view = mv; cam.projection = mp;
-  req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; req.pass = pass; const c = R.info.render.calls; R.renderInto(req); const n = R.info.render.calls - c; stats.draws += n; HERO.draws[pass] = n;
+  req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls; R.renderInto(req); R.hostState = HS.def; const n = R.info.render.calls - c; stats.draws += n; HERO.draws[pass] = n;
 }
 HERO.draws = {};
 const proj = () => M4.persp(58 * Math.PI / 180, rndW() / rndH(), .08, 5000);
@@ -325,9 +359,9 @@ function waterBehind() {
 function draw(pass, target) {
   if (!SM.tex && pass !== 'opaque') return;
   const w = SF.w, h = SF.h, mask = tier(CFG.outline) ? 3 : 1;                                       // 第 0 層本體、第 1 層描邊；第 2、3 層是投影與倒影專用的輕網格
-  if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP); return; }
+  if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); return; }
   const pr = proj(), view = M4.mul(invert(pr), VP);
-  if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 8, view, pr); return; }
+  if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 8, view, pr, HS.reflection); return; }
   if (pass === 'opaque') { feed(null, 0); into('opaque', SF.ms, w, h, mask, view, pr); return; }
   if (pass === 'sheer') { late = waterBehind(); if (late) return; feed(null, 0); into('transparent', SF.ms, w, h, mask, view, pr); return; }
   if (pass === 'sheerLate' && late) {
@@ -363,7 +397,7 @@ const GFS = 'in vec2 vUV;out vec4 o;uniform sampler2D gT;uniform vec3 gC;uniform
 HERO.ghost = function () {               // 拍下現在的姿勢（下一次 drawGhosts 之前）
   if (!HERO.ready) return false; let g = GH.list.find(q => !q.on); if (!g) { if (GH.list.length < GH.max) { g = { on: false, tex: XX.makeTex(GH.w, GH.h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR), p: [0, 0, 0] }; GH.list.push(g); } else g = GH.list.reduce((a, b) => a.t < b.t ? a : b); }
   const fb0 = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp0 = gl.getParameter(gl.VIEWPORT), c = S.cam.pos, m = g.p; m[0] = P.x; m[1] = P.y + (HERO.lift || 0) + .92; m[2] = P.z; const D = Math.max(1, Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2])), f = 2 * Math.atan(GH.size / 2 / D);
-  const fb = target(g.tex, GH.w, GH.h), pr = M4.persp(f, GH.w / GH.h, Math.max(.05, D - 2.5), D + 3), vw = M4.lookAt(c, m, [0, 1, 0]); feed(null, 0); U.hk_uSMOn.value = 0; into('opaque', fb, GH.w, GH.h, 1, vw, pr); feed(null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.viewport(...vp0);
+  const fb = target(g.tex, GH.w, GH.h), pr = M4.persp(f, GH.w / GH.h, Math.max(.05, D - 2.5), D + 3), vw = M4.lookAt(c.slice(), m, [0, 1, 0]); /* 要用複本：鏡頭模組認得 S.cam.pos 這個陣列，會把目標換成鏡頭自己的注視點 */ feed(null, 0); U.hk_uSMOn.value = 0; into('opaque', fb, GH.w, GH.h, 1, vw, pr); feed(null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.viewport(...vp0);
   g.r = [vw[0], vw[4], vw[8]]; g.u = [vw[1], vw[5], vw[9]]; g.t = XX.time; g.on = true; return true;
 };
 HERO.drawGhosts = function (life, cA, cB) {     // 在 XX.drawFxLate 裡呼叫（混合加亮、對 SF.dt 比深度）
@@ -390,10 +424,10 @@ let lookQ = null, lookBusy = null;
 /** 換成這個造型（整套取代；null＝她原本的樣子）。建立前呼叫會等建立完再套用；連續呼叫只做最後一次。
  *  opts.live：拖曳中，只動顏色、骨架與輪廓，放手後要再不帶 live 呼叫一次。回傳 Promise */
 HERO.setLook = async function (l, opts) {
-  if (!await HERO.whenReady) return false; lookQ = { l, live: !!(opts && opts.live) }; if (lookBusy) return lookBusy;
+  if (!await HERO.whenReady || dead) return false; lookQ = { l, live: !!(opts && opts.live) }; if (lookBusy) return lookBusy;
   return lookBusy = serial(async () => {
     try {
-      while (lookQ) {
+      while (lookQ && !dead) {
         const q = lookQ, p = whole(q.l), n = av.look, swap = p.outfit !== n.outfit || p.hair !== n.hair; lookQ = null;
         const nz = o => { const r = {}; for (const k in o) if (o[k] != null) r[k] = o[k]; return r; }, st = o => JSON.stringify(Object.entries(nz(o)).sort());
         if (st(p.colors) === st(n.colors)) delete p.colors; if (st(p.body) === st(n.body) && (q.live || !stale)) delete p.body;          // 沒變的不送：身形會重建布料，臉會重算表情
@@ -405,9 +439,10 @@ HERO.setLook = async function (l, opts) {
     } catch (e) { XX.logErr('heroBody.setLook', e); return false; } finally { lookBusy = null; }
   });
 };
-const tall = () => { HERO.height = 1.69 * (1 + .075 * ((av.look.body && av.look.body.height) || 0)); };   // 身高跟著體型滑桿
+const tall = () => { if (!av) return; HERO.height = 1.69 * (1 + .075 * ((av.look.body && av.look.body.height) || 0)); };   // 身高跟著體型滑桿
 let stale = false;                      // 拖曳過、還沒重算表情
 /** 先把一套衣服／髮型建好但不穿上（創角頁閒著時做，點下去就不必等） */
+HERO.lookBusy = () => lookBusy || lookQ;      // 換裝還沒做完時是 Promise
 HERO.preloadLook = l => !av || dead ? Promise.resolve(false) : serial(async () => { try { await av.fairy.preload(l); tag(); await warmUp(av.object); return true; } catch (e) { XX.logErr('heroBody.preload', e); return false; } });
 // ---- 臉上的拉點（創角「描容」用）：世界座標與反解 ----
 const HV = { a: null, r: null, q: null };

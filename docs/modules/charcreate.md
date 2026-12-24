@@ -133,8 +133,8 @@ Module rules (from `build.mjs` and `XX_API`):
 - **Light:** 「天光」 segment 晨/午/暮/夜. It sets time of day via `XX.atmo.preset` / `setTod` if present. The value at
   open is restored on close. There is no other lighting.
 - **Pose:** idle clip. After STEP 4: the relax idle (§4.6). The 劍 tab and 命格 card can preview `Combat_Idle`.
-- **Credit:** a footer line inside the creator panel renders the engine global `(credit line)` verbatim plus
-  「非商業用途」. `#gcCredit` stays visible: the panel keeps bottom-left 60 vw × 18 px clear.
+- **Credit:** none on screen. The hero is an original model made for this game; what is owed to others is listed in
+  `src/third-party.txt`.
 
 ### 2.3 UI (繁體中文, 水墨＋鎏金)
 - **Look:** built from 80's CSS: `.xh-panel .xh-paper .xh-btn .pri .xh-seal`, `--ink/--paper/--gold/--cin/--jade/--lilac`,
@@ -776,15 +776,9 @@ export/import.
 
 ---
 
-## 10. Licence / credit (binding)
-  - `(credit line)` stays in `#gcCredit`, which shows while `/former-model/i.test(CH.md.name)`. Rebuilds keep the name.
-  - The creator footer, the 仙籍卡 PNG (it contains a render of the modified model — an adaptation, so attribution
-    and "modified" are required there; `(credit line)` already says 已修改) and the exported JSON carry the credit.
-    `(credit line)` is a lexical `const`: read it bare, not as `window.(credit line)` (which is `undefined`).
-  - The credit also shows in a `--no-glb` build only when a the former model model is actually loaded (unchanged engine rule).
-  - No commercial use.
-  - Note for the user (not a game change): the uploaded creator page v21 itself embeds the the former model GLB but shows no
-    credit anywhere; if that page is shared on its own it should get the same credit line.
+## 10. Licence / credit
+- The former hero model and its non-commercial credit line are gone (see `docs/modules/lianyue.md`). There is no `#gcCredit`,
+  and the card PNG and the exported JSON carry no model credit. Older notes below that mention them are history.
 - The creator code is the user's own work, ported with attribution in README.
 
 ## 11. Public API (to document in XX_API)

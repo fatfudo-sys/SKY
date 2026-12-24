@@ -165,6 +165,9 @@ body.xc-open #xcHelp{display:block}
   #xcBar .xh-btn{min-height:40px}
   #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcRail{padding-top:8px}#xcCtl .lb{display:none}
   #xcCtl{top:6px}#xcHelp{display:none!important}
+  #xcBody{overflow-x:hidden;padding:4px 10px 8px}.xc-sl input{min-width:0}.xc-sl.w span,.xc-sl.f span,.xc-col>span{width:38px}.xc-sl.f em{width:22px}
+  .xc-pics{gap:4px}.xc-pics.eye{grid-template-columns:repeat(3,1fr)}.xc-col{flex-wrap:wrap}.xc-col .sw{gap:6px}.xc-col .sw button{width:28px;height:28px}#xcRoot .xc-sl input[type=range]{height:34px}#xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:20px;height:20px;margin-top:-9px}
+  #xcBar{display:flex;flex-wrap:wrap;gap:4px;padding:4px 8px}#xcBar .xh-btn{flex:1 1 21%;min-width:0;min-height:34px;padding:2px 3px;font-size:12px;letter-spacing:.02em;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{flex:2.2 1 26%}#xcFoot{padding:0 8px 3px;font-size:9px}
 }`;
 D.head.appendChild(css);
 
@@ -506,11 +509,11 @@ function input(parent, cls, val, max, ph, onv) {
 const LT = () => (HERO.lookTables && HERO.lookTables()) || { OUTFITS: {}, HAIRS: {} };
 const normLook = l => { l = HE.fixLook(l) || {}; const f = l.face || {}; return { outfit: l.outfit || 'shuangyue', hair: l.hair || 'yunfeng', colors: Object.assign({}, l.colors), body: Object.assign({}, l.body), face: Object.assign({ eye: 'apricot' }, f, { pts: JSON.parse(JSON.stringify(f.pts || {})) }) }; };
 const cp = o => JSON.parse(JSON.stringify(o));
-let busyN = 0;
+let busyN = 0, doneN = 0;
 function live(dragging) {      // put CR.look on her; a new dress or hair is built on first use, so say so while it takes
   const a = HERO.look, swap = a && (a.outfit !== CR.look.outfit || a.hair !== CR.look.hair), id = ++busyN;
   if (swap) root.classList.add('busy');
-  const p = HERO.setLook(cp(CR.look), dragging ? { live: true } : null), end = () => { if (id === busyN) root.classList.remove('busy'); }; p.then(end, end); return p;
+  const p = HERO.setLook(cp(CR.look), dragging ? { live: true } : null), end = () => { doneN = Math.max(doneN, id); if (id === busyN) root.classList.remove('busy'); }; p.then(end, end); return p;
 }
 function snapLook() { const j = JSON.stringify(CR.look), p = CR.past; if (p[p.length - 1] !== j) p.push(j); if (p.length > 40) p.shift(); undoBtn(); }
 function undoBtn() { if (BAR.undo) BAR.undo.disabled = !CR.past.length || CR.tab === 'fate'; }
@@ -887,6 +890,8 @@ async function openCard(confirmMode) {
   drawCard(cv, null);
   // portrait: one fixed 半身 card framing (snap), two frames to settle, one grab, then the tab's framing eases back (F3)
   let shot = null;
+  // 衣髮還在換：等她換好再畫像，否則卡上是舊的樣子
+  try { const b = HERO.lookBusy && HERO.lookBusy(); if (b || busyN > doneN) { drawCard(cv, null, '更衣中'); for (let i = 0; i < 400 && CR.dlg === 'card' && D.body.contains(cv) && (busyN > doneN || HERO.lookBusy()); i++) await new Promise(r => setTimeout(r, 60)); if (!(CR.dlg === 'card' && D.body.contains(cv))) return; } } catch (e) { logE('cardLook', e); }
   try { shot = portrait(cv.height > cv.width); } catch (e) { logE('portrait', e); }      // drawn on its own, transparent background: never depends on the scene, the weather or the canvas
   if (!shot) { try { CR.cardShot = true; stageCam(true); await nextFr(); await nextFr(); shot = await grab(); } catch (e) { shot = null; } finally { CR.cardShot = false; } }
   if (CR.dlg === 'card' && D.body.contains(cv)) drawCard(cv, shot);
@@ -896,7 +901,7 @@ function portrait(vert) { if (!HERO.ready || !HERO.snapshot) return null; const 
 function weaponText() { try { const L = LT(), w = (XX.heroGear && XX.heroGear.now().weapon) || { id: 'mujian', tier: 0, elements: [] }, o = L.SWORDS[w.id]; return o.name + '　' + o.kind + '・' + L.TIERS[w.tier] + '階' + (w.elements.length ? '・' + w.elements.map(e => L.ELEMENTS[e].name).join('') : ''); } catch (e) { return '木劍'; } }
 const nextFr = () => new Promise(r => { let done = false; const un = XX.reg('post', function creatorCardFr() { if (done) return; done = true; try { un(); } catch (e) { /* ok */ } r(); }, 'creatorCardFr'); setTimeout(() => { if (!done) { done = true; try { un(); } catch (e) { /* ok */ } r(); } }, 4000); });
 function wrapText(c, s, x, y, w, lh) { let line = ''; for (const ch of s) { if (c.measureText(line + ch).width > w && line) { c.fillText(line, x, y); y += lh; line = ch; } else line += ch; } if (line) c.fillText(line, x, y); return y + lh; }
-function drawCard(cv, shot) {
+function drawCard(cv, shot, wait) {
   const c = cv.getContext('2d'), W = cv.width, Hh = cv.height, mir = CR.mode === 'mirror', hh = curHero(), V = Hh > W, K = V ? 1.3 : 1;
   const r = mir ? (hh && hh.made === 'creator' ? hh.rpg : null) : CR.rpg;
   const INK = '#26221e', INK2 = '#3c342a', CIN = '#b23a2c', F = (w, px, fam) => w + ' ' + Math.round(px * K) + 'px ' + (fam || SERIF);
@@ -922,7 +927,7 @@ function drawCard(cv, shot) {
       let sx = fx - cw / 2, sy = fy - ch / 2; sx = clamp(sx, 0, Math.max(0, sw - cw)); sy = clamp(sy, 0, Math.max(0, sh - ch));
       c.drawImage(shot, sx, sy, cw, ch, px, py, pw, ph);
     } catch (e) { logE('cardImg', e); }
-  }
+  } else if (wait) { c.fillStyle = '#ecd391'; c.font = F('700', 20, KAI); c.textAlign = 'center'; c.fillText(wait + '……', px + pw / 2, py + ph / 2); c.textAlign = 'left'; }
   const vg = c.createLinearGradient(0, py + ph - 150, 0, py + ph); vg.addColorStop(0, 'rgba(20,14,10,0)'); vg.addColorStop(1, 'rgba(20,14,10,.85)'); c.fillStyle = vg; c.fillRect(px, py + ph - 150, pw, 150);
   c.restore(); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(px, py, pw, ph);
   c.textBaseline = 'alphabetic'; c.textAlign = 'left';
@@ -1037,7 +1042,7 @@ XX.onReady(function creatorMirror() {
 // =====================================================================================================
 // 10. API
 // =====================================================================================================
-XX.creator = {
+XX.creator = { openYaw,
   open, close: () => { if (CR.open) back(); }, isOpen: () => CR.open, canMirror,
   // test-only (docs/modules/charcreate.md §8): commit GAME_DNA + an empty rpg (legacy-equivalent look and stats) and enter
   async debugAccept() { if (!CR.open || CR.mode !== 'new') return false; const cb = CR.onDone; close('done'); const h0 = { v: 1, made: 'creator', dna: Object.assign({}, HE.GAME_DNA), rpg: {} }; if (cb) cb(h0); else XX.setState('play'); return true; },

@@ -38,7 +38,7 @@ class Program {
   /** 第一次使用時取得連結結果與參數表 */
   init() {
     if (this.ready) return this.ok; const { gl, handle: p } = this; this.ready = true;
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { this.ok = false; if (!gl.isContextLost()) console.error('[gl] 著色器編譯失敗', this.name, gl.getProgramInfoLog(p), ...this.sh.map((s, i) => { const log = gl.getShaderInfoLog(s); if (!log) return ''; const L = this.src[i].split('\n'), n = +(/\d+:(\d+)/.exec(log)?.[1] || 1); return `${i ? 'fragment' : 'vertex'}: ${log}\n${L.slice(Math.max(0, n - 4), n + 3).map((x, k) => `${Math.max(0, n - 4) + k + 1}: ${x}`).join('\n')}`; })); return false; }
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { this.ok = false; if (!gl.isContextLost()) { this.log = (gl.getProgramInfoLog(p) || '') + ' ' + this.sh.map((s) => gl.getShaderInfoLog(s) || '').join(' '); console.error('[gl] 著色器編譯失敗', this.name, gl.getProgramInfoLog(p), ...this.sh.map((s, i) => { const log = gl.getShaderInfoLog(s); if (!log) return ''; const L = this.src[i].split('\n'), n = +(/\d+:(\d+)/.exec(log)?.[1] || 1); return `${i ? 'fragment' : 'vertex'}: ${log}\n${L.slice(Math.max(0, n - 4), n + 3).map((x, k) => `${Math.max(0, n - 4) + k + 1}: ${x}`).join('\n')}`; })); } return false; }
     this.uniforms = []; this.attributes = []; this.samplers = 0; for (const [n, b] of Object.entries(getHost().blocks)) { const i = gl.getUniformBlockIndex(p, n); if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, i, b); }
     for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
       const u = gl.getActiveUniform(p, i), loc = gl.getUniformLocation(p, u.name); if (!loc) continue; const name = u.name.replace(/\[0\]$/, ''), target = SAMPLERS[u.type], e = { name, loc, size: u.size, sys: SYSTEM.has(name) };
@@ -67,6 +67,9 @@ export class WebGLRenderer {
     this.shadowMap = { enabled: false, type: PCFSoftShadowMap }; this.toneMapping = NoToneMapping;
     /** 從第幾個貼圖單元開始用；宿主可保留前面幾個給自己 */
     this.textureUnitBase = 0; this.restoreState = true;
+    /** 宿主保證的固定狀態 { depthMask, cullFace, frontFace, polygonOffset, blendFunc }（沒寫的用 HOST0）；null＝逐項讀回來再還原（慢，但不必知道宿主在做什麼）。
+     *  另外宿主須一直維持：depthFunc LEQUAL、depthRange 0..1、blendEquation ADD、UNPACK_ROW_LENGTH／SKIP_* 為 0 */
+    this.hostState = null;
     this.info = { autoReset: true, render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], reset() { this.render.calls = this.render.triangles = 0; } };
     this.#lost = gl.isContextLost(); this.#setup();
     canvas.addEventListener?.('webglcontextlost', this.#onLost); canvas.addEventListener?.('webglcontextrestored', this.#onRestored);
@@ -117,7 +120,7 @@ export class WebGLRenderer {
   #raster(m, mirrored) {
     const S = this.#S, { gl } = this, { side } = m; this.#flag(G.CULL, side !== DoubleSide); if (side !== DoubleSide) { const f = side === BackSide ? gl.FRONT : gl.BACK; if (S.face !== f) { S.face = f; gl.cullFace(f); } } if (S.mirrored !== mirrored) { S.mirrored = mirrored; gl.frontFace(mirrored ? gl.CW : gl.CCW); }
     this.#flag(G.DEPTH, m.depthTest); // 注意 WebGL 規定：關掉深度測試也就不寫深度
-    this.#flag(G.OFFSET, m.polygonOffset); if (m.polygonOffset) gl.polygonOffset(m.polygonOffsetFactor, m.polygonOffsetUnits);
+    this.#flag(G.OFFSET, m.polygonOffset); if (m.polygonOffset) S.po = 1, gl.polygonOffset(m.polygonOffsetFactor, m.polygonOffsetUnits);
   }
   #use(p) { if (this.#S.program !== p) { this.#S.program = p; this.gl.useProgram(p.handle); } }
   /** 綁到第 i 個（相對於 textureUnitBase）單元。借用 context 時，第一次動到的單元先記下宿主原本綁的東西 */
@@ -135,6 +138,7 @@ export class WebGLRenderer {
   #scoped(f) {
     if (this.gl.isContextLost()) return; if (!this.borrowed || this.#saved) return f();
     if (!this.restoreState) { const { gl } = this; this.#saved = null; gl.bindVertexArray(null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.depthRange(0, 1); this.#pixelStore(); this.#S = { tex: [] }; try { return f(); } finally { this.#mask(true, true); this.#flag(G.OFFSET, false); } }
+    if (this.hostState) return this.#light1(f);
     const { gl } = this, P = (k) => gl.getParameter(k), caps = [G.CULL, G.BLEND, G.DEPTH, G.OFFSET, G.SCISSOR, G.STENCIL, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.SAMPLE_COVERAGE].map((c) => [c, gl.isEnabled(c)]), store = STORE.map((k) => [gl[k], P(gl[k])]);
     const s = { draw: P(gl.DRAW_FRAMEBUFFER_BINDING), read: P(gl.READ_FRAMEBUFFER_BINDING), rbo: P(gl.RENDERBUFFER_BINDING), vp: P(gl.VIEWPORT), sc: P(gl.SCISSOR_BOX), prog: P(gl.CURRENT_PROGRAM), vao: P(gl.VERTEX_ARRAY_BINDING), arr: P(gl.ARRAY_BUFFER_BINDING), pub: P(gl.PIXEL_UNPACK_BUFFER_BINDING), ubo: P(gl.UNIFORM_BUFFER_BINDING), unit: P(gl.ACTIVE_TEXTURE), cm: P(gl.COLOR_WRITEMASK), dm: P(gl.DEPTH_WRITEMASK), df: P(gl.DEPTH_FUNC), dr: P(gl.DEPTH_RANGE), cf: P(gl.CULL_FACE_MODE), ff: P(gl.FRONT_FACE), pf: P(gl.POLYGON_OFFSET_FACTOR), pu: P(gl.POLYGON_OFFSET_UNITS), cc: P(gl.COLOR_CLEAR_VALUE), cd: P(gl.DEPTH_CLEAR_VALUE),
       be: [P(gl.BLEND_EQUATION_RGB), P(gl.BLEND_EQUATION_ALPHA)], bf: [P(gl.BLEND_SRC_RGB), P(gl.BLEND_DST_RGB), P(gl.BLEND_SRC_ALPHA), P(gl.BLEND_DST_ALPHA)] };
@@ -143,6 +147,19 @@ export class WebGLRenderer {
       const { units, attrs } = this.#saved; this.#saved = null; for (const l in attrs) { const a = attrs[l]; gl[a instanceof Int32Array ? 'vertexAttribI4iv' : a instanceof Uint32Array ? 'vertexAttribI4uiv' : 'vertexAttrib4fv'](+l, a); } units.forEach((q, u) => { gl.activeTexture(G.TEX0 + u); gl.bindSampler(u, q.sampler); for (const t in q.b) gl.bindTexture(+t, q.b[t]); }); gl.activeTexture(s.unit);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, s.draw); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, s.read); gl.bindRenderbuffer(G.RBO, s.rbo); gl.viewport(...s.vp); gl.scissor(...s.sc); gl.useProgram(s.prog); gl.bindVertexArray(s.vao); gl.bindBuffer(G.ARRAY, s.arr); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, s.pub); gl.bindBuffer(gl.UNIFORM_BUFFER, s.ubo);
       gl.colorMask(...s.cm); gl.depthMask(s.dm); gl.depthFunc(s.df); gl.depthRange(...s.dr); gl.cullFace(s.cf); gl.frontFace(s.ff); gl.polygonOffset(s.pf, s.pu); gl.clearColor(...s.cc); gl.clearDepth(s.cd); gl.blendEquationSeparate(...s.be); gl.blendFuncSeparate(...s.bf); for (const [c, on] of caps) on ? gl.enable(c) : gl.disable(c); for (const [k, v] of store) gl.pixelStorei(k, v);
+    }
+  }
+  /** 宿主講明了它的固定狀態（hostState）時走這條：只讀瀏覽器自己記著、不必等顯示卡程序的值（綁定、開關、程式、VAO）；
+   *  其餘依 hostState 直接設回去，而且只設這一趟真的動過的。讀 COLOR_WRITEMASK、BLEND_SRC_RGB 這類沒有快取的值，一次就要等 0.1～0.2 毫秒 */
+  #light1(f) {
+    const { gl } = this, P = (k) => gl.getParameter(k), H = { ...HOST0, ...this.hostState }, caps = [G.CULL, G.BLEND, G.DEPTH, G.OFFSET, G.SCISSOR, G.STENCIL, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.SAMPLE_COVERAGE].map((c) => [c, gl.isEnabled(c)]), store = STORE.slice(0, 4).map((k) => [gl[k], P(gl[k])]);
+    const s = { draw: P(gl.DRAW_FRAMEBUFFER_BINDING), read: P(gl.READ_FRAMEBUFFER_BINDING), rbo: P(gl.RENDERBUFFER_BINDING), vp: P(gl.VIEWPORT), prog: P(gl.CURRENT_PROGRAM), vao: P(gl.VERTEX_ARRAY_BINDING), arr: P(gl.ARRAY_BUFFER_BINDING), pub: P(gl.PIXEL_UNPACK_BUFFER_BINDING), unit: P(gl.ACTIVE_TEXTURE) };
+    this.#saved = { units: [], attrs: {}, draw: s.draw }; gl.bindVertexArray(null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); for (const [k] of store) gl.pixelStorei(k, k === gl.UNPACK_ALIGNMENT ? 4 : k === gl.UNPACK_COLORSPACE_CONVERSION_WEBGL ? gl.NONE : 0); this.#S = { tex: [] };
+    try { return f(); } finally {
+      const { units, attrs } = this.#saved, S = this.#S; this.#saved = null; for (const l in attrs) { const a = attrs[l]; gl[a instanceof Int32Array ? 'vertexAttribI4iv' : a instanceof Uint32Array ? 'vertexAttribI4uiv' : 'vertexAttrib4fv'](+l, a); } units.forEach((q, u) => { gl.activeTexture(G.TEX0 + u); gl.bindSampler(u, q.sampler); for (const t in q.b) gl.bindTexture(+t, q.b[t]); }); gl.activeTexture(s.unit);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, s.draw); if (s.read !== s.draw) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, s.read); gl.bindRenderbuffer(G.RBO, s.rbo); gl.viewport(...s.vp); gl.useProgram(s.prog); gl.bindVertexArray(s.vao); gl.bindBuffer(G.ARRAY, s.arr); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, s.pub);
+      if (S.color !== undefined) gl.colorMask(true, true, true, true); if (S.depth !== undefined) gl.depthMask(H.depthMask); if (S.face !== undefined) gl.cullFace(H.cullFace); if (S.mirrored !== undefined) gl.frontFace(H.frontFace); if (S.po) gl.polygonOffset(...H.polygonOffset); if (S.func) gl.blendFuncSeparate(...H.blendFunc);
+      for (const [c, on] of caps) on ? gl.enable(c) : gl.disable(c); for (const [k, v] of store) gl.pixelStorei(k, v); this.#S = { tex: [] }; this.#mat = null;
     }
   }
   /** 上傳設定歸零，避免沿用別人留下的裁切或翻轉 */
@@ -239,17 +256,19 @@ export class WebGLRenderer {
   compile(scene) { if (this.#lost) return; scene.traverse((o) => { if (!o.material) return; this.#variant(o, o.material); if (o.castShadow) this.#variant(o, this.#caster(o.material)); }); }
 
   /** 分段暖機：把 root 底下會用到的東西一小步一小步備好，第一次畫就不會卡住主執行緒。
+   *  回傳值（done 時的 value）是驅動不接受的程式：[{ name, log, objects }]，空陣列＝全部能用；context 遺失時一律空陣列。
    *  for (const step of r.warm(root)) … 每次 next() 只做一件事，由宿主決定一幀做幾步。產出 'compile'（剛交出一個程式）、'wait'（驅動還在編譯，這一幀不必再問）、'program'、'texture'、'geometry' */
   *warm(root) {
-    const L = [], seen = new Set(), P = new Set(), gl = this.gl, par = this.extensions.get('KHR_parallel_shader_compile'), n = () => this.info.programs.length;
+    const L = [], seen = new Set(), P = new Map(), gl = this.gl, par = this.extensions.get('KHR_parallel_shader_compile'), n = () => this.info.programs.length;
     root.traverse((o) => { if (o.material && o.geometry?.attributes.position) L.push(o); });
-    for (const o of L) for (const m of o.castShadow ? [o.material, this.#caster(o.material)] : [o.material]) { const c = n(), p = this.#variant(o, m); P.add(p); if (n() > c) yield 'compile'; }
-    for (const p of P) { while (par && !p.ready && !gl.isContextLost() && !gl.getProgramParameter(p.handle, par.COMPLETION_STATUS_KHR)) yield 'wait'; if (!p.ready) { p.init(); yield 'program'; } } // 驅動說好了才問結果，這一問就不會等
+    for (const o of L) for (const m of o.castShadow ? [o.material, this.#caster(o.material)] : [o.material]) { const c = n(), p = this.#variant(o, m); if (P.has(p)) P.get(p).push(o); else P.set(p, [o]); if (n() > c) yield 'compile'; }
+    for (const p of P.keys()) { while (par && !p.ready && !gl.isContextLost() && !gl.getProgramParameter(p.handle, par.COMPLETION_STATUS_KHR)) yield 'wait'; if (!p.ready) { p.init(); yield 'program'; } } // 驅動說好了才問結果，這一問就不會等
     const get = (t) => { if (!t || seen.has(t)) return false; seen.add(t); if (t.handle !== undefined || t.renderTarget || (!t.image && !t.bake && !t.isArrayTexture) || this.texs.get(t)?.version === t.version) return false; return true; };
     for (const o of L) {
       for (const k in o.material.uniforms) for (const t of [o.material.uniforms[k]?.value].flat()) if (t?.isTexture && get(t)) { if (t.isArrayTexture) yield* this.#array(t); else { this.#scoped(() => this.#texture(t)); yield 'texture'; } }
       const g = o.geometry, fresh = !this.geos.has(g); this.#scoped(() => { for (const m of o.castShadow ? [o.material, this.#caster(o.material)] : [o.material]) { const p = this.#variant(o, m); if (p.init()) this.#vertices(g, p, false); } if (o.morphTargetInfluences?.length) this.#morphTexture(g); gl.bindVertexArray(null); }); if (fresh) yield 'geometry';
     }
+    return gl.isContextLost() ? [] : [...P].filter(([p]) => p.ready && !p.ok).map(([p, objects]) => ({ name: p.name, log: p.log || '', objects }));
   }
 
   /* ---------- 繪製 ---------- */
@@ -312,8 +331,8 @@ export class WebGLRenderer {
   /** 畫進宿主的 framebuffer：不清除、不改尺寸，結束後 GL 狀態如同沒呼叫過。
    *  { framebuffer（null 為畫布）, viewport:[x,y,w,h], camera（相機，或 { view, projection } 矩陣）, scene, layersMask, pass, srgb（輸出是否轉 sRGB，預設只有畫布才轉） }
    *  pass：'opaque'｜'transparent' 可拆開插進宿主的流程；'shadow' 把投影物的深度畫進宿主的陰影圖（camera 給光源視角），不給 framebuffer 則更新自家陰影圖；'all' 為自家陰影＋兩者 */
-  renderInto({ framebuffer, viewport, camera, scene, layersMask, pass = 'all', srgb = !framebuffer }) {
-    if (this.#lost) return; const cam = camera?.isCamera ? camera : camera ? this.#hostCam.setMatrices(camera.view, camera.projection) : null, layers = layersMask === undefined ? (camera?.isCamera ? camera.layers : new Layers(-1)) : new Layers(layersMask), own = pass === 'shadow' && framebuffer === undefined;
+  renderInto({ framebuffer, viewport, camera, scene, layersMask, pass = 'all', srgb = !framebuffer, state }) {
+    if (this.#lost) return; if (state) this.hostState = state; const cam = camera?.isCamera ? camera : camera ? this.#hostCam.setMatrices(camera.view, camera.projection) : null, layers = layersMask === undefined ? (camera?.isCamera ? camera.layers : new Layers(-1)) : new Layers(layersMask), own = pass === 'shadow' && framebuffer === undefined;
     this.#scoped(() => { const keep = this.#target; this.#target = null; this.#screen = own ? null : { framebuffer: framebuffer ?? null, viewport: viewport || [0, 0, this.gl.drawingBufferWidth, this.gl.drawingBufferHeight], srgb }; try { this.#run(scene, cam || this.#hostCam, pass, layers, false); } finally { this.#screen = null; this.#target = keep; } });
   }
   /** 宿主每個畫面換一個值（例如遞增的數字）：同一個值之內多次 renderInto（陰影、鏡面、主畫面）骨骼只算一次。null 為每次都重算 */
@@ -325,6 +344,7 @@ export class WebGLRenderer {
     this.#scoped(() => { this.#fresh(); const t = this.#bindTarget(target); if (clear) { this.#mask(true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } this.#draw(FULL, material, { camera: FULL_CAM, encode: !target, shadow: null, mirrored: false, eye: FULL.position, inverse: FULL_CAM.projectionMatrix }); this.#resolve(t); gl.bindVertexArray(null); });
   }
 }
+const HOST0 = { depthMask: true, cullFace: 0x0405, frontFace: 0x0901, polygonOffset: [0, 0], blendFunc: [0x0302, 0x0303, 0, 1] }; // BACK、CCW
 const STORE = ['UNPACK_FLIP_Y_WEBGL', 'UNPACK_PREMULTIPLY_ALPHA_WEBGL', 'UNPACK_COLORSPACE_CONVERSION_WEBGL', 'UNPACK_ALIGNMENT', 'UNPACK_ROW_LENGTH', 'UNPACK_IMAGE_HEIGHT', 'UNPACK_SKIP_PIXELS', 'UNPACK_SKIP_ROWS', 'UNPACK_SKIP_IMAGES'];
 const TYPED = new Map([[Float32Array, 0x1406], [Uint32Array, 0x1405], [Uint16Array, 0x1403], [Uint8Array, 0x1401], [Int32Array, 0x1404], [Int16Array, 0x1402], [Int8Array, 0x1400]]), NO_SHADOW = [1, 0, 0, 0];
 /** 一個蓋滿畫面的大三角形：比兩個三角形少一條對角線上的重複著色 */

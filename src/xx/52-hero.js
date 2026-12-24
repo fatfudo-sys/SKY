@@ -441,7 +441,7 @@ const recalc = () => { try { if (XX.combat.recalc) XX.combat.recalc(); } catch (
 // 7. 稱謂 / name text filter
 // =====================================================================================================
 const ADDR_F = [['師弟', '師妹'], ['小兄弟', '小姑娘'], ['小哥哥', '小妹妹']];
-const female = () => rpgOn() && HERO.rpg.addr === 'f';
+const female = () => !rpgOn() || HERO.rpg.addr !== 'm';      // 主角是女子：還沒建角（或舊檔沒有記錄）時一律以師妹、姑娘相稱
 function fmt(s) {
   if (typeof s !== 'string' || !female()) return s;
   for (const [a, b] of ADDR_F) if (s.indexOf(a) >= 0) s = s.split(a).join(b);

@@ -1,7 +1,7 @@
 // 合併材質：同一個 slot 裡不透明、無表情的部位共用一份頂點緩衝與一支程式，每種材質只是參數表裡的一格（aMat 指明用哪一格）。
 // 各材質自己的 hook 照樣有效：併成「if (iM == 第幾格) { … }」。換色、發光等即時修改仍寫在原本的材質上，繪製時才抄進表裡。
 import * as GX from '../gl/index.js';
-import { VERT, FRAG, G, outlineMaterial, OV_BATCH, OF_BATCH } from './toon.js';
+import { VERT, FRAG, G, LIGHT, outlineMaterial, OV_BATCH, OF_BATCH } from './toon.js';
 import { DETAIL } from './detail.js';
 
 const KINDS = ['skin', 'cloth', 'metal', 'jade'], ROW = 6, ROOM = 112; // ROOM：一支程式的材質表最多佔幾個 uniform 向量。手機片元下限 224，宿主的光影霧與共用參數約佔 90
@@ -64,6 +64,7 @@ function build(pool) {
   s = must(s, '  #ifdef USE_TINT\n    base = tint(base);\n  #endif', '  base = tint(base);');
   s = must(s, '//SHADE_HOOK', M.map((m, i) => { const h = m.userData.hook.shade, t = tints.find((q) => q.tn === m.userData.tint); return h ? (t ? '\n#define USE_TINT\n' : '\n') + at(i, h.replace(/\buK([st])\[(\d+)\]/g, (_, w, n) => `uKey[${(t.at + +n) * 2 + (w === 't' ? 1 : 0)}].rgb`)) + (t ? '\n#undef USE_TINT' : '') : ''; }).filter(Boolean).join('\n'));
   const have = new Set(info.map((q) => q.kind)); s = block(s, 'hair', (b) => (hair ? b : '')); KINDS.forEach((k, i) => { s = block(s, k, (b) => (hair || !have.has(i) ? '' : `  if (vM.w > ${i - .5} && vM.w < ${i + .5}) {\n${b}  }`)); });
+  s = must(s, '//LIGHT', hair ? LIGHT.hair : have.has(0) ? `if (vM.w < .5) { ${LIGHT.skin} }` : '');
   const i = s.indexOf('  #ifdef USE_TMASK'), j = s.indexOf('#endif', i), body = s.slice(i, j).split('\n').slice(1).join('\n'); s = s.slice(0, i) + (masks.length ? `  if (vM.z > .5) {\n${body}  }` : '') + s.slice(j + 6);
   s = must(s, '  #ifdef SHEER', '  #ifdef NEVER');
   const mk = (side) => { const m = new GX.ShaderMaterial({ name: `batch_${pool.fam}${side ? '_2' : ''}`, uniforms, isEffect: false, side, vertexShader: vs, fragmentShader: s }); m.userData = { batch: M, kind: pool.fam }; return m; };

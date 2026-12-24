@@ -72,6 +72,7 @@ export class SpringSystem {
     for (const c of this.chains) {
       c.src.points.forEach((p, i) => { p.toArray(this.rest, (c.o + i) * 3); if (i) { const k = c.o + i - 1, a = c.src.points[i - 1]; this.d[k * 3] = p.x - a.x; this.d[k * 3 + 1] = p.y - a.y; this.d[k * 3 + 2] = p.z - a.z; this.len[k] = p.distanceTo(a); } });
       const own = owner.get(c.parent); // 掛在別條鏈上（例如袖角流蘇）
+      c.rear = c.parent === 'hips' && !c.drape && c.src.points.at(-1).z < 0.03;
       if (own) { c.host = own[0]; c.hostI = own[1]; } else c.anchor = this._anchor(c.parent);
       const base = this.rig.rest[c.parent]; c.rel = c.src.points[0].clone().sub(base);
     }
@@ -106,8 +107,8 @@ export class SpringSystem {
     this.props = { back: Object.assign(L('chest', 'backprop', new V3(), new V3(), -1), { prop: new V3(0, 0, -1), wide: 0 }), hip: Object.assign(L('hips', 'hipprop', new V3(), new V3(), -1), { prop: new V3(1, 0, 0), wide: 0 }) }; this.cols.push(this.props.back, this.props.hip); // 揹著、佩著的兵器：平時關閉，由 setProp 開啟
     this.chestA = this._anchor('chest'); this.hits = []; const P = new V3(), r = this.rest;
     for (const c of this.chains) {
-      c.hits = []; if (c.src.collide === false) continue;
-      const allow = match(HITS, c.src.like || c.name)[0]?.[1], ign = c.src.ignore || [];
+      c.hits = []; const free = c.loose = c.src.collide === false; if (free && !(c.parent === 'hips' && /sk_ring/.test(c.name))) continue; // 紗罩平時不碰身體，只有伏在地上時才搭在身上
+      const allow = free ? /^(hips|[LR]_(thigh|calf))/ : match(HITS, c.src.like || c.name)[0]?.[1], ign = c.src.ignore || [];
       this.cols.forEach((k, j) => {
         if ((allow && !allow.test(k.tag)) || (!allow && k.tag === 'apron') || ign.includes(k.tag)) return; const R = []; if (k.prop) { if (!allow) return; c.hits.push([j, Array(c.n + 1).fill(c.radius), 0.1]); return; }
         for (let i = 0; i <= c.n; i++) { // 靜止距離若已較近（貼身設計），就以靜止距離為準，絕不在靜止時推擠
@@ -234,9 +235,13 @@ export class SpringSystem {
   }
   _collide(c, S) {
     const { p, q, cols } = this, gy = this.ground + (0.006 + 0.035 * this.lay) * S, fr = 0.06, slim = this.slim; if (c.drape) _sd.set(1, 0, 0).applyQuaternion(c.Pq);
-    for (let h = 0; h < c.hits.length; h++) {
+    // 臉朝下伏著時：身後與體側的裙幅一律往「身體背面」托，搭在腿背上；只用徑向推擠會被擠到腿下面去，看起來像沒穿裙子
+    let over = 0; if (this.lay > 0.02 && c.rear) { _dn.set(0, 0, -1).applyQuaternion(c.Pq); over = this.lay * sm(0.15, 0.55, _dn.y); }
+    if (!c.loose || over > 0.05) for (let h = 0; h < c.hits.length; h++) {
       const [ci, R, rm] = c.hits[h], C = cols[ci], ax = C.A.x, ay = C.A.y, az = C.A.z, bx = C.B.x - ax, by = C.B.y - ay, bz = C.B.z - az, bb = bx * bx + by * by + bz * bz || 1e-9;
       if (c.drape && C.leg) { const w = _u.set(bx, by, bz).cross(_sd).length() / Math.sqrt(bb); if (w < 0.25) continue; _u.normalize(); _s.set(bx, by, bz).cross(_u).normalize(); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, sm(-0.55, -0.10, _u.y) * sm(0.25, 0.7, w)); continue; } // 腿軸 × 身體橫軸 = 腿的正面；小腿後勾或橫放（盤坐）時漸漸放掉
+      if (over > 0.05 && /thigh|calf|hips/.test(C.tag)) { const l = Math.sqrt(bb); _c.set(bx / l, by / l, bz / l); _u.copy(_dn).addScaledVector(_c, -_dn.dot(_c)); const w = _u.length(); if (w > 0.3) { _u.multiplyScalar(1 / w); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, over); if (over > 0.5 || c.loose) continue; } }
+      if (c.loose) continue;
       if (C.prop) { if (C.ra <= 0) continue; const l = Math.sqrt(bb); _u.copy(C.prop).applyQuaternion(C.an.q); _c.set(bx / l, by / l, bz / l); _u.addScaledVector(_c, -_u.dot(_c)).normalize(); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, 1); continue; } // 長髮披在兵器外面：只往背後的方向讓
       if (C.arm) { // 胸前髮束遇到上臂：一律往「胸前內側」讓開，不從手臂後面穿出
         const l = Math.sqrt(bb), g = C.arm; _u.set(-0.8 * g, 0, 0.6).applyQuaternion(this.chestA.q); _c.set(bx / l, by / l, bz / l); _u.addScaledVector(_c, -_u.dot(_c)); const w = _u.length(); if (w < 0.2) continue; _u.multiplyScalar(1 / w); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, sm(0.2, 0.7, w)); continue;
@@ -292,7 +297,7 @@ export class SpringSystem {
 }
 
 // ───────────────────────── 小工具 ─────────────────────────
-const ZERO = [0, 0, 0], _a = new V3(), _b = new V3(), _c = new V3(), _dp = new V3(), _rp = new V3(), _x = new V3(), _y = new V3(), _s = new V3(), _sd = new V3(), _u = new V3();
+const ZERO = [0, 0, 0], _a = new V3(), _b = new V3(), _c = new V3(), _dp = new V3(), _rp = new V3(), _x = new V3(), _y = new V3(), _s = new V3(), _sd = new V3(), _u = new V3(), _dn = new V3();
 const _q = new Q4(), _qh = new Q4(), _qi = new Q4(), _qr = new Q4(), _dq = new Q4(), _rq = new Q4(), _m = new GX.Matrix4();
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** 取四元數的水平轉動分量 */

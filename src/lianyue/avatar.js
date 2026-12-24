@@ -303,6 +303,8 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     },
     /** 傳送、切換場景後呼叫：衣髮重新垂好，兵器與腳步不從舊位置飛過來 */
     reset() { fairy.springs.reset(); sway.on = cut.on = false; sway.a.set(0, 0, 0); sway.w.set(0, 0, 0); plant = null; cur.live = false; },
+    /** 姿勢出錯後重來：動作、衣髮、手與兵器都從乾淨的狀態開始 */
+    heal() { busy = queued = null; anim.heal(); freed.on = eased.on = false; grab = null; lean = slide = gw = ow = sit = 0; glide = null; off.t = 9; off.fresh = false; finish(false); a.reset(); },
     /** 直接移到世界座標 position（[x, y, z] 或向量），yaw 為朝向；a.object 的父節點須沒有旋轉縮放 */
     teleport(p, yaw) { if (Array.isArray(p)) object.position.fromArray(p); else if (p) object.position.copy(p); if (yaw !== undefined) object.rotation.y = yaw; object.updateMatrixWorld(true); a.reset(); },
     /** 手掌的世界座標（side：'L'／'R'），空手也有 */

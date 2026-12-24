@@ -294,9 +294,10 @@ function drape({ GX, rig, kit }, ring, ribs, skirtAt, sitAt, wRing, FOLD) {
     let skins = null, calm = 0, sink = 0; const morph = (w) => { // 三層布的 morph 由主網格、深度預繪、描邊共用
       if (!skins) { skins = []; rig.root.traverse((m) => { if (/^veilsk_(inner|tulle[12])/.test(m.name) && m.morphTargetInfluences?.length) skins.push(m); }); } for (const m of skins) m.morphTargetInfluences[0] = w; FOLD.uSit.value = w; };
     const rest = () => { for (const it of R) { it.bones[0].scale.setScalar(1); it.st.fill(1); for (let j = 1; j < it.bones.length; j++) it.bones[j].position.copy(it.d[j - 1]); } morph(0); };
+    const hipUp = () => { const m = rig.map.hips.matrixWorld.elements; return m[5] / (Math.hypot(m[4], m[5], m[6]) || 1); }; // 同 skirt.js：伏地不是打坐
     const sit = (dt) => {
       rig.root.getWorldQuaternion(qR); qI.copy(qR).invert(); let down = -1; for (const b of ['L_thigh', 'R_thigh']) { v.set(0, -1, 0).applyQuaternion(rig.map[b].getWorldQuaternion(qW)).applyQuaternion(qI); down = b[0] === 'L' ? v.y : Math.min(down, v.y); }
-      const want = smooth(-0.62, -0.12, down) * smooth(0.60, 0.35, rig.map.hips.position.y); tm += dt; k += (want - k) * (1 - Math.exp(-dt * 6)); keep.k = k; if (k < 0.004) { sc = 1; if (on !== false) { on = false; rest(); } return 0; }
+      const want = smooth(-0.62, -0.12, down) * smooth(0.60, 0.35, rig.map.hips.position.y) * smooth(0.45, 0.80, hipUp()); tm += dt; k += (want - k) * (1 - Math.exp(-dt * 6)); keep.k = k; if (k < 0.004) { sc = 1; if (on !== false) { on = false; rest(); } return 0; }
       const first = !on; on = true; const e = k * k * (3 - 2 * k) * 0.96; sc = 1 + (SHRINK - 1) * e; inv.copy(rig.root.matrixWorld).invert(); morph(e / 0.96);
       for (const o of seatObs) { mP.multiplyMatrices(inv, o.g.b.matrixWorld); o.A.copy(o.g.a).applyMatrix4(mP); o.D.copy(o.g.c).applyMatrix4(mP).sub(o.A); }
       sink = 0.40 * (1 - smooth(0.22, 0.72, want)); // 起身、坐下途中座面還不承重：布順著腿往下垂，不會懸在半空露出小腿

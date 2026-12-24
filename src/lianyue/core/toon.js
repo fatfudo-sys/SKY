@@ -8,6 +8,7 @@ import { tintGroup, TINT_GLSL, lineTint, onTint, scope } from '../custom/tint.js
 export const G = {
   uLightDir: { value: new GX.Vector3(0.45, 0.75, 0.85).normalize() }, // 指向光源
   uSun: { value: new GX.Color(1, 1, 1) }, uShadeTint: { value: new GX.Color(1, 1, 1) },
+  uSkinSun: { value: new GX.Color(1, 1, 1) }, uSkinShade: { value: new GX.Color(1, 1, 1) }, uHairShade: { value: new GX.Color(1, 1, 1) }, // 肌膚與頭髮自己的一份：場景的天光偏藍偏暗，直接乘上去臉會變成褐色
   uRim: { value: new GX.Color(0.95, 0.98, 1) }, uRimPower: { value: 0.55 },
   uShadowOn: { value: 1 }, uMode: { value: 0 }, // 0 卡通 1 素模
   uRes: { value: new GX.Vector2(1000, 1000) }, uLinePx: { value: 1.35 }, uTime: { value: 0 },
@@ -42,7 +43,7 @@ void main(){
 }`;
 export const FRAG = /* glsl */`
 #use <constants>
-uniform vec3 uLightDir, uSun, uShadeTint, uRim, uHeadF, uHeadR, uHeadC; uniform float uRimPower, uShadowOn, uMode, uTime; uniform vec4 uFlash;
+uniform vec3 uLightDir, uSun, uShadeTint, uSkinSun, uSkinShade, uHairShade, uRim, uHeadF, uHeadR, uHeadC; uniform float uRimPower, uShadowOn, uMode, uTime; uniform vec4 uFlash;
 uniform vec3 uColor, uShade, uShade2, uBand, uSpec, uEmissive; uniform float uThr, uSoft, uThr2, uBandW, uGloss, uSpecThr, uRimK, uRecv, uOpacity, uAlphaTest, uVeil;
 uniform sampler2D uMap, uMask;
 varying vec3 vW, vN, vT, vC, vO; varying vec2 vUv; varying float vShade;
@@ -79,8 +80,10 @@ void main(){
   float deep = smoothstep(uThr2-.07, uThr2+.07, x);
   vec3 extra = vec3(0.);
   //SHADE_HOOK
-  vec3 sh = mix(uShade2, uShade, deep) * uShadeTint;
-  vec3 ramp = mix(sh, uSun, lit);
+  vec3 kSun = uSun, kShade = uShadeTint;
+  //LIGHT
+  vec3 sh = mix(uShade2, uShade, deep) * kShade;
+  vec3 ramp = mix(sh, kSun, lit);
   float band = smoothstep(uThr-uSoft-uBandW, uThr-uSoft*.2, x) * (1.-smoothstep(uThr+uSoft*.2, uThr+uSoft+uBandW, x)) * shadow;
   ramp = mix(ramp, ramp*uBand, band);
   vec3 c = base * ramp;
@@ -131,6 +134,8 @@ const KIND = {
   metal: { shade: '#ffffff', shade2: '#ffffff', band: '#ffffff', thr: 0.45, soft: 0.05, thr2: 0.25, bandW: 0.02, spec: '#fff2cc', gloss: 40, specThr: 0.6, rim: 0.25, line: PAL.lineGold, lineW: 0.75 },
   jade: { shade: '#ffffff', shade2: '#ffffff', band: '#ffffff', thr: 0.42, soft: 0.08, thr2: 0.2, bandW: 0.02, spec: '#ffffff', gloss: 60, specThr: 0.6, rim: 0.2, line: '#1f6a5a', lineW: 0.7 },
 };
+/** 各質感用哪一份光（batch.js 也用） */
+export const LIGHT = { skin: 'kSun = uSkinSun; kShade = uSkinShade;', hair: 'kShade = uHairShade;' };
 /** 建立/取得卡通材質。
  *  {name(唯一), kind:'cloth|silk|skin|hair|metal|jade', color, map, mask, shade, shade2, band, thr, soft, spec, gloss, specThr, rim, recv(接收陰影 0..1), emissive, side, transparent, opacity, alphaTest, depthWrite,
  *   tint(換色群組，見 custom/tint.js；預設依 kind：cloth/silk→'A', skin, hair, metal→'gold', jade；false=不可換色), sheer(薄紗：半透明＋深度預繪，只混合最外一層), veil(斜看時變實的程度 0..1),
@@ -147,7 +152,7 @@ export function toon(o) {
   const tn = d.tint === false ? null : tintGroup(d.tint || { skin: 'skin', hair: 'hair', metal: 'gold', jade: 'jade', cloth: 'A' }[k]); if (tn) Object.assign(u, tn.uniforms);
   const def = { ['KIND_' + k.toUpperCase()]: 1 }; if (d.map) def.USE_TMAP = 1; if (d.mask) def.USE_TMASK = 1; if (tn) def.USE_TINT = 1; if (d.sheer) { def.SHEER = 1; d.transparent = true; }
   const m = new GX.ShaderMaterial({ name: o.name, uniforms: u, defines: def, isEffect: false, side: d.side ?? GX.FrontSide, transparent: !!d.transparent, depthWrite: d.depthWrite ?? true,
-    vertexShader: VERT.replace('//VPARS', h.vpars || '').replace('//VMAIN', h.vmain || ''), fragmentShader: FRAG.replace('//TINT', tn ? TINT_GLSL(tn.n, tn.name) : '').replace('//FPARS', h.fpars || '').replace('//SHADE_HOOK', h.shade || '') });
+    vertexShader: VERT.replace('//VPARS', h.vpars || '').replace('//VMAIN', h.vmain || ''), fragmentShader: FRAG.replace('//TINT', tn ? TINT_GLSL(tn.n, tn.name) : '').replace('//FPARS', h.fpars || '').replace('//SHADE_HOOK', h.shade || '').replace('//LIGHT', LIGHT[k] || '') });
   if (d.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = d.polygonOffset; m.polygonOffsetUnits = d.polygonOffset; }
   m.userData = { kind: k, tint: tn, hook: h, head: sc.head, sheer: !!d.sheer, preShift: h.pre || '', outlineColor: d.line, outlineWidth: d.lineW, alphaMap: d.alphaTest > 0.05 ? d.map : null, alphaTest: d.alphaTest ?? 0 };
   if (tn?.name === 'skin') { const s0 = [u.uShade.value.clone(), u.uShade2.value.clone()]; onTint((slot, c) => { if (slot !== 'skin') return; const t = GX.MathUtils.smoothstep(Math.max(c.g, c.b) - c.r, 0, 0.12), mx = Math.max(c.r, c.g, c.b, 1e-3); [u.uShade, u.uShade2].forEach((x, i) => { const y = s0[i].r * .21 + s0[i].g * .72 + s0[i].b * .07; x.value.copy(s0[i]); if (t > 0) x.value.lerp(new GX.Color(Math.pow(c.r / mx, .7), Math.pow(c.g / mx, .7), Math.pow(c.b / mx, .7)).multiplyScalar(y * 1.08), t); }); }, m); } // 冷膚色（玉青等）的陰影改用同色相，不用暖粉

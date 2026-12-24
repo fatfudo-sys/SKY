@@ -957,7 +957,7 @@ once by `XX.hero.dnaToLook(dna)`; `XX.hero.fixLook(l)` sanitises any look. `XX.h
   - `importText` sets `rolls` to `rerollsMax` (imports use up the 推演 budget).
   - The `xc_mirror` interactable has `off` = true while the player has no sect and `main < 1`.
 - **CSS**:
-  - `#gcCredit` gains a text shadow everywhere.
+  - (`#gcCredit` is gone together with the former hero model.)
   - While `body.xc-open` in portrait it sits above the sheet (`z-index 32`).
   - Touch segments are ≥ 40×44 px and chips ≥ 44 px wide.
 

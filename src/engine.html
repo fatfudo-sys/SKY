@@ -5932,7 +5932,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   {const q=rqCur();gl.uniform1i(p.u('uCaustTaps'),q.taps);gl.uniform1i(p.u('uCaustLayers'),q.layers);gl.uniform1f(p.u('uCaustR'),S.caustR);gl.uniform1f(p.u('uCDep'),S.caustDepth);}
   gl.uniform1i(p.u('uSSRSteps'),waterDetail()&&S.refl&&S.cam.pos[1]-WO.o[1]>.05?(qName==='ultra'?18:10):0);
   gl.uniform1f(p.u('uReflOn'),S.reflDone?1:0);gl.uniform1f(p.u('uGlint'),S.glint?1:0);
-  {const Pl=S.player,sw=Pl.swim&&!Pl.onRaft;gl.uniform4f(p.u('uSwim'),Pl.x,Pl.z,.62+.07*Math.sin(time*3.2),sw?1:0);
+  {const Pl=S.player,sw=Pl.swim&&!Pl.onRaft;/*wading: the same foam ring, close round the legs*/const wd=sw||Pl.onRaft||Pl.fly?0:Math.min(1,Math.max(0,(Math.min(waterH(Pl.x,Pl.z)-Pl.y,waterH(Pl.x,Pl.z)-hAt(Pl.x,Pl.z))-.1)*6));gl.uniform4f(p.u('uSwim'),Pl.x,Pl.z,sw?.62+.07*Math.sin(time*3.2):(HERO.look&&HERO.look.outfit==='susha'?.46:.27)+.03*Math.sin(time*2.6),sw?1:wd);
    gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
    const near=!XXF('noWaterfall')&&Math.hypot(S.cam.pos[0]-WF.x,S.cam.pos[2]-WF.z)<260;gl.uniform4f(p.u('uWF'),WF.ix,WF.z,3.4,near?1:0);}
     gl.uniform4fv(p.u('uWA'),WA);gl.uniform4fv(p.u('uWB'),WB);gl.uniform1i(p.u('uNW'),$('cWake').checked?nWake:0);
@@ -6469,19 +6469,20 @@ window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dr
 
 // ===================== C5：出劍劍光（刀光殘影）＋ 預設隱藏 UI ＋ 手機虛擬控制器 =====================
 // ---- 劍光：記錄劍身（劍根→劍尖）近 0.22 秒的位置，畫成加色的半透明光帶 ----
-const SWT={h:[],prog:null,vao:null,vb:null,cap:0,last:-9};
+const SWT={w:.62,h:[],prog:null,vao:null,vb:null,cap:0,last:-9};
 // 刀光取自真正的刃線（HERO.blade；拳套是 HERO.streak）。兩幀之間轉得多時，沿弧線補幾個中間位置，低幀率也是圓弧而不是折線
 function swtUpdate(){const B=HERO.blade||HERO.streak,act=B&&(HERO.trail>0||HERO.streak||CHG.rel>.5),H=SWT.h;
   while(H.length&&time-H[0].t>.22)H.shift();if(!act){SWT.on=false;return}
   if(time-SWT.last>.12&&!SWT.on)H.length=0;SWT.on=true;SWT.last=time;const b=B.base.slice(),t=B.tip.slice();
+  /*only the outer part of the blade draws light: a pole or a glaive would otherwise sweep a sheet as wide as itself*/{const l=Math.hypot(t[0]-b[0],t[1]-b[1],t[2]-b[2]),w=Math.min(SWT.w,l*.8);if(l>w)for(let i=0;i<3;i++)b[i]=t[i]+(b[i]-t[i])*w/l}
   const L=H[H.length-1];if(L){if(Math.hypot(t[0]-L.tp[0],t[1]-L.tp[1],t[2]-L.tp[2])<.015)return;
     const u=[0,1,2].map(i=>L.tp[i]-L.b[i]),v=[0,1,2].map(i=>t[i]-b[i]),lu=Math.hypot(...u)||1,lv=Math.hypot(...v)||1,an=Math.acos(clamp((u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/lu/lv,-1,1)),n=an<2.7?Math.min(6,Math.floor(an/.3)):0,sn=Math.sin(an);
     for(let k=1;k<=n;k++){const f=k/(n+1),ka=Math.sin(an*(1-f))/sn/lu,kb=Math.sin(an*f)/sn/lv,l=lu+(lv-lu)*f,q=[0,1,2].map(i=>L.b[i]+(b[i]-L.b[i])*f);H.push({t:L.t+(time-L.t)*f,b:q,tp:q.map((x,i)=>x+(u[i]*ka+v[i]*kb)*l)})}}
   H.push({t:time,b,tp:t});while(H.length>72)H.shift();
   if(L&&Math.random()<.7){const f=.6+Math.random()*.4;spawnPart(b[0]+(t[0]-b[0])*f,b[1]+(t[1]-b[1])*f,b[2]+(t[2]-b[2])*f,(t[0]-L.tp[0])*8,(t[1]-L.tp[1])*8+.3,(t[2]-L.tp[2])*8,Math.random()<.4?[1,1,1]:elPC(0,[.6,.88,1]),.02+Math.random()*.025,1,.25+Math.random()*.2,5);parts[parts.length-1].g=0}}
 function swtInit(){const VS=`layout(location=0)in vec3 aP;layout(location=1)in vec2 aA;out vec2 vA;out vec3 vPos;void main(){vA=aA;vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
-  const FS=`in vec2 vA;in vec3 vPos;out vec4 o;uniform vec3 uTA;uniform vec3 uTB;uniform float uTI;void main(){float age=clamp(vA.x,0.,1.),v=vA.y;float a=pow(1.-age,1.6)*smoothstep(0.,.35,v)*(.35+.65*v);
-   float core=smoothstep(.72,1.,v)*pow(1.-age,3.);vec3 c=mix(uTA,uTB,v*v)+vec3(1.)*core*.9;o=vec4(c*a*1.25*uTI,1.);}`;
+  const FS=`in vec2 vA;in vec3 vPos;out vec4 o;uniform vec3 uTA;uniform vec3 uTB;uniform float uTI;void main(){float age=clamp(vA.x,0.,1.),v=vA.y;float a=pow(1.-age,1.8)*smoothstep(0.,.1,age+.02)*smoothstep(0.,.75,v)*(1.-smoothstep(.93,1.,v)*.75);
+   float core=smoothstep(.70,.88,v)*(1.-smoothstep(.90,1.,v))*pow(1.-age,3.);vec3 c=mix(uTA,uTB,v*v*.8)*.8+core*.35;float k=min(uTI,1.4);o=vec4(c*a*k,min(a*(.45+.35*core)*k,.8));}`;   /*o.a covers the ground a little, so the colour stays a colour on bright stone*/
   SWT.prog=program(VS,FS,'swordTrail');SWT.vao=gl.createVertexArray();gl.bindVertexArray(SWT.vao);SWT.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,SWT.vb);
   SWT.cap=4096;gl.bufferData(gl.ARRAY_BUFFER,SWT.cap*20,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null)}
 function drawSwordTrail(){const H=SWT.h;if(H.length<2||!heroOn())return;if(!SWT.prog){try{swtInit()}catch(e){reportError('[sword trail] '+(e.stack||e));SWT.h.length=0;SWT.prog=null;return}}
@@ -6492,7 +6493,7 @@ function drawSwordTrail(){const H=SWT.h;if(H.length<2||!heroOn())return;if(!SWT.
     for(let k=0;k<SUB;k++){const t=k/SUB,ag=age(b.t+(c.t-b.t)*t),B=cr(a.b,b.b,c.b,d.b,t),T=cr(a.tp,b.tp,c.tp,d.tp,t);D.push(B[0],B[1],B[2],ag,0,T[0],T[1],T[2],ag,1)}}
   const e=H[n-1];D.push(e.b[0],e.b[1],e.b[2],age(e.t),0,e.tp[0],e.tp[1],e.tp[2],age(e.t),1);const nv=D.length/5;if(nv>SWT.cap)return;
   const p=SWT.prog;gl.useProgram(p);setCommon(p);{const E=EL.on?elE():null;gl.uniform3fv(p.u('uTA'),E?E.G.map(x=>x*.75):[.30,.62,1]);gl.uniform3fv(p.u('uTB'),E?E.L:[.85,.95,1]);gl.uniform1f(p.u('uTI'),EL.on?elT().tr:1)}gl.bindVertexArray(SWT.vao);gl.bindBuffer(gl.ARRAY_BUFFER,SWT.vb);if(!SWT.fb||SWT.fb.length<D.length)SWT.fb=new Float32Array(SWT.cap*5);SWT.fb.set(D);gl.bufferSubData(gl.ARRAY_BUFFER,0,SWT.fb,0,D.length);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLE_STRIP,0,nv);stats.draws++;
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLE_STRIP,0,nv);stats.draws++;
   gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)}
 
 // ---- 預設隱藏 UI（U 鍵或右上角按鈕切換）----

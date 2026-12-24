@@ -38,7 +38,7 @@ export class Animator {
   layer(name, { onDone = null, onEvent = null, at = 0, speed = 1, upper = false } = {}) { const c = CLIPS[name]; if (!c) return false; if (this.over) this.unlayer(); this.over = { c, t: at, t0: at, w: 0, onDone, onEvent, speed, upper }; return true; }
   /** 只取上半身（腰以上）疊到正在進行的循環上：邊跑、邊飛、騰空時出招。軀幹在世界中的朝向照招式的設計，不受底下的骨盆影響 */
   _upper(P, dt) {
-    const o = this.over, c = o.c, t0 = o.t; o.t += dt * o.speed; const w = o.w = sm(0, 0.07 * o.speed, o.t - o.t0) * (1 - sm(c.dur - 0.24 * o.speed, c.dur, o.t)), T = this.T ||= new Float64Array(SIZE); evaluate(c, o.t, this.ctx, T);
+    const o = this.over, c = o.c, t0 = o.t, k = Math.max(o.speed, 1e-3); /* 停住的那一幀 speed 是 0：下限避免 0/0 */ o.t += dt * o.speed; const w = o.w = sm(0, 0.07 * k, o.t - o.t0) * (1 - sm(c.dur - 0.24 * k, c.dur, o.t)), T = this.T ||= new Float64Array(SIZE); evaluate(c, o.t, this.ctx, T);
     const E = (A, k, out) => { const i = SLOTS[k][0]; return out.setFromEuler(_e.set(A[i], A[i + 1], A[i + 2], 'YXZ')); }, S = SLOTS;
     { const D = E(T, 'hipR', _q).multiply(E(T, 'spine', _q2)).multiply(E(T, 'chest', _q2)), B = _q3.setFromAxisAngle(_v.set(0, 1, 0), P[0]).multiply(E(P, 'hipR', _q2)); D.premultiply(B.invert()); if (D.w < 0) D.set(-D.x, -D.y, -D.z, -D.w); const a = 2 * Math.acos(clamp(D.w, -1, 1)), h = 0.5 * Math.min(1, 1.5 / Math.max(a, 1e-6)); _q2.identity().slerp(D, h); _e.setFromQuaternion(_q2, 'YXZ'); for (const k of ['spine', 'chest']) { const i = S[k][0]; T[i] = _e.x; T[i + 1] = _e.y; T[i + 2] = _e.z; } }
     const lerpTo = (k) => { const [i, d] = S[k]; for (let j = i; j < i + d; j++) P[j] += (T[j] - P[j]) * w; }; for (const k of ['spine', 'chest', 'neck', 'head', 'hold', 'tilt']) lerpTo(k);
@@ -55,6 +55,8 @@ export class Animator {
       const a = Math.acos(clamp(s * S[i] / (Math.hypot(P[i], P[i + 1], P[i + 2], P[i + 3]) * Math.hypot(T[i], T[i + 1], T[i + 2], T[i + 3]) || 1), -1, 1)), n = Math.sin(a), u = n < 1e-3 ? 1 - w : Math.sin(a * (1 - w)) / n, v = (n < 1e-3 ? w : Math.sin(a * w) / n) * S[i]; for (let j = 0; j < 4; j++) P[i + j] = P[i + j] * u + T[i + j] * v; }
     for (const [t, n] of c.events || []) if (t0 <= t && o.t > t) o.onEvent?.(n); if (this.over === o && o.t >= c.dur) { this.over = null; o.onDone?.(true); }
   }
+  /** 姿勢壞掉（NaN）時：丟掉疊加層與過場，下一幀直接擺成動作本身的姿勢 */
+  heal() { this.over = null; this.snap = true; this.capture = this.capArms = false; this.late = this.fade = this.fadeT = 0; if (!Number.isFinite(this.time)) this.time = 0; if (!(this.speed >= 0)) this.speed = 1; if (!Number.isFinite(this.phase)) this.phase = 0; Object.assign(this.gaze, { yaw: 0, pitch: 0, w: 0, ex: 0, ey: 0 }); this.look = null; this.lift = null; this.ground = this.flair = this.lay = 0; this.slim = 1; this.lastTurn = undefined; this.br = undefined; this.wind.set(0, 0, 0); this.solver.soft = 0.003; }
   setExpression(name, w = 1) { if (w > 0) this.user[name] = w; else delete this.user[name]; }
   /** 看向世界座標（頭、頸、眼一起分擔），null 取消 */
   lookAt(p) { const q = Array.isArray(p) ? p : p && [p.x, p.y, p.z]; this.look = q && [0, 1, 2].every((i) => Number.isFinite(q[i])) ? (this.look || new V3()).fromArray(q) : null; }
