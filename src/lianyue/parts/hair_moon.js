@@ -116,15 +116,15 @@ export async function build(ctx) {
 
   const olPart = (p) => 0.95 * smooth(0.003, 0.014, Math.abs(p[0]));
   // 底殼：整張曲面往內縮，保證任何縫隙看到的都是深色髮；下緣再向頭皮收口
-  pair(flat(kit.grid((u, v) => sweep(u, v, -0.0045).p.toArray(), 8, 20, {}), 0.66), null, { mat: matIn, outline: false });
+  pair(flat(kit.grid((u, v) => sweep(u, v, -0.0045).p.toArray(), 8, 20, {}), 0.66), null, { mat: matIn, outline: false, lod: .2 });
   pair(flat(kit.grid((u, v) => { const a = sweep(0, v, -0.002).p, b = onHead(a, 0.0005); b.y += 0.012 * smooth(0.25, 0.5, v); return a.lerp(b, u).toArray(); }, 1, 24, {}), 0.52), null, { mat: matIn, outline: false });
   { const g = flat(kit.grid((u, v) => { const th = (u - 0.5) * 2 * Math.PI, y1 = lerp(1.6045, 1.50, smooth(0.10, 0.62, Math.abs(th) / Math.PI)), off = 0.0021, y = lerp(HC[1] + HR[1] + off - 1e-4, y1, Math.pow(v, 1.6)), k = y > HC[1] ? Math.sqrt(Math.max(1e-4, 1 - ((y - HC[1]) / (HR[1] + off)) ** 2)) : 1; return [Math.sin(th) * (HR[0] + off) * k, y, HC[2] + Math.cos(th) * (HR[2] + off) * k]; }, 24, 7, { closedU: true, flip: true }), 0.6); put(g, 'head', { mat: matIn, outline: false }); }
 
   // 主束：由下而上疊，上一束壓住下一束
-  [[0.00, 0.195, 0.0008, 0.0046, 0, 42], [0.150, 0.350, 0.0010, 0.0042, 1, 38], [0.300, 0.500, 0.0012, 0.0042, 0, 34], [0.450, 0.660, 0.0013, 0.0040, 1, 30], [0.615, 0.840, 0.0014, 0.0038, 0, 28], [0.795, 1.000, 0.0015, 0.0036, 1, 24]].forEach(([a, b, o, puff, col, nv], i) => pair(swLock(a, b, o, { nu: 7, nv, nb: 1, ledge: i ? 0.0042 : 0, puff: (v) => puff * lerp(0.35, 1, smooth(0.02, 0.28, v)), under: 0.003, col, ao: (u, v) => aoS(i ? 0.05 : 0.16)(u, v) * (1 - (i < 5 ? 0.60 : 0) * smooth(0.56, 0.78, u) * smooth(0.10, 0.35, v)) }), null, { outlineScale: olPart }));
+  [[0.00, 0.195, 0.0008, 0.0046, 0, 42], [0.150, 0.350, 0.0010, 0.0042, 1, 38], [0.300, 0.500, 0.0012, 0.0042, 0, 34], [0.450, 0.660, 0.0013, 0.0040, 1, 30], [0.615, 0.840, 0.0014, 0.0038, 0, 28], [0.795, 1.000, 0.0015, 0.0036, 1, 24]].forEach(([a, b, o, puff, col, nv], i) => pair(swLock(a, b, o, { nu: 7, nv, nb: 1, ledge: i ? 0.0042 : 0, puff: (v) => puff * lerp(0.35, 1, smooth(0.02, 0.28, v)), under: 0.003, col, ao: (u, v) => aoS(i ? 0.05 : 0.16)(u, v) * (1 - (i < 5 ? 0.60 : 0) * smooth(0.56, 0.78, u) * smooth(0.10, 0.35, v)) }), null, { outlineScale: olPart, lod: .12 }));
   // 疊在上面的細束：走向略與主束交叉，尾端早收 → 梳理的層次
   await rest();
-  const acc = (q0, q1, w, t0, t1, o = 0.0054, puff = 0.0036, col = 2) => pair(swLock((v) => lerp(q0, q1, v) - taper(w, 0.15, 0.45, 0.9)(v), (v) => lerp(q0, q1, v) + taper(w, 0.15, 0.45, 0.9)(v), (v) => o * smooth(0, 0.2, v) * (1 - 0.5 * smooth(0.7, 1, v)), { t0, t1, nu: 4, nv: 17, nb: 1, puff, under: 0.002, col, ends: 0.3, ao: aoRoot(0.8, 0.2, 0.1) }), null, { outlineScale: olPart });
+  const acc = (q0, q1, w, t0, t1, o = 0.0054, puff = 0.0036, col = 2) => pair(swLock((v) => lerp(q0, q1, v) - taper(w, 0.15, 0.45, 0.9)(v), (v) => lerp(q0, q1, v) + taper(w, 0.15, 0.45, 0.9)(v), (v) => o * smooth(0, 0.2, v) * (1 - 0.5 * smooth(0.7, 1, v)), { t0, t1, nu: 4, nv: 17, nb: 1, puff, under: 0.002, col, ends: 0.3, ao: aoRoot(0.8, 0.2, 0.1) }), null, { outlineScale: olPart, lod: .12 });
   acc(0.055, 0.080, 0.024, 0.02, 0.60, 0.0050); acc(0.225, 0.205, 0.024, 0.06, 0.80); acc(0.385, 0.365, 0.022, 0.04, 0.76); acc(0.545, 0.525, 0.024, 0.05, 0.84); acc(0.725, 0.700, 0.024, 0.10, 0.80);
 
   // ───────────────────────── 2. 後長髮 ─────────────────────────

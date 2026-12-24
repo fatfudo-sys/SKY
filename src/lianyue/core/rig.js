@@ -188,7 +188,7 @@ function jobOf(e, rest) {
   if (kind === 'hair') attrs.push({ a: A.aTan.array, n: 3, s: 'n:.4', to: 1 }); if (A.aFace) attrs.push({ a: A.aFace.array, n: 1, s: 'n:.05', to: 1 });
   const M = g.morphAttributes.position; if (M) for (let q = 0; q < 3; q++) { const a = new Float32Array(n * 3); M.forEach((m, i) => { const s = (i * 7 + q * 3) % 5 < 2 ? -1 : 1, k = 1 + ((i + q) % 3) * .5; for (let v = 0; v < a.length; v++) a[v] += m.array[v] * s * k; }); attrs.push({ a, n: 3, s: .8 }); } // 表情位移：三種線性組合就足以代表全部
   const S = A.aShade.array, code = /vShade|uv\.x/.test(h.vmain || '') ? Int32Array.from(S, (v) => (v > .9966 ? Math.round(v * 1500) : 0)) : null, len = flex ? D.len * (kind === 'hair' ? 1.4 : 1) : 9;
-  return { P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, smooth: true, levels: [{ tol: D.tol * k, len, turn: D.turn }, { tol: D.far * Math.max(k, .4), k: D.farK, len: len * 1.7, turn: 0 }, { tol: D.low, len: len * 2.5, turn: 0 }] };
+  return { P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, smooth: true, levels: [{ tol: D.tol * k, len, turn: D.turn }, { tol: D.far * Math.max(k, e.lod ? .15 : .4), k: D.farK, len: len * 1.7, turn: 0 }, { tol: D.low, len: len * 2.5, turn: 0 }] };
 }
 /** 以 uv.y（或 fn）沿單鏈蒙皮：v=0 在根、v=1 在末端 */
 export const skinChain = (chain, tOf = (p, i, uv) => uv[1]) => (p, i, uv) => chainW(chain, tOf(p, i, uv)).map(([b, w]) => [b, w]);

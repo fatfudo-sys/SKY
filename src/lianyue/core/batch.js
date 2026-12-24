@@ -4,7 +4,7 @@ import * as GX from '../gl/index.js';
 import { VERT, FRAG, G, outlineMaterial, OV_BATCH, OF_BATCH } from './toon.js';
 import { DETAIL } from './detail.js';
 
-const KINDS = ['skin', 'cloth', 'metal', 'jade'], ROW = 6;
+const KINDS = ['skin', 'cloth', 'metal', 'jade'], ROW = 6, ROOM = 112; // ROOM：一支程式的材質表最多佔幾個 uniform 向量。手機片元下限 224，宿主的光影霧與共用參數約佔 90
 /** 參數表的一格：六列 vec4（emissive 只有整批裡有人用到才多一列） */
 const PACK = [['uColor', 'uThr'], ['uShade', 'uSoft'], ['uShade2', 'uThr2'], ['uBand', 'uBandW'], ['uSpec', 'uGloss']];
 /** 可以併進批次的材質：不透明、寫深度、沒有自訂混合 */
@@ -19,14 +19,14 @@ const defs = (src) => new Set([...src.matchAll(/(?:^|[\n;}])\s*(?:const\s+)?(?:f
 
 /** 一組材質能不能放進同一支程式：hook 用到的同名 uniform 必須是同一個物件，函式同名必須同文 */
 class Pool {
-  constructor(fam) { this.fam = fam; this.mats = []; this.uni = new Map(); this.decl = new Map(); this.funcs = new Map(); this.names = new Set(); this.v = new Map(); this.map = undefined; }
+  constructor(fam) { this.fam = fam; this.mats = []; this.uni = new Map(); this.decl = new Map(); this.funcs = new Map(); this.names = new Set(); this.v = new Map(); this.map = undefined; this.tints = new Set(); this.keys = 0; }
   take(m) {
     if (this.mats.includes(m)) return true; const h = m.userData.hook, f = split(h.fpars || ''), n = defs(f.rest), map = m.uniforms.uMap.value;
-    if (this.mats.length >= 24 || (h.vpars && h.vpars.includes('varying'))) return false;
+    const tn = m.userData.tint, keys = this.keys + (tn && !this.tints.has(tn) ? tn.n * 2 : 0); if (this.mats.length && (this.mats.length + 1) * (ROW + 1) + keys > ROOM || (h.vpars && h.vpars.includes('varying'))) return false;
     for (const [k, u] of Object.entries(h.uniforms || {})) if (this.uni.has(k) && this.uni.get(k) !== u) return false;
     for (const [k, d] of f.uni) if (this.decl.has(k) && this.decl.get(k) !== d) return false; if (f.rest && !this.funcs.has(f.rest)) for (const k of n) if (this.names.has(k)) return false;
     if (this.fam === 'hair') { if (this.map !== undefined && this.map !== map) return false; this.map = map; }
-    for (const [k, u] of Object.entries(h.uniforms || {})) this.uni.set(k, u); for (const [k, d] of f.uni) this.decl.set(k, d); if (f.rest && !this.funcs.has(f.rest)) { this.funcs.set(f.rest, 1); n.forEach((k) => this.names.add(k)); } this.mats.push(m); return true;
+    for (const [k, u] of Object.entries(h.uniforms || {})) this.uni.set(k, u); for (const [k, d] of f.uni) this.decl.set(k, d); if (f.rest && !this.funcs.has(f.rest)) { this.funcs.set(f.rest, 1); n.forEach((k) => this.names.add(k)); } if (tn) this.tints.add(tn); this.keys = keys; this.mats.push(m); return true;
   }
 }
 const must = (s, a, b) => { if (!s.includes(a)) throw new Error('batch：找不到 ' + a.slice(0, 40)); return s.replace(a, () => b); };
@@ -62,7 +62,7 @@ function build(pool) {
   s = must(s, '  #ifdef USE_TMAP\n    tex = texture2D(uMap, vUv);\n  #endif', hair ? (pool.map ? '  tex = texture2D(uMap, vUv);' : '') : maps.length ? `  { vec4 t = ${uvA('uMapA', 'vM.y')}; if (vM.y > .5) tex = t; }` : '');
   s = must(s, '  #ifdef USE_TMASK\n    mask = texture2D(uMask, vUv);\n  #endif', masks.length ? `  { vec4 t = ${uvA('uMaskA', 'vM.z')}; if (vM.z > .5) mask = t; }` : '');
   s = must(s, '  #ifdef USE_TINT\n    base = tint(base);\n  #endif', '  base = tint(base);');
-  s = must(s, '//SHADE_HOOK', M.map((m, i) => { const h = m.userData.hook.shade, t = tints.find((q) => q.tn === m.userData.tint); return h ? at(i, h.replace(/\buK([st])\[(\d+)\]/g, (_, w, n) => `uKey[${(t.at + +n) * 2 + (w === 't' ? 1 : 0)}].rgb`)) : ''; }).filter(Boolean).join('\n'));
+  s = must(s, '//SHADE_HOOK', M.map((m, i) => { const h = m.userData.hook.shade, t = tints.find((q) => q.tn === m.userData.tint); return h ? (t ? '\n#define USE_TINT\n' : '\n') + at(i, h.replace(/\buK([st])\[(\d+)\]/g, (_, w, n) => `uKey[${(t.at + +n) * 2 + (w === 't' ? 1 : 0)}].rgb`)) + (t ? '\n#undef USE_TINT' : '') : ''; }).filter(Boolean).join('\n'));
   const have = new Set(info.map((q) => q.kind)); s = block(s, 'hair', (b) => (hair ? b : '')); KINDS.forEach((k, i) => { s = block(s, k, (b) => (hair || !have.has(i) ? '' : `  if (vM.w > ${i - .5} && vM.w < ${i + .5}) {\n${b}  }`)); });
   const i = s.indexOf('  #ifdef USE_TMASK'), j = s.indexOf('#endif', i), body = s.slice(i, j).split('\n').slice(1).join('\n'); s = s.slice(0, i) + (masks.length ? `  if (vM.z > .5) {\n${body}  }` : '') + s.slice(j + 6);
   s = must(s, '  #ifdef SHEER', '  #ifdef NEVER');
