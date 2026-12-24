@@ -298,7 +298,9 @@ function peerFx(m) {
   if (Math.hypot(pr.x - B().x, pr.z - B().z) > 90) return;
   const yaw = +m.yaw || pr.yaw;
   if (m.kind === 'swing') {
-    pose(pr, 'slash', .08, .16, .22, () => F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: 2.7, angle: 125, tilt: (m.c % 2 ? -.35 : .35), element: pr.el || 'metal', dur: .28, a: .9 }));
+    // c = combo step; ct = seconds until the blow lands (sent with the start of the swing; older clients send 0 at the moment of the hit)
+    const lk = String(pr.look || (pr.fig && pr.fig.look) || ''), kind = /sabre/.test(lk) ? 'saber' : /spear|staff/.test(lk) ? 'pole' : /fists/.test(lk) ? 'fist' : 'sword', c = Math.max(0, Math.min(2, m.c | 0)), A = XX.heroBeat ? XX.heroBeat.arc(c, kind) : { tilt: c % 2 ? -.35 : .35, dir: 1, angle: 125, thick: .5 };
+    pose(pr, kind === 'pole' && c === 2 ? 'spin' : A.line || kind === 'fist' ? 'thrust' : 'slash', m.ct > 0 ? Math.min(.4, +m.ct) : .08, .14, .2, () => F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: 2.7, angle: A.angle, tilt: A.tilt, dir: A.dir, thick: A.thick, element: pr.el || 'metal', dur: .28, a: .9 }));
   } else if (m.kind === 'skill') {
     const sk = XX.DB && XX.DB.skill(m.sk); if (!sk) return;
     const el = sk.element, sh = sk.shape, pa = sk.params || {}, R = Math.min(9, pa.radius || pa.r || 3), dx = m.tx - pr.x, dz = m.tz - pr.z, far = Math.hypot(dx, dz) < 40;
@@ -562,7 +564,7 @@ function sendChat(text) {
 const online = () => MP.status === 'online' && !!MP.ws && MP.ws.readyState === 1;
 {
   let hurtAt = 0;
-  XX.on('playerSwing', i => { if (online()) sendFx({ kind: 'swing', c: i ? i.combo | 0 : 0 }); });
+  XX.on('swingStart', i => { if (online()) sendFx({ kind: 'swing', c: i.combo | 0, ct: +i.hit.toFixed(2) }); });
   XX.on('skillCast', sk => { if (!online() || !sk) return; const c = XX.combat.casting && XX.combat.casting(); sendFx(c ? { kind: 'skill', sk: sk.id, yaw: +(c.yaw || 0).toFixed(2), tx: c.x, tz: c.z, ct: +(c.castT || 0).toFixed(2) } : { kind: 'skill', sk: sk.id, tx: B().x, tz: B().z }); });
   XX.on('dodge', () => { if (online()) sendFx({ kind: 'dodge' }); });
   XX.on('playerHit', () => { const t = performance.now(); if (online() && t - hurtAt > 350) { hurtAt = t; sendFx({ kind: 'hurt' }); } });
