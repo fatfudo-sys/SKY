@@ -149,6 +149,8 @@ const maxH = R => R.cam && R.cam.max || clamp(Math.max(R.size[0], R.size[1]) * 1
 IN.zoomNext = function () { const d = IN.room.cam || {}, t = IN.tune, a = d.min || t.min, b = maxH(IN.room), L = [a + (b - a) * .08, d.h || t.h, a + (b - a) * .72]; let i = 0, m = 1e9; L.forEach((v, k) => { const q = Math.abs(v - cam.dist); if (q < m) { m = q; i = k; } }); i = (i + 1) % 3; cam.dist = L[i]; XX.ui && XX.ui.toast && XX.ui.toast('鏡頭：' + ['近', '中', '遠'][i]); };
 IN.cutaway = undefined;      // 佈置模式用：'all' 全部切開、null 全部蓋上、undefined 自動
 // S.cam.dist 在房間裡 = 畫面高幾公尺（滾輪、雙指、手把都改它）；拖曳與右搖桿 = 挪動畫面，走動就回到主角身上
+// IN.viewAt = { x, z, sx, sy }：鏡頭改看房間裡這一點（佈置模式）；sx、sy 是這一點要落在畫面的哪裡（−1…1，中央為 0）
+IN.viewAt = null;
 IN.camera = function (dt, C, T) {
   const t = IN.tune, R = IN.room, d = R.cam || {}, A = Math.max(.3, rndW() / Math.max(1, rndH())), f = (d.fov || t.fov) * PI / 360;
   cam.dist = clamp(cam.dist, d.min || t.min, maxH(R)); if (!V.init) V.h = cam.dist; V.h += (cam.dist - V.h) * (1 - Math.exp(-dt * 7));
@@ -157,11 +159,12 @@ IN.camera = function (dt, C, T) {
   const sp = hyp(P.vx, P.vz); if (sp > .4) { const k = Math.exp(-dt * 3.2); pan[0] *= k; pan[1] *= k; }
   const H = V.h * Math.max(1, .92 / A), D = H / 2 / Math.tan(f), sp_ = Math.sin(-pitchFix), cp = Math.cos(pitchFix), r = [-Math.cos(YAW), Math.sin(YAW)], u = [Math.sin(YAW), Math.cos(YAW)];      // 畫面右、畫面上（地面方向）
   let x = P.x + P.vx * t.lead, z = P.z + P.vz * t.lead, y = P.y + .95; x += r[0] * pan[0] + u[0] * pan[1] / sp_; z += r[1] * pan[0] + u[1] * pan[1] / sp_;
+  const F = IN.viewAt; if (F) { const a = (F.sx || 0) * H * A / 2, b = (F.sy || 0) * H / 2 / sp_; x = IN.O[0] + F.x - r[0] * a - u[0] * b; z = IN.O[2] + F.z - r[1] * a - u[1] * b; y = IN.O[1] + .3; pan[0] = pan[1] = 0; }
   // 不讓畫面跑出院子：以畫面軸向的範圍夾住，院子比畫面小就置中
   const W = R.size[0], Z = R.size[1], ox = IN.O[0], oz = IN.O[2], ext = a => { let lo = 1e9, hi = -1e9; for (const [i, j] of [[0, 0], [W, 0], [0, Z], [W, Z]]) { const v = (ox + i) * a[0] + (oz + j) * a[1]; lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; };
   const fit = (v, a, half, m) => { const [lo, hi] = ext(a), l = lo + half - m, h = hi - half + m; return l > h ? (l + h) / 2 : clamp(v, l, h); };
-  let qr = x * r[0] + z * r[1], qu = x * u[0] + z * u[1]; qr = fit(qr, r, H * A / 2, d.margin == null ? 3 : d.margin); qu = fit(qu, u, H / 2 / sp_, d.margin == null ? 3 : d.margin); x = qr * r[0] + qu * u[0]; z = qr * r[1] + qu * u[1];
-  if (!V.init) { V.fx = x; V.fy = y; V.fz = z; V.init = true; } else { const k = 1 - Math.exp(-dt * t.lag * .55); V.fx += (x - V.fx) * k; V.fz += (z - V.fz) * k; V.fy += (y - V.fy) * (1 - Math.exp(-dt * 5)); }
+  if (!F) { let qr = x * r[0] + z * r[1], qu = x * u[0] + z * u[1]; qr = fit(qr, r, H * A / 2, d.margin == null ? 3 : d.margin); qu = fit(qu, u, H / 2 / sp_, d.margin == null ? 3 : d.margin); x = qr * r[0] + qu * u[0]; z = qr * r[1] + qu * u[1]; }
+  if (!V.init) { V.fx = x; V.fy = y; V.fz = z; V.init = true; } else { const k = 1 - Math.exp(-dt * t.lag * (F ? 1.5 : .55)); V.fx += (x - V.fx) * k; V.fz += (z - V.fz) * k; V.fy += (y - V.fy) * (1 - Math.exp(-dt * 5)); }
   let lx = V.fx, ly = V.fy, lz = V.fz; const sh = HIT.shake * .25; if (sh > .002) { lx += Math.sin(time * 58) * sh; ly += Math.sin(time * 71) * sh; }
   C.init = true; C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = (d.fov || t.fov); C.fx = lx; C.fy = ly; C.fz = lz; C.dist = D; C.px = P.x; C.pz = P.z;
   const p = cam.pos; p[0] = lx - u[0] * cp * D; p[1] = ly + sp_ * D; p[2] = lz - u[1] * cp * D;
@@ -169,6 +172,12 @@ IN.camera = function (dt, C, T) {
   XX.lensK = Math.tan(29 * PI / 180) / Math.tan(f);
 };
 
+// 雙指縮放：直向的小螢幕，搖桿區佔了左下一大塊，一指落在那裡就只剩一指在畫面上。兩指前後 0.25 秒內落下、一指在搖桿區，就當成縮放
+{ const T = new Map(); let d0 = 0, on = false; const len = () => { const [a, b] = [...T.values()]; return hyp(a.x - b.x, a.y - b.y); };
+  addEventListener('pointerdown', e => { if (!IN.active || IN.viewAt || e.pointerType !== 'touch' || !e.target || !e.target.closest) return; const j = !!e.target.closest('#vjZone'); if (!j && e.target.id !== 'gl') return; T.set(e.pointerId, { x: e.clientX, y: e.clientY, j, t: performance.now() }); if (T.size !== 2) return; const [a, b] = [...T.values()]; if (Math.abs(a.t - b.t) < 250 && (a.j || b.j)) { on = true; d0 = len(); setTimeout(() => { if (on && typeof VPAD !== 'undefined') { VPAD.act = false; VPAD.mx = VPAD.mz = VPAD.m = 0; } }, 0); } }, true);
+  addEventListener('pointermove', e => { const q = T.get(e.pointerId); if (!q) return; q.x = e.clientX; q.y = e.clientY; if (!on || T.size !== 2) return; const d = len(); if (d0 > 0 && d > 0) cam.dist = clamp(cam.dist * d0 / d, 2, 90); d0 = d; e.stopPropagation(); }, true);
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (T.delete(e.pointerId) && T.size < 2 && on) { on = false; if (typeof VPAD !== 'undefined' && VPAD.reset) VPAD.reset(); } }, true);
+}
 // ---- 門（外面的入口） ----------------------------------------------------------------------------------------------------
 // door({ id, x, z, y?, r?, yaw（出來時面向）, room（字串或函式）, at, label, when(), lock() → 說明文字 }) → 移除
 const DOORS = IN.doorsOut = [];
