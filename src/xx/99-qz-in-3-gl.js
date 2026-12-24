@@ -60,7 +60,7 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  vec4 lm=texture(uLmp,(vW.xz+G.xz*.22-uLo.xy)/uLo.zw);float ind=lm.b,fh=vW.y-uRm.w-lm.a*2.;   // 天光、接觸、室內、離地高
  float edge=0.;{vec2 q=abs(vW.xz-uRm.xy-.5*vec2(uLo.zw-8.)+vec2(0.));q-=.5*(uLo.zw-8.);float e=length(max(q,0.));if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));}
- if(edge>.995){o=vec4(bk(vW),1.);return;}
+ if(edge>.995)discard;   // 化進遠景的地不留深度，後製才不會在地的邊上切出一條線
  XMat m;bool gr=vM==22&&ax>.5;int LT=gr&&ax<1.5?uLg:L;
  if(vM==7||vM==16||vM==28||vM==11||gr){
 #ifndef LITE
@@ -237,8 +237,10 @@ function fades(dt) {
       if (c < .5) { const e = (x - w.x0) * w.nx + (z - w.z0) * w.nz, f = ux * w.nx + uz * w.nz, along = (x - w.x0) * w.ux + (z - w.z0) * w.uz; if (e * f > .1 && Math.abs(e / (f || 1e-3)) < w.h * tl + .6 && along > -2.5 && along < w.L + 2.5) s.hole = 1; }
     } else if (s.kind === 'cap') { s.fade = s.of.k > .92 ? 0 : 1; }
   }
+  for (const o of IN.objs) if (o.layer === 3) { if (o.wx !== o.x || o.wz !== o.z || o.wr !== o.r) { o.wx = o.x; o.wz = o.z; o.wr = o.r; o.wl = wallOf(o); } o.clip = o.wl && o.wl.sh ? o.wl.sh.clip : 1e9; }      // 掛在牆上的跟著牆一起切
   for (const o of IN.objs) { if (o.layer !== 1 && o.layer !== 3) { continue; } const m = o.m, h = m ? m.top : o.kind.h; let t = 0; if (h > 1.15 && !o.kind.noFade) { const dx = x - o.x, dz = z - o.z, a = dx * ux + dz * uz, r = Math.abs(dx * rx + dz * rz), ww = (o.w + o.d) * .36 + .55; if (a > .1 && a < h * tl + .5 && r < ww) t = 1; } o.f = (o.f || 0) + (t - (o.f || 0)) * k; if (Math.abs(o.f - t) < .01) o.f = t; }
 }
+function wallOf(o) { const a = o.r * PI / 2, q = (o.r & 1 ? o.w : o.d) / 2, x = o.x - Math.sin(a) * q, z = o.z - Math.cos(a) * q; let best = null, bd = .3; for (const w of IN.walls()) { const e = Math.abs((x - w.x0) * w.nx + (z - w.z0) * w.nz), l = (x - w.x0) * w.ux + (z - w.z0) * w.uz; if (e < bd && l > -.1 && l < w.L + .1) { bd = e; best = w; } } return best; }
 function behind(x, z, m, cx, cz, yaw, h) { const ux = Math.sin(IN.YAW), uz = Math.cos(IN.YAW), b = m.box, sw = Math.abs(Math.sin(yaw)) > .5, hx = sw ? b[3] : b[2], hz = sw ? b[2] : b[3]; for (let t = .3; t < h * 1.25; t += .5) { const px = x - ux * t - cx, pz = z - uz * t - cz; if (Math.abs(px) < hx && Math.abs(pz) < hz) return true; } return false; }
 
 // ---- 一幀的清單 ---------------------------------------------------------------------------------------------------------------
@@ -246,12 +248,12 @@ let frame = -1; const GS = new Map(); let GR = [], CS = [];      // 群：{ m, a
 const hid = o => o.house >= 0 && HS[o.house] && HS[o.house].k <= 0 && HS[o.house].h.roof !== null;      // 屋頂蓋著：屋裡的不畫
 function prep() {
   if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GS.clear(); GR = []; CS = []; let n = 0; const O = IN.O, list = [];
-  for (const o of IN.objs) { const m = meshOf(o); if (!m || o.hide) continue; if (hid(o)) continue; const x = O[0] + o.x, y = O[1] + o.y, z = O[2] + o.z, vis = sphereVis(x, y + m.top / 2, z, Math.max(m.r, m.top / 2) + .1); list.push([m, x, y, z, (o.r * PI / 2) + (o.opt.yaw || 0), o.f || 0, o.ghost || 0, o.hl || 0, o.opt.s || 1, o.opt.tint || 1, (o.id * .618) % 1, vis, o.kind.shadow !== false && m.top > .1]); }
+  for (const o of IN.objs) { const m = meshOf(o); if (!m || o.hide) continue; if (hid(o)) continue; const x = O[0] + o.x, y = O[1] + o.y, z = O[2] + o.z, vis = sphereVis(x, y + m.top / 2, z, Math.max(m.r, m.top / 2) + .1); list.push([m, x, y, z, (o.r * PI / 2) + (o.opt.yaw || 0), o.f || 0, o.ghost || 0, o.hl || 0, o.opt.s || 1, o.opt.tint || 1, (o.id * .618) % 1, vis, o.kind.shadow !== false && m.top > .1, o.clip]); }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i)));
   const tk = XL.k(); TF.forEach((t, i) => { if (tk < 1 && i % 3 === 0) return; const x = O[0] + t[0], z = O[2] + t[2]; if (!sphereVis(x, O[1], z, .5)) return; list.push([TM[t[4]], x, O[1] + t[1], z, t[3], 0, 0, 0, t[5], 1, t[6], true, false]); });
   const need = list.length * 24; if (D.length < need) D = new Float32Array(need * 2);
-  const W = (q, i) => { const o = i * 12; D[o] = q[1]; D[o + 1] = q[2]; D[o + 2] = q[3]; D[o + 3] = q[4]; D[o + 4] = q[5]; D[o + 5] = q[6]; D[o + 6] = 1e9; D[o + 7] = q[7]; D[o + 8] = q[8]; D[o + 9] = q[8]; D[o + 10] = q[9]; D[o + 11] = q[10]; };
-  for (const q of list) { let g = GS.get(q[0]); if (!g) { GS.set(q[0], g = { m: q[0], s: [], h: [], c: [] }); GR.push(g); } if (q[11]) (q[5] > 0 || q[6] > 0 ? g.h : g.s).push(q); if (q[12]) g.c.push(q); }
+  const W = (q, i) => { const o = i * 12; D[o] = q[1]; D[o + 1] = q[2]; D[o + 2] = q[3]; D[o + 3] = q[4]; D[o + 4] = q[5]; D[o + 5] = q[6]; D[o + 6] = q[13] || 1e9; D[o + 7] = q[7]; D[o + 8] = q[8]; D[o + 9] = q[8]; D[o + 10] = q[9]; D[o + 11] = q[10]; };
+  for (const q of list) { let g = GS.get(q[0]); if (!g) { GS.set(q[0], g = { m: q[0], s: [], h: [], c: [] }); GR.push(g); } if (q[11]) (q[5] > 0 || q[6] > 0 || q[13] < 1e8 ? g.h : g.s).push(q); if (q[12]) g.c.push(q); }
   for (const g of GR) { g.a = n; for (const q of g.s) W(q, n++); g.ha = n; for (const q of g.h) W(q, n++); g.ca = n; for (const q of g.c) W(q, n++); g.n = g.s.length; g.hn = g.h.length; g.cn = g.c.length; }
   if (!IB) IB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, IB); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, Math.max(12, n * 12)), gl.DYNAMIC_DRAW); GL.stats.inst = n;
 }
@@ -296,8 +298,8 @@ function beams() {
 beams.label = 'interior:beams'; beams.interior = true;
 halos.label = 'interior:halos'; halos.interior = true;
 XX.onReady(() => {
+  { const f = drawTrees; drawTrees = refl => { if (!IN.active || refl) return f(refl); const s = L.amb; L.amb = IN.ambBase; XL.light(L); try { f(refl); } finally { L.amb = s; XL.light(L); } }; }      // 院裡的樹照外面的天光，不吃屋裡的燈
   XX.draw.push(draw); XX.drawShadow.push(shadow); (XX.drawFx = XX.drawFx || []).push(beams, halos);
   const sk = window.XX_sky; window.XX_sky = function (w, h) { if (!IN.active || !bg) return sk ? sk(w, h) : false; gl.useProgram(bg); setCommon(bg); base(bg); gl.uniformMatrix4fv(bg.u('uInv'), false, invVP); const d = IN.room, O = IN.O; gl.uniform4f(bg.u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(bg.u('uBt'), O[0], O[2], lampNow(), 0); gl.bindVertexArray(fsVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); stats.draws++; return true; };
-  { const f = drawTrees; drawTrees = refl => { if (!IN.active || refl) return f(refl); const s = L.amb; L.amb = IN.ambBase; XL.light(L); try { f(refl); } finally { L.amb = s; XL.light(L); } }; }      // 院裡的樹照外面的天光，不吃屋裡的燈
 }, 'interior:gl');
 })();

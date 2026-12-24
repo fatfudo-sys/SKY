@@ -1366,7 +1366,7 @@ function updTown() {
   const key = q.stage + '|' + q.title + '|' + q.text;
   if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = noKeys(q.text); if (first) pulse(qtEl, 'pop'); }
   let d = '';
-  if (XX.interior && XX.interior.active && q.target && !q.target.room) d = '先離開' + XX.interior.room.name;
+  if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
   else if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
 }
@@ -2386,6 +2386,8 @@ function sheetPoll() {
   if (h !== SH.c1h) { SH.c1h = h; SH.c1.innerHTML = h; }
 }
 const shHead = () => XX.hero && XX.hero.sheetTag && XX.hero.sheetTag() ? '<div class="sh-nm">' + esc(XX.hero.sheetTag()) + '</div>' + (XX.hero.modsText && XX.hero.modsText() ? '<div class="sh-md"><b>命格・靈根</b>　' + esc(XX.hero.modsText()) + '</div>' : '') : '';
+// 其他加成：各系統把 () => ({ src, name, text }) 放進 XX.statSources（已算在上面的衍生屬性裡，這裡只說明從哪裡來）
+const srcH = () => { let h = ''; for (const f of XX.statSources || []) { try { const q = f(); if (q) h += '<div class="sh-md"><b>' + esc(q.src) + '</b>　' + esc(q.name) + '：' + esc(q.text) + '</div>'; } catch (e) { XX.logErr('hud.statSource', e); } } return h ? '<div class="sh-mas"><div class="sh-h">其他加成<small>已計入衍生屬性</small></div>' + h + '</div>' : ''; };
 function renderSheet() {
   const DBx = XX.DB; SH.dirty = false; if (!DBx) { SH.c1.innerHTML = '<div class="sh-tip">資料尚未載入。</div>'; return; }
   const lv = PL.lv | 0, L = DBx.level(lv) || {}, tier = L.tier || 1, rn = resName();
@@ -2426,7 +2428,7 @@ function renderSheet() {
     masH = '<div class="sh-mas"><div class="sh-h">功法底蘊<small>已習常駐・持' + esc(sm.weaponName) + '・' + sm.learnedCount + ' 招</small></div>' +
       (sm.items.length ? '<div class="sh-mg">' + sm.items.map(it => '<div class="mi' + (it.active ? '' : ' off') + '" title="' + (it.cond ? esc(it.condText + '時生效') : '無條件常駐') + (it.capped ? '｜軟上限前 ' + XX.mastery.fmtPct(it.raw) : '') + '"><span>' + esc(it.label) + (it.cond && !it.active ? '（未持）' : '') + '</span><b>' + XX.mastery.fmtPct(it.value) + (it.hardCapped ? '<small>滿</small>' : it.capped ? '<small>緩</small>' : '') + '</b></div>').join('') + '</div>' : '<div class="none">習得功法後，未裝備亦常駐加成。</div>') + '</div>';
   }
-  SH.c3.innerHTML = '<div class="sh-h">衍生屬性' + (nw ? '<small style="color:var(--jade)">預覽中</small>' : '') + '</div><div class="sh-der">' + der + '</div>' + masH;
+  SH.c3.innerHTML = '<div class="sh-h">衍生屬性' + (nw ? '<small style="color:var(--jade)">預覽中</small>' : '') + '</div><div class="sh-der">' + der + '</div>' + srcH() + masH;
 }
 shEl.addEventListener('click', guard(e => {
   const cb = e.target.closest ? e.target.closest('input[data-a=brkpill]') : null;

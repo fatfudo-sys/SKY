@@ -471,7 +471,7 @@
   };
   if (TL && TL.items) for (const k in ITEMS) if (!TL.items[k]) TL.items[k] = ITEMS[k];
   const DROPS = { qz_sword_guard: [['swordRelic', .4]], qz_spirit_moth: [['mothDust', .45]], qz_blood_soldier: [['bloodSigil', .38]], qz_thunder_stag: [['thunderAntler', .4]], qz_silver_ape: [['tr_20', .5], ['tr_21', .35]],
-    qz_thunder_qilin: [['qilinScale', 1], ['thunderAntler', .6], ['tr_47', .35], ['@dan', 1], ['@dan2', .35]] };
+    qz_thunder_qilin: [['qilinScale', 1], ['thunderAntler', .6], ['tr_47', .35], ['tr_23', .25], ['@dan', 1], ['@dan2', .35]] };
   const DAN = { '@dan': ['tr_10', 'tr_12'], '@dan2': ['mj_moonice', 'mj_corefire'] };                 // 結金丹的四味主藥：秘境以外的另一條來路
   XX.on('enemyKilled', e => {
     try {

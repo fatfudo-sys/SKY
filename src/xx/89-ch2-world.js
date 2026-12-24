@@ -57,22 +57,26 @@ const NODES = {
   qz_bone_cave:     { id: 'qz_bone_cave',     name: '陰煞萬骨洞',       x: 680, y: 340, biome: 'cavern',   tier: 'midstream',  aura: 3.2, owner: 'sect_yinsha',   tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_51', 'tr_08', 'tr_27'],             annex: 1, nb: ['qz_mine', 'qz_qinglan', 'qz_east_sea', 'qz_blood_altar'] },
   qz_qinglan:       { id: 'qz_qinglan',       name: '青嵐劍閣',         x: 620, y: 440, biome: 'sect',     tier: 'midstream',  aura: 3.0, owner: 'sect_qinglan',  tp: 1, tpl: 'tpl_mountain', res: [],                              drops: ['q2_t2_badge'],                         nb: ['qz_market', 'qz_mine', 'qz_danxia', 'qz_grotto_bixia', 'qz_bone_cave', 'qz_ziyun'] },
   qz_east_sea:      { id: 'qz_east_sea',      name: '東海歸墟・蓬萊礁', x: 900, y: 260, biome: 'sea',      tier: 'midstream',  aura: 3.8, owner: 'sect_yinsha',   tp: 0, tpl: 'tpl_sea',      res: ['spirit_field', 'spirit_beast', 'stone_mine'], drops: ['tr_46', 'tr_25', 'it_42', 'it_51'], beasts: ['beast_tide_jiao'], annex: 1, nb: ['qz_bone_cave', 'qz_arena_island'] },
-  qz_ziyun:         { id: 'qz_ziyun',         name: '紫雲主脈仙山',     x: 300, y: 510, biome: 'mountain', tier: 'upstream',   aura: 4.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'],    beasts: ['beast_thunder_qilin'], nb: ['qz_qinglan', 'qz_grotto_bixia', 'qz_beast_valley', 'qz_grotto_sword', 'qz_talisman_peak', 'qz_blood_altar', 'qz_ziyun_foot'] },
+  qz_ziyun:         { id: 'qz_ziyun',         name: '紫雲主脈仙山',     x: 300, y: 510, biome: 'mountain', tier: 'upstream',   aura: 4.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    beasts: ['beast_thunder_qilin'], nb: ['qz_qinglan', 'qz_grotto_bixia', 'qz_beast_valley', 'qz_grotto_sword', 'qz_talisman_peak', 'qz_blood_altar', 'qz_ziyun_foot'] },
   qz_grotto_sword:  { id: 'qz_grotto_sword',  name: '太古劍修洞府',     x: 260, y: 690, biome: 'grotto',   tier: 'upstream',   aura: 5.0, owner: null,            tp: 0, tpl: 'tpl_grotto',   res: ['spirit_field'],                drops: ['tr_55', 'tr_62', 'tr_24'],             nb: ['qz_grotto_bixia', 'qz_ziyun', 'qz_ziyun_foot'] },
-  qz_ziyun_foot:    { id: 'qz_ziyun_foot',    name: '紫雲外麓',         x: 256, y: 692, biome: 'mountain', tier: 'upstream',   aura: 4.6, owner: null,            tp: 0, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'],    nb: ['qz_ziyun', 'qz_grotto_sword'] },
+  qz_ziyun_foot:    { id: 'qz_ziyun_foot',    name: '紫雲外麓',         x: 256, y: 692, biome: 'mountain', tier: 'upstream',   aura: 4.6, owner: null,            tp: 0, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    nb: ['qz_ziyun', 'qz_grotto_sword'] },
   qz_talisman_peak: { id: 'qz_talisman_peak', name: '玄清百草雙靈峰',   x: 230, y: 320, biome: 'sect',     tier: 'upstream',   aura: 4.8, owner: 'sect_xuanqing', tp: 1, tpl: 'tpl_mountain', res: ['spirit_field'],                drops: ['it_15', 'it_20', 'tr_12'],             nb: ['qz_ziyun', 'qz_blood_altar', 'qz_arena_island'] },
   qz_blood_altar:   { id: 'qz_blood_altar',   name: '幽冥血魔殿分壇',   x: 450, y: 190, biome: 'cavern',   tier: 'upstream',   aura: 4.5, owner: 'sect_xuemo',    tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'it_59', 'tr_27', 'tr_39', 'tr_53'], annex: 1, nb: ['qz_bone_cave', 'qz_ziyun', 'qz_talisman_peak', 'qz_arena_island'] },
   qz_arena_island:  { id: 'qz_arena_island',  name: '青州天道演武島',   x: 680, y: 120, biome: 'sea',      tier: 'upstream',   aura: 5.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_sea',      res: [],                              drops: ['it_63', 'q2_t1_seal'],                 nb: ['qz_east_sea', 'qz_talisman_peak', 'qz_blood_altar'] }
 };
 
+// 靈獸：mods 與 60-combat.js 同名（critDmg 為加點，其餘為百分比）；說明由 mods 算出，數字與文字不會各說各的
 const BEASTS = {
-  beast_qingluan:      { id: 'beast_qingluan',      name: '青鸞幼雛', el: '木',   guard: 30, desc: '打坐靈氣 +15%',      mods: { mpRegen: 15 } },
-  beast_rock_ape:      { id: 'beast_rock_ape',      name: '玄鐵礦猿', el: '土',   guard: 45, desc: '靈石礦產出 +25%',    mods: { pdef: 5 } },
-  beast_flame_fox:     { id: 'beast_flame_fox',     name: '赤炎火狐', el: '火',   guard: 40, desc: '法術攻擊 +12%',      mods: { spellAtk: 12 } },
-  beast_jade_turtle:   { id: 'beast_jade_turtle',   name: '玄水靈龜', el: '水',   guard: 75, desc: '氣血上限 +10%',      mods: { hp: 10 } },
-  beast_tide_jiao:     { id: 'beast_tide_jiao',     name: '歸墟潮蛟', el: '水雷', guard: 80, desc: '飛舟加速/破陣 +15%', mods: { critDmg: 15 } },
-  beast_thunder_qilin: { id: 'beast_thunder_qilin', name: '紫霄幼麟', el: '雷金', guard: 95, desc: '全屬性 +5%',         mods: { physAtk: 5, spellAtk: 5, hp: 5 } }
+  beast_qingluan:      { id: 'beast_qingluan',      name: '青鸞幼雛', el: '木',   guard: 30, mods: { mpRegen: 15 } },
+  beast_rock_ape:      { id: 'beast_rock_ape',      name: '玄鐵礦猿', el: '土',   guard: 45, mods: { pdef: 5 }, extra: '青州靈石礦產出 +25%' },
+  beast_flame_fox:     { id: 'beast_flame_fox',     name: '赤炎火狐', el: '火',   guard: 40, mods: { spellAtk: 12 } },
+  beast_jade_turtle:   { id: 'beast_jade_turtle',   name: '玄水靈龜', el: '水',   guard: 75, mods: { hp: 10 } },
+  beast_tide_jiao:     { id: 'beast_tide_jiao',     name: '歸墟潮蛟', el: '水雷', guard: 80, mods: { critDmg: 15 } },
+  beast_thunder_qilin: { id: 'beast_thunder_qilin', name: '紫霄幼麟', el: '雷金', guard: 95, mods: { physAtk: 5, spellAtk: 5, hp: 5 } }
 };
+const BMOD_N = { mpRegen: '內力回復', pdef: '外功防禦', spellAtk: '術法攻擊', hp: '氣血上限', critDmg: '暴擊傷害', physAtk: '外功攻擊' };
+const beastText = b => Object.keys(b.mods).map(k => (BMOD_N[k] || k) + ' +' + b.mods[k] + '%').concat(b.extra || []).join('、');
+for (const k in BEASTS) BEASTS[k].desc = beastText(BEASTS[k]);
 
 const BOATS = [
   null,
@@ -180,12 +184,10 @@ function applySectCMF(sid) {
   return cmf;
 }
 
-if (C && C.modSources) {
-  C.modSources.ch2Beast = () => {
-    const b = S2.activeBeast && BEASTS[S2.activeBeast];
-    return b ? Object.assign({}, b.mods) : {};
-  };
-}
+// 隨行靈獸的加成：只算跟在身邊的一隻，每次重算現讀，不寫進存檔，所以舊存檔不會重複加
+const activeBeast = () => S2.activeBeast && S2.beasts.indexOf(S2.activeBeast) >= 0 ? BEASTS[S2.activeBeast] || null : null;
+if (C && Array.isArray(C.modSources)) C.modSources.push(function ch2BeastMods() { const b = activeBeast(); return b ? b.mods : null; });
+(XX.statSources = XX.statSources || []).push(() => { const b = activeBeast(); return b ? { src: '隨行靈獸', name: b.name, text: b.desc } : null; });      // 角色面板「其他加成」
 
 // =====================================================================================================
 // 4. 傳送陣、飛舟、採收、靈獸契約、掠奪與奪脈吞併
@@ -274,6 +276,9 @@ function harvestNode(nid) {
     if (q && q.tier === 3) qty += 1;
     give(item, qty);
     got.push((q ? q.prefix : '') + (TL.iname ? TL.iname(item) : item) + ' ×' + qty);
+  }
+  if (n.rare && Math.random() < Math.min(.09, n.rare[1] * (wg && wg.rarityMult ? wg.rarityMult() : 1))) {      // 上游主脈的稀有礦：一次一枚，採集再熟也不成批
+    give(n.rare[0], 1); got.push('稀有・' + (TL.iname ? TL.iname(n.rare[0]) : n.rare[0]) + ' ×1');
   }
   const gInfo = wg && wg.addXp ? wg.addXp(28, 'qz', { quality: q, node: n }) : null;
   if (gInfo) got.push('採集 +' + gInfo.gain);

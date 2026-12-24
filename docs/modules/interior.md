@@ -125,11 +125,22 @@ XX.interior.kind('altar', {
 自己的牆式寫 `XX.interior.wallStyles.名字 = (b, w, lod) => …`，`kit.spans panels posts doorway` 可以借用（例：農舍的 `cabin`）。
 
 已有的種類：rug mat table lowtable stool chair cushion bed shelf chest screen lampstand candle lantern teaset scrolls vase scroll stove jar crate field planter rock bench woodpile bamboo pine willow。
-農家的東西在 `99-r-cottage-1-kinds.js`，名字都以 `c_` 開頭：c_stove c_chimney（炊煙）c_bed c_bench c_dresser c_wash c_cupboard c_wheel c_rack c_kettle c_chair c_yarn c_tools c_hang c_kite c_notch c_fu c_shelf c_oil c_meal c_sacks c_firewood c_vat c_broom c_rug c_well c_laundry c_trellis c_gate c_coop c_trays c_block c_stack c_mill c_crop c_flowers c_vine c_hen c_cat c_fly c_plum。雞、貓、粉蝶的走動寫在 `99-r-cottage-2-room.js`，座標是沈家小院專用的。
+農家的東西在 `99-r-cottage-1-kinds.js`，名字都以 `c_` 開頭：c_stove c_chimney（炊煙）c_bed c_bench c_dresser c_wash c_cupboard c_wheel c_rack c_kettle c_chair c_yarn c_tools c_hang c_kite c_notch c_fu c_shelf c_oil c_meal c_sacks c_firewood c_vat c_broom c_rug c_well c_laundry c_trellis c_gate c_coop c_trays c_block c_stack c_mill c_crop c_flowers c_vine c_hen c_cat c_fly c_plum。雞、貓、粉蝶的走動寫在 `99-r-cottage-2-room.js`，座標是這間木屋專用的。
 
-## 沈家小院（`shen-home`）
+## 沈家小木屋（`shen-home`）
 
-入宗前的家。鎮上的小院照舊，正屋門口多一個「回屋裡」，第一回與沈嬸說過話才出現。床用 `XX.townLife.rest(after, 標籤)`，就是沈嬸給的那個歇息；妝台直接開 `XX.creator.open({ mode: 'mirror' })`。四塊田是 `field` 加上只有外觀的 `c_crop`，做種田時把 `c_crop` 換掉就好。看房間：網址加 `#cottage`。
+入宗前的家，在沈家後院。鎮上的小院照舊，正屋門口多一個「往後院小木屋」，第一回與沈嬸說過話才出現；進出都在後院的柴門。床用 `XX.townLife.rest(after, 標籤)`，就是沈嬸給的那個歇息；妝台直接開 `XX.creator.open({ mode: 'mirror' })`。四塊田是 `field` 加上只有外觀的 `c_crop`，做種田時把 `c_crop` 換掉就好。看房間：網址加 `#cottage`。
+
+掛在牆上的東西（`layer: 'wall'`）會跟著身後的牆一起切開。`lod: 1` 寫在種類上，低畫質才會另做一份省的網格（`build` 的 `lod` 參數）；沒寫就永遠用精細的那份。
+`kind.tick(o, dt)` 每幀呼叫，給冒煙、會動的東西用。寫字用 `kit.text(b, 字串, 中心x, 中心y, z, 字高, { v: 1 直書, n: 精細度, gap: 字距 })`（`99-rm-huichun.js`）。
+
+## 範例：鎮上的店（`src/xx/99-rm-huichun.js` 回春堂）
+
+一間新店只要一個檔案：自己的物件、一份房間資料、一道 `IN.door`。鎮上原有的人與買賣不必重寫：
+
+- 人物 `talk: () => { XX.townLife.talk('ye'); return null; }` —— 用鎮上原來的對話，差事、買賣、救治都一樣。`prio`、`r` 決定擠在一起時誰先應。
+- `dan: 'town'` —— 這間屋裡有哪一處丹爐（`99-zdan.js` 的 venues），丹單、考核、收藥在屋裡照常。
+- `outside: [{ x, z, r, person: 'ye' }]` —— 任務指向門外那個人時，在屋裡直接指到屋裡的他，不提示先出門。
 
 ## 執行中擺東西（佈置模式用）
 

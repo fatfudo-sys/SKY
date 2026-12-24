@@ -190,7 +190,7 @@ function showPerson(n, on) {
   const ES = XX.enemySys; if (!ES || !ES.figure) return;
   if (on && !n.fig) {
     const w = toWorld(n.x, n.z), q = n.q; n.fig = ES.figure({ name: q.name, who: q.who || q.id || q.name, look: q.look || 'man,grey', x: w[0], y: Y0 + IN.heightAt(n.x, n.z), z: w[1], yaw: n.yaw, sc: q.sc || 1, pose: q.pose || '' }); n.fig.interior = 1; ES.figures.push(n.fig);
-    if (q.talk) n.off = IN.interact({ id: 'in_talk', x: n.x, z: n.z, y: IN.heightAt(n.x, n.z), r: 2, prio: .9, label: () => (typeof q.label === 'function' ? q.label() : q.label) || '與' + q.name + '交談', fn: () => { n.fig.yaw = Math.atan2(P.x - n.fig.x, P.z - n.fig.z); n.busyT = 6; const t = typeof q.talk === 'function' ? q.talk(IN, n) : q.talk; if (t && XX.ui && XX.ui.talk) XX.ui.talk(Object.assign({ name: q.name, title: q.title || '', seal: q.seal }, typeof t === 'string' ? { text: t, choices: [] } : t)); } });
+    if (q.talk) n.off = IN.interact({ id: 'in_talk', x: n.x, z: n.z, y: IN.heightAt(n.x, n.z), r: q.r || 2, prio: q.prio == null ? .9 : q.prio, label: () => (typeof q.label === 'function' ? q.label() : q.label) || '與' + q.name + '交談', fn: () => { n.fig.yaw = Math.atan2(P.x - n.fig.x, P.z - n.fig.z); n.busyT = 6; const t = typeof q.talk === 'function' ? q.talk(IN, n) : q.talk; if (t && XX.ui && XX.ui.talk) XX.ui.talk(Object.assign({ name: q.name, title: q.title || '', seal: q.seal }, typeof t === 'string' ? { text: t, choices: [] } : t)); } });
   } else if (!on && n.fig) { const f = n.fig; f.dead = f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); n.fig = null; if (n.off) n.off(); n.off = null; n.path = null; }
 }
 function walk(n, dt) {
@@ -204,7 +204,9 @@ function walk(n, dt) {
 }
 IN.people = PPL;
 // 任務目標在外面：指向出口的門；目標自己寫了 room（房間 id）與 x、z（房間座標）就指到那裡
-IN.wayTo = function (t) { const d = IN.room, q = d.doors.find(o => !o.to || o.to === 'exit') || d.doors[0]; if (t && t.room === d.id) { const w = toWorld(t.rx, t.rz); return { x: w[0], z: w[1], y: Y0 + IN.heightAt(t.rx, t.rz), h: t.h }; } const w = q ? toWorld(q.x, q.z) : [P.x, P.z]; return { x: w[0], z: w[1], y: Y0 + (q ? IN.heightAt(q.x, q.z) : 0), h: 1.6 }; };
+// 房間資料的 outside：外面某一處的人或事，屋裡也有 —— [{ x, z, r, person }]（世界座標）。任務指向那裡時，屋裡直接指到人，不必先出門
+IN.within = t => { const d = IN.active && IN.room, q = t && d && d.outside && d.outside.find(o => hyp(o.x - t.x, o.z - t.z) < (o.r || 1.5)); return q ? PPL.find(n => n.q.id === q.person && n.fig) || null : null; };
+IN.wayTo = function (t) { const n = IN.within(t); if (n) return { x: n.fig.x, z: n.fig.z, y: n.fig.y, h: 2.1 }; const d = IN.room, q = d.doors.find(o => !o.to || o.to === 'exit') || d.doors[0]; if (t && t.room === d.id) { const w = toWorld(t.rx, t.rz); return { x: w[0], z: w[1], y: Y0 + IN.heightAt(t.rx, t.rz), h: t.h }; } const w = q ? toWorld(q.x, q.z) : [P.x, P.z]; return { x: w[0], z: w[1], y: Y0 + (q ? IN.heightAt(q.x, q.z) : 0), h: 1.6 }; };
 IN._on.push({
   open(d) {
     for (const q of d.doors) if (q.to !== null) IN.interact({ id: 'in_door', x: q.x, z: q.z, y: IN.heightAt(q.x, q.z), r: q.r || 1.5, prio: .3, label: q.label || (q.to && q.to !== 'exit' ? '進入' : '離開'), fn: () => { if (q.lock) { const w = q.lock(); if (w) { XX.ui.toast(w); return; } } if (!q.to || q.to === 'exit') IN.leave(); else IN.enter(q.to, { at: q.toDoor }); } });

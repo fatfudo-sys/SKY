@@ -1,5 +1,5 @@
-// 99-r-cottage-2-room.js — 小鎮木屋「沈家小院」：入宗前的家。一間草頂木屋（床、灶、工作台、妝台……）、一個小院（四塊田、井、瓜棚、雞舍、曬衣竿、老花樹）。
-//   外面的小院照舊；從正屋的門進去，從院子的柴門出來（站在外面的院門內）。第一回先與沈嬸說過話，門才開。
+// 99-r-cottage-2-room.js — 小鎮木屋：沈家後院，入宗前的家。一間草頂木屋（床、灶、工作台、妝台……）、一個小院（四塊田、井、瓜棚、雞舍、曬衣竿、老花樹）。
+//   外面的小院照舊（白牆瓦房是正屋）；從正屋門口穿到後院，她的小木屋就在那裡，進出都在後院的柴門，出來站在外面的院門內。第一回先與沈嬸說過話，門才開。
 //   床的歇息就是沈嬸給的那一個（XX.townLife.rest），沒有另外的好處；鏡子就是院門口的「對鏡梳妝」。
 //   四塊田目前只有外觀；作物、佈置之後由種田與佈置模組接手。
 (() => {
@@ -64,20 +64,20 @@ IN.kinds.c_cat.tick = function (o, dt) {
   if ((q.t -= dt) < 0) { const L = fit.filter(s => s !== q.s), s = L[rnd() * L.length | 0]; if (!s) { q.t = 20; return; } const a = q.s, x0 = a.fx || o.x, z0 = a.fz || o.z, p = IN.path(x0, z0, s.fx || s.x, s.fz || s.z); if (!p) { q.t = 15; return; } if (a.fx) p.unshift([a.fx, a.fz]); o.opt.s = 1; q.s = s; q.path = p; q.i = 0; q.hop = 0; q.from = null; }
 };
 // ---- 粉蝶：白天在花間飛 ----------------------------------------------------------------------------------------------------------------
-IN.kinds.c_fly.tick = function (o, dt) { const day = between(6.5, 17.6); o.hide = !day; if (!day) return; const q = o.ai || (o.ai = { x: o.x, z: o.z, p: rnd() * 9 }), t = time * .55 + q.p, x = q.x + Math.sin(t) * 1.3 + Math.sin(t * 2.7) * .4, z = q.z + Math.cos(t * .83) * 1.2 + Math.sin(t * 3.1) * .3; turn(o, Math.atan2(x - o.x, z - o.z), dt * 6); o.x = x; o.z = z; o.y = .75 + .30 * Math.sin(t * 1.9) + .07 * Math.sin(t * 13); o.opt.s = .9; pose(o, (time * 9 + q.p) % 1 < .5 ? 0 : 1); };
+IN.kinds.c_fly.tick = function (o, dt) { const day = between(6.5, 17.6) && qName !== 'low'; o.hide = !day; if (!day) return; const q = o.ai || (o.ai = { x: o.x, z: o.z, p: rnd() * 9 }), t = time * .55 + q.p, x = q.x + Math.sin(t) * 1.3 + Math.sin(t * 2.7) * .4, z = q.z + Math.cos(t * .83) * 1.2 + Math.sin(t * 3.1) * .3; turn(o, Math.atan2(x - o.x, z - o.z), dt * 6); o.x = x; o.z = z; o.y = .75 + .30 * Math.sin(t * 1.9) + .07 * Math.sin(t * 13); o.opt.s = .9; pose(o, (time * 9 + q.p) % 1 < .5 ? 0 : 1); };
 
 // ---- 房間 ------------------------------------------------------------------------------------------------------------------------------
 // 從屋門彎到柴門的踏腳石
 const path = []; { const A = [10.5, 8.15], B = [9.9, 10.6], C = [6.2, 10.9], E = [5, 15.0]; for (let i = 0; i < 12; i++) { const t = i / 11, u = 1 - t, f = k => u * u * u * A[k] + 3 * u * u * t * B[k] + 3 * u * t * t * C[k] + t * t * t * E[k], s = .80 + .12 * Math.sin(i * 2.3); path.push({ x: +(f(0) - s / 2).toFixed(2), z: +(f(1) - s / 2).toFixed(2), w: s, d: s * .95, y: .02, mat: 'pave' }); } }
 const vines = []; for (const [x, z, r] of [[.5, 9.5, 1], [.5, 10.5, 1], [.5, 14.6, 1], [2.2, 15.5, 0], [7.4, 15.5, 0], [8.4, 15.5, 0], [12.6, 15.5, 0], [15.5, 9.2, 3], [15.5, 12.8, 3], [3.6, .5, 0]]) vines.push({ k: 'c_vine', at: [x, z], r, v: vines.length % 3, free: true });
 IN.define({
-  id: ID, name: '沈家小院', sub: '煙雨鎮 · 老家', size: [16, 16], ground: { mat: 'grass', tufts: .8 }, surround: { kind: 'town' }, outside: [{ x: -49.5, z: -308, r: 1.5, person: 'shenShen' }], spawn: { x: 10.5, z: 6.2, yaw: PI }, cam: { h: 11 },
+  id: ID, name: '沈家小木屋', sub: '煙雨鎮 · 沈家後院', size: [16, 16], ground: { mat: 'grass', tufts: .8 }, surround: { kind: 'town' }, outside: [{ x: -49.5, z: -308, r: 1.5, person: 'shenShen' }], spawn: { x: 5, z: 13.4, yaw: PI }, cam: { h: 11 },
   houses: [{ x: 7, z: 1, w: 8, d: 6, y: .15, h: 2.75, style: 'cabin', floor: 'plank', fill: .46, roof: { kind: 'gable', thatch: 1, rh: 2.3, ov: .72, ovx: .5, tint: [.84, .84, .82] }, walls: {
     n: { win: [{ at: 4.4, w: 1.35, y: 1.0, h: 1.0, pat: 0 }, { at: 6.75, w: 1.25, y: 1.22, h: .85, pat: 1 }] }, e: { win: [{ at: 3.75, w: 1.5, y: 1.0, h: 1.05, pat: 0 }] },
     s: { door: [{ at: 3.5, w: 1.35, style: 'open' }], win: [{ at: 6.3, w: 1.3, y: .95, h: 1.05, pat: 0 }] }, w: { win: [{ at: 4.1, w: 1.3, y: .95, h: 1.05, pat: 0 }] } } }],
   walls: [{ style: 'fence', x0: .5, z0: .5, x1: 7, z1: .5, h: .95, t: .1 }, { style: 'fence', x0: .5, z0: .5, x1: .5, z1: 15.5, h: .95, t: .1 }, { style: 'fence', x0: .5, z0: 15.5, x1: 15.5, z1: 15.5, h: .95, t: .1, door: [{ at: 4.5, w: 1.6, style: 'none' }] }, { style: 'fence', x0: 15.5, z0: 15.5, x1: 15.5, z1: 7.3, h: .95, t: .1 }],
   floors: [{ x: 9.55, z: 7.14, w: 1.9, d: .62, y: .08, mat: 'stone', plinth: false }].concat(path),
-  doors: [{ id: 'gate', x: 5, z: 15.05, yaw: PI, r: 1.4, to: 'exit', label: '走出院門' }],
+  doors: [{ id: 'gate', x: 5, z: 15.05, yaw: PI, r: 1.4, to: 'exit', label: '回前院' }],
   objects: [
     // 屋裡：灶邊
     { k: 'c_stove', at: [8.5, 1.5], use: { label: '看看灶火', fn: () => say(between(5, 10) ? '鍋裡的粥咕嘟咕嘟，米香滿屋。' : between(10, 16) ? '灶裡埋著火種，鍋邊還是溫的。' : '柴火劈啪一聲，映得臉上暖烘烘的。') } }, { k: 'c_chimney', at: [9.12, 1.25], free: true }, { k: 'c_hang', at: [7.85, 1.25], v: 1, free: true }, { k: 'c_vat', at: [7.25, 2.25] }, { k: 'c_firewood', at: [7.25, 3.25], r: 1 }, { k: 'c_cupboard', at: [10, 1.25] }, { k: 'c_hang', at: [10.0, 1.25], free: true },
@@ -93,8 +93,8 @@ IN.define({
     // 門邊
     { k: 'c_wheel', at: [7.75, 5.25], r: 1 }, { k: 'stool', at: [8.75, 5.25] }, { k: 'c_sacks', at: [7.75, 6.5], r: 2 }, { k: 'c_broom', at: [9.25, 6.75], r: 2 }, { k: 'jar', at: [7.25, 4.25], v: 1 },
     // 院子
-    { k: 'lantern', at: [9.0, 7.75] }, { k: 'c_plum', at: [2.5, 2.5] }, { k: 'lowtable', at: [4.5, 4] }, { k: 'teaset', at: [4.5, 4] }, { k: 'stool', at: [4.75, 5] }, { k: 'stool', at: [3.5, 4] }, { k: 'bamboo', at: [6, 1.25], s: .8 }, { k: 'bamboo', at: [5.0, 1.25], s: .7 }, { k: 'rock', at: [1.5, 1.5], v: 1 },
-    { k: 'c_coop', at: [1.5, 7], r: 1 }, { k: 'c_laundry', at: [4.5, 7.25] }, { k: 'c_well', at: [2.75, 9.75] }, { k: 'c_trellis', at: [1.75, 12.75] }, { k: 'c_block', at: [5.5, 5.75], r: 1 }, { k: 'woodpile', at: [6.75, 4.5], r: 3 }, { k: 'woodpile', at: [6.75, 3.5], r: 3 }, { k: 'c_stack', at: [8.25, 14.25] }, { k: 'c_mill', at: [8.5, 11.5] }, { k: 'c_trays', at: [13, 8.25] }, { k: 'jar', at: [8.25, 7.5], v: 0 }, { k: 'jar', at: [7.75, 7.5], v: 2 }, { k: 'planter', at: [12, 7.5].map((v, i) => i ? 7.5 : 11.75), v: 1 },
+    { k: 'lantern', at: [9.25, 7.25] }, { k: 'c_plum', at: [2.5, 2.5] }, { k: 'lowtable', at: [4.5, 4] }, { k: 'teaset', at: [4.5, 4] }, { k: 'stool', at: [4.75, 5] }, { k: 'stool', at: [3.5, 4] }, { k: 'bamboo', at: [6, 1.25], s: .8 }, { k: 'bamboo', at: [5.0, 1.25], s: .7 }, { k: 'rock', at: [1.5, 1.5], v: 1 },
+    { k: 'c_coop', at: [1.5, 7], r: 1 }, { k: 'c_laundry', at: [4.5, 7.25] }, { k: 'c_well', at: [2.75, 9.75] }, { k: 'c_trellis', at: [1.75, 12.75] }, { k: 'c_block', at: [5.5, 5.75], r: 1 }, { k: 'woodpile', at: [6.75, 4.5], r: 3 }, { k: 'woodpile', at: [6.75, 3.5], r: 3 }, { k: 'c_stack', at: [8.25, 14.25] }, { k: 'c_mill', at: [8.5, 11.5] }, { k: 'c_trays', at: [13, 8.25] }, { k: 'jar', at: [8.25, 7.25], v: 0 }, { k: 'jar', at: [7.75, 7.25], v: 2 }, { k: 'planter', at: [12.5, 7.25], v: 1 },
     { k: 'c_gate', at: [5, 15.5], free: true }, { k: 'crate', at: [15.0, 7.75] },
     { k: 'field', at: [11.5, 11] }, { k: 'field', at: [14, 11] }, { k: 'field', at: [11.5, 13.5] }, { k: 'field', at: [14, 13.5] }, { k: 'c_crop', at: [11.5, 11], v: 0 }, { k: 'c_crop', at: [14, 11], v: 1 }, { k: 'c_crop', at: [11.5, 13.5], v: 2 }, { k: 'c_crop', at: [14, 13.5], v: 3 },
     { k: 'c_flowers', at: [3.25, 15], v: 0 }, { k: 'c_flowers', at: [6.75, 15], v: 1 }, { k: 'c_flowers', at: [6.25, 14.75], v: 2 }, { k: 'c_flowers', at: [1, 8.75], v: 1 }, { k: 'c_flowers', at: [6.75, 6.75], v: 2 }, { k: 'c_flowers', at: [6.25, 7], v: 0 }, { k: 'c_flowers', at: [15, 9], v: 0 }, { k: 'c_flowers', at: [14.75, 9.5], v: 1 }, { k: 'c_flowers', at: [9.75, 14.75], v: 1 }, { k: 'c_flowers', at: [1.25, 4], v: 2 }, { k: 'c_flowers', at: [3.5, 1.25], v: 1 },
@@ -118,7 +118,7 @@ IN._on.push({ tick(dt) {
 // ---- 外面的門：正屋的門口；出來站在院門內 ---------------------------------------------------------------------------------------------------
 XX.onReady(() => {
   const T = XX.world && XX.world.town, L = T && (T.lots || []).find(q => q.id === 'home'); if (!L) return; const c = Math.cos(L.yaw), s = Math.sin(L.yaw), at = (lx, lz) => [L.x + c * lx + s * lz, L.z - s * lx + c * lz], a = at(0, 1.05), b = at(0, 5.7);
-  IN.door({ id: 'shen-home', x: a[0], z: a[1], r: 1.7, prio: .2, room: ID, at: { x: 10.5, z: 6.25, yaw: PI }, label: '回屋裡', when: started, outX: b[0], outZ: b[1], yaw: L.yaw, cy: L.yaw });
+  IN.door({ id: 'shen-home', x: a[0], z: a[1], r: 1.7, prio: .2, room: ID, at: { x: 5, z: 13.4, yaw: PI }, label: '往後院小木屋', when: started, outX: b[0], outZ: b[1], yaw: L.yaw, cy: L.yaw });
 }, 'cottage:door');
 IN.cottage = ID;
 if (/[#&]cottage\b/.test(location.hash)) XX.on('state', s => { if (s === 'play' && !IN.active) setTimeout(() => IN.enter(ID, { at: { x: 10.5, z: 6.2, yaw: PI } }), 1500); });
