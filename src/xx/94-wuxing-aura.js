@@ -156,7 +156,7 @@ function cropMod(cropEl, plotEl) {
   if (p === 'balanced') return { speed: 1.18, qualBonus: 0.08, qtyBonus: 0, relation: 'balanced' };
   if (c === p) return { speed: 1.35, qualBonus: 0.14, qtyBonus: 1, relation: 'same' };
   if (GENERATES[p] === c) return { speed: 1.18, qualBonus: 0.07, qtyBonus: 0, relation: 'gen' };
-  if (COUNTERS[p] === c) return { speed: 0.75, qualBonus: -0.05, qtyBonus: 0, relation: 'counter' };
+  if (COUNTERS[p] === c) return { speed: 1, qualBonus: 0, qtyBonus: 0, relation: 'counter' };      // 相剋只是沒有加成，不倒扣
   return { speed: 1, qualBonus: 0, qtyBonus: 0, relation: 'neutral' };
 }
 

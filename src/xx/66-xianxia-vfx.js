@@ -308,11 +308,11 @@
     }
 
     // 3) Mature spirit farm plots sparkle
-    if (XX.farm && XX.farm.plots && ambTick % 4 === 1) {
+    if (XX.farm && XX.farm.ripe && !(XX.interior && XX.interior.active) && ambTick % 4 === 1) {
       try {
-        const plots = XX.farm.plots();
+        const plots = XX.farm.ripe();
         for (let i = 0; i < plots.length; i++) {
-          const fp = plots[i]; if (!fp || !fp.ready) continue;
+          const fp = plots[i];
           const dx = fp.x - pl.x, dz = fp.z - pl.z;
           if (dx * dx + dz * dz < range * range) { gpuEmit(fp, .4, 7, fp.element || 'gold', 1.1); break; }
         }

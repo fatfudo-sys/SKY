@@ -328,7 +328,7 @@ const RT_ = [
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
   { k: 'craft', q: '#xxCraft.on', tabs: '.cr-tabs .cr-tab', sub: '#xxCraftList [data-gr]', item: '.cr-item', go: '#xxCraftDet .cr-btn:not(#xxCraftEquip):not([disabled])' },
   { k: 'social', q: '#xxSocialPanel.on', tabs: '.sc-tabs button', sub: '[data-ch]' },
-  { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', item: '[data-plot]', go: '.fm-side .fm-box:first-child .fm-btn' },
+  { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', item: '[data-plot],[data-seed]', go: '.fm-go:not([disabled])', y: '.fm-all', yn: '全部收成' },
   { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
   { k: 'gm', q: '#xxGm.on', tabs: '.gm-tabs button' },
   { k: 'mp', q: '#xxMpPanel.on' },

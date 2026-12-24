@@ -67,7 +67,7 @@ const MISC_SRC = {
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
   oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['掉落', '紫霄雷麟（少見）；支線「赤砂內亂」謝禮一枚'],
-  lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田總覽 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
+  lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田面板 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
 };
 function sources(id) {
   const G = {}, add = (k, t) => { if (t) (G[k] = G[k] || []).push(t); }, P = TL.prices || {};
@@ -77,7 +77,7 @@ function sources(id) {
     if (XX.dan) for (const v of Object.values(XX.dan.venues)) if (inMats(v.mats, id) || inMats(v.pills, id)) add('購買', v.full);
     if (XX.qzMarket) for (const k of ['mk_clinic', 'mk_shop']) { const f = XX.qzMarket.folk[k], d = f && f.dlg(); if (d && d.cols) for (const c of d.cols[0].items) if (idOf(c.label.replace(/ ×\d+$/, '')) === id) add('購買', '青溪坊市・' + f.name + '（' + c.note + '）'); }
     if (XX.people) for (const n of XX.people.list) { if (inMats(n.shop, id)) add('購買', n.name); for (const s of n.swap || []) if (s[2] === id) add('交換', n.name + '（' + iname(s[0]) + ' ×' + s[1] + '）'); }
-    const F = XX.farm; if (F) for (const c of Object.values(F.crops)) { if (c.id === id) add('靈田', '栽種' + iname(c.seed) + '（' + ['', '凡田', '黃階', '玄階', '地階'][c.tier] + '以上）'); if (c.seed === id) add('靈田', '靈田總覽購買（' + c.seedCost + ' 文）'); }
+    const F = XX.farm; if (F) for (const c of Object.values(F.crops)) { if (c.id === id) add('靈田', '栽種' + iname(c.seed) + '（' + ['', '一品', '二品', '三品', '四品'][c.tier] + '以上的田）'); if (c.seed === id) add('靈田', '靈田面板購買（' + c.seedCost + ' 文）'); }
     if (id === 'wood' || id === 'bamboo') add('採集', '鎮外' + (id === 'wood' ? '枯枝' : '竹叢') + '（按 F）'); if (['herb', 'honeysuckle', 'mint', 'tr_01'].includes(id)) add('採集', '鎮外花草');
     if (XX.worldGather) for (const n of XX.worldGather.ecoNodes()) if (n.drop === id) add('採集', n.name);
     if (['q2_array_stone', 'tr_19', 'tr_22', 'tr_18', 'tr_20', 'it_50'].includes(id)) add('採集', '敲擊山石探礦'); if (['tr_21', 'tr_06', 'tr_01', 'herb', 'wood'].includes(id)) add('採集', '對樹木練功');
@@ -105,7 +105,7 @@ function uses(id) {
     if (id === 'q2_array_stone') add('青州', '點亮傳送陣眼'); if (id === 'q2_beast_talisman') add('青州', '契約靈獸'); if (id === 'q2_annex_flag') add('青州', '吞併靈脈'); if (id === 'tr_03r') add('煉化', '葉郎中'); if (id === 'oldCoin') add('鑑定', '錢朝奉');
     if (it.kind === 'brk') add('衝關', id === 'lingquan' ? '引氣入體時作為機緣' : '衝關時在角色面板勾選');
     if (XX.people) for (const n of XX.people.list) for (const s of n.swap || []) if (s[0] === id) add('交換', n.name + '（換' + iname(s[2]) + '）');
-    if (it.sell && it.kind !== 'quest') add('出售', '每份 ' + it.sell + ' 文');
+    if (it.sell && it.kind !== 'quest') { const F = XX.farm; add('出售', '每份 ' + it.sell + ' 文' + (F && F.crops[id] ? '（一天賣超過 ' + F.buyLimit() + ' 份就跌價）' : '')); }
   } catch (e) { XX.logErr('itemPage.uses', e); }
   return Object.keys(G).map(k => [k, few(G[k], 4)]);
 }

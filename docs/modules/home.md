@@ -72,7 +72,7 @@ HOME.item('tea_low', { name: '茶几', k: 'lowtable', opt: { v: 2 }, cat: 'furn'
   grant: () => 4,                             // 不用錢、最多幾件
   use: { label: '坐下', fn: o => {} }, kin: [{ k: '…', x, z, r }] });
 HOME.use('field', { label, fn, when, r });    // 換掉用處
-HOME.attach('field', o => [{ k: 'c_crop', x: 0, z: 0, opt: {} }]);   // 附屬品：放下、進房間時加上
+HOME.attach('lowtable', o => [{ k: 'teaset', x: 0, z: 0 }]);          // 附屬品：放下、進房間時加上（田的在 99-ro-field-2-scene.js）
 HOME.kin(o);                                  // 附屬品變了（作物長大）就重做這一件的
 HOME.busy(o => o.k === 'field' && 種著 ? '田裡還種著東西' : '');      // 使用中不能收
 
@@ -90,7 +90,7 @@ HOME.isHome();                                // 現在是不是在自己家裡
 
 // 自己的存檔：存檔裡有一塊屬於你的
 const d = HOME.data('fish'); d.n = 3; HOME.save();
-HOME.state().field; .beasts;                  // 種田與靈獸預留的位置
+HOME.state().field; .beasts;                  // 田（見 farming.md）；靈獸預留的位置
 
 // 靈韻
 HOME.stat();                                  // { aura, full, part 0–1, els, feng, bonus }；bonus 最多 .08
