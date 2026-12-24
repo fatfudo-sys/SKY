@@ -139,9 +139,9 @@ I('rug_big', '粗織地毯', 'c_rug', 'floor', 's', '土', 8, { opt: { size: [2.
 // 戶外
 I('lantern_out', '庭燈', 'lantern', 'out', 'lamp', '火', 8); I('plum', '老花樹', 'c_plum', 'out', 'l', '木', 24); I('bamboo', '叢竹', 'bamboo', 'out', 'm', '木', { 青竹: 8 }, { opt: { s: .8 } }); I('rock_a', '山石', 'rock', 'out', 's', '土', 6, { opt: { v: 1 } }); I('rock_b', '瘦石', 'rock', 'out', 's', '土', 6, { opt: { v: 0 } });
 I('coop', '雞舍', 'c_coop', 'out', 'm', '木', 16, { text: '雞天黑了會回來睡' }); I('laundry', '曬衣竿', 'c_laundry', 'out', 'm', '木', 8); I('trellis', '瓜棚', 'c_trellis', 'out', 'l', '木', 20); I('block', '劈柴墩', 'c_block', 'out', 's', '木', 5); I('woodpile', '柴垛', 'woodpile', 'out', 's', '木', 6); I('haystack', '草垛', 'c_stack', 'out', 'm', '土', 8); I('mill', '石磨', 'c_mill', 'out', 'm', '土', 16); I('trays', '曬匾', 'c_trays', 'out', 'm', '木', 10);
-I('planter', '木槽花', 'planter', 'out', 's', '木', 6, { opt: { v: 1 } }); for (const [v, n] of [[0, '野菊'], [1, '雛菊'], [2, '鳳仙']]) I('flower_' + v, n, 'c_flowers', 'out', 0, '木', 0, { opt: { v }, aura: 0 });
+I('planter', '木槽花', 'planter', 'out', 's', '木', 6, { opt: { v: 1 } }); for (const [v, n] of [[0, '野菊'], [1, '雛菊'], [2, '鳳仙']]) I('flower_' + v, n, 'c_flowers', 'out', 0, '木', 0, { opt: { v }, aura: 0, max: 16 });
 // 靈田：作物由種田模組接手（HOME.attach('field', …)）
-I('field', '一品靈田', 'field', 'field', 0, '土', 0, { grant: () => HOME.tier().fields, text: '兩公尺見方。塊數看洞府幾階；種著東西時只能搬，不能收' });
+I('field', '一品靈田', 'field', 'field', 0, '土', 0, { grant: () => HOME.tier().fields, text: '四格見方。塊數看洞府幾階；種著東西時只能搬，不能收' });
 
 // 刷子與牆 ---------------------------------------------------------------------------------------------------------------------------
 HOME.FLOORS = { plank: { name: '木板地', mat: 'plank', on: 'in' }, mat: { name: '蓆紋地', mat: 'mat', on: 'in' }, tile: { name: '細磚地', mat: 'tile', on: 'in' }, brick: { name: '青磚', mat: 'brick', on: 'any' }, flag: { name: '石板', mat: 'flag', on: 'any' }, pave: { name: '踏腳石', mat: 'pave', on: 'out' }, cobble: { name: '卵石', mat: 'cobble', on: 'out' }, sand: { name: '白沙', mat: 'sand', on: 'out' } };
@@ -169,7 +169,7 @@ const facN = f => { let n = 0; for (const q of HOME.state().objs) if (HOME.items
 HOME.canGet = function (id) {
   const q = HOME.items[id]; if (!q) return { ok: false, why: '沒有這樣東西' }; if (HOME.store.count(id) > 0) return { ok: true, free: true }; if (q.one && HOME.placed(id)) return { ok: false, why: '家裡只要一座；可以搬，也可以升級' };
   if (q.grant) { const g = q.grant(); return HOME.owned(id) < g ? { ok: true, free: true } : { ok: false, why: '這一階洞府最多 ' + g + ' 塊田' }; } if (q.gift) return { ok: false, why: '只有這一件' };
-  const lv = STYNO.indexOf(q.style) + 1; if (HOME.level('bench') < lv) return { ok: false, why: HOME.STYLES[q.style] + '款要工房 ' + lv + ' 級', lock: lv }; const m = HOME.short(q.cost); if (m.length) return { ok: false, why: '還差' + m.map(e => e[0] + '×' + e[1]).join('、'), cost: q.cost, short: m }; return { ok: true, cost: q.cost };
+  if (q.max && HOME.owned(id) >= q.max) return { ok: false, why: q.name + '最多種 ' + q.max + ' 叢' }; const lv = STYNO.indexOf(q.style) + 1; if (HOME.level('bench') < lv) return { ok: false, why: HOME.STYLES[q.style] + '款要工房 ' + lv + ' 級', lock: lv }; const m = HOME.short(q.cost); if (m.length) return { ok: false, why: '還差' + m.map(e => e[0] + '×' + e[1]).join('、'), cost: q.cost, short: m }; return { ok: true, cost: q.cost };
 };
 // 使用中不能收：各模組登記 busy(o) → 理由（字串）或空
 const BUSY = []; HOME.busy = fn => BUSY.push(fn);
@@ -213,7 +213,11 @@ HOME.stowRaw = function (o) { const s = HOME.state(), put = q => { if (!q.opt.it
 // 找一個放得下的地方（近的優先）
 HOME.findSpot = function (id, x, z, r) { const q = HOME.items[id]; let B = null, bd = 1e9; for (let t = 0; t < 4; t++) { const e = ((r || 0) + t) & 3; for (let j = 0; j < IN.grid.nz; j++) for (let i = 0; i < IN.grid.nx; i++) { const d = (i / 2 - x) ** 2 + (j / 2 - z) ** 2 + t * 3; if (d >= bd) continue; const c = IN.canPlace(q.k, i / 2, j / 2, e, q.opt); if (c.ok) { bd = d; B = { x: c.x, z: c.z, r: e }; } } } return B; };
 HOME.regain = function (id) { const s = HOME.state(), q = HOME.items[id], a = s.store.furn[id], uid = a && a.length ? a.pop() : s.nid++; if (a && !a.length) delete s.store.furn[id]; const R = HOME.rooms[s.tier], b = R && R.start.find(e => e.item === id), p = HOME.findSpot(id, b ? b.at[0] : IN.room.size[0] / 2, b ? b.at[1] : IN.room.size[1] / 2, b ? b.r : 0); if (!p) { (s.store.furn[id] = s.store.furn[id] || []).push(uid); return 0; } IN.add(q.k, p.x, p.z, p.r, HOME.optOf(id, uid), true); s.objs.push([uid, id, Math.round(p.x * 4), Math.round(p.z * 4), p.r]); return 1; };
-HOME.sync = function () { if (!HOME.isHome()) return; HOME.state().objs = IN.objs.filter(o => o.opt.it && !o.held && !o.gone).map(o => [o.opt.uid, o.opt.it, Math.round(o.x * 4), Math.round(o.z * 4), o.r]); };
+HOME.sync = function () {      // 拿在手上的（連同桌上跟著的）記原來的位置：這時候存檔也不會少一件
+  if (!HOME.isHome()) return; const row = (o, x, z, r) => [o.opt.uid, o.opt.it, Math.round(x * 4), Math.round(z * 4), r], R = [];
+  for (const o of IN.objs) { if (!o.opt.it || o.gone) continue; if (!o.held) { R.push(row(o, o.x, o.z, o.r)); continue; } const f = o.from; if (!f || o.held !== 1) continue; R.push(row(o, f.x, f.z, f.r)); const c = Math.round(Math.cos(f.r * Math.PI / 2)), s = Math.round(Math.sin(f.r * Math.PI / 2)); for (const q of o.on || []) if (q.opt.it && !q.gone) R.push(row(q, f.x + c * q.rel[0] + s * q.rel[1], f.z - s * q.rel[0] + c * q.rel[1], (f.r + q.rel[3]) & 3)); }
+  HOME.state().objs = R;
+};
 HOME.find = id => IN.objs.filter(o => o.opt.it === id && !o.gone);
 HOME.byUid = uid => IN.objs.find(o => o.opt.uid === uid && o.opt.it) || null;
 

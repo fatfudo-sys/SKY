@@ -37,7 +37,7 @@ function saw() {      // 鋸兩下、敲三下
 }
 
 // ---- 工房面板 ------------------------------------------------------------------------------------------------------------------------------------
-const partsOf = q => { const L = [{ k: q.k, opt: q.opt }]; for (const e of q.kin || []) if (e.k !== 'c_chimney') L.push({ k: e.k, opt: e.opt, x: e.x, z: e.z }); return L; }, SIZE = q => { const k = IN.kinds[q.k], s = q.opt && q.opt.size || k.size || [1, 1]; return s[0] + ' × ' + s[1] + ' 公尺'; }, CAT = { fac: '設施', furn: '家具', wall: '牆飾', floor: '鋪地', out: '戶外' };
+const partsOf = q => { const L = [{ k: q.k, opt: q.opt }]; for (const e of q.kin || []) if (e.k !== 'c_chimney') L.push({ k: e.k, opt: e.opt, x: e.x, z: e.z }); return L; }, SIZE = q => { const k = IN.kinds[q.k], s = q.opt && q.opt.size || k.size || [1, 1]; return '佔 ' + s[0] * 2 + ' × ' + s[1] * 2 + ' 格'; }, CAT = { fac: '設施', furn: '家具', wall: '牆飾', floor: '鋪地', out: '戶外' };
 let busy = 0;
 K.reg('bench', { seal: '工', title: '工房', fac: 'bench', onOpen() { busy = 0; },
   tabs: () => STY.map((s, i) => [s, HOME.STYLES[s] + '款', HOME.level('bench') < i + 1 ? '工房 ' + (i + 1) + ' 級' : '']),

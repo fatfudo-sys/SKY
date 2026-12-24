@@ -104,7 +104,7 @@ const SERIF = '"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",seri
 let R = null; const E = {}, el = (t, c, x, p) => { const e = D.createElement(t); if (c) e.className = c; if (x != null) e.innerHTML = x; if (t === 'button') e.type = 'button'; if (p) p.appendChild(e); return e; };
 function build() {
   el('style', null, `
-#hmF{position:fixed;inset:0;z-index:42;display:none;font-family:${SERIF};color:#fff3da;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;background:radial-gradient(ellipse at 50% 42%,transparent 46%,rgba(14,8,3,.55))}#hmF.on{display:block}
+#hmF{position:fixed;inset:0;z-index:42;display:none;font-family:${SERIF};color:#fff3da;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,rgba(14,8,3,.62),transparent 17%),radial-gradient(ellipse at 50% 42%,transparent 46%,rgba(14,8,3,.55))}#hmF.on{display:block}
 body.hm-fire :is(#xh,#xhMid,#vpad,#tgRet,#xpPrompt,#xhPrompt,#mjBar,#xhHint,#hmGo){opacity:0!important;pointer-events:none!important}
 #hmF .tt{position:absolute;left:0;right:0;top:calc(20px + env(safe-area-inset-top));text-align:center;text-shadow:0 1px 3px #1a0e04,0 0 14px rgba(26,14,4,.85)}#hmF .tt b{display:block;font:400 30px/1.25 ${KAI};letter-spacing:.16em}#hmF .tt span{font-size:15px;letter-spacing:.06em}
 #hmF .bx{position:absolute;left:50%;bottom:calc(22px + ${sab});width:min(560px,calc(100vw - 28px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -131,7 +131,7 @@ function start(o) {
 }
 function hold() { const p = body.classList.contains('xp-pad'); E.h.querySelector('small').innerHTML = p && XX.pad && XX.pad.glyph ? XX.pad.glyph(XX.pad.settings.swap ? 1 : 0) : '空白鍵'; F.pd = p; }
 function quit() { if (!F.on) return; end(); }
-function end() { F.on = false; F.res = null; R.classList.remove('on'); body.classList.remove('hm-fire'); leave(); const a = D.activeElement; if (a && R.contains(a)) a.blur(); if (XX.state === 'menu') XX.setState('play'); plate(); }
+function end() { F.on = false; F.res = null; R.classList.remove('on'); body.classList.remove('hm-fire'); E.h.querySelector('small').textContent = ''; leave(); const a = D.activeElement; if (a && R.contains(a)) a.blur(); if (XX.state === 'menu') XX.setState('play'); plate(); }
 const finish = () => { const again = F.res && F.res.ok; end(); if (again && HOME.isHome()) { K.open('stove'); K.select(again); } };
 function result(ok) {
   const d = F.d; sizzle(.12); if (!ok) { snd('burn'); F.res = {}; E.bx.style.display = 'none'; E.rs.innerHTML = '<b>火候還差一點</b><p>料都還在，再看一次就好。</p><div class="r"></div>'; btn('先不做', '', quit); btn('再試一次', 'pri', () => { Object.assign(F, { res: null, t: -.8, h: .25, v: 0, in: 0, try: F.try + 1, key: false, ptr: false, pad: false }); E.rs.classList.remove('on'); E.bx.style.display = ''; }); E.rs.classList.add('on'); return; }

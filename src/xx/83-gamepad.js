@@ -529,7 +529,7 @@ function menu(t) {
     if (neu && t - tEnter < 6000) grdT = t; if (any) grd = 1; else if (grd === 1) grd = 2;
     if (grd < 2 || t - grdT < 330) { ensure(); return; } grd = 0;
   }
-  if (root.raw) { if (t - tEnter > 90) { PADQ.dt = dt; root.raw(); } return; }
+  if (root.raw) { if (t - tEnter > 90) { PADQ.dt = dt; QK.back = -1e9; root.raw(); } return; }
   if (late) for (let i = 0; i < 12; i++) if (dn(i)) { settle(); ensure(); break; }
   if (t - tEnter > (root.wait || 90)) {
     if (dn(okB)) { if (root.ok) root.ok(); else if (typing) untype(); else press(); root = root && root.el.isConnected ? root : null; if (!root) return; }

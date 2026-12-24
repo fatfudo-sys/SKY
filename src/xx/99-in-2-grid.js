@@ -82,6 +82,7 @@ IN.canPlace = function (id, x, z, r, o, ignore) {
     if (i < i0 + n - 1 && e(i, j) & 1 || j < j0 + m - 1 && e(i, j) & 2) { no(i, j, '隔著牆'); continue; }
     const q = G.occ[L][c]; if (q && q !== ignore) { const g = IN.byId(q); if (!g || !g.held) { no(i, j, '這裡已經有' + (g && IN.nameOf ? IN.nameOf(g) : '東西') + '了'); continue; } }
     if (L === 0 && G.occ[1][c]) { const g = IN.byId(G.occ[1][c]); if (g && g.kind.walk) { no(i, j, '不能鋪在田上'); continue; } }
+    if (L === 1 && k.walk && G.occ[0][c]) { const g = IN.byId(G.occ[0][c]); if (g && g !== ignore && !g.held) { no(i, j, '底下鋪著' + (IN.nameOf && IN.nameOf(g) || '東西')); continue; } }
     if (L === 1 && KEEP.has(c) && !k.walk && k.solid !== false) { no(i, j, '擋住門口'); continue; }
     const h = IN.heightAt(i / 2 + .25, j / 2 + .25); if (y === null) y = h; else if (Math.abs(h - y) > (L === 0 || k.walk ? .05 : .09) && L !== 3) { no(i, j, '地不平'); continue; } else if (h > y) y = h;
     if (L === 2) { const f = G.occ[1][c], g = f && IN.byId(f); if (!g || !g.kind.top || g.held || hs && hs !== g) { no(i, j, '要放在桌面上'); continue; } hs = g; }
@@ -96,7 +97,7 @@ const KEEP = new Set();
 function keepDoors(d) { KEEP.clear(); const put = (x, z) => { const i = cell(x), j = cell(z); if (ok(i, j)) KEEP.add(at(i, j)); }; for (const q of d.doors) { const y = q.yaw == null ? IN.YAW : q.yaw; for (const s of [0, .5, 1]) for (const t of [-.25, .25]) put(q.x + Math.sin(y) * s + Math.cos(y) * t, q.z + Math.cos(y) * s - Math.sin(y) * t); }
   for (const w of walls) for (const o of w.open) if (o.kind === 'door' && o.style !== 'closed') for (let t = o.a + .25; t < o.b; t += .5) for (const s of [-.25, .25]) put(w.x0 + w.ux * t + w.nx * s, w.z0 + w.uz * t + w.nz * s); }
 const houseAt = IN.houseAt = (x, z) => { const H = IN.room.houses; for (let i = 0; i < H.length; i++) { const h = H[i]; if (x >= h.x && x <= h.x + h.w && z >= h.z && z <= h.z + h.d) return i; } return -1; };
-function mark(o, id) { if (o.kin) return; const [i0, j0, n, m] = cells(o.x, o.z, o.w, o.d), A = G.occ[o.layer]; for (let j = j0; j < j0 + m; j++) for (let i = i0; i < i0 + n; i++) if (ok(i, j) && (id || A[at(i, j)] === o.id)) A[at(i, j)] = id; }
+function mark(o, id) { if (o.kin || o.layer === 0 && o.opt.free && o.opt.fixed) return; const [i0, j0, n, m] = cells(o.x, o.z, o.w, o.d), A = G.occ[o.layer]; for (let j = j0; j < j0 + m; j++) for (let i = i0; i < i0 + n; i++) if (ok(i, j) && (id || A[at(i, j)] === o.id)) A[at(i, j)] = id; }
 function solidOf(o) {
   if (o.layer !== 1 || o.kind.solid === false || o.kind.walk) return; const c = IN.toWorld(o.x, o.z), k = o.kind, i = k.inset == null ? .06 : k.inset, b = { x: c[0], z: c[1], bot: IN.O[1] + o.y - .2, top: IN.O[1] + o.y + Math.max(.4, k.h), noCam: 1, interior: 1 };
   if (k.round) b.r = Math.max(.1, Math.min(o.w, o.d) / 2 - i); else { b.hw = Math.max(.08, o.w / 2 - i); b.hd = Math.max(.08, o.d / 2 - i); b.yaw = 0; } o.col = b; XX.colliders.push(b);
@@ -146,7 +147,7 @@ IN.unhold = function (o) { if (!o.held) return; if (!o.from) { objs.splice(objs.
 IN.addKin = function (o, id, dx, dz, dr, opt) { const a = o.r * PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)), q = IN.add(id, o.x + c * dx + s * dz, o.z - s * dx + c * dz, (o.r + (dr || 0)) & 3, Object.assign({ free: true, fixed: true, kin: o.id }, opt), true); return q; };
 // 牆或地改了（自己砌的牆、鋪的地）：重算平面與碰撞，東西都留在原處
 IN.relayout = function () {
-  const d = IN.room; if (!d) return; layout(d); build(d); keepDoors(d); for (const c of cols) uncollide(c); cols = []; colliders(); for (const o of objs) if (!o.held) { mark(o, o.id); if (o.layer < 2 && !o.kin && !o.opt.free) { const y = groundOf(o); if (y !== o.y) { for (const q of objs) if (q.host === o.id) q.y += y - o.y; o.y = y; } } o.wl = null; o.wx = NaN; } if (IN.reshell) IN.reshell(); touch(null);
+  const d = IN.room; if (!d) return; layout(d); build(d); keepDoors(d); for (const c of cols) uncollide(c); cols = []; colliders(); for (const o of objs) if (!o.held) { mark(o, o.id); if (o.layer !== 2 && !o.kin && !o.opt.free) { const y = groundOf(o); if (y !== o.y) { for (const q of objs) if (q.host === o.id) q.y += y - o.y; o.y = y; } } o.wl = null; o.wx = NaN; } if (IN.reshell) IN.reshell(); touch(null);
 };
 const groundOf = o => { let y = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) y = Math.max(y, IN.heightAt(o.x + (i - .5) * (o.w - .2), o.z + (j - .5) * (o.d - .2))); return y; };
 IN.rotate = (o, n) => IN.move(o, o.x, o.z, (o.r + (n == null ? 1 : n)) & 3);
