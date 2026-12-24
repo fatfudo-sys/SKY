@@ -59,7 +59,8 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  float d=distance(uCam,vW)/uLk;int L=vML.y;float sz=XM_SD[L].x,met=0.,ao=vX.x,sd=vX.z,ax=floor(vX.w*255.+.5),glow=0.,gls=0.;vec3 tr=vec3(0.);
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  vec4 lm=texture(uLmp,(vW.xz+G.xz*.22-uLo.xy)/uLo.zw);float ind=lm.b,fh=vW.y-uRm.w-lm.a*2.;   // 天光、接觸、室內、離地高
- float edge=0.;{vec2 q=abs(vW.xz-uRm.xy-.5*vec2(uLo.zw-8.)+vec2(0.));q-=.5*(uLo.zw-8.);float e=length(max(q,0.));if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));edge=max(edge,smoothstep(2.7,3.7,e));}
+ float edge=0.;{vec2 q=vW.xz-uRm.xy,z=uLo.zw-8.;q=max(vec2(-q.x,-q.y-uRm.z),vec2(q.x-z.x-uRm.z,q.y-z.y));float e=length(max(q,0.));   // uRm.z：後面兩邊（山壁）多留幾公尺才化開
+ if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));edge=max(edge,smoothstep(2.7,3.7,e));}
  if(edge>.45+.54*ign(gl_FragCoord.xy))discard;   // 化進遠景的地不留深度，後製才不會在地的邊上切出一條線
  XMat m;bool gr=vM==22&&ax>.5;int LT=gr&&ax<1.5?uLg:L;
  if(vM==7||vM==16||vM==28||vM==11||gr){
@@ -95,7 +96,7 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  else if(vM==30){alb=vC*(.80+.35*n1)*mix(1.,.55+.9*vnoise(vec2(vW.x*6.1+vW.y*4.3,vW.z*6.7-vW.y*5.1)),1.-smoothstep(.04,.16,px));rough=.6;n=normalize(N+.25*(vnoise(vW.xz*31.+vW.y*17.)-.5));if(ax>.5){n=normalize(mix(n,vec3(0.,1.,0.),.62));alb*=mix(.52,1.18,clamp(vH*4.5,0.,1.))*mix(vec3(.84,.88,.90),vec3(1.06,1.0,.88),vnoise(vW.xz*.45+4.));}ao=mix(ao,1.,.25);tr=alb*vec3(1.05,1.15,.45);}
  else if(vM==31){vec2 q=vW.xz,e=vec2(.10,0.);float t=uTime*.35;
 #define WV(p) (vnoise(p*2.7+vec2(t,t*.6))*.6+vnoise(p*7.9-vec2(t*1.3,-t))*.28)
-  float h0=WV(q);n=normalize(vec3((h0-WV(q+e))*.42,1.,(h0-WV(q+e.yx))*.42));alb=vC*(.8+.4*vnoise(q*.4));rough=.10;}
+  float h0=WV(q);n=normalize(vec3((h0-WV(q+e))*.42,1.,(h0-WV(q+e.yx))*.42));alb=vC*(.8+.4*vnoise(q*.4));rough=.10;if(ax>1.5){float f=vnoise(vec2(vU.x*11.,vU.y*.55+uTime*1.5))*.5+vnoise(vec2(vU.x*29.+2.*sin(vU.y*2.),vU.y*1.3+uTime*3.2))*.3+vnoise(vec2(vU.x*4.,vU.y*3.+uTime*4.))*.2;alb=mix(vC,vec3(.90,.94,.95),smoothstep(.30,.72,f+.22*smoothstep(.9,0.,vH)));rough=.35;n=normalize(N+T*(f-.5)*.7);tr=alb*.35;}}   // aux 2：瀑布，往下流
  else if(vM==14||vM==25){
 #ifndef LITE
   met=xmMetal(L,m);
@@ -241,9 +242,10 @@ function lampUni() {
 // 會擋住人的高東西、掛在牆上的東西：擺設沒變就不必每幀重挑
 let fdV = -1, fdN = -1, fdT = 0; const FO = [], FW = [];
 function fadeList() { fdV = IN.grid.ver; fdN = IN.objs.length; fdT = 0; FO.length = FW.length = 0; for (const o of IN.objs) { if (o.layer === 3) { o.wl = wallOf(o); FW.push(o); } if ((o.layer === 1 || o.layer === 3) && !o.kind.noFade && (o.m ? o.m.top : o.kind.h) > 1.15) FO.push(o); else if (o.f) o.f = 0; } }
+const inH = (h, x, z) => !!h && x > h.x - .1 && x < h.x + h.w + .1 && z > h.z - .1 && z < h.z + h.d + .1;      // link：相通的屋子一起掀頂
 function fades(dt) {
   if (!GL.on) return; if (lmT) { if (IN.room.edit) tufts(IN.room); lightMap(); } const x = IN.viewAt ? -99 : P.x - IN.O[0], z = IN.viewAt ? -99 : P.z - IN.O[2], v = IN.view, k = 1 - Math.exp(-dt * 9), mode = IN.cutaway;
-  HS.forEach((q, i) => { const h = q.h; q.open = mode === 'all' ? true : mode === null ? false : x > h.x - .1 && x < h.x + h.w + .1 && z > h.z - .1 && z < h.z + h.d + .1; const t = q.open ? 1 : 0; q.k += (t - q.k) * k; if (Math.abs(q.k - t) < .004) q.k = t; });
+  HS.forEach((q, i) => { const h = q.h; q.open = mode === 'all' ? true : mode === null ? false : inH(h, x, z) || !!h.link && h.link.some(j => inH(IN.room.houses[j], x, z)); const t = q.open ? 1 : 0; q.k += (t - q.k) * k; if (Math.abs(q.k - t) < .004) q.k = t; });
   const ux = Math.sin(IN.YAW), uz = Math.cos(IN.YAW), rx = -uz, rz = ux;      // 畫面往上、往右
   const tl = v ? v.cos / v.sin : 1.2;
   for (const s of SH) {
@@ -294,7 +296,7 @@ const AM = [0, 0, 0]; let xlF = -1; const xlU = new Float32Array(12);
 function base(p) { const a = IN.ambBase; if (p.u('uAmb') !== null) gl.uniform3f(p.u('uAmb'), a[0], a[1], a[2]); if (p.u('uBa') !== null) gl.uniform3f(p.u('uBa'), a[0], a[1], a[2]); if (p.u('uXL') !== null) { if (xlF !== FRAME_N) { xlF = FRAME_N; const s = L.amb; AM[0] = a[0]; AM[1] = a[1]; AM[2] = a[2]; L.amb = AM; xlU.set(XL.light(L)); L.amb = s; XL.light(L); } gl.uniform3fv(p.u('uXL'), xlU); } }
 const KIND = { cloud: 0, bamboo: 1, paper: 2, town: 3 }, lampNow = () => clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1);
 function uni(p) {
-  gl.useProgram(p); setCommon(p); base(p); const d = IN.room, O = IN.O, u = n => p.u(n); gl.uniform4f(u('uLo'), O[0] - 4, O[2] - 4, d.size[0] + 8, d.size[1] + 8); gl.uniform4f(u('uRm'), O[0], O[2], 0, O[1]); gl.uniform4f(u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(u('uBt'), O[0], O[2], lampNow(), 0);
+  gl.useProgram(p); setCommon(p); base(p); const d = IN.room, O = IN.O, u = n => p.u(n); gl.uniform4f(u('uLo'), O[0] - 4, O[2] - 4, d.size[0] + 8, d.size[1] + 8); gl.uniform4f(u('uRm'), O[0], O[2], d.back || 0, O[1]); gl.uniform4f(u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(u('uBt'), O[0], O[2], lampNow(), 0);
   const lp = clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1); if (u('uLn') !== null) { gl.uniform1i(u('uLn'), nL); gl.uniform4fv(u('uLp'), uP); gl.uniform4fv(u('uLc'), uC); gl.uniform4fv(u('uLr'), uR); gl.uniform1f(u('uLk'), XX.lensK || 1); gl.uniform1f(u('uOn'), lp); gl.uniform1f(u('uBk'), 1); CK.fill(lp); CK[7] = 1; gl.uniform1fv(u('uCk'), CK);
     const v = VP, x = P.x, y = P.y + .95, z = P.z, w = v[3] * x + v[7] * y + v[11] * z + v[15], vw = FSR.on ? FSR.w : canvas.width, vh = FSR.on ? FSR.h : canvas.height; gl.uniform4f(u('uHr'), ((v[0] * x + v[4] * y + v[8] * z + v[12]) / w * .5 + .5) * vw, ((v[1] * x + v[5] * y + v[9] * z + v[13]) / w * .5 + .5) * vh, 1.45 / (IN.view ? IN.view.h : 11) * vh, 0); }
   XX.bindTex(K.txt, 7); if (LM) XX.bindTex(LM, 18);
