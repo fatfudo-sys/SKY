@@ -126,18 +126,18 @@ IN.move = function (o, x, z, r) {
 // ---- 拿在手上：離開格網、不擋路，桌上的東西與附屬的部分（kin）跟著；settle 才重新佔位 --------------------------------------------------
 IN.hold = function (o) {
   if (o.held) return o; const on = riders(o), a = -o.r * PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)); o.from = { x: o.x, z: o.z, r: o.r, y: o.y, host: o.host }; lift(o); o.held = 1; o.host = 0; o.on = on;
-  for (const q of on) { const dx = q.x - o.x, dz = q.z - o.z; lift(q); q.held = 2; q.rel = [c * dx + s * dz, -s * dx + c * dz, q.y - o.y, (q.r - o.r) & 3]; } touch(o); return o;
+  for (const q of on) { const dx = q.x - o.x, dz = q.z - o.z; lift(q); q.held = 2; q.rel = [c * dx + s * dz, -s * dx + c * dz, q.y - o.y - (q.lift || 0), (q.r - o.r) & 3]; } touch(o); return o;
 };
 // 還沒擺出來的東西：只在手上，放下才佔位
 IN.ghost = function (id, r, opt) { const k = IN.kinds[id]; if (!k) return null; const [w, d] = foot(k, r & 3, opt); const o = { id: nextId++, k: id, kind: k, x: 0, z: 0, r: (r | 0) & 3, w, d, layer: layerOf(k), opt: opt || {}, use: null, y: 0, host: 0, house: -1, held: 1, on: [], from: null }; objs.push(o); return o; };
 IN.carry = function (o, x, z, y, r) {      // 手上的東西移到這裡（不對齊、不檢查）
   if (r != null && r !== o.r) { o.r = r & 3; [o.w, o.d] = foot(o.kind, o.r, o.opt); } o.x = x; o.z = z; o.y = y; const a = o.r * PI / 2 + (o.spin || 0), c = Math.cos(a), s = Math.sin(a);
-  if (o.on) for (const q of o.on) { const e = q.rel; q.x = x + c * e[0] + s * e[1]; q.z = z - s * e[0] + c * e[1]; q.y = y + e[2]; const n = (o.r + e[3]) & 3; if (n !== q.r) { q.r = n; [q.w, q.d] = foot(q.kind, n, q.opt); } q.spin = o.spin || 0; if (q.kin && q.kind.placed) q.kind.placed(q); }
+  if (o.on) for (const q of o.on) { const e = q.rel; q.x = x + c * e[0] + s * e[1]; q.z = z - s * e[0] + c * e[1]; q.y = y + e[2]; const n = (o.r + e[3]) & 3; if (n !== q.r) { q.r = n; [q.w, q.d] = foot(q.kind, n, q.opt); } q.spin = o.spin || 0; q.lift = 0; if (q.kin && q.kind.placed) q.kind.placed(q); }
 };
 IN.settle = function (o, x, z, r, force) {      // 放下：{ ok, why }；force 不檢查（放回原處）
   if (!o.held) return IN.move(o, x, z, r); r &= 3; const c = IN.canPlace(o.k, x, z, r, o.opt, o.id); if (!c.ok && !force) return c; if (!c.ok) { c.x = x; c.z = z; c.y = o.from ? o.from.y : IN.heightAt(x, z); c.host = o.from && o.from.host ? IN.byId(o.from.host) : null; [c.w, c.d] = foot(o.kind, r, o.opt); }
   o.spin = 0; IN.carry(o, c.x, c.z, c.y, r); o.w = c.w; o.d = c.d; o.held = 0; o.host = o.layer === 2 && c.host ? c.host.id : 0; o.from = null; drop(o); if (o.kind.placed) o.kind.placed(o);
-  for (const q of o.on || []) { q.held = 0; q.spin = 0; q.rel = null; drop(q); if (q.kind.placed) q.kind.placed(q); } o.on = null; c.ok = true; return c;
+  for (const q of o.on || []) { q.held = 0; q.spin = 0; q.rel = null; drop(q); if (q.kind.placed && !q.kin) q.kind.placed(q); } o.on = null; c.ok = true; return c;
 };
 IN.unhold = function (o) { if (!o.held) return; if (!o.from) { objs.splice(objs.indexOf(o), 1); o.gone = true; return; } const f = o.from; IN.settle(o, f.x, f.z, f.r, true); };
 // 附屬：跟著 o 走、不佔格、不存檔（灶的煙囪、田裡的菜）

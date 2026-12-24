@@ -109,6 +109,16 @@ const START = IN.cottageStart = [
   ['field', 11.5, 11], ['field', 14, 11], ['field', 11.5, 13.5], ['field', 14, 13.5],
   ['flower_0', 3.25, 14.75], ['flower_1', 6.75, 14.75], ['flower_2', 6.25, 14.75], ['flower_1', 1.25, 8.75], ['flower_2', 6.75, 6.75], ['flower_0', 6.25, 7.25], ['flower_0', 14.75, 9.25], ['flower_1', 14.75, 9.75], ['flower_1', 9.75, 14.75], ['flower_2', 1.25, 4.25], ['flower_1', 3.75, 1.25]
 ];
+// 第二套現成擺法：耕讀人家
+IN.cottageStudy = [
+  ['stove_farm', 8.5, 1.5], ['w_hang', 7.75, 1.25], ['vat', 7.25, 2.25], ['firewood', 7.25, 3.25, 1], ['cupboard', 10, 1.25], ['w_herbs', 9.75, 1.25], ['rug_big', 9.25, 4.5], ['table_farm', 9.25, 4.5], ['meal', 9, 4.25], ['oil', 9.75, 4.75], ['stool', 9.25, 5.25], ['stool', 8.25, 4.25], ['stool', 9.75, 3.75],
+  ['bed_farm', 13.75, 6.25, 3], ['store_farm', 11.5, 1.25], ['w_shelf', 12.5, 1.25], ['w_kite', 14.75, 2, 3], ['dresser', 14.75, 3, 3], ['w_fu', 14.75, 2.75, 3], ['w_notch', 14.75, 3.75, 3], ['bench_farm', 14.5, 4.25, 3], ['washstand', 14.75, 5.25, 3], ['w_tools', 14.75, 6.5, 3],
+  ['mat_2', 13.5, 2.25], ['lowtable', 13.5, 1.5], ['scrolls', 13.25, 1.25], ['candle', 13.75, 1.25], ['cushion_indigo', 13.25, 2.25], ['cushion_ochre', 13.75, 2.25], ['rug_small', 12.25, 5], ['kettle', 11.75, 3.25], ['chair_farm', 12.25, 3.75, 1], ['rack_cloth', 11.75, 6.75, 2],
+  ['wheel', 7.25, 5.5, 1], ['stool', 7.75, 5.75], ['yarn', 8.25, 6.25], ['sacks', 8, 6.75, 2], ['broom', 9.25, 6.75, 2], ['jar_brown', 7.25, 4.25],
+  ['lantern_out', 9.25, 7.25], ['plum', 7.5, 12.5], ['lowtable', 8.5, 13.5], ['teaset', 8.75, 13.25], ['stool', 9.25, 13.75], ['stool', 8.25, 14.25], ['bamboo', 6, 1.5], ['bamboo', 1.5, 1.5], ['rock_a', 2.5, 1.5], ['coop', 1.5, 7, 1], ['laundry', 4.5, 7.25], ['well_farm', 2.75, 9.75], ['trellis', 1.75, 12.75], ['block', 5, 3.75, 1], ['woodpile', 6.75, 4.5, 3], ['woodpile', 6.75, 3.5, 3], ['haystack', 2.25, 3.75], ['mill', 4.5, 1.5], ['trays', 14, 14.5], ['jar_green', 8.25, 7.25], ['jar_red', 7.75, 7.25], ['planter', 12.5, 7.25], ['crate', 14.75, 7.75],
+  ['field', 11.5, 9.5], ['field', 14, 9.5], ['field', 11.5, 12], ['field', 14, 12],
+  ['flower_0', 3.25, 14.75], ['flower_1', 6.75, 14.75], ['flower_2', 6.25, 14.75], ['flower_1', 1.25, 8.75], ['flower_2', 6.75, 6.75], ['flower_0', 6.25, 7.25], ['flower_0', 7.25, 13.25], ['flower_1', 6.75, 12.25], ['flower_1', 9.75, 14.75], ['flower_2', 1.25, 5.25], ['flower_1', 3.25, 1.25]
+];
 XX.onReady(() => {
   const H = XX.home; if (!H) return; H.room('cabin', ID, START.map(q => ({ item: q[0], at: [q[1], q[2]], r: q[3] || 0 })), path);
   H.use('stove_farm', { label: '看看灶火', fn: () => say(between(5, 10) ? '鍋裡的粥咕嘟咕嘟，米香滿屋。' : between(10, 16) ? '灶裡埋著火種，鍋邊還是溫的。' : '柴火劈啪一聲，映得臉上暖烘烘的。') });

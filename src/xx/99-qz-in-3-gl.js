@@ -301,7 +301,8 @@ function draw(refl) {
   gl.bindVertexArray(null); flatFirst(false);
 }
 // ---- 小圖：把真正的物件拍成圖（佈置的卡片用）。parts: [{ k, opt, x, y, z, r }]，回傳 canvas；著色器還沒好就回 null ----------------------------
-let TH = null, T1 = null; const TI = new Float32Array(12);
+GL.mesh = fn => mesh(fn, 0);
+let TH = null, T1 = null;
 GL.snap = function (parts, px, o) {
   if (!GL.on || !got(want())) return null; o = o || {}; const N = px * 2; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; const L1 = [];
   for (const q of parts) { const kd = IN.kinds[q.k], m = kd && (q.m || meshOf(q.o || (q.o = { k: q.k, kind: kd, opt: q.opt || {} }))); if (!m) continue; const a = (q.r || 0) * PI / 2, c = Math.cos(a), s = Math.sin(a), X = q.x || 0, Y = q.y || 0, Z = q.z || 0; for (const i of [0, 2]) for (const j of [1, 3]) { const bx = m.box[i], bz = m.box[j], wx = X + c * bx + s * bz, wz = Z - s * bx + c * bz; x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz); } y0 = Math.min(y0, Y + m.y0); y1 = Math.max(y1, Y + m.top); L1.push([m, X, Y, Z, a]); }

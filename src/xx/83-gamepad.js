@@ -339,6 +339,8 @@ const RT_ = [
   { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
   { k: 'xcdlg', q: '#xcDlg.on' },
+  { k: 'hmDlg', q: '#hmDlg.on', back: () => XX.home.ui.dlgBack() },
+  { k: 'hmP', q: '#hmP.on', none: true, raw: () => XX.home.ui.pad(PADQ), back: () => XX.home.ui.back() },      // 佈置：自己讀搖桿與按鈕（一鍵一件事）
   { k: 'xhBook', q: '#xhBook.on', tabs: '.bk-tab', item: '.bk-n', go: '.bk-det .acts button:not([disabled])' },
   { k: 'xhMapP', q: '#xhMapP.on', none: true, map: true, hint: [['@ls', '移動'], ['@lt', ''], ['@rt', '縮放'], ['@y', '回到自己']] },
   { k: 'xhTalk', q: '#xhTalk.on', fresh: true, ok: talkOk },
@@ -506,7 +508,7 @@ function follow(s) {      // the focus scrolled out of sight: take the nearest t
   const up = c.top < w.top, x = c.left + c.width / 2; let b = null, bd = 1e9; for (const e of cands()) { if (!s.contains(e)) continue; const r = e.getBoundingClientRect(); if (!inn(r)) continue; const d = (up ? r.top - w.top : w.bottom - r.bottom) + Math.abs(r.left + r.width / 2 - x) * .5; if (d < bd) { bd = d; b = e; } } if (b) focus(b);
 }
 const nav = { x: 0, y: 0, t: 0, n: 0, lk: false };
-const dn = i => B[i] && !B0[i];
+const dn = i => B[i] && !B0[i], PADQ = { B, V, ST, SR, dn, up: i => !B[i] && !!B0[i], ok: () => OK(), no: () => NO(), dt: 0 };
 let stageDn = false, stT = 0; const stg = { x: 0, y: 0 };
 function stageDrag(x, y, end) {      // the paper doll and the creator turn by a pointer drag: play one with the right stick, far off the screen so that it never takes hold of a dot on her face
   const e = root && root.stage && ($(root.stage, root.el) || $(root.stage)); if (!e && !stageDn) return; const tgt = e || stg.e; if (!tgt) return;
@@ -523,6 +525,7 @@ function menu(t) {
     if (neu && t - tEnter < 6000) grdT = t; if (any) grd = 1; else if (grd === 1) grd = 2;
     if (grd < 2 || t - grdT < 330) { ensure(); return; } grd = 0;
   }
+  if (root.raw) { if (t - tEnter > 90) { PADQ.dt = dt; root.raw(); } return; }
   if (late) for (let i = 0; i < 12; i++) if (dn(i)) { settle(); ensure(); break; }
   if (t - tEnter > (root.wait || 90)) {
     if (dn(okB)) { if (root.ok) root.ok(); else if (typing) untype(); else press(); root = root && root.el.isConnected ? root : null; if (!root) return; }
@@ -629,7 +632,7 @@ function ring() {
 }
 const it = (t, l) => '<span class="i">' + (Array.isArray(t) ? t.map(tk).join('') : t === 'map8' ? glyph(8) : tk(t)) + (l ? ' ' + l : '') + '</span>';
 function bar() {
-  if (!root || !on) { if (br) br.classList.remove('on'); return; }
+  if (!root || !on || root.raw) { if (br) br.classList.remove('on'); return; }
   const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
   if (!br) { br = D.createElement('div'); br.id = 'xpBar'; body.appendChild(br); }
   let h = tip ? '<em>' + esc(tip) + '</em>' : '';
