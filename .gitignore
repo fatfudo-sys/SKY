@@ -3,5 +3,3 @@ node_modules/
 .shots/
 .perf/
 .claude/worktrees/
-cloudflare/public/index.html
-.wrangler/

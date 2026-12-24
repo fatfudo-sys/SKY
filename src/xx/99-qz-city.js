@@ -331,7 +331,7 @@
     return '';
   }
   const st = document.createElement('style');
-  st.textContent = '#qzcTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}#qzcTags div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;color:#fff6e2;font:600 13px/1.25 "Noto Serif TC","Songti TC",serif;text-shadow:0 0 3px #000,0 1px 3px #000;will-change:transform}#qzcTags small{display:block;font-size:10.5px;font-weight:500;color:#e2d3ac}#qzcTags b{display:block;font-size:24px;line-height:1;color:#ffd45e}#qzcTags .q b{color:#9fe6c4}';
+  st.textContent = '#qzcTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}#qzcTags div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;color:#fff6e2;font:600 13px/1.25 "Noto Serif TC","Songti TC",serif;text-shadow:0 0 3px #000,0 1px 3px #000;will-change:transform}#qzcTags small{display:block;font-size:10.5px;font-weight:500;color:#e2d3ac}#qzcTags b{display:block;font-size:24px;line-height:1;color:#ffd45e}#qzcTags .q b{color:#9fe6c4}';
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'qzcTags'; const TAG = {};
   function tags(show) {

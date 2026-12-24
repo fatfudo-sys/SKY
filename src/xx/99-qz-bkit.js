@@ -289,13 +289,23 @@ function upload(b){
 }
 function freeMesh(m){gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertexArray(m.vao);KIT.stats.mb-=m.bytes/ 1048576;}
 const guard=(it,b,lod)=>{const nv=b.nv,ni=b.ni,st=b.st.length;b.lod=lod;b.lt=null;b.ca=255;b.cl=0;b.cw=0;b.ck=it.ck|0;b.wk=null;try{it.fn(b,lod);}catch(e){b.nv=nv;b.ni=ni;if(KIT.err!==e.message){KIT.err=e.message;XX.logErr&&XX.logErr('qzbuild:item',e);}}while(b.st.length>st)b.pop();};
+// [perf] Every item remembers its own piece of each level's index buffer and its box: draw() skips what is out of sight, takes the level by the item's own distance and
+// goes from near to far. Before, a cell of 32 m was one draw in build order: 40 % of its triangles were outside the view and walls were lit again and again from behind.
+function part(it,b,L){const n0=b.ni,v0=b.nv;guard(it,b,L);(it.R||(it.R=[null,null,null]))[L]=[n0,b.ni-n0];let B=it.b;if(!B)B=it.b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=v0;i<b.nv;i++){const o=i*7;for(let k=0;k<3;k++){const v=b.f[o+k];if(v<B[k])B[k]=v;if(v>B[k+3])B[k+3]=v;}}}
+// flames, writing and leaves have holes (discard): they go to the end of a cell's index range and are drawn last, everything else by a program without a discard (XL.solid)
+const HOLES=1<<M.GLOW|1<<M.TEXT|1<<M.LEAF;let SI=new Uint32Array(1<<15);
+function split(c,b,L,i0){
+  const n=b.ni-i0,ix=b.ix,u=b.u8;if(SI.length<n)SI=new Uint32Array(n*2);SI.set(ix.subarray(i0,b.ni));let o=i0;
+  for(const h of[0,1])for(const it of c.items){const R=it.R[L];if(!h)R[4]=R[0],R[5]=R[1];const a=R[4]-i0,o0=o;for(let i=a;i<a+R[5];i+=3)if((HOLES>>(u[SI[i]*STR+23]&31)&1)===h){ix[o++]=SI[i];ix[o++]=SI[i+1];ix[o++]=SI[i+2];}R[h*2]=o0;R[h*2+1]=o-o0;if(!h&&it===c.items[c.items.length-1])c.sN=o-i0;}
+  return c.sN;
+}
 // L2：整張圖一個緩衝，每格一段；同時把碰撞級（3）收成三角面交給 XX.solid
 function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分幀執行
   const t0=performance.now();KIT.cells.clear();cells.length=0;
   for(const it of KIT.items){const k=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS);let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
   const b=new Bld(1<<17),C=new Bld(1<<16);
   for(const c of cells){
-    c.i0=b.ni;const v0=b.nv;for(const it of c.items){guard(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;
+    c.i0=b.ni;const v0=b.nv;for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
     for(let i=v0;i<b.nv;i++){const o=i*7,x=b.f[o],y=b.f[o+1],z=b.f[o+2];if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
     c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;yield;
   }
@@ -308,9 +318,10 @@ function* solidSoup(){
     let o=i*6;for(const p of[a,b,c]){D[o]=f[p];D[o+1]=f[p+1];D[o+2]=f[p+2];D[o+3]=nx;D[o+4]=ny;D[o+5]=nz;o+=6;}}
   KIT.solid=null;return D;
 }
-(XX.warm=XX.warm||[]).push(()=>[[VS,FS()]]);   // [boot]
+// 低 and the governor's last rungs draw with a short program (09-lite.js)
+const prog=XL.duo('qzBld',()=>[VS,FS()],()=>[XL.houseVS(VS),XL.houseFS()],p=>{gl.useProgram(p);gl.uniform1iv(p.u('uLY'),LY.map(n=>XM_BAKE.L[n]));const l=p.u('uTxt');if(l)gl.uniform1i(l,7);},true);
 function* initGL(){
-  const p=KIT.p=program(VS,FS(),'qzBld');gl.useProgram(p);gl.uniform1iv(p.u('uLY'),LY.map(n=>XM_BAKE.L[n]));const l=p.u('uTxt');if(l)gl.uniform1i(l,7);yield;KIT.txt=atlas();yield;
+  prog();yield;KIT.txt=atlas();yield;
   const b=KIT.far;REG.m=upload(b);KIT.stats.mb+=REG.m.bytes/ 1048576;KIT.far=null;KIT.on=true;
 }
 const tier=()=>qName==='low'?0:qName==='med'?1:qName==='high'?2:3;
@@ -319,14 +330,14 @@ let BW=[null,null],lastC=[1e9,0],tDraw=0;
 const cellD=(c,e)=>hyp(Math.max(c.x0-e[0],0,e[0]-c.x1),Math.max(c.y0-e[1],0,e[1]-c.y1)*.8,Math.max(c.z0-e[2],0,e[2]-c.z1));
 // 依距離挑要建的格，在時間預算內逐件建立
 function stream(e,budget){
-  const q=tier(),k=AQ.on?AQ.lod:1,r0=R0[q]*k,r1=R1[q]*k,t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
+  const q=tier(),k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
   for(const c of cells){c.d=cellD(c,e);if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
   if(best.length){
     best.sort((a,b)=>a[0]-b[0]);
     for(const[,c,L]of best){
       let j=c.job&&c.job.L===L?c.job:(c.job={L,i:0,b:null});const B=j.b||(j.b=BW[L]&&!BW[L].busy?BW[L]:new Bld(1<<15));if(!BW[L])BW[L]=B;if(j.i===0){B.reset();B.busy=true;}
-      while(j.i<c.items.length){guard(c.items[j.i++],B,L);if(performance.now()-t0>budget)break;}
-      if(j.i>=c.items.length){const m=upload(B);m.use=now;c.m[L]=m;B.busy=false;c.job=null;KIT.stats.mb+=m.bytes/ 1048576;}
+      while(j.i<c.items.length){part(c.items[j.i++],B,L);if(performance.now()-t0>budget)break;}
+      if(j.i>=c.items.length){split(c,B,L,0);const m=upload(B);m.use=now;c.m[L]=m;B.busy=false;c.job=null;KIT.stats.mb+=m.bytes/ 1048576;}
       if(performance.now()-t0>budget)break;
     }
   }
@@ -336,14 +347,29 @@ function stream(e,budget){
 }
 let ft=0;
 function tick(e){const now=performance.now(),dt=ft?now-ft:16;ft=now;const jump=hyp(e[0]-lastC[0],e[2]-lastC[1])>30;lastC=[e[0],e[2]];stream(e,jump?900:clamp(dt*.16,2.5,220));}
-const levelOf=(c,q)=>{const k=AQ.on?AQ.lod:1;return c.m[0]&&c.d<R0[q]*k*1.1?0:c.m[1]&&c.d<R1[q]*k*1.06?1:2;};
+const mdx=gl.getExtension('WEBGL_multi_draw'),MC=new Int32Array(8192),MO=new Int32Array(8192);
+// index ranges [offset, count] of one mesh in one call
+function runs(m,A){
+  if(!A.length)return;let n=0;for(const[o,c]of A){if(!c)continue;if(n&&MO[n-1]+MC[n-1]*m.sz===o*m.sz)MC[n-1]+=c;else if(n<8192){MO[n]=o*m.sz;MC[n++]=c;}}if(!n)return;
+  gl.bindVertexArray(m.vao);if(mdx&&n>1)mdx.multiDrawElementsWEBGL(gl.TRIANGLES,MC,0,m.ty,MO,0,n);else for(let i=0;i<n;i++)gl.drawElements(gl.TRIANGLES,MC[i],m.ty,MO[i]);KIT.stats.drawn++;
+}
+// one cell near the camera, item by item; what is far enough for the coarse level goes to the far list L2, everything with holes to H
+function drawCell(c,q,e,L2,H){
+  const k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),S=[[],[]],h2=H[2],by=(a,b)=>a[0]-b[0];let tr=0;
+  for(const it of c.items){const b=it.b;if(!b||b[0]>b[3]||!boxVisible(b[0]-.4,b[1]-.2,b[2]-.4,b[3]+.4,b[4]+1.2,b[5]+.4))continue;
+    const d=hyp(Math.max(b[0]-e[0],0,e[0]-b[3]),Math.max(b[1]-e[1],0,e[1]-b[4])*.8,Math.max(b[2]-e[2],0,e[2]-b[5])),h=it.l;let L=d<r0*(h===0?1.1:1)?0:d<r1*(h===1||h===0?1.06:1)?1:2;it.l=L;   // the level in use holds on a little longer
+    if(L===0&&!c.m[0])L=1;if(L===1&&!c.m[1])L=c.m[0]&&d<r0*1.6?0:2;const R=it.R[L];if(!R)continue;tr+=R[1]+R[3];if(L===2){L2.push([R[0],R[1]]);h2.push([R[2],R[3]]);}else S[L].push([d,R]);}
+  for(const L of[0,1]){const A=S[L];if(!A.length)continue;A.sort(by);runs(c.m[L],A.map(a=>[a[1][0],a[1][1]]));H[0].push([c.m[L],A.map(a=>[a[1][2],a[1][3]])]);}
+  return tr;
+}
 function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform2f(p.u('uTilt'),0,0);gl.uniform1f(p.u('uBk'),1);}
 let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
-  if(!KIT.on)return 0;if(!refl)tick(e);const p=KIT.p,q=tier();bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
-  const near=[],farL=[];for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;const L=refl?2:levelOf(c,q);if(L===2)farL.push(c);else near.push([c,L]);}
-  near.sort((a,b)=>a[0].d-b[0].d);for(const[c,L]of near){const m=c.m[L];gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);tr+=m.n;KIT.stats.drawn++;}
-  for(const c of farL){if(run0>=0&&run1===c.i0)run1=c.i0+c.n2;else{flushRun();run0=c.i0;run1=c.i0+c.n2;}tr+=c.n2;}flushRun();   // [perf] near walls first: they hide most of the far ones
+  if(!KIT.on)return 0;if(!refl)tick(e);const q=tier(),p=prog(!refl),ph=prog(),use=p=>{bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);};use(p);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
+  const near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
+    if(refl)farL.push([c.i0,c.n2]);else if(!c.m[0]&&!c.m[1]||c.d>lim){tr+=c.n2;farL.push([c.i0,c.s2]);H[2].push([c.i0+c.s2,c.n2-c.s2]);}else near.push(c);}
+  near.sort((a,b)=>a.d-b.d);for(const c of near)tr+=drawCell(c,q,e,farL,H);   // [perf] near walls first: they hide most of the far ones
+  runs(REG.m,farL);if(!refl){if(ph!==p)use(ph);for(const[m,A]of H[0])runs(m,A);runs(REG.m,H[2]);}KIT.p=ph;
   gl.bindVertexArray(null);flatFirst(false);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
 }
 function shadow(c){
@@ -351,6 +377,6 @@ function shadow(c){
   for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }
-Object.assign(KIT,{space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
+Object.assign(KIT,{prog,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
 XX.qzKit=KIT;
 })();

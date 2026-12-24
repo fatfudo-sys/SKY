@@ -19,7 +19,7 @@ const TOUCH = D.body.classList.contains('touch');
 // =====================================================================================================
 const css = D.createElement('style');
 css.textContent = `
-body.xc-open :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhMid,#xhTitle){opacity:0!important;pointer-events:none!important}
+body.xc-open :is(#xh,#xhCv,#xhQk,#vpad,#tgRet,#xpPrompt,#xhMid,#xhTitle){opacity:0!important;pointer-events:none!important}
 body.xc-open #vpad *{pointer-events:none!important}
 #xhPF .nm{font:900 17px/1.15 ${KAI};letter-spacing:.3em;color:#fff6e2;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8)}
 #xhM .sh-md{font:500 12px/1.55 ${SERIF};color:var(--ink2);letter-spacing:.04em;margin:-4px 0 8px}#xhM .sh-md b{color:var(--cin);font-weight:800}

@@ -119,9 +119,9 @@ LIFE.gl={VS,FS,UB,UI,UF,TS,facePix,creasePix,FACE_ID};
 const G=LIFE.G={ok:false,p:null,pd:null,mesh:new Map(),frames:0},IW=100,IH=24,IN=new Float32Array(IW*5*IH*4),CAP=IW*IH;
 const bind=(u,t,tex)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(t,tex);};
 const f16=(()=>{const f=new Float32Array(1),u=new Uint32Array(f.buffer);return v=>{f[0]=v;const x=u[0],s=(x>>>16)&0x8000,e=((x>>>23)&255)-112,m=(x>>>13)&1023;return e<=0?s:e>30?s|0x7bff:(s|(e<<10))+m+((x>>>12)&1);};})();
-(XX.warm=XX.warm||[]).push(()=>[[VS,FS]]);   // [boot]
+const prog=XL.duo('qzLife',()=>[VS,FS],()=>[XL.lifeVS(VS,SL),XL.lifeFS()]);   // the full program, or the short one of 09-lite.js at 低 and the governor's last rungs
 function*setup(){
-  G.p=program(VS,FS,'qzLife');yield;G.pd=XX.depthProg(VS,'qzLifeShadow');yield;
+  G.p=prog();yield;G.pd=XX.depthProg(VS,'qzLifeShadow');yield;
   const T=yield*MO.bake(),H=MO.rows(),h=new Uint16Array(T.length);for(let i=0;i<T.length;i++)h[i]=f16(T[i]);yield;
   G.tb=gl.createTexture();bind(UB,gl.TEXTURE_2D,G.tb);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA16F,MO.W,H);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,MO.W,H,gl.RGBA,gl.HALF_FLOAT,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);G.bs=[1/MO.W,1/H];
   G.ti=gl.createTexture();bind(UI,gl.TEXTURE_2D,G.ti);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,IW*5,IH);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
@@ -130,6 +130,8 @@ function*setup(){
   bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);
 }
 function upload(key,L,m){ // m = {buf, n, idx}
+  // [perf] Direct3D reads flat values from the first vertex: the same triangles, started one corner earlier, keep the colours of GL's last-vertex rule and need no geometry shader
+  if(pvExt)for(let i=0,I=m.idx;i<I.length;i+=3){const c=I[i+2];I[i+2]=I[i+1];I[i+1]=I[i];I[i]=c;}
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,m.buf,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.idx),gl.STATIC_DRAW);
   for(let i=0;i<6;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,32,12);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,32,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,32,20);gl.vertexAttribPointer(4,2,gl.SHORT,true,32,24);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,true,32,28);gl.bindVertexArray(null);
   let e=G.mesh.get(key);if(!e)G.mesh.set(key,e=[]);e[L]={vao,cnt:m.idx.length,nv:m.n};
@@ -223,6 +225,10 @@ function pathAt(P,s,a){ // position + tangent; a.k remembers the segment
 }
 // stretches of a road that lie under water: people turn back at the bank
 const wetOf=P=>{if(!P.wet){P.wet=[];let o=-1;for(let s=0;s<=P.len;s+=.5){const q=pathAt(P,s,{k:0}),w=hL(q[0],q[1])<-.3;if(w&&o<0)o=s;if(!w&&o>=0){P.wet.push([o-1.2,s+1.2]);o=-1;}}}return P.wet;};
+// [perf] governor steps shorten the detail distances (XL.k); in the light picture nobody smaller than about six pixels is drawn
+const LK=[0,0,0],LITE_L=[0,8,24];
+function lods(base){const k=XL.k(),b=XL.on()?LITE_L:base;for(let i=0;i<3;i++)LK[i]=Math.min(base[i],b[i])*k;return LK;}
+const farOf=far=>XL.on()?Math.min(far,120,Math.max(45,1.7*rndH()/(1.11*6))):far*Math.max(.6,XL.k());
 const NEAR=[];let nNear=0,tick=0,lastT=-1,lastCam='';
 // somebody who stands in the middle of a stall or a post takes a step out of it
 function stepOut(a){const s=XX.solid;if(!s||!s.blocked||/^sit/.test(a.key)||!s.blocked(a.X,a.Z,a.Y,.12))return;for(const r of[.35,.6,.9])for(let i=0;i<8;i++){const x=a.X+sin(i*PI/4)*r,z=a.Z+cos(i*PI/4)*r,y=hL(OX-x,z-OZ)+OY;if(abs(y-a.Y)<.3&&!s.blocked(x,z,y,.24)){a.X=x;a.Z=z;a.Y=y;a.x=OX-x;a.z=z-OZ;return;}}}
@@ -255,7 +261,7 @@ function avoid(dt){
 }
 // sets: 0 what the camera sees, 1/2 near and mid shadow cascade, 3 reflection
 const SETS=[0,1,2,3].map(()=>({b:new Map(),n:0})),BATCH=[];let used=0;
-function put(set,a,L,now){const m=G.mesh.get(a.key);if(!m)return;while(L<3&&!m[L])L++;while(L>0&&!m[L])L--;if(!m[L])return;let l=set.b.get(m[L]);if(!l)set.b.set(m[L],l={m:m[L],a:[],n:0,base:0});l.a[l.n++]=a;}
+function put(set,a,L,now){const m=G.mesh.get(a.key);if(!m)return;while(L<3&&!m[L])L++;while(L>0&&!m[L])L--;if(!m[L])return;let l=set.b.get(m[L]);if(!l)set.b.set(m[L],l={m:m[L],a:[],n:0,base:0,d:1e9});l.a[l.n++]=a;if(a.d<l.d)l.d=a.d;}
 function record(a,o,now){
   const w=a.cw,s=a.cs;let ra,rb=0,bl=0;const sr=s?s.row+((now/s.dur+a.seed*7)%1)*s.n:0;if(a.cs2){ra=sr;rb=a.cs2.row+((now/a.cs2.dur+a.seed*7)%1)*a.cs2.n;bl=a.xf*a.xf*(3-2*a.xf);}else if(a.P||a.go){ra=w.row+a.ph*w.n;if(a.mv<.98){rb=sr;bl=1-a.mv;bl=bl*bl*(3-2*bl);}}else ra=sr;
   IN[o]=a.X;IN[o+1]=a.Y;IN[o+2]=a.Z;IN[o+3]=a.W;IN[o+4]=ra;IN[o+5]=rb;IN[o+6]=bl;IN[o+7]=a.sc;IN[o+8]=a.c1;IN[o+9]=a.c2;IN[o+10]=a.c3;IN[o+11]=a.c4;IN[o+12]=a.sl;IN[o+13]=a.seed;IN[o+14]=a.girth;IN[o+15]=a.skin;IN[o+16]=a.fade;IN[o+17]=a.face;IN[o+18]=a.shear||0;IN[o+19]=a.hd||0;
@@ -264,15 +270,16 @@ function record(a,o,now){
 const hides=(a,x,y,z)=>{const c=S.cam.pos,P=S.player;if(!P)return false;const vx=P.x-c[0],vy=P.y+1.2-c[1],vz=P.z-c[2],l=hypot(vx,vy,vz);if(l<1.2||l>9)return false;const t=(x*vx+z*vz)/(vx*vx+vz*vz+.01);if(t<.02||t*l>l-.7)return false;const h=vy*t-y;return h>-.3&&h<2.1*a.sc&&hypot(x-vx*t,z-vz*t)<.30+a.rad*.5;};
 function frame(){
   const now=XX.time||0,cam=S.cam.pos,ck=cam[0].toFixed(3)+cam[1].toFixed(3)+cam[2].toFixed(3)+S.cam.yaw.toFixed(4)+(S.cam.pitch||0).toFixed(4);if(now===lastT&&ck===lastCam)return;const t0=performance.now(),dt=lastT<0?0:clamp(now-lastT,0,.1),moved=now!==lastT;lastT=now;lastCam=ck;tick++;
-  const A=upNow?UPA:LIFE.agents;if(moved&&!upNow&&QM.step)QM.step();const q=typeof qName==='string'?qName:'high',far=(upNow?CFG.farU:CFG.far)[q]||110,LD=(upNow?CFG.U:CFG.L)[q]||CFG.L.high,low=q==='low',cz=cam[2],cx=cam[0];nNear=0;for(const s of SETS)for(const l of s.b.values())l.n=0;
+  const A=upNow?UPA:LIFE.agents;if(moved&&!upNow&&QM.step)QM.step();const q=typeof qName==='string'?qName:'high',far=farOf((upNow?CFG.farU:CFG.far)[q]||110),LD=lods((upNow?CFG.U:CFG.L)[q]||CFG.L.high),low=q==='low',cz=cam[2],cx=cam[0];nNear=0;for(const s of SETS)for(const l of s.b.values()){l.n=0;l.d=1e9;}
   const N=A.length,F2=(far*1.25+6)**2;for(let i=0;i<N;i++){
   const a=A[i],ex=a.X-cx,ez=a.Z-cz,d2=ex*ex+ez*ez;if(!(d2<F2)&&a.lt>0){if(((i+tick)&31)===0)move(a,now,false);continue;}
-  const close=d2<2116;if(moved||a.lt===0){if(close||a.vis||((i+tick)&3)===0||a.lt===0)move(a,now,close);}const gx=a.X-cx,gy=a.Y-cam[1],gz=a.Z-cz,d=Math.sqrt(gx*gx+gy*gy+gz*gz);a.vis=0;if(d>far*(a.r>2?1.25:1))continue;
+  const close=d2<2116;if(moved||a.lt===0){if(close||a.vis||((i+tick)&3)===0||a.lt===0)move(a,now,close);}const gx=a.X-cx,gy=a.Y-cam[1],gz=a.Z-cz,d=Math.sqrt(gx*gx+gy*gy+gz*gz);a.vis=0;a.d=d;if(d>far*(a.r>2?1.25:1))continue;
   if(close)NEAR[nNear++]=a;const y=a.Y+a.h*.85,R=a.r*a.sc+.25,fl=far*(a.r>2?1.25:1);a.fade=min(clamp((fl-d)/(fl*.12),0,1),d<3?clamp((hypot(gx,gz,gy>0?gy:max(0,-gy-1.7*(a.sc||1)))-.55)/.4,0,1):1);if(close&&(d<4.5||a.oc)){a.oc=clamp((a.oc||0)+(hides(a,gx,gy,gz)?dt:-dt)*4,0,1);a.fade*=1-a.oc;}const e=d/(a.big||1.2)*1.2,hy=a.lod;let L=e<LD[0]?0:e<LD[1]?1:e<LD[2]?2:3;if(L!==hy&&abs(e-LD[min(L,hy)])<LD[min(L,hy)]*.05)L=hy;a.lod=L;
   const see=XX.sphereVisible?XX.sphereVisible(a.X,y,a.Z,R):true;if(see){a.vis=1;put(SETS[0],a,L,now);}
   if(d<62&&(see||XX.shadowSees(a.X,y,a.Z,R))){if(d<26)put(SETS[1],a,min(3,max(2,L+1)),now);put(SETS[2],a,min(3,L+2),now);}
   if(see&&!low&&(a.boat||a.wet)&&d<(upNow?50:90))put(SETS[3],a,min(3,max(2,L+1)),now);
   }
+  for(const l of SETS[0].b.values())if(l.n>1){l.a.length=l.n;l.a.sort((a,b)=>a.d-b.d);}   // near people first: they hide the ones behind
   let id=0;for(const s of SETS)for(const l of s.b.values()){l.base=id;for(let i=0;i<l.n&&id<CAP;i++,id++)record(l.a[i],id*20,now);if(id-l.base<l.n)l.n=id-l.base;}
   used=id;if(id){bind(UI,gl.TEXTURE_2D,G.ti);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,IW*5,Math.ceil(id/IW),gl.RGBA,gl.FLOAT,IN,0);gl.activeTexture(gl.TEXTURE0);}
   if(moved&&dt>0)avoid(dt);LIFE.stats.js=+(LIFE.stats.js*.9+(performance.now()-t0)*.1).toFixed(3);LIFE.stats.agents=N;
@@ -280,11 +287,11 @@ function frame(){
 function drawSet(k,p){
   gl.useProgram(p);setCommon(p);bind(UB,gl.TEXTURE_2D,G.tb);bind(UI,gl.TEXTURE_2D,G.ti);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(p.u('qzB'),UB);gl.uniform1i(p.u('qzI'),UI);if(p.u('qzF'))gl.uniform1i(p.u('qzF'),UF);gl.uniform2f(p.u('uBS'),G.bs[0],G.bs[1]);if(p.u('uCheap'))gl.uniform1i(p.u('uCheap'),(typeof qName==='string'&&qName==='low')||k===3?1:0);
   if(p.u('uUp'))gl.uniform2f(p.u('uUp'),upNow?1:0,upNow&&LIFE.lampUp?LIFE.lampUp():0);
-  gl.disable(gl.CULL_FACE);let t=0,d=0,n=0;const ub=p.u('uBase');for(const l of SETS[k].b.values()){if(!l.n)continue;gl.uniform1i(ub,l.base);gl.bindVertexArray(l.m.vao);gl.drawElementsInstanced(gl.TRIANGLES,l.m.cnt,gl.UNSIGNED_SHORT,0,l.n);t+=l.m.cnt/3*l.n;d++;n+=l.n;}gl.bindVertexArray(null);
+  gl.disable(gl.CULL_FACE);let t=0,d=0,n=0;const ub=p.u('uBase'),G3=[...SETS[k].b.values()];if(k===0)G3.sort((a,b)=>a.d-b.d);flatFirst(true);for(const l of G3){if(!l.n)continue;gl.uniform1i(ub,l.base);gl.bindVertexArray(l.m.vao);gl.drawElementsInstanced(gl.TRIANGLES,l.m.cnt,gl.UNSIGNED_SHORT,0,l.n);t+=l.m.cnt/3*l.n;d++;n+=l.n;}flatFirst(false);gl.bindVertexArray(null);
   if(typeof stats==='object'&&stats){stats.draws+=d;}return[n,d,t];
 }
 const here=()=>{if(!CFG.on||!S.cam)return false;const lw=QMG.stats&&S.cam.pos[1]<QMG.cloudY&&QMG.inPlain(S.cam.pos[0],S.cam.pos[2]);if(lw){upNow=false;return G.ok;}upNow=true;return !!(G.okUp&&UPA.length&&LIFE.upHere&&LIFE.upHere());};
-const drawLife=LIFE.draw=refl=>{if(!here())return;frame();const r=drawSet(refl?3:0,G.p);if(!refl){LIFE.stats.drawn=r[0];LIFE.stats.draws=r[1];LIFE.stats.tris=r[2];}};drawLife.label='qzLife:draw';
+const drawLife=LIFE.draw=refl=>{if(!here())return;frame();const r=drawSet(refl?3:0,G.p=prog());if(!refl){LIFE.stats.drawn=r[0];LIFE.stats.draws=r[1];LIFE.stats.tris=r[2];}};drawLife.label='qzLife:draw';
 const shadowLife=LIFE.shadow=c=>{if(c.i>1||!here())return;frame();drawSet(c.i+1,G.pd);};shadowLife.label='qzLife:shadow';
 Object.assign(LIFE,{person,avoidUp:NEAR});LIFE.near=()=>nNear;LIFE.pk=pk;LIFE.hx=hx;LIFE.hL=hL;LIFE.A=A;
 // line-up for the look tool: LIFE.show(['farmer', …], x, z, {yaw, walk, gap}) in world coordinates
