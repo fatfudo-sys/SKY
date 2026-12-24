@@ -63,9 +63,9 @@ XX.heroActs = {
   dead:     { clip: 'death', freeze: 1.62, sheathe: 1 },
   rise:     { clip: 'revive', sheathe: 1 },
   // ---- 單次：採集、起居 ----
-  gather:   { clip: 'gather', speed: 1.15, free: 1 },
-  mine:     { clip: 'chop', speed: 1.25, grip: 1, free: 1 },
-  chop:     { clip: 'chop', speed: 1.25, grip: 1, free: 1 },
+  gather:   { clip: 'gather', speed: 1.15, layer: 'gather', free: 1 },
+  mine:     { clip: 'chop', speed: 1.25, grip: 1, layer: 'mine', free: 1 },
+  chop:     { clip: 'chop', speed: 1.25, grip: 1, layer: 'chop', free: 1 },
   fish:     { clip: 'scoop', speed: 1.1, free: 1 },
   triumph:  { clip: 'triumph', free: 1 },                                // 升級、突破
   bow:      { clip: 'bow' }, wave: { clip: 'wave' }, spin: { clip: 'spin' },

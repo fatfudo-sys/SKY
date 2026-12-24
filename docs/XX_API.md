@@ -310,7 +310,8 @@ All are no-ops unless `XX.game===true`. Engine helpers: `XXG()` (game mode?), `X
 
 ### 4.2 Spawn / ready (hook 3)
 
-Boot: `buildWorld → edInit → buildAquatic → initGL → setQuality → resetRaft(55) → XX_spawn() → UI init → XX_ready() → hide #loading → loop`. Core implements both: `XX_spawn` teleports to
+Boot: `buildWorld → edInit → buildAquatic → initGL → setQuality → resetRaft(55) → XX_spawn() → UI init →
+XX_ready() → hide #loading → loop` (loading screen: `docs/modules/loading.md`). Core implements both: `XX_spawn` teleports to
 `XX.world.spawn` (`XX.teleport(x,z,yaw,y)` — `spawn.y` optional, see §3.2; camera pitch −0.2, dist 6.5 unless
 `spawn.pitch/dist`), `XX_ready` runs `XX.ready`.
 
@@ -538,9 +539,9 @@ A normal attack (`attack()` → `P.atk`) plays `basic1..3` by itself, following 
 
 `body.xx-game` hides `#perf, #panel, #help, #uiTog, #mgBar, #eqBtn, #eqPanel, #edBar, #mdPanel, #geoPanel,
 #bdHint` and the sandbox touch buttons with `display:none!important` (DOM kept — never remove engine ids), sets the
-serif font stack, and restyles `#loading` (paper + gold). Still visible and available for restyling: `#toast`,
+serif font stack, and recolours `#loading` (paper + gold, `docs/modules/loading.md`). Still visible and available for restyling: `#toast`,
 `#tgRet`, `#tgCard`, `#err`, `#vpad`.
-Z-indices in use: canvas 0, target 9, vpad 20, loading 20, panels 30–40.
+Z-indices in use: canvas 0, target 9, vpad 20, panels 30–40, loading 60.
 
 ---
 
