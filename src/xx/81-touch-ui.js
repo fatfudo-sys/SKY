@@ -291,7 +291,7 @@ const stack = el('div', null, null, D.body); stack.id = 'xtStack'; stack.append(
 const feed = el('div', null, null, D.body), tBox = $('#xhToasts'); feed.id = 'xtFeed';
 const menu = el('div', null, null, D.body); menu.id = 'xtMenu'; menu.append(qm);
 const head = el('div', 'xt-hd', '<span class="xh-seal"></span><div><b></b><span class="r2"></span></div>'), closeB = el('button', 'xt-b xt-x', '✕'); closeB.type = 'button'; closeB.setAttribute('aria-label', '關閉');
-qm.prepend(head, closeB); { const s = el('button', null, '<b>探</b><span>探靈術</span>'); s.type = 'button'; s.dataset.k = 'scan'; const mm = $('[data-qm=mouse]', qm); qm.insertBefore(s, mm); if (mm) mm.style.display = 'none'; s.addEventListener('click', e => { e.stopPropagation(); XX.hud.setQuickMenu(false); if (XX.aura && XX.aura.scan) XX.aura.scan(); }); }      // only a key (V) elsewhere
+qm.prepend(head, closeB); { const mm = $('[data-qm=mouse]', qm); if (mm) mm.style.display = 'none'; }
 
 // ---------------------------------------------------------------------------------------------------------------
 // taps. Browsers make no click for a second finger, so while the left thumb is on the stick a button that listens to 'click' would be dead:

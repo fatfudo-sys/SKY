@@ -60,6 +60,34 @@ name, 0–1000 bar with 10 landing ticks, gold when cleared; hidden while the bo
 Actions bound: `skillBook`, `sheet`, `map` (states play + paused). `XX.autoPause` is set to `false`
 (HUD owns Esc).
 
+## 戰鬥中不受打擾 (`src/xx/79-fight.js`, `XX.fight`)
+
+While the player fights, nothing opens that he did not ask for. The rule is the same for keyboard, mouse, touch and pad.
+
+**Fighting** (`XX.fight.on`, `.why`) means one of:
+
+| `why` | condition |
+|---|---|
+| `worldBoss` | the world boss is engaged, alive, within 70 m, and there was a blow in the last 30 s. A leashing boss or a gap between two waves is still the fight. On safe ground: within 45 m, a blow in the last 8 s or an attack in the last 3 s |
+| `saga` / `duel` | inside a story fight (42 m) / a living opponent of a duel within 42 m |
+| `hit` | a blow given, taken, dodged or swung at an enemy in the last 4 s, and an enemy is still about |
+| `chase` | an enemy is after the player, for at most 12 s without a blow (it cannot reach him) |
+| `lock` | locked on a living enemy within 28 m, for at most 20 s without a blow |
+
+Training dummies, hares, passive and yielded creatures never count; hits by allies and damage over time do not either. Inside a safe place only `hit`,
+`duel` and `worldBoss` count. The fight is over 1.2 s after the last reason (a little longer while the player still swings), or at once by dying.
+
+- **Interact (F / Y / tap)**: people, menus, gates and 「查看」 wait; the prompt is dimmed as 「戰鬥中　交談・…」. Usable: picking up, gathering, trial and formation
+  objects, starting a story fight (not during a world boss, story fight or duel). An interactable can decide for itself with `o.fight = true | false`.
+- **`XX.ui.talk`, `XX.ui.cards`, the breakthrough letters, the name of a new area**: what nobody asked for by a key or a click is queued and opens in order after the fight.
+  A dialog that comes by itself while the death screen is up waits until after the revival. Going back to the title empties the queue.
+  The name of an area already on the screen when a fight begins makes way.
+  `d.fight = true` opens a dialog that is part of the fight. Panels opened by the player's own key, click or quick-menu tile open at once.
+- **After it opens**: a key or button that is still being hammered neither answers nor closes the dialog (0.4 s of quiet first, 6 s at most).
+- Messages move to the lower left during a fight (`body.xx-fight`); the arrival of the sect's disciples is a message, no banner. The world boss does not come down within 16 m of a person.
+
+`XX.fight = { on, why, allows(interactable), hold(key, fn, wait), queue, scan(), tune }`; events `fightStart(why)`, `fightEnd`.
+
 ## Touch layout (`src/xx/81-touch-ui.js`)
 
 Runs only when the engine sets `body.touch`; on a desktop the module returns at once. It owns **every** touch position:
