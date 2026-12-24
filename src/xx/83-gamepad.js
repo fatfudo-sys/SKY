@@ -343,6 +343,7 @@ const RT_ = [
   { k: 'hmFr', q: '#hmF.on .rs.on', back: () => XX.home.cook.back() },
   { k: 'hmF', q: '#hmF.on', none: true, raw: () => XX.home.cook.pad(PADQ), back: () => XX.home.cook.back() },      // 看火候：按住 A 添柴
   { k: 'hmK', q: '#hmK.on', tabs: '.kt button', item: '.kc', go: '.ka .xh-btn.pri:not([disabled])', back: () => XX.home.panel.close() },
+  { k: 'hmM', q: '#hmM.on', none: true, ok: () => XX.home.sect.scene.next(), back: () => XX.home.sect.scene.skip(), hint: [['@ok', '往下聽'], ['@no', '略過']] },
   { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.dawn.skip(), back: () => XX.home.dawn.skip(), hint: [['@ok', '起身']] },
   { k: 'hmP', q: '#hmP.on', none: true, raw: () => XX.home.ui.pad(PADQ), back: () => XX.home.ui.back() },      // 佈置：自己讀搖桿與按鈕（一鍵一件事）
   { k: 'xhBook', q: '#xhBook.on', tabs: '.bk-tab', item: '.bk-n', go: '.bk-det .acts button:not([disabled])' },

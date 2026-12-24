@@ -26,7 +26,7 @@ P.surf=surf;
 
 // ---- 屋頂 ---------------------------------------------------------------------------------------------------------------
 // R = { hw, hd（簷柱線半寬 / 半深）, ov, ovx, cy（柱頭高）, rh, kind: 'gable' 懸山 | 'hip' 四坡 | 'xie' 歇山 | 'skirt' 腰簷（需 iw, id, rh）, up 翼角起翹, thatch, rich 官式, tc }
-const prof=t=>.36*t+.64*Math.pow(t,1.75);
+const prof=t=>.36*t+.64*Math.pow(t>0?t:0,1.75);   // 簷口的第一圈 t 略小於 0
 P.roof=function(b,lod,R){
   const th=!!R.thatch,sk=R.kind==='skirt',gb=R.kind==='gable',xie=R.kind==='xie',rich=!!R.rich,hw=R.hw,hd=R.hd,ov=R.ov,ovx=R.ovx===undefined?ov:R.ovx,ew=hw+ovx,ed=hd+ov,rh=R.rh,up=R.up||0;
   const pf=sk?t=>t*(.8+.2*t):prof,tw=sk?ov/ (ov+.001):ov/ ed,yE=sk?R.cy:R.cy+.16-rh*pf(tw)+(th?.10:0),tc=xie?R.tc||.42:1,wg=xie?Math.max(ew-ed*tc,hw*.35):0,rw=gb?ew:xie?wg+.34:sk?R.iw:Math.max(hw-hd*.6,hw*.25);

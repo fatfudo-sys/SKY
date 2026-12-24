@@ -16,6 +16,7 @@ const culm = (b, r, x, y, z, h, lod, lx, lz) => {
   const n = lod ? 3 : 6, rad = .034 + r() * .016, tx = lx + (r() - .5) * .5, tz = lz + (r() - .5) * .5, P = t => [x + tx * t * t, y + h * t * (1 - .10 * t), z + tz * t * t], g = .80 + r() * .4; for (let i = 0; i < n; i++) { b.mat(M.BAMBOO, [.62 * g, .86 * g, .46 * g]).aux(1); b.seed(r() * 255); b.pole(P(i / n), P((i + 1) / n), rad * (1 - .75 * i / n), rad * (1 - .75 * (i + 1) / n), lod ? 4 : 6, 0); }
   const k = lod ? 9 : 26; for (let i = 0; i < k; i++) { const t = .34 + .68 * Math.pow(i / k, .8), p = P(Math.min(t, 1)), a = i * 2.4 + r(), l = (.55 + r() * .45) * (1.15 - .55 * t) * (h / 5), q = [p[0] + cos(a) * l, p[1] + .10 - l * .18, p[2] + sin(a) * l], c = [[.30, .43, .15], [.37, .50, .19], [.25, .38, .14], [.44, .54, .22]][r() * 4 | 0], m = lod ? 3 : 5; for (let j = 0; j < m; j++) { const u = .35 + .65 * j / (m - 1), s = lod ? 1.75 : 1; leaf(b, [lerp(p[0], q[0], u), lerp(p[1], q[1], u), lerp(p[2], q[2], u)], a + (r() - .5) * 2.0, -.55 + r() * .5, (.26 + r() * .16) * s, .060 * s, c, 22); } }
 };
+SK.culm = culm;
 const grove = (b, r, L, lod) => { for (const [x, y, z, h, lx, lz] of L) culm(b, r, x, y, z, h, lod, lx || 0, lz || 0); };
 
 // ---- 牆：竹編院籬、木格扇的敞廊欄杆 ----------------------------------------------------------------------------------------------------------------------

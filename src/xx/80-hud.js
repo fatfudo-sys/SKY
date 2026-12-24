@@ -1281,6 +1281,7 @@ const QM_ITEMS = [
   ['tower',  '塔', '修練塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
   ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
   ['home',   '家', '佈置',     '',    () => { if (XX.home) XX.home.place.open(); }],      // 在自己家裡才出現（99-rn-home-3-ui.js）
+  ['house',  '府', '洞府',     '',    () => { if (XX.home) XX.home.panel.open('house'); }],     // 住處總覽：擴地、添田、靈韻（99-rp-sect-4-move.js）
   ['goHome', '府', '回府',     '',    () => { if (XX.home) XX.home.goHome(); }],         // 99-rn-home-7-return.js
   ['med',    '坐', '打坐',     'X',   () => XX.press('meditate')],
   ['gm',     '天', 'GM 管理',  '',    () => { if (XX.gm && XX.gm.open) XX.gm.open(); }],
@@ -1313,6 +1314,7 @@ function setQuickMenu(on) {
   clearInterval(qmInfoTimer);
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
+  if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
@@ -1570,6 +1572,7 @@ function buildMapLayer() {
   }
   MAP.layer = L;
 }
+const homeMark = (g, x, y, q, d) => { g.beginPath(); g.moveTo(x - q * 1.25, y - q * .1); g.lineTo(x, y - q * 1.2); g.lineTo(x + q * 1.25, y - q * .1); g.lineTo(x + q * .85, y - q * .1); g.lineTo(x + q * .85, y + q); g.lineTo(x - q * .85, y + q); g.lineTo(x - q * .85, y - q * .1); g.closePath(); g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = d; g.strokeStyle = '#fff3da'; g.stroke(); };
 function drawMini() {
   const c = MAP.cv, IR = XX.interior, css = c.clientWidth || 132, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
   if (c.width !== px) { c.width = c.height = px; }
@@ -1607,6 +1610,8 @@ function drawMini() {
       g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.beginPath(); g.moveTo(5 * dpr * k2, 0); g.lineTo(-3 * dpr * k2, -4 * dpr * k2); g.lineTo(-3 * dpr * k2, 4 * dpr * k2); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
     }
   }
+  const hs = XX.home && XX.home.mapSpot ? XX.home.mapSpot() : null;      // [home] the house the player lives in
+  if (hs) { const dx = hs.x - P.x, dz = hs.z - P.z; if (dx * dx + dz * dz < R * R * .78) homeMark(g, h2 - dx * s, h2 - dz * s, 5.2 * dpr, dpr); }
   // camera cone + player arrow
   const cy = S.cam.yaw;
   g.save(); g.translate(h2, h2); g.rotate(-cy);
@@ -1648,6 +1653,8 @@ function drawBigMap() {
     g.fillStyle = '#b23a2c'; g.fillRect(sx - q, sy - q, q * 2, q * 2); g.lineWidth = dpr; g.strokeStyle = 'rgba(255,240,210,.85)'; g.strokeRect(sx - q + 1.5 * dpr, sy - q + 1.5 * dpr, q * 2 - 3 * dpr, q * 2 - 3 * dpr);
     g.font = '900 ' + Math.round(9.5 * dpr) + 'px ' + KAI; g.fillStyle = '#fff3da'; g.fillText(ch, sx, sy + .5 * dpr);
   }
+  const hs = !QL && XX.home && XX.home.mapSpot ? XX.home.mapSpot() : null;
+  if (hs && !hs.town) { homeMark(g, X(hs.x), Y(hs.z), 6.5 * dpr, dpr); label(hs.name, X(hs.x), Y(hs.z) + 15 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, '#8a2c1e', 2.5 * dpr); }
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
     const m = mk[i], qk = m.kind === 'quest', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
