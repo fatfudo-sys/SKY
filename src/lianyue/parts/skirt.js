@@ -2,7 +2,8 @@
 // 作法：每一層布先定義「布面座標」(θ,y) 或 (x,y) → 3D 的連續曲面，布片/金邊/貼圖/蒙皮都用同一座標，層與層才不會互穿。
 const RAD = Math.PI / 180;
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, anat, kit, motif, PAL, toon, canvasTex, chainW, mixW } = ctx;
   const { lerp, clamp, smooth } = kit, V3 = GX.Vector3;
   const v3 = (a) => new V3(a[0], a[1], a[2]);
@@ -267,6 +268,7 @@ export function build(ctx) {
   }
 
   // ───────────────────────── 6. 後中蓮花雙擺 + 開衩金飾 ─────────────────────────
+  await rest();
   {
     const hem = (u) => lerp(0.490, 0.393, u) - 0.010 * Math.sin(Math.PI * u);
     const C = (u, v) => { const y = lerp(1.106, hem(u), Math.pow(v, 1.2)); return [thArc(thB(y), thSlit(y), u, y), y]; }, off = (y) => lerp(0.0030, 0.0075, smooth(1.07, 0.98, y)) + 0.004 * smooth(0.7, 0.42, y), P = (th, y) => tuck(cone(th, y, off(y)), 0.0052);
@@ -282,6 +284,7 @@ export function build(ctx) {
   }
 
   // ───────────────────────── 7. 前片 + 青色襯片 ─────────────────────────
+  await rest();
   {
     const xL = tab1([[0.70, -0.0385], [0.73, -0.0415], [0.853, -0.0525], [0.907, -0.0555], [1.0, -0.055], [1.10, -0.050]]), xR = tab1([[0.72, 0.1055], [0.77, 0.104], [0.853, 0.0967], [0.930, 0.0902], [0.965, 0.0905], [1.02, 0.0915], [1.06, 0.089], [1.10, 0.083]]);
     const hem = (u) => lerp(0.7015, 0.768, u) - 0.007 * Math.sin(Math.PI * u), C = (u, v) => { const y = lerp(1.106, hem(u), v); return [lerp(xL(y), xR(y), u), y]; }, P = (x, y) => tuck(frontPt(x, y), 0.0028);
@@ -295,6 +298,7 @@ export function build(ctx) {
 
   // ───────────────────────── 8. 藏青百褶短裙褲 ─────────────────────────
   // 左右各一只褲管：腰圍 → 百褶外片(A，前中→外側→後中) + 內襠片(B)。每只褲管跟著自己的大腿走，抬腿時裙口依然完整、兩腿之間乾淨。
+  await rest();
   {
     const NAVY = table([[0.74, 0.158, 0.0960, -0.1000], [0.80, 0.1530, 0.0935, -0.1000], [0.86, 0.1470, 0.0930, -0.0990], [0.92, 0.1425, 0.0930, -0.0970], [1.0, 0.1225, 0.0910, -0.0815], [1.06, 0.1045, 0.0865, -0.0635], [1.10, 0.0975, 0.0850, -0.0545]]), NP = 12, PC = 4, NS = NP * PC, TH = 0.0026;
     const sup = (a, w, h, n = 2.3) => { const s = Math.sin(a * RAD), c = Math.cos(a * RAD), r = Math.pow(Math.pow(Math.abs(s), n) + Math.pow(Math.abs(c), n), -1 / n); return [s * r * w, c * r * h]; };
@@ -329,6 +333,7 @@ export function build(ctx) {
   }
 
   // ───────────────────────── 9. 青色紗帶材質 ─────────────────────────
+  await rest();
   const ST = 1024, SR = { sash: [8, 8, 470, 1008], long: [500, 8, 240, 1008], f0: [764, 8, 120, 500], f1: [896, 8, 120, 700] };
   const sUV = (r, u, v) => { const [a, b, w, h] = SR[r]; return [(a + clamp(u) * w) / ST, 1 - (b + clamp(v) * h) / ST]; };
   const sDraw = (x, C, mask) => {
@@ -407,6 +412,7 @@ export function build(ctx) {
   }
   // ───────────────────────── 11. 打坐：前片搭在盤起的小腿上，後擺沿蓮座扇形鋪開 ─────────────────────────
   // 盤坐時布料的落點取決於腿與座面，純物理會穿進腿裡或沉到座面下。這裡以腿的姿勢判斷「坐下」的程度，把各鏈由物理結果平滑過渡到設計好的垂墜路徑（仍保留少許擺動）。
+  await rest();
   rig.live(() => {
     const chains = Object.fromEntries(rig.allChains.filter((c) => /skirt_(outer|front|ribbon|knotrib)/.test(c.name)).map((c) => [c.name, c]));
     const walk = (path, lens) => { const c = kit.curve(path), N = 160, P = Array.from({ length: N + 1 }, (_, i) => c(i / N)), o = [P[0].clone()]; let i = 0; for (const l of lens) { const a = o[o.length - 1]; while (i < N && P[i + 1].distanceTo(a) < l) i++; const b = i < N ? P[i + 1] : P[N], d = b.clone().sub(a).setLength(l); o.push(a.clone().add(d)); } return o; }; // 沿路徑等弧長取關節

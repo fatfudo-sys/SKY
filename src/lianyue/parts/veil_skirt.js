@@ -5,7 +5,8 @@
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, anat, kit, PAL, toon, chainW, mixW } = ctx, V3 = GX.Vector3, { lerp, clamp, smooth } = kit;
 
   /** 平滑查表：rows=[[key,a,b..]] key 遞增（非均勻 Catmull-Rom） */
@@ -109,11 +110,13 @@ export function build(ctx) {
     const l = L[0], hem = (th) => 0.206 + 0.004 * Math.sin(2 * th + 1) - 0.0028 * Math.cos(TAU * phase(l, th));
     sheet((u, v) => { const th = u * TAU; return [th, lerp(hem(th), Y1, vr(v))]; }, (th, y) => layer(l, th, y), (th, y) => [phase(l, th) + 40, clamp((y - 0.206) / 0.9)], 176, RV, true, cloth, 0, { name: 'veilsk_inner', outlineScale: (p) => lerp(0.75, 0.15, smooth(0.5, 1.0, p[1])), color: (p) => mixC(cMain, mixC(cMain, cSash, 0.20), smooth(0.6, 0.15, p[1])), shade: (p) => lerp(1, 0.80, smooth(1.055, 1.10, p[1])) });
   }
+  await rest();
   { // 中層薄紗：整圈
     const l = L[1], hem = (th) => 0.158 + 0.007 * Math.sin(3 * th + 0.4) + 0.004 * Math.sin(8 * th) - 0.004 * Math.cos(TAU * phase(l, th));
     sheet((u, v) => { const th = u * TAU; return [th, lerp(hem(th), Y1, vr(v))]; }, (th, y) => layer(l, th, y), (th, y) => [phase(l, th) + 10, clamp((y - hem(th)) / (Y1 - hem(th)))], 144, RV, true, tulle, 1, { name: 'veilsk_tulle1', cast: false, outline: false, renderOrder: 1 });
   }
   // 外層薄紗：前方微開，露出內裙
+  await rest();
   const thOpen = table([[0.10, 27 * RAD], [0.40, 24.5 * RAD], [0.70, 24 * RAD], [0.95, 25.5 * RAD], [1.12, 28 * RAD]]);
   {
     const l = L[2], hem = (th) => 0.140 + 0.009 * Math.sin(2 * th + 2.6) + 0.006 * Math.sin(7 * th + 1) - 0.005 * Math.cos(TAU * phase(l, th)) + 0.030 * smooth(0.95, 0.40, Math.min(th, TAU - th));
@@ -123,6 +126,7 @@ export function build(ctx) {
 
   // ───────────────────────── 5. 腰封與繫帶 ─────────────────────────
   /** 腰身表面外 off 處（沿真正的法線量，前後左右等距；早先用等比放大，兩側會多離開四成） */
+  await rest();
   const waist = (th, y, off) => { const [w, zf, zb] = anat.torsoAt(y), zc = (zf + zb) / 2, h = (zf - zb) / 2, s = Math.sin(th), c = Math.cos(th), l = hyp(s / w, c / h), nx = s / w / l, nz = c / h / l; let x = w * s, z = zc + h * c; if (y > 1.10 && c > 0) { const d = anat.bodySDF([x, y, z]); x -= nx * d; z -= nz * d; } return [x + nx * off, y, z + nz * off]; };
   const flat = (g) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, 0, 0.5); return g; };
   const beltG = (rows, n) => flat(kit.grid((u, v) => { const r = rows[Math.round(v * (rows.length - 1))], th = u * TAU; return waist(th, r[0] + (r[3] || 0) * Math.sin(th + 0.9), r[1]); }, n, rows.length - 1, { closedU: true }));
@@ -171,6 +175,7 @@ export function build(ctx) {
   const pair = (g, mat, o = {}) => { rig.add(g, mat, { skin: W0, ...o }); rig.add(kit.mirrorX(g), mat, { skin: kit.mirrorSkin(W0), ...o, ...(typeof o.shade === 'function' ? { shade: (p, ...r) => o.shade([-p[0], p[1], p[2]], ...r) } : {}) }); };
   const legP = (th, y, off) => { const [cx, cz, rx, rz] = anat.legAt(y); return [cx + (rx + off) * Math.sin(th), y, cz + (rz + off) * Math.cos(th)]; };
   // 襯褲：從下方看不會空心
+  await rest();
   pair(flat(kit.grid((u, v) => { const y = lerp(0.268, 0.965, v), th = u * TAU, p = legP(th, y, 0.0030 + 0.009 * smooth(0.66, 0.3, y) + 0.0016 * Math.sin(th * 5 + y * 9) * smooth(0.62, 0.35, y)); p[0] = Math.max(p[0], -0.004); return p; }, 18, 13, { closedU: true })), cloth, { name: 'veilsk_pants', color: () => cMain, shade: (p) => lerp(0.80, 0.55, smooth(0.5, 0.9, p[1])) });
   rig.add(flat(kit.grid((u, v) => { const y = lerp(0.80, 1.09, v); return waist(u * TAU, y, 0.003 - 0.0025 * smooth(1.02, 1.09, y)); }, 24, 5, { closedU: true })), cloth, { name: 'veilsk_pants', skin: 'body', color: () => cMain, shade: 0.55, outline: false });
 
@@ -201,6 +206,7 @@ export function build(ctx) {
     pair(kit.grid((u, v) => { const s = v * 0.5, a = plan(s, -0.004), b = plan(1 - s, -0.004), x = lerp(a[0], b[0], u); return [x, soleB(a[2])[0], a[2]]; }, 1, 20, { flip: true }), shoe, { name: 'veilsk_shoe', color: () => cS, shade: 0.7, outline: false });
   }
 
+  await rest();
   drape(ctx, ring, ribs, (th, y) => surf(th, y, 1, RO), (th, y) => { const a = surf(th, y, 1, RO), b = sitAt(th, y, 0.026), k = smooth(1.075, 0.93, y); return a.map((v, i) => lerp(v, b[i], k)); }, wRing, FOLD);
   return { chains: { ring: ring.map((c) => c.name) }, surf, wRing };
 }

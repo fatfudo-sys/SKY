@@ -78,22 +78,26 @@ export class Rig {
     this.entries.push(e); return e;
   }
   /** 依目前畫質簡化尚未成形的部位（背景執行緒）：每件得到主網格（描邊共用）與投影兩份索引，共用同一份頂點。之後才呼叫 finalize() */
-  async reduce() {
-    if (!DETAIL.on) return; const at = this.bones.map((b) => this.rest[b.name]);
-    await Promise.all(this.entries.filter((e) => !e.done && !e.lists && (!e.mat.transparent || e.sheer)).map(async (e) => { const r = await reduce(jobOf(e, at)); e.lists = [r.lists[0], r.lists[0], r.lists[1]]; e.S = r.S; e.keep = r.keep; }));
+  async reduce(pause = null) {
+    if (!DETAIL.on) return; const at = this.bones.map((b) => this.rest[b.name]), jobs = []; let t = performance.now();
+    for (const e of this.entries.filter((e) => !e.done && !e.lists && (!e.mat.transparent || e.sheer))) { jobs.push(reduce(jobOf(e, at)).then((r) => { e.lists = [r.lists[0], r.lists[0], r.lists[1]]; e.S = r.S; e.keep = r.keep; })); if (pause && performance.now() - t > 7) { await pause(); t = performance.now(); } }
+    await Promise.all(jobs);
   }
   /** 把尚未成形的幾何做成網格；可多次呼叫（換裝時才建新部位）。新骨骼只會附加在後面，舊網格的骨索引不變。
    *  同一個 slot 的不透明部位合併繪製（core/batch.js）；投影（第 2 層）與倒影（第 3 層）用另一組輕的索引，描邊在第 1 層 */
-  finalize() {
-    this._skeleton(); const slots = new Map(); for (const e of this.entries) if (!e.done) { e.done = true; trim(e); if (!slots.has(e.slot)) slots.set(e.slot, []); slots.get(e.slot).push(e); }
+  finalize() { for (const _ of this.steps()); return this.root; }
+  /** finalize 的分段版：每次 next() 做一小步 */
+  *steps() {
+    this._skeleton(); yield; const slots = new Map(); for (const e of this.entries) if (!e.done) { e.done = true; trim(e); yield; if (!slots.has(e.slot)) slots.set(e.slot, []); slots.get(e.slot).push(e); }
     for (const [slot, es] of slots) {
-      const merge = DETAIL.on ? es.filter((e) => !e.solo && !e.sheer && batchable(e.mat)) : [], B = merge.length > 1 ? makeBatches(merge) : null, rest = join(B ? es.filter((e) => !merge.includes(e)) : es), res = (this.owned[slot] ||= { mats: new Set(), tex: new Set() });
+      const merge = DETAIL.on ? es.filter((e) => !e.solo && !e.sheer && batchable(e.mat)) : [], B = merge.length > 1 ? yield* makeBatches(merge) : null, rest = join(B ? es.filter((e) => !merge.includes(e)) : es), res = (this.owned[slot] ||= { mats: new Set(), tex: new Set() });
       if (B) {
         B.tex.forEach((t) => res.tex.add(t)); for (const { mat, geo, low, order, names, parts } of B.groups) { res.mats.add(mat); const m = this._mesh(geo, mat, `${mat.name}@${slot}`, slot); m.renderOrder = order; m.receiveShadow = true; m.userData.part = parts.join(','); m.userData.names = names; const r = this._mesh(low, mat, m.name + '__mirror', slot); r.layers.set(3); r.userData.isProxy = true; this.meshes[m.name] = m; }
         if (B.line) { res.mats.add(B.line.mat); const o = this._mesh(B.line.geo, B.line.mat, `batch@${slot}__outline`, slot); o.layers.set(1); o.userData.isOutline = true; }
         if (B.cast) this._caster(B.cast, slot); if (this.warp && !this.warp.identity) this._warpGeo(B.groups[0].geo); for (const e of merge) e.g = e.lists = null; // 已併入，釋放暫存
       }
-      for (const e of rest) {
+      yield; for (const e of rest) {
+        yield;
         const g = e.g, name = this.meshes[e.name] ? `${e.name}@${e.slot}` : e.name, m = this._mesh(g, e.mat, name, slot), sub = (k) => { const L = e.lists?.[k]; if (!L) return g; const q = new GX.BufferGeometry(); Object.assign(q.attributes, g.attributes); q.morphAttributes = g.morphAttributes; q.morphTargetsRelative = true; q.setIndex(index(L, g.attributes.position.count)); q.userData = g.userData; return q; };
         m.receiveShadow = true; m.renderOrder = e.renderOrder; m.layers.enable(3); if (e.morphs) { m.updateMorphTargets(); m.morphTargetDictionary = Object.fromEntries(e.morphs.map((k, i) => [k, i])); } this.meshes[name] = m; m.userData.part = e.part;
         if (e.sheer) { const p = this._mesh(g, preOf(e.mat), name + '__pre', slot); p.renderOrder = e.renderOrder - 0.2; p.userData.isPre = true; m.userData.pre = p; }
@@ -101,7 +105,6 @@ export class Rig {
         if (e.cast) this._caster(sub(2), slot, e.mat.side); if (this.warp && !this.warp.identity) this._warpGeo(g); e.lists = null;
       }
     }
-    return this.root;
   }
   _mesh(g, mat, name, slot) { const m = new GX.SkinnedMesh(g, mat); m.name = name; m.frustumCulled = false; m.bind(this.skeleton, EYE); m.userData.slot = slot; m.visible = this.active.has(slot); this.root.add(m); return m; }
   /** 只給投影用的網格：不帶表情、不畫進主畫面 */

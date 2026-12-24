@@ -4,8 +4,8 @@
 const XX = window.XX; if (!XX || typeof HERO === 'undefined') return;
 XX.heroBody = HERO;
 const P = S.player, PL = XX.player, CFG = HERO.cfg = {
-  tex: { low: .5, med: .7, high: 1, ultra: 1 },       // 貼圖倍率（建立時決定）
-  outline: { low: 1, med: 1, high: 1, ultra: 1 },     // 描邊（多一倍三角形）；低階機真的不夠快時把 low 設成 0
+  outline: { low: 1, med: 1, high: 1, ultra: 1 },     // 描邊；低階機真的不夠快時把 low 設成 0
+  settle: 1.5, settleUp: 12,                          // 畫質改變後等幾秒才換一副身體（往上調時等久一點，免得自動畫質來回跳）
   budget: 5, budgetTitle: 14, share: .22,             // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面）；機器很慢時放寬到幀時間的 share
   face: .57, shade: .54, sunMax: 1.04                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限
 };
@@ -60,39 +60,61 @@ function feed(o, late) {
 // 2. 建立：世界準備好才開始，分散到許多幀。著色器先交給驅動並行編譯，問到「好了」才取用
 // =====================================================================================================
 const tier = t => t[qName] != null ? t[qName] : t.high;
-function fail(e, l) { XX.logErr('heroBody.' + l, e); dead = true; gen = null; HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; sayReady(false); }
+const level = () => (LY.LEVELS[qName] ? qName : 'high'), soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+function fail(e, l) { XX.logErr('heroBody.' + l, e); dead = true; gen = null; for (const q of queue.splice(0)) q.done(); HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; sayReady(false); }
 async function start() {
   if (av || dead || HERO.stage) return;
   HERO.stage = 'parts'; const t0 = now(); let worst = 0, last = now();
   try {
     if (!window.XX_LIANYUE) throw new Error('漣月未打包進這個版本');
     LY = window.XX_LIANYUE(); await frame();
-    LY.TEX.scale = tier(CFG.tex); LY.setHost({ glsl: hostGLSL(), uniforms: U });
+    HERO.level = level(); LY.setDetail(HERO.level); LY.setHost({ glsl: hostGLSL(), uniforms: U });   // 網格、貼圖、布料的精細度依畫質（src/lianyue/core/detail.js）
     const mark = () => { worst = Math.max(worst, now() - last); };
     const h = XX.hero && XX.hero.get ? XX.hero.get() : null;
-    av = await LY.createAvatar({ look: LY.cleanLook(h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { mark(); HERO.progress = .7 * k; if (now() - last > allow()) { await frame(); last = now(); } } });
+    av = await LY.createAvatar({ look: LY.cleanLook(h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { HERO.progress = .7 * k; }, onPause: async () => { mark(); if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
     mark(); HERO.stage = 'gpu'; await frame();
     const GX = LY.GX; R = new GX.WebGLRenderer({ gl }); R.info.autoReset = false; scene = new GX.Scene(); scene.add(av.object); tsm = new GX.ExternalTexture(SM.tex, 0x8C1A); sdt = new GX.ExternalTexture(SF.dt);
     M4a = new GX.Matrix4(); q1 = new GX.Quaternion(); q2 = new GX.Quaternion(); q3 = new GX.Quaternion(); v1 = new GX.Vector3(); v2 = new GX.Vector3();
     av.on('equip', () => { tagT = 0; }); tag(); wantWeapon(true);
-    HERO.stats = { create: Math.round(now() - t0), worst: Math.round(worst), modules: 0, gpu: 0, gpuWorst: 0 }; gpuT0 = now(); gen = R.warm(av.object); steps = 0;
+    HERO.stats = { create: Math.round(now() - t0), worst: Math.round(worst), modules: 0, gpu: 0, gpuWorst: 0 }; gpuT0 = now(); av.beforeShow = warmUp; gen = R.warm(av.object); steps = 0;
   } catch (e) { fail(e, 'create'); }
 }
+// 已經在場上之後的暖機（新衣、新兵器、新的一副身體）：排隊，一次一件；done 之後才露面，第一次畫就不會停頓
+const queue = []; let onGen = null;
+function warmUp(root) { return new Promise(done => { if (dead) done(); else queue.push({ root, done }); }); }
 let steps = 0, gpuT0 = 0, frT = 0, frMs = 16;
 function allow() { return Math.max(XX.state === 'title' || XX.state === 'menu' ? CFG.budgetTitle : CFG.budget, Math.min(150, frMs * CFG.share)); }
 function pump() {                       // 每一幀做幾步暖機
   const nw = now(); if (frT) frMs += (Math.min(nw - frT, 2000) - frMs) * .3; frT = nw;
+  if (!gen && !dead && queue.length) { const q = queue.shift(); gen = R.warm(q.root); onGen = q.done; }
   if (!gen || dead) return;
   const t0 = now(), max = allow();
   try {
     if (SM.tex) { feed(null, 0); }
     for (;;) {
       const a = now(), r = gen.next(), d = now() - a; HERO.stats.gpuWorst = Math.max(HERO.stats.gpuWorst, Math.round(d));
-      if (r.done) { gen = null; if (!HERO.ready) { HERO.stats.gpu = Math.round(now() - gpuT0); up(); } return; }
+      if (r.done) { gen = null; if (onGen) { const f = onGen; onGen = null; f(); return; } if (!HERO.ready) { HERO.stats.gpu = Math.round(now() - gpuT0); up(); } return; }
       steps++; HERO.progress = Math.max(HERO.progress, Math.min(.99, .7 + steps * .0011));
       if (r.value === 'wait' || now() - t0 > max) return;
     }
-  } catch (e) { fail(e, 'warm'); }
+  } catch (e) { if (onGen) { const f = onGen; onGen = null; gen = null; XX.logErr('heroBody.warm', e); f(); } else fail(e, 'warm'); }
+}
+// 畫質改變：照新的精細度在背後另建一副身體，造型、兵器、姿態照舊，備妥才換上，舊的整副釋放
+let chain = Promise.resolve(), swapT = 0, swapQ = '', swapping = false;
+const serial = f => { const p = chain.then(f, f); chain = p.catch(() => { }); return p; };       // 換裝與換身體一件一件來
+function watchLevel() {
+  const q = level(); if (q === HERO.level || swapping) { swapQ = ''; return; }
+  if (swapQ !== q) { swapQ = q; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); }
+  if (now() > swapT) { swapping = true; serial(() => rebuild(q)).catch(e => XX.logErr('heroBody.level', e)).then(() => { swapping = false; swapQ = ''; }); }
+}
+async function rebuild(q) {
+  if (dead || q !== level()) return; const was = HERO.level, t0 = now(); let a = null, last = now(); HERO.level = q; LY.setDetail(q);
+  try {
+    a = await LY.createAvatar({ look: av.look, weapon: av.weapon ? av.weapon.state : null, stance: av.stance, onPause: async () => { if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
+    a.beforeShow = warmUp; await warmUp(a.object); if (dead) { a.dispose(); return; }
+  } catch (e) { if (a) a.dispose(); HERO.level = q; LY.setDetail(was); throw e; }                 // 建不成就留著原來那一副
+  const old = av; stop(); scene.remove(old.object); av = a; scene.add(a.object); a.on('equip', () => { tagT = 0; }); loopK = ''; wpnK = ''; warp = true; tag(); wantWeapon(false); old.dispose();
+  HERO.stats.swap = Math.round(now() - t0); XX.emit('charLevel', q);
 }
 function up() { HERO.progress = 1; HERO.stage = 'ready'; HERO.kind = 'lianyue'; warp = true; HERO.tick = tick; HERO.draw = draw; HERO.play = play; HERO.stop = stop; HERO.clipDur = clipDur; tick(1 / 60); HERO.ready = true; standin(false); sayReady(true); XX.emit('charReady', HERO); }
 // 描邊放在第 1 層：倒影與投影不畫它
@@ -191,7 +213,7 @@ function tick(dt) {
     const ok = av.edge(va, vb), held = ok && !av.riding && av.weapon && !av.weapon.worn && av.holding === 'hand'; if (ok) { base[0] = va.x; base[1] = va.y; base[2] = va.z; tip[0] = vb.x; tip[1] = vb.y; tip[2] = vb.z; }
     HERO.blade = held ? blade : null; HERO.trail = held && ONE.act && ONE.act.move && av.swing ? 1 : 0;
     const b = HERO.board; b.w += ((av.riding ? 1 : 0) - b.w) * (1 - Math.exp(-dt * 5)); if (av.riding && ok) { b.hilt = bH; b.tip = bT; for (let i = 0; i < 3; i++) { bH[i] = base[i]; bT[i] = tip[i]; } } else b.tip = null;
-    if (now() > tagT) { tagT = now() + 700; tag(); wantWeapon(false); }
+    if (now() > tagT) { tagT = now() + 700; tag(); wantWeapon(false); watchLevel(); }
     fails = 0;
   } catch (e) { if (++fails > 20) fail(e, 'tick'); else throw e; }
 }
@@ -219,10 +241,10 @@ function waterBehind() {
 }
 function draw(pass, target) {
   if (!SM.tex && pass !== 'opaque') return;
-  const w = SF.w, h = SF.h, mask = tier(CFG.outline) ? 3 : 1;
-  if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 1, I4, VP); return; }
+  const w = SF.w, h = SF.h, mask = tier(CFG.outline) ? 3 : 1;                                       // 第 0 層本體、第 1 層描邊；第 2、3 層是投影與倒影專用的輕網格
+  if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP); return; }
   const pr = proj(), view = M4.mul(invert(pr), VP);
-  if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 1, view, pr); return; }
+  if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 8, view, pr); return; }
   if (pass === 'opaque') { feed(null, 0); into('opaque', SF.ms, w, h, mask, view, pr); return; }
   if (pass === 'sheer') { late = waterBehind(); if (late) return; feed(null, 0); into('transparent', SF.ms, w, h, mask, view, pr); return; }
   if (pass === 'sheerLate' && late) {
@@ -276,11 +298,16 @@ const LOOK0 = { outfit: 'shuangyue', hair: 'yunfeng' };
 HERO.lookTables = () => { LY = LY || (window.XX_LIANYUE ? window.XX_LIANYUE() : null); return LY ? { OUTFITS: LY.OUTFITS, HAIRS: LY.HAIRS, DYES: LY.DYES, SWORDS: LY.SWORDS, DEFAULT: LY.DEFAULT_LOOK, clean: LY.cleanLook } : null; };
 Object.defineProperty(HERO, 'look', { get: () => av ? av.look : null, configurable: true });
 /** 換造型（局部更新，見 src/lianyue/custom/wardrobe.js 的 cleanLook）；建立前呼叫會等建立完再套用。回傳 Promise */
-HERO.setLook = async function (l) { if (!await HERO.whenReady) return false; try { await av.setLook(LY.cleanLook(l || LOOK0)); tag(); gen = R.warm(av.object); return true; } catch (e) { XX.logErr('heroBody.setLook', e); return false; } };
+HERO.setLook = async function (l) {
+  if (!await HERO.whenReady) return false; l = l || LOOK0;
+  if (wish) { const o = wish.l; wish.l = Object.assign({}, o, l); for (const k of ['colors', 'body', 'face']) if (o[k] && l[k]) wish.l[k] = Object.assign({}, o[k], l[k]); return wish.p; }   // 還沒輪到的那一次直接改成最新的
+  const w = wish = { l, p: null }; w.p = serial(async () => { wish = null; try { await av.setLook(LY.cleanLook(w.l)); tag(); return true; } catch (e) { XX.logErr('heroBody.setLook', e); return false; } }); return w.p;
+};
+let wish = null;
 let wpnK = '';
 function wantWeapon(first) {
   let id = null; try { const T = tune().weapon, st = XX.townLife && XX.townLife.state, b = st && st.gear && st.gear.blade, ty = b && b.id && XX.realm && XX.realm.weaponType ? XX.realm.weaponType() : 'none'; id = HERO.weaponOverride || T[ty] || T.none; } catch (e) { id = 'mujian'; }
-  const o = typeof id === 'object' ? id : { id }, k = JSON.stringify(o); if (k === wpnK) return; wpnK = k; av.equip(o).then(() => { tag(); if (!first && !gen) gen = R.warm(av.object); }).catch(e => XX.logErr('heroBody.equip', e));
+  const o = typeof id === 'object' ? id : { id }, k = JSON.stringify(o); if (k === wpnK) return; wpnK = k; av.equip(o).then(() => { tag(); if (!first) warmUp(av.object); }).catch(e => XX.logErr('heroBody.equip', e));
 }
 /** 指定兵器 { id, tier, elements } 或名稱；null 回到依裝備類別自動選 */
 HERO.setWeapon = o => { HERO.weaponOverride = o || null; if (av) wantWeapon(false); };

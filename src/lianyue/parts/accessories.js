@@ -1,7 +1,8 @@
 // 飾品：髮簪(雲鳳頭+長針)與吊飾、髻前蓮花冠、腦後鏤空金飾、領口盤扣、腰封中國結、發光玉佩組。
 // 做法：每件先在「平面局部座標」(XY 平面、朝 +Z) 以管/片/倒角刻面堆疊，再貼到身體或頭髮表面。
 /** 依 ctx.only 只建髮飾（'hair'）或衣飾（'outfit'）；未指定則全部 */
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, anat, kit, PAL, toon, shared, G } = ctx;
   const { lathe, xf, merge, place, lerp, clamp, smooth } = kit;
   const V3 = GX.Vector3, PI = Math.PI, Z = [0, 0, 1];
@@ -102,9 +103,9 @@ export function build(ctx) {
   /** 依 Y 沿骨鏈蒙皮（硬件之間以短距離過渡） */
   const ySkin = (chain, w = 0.004) => { const ys = chain.points.map((p) => p.y); return (p) => { let i = 0; while (i < chain.bones.length - 1 && p[1] < ys[i + 1]) i++; const o = [[chain.bones[i], 1]]; const b = (j, k) => { o[0][1] = 1 - k; o.push([chain.bones[j], k]); }; if (i > 0 && ys[i] - p[1] < w) b(i - 1, .5 * (1 - (ys[i] - p[1]) / w)); else if (i < chain.bones.length - 1 && p[1] - ys[i + 1] < w) b(i + 1, .5 * (1 - (p[1] - ys[i + 1]) / w)); return o; }; };
 
-  if (ctx.only !== 'outfit') { hairpin(); crown(); backPlaque(); }
+  if (ctx.only !== 'outfit') { hairpin(); await rest(); crown(); await rest(); backPlaque(); }
   if (ctx.only === 'hair') return {};
-  frog(); beltKnot(); const pend = jadePendant();
+  frog(); await rest(); beltKnot(); await rest(); const pend = jadePendant();
   return { materials: M, setGlow: pend.setGlow };
 
   /* ═════════ 髮簪：長針 + 雲鳳頭 + 吊飾 ═════════ */

@@ -32,6 +32,8 @@ let S = makeScope();
 export const scope = () => S;
 /** 以指定色盤「同步」執行 fn；期間建立的材質都歸該色盤 */
 export function inScope(s, fn) { const p = S; S = s; try { return fn(); } finally { S = p; } }
+/** 換上色盤並回傳原本那一份；分段建立部位時用，做完要還回去 */
+export function useScope(s) { const p = S; S = s; return p; }
 export function tintGroup(name) {
   const { groups, cur } = S; if (groups.has(name)) return groups.get(name); const ks = GROUPS[name]; if (!ks) throw new Error('unknown tint group ' + name);
   const src = ks.map((k) => new GX.Color(srcOf(k))), dst = ks.map((k) => (k[0] === '#' ? new GX.Color(k) : cur[k]));

@@ -15,7 +15,8 @@ const CAPE = [
   [[0.0200, 1.3425], [0, 1.3645]],
 ];
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, anat, kit, PAL, toon } = ctx;
   const { bodySDF } = anat, { smooth, clamp, lerp } = kit;
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -37,7 +38,8 @@ export function build(ctx) {
 
   // ───────── 共用底網格 ─────────
   const CELL = 0.0110, XB = CELL * 18; // 格點對稱於 x=0；|x|>XB 的上臂另以簡單管面接上（袖內）
-  const base = kit.fromSDF(bodySDF, [[-XB, 1.1585, -0.112], [XB + 1e-6, 1.4525, 0.128]], CELL);
+  const base = await kit.fromSDFLazy(rest, bodySDF, [[-XB, 1.1585, -0.112], [XB + 1e-6, 1.4525, 0.128]], CELL);
+  await rest();
   const BP = base.attributes.position.array, BN = base.attributes.normal.array, BI = base.index.array, NV = BP.length / 3;
   const vP = [], vN = [], vS = [], vC = []; /* 位置、原法線、低頻法線、布料著色法線 */ for (let i = 0; i < NV; i++) { vP.push([BP[i * 3], BP[i * 3 + 1], BP[i * 3 + 2]]); vN.push([BN[i * 3], BN[i * 3 + 1], BN[i * 3 + 2]]); }
   { // 平滑法線：讓卡通明暗交界俐落（動畫角色常規作法）
@@ -49,6 +51,7 @@ export function build(ctx) {
   }
 
   // ───────── 袖襱（armhole）隱函數：>0 = 衣身側 ─────────
+  await rest();
   const AY = 1.318, AZ = -0.022;
   const gArm = (p, grow = 0) => {
     const ax = Math.abs(p[0]), dy = p[1] - AY, dz = p[2] - AZ, r = Math.hypot(dy, dz, Math.max(0, 0.116 - ax) * 3.0) || 1e-6, s = -dy / r, w = smooth(0.05, 0.75, s);
@@ -154,20 +157,26 @@ export function build(ctx) {
   const seamLv = (p) => (p[2] < SEAM_Z + 0.014 ? 1 : 0); // 側縫兩邊取相同頂點
   const hem = (p) => p[1] - lerp(1.152, 1.178, smooth(0.020, 0.050, Math.abs(p[0]))); // 塞進腰封即可
   const none = () => false; // 邊緣都被滾邊蓋住，不需封邊
+  await rest();
   const back = sheet({ off: (p) => (p[0] > 0 ? offL(p) : offR(p)), uv: uvB, roi: (p) => p[2] < 0, g: (p) => Math.min(SEAM_Z - p[2], gArm(p) - 0.0028, 0.012 - dCape(p[0], p[1]), 1.395 - p[1], hem(p)), rim: none });
   const edgeLv = (p) => (seamLv(p) || Math.abs(gArm(p)) < 0.012 || (dYoke(Math.abs(p[0]), p[1]) > 0.002 && Math.abs(dWrap(p[0], p[1])) > 0.01 && Math.abs(dUnder(p[0], p[1])) > 0.01) || p[1] < 1.186 ? 1 : 0);
+  await rest();
   const left = sheet({ off: offL, uv: uvF, levels: 1, minLv: edgeLv, roi: front, g: (p) => Math.min(p[2] - SEAM_Z, gArm(p) - 0.0028, dWrap(p[0], p[1]), 0.009 - dYoke(Math.abs(p[0]), p[1]), hem(p)), rim: none });
+  await rest();
   const right = sheet({ off: offR, uv: uvF, levels: 1, minLv: (p) => (edgeLv(p) || dWrap(p[0], p[1]) > 0.004 ? 1 : 0), roi: front, g: (p) => Math.min(p[2] - SEAM_Z, gArm(p) - 0.0028, -dUnder(p[0], p[1]), 0.012 - dWrap(p[0], p[1]), 0.009 - dYoke(Math.abs(p[0]), p[1]), hem(p)), rim: none });
+  await rest();
   const inner = sheet({ off: 0.0022, uv: () => SW(1), thick: 0.0015, levels: 2, minLv: (p) => (Math.abs(p[0]) > 0.010 || dInner(Math.abs(p[0]), p[1]) < -0.006 ? 2 : 0), roi: (p) => p[2] > 0 && p[1] > 1.22 && Math.abs(p[0]) < 0.11, rim: (p) => Math.abs(dInner(Math.abs(p[0]), p[1])) < 0.001, g: (p) => Math.min(p[2] - 0.02, -dInner(Math.abs(p[0]), p[1]), 0.012 - dWrap(p[0], p[1]), 0.012 + dUnder(p[0], p[1]), 0.006 - dYoke(Math.abs(p[0]), p[1])) });
   const T = lut([[0, 1.389], [0.0012, 1.396], [0.005, 1.4070], [0.015, 1.4230], [0.0235, 1.4320], [0.032, 1.4385], [0.05, 1.45]]); // 立領前緣
   const yokeF = sheet({ off: yokeOff, uv: uvF, levels: 1, minLv: (p) => (seamLv(p) || (gArm(p) < 0.012 && dYoke(Math.abs(p[0]), p[1]) > 0.016) ? 1 : 0), roi: (p) => front(p) && p[1] > 1.265, g: (p) => Math.min(p[2] - SEAM_Z, gArm(p) - 0.0028, dYoke(Math.abs(p[0]), p[1]), T(Math.abs(p[0])) - p[1], root(p)), rim: none });
   const yokeB = sheet({ off: yokeOff, uv: () => SW(0), roi: (p) => p[1] > 1.36 && p[2] < 0, g: (p) => Math.min(SEAM_Z - p[2], p[2] - SEAM_Z + 0.013, gArm(p) - 0.0028, root(p), p[1] - 1.374), rim: none });
   const capeOff = (p) => 0.0064 + 0.0028 * smooth(SEAM_Z - 0.002, SEAM_Z - 0.026, p[2]) * smooth(1.402, 1.385, p[1]); // 肩線處服貼、往背後微浮起
+  await rest();
   const cape = sheet({ off: capeOff, uv: uvB, levels: 1, minLv: (p) => (p[1] > 1.378 && p[2] < SEAM_Z - 0.022 ? 1 : 0), thick: 0.0050, rim: none, roi: (p) => p[2] < 0 && p[1] > 1.29, g: (p) => { const a = dCape(p[0], p[1]), b = SEAM_Z - 0.001 - p[2], h = Math.max(0.014 - Math.abs(a - b), 0) / 0.014; return Math.min(Math.min(a, b) - (Math.abs(p[0]) > 0.09 ? h * h * 0.0035 : 0), root(p)); } }); // 肩尖圓角
 
   // 布料陰影：胸下柔和的一道、短披下緣投影、側腰
   rig.add(kit.merge([back.geo, left.geo, right.geo]), mCloth, { skin: wCloth, name: 'torso_bodice', outlineScale: (p) => (p[2] > SEAM_Z ? lerp(1, 0.05, smooth(0.001, 0.005, dYoke(Math.abs(p[0]), p[1]))) : lerp(1, 0.05, smooth(0.002, 0.008, dCape(p[0], p[1])))) });
   rig.add(inner.geo, mCloth, { skin: wCloth, name: 'torso_inner', shade: 0.97, outlineScale: (p) => lerp(1, 0.05, smooth(0, 0.004, dYoke(Math.abs(p[0]), p[1]))) });
+  await rest();
   rig.add(kit.merge([yokeF.geo, yokeB.geo]), mCloth, { skin: wCloth, name: 'torso_yoke', shade: (p) => 1 - 0.30 * smooth(1.392, 1.404, p[1]) });
   rig.add(cape.geo, mCloth, { skin: wCloth, name: 'torso_cape' });
 
@@ -201,6 +210,7 @@ export function build(ctx) {
   const topY = (() => { // 平滑立領前緣（θ→高度）
     const c = new GX.CatmullRomCurve3([[0, 1.3915], [0.05, 1.3965], [0.14, 1.4070], [0.40, 1.4220], [0.85, 1.4355], [1.5, 1.4415], [2.3, 1.4445], [Math.PI, 1.4460]].map(([a, y]) => new GX.Vector3(a, y * 10, 0)), false, 'centripetal').getPoints(80).map((p) => [p.x, p.y / 10]); const f = lut(c); return (th) => f(Math.abs(th)); })();
   const collarP = (th, v) => { const y1 = topY(th), y0 = Math.min(baseY(th), y1 - 0.002); const A = ray(th, y0, 0.0090 + 0.0014 * smooth(1.9, 0.9, Math.abs(th))), B = ray(th, y1, 0.0058), k = Math.pow(v, 1.35), m = Math.pow(1 - v, 2); return [lerp(B[0], A[0], m), lerp(y0, y1, k), lerp(B[2], A[2], m)]; };
+  await rest();
   const NU = 34, NC = 5, collar = kit.shell((u, v) => { const s = u * 2 - 1, th = Math.sign(s) * Math.pow(Math.abs(s), 1.35) * Math.PI; return collarP(th === 0 ? 1e-4 : th, v); }, NU, NC, { thickness: (u, v) => lerp(0.0008, 0.0022, smooth(0, 0.35, v)), closedU: true });
   { const U = collar.attributes.uv, M = (NU + 1) * (NC + 1); for (let i = 0; i < U.count; i++) U.setXY(i, ...SW(i >= M && i < 2 * M ? 4 : 0));
     const N = collar.attributes.normal, P = collar.attributes.position; for (let i = 0; i < M; i++) N.setXYZ(i, ...norm([P.getX(i), 0.012, P.getZ(i) + 0.016])); } // 圓柱化法線：陰影交界乾淨
@@ -222,6 +232,7 @@ export function build(ctx) {
   const bot = smoothLut([[tip, 1.124], [thX(-0.0272), 1.1135], [thX(-0.0230), 1.1020], [thX(-0.0145), 1.0915], [thX(-0.002), 1.0815], [thX(0.015), 1.0705], [thX(0.035), 1.0635], [thX(0.055), 1.0630], [thX(0.085), 1.0700], [H, 1.0790], [Math.PI - thX(0.07), 1.0790], [Math.PI, 1.0770]]);
   const beltTex = drawBelt(ctx), mBelt = toon({ name: 'torso_belt', kind: 'silk', map: beltTex.map, mask: beltTex.mask, shade: '#b9bad6', shade2: '#9fa0c4', spec: '#1c1c2c', rim: 0.35, thr2: -0.05, soft: 0.035 });
   const beltGeo = [], cord = [], BS = (i) => [(8 + i * 16) / 2048, 1 - 8 / 512];
+  await rest();
   for (const s of [1, -1]) {
     const NU2 = 32, NV2 = 4, end = s > 0 ? tip : thX(-0.022), thU = (u) => lerp(end, Math.PI, Math.pow(u, 1.55));
     const offV = (th, v) => { const dip = 0.0014 * smooth(0.6, 1, v) * smooth(0.5, 1.2, th) * smooth(2.5, 2.0, th); return 0.0088 + (s > 0 ? 0.0019 * smooth(0.95, 0.45, th) : 0) + 0.0018 * smooth(2.0, 2.5, th) - dip + 0.0074 * smooth(1.116, 1.074, lerp(bot(th), top(th), v)) * (0.45 * smooth(0.5, 0.2, Math.abs(th)) + smooth(0.75, 1.05, th)) /* 下緣外張，蓋住裙頭 */ - (s < 0 ? 0.0028 * smooth(0.03, -0.12, th) : 0); };
@@ -246,6 +257,7 @@ export function build(ctx) {
   const penG = kit.shell((u, v) => { const x = -(u * 2 - 1) * 0.030; return penP(x, lerp(pen(x), 1.100, v)); }, 10, 6, { thickness: 0.0028 });
   const flatUV = (g, i) => { const U = g.attributes.uv; for (let k = 0; k < U.count; k++) U.setXY(k, ...BS(i)); return g; };
   beltGeo.push(flatUV(outerOnly(cloudG, 41 * 5), 0), flatUV(penG, 0));
+  await rest();
   rig.add(kit.merge([...beltGeo, ...cord]), mBelt, { skin: 'body', name: 'torso_belt' });
   const line = (pts, f, o) => band(pts.map(([x, y]) => { const p = f(x, y); return { p, n: norm([p[0] * 1.2, 0, p[2] - Wz]) }; }), o);
   const cx = []; for (let i = -28; i <= 28; i++) { const x = (i / 28) * 0.0600; if (i && Math.abs(i) < 2) continue; cx.push([x, cloud(Math.abs(x))]); } cx.unshift([-0.0615, 1.176]); cx.push([0.0615, 1.176]);

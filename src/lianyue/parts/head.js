@@ -153,7 +153,8 @@ function mouthWarp(x, y, kind, p) {
   return [x + Math.sign(x) * dx * MM, y + dy * MM];
 }
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, anat, PAL, toon, canvasTex, G } = ctx, TAP = DETAIL.on ? DETAIL.tap : 9;
   const rgb = (h) => { const c = new GX.Color(h); return [c.r, c.g, c.b]; };
   const mixc = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
@@ -256,7 +257,7 @@ export function build(ctx) {
   const NV = base + extra.length, posOf = (p) => { const a = new Float32Array(NV * 3); V.forEach((v, i) => a.set(vpos(v, p), i * 3)); extra.forEach((e, i) => a.set(e.pos(p), (base + i) * 3)); return a; };
   // 表情中的眼瞼部分拆成獨立 morph（名稱_eye），閉眼時可單獨淡出，疊加才不會過衝
   const expr = {}; for (const [k, v] of Object.entries(EXPR)) { const a = { ...REST }, e = { ...REST }; let eye = false; for (const q in v) if (q.startsWith('lid')) { e[q] = v[q]; eye = true; } else a[q] = v[q]; expr[k] = a; if (eye) expr[k + '_eye'] = e; }
-  const morphsOf = (fn, P0) => Object.fromEntries(Object.entries(expr).map(([k, p]) => { const a = fn(p); for (let i = 0; i < a.length; i++) { a[i] -= P0[i]; if (Math.abs(a[i]) < 1e-7) a[i] = 0; } return [k, a]; }));
+  const morphsOf = async (fn, P0) => { const o = {}; for (const [k, p] of Object.entries(expr)) { await rest(); const a = fn(p); for (let i = 0; i < a.length; i++) { a[i] -= P0[i]; if (Math.abs(a[i]) < 1e-7) a[i] = 0; } o[k] = a; } return o; };
   const P0 = posOf(REST), uv = new Float32Array(NV * 2), nor = new Float32Array(NV * 3), colr = new Float32Array(NV * 3).fill(1), face = new Float32Array(NV), ol = new Float32Array(NV).fill(1), sh = new Float32Array(NV).fill(1);
   const g = new GX.BufferGeometry(); g.setAttribute('position', new GX.BufferAttribute(P0, 3)); g.setIndex(idx); g.computeVertexNormals(); const gn = g.attributes.normal.array;
   const nrm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
@@ -395,9 +396,11 @@ float hairline(vec3 p){ // >0 = 頭皮。中央為兩道柔弧（中分處下探
   g.attributes.position.needsUpdate = true;
   const neckFrom = base + extra.findIndex((e) => e.neck);
   const skinHead = (p, i) => (i >= neckFrom ? anat.bodyWeights(p) : [['head', 1]]);
-  rig.add(g, faceMat, { name: 'head_face', skin: skinHead, morphs: morphsOf(posOf, P0), outlineScale: (p, i) => Math.max(0.02, ol[i]), /* 0 會讓 core 把頂點丟到螢幕外而拉出碎片 */ shade: (p, i) => sh[i], attrs: { aFace: new GX.BufferAttribute(face, 1) } });
+  await rest();
+  rig.add(g, faceMat, { name: 'head_face', skin: skinHead, morphs: await morphsOf(posOf, P0), outlineScale: (p, i) => Math.max(0.02, ol[i]), /* 0 會讓 core 把頂點丟到螢幕外而拉出碎片 */ shade: (p, i) => sh[i], attrs: { aFace: new GX.BufferAttribute(face, 1) } });
 
   /* ═════════ 眼球：略內凹的曲面，眼白/虹膜/高光皆在 shader 合成（視差 + 視線） ═════════ */
+  await rest();
   const irisTex = canvasTex(1024, 1024, drawIris);
   const eyeU = { uIrisR: { value: irisRamp(new GX.Color('#e59a2c')) }, uFx: { value: new GX.Vector3() }, uHiY: { value: 4.1 }, uIrisK: { value: 0 }, uIrisS: { value: new GX.Vector2(1, 1) }, uIrisT: { value: irisTex }, uGaze: { value: new GX.Vector2() }, uPup: { value: 1 } };
   const eyeMat = toon({ name: 'head_eye', kind: 'cloth', tint: false, rim: 0, lineW: 0, shade: '#d6cfe0', recv: 0,
@@ -494,7 +497,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   const lposOf = (p) => { const a = new Float32Array(LV.length * 3); LV.forEach((v, i) => a.set(v.pos(p), i * 3)); return a; }, L0 = lposOf(REST);
   const lg = new GX.BufferGeometry(); lg.setAttribute('position', new GX.BufferAttribute(L0, 3)); lg.setAttribute('color', new GX.BufferAttribute(new Float32Array(LV.flatMap((v) => v.col)), 3)); lg.setAttribute('uv', new GX.BufferAttribute(new Float32Array(LV.flatMap((v) => [v.lip || 0, 0])), 2)); lg.setIndex(LI); lg.computeVertexNormals(); // uv.x=1：口線，跟著唇色加深
   const lineMat = toon({ name: 'head_line', kind: 'cloth', rim: 0, lineW: 0, shade: '#dcc6cc', shade2: '#dcc6cc', band: '#ffffff', recv: 0, side: GX.DoubleSide, tint: 'line', hook: { uniforms: { uLip: makeU.uLip, uLipK: makeU.uLipK }, fpars: 'uniform vec3 uLip; uniform float uLipK;', shade: 'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;' } });
-  rig.add(lg, lineMat, { skin: 'head', name: 'head_line', outline: false, cast: false, morphs: morphsOf(lposOf, L0) });
+  rig.add(lg, lineMat, { skin: 'head', name: 'head_line', outline: false, cast: false, morphs: await morphsOf(lposOf, L0) });
 
   /* ═════════ API ═════════ */
   const names = ['blink', ...Object.keys(EXPR)], state = Object.fromEntries(names.map((n) => [n, 0]));
