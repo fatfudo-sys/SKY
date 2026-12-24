@@ -185,12 +185,17 @@ IN._on.push({
 });
 
 // ---- 小地圖：房間平面 ------------------------------------------------------------------------------------------------------
-IN.drawPlan = function (g, px, dpr) {
-  const d = IN.room; if (!d) return; const [W, Z] = d.size, s = px * .92 / hyp(W, Z) * 1.12, c = Math.SQRT1_2, wx = IN.toRoom(P.x, P.z), X = (x, z) => px / 2 + ((x - W / 2) + (z - Z / 2)) * c * s, Y = (x, z) => px / 2 + (-(x - W / 2) + (z - Z / 2)) * c * s;      // 與畫面同向：x+ 右上、z+ 右下
+// 地、牆、家具這一層擺設沒變就不重畫，貼上去就好
+function planBase(g, d, W, Z, X, Y, dpr) {
   const rect = (x, z, w, h) => { g.beginPath(); g.moveTo(X(x, z), Y(x, z)); g.lineTo(X(x + w, z), Y(x + w, z)); g.lineTo(X(x + w, z + h), Y(x + w, z + h)); g.lineTo(X(x, z + h), Y(x, z + h)); g.closePath(); };
   if (d.ground !== null) { g.fillStyle = '#cfcdb0'; rect(0, 0, W, Z); g.fill(); } for (const f of floors) { g.fillStyle = f.walk === false ? '#a8bcc0' : f.house != null ? '#c9a878' : f.mat === 'soil' ? '#b0906a' : '#d8d0bd'; rect(f.x, f.z, f.w, f.d); g.fill(); }
   g.fillStyle = 'rgba(70,52,38,.42)'; for (const o of objs) if (o.layer === 1) { rect(o.x - o.w / 2 + .05, o.z - o.d / 2 + .05, o.w - .1, o.d - .1); g.fill(); }
   g.strokeStyle = '#2c2622'; g.lineCap = 'butt'; for (const w of walls) { let a = 0; const seg = (a, b, k) => { if (b - a < .02) return; g.lineWidth = k * dpr; g.beginPath(); g.moveTo(X(w.x0 + w.ux * a, w.z0 + w.uz * a), Y(w.x0 + w.ux * a, w.z0 + w.uz * a)); g.lineTo(X(w.x0 + w.ux * b, w.z0 + w.uz * b), Y(w.x0 + w.ux * b, w.z0 + w.uz * b)); g.stroke(); }; for (const o of w.open) { seg(a, o.a, 2.4); if (o.kind === 'win') seg(o.a, o.b, .9); a = o.b; } seg(a, w.L, 2.4); }
+}
+let PC = null; const PK = { v: -1, px: 0, f: null, w: null, n: 0 };
+IN.drawPlan = function (g, px, dpr) {
+  const d = IN.room; if (!d) return; const [W, Z] = d.size, s = px * .92 / hyp(W, Z) * 1.12, c = Math.SQRT1_2, wx = IN.toRoom(P.x, P.z), X = (x, z) => px / 2 + ((x - W / 2) + (z - Z / 2)) * c * s, Y = (x, z) => px / 2 + (-(x - W / 2) + (z - Z / 2)) * c * s;      // 與畫面同向：x+ 右上、z+ 右下
+  if (!PC) PC = document.createElement('canvas'); if (PK.v !== G.ver || PK.px !== px || PK.f !== floors || PK.w !== walls || PK.n !== objs.length) { PK.v = G.ver; PK.px = px; PK.f = floors; PK.w = walls; PK.n = objs.length; PC.width = PC.height = px; planBase(PC.getContext('2d'), d, W, Z, X, Y, dpr); } g.drawImage(PC, 0, 0);
   const dot = (x, z, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(x, z), Y(x, z), r * dpr, 0, 7); g.fill(); }; for (const q of d.doors) { dot(q.x, q.z, 4, '#f3ead6'); dot(q.x, q.z, 2.6, '#8c2f22'); } for (const n of IN.people) if (n.fig) dot(n.x, n.z, 2.6, '#3f6a58');
   const a = P.yaw, x = X(wx[0], wx[1]), y = Y(wx[0], wx[1]), fx = (Math.sin(a) + Math.cos(a)) * c, fy_ = (-Math.sin(a) + Math.cos(a)) * c, r = 7 * dpr; g.fillStyle = '#b0402c'; g.strokeStyle = '#fbf4e4'; g.lineWidth = 1.4 * dpr; g.beginPath(); g.moveTo(x + fx * r, y + fy_ * r); g.lineTo(x - fx * r * .7 - fy_ * r * .65, y - fy_ * r * .7 + fx * r * .65); g.lineTo(x - fx * r * .35, y - fy_ * r * .35); g.lineTo(x - fx * r * .7 + fy_ * r * .65, y - fy_ * r * .7 - fx * r * .65); g.closePath(); g.fill(); g.stroke();
 };

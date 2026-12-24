@@ -152,7 +152,7 @@ IN._on.push({ tick(dt) {
   if (PM.msgT > 0 && (PM.msgT -= dt) <= 0) PM.msg = ''; if (PM.shake > 0) PM.shake -= dt; const o = PM.hand;
   if (o) { const c = PM.chk || check(), k = 1 - Math.exp(-dt * 22), wl = o.layer === 3; vis.x += (c.x - vis.x) * k; vis.z += (c.z - vis.z) * k; const y = c.ok || c.host ? c.y : IN.heightAt(c.x, c.z); vis.y += (y - vis.y) * k; vis.l += ((wl ? 0 : c.ok ? .16 : .30) - vis.l) * (1 - Math.exp(-dt * 12)); if (o.spin) { o.spin *= Math.exp(-dt * 16); if (Math.abs(o.spin) < .01) o.spin = 0; } if (c.r !== o.r) { o.spin = 0; } const sh = PM.shake > 0 ? Math.sin(time * 70) * .05 * PM.shake / .3 : 0, sp = o.spin; IN.carry(o, vis.x + sh, vis.z - sh, vis.y + vis.l + (wl ? 0 : Math.sin(time * 3) * .012), c.r); o.spin = sp; const g = c.ok ? .30 : -.8; o.ghost = 0; o.hl = g; for (const q of o.on || []) q.hl = g; }
   else if (PM.stroke) paint();
-  for (const q of IN.objs) { if (q === o || q.held) continue; const t = PM.bad.includes(q) || q.kin && PM.bad.some(b => b.id === q.kin) ? -.9 : PM.hover && (q === PM.hover || q.kin === PM.hover.id || q.host === PM.hover.id) ? 2 : 0; if (t !== (q.hl || 0)) q.hl = t; }
+  for (const q of IN.objs) { if (q === o || q.held) continue; const t = PM.bad.length && (PM.bad.includes(q) || q.kin && PM.bad.some(b => b.id === q.kin)) ? -.9 : PM.hover && (q === PM.hover || q.kin === PM.hover.id || q.host === PM.hover.id) ? 2 : 0; if (t !== (q.hl || 0)) q.hl = t; }
 } });
 PM.setHover = function (o) { if (o && o.kin) o = IN.byId(o.kin); if (o && !movable(o)) o = null; if (PM.hover !== o) { PM.hover = o || null; XX.emit('homeHover', o || null); } };
 // 手把與「目前位置」：游標下是哪一件（桌面 → 地上 → 牆 → 毯）

@@ -163,7 +163,7 @@ function inst(m) { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.b
 const free = m => { if (!m) return; gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); gl.deleteVertexArray(m.vao); gl.deleteVertexArray(m.vi); GL.stats.mb -= m.bytes / 1048576; };
 const KM = new Map(); const lodK = () => qName === 'low' ? 1 : 0;
 // 一種物件（含樣式）一個網格
-function meshOf(o) { const k = o.kind, L = k.lod ? lodK() : 0; if (o.m && o.mL === L) return o.m; const key = o.k + '|' + (k.key ? k.key(o.opt) : (o.opt.v || 0) + (o.opt.size ? '|' + o.opt.size : '')) + '|' + L; let m = KM.get(key); if (m === undefined) { m = k.build ? mesh(b => k.build(b, o.opt, L, IN.kit), L) : null; KM.set(key, m); GL.stats.meshes = KM.size; } o.m = m; o.mL = L; return m; }
+function meshOf(o) { const k = o.kind, L = k.lod ? lodK() : 0; if (o.m && o.mL === L) return o.m; if (!k.build) return null; const key = o.k + '|' + (k.key ? k.key(o.opt) : (o.opt.v || 0) + (o.opt.size ? '|' + o.opt.size : '')) + '|' + L; let m = KM.get(key); if (m === undefined) { m = k.build ? mesh(b => k.build(b, o.opt, L, IN.kit), L) : null; KM.set(key, m); GL.stats.meshes = KM.size; } o.m = m; o.mL = L; return m; }
 GL.dbg = () => SH.map(s => [s.kind, s.house, +s.hole.toFixed(2), +s.fade.toFixed(2), s.clip > 1e8 ? 0 : s.clip]);
 IN.meshOf = meshOf; IN.freshKind = id => { for (const [k, m] of KM) if (k.startsWith(id + '|')) { free(m); KM.delete(k); } for (const o of IN.objs) if (o.k === id) o.m = null; };
 
@@ -195,7 +195,7 @@ const TM = [];
 IN._on.push({
   kind(id) { if (KM.size) IN.freshKind(id); },
   open(d) { K.early(); shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
-  close() { GL.on = false; for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; for (const q of IT) q.g = null; },
+  close() { GL.on = false; for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; IQ.length = 0; TS = TA = TK = null; },
   tick(dt) { fades(dt); }
 });
 let lmT = 0; IN.dirty = () => { lmT = 1; };
@@ -238,7 +238,9 @@ function lampUni() {
 }
 
 // ---- 每幀：誰要切、誰要散 -----------------------------------------------------------------------------------------------------
-const wrapY = w => w.y + w.h;
+// 會擋住人的高東西、掛在牆上的東西：擺設沒變就不必每幀重挑
+let fdV = -1, fdN = -1, fdT = 0; const FO = [], FW = [];
+function fadeList() { fdV = IN.grid.ver; fdN = IN.objs.length; fdT = 0; FO.length = FW.length = 0; for (const o of IN.objs) { if (o.layer === 3) { o.wl = wallOf(o); FW.push(o); } if ((o.layer === 1 || o.layer === 3) && !o.kind.noFade && (o.m ? o.m.top : o.kind.h) > 1.15) FO.push(o); else if (o.f) o.f = 0; } }
 function fades(dt) {
   if (!GL.on) return; if (lmT) { if (IN.room.edit) tufts(IN.room); lightMap(); } const x = IN.viewAt ? -99 : P.x - IN.O[0], z = IN.viewAt ? -99 : P.z - IN.O[2], v = IN.view, k = 1 - Math.exp(-dt * 9), mode = IN.cutaway;
   HS.forEach((q, i) => { const h = q.h; q.open = mode === 'all' ? true : mode === null ? false : x > h.x - .1 && x < h.x + h.w + .1 && z > h.z - .1 && z < h.z + h.d + .1; const t = q.open ? 1 : 0; q.k += (t - q.k) * k; if (Math.abs(q.k - t) < .004) q.k = t; });
@@ -253,28 +255,35 @@ function fades(dt) {
       if (c < .5) { const e = (x - w.x0) * w.nx + (z - w.z0) * w.nz, f = ux * w.nx + uz * w.nz, along = (x - w.x0) * w.ux + (z - w.z0) * w.uz; if (e * f > .1 && Math.abs(e / (f || 1e-3)) < w.h * tl + .6 && along > -2.5 && along < w.L + 2.5) s.hole = 1; }
     } else if (s.kind === 'cap') { s.fade = s.of.k > .92 ? 0 : 1; }
   }
-  for (const o of IN.objs) if (o.layer === 3) { if (o.wx !== o.x || o.wz !== o.z || o.wr !== o.r) { o.wx = o.x; o.wz = o.z; o.wr = o.r; o.wl = wallOf(o); } o.clip = o.wl && o.wl.sh ? o.wl.sh.clip : 1e9; }      // 掛在牆上的跟著牆一起切
-  for (const o of IN.objs) { if (o.layer !== 1 && o.layer !== 3) { continue; } const m = o.m, h = m ? m.top : o.kind.h; let t = 0; if (h > 1.15 && !o.kind.noFade) { const dx = x - o.x, dz = z - o.z, a = dx * ux + dz * uz, r = Math.abs(dx * rx + dz * rz), ww = (o.w + o.d) * .36 + .55; if (a > .1 && a < h * tl + .5 && r < ww) t = 1; } o.f = (o.f || 0) + (t - (o.f || 0)) * k; if (Math.abs(o.f - t) < .01) o.f = t; }
+  if (fdV !== IN.grid.ver || fdN !== IN.objs.length || ++fdT > 40) fadeList();
+  for (let i = 0; i < FW.length; i++) { const o = FW[i], w = o.wl; o.clip = w && w.sh ? w.sh.clip : 1e9; }      // 掛在牆上的跟著牆一起切
+  for (let i = 0; i < FO.length; i++) { const o = FO[i], h = o.m ? o.m.top : o.kind.h, dx = x - o.x, dz = z - o.z, a = dx * ux + dz * uz; let t = 0; if (a > .1 && a < h * tl + .5 && Math.abs(dx * rx + dz * rz) < (o.w + o.d) * .36 + .55) t = 1; const f = o.f || 0; if (f === t) continue; o.f = Math.abs(f - t) < .012 ? t : f + (t - f) * k; }
 }
 function wallOf(o) { const a = o.r * PI / 2, q = (o.r & 1 ? o.w : o.d) / 2, x = o.x - Math.sin(a) * q, z = o.z - Math.cos(a) * q; let best = null, bd = .3; for (const w of IN.walls()) { const e = Math.abs((x - w.x0) * w.nx + (z - w.z0) * w.nz), l = (x - w.x0) * w.ux + (z - w.z0) * w.uz; if (e < bd && l > -.1 && l < w.L + .1) { bd = e; best = w; } } return best; }
 function behind(x, z, m, cx, cz, yaw, h) { const ux = Math.sin(IN.YAW), uz = Math.cos(IN.YAW), b = m.box, sw = Math.abs(Math.sin(yaw)) > .5, hx = sw ? b[3] : b[2], hz = sw ? b[2] : b[3]; for (let t = .3; t < h * 1.25; t += .5) { const px = x - ux * t - cx, pz = z - uz * t - cz; if (Math.abs(px) < hx && Math.abs(pz) < hz) return true; } return false; }
 
 // ---- 一幀的清單 ---------------------------------------------------------------------------------------------------------------
-let frame = -1, GN = 0, NI = 0; const GR = [], IT = [];      // 群：{ m, a: 實心起點, n, ha: 散開的起點, hn, ca, cn: 影子 }；IT 是可重用的筆記，每幀不產生新物件
+// 數字全放在型別陣列裡（一件 12 個），函式之間只傳整數：每幀不產生新物件，也不產生裝箱的小數
+let frame = -1, GN = 0, NI = 0, IS = new Float32Array(12 * 512), IW = new Uint8Array(512), IQ = []; const GR = [], RD = new Float64Array(5);      // 群：{ m, a: 實心起點, n, ha: 散開的起點, hn, ca, cn: 影子 }；RD：中心與半徑
 const hid = o => o.house >= 0 && HS[o.house] && HS[o.house].k <= 0 && HS[o.house].h.roof !== null;      // 屋頂蓋著：屋裡的不畫
-function item(m, x, y, z, yaw, fade, ghost, hl, s, tint, seed, vis, cast, clip, sq) {
-  let g = m.g; if (!g) { g = m.g = { m, f: -1, a: 0, n: 0, ha: 0, hn: 0, ca: 0, cn: 0, i: 0, j: 0, k: 0 }; } if (g.f !== frame) { g.f = frame; g.n = g.hn = g.cn = 0; GR[GN++] = g; }
-  let q = IT[NI]; if (!q) q = IT[NI] = { g: null, w: 0, c: false, x: 0, y: 0, z: 0, yaw: 0, f: 0, gh: 0, hl: 0, s: 1, sq: 1, t: 1, sd: 0, cl: 0 }; NI++; q.sq = sq || 1;      // sq：放下時壓一下
-  q.g = g; q.x = x; q.y = y; q.z = z; q.yaw = yaw; q.f = fade; q.gh = ghost; q.hl = hl; q.s = s; q.t = tint; q.sd = seed; q.cl = clip || 1e9; q.c = cast; q.w = vis ? fade > 0 || ghost > 0 || clip < 1e8 ? 2 : 1 : 0; if (q.w === 1) g.n++; else if (q.w === 2) g.hn++; if (cast) g.cn++;
+function row() { if ((NI + 1) * 12 > IS.length) { const a = new Float32Array(IS.length * 2); a.set(IS); IS = a; const w = new Uint8Array(IW.length * 2); w.set(IW); IW = w; } return NI * 12; }
+function push(m, w, cast) { let g = m.g; if (!g) { g = m.g = { m, f: -1, a: 0, n: 0, ha: 0, hn: 0, ca: 0, cn: 0, i: 0, j: 0, k: 0 }; } if (g.f !== frame) { g.f = frame; g.n = g.hn = g.cn = 0; GR[GN++] = g; } IQ[NI] = g; IW[NI] = w | (cast ? 4 : 0); NI++; if (w === 1) g.n++; else if (w === 2) g.hn++; if (cast) g.cn++; }
+function inView() { const p = planes, x = RD[0], y = RD[1], z = RD[2], r = RD[3]; for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r * PN[i >> 2]) return false; return true; }
+const PN = new Float64Array(6), planeLen = () => { for (let i = 0; i < 6; i++) { const a = planes[i * 4], b = planes[i * 4 + 1], c = planes[i * 4 + 2]; PN[i] = Math.sqrt(a * a + b * b + c * c); } };
+function put12(i, n) { let a = i * 12, b = n * 12; const e = a + 12; while (a < e) D[b++] = IS[a++]; }
+// 草叢不會動：建房間時就排好一列一列，每幀只看誰在畫面裡
+let TA = null, TK = null, TS = null; function tuftRows() { const O = IN.O, n = TF.length; TS = TF; TA = new Float32Array(n * 12); TK = new Uint8Array(n); for (let i = 0; i < n; i++) { const t = TF[i]; TK[i] = t[4]; TA.set([O[0] + t[0], O[1] + t[1], O[2] + t[2], t[3], 0, 0, 1e9, 0, t[5], t[5], 1, t[6]], i * 12); } }
+function objRow(o, m) {
+  const i = row(), S = IS, y = IN.O[1] + o.y, q = o.sq || 1, k = o.opt.s || 1, f = o.f || 0, gh = o.ghost || 0, cl = o.held ? 1e9 : o.clip || 1e9; S[i] = IN.O[0] + o.x; S[i + 1] = y; S[i + 2] = IN.O[2] + o.z; S[i + 3] = o.r * PI / 2 + (o.opt.yaw || 0) + (o.spin || 0); S[i + 4] = f; S[i + 5] = gh; S[i + 6] = cl; S[i + 7] = o.hl || 0; S[i + 8] = k * (2 - q); S[i + 9] = k * q; S[i + 10] = o.opt.tint || 1; S[i + 11] = (o.id * .618) % 1;      // sq：放下時壓一下
+  RD[0] = S[i]; RD[1] = y + m.top / 2; RD[2] = S[i + 2]; RD[3] = Math.max(m.r, m.top / 2) + .1; push(m, inView() ? f > 0 || gh > 0 || cl < 1e8 ? 2 : 1 : 0, o.kind.shadow !== false && m.top > .1);
 }
-function put12(q, i) { const o = i * 12; D[o] = q.x; D[o + 1] = q.y; D[o + 2] = q.z; D[o + 3] = q.yaw; D[o + 4] = q.f; D[o + 5] = q.gh; D[o + 6] = q.cl; D[o + 7] = q.hl; D[o + 8] = q.s * (2 - q.sq); D[o + 9] = q.s * q.sq; D[o + 10] = q.t; D[o + 11] = q.sd; }
 function prep() {
-  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; const O = IN.O, objs = IN.objs;
-  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const x = O[0] + o.x, y = O[1] + o.y, z = O[2] + o.z; item(m, x, y, z, o.r * PI / 2 + (o.opt.yaw || 0) + (o.spin || 0), o.f || 0, o.ghost || 0, o.hl || 0, o.opt.s || 1, o.opt.tint || 1, (o.id * .618) % 1, sphereVis(x, y + m.top / 2, z, Math.max(m.r, m.top / 2) + .1), o.kind.shadow !== false && m.top > .1, o.held ? 1e9 : o.clip, o.sq); }
-  if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i)));
-  const thin = XL.k() < 1; for (let i = 0; i < TF.length; i++) { if (thin && i % 3 === 0) continue; const t = TF[i], x = O[0] + t[0], z = O[2] + t[2]; if (sphereVis(x, O[1], z, .5)) item(TM[t[4]], x, O[1] + t[1], z, t[3], 0, 0, 0, t[5], 1, t[6], true, false, 1e9); }
+  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs;
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; objRow(o, m); }
+  if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
+  const thin = XL.k() < 1; RD[1] = IN.O[1]; RD[3] = .5; for (let i = 0, n = TK.length; i < n; i++) { if (thin && i % 3 === 0) continue; const a = i * 12; RD[0] = TA[a]; RD[2] = TA[a + 2]; if (!inView()) continue; const b = row(); for (let k = 0; k < 12; k++) IS[b + k] = TA[a + k]; push(TM[TK[i]], 1, false); }
   let n = 0; for (let i = 0; i < GN; i++) { const g = GR[i]; g.a = g.i = n; n += g.n; g.ha = g.j = n; n += g.hn; g.ca = g.k = n; n += g.cn; }
-  if (D.length < n * 12) D = new Float32Array(n * 24); for (let i = 0; i < NI; i++) { const q = IT[i], g = q.g; if (q.w === 1) put12(q, g.i++); else if (q.w === 2) put12(q, g.j++); if (q.c) put12(q, g.k++); }
+  if (D.length < n * 12) D = new Float32Array(n * 24); for (let i = 0; i < NI; i++) { const w = IW[i], g = IQ[i]; if ((w & 3) === 1) put12(i, g.i++); else if ((w & 3) === 2) put12(i, g.j++); if (w & 4) put12(i, g.k++); }
   if (!IB) IB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, IB); gl.bufferData(gl.ARRAY_BUFFER, D.byteLength, gl.DYNAMIC_DRAW); if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 12); GL.stats.inst = n;
 }
 const ST = GL.stats;

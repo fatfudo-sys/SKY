@@ -151,24 +151,26 @@ IN.cutaway = undefined;      // 佈置模式用：'all' 全部切開、null 全�
 // S.cam.dist 在房間裡 = 畫面高幾公尺（滾輪、雙指、手把都改它）；拖曳與右搖桿 = 挪動畫面，走動就回到主角身上
 // IN.viewAt = { x, z, sx, sy }：鏡頭改看房間裡這一點（佈置模式）；sx、sy 是這一點要落在畫面的哪裡（−1…1，中央為 0）
 IN.viewAt = null;
+const AXR = [-Math.cos(YAW), Math.sin(YAW)], AXU = [Math.sin(YAW), Math.cos(YAW)];
+// 沿一條畫面軸，房間四角的範圍；夾住中心，院子比畫面小就置中
+function fit(v, a, half, m) { const R = IN.room.size, o = IN.O[0] * a[0] + IN.O[2] * a[1], p = R[0] * a[0], q = R[1] * a[1], l = o + Math.min(0, p) + Math.min(0, q) + half - m, h = o + Math.max(0, p) + Math.max(0, q) - half + m; return l > h ? (l + h) / 2 : clamp(v, l, h); }
 IN.camera = function (dt, C, T) {
   const t = IN.tune, R = IN.room, d = R.cam || {}, A = Math.max(.3, rndW() / Math.max(1, rndH())), f = (d.fov || t.fov) * PI / 360;
   cam.dist = clamp(cam.dist, d.min || t.min, maxH(R)); if (!V.init) V.h = cam.dist; V.h += (cam.dist - V.h) * (1 - Math.exp(-dt * 7));
   const dy = Math.atan2(Math.sin(cam.yaw - YAW), Math.cos(cam.yaw - YAW)), dp = cam.pitch - pitchFix; fixCam();
   if (dy || dp) { pan[0] = clamp(pan[0] - dy * V.h * .9, -t.panMax * A, t.panMax * A); pan[1] = clamp(pan[1] + dp * V.h * .9, -t.panMax, t.panMax); }
   const sp = hyp(P.vx, P.vz); if (sp > .4) { const k = Math.exp(-dt * 3.2); pan[0] *= k; pan[1] *= k; }
-  const H = V.h * Math.max(1, .92 / A), D = H / 2 / Math.tan(f), sp_ = Math.sin(-pitchFix), cp = Math.cos(pitchFix), r = [-Math.cos(YAW), Math.sin(YAW)], u = [Math.sin(YAW), Math.cos(YAW)];      // 畫面右、畫面上（地面方向）
+  const H = V.h * Math.max(1, .92 / A), D = H / 2 / Math.tan(f), sp_ = Math.sin(-pitchFix), cp = Math.cos(pitchFix), r = AXR, u = AXU;      // 畫面右、畫面上（地面方向）
   let x = P.x + P.vx * t.lead, z = P.z + P.vz * t.lead, y = P.y + .95; x += r[0] * pan[0] + u[0] * pan[1] / sp_; z += r[1] * pan[0] + u[1] * pan[1] / sp_;
   const F = IN.viewAt; if (F) { const a = (F.sx || 0) * H * A / 2, b = (F.sy || 0) * H / 2 / sp_; x = IN.O[0] + F.x - r[0] * a - u[0] * b; z = IN.O[2] + F.z - r[1] * a - u[1] * b; y = IN.O[1] + .3; pan[0] = pan[1] = 0; }
   // 不讓畫面跑出院子：以畫面軸向的範圍夾住，院子比畫面小就置中
-  const W = R.size[0], Z = R.size[1], ox = IN.O[0], oz = IN.O[2], ext = a => { let lo = 1e9, hi = -1e9; for (const [i, j] of [[0, 0], [W, 0], [0, Z], [W, Z]]) { const v = (ox + i) * a[0] + (oz + j) * a[1]; lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; };
-  const fit = (v, a, half, m) => { const [lo, hi] = ext(a), l = lo + half - m, h = hi - half + m; return l > h ? (l + h) / 2 : clamp(v, l, h); };
-  if (!F) { let qr = x * r[0] + z * r[1], qu = x * u[0] + z * u[1]; qr = fit(qr, r, H * A / 2, d.margin == null ? 3 : d.margin); qu = fit(qu, u, H / 2 / sp_, d.margin == null ? 3 : d.margin); x = qr * r[0] + qu * u[0]; z = qr * r[1] + qu * u[1]; }
+  const mg = d.margin == null ? 3 : d.margin;
+  if (!F) { let qr = x * r[0] + z * r[1], qu = x * u[0] + z * u[1]; qr = fit(qr, r, H * A / 2, mg); qu = fit(qu, u, H / 2 / sp_, mg); x = qr * r[0] + qu * u[0]; z = qr * r[1] + qu * u[1]; }
   if (!V.init) { V.fx = x; V.fy = y; V.fz = z; V.init = true; } else { const k = 1 - Math.exp(-dt * t.lag * (F ? 1.5 : .55)); V.fx += (x - V.fx) * k; V.fz += (z - V.fz) * k; V.fy += (y - V.fy) * (1 - Math.exp(-dt * 5)); }
   let lx = V.fx, ly = V.fy, lz = V.fz; const sh = HIT.shake * .25; if (sh > .002) { lx += Math.sin(time * 58) * sh; ly += Math.sin(time * 71) * sh; }
   C.init = true; C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = (d.fov || t.fov); C.fx = lx; C.fy = ly; C.fz = lz; C.dist = D; C.px = P.x; C.pz = P.z;
   const p = cam.pos; p[0] = lx - u[0] * cp * D; p[1] = ly + sp_ * D; p[2] = lz - u[1] * cp * D;
-  IN.focus[0] = lx; IN.focus[1] = lz; IN.view = { h: H, asp: A, dist: D, sin: sp_, cos: cp, r, u, x: (lx - CX) * r[0] + (lz - CZ) * r[1], y: ((lx - CX) * u[0] + (lz - CZ) * u[1]) * sp_ + (ly - Y0) * cp };
+  IN.focus[0] = lx; IN.focus[1] = lz; const v = IN.view || (IN.view = { h: 0, asp: 1, dist: 0, sin: 1, cos: 0, r, u, x: 0, y: 0 }); v.h = H; v.asp = A; v.dist = D; v.sin = sp_; v.cos = cp; v.x = (lx - CX) * r[0] + (lz - CZ) * r[1]; v.y = ((lx - CX) * u[0] + (lz - CZ) * u[1]) * sp_ + (ly - Y0) * cp;
   XX.lensK = Math.tan(29 * PI / 180) / Math.tan(f);
 };
 
