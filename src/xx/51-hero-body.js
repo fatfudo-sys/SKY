@@ -71,7 +71,7 @@ async function start() {
     const mark = () => { worst = Math.max(worst, now() - last); };
     const h = XX.hero && XX.hero.get ? XX.hero.get() : null;
     av = await LY.createAvatar({ look: LY.cleanLook(h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { mark(); HERO.progress = .7 * k; if (now() - last > allow()) { await frame(); last = now(); } } });
-    mark(); HERO.stage = 'gpu'; await frame();
+    HERO.height = 1.69 * (1 + .075 * ((av.look.body && av.look.body.height) || 0)); mark(); HERO.stage = 'gpu'; await frame();
     const GX = LY.GX; R = new GX.WebGLRenderer({ gl }); R.info.autoReset = false; scene = new GX.Scene(); scene.add(av.object); tsm = new GX.ExternalTexture(SM.tex, 0x8C1A); sdt = new GX.ExternalTexture(SF.dt);
     M4a = new GX.Matrix4(); q1 = new GX.Quaternion(); q2 = new GX.Quaternion(); q3 = new GX.Quaternion(); v1 = new GX.Vector3(); v2 = new GX.Vector3();
     av.on('equip', () => { tagT = 0; }); tag(); wantWeapon(true);
@@ -273,17 +273,60 @@ HERO.drawGhosts = function (life, cA, cB) {     // 在 XX.drawFxLate 裡呼叫�
 // 7. 造型與兵器
 // =====================================================================================================
 const LOOK0 = { outfit: 'shuangyue', hair: 'yunfeng' };
-HERO.lookTables = () => { LY = LY || (window.XX_LIANYUE ? window.XX_LIANYUE() : null); return LY ? { OUTFITS: LY.OUTFITS, HAIRS: LY.HAIRS, DYES: LY.DYES, SWORDS: LY.SWORDS, DEFAULT: LY.DEFAULT_LOOK, clean: LY.cleanLook } : null; };
+/** 目錄與色票（創角、工具用）；漣月的程式還沒載入時會先載入 */
+HERO.lookTables = () => { LY = LY || (window.XX_LIANYUE ? window.XX_LIANYUE() : null); return LY ? { OUTFITS: LY.OUTFITS, HAIRS: LY.HAIRS, DYES: LY.DYES, SWORDS: LY.SWORDS, DEFAULT: LY.DEFAULT_LOOK, clean: LY.cleanLook, EYES: LY.EYES, FACES: LY.FACES, MOUTHS: LY.MOUTHS, BODY: LY.BODY, HANDLES: LY.HANDLES, RANGE: LY.RANGE, PALETTE: LY.PALETTE, dyesOf: LY.dyesOf, SCHEMES: LY.SCHEMES, LOOKS: LY.LOOKS, ELEMENTS: LY.ELEMENTS, TIERS: LY.TIERS } : null; };
 Object.defineProperty(HERO, 'look', { get: () => av ? av.look : null, configurable: true });
-/** 換造型（局部更新，見 src/lianyue/custom/wardrobe.js 的 cleanLook）；建立前呼叫會等建立完再套用。回傳 Promise */
-HERO.setLook = async function (l) { if (!await HERO.whenReady) return false; try { await av.setLook(LY.cleanLook(l || LOOK0)); tag(); gen = R.warm(av.object); return true; } catch (e) { XX.logErr('heroBody.setLook', e); return false; } };
-let wpnK = '';
-function wantWeapon(first) {
-  let id = null; try { const T = tune().weapon, st = XX.townLife && XX.townLife.state, b = st && st.gear && st.gear.blade, ty = b && b.id && XX.realm && XX.realm.weaponType ? XX.realm.weaponType() : 'none'; id = HERO.weaponOverride || T[ty] || T.none; } catch (e) { id = 'mujian'; }
-  const o = typeof id === 'object' ? id : { id }, k = JSON.stringify(o); if (k === wpnK) return; wpnK = k; av.equip(o).then(() => { tag(); if (!first && !gen) gen = R.warm(av.object); }).catch(e => XX.logErr('heroBody.equip', e));
+// 「整套換成 l」：漣月的 setLook 是局部合併，這裡把 l 沒提到、身上卻有的欄位補成 null（＝還原）
+function whole(l) {
+  const c = LY.cleanLook(l || LOOK0), n = av.look, o = { outfit: c.outfit || LOOK0.outfit, hair: c.hair || LOOK0.hair }, g = (a, b) => { const r = {}; for (const k in a || {}) r[k] = null; for (const k in b || {}) r[k] = b[k]; return r; }, f = c.face || {};
+  o.colors = g(n.colors, c.colors); o.body = g(n.body, c.body); o.face = g(n.face, f); o.face.eye = f.eye || 'apricot'; o.face.pts = g(n.face && n.face.pts, f.pts); if (!f.pts && (f.shape || f.mouth)) delete o.face.pts; return o;
 }
-/** 指定兵器 { id, tier, elements } 或名稱；null 回到依裝備類別自動選 */
+let lookQ = null, lookBusy = null;
+/** 換成這個造型（整套取代；null＝她原本的樣子）。建立前呼叫會等建立完再套用；連續呼叫只做最後一次。
+ *  opts.live：拖曳中，只動顏色、骨架與輪廓，放手後要再不帶 live 呼叫一次。回傳 Promise */
+HERO.setLook = async function (l, opts) {
+  if (!await HERO.whenReady) return false; lookQ = { l, live: !!(opts && opts.live) }; if (lookBusy) return lookBusy;
+  return lookBusy = (async () => {
+    try {
+      while (lookQ) {
+        const q = lookQ, p = whole(q.l), n = av.look, swap = p.outfit !== n.outfit || p.hair !== n.hair; lookQ = null;
+        const nz = o => { const r = {}; for (const k in o) if (o[k] != null) r[k] = o[k]; return r; }, st = o => JSON.stringify(Object.entries(nz(o)).sort());
+        if (st(p.colors) === st(n.colors)) delete p.colors; if (st(p.body) === st(n.body) && (q.live || !stale)) delete p.body;          // 沒變的不送：身形會重建布料，臉會重算表情
+        if (p.face.pts !== undefined && st(Object.assign({}, p.face, { pts: null })) === st(Object.assign({}, n.face, { pts: null })) && st(p.face.pts) === st(n.face.pts) && (q.live || !stale)) delete p.face;
+        if (!q.live) stale = false; else if (p.body || p.face) stale = true;
+        await av.setLook(p, { live: q.live }); HERO.height = 1.69 * (1 + .075 * ((av.look.body && av.look.body.height) || 0)); if (swap) { tag(); warp = true; } if (swap && !gen) gen = R.warm(av.object);
+      }
+      return true;
+    } catch (e) { XX.logErr('heroBody.setLook', e); return false; } finally { lookBusy = null; }
+  })();
+};
+let stale = false;                      // 拖曳過、還沒重算表情
+/** 先把一套衣服／髮型建好但不穿上（創角頁閒著時做，點下去就不必等） */
+HERO.preloadLook = async l => { if (!av || dead) return false; try { await av.fairy.preload(l); tag(); if (!gen) gen = R.warm(av.object); return true; } catch (e) { XX.logErr('heroBody.preload', e); return false; } };
+// ---- 臉上的拉點（創角「描容」用）：世界座標與反解 ----
+const HV = { a: null, r: null, q: null };
+HERO.faceDot = (id, side) => { const h = av && LY.HANDLES[id]; if (!h) return null; HV.a = HV.a || new LY.GX.Vector3(); const v = av.fairy.handlePos(h, side, HV.a); return [v.x, v.y, v.z]; };
+/** 頭的朝向：f 正面、r 角色左側（世界座標單位向量） */
+HERO.faceAxes = () => { if (!av) return null; const V = LY.GX.Vector3, q = (HV.q = HV.q || new LY.GX.Quaternion()); av.fairy.bone('head').getWorldQuaternion(q); const f = new V(0, 0, 1).applyQuaternion(q), r = new V(1, 0, 0).applyQuaternion(q); return { f: [f.x, f.y, f.z], r: [r.x, r.y, r.z] }; };
+/** 在畫面上把拉點拖了世界向量 d（公尺），鏡頭看出去的方向 eye → 新的位移 [x,y,z] 公釐 */
+HERO.facePull = (id, side, v0, d, eye) => {
+  const h = av && LY.HANDLES[id]; if (!h) return null; const V = LY.GX.Vector3, q = (HV.q = HV.q || new LY.GX.Quaternion()); av.fairy.bone('head').getWorldQuaternion(q).invert(); const s = 1000 / (1 + .075 * ((av.look.body && av.look.body.height) || 0));
+  const a = new V(d[0], d[1], d[2]).applyQuaternion(q).multiplyScalar(s), e = new V(eye[0], eye[1], eye[2]).applyQuaternion(q).normalize(); if (side < 0) { a.x = -a.x; e.x = -e.x; } const m = h.max, lim = v => v.map(x => Math.round(clamp(x, -m, m) * 100) / 100);
+  return lim(av.fairy.solveHandle(id, v0, [h.mid ? 0 : a.x, a.y, a.z], [e.x, e.y, e.z], lim));
+};
+// ---- 兵器與法衣：對照表在 51-hero-gear.js ----
+let wpnK = '', tintK = '';
+function wantWeapon(first) {
+  let o = null, tint = null;
+  try { const T = tune().weapon, w = XX.heroGear ? XX.heroGear.now() : { weapon: null }; o = HERO.weaponOverride || w.weapon || T.none; tint = w.tint || null; } catch (e) { o = 'mujian'; }
+  o = typeof o === 'object' ? o : { id: o }; const tk = JSON.stringify(tint); if (tk !== tintK) { tintK = tk; av.setOverlay(tint); }
+  const k = JSON.stringify(o); if (k === wpnK) return; const mesh = !wpnK || JSON.parse(wpnK).id !== o.id || JSON.parse(wpnK).tier !== o.tier; wpnK = k;
+  av.equip(Object.assign({ tier: 0, elements: [] }, o)).then(() => { tag(); if (!first && mesh && !gen) gen = R.warm(av.object); }).catch(e => XX.logErr('heroBody.equip', e));
+}
+/** 指定兵器 { id, tier, elements } 或名稱；null 回到依裝備自動選 */
 HERO.setWeapon = o => { HERO.weaponOverride = o || null; if (av) wantWeapon(false); };
+HERO.weaponCache = () => LY && LY.cacheStats ? LY.cacheStats() : null;      // 給量測：{ live, idle, bytes }；閒置的最多留 4 份
+XX.on('equipChanged', () => { if (av && !dead && HERO.ready) wantWeapon(false); });
 Object.defineProperty(HERO, 'renderer', { get: () => R, configurable: true });    // 給量測：renderer.info.programs / memory / render
 Object.defineProperty(HERO, 'avatar', { get: () => av, configurable: true });      // 給測試與工具；遊戲模組不要用
 

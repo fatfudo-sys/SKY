@@ -46,16 +46,28 @@
 函式：
 
 - `play(name, {rate, t0, hold})`、`stop()`、`clipDur(name)`：`name` 是 `XX.heroActs` 的鍵。`XX.playClip / stopClip / hasClips` 是同一件事的舊名稱。
-- `setLook(look)` → Promise。`look = {outfit, hair, colors, body, face}`，每一項都可省略，`null` 還原；不合法的值會被忽略（`lookTables().clean`）。
-  `look` 讀目前造型；`lookTables()` → `{OUTFITS, HAIRS, DYES, SWORDS, DEFAULT, clean}`。
-- `setWeapon({id, tier, elements} | 'id' | null)`：`null` 依裝備類別自動選（`XX.heroTune.weapon`）。
+- `setLook(look, {live})` → Promise。`look = {outfit, hair, colors, body, face}` 是**整套**造型：沒寫的欄位回到她原本的樣子，`null` 全部還原；不合法的值會被忽略。
+  `live:true` 給拖曳中用（不重算表情位移），放手後要再不帶 `live` 呼叫一次。連續呼叫只做最後一次。`height` 會跟著身高滑桿變。
+  `look` 讀目前造型；`preloadLook(look)` 先建好但不穿；`lookTables()` → 目錄（`OUTFITS HAIRS DYES EYES FACES MOUTHS BODY HANDLES RANGE`）、色票（`PALETTE dyesOf SCHEMES LOOKS`）、兵器（`SWORDS ELEMENTS TIERS`）。
+- `faceDot(id, side)`、`faceAxes()`、`facePull(id, side, v0, 世界位移, 視線)`：創角頁把拉點釘在臉上、拖曳時反解用。
+- `setWeapon({id, tier, elements} | 'id' | null)`：`null` 依裝備自動選（見第 2.1 節）。`weaponCache()` 給量測。
 - `snapshot({w, h, focus, size, yaw, pitch, light, ss})` → 透明底 canvas（頭像、紙娃娃、名帖）。`focus` 身高比例 0..1，`size` 畫面高幾公尺，`yaw` 0 是正面。
 - `ghost()` 拍下現在的姿勢；`drawGhosts(life, colA, colB)` 在晚期特效裡畫殘影。
 - `avatar`：漣月本體（`src/lianyue/avatar.js` 的物件），**只給測試與工具用**。
 
 事件：`charReady`（她第一次可以畫時）。
 
-造型存檔：`hero` 存檔多了 `look`，`v` 仍是 1；舊角色的 `dna` 原樣保留、不再使用。`XX.hero.apply(look)`。
+### 2.1 造型存檔、兵器與法衣
+
+- 存檔鍵 `hero` 多了 `look`，`v` 仍是 1。只記跟她原本不同的地方；`null`＝原本的銀髮。`XX.hero.fixLook(l)` 清理外來造型（不需要漣月的程式先載入），
+  清單 `XX.hero.LOOK_KEYS` 要跟 `src/lianyue/custom/` 一致，`node tools/test-hero.mjs` 會比對。
+- 舊人物：存檔沒有 `look` 欄位時，`XX.hero.dnaToLook(dna)` 單向轉一次（髮色、膚色、瞳色、唇眉、眼型臉型嘴型、髮式、身高身形、門派衣色）。只轉玩家改過的項目；
+  沒改過髮色的舊人物用她的銀髮。她沒有的項目（花鈿、腮紅、異色瞳、髮長、耳形、玉珮等）留在 `dna` 不動。之後以 `look` 為準，不會再轉。
+- 兵器：`src/xx/51-hero-gear.js`（`XX.heroGear`）。122 件生成兵器逐一列名，固定的 `eq_wp_*` 也列了；沒列到的先看字面、再看類別。品階 0–4 → 凡黃玄地天。
+  `XX.heroGear.weaponOf(裝備編號)`、`lookup(名稱, 類別)`。**加新兵器**：把名稱寫進 `BY`，跑一次測試。招式熟練、數值仍看 62-realm 的 `weaponType()`，沒有改。
+- 屬性：她原本有金木水火土，另加冰、風、雷、禪、毒（`sword/elements.js` 的 `k` 6–10）。刻紋各自一套；劍氣與光點借用五行的動法，所以著色器只多一點。
+- 法衣：不換款式，只由五行與品階推出一組顏色，疊在玩家**沒有親自染過**的色槽上（`avatar.setOverlay`），不進 `look`、不存檔。`XX.heroGear.tintOff = true` 可關掉。
+- 創角／易容（`82-creator.js`）：衣裳、髮型、容顏（眼睛／口鼻／臉型，可直接拖臉上的圓點）、身形、命格五頁。仙籍卡的人像用 `HERO.snapshot`，不再從畫面截圖。
 
 ## 3. 每一幀
 

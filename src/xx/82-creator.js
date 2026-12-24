@@ -108,6 +108,17 @@ body.xc-open #xcRoot,body.xc-open #xcDrag{display:flex}
 .xc-col .sw button{flex:none;width:22px;height:22px;padding:0;border:1px solid rgba(60,45,25,.5);border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 .xc-col .sw button.on{outline:2px solid var(--cin);outline-offset:1px}
 .xc-col input[type=color]{flex:none;width:34px;height:28px;padding:0 2px;background:rgba(255,255,255,.4);border:1px solid rgba(60,45,25,.45);border-radius:2px;cursor:pointer}
+#xcRoot.busy .xc-pic.on::after{content:'更衣中';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px/1 ${SERIF};letter-spacing:.1em;color:#fff3da;background:rgba(122,34,23,.78)}
+.xc-col .sw{flex-wrap:wrap}.xc-col input[type=color].on{outline:2px solid var(--cin);outline-offset:1px}
+.xc-pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0}.xc-pics.eye{grid-template-columns:repeat(5,1fr)}
+.xc-pic{position:relative;overflow:hidden;min-width:0;padding:5px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px/1.2 ${SERIF};color:var(--ink2);background:rgba(255,255,255,.3);border:1px solid rgba(60,45,25,.35);border-radius:2px;cursor:pointer;white-space:nowrap}
+.xc-pic svg{width:42px;height:40px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.xc-pics.eye svg{width:40px;height:30px}.xc-pic circle{fill:currentColor;stroke:none;opacity:.8}
+.xc-pic.on{color:var(--cin);background:rgba(178,58,44,.12);border-color:var(--cin);box-shadow:inset 0 0 0 1px var(--cin)}
+.xc-sl.f span{width:44px;text-align:left;letter-spacing:.1em;color:var(--ink2)}.xc-sl.f em{flex:none;width:28px;font:600 12px/1 ${SERIF};color:var(--ink3);text-align:center}
+.xc-chips.part .xc-chip{flex:1}
+#xcDots{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden;transition:opacity .2s}#xcDots.peek{opacity:0}
+#xcDots i{position:absolute;left:0;top:0;width:0;height:0}#xcDots i::before{content:'';position:absolute;left:-5px;top:-5px;width:7px;height:7px;border-radius:50%;background:rgba(255,250,238,.92);border:1.5px solid rgba(178,58,44,.9);box-shadow:0 0 0 1px rgba(255,255,255,.7),0 1px 4px rgba(0,0,0,.45)}
+#xcDots i.sel::before{background:var(--gold)}#xcDots i.on::before{left:-9px;top:-9px;width:14px;height:14px;background:rgba(255,250,238,.35)}
 #xcCtl{position:fixed;z-index:31;right:max(16px,env(safe-area-inset-right));top:14px;display:none;flex-direction:column;align-items:flex-end;gap:8px}
 body.xc-open #xcCtl{display:flex}
 #xcCtl .xh-seg{background:rgba(243,235,217,.86)}
@@ -132,25 +143,27 @@ body.xc-open #xcHelp{display:block}
   #xcHead .sb{display:none}
   #xcCtl .xh-seg button{min-height:40px;min-width:44px}
   .xc-chip{min-width:44px}
-  .xc-col .sw{flex-wrap:wrap}
   #xcDlg canvas{max-height:none;width:90vw;max-width:none}#xcDlg canvas.zoom{width:180vw}
   #xcDlg .bx{padding:12px 10px 10px}
   #xcRail{flex-direction:row;width:auto;padding:6px 8px 0;gap:6px;justify-content:center}
   #xcRail button{flex:1;min-height:40px;flex-direction:row;justify-content:center;gap:4px;font-size:12px}
   #xcHead{padding:6px 12px 2px}#xcHead .ttl{font-size:17px}#xcHead .sb{font-size:11px}
-  #xcBar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 8px 6px}
+  #xcBar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:6px 8px 6px}
   #xcBar .xh-btn{min-height:40px;padding:2px 4px;font-size:12px;letter-spacing:.04em;text-indent:.04em}
-  #xcBar .xh-btn.pri{grid-column:span 2;font-size:14px}
+  #xcBar .xh-btn.pri{grid-column:span 4;font-size:14px}#xcBar .xh-btn[data-a=back]{grid-column:span 2}
   #xcFoot{padding:0 10px 4px;font-size:9px}
+  #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcBar .xh-btn.pri{grid-column:span 1;letter-spacing:.1em;text-indent:.1em}#xcRoot.lk #xcBar .xh-btn[data-a=back]{grid-column:span 1}
+  #xcCtl .lb{display:none}#xcCtl .xh-seg button{padding:0 6px}
   #xcCtl{top:10px;right:10px}#xcHelp{display:none!important}
   .xc-chip,.xc-at button{min-height:40px}.xc-at button{width:40px;height:40px}
-  .xc-col .sw button{width:40px;height:40px}.xc-col input[type=color]{width:44px;height:40px}#xcRoot .xc-sl input[type=range]{height:40px}#xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-10px}
+  .xc-col .sw button{width:34px;height:34px}.xc-pics{grid-template-columns:repeat(4,1fr)}.xc-col input[type=color]{width:44px;height:40px}#xcRoot .xc-sl input[type=range]{height:40px}#xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-10px}
 }
 @media (min-width:601px) and (max-height:500px){
   #xcRoot{width:46vw;top:6px;bottom:24px;left:6px}
   #xcRail{width:48px;padding-top:44px}#xcRail button{width:42px;min-height:44px;font-size:11px}
   #xcHead{padding:6px 10px 4px}#xcHead .ttl{font-size:17px}
   #xcBar .xh-btn{min-height:40px}
+  #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcRail{padding-top:8px}#xcCtl .lb{display:none}
   #xcCtl{top:6px}#xcHelp{display:none!important}
 }`;
 D.head.appendChild(css);
@@ -163,6 +176,7 @@ function shield(el) {
     el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'wheel' || t === 'touchstart' || t === 'touchmove' });
 }
 const drag = h('div', null, D.body); drag.id = 'xcDrag';
+const dots = h('div', null, D.body); dots.id = 'xcDots'; dots.style.display = 'none';
 const root = h('div', 'xh-paper', D.body); root.id = 'xcRoot'; shield(root);
 const rail = h('div', null, root); rail.id = 'xcRail';
 const main = h('div', null, root); main.id = 'xcMain';
@@ -176,8 +190,8 @@ const foot = h('div', null, main); foot.id = 'xcFoot';
 const ctl = h('div', null, D.body); ctl.id = 'xcCtl'; shield(ctl);
 const help = h('div', null, D.body); help.id = 'xcHelp';
 const dlg = h('div', null, D.body); dlg.id = 'xcDlg'; shield(dlg);
-const TABS = [['look', '容貌', '容'], ['fate', '命格', '命']];
-const TAB_FRAME = { look: 'full', fate: 'half' };
+const TABS = [['outfit', '衣裳', '衣'], ['hair', '髮型', '髮'], ['face', '容顏', '容'], ['body', '身形', '身'], ['fate', '命格', '命']];
+const TAB_FRAME = { outfit: 'full', hair: 'half', face: 'face', body: 'full', fate: 'half' };
 const tabBtn = {};
 for (const [id, n, s] of TABS) {
   const b = h('button', null, rail); b.type = 'button'; h('span', 'xh-seal', b, s); h('span', null, b, n); tabBtn[id] = b;
@@ -203,7 +217,7 @@ function seg(parent, label, items, get, set) {
 // =====================================================================================================
 const CR = {
   open: false, mode: 'new', skip: false, onDone: null, onBack: null, tab: 'fate', frame: 'half', yawOff: 0, pitchOff: 0, zoom: 1,
-  dna: null, look: null, rpg: null, locked: [false, false, false], prev: null, lightSet: false, syncs: [], pend: null, rootPick: null
+  dna: null, look: null, rpg: null, locked: [false, false, false], prev: null, lightSet: false, syncs: [], pend: null, rootPick: null, sub: 'eye', dot: null, past: []
 };
 // Save gate: in 'menu' the game keeps ticking (60's 15 s autosave, town / route state). While the creator is open for a
 // NEW game nothing may reach the save (返回 / reload must leave it byte-identical, §8 STEP 1): writes are dropped.
@@ -246,8 +260,9 @@ function open(o, onDone, onBack) {
     CR.mode = mode; CR.skip = !!o.skip; CR.onDone = typeof onDone === 'function' ? onDone : null; CR.onBack = typeof onBack === 'function' ? onBack : null;
     CR.prev = { state: XX.state, preset: a && a.preset, tod: (() => { try { return S.tod; } catch (e) { return null; } })(), day: XX.day ? XX.day.snap() : null, dna: hh && hh.dna ? Object.assign({}, hh.dna) : null, look: hh && hh.look ? JSON.parse(JSON.stringify(hh.look)) : null };
     CR.lightSet = false; CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.locked = [false, false, false];
-    CR.dna = Object.assign({}, (hh && hh.dna) || HE.GAME_DNA);
-    CR.look = Object.assign({ outfit: 'shuangyue', hair: 'yunfeng' }, CR.prev.look ? JSON.parse(JSON.stringify(CR.prev.look)) : null);
+    CR.dna = Object.assign({}, (mode === 'mirror' && hh && hh.dna) || HE.GAME_DNA);        // the former model's data: carried along untouched
+    CR.look = normLook(mode === 'mirror' ? CR.prev.look : null); CR.past = []; CR.sub = 'eye'; CR.dot = null;      // a new character starts as she is: silver hair
+    if (mode === 'new' && CR.prev.look) live();
     if (mode === 'new') { CR.rpg = freshRpg(CR.skip); }
     else CR.rpg = hh && hh.rpg ? JSON.parse(JSON.stringify(hh.rpg)) : null;
     CR.open = true;
@@ -255,16 +270,30 @@ function open(o, onDone, onBack) {
       const sp = XX.world && XX.world.spawn;
       if (sp && Math.hypot(P.x - sp.x, P.z - sp.z) > 3 && XX.teleport) XX.teleport(sp.x, sp.z, sp.yaw || 0);
     }
+    if (mode === 'mirror') { CR.prev.yaw = P.yaw; const y = openYaw(); if (y != null) P.yaw = y; }
     XX.setState('menu');
     D.body.classList.add('xc-open');
     buildChrome();
-    setTab(lookOk() ? (mode === 'mirror' ? 'look' : 'fate') : 'fate', true);
+    setTab(lookOk() ? (mode === 'mirror' ? 'outfit' : 'fate') : 'fate', true);
     CR.cardShot = false;
     stageCam(true); stageGrass(true);
     if (XX.day) setLight('morning');      // [XX day] the clock may stand at midnight: the stage opens in morning light
     XX.emit('creatorOpen', mode);
     return true;
   } catch (e) { logE('open', e); CR.open = false; D.body.classList.remove('xc-open'); return false; }
+}
+// 易容 can be opened anywhere: turn her towards the side where the stage camera has the most room (walls, houses)
+function openYaw() {
+  try {
+    const L = (XX.colliders || []).filter(c => c && !c.off && !c.noCam && Math.hypot(c.x - P.x, c.z - P.z) < 9 + (c.hw == null ? c.r || 0 : Math.hypot(c.hw, c.hd)) && (c.hw == null ? (c.r || 0) > .5 : true)), y = P.y + 1.3;
+    const hit = (x, z) => hAt(x, z) > y || L.some(c => { const top = c.top != null ? c.top : c.h != null ? hAt(c.x, c.z) + c.h : 1e9; if (y > top || (c.bot != null && y < c.bot)) return false; const dx = x - c.x, dz = z - c.z; if (c.hw == null) return Math.hypot(dx, dz) < c.r + .2; const w = c.yaw || 0, cs = Math.cos(w), sn = Math.sin(w); return Math.abs(cs * dx - sn * dz) < c.hw + .2 && Math.abs(sn * dx + cs * dz) < c.hd + .2; });
+    let best = null, m = -1; for (let i = 0; i < 24; i++) {
+      const a = P.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, d = a + .32; let f = 0;       // d: from her towards the camera
+      for (const s of [-1.4, 0, 1.4]) { let r = .8; while (r < 5 && !hit(P.x + Math.sin(d) * r + Math.cos(d) * s * r / 5, P.z + Math.cos(d) * r - Math.sin(d) * s * r / 5)) r += .4; f += s ? r * .5 : r; }
+      if (f > m + .3) { m = f; best = a; }
+    }
+    return best;
+  } catch (e) { logE('openYaw', e); return null; }
 }
 function restoreLight() {     // 天光 is a preview only: the value at open comes back on every close (§2.2), 入世 / 定容 included
   if (CR.lightSet && CR.prev) {
@@ -281,7 +310,7 @@ function restore() {
 function close(how) {      // how: 'back' | 'done' | 'cancel'
   if (!CR.open) return;
   CR.open = false; dlgClose(); CR.cardShot = false;
-  unstage();
+  unstage(); if (CR.mode === 'mirror' && CR.prev && CR.prev.yaw != null) P.yaw = CR.prev.yaw;
   D.body.classList.remove('xc-open');
   if (how !== 'done') restore(); else { try { XX.cam.stage(null); XX.cam.snap(); } catch (e) { /* cam */ } restoreLight(); }
   if (D.activeElement && D.activeElement.blur && root.contains(D.activeElement)) D.activeElement.blur();
@@ -296,7 +325,7 @@ function back() {
 function heroOut() {
   const r = JSON.parse(JSON.stringify(CR.rpg || {}));
   r.fates = (r.fates || []).filter(Boolean);
-  return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), look: Object.assign({}, CR.look), rpg: r };
+  return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), look: HE.fixLook(CR.look), rpg: r };
 }
 function enter() {      // 入世
   const h0 = heroOut(), cb = CR.onDone;
@@ -304,8 +333,8 @@ function enter() {      // 入世
   if (cb) cb(h0); else XX.setState('play');
 }
 function mirrorCommit() {
-  const hh = curHero(), look = Object.assign({}, CR.look);
-  const changed = JSON.stringify(look) !== JSON.stringify((hh && hh.look) || null);
+  const hh = curHero(), look = HE.fixLook(CR.look);
+  const changed = JSON.stringify(normLook(look)) !== JSON.stringify(normLook(hh && hh.look));
   let rpgCh = false;
   if (hh && hh.made === 'creator' && hh.rpg && CR.rpg && (CR.rpg.dao || '') !== (hh.rpg.dao || '')) rpgCh = true;
   close('done');
@@ -324,7 +353,7 @@ function stageCam(snap) {
   const hgt = HERO.height, f = CR.frame, t = performance.now();
   const W = innerWidth, Hh = innerHeight, port = W <= 600, land = !port && Hh <= 500;
     // framings (eyes at about 0.9 x height): see 2.2 'as built'
-  let F = f === 'full' ? { d: 4.3, fov: 34, k: .5, p: -.05 } : f === 'face' ? { d: 1.25, fov: 24, k: .92, p: -.02 } : { d: 2.5, fov: 30, k: .74, p: -.06 };
+  let F = f === 'full' ? { d: 4.3, fov: 34, k: .5, p: -.05 } : f === 'face' ? (CR.tab === 'face' ? { d: .92, fov: 24, k: .903, p: -.02 } : { d: 1.25, fov: 24, k: .92, p: -.02 }) : { d: 2.5, fov: 30, k: .74, p: -.06 };
   let yaw = P.yaw + Math.PI + .32 + CR.yawOff, sx = 0, sy = 0, dist;
   if (CR.cardShot) { F = CARD_F; yaw = P.yaw + Math.PI + .32; }             // 仙籍卡: one fixed 半身 framing, whatever the tab (review F3)
   dist = F.d * (CR.cardShot ? 1 : CR.zoom);
@@ -374,10 +403,10 @@ function stageLight() {
   const a = st.c.yaw + .55, x = -Math.sin(a), z = -Math.cos(a), y = .8, l = Math.hypot(x, y, z), k = 1 - .25 * (L.night || 0);
   LIT.dir[0] = x / l; LIT.dir[1] = y / l; LIT.dir[2] = z / l; LIT.sun = [.93 * k, .91 * k, .91 * k]; LIT.shade = [.76 * k, .75 * k, .80 * k]; HERO.light = LIT;
 }
-function unstage() { HERO.light = null; stageGrass(false); }
+function unstage() { dots.style.display = 'none'; DOT.on = null; DOT.key = ''; root.classList.remove('busy'); HERO.light = null; stageGrass(false); }
 XX.reg('lateTick', function creatorCam() {
   if (!CR.open) return;
-  stageCam(false); stageLight();
+  stageCam(false); stageLight(); dotTick();
   if (GRS.on && performance.now() - GRS.t > 500) stageGrass(true);
 }, 'creatorCam');
 // drag / wheel / pinch on the stage (the engine never sees them: S.cam stays as it was)
@@ -386,20 +415,24 @@ XX.reg('lateTick', function creatorCam() {
   drag.addEventListener('pointerdown', guard(e => {
     e.stopPropagation(); e.preventDefault(); pts.set(e.pointerId, [e.clientX, e.clientY]);
     try { drag.setPointerCapture(e.pointerId); } catch (er) { /* ok */ }
+    if (pts.size === 1) { const d = dotAt(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (d) { dotDown(d, e.clientX, e.clientY); return; } }
+    else if (DOT.on) dotUp(true);
     if (pts.size === 1) { last = [e.clientX, e.clientY]; drag.classList.add('dn'); const now = performance.now(); if (now - tap < 320) resetView(); tap = now; }
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]); }
   }, 'dragDown'));
   drag.addEventListener('pointermove', guard(e => {
     e.stopPropagation(); if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd > 0 && d > 0) { const r = d / pd; if (r > 1.25) { stepFrame(1); pd = d; } else if (r < .8) { stepFrame(-1); pd = d; } } return; }
+    if (DOT.on) { dotMove(e.clientX, e.clientY); return; }
     if (!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
     CR.yawOff -= dx * .009; CR.pitchOff = clamp(CR.pitchOff + dy * .004, -.5, .6);
   }, 'dragMove'));
-  const up = e => { e.stopPropagation(); pts.delete(e.pointerId); if (!pts.size) { last = null; drag.classList.remove('dn'); } if (pts.size < 2) pd = 0; };
+  const up = e => { e.stopPropagation(); pts.delete(e.pointerId); if (DOT.on) dotUp(e.type === 'pointercancel'); if (!pts.size) { last = null; drag.classList.remove('dn'); } if (pts.size < 2) pd = 0; };
   drag.addEventListener('pointerup', guard(up, 'dragUp')); drag.addEventListener('pointercancel', guard(up, 'dragCancel'));
   drag.addEventListener('wheel', guard(e => { e.stopPropagation(); e.preventDefault(); stepFrame(e.deltaY < 0 ? 1 : -1); }, 'wheel'), { passive: false });
   for (const t of ['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'touchstart', 'touchmove']) drag.addEventListener(t, e => { e.stopPropagation(); if (t === 'dblclick') resetView(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'touchstart' || t === 'touchmove' });
 }
+XX.on('charReady', () => { if (!CR.open) return; for (const [id] of TABS) tabBtn[id].hidden = false; live(); render(); });      // she arrived while the page was open
 let wheelT = 0;
 function stepFrame(dir) {     // +1 = closer
   const now = performance.now(); if (now - wheelT < 180) return; wheelT = now;
@@ -422,24 +455,25 @@ function buildChrome() {
   ttlSeal.textContent = mir ? '容' : '創'; ttlTx.textContent = mir ? '易容' : '仙籍';
   sub.textContent = mir ? '只改容貌，不改命數' : (CR.skip ? '跳過序章・雲夢外門弟子' : '自凡塵起・煙雨鎮沈家');
   for (const [id] of TABS) tabBtn[id].hidden = !look && id !== 'fate';
-  mkBar(mir ? [['rand', '隨機'], ['reset', '復原'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　容', 1], ['back', '取消']]
-    : [['rand', '隨機'], ['reset', '復原'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　命', 1], ['back', '返回']]);
-  foot.textContent = '';
+  mkBar(mir ? [['rand', '隨機'], ['undo', '上一步'], ['reset', '重設'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　容', 1], ['back', '取消']]
+    : [['rand', '隨機'], ['undo', '上一步'], ['reset', '重設'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　命', 1], ['back', '返回']]);
+  foot.textContent = ''; undoBtn();
   ctl.textContent = ''; CR.syncs = [];
   CR.syncs.push(seg(ctl, '鏡頭', FRAMES, () => CR.frame, v => { CR.frame = v; }));
   CR.syncs.push(seg(ctl, '天光', LIGHTS, () => { const a = atmo(); return a && a.preset; }, setLight));
   syncCtl = () => { for (const s of CR.syncs) s(); };
   syncCtl();
   help.textContent = '';
-  for (const l of ['拖曳轉身・滾輪遠近・雙擊回正', '1–2 切換卷頁　Q／E 前後頁　R 隨機　Z 鏡頭', 'Esc 返回']) h('div', null, help, l);
+  for (const l of ['拖曳轉身・滾輪遠近・雙擊回正', '1–5 切換卷頁　Q／E 前後頁　R 隨機　Z 鏡頭', 'Esc 返回']) h('div', null, help, l);
 }
 
 // =====================================================================================================
 // 7. tabs
 // =====================================================================================================
 function setTab(id, quiet) {
+  if (id === 'look') id = 'outfit';
   if (!lookOk() && id !== 'fate') id = 'fate';
-  CR.tab = id; for (const [k] of TABS) tabBtn[k].classList.toggle('on', k === id);
+  if (id !== CR.tab) { body.scrollTop = 0; CR.dot = null; } CR.tab = id; undoBtn(); root.classList.toggle('lk', id !== 'fate'); for (const [k] of TABS) tabBtn[k].classList.toggle('on', k === id);
   if (!quiet || CR.frame !== TAB_FRAME[id]) { CR.frame = TAB_FRAME[id] || 'half'; syncCtl(); }
   render();
 }
@@ -468,16 +502,122 @@ function input(parent, cls, val, max, ph, onv) {
   e.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); e.blur(); } });
   return e;
 }
-// ---- 容貌: 漣月's own wardrobe (src/lianyue/custom/). First version: outfit and hair; colours, body and face come later ----
+// ---- 衣裳／髮型／容顏／身形: 漣月's own wardrobe (src/lianyue/custom/). CR.look is the whole look (missing = her own); live() replaces hers with it ----
 const LT = () => (HERO.lookTables && HERO.lookTables()) || { OUTFITS: {}, HAIRS: {} };
-function live() { HERO.setLook(CR.look); }
-function renderLook() {
-  const L = LT(), row = (t, small, key, list) => { sec(t, small); chips(body, Object.entries(list).map(([id, o]) => [id, o.name]), CR.look[key], v => { CR.look[key] = v; render(); live(); }); };
-  row('服裝', '霓裳', 'outfit', L.OUTFITS); row('髮式', '雲鬢', 'hair', L.HAIRS);
-  h('div', 'xc-note', body, '容貌只改外觀，不影響屬性。更多妝容與染色陸續開放。');
+const normLook = l => { l = HE.fixLook(l) || {}; const f = l.face || {}; return { outfit: l.outfit || 'shuangyue', hair: l.hair || 'yunfeng', colors: Object.assign({}, l.colors), body: Object.assign({}, l.body), face: Object.assign({ eye: 'apricot' }, f, { pts: JSON.parse(JSON.stringify(f.pts || {})) }) }; };
+const cp = o => JSON.parse(JSON.stringify(o));
+let busyN = 0;
+function live(dragging) {      // put CR.look on her; a new dress or hair is built on first use, so say so while it takes
+  const a = HERO.look, swap = a && (a.outfit !== CR.look.outfit || a.hair !== CR.look.hair), id = ++busyN;
+  if (swap) root.classList.add('busy');
+  const p = HERO.setLook(cp(CR.look), dragging ? { live: true } : null), end = () => { if (id === busyN) root.classList.remove('busy'); }; p.then(end, end); return p;
 }
-function randLook() { const L = LT(); CR.look.outfit = XX.pick(Object.keys(L.OUTFITS)); CR.look.hair = XX.pick(Object.keys(L.HAIRS)); render(); live(); }
-function resetLook() { CR.look = Object.assign({ outfit: 'shuangyue', hair: 'yunfeng' }, CR.prev && CR.prev.look); render(); live(); }
+function snapLook() { const j = JSON.stringify(CR.look), p = CR.past; if (p[p.length - 1] !== j) p.push(j); if (p.length > 40) p.shift(); undoBtn(); }
+function undoBtn() { if (BAR.undo) BAR.undo.disabled = !CR.past.length || CR.tab === 'fate'; }
+function edit(fn, quiet) { snapLook(); fn(CR.look); if (!quiet) render(); live(); }
+function undoLook() { const j = CR.past.pop(); if (j) { CR.look = JSON.parse(j); render(); live(); } undoBtn(); }
+const PIC = {      // small line pictures for the cards
+  shuangyue: 'M18 6l6 5 6-5 5 4 7 20-8 4-4-12v8l4 14H14l4-14v-8l-4 12-8-4 7-20zM17 22h14M20 44v-8M28 44v-8', susha: 'M18 6l6 8 6-8 5 4 6 26-7 3-4-16 6 21H12l6-21-4 16-7-3 6-26zM17 21h14M22 22v14M27 22v12',
+  yunfeng: 'M24 6c6 0 9 3 9 6M15 12c0-4 4-6 9-6M12 40V22c0-8 5-11 12-11s12 3 12 11v18M12 24c5-2 9-5 12-11 3 6 7 9 12 11M8 9h8M33 9h7', moon: 'M24 4c5 0 7 2 7 5s-3 4-7 4-7-1-7-4 2-5 7-5zM11 42V23c0-7 5-10 13-10s13 3 13 10v19M14 24c5-1 8-5 10-10 2 5 5 9 10 10M8 5a4 4 0 1 0 3 6M31 8h9',
+  tail: 'M24 9c-8 0-12 5-12 12 5-1 9-4 11-8 3 4 8 7 13 8 0-7-4-12-12-12zM20 8l4-5 4 5M27 7c10-1 14 7 12 17-1 7-4 11-3 18M31 8c5 3 6 10 4 17', loops: 'M22 14C14 14 5 13 5 8s9-6 13-1M26 14c8 0 17-1 17-6s-9-6-13-1M20 13c0-5 2-8 4-8s4 3 4 8M12 42V25c0-8 5-11 12-11s12 3 12 11v17M14 26c5-1 8-5 10-11 2 6 5 10 10 11',
+  apricot: 'M6 25Q20 9 40 17L44 15M8 26Q22 35 40 19', phoenix: 'M5 27Q20 14 41 15L46 11M7 27Q24 32 41 16', peach: 'M5 27Q18 13 39 19L45 21M7 27Q26 35 40 21', deer: 'M8 24Q20 6 38 18L41 19M9 25Q22 38 38 20', willow: 'M4 26Q20 16 42 18L47 16M6 26Q24 31 42 19'
+};
+const IRIS_R = { deer: 7.5, willow: 4.6 };
+function pics(list, cur, on, eye) {
+  const w = h('div', 'xc-pics' + (eye ? ' eye' : ''), body);
+  for (const [id, n] of list) {
+    const b = h('button', 'xc-pic' + (id === cur ? ' on' : ''), w); b.type = 'button'; b.dataset.v = id; b.setAttribute('aria-pressed', id === cur);
+    b.innerHTML = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="' + (PIC[id] || '') + '"/>' + (eye ? '<circle cx="24" cy="' + (id === 'deer' ? 21 : 22) + '" r="' + (IRIS_R[id] || 6) + '"/>' : '') + '</svg>'; h('span', null, b, n);
+    b.addEventListener('click', guard(e => { e.stopPropagation(); b.blur(); on(id); }, 'pic'));
+  }
+}
+function dye(L, slot) {
+  const src = L.DYES[slot].src.toLowerCase(), cur = (CR.look.colors[slot] || src).toLowerCase(), list = L.dyesOf(slot), row = h('div', 'xc-col', body); row.dataset.slot = slot; h('span', null, row, L.DYES[slot].name);
+  const sw = h('div', 'sw', row), put = v => edit(l => { if (v.toLowerCase() === src) delete l.colors[slot]; else l.colors[slot] = v.toLowerCase(); }); let hit = false;
+  for (const [n, c] of list) { const b = h('button', null, sw); b.type = 'button'; b.title = n; b.setAttribute('aria-label', L.DYES[slot].name + '：' + n); b.style.background = c; if (c.toLowerCase() === cur) { b.classList.add('on'); hit = true; } b.addEventListener('click', guard(e => { e.stopPropagation(); b.blur(); put(c); }, 'dye')); }
+  const ip = h('input', hit ? '' : 'on', row); ip.type = 'color'; ip.value = cur; ip.title = '自訂顏色'; ip.setAttribute('aria-label', L.DYES[slot].name + '自訂顏色'); let on = false;
+  ip.addEventListener('input', guard(() => { if (!on) { snapLook(); on = true; } CR.look.colors[slot] = ip.value.toLowerCase(); live(true); }, 'dyeIn')); ip.addEventListener('change', guard(() => { on = false; if (ip.value.toLowerCase() === src) delete CR.look.colors[slot]; render(); live(); }, 'dyeCh'));
+}
+function slide(name, lo, hi, min, max, get, set) {      // get() → value, set(v): v 0 = her own
+  const row = h('label', 'xc-sl f', body); h('span', null, row, name); h('em', null, row, lo); const ip = h('input', null, row); ip.type = 'range'; ip.min = min; ip.max = max; ip.step = (max - min) / 200; ip.value = get() || 0; ip.setAttribute('aria-label', name); h('em', null, row, hi); let on = false;
+  const val = () => { const v = +ip.value; return Math.abs(v) < max * .03 ? 0 : v; };       // the middle holds
+  ip.addEventListener('input', guard(() => { if (!on) { snapLook(); on = true; } set(val()); live(true); }, 'sl')); ip.addEventListener('change', guard(() => { on = false; set(val()); ip.value = get() || 0; live(); }, 'slCh')); return ip;
+}
+const FSUB = [['eye', '眼睛'], ['mouth', '口鼻'], ['face', '臉型']];
+function renderLook() {
+  const L = LT(), l = CR.look, f = l.face, bySel = (o, k, v) => { if (v) o[k] = v; else delete o[k]; }, names = o => Object.keys(o).map(k => [k, o[k].name]);
+  if (CR.tab === 'outfit') {
+    sec('衣裳', '霓裳'); pics(names(L.OUTFITS), l.outfit, v => edit(q => { q.outfit = v; }));
+    const slots = L.OUTFITS[l.outfit].slots, sch = L.SCHEMES[l.outfit] || [], cs = sch.findIndex(([, c]) => slots.every(s => (l.colors[s] || '') === (c[s] || '')));
+    sec('配色', '一鍵成套'); chips(body, sch.map(([n], i) => [i, n]), cs, i => edit(q => { for (const s of slots) delete q.colors[s]; Object.assign(q.colors, sch[i][1]); }));
+    sec('染色', '色盤最右可自調'); for (const s of slots) dye(L, s);
+    sec('整套造型', '衣髮妝色一起換'); chips(body, L.LOOKS.map(([n], i) => [i, n]), -1, i => { const p = normLook(L.LOOKS[i][1]); edit(q => { p.body = q.body; if (sculpted(q.face)) p.face = q.face; CR.look = p; }); });
+    h('div', 'xc-note', body, '造型只改外觀，不影響屬性。穿上法衣後，沒有親自染過的地方會隱隱帶上法衣的五行色澤。');
+  } else if (CR.tab === 'hair') {
+    sec('髮式', '雲鬢'); pics(names(L.HAIRS), l.hair, v => edit(q => { q.hair = v; }));
+    sec('染髮', '髮尾可另染'); for (const s of ['hair', 'hairTip', 'brow']) dye(L, s); const own1 = L.HAIRS[l.hair].slots; if (own1.length) { sec('髮飾'); for (const s of own1) dye(L, s); }
+  } else if (CR.tab === 'body') {
+    sec('身形', '中間為原樣'); for (const k in L.BODY) { const b = L.BODY[k]; slide(b.name, b.lo, b.hi, -1, 1, () => l.body[k], v => bySel(l.body, k, v)); }
+    sec('膚色'); dye(L, 'skin');
+  } else {
+    chips(body, FSUB, CR.sub, v => { CR.sub = v; CR.dot = null; render(); }).classList.add('part');
+    if (CR.dot && L.HANDLES[CR.dot] && L.HANDLES[CR.dot].tab === CR.sub) {
+      const H = L.HANDLES[CR.dot], id = CR.dot, g = i => (l.face.pts[id] || [0, 0, 0])[i], s = i => v => { const p = (l.face.pts[id] || [0, 0, 0]).slice(); p[i] = Math.round(v * 100) / 100; if (p[0] || p[1] || p[2]) l.face.pts[id] = p; else delete l.face.pts[id]; };
+      sec(H.name, '也可直接拖臉上的圓點'); if (!H.mid) slide('左右', '內', '外', -H.max, H.max, () => g(0), s(0)); slide('上下', '低', '高', -H.max, H.max, () => g(1), s(1)); slide('前後', '收', '凸', -H.max, H.max, () => g(2), s(2));
+    } else h('div', 'xc-note', body, '拖臉上的圓點來捏臉，左右會一起動；點一下圓點可細調，連點兩下還原該點。');
+    const T1 = (t, small, key, list, def, tab) => { sec(t, small); chips(body, names(list), f[key] || def, v => { peekDots(); edit(q => { const F = q.face; for (const k in L.HANDLES) if (L.HANDLES[k].tab === tab) delete F.pts[k]; Object.assign(F.pts, cp(list[v].pts || {})); if (v === def) delete F[key]; else F[key] = v; }); }); }, R = L.RANGE, fs = (n, a, b, k) => slide(n, a, b, -R[k], R[k], () => f[k], v => bySel(f, k, v));
+    if (CR.sub === 'eye') { sec('眼型'); pics(names(L.EYES), f.eye || 'apricot', v => { peekDots(); edit(q => { q.face.eye = v; }); }, true); fs('大小', '小', '大', 'eyeSize'); fs('眼勢', '垂', '揚', 'eyeTilt'); fs('瞳仁', '小', '大', 'iris'); sec('妝色'); for (const s of ['iris', 'shadow', 'brow']) dye(L, s); }
+    else if (CR.sub === 'mouth') { T1('嘴型', '', 'mouth', L.MOUTHS, 'cherry', 'mouth'); fs('大小', '小', '大', 'mouthSize'); dye(L, 'lip'); }
+    else { T1('臉型', '', 'shape', L.FACES, 'oval', 'face'); dye(L, 'skin'); }
+  }
+}
+const sculpted = f => !!(Object.keys(f.pts || {}).length || f.eyeSize || f.eyeTilt || f.iris || f.mouthSize || f.shape || f.mouth);      // a face shaped by hand is never thrown away by 隨機 / 整套造型
+function randLook() {
+  const L = LT(), pk = XX.pick, dy = s => pk(L.dyesOf(s))[1], o = pk(Object.keys(L.OUTFITS));
+  edit(q => {
+    q.outfit = o; q.hair = pk(Object.keys(L.HAIRS)); const h1 = dy('hair');
+    q.colors = Object.assign({}, pk(L.SCHEMES[o])[1], { hair: h1, hairTip: Math.random() < .45 ? h1 : dy('hairTip'), iris: dy('iris'), lip: dy('lip'), hairband: dy('hairband'), skin: pk(L.dyesOf('skin').slice(0, 5))[1] });
+    if (!sculpted(q.face)) q.face = { eye: pk(Object.keys(L.EYES)), pts: {} };
+  });
+}
+function resetLook() {      // only what this page shows
+  const L = LT(); edit(q => {
+    const c = a => { for (const s of a) delete q.colors[s]; }, pt = t => { for (const k in L.HANDLES) if (L.HANDLES[k].tab === t) delete q.face.pts[k]; }, d = a => { for (const k of a) delete q.face[k]; };
+    if (CR.tab === 'outfit') c(L.OUTFITS[q.outfit].slots); else if (CR.tab === 'hair') c(['hair', 'hairTip', 'brow'].concat(L.HAIRS[q.hair].slots)); else if (CR.tab === 'body') { q.body = {}; c(['skin']); }
+    else if (CR.sub === 'eye') { q.face.eye = 'apricot'; d(['eyeSize', 'eyeTilt', 'iris']); pt('eye'); c(['iris', 'shadow', 'brow']); } else if (CR.sub === 'mouth') { d(['mouth', 'mouthSize']); pt('mouth'); c(['lip']); } else { d(['shape']); pt('face'); c(['skin']); }
+  });
+}
+// ---- the dots on her face: drawn over the stage, dragged through the stage's own pointer handlers ----
+const DOT = { list: [], key: '', peek: 0, on: null };
+const peekDots = () => { DOT.peek = performance.now() + 1500; };
+const dotsWanted = () => CR.open && CR.tab === 'face' && !CR.dlg && !CR.cardShot && HERO.ready && CR.frame === 'face';
+function dotTick() {
+  const on = dotsWanted(), k = on ? CR.sub : ''; dots.style.display = on ? '' : 'none'; if (!on) return;
+  if (DOT.key !== k) { DOT.key = k; dots.textContent = ''; DOT.list = []; const H = LT().HANDLES; for (const id in H) if (H[id].tab === k) for (const side of H[id].mid ? [1] : [1, -1]) DOT.list.push({ id, side, mid: !!H[id].mid, max: H[id].max, name: H[id].name, el: h('i', null, dots), x: 0, y: 0, vis: false }); }
+  const F = HERO.faceAxes(), st = XX.cam.stageState.c, vx = Math.sin(st.yaw), vz = Math.cos(st.yaw); if (!F) return; dots.classList.toggle('peek', performance.now() < DOT.peek && !DOT.on);
+  const fr = -(F.f[0] * vx + F.f[2] * vz), sd = -(F.r[0] * vx + F.r[2] * vz);
+  for (const d of DOT.list) {
+    const w = HERO.faceDot(d.id, d.side), p = w && XX.project(w[0], w[1], w[2]); d.w = w; d.vis = !!p && (DOT.on === d || (d.mid ? fr > -.15 : fr + sd * d.side * .9 > .12)); d.el.style.visibility = d.vis ? '' : 'hidden'; if (!p) continue;
+    d.x = p.x; d.y = p.y; d.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; d.el.className = (DOT.on === d ? 'on ' : '') + (CR.dot === d.id ? 'sel' : '');
+  }
+}
+function dotAt(x, y, touch) { if (!dotsWanted()) return null; let b = null, m = touch ? 30 : 18; for (const d of DOT.list) { if (!d.vis) continue; const r = Math.hypot(d.x - x, d.y - y); if (r < m) { m = r; b = d; } } return b; }
+// the screen move (px) as the smallest world move that gives it: from the projection itself, so any camera works
+function pull(d, dx, dy, v0, w) {
+  const e = .004, q = XX.project(w[0], w[1], w[2], {}), qx = q.x, qy = q.y, A = [], B = []; for (let i = 0; i < 3; i++) { const v = w.slice(); v[i] += e; const p = XX.project(v[0], v[1], v[2], {}); A.push((p.x - qx) / e); B.push((p.y - qy) / e); }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], aa = dot(A, A), bb = dot(B, B), ab = dot(A, B), det = aa * bb - ab * ab; if (!(det > 1e-6)) return null;
+  const s = (dx * bb - dy * ab) / det, t = (dy * aa - dx * ab) / det; return HERO.facePull(d.id, d.side, v0, A.map((a, i) => a * s + B[i] * t), [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]);
+}
+function dotDown(d, x, y) { DOT.on = d; DOT.g = { x, y, w: d.w.slice(), v0: (CR.look.face.pts[d.id] || [0, 0, 0]).slice(), mv: false }; }
+function dotMove(x, y) {
+  const g = DOT.g, d = DOT.on; if (!g.mv && Math.hypot(x - g.x, y - g.y) < 2) return; if (!g.mv) { g.mv = true; snapLook(); }
+  const v = pull(d, x - g.x, y - g.y, g.v0, g.w); if (!v) return; if (v[0] || v[1] || v[2]) CR.look.face.pts[d.id] = v; else delete CR.look.face.pts[d.id]; live(true);
+}
+function dotUp(cancel) {
+  const d = DOT.on, g = DOT.g; if (!d) return; DOT.on = null; const t = performance.now();
+  if (cancel) { if (g.mv) undoLook(); return; }
+  if (!g.mv) { if (DOT.tid === d.id && t - DOT.tt < 400) { DOT.tid = null; edit(l => { delete l.face.pts[d.id]; }); } else { DOT.tid = d.id; DOT.tt = t; CR.dot = CR.dot === d.id ? null : d.id; } body.scrollTop = 0; render(); } else { CR.dot = d.id; render(); live(); }
+}
 // ---- 命格 (editable, new game) ----
 function renderFate() {
   const r = CR.rpg;
@@ -499,6 +639,7 @@ function renderFate() {
   // 稱謂
   const row3 = h('div', 'xc-row', body); h('label', null, row3, '稱謂');
   chips(row3, [['f', '師妹・小姑娘'], ['m', '師弟・小兄弟']], r.addr, v => { r.addr = v; render(); });
+  h('div', 'xc-note', body, '稱謂只影響旁人怎麼叫你；身形目前只有女相。');
   // 出身
   sec('出身', '煙雨鎮的童年・入世時贈');
   const g = h('div', 'xc-grid', body);
@@ -628,6 +769,7 @@ function resetTab() {
 function act(a) {
   if (!CR.open) return;
   if (a === 'rand') randTab();
+  else if (a === 'undo') undoLook();
   else if (a === 'reset') resetTab();
   else if (a === 'imp') openImport();
   else if (a === 'exp') doExport();
@@ -680,8 +822,8 @@ function importText(txt) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, msg: '格式不符' };
     const own = o.fmt === 'yunmeng.hero', cc = !own && (o.version === 7 || (o.dna && typeof o.dna === 'object'));
     if (!own && !cc) return { ok: false, msg: '看不懂這份角色檔' };
-    const dna = HE.fixDna(o.dna), LK = LT(); if (dna) CR.dna = dna;
-    if (own && o.look && LK.clean) { const l = LK.clean(o.look); if (l.outfit || l.hair) { CR.look = Object.assign({ outfit: 'shuangyue', hair: 'yunfeng' }, l); live(); } }          // appearance (live preview)
+    const dna = HE.fixDna(o.dna); if (dna) CR.dna = dna;
+    if ((own && o.look) || dna) { snapLook(); CR.look = normLook(own && o.look ? o.look : HE.dnaToLook(dna)); live(); }          // appearance (live preview); files from the former model are converted
     if (CR.mode !== 'mirror' && o.rpg && typeof o.rpg === 'object' && !Array.isArray(o.rpg)) {
       const r = CR.rpg, src = o.rpg;
       if (own) {
@@ -745,10 +887,13 @@ async function openCard(confirmMode) {
   drawCard(cv, null);
   // portrait: one fixed 半身 card framing (snap), two frames to settle, one grab, then the tab's framing eases back (F3)
   let shot = null;
-  try { CR.cardShot = true; stageCam(true); await nextFr(); await nextFr(); shot = await grab(); } catch (e) { shot = null; }
-  finally { CR.cardShot = false; }
+  try { shot = portrait(cv.height > cv.width); } catch (e) { logE('portrait', e); }      // drawn on its own, transparent background: never depends on the scene, the weather or the canvas
+  if (!shot) { try { CR.cardShot = true; stageCam(true); await nextFr(); await nextFr(); shot = await grab(); } catch (e) { shot = null; } finally { CR.cardShot = false; } }
   if (CR.dlg === 'card' && D.body.contains(cv)) drawCard(cv, shot);
 }
+function portrait(vert) { if (!HERO.ready || !HERO.snapshot) return null; const c = vert ? HERO.snapshot({ w: 592, h: 470, focus: .80, size: .92, yaw: .30, ss: 1.5 }) : HERO.snapshot({ w: 372, h: 600, focus: .68, size: 1.34, yaw: .30, ss: 1.5 }); if (c) c._own = true; return c; }
+// what she really carries (51-hero-gear.js)
+function weaponText() { try { const L = LT(), w = (XX.heroGear && XX.heroGear.now().weapon) || { id: 'mujian', tier: 0, elements: [] }, o = L.SWORDS[w.id]; return o.name + '　' + o.kind + '・' + L.TIERS[w.tier] + '階' + (w.elements.length ? '・' + w.elements.map(e => L.ELEMENTS[e].name).join('') : ''); } catch (e) { return '木劍'; } }
 const nextFr = () => new Promise(r => { let done = false; const un = XX.reg('post', function creatorCardFr() { if (done) return; done = true; try { un(); } catch (e) { /* ok */ } r(); }, 'creatorCardFr'); setTimeout(() => { if (!done) { done = true; try { un(); } catch (e) { /* ok */ } r(); } }, 4000); });
 function wrapText(c, s, x, y, w, lh) { let line = ''; for (const ch of s) { if (c.measureText(line + ch).width > w && line) { c.fillText(line, x, y); y += lh; line = ch; } else line += ch; } if (line) c.fillText(line, x, y); return y + lh; }
 function drawCard(cv, shot) {
@@ -764,7 +909,11 @@ function drawCard(cv, shot) {
   const px = 44, py = 44, pw = V ? W - 88 : 372, ph = V ? 470 : 600;
   c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip();
   const pg = c.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, '#2b2a33'); pg.addColorStop(1, '#151319'); c.fillStyle = pg; c.fillRect(px, py, pw, ph);
-  if (shot) {
+  if (shot && shot._own) {      // moon, far hills, mist behind her
+    c.fillStyle = '#e9dfc0'; c.globalAlpha = .9; c.beginPath(); c.arc(px + pw * .74, py + ph * .24, 46 * K, 0, 7); c.fill(); c.globalAlpha = 1;
+    for (const [k, col, a] of [[.60, '#4b4d60', 26], [.70, '#383a4b', 34], [.80, '#272835', 30]]) { c.fillStyle = col; c.beginPath(); c.moveTo(px, py + ph); for (let i = 0; i <= pw; i += 6) c.lineTo(px + i, py + ph * k - a * K * (Math.sin(i * .021 + k * 40) * .6 + Math.sin(i * .053 + k * 90) * .4)); c.lineTo(px + pw, py + ph); c.fill(); }
+    c.drawImage(shot, px, py, pw, ph);
+  } else if (shot) {
     try {
       const sw = shot.width, sh = shot.height;
       let fx = sw / 2, fy = sh * .5;
@@ -799,7 +948,7 @@ function drawCard(cv, shot) {
     if (r.roots) { hidden = mir ? (HE.sheetTag().indexOf('未測') >= 0) : r.rootMode !== 'chosen'; L0 = HE.rootLabel(r); rl = hidden || !L0 ? '天定・未測' : L0.name + '（' + L0.tier + '）'; }
     kv('靈根', rl);
     const asp = r.aspire && T.ASPIRE.find(a => a.id === r.aspire); kv('志向', asp ? asp.n + '　（' + facName(asp.fac) + '）' : '—');
-    const bl = T.BLADES.find(b => b.id === ((CR.dna && CR.dna.blade) || r.blade || 'ling')); kv('隨身劍', (bl ? bl.n + '　' + bl.d : '雲夢靈劍'));
+    kv('隨身兵器', weaponText());
     // 命格 cards
     y += 8 * K; c.font = F('800', 17, KAI); c.fillStyle = CIN; c.fillText('命格', rx, y); y += 12 * K;
     const fates = (r.fates || []).filter(id => T.FATE[id]), cwid = (rw - 2 * 10) / 3, chgt = 108 * K;
@@ -892,5 +1041,5 @@ XX.creator = {
   open, close: () => { if (CR.open) back(); }, isOpen: () => CR.open, canMirror,
   // test-only (docs/modules/charcreate.md §8): commit GAME_DNA + an empty rpg (legacy-equivalent look and stats) and enter
   async debugAccept() { if (!CR.open || CR.mode !== 'new') return false; const cb = CR.onDone; close('done'); const h0 = { v: 1, made: 'creator', dna: Object.assign({}, HE.GAME_DNA), rpg: {} }; if (cb) cb(h0); else XX.setState('play'); return true; },
-  importText, _live: live, _st: CR, _act: act, _reroll: reroll, _render: render, _setTab: setTab, _drawCard: drawCard
+  importText, _live: live, _edit: edit, _undo: undoLook, _dots: DOT, _st: CR, _act: act, _reroll: reroll, _render: render, _setTab: setTab, _drawCard: drawCard
 };

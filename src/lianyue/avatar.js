@@ -268,6 +268,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     get holding() { return holds(); }, get drawing() { return !!anim.over; },
     lookAt: (p) => fairy.lookAt(p), setExpression: (n, w) => fairy.setExpression(n, w),
     async setLook(p, o) { if (dead) return a; await fairy.setLook(p, o); return a; }, get look() { return fairy.look; },
+    /** 裝備暫時染色，見 character.js；不進 look */ setOverlay(c) { if (!dead) fairy.setOverlay(c); },
     /** 換兵器；null 卸下。可只給部分欄位，例如 { tier: 3 } */
     async equip(s) { if (dead || s === undefined) return false; const m = s && typeof s === 'object' && !(s.id ?? s.sword) && W ? { ...W.state, ...s } : s; if (m && !weaponState(m)) return false; mountWeapon(m); emit('equip', { weapon: W ? W.state : null }); return true; },
     /** 目前的刃線（世界座標，由護手到尖端）；沒有兵器時回傳 false */
