@@ -1,5 +1,8 @@
 # realms — 境界重構：以修為為等級（凡人 → 後天 → 先天 → 武道宗師；煉氣 → 築基 → 金丹 → 元嬰）(binding spec)
 
+> **2026-12 更新**：主角已改為原創角色「漣月」（`docs/modules/lianyue.md`）。本文凡提到舊主角模型、`CH`、`RIB`、`53-hero-look.js`、
+> `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
+
 Status: **binding design spec**, written 2026-12-17 against the code as shipped (creator v21 integrated, route + town +
 figures done). It implements the user's request (verbatim, typos normalised: 等奴=等級, 身仙天境=先天境, 修維=修為,
 6多=越多):
@@ -18,8 +21,7 @@ and the user's binding answers: sequential martial order 凡人 → 後天 → �
 the 修為 bar is the progress to the next level, a breakthrough starts the new realm at Lv 1.
 
 Everything player-visible is Traditional Chinese. Rules of the house stay: modules wrapped in
-`try{(function(){'use strict';…})()}catch`, the frame loop never throws, `#dev` is the pristine demo, the Claris credit
-(CC BY-NC 4.0, gacogames) stays, `src/xx/20-data.js` is generated (change `tools/gen-data.mjs`, never the file), no
+`try{(function(){'use strict';…})()}catch`, the frame loop never throws, `#dev` is the pristine demo, the the former model credit
 per-frame allocations.
 
 ---
@@ -1386,7 +1388,7 @@ cheap minors are fixed; each item below names the finding.
 | run | result | notes |
 |-|-|-|
 | build / `gen-data --check` | clean | `--no-glb` build (2.60 MB) boots to the title, `realm.ready`, loop alive, no errors |
-| `#dev` | pristine demo | `XX.game=false`, only the early `XX.realm` stub, SKYLANDS spawn, Claris credit line visible |
+| `#dev` | pristine demo | `XX.game=false`, only the early `XX.realm` stub, SKYLANDS spawn, the former model credit line visible |
 | fp-full (creator → 凡人 → 後天 → stairs L1–L10 → 先天 → T4 → reload) | 119 / 1 | the 1 FAIL is RC-4 (one 10-hp hit on the west-gate → crate walk); intermittent: the same script passed in fp-mortal and in an instrumented rerun (0 hits) |
 | stairs (dodge bot, inside fp-full) | all cleared | 後天 12 → 20 at L1–L9, 先天 1 at L10; minPct 84–100 % (L10 82 %), TTK 16–69 s, 0 losses |
 | s5-u12 / s5-u34 (T4–T7, 靈氣, focus, flight) | 44 / 0, 16 / 0 | |

@@ -79,13 +79,13 @@ function setTokenFor(id, tok) {
 }
 
 const WPN = { sword: 'sword', sabre: 'sabre', fist: 'fists', spear: 'spear' };
-const HUES = ['white', 'lilac', 'teal', 'blue', 'jade', 'pink', 'indigo', 'cyan', 'red', 'green', 'ochre', 'black'];
+const HRGB = { white: [.93, .93, .91], lilac: [.74, .62, .9], teal: [.3, .62, .6], blue: [.3, .43, .68], jade: [.55, .82, .72], pink: [.92, .64, .74], indigo: [.26, .28, .52], cyan: [.42, .72, .82], red: [.72, .2, .18], green: [.38, .58, .38], ochre: [.74, .54, .28], black: [.14, .14, .17] };
 function localLook() {
-  let g = 'woman', w = 'sword', h = 0;
-  try { const d = XX.hero && XX.hero.data; if (d && d.rpg && d.rpg.addr === 'm') g = 'man'; } catch (e) { /* hero */ }
+  // 朋友看到的是一般的低模人物，不是漣月本人：取女子、衣色取與她主色最近的一種（沒改過就是她的素白）
+  const g = 'woman'; let w = 'sword', hue = 'white';
+  try { const l = HERO.look, c = l && l.colors, v = c && c[l.outfit === 'susha' ? 'b_main' : 'a_main'], m = /^#(..)(..)(..)$/.exec(v || ''); if (m) { const a = m.slice(1).map(x => parseInt(x, 16) / 255); let b = 9; for (const k in HRGB) { const q = HRGB[k], d = (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2; if (d < b) { b = d; hue = k; } } } } catch (e) { /* look */ }
   try { w = WPN[XX.realm.weaponType()] || 'sword'; } catch (e) { /* realm */ }
-  for (const c of MP.id) h = (h * 31 + c.codePointAt(0)) >>> 0;
-  return g + ',young,' + HUES[h % HUES.length] + ',topknot,' + w;
+  return g + ',young,robe,' + hue + ',topknot,' + w;
 }
 // where the player is, as far as others are concerned: '' = the shared world, 'solo:…' = a private space (修練塔)
 function space() { try { if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; } catch (e) { /* tower */ } return ''; }
@@ -298,7 +298,9 @@ function peerFx(m) {
   if (Math.hypot(pr.x - B().x, pr.z - B().z) > 90) return;
   const yaw = +m.yaw || pr.yaw;
   if (m.kind === 'swing') {
-    pose(pr, 'slash', .08, .16, .22, () => F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: 2.7, angle: 125, tilt: (m.c % 2 ? -.35 : .35), element: pr.el || 'metal', dur: .28, a: .9 }));
+    // c = combo step; ct = seconds until the blow lands (sent with the start of the swing; older clients send 0 at the moment of the hit)
+    const lk = String(pr.look || (pr.fig && pr.fig.look) || ''), kind = /sabre/.test(lk) ? 'saber' : /spear|staff/.test(lk) ? 'pole' : /fists/.test(lk) ? 'fist' : 'sword', c = Math.max(0, Math.min(2, m.c | 0)), A = XX.heroBeat ? XX.heroBeat.arc(c, kind) : { tilt: c % 2 ? -.35 : .35, dir: 1, angle: 125, thick: .5 };
+    pose(pr, kind === 'pole' && c === 2 ? 'spin' : A.line || kind === 'fist' ? 'thrust' : 'slash', m.ct > 0 ? Math.min(.4, +m.ct) : .08, .14, .2, () => F.arc({ x: pr.x, y: pr.y + 1.05, z: pr.z, yaw, r: 2.7, angle: A.angle, tilt: A.tilt, dir: A.dir, thick: A.thick, element: pr.el || 'metal', dur: .28, a: .9 }));
   } else if (m.kind === 'skill') {
     const sk = XX.DB && XX.DB.skill(m.sk); if (!sk) return;
     const el = sk.element, sh = sk.shape, pa = sk.params || {}, R = Math.min(9, pa.radius || pa.r || 3), dx = m.tx - pr.x, dz = m.tz - pr.z, far = Math.hypot(dx, dz) < 40;
@@ -562,7 +564,7 @@ function sendChat(text) {
 const online = () => MP.status === 'online' && !!MP.ws && MP.ws.readyState === 1;
 {
   let hurtAt = 0;
-  XX.on('playerSwing', i => { if (online()) sendFx({ kind: 'swing', c: i ? i.combo | 0 : 0 }); });
+  XX.on('swingStart', i => { if (online()) sendFx({ kind: 'swing', c: i.combo | 0, ct: +i.hit.toFixed(2) }); });
   XX.on('skillCast', sk => { if (!online() || !sk) return; const c = XX.combat.casting && XX.combat.casting(); sendFx(c ? { kind: 'skill', sk: sk.id, yaw: +(c.yaw || 0).toFixed(2), tx: c.x, tz: c.z, ct: +(c.castT || 0).toFixed(2) } : { kind: 'skill', sk: sk.id, tx: B().x, tz: B().z }); });
   XX.on('dodge', () => { if (online()) sendFx({ kind: 'dodge' }); });
   XX.on('playerHit', () => { const t = performance.now(); if (online() && t - hurtAt > 350) { hurtAt = t; sendFx({ kind: 'hurt' }); } });

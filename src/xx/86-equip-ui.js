@@ -207,7 +207,7 @@ const CSS = `
 /* wide screens: character on the left, detail + bag on the right at full height */
 @media (min-width:900px) and (min-height:521px){
   #xxEq .eq{width:min(1240px,96vw);height:min(820px,94vh);height:min(820px,94dvh);display:grid;grid-template-columns:minmax(420px,42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
-    background:linear-gradient(90deg,rgba(246,239,222,.5) 0,rgba(246,239,222,.08) 40%,rgba(246,239,222,0) 44%)}
+    background:linear-gradient(90deg,rgba(246,239,222,.26) 0,rgba(246,239,222,.04) 24%,rgba(246,239,222,0) 44%)}
   #xxEq .hd{grid-column:1/-1;grid-row:1;background:linear-gradient(180deg,rgba(246,239,222,.92),rgba(246,239,222,.6))}
   #xxEq .pw{grid-column:1;grid-row:2}
   #xxEq .top{grid-column:1;grid-row:3;min-height:0;height:100%}
@@ -224,7 +224,7 @@ const CSS = `
 #xxEq .xx-sw{background:#33261b}
 /* 手機橫向：左為人物與裝備欄，右為說明與清單 */
 @media (max-height:540px) and (min-width:641px){
-  #xxEq .eq{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);background:linear-gradient(90deg,rgba(246,239,222,.5),rgba(246,239,222,.08) 40%,rgba(246,239,222,0) 46%)}
+  #xxEq .eq{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);background:linear-gradient(90deg,rgba(246,239,222,.26),rgba(246,239,222,.04) 24%,rgba(246,239,222,0) 46%)}
   #xxEq .hd{grid-column:1/-1;padding:5px calc(12px + env(safe-area-inset-right,0px)) 5px calc(12px + env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(246,239,222,.94),rgba(246,239,222,.7))}
   #xxEq .x{width:44px;height:44px}#xxEq .xx-sw button{min-width:56px;padding:0 8px;font-size:15px}
   #xxEq .pw{grid-column:1;font-size:15px;padding:2px 0}#xxEq .pw b{font-size:18px}#xxEq .pw .sets{display:none}
@@ -388,19 +388,20 @@ function render() {
   }).join('') : '<div class="none">沒有此類裝備</div>';
 }
 // ---- live 3D paper doll: the in-game hero, framed through the panel's centre by the stage camera ----
-let prevState = 'play', yawOff = 0;
+let prevState = 'play', yawOff = 0, yaw0 = null;
 const stageOk = () => !!(XX.cam && XX.cam.stage && typeof S !== 'undefined' && S.player);
 function stage(snap) {
   if (!open || !stageOk()) return;
   const fig = el.querySelector('.fig'); if (!fig) return;
   const r = fig.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!r.height) return;
-  const P = S.player, hgt = (XX.hero && XX.hero.get && XX.hero.get() && XX.hero.get().dna && XX.hero.get().dna.height) || 1.62;
-  const fov = 30, frac = Math.max(.2, (r.height - 40) / H);
+  const P = S.player, hgt = HERO.height, lab = fig.querySelector('.lab'), lh = lab ? lab.offsetHeight : 30;
+  const fov = 30, frac = Math.max(.12, (r.height - lh - 14) / H);
   const dist = Math.max(1.6, hgt * 1.18 / (frac * 2 * Math.tan(fov * Math.PI / 360)));
-  const cx = (r.left + r.width / 2) / W * 2 - 1, cy = 1 - (r.top + (r.height - 30) / 2) / H * 2;
+  const cx = (r.left + r.width / 2) / W * 2 - 1, cy = 1 - (r.top + (r.height - lh - 4) / 2) / H * 2;
+  { const a = P.yaw + .25 + yawOff + .55, l = Math.hypot(1, .8), k = 1 - .2 * ((typeof L !== 'undefined' && L.night) || 0); HERO.light = { dir: [Math.sin(a) / l, .8 / l, Math.cos(a) / l], sun: [.95 * k, .93 * k, .92 * k], shade: [.77 * k, .76 * k, .81 * k] }; }      // key light from the camera side, as in 82: never a dark figure at night or against the sun
   XX.cam.stage({ focus: [P.x, P.y + hgt * .5, P.z], yaw: P.yaw + Math.PI + .25 + yawOff, pitch: -.32, dist, fov, sx: cx, sy: cy, snap: !!snap });
 }
-function unstage() { try { if (XX.cam && XX.cam.stage) { XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); } } catch (e) { /* cam */ } }
+function unstage() { HERO.light = null; try { if (XX.cam && XX.cam.stage) { XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); } } catch (e) { /* cam */ } }
 function bindDrag() {
   let x0 = null, y0 = 0;
   el.addEventListener('pointerdown', e => { const f = e.target.closest && e.target.closest('.fig'); if (!f || !stageOk()) return; x0 = e.clientX; y0 = yawOff; f.classList.add('dn'); try { f.setPointerCapture(e.pointerId); } catch (er) { /* capture */ } });
@@ -413,13 +414,14 @@ function openEq() {
   if (XX.state !== 'play' && XX.state !== 'paused') return false;
   const first = !el;
   ensure(); if (first) bindDrag();
-  prevState = XX.state; open = true; yawOff = 0;
+  prevState = XX.state; open = true; yawOff = 0; yaw0 = null;
+  try { if (stageOk() && XX.creator && XX.creator.openYaw && HERO.kind !== 'fallback') { yaw0 = S.player.yaw; const y = XX.creator.openYaw(); if (y != null) S.player.yaw = y; } } catch (e) { XX.logErr('equipUi.yaw', e); }      // 靠牆時把她轉向開闊的一側，鏡頭才不會進牆
   if (stageOk()) XX.setState('menu');       // the hero stands still and idles while being dressed
   el.classList.add('on'); D.body.classList.add('xh-modal');
   try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ }
   msg = ''; render(); requestAnimationFrame(() => stage(true)); return true;
 }
-function close() { if (!open) return true; open = false; if (tip) tip.classList.remove('on'); unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
+function close() { if (!open) return true; open = false; if (tip) tip.classList.remove('on'); if (yaw0 != null) { S.player.yaw = yaw0; yaw0 = null; } unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }
 function toggle(m) { if (open) return close(); if (m) msg = m; return openEq(); }
 
 addEventListener('keydown', e => {
@@ -429,30 +431,6 @@ addEventListener('keydown', e => {
 setInterval(() => { try { if (open && power() !== lastPow) render(); } catch (e) { /* ui */ } }, 500);
 if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChanged', render); XX.on('state', s => { if (open && s !== 'play' && s !== 'paused' && s !== 'menu') close(); }); }
 
-// ---- live look: the equipped robe recolours the hanfu, the weapon recolours the blade (XX.playerFx.lookParams) ----
-const hexRgb = s => { const n = parseInt(String(s).slice(1), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lighten = (c, k) => mix3(c, [1, 1, 1], k), darken = (c, k) => c.map(z => z * (1 - k));
-const BLADE_OF = { metal: 'jadeSword', holy_zen: 'jadeSword', wood: 'lotusSword', water: 'iceSword', ice: 'iceSword', fire: 'fireSword', lightning: 'darkSword', poison_yin: 'darkSword' };
-let lookBase = null;
-function gearLook() {
-  const fx = XX.playerFx; if (!fx || !fx.lookParams) return;
-  try {
-    const LP = fx.lookParams();
-    if (!lookBase) lookBase = { pal: LP.pal || null, edge: LP.edge || null, silkG: LP.silkG || null, swPal: LP.swPal || null };
-    const g = TL.gear ? TL.gear() : {}, robe = g.robe && ITEMS[g.robe.id], blade = g.blade && ITEMS[g.blade.id];
-    const o = {};
-    if (robe && robe.element && elCol(robe.element)) {
-      const G = hexRgb(elCol(robe.element)), M = lighten(G, .78), B = darken(G, .6), R = lighten(G, .25), L = darken(G, .35);
-      o.pal = { C: M, B: mix3(M, G, .6), A: darken(mix3(B, L, .4), .35), G: R, P: R, L: lighten(R, .5) }; o.edge = darken(L, .55); o.silkG = lighten(R, .15);
-    } else { o.pal = lookBase.pal; o.edge = lookBase.edge; o.silkG = lookBase.silkG; }
-    const BP = XX.hero && XX.hero.look && XX.hero.look.tables ? XX.hero.look.tables.BLADE_PAL : null;
-    o.swPal = blade && blade.element && BP && BLADE_OF[blade.element] ? BP[BLADE_OF[blade.element]] : lookBase.swPal;
-    fx.lookParams(o);
-  } catch (e) { XX.logErr('equipUi.look', e); }
-}
-XX.on('equipChanged', gearLook);
-XX.on('charReady', () => setTimeout(gearLook, 1500));
-setTimeout(gearLook, 4000);
-
+// (the weapon in her hand follows the equipped blade's class: 51-hero-body.js, wantWeapon)
 if (!XX.itemPage) TL.openBag = toggle;    // normally the 道具 page owns the 囊 button and the I key
 XX.equipUi = { open: openEq, close, toggle, power, isOpen: () => open };

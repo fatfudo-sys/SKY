@@ -1332,7 +1332,7 @@ Object.assign(R, {
   reset, skipStart, setCanonical, load, save, bridgeJoin,
   bands: r => RT[r].bands, realms: RT,
   // STEP 2
-  can, attempt, canX, attemptX, xCap: r => MX(r), xN: r => XN(r), busy: () => SEQ.on, prof: t => S.prof[t || weaponType()] || 0, profTier: v => { const r = profTier(v); return { name: r[1], min: r[0] }; }, addProf, weaponType,
+  can, attempt, weaponType, canX, attemptX, xCap: r => MX(r), xN: r => XN(r), busy: () => SEQ.on, prof: t => S.prof[t || weaponType()] || 0, profTier: v => { const r = profTier(v); return { name: r[1], min: r[0] }; }, addProf, weaponType,
   zoneText, lifespan, meters, short: r => SHORT[r] || (RT[r] && RT[r].name) || '',
   setDantian(k) { DT_K = Math.max(0, +k || 0); sync(); try { C.recalc(); } catch (e) { /* combat */ } }, dantianK: () => DT_K,
   learnXinfa, hasXinfa: k => !!(S.xf && S.xf[k]), N: () => S.N, useTreasure, questStep, hareXp, taskXp, luan: () => S.cd.luan || 0, clearLuan, rateN,

@@ -212,13 +212,79 @@ function fixRpg(r) {
   o.alloc0 = fixAlloc(r.alloc0);
   return o;
 }
+// 漣月's look: { outfit, hair, colors, body, face:{ eye, shape, mouth, eyeSize, eyeTilt, iris, mouthSize, pts } }, only what differs from her own
+// look. The lists mirror src/lianyue/custom (tools/test-hero.mjs fails when they drift): the save must be checkable before her code is loaded.
+const LOOK_KEYS = {
+  outfit: ['shuangyue', 'susha'], hair: ['yunfeng', 'moon', 'tail', 'loops'],
+  colors: ['skin', 'hair', 'hairTip', 'brow', 'gold', 'jade', 'silver', 'hairband', 'a_main', 'a_teal', 'a_navy', 'b_main', 'b_veil', 'b_sash', 'b_shoe', 'iris', 'lip', 'shadow'],
+  body: ['height', 'head', 'slim', 'shoulder', 'bust', 'waist', 'hip', 'leg'],
+  eye: ['apricot', 'phoenix', 'peach', 'deer', 'willow'], shape: ['oval', 'seed', 'round', 'cool'], mouth: ['cherry', 'smile', 'full', 'thin'],
+  range: { eyeSize: .14, eyeTilt: 8, iris: .2, mouthSize: .25 },
+  pts: { eye: 6, eyeIn: 4, eyeOut: 5, lidUp: 5, lidTail: 4.2, lidLo: 4, crease: 3.5, lashTip: 4, browIn: 6, browMid: 6, browOut: 6, mouth: 5, mouthC: 4.5, lipUp: 3.4, lipLo: 4, noseTip: 6, noseBr: 4, noseW: 2.6, cheek: 7, jaw: 7, chin: 9, temple: 6 }
+};
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = v => typeof v === 'number' && isFinite(v), r3 = v => Math.round(v * 1000) / 1000;
+function fixLook(l) {     // → a clean look, or null (= her own look). Unknown names and bad values are dropped, numbers clamped
+  if (!isObj(l)) return null;
+  const o = {}, K = LOOK_KEYS, f = {};
+  if (K.outfit.indexOf(l.outfit) >= 0) o.outfit = l.outfit; if (K.hair.indexOf(l.hair) >= 0) o.hair = l.hair;
+  if (isObj(l.colors)) { const c = {}; for (const k of K.colors) if (own(l.colors, k) && typeof l.colors[k] === 'string' && HEX.test(l.colors[k])) c[k] = l.colors[k].toLowerCase(); if (Object.keys(c).length) o.colors = c; }
+  if (isObj(l.body)) { const c = {}; for (const k of K.body) if (own(l.body, k) && num(l.body[k])) { const v = r3(clamp(l.body[k], -1, 1)); if (v) c[k] = v; } if (Object.keys(c).length) o.body = c; }
+  if (isObj(l.face)) {
+    const q = l.face; for (const k of ['eye', 'shape', 'mouth']) if (K[k].indexOf(q[k]) >= 0) f[k] = q[k];
+    for (const k in K.range) if (own(q, k) && num(q[k])) { const v = r3(clamp(q[k], -K.range[k], K.range[k])); if (v) f[k] = v; }
+    if (isObj(q.pts)) { const c = {}; for (const k in K.pts) if (own(q.pts, k) && Array.isArray(q.pts[k])) { const m = K.pts[k], v = [0, 1, 2].map(i => num(q.pts[k][i]) ? r3(clamp(q.pts[k][i], -m, m)) : 0); if (v[0] || v[1] || v[2]) c[k] = v; } if (Object.keys(c).length || f.shape || f.mouth) f.pts = c; }
+    if (Object.keys(f).length) o.face = f;
+  }
+  return Object.keys(o).length ? o : null;
+}
+
+// ---- one-way conversion: the former model's dna → her look. Pure. Only what the player had changed is carried over;
+// things she has no counterpart for (腮紅、花鈿、異色瞳、髮長、耳形…) stay untouched in the save's `dna` ----
+const h2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), x2 = c => '#' + c.map(v => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0')).join(''), mix2 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const HAIR_MAP = { long: 'yunfeng', buns: 'loops', pony: 'tail', bob: 'moon', updo: 'yunfeng' }, EYE_MAP = { almond: 'apricot', droopy: 'peach', phoenix: 'phoenix', round: 'deer', sharp: 'phoenix' };
+const SHAPE_MAP = { oval: 'oval', melon: 'seed', vshape: 'seed', round: 'round', noble: 'cool' }, MOUTH_MAP = { serene: 'cherry', parted: 'cherry', smile: 'smile', cat: 'smile', full: 'full' };
+// 臉型／嘴型預設在她身上的拉點（mm），同 src/lianyue/custom/faces.js；舊的臉部滑桿疊在上面
+const SHAPE_PTS = { seed: { cheek: [-1.2, 1, 0], jaw: [-4.2, 1, 0], chin: [0, -4.2, .5], temple: [.6, 0, 0] }, round: { cheek: [2.4, -3, 1], jaw: [4.6, -2, .5], chin: [0, 4.4, -.5], temple: [.4, 0, 0] }, cool: { cheek: [-3.2, 3, -1], jaw: [2, 1.5, 0], chin: [0, -2.2, 1.4], temple: [-.8, 0, 0] } };
+const MOUTH_PTS = { smile: { mouthC: [1.6, 2.4, 0], lipUp: [0, -.3, 0], lipLo: [0, -.3, 0] }, full: { mouthC: [-.6, -.2, 0], lipUp: [0, 1.4, .6], lipLo: [0, -1.8, .8] } };
+const SHAPE_V = { orig: {}, melon: { fJaw: .04, fChin: .02, fNose: .06 }, oval: { fWidth: .06, fJaw: -.10, fChin: -.03, fCheek: .10 }, vshape: { fWidth: -.09, fJaw: .24, fChin: .09, fCheek: -.08, fNose: .16 }, round: { fWidth: .14, fJaw: -.20, fChin: -.12, fCheek: .20, fNose: -.06 }, noble: { fWidth: -.04, fJaw: .14, fChin: .11, fCheek: .10, fNose: .22 } };
+function dnaToLook(raw) {
+  const d = fixDna(raw); if (!d || !dnaDiff(d).length) return null;
+  const G = GAME_DNA, ch = k => d[k] !== G[k], c = {}, b = {}, f = {}, pts = {}, o = {};
+  const add = (id, x, y, z) => { if (!x && !y && !z) return; const p = pts[id] || [0, 0, 0]; pts[id] = [p[0] + x, p[1] + y, p[2] + (z || 0)]; };
+  // body: each old range maps so that its middle (the old default) is her own figure
+  const S = (k, to, lo, hi) => { if (ch(k)) b[to] = d[k] > G[k] ? (d[k] - G[k]) / (hi - G[k]) : (d[k] - G[k]) / (G[k] - lo); };
+  if (ch('height')) b.height = (d.height / G.height - 1) / .075; if (ch('headScale')) b.head = (d.headScale - 1) / .15;
+  S('bust', 'bust', .7, 1.45); S('waist', 'waist', .8, 1.15); S('hip', 'hip', .85, 1.3); S('shoulder', 'shoulder', .85, 1.12); S('legs', 'leg', .88, 1.18);
+  // face
+  if (SHAPE_MAP[d.faceShape]) { f.shape = SHAPE_MAP[d.faceShape]; const P = SHAPE_PTS[f.shape]; for (const k in P || {}) add(k, ...P[k]); }
+  const V = SHAPE_V[d.faceShape] || {}, dv = k => d[k] - (V[k] || 0);      // the sliders on top of the preset the player had picked
+  add('cheek', dv('fWidth') * 16 + dv('fCheek') * 14, 0, dv('fCheek') * 8); add('temple', dv('fWidth') * 14, 0, 0); add('jaw', -dv('fJaw') * 20, 0, 0); add('chin', 0, -dv('fChin') * 26, 0); add('noseTip', 0, 0, dv('fNose') * 9); add('noseBr', 0, 0, dv('fNose') * 5);
+  if (EYE_MAP[d.eyeShape]) f.eye = EYE_MAP[d.eyeShape];
+  const eyesOn = d.eyeShape !== 'orig' || d.irisStyle !== 'orig', browOn = d.browStyle !== 'orig', mouthOn = d.mouthStyle !== 'orig';     // the old painter drew these only when chosen
+  if (eyesOn) {
+    f.eyeSize = (d.eyeSize - 1) * .5; f.iris = (d.irisSize - 1) * .55; add('eye', d.eyePosX * .28, d.eyePosY * .28, 0);
+    c.iris = x2(mix2([.24, .46, .76], h2(d.eyeL), d.eyeMix));
+  }
+  if (browOn) { for (const k of ['browIn', 'browMid', 'browOut']) add(k, d.browPosX * .28, d.browPosY * .28, 0); c.brow = d.browCol; }
+  if (mouthOn) {
+    f.mouth = MOUTH_MAP[d.mouthStyle] || 'cherry'; for (const k in MOUTH_PTS[f.mouth] || {}) add(k, ...MOUTH_PTS[f.mouth][k]);
+    f.mouthSize = (d.mouthSize - 1) * .55; add('mouth', 0, d.mouthPosY * .25, 0); c.lip = x2(mix2(h2('#d98a80'), h2(d.lipCol), d.lipStr));
+  }
+  // paint
+  if (ch('skinTint') || ch('skinBright') || ch('skinWarm')) { const t = h2(d.skinTint), s = h2('#ffeee2'), B = d.skinBright, W = d.skinWarm; c.skin = x2([s[0] * t[0] * B + W * .08, s[1] * t[1] * B - W * .02, s[2] * t[2] * B - W * .06]); }
+  if (!d.hairOrig) { c.hair = d.hairCol; c.hairTip = x2(mix2(h2(d.hairCol), h2(d.hairTip), d.hairGrad)); }
+  if (HAIR_MAP[d.hairStyle] !== 'yunfeng') o.hair = HAIR_MAP[d.hairStyle];
+  if (d.sect !== 'yunmeng0') { c.a_main = d.cMain; c.a_teal = d.cGauze; c.a_navy = d.cBelt; c.gold = d.cHem; }
+  if (Object.keys(pts).length || f.shape || f.mouth) f.pts = pts;
+  o.colors = c; o.body = b; o.face = f; return fixLook(o);
+}
 function fixHero(o) {
-  const L = { v: 1, made: 'legacy', t: Date.now(), dna: null, rpg: null, granted: 0 };
+  const L = { v: 1, made: 'legacy', t: Date.now(), dna: null, look: null, rpg: null, granted: 0 };
   try {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return L;
     let sz = 0; try { sz = JSON.stringify(o).length; } catch (e) { return L; }
     if (sz > 32768 || o.v !== 1) return L;
-    const h = { v: 1, made: o.made === 'creator' ? 'creator' : 'legacy', t: (typeof o.t === 'number' && isFinite(o.t)) ? o.t : Date.now(), dna: fixDna(o.dna), rpg: fixRpg(o.rpg), granted: o.granted === 1 || o.granted === true ? 1 : 0 };
+    const h = { v: 1, made: o.made === 'creator' ? 'creator' : 'legacy', t: (typeof o.t === 'number' && isFinite(o.t)) ? o.t : Date.now(), dna: fixDna(o.dna), look: own(o, 'look') && o.look !== undefined ? fixLook(o.look) : dnaToLook(o.dna), rpg: fixRpg(o.rpg), granted: o.granted === 1 || o.granted === true ? 1 : 0 };
     if (h.made === 'legacy') h.rpg = null;      // 易容 on a legacy save: look only, no stat effect (§6)
     return h;
   } catch (e) { logE('fix', e); return L; }
@@ -375,7 +441,7 @@ const recalc = () => { try { if (XX.combat.recalc) XX.combat.recalc(); } catch (
 // 7. 稱謂 / name text filter
 // =====================================================================================================
 const ADDR_F = [['師弟', '師妹'], ['小兄弟', '小姑娘'], ['小哥哥', '小妹妹']];
-const female = () => rpgOn() && HERO.rpg.addr === 'f';
+const female = () => !rpgOn() || HERO.rpg.addr !== 'm';      // 主角是女子：還沒建角（或舊檔沒有記錄）時一律以師妹、姑娘相稱
 function fmt(s) {
   if (typeof s !== 'string' || !female()) return s;
   for (const [a, b] of ADDR_F) if (s.indexOf(a) >= 0) s = s.split(a).join(b);
@@ -439,7 +505,7 @@ function onStart(isNew, opt) {
         HERO = fixHero(src); HERO.made = 'creator'; if (!HERO.rpg) HERO.rpg = fixRpg({});
         if (!opt.skip && HERO.rpg.given) HERO.rpg.sur = '沈';      // 自凡塵起: 沈家小院
         MODC = null;
-        setName(); recalc(); apply(HERO.dna);
+        setName(); recalc(); apply(HERO.look);
         let got = [];
         try { got = grant(); } catch (e) { logE('grant', e); }
         HERO.granted = 1; store(true);
@@ -454,20 +520,20 @@ function onStart(isNew, opt) {
         MODC = null; setName(); recalc();
       }
     } else {
-      setName(); MODC = null; recalc(); apply(HERO && HERO.dna);
+      setName(); MODC = null; recalc(); apply(HERO && HERO.look);
       if (!HERO || HERO.made !== 'creator') HINT.want = true;
     }
   } catch (e) { logE('onStart', e); }
 }
 function commit(h) {     // 易容 confirm / tools: store a hero object (validated); never grants
-  HERO = fixHero(Object.assign({}, h, { v: 1, t: Date.now() })); MODC = null; store(); setName(); recalc(); apply(HERO.dna); XX.emit('heroCommit', HERO, []); return HERO;
+  HERO = fixHero(Object.assign({}, h, { v: 1, t: Date.now() })); MODC = null; store(); setName(); recalc(); apply(HERO.look); XX.emit('heroCommit', HERO, []); return HERO;
 }
 function reset() { HERO = null; MODC = null; FUTURE = false; try { const d = XX.save.data; if (d && d.hero !== undefined) { delete d.hero; XX.save.flush(); } } catch (e) { logE('reset', e); } setName(); recalc(); apply(null); }
-// appearance: the jobs live in 53-hero-look.js (H.look); without it nothing is applied for any DNA
-const STATS = { applyMs: 0, jobs: 0, groups: [] };
-function apply(dna, o) {
-  if (H.look && H.look.apply) { try { return H.look.apply(dna, o); } catch (e) { logE('apply', e); } }
-  const g = dnaDiff(dna ? fixDna(dna) : null); STATS.groups = g; XX.emit('heroApplied', g); return g;
+// appearance: `look` belongs to 漣月 (51-hero-body.js). `dna` is the look of the former model: kept in the save as it is, not drawn any more
+const STATS = { groups: [] };
+function apply(look) {
+  try { const B = XX.heroBody; if (B && B.setLook) B.setLook(look || null); } catch (e) { logE('apply', e); }
+  XX.emit('heroApplied', []); return [];
 }
 
 // =====================================================================================================
@@ -521,7 +587,7 @@ Object.assign(H, {
   get: () => HERO, get data() { return HERO; }, commit, reset, onStart,
   ready: Promise.resolve(true), apply, stats: () => STATS,
   stele, steleBanner, rootLabel, sheetTag, term, fmt, fmtDialog, mods, fateMods, rootMods, affMods, rootEl, preview, grantValue,
-  fix: fixHero, fixDna, fixRpg, fixFates, dnaDiff, cjk, nameOf,
+  fix: fixHero, fixLook, dnaToLook, LOOK_KEYS, fixDna, fixRpg, fixFates, dnaDiff, cjk, nameOf,
   rollFates, rollRoot, grade, rerollsMax, modText,
   seed(n) { rnd = n == null ? Math.random : XX.rng(n); },
   aspire() { try { const a = rpgOn() && HERO.rpg.aspire ? ASP[HERO.rpg.aspire] : null; return a ? { id: a.id, n: a.n, fac: a.fac } : null; } catch (e) { return null; } },   // 志向 seal on the 技能書 tab (§5.7)

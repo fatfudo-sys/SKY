@@ -417,14 +417,8 @@ XX.pointerAim = function (e) {
 };
 // character clip request: name 'atk1'|'atk2'|'atk3'|'charge'|'release'|'dodge'|'yujian'|'idle'|'walk'|'run'|'fall'
 // opts {loop, t0 (0..1 start fraction), hold (seconds the clip owns the body), force (keep playing while airborne/flying)}
-XX.playClip = function (name, rate, opts) {
-  const g = CH.md && CH.md.gc;
-  if (!g) return false;
-  g.skillReq = Object.assign({ clip: name, rate: rate || 1 }, opts || null);
-  return true;
-};
-XX.stopClip = function () { const g = CH.md && CH.md.gc; if (g) { g.atkHold = 0; g.skillForce = 0; g.skillReq = null; } };
-XX.hasClips = () => !!(CH.md && CH.md.gc);
+// (filled by 51-hero-body.js)
+XX.playClip = () => false; XX.stopClip = () => {}; XX.hasClips = () => false;
 // copy the finished frame (canvas) into a texture for post-processing. Call inside an XX.post callback.
 // Returns the texture, bound on TEXTURE7 (active unit is restored to TEXTURE0). Size = canvas size.
 const GRAB = { tex: null, w: 0, h: 0 };
@@ -489,7 +483,7 @@ XX.boxVisible = (x0, y0, z0, x1, y1, z1) => boxVisible(x0, y0, z0, x1, y1, z1);
 // =====================================================================================================
 // 8. per-frame core work
 // =====================================================================================================
-let zoneT = 0, charSaid = false;
+let zoneT = 0;
 XX.zone = null;
 function zoneAt(x, z) {
   const Z = XX.world && XX.world.zones; if (!Z) return null;
@@ -507,7 +501,6 @@ XX.zoneAt = zoneAt;
 // dt = game dt (hit-stop applied), simDt = simulation dt without hit-stop (0 while paused; fixed in XX.debug.step)
 function coreTick(dt, simDt) {
   if (XX.move.lockT > 0) XX.move.lockT = Math.max(0, XX.move.lockT - dt);
-  if (!charSaid && CH.ok && CH.md) { charSaid = true; XX.emit('charReady', CH.md); }
   zoneT -= simDt;
   if (zoneT <= 0) {
     zoneT = .4;
@@ -581,7 +574,7 @@ XX.EVENTS = ['ready', 'charReady', 'spawn', 'respawn', 'state', 'escape', 'keydo
   'jump', 'doubleJump', 'flyStart', 'flyEnd', 'dodge', 'land',
   'levelup', 'realm', 'enemyKilled', 'playerHit', 'playerDead', 'skillCast', 'equipChanged', 'statsChanged', 'enterZone',
   // [XX town] 煙雨鎮 (docs/modules/town.md §7.4): townReady (45-town), the rest from 85-town-life
-  'townReady', 'coinsChanged', 'bagChanged', 'questStage', 'townJob', 'joinSect', 'townTalk', 'basicHit', 'enemyHit',
+  'townReady', 'coinsChanged', 'bagChanged', 'questStage', 'townJob', 'joinSect', 'townTalk', 'basicHit', 'enemyHit', 'swingStart',
   // [realms] 62-realm.js (docs/modules/realms.md §10)
   'realmLevel', 'breakthrough', 'cultivate', 'xinfa', 'yiGained', 'immune', 'breakAttempt',
   'townTask', 'townLesson', 'gather', 'saveModeChanged'];

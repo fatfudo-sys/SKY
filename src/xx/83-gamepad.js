@@ -323,7 +323,7 @@ const RT_ = [
   { k: 'xhPause', q: '#xhPause.on', back: () => XX.ui.close() },
   { k: 'xhSheet', q: '#xhSheet.on' },
   { k: 'modal', q: '#xhM.on .xh-panel.on' },
-  { k: 'xc', q: 'body.xc-open #xcRoot', ex: '#xcCtl', tabs: '#xcRail button:not([hidden])', y: '#xcBar [data-a=rand]', yn: '隨機本頁', stage: '#xcDrag', view: () => { const i = [...D.querySelectorAll('#xcCtl .gp:first-child button')], j = i.findIndex(b => b.classList.contains('on')); if (i.length) i[(j + 1) % i.length].click(); }, hint: [['@rs', '轉身'], ['map8', '鏡頭']] },
+  { k: 'xc', q: 'body.xc-open #xcRoot', ex: '#xcCtl', tabs: '#xcRail button:not([hidden])', sub: '#xcBody .part button', x: '#xcBar [data-a=undo]:not([disabled])', xn: '上一步', y: '#xcBar [data-a=rand]', yn: '隨機本頁', stage: '#xcDrag', view: () => { const i = [...D.querySelectorAll('#xcCtl .gp:first-child button')], j = i.findIndex(b => b.classList.contains('on')); if (i.length) i[(j + 1) % i.length].click(); }, hint: [['@rs', '轉身・按下回正'], ['map8', '鏡頭']], r3: () => { const d = $('#xcDrag'); if (d) d.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); } },
   { k: 'dead', q: '#xhDead.on', wait: 1500, back: () => {} },
   { k: 'quick', q: '#xhQuickMenu.on', ex: '#mjBar button,#xxBondStop,#xhPrompt.on', x: '#xhHint.on .sk', xn: '不再提示', back: () => XX.hud.setQuickMenu(false) },
   { k: 'title', q: '#xhTitle.on', tabs: '.xh-modes button', back: () => {} }
@@ -346,8 +346,17 @@ const isText = e => e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' && !
 const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
 const CLOSE = /^(✕|×|關閉( ?[（(].*)?)$/;
 const isClose = e => e.classList.contains('xh-x') || e.tagName === 'BUTTON' && CLOSE.test(e.textContent.trim());
+// the dots on her face (82-creator.js): A on one is a tap, which brings up its fine sliders in the panel
+const faceDots = () => { const d = $('#xcDots'); return d && d.style.display !== 'none' && XX.creator && XX.creator._dots ? XX.creator._dots.list : []; };
+const isDot = e => !!e && !!e.parentElement && e.parentElement.id === 'xcDots';
+function dotTap(e) {
+  const g = $('#xcDrag'), r = e.getBoundingClientRect(); if (!g) return;
+  for (const n of ['pointerdown', 'pointerup']) g.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9002, pointerType: 'mouse', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+  if (XX.creator._st.dot) { const i = $('#xcBody input[type=range]'); if (i) focus(i); }
+}
 function cands() {
   if (!root || root.none) return []; let L = [...root.el.querySelectorAll(CS)]; if (root.ex) for (const x of D.querySelectorAll(root.ex)) { if (x.matches('button,[id=xhPrompt]')) L.push(x); else L.push(...x.querySelectorAll('button')); }
+  if (root.k === 'xc') for (const d of faceDots()) { d.el.title = d.name; L.push(d.el); }
   L = L.filter(e => !e.disabled && !e.ownerSVGElement && !(e.dataset.a === 'down') && !isClose(e) && vis(e) && getComputedStyle(e).visibility !== 'hidden');
   return L;
 }
@@ -366,7 +375,7 @@ function first(L) {
   if (root.k === 'xhTalk') return g('.tk-ch .xh-btn.pri:not(.dis)') || g('.tk-ch .xh-btn:not(.leave):not(.dis)') || L[0];
   if (root.k === 'xhSheet') { const p = L.find(e => /^[＋+]$/.test(e.textContent.trim())); if (p) return p; }
   if (root.k === 'pad') return L.find(e => !e.matches('.pt button')) || L[0];
-  if (root.k === 'xc') return L.find(e => e.closest('#xcBody')) || L[0];
+  if (root.k === 'xc') { const I = L.filter(e => e.closest('#xcBody')); return I.find(e => isOn(e) && e.closest('.xc-pics,.part')) || I[0] || L[0]; }
   return L.find(e => !(root.tabs && e.matches(root.tabs))) || L[0];
 }
 function enter(r, t) {
@@ -394,7 +403,7 @@ function focus(e, noScroll) {
     quiet = true; try { e.click(); } catch (x) { err('select', x); } quiet = false;
     if (!e.isConnected || !vis(e)) { const n = find(sig, cands()); if (n) cur = n; }
   }
-  if (cur) { try { cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* old browser */ } hover(cur, true); keep(); }
+  if (cur) { if (!isDot(cur)) try { cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* old browser */ } hover(cur, true); keep(); }
 }
 function keep() { if (!cur) return; const r = cur.getBoundingClientRect(); box = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 const scrollerOf = e => { for (let p = e; p && p !== body; p = p.parentElement) { if (p.scrollHeight > p.clientHeight + 3 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; } return null; };
@@ -406,7 +415,7 @@ function mainScroller() {
 function move(dx, dy) {
   ensure(); const L = cands(); if (!cur) { focus(first(L)); return; }
   if (dx && /^(INPUT|SELECT)$/.test(cur.tagName) && adjust(cur, dx)) return;
-  const a = cur.getBoundingClientRect(), sc = scrollerOf(cur.parentElement); let best = null, bs = 1e9;
+  const a = cur.getBoundingClientRect(), sc = scrollerOf(cur.parentElement), sw = sc && sc.getBoundingClientRect(), more = sc && dy ? (dy > 0 ? sc.scrollHeight - sc.clientHeight - sc.scrollTop : sc.scrollTop) : 0; let best = null, bs = 1e9;
   for (const e of L) {
     if (e === cur || cur.contains(e) && !e.matches('button')) continue; let r = e.getBoundingClientRect(); const s2 = scrollerOf(e.parentElement);
     if (s2 && s2 !== sc && !(sc && s2.contains(cur))) { const w = s2.getBoundingClientRect(), k = clamp(0, w.top - r.bottom + 14, Math.max(w.top - r.bottom + 14, w.bottom - r.top - 14)); if (k) r = { left: r.left, right: r.right, width: r.width, height: r.height, top: r.top + k, bottom: r.bottom + k, off: Math.abs(k) }; }      // scrolled out of view in another column: it counts as standing at the edge of that column
@@ -414,19 +423,24 @@ function move(dx, dy) {
     const eg = dx ? (dx > 0 ? r.left - a.right : a.left - r.right) : dy > 0 ? r.top - a.bottom : a.top - r.bottom; if (eg < -Math.min(dx ? a.width : a.height, dx ? r.width : r.height) * .5) continue;
     const og = dx ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right), oc = Math.abs(dx ? cy : cx);
     if (dx && og > Math.max(0, eg) * 1.5 + 260) continue;
-    const s = Math.max(0, eg) + og * (dx ? 3 : 2.2) + oc * (dx ? .4 : .22) + al * .05 + (r.off ? 30 + r.off * .1 : 0); if (s < bs) { bs = s; best = e; }
+    // what stands below (above) a list comes after the rest of the list, also the part still scrolled out of sight
+    const s = Math.max(0, eg) + og * (dx ? 3 : 2.2) + oc * (dx ? .4 : .22) + al * .05 + (r.off ? 30 + r.off * .1 : 0) + (more > 2 && !sc.contains(e) && (dy > 0 ? r.top >= sw.bottom - 4 : r.bottom <= sw.top + 4) ? more : 0); if (s < bs) { bs = s; best = e; }
   }
   if (best) { const sel = root.item && best.matches(root.item); focus(best); if (!sel) fromItem = null; return; }
   if (dy) { const s = sc || mainScroller(); if (s) s.scrollTop += dy * 90; }
 }
 const fire = (e, n) => e.dispatchEvent(new Event(n, { bubbles: true }));
+// a held direction is one drag: 'change' (rebuild the page, one undo step) comes when it rests, or before any other button acts
+let late = null, lateH = 0;
+function settle() { clearTimeout(lateH); const e = late; late = null; if (e && e.isConnected) fire(e, 'change'); }
+function settleLater(e) { if (late && late !== e) settle(); late = e; clearTimeout(lateH); lateH = setTimeout(settle, 220); }
 function adjust(e, d) {      // left / right on a slider, number, list or colour; false = move the focus instead
   if (e.tagName === 'SELECT') { const n = clamp(e.selectedIndex + d, 0, e.options.length - 1); if (n !== e.selectedIndex) { e.selectedIndex = n; fire(e, 'input'); fire(e, 'change'); } return true; }
   if (e.type === 'range' || e.type === 'number') {
     const lo = e.min === '' ? 0 : +e.min, hi = e.max === '' ? 1e9 : +e.max, st = +e.step || 1, big = e.type === 'range' ? Math.max(st, (hi - lo) / 40) : st, k = Math.round(big / st) * st * (nav.n > 12 ? 2 : 1);
-    const v = clamp((+e.value || 0) + d * k, lo, hi); if (v !== +e.value) { e.value = String(+v.toFixed(4)); fire(e, 'input'); clearTimeout(adjust.h); adjust.h = setTimeout(() => { if (e.isConnected) fire(e, 'change'); }, 220); } return true;
+    const v = clamp((+e.value || 0) + d * k, lo, hi); if (v !== +e.value) { e.value = String(+v.toFixed(4)); fire(e, 'input'); settleLater(e); } return true;
   }
-  if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); if (c[1] < .12) c[1] = .45; e.value = hex((c[0] + d * .035 + 1) % 1, c[1], clamp(c[2], .12, .9)); fire(e, 'input'); fire(e, 'change'); return true; }
+  if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); if (c[1] < .12) c[1] = .45; e.value = hex((c[0] + d * .035 + 1) % 1, c[1], clamp(c[2], .12, .9)); fire(e, 'input'); settleLater(e); return true; }
   return false;
 }
 function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); return [((M === r ? (g - b) / d : M === g ? 2 + (b - r) / d : 4 + (r - g) / d) / 6 + 1) % 1, s, l]; }
@@ -440,7 +454,7 @@ function press() {
   ensure(); const e = cur; if (!e) return;
   if (isText(e)) { typing = true; try { e.focus(); if (e.select) e.select(); } catch (x) { /* focus */ } barK = ''; return; }
   if (e.tagName === 'SELECT') { const n = (e.selectedIndex + 1) % e.options.length; e.selectedIndex = n; fire(e, 'input'); fire(e, 'change'); return; }
-  if (e.type === 'range') return;
+  if (e.type === 'range') return; if (isDot(e)) { dotTap(e); return; }
   if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); e.value = hex(c[0], c[1], c[2] > .72 ? .25 : c[2] + .12); fire(e, 'input'); fire(e, 'change'); return; }
   if (root.item && e.matches(root.item) && root.go) { const g = goBtn(); if (g) { const s = sig; focus(g); fromItem = s; } return; }
   e.click(); if (cur && cur.isConnected && isText(cur)) return; keepLater();
@@ -469,16 +483,17 @@ function follow(s) {      // the focus scrolled out of sight: take the nearest t
 const nav = { x: 0, y: 0, t: 0, n: 0, lk: false };
 const dn = i => B[i] && !B0[i];
 let stageDn = false, stT = 0; const stg = { x: 0, y: 0 };
-function stageDrag(x, y, end) {      // the paper doll and the creator turn by a pointer drag: play one with the right stick
+function stageDrag(x, y, end) {      // the paper doll and the creator turn by a pointer drag: play one with the right stick, far off the screen so that it never takes hold of a dot on her face
   const e = root && root.stage && ($(root.stage, root.el) || $(root.stage)); if (!e && !stageDn) return; const tgt = e || stg.e; if (!tgt) return;
   const ev = n => { try { tgt.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9001, pointerType: 'mouse', clientX: stg.x, clientY: stg.y })); } catch (er) { /* pointer capture of a made-up pointer */ } };
   if (end) { ev('pointerup'); stageDn = false; return; }
-  if (!stageDn) { stageDn = true; stg.e = tgt; stg.x = innerWidth / 2; stg.y = innerHeight / 2; ev('pointerdown'); }
+  if (!stageDn) { stageDn = true; stg.e = tgt; stg.x = stg.y = -9999; ev('pointerdown'); }
   stg.x += x; stg.y += y; ev('pointermove');
 }
 function menu(t) {
   const okB = OK(), noB = NO();
   if (!on) return;
+  if (late) for (let i = 0; i < 12; i++) if (dn(i)) { settle(); ensure(); break; }
   if (t - tEnter > (root.wait || 90)) {
     if (dn(okB)) { if (root.ok) root.ok(); else if (typing) untype(); else press(); root = root && root.el.isConnected ? root : null; if (!root) return; }
     if (dn(noB) || dn(9)) { goBack(dn(9)); return; }
@@ -488,6 +503,7 @@ function menu(t) {
     if (dn(3) && root.y) { const e = $(root.y); if (e) e.click(); return; }
     if (dn(2) && root.go) { const e = goBtn(); if (e) e.click(); return; }
     if (dn(2) && root.x) { const e = $(root.x); if (e) e.click(); return; }
+    if (dn(11) && root.r3) { root.r3(); return; }
     if (dn(8)) { if (root.view) root.view(); else goBack(true); return; }
   }
   if (root.none) return;
@@ -540,7 +556,7 @@ css.textContent = `
 body.xp-pad,body.xp-pad *{cursor:none!important}
 body.xp-pad :is(button,input,select,[data-a],[data-sel],[data-plot],[data-ins]){scroll-margin:26px}
 .xp-g{display:inline-block;vertical-align:-.36em;line-height:0;margin:0 .12em;letter-spacing:0;text-indent:0}.xp-g svg{height:1.5em;display:block;overflow:visible}.xp-g2{display:inline-block;white-space:nowrap}.xp-g2>b{font-weight:400;font-size:.75em;margin:0 -.05em}
-body.xp-pad #xcHelp{display:none}
+body.xp-pad #xcHelp{display:none}body.xp-pad #xcDots i{width:22px;height:22px;margin:-11px}body.xp-pad #xcDots i::before{margin:11px}
 body.xp-pad .xh-kbd.xp-d{background:none;border:0;padding:0;min-width:0;height:auto;line-height:inherit;font-size:14px;box-shadow:none}
 body.xp-pad .xh-sl .ky.xp-d{background:none;border:0;box-shadow:none;padding:0;min-width:0;width:auto;height:auto;font-size:15px;line-height:0;left:50%;right:auto;transform:translateX(-50%);bottom:-15px;top:auto}
 body.xp-pad #xhQuickMenu button>i.xp-d{font-size:12px;opacity:1;line-height:1.5}
@@ -580,13 +596,13 @@ function ring() {
   const e = root && !root.none && on ? cur : null; if (!rg) { if (!e) return; rg = D.createElement('div'); rg.id = 'xpRing'; body.appendChild(rg); }
   if (!e || !e.isConnected) { rg.classList.remove('on'); return; }
   const r = e.getBoundingClientRect(), s = scrollerOf(e.parentElement), w = s && s.getBoundingClientRect(); if (r.width < 2 || w && (r.bottom < w.top + 6 || r.top > w.bottom - 6)) { rg.classList.remove('on'); return; }
-  const p = 3; rg.style.transform = 'translate(' + (r.left - p).toFixed(1) + 'px,' + (r.top - p).toFixed(1) + 'px)'; rg.style.width = r.width + p * 2 + 'px'; rg.style.height = r.height + p * 2 + 'px'; rg.style.boxSizing = 'border-box'; rg.classList.toggle('rd', e.classList.contains('xp-nd')); rg.classList.add('on');
+  const p = 3; rg.style.transform = 'translate(' + (r.left - p).toFixed(1) + 'px,' + (r.top - p).toFixed(1) + 'px)'; rg.style.width = r.width + p * 2 + 'px'; rg.style.height = r.height + p * 2 + 'px'; rg.style.boxSizing = 'border-box'; rg.classList.toggle('rd', e.classList.contains('xp-nd') || isDot(e)); rg.classList.add('on');
   if (!box || Math.abs(box.x - r.left - r.width / 2) + Math.abs(box.y - r.top - r.height / 2) > 1) keep();
 }
 const it = (t, l) => '<span class="i">' + (Array.isArray(t) ? t.map(tk).join('') : t === 'map8' ? glyph(8) : tk(t)) + (l ? ' ' + l : '') + '</span>';
 function bar() {
   if (!root || !on) { if (br) br.classList.remove('on'); return; }
-  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
+  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
   if (!br) { br = D.createElement('div'); br.id = 'xpBar'; body.appendChild(br); }
   let h = tip ? '<em>' + esc(tip) + '</em>' : '';
   if (typing) h += '<span class="i">用鍵盤輸入文字</span>' + it('@no', '完成輸入');
@@ -601,7 +617,11 @@ function bar() {
   br.innerHTML = h; br.classList.add('on'); place();
 }
 function place() {      // bottom right; further left when it would lie on something that can be focused
-  br.style.right = ''; if (root.none) return; const b = br.getBoundingClientRect(), w = b.width, R = [];
+  br.style.right = br.style.bottom = br.style.maxWidth = ''; if (root.none) return;
+  if (root.k === 'xc') {      // the creator on a small screen: beside the panel, or on a tall screen just above it
+    const q = root.el.getBoundingClientRect(); if (q.right < innerWidth * .7) { if (br.getBoundingClientRect().left < q.right + 8) br.style.maxWidth = innerWidth - q.right - 20 + 'px'; } else if (q.top > innerHeight * .3 && br.getBoundingClientRect().bottom > q.top) { br.style.bottom = innerHeight - q.top + 6 + 'px'; return; }
+  }
+  const b = br.getBoundingClientRect(), w = b.width, R = [];
   for (const e of cands()) { const r = e.getBoundingClientRect(), s = scrollerOf(e.parentElement), k = s && s.getBoundingClientRect(), bt = k ? Math.min(r.bottom, k.bottom) : r.bottom; if (bt > b.top + 2 && r.top < b.bottom && (!k || r.top < k.bottom)) R.push(r); }
   const free = L => { let x = b.right; for (let i = 0; i < 12; i++) { const r = L.find(r => r.left < x + 4 && r.right > x - w - 4); if (!r) break; x = r.left - 12; } return x - w >= 6 ? x : 0; };
   const x = free(R) || (cur ? free([cur.getBoundingClientRect()].filter(r => r.bottom > b.top)) : 0); if (x && x < b.right) br.style.right = innerWidth - x + 'px';      // a full small screen: at least not on the focus itself
@@ -626,7 +646,7 @@ let LBL = null;
 function labels() { if (LBL) return LBL; LBL = Object.assign({}, XTRA); for (const a in XX.keyMap) if (ACT[a]) LBL[keyn(codeOf(a))] = a; return LBL; }
 const LINE = [
   [/方向鍵選取・Enter 使用・Q／E 換類・Esc 關閉/, ''],
-  [/關閉 ?[（(](N \/ Esc|L|Esc)[）)]/, '關閉 {@no}'], [/^拖曳旋轉$/, '右搖桿旋轉'],
+  [/關閉 ?[（(](N \/ Esc|L|Esc)[）)]/, '關閉 {@no}'], [/^拖曳旋轉$/, '右搖桿旋轉'], [/^拖臉上的圓點來捏臉.*$/, '選臉上的圓點，按 {@ok} 細調，左右會一起動。'], [/^也可直接拖臉上的圓點$/, '也可直接選臉上的圓點'],
   [/WASD 方向/, '{@ls} 方向'], [/按住 Space 上升/, '按住 {jump} 上升'], [/按住 X 下降/, '按住 {descend} 下降'], [/Shift 加速/, '推到底加速'], [/輕點 Space 收劍/, '輕點 {jump} 收劍']
 ];
 function rule(s) {      // text → text with {tokens}, or null
@@ -642,7 +662,7 @@ function decoEl(e) {
   if (!ACT[id]) return; e._xpO = e.innerHTML; e.innerHTML = tk(id); e.classList.add('xp-d'); DEC.push(e);
 }
 function decoTx(n) {
-  const s = n.nodeValue; if (!s || s.length > 400 || !/[A-Z]|拖曳/.test(s)) return; const p = n.parentElement; if (!p || p.closest(SKIP) || p.matches(EX)) return; const r = rule(s); if (r == null) return;
+  const s = n.nodeValue; if (!s || s.length > 400 || !/[A-Z]|拖曳|拖臉/.test(s)) return; const p = n.parentElement; if (!p || p.closest(SKIP) || p.matches(EX)) return; const r = rule(s); if (r == null) return;
   const x = D.createElement('xp-t'); x.className = 'xp-t'; x._xpT = s; x.innerHTML = fmt(r); n.replaceWith(x); DEC.push(x);
 }
 function deco(e) {

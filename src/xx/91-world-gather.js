@@ -257,7 +257,7 @@ function addGatherXp(amount, src, meta) {
   saveState();
   renderHud(true);
   const st = getStats();
-  XX.emit('gatherXp', { gain, src, lv: SG.lv, xp: SG.xp, need: st.need, totalXp: SG.totalXp, leveled });
+  XX.emit('gatherXp', { gain, src, lv: SG.lv, xp: SG.xp, need: st.need, totalXp: SG.totalXp, leveled, meta });
   if (leveled) {
     toast('【採集突破】採集 Lv.' + prevLv + ' → Lv.' + SG.lv + '（' + st.rank + '）！速度 ' + st.speedMult.toFixed(2) + '×・稀有 ' + st.rarityMult.toFixed(2) + '×');
     XX.emit('gatherLevelUp', st, prevLv);
@@ -537,7 +537,7 @@ function gatherEcoNode(n) {
   let qty = rollQty(1, SG.lv);
   if (q.tier === 3) qty += 1;
   const xp = grantXp(n.xp || 16, n.kind);
-  const gInfo = addGatherXp(n.gx || (n.kind === 'ore' ? 18 : 16), n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: n.x, z: n.z });
+  const gInfo = addGatherXp(n.gx || (n.kind === 'ore' ? 18 : 16), n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: (n.at || n).x, z: (n.at || n).z });
   const hit = n.p == null || Math.random() < n.p, at = n.at || n, st = n.stones ? Math.round(n.stones * stoneMult() * q.mult) : 0;
   if (!hit) qty = 0;
   if (hit && n.drop && TL && TL.give) give(n.drop, qty);

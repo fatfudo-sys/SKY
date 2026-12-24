@@ -10,7 +10,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - `render()` calls `gpm(id)` at each pass boundary; while the readout is off that is one boolean test. While it is on, a mark ends the
   running `TIME_ELAPSED` query and starts the next, so queries cannot nest or overlap and 合計 is the sum of all segments. The whole-frame query
   (governor) and the ripple query stay off meanwhile; the governor is fed the sum.
-- The solid part has four groups: 建築 (houses, halls, town kit, boats), 人物 (crowd, hero, townsfolk, creatures), 地面, 物件 (all the rest). `groupOf` in 37-gpuprof.js sorts the hooks of `XX.draw` / `XX.drawOcc` by label: a new hook with many triangles should get a line there.
+- The solid part has four groups: 建築 (houses, halls, town kit, boats), 人物 (crowd, hero with her sheer cloth, glow and motes, townsfolk, creatures), 地面, 物件 (all the rest). `groupOf` in 37-gpuprof.js sorts the hooks of `XX.draw` / `XX.drawOcc` by label: a new hook with many triangles should get a line there.
 - A new pass in `render()`: put `gpm(id)` before it and `gpm(previous id)` after it. Never open a `TIME_ELAPSED` query elsewhere without
   testing `GPM.on` and `gq.run`.
 - Place: bottom left; with touch controls small, in the middle under the prompts (`place()`). Below 900 px of height the small form is used.
@@ -37,6 +37,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
   → down, as many rungs as the timer asks for (without a timer at most two). Then a third of a second of rest.
 - R8 is the floor for weak integrated GPUs: flat materials (`uXmQ` 0 at any quality), no MSAA (cut-out edges are a plain threshold: `uA0` in 31-trees-gl.js).
   Entered only when R7 stays above 25 ms (40 FPS); left again by the normal probation once R7 stays below 25 ms.
+- The heroine follows: below R6 her body is the `low` one at any quality, and R8 draws no outline, except in the creator and on the equipment page (lianyue.md, 顯示卡很弱的時候).
 - Frames above 250 ms: one to three are a stall and ignored; the 4th in a row (8th without a timer, where frames spent mostly in script do not count: that is loading) goes straight to R8. (Before, a GPU that needed 268 ms was left at R0 for ever.)
 - Up: one rung on probation (1.6 s). A failed probation goes back and doubles the wait before the next one (up to 4 min).
 - Late frames with an idle GPU (< 12 ms by the timer: CPU, 50 Hz screen) change nothing. Without a timer: if half the picture cost did not make
@@ -110,6 +111,8 @@ Real ANGLE + `d3dcompiler_47.dll`, before → after (static instructions; dwords
 | ground `xt-ter` · `xt-rock` | 8376 → 8699 · 3390 → 3482 | 126 · 108 → 0 | 23.6 → 22.7 · 3.7 → 4.3 |
 
 In that view (793×446, counted in the page): up to 2.4 M card pixels enter, 0.12 M are lit (0.33 per pixel; before: every one ran the bark path).
+
+The heroine's 48 programs were measured the same way: see lianyue.md, section 6. The build refuses constant arrays there too.
 
 ## Rules that keep the frame cheap
 

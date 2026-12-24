@@ -108,11 +108,11 @@ const QUALITIES = ['low', 'med', 'high', 'ultra'], DEFAULT_Q = 'med';
 // engine functions tagged for pass attribution / JS timing (rebound in the page while measuring, restored afterwards)
 const TAGS = ['update', 'render', 'tickRock', 'waterfallFX', 'combatTick', 'edTick', 'autoQuality', 'profTick', 'hud',
   'updateLight', 'updateCasters', 'renderTreeSM', 'fieldStep', 'rippleStep', 'renderPadMask', 'ensureSceneFB', 'renderReflection',
-  'drawTrees', 'drawGrass', 'drawWeeds', 'drawAquatic', 'buildProps', 'drawRaft', 'chUpdate', 'drawChar', 'drawKid', 'drawRabbits', 'drawGeo',
+  'drawTrees', 'drawGrass', 'drawWeeds', 'drawAquatic', 'buildProps', 'drawRaft', 'heroUpdate', 'heroDraw', 'drawKid', 'drawRabbits', 'drawGeo',
   'mdDraw', 'bDraw', 'drawRocks', 'drawCapGrass', 'drawFootprints', 'drawParticles', 'drawWaterfall', 'chgUpdate', 'drawCharge', 'drawSwordTrail',
   'mdGizmo', 'packRock', 'tgUI', 'XX_drawOccluders', 'XX_drawOpaque', 'XX_drawFx', 'XX_afterResolve', 'XX_drawFxLate', 'XX_post', 'XX_overlay'];
 const LISTS = ['tick', 'lateTick', 'drawOcc', 'draw', 'drawFx', 'resolved', 'drawFxLate', 'post', 'overlay', 'drawUI'];
-const ABLATE = ['renderTreeSM', 'renderReflection', 'drawTrees', 'drawGrass', 'drawCapGrass', 'drawRocks', 'bDraw', 'drawChar', 'drawParticles',
+const ABLATE = ['renderTreeSM', 'renderReflection', 'drawTrees', 'drawGrass', 'drawCapGrass', 'drawRocks', 'bDraw', 'heroDraw', 'drawParticles',
   'drawWaterfall', 'fieldStep', 'rippleStep', 'XX_drawOpaque', 'XX_drawFx', 'XX_afterResolve', 'XX_drawFxLate', 'XX_post', 'XX_overlay'];
 
 // ------------------------------------------------------------------------------------------------ pass buckets
@@ -231,7 +231,7 @@ try {
   await page.evaluate(() => { const b = document.querySelector('[data-a=new]'); if (b) b.click(); const k = document.querySelector('#xhNewG [data-a=skip]'); if (k) k.click(); });   // 跳過序章: the views assume the sect start
   for (let i = 0; i < 240; i++) {
     // since the character creator: 跳過序章 opens it first; accept the game's own look (no hero change)
-    if (await page.evaluate(() => XX.state === 'play' && CH.ok && !!(CH.md && CH.md.gc))) break;
+    if (await page.evaluate(() => XX.state === 'play' && HERO.ready)) break;
     await page.evaluate(() => { try { if (XX.creator && XX.creator.isOpen && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } });
     if (i === 239) throw new Error('game did not reach state "play" with the character loaded'); await sleep(500);
   }

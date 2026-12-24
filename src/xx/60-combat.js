@@ -14,7 +14,7 @@ const now = () => XX.time;
 // ---------------------------------------------------------------------------------------------------------------
 const T = C.tune = {
   starter: { melee: 'jw_m_01', ranged: 'jw_r_01', passive: 'jw_p_01', buff: 'jw_b_01' },
-  basic: { mult: [.85, .95, 1.3], scaling: { strength: .7, agility: .3 }, range: 2.7, coneDeg: 150, gain: [4, 4, 8], kb: [.6, .6, 2.4], comboGap: .9, element: 'physical' },
+  basic: { mult: [.85, .95, 1.3], scaling: { strength: .7, agility: .3 }, range: 2.7, coneDeg: 150, gain: [4, 4, 8], kb: [.6, .6, 2.4], comboGap: .56, bufferT: .25, element: 'physical' },
   learnCost: 1, rankCost: 1,            // skill points
   enemyDef: lv => 6 + lv * 4,           // used when an enemy carries no def / mdef
   dotPower: 1,                          // DoT tick = power(max ATK of the applier) × status.value × stacks × this
@@ -541,7 +541,7 @@ function damageEnemy(e, amount, o) {
   e.hp -= dmg; e.hitT = XX.time; e.hitEl = el; e.hitCrit = crit;
   const top = (e.y != null ? e.y : hAt(e.x, e.z)) + (e.h || 1.6) + (e.airUp || 0);
   if (!o.silent) floatAt(e.x + (rnd() - .5) * .5, top + (o.dot ? 0 : .25) + rnd() * .3, e.z + (rnd() - .5) * .5, (crit ? '✦' : '') + dmg, o.dot ? pal(el).css : crit ? '#ffd24a' : pal(el).css, o.dot ? .8 : crit ? 1.5 : 1.05);
-  if (!o.dot && !o.noFx) { try { fxHit(e, el, crit, o.heavy); } catch (err) { XX.logErr('combat.fxHit', err); } }
+  if (!o.dot && !o.noFx) { try { fxHit(e, el, crit, o.heavy, o.slot === 'melee'); } catch (err) { XX.logErr('combat.fxHit', err); } }
   // knockback
   const kb = o.kb || 0;
   if (kb > 0 && !e.noKb && !e.boss && (e.sa | 0) < 2) {
@@ -793,17 +793,29 @@ function pickTarget(range, halfDeg, yaw) {
 // ===============================================================================================================
 const BASIC_SK = { id: 'basic', name: '普攻', slot: 'melee', element: T.basic.element, scaling: T.basic.scaling, mult: 1, hits: 1, kb: 0, chance: 0, status: null, stacks: 0,
   rank: { dmg: 0, chance: 0, cd: 0, cost: 0 }, tags: ['weapon', 'melee_focus', 'martial_origin'], ascend: null, rarityIdx: 0, params: {}, range: T.basic.range };
-let combo = -1, lastSwing = -9, buffer = null;
+let combo = -1, lastSwing = -9, buffer = null; C.comboIdx = () => (combo < 0 ? 0 : combo);     // 0..2: the swing being played (51-hero-body.js)
 const SPEC = { skill: null, rank: 1, mult: null, hitMult: null, crit: null, critBonus: 0, slot: '', basic: false, noCrit: false, kb: 0 };
 const OPT = { kb: 0, x: 0, z: 0, slot: '', heavy: false, element: null, crit: false, dot: false, silent: false, noFx: false, splash: false };
+let atkBuf = null;                      // an attack press during the last part of a swing: fires the moment the swing ends
+const BEAT = () => XX.heroBeat, wpnKind = () => { const k = HERO.ready && HERO.weaponKind; if (k) return k; try { return RLM().weaponType(); } catch (e) { return 'sword'; } };
+const basicK = () => P.atkK || 1;       // share of one swing against the old 0.34 s swing (51-hero-beat.js): damage per second does not depend on the rhythm
 function basicAttack(ev) {
   if (XX.state !== 'play' || PL.dead || CAST || DASH || PL.cc || !XX.canMove()) return false;
-  if (P.atk > 0) return false;
-  attack();
-  if (!(P.atk > 0)) return false;
-  combo = (XX.time - lastSwing > T.basic.comboGap) ? 0 : (combo + 1) % 3; lastSwing = XX.time;
-  return true;
+  if (P.atk > 0) { if (P.atk / (P.atkRate || 1) <= T.basic.bufferT) atkBuf = { ev, t: XX.time + T.basic.bufferT + .1 }; return false; }
+  atkBuf = null; attack();
+  return P.atk > 0;
 }
+// the engine started a swing (key press, or the auto-approach reached its target): combo index and rhythm. Damage falls at P.atkAt
+XX.onSwing = function () {
+  if (dirty) recalc();
+  const H = BEAT(), gap = XX.time - lastSwing, prev = P.swing ? P.swing.len / P.swing.rate : .34; atkBuf = null;
+  combo = gap > prev + T.basic.comboGap ? 0 : (combo + 1) % 3; lastSwing = XX.time;
+  if (!H) return;
+  const w = H.swing(combo, wpnKind()); w.rate = H.rate(D.atkSpd); P.swing = w; P.atk = P.atkLen = w.len; P.atkAt = w.hit; P.atkRate = w.rate; P.atkK = w.k;
+  XX.emit('swingStart', { combo, kind: w.kind, hit: w.hit / w.rate, len: w.len / w.rate });
+};
+// a dodge drops a swing that has not landed yet (the combo step is given back): no hit from inside the dodge
+XX.on('dodge', () => { atkBuf = null; if (P.atk > 0 && !P.atkHit) { P.atk = 0; combo = combo > 0 ? combo - 1 : -1; } });
 XX.onAttack = ev => { basicAttack(ev); };
 XX.onPlayerHit = info => {
   if (!info || PL.dead) return false;
@@ -814,18 +826,19 @@ XX.onPlayerHit = info => {
     return list.length > 0;
   }
   const i = combo < 0 ? 0 : combo, B = T.basic, Y = YIS(), yf = !!(Y && Y.full);
+  const K = basicK(), HS = BEAT() ? BEAT().preset.stop : [T.hitStop, T.hitStop, T.hitStopHeavy];
   const kbI = B.kb[i] * (yf && i === 2 ? Y.kbMul : 1);
   const list = queryCone(P.x, P.z, P.yaw, B.range + (yf ? Y.range : 0), B.coneDeg + (yf ? Y.cone : 0), P.y + 1);     // [realms STEP 4] 意: reach / cone
   try { fxBasicSlash(i); } catch (e) { XX.logErr('combat.fxBasic', e); }
   let any = false;
   for (const e of list) {
-    resetSpec(BASIC_SK, 1, 'melee'); SPEC.mult = B.mult[i]; SPEC.basic = true; SPEC.kb = kbI;
+    resetSpec(BASIC_SK, 1, 'melee'); SPEC.mult = B.mult[i] * K; SPEC.basic = true; SPEC.kb = kbI;
     resetOpt('melee', kbI, P.x, P.z);
     if (damageEnemy(e, SPEC, OPT) > 0) { any = true; afterHit(e); }
   }
   if (yf) { try { yiBasic(i, list, any, Y); } catch (e) { XX.logErr('combat.yi', e); } }
   if (any) XX.emit('basicHit', i, list);                // [XX town] combo index of a landed basic swing (dojo drill)
-  if (any) { restoreMp(B.gain[i]); HIT.stop = Math.max(HIT.stop, i === 2 ? T.hitStopHeavy : T.hitStop); HIT.shake = Math.max(HIT.shake, i === 2 ? .3 : .16); sfx('hit', i === 2 ? 1 : .8); }
+  if (any) { restoreMp(B.gain[i] * K); HIT.stop = Math.max(HIT.stop, HS[i]); HIT.shake = Math.max(HIT.shake, i === 2 ? .3 : .16); sfx('hit', i === 2 ? 1 : .8); }
   XX.emit('playerSwing', { x: P.x, y: P.y, z: P.z, yaw: P.yaw, range: B.range, coneDeg: B.coneDeg, hitAny: any, combo: i });
   return any;                          // false: the engine may still chip rocks
 };
@@ -848,7 +861,7 @@ function yiBasic(i, list, any, Y) {
   if (Y.type === 'sword' && Y.line > 0) {                       // 劍氣: a line along the facing, pierces up to Y.pierce targets
     const x1 = P.x + fx * Y.line, z1 = P.z + fz * Y.line, L = queryLine(P.x, P.z, x1, z1, Y.lineW, y);
     L.sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z));
-    let n = 0; for (const e of L) { if (n >= Y.pierce) break; if (alive(e)) { yiDmg(e, B.mult[2] * Y.linePct, .4); n++; } }
+    let n = 0; for (const e of L) { if (n >= Y.pierce) break; if (alive(e)) { yiDmg(e, B.mult[2] * basicK() * Y.linePct, .4); n++; } }
     FX.beam({ x0: P.x + fx * .8, y0: y, z0: P.z + fz * .8, x1, y1: y, z1, w: Y.lineW * 1.4, element: 'metal', dur: .4, a: 1.5 });
     FX.beam({ x0: P.x + fx * .8, y0: y, z0: P.z + fz * .8, x1, y1: y, z1, w: Y.lineW * .5, element: 'holy_zen', style: 1, dur: .3, a: 1.6 });
     FX.arc({ x: P.x, y: y - .1, z: P.z, yaw: P.yaw, r: 2.2, angle: 50, element: 'metal', dur: .3 });
@@ -859,7 +872,7 @@ function yiBasic(i, list, any, Y) {
     FX.arc({ x: P.x, y: y - .2, z: P.z, yaw: P.yaw, r: B.range + Y.range + .4, angle: B.coneDeg + Y.cone, element: 'earth', dur: .38, thick: 1 });
   } else if (Y.type === 'fist') {                               // 拳罡 ring + echo strikes 0.18 s apart
     const L = queryCircle(P.x, P.z, Y.ring, y);
-    for (const e of L) if (alive(e)) yiDmg(e, B.mult[2] * Y.ringPct, .8);
+    for (const e of L) if (alive(e)) yiDmg(e, B.mult[2] * basicK() * Y.ringPct, .8);
     FX.ring({ x: P.x, y: P.y + .1, z: P.z, r: Y.ring, element: 'lightning', dur: .45 }); FX.sparks(P.x, y, P.z, 'lightning', 6, 5);
     Y.lastRing = L.length;
     for (let k = 1; k <= Y.echo; k++) after(.18 * k, yiEcho, k);
@@ -869,7 +882,7 @@ function yiEcho(k) {
   if (PL.dead || XX.state !== 'play') return;
   const B = T.basic, Y = YIS(); if (!Y || !Y.full) return;
   const L = queryCone(P.x, P.z, P.yaw, B.range, B.coneDeg, P.y + 1);
-  let n = 0; for (const e of L) if (alive(e) && yiDmg(e, B.mult[1] * .8, .4) > 0) n++;
+  let n = 0; for (const e of L) if (alive(e) && yiDmg(e, B.mult[1] * basicK() * .8, .4) > 0) n++;
   try { fxBasicSlash(k % 2); } catch (e) { /* fx */ }
   if (n) { const RL = RLM(); if (RL && RL.yiHit) RL.yiHit(2 + k); }
   Y.echoN = (Y.echoN | 0) + 1;
@@ -948,7 +961,7 @@ function cast(slot, ev) {
   CAST = { sk, slot, rank: r, t: 0, castT, recT: rec, fired: false, yaw: aim.yaw, x: aim.x, y: aim.y, z: aim.z, tgt: aim.tgt, range, fx: null };
   if (slot !== 'buff') P.yaw = aim.yaw;
   if (!sk.canMove) { XX.castLock(castT + rec); P.vx *= .2; P.vz *= .2; }
-  P.atk = 0;
+  P.atk = 0; atkBuf = null;
   for (const f of HOOKS.cast) f(sk, slot);
   // [integration] the player module owns cast poses (clip choice, rate, lunge, hover, lotus); it must run before 'skillCast'
   // so that its event fallback sees the pose as already handled.
@@ -1012,15 +1025,26 @@ function hitMany(list, sk, rank, slot, last, ox, oz, hitMult) {
 const scaleOf = (sk, c) => (c.range || sk.range) / (sk.range || 1);
 const aoeMul = () => 1 + mod('radius') / 100;
 
+// when the hits of a skill land, seconds after the release: {n, gap, first}. The executors and the hero's strikes (50-player castPose) share it
+function hitPlan(sk) {
+  const n = Math.max(1, sk.hits | 0);
+  switch (sk.shape) {
+    case 'arc_cone': return { n, gap: clamp(.5 / n, .08, .2), first: 0 };
+    case 'circle_aoe': return { n, gap: clamp(.7 / n, .12, .3), first: sk.params.targetPoint ? .12 : 0 };
+    case 'line_pierce': return { n, gap: clamp(.36 / n, .07, .14), first: 0 };
+    case 'dash_strike': return { n, gap: .11, first: .035 };
+    default: return { n: 1, gap: 0, first: 0 };
+  }
+}
 // ---- generic executors, one per hitbox shape ----
 const EXEC = {
   arc_cone(sk, rank, c, slot) {
-    const Y = YIS(), n = sk.hits, gap = clamp(.5 / n, .08, .2), r = sk.params.radius * scaleOf(sk, c), ang = sk.params.angle + (Y && Y.full && yiArtSk(sk) ? Y.cone : 0);
+    const Y = YIS(), n = sk.hits, gap = hitPlan(sk).gap, r = sk.params.radius * scaleOf(sk, c), ang = sk.params.angle + (Y && Y.full && yiArtSk(sk) ? Y.cone : 0);
     const ctx = { sk, rank, slot, yaw: c.yaw, r, ang, n, ranged: slot === 'ranged' };
     for (let i = 0; i < n; i++) after(i * gap, arcHit, ctx, i);
   },
   circle_aoe(sk, rank, c, slot) {
-    const n = sk.hits, tp = !!sk.params.targetPoint, gap = clamp(.7 / n, .12, .3), r = sk.params.radius * aoeMul() * (tp ? 1 : scaleOf(sk, c));
+    const n = sk.hits, tp = !!sk.params.targetPoint, gap = hitPlan(sk).gap, r = sk.params.radius * aoeMul() * (tp ? 1 : scaleOf(sk, c));
     const ctx = { sk, rank, slot, r, n, tp, x: tp ? c.x : P.x, y: tp ? c.y : P.y, z: tp ? c.z : P.z, follow: !tp };
     fxCircleStart(ctx, gap * n + .25);
     for (let i = 0; i < n; i++) after((tp ? .12 : 0) + i * gap, circleHit, ctx, i);
@@ -1039,7 +1063,7 @@ const EXEC = {
     fxDash(DASH);
   },
   line_pierce(sk, rank, c, slot) {
-    const len = sk.params.length * scaleOf(sk, c), n = sk.hits, gap = clamp(.36 / n, .07, .14);
+    const len = sk.params.length * scaleOf(sk, c), n = sk.hits, gap = hitPlan(sk).gap;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     const ctx = { sk, rank, slot, n, x0: P.x + fx * .4, z0: P.z + fz * .4, x1: P.x + fx * len, z1: P.z + fz * len, y: P.y + 1.05, w: sk.params.width || 1.2, yaw: c.yaw, len, ex: sk.params.explode || 0 };
     fxLine(ctx);
@@ -1072,7 +1096,6 @@ function arcHit(ctx, i) {
   const list = queryCone(P.x, P.z, ctx.yaw, ctx.r, ctx.ang, P.y + 1);
   fxArcHit(ctx, i, last);
   hitMany(list, sk, ctx.rank, ctx.slot, last, P.x, P.z);
-  if (i > 0 && i < 3 && !ctx.ranged) XX.playClip(i === 1 ? 'atk2' : 'atk3', 1.5, { force: true });
   if (last && isAsc(sk) && sk.kb >= 3) rings.push({ x: P.x + Math.sin(ctx.yaw) * ctx.r * .5, z: P.z + Math.cos(ctx.yaw) * ctx.r * .5, R: 0, str: 1.2, speed: 18, max: ctx.r + 3 });
 }
 function circleHit(ctx, i) {
@@ -1125,7 +1148,7 @@ function launchQ(q) { launch(q.sk, q.rank, q.slot, q.c, q.a, q.i, q.per, q.homin
 function launch(sk, rank, slot, c, ang, idx, per, homing) {
   if (PL.dead) return;
   const p = sk.params, style = projStyle(sk);
-  const w = CH.wristW, yaw = c.yaw + (homing ? 0 : ang);
+  const w = HERO.hand, yaw = c.yaw + (homing ? 0 : ang);
   const o = {
     sk, rank, slot, style, el: sk.element, hostile: false, per: per || 1,
     x: (w ? w[0] : P.x) + Math.sin(c.yaw) * .5, y: (w ? w[1] : P.y + 1.2) + .1, z: (w ? w[2] : P.z) + Math.cos(c.yaw) * .5,
@@ -1975,11 +1998,16 @@ function fxImpact(x, y, z, el, size) {
   FX.glow({ x, y, z, r: 1.2 * size, element: el, style: 2, dur: .3, a: .8 });
   elSparks(x, y, z, el, 6, 4.5);
 }
-function fxHit(e, el, crit, heavy) {
-  const x = e.x + (rnd() - .5) * .3, y = eY(e) + (e.airUp || 0) + (e.h || 1.6) * (.45 + rnd() * .25), z = e.z + (rnd() - .5) * .3, k = (crit ? 1.45 : 1) * (heavy ? 1.3 : 1);
+function fxHit(e, el, crit, heavy, near) {
+  let x = e.x + (rnd() - .5) * .3, y = eY(e) + (e.airUp || 0) + (e.h || 1.6) * (.45 + rnd() * .25), z = e.z + (rnd() - .5) * .3; const cut = near && HERO.cut, B = near && (HERO.blade || HERO.streak);
+  if (near) {                          // a blow in reach: on the side of the body that faces the hero, at the height where the weapon passes
+    const dx = P.x - e.x, dz = P.z - e.z, d = hyp(dx, dz) || 1, R = Math.min((e.r || .5) * .85, d * .9), y0 = eY(e) + (e.airUp || 0), h = e.h || 1.6; x = e.x + dx / d * R + (rnd() - .5) * .14; z = e.z + dz / d * R + (rnd() - .5) * .14;
+    if (B) { const L2 = hyp(B.tip[0] - B.base[0], B.tip[2] - B.base[2]), q = L2 > .05 ? clamp((d - R - hyp(B.base[0] - P.x, B.base[2] - P.z)) / L2, .3, 1) : 1; y = clamp(lerp(B.base[1], B.tip[1], q), y0 + h * .18, y0 + h * .88); }
+  }
+  const k = (crit ? 1.45 : 1) * (heavy ? 1.3 : 1);
   FX.glow({ x, y, z, r: .8 * k, element: el, style: 1, dur: .2, a: 1.2 });
-  const a = rnd() * 6.283, l = (.9 + rnd() * .5) * k, dy = (rnd() - .5) * .9;
-  FX.beam({ x0: x - Math.cos(a) * l, y0: y - dy, z0: z - Math.sin(a) * l, x1: x + Math.cos(a) * l, y1: y + dy, z1: z + Math.sin(a) * l, w: .32 * k, element: el, style: 0, sweep: .25, dur: .22, a: 1.3 });
+  const a = rnd() * 6.283, l = (.9 + rnd() * .5) * k, dy = (rnd() - .5) * .9, ux = cut ? cut[0] * l : Math.cos(a) * l, uy = cut ? cut[1] * l : dy, uz = cut ? cut[2] * l : Math.sin(a) * l;      // the cut mark lies along the blade's path
+  FX.beam({ x0: x - ux, y0: y - uy, z0: z - uz, x1: x + ux, y1: y + uy, z1: z + uz, w: .32 * k, element: el, style: 0, sweep: .25, dur: .22, a: 1.3 });
   if (crit) FX.glow({ x, y, z, r: 1.5 * k, element: 'lilac', style: 2, dur: .32, a: .9 });
   elSparks(x, y, z, el, crit ? 9 : 5, 4 + (heavy ? 2 : 0));
 }
@@ -2033,16 +2061,18 @@ function fxLevelUp(big) {
   petals(P.x, P.y + .2, P.z, big ? 26 : 16, 2.2 * k);
   sparks(P.x, P.y + .5, P.z, 18, [1, .85, 1], 1.6, .04, 1.6, 5, -2.2, 1);
 }
+const STRIKE = { sword: 'sword', saber: 'sabre', sabre: 'sabre', long: 'spear', glaive: 'spear', staff: 'spear', cane: 'spear', spear: 'spear', fist: 'fist' };      // the flash follows the weapon she is seen holding
 function fxBasicSlash(i) {
-  const tilt = i === 0 ? -.42 : i === 1 ? .46 : -1.25, B = T.basic;
-  try { const Y = YIS(), V = XX.xvfx; if (V) V.weaponStrike((Y && Y.type === 'sword') ? 'sword' : (Y && Y.type === 'sabre') ? 'sabre' : (Y && Y.type === 'spear') ? 'spear' : 'fist', { x: P.x, y: P.y, z: P.z, yaw: P.yaw, r: B.range, el: 'physical', rIdx: Math.min(5, Math.max(0, ((PL.tier | 0) || 1) - 1)), last: i === 2, light: i !== 2 }); } catch (e) { /* fx */ }
-  FX.arc({ x: P.x, y: P.y + (i === 2 ? 1.25 : 1.05), z: P.z, yaw: P.yaw, r: B.range + (i === 2 ? .5 : .15), angle: i === 2 ? 150 : 165, tilt, dir: i === 1 ? -1 : 1, thick: i === 2 ? .7 : .5, sweep: .28, dur: i === 2 ? .42 : .34,
+  const B = T.basic, A = BEAT() ? BEAT().arc(i, P.swing ? P.swing.kind : wpnKind()) : { tilt: i === 0 ? -.42 : i === 1 ? .46 : -1.25, dir: i === 1 ? -1 : 1, angle: 160, thick: .5 };
+  try { const Y = YIS(), V = XX.xvfx; if (V) V.weaponStrike(HERO.ready && STRIKE[HERO.weaponKind] || (Y && STRIKE[Y.type]) || 'fist', { x: P.x, y: P.y, z: P.z, yaw: P.yaw, r: B.range, el: 'physical', rIdx: Math.min(5, Math.max(0, ((PL.tier | 0) || 1) - 1)), last: i === 2, light: i !== 2 }); } catch (e) { /* fx */ }
+  FX.arc({ x: P.x, y: P.y + (i === 2 ? 1.25 : 1.05), z: P.z, yaw: P.yaw, r: B.range + (i === 2 ? .5 : .15), angle: A.angle, tilt: A.tilt, dir: A.dir, thick: A.thick, sweep: .22, dur: i === 2 ? .40 : .32,
     c1: PAL.physical.c1, c2: PAL.lilac.c2, c3: PAL.lilac.c3, a: 1.05, bulge: .25 });
+  if (A.line) { const w = HERO.blade, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), y = w ? w.tip[1] : P.y + 1.05; FX.beam({ x0: P.x + fx * .9, y0: y, z0: P.z + fz * .9, x1: P.x + fx * (B.range + .5), y1: y, z1: P.z + fz * (B.range + .5), w: .5, style: 0, sweep: .18, dur: .26, a: 1.15, c1: PAL.physical.c1, c2: PAL.lilac.c2, c3: PAL.lilac.c3 }); }
 }
 function fxCastStart(c) {
   const sk = c.sk, el = sk.element, g = gr(sk); c.fx = [];
   if (c.castT >= .2) {
-    const w = CH.wristW;
+    const w = HERO.hand;
     c.fx.push(FX.glow({ x: w ? w[0] : P.x, y: w ? w[1] : P.y + 1.2, z: w ? w[2] : P.z, r: .5 + c.castT * 1.2, element: el, style: 1, steady: 1, dur: c.castT + .1, a: 1 }));
     c.fx.push(FX.circle({ follow: P, r: 1.2 + c.castT * 1.4, element: el, style: 0, sides: 6, petals: 6, dur: c.castT + .25, a: .8 }));
   }
@@ -2206,7 +2236,7 @@ function combatTick(dt, raw) {
     if (e.kvx || e.kvz) { e.x += e.kvx * dt; e.z += e.kvz * dt; e.kvx *= kd; e.kvz *= kd; if (Math.abs(e.kvx) + Math.abs(e.kvz) < .05) e.kvx = e.kvz = 0; }
   }
   if (buffer && !CAST && !DASH) { const b = buffer; buffer = null; if (XX.time <= b.t) cast(b.slot, b.ev); }
-  if (P.atk > 0 && P.atkHit && D.atkSpd > 0) P.atk = Math.max(0, P.atk - dt * Math.min(1, D.atkSpd / 100));
+  if (atkBuf && !(P.atk > 0)) { const b = atkBuf; atkBuf = null; if (XX.time <= b.t) basicAttack(b.ev); }      // attack speed: P.atkRate (XX.onSwing)
   if ((saveT -= raw || dt) <= 0) { saveT = 15; saveNow(); }
 }
 
@@ -2287,7 +2317,7 @@ Object.assign(C, {
   computeHit, preview(id, e, o) { const sk = id === 'basic' ? BASIC_SK : DB.skill(id); if (!sk) return null; const dmg = computeHit(sk, (o && o.rank) || rankOf(sk.id) || 1, e, o || { crit: false }); return Object.assign({ dmg }, PART); },
   query: { circle: (x, z, r, y) => queryCircle(x, z, r, y), cone: (x, z, yaw, r, angleDeg, y) => queryCone(x, z, yaw, r, angleDeg, y), line: (x0, z0, x1, z1, w, y) => queryLine(x0, z0, x1, z1, w, y), nearest: queryNearest },
   pickTarget, enemyStrike, respawn, save: saveNow, load() { endAllBuffs(); const ok = loadSave(); recalc(); return ok; }, effectOf: id => { const sk = DB.skill(id); return sk ? effectOf(sk) : null; },
-  isCasting: () => !!(CAST || DASH), casting: () => CAST, derived: () => { if (dirty) recalc(); return D; }, mods: () => MODS,
+  hitPlan, isCasting: () => !!(CAST || DASH), casting: () => CAST, derived: () => { if (dirty) recalc(); return D; }, mods: () => MODS,
   palette: PAL, elementColor: el => pal(el).css, quickPill, quickPillInfo,
   dummies, clearDummies, dummyList: () => DUMMIES
 });

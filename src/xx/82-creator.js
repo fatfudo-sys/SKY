@@ -1,8 +1,8 @@
 // src/xx/82-creator.js — 修仙人物創造 UI: XX.creator (spec docs/modules/charcreate.md §2, STEP 1)
 // An ink-and-paper overlay over the live game scene: state 'menu', HUD hidden (body.xc-open), the heroine at the title
 // vista framed by XX.cam.stage. STEP 1: the 命格 tab works (name / 道號 / 稱謂 / 出身 / 靈根 / 命格 / 志向 / 初始屬性),
-// 仙籍卡 (2D card with a portrait grab), export / import, keyboard + touch layouts, 易容 shell. STEP 2: the 身段 / 容顏 /
-// 髮 / 衣飾 tabs edit CR.dna with live preview through XX.hero.look (53-hero-look.js). Nothing here writes a save before 入世 / 定容; 返回 / 取消 restore everything.
+// 仙籍卡 (2D card with a portrait grab), export / import, keyboard + touch layouts, 易容 shell. The 容貌 tab edits CR.look
+// (漣月's outfit and hair) with live preview through HERO.setLook (51-hero-body.js); CR.dna is only carried along. Nothing here writes a save before 入世 / 定容; 返回 / 取消 restore everything.
 const XX = window.XX; if (!XX) return;
 const HE = XX.hero; if (!HE) return;
 const D = document, P = S.player, T = HE.tables;
@@ -12,7 +12,6 @@ const guard = (fn, l) => XX.safe(fn, 'creator.' + l);
 const logE = (l, e) => { try { XX.logErr('creator.' + l, e); } catch (e2) { /* never */ } };
 const clamp = XX.clamp;
 function h(tag, cls, parent, text) { const e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
-const credit = () => { try { return typeof CLARIS_CREDIT !== 'undefined' ? String(CLARIS_CREDIT) : ''; } catch (e) { return ''; } };
 const TOUCH = D.body.classList.contains('touch');
 
 // =====================================================================================================
@@ -109,6 +108,17 @@ body.xc-open #xcRoot,body.xc-open #xcDrag{display:flex}
 .xc-col .sw button{flex:none;width:22px;height:22px;padding:0;border:1px solid rgba(60,45,25,.5);border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 .xc-col .sw button.on{outline:2px solid var(--cin);outline-offset:1px}
 .xc-col input[type=color]{flex:none;width:34px;height:28px;padding:0 2px;background:rgba(255,255,255,.4);border:1px solid rgba(60,45,25,.45);border-radius:2px;cursor:pointer}
+#xcRoot.busy .xc-pic.on::after{content:'更衣中';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px/1 ${SERIF};letter-spacing:.1em;color:#fff3da;background:rgba(122,34,23,.78)}
+.xc-col .sw{flex-wrap:wrap}.xc-col input[type=color].on{outline:2px solid var(--cin);outline-offset:1px}
+.xc-pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0}.xc-pics.eye{grid-template-columns:repeat(5,1fr)}
+.xc-pic{position:relative;overflow:hidden;min-width:0;padding:5px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px/1.2 ${SERIF};color:var(--ink2);background:rgba(255,255,255,.3);border:1px solid rgba(60,45,25,.35);border-radius:2px;cursor:pointer;white-space:nowrap}
+.xc-pic svg{width:42px;height:40px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.xc-pics.eye svg{width:40px;height:30px}.xc-pic circle{fill:currentColor;stroke:none;opacity:.8}
+.xc-pic.on{color:var(--cin);background:rgba(178,58,44,.12);border-color:var(--cin);box-shadow:inset 0 0 0 1px var(--cin)}
+.xc-sl.f span{width:44px;text-align:left;letter-spacing:.1em;color:var(--ink2)}.xc-sl.f em{flex:none;width:28px;font:600 12px/1 ${SERIF};color:var(--ink3);text-align:center}
+.xc-chips.part .xc-chip{flex:1}
+#xcDots{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden;transition:opacity .2s}#xcDots.peek{opacity:0}
+#xcDots i{position:absolute;left:0;top:0;width:0;height:0}#xcDots i::before{content:'';position:absolute;left:-5px;top:-5px;width:7px;height:7px;border-radius:50%;background:rgba(255,250,238,.92);border:1.5px solid rgba(178,58,44,.9);box-shadow:0 0 0 1px rgba(255,255,255,.7),0 1px 4px rgba(0,0,0,.45)}
+#xcDots i.sel::before{background:var(--gold)}#xcDots i.on::before{left:-9px;top:-9px;width:14px;height:14px;background:rgba(255,250,238,.35)}
 #xcCtl{position:fixed;z-index:31;right:max(16px,env(safe-area-inset-right));top:14px;display:none;flex-direction:column;align-items:flex-end;gap:8px}
 body.xc-open #xcCtl{display:flex}
 #xcCtl .xh-seg{background:rgba(243,235,217,.86)}
@@ -127,36 +137,37 @@ body.xc-open #xcHelp{display:block}
 #xcDlg .cr{font:500 10px/1.4 ${SERIF};color:var(--ink3);text-align:center}
 #xcDlg canvas.zoom{max-width:none;max-height:none;width:min(1080px,240vw)}
 #xcDlg .cvw{max-width:96vw;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch}
-/* review F19: the Claris credit reads on any background (bright grass on the title) */
-#gcCredit{text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8)}
 @media (max-width:600px){
   #xcRoot{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;height:46dvh;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
   #xcMain{min-height:0}
-  /* review F2: the panel covers #gcCredit's corner in portrait: lift the credit above the sheet */
-  body.xc-open #gcCredit{z-index:32!important;bottom:calc(46vh + 4px)!important;bottom:calc(46dvh + 4px)!important}
   #xcHead .sb{display:none}
-  #xcCtl .xh-seg button{min-height:40px;min-width:44px}
+  #xcCtl .xh-seg button{min-height:40px;min-width:36px}
   .xc-chip{min-width:44px}
-  .xc-col .sw{flex-wrap:wrap}
   #xcDlg canvas{max-height:none;width:90vw;max-width:none}#xcDlg canvas.zoom{width:180vw}
   #xcDlg .bx{padding:12px 10px 10px}
   #xcRail{flex-direction:row;width:auto;padding:6px 8px 0;gap:6px;justify-content:center}
   #xcRail button{flex:1;min-height:40px;flex-direction:row;justify-content:center;gap:4px;font-size:12px}
   #xcHead{padding:6px 12px 2px}#xcHead .ttl{font-size:17px}#xcHead .sb{font-size:11px}
-  #xcBar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 8px 6px}
+  #xcBar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:6px 8px 6px}
   #xcBar .xh-btn{min-height:40px;padding:2px 4px;font-size:12px;letter-spacing:.04em;text-indent:.04em}
-  #xcBar .xh-btn.pri{grid-column:span 2;font-size:14px}
+  #xcBar .xh-btn.pri{grid-column:span 4;font-size:14px}#xcBar .xh-btn[data-a=back]{grid-column:span 2}
   #xcFoot{padding:0 10px 4px;font-size:9px}
+  #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcBar .xh-btn.pri{grid-column:span 1;letter-spacing:0;text-indent:0;padding:2px 0;white-space:nowrap}#xcRoot.lk #xcBar .xh-btn[data-a=back]{grid-column:span 1}
+  #xcCtl .lb{display:none}#xcCtl .xh-seg button{padding:0 4px;font-size:12px}
   #xcCtl{top:10px;right:10px}#xcHelp{display:none!important}
   .xc-chip,.xc-at button{min-height:40px}.xc-at button{width:40px;height:40px}
-  .xc-col .sw button{width:40px;height:40px}.xc-col input[type=color]{width:44px;height:40px}#xcRoot .xc-sl input[type=range]{height:40px}#xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-10px}
+  .xc-col .sw button{width:34px;height:34px}.xc-pics{grid-template-columns:repeat(4,1fr)}.xc-col input[type=color]{width:44px;height:40px}#xcRoot .xc-sl input[type=range]{height:40px}#xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-10px}
 }
 @media (min-width:601px) and (max-height:500px){
   #xcRoot{width:46vw;top:6px;bottom:24px;left:6px}
   #xcRail{width:48px;padding-top:44px}#xcRail button{width:42px;min-height:44px;font-size:11px}
   #xcHead{padding:6px 10px 4px}#xcHead .ttl{font-size:17px}
   #xcBar .xh-btn{min-height:40px}
+  #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcRail{padding-top:8px}#xcCtl .lb{display:none}
   #xcCtl{top:6px}#xcHelp{display:none!important}
+  #xcBody{overflow-x:hidden;padding:4px 10px 8px}.xc-sl input{min-width:0}.xc-sl.w span,.xc-sl.f span,.xc-col>span{width:38px}.xc-sl.f em{width:22px}
+  .xc-pics{gap:4px}.xc-pics.eye{grid-template-columns:repeat(3,1fr)}.xc-col{flex-wrap:wrap}.xc-col .sw{gap:6px}.xc-col .sw button{width:28px;height:28px}#xcRoot .xc-sl input[type=range]{height:34px}#xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:20px;height:20px;margin-top:-9px}
+  #xcBar{display:flex;flex-wrap:wrap;gap:4px;padding:4px 8px}#xcBar .xh-btn{flex:1 1 21%;min-width:0;min-height:34px;padding:2px 3px;font-size:12px;letter-spacing:.02em;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{flex:2.2 1 26%}#xcFoot{padding:0 8px 3px;font-size:9px}
 }`;
 D.head.appendChild(css);
 
@@ -168,6 +179,7 @@ function shield(el) {
     el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'wheel' || t === 'touchstart' || t === 'touchmove' });
 }
 const drag = h('div', null, D.body); drag.id = 'xcDrag';
+const dots = h('div', null, D.body); dots.id = 'xcDots'; dots.style.display = 'none';
 const root = h('div', 'xh-paper', D.body); root.id = 'xcRoot'; shield(root);
 const rail = h('div', null, root); rail.id = 'xcRail';
 const main = h('div', null, root); main.id = 'xcMain';
@@ -181,8 +193,8 @@ const foot = h('div', null, main); foot.id = 'xcFoot';
 const ctl = h('div', null, D.body); ctl.id = 'xcCtl'; shield(ctl);
 const help = h('div', null, D.body); help.id = 'xcHelp';
 const dlg = h('div', null, D.body); dlg.id = 'xcDlg'; shield(dlg);
-const TABS = [['body', '身段', '身'], ['face', '容顏', '容'], ['hair', '髮', '髮'], ['wear', '衣飾', '衣'], ['fate', '命格', '命']];
-const TAB_FRAME = { body: 'full', face: 'face', hair: 'half', wear: 'full', fate: 'half' };
+const TABS = [['outfit', '衣裳', '衣'], ['hair', '髮型', '髮'], ['face', '容顏', '容'], ['body', '身形', '身'], ['fate', '命格', '命']];
+const TAB_FRAME = { outfit: 'full', hair: 'half', face: 'face', body: 'full', fate: 'half' };
 const tabBtn = {};
 for (const [id, n, s] of TABS) {
   const b = h('button', null, rail); b.type = 'button'; h('span', 'xh-seal', b, s); h('span', null, b, n); tabBtn[id] = b;
@@ -208,7 +220,7 @@ function seg(parent, label, items, get, set) {
 // =====================================================================================================
 const CR = {
   open: false, mode: 'new', skip: false, onDone: null, onBack: null, tab: 'fate', frame: 'half', yawOff: 0, pitchOff: 0, zoom: 1,
-  dna: null, rpg: null, locked: [false, false, false], prev: null, lightSet: false, syncs: [], pend: null, rootPick: null
+  dna: null, look: null, rpg: null, locked: [false, false, false], prev: null, lightSet: false, syncs: [], pend: null, rootPick: null, sub: 'eye', dot: null, past: []
 };
 // Save gate: in 'menu' the game keeps ticking (60's 15 s autosave, town / route state). While the creator is open for a
 // NEW game nothing may reach the save (返回 / reload must leave it byte-identical, §8 STEP 1): writes are dropped.
@@ -216,8 +228,7 @@ const CR = {
   const _set = XX.save.set;
   XX.save.set = function (k, v) { if (CR.open && CR.mode === 'new') { CR.held = (CR.held | 0) + 1; return; } return _set.apply(this, arguments); };
 }
-const lookOk = () => { try { return typeof CH !== 'undefined' && CH.ok && CH.md && /claris/i.test(CH.md.name || '') && !!CH.md.gc && !!CH.md.hf && !!(window.XX_CLARIS_SRC || D.getElementById('clarisGLB')); } catch (e) { return false; } };
-const glbBuilt = () => !!(window.XX_CLARIS_SRC || D.getElementById('clarisGLB'));
+const lookOk = () => HERO.ready;
 function freshRpg(skip) {
   const r = { sur: skip ? XX.pick(T.SURNAMES) : '沈', given: XX.pick(T.GIVEN_F || T.GIVEN), addr: 'f', origin: 'genglu', rootMode: 'fate', fates: [null, null, null], rolls: 0, aspire: 'qinglian', blade: 'ling', alloc0: {} };
   const rr = HE.rollRoot(); r.roots = rr.roots; r.mut = rr.mut;
@@ -250,26 +261,42 @@ function open(o, onDone, onBack) {
   try {
     const hh = curHero(), a = atmo();
     CR.mode = mode; CR.skip = !!o.skip; CR.onDone = typeof onDone === 'function' ? onDone : null; CR.onBack = typeof onBack === 'function' ? onBack : null;
-    CR.prev = { state: XX.state, preset: a && a.preset, tod: (() => { try { return S.tod; } catch (e) { return null; } })(), day: XX.day ? XX.day.snap() : null, dna: hh && hh.dna ? Object.assign({}, hh.dna) : null };
+    CR.prev = { state: XX.state, preset: a && a.preset, tod: (() => { try { return S.tod; } catch (e) { return null; } })(), day: XX.day ? XX.day.snap() : null, dna: hh && hh.dna ? Object.assign({}, hh.dna) : null, look: hh && hh.look ? JSON.parse(JSON.stringify(hh.look)) : null };
     CR.lightSet = false; CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.locked = [false, false, false];
-    CR.dna = Object.assign({}, (hh && hh.dna) || HE.GAME_DNA);
-    if (mode === 'new') { CR.rpg = freshRpg(CR.skip); CR.reuse = !!(hh && hh.dna); }
+    CR.dna = Object.assign({}, (mode === 'mirror' && hh && hh.dna) || HE.GAME_DNA);        // the former model's data: carried along untouched
+    CR.look = normLook(mode === 'mirror' ? CR.prev.look : null); CR.past = []; CR.sub = 'eye'; CR.dot = null;      // a new character starts as she is: silver hair
+    if (mode === 'new' && CR.prev.look) live();
+    if (mode === 'new') { CR.rpg = freshRpg(CR.skip); }
     else CR.rpg = hh && hh.rpg ? JSON.parse(JSON.stringify(hh.rpg)) : null;
     CR.open = true;
     if (mode === 'new') {
       const sp = XX.world && XX.world.spawn;
       if (sp && Math.hypot(P.x - sp.x, P.z - sp.z) > 3 && XX.teleport) XX.teleport(sp.x, sp.z, sp.yaw || 0);
     }
+    if (mode === 'mirror') { CR.prev.yaw = P.yaw; const y = openYaw(); if (y != null) P.yaw = y; }
     XX.setState('menu');
     D.body.classList.add('xc-open');
     buildChrome();
-    setTab(lookOk() ? (mode === 'mirror' ? 'face' : 'fate') : 'fate', true);
-    CR.peek = CR.swPeek = 0; CR.cardShot = false;
-    stageCam(true); stagePose(); stageGrass(true);
+    setTab(lookOk() ? (mode === 'mirror' ? 'outfit' : 'fate') : 'fate', true);
+    CR.cardShot = false;
+    stageCam(true); stageGrass(true);
     if (XX.day) setLight('morning');      // [XX day] the clock may stand at midnight: the stage opens in morning light
     XX.emit('creatorOpen', mode);
     return true;
   } catch (e) { logE('open', e); CR.open = false; D.body.classList.remove('xc-open'); return false; }
+}
+// 易容 can be opened anywhere: turn her towards the side where the stage camera has the most room (walls, houses)
+function openYaw() {
+  try {
+    const L = (XX.colliders || []).filter(c => c && !c.off && !c.noCam && Math.hypot(c.x - P.x, c.z - P.z) < 9 + (c.hw == null ? c.r || 0 : Math.hypot(c.hw, c.hd)) && (c.hw == null ? (c.r || 0) > .5 : true)), y = P.y + 1.3;
+    const hit = (x, z) => hAt(x, z) > y || XX.groundY(x, z, y + 1.2) > y || L.some(c => { const top = c.top != null ? c.top : c.h != null ? hAt(c.x, c.z) + c.h : 1e9; if (y > top || (c.bot != null && y < c.bot)) return false; const dx = x - c.x, dz = z - c.z; if (c.hw == null) return Math.hypot(dx, dz) < c.r + .2; const w = c.yaw || 0, cs = Math.cos(w), sn = Math.sin(w); return Math.abs(cs * dx - sn * dz) < c.hw + .2 && Math.abs(sn * dx + cs * dz) < c.hd + .2; });
+    let best = null, m = -1; for (let i = 0; i < 24; i++) {
+      const a = P.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, d = a + .32; let f = 0;       // d: from her towards the camera
+      for (const s of [-1.4, 0, 1.4]) { let r = .8; while (r < 5 && !hit(P.x + Math.sin(d) * r + Math.cos(d) * s * r / 5, P.z + Math.cos(d) * r - Math.sin(d) * s * r / 5)) r += .4; f += s ? r * .5 : r; }
+      if (f > m + .3) { m = f; best = a; }
+    }
+    return best;
+  } catch (e) { logE('openYaw', e); return null; }
 }
 function restoreLight() {     // 天光 is a preview only: the value at open comes back on every close (§2.2), 入世 / 定容 included
   if (CR.lightSet && CR.prev) {
@@ -281,12 +308,12 @@ function restore() {
   try { if (XX.cam && XX.cam.stage) XX.cam.stage(null); if (XX.cam && XX.cam.snap) XX.cam.snap(); } catch (e) { logE('cam', e); }
   restoreLight();
   // look: STEP 2 re-applies the committed DNA here (live preview is not a commit)
-  try { HE.apply(CR.prev && CR.prev.dna); } catch (e) { logE('restoreLook', e); }
+  try { HE.apply(CR.prev && CR.prev.look); } catch (e) { logE('restoreLook', e); }
 }
 function close(how) {      // how: 'back' | 'done' | 'cancel'
   if (!CR.open) return;
   CR.open = false; dlgClose(); CR.cardShot = false;
-  unstage();
+  unstage(); if (CR.mode === 'mirror' && CR.prev && CR.prev.yaw != null) P.yaw = CR.prev.yaw;
   D.body.classList.remove('xc-open');
   if (how !== 'done') restore(); else { try { XX.cam.stage(null); XX.cam.snap(); } catch (e) { /* cam */ } restoreLight(); }
   if (D.activeElement && D.activeElement.blur && root.contains(D.activeElement)) D.activeElement.blur();
@@ -301,7 +328,7 @@ function back() {
 function heroOut() {
   const r = JSON.parse(JSON.stringify(CR.rpg || {}));
   r.fates = (r.fates || []).filter(Boolean);
-  return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), rpg: r };
+  return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), look: HE.fixLook(CR.look), rpg: r };
 }
 function enter() {      // 入世
   const h0 = heroOut(), cb = CR.onDone;
@@ -309,13 +336,13 @@ function enter() {      // 入世
   if (cb) cb(h0); else XX.setState('play');
 }
 function mirrorCommit() {
-  const hh = curHero(), dna = Object.assign({}, CR.dna);
-  const changed = JSON.stringify(HE.fixDna(dna)) !== JSON.stringify(hh && hh.dna ? HE.fixDna(hh.dna) : HE.fixDna(HE.GAME_DNA));
+  const hh = curHero(), look = HE.fixLook(CR.look);
+  const changed = JSON.stringify(normLook(look)) !== JSON.stringify(normLook(hh && hh.look));
   let rpgCh = false;
   if (hh && hh.made === 'creator' && hh.rpg && CR.rpg && (CR.rpg.dao || '') !== (hh.rpg.dao || '')) rpgCh = true;
   close('done');
   if (changed || rpgCh) {
-    const out = hh ? Object.assign({}, hh, { dna, rpg: hh.made === 'creator' ? Object.assign({}, hh.rpg, { dao: CR.rpg ? CR.rpg.dao : hh.rpg.dao }) : null }) : { v: 1, made: 'legacy', dna, rpg: null, granted: 0 };
+    const out = hh ? Object.assign({}, hh, { look, rpg: hh.made === 'creator' ? Object.assign({}, hh.rpg, { dao: CR.rpg ? CR.rpg.dao : hh.rpg.dao }) : null }) : { v: 1, made: 'legacy', dna: null, look, rpg: null, granted: 0 };
     HE.commit(out); try { XX.ui.toast('易容已定'); } catch (e) { /* hud */ }
   }
   XX.setState('play');
@@ -326,22 +353,20 @@ function mirrorCommit() {
 // =====================================================================================================
 function stageCam(snap) {
   if (!CR.open || !XX.cam || !XX.cam.stage) return;
-  const hgt = (CR.dna && CR.dna.height) || 1.62, f = CR.frame, t = performance.now();
+  const hgt = HERO.height, f = CR.frame, t = performance.now();
   const W = innerWidth, Hh = innerHeight, port = W <= 600, land = !port && Hh <= 500;
-    // framings tuned on the in-game Claris (eyes at ≈ 0.83 × height, large head): see §2.2 'as built'
-  let F = f === 'full' ? { d: 4.3, fov: 34, k: .5, p: -.05 } : f === 'face' ? { d: 1.3, fov: 24, k: .83, p: -.02 } : { d: 2.5, fov: 30, k: .72, p: -.06 };
+    // framings (eyes at about 0.9 x height): see 2.2 'as built'
+  let F = f === 'full' ? { d: 4.3, fov: 34, k: .5, p: -.05 } : f === 'face' ? (CR.tab === 'face' ? { d: .92, fov: 24, k: .903, p: -.02 } : { d: 1.25, fov: 24, k: .92, p: -.02 }) : { d: 2.5, fov: 30, k: .74, p: -.06 };
   let yaw = P.yaw + Math.PI + .32 + CR.yawOff, sx = 0, sy = 0, dist;
   if (CR.cardShot) { F = CARD_F; yaw = P.yaw + Math.PI + .32; }             // 仙籍卡: one fixed 半身 framing, whatever the tab (review F3)
-  else if (t < CR.swPeek) { F = SW_F; yaw += SW_F.yaw; }                   // 隨身劍 / 劍長: a rear-left look at the sheathed blade for 3 s (F14)
-  else if (t < CR.peek) yaw += 2.3;                                       // 髮型: a three-quarter rear look for 1.6 s (F9)
   dist = F.d * (CR.cardShot ? 1 : CR.zoom);
   if (CR.cardShot && W < Hh) dist = Math.max(dist, 1.8 * Hh / W);     // tall screens: back off until ≈ 0.95 m fits across
   if (CR.cardShot) { /* centred */ }
-  else if (port) { sy = .46; if (f === 'full' && F !== SW_F) { F = Object.assign({}, F, { fov: 44, d: 5.2, p: -.28 }); dist = F.d * CR.zoom; sy = .44; } else dist *= F === SW_F ? 1.35 : 1.9; }   // F3: no 8 m pull-back; p −.30 keeps the eye ≈ 1.3 m up (sy pushes the look point below the ground)
+  else if (port) { sy = .46; if (f === 'full') { F = Object.assign({}, F, { fov: 44, d: 5.2, p: -.28 }); dist = F.d * CR.zoom; sy = .44; } else dist *= 1.9; }   // F3: no 8 m pull-back; p −.30 keeps the eye ≈ 1.3 m up (sy pushes the look point below the ground)
   else if (land) sx = .46; else sx = Math.min(.5, (root.getBoundingClientRect().right + 8) / W);
   XX.cam.stage({ focus: [P.x, P.y + hgt * F.k, P.z], yaw, pitch: F.p + (CR.cardShot ? 0 : CR.pitchOff), dist, fov: F.fov, sx, sy, snap: !!snap });
 }
-const CARD_F = { d: 2.3, fov: 30, k: .70, p: -.06 }, SW_F = { d: 2.6, fov: 30, k: .50, p: -.12, yaw: -2.0 };
+const CARD_F = { d: 2.3, fov: 30, k: .70, p: -.06 };
 // ---- stage dressing while the creator is open (review F3 / F4 / F5 / F8 / F10). Everything is restored on close. ----
 // (a) grass and flowers within the stage are cut short through the engine's own cut map (cutData / cutTex, the same map the
 //     sword-slash uses): inner disc held short, a soft ring around it; the saved cells come back exactly on close.
@@ -373,44 +398,18 @@ function stageGrass(on) {
     grassUp(); GRS.t = performance.now();
   } catch (e) { logE('grass', e); }
 }
-// (b) key light from the camera side for the heroine only: the title vista's sun is behind her at every 天光, so the
-//     creator saw a grey silhouette. drawChar is wrapped by bare re-assignment (like 50's gcMats): L.dir points from the
-//     camera side for the character draw (her own self-shadow off), restored right after. The scene keeps its sun.
-const LIT = { dir: [0, 1, 0], want: false };
-const engL = () => { try { return typeof L !== 'undefined' ? L : null; } catch (e) { return null; } };
-if (typeof drawChar === 'function') {
-  const _dc = drawChar;
-  drawChar = function (refl) {
-    const EL0 = LIT.want && CR.open ? engL() : null;
-    if (!EL0 || !EL0.dir) return _dc.apply(this, arguments);
-    const d0 = EL0.dir, smo = typeof SM !== 'undefined' && SM ? SM.on : null;
-    try { EL0.dir = LIT.dir; if (smo != null) SM.on = false; return _dc.apply(this, arguments); }
-    finally { EL0.dir = d0; if (smo != null) SM.on = smo; }
-  };
-}
+// (b) key light from the camera side for the heroine only (HERO.light): the title vista's sun is behind her at every 天光,
+//     so she would be a grey silhouette. The scene keeps its sun; at night the key light is dimmer.
+const LIT = { dir: [0, 1, 0], sun: [1, 1, 1], shade: [1, 1, 1] };
 function stageLight() {
-  const st = XX.cam && XX.cam.stageState; if (!st || !st.c) { LIT.want = false; return; }
-  const a = st.c.yaw + .55, x = -Math.sin(a), z = -Math.cos(a), y = .8, l = Math.hypot(x, y, z);
-  LIT.dir[0] = x / l; LIT.dir[1] = y / l; LIT.dir[2] = z / l; LIT.want = true;
+  const st = XX.cam && XX.cam.stageState; if (!st || !st.c) { HERO.light = null; return; }
+  const a = st.c.yaw + .55, x = -Math.sin(a), z = -Math.cos(a), y = .8, l = Math.hypot(x, y, z), k = 1 - .25 * (L.night || 0);
+  LIT.dir[0] = x / l; LIT.dir[1] = y / l; LIT.dir[2] = z / l; LIT.sun = [.93 * k, .91 * k, .91 * k]; LIT.shade = [.76 * k, .75 * k, .80 * k]; HERO.light = LIT;
 }
-// (c) pose: the idle clip is held at one calm frame and the relaxed arms are forced (the clip's guard gesture raised the
-//     sleeve across her face in about half the shots); (d) ribbons settle: stronger gravity, less flutter, re-seeded hanging.
-const HOLD_T = .5;
-function stagePose() {
-  try {
-    const g = typeof CH !== 'undefined' && CH.ok && CH.md && CH.md.gc;
-    if (g && g.C && g.C.idle && g.cur && g.cur.clip === g.C.idle) { g.cur.t = g.C.idle.dur * HOLD_T; g.prev = null; }
-    const R = XX.playerFx && XX.playerFx.poses && XX.playerFx.poses.RELAX; if (R && R.ok !== false) R.w = 1;
-    if (typeof RIB !== 'undefined' && RIB.chains) for (const c of RIB.chains) if (c && c._xg == null) { c._xg = c.gr; c._xf = c.fl; c.gr = c.gr * 2.6; c.fl = c.fl * .28; c.init = false; }
-  } catch (e) { logE('pose', e); }
-}
-function unstage() {
-  LIT.want = false; stageGrass(false);
-  try { if (typeof RIB !== 'undefined' && RIB.chains) for (const c of RIB.chains) if (c && c._xg != null) { c.gr = c._xg; c.fl = c._xf; delete c._xg; delete c._xf; } } catch (e) { logE('unstage', e); }
-}
+function unstage() { dots.style.display = 'none'; DOT.on = null; DOT.key = ''; root.classList.remove('busy'); HERO.light = null; stageGrass(false); }
 XX.reg('lateTick', function creatorCam() {
   if (!CR.open) return;
-  stageCam(false); stagePose(); stageLight();
+  stageCam(false); stageLight(); dotTick();
   if (GRS.on && performance.now() - GRS.t > 500) stageGrass(true);
 }, 'creatorCam');
 // drag / wheel / pinch on the stage (the engine never sees them: S.cam stays as it was)
@@ -419,20 +418,25 @@ XX.reg('lateTick', function creatorCam() {
   drag.addEventListener('pointerdown', guard(e => {
     e.stopPropagation(); e.preventDefault(); pts.set(e.pointerId, [e.clientX, e.clientY]);
     try { drag.setPointerCapture(e.pointerId); } catch (er) { /* ok */ }
+    if (pts.size === 1) { const d = dotAt(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (d) { dotDown(d, e.clientX, e.clientY); return; } }
+    else if (DOT.on) dotUp(true);
     if (pts.size === 1) { last = [e.clientX, e.clientY]; drag.classList.add('dn'); const now = performance.now(); if (now - tap < 320) resetView(); tap = now; }
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]); }
   }, 'dragDown'));
   drag.addEventListener('pointermove', guard(e => {
     e.stopPropagation(); if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd > 0 && d > 0) { const r = d / pd; if (r > 1.25) { stepFrame(1); pd = d; } else if (r < .8) { stepFrame(-1); pd = d; } } return; }
+    if (DOT.on) { dotMove(e.clientX, e.clientY); return; }
     if (!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
     CR.yawOff -= dx * .009; CR.pitchOff = clamp(CR.pitchOff + dy * .004, -.5, .6);
   }, 'dragMove'));
-  const up = e => { e.stopPropagation(); pts.delete(e.pointerId); if (!pts.size) { last = null; drag.classList.remove('dn'); } if (pts.size < 2) pd = 0; };
+  const up = e => { e.stopPropagation(); pts.delete(e.pointerId); if (DOT.on) dotUp(e.type === 'pointercancel'); if (!pts.size) { last = null; drag.classList.remove('dn'); } if (pts.size < 2) pd = 0; };
   drag.addEventListener('pointerup', guard(up, 'dragUp')); drag.addEventListener('pointercancel', guard(up, 'dragCancel'));
   drag.addEventListener('wheel', guard(e => { e.stopPropagation(); e.preventDefault(); stepFrame(e.deltaY < 0 ? 1 : -1); }, 'wheel'), { passive: false });
   for (const t of ['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'touchstart', 'touchmove']) drag.addEventListener(t, e => { e.stopPropagation(); if (t === 'dblclick') resetView(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'touchstart' || t === 'touchmove' });
 }
+if (HERO.whenReady) HERO.whenReady.then(ok => { if (!ok && CR.open) render(); });      // she cannot be drawn here: say so instead of "later"
+XX.on('charReady', () => { if (!CR.open) return; for (const [id] of TABS) tabBtn[id].hidden = false; live(); render(); });      // she arrived while the page was open
 let wheelT = 0;
 function stepFrame(dir) {     // +1 = closer
   const now = performance.now(); if (now - wheelT < 180) return; wheelT = now;
@@ -455,9 +459,9 @@ function buildChrome() {
   ttlSeal.textContent = mir ? '容' : '創'; ttlTx.textContent = mir ? '易容' : '仙籍';
   sub.textContent = mir ? '只改容貌，不改命數' : (CR.skip ? '跳過序章・雲夢外門弟子' : '自凡塵起・煙雨鎮沈家');
   for (const [id] of TABS) tabBtn[id].hidden = !look && id !== 'fate';
-  mkBar(mir ? [['rand', '隨機'], ['reset', '復原'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　容', 1], ['back', '取消']]
-    : [['rand', '隨機'], ['reset', '復原'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　命', 1], ['back', '返回']]);
-  foot.textContent = (credit() ? credit() + '　' : '') + '非商業用途';
+  mkBar(mir ? [['rand', '隨機'], ['undo', '上一步'], ['reset', '重設'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　容', 1], ['back', '取消']]
+    : [['rand', '隨機'], ['undo', '上一步'], ['reset', '重設'], ['imp', '匯入'], ['exp', '匯出'], ['card', '仙籍卡'], ['ok', '定　命', 1], ['back', '返回']]);
+  foot.textContent = ''; undoBtn();
   ctl.textContent = ''; CR.syncs = [];
   CR.syncs.push(seg(ctl, '鏡頭', FRAMES, () => CR.frame, v => { CR.frame = v; }));
   CR.syncs.push(seg(ctl, '天光', LIGHTS, () => { const a = atmo(); return a && a.preset; }, setLight));
@@ -471,8 +475,9 @@ function buildChrome() {
 // 7. tabs
 // =====================================================================================================
 function setTab(id, quiet) {
+  if (id === 'look') id = 'outfit';
   if (!lookOk() && id !== 'fate') id = 'fate';
-  CR.tab = id; for (const [k] of TABS) tabBtn[k].classList.toggle('on', k === id);
+  if (id !== CR.tab) { body.scrollTop = 0; CR.dot = null; } CR.tab = id; undoBtn(); root.classList.toggle('lk', id !== 'fate'); for (const [k] of TABS) tabBtn[k].classList.toggle('on', k === id);
   if (!quiet || CR.frame !== TAB_FRAME[id]) { CR.frame = TAB_FRAME[id] || 'half'; syncCtl(); }
   render();
 }
@@ -480,8 +485,8 @@ function render() {
   const st = body.scrollTop; body.textContent = '';
   try {
     if (CR.tab === 'fate') { if (CR.mode === 'mirror') renderFateRO(); else renderFate(); }
-    else if (lookOk()) renderLook(CR.tab);
-    if (!lookOk()) { const n = h('div', 'xc-note', null, glbBuilt() ? '角色模型載入中，容貌卷頁稍後開放。' : '此版本未內建 Claris 模型，僅可設定命格。'); body.insertBefore(n, body.firstChild); }
+    else if (lookOk()) renderLook();
+    if (!lookOk()) { const n = h('div', 'xc-note', null, HERO.kind === 'fallback' ? '主角的形貌未能載入，此刻僅可設定命格。' : '主角的形貌準備中，容貌卷頁稍後開放。'); body.insertBefore(n, body.firstChild); }
   } catch (e) { logE('render', e); }
   body.scrollTop = st;
 }
@@ -501,167 +506,121 @@ function input(parent, cls, val, max, ph, onv) {
   e.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); e.blur(); } });
   return e;
 }
-// ---- appearance tabs (STEP 2): every control writes CR.dna and previews live through XX.hero.look.want ----
-const LT = () => (HE.look && HE.look.tables) || { BODY_PRESETS: [], FACE_PRESETS: [], MAKEUP: [], SECTS: [], SWATCH: {} };
-const DK = T.DNA_KEYS, GR = T.GROUPS;
-const TAB_KEYS = {
-  body: GR.body.slice(),
-  face: GR.face.concat(GR.headPaint),
-  hair: GR.hairShape.concat(GR.hairPaint, GR.hairStyle),
-  wear: GR.costume.concat(GR.parts, GR.blade)
+// ---- 衣裳／髮型／容顏／身形: 漣月's own wardrobe (src/lianyue/custom/). CR.look is the whole look (missing = her own); live() replaces hers with it ----
+const LT = () => (HERO.lookTables && HERO.lookTables()) || { OUTFITS: {}, HAIRS: {} };
+const normLook = l => { l = HE.fixLook(l) || {}; const f = l.face || {}; return { outfit: l.outfit || 'shuangyue', hair: l.hair || 'yunfeng', colors: Object.assign({}, l.colors), body: Object.assign({}, l.body), face: Object.assign({ eye: 'apricot' }, f, { pts: JSON.parse(JSON.stringify(f.pts || {})) }) }; };
+const cp = o => JSON.parse(JSON.stringify(o));
+let busyN = 0, doneN = 0;
+function live(dragging) {      // put CR.look on her; a new dress or hair is built on first use, so say so while it takes
+  const a = HERO.look, swap = a && (a.outfit !== CR.look.outfit || a.hair !== CR.look.hair), id = ++busyN;
+  if (swap) root.classList.add('busy');
+  const p = HERO.setLook(cp(CR.look), dragging ? { live: true } : null), end = () => { doneN = Math.max(doneN, id); if (id === busyN) root.classList.remove('busy'); }; p.then(end, end); return p;
+}
+function snapLook() { const j = JSON.stringify(CR.look), p = CR.past; if (p[p.length - 1] !== j) p.push(j); if (p.length > 40) p.shift(); undoBtn(); }
+function undoBtn() { if (BAR.undo) BAR.undo.disabled = !CR.past.length || CR.tab === 'fate'; }
+function edit(fn, quiet) { snapLook(); fn(CR.look); if (!quiet) render(); live(); }
+function undoLook() { const j = CR.past.pop(); if (j) { CR.look = JSON.parse(j); render(); live(); } undoBtn(); }
+const PIC = {      // small line pictures for the cards
+  shuangyue: 'M18 6l6 5 6-5 5 4 7 20-8 4-4-12v8l4 14H14l4-14v-8l-4 12-8-4 7-20zM17 22h14M20 44v-8M28 44v-8', susha: 'M18 6l6 8 6-8 5 4 6 26-7 3-4-16 6 21H12l6-21-4 16-7-3 6-26zM17 21h14M22 22v14M27 22v12',
+  yunfeng: 'M24 6c6 0 9 3 9 6M15 12c0-4 4-6 9-6M12 40V22c0-8 5-11 12-11s12 3 12 11v18M12 24c5-2 9-5 12-11 3 6 7 9 12 11M8 9h8M33 9h7', moon: 'M24 4c5 0 7 2 7 5s-3 4-7 4-7-1-7-4 2-5 7-5zM11 42V23c0-7 5-10 13-10s13 3 13 10v19M14 24c5-1 8-5 10-10 2 5 5 9 10 10M8 5a4 4 0 1 0 3 6M31 8h9',
+  tail: 'M24 9c-8 0-12 5-12 12 5-1 9-4 11-8 3 4 8 7 13 8 0-7-4-12-12-12zM20 8l4-5 4 5M27 7c10-1 14 7 12 17-1 7-4 11-3 18M31 8c5 3 6 10 4 17', loops: 'M22 14C14 14 5 13 5 8s9-6 13-1M26 14c8 0 17-1 17-6s-9-6-13-1M20 13c0-5 2-8 4-8s4 3 4 8M12 42V25c0-8 5-11 12-11s12 3 12 11v17M14 26c5-1 8-5 10-11 2 6 5 10 10 11',
+  apricot: 'M6 25Q20 9 40 17L44 15M8 26Q22 35 40 19', phoenix: 'M5 27Q20 14 41 15L46 11M7 27Q24 32 41 16', peach: 'M5 27Q18 13 39 19L45 21M7 27Q26 35 40 21', deer: 'M8 24Q20 6 38 18L41 19M9 25Q22 38 38 20', willow: 'M4 26Q20 16 42 18L47 16M6 26Q24 31 42 19'
 };
-function live(hold) { try { if (HE.look && HE.look.want && lookOk()) HE.look.want(CR.dna, { hold: !!hold }); } catch (e) { logE('live', e); } }
-let ksync = [];
-const syncK = () => { for (const f of ksync) { try { f(); } catch (e) { /* dom */ } } };
-const fmtN = (k, v) => k === 'height' ? Math.round(v * 100) + '' : k === 'swScale' ? Math.round(v / DK.swScale.d * 100) + '%' : (DK[k].hi - DK[k].lo > 2 ? String(Math.round(v)) : String(Math.round(v * 100)));
-function slider(parent, label, key, on) {
-  const S = DK[key], r = h('div', 'xc-sl w', parent); h('span', null, r, label);
-  const e = h('input', null, r); e.type = 'range'; e.min = S.lo; e.max = S.hi; e.step = (S.hi - S.lo) / 200; e.value = CR.dna[key]; e.setAttribute('aria-label', label);
-  const iv = h('i', null, r, fmtN(key, CR.dna[key]));
-  e.addEventListener('input', guard(() => { CR.dna[key] = +e.value; iv.textContent = fmtN(key, CR.dna[key]); if (on) on(); syncK(); live(true); }, 'sl'));
-  e.addEventListener('change', guard(() => live(false), 'slc'));
-  ksync.push(() => { if (+e.value !== CR.dna[key]) { e.value = CR.dna[key]; iv.textContent = fmtN(key, CR.dna[key]); } });
-  return e;
-}
-function color(parent, label, key, sw, on) {
-  const r = h('div', 'xc-col', parent); h('span', null, r, label);
-  const w = h('div', 'sw', r), bs = [];
-  const e = h('input', null, r); e.type = 'color'; e.value = CR.dna[key]; e.setAttribute('aria-label', label);
-  const set = (c, hold) => { CR.dna[key] = String(c).toLowerCase(); if (on) on(); syncK(); live(hold); };
-  for (const s of (sw || []).slice(0, 8)) { const b = h('button', null, w); b.type = 'button'; b.title = s[0]; b.style.background = s[1]; bs.push([b, s[1].toLowerCase()]); b.addEventListener('click', guard(ev => { ev.stopPropagation(); b.blur(); set(s[1], false); }, 'sw')); }
-  e.addEventListener('input', guard(() => set(e.value, true), 'col'));
-  e.addEventListener('change', guard(() => set(e.value, false), 'colc'));
-  const sync = () => { if (e.value.toLowerCase() !== CR.dna[key]) e.value = CR.dna[key]; for (const [b, c] of bs) b.classList.toggle('on', c === CR.dna[key]); };
-  ksync.push(sync); sync();
-  return r;
-}
-// option chips bound to one DNA key (or a custom getter / setter)
-function kchips(parent, items, get, set) {
-  const w = h('div', 'xc-chips', parent), bs = [];
-  for (const [v, n] of items) { const b = h('button', 'xc-chip', w, n); b.type = 'button'; bs.push([b, v]); b.addEventListener('click', guard(e => { e.stopPropagation(); b.blur(); set(v); syncK(); live(false); }, 'kc')); }
-  ksync.push(() => { const c = get(); for (const [b, v] of bs) b.classList.toggle('on', v === c); });
-  return w;
-}
-const keyChips = (parent, key, items, on) => kchips(parent, items, () => CR.dna[key], v => { CR.dna[key] = v; if (on) on(v); });
-const toggleChip = (parent, items) => {      // items: [key, name] booleans
-  const w = h('div', 'xc-chips', parent), bs = [];
-  for (const [k, n] of items) { const b = h('button', 'xc-chip', w, n); b.type = 'button'; bs.push([b, k]); b.addEventListener('click', guard(e => { e.stopPropagation(); b.blur(); CR.dna[k] = !CR.dna[k]; syncK(); live(false); }, 'tg')); }
-  ksync.push(() => { for (const [b, k] of bs) { b.classList.toggle('on', !!CR.dna[k]); b.setAttribute('aria-pressed', CR.dna[k] ? 'true' : 'false'); } });
-  return w;
-};
-const setMany = v => { for (const k in v) if (DK[k]) CR.dna[k] = v[k]; };
-const presetOf = (list, keys) => { const p = list.find(p => Object.keys(p.v).every(k => Math.abs((CR.dna[k] === undefined ? 0 : (typeof CR.dna[k] === 'number' ? CR.dna[k] : 0)) - p.v[k]) < 1e-6 || CR.dna[k] === p.v[k])); return p ? p.id : null; };
-// 'orig' parts switch to a painted style as soon as one of their colours / sliders is touched (else nothing would show)
-const wantEyes = () => { if (CR.dna.eyeShape === 'orig' && CR.dna.irisStyle === 'orig') { CR.dna.eyeShape = 'almond'; CR.dna.irisStyle = 'crystal'; } };
-const wantBrow = () => { if (CR.dna.browStyle === 'orig') CR.dna.browStyle = 'willow'; };
-const wantMouth = () => { if (CR.dna.mouthStyle === 'orig') CR.dna.mouthStyle = 'smile'; };
-const wantMark = () => { if (CR.dna.mark === 'none') CR.dna.mark = 'dot'; };
-const wantHair = () => { CR.dna.hairOrig = false; };
-const wantSect = () => { /* custom colours keep the chosen sect id (the colours are what is painted) */ };
-function renderBody() {
-  const L = LT();
-  if (CR.mode === 'new' && CR.prev && CR.prev.dna) {
-    sec('舊容', '前世容貌');
-    kchips(body, [['keep', '沿用舊容'], ['new', '重新捏臉']], () => CR.reuse ? 'keep' : 'new', v => { CR.reuse = v === 'keep'; CR.dna = Object.assign({}, v === 'keep' ? CR.prev.dna : HE.GAME_DNA); render(); });
+const IRIS_R = { deer: 7.5, willow: 4.6 };
+function pics(list, cur, on, eye) {
+  const w = h('div', 'xc-pics' + (eye ? ' eye' : ''), body);
+  for (const [id, n] of list) {
+    const b = h('button', 'xc-pic' + (id === cur ? ' on' : ''), w); b.type = 'button'; b.dataset.v = id; b.setAttribute('aria-pressed', id === cur);
+    b.innerHTML = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="' + (PIC[id] || '') + '"/>' + (eye ? '<circle cx="24" cy="' + (id === 'deer' ? 21 : 22) + '" r="' + (IRIS_R[id] || 6) + '"/>' : '') + '</svg>'; h('span', null, b, n);
+    b.addEventListener('click', guard(e => { e.stopPropagation(); b.blur(); on(id); }, 'pic'));
   }
-  sec('身段', '預設體態');
-  kchips(body, L.BODY_PRESETS.map(p => [p.id, p.n]), () => presetOf(L.BODY_PRESETS), v => { const p = L.BODY_PRESETS.find(q => q.id === v); if (p) setMany(p.v); });
-  sec('細調');
-  for (const [k, n] of [['height', '身高'], ['headScale', '頭身'], ['bust', '胸'], ['waist', '腰'], ['hip', '臀'], ['shoulder', '肩'], ['legs', '腿']]) slider(body, n, k);
-  h('div', 'xc-note', body, '身高以公分計（一百五十至一百七十六）；體態只改外觀，不影響身法與碰撞。');
 }
-function renderFace() {
-  const L = LT(), SW = L.SWATCH;
-  sec('膚', '膚色・明度・紅潤');
-  kchips(body, (SW.skin || []).map(s => [s[1], s[0]]), () => { const s = (SW.skin || []).find(s => s[1] === CR.dna.skinTint && Math.abs(s[2] - CR.dna.skinBright) < 1e-6 && Math.abs(s[3] - CR.dna.skinWarm) < 1e-6); return s ? s[1] : null; },
-    v => { const s = SW.skin.find(q => q[1] === v); if (s) { CR.dna.skinTint = s[1]; CR.dna.skinBright = s[2]; CR.dna.skinWarm = s[3]; } });
-  color(body, '膚色', 'skinTint', (SW.skin || []).map(s => [s[0], s[1]]).concat([['月白', '#f4f2f8'], ['蜜色', '#eed2b2']]));
-  slider(body, '明度', 'skinBright'); slider(body, '紅潤', 'skinWarm');
-  slider(body, '腮紅', 'blushStr'); color(body, '腮色', 'blushCol', SW.blush);
-  sec('臉', '臉型・輪廓');
-  keyChips(body, 'faceShape', L.FACE_PRESETS.map(p => [p.id, p.n]), v => { const p = L.FACE_PRESETS.find(q => q.id === v); if (p) setMany(p.v); });
-  for (const [k, n] of [['fWidth', '臉寬'], ['fJaw', '下頜'], ['fChin', '下巴'], ['fCheek', '顴頰'], ['fNose', '鼻樑'], ['fEar', '靈耳'], ['faceSize', '大小'], ['facePosY', '上下'], ['facePosZ', '前後']]) slider(body, n, k);
-  sec('妝容', '一鍵');
-  kchips(body, L.MAKEUP.map(m => [m.id, m.n]), () => { const m = L.MAKEUP.find(m => Object.keys(m.v).every(k => CR.dna[k] === m.v[k])); return m ? m.id : null; }, v => { const m = L.MAKEUP.find(q => q.id === v); if (m) setMany(m.v); });
-  sec('眼', '形・瞳・靈光');
-  keyChips(body, 'eyeShape', [['orig', '原貌'], ['almond', '杏仁仙眸'], ['phoenix', '丹鳳狹長'], ['droopy', '溫婉垂眼'], ['round', '靈動杏圓'], ['sharp', '英氣劍眸']], v => { if (v !== 'orig' && CR.dna.irisStyle === 'orig') CR.dna.irisStyle = 'crystal'; if (v === 'orig') CR.dna.irisStyle = 'orig'; });
-  keyChips(body, 'irisStyle', [['orig', '原瞳'], ['crystal', '琉璃澄澈'], ['starry', '星河碎鑽'], ['ring', '雙環靈瞳'], ['cat', '靈狐豎瞳'], ['lotus', '蓮華仙瞳']], v => { if (v !== 'orig' && CR.dna.eyeShape === 'orig') CR.dna.eyeShape = 'almond'; if (v === 'orig') CR.dna.eyeShape = 'orig'; });
-  color(body, '瞳色', 'eyeL', SW.eye, wantEyes);
-  toggleChip(body, [['eyeHetero', '異色雙瞳']]);
-  color(body, '右瞳', 'eyeR', SW.eye, () => { wantEyes(); CR.dna.eyeHetero = true; });
-  color(body, '睫色', 'lashCol', SW.ink, wantEyes);
-  for (const [k, n] of [['eyeSize', '眼大'], ['irisSize', '瞳大'], ['eyePosX', '眼距'], ['eyePosY', '眼高'], ['irisPosX', '瞳左右'], ['irisPosY', '瞳上下'], ['eyeMix', '瞳彩'], ['eyeGlow', '靈光']]) slider(body, n, k, wantEyes);
-  sec('眉');
-  keyChips(body, 'browStyle', [['orig', '原貌'], ['willow', '遠山柳葉'], ['sword', '英氣劍眉'], ['crescent', '溫柔彎月'], ['soft', '嬌俏微垂'], ['phoenix', '挑峰鳳眉']]);
-  color(body, '眉色', 'browCol', SW.ink, wantBrow);
-  for (const [k, n] of [['browStr', '濃淡'], ['browSize', '大小'], ['browPosX', '眉距'], ['browPosY', '眉高']]) slider(body, n, k, wantBrow);
-  sec('唇');
-  keyChips(body, 'mouthStyle', [['orig', '原貌'], ['smile', '櫻桃微笑'], ['serene', '恬靜抿唇'], ['parted', '淺笑微張'], ['cat', '傲嬌貓唇'], ['full', '魅惑絳唇']]);
-  color(body, '唇色', 'lipCol', SW.lip, wantMouth);
-  for (const [k, n] of [['lipStr', '唇彩'], ['mouthSize', '大小'], ['mouthPosX', '左右'], ['mouthPosY', '上下']]) slider(body, n, k, wantMouth);
-  sec('花鈿');
-  keyChips(body, 'mark', [['none', '無花鈿'], ['dot', '朱砂一點'], ['lotus', '金蓮仙印'], ['sword', '紫霄劍紋'], ['frost', '冰霜雪印'], ['demon', '赤炎魔紋']]);
-  color(body, '鈿色', 'markCol', SW.mark, wantMark); slider(body, '大小', 'markSize', wantMark);
+function dye(L, slot) {
+  const src = L.DYES[slot].src.toLowerCase(), cur = (CR.look.colors[slot] || src).toLowerCase(), list = L.dyesOf(slot), row = h('div', 'xc-col', body); row.dataset.slot = slot; h('span', null, row, L.DYES[slot].name);
+  const sw = h('div', 'sw', row), put = v => edit(l => { if (v.toLowerCase() === src) delete l.colors[slot]; else l.colors[slot] = v.toLowerCase(); }); let hit = false;
+  for (const [n, c] of list) { const b = h('button', null, sw); b.type = 'button'; b.title = n; b.setAttribute('aria-label', L.DYES[slot].name + '：' + n); b.style.background = c; if (c.toLowerCase() === cur) { b.classList.add('on'); hit = true; } b.addEventListener('click', guard(e => { e.stopPropagation(); b.blur(); put(c); }, 'dye')); }
+  const ip = h('input', hit ? '' : 'on', row); ip.type = 'color'; ip.value = cur; ip.title = '自訂顏色'; ip.setAttribute('aria-label', L.DYES[slot].name + '自訂顏色'); let on = false;
+  ip.addEventListener('input', guard(() => { if (!on) { snapLook(); on = true; } CR.look.colors[slot] = ip.value.toLowerCase(); live(true); }, 'dyeIn')); ip.addEventListener('change', guard(() => { on = false; if (ip.value.toLowerCase() === src) delete CR.look.colors[slot]; render(); live(); }, 'dyeCh'));
 }
-const HAIR_STYLES = [['long', '長髮'], ['buns', '雙髻'], ['pony', '馬尾'], ['bob', '短髮'], ['updo', '盤髻']];
-function renderHair() {
-  const SW = LT().SWATCH;
-  sec('髮型', '髻・尾・短');
-  keyChips(body, 'hairStyle', HAIR_STYLES, () => { CR.peek = performance.now() + 1600; });     // F9: show the back for a moment
-  toggleChip(body, [['hairPhys', '髮絲飄動']]);
-  sec('髮色', '原色或染色');
-  kchips(body, [[true, '原色墨髮'], [false, '染色']], () => CR.dna.hairOrig, v => { CR.dna.hairOrig = v; });
-  color(body, '髮色', 'hairCol', SW.hair, wantHair);
-  color(body, '髮梢', 'hairTip', SW.tip, () => { wantHair(); if (CR.dna.hairGrad < .15) CR.dna.hairGrad = .45; });     // F13: a tip colour is visible at once
-  slider(body, '漸層', 'hairGrad', wantHair);
-  sec('髮形', '大小・長度・位置');
-  for (const [k, n] of [['hairSize', '大小'], ['hairLen', '長度'], ['hairPosY', '上下'], ['hairPosZ', '前後']]) slider(body, n, k);
+function slide(name, lo, hi, min, max, get, set) {      // get() → value, set(v): v 0 = her own
+  const row = h('label', 'xc-sl f', body); h('span', null, row, name); h('em', null, row, lo); const ip = h('input', null, row); ip.type = 'range'; ip.min = min; ip.max = max; ip.step = (max - min) / 200; ip.value = get() || 0; ip.setAttribute('aria-label', name); h('em', null, row, hi); let on = false;
+  const val = () => { const v = +ip.value; return Math.abs(v) < max * .03 ? 0 : v; };       // the middle holds
+  ip.addEventListener('input', guard(() => { if (!on) { snapLook(); on = true; } set(val()); live(true); }, 'sl')); ip.addEventListener('change', guard(() => { on = false; set(val()); ip.value = get() || 0; live(); }, 'slCh')); return ip;
 }
-function renderWear() {
-  const L = LT(), SW = L.SWATCH;
-  sec('門派配色');
-  keyChips(body, 'sect', L.SECTS.map(s => [s.id, s.n]), v => { const s = L.SECTS.find(q => q.id === v); if (s) setMany(s.v); });
-  for (const [k, n] of [['cMain', '主色'], ['cHem', '鑲金'], ['cGauze', '外紗'], ['cBelt', '腰封'], ['cRib', '飄帶'], ['cLine', '緣線']]) color(body, n, k, SW.cloth, wantSect);
-  sec('衣件', '點選以穿脫');
-  toggleChip(body, [['pGauze', '紗'], ['pBelt', '腰帶'], ['pSleeve', '袖'], ['pRibbon', '飄帶']]);
-  h('div', 'xc-note', body, '內裙與身形相連，不可卸下。');
-  sec('隨身劍', '只改外觀');
-  const g = h('div', 'xc-grid', body), cards = [];
-  for (const b of T.BLADES) {
-    const c = h('button', 'xc-card', g); c.type = 'button'; h('b', null, c, b.n); h('span', null, c, b.d); cards.push([c, b.id]);
-    c.addEventListener('click', guard(e => { e.stopPropagation(); c.blur(); CR.dna.blade = b.id; if (CR.rpg && CR.mode === 'new') CR.rpg.blade = b.id; CR.swPeek = performance.now() + 3000; syncK(); live(false); }, 'blade'));
+const FSUB = [['eye', '眼睛'], ['mouth', '口鼻'], ['face', '臉型']];
+function renderLook() {
+  const L = LT(), l = CR.look, f = l.face, bySel = (o, k, v) => { if (v) o[k] = v; else delete o[k]; }, names = o => Object.keys(o).map(k => [k, o[k].name]);
+  if (CR.tab === 'outfit') {
+    sec('衣裳', '霓裳'); pics(names(L.OUTFITS), l.outfit, v => edit(q => { q.outfit = v; }));
+    const slots = L.OUTFITS[l.outfit].slots, sch = L.SCHEMES[l.outfit] || [], cs = sch.findIndex(([, c]) => slots.every(s => (l.colors[s] || '') === (c[s] || '')));
+    sec('配色', '一鍵成套'); chips(body, sch.map(([n], i) => [i, n]), cs, i => edit(q => { for (const s of slots) delete q.colors[s]; Object.assign(q.colors, sch[i][1]); }));
+    sec('染色', '色盤最右可自調'); for (const s of slots) dye(L, s);
+    sec('整套造型', '衣髮妝色一起換'); chips(body, L.LOOKS.map(([n], i) => [i, n]), -1, i => { const p = normLook(L.LOOKS[i][1]); edit(q => { p.body = q.body; if (sculpted(q.face)) p.face = q.face; CR.look = p; }); });
+    h('div', 'xc-note', body, '造型只改外觀，不影響屬性。穿上法衣後，沒有親自染過的地方會隱隱帶上法衣的五行色澤。');
+  } else if (CR.tab === 'hair') {
+    sec('髮式', '雲鬢'); pics(names(L.HAIRS), l.hair, v => edit(q => { q.hair = v; }));
+    sec('染髮', '髮尾可另染'); for (const s of ['hair', 'hairTip', 'brow']) dye(L, s); const own1 = L.HAIRS[l.hair].slots; if (own1.length) { sec('髮飾'); for (const s of own1) dye(L, s); }
+  } else if (CR.tab === 'body') {
+    sec('身形', '中間為原樣'); for (const k in L.BODY) { const b = L.BODY[k]; slide(b.name, b.lo, b.hi, -1, 1, () => l.body[k], v => bySel(l.body, k, v)); }
+    sec('膚色'); dye(L, 'skin');
+  } else {
+    chips(body, FSUB, CR.sub, v => { CR.sub = v; CR.dot = null; render(); }).classList.add('part');
+    if (CR.dot && L.HANDLES[CR.dot] && L.HANDLES[CR.dot].tab === CR.sub) {
+      const H = L.HANDLES[CR.dot], id = CR.dot, g = i => (l.face.pts[id] || [0, 0, 0])[i], s = i => v => { const p = (l.face.pts[id] || [0, 0, 0]).slice(); p[i] = Math.round(v * 100) / 100; if (p[0] || p[1] || p[2]) l.face.pts[id] = p; else delete l.face.pts[id]; };
+      sec(H.name, '也可直接拖臉上的圓點'); if (!H.mid) slide('左右', '內', '外', -H.max, H.max, () => g(0), s(0)); slide('上下', '低', '高', -H.max, H.max, () => g(1), s(1)); slide('前後', '收', '凸', -H.max, H.max, () => g(2), s(2));
+    } else h('div', 'xc-note', body, '拖臉上的圓點來捏臉，左右會一起動；點一下圓點可細調，連點兩下還原該點。');
+    const T1 = (t, small, key, list, def, tab) => { sec(t, small); chips(body, names(list), f[key] || def, v => { peekDots(); edit(q => { const F = q.face; for (const k in L.HANDLES) if (L.HANDLES[k].tab === tab) delete F.pts[k]; Object.assign(F.pts, cp(list[v].pts || {})); if (v === def) delete F[key]; else F[key] = v; }); }); }, R = L.RANGE, fs = (n, a, b, k) => slide(n, a, b, -R[k], R[k], () => f[k], v => bySel(f, k, v));
+    if (CR.sub === 'eye') { sec('眼型'); pics(names(L.EYES), f.eye || 'apricot', v => { peekDots(); edit(q => { q.face.eye = v; }); }, true); fs('大小', '小', '大', 'eyeSize'); fs('眼勢', '垂', '揚', 'eyeTilt'); fs('瞳仁', '小', '大', 'iris'); sec('妝色'); for (const s of ['iris', 'shadow', 'brow']) dye(L, s); }
+    else if (CR.sub === 'mouth') { T1('嘴型', '', 'mouth', L.MOUTHS, 'cherry', 'mouth'); fs('大小', '小', '大', 'mouthSize'); dye(L, 'lip'); }
+    else { T1('臉型', '', 'shape', L.FACES, 'oval', 'face'); dye(L, 'skin'); }
   }
-  ksync.push(() => { for (const [c, id] of cards) c.classList.toggle('on', id === CR.dna.blade); });
-  slider(body, '劍長', 'swScale', () => { CR.swPeek = performance.now() + 3000; });
 }
-const LOOK_R = { body: renderBody, face: renderFace, hair: renderHair, wear: renderWear };
-function renderLook(id) { ksync = []; (LOOK_R[id] || renderBody)(); syncK(); }
-// per-tab 隨機 / 復原 (look keys of the current tab only)
-const pick = XX.pick, rr = (a, b) => a + Math.random() * (b - a);
-function randLook(id) {
-  const L = LT(), SW = L.SWATCH, d = CR.dna;
-  if (id === 'body') { const p = pick(L.BODY_PRESETS.slice(1)); for (const k of GR.body) { const s = DK[k]; d[k] = clamp(p.v[k] + rr(-.04, .04) * (s.hi - s.lo), s.lo, s.hi); } }
-  else if (id === 'face') {
-    const f = pick(L.FACE_PRESETS.slice(1)); setMany(f.v); d.faceShape = f.id;
-    const m = pick(L.MAKEUP.slice(1)); setMany(m.v);
-    const s = pick(SW.skin); d.skinTint = s[1]; d.skinBright = s[2]; d.skinWarm = s[3];
-    d.eyeShape = pick(['almond', 'phoenix', 'droopy', 'round', 'sharp']); d.irisStyle = pick(['crystal', 'starry', 'ring', 'cat', 'lotus']); d.browStyle = pick(['willow', 'sword', 'crescent', 'soft', 'phoenix']); d.mouthStyle = pick(['smile', 'serene', 'parted', 'cat', 'full']);
-    d.eyeL = pick(SW.eye)[1]; d.eyeHetero = Math.random() < .12; d.eyeR = d.eyeHetero ? pick(SW.eye)[1] : d.eyeL; d.lipCol = pick(SW.lip)[1]; d.blushCol = pick(SW.blush)[1]; d.blushStr = rr(.1, .45);
-    d.mark = pick(['none', 'none', 'dot', 'lotus', 'sword', 'frost', 'demon']); d.markCol = pick(SW.mark)[1];
-  } else if (id === 'hair') { d.hairStyle = pick(HAIR_STYLES)[0]; d.hairOrig = Math.random() < .2; d.hairCol = pick(SW.hair)[1]; d.hairTip = pick(SW.tip)[1]; d.hairGrad = rr(0, .8); d.hairLen = clamp(rr(.85, 1.15), DK.hairLen.lo, DK.hairLen.hi); }
-  else if (id === 'wear') {      // F16: never the current sect again, and one or two colours nudged so a roll always reads as new
-    const s = pick(L.SECTS.filter(q => q.id !== d.sect)); setMany(s.v); d.sect = s.id;
-    const jit = (hx, k) => { const n = parseInt(hx.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(z => clamp(Math.round(z + (Math.random() - .5) * 2 * k), 0, 255)); return '#' + c.map(z => z.toString(16).padStart(2, '0')).join(''); };
-    for (const k of ['cGauze', 'cRib', 'cLine', 'cBelt'].sort(() => Math.random() - .5).slice(0, 1 + (Math.random() < .5 ? 1 : 0))) d[k] = jit(d[k], 46);
-    d.blade = pick(T.BLADES.filter(b => b.id !== d.blade)).id; if (CR.rpg && CR.mode === 'new') CR.rpg.blade = d.blade;
+const sculpted = f => !!(Object.keys(f.pts || {}).length || f.eyeSize || f.eyeTilt || f.iris || f.mouthSize || f.shape || f.mouth);      // a face shaped by hand is never thrown away by 隨機 / 整套造型
+function randLook() {
+  const L = LT(), pk = XX.pick, dy = s => pk(L.dyesOf(s))[1], o = pk(Object.keys(L.OUTFITS));
+  edit(q => {
+    q.outfit = o; q.hair = pk(Object.keys(L.HAIRS)); const h1 = dy('hair');
+    q.colors = Object.assign({}, pk(L.SCHEMES[o])[1], { hair: h1, hairTip: Math.random() < .45 ? h1 : dy('hairTip'), iris: dy('iris'), lip: dy('lip'), hairband: dy('hairband'), skin: pk(L.dyesOf('skin').slice(0, 5))[1] });
+    if (!sculpted(q.face)) q.face = { eye: pk(Object.keys(L.EYES)), pts: {} };
+  });
+}
+function resetLook() {      // only what this page shows
+  const L = LT(); edit(q => {
+    const c = a => { for (const s of a) delete q.colors[s]; }, pt = t => { for (const k in L.HANDLES) if (L.HANDLES[k].tab === t) delete q.face.pts[k]; }, d = a => { for (const k of a) delete q.face[k]; };
+    if (CR.tab === 'outfit') c(L.OUTFITS[q.outfit].slots); else if (CR.tab === 'hair') c(['hair', 'hairTip', 'brow'].concat(L.HAIRS[q.hair].slots)); else if (CR.tab === 'body') { q.body = {}; c(['skin']); }
+    else if (CR.sub === 'eye') { q.face.eye = 'apricot'; d(['eyeSize', 'eyeTilt', 'iris']); pt('eye'); c(['iris', 'shadow', 'brow']); } else if (CR.sub === 'mouth') { d(['mouth', 'mouthSize']); pt('mouth'); c(['lip']); } else { d(['shape']); pt('face'); c(['skin']); }
+  });
+}
+// ---- the dots on her face: drawn over the stage, dragged through the stage's own pointer handlers ----
+const DOT = { list: [], key: '', peek: 0, on: null };
+const peekDots = () => { DOT.peek = performance.now() + 1500; };
+const dotsWanted = () => CR.open && CR.tab === 'face' && !CR.dlg && !CR.cardShot && HERO.ready && CR.frame === 'face';
+function dotTick() {
+  const on = dotsWanted(), k = on ? CR.sub : ''; dots.style.display = on ? '' : 'none'; if (!on) return;
+  if (DOT.key !== k) { DOT.key = k; dots.textContent = ''; DOT.list = []; const H = LT().HANDLES; for (const id in H) if (H[id].tab === k) for (const side of H[id].mid ? [1] : [1, -1]) DOT.list.push({ id, side, mid: !!H[id].mid, max: H[id].max, name: H[id].name, el: h('i', null, dots), x: 0, y: 0, vis: false }); }
+  const F = HERO.faceAxes(), st = XX.cam.stageState.c, vx = Math.sin(st.yaw), vz = Math.cos(st.yaw); if (!F) return; dots.classList.toggle('peek', performance.now() < DOT.peek && !DOT.on);
+  const fr = -(F.f[0] * vx + F.f[2] * vz), sd = -(F.r[0] * vx + F.r[2] * vz);
+  for (const d of DOT.list) {
+    const w = HERO.faceDot(d.id, d.side), p = w && XX.project(w[0], w[1], w[2]); d.w = w; d.vis = !!p && (DOT.on === d || (d.mid ? fr > -.15 : fr + sd * d.side * .9 > .12)); d.el.style.visibility = d.vis ? '' : 'hidden'; if (!p) continue;
+    d.x = p.x; d.y = p.y; d.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; d.el.className = (DOT.on === d ? 'on ' : '') + (CR.dot === d.id ? 'sel' : '');
   }
-  CR.dna = HE.fixDna(d) || d;
-  render(); live(false);
 }
-function resetLook(id) {
-  const src = CR.prev && CR.prev.dna && (CR.mode === 'mirror' || CR.reuse) ? HE.fixDna(CR.prev.dna) : HE.GAME_DNA;
-  for (const k of TAB_KEYS[id] || []) CR.dna[k] = src[k];
-  render(); live(false);
+function dotAt(x, y, touch) { if (!dotsWanted()) return null; let b = null, m = touch ? 30 : 18; for (const d of DOT.list) { if (!d.vis) continue; const r = Math.hypot(d.x - x, d.y - y); if (r < m) { m = r; b = d; } } return b; }
+// the screen move (px) as the smallest world move that gives it: from the projection itself, so any camera works
+function pull(d, dx, dy, v0, w) {
+  const e = .004, q = XX.project(w[0], w[1], w[2], {}), qx = q.x, qy = q.y, A = [], B = []; for (let i = 0; i < 3; i++) { const v = w.slice(); v[i] += e; const p = XX.project(v[0], v[1], v[2], {}); A.push((p.x - qx) / e); B.push((p.y - qy) / e); }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], aa = dot(A, A), bb = dot(B, B), ab = dot(A, B), det = aa * bb - ab * ab; if (!(det > 1e-6)) return null;
+  const s = (dx * bb - dy * ab) / det, t = (dy * aa - dx * ab) / det; return HERO.facePull(d.id, d.side, v0, A.map((a, i) => a * s + B[i] * t), [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]);
+}
+function dotDown(d, x, y) { DOT.on = d; DOT.g = { x, y, w: d.w.slice(), v0: (CR.look.face.pts[d.id] || [0, 0, 0]).slice(), mv: false }; }
+function dotMove(x, y) {
+  const g = DOT.g, d = DOT.on; if (!g.mv && Math.hypot(x - g.x, y - g.y) < 2) return; if (!g.mv) { g.mv = true; snapLook(); }
+  const v = pull(d, x - g.x, y - g.y, g.v0, g.w); if (!v) return; if (v[0] || v[1] || v[2]) CR.look.face.pts[d.id] = v; else delete CR.look.face.pts[d.id]; live(true);
+}
+function dotUp(cancel) {
+  const d = DOT.on, g = DOT.g; if (!d) return; DOT.on = null; const t = performance.now();
+  if (cancel) { if (g.mv) undoLook(); return; }
+  if (!g.mv) { if (DOT.tid === d.id && t - DOT.tt < 400) { DOT.tid = null; edit(l => { delete l.face.pts[d.id]; }); } else { DOT.tid = d.id; DOT.tt = t; CR.dot = CR.dot === d.id ? null : d.id; } body.scrollTop = 0; render(); } else { CR.dot = d.id; render(); live(); }
 }
 // ---- 命格 (editable, new game) ----
 function renderFate() {
@@ -684,6 +643,7 @@ function renderFate() {
   // 稱謂
   const row3 = h('div', 'xc-row', body); h('label', null, row3, '稱謂');
   chips(row3, [['f', '師妹・小姑娘'], ['m', '師弟・小兄弟']], r.addr, v => { r.addr = v; render(); });
+  h('div', 'xc-note', body, '稱謂只影響旁人怎麼叫你；身形目前只有女相。');
   // 出身
   sec('出身', '煙雨鎮的童年・入世時贈');
   const g = h('div', 'xc-grid', body);
@@ -797,14 +757,14 @@ function randTab() {
     r.alloc0 = {}; let n = HE.preview(r).pts; while (n-- > 0) { const k = XX.pick(T.STAT_IDS); r.alloc0[k] = (r.alloc0[k] | 0) + 1; }
     if (r.rootMode === 'chosen') { const t = XX.pick(T.ROOT_TPL); r.roots = Object.assign({}, t.v); CR.rootPick = t.id; }
     render();
-  } else if (CR.tab !== 'fate' && lookOk()) randLook(CR.tab);
+  } else if (CR.tab !== 'fate' && lookOk()) randLook();
 }
 function resetTab() {
   if (CR.tab === 'fate' && CR.mode === 'new') {
     const r = CR.rpg, keep = { fates: r.fates, rolls: r.rolls, roots: r.roots, mut: r.mut, rootMode: r.rootMode };
     const f = freshRpg(CR.skip); CR.rpg = Object.assign(f, keep, { sur: CR.skip ? '' : '沈' }); if (keep.rootMode === 'chosen') CR.rpg.mut = null;
     render();
-  } else if (CR.tab !== 'fate' && lookOk()) resetLook(CR.tab);
+  } else if (CR.tab !== 'fate' && lookOk()) resetLook();
 }
 
 // =====================================================================================================
@@ -813,6 +773,7 @@ function resetTab() {
 function act(a) {
   if (!CR.open) return;
   if (a === 'rand') randTab();
+  else if (a === 'undo') undoLook();
   else if (a === 'reset') resetTab();
   else if (a === 'imp') openImport();
   else if (a === 'exp') doExport();
@@ -839,7 +800,7 @@ function confirmDlg(msg, yes, cb) {
 }
 function doExport() {
   try {
-    const hh = heroOut(), o = { fmt: 'yunmeng.hero', v: 1, dna: hh.dna, rpg: CR.mode === 'mirror' ? (curHero() && curHero().rpg) || null : hh.rpg, credit: credit() };
+    const hh = heroOut(), o = { fmt: 'yunmeng.hero', v: 1, dna: hh.dna, look: hh.look, rpg: CR.mode === 'mirror' ? (curHero() && curHero().rpg) || null : hh.rpg };
     const blob = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' });
     const a = D.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'yunmeng-hero.json'; D.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     toast('已匯出 yunmeng-hero.json');
@@ -865,8 +826,8 @@ function importText(txt) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, msg: '格式不符' };
     const own = o.fmt === 'yunmeng.hero', cc = !own && (o.version === 7 || (o.dna && typeof o.dna === 'object'));
     if (!own && !cc) return { ok: false, msg: '看不懂這份角色檔' };
-    const dna = HE.fixDna(o.dna);
-    if (dna) { CR.dna = dna; live(false); }          // appearance (live preview)
+    const dna = HE.fixDna(o.dna); if (dna) CR.dna = dna;
+    if ((own && o.look) || dna) { snapLook(); CR.look = normLook(own && o.look ? o.look : HE.dnaToLook(dna)); live(); }          // appearance (live preview); files from the former model are converted
     if (CR.mode !== 'mirror' && o.rpg && typeof o.rpg === 'object' && !Array.isArray(o.rpg)) {
       const r = CR.rpg, src = o.rpg;
       if (own) {
@@ -906,7 +867,7 @@ function grab() {      // one readPixels of the finished frame, inside an XX.pos
         cx.putImageData(id, 0, 0);
         // the crop centre is projected here, with the view matrix of the frame just read (the stage camera eases back to
         // the tab's framing right after, so a projection at draw time pointed at the wrong place: review F3 / F11)
-        try { const pr = XX.project(P.x, P.y + ((CR.dna && CR.dna.height) || 1.62) * (W < Hh ? .76 : .66), P.z); if (pr && pr.on) c._f = [pr.x * W / Math.max(1, innerWidth), pr.y * W / Math.max(1, innerWidth)]; } catch (e) { /* centre */ }
+        try { const pr = XX.project(P.x, P.y + (HERO.height) * (W < Hh ? .76 : .66), P.z); if (pr && pr.on) c._f = [pr.x * W / Math.max(1, innerWidth), pr.y * W / Math.max(1, innerWidth)]; } catch (e) { /* centre */ }
         finish(c);
       } catch (e) { logE('grab', e); finish(null); }
     };
@@ -930,13 +891,18 @@ async function openCard(confirmMode) {
   drawCard(cv, null);
   // portrait: one fixed 半身 card framing (snap), two frames to settle, one grab, then the tab's framing eases back (F3)
   let shot = null;
-  try { CR.cardShot = true; stageCam(true); await nextFr(); await nextFr(); shot = await grab(); } catch (e) { shot = null; }
-  finally { CR.cardShot = false; }
+  // 衣髮還在換：等她換好再畫像，否則卡上是舊的樣子
+  try { const b = HERO.lookBusy && HERO.lookBusy(); if (b || busyN > doneN) { drawCard(cv, null, '更衣中'); for (let i = 0; i < 400 && CR.dlg === 'card' && D.body.contains(cv) && (busyN > doneN || HERO.lookBusy()); i++) await new Promise(r => setTimeout(r, 60)); if (!(CR.dlg === 'card' && D.body.contains(cv))) return; } } catch (e) { logE('cardLook', e); }
+  try { shot = portrait(cv.height > cv.width); } catch (e) { logE('portrait', e); }      // drawn on its own, transparent background: never depends on the scene, the weather or the canvas
+  if (!shot) { try { CR.cardShot = true; stageCam(true); await nextFr(); await nextFr(); shot = await grab(); } catch (e) { shot = null; } finally { CR.cardShot = false; } }
   if (CR.dlg === 'card' && D.body.contains(cv)) drawCard(cv, shot);
 }
+function portrait(vert) { if (!HERO.ready || !HERO.snapshot) return null; const c = vert ? HERO.snapshot({ w: 592, h: 470, focus: .80, size: .92, yaw: .30, ss: 1.5 }) : HERO.snapshot({ w: 372, h: 600, focus: .68, size: 1.34, yaw: .30, ss: 1.5 }); if (c) c._own = true; return c; }
+// what she really carries (51-hero-gear.js)
+function weaponText() { try { const L = LT(), w = (XX.heroGear && XX.heroGear.now().weapon) || { id: 'mujian', tier: 0, elements: [] }, o = L.SWORDS[w.id]; return o.name + '　' + o.kind + '・' + L.TIERS[w.tier] + '階' + (w.elements.length ? '・' + w.elements.map(e => L.ELEMENTS[e].name).join('') : ''); } catch (e) { return '木劍'; } }
 const nextFr = () => new Promise(r => { let done = false; const un = XX.reg('post', function creatorCardFr() { if (done) return; done = true; try { un(); } catch (e) { /* ok */ } r(); }, 'creatorCardFr'); setTimeout(() => { if (!done) { done = true; try { un(); } catch (e) { /* ok */ } r(); } }, 4000); });
 function wrapText(c, s, x, y, w, lh) { let line = ''; for (const ch of s) { if (c.measureText(line + ch).width > w && line) { c.fillText(line, x, y); y += lh; line = ch; } else line += ch; } if (line) c.fillText(line, x, y); return y + lh; }
-function drawCard(cv, shot) {
+function drawCard(cv, shot, wait) {
   const c = cv.getContext('2d'), W = cv.width, Hh = cv.height, mir = CR.mode === 'mirror', hh = curHero(), V = Hh > W, K = V ? 1.3 : 1;
   const r = mir ? (hh && hh.made === 'creator' ? hh.rpg : null) : CR.rpg;
   const INK = '#26221e', INK2 = '#3c342a', CIN = '#b23a2c', F = (w, px, fam) => w + ' ' + Math.round(px * K) + 'px ' + (fam || SERIF);
@@ -949,7 +915,11 @@ function drawCard(cv, shot) {
   const px = 44, py = 44, pw = V ? W - 88 : 372, ph = V ? 470 : 600;
   c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip();
   const pg = c.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, '#2b2a33'); pg.addColorStop(1, '#151319'); c.fillStyle = pg; c.fillRect(px, py, pw, ph);
-  if (shot) {
+  if (shot && shot._own) {      // moon, far hills, mist behind her
+    c.fillStyle = '#e9dfc0'; c.globalAlpha = .9; c.beginPath(); c.arc(px + pw * .74, py + ph * .24, 46 * K, 0, 7); c.fill(); c.globalAlpha = 1;
+    for (const [k, col, a] of [[.60, '#4b4d60', 26], [.70, '#383a4b', 34], [.80, '#272835', 30]]) { c.fillStyle = col; c.beginPath(); c.moveTo(px, py + ph); for (let i = 0; i <= pw; i += 6) c.lineTo(px + i, py + ph * k - a * K * (Math.sin(i * .021 + k * 40) * .6 + Math.sin(i * .053 + k * 90) * .4)); c.lineTo(px + pw, py + ph); c.fill(); }
+    c.drawImage(shot, px, py, pw, ph);
+  } else if (shot) {
     try {
       const sw = shot.width, sh = shot.height;
       let fx = sw / 2, fy = sh * .5;
@@ -958,7 +928,7 @@ function drawCard(cv, shot) {
       let sx = fx - cw / 2, sy = fy - ch / 2; sx = clamp(sx, 0, Math.max(0, sw - cw)); sy = clamp(sy, 0, Math.max(0, sh - ch));
       c.drawImage(shot, sx, sy, cw, ch, px, py, pw, ph);
     } catch (e) { logE('cardImg', e); }
-  }
+  } else if (wait) { c.fillStyle = '#ecd391'; c.font = F('700', 20, KAI); c.textAlign = 'center'; c.fillText(wait + '……', px + pw / 2, py + ph / 2); c.textAlign = 'left'; }
   const vg = c.createLinearGradient(0, py + ph - 150, 0, py + ph); vg.addColorStop(0, 'rgba(20,14,10,0)'); vg.addColorStop(1, 'rgba(20,14,10,.85)'); c.fillStyle = vg; c.fillRect(px, py + ph - 150, pw, 150);
   c.restore(); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(px, py, pw, ph);
   c.textBaseline = 'alphabetic'; c.textAlign = 'left';
@@ -984,7 +954,7 @@ function drawCard(cv, shot) {
     if (r.roots) { hidden = mir ? (HE.sheetTag().indexOf('未測') >= 0) : r.rootMode !== 'chosen'; L0 = HE.rootLabel(r); rl = hidden || !L0 ? '天定・未測' : L0.name + '（' + L0.tier + '）'; }
     kv('靈根', rl);
     const asp = r.aspire && T.ASPIRE.find(a => a.id === r.aspire); kv('志向', asp ? asp.n + '　（' + facName(asp.fac) + '）' : '—');
-    const bl = T.BLADES.find(b => b.id === ((CR.dna && CR.dna.blade) || r.blade || 'ling')); kv('隨身劍', (bl ? bl.n + '　' + bl.d : '雲夢靈劍'));
+    kv('隨身兵器', weaponText());
     // 命格 cards
     y += 8 * K; c.font = F('800', 17, KAI); c.fillStyle = CIN; c.fillText('命格', rx, y); y += 12 * K;
     const fates = (r.fates || []).filter(id => T.FATE[id]), cwid = (rw - 2 * 10) / 3, chgt = 108 * K;
@@ -1017,9 +987,7 @@ function drawCard(cv, shot) {
     line('命格加成', pv.fateLines.length ? pv.fateLines.join('，') : '無');
     line('起始境界', mir ? (XX.player && XX.player.realmText ? XX.player.realmText + (XX.player.realm2Text ? '・' + XX.player.realm2Text : '') : '凡人境・一級') : CR.skip ? '後天境一級・煉氣期一級' : '凡人境・一級');   // [realms] §8.5
   }
-  // credit (CC BY-NC 4.0: the portrait is a render of the modified model)
   c.font = F('500', 13); c.fillStyle = INK2; c.textAlign = 'left';
-  wrapText(c, (credit() || 'Claris © gacogames, CC BY-NC 4.0') + '　非商業用途', 44, Hh - (V ? 64 : 54), W - 90, 17 * K);
 }
 
 // =====================================================================================================
@@ -1040,7 +1008,7 @@ addEventListener('keydown', e => {
     let used = true; const c = e.code;
     if (c === 'Escape') { if (CR.dlg) dlgClose(); else askBack(); }
     else if (CR.dlg) { used = c !== 'Tab' && c !== 'Enter' && c !== 'Space'; }
-    else if (/^Digit[1-5]$/.test(c)) { const id = TABS[+c.slice(5) - 1][0]; if (!tabBtn[id].hidden) setTab(id); }
+    else if (/^Digit[1-9]$/.test(c) && TABS[+c.slice(5) - 1]) { const id = TABS[+c.slice(5) - 1][0]; if (!tabBtn[id].hidden) setTab(id); }
     else if (c === 'KeyQ' || c === 'KeyE') { const vis = TABS.filter(x => !tabBtn[x[0]].hidden).map(x => x[0]); const i = vis.indexOf(CR.tab); setTab(vis[(i + (c === 'KeyE' ? 1 : vis.length - 1)) % vis.length]); }
     else if (c === 'KeyR') randTab();
     else if (c === 'KeyZ') cycleFrame();
@@ -1075,9 +1043,9 @@ XX.onReady(function creatorMirror() {
 // =====================================================================================================
 // 10. API
 // =====================================================================================================
-XX.creator = {
+XX.creator = { openYaw,
   open, close: () => { if (CR.open) back(); }, isOpen: () => CR.open, canMirror,
   // test-only (docs/modules/charcreate.md §8): commit GAME_DNA + an empty rpg (legacy-equivalent look and stats) and enter
   async debugAccept() { if (!CR.open || CR.mode !== 'new') return false; const cb = CR.onDone; close('done'); const h0 = { v: 1, made: 'creator', dna: Object.assign({}, HE.GAME_DNA), rpg: {} }; if (cb) cb(h0); else XX.setState('play'); return true; },
-  importText, _live: live, _st: CR, _act: act, _reroll: reroll, _render: render, _setTab: setTab, _drawCard: drawCard
+  importText, _live: live, _edit: edit, _undo: undoLook, _dots: DOT, _st: CR, _act: act, _reroll: reroll, _render: render, _setTab: setTab, _drawCard: drawCard
 };

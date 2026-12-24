@@ -27,11 +27,12 @@
 - 引擎與模組用 `setLoad(p, msg)`：`p<.75` 是佈置山河，`.75–1` 是凝聚靈氣，`1` 是喚醒眾生（訊息裡的「n / m」當作比例）。
 - 一段很長的同步工作之前先 `await shown()`，讓剛寫的文字真的畫出來。`done()` 之前有一步「推開山門」（94%）：遊戲的第一格可能要畫好幾秒，所以不先寫到 100%。
 - `localStorage['yunmeng.loadtime'] = {k 雜湊, s 秒, n 1=那次是第一次準備}`；載入時分頁曾在背景就不記。只說「上次約 N 秒」，不預測剩餘時間。
+- 第四階段的最後有一步「喚醒漣月」：等主角的程式解開、部件排好（`window.XX_heroBoot`，見 `lianyue.md` 第 4 節）。失敗只記 `XX.errors`，照樣進標題。
 - `webglcontextlost`：加上 `halt` 停住動畫，畫面由 `84-ctxlost.js` 接手。
 
 ## 載入順序上的兩點
 
-- `allRead()`：看到 `#clarisGLB`（在所有模組之後）或 `DOMContentLoaded` 就算模組都讀完。`buildWorld` 在呼叫 `XX_roadField` / `XX_scatter` / `XX_mask` 前會等它；以前網路很慢時可能搶在模組之前跑。
+- `allRead()`：`DOMContentLoaded` 之後就算模組都讀完。`buildWorld` 在呼叫 `XX_roadField` / `XX_scatter` / `XX_mask` 前會等它；以前網路很慢時可能搶在模組之前跑。
 - 分頁在背景時沒有 `requestAnimationFrame`；`nextFrame` 最多等 1 秒就繼續，載入不會停住。
 
 ## 限制

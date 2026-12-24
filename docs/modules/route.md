@@ -1,5 +1,8 @@
 # route — 登仙之路: 煙雨鎮 → 青冥林 → 千級天梯 → 山門 → 選拔 (binding spec)
 
+> **2026-12 更新**：主角已改為原創角色「漣月」（`docs/modules/lianyue.md`）。本文凡提到舊主角模型、`CH`、`RIB`、`53-hero-look.js`、
+> `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
+
 User request (verbatim): 「鎮到宗門之間，需經過一個有很多怪物的大森林。而宗門在山上，過了森林還要經過一條一千級樓梯。
 樓梯上有不同想加修練者，越高越強。要打敗樓梯上的競爭者，才會到山門。過了山門，在廣場參加選拔。」
 
@@ -32,7 +35,7 @@ Overlay generator: `/tmp/claude-0/s/328128479500/scratchpad/route/plan_map.mjs` 
 | stairway | **千級天梯**: exactly 1000 steps, rise 0.142, run ≈ 0.293, 5 switchback legs up the **south face** of the lifted massif, foot (−44,−166) y 8 → 山門 forecourt (0,−56) y 150. Numbered landings every 100 steps (rivals), unnumbered turning pads at the corners. Visible from the whole town across the rift. |
 | 山門 | the `gate` site moves to the terrace's south rim (0,−51) y 150, facing south down the stairway; a formation curtain closes it until the last rival yields. |
 | 選拔 | on the 宗門廣場 (terrace (0,0) y 150): 測靈根 at a stele → 問心 with the elder → 比武 on a ring vs an outer disciple → ceremony → `joinSect()`. |
-| rivals | 15 humanoid candidates on 10 landings (Lv3 → Lv12 named rival 慕容凌霄 before the gate). Gameplay entities owned by L (combat contract, own AI); **rendered by the town folk figure renderer** (instanced rigid parts) extended with combat poses and weapons (lane B). Not Claris (singleton, re-skinning per instance ≈ 20 draws + 60-100 k tris each). |
+| rivals | 15 humanoid candidates on 10 landings (Lv3 → Lv12 named rival 慕容凌霄 before the gate). Gameplay entities owned by L (combat contract, own AI); **rendered by the town folk figure renderer** (instanced rigid parts) extended with combat poses and weapons (lane B). Not the former model (singleton, re-skinning per instance ≈ 20 draws + 60-100 k tris each). |
 | flight | `XX.flags.flight = false` for mortals (not joined); unlocked at the ceremony. |
 | maple valley | lifted with the massif (y 122-134), reached from 聽濤峰 by the unchanged 楓嶺階: post-join content. The old 楓谷徑 west half and the old 登仙階 / 山門道 / 觀瀑階 / 寒潭階 are removed. |
 | cold pool | stays at water level y 0 inside a 150 m deep cirque pit (M hole): **flight-only** after joining (寒潭階 removed, a viewing terrace at its old head). |
@@ -362,7 +365,7 @@ The default before L's first call is **closed** for all; L applies the saved sta
 > pipeline below stays only as the runtime fallback (`BLD.cfg.figRig = 'folk'`, or `figKit.ok === false`). The `fig` API
 > (`add / set / remove / get / count / ANIM`) is unchanged apart from the optional `who` field. See §16.
 
-- Claris (CH) is a singleton bound to the player's state machine; a second instance needs its own bone texture upload,
+- the former model (CH) is a singleton bound to the player's state machine; a second instance needs its own bone texture upload,
   the per-material passes and the outline per instance (≈ 20 draws and 60-100 k tris per rival) and the clip player is
   wired to `P`. Rejected.
 - Enemy primitive builder (70) gives toon "puppets" — wrong read for human candidates. Rejected for bodies.

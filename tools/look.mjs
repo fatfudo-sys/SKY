@@ -65,16 +65,17 @@ try {
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };
   await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 120000, 'boot: loading screen stuck');
   await page.evaluate(() => { const b = document.querySelector('[data-a=new]'); if (b) b.click(); const k = document.querySelector('#xhNewG [data-a=skip]'); if (k) k.click(); });
-  await until(() => { try { if (XX.creator && XX.creator.isOpen && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && CH.ok && !!(CH.md && CH.md.gc); }, 90000, 'did not reach play');
+  await until(() => { try { if (XX.creator && XX.creator.isOpen && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && (HERO.ready || HERO.kind === 'fallback'); }, 90000, 'did not reach play');
   await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 60000, 'no frame callback');
   if (A['eval-file']) log('eval → ' + JSON.stringify(await page.evaluate(s => (0, eval)('(async()=>{' + s + '\n})()'), fs.readFileSync(A['eval-file'], 'utf8'))));
   await page.evaluate(({ hud, q }) => {
     __PERF.armClock(); window.autoQuality = function () { }; if (AQ.lvl) aqApply(0); XX.setQuality(q); XX.setState('play'); XX.debug.setLevel(20); XX.debug.step(120, 1 / 30);
     try { XX.setTod && XX.setTod.hold && XX.setTod.hold(true); } catch (e) { }
     if (!hud) { const st = document.createElement('style'); st.textContent = 'body>*:not(canvas):not(script){opacity:0!important}canvas.xhud,#xxHud{opacity:0!important}'; document.head.appendChild(st); if (XX.drawUI) XX.drawUI.length = 0; }
+    { const ds = XX.debug.step; XX.debug.step = function (n, dt) { dt = dt || 1 / 60; for (let i = 0; i < (n || 1); i++) { ds.call(this, 1, dt); heroUpdate(dt); } }; }   // the hero's body moves on with the logic steps
     window.LOOK = null; const la = M4.lookAt; M4.lookAt = function (e, a, u) { if (LOOK && e === S.cam.pos) return la(LOOK.eye, LOOK.at, u); return la(e, a, u); };
     XX.lateTick.push(function look() { if (window.LOOKHOLD) LOOKHOLD(); if (LOOK) { S.cam.pos[0] = LOOK.eye[0]; S.cam.pos[1] = LOOK.eye[1]; S.cam.pos[2] = LOOK.eye[2]; } });
-    const dc = window.drawChar; window.drawChar = function () { if (!window.LOOK_NOHERO) return dc.apply(this, arguments); };
+    const dc = window.heroDraw; window.heroDraw = function () { if (!window.LOOK_NOHERO) return dc.apply(this, arguments); };
     window.LOOKGO = async (v) => {
       LOOK = null; XX.setState('play'); try { XX.debug.clearEnemies(); } catch (e) { } XX.enemySys.cfg && (XX.enemySys.cfg.spawner = false); XX.player.hp = XX.player.hpMax; XX.debug.setTod(v.tod == null ? 10 : v.tod);
       const gy = (x, z) => { const g = XX.groundY ? XX.groundY(x, z, hAt(x, z) + 4) : hAt(x, z); return isFinite(g) ? g : hAt(x, z); };
