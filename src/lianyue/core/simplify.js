@@ -85,9 +85,9 @@ function simplify(P, I0, attrs, levels, { code = null, lock = null } = {}) {
   return out;
 }
 
-  /** 一件工作：{ P, I, N, attrs, levels, code, lock, smooth } → { S 描邊法線, lists 各層索引, keep 用到的頂點 } */
+  /** 一件工作：{ P, I, N, attrs, levels, code, lock, smooth, raw:true 頂點編號照舊 } → { S 描邊法線, lists 各層索引, keep 用到的頂點 } */
   function run(j) {
-    const S = j.smooth ? smoothNormals(j.P, j.I, j.N) : null, lists = simplify(j.P, j.I, j.attrs, j.levels, j), n = j.P.length / 3, map = new Int32Array(n).fill(-1); let k = 0; // 以索引出現的次序重排頂點，順便讓顯卡的頂點快取好用
+    const S = j.smooth ? smoothNormals(j.P, j.I, j.N) : null, lists = simplify(j.P, j.I, j.attrs, j.levels, j), n = j.P.length / 3; if (j.raw) return { S, lists, keep: new Uint32Array(0) }; const map = new Int32Array(n).fill(-1); let k = 0; // 以索引出現的次序重排頂點，順便讓顯卡的頂點快取好用
     for (const L of lists) for (let i = 0; i < L.length; i++) { const v = L[i]; if (map[v] < 0) map[v] = k++; L[i] = map[v]; } const keep = new Uint32Array(k); for (let v = 0; v < n; v++) if (map[v] >= 0) keep[map[v]] = v;
     return { S, lists, keep };
   }

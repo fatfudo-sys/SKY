@@ -87,7 +87,7 @@ export class Rig {
   finalize() {
     this._skeleton(); const slots = new Map(); for (const e of this.entries) if (!e.done) { e.done = true; trim(e); if (!slots.has(e.slot)) slots.set(e.slot, []); slots.get(e.slot).push(e); }
     for (const [slot, es] of slots) {
-      const merge = DETAIL.on ? es.filter((e) => !e.solo && !e.sheer && batchable(e.mat)) : [], B = merge.length > 1 ? makeBatches(merge) : null, rest = B ? es.filter((e) => !merge.includes(e)) : es, res = (this.owned[slot] ||= { mats: new Set(), tex: new Set() });
+      const merge = DETAIL.on ? es.filter((e) => !e.solo && !e.sheer && batchable(e.mat)) : [], B = merge.length > 1 ? makeBatches(merge) : null, rest = join(B ? es.filter((e) => !merge.includes(e)) : es), res = (this.owned[slot] ||= { mats: new Set(), tex: new Set() });
       if (B) {
         B.tex.forEach((t) => res.tex.add(t)); for (const { mat, geo, low, order, names, parts } of B.groups) { res.mats.add(mat); const m = this._mesh(geo, mat, `${mat.name}@${slot}`, slot); m.renderOrder = order; m.receiveShadow = true; m.userData.part = parts.join(','); m.userData.names = names; const r = this._mesh(low, mat, m.name + '__mirror', slot); r.layers.set(3); r.userData.isProxy = true; this.meshes[m.name] = m; }
         if (B.line) { res.mats.add(B.line.mat); const o = this._mesh(B.line.geo, B.line.mat, `batch@${slot}__outline`, slot); o.layers.set(1); o.userData.isOutline = true; }
@@ -160,6 +160,11 @@ export class Rig {
 }
 const EYE = new GX.Matrix4(), CAST = [GX.FrontSide, GX.BackSide, GX.DoubleSide].map((side) => new GX.MeshDepthMaterial({ name: 'cast', side, colorWrite: false }));
 const index = (L, n) => new GX.BufferAttribute(n < 65535 ? Uint16Array.from(L) : L, 1);
+/** 不進批次但同材質、同設定的部位（左右袖的薄紗、兩眼）仍併成一個網格 */
+function join(es) {
+  const groups = new Map(), out = []; for (const e of es) { const k = e.morphs || e.g.attributes.aFace ? Symbol() : [e.mat.uuid, e.group, e.outline, e.cast, e.renderOrder].join('|'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+  for (const l of groups.values()) { if (l.length < 2) { out.push(l[0]); continue; } let b = 0; const lists = l[0].lists.map(() => []); for (const e of l) { e.lists.forEach((L, k) => { for (const v of L) lists[k].push(v + b); }); b += e.g.attributes.position.count; } const g = GX.mergeGeometries(l.map((e) => e.g)); out.push({ ...l[0], g, lists: lists.map((L) => Uint32Array.from(L)), part: [...new Set(l.map((e) => e.part))].join(',') }); for (const e of l) e.g = e.lists = null; } return out;
+}
 /** 套用簡化結果：只留用到的頂點，補上描邊法線 */
 function trim(e) {
   const g = e.g, A = g.attributes, n = A.position.count, S = e.S || smoothNormals(A.position.array, g.index.array, A.normal.array); g.setAttribute('aSmooth', new GX.BufferAttribute(S, 3)); if (!e.lists) { const I = g.index.array; e.lists = [I, I, I]; return; }
@@ -168,7 +173,7 @@ function trim(e) {
 }
 /** 一個部位的簡化工作：各種屬性的偏差都折合成公尺，與形狀誤差一起比 */
 function jobOf(e, rest) {
-  const g = e.g, A = g.attributes, P = A.position.array, I = g.index.array, n = P.length / 3, D = DETAIL, kind = e.mat.userData.kind, h = e.mat.userData.hook || {}, face = e.part === 'head', k = e.lod ?? FINE[e.name] ?? (face ? D.face : kind === 'skin' && e.part === 'arms' ? D.hand : kind === 'metal' || kind === 'jade' ? .8 : 1);
+  const g = e.g, A = g.attributes, P = A.position.array, I = g.index.array, n = P.length / 3, D = DETAIL, kind = e.mat.userData.kind, h = e.mat.userData.hook || {}, face = e.part === 'head', k = e.lod ?? FINE[e.name] ?? (face ? D.face : kind === 'skin' && e.part === 'arms' ? D.hand : kind === 'metal' || kind === 'jade' ? .6 : 1);
   const J = A.skinIndex.array, W = A.skinWeight.array, Q = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const w = W[i * 4 + j]; if (!w) continue; const p = rest[J[i * 4 + j]]; Q[i * 3] += p.x * w; Q[i * 3 + 1] += p.y * w; Q[i * 3 + 2] += p.z * w; }
   const flex = (() => { let c = 0; for (let i = 0; i < n; i++) if (W[i * 4] < .97) c++; return c > n * .1; })(), attrs = [{ a: A.normal.array, n: 3, s: 'n:' + D.nrm * (kind === 'metal' ? 1.5 : 1), to: 0 }, { a: Q, n: 3, s: D.skin }, { a: A.aShade.array, n: 1, s: 'n:' + D.sh, to: 0 }, { a: A.color.array, n: 3, s: 'n:' + D.col, to: 0 }, { a: A.aOutline.array, n: 1, s: 'n:.3', to: 0 }];
   if (e.mat.uniforms?.uMap.value || /vUv|uv\b/.test((h.shade || '') + (h.vmain || ''))) { const U = A.uv.array; let a3 = 0, a2 = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2], x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; a3 += Math.sqrt((y * w - z * v) ** 2 + (z * u - x * w) ** 2 + (x * v - y * u) ** 2); a2 += Math.abs((U[b * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[b * 2 + 1] - U[a * 2 + 1])); } if (a2 > 1e-9) attrs.push({ a: U, n: 2, s: Math.sqrt(a3 / a2) * D.uv, to: 0 }); }

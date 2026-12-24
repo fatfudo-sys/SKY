@@ -1,4 +1,6 @@
 // 仙劍：對外介面。const s = createSword({ id, tier, elements }); scene.add(s.object); 每幀 s.update(dt)。
+import { DETAIL } from '../core/detail.js';
+import { reduce } from '../core/simplify.js';
 import * as GX from '../gl/index.js';
 import * as kit from '../core/kit.js';
 import { ELEMENTS, VOID, cleanElements, affinity } from './elements.js';
@@ -70,7 +72,14 @@ function skinMerge(list, pins = null) {
   for (const name of ['aMat', 'aBake']) { const a = new Uint8Array(count * 4); let o = 0; for (const g of all) for (const v of g.attributes[name].array) a[o++] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255 + .5; out.setAttribute(name, new GX.BufferAttribute(a, 4, true)); }
   const S = new Float32Array(count * 3), line = new Float32Array(count); let v = 0, i = 0;
   for (const [, gs, slot] of list) { const v0 = v; for (const g of gs) { const c = g.attributes.position.count, w = g.attributes.aMat.array[0] * 255 + .5 | 0; const F = pins && g.userData.fold, bi = g.attributes.skinIndex?.array, bw = g.attributes.skinWeight?.array; for (let k = 0; k < c; k++) { const o = (v + k) * 4; if (bi) { let s = 0; for (let j = 0; j < 4; j++) { bone[o + j] = bi[k * 4 + j]; s += weight[o + j] = Math.round(bw[k * 4 + j] * 255); } weight[o] += 255 - s; } else { bone[o] = F && F[k] ? pins[F[k] - 1] : slot; weight[o] = 255; } } line.fill(w === 14 ? 0 : 1, v, v + c); for (const x of g.index.array) idx[i++] = x + v; v += c; } smoothNormals(A.position, A.normal, S, v0, v); }
-  out.setAttribute('aSmooth', new GX.BufferAttribute(S, 3)); out.setAttribute('aOutline', new GX.BufferAttribute(line, 1)); out.setAttribute('skinIndex', new GX.BufferAttribute(bone, 4)); out.setAttribute('skinWeight', new GX.BufferAttribute(weight, 4, true)); out.setIndex(new GX.BufferAttribute(idx, 1)); return out;
+  out.setAttribute('aSmooth', new GX.BufferAttribute(S, 3)); out.setAttribute('aOutline', new GX.BufferAttribute(line, 1)); out.setAttribute('skinIndex', new GX.BufferAttribute(bone, 4)); out.setAttribute('skinWeight', new GX.BufferAttribute(weight, 4, true)); out.setIndex(new GX.BufferAttribute(idx, 1)); const low = out.userData.low = new GX.BufferGeometry(); Object.assign(low.attributes, out.attributes); low.setIndex(out.index); out.addEventListener('dispose', () => low.dispose()); slim(out); return out;
+}
+/** 依畫質簡化（背景執行緒）：頂點不動，做好後換上較短的索引；同一片材質、同一根骨骼的頂點才會合併，刃口與稜線由形狀誤差守住 */
+function slim(g) {
+  if (!DETAIL.on) return; const A = g.attributes, n = A.position.count, I = g.index.array, m = A.aMat.array, b = A.skinIndex.array, code = new Int32Array(n), P = A.position.array, U = A.uv.array; for (let i = 0; i < n; i++) code[i] = (m[i * 4] * 31 + m[i * 4 + 1] * 7 + m[i * 4 + 2] * 3 + m[i * 4 + 3]) * 256 + b[i * 4];
+  let a3 = 0, a2 = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t], e = I[t + 1], c = I[t + 2], x = P[e * 3] - P[a * 3], y = P[e * 3 + 1] - P[a * 3 + 1], z = P[e * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; a3 += Math.sqrt((y * w - z * v) ** 2 + (z * u - x * w) ** 2 + (x * v - y * u) ** 2); a2 += Math.abs((U[e * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[e * 2 + 1] - U[a * 2 + 1])); }
+  const tol = DETAIL.weapon, k = Math.min(1, .0004 / tol), B = [A.normal, A.aBake, A.color, A.aB, A.skinWeight], s = ['n:' + Math.max(.35, DETAIL.nrm), 'n:60', 'n:' + Math.max(.12, DETAIL.col), 'n:' + Math.max(.05, DETAIL.col * .6), 'n:40'], attrs = B.map((a, i) => ({ a: a.array, n: a.itemSize, s: s[i], to: 0 })); if (a2 > 1e-9) attrs.push({ a: U, n: 2, s: Math.sqrt(a3 / a2) * .3 * k, to: 0 });
+  reduce({ P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, raw: true, levels: [{ tol, turn: Math.min(.2, DETAIL.turn) }, { tol: Math.max(tol, .002), bare: true, turn: 0 }] }).then(({ lists }) => { const ix = (L) => new GX.BufferAttribute(n < 65535 ? Uint16Array.from(L) : L, 1); g.setIndex(ix(lists[0])); if (g.userData.low) g.userData.low.setIndex(ix(lists[1])); g.userData.slim = true; }, () => {});
 }
 /** 描邊用：同位置法線平均，硬稜處不裂開。整數座標雜湊，不配字串 */
 function smoothNormals(p, n, out, a, b) {
@@ -85,14 +94,16 @@ export function createSword(opt = {}) {
      object = new GX.Group(), body = new GX.Group(), fx = makeSwordFX(U); object.name = 'sword'; object.add(body); body.add(fx.group);
   const sheath = new GX.Group(); sheath.name = 'sheath'; sheath.visible = false;
   const pool = {}; let cur = null, time = 0, job = null, open = 1, spread = 1; const Q = new GX.Quaternion(), q2 = new GX.Quaternion(), v = new GX.Vector3(), last = new GX.Vector3(), lag = new GX.Vector3(), down = new GX.Vector3(), Y = new GX.Vector3(0, -1, 0); let warm = false;
+  /** 投影（第 2 層）與倒影（第 3 層）用的輕網格 */
+  const proxy = (o, skel, I) => { o.bind(skel, I); o.name = 'cast'; o.frustumCulled = false; o.layers.set(2); o.layers.enable(3); o.castShadow = !!opt.castShadow; o.userData.isProxy = true; return o; };
   function build() {
     const P = use(st.id, st.tier); if (cur) { body.remove(cur.group); cur.skel.dispose(); release(cur.P); } const group = new GX.Group(), floats = [], pins = []; // 材質固定共用一組、顏色在頂點裡，換階不重編著色器
     const mat = (k) => (pool[k] ||= swordMaterial(k, U));
     const bones = {}, host = (b) => { if (!b || b === 'hand') return group; if (!bones[b]) { bones[b] = new GX.Group(); bones[b].matrixAutoUpdate = false; group.add(bones[b]); } return bones[b]; };
     let tas = null; const slots = P.slots.map((q) => { if (!q) return group; if (q.tas) { tas = new GX.Group(); tas.position.set(...P.tassel); group.add(tas); return tas; } if (q.pin) { const h = new GX.Group(); group.add(h); pins.push({ h, p: q.pin, at: q.at }); return h; } if (!q.anim) return host(q.bone); const h = new GX.Group(); h.position.set(...(q.anim.p || [0, 0, 0])); host(q.bone).add(h); floats.push({ h, a: q.anim, wide: q.wide, fold: q.fold, p0: h.position.clone(), home: q.fold && inside(P.sheath, h.position) }); return h; });
     const skel = new GX.Skeleton(slots, slots.map(() => new GX.Matrix4())), I = new GX.Matrix4();
-    const put = (geo, m, order) => { const o = new GX.SkinnedMesh(geo, m); o.bind(skel, I); o.frustumCulled = false; o.renderOrder = order; o.castShadow = !!opt.castShadow && !m.transparent; group.add(o); return o; };
-    for (const { mat: k, geo } of P.batch) { const m = mat(k); put(geo, m, k === 'crystal' ? 9 : 0).name = k; if (m.userData.outlineWidth) { const o = put(geo, pool.line ||= swordOutline(U), 0); o.layers.set(1); o.userData.isOutline = true; o.castShadow = false; } }
+    const put = (geo, m, order) => { const o = new GX.SkinnedMesh(geo, m); o.bind(skel, I); o.frustumCulled = false; o.renderOrder = order; group.add(o); if (!order && geo.userData.low && m.side !== GX.BackSide) group.add(proxy(new GX.SkinnedMesh(geo.userData.low, m), skel, I)); return o; };
+    for (const { mat: k, geo } of P.batch) { const m = mat(k); put(geo, m, k === 'crystal' ? 9 : 0).name = k; if (m.userData.outlineWidth && !(k === 'fit' && DETAIL.on && !DETAIL.weaponLine)) { const o = put(geo, pool.line ||= swordOutline(U), 0); o.layers.set(1); o.userData.isOutline = true; o.castShadow = false; } }
     body.add(group); fold = -1; dress(P.sheath, harness = null);
     cur = { P, group, floats, pins, tas, bones, skel }; U.uTier.value = st.tier; U.uLen.value = P.len; U.uSurf.value = SWORDS[st.id].surf || 0; fx.set(st.tier, P.len, P.prof, P.ghost, SWORDS[st.id].fxScale || 1); paint(); pose(0);
   }
@@ -101,7 +112,7 @@ export function createSword(opt = {}) {
   function dress(S, h) {
     const old = sheath.children.filter((o) => o.isSkinnedMesh); for (const o of [...sheath.children]) if (!o.isSkinnedMesh || !S) sheath.remove(o); casing?.geo.dispose(); casing?.skel.dispose(); casing = null; if (!S || !opt.carried) return; const n = S.raw.attributes.position.count; if (!S.raw.attributes.skinIndex) { const w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1; S.raw.setAttribute('skinIndex', new GX.BufferAttribute(new Float32Array(n * 4), 4)); S.raw.setAttribute('skinWeight', new GX.BufferAttribute(w, 4)); }
     const geo = skinMerge([['fit', h ? [S.raw, h.geo] : [S.raw], 0]]), skel = new GX.Skeleton([sheath, ...(h?.bones || [])], [new GX.Matrix4(), ...(h?.inverses || [])]), m = (pool.case ||= swordMaterial('fit', UC)), l = (pool.caseLine ||= swordOutline(UC)), I = new GX.Matrix4(); casing = { geo, skel }; if (h?.free) sheath.add(h.free);
-    for (const [i, k] of [m, l].entries()) { if (old[i]) { old[i].geometry = geo; old[i].bind(skel, I); continue; } const o = new GX.SkinnedMesh(geo, k); o.bind(skel, I); o.name = 'sheath'; o.frustumCulled = false; if (k === l) { o.layers.set(1); o.userData.isOutline = true; } else o.castShadow = !!opt.castShadow; sheath.add(o); }
+    for (const [i, k] of [m, l].entries()) { if (old[i]) { old[i].geometry = geo; old[i].bind(skel, I); continue; } const o = new GX.SkinnedMesh(geo, k); o.bind(skel, I); o.name = 'sheath'; o.frustumCulled = false; if (k === l) { o.layers.set(1); o.userData.isOutline = true; } sheath.add(o); } if (old[2]) { old[2].geometry = geo.userData.low; old[2].bind(skel, I); } else sheath.add(proxy(new GX.SkinnedMesh(geo.userData.low, m), skel, I));
   }
   function paint() { const [a, b] = st.elements.map((e) => ELEMENTS[e]), A = a || VOID, B = b || A; U.uC1.value.set(A.c); U.uD1.value.set(A.d); U.uK1.value = A.k; U.uC2.value.set(B.c); U.uD2.value.set(B.d); U.uK2.value = B.k; U.uDual.value = b ? 1 : 0; U.uClash.value = affinity(st.elements).clash ? 1 : 0; fx.place(); }
   const back = (x) => x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
@@ -126,7 +137,7 @@ export function createSword(opt = {}) {
     setReveal(y = 99) { if (!job) U.uRev.value = y; },
     /** 拳套：get(骨名) 回傳該骨在本兵器座標系的世界矩陣；null 表示回到獨立展示 */
     bind(get) { if (!get) { for (const g of Object.values(cur.bones)) { g.matrix.identity(); g.matrixWorldNeedsUpdate = true; } return; } const inv = get('hand').clone().invert(); for (const [b, g] of Object.entries(cur.bones)) { g.matrix.multiplyMatrices(inv, get(b)); g.matrixWorldNeedsUpdate = true; } }, get busy() { return !!job; },
-    get stats() { let tris = 0, draws = 0; body.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible) { draws++; if (o.isMesh && !o.userData.isOutline) tris += (o.geometry.index?.count || 0) / 3; } }); return { tris, draws, sheath: sheath.children[0]?.geometry ? (sheath.children.find((o) => o.isSkinnedMesh)?.geometry.index.count || 0) / 3 : 0 }; },
+    get stats() { let tris = 0, draws = 0; body.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible && !o.userData.isProxy) { draws++; if (o.isMesh && !o.userData.isOutline) tris += (o.geometry.index?.count || 0) / 3; } }); return { tris, draws, sheath: sheath.children[0]?.geometry ? (sheath.children.find((o) => o.isSkinnedMesh)?.geometry.index.count || 0) / 3 : 0 }; },
     /** 換劍、換階、換屬性；只有屬性改變時不重建模型 */
     set(patch = {}) { const n = cleanSword({ ...api.state, ...patch }), re = n.id !== st.id || n.tier !== st.tier; cancel(); reset(); Object.assign(st, n); re ? build() : paint(); return api; },
     /** 突破到下一階（或指定階），播放升階特效；回傳 Promise */
