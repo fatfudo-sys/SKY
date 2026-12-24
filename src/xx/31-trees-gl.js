@@ -242,6 +242,11 @@ function gather(refl) {
   }
   treeStats.near = near; treeStats.far = far; treeStats.cards = cards;
 }
+// [perf] the light pass after the depth pass (equal depth only): the holes are cut already, so its programs carry no discard and no alpha-to-coverage, and the chip can throw
+// hidden leaves away before shading them. Behind the houses of a street that was all of them. The plain programs stand in until these are compiled.
+const LITS = [[() => SRC.treeVS, () => XL.solid(SRC.treeCardFS), 'treeCS', () => progs.treeC], [() => IMP_VS, () => XL.solid(IMP_FS), 'treeImpS', () => st.pI]].map(([v, f, n, old]) => ({ v, f, n, old, p: null, w: null }));
+(XX.warm = XX.warm || []).push(() => D3D ? LITS.map(o => [o.v(), o.f(), true]) : []);
+function litP(i) { const o = LITS[i]; if (o.p) return o.p; o.w = o.w || progLate(o.v(), o.f()); if (!o.w()) return o.old(); try { o.p = program(o.v(), o.f(), o.n); } catch (e) { XX.logErr('trees:solid', e); o.p = o.old(); } return o.p; }
 drawTrees = function drawTreesXX(refl) {
   if (!st.ready) return; bakeIfNeeded(); gather(refl); const P = S.player, on = !refl && P && S.cam.dist > 0, ms = refl || typeof SF === 'undefined' || SF.samples > 1, a0 = ms ? .06 : .5;      // no MSAA: no alpha-to-coverage, the edge is a plain cut
   const use = p => { useP(p); const l = p.u('uOccP'); if (l) on ? gl.uniform4f(l, P.x, P.y + 1.1, P.z, 1) : gl.uniform4f(l, 0, 0, 0, 0); if (p.u('uA0')) gl.uniform2f(p.u('uA0'), a0, 0); return p; };
@@ -253,8 +258,9 @@ drawTrees = function drawTreesXX(refl) {
   const two = st.prepass == null ? D3D : st.prepass, I = bins[NK * 3]; if (I.n) flush(st.imp, I);
   for (let s = two ? 0 : 1; s < 2; s++) {
     if (two) { gl.depthFunc(s ? gl.EQUAL : gl.LEQUAL); gl.depthMask(!s); }
-    let p = use(progs.treeC); if (!s) gl.uniform2f(p.u('uA0'), a0, 1); for (let l = 0; l < 3; l++) for (let k = 0; k < NK; k++) drawPart(k, l, true);
-    if (I.n) { p = use(st.pI); if (!s) gl.uniform2f(p.u('uA0'), a0, 1); gl.bindVertexArray(st.imp.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, I.n); stats.draws++; }
+    const lit = two && s; if (lit) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    let p = use(lit ? litP(0) : progs.treeC); if (!s) gl.uniform2f(p.u('uA0'), a0, 1); for (let l = 0; l < 3; l++) for (let k = 0; k < NK; k++) drawPart(k, l, true);
+    if (I.n) { p = use(lit ? litP(1) : st.pI); if (!s) gl.uniform2f(p.u('uA0'), a0, 1); gl.bindVertexArray(st.imp.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, I.n); stats.draws++; }
   }
   if (two) { gl.depthFunc(gl.LEQUAL); gl.depthMask(true); } flatFirst(false);
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(null);

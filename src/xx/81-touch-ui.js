@@ -236,6 +236,7 @@ body.touch #xxFarmPanel [data-act=close]{white-space:nowrap}
 }
 @media (orientation:landscape) and (max-height:520px){body.touch #qzBox{width:calc(100vw - 16px - var(--sl) - var(--sr));height:calc(100vh - 12px);height:calc(100dvh - 12px);grid-template-columns:minmax(0,1fr) 250px}body.touch #qzHdr{padding:3px 8px 3px 14px}body.touch :is(#qzHdr span:first-child){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #xtStack #xhHint .sk{position:relative}#xtStack #xhHint .sk::after{content:'';position:absolute;inset:-10px -14px}
+#xtStack #xhHint :is(.lo,.no){min-height:40px;margin:5px 8px 0 0;padding:6px 14px;font-size:13px}#xtStack #xhHint :is(.lo,.no)::after{inset:-3px -3px}
 
 /* ---- landscape sizes ---- */
 @media (orientation:landscape){#xt #xhBuffs{max-height:var(--bfh,none);overflow:hidden}}

@@ -52,3 +52,7 @@ K.add({ x, z, k: 'my', fn(b, lod) {           // 模組載入時或 arch 建造�
 
 `XX.qzKit.stats`（各級三角面、cells、MB、建造 ms）、`XX.qzBuild.stats`、`XX.qzBuild.ready`、`XX.qzKit.lampStat()`（登記的燈、這一幀的光暈與光池數）。
 - 紫雲外麓（地形晚一步改的 `XX.qmLate`、風偃松、焦石盆地）另見 `ziyunfoot.md`。
+
+## 繪製（2026-12 起）
+
+每件（`add` 的一筆）記住自己在各級索引裡的區段與包圍盒：逐件裁剪、逐件選級（有遲滯）、由近到遠畫。有鏤空的部位（火焰 `GLOW`、字 `TEXT`、葉 `LEAF`）排在每格索引的最後，用帶 `discard` 的著色器；其餘用不帶的。新增會 `discard` 的部位要加進 `HOLES`，並同時改 `09-lite.js` 的短著色器。詳見 perf.md。

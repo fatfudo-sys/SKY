@@ -992,7 +992,6 @@ function* groundGrids() {
 }
 function* initGL() {
   yield* QM.initGL(); yield;
-  const pT = program(TER_VS, SRC.terrainFS, 'qmTer');
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const b = buf(TER.V); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
@@ -1000,10 +999,15 @@ function* initGL() {
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TER.I, gl.STATIC_DRAW); TER.V = TER.I = null;
   gl.bindVertexArray(null);
-  G.ter = { p: pT, vao }; yield;
+  G.ter = { vao }; yield;
   yield* groundGrids();
   G.ok = true;
 }
+// ground programs of the plain: the short one (09-lite.js) at low and on the governor's last rungs; the engine's old terrain shader only stands in where the full one is missing
+let pOld = null, pLite = null, wLite = null; const LT = [XL.groundVS(TER_VS), XL.groundFS()];
+(XX.warm = XX.warm || []).push(low => [low ? LT : [...LT, true]]);
+const terProg = () => pOld || (pOld = program(TER_VS, SRC.terrainFS, 'qmTer'));
+function terLite(refl) { if (pLite === 0 || !XL.on()) return null; if (pLite) return pLite; if (qName !== 'low') { wLite = wLite || progLate(LT[0], LT[1]); if (!wLite()) return null; } try { return pLite = program(LT[0], LT[1], 'qmLite'); } catch (e) { pLite = 0; XX.logErr('qingming:lite', e); return null; } }
 const camLow = () => S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6;
 function drawLower(refl) {
   if (!G.ok || !camLow() || !WO.low) return;
@@ -1012,14 +1016,14 @@ function drawLower(refl) {
   if (XX.qzBuild && XX.qzBuild.draw) XX.qzBuild.draw(cam, here ? 900 : 700, here, refl);   // [qzbuild] after QM.draw's agents would be one frame late for boats: same positions, drawn here
   G.stats.scene = QM.draw(cam, here ? 900 : 700, here);
   // terrain: after the buildings — most of it is behind them and it is the dearest shader here
-  const t = G.ter, xt = window.XT_terProg ? XT_terProg(refl) : null; if (xt) gl.uniform4f(xt.u('uXT'), 0, 0, 1, refl ? 0 : XT_inset()); else { gl.useProgram(t.p); setCommon(t.p); } gl.disable(gl.CULL_FACE);   // [XX terra] 07-terra.js at med and better
+  const t = G.ter; if (!refl) gpm(11); const lp = terLite(refl), xt = !lp && window.XT_terProg ? XT_terProg(refl) : null; if (xt) gl.uniform4f(xt.u('uXT'), 0, 0, 1, refl ? 0 : XT_inset()); else { const p = lp || terProg(); gl.useProgram(p); setCommon(p); } gl.disable(gl.CULL_FACE);   // [XX terra] 07-terra.js at med and better, 09-lite.js at low and on the light rungs
   gl.bindVertexArray(t.vao); let n = 0;
   for (const tl of TER.tiles) {
     const d = Math.hypot(tl.cx - cam[0], tl.cz - cam[2]) - tl.r; if (d > 1500) continue;
     if (!boxVisible(tl.x0, tl.y0 - 1, tl.z0, tl.x1, tl.y1 + 1, tl.z1)) continue;
     const r = d < 230 ? tl.f : tl.c; gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_INT, r[0] * 4); n++;
   }
-  G.stats.tiles = n;
+  G.stats.tiles = n; if (!refl) gpm(2);
   // the water itself is the engine's (waterFS), drawn after the opaque scene is resolved
 }
 drawLower.label = 'qingming:draw';

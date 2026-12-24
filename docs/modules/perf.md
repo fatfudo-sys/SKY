@@ -4,12 +4,13 @@ Target: 60 FPS at 極 + FSR 品質 on an integrated GPU (≤ 14 ms of GPU time).
 
 ## 效能詳情 (`src/xx/37-gpuprof.js`)
 
-Settings → 效能詳情. Every second: GPU ms, triangles and draws per pass (陰影 倒影 不透明 樹 草 天空 水 特效 後製 合計), FPS, script ms, the size
+Settings → 效能詳情. Every second: GPU ms, triangles and draws per pass (陰影 倒影 建築 人物 地面 物件 樹 草 天空 水 特效 後製 合計), FPS, script ms (render only), 計時外 = frame minus GPU sum (waiting for the screen, browser, HUD), the size
 really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name (last line, always shown: a laptop with two chips may use the slow one; Windows 設定 → 顯示器 → 圖形 → Chrome → 高效能). Without `EXT_disjoint_timer_query_webgl2` it says so and shows only the counts.
 
 - `render()` calls `gpm(id)` at each pass boundary; while the readout is off that is one boolean test. While it is on, a mark ends the
   running `TIME_ELAPSED` query and starts the next, so queries cannot nest or overlap and 合計 is the sum of all segments. The whole-frame query
   (governor) and the ripple query stay off meanwhile; the governor is fed the sum.
+- The solid part has four groups: 建築 (houses, halls, town kit, boats), 人物 (crowd, hero, townsfolk, creatures), 地面, 物件 (all the rest). `groupOf` in 37-gpuprof.js sorts the hooks of `XX.draw` / `XX.drawOcc` by label: a new hook with many triangles should get a line there.
 - A new pass in `render()`: put `gpm(id)` before it and `gpm(previous id)` after it. Never open a `TIME_ELAPSED` query elsewhere without
   testing `GPM.on` and `gq.run`.
 - Place: bottom left; with touch controls small, in the middle under the prompts (`place()`). Below 900 px of height the small form is used.
@@ -26,9 +27,12 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 | R4 | 6th | 1/4 | " | .7 | .8 | 2 | .84 | 1 |
 | R5 | 6th | 1/4 | " | .65 | .8 | 2 | .77 | 2 |
 | R6 | 7th | off | " | .6 | .75 | 2 | .7 | 3 |
-| R7 | 7th | off | " | .5 | .7 | 2 | .6 | 4 |
-| R8 輕量 | 7th | off | " | .35 | .5 | none | .5 | 4, `AQ.lite` |
+| R7 輕量材質 | 7th | off | " | .5 | .7 | 2 | .8 | 4, short programs |
+| R8 輕量材質 | 7th | off | " | .35 | .5 | none | .5 | 4, short programs, `AQ.lite` |
 
+- The player's 算繪解析度 (`SET.rscale`, only ever set by hand in the pause menu, default 自動) is an **upper limit** while the governor works (`aqScale`), and exact with 動態解析度 off. It used
+  to replace the rung's scale, so a saved 100 % kept R8 at full size. With FSR the internal size never falls below 45 % of the output (`FSR_FLOOR`; 35 % with 升頻 效能). Rung names carry no percentages; readouts add `AQ.real`, the scale left after all floors (with 升頻 平衡 R8 reads 68 %, not 50 %).
+- At R7 / R8 for about 45 s at 中 or above a single quiet hint offers 低 with one tap (`LOWQ` in 80-hud.js, once per save, `SET.tut.lowq`). Quality is never changed without the tap (except 自動, as before).
 - Twice a second it compares the mean frame of the last second (worst 5 % dropped) with 16.7 ms. 4 % over twice in a row, or 25 % over once
   → down, as many rungs as the timer asks for (without a timer at most two). Then a third of a second of rest.
 - R8 is the floor for weak integrated GPUs: flat materials (`uXmQ` 0 at any quality), no MSAA (cut-out edges are a plain threshold: `uA0` in 31-trees-gl.js).
@@ -40,6 +44,39 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - It never treats a slow frame rate as a slow display. (It used to: 22 ms steady was read as a 48 Hz screen and accepted.)
 - On unless the player switched 動態解析度 off (`SET.dynRes === false`).
 - A module with a distance of its own multiplies it by `AQ.on?AQ.lod:1`; plants by `AQ.grass`.
+
+## Weak graphics chips in the city (`src/xx/09-lite.js`, 2026-12)
+
+青州城, main street, noon, Radeon Vega 8, 1296×729 → 1080p. Measured by the player: 高 R8 71 ms GPU (solid 57), 低 28.7 ms (solid 20.3). The solid part was three things: a program of 2500–5300
+instructions on 2–4 layers per pixel, 0.9 M triangles, and a geometry shader on every crowd draw.
+
+- **Short programs** (`XL.on()` = 低, or `AQ.lvl` 4): houses, crowd and the ground of the plain have a second program without the material library. Fog, cloud and mountain shade and the material's mean
+  colour are per vertex; light is the sun plus three constants per frame (`XL.light`, the sky term of `xmSkyAmb`); one shadow map per pixel, two taps, no dither. Lawn between standing blades is darkened like the full ground (`uGrassFar`); compare both programs at 坊市 after a change. Patterns are drawn by hand and fade before they get finer than a pixel.
+- `XL.duo(name, full, lite, init, split)` = a family of programs. `get(solid)` returns the one to draw with and never blocks when another can stand in (`progLate`). A new large draw of the plain should come with a lite pair.
+- **No discard where nothing has holes** (`XL.solid`): a program with `discard` can lose early depth rejection. A house cell's indices are sorted: walls first, flames / writing / leaves (`HOLES`) last with the plain program.
+  The light pass of the tree cards (after the depth pass) also has no discard and no alpha-to-coverage now; it is a copy of the program with the same vertex shader (checked: identical DXBC), so `EQUAL` still matches.
+- **Houses item by item** (`part`, `split`, `drawCell` in 99-qz-bkit.js): every item knows its box and its index range in each level; per frame it is culled, given its own level (with hysteresis) and drawn near to far with `WEBGL_multi_draw`.
+  Same picture at every quality; 高 R0 in the street 768k → 381k triangles.
+- **Crowd**: on Direct3D the indices are turned (a,b,c)→(c,a,b), so the first-vertex rule gives the colours of the last one and `flatFirst` can be used: no geometry shader. Level distances follow `XL.k()` (rung, and lines of the picture); short programs: at most 120 m and nobody under 6 px.
+  At those rungs people do not dissolve in dots: far ones grow with distance, one right in front of the lens is left out.
+- **Upscaling** at the same steps is one pass with five taps (`FSR_LITE`) instead of EASU + RCAS.
+- **HUD**: every full-screen layer of the page is blended over the canvas by the browser, outside all timers. 33 layers → 15: no `will-change` on bars, `#xhCv` is hidden while it is empty, the quest marker has a canvas of its own size (`#xhQk`). Do not draw per frame into a full-screen 2D canvas, and do not give `will-change` / endless animations to things that rest.
+
+Counted in the page and with real ANGLE + FXC (executed instructions per lane; shader compile time on this machine):
+
+| | before | after |
+|-|-|-|
+| houses, people, ground: instructions per pixel | 2640 · 2520 · 3000 (低) / 5260 | 640 · 240 · 900 |
+| compile s, houses · crowd · ground | 8.0–9.9 · 3.8 · 12+ | .5 · .2 · .3 (and 8.8 in the background for the houses without discard) |
+| 高 R8: houses · people triangles | 435k · 371k | 180k · 138k |
+| 低: houses · people triangles | 92k · 163k | 66k · 148k |
+| model, solid part, 低 | 16.7–21 ms (measured 20.3) | 6–7 ms |
+| model, solid part, 高 R8 | 28–35 ms (measured 56.5) | 6–7 ms at 864×486 |
+| model, solid part, 中 R0 · R6 · R7 | – | 28–37 · 16–22 · about 8 ms |
+
+The heaviest view found so far is further west (x 1440, z 326, looking west at the red tavern): 高 R7 377k + 54k house triangles (five houses within 13 m are 150k of them), 127k people, 125k ground; model 10–11 ms solid, against 6 ms in the table's view. 低 there: 242k house triangles.
+
+The model (rasterised draw list, HiZ, instruction count, 512 lanes at 1.8 GHz × the efficiency of the measured post pass, vertices at the measured shadow rate) is not a measurement: the next 效能詳情 screenshot from the laptop decides.
 
 ## Direct3D: no constant arrays in pixel shaders (4 FPS on a Radeon Vega 8, 2026-12)
 

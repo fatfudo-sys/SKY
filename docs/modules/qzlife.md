@@ -22,7 +22,7 @@
 
 ## 除錯
 `XX.qzLife.flush()` 立即建完；`XX.qzLife.show(['farmer','lady'], x, z, {gap, yaw, walk, stand})` 在世界座標排一列，`hide()` 收掉；`XX.qzLife.stats`：agents / drawn / tris / draws / js（毫秒）/ buildMs；`XX.qzLife.cfg.on = false` 換回舊方塊。
-`cfg.far`（各畫質的可見距離）與 `cfg.L`（四級精度的切換距離）可調。
+`cfg.far`（各畫質的可見距離）與 `cfg.L`（四級精度的切換距離）可調；調節器降級時距離隨 `XL.k()` 縮短，低畫質與 R7／R8 改用短著色器（`09-lite.js`，見 perf.md）。
 
 貼圖單元：27 動作表、28 人員資料、29 臉與衣褶（陣列）；每次繪製前自行綁定。
 
