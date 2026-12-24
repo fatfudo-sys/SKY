@@ -69,7 +69,7 @@ function show() {
   const r = last = read(), L = [], a = r.auto, Qn = { low: '低', med: '中', high: '高', ultra: '極' }[r.quality] || r.quality;
   L.push(r.fps.toFixed(0) + ' FPS　每幀 ' + r.frameMs.toFixed(1) + ' ms　程式 ' + r.jsMs.toFixed(1) + ' ms' + (r.gapMs != null ? '　計時外 ' + r.gapMs.toFixed(1) + ' ms' : ''));
   L.push('算繪 ' + r.w + '×' + r.h + (r.w !== r.ow ? ' → ' + r.ow + '×' + r.oh : '') + '　MSAA×' + (r.msaa || 1) + (r.hdr ? '　HDR' : ''));
-  L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關' + (a && a.scale < 1 ? ' · 解析度 ' + Math.round(a.scale * 100) + '%' : ''))); if (!small) L.push('');
+  L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關' + (a && a.real < 1 ? ' · 解析度 ' + Math.round(a.real * 100) + '%' : ''))); if (!small) L.push('');
   if (!ext) L.push('此瀏覽器不提供 GPU 計時，以下只有三角形數'); else if (!r.gpu) L.push('GPU 計時尚無結果（顯示卡忙碌或計時中斷）');
   L.push(pad('項目', 10) + (r.gpu ? pad('GPU ms', 9) : '') + pad('三角形', 9) + '繪製');
   if (touch()) {      // phone: three items per line

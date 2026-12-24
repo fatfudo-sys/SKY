@@ -347,10 +347,10 @@ function stream(e,budget){
 }
 let ft=0;
 function tick(e){const now=performance.now(),dt=ft?now-ft:16;ft=now;const jump=hyp(e[0]-lastC[0],e[2]-lastC[1])>30;lastC=[e[0],e[2]];stream(e,jump?900:clamp(dt*.16,2.5,220));}
-const mdx=gl.getExtension('WEBGL_multi_draw'),MC=new Int32Array(4096),MO=new Int32Array(4096);
+const mdx=gl.getExtension('WEBGL_multi_draw'),MC=new Int32Array(8192),MO=new Int32Array(8192);
 // index ranges [offset, count] of one mesh in one call
 function runs(m,A){
-  if(!A.length)return;let n=0;for(const[o,c]of A){if(!c)continue;if(n&&MO[n-1]+MC[n-1]*m.sz===o*m.sz)MC[n-1]+=c;else if(n<4096){MO[n]=o*m.sz;MC[n++]=c;}}if(!n)return;
+  if(!A.length)return;let n=0;for(const[o,c]of A){if(!c)continue;if(n&&MO[n-1]+MC[n-1]*m.sz===o*m.sz)MC[n-1]+=c;else if(n<8192){MO[n]=o*m.sz;MC[n++]=c;}}if(!n)return;
   gl.bindVertexArray(m.vao);if(mdx&&n>1)mdx.multiDrawElementsWEBGL(gl.TRIANGLES,MC,0,m.ty,MO,0,n);else for(let i=0;i<n;i++)gl.drawElements(gl.TRIANGLES,MC[i],m.ty,MO[i]);KIT.stats.drawn++;
 }
 // one cell near the camera, item by item; what is far enough for the coarse level goes to the far list L2, everything with holes to H

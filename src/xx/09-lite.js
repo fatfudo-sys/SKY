@@ -143,7 +143,7 @@ void main(){vec3 P=vPw.xyz;if(P.y<uClipY)discard;vec2 p=P.xz;float wy=P.y-uWO.y,
   vec3 so=mix(vec3(.335,.27,.195),vec3(.455,.375,.27),n3*.6+n1*.4);so=mix(so,mix(lum3(pt.rgb),pt.rgb,.62)*(.76+.24*n1),cov);so=mix(so,XM_MEAN[${window.XM_BAKE.NAMES.indexOf('SAND_PEBBLE')}].rgb*vec3(.64,.60,.53),smoothstep(.42,.62,worn*(.6+n2)));
   so=mix(so,mix(vec3(.60,.585,.55),vec3(.70,.67,.62),n2)*(.75+.35*n4),smoothstep(.35,.65,spF));
   so=mix(so,mix(vec3(.45,.415,.275),gm,.40)*.88,clamp(.45+gw*.9-worn*.45-cov,0.,.80)*smoothstep(.20,.58,n2*.6+n4*.4));
-  vec3 tg=gm*mix(vec3(.76,.84,.82),vec3(1.16,1.08,.92),smoothstep(.2,.8,n3*.5+n1*.5))*(.82+.24*n2+.12*n4);c=mix(so,tg,turf);}
+  vec3 tg=gm*mix(vec3(.76,.84,.82),vec3(1.16,1.08,.92),smoothstep(.2,.8,n3*.5+n1*.5))*(.82+.24*n2+.12*n4)*vec3(.91,.91,.87);c=mix(so,tg,turf)*mix(1.,.60,(1.-smoothstep(uGrassFar*.35,uGrassFar*1.05,d))*gw);}   // between standing blades the ground lies in their shade
  if(road>.015){vec3 r;float a=max(sd,0.);
   if(trK>.5){float q=(a+(n1-.5)*.22-.50)/.17,rut=exp(-q*q);r=mix(vec3(.345,.28,.205),vec3(.475,.395,.295),n3*.4+n1*.35+.25*n2);r=mix(r,r*vec3(.72,.70,.68),rut*.75)*(.86+.28*n4);
    r=mix(r,gm*.9,smoothstep(.95,1.85,a+(n2-.5)*1.1+(n1-.5)*.9)*.55*smoothstep(.02,.30,M.r));}

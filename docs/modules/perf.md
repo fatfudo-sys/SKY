@@ -31,7 +31,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 | R8 輕量材質 | 7th | off | " | .35 | .5 | none | .5 | 4, short programs, `AQ.lite` |
 
 - The player's 算繪解析度 (`SET.rscale`, only ever set by hand in the pause menu, default 自動) is an **upper limit** while the governor works (`aqScale`), and exact with 動態解析度 off. It used
-  to replace the rung's scale, so a saved 100 % kept R8 at full size. With FSR the internal size never falls below 45 % of the output (`FSR_FLOOR`). Rung names carry no percentages; readouts add the scale really used.
+  to replace the rung's scale, so a saved 100 % kept R8 at full size. With FSR the internal size never falls below 45 % of the output (`FSR_FLOOR`; 35 % with 升頻 效能). Rung names carry no percentages; readouts add `AQ.real`, the scale left after all floors (with 升頻 平衡 R8 reads 68 %, not 50 %).
 - At R7 / R8 for about 45 s at 中 or above a single quiet hint offers 低 with one tap (`LOWQ` in 80-hud.js, once per save, `SET.tut.lowq`). Quality is never changed without the tap (except 自動, as before).
 - Twice a second it compares the mean frame of the last second (worst 5 % dropped) with 16.7 ms. 4 % over twice in a row, or 25 % over once
   → down, as many rungs as the timer asks for (without a timer at most two). Then a third of a second of rest.
@@ -51,7 +51,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 instructions on 2–4 layers per pixel, 0.9 M triangles, and a geometry shader on every crowd draw.
 
 - **Short programs** (`XL.on()` = 低, or `AQ.lvl` 4): houses, crowd and the ground of the plain have a second program without the material library. Fog, cloud and mountain shade and the material's mean
-  colour are per vertex; light is the sun plus three constants per frame (`XL.light`, the sky term of `xmSkyAmb`); one shadow map per pixel, two taps, no dither. Patterns are drawn by hand and fade before they get finer than a pixel.
+  colour are per vertex; light is the sun plus three constants per frame (`XL.light`, the sky term of `xmSkyAmb`); one shadow map per pixel, two taps, no dither. Lawn between standing blades is darkened like the full ground (`uGrassFar`); compare both programs at 坊市 after a change. Patterns are drawn by hand and fade before they get finer than a pixel.
 - `XL.duo(name, full, lite, init, split)` = a family of programs. `get(solid)` returns the one to draw with and never blocks when another can stand in (`progLate`). A new large draw of the plain should come with a lite pair.
 - **No discard where nothing has holes** (`XL.solid`): a program with `discard` can lose early depth rejection. A house cell's indices are sorted: walls first, flames / writing / leaves (`HOLES`) last with the plain program.
   The light pass of the tree cards (after the depth pass) also has no discard and no alpha-to-coverage now; it is a copy of the program with the same vertex shader (checked: identical DXBC), so `EQUAL` still matches.
@@ -73,6 +73,8 @@ Counted in the page and with real ANGLE + FXC (executed instructions per lane; s
 | model, solid part, 低 | 16.7–21 ms (measured 20.3) | 6–7 ms |
 | model, solid part, 高 R8 | 28–35 ms (measured 56.5) | 6–7 ms at 864×486 |
 | model, solid part, 中 R0 · R6 · R7 | – | 28–37 · 16–22 · about 8 ms |
+
+The heaviest view found so far is further west (x 1440, z 326, looking west at the red tavern): 高 R7 377k + 54k house triangles (five houses within 13 m are 150k of them), 127k people, 125k ground; model 10–11 ms solid, against 6 ms in the table's view. 低 there: 242k house triangles.
 
 The model (rasterised draw list, HiZ, instruction count, 512 lanes at 1.8 GHz × the efficiency of the measured post pass, vertices at the measured shadow rate) is not a measurement: the next 效能詳情 screenshot from the laptop decides.
 

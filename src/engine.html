@@ -7114,7 +7114,7 @@ function hud(raw){ft.push(raw*1000);if(ft.length>240)ft.shift();hudT+=raw;if(hud
      let bi=-1,bv=.05;zz.forEach((v,i)=>{if(v>bv){bv=v;bi=i}});$('pZone').textContent=bi<0?'—（無水）':nm[bi]+' '+(bv*100|0)+'% · '+aquaSpeedJS(P.x,P.z).toFixed(2)+' m/s'}
     $('pG5').textContent=(S.g5?'岩壁 G5 · 突出岩塊 '+(S.clad?cliffRocks.length:0):'岩壁 off')+' · 草葉 '+CAPG.drawn+' / '+CAPG.n+'（石頂 '+CAPG.rockN+' · 崖頂 '+CAPG.rimN+'）';
     bUI();$('pMdl').textContent=MD.inst.length?MD.inst.length+' 物件 · '+mdTris.toLocaleString()+' △':'—';$('pRock').textContent=S.facet?('擊碎 '+HIT.broken+' · '+ROCK.n+' / '+rockList().length+' · '+ROCK.vars.length+' 造型 · '+ROCK.tris+' tri/顆'):'舊版圓石';
-    $('pAuto').textContent=AQ.on?(AQ_RUNGS[AQ.rung].label+' · '+Math.round(AQ.scale*100)+'% · p50 '+AQ.p50.toFixed(1)+' ms · miss '+(AQ.miss*100).toFixed(0)+'%'):'off'}
+    $('pAuto').textContent=AQ.on?(AQ_RUNGS[AQ.rung].label+' · '+Math.round(AQ.real*100)+'% · p50 '+AQ.p50.toFixed(1)+' ms · miss '+(AQ.miss*100).toFixed(0)+'%'):'off'}
 const rockLab={b:null,on:true,t:0,carry:0,list:[],lastHUD:-1};
 const rockData=new Float32Array(44*4);
 function rockVelocity(x,y,on){
@@ -7201,7 +7201,7 @@ const AQ_RUNGS=[
   {lvl:3,sm:4,refl:0,ao:1,gd:.6, lod:.75,scale:.7, msaa:2,cost:.48,label:'R6 倒影關'},
   {lvl:4,sm:4,refl:0,ao:1,gd:.5, lod:.7, scale:.8, msaa:2,cost:.30,label:'R7 輕量材質 · 水霧減量 · 水草關'},
   {lvl:4,sm:4,refl:0,ao:1,gd:.35,lod:.5, scale:.5, msaa:1,cost:.20,lite:1,label:'R8 輕量材質 · 無反鋸齒'}];
-const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,jsF:0,sm:0,scaleOverride:null,
+const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,real:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,jsF:0,sm:0,scaleOverride:null,
   ring:new Float32Array(150),rn:0,ri:0,win:0,hold:0,p50:16.7,p90:16.7,mean:16.7,miss:0,bad:0,stable:0,vsync:0,
   probe:null,fail:[],run:null,block:0,t:0,lastChange:0,hist:[],why:''};
 // [perf] The player's fixed 算繪解析度 is an upper limit while the governor works (it used to replace the rung's scale: the last rungs then saved next to nothing); with the governor off it is exact.
@@ -7398,10 +7398,10 @@ function fsrResize(css){
   let dO=Math.min(dpr,Math.sqrt(FSR_OUT_MAX/css)),di=dO*FSR.k;const B=(PX_BUDGET[qName]||2.6)*1e6;
   if(css*di*di>B)di=Math.sqrt(B/css);
   {let d0=dpr*Q.dpr;if(css*d0*d0>B)d0=Math.max(Math.min(d0,Q.dpr),Math.sqrt(B/css));di=Math.min(di,d0)}   // never render more internal pixels than 關 would at this tier
-  dO=Math.min(dO,di/FSR_MIN);dO=Math.round(dO*32)/32;di=Math.min(di,dO*FSR.k);di*=AQ.scale;di=Math.max(di,dO*FSR_FLOOR);di=Math.round(di*64)/64;
+  dO=Math.min(dO,di/FSR_MIN);dO=Math.round(dO*32)/32;di=Math.min(di,dO*FSR.k);const d1=di;di*=AQ.scale;di=Math.max(di,dO*Math.min(FSR_FLOOR,FSR.k*.7));di=Math.round(di*64)/64;
   const ow=Math.max(320,Math.floor(innerWidth*dO)),oh=Math.max(200,Math.floor(innerHeight*dO));
   if(canvas.width!==ow)canvas.width=ow;if(canvas.height!==oh)canvas.height=oh;
-  FSR.ow=ow;FSR.oh=oh;FSR.w=Math.min(ow,Math.max(256,Math.floor(innerWidth*di)));FSR.h=Math.min(oh,Math.max(1,Math.round(FSR.w*oh/ow)));AQ.px=di;FSR.on=true;return true}
+  FSR.ow=ow;FSR.oh=oh;FSR.w=Math.min(ow,Math.max(256,Math.floor(innerWidth*di)));FSR.h=Math.min(oh,Math.max(1,Math.round(FSR.w*oh/ow)));AQ.px=di;AQ.real=di/d1;FSR.on=true;return true}
 function fsrSet(mode){
   if(!(mode in FSR_MODES))mode='off';const was=FSR.on;FSR.mode=mode;FSR.k=FSR_MODES[mode];
   if(mode!=='off'&&FSR.bad)FSR.bad=false;   // an explicit user choice retries once
@@ -7412,7 +7412,7 @@ if(typeof window.XX==='object'&&window.XX){
     state:()=>({mode:FSR.mode,k:FSR.k,on:FSR.on,bad:FSR.bad,why:FSR.why,w:rndW(),h:rndH(),ow:canvas.width,oh:canvas.height,sharp:FSR.sharp})}}
 function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css))return;const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);let d=dpr*Q.dpr;
   const B=(PX_BUDGET[qName]||2.6)*1e6;if(css*d*d>B)d=Math.max(Math.min(d,Q.dpr),Math.sqrt(B/css));d=Math.round(d*32)/32;
-  d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}   // the floor keeps the aspect: a width clamped alone squeezed the picture on upright phones
+  const d1=d;d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;AQ.real=d/d1;   /*what the floors left of AQ.scale: readouts show this*/canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}   // the floor keeps the aspect: a width clamped alone squeezed the picture on upright phones
 // [XX] governor / render-scale API (the HUD settings show and override it)
 //  XX.setAuto(mode[,rung]) mode 'auto' (governor on) | 'off' (rung 0, governor off) | 'fixed' (governor off, hold rung)
 //  XX.autoState() → {on,mode,rung,rungs,lvl,label,quality,scale,px,refl,smEvery,msaa,p50,p90,miss,vsyncHz,budgetMs,gpuMs,probing,override}
@@ -7421,8 +7421,8 @@ if(typeof window.XX==='object'&&window.XX){
   XX.setAuto=(mode,rung)=>{mode=mode==='off'||mode===false?'off':mode==='fixed'?'fixed':'auto';AQ.mode=mode;AQ.on=mode==='auto';
     if(mode==='off')aqRung(0,'off');else if(mode==='fixed')aqRung(rung==null?AQ.rung:rung,'fixed');else aqResetWindow(1);aqRescale();
     try{const cb=$('cAuto');if(cb)cb.checked=AQ.on}catch(e){}return AQ.mode};
-  XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,label:R.label+' · 解析度 '+Math.round(AQ.scale*100)+'%',quality:qName,
-    scale:AQ.scale,px:AQ.px,refl:AQ.reflDiv,smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
+  XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,label:R.label+' · 解析度 '+Math.round(AQ.real*100)+'%',quality:qName,
+    scale:AQ.scale,real:AQ.real,px:AQ.px,refl:AQ.reflDiv,smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
     mean:+AQ.mean.toFixed(2),jsMs:AQ.js==null?null:+AQ.js.toFixed(2),late:AQ.why,grass:AQ.grass,lod:AQ.lod,ao:AQ.ao,vsyncHz:null,budgetMs:+AQ.target.toFixed(2),gpuMs:gq.last,probing:!!AQ.probe,override:AQ.scaleOverride}};
   const aqRescale=()=>{const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}return AQ.scale};
   XX.setRenderScale=s=>{AQ.scaleOverride=s==null||!isFinite(s)?null:clamp(Math.round(+s*20)/20,.5,1);return aqRescale()};

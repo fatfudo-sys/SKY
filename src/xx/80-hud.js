@@ -357,6 +357,8 @@ body.xh-modal #xh{opacity:0}
 #xhHint .bd b{display:block;font:700 14px/1.4 ${KAI};letter-spacing:.2em;color:var(--cin)}
 #xhHint .sk{display:inline-block;margin-top:4px;padding:0;font:500 11px/1.4 ${SERIF};color:var(--ink3);background:none;border:0;border-bottom:1px solid currentColor;cursor:pointer;letter-spacing:.1em}
 #xhHint .sk:hover{color:var(--cin)}
+#xhHint .lo,#xhHint .no{min-height:36px;padding:4px 10px;margin:6px 8px 0 0;font-size:13px;border:1px solid currentColor;border-radius:3px;touch-action:manipulation}#xhHint .lo{color:var(--cin);font-weight:700}
+body.touch #xhHint .lo,body.touch #xhHint .no{min-height:44px;padding:4px 14px}
 
 /* ---- toasts / banners (above panels) ---- */
 #xhTop,#xhMid{position:fixed;inset:0;z-index:34;pointer-events:none;color:#f6efe0;overflow:hidden}
@@ -1741,7 +1743,7 @@ function qInfoText() {
     if (typeof XX.autoState === 'function') {
       const a = XX.autoState() || {};
       if (typeof a.quality === 'string') tier = a.quality; else if (typeof a.tier === 'string') tier = a.tier;
-      if (isFinite(a.scale)) scale = +a.scale;
+      if (isFinite(a.real)) scale = +a.real;
       if (a.refl != null) refl = a.refl; else if (a.reflDiv != null) refl = a.reflDiv;
     } else if (typeof AQ === 'object' && typeof AQ_LV === 'object') {
       const lv = AQ_LV[AQ.on ? AQ.lvl : 0] || {}; scale = lv.scale; refl = lv.reflDiv;
@@ -1992,7 +1994,7 @@ XX.tick.push(function hudFps(dt, raw) {
   const r = raw || dt || 0; FPS.n++; FPS.t += r; if (r > FPS.worst) FPS.worst = r;
   if (FPS.t >= .5) {
     let t = Math.round(FPS.n / FPS.t) + ' FPS · ' + (FPS.t * 1000 / FPS.n).toFixed(1) + ' ms';
-    try { if (typeof XX.autoState === 'function') { const a = XX.autoState(); if (a && isFinite(a.scale)) t += ' · ' + Math.round(a.scale * 100) + '%'; }
+    try { if (typeof XX.autoState === 'function') { const a = XX.autoState(); if (a && isFinite(a.real)) t += ' · ' + Math.round(a.real * 100) + '%'; }
       const f = XX.fsr && XX.fsr.state(); if (f && f.on) t += ' · 升頻 ' + f.w + '×' + f.h + '→' + f.ow + '×' + f.oh; else t += ' · ' + rndW() + '×' + rndH();   // the real render size: the % is only the governor's share
       } catch (e) { /* api */ }
     fpsEl.textContent = t; FPS.n = 0; FPS.t = 0; FPS.worst = 0;
@@ -2477,8 +2479,8 @@ const HINTS = [
   { id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('降') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
   { id: 'book', t: '修習', when: () => { const R = XX.realm && XX.realm.ready ? XX.realm.state() : null; return (R ? R.m.lv >= 2 || R.m.r > 0 : (PL.lv | 0) >= 2) || (PL.skillPts | 0) > 3; }, d: () => TOUCH ? '升級可得屬性點與技能點：按右上 ' + K2('技') + ' 修習功法，' + K2('人') + ' 分配六維。' : '升級可得屬性點與技能點：' + K2(keyName('skillBook')) + ' 開啟技能書修習功法，' + K2(keyName('sheet')) + ' 分配六維屬性。', ok: () => hintFlag.book }
 ];
-const LOWQ = { id: 'lowq', low: true, t: '畫面流暢', ok: () => false, d: () => '這裡的景物對顯示卡較吃力。改用「低」畫質會順暢許多，之後仍可在設定改回。', b: '<button type="button" class="sk lo">改用低畫質</button>　<button type="button" class="sk no">維持現狀</button>' };
-function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + '<br>' + (hn.b || '<button type="button" class="sk">不再提示</button>') + '</div>'; hEl.classList.add('on'); }
+const LOWQ = { id: 'lowq', low: true, t: '畫面流暢', ok: () => false, d: () => '這裡的景物對顯示卡較吃力。改用「低」畫質會順暢許多，之後仍可在設定改回。', b: '<div><button type="button" class="sk lo">改用低畫質</button><button type="button" class="sk no">維持現狀</button></div>' };
+function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + (hn.b || '<br><button type="button" class="sk">不再提示</button>') + '</div>'; hEl.classList.add('on'); }
 function hintHide() { hEl.classList.remove('on'); hint.cur = null; }
 hEl.addEventListener('click', guard(e => { const bc = e.target.classList; if (bc && bc.contains('lo')) { hintHide(); setQ('low'); syncSegs(); return; } if (bc && bc.contains('no')) { hintHide(); return; } if (bc && bc.contains('sk')) { SET.hints = false; saveSet(); hintHide(); uiToast('已關閉新手指引（可於選單重新開啟）'); syncSegs(); } }, 'hintSkip'));
 function hintTick(raw) {
