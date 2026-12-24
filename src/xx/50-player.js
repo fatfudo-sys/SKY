@@ -340,7 +340,7 @@ function poseTick(dt) {
 // =====================================================================================================
 // 5. interaction prompt (F) — XX.playerFx.addInteractable({x,y,z,r,label,onInteract})
 // =====================================================================================================
-const INTER = { list: [], cur: null, el: null, t: 0, shown: '' };
+const INTER = { list: [], cur: null, dim: null, el: null, t: 0, shown: '' };
 function addInteractable(o) {
   if (!o || !isFinite(o.x) || !isFinite(o.z)) return () => {};
   INTER.list.push(o);
@@ -349,17 +349,19 @@ function addInteractable(o) {
 function keyLabel(action) { const v = XX.keyMap[action], c = Array.isArray(v) ? v[0] : v; return String(c || '').replace(/^Key|^Digit/, ''); }
 function interTick(dt) {
   INTER.t -= dt; if (INTER.t > 0) return; INTER.t = .12;
-  let best = null, bd = 1e9;
+  const FG = XX.fight && XX.fight.on ? XX.fight : null;      // [79-fight] while fighting, people and menus wait: only shown, not offered
+  let best = null, bd = 1e9, dim = null, dd = 1e9;
   if (XX.state === 'play' && !PL.dead) for (const o of INTER.list) {
     if (!o || o.off) continue;
     const d = Math.hypot(o.x - P.x, o.z - P.z), r = o.r || 2.6;
     const sc = d - (o.prio || 0);   // [XX town] prio (m): shopkeepers / quest NPCs win over a bystander standing next to them
-    if (d < r && Math.abs((o.y == null ? P.y : o.y) - P.y) < 3 && sc < bd) { bd = sc; best = o; }
+    if (d < r && Math.abs((o.y == null ? P.y : o.y) - P.y) < 3) { if (FG && !FG.allows(o)) { if (sc < dd) { dd = sc; dim = o; } } else if (sc < bd) { bd = sc; best = o; } }
   }
+  INTER.dim = best ? null : dim;
   if (best !== INTER.cur) { INTER.cur = best; XX.emit('interactFocus', best); }
 }
 function interUI() {
-  const o = INTER.cur, txt = o ? (document.body.classList.contains('touch') ? '' : '〔' + keyLabel('interact') + '〕') + (typeof o.label === 'function' ? o.label(o) : (o.label || '互動')) : '';
+  const no = !INTER.cur && INTER.dim, o = INTER.cur || no, txt = o ? (no ? '戰鬥中　' : document.body.classList.contains('touch') ? '' : '〔' + keyLabel('interact') + '〕') + (typeof o.label === 'function' ? o.label(o) : (o.label || '互動')) : '';
   if (txt === INTER.shown) return;
   INTER.shown = txt;
   if (!INTER.el) {
@@ -367,7 +369,7 @@ function interUI() {
     css.textContent = '#xpPrompt{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:46;padding:8px 22px;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;' +
       'font:600 17px/1.3 "Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.12em;color:#2b2330;background:linear-gradient(180deg,rgba(250,244,232,.96),rgba(240,230,214,.92));' +
       'border:1px solid #c9a45c;border-radius:4px;box-shadow:0 2px 14px rgba(40,20,60,.35),inset 0 0 0 2px rgba(255,255,255,.4);opacity:0;pointer-events:none;transition:opacity .18s}' +
-      '#xpPrompt.on{opacity:1;pointer-events:auto}';      // touch position: 81-touch-ui.js
+      '#xpPrompt.on{opacity:1;pointer-events:auto}#xpPrompt.dim.on{opacity:.5;pointer-events:none;filter:grayscale(.7)}';      // touch position: 81-touch-ui.js
     document.head.appendChild(css);
     INTER.el = document.createElement('div'); INTER.el.id = 'xpPrompt';
     let lastTap = 0;
@@ -384,11 +386,12 @@ function interUI() {
     document.body.appendChild(INTER.el);
   }
   if (txt) INTER.el.textContent = txt;
-  INTER.el.classList.toggle('on', !!txt);
+  INTER.el.classList.toggle('on', !!txt); if (txt) INTER.el.classList.toggle('dim', !!no);
 }
 XX.on('interact', (tgt, e) => {
-  const o = INTER.cur;
-  if (o && typeof o.onInteract === 'function') { if (MED.on) meditate(false); safeCall('interact', () => o.onInteract(o, e)); }
+  const o = INTER.cur, FG = XX.fight;
+  if (FG && FG.on && o && !FG.allows(o)) { INTER.t = 0; return; }
+  if (o && typeof o.onInteract === 'function') { if (MED.on) meditate(false); if (FG) FG.inter++; try { safeCall('interact', () => o.onInteract(o, e)); } finally { if (FG) FG.inter--; } }
 });
 
 // =====================================================================================================

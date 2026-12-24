@@ -367,7 +367,7 @@ body.touch #xhHint .lo,body.touch #xhHint .no{min-height:44px;padding:4px 14px}
 .xh-toast.out{animation:xhTout .4s ease-in both}
 @keyframes xhTin{from{opacity:0;transform:translateY(10px) scale(.96)}}
 @keyframes xhTout{to{opacity:0;transform:translateY(-8px)}}
-body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-direction:column}
+body.xx-fight:not(.touch):not(.xh-modal) #xhToasts{left:calc(14px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));transform:none;align-items:flex-start;max-width:min(400px,34vw)}body.xx-fight:not(.touch):not(.xh-modal) #xhToasts .xh-toast{font-size:13px;padding:5px 14px;white-space:normal}body.xh-modal #xhToasts{bottom:auto;top:max(10px,env(safe-area-inset-top));flex-direction:column}
 #xhBanner{position:absolute;left:50%;top:23%;transform:translateX(-50%);min-width:min(520px,90vw);padding:16px 70px 20px;text-align:center;opacity:0;visibility:hidden}
 #xhBanner.on{opacity:1;visibility:visible}
 #xhBanner .bg{position:absolute;inset:0;background:${B_INK} center/100% 100% no-repeat;clip-path:inset(0 100% 0 0)}
@@ -879,6 +879,7 @@ function pumpBanner() {
 const rEl = $('#xhRealm'); let realmOn = false, realmT = -1e9, realmH = 0, realmName = '';
 function realmBanner(name, sub) {
   if (XX.state === 'title') return;
+  if (XX.fight && XX.fight.hold('realm', () => realmBanner(name, sub), TUNE.realmLife + .5)) return;      // [79-fight] the big letters wait until the fight is over
   $('.big', rEl).textContent = String(name || ''); $('.sb', rEl).textContent = sub || '道心通明，更上一重天';
   rEl.classList.remove('on'); void rEl.offsetWidth; rEl.classList.add('on');
   realmOn = true; realmT = performance.now(); realmName = String(name || ''); clearTimeout(realmH);
@@ -1683,7 +1684,7 @@ function closeModal(keepState) {
   M.cur = null; mEl.classList.remove('on'); D.body.classList.remove('xh-modal'); hideTip();
   if (!keepState && XX.state === 'paused') XX.setState('play');
 }
-mEl.addEventListener('click', guard(() => closeModal(), 'backdrop'));
+mEl.addEventListener('click', guard(e => { if (M.cur === 'talk' && e.isTrusted && tkMash()) return; closeModal(); }, 'backdrop'));
 function openOver(name) { closeOver(); const p = M.panels[name]; if (!p) return; M.over = name; try { p.open && p.open(); } catch (e) { XX.logErr('hud.over', e); } p.el.classList.add('on'); oEl.classList.add('on'); }
 function closeOver() { if (!M.over) return; M.panels[M.over].el.classList.remove('on'); M.over = null; oEl.classList.remove('on'); }
 oEl.addEventListener('click', guard(closeOver, 'over'));
@@ -2583,7 +2584,7 @@ try { toast = function (m) { m = String(m == null ? '' : m); if (/glTF|鎖定|�
 // ---------------------------------------------------------------------------------------------------------------
 const tkEl = panel('xhTalk', '<span class="tk-seal xh-seal"></span><div class="tk-hd"><span class="tk-nm"></span><span class="tk-ti"></span><span class="tk-coin"></span></div>' +
   '<button type="button" class="xh-x" aria-label="離開">✕</button><div class="tk-tx"></div><div class="tk-ch"></div>');
-const TK = { d: null, txt: '', n: 0, h: 0, keys: [], all: [], bag: false, openT: -1e9, seal: $('.tk-seal', tkEl), nm: $('.tk-nm', tkEl), ti: $('.tk-ti', tkEl), co: $('.tk-coin', tkEl), tx: $('.tk-tx', tkEl), ch: $('.tk-ch', tkEl) };
+const TK = { d: null, txt: '', n: 0, h: 0, keys: [], all: [], bag: false, openT: -1e9, grd: -1e9, seal: $('.tk-seal', tkEl), nm: $('.tk-nm', tkEl), ti: $('.tk-ti', tkEl), co: $('.tk-coin', tkEl), tx: $('.tk-tx', tkEl), ch: $('.tk-ch', tkEl) };
 M.panels.talk = { el: tkEl, close() { clearInterval(TK.h); const d = TK.d; TK.d = null; TK.bag = false; if (d && typeof d.onClose === 'function') { try { d.onClose(); } catch (e) { XX.logErr('hud.talkClose', e); } } } };
 function tkReveal(done) {
   clearInterval(TK.h);
@@ -2614,9 +2615,11 @@ function talkShow(d) {
   for (const c of d.choices || []) { const lv = !!c.leave; const b = tkBtn(c, TK.ch, lv ? 0 : (++num <= 9 ? num : 0)); if (!lv && num <= 9) TK.keys[num] = +b.dataset.i; }
   if (d.why) h('div', 'tk-why', esc(noKeys(d.why)), TK.ch);
   if (!(d.choices || []).some(c => c.leave)) tkBtn({ label: '離開', leave: true, act: () => null }, TK.ch, 0);
-  if (M.cur !== 'talk') { TK.openT = performance.now(); openModal('talk'); }
+  if (M.cur !== 'talk') { TK.openT = TK.grd = performance.now(); openModal('talk'); }
   return true;
 }
+// a key or button that was already being hammered when the dialog came up must not answer or close it: .4 s of quiet first, 6 s at most
+function tkMash() { const t = performance.now(); if (t - TK.openT > 6000 || t - TK.grd > 400) return false; TK.grd = t; return true; }
 function tkPick(i) {
   const c = TK.all[i]; if (!c) return;
   if (TK.n < TK.txt.length) tkReveal(true);
@@ -2625,6 +2628,7 @@ function tkPick(i) {
   if (r && typeof r === 'object') talkShow(r); else if (M.cur === 'talk') closeModal();
 }
 tkEl.addEventListener('click', guard(e => {
+  if (e.isTrusted && tkMash()) return;
   const b = e.target.closest ? e.target.closest('button') : null;
   if (!b) { if (TK.n < TK.txt.length) tkReveal(true); return; }
   if (b.classList.contains('xh-x')) { closeModal(); return; }
@@ -2633,6 +2637,7 @@ tkEl.addEventListener('click', guard(e => {
 addEventListener('keydown', guard(e => {
   if (M.cur !== 'talk' || M.over || e.repeat) return;
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
+  if (e.isTrusted && !(e.code === 'Escape') && tkMash()) { if (m || /^(Space|Enter|NumpadEnter|KeyF)$/.test(e.code)) e.preventDefault(); return; }
   if (m) { const i = TK.keys[+m[1]]; if (i != null) { e.preventDefault(); tkPick(i); } return; }
   // [L1] F / Enter / Space only finish the text; once it is shown, F / Enter close a dialog that has nothing to pick
   // (no numbered choice). They never pick a choice — paid, travel and quest choices need a number key or a click.

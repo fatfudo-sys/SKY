@@ -58,11 +58,13 @@
   // ---------------------------------------------------------------------------------------------
   // spawn / despawn
   // ---------------------------------------------------------------------------------------------
+  // not on top of somebody who lives here (霜兒 at the pool, the gatherers of 後山 ...)
+  function people(x, z) { const L = (XX.playerFx && XX.playerFx.interactables) || []; for (const o of L) if (/^(ppl_|spar_|ch1_|bond|saga_[pr]:)/.test(o.id || '') && hyp(o.x - x, o.z - z) < 16) return true; return false; }
   function spotIn(z, reg) {
     const T = ES.types[reg.type];
     for (let i = 0; i < 24; i++) {
       const a = rnd() * TAU, d = (z.r || 30) * (.15 + rnd() * .35), x = z.x + Math.sin(a) * d, zz = z.z + Math.cos(a) * d, y = gY(x, zz);
-      if (y > -30 || (T && T.swim)) return { x, z: zz };
+      if ((y > -30 || (T && T.swim)) && (i > 15 || !people(x, zz))) return { x, z: zz };
     }
     return { x: z.x, z: z.z };
   }
@@ -205,7 +207,6 @@
       try { XX.fx && XX.fx.pillar && XX.fx.pillar({ x, y, z, r: .9, taper: .4, h: 14, style: 0, element: 'holy_zen', dur: .9, a: 1 }); } catch (er) { /* fx */ }
       flt(x, y + 2.4, z, f.name, '#bfe3ff', .9);
     }
-    banner('宗門援軍', names.join('・') + ' 御劍來援');
     toast('雲夢宗弟子 ' + names.join('、') + ' 奉命前來助陣！');
     XX.emit('worldBossAllies', n);
   }
@@ -306,7 +307,7 @@
 
   XX.worldBoss = {
     get state() { const e = W.boss; return { boss: e ? { name: e.name, zone: W.reg.zone, hp: Math.round(e.hp), hpMax: e.hpMax, p: e.p, x: e.x, z: e.z, sc: e.sc } : null, engaged: W.engaged, allies: W.allies.map(f => f.name), minions: W.minions.filter(m => m.alive).length, next: W.boss ? 0 : Math.max(0, Math.round(W.next - now())) }; },
-    boss: () => (W.boss && W.boss.alive ? W.boss : null), index: () => REG.indexOf(W.reg), adopt,
+    boss: () => (W.boss && W.boss.alive ? W.boss : null), get engaged() { return W.engaged; }, index: () => REG.indexOf(W.reg), adopt,
     spawn: (i, near) => { const e = spawnBoss(i, near); return e ? e.name : null; },
     despawn: () => despawn(false), allies: () => W.allies, regions: REG, tune: TU,
     debugAllies() { if (W.boss) { engage(W.boss); W.allyT = -1; alliesCome(W.boss); } return W.allies.length; }

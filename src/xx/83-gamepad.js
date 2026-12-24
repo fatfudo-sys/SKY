@@ -24,7 +24,8 @@ function save() { clearTimeout(saveH); saveH = setTimeout(saveNow, 250); }
 
 // =====================================================================================================
 // 2. actions and bindings. Buttons carry the standard-mapping numbers (0 = the lower face button … 15 = d-pad right);
-//    a binding ≥ 100 means "with the second-layer button held".
+//    a binding ≥ 100 means "with the second-layer button held". The layer button may carry one plain action as well: it acts on a short press, when the
+//    button is let go. View is held with the left thumb, so what the second layer has on the d-pad and L3 can also be reached another way (快捷選單, right stick).
 // =====================================================================================================
 const N = 16, B = new Uint8Array(N), B0 = new Uint8Array(N), V = new Float32Array(N), AX = new Float32Array(4), HELD = new Array(N).fill(null);
 const EV = { pad: true, code: '', key: '', repeat: false, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, target: body, preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {} };
@@ -41,14 +42,14 @@ const ACT = {
   dodge: { n: '閃避', d: 1, c: 'g', ...K('dodge') },
   descend: { n: '御劍下降（按住）', s: '下降', d: 1, c: 'f', ...K('descend') },
   interact: { n: '互動・交談', d: 3, ...K('interact') },
-  melee: { n: '近戰技', d: 5, ...K('melee') },
+  melee: { n: '近戰技', d: 6, ...K('melee') },
   ranged: { n: '遠程技', d: 7, ...K('ranged') },
   buff: { n: '增益技', d: 4, ...K('buff') },
-  pill: { n: '服丹', d: 12, ...K('pill') },
+  pill: { n: '服丹', d: 5, ...K('pill') },
   lock: { n: '鎖定・解除鎖定', s: '鎖定', d: 11, dn: () => { EV.code = 'Mouse1'; XX.input('Mouse1', true, EV); } },
   lockNext: { n: '切換鎖定目標', s: '換目標', d: 111, dn: () => XX.lockNext() },
   meditate: { n: '打坐', d: 13, ...K('meditate') },
-  layer: { n: '第二層（按住）', s: '第二層', d: 6, layer: true },
+  layer: { n: '第二層（按住）', s: '第二層', d: 8, layer: true },
   pause: { n: '暫歇・設定', d: 9, ...K('pause') },
   map: { n: '輿圖', d: 8, ...K('map') },
   quick: { n: '快捷選單（所有卷宗）', s: '快捷選單', d: 15, dn: () => XX.hud.setQuickMenu(true) },
@@ -58,20 +59,34 @@ const ACT = {
   sheet: { n: '角色與加點', s: '角色', d: 102, ...K('sheet') },
   craft: { n: '煉丹煉器', d: 101, ...qm('craft') },
   farm: { n: '靈田', d: 100, ...qm('farm') },
-  scan: { n: '探靈術', d: 114, dn: () => { if (XX.aura && XX.aura.scan) XX.aura.scan(); } },
-  social: { n: '社交', d: 115, ...qm('social') },
-  qz: { n: '青州大地圖', d: 108, ...qm('qz') },
+  scan: { n: '探靈術', d: 12, dn: () => { if (XX.aura && XX.aura.scan) XX.aura.scan(); } },
+  social: { n: '社交', d: 105, ...qm('social') },
+  qz: { n: '青州大地圖', d: 106, ...qm('qz') },
   love: { n: '情緣譜', d: 104, ...qm('love') },
   tower: { n: '修練塔', d: 107, ...qm('tower') },
   core: { n: '妖核', d: 110, ...qm('core') },
-  mp: { n: '連線', d: 105, ...qm('mp') },
+  mp: { n: '連線', d: 115, ...qm('mp') },
   zoomIn: { n: '鏡頭拉近（按住）', s: '拉近', d: 112, hold: true },
   zoomOut: { n: '鏡頭拉遠（按住）', s: '拉遠', d: 113, hold: true },
   camBack: { n: '鏡頭回正', d: 109, dn: () => { cam.yaw = S0.player.yaw; cam.pitch = -.16; } }
 };
 for (const k in C.bind) if (!ACT[k] || !Number.isInteger(C.bind[k]) || C.bind[k] % 100 >= N || C.bind[k] < 0 || C.bind[k] >= 200 || k === 'layer' && C.bind[k] > 99) delete C.bind[k];
 const bindOf = id => (C.bind[id] != null ? C.bind[id] : ACT[id].d);
-const clash = (a, b) => !(ACT[a].c && ACT[b].c && ACT[a].c !== ACT[b].c);
+const clash = (a, b) => a !== 'layer' && b !== 'layer' && !(ACT[a].c && ACT[b].c && ACT[a].c !== ACT[b].c);
+// saved data version 2: LT 近戰 · RT 遠程 · LB 增益 · RB 服丹, second layer on View. What a player had set stays; every other action takes its new place,
+// or its old one, or the first free one, so that nothing is doubled and nothing is lost.
+const OLD = { melee: 5, pill: 12, layer: 6, scan: 114, social: 115, qz: 108, mp: 105 }, VER = 2;
+function migrate() {
+  const mine = C.bind, put = {}; C.bind = {}; if (!Object.keys(mine).length) return;
+  const lay = put.layer = mine.layer != null ? mine.layer : ACT.layer.d, free = (id, b) => b !== 100 + lay && !Object.keys(put).some(k => put[k] === b && clash(k, id)), ids = Object.keys(ACT).filter(k => k !== 'layer');
+  for (const id of ids) if (mine[id] != null && free(id, mine[id])) put[id] = mine[id];
+  for (const id of ids) if (put[id] == null) {
+    const L = [ACT[id].d, OLD[id], mine[id]]; for (let i = 0; i < 2 * N; i++) L.push((ACT[id].d >= 100) === i < N ? 100 + i % N : i % N);
+    put[id] = L.find(b => b != null && free(id, b) && (b !== lay || id === 'map'));
+  }
+  for (const id in put) if (put[id] !== ACT[id].d) C.bind[id] = put[id];
+}
+if (C.v !== VER) { try { migrate(); } catch (e) { C.bind = {}; err('migrate', e); } C.v = VER; if (SV.pad) SV.pad = C; }      // written with the next change of any setting; until then every start gives the same result
 let TAB = null;
 function table() {      // [button] → action ids; rebuilt only when a binding changes
   if (TAB) return TAB; TAB = { 0: [], 1: [], layer: bindOf('layer') };
@@ -82,13 +97,18 @@ function table() {      // [button] → action ids; rebuilt only when a binding 
 /** Give an action a new binding; whoever had it receives the old one. Returns the ids that were swapped, or null when it is not possible. */
 function rebind(id, b) {
   const old = bindOf(id), l0 = bindOf('layer'); if (old === b) return []; const hit = [];
-  if (id === 'layer' ? b >= 100 : b === 100 + l0 || b === l0 && old >= 100) return null;      // the layer button cannot be combined with itself, nor sit on the second layer
+  if (id === 'layer') {      // the two buttons trade everything they carry (the short-press action goes with the layer), and so do their second-layer places
+    if (b >= 100) return null; C.bind.layer = b;
+    for (const k in ACT) if (k !== 'layer') { const v = bindOf(k); if (v === b) { C.bind[k] = l0; hit.push(k); } else if (v === l0) C.bind[k] = b; else if (v === 100 + b) { C.bind[k] = 100 + l0; hit.push(k); } }
+    TAB = null; save(); return hit;
+  }
+  if (b === 100 + l0) return null;      // the layer button cannot be combined with itself
   for (const k in ACT) if (k !== id && bindOf(k) === b && clash(k, id)) hit.push(k);
   const mates = hit.length ? Object.keys(ACT).filter(k => k !== id && bindOf(k) === old && hit.some(h => clash(h, k))) : [];      // 閃避／下降 share a button: they move together when a plain action needs it
   C.bind[id] = b; for (const k of hit) C.bind[k] = old; for (const k of mates) C.bind[k] = b;
-  const l1 = bindOf('layer'); if (l1 !== l0) for (const k in ACT) if (bindOf(k) === 100 + l1) { C.bind[k] = 100 + l0; hit.push(k); }      // its second-layer combination would need the same button twice
   TAB = null; save(); return hit;
 }
+const tapOf = () => table()[0][table().layer][0] || null;      // what a short press of the layer button does, if anything
 
 // =====================================================================================================
 // 3. key glyphs, drawn as SVG in Xbox / PlayStation / Switch / neutral style
@@ -150,7 +170,7 @@ const fmt = s => esc(s).replace(/\{([@\w]+)\}/g, (m, t) => (TOK[t] || ACT[t] ? t
 //    source: { b: button } | { a: axis, s: ±1, r: value at rest } | { h: hat axis, v: value }
 // =====================================================================================================
 const rd = (g, s) => {
-  if (!s) return 0; if (s.b != null) { const q = g.buttons[s.b]; return q ? Math.max(q.value || 0, q.pressed ? 1 : 0) : 0; }
+  if (!s) return 0; if (s.b != null) { const q = g.buttons[s.b]; return q ? (q.value > 0 && q.value < 1 ? q.value : q.pressed || q.value >= 1 ? 1 : 0) : 0; }      // a half-pulled trigger already counts as pressed for the browser: its value decides
   if (s.a != null) { const v = (g.axes[s.a] || 0) - s.r, d = s.s - s.r; return Math.abs(d) < .05 ? 0 : clamp(v / d, 0, 1); }
   const v = g.axes[s.h]; if (!(v >= -1.02 && v <= 1.02)) return 0; let d = Math.abs(Math.round((v + 1) * 3.5) - Math.round((s.v + 1) * 3.5)); if (d > 4) d = 8 - d; return d <= 1 ? 1 : 0;      // eight-way hat: ±1 step = a diagonal
 };
@@ -168,7 +188,7 @@ const mapOf = g => { const m = C.maps[g.id]; return okMap(m) ? m : guess(g); };
 // =====================================================================================================
 // 5. state of the module
 // =====================================================================================================
-let raf = 0, act = -1, on = false, last = 0, gate = false, blurred = false, padNow = null, padMap = STD, padMapId = null, hello = false, root = null, layer = false, layT = 0, dt = 0;
+let raf = 0, act = -1, on = false, last = 0, gate = false, blurred = false, padNow = null, padMap = STD, padMapId = null, hello = false, root = null, layer = false, layT = 0, layN = 0, layU = false, dt = 0;
 const SEEN = new Map();      // pad index → { b: previous buttons, x: previous "stick out" }
 function noteActivity(g, t) {      // true when something was newly pressed or pushed on this pad since the last frame
   const nb = g.buttons.length, na = g.axes.length, std = g.mapping === 'standard'; let q = SEEN.get(g.index);
@@ -217,7 +237,7 @@ function frame(t) {
   if (padMapId !== cur.id) { padMapId = cur.id; padMap = mapOf(cur); }
   if (WZ) { hideUI(); wizTick(cur, t); return; }
   let any = false;
-  for (let i = 0; i < N; i++) { V[i] = rd(cur, padMap.b[i]); B0[i] = B[i]; B[i] = V[i] > (B[i] ? .35 : .5) ? 1 : 0; if (B[i]) any = true; }
+  for (let i = 0; i < N; i++) { V[i] = rd(cur, padMap.b[i]); B0[i] = B[i]; B[i] = V[i] > (i === 6 || i === 7 ? (B[i] ? .2 : .4) : B[i] ? .35 : .5) ? 1 : 0; if (B[i]) any = true; }
   for (let i = 0; i < 4; i++) { const s = padMap.a[i]; AX[i] = !s || padMap.g && SEEN.get(cur.index).z[s.a] ? 0 : (cur.axes[s.a] || 0) * s.s; }
   if (blurred || D.hidden) { gate = true; }
   if (gate) { if (any || blurred || D.hidden) { B.fill(0); return; } gate = false; }
@@ -236,15 +256,21 @@ function frame(t) {
 // =====================================================================================================
 // 6. play
 // =====================================================================================================
+const TAP = 330, act_ = f => { const F = XX.fight; if (F) F.user++; try { f(); } finally { if (F) F.user--; } };      // user: what opens now was asked for, it is no popup (79-fight.js)
 let flick = 0, flickT = 0;      // 0 armed, 1 moving out, 2 done until the stick comes back
 function play(t) {
   const T = table(), P = S0.player;
-  const lay = !!B[T.layer]; if (lay !== layer) { layer = lay; layT = t; if (!lay) layerCard(false); }
-  if (layer && t - layT > 220) layerCard(true);
+  // the layer button: held = second layer, a short press on its own = its plain action, done when it is let go. Only a press that began in play counts.
+  if (B[T.layer] && !B0[T.layer]) { layer = true; layU = false; layT = t; layN = 0; }
+  else if (!B[T.layer] && layer) {
+    const tap = !layU && (t - layT < TAP || layN < 2); layer = false; layerCard(false);      // layN: at a very low frame rate a tap is one long frame
+    if (tap) for (const k of T[0][T.layer]) { const c = ACT[k].c; if (!c || (c === 'f') === !!P.fly) { act_(() => { const r = ACT[k].dn && ACT[k].dn(); if (ACT[k].up) ACT[k].up(r); }); break; } }
+  } else if (layer) { layN++; if (Math.abs(SR.y * SR.m) > .3) layU = true; }
+  if (layer && t - layT > (tapOf() ? 260 : 200) && layN > 1) layerCard(true);
   for (let i = 0; i < N; i++) {
     if (B[i] && !B0[i] && i !== T.layer) {
-      const L = T[layer ? 1 : 0][i]; let id = null; for (const k of L) { const c = ACT[k].c; if (!c || (c === 'f') === !!P.fly) { id = k; break; } }
-      if (id) { const h = HELD[i] = { id, r: null }; const a = ACT[id]; if (a.dn) h.r = a.dn(); }
+      const L = T[layer ? 1 : 0][i]; let id = null; if (layer) layU = true; for (const k of L) { const c = ACT[k].c; if (!c || (c === 'f') === !!P.fly) { id = k; break; } }
+      if (id) { const h = HELD[i] = { id, r: null }; const a = ACT[id]; if (a.dn) act_(() => { h.r = a.dn(); }); }
     } else if (!B[i] && HELD[i]) { const h = HELD[i], a = ACT[h.id]; HELD[i] = null; if (a.up) a.up(h.r); }
   }
   if (XX.state !== 'play' || findRoot()) { releaseAll(); return; }
@@ -339,7 +365,7 @@ function findRoot() {
   if (best && best.k === 'title') { const l = D.getElementById('loading'); if (l && getComputedStyle(l).display !== 'none') return null; }
   return best;
 }
-let cur = null, sig = null, box = null, tEnter = 0, fromItem = null, typing = false;
+let cur = null, sig = null, box = null, tEnter = 0, grd = 0, grdT = 0, fromItem = null, typing = false;
 const MEM = {};
 const isOn = e => /(^| )(on|sel|act)( |$)/.test(e.className && e.className.baseVal == null ? e.className : '') || e.getAttribute('aria-selected') === 'true';
 const isText = e => e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|color|file)$/.test(e.type));
@@ -380,7 +406,7 @@ function first(L) {
 }
 function enter(r, t) {
   if (root && sig) MEM[root.k + (root.k === 'over' ? root.el.id : '')] = sig;
-  if (!root && r) releaseAll(); if (root && root.map) mapOff(); if (stageDn) stageDrag(0, 0, true);
+  if (!root && r) { releaseAll(); if (/^(xhTalk|cards|over)$/.test(r.k)) { grd = 1; grdT = t; } } else if (!r) grd = 0; if (root && root.map) mapOff(); if (stageDn) stageDrag(0, 0, true);
   const back = r && MEM[r.k + (r.k === 'over' ? r.el.id : '')], was = root; if (cur) hover(cur, false); root = r; cur = sig = box = fromItem = null; typing = false; tEnter = t; nav.t = 0; nav.lk = !was; barK = '';
   if (!r) { hideUI(); return; }
   if (r.k === 'over' && r.el.id === 'xhHelp') helpBlock();
@@ -493,11 +519,16 @@ function stageDrag(x, y, end) {      // the paper doll and the creator turn by a
 function menu(t) {
   const okB = OK(), noB = NO();
   if (!on) return;
+  if (grd) {      // it came up in the middle of play: buttons still being mashed must not answer it. First all of them up, then a short quiet time.
+    let any = false, neu = false; for (let i = 0; i < 12; i++) { if (B[i]) any = true; if (B[i] && !B0[i]) neu = true; }
+    if (neu && t - tEnter < 6000) grdT = t; if (any) grd = 1; else if (grd === 1) grd = 2;
+    if (grd < 2 || t - grdT < 330) { ensure(); return; } grd = 0;
+  }
   if (late) for (let i = 0; i < 12; i++) if (dn(i)) { settle(); ensure(); break; }
   if (t - tEnter > (root.wait || 90)) {
     if (dn(okB)) { if (root.ok) root.ok(); else if (typing) untype(); else press(); root = root && root.el.isConnected ? root : null; if (!root) return; }
     if (dn(noB) || dn(9)) { goBack(dn(9)); return; }
-    if (root.map) { mapTick(); return; }
+    if (root.map) { if (dn(8)) goBack(true); else mapTick(); return; }
     if (dn(4) || dn(5)) { const d = dn(5) ? 1 : -1; if (!(root.tabs && tab(root.tabs, d))) page(d); return; }
     if (dn(6) || dn(7)) { const d = dn(7) ? 1 : -1; if (!(root.sub && tab(root.sub, d))) page(d); return; }
     if (dn(3) && root.y) { const e = $(root.y); if (e) e.click(); return; }
@@ -569,7 +600,7 @@ body.xp-pad #xhHelp .gr>:not(.xp-h){display:none}body:not(.xp-pad) #xhHelp .gr>.
 #xpBar{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:100000;display:none;gap:4px 14px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px);padding:5px 14px;border-radius:15px;pointer-events:none;color:#f6efe0;font:600 13px/1.5 ${SERIF};letter-spacing:.06em;background:rgba(18,14,10,.86);box-shadow:0 0 0 1px rgba(201,163,82,.55),0 4px 16px rgba(0,0,0,.45)}
 #xpBar.on{display:flex}#xpBar span.i{white-space:nowrap}#xpBar em{font-style:normal;color:#ffe3a0;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#xpBar .xp-g{font-size:14px}
 #xpLayer{position:fixed;left:50%;bottom:128px;transform:translate(-50%,8px);z-index:46;display:grid;grid-template-columns:repeat(3,auto);gap:7px 22px;padding:12px 20px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .14s,transform .14s;color:#f6efe0;font:600 13px/1.4 ${SERIF};letter-spacing:.06em;background:rgba(18,14,10,.88);box-shadow:0 0 0 1px rgba(201,163,82,.6),0 12px 34px rgba(0,0,0,.5)}
-#xpLayer.on{opacity:1;transform:translate(-50%,0)}#xpLayer b{grid-column:1/-1;font:700 15px/1.3 ${KAI};letter-spacing:.16em;color:#ecd391;text-align:center}#xpLayer span{white-space:nowrap}#xpLayer .xp-g{font-size:15px;margin-right:.5em}
+#xpLayer.on{opacity:1;transform:translate(-50%,0)}#xpLayer b{grid-column:1/-1;font:700 15px/1.3 ${KAI};letter-spacing:.16em;color:#ecd391;text-align:center}#xpLayer b small{margin-left:1.2em;font:600 12px/1 ${SERIF};letter-spacing:.06em;color:#cfc3a6}#xpLayer span{white-space:nowrap}#xpLayer .xp-g{font-size:15px;margin-right:.5em}
 #xpCur{position:fixed;width:0;height:0;z-index:295;pointer-events:none;display:none}#xpCur.on{display:block}
 #xpCur::before{content:'';position:absolute;left:-13px;top:-13px;width:26px;height:26px;box-sizing:border-box;border:2px solid #b23a2c;border-radius:50%;background:radial-gradient(circle,#b23a2c 0 2.500px,rgba(255,216,115,.25) 3px);box-shadow:0 0 0 1.500px rgba(255,246,226,.95),0 0 12px rgba(255,205,96,.9)}
 #xpCur::after{content:attr(data-t);position:absolute;left:19px;top:-13px;padding:3px 10px;white-space:nowrap;font:600 13px/1.5 ${SERIF};color:#fff3da;background:rgba(18,14,10,.86);border-radius:3px;box-shadow:0 0 0 1px rgba(201,163,82,.6)}#xpCur.l::after{left:auto;right:19px}
@@ -585,7 +616,7 @@ body.xp-pad #xhHelp .gr>:not(.xp-h){display:none}body:not(.xp-pad) #xhHelp .gr>.
 body #xpPad .rw input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#b23a2c;border:2px solid #fff6e2;box-shadow:0 0 0 1.500px #7d2318,0 1px 4px rgba(0,0,0,.4)}body #xpPad .rw input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#b23a2c;border:2px solid #fff6e2;box-shadow:0 0 0 1.500px #7d2318}
 #xpPad .rw em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}#xpPad .rw .xh-seg{grid-column:2/4;justify-self:start}#xpPad .rw .xh-seg button{min-width:64px;letter-spacing:.04em}
 #xpPad .bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}#xpPad .xh-btn{letter-spacing:.08em;text-indent:.08em}
-#xpPad .kg{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}#xpPad .kb{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:3px 12px;font:600 14px/1.25 ${SERIF};color:inherit;text-align:left;background:rgba(255,255,255,.3);border:1px solid rgba(110,84,40,.35);border-radius:3px;cursor:pointer}#xpPad .kb .xp-g{font-size:16px}#xpPad .kb.cap{background:#b23a2c;color:#fff3da}#xpPad h5{grid-column:1/-1;margin:8px 0 0;font:700 15px/1.3 ${KAI};letter-spacing:.2em;color:#8a4a20}
+#xpPad .kg{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}#xpPad .kb{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:3px 12px;font:600 14px/1.25 ${SERIF};color:inherit;text-align:left;background:rgba(255,255,255,.3);border:1px solid rgba(110,84,40,.35);border-radius:3px;cursor:pointer}#xpPad .kb .xp-g{font-size:16px}#xpPad .kb small.tp{display:inline;margin-right:.4em;font-size:12px}#xpPad .kb.cap{background:#b23a2c;color:#fff3da}#xpPad h5{grid-column:1/-1;margin:8px 0 0;font:700 15px/1.3 ${KAI};letter-spacing:.2em;color:#8a4a20}
 #xpPad .wz{text-align:center}#xpPad .wz svg.pv{height:min(300px,42vh);margin:0 auto;display:block}#xpPad .wz h4{margin:4px 0;font:900 22px/1.4 ${KAI};letter-spacing:.12em;color:#a02f22}#xpPad .wz .pg{height:6px;margin:10px auto;width:60%;background:rgba(60,45,25,.2);border-radius:3px;overflow:hidden}#xpPad .wz .pg i{display:block;height:100%;background:#b23a2c}
 .pv .k{fill:#ece2cb;stroke:#5c5140;stroke-width:2}.pv .k.on{fill:#ffc94a;stroke:#a02f22}.pv .k.nx{fill:#f0a08f;stroke:#b23a2c;stroke-width:4;animation:xpN .8s infinite}@keyframes xpN{50%{fill:#ffd873}}.pv text{font:700 13px Arial,sans-serif;text-anchor:middle;fill:#26221e;pointer-events:none}.pv .bd{fill:#cdbf9f;stroke:#5c5140;stroke-width:2.500}.pv .w{fill:#b9a985;stroke:#5c5140;stroke-width:1.500}
 @media (max-width:700px),(max-height:480px){#xpPad .pb{padding:10px 14px 34px}#xpPad .st{grid-template-columns:1fr}#xpPad .kg{grid-template-columns:1fr}#xpPad .rw{grid-template-columns:110px minmax(0,1fr) 46px;gap:8px}#xpPad .pt button{padding:6px 14px}}
@@ -630,7 +661,7 @@ function hideUI() { if (rg) rg.classList.remove('on'); if (br) br.classList.remo
 function layerCard(v) {
   if (!v) { if (lc) lc.classList.remove('on'); return; } if (!on || lc && lc.classList.contains('on')) return;
   if (!lc) { lc = D.createElement('div'); lc.id = 'xpLayer'; body.appendChild(lc); }
-  const T = table(); let h = '<b>按住 ' + glyph(T.layer) + '　第二層</b>'; for (const i of [3, 2, 1, 0, 4, 5, 7, 12, 13, 14, 15, 10, 11, 8, 9, 6]) for (const id of T[1][i]) h += '<span>' + glyph(i) + esc(ACT[id].s || ACT[id].n) + '</span>';
+  const T = table(); const q = tapOf(); let h = '<b>按住 ' + glyph(T.layer) + '　第二層' + (q ? '<small>短按＝' + esc(ACT[q].s || ACT[q].n) + '</small>' : '') + '</b>'; for (const i of [3, 2, 1, 0, 4, 5, 6, 7, 9, 11, 8, 12, 13, 14, 15, 10]) for (const id of T[1][i]) h += '<span>' + glyph(i) + esc(ACT[id].s || ACT[id].n) + '</span>';
   lc.innerHTML = h + '<span>' + glyph(RS) + '上下推＝縮放</span>'; lc.classList.add('on');
 }
 
@@ -691,14 +722,14 @@ function helpBlock() {
   const g = $('#xhHelp .gr'); if (!g) return; for (const e of g.querySelectorAll('.xp-h')) e.remove(); const row = (n, k) => '<div class="xp-h"><span>' + esc(n) + '</span><span>' + fmt(k) + '</span></div>', hd = t => '<h4 class="xp-h">' + t + '</h4>';
   g.insertAdjacentHTML('beforeend', hd('行動') + row('移動（輕推慢走・到底奔跑）', '{@ls}') + row('鏡頭・縮放', '{@rs} · {layer}＋{@rs}') + row('跳躍・二段跳・御劍', '{jump} 連按') + row('飛行升・降', '{jump} / {descend}') + row('閃避（無敵）', '{dodge}') + row('互動・交談', '{interact}') + row('打坐回復', '{meditate}') +
     hd('戰鬥') + row('普攻三連', '{attack}') + row('近戰・遠程・增益技', '{melee}{ranged}{buff}') + row('服丹（耗靈石）', '{pill}') + row('鎖定・切換目標', '{lock} · 彈 {@rs}') +
-    hd('卷宗') + row('快捷選單（所有卷宗）', '{quick}') + row('行囊・輿圖', '{bag}{map}') + row('任務錄', '{saga}') + row('技能書', '{skillBook}') + row('角色', '{sheet}') + row('暫歇・手把設定', '{pause}'));
+    hd('卷宗') + row('快捷選單（所有卷宗）', '{quick}') + row('行囊・輿圖', '{bag}{map}') + row('第二層按鍵（按住）', '{layer}') + row('探靈術', '{scan}') + row('任務錄', '{saga}') + row('技能書', '{skillBook}') + row('角色', '{sheet}') + row('暫歇・手把設定', '{pause}'));
 }
 function setOn(v) {
   if (v === on) return; on = v; body.classList.toggle('xp-pad', v); hintAgain(); mx = my = 0;
   if (v) {
     LBL = null; deco(body); if (!mo) mo = new MutationObserver(onMut); mo.observe(body, { childList: true, subtree: true, characterData: true }); injectMenus();
     if (root && root.k === 'over') helpBlock();
-    if (!hello && XX.state === 'play') { hello = true; toast('手把已啟用　' + nameOf(bindOf('pause')) + ' 選單・按住 ' + nameOf(bindOf('layer')) + ' 看第二層按鍵'); }
+    if (!hello && XX.state === 'play') { hello = true; toast('手把已啟用　' + nameOf(bindOf('pause')) + ' 選單・按住 ' + nameOf(bindOf('layer')) + ' 看第二層按鍵'); toast(nameOf(bindOf('melee')) + ' 近戰・' + nameOf(bindOf('ranged')) + ' 遠程・' + nameOf(bindOf('buff')) + ' 增益・' + nameOf(bindOf('pill')) + ' 服丹'); }
     root = null; for (const k in MEM) delete MEM[k];
   } else { if (mo) mo.disconnect(); undeco(); hideUI(); layerCard(false); if (root && root.map) mapOff(); if (cur && cur.isConnected) hover(cur, false); cur = sig = null; root = null; if (typing) typing = false; if (stageDn) stageDrag(0, 0, true); }
 }
@@ -757,7 +788,7 @@ const VIEW = {
       '<div class="bt"><button type="button" class="xh-btn" data-p="vib">試震一下</button><button type="button" class="xh-btn" data-p="def">還原預設</button></div>';
   },
   key() {
-    return '<div class="nt">選一項按 ' + tk('@ok') + '，再按想要的新按鍵；先按住 ' + tk('layer') + ' 再按則設在第二層。已被占用時，兩項互換。</div><div class="kg">' + GRP.map(([t, L]) => '<h5>' + t + '</h5>' + L.map(id => '<button type="button" class="kb' + (CAP && CAP.id === id ? ' cap' : '') + '" data-bind="' + id + '"><span>' + esc(ACT[id].n) + '</span><span>' + (CAP && CAP.id === id ? '請按新按鍵…' : tk(id)) + '</span></button>').join('')).join('') + '</div><div class="bt"><button type="button" class="xh-btn" data-p="keys">按鍵還原預設</button></div>';
+    return '<div class="nt">選一項按 ' + tk('@ok') + '，再按想要的新按鍵；先按住 ' + tk('layer') + ' 再按則設在第二層，單獨短按 ' + tk('layer') + ' 則設為它的短按。已被占用時，兩項互換。</div><div class="kg">' + GRP.map(([t, L]) => '<h5>' + t + '</h5>' + L.map(id => '<button type="button" class="kb' + (CAP && CAP.id === id ? ' cap' : '') + '" data-bind="' + id + '"><span>' + esc(ACT[id].n) + '</span><span>' + (CAP && CAP.id === id ? '請按新按鍵…' : (id !== 'layer' && bindOf(id) === bindOf('layer') ? '<small class="tp">短按</small>' : '') + tk(id)) + '</span></button>').join('')).join('') + '</div><div class="bt"><button type="button" class="xh-btn" data-p="keys">按鍵還原預設</button>' + (tapOf() ? '<button type="button" class="xh-btn" data-p="plain">取消第二層鈕的短按</button>' : '') + '</div>';
   }
 };
 function render() {
@@ -785,6 +816,7 @@ function click(x) {
   if (d.p === 'wiz') wizStart(); else if (d.p === 'wizx') padClose(); else if (d.p === 'test') { if (!padNow) { note('請先接上手把並按一下任一按鈕'); return; } TEST = true; tHold = 0; b.textContent = '測試中…按住 ' + nameOf(NO()) + ' 一秒結束'; b.classList.add('pri'); }
   else if (d.p === 'unmap') { delete C.maps[padId]; padMapId = null; save(); render(); }
   else if (d.p === 'vib') rumble(.7, .7, 350); else if (d.p === 'def') { for (const k in DEF) C[k] = DEF[k]; save(); redraw(); } else if (d.p === 'keys') { C.bind = {}; TAB = null; save(); redraw(); note('按鍵已還原預設'); }
+  else if (d.p === 'plain') { const id = tapOf(); let b = 0; const l = bindOf('layer'); while (b < N && (b === l || table()[0][b].length)) b++; if (b === N) { b = 100; while (b < 100 + N && (b === 100 + l || table()[1][b - 100].length)) b++; } if (id && b < 100 + N && rebind(id, b)) { redraw(); note('「' + (ACT[id].s || ACT[id].n) + '」改到 ' + nameOf(b)); } }
 }
 const note = t => { const n = PG.el && $('.nm,.nt', PG.el); toast(t); if (n && XX.state === 'title') n.textContent = t; };
 function redraw() { GCS = ''; barK = ''; if (on) { undeco(); deco(body); } render(); }
@@ -825,6 +857,6 @@ injectMenus();
 try { for (const g of navigator.getGamepads()) if (g) { start(); break; } } catch (e) { /* blocked by permissions policy */ }
 XX.pad = {
   get on() { return on; }, get id() { return padId; }, get root() { return root && root.k; }, get focus() { return cur; }, get running() { return raf > 0; }, settings: C, actions: ACT, bindOf, rebind, table, open: padOpen, close: padClose, glyph, style: styleOf,
-  reset() { C.bind = {}; TAB = null; }, get wizard() { return WZ && { i: WZ.i, n: LS_[WZ.i][0], wait: WZ.wait }; }, get capturing() { return CAP && !CAP.wait; }, buttons: B,
+  reset() { C.bind = {}; TAB = null; }, migrate(b) { C.bind = b; migrate(); TAB = null; }, get layer() { return layer; }, get guarded() { return grd > 0; }, get wizard() { return WZ && { i: WZ.i, n: LS_[WZ.i][0], wait: WZ.wait }; }, get capturing() { return CAP && !CAP.wait; }, buttons: B,
   step(t) { dt = Math.min(.1, Math.max(0, (t - last) / 1000)); last = t; frame(t); }, list: cands, goto: focus      // for tools/test-pad.mjs
 };
