@@ -152,7 +152,7 @@ body.xc-open #xcHelp{display:block}
   #xcBar .xh-btn{min-height:40px;padding:2px 4px;font-size:12px;letter-spacing:.04em;text-indent:.04em}
   #xcBar .xh-btn.pri{grid-column:span 4;font-size:14px}#xcBar .xh-btn[data-a=back]{grid-column:span 2}
   #xcFoot{padding:0 10px 4px;font-size:9px}
-  #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcBar .xh-btn.pri{grid-column:span 1;letter-spacing:.1em;text-indent:.1em}#xcRoot.lk #xcBar .xh-btn[data-a=back]{grid-column:span 1}
+  #xcRoot.lk #xcHead,#xcRoot.lk #xcHr,#xcRoot.lk #xcBar [data-a=imp],#xcRoot.lk #xcBar [data-a=exp]{display:none}#xcRoot.lk #xcBar .xh-btn.pri{grid-column:span 1;letter-spacing:0;text-indent:0;padding:2px 0;white-space:nowrap}#xcRoot.lk #xcBar .xh-btn[data-a=back]{grid-column:span 1}
   #xcCtl .lb{display:none}#xcCtl .xh-seg button{padding:0 4px;font-size:12px}
   #xcCtl{top:10px;right:10px}#xcHelp{display:none!important}
   .xc-chip,.xc-at button{min-height:40px}.xc-at button{width:40px;height:40px}
