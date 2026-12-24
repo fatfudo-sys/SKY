@@ -340,6 +340,10 @@ const RT_ = [
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
   { k: 'xcdlg', q: '#xcDlg.on' },
   { k: 'hmDlg', q: '#hmDlg.on', back: () => XX.home.ui.dlgBack() },
+  { k: 'hmFr', q: '#hmF.on .rs.on', back: () => XX.home.cook.back() },
+  { k: 'hmF', q: '#hmF.on', none: true, raw: () => XX.home.cook.pad(PADQ), back: () => XX.home.cook.back() },      // 看火候：按住 A 添柴
+  { k: 'hmK', q: '#hmK.on', tabs: '.kt button', item: '.kc', go: '.ka .xh-btn.pri:not([disabled])', back: () => XX.home.panel.close() },
+  { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.dawn.skip(), back: () => XX.home.dawn.skip(), hint: [['@ok', '起身']] },
   { k: 'hmP', q: '#hmP.on', none: true, raw: () => XX.home.ui.pad(PADQ), back: () => XX.home.ui.back() },      // 佈置：自己讀搖桿與按鈕（一鍵一件事）
   { k: 'xhBook', q: '#xhBook.on', tabs: '.bk-tab', item: '.bk-n', go: '.bk-det .acts button:not([disabled])' },
   { k: 'xhMapP', q: '#xhMapP.on', none: true, map: true, hint: [['@ls', '移動'], ['@lt', ''], ['@rt', '縮放'], ['@y', '回到自己']] },

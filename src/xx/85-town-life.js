@@ -226,7 +226,7 @@ const BUFFS = {
   peach_aura: { name: '仙桃清韻', ch: '桃', dur: 600, mods: { hpRegen: 35, mpRegen: 35 }, desc: '氣血與內力回復 +35%' },
   fire_fruit: { name: '赤霞燃勁', ch: '霞', dur: 300, mods: { physAtk: 12, spellAtk: 12 }, desc: '外功與法攻 +12%' }
 };
-const PRICE = { mt_sand: 30, eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
+const PRICE = { mt_sand: 30, eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, wood: 5, bamboo: 6, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
 const DROPS = { zhuling: 'zlMarrow', qinghu: 'foxPelt', shichan: 'toadVenom', huilang: 'wolfFang', yezhu: 'boarHide', mozhu: 'spiderSilk', gumu: 'treeHeart', shanjun: 'tigerBone' };
 const DROP_SURE = { gumu: 1, shanjun: 1 };                   // [XX route] always drop
 const FOREST_Z = { forestEdge: 1, forestW: 1, forestDeep: 1, shrineWood: 1, den: 1 };
@@ -485,7 +485,7 @@ function equip(slot, id) {
   ST.gear[slot] = { id, up: id === 'eq_wp_01' ? ST.up.eq_wp_01 | 0 : 0 }; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, id);
   return true;
 }
-function addBuff(id) { const b = BUFFS[id]; if (!b) return false; ST.buffs[id] = b.dur; save(); recalc(); return true; }
+function addBuff(id) { const b = BUFFS[id]; if (!b) return false; if (b.meal) for (const k in ST.buffs) if (k !== id && BUFFS[k] && BUFFS[k].meal) delete ST.buffs[k];      /* 一次只吃得下一道（99-rn-home-5-cook.js） */ ST.buffs[id] = b.dur; save(); recalc(); return true; }
 const BUFF_LIST = []; let buffKey = '';
 const LUAN_B = { id: 'luan', name: '內息紊亂', ch: '亂', desc: '氣血上限 −10%、內力回復 −50%，不可衝關', t: 0, debuff: true };
 const NC_B = { id: 'nichong', name: '靈氣逆衝', ch: '逆', desc: '氣血回復 −50%，不可引氣、衝關', t: 0, debuff: true };
@@ -1269,7 +1269,7 @@ const D = {
   wu(msg) {
     const d = base('wu', msg || '乾糧、淬火石都有，也收你從林子裡帶回來的東西。'), dc = deliverCh('wu', t => D.wu(t)); if (dc) d.choices.push(dc);
     const back = t => D.wu(t);
-    d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), buyCh('mt_sand', PRICE.mt_sand, back), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
+    d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('wood', PRICE.wood, back), buyCh('bamboo', PRICE.bamboo, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), buyCh('mt_sand', PRICE.mt_sand, back), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
       { head: '賣', items: sellCols('wu', back, (k, it) => it.kind === 'mat' && k !== 'antiqueCoin' && k !== 'oldCoin'), none: '沒有可賣的山貨' }];
     addTaskChoices(d, 'wu', back);
     if (has('eq_rb_01') && !(ST.gear.robe && ST.gear.robe.id === 'eq_rb_01')) d.choices.push(ch('換上粗布勁裝', () => { equip('robe', 'eq_rb_01'); return D.wu('合身！像個走江湖的了。（氣血 +90、外防 +14）'); }, { pri: true }));

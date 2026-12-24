@@ -138,7 +138,7 @@ IN._on.push({ tick(dt) {
 // ---- 外面的門：正屋的門口；出來站在院門內 ---------------------------------------------------------------------------------------------------
 XX.onReady(() => {
   const T = XX.world && XX.world.town, L = T && (T.lots || []).find(q => q.id === 'home'); if (!L) return; const c = Math.cos(L.yaw), s = Math.sin(L.yaw), at = (lx, lz) => [L.x + c * lx + s * lz, L.z - s * lx + c * lz], a = at(0, 1.05), b = at(0, 5.7);
-  IN.door({ id: 'shen-home', x: a[0], z: a[1], r: 1.7, prio: .2, room: ID, at: { x: 5, z: 13.4, yaw: PI }, label: '往後院小木屋', when: started, outX: b[0], outZ: b[1], yaw: L.yaw, cy: L.yaw });
+  IN.door({ id: 'shen-home', x: a[0], z: a[1], r: 1.7, prio: .2, room: ID, at: { x: 5, z: 13.4, yaw: PI }, label: '往後院小木屋', when: () => started() || !!(XX.home && XX.home.dawn && XX.home.dawn.last), outX: b[0], outZ: b[1], yaw: L.yaw, cy: L.yaw });
 }, 'cottage:door');
 IN.cottage = ID;
 if (/[#&]cottage\b/.test(location.hash)) XX.on('state', s => { if (s === 'play' && !IN.active) setTimeout(() => IN.enter(ID, { at: { x: 10.5, z: 6.2, yaw: PI } }), 1500); });
