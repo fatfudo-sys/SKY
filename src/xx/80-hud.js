@@ -1280,6 +1280,8 @@ const QM_ITEMS = [
   ['love',   '緣', '情緣譜',   '',    () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
   ['tower',  '塔', '修練塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
   ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
+  ['home',   '家', '佈置',     '',    () => { if (XX.home) XX.home.place.open(); }],      // 在自己家裡才出現（99-rn-home-3-ui.js）
+  ['goHome', '府', '回府',     '',    () => { if (XX.home) XX.home.goHome(); }],         // 99-rn-home-7-return.js
   ['med',    '坐', '打坐',     'X',   () => XX.press('meditate')],
   ['gm',     '天', 'GM 管理',  '',    () => { if (XX.gm && XX.gm.open) XX.gm.open(); }],
   ['scan',   '探', '探靈術',   'V',   () => { if (XX.aura && XX.aura.scan) XX.aura.scan(); }],
@@ -1310,6 +1312,8 @@ function setQuickMenu(on) {
   const show = !!on && (XX.state === 'play' || XX.state === 'paused');
   clearInterval(qmInfoTimer);
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+  if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
+  if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);
@@ -1367,7 +1371,7 @@ function updTown() {
   if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = noKeys(q.text); if (first) pulse(qtEl, 'pop'); }
   let d = '';
   if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
-  else if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
+  else if (q.target && isFinite(q.target.x)) { const t = XX.interior && XX.interior.active ? XX.interior.wayTo(q.target) : q.target, m = Math.hypot(t.x - P.x, t.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
 }
 // [XX route] 千級天梯 step counter (route.md §6.2): top-centre scroll, Chinese numerals, 0-1000 bar with 10 landing ticks
@@ -1879,7 +1883,9 @@ function doStart(isNew, opt) {
   if (isNew) { try { XX.save.set('pos', null); } catch (e) { /* guarded */ } }
   started = true; XX.save.used = true; hint.next = performance.now() + 2500;
   if (mode === 'mmog' && XX.mp && XX.mp.goOnline) setTimeout(() => { try { XX.mp.goOnline(); } catch (e) { XX.logErr('hud.mmoConnect', e); } }, 150);
-  setTimeout(guard(() => { if (XX.state !== 'play') return; if (tb && tb.banner) { lastZone = (XX.zone && XX.zone.name) || lastZone; banner(tb.banner[0], tb.banner[1]); return; } const z = XX.zone; if (z) zoneBanner(z); }, 'startBanner'), 900);
+  const ban = guard(() => { if (XX.state !== 'play') return; if (tb && tb.banner) { lastZone = (XX.zone && XX.zone.name) || lastZone; banner(tb.banner[0], tb.banner[1]); return; } const z = XX.zone; if (z) zoneBanner(z); }, 'startBanner');
+  let dawn = false; if (isNew && tb && tb.teleport && !o.skip) { try { dawn = XX.home && XX.home.dawn && XX.home.dawn.begin(ok => ok ? banner('沈家小木屋', '煙雨鎮・沈家後院') : ban()); } catch (e) { XX.logErr('hud.dawn', e); } }      // 序章第一幕：晨鐘裡醒來（99-rn-home-7-return.js）
+  if (!dawn) setTimeout(ban, 900);
 }
 // [XX town] new-game choice: the prologue in 煙雨鎮 (as a mortal) or 跳過序章 (straight into the sect, the pre-town start)
 const ngEl = panel('xhNewG', '<div class="xh-ph" style="padding:0 0 6px"><div class="ttl"><span class="xh-seal">始</span>新的修行</div></div><div class="xh-hr"></div>' +

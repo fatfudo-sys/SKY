@@ -67,6 +67,9 @@ XX.heroActs = {
   mine:     { clip: 'chop', speed: 1.25, grip: 1, layer: 'mine', free: 1 },
   chop:     { clip: 'chop', speed: 1.25, grip: 1, layer: 'chop', free: 1 },
   fish:     { clip: 'scoop', speed: 1.1, free: 1 },
+  cook:     { clip: 'cook', loop: 1, once: 1, sheathe: 1 },                    // 灶前攪鍋：循環到放開為止
+  abed:     { clip: 'abed', loop: 1, once: 1, sheathe: 1 },                // 睡在床上
+  wake:     { clip: 'wake', sheathe: 1 },                                  // 醒來、伸懶腰、站到床邊
   triumph:  { clip: 'triumph', free: 1 },                                // 升級、突破
   bow:      { clip: 'bow' }, wave: { clip: 'wave' }, spin: { clip: 'spin' },
   cast:     { clip: 'cast' }                                             // 完整長施法

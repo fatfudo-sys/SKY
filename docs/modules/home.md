@@ -1,0 +1,155 @@
+# 洞府（home）
+
+玩家自己的家：住哪一間、擺了什麼、設施幾級、庫房裡有什麼，加上「佈置模式」。房間本身（牆地、鏡頭、碰撞、繪製）是室內空間引擎的事，見 [interior.md](interior.md)。設計依據是 `docs/design/HOME_PLAN.md`。
+
+| 檔案 | 內容 |
+|---|---|
+| `src/xx/99-rn-home-1-core.js` | 五階資料、存檔與修復、設施、家具目錄、庫房、靈韻：`XX.home` |
+| `src/xx/99-rn-home-2-place.js` | 佈置模式的動作：拿、放、轉、收、刷、復原、範本：`XX.home.place` |
+| `src/xx/99-rn-home-3-ui.js` | 佈置模式的畫面與三種操作：`XX.home.ui` |
+| `src/xx/99-r-cottage-2-room.js` | 第一階：小鎮木屋（房間、原有家當、用處） |
+
+自己的模組檔名排在 `99-rn-home-3-ui.js` 之後，或把登記寫在 `XX.onReady` 裡。
+
+## 現在有什麼
+
+- 住得進去的只有第一階「小鎮木屋」（房間 `shen-home`）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
+- 後面四階（黃、玄、地、天）只有資料與晉階的函式，還沒有房間。
+- 設施十四種都有等級、花費與說明，升級的函式可用，還沒有升級的畫面。
+- 庫房的貨物（收成）有存取函式，還沒有面板；家具在佈置模式的「收納」分類裡看得到。
+
+## 佈置模式的操作
+
+一鍵一事，沒有組合鍵。進入：在家時按畫面右邊的「佈置」，或快速選單的「佈置」。
+
+| 動作 | 滑鼠／鍵盤 | 觸控 | 手把 |
+|---|---|---|---|
+| 拿起／放下 | 左鍵（點一下，或按著拖） | 點一下拿起；拖著走，「確認」放下 | A |
+| 走格子 | 移動滑鼠 | 拖著手上的東西（浮在手指上方） | 左搖桿 |
+| 旋轉 | R | 「旋轉」 | X |
+| 收進庫房 | Del | 「收納」 | Y |
+| 取消；手上沒東西時離開 | 右鍵、Esc | 「取消」、「完成」 | B |
+| 再拿一件一樣的 | C | 點卡片 | R3 |
+| 換分類 | Q、E、1–8 | 點分類 | LB、RB |
+| 選卡片 | 點卡片 | 點卡片 | 十字鍵上、下 |
+| 復原／重做 | Ctrl+Z／Ctrl+Y | 上方按鈕 | 十字鍵左／右 |
+| 挪畫面 | 拖空地、中鍵、WASD | 拖空地 | 右搖桿 |
+| 遠近 | 滾輪 | 雙指 | LT、RT |
+| 範本 | Tab | 上方按鈕 | L3 |
+| 完成 | Esc、「完成」 | 「完成」 | Start |
+
+拿著刷子時：放下鍵按住就一路鋪；R／X 換筆寬（1、2、3 格），牆刷則換成牆面或門口；Del／Y 擦掉。Ctrl+Z 是電腦上通用的慣例，也可以按畫面上的「復原」。
+
+## 規則
+
+- 格子一律半公尺，牆與鋪地一公尺一段。計畫書寫的是一公尺格、小東西半格；全用半格，家具可以貼得更剛好。
+- 放不下時變紅、寫出原因（「這裡已經有方桌了」「背後要靠牆」）。滑鼠與手指放偏半格會自動吸到放得下的地方；手把照格子走。
+- 桌上的東西跟著桌子走；土灶的煙囪、田裡的作物也跟著走，不另存。
+- 少不了的：床（至少一張）、土灶、工作台、儲物箱、水井。可以搬，不能收。
+- 正在用的不能收（`HOME.busy`），可以搬。
+- 離開時檢查設施、田、能用的東西走不走得到；走不到會標紅，可以回去調整，也可以照樣離開。
+- 買新的在放下那一刻付錢，復原就退回。先用身上的材料，再用庫房的。
+- 原有的家當不佔承載，之後添的才算；晉階也一樣。
+- 復原五十步，離開佈置模式就清掉。
+- 刷地、砌牆也守同一套規則：門口不能開在家具前，牆不能穿過掛著的東西，鋪了會讓東西站不平就不讓鋪；拆掉牆，掛在上頭的會收進庫房（少不了的設施還靠著時，牆拆不掉）。
+- 田不能放在地毯上，地毯也不能鋪在田上。免費的花一種最多 16 叢（`max`）。
+- 佈置到一半倒下、被傳送、回到標題：手上的東西放回原處、存檔、離開佈置。暫歇之後回來會接著佈置。拿著東西時存檔，記的是它原來的位置（`HOME.sync`），不會少一件。
+- 手上的東西蓋在佔地格上面；被別的家具擋住的佔地格只留淡淡的影子。
+
+## 給其他模組
+
+`HOME` 就是 `XX.home`，`IN` 是 `XX.interior`。
+
+```js
+// 設施：同一個 id 再登記一次就是改寫；cost 用物品名稱或編號，「靈石」是靈石
+HOME.facility('pen', { name: '獸欄', item: 'pen_1', max: [0, 1, 2, 3, 4],       // 五階洞府各能到幾級
+  text: ['住 2 隻', '住 4 隻'], cost: [{ 靈石: 60, 木材: 30 }, { 靈石: 180 }], onLevel(lv) {} });
+HOME.level('pen'); HOME.maxLevel('pen');
+HOME.canUpgrade('pen');                       // { ok, why, next, text, cost, short }
+HOME.upgrade('pen');                          // 付錢、升級、發 homeFacility
+
+// 一種家具：k 是 IN.kind 登記過的種類，卡片縮圖就從它畫出來
+HOME.item('tea_low', { name: '茶几', k: 'lowtable', opt: { v: 2 }, cat: 'furn',  // fac furn wall floor out field
+  sz: 'm',                                    // s m l lamp 0：決定承載與靈韻，也可以自己寫 load、aura
+  style: 'bamboo', el: '木', cost: { 青竹: 8 }, text: '卡片上的說明',
+  fac: 'pen', need: 1, one: 1, gift: 1,       // 屬於哪個設施、至少留一件、只能有一座、買不到只能送
+  grant: () => 4,                             // 不用錢、最多幾件
+  use: { label: '坐下', fn: o => {} }, kin: [{ k: '…', x, z, r }] });
+HOME.use('field', { label, fn, when, r });    // 換掉用處
+HOME.attach('lowtable', o => [{ k: 'teaset', x: 0, z: 0 }]);          // 附屬品：放下、進房間時加上（田的在 99-ro-field-2-scene.js）
+HOME.kin(o);                                  // 附屬品變了（作物長大）就重做這一件的
+HOME.busy(o => o.k === 'field' && 種著 ? '田裡還種著東西' : '');      // 使用中不能收
+
+// 庫房
+HOME.store.add('木材', 5);                    // 回傳真的放進去幾個（滿了就少）；物品名稱、編號、家具 id 都行
+HOME.store.take('木材', 3);                   // 不夠就 false，不會扣一半
+HOME.store.count(id); .cap(); .used(); .list(); .furniture(); .buyLimit();
+HOME.pay({ 靈石: 20, 木材: 5 }); HOME.short(cost); HOME.costText(cost); HOME.refund(cost);
+
+// 階
+HOME.tier();                                  // { id, name, no, side, fields, load, presets, cap, full … }
+HOME.room('huang', 'home-huang', start, stones);   // 這一階的房間 id、住進來就有的東西 [{ item, at, r }]、踏腳石
+HOME.promote(); HOME.expand(); HOME.addField();    // { ok, why, … }
+HOME.isHome();                                // 現在是不是在自己家裡
+
+// 自己的存檔：存檔裡有一塊屬於你的
+const d = HOME.data('fish'); d.n = 3; HOME.save();
+HOME.state().field; .beasts;                  // 田（見 farming.md）；靈獸預留的位置
+
+// 靈韻
+HOME.stat();                                  // { aura, full, part 0–1, els, feng, bonus }；bonus 最多 .08
+HOME.bonus();                                 // 只要數字
+
+HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.opt.it 是物品 id，o.opt.uid 一輩子不變
+```
+
+事件（`XX.on`）：`homePlace`（開、關）、`homeChanged`、`homeStore`、`homeFacility`、`homePromoted`、`homeExpanded`、`homeSaved`、`homeHand`、`homePut`、`homeHover`、`homeEdit`。
+
+`homeStat` 在計畫書裡的名字就是這裡的 `HOME.stat()`。目前沒有任何數值吃 `HOME.bonus()`。
+
+佈置模式：`HOME.place.open('furn')`、`.close(true)`、`.pick(o)`、`.take('stool')`、`.setCur(x, z)`、`.put()`、`.rotate(1)`、`.stow()`、`.cancel()`、`.undo()`、`.redo()`、`.useBrush('floor' | 'wall', 款)`、`.savePreset(i, 名字)`、`.applyPreset(p)`；加現成的擺法：`HOME.sample('huang', { n, text, get: () => ({ o, f, w, t, k }) })`。
+
+### 蓋下一階的房間
+
+1. `IN.define({ id: 'home-huang', edit: true, layout: () => HOME.layout('home-huang'), extra: () => HOME.extra('home-huang'), laid: () => HOME.laid(), … })`，寫法照抄 `99-r-cottage-2-room.js`。
+2. `HOME.room('huang', 'home-huang', start, stones)`。
+3. 土地只往 x+、z+ 長。座標從不改寫：晉階與擴建時原來的東西都留在原位，被新房子壓到的自動收進庫房，並告訴玩家。
+
+## 灶房、工房、庫房（`99-rn-home-4-panel.js`、`-5-cook.js`、`-6-craft.js`）
+
+三個設施共用同一個面板 `#hmK`（`body.hm-kit`）：分頁、卡片、右邊大圖與按鈕、下方是設施等級與升級。
+
+- `HOME.panel.reg(種類, { seal, title, fac, cols?, tabs?, list(tab), detail(項目), onOpen? })` 登記；`.open('stove' | 'bench' | 'store', 分頁?)`、`.close()`、`.refresh()`、`.select(key, tab)`、`.stamp(文字)`。`HOME.thumb(key, parts, px, o)` 排隊拍立體縮圖。
+- **灶房** `HOME.cook`：`LIST` 十二道（`dish_*`）、`can(id, n)`、`make(id, n)`、`fire(id)` 開始看火候、`cook(id, n)` 會做的直接煮、`known`、`learn`、`active()`、`medK()`（青蓮羹的打坐倍率，`62-realm.js` 的 `siteMul` 會乘）。第一次做要看火候五秒，火在金色段內滿 55% 就學會；沒成不扣材料，下次金色段變寬。材料先用行囊，再用庫房。
+- 吃的東西一次只有一道有效：`TL.buffs` 裡帶 `meal: 1` 的互相取代（菜、乾糧、農家飯、仙桃、火棗），在 `addBuff` 裡處理。角色頁的「飲食」由 `XX.statSources` 列出。
+- 端上桌的那盤（`c_dish`）只是行囊裡那道菜的樣子：吃掉、送掉就不見，不會因為移動桌子而遺失。
+- **工房** `HOME.craft`：`can(id)`、`make(id)`、`place(id)`（開佈置並拿在手上）。農家款新增十八件，模型在 `99-r-cottage-3-craft.js`，菜的模型在 `99-r-cottage-4-dish.js`。木材 5 文、青竹 6 文向吳貨郎買，賣價 1、2 文，沒有轉手的利潤。
+- **庫房** `HOME.store.put / get / putAll / accepts`；容量與每日收購量看庫房等級。
+- 看火候的畫面是 `#hmF`（`body.hm-fire`）；測試可設 `HOME.cook.fireState.auto = 1`。
+
+## 回府與晨起（`99-rn-home-7-return.js`）
+
+- `HOME.goHome()`：選單「回府」，站定三秒到家，走動、被打中就取消。`goWhy()` 回傳不能回去的原因（戰鬥、塔、秘境、比試、衝關、空中、水裡、已在家）。出門站在 `HOME.outside()`：房間資料有 `out()` 就用它，否則用該房間外面那道門。
+- `HOME.dawn.begin(done)`：新遊戲（不跳過序章）由 `80-hud.js` 的 `doStart` 叫。黑幕、鐘聲、`abed` → `wake` 兩個動作、沈嬸等在門外，任何鍵都能略過；任務順序不變（第一步仍是「與沈嬸說話」）。著色器在標題畫面先備；按下開始後 `dawn.wait`（2.5 秒）內還沒好，就照舊從沈家院子開始。`dawn.last` 是最近一次的等待毫秒數，`dawn.off = true` 可關掉。
+- 被子是暫時的物件 `c_quilt`，不進存檔。
+
+## 存檔
+
+存檔鍵 `home`，在遊戲自己的存檔裡，跟著雲端與連線的那一份一起走。
+
+```
+{ v: 1, tier, grown 擴建幾次, extra 加買幾塊田, nid 下一個編號,
+  objs: [[uid, 物品, x*4, z*4, r]], floors: [[x, z, 長, 款]], walls: [[x, z, 向, 款, 門]],
+  stones: [還留著的踏腳石], look: { wall }, store: { furn: { 物品: [uid] }, goods: { 物品: 數量 } },
+  fac: { 設施: 級 }, field: {}, beasts: [], presets: [{ n, d, o, f, w, k, t }], mod: { 模組: {} }, lost: [], made: {} }
+```
+
+- 剛開始約 2 KB。`HOME.saveSize()` 看大小；超過 200 KB 會先清 `lost`、再減範本。
+- 換版：`HOME.V` 加一，`HOME.MIG[舊版] = s => 新的`。換版、修復、晉階、重置之前都先備份到 `localStorage` 的 `<存檔鍵>.home.bak`（只留最近一份，只在這台裝置），`HOME.restoreBackup()` 取回。
+- 讀進來時逐項檢查：重複編號、超出範圍、不認得的物品（放進 `lost`，模組回來就還給玩家）、少了床或灶（補回來）。進房間後逐件再驗一次位置，放不下的收進庫房。
+
+## 介面
+
+根節點 `#hmP`（佈置中有 `.on`，`body` 有 `hm-place`），對話框 `#hmDlg`，進入鈕 `#hmGo`。手把由 `83-gamepad.js` 把整組按鍵交給 `HOME.ui.pad(q)`，見 [gamepad.md](gamepad.md)。觸控時 `#hmGo` 在右上那排按鈕的下面。
+
+縮圖是 `IN.gl.snap(parts, px, o)` 用真正的物件畫的，每幀只做一張；換畫質不重畫。

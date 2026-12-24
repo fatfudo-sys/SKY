@@ -332,7 +332,7 @@ XX.on('mpMessage', m => {
 // ---------------------------------------------------------------------------------------------------------------
 // state: hide the controls and let go of every finger whenever something covers the game
 // ---------------------------------------------------------------------------------------------------------------
-const PANELS = '#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
+const PANELS = '#hmP.on,#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
 const body = D.body, free = () => { for (const id of [...downs.keys()]) rel(id); if (VPAD.reset) VPAD.reset(); };
 let covered = false, fly = false, panel = false, fc = null, onl = null, lastT = 0, lastS = 0;
 function place() { const h = !covered && innerWidth > innerHeight ? feed : stack; if (tBox.parentNode !== h) { h === stack ? stack.prepend(tBox) : h.append(tBox); for (const e of tBox.children) e.classList.remove('xt-nofit'); } }
