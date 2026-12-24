@@ -19,7 +19,7 @@ const no = id => T.findIndex(t => t.id === id), calm = () => XX.state === 'play'
 const WHO = { huang: { name: '周執事', title: '外門庶務執事', look: 'man,grey,topknot,robe' }, xuan: { name: '趙小安', title: '外門師弟', look: 'boy,young,white,headband' } };
 SK.move = function (to) {      // 東西先搬好，鑰匙等玩家第一次走進新家再交
   const s = HOME.state(); to = to || SK.due(); if (no(to) <= no(s.tier)) return false; const r = HOME.promote(to); if (!r.ok) return false; const m = HOME.data('move'); m.scene = to; m.from = m.from || r.from; HOME.save(true); if (IN.near) IN.near(HOME.roomId());
-  const q = IN.defs[HOME.roomId()].name; if (XX.ui && XX.ui.banner) tryq(() => XX.ui.banner('遷居　' + q, T[no(to)].name + '，' + (to === 'huang' ? '大殿後方的山壁下' : '大殿後方的竹林裡'))); setTimeout(() => say(WHO[to].name + '在「' + q + '」等你，選單裡按「回府」就到。'), 2600); return true;
+  const q = IN.defs[HOME.roomId()].name; if (XX.ui && XX.ui.banner) tryq(() => XX.ui.banner('遷居　' + q, T[no(to)].name + '，' + (to === 'huang' ? '大殿後方的山壁下' : '大殿後方的竹林裡'))); setTimeout(() => IN.active || say(WHO[to].name + '在「' + q + '」等你，選單裡按「回府」就到。'), 2600); return true;
 };
 let chk = 2; XX.reg('tick', Object.assign(function homeMove(dt) { if ((chk -= dt) > 0) return; chk = 1.5; if (!calm() || !HOME.roomId()) return; if (no(SK.due()) > no(HOME.state().tier)) SK.move(); }, { label: 'homeMove' }));
 
@@ -96,6 +96,11 @@ HOME.panel.reg('house', {
     return Object.assign(B, { title: '沈家小木屋', text: '煙雨鎮沈家後院，隨時可以回去坐坐。田有沈嬸照看，庫房和這裡通用。' });
   }
 });
+
+// ---- 現成的擺法：每一階兩套。原來的樣子＝各階附的家當照原位；另一套把床搬到隔壁那間，正屋騰出來打坐待客 ----------------------------------------------------
+const ALT = [['bed_farm', 13.75, 1.75, 18.75, 1.75], ['dresser', 14.75, 3, 19.75, 3], ['rug_small', 13, 3, 17.25, 3.25], ['mat_2', 17.5, 3, 13, 3], ['lowtable', 17.5, 2.5, 13, 2.5], ['h_censer', 17.5, 1.75, 13, 1.75], ['cushion_sage', 17.5, 3.25, 13, 3.25], ['scrolls', 17.25, 2.5, 12.75, 2.5], ['candle', 17.75, 2.25, 13.25, 2.25], ['lampstand', 19.75, 1.25, 14.75, 1.25], ['shelf_book', 19.75, 3.75, 19.75, 4.25]];
+const whole = (n, alt) => { const o = []; for (let k = 0; k <= n; k++) for (const q of HOME.rooms[T[k].id].start) { const m = alt && ALT.find(e => e[0] === q.item && e[1] === q.at[0] && e[2] === q.at[1]), p = m ? [m[3], m[4]] : q.at; o.push([q.item, Math.round(p[0] * 4), Math.round(p[1] * 4), q.r | 0]); } return { o, f: [], w: [], k: {}, t: HOME.rooms[T[n].id].stones.map((_, i) => i) }; };
+XX.onReady(() => { if (!HOME.sample) return; for (const [t, a, b, c] of [['huang', '剛搬來的樣子', '石室安眠', '床與妝台搬進石室，冬暖夏涼；正屋東頭擺上蒲團與香爐。'], ['xuan', '剛搬來的樣子', '東廂安歇', '床與妝台搬到東廂，正屋東頭空出來，焚香打坐、待客說話。']]) { HOME.sample(t, { n: a, text: '宗門交到你手上時的模樣。', get: () => whole(no(t), 0) }); HOME.sample(t, { n: b, text: c, get: () => whole(no(t), 1) }); } }, 'sect:samples');
 
 // ---- 老家：貓跟著搬走了 -----------------------------------------------------------------------------------------------------------------------------------
 { const c = IN.defs['shen-home'], all = c && c.objects; if (all) SK.rooms['shen-home'] = d => { d.objects = HOME.state().tier === 'cabin' ? all : all.filter(o => o.k !== 'c_cat'); }; }

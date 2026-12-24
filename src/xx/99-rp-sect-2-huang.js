@@ -61,6 +61,7 @@ SK.mainRoof = mainRoof;
 // ---- 房間 -----------------------------------------------------------------------------------------------------------------------------------
 const stones = []; const lay = (A, B, C1, E, n, w) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), u = 1 - t, f = k => u * u * u * A[k] + 3 * u * u * t * B[k] + 3 * u * t * t * C1[k] + t * t * t * E[k], s = w + .10 * sin(i * 2.3); stones.push({ x: +(f(0) - s / 2).toFixed(2), z: +(f(1) - s / 2).toFixed(2), w: s, d: s * .92, y: .02, mat: 'pave' }); } };
 lay([10.5, 8.5], [9.9, 10.6], [6.2, 10.9], [5, 14.6], 9, 1.0); lay([11.3, 8.6], [13, 8.4], [14, 7.9], [15.4, 7.9], 5, .82); stones.push({ x: 4.45, z: 19.1, w: 1.1, d: .5, y: .02, mat: 'pave' });
+{ const n = stones.length; lay([5, 19.8], [5.1, 20.6], [4.9, 21.6], [5, 22.6], 4, 1.0); lay([6.4, 20.4], [9, 21.6], [14, 19.6], [18.6, 21.8], 13, .84); for (let i = n; i < stones.length; i++) stones[i].grown = 1; }      // 擴地之後才有的路
 const PATH = SK.path1 = stones;
 const fixed = L => L.map(o => Object.assign({ fixed: true, free: true }, o));
 function fit(d) {
@@ -90,7 +91,7 @@ SK.start1 = [
   // 前院：溪邊石桌、蓮缸、盆松
   ['h_table', 9.5, 19], ['teaset', 9.25, 19], ['h_stool', 8.75, 18.75], ['h_stool', 10.25, 19.25], ['h_stool', 9.75, 18.25], ['h_lotusjar', 15.25, 10.75], ['h_pinepot2', 15.25, 7.75], ['h_basin', 16.5, 12.25],
   ['field', 18.75, 11], ['field', 18.75, 13.5],
-  ['rock_b', 1.5, 15.25], ['flower_1', 16.25, 14.75], ['flower_2', 16.25, 10.25], ['flower_0', 7.25, 18.75], ['flower_2', 14.25, 18.75], ['bamboo_tall', 12.75, 19], ['maple_yard', 19.5, 9]
+  ['rock_b', 1.5, 15.25], ['flower_1', 16.25, 14.75], ['flower_2', 16.25, 10.25], ['flower_0', 7.25, 18.75], ['flower_2', 11.25, 18.75], ['bamboo_tall', 12.75, 19], ['maple_yard', 19.5, 9]
 ];
 SK.toStart = L => L.map(q => ({ item: q[0], at: [q[1], q[2]], r: q[3] || 0 }));
 
