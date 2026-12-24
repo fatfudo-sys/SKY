@@ -7175,7 +7175,7 @@ let todUI=0;
 function loop(now){const raw=Math.max(0,(now-last)/1000);/* a frame time stamp can be older than `last` (first frame after a long task) */let dt=Math.min(raw,.1);/*[XX] XX.paused (state 'paused') freezes; XX.timeScale = module-owned slow motion*/if(XXG())dt*=XX.paused?0:(typeof XX.timeScale==='number'&&XX.timeScale===XX.timeScale?clamp(XX.timeScale,0,4):1);last=now;time+=dt;
   {const ws=.004+.03*S.wind.s;S.cloudOff[0]+=Math.cos(S.wind.d)*ws*dt;S.cloudOff[1]+=Math.sin(S.wind.d)*ws*dt}
   if(S.todFlow){S.tod=(S.tod+dt*S.todSp/60)%24;todUI+=dt;if(todUI>.25){todUI=0;$('tod').value=S.tod;$('todV').textContent=fmtT(S.tod)}}if(!shoreLab.paused)shoreLab.clock=(shoreLab.clock+dt)%640;
-  const js0=performance.now();try{if(!shoreLab.paused)tickRock(dt);waterfallFX(dt);combatTick(dt);update(dt);edTick(dt);render(dt)}catch(e){reportError('[frame] '+(e.stack||e));return}{const v=performance.now()-js0;if(v<200)AQ.js=AQ.js==null?v:lerp(AQ.js,v,.06)}autoQuality(raw);profTick(raw);hud(raw);requestAnimationFrame(loop)}
+  const js0=performance.now();try{if(!shoreLab.paused)tickRock(dt);waterfallFX(dt);combatTick(dt);update(dt);edTick(dt);render(dt)}catch(e){reportError('[frame] '+(e.stack||e));return}{const v=performance.now()-js0;if(v<200)AQ.js=AQ.js==null?v:lerp(AQ.js,v,.06);autoQuality(raw);AQ.jsF=v}profTick(raw);hud(raw);requestAnimationFrame(loop)}
 
 // ---------- auto quality: windowed, vsync-aware governor ----------
 // AQ_LV = the coarse level 0..4 that the modules read (AQ.lvl: mist, weeds, ripples, cap grass, module VFX shed at lvl ≥ 2/3/4).
@@ -7201,7 +7201,7 @@ const AQ_RUNGS=[
   {lvl:3,sm:4,refl:0,ao:1,gd:.6, lod:.75,scale:.7, msaa:2,cost:.48,label:'R6 70% · 倒影關'},
   {lvl:4,sm:4,refl:0,ao:1,gd:.5, lod:.7, scale:.6, msaa:2,cost:.38,label:'R7 60% · 水霧減量 · 水草關'},
   {lvl:4,sm:4,refl:0,ao:1,gd:.35,lod:.5, scale:.5, msaa:1,cost:.26,lite:1,label:'R8 輕量 50% · 無反鋸齒 · 平色材質'}];
-const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,sm:0,scaleOverride:null,
+const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,jsF:0,sm:0,scaleOverride:null,
   ring:new Float32Array(150),rn:0,ri:0,win:0,hold:0,p50:16.7,p90:16.7,mean:16.7,miss:0,bad:0,stable:0,vsync:0,
   probe:null,fail:[],run:null,block:0,t:0,lastChange:0,hist:[],why:''};
 function aqRung(r,why){r=clamp(r|0,0,AQ_RUNGS.length-1);const R=AQ_RUNGS[r],prevScale=AQ.scale;
@@ -7219,7 +7219,7 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
 function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;
   /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
-  if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&XX.paused)&&!document.hidden?AQ.slow+1:0;
+  if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&XX.paused)&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
     if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;
     if(AQ.rung<AQ_RUNGS.length-1){const pr=AQ.probe;if(pr){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));AQ.probe=null}AQ.slow=0;aqRung(AQ_RUNGS.length-1,'slow');return}}
   else AQ.slow=0;
@@ -7402,7 +7402,7 @@ if(typeof window.XX==='object'&&window.XX){
     state:()=>({mode:FSR.mode,k:FSR.k,on:FSR.on,bad:FSR.bad,why:FSR.why,w:rndW(),h:rndH(),ow:canvas.width,oh:canvas.height,sharp:FSR.sharp})}}
 function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css))return;const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);let d=dpr*Q.dpr;
   const B=(PX_BUDGET[qName]||2.6)*1e6;if(css*d*d>B)d=Math.max(Math.min(d,Q.dpr),Math.sqrt(B/css));d=Math.round(d*32)/32;
-  d*=AQ.scale;AQ.px=d;canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(200,Math.floor(innerHeight*d))}
+  d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}   // the floor keeps the aspect: a width clamped alone squeezed the picture on upright phones
 // [XX] governor / render-scale API (the HUD settings show and override it)
 //  XX.setAuto(mode[,rung]) mode 'auto' (governor on) | 'off' (rung 0, governor off) | 'fixed' (governor off, hold rung)
 //  XX.autoState() → {on,mode,rung,rungs,lvl,label,quality,scale,px,refl,smEvery,msaa,p50,p90,miss,vsyncHz,budgetMs,gpuMs,probing,override}

@@ -33,7 +33,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
   → down, as many rungs as the timer asks for (without a timer at most two). Then a third of a second of rest.
 - R8 is the floor for weak integrated GPUs: flat materials (`uXmQ` 0 at any quality), no MSAA (cut-out edges are a plain threshold: `uA0` in 31-trees-gl.js).
   Entered only when R7 stays above 25 ms (40 FPS); left again by the normal probation once R7 stays below 25 ms.
-- Frames above 250 ms: one to three are a stall and ignored; the 4th in a row (8th without a timer) goes straight to R8. (Before, a GPU that needed 268 ms was left at R0 for ever.)
+- Frames above 250 ms: one to three are a stall and ignored; the 4th in a row (8th without a timer, where frames spent mostly in script do not count: that is loading) goes straight to R8. (Before, a GPU that needed 268 ms was left at R0 for ever.)
 - Up: one rung on probation (1.6 s). A failed probation goes back and doubles the wait before the next one (up to 4 min).
 - Late frames with an idle GPU (< 12 ms by the timer: CPU, 50 Hz screen) change nothing. Without a timer: if half the picture cost did not make
   frames faster, back to where it was, and quiet for 10 min.
@@ -57,7 +57,7 @@ registers, so the driver must move it to main memory (inferred: no AMD driver he
 - On Direct3D the tree cards and impostors are drawn twice with the same program (`uA0.y`): holes and depth, then light with `EQUAL` and no depth writes. A wave has 64 pixels; one
   that stays keeps all of them busy, so discard alone saves little on small leaves. `XX.trees.st.prepass = true|false` forces it.
 - A draw with `flat` varyings gets a geometry shader from ANGLE (D3D takes the first vertex, GL the last). If the values are the same at all three vertices, wrap it in
-  `flatFirst(true)` … `flatFirst(false)`.
+  `flatFirst(true)` … `flatFirst(false)`. Checked with ANGLE under Wine: a `gs` is compiled with the last-vertex rule, none with the first.
 - Walls before leaves holds for the plain too: `occLower` (99-qingming.js) draws the `qzKit` houses in `XX.drawOcc`.
 
 Real ANGLE + `d3dcompiler_47.dll`, before → after (static instructions; dwords of per-pixel tables; CPU time of FXC, one run each, ±10 %):
