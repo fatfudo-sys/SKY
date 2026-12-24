@@ -43,7 +43,7 @@ function release(P) {
   geoCache.delete(P.key); geoCache.set(P.key, P); const idle = [...geoCache.values()].filter((q) => !q.refs); while (idle.length > KEEP) geoCache.delete(idle.shift().key); // 排到最後＝最近用過
 }
 function forge(id, T) {
-  const key = id + T; if (geoCache.has(key)) return geoCache.get(key); const d = (SWORDS[id].design || DESIGNS[id])(T), groups = new Map(), P = { key, refs: 0, len: d.len, half: d.half, tassel: d.tassel, parts: [], min: 0, max: d.len };
+  const key = id + T + (DETAIL.on ? DETAIL.name : ''); if (geoCache.has(key)) return geoCache.get(key); const d = (SWORDS[id].design || DESIGNS[id])(T), groups = new Map(), P = { key, refs: 0, len: d.len, half: d.half, tassel: d.tassel, parts: [], min: 0, max: d.len };
   const list = d.parts.map((p) => ({ ...p, cls: p.mat === 'blade' || p.mat === 'crystal' ? p.mat : 'fit', geo: adopt(p.geo, p.mat, d.pal, T, SWORDS[id].surf || 0), hull: p.geo.userData?.hull })); // 配色在這裡烘進頂點：配件金屬、靈晶、纏柄、流光都是同一支程式、同一次繪製
   occlude(list.filter((p) => !p.anim && p.cls !== 'crystal'));
   for (const p of list) { const k = p.cls + '|' + (p.bone || '') + '|' + JSON.stringify(p.anim || 0); if (!groups.has(k)) groups.set(k, { mat: p.cls, anim: p.anim, bone: p.bone, geos: [] }); groups.get(k).geos.push(p.geo); }
@@ -75,11 +75,12 @@ function skinMerge(list, pins = null) {
   out.setAttribute('aSmooth', new GX.BufferAttribute(S, 3)); out.setAttribute('aOutline', new GX.BufferAttribute(line, 1)); out.setAttribute('skinIndex', new GX.BufferAttribute(bone, 4)); out.setAttribute('skinWeight', new GX.BufferAttribute(weight, 4, true)); out.setIndex(new GX.BufferAttribute(idx, 1)); const low = out.userData.low = new GX.BufferGeometry(); Object.assign(low.attributes, out.attributes); low.setIndex(out.index); out.addEventListener('dispose', () => low.dispose()); slim(out); return out;
 }
 /** 依畫質簡化（背景執行緒）：頂點不動，做好後換上較短的索引；同一片材質、同一根骨骼的頂點才會合併，刃口與稜線由形狀誤差守住 */
+export const slimmed = { n: 0 };
 function slim(g) {
   if (!DETAIL.on) return; const A = g.attributes, n = A.position.count, I = g.index.array, m = A.aMat.array, b = A.skinIndex.array, code = new Int32Array(n), P = A.position.array, U = A.uv.array; for (let i = 0; i < n; i++) code[i] = (m[i * 4] * 31 + m[i * 4 + 1] * 7 + m[i * 4 + 2] * 3 + m[i * 4 + 3]) * 256 + b[i * 4];
   let a3 = 0, a2 = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t], e = I[t + 1], c = I[t + 2], x = P[e * 3] - P[a * 3], y = P[e * 3 + 1] - P[a * 3 + 1], z = P[e * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; a3 += Math.sqrt((y * w - z * v) ** 2 + (z * u - x * w) ** 2 + (x * v - y * u) ** 2); a2 += Math.abs((U[e * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[e * 2 + 1] - U[a * 2 + 1])); }
-  const tol = DETAIL.weapon, k = Math.min(1, .0004 / tol), B = [A.normal, A.aBake, A.color, A.aB, A.skinWeight], s = ['n:' + Math.max(.35, DETAIL.nrm), 'n:60', 'n:' + Math.max(.12, DETAIL.col), 'n:' + Math.max(.05, DETAIL.col * .6), 'n:40'], attrs = B.map((a, i) => ({ a: a.array, n: a.itemSize, s: s[i], to: 0 })); if (a2 > 1e-9) attrs.push({ a: U, n: 2, s: Math.sqrt(a3 / a2) * .3 * k, to: 0 });
-  reduce({ P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, raw: true, levels: [{ tol, turn: Math.min(.2, DETAIL.turn) }, { tol: Math.max(tol, .002), bare: true, turn: 0 }] }).then(({ lists }) => { const ix = (L) => new GX.BufferAttribute(n < 65535 ? Uint16Array.from(L) : L, 1); g.setIndex(ix(lists[0])); if (g.userData.low) g.userData.low.setIndex(ix(lists[1])); g.userData.slim = true; }, () => {});
+  const tol = DETAIL.weapon, k = Math.min(1, .0004 / tol), B = [A.normal, A.aBake, A.color, A.aB, A.skinWeight], s = ['n:' + Math.max(.35, DETAIL.nrm), 'n:60', 'n:' + Math.max(.12, DETAIL.col), 'n:' + Math.max(.05, DETAIL.col * .6), 'n:40'], attrs = B.map((a, i) => ({ a: a.array, n: a.itemSize, s: s[i], to: 1 })); if (a2 > 1e-9) attrs.push({ a: U, n: 2, s: Math.sqrt(a3 / a2) * .3 * k, to: 1 });
+  reduce({ P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, raw: true, levels: [{ tol, turn: Math.min(.2, DETAIL.turn) }, { tol: Math.max(tol, DETAIL.far * .5), k: DETAIL.farK, turn: 0 }, { tol: Math.max(tol, .003), bare: true, turn: 0 }] }).then(({ lists }) => { const ix = (L) => new GX.BufferAttribute(n < 65535 ? Uint16Array.from(L) : L, 1); const [a, b] = lists, all = new Uint32Array(a.length + b.length); all.set(a); all.set(b, a.length); g.setIndex(ix(all)); g.userData.lod = [a.length, b.length]; g.setDrawRange(0, a.length); if (g.userData.low) g.userData.low.setIndex(ix(lists[2])); g.userData.slim = true; slimmed.n++; }, () => {});
 }
 /** 描邊用：同位置法線平均，硬稜處不裂開。整數座標雜湊，不配字串 */
 function smoothNormals(p, n, out, a, b) {

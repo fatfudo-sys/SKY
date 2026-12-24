@@ -1,12 +1,12 @@
 // 畫質分級：建立角色前設定一次，之後建的部位、貼圖、兵器都照這一級。換級＝重建一位（51-hero-body.js 負責背景重建後替換）。
-/** tol/low：主網格（描邊共用，否則描邊殼會從布面穿出來）、投影與倒影網格允許的形狀誤差（公尺）；face/hand：臉與手的倍率（更嚴）；nrm：允許的法線偏差；len：軟布的邊長上限；
+/** 每一級備三份索引：tol 近看（鏡頭 3 公尺內）、far 遠看（屬性偏差再放寬 farK 倍）、low 投影與倒影。tol/low：主網格（描邊共用，否則描邊殼會從布面穿出來）、投影與倒影網格允許的形狀誤差（公尺）；face/hand：臉與手的倍率（更嚴）；nrm：允許的法線偏差；len：軟布的邊長上限；
  *  tex：貼圖倍率；layer：布料貼圖陣列每層邊長；mask：遮罩邊長；tap：臉上瀏海影的取樣數；hz/iter：飄動物理的步數；weapon：兵器的形狀誤差；weaponLine：兵器飾件要不要描邊；skin/sh/col/uv：骨骼權重、明暗、頂點色、貼圖座標的偏差怎麼折算；turn：收合時三角形最多轉多少（餘弦）；sheerLine、trimLine：薄紗、金玉飾件要不要描邊 */
 export const LEVELS = {
-  low: { tol: .0036, low: .014, face: .18, hand: .36, nrm: 1.0, len: .18, skin: .05, sh: .25, col: .25, uv: .15, turn: .05, trimLine: false, sheerLine: false, tex: .5, layer: 512, mask: 256, tap: 1, hz: 60, iter: 1, weapon: .002, weaponLine: false },
-  med: { tol: .0024, low: .012, face: .22, hand: .4, nrm: .60, len: .14, skin: .08, sh: .18, col: .16, uv: .25, turn: .05, trimLine: false, sheerLine: true, tex: .5, layer: 768, mask: 384, tap: 4, hz: 90, iter: 2, weapon: .001, weaponLine: false },
-  high: { tol: .0013, low: .010, face: .28, hand: .45, nrm: .40, len: .10, skin: .12, sh: .12, col: .10, uv: .4, turn: .15, trimLine: true, sheerLine: true, tex: .75, layer: 1024, mask: 512, tap: 5, hz: 120, iter: 2, weapon: .0005, weaponLine: true },
+  low: { tol: .0036, far: .0050, farK: 1.6, low: .014, face: .18, hand: .36, nrm: 1.0, len: .18, skin: .05, sh: .25, col: .25, uv: .15, turn: .05, trimLine: false, sheerLine: false, tex: .5, layer: 512, mask: 256, tap: 1, hz: 60, iter: 1, weapon: .002, weaponLine: false },
+  med: { tol: .0024, far: .0030, farK: 1.4, low: .012, face: .22, hand: .4, nrm: .60, len: .14, skin: .08, sh: .18, col: .16, uv: .25, turn: .05, trimLine: false, sheerLine: true, tex: .5, layer: 768, mask: 384, tap: 4, hz: 90, iter: 2, weapon: .001, weaponLine: false },
+  high: { tol: .0013, far: .0018, farK: 1.4, low: .010, face: .28, hand: .45, nrm: .40, len: .10, skin: .12, sh: .12, col: .10, uv: .4, turn: .15, trimLine: true, sheerLine: true, tex: .7, layer: 896, mask: 384, tap: 5, hz: 120, iter: 2, weapon: .0005, weaponLine: true },
 };
-LEVELS.ultra = { ...LEVELS.high, tol: .0007, low: .008, face: .32, nrm: .24, len: .06, skin: .18, sh: .08, col: .06, uv: .5, turn: .25, tex: 1, tap: 9, weapon: .0002 };
+LEVELS.ultra = { ...LEVELS.high, tol: .0007, far: .0011, farK: 1.4, low: .008, face: .32, nrm: .24, len: .06, skin: .18, sh: .08, col: .06, uv: .5, turn: .25, tex: 1, layer: 1024, mask: 512, tap: 9, weapon: .0002 };
 /** 目前的分級（null 為原始精細度，不簡化也不合併；給測試頁對照用） */
 export const DETAIL = { ...LEVELS.high, name: 'high', on: true };
 export function setDetail(name) { if (name === null) DETAIL.on = false; else Object.assign(DETAIL, LEVELS[name] || LEVELS.high, { name, on: true }); return DETAIL; }

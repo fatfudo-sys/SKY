@@ -77,10 +77,10 @@ export class Rig {
     const e = { g, mat, slot: this.slot, sheer: !!mat.userData.sheer, name: opts.name || mat.name, group: opts.group || '', outline: opts.outline !== false && mat.userData.outlineWidth !== 0 && !(DETAIL.on && !DETAIL.trimLine && (/metal|jade/.test(mat.userData.kind) || /_inner$/.test(mat.name))), cast: opts.cast !== false, solo: !!(opts.solo || opts.morphs || opts.attrs), lod: opts.lod, part: this.currentPart || '', morphs: opts.morphs && Object.keys(opts.morphs), renderOrder: opts.renderOrder || 0 };
     this.entries.push(e); return e;
   }
-  /** 依目前畫質簡化尚未成形的部位（背景執行緒）：每件得到主網格（描邊共用）與投影兩份索引，共用同一份頂點。之後才呼叫 finalize() */
+  /** 依目前畫質簡化尚未成形的部位（背景執行緒）：每件得到近看、遠看（描邊共用）與投影三份索引，共用同一份頂點。之後才呼叫 finalize() */
   async reduce(pause = null) {
     if (!DETAIL.on) return; const at = this.bones.map((b) => this.rest[b.name]), jobs = []; let t = performance.now();
-    for (const e of this.entries.filter((e) => !e.done && !e.lists && (!e.mat.transparent || e.sheer))) { jobs.push(reduce(jobOf(e, at)).then((r) => { e.lists = [r.lists[0], r.lists[0], r.lists[1]]; e.S = r.S; e.keep = r.keep; })); if (pause && performance.now() - t > 7) { await pause(); t = performance.now(); } }
+    for (const e of this.entries.filter((e) => !e.done && !e.lists && (!e.mat.transparent || e.sheer))) { jobs.push(reduce(jobOf(e, at)).then((r) => { e.lists = r.lists; e.S = r.S; e.keep = r.keep; })); if (pause && performance.now() - t > 7) { await pause(); t = performance.now(); } }
     await Promise.all(jobs);
   }
   /** 把尚未成形的幾何做成網格；可多次呼叫（換裝時才建新部位）。新骨骼只會附加在後面，舊網格的骨索引不變。
@@ -94,14 +94,14 @@ export class Rig {
       if (B) {
         B.tex.forEach((t) => res.tex.add(t)); for (const { mat, geo, low, order, names, parts } of B.groups) { res.mats.add(mat); const m = this._mesh(geo, mat, `${mat.name}@${slot}`, slot); m.renderOrder = order; m.receiveShadow = true; m.userData.part = parts.join(','); m.userData.names = names; const r = this._mesh(low, mat, m.name + '__mirror', slot); r.layers.set(3); r.userData.isProxy = true; this.meshes[m.name] = m; }
         if (B.line) { res.mats.add(B.line.mat); const o = this._mesh(B.line.geo, B.line.mat, `batch@${slot}__outline`, slot); o.layers.set(1); o.userData.isOutline = true; }
-        if (B.cast) this._caster(B.cast, slot); if (this.warp && !this.warp.identity) this._warpGeo(B.groups[0].geo); for (const e of merge) e.g = e.lists = null; // 已併入，釋放暫存
+        this._lod = -1; if (B.cast) this._caster(B.cast, slot); if (this.warp && !this.warp.identity) this._warpGeo(B.groups[0].geo); for (const e of merge) e.g = e.lists = null; // 已併入，釋放暫存
       }
       yield; for (const e of rest) {
-        yield;
+        yield; this._lod = -1; if (e.lists && !e.far) { e.far = 1; const [a, b] = e.lists; e.g.setIndex(index(join2(a, b), e.g.attributes.position.count)); e.g.userData.lod = [a.length, b.length]; }
         const g = e.g, name = this.meshes[e.name] ? `${e.name}@${e.slot}` : e.name, m = this._mesh(g, e.mat, name, slot), sub = (k) => { const L = e.lists?.[k]; if (!L) return g; const q = new GX.BufferGeometry(); Object.assign(q.attributes, g.attributes); q.morphAttributes = g.morphAttributes; q.morphTargetsRelative = true; q.setIndex(index(L, g.attributes.position.count)); q.userData = g.userData; return q; };
         m.receiveShadow = true; m.renderOrder = e.renderOrder; m.layers.enable(3); if (e.morphs) { m.updateMorphTargets(); m.morphTargetDictionary = Object.fromEntries(e.morphs.map((k, i) => [k, i])); } this.meshes[name] = m; m.userData.part = e.part;
         if (e.sheer) { const p = this._mesh(g, preOf(e.mat), name + '__pre', slot); p.renderOrder = e.renderOrder - 0.2; p.userData.isPre = true; m.userData.pre = p; }
-        if (e.outline && !(e.sheer && DETAIL.on && !DETAIL.sheerLine)) { const o = this._mesh(sub(1), outlineMaterial(e.mat), name + '__outline', slot); o.renderOrder = e.sheer ? e.renderOrder - 0.1 : 0; if (e.sheer) o.material.transparent = true; o.userData.isOutline = true; o.layers.set(1); if (e.morphs) { o.morphTargetInfluences = m.morphTargetInfluences; o.morphTargetDictionary = m.morphTargetDictionary; } m.userData.outline = o; }
+        if (e.outline && !(e.sheer && DETAIL.on && !DETAIL.sheerLine)) { const o = this._mesh(g, outlineMaterial(e.mat), name + '__outline', slot); o.renderOrder = e.sheer ? e.renderOrder - 0.1 : 0; if (e.sheer) o.material.transparent = true; o.userData.isOutline = true; o.layers.set(1); if (e.morphs) { o.morphTargetInfluences = m.morphTargetInfluences; o.morphTargetDictionary = m.morphTargetDictionary; } m.userData.outline = o; }
         if (e.cast) this._caster(sub(2), slot, e.mat.side); if (this.warp && !this.warp.identity) this._warpGeo(g); e.lists = null;
       }
     }
@@ -126,6 +126,8 @@ export class Rig {
     const seen = new Set(); this.root.traverse((o) => { const a = o.isSkinnedMesh && o.geometry.attributes.skinIndex; if (!a || seen.has(a)) return; seen.add(a); for (let i = 0; i < a.array.length; i++) a.array[i] = map[a.array[i]]; a.needsUpdate = true; }); for (const e of this.entries) if (!e.done) { const a = e.g.attributes.skinIndex.array; for (let i = 0; i < a.length; i++) a[i] = map[a[i]]; }
     this._skeleton();
   }
+  /** 遠近兩種精細度：k = 0 近看、1 遠看。兩份索引排在同一個緩衝裡，只換畫哪一段 */
+  lod(k) { if (this._lod === k) return; this._lod = k; this.root.traverse((o) => { if (o.geometry) pickLod(o.geometry, k); }); }
   /** 顯示哪些 slot；chains 只留下現用的（物理系統需在之後重建） */
   setActive(slots) {
     this.active = new Set(['body', ...slots]); this.root.traverse((o) => { if (o.userData.slot) o.visible = this.active.has(o.userData.slot); }); this.chains.length = 0; this.chains.push(...this.allChains.filter((c) => this.active.has(c.slot)));
@@ -159,9 +161,12 @@ export class Rig {
     const seen = new Set(); this.root.traverse((o) => { const g = o.geometry; if (!o.isSkinnedMesh || !g.attributes.aRest || o.userData.isOutline || o.userData.isPre || o.userData.isProxy || seen.has(g.attributes.position)) return; seen.add(g.attributes.position); if (faceOnly && !g.userData.face) return; this._warpGeo(g, morphs); });
     if (!faceOnly) for (const L of this.lives) L.fn = L.make();
   }
-  stats() { let v = 0, t = 0, d = 0; this.root.traverse((o) => { if (o.isMesh && o.visible && !o.userData.isProxy) { d++; if (!o.userData.isOutline && !o.userData.isPre) { v += o.geometry.attributes.position.count; t += o.geometry.index.count / 3; } } }); return { verts: v, tris: t, draws: d, bones: this.bones.length }; }
+  stats() { let v = 0, t = 0, d = 0; this.root.traverse((o) => { if (o.isMesh && o.visible && !o.userData.isProxy) { d++; if (!o.userData.isOutline && !o.userData.isPre) { v += o.geometry.attributes.position.count; t += (o.geometry.userData.lod?.[0] ?? o.geometry.index.count) / 3; } } }); return { verts: v, tris: t, draws: d, bones: this.bones.length }; }
 }
 const EYE = new GX.Matrix4(), CAST = [GX.FrontSide, GX.BackSide, GX.DoubleSide].map((side) => new GX.MeshDepthMaterial({ name: 'cast', side, colorWrite: false }));
+const join2 = (a, b) => { const o = new Uint32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+/** 依 userData.lod = [近看索引數, 遠看索引數] 選要畫的那一段 */
+export function pickLod(g, k) { const L = g.userData.lod; if (L) g.setDrawRange(k ? L[0] : 0, L[k]); }
 const index = (L, n) => new GX.BufferAttribute(n < 65535 ? Uint16Array.from(L) : L, 1);
 /** 不進批次但同材質、同設定的部位（左右袖的薄紗、兩眼）仍併成一個網格 */
 function join(es) {
@@ -178,12 +183,12 @@ function trim(e) {
 function jobOf(e, rest) {
   const g = e.g, A = g.attributes, P = A.position.array, I = g.index.array, n = P.length / 3, D = DETAIL, kind = e.mat.userData.kind, h = e.mat.userData.hook || {}, face = e.part === 'head', k = e.lod ?? FINE[e.name] ?? (face ? D.face : kind === 'skin' && e.part === 'arms' ? D.hand : kind === 'metal' || kind === 'jade' ? .6 : 1);
   const J = A.skinIndex.array, W = A.skinWeight.array, Q = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const w = W[i * 4 + j]; if (!w) continue; const p = rest[J[i * 4 + j]]; Q[i * 3] += p.x * w; Q[i * 3 + 1] += p.y * w; Q[i * 3 + 2] += p.z * w; }
-  const flex = (() => { let c = 0; for (let i = 0; i < n; i++) if (W[i * 4] < .97) c++; return c > n * .1; })(), attrs = [{ a: A.normal.array, n: 3, s: 'n:' + D.nrm * (kind === 'metal' ? 1.5 : 1), to: 0 }, { a: Q, n: 3, s: D.skin }, { a: A.aShade.array, n: 1, s: 'n:' + D.sh, to: 0 }, { a: A.color.array, n: 3, s: 'n:' + D.col, to: 0 }, { a: A.aOutline.array, n: 1, s: 'n:.3', to: 0 }];
-  if (e.mat.uniforms?.uMap.value || /vUv|uv\b/.test((h.shade || '') + (h.vmain || ''))) { const U = A.uv.array; let a3 = 0, a2 = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2], x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; a3 += Math.sqrt((y * w - z * v) ** 2 + (z * u - x * w) ** 2 + (x * v - y * u) ** 2); a2 += Math.abs((U[b * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[b * 2 + 1] - U[a * 2 + 1])); } if (a2 > 1e-9) attrs.push({ a: U, n: 2, s: Math.sqrt(a3 / a2) * D.uv, to: 0 }); }
-  if (kind === 'hair') attrs.push({ a: A.aTan.array, n: 3, s: 'n:.4', to: 0 }); if (A.aFace) attrs.push({ a: A.aFace.array, n: 1, s: 'n:.05', to: 0 });
+  const flex = (() => { let c = 0; for (let i = 0; i < n; i++) if (W[i * 4] < .97) c++; return c > n * .1; })(), attrs = [{ a: A.normal.array, n: 3, s: 'n:' + D.nrm * (kind === 'metal' ? 1.5 : 1), to: 1 }, { a: Q, n: 3, s: D.skin }, { a: A.aShade.array, n: 1, s: 'n:' + D.sh, to: 1 }, { a: A.color.array, n: 3, s: 'n:' + D.col, to: 1 }, { a: A.aOutline.array, n: 1, s: 'n:.3', to: 1 }];
+  if (e.mat.uniforms?.uMap.value || /vUv|uv\b/.test((h.shade || '') + (h.vmain || ''))) { const U = A.uv.array; let a3 = 0, a2 = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2], x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; a3 += Math.sqrt((y * w - z * v) ** 2 + (z * u - x * w) ** 2 + (x * v - y * u) ** 2); a2 += Math.abs((U[b * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[b * 2 + 1] - U[a * 2 + 1])); } if (a2 > 1e-9) attrs.push({ a: U, n: 2, s: Math.sqrt(a3 / a2) * D.uv, to: 1 }); }
+  if (kind === 'hair') attrs.push({ a: A.aTan.array, n: 3, s: 'n:.4', to: 1 }); if (A.aFace) attrs.push({ a: A.aFace.array, n: 1, s: 'n:.05', to: 1 });
   const M = g.morphAttributes.position; if (M) for (let q = 0; q < 3; q++) { const a = new Float32Array(n * 3); M.forEach((m, i) => { const s = (i * 7 + q * 3) % 5 < 2 ? -1 : 1, k = 1 + ((i + q) % 3) * .5; for (let v = 0; v < a.length; v++) a[v] += m.array[v] * s * k; }); attrs.push({ a, n: 3, s: .8 }); } // 表情位移：三種線性組合就足以代表全部
   const S = A.aShade.array, code = /vShade|uv\.x/.test(h.vmain || '') ? Int32Array.from(S, (v) => (v > .9966 ? Math.round(v * 1500) : 0)) : null, len = flex ? D.len * (kind === 'hair' ? 1.4 : 1) : 9;
-  return { P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, smooth: true, levels: [{ tol: D.tol * k, len, turn: D.turn }, { tol: D.low, len: len * 2.5, turn: 0 }] };
+  return { P, I: Uint32Array.from(I), N: A.normal.array, attrs, code, smooth: true, levels: [{ tol: D.tol * k, len, turn: D.turn }, { tol: D.far * Math.max(k, .4), k: D.farK, len: len * 1.7, turn: 0 }, { tol: D.low, len: len * 2.5, turn: 0 }] };
 }
 /** 以 uv.y（或 fn）沿單鏈蒙皮：v=0 在根、v=1 在末端 */
 export const skinChain = (chain, tOf = (p, i, uv) => uv[1]) => (p, i, uv) => chainW(chain, tOf(p, i, uv)).map(([b, w]) => [b, w]);

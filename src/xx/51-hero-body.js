@@ -6,7 +6,7 @@ XX.heroBody = HERO;
 const P = S.player, PL = XX.player, CFG = HERO.cfg = {
   outline: { low: 1, med: 1, high: 1, ultra: 1 },     // 描邊；低階機真的不夠快時把 low 設成 0
   settle: 1.5, settleUp: 12,                          // 畫質改變後等幾秒才換一副身體（往上調時等久一點，免得自動畫質來回跳）
-  budget: 5, budgetTitle: 14, share: .22,             // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面）；機器很慢時放寬到幀時間的 share
+  budget: 5, budgetTitle: 28, share: .22, shareTitle: .6,   // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面，後者不超過 50 毫秒就不覺得卡）；機器很慢時放寬到幀時間的 share
   face: .57, shade: .54, sunMax: 1.04                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限
 };
 let LY = null, av = null, R = null, scene = null, gen = null, dead = false, fails = 0;
@@ -83,7 +83,7 @@ async function start() {
 const queue = []; let onGen = null;
 function warmUp(root) { return new Promise(done => { if (dead) done(); else queue.push({ root, done }); }); }
 let steps = 0, gpuT0 = 0, frT = 0, frMs = 16;
-function allow() { return Math.max(XX.state === 'title' || XX.state === 'menu' ? CFG.budgetTitle : CFG.budget, Math.min(150, frMs * CFG.share)); }
+function allow() { const t = XX.state === 'title' || XX.state === 'menu' || !HERO.ready && XX.state !== 'play'; return Math.max(t ? CFG.budgetTitle : CFG.budget, Math.min(t ? 400 : 150, frMs * (t ? CFG.shareTitle : CFG.share))); }
 function pump() {                       // 每一幀做幾步暖機
   const nw = now(); if (frT) frMs += (Math.min(nw - frT, 2000) - frMs) * .3; frT = nw;
   if (!gen && !dead && queue.length) { const q = queue.shift(); gen = R.warm(q.root); onGen = q.done; }
@@ -207,7 +207,7 @@ function tick(dt) {
     const st = XX.cam && XX.cam.staged, tg = !st && XX.target ? XX.target() : null, c = S.cam.pos;
     av.lookAt(HERO.lookTarget || (st ? [c[0], c[1], c[2]] : tg ? [tg.x, (tg.y || P.y) + (tg.h || 1.6) * .8, tg.z] : null));
     vel[0] = P.vx; vel[1] = P.vy || 0; vel[2] = P.vz; const w = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; wnd[0] = Math.cos(wd) * w; wnd[2] = Math.sin(wd) * w;
-    av.update(dt, { velocity: vel, wind: wnd }); R.frameToken = FRAME_N;
+    av.update(dt, { velocity: vel, wind: wnd }); av.distance(Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z)); R.frameToken = FRAME_N;
     // 對外的量測點
     mat.set(av.object.matrixWorld.elements); HERO.matrix = mat; av.hand('R', va); hnd[0] = va.x; hnd[1] = va.y; hnd[2] = va.z; HERO.hand = hnd;
     const ok = av.edge(va, vb), held = ok && !av.riding && av.weapon && !av.weapon.worn && av.holding === 'hand'; if (ok) { base[0] = va.x; base[1] = va.y; base[2] = va.z; tip[0] = vb.x; tip[1] = vb.y; tip[2] = vb.z; }
@@ -268,7 +268,7 @@ HERO.snapshot = function (o) {
   if (!HERO.ready || gl.isContextLost()) return null; o = Object.assign({ w: 256, h: 256, focus: .5, size: 1.9, yaw: 0, pitch: 0, ss: 2 }, o); const w = Math.round(o.w * o.ss), h = Math.round(o.h * o.ss);
   const fb0 = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp0 = gl.getParameter(gl.VIEWPORT), tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   const fb = target(tex, w, h), cy = P.y + (HERO.lift || 0) + HERO.height * o.focus, f = 22 * Math.PI / 180, D = o.size / (2 * Math.tan(f / 2)), a = P.yaw + o.yaw, cp = Math.cos(o.pitch), eye = [P.x + Math.sin(a) * cp * D, cy + Math.sin(o.pitch) * D, P.z + Math.cos(a) * cp * D];
-  const pr = M4.persp(f, w / h, D * .2, D * 3), vw = M4.lookAt(eye, [P.x, cy, P.z], [0, 1, 0]); feed(o.light || STUDIO(a), 0); into('opaque', fb, w, h, 3, vw, pr); into('transparent', fb, w, h, 3, vw, pr); feed(null, 0);
+  const pr = M4.persp(f, w / h, D * .2, D * 3), vw = M4.lookAt(eye, [P.x, cy, P.z], [0, 1, 0]); feed(o.light || STUDIO(a), 0); av.distance(0); into('opaque', fb, w, h, 3, vw, pr); into('transparent', fb, w, h, 3, vw, pr); feed(null, 0);
   const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.viewport(...vp0); gl.deleteTexture(tex);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; const id = x.createImageData(w, h); for (let y = 0; y < h; y++) id.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(id, 0, 0);
   const r = document.createElement('canvas'); r.width = o.w; r.height = o.h; const rx = r.getContext('2d'); rx.imageSmoothingQuality = 'high'; rx.drawImage(c, 0, 0, o.w, o.h); return r;
@@ -326,7 +326,7 @@ function standin(on) {
   HERO.standin = 'fig';
 }
 HERO.tick = null;
-XX.reg('lateTick', function heroStandin() { if (!HERO.ready) standin(XX.state !== 'title' || HERO.kind === 'fallback'); }, 'heroStandin');
+XX.reg('lateTick', function heroStandin() { if (!HERO.ready) standin(XX.state !== 'title' || HERO.kind === 'fallback'); if (frT && now() - frT > 400) pump(); }, 'heroStandin');   // drawUI 停著時（拍照工具）仍把排隊的暖機做完
 XX.reg('drawUI', function heroPump() { pump(); }, 'heroPump');
 XX.onReady(function heroBodyInit() { setTimeout(start, 30); });
 XX.playClip = function (name, rate, opts) { return HERO.play(name, Object.assign({ rate: rate || 1 }, opts || null)); };
