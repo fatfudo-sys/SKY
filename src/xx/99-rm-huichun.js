@@ -111,14 +111,14 @@ D('furnace', { size: [1.5, 1.5], h: 1.75, round: 1, contact: .2, lod: 1, inset: 
 const TL = () => XX.townLife, ye = () => { TL().talk('ye'); return null; };
 const dan = tab => () => { if (XX.dan) XX.dan.open('town', tab); else ye(); };
 IN.define({
-  id: 'huichun', name: '回春堂', sub: '煙雨鎮 · 藥鋪', size: [15, 11], ground: { mat: 'soil' }, surround: { kind: 'town' }, spawn: { x: 4.5, z: 8.1, yaw: PI }, cam: { h: 9.6, max: 17 },
+  id: 'huichun', name: '回春堂', sub: '煙雨鎮 · 藥鋪', size: [15, 11], ground: { mat: 'grass', tufts: 1.3 }, surround: { kind: 'town' }, spawn: { x: 4.5, z: 8.1, yaw: PI }, cam: { h: 9.6, max: 17 },
   dan: 'town',                                    // 這間屋裡有哪一處丹爐（99-zdan.js 的 venues）
   outside: [{ x: 14.7, z: -251.5, r: 1.2, person: 'ye' }],      // 任務指向門口的葉郎中時，在屋裡改指他坐診的位置
   houses: [{ x: 1, z: 1, w: 13, d: 8, y: .15, h: 3.1, roof: 'gable', floor: 'tile', style: 'plaster', walls: {
     n: { win: [{ at: 10.9, w: 1.5, y: 1.0, h: 1.2, pat: 2 }] }, e: { win: [{ at: 2.6, w: 1.5, pat: 1 }, { at: 5.6, w: 1.5, pat: 1 }] },
     s: { door: [{ at: 3.5, w: 2.2, style: 'open' }], win: [{ at: 6.6, w: 1.5, pat: 0 }, { at: 10.8, w: 1.5, pat: 0 }] }, w: { win: [{ at: 4.6, w: 1.8, pat: 0 }] } } }],
   walls: [{ house: 0, x0: 9.5, z0: 1, x1: 9.5, z1: 9, door: [{ at: 1.9, w: 1.4, style: 'curtain' }] }],
-  floors: [{ x: 9.58, z: 1.1, w: 4.32, d: 7.8, y: .165, mat: 'plank', dir: 'z', plinth: false }, { x: 3.2, z: 9.15, w: 2.6, d: .55, y: .08, mat: 'stone', plinth: false }, { x: 0, z: 9.7, w: 15, d: 1.3, y: .02, mat: 'flag' }],
+  floors: [{ x: 9.58, z: 1.1, w: 4.32, d: 7.8, y: .165, mat: 'plank', dir: 'z', plinth: false }, { x: 3.2, z: 9.15, w: 2.6, d: .55, y: .08, mat: 'stone', plinth: false }, { x: -3.9, z: 9.68, w: 22.8, d: 5.2, y: .02, mat: 'flag' }, { x: .7, z: 9.12, w: 13.6, d: .57, y: .024, mat: 'brick' }],
   doors: [{ id: 'out', x: 4.5, z: 9.9, yaw: PI, to: 'exit', label: '離開回春堂' }],
   objects: [
     // 前堂：一面藥櫃
@@ -140,14 +140,18 @@ IN.define({
     { k: 'hc_pot', at: [13.5, 5.25], r: 3 }, { k: 'hc_pot', at: [13.5, 6], r: 3, v: 1 }, { k: 'hc_pot', at: [13.5, 6.75], r: 3 }, { k: 'woodpile', at: [13.5, 8], r: 3 },
     { k: 'hc_roller', at: [10.5, 6.75], r: 0 }, { k: 'hc_chopper', at: [11.25, 8.5], r: 2 }, { k: 'stool', at: [11.25, 7.75] }, { k: 'hc_sack', at: [10, 8.5], v: 3 }, { k: 'hc_sack', at: [10, 8], v: 1 }, { k: 'hc_sack', at: [12.25, 8.5], v: 9 }, { k: 'jar', at: [13.5, 3.25] }, { k: 'crate', at: [10, 4.25] }, { k: 'crate', at: [10, 4.75] }, { k: 'lampstand', at: [13.5, 2.5] },
     // 門外
-    { k: 'lantern', at: [2.25, 9.5] }, { k: 'lantern', at: [7, 9.5] }, { k: 'jar', at: [1.25, 9.5], v: 1 }
+    { k: 'lantern', at: [2.25, 9.5] }, { k: 'lantern', at: [7, 9.5] }, { k: 'jar', at: [1.25, 9.5], v: 1 },
+    // 屋邊的窄巷與街上：竹子、柴、筐、晾藥的竹匾（在邊界外的只是景，走不到）
+    { k: 'bamboo', at: [-.6, 2.2], s: .9, free: true }, { k: 'bamboo', at: [-1.7, 4.0], s: .8, free: true }, { k: 'bamboo', at: [-.9, 6.6], s: .7, free: true }, { k: 'rock', at: [-.7, 3.2], v: 1, free: true }, { k: 'woodpile', at: [.45, 4.6], r: 3, free: true }, { k: 'jar', at: [.4, 6.0], v: 0, free: true }, { k: 'jar', at: [.45, 6.5], v: 2, free: true }, { k: 'crate', at: [.45, 7.6], free: true },
+    { k: 'c_flowers', at: [.3, 8.6], v: 0, free: true }, { k: 'c_flowers', at: [-.6, 8.3], v: 1, free: true }, { k: 'c_flowers', at: [-1.6, 6.9], v: 2, free: true }, { k: 'c_trays', at: [10.9, 9.95], free: true }, { k: 'crate', at: [13.6, 9.6], free: true }, { k: 'planter', at: [9.0, 9.45], r: 0, v: 1, free: true },
+    { k: 'c_flowers', at: [14.6, 8.2], v: 1, free: true }, { k: 'bamboo', at: [15.4, 6.6], s: .8, free: true }, { k: 'bamboo', at: [16.2, 4.4], s: .9, free: true }
   ],
   people: [
-    { id: 'ye', who: '葉郎中', name: '葉郎中', title: '郎中', look: 'man,thin,palegreen,fangjin', x: 9.2, z: 6, yaw: -PI / 2, pose: 'sit', prio: 1.4, r: 2.4, label: '交談・葉郎中', talk: ye },
+    { id: 'ye', who: '葉郎中', name: '葉郎中', title: '郎中', look: 'man,thin,palegreen,fangjin', x: 9.2, z: 6.25, yaw: -PI / 2, pose: 'sit', prio: 1.4, r: 2.4, label: '交談・葉郎中', talk: ye },
     { id: 'hc_ling', name: '阿苓', title: '回春堂・學徒', look: 'boy,palegreen', x: 3, z: 2.4, yaw: 0, path: [[4.2, 2.45, 9, 0, 'abacus'], [2.4, 2.1, 6, PI, 'work'], [6.2, 2.1, 6, PI, 'work'], [3, 2.45, 8, 0, 'work']], talk: () => ['「當歸在第二架，第三層，左數第四格。我閉著眼也找得到……你別考我第四架。」', '「戥子要平、手要穩。師父說，抓錯一味，方子就成了別人的。」', '「丹爐在後頭。你要用就用，煉炸了自己掃。」'][Math.random() * 3 | 0] },
     { id: 'hc_zhi', name: '阿芷', title: '回春堂・煎藥', look: 'girl,green', x: 12.7, z: 6, yaw: PI / 2, pose: 'kneel', prio: .2, r: 1.4, talk: () => ['「噓，聽聲音。咕嘟咕嘟是武火，咕——嘟——是文火。」', '「這一罐是東頭老陳的。他嫌苦，我偷偷放了兩顆棗。」'][Math.random() * 2 | 0] },
-    { id: 'hc_p1', name: '咳嗽的老人', look: 'man,old,grey,topknot', x: 6.45, z: 6, yaw: PI / 2, pose: 'sit', prio: .3, r: 1.4, hours: [7, 19], talk: '「咳、咳……葉郎中說不礙事，少吹風就好。咳，你別站風口上，擋著亮。」' },
-    { id: 'hc_p2', name: '候診的婦人', look: 'woman,ochre,bun', x: 1.5, z: 6.4, yaw: PI / 2, pose: 'sit', prio: .3, r: 1.4, hours: [8, 18], talk: '「孩子夜裡發熱，抓三帖藥回去。葉郎中只收了一帖的錢。」' }
+    { id: 'hc_p1', name: '咳嗽的老人', look: 'man,old,grey,topknot', x: 6.75, z: 6.25, yaw: PI / 2, pose: 'sit', prio: .3, r: 1.4, hours: [7, 19], talk: '「咳、咳……葉郎中說不礙事，少吹風就好。咳，你別站風口上，擋著亮。」' },
+    { id: 'hc_p2', name: '候診的婦人', look: 'woman,ochre,bun', x: 1.75, z: 6.45, yaw: PI / 2, pose: 'sit', prio: .3, r: 1.4, hours: [8, 18], talk: '「孩子夜裡發熱，抓三帖藥回去。葉郎中只收了一帖的錢。」' }
   ]
 });
 

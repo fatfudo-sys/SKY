@@ -29,7 +29,7 @@ vec3 bk(vec3 p){vec3 r=normalize(p-uCam);vec2 g=uCam.xz-uBt.xy,h=r.xz/min(r.y,-.
    vec2 a2=abs(f)-hs,s2=abs(f-vec2(.7,.9))-hs;a2+=(vnoise(f*1.9+id)-.5)*.5;c*=1.-.40*smoothstep(1.,-.8,max(s2.x,s2.y));float m=smoothstep(.55,-.45,max(a2.x,a2.y)),ln=dot(vec2(0.,sign(f.y)),sd)*.5+.5;
    vec3 rf=mix(vec3(.20,.205,.205),vec3(.33,.27,.18),step(.62,hash12(id+41.)))*(.70+.70*ln)*(.93+.09*sin(f.x*15.))*(.66+.72*n3);rf*=1.-.35*smoothstep(.45,.05,abs(f.y+.25));c=mix(c,rf*li*1.05,m);
    c+=vec3(1.,.52,.18)*uBt.z*.55*exp(-dot(f-vec2(0.,hs.y+.5),f-vec2(0.,hs.y+.5))*.55)*step(.45,hash12(id+31.));}
-  float ms=bf(p0*.045+vec2(uBd.z*.012,uBd.z*.005)),mm=clamp(.52+e*.026+(ms-.45)*1.35,.40,1.);return mix(c,mix(sh,lt,.42+.35*ms),mm*mm*(3.-2.*mm)*.96);}
+  float ms=bf(p0*.045+vec2(uBd.z*.012,uBd.z*.005)),mm=clamp(.44+e*.019+(ms-.45)*1.5,.30,1.);return mix(c,mix(sh,lt,.42+.35*ms),mm*mm*(3.-2.*mm)*.96);}
  vec2 q=a*.085+vec2(uBd.z*.0085,uBd.z*.0036);float w=vnoise(q*1.3+7.),w2=vnoise(q*3.1-w*2.);q+=vec2(w,-w)*.60+vec2(w2,w)*.16;float c=bf(q),c2=bf(q+sd*.13);
  c+=(vnoise(q*13.+w*4.)-.5)*.055+(vnoise(q*29.-w2*3.)-.5)*.030;float li=clamp((c-c2)*3.4+.54+(c-.5)*1.5,0.,1.);li=mix(li,smoothstep(.30,.62,li),.45);vec3 col=mix(sh,lt,li*li*(3.-2.*li));
  vec2 u=b*.021+4.3;float rd=1.-abs(vnoise(u)*2.-1.),r2=1.-abs(vnoise(u*2.3+9.)*2.-1.),pk=rd*.62+r2*.30+.10*vnoise(u*9.),pm=smoothstep(.60,.86,pk)*smoothstep(.56,.36,c);   // 雲洞裡露出的青山
@@ -49,7 +49,7 @@ in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;in vec4 vJ;in 
 ${BK}${CORE}
 #ifdef LITE
 XMat tex(int L,vec2 uv,vec2 g1,vec2 g2,vec3 N,vec3 T,vec3 B,float d){XMat m;vec4 a=XM_MEAN[L];bool w=vM<3||vM==15;float v=w?vnoise(uv*vec2(23.,3.7))*.55+vnoise(uv*vec2(5.,2.1))*.45:vnoise(uv*11.)*.45+vnoise(uv.yx*31.)*.55;float q=max(length(g1),length(g2));v=mix(v,.5,smoothstep(w?.012:.02,w?.05:.07,q));m.alb=a.rgb*(w?.82+.36*v:.90+.20*v);m.n=N;m.rough=.8;m.ao=1.;m.h=v;return m;}
-XMat blk(int L,vec2 uv,vec2 z,float bo,float J,vec3 N,vec3 T,vec3 B,float d){XMat m;vec4 a=XM_MEAN[L];float r=floor(uv.y/z.y),x=uv.x/z.x+bo*mod(r,2.),c=floor(x);vec2 f=vec2(x-c,uv.y/z.y-r),e=min(f,1.-f)*z;float px=max(length(dFdx(uv)),length(dFdy(uv))),j=1.-smoothstep(J*.5,J*.5+px*1.5,min(e.x,e.y));m.alb=a.rgb*(.86+.28*hash12(vec2(c,r)+3.1))*(1.-.5*j);m.n=N;m.rough=.8;m.ao=1.-.5*j;m.h=.5;return m;}
+XMat blk(int L,vec2 uv,vec2 z,float bo,float J,vec3 N,vec3 T,vec3 B,float d){XMat m;vec4 a=XM_MEAN[L];float r=floor(uv.y/z.y),x=uv.x/z.x+bo*mod(r,2.),c=floor(x);vec2 f=vec2(x-c,uv.y/z.y-r),e=min(f,1.-f)*z;float px=max(length(dFdx(uv)),length(dFdy(uv))),j=(1.-smoothstep(J*.5,J*.5+px*1.5,min(e.x,e.y)))*clamp(J*2.2/(J+px*1.5),.2,1.);m.alb=a.rgb*(.86+.28*hash12(vec2(c,r)+3.1))*(1.-.5*j);m.n=N;m.rough=.8;m.ao=1.-.5*j;m.h=.5;return m;}
 #else
 #define tex xmUVg
 #define blk xmBlocks
@@ -59,8 +59,8 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  float d=distance(uCam,vW)/uLk;int L=vML.y;float sz=XM_SD[L].x,met=0.,ao=vX.x,sd=vX.z,ax=floor(vX.w*255.+.5),glow=0.,gls=0.;vec3 tr=vec3(0.);
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  vec4 lm=texture(uLmp,(vW.xz+G.xz*.22-uLo.xy)/uLo.zw);float ind=lm.b,fh=vW.y-uRm.w-lm.a*2.;   // 天光、接觸、室內、離地高
- float edge=0.;{vec2 q=abs(vW.xz-uRm.xy-.5*vec2(uLo.zw-8.)+vec2(0.));q-=.5*(uLo.zw-8.);float e=length(max(q,0.));if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));}
- if(edge>.995)discard;   // 化進遠景的地不留深度，後製才不會在地的邊上切出一條線
+ float edge=0.;{vec2 q=abs(vW.xz-uRm.xy-.5*vec2(uLo.zw-8.)+vec2(0.));q-=.5*(uLo.zw-8.);float e=length(max(q,0.));if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));edge=max(edge,smoothstep(2.7,3.7,e));}
+ if(edge>.45+.54*ign(gl_FragCoord.xy))discard;   // 化進遠景的地不留深度，後製才不會在地的邊上切出一條線
  XMat m;bool gr=vM==22&&ax>.5;int LT=gr&&ax<1.5?uLg:L;
  if(vM==7||vM==16||vM==28||vM==11||gr){
 #ifndef LITE
@@ -172,8 +172,8 @@ let SH = [], HS = [], TF = [];      // 殼的網格、每棟房子的開合、�
 function shell(d) {
   const Kt = IN.kit, W = d.size[0], Z = d.size[1], O = IN.O, put = (m, o) => { if (m) SH.push(Object.assign({ m, x: O[0], y: O[1], z: O[2], yaw: 0, hole: 0, fade: 0, clip: 1e9, cast: true, kind: 'fix' }, o)); };
   HS = d.houses.map(h => ({ h, k: 0, open: false }));
-  if (d.ground !== null) put(mesh(b => Kt.ground(b, d)), { cast: false, cx: W / 2, cz: Z / 2 });
-  put(mesh(b => { for (const f of IN.floors()) Kt.floor(b, f, d); }), { kind: 'floor' });
+  if (d.ground !== null) put(mesh(b => Kt.ground(b, d)), { rim: true, cast: false, cx: W / 2, cz: Z / 2 });
+  put(mesh(b => { for (const f of IN.floors()) Kt.floor(b, f, d); }, lodK()), { kind: 'floor', rim: d.floors.some(f => f.x < -.5 || f.z < -.5 || f.x + f.w > W + .5 || f.z + f.d > Z + .5) });      // rim：伸進遠景的，要用會丟點的那支著色器，邊上才不留深度
   for (const w of IN.walls()) { const c = IN.toWorld(w.x0, w.z0), L = lodK(); w.sh = { m: mesh(b => Kt.wall(b, w, L), L), x: c[0], y: O[1] + w.y, z: c[1], yaw: w.yaw, hole: 0, fade: 0, clip: 1e9, cast: true, kind: 'wall', w, k: 0 }; if (w.sh.m) SH.push(w.sh); if (w.inner || w.cut) { const m = mesh(b => Kt.cap(b, w, CUT)); if (m) SH.push({ m, x: c[0], y: O[1] + w.y, z: c[1], yaw: w.yaw, hole: 0, fade: 1, clip: 1e9, cast: false, kind: 'cap', of: w.sh }); } }
   d.houses.forEach((h, i) => { if (h.roof === null) return; const m = mesh(b => Kt.roof(b, h, lodK()), lodK()); put(m, { kind: 'roof', house: i, x: O[0] + h.x + h.w / 2, z: O[2] + h.z + h.d / 2, y: O[1] + (h.y == null ? .15 : h.y), yaw: (h.ridge || (h.w >= h.d ? 'x' : 'z')) === 'z' ? PI / 2 : 0 }); });
   tufts(d);
@@ -186,7 +186,7 @@ const TM = [];
 IN._on.push({
   kind(id) { if (KM.size) IN.freshKind(id); },
   open(d) { K.early(); shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
-  close() { GL.on = false; for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; },
+  close() { GL.on = false; for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; for (const q of IT) q.g = null; },
   tick(dt) { fades(dt); }
 });
 let lmT = 0; IN.dirty = () => { lmT = 1; };
@@ -244,18 +244,22 @@ function wallOf(o) { const a = o.r * PI / 2, q = (o.r & 1 ? o.w : o.d) / 2, x = 
 function behind(x, z, m, cx, cz, yaw, h) { const ux = Math.sin(IN.YAW), uz = Math.cos(IN.YAW), b = m.box, sw = Math.abs(Math.sin(yaw)) > .5, hx = sw ? b[3] : b[2], hz = sw ? b[2] : b[3]; for (let t = .3; t < h * 1.25; t += .5) { const px = x - ux * t - cx, pz = z - uz * t - cz; if (Math.abs(px) < hx && Math.abs(pz) < hz) return true; } return false; }
 
 // ---- 一幀的清單 ---------------------------------------------------------------------------------------------------------------
-let frame = -1; const GS = new Map(); let GR = [], CS = [];      // 群：{ m, a: 實心起點, n, ha: 散開的起點, hn }；CS 影子用
+let frame = -1, GN = 0, NI = 0; const GR = [], IT = [];      // 群：{ m, a: 實心起點, n, ha: 散開的起點, hn, ca, cn: 影子 }；IT 是可重用的筆記，每幀不產生新物件
 const hid = o => o.house >= 0 && HS[o.house] && HS[o.house].k <= 0 && HS[o.house].h.roof !== null;      // 屋頂蓋著：屋裡的不畫
+function item(m, x, y, z, yaw, fade, ghost, hl, s, tint, seed, vis, cast, clip) {
+  let g = m.g; if (!g) { g = m.g = { m, f: -1, a: 0, n: 0, ha: 0, hn: 0, ca: 0, cn: 0, i: 0, j: 0, k: 0 }; } if (g.f !== frame) { g.f = frame; g.n = g.hn = g.cn = 0; GR[GN++] = g; }
+  let q = IT[NI]; if (!q) q = IT[NI] = { g: null, w: 0, c: false, x: 0, y: 0, z: 0, yaw: 0, f: 0, gh: 0, hl: 0, s: 1, t: 1, sd: 0, cl: 0 }; NI++;
+  q.g = g; q.x = x; q.y = y; q.z = z; q.yaw = yaw; q.f = fade; q.gh = ghost; q.hl = hl; q.s = s; q.t = tint; q.sd = seed; q.cl = clip || 1e9; q.c = cast; q.w = vis ? fade > 0 || ghost > 0 || clip < 1e8 ? 2 : 1 : 0; if (q.w === 1) g.n++; else if (q.w === 2) g.hn++; if (cast) g.cn++;
+}
+function put12(q, i) { const o = i * 12; D[o] = q.x; D[o + 1] = q.y; D[o + 2] = q.z; D[o + 3] = q.yaw; D[o + 4] = q.f; D[o + 5] = q.gh; D[o + 6] = q.cl; D[o + 7] = q.hl; D[o + 8] = D[o + 9] = q.s; D[o + 10] = q.t; D[o + 11] = q.sd; }
 function prep() {
-  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GS.clear(); GR = []; CS = []; let n = 0; const O = IN.O, list = [];
-  for (const o of IN.objs) { const m = meshOf(o); if (!m || o.hide) continue; if (hid(o)) continue; const x = O[0] + o.x, y = O[1] + o.y, z = O[2] + o.z, vis = sphereVis(x, y + m.top / 2, z, Math.max(m.r, m.top / 2) + .1); list.push([m, x, y, z, (o.r * PI / 2) + (o.opt.yaw || 0), o.f || 0, o.ghost || 0, o.hl || 0, o.opt.s || 1, o.opt.tint || 1, (o.id * .618) % 1, vis, o.kind.shadow !== false && m.top > .1, o.clip]); }
+  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; const O = IN.O, objs = IN.objs;
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const x = O[0] + o.x, y = O[1] + o.y, z = O[2] + o.z; item(m, x, y, z, o.r * PI / 2 + (o.opt.yaw || 0), o.f || 0, o.ghost || 0, o.hl || 0, o.opt.s || 1, o.opt.tint || 1, (o.id * .618) % 1, sphereVis(x, y + m.top / 2, z, Math.max(m.r, m.top / 2) + .1), o.kind.shadow !== false && m.top > .1, o.clip); }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i)));
-  const tk = XL.k(); TF.forEach((t, i) => { if (tk < 1 && i % 3 === 0) return; const x = O[0] + t[0], z = O[2] + t[2]; if (!sphereVis(x, O[1], z, .5)) return; list.push([TM[t[4]], x, O[1] + t[1], z, t[3], 0, 0, 0, t[5], 1, t[6], true, false]); });
-  const need = list.length * 24; if (D.length < need) D = new Float32Array(need * 2);
-  const W = (q, i) => { const o = i * 12; D[o] = q[1]; D[o + 1] = q[2]; D[o + 2] = q[3]; D[o + 3] = q[4]; D[o + 4] = q[5]; D[o + 5] = q[6]; D[o + 6] = q[13] || 1e9; D[o + 7] = q[7]; D[o + 8] = q[8]; D[o + 9] = q[8]; D[o + 10] = q[9]; D[o + 11] = q[10]; };
-  for (const q of list) { let g = GS.get(q[0]); if (!g) { GS.set(q[0], g = { m: q[0], s: [], h: [], c: [] }); GR.push(g); } if (q[11]) (q[5] > 0 || q[6] > 0 || q[13] < 1e8 ? g.h : g.s).push(q); if (q[12]) g.c.push(q); }
-  for (const g of GR) { g.a = n; for (const q of g.s) W(q, n++); g.ha = n; for (const q of g.h) W(q, n++); g.ca = n; for (const q of g.c) W(q, n++); g.n = g.s.length; g.hn = g.h.length; g.cn = g.c.length; }
-  if (!IB) IB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, IB); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, Math.max(12, n * 12)), gl.DYNAMIC_DRAW); GL.stats.inst = n;
+  const thin = XL.k() < 1; for (let i = 0; i < TF.length; i++) { if (thin && i % 3 === 0) continue; const t = TF[i], x = O[0] + t[0], z = O[2] + t[2]; if (sphereVis(x, O[1], z, .5)) item(TM[t[4]], x, O[1] + t[1], z, t[3], 0, 0, 0, t[5], 1, t[6], true, false, 1e9); }
+  let n = 0; for (let i = 0; i < GN; i++) { const g = GR[i]; g.a = g.i = n; n += g.n; g.ha = g.j = n; n += g.hn; g.ca = g.k = n; n += g.cn; }
+  if (D.length < n * 12) D = new Float32Array(n * 24); for (let i = 0; i < NI; i++) { const q = IT[i], g = q.g; if (q.w === 1) put12(q, g.i++); else if (q.w === 2) put12(q, g.j++); if (q.c) put12(q, g.k++); }
+  if (!IB) IB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, IB); gl.bufferData(gl.ARRAY_BUFFER, D.byteLength, gl.DYNAMIC_DRAW); if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 12); GL.stats.inst = n;
 }
 const ST = GL.stats;
 function dInst(g, a, n, i0, cnt) { if (!n || !cnt) return 0; const m = g.m; gl.bindVertexArray(m.vi); gl.bindBuffer(gl.ARRAY_BUFFER, IB); for (let i = 0; i < 3; i++) gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, 48, a * 48 + i * 16); gl.drawElementsInstanced(gl.TRIANGLES, cnt, m.ty, i0 * m.sz, n); ST.draws++; ST.tris += cnt / 3 * n; stats.draws++; return cnt / 3 * n; }
@@ -267,33 +271,35 @@ const KIND = { cloud: 0, bamboo: 1, paper: 2, town: 3 }, lampNow = () => clamp((
 function uni(p) {
   gl.useProgram(p); setCommon(p); base(p); const d = IN.room, O = IN.O, u = n => p.u(n); gl.uniform4f(u('uLo'), O[0] - 4, O[2] - 4, d.size[0] + 8, d.size[1] + 8); gl.uniform4f(u('uRm'), O[0], O[2], 0, O[1]); gl.uniform4f(u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(u('uBt'), O[0], O[2], lampNow(), 0);
   const lp = clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1); if (u('uLn') !== null) { gl.uniform1i(u('uLn'), nL); gl.uniform4fv(u('uLp'), uP); gl.uniform4fv(u('uLc'), uC); gl.uniform4fv(u('uLr'), uR); gl.uniform1f(u('uLk'), XX.lensK || 1); gl.uniform1f(u('uOn'), lp); gl.uniform1f(u('uBk'), 1); CK.fill(lp); CK[7] = 1; gl.uniform1fv(u('uCk'), CK);
-    const v = VP, x = P.x, y = P.y + .95, z = P.z, w = v[3] * x + v[7] * y + v[11] * z + v[15], vp = gl.getParameter(gl.VIEWPORT); gl.uniform4f(u('uHr'), ((v[0] * x + v[4] * y + v[8] * z + v[12]) / w * .5 + .5) * vp[2], ((v[1] * x + v[5] * y + v[9] * z + v[13]) / w * .5 + .5) * vp[3], 1.45 / (IN.view ? IN.view.h : 11) * vp[3], 0); }
+    const v = VP, x = P.x, y = P.y + .95, z = P.z, w = v[3] * x + v[7] * y + v[11] * z + v[15], vw = FSR.on ? FSR.w : canvas.width, vh = FSR.on ? FSR.h : canvas.height; gl.uniform4f(u('uHr'), ((v[0] * x + v[4] * y + v[8] * z + v[12]) / w * .5 + .5) * vw, ((v[1] * x + v[5] * y + v[9] * z + v[13]) / w * .5 + .5) * vh, 1.45 / (IN.view ? IN.view.h : 11) * vh, 0); }
   XX.bindTex(K.txt, 7); if (LM) XX.bindTex(LM, 18);
 }
 const CK = new Float32Array(8);
+const VS_ = []; let VN = 0; const part = s => s.rim || s.hole > 0 || s.fade > 0 || s.clip < 1e8;
+function seen(s) { const m = s.m, r = m.r; if (s.kind === 'roof') return sphereVis(s.x, s.y + m.top / 2, s.z, r + 1); if (s.kind === 'wall' || s.kind === 'cap') { const w = s.w || s.of.w; return sphereVis(s.x + w.ux * r / 2, s.y + m.top / 2, s.z + w.uz * r / 2, r / 2 + m.top / 2 + .6); } return true; }
 function draw(refl) {
   if (refl || !GL.on) return; prep(); ST.draws = ST.tris = 0; const ps = prog(true), ph = prog(false); gl.disable(gl.CULL_FACE); flatFirst(true); uni(ps); const O = IN.O;
-  const seen = s => { const m = s.m, r = m.r, c = s.kind === 'roof' ? [s.x, s.z] : s.kind === 'wall' || s.kind === 'cap' ? [s.x + (s.w || s.of.w).ux * r / 2, s.z + (s.w || s.of.w).uz * r / 2] : null; return !c || sphereVis(c[0], s.y + m.top / 2, c[1], s.kind === 'roof' ? r + 1 : r / 2 + m.top / 2 + .6); }, V = SH.filter(s => s.fade < 1 && seen(s)), tr = s => s.hole > 0 || s.fade > 0 || s.clip < 1e8; void O;
-  for (const g of GR) dInst(g, g.a, g.n, 0, g.m.p + g.m.s); for (const s of V) if (!tr(s)) dShell(s, 0, s.m.p + s.m.s);
-  if (ph !== ps) uni(ph); for (const s of V) if (tr(s)) dShell(s, 0, s.m.n); else dShell(s, s.m.p + s.m.s, s.m.l + s.m.h); for (const g of GR) { dInst(g, g.a, g.n, g.m.p + g.m.s, g.m.l + g.m.h); dInst(g, g.ha, g.hn, 0, g.m.n); }
+  void O; VN = 0; for (let i = 0; i < SH.length; i++) { const e = SH[i]; if (e.fade < 1 && seen(e)) VS_[VN++] = e; }
+  for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.a, g.n, 0, g.m.p + g.m.s); } for (let i = 0; i < VN; i++) { const e = VS_[i]; if (!part(e)) dShell(e, 0, e.m.p + e.m.s); }
+  if (ph !== ps) uni(ph); for (let i = 0; i < VN; i++) { const e = VS_[i]; if (part(e)) dShell(e, 0, e.m.n); else dShell(e, e.m.p + e.m.s, e.m.l + e.m.h); } for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.a, g.n, g.m.p + g.m.s, g.m.l + g.m.h); dInst(g, g.ha, g.hn, 0, g.m.n); }
   gl.bindVertexArray(null); flatFirst(false);
 }
 draw.label = 'interior:draw'; draw.interior = true;
 function shadow(c) {
-  if (!GL.on || !dep) return; prep(); const t0 = ST.tris, d0 = ST.draws; gl.useProgram(dep); setCommon(dep); gl.uniform1f(dep.u('uBk'), 1); if (c.i < 2 || c.low) for (const g of GR) dInst(g, g.ca, g.cn, g.m.p, g.m.s + g.m.l);
+  if (!GL.on || !dep) return; prep(); const t0 = ST.tris, d0 = ST.draws; gl.useProgram(dep); setCommon(dep); gl.uniform1f(dep.u('uBk'), 1); if (c.i < 2 || c.low) for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.ca, g.cn, g.m.p, g.m.s + g.m.l); }
   for (const s of SH) if (s.cast) { const h = s.hole, f = s.fade, k = s.clip; s.hole = 0; s.fade = 0; s.clip = 1e9; dShell(s, s.m.p, s.m.s + s.m.l); s.hole = h; s.fade = f; s.clip = k; } gl.bindVertexArray(null); if (c.i === 0) ST.shTris = ST.tris - t0; ST.tris = t0; ST.draws = d0;
 }
 shadow.label = 'interior:shadow'; shadow.interior = true;
 function halos() { if (!GL.on || !halo || !nL) return; gl.useProgram(halo); setCommon(halo); gl.uniform4fv(halo.u('uLp'), uP); gl.uniform4fv(halo.u('uLc'), uC); gl.uniform1f(halo.u('uAs'), rndH() / rndW()); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.depthMask(false); gl.bindVertexArray(fsVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, nL); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); stats.draws++; }
 let WB = null, WA = null, WN = 0; const WD = new Float32Array(11 * 6 * 7 * 16);
 function beams() {
-  if (!GL.on || !beam || XL.on() && qName === 'low' && AQ.lvl > 2) return; const s = L.sun, D = L.dir, lum = s[0] * .3 + s[1] * .5 + s[2] * .2; if (lum < .05) return; let n = 0, n0 = 0; const O = IN.O, dy = Math.max(.58, Math.min(.9, D[1])), hl = hyp(D[0], D[2]) || 1, hk = Math.sqrt(1 - dy * dy), dx = D[0] / hl * hk, dz = D[2] / hl * hk, vt = (x, y, z, u, v, t, a, R) => { if (n >= WD.length / 11) return; WD.set([x, y, z, u, v, t, a, R[0], R[1], R[2], R[3]], n++ * 11); };
+  if (!GL.on || !beam || XL.on() && qName === 'low' && AQ.lvl > 2) return; const s = L.sun, D = L.dir, nt = lampNow(), lum = s[0] * .3 + s[1] * .5 + s[2] * .2; if (lum < .05) return; let n = 0, n0 = 0; const O = IN.O, dy = Math.max(.58, Math.min(.9, D[1])), hl = hyp(D[0], D[2]) || 1, hk = Math.sqrt(1 - dy * dy), dx = D[0] / hl * hk, dz = D[2] / hl * hk, vt = (x, y, z, u, v, t, a, R) => { if (n >= WD.length / 11) return; WD.set([x, y, z, u, v, t, a, R[0], R[1], R[2], R[3]], n++ * 11); };
   for (const pass of [0, 1]) { if (pass) n0 = n; HS.forEach((q, i) => { if (q.k < .05) return; const h = q.h, R = [O[0] + h.x, O[2] + h.z, O[0] + h.x + h.w, O[2] + h.z + h.d]; for (const w of IN.walls()) { if (w.house !== i || w.inner) continue; const f = (D[0] * w.nx + D[2] * w.nz) / hl; if (f < .16) continue; const A = q.k * sst(.16, .5, f), Y = O[1] + w.y; for (const o of w.open) { if (o.kind !== 'win' && o.style === 'closed') continue; const P0 = t => [O[0] + w.x0 + w.ux * t - w.nx * .1, O[2] + w.z0 + w.uz * t - w.nz * .1], go = (p, y, yy) => { const l = (y - yy) / dy; return [p[0] - dx * l, Y + yy, p[1] - dz * l]; }, y0 = Math.max(o.y0, .02), y1 = o.y1;
     if (!pass) { const a = P0(o.a + .06), b = P0(o.b - .06), yy = .05, c = [go(a, y0, yy), go(b, y0, yy), go(b, y1, yy), go(a, y1, yy)], U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const k of [0, 1, 2, 0, 2, 3]) vt(...c[k], U[k][0], U[k][1], 1, A, R); }
     else for (let k = 0; k < 6; k++) { const p = P0(lerp(o.a + .1, o.b - .1, k / 5)), a = [p[0], Y + y0, p[1]], b = [p[0], Y + y1, p[1]], c = go(p, y1, .06), e = go(p, y0, .06), V4 = [a, b, c, e], U = [[0, 0], [0, 1], [1, 1], [1, 0]]; for (const j of [0, 1, 2, 0, 2, 3]) vt(...V4[j], U[j][0], U[j][1], 2, A, R); } } } }); }
   WN = n; if (!n) return; if (!WB) { WB = gl.createBuffer(); WA = gl.createVertexArray(); gl.bindVertexArray(WA); gl.bindBuffer(gl.ARRAY_BUFFER, WB); for (const [i, c, o] of [[0, 3, 0], [1, 4, 12], [2, 4, 28]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, c, gl.FLOAT, false, 44, o); } }
   gl.bindVertexArray(WA); gl.bindBuffer(gl.ARRAY_BUFFER, WB); gl.bufferData(gl.ARRAY_BUFFER, WD.subarray(0, n * 11), gl.DYNAMIC_DRAW); gl.useProgram(beam); setCommon(beam); gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); flatFirst(false);
-  if (n0) { gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE, gl.ZERO, gl.ONE); gl.uniform3f(beam.u('uCol'), s[0] * 2.3, s[1] * 2.0, s[2] * 1.55); gl.drawArrays(gl.TRIANGLES, 0, n0); } if (n > n0) { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.uniform3f(beam.u('uCol'), s[0] * .085, s[1] * .075, s[2] * .055); gl.drawArrays(gl.TRIANGLES, n0, n - n0); } gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); stats.draws += 2;
+  if (n0) { gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE, gl.ZERO, gl.ONE); gl.uniform3f(beam.u('uCol'), s[0] * lerp(2.3, .42, nt), s[1] * lerp(2.0, .62, nt), s[2] * lerp(1.55, 1.05, nt)); gl.drawArrays(gl.TRIANGLES, 0, n0); } if (n > n0) { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.uniform3f(beam.u('uCol'), s[0] * lerp(.085, .030, nt), s[1] * lerp(.075, .042, nt), s[2] * lerp(.055, .070, nt)); gl.drawArrays(gl.TRIANGLES, n0, n - n0); } gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); stats.draws += 2;
 }
 beams.label = 'interior:beams'; beams.interior = true;
 halos.label = 'interior:halos'; halos.interior = true;

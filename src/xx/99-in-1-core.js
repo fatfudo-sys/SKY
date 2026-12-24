@@ -12,7 +12,7 @@ const Y0 = 300, CX = -430, CZ = 40, YAW = PI * .75;      // x+ 在畫面右上�
 const IN = XX.interior = {
   active: false, room: null, defs: Object.create(null), kinds: Object.create(null), zone: null, busy: false, trees: 0, focus: [CX, CZ], O: [CX, Y0, CZ],
   outside: { x: 0, y: 0, z: 0, yaw: 0 }, view: null, YAW,
-  tune: { pitch: 40, fov: 20, h: 11.5, min: 7, max: 22, lag: 9, lead: .28, panMax: 5, fade: 320 },
+  tune: { pitch: 40, fov: 20, h: 11.5, min: 7, max: 22, lag: 9, lead: .28, panMax: 5, fade: 320, pace: 5.4 },
   _on: []                                                 // 其他三檔掛進來的：{ open(room), close(room), tick(dt, raw), ready() }
 };
 for (const e of ['interiorEnter', 'interiorLeave']) if (XX.EVENTS && XX.EVENTS.indexOf(e) < 0) XX.EVENTS.push(e);
@@ -31,6 +31,7 @@ IN.kind = function (id, k) { k.id = id; k.size = k.size || [1, 1]; k.h = k.h == 
 IN.save = { get: id => { const a = XX.save.get('interior', null); return a && a[id] || null; }, set(id, v) { const a = XX.save.get('interior', null) || {}; if (v == null) delete a[id]; else a[id] = v; XX.save.set('interior', a); } };
 
 // ---- 墨幕 --------------------------------------------------------------------------------------------------------------
+let run0 = 0;      // 進屋前的跑速，出門還原
 let ink = null;
 { const st = document.createElement('style'); st.textContent = 'body.xin #xhMapW::after{display:none}body.xin #xhHint,body.xin-calm #xhSB,body.xin-calm #vbAtk,body.xin-calm #vbDown,body.xin-calm #vbLock,body.xin-calm #vbElem,body.xin-calm #vbAct,body.xin-calm #vbGust,body.xin-calm #vbSlash,body.xin-calm #vbHorse{display:none!important}'; document.head.appendChild(st); }
 function curtain(on, ms) {
@@ -48,7 +49,7 @@ function through(mid, instant) {      // 暗下來 → mid() → 著色器備妥
   const end = () => { if (my !== seq) return; IN.busy = false; XX.lockMove('interior', false); curtain(false, ms * 1.35); };
   setTimeout(() => {
     if (my !== seq) return; const t0 = performance.now(); let done = false;
-    const go = () => { if (my !== seq) return; const wait = IN._on.some(m => m.ready && !m.ready()) && performance.now() - t0 < 2500; if (wait) { setTimeout(go, 60); return; } if (!done) { done = true; try { mid(); } catch (e) { XX.logErr('interior:enter', e); } } setTimeout(end, 90); };
+    const go = () => { if (my !== seq) return; const wait = IN._on.some(m => m.ready && !m.ready()) && performance.now() - t0 < 9000; if (wait) { setTimeout(go, 60); return; } if (!done) { done = true; try { mid(); } catch (e) { XX.logErr('interior:enter', e); } } setTimeout(end, 90); };
     go();
   }, ms + 20);
 }
@@ -68,6 +69,7 @@ function open(id, at) {
   IN.room = d; IN.active = true; IN.zone = { name: d.name, kind: 'home', safe: d.safe !== false && !d.allow.combat, interior: true, sub: d.sub, x: CX, z: CZ, r: 80 };
   call('open', d);
   const s = spotOf(d, at), w = toWorld(s.x, s.z);
+  if (S.horse && typeof toggleHorse === 'function') { S.horse = false; S.legs = []; } P.onRaft = false; if (XX.playerFx && XX.playerFx.isMeditating && XX.playerFx.isMeditating()) XX.playerFx.meditate(false);      // 馬、木筏留在門外；打坐起身
   P.fly = false; P.air = false; tp0(w[0], w[1], s.yaw || 0, Y0 + (s.y || 0) + 3.2); P.y = IN.floorAt(w[0], w[1]) ; P.vx = P.vz = P.vy = 0;
   if (first) cam.dist = V.want || (d.cam && d.cam.h || IN.tune.h) * (document.body.classList.contains('touch') ? .8 : 1); V.init = false; pan[0] = pan[1] = 0; fixCam(); lens(true);
   if (XX.zone !== IN.zone) { const p = XX.zone; XX.zone = IN.zone; XX.emit('enterZone', IN.zone, p); }
@@ -76,7 +78,7 @@ function open(id, at) {
 }
 function close() {
   const d = IN.room; if (!d) return; if (d.onLeave) { try { d.onLeave(IN); } catch (e) { XX.logErr('interior:onLeave', e); } }
-  call('close', d); IN.active = false; IN.room = null; document.body.classList.remove('xin', 'xin-calm'); XX.emit('interiorLeave', d.id, d);
+  call('close', d); delete XX.move.mods.interior; if (run0) { MOVE.run = run0; run0 = 0; } IN.active = false; IN.room = null; document.body.classList.remove('xin', 'xin-calm'); XX.emit('interiorLeave', d.id, d);
 }
 function back(put) {      // 回到外面；put = 站回門口
   if (!IN.active) return; V.want = cam.dist; close(); lens(false);
@@ -143,7 +145,7 @@ const AMB = [0, 0, 0]; IN.ambBase = [0, 0, 0]; IN.lampAt = null;
 const V = { init: false, h: 0, fx: 0, fy: 0, fz: 0, want: 0, asp: 1 }, pan = [0, 0]; let pitchFix = 0;
 function lens(on) { XX.lensK = on ? Math.tan(29 * PI / 180) / Math.tan(IN.tune.fov * PI / 360) : 1; }
 function fixCam() { cam.yaw = YAW; cam.pitch = pitchFix = -IN.tune.pitch * PI / 180; }
-const maxH = R => R.cam && R.cam.max || clamp(Math.max(R.size[0], R.size[1]) * 1.3 + 2, IN.tune.min + 3, IN.tune.max);      // 小房間不必拉到很遠
+const maxH = R => R.cam && R.cam.max || clamp(Math.max(R.size[0], R.size[1]) * 1.3 + 2, IN.tune.min + 3, IN.tune.max) * (document.body.classList.contains('touch') ? .78 : 1);      // 小房間不必拉到很遠
 IN.zoomNext = function () { const d = IN.room.cam || {}, t = IN.tune, a = d.min || t.min, b = maxH(IN.room), L = [a + (b - a) * .08, d.h || t.h, a + (b - a) * .72]; let i = 0, m = 1e9; L.forEach((v, k) => { const q = Math.abs(v - cam.dist); if (q < m) { m = q; i = k; } }); i = (i + 1) % 3; cam.dist = L[i]; XX.ui && XX.ui.toast && XX.ui.toast('鏡頭：' + ['近', '中', '遠'][i]); };
 IN.cutaway = undefined;      // 佈置模式用：'all' 全部切開、null 全部蓋上、undefined 自動
 // S.cam.dist 在房間裡 = 畫面高幾公尺（滾輪、雙指、手把都改它）；拖曳與右搖桿 = 挪動畫面，走動就回到主角身上
@@ -228,6 +230,7 @@ XX.reg('tick', Object.assign(function interiorTick(dt, raw) {
   if (!IN.active) { if ((near -= raw) <= 0) { near = 1; for (const q of DOORS) if (hyp(q.x - P.x, q.z - P.z) < 30) { call('near', q); break; } } return; }
   const d = IN.room; if (Math.abs(P.x - CX) > d.size[0] / 2 + 12 || Math.abs(P.z - CZ) > d.size[1] / 2 + 12 || Math.abs(P.y - Y0) > 40) { IN.drop(Math.abs(P.y - Y0) < 60); return; }      // 別的模組把人搬走了
   if (!d.allow.fly && P.fly) { P.fly = false; P.air = true; }
+  const pc = d.pace || IN.tune.pace, mu = Math.max(.5, XX.move.speedMul || 1); if (!run0) run0 = MOVE.run; XX.move.mods.interior = Math.min(1, pc / (MOVE.walk * mu)); MOVE.run = Math.min(run0, pc / (mu * XX.move.mods.interior));      // 屋裡不狂奔：走路照常，跑步與身法再高也只到每秒 pace 公尺
   // 不出界（懸空的邊）
   const m = .35, x0 = IN.O[0] + m, z0 = IN.O[2] + m, x1 = IN.O[0] + d.size[0] - m, z1 = IN.O[2] + d.size[1] - m; P.x = clamp(P.x, x0, x1); P.z = clamp(P.z, z0, z1);
   call('tick', dt, raw);
