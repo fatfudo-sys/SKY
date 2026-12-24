@@ -526,9 +526,10 @@ function safeY(x, z) {
   try { return typeof hAt === 'function' ? hAt(x, z) : 0; } catch (e) { return 0; }
 }
 
+// 節點可帶的選用欄位：cd 重生毫秒、gx 採集經驗、p 掉落機率（缺省必掉）、at 特效位置（缺省為節點位置）
 function gatherEcoNode(n) {
   if (!n || Date.now() < (n.until || 0)) return { ok: false, reason: 'cooldown' };
-  const cd = cdTime(n.kind === 'ore' ? 28000 : 45000);
+  const cd = cdTime(n.cd || (n.kind === 'ore' ? 28000 : 45000));
   n.until = Date.now() + cd;
   if (n.fig) n.fig.hide = true;
   if (n.it) n.it.off = true;
@@ -536,12 +537,14 @@ function gatherEcoNode(n) {
   let qty = rollQty(1, SG.lv);
   if (q.tier === 3) qty += 1;
   const xp = grantXp(n.xp || 16, n.kind);
-  const gInfo = addGatherXp(n.kind === 'ore' ? 18 : 16, n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: n.x, z: n.z });
-  if (n.drop && TL && TL.give) give(n.drop, qty);
-  if (n.stones) addStones(Math.round(n.stones * stoneMult() * q.mult));
-  try { if (XX.xvfx && XX.xvfx.gatherFx) XX.xvfx.gatherFx(n, n.kind === 'ore' ? 'mine' : 'herb'); } catch (e) { /* fx */ }
-  floatAt(n.x, n.y + 1.1, n.z, q.prefix + n.name + (qty > 1 ? ' ×' + qty : ''), q.color, .95);
-  toast('採集「' + n.name + '」：' + q.prefix + iname(n.drop) + ' ×' + qty + '・修為 +' + xp + '・採集 +' + gInfo.gain);
+  const gInfo = addGatherXp(n.gx || (n.kind === 'ore' ? 18 : 16), n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: n.x, z: n.z });
+  const hit = n.p == null || Math.random() < n.p, at = n.at || n, st = n.stones ? Math.round(n.stones * stoneMult() * q.mult) : 0;
+  if (!hit) qty = 0;
+  if (hit && n.drop && TL && TL.give) give(n.drop, qty);
+  if (st) addStones(st);
+  try { if (XX.xvfx && XX.xvfx.gatherFx) XX.xvfx.gatherFx(at, n.kind === 'ore' ? 'mine' : 'herb'); } catch (e) { /* fx */ }
+  floatAt(at.x, at.y + 1.1, at.z, q.prefix + n.name + (qty > 1 ? ' ×' + qty : ''), q.color, .95);
+  toast('採集「' + n.name + '」：' + (hit ? q.prefix + iname(n.drop) + ' ×' + qty : '靈石碎屑 +' + st) + '・修為 +' + xp + '・採集 +' + gInfo.gain);
   return { ok: true, id: n.id, drop: n.drop, qty, quality: q.id, xp, gatherXp: gInfo.gain };
 }
 
