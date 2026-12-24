@@ -69,7 +69,7 @@ async function start() {
     if (!window.XX_LIANYUE) throw new Error('漣月未打包進這個版本');
     LY = window.XX_LIANYUE(); await frame();
     HERO.level = level(); LY.setDetail(HERO.level); LY.setHost({ glsl: hostGLSL(), uniforms: U });   // 網格、貼圖、布料的精細度依畫質（src/lianyue/core/detail.js）
-    const mark = () => { worst = Math.max(worst, now() - last); };
+    const mark = () => { worst = Math.max(worst, now() - Math.max(last, frT || 0)); };   // 等背景執行緒時畫面照跑，不算停頓
     const h = XX.hero && XX.hero.get ? XX.hero.get() : null;
     av = await LY.createAvatar({ look: LY.cleanLook(h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { HERO.progress = .7 * k; }, onPause: async () => { mark(); if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
     mark(); HERO.stage = 'gpu'; await frame();
@@ -102,19 +102,20 @@ function pump() {                       // 每一幀做幾步暖機
 // 畫質改變：照新的精細度在背後另建一副身體，造型、兵器、姿態照舊，備妥才換上，舊的整副釋放
 let chain = Promise.resolve(), swapT = 0, swapQ = '', swapping = false;
 const serial = f => { const p = chain.then(f, f); chain = p.catch(() => { }); return p; };       // 換裝與換身體一件一件來
+let wantQ = '';                           // 最近一次要求的級別（建失敗也記著，不會一直重試）；HERO.level 是畫面上這副身體的級別
 function watchLevel() {
-  const q = level(); if (q === HERO.level || swapping) { swapQ = ''; return; }
+  const q = level(); if (q === (wantQ || HERO.level) || swapping) { swapQ = ''; return; }
   if (swapQ !== q) { swapQ = q; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); }
   if (now() > swapT) { swapping = true; serial(() => rebuild(q)).catch(e => XX.logErr('heroBody.level', e)).then(() => { swapping = false; swapQ = ''; }); }
 }
 async function rebuild(q) {
-  if (dead || q !== level()) return; const was = HERO.level, t0 = now(); let a = null, last = now(); HERO.level = q; LY.setDetail(q);
+  if (dead || q !== level()) return; const was = HERO.level, t0 = now(); let a = null, last = now(); wantQ = q; LY.setDetail(q);
   try {
     a = await LY.createAvatar({ look: av.look, weapon: av.weapon ? av.weapon.state : null, stance: av.stance, onPause: async () => { if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
     a.beforeShow = warmUp; await warmUp(a.object); if (dead) { a.dispose(); return; }
-  } catch (e) { if (a) a.dispose(); HERO.level = q; LY.setDetail(was); throw e; }                 // 建不成就留著原來那一副
+  } catch (e) { if (a) a.dispose(); LY.setDetail(was); throw e; }                 // 建不成就留著原來那一副
   const old = av; stop(); scene.remove(old.object); av = a; scene.add(a.object); a.on('equip', () => { tagT = 0; }); loopK = ''; wpnK = ''; warp = true; tag(); wantWeapon(false); old.dispose();
-  HERO.stats.swap = Math.round(now() - t0); XX.emit('charLevel', q);
+  HERO.level = q; HERO.stats.swap = Math.round(now() - t0); XX.emit('charLevel', q);
 }
 function up() { HERO.progress = 1; HERO.stage = 'ready'; HERO.kind = 'lianyue'; warp = true; HERO.tick = tick; HERO.draw = draw; HERO.play = play; HERO.stop = stop; HERO.clipDur = clipDur; tick(1 / 60); HERO.ready = true; standin(false); sayReady(true); XX.emit('charReady', HERO); }
 // 描邊放在第 1 層：倒影與投影不畫它
