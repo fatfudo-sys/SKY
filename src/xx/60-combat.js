@@ -2061,9 +2061,10 @@ function fxLevelUp(big) {
   petals(P.x, P.y + .2, P.z, big ? 26 : 16, 2.2 * k);
   sparks(P.x, P.y + .5, P.z, 18, [1, .85, 1], 1.6, .04, 1.6, 5, -2.2, 1);
 }
+const STRIKE = { sword: 'sword', saber: 'sabre', sabre: 'sabre', long: 'spear', glaive: 'spear', staff: 'spear', cane: 'spear', spear: 'spear', fist: 'fist' };      // the flash follows the weapon she is seen holding
 function fxBasicSlash(i) {
   const B = T.basic, A = BEAT() ? BEAT().arc(i, P.swing ? P.swing.kind : wpnKind()) : { tilt: i === 0 ? -.42 : i === 1 ? .46 : -1.25, dir: i === 1 ? -1 : 1, angle: 160, thick: .5 };
-  try { const Y = YIS(), V = XX.xvfx; if (V) V.weaponStrike((Y && Y.type === 'sword') ? 'sword' : (Y && Y.type === 'sabre') ? 'sabre' : (Y && Y.type === 'spear') ? 'spear' : 'fist', { x: P.x, y: P.y, z: P.z, yaw: P.yaw, r: B.range, el: 'physical', rIdx: Math.min(5, Math.max(0, ((PL.tier | 0) || 1) - 1)), last: i === 2, light: i !== 2 }); } catch (e) { /* fx */ }
+  try { const Y = YIS(), V = XX.xvfx; if (V) V.weaponStrike(HERO.ready && STRIKE[HERO.weaponKind] || (Y && STRIKE[Y.type]) || 'fist', { x: P.x, y: P.y, z: P.z, yaw: P.yaw, r: B.range, el: 'physical', rIdx: Math.min(5, Math.max(0, ((PL.tier | 0) || 1) - 1)), last: i === 2, light: i !== 2 }); } catch (e) { /* fx */ }
   FX.arc({ x: P.x, y: P.y + (i === 2 ? 1.25 : 1.05), z: P.z, yaw: P.yaw, r: B.range + (i === 2 ? .5 : .15), angle: A.angle, tilt: A.tilt, dir: A.dir, thick: A.thick, sweep: .22, dur: i === 2 ? .40 : .32,
     c1: PAL.physical.c1, c2: PAL.lilac.c2, c3: PAL.lilac.c3, a: 1.05, bulge: .25 });
   if (A.line) { const w = HERO.blade, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), y = w ? w.tip[1] : P.y + 1.05; FX.beam({ x0: P.x + fx * .9, y0: y, z0: P.z + fz * .9, x1: P.x + fx * (B.range + .5), y1: y, z1: P.z + fz * (B.range + .5), w: .5, style: 0, sweep: .18, dur: .26, a: 1.15, c1: PAL.physical.c1, c2: PAL.lilac.c2, c3: PAL.lilac.c3 }); }
