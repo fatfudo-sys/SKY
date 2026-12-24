@@ -16,7 +16,7 @@ const SERIF = '"Noto Serif TC","Songti TC","PMingLiU",serif', KAI = '"Kaiti TC",
 const DEF = { sens: 1, dz: .14, dzR: .12, inv: false, vib: .7, glyph: 'auto', swap: false };
 const C = Object.assign({}, DEF, SV.pad && typeof SV.pad === 'object' ? SV.pad : null);
 const obj = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.assign({}, o) : {});
-for (const k of ['sens', 'dz', 'dzR', 'vib']) if (!isFinite(C[k])) C[k] = DEF[k];
+for (const k of ['sens', 'dz', 'dzR', 'vib']) if (!Number.isFinite(C[k])) C[k] = DEF[k];
 C.bind = obj(C.bind); C.maps = obj(C.maps);
 let saveH = 0;
 function saveNow() { saveH = 0; try { SV.pad = C; XX.save.set('settings', SV); } catch (e) { /* storage off */ } }
@@ -69,7 +69,7 @@ const ACT = {
   zoomOut: { n: '鏡頭拉遠（按住）', s: '拉遠', d: 113, hold: true },
   camBack: { n: '鏡頭回正', d: 109, dn: () => { cam.yaw = S0.player.yaw; cam.pitch = -.16; } }
 };
-for (const k in C.bind) if (!ACT[k] || !Number.isInteger(C.bind[k]) || C.bind[k] % 100 >= N || C.bind[k] < 0 || C.bind[k] >= 200) delete C.bind[k];
+for (const k in C.bind) if (!ACT[k] || !Number.isInteger(C.bind[k]) || C.bind[k] % 100 >= N || C.bind[k] < 0 || C.bind[k] >= 200 || k === 'layer' && C.bind[k] > 99) delete C.bind[k];
 const bindOf = id => (C.bind[id] != null ? C.bind[id] : ACT[id].d);
 const clash = (a, b) => !(ACT[a].c && ACT[b].c && ACT[a].c !== ACT[b].c);
 let TAB = null;
@@ -99,13 +99,14 @@ const NAMES = {
   ns: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '＋', 'L3', 'R3', '十字上', '十字下', '十字左', '十字右'],
   gen: ['下鈕', '右鈕', '左鈕', '上鈕', 'L1', 'R1', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3', '十字上', '十字下', '十字左', '十字右']
 };
+if (!NAMES[C.glyph]) C.glyph = 'auto';
 const LS = 20, RS = 21, DP = 22;
 let padId = '', padStd = true;
 function styleOf() {
   if (C.glyph !== 'auto') return NAMES[C.glyph] ? C.glyph : 'gen'; const s = padId;
   if (/054c|sony|dualshock|dualsense|playstation|\bps[2-5]\b|^wireless controller/i.test(s)) return 'ps';
   if (/057e|nintendo|switch|joy-?con|^pro controller/i.test(s)) return 'ns';
-  if (/045e|xbox|xinput|x-box|microsoft|2dc8|8bitdo/i.test(s) || padStd) return 'xbox';
+  if (/045e|xbox|xinput|x-box|microsoft|2dc8|8bitdo|0b05|raikiri|\brog\b/i.test(s) || padStd) return 'xbox';
   return 'gen';
 }
 const nameOf = b => { const L = NAMES[styleOf()]; return b === LS ? '左搖桿' : b === RS ? '右搖桿' : b === DP ? '十字鍵' : b >= 100 ? L[bindOf('layer')] + '＋' + L[b - 100] : L[b]; };
@@ -153,11 +154,12 @@ const rd = (g, s) => {
   if (s.a != null) { const v = (g.axes[s.a] || 0) - s.r, d = s.s - s.r; return Math.abs(d) < .05 ? 0 : clamp(v / d, 0, 1); }
   const v = g.axes[s.h]; if (!(v >= -1.02 && v <= 1.02)) return 0; let d = Math.abs(Math.round((v + 1) * 3.5) - Math.round((s.v + 1) * 3.5)); if (d > 4) d = 8 - d; return d <= 1 ? 1 : 0;      // eight-way hat: ±1 step = a diagonal
 };
-const mk = (bs, ax) => ({ b: bs, a: ax });
+const mk = (bs, ax) => ({ b: bs, a: ax, g: true });      // g: a guess, not set by the player
 const STD = mk([...Array(N).keys()].map(b => ({ b })), [0, 1, 2, 3].map(a => ({ a, s: 1 })));
 function guess(g) {
   if (g.mapping === 'standard') return STD;
   if (g.axes.length >= 10) return mk([1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(b => ({ b })).concat([-1, 1 / 7, 5 / 7, -3 / 7].map(v => ({ h: 9, v }))), [0, 1, 2, 5].map(a => ({ a, s: 1 })));      // the usual Windows DirectInput order
+  if (g.axes.length === 8 && g.buttons.length <= 11) return mk([0, 1, 2, 3, 4, 5].map(b => ({ b })).concat([{ a: 2, s: 1, r: -1 }, { a: 5, s: 1, r: -1 }, { b: 6 }, { b: 7 }, { b: 9 }, { b: 10 }, { a: 7, s: -1, r: 0 }, { a: 7, s: 1, r: 0 }, { a: 6, s: -1, r: 0 }, { a: 6, s: 1, r: 0 }]), [0, 1, 3, 4].map(a => ({ a, s: 1 })));      // the raw Linux order of Xbox-type pads
   return STD;
 }
 const okMap = m => m && Array.isArray(m.b) && Array.isArray(m.a) && m.a.length === 4;
@@ -168,11 +170,17 @@ const mapOf = g => { const m = C.maps[g.id]; return okMap(m) ? m : guess(g); };
 // =====================================================================================================
 let raf = 0, act = -1, on = false, last = 0, gate = false, blurred = false, padNow = null, padMap = STD, padMapId = null, hello = false, root = null, layer = false, layT = 0, dt = 0;
 const SEEN = new Map();      // pad index → { b: previous buttons, x: previous "stick out" }
-function noteActivity(g) {      // true when something was newly pressed or pushed on this pad since the last frame
-  let q = SEEN.get(g.index); if (!q || q.b.length !== g.buttons.length || q.r.length !== g.axes.length) { q = { b: new Uint8Array(g.buttons.length), r: Float32Array.from(g.axes), x: 0 }; SEEN.set(g.index, q); for (let i = 0; i < q.b.length; i++) q.b[i] = 0; }
+function noteActivity(g, t) {      // true when something was newly pressed or pushed on this pad since the last frame
+  const nb = g.buttons.length, na = g.axes.length, std = g.mapping === 'standard'; let q = SEEN.get(g.index);
+  if (!q || q.b.length !== nb || q.r.length !== na) { q = { b: new Uint8Array(nb), r: Float32Array.from(g.axes), l: Float32Array.from(g.axes), t: new Float64Array(na).fill(t), z: Array.from(g.axes, v => !std && (v <= -.9 || v > 1.02)), x: 0 }; if (std) q.r.fill(0, 0, 4); SEEN.set(g.index, q); }
   let hit = false, any = false;
-  for (let i = 0; i < q.b.length; i++) { const p = g.buttons[i].pressed || g.buttons[i].value > .5 ? 1 : 0; if (p) any = true; if (p && !q.b[i]) hit = true; q.b[i] = p; }
-  let x = 0; for (let i = 0; i < g.axes.length; i++) if (Math.abs(g.axes[i] - q.r[i]) > .5) x = 1;
+  for (let i = 0; i < nb; i++) { const p = g.buttons[i].pressed || g.buttons[i].value > .5 ? 1 : 0; if (p) any = true; if (p && !q.b[i]) hit = true; q.b[i] = p; }
+  let x = 0;
+  for (let i = 0; i < na; i++) {
+    const v = g.axes[i]; if (v !== q.l[i] && Math.abs(v - q.l[i]) > .004) { q.l[i] = v; q.t[i] = t; }
+    const still = t - q.t[i]; if (q.z[i] && still > 500 && Math.abs(v) < .2) q.z[i] = false;      // z: rests at the end of its way, so it is a trigger or a hat and no stick
+    if (Math.abs(v - q.r[i]) > .5) { if (!(std && i < 4) && still > 2500) q.r[i] = v; else x = 1; }      // first seen while it was held, or a trigger that only now reports its rest value
+  }
   if (x) any = true; if (x && !q.x) hit = true; q.x = x; q.any = any; return hit;
 }
 function releaseAll() {
@@ -189,6 +197,10 @@ const ST = { x: 0, y: 0, m: 0 }, SR = { x: 0, y: 0, m: 0 };
 function radial(o, x, y, dz) { const r = Math.hypot(x, y); if (r <= dz) { o.x = o.y = o.m = 0; return; } o.x = x / r; o.y = y / r; o.m = Math.min(1, (r - dz) / (.95 - dz)); }
 
 function start() { if (!raf) { last = now(); raf = requestAnimationFrame(poll); } }
+function lostPad() {      // the pad in use is gone: let go of everything and pause
+  const was = on; act = -1; releaseAll(); B.fill(0); V.fill(0); AX.fill(0); ST.m = SR.m = 0; padNow = null; WZ = CAP = null; TEST = false; setOn(false);
+  if (was) { toast('手把已中斷，請重新連接或改用鍵鼠'); if (XX.state === 'play' && !findRoot()) XX.ui.open('pause'); } if (PG.on) render();
+}
 function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; act = -1; padNow = null; }
 function poll() {
   raf = requestAnimationFrame(poll); const t = now(); dt = Math.min(.1, (t - last) / 1000); last = t;
@@ -196,8 +208,9 @@ function poll() {
 }
 function frame(t) {
   const L = navigator.getGamepads(); let n = 0, cur = null, neu = null;
-  for (let i = 0; i < L.length; i++) { const g = L[i]; if (!g || !g.connected) continue; n++; const h = noteActivity(g); if (g.index === act) cur = g; if (h && (!neu || g.index === act)) neu = g; }
-  if (!n) { releaseAll(); stop(); setOn(false); return; }
+  for (let i = 0; i < L.length; i++) { const g = L[i]; if (!g || !g.connected) continue; n++; const h = noteActivity(g, t); if (g.index === act) cur = g; if (h && (!neu || g.index === act)) neu = g; }
+  if (act >= 0 && !cur) lostPad();      // gone from the list before the browser says so
+  if (!n) { stop(); return; }
   if (neu && neu !== cur) { const q = cur && SEEN.get(act); if (!cur || !q.any) { act = neu.index; cur = neu; } }      // last pad used wins, but never while the other one is being held (one pad that shows up twice)
   if (!cur) return;
   padNow = cur; if (padId !== cur.id || padStd !== (cur.mapping === 'standard')) { padId = cur.id; padStd = cur.mapping === 'standard'; GCS = ''; if (on) { undeco(); deco(body); } }
@@ -205,10 +218,10 @@ function frame(t) {
   if (WZ) { hideUI(); wizTick(cur, t); return; }
   let any = false;
   for (let i = 0; i < N; i++) { V[i] = rd(cur, padMap.b[i]); B0[i] = B[i]; B[i] = V[i] > (B[i] ? .35 : .5) ? 1 : 0; if (B[i]) any = true; }
-  for (let i = 0; i < 4; i++) { const s = padMap.a[i]; AX[i] = s ? (cur.axes[s.a] || 0) * s.s : 0; }
+  for (let i = 0; i < 4; i++) { const s = padMap.a[i]; AX[i] = !s || padMap.g && SEEN.get(cur.index).z[s.a] ? 0 : (cur.axes[s.a] || 0) * s.s; }
   if (blurred || D.hidden) { gate = true; }
   if (gate) { if (any || blurred || D.hidden) { B.fill(0); return; } gate = false; }
-  radial(ST, AX[0], AX[1], C.dz); radial(SR, AX[2], AX[3], C.dzR);
+  radial(ST, AX[0], AX[1], C.dz); radial(SR, AX[2], AX[3], C.dzR); if (!on) { if (ST.m < .4) ST.m = 0; if (SR.m < .4) SR.m = 0; }      // keyboard and mouse in use: a worn stick must not steer
   if (neu === cur && neu) setOn(true); else if (!on && !any && !ST.m && !SR.m && !vOwn) { live(); return; }
   live();
   if (CAP) { capTick(t); ring(); return; }
@@ -217,7 +230,7 @@ function frame(t) {
   const r = findRoot();
   if (r !== root) enter(r, t);
   if (root) menu(t); else if (XX.state === 'play') play(t); else if (vOwn || own.size) releaseAll();
-  if (on) { ring(); if (t - barT > 200) { barT = t; bar(); } }
+  if (on) { ring(); if (!barK || t - barT > 200) { barT = t; bar(); } }
 }
 
 // =====================================================================================================
@@ -285,23 +298,26 @@ XX.drawUI.push(function padShake() { if (!on || typeof HIT === 'undefined') retu
 const CS = 'button,a[href],input:not([type=hidden]):not([type=file]),select,textarea,summary,[role=button],[data-a],[data-sel],[data-plot],[data-ins],.xp-nd';
 // k id · q selector (it exists only while open) · ex further elements · tabs LB/RB · sub LT/RT · item focus = select · go the main button of the selected item · x / y extra buttons · back what B does (default: the panel's own close button)
 const esc_ = () => { EV.code = 'Escape'; XX.input('Escape', true, EV); XX.keys.delete('Escape'); };
+const skip = () => { const s = XX.state; esc_(); if (s === 'play' && XX.state === 'paused') XX.ui.close(); };      // Esc on a story card also opens the pause menu
 const RT_ = [
+  { k: 'lost', q: '#xxLost', back: () => {} },
+  { k: 'kick', q: '#xxMpKick', back: () => {} },
   { k: 'pad', q: '#xpPad.on', tabs: '.pt button', back: () => padClose() },
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
   { k: 'craft', q: '#xxCraft.on', tabs: '.cr-tabs .cr-tab', sub: '#xxCraftList [data-gr]', item: '.cr-item', go: '#xxCraftDet .cr-btn:not(#xxCraftEquip):not([disabled])' },
   { k: 'social', q: '#xxSocialPanel.on', tabs: '.sc-tabs button', sub: '[data-ch]' },
   { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', item: '[data-plot]', go: '.fm-side .fm-box:first-child .fm-btn' },
-  { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not([disabled])', open: qzNodes },
+  { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
   { k: 'gm', q: '#xxGm.on', tabs: '.gm-tabs button' },
   { k: 'mp', q: '#xxMpPanel.on' },
   { k: 'yh', q: '#xxYh.on' },
   { k: 'eq', q: '#xxEq.on', tabs: '.flt [data-a=flt]', sub: '.xx-sw button', item: '[data-a=item],[data-a=slot]', go: '.dt [data-a=act]:not([disabled])', stage: '.fig' },
   { k: 'bag', q: '#xxBag.on', tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
   { k: 'saga', q: '#xxSaga.on', tabs: 'nav button' },
-  { k: 'cards', q: '#xhCards.on', none: true, ok: esc_, back: esc_, hint: [['@ok', '略過']] },
+  { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
   { k: 'xcdlg', q: '#xcDlg.on' },
-  { k: 'xhBook', q: '#xhBook.on', tabs: '.bk-tab', item: '.bk-n', go: '.bk-det button:not([disabled])' },
+  { k: 'xhBook', q: '#xhBook.on', tabs: '.bk-tab', item: '.bk-n', go: '.bk-det .acts button:not([disabled])' },
   { k: 'xhMapP', q: '#xhMapP.on', none: true, map: true, hint: [['@ls', '移動'], ['@lt', ''], ['@rt', '縮放'], ['@y', '回到自己']] },
   { k: 'xhTalk', q: '#xhTalk.on', fresh: true, ok: talkOk },
   { k: 'xhPause', q: '#xhPause.on', back: () => XX.ui.close() },
@@ -332,7 +348,7 @@ const CLOSE = /^(✕|×|關閉( ?[（(].*)?)$/;
 const isClose = e => e.classList.contains('xh-x') || e.tagName === 'BUTTON' && CLOSE.test(e.textContent.trim());
 function cands() {
   if (!root || root.none) return []; let L = [...root.el.querySelectorAll(CS)]; if (root.ex) for (const x of D.querySelectorAll(root.ex)) { if (x.matches('button,[id=xhPrompt]')) L.push(x); else L.push(...x.querySelectorAll('button')); }
-  L = L.filter(e => !e.disabled && !(e.dataset.a === 'down') && !isClose(e) && vis(e) && getComputedStyle(e).visibility !== 'hidden');
+  L = L.filter(e => !e.disabled && !e.ownerSVGElement && !(e.dataset.a === 'down') && !isClose(e) && vis(e) && getComputedStyle(e).visibility !== 'hidden');
   return L;
 }
 const sigOf = (e, L) => { const l = e.querySelector ? e.querySelector('.l') || e : e, s = e.tagName + '|' + e.id + '|' + JSON.stringify(e.dataset), t = (l.textContent || '').trim().slice(0, 14); let i = 0; for (const x of L || []) { if (x === e) break; if (x.tagName === e.tagName && x.id === e.id && JSON.stringify(x.dataset) === JSON.stringify(e.dataset)) i++; } return { s, t, i }; };
@@ -345,6 +361,7 @@ function first(L) {
   if (!L.length) return null; const g = s => L.find(e => e.matches(s));
   if (root.item) { const I = L.filter(e => e.matches(root.item)); if (I.length) return I.find(isOn) || I[0]; }
   if (root.k === 'over') return g('[data-a=n]') || g('.pri') || L[0];      // a question that costs something starts on 再想想
+  if (root.k === 'xcdlg' && g('[data-a=n]')) return g('[data-a=n]');
   if (root.k === 'title') return g('.first') || g('.xh-mi') || L[0];
   if (root.k === 'xhTalk') return g('.tk-ch .xh-btn.pri:not(.dis)') || g('.tk-ch .xh-btn:not(.leave):not(.dis)') || L[0];
   if (root.k === 'xhSheet') { const p = L.find(e => /^[＋+]$/.test(e.textContent.trim())); if (p) return p; }
@@ -355,7 +372,7 @@ function first(L) {
 function enter(r, t) {
   if (root && sig) MEM[root.k + (root.k === 'over' ? root.el.id : '')] = sig;
   if (!root && r) releaseAll(); if (root && root.map) mapOff(); if (stageDn) stageDrag(0, 0, true);
-  const back = r && MEM[r.k + (r.k === 'over' ? r.el.id : '')], was = root; if (cur) hover(cur, false); root = r; cur = sig = box = fromItem = null; typing = false; tEnter = t; nav.t = 0; barK = '';
+  const back = r && MEM[r.k + (r.k === 'over' ? r.el.id : '')], was = root; if (cur) hover(cur, false); root = r; cur = sig = box = fromItem = null; typing = false; tEnter = t; nav.t = 0; nav.lk = !was; barK = '';
   if (!r) { hideUI(); return; }
   if (r.k === 'over' && r.el.id === 'xhHelp') helpBlock();
   if (r.open) try { r.open(); } catch (e) { err('open', e); }
@@ -414,16 +431,18 @@ function adjust(e, d) {      // left / right on a slider, number, list or colour
 }
 function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); return [((M === r ? (g - b) / d : M === g ? 2 + (b - r) / d : 4 + (r - g) / d) / 6 + 1) % 1, s, l]; }
 function hex(h, s, l) { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * clamp(l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)), 0, 1)).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
+let tkT = 0;      // a hurried double press must not buy or accept the first answer
 function talkOk() {      // A first shows the whole text, as F and Space do; only a second press picks the focused answer
-  const x = $('#xhTalk .tk-tx'), n = x ? x.textContent.length : 0; if (x) x.click(); if (x && x.textContent.length !== n) return; press();
+  const x = $('#xhTalk .tk-tx'), n = x ? x.textContent.length : 0; if (x) x.click(); if (x && x.textContent.length !== n) { tkT = now(); return; } if (now() - tkT < 350) return; press(); tkT = now();
 }
+function goBtn() { const L = [...root.el.querySelectorAll(root.go)].filter(b => vis(b) && !b.disabled); return L.find(b => b.matches('.pri')) || L.find(b => b.matches('.gold')) || L[0]; }      // what the chosen item is mainly for: the highlighted button comes first (裝備 before 煉器)
 function press() {
   ensure(); const e = cur; if (!e) return;
   if (isText(e)) { typing = true; try { e.focus(); if (e.select) e.select(); } catch (x) { /* focus */ } barK = ''; return; }
   if (e.tagName === 'SELECT') { const n = (e.selectedIndex + 1) % e.options.length; e.selectedIndex = n; fire(e, 'input'); fire(e, 'change'); return; }
   if (e.type === 'range') return;
   if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); e.value = hex(c[0], c[1], c[2] > .72 ? .25 : c[2] + .12); fire(e, 'input'); fire(e, 'change'); return; }
-  if (root.item && e.matches(root.item) && root.go) { const g = [...root.el.querySelectorAll(root.go)].find(b => vis(b) && !b.disabled); if (g) { const s = sig; focus(g); fromItem = s; } return; }
+  if (root.item && e.matches(root.item) && root.go) { const g = goBtn(); if (g) { const s = sig; focus(g); fromItem = s; } return; }
   e.click(); if (cur && cur.isConnected && isText(cur)) return; keepLater();
 }
 const keepLater = () => { if (cur && cur.isConnected) keep(); };
@@ -443,7 +462,11 @@ function tab(sel, d) {
 }
 function cyc(L, i, d) { L[(i + d + L.length) % L.length].click(); if (cur) hover(cur, false); cur = sig = box = fromItem = null; if (!root.none) { root = findRoot() || root; focus(first(cands())); } return true; }
 function page(d) { const s = mainScroller(); if (s) { s.scrollTop += d * s.clientHeight * .8; const L = cands().filter(e => s.contains(e)), w = s.getBoundingClientRect(); const e = L.find(x => { const r = x.getBoundingClientRect(); return r.top >= w.top - 2 && r.bottom <= w.bottom + 2; }); if (e) focus(e); } }
-const nav = { x: 0, y: 0, t: 0, n: 0 };
+function follow(s) {      // the focus scrolled out of sight: take the nearest thing that is still in view
+  if (!cur || !s.contains(cur) || typing) return; const w = s.getBoundingClientRect(), inn = r => r.top + r.height / 2 > w.top + 4 && r.top + r.height / 2 < w.bottom - 4; const c = cur.getBoundingClientRect(); if (inn(c)) return;
+  const up = c.top < w.top, x = c.left + c.width / 2; let b = null, bd = 1e9; for (const e of cands()) { if (!s.contains(e)) continue; const r = e.getBoundingClientRect(); if (!inn(r)) continue; const d = (up ? r.top - w.top : w.bottom - r.bottom) + Math.abs(r.left + r.width / 2 - x) * .5; if (d < bd) { bd = d; b = e; } } if (b) focus(b);
+}
+const nav = { x: 0, y: 0, t: 0, n: 0, lk: false };
 const dn = i => B[i] && !B0[i];
 let stageDn = false, stT = 0; const stg = { x: 0, y: 0 };
 function stageDrag(x, y, end) {      // the paper doll and the creator turn by a pointer drag: play one with the right stick
@@ -463,20 +486,22 @@ function menu(t) {
     if (dn(4) || dn(5)) { const d = dn(5) ? 1 : -1; if (!(root.tabs && tab(root.tabs, d))) page(d); return; }
     if (dn(6) || dn(7)) { const d = dn(7) ? 1 : -1; if (!(root.sub && tab(root.sub, d))) page(d); return; }
     if (dn(3) && root.y) { const e = $(root.y); if (e) e.click(); return; }
-    if (dn(2) && root.go) { const e = [...root.el.querySelectorAll(root.go)].find(b => vis(b) && !b.disabled); if (e) e.click(); return; }
+    if (dn(2) && root.go) { const e = goBtn(); if (e) e.click(); return; }
     if (dn(2) && root.x) { const e = $(root.x); if (e) e.click(); return; }
     if (dn(8)) { if (root.view) root.view(); else goBack(true); return; }
   }
   if (root.none) return;
+  if (!typing) { const e = D.activeElement; if (isText(e) && !e.disabled && cands().includes(e)) { focus(e); typing = true; barK = ''; } }      // the panel put the caret there itself
   // directions: d-pad or left stick, first repeat after .36 s, then faster
   let x = (B[15] ? 1 : 0) - (B[14] ? 1 : 0), y = (B[13] ? 1 : 0) - (B[12] ? 1 : 0); if (!x && !y && ST.m > .55) { if (Math.abs(ST.x) > Math.abs(ST.y)) x = Math.sign(ST.x); else y = Math.sign(ST.y); } if (x && y) x = 0;
-  if (!x && !y) nav.t = nav.n = nav.x = nav.y = 0;
+  if (!x && !y) { nav.t = nav.n = nav.x = nav.y = 0; nav.lk = false; }
+  else if (nav.lk) { /* the direction held for walking when the panel came up: wait until it is let go */ }
   else if (x !== nav.x || y !== nav.y) { nav.x = x; nav.y = y; nav.n = 0; nav.t = t + 360; if (typing) untype(); move(x, y); }
   else if (t >= nav.t) { nav.n++; nav.t = t + (nav.n > 8 ? 60 : 105); move(x, y); }
   // right stick: turn the figure, otherwise scroll
   const st = root.stage && Math.abs(SR.x) > .5 || root.k === 'xc';
   if (SR.m > 0 && st) { stT = t; stageDrag(SR.x * SR.m * dt * 420, root.k === 'xc' ? SR.y * SR.m * dt * 300 : 0); }
-  else { if (stageDn && t - stT > 420) stageDrag(0, 0, true); if (SR.m > 0) { const s = mainScroller(); if (s) s.scrollTop += SR.y * SR.m * dt * 900; } }
+  else { if (stageDn && t - stT > 420) stageDrag(0, 0, true); if (SR.m > 0) { const s = mainScroller(); if (s) { s.scrollTop += SR.y * SR.m * dt * 900; follow(s); } } }
   ensure();
 }
 
@@ -521,11 +546,11 @@ body.xp-pad .xh-sl .ky.xp-d{background:none;border:0;box-shadow:none;padding:0;m
 body.xp-pad #xhQuickMenu button>i.xp-d{font-size:12px;opacity:1;line-height:1.5}
 body.xp-pad #xhTalk .xh-btn .k{display:none}
 body.xp-pad #xhHelp .gr>:not(.xp-h){display:none}body:not(.xp-pad) #xhHelp .gr>.xp-h{display:none}
-#xpRing{position:fixed;left:0;top:0;z-index:300;pointer-events:none;display:none;border:2px solid #ffd873;border-radius:6px;box-shadow:0 0 0 1px rgba(60,36,6,.75),0 0 14px 2px rgba(255,205,96,.75),inset 0 0 10px rgba(255,216,115,.35);animation:xpR 1.5s ease-in-out infinite}
+#xpRing{position:fixed;left:0;top:0;z-index:100001;pointer-events:none;display:none;border:2px solid #ffd873;border-radius:6px;box-shadow:0 0 0 1px rgba(60,36,6,.75),0 0 14px 2px rgba(255,205,96,.75),inset 0 0 10px rgba(255,216,115,.35);animation:xpR 1.5s ease-in-out infinite}
 #xpRing.on{display:block}#xpRing::before,#xpRing::after{content:'';position:absolute;width:9px;height:9px;background:#ffd873;transform:rotate(45deg);top:50%;margin-top:-4.500px;box-shadow:0 0 0 1px rgba(60,36,6,.75)}#xpRing::before{left:-6px}#xpRing::after{right:-6px}
 #xpRing.rd{border-radius:50%}
 @keyframes xpR{50%{box-shadow:0 0 0 1px rgba(60,36,6,.75),0 0 20px 5px rgba(255,205,96,.95),inset 0 0 12px rgba(255,216,115,.5)}}
-#xpBar{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:290;display:none;gap:4px 14px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px);padding:5px 14px;border-radius:15px;pointer-events:none;color:#f6efe0;font:600 13px/1.5 ${SERIF};letter-spacing:.06em;background:rgba(18,14,10,.86);box-shadow:0 0 0 1px rgba(201,163,82,.55),0 4px 16px rgba(0,0,0,.45)}
+#xpBar{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:100000;display:none;gap:4px 14px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px);padding:5px 14px;border-radius:15px;pointer-events:none;color:#f6efe0;font:600 13px/1.5 ${SERIF};letter-spacing:.06em;background:rgba(18,14,10,.86);box-shadow:0 0 0 1px rgba(201,163,82,.55),0 4px 16px rgba(0,0,0,.45)}
 #xpBar.on{display:flex}#xpBar span.i{white-space:nowrap}#xpBar em{font-style:normal;color:#ffe3a0;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#xpBar .xp-g{font-size:14px}
 #xpLayer{position:fixed;left:50%;bottom:128px;transform:translate(-50%,8px);z-index:46;display:grid;grid-template-columns:repeat(3,auto);gap:7px 22px;padding:12px 20px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .14s,transform .14s;color:#f6efe0;font:600 13px/1.4 ${SERIF};letter-spacing:.06em;background:rgba(18,14,10,.88);box-shadow:0 0 0 1px rgba(201,163,82,.6),0 12px 34px rgba(0,0,0,.5)}
 #xpLayer.on{opacity:1;transform:translate(-50%,0)}#xpLayer b{grid-column:1/-1;font:700 15px/1.3 ${KAI};letter-spacing:.16em;color:#ecd391;text-align:center}#xpLayer span{white-space:nowrap}#xpLayer .xp-g{font-size:15px;margin-right:.5em}
@@ -573,7 +598,13 @@ function bar() {
     if (root.tabs && seen(root.tabs)) h += it(['@lb', '@rb'], '分頁'); if (root.sub && seen(root.sub)) h += it(['@lt', '@rt'], '分類');
     if (!root.none && root.k !== 'xc' && mainScroller()) h += it('@rs', '捲動'); if (root.k !== 'title' && root.k !== 'dead' && root.k !== 'cards') h += it('@no', '返回');
   }
-  br.innerHTML = h; br.classList.add('on');
+  br.innerHTML = h; br.classList.add('on'); place();
+}
+function place() {      // bottom right; further left when it would lie on something that can be focused
+  br.style.right = ''; if (root.none) return; const b = br.getBoundingClientRect(), w = b.width, R = [];
+  for (const e of cands()) { const r = e.getBoundingClientRect(), s = scrollerOf(e.parentElement), k = s && s.getBoundingClientRect(), bt = k ? Math.min(r.bottom, k.bottom) : r.bottom; if (bt > b.top + 2 && r.top < b.bottom && (!k || r.top < k.bottom)) R.push(r); }
+  const free = L => { let x = b.right; for (let i = 0; i < 12; i++) { const r = L.find(r => r.left < x + 4 && r.right > x - w - 4); if (!r) break; x = r.left - 12; } return x - w >= 6 ? x : 0; };
+  const x = free(R) || (cur ? free([cur.getBoundingClientRect()].filter(r => r.bottom > b.top)) : 0); if (x && x < b.right) br.style.right = innerWidth - x + 'px';      // a full small screen: at least not on the focus itself
 }
 function hideUI() { if (rg) rg.classList.remove('on'); if (br) br.classList.remove('on'); }
 function layerCard(v) {
@@ -651,8 +682,8 @@ function setOn(v) {
     root = null; for (const k in MEM) delete MEM[k];
   } else { if (mo) mo.disconnect(); undeco(); hideUI(); layerCard(false); if (root && root.map) mapOff(); if (cur && cur.isConnected) hover(cur, false); cur = sig = null; root = null; if (typing) typing = false; if (stageDn) stageDrag(0, 0, true); }
 }
-let mx = 0, my = 0;
-addEventListener('mousemove', e => { if (!on || !e.isTrusted) return; mx += Math.abs(e.movementX || 0); my += Math.abs(e.movementY || 0); if (mx + my > 8) setOn(false); }, { capture: true, passive: true });
+let mx = 0, my = 0, mT = 0;
+addEventListener('mousemove', e => { if (!on || !e.isTrusted) return; const t = now(); if (t - mT > 400) mx = my = 0; mT = t; mx += Math.abs(e.movementX || 0); my += Math.abs(e.movementY || 0); if (mx + my > 8) setOn(false); }, { capture: true, passive: true });
 for (const n of ['pointerdown', 'wheel']) addEventListener(n, e => { if (on && e.isTrusted) setOn(false); }, { capture: true, passive: true });
 addEventListener('keydown', e => { if (on && e.isTrusted && !typing) setOn(false); }, true);
 const lost = () => { blurred = true; releaseAll(); B.fill(0); if (raf) gate = true; };
@@ -661,7 +692,7 @@ XX.on('state', s => { if (s !== 'play' && (vOwn || own.size)) releaseAll(); });
 
 addEventListener('gamepadconnected', e => { try { const g = e.gamepad; if (act < 0 && g) { act = g.index; } start(); injectMenus(); if (PG.on) render(); if (XX.state !== 'title') toast('手把已連接'); } catch (x) { err('connect', x); } });
 addEventListener('gamepaddisconnected', e => {
-  try { const i = e.gamepad ? e.gamepad.index : -1; SEEN.delete(i); if (i === act) { const was = on; releaseAll(); B.fill(0); act = -1; padNow = null; WZ = CAP = null; TEST = false; setOn(false); if (was) { toast('手把已中斷，請重新連接或改用鍵鼠'); if (XX.state === 'play' && !findRoot()) XX.ui.open('pause'); } } if (PG.on) render(); } catch (x) { err('disconnect', x); }
+  try { const i = e.gamepad ? e.gamepad.index : -1; SEEN.delete(i); if (i === act) lostPad(); else if (PG.on) render(); } catch (x) { err('disconnect', x); }
 });
 
 // =====================================================================================================
