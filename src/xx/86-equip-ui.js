@@ -207,7 +207,7 @@ const CSS = `
 /* wide screens: character on the left, detail + bag on the right at full height */
 @media (min-width:900px) and (min-height:521px){
   #xxEq .eq{width:min(1240px,96vw);height:min(820px,94vh);height:min(820px,94dvh);display:grid;grid-template-columns:minmax(420px,42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
-    background:linear-gradient(90deg,rgba(246,239,222,.5) 0,rgba(246,239,222,.08) 40%,rgba(246,239,222,0) 44%)}
+    background:linear-gradient(90deg,rgba(246,239,222,.26) 0,rgba(246,239,222,.04) 24%,rgba(246,239,222,0) 44%)}
   #xxEq .hd{grid-column:1/-1;grid-row:1;background:linear-gradient(180deg,rgba(246,239,222,.92),rgba(246,239,222,.6))}
   #xxEq .pw{grid-column:1;grid-row:2}
   #xxEq .top{grid-column:1;grid-row:3;min-height:0;height:100%}
@@ -224,7 +224,7 @@ const CSS = `
 #xxEq .xx-sw{background:#33261b}
 /* 手機橫向：左為人物與裝備欄，右為說明與清單 */
 @media (max-height:540px) and (min-width:641px){
-  #xxEq .eq{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);background:linear-gradient(90deg,rgba(246,239,222,.5),rgba(246,239,222,.08) 40%,rgba(246,239,222,0) 46%)}
+  #xxEq .eq{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);background:linear-gradient(90deg,rgba(246,239,222,.26),rgba(246,239,222,.04) 24%,rgba(246,239,222,0) 46%)}
   #xxEq .hd{grid-column:1/-1;padding:5px calc(12px + env(safe-area-inset-right,0px)) 5px calc(12px + env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(246,239,222,.94),rgba(246,239,222,.7))}
   #xxEq .x{width:44px;height:44px}#xxEq .xx-sw button{min-width:56px;padding:0 8px;font-size:15px}
   #xxEq .pw{grid-column:1;font-size:15px;padding:2px 0}#xxEq .pw b{font-size:18px}#xxEq .pw .sets{display:none}
@@ -398,9 +398,10 @@ function stage(snap) {
   const fov = 30, frac = Math.max(.2, (r.height - 40) / H);
   const dist = Math.max(1.6, hgt * 1.18 / (frac * 2 * Math.tan(fov * Math.PI / 360)));
   const cx = (r.left + r.width / 2) / W * 2 - 1, cy = 1 - (r.top + (r.height - 30) / 2) / H * 2;
+  { const a = P.yaw + .25 + yawOff + .55, l = Math.hypot(1, .8), k = 1 - .2 * ((typeof L !== 'undefined' && L.night) || 0); HERO.light = { dir: [Math.sin(a) / l, .8 / l, Math.cos(a) / l], sun: [.95 * k, .93 * k, .92 * k], shade: [.77 * k, .76 * k, .81 * k] }; }      // key light from the camera side, as in 82: never a dark figure at night or against the sun
   XX.cam.stage({ focus: [P.x, P.y + hgt * .5, P.z], yaw: P.yaw + Math.PI + .25 + yawOff, pitch: -.32, dist, fov, sx: cx, sy: cy, snap: !!snap });
 }
-function unstage() { try { if (XX.cam && XX.cam.stage) { XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); } } catch (e) { /* cam */ } }
+function unstage() { HERO.light = null; try { if (XX.cam && XX.cam.stage) { XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); } } catch (e) { /* cam */ } }
 function bindDrag() {
   let x0 = null, y0 = 0;
   el.addEventListener('pointerdown', e => { const f = e.target.closest && e.target.closest('.fig'); if (!f || !stageOk()) return; x0 = e.clientX; y0 = yawOff; f.classList.add('dn'); try { f.setPointerCapture(e.pointerId); } catch (er) { /* capture */ } });
