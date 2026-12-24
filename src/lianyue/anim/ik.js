@@ -19,7 +19,7 @@ slot('turn', 1); for (const k of ['hip', 'hipR', 'spine', 'chest', 'neck', 'head
 for (const s of ['L', 'R']) for (const k in SIDE) slot(`${s}.${k}`, SIDE[k]);
 slot('hold', 4); // 持械：[副手扶柄 0..1, 副手沿柄位移, 主手沿柄位移（公尺，兵器座標）, 拄地 0..1]
 slot('tilt', 1); // 柄斜過掌心的角度（出招時劍順著前臂遞出，柄會更斜，手腕才不會折）
-export const SIZE = _n; ANGLE.push(SLOTS.turn[0]);
+export const SIZE = _n; ANGLE.push(SLOTS.turn[0], SLOTS.hipR[0], SLOTS['L.fr'][0], SLOTS['R.fr'][0]); // 會整圈轉的角度：過場時取最短的那一邊（旋身、空翻）
 
 export const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 /** 手勢庫：[根部彎曲, 末節彎曲, 張開(+ 往小指側)]；拇指：[對掌, 屈向食指, 外展] */

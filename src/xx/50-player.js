@@ -286,8 +286,9 @@ function castPose(sk, o) {
     else if (shape === 'circle_aoe' || (sk.hits || 1) >= 3) { clip = 'atk3'; t0 = .08; }
     else { clip = (POSE.alt++ & 1) ? 'atk2' : 'atk1'; t0 = .1; }
   }
+  const pick = XX.heroPick ? XX.heroPick(sk, { phase, cast, big, alt: POSE.alt }) : null; if (pick) { clip = pick; t0 = 0; }   // 動作由 51-hero-acts.js 決定
   const hold = Math.max(slot === 'buff' ? .6 : .25, rec + .12), dur = clipDur(clip) * (1 - t0);
-  res.clip = clip; res.rate = slot === 'buff' ? clamp(dur * .92 / hold, .7, 1.35) : clamp(dur * .92 / hold, .85, 2.3); res.hold = hold;
+  res.clip = clip; res.rate = slot === 'buff' ? clamp(dur * .92 / hold, .7, 1.35) : pick ? clamp(dur * .7 / hold, .85, 1.5) : clamp(dur * .92 / hold, .85, 2.3); res.hold = hold;
   if (wantClip) XX.playClip(clip, res.rate, { force: true, hold, t0 });
   if (wantMotion) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);

@@ -42,7 +42,7 @@ const basis = (a, b, out) => { const y = v[8].copy(b).addScaledVector(a, -b.dot(
 /** 頭留在目標上：軀幹轉多少，頸與頭就轉回多少；轉身太多時放開，再從另一側甩回來 */
 function spot(d) { const lim = 1.15, a = abs(d = d - 2 * PI * Math.round(d / (2 * PI))); return a < lim ? d : Math.sign(d) * lim * (PI - a) / (PI - lim); }
 export const TILT_MAX = 0.62;
-function solve(P, { solver }, armed) {
+export function solve(P, { solver }, armed) {
   const o = (k) => SLOTS[k][0], body = eul(P, 'hipR', q[0]).multiply(eul(P, 'spine', q[1])).multiply(eul(P, 'chest', q[2]));
   { const s = (i) => P[o('hipR') + i] + P[o('spine') + i] + P[o('chest') + i], y = spot(-s(1) - P[0]), p = -0.8 * s(0), r = -0.5 * s(2); for (const [k, w] of [['neck', 0.4], ['head', 0.6]]) { P[o(k)] += p * w; P[o(k) + 1] += y * w; P[o(k) + 2] += r * w; } }
   for (const S of ['L', 'R']) { // 前掌位置 → 踝位置；一離地就先抬起來，不貼著地面拖

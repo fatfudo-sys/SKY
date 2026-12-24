@@ -68,17 +68,23 @@ function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw = 0.1,
 export const hash = (n) => wrap1(sin(n * 127.1 + 11.7) * 43758.5453);
 /** 把一個姿勢以權重 w 疊到 P 上（四元數取最短路徑） */
 const overlay = (P, flat, w) => { if (w <= 0) return; for (const [k, o, v] of flat) { let g = 1; if (k.endsWith('.hq')) { let d = 0; for (let i = 0; i < 4; i++) d += P[o + i] * v[i]; g = d < 0 ? -1 : 1; } for (let i = 0; i < v.length; i++) P[o + i] += (v[i] * g - P[o + i]) * w; } };
-/** 待機小動作：撫髮、賞袖 */
+/** 待機小動作：撫髮、賞袖、接落花、攏手望天、托腮 */
 const FIDGET = [
   { hold: 3.4, arc: ['R.t', 0.02, 0, 0.055], pose: flatten({ hipR: [0.00, 0.10, -0.085], chest: [-0.02, -0.10, 0.070], neck: [0.05, -0.06, 0.03], head: [0.10, -0.16, 0.10],
     R: { clav: [0.0, 0.06], ik: 1, t: [0.100, 1.232, 0.180], e: [0.86, -0.50, 0.05], h: [-0.22, 0.93, 0.05], p: [-0.90, -0.22, -0.36], fin: 'soft' } }), live: (P, x) => add(P, 'R.t', 0, 0.030 * cos(x * 1.9), 0) },
   { hold: 3.6, arc: ['L.u', 0, 0, 0.1], pose: flatten({ hipR: [0.01, 0.20, -0.090], spine: [0.0, 0.02, 0.070], chest: [-0.03, 0.06, 0.060], neck: [0.05, 0.16, 0.0], head: [0.10, 0.30, -0.06],
     L: { clav: [0.02, 0.06], u: [0.72, -0.42, 0.52], f: [0.62, 0.16, 0.76], h: [0.66, 0.12, 0.72], p: [-0.35, -0.84, 0.35], fin: 'soft' } }), live: (P, x) => { add(P, 'L.f', 0, 0.06 * sin(x * 1.3), 0); add(P, 'L.h', 0, 0.12 * sin(x * 1.3 - 0.6), 0); } },
+  { hold: 3.8, arc: ['R.u', 0, 0, 0.08], pose: flatten({ hipR: [0.01, -0.12, -0.060], chest: [-0.04, -0.06, 0.050], neck: [0.03, -0.10, 0.0], head: [0.12, -0.24, 0.06],
+    R: { clav: [0.02, 0.08], ik: 0, u: [0.56, -0.50, 0.66], f: [0.10, 0.30, 0.95], h: [0.06, 0.12, 0.99], p: [-0.12, 0.98, -0.10], fin: 'cup' } }), live: (P, x) => { add(P, 'R.f', 0, 0.05 * sin(x * 1.1), 0); add(P, 'R.h', 0, 0.08 * sin(x * 1.1 - 0.7), 0); } },
+  { hold: 3.6, arc: ['R.t', -0.02, 0, 0.05], pose: flatten({ hipR: [-0.01, 0.02, -0.060], chest: [-0.10, 0.04, 0.045], neck: [-0.08, 0.06, 0.0], head: [-0.20, 0.14, 0.05],
+    R: { clav: [0, 0.05], ik: 1, t: [-0.030, 1.030, 0.215], e: [0.90, -0.40, -0.10], h: [-0.86, -0.30, 0.40], p: [-0.30, -0.30, -0.90], fin: 'soft' }, L: { clav: [0, 0.05], ik: 1, t: [0.045, 1.010, 0.235], e: [0.90, -0.40, -0.10], h: [-0.86, -0.34, 0.36], p: [-0.30, -0.30, -0.90], fin: 'soft' } }), live: (P, x) => { add(P, 'head', 0.03 * sin(x * 0.7), 0.10 * sin(x * 0.6), 0); } },
+  { hold: 3.6, arc: ['R.t', 0.02, 0, 0.05], pose: flatten({ hipR: [0.01, -0.06, -0.080], chest: [-0.02, -0.04, 0.060], neck: [0.05, 0.02, 0.02], head: [0.10, 0.04, 0.12],
+    R: { clav: [0.02, 0.06], ik: 1, t: [-0.020, 1.360, 0.205], e: [0.72, -0.70, 0.10], h: [-0.22, 0.92, -0.10], p: [-0.40, 0.05, -0.90], fin: 'soft' }, L: { clav: [0, 0.10], u: [0.52, -0.80, 0.34], f: [-0.72, 0.10, 0.68], h: [-0.88, 0.06, 0.40], p: [-0.10, -0.90, -0.30], fin: 'soft' } }), live: (P, x) => { add(P, 'head', 0, 0.05 * sin(x * 0.8), 0.03 * sin(x * 0.7)); } },
 ];
 /** 站立時的有機擺動。free：雙手空著（會撫髮、賞袖）；heel：左腳虛踮（BASE 的三七步），否則雙腳踏實 */
 export function sway(P, t, { free = true, heel = true } = {}) { // 每 8 秒左右換一次重心；偶爾張望、撫髮、賞袖；手腕緩緩繞、指尖輕顫
     const a = drift(t), b = drift(t * 0.9, 2.1), c = sin(t * 0.52), n = Math.floor(t / 8), lv = (m) => (m <= 0 ? 0 : m % 2 ? 0.7 + 0.3 * hash(m) : 0.3 * hash(m)), W = lerp(lv(n - 1), lv(n), sm(0, 2.4, t - n * 8)), dip = sin(PI * clamp01((t - n * 8) / 2.4)) * abs(lv(n) - lv(n - 1));
-    const fm = Math.floor(t / 21), fx = t - fm * 21 - 12.5 - 2.5 * hash(fm + 3), F = FIDGET[(fm + (hash(fm + 91) < 0.3 ? 1 : 0)) % 2], fw = free ? sm(0, 1.5, fx) * (1 - sm(1.5 + F.hold, 3.2 + F.hold, fx)) : 0;
+    const fm = Math.floor(t / 21), fx = t - fm * 21 - 12.5 - 2.5 * hash(fm + 3), F = FIDGET[(fm + (hash(fm + 91) < 0.3 ? 1 : 0)) % FIDGET.length], fw = free ? sm(0, 1.5, fx) * (1 - sm(1.5 + F.hold, 3.2 + F.hold, fx)) : 0;
     add(P, 'hip', W * 0.030, -dip * 0.008, W * 0.006); add(P, 'hipR', 0, -W * 0.05, W * 0.070); add(P, 'spine', 0, W * 0.02, -W * 0.055); add(P, 'chest', 0, W * 0.03, -W * 0.045); add(P, 'head', 0, 0, -W * 0.03); // 重心移向中間
     if (heel) { const A0 = 0.46, A = A0 - 0.16 * W, [y, z] = footPivot(A), [y0, z0] = footPivot(A0); add(P, 'L.foot', 0, y - y0, z - z0); add(P, 'L.fr', A - A0); add(P, 'L.toe', -(A - A0) * 0.8); }
     add(P, 'hip', a * 0.004, -abs(a) * 0.0012, b * 0.0025); add(P, 'hipR', 0, b * 0.012, a * 0.008); add(P, 'spine', 0, -b * 0.008, -a * 0.008); add(P, 'chest', b * 0.008, a * 0.012, -a * 0.006);
@@ -92,7 +98,7 @@ export function sway(P, t, { free = true, heel = true } = {}) { // 每 8 秒左�
 const idle = { loop: true, dur: 12, expr: { smile: 0.35 }, breathe: 1, look: 1, keys: [{ t: 0 }], extra: (P, t) => sway(P, t) };
 
 const walk = {
-  loop: true, dur: 1, gait: { speed: 1.15, step: 0.46 }, expr: { smile: 0.4 }, breathe: 0.6, look: 0.8,
+  loop: true, dur: 1, gait: { speed: 1.15, step: 0.46, pow: 0.72 }, expr: { smile: 0.4 }, breathe: 0.6, look: 0.8,
   keys: [{ t: 0, spine: [0, 0, 0], chest: [-0.03, 0, 0], neck: [0.02, 0, 0], head: [0.02, 0, 0],
     L: { u: [0.52, -0.84, -0.06], f: [0.56, -0.70, 0.40], h: [0.66, -0.56, 0.46], p: [-0.50, -0.84, -0.1], fin: 'soft' },
     R: { u: [0.60, -0.76, 0.22], ik: 1, t: [0.085, 1.165, 0.258], h: [-0.72, 0.22, 0.58], p: [-0.40, -0.62, -0.62], fin: 'orchid' } }],
@@ -109,16 +115,16 @@ const walk = {
 };
 
 const run = {
-  loop: true, dur: 1, gait: { speed: 3.7, step: 1.30 }, expr: { smile: 0.25 }, breathe: 0.3, look: 0.5,
+  loop: true, dur: 1, gait: { speed: 4.4, step: 1.45, pow: 0.84 }, expr: { smile: 0.25 }, breathe: 0.3, look: 0.5, // 4.4 公尺／秒約每秒 3 步、8.2 公尺／秒約 3.4 步：越快步幅越大，步頻幾乎不變
   keys: [{ t: 0, spine: [0.13, 0, 0], chest: [0.05, 0, 0], neck: [-0.22, 0, 0], head: [-0.27, 0, 0],
     B: { clav: [0.03, -0.22], u: [0.62, -0.36, -0.68], f: [0.60, -0.16, -0.78], h: [0.66, 0.06, -0.74], p: [0.06, -0.98, 0.0], ik: 0, fin: 'open' } }],
-  extra(P, t, { phase: f, stride: D, k }) { // 輕功：上身前傾穩定，雙臂後掠如羽，步幅長、腳尖點地
-    const st = 0.29, c = f * TAU, o = { D: D * st, st, lift: 0.15, kick: 0.15, heel: 0.90, strike: -0.16, yaw: 0.04, x: -0.040, z0: -0.08 };
+  extra(P, t, { phase: f, stride: D, k, r = 1 }) { // 輕功：上身前傾穩定，雙臂後掠如羽；慢跑時手臂放低、自然前後擺。快跑時著地短、騰空長，每一步都是一次小縱躍
+    const g = sm(0.75, 1.75, r), st = min(0.30, max(0.115, lerp(0.76, 0.80, g) / D)), c = f * TAU, o = { D: D * st, st, lift: lerp(0.10, 0.17, g), kick: lerp(0.10, 0.17, g), heel: lerp(0.75, 0.90, g), strike: lerp(-0.02, -0.16, g), yaw: 0.04, x: -0.040, z0: lerp(-0.03, -0.08, g) };
     foot(P, 'L', f, o); foot(P, 'R', wrap1(f + 0.5), o); const p = c - st * PI, s = cos(p), n = cos(c), b = cos(2 * p); // b=1：單腳支撐中點（最低）
-    set(P, 'hip', s * 0.012, -0.030 - 0.046 * b, 0.03); set(P, 'hipR', 0.32, -n * 0.18 * k, s * 0.045);
-    add(P, 'spine', 0.02 * b, n * 0.10 * k, -s * 0.03); add(P, 'chest', 0.03 * cos(2 * p - 0.6), n * 0.14 * k, -s * 0.02); add(P, 'neck', -0.02 * b, -n * 0.05, 0); add(P, 'head', -0.03 * cos(2 * p - 0.8), -n * 0.05, 0);
-    const w = cos(2 * p - 1.0), w2 = cos(2 * p - 1.6), y = sin(c);
-    for (const [S, g] of [['L', 1], ['R', -1]]) { add(P, `${S}.u`, 0.03 * w, 0.075 * w + g * 0.05 * n, g * 0.08 * n); add(P, `${S}.f`, 0, 0.13 * w2, g * 0.05 * y); add(P, `${S}.h`, 0, 0.20 * cos(2 * p - 2.3), 0); set(P, `${S}.knee`, 0.02, 0, 1); }
+    set(P, 'hip', s * 0.012, lerp(-0.034, -0.030, g) - lerp(0.030, 0.056, g) * b, 0.03); set(P, 'hipR', lerp(0.15, 0.32, g), -n * 0.18 * k, s * 0.045);
+    add(P, 'spine', lerp(-0.05, 0, g) + 0.02 * b, n * 0.10 * k, -s * 0.03); add(P, 'chest', 0.03 * cos(2 * p - 0.6), n * 0.14 * k, -s * 0.02); add(P, 'neck', lerp(0.10, 0, g) - 0.02 * b, -n * 0.05, 0); add(P, 'head', lerp(0.11, 0, g) - 0.03 * cos(2 * p - 0.8), -n * 0.05, 0);
+    const w = cos(2 * p - 1.0), w2 = cos(2 * p - 1.6), y = sin(c), q = 1 - g;
+    for (const [S, e] of [['L', 1], ['R', -1]]) { const a = e * sin(c - 1.7), a2 = e * sin(c - 2.2); add(P, `${S}.u`, 0.03 * w - 0.06 * q, 0.075 * w + e * 0.05 * n - 0.36 * q, e * 0.08 * n + (0.50 + 0.34 * a) * q); add(P, `${S}.f`, 0, 0.13 * w2 + (-0.24 + 0.22 * a2) * q, e * 0.05 * y + (0.92 + 0.44 * a2) * q); add(P, `${S}.h`, 0, 0.20 * cos(2 * p - 2.3) * g + 0.10 * a2 * q, (1.10 + 0.3 * a2) * q); set(P, `${S}.knee`, 0.02, 0, 1); }
   },
 };
 

@@ -7,6 +7,8 @@ import { CLIPS, addClips } from './anim/clips.js';
 import { armed } from './anim/stance.js';
 import './anim/reactions.js';
 import { MOVES } from './anim/moves.js';
+import './anim/actions.js';
+import './anim/casts.js';
 import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';
@@ -26,9 +28,11 @@ CARRY.hook = { ...CARRY.hip, a: [0.34, -0.60, -0.72] }; // 彎刀的刃大幅上
 /** 舞袖三式：劍氣沿手的軌跡 [起, 迄, 哪隻手]、揮動的傾斜 */
 export const SWING = { attack1: [0.17, 0.50, 'R'], attack2: [0.18, 0.56, 'L'], attack3: [0.34, 0.60, 'R'] }, SLANT = { attack1: -0.5, attack2: 0.5, attack3: -0.62 };
 const CANCEL = { attack1: 0.56, attack2: 0.62, attack3: 0.95 }; // 各式可接下一招的時間點
-const LOOPS = ['idle', 'walk', 'run'];
+const LOOPS = ['idle', 'walk', 'run'], upSwing = (o) => !!o?.upper && !!o.c.swing && o.t > o.c.swing[0] && o.t < o.c.swing[1];
 /** 手持時遇到這些動作，兵器先離手浮在身後，做完再回到手中：雙手要結印、合十或端坐 */
 const FREE = new Set(['cast', 'meditate', 'bow', 'wave', 'portrait', 'float', 'attack1', 'attack2', 'attack3']);
+
+const free = (n) => FREE.has(n) || !!CLIPS[n]?.free;
 
 /** 網格用途：solid 實體、outline 描邊（背面外擴）、prepass 薄紗的深度預繪、sheer 薄紗與半透明靈刃、effect 光效（加亮、不寫深度） */
 export function meshRole(o) { const m = o.material, u = o.userData; return u.isPre ? 'prepass' : u.isOutline || /__outline$/.test(m.name || '') ? 'outline' : !m.transparent ? 'solid' : m.isEffect && !m.depthWrite ? 'effect' : 'sheer'; }
@@ -62,7 +66,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   const relax = (fade = 0.35) => { if (!busy) { const n = base(); if (clip() !== n) anim.play(n, { fade }); } else anim.loop = CLIPS[base()]; };
   function play(n, o = {}) {
     if (LOOPS.includes(n) || CLIPS[n]?.loop) { loop = n; busy = null; queued = null; if (n === 'meditate') settle(); return riding ? true : anim.play(real(n), o); }
-    if (!CLIPS[n]) return false; busy = n; busyT = 0; queued = null; if (FREE.has(n)) settle(); const t0 = o.t0 > 0 ? +o.t0 : 0;
+    if (!CLIPS[n]) return false; busy = n; busyT = 0; queued = null; if (free(n)) settle(); const t0 = o.t0 > 0 ? +o.t0 : 0;
     const ok = anim.play(real(n), { ...o, onDone: (x) => { if (busy === n) { busy = null; comboT = isAttack(n) ? 0.6 : 0; anim.loop = CLIPS[base()]; } o.onDone?.(x); } }); if (ok && t0) anim.time = busyT = Math.min(t0, anim.clip.dur - 0.02); return ok; // t0：從動作的第幾秒開始（略過起手）
   }
   /** 手上有兵器、而且該類別有自己的招式時用它；否則舞袖（手持的兵器改以御器方式跟著揮） */
@@ -179,7 +183,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   /** rig.root 的世界姿態（含身高與外層縮放） */
   function rootNow() { rig.root.updateWorldMatrix(true, false); rig.root.matrixWorld.decompose(root.p, root.q, v); root.s = v.y; inv(root, rootInv); }
   /** 兵器此刻該在哪：手、身上、空中、腳下、展示 */
-  function holds() { if (show) return 'show'; if (riding) return 'air'; if (loop === 'meditate' && !busy) return 'air'; const c = clip(); if (at === 'hand') return FREE.has(c) ? 'air' : 'hand'; return at; }
+  function holds() { if (show) return 'show'; if (riding) return 'air'; if (loop === 'meditate' && !busy) return 'air'; const c = clip(); if (at === 'hand') return free(c) ? 'air' : 'hand'; return at; }
 
   /** 進出鞘的過場：御器、打坐離身時先順著鞘抽出；回來時先飛到鞘口對準，再滑進去 */
   function abide(dt) {
@@ -264,7 +268,11 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     play,
     /** 出招，連按自動接成三式。{ speed, fade, onDone }：speed 會同時縮短可接招的時間；提早按下會排隊（回傳 false），時間到自動接上，被接掉的那一式不呼叫 onDone */
     attack,
-    /** 放棄進行中的單次動作（玩家開始移動時），下一次 play() 直接接上 */ cancel() { busy = null; queued = null; }, get busy() { return busy; }, get busyT() { return busyT; }, get combo() { return combo; }, get swing() { const s = SWING[busy] || CLIPS[busy]?.swing; return !!s && busyT > s[0] && busyT < s[1]; },
+    /** 只用上半身出招，腳步照走（飛行、奔跑、騰空）。{ speed, t0 }；兵器還沒在手時直接到手 */
+    layer(n, { speed: k = 1, t0 = 0, onDone } = {}) { if (anim.over && !anim.over.upper) settle(); const c = real(n); return !!CLIPS[c] && anim.layer(c, { speed: k, at: t0, upper: true, onDone }); },
+    /** 收掉上半身的出招 */ unlayer() { if (anim.over?.upper) anim.unlayer(); }, get layered() { return anim.over?.upper ? anim.over.c.name : null; },
+    /** 兵器立刻到手 */ grip() { want = 'drawn'; if (anim.over && !anim.over.upper) settle(); if (at !== 'hand') hold('hand', 0.18); },
+    /** 放棄進行中的單次動作（玩家開始移動時），下一次 play() 直接接上 */ cancel() { busy = null; queued = null; }, get busy() { return busy; }, get busyT() { return busyT; }, get combo() { return combo; }, get swing() { if (upSwing(anim.over)) return true; const s = SWING[busy] || CLIPS[busy]?.swing; return !!s && busyT > s[0] && busyT < s[1]; },
     get holding() { return holds(); }, get drawing() { return !!anim.over; },
     lookAt: (p) => fairy.lookAt(p), setExpression: (n, w) => fairy.setExpression(n, w),
     async setLook(p, o) { if (dead) return a; await fairy.setLook(p, o); return a; }, get look() { return fairy.look; },

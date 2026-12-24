@@ -35,10 +35,20 @@ export class Animator {
     if (fade <= 0 || !this.started) { this.fade = 0; this.snap = true; return; } this.fade = Math.max(fade, c.minFade || 0, from.minFade || 0); this.fadeT = 0; this.capture = true;
   }
   /** 疊加層：只蓋過動作片段有寫到的欄位（例如走路時上半身拔劍，腳步照走）。同時只有一層，結束後自動淡出 */
-  layer(name, { onDone = null, onEvent = null, at = 0 } = {}) { const c = CLIPS[name]; if (!c) return false; if (this.over) this.unlayer(); this.over = { c, t: at, w: 0, onDone, onEvent }; return true; }
+  layer(name, { onDone = null, onEvent = null, at = 0, speed = 1, upper = false } = {}) { const c = CLIPS[name]; if (!c) return false; if (this.over) this.unlayer(); this.over = { c, t: at, t0: at, w: 0, onDone, onEvent, speed, upper }; return true; }
+  /** 只取上半身（腰以上）疊到正在進行的循環上：邊跑、邊飛、騰空時出招。軀幹在世界中的朝向照招式的設計，不受底下的骨盆影響 */
+  _upper(P, dt) {
+    const o = this.over, c = o.c, t0 = o.t; o.t += dt * o.speed; const w = o.w = sm(0, 0.07 * o.speed, o.t - o.t0) * (1 - sm(c.dur - 0.24 * o.speed, c.dur, o.t)), T = this.T ||= new Float64Array(SIZE); evaluate(c, o.t, this.ctx, T);
+    const E = (A, k, out) => { const i = SLOTS[k][0]; return out.setFromEuler(_e.set(A[i], A[i + 1], A[i + 2], 'YXZ')); }, S = SLOTS;
+    { const D = E(T, 'hipR', _q).multiply(E(T, 'spine', _q2)).multiply(E(T, 'chest', _q2)), B = _q3.setFromAxisAngle(_v.set(0, 1, 0), P[0]).multiply(E(P, 'hipR', _q2)); D.premultiply(B.invert()); if (D.w < 0) D.set(-D.x, -D.y, -D.z, -D.w); const a = 2 * Math.acos(clamp(D.w, -1, 1)), h = 0.5 * Math.min(1, 1.5 / Math.max(a, 1e-6)); _q2.identity().slerp(D, h); _e.setFromQuaternion(_q2, 'YXZ'); for (const k of ['spine', 'chest']) { const i = S[k][0]; T[i] = _e.x; T[i + 1] = _e.y; T[i + 2] = _e.z; } }
+    const lerpTo = (k) => { const [i, d] = S[k]; for (let j = i; j < i + d; j++) P[j] += (T[j] - P[j]) * w; }; for (const k of ['spine', 'chest', 'neck', 'head', 'hold', 'tilt']) lerpTo(k);
+    for (const s of ['L', 'R']) { for (const k of ['clav', 'u', 'f', 'h', 'ik', 't', 'e', 'fin']) lerpTo(`${s}.${k}`); const i = S[`${s}.hq`][0]; let g = 0; for (let j = 0; j < 4; j++) g += P[i + j] * T[i + j]; g = g < 0 ? -1 : 1; for (let j = 0; j < 4; j++) P[i + j] += (T[i + j] * g - P[i + j]) * w; }
+    for (const [t, n] of c.events || []) if (t0 <= t && o.t > t) { o.onEvent?.(n); this._emit(n, t); } if (this.over === o && o.t >= c.dur) { this.over = null; o.onDone?.(true); }
+  }
   /** 立刻收掉疊加層（被別的動作打斷） */
   unlayer() { const o = this.over; this.over = null; if (!o) return; this.capture = true; this.fade = Math.max(this.fade, 0.25); this.fadeT = 0; o.onDone?.(false); }
   _layer(P, dt) {
+    if (this.over.upper) return this._upper(P, dt);
     const o = this.over, c = o.c, t0 = o.t; o.t += dt; const w = o.w = sm(0, c.fin ?? 0.16, o.t) * (1 - sm(c.dur - (c.fout ?? 0.3), c.dur, o.t)), T = this.T ||= new Float64Array(SIZE); T.set(P); for (const tr of c.tracks) sample(tr, o.t, T);
     for (const { o: i, d } of c.tracks) { if (!HQ.has(i)) { for (let j = 0; j < d; j++) P[i + j] += (T[i + j] - P[i + j]) * w; continue; }
       let s = 0; for (let j = 0; j < 4; j++) s += P[i + j] * T[i + j]; const S = o.sign ||= {}; if (S[i] === undefined || w > 0.999) S[i] = s < 0 ? -1 : 1; // 繞哪一邊轉只在權重為 0 或 1 時決定，淡入淡出途中不改，才不會突然翻手
@@ -72,7 +82,7 @@ export class Animator {
   /** 步態相位：由實際速度決定步頻與步幅，腳掌與地面同速 */
   _gait(dt, env) {
     const g = this.clip.gait; if (!g) return; const v = env.velocity; let s = v ? (Array.isArray(v) ? Math.hypot(v[0] || 0, v[2] || 0) : Math.hypot(v.x || 0, v.z || 0)) : g.speed; if (v) s /= this.rig.root.getWorldScale(_w).y || 1; /* 步幅以角色自身比例計，放大縮小時腳才不打滑 */ if (!(s > 0.05)) s = g.speed * (v ? 0.35 : 1);
-    const r = clamp(s / g.speed, 0.3, 2.6), step = g.step * Math.pow(r, 0.55), rate = s / (2 * step) * this.speed, p = this.phase; this.phase = (p + rate * dt) % 1; this.ctx.phase = this.phase; this.ctx.stride = 2 * step; this.ctx.k = clamp(0.45 + 0.55 * r, 0.4, 1.15);
+    const r = clamp(s / g.speed, 0.3, 2.6), step = g.step * Math.pow(r, g.pow ?? 0.55), rate = s / (2 * step) * this.speed, p = this.phase; this.phase = (p + rate * dt) % 1; this.ctx.phase = this.phase; this.ctx.stride = 2 * step; this.ctx.r = r; this.ctx.k = clamp(0.45 + 0.55 * r, 0.4, 1.15);
     const cross = (x) => (p < x && p + rate * dt >= x) || p + rate * dt >= x + 1; if (cross(0.03)) this._emit('step', this.time, 'L'); if (cross(0.53)) this._emit('step', this.time, 'R');
   }
   /** 騰空段：整體沿拋物線上升（腳、骨盆一起） */
@@ -127,6 +137,6 @@ export class Animator {
   _send(H, n, w) { if (Math.abs((this.sent[n] ?? -1) - w) > 5e-4) { this.sent[n] = w; H.setExpression(n, w); } }
 }
 const HQ = new Set(['L', 'R'].map((S) => SLOTS[`${S}.hq`][0]));
-const _v = new V3(), _w = new V3(), _q = new Q4();
+const _v = new V3(), _w = new V3(), _q = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _e = new GX.Euler();
 /** 四元數 → 旋轉向量（最短路徑） */
 function rotVec(q, out) { const s = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), a = 2 * Math.atan2(l, q.w * s); return l < 1e-8 ? out.set(0, 0, 0) : out.set(q.x, q.y, q.z).multiplyScalar(s * a / l); }
