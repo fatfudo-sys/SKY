@@ -1282,6 +1282,7 @@ const QM_ITEMS = [
   ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
   ['med',    '坐', '打坐',     'X',   () => XX.press('meditate')],
   ['gm',     '天', 'GM 管理',  '',    () => { if (XX.gm && XX.gm.open) XX.gm.open(); }],
+  ['scan',   '探', '探靈術',   'V',   () => { if (XX.aura && XX.aura.scan) XX.aura.scan(); }],
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
 ];
@@ -2521,7 +2522,8 @@ function zoneBanner(z) { if (!z || !z.name) return; lastZone = z.name; banner(z.
     XX.save.set('pos', { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3), cy: +S.cam.yaw.toFixed(3) });
   }, 'hudSavePos');
 }
-XX.on('enterZone', z => { if (XX.state !== 'play' || !z || z.name === lastZone) return; zoneBanner(z); });
+const enterZone = z => { if (XX.state !== 'play' || !z || z.name === lastZone || XX.fight && XX.fight.hold('zone', () => enterZone(XX.zone), 1)) return; zoneBanner(z); };      // [79-fight] the name of a new area waits too
+XX.on('enterZone', enterZone);
 XX.autoPause = false;
 XX.on('escape', () => {
   if (M.over) { confirmCb = null; closeOver(); return; }

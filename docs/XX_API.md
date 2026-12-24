@@ -1189,6 +1189,12 @@ extend every curve (P, need, points) linearly; sub label 「…・破限N」. Em
 - Abandoned > 120 m for 45 s → heals, allies leave. Idle 15 min → leaves. Kill: 修為 E(P)×10, 靈石, 2 boss gear, dt_02, 25% dt_03.
 - API: `state`, `spawn(regionIdx, nearPlayer)`, `despawn()`, `allies()`, `regions`, `tune`, `debugAllies()`. Events `worldBossSpawn`, `worldBossAllies`, `worldBossDown`; uses `bossStart`/`bossEnd` for the HUD bar.
 
+## 戰鬥中不受打擾 (79-fight.js) — `XX.fight`
+
+`XX.fight.on` / `.why` tell whether the player is fighting; while he is, `XX.ui.talk` and `XX.ui.cards` calls that no key or click asked for are queued and
+open after the fight, and people cannot be talked to. Module authors: `d.fight = true` on a dialog that belongs to the fight, `o.fight = true | false` on an
+interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true when it was queued). Events `fightStart`, `fightEnd`. Rules: `docs/modules/hud.md`.
+
 ## 修練塔 / 宗門天梯榜 (99-tower.js) — `XX.tower`
 - Entered at 聽濤峰・修練塔 (the old 聽濤塔, site pagodaE): 〔F〕 at the door (106.2, 14) opens the menu; the quick menu 「修練塔」 still opens it, but floors start only at the door (joined sect, not mortal). Floors run in the 修練塔幻境: a floating stone disc at (420, 0), y 150, r 19.5 over the eastern cloud sea (`XX.tower.space`); `hAt` reports the disc's top inside its radius so enemies stand on it. Railing colliders keep everyone on it; falling, or standing there without a run (reload), sends the player back. Leaving returns to the door.
 - 天梯石碑 south of the tower's front steps at (104, 6.2): 〔F〕 shows the 宗門天梯榜.
