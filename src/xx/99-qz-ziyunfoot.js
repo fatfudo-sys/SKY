@@ -47,15 +47,18 @@
     }
   }
   // 圍著晶根的碎岩（常駐，不隨採集消失）：中央一塊隆起，外圈七、八塊半埋的稜石
+  // lod 1 以下（低畫質只用這幾級）沒有石紋，淺色的石頭會像黏上去的：改取腳下地色，陡處是岩、緩處是土
+  const RKL = [.74, .62, .69], SOL = [.50, .41, .42];
   function collar(b, lod, c) {
+    const RC = lod === 0 ? C.rock : c.wall ? mx3(RKL, SOL, sst(.55, .64, c.n[1])) : [.64, .57, .65];
     const s = c.s, at = (u, v, h) => [0, 1, 2].map(e => c.p[e] + c.t1[e] * u + c.t2[e] * v + c.n[e] * h);
     if (lod === 3) { const q = at(0, 0, c.wall ? -.12 * s : s * .25), k = c.wall ? [.34, .34] : [.42, .62]; b.lump(q[0], q[1], q[2], s * k[0], s * k[1], s * k[0], 7, 4, .05, P.rng(.3)); return; }
-    const r = P.rng(c.sd * .0517 + .029); b.mat(M.ROCK, C.rock, 1.04); { const q = at(0, 0, -.40 * s); b.lump(q[0], q[1], q[2], s * .58, s * .55, s * .58, lod === 2 ? 7 : 11, lod === 2 ? 4 : 7, .10, r); }
+    const r = P.rng(c.sd * .0517 + .029); b.mat(M.ROCK, RC, 1.04); { const q = at(0, 0, -.40 * s); b.lump(q[0], q[1], q[2], s * .58, s * .55, s * .58, lod === 2 ? 7 : 11, lod === 2 ? 4 : 7, .10, r); }
     // 稜石：六邊截錐，平面法線；底埋在岩面以下，頂面歪斜
     const m = lod === 2 ? 5 : 11; for (let i = 0; i < m; i++) {
       const a = i / m * TAU + r() * .5, k = s * (.15 + .16 * r()), o = s * (.40 + .24 * r()), ca = cos(a), sa = sin(a), lo = [], hi = [], n = lod === 2 ? 4 : 6, ph = r() * 6, tx = (r() - .5) * .9, ty = (r() - .5) * .9, h = k * (.30 + .45 * r());
       for (let j = 0; j < n; j++) { const t = ph + j / n * TAU, w = k * (.80 + .45 * r()), v = w * (.50 + .28 * r()), u0 = cos(t), v0 = sin(t); lo.push(at(ca * o + u0 * w * 1.15, sa * o + v0 * w * 1.15, -k * .9 - .08 - .22 * s)); hi.push(at(ca * o + u0 * v, sa * o + v0 * v, h + (u0 * tx + v0 * ty) * v)); }
-      b.mat(M.ROCK, C.rock, .92 + .3 * r()); const T = at(ca * o, sa * o, h * 1.06); for (let j = 0; j < n; j++) { const q = (j + 1) % n; b.face(lo[j], lo[q], hi[q], hi[j], 0, 0, 0, .55, 1); b.tri(hi[j], hi[q], T, 0, 0, 1); }
+      b.mat(M.ROCK, RC, .92 + .3 * r()); const T = at(ca * o, sa * o, h * 1.06); if (lod && c.wall && (T[1] - gy(T[0], T[2])) * c.n[1] < h * .45) continue; /* 幾乎沒進土裡，只剩尖角露出來 */ for (let j = 0; j < n; j++) { const q = (j + 1) % n; b.face(lo[j], lo[q], hi[q], hi[j], 0, 0, 0, .55, 1); b.tri(hi[j], hi[q], T, 0, 0, 1); }
     }
   }
   // 雷劈焦木：焦黑樹身、劈開的淺色木心、斷枝

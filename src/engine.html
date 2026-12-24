@@ -86,9 +86,10 @@ kbd{font-family:inherit;background:rgba(255,255,255,.16);border-radius:4px;paddi
 #loading.halt *{animation-play-state:paused!important}
 #loading.fail :is(.ldFog,.ldPt,.ldGlow,.ldR,.ldSword,.bar u,.ldClk u,li.on::before){animation-play-state:paused!important}
 #loading.fail :is(#lnote,#lslow,.ldTip,.ldClk){display:none}#loading.fail #lre{display:block}#loading.fail .ldRow{justify-content:center}#loading.fail .msg{text-wrap:balance}#loading.fail .ldBox{justify-content:flex-start;padding-top:7vh}#loading.fail .ldRing{width:min(120px,20vh)}   /*room for the error panel below*/
-#loading.fail #lpct{display:none}
+#loading.fail #lpct{display:none}#loading.fail~#err{bottom:10px;max-height:min(42vh,calc(100vh - 405px))}   /*never over the reason and the button*/
 @media (orientation:landscape) and (max-height:520px){#loading .ldBox{flex-direction:row;gap:clamp(20px,5vw,56px)}#loading .ldRing{width:min(44vh,190px)}#loading .ldTx{width:min(440px,56vw);font-size:13px}
-  #loading .logo{font-size:28px}#loading .ldSt{margin:8px 0 6px}#loading .ldRow,#loading .ldClk{margin-top:4px}#loading p{margin-top:4px}#loading p,#loading .ldTip,#loading .ldSt,#loading .ldClk{font-size:12px}#loading .ldTip{margin-top:6px;padding-top:6px}}
+  #loading .logo{font-size:28px}#loading .ldSt{margin:8px 0 6px}#loading .ldRow,#loading .ldClk{margin-top:4px}#loading p{margin-top:4px}#loading p,#loading .ldTip,#loading .ldSt,#loading .ldClk{font-size:12px}#loading .ldTip{margin-top:6px;padding-top:6px}
+  #loading.fail .ldRing{display:none}#loading.fail .ldBox{flex-direction:column;padding-top:3vh}#loading.fail #lre{margin-top:6px}#loading.fail~#err{max-height:calc(100vh - 215px)}}
 @media (max-height:640px) and (orientation:portrait){#loading .ldRing{width:120px}}
 @media (prefers-reduced-motion:reduce){#loading :is(.ldFog,.ldR,.ldSword){animation:none}#loading .ldPt{display:none}#loading .ldGlow{animation-name:ldCalm}#loading .bar u{width:100%;animation:ldCalm 2.4s ease-in-out infinite alternate}#loading .bar i{transition:none}}
 @keyframes ldCalm{from{opacity:.25}to{opacity:.85}}
@@ -230,7 +231,7 @@ window.XX_LOAD=(()=>{const d=document,$=i=>d.getElementById(i),el=$('loading'),B
   let h='';for(let k=0;k<(touch?10:16);k++){const s=5+R()*9;h+='<i class="ldPt" style="left:'+(k+R())*100/(touch?10:16)+'%;width:'+s+'px;height:'+s+'px;--dx:'+(R()*120-60).toFixed(0)+'px;animation-duration:'+(11+R()*9).toFixed(1)+'s;animation-delay:-'+(R()*18).toFixed(1)+'s"></i>'}$('ldPts').innerHTML=h;
   const dg=(t,m)=>'<b><u class="s'+m+'" style="animation-duration:'+t+'s">'+[...'0123456789'].slice(0,m).join('\n')+'</u></b>';   /*an odometer: the seconds go on even while the page is busy*/
   el.style.setProperty('--t0',-performance.now()/1e3+'s');$('lclk').innerHTML='已等候'+dg(3600,6)+dg(600,10)+'<span>：</span>'+dg(60,6)+dg(10,10);
-  const T=['敵人蓄力時按'+K(' C','閃')+'閃避，瞬步期間不會受傷。','普攻命中敵人，可以回復施展功法要用的內力或靈力。','五行相剋：金剋木、木剋土、土剋水、水剋火、火剋金。','踏上仙途、拜入宗門後，二段跳再按一次'+K('空白鍵','跳')+'就能御劍飛行。',
+  const T=['敵人蓄力時按'+K(' C','閃')+'閃避，瞬步期間不會受傷。','普攻命中敵人，可以回復施展功法要用的內力或靈力。','五行相剋：金剋木、木剋土、土剋水、水剋火、火剋金。','踏上仙途、拜入宗門後，二段跳再按一次'+(touch?'「跳」':'空白鍵')+'就能御劍飛行。',
     '升級會得到屬性點與技能點，記得到角色與技能書分配。','打坐可以回復氣血'+(touch?'，按鈕在選單裡。':'，按 Z 開始，一移動就會中止。'),'點一下小地圖，就能展開整張輿圖。','遊戲中的一日夜，約為現實的六十分鐘。'];
   for(let i=T.length;i>1;){const j=R()*i--|0;[T[i],T[j]]=[T[j],T[i]]}$('ltip').innerHTML=T.map((t,i)=>'<span style="animation-delay:'+i*6+'s"><em>提示</em>'+t+'</span>').join('');
   const KEY='yunmeng.loadtime',A=[0,6,40,86,100],lis=$('lst').children,note=t=>{$('lnote').textContent=t},ask='請不要關閉頁面。';let old=null,sig='',fresh=true,pct=0,stage=0,last='',flip=false,over=false,hid=d.hidden;
@@ -667,7 +668,7 @@ if(/swiftshader|llvmpipe|software/i.test(gpuName)){qName='low';Q=QUALITY.low}
 // 手機／平板：預設低畫質，避免一開始就以 2× 解析度全效果運行（自動畫質仍會再往上調）
 const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(IS_TOUCH&&qName!=='low'){qName='low';Q=QUALITY.low}
 /*p .. .75 the land, .75-1 the programs, 1 what follows (a message "… 5 / 34" says how far); XX_LOAD (top of the body) draws it*/
-const setLoad=(p,m)=>{const q=p>=1&&/(\d+) \/ (\d+)/.exec(m||'');XX_LOAD.at(p<.75?1:p<1?2:3,p<.75?p/.75:p<1?(p-.75)/.25:q?.4+.6*q[1]/q[2]:0,m)};
+const setLoad=(p,m)=>{const q=p>=1&&/(\d+) \/ (\d+)/.exec(m||'');XX_LOAD.at(p<.75?1:p<1?2:3,p<.75?p/.75:p<1?(p-.75)/.25:q?.1+.4*q[1]/q[2]:0,m)};
 const nextFrame=()=>new Promise(r=>{const t=setTimeout(r,1000);requestAnimationFrame(()=>{clearTimeout(t);r()})});   /*a tab in the background has no frames: go on without*/
 const shown=async()=>{await nextFrame();await new Promise(r=>setTimeout(r,0))};   /*what was just written is on the screen: a long blocking step may follow*/
 const allRead=()=>XX_LOAD.read||!!$('clarisGLB');   /*every module has been read (the model comes after them)*/
@@ -7576,6 +7577,7 @@ window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dr
   /*[XX] hook 3: spawn*/if(XXG()&&typeof window.XX_spawn==='function')xxCall('XX_spawn');else scene(9);chInitUI();chRestore().then(gcAutoClaris);edInitUI();mdInitUI();bInitUI();uiInit();lbInit();$('bMd').addEventListener('click',()=>$('mdPanel').classList.toggle('show'));
   /*[XX] hook 3: ready (GL, progs, world and spawn exist; the character model is still loading asynchronously)*/xxCall('XX_ready');
   /*[XX matlib] bake the material arrays behind the loading screen (only when a program uses them)*/if(window.XM_boot)await XM_boot(setLoad);setTimeout(warmEnd,6e4);   /*some are first drawn a little later*/
+  XX_LOAD.at(3,.6,'推開山門 …');await shown();   /*the first frame of the game can take long*/
   XX_LOAD.done();last=performance.now();requestAnimationFrame(loop)}
   catch(e){reportError('[init] '+(e.stack||e));XX_LOAD.fail('初始化失敗，請重新載入；若仍不行，請把錯誤面板的內容傳給我們。')}})();
 
