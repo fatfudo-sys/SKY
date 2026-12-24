@@ -19,8 +19,8 @@
 
   // ---- 零件 -------------------------------------------------------------------------------------------------------------
   // 六角晶柱（A 埋在岩裡的根、d 方向、len 全長、dep 埋深、r 半徑）：頂點色由根部的深紫過渡到尖端的淡紫；每面法線略向稜邊偏，反光沿面滑動；
-  // hot：露頭以下三面改用燈火材質，看來像光從石裡透上來；cut：採過以後的殘樁
-  const CV = { deep: [.055, .012, .17], mid: [.235, .085, .57], top: [.70, .50, 1.08], edge: [1.0, .86, 1.42], hot: [.20, .15, 1.45], cut: [.60, .44, .98] }, mx3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], nrm = v => { const l = hyp(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  // hot：近根處隔面用較亮的紫，看來像光從石裡透上來（不用燈火材質：它壓低藍色，入夜會變粉紅色塊）；cut：採過以後的殘樁
+  const CV = { deep: [.055, .012, .17], mid: [.235, .085, .57], top: [.70, .50, 1.08], edge: [1.0, .86, 1.42], hot: [.20, .12, .86], cut: [.42, .29, .76] }, mx3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], nrm = v => { const l = hyp(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   function spar(b, lod, A, d, len, dep, r, sd, hot, cut) {
     const h = P.rng(sd % 1 + .017), hx = Math.abs(d[1]) > .9 ? 1 : 0, hy = hx ? 0 : 1, s = nrm([hy * d[2], -hx * d[2], hx * d[1] - hy * d[0]]), u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]];
     const E = [], K0 = [], tn = [], cv = [], hl = cut ? len : len - Math.min(r * (1.5 + h()), (len - dep) * .5), h1 = dep + (hl - dep) * .56, ox = (h() - .5) * r * .5, oz = (h() - .5) * r * .5, H = cut ? [] : null;
@@ -28,8 +28,8 @@
     const W = (i, y, k) => [0, 1, 2].map(e => A[e] + d[e] * y + E[i][e] * r * K0[i] * k), T = [0, 1, 2].map(e => A[e] + d[e] * (cut ? hl : len) + s[e] * ox + u[e] * oz), up = cut ? CV.mid : mx3(CV.mid, CV.top, .55);
     const pv = (m, p, n, c, q, ao) => { b.mat(m, c, q); b.seed(40); return b.V(p[0], p[1], p[2], n[0], n[1], n[2], d[0], d[1], d[2], 0, 0, ao); };
     for (let i = 0; i < 6; i++) {
-      const j = (i + 1) % 6, f = nrm([0, 1, 2].map(e => E[i][e] + E[j][e])), nl = nrm(f.map((v, e) => v + E[i][e] * .34)), nr = nrm(f.map((v, e) => v + E[j][e] * .34)), q = tn[i], g = hot && !(i & 1), M0 = g ? M.GLOW : M.CERAMIC, y2i = cut ? H[i] : hl, y2j = cut ? H[j] : hl;
-      const a = pv(M0, W(i, 0, .82), nl, g ? CV.hot : CV.deep, g ? 1 : q, .5), c = pv(M0, W(j, 0, .82), nr, g ? CV.hot : CV.deep, g ? 1 : q, .5), e = pv(M0, W(j, h1, .95), nr, CV.mid, g ? 1.12 : q, .85), k = pv(M0, W(i, h1, .95), nl, CV.mid, g ? 1.12 : q, .85); b.Q(a, c, e, k);
+      const j = (i + 1) % 6, f = nrm([0, 1, 2].map(e => E[i][e] + E[j][e])), nl = nrm(f.map((v, e) => v + E[i][e] * .34)), nr = nrm(f.map((v, e) => v + E[j][e] * .34)), q = tn[i], g = hot && !(i & 1), M0 = M.CERAMIC, y2i = cut ? H[i] : hl, y2j = cut ? H[j] : hl;
+      const a = pv(M0, W(i, 0, .82), nl, g ? CV.hot : CV.deep, g ? 1 : q, .5), c = pv(M0, W(j, 0, .82), nr, g ? CV.hot : CV.deep, g ? 1 : q, .5), e = pv(M0, W(j, h1, .95), nr, CV.mid, q, .85), k = pv(M0, W(i, h1, .95), nl, CV.mid, q, .85); b.Q(a, c, e, k);
       const a2 = pv(M.CERAMIC, W(i, h1, .95), nl, CV.mid, q, .85), c2 = pv(M.CERAMIC, W(j, h1, .95), nr, CV.mid, q, .85), e2 = pv(M.CERAMIC, W(j, y2j, 1), nr, up, q * cv[i], 1), k2 = pv(M.CERAMIC, W(i, y2i, 1), nl, up, q * cv[j], 1); b.Q(a2, c2, e2, k2);
       const nt = cut ? d : nrm(f.map((v, e) => v + d[e] * .62)), qt = .78 + .5 * ((q * 7.3) % 1), a3 = pv(M.CERAMIC, W(i, y2i, 1), cut ? d : nrm(nt.map((v, e) => v + E[i][e] * .2)), cut ? CV.cut : up, qt, 1), c3 = pv(M.CERAMIC, W(j, y2j, 1), cut ? d : nrm(nt.map((v, e) => v + E[j][e] * .2)), cut ? CV.cut : up, qt, 1), e3 = pv(M.CERAMIC, T, nt, cut ? CV.top : CV.top, qt, 1); b.T(a3, c3, e3);
       if (lod === 0 && r > .07 && !cut) { // 稜線：細長的淺色倒角
