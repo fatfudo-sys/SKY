@@ -10,7 +10,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - `render()` calls `gpm(id)` at each pass boundary; while the readout is off that is one boolean test. While it is on, a mark ends the
   running `TIME_ELAPSED` query and starts the next, so queries cannot nest or overlap and 合計 is the sum of all segments. The whole-frame query
   (governor) and the ripple query stay off meanwhile; the governor is fed the sum.
-- The solid part has four groups: 建築 (houses, halls, town kit, boats), 人物 (crowd, hero, townsfolk, creatures), 地面, 物件 (all the rest). `groupOf` in 37-gpuprof.js sorts the hooks of `XX.draw` / `XX.drawOcc` by label: a new hook with many triangles should get a line there.
+- The solid part has four groups: 建築 (houses, halls, town kit, boats), 人物 (crowd, hero with her sheer cloth, glow and motes, townsfolk, creatures), 地面, 物件 (all the rest). `groupOf` in 37-gpuprof.js sorts the hooks of `XX.draw` / `XX.drawOcc` by label: a new hook with many triangles should get a line there.
 - A new pass in `render()`: put `gpm(id)` before it and `gpm(previous id)` after it. Never open a `TIME_ELAPSED` query elsewhere without
   testing `GPM.on` and `gq.run`.
 - Place: bottom left; with touch controls small, in the middle under the prompts (`place()`). Below 900 px of height the small form is used.

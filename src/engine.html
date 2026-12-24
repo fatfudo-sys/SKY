@@ -6012,7 +6012,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   gpm(5);gl.depthMask(false);/*[XX sky] 36-sky.js draws the game sky*/if(!(XA&&typeof window.XX_sky==='function'&&window.XX_sky(w,h))){p=progs.sky;gl.useProgram(p);setCommon(p);gl.uniformMatrix4fv(p.u('uInvVP'),false,invVP);gl.uniform2f(p.u('uCloudW'),S.cloudOff[0],S.cloudOff[1]);gl.uniform1f(p.u('uCloud'),S.cloud);gl.uniform3fv(p.u('uSunDisk'),L.disk);gl.bindVertexArray(fsVAO);gl.drawArrays(gl.TRIANGLES,0,3);stats.draws++;}gl.depthMask(true);
   gpm(6);drawWaterfall();gpm(7);
   chgUpdate(dt||0);drawCharge();drawSwordTrail();
-  /*her sheer cloth and glow: here (MSAA, real depth), or after the water when water lies behind her (the body decides)*/heroDraw('sheer');
+  /*her sheer cloth and glow: here (MSAA, real depth), or after the water when water lies behind her (the body decides)*/gpm(10);heroDraw('sheer');gpm(7);
   /*[XX] hook 5 (after sky + waterfall + sword trail, still in SF.ms; depth buffer holds the opaque scene)*/xxDraw('XX_drawFx',SF.ms,w,h,dt||0);
   // ---- resolve MSAA → colour+depth textures, then copy colour to the canvas ----
   gpm(8);  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,SF.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,SF.res);
@@ -6043,7 +6043,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;/*[XX fsr] ta
   /*[XX water] 33-water.js*/if(window.XX_waterBind){XX_waterBind(p,FS,WA,WB);XX_waterQuery(true)}
   gl.bindVertexArray(waterGrid.vao);gl.drawElements(gl.TRIANGLES,waterGrid.count,gl.UNSIGNED_SHORT,0);stats.draws++;if(window.XX_waterQuery)XX_waterQuery(false);}
   gpm(7);drawParticles(1);mdGizmo();
-  heroDraw('sheerLate',SF.frame);
+  gpm(10);heroDraw('sheerLate',SF.frame);gpm(7);
   /*[XX] hook 5d: late blended VFX on the finished canvas (after water + mist). No depth buffer: DEPTH_TEST off, depth write off; SF.ct/SF.dt on units 8/9 for manual occlusion*/xxDraw('XX_drawFxLate',SF.frame,w,h,dt||0,undefined,true);
   gl.depthMask(true);
   if(S.dbgField&&field.ok){const sz=Math.round(h*.3);gl.viewport(Math.round(h*.02),Math.round(h*.12),sz,sz);
