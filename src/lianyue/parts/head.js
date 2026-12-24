@@ -1,5 +1,6 @@
 // 頭部與臉：以「水平橫斷面 + 正面高度場」雕塑臉型，眼/口為網格上的裂縫（slit），所有表情都由同一組參數重算頂點 → morph。
 // 尺寸以公尺計；眼睛局部座標以 mm 計（原點 = 虹膜中心）。
+import { DETAIL } from '../core/detail.js';
 import * as GX from '../gl/index.js';
 import { onTint } from '../custom/tint.js';
 import { makeFaceWarp } from '../custom/shape.js';
@@ -153,7 +154,7 @@ function mouthWarp(x, y, kind, p) {
 }
 
 export function build(ctx) {
-  const { GX, rig, anat, PAL, toon, canvasTex, G } = ctx;
+  const { GX, rig, anat, PAL, toon, canvasTex, G } = ctx, TAP = DETAIL.on ? DETAIL.tap : 9;
   const rgb = (h) => { const c = new GX.Color(h); return [c.r, c.g, c.b]; };
   const mixc = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
@@ -325,8 +326,8 @@ vec3 lipShape(vec2 p){ // p：mm，原點在口裂中央
 /** 柔化的瀏海影：在垂直於光線的平面上取一圈（約 1 公分）平均，避免生硬的色塊 */
 float softHairShadow(float s0){
   float s = 0.; vec3 X = normalize(cross(vec3(0.,1.,0.), uLightDir)), Y = cross(uLightDir, X);
-  for (int i = 0; i < 9; i++) { float r = sqrt((float(i)+.5)/9.)*.0105, a = float(i)*2.39996; s += hostShadow(vW + (X*cos(a) + Y*sin(a))*r, vN); }
-  return mix(1., smoothstep(.0,1.,s/9.), uShadowOn);
+  for (int i = 0; i < ${TAP}; i++) { float r = sqrt((float(i)+.5)/${TAP}.)*.0105, a = float(i)*2.39996; s += hostShadow(vW + (X*cos(a) + Y*sin(a))*r, vN); }
+  return mix(1., smoothstep(.0,1.,s/${TAP}.), uShadowOn);
 }
 float hairline(vec3 p){ // >0 = 頭皮。中央為兩道柔弧（中分處下探成美人尖），再順著瀏海內緣收下去
   float a = smoothstep(.066,.028,p.z), b = smoothstep(.030,.002,p.z), c = smoothstep(-.026,-.052,p.z+(p.y-1.50)*.25), ax = abs(p.x)*1000.;
@@ -433,7 +434,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; s > 0 ? I.push(a, b, c, b, d, c) : I.push(a, c, b, b, c, d); }
     const q = new GX.BufferGeometry(); q.setAttribute('position', new GX.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new GX.Float32BufferAttribute(U2, 2)); q.setIndex(I); q.computeVertexNormals(); eyeGeos.push(q);
   }
-  for (const q of eyeGeos) { const e = rig.add(q, eyeMat, { skin: 'head', name: 'head_eye', outline: false, cast: false }); void e; }
+  for (const q of eyeGeos) { const e = rig.add(q, eyeMat, { skin: 'head', name: 'head_eye', solo: true, outline: false, cast: false }); void e; }
 
   /* ═════════ 線條件：睫毛、雙眼皮、下睫毛、眉、口線（立體薄片，共用一個材質） ═════════ */
   const LV = [], LI = []; // {pos(p), col}

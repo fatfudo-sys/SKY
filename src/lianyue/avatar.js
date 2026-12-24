@@ -30,8 +30,8 @@ const LOOPS = ['idle', 'walk', 'run'];
 /** 手持時遇到這些動作，兵器先離手浮在身後，做完再回到手中：雙手要結印、合十或端坐 */
 const FREE = new Set(['cast', 'meditate', 'bow', 'wave', 'portrait', 'float', 'attack1', 'attack2', 'attack3']);
 
-/** 網格用途：solid 實體、outline 描邊（背面外擴）、prepass 薄紗的深度預繪、sheer 薄紗與半透明靈刃、effect 光效（加亮、不寫深度） */
-export function meshRole(o) { const m = o.material, u = o.userData; return u.isPre ? 'prepass' : u.isOutline || /__outline$/.test(m.name || '') ? 'outline' : !m.transparent ? 'solid' : m.isEffect && !m.depthWrite ? 'effect' : 'sheer'; }
+/** 網格用途：solid 實體、outline 描邊（背面外擴）、prepass 薄紗的深度預繪、proxy 投影與倒影專用的輕網格（第 2、3 層）、sheer 薄紗與半透明靈刃、effect 光效（加亮、不寫深度） */
+export function meshRole(o) { const m = o.material, u = o.userData; return u.isProxy ? 'proxy' : u.isPre ? 'prepass' : u.isOutline || /__outline$/.test(m.name || '') ? 'outline' : !m.transparent ? 'solid' : m.isEffect && !m.depthWrite ? 'effect' : 'sheer'; }
 /** 清理存檔：{ v, look, weapon, stance }；壞欄位略過，不丟例外 */
 export function cleanSave(d) {
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } } d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};

@@ -20,7 +20,7 @@ async function buildPart(ctx, n, api) { ctx.rig.currentPart = n.split(':')[0]; c
 export async function buildParts(names, { onError, onProgress } = {}) {
   const rig = new Rig(), ctx = makeCtx(rig), api = {}; const list = names.flatMap((n) => (n === 'arms' ? ['arms:hands', 'arms'] : [n]));
   for (let i = 0; i < list.length; i++) { const n = list[i]; await onProgress?.(n, i / list.length); try { await buildPart(ctx, n, api); } catch (e) { if (onError) onError(n, e); else throw e; } }
-  rig.finalize(); api.head?.ready?.(); return { rig, api, ctx };
+  await rig.reduce(); rig.finalize(); api.head?.ready?.(); return { rig, api, ctx };
 }
 
 const _v = new GX.Vector3(), _q = new GX.Quaternion();
@@ -36,11 +36,11 @@ export async function createFairy({ onProgress, physics = true, look } = {}) {
   const need = (l) => [[`hair:${l.hair}`, HAIRS[l.hair].parts], [`outfit:${l.outfit}`, OUTFITS[l.outfit].parts]].filter(([s]) => !built.has(s));
   /** 建置尚未做過的 slot（髮先於衣，衣飾才量得到前面的部位） */
   async function ensure(l, progress) { const todo = need(l), all = todo.flatMap(([s, ps]) => ps.map((p) => [s, p])); let i = 0; for (const [s, p] of all) { if (progress) await progress(p, i++ / all.length); else await new Promise((r) => setTimeout(r)); // 每個部位之間讓出主執行緒
-     rig.slot = s; await buildPart(ctx, p, api); built.add(s); } rig.slot = 'body'; if (all.length) inS(() => rig.finalize()); return all.length; }
+     rig.slot = sc.slot = s; await buildPart(ctx, p, api); built.add(s); } rig.slot = sc.slot = 'body'; if (all.length) { await rig.reduce(); inS(() => rig.finalize()); } return all.length; }
   const N = BODY_PARTS.length + HAIRS[cur.hair].parts.length + OUTFITS[cur.outfit].parts.length; let done = 0; const prog = async (p) => onProgress?.(p, done++ / N);
   for (const p of BODY_PARTS) { await prog(p); await buildPart(ctx, p, api); }
   await ensure(cur, prog); inS(() => api.head.ready?.());
-  const slots = () => [`hair:${cur.hair}`, `outfit:${cur.outfit}`];
+  const slots = () => [`hair:${cur.hair}`, `outfit:${cur.outfit}`]; let slots0 = slots();
   const warpOf = (extra) => { const e = EYES[cur.face.eye] || EYES.apricot, pts = { ...e.pts }; for (const [k, v] of Object.entries({ ...cur.face.pts, ...extra })) if (v) pts[k] = (pts[k] || [0, 0, 0]).map((x, i) => x + (v[i] || 0)); return makeWarp({ body: cur.body, face: { pts, eyeSize: (e.size || 0) + (cur.face.eyeSize || 0), eyeTilt: (e.tilt || 0) + (cur.face.eyeTilt || 0), mouthSize: cur.face.mouthSize || 0 } }); };
   const applyIris = () => { const e = EYES[cur.face.eye] || EYES.apricot, k = 1 + (cur.face.iris || 0); api.head.setIris((e.iris?.[0] ?? 1) * k, (e.iris?.[1] ?? 1) * k); };
   const applyColors = () => inS(() => { for (const s in SLOTS) setColor(s, cur.colors[s] || (s === 'brow' ? browFor(cur.colors.hair) : s === 'silver' && isLight(cur.colors.hair) ? '#94a3c4' : null)); });
@@ -51,7 +51,7 @@ export async function createFairy({ onProgress, physics = true, look } = {}) {
   async function change(patch, { live = false, onProgress: op } = {}) {
       patch = named(cleanLook(patch)); const next = mergeLook(cur, patch), swap = next.hair !== cur.hair || next.outfit !== cur.outfit; if (swap) await ensure(next, op);
       const body = 'body' in patch, face = 'face' in patch; Object.assign(cur, next); if ('colors' in patch || swap) applyColors();
-      if (swap) inS(() => rig.setActive(slots())); if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
+      const was = slots0; if (swap) { inS(() => rig.setActive(slots0 = slots())); for (const s of was) if (!slots0.includes(s)) { rig.release(s, sc); built.delete(s); } } if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
   }
   const fairy = {
     object, rig, api, G, get stats() { return rig.stats(); }, physics, look: cur,

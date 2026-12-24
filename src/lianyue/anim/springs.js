@@ -1,10 +1,11 @@
 // 飄動物理：每條 rig.chains 是一串粒子，固定子步積分；衣料以「設計姿勢」為平衡點，
 // 所以靜止時等於設定圖，動起來才像薄紗。最後把粒子位置換算成骨骼旋轉。
 import * as GX from '../gl/index.js';
+import { DETAIL } from '../core/detail.js';
 /** 不產生暫存陣列的長度計算：物理每幀要算上萬次，Math.hypot 會一直配置記憶體 */
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 
-const HZ = 120, MAX_SUB = 8, ITER = 2;
+const MAX_SUB = 8;
 const FOLLOW = 45, ACC = 600; // 輸出追隨：速率 1/s、角加速度上限 rad/s²
 const V3 = GX.Vector3, Q4 = GX.Quaternion;
 
@@ -45,7 +46,7 @@ const match = (table, name) => table.filter(([re]) => re.test(name));
 
 export class SpringSystem {
   constructor(rig) {
-    this.rig = rig; this.time = 0; this.ground = 0; this.groundOffset = 0; this.windScale = 1; this.slim = 1; this.flair = 0; this.dirty = true;
+    this.rig = rig; this.hz = DETAIL.hz; this.iter = DETAIL.iter; this.time = 0; this.ground = 0; this.groundOffset = 0; this.windScale = 1; this.slim = 1; this.flair = 0; this.dirty = true;
     this.anchors = []; this.anchorOf = new Map();
     this._buildParticles(); this._buildLattices(); this._buildColliders();
     this.rootP = new V3(); this.rootQ = new Q4(); this.scale = 1;
@@ -151,7 +152,7 @@ export class SpringSystem {
     const root = this.rig.root, e = root.matrixWorld.elements, S = hyp(e[0], e[1], e[2]) || 1; if (!(dt > 0)) dt = 0;
     dt = Math.min(dt, 0.1); this._readAnchors(); _rp.set(e[12], e[13], e[14]); quatFromMat(e, _rq); this.ground = _rp.y + this.groundOffset * S;
     if (this.dirty || Math.abs(S - this.scale) > 1e-4 * S) { this.dirty = false; this.scale = S; this.rootP.copy(_rp); this.rootQ.copy(_rq); this._snap(); this.fresh = true; if (this.old) this._adopt(); }
-    if (dt > 0) { this._carry(dt); this._windField(dt, env); const n = Math.max(1, Math.min(MAX_SUB, Math.round(dt * HZ))); for (const L of this.levels) { this._attach(L); for (let s = 1; s <= n; s++) this._step(L, dt / n, s / n); this._write(L, dt); } } else for (const L of this.levels) this._write(L);
+    if (dt > 0) { this._carry(dt); this._windField(dt, env); const n = Math.max(1, Math.min(MAX_SUB, Math.round(dt * this.hz))); for (const L of this.levels) { this._attach(L); for (let s = 1; s <= n; s++) this._step(L, dt / n, s / n); this._write(L, dt); } } else for (const L of this.levels) this._write(L);
     this.fresh = false; this.rootP.copy(_rp); this.rootQ.copy(_rq);
   }
   /* whirl：這一幀動作本身讓全身多轉的角度（旋身的招式），衣襬當成角色在轉身來處理，才會跟著甩開而不是纏在腿上 */
@@ -207,7 +208,7 @@ export class SpringSystem {
     }
     for (const k of this.cols) { const A = k.an; if (!A.done) { A.done = 1; A.pi.lerpVectors(A.p0, A.p, a); A.qi.copy(A.q0).slerp(A.q, a); } k.A.copy(k.a).multiplyScalar(S).applyQuaternion(A.qi).add(A.pi); k.B.copy(k.b).multiplyScalar(S).applyQuaternion(A.qi).add(A.pi); }
     for (const c of L.chains) this._length(c, S, true); // 圓錐限制放在碰撞之前，讓碰撞有最後決定權（兩者互搶會抖）
-    for (let it = 0; it < ITER; it++) { this._lateral(L.pairs, S); for (const c of L.chains) { this._collide(c, S); this._length(c, S, false); } }
+    for (let it = 0; it < this.iter; it++) { this._lateral(L.pairs, S); for (const c of L.chains) { this._collide(c, S); this._length(c, S, false); } }
     const lim = 14 * S;
     for (const c of L.chains) for (let i = c.pin + 1; i <= c.n; i++) {
       const j = (c.o + i) * 3; let x = (p[j] - q[j]) * inv, y = (p[j + 1] - q[j + 1]) * inv, z = (p[j + 2] - q[j + 2]) * inv; const s = hyp(x, y, z);

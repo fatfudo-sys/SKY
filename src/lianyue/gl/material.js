@@ -57,6 +57,17 @@ export class Texture extends Disposable {
   set needsUpdate(v) { if (v) this.version++; }
 }
 export class CanvasTexture extends Texture { constructor(canvas) { super(canvas); this.needsUpdate = true; } }
+/** 現用現畫的畫布貼圖：上傳那一刻才執行 draw(ctx, w, h) 並立刻放掉畫布，記憶體裡不留原稿；context 還原或另一個渲染器要用時再畫一次。
+ *  w、h 是作畫座標的大小，tw、th 是實際像素 */
+export class BakedTexture extends Texture {
+  constructor(w, h, tw, th, draw) { super(null); this.w = w; this.h = h; this.tw = tw; this.th = th; this.draw = draw; this.needsUpdate = true; }
+  /** 畫成 tw×th（可指定別的大小：貼圖陣列要每層一樣大） */
+  bake(tw = this.tw, th = this.th) { const c = document.createElement('canvas'); c.width = tw; c.height = th; const x = c.getContext('2d'); if (tw !== this.w || th !== this.h) x.scale(tw / this.w, th / this.h); this.draw(x, this.w, this.h); return c; }
+}
+/** 貼圖陣列（sampler2DArray）：layers 為 BakedTexture，各層畫成同一個大小 */
+export class ArrayTexture extends Texture {
+  constructor(layers, size) { super(null); this.isArrayTexture = true; this.layers = layers; this.size = size; this.needsUpdate = true; for (const k of ['colorSpace', 'anisotropy']) this[k] = layers[0][k]; this.wrapS = this.wrapT = layers.some((t) => t.wrapS === RepeatWrapping) ? RepeatWrapping : ClampToEdgeWrapping; }
+}
 export class DataTexture extends Texture {
   constructor(data, width, height, format = RGBAFormat, type = UnsignedByteType) { super({ data, width, height }); this.format = format; this.type = type; this.magFilter = this.minFilter = NearestFilter; this.generateMipmaps = false; this.flipY = false; }
 }

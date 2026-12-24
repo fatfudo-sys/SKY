@@ -26,7 +26,7 @@ const GROUPS = {
 /** 色盤：每位角色一份（顏色、材質快取、頭部朝向），同場多位角色互不影響。場景道具用預設的那一份 */
 export function makeScope() {
   const cur = {}; for (const k in SLOTS) cur[k] = new GX.Color(SLOTS[k].src); for (const k in DERIVED) cur[k] = new GX.Color(DERIVED[k].src);
-  return { cur, groups: new Map(), listeners: [], materials: new Map(), outlines: new Map(), head: { uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) } } };
+  return { cur, slot: 'body', groups: new Map(), listeners: [], materials: new Map(), outlines: new Map(), head: { uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) } } };
 }
 let S = makeScope();
 export const scope = () => S;
@@ -40,8 +40,8 @@ export function tintGroup(name) {
 export const color = (slot) => S.cur[slot];
 /** 換色；hex=null 還原。立刻生效，不需重建 */
 export function setColor(slot, hex) { const c = S.cur[slot]; if (!c) return false; c.set(hex || SLOTS[slot].src); for (const k in DERIVED) if (DERIVED[k].from.includes(slot)) DERIVED[k].make(S.cur, S.cur[k]); for (const f of S.listeners) f(slot, c, !hex); return true; }
-/** fn(slot, GX.Color, isDefault)；註冊時會先以現況呼叫一次 */
-export function onTint(fn) { S.listeners.push(fn); for (const k in SLOTS) fn(k, S.cur[k], S.cur[k].getHexString() === new GX.Color(SLOTS[k].src).getHexString()); }
+/** fn(slot, GX.Color, isDefault)；註冊時會先以現況呼叫一次。owner 為材質時，材質釋放就一併取消；否則跟著建立時的部位 slot */
+export function onTint(fn, owner = null) { fn.slot = S.slot; fn.owner = owner; S.listeners.push(fn); for (const k in SLOTS) fn(k, S.cur[k], S.cur[k].getHexString() === new GX.Color(SLOTS[k].src).getHexString()); }
 
 /** 亮度取自原圖、色相取自目標色：選什麼顏色就是什麼顏色，不會因逐通道相乘而變成螢光色。
  *  目標＝來源時完全還原原圖；膚色保留逐通道倍率（腮紅與血色要留著） */

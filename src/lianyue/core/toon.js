@@ -1,6 +1,7 @@
 // 動畫風卡通渲染：雙階陰影 + 明暗交界暖色帶、風格化高光、髮絲各向異性天使環、金屬 matcap、玉石透光、輪廓光、外描邊。
 import * as GX from '../gl/index.js';
 import { PAL } from './palette.js';
+import { DETAIL } from './detail.js';
 import { tintGroup, TINT_GLSL, lineTint, onTint, scope } from '../custom/tint.js';
 
 /** 全域光照（世界座標）。場景端可改；所有材質共用同一份 uniform。 */
@@ -15,7 +16,7 @@ export const G = {
 };
 const col = (c) => (c && c.isColor ? c : new GX.Color(c));
 
-const VERT = /* glsl */`
+export const VERT = /* glsl */`
 #use <constants>
 #use <morph_decl>
 #use <bone_decl>
@@ -39,7 +40,7 @@ void main(){
   vW = wp.xyz; vN = normalize(mat3(modelMatrix) * nLocal); vT = mat3(modelMatrix) * tan0;
   //VMAIN
 }`;
-const FRAG = /* glsl */`
+export const FRAG = /* glsl */`
 #use <constants>
 uniform vec3 uLightDir, uSun, uShadeTint, uRim, uHeadF, uHeadR, uHeadC; uniform float uRimPower, uShadowOn, uMode, uTime; uniform vec4 uFlash;
 uniform vec3 uColor, uShade, uShade2, uBand, uSpec, uEmissive; uniform float uThr, uSoft, uThr2, uBandW, uGloss, uSpecThr, uRimK, uRecv, uOpacity, uAlphaTest, uVeil;
@@ -148,8 +149,8 @@ export function toon(o) {
   const m = new GX.ShaderMaterial({ name: o.name, uniforms: u, defines: def, isEffect: false, side: d.side ?? GX.FrontSide, transparent: !!d.transparent, depthWrite: d.depthWrite ?? true,
     vertexShader: VERT.replace('//VPARS', h.vpars || '').replace('//VMAIN', h.vmain || ''), fragmentShader: FRAG.replace('//TINT', tn ? TINT_GLSL(tn.n, tn.name) : '').replace('//FPARS', h.fpars || '').replace('//SHADE_HOOK', h.shade || '') });
   if (d.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = d.polygonOffset; m.polygonOffsetUnits = d.polygonOffset; }
-  m.userData = { kind: k, tint: tn, sheer: !!d.sheer, preShift: h.pre || '', outlineColor: d.line, outlineWidth: d.lineW, alphaMap: d.alphaTest > 0.05 ? d.map : null, alphaTest: d.alphaTest ?? 0 };
-  if (tn?.name === 'skin') { const s0 = [u.uShade.value.clone(), u.uShade2.value.clone()]; onTint((slot, c) => { if (slot !== 'skin') return; const t = GX.MathUtils.smoothstep(Math.max(c.g, c.b) - c.r, 0, 0.12), mx = Math.max(c.r, c.g, c.b, 1e-3); [u.uShade, u.uShade2].forEach((x, i) => { const y = s0[i].r * .21 + s0[i].g * .72 + s0[i].b * .07; x.value.copy(s0[i]); if (t > 0) x.value.lerp(new GX.Color(Math.pow(c.r / mx, .7), Math.pow(c.g / mx, .7), Math.pow(c.b / mx, .7)).multiplyScalar(y * 1.08), t); }); }); } // 冷膚色（玉青等）的陰影改用同色相，不用暖粉
+  m.userData = { kind: k, tint: tn, hook: h, head: sc.head, sheer: !!d.sheer, preShift: h.pre || '', outlineColor: d.line, outlineWidth: d.lineW, alphaMap: d.alphaTest > 0.05 ? d.map : null, alphaTest: d.alphaTest ?? 0 };
+  if (tn?.name === 'skin') { const s0 = [u.uShade.value.clone(), u.uShade2.value.clone()]; onTint((slot, c) => { if (slot !== 'skin') return; const t = GX.MathUtils.smoothstep(Math.max(c.g, c.b) - c.r, 0, 0.12), mx = Math.max(c.r, c.g, c.b, 1e-3); [u.uShade, u.uShade2].forEach((x, i) => { const y = s0[i].r * .21 + s0[i].g * .72 + s0[i].b * .07; x.value.copy(s0[i]); if (t > 0) x.value.lerp(new GX.Color(Math.pow(c.r / mx, .7), Math.pow(c.g / mx, .7), Math.pow(c.b / mx, .7)).multiplyScalar(y * 1.08), t); }); }, m); } // 冷膚色（玉青等）的陰影改用同色相，不用暖粉
   cache.set(o.name, m); return m;
 }
 const OV = /* glsl */`
@@ -177,16 +178,18 @@ void main(){
  gl_FragColor = vec4(uMode>.5 ? vec3(.02) : uC*mix(vec3(1.),uSun,.5), 1.);
  #use <color_out>
 }`;
+/** 合併版（core/batch.js）：整個 slot 一次畫完，顏色與粗細查表 */
+export const OV_BATCH = OV.replace('uniform float uW, uLinePx;', 'attribute float aLine; uniform vec4 uL[LINE_N]; uniform float uLinePx; flat varying vec3 vL;').replace('void main(){ vUv = uv;', 'void main(){ vUv = uv; vec4 lineK = uL[int(aLine + .5)]; vL = lineK.rgb;').replace('* uW * aOutline', '* lineK.a * aOutline');
+export const OF_BATCH = OF.replace('uniform vec3 uC, uSun;', 'uniform vec3 uSun; flat varying vec3 vL;').replace('uC*mix', 'vL*mix').replace('uniform sampler2D uMap; ', '');
 export function outlineMaterial(mat) {
   const oc = scope().outlines; if (oc.has(mat)) return oc.get(mat); const d = mat.userData;
   const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { value: col(d.outlineColor || PAL.line).clone() }, uW: { value: d.outlineWidth ?? 1 }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun } });
-  if (d.tint) { const c0 = m.uniforms.uC.value.clone(); onTint((slot) => { if (d.tint.slots[0] === slot) lineTint(d.tint, c0, m.uniforms.uC.value); }); }
+  if (d.tint) { const c0 = m.uniforms.uC.value.clone(); onTint((slot) => { if (d.tint.slots[0] === slot) lineTint(d.tint, c0, m.uniforms.uC.value); }, mat); }
   oc.set(mat, m); return m;
 }
 /** 程式繪製貼圖：draw(ctx2d, w, h)。srgb=false 用於 mask。注意 canvas y=0 在上 → uv v=1 在上（flipY 預設開）。 */
-/** 貼圖解析度倍率：畫的內容與座標不變，只是畫布變小。建立角色之前設定（手機、低畫質用小的） */
-export const TEX = { scale: 1 };
+/** 貼圖解析度倍率（core/detail.js）：畫的內容與座標不變，只是像素變少。真正作畫延到上傳的那一刻，所以建立角色時不花時間、記憶體裡也不留原稿 */
 export function canvasTex(w, h, draw, { srgb = true, repeat = false } = {}) {
-  const c = document.createElement('canvas'), k = Math.max(TEX.scale, Math.min(1, 64 / Math.min(w, h))); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext('2d', { willReadFrequently: false }); if (k !== 1) x.scale(c.width / w, c.height / h); draw(x, w, h); const t = new GX.CanvasTexture(c);
+  const k = Math.max(DETAIL.on ? DETAIL.tex : 1, Math.min(1, 64 / Math.min(w, h))), t = new GX.BakedTexture(w, h, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), draw);
   t.colorSpace = srgb ? GX.SRGBColorSpace : GX.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = GX.LinearMipmapLinearFilter; if (repeat) t.wrapS = t.wrapT = GX.RepeatWrapping; return t;
 }

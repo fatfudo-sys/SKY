@@ -3,7 +3,7 @@
 const RAD = Math.PI / 180;
 
 export function build(ctx) {
-  const { GX, rig, anat, kit, motif, PAL, toon, chainW, mixW } = ctx;
+  const { GX, rig, anat, kit, motif, PAL, toon, canvasTex, chainW, mixW } = ctx;
   const { lerp, clamp, smooth } = kit, V3 = GX.Vector3;
   const v3 = (a) => new V3(a[0], a[1], a[2]);
 
@@ -125,8 +125,7 @@ export function build(ctx) {
     const A = g.attributes.normal, nn = new V3(); for (let i = 0; i < A.count; i++) { nn.fromBufferAttribute(A, i); nn.y += 0.20; nn.normalize(); A.setXYZ(i, nn.x, nn.y, nn.z); } // 法線微仰，讓金邊反射落在亮階
     g.userData = { base, tri }; return g;
   };
-  /** 貼圖畫在記憶體畫布（willReadFrequently）；繪製內容與 canvasTex 相同 */
-  const tex = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); draw(x, w, h); const t = new GX.CanvasTexture(c); t.colorSpace = srgb ? GX.SRGBColorSpace : GX.NoColorSpace; t.anisotropy = 8; return t; };
+  const tex = (w, h, draw, srgb = true) => canvasTex(w, h, draw, { srgb });
   const gold = toon({ name: 'gold', kind: 'metal', color: PAL.gold });
   /** 頂點 i → 骨骼權重（布片查格點；滾邊依所在三角形內插布片的格點） */
   const skinOf = (g, W) => { const d = g.userData; if (!d.tri) { const w = nodeW(g, W); return (p, i) => w[d.nid[i]]; } const w = nodeW(d.base, W); return (p, i) => { const o = {}; for (const [k, f] of d.tri[i]) if (f > 1e-4) blend(o, w[k], f); return top4(Object.entries(o)); }; };
