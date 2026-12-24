@@ -129,17 +129,19 @@ IN.hold = function (o) {
   for (const q of on) { const dx = q.x - o.x, dz = q.z - o.z; lift(q); q.held = 2; q.rel = [c * dx + s * dz, -s * dx + c * dz, q.y - o.y - (q.lift || 0), (q.r - o.r) & 3]; } touch(o); return o;
 };
 // 還沒擺出來的東西：只在手上，放下才佔位
-IN.ghost = function (id, r, opt) { const k = IN.kinds[id]; if (!k) return null; const [w, d] = foot(k, r & 3, opt); const o = { id: nextId++, k: id, kind: k, x: 0, z: 0, r: (r | 0) & 3, w, d, layer: layerOf(k), opt: opt || {}, use: null, y: 0, host: 0, house: -1, held: 1, on: [], from: null }; objs.push(o); return o; };
+IN.ghost = function (id, r, opt) { const k = IN.kinds[id]; if (!k) return null; const [w, d] = foot(k, r & 3, opt); const o = { id: nextId++, k: id, kind: k, x: 0, z: 0, r: (r | 0) & 3, w, d, layer: layerOf(k), opt: opt || {}, use: null, y: 0, host: 0, house: -1, held: 1, on: [], from: null }; objs.push(o); if (k.taken && k.placed) k.placed(o); return o; };
+const treeTo = (q, x, z, y) => { if (q.trees) { for (const t of q.trees) { t.x += x - q.x; t.z += z - q.z; t.y += y - q.y; } if (typeof SM !== 'undefined') SM.dirty = true; } };      // 樹畫在遊戲的樹裡：跟著挪
 IN.carry = function (o, x, z, y, r) {      // 手上的東西移到這裡（不對齊、不檢查）
+  treeTo(o, x, z, y);
   if (r != null && r !== o.r) { o.r = r & 3; [o.w, o.d] = foot(o.kind, o.r, o.opt); } o.x = x; o.z = z; o.y = y; const a = o.r * PI / 2 + (o.spin || 0), c = Math.cos(a), s = Math.sin(a);
   if (o.on) for (const q of o.on) { const e = q.rel; q.x = x + c * e[0] + s * e[1]; q.z = z - s * e[0] + c * e[1]; q.y = y + e[2]; const n = (o.r + e[3]) & 3; if (n !== q.r) { q.r = n; [q.w, q.d] = foot(q.kind, n, q.opt); } q.spin = o.spin || 0; q.lift = 0; if (q.kin && q.kind.placed) q.kind.placed(q); }
 };
 IN.settle = function (o, x, z, r, force) {      // 放下：{ ok, why }；force 不檢查（放回原處）
   if (!o.held) return IN.move(o, x, z, r); r &= 3; const c = IN.canPlace(o.k, x, z, r, o.opt, o.id); if (!c.ok && !force) return c; if (!c.ok) { c.x = x; c.z = z; c.y = o.from ? o.from.y : IN.heightAt(x, z); c.host = o.from && o.from.host ? IN.byId(o.from.host) : null; [c.w, c.d] = foot(o.kind, r, o.opt); }
-  o.spin = 0; IN.carry(o, c.x, c.z, c.y, r); o.w = c.w; o.d = c.d; o.held = 0; o.host = o.layer === 2 && c.host ? c.host.id : 0; o.from = null; drop(o); if (o.kind.placed) o.kind.placed(o);
+  o.spin = 0; IN.carry(o, c.x, c.z, c.y, r); o.w = c.w; o.d = c.d; o.held = 0; o.host = o.layer === 2 && c.host ? c.host.id : 0; o.from = null; if (o.kind.taken) o.kind.taken(o); drop(o); if (o.kind.placed) o.kind.placed(o);
   for (const q of o.on || []) { q.held = 0; q.spin = 0; q.rel = null; drop(q); if (q.kind.placed && !q.kin) q.kind.placed(q); } o.on = null; c.ok = true; return c;
 };
-IN.unhold = function (o) { if (!o.held) return; if (!o.from) { objs.splice(objs.indexOf(o), 1); o.gone = true; return; } const f = o.from; IN.settle(o, f.x, f.z, f.r, true); };
+IN.unhold = function (o) { if (!o.held) return; if (!o.from) { objs.splice(objs.indexOf(o), 1); o.gone = true; if (o.kind.taken) o.kind.taken(o); return; } const f = o.from; IN.settle(o, f.x, f.z, f.r, true); };
 // 附屬：跟著 o 走、不佔格、不存檔（灶的煙囪、田裡的菜）
 IN.addKin = function (o, id, dx, dz, dr, opt) { const a = o.r * PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)), q = IN.add(id, o.x + c * dx + s * dz, o.z - s * dx + c * dz, (o.r + (dr || 0)) & 3, Object.assign({ free: true, fixed: true, kin: o.id }, opt), true); return q; };
 // 牆或地改了（自己砌的牆、鋪的地）：重算平面與碰撞，東西都留在原處
@@ -169,7 +171,10 @@ IN.path = function (x0, z0, x1, z1) {
 // reachable(x, z)：從門走得到嗎（佈置時用：封死了就不讓放）
 function fill() { if (floodV === G.ver) return flood; freeMap(); flood = new Uint8Array(G.nx * G.nz); const d = IN.room, q0 = d.doors[0] || d.spawn, s = q0 && near(cell(q0.x), cell(q0.z)); floodV = G.ver; if (!s) return flood; const Q = [s]; flood[at(s[0], s[1])] = 1; while (Q.length) { const [i, j] = Q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (pass(i, j, a, b)) { const c = at(i + a, j + b); if (!flood[c]) { flood[c] = 1; Q.push([i + a, j + b]); } } } return flood; }
 IN.reachable = function (x, z) { if (!G.occ) return false; const f = fill(), i = cell(x), j = cell(z); return ok(i, j) && !!f[at(i, j)]; };
-IN.reachObj = function (o) { const f = fill(), [i0, j0, n, m] = cells(o.x, o.z, o.w, o.d); for (let j = j0 - 1; j <= j0 + m; j++) for (let i = i0 - 1; i <= i0 + n; i++) if (ok(i, j) && f[at(i, j)] && (i < i0 || j < j0 || i >= i0 + n || j >= j0 + m)) return true; return false; };
+IN.reachObj = function (o) {      // 站得到它旁邊、中間沒有隔著牆
+  const f = fill(), [i0, j0, n, m] = cells(o.x, o.z, o.w, o.d), t = (i, j, a, b, bit) => ok(i, j) && f[at(i, j)] && ok(a, b) && !(G.edge[at(a, b)] & bit);
+  for (let j = j0; j < j0 + m; j++) if (t(i0 - 1, j, i0 - 1, j, 1) || t(i0 + n, j, i0 + n - 1, j, 1)) return true; for (let i = i0; i < i0 + n; i++) if (t(i, j0 - 1, i, j0 - 1, 2) || t(i, j0 + m, i, j0 + m - 1, 2)) return true; if (o.kind.walk || o.kind.solid === false) for (let j = j0; j < j0 + m; j++) for (let i = i0; i < i0 + n; i++) if (ok(i, j) && f[at(i, j)]) return true; return false;
+};
 // 所有的門、要用的東西都走得到嗎；ghost = { k, x, z, r } 假設放下這件
 IN.allReach = function (ghost) { let id = 0, c = null; if (ghost) { const k = IN.kinds[ghost.k]; if (layerOf(k) !== 1 || k.walk || k.solid === false) return true; const [w, d] = foot(k, ghost.r & 3, ghost.opt); c = { x: ghost.x, z: ghost.z, w, d, layer: 1, id: -7 }; const [i0, j0, n, m] = cells(c.x, c.z, w, d); for (let j = j0; j < j0 + m; j++) for (let i = i0; i < i0 + n; i++) if (ok(i, j) && !G.occ[1][at(i, j)]) G.occ[1][at(i, j)] = -7; G.ver++; id = 1; } let r = true; for (const q of IN.room.doors) { const y = q.yaw == null ? IN.YAW : q.yaw; if (!IN.reachable(q.x + Math.sin(y) * .4, q.z + Math.cos(y) * .4)) r = false; } for (const o of objs) if (r && (o.use || o.kind.use) && o.layer === 1 && !IN.reachObj(o)) r = false; if (id) { mark(c, 0); G.ver++; } return r; };
 
