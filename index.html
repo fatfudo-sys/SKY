@@ -10206,7 +10206,7 @@ uSun: { value: new GX.Color(1, 1, 1) }, uShadeTint: { value: new GX.Color(1, 1, 
 uSkinSun: { value: new GX.Color(1, 1, 1) }, uSkinShade: { value: new GX.Color(1, 1, 1) }, uHairShade: { value: new GX.Color(1, 1, 1) },
 uRim: { value: new GX.Color(0.95, 0.98, 1) }, uRimPower: { value: 0.55 },
 uShadowOn: { value: 1 }, uMode: { value: 0 },
-uRes: { value: new GX.Vector2(1000, 1000) }, uLinePx: { value: 1.35 }, uTime: { value: 0 },
+uRes: { value: new GX.Vector2(1000, 1000) }, uLinePx: { value: 1.35 }, uView: { value: new GX.Vector2(1000, 1000) }, uTime: { value: 0 },
 uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) },
 uFlash: { value: new GX.Vector4(0.5, 1, 0.9, 0) },
 };
@@ -17867,7 +17867,7 @@ const PROF = 128;
 function profileTex(half, len) { const d = new Float32Array(PROF * 4); for (let i = 0; i < PROF; i++) { const [l, r] = half(i / (PROF - 1) * len); d.set([(l + r) / 2, Math.max(0, (r - l) / 2), 0, 1], i * 4); } const t = new GX.DataTexture(d, PROF, 1, GX.RGBAFormat, GX.FloatType); t.minFilter = t.magFilter = GX.NearestFilter; t.needsUpdate = true; return t; }
 const PF = `uniform sampler2D uProf; vec2 prof(float y){ float f=clamp(y/uLen,0.,1.)*${PROF - 1}.; float i=floor(f); vec2 a=texture2D(uProf,vec2((i+.5)/${PROF}.,.5)).xy, b=texture2D(uProf,vec2((min(i+1.,${PROF - 1}.)+.5)/${PROF}.,.5)).xy; return mix(a,b,f-i); }`;
 function makeSwordFX(U) {
-const g = new GX.Group(); g.name = 'sword_fx'; const prof = { value: null }, fxLen = { value: 1 }, S = (name, o, v, f) => new GX.ShaderMaterial({ ...ADD, name, uniforms: { ...U, uLen: fxLen, uProf: prof, uK: { value: 1 }, uP: { value: 0 }, uIn: { value: 0 }, uRes: G.uRes, ...o }, vertexShader: v, fragmentShader: `#define COV ${name === 'sword_aura' ? '.35' : '.30'}\nuniform float uK,uP,uIn; ${NOISE}${SPLIT}${PF}${f}` });
+const g = new GX.Group(); g.name = 'sword_fx'; const prof = { value: null }, fxLen = { value: 1 }, S = (name, o, v, f) => new GX.ShaderMaterial({ ...ADD, name, uniforms: { ...U, uLen: fxLen, uProf: prof, uK: { value: 1 }, uP: { value: 0 }, uIn: { value: 0 }, uRes: G.uView, ...o }, vertexShader: v, fragmentShader: `#define COV ${name === 'sword_aura' ? '.35' : '.30'}\nuniform float uK,uP,uIn; ${NOISE}${SPLIT}${PF}${f}` });
 const mesh = (geo, mat, order) => { const m = new GX.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; m.userData.fx = true; g.add(m); return m; };
 const aura = mesh(kit.grid((u, v) => [u * 2 - 1, v, 0], 1, 1), S('sword_aura', {}, `uniform float uLen; varying vec2 q; varying float vF; void main(){ vec3 A=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz); float s=length((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz); float y=-.16+position.y*(uLen+.62); vec3 P=(modelViewMatrix*vec4(0.,y,0.,1.)).xyz; vec3 X=cross(A,projectionMatrix[3][3]>.5?vec3(0.,0.,1.):normalize(-P)); float l=length(X); X/=max(l,1e-3); vF=dot(X,normalize((modelViewMatrix*vec4(1.,0.,0.,0.)).xyz)); float x=position.x*.32; q=vec2(x,y); P+=X*x*s; P.z-=.035*s; gl_Position=projectionMatrix*vec4(P,1.); }`, `
     varying vec2 q; varying float vF; ${KM}
@@ -33507,11 +33507,13 @@ const c = S.cam.pos, px = (SF.h || 900) / (1.109 * Math.max(.5, Math.hypot(c[0] 
 }
 }
 const tier = t => t[qName] != null ? t[qName] : t.high;
-let weak = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weak && AQ.rung > 4); return weak ? 'low' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+let weak = false, weakQ = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weakQ && AQ.rung > 4); return weak ? 'low' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+let sayFail = null; XX.on('state', s => { if (s === 'play' && sayFail) { sayFail(); sayFail = null; } });
 function fail(e, l) {
-if (dead) return; XX.logErr('heroBody.' + l, e); dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
+if (dead) return; { const q = window.XX_quietErr; window.XX_quietErr = true; try { XX.logErr('heroBody.' + l, e); } finally { window.XX_quietErr = q; } } dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
 HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; HERO.tick = HERO.draw = null; HERO.play = () => false; HERO.stop = () => { }; HERO.clipDur = () => 1; HERO.blade = HERO.streak = HERO.hand = HERO.matrix = HERO.cut = null; HERO.trail = HERO.hold = 0; HERO.board.w = 0; HERO.board.tip = null;
 const a = av; av = null; if (a) try { if (scene) scene.remove(a.object); a.dispose(); } catch (x) { XX.logErr('heroBody.dispose', x); } sayReady(false);
+sayFail = () => { if (XX.ui && XX.ui.toast) XX.ui.toast('這部裝置畫不出主角原本的模樣，先由簡單的人物代替'); }; if (XX.state === 'play') { sayFail(); sayFail = null; }
 }
 function broken(list, root) {
 const bad = []; for (const p of list || []) {
@@ -33559,7 +33561,7 @@ if (r.value === 'wait' || now() - t0 > max) return;
 }
 let chain = Promise.resolve(), swapT = 0, swapQ = '', swapping = false;
 const serial = f => { const p = chain.then(f, f); chain = p.catch(() => { }); return p; };
-let weakQ = false, wantQ = '';
+let wantQ = '';
 function watchLevel() {
 const q = level(); if (q === (wantQ || HERO.level) || swapping) { swapQ = ''; if (!swapping) weakQ = weak; return; }
 if (swapQ !== q) { swapQ = q; const wasWeak = weakQ; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); if (weak !== wasWeak) swapT = now() + 1000 * (weak ? CFG.settleLite : CFG.settleBack); }
@@ -33749,11 +33751,12 @@ let mv = null, mp = null, late = false, lateFB = null, lateRB = null, lateK = ''
 const HS = { def: {}, shadow: { polygonOffset: [1, 1] }, reflection: { frontFace: 0x0900 } };
 function into(pass, fb, w, h, mask, view, proj, hs) {
 mv = mv || new LY.GX.Matrix4(); mp = mp || new LY.GX.Matrix4(); mv.fromArray(view); mp.fromArray(proj); cam.view = mv; cam.projection = mp;
-req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls;
+req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; LY.G.uView.value.set(w, h); req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls;
 flatFirst(true); try { R.renderInto(req); } finally { flatFirst(false); }
 R.hostState = HS.def; const n = R.info.render.calls - c; stats.draws += n; HERO.draws[pass] = n;
 }
 HERO.draws = {};
+const ink = h => { const G = LY.G, one = h > 0 && !(SF.samples > 1); G.uRes.value.y = one ? h : 1000; G.uLinePx.value = one ? 1000 / h : 1.35; };
 const proj = () => M4.persp(58 * Math.PI / 180, rndW() / rndH(), .08, 5000);
 function waterBehind() {
 if (P.swim) return false;
@@ -33768,7 +33771,7 @@ function draw(pass, target) {
 if (!SM.tex && pass !== 'opaque') return;
 const w = SF.w, h = SF.h, mask = tier(CFG.outline) && !(AQ.lite && !HERO.light) ? 3 : 1;
 if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); return; }
-const pr = proj(), view = M4.mul(invert(pr), VP);
+const pr = proj(), view = M4.mul(invert(pr), VP); ink(h);
 if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 8, view, pr, HS.reflection); return; }
 if (pass === 'opaque') { feed(null, 0); into('opaque', SF.ms, w, h, mask, view, pr); return; }
 if (pass === 'sheer') { late = waterBehind(); if (late) return; feed(null, 0); into('transparent', SF.ms, w, h, mask, view, pr); return; }
@@ -33788,7 +33791,7 @@ HERO.snapshot = function (o) {
 if (!HERO.ready || gl.isContextLost()) return null; o = Object.assign({ w: 256, h: 256, focus: .5, size: 1.9, yaw: 0, pitch: 0, ss: 2 }, o); const w = Math.round(o.w * o.ss), h = Math.round(o.h * o.ss);
 const fb0 = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp0 = gl.getParameter(gl.VIEWPORT), tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
 const fb = target(tex, w, h), cy = P.y + (HERO.lift || 0) + HERO.height * o.focus, f = 22 * Math.PI / 180, D = o.size / (2 * Math.tan(f / 2)), a = P.yaw + o.yaw, cp = Math.cos(o.pitch), eye = [P.x + Math.sin(a) * cp * D, cy + Math.sin(o.pitch) * D, P.z + Math.cos(a) * cp * D];
-const pr = M4.persp(f, w / h, D * .2, D * 3), vw = M4.lookAt(eye, [P.x, cy, P.z], [0, 1, 0]); feed(o.light || STUDIO(a), 0); av.distance(0); into('opaque', fb, w, h, 3, vw, pr); into('transparent', fb, w, h, 3, vw, pr); feed(null, 0);
+const pr = M4.persp(f, w / h, D * .2, D * 3), vw = M4.lookAt(eye, [P.x, cy, P.z], [0, 1, 0]); feed(o.light || STUDIO(a), 0); ink(0); av.distance(0); into('opaque', fb, w, h, 3, vw, pr); into('transparent', fb, w, h, 3, vw, pr); feed(null, 0);
 const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.viewport(...vp0); gl.deleteTexture(tex);
 const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; const id = x.createImageData(w, h); for (let y = 0; y < h; y++) id.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(id, 0, 0);
 const r = document.createElement('canvas'); r.width = o.w; r.height = o.h; const rx = r.getContext('2d'); rx.imageSmoothingQuality = 'high'; rx.drawImage(c, 0, 0, o.w, o.h); return r;
@@ -48039,6 +48042,7 @@ drag.addEventListener('pointerup', guard(up, 'dragUp')); drag.addEventListener('
 drag.addEventListener('wheel', guard(e => { e.stopPropagation(); e.preventDefault(); stepFrame(e.deltaY < 0 ? 1 : -1); }, 'wheel'), { passive: false });
 for (const t of ['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'touchstart', 'touchmove']) drag.addEventListener(t, e => { e.stopPropagation(); if (t === 'dblclick') resetView(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'touchstart' || t === 'touchmove' });
 }
+if (HERO.whenReady) HERO.whenReady.then(ok => { if (!ok && CR.open) render(); });
 XX.on('charReady', () => { if (!CR.open) return; for (const [id] of TABS) tabBtn[id].hidden = false; live(); render(); });
 let wheelT = 0;
 function stepFrame(dir) {

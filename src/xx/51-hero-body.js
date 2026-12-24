@@ -69,12 +69,14 @@ function feed(o, late) {
 // =====================================================================================================
 const tier = t => t[qName] != null ? t[qName] : t.high;
 // 自動畫質退到 R7 以下（顯示卡很弱）：不論選了哪一級都用最輕的身體；回到 R4 以上才換回來。近看她的畫面（創角、裝備頁）不換
-let weak = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weak && AQ.rung > 4); return weak ? 'low' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+let weak = false, weakQ = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weakQ && AQ.rung > 4); return weak ? 'low' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 // 放棄她、換替身：每幀的更新與繪製都停掉，等在暖機隊伍裡的人放行，資源只釋放一次
-function fail(e, l) {
-  if (dead) return; XX.logErr('heroBody.' + l, e); dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
+let sayFail = null; XX.on('state', s => { if (s === 'play' && sayFail) { sayFail(); sayFail = null; } });      // 進到遊戲才說
+function fail(e, l) {              // 有替身頂著，遊戲照玩：不在玩家畫面上攤開錯誤訊息（XX.errors 與主控台仍有）
+  if (dead) return; { const q = window.XX_quietErr; window.XX_quietErr = true; try { XX.logErr('heroBody.' + l, e); } finally { window.XX_quietErr = q; } } dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
   HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; HERO.tick = HERO.draw = null; HERO.play = () => false; HERO.stop = () => { }; HERO.clipDur = () => 1; HERO.blade = HERO.streak = HERO.hand = HERO.matrix = HERO.cut = null; HERO.trail = HERO.hold = 0; HERO.board.w = 0; HERO.board.tip = null;
   const a = av; av = null; if (a) try { if (scene) scene.remove(a.object); a.dispose(); } catch (x) { XX.logErr('heroBody.dispose', x); } sayReady(false);
+  sayFail = () => { if (XX.ui && XX.ui.toast) XX.ui.toast('這部裝置畫不出主角原本的模樣，先由簡單的人物代替'); }; if (XX.state === 'play') { sayFail(); sayFail = null; }
 }
 /** 驅動不接受的程式。身體（臉、衣、髮的本體）畫不出來＝不能用她；描邊、光環、兵器光效少了就算了，只記一筆 */
 function broken(list, root) {
@@ -126,7 +128,7 @@ function pump() {                       // 每一幀做幾步暖機
 // 畫質改變：照新的精細度在背後另建一副身體，造型、兵器、姿態照舊，備妥才換上，舊的整副釋放
 let chain = Promise.resolve(), swapT = 0, swapQ = '', swapping = false;
 const serial = f => { const p = chain.then(f, f); chain = p.catch(() => { }); return p; };       // 換裝與換身體一件一件來
-let weakQ = false, wantQ = '';           // 最近一次要求的級別（建失敗也記著，不會一直重試）；HERO.level 是畫面上這副身體的級別
+let wantQ = '';           // weakQ：這副身體是不是因為顯示卡太弱才換的（只在 R7 以下閃一下、還沒換就回到 R5～R6 的不算）。wantQ：最近一次要求的級別（建失敗也記著，不會一直重試）；HERO.level 是畫面上這副身體的級別
 function watchLevel() {
   const q = level(); if (q === (wantQ || HERO.level) || swapping) { swapQ = ''; if (!swapping) weakQ = weak; return; }
   if (swapQ !== q) { swapQ = q; const wasWeak = weakQ; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); if (weak !== wasWeak) swapT = now() + 1000 * (weak ? CFG.settleLite : CFG.settleBack); }
@@ -347,11 +349,13 @@ let mv = null, mp = null, late = false, lateFB = null, lateRB = null, lateK = ''
 const HS = { def: {}, shadow: { polygonOffset: [1, 1] }, reflection: { frontFace: 0x0900 } };
 function into(pass, fb, w, h, mask, view, proj, hs) {
   mv = mv || new LY.GX.Matrix4(); mp = mp || new LY.GX.Matrix4(); mv.fromArray(view); mp.fromArray(proj); cam.view = mv; cam.projection = mp;
-  req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls;
+  req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; LY.G.uView.value.set(w, h); req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls;
   flatFirst(true); try { R.renderInto(req); } finally { flatFirst(false); }     // 她的 flat 值（材質格號、描邊色）在同一個三角形裡都相同：取第一個頂點，Direct3D 就不必多一道幾何著色器
   R.hostState = HS.def; const n = R.info.render.calls - c; stats.draws += n; HERO.draws[pass] = n;
 }
 HERO.draws = {};
+// 描邊的粗細照畫面高度等比，平常不到一個像素，靠多重取樣才畫得勻。沒有多重取樣時（R8）那樣的線會斷成一點一點，改成正好一個像素
+const ink = h => { const G = LY.G, one = h > 0 && !(SF.samples > 1); G.uRes.value.y = one ? h : 1000; G.uLinePx.value = one ? 1000 / h : 1.35; };
 const proj = () => M4.persp(58 * Math.PI / 180, rndW() / rndH(), .08, 5000);
 // 她身後看得到水面嗎：水面在場景之後才畫，先畫好的薄紗會把它擋掉一塊 → 這時改在水之後畫
 function waterBehind() {
@@ -367,7 +371,7 @@ function draw(pass, target) {
   if (!SM.tex && pass !== 'opaque') return;
   const w = SF.w, h = SF.h, mask = tier(CFG.outline) && !(AQ.lite && !HERO.light) ? 3 : 1;     // 第 0 層本體、第 1 層描邊（R8 輕量不畫）；第 2、3 層是投影與倒影專用的輕網格
   if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); return; }
-  const pr = proj(), view = M4.mul(invert(pr), VP);
+  const pr = proj(), view = M4.mul(invert(pr), VP); ink(h);
   if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 8, view, pr, HS.reflection); return; }
   if (pass === 'opaque') { feed(null, 0); into('opaque', SF.ms, w, h, mask, view, pr); return; }
   if (pass === 'sheer') { late = waterBehind(); if (late) return; feed(null, 0); into('transparent', SF.ms, w, h, mask, view, pr); return; }
@@ -392,7 +396,7 @@ HERO.snapshot = function (o) {
   if (!HERO.ready || gl.isContextLost()) return null; o = Object.assign({ w: 256, h: 256, focus: .5, size: 1.9, yaw: 0, pitch: 0, ss: 2 }, o); const w = Math.round(o.w * o.ss), h = Math.round(o.h * o.ss);
   const fb0 = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp0 = gl.getParameter(gl.VIEWPORT), tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   const fb = target(tex, w, h), cy = P.y + (HERO.lift || 0) + HERO.height * o.focus, f = 22 * Math.PI / 180, D = o.size / (2 * Math.tan(f / 2)), a = P.yaw + o.yaw, cp = Math.cos(o.pitch), eye = [P.x + Math.sin(a) * cp * D, cy + Math.sin(o.pitch) * D, P.z + Math.cos(a) * cp * D];
-  const pr = M4.persp(f, w / h, D * .2, D * 3), vw = M4.lookAt(eye, [P.x, cy, P.z], [0, 1, 0]); feed(o.light || STUDIO(a), 0); av.distance(0); into('opaque', fb, w, h, 3, vw, pr); into('transparent', fb, w, h, 3, vw, pr); feed(null, 0);
+  const pr = M4.persp(f, w / h, D * .2, D * 3), vw = M4.lookAt(eye, [P.x, cy, P.z], [0, 1, 0]); feed(o.light || STUDIO(a), 0); ink(0); av.distance(0); into('opaque', fb, w, h, 3, vw, pr); into('transparent', fb, w, h, 3, vw, pr); feed(null, 0);
   const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.viewport(...vp0); gl.deleteTexture(tex);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; const id = x.createImageData(w, h); for (let y = 0; y < h; y++) id.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(id, 0, 0);
   const r = document.createElement('canvas'); r.width = o.w; r.height = o.h; const rx = r.getContext('2d'); rx.imageSmoothingQuality = 'high'; rx.drawImage(c, 0, 0, o.w, o.h); return r;

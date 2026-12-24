@@ -14,7 +14,7 @@ export function profileTex(half, len) { const d = new Float32Array(PROF * 4); fo
 const PF = /* glsl */`uniform sampler2D uProf; vec2 prof(float y){ float f=clamp(y/uLen,0.,1.)*${PROF - 1}.; float i=floor(f); vec2 a=texture2D(uProf,vec2((i+.5)/${PROF}.,.5)).xy, b=texture2D(uProf,vec2((min(i+1.,${PROF - 1}.)+.5)/${PROF}.,.5)).xy; return mix(a,b,f-i); }`;
 
 export function makeSwordFX(U) {
-  const g = new GX.Group(); g.name = 'sword_fx'; const prof = { value: null }, fxLen = { value: 1 }, S = (name, o, v, f) => new GX.ShaderMaterial({ ...ADD, name, uniforms: { ...U, uLen: fxLen, uProf: prof, uK: { value: 1 }, uP: { value: 0 }, uIn: { value: 0 }, uRes: G.uRes, ...o }, vertexShader: v, fragmentShader: `#define COV ${name === 'sword_aura' ? '.35' : '.30'}\nuniform float uK,uP,uIn; ${NOISE}${SPLIT}${PF}${f}` });
+  const g = new GX.Group(); g.name = 'sword_fx'; const prof = { value: null }, fxLen = { value: 1 }, S = (name, o, v, f) => new GX.ShaderMaterial({ ...ADD, name, uniforms: { ...U, uLen: fxLen, uProf: prof, uK: { value: 1 }, uP: { value: 0 }, uIn: { value: 0 }, uRes: G.uView, ...o }, vertexShader: v, fragmentShader: `#define COV ${name === 'sword_aura' ? '.35' : '.30'}\nuniform float uK,uP,uIn; ${NOISE}${SPLIT}${PF}${f}` });
   const mesh = (geo, mat, order) => { const m = new GX.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; m.userData.fx = true; g.add(m); return m; };
 
   /* 劍氣：沿劍軸的面向鏡頭薄片，在片元裡重建劍形距離場 */

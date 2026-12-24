@@ -435,6 +435,7 @@ XX.reg('lateTick', function creatorCam() {
   drag.addEventListener('wheel', guard(e => { e.stopPropagation(); e.preventDefault(); stepFrame(e.deltaY < 0 ? 1 : -1); }, 'wheel'), { passive: false });
   for (const t of ['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'touchstart', 'touchmove']) drag.addEventListener(t, e => { e.stopPropagation(); if (t === 'dblclick') resetView(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t === 'touchstart' || t === 'touchmove' });
 }
+if (HERO.whenReady) HERO.whenReady.then(ok => { if (!ok && CR.open) render(); });      // she cannot be drawn here: say so instead of "later"
 XX.on('charReady', () => { if (!CR.open) return; for (const [id] of TABS) tabBtn[id].hidden = false; live(); render(); });      // she arrived while the page was open
 let wheelT = 0;
 function stepFrame(dir) {     // +1 = closer

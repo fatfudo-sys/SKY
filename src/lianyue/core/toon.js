@@ -11,7 +11,7 @@ export const G = {
   uSkinSun: { value: new GX.Color(1, 1, 1) }, uSkinShade: { value: new GX.Color(1, 1, 1) }, uHairShade: { value: new GX.Color(1, 1, 1) }, // 肌膚與頭髮自己的一份：場景的天光偏藍偏暗，直接乘上去臉會變成褐色
   uRim: { value: new GX.Color(0.95, 0.98, 1) }, uRimPower: { value: 0.55 },
   uShadowOn: { value: 1 }, uMode: { value: 0 }, // 0 卡通 1 素模
-  uRes: { value: new GX.Vector2(1000, 1000) }, uLinePx: { value: 1.35 }, uTime: { value: 0 },
+  uRes: { value: new GX.Vector2(1000, 1000) }, uLinePx: { value: 1.35 }, uView: { value: new GX.Vector2(1000, 1000) }, /* uRes、uLinePx：描邊粗細，以千行高的畫面計（線寬隨畫面等比）；uView：這一趟真正的畫布大小，點精靈用 */ uTime: { value: 0 },
   uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) }, // 頭部朝前 / 角色左(+X) / 頭中心，每幀更新
   uFlash: { value: new GX.Vector4(0.5, 1, 0.9, 0) }, // rgb + 強度（施法泛光）
 };
