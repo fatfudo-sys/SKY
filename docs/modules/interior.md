@@ -81,6 +81,8 @@ XX.interior.define({
 });
 ```
 
+其他欄位：`back: 6` 後面兩邊的地多留幾公尺才化進遠景（有山壁時用）；房子的 `link: [1]` 與隔壁房子連通，走進一間兩間的屋頂一起打開；`roof: { build(b, h, lod) }` 自己畫屋頂；`ground: { build(b) }` 自己畫地面；鋪面加 `hide: 1` 只算高度與能不能走、不畫（形狀由自己的物件畫）。`IN.nogo(x, z)`：這一格是水、不能擺東西。
+
 鋪面（`floors`）可以伸出院子的界線，例如門前的街：會跟著地面下沉、化進遠景。`free: true` 的物件也可以放在界線外當景，走不到。坐著的人（`pose: 'sit'`）座標寫椅子的中心。
 
 房子的四面沒寫到的牆＝整面實牆。樓上、地下室、別院都是另一個房間，用 `doors` 連；從哪一層出去都回到最早那道外門。
@@ -125,7 +127,7 @@ XX.interior.kind('altar', {
 `b` 是 `XX.qzKit.Bld`（box、beam、pole、lathe、sheet、face、tri、lump…），`kit.parts` 是城裡房子的零件，`kit.C` 是室內配色，`kit.M` 是材質。
 布料塗純色用 `b.mat(M.CLOTH, 顏色).aux(1)`，要有褶紋用 `.aux(0)`。疊在同一面上的圖案每層至少差 4 毫米，否則遠鏡頭下會閃。
 樹、竹用 `bamboo`、`pine`、`willow` 三種，畫的是遊戲原來的樹；別的樹種用 `XX.interior.treeKind('c_plum', 'blossom', { s: .62 })` 登記。
-自己的牆式寫 `XX.interior.wallStyles.名字 = (b, w, lod) => …`，`kit.spans panels posts doorway` 可以借用（例：農舍的 `cabin`）。
+現成的牆式還有 `rock` 鑿出來的石壁、`half` 一面灰泥、一面石壁、`rubble` 亂石院牆、`weave` 竹編籬（`99-rp-sect-1-kit.js`）。自己的牆式寫 `XX.interior.wallStyles.名字 = (b, w, lod) => …`，`kit.spans panels posts doorway` 可以借用（例：農舍的 `cabin`）。
 
 已有的種類：rug mat table lowtable stool chair cushion bed shelf chest screen lampstand candle lantern teaset scrolls vase scroll stove jar crate field planter rock bench woodpile bamboo pine willow。
 農家的東西在 `99-r-cottage-1-kinds.js`，名字都以 `c_` 開頭：c_stove c_chimney（炊煙）c_bed c_bench c_dresser c_wash c_cupboard c_wheel c_rack c_kettle c_chair c_yarn c_tools c_hang c_kite c_notch c_fu c_shelf c_oil c_meal c_sacks c_firewood c_vat c_broom c_rug c_well c_laundry c_trellis c_gate c_coop c_trays c_block c_stack c_mill c_crop c_flowers c_vine c_hen c_cat c_fly c_plum。雞、貓、粉蝶的走動寫在 `99-r-cottage-2-room.js`，座標是這間木屋專用的。
@@ -184,6 +186,15 @@ IN.gl.snap([{ k, opt }], 128, {});                                // 這幾件�
 
 繪製清單放在型別陣列裡重複使用；草叢在建房間時排好，每幀只剔除。會擋住人的東西與牆飾，擺設變了才重挑。小地圖的地、牆、家具那一層也是變了才重畫。
 要改這一段時，用瀏覽器的配置取樣（HeapProfiler.startSampling，連同已回收的）看每幀產生多少，不要只看程式碼。
+
+### 合批
+
+靜靜擺著的物件照所在的房子併成一個網格（`99-qz-in-3-gl.js` 的 `bake`），一屋只畫兩次，影子一次。位置、方向、深淺、紋理種子都烤進頂點，畫面與單獨畫時一樣。
+
+- 有 `tick`、拿在手上、半透明、染色、被看穿、剛搬過的單獨畫；擺設停下來 45 幀後重併。佈置模式開著時不重併。
+- 自己的物件會改 `o.x`、`o.opt.yaw` 又沒有 `tick` 時，種類寫 `nobatch: 1`。
+- 東西很多時（低畫質 9 萬、中畫質 17 萬個三角形以上），比一個像素小的細節會收掉（`slim`、`LIM`）；高畫質不收。
+- `IN.batch = false` 後重進房間可關掉比對。`IN.gl.stats` 的 `batchMb`、`slim`、`objTris` 是合批的大小、收到多細（公尺）、收之前的三角形。
 
 ## 外界暫停的名單
 

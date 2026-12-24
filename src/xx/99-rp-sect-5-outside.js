@@ -64,5 +64,5 @@ SK.out = {}; for (const t in DOOR) { const [S, x, z, room, label] = DOOR[t], a =
 // 輿圖上的「家」：現在住的那一處
 H.mapSpot = () => { const s = H.state(), o = SK.out[s.tier]; if (o) return { x: o.dx, z: o.dz, name: IN.defs[H.roomId()].name }; const q = IN.doorsOut.find(d => d.room === 'shen-home'); return q ? { x: q.x, z: q.z, name: '家', town: 1 } : null; };
 // 院子佔到的樹移開：樹是在這之前種的，換掉的只有院牆裡的那幾棵
-{ const hit = t => { for (const [S, x0, x1, z0, z1] of [[SK.siteH, -9, 10, -7.5, 10], [SK.siteX, -10, 11, -8, 13]]) { const lx = S.x - t.x, lz = S.z - t.z; if (lx > x0 && lx < x1 && lz > z0 && lz < z1) return true; } return false; }; XX.onReady(() => { if (typeof trees !== 'undefined') for (let i = trees.length - 1; i >= 0; i--) if (hit(trees[i])) trees.splice(i, 1); }, 'sect:trees'); }
+{ const hit = t => { for (const [S, x0, x1, z0, z1] of [[SK.siteH, -9, 10, -7.5, 10], [SK.siteX, -10, 11, -8, 17.5]]) { const lx = S.x - t.x, lz = S.z - t.z; if (lx > x0 && lx < x1 && lz > z0 && lz < z1) return true; } return false; }; XX.onReady(() => { if (typeof trees !== 'undefined') for (let i = trees.length - 1; i >= 0; i--) if (hit(trees[i])) trees.splice(i, 1); }, 'sect:trees'); }
 })();

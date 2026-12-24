@@ -29,6 +29,8 @@ const scene = (b, o, lod) => {
   for (let i = 0; i < (low ? 12 : 24); i++) { const s = 1 + r() * (A.L - 3), p = on(s, r() < .6 ? 1 : .64); if (Math.abs(s - sf) < 1.3) continue; SK.bush(b, low, p[0], p[1] - .05, p[2], .22 + r() * .26); }
   for (let i = 0; i < (low ? 14 : 40); i++) { const s = 2 + r() * (A.L - 5); if (Math.abs(s - sf) < 1) continue; const f = A.foot(s), p = on(s, .97); SK.vine(b, p[0] + f[2] * .10, p[1], p[2] + f[3] * .10, .7 + r() * 1.5, r, low, f[2], f[3]); }
   for (let i = 0; i < (low ? 14 : 30); i++) { const s = A.L * r(), f = A.foot(s); if (Math.abs(s - sf) < 1.9 || f[1] < 0 && f[0] > 6 && f[0] < W) continue; const k = .35 + r() * .55; SK.stone(b, f[0] + f[2] * k, .04, f[1] + f[3] * k, .16 + r() * .24, r, low); if (r() < .6) SK.fern(b, f[0] + f[2] * (k + .25), 0, f[1] + f[3] * (k + .1), .26 + r() * .16, r, low); }
+  // 潭後面、山腳外側的地：不然從山壁與院牆的縫會看到底下的雲
+  { b.mat(M.SOIL).aux(1); Q.surf(b, (i, j) => { const x = lerp(W + .30, W + 4.6, i), z = lerp(W - 7, W + .9, j); return [x, -.05 + .55 * i + .05 * (n2(x * 1.7, z * 1.7) - .5), z, x, z]; }, 6, 8, true); }
   // 瀑布：兩段，落進潭裡
   { const x = W + .15, z = cz(W), top = on(sf, 1), mid = on(sf, .45), yaw = -PI / 2; SK.fall(b, top[0] - .02, mid[1] - .1, z, top[1] + .02, .85, yaw, .50, low); SK.fall(b, Math.min(mid[0] - .25, x), -.20, z + .06, mid[1] + .05, 1.35, yaw, .60, low); for (const [dx, dz, s] of [[-.05, -.72, .34], [.0, .78, .38], [-.62, -.98, .22], [-.62, 1.05, .20]]) SK.stone(b, x + dx, .0, z + dz, s, r, low, [.86, .88, .86]); }
   // 溪水與兩岸的石頭
