@@ -235,7 +235,8 @@ function paintMask(x, W, H) {
 
 /* ───────────────────────── 建置 ───────────────────────── */
 /** ctx.only==='hands'：只建手（骨骼＋皮膚，屬於身體，各套衣服共用）；否則只建衣袖、護腕、護肩（需先有手） */
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { rig, anat, kit, toon, canvasTex, PAL, motif, mixW, skinLattice, skinChain } = ctx;
   const LOW = '-.018 * smoothstep(1.04, .94, vO.y)'; // 垂下的袖身深度略往前：靠近裙側時，裡面的藏青褶裙不會穿出袖面
   const front = `{ vec4 q2 = projectionMatrix * (pView + vec4(0., 0., .018 * smoothstep(1.04, .94, vO.y), 0.)); gl_Position.z = q2.z / q2.w * gl_Position.w; }`, gold = toon({ name: 'arms_gold', kind: 'metal', color: PAL.gold, hook: { vmain: front } }), jade = toon({ name: 'arms_jade', kind: 'jade', color: PAL.jade, hook: { vmain: front } });
@@ -252,7 +253,7 @@ export function build(ctx) {
   const both = (g, mat, o0) => { let o = o0; if (typeof o.skin === 'function') { const f = o.skin, M = []; o = { ...o, skin: (p, i, t) => (M[i] ||= f(p, i, t)) }; } rig.add(g, mat, o); rig.add(kit.mirrorX(g), mat, { ...o, skin: kit.mirrorSkin(o.skin), color: typeof o.color === 'function' ? (p, i, t) => o.color([-p[0], p[1], p[2]], i, t) : o.color, shade: typeof o.shade === 'function' ? (p, i, t, n) => o.shade([-p[0], p[1], p[2]], i, t, n) : o.shade }); };
 
   const mx = (p, s) => [p[0] * s, p[1], p[2]], chains = {}, tas = {};
-  if (ctx.only === 'hands') { for (const [s, m] of [['L_', 1], ['R_', -1]]) for (const n of FN) { let p = s + 'hand'; for (let i = 0; i < 3; i++) { rig.bone(s + n + (i + 1), p, mx(FINGERS[n].j[i], m)); p = s + n + (i + 1); } } hands(); return { fingers: FN }; }
+  if (ctx.only === 'hands') { for (const [s, m] of [['L_', 1], ['R_', -1]]) for (const n of FN) { let p = s + 'hand'; for (let i = 0; i < 3; i++) { rig.bone(s + n + (i + 1), p, mx(FINGERS[n].j[i], m)); p = s + n + (i + 1); } } await hands(); return { fingers: FN }; }
   /* 袖鏈（左右） */
   const CX = [0.236, 0.290, 0.345, 0.396], CB = CX.map((x) => YB((x - 0.2267) / 0.173)), Y0 = 1.315;
   for (const [s, m] of [['L_', 1], ['R_', -1]]) {
@@ -267,16 +268,18 @@ export function build(ctx) {
   // 肘部皮膚：只為了從袖口往裡看時手臂不斷開。折肘時袖布會貼進手臂 → 深度往後退，永遠讓外側袖面蓋住（獨立材質，共用的手部不受影響）
   const elbow = toon({ name: 'arms_elbow', kind: 'skin', color: PAL.skin, soft: 0.085, recv: 0.45, hook: { vmain: BACK('.026') } });
   both(kit.grid((u, v) => { const x = lerp(0.296, 0.380, v), [cy, cz, ry, rz] = anat.armAt(x), a = u * Math.PI * 2, k = lerp(1, 0.86, smooth(0, 0.4, v)); /* 內端套進上臂皮膚，兩段之間不留縫 */ return [x, cy + Math.cos(a) * ry * k, cz + Math.sin(a) * rz * k]; }, 10, 3, { closedU: true }), elbow, { skin: 'body', outline: false, name: 'arms_elbow' });
-  bracer(); sleeve(); shoulder(); tassel();
+  await bracer(); await rest(); await sleeve(); await rest(); shoulder(); await rest(); tassel();
   return { chains: { L: chains.L_.map((c) => c.name), R: chains.R_.map((c) => c.name) }, fingers: FN };
 
-  function hands() {
+  async function hands() {
     const tint = (p) => { let k = 0; for (const n of FN) { const f = FINGERS[n]; k = Math.max(k, 0.85 * smooth(0.012, 0.002, Math.hypot(...sub(p, f.j[3])))); if (n !== 'thumb') k = Math.max(k, 0.20 * smooth(0.0085, 0.002, Math.hypot(...sub(p, add(f.j[0], [0, 1, 0], 0.005)))), 0.16 * smooth(0.0065, 0.002, Math.hypot(...sub(p, add(f.j[1], [0, 1, 0], 0.004))))); } return [1, lerp(1, 0.80, k), lerp(1, 0.76, k)]; };
     const ao = (p, i, t, n) => 1 - 0.07 * smooth(-0.2, -0.9, n[1]) * smooth(0.50, 0.53, p[0]); // 掌心遮蔽
     const o = { skin: (p) => handWeights(p), color: tint, shade: ao, name: 'arms_skin', outlineScale: 0.8 };
-    both(kit.fromSDF(palmStubSDF, [[0.450, 1.280, -0.050], [0.580, 1.348, 0.036]], 0.0053, { normalEps: 0.0016 }), skin, o);
+    both(await kit.fromSDFLazy(rest, palmStubSDF, [[0.450, 1.280, -0.050], [0.580, 1.348, 0.036]], 0.0053, { normalEps: 0.0016 }), skin, o);
     // 手指：沿指骨放樣，截面由內往外打到「掌＋指」融合曲面，與掌部同一等值面 → 無接縫
+    await rest();
     for (const n of FN) {
+      await rest();
       const f = FINGERS[n], k0 = n === 'thumb' ? 1 : 0, J = f.j.slice(k0), d0 = norm(sub(J[1], J[0])), dl = norm(sub(f.j[3], f.j[2])), F = (p) => joinSDF(palmSDF(p), fingerSDF(p, f), n);
       const c = kit.curve([add(J[0], d0, -0.004), ...J]), nu = 8, nv = 14, VC = 10 / 14, refUp = n === 'thumb' ? [0.25, 0.75, 0.62] : [0, 1, 0];
       const g = kit.grid((u, v) => {
@@ -293,7 +296,7 @@ export function build(ctx) {
     }
   }
 
-  function bracer() {
+  async function bracer() {
     const f = (p) => smin(anat.armSDF(p), palmSDF(p), 0.008), xe = BRX;
     const F = (u, v) => { const a = u * Math.PI * 2, x = lerp(0.374, xe(u), v), [cy, cz] = anat.armAt(Math.min(x, 0.5)), d = [0, Math.cos(a), Math.sin(a)], lift = 0.0016 * smooth(0.75, 1, v) * smooth(0.505, 0.53, x), q = anat.hit([x, cy + d[1] * 0.05, cz + d[2] * 0.05], [0, -d[1], -d[2]], 0.0036, f, 0.05); return q ? [q.p[0], q.p[1] + lift, q.p[2]] : [x, cy + d[1] * 0.02, cz + d[2] * 0.02]; };
     const skinB = (p) => { const h = wristK(p[0]); return [['L_forearm', 1 - h], ['L_hand', h]].filter((e) => e[1] > 0); }, nrm = (u) => [0, Math.cos(u * Math.PI * 2), Math.sin(u * Math.PI * 2)];
@@ -315,7 +318,7 @@ export function build(ctx) {
     if (normals) for (let i = 0; i < U.count; i++) g.attributes.normal.setXYZ(i, ...normals(ks[i % (nu + 1)], Math.floor(i / (nu + 1))));
     return [g, (p, i) => sleeveSkin(B[i])];
   }
-  function sleeve() {
+  async function sleeve() {
     const xy = (p) => [(p[0] - SL.x0) / (SL.x1 - SL.x0), (SL.y1 - p[1]) / (SL.y1 - SL.y0)], range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
     const ALL = range(-HU, HU), VG = new Map(ALL.map((k) => [k, S.vX(k, 0.3640)])), VF = new Map(ALL.map((k) => [k, S.vX(k, 0.3728)]));
     // 欄位：內側→金線→翻邊起點→袖口，金線與翻邊沿著固定的 x
@@ -325,6 +328,7 @@ export function build(ctx) {
     const [g0, s0] = sheet(ALL, VC.map((v) => (k) => ({ p: S.pt(k, v(k)) })), (p) => at(R.sleeve, ...xy(p)), { normals: (k, j) => S.nK(k, VC[j](k)) }); both(g0, cloth, { skin: s0, name: 'arms_cloth', outlineScale: 0.9 });
     // 2) 內襯：袖口 → 深處，往內縮；深處前後片相接
     const W = [0, 0.07, 0.15, 0.20, 0.45, 0.66, 0.86, 1], IV = [10, 9, 8, 7, 5, 3, 1, 0].map((i) => VC[i]), inn = (vk, j) => (k) => { const v = vk(k), b = S.pt(k, v), n = S.nK(k, v), d = [0.0010, 0.0028, 0.0034, 0.0038, 0.0058, 0.0062, 0.0050, 0.0030][j], p = add(b, n, -d), sd = k >= 0 ? 1 : -1, c = (S.zAt(b[0], b[1], S.vOf(b[0], b[1]), 1) + S.zAt(b[0], b[1], S.vOf(b[0], b[1]), -1)) / 2; if ((p[2] - c) * sd < 0) p[2] = c; return { p, b }; };
+    await rest();
     const [g1, s1] = sheet(ALL, IV.map(inn), (p, i, j) => at(R.lining, W[j], xy(p)[1])); both(g1, lining, { skin: s1, name: 'arms_lining', cast: false, outlineScale: 0, shade: (p, i) => lerp(1, 0.90, smooth(0.1, 0.9, W[Math.floor(i / (2 * HU + 1))])) });
     // 3) 袖口金色滾邊：整圈
     const loopStrip = (ks, v, sec, uvR) => sheet(ks, sec.map(([a, h]) => (k) => { const v0 = v(k), b = S.pt(k, v0), n = S.nK(k, v0), q = S.pt(k, Math.max(0, v0 - 0.05)), t = sub(b, q), T = norm(add(t, n, -dot(t, n))); return { p: add(add(b, T, a), n, h), b }; }), () => at(R.cord, 0.5, 0.5));
@@ -342,6 +346,7 @@ export function build(ctx) {
     const LP = [[0.90, 0, -0.0012], [1, 0, -0.0078], [1, 1, -0.0070]], lu = 2 * K2, lip = (u, v) => { const k = Math.round(u * lu) - K2, [v0, e, off] = LP[Math.round(v * 2)]; let b = S.pt(k, v0), n = S.nK(k, v0); if (Math.abs(k) === K2) return add(b, n, -0.0012); const p = add(b, n, off + 0.0026 * smooth(1.262, 1.300, b[1]) /* 圓環段貼近袖口，避開護腕 */); if (e) p[0] = Math.max(xo(b[1]), 0.388); return p; }; /* 末列收進內襯 → 尖尾，無硬邊 */
     both(reUV(kit.shell(lip, lu, 2, { thickness: 0.0010 }), lu, 2, (u, v, inner, p) => at(R.lining, inner ? 0.3 : 0.0, xy(p)[1])), cloth, { shade: 0.998, skin: (p) => sleeveSkin([Math.min(p[0], 0.3985), p[1], p[2]]), outlineScale: (p) => (p[0] < 0.4005 ? 0.03 : 0.6) });
     // 7) 金線頂端捲雲＋雲葉
+    await rest();
     for (const sd of [1, -1]) {
       const cl = []; for (let i = 0; i <= 20; i++) { const t = i / 20, a = -0.15 + t * Math.PI * 2 * 1.2, r = lerp(0.0150, 0.0024, Math.pow(t, 0.75)); cl.push(S.on(0.3535 + Math.cos(a) * r, 1.3190 + Math.sin(a) * r * 1.05, sd, 0.0028)); }
       both(kit.piping(cl, (t) => lerp(0.0046, 0.0028, t), 0.0022, { segs: 24, radial: 4 }), gold, { skin: sleeveSkin });

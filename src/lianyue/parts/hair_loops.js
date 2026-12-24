@@ -3,7 +3,8 @@
 // 髮束作法同 hair.js：每束是一片「透鏡」封閉曲面，層層交疊由外描邊形成分線；骨鏈、材質一律以 hloop_ 開頭。
 import { PAL as P0 } from '../core/palette.js';
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW } = ctx, PAL = ctx.PAL || P0;
   const { lerp, clamp, smooth, ease, curve } = kit, V = (x, y, z) => new GX.Vector3(x, y, z);
   const fn = (f) => (typeof f === 'function' ? f : () => f);
@@ -152,6 +153,7 @@ export function build(ctx) {
   const loopChain = {}; for (const s of [1, -1]) loopChain[s] = rig.chain(`hloop_${S2[s]}_ring`, 'head', [0.012, 0.055, 0.100, 0.148].map((b) => { const p = at3(0.004, b); return [p.x * s, p.y, p.z]; }), { like: 'skirt_bow', stiffness: 2.8, damping: 0.42, radius: 0.004, gravity: 1, wind: 0.22, collide: false });
   const loopSkin = (p, i, uv, s) => { const h = V(...p).sub(LB).dot(LA); return mixW([['head', 1]], chainW(loopChain[s], (h - 0.012) / 0.136), smooth(0.016, 0.050, h)); };
   const big = mkLoop(WL, HL, 0.0074, 0.0132, 1.20, 0.024, 0), TW = 7.2;
+  await rest();
   for (const [i, c] of [[0, 1], [1, 0], [2, 1]]) pair(big(0.4 + i * 2.094, 1.10, TW, 0.80, 5, 56, { ends: -0.45, col: c, puff: 0.0048, under: 0.0055 }), loopSkin);
   // 次環：較小，朝外側後方張開，正面填補主環下緣、側面自成一環
   const A2 = V(1.30, 1, -0.75).normalize(), T2 = V(Math.cos(0.75), 0, -Math.sin(0.75)); T2.addScaledVector(A2, -T2.dot(A2)).normalize();
@@ -178,6 +180,7 @@ export function build(ctx) {
   const flower = (R) => { const P = [], out = petal(R, R * 0.40, 0.55, 0.05), inn = petal(R * 0.62, R * 0.27, 0.7, 0.35); for (let i = 0; i < 5; i++) { P.push(kit.xf(out, { r: [0, 0, i * 1.2566] })); P.push(kit.xf(inn, { r: [0, 0, (i + 0.5) * 1.2566], p: [0, 0, R * 0.12] })); } return kit.merge(P); };
   const leaf = (pts, w) => { const c = curve(pts); return kit.strand(c, { width: (t) => w * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * t)) ** 0.8, thick: 0.0011, out: [0, 0, 1], segs: 6, radial: 5, ridge: 0.7 }); };
   const orn = (R) => ({ m: kit.merge([flower(R), leaf([[-R * 0.5, -R * 0.2, -0.001], [-R * 1.15, -R * 0.55, 0.0005], [-R * 1.75, -R * 0.35, -0.001]], R * 0.17), leaf([[R * 0.5, -R * 0.2, -0.001], [R * 1.15, -R * 0.55, 0.0005], [R * 1.75, -R * 0.35, -0.001]], R * 0.17)]), p: kit.merge([bead([0, 0, R * 0.34], R * 0.26, 11), ...[-1, 1].map((k) => bead([k * R * 1.05, -R * 0.06, R * 0.10], R * 0.13))]) });
+  await rest();
   { const O = orn(0.0130), n = LN.clone().addScaledVector(LT, 0.62).addScaledVector(LA, 0.10).normalize(), p = at3(0.002, 0.0215).addScaledVector(n, 0.0200); for (const [g, m] of [[O.m, silver], [O.p, pearl]]) pair(flat(kit.place(g, p, n, LA), 1), null, { mat: m }); }
   { const f = around(0.0168, 0.0315, 0.001); pair(flat(kit.merge(Array.from({ length: 13 }, (_, i) => bead(f((i + 0.5) / 13).toArray(), 0.0027))), 1), null, { mat: pearl }); }
   // 分線頂端的小銀冠：五瓣直立花葉，珠串沿頂髮掛向兩側環底
@@ -225,10 +228,12 @@ export function build(ctx) {
     [0.05, 0.03, 0.050, 1.50, 1.080, 0.010, -0.12, 0.028, 0.034, 0.006, 3, 18, 2, 0.3],
     [0.50, 0.54, 0.045, 1.48, 1.010, 0.009, 0.22, 0.034, 0.036, 0.006, 3, 18, 2, 0.3],
     [0.84, 0.85, 0.042, 1.48, 1.085, 0.008, 0.18, 0.028, 0.032, 0.005, 3, 18, 2, 0.3]];
+  await rest();
   for (const k of [1, -1]) LK.forEach(([s0, s1, w, y0, y1, o, hook, lift, wave, puff, nu, nv, col, root], i) => { const j = k > 0 ? 0 : Math.sin(i * 2.7 + 0.6);
     backLock({ s0: s0 * k, s1: (s1 + 0.02 * j) * k, w: w * (1 - 0.06 * j), pw: i < 6 ? 0.95 : 1.1, y0, y1: y1 + 0.022 * j, o: o + (k < 0 ? 0.0006 : 0), hook: hook * k * (1 + 0.25 * j), lift: lift * (1 - 0.3 * j), wave: wave * k, puff, nu, nv, col, root, o0: i < 4 ? -0.004 : -0.012, outlineScale: i < 4 ? 0.9 : (p, _, uv) => 0.85 * smooth(0.12, 0.40, uv[1]) }); });
 
   // ───────────────────────── 7. 絲帶：環底後側打結，垂到肩後 ─────────────────────────
+  await rest();
   const KP = at3(0.006, 0.0225, -0.0175), kn = LN.clone().multiplyScalar(-1);
   { const g = kit.bead([0, 0, 0], 1, 12); g.scale(0.0062, 0.0056, 0.0050); pair(flat(kit.place(g, KP, kn, LA), 0.95), null, { mat: silk, color: () => rbCol(0.95) }); }
   const ribN = (path, side, w, o) => { const c = typeof path === 'function' ? path : curve(path), { segs = 24, nu = 3, cut = 0 } = o || {}, at = row((v) => { const T = c.tangent(v), S = V(...side(v)).normalize(); return { S, n: S.clone().cross(T).normalize(), w: w(v) }; }); return kit.shell((u, v) => { const t = v * (1 - cut * u * v), { S, n, w: h } = at(t), x = 2 * u - 1; return c(t).addScaledVector(S, x * h).addScaledVector(n, 0.0010 * (1 - x * x)); }, nu, segs, { thickness: 0.0009 }); };
@@ -247,5 +252,6 @@ export function build(ctx) {
     pair(flat(ribN(c, sd, (t) => w * lerp(0.55, 1, smooth(0, 0.12, t)) * lerp(1, 1.15, t) * 1, { segs: 46, nu: 2, cut: 0.035 }), 1), skin, { mat: silk, color: ribCol }); ribs.push(`hloop_L_rib${id}`, `hloop_R_rib${id}`);
   });
 
+  await rest();
   return { chains: ['hloop_L_ring', 'hloop_R_ring', 'hloop_L_side', 'hloop_R_side', ...ribs, ...back.map((c) => c.name)] };
 }

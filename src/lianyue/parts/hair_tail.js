@@ -3,7 +3,8 @@
 // 馬尾是沿一條 S 形中心線、以橢圓截面排列的多層髮束。每束同 hair.js 為一片封閉透鏡曲面。
 import { PAL as P0 } from '../core/palette.js';
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW } = ctx, PAL = ctx.PAL || P0;
   const { lerp, clamp, smooth, ease, curve } = kit, V = (x, y, z) => new GX.Vector3(x, y, z), PI = Math.PI;
   const fn = (f) => (typeof f === 'function' ? f : () => f);
@@ -112,15 +113,19 @@ export function build(ctx) {
   }
   // 底層寬束：前 → 側 → 後，左右各半，層高略有交錯
   comb(0.03, 0.26, { o: 0.0105 });
+  await rest();
   for (const k of [1, -1]) for (const [f, w, o, b] of [[0.44, 0.28, 0.0085, 0.10], [0.88, 0.28, 0.0110, 0.16], [1.30, 0.26, 0.0085, 0.24], [1.68, 0.26, 0.0105, 0.26], [2.06, 0.24, 0.0080, 0.22], [2.42, 0.22, 0.0100, 0.16], [2.78, 0.22, 0.0078, 0.08]]) comb((f + (k < 0 ? 0.03 : 0)) * k, w, { o, bend: b });
   comb(PI, 0.20, { o: 0.0098, bend: 0 });
   // 上層窄束：打破分塊、強調梳痕，根部尖
+  await rest();
   for (const k of [1, -1]) for (const [f, w, o, b, dS] of [[0.24, 0.075, 0.0135, 0.10, -0.02], [0.66, 0.085, 0.0140, 0.14, -0.05], [1.10, 0.080, 0.0145, 0.22, 0.0], [1.50, 0.085, 0.0140, 0.28, 0.02], [1.90, 0.075, 0.0135, 0.26, 0.0], [2.26, 0.075, 0.0130, 0.20, 0.03], [2.62, 0.070, 0.0125, 0.12, 0.02], [2.96, 0.06, 0.0125, 0.05, 0.05]]) comb((f + (k < 0 ? -0.05 : 0)) * k, w, { o, bend: b, dS, pt: 0.05, nu: 3, nv: 14, col: 2, puff: 0.0042, outlineScale: 0.8 });
 
   // 髮際：一整圈細髮尖，把底殼與頭皮的邊界收成自然的髮根（後頸處較長，像碎髮）
+  await rest();
   { const r = kit.rng(733), N = 92; for (let i = 0; i < N; i++) { const f = (i + 0.5 + (r() - 0.5) * 0.6) / N * 2 * PI - PI, a = Math.abs(f), nape = smooth(2.1, 2.6, a), ear = smooth(1.45, 1.6, a) * (1 - smooth(1.9, 2.1, a)), s0 = sH(f) + lerp(0.052, 0.100, nape * r()) * (0.7 + 0.6 * r()) - 0.02 * ear, l = lerp(0.24, 0.30, r()), w = lerp(0.040, 0.026, smooth(1.2, 2.2, a)) * (0.8 + 0.5 * r()), df = (r() - 0.5) * 0.06, bk = 0.05 * Math.sin(f); if (a > 1.40 && a < 2.02) continue; // 耳上由梳攏髮束的尖端自己收邊
     put(lens((u, v) => skull(dirAt(f - (sweep(f, 0) - sweep(f, v * 0.45)) + bk * v + df * (1 - v) + (2 * u - 1) * w * Math.pow(v, 0.7), s0 - l * v), lerp(0.0020, 0.0052, smooth(0, 0.6, v))), 2, 5, { nb: 1, puff: 0.0012, under: 0.0004, col: 2, ao: () => 0.88, dark: [0.125, 0.25, 0.19][i % 3] }), 'head', { mat: matIn, outlineScale: 0.25 }); } }
 
+  await rest();
   for (const k of [1, -1]) for (const [f, w, o] of [[1.40, 0.10, 0.0070], [1.56, 0.11, 0.0064], [1.74, 0.11, 0.0070], [1.92, 0.10, 0.0062], [2.08, 0.10, 0.0068]]) comb(f * k, w, { o, bend: 0.20, dS: 0.055, pt: 0.02, nu: 3, nv: 9, col: 2, puff: 0.0035, v1: 0.42, sink: 0.012, outlineScale: 0.6 });
   for (const k of [1, -1]) for (const [f, w, o, dS] of [[1.13, 0.17, 0.0060, 0.235], [2.10, 0.10, 0.0062, 0.05], [2.24, 0.11, 0.0070, 0.10], [2.38, 0.11, 0.0062, 0.11], [2.52, 0.10, 0.0068, 0.08]]) comb(f * k, w, { o, sw: 0, bend: 0.10, dS, pt: 0.02, nu: 3, nv: 9, col: 2, puff: 0.0035, v1: 0.42, sink: 0.012, outlineScale: 0.6 }); // 太陽穴內襯、耳後
   // 後頸與耳後垂下的幾縷碎髮
@@ -152,6 +157,7 @@ export function build(ctx) {
   const outSide = (v) => [lerp(0.95, 0.35, smooth(0.35, 0.75, v)), lerp(0.55, 0.1, smooth(0, 0.35, v)), lerp(0.40, 1, smooth(0.35, 0.75, v))];
   const sub = (k, f) => { const c = curve(SP); return Array.from({ length: 9 }, (_, i) => { const t = i / 8, [dx, dz] = f(t); return c(t * k).add(V(dx, 0, dz)); }); };
   const tipSide = (p) => 0.60 * smooth(1.42, 1.28, p.y);
+  await rest();
   for (const s of [1, -1]) {
     const m = (g) => (s > 0 ? g : kit.mirrorX(g)), px = () => V(0.55, 0.25, 0.8).normalize(), sk = side.skin(s), so = { nk: 0.3, proxy: px, tint: tipSide, tipRes: 1.3 };
     put(m(lens(lockSurf(sub(1, () => [0, 0]), taper(0.0125, 0.45, 0.42, 1.0), outSide), 6, 32, { ...so, puff: 0.0060, under: 0.0025, col: 1, ao: aoRoot(0.66, 0.16) })), sk);
@@ -186,10 +192,13 @@ export function build(ctx) {
     put(level(g, 0.9), ponySkin(g), { mat: matIn, outline: false });
   }
   // 主束（繞一圈 9 束，寬窄、長短與扭轉不一；整體往同一方向微旋，背面看是斜走的髮流）
+  await rest();
   [[0.10, 0.54, 1.03, 0.62, 0.012, 0.014], [0.86, 0.46, 0.93, 0.55, 0.020, 0.012], [1.52, 0.46, 1.00, 0.45, 0.012, 0.011], [2.22, 0.48, 0.90, 0.25, 0.006, 0.010], [3.00, 0.48, 0.97, 0.15, 0.002, 0.009], [-2.42, 0.48, 0.88, 0.30, 0.004, 0.010], [-1.70, 0.46, 0.99, 0.50, 0.010, 0.012], [-1.10, 0.44, 0.90, 0.62, 0.020, 0.012], [-0.52, 0.42, 0.97, 0.70, 0.022, 0.013]].forEach(([al, w, t1, tw, lift, puff], i) => tail(al, w, 0.0, t1, { tw, lift, puff, k: 0.93 + 0.14 * (i % 2), col: i % 2 ? 2 : 1, nu: 6, dark: [0, 0.16, 0.05, 0.2, 0.1, 0.2, 0.04, 0.14, 0.02][i] }));
   // 上層次束：由弧頂或中段冒出，做出層次剪
+  await rest();
   [[0.42, 0.26, 0.06, 0.78, 0.70, 0.026], [-0.22, 0.17, 0.05, 0.68, 0.50, 0.028], [1.18, 0.24, 0.07, 0.72, 0.45, 0.026], [-0.86, 0.24, 0.06, 0.82, 0.70, 0.024], [-1.45, 0.20, 0.07, 0.64, 0.50, 0.026], [2.0, 0.20, 0.10, 0.74, 0.2, 0.014], [-2.1, 0.20, 0.10, 0.76, 0.3, 0.014]].forEach(([al, w, t0, t1, tw, lift]) => tail(al, w, t0, t1, { tw, lift, k: 1.10, puff: 0.0075, nu: 4, nv: 25, col: 2, root: 0.35, pw: 1.05, o: { outlineScale: 0.85 } }));
   // 飄開的細縷
+  await rest();
   [[0.9, 0.08, 0.30, 1.08, 0.9, 0.046], [-0.8, 0.08, 0.26, 0.97, 0.4, 0.048], [1.6, 0.08, 0.34, 0.90, 0.2, 0.046], [-1.5, 0.08, 0.38, 1.06, 0.8, 0.036], [0.15, 0.07, 0.42, 0.88, 0.6, 0.046]].forEach(([al, w, t0, t1, tw, lift]) => tail(al, w, t0, t1, { tw, lift, k: 1.10, puff: 0.004, nu: 3, nv: 20, col: 2, root: 0.2, pw: 1.15, wave: 0.16, o: { outlineScale: 0.7 } }));
 
   // ───────────────────────── 4. 髮帶 ─────────────────────────

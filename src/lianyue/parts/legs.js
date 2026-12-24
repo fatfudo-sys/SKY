@@ -5,7 +5,7 @@ import * as GX from '../gl/index.js';
 
 const PI = Math.PI, RAD = PI / 180, V3 = GX.Vector3;
 
-export function build({ rig, anat, kit, motif, PAL, toon, canvasTex, shared }) {
+export async function build({ rig, anat, kit, motif, PAL, toon, canvasTex, shared, rest }) {
   const { lerp, clamp, smooth } = kit, gauss = (x, s) => Math.exp(-(x * x) / (s * s));
 
   /* ───────── 曲線工具 ───────── */
@@ -195,6 +195,7 @@ export function build({ rig, anat, kit, motif, PAL, toon, canvasTex, shared }) {
   // 花瓣片：下緣埋入底層、外面、圓上緣、內面（封閉剖面，不會露縫）
   const leaf = (t0, t1, lo, hi, base, o, nu) => { const PR = [[0, base, -0.0004], [0, o, 0.0010], [0.5, o + 0.0003, 0], [1, o + 0.0003, -0.0010], [1, o - 0.0016, -0.0004], [0.5, base - 0.0004, 0]]; return kit.grid((u, v) => { const d = lerp(t0, t1, u), a = lo(d), b = Math.max(hi(d), a + 1e-4), [k, f, dy] = PR[Math.round(v * 5)], y = clamp(lerp(a, b, k) + dy, Math.min(a, b) - 0.0006, b); return legP(d * RAD, y, f); }, nu, 5); };
   const tealC = lin(PAL.teal), tealL = lin('#79b3b6'), tealD = lin(PAL.tealDeep);
+  await rest();
   add(flat(leaf(0.5, 179.5, (d) => E0(d * RAD) - 0.0030 * smooth(0, 14, d) * smooth(180, 166, d), (d) => petalTop(d) - 0.0018 * smooth(18, 30, d), 0.0008, 0.0027, 30)), M.cloth, { outlineScale: (p) => { const d = thOf(p) / RAD; return Math.max(0.05, smooth(0, 12, d) * smooth(180, 165, d)); }, color: (p) => { const [cx, cz] = anat.legAt(p[1]), th = Math.atan2(p[0] - cx, p[2] - cz); return mixC(tealC, tealL, smooth(0, 0.032, p[1] - E0(th))); } });
   const goldLeaf = (a, b, n) => leaf(a, b, goldLow, (d) => petalTop(d) + 0.0012, 0.0024, 0.0040, n);
   // 註：描邊倍率不可為 0（core 著色器會把該頂點丟到裁切空間外，與非 0 頂點相連時會拉出長刺）
@@ -211,6 +212,7 @@ export function build({ rig, anat, kit, motif, PAL, toon, canvasTex, shared }) {
   const ROWS = [...Array(3).keys()].map((i) => ({ t: i / 3 })); // 前 3 列跟隨靴口曲線
   for (const h of [0.182, 0.1735, 0.1665, 0.1605, 0.1545, 0.1490, 0.1435, 0.1385, 0.1330, 0.1270, 0.1190, 0.110, 0.099, 0.087, 0.075, 0.063, 0.052, 0.042, 0.032, 0.022, 0.012, 0.003, -0.005, -0.011, -0.0152, -0.0178, -0.019]) ROWS.push({ h });
   const rowH = (v, th) => { const r = ROWS[ROWS.length - 1 - Math.round(v * (ROWS.length - 1))]; return r.h ?? lerp(topE(th) - 0.006, 0.182, r.t); };
+  await rest();
   add(reUV(kit.grid((u, v) => bootP(front(u), rowH(v, front(u))), 26, ROWS.length - 1, { closedU: true }), (u, v) => uvIn(BOOT, front(u), rowH(v, front(u)))), M.cloth);
   // 青色翻口：內壁 → 圓邊 → 外翻面
   const CUFF = [(th) => legP(th, topE(th) - 0.034, 0.0036), (th) => bootP(th, topE(th) - 0.012, -0.0034), (th) => bootP(th, topE(th) - 0.0022, -0.0018), (th) => bootP(th, topE(th) + 0.0003, 0.0004), (th) => bootP(th, topE(th) - 0.0022, 0.0028), (th) => bootP(th, lowE(th) + 0.0010, 0.0024), (th) => bootP(th, lowE(th) - 0.0008, -0.0006)];
@@ -219,6 +221,7 @@ export function build({ rig, anat, kit, motif, PAL, toon, canvasTex, shared }) {
   const ring = []; for (let i = 0; i <= 20; i++) { const th = lerp(17 * RAD, PI, i / 20); ring.push([th, lowE(th) - 0.0042]); }
   const strand = kit.curve([[0.0052, 0.1865, 0], [0.0041, 0.1935, 0], [0.0050, 0.2025, 0], [0.0084, 0.2130, 0], ...[ring[1]].map(([th, y]) => [0.0145, y - 0.0012, 0])]);
   const side = (s) => { const q = []; for (let i = 0; i < 7; i++) { const c = strand(i / 7); q.push(bootA(s * c.x, c.y)); } for (const [th, y] of ring.slice(1)) q.push(onSurf(bootP, s * th, y)); return s > 0 ? q : q.reverse(); };
+  await rest();
   const R = side(1), Lh = side(-1); add(strip([...R, ...Lh.slice(1)], 0.0034, 0.0024), M.gold);
   const B0 = (a, h) => bootA(a, h, 0.0004);
   add(strip(poly([[0, 0.1935], [0.0118, 0.1760], [0, 0.1550], [-0.0118, 0.1760]], B0, 2, true), 0.0035, 0.0030, { closed: true }), M.gold);
@@ -263,6 +266,7 @@ export function build({ rig, anat, kit, motif, PAL, toon, canvasTex, shared }) {
   const cEdge = line([[0, 0.1240], [6, 0.1198], [13, 0.1135], [20, 0.1055], [26, 0.0980], [30, 0.0968], [36, 0.0968], [46, 0.0940], [58, 0.0880], [69, 0.0800], [79, 0.0695], [86, 0.0620]]);
   const AM = 84, cLow = (d) => { const p = heelAt([d * RAD, 0.069]).p; return yT(p.z) - 0.0020; };
   const lowC = Array.from({ length: 23 }, (_, i) => cLow(lerp(AM, -AM, i / 22)));
+  await rest();
   add(kit.grid((u, v) => { const d = lerp(AM, -AM, u), j = Math.round(v * 4), y0 = lowC[Math.round(u * 22)], y1 = Math.max(cEdge(Math.abs(d)), y0 + 0.0002); return heelAt([d * RAD, lerp(y0, y1, Math.min(1, j / 3))], j === 4 ? -0.0004 : 0.0013).p; }, 22, 4), M.gold);
   add(strip(Array.from({ length: 33 }, (_, i) => { const d = lerp(80, -80, i / 32); return heelAt([d * RAD, cEdge(Math.abs(d))], 0.0004); }), 0.0013, 0.0022, { slim: true }), M.gold);
 

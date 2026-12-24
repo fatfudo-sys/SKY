@@ -77,7 +77,8 @@ function makeSleeve(anat, off0) {
 
 const AY = 1.318, AZ = -0.022; // 內襯袖襱中心
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { rig, anat, kit, PAL, toon, mixW } = ctx, { bodySDF } = anat;
 
   /* ───────── 材質 ───────── */
@@ -116,7 +117,8 @@ export function build(ctx) {
 
   /* ───────── 共用底網格 ───────── */
   const CELL = 0.0130, XB = CELL * 13;
-  const base = kit.fromSDF(bodySDF, [[-XB, 1.0860, -0.112], [XB + 1e-6, 1.4525, 0.128]], CELL);
+  const base = await kit.fromSDFLazy(rest, bodySDF, [[-XB, 1.0860, -0.112], [XB + 1e-6, 1.4525, 0.128]], CELL);
+  await rest();
   const BP = base.attributes.position.array, BN = base.attributes.normal.array, BI0 = base.index.array, vP = [], vN = []; let BI, NV = BP.length / 3;
   for (let i = 0; i < NV; i++) { vP.push([BP[i * 3], BP[i * 3 + 1], BP[i * 3 + 2]]); vN.push([BN[i * 3], BN[i * 3 + 1], BN[i * 3 + 2]]); }
   { // 肩頭細分一次（紅綠細分，無 T 接點）：手臂放下時肩線才圓
@@ -130,7 +132,9 @@ export function build(ctx) {
   }
   /** 鄰點平均 → 低頻法線：明暗交界乾淨 */
   const relax = (S, it) => { for (let k = 0; k < it; k++) { const O = new Float64Array(NV * 3); S.forEach((n, i) => { O[i * 3] = n[0]; O[i * 3 + 1] = n[1]; O[i * 3 + 2] = n[2]; }); for (let i = 0; i < BI.length; i += 3) for (let q = 0; q < 3; q++) { const a = BI[i + q] * 3, n = S[BI[i + (q + 1) % 3]], m = S[BI[i + (q + 2) % 3]]; for (let c = 0; c < 3; c++) O[a + c] += (n[c] + m[c]) * 0.3; } S = S.map((_, i) => norm([O[i * 3], O[i * 3 + 1], O[i * 3 + 2]])); } return S; };
+  await rest();
   const vS = relax(vP.map((p) => norm([0, 1, 2].map((k) => { const a = p.slice(), b = p.slice(); a[k] += 0.014; b[k] -= 0.014; return bodySDF(a) - bodySDF(b); }))), 3); // 大步距梯度 = 低頻
+  await rest();
   const vC = vS.map((n, i) => { const [x, y, z] = vP[i], a = 0.75 * smooth(1.320, 1.350, y), b = 0.55 * smooth(0.06, 0.10, Math.abs(x)) * smooth(1.33, 1.30, y), e = norm([x / 0.040, (y - 1.332) / 0.0036, (z + 0.018) / 0.0025]), t = norm([x / 0.0121, (y - 1.25) / 0.05, z / 0.0064]); return norm([0, 1, 2].map((k) => n[k] * (1 - a - b) + e[k] * a + t[k] * b)); }); // 肩背、側身靠攏橢球 → 交界線是乾淨的弧
 
   /* ───────── 交領曲線：由頸後沿頸側到胸前交叉、斜入腰際 ───────── */
@@ -149,6 +153,7 @@ export function build(ctx) {
     for (let it = 0; it < 10; it++) for (const f of ['p', 'n']) { const O = G.map((r) => r.map((e) => e[f])); for (let i = 1; i < NT; i++) for (let k = 0; k < SS.length; k++) G[i][k] = { ...G[i][k], [f]: mix3(O[i][k], mix3(O[i - 1][k], O[i + 1][k], 0.5), 0.5) }; } // 沿長度抹平 → 領緣線條一筆到底
     return G.map((r) => r.map((e) => ({ p: anat.project(e.p, REF, bodySDF, 2).p, n: norm(e.n) })));
   })();
+  await rest();
   const mirrorLat = lattice.map((r) => r.map((e) => ({ p: [-e.p[0], e.p[1], e.p[2]], n: [-e.n[0], e.n[1], e.n[2]] })));
   const poly = lattice.filter((r) => r[S0].p[2] > -0.012).map((r) => [r[S0].p[0], r[S0].p[1]]);
   const lineDist = (L) => { let x0 = NaN, y0 = NaN, v0 = 0, x1 = NaN, y1 = NaN, v1 = 0; return (x, y) => { if (x === x0 && y === y0) return v0; if (x === x1 && y === y1) return v1; let best = 1e9, s = 1; for (let i = 0; i < L.length - 1; i++) { const [ax, ay] = L[i], dx = L[i + 1][0] - ax, dy = L[i + 1][1] - ay, px = x - ax, py = y - ay, t = clamp((px * dx + py * dy) / (dx * dx + dy * dy)), ex = px - dx * t, ey = py - dy * t, d = ex * ex + ey * ey; if (d < best - 1e-12) { best = d; s = dx * py - dy * px >= 0 ? 1 : -1; } } x1 = x0; y1 = y0; v1 = v0; x0 = x; y0 = y; return (v0 = s * Math.sqrt(best)); }; };
@@ -203,9 +208,12 @@ export function build(ctx) {
   const cinch = (p) => smooth(1.196, 1.158, p[1]);
   const offR = (p) => 0.0030 + bust(p) * 0.8 - 0.0030 * cinch(p), offL = (p) => 0.0030 + bust(p) + 0.0028 * fk(p) * lerp(0.35, 1, waist(p)) - 0.0036 * cinch(p);
   const hem = (p) => p[1] - 1.0985, tuck = (p) => rNeck(p) + 0.007 + 0.010 * smooth(-0.005, -0.030, p[2]), SM = 0.0004;
+  await rest();
   const back = sheet({ off: (p) => (p[0] > 0 ? offL(p) : offR(p)), uv: uvB, thick: 0.0014, levels: 0, roi: (p) => p[2] < 0.01, g: (p) => Math.min(SEAM_Z + SM - p[2], gArm(p), tuck(p), hem(p)) });
   const left = sheet({ off: offL, uv: uvF, thick: 0.0014, levels: 0, roi: (p) => p[2] > -0.04, g: (p) => Math.min(p[2] - SEAM_Z + SM, gArm(p), dW(p) - 0.0045, tuck(p), hem(p)) });
+  await rest();
   const right = sheet({ off: offR, uv: uvF, thick: 0.0014, levels: 0, roi: (p) => p[2] > -0.04, g: (p) => Math.min(p[2] - SEAM_Z + SM, gArm(p), dU(p) - 0.0045, 0.018 - dW(p), tuck(p), hem(p)) });
+  await rest();
   rig.add(kit.merge([back, left, right]), mCloth, { skin: skinB(back, left, right), name: 'veiltop_bodice', outlineScale: (p) => (Math.abs(p[2] - SEAM_Z) < 0.0015 ? 0.02 : 1) });
 
   /* ───────── 三層領緣 ───────── */
@@ -233,6 +241,7 @@ export function build(ctx) {
   /* ───────── 薄紗罩衫（衣身） ───────── */
   const gz = (p) => 0.0052 - 0.0036 * cinch(p) + bust(p) + 0.0022 * fk(p) * smooth(0.022, 0.050, dW(p)) * lerp(0.2, 1, waist(p)) - 0.0012 * fk(p) * smooth(0, -0.01, dW(p)) + 0.0010 * smooth(0.07, 0.11, Math.abs(p[0])) * smooth(1.18, 1.24, p[1]) + 0.0045 * smooth(0.098, 0.116, Math.abs(p[0])) * smooth(X0, 0.134, Math.abs(p[0])) * smooth(1.335, 1.312, p[1]) * smooth(1.25, 1.275, p[1]);
   const cutX = (p) => X0 - Math.abs(p[0]);
+  await rest();
   const vL = sheet({ off: gz, uv: uvG, levels: 0, g: (p) => Math.min(cutX(p), rNeck(p) - 0.001 + 0.010 * smooth(-0.005, -0.030, p[2]), hem(p) - 0.006, front(p) ? Math.max(Math.min(dW(p) - 0.0165, 1), Math.min(dU(p) - 0.0165, -0.0075 - dW(p))) : 1) });
 
   /* ───────── 大袖 ───────── */
@@ -280,7 +289,9 @@ export function build(ctx) {
   const endO = (u) => 1 - 0.055 * bump(u, 0.335, 0.045) - 0.045 * bump(u, 0.50, 0.035) - 0.050 * bump(u, 0.665, 0.040);
   const endI = (u) => lerp(1, 0.94, smooth(0.15, 0.4, qOf(u))) - 0.10 * bump(u, 0.42, 0.045) + 0.055 * bump(u, 0.50, 0.040) - 0.095 * bump(u, 0.60, 0.05) + 0.02 * bump(u, 0.70, 0.03);
   const opO = { cast: false, name: 'veiltop_gauze', renderOrder: 5 }, opI = { cast: false, outline: false, name: 'veiltop_gauze_in', renderOrder: 4 };
+  await rest();
   const US0 = US(3, 7), [gO, sO] = layer(US0, rows(19, 0.92), endO, () => 0); both(gO, mVeil, { ...opO, skin: sO, outlineScale: (p, i) => 1 - 0.65 * smooth(0.36, 0.62, qOf(US0[i % US0.length])) });
+  await rest();
   const [gI, sI] = layer(US(2, 5), rows(13, 0.9), endI, (u, v) => lerp(0.0056, 0.0022, smooth(0, 0.25, v)) + 0.012 * smooth(0.35, 0.95, qOf(u)) * smooth(0.2, 0.9, v), 1); both(gI, mVeilIn, { ...opI, skin: sI });
   rig.add(vL, mVeil, { ...opO, skin: skinB(vL), outlineScale: (p) => (cutX(p) < 0.004 || (front(p) && p[1] < 1.40 && (dW(p) > 0 ? dW(p) < 0.026 : dU(p) < 0.026 || dW(p) > -0.01)) || rNeck(p) < 0.012 ? 0.02 : 0.6) });
 

@@ -63,6 +63,7 @@ struct Surf { vec3 alb, N, emit; float rough, metal, ao, sheen, trans, mist; };
 // 每種料的細節：貼圖每公尺重複幾次（橫、縱）、起伏強度、用哪個通道
 const vec3 KF[19]=vec3[19](vec3(30.,30.,.10),vec3(26.,8.,.018),vec3(34.,34.,.09),vec3(5.5,5.5,.085),vec3(34.,5.,.30),vec3(46.,46.,.34),vec3(60.,20.,.16),vec3(60.,20.,.16),vec3(62.,62.,.60),vec3(18.,18.,.035),vec3(10.,10.,.0),vec3(16.,16.,.018),vec3(26.,4.,.12),vec3(90.,6.,.25),vec3(1.,1.,0.),vec3(30.,30.,.08),vec3(70.,70.,.30),vec3(20.,20.,.45),vec3(30.,30.,.03));
 const vec4 KC[19]=vec4[19](vec4(0,1,0,0),vec4(1,0,0,0),vec4(0,1,0,0),vec4(0,.22,-.78,0),vec4(0,0,0,1),vec4(0,.35,.65,0),vec4(0,0,0,1),vec4(0,0,0,1),vec4(0,0,-1,0),vec4(0,1,0,0),vec4(0,1,0,0),vec4(0,1,0,0),vec4(0,0,0,1),vec4(0,0,0,1),vec4(0),vec4(0,1,0,0),vec4(0,.5,.5,0),vec4(0,.6,.4,0),vec4(0,1,0,0));
+// 刃身（GROUND）用不到皮革、絲繩、鮫皮、骨角、翎羽等料，不編進去
 Surf surface(vec3 N, vec3 Vv, vec3 E, vec3 D){
   int k=int(vM.x*255.+.5); k=k>18?0:k; float p=vM.w, ao=vK.x, wear=vK.y, T=uTier; vec3 F=KF[k]; vec4 ch=KC[k]; vec2 q=vQ*F.xy; const float e=1./${DET}.*1.4;
   float h=dot(texture2D(uDet,q),ch), hx=dot(texture2D(uDet,q+vec2(e,0.)),ch), hy=k==1?h:dot(texture2D(uDet,q+vec2(0.,e)),ch); /* 鋼的磨痕沿縱向，縱向坡度可略，省一次取樣 */ vec2 g=vec2(hx-h,hy-h)*F.z*(1./(e*30.))*((k==2||k==0)?vM.y*1.5:1.); // 坡度：高度差換成單位長度的起伏
@@ -98,30 +99,38 @@ Surf surface(vec3 N, vec3 Vv, vec3 E, vec3 D){
     float cav=sat((1.-ao)*1.1), r=sat(p*1.15)*smoothstep(.62,.84,m*.62+cav*.75+(M.g-.5)*.5-wear*.45); S.alb*=.94+.10*m; S.rough=min(S.rough,.46)+(m-.5)*.07; S.rough=mix(S.rough,.22,wear*.8); S.alb=mix(S.alb,S.alb*1.5+.08,wear*.8); S.alb*=mix(1.,.38,cav); S.alb=mix(S.alb,mix(vec3(.040,.016,.010),vec3(.125,.042,.015),M.r),r); S.metal*=1.-r*.95; S.rough=mix(S.rough,.90,r); g*=1.+r*1.2; }
   else if(k==4){ // 木：年輪明暗、導管細孔、手汗包漿
     float ring=.5+.5*sin((vQ.x*p*900.+M.g*7.+M.a*2.)*2.2), pore=smoothstep(.40,.28,h); S.alb*=mix(.62,1.12,ring*.55+M.a*.55); S.alb*=1.-.55*pore; S.alb*=mix(.35,1.,ao); S.alb=mix(S.alb,S.alb*1.35+.02,wear*.6); S.rough+=pore*.2-wear*.16; }
+#ifndef GROUND
   else if(k==5){ // 皮革：毛孔、皺褶、壓暗的凹處、磨白的稜
     S.alb*=.72+.50*m*(.6+.8*h); S.alb*=mix(.28,1.,ao); S.alb=mix(S.alb,S.alb*1.7+.045,wear*.75*(.5+M.r)); S.rough+=(h-.5)*.22-wear*.10; S.sheen=.05; }
   else if(k==6||k==7){ // 絲繩、麻繩（斜捻股紋）與扁織帶（人字紋）
     float ph=k==6?(vQ.y*(700.+1500.*p)+vQ.x*(520.+700.*p)):(vQ.y*2100.+abs(vQ.x)*1500.), fw=fwidth(ph), fd=sat(1.5-fw*.45), s=sin(ph), l=.5+.5*s; S.alb*=mix(1.,mix(.50,1.12,l),fd)*(.86+.28*h); S.alb*=mix(.22,1.,ao); vec2 dir=k==6?normalize(vec2(520.+700.*p,700.+1500.*p)):normalize(vec2(1500.*sign(vQ.x),2100.)); g+=dir*cos(ph)*.55*fd; S.sheen=.10+.22*(1.-S.rough); S.alb=mix(S.alb,S.alb*1.25+.02,wear*.5); }
   else if(k==8){ // 鮫皮：大小不一的珠粒，粒頂磨平發白、粒間積黑
     float b=texture2D(uDet,q).b, t=smoothstep(.52,.34,b); S.alb*=mix(vec3(.40,.36,.30),vec3(1.05),t); S.rough=mix(.70,S.rough,t); g*=smoothstep(.10,.30,b); S.alb*=mix(.30,1.,ao); }
+#endif
   else if(k==9){ // 玉：雲絮、薄處透光
     float w=texture2D(uDet,vQ*vec2(3.6,2.7)+.13).g; S.alb*=mix(.88,1.08,smoothstep(.30,.70,w)); S.alb=mix(S.alb,S.alb*.7+vec3(.24,.27,.24),smoothstep(.58,.80,w)*.35); S.trans=.55*p+.45*wear; S.alb*=mix(vec3(.45,.62,.56),vec3(1.),ao); }
   else if(k==10){ // 靈晶：顏色由五行給；深處暗、受光對側透亮
     float nv=abs(dot(N,Vv)); vec3 R2=refract(-Vv,N,.62); float cu=sat(dot(R2,-normalize(uLightDir+vec3(0.,.5,0.)))); cu*=cu; vec3 deep=mix(D*D*.07,E*mix(E,vec3(1.),.22),sat(cu*1.35+(texture2D(uDet,vL.xy*6.).g-.5)*.10)); // 受光那側沉、對側透亮，才像透明的石頭
     vec3 gc=mix(deep,vec3(dot(deep,vec3(.33))),T<.5?.55:.0); float fc=1.-nv; S.alb=gc*.12; S.emit=gc*(.46+.07*T)+E*(.04+.03*T)*fc*fc; S.trans=.2; float gh=sat(dot(N,normalize(uLightDir+Vv+vec3(1e-5)))); gh*=gh; gh*=gh; gh*=gh; gh*=gh; gh*=gh; gh*=gh; S.emit+=.75*gh*gh*uSun; S.rough=.06; }
   else if(k==11){ S.alb*=mix(.40,1.,ao); S.alb=mix(S.alb,S.alb*1.5+.02,wear*.55); S.rough+=(1.-m)*.04; } // 漆：底色沉、面層亮
+#ifndef GROUND
   else if(k==12){ S.alb*=mix(.80,1.06,h)*mix(vec3(.50,.36,.22),vec3(1.),ao); S.alb=mix(S.alb,S.alb*1.12+.03,wear*.6); S.trans=.22; } // 骨角牙
   else if(k==13){ float th=.72+.28*sin(vUv.x*75.); S.alb*=mix(1.,.62,smoothstep(.35,1.,vUv.y))*th; S.sheen=.25; S.emit=E*.05*T*smoothstep(.6,1.,vUv.y); }
+#endif
   else if(k==14){ float fl=ns(vec2(vL.y*22.-uTime*1.4,vL.x*9.)); S.alb=vec3(0.); S.metal=0.; S.emit=mix(E,vec3(1.),.10+.18*fl)*(.55+.07*T)*(.72+.36*fl)*uPow; }
+#ifndef GROUND
   else if(k==15){ float a1=vUv.x*3.+vL.y*34., a2=-vUv.x*3.+vL.y*34., s1=abs(fract(a1)-.5), s2=abs(fract(a2)-.5), kk=max(smoothstep(.20,.27,s1),smoothstep(.20,.27,s2)); S.alb*=mix(.22,.86+.14*sin((s1>.235?a1:a2)*44.),kk); S.alb*=1.-smoothstep(.03,.0,abs(min(s1,s2)-.235))*.35; S.sheen=.1; }
+#endif
   else if(k==16){ vec2 w=sin(vQ*vec2(3600.)); float fd=sat(1.5-fwidth(vQ.y*3600.)*.5); S.alb*=(1.-.22*fd*(.5+.5*w.x*w.y))*(.84+.3*m)*mix(.35,1.,ao); S.sheen=.10;
     if(p>.5){ // 綾緞：四瓣小花的菱格暗紋（同色，只差在織向與光澤）、細緯紋、隨手勢拉扯的淺皺；光澤寬而軟，落在斜面上
       vec2 c=fract(vec2(vQ.x+vQ.y,vQ.x-vQ.y)*120.)-.5, a2=abs(c); float px=fwidth(vQ.y)*120., fl=smoothstep(.5+px,.5-px,(length(c)/(.20+.13*abs(cos(2.*atan(c.y,c.x)))))*.5), ln=smoothstep(.030+px,.030,.5-max(a2.x,a2.y)), mo=max(fl,ln)*sat(1.4-px*3.);
       vec2 w0=vQ*vec2(8.,19.); float n0=texture2D(uDet,w0).g, n1=texture2D(uDet,w0+vec2(.02,0.)).g, n2=texture2D(uDet,w0+vec2(0.,.02)).g; g+=vec2(n1-n0,n2-n0)*1.5+vec2(0.,cos(vQ.y*9000.)*.10*sat(1.5-fwidth(vQ.y*9000.)*.5)); // 皺
       S.alb*=mix(.84,.99,mo)*(.92+.16*n0); S.rough=mix(.44,.29,mo); S.sheen=.70*(.75+.25*mo); S.trans=.16; } }
+#ifndef GROUND
   else if(k==17){ vec2 q2=mat2(.80,.60,-.60,.80)*vQ*7.3; float h2v=texture2D(uDet,q2+.21).g, lo=texture2D(uDet,q2*.23).g; h=h*.5+h2v*.5; g*=.55+.9*h2v; /* 兩層不成倍數、轉了角度的取樣，磚紋才不會重複 */ S.alb*=(.55+.55*h+.55*(lo-.3))*mix(vec3(1.05,1.,.93),vec3(.93,.98,1.06),lo)*mix(.35,1.,ao); S.alb=mix(S.alb,S.alb*1.5+.03,wear*.7); S.rough+=(h-.5)*.2; }
   else if(k==18){ // 翎羽（鏨刻的金屬羽片）：由羽軸斜出的細羽枝，近看一絲一絲、遠看只剩柔和的緞光
     float sx=vQ.x<0.?-1.:1., ph=(vQ.y-abs(vQ.x)*1.35)*3900., fd=sat(1.6-fwidth(ph)*.5), l=.5+.5*sin(ph), sh=smoothstep(.0009,.0005,abs(vQ.x)); fd*=1.-sh; S.alb*=mix(.92,mix(.40,1.12,l),fd)*mix(.34,1.,ao); g+=vec2(-1.35*sx,1.)*cos(ph)*.30*fd; S.rough+=.06*(1.-l)*fd; S.alb=mix(S.alb,min(S.alb*1.25+.04,vec3(1.)),max(sh*.7,wear*.6)); }
+#endif
 #ifdef GROUND
   if(k==17){ // 打製石刃：一槌一片，剝落處是淺淺的貝殼狀凹窩，窩與窩相接成稜。貼圖的藍通道就是到最近中心的距離，平方即碗形
     vec2 sq=vec2(vQ.x*1.9,vQ.y*1.25)+.11, d2=sq*2.3+.43; const float w=3./512.; float b0=texture2D(uDet,sq).b, bx=texture2D(uDet,sq+vec2(w,0.)).b, by=texture2D(uDet,sq+vec2(0.,w)).b, s0=texture2D(uDet,d2).b, sx=texture2D(uDet,d2+vec2(w,0.)).b, sy=texture2D(uDet,d2+vec2(0.,w)).b, sm2=smoothstep(.40,.56,M.g+.22*abs(vUv.x)-.08); // 大片之上，局部與刃口再補一輪小片
@@ -173,7 +182,7 @@ ${START} float u=vUv.x, y=vUv.y;
   if(vM.x*255.>2.5&&vM.x*255.<3.5&&(vB.y>0.||u<0.)){ // 熟鐵刀坯只磨了刃口：黑皮鎚面旁一道亮鋼，交界是一條細而硬的稜
     float dh=(1.-abs(u))*vB.x, hb=min(.0085,vB.x*.36)+(texture2D(uDet,vec2(.17,vL.y*2.6)).g-.5)*.0030, aa=max(fwidth(dh)*.7,.00022), hz=smoothstep(hb+aa,hb-aa,dh); vec3 d1=dFdx(vW), d2=dFdy(vW), Gu=(cross(d2,N)*dFdx(u)+cross(N,d1)*dFdy(u))*sign(u); Gu*=inversesqrt(max(dot(Gu,Gu),1e-26)); float sk=texture2D(uDet,vQ*vec2(5.,30.)).r;
     vec3 Nh=N+Gu*.30+(S.N-N)*.12; Nh*=inversesqrt(max(dot(Nh,Nh),1e-8)); S.N=mix(S.N,Nh,hz); S.N*=inversesqrt(max(dot(S.N,S.N),1e-8)); S.alb=mix(S.alb*mix(1.,.55,smoothstep(hb+.0016,hb,dh)),vec3(.60,.62,.64)*(.72+.5*sk),hz); S.rough=mix(S.rough,.20+.10*sk,hz); S.metal=mix(S.metal,1.,hz); }
-  float zone=vK.z; if(zone>.01){ float w=max(vB.x,.002); PREF=max(abs(vB.y),.022); zone*=smoothstep(.42,.78,vB.x/PREF); vec2 p=vec2(u*w,y); /* 紋樣大小跟著整把刃走，不跟局部寬度縮放；接近劍尖就淡出 */ float m=pat(uK1,p,u,w,t)*(1.-sp.x); if(uDual>.5) m+=pat(uK2,p,u,w,t)*sp.x; m=sat(m); float cover=T<.5?0.:smoothstep(.40+.22*T,.26+.20*T,y/uLen); m*=zone*cover; // 低階只刻劍根，往上漸次刻滿
+  float zone=vK.z; if(zone>.01){ float w=max(vB.x,.002); PREF=max(abs(vB.y),.022); zone*=smoothstep(.42,.78,vB.x/PREF); vec2 p=vec2(u*w,y); /* 紋樣大小跟著整把刃走，不跟局部寬度縮放；接近劍尖就淡出 */ bool two=uDual>.5&&sp.x>.5; float m=sat(pat(two?uK2:uK1,p,u,w,t)*max(sp.x,1.-sp.x)); /* 只算自己這半邊的紋樣：驅動會把函式整段抄兩次 */ float cover=T<.5?0.:smoothstep(.40+.22*T,.26+.20*T,y/uLen); m*=zone*cover; // 低階只刻劍根，往上漸次刻滿
     float lip=m*(1.-m)*4.; vec3 ink=T<1.5?S.alb*.30:mix(vec3(.60,.62,.66),vec3(.93,.70,.33),step(2.5,T)); float el=step(.5,mix(uK1,uK2,sp.x))*step(1.5,T), far=smoothstep(.0018,.0048,fwidth(vL.y)+fwidth(vL.x)); lip*=1.-far*.7; /* 遠看時刻痕細過像素：收掉暗槽、留住光，鋼才不會被染髒 */ ink=mix(ink,D*.10+.006,el); S.metal*=1.-m*el*(1.-far*.7); S.mist*=1.-m; /* 無相嵌金銀；有五行的刻槽是暗的，光從槽底透上來，顏色才飽和、不會被亮鋼沖淡 */ S.alb=mix(S.alb,ink,m*mix(.85,.96-.45*far,el))*(1.-lip*.42); S.rough=mix(S.rough,.34,m*.7); S.ao*=1.-lip*.5; float x=(fract(y/uLen*.8-t*.16)-.5)*7., wave=exp(-x*x); float mm=m*m; mm*=1.+.5*el*far; S.emit+=(mix(E,E*E,.25)*mm*(T<1.5?.10:mix(.03+.03*T,.20+.22*T,el))+(E*.55+hot(E)*.20)*mm*mm*el*(.10+.55*wave)*(T-1.)*.5)*uPow*(.80+.20*sin(t*1.5+y*5.)+.35*wave); /* 槽心比槽緣亮，靈光一陣一陣往劍尖湧 */ }
   S.emit+=(vec3(.85,.9,1.)*1.2+E)*sp.y*(.02+.09*T)*zone; if(T<.5&&zone>.01) S.alb=mix(S.alb,S.alb*(E*.9+.35),.30*smoothstep(.22,.02,y)*step(.5,uK1)); // 凡鐵只在劍根泛一點火候色
   float de=(1.-abs(u))*vB.x, pd=fwidth(de)+1e-6, steel=S.metal*step(.5,vM.x*255.); de=vB.y<0.&&u>0.?1.:de; // 單刃（aB.y 為負）的刀背不開鋒

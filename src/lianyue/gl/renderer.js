@@ -152,14 +152,22 @@ export class WebGLRenderer {
   #depthTexture(w, h) { const { gl } = this, t = gl.createTexture(); this.#onUnit0(t); gl.texStorage2D(G.TEX2D, 1, gl.DEPTH_COMPONENT24, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(G.TEX2D, k, v); return t; }
   /** 取得可綁定的貼圖，需要時上傳 */
   #texture(t) {
-    if (!t) return this.blank; if (t.handle !== undefined) return t.handle; if (t.renderTarget) return this.#rt(t.renderTarget).tex; if (!t.image) return this.blank;
-    let e = this.texs.get(t); if (e && e.version === t.version) return e.tex; const { gl } = this, im = t.image;
+    if (!t) return this.blank; if (t.handle !== undefined) return t.handle; if (t.renderTarget) return this.#rt(t.renderTarget).tex; if (t.isArrayTexture) { for (const _ of this.#array(t)); return this.texs.get(t).tex; } if (!t.image && !t.bake) return this.blank;
+    let e = this.texs.get(t); if (e && e.version === t.version) return e.tex; const { gl } = this, im = t.bake ? t.bake() : t.image;
     if (!e) { e = { tex: gl.createTexture() }; this.texs.set(t, e); this.info.memory.textures++; this.#onDispose(t, () => { gl.deleteTexture(e.tex); this.texs.delete(t); this.info.memory.textures--; }); }
     e.version = t.version; this.#onUnit0(e.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); const float = t.type === FloatType, inner = float ? gl.RGBA32F : t.colorSpace === SRGBColorSpace ? gl.SRGB8_ALPHA8 : gl.RGBA8; // sRGB 格式讓硬體在過濾前先轉成線性
     im.data ? gl.texImage2D(G.TEX2D, 0, inner, im.width, im.height, 0, t.format, t.type, im.data) : gl.texImage2D(G.TEX2D, 0, inner, t.format, t.type, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    const mip = t.generateMipmaps && t.minFilter === LinearMipmapLinearFilter; if (mip) gl.generateMipmap(G.TEX2D); this.#params(t, mip); return e.tex;
+    if (t.bake) im.width = im.height = 0; const mip = t.generateMipmaps && t.minFilter === LinearMipmapLinearFilter; if (mip) gl.generateMipmap(G.TEX2D); this.#params(t, mip); return e.tex;
   }
-  #params(t, mip) { const { gl } = this; gl.texParameteri(G.TEX2D, gl.TEXTURE_WRAP_S, t.wrapS); gl.texParameteri(G.TEX2D, gl.TEXTURE_WRAP_T, t.wrapT); gl.texParameteri(G.TEX2D, gl.TEXTURE_MAG_FILTER, t.magFilter); gl.texParameteri(G.TEX2D, gl.TEXTURE_MIN_FILTER, t.minFilter === LinearMipmapLinearFilter && !mip ? gl.LINEAR : t.minFilter); if (mip && this.maxAniso > 1 && t.anisotropy > 1) gl.texParameterf(G.TEX2D, 0x84FE, Math.min(t.anisotropy, this.maxAniso)); }
+  /** 貼圖陣列：一層畫好就傳一層，每層之間讓呼叫端決定要不要先休息 */
+  *#array(t) {
+    let e = this.texs.get(t); if (e && e.version === t.version) return; const { gl } = this, n = t.layers.length, A = gl.TEXTURE_2D_ARRAY; if (e) { gl.deleteTexture(e.tex); e.tex = null; }
+    else { e = { tex: null, version: -1 }; this.texs.set(t, e); this.info.memory.textures++; this.#onDispose(t, () => { e.dead = true; gl.deleteTexture(e.tex); gl.deleteTexture(e.wip); this.texs.delete(t); this.info.memory.textures--; }); }
+    const tex = e.wip = gl.createTexture(), up = (f) => this.#scoped(() => { this.#mat = null; this.#bind(0, A, tex); f(); }); up(() => { gl.texStorage3D(A, Math.floor(Math.log2(t.size)) + 1, t.colorSpace === SRGBColorSpace ? gl.SRGB8_ALPHA8 : gl.RGBA8, t.size, t.size, n); this.#params(t, true, A); });
+    for (let i = 0; i < n; i++) { if (e.dead) return; const c = t.layers[i].bake(t.size, t.size); yield 'draw'; up(() => { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texSubImage3D(A, 0, 0, 0, i, t.size, t.size, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }); c.width = c.height = 0; yield 'texture'; }
+    up(() => gl.generateMipmap(A)); if (e.dead) return; e.tex = tex; e.wip = null; e.version = t.version; yield 'texture';
+  }
+  #params(t, mip, T = G.TEX2D) { const { gl } = this; gl.texParameteri(T, gl.TEXTURE_WRAP_S, t.wrapS); gl.texParameteri(T, gl.TEXTURE_WRAP_T, t.wrapT); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, t.magFilter); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, t.minFilter === LinearMipmapLinearFilter && !mip ? gl.LINEAR : t.minFilter); if (mip && this.maxAniso > 1 && t.anisotropy > 1) gl.texParameterf(T, 0x84FE, Math.min(t.anisotropy, this.maxAniso)); }
   /** 登記釋放：o 被 dispose()、或渲染器自己 dispose() 時執行一次。forget 只撤銷監聽、不碰 GPU */
   #onDispose(o, free) { const run = () => { run.forget(); this.#owned.delete(run); if (!this.gl.isContextLost()) free(); }; run.forget = () => o.removeEventListener('dispose', run); this.#owned.add(run); o.addEventListener('dispose', run); }
   #fmts = new Map();
@@ -237,9 +245,9 @@ export class WebGLRenderer {
     root.traverse((o) => { if (o.material && o.geometry?.attributes.position) L.push(o); });
     for (const o of L) for (const m of o.castShadow ? [o.material, this.#caster(o.material)] : [o.material]) { const c = n(), p = this.#variant(o, m); P.add(p); if (n() > c) yield 'compile'; }
     for (const p of P) { while (par && !p.ready && !gl.isContextLost() && !gl.getProgramParameter(p.handle, par.COMPLETION_STATUS_KHR)) yield 'wait'; if (!p.ready) { p.init(); yield 'program'; } } // 驅動說好了才問結果，這一問就不會等
-    const get = (t) => { if (!t || seen.has(t)) return false; seen.add(t); if (t.handle !== undefined || t.renderTarget || !t.image || this.texs.get(t)?.version === t.version) return false; this.#scoped(() => this.#texture(t)); return true; };
+    const get = (t) => { if (!t || seen.has(t)) return false; seen.add(t); if (t.handle !== undefined || t.renderTarget || (!t.image && !t.bake && !t.isArrayTexture) || this.texs.get(t)?.version === t.version) return false; return true; };
     for (const o of L) {
-      for (const k in o.material.uniforms) for (const t of [o.material.uniforms[k]?.value].flat()) if (t?.isTexture && get(t)) yield 'texture';
+      for (const k in o.material.uniforms) for (const t of [o.material.uniforms[k]?.value].flat()) if (t?.isTexture && get(t)) { if (t.isArrayTexture) yield* this.#array(t); else { this.#scoped(() => this.#texture(t)); yield 'texture'; } }
       const g = o.geometry, fresh = !this.geos.has(g); this.#scoped(() => { for (const m of o.castShadow ? [o.material, this.#caster(o.material)] : [o.material]) { const p = this.#variant(o, m); if (p.init()) this.#vertices(g, p, false); } if (o.morphTargetInfluences?.length) this.#morphTexture(g); gl.bindVertexArray(null); }); if (fresh) yield 'geometry';
     }
   }
@@ -255,7 +263,7 @@ export class WebGLRenderer {
     const g = o.geometry; if (!g.attributes.position) return; const { gl, info } = this, p = this.#variant(o, m); if (!p.init()) return;
     const n = Math.min(m.wireframe ? Infinity : (g.index ? g.index.count : g.attributes.position.count) - g.drawRange.start, g.drawRange.count); if (n <= 0) return;
     // 會用到上傳單元的準備工作先做完，才開始綁這次繪製的貼圖
-    const M = o.matrixWorld.elements, V = C.camera.matrixWorldInverse.elements, bones = o.isSkinnedMesh ? this.#bones(o.skeleton) : null, morph = o.morphTargetInfluences?.length ? this.#morphTexture(g) : null, user = m.uniforms, host = getHost().uniforms, newMat = this.#mat !== m || this.#S.program !== p; if (newMat) for (const e of p.user) if (e.target) { const v = (user[e.name] || host[e.name])?.value; Array.isArray(v) ? v.forEach((t) => this.#texture(t)) : this.#texture(v); }
+    const M = o.matrixWorld.elements, V = C.camera.matrixWorldInverse.elements, bones = o.isSkinnedMesh ? this.#bones(o.skeleton) : null, morph = o.morphTargetInfluences?.length ? this.#morphTexture(g) : null, user = m.uniforms, host = getHost().uniforms, newMat = this.#mat !== m || this.#S.program !== p; if (newMat) for (const e of p.user) if (e.target) { const v = (user[e.name] || host[e.name])?.value; for (const t of Array.isArray(v) ? v : [v]) if (t) this.#texture(t); }
     this.#use(p); let nm = false; mul(V, M, this.#mv);
     for (const e of p.sys) switch (e.name) {
       case 'modelMatrix': p.put(e, M); break; case 'modelViewMatrix': p.put(e, this.#mv); break; case 'normalMatrix': if (!nm) normalMatrix(this.#mv, this.#nm); nm = true; p.put(e, this.#nm); break;

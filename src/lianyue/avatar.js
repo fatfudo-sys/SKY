@@ -12,7 +12,8 @@ import './anim/casts.js';
 import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';
-import { SWORDS, cleanSword } from './sword/index.js';
+import { SWORDS, cleanSword, slimmed } from './sword/index.js';
+import { pickLod } from './core/rig.js';
 import { makeHarness } from './sword/harness.js';
 
 export { G, OUTFITS, HAIRS, DEFAULT_LOOK, SWORDS };
@@ -34,8 +35,8 @@ const FREE = new Set(['cast', 'meditate', 'bow', 'wave', 'portrait', 'float', 'a
 
 const free = (n) => FREE.has(n) || !!CLIPS[n]?.free;
 
-/** 網格用途：solid 實體、outline 描邊（背面外擴）、prepass 薄紗的深度預繪、sheer 薄紗與半透明靈刃、effect 光效（加亮、不寫深度） */
-export function meshRole(o) { const m = o.material, u = o.userData; return u.isPre ? 'prepass' : u.isOutline || /__outline$/.test(m.name || '') ? 'outline' : !m.transparent ? 'solid' : m.isEffect && !m.depthWrite ? 'effect' : 'sheer'; }
+/** 網格用途：solid 實體、outline 描邊（背面外擴）、prepass 薄紗的深度預繪、proxy 投影與倒影專用的輕網格（第 2、3 層）、sheer 薄紗與半透明靈刃、effect 光效（加亮、不寫深度） */
+export function meshRole(o) { const m = o.material, u = o.userData; return u.isProxy ? 'proxy' : u.isPre ? 'prepass' : u.isOutline || /__outline$/.test(m.name || '') ? 'outline' : !m.transparent ? 'solid' : m.isEffect && !m.depthWrite ? 'effect' : 'sheer'; }
 /** 清理存檔：{ v, look, weapon, stance }；壞欄位略過，不丟例外 */
 export function cleanSave(d) {
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } } d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
@@ -45,13 +46,13 @@ export function cleanSave(d) {
 function weaponState(w) { if (!w || typeof w !== 'object') return null; const id = w.id ?? w.sword; return typeof id === 'string' && Object.hasOwn(SWORDS, id) ? cleanSword({ ...w, id }) : null; }
 
 /**
- * createAvatar({ look, weapon, stance = 'sheathed', save, castShadow = true, space, onProgress })
+ * createAvatar({ look, weapon, stance = 'sheathed', save, castShadow = true, space, onProgress, onPause })
  *   weapon 為 null 時空手；save 給 a.save() 的結果（與 look／weapon 同時給時以 save 為準）
  *   space：兵器要掛在哪個節點（預設就在 a.object 之下）。展示頁傳場景本身，角色隱藏時兵器仍可單獨展示
  */
-export async function createAvatar({ look, weapon = null, stance = 'sheathed', save, castShadow = true, space, onProgress, physics } = {}) {
+export async function createAvatar({ look, weapon = null, stance = 'sheathed', save, castShadow = true, space, onProgress, onPause, physics } = {}) {
   if (typeof save === 'string') { try { save = JSON.parse(save); } catch { save = null; } } if (save !== undefined) { const s = cleanSave(save); look = s.look ?? look; weapon = s.weapon ?? (save && 'weapon' in Object(save) && save.weapon === null ? null : weapon); stance = s.stance ?? stance; }
-  const fairy = await createFairy({ look, onProgress, physics }), object = new GX.Group(), { rig, anim } = fairy, own = space || object; object.name = 'avatar'; object.add(fairy.object);
+  const fairy = await createFairy({ look, onProgress, onPause, physics }), object = new GX.Group(), { rig, anim } = fairy, own = space || object; object.name = 'avatar'; object.add(fairy.object);
   let W = null, want = STANCES.includes(stance) ? stance : 'sheathed', at = want === 'drawn' ? 'hand' : want === 'float' ? 'air' : 'body', mount = null, ridden = 'taisu', riding = false, show = null, wait = null, dead = false, bare = false, seen = null, sit = 0;
   const grasp = new Grasp(rig), subs = new Map(), cur = { ...pose(), s: 0.8 }, root = pose(), rootInv = pose(), tgt = { ...pose(), s: 1 }, off = { p: new V3(), r: new V3(), t: 9, T: 0.2 };
   const emit = (name, d = {}) => { for (const f of subs.get(name) || []) f({ name, ...d }); for (const f of subs.get('*') || []) f({ name, ...d }); };
@@ -241,9 +242,9 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     if (!W) { W = createWeapon({ ...s, castShadow, carried: true }); own.add(W.object, W.sheath); cur.live = false; if (at === 'hand' || at === 'body') shift(0.01); } else W.set(s);
     if (s.id && SWORDS[s.id].cat !== 'quan') ridden = s.id; relax();
   }
-  let last = '';
+  let last = '', near = true, seenLod = -1;
   /** 兵器由外部（例如兵器閣）直接 set() 換掉時，也要跟上架勢與握點 */
-  function sync() { if (!W) return; const s = W.state, k = s.id + s.tier; if (k === last) return; const first = !last; last = k; if (SWORDS[s.id].cat !== 'quan') ridden = s.id; grasp.side.R.key = grasp.side.L.key = ''; grasp.side.R.thumb = grasp.side.L.thumb = null; plant = null; if (anim.over) settle(); if (!first) relax(0.3); }
+  function sync() { if (!W) return; const s = W.state, k = s.id + s.tier; if (k === last) return; seenLod = -1; const first = !last; last = k; if (SWORDS[s.id].cat !== 'quan') ridden = s.id; grasp.side.R.key = grasp.side.L.key = ''; grasp.side.R.thumb = grasp.side.L.thumb = null; plant = null; if (anim.over) settle(); if (!first) relax(0.3); }
   /** 雙掌齊出時取兩手中間 */
   const mid = (n, o) => (rig.map['L_' + n].getWorldPosition(o), o.add(rig.map['R_' + n].getWorldPosition(v2)).multiplyScalar(0.5));
   const hitInfo = () => { const h = SWING[busy]?.[2] || CLIPS[busy]?.hand || 'R', n = { hand: h === 'B' ? mid('hand', new V3()) : rig.map[h + '_hand'].getWorldPosition(new V3()) }; const a = new V3(), b = new V3(); return edge(a, b) ? { ...n, edge: [a, b], point: a.clone().lerp(b, CLIPS[clip()].at ?? 0.62) } : n; };
@@ -275,7 +276,9 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     /** 放棄進行中的單次動作（玩家開始移動時），下一次 play() 直接接上 */ cancel() { busy = null; queued = null; }, get busy() { return busy; }, get busyT() { return busyT; }, get combo() { return combo; }, get swing() { if (upSwing(anim.over)) return true; const s = SWING[busy] || CLIPS[busy]?.swing; return !!s && busyT > s[0] && busyT < s[1]; },
     get holding() { return holds(); }, get drawing() { return !!anim.over; },
     lookAt: (p) => fairy.lookAt(p), setExpression: (n, w) => fairy.setExpression(n, w),
-    async setLook(p, o) { if (dead) return a; await fairy.setLook(p, o); return a; }, get look() { return fairy.look; },
+    async setLook(p, o) { if (dead) return a; await fairy.setLook(p, o); return a; }, get look() { return fairy.look; }, set beforeShow(f) { fairy.beforeShow = f; },
+    /** 鏡頭離她幾公尺：遠了就改畫較省的那一份（兩份索引早已備好，切換不花時間） */
+    distance(d) { const k = near ? (d > 3.4 ? 1 : 0) : d < 3 ? 0 : 1; near = !k; fairy.lod(k); const s = slimmed.n + k * 1e6; if (W && s !== seenLod) { seenLod = s; for (const o of [W.object, W.sheath, mount?.object]) o?.traverse((q) => { if (q.geometry) pickLod(q.geometry, k); }); } },
     /** 換兵器；null 卸下。可只給部分欄位，例如 { tier: 3 } */
     async equip(s) { if (dead || s === undefined) return false; const m = s && typeof s === 'object' && !(s.id ?? s.sword) && W ? { ...W.state, ...s } : s; if (m && !weaponState(m)) return false; mountWeapon(m); emit('equip', { weapon: W ? W.state : null }); return true; },
     /** 目前的刃線（世界座標，由護手到尖端）；沒有兵器時回傳 false */

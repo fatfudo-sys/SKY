@@ -3,7 +3,8 @@
 // 層層交疊 → 外描邊自然形成髮束分線；明暗由 aShade（根部/底面 AO）與混入頭形的法線控制。
 import { PAL as P0 } from '../core/palette.js';
 
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW, shared } = ctx, PAL = ctx.PAL || P0;
   const { lerp, clamp, smooth, ease, curve } = kit, V = (x, y, z) => new GX.Vector3(x, y, z);
   const fn = (f) => (typeof f === 'function' ? f : () => f);
@@ -170,6 +171,7 @@ export function build(ctx) {
   const sub = (k, f) => { const c = curve(SP); return Array.from({ length: 9 }, (_, i) => { const t = i / 8, [dx, dz] = f(t); return c(t * k).add(V(dx, 0, dz)); }); };
   const sideO = { nk: 0.3, proxy: px, tint: tipSide, tipRes: 1.3 };
   pair(lens(lockSurf(sub(1, (t) => [-0.002, 0]), taper(0.0150, 0.72, 0.42, 1.0), outSide), 7, 28, { ...sideO, puff: 0.0070, under: 0.003, col: 1, ao: aoRoot(0.6, 0.14) }), side.skin);
+  await rest();
   pair(lens(lockSurf(sub(0.90, (t) => [0.011 + 0.005 * t * t, -0.004 + 0.003 * t]), taper(0.0080, 0.7, 0.4, 1.2), outSide), 5, 24, { ...sideO, puff: 0.0045, under: 0.002, col: 2, ao: aoRoot(0.55, 0.16, 0.2) }), side.skin);
   pair(lens(lockSurf(sub(0.84, (t) => [-0.004 - 0.013 * t * t, 0.002 + 0.004 * t]), taper(0.0048, 0.5, 0.5, 1.1), outSide), 3, 20, { ...sideO, puff: 0.0030, under: 0.001, col: 2, ao: aoRoot(0.6, 0.2, 0.1) }), side.skin);
   // 鬢角短束（兩個尖）
@@ -206,6 +208,7 @@ export function build(ctx) {
   const cluster = (k, { s, w, y1, o, n, hook, curl, sb, gap = 0, dy = 0.05 }) => { for (let i = 0; i < n; i++) {
     const t = [0, -1, 1][i], mid = !i;
     backLock({ s0: (s + t * w * 0.68) * k, s1: (s + t * w * 0.66 + J(0.010)) * k, w: w * (mid ? 0.74 : 0.36) * (1 + J(0.10)), y0: s > 0.8 ? 1.60 : 1.65, o0: s > 0.8 ? -0.016 : s > 0.6 ? -0.013 : -0.005, y1: y1 + (mid ? 0 : dy * (0.4 + R0() * 0.9)) + J(0.012), o: o + (mid ? 0.003 : -0.001) + J(0.001), hook: (hook + t * 0.07 + J(0.03)) * k, curl: curl * (1 + J(0.3)) * (mid ? 1 : 1.25), sb: (sb * (mid ? 1 : 1.2) + J(0.010)) * k, puff: mid ? 0.0105 : 0.0075, nv: 24, nu: mid ? 6 : 3, nb: 1, col: mid ? (s > 0.4 && s < 0.6 ? 0 : 1) : 2, root: 0.95, peak: 0.50, pw: mid ? 1.0 : 1.15, gap: gap * k, id: R0(), outlineScale: 0.9, ao: (u, v) => lerp(0.6, 1, smooth(0, 0.22, v)) * (1 - 0.32 * Math.pow(Math.abs(2 * u - 1), 3)) * (mid ? 1 : 0.94) }); } };
+  await rest();
   for (const k of [1, -1]) { const q = k > 0 ? 0 : 1; // 兩側長短略有不同，避免死板對稱
     cluster(k, { s: 0.150, w: 0.150, y1: 0.955 + 0.030 * q, o: 0.004, n: 3, hook: 0.07, curl: 0.020, sb: 0.045, gap: 0.085, dy: 0.075 });
     cluster(k, { s: 0.430, w: 0.165, y1: 1.015 - 0.025 * q, o: 0.007, n: 3, hook: 0.14, curl: -0.012, sb: -0.040, gap: 0.045, dy: 0.080 });
@@ -222,6 +225,7 @@ export function build(ctx) {
   }
 
   // ───────────────────────── 6. 髮髻：8 瓣月牙 + 盤繞髻底 ─────────────────────────
+  await rest();
   const bun = { c: [0, 1.688, -0.108], r: [0.073, 0.047, 0.047] }; shared.hair = { bun: { c: bun.c, r: [0.061, 0.049, 0.049] } }; // 對外提供含隆起的實際外廓
   const bc = V(...bun.c), ax = V(0, 0.42, 0.907).normalize(), upB = V(0, 0.907, -0.42).normalize(), bunN = (p) => { const d = p.clone().sub(bc); d.x *= 0.6; return d.normalize(); };
   // 髮髻 = 一束頭髮對折成環：每瓣繞 X 軸走一圈（側面看是同心弧），兩端在髻底收攏（背面看像花瓣）

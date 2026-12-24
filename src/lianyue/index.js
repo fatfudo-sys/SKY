@@ -4,6 +4,6 @@ export * as GX from './gl/index.js';
 export { setHost } from './gl/glsl.js';
 export { cleanLook, mergeLook } from './custom/wardrobe.js';
 export { SLOTS as DYES } from './custom/tint.js';
-export { TEX } from './core/toon.js';
+export { DETAIL, LEVELS, setDetail } from './core/detail.js';
 export { CLIPS } from './anim/clips.js';
 export { MOVES } from './anim/moves.js';

@@ -2,7 +2,8 @@
 // 銀月簪（鏤空弦月＋細長簪身）、及腰直長髮、胸前兩縷細長側髮、鬢邊碎髮。
 // 作法：側髮全部落在同一張「梳理曲面」sweep(q,t)（q=0 髮際下緣 → 1 髻前，t 沿髮流），每一束是其中一條透鏡髮片，
 // 所以任何角度都貼合、不互穿。髮絲線稿放在自己的 uStr 貼圖（不進 uMap），換成黑髮時改畫亮絲，不會消失。
-export function build(ctx) {
+export async function build(ctx) {
+  const { rest } = ctx; // 讓出畫面：做滿幾毫秒就等下一幀（見 character.js）
   const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW, PAL } = ctx;
   const { lerp, clamp, smooth, curve } = kit, V = (x, y, z) => new GX.Vector3(x, y, z), fn = (f) => (typeof f === 'function' ? f : () => f);
 
@@ -115,14 +116,15 @@ export function build(ctx) {
 
   const olPart = (p) => 0.95 * smooth(0.003, 0.014, Math.abs(p[0]));
   // 底殼：整張曲面往內縮，保證任何縫隙看到的都是深色髮；下緣再向頭皮收口
-  pair(flat(kit.grid((u, v) => sweep(u, v, -0.0045).p.toArray(), 8, 20, {}), 0.66), null, { mat: matIn, outline: false });
+  pair(flat(kit.grid((u, v) => sweep(u, v, -0.0045).p.toArray(), 8, 20, {}), 0.66), null, { mat: matIn, outline: false, lod: .2 });
   pair(flat(kit.grid((u, v) => { const a = sweep(0, v, -0.002).p, b = onHead(a, 0.0005); b.y += 0.012 * smooth(0.25, 0.5, v); return a.lerp(b, u).toArray(); }, 1, 24, {}), 0.52), null, { mat: matIn, outline: false });
   { const g = flat(kit.grid((u, v) => { const th = (u - 0.5) * 2 * Math.PI, y1 = lerp(1.6045, 1.50, smooth(0.10, 0.62, Math.abs(th) / Math.PI)), off = 0.0021, y = lerp(HC[1] + HR[1] + off - 1e-4, y1, Math.pow(v, 1.6)), k = y > HC[1] ? Math.sqrt(Math.max(1e-4, 1 - ((y - HC[1]) / (HR[1] + off)) ** 2)) : 1; return [Math.sin(th) * (HR[0] + off) * k, y, HC[2] + Math.cos(th) * (HR[2] + off) * k]; }, 24, 7, { closedU: true, flip: true }), 0.6); put(g, 'head', { mat: matIn, outline: false }); }
 
   // 主束：由下而上疊，上一束壓住下一束
-  [[0.00, 0.195, 0.0008, 0.0046, 0, 42], [0.150, 0.350, 0.0010, 0.0042, 1, 38], [0.300, 0.500, 0.0012, 0.0042, 0, 34], [0.450, 0.660, 0.0013, 0.0040, 1, 30], [0.615, 0.840, 0.0014, 0.0038, 0, 28], [0.795, 1.000, 0.0015, 0.0036, 1, 24]].forEach(([a, b, o, puff, col, nv], i) => pair(swLock(a, b, o, { nu: 7, nv, nb: 1, ledge: i ? 0.0042 : 0, puff: (v) => puff * lerp(0.35, 1, smooth(0.02, 0.28, v)), under: 0.003, col, ao: (u, v) => aoS(i ? 0.05 : 0.16)(u, v) * (1 - (i < 5 ? 0.60 : 0) * smooth(0.56, 0.78, u) * smooth(0.10, 0.35, v)) }), null, { outlineScale: olPart }));
+  [[0.00, 0.195, 0.0008, 0.0046, 0, 42], [0.150, 0.350, 0.0010, 0.0042, 1, 38], [0.300, 0.500, 0.0012, 0.0042, 0, 34], [0.450, 0.660, 0.0013, 0.0040, 1, 30], [0.615, 0.840, 0.0014, 0.0038, 0, 28], [0.795, 1.000, 0.0015, 0.0036, 1, 24]].forEach(([a, b, o, puff, col, nv], i) => pair(swLock(a, b, o, { nu: 7, nv, nb: 1, ledge: i ? 0.0042 : 0, puff: (v) => puff * lerp(0.35, 1, smooth(0.02, 0.28, v)), under: 0.003, col, ao: (u, v) => aoS(i ? 0.05 : 0.16)(u, v) * (1 - (i < 5 ? 0.60 : 0) * smooth(0.56, 0.78, u) * smooth(0.10, 0.35, v)) }), null, { outlineScale: olPart, lod: .12 }));
   // 疊在上面的細束：走向略與主束交叉，尾端早收 → 梳理的層次
-  const acc = (q0, q1, w, t0, t1, o = 0.0054, puff = 0.0036, col = 2) => pair(swLock((v) => lerp(q0, q1, v) - taper(w, 0.15, 0.45, 0.9)(v), (v) => lerp(q0, q1, v) + taper(w, 0.15, 0.45, 0.9)(v), (v) => o * smooth(0, 0.2, v) * (1 - 0.5 * smooth(0.7, 1, v)), { t0, t1, nu: 4, nv: 17, nb: 1, puff, under: 0.002, col, ends: 0.3, ao: aoRoot(0.8, 0.2, 0.1) }), null, { outlineScale: olPart });
+  await rest();
+  const acc = (q0, q1, w, t0, t1, o = 0.0054, puff = 0.0036, col = 2) => pair(swLock((v) => lerp(q0, q1, v) - taper(w, 0.15, 0.45, 0.9)(v), (v) => lerp(q0, q1, v) + taper(w, 0.15, 0.45, 0.9)(v), (v) => o * smooth(0, 0.2, v) * (1 - 0.5 * smooth(0.7, 1, v)), { t0, t1, nu: 4, nv: 17, nb: 1, puff, under: 0.002, col, ends: 0.3, ao: aoRoot(0.8, 0.2, 0.1) }), null, { outlineScale: olPart, lod: .12 });
   acc(0.055, 0.080, 0.024, 0.02, 0.60, 0.0050); acc(0.225, 0.205, 0.024, 0.06, 0.80); acc(0.385, 0.365, 0.022, 0.04, 0.76); acc(0.545, 0.525, 0.024, 0.05, 0.84); acc(0.725, 0.700, 0.024, 0.10, 0.80);
 
   // ───────────────────────── 2. 後長髮 ─────────────────────────
@@ -156,6 +158,7 @@ export function build(ctx) {
     [0.09, 0.08, 0.040, 1.400, 0.915, 0.0100, 0.02, 0.006, 0.008, 0.0045, 3, 16, 2, 0.3, 0.6],
     [0.36, 0.35, 0.042, 1.400, 0.930, 0.0085, 0.01, 0.007, 0.008, 0.0045, 3, 16, 2, 0.3, 0.6],
     [0.66, 0.64, 0.040, 1.400, 0.960, 0.0060, 0.00, 0.008, 0.008, 0.0040, 3, 16, 2, 0.3, 0.6]];
+  await rest();
   for (const k of [1, -1]) LK.forEach(([s0, s1, w, y0, y1, o, hook, lift, wave, puff, nu, nv, col, root, peak], i) => { if (!i && k < 0) return; const j = k > 0 ? 0 : Math.sin(i * 2.7 + 0.6);
     backLock({ s0: s0 * k, s1: (s1 + 0.015 * j) * k, w: w * (1 - 0.06 * j), pw: i < 4 ? 0.75 : 1.0, y0, y1: y1 + 0.018 * j, o: o + (k < 0 ? 0.0006 : 0), hook: hook * k * (1 + 0.25 * j), lift: lift * (1 - 0.3 * j), wave: wave * k, puff, nu, nv, col, root, peak, o0: i < 4 ? -0.003 : i < 7 ? -0.009 : -0.006, outlineScale: i < 4 ? 0.9 : (p, _, uv) => 0.85 * smooth(0.06, 0.30, uv[1]) }); });
 
@@ -167,6 +170,7 @@ export function build(ctx) {
     side.skin = (p, i, uv, s) => mixW(mixW([['head', 1]], chainW(side[s > 0 ? 'L' : 'R'], (y0 - p[1]) / (y0 - y1)), smooth(1.527, 1.480, p[1])), body(p[1], s), 0.74 * smooth(1.50, 1.355, p[1])); }
   const outSide = (v) => [lerp(0.9, 0.35, smooth(0.1, 0.6, v)), 0.1, lerp(0.45, 1, smooth(0.1, 0.6, v))], px = (p) => V(p.x > 0 ? 0.55 : -0.55, 0.25, 0.8).normalize();
   const cS = curve(SP), sub = (k, f) => Array.from({ length: 10 }, (_, i) => { const t = i / 9, [dx, dz] = f(t); return cS(t * k).add(V(dx, 0, dz)); }), sideO = { nk: 0.3, proxy: px, tint: tipSide, tipRes: 1.3 };
+  await rest();
   pair(lens(lockSurf(sub(1, () => [0, 0]), taper(0.0098, 0.7, 0.42, 1.0), outSide), 5, 26, { ...sideO, puff: 0.0056, under: 0.0025, col: 1, ao: aoRoot(0.6, 0.14) }), side.skin);
   pair(lens(lockSurf(sub(0.90, (t) => [0.0075 + 0.004 * t * t, -0.004 + 0.002 * t]), taper(0.0050, 0.7, 0.4, 1.2), outSide), 4, 22, { ...sideO, puff: 0.0036, under: 0.0015, col: 2, ao: aoRoot(0.55, 0.16, 0.2) }), side.skin);
   pair(lens(lockSurf(sub(0.84, (t) => [-0.003 - 0.010 * t * t, 0.002 + 0.003 * t]), taper(0.0032, 0.5, 0.5, 1.1), outSide), 3, 20, { ...sideO, puff: 0.0024, under: 0.001, col: 2, ao: aoRoot(0.6, 0.2, 0.1) }), side.skin);
@@ -202,6 +206,7 @@ export function build(ctx) {
   // ───────────────────────── 5. 盤髻：三股扭繩繞兩圈 ─────────────────────────
   const TURN = 2.12, bunN = (p) => p.clone().sub(BC).normalize(), spiral = curve(Array.from({ length: 34 }, (_, i) => { const t = i / 33, a = -Math.PI * 0.62 + t * TURN * 2 * Math.PI, k = smooth(0.42, 0.70, t); return bunAt(lerp(0.0395, 0.0165, k) * (1 - 0.35 * smooth(0.90, 1, t)), a, lerp(-0.012, 0.0195, smooth(0.40, 0.66, t)) - 0.008 * smooth(0.92, 1, t)); }));
   const RR = (t) => lerp(0.0215, 0.0165, smooth(0.42, 0.7, t)) * lerp(0.7, 1, smooth(0, 0.08, t)) * lerp(0.35, 1, smooth(1, 0.88, t));
+  await rest();
   { const fr = row((t) => { const p = spiral(t), Tt = spiral.tangent(t), o = p.clone().sub(BC); o.addScaledVector(Tt, -o.dot(Tt)); const up = AX.clone().addScaledVector(Tt, -AX.dot(Tt)).normalize(), sd = Tt.clone().cross(up).normalize(); return { p, up, sd }; });
     for (let s = 0; s < 3; s++) { const ang = (t) => s * 2.0944 + t * 2 * Math.PI * 2.7 + 0.5, dir = (t) => { const { up, sd } = fr(t), a = ang(t); return up.clone().multiplyScalar(Math.sin(a)).addScaledVector(sd, Math.cos(a)); };
       const pts = Array.from({ length: 64 }, (_, i) => { const t = i / 63; return fr(t).p.clone().addScaledVector(dir(t), RR(t) * 0.50); }), g = kit.tube(curve(pts), (t) => [RR(t) * 0.70, RR(t) * 0.58], { segs: 100, radial: 9, up: (t) => dir(t).toArray(), cap: false });
@@ -210,6 +215,7 @@ export function build(ctx) {
   { const g = kit.lathe([[0.030, -0.036], [0.042, -0.030], [0.043, -0.018], [0.030, 0.004], [0.016, 0.013], [0.0001, 0.015]], [0, 0, 0], 20); g.applyMatrix4(new GX.Matrix4().makeBasis(V(1, 0, 0), AX, E2)).translate(BC.x, BC.y, BC.z); g.computeVertexNormals(); put(flat(g, 0.5), 'head', { mat: matIn, outline: false }); } // 髻芯
 
   // ───────────────────────── 6. 銀月簪 ─────────────────────────
+  await rest();
   { const S = [], add = (g) => S.push(g), PX0 = -0.080, PX1 = 0.124, pinAt = (x) => { const g = 0.019 + 0.0455 * Math.exp(-((x / 0.036) ** 2)); return V(x, 0, 0).add(BC).addScaledVector(E2, g).addScaledVector(AX, -0.0125); };
     add(kit.tube(Array.from({ length: 21 }, (_, i) => pinAt(lerp(PX0, PX1, i / 20))), (t) => lerp(0.0021, 0.00125, smooth(0.6, 1, t)), { segs: 32, radial: 6 }));
     { const e = pinAt(PX1); add(kit.bead([e.x, e.y, e.z], 0.0024, 10)); }
