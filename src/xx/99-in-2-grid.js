@@ -139,6 +139,7 @@ IN.allReach = function (ghost) { let id = 0, c = null; if (ghost) { const k = IN
 
 IN._on.push({
   open(d) { nextId = 1; layout(d); build(d); keepDoors(d); cols = []; colliders(); IN.trees = 0; const sv = d.edit && IN.save.get(d.id), L = sv && sv.objects || d.objects; for (const q of L) { const a = q.at || [q.x, q.z]; const o = Object.assign({}, q); delete o.k; delete o.at; delete o.r; IN.add(q.k, a[0], a[1], q.r || 0, o, true); } if (sv && sv.objects) for (const q of d.objects) if (q.fixed) IN.add(q.k, q.at[0], q.at[1], q.r || 0, Object.assign({}, q, { k: undefined, at: undefined }), true); },
+  tick(dt) { for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if (o && o.kind.tick) { try { o.kind.tick(o, dt); } catch (e) { XX.logErr('interior:' + o.k, e); } } } },      // 會動的物件：kind.tick(o, dt) 改 o.x、o.z、o.y、o.opt.yaw，或換 o.opt.v 再清 o.m
   close() { for (const o of objs.slice()) { o.gone = true; if (o.kind.taken) o.kind.taken(o); if (o.off) o.off(); } objs.length = 0; for (let i = XX.colliders.length - 1; i >= 0; i--) if (XX.colliders[i].interior) XX.colliders.splice(i, 1); cols = []; floors = []; walls = []; G.occ = null; }
 });
 

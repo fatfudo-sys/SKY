@@ -35,7 +35,7 @@ XX.interior.define({
   id: 'teahouse', name: '聽雨軒', sub: '青州 · 茶寮',      // 名字與副題（進門時的橫幅、右上角地名）
   size: [14, 12],                                          // 院子連屋子的寬與深
   ground: { mat: 'grass', tufts: 1 },                      // 屋外的地：grass soil sand snow；null = 沒有院子
-  surround: { kind: 'cloud' },                             // 院子邊緣化進去的遠景：cloud 雲海、bamboo 竹海、paper 白紙
+  surround: { kind: 'cloud' },                             // 院子邊緣化進去的遠景：cloud 雲海、bamboo 竹海、paper 白紙、town 水鄉人家（夜裡有燈）
   cam: { h: 11.5, min: 7, max: 22 },                       // 畫面高幾公尺（可省略；max 不寫就依房間大小定）
   allow: { fly: false, combat: false, jump: true, doubleJump: false },
   edit: true,                                              // 玩家可佈置：開著時讀寫這個房間的存檔
@@ -110,6 +110,7 @@ XX.interior.kind('altar', {
   contact: .38,                              // 腳下的接觸陰影，0 最黑、1 沒有
   lamp: { x: 0, y: 1.1, z: 0, r: 6, k: 1, col: [1, .62, .3], always: false },
   use: { label: '上香', fn: o => { … }, when: o => true },
+  tick(o, dt) { … },                         // 會動的東西（雞、貓、炊煙）：改 o.x o.z o.y o.opt.yaw o.opt.s；換 o.opt.v 之後設 o.m = null 就換外形
   key: o => o.red ? 'r' : '',                // 外形會變的選項一定要寫進 key，同一個 key 共用一個網格
   build(b, o, lod, kit) {                    // 原點在佔地中心的地面，正面朝 z+；lod 1 = 低畫質
     kit.desk(b, 1.44, .44, .9, o.red ? kit.C.red : kit.C.mid);
@@ -120,9 +121,15 @@ XX.interior.kind('altar', {
 
 `b` 是 `XX.qzKit.Bld`（box、beam、pole、lathe、sheet、face、tri、lump…），`kit.parts` 是城裡房子的零件，`kit.C` 是室內配色，`kit.M` 是材質。
 布料塗純色用 `b.mat(M.CLOTH, 顏色).aux(1)`，要有褶紋用 `.aux(0)`。疊在同一面上的圖案每層至少差 4 毫米，否則遠鏡頭下會閃。
-樹、竹用 `bamboo`、`pine`、`willow` 三種，畫的是遊戲原來的樹。
+樹、竹用 `bamboo`、`pine`、`willow` 三種，畫的是遊戲原來的樹；別的樹種用 `XX.interior.treeKind('c_plum', 'blossom', { s: .62 })` 登記。
+自己的牆式寫 `XX.interior.wallStyles.名字 = (b, w, lod) => …`，`kit.spans panels posts doorway` 可以借用（例：農舍的 `cabin`）。
 
 已有的種類：rug mat table lowtable stool chair cushion bed shelf chest screen lampstand candle lantern teaset scrolls vase scroll stove jar crate field planter rock bench woodpile bamboo pine willow。
+農家的東西在 `99-r-cottage-1-kinds.js`，名字都以 `c_` 開頭：c_stove c_chimney（炊煙）c_bed c_bench c_dresser c_wash c_cupboard c_wheel c_rack c_kettle c_chair c_yarn c_tools c_hang c_kite c_notch c_fu c_shelf c_oil c_meal c_sacks c_firewood c_vat c_broom c_rug c_well c_laundry c_trellis c_gate c_coop c_trays c_block c_stack c_mill c_crop c_flowers c_vine c_hen c_cat c_fly c_plum。雞、貓、粉蝶的走動寫在 `99-r-cottage-2-room.js`，座標是沈家小院專用的。
+
+## 沈家小院（`shen-home`）
+
+入宗前的家。鎮上的小院照舊，正屋門口多一個「回屋裡」，第一回與沈嬸說過話才出現。床用 `XX.townLife.rest(after, 標籤)`，就是沈嬸給的那個歇息；妝台直接開 `XX.creator.open({ mode: 'mirror' })`。四塊田是 `field` 加上只有外觀的 `c_crop`，做種田時把 `c_crop` 換掉就好。看房間：網址加 `#cottage`。
 
 ## 執行中擺東西（佈置模式用）
 

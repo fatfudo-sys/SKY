@@ -58,6 +58,7 @@ STY.lattice = function (b, w, lod) { const wc = w.wood || C.mid, h = w.h; b.mat(
 STY.garden = function (b, w, lod) { for (const [a, c] of spans(w, .1, 1)) { b.push((a + c) / 2, 0, 0); Q.gardenWall(b, Math.min(lod, 1), c - a, w.h, C.wall, w.earth, a); b.pop(); } };
 STY.fence = function (b, w) { const r = Q.rng(.2 + w.id * .07); for (const [a, c] of spans(w, .1, .5)) { const n = Math.round((c - a) / .13); for (let i = 0; i <= n; i++) { const x = lerp(a, c, i / n), h = w.h * (.86 + r() * .16); b.mat(M.BAMBOO, null).aux(0); b.seed(r() * 255); b.pole([x, -.05, 0], [x + (r() - .5) * .05, h, (r() - .5) * .03], .021, .018, 5, 2, .9); } b.mat(M.BAMBOO); for (const y of [.28, .74]) for (const s of [-1, 1]) b.pole([a - .05, w.h * y, s * .03], [c + .05, w.h * y, s * .03], .018, .016, 5, 3); } };
 Kt.wall = (b, w, lod) => (STY[w.style] || STY.plaster)(b, w, lod);
+Object.assign(Kt, { spans, panels, posts, doorway });      // 給別的模組寫自己的牆式
 // 切開的牆頭：木檻壓頂，開口處斷開
 Kt.cap = function (b, w, y) { if (w.style === 'garden' || w.style === 'fence') return; b.mat(M.WOOD, w.wood || C.dark); for (const [a, c] of spans(w, y - .02, y + .02)) { b.seed(a * 77); b.box((a + c) / 2, y - .05, 0, c - a + .17, .085, w.t + .14, { ch: .02, skip: 0 }); } };
 Kt.roof = function (b, h, lod) { const z = (h.ridge || (h.w >= h.d ? 'x' : 'z')) === 'z', hw = (z ? h.d : h.w) / 2, hd = (z ? h.w : h.d) / 2; Q.roof(b, lod, Object.assign({ kind: 'gable', hw: hw + .1, hd: hd + .1, ov: .75, ovx: .5, cy: h.h || 2.9, rh: hd * .66 + .1, wood: h.wood || C.dark, sd: 17, gable: { c: C.wall } }, typeof h.roof === 'object' ? h.roof : h.roof && h.roof !== true ? { kind: h.roof, up: h.roof === 'gable' ? 0 : .5 } : null)); };
@@ -107,6 +108,7 @@ D('bench', { size: [1.5, .5], h: .45, contact: .5, build(b, o, lod) { Q.bench(b,
 D('woodpile', { size: [1, .5], h: .6, contact: .3, build(b, o, lod) { Q.woodpile(b, lod, 0, 0, 0, .9, .55, Q.rng(.3)); } });
 // 樹與竹：用遊戲原來的樹
 const tree = (id, kind, o) => D(id, Object.assign({ size: [1, 1], h: 4, round: 1, inset: .28, contact: .6, on: 'outdoor', build: null, noFade: 1, placed(q) { if (!XX.trees || !XX.trees.add) return; const w = IN.toWorld(q.x, q.z), n0 = XX.trees.extra.length; XX.trees.add({ kind, x: w[0], y: IN.O[1] + q.y - .03, z: w[1], s: (q.opt.s || 1) * (o && o.s || 1), rot: q.opt.rot == null ? q.id * 1.7 : q.opt.rot, seed: q.opt.seed == null ? q.id * 7 + 3 : q.opt.seed }); q.trees = XX.trees.extra.slice(n0); IN.trees++; SM.dirty = true; }, taken(q) { const E = XX.trees && XX.trees.extra; if (E && q.trees) for (const t of q.trees) { const i = E.indexOf(t); if (i >= 0) E.splice(i, 1); } if (q.trees) IN.trees--; q.trees = null; SM.dirty = true; } }, o && o.def));
+IN.treeKind = tree;      // treeKind(id, 樹種, { s })：把遊戲裡的一種樹登記成可以種在院子裡的物件
 tree('bamboo', 'bamboo', { s: .55 }); tree('pine', 'pine', { s: .42 }); tree('willow', 'willow', { s: .4 });
 
 // ---- 試作房間：一間屋、一個小院、一間隔出來的內室；另有樓上一間。只由開發指令進入（XX.interior.test() 或網址 #interior）----------------
