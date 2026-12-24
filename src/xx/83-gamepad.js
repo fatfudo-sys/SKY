@@ -36,7 +36,7 @@ const K = act => ({ dn: () => keyDn(codeOf(act)), up: keyUp });
 const qm = id => ({ dn: () => { const b = $('#xhQuickMenu [data-qm=' + id + ']'); if (b) b.click(); } });
 const camBack = () => { cam.yaw = S0.player.yaw; cam.pitch = -.16; };
 const FAR = [['近', 3.6], ['中', 6.2], ['遠', 11.5]];
-function zoomNext() { let i = 0, d = 1e9; FAR.forEach((f, k) => { const q = Math.abs(f[1] - cam.dist); if (q < d) { d = q; i = k; } }); const f = FAR[(i + 1) % 3]; cam.dist = f[1]; if (!(XX.fight && XX.fight.on)) toast('鏡頭：' + f[0]); }      // the follow camera eases towards it
+function zoomNext() { if (XX.interior && XX.interior.active) { XX.interior.zoomNext(); return; } let i = 0, d = 1e9; FAR.forEach((f, k) => { const q = Math.abs(f[1] - cam.dist); if (q < d) { d = q; i = k; } }); const f = FAR[(i + 1) % 3]; cam.dist = f[1]; if (!(XX.fight && XX.fight.on)) toast('鏡頭：' + f[0]); }      // the follow camera eases towards it
 function lockKey() { if (!(XX.isHardLock && XX.isHardLock()) && !tgScan().length) { camBack(); return; } EV.code = 'Mouse1'; XX.input('Mouse1', true, EV); }
 // ctx: g = only on the ground, f = only in flight — the two may share one button
 const ACT = {

@@ -60,7 +60,7 @@ function feed(o, late) {
     tone(G.uSkinSun.value, ls, Ls, .4, WARM); src = shV; tone(G.uSkinShade.value, lh, Lh, .7, WARM); tone(G.uHairShade.value, lh, Lr, .5, COOL);
     G.uLightDir.value.set(L.dir[0], L.dir[1], L.dir[2]).normalize(); G.uRimPower.value = .55 * (1 - .45 * (L.night || 0));
     // 輪廓光跟著日光的顏色與亮度；她在畫面上只有幾十個像素高時，髮絲與衣褶處處都是邊緣，整個人會被洗白，所以遠了就收掉
-    const c = S.cam.pos, px = (SF.h || 900) / (1.109 * Math.max(.5, Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z))), n = clamp((px - 60) / 160, 0, 1), rk = CFG.rim * (CFG.rimFar + (1 - CFG.rimFar) * n * n * (3 - 2 * n)); G.uRim.value.setRGB(lin(sunV[0]) * rk, lin(sunV[1]) * rk, lin(sunV[2]) * rk);
+    const c = S.cam.pos, px = (SF.h || 900) * (XX.lensK || 1) / (1.109 * Math.max(.5, Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z))), n = clamp((px - 60) / 160, 0, 1), rk = CFG.rim * (CFG.rimFar + (1 - CFG.rimFar) * n * n * (3 - 2 * n)); G.uRim.value.setRGB(lin(sunV[0]) * rk, lin(sunV[1]) * rk, lin(sunV[2]) * rk);
   }
 }
 
@@ -324,7 +324,7 @@ function tick(dt) {
     const st = XX.cam && XX.cam.staged, tg = !st && XX.target ? XX.target() : null, c = S.cam.pos;
     av.lookAt(HERO.lookTarget || (st ? [c[0], c[1], c[2]] : tg ? [tg.x, (tg.y || P.y) + (tg.h || 1.6) * .8, tg.z] : null));
     vel[0] = P.vx; vel[1] = P.vy || 0; vel[2] = P.vz; const w = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; wnd[0] = Math.cos(wd) * w; wnd[2] = Math.sin(wd) * w;
-    av.update(dt, { velocity: vel, wind: wnd }); av.distance(Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z)); R.frameToken = FRAME_N;
+    av.update(dt, { velocity: vel, wind: wnd }); av.distance(Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z) / (XX.lensK || 1)); R.frameToken = FRAME_N;
     // 對外的量測點
     mat.set(av.object.matrixWorld.elements); HERO.matrix = mat; av.hand('R', va); hnd[0] = va.x; hnd[1] = va.y; hnd[2] = va.z; HERO.hand = hnd;
     const ok = av.edge(va, vb), held = ok && !av.riding && av.weapon && !av.weapon.worn && av.holding === 'hand'; if (ok) { base[0] = va.x; base[1] = va.y; base[2] = va.z; tip[0] = vb.x; tip[1] = vb.y; tip[2] = vb.z; }

@@ -1603,7 +1603,7 @@ function figDraw(refl) {
   FIG_SORT.length = 0; FX_BLOB.length = 0;
   for (const f of FIGS) {
     if (!f || !f.vis || f.alpha <= .01) continue;
-    const dx = f.x - cam[0], dz = f.z - cam[2], d2 = dx * dx + dz * dz; if (d2 > fd * fd) continue;
+    const lk = 1 / (XX.lensK || 1), dx = (f.x - cam[0]) * lk, dz = (f.z - cam[2]) * lk, d2 = dx * dx + dz * dz; if (d2 > fd * fd) continue;
     if (!(XX.shadowSees || XX.sphereVisible)(f.x, f.y + .9 * f.scale, f.z, 1.6 * f.scale + 1)) continue;
     f.d2 = d2; FIG_SORT.push(f);
   }

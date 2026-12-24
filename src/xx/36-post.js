@@ -214,7 +214,7 @@ uniform vec4 xOn;     // AO, bounce, shafts, dof
 uniform vec4 xG;      // grade, saturation, bloom, vignette
 uniform vec4 xH;      // night, golden hour, aspect, film
 uniform vec4 xI;      // AA, sharpen, frame seed, water/fx test available
-uniform vec4 xWave[4];uniform vec4 xFlash;uniform vec4 xMood;
+uniform vec4 xWave[4];uniform vec4 xFlash;uniform vec4 xMood;uniform float xLn;   // xLn: 1 / lens magnification (a long lens far away shows what a wide one shows close by)
 ${LIB}
 vec3 cmp(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
 vec3 cmpI(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.03);}
@@ -238,7 +238,7 @@ vec3 aaTap(vec2 u){
  if(sky)return cmpI(mix(c,(n+s+e+w)*.17+c*.32,xI.x*(1.-smoothstep(.04,.10,rg))));                    // ray-marched clouds are dithered: smooth, never sharpen
  float ed=smoothstep(.10,.30,rg/max(hi,.08))*step(.022,rg)*xI.x;
  // sub-pixel content cannot hold still: an extremum on both axes (speckle in leaves, joints) and anything contrasty far away get a wider pixel filter
- float far=smoothstep(12.,70.,.08/max(1.-zd,1e-6)),kh=2.*lc-le-lw,kv=2.*lc-ln-ls;
+ float far=smoothstep(12.,70.,.08*xLn/max(1.-zd,1e-6)),kh=2.*lc-le-lw,kv=2.*lc-ln-ls;
  float sp=kh*kv>0.?min(abs(kh),abs(kv))/max(2.*rg,.02):0.,ct=smoothstep(.03,.16,rg);
  float sf=min(xI.x*ct*max(smoothstep(.08,.38,sp),far),.95),sw=xI.y*(1.-.85*far)*(1.-ct)*(1.-sf);           // …and only near, low-contrast texture is sharpened
  vec3 r=c;
@@ -537,7 +537,7 @@ XX.post.push(function atmoPost(w, h) {
   gl.uniform4f(p.u('xG'), clamp(cfg.grade, 0, 1), cfg.sat * (pal.sat || 1), bl ? cfg.bloom * .55 : 0, cfg.vignette);
   gl.uniform4f(p.u('xH'), night, (1 - sst(.10, .42, sy)) * sst(-.10, .02, sy), w / h, cfg.film ? 1 : 0);
   gl.uniform4f(p.u('xI'), q >= 1 ? clamp(cfg.aa, 0, 1) : 0, fsr ? 0 : clamp(cfg.sharpen, 0, 1), (XX.frame || 0) % 61 * 7.3, SF.ct ? 1 : 0);
-  fxUniforms(p, q); tri();
+  gl.uniform1f(p.u('xLn'), 1 / (XX.lensK || 1)); fxUniforms(p, q); tri();
   SF.presented = true; LAST.ao = !!ao; LAST.shafts = !!sh; LAST.dof = !!df; LAST.bloom = !!bl;
   for (const k in U) XX.bindTex(null, U[k]);
   if (typeof stats === 'object' && stats) stats.draws += draws;

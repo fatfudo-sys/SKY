@@ -17,11 +17,12 @@ for (const le of XX.loadErrors) reportError('[XX load] ' + le.file + ': ' + le.e
 // `after` (draw lists: the engine's xxGLReset) runs after every callback, so each one starts from the documented GL state.
 function run(list, name, a, b, after) {
   const n = list.length; if (!n) return;
-  const snap = n === 1 ? list : list.slice();
+  const snap = n === 1 ? list : list.slice(), gate = XX.gate;      // XX.gate(listName, fn) → false: this callback rests (inside a room, 99-in-1-core.js)
   for (let i = 0; i < n; i++) {
     const fn = snap[i];
     if (typeof fn !== 'function' || fn._off) continue;
     if (list[i] !== fn && list.indexOf(fn) < 0) continue;      // unregistered by an earlier callback of this run
+    if (gate && !gate(name, fn)) continue;
     try { fn(a, b); }
     catch (e) {
       fn._err = (fn._err || 0) + 1;
@@ -486,6 +487,7 @@ XX.boxVisible = (x0, y0, z0, x1, y1, z1) => boxVisible(x0, y0, z0, x1, y1, z1);
 let zoneT = 0;
 XX.zone = null;
 function zoneAt(x, z) {
+  if (XX.interior && XX.interior.active && x === P.x && z === P.z) return XX.interior.zone;
   const Z = XX.world && XX.world.zones; if (!Z) return null;
   let best = null, bp = -1e9;
   for (const q of Z) {

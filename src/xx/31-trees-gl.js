@@ -228,10 +228,11 @@ function drawPart(k, lod, cards) {
 const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 1.25 } };
 const fmax = new Float32Array(NK * 3); let vis = new Float64Array(4096);
 function gather(refl) {
-  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), 1440) * .902 * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
+  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), 1440) * .902 * (XX.lensK || 1) * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
   if (vis.length < trees.length + extra.length) vis = new Float64Array(trees.length + extra.length + 256);
-  for (let i = 0, n = trees.length, N = n + extra.length; i < N; i++) {
-    const t = i < n ? trees[i] : extra[i - n]; if (WO.low ? t.y > WO.cy : t.low) continue; const k = t._kt === t.type && t._k != null ? t._k : kindOf(t), m = st.M[k], s = t.s, R = m.rad * s; if (!boxVisible(t.x - R, t.y - 1, t.z - R, t.x + R, t.y + m.top * s + 1, t.z + R)) continue;
+  const own = XX.interior && XX.interior.active;      // inside a room (99-in-1-core.js): only the trees of its yard
+  for (let i = own ? trees.length : 0, n = trees.length, N = n + extra.length; i < N; i++) {
+    const t = i < n ? trees[i] : extra[i - n]; if (own ? t.y < 250 : WO.low ? t.y > WO.cy : t.low) continue; const k = t._kt === t.type && t._k != null ? t._k : kindOf(t), m = st.M[k], s = t.s, R = m.rad * s; if (!boxVisible(t.x - R, t.y - 1, t.z - R, t.x + R, t.y + m.top * s + 1, t.z + R)) continue;
     const dx = t.x - cx, dy = t.y + m.top * s * .5 - cy, dz = t.z - cz; vis[nv++] = Math.floor(Math.min(1e5, Math.sqrt(dx * dx + dy * dy + dz * dz)) * 16) * 16384 + i;      // distance (1/16 m) and index in one number
   }
   vis.subarray(0, nv).sort();                                                                 // near trees first: they hide the leaves behind them before those are shaded
