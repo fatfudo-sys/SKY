@@ -186,20 +186,21 @@ body.xx-game #gcCredit{z-index:45;pointer-events:none;text-shadow:0 1px 2px rgba
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
-body[data-xs=title] :is(#xh,#xhCv,#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
+body[data-xs=title] :is(#xh,#xhCv,#xhQk,#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}
 body[data-xs=title] #vpad *{pointer-events:none!important}
 body.xh-modal :is(#vpad,#tgRet,#xpPrompt,#xhQuickMenu){opacity:0!important;pointer-events:none!important}body.xh-modal #vpad *{pointer-events:none!important}
 #xh,#xhTop,#xhMid,#xhM,#xhTitle,#xhTip,#xhDead,#xhOver{font-family:${SERIF};-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #xh *,#xhTop *,#xhMid *,#xhM *,#xhTitle *,#xhTip *,#xhDead *,#xhOver *{box-sizing:border-box}
 #xh button,#xhM button,#xhTitle button,#xhDead button,#xhOver button{font-family:inherit;touch-action:manipulation}
-#xhCv{position:fixed;left:0;top:0;width:100%;height:100%;z-index:7;pointer-events:none;transition:opacity .5s}
+#xhCv{position:fixed;left:0;top:0;width:100%;height:100%;z-index:7;pointer-events:none}#xhCv.off{display:none}
+#xhQk{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;will-change:transform}
 #xh{position:fixed;inset:0;z-index:10;pointer-events:none;color:#f6efe0;transition:opacity .7s}
 body[data-xs=dead] #xh{opacity:.25}
 body.xh-modal #xh{opacity:0}
 
 /* ---- shared widgets ---- */
 .xh-bar{position:relative;height:15px;background:rgba(12,9,6,.66);border:1px solid rgba(236,211,145,.6);border-radius:2px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(0,0,0,.35)}
-.xh-bar i,.xh-bar u,.xh-bar s{position:absolute;inset:0;transform-origin:0 50%;will-change:transform;text-decoration:none}
+.xh-bar i,.xh-bar u,.xh-bar s{position:absolute;inset:0;transform-origin:0 50%;text-decoration:none}
 .xh-bar u{background:#f5e3c0;opacity:.6;transition:transform .7s .28s ease-out}
 .xh-bar i{background:linear-gradient(180deg,#f08a70,#c23a26 55%,#8c1f12);transition:transform .16s ease-out}
 .xh-bar s{background:linear-gradient(180deg,rgba(214,240,255,.85),rgba(120,180,240,.5));transform:scaleX(0);transition:transform .2s}
@@ -269,7 +270,7 @@ body.xh-modal #xh{opacity:0}
 /* ---- top right: minimap, zone, stones, buttons ---- */
 #xhTR{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:5px;transform-origin:100% 0}
 #xhMapW{position:relative;width:132px;height:132px;pointer-events:auto;cursor:pointer}
-#xhMap{width:100%;height:100%;border-radius:50%;background:#e9dfc8;box-shadow:0 0 0 2px #c9a352,0 0 0 5px rgba(20,14,8,.62),0 6px 20px rgba(0,0,0,.45);display:block}
+#xhMap{position:relative;z-index:-1;width:100%;height:100%;border-radius:50%;background:#e9dfc8;box-shadow:0 0 0 2px #c9a352,0 0 0 5px rgba(20,14,8,.62),0 6px 20px rgba(0,0,0,.45);display:block}
 #xhMapW::after{content:'北';position:absolute;left:50%;top:-7px;transform:translateX(-50%);width:18px;height:18px;border-radius:2px;background:var(--cin);color:#fff3da;font:700 11px/18px ${KAI};text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 #xhZone{font:600 13px/1.2 ${SERIF};letter-spacing:.32em;text-indent:.32em;color:#fff6e2;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.85);margin-top:3px;white-space:nowrap}
 #xhClock{display:flex;align-items:center;gap:5px;margin-top:4px;padding:1px 9px 2px 7px;border-radius:9px;background:rgba(22,17,12,.5);font:600 12px/1.25 ${SERIF};font-variant-numeric:tabular-nums;letter-spacing:.06em;color:#fff6e2;text-shadow:0 1px 2px #000;white-space:nowrap}
@@ -1016,15 +1017,27 @@ function drawFloats(dt) {
   g2.globalAlpha = 1;
   return n;
 }
+// [perf] The browser blends every full-screen layer over the 3D picture again each frame, and a 2D canvas is copied on top of that. The big canvas is therefore only in the
+// page while bars or numbers are on it; the quest marker, which is there nearly always, has a small canvas of its own that moves by transform. docs/modules/perf.md
+let cvIdle = 0;
 function drawOverlay(dt, show) {
-  if (!show) { if (cvDirty) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, cv.width, cv.height); cvDirty = false; } return; }
+  if (!show) { if (cvDirty) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, cv.width, cv.height); cvDirty = false; } if (cvIdle < 90) { cvIdle = 90; cv.classList.add('off'); } qkShow(false); return; }
   if (cvW !== innerWidth || cvH !== innerHeight) fitCanvas();
   g2.setTransform(cvDpr, 0, 0, cvDpr, 0, 0);
   if (cvDirty) g2.clearRect(0, 0, cvW, cvH);
   let n = 0;
   sprN++; n += drawBars(dt); n += drawFloats(dt);
-  try { n += drawQuestMark(); } catch (e) { XX.logErr('hud.qmark', e); }
   cvDirty = n > 0;
+  if (n) { if (cvIdle >= 90) cv.classList.remove('off'); cvIdle = 0; } else if (cvIdle < 90 && ++cvIdle === 90) cv.classList.add('off');
+  let q = 0; try { q = drawQuestMark(); } catch (e) { XX.logErr('hud.qmark', e); } if (!q) qkShow(false);
+}
+// the marker's own canvas: redrawn only when its look changes (distance, size, angle), moved every frame
+const QK = { w: 112, h: 96, ox: 56, oy: 40, el: h('canvas', null, null, D.body), on: false, key: '', d: 0 }; QK.el.id = 'xhQk'; const g3 = QK.el.getContext('2d');
+function qkShow(v) { if (v !== QK.on) { QK.on = v; QK.el.style.display = v ? 'block' : 'none'; } }
+function qkAt(x, y, key, a, paint) {
+  if (QK.d !== cvDpr) { QK.d = cvDpr; QK.key = ''; QK.el.width = Math.round(QK.w * cvDpr); QK.el.height = Math.round(QK.h * cvDpr); QK.el.style.width = QK.w + 'px'; QK.el.style.height = QK.h + 'px'; }
+  if (key !== QK.key) { QK.key = key; g3.setTransform(cvDpr, 0, 0, cvDpr, 0, 0); g3.clearRect(0, 0, QK.w, QK.h); g3.translate(QK.ox, QK.oy); paint(g3); }
+  const q = v => Math.round(v * cvDpr) / cvDpr; QK.el.style.transform = 'translate(' + q(x - QK.ox) + 'px,' + q(y - QK.oy) + 'px)'; QK.el.style.opacity = a.toFixed(2); qkShow(true); return 1;
 }
 // [XX town] quest world marker: gold ◆ with a soft halo over the target's head; edge-of-screen arrow when off screen
 function drawQuestMark() {
@@ -1039,25 +1052,24 @@ function drawQuestMark() {
   const nx = cx / w, ny = cy / w, on = !behind && nx > -.94 && nx < .94 && ny > -.9 && ny < .94;
   if (on) {
     const sx = r.left + (nx * .5 + .5) * r.width, sy = r.top + (.5 - ny * .5) * r.height + Math.sin(now / 380) * 3 - 4;
-    const sc = clamp(16 / w, .62, 1.15), R = 9 * sc;
-    const hg = g2.createRadialGradient(sx, sy, 0, sx, sy, R * 2.8); hg.addColorStop(0, 'rgba(255,236,170,.55)'); hg.addColorStop(1, 'rgba(255,236,170,0)');
-    g2.fillStyle = hg; g2.beginPath(); g2.arc(sx, sy, R * 2.8, 0, 7); g2.fill();
-    g2.beginPath(); g2.moveTo(sx, sy - R * 1.35); g2.lineTo(sx + R * .85, sy); g2.lineTo(sx, sy + R * 1.35); g2.lineTo(sx - R * .85, sy); g2.closePath();
-    g2.fillStyle = gold; g2.fill(); g2.lineWidth = 1.6; g2.strokeStyle = 'rgba(60,36,10,.9)'; g2.stroke();
-    g2.fillStyle = '#b23a2c'; g2.fillRect(sx - 1.6 * sc, sy - 1.6 * sc, 3.2 * sc, 3.2 * sc);
-    if (dist > 12) { const sp = textSprite(Math.round(dist / 3.3) + ' 丈', 12, '#fff3cf', 'rgba(16,10,6,.85)', 3, null); g2.drawImage(sp.c, sx - sp.w / 2, sy + R * 1.5, sp.w, sp.h); }
-    return 1;
+    const sc = Math.round(clamp(16 / w, .62, 1.15) * 20) / 20, R = 9 * sc, tx = dist > 12 ? Math.round(dist / 3.3) + ' 丈' : '';
+    return qkAt(sx, sy, 'm' + sc + tx, 1, g => {
+      const hg = g.createRadialGradient(0, 0, 0, 0, 0, R * 2.8); hg.addColorStop(0, 'rgba(255,236,170,.55)'); hg.addColorStop(1, 'rgba(255,236,170,0)');
+      g.fillStyle = hg; g.beginPath(); g.arc(0, 0, R * 2.8, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(0, -R * 1.35); g.lineTo(R * .85, 0); g.lineTo(0, R * 1.35); g.lineTo(-R * .85, 0); g.closePath();
+      g.fillStyle = gold; g.fill(); g.lineWidth = 1.6; g.strokeStyle = 'rgba(60,36,10,.9)'; g.stroke();
+      g.fillStyle = '#b23a2c'; g.fillRect(-1.6 * sc, -1.6 * sc, 3.2 * sc, 3.2 * sc);
+      if (tx) { const sp = textSprite(tx, 12, '#fff3cf', 'rgba(16,10,6,.85)', 3, null); g.drawImage(sp.c, -sp.w / 2, R * 1.5, sp.w, sp.h); }
+    });
   }
   // off screen: arrow on an inset ellipse pointing towards the target
   let dx = nx, dy = -ny; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
   const hw = r.width / 2 - 46, hh = r.height / 2 - 46, k = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
-  const ax = r.left + r.width / 2 + dx * k, ay = r.top + r.height / 2 + dy * k, a = Math.atan2(dy, dx);
-  g2.save(); g2.translate(ax, ay); g2.rotate(a);
-  g2.globalAlpha = .8 + .2 * Math.sin(now / 300);
-  g2.beginPath(); g2.moveTo(15, 0); g2.lineTo(-6, -10); g2.lineTo(-1, 0); g2.lineTo(-6, 10); g2.closePath();
-  g2.fillStyle = gold; g2.fill(); g2.lineWidth = 1.5; g2.strokeStyle = 'rgba(60,36,10,.9)'; g2.stroke();
-  g2.restore(); g2.globalAlpha = 1;
-  return 1;
+  const ax = r.left + r.width / 2 + dx * k, ay = r.top + r.height / 2 + dy * k, a = Math.round(Math.atan2(dy, dx) * 40) / 40;
+  return qkAt(ax, ay, 'a' + a, .8 + .2 * Math.sin(now / 300), g => {
+    g.rotate(a); g.beginPath(); g.moveTo(15, 0); g.lineTo(-6, -10); g.lineTo(-1, 0); g.lineTo(-6, 10); g.closePath();
+    g.fillStyle = gold; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(60,36,10,.9)'; g.stroke();
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1957,7 +1969,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
-  '<div class="xh-row" data-r="rs"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
+  '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
   '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div>' +
   '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
@@ -2465,15 +2477,20 @@ const HINTS = [
   { id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('降') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
   { id: 'book', t: '修習', when: () => { const R = XX.realm && XX.realm.ready ? XX.realm.state() : null; return (R ? R.m.lv >= 2 || R.m.r > 0 : (PL.lv | 0) >= 2) || (PL.skillPts | 0) > 3; }, d: () => TOUCH ? '升級可得屬性點與技能點：按右上 ' + K2('技') + ' 修習功法，' + K2('人') + ' 分配六維。' : '升級可得屬性點與技能點：' + K2(keyName('skillBook')) + ' 開啟技能書修習功法，' + K2(keyName('sheet')) + ' 分配六維屬性。', ok: () => hintFlag.book }
 ];
-function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + '<br><button type="button" class="sk">不再提示</button></div>'; hEl.classList.add('on'); }
+const LOWQ = { id: 'lowq', low: true, t: '畫面流暢', ok: () => false, d: () => '這裡的景物對顯示卡較吃力。改用「低」畫質會順暢許多，之後仍可在設定改回。', b: '<button type="button" class="sk lo">改用低畫質</button>　<button type="button" class="sk no">維持現狀</button>' };
+function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + '<br>' + (hn.b || '<button type="button" class="sk">不再提示</button>') + '</div>'; hEl.classList.add('on'); }
 function hintHide() { hEl.classList.remove('on'); hint.cur = null; }
-hEl.addEventListener('click', guard(e => { if (e.target.classList && e.target.classList.contains('sk')) { SET.hints = false; saveSet(); hintHide(); uiToast('已關閉新手指引（可於選單重新開啟）'); syncSegs(); } }, 'hintSkip'));
+hEl.addEventListener('click', guard(e => { const bc = e.target.classList; if (bc && bc.contains('lo')) { hintHide(); setQ('low'); syncSegs(); return; } if (bc && bc.contains('no')) { hintHide(); return; } if (bc && bc.contains('sk')) { SET.hints = false; saveSet(); hintHide(); uiToast('已關閉新手指引（可於選單重新開啟）'); syncSegs(); } }, 'hintSkip'));
 function hintTick(raw) {
   if (hintFlag.lx != null) { const d = Math.hypot(P.x - hintFlag.lx, P.z - hintFlag.lz); if (d < 5) hintFlag.moved += d; }
   hintFlag.lx = P.x; hintFlag.lz = P.z;
   if (P.atk > 0) hintFlag.atk = true; if (P.fly) hintFlag.fly = true;
   if (XX.isHardLock && XX.isHardLock()) hintFlag.lock = true;
   hint.acc += raw; if (hint.acc < .3) return; hint.acc = 0;
+  // [perf] the governor has been on its last two rungs for most of a minute at 中 or above: say once, calmly, that 低 runs smoother. Nothing changes without the player's tap.
+  { let a = null; try { a = AQ; } catch (e) { /* engine */ } const heavy = a && a.on && a.rung >= 7 && engQ() !== 'low'; hint.heavy = heavy ? (hint.heavy || 0) + .3 : Math.max(0, (hint.heavy || 0) - .6);
+    if (hint.cur && hint.cur.low) { if (engQ() === 'low' || performance.now() - hint.t0 > 25000) { hintHide(); hint.next = performance.now() + 1600; } return; }
+    if (hint.heavy > 45 && !SET.tut.lowq && !hint.cur && !(XX.enemySys && XX.enemySys.inCombat)) { SET.tut.lowq = 1; saveSet(); hintShow(LOWQ); return; } }
   if (!SET.hints) { if (hint.cur) hintHide(); return; }
   const now = performance.now();
   if (hint.cur) {
