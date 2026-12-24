@@ -134,6 +134,7 @@ XX.groundY = (x, z, fromY) => groundAt(x, z, fromY == null ? 1e9 : fromY);
 // Without y: the terrain, or a surface within one step (0.5 m) above it — never the roof of whatever stands there.
 // With y: the highest standable surface not more than one step above y (upper terraces, bridges, roofs).
 XX.teleport = function (x, z, yaw, y) {
+  if (typeof XB === 'object' && typeof HALF === 'number') { XB.x0 = -HALF; XB.z0 = -HALF; }      // 離開青州平原的那一幀：範圍還鎖在平原裡會把人拉回去，先放寬，下一幀 99-qingming.js 再定
   const y0 = yaw == null ? P.yaw : yaw;
   place(x, z, y0, S.cam.pitch, S.cam.dist);
   P.y = groundAt(x, z, y == null ? hAt(x, z) + MOVE.step : +y); P.vy = 0; P.air = false; P.fly = false; P.swim = false; P.dodge = 0; P.atk = 0; P.jumps = 0;

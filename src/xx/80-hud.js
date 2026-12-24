@@ -1884,7 +1884,7 @@ function doStart(isNew, opt) {
   started = true; XX.save.used = true; hint.next = performance.now() + 2500;
   if (mode === 'mmog' && XX.mp && XX.mp.goOnline) setTimeout(() => { try { XX.mp.goOnline(); } catch (e) { XX.logErr('hud.mmoConnect', e); } }, 150);
   const ban = guard(() => { if (XX.state !== 'play') return; if (tb && tb.banner) { lastZone = (XX.zone && XX.zone.name) || lastZone; banner(tb.banner[0], tb.banner[1]); return; } const z = XX.zone; if (z) zoneBanner(z); }, 'startBanner');
-  let dawn = false; if (isNew && tb && tb.teleport && !o.skip) { try { dawn = XX.home && XX.home.dawn && XX.home.dawn.begin(ban); } catch (e) { XX.logErr('hud.dawn', e); } }      // 序章第一幕：晨鐘裡醒來（99-rn-home-7-return.js）
+  let dawn = false; if (isNew && tb && tb.teleport && !o.skip) { try { dawn = XX.home && XX.home.dawn && XX.home.dawn.begin(ok => ok ? banner('沈家小木屋', '煙雨鎮・沈家後院') : ban()); } catch (e) { XX.logErr('hud.dawn', e); } }      // 序章第一幕：晨鐘裡醒來（99-rn-home-7-return.js）
   if (!dawn) setTimeout(ban, 900);
 }
 // [XX town] new-game choice: the prologue in 煙雨鎮 (as a mortal) or 跳過序章 (straight into the sect, the pre-town start)

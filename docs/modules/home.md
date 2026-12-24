@@ -111,6 +111,24 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 2. `HOME.room('huang', 'home-huang', start, stones)`。
 3. 土地只往 x+、z+ 長。座標從不改寫：晉階與擴建時原來的東西都留在原位，被新房子壓到的自動收進庫房，並告訴玩家。
 
+## 灶房、工房、庫房（`99-rn-home-4-panel.js`、`-5-cook.js`、`-6-craft.js`）
+
+三個設施共用同一個面板 `#hmK`（`body.hm-kit`）：分頁、卡片、右邊大圖與按鈕、下方是設施等級與升級。
+
+- `HOME.panel.reg(種類, { seal, title, fac, cols?, tabs?, list(tab), detail(項目), onOpen? })` 登記；`.open('stove' | 'bench' | 'store', 分頁?)`、`.close()`、`.refresh()`、`.select(key, tab)`、`.stamp(文字)`。`HOME.thumb(key, parts, px, o)` 排隊拍立體縮圖。
+- **灶房** `HOME.cook`：`LIST` 十二道（`dish_*`）、`can(id, n)`、`make(id, n)`、`fire(id)` 開始看火候、`cook(id, n)` 會做的直接煮、`known`、`learn`、`active()`、`medK()`（青蓮羹的打坐倍率，`62-realm.js` 的 `siteMul` 會乘）。第一次做要看火候五秒，火在金色段內滿 55% 就學會；沒成不扣材料，下次金色段變寬。材料先用行囊，再用庫房。
+- 吃的東西一次只有一道有效：`TL.buffs` 裡帶 `meal: 1` 的互相取代（菜、乾糧、農家飯、仙桃、火棗），在 `addBuff` 裡處理。角色頁的「飲食」由 `XX.statSources` 列出。
+- 端上桌的那盤（`c_dish`）只是行囊裡那道菜的樣子：吃掉、送掉就不見，不會因為移動桌子而遺失。
+- **工房** `HOME.craft`：`can(id)`、`make(id)`、`place(id)`（開佈置並拿在手上）。農家款新增十八件，模型在 `99-r-cottage-3-craft.js`，菜的模型在 `99-r-cottage-4-dish.js`。木材 5 文、青竹 6 文向吳貨郎買，賣價 1、2 文，沒有轉手的利潤。
+- **庫房** `HOME.store.put / get / putAll / accepts`；容量與每日收購量看庫房等級。
+- 看火候的畫面是 `#hmF`（`body.hm-fire`）；測試可設 `HOME.cook.fireState.auto = 1`。
+
+## 回府與晨起（`99-rn-home-7-return.js`）
+
+- `HOME.goHome()`：選單「回府」，站定三秒到家，走動、被打中就取消。`goWhy()` 回傳不能回去的原因（戰鬥、塔、秘境、比試、衝關、空中、水裡、已在家）。出門站在 `HOME.outside()`：房間資料有 `out()` 就用它，否則用該房間外面那道門。
+- `HOME.dawn.begin(done)`：新遊戲（不跳過序章）由 `80-hud.js` 的 `doStart` 叫。黑幕、鐘聲、`abed` → `wake` 兩個動作、沈嬸等在門外，任何鍵都能略過；任務順序不變（第一步仍是「與沈嬸說話」）。著色器在標題畫面先備；按下開始後 `dawn.wait`（2.5 秒）內還沒好，就照舊從沈家院子開始。`dawn.last` 是最近一次的等待毫秒數，`dawn.off = true` 可關掉。
+- 被子是暫時的物件 `c_quilt`，不進存檔。
+
 ## 存檔
 
 存檔鍵 `home`，在遊戲自己的存檔裡，跟著雲端與連線的那一份一起走。
