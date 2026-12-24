@@ -4,7 +4,7 @@ import { OUTFITS, HAIRS, DEFAULT_LOOK, mergeLook, cleanLook, RANGE } from '../cu
 import * as FACE from '../custom/faces.js';
 import { HANDLES, BODY } from '../custom/shape.js';
 import { SLOTS } from '../custom/tint.js';
-import { dyesOf, SCHEMES, LOOKS } from './dyes.js';
+import { dyesOf, SCHEMES, LOOKS } from '../custom/dyes.js';
 
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; }, clamp = GX.MathUtils.clamp, KEY = 'xianzi.look';
 const EYE_D = { // 眼型小圖：上瞼、下瞼、虹膜高低

@@ -53,7 +53,8 @@ export async function createFairy({ onProgress, onPause, physics = true, look } 
   const slots = () => [`hair:${cur.hair}`, `outfit:${cur.outfit}`]; let slots0 = slots();
   const warpOf = (extra) => { const e = EYES[cur.face.eye] || EYES.apricot, pts = { ...e.pts }; for (const [k, v] of Object.entries({ ...cur.face.pts, ...extra })) if (v) pts[k] = (pts[k] || [0, 0, 0]).map((x, i) => x + (v[i] || 0)); return makeWarp({ body: cur.body, face: { pts, eyeSize: (e.size || 0) + (cur.face.eyeSize || 0), eyeTilt: (e.tilt || 0) + (cur.face.eyeTilt || 0), mouthSize: cur.face.mouthSize || 0 } }); };
   const applyIris = () => { const e = EYES[cur.face.eye] || EYES.apricot, k = 1 + (cur.face.iris || 0); api.head.setIris((e.iris?.[0] ?? 1) * k, (e.iris?.[1] ?? 1) * k); };
-  const applyColors = () => inS(() => { for (const s in SLOTS) setColor(s, cur.colors[s] || (s === 'brow' ? browFor(cur.colors.hair) : s === 'silver' && isLight(cur.colors.hair) ? '#94a3c4' : null)); });
+  let over = {}; // 裝備等外力染上的顏色：只補玩家沒有親自染過的色槽，不進 look（不會被存檔）
+  const applyColors = () => inS(() => { for (const s in SLOTS) setColor(s, cur.colors[s] || over[s] || (s === 'brow' ? browFor(cur.colors.hair) : s === 'silver' && isLight(cur.colors.hair) ? '#94a3c4' : null)); });
   let anim, springs;
   const rebuild = () => { const w = springs && [springs.groundOffset, springs.slim, springs.flair, springs.windScale]; const old = springs; springs = new SpringSystem(rig); if (old) springs.inherit(old); if (w) [springs.groundOffset, springs.slim, springs.flair, springs.windScale] = w; if (anim) { anim.springs = springs; anim.solver = new PoseSolver(rig); } fairy.springs = springs; };
   const reshape = (o) => { const W = warpOf(); rig.root.scale.setScalar(W.scale); rig.applyWarp(W, o); applyIris(); };
@@ -69,6 +70,8 @@ export async function createFairy({ onProgress, onPause, physics = true, look } 
     /** 套用造型（局部更新）。colors 立即生效；face 只動臉部網格；body/outfit/hair 會重建骨架尺寸與布料物理。
      *  opts.live=true：拖曳中（暫不重算表情位移），放手後請再呼叫一次不帶 live */
     setLook(patch = {}, o = {}) { const run = () => change(patch, o), p = tail ? tail.then(run, run) : run(); tail = p; const done = () => { if (tail === p) tail = null; }; p.then(done, done); return p; },
+    /** 暫時的染色（例如法衣的五行）：{ slot: '#hex' }；null 清掉。玩家自己染過的色槽不受影響，look 也不會變 */
+    setOverlay(c) { over = cleanLook({ colors: c || {} }).colors; for (const k in over) if (!over[k]) delete over[k]; applyColors(); }, get overlay() { return over; },
     /** 解出拉點 id 的位移：讓該點從位移 v0 時的位置，在臉上移動 d（公釐，頭部座標，+X 為角色左側）。
      *  形變場有防摺疊收斂、且鄰近拉點會互相影響，所以用幾次疊代逼近；eye 為視線方向（該方向的誤差忽略）；limit 夾住可拉範圍 */
     solveHandle(id, v0, d, eye, limit = (v) => v) {

@@ -861,13 +861,14 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
 ## Addendum — the hero's body and look
 
 See `docs/modules/lianyue.md`: `XX.heroBody` (`HERO` in the engine), `HERO.setLook(look)`, `HERO.snapshot(opts)`, `XX.heroActs`.
-`XX.hero.apply(look)` puts a look on; the hero save carries `look` beside the older `dna`, which is kept but no longer drawn.
+`XX.hero.apply(look)` puts a whole look on (`null` = her own); the hero save carries `look` beside the older `dna`. A save without `look` is converted
+once by `XX.hero.dnaToLook(dna)`; `XX.hero.fixLook(l)` sanitises any look. `XX.heroGear` (51-hero-gear.js) maps gear to her weapon model and robe tint.
 
 - **`tools/perf.mjs --eval-file f.js`**: page-side script run after the game reaches `play` and before measuring (its
   value, awaited, is logged), e.g. `await XX.hero.look.apply(Object.assign({}, XX.hero.GAME_DNA, {...}))`. perf.mjs
   also accepts the creator (跳過序章 opens it) with `XX.creator.debugAccept()`.
-- 82: the 身段 / 容顏 / 髮 / 衣飾 tabs edit `XX.creator._st.dna` and preview live (`XX.creator._live(hold)`); 隨機 / 復原 act on the
-  current tab's keys only; 「沿用舊容／重新捏臉」 in the 身段 tab when a hero exists (new game).
+- 82: the 衣裳 / 髮型 / 容顏 / 身形 tabs edit `XX.creator._st.look` and preview live; 重設 acts on the current page only, 上一步 undoes,
+  隨機 / 整套造型 keep a face and figure the player shaped by hand.
 
 ## Addendum — character creation STEP 3: hair styles, 易容, 稱謂, 87 hooks (spec `docs/modules/charcreate.md` §8 STEP 3)
 

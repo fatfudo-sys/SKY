@@ -279,6 +279,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     async setLook(p, o) { if (dead) return a; await fairy.setLook(p, o); return a; }, get look() { return fairy.look; }, set beforeShow(f) { fairy.beforeShow = f; },
     /** 鏡頭離她幾公尺：遠了就改畫較省的那一份（兩份索引早已備好，切換不花時間） */
     distance(d) { const k = near ? (d > 3.4 ? 1 : 0) : d < 3 ? 0 : 1; near = !k; fairy.lod(k); const s = slimmed.n + k * 1e6; if (W && s !== seenLod) { seenLod = s; for (const o of [W.object, W.sheath, mount?.object]) o?.traverse((q) => { if (q.geometry) pickLod(q.geometry, k); }); } },
+    /** 裝備暫時染色，見 character.js；不進 look */ setOverlay(c) { if (!dead) fairy.setOverlay(c); },
     /** 換兵器；null 卸下。可只給部分欄位，例如 { tier: 3 } */
     async equip(s) { if (dead || s === undefined) return false; const m = s && typeof s === 'object' && !(s.id ?? s.sword) && W ? { ...W.state, ...s } : s; if (m && !weaponState(m)) return false; mountWeapon(m); emit('equip', { weapon: W ? W.state : null }); return true; },
     /** 目前的刃線（世界座標，由護手到尖端）；沒有兵器時回傳 false */

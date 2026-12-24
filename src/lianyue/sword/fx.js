@@ -3,7 +3,7 @@
 import * as GX from '../gl/index.js';
 import * as kit from '../core/kit.js';
 import { G } from '../core/toon.js';
-import { NOISE } from './elements.js';
+import { NOISE, KM } from './elements.js';
 import { SPLIT } from './materials.js';
 // 預乘混合：發光為主、略遮背景，亮天空前也不會洗白、火色不會偏粉
 const ADD = { transparent: true, depthWrite: false, blending: GX.CustomBlending, blendSrc: GX.OneFactor, blendDst: GX.OneMinusSrcAlphaFactor, side: GX.DoubleSide };
@@ -19,8 +19,8 @@ export function makeSwordFX(U) {
 
   /* 劍氣：沿劍軸的面向鏡頭薄片，在片元裡重建劍形距離場 */
   const aura = mesh(kit.grid((u, v) => [u * 2 - 1, v, 0], 1, 1), S('sword_aura', {}, `uniform float uLen; varying vec2 q; varying float vF; void main(){ vec3 A=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz); float s=length((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz); float y=-.16+position.y*(uLen+.62); vec3 P=(modelViewMatrix*vec4(0.,y,0.,1.)).xyz; vec3 X=cross(A,projectionMatrix[3][3]>.5?vec3(0.,0.,1.):normalize(-P)); float l=length(X); X/=max(l,1e-3); vF=dot(X,normalize((modelViewMatrix*vec4(1.,0.,0.,0.)).xyz)); float x=position.x*.32; q=vec2(x,y); P+=X*x*s; P.z-=.035*s; gl_Position=projectionMatrix*vec4(P,1.); }`, /* glsl */`
-    varying vec2 q; varying float vF;
-    float kin(float k, vec2 p, float d, float y){ float t=uTime; float R=.0045+.0022*uTier; if(d<0.) d=0.;
+    varying vec2 q; varying float vF; ${KM}
+    float kin(float k, vec2 p, float d, float y){ float t=uTime; float R=.0045+.0022*uTier; if(d<0.) d=0.; if(k>7.5&&k<8.5){ float s=floor(t*13.); return exp(-d/(R*1.15))*(.22+1.5*smoothstep(.62,.80,ns(vec2(y*24.+s*5.3,d*90.+s)))); } k=km(k); // 雷：一段一段地閃
       if(k<.5) return exp(-d/R)*(.55+.35*fb(vec2(p.x*12.,y*5.-t*.3)));
       if(k<1.5)return exp(-d/(R*.62))*(.55+.35*ns(vec2(y*26.-t*.8,d*40.)));
       if(k<2.5) return exp(-d/R)*(.35+.75*smoothstep(.35,.8,fb(vec2(d*50.-t*.25,y*11.+d*30.))));
@@ -37,8 +37,8 @@ export function makeSwordFX(U) {
 
   /* 五行粒子 */
   const N = 220, r = kit.rng(9), sd = new Float32Array(N * 4), pg = new GX.BufferGeometry(); for (let i = 0; i < N; i++) sd.set([r(), r(), r(), r()], i * 4); pg.setAttribute('position', new GX.BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute('aS', new GX.BufferAttribute(sd, 4));
-  const pts = new GX.Points(pg, S('sword_motes', { uN: { value: 0 } }, `attribute vec4 aS; uniform float uLen,uTime,uTier,uK1,uK2,uDual,uP; uniform vec2 uRes; uniform float uIn; varying vec4 vS; varying float vK,vA,vR; ${PF}
-    void main(){ vS=aS; float e=uDual*step(.5,aS.w); float k=mix(uK1,uK2,e); vK=k; float t=uTime, life, sz=.013; vec3 p, up=vec3(0.); float a0=aS.x*6.2832, y=aS.y*uLen; float wd=prof(y).y, cx=prof(y).x; float R=.03+.018*uTier;
+  const pts = new GX.Points(pg, S('sword_motes', { uN: { value: 0 } }, `attribute vec4 aS; uniform float uLen,uTime,uTier,uK1,uK2,uDual,uP; uniform vec2 uRes; uniform float uIn; varying vec4 vS; varying float vK,vA,vR; ${PF} ${KM}
+    void main(){ vS=aS; float e=uDual*step(.5,aS.w); float k=mix(uK1,uK2,e); vK=k; k=km(k); float t=uTime, life, sz=.013; vec3 p, up=vec3(0.); float a0=aS.x*6.2832, y=aS.y*uLen; float wd=prof(y).y, cx=prof(y).x; float R=.03+.018*uTier;
       if(k<.5){ life=fract(t*.10+aS.z); float a=a0+t*.25; p=vec3(cx+cos(a)*(wd+R*(.3+aS.x)),y+.10*life,sin(a)*(R*(.4+aS.x))); sz=.009; }
       else if(k<1.5){ life=fract(t*(.5+aS.z*.5)+aS.x*7.); float c=floor(t*(.5+aS.z*.5)+aS.x*7.); y=fract(aS.y+c*.618)*uLen; float s=aS.x>.5?1.:-1.; p=vec3(prof(y).x+s*(prof(y).y+.004+aS.z*R*.9),y,(aS.z-.5)*.03); sz=.011*(.4+aS.w); }
       else if(k<2.5){ life=fract(t*.13+aS.z); float a=a0+life*5.; float q=wd+R*(.3+1.9*life); p=vec3(cx+cos(a)*q,y+.10*sin(life*9.+a0)*.3,sin(a)*q); up.y=-.10*life+.04; sz=.014; }
@@ -50,9 +50,11 @@ export function makeSwordFX(U) {
       vec4 mv=viewMatrix*w; gl_Position=projectionMatrix*mv; gl_PointSize=min(90.,sz*sc*2.*uRes.y*projectionMatrix[1][1]*.5/(projectionMatrix[3][3]>.5?1.:-mv.z)); }`, /* glsl */`
     varying vec4 vS; varying float vK,vA,vR; mat2 rt(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
     void main(){ vec2 p=gl_PointCoord*2.-1.; float e=uDual*step(.5,vS.w); vec3 E=mix(uC1,uC2,e), D=mix(uD1,uD2,e), c=E; float a=0., l=length(p);
-      if(vK<.5) a=exp(-l*l*5.)*.8; else if(vK<1.5){ a=smoothstep(.75,.35,abs(p.x)+abs(p.y))*.8+exp(-l*l*14.)*.4; c=E+.15; }
+      if(vK>5.5&&vK<6.5){ vec2 q=abs(rt(vR*.5)*p); float d=min(min(q.x,abs(q.x*.5-q.y*.866)),abs(q.x*.5+q.y*.866)); a=smoothstep(.09,.02,d)*smoothstep(.85,.2,l)+exp(-l*l*20.)*.6; c=E+.12; } // 冰：六出霜花
+      else if(vK>6.5&&vK<7.5) a=smoothstep(.16,.02,abs(p.y+.25*p.x*p.x))*smoothstep(.95,.1,abs(p.x))*.8; // 風：短絲
+      else if(vK<.5||vK>8.5&&vK<9.5) a=exp(-l*l*5.)*.8; else if(vK<1.5||vK>7.5&&vK<8.5){ a=smoothstep(.75,.35,abs(p.x)+abs(p.y))*.8+exp(-l*l*14.)*.4; c=E+.15; }
       else if(vK<2.5){ vec2 q=rt(vR)*p; q.x/=.35+.65*abs(cos(vR*.8)); float w=.42*sin(3.1416*clamp(q.y*.5+.5,0.,1.)); float d=abs(q.x)-w; a=smoothstep(.06,-.06,d)*(.65-.4*smoothstep(.05,.0,abs(q.x)))+smoothstep(.12,.0,abs(d))*.5; c=mix(D*1.4,E,.6+.4*q.y); }
-      else if(vK<3.5){ a=smoothstep(.62,.50,l)*.28+smoothstep(.10,.02,abs(l-.52))*.7+smoothstep(.22,.05,length(p-vec2(-.18,-.2))); }
+      else if(vK<3.5||vK>9.5){ a=smoothstep(.62,.50,l)*.28+smoothstep(.10,.02,abs(l-.52))*.7+smoothstep(.22,.05,length(p-vec2(-.18,-.2))); }
       else if(vK<4.5){ a=exp(-l*l*6.)*1.3; c=mix(vec3(1.,.75,.3),E,smoothstep(0.,.5,l)); }
       else { vec2 q=rt(vR*.6)*p; float d=max(max(abs(q.x)*.9+abs(q.y)*.55,abs(q.y)*1.0),abs(q.x+q.y*.4)*.95); a=smoothstep(.62,.54,d)*(.35+.5*step(0.,q.x+q.y*.3))+smoothstep(.10,.0,abs(d-.58))*.8; c=mix(D*1.6,E,.55); }
       if(l>1.) discard; a*=vA*uK*uPow; ${OUT} }`)); pts.frustumCulled = false; pts.renderOrder = 15; pts.userData.fx = true; g.add(pts);

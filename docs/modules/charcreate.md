@@ -2,6 +2,7 @@
 
 > **2026-12 更新**：主角已改為原創角色「漣月」（`docs/modules/lianyue.md`）。本文凡提到舊主角模型、`CH`、`RIB`、`53-hero-look.js`、
 > `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
+> 現在的捏臉與換裝頁（衣裳、髮型、容顏、身形）、造型存檔與舊人物轉換寫在 `docs/modules/lianyue.md` 第 2.1 節；命格頁、仙籍卡、匯入匯出仍照本文。
 
 User request (verbatim): 「開始加入修仙人物創造系統」, with the user's own creator
 「雲夢仙途 · 完整 3D 修仙人物創造與捏臉系統」 v21 (「坐姿手部」) attached. The working copy is in the scratchpad, `cc/cc21.html`,
