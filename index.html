@@ -36,11 +36,63 @@ label.row span{min-width:48px;text-align:right;color:var(--sub);font-variant-num
 .chk input{accent-color:var(--acc)}
 #help{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 16px;font-size:11.5px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 kbd{font-family:inherit;background:rgba(255,255,255,.16);border-radius:4px;padding:0 5px}
-#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#2b5560,#0d171c);z-index:20;gap:14px}
-#loading .logo{font-size:28px;letter-spacing:.35em;font-weight:300}
-#loading .bar{width:280px;height:3px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}
-#loading .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
-#loading .msg{font-size:12px;color:var(--sub)}
+/* loading screen (docs/modules/loading.md). Everything that moves is transform / opacity on its own layer: the compositor keeps it going while the main thread is busy */
+#loading{--li:#eef4ec;--ls:#b3c4c2;--lg:#e6cd86;--lg2:#f6e7b8;--lh:rgba(242,217,138,.5);--lt:rgba(255,255,255,.14);--lm:#0a1418;--lw:rgba(190,225,220,.13);
+  position:fixed;inset:0;z-index:60;overflow:hidden;color:var(--li);background:radial-gradient(circle at 50% 36%,#2b5560,#152a32 60%,#0d171c);-webkit-user-select:none;user-select:none}
+#loading.out{opacity:0;transition:opacity .45s;pointer-events:none}
+#loading i,#loading u{font-style:normal;text-decoration:none}
+#loading .ldHill{position:absolute;left:50%;bottom:0;width:max(100%,1000px);transform:translateX(-50%);height:38%;fill:var(--lm)}
+#loading .ldFog{position:absolute;left:-30%;width:160%;height:34%;background:radial-gradient(ellipse 50% 50% at 50% 50%,var(--lw),transparent);will-change:transform;animation:ldFog 26s ease-in-out infinite alternate}
+#loading .ldFog.b{bottom:-6%;animation-duration:19s;animation-direction:alternate-reverse}#loading .ldFog.a{bottom:16%}
+@keyframes ldFog{from{transform:translate3d(-14%,0,0)}to{transform:translate3d(14%,-6%,0)}}
+#loading .ldPt{position:absolute;bottom:-14px;border-radius:50%;background:radial-gradient(circle,var(--lg2) 0,var(--lh) 35%,transparent 70%);opacity:0;will-change:transform,opacity;animation:ldPt 14s linear infinite}
+@keyframes ldPt{0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.9}55%{transform:translate3d(var(--dx),-52vh,0) scale(1);opacity:.7}100%{transform:translate3d(0,-104vh,0) scale(.6);opacity:0}}
+#loading .ldBox{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,28px);padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#loading .ldRing{position:relative;flex:none;width:clamp(150px,30vh,250px);aspect-ratio:1;color:var(--lg)}
+#loading .ldRing>*{position:absolute;inset:0;width:100%;height:100%}
+#loading .ldRing svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor}
+#loading .ldRing text{fill:currentColor;stroke:none;font-size:15px;text-anchor:middle;dominant-baseline:central}
+#loading .ldGlow{border-radius:50%;background:radial-gradient(circle,var(--lh),transparent 66%);will-change:transform,opacity;animation:ldGlow 3.6s ease-in-out infinite alternate}
+@keyframes ldGlow{from{transform:scale(.72);opacity:.4}to{transform:scale(1.16);opacity:1}}
+#loading .ldR{will-change:transform;animation:ldSpin 48s linear infinite}#loading .ldR.c{animation-duration:30s;animation-direction:reverse}#loading .ldR.d{animation-duration:7s}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+#loading .ldSword{will-change:transform;animation:ldBob 3.6s ease-in-out infinite alternate}@keyframes ldBob{from{transform:translateY(2.5%)}to{transform:translateY(-2.5%)}}
+#loading .ldTx{width:min(420px,100%);display:flex;flex-direction:column;align-items:stretch;text-align:center;font-size:14px;line-height:1.6}
+#loading .logo{font-size:clamp(30px,5.4vh,44px);line-height:1.25;letter-spacing:.38em;padding-left:.38em;font-weight:600;white-space:nowrap}
+#loading .ldSt{display:flex;justify-content:space-between;list-style:none;margin:16px 0 8px;padding:0;font-size:13px;color:var(--ls)}
+#loading .ldSt li{display:flex;align-items:center;gap:6px;opacity:.75;white-space:nowrap}#loading .ldSt li::before{content:'';width:7px;height:7px;border:1px solid currentColor;transform:rotate(45deg)}
+#loading .ldSt li.past{opacity:.9}#loading .ldSt li.past::before{background:currentColor}
+#loading .ldSt li.on{opacity:1;color:var(--li);font-weight:700}#loading .ldSt li.on::before{background:var(--lg);border-color:var(--lg);animation:ldBlink 1.1s ease-in-out infinite alternate}
+@keyframes ldBlink{from{opacity:.3}to{opacity:1}}
+#loading .bar{position:relative;width:100%;height:8px;border-radius:8px;background:var(--lt);overflow:hidden}
+#loading .bar i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(90deg,var(--lg),var(--lg2));transform:translateX(-100%);transition:transform .5s ease-out;will-change:transform}
+#loading .bar u{position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);will-change:transform;animation:ldShim 1.9s linear infinite}
+@keyframes ldShim{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+#loading .ldRow{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-variant-numeric:tabular-nums}#loading .ldRow #lpct{font-weight:700}
+#loading .ldClk{display:flex;justify-content:center;align-items:center;margin-top:8px;font-size:13px;line-height:20px;color:var(--ls)}
+#loading .ldClk b{display:block;height:20px;overflow:hidden;font-weight:700;font-variant-numeric:tabular-nums;color:var(--li)}#loading .ldClk b:first-of-type{margin-left:7px}
+#loading .ldClk u{display:block;white-space:pre;will-change:transform;animation:ldDig 10s steps(10) infinite;animation-delay:var(--t0,0s)}#loading .ldClk u.s6{animation-timing-function:steps(6)}
+@keyframes ldDig{to{transform:translateY(-100%)}}
+#loading p{margin:8px 0 0;font-size:13px;line-height:1.65;color:var(--ls);opacity:0;text-wrap:pretty}
+#loading #lnote{min-height:4.95em;animation:ldIn .8s 2.5s forwards}
+#loading #lslow{margin-top:2px;color:var(--li)}#loading #lslow.a{animation:ldInA .8s 45s forwards}#loading #lslow.b{animation:ldInB .8s 45s forwards}
+@keyframes ldIn{to{opacity:1}}@keyframes ldInA{to{opacity:1}}@keyframes ldInB{to{opacity:1}}
+#loading .ldTip{position:relative;height:3.3em;margin-top:10px;padding-top:10px;border-top:1px solid var(--lt);font-size:13px;box-sizing:content-box}
+#loading .ldTip span{position:absolute;left:0;right:0;opacity:0;text-wrap:balance;will-change:opacity;animation:ldTip 48s linear infinite}
+@keyframes ldTip{0%{opacity:0}1.4%{opacity:1}11.2%{opacity:1}12.5%{opacity:0}100%{opacity:0}}
+#loading .ldTip em{font-style:normal;color:var(--lg);margin-right:.5em}
+#loading #lre{display:none;align-self:center;margin-top:10px;min-height:44px;padding:8px 28px;font:inherit;color:var(--li);background:transparent;border:1px solid var(--lg);border-radius:8px;cursor:pointer}
+#loading:not([style*=none])~#err{z-index:61}
+#loading.halt *{animation-play-state:paused!important}
+#loading.fail :is(.ldFog,.ldPt,.ldGlow,.ldR,.ldSword,.bar u,.ldClk u,li.on::before){animation-play-state:paused!important}
+#loading.fail :is(#lnote,#lslow,.ldTip,.ldClk){display:none}#loading.fail #lre{display:block}#loading.fail .ldRow{justify-content:center}#loading.fail .msg{text-wrap:balance}#loading.fail .ldBox{justify-content:flex-start;padding-top:7vh}#loading.fail .ldRing{width:min(120px,20vh)}   /*room for the error panel below*/
+#loading.fail #lpct{display:none}#loading.fail~#err{bottom:10px;max-height:min(42vh,calc(100vh - 405px))}   /*never over the reason and the button*/
+@media (orientation:landscape) and (max-height:520px){#loading .ldBox{flex-direction:row;gap:clamp(20px,5vw,56px)}#loading .ldRing{width:min(44vh,190px)}#loading .ldTx{width:min(440px,56vw);font-size:13px}
+  #loading .logo{font-size:28px}#loading .ldSt{margin:8px 0 6px}#loading .ldRow,#loading .ldClk{margin-top:4px}#loading p{margin-top:4px}#loading p,#loading .ldTip,#loading .ldSt,#loading .ldClk{font-size:12px}#loading .ldTip{margin-top:6px;padding-top:6px}
+  #loading.fail .ldRing{display:none}#loading.fail .ldBox{flex-direction:column;padding-top:3vh}#loading.fail #lre{margin-top:6px}#loading.fail~#err{max-height:calc(100vh - 215px)}}
+@media (max-height:640px) and (orientation:portrait){#loading .ldRing{width:120px}}
+@media (prefers-reduced-motion:reduce){#loading :is(.ldFog,.ldR,.ldSword){animation:none}#loading .ldPt{display:none}#loading .ldGlow{animation-name:ldCalm}#loading .bar u{width:100%;animation:ldCalm 2.4s ease-in-out infinite alternate}#loading .bar i{transition:none}}
+@keyframes ldCalm{from{opacity:.25}to{opacity:.85}}
 #err{position:fixed;left:14px;bottom:56px;max-width:min(680px,92vw);max-height:42vh;overflow:auto;padding:10px 12px;background:rgba(90,16,16,.9);border:1px solid #ff8a7a;border-radius:12px;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;display:none;z-index:30}
 body.noui #perf,body.noui #panel,body.noui #help{display:none}
 @media (max-width:760px){#panel{width:220px;font-size:11px}#perf{font-size:10px;min-width:0}#help{display:none}}
@@ -134,11 +186,9 @@ body.toastpop #toast{animation:tpop .35s var(--ease)}@keyframes tpop{0%{transfor
 :is(body.th-island,body.th-tamsui) .lbTile{background:var(--card2);border:2px solid var(--line);box-shadow:0 3px 0 var(--sh-in)}
 :is(body.th-island,body.th-tamsui) .mdRow{border-bottom:2px dashed var(--line)!important}
 /* loading screen */
-:is(body.th-island,body.th-tamsui) #loading{background:radial-gradient(circle at 50% 38%,var(--card2),var(--bg) 60%,#e8dfc8)}
-:is(body.th-island,body.th-tamsui) #loading .logo{color:var(--head);font-weight:900;letter-spacing:.28em}
-:is(body.th-island,body.th-tamsui) #loading .bar{height:14px;width:300px;border-radius:50px;background:#e3dac6;border:2px solid var(--line);padding:2px}
-:is(body.th-island,body.th-tamsui) #loading .bar i{border-radius:50px;background:var(--acc);box-shadow:inset 0 -3px 0 var(--acc-a)}
-:is(body.th-island,body.th-tamsui) #loading .msg{color:var(--sub);font-weight:700}
+:is(body.th-island,body.th-tamsui) #loading{--li:var(--head);--ls:var(--txt);--lg:var(--acc-a);--lg2:var(--acc);--lh:color-mix(in srgb,var(--acc) 45%,transparent);--lt:color-mix(in srgb,var(--line) 60%,transparent);--lm:color-mix(in srgb,var(--line) 55%,var(--bg));--lw:color-mix(in srgb,var(--card2) 80%,transparent);background:radial-gradient(circle at 50% 38%,var(--card2),var(--bg) 60%,#e8dfc8)}
+:is(body.th-island,body.th-tamsui) #loading .logo{font-weight:900}
+:is(body.th-island,body.th-tamsui) #loading .bar{height:12px;border-radius:50px}
 /* error stays legible */
 :is(body.th-island,body.th-tamsui) #err{background:#fff0ec;color:#6a2a20;border:2px solid #e05a5a;border-radius:20px;box-shadow:0 5px 0 #e9a49a}
 
@@ -147,18 +197,62 @@ body.xx-game :is(#perf,#panel,#help,#uiTog,#mgBar,#eqBtn,#eqPanel,#edBar,#mdPane
 body.xx-game :is(#vbGust,#vbSlash,#vbHorse,#vbElem,#vbAct,#vbUnlock,#vbMagic){display:none!important}
 body.xx-game{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
 body.xx-game #gl{cursor:default}body.xx-game #gl:active{cursor:grabbing}
-body.xx-game #loading{background:radial-gradient(circle at 50% 36%,#f4efe2,#e3dccb 55%,#c9c2ae)}
-body.xx-game #loading .logo{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:44px;font-weight:700;letter-spacing:.42em;padding-left:.42em;color:#2b2a26;text-shadow:0 1px 0 #fff8}
-body.xx-game #loading .bar{height:6px;width:260px;border-radius:3px;background:#0002;border:0;padding:0}
-body.xx-game #loading .bar i{border-radius:3px;background:linear-gradient(90deg,#b8923a,#e8cf86);box-shadow:none}
-body.xx-game #loading .msg{color:#6b6558;font-weight:500;letter-spacing:.2em;font-size:13px}
+body.xx-game #loading{--li:#2b2a26;--ls:#5f594c;--lg:#9a7527;--lg2:#dcbc68;--lh:rgba(222,186,96,.55);--lt:rgba(60,48,24,.15);--lm:#b9b6a3;--lw:rgba(250,246,234,.85);background:radial-gradient(circle at 50% 34%,#f8f4e9,#e8e1d0 55%,#cfc8b4)}
+body.xx-game #loading .logo{font-weight:700;text-shadow:0 1px 0 #fff8}
+body.xx-game #loading .bar{height:8px;border-radius:8px}
 body.xx-game #toast{font-family:inherit}
 </style>
 <script>(function(){if(!navigator.onLine)return;const go=()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap';document.head.appendChild(l)};addEventListener('load',()=>{if(location.hash==='#dev')setTimeout(()=>typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:3000}):go(),1500)});})();</script>
 </head>
 <body class="th-island">
 <canvas id="gl"></canvas>
-<div id="loading"><div class="logo">雲夢仙途</div><div class="bar"><i id="lbar"></i></div><div class="msg" id="lmsg">靈氣匯聚中…</div></div>
+<div id="loading">
+<svg class="ldHill" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path opacity=".3" d="M0 170Q60 150 110 96Q140 60 168 92Q210 150 268 138Q330 70 362 40Q392 22 420 74Q470 160 540 158Q640 150 700 92Q738 44 772 78Q820 140 890 120Q950 40 990 26Q1030 24 1060 84Q1120 150 1200 128V300H0Z"/><path opacity=".5" d="M0 226Q90 206 150 160Q186 134 220 170Q280 220 380 214Q470 200 520 172Q560 150 600 184Q680 232 780 220Q860 190 910 150Q946 128 984 168Q1060 220 1200 196V300H0Z"/><path opacity=".8" d="M0 272Q180 236 330 262Q520 288 700 262Q900 236 1200 268V300H0Z"/></svg>
+<div class="ldFog a"></div><div class="ldFog b"></div><div id="ldPts" aria-hidden="true"></div>
+<div class="ldBox">
+<div class="ldRing" aria-hidden="true"><div class="ldGlow"></div><div class="ldR"><svg id="ldOut" viewBox="-100 -100 200 200"></svg></div><div class="ldR c"><svg id="ldIn" viewBox="-100 -100 200 200"></svg></div><div class="ldR d"><svg viewBox="-100 -100 200 200"><path stroke-width="2.4" stroke-linecap="round" d="M0-97A97 97 0 0 1 68.6-68.6"/><path stroke-width="1.2" stroke-linecap="round" opacity=".6" d="M0 97A97 97 0 0 1-68.6 68.6"/></svg></div>
+<div class="ldSword"><svg viewBox="-100 -100 200 200"><path fill="currentColor" stroke="none" d="M0 37L-4.6 28V-17H4.6V28Z"/><path stroke="none" fill="#fff" opacity=".45" d="M0 35V-17H3.4V28Z"/><path fill="currentColor" stroke="none" d="M-15-20Q-9-15 0-15Q9-15 15-20Q10-25 0-22Q-10-25-15-20ZM-2.4-23H2.4V-37H-2.4Z"/><circle cy="-40" r="3.2" fill="currentColor" stroke="none"/><path stroke-width="1.3" d="M0-43Q8-49 13-41Q16-33 12-27"/></svg></div></div>
+<div class="ldTx"><div class="logo">雲夢仙途</div>
+<ol class="ldSt" id="lst"><li class="on">讀取檔案</li><li>佈置山河</li><li>凝聚靈氣</li><li>喚醒眾生</li></ol>
+<div class="bar" id="lbox" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100"><i id="lbar"></i><u></u></div>
+<div class="ldRow"><span class="msg" id="lmsg">讀取檔案 …</span><span id="lpct">0%</span></div>
+<div class="ldClk" id="lclk" aria-hidden="true"></div>
+<p id="lnote"></p><p id="lslow" class="a">這一步比較久是正常的，請再稍候，不必重新整理。</p>
+<button type="button" id="lre" onclick="location.reload()">重新載入</button>
+<div class="ldTip" id="ltip"></div></div></div></div>
+<script>/*[loading] runs before the heavy scripts: fills the screen, keeps the percentage from going back. After that the motion, the clock, the tips and the "this takes long" line are pure CSS*/
+window.XX_LOAD=(()=>{const d=document,$=i=>d.getElementById(i),el=$('loading'),B=d.body,R=Math.random;if(!/(^|[#&,;])dev(?![\w-])/.test(location.hash||''))B.classList.add('xx-game');   /*same test as 00-core-early.js: the first picture already has the right colours*/
+  const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window,K=(k,t)=>touch?'「'+t+'」':k+' ';
+  let o='<circle r="92" stroke-width="1"/><circle r="66" stroke-width="1"/><circle r="88" stroke-width="4" opacity=".55" stroke-dasharray="1 6.679"/>',n='<circle r="60" stroke-width=".8" opacity=".7"/><circle r="44" stroke-width="1"/>';
+  [7,3,5,1,0,4,2,6].forEach((g,k)=>{o+='<g stroke-width="3" transform="rotate('+k*45+')">';for(let j=0;j<3;j++)o+='<path d="M-10-'+(71+j*5.5)+(g>>j&1?'H10':'H-2M2-'+(71+j*5.5)+'H10')+'"/>';o+='</g>'});
+  [...'金水木火土'].forEach((c,k)=>{const a=k*72*Math.PI/180,x=(52*Math.sin(a)).toFixed(1),y=(-52*Math.cos(a)).toFixed(1);n+='<circle cx="'+x+'" cy="'+y+'" r="0"/><text transform="translate('+x+' '+y+') rotate('+k*72+')" style="font-size:11px">'+c+'</text>'});
+  let st='';for(let k=0;k<5;k++){const a=k*144*Math.PI/180;st+=(k?'L':'M')+(43*Math.sin(a)).toFixed(1)+' '+(-43*Math.cos(a)).toFixed(1)}n+='<path stroke-width=".7" opacity=".55" d="'+st+'Z"/>';
+  $('ldOut').innerHTML=o;$('ldIn').innerHTML=n;
+  let h='';for(let k=0;k<(touch?10:16);k++){const s=5+R()*9;h+='<i class="ldPt" style="left:'+(k+R())*100/(touch?10:16)+'%;width:'+s+'px;height:'+s+'px;--dx:'+(R()*120-60).toFixed(0)+'px;animation-duration:'+(11+R()*9).toFixed(1)+'s;animation-delay:-'+(R()*18).toFixed(1)+'s"></i>'}$('ldPts').innerHTML=h;
+  const dg=(t,m)=>'<b><u class="s'+m+'" style="animation-duration:'+t+'s">'+[...'0123456789'].slice(0,m).join('\n')+'</u></b>';   /*an odometer: the seconds go on even while the page is busy*/
+  el.style.setProperty('--t0',-performance.now()/1e3+'s');$('lclk').innerHTML='已等候'+dg(3600,6)+dg(600,10)+'<span>：</span>'+dg(60,6)+dg(10,10);
+  const T=['敵人蓄力時按'+K(' C','閃')+'閃避，瞬步期間不會受傷。','普攻命中敵人，可以回復施展功法要用的內力或靈力。','五行相剋：金剋木、木剋土、土剋水、水剋火、火剋金。','踏上仙途、拜入宗門後，二段跳再按一次'+(touch?'「跳」':'空白鍵')+'就能御劍飛行。',
+    '升級會得到屬性點與技能點，記得到角色與技能書分配。','打坐可以回復氣血'+(touch?'，按鈕在選單裡。':'，按 Z 開始，一移動就會中止。'),'點一下小地圖，就能展開整張輿圖。','遊戲中的一日夜，約為現實的六十分鐘。'];
+  for(let i=T.length;i>1;){const j=R()*i--|0;[T[i],T[j]]=[T[j],T[i]]}$('ltip').innerHTML=T.map((t,i)=>'<span style="animation-delay:'+i*6+'s"><em>提示</em>'+t+'</span>').join('');
+  const KEY='yunmeng.loadtime',A=[0,6,40,86,100],lis=$('lst').children,note=t=>{$('lnote').textContent=t},ask='請不要關閉頁面。';let old=null,sig='',fresh=true,pct=0,stage=0,last='',flip=false,over=false,hid=d.hidden;
+  try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&+r.s>0&&+r.s<3600)old=r}catch(e){}
+  const was=()=>'上次約 '+Math.max(1,Math.round(old.s))+' 秒';d.addEventListener('visibilitychange',()=>{if(d.hidden)hid=true});
+  note(old?was()+'。遊戲更新後的第一次會比較久，'+ask:'第一次開啟或更新後，顯示卡要先準備畫面，通常需要 1～3 分鐘，之後就會快很多。'+ask);
+  const L={read:false,booted:false,
+    /*stage 0-3, how much of it is done (0-1), what is being done*/
+    at(s,f,m){if(over)return;if(s>stage){for(let i=0;i<4;i++)lis[i].className=i<s?'past':i===s?'on':'';stage=s}const p=Math.floor(A[s]+(A[s+1]-A[s])*Math.min(Math.max(f||0,0),1));
+      if(p>pct){pct=p;$('lbar').style.transform='translateX('+(p-100)+'%)';$('lpct').textContent=p+'%';$('lbox').setAttribute('aria-valuenow',p)}
+      if(m)$('lmsg').textContent=m;const k=stage+'|'+pct+'|'+(m||'');if(k!==last){last=k;flip=!flip;$('lslow').className=flip?'b':'a'}},   /*another animation name = the 45 s start again*/
+    /*the programs this start needs: the same list as last time on the same graphics card → the browser has most likely kept them*/
+    programs(keys,gpu){let h=2166136261;const mix=t=>{for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619)};for(const k of keys)mix(k);mix(gpu||'');sig=(h>>>0).toString(36);fresh=!old||old.k!==sig;
+      if(old)note(fresh?'畫面有更新，顯示卡要重新準備一次，通常需要 1～3 分鐘，之後就會快很多。'+ask:old.n?'上次是第一次準備，約 '+Math.round(old.s)+' 秒；這次通常會快很多。'+ask:was()+'，請稍候。')},
+    done(){if(over)return;this.at(3,1,'道成');over=true;el.classList.add('out');   /*this is first drawn after the first frame of the game, so the timer below also counts that frame*/
+      setTimeout(()=>{if(sig&&!hid)try{localStorage.setItem(KEY,JSON.stringify({k:sig,s:+(performance.now()/1e3).toFixed(1),n:fresh?1:0}))}catch(e){}
+        el.style.display='none';el.classList.remove('out')},480)},   /*display:none ends every animation and gives the layers back*/
+    fail(m){over=true;el.style.display='';el.classList.remove('out');el.classList.add('fail');$('lmsg').textContent=m}};
+  d.addEventListener('DOMContentLoaded',()=>{L.read=true;if(!L.booted&&!over)L.fail('遊戲沒有載入完整，請重新載入。')});
+  $('gl').addEventListener('webglcontextlost',()=>{if(!over)el.classList.add('halt')});
+  return L})();</script>
 
 <div id="perf" class="glass">
   <div><span class="big" id="pFps">--</span> fps &nbsp;<span id="pGrade"></span></div>
@@ -2796,15 +2890,17 @@ initWF();
 function riverDZ(x){return 18*.018*Math.cos(x*.018+.6)+8*.043*Math.cos(x*.043+2.1)}
 const canvas=$('gl');
 const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
-if(!gl){$('lmsg').textContent='此瀏覽器不支援 WebGL2，請使用最新版 Chrome / Edge。';throw new Error('no webgl2')}
+if(!gl){XX_LOAD.fail('此瀏覽器不支援 WebGL2，請使用最新版 Chrome / Edge。');throw new Error('no webgl2')}
 const timerExt=gl.getExtension('EXT_disjoint_timer_query_webgl2');
 const dbgExt=gl.getExtension('WEBGL_debug_renderer_info');
 const gpuName=dbgExt?gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
 $('pGpuName').textContent=gpuName;
 if(/swiftshader|llvmpipe|software/i.test(gpuName)){qName='low';Q=QUALITY.low}
 const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(IS_TOUCH&&qName!=='low'){qName='low';Q=QUALITY.low}
-const setLoad=(p,m)=>{$('lbar').style.width=(p*100).toFixed(0)+'%';if(m)$('lmsg').textContent=m};
-const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+const setLoad=(p,m)=>{const q=p>=1&&/(\d+) \/ (\d+)/.exec(m||'');XX_LOAD.at(p<.75?1:p<1?2:3,p<.75?p/.75:p<1?(p-.75)/.25:q?.1+.4*q[1]/q[2]:0,m)};
+const nextFrame=()=>new Promise(r=>{const t=setTimeout(r,1000);requestAnimationFrame(()=>{clearTimeout(t);r()})});
+const shown=async()=>{await nextFrame();await new Promise(r=>setTimeout(r,0))};
+const allRead=()=>XX_LOAD.read||!!$('clarisGLB');
 const H=new Float32Array(N*N);
 const RF=new Float32Array(RN*RN*2);
 function hBase(x,z){const tx=clamp((x+HALF)/CELL,0,N-1.001),tz=clamp((z+HALF)/CELL,0,N-1.001);const i=Math.floor(tx),j=Math.floor(tz),fx=tx-i,fz=tz-j,k=j*N+i;
@@ -4823,10 +4919,10 @@ const PWARM=new Map();let warmed=false,warmProgs=null;
 function programWarm(vs,fs,late){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh,late:!!late})}
 const terrainMainFS=()=>SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)discard;','void main(){');
 function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s,l]of f(low))programWarm(v,s,l);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
-async function warmWait(p,m){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;if(!par||!all)return;
+async function warmWait(p){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;XX_LOAD.programs(PWARM.keys(),gpuName);if(!par||!all)return;
 let tl=0;for(;;){let n=0,l=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false){n++;if(o.late)l++}
 const t=performance.now()-t0;if(n===l&&!tl)tl=t;
-if(!n||gl.isContextLost()||t>12e4||n===l&&t-tl>2500)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all+(t>6e3?'　（第一次或更新後要準備畫面，請稍候）':''));await new Promise(r=>setTimeout(r,30))}
+if(!n||gl.isContextLost()||t>12e4||n===l&&t-tl>2500)break;setLoad(p+.2*(all-n)/all,'凝聚靈氣 '+(all-n)+' / '+all);await new Promise(r=>setTimeout(r,30))}
 window.XX_warmMs=Math.round(performance.now()-t0)}
 function progLate(vs,fs){let ok=false,t=-1e9;return()=>{if(ok)return true;const now=performance.now();if(now-t<500)return false;t=now;const par=gl.getExtension('KHR_parallel_shader_compile');if(!par)return ok=true;if(gl.isContextLost())return false;
 const k=vs+'\u0001'+fs;if(!PWARM.has(k)){programWarm(vs,fs,true);return false}return ok=gl.getProgramParameter(PWARM.get(k).p,par.COMPLETION_STATUS_KHR)!==false}}
@@ -8051,9 +8147,10 @@ let maskData;const rocks=[],trees=[];let time=0,last=performance.now();
 const stats={draws:0,inst:0,tiles:0};
 async function buildWorld(){
 let ty=performance.now();
-const maybeYield=async(p,m)=>{if(performance.now()-ty>16){setLoad(p,m);await nextFrame();ty=performance.now();if(!warmed&&document.readyState!=='loading')bootWarm()}};
+const maybeYield=async(p,m)=>{if(performance.now()-ty>16){setLoad(p,m);await nextFrame();ty=performance.now();if(!warmed&&allRead())bootWarm()}};
 setLoad(.03,'開闢洞天 …');
 for(let j=0;j<N;j++){const z=-HALF+j*CELL;for(let i=0;i<N;i++)H[j*N+i]=heightFn(-HALF+i*CELL,z);if((j&15)===15)await maybeYield(.03+.3*j/N,'開闢洞天 …')}
+while(!allRead()){setLoad(.35,'讀取其餘檔案 …');await new Promise(r=>setTimeout(r,30))}
 if(XW){setLoad(.5,'鋪設山徑 …');for(let k=0;k<RN*RN;k++){RF[k*2]=60;RF[k*2+1]=1}xxCall('XX_roadField',RF,RN,RHW)}
 else{
 setLoad(.33,'鋪設山徑 …');
@@ -8104,7 +8201,6 @@ function waterProg(program){if(!SRC.waterLiteFS)return program(SRC.waterVS,SRC.w
 warmProgs=program=>({terrain:program(SRC.terrainVS,SRC.terrainFS,'terrain'),sky:program(SRC.fsVS,SRC.skyFS,'sky'),water:waterProg(program),
 prop:program(SRC.propVS,SRC.propFS,'prop'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')});
 function initGL(){
-setLoad(.75,'凝聚靈氣 …');
 if(!warmed)bootWarm();progs=warmProgs(program);
 const lazyP=(k,vs,fs,lbl)=>{let v=null;Object.defineProperty(progs,k,{enumerable:true,configurable:true,get(){return v||(v=program(vs,fs,lbl))},set(x){v=x}})};
 lazyP('fieldDbg',SRC.fsVS,SRC.fieldDbgFS,'fieldDbg');
@@ -9222,12 +9318,13 @@ if(e.code==='KeyL'){S.debug=S.debug?0:1;$('cLod').checked=!!S.debug}if(e.code===
 const km={Space:()=>S.act.jump=true,KeyC:()=>S.act.dodge=true,KeyH:toggleHorse,KeyV:slash,KeyF:attack,KeyJ:attack,KeyG:()=>{},KeyB:dropBodies,KeyR:()=>{toggleRaft();syncBtns()},KeyY:toggleSail,KeyQ:addCrate,KeyX:clearCrates,KeyN:()=>{resetRaft(55);toast('木筏已重置')}};if(km[e.code])km[e.code]()});
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!ED.on&&!XXG()&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))chgStart()});addEventListener('keyup',e=>{S.keys.delete(e.code);if(XXG()){xxKeyUp(e);return}if(e.code==='KeyG')chgRelease()});addEventListener('blur',()=>{S.keys.clear();xxBlur()});
 window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dropBodies,toggleRaft,addCrate,SF,SM,trees,treeStats,goTree,S,stats,setQuality,hAt,roadSD,findPath,goPath,place,shoreLab,CH,parsePMX,chLoadFiles,HIT,attack,rockCollide,rockGeom,AQ,aqApply,SITES,aquaZone,AQP,PM,DW,RW,RQ,rqCur,ROCK,rebuildRocks,buildRockVariant};
-(async()=>{try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();if(!warmed)bootWarm();await warmWait(.75);initGL();setLoad(1,'道成');setQuality(qName);resetRaft(55);
+(async()=>{XX_LOAD.booted=true;try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();if(!warmed)bootWarm();await warmWait(.75);setLoad(.96,'調和靈氣 …');await shown();initGL();setLoad(1,'喚醒眾生 …');await shown();setQuality(qName);resetRaft(55);
 if(XXG()&&typeof window.XX_spawn==='function')xxCall('XX_spawn');else scene(9);chInitUI();chRestore().then(gcAutoClaris);edInitUI();mdInitUI();bInitUI();uiInit();lbInit();$('bMd').addEventListener('click',()=>$('mdPanel').classList.toggle('show'));
 xxCall('XX_ready');
 if(window.XM_boot)await XM_boot(setLoad);setTimeout(warmEnd,6e4);
-$('loading').style.display='none';last=performance.now();requestAnimationFrame(loop)}
-catch(e){reportError('[init] '+(e.stack||e));$('lmsg').textContent='初始化失敗，請查看錯誤面板'}})();
+XX_LOAD.at(3,.6,'推開山門 …');await shown();
+XX_LOAD.done();last=performance.now();requestAnimationFrame(loop)}
+catch(e){reportError('[init] '+(e.stack||e));XX_LOAD.fail('初始化失敗，請重新載入；若仍不行，請把錯誤面板的內容傳給我們。')}})();
 const SWT={h:[],md:null,base:null,tip:null,bone:-1,prog:null,vao:null,vb:null,cap:0,last:-9};
 function swtSetup(){SWT.md=CH.md;SWT.base=null;const md=CH.md,g=md&&md.gc;if(!g||!g.sh)return;const s=g.sh,Wr=gcWorld(g,true),F=g.flip?-1:1;
 const P=p=>{const q=hfMP(Wr[s.node],p);return[q[0]*F,q[1],q[2]*F]};SWT.base=P(hfAdd(s.pom,hfSc(s.a,s.len*.2)));SWT.tip=P(hfAdd(s.pom,hfSc(s.a,s.len*.99)));SWT.bone=s.bone}
@@ -46891,7 +46988,7 @@ try { return typeof hAt === 'function' ? hAt(x, z) : 0; } catch (e) { return 0; 
 }
 function gatherEcoNode(n) {
 if (!n || Date.now() < (n.until || 0)) return { ok: false, reason: 'cooldown' };
-const cd = cdTime(n.kind === 'ore' ? 28000 : 45000);
+const cd = cdTime(n.cd || (n.kind === 'ore' ? 28000 : 45000));
 n.until = Date.now() + cd;
 if (n.fig) n.fig.hide = true;
 if (n.it) n.it.off = true;
@@ -46899,12 +46996,14 @@ const q = rollQuality(SG.lv, n.x, n.z);
 let qty = rollQty(1, SG.lv);
 if (q.tier === 3) qty += 1;
 const xp = grantXp(n.xp || 16, n.kind);
-const gInfo = addGatherXp(n.kind === 'ore' ? 18 : 16, n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: n.x, z: n.z });
-if (n.drop && TL && TL.give) give(n.drop, qty);
-if (n.stones) addStones(Math.round(n.stones * stoneMult() * q.mult));
-try { if (XX.xvfx && XX.xvfx.gatherFx) XX.xvfx.gatherFx(n, n.kind === 'ore' ? 'mine' : 'herb'); } catch (e) { }
-floatAt(n.x, n.y + 1.1, n.z, q.prefix + n.name + (qty > 1 ? ' ×' + qty : ''), q.color, .95);
-toast('採集「' + n.name + '」：' + q.prefix + iname(n.drop) + ' ×' + qty + '・修為 +' + xp + '・採集 +' + gInfo.gain);
+const gInfo = addGatherXp(n.gx || (n.kind === 'ore' ? 18 : 16), n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: n.x, z: n.z });
+const hit = n.p == null || Math.random() < n.p, at = n.at || n, st = n.stones ? Math.round(n.stones * stoneMult() * q.mult) : 0;
+if (!hit) qty = 0;
+if (hit && n.drop && TL && TL.give) give(n.drop, qty);
+if (st) addStones(st);
+try { if (XX.xvfx && XX.xvfx.gatherFx) XX.xvfx.gatherFx(at, n.kind === 'ore' ? 'mine' : 'herb'); } catch (e) { }
+floatAt(at.x, at.y + 1.1, at.z, q.prefix + n.name + (qty > 1 ? ' ×' + qty : ''), q.color, .95);
+toast('採集「' + n.name + '」：' + (hit ? q.prefix + iname(n.drop) + ' ×' + qty : '靈石碎屑 +' + st) + '・修為 +' + xp + '・採集 +' + gInfo.gain);
 return { ok: true, id: n.id, drop: n.drop, qty, quality: q.id, xp, gatherXp: gInfo.gain };
 }
 function ecoInit() {
@@ -57088,23 +57187,42 @@ const cols = [], stat = { items: 0, solids: 0, nodes: 0, heather: 0 };
 function item(x, z, fn, o) { stat.items++; return K.add(Object.assign({ x, z, k: 'ziyunfoot', fn }, o)); }
 function circle(x, z, r, y, h) { const c = { x, z, r, bot: y - .5, top: y + h }; cols.push(c); if (XX.colliders) XX.colliders.push(c); stat.solids++; }
 const safe = (n, f) => { try { f(); } catch (e) { XX.logErr('ziyunFoot:' + n, e); } };
-function prism(b, A, d, len, r, tip, sd, col) {
-const hx = Math.abs(d[1]) > .9 ? 1 : 0, hy = hx ? 0 : 1; let s = [hy * d[2], -hx * d[2], hx * d[1] - hy * d[0]]; const l = hyp(s[0], s[1], s[2]) || 1; s = [s[0] / l, s[1] / l, s[2] / l];
-const u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]], a = [], c = [], T = [A[0] + d[0] * len, A[1] + d[1] * len, A[2] + d[2] * len], hl = len * (1 - tip);
-for (let i = 0; i < 6; i++) { const t = i * PI / 3 + sd, k = r * (i & 1 ? 1 : .82), e = [s[0] * cos(t) + u[0] * sin(t), s[1] * cos(t) + u[1] * sin(t), s[2] * cos(t) + u[2] * sin(t)]; a.push([A[0] + e[0] * k * .86, A[1] + e[1] * k * .86, A[2] + e[2] * k * .86]); c.push([A[0] + d[0] * hl + e[0] * k, A[1] + d[1] * hl + e[1] * k, A[2] + d[2] * hl + e[2] * k]); }
-for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; if (col) { const q = .62 + .62 * (Math.abs(sin(i * 2.7 + sd * 9)) * .7 + .3 * (i & 1)); b.mat(M.CERAMIC, col, q); } b.face(a[i], a[j], c[j], c[i], 0, 0, 0, .55, 1); b.tri(c[i], c[j], T, 0, 0, 1); }
+const CV = { deep: [.055, .012, .17], mid: [.235, .085, .57], top: [.70, .50, 1.08], edge: [1.0, .86, 1.42], hot: [.20, .12, .86], cut: [.42, .29, .76] }, mx3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], nrm = v => { const l = hyp(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+function spar(b, lod, A, d, len, dep, r, sd, hot, cut) {
+const h = P.rng(sd % 1 + .017), hx = Math.abs(d[1]) > .9 ? 1 : 0, hy = hx ? 0 : 1, s = nrm([hy * d[2], -hx * d[2], hx * d[1] - hy * d[0]]), u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]];
+const E = [], K0 = [], tn = [], cv = [], hl = cut ? len : len - Math.min(r * (1.5 + h()), (len - dep) * .5), h1 = dep + (hl - dep) * .56, ox = (h() - .5) * r * .5, oz = (h() - .5) * r * .5, H = cut ? [] : null;
+for (let i = 0; i < 6; i++) { const t = i * PI / 3 + sd * 7, q = i & 1 ? 1 : .80 + .16 * h(); E.push([0, 1, 2].map(e => s[e] * cos(t) + u[e] * sin(t))); K0.push(q); tn.push(.50 + .80 * h()); cv.push(.72 + .5 * h()); if (cut) H.push(hl + (h() - .5) * r * .9); }
+const W = (i, y, k) => [0, 1, 2].map(e => A[e] + d[e] * y + E[i][e] * r * K0[i] * k), T = [0, 1, 2].map(e => A[e] + d[e] * (cut ? hl : len) + s[e] * ox + u[e] * oz), up = cut ? CV.mid : mx3(CV.mid, CV.top, .55);
+const pv = (m, p, n, c, q, ao) => { b.mat(m, c, q); b.seed(40); return b.V(p[0], p[1], p[2], n[0], n[1], n[2], d[0], d[1], d[2], 0, 0, ao); };
+for (let i = 0; i < 6; i++) {
+const j = (i + 1) % 6, f = nrm([0, 1, 2].map(e => E[i][e] + E[j][e])), nl = nrm(f.map((v, e) => v + E[i][e] * .34)), nr = nrm(f.map((v, e) => v + E[j][e] * .34)), q = tn[i], g = hot && !(i & 1), M0 = M.CERAMIC, y2i = cut ? H[i] : hl, y2j = cut ? H[j] : hl;
+const a = pv(M0, W(i, 0, .82), nl, g ? CV.hot : CV.deep, g ? 1 : q, .5), c = pv(M0, W(j, 0, .82), nr, g ? CV.hot : CV.deep, g ? 1 : q, .5), e = pv(M0, W(j, h1, .95), nr, CV.mid, q, .85), k = pv(M0, W(i, h1, .95), nl, CV.mid, q, .85); b.Q(a, c, e, k);
+const a2 = pv(M.CERAMIC, W(i, h1, .95), nl, CV.mid, q, .85), c2 = pv(M.CERAMIC, W(j, h1, .95), nr, CV.mid, q, .85), e2 = pv(M.CERAMIC, W(j, y2j, 1), nr, up, q * cv[i], 1), k2 = pv(M.CERAMIC, W(i, y2i, 1), nl, up, q * cv[j], 1); b.Q(a2, c2, e2, k2);
+const nt = cut ? d : nrm(f.map((v, e) => v + d[e] * .62)), qt = .78 + .5 * ((q * 7.3) % 1), a3 = pv(M.CERAMIC, W(i, y2i, 1), cut ? d : nrm(nt.map((v, e) => v + E[i][e] * .2)), cut ? CV.cut : up, qt, 1), c3 = pv(M.CERAMIC, W(j, y2j, 1), cut ? d : nrm(nt.map((v, e) => v + E[j][e] * .2)), cut ? CV.cut : up, qt, 1), e3 = pv(M.CERAMIC, T, nt, cut ? CV.top : CV.top, qt, 1); b.T(a3, c3, e3);
+if (lod === 0 && r > .07 && !cut) {
+const w = Math.max(.006, r * .045), sj = [0, 1, 2].map(z => (d[(z + 1) % 3] * E[i][(z + 2) % 3] - d[(z + 2) % 3] * E[i][(z + 1) % 3]) * w), P0 = W(i, h1, .953), P1 = W(i, hl, 1.004), P2 = T.map((v, z) => v + E[i][z] * .003), o = (p, k) => p.map((v, z) => v + sj[z] * k);
+const v0 = pv(M.CERAMIC, o(P0, -.3), E[i], CV.mid, 1, 1), v1 = pv(M.CERAMIC, o(P0, .3), E[i], CV.mid, 1, 1), v2 = pv(M.CERAMIC, o(P1, 1), E[i], CV.edge, .8, 1), v3 = pv(M.CERAMIC, o(P1, -1), E[i], CV.edge, .8, 1), v4 = pv(M.CERAMIC, P2, nt, CV.edge, 1, 1); b.Q(v0, v1, v2, v3); b.T(v3, v2, v4); }
 }
-function cluster(b, lod, x, y, z, s, n0, sd, wall) {
-const r = P.rng(sd * 977 + 13), N = lod === 2 ? 5 : lod === 3 ? 0 : 13;
-if (lod === 3) { b.lump(x, y + s * .25, z, s * .42, s * .62, s * .42, 7, 4, .05, r); return; }
-if (wall) { x -= n0[0] * s * .22; z -= n0[2] * s * .22; }
-b.mat(M.ROCK, C.rock, wall ? .9 : .62); b.lump(x - n0[0] * s * (wall ? .34 : .1), y - s * (wall ? .2 : .08), z - n0[2] * s * (wall ? .34 : .1), s * (wall ? .52 : .62), s * (wall ? .46 : .34), s * (wall ? .52 : .58), lod ? 7 : 10, lod === 2 ? 3 : 5, .2, r);
+}
+function crystals(b, lod, c, gone) {
+const r = P.rng(c.sd * .0731 + .013), N = lod === 2 ? 7 : 14, s = c.s;
 for (let i = 0; i < N; i++) {
-const big = i < 3, a = i * 2.39996 + sd, sp = i === 0 ? .12 : .25 + .75 * Math.sqrt(i / N), dx = cos(a) * sp + n0[0], dz = sin(a) * sp + n0[2], dy = n0[1] * (1.1 - .45 * sp), l = hyp(dx, dy, dz), len = s * (i === 0 ? 1.25 : big ? .95 : .35 + .4 * r()), R = s * (i === 0 ? .17 : big ? .13 : .05 + .05 * r()), q = s * .30 * sp;
-const cc = jit(r() < .28 ? C.cryL : C.cry, r, .35); b.mat(M.CERAMIC, cc); if (i < 4) b.lamp(.22);
-prism(b, [x + cos(a) * q, y - s * .06, z + sin(a) * q], [dx / l, dy / l, dz / l], len, R, .26 + .1 * r(), r() * 2, lod < 2 ? cc : null);
+const big = i < 4, a = i * 2.39996 + c.sd, sp = i === 0 ? .06 : .26 + .74 * Math.sqrt(i / 14), tilt = sp * (i === 0 ? .8 : big ? .62 : 1.02), ca = cos(a), sa = sin(a), d = nrm([0, 1, 2].map(e => c.n[e] + (c.t1[e] * ca + c.t2[e] * sa) * tilt + (e === 1 && c.wall ? .42 : 0))), dn = Math.max(.45, d[0] * c.n[0] + d[1] * c.n[1] + d[2] * c.n[2]);
+const dep = (.22 + .2 * s) / dn, vis = s * (i === 0 ? 1.18 : big ? .66 + .28 * r() : .26 + .34 * r()), R = s * (i === 0 ? .165 : big ? .115 + .02 * r() : .045 + .045 * r()), q = s * .37 * sp, A = [0, 1, 2].map(e => c.p[e] + (c.t1[e] * ca + c.t2[e] * sa) * q - d[e] * dep), k = r();
+if (gone && i > 7 && i % 3) continue; spar(b, lod, A, d, dep + (gone ? (i < 8 ? s * (.10 + .10 * k) + .05 : vis * .5) : vis), dep, R, k + i * .137, i < 5, gone && i < 8);
 }
-b.lamp(0); if (lod < 2) { b.mat(M.GLOW, [.34, .52, 1.7], .55); for (let i = 0; i < 4; i++) { const a = i * 1.7 + sd; prism(b, [x + cos(a) * s * .2, y, z + sin(a) * s * .2], [cos(a) * .3, .95, sin(a) * .3], s * .42, s * .03, .4, 0); } }
+}
+const RKL = [.74, .62, .69], SOL = [.50, .41, .42];
+function collar(b, lod, c) {
+const RC = lod === 0 ? C.rock : c.wall ? mx3(RKL, SOL, sst(.55, .64, c.n[1])) : [.64, .57, .65];
+const s = c.s, at = (u, v, h) => [0, 1, 2].map(e => c.p[e] + c.t1[e] * u + c.t2[e] * v + c.n[e] * h);
+if (lod === 3) { const q = at(0, 0, c.wall ? -.12 * s : s * .25), k = c.wall ? [.34, .34] : [.42, .62]; b.lump(q[0], q[1], q[2], s * k[0], s * k[1], s * k[0], 7, 4, .05, P.rng(.3)); return; }
+const r = P.rng(c.sd * .0517 + .029); b.mat(M.ROCK, RC, 1.04); { const q = at(0, 0, -.40 * s); b.lump(q[0], q[1], q[2], s * .58, s * .55, s * .58, lod === 2 ? 7 : 11, lod === 2 ? 4 : 7, .10, r); }
+const m = lod === 2 ? 5 : 11; for (let i = 0; i < m; i++) {
+const a = i / m * TAU + r() * .5, k = s * (.15 + .16 * r()), o = s * (.40 + .24 * r()), ca = cos(a), sa = sin(a), lo = [], hi = [], n = lod === 2 ? 4 : 6, ph = r() * 6, tx = (r() - .5) * .9, ty = (r() - .5) * .9, h = k * (.30 + .45 * r());
+for (let j = 0; j < n; j++) { const t = ph + j / n * TAU, w = k * (.80 + .45 * r()), v = w * (.50 + .28 * r()), u0 = cos(t), v0 = sin(t); lo.push(at(ca * o + u0 * w * 1.15, sa * o + v0 * w * 1.15, -k * .9 - .08 - .22 * s)); hi.push(at(ca * o + u0 * v, sa * o + v0 * v, h + (u0 * tx + v0 * ty) * v)); }
+b.mat(M.ROCK, RC, .92 + .3 * r()); const T = at(ca * o, sa * o, h * 1.06); if (lod && c.wall && (T[1] - gy(T[0], T[2])) * c.n[1] < h * .45) continue; for (let j = 0; j < n; j++) { const q = (j + 1) % n; b.face(lo[j], lo[q], hi[q], hi[j], 0, 0, 0, .55, 1); b.tri(hi[j], hi[q], T, 0, 0, 1); }
+}
 }
 function charred(b, lod, x, y, z, h, r0, a, sd) {
 const r = P.rng(sd * 131 + 7), n = lod === 2 ? 2 : 4, pt = []; for (let i = 0; i <= n; i++) { const t = i / n; pt.push([x + cos(a) * h * .13 * t * t + (i && i < n ? (r() - .5) * .16 : 0), y - .3 + (h * .74 + .3) * t, z + sin(a) * h * .13 * t * t + (i && i < n ? (r() - .5) * .16 : 0)]); }
@@ -57201,21 +57319,40 @@ PIL.forEach((p, i) => { const x = X + p[0], z = Z + p[1], y = gy(x, z); item(x, 
 { const p = PIL[3], x = X - 11.4, z = Z - 20.1, y = gy(x, z), A = [x, y + .34, z], B = [x + 3.8, gy(x + 3.8, z - 1.6) + .26, z - 1.6]; item(x, z, (b, lod) => { if (lod !== 3) b.mat(M.BRONZE, C.cop, .85); b.pole(A, B, .33, .24, lod === 2 ? 6 : 12, 3); if (lod !== 3) { b.mat(M.SOIL, C.verd, .8); for (const t of [.2, .5, .85]) { const q = [0, 1, 2].map(e => lerp(A[e], B[e], t)), w = [0, 1, 2].map(e => lerp(A[e], B[e], t + .04)); b.pole(q, w, .39 - .1 * t, .39 - .1 * t, lod === 2 ? 6 : 12, 3); } b.mat(M.BRONZE, C.cop); b.pole(B, [B[0] + 1.15, B[1] - .08, B[2] - .45], .10, .015, 7, 0); } }); }
 F.pillars = PIL;
 });
-const CR = [];
+const SEAT = [
+[1337.67, -103.13, -114.79, 0.74, 0.65, 0.18, 1.7, 1338.97, -104.33, -114.04],
+[1341.72, -102.18, -120.72, 0.94, 0.31, 0.16, 1.2, 1342.6, -103.38, -120.72],
+[1343.87, -98.25, -168.28, 0.82, 0.51, 0.28, 1.5, 1344.56, -99.45, -167.09],
+[1345.75, -98.14, -172.79, 0.58, 0.68, 0.45, 0.9, 1346.47, -99.34, -171.53],
+[1349, -98.33, -176.35, 0.54, 0.65, 0.53, 1.8, 1349.73, -99.53, -175.08],
+[1355.01, -98.04, -180.53, 0.33, 0.64, 0.7, 1.1, 1355.01, -99.24, -179.1],
+[1385.56, -95.61, -180.91, -0.4, 0.63, -0.67, 0.9, 1384.83, -96.81, -182.18],
+[1343.59, -99.4, -154.76, 0.81, 0.59, -0.03, 1.2, 1344.7, -100, -154.76],
+[1393.25, -109.37, -132.68, -0.11, 0.52, 0.84, 1.2, 1393.25, -110.57, -131.51],
+[1400.51, -105.1, -134.96, 0.27, 0.57, 0.77, 0.8, 1399.64, -106.3, -133.46],
+[1367.08, -109.48, -123.43, 0.78, 0.58, 0.23, 1.3, 1368.49, -110.68, -124.24]
+];
+const CR = [], CY = { m: null, S: null };
 safe('crystals', () => {
-const up = [0, 1, 0], X = wx(L.cry.u), Z = wz(L.cry.v), slope = (x, z) => [(gy(x - 1, z) - gy(x + 1, z)) / 2, (gy(x, z - 1) - gy(x, z + 1)) / 2];
-const put = (x, z, s, n, dy, wall) => { const y = gy(x, z) + (dy || 0), sd = CR.length + 1; CR.push([x, y, z, s]); item(x, z, (b, lod) => cluster(b, lod, x, y, z, s, n || up, sd, wall)); if (!wall) circle(x, z, s * .4, y, s); };
-for (const [a, d, s] of [[.3, 6.6, 2.5], [.95, 7.2, 1.5], [-.45, 7.0, 1.7], [-1.1, 6.6, 1.05], [2.6, 6.9, .8], [1.55, 7.0, .95]]) put(X - cos(a) * d, Z - sin(a) * d, s, [0, 1, 0]);
-const vein = (cx, cz, r0, r1, list) => { for (const [a, s, k] of list) for (let d = r0; d < r1; d += .5) { const x = cx + cos(a) * d, z = cz + sin(a) * d, g = slope(x, z), l = hyp(g[0], g[1]); if (l < 1.0) continue; const q = gy(x, z) - gy(cx, cz); if (q < k) continue; const m = Math.max(l, .01), n = [g[0] / m * .85, .55, g[1] / m * .85]; put(x, z, s, n, .1, true); break; } };
-vein(X, Z, 7, 16, [[2.75, 1.5, 1.2], [3.05, 1.1, 2.6], [3.45, 1.7, 1.4], [3.8, .9, 3.0], [4.2, 1.2, 1.2]]);
-vein(wx(L.arena.u), wz(L.arena.v), 22, 34, [[3.5, 1.5, 1.6], [3.72, .9, 3.4], [3.95, 1.8, 1.4], [4.2, 1.1, 3.2], [5.2, 1.4, 1.8], [5.42, .9, 3.6], [2.9, 1.2, 2]]);
-vein(wx(L.dell[0].u), wz(L.dell[0].v), 11, 24, [[-1.2, 1.2, 1.4], [-1.0, .8, 3], [3.5, 1.3, 1.4]]);
+const X = wx(L.cry.u), Z = wz(L.cry.v);
+const put = (p, n, s, wall, foot) => { const t1 = nrm(Math.abs(n[1]) > .95 ? [1, 0, 0] : [-n[2], 0, n[0]]), c = { p, n, t1, t2: [n[1] * t1[2] - n[2] * t1[1], n[2] * t1[0] - n[0] * t1[2], n[0] * t1[1] - n[1] * t1[0]], s, wall, foot: foot || p, sd: CR.length + 1, hide: false }; c.x = p[0]; c.y = p[1]; c.z = p[2]; CR.push(c); item(c.x, c.z, (b, lod) => collar(b, lod, c)); if (!wall) circle(c.x, c.z, s * .4, c.y, s); };
+for (const [a, d, s] of [[.3, 6.6, 2.5], [.95, 7.2, 1.5], [-.45, 7.0, 1.7], [-1.1, 6.6, 1.05], [2.6, 6.9, .8], [1.55, 7.0, .95]]) { const x = X - cos(a) * d, z = Z - sin(a) * d; put([x, gy(x, z), z], [0, 1, 0], s, false); }
+for (const q of SEAT) put([q[0], q[1], q[2]], nrm([q[3], q[4], q[5]]), q[6], true, [q[7], q[8], q[9]]);
 K.lamp({ x: X - 5, y: OY + L.cry.h + 1.6, z: Z - 1, R: 8, k: .5, h: .0, c: [.55, .42, 1] });
 });
+function* cryBuild() {
+const b = new K.Bld(1 << 14), S = [[], []]; for (const g of [0, 1]) for (const l of [0, 1, 2]) { S[g][l] = CR.map(c => { const i = b.ni; b.lod = l; b.lt = null; b.ck = 0; b.ca = 255; b.cl = 0; crystals(b, l, c, g === 1); return [i, b.ni - i]; }); yield; }
+CY.m = K.upload(b); CY.S = S; stat.cryTris = b.ni / 3;
+}
+function cryRuns(level) { let a = -1, e = 0, n = 0; const go = () => { if (a >= 0) { gl.drawElements(gl.TRIANGLES, e - a, CY.m.ty, a * CY.m.sz); n++; } a = -1; }; gl.bindVertexArray(CY.m.vao); for (let i = 0; i < CR.length; i++) { const l = level(CR[i]); if (l < 0) continue; const q = CY.S[CR[i].hide ? 1 : 0][l][i]; if (a >= 0 && q[0] === e) e += q[1]; else { go(); a = q[0]; e = a + q[1]; } } go(); gl.bindVertexArray(null); stats.draws += n; }
+const cryNear = () => { const e = S.cam && S.cam.pos; return CY.m && K.on && K.p && e && e[1] < -40 && hyp(e[0] - wx(L.c[0]), e[2] - wz(L.c[1])) < 210 ? e : null; };
+const cryDraw = refl => { const e = cryNear(); if (!e) return; const p = K.p, q = refl ? 0 : K.tier(); K.bind(p); gl.uniform1fv(p.u('uCk'), K.sched()); XX.bindTex(K.txt, 7); gl.disable(gl.CULL_FACE); cryRuns(c => { if (!XX.sphereVisible(c.x, c.y + c.s * .3, c.z, c.s * 1.6)) return -1; const d = hyp(c.x - e[0], c.y - e[1], c.z - e[2]); return d < 20 && q ? 0 : d < 60 && !refl ? 1 : 2; }); };
+const cryShadow = k => { if (!cryNear() || !K.pD) return; K.bind(K.pD); cryRuns(c => k.vis(c.x, c.y + c.s * .3, c.z, c.s * 1.6) ? (k.i < 2 && !k.low ? 1 : 2) : -1); };
+cryDraw.label = 'ziyunFoot:crystals'; cryShadow.label = 'ziyunFoot:crystalShadow'; XX.draw.push(cryDraw); if (XX.drawShadow) XX.drawShadow.push(cryShadow);
 const WA = Math.atan2(L.wind[1], L.wind[0]);
 safe('trees', () => {
 const T = [[-204.5, -379, 7.4, .42], [-183.5, -385, 5.4, .34], [-198.5, -431.5, 6.2, .40], [-183, -437.5, 4.2, .30], [-190, -447, 6.8, .40], [-222, -441, 5.8, .36], [-160, -404, 5.0, .32], [-139.5, -419, 6.4, .38], [-172, -407, 4.6, .3], [-220.5, -399, 5.6, .34], [-205, -458, 5.2, .34]];
-T.forEach(([u, v, h, r], i) => { if (F.pathD(u, v) < .8) return; const x = wx(u), z = wz(v), y = gy(x, z); item(x, z, (b, lod) => charred(b, lod, x, y, z, h, r, WA + (i % 3 - 1) * .7, i + 1)); circle(x, z, r * 1.25, y, h * .8); });
+T.forEach(([u, v, h, r], i) => { if (F.pathD(u, v) < .8) return; const x = wx(u), z = wz(v), y = gy(x, z); if (hyp(gy(x + 1, z) - gy(x - 1, z), gy(x, z + 1) - gy(x, z - 1)) / 2 > 1.1) return; item(x, z, (b, lod) => charred(b, lod, x, y, z, h, r, WA + (i % 3 - 1) * .7, i + 1)); circle(x, z, r * 1.25, y, h * .8); });
 for (const [u, v, a, l, r] of [[-201, -381.5, 2.2, 3.4, .27], [-186, -431, .5, 3.8, .28], [-158, -418, 1.1, 3.0, .24], [-219, -454, 2.8, 3.6, .27]]) { const x = wx(u), z = wz(v), x1 = x + cos(a) * l, z1 = z + sin(a) * l; if (F.pathD(u, v) < .6) continue; const A = [x, gy(x, z) + r * .75, z], B = [x1, gy(x1, z1) + r * .55, z1]; item(x, z, (b, lod) => log(b, lod, A, B, r, l * 7 | 0)); for (const t of [.12, .38, .64, .9]) circle(lerp(x, x1, t), lerp(z, z1, t), r * .8, lerp(A[1], B[1], t), .2); }
 if (XX.trees && XX.trees.add) { const E = XX.trees.extra, r = P.rng(909); let n = 0;
 const pine = (u, v, s, l) => { const x = wx(u), z = wz(v), y = gy(x, z), a = WA + (r() - .5) * .5; if (!XX.trees.add({ kind: 'pine', x, y: y - .12, z, s, rot: r() * 6.28, seed: r() })) return; const t = E[E.length - 1]; t.lx = cos(a) * l; t.lz = sin(a) * l; const R = .24 * s; item(x, z, (b, lod) => { if (lod === 3) b.pole([x, y - .3, z], [x + t.lx * 2.6, y + 2.6, z + t.lz * 2.6], R, R * .8, 7, 0); }); circle(x, z, R, y, 1.6); n++; };
@@ -57230,7 +57367,7 @@ item(x + .2, z, (b, lod) => { if (lod === 3) return; const q = P.rng(12); for (c
 const HE = [];
 safe('heather', () => {
 const r = P.rng(2027), sl = (x, z) => hyp(gy(x + .8, z) - gy(x - .8, z), gy(x, z + .8) - gy(x, z - .8)) / 1.6;
-for (let i = 0; i < 900 && HE.length < 150; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 50, u = L.c[0] + cos(a) * d, v = L.c[1] + sin(a) * d; if (!F.clear(u, v, .9) && !(hyp(u - L.gate.u, v - L.gate.v) > 6.2 && hyp(u - L.gate.u, v - L.gate.v) < L.gate.r + 1.5 && F.pathD(u, v) > .8)) continue; const x = wx(u), z = wz(v); if (F.noise(u * .12 + 2, v * .12) < .40 || sl(x, z) > .75 || CR.some(c => hyp(c[0] - x, c[2] - z) < c[3] * .7 + .5)) continue; HE.push([x, z, .30 + .34 * r(), r()]); }
+for (let i = 0; i < 900 && HE.length < 150; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 50, u = L.c[0] + cos(a) * d, v = L.c[1] + sin(a) * d; if (!F.clear(u, v, .9) && !(hyp(u - L.gate.u, v - L.gate.v) > 6.2 && hyp(u - L.gate.u, v - L.gate.v) < L.gate.r + 1.5 && F.pathD(u, v) > .8)) continue; const x = wx(u), z = wz(v); if (F.noise(u * .12 + 2, v * .12) < .40 || sl(x, z) > .75 || CR.some(c => hyp(c.x - x, c.z - z) < c.s * .7 + .5 || hyp(c.foot[0] - x, c.foot[2] - z) < .7)) continue; HE.push([x, z, .30 + .34 * r(), r()]); }
 stat.heather = HE.length; const cell = new Map(); for (const h of HE) { const k = Math.floor(h[0] / 8) + ',' + Math.floor(h[1] / 8); let g = cell.get(k); if (!g) cell.set(k, g = []); g.push(h); }
 for (const g of cell.values()) item(g[0][0], g[0][1], (b, lod) => { if (lod === 3) return; for (const h of g) heath(b, lod, h[0], gy(h[0], h[1]), h[1], h[2], h[3]); }, { solid: false });
 });
@@ -57239,7 +57376,7 @@ const r = P.rng(sd * 9999 | 0), n = lod === 2 ? 14 : lod ? 60 : 240, fl = sd < .
 for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()), g0 = fl && r() < .66, px = x + cos(a) * q * s, pz = z + sin(a) * q * s, h = s * (.62 + .34 * r()) * (1.12 - .72 * q * q), y1 = y + h * (g0 ? .46 : .10), w = s * (lod === 2 ? .17 : lod ? .06 : .028) * (.7 + .6 * r()), tx = cos(a) * q * s * .28, tz = sin(a) * q * s * .28, e = r() * 3.14, cx = cos(e) * w, cz = sin(e) * w; const g = g0 ? jit(r() < .5 ? [.50, .31, .49] : [.40, .26, .46], r, .5) : jit([.30, .31, .20], r, .4);
 b.mat(M.LEAF, g).aux(22); b.face([px - cx, y1, pz - cz], [px + cx, y1, pz + cz], [px + tx + cx * .6, y + h, pz + tz + cz * .6], [px + tx - cx * .6, y + h, pz + tz - cz * .6], 0, 0, 0, .45, 1); }
 }
-const X0 = wx(L.c[0]), Z0 = wz(L.c[1]); let job = null, wait = 0;
+const X0 = wx(L.c[0]), Z0 = wz(L.c[1]); let job = null, wait = 0, glint = 0;
 function* plants() {
 const U = XX.under; if (!U || !U.add) return; const r = P.rng(515), G = new Map(), ids = [['fernA2', .8, 26], ['fernB', .9, 34], ['azalea', .8, 18], ['juncus', .8, 12]];
 for (const [id, s, n] of ids) for (let i = 0, k = 0; i < n * 14 && k < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 46; let u = L.c[0] + cos(a) * d, v = L.c[1] + sin(a) * d; if (id === 'juncus') { const q = L.tarn.r * (.95 + .3 * r()); u = L.tarn.u + cos(a) * q; v = L.tarn.v + sin(a) * q; } else if (!F.clear(u, v, .7)) continue; const x = wx(u), z = wz(v); if (hyp(gy(x + 1, z) - gy(x - 1, z), gy(x, z + 1) - gy(x, z - 1)) / 2 > .8 || F.blocked(x, z, gy(x, z))) continue; const key = Math.floor(x / 14) + ',' + Math.floor(z / 14); let g = G.get(key); if (!g) G.set(key, g = []); g.push({ id, x, z, y: gy(x, z), s: s * (.75 + .5 * r()) }); k++; if (!(k & 15)) yield; }
@@ -57248,12 +57385,15 @@ let n = 0; for (const g of G.values()) { U.add(g); n += g.length; yield; } stat.
 function* nodes() {
 const ES = XX.enemySys, WG = XX.worldGather, FX = XX.playerFx; if (!ES || !ES.figure || !WG || !WG.gatherEcoNode) return; const LS = WG.ecoNodes();
 const near = (u, v, R) => { for (let k = 0; k < 40; k++) { const a = k * 2.4, d = k ? .5 * Math.sqrt(k) * R : 0, x = wx(u) + cos(a) * d, z = wz(v) + sin(a) * d, y = gy(x, z); if (hyp(gy(x + .7, z) - gy(x - .7, z), gy(x, z + .7) - gy(x, z - .7)) / 1.4 < .5 && !F.blocked(x, z, y)) return [x, y, z]; } return null; };
-const spec = [['crystal', -150.5, -407], ['crystal', -142.5, -414.5], ['crystal', -152, -416.5], ['iron', -140.5, -409], ['iron', -204, -426], ['iron', -190, -459.5], ['zhi', -184, -412], ['zhi', -220, -444], ['cao', -188, -429], ['cao', -203, -379], ['cao', -159, -413]];
-const ORE = { crystal: ['紫晶靈石簇', 'q2_array_stone', 16, 14, [.78, .56, 1]], iron: ['玄鐵岩脈', 'tr_18', 8, 14, [.68, .74, .82]] }, HB = { zhi: ['九葉靈芝', 'tr_05', 'lingzhi', [.85, .34, .24], 20], cao: ['五行靈草', 'tr_01', 'spiritherb', [.42, .95, .62], 14] }; let i = 0;
+const spec = [['iron', -140.5, -409], ['iron', -204, -426], ['iron', -190, -459.5], ['zhi', -184, -412], ['zhi', -220, -444], ['cao', -188, -429], ['cao', -203, -379], ['cao', -159, -413]];
+const ORE = { iron: ['玄鐵岩脈', 'tr_18', 8, 14, [.68, .74, .82]] }, HB = { zhi: ['九葉靈芝', 'tr_05', 'lingzhi', [.85, .34, .24], 20], cao: ['五行靈草', 'tr_01', 'spiritherb', [.42, .95, .62], 14] }; let i = 0;
+for (const c of CR) { const big = c.s >= 1.4, f = c.foot, w = c.wall, n = { id: 'eco_zf_c' + c.sd, kind: 'ore', name: big ? '紫晶靈石簇' : '紫晶小簇', x: f[0], y: f[1], z: f[2], at: { x: c.x + c.n[0] * .3, y: c.y, z: c.z + c.n[2] * .3 }, drop: 'q2_array_stone', p: big ? 1 : .25, stones: big ? 12 : 4, xp: big ? 14 : 6, gx: big ? 18 : 8, cd: big ? 180000 : 120000, until: 0, fig: c, it: null };
+if (FX && FX.addInteractable) { n.it = { id: n.id, x: n.x, y: n.y, z: n.z, r: w ? 2.4 : 1.9 + c.s * .45, off: false, label: () => '探礦・' + n.name, onInteract: () => WG.gatherEcoNode(n) }; FX.addInteractable(n.it); } LS.push(n); stat.nodes++; }
+yield;
 for (const [k, u, v] of spec) { yield; const p = near(u, v, 1); if (!p) continue; const o = ORE[k], [x, y, z] = p, fig = o ? ES.figure({ T: { model: 'ore', hover: 0, far: 65 }, x, y, z, yaw: i * 1.7, sc: 1.05, r: .6, h: 1, ore: k, cmf: { vfxCol: o[4] } }) : ES.figure({ T: { model: HB[k][2], hover: 0, far: 60 }, x, y, z, yaw: i * 1.7, r: .4, h: .5, cmf: { vfxCol: HB[k][3] } }); ES.figures.push(fig);
 const n = { id: 'eco_zf_' + (i++), kind: o ? 'ore' : 'flora', name: o ? o[0] : HB[k][0], x, y, z, drop: o ? o[1] : HB[k][1], stones: o ? o[2] : 0, xp: o ? 14 : HB[k][4], until: 0, fig, it: null }; if (FX && FX.addInteractable) { n.it = { id: n.id, x, y, z, r: 2.4, off: false, label: () => (o ? '探礦・' : '採摘・') + n.name, onInteract: () => WG.gatherEcoNode(n) }; FX.addInteractable(n.it); } LS.push(n); stat.nodes++; }
 }
-function* setup() { yield* nodes(); yield* plants(); }
+function* setup() { yield* cryBuild(); yield* nodes(); yield* plants(); }
 F.blocked = (x, z, y) => { for (const c of cols) if (hyp(c.x - x, c.z - z) < c.r + .7 && y < c.top) return true; const S0 = XX.solid; return !!(S0 && S0.blocked && S0.blocked(x, z, y + .05, .5)); };
 let hooked = false;
 const hookSaga = () => { hooked = true; if (XX.saga && XX.saga.blockers) XX.saga.blockers.push((x, z) => hyp(x - X0, z - Z0) < 70 && F.blocked(x, z, gy(x, z))); };
@@ -57267,9 +57407,10 @@ XX.reg('tick', function ziyunFootTick(dt) {
 if (!hooked) hookSaga(); dt = Math.min(.1, dt || 0); const c = S.cam && S.cam.pos; if (!c) return; const d = c[1] < -40 ? hyp(c[0] - X0, c[2] - Z0) : 1e9, t = 1 - sst(46, 86, d); MO.k += (t - MO.k) * (1 - Math.exp(-dt * 1.2)); if (Math.abs(t - MO.k) < .002) MO.k = t;
 if (d < 170 && job !== 0) { if (!job) { if (XX.solid && XX.solid.stats && !XX.solid.stats.tris) return; if ((wait += dt) < .3) return; job = setup(); } try { if (job.next().done) job = 0; } catch (e) { job = 0; XX.logErr('ziyunFoot:setup', e); } }
 if (MO.k < .2) { MO.a = -1; return; }
+if ((glint -= dt) < 0) { glint = .5 + Math.random() * .6; const L0 = CR.filter(q => !q.hide && hyp(q.x - c[0], q.z - c[2]) < 24), q = L0[Math.random() * L0.length | 0]; if (q) { const h = q.s * (.35 + .75 * Math.random()), e = (Math.random() - .5) * q.s * .5; spawnPart(q.x + q.n[0] * h + q.t1[0] * e, q.y + q.n[1] * h + (q.wall ? h * .4 : 0), q.z + q.n[2] * h + q.t1[2] * e, 0, .12, 0, [.80, .66, 1], .07, 1, .7, 5); parts[parts.length - 1].g = 0; } }
 MO.t += dt; if (MO.a >= 0) { MO.a += dt; if (MO.a > 1.5) MO.a = -1; } else if (MO.t > MO.next) { MO.t = 0; MO.next = 16 + Math.random() * 20; MO.a = 0; const q = PIL[Math.random() * 3 | 0]; if (q && q.length > 6 && XX.fx && XX.fx.bolt && hyp(c[0] - q[4], c[2] - q[6]) < 70) try { XX.fx.bolt(q[4] - .45, q[5] + q[2] - .3, q[6], q[4] + .35, q[5] + q[2] + .1, q[6] + .1, 'lightning', .16); } catch (e) { } }
 });
-Object.assign(F, { stat, colliders: cols, crystals: CR, light: MO, ready: () => job === 0 });
+Object.assign(F, { stat, colliders: cols, crystals: CR, crystalGeo: crystals, light: MO, ready: () => job === 0 });
 })();
 
 })()}catch(e){console.error('[XX load] 99-qz-ziyunfoot.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-qz-ziyunfoot.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-qz-ziyunfoot.js: '+(e&&e.stack||e))}

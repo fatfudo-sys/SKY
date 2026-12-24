@@ -36,11 +36,63 @@ label.row span{min-width:48px;text-align:right;color:var(--sub);font-variant-num
 .chk input{accent-color:var(--acc)}
 #help{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 16px;font-size:11.5px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 kbd{font-family:inherit;background:rgba(255,255,255,.16);border-radius:4px;padding:0 5px}
-#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#2b5560,#0d171c);z-index:20;gap:14px}
-#loading .logo{font-size:28px;letter-spacing:.35em;font-weight:300}
-#loading .bar{width:280px;height:3px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}
-#loading .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
-#loading .msg{font-size:12px;color:var(--sub)}
+/* loading screen (docs/modules/loading.md). Everything that moves is transform / opacity on its own layer: the compositor keeps it going while the main thread is busy */
+#loading{--li:#eef4ec;--ls:#b3c4c2;--lg:#e6cd86;--lg2:#f6e7b8;--lh:rgba(242,217,138,.5);--lt:rgba(255,255,255,.14);--lm:#0a1418;--lw:rgba(190,225,220,.13);
+  position:fixed;inset:0;z-index:60;overflow:hidden;color:var(--li);background:radial-gradient(circle at 50% 36%,#2b5560,#152a32 60%,#0d171c);-webkit-user-select:none;user-select:none}
+#loading.out{opacity:0;transition:opacity .45s;pointer-events:none}
+#loading i,#loading u{font-style:normal;text-decoration:none}
+#loading .ldHill{position:absolute;left:50%;bottom:0;width:max(100%,1000px);transform:translateX(-50%);height:38%;fill:var(--lm)}
+#loading .ldFog{position:absolute;left:-30%;width:160%;height:34%;background:radial-gradient(ellipse 50% 50% at 50% 50%,var(--lw),transparent);will-change:transform;animation:ldFog 26s ease-in-out infinite alternate}
+#loading .ldFog.b{bottom:-6%;animation-duration:19s;animation-direction:alternate-reverse}#loading .ldFog.a{bottom:16%}
+@keyframes ldFog{from{transform:translate3d(-14%,0,0)}to{transform:translate3d(14%,-6%,0)}}
+#loading .ldPt{position:absolute;bottom:-14px;border-radius:50%;background:radial-gradient(circle,var(--lg2) 0,var(--lh) 35%,transparent 70%);opacity:0;will-change:transform,opacity;animation:ldPt 14s linear infinite}
+@keyframes ldPt{0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.9}55%{transform:translate3d(var(--dx),-52vh,0) scale(1);opacity:.7}100%{transform:translate3d(0,-104vh,0) scale(.6);opacity:0}}
+#loading .ldBox{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,28px);padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#loading .ldRing{position:relative;flex:none;width:clamp(150px,30vh,250px);aspect-ratio:1;color:var(--lg)}
+#loading .ldRing>*{position:absolute;inset:0;width:100%;height:100%}
+#loading .ldRing svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor}
+#loading .ldRing text{fill:currentColor;stroke:none;font-size:15px;text-anchor:middle;dominant-baseline:central}
+#loading .ldGlow{border-radius:50%;background:radial-gradient(circle,var(--lh),transparent 66%);will-change:transform,opacity;animation:ldGlow 3.6s ease-in-out infinite alternate}
+@keyframes ldGlow{from{transform:scale(.72);opacity:.4}to{transform:scale(1.16);opacity:1}}
+#loading .ldR{will-change:transform;animation:ldSpin 48s linear infinite}#loading .ldR.c{animation-duration:30s;animation-direction:reverse}#loading .ldR.d{animation-duration:7s}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+#loading .ldSword{will-change:transform;animation:ldBob 3.6s ease-in-out infinite alternate}@keyframes ldBob{from{transform:translateY(2.5%)}to{transform:translateY(-2.5%)}}
+#loading .ldTx{width:min(420px,100%);display:flex;flex-direction:column;align-items:stretch;text-align:center;font-size:14px;line-height:1.6}
+#loading .logo{font-size:clamp(30px,5.4vh,44px);line-height:1.25;letter-spacing:.38em;padding-left:.38em;font-weight:600;white-space:nowrap}
+#loading .ldSt{display:flex;justify-content:space-between;list-style:none;margin:16px 0 8px;padding:0;font-size:13px;color:var(--ls)}
+#loading .ldSt li{display:flex;align-items:center;gap:6px;opacity:.75;white-space:nowrap}#loading .ldSt li::before{content:'';width:7px;height:7px;border:1px solid currentColor;transform:rotate(45deg)}
+#loading .ldSt li.past{opacity:.9}#loading .ldSt li.past::before{background:currentColor}
+#loading .ldSt li.on{opacity:1;color:var(--li);font-weight:700}#loading .ldSt li.on::before{background:var(--lg);border-color:var(--lg);animation:ldBlink 1.1s ease-in-out infinite alternate}
+@keyframes ldBlink{from{opacity:.3}to{opacity:1}}
+#loading .bar{position:relative;width:100%;height:8px;border-radius:8px;background:var(--lt);overflow:hidden}
+#loading .bar i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(90deg,var(--lg),var(--lg2));transform:translateX(-100%);transition:transform .5s ease-out;will-change:transform}
+#loading .bar u{position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);will-change:transform;animation:ldShim 1.9s linear infinite}
+@keyframes ldShim{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+#loading .ldRow{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-variant-numeric:tabular-nums}#loading .ldRow #lpct{font-weight:700}
+#loading .ldClk{display:flex;justify-content:center;align-items:center;margin-top:8px;font-size:13px;line-height:20px;color:var(--ls)}
+#loading .ldClk b{display:block;height:20px;overflow:hidden;font-weight:700;font-variant-numeric:tabular-nums;color:var(--li)}#loading .ldClk b:first-of-type{margin-left:7px}
+#loading .ldClk u{display:block;white-space:pre;will-change:transform;animation:ldDig 10s steps(10) infinite;animation-delay:var(--t0,0s)}#loading .ldClk u.s6{animation-timing-function:steps(6)}
+@keyframes ldDig{to{transform:translateY(-100%)}}
+#loading p{margin:8px 0 0;font-size:13px;line-height:1.65;color:var(--ls);opacity:0;text-wrap:pretty}
+#loading #lnote{min-height:4.95em;animation:ldIn .8s 2.5s forwards}
+#loading #lslow{margin-top:2px;color:var(--li)}#loading #lslow.a{animation:ldInA .8s 45s forwards}#loading #lslow.b{animation:ldInB .8s 45s forwards}
+@keyframes ldIn{to{opacity:1}}@keyframes ldInA{to{opacity:1}}@keyframes ldInB{to{opacity:1}}
+#loading .ldTip{position:relative;height:3.3em;margin-top:10px;padding-top:10px;border-top:1px solid var(--lt);font-size:13px;box-sizing:content-box}
+#loading .ldTip span{position:absolute;left:0;right:0;opacity:0;text-wrap:balance;will-change:opacity;animation:ldTip 48s linear infinite}
+@keyframes ldTip{0%{opacity:0}1.4%{opacity:1}11.2%{opacity:1}12.5%{opacity:0}100%{opacity:0}}
+#loading .ldTip em{font-style:normal;color:var(--lg);margin-right:.5em}
+#loading #lre{display:none;align-self:center;margin-top:10px;min-height:44px;padding:8px 28px;font:inherit;color:var(--li);background:transparent;border:1px solid var(--lg);border-radius:8px;cursor:pointer}
+#loading:not([style*=none])~#err{z-index:61}
+#loading.halt *{animation-play-state:paused!important}
+#loading.fail :is(.ldFog,.ldPt,.ldGlow,.ldR,.ldSword,.bar u,.ldClk u,li.on::before){animation-play-state:paused!important}
+#loading.fail :is(#lnote,#lslow,.ldTip,.ldClk){display:none}#loading.fail #lre{display:block}#loading.fail .ldRow{justify-content:center}#loading.fail .msg{text-wrap:balance}#loading.fail .ldBox{justify-content:flex-start;padding-top:7vh}#loading.fail .ldRing{width:min(120px,20vh)}   /*room for the error panel below*/
+#loading.fail #lpct{display:none}#loading.fail~#err{bottom:10px;max-height:min(42vh,calc(100vh - 405px))}   /*never over the reason and the button*/
+@media (orientation:landscape) and (max-height:520px){#loading .ldBox{flex-direction:row;gap:clamp(20px,5vw,56px)}#loading .ldRing{width:min(44vh,190px)}#loading .ldTx{width:min(440px,56vw);font-size:13px}
+  #loading .logo{font-size:28px}#loading .ldSt{margin:8px 0 6px}#loading .ldRow,#loading .ldClk{margin-top:4px}#loading p{margin-top:4px}#loading p,#loading .ldTip,#loading .ldSt,#loading .ldClk{font-size:12px}#loading .ldTip{margin-top:6px;padding-top:6px}
+  #loading.fail .ldRing{display:none}#loading.fail .ldBox{flex-direction:column;padding-top:3vh}#loading.fail #lre{margin-top:6px}#loading.fail~#err{max-height:calc(100vh - 215px)}}
+@media (max-height:640px) and (orientation:portrait){#loading .ldRing{width:120px}}
+@media (prefers-reduced-motion:reduce){#loading :is(.ldFog,.ldR,.ldSword){animation:none}#loading .ldPt{display:none}#loading .ldGlow{animation-name:ldCalm}#loading .bar u{width:100%;animation:ldCalm 2.4s ease-in-out infinite alternate}#loading .bar i{transition:none}}
+@keyframes ldCalm{from{opacity:.25}to{opacity:.85}}
 #err{position:fixed;left:14px;bottom:56px;max-width:min(680px,92vw);max-height:42vh;overflow:auto;padding:10px 12px;background:rgba(90,16,16,.9);border:1px solid #ff8a7a;border-radius:12px;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;display:none;z-index:30}
 body.noui #perf,body.noui #panel,body.noui #help{display:none}
 @media (max-width:760px){#panel{width:220px;font-size:11px}#perf{font-size:10px;min-width:0}#help{display:none}}
@@ -134,11 +186,9 @@ body.toastpop #toast{animation:tpop .35s var(--ease)}@keyframes tpop{0%{transfor
 :is(body.th-island,body.th-tamsui) .lbTile{background:var(--card2);border:2px solid var(--line);box-shadow:0 3px 0 var(--sh-in)}
 :is(body.th-island,body.th-tamsui) .mdRow{border-bottom:2px dashed var(--line)!important}
 /* loading screen */
-:is(body.th-island,body.th-tamsui) #loading{background:radial-gradient(circle at 50% 38%,var(--card2),var(--bg) 60%,#e8dfc8)}
-:is(body.th-island,body.th-tamsui) #loading .logo{color:var(--head);font-weight:900;letter-spacing:.28em}
-:is(body.th-island,body.th-tamsui) #loading .bar{height:14px;width:300px;border-radius:50px;background:#e3dac6;border:2px solid var(--line);padding:2px}
-:is(body.th-island,body.th-tamsui) #loading .bar i{border-radius:50px;background:var(--acc);box-shadow:inset 0 -3px 0 var(--acc-a)}
-:is(body.th-island,body.th-tamsui) #loading .msg{color:var(--sub);font-weight:700}
+:is(body.th-island,body.th-tamsui) #loading{--li:var(--head);--ls:var(--txt);--lg:var(--acc-a);--lg2:var(--acc);--lh:color-mix(in srgb,var(--acc) 45%,transparent);--lt:color-mix(in srgb,var(--line) 60%,transparent);--lm:color-mix(in srgb,var(--line) 55%,var(--bg));--lw:color-mix(in srgb,var(--card2) 80%,transparent);background:radial-gradient(circle at 50% 38%,var(--card2),var(--bg) 60%,#e8dfc8)}
+:is(body.th-island,body.th-tamsui) #loading .logo{font-weight:900}
+:is(body.th-island,body.th-tamsui) #loading .bar{height:12px;border-radius:50px}
 /* error stays legible */
 :is(body.th-island,body.th-tamsui) #err{background:#fff0ec;color:#6a2a20;border:2px solid #e05a5a;border-radius:20px;box-shadow:0 5px 0 #e9a49a}
 
@@ -147,18 +197,62 @@ body.xx-game :is(#perf,#panel,#help,#uiTog,#mgBar,#eqBtn,#eqPanel,#edBar,#mdPane
 body.xx-game :is(#vbGust,#vbSlash,#vbHorse,#vbElem,#vbAct,#vbUnlock,#vbMagic){display:none!important}
 body.xx-game{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
 body.xx-game #gl{cursor:default}body.xx-game #gl:active{cursor:grabbing}
-body.xx-game #loading{background:radial-gradient(circle at 50% 36%,#f4efe2,#e3dccb 55%,#c9c2ae)}
-body.xx-game #loading .logo{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:44px;font-weight:700;letter-spacing:.42em;padding-left:.42em;color:#2b2a26;text-shadow:0 1px 0 #fff8}
-body.xx-game #loading .bar{height:6px;width:260px;border-radius:3px;background:#0002;border:0;padding:0}
-body.xx-game #loading .bar i{border-radius:3px;background:linear-gradient(90deg,#b8923a,#e8cf86);box-shadow:none}
-body.xx-game #loading .msg{color:#6b6558;font-weight:500;letter-spacing:.2em;font-size:13px}
+body.xx-game #loading{--li:#2b2a26;--ls:#5f594c;--lg:#9a7527;--lg2:#dcbc68;--lh:rgba(222,186,96,.55);--lt:rgba(60,48,24,.15);--lm:#b9b6a3;--lw:rgba(250,246,234,.85);background:radial-gradient(circle at 50% 34%,#f8f4e9,#e8e1d0 55%,#cfc8b4)}
+body.xx-game #loading .logo{font-weight:700;text-shadow:0 1px 0 #fff8}
+body.xx-game #loading .bar{height:8px;border-radius:8px}
 body.xx-game #toast{font-family:inherit}
 </style>
 <script>(function(){if(!navigator.onLine)return;const go=()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap';document.head.appendChild(l)};addEventListener('load',()=>{if(location.hash==='#dev')setTimeout(()=>typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:3000}):go(),1500)});})();</script>
 </head>
 <body class="th-island">
 <canvas id="gl"></canvas>
-<div id="loading"><div class="logo">雲夢仙途</div><div class="bar"><i id="lbar"></i></div><div class="msg" id="lmsg">靈氣匯聚中…</div></div>
+<div id="loading">
+<svg class="ldHill" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path opacity=".3" d="M0 170Q60 150 110 96Q140 60 168 92Q210 150 268 138Q330 70 362 40Q392 22 420 74Q470 160 540 158Q640 150 700 92Q738 44 772 78Q820 140 890 120Q950 40 990 26Q1030 24 1060 84Q1120 150 1200 128V300H0Z"/><path opacity=".5" d="M0 226Q90 206 150 160Q186 134 220 170Q280 220 380 214Q470 200 520 172Q560 150 600 184Q680 232 780 220Q860 190 910 150Q946 128 984 168Q1060 220 1200 196V300H0Z"/><path opacity=".8" d="M0 272Q180 236 330 262Q520 288 700 262Q900 236 1200 268V300H0Z"/></svg>
+<div class="ldFog a"></div><div class="ldFog b"></div><div id="ldPts" aria-hidden="true"></div>
+<div class="ldBox">
+<div class="ldRing" aria-hidden="true"><div class="ldGlow"></div><div class="ldR"><svg id="ldOut" viewBox="-100 -100 200 200"></svg></div><div class="ldR c"><svg id="ldIn" viewBox="-100 -100 200 200"></svg></div><div class="ldR d"><svg viewBox="-100 -100 200 200"><path stroke-width="2.4" stroke-linecap="round" d="M0-97A97 97 0 0 1 68.6-68.6"/><path stroke-width="1.2" stroke-linecap="round" opacity=".6" d="M0 97A97 97 0 0 1-68.6 68.6"/></svg></div>
+<div class="ldSword"><svg viewBox="-100 -100 200 200"><path fill="currentColor" stroke="none" d="M0 37L-4.6 28V-17H4.6V28Z"/><path stroke="none" fill="#fff" opacity=".45" d="M0 35V-17H3.4V28Z"/><path fill="currentColor" stroke="none" d="M-15-20Q-9-15 0-15Q9-15 15-20Q10-25 0-22Q-10-25-15-20ZM-2.4-23H2.4V-37H-2.4Z"/><circle cy="-40" r="3.2" fill="currentColor" stroke="none"/><path stroke-width="1.3" d="M0-43Q8-49 13-41Q16-33 12-27"/></svg></div></div>
+<div class="ldTx"><div class="logo">雲夢仙途</div>
+<ol class="ldSt" id="lst"><li class="on">讀取檔案</li><li>佈置山河</li><li>凝聚靈氣</li><li>喚醒眾生</li></ol>
+<div class="bar" id="lbox" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100"><i id="lbar"></i><u></u></div>
+<div class="ldRow"><span class="msg" id="lmsg">讀取檔案 …</span><span id="lpct">0%</span></div>
+<div class="ldClk" id="lclk" aria-hidden="true"></div>
+<p id="lnote"></p><p id="lslow" class="a">這一步比較久是正常的，請再稍候，不必重新整理。</p>
+<button type="button" id="lre" onclick="location.reload()">重新載入</button>
+<div class="ldTip" id="ltip"></div></div></div></div>
+<script>/*[loading] runs before the heavy scripts: fills the screen, keeps the percentage from going back. After that the motion, the clock, the tips and the "this takes long" line are pure CSS*/
+window.XX_LOAD=(()=>{const d=document,$=i=>d.getElementById(i),el=$('loading'),B=d.body,R=Math.random;if(!/(^|[#&,;])dev(?![\w-])/.test(location.hash||''))B.classList.add('xx-game');   /*same test as 00-core-early.js: the first picture already has the right colours*/
+  const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window,K=(k,t)=>touch?'「'+t+'」':k+' ';
+  let o='<circle r="92" stroke-width="1"/><circle r="66" stroke-width="1"/><circle r="88" stroke-width="4" opacity=".55" stroke-dasharray="1 6.679"/>',n='<circle r="60" stroke-width=".8" opacity=".7"/><circle r="44" stroke-width="1"/>';
+  [7,3,5,1,0,4,2,6].forEach((g,k)=>{o+='<g stroke-width="3" transform="rotate('+k*45+')">';for(let j=0;j<3;j++)o+='<path d="M-10-'+(71+j*5.5)+(g>>j&1?'H10':'H-2M2-'+(71+j*5.5)+'H10')+'"/>';o+='</g>'});
+  [...'金水木火土'].forEach((c,k)=>{const a=k*72*Math.PI/180,x=(52*Math.sin(a)).toFixed(1),y=(-52*Math.cos(a)).toFixed(1);n+='<circle cx="'+x+'" cy="'+y+'" r="0"/><text transform="translate('+x+' '+y+') rotate('+k*72+')" style="font-size:11px">'+c+'</text>'});
+  let st='';for(let k=0;k<5;k++){const a=k*144*Math.PI/180;st+=(k?'L':'M')+(43*Math.sin(a)).toFixed(1)+' '+(-43*Math.cos(a)).toFixed(1)}n+='<path stroke-width=".7" opacity=".55" d="'+st+'Z"/>';
+  $('ldOut').innerHTML=o;$('ldIn').innerHTML=n;
+  let h='';for(let k=0;k<(touch?10:16);k++){const s=5+R()*9;h+='<i class="ldPt" style="left:'+(k+R())*100/(touch?10:16)+'%;width:'+s+'px;height:'+s+'px;--dx:'+(R()*120-60).toFixed(0)+'px;animation-duration:'+(11+R()*9).toFixed(1)+'s;animation-delay:-'+(R()*18).toFixed(1)+'s"></i>'}$('ldPts').innerHTML=h;
+  const dg=(t,m)=>'<b><u class="s'+m+'" style="animation-duration:'+t+'s">'+[...'0123456789'].slice(0,m).join('\n')+'</u></b>';   /*an odometer: the seconds go on even while the page is busy*/
+  el.style.setProperty('--t0',-performance.now()/1e3+'s');$('lclk').innerHTML='已等候'+dg(3600,6)+dg(600,10)+'<span>：</span>'+dg(60,6)+dg(10,10);
+  const T=['敵人蓄力時按'+K(' C','閃')+'閃避，瞬步期間不會受傷。','普攻命中敵人，可以回復施展功法要用的內力或靈力。','五行相剋：金剋木、木剋土、土剋水、水剋火、火剋金。','踏上仙途、拜入宗門後，二段跳再按一次'+(touch?'「跳」':'空白鍵')+'就能御劍飛行。',
+    '升級會得到屬性點與技能點，記得到角色與技能書分配。','打坐可以回復氣血'+(touch?'，按鈕在選單裡。':'，按 Z 開始，一移動就會中止。'),'點一下小地圖，就能展開整張輿圖。','遊戲中的一日夜，約為現實的六十分鐘。'];
+  for(let i=T.length;i>1;){const j=R()*i--|0;[T[i],T[j]]=[T[j],T[i]]}$('ltip').innerHTML=T.map((t,i)=>'<span style="animation-delay:'+i*6+'s"><em>提示</em>'+t+'</span>').join('');
+  const KEY='yunmeng.loadtime',A=[0,6,40,86,100],lis=$('lst').children,note=t=>{$('lnote').textContent=t},ask='請不要關閉頁面。';let old=null,sig='',fresh=true,pct=0,stage=0,last='',flip=false,over=false,hid=d.hidden;
+  try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&+r.s>0&&+r.s<3600)old=r}catch(e){}
+  const was=()=>'上次約 '+Math.max(1,Math.round(old.s))+' 秒';d.addEventListener('visibilitychange',()=>{if(d.hidden)hid=true});
+  note(old?was()+'。遊戲更新後的第一次會比較久，'+ask:'第一次開啟或更新後，顯示卡要先準備畫面，通常需要 1～3 分鐘，之後就會快很多。'+ask);
+  const L={read:false,booted:false,
+    /*stage 0-3, how much of it is done (0-1), what is being done*/
+    at(s,f,m){if(over)return;if(s>stage){for(let i=0;i<4;i++)lis[i].className=i<s?'past':i===s?'on':'';stage=s}const p=Math.floor(A[s]+(A[s+1]-A[s])*Math.min(Math.max(f||0,0),1));
+      if(p>pct){pct=p;$('lbar').style.transform='translateX('+(p-100)+'%)';$('lpct').textContent=p+'%';$('lbox').setAttribute('aria-valuenow',p)}
+      if(m)$('lmsg').textContent=m;const k=stage+'|'+pct+'|'+(m||'');if(k!==last){last=k;flip=!flip;$('lslow').className=flip?'b':'a'}},   /*another animation name = the 45 s start again*/
+    /*the programs this start needs: the same list as last time on the same graphics card → the browser has most likely kept them*/
+    programs(keys,gpu){let h=2166136261;const mix=t=>{for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619)};for(const k of keys)mix(k);mix(gpu||'');sig=(h>>>0).toString(36);fresh=!old||old.k!==sig;
+      if(old)note(fresh?'畫面有更新，顯示卡要重新準備一次，通常需要 1～3 分鐘，之後就會快很多。'+ask:old.n?'上次是第一次準備，約 '+Math.round(old.s)+' 秒；這次通常會快很多。'+ask:was()+'，請稍候。')},
+    done(){if(over)return;this.at(3,1,'道成');over=true;el.classList.add('out');   /*this is first drawn after the first frame of the game, so the timer below also counts that frame*/
+      setTimeout(()=>{if(sig&&!hid)try{localStorage.setItem(KEY,JSON.stringify({k:sig,s:+(performance.now()/1e3).toFixed(1),n:fresh?1:0}))}catch(e){}
+        el.style.display='none';el.classList.remove('out')},480)},   /*display:none ends every animation and gives the layers back*/
+    fail(m){over=true;el.style.display='';el.classList.remove('out');el.classList.add('fail');$('lmsg').textContent=m}};
+  d.addEventListener('DOMContentLoaded',()=>{L.read=true;if(!L.booted&&!over)L.fail('遊戲沒有載入完整，請重新載入。')});
+  $('gl').addEventListener('webglcontextlost',()=>{if(!over)el.classList.add('halt')});
+  return L})();</script>
 
 <div id="perf" class="glass">
   <div><span class="big" id="pFps">--</span> fps &nbsp;<span id="pGrade"></span></div>
@@ -565,7 +659,7 @@ function riverDZ(x){return 18*.018*Math.cos(x*.018+.6)+8*.043*Math.cos(x*.043+2.
 
 const canvas=$('gl');
 const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
-if(!gl){$('lmsg').textContent='此瀏覽器不支援 WebGL2，請使用最新版 Chrome / Edge。';throw new Error('no webgl2')}
+if(!gl){XX_LOAD.fail('此瀏覽器不支援 WebGL2，請使用最新版 Chrome / Edge。');throw new Error('no webgl2')}
 const timerExt=gl.getExtension('EXT_disjoint_timer_query_webgl2');
 const dbgExt=gl.getExtension('WEBGL_debug_renderer_info');
 const gpuName=dbgExt?gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
@@ -573,8 +667,11 @@ $('pGpuName').textContent=gpuName;
 if(/swiftshader|llvmpipe|software/i.test(gpuName)){qName='low';Q=QUALITY.low}
 // 手機／平板：預設低畫質，避免一開始就以 2× 解析度全效果運行（自動畫質仍會再往上調）
 const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(IS_TOUCH&&qName!=='low'){qName='low';Q=QUALITY.low}
-const setLoad=(p,m)=>{$('lbar').style.width=(p*100).toFixed(0)+'%';if(m)$('lmsg').textContent=m};
-const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+/*p .. .75 the land, .75-1 the programs, 1 what follows (a message "… 5 / 34" says how far); XX_LOAD (top of the body) draws it*/
+const setLoad=(p,m)=>{const q=p>=1&&/(\d+) \/ (\d+)/.exec(m||'');XX_LOAD.at(p<.75?1:p<1?2:3,p<.75?p/.75:p<1?(p-.75)/.25:q?.1+.4*q[1]/q[2]:0,m)};
+const nextFrame=()=>new Promise(r=>{const t=setTimeout(r,1000);requestAnimationFrame(()=>{clearTimeout(t);r()})});   /*a tab in the background has no frames: go on without*/
+const shown=async()=>{await nextFrame();await new Promise(r=>setTimeout(r,0))};   /*what was just written is on the screen: a long blocking step may follow*/
+const allRead=()=>XX_LOAD.read||!!$('clarisGLB');   /*every module has been read (the model comes after them)*/
 
 const H=new Float32Array(N*N);
 const RF=new Float32Array(RN*RN*2);
@@ -2634,10 +2731,10 @@ const terrainMainFS=()=>SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)disc
 function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s,l]of f(low))programWarm(v,s,l);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
 /*[boot] wait for the prepared programs without blocking: asking for LINK_STATUS too early makes the browser's GPU thread stand still until the driver is done; with a cold
   shader cache that can last long enough for the browser to restart the GPU process (lost context). COMPLETION_STATUS never blocks.*/
-async function warmWait(p,m){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;if(!par||!all)return;
+async function warmWait(p){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;XX_LOAD.programs(PWARM.keys(),gpuName);if(!par||!all)return;
   let tl=0;for(;;){let n=0,l=0;for(const o of PWARM.values())if(gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR)===false){n++;if(o.late)l++}
     const t=performance.now()-t0;if(n===l&&!tl)tl=t;   /*only programs with a stand-in are left: a short while more, then the game starts with the stand-ins*/
-    if(!n||gl.isContextLost()||t>12e4||n===l&&t-tl>2500)break;setLoad(p,'凝聚靈氣 '+(all-n)+' / '+all+(t>6e3?'　（第一次或更新後要準備畫面，請稍候）':''));await new Promise(r=>setTimeout(r,30))}
+    if(!n||gl.isContextLost()||t>12e4||n===l&&t-tl>2500)break;setLoad(p+.2*(all-n)/all,'凝聚靈氣 '+(all-n)+' / '+all);await new Promise(r=>setTimeout(r,30))}
   window.XX_warmMs=Math.round(performance.now()-t0)}
 /*A program that has a stand-in: progLate(vs,fs) gives a function that says whether it can be used without a wait. The first call hands it to the driver if nobody has yet
   (quality raised in play); asked twice a second at most, never blocks.*/
@@ -6177,9 +6274,10 @@ const stats={draws:0,inst:0,tiles:0};
 
 async function buildWorld(){
   let ty=performance.now();
-  const maybeYield=async(p,m)=>{if(performance.now()-ty>16){setLoad(p,m);await nextFrame();ty=performance.now();if(!warmed&&document.readyState!=='loading')bootWarm()}};   /*every module has been read: their shader sources are final*/
+  const maybeYield=async(p,m)=>{if(performance.now()-ty>16){setLoad(p,m);await nextFrame();ty=performance.now();if(!warmed&&allRead())bootWarm()}};   /*every module has been read: their shader sources are final*/
   setLoad(.03,'開闢洞天 …');
   for(let j=0;j<N;j++){const z=-HALF+j*CELL;for(let i=0;i<N;i++)H[j*N+i]=heightFn(-HALF+i*CELL,z);if((j&15)===15)await maybeYield(.03+.3*j/N,'開闢洞天 …')}
+  while(!allRead()){setLoad(.35,'讀取其餘檔案 …');await new Promise(r=>setTimeout(r,30))}   /*slow connection: the hooks below live in the late modules*/
   /*[XX world] hook 13: XX_roadField(RF,RN) — game paths replace the demo's noise roads. RF[2k] = distance (m) to the nearest path centre band (path where < RHW), RF[2k+1] = 1*/
   if(XW){setLoad(.5,'鋪設山徑 …');for(let k=0;k<RN*RN;k++){RF[k*2]=60;RF[k*2+1]=1}xxCall('XX_roadField',RF,RN,RHW)}
   else{
@@ -6235,7 +6333,6 @@ function waterProg(program){if(!SRC.waterLiteFS)return program(SRC.waterVS,SRC.w
 warmProgs=program=>({terrain:program(SRC.terrainVS,SRC.terrainFS,'terrain'),sky:program(SRC.fsVS,SRC.skyFS,'sky'),water:waterProg(program),
     prop:program(SRC.propVS,SRC.propFS,'prop'),weed:program(SRC.weedVS,SRC.weedFS,'weed'),tree:program(SRC.treeVS,SRC.treeFS,'tree'),propDepth:program(SRC.propVS,`in vec3 vPos;in vec3 vN;in vec3 vCol;in float vType;in vec3 vLoc;out vec4 o;void main(){o=vec4(1);}`,'propDepth'),treeDepth:program(SRC.treeVS,SRC.treeDepthFS,'treeDepth'),flower:program(SRC.flowerVS,SRC.flowerFS,'flower'),field:program(SRC.fsVS,SRC.fieldFS,'field'),part:program(SRC.partVS,SRC.partFS,'particle'),wf:program(SRC.wfVS,SRC.wfFS,'waterfall'),pad:program(SRC.padVS,SRC.padFS,'pad'),chr:program(SRC.chrVS,SRC.chrFS,'character'),rock:program(SRC.rockVS,SRC.rockFS,'rock'),capG:program(SRC.capVS,SRC.bladeFS,'capGrass'),rockDepth:program(SRC.rockVS,SRC.rockDepthFS,'rockDepth'),rsim:program(SRC.fsVS,SRC.rsimFS,'rippleSim'),padMask:program(SRC.padVS,SRC.padMaskFS,'padMask'),lily:program(SRC.lilyVS,SRC.lilyFS,'lily'),duck:program(SRC.duckVS,SRC.duckFS,'duck'),mesh:program(SRC.meshVS,SRC.meshFS,'mesh'),meshDepth:program(SRC.meshVS,`in vec3 vPos;in vec3 vN;in vec3 vL;out vec4 o;void main(){o=vec4(1);}`,'meshDepth')});
 function initGL(){
-  setLoad(.75,'凝聚靈氣 …');
   if(!warmed)bootWarm();progs=warmProgs(program);
   // Editor/debug shaders: compile lazily on first use so game boot skips 8 unused programs.
   const lazyP=(k,vs,fs,lbl)=>{let v=null;Object.defineProperty(progs,k,{enumerable:true,configurable:true,get(){return v||(v=program(vs,fs,lbl))},set(x){v=x}})};
@@ -7476,12 +7573,13 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='r
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!ED.on&&!XXG()&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))chgStart()});addEventListener('keyup',e=>{S.keys.delete(e.code);if(XXG()){xxKeyUp(e);return}if(e.code==='KeyG')chgRelease()});addEventListener('blur',()=>{S.keys.clear();xxBlur()});
 
 window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dropBodies,toggleRaft,addCrate,SF,SM,trees,treeStats,goTree,S,stats,setQuality,hAt,roadSD,findPath,goPath,place,shoreLab,CH,parsePMX,chLoadFiles,HIT,attack,rockCollide,rockGeom,AQ,aqApply,SITES,aquaZone,AQP,PM,DW,RW,RQ,rqCur,ROCK,rebuildRocks,buildRockVariant};
-(async()=>{try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();if(!warmed)bootWarm();await warmWait(.75);initGL();setLoad(1,'道成');setQuality(qName);resetRaft(55);
+(async()=>{XX_LOAD.booted=true;try{if(window.XX_CLARIS_SRC||document.getElementById('clarisGLB'))gcClarisBytes().catch(()=>{});await buildWorld();edInit();setLoad(.72,'引泉入澗 …');buildAquatic();if(!warmed)bootWarm();await warmWait(.75);setLoad(.96,'調和靈氣 …');await shown();initGL();setLoad(1,'喚醒眾生 …');await shown();setQuality(qName);resetRaft(55);
   /*[XX] hook 3: spawn*/if(XXG()&&typeof window.XX_spawn==='function')xxCall('XX_spawn');else scene(9);chInitUI();chRestore().then(gcAutoClaris);edInitUI();mdInitUI();bInitUI();uiInit();lbInit();$('bMd').addEventListener('click',()=>$('mdPanel').classList.toggle('show'));
   /*[XX] hook 3: ready (GL, progs, world and spawn exist; the character model is still loading asynchronously)*/xxCall('XX_ready');
   /*[XX matlib] bake the material arrays behind the loading screen (only when a program uses them)*/if(window.XM_boot)await XM_boot(setLoad);setTimeout(warmEnd,6e4);   /*some are first drawn a little later*/
-  $('loading').style.display='none';last=performance.now();requestAnimationFrame(loop)}
-  catch(e){reportError('[init] '+(e.stack||e));$('lmsg').textContent='初始化失敗，請查看錯誤面板'}})();
+  XX_LOAD.at(3,.6,'推開山門 …');await shown();   /*the first frame of the game can take long*/
+  XX_LOAD.done();last=performance.now();requestAnimationFrame(loop)}
+  catch(e){reportError('[init] '+(e.stack||e));XX_LOAD.fail('初始化失敗，請重新載入；若仍不行，請把錯誤面板的內容傳給我們。')}})();
 
 // ===================== C5：出劍劍光（刀光殘影）＋ 預設隱藏 UI ＋ 手機虛擬控制器 =====================
 // ---- 劍光：記錄劍身（劍根→劍尖）近 0.22 秒的位置，畫成加色的半透明光帶 ----

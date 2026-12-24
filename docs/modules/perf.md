@@ -75,7 +75,7 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - Long loops in build code are generators with a `yield` every few ms of work: `XX.solid.addSoupG`, `facePix`, `simplify` (71-mobkit). The plain
   functions next to them (`addSoup`, `makeWorld`, `mapLayer`) run the same code to the end at once.
 - Lost WebGL context (`84-ctxlost.js`): save; before play one automatic reload per ten minutes, else a message with a reload button, and from the second loss on a lower quality. Nothing is rebuilt.
-- `warmWait()` polls `COMPLETION_STATUS_KHR` of all prepared programs behind the loading screen before the first `LINK_STATUS`: a blocking wait on a cold shader cache can make the browser restart its GPU process. New large programs of the first frame belong in `XX.warm`.
+- `warmWait()` polls `COMPLETION_STATUS_KHR` of all prepared programs behind the loading screen before the first `LINK_STATUS`: a blocking wait on a cold shader cache can make the browser restart its GPU process. New large programs of the first frame belong in `XX.warm`. What the player sees meanwhile: `loading.md`.
 
 ## Where the frame goes
 

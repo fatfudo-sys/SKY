@@ -1,7 +1,7 @@
 // 99-qz-ziyunfoot.js — 紫雲外麓（qz_ziyun_foot）的實景：朝聖石階、避雷亭廢墟、焦石盆地與銅雷柱、紫晶脈、雷劈焦木、風偃松、紫花矮叢、淺潭
 //   · 地形在 98-qz-ziyun-ground.js（XX.ziyunFoot.L 是兩邊共用的版面）；物件全走 99-qz-bkit.js 的分級緩衝，沒有新的著色程式。
 //   · 碰撞：lod 3 交給 XX.solid；主幹、柱、晶簇另登記 XX.colliders 給妖怪與鏡頭。地坪、石板薄於 6 公分，不進碰撞。
-//   · 採集：晶簇、鐵脈、靈芝、靈草，沿用 91-world-gather.js 的節點與掉落。說明見 docs/modules/ziyunfoot.md
+//   · 採集：每一簇紫晶、鐵脈、靈芝、靈草，沿用 91-world-gather.js 的節點與掉落。說明見 docs/modules/ziyunfoot.md
 (() => {
   'use strict';
   const XX = window.XX; if (!XX || !XX.game) return;
@@ -18,25 +18,48 @@
   const safe = (n, f) => { try { f(); } catch (e) { XX.logErr('ziyunFoot:' + n, e); } };
 
   // ---- 零件 -------------------------------------------------------------------------------------------------------------
-  // 六角晶柱：平面法線，稜線清楚；A 根部、d 方向（單位）、len、r
-  function prism(b, A, d, len, r, tip, sd, col) {
-    const hx = Math.abs(d[1]) > .9 ? 1 : 0, hy = hx ? 0 : 1; let s = [hy * d[2], -hx * d[2], hx * d[1] - hy * d[0]]; const l = hyp(s[0], s[1], s[2]) || 1; s = [s[0] / l, s[1] / l, s[2] / l];
-    const u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]], a = [], c = [], T = [A[0] + d[0] * len, A[1] + d[1] * len, A[2] + d[2] * len], hl = len * (1 - tip);
-    for (let i = 0; i < 6; i++) { const t = i * PI / 3 + sd, k = r * (i & 1 ? 1 : .82), e = [s[0] * cos(t) + u[0] * sin(t), s[1] * cos(t) + u[1] * sin(t), s[2] * cos(t) + u[2] * sin(t)]; a.push([A[0] + e[0] * k * .86, A[1] + e[1] * k * .86, A[2] + e[2] * k * .86]); c.push([A[0] + d[0] * hl + e[0] * k, A[1] + d[1] * hl + e[1] * k, A[2] + d[2] * hl + e[2] * k]); }
-    for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; if (col) { const q = .62 + .62 * (Math.abs(sin(i * 2.7 + sd * 9)) * .7 + .3 * (i & 1)); b.mat(M.CERAMIC, col, q); } b.face(a[i], a[j], c[j], c[i], 0, 0, 0, .55, 1); b.tri(c[i], c[j], T, 0, 0, 1); }
-  }
-  // 晶簇：s 大小；n0 主要朝向（世界，單位）；wall：從岩壁長出來
-  function cluster(b, lod, x, y, z, s, n0, sd, wall) {
-    const r = P.rng(sd * 977 + 13), N = lod === 2 ? 5 : lod === 3 ? 0 : 13;
-    if (lod === 3) { b.lump(x, y + s * .25, z, s * .42, s * .62, s * .42, 7, 4, .05, r); return; }
-    if (wall) { x -= n0[0] * s * .22; z -= n0[2] * s * .22; }
-    b.mat(M.ROCK, C.rock, wall ? .9 : .62); b.lump(x - n0[0] * s * (wall ? .34 : .1), y - s * (wall ? .2 : .08), z - n0[2] * s * (wall ? .34 : .1), s * (wall ? .52 : .62), s * (wall ? .46 : .34), s * (wall ? .52 : .58), lod ? 7 : 10, lod === 2 ? 3 : 5, .2, r);
-    for (let i = 0; i < N; i++) {
-      const big = i < 3, a = i * 2.39996 + sd, sp = i === 0 ? .12 : .25 + .75 * Math.sqrt(i / N), dx = cos(a) * sp + n0[0], dz = sin(a) * sp + n0[2], dy = n0[1] * (1.1 - .45 * sp), l = hyp(dx, dy, dz), len = s * (i === 0 ? 1.25 : big ? .95 : .35 + .4 * r()), R = s * (i === 0 ? .17 : big ? .13 : .05 + .05 * r()), q = s * .30 * sp;
-      const cc = jit(r() < .28 ? C.cryL : C.cry, r, .35); b.mat(M.CERAMIC, cc); if (i < 4) b.lamp(.22);
-      prism(b, [x + cos(a) * q, y - s * .06, z + sin(a) * q], [dx / l, dy / l, dz / l], len, R, .26 + .1 * r(), r() * 2, lod < 2 ? cc : null);
+  // 六角晶柱（A 埋在岩裡的根、d 方向、len 全長、dep 埋深、r 半徑）：頂點色由根部的深紫過渡到尖端的淡紫；每面法線略向稜邊偏，反光沿面滑動；
+  // hot：近根處隔面用較亮的紫，看來像光從石裡透上來（不用燈火材質：它壓低藍色，入夜會變粉紅色塊）；cut：採過以後的殘樁
+  const CV = { deep: [.055, .012, .17], mid: [.235, .085, .57], top: [.70, .50, 1.08], edge: [1.0, .86, 1.42], hot: [.20, .12, .86], cut: [.42, .29, .76] }, mx3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], nrm = v => { const l = hyp(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  function spar(b, lod, A, d, len, dep, r, sd, hot, cut) {
+    const h = P.rng(sd % 1 + .017), hx = Math.abs(d[1]) > .9 ? 1 : 0, hy = hx ? 0 : 1, s = nrm([hy * d[2], -hx * d[2], hx * d[1] - hy * d[0]]), u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]];
+    const E = [], K0 = [], tn = [], cv = [], hl = cut ? len : len - Math.min(r * (1.5 + h()), (len - dep) * .5), h1 = dep + (hl - dep) * .56, ox = (h() - .5) * r * .5, oz = (h() - .5) * r * .5, H = cut ? [] : null;
+    for (let i = 0; i < 6; i++) { const t = i * PI / 3 + sd * 7, q = i & 1 ? 1 : .80 + .16 * h(); E.push([0, 1, 2].map(e => s[e] * cos(t) + u[e] * sin(t))); K0.push(q); tn.push(.50 + .80 * h()); cv.push(.72 + .5 * h()); if (cut) H.push(hl + (h() - .5) * r * .9); }
+    const W = (i, y, k) => [0, 1, 2].map(e => A[e] + d[e] * y + E[i][e] * r * K0[i] * k), T = [0, 1, 2].map(e => A[e] + d[e] * (cut ? hl : len) + s[e] * ox + u[e] * oz), up = cut ? CV.mid : mx3(CV.mid, CV.top, .55);
+    const pv = (m, p, n, c, q, ao) => { b.mat(m, c, q); b.seed(40); return b.V(p[0], p[1], p[2], n[0], n[1], n[2], d[0], d[1], d[2], 0, 0, ao); };
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6, f = nrm([0, 1, 2].map(e => E[i][e] + E[j][e])), nl = nrm(f.map((v, e) => v + E[i][e] * .34)), nr = nrm(f.map((v, e) => v + E[j][e] * .34)), q = tn[i], g = hot && !(i & 1), M0 = M.CERAMIC, y2i = cut ? H[i] : hl, y2j = cut ? H[j] : hl;
+      const a = pv(M0, W(i, 0, .82), nl, g ? CV.hot : CV.deep, g ? 1 : q, .5), c = pv(M0, W(j, 0, .82), nr, g ? CV.hot : CV.deep, g ? 1 : q, .5), e = pv(M0, W(j, h1, .95), nr, CV.mid, q, .85), k = pv(M0, W(i, h1, .95), nl, CV.mid, q, .85); b.Q(a, c, e, k);
+      const a2 = pv(M.CERAMIC, W(i, h1, .95), nl, CV.mid, q, .85), c2 = pv(M.CERAMIC, W(j, h1, .95), nr, CV.mid, q, .85), e2 = pv(M.CERAMIC, W(j, y2j, 1), nr, up, q * cv[i], 1), k2 = pv(M.CERAMIC, W(i, y2i, 1), nl, up, q * cv[j], 1); b.Q(a2, c2, e2, k2);
+      const nt = cut ? d : nrm(f.map((v, e) => v + d[e] * .62)), qt = .78 + .5 * ((q * 7.3) % 1), a3 = pv(M.CERAMIC, W(i, y2i, 1), cut ? d : nrm(nt.map((v, e) => v + E[i][e] * .2)), cut ? CV.cut : up, qt, 1), c3 = pv(M.CERAMIC, W(j, y2j, 1), cut ? d : nrm(nt.map((v, e) => v + E[j][e] * .2)), cut ? CV.cut : up, qt, 1), e3 = pv(M.CERAMIC, T, nt, cut ? CV.top : CV.top, qt, 1); b.T(a3, c3, e3);
+      if (lod === 0 && r > .07 && !cut) { // 稜線：細長的淺色倒角
+        const w = Math.max(.006, r * .045), sj = [0, 1, 2].map(z => (d[(z + 1) % 3] * E[i][(z + 2) % 3] - d[(z + 2) % 3] * E[i][(z + 1) % 3]) * w), P0 = W(i, h1, .953), P1 = W(i, hl, 1.004), P2 = T.map((v, z) => v + E[i][z] * .003), o = (p, k) => p.map((v, z) => v + sj[z] * k);
+        const v0 = pv(M.CERAMIC, o(P0, -.3), E[i], CV.mid, 1, 1), v1 = pv(M.CERAMIC, o(P0, .3), E[i], CV.mid, 1, 1), v2 = pv(M.CERAMIC, o(P1, 1), E[i], CV.edge, .8, 1), v3 = pv(M.CERAMIC, o(P1, -1), E[i], CV.edge, .8, 1), v4 = pv(M.CERAMIC, P2, nt, CV.edge, 1, 1); b.Q(v0, v1, v2, v3); b.T(v3, v2, v4); }
     }
-    b.lamp(0); if (lod < 2) { b.mat(M.GLOW, [.34, .52, 1.7], .55); for (let i = 0; i < 4; i++) { const a = i * 1.7 + sd; prism(b, [x + cos(a) * s * .2, y, z + sin(a) * s * .2], [cos(a) * .3, .95, sin(a) * .3], s * .42, s * .03, .4, 0); } }
+  }
+  // 一簇晶石 c = { p 岩面上的點、n 岩面法線、t1, t2 切向、s 大小、sd 亂數、wall }。根一律從岩面往裡埋 .22 + .2 s（沿法線），比各級岩面的落差深
+  function crystals(b, lod, c, gone) {
+    const r = P.rng(c.sd * .0731 + .013), N = lod === 2 ? 7 : 14, s = c.s;
+    for (let i = 0; i < N; i++) {
+      const big = i < 4, a = i * 2.39996 + c.sd, sp = i === 0 ? .06 : .26 + .74 * Math.sqrt(i / 14), tilt = sp * (i === 0 ? .8 : big ? .62 : 1.02), ca = cos(a), sa = sin(a), d = nrm([0, 1, 2].map(e => c.n[e] + (c.t1[e] * ca + c.t2[e] * sa) * tilt + (e === 1 && c.wall ? .42 : 0))), dn = Math.max(.45, d[0] * c.n[0] + d[1] * c.n[1] + d[2] * c.n[2]);
+      const dep = (.22 + .2 * s) / dn, vis = s * (i === 0 ? 1.18 : big ? .66 + .28 * r() : .26 + .34 * r()), R = s * (i === 0 ? .165 : big ? .115 + .02 * r() : .045 + .045 * r()), q = s * .37 * sp, A = [0, 1, 2].map(e => c.p[e] + (c.t1[e] * ca + c.t2[e] * sa) * q - d[e] * dep), k = r();
+      if (gone && i > 7 && i % 3) continue; spar(b, lod, A, d, dep + (gone ? (i < 8 ? s * (.10 + .10 * k) + .05 : vis * .5) : vis), dep, R, k + i * .137, i < 5, gone && i < 8);
+    }
+  }
+  // 圍著晶根的碎岩（常駐，不隨採集消失）：中央一塊隆起，外圈七、八塊半埋的稜石
+  // lod 1 以下（低畫質只用這幾級）沒有石紋，淺色的石頭會像黏上去的：改取腳下地色，陡處是岩、緩處是土
+  const RKL = [.74, .62, .69], SOL = [.50, .41, .42];
+  function collar(b, lod, c) {
+    const RC = lod === 0 ? C.rock : c.wall ? mx3(RKL, SOL, sst(.55, .64, c.n[1])) : [.64, .57, .65];
+    const s = c.s, at = (u, v, h) => [0, 1, 2].map(e => c.p[e] + c.t1[e] * u + c.t2[e] * v + c.n[e] * h);
+    if (lod === 3) { const q = at(0, 0, c.wall ? -.12 * s : s * .25), k = c.wall ? [.34, .34] : [.42, .62]; b.lump(q[0], q[1], q[2], s * k[0], s * k[1], s * k[0], 7, 4, .05, P.rng(.3)); return; }
+    const r = P.rng(c.sd * .0517 + .029); b.mat(M.ROCK, RC, 1.04); { const q = at(0, 0, -.40 * s); b.lump(q[0], q[1], q[2], s * .58, s * .55, s * .58, lod === 2 ? 7 : 11, lod === 2 ? 4 : 7, .10, r); }
+    // 稜石：六邊截錐，平面法線；底埋在岩面以下，頂面歪斜
+    const m = lod === 2 ? 5 : 11; for (let i = 0; i < m; i++) {
+      const a = i / m * TAU + r() * .5, k = s * (.15 + .16 * r()), o = s * (.40 + .24 * r()), ca = cos(a), sa = sin(a), lo = [], hi = [], n = lod === 2 ? 4 : 6, ph = r() * 6, tx = (r() - .5) * .9, ty = (r() - .5) * .9, h = k * (.30 + .45 * r());
+      for (let j = 0; j < n; j++) { const t = ph + j / n * TAU, w = k * (.80 + .45 * r()), v = w * (.50 + .28 * r()), u0 = cos(t), v0 = sin(t); lo.push(at(ca * o + u0 * w * 1.15, sa * o + v0 * w * 1.15, -k * .9 - .08 - .22 * s)); hi.push(at(ca * o + u0 * v, sa * o + v0 * v, h + (u0 * tx + v0 * ty) * v)); }
+      b.mat(M.ROCK, RC, .92 + .3 * r()); const T = at(ca * o, sa * o, h * 1.06); if (lod && c.wall && (T[1] - gy(T[0], T[2])) * c.n[1] < h * .45) continue; /* 幾乎沒進土裡，只剩尖角露出來 */ for (let j = 0; j < n; j++) { const q = (j + 1) % n; b.face(lo[j], lo[q], hi[q], hi[j], 0, 0, 0, .55, 1); b.tri(hi[j], hi[q], T, 0, 0, 1); }
+    }
   }
   // 雷劈焦木：焦黑樹身、劈開的淺色木心、斷枝
   function charred(b, lod, x, y, z, h, r0, a, sd) {
@@ -163,25 +186,45 @@
     F.pillars = PIL;
   });
 
-  // ---- 紫晶：晶台大簇、岩壁裸脈、盆地牆腳 --------------------------------------------------------------------------------------
-  const CR = [];
+  // ---- 紫晶：晶台大簇、岩壁裸脈、盆地牆腳。每一簇都能採（nodes()），所以全放在站得到、伸手可及的地方 ------------------------------------------------
+  // 岩壁座位 [x, y, z, 法線 xyz, 大小, 腳下 xyz]：對實際畫出來的岩面（低畫質地形網格、內縮後的地形、岩皮 lod 0–2）投射取得，見 docs/modules/ziyunfoot.md
+  const SEAT = [
+    [1337.67, -103.13, -114.79, 0.74, 0.65, 0.18, 1.7, 1338.97, -104.33, -114.04],
+    [1341.72, -102.18, -120.72, 0.94, 0.31, 0.16, 1.2, 1342.6, -103.38, -120.72],
+    [1343.87, -98.25, -168.28, 0.82, 0.51, 0.28, 1.5, 1344.56, -99.45, -167.09],
+    [1345.75, -98.14, -172.79, 0.58, 0.68, 0.45, 0.9, 1346.47, -99.34, -171.53],
+    [1349, -98.33, -176.35, 0.54, 0.65, 0.53, 1.8, 1349.73, -99.53, -175.08],
+    [1355.01, -98.04, -180.53, 0.33, 0.64, 0.7, 1.1, 1355.01, -99.24, -179.1],
+    [1385.56, -95.61, -180.91, -0.4, 0.63, -0.67, 0.9, 1384.83, -96.81, -182.18],
+    [1343.59, -99.4, -154.76, 0.81, 0.59, -0.03, 1.2, 1344.7, -100, -154.76],
+    [1393.25, -109.37, -132.68, -0.11, 0.52, 0.84, 1.2, 1393.25, -110.57, -131.51],
+    [1400.51, -105.1, -134.96, 0.27, 0.57, 0.77, 0.8, 1399.64, -106.3, -133.46],
+    [1367.08, -109.48, -123.43, 0.78, 0.58, 0.23, 1.3, 1368.49, -110.68, -124.24]
+  ];
+  const CR = [], CY = { m: null, S: null };
   safe('crystals', () => {
-    const up = [0, 1, 0], X = wx(L.cry.u), Z = wz(L.cry.v), slope = (x, z) => [(gy(x - 1, z) - gy(x + 1, z)) / 2, (gy(x, z - 1) - gy(x, z + 1)) / 2];
-    const put = (x, z, s, n, dy, wall) => { const y = gy(x, z) + (dy || 0), sd = CR.length + 1; CR.push([x, y, z, s]); item(x, z, (b, lod) => cluster(b, lod, x, y, z, s, n || up, sd, wall)); if (!wall) circle(x, z, s * .4, y, s); };
-    for (const [a, d, s] of [[.3, 6.6, 2.5], [.95, 7.2, 1.5], [-.45, 7.0, 1.7], [-1.1, 6.6, 1.05], [2.6, 6.9, .8], [1.55, 7.0, .95]]) put(X - cos(a) * d, Z - sin(a) * d, s, [0, 1, 0]);
-    // 岩壁：從中心向外找坡腳，朝外斜長
-    const vein = (cx, cz, r0, r1, list) => { for (const [a, s, k] of list) for (let d = r0; d < r1; d += .5) { const x = cx + cos(a) * d, z = cz + sin(a) * d, g = slope(x, z), l = hyp(g[0], g[1]); if (l < 1.0) continue; const q = gy(x, z) - gy(cx, cz); if (q < k) continue; const m = Math.max(l, .01), n = [g[0] / m * .85, .55, g[1] / m * .85]; put(x, z, s, n, .1, true); break; } };
-    vein(X, Z, 7, 16, [[2.75, 1.5, 1.2], [3.05, 1.1, 2.6], [3.45, 1.7, 1.4], [3.8, .9, 3.0], [4.2, 1.2, 1.2]]);
-    vein(wx(L.arena.u), wz(L.arena.v), 22, 34, [[3.5, 1.5, 1.6], [3.72, .9, 3.4], [3.95, 1.8, 1.4], [4.2, 1.1, 3.2], [5.2, 1.4, 1.8], [5.42, .9, 3.6], [2.9, 1.2, 2]]);
-    vein(wx(L.dell[0].u), wz(L.dell[0].v), 11, 24, [[-1.2, 1.2, 1.4], [-1.0, .8, 3], [3.5, 1.3, 1.4]]);
+    const X = wx(L.cry.u), Z = wz(L.cry.v);
+    const put = (p, n, s, wall, foot) => { const t1 = nrm(Math.abs(n[1]) > .95 ? [1, 0, 0] : [-n[2], 0, n[0]]), c = { p, n, t1, t2: [n[1] * t1[2] - n[2] * t1[1], n[2] * t1[0] - n[0] * t1[2], n[0] * t1[1] - n[1] * t1[0]], s, wall, foot: foot || p, sd: CR.length + 1, hide: false }; c.x = p[0]; c.y = p[1]; c.z = p[2]; CR.push(c); item(c.x, c.z, (b, lod) => collar(b, lod, c)); if (!wall) circle(c.x, c.z, s * .4, c.y, s); };
+    for (const [a, d, s] of [[.3, 6.6, 2.5], [.95, 7.2, 1.5], [-.45, 7.0, 1.7], [-1.1, 6.6, 1.05], [2.6, 6.9, .8], [1.55, 7.0, .95]]) { const x = X - cos(a) * d, z = Z - sin(a) * d; put([x, gy(x, z), z], [0, 1, 0], s, false); }
+    for (const q of SEAT) put([q[0], q[1], q[2]], nrm([q[3], q[4], q[5]]), q[6], true, [q[7], q[8], q[9]]);
     K.lamp({ x: X - 5, y: OY + L.cry.h + 1.6, z: Z - 1, R: 8, k: .5, h: .0, c: [.55, .42, 1] });
   });
+  // 晶石自己一個緩衝（採過要換成殘樁）：S[殘樁][級][簇] = [起點, 數量]，同級相鄰的簇併成一次繪製；著色程式是 qzKit 的那一支
+  function* cryBuild() {
+    const b = new K.Bld(1 << 14), S = [[], []]; for (const g of [0, 1]) for (const l of [0, 1, 2]) { S[g][l] = CR.map(c => { const i = b.ni; b.lod = l; b.lt = null; b.ck = 0; b.ca = 255; b.cl = 0; crystals(b, l, c, g === 1); return [i, b.ni - i]; }); yield; }
+    CY.m = K.upload(b); CY.S = S; stat.cryTris = b.ni / 3;
+  }
+  function cryRuns(level) { let a = -1, e = 0, n = 0; const go = () => { if (a >= 0) { gl.drawElements(gl.TRIANGLES, e - a, CY.m.ty, a * CY.m.sz); n++; } a = -1; }; gl.bindVertexArray(CY.m.vao); for (let i = 0; i < CR.length; i++) { const l = level(CR[i]); if (l < 0) continue; const q = CY.S[CR[i].hide ? 1 : 0][l][i]; if (a >= 0 && q[0] === e) e += q[1]; else { go(); a = q[0]; e = a + q[1]; } } go(); gl.bindVertexArray(null); stats.draws += n; }
+  const cryNear = () => { const e = S.cam && S.cam.pos; return CY.m && K.on && K.p && e && e[1] < -40 && hyp(e[0] - wx(L.c[0]), e[2] - wz(L.c[1])) < 210 ? e : null; };
+  const cryDraw = refl => { const e = cryNear(); if (!e) return; const p = K.p, q = refl ? 0 : K.tier(); K.bind(p); gl.uniform1fv(p.u('uCk'), K.sched()); XX.bindTex(K.txt, 7); gl.disable(gl.CULL_FACE); cryRuns(c => { if (!XX.sphereVisible(c.x, c.y + c.s * .3, c.z, c.s * 1.6)) return -1; const d = hyp(c.x - e[0], c.y - e[1], c.z - e[2]); return d < 20 && q ? 0 : d < 60 && !refl ? 1 : 2; }); };
+  const cryShadow = k => { if (!cryNear() || !K.pD) return; K.bind(K.pD); cryRuns(c => k.vis(c.x, c.y + c.s * .3, c.z, c.s * 1.6) ? (k.i < 2 && !k.low ? 1 : 2) : -1); };
+  cryDraw.label = 'ziyunFoot:crystals'; cryShadow.label = 'ziyunFoot:crystalShadow'; XX.draw.push(cryDraw); if (XX.drawShadow) XX.drawShadow.push(cryShadow);
 
   // ---- 焦木、倒木、風偃松 -------------------------------------------------------------------------------------------------
   const WA = Math.atan2(L.wind[1], L.wind[0]);
   safe('trees', () => {
     const T = [[-204.5, -379, 7.4, .42], [-183.5, -385, 5.4, .34], [-198.5, -431.5, 6.2, .40], [-183, -437.5, 4.2, .30], [-190, -447, 6.8, .40], [-222, -441, 5.8, .36], [-160, -404, 5.0, .32], [-139.5, -419, 6.4, .38], [-172, -407, 4.6, .3], [-220.5, -399, 5.6, .34], [-205, -458, 5.2, .34]];
-    T.forEach(([u, v, h, r], i) => { if (F.pathD(u, v) < .8) return; const x = wx(u), z = wz(v), y = gy(x, z); item(x, z, (b, lod) => charred(b, lod, x, y, z, h, r, WA + (i % 3 - 1) * .7, i + 1)); circle(x, z, r * 1.25, y, h * .8); });
+    T.forEach(([u, v, h, r], i) => { if (F.pathD(u, v) < .8) return; const x = wx(u), z = wz(v), y = gy(x, z); if (hyp(gy(x + 1, z) - gy(x - 1, z), gy(x, z + 1) - gy(x, z - 1)) / 2 > 1.1) return; /* 陡壁上站不住 */ item(x, z, (b, lod) => charred(b, lod, x, y, z, h, r, WA + (i % 3 - 1) * .7, i + 1)); circle(x, z, r * 1.25, y, h * .8); });
     for (const [u, v, a, l, r] of [[-201, -381.5, 2.2, 3.4, .27], [-186, -431, .5, 3.8, .28], [-158, -418, 1.1, 3.0, .24], [-219, -454, 2.8, 3.6, .27]]) { const x = wx(u), z = wz(v), x1 = x + cos(a) * l, z1 = z + sin(a) * l; if (F.pathD(u, v) < .6) continue; const A = [x, gy(x, z) + r * .75, z], B = [x1, gy(x1, z1) + r * .55, z1]; item(x, z, (b, lod) => log(b, lod, A, B, r, l * 7 | 0)); for (const t of [.12, .38, .64, .9]) circle(lerp(x, x1, t), lerp(z, z1, t), r * .8, lerp(A[1], B[1], t), .2); }
     // 風偃松：全都倒向背風側
     if (XX.trees && XX.trees.add) { const E = XX.trees.extra, r = P.rng(909); let n = 0;
@@ -200,7 +243,7 @@
   const HE = [];
   safe('heather', () => {
     const r = P.rng(2027), sl = (x, z) => hyp(gy(x + .8, z) - gy(x - .8, z), gy(x, z + .8) - gy(x, z - .8)) / 1.6;
-    for (let i = 0; i < 900 && HE.length < 150; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 50, u = L.c[0] + cos(a) * d, v = L.c[1] + sin(a) * d; if (!F.clear(u, v, .9) && !(hyp(u - L.gate.u, v - L.gate.v) > 6.2 && hyp(u - L.gate.u, v - L.gate.v) < L.gate.r + 1.5 && F.pathD(u, v) > .8)) continue; const x = wx(u), z = wz(v); if (F.noise(u * .12 + 2, v * .12) < .40 || sl(x, z) > .75 || CR.some(c => hyp(c[0] - x, c[2] - z) < c[3] * .7 + .5)) continue; HE.push([x, z, .30 + .34 * r(), r()]); }
+    for (let i = 0; i < 900 && HE.length < 150; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 50, u = L.c[0] + cos(a) * d, v = L.c[1] + sin(a) * d; if (!F.clear(u, v, .9) && !(hyp(u - L.gate.u, v - L.gate.v) > 6.2 && hyp(u - L.gate.u, v - L.gate.v) < L.gate.r + 1.5 && F.pathD(u, v) > .8)) continue; const x = wx(u), z = wz(v); if (F.noise(u * .12 + 2, v * .12) < .40 || sl(x, z) > .75 || CR.some(c => hyp(c.x - x, c.z - z) < c.s * .7 + .5 || hyp(c.foot[0] - x, c.foot[2] - z) < .7)) continue; HE.push([x, z, .30 + .34 * r(), r()]); }
     stat.heather = HE.length; const cell = new Map(); for (const h of HE) { const k = Math.floor(h[0] / 8) + ',' + Math.floor(h[1] / 8); let g = cell.get(k); if (!g) cell.set(k, g = []); g.push(h); }
     for (const g of cell.values()) item(g[0][0], g[0][1], (b, lod) => { if (lod === 3) return; for (const h of g) heath(b, lod, h[0], gy(h[0], h[1]), h[1], h[2], h[3]); }, { solid: false });
   });
@@ -212,7 +255,7 @@
   }
 
   // ---- 進場後才做的事：蕨與矮灌木（分幀）、採集節點、氣氛 ------------------------------------------------------------------------------
-  const X0 = wx(L.c[0]), Z0 = wz(L.c[1]); let job = null, wait = 0;
+  const X0 = wx(L.c[0]), Z0 = wz(L.c[1]); let job = null, wait = 0, glint = 0;
   function* plants() {
     const U = XX.under; if (!U || !U.add) return; const r = P.rng(515), G = new Map(), ids = [['fernA2', .8, 26], ['fernB', .9, 34], ['azalea', .8, 18], ['juncus', .8, 12]];
     for (const [id, s, n] of ids) for (let i = 0, k = 0; i < n * 14 && k < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 46; let u = L.c[0] + cos(a) * d, v = L.c[1] + sin(a) * d; if (id === 'juncus') { const q = L.tarn.r * (.95 + .3 * r()); u = L.tarn.u + cos(a) * q; v = L.tarn.v + sin(a) * q; } else if (!F.clear(u, v, .7)) continue; const x = wx(u), z = wz(v); if (hyp(gy(x + 1, z) - gy(x - 1, z), gy(x, z + 1) - gy(x, z - 1)) / 2 > .8 || F.blocked(x, z, gy(x, z))) continue; const key = Math.floor(x / 14) + ',' + Math.floor(z / 14); let g = G.get(key); if (!g) G.set(key, g = []); g.push({ id, x, z, y: gy(x, z), s: s * (.75 + .5 * r()) }); k++; if (!(k & 15)) yield; }
@@ -221,12 +264,16 @@
   function* nodes() {
     const ES = XX.enemySys, WG = XX.worldGather, FX = XX.playerFx; if (!ES || !ES.figure || !WG || !WG.gatherEcoNode) return; const LS = WG.ecoNodes();
     const near = (u, v, R) => { for (let k = 0; k < 40; k++) { const a = k * 2.4, d = k ? .5 * Math.sqrt(k) * R : 0, x = wx(u) + cos(a) * d, z = wz(v) + sin(a) * d, y = gy(x, z); if (hyp(gy(x + .7, z) - gy(x - .7, z), gy(x, z + .7) - gy(x, z - .7)) / 1.4 < .5 && !F.blocked(x, z, y)) return [x, y, z]; } return null; };
-    const spec = [['crystal', -150.5, -407], ['crystal', -142.5, -414.5], ['crystal', -152, -416.5], ['iron', -140.5, -409], ['iron', -204, -426], ['iron', -190, -459.5], ['zhi', -184, -412], ['zhi', -220, -444], ['cao', -188, -429], ['cao', -203, -379], ['cao', -159, -413]];
-    const ORE = { crystal: ['紫晶靈石簇', 'q2_array_stone', 16, 14, [.78, .56, 1]], iron: ['玄鐵岩脈', 'tr_18', 8, 14, [.68, .74, .82]] }, HB = { zhi: ['九葉靈芝', 'tr_05', 'lingzhi', [.85, .34, .24], 20], cao: ['五行靈草', 'tr_01', 'spiritherb', [.42, .95, .62], 14] }; let i = 0;
+    const spec = [['iron', -140.5, -409], ['iron', -204, -426], ['iron', -190, -459.5], ['zhi', -184, -412], ['zhi', -220, -444], ['cao', -188, -429], ['cao', -203, -379], ['cao', -159, -413]];
+    const ORE = { iron: ['玄鐵岩脈', 'tr_18', 8, 14, [.68, .74, .82]] }, HB = { zhi: ['九葉靈芝', 'tr_05', 'lingzhi', [.85, .34, .24], 20], cao: ['五行靈草', 'tr_01', 'spiritherb', [.42, .95, .62], 14] }; let i = 0;
+    // 紫晶：眼睛看得到的每一簇就是一個節點。大簇（s ≥ 1.4）與小簇的產量、重生時間見 docs/modules/ziyunfoot.md「採集的量」
+    for (const c of CR) { const big = c.s >= 1.4, f = c.foot, w = c.wall, n = { id: 'eco_zf_c' + c.sd, kind: 'ore', name: big ? '紫晶靈石簇' : '紫晶小簇', x: f[0], y: f[1], z: f[2], at: { x: c.x + c.n[0] * .3, y: c.y, z: c.z + c.n[2] * .3 }, drop: 'q2_array_stone', p: big ? 1 : .25, stones: big ? 12 : 4, xp: big ? 14 : 6, gx: big ? 18 : 8, cd: big ? 180000 : 120000, until: 0, fig: c, it: null };
+      if (FX && FX.addInteractable) { n.it = { id: n.id, x: n.x, y: n.y, z: n.z, r: w ? 2.4 : 1.9 + c.s * .45, off: false, label: () => '探礦・' + n.name, onInteract: () => WG.gatherEcoNode(n) }; FX.addInteractable(n.it); } LS.push(n); stat.nodes++; }
+    yield;
     for (const [k, u, v] of spec) { yield; const p = near(u, v, 1); if (!p) continue; const o = ORE[k], [x, y, z] = p, fig = o ? ES.figure({ T: { model: 'ore', hover: 0, far: 65 }, x, y, z, yaw: i * 1.7, sc: 1.05, r: .6, h: 1, ore: k, cmf: { vfxCol: o[4] } }) : ES.figure({ T: { model: HB[k][2], hover: 0, far: 60 }, x, y, z, yaw: i * 1.7, r: .4, h: .5, cmf: { vfxCol: HB[k][3] } }); ES.figures.push(fig);
       const n = { id: 'eco_zf_' + (i++), kind: o ? 'ore' : 'flora', name: o ? o[0] : HB[k][0], x, y, z, drop: o ? o[1] : HB[k][1], stones: o ? o[2] : 0, xp: o ? 14 : HB[k][4], until: 0, fig, it: null }; if (FX && FX.addInteractable) { n.it = { id: n.id, x, y, z, r: 2.4, off: false, label: () => (o ? '探礦・' : '採摘・') + n.name, onInteract: () => WG.gatherEcoNode(n) }; FX.addInteractable(n.it); } LS.push(n); stat.nodes++; }
   }
-  function* setup() { yield* nodes(); yield* plants(); }
+  function* setup() { yield* cryBuild(); yield* nodes(); yield* plants(); }
   F.blocked = (x, z, y) => { for (const c of cols) if (hyp(c.x - x, c.z - z) < c.r + .7 && y < c.top) return true; const S0 = XX.solid; return !!(S0 && S0.blocked && S0.blocked(x, z, y + .05, .5)); };
   let hooked = false;                                                                          // 99-saga-1 比這裡晚載入：第一幀才掛上「任務點避開障礙」
   const hookSaga = () => { hooked = true; if (XX.saga && XX.saga.blockers) XX.saga.blockers.push((x, z) => hyp(x - X0, z - Z0) < 70 && F.blocked(x, z, gy(x, z))); };
@@ -242,7 +289,8 @@
     if (!hooked) hookSaga(); dt = Math.min(.1, dt || 0); const c = S.cam && S.cam.pos; if (!c) return; const d = c[1] < -40 ? hyp(c[0] - X0, c[2] - Z0) : 1e9, t = 1 - sst(46, 86, d); MO.k += (t - MO.k) * (1 - Math.exp(-dt * 1.2)); if (Math.abs(t - MO.k) < .002) MO.k = t;
     if (d < 170 && job !== 0) { if (!job) { if (XX.solid && XX.solid.stats && !XX.solid.stats.tris) return; if ((wait += dt) < .3) return; job = setup(); } try { if (job.next().done) job = 0; } catch (e) { job = 0; XX.logErr('ziyunFoot:setup', e); } }
     if (MO.k < .2) { MO.a = -1; return; }
+    if ((glint -= dt) < 0) { glint = .5 + Math.random() * .6; const L0 = CR.filter(q => !q.hide && hyp(q.x - c[0], q.z - c[2]) < 24), q = L0[Math.random() * L0.length | 0]; if (q) { const h = q.s * (.35 + .75 * Math.random()), e = (Math.random() - .5) * q.s * .5; spawnPart(q.x + q.n[0] * h + q.t1[0] * e, q.y + q.n[1] * h + (q.wall ? h * .4 : 0), q.z + q.n[2] * h + q.t1[2] * e, 0, .12, 0, [.80, .66, 1], .07, 1, .7, 5); parts[parts.length - 1].g = 0; } }
     MO.t += dt; if (MO.a >= 0) { MO.a += dt; if (MO.a > 1.5) MO.a = -1; } else if (MO.t > MO.next) { MO.t = 0; MO.next = 16 + Math.random() * 20; MO.a = 0; const q = PIL[Math.random() * 3 | 0]; if (q && q.length > 6 && XX.fx && XX.fx.bolt && hyp(c[0] - q[4], c[2] - q[6]) < 70) try { XX.fx.bolt(q[4] - .45, q[5] + q[2] - .3, q[6], q[4] + .35, q[5] + q[2] + .1, q[6] + .1, 'lightning', .16); } catch (e) { /* fx */ } }
   });
-  Object.assign(F, { stat, colliders: cols, crystals: CR, light: MO, ready: () => job === 0 });
+  Object.assign(F, { stat, colliders: cols, crystals: CR, crystalGeo: crystals, light: MO, ready: () => job === 0 });
 })();
