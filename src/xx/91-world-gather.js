@@ -257,7 +257,7 @@ function addGatherXp(amount, src, meta) {
   saveState();
   renderHud(true);
   const st = getStats();
-  XX.emit('gatherXp', { gain, src, lv: SG.lv, xp: SG.xp, need: st.need, totalXp: SG.totalXp, leveled });
+  XX.emit('gatherXp', { gain, src, lv: SG.lv, xp: SG.xp, need: st.need, totalXp: SG.totalXp, leveled, meta });
   if (leveled) {
     toast('【採集突破】採集 Lv.' + prevLv + ' → Lv.' + SG.lv + '（' + st.rank + '）！速度 ' + st.speedMult.toFixed(2) + '×・稀有 ' + st.rarityMult.toFixed(2) + '×');
     XX.emit('gatherLevelUp', st, prevLv);
