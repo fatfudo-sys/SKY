@@ -2854,8 +2854,10 @@ function profShow(){const gpu=gq.last!=null,b=PROF.res[0],k=gpu?1:2,base=b[k];
 const HERO=window.XX_heroBody={ready:false,visible:true,standin:null,matrix:null,hand:null,blade:null,trail:0,board:{w:0,hilt:null,tip:null},hold:0,
   expr:{smile:0,kiri:0},blink:0,lift:0,roll:0,turn:0,pitch:0,light:null,height:1.69,tick:null,draw:null,play:()=>false,stop(){},clipDur:()=>1};
 const heroOn=()=>HERO.ready&&HERO.visible;
+// 揮擊進度 0..1。P.atk 剩餘秒數、P.atkLen 全長、P.atkAt 第幾秒命中、P.atkRate 攻速倍率、P.atkK 每擊的份量（見 src/xx/51-hero-beat.js；示範模式用 SWING）
+const swK=P=>1-P.atk/(P.atkLen||SWING);
 // 揮劍的掃掠角（判定用，與畫面上的動作無關）
-const bladeAng=P=>{const t=1-P.atk/SWING,e=Math.min(1,t/.5),ee=1-(1-e)*(1-e);return P.yaw-1.55+2.65*ee};
+const bladeAng=P=>{const t=swK(P),e=Math.min(1,t/.5),ee=1-(1-e)*(1-e);return P.yaw-1.55+2.65*ee};
 let heroYaw=null,heroErr=0;
 function heroUpdate(dt){const P=S.player,H=HERO,mode=P.onRaft||S.horse?null:P.fly?'fly':P.dodge>0?'dodge':null;
   const dy=heroYaw==null?0:Math.atan2(Math.sin(P.yaw-heroYaw),Math.cos(P.yaw-heroYaw));heroYaw=P.yaw;H.turn=lerp(H.turn,dy/Math.max(dt,1e-3)*.25,1-Math.exp(-dt*6));
@@ -4163,7 +4165,7 @@ function kidPose(){const P=S.player,sp=Math.hypot(P.vx||0,P.vz||0),k=clamp(sp/3,
   if(ride){off=1.43+(S.bob||0)+Math.abs(Math.sin(hp*2))*.05*g;lean=-.05+.22*g+Math.sin(hp*2)*.04*g;headP=-.15*g;yawT=0;roll=0;
     L={leg:.55,knee:1.15,spread:.82,ank:.15};R={leg:.55,knee:1.15,spread:.82,ank:.15};aL={fw:.55+Math.sin(hp*2)*.08*g,out:-.12,elb:.9};aR={fw:.55+Math.sin(hp*2)*.08*g,out:-.12,elb:.9}}
   // 攻擊：木杖過頭下劈
-  let atkE=-1;if(P.atk>0){atkE=1-P.atk/SWING;KID.staffT=.9;const e=atkE,raise=e<.28?e/.28:1,down=e<.28?0:Math.min(1,(e-.28)/.45),ease=1-(1-down)*(1-down);
+  let atkE=-1;if(P.atk>0){atkE=swK(P);KID.staffT=.9;const e=atkE,raise=e<.28?e/.28:1,down=e<.28?0:Math.min(1,(e-.28)/.45),ease=1-(1-down)*(1-down);
     aR.fw=(ride?.4:.4)+2.3*raise-2.4*ease;aR.elb=.9-.75*ease;aR.out=.15;aL.fw=.5+.9*raise-1.0*ease;aL.elb=.8;aL.out=-.05;if(!ride&&!swim&&!fly){lean+=.12*ease-.05*raise;yawT+=.18*raise-.3*ease}}
   else KID.staffT=Math.max(0,KID.staffT-KID.dt);
   // 平滑（游泳划臂除外）
@@ -4605,7 +4607,7 @@ function sfx(type,k=1){if(!S.sfx)return;try{AC=AC||new AudioContext();const t=AC
     o.connect(og).connect(AC.destination);o.start(t);o.stop(t+.4)}}catch(e){}}
 const SWING=.34;
 function swordBlade(P,bob){if(heroOn()&&HERO.hand){const a=bladeAng(P),d=[Math.sin(a),-.38,Math.cos(a)],dl=Math.hypot(...d),w=HERO.hand;d[0]/=dl;d[1]/=dl;d[2]/=dl;const bl=1.05*(XA?Math.max(elSw(),.9):elSw());return[w,[w[0]+d[0]*bl,w[1]+d[1]*bl,w[2]+d[2]*bl]]}
-const t=1-P.atk/SWING,e=Math.min(1,t/.5),ee=1-(1-e)*(1-e),th=P.yaw-1.55+2.65*ee;
+const t=swK(P),e=Math.min(1,t/.5),ee=1-(1-e)*(1-e),th=P.yaw-1.55+2.65*ee;
   const hx=P.x+Math.sin(P.yaw)*.18,hz=P.z+Math.cos(P.yaw)*.18,hy=P.y+1.2+(bob||0)-.22*ee;
   return[[hx+Math.sin(th)*.32,hy,hz+Math.cos(th)*.32],[hx+Math.sin(th)*1.25,hy-.12*ee,hz+Math.cos(th)*1.25]]}
 function attack(){const P=S.player;if(P.onRaft||S.horse||P.swim||P.atk>0)return;
@@ -4613,7 +4615,7 @@ function attack(){const P=S.player;if(P.onRaft||S.horse||P.swim||P.atk>0)return;
   const cf=[Math.sin(S.cam.yaw),Math.cos(S.cam.yaw)];let tg=null,bd=3.2;
   for(const rk of rockList()){const g=rockGeom(rk),dx=rk.x-P.x,dz=rk.z-P.z,d=Math.hypot(dx,dz)||1;if(d-g.R>bd||g.top<P.y+.15)continue;if((dx*cf[0]+dz*cf[1])/d<-.2&&d-g.R>.6)continue;bd=d-g.R;tg=rk}
   if(tg)P.yaw=Math.atan2(tg.x-P.x,tg.z-P.z);else if(Math.hypot(P.vx,P.vz)<.3)P.yaw=S.cam.yaw;
-  P.atk=SWING;P.atkHit=false;P.vx+=Math.sin(P.yaw)*2;P.vz+=Math.cos(P.yaw)*2;sfx('swing')}
+  P.atk=P.atkLen=SWING;P.atkAt=.3*SWING;P.atkRate=P.atkK=1;P.atkHit=false;P.vx+=Math.sin(P.yaw)*2;P.vz+=Math.cos(P.yaw)*2;sfx('swing');/*[XX] combat sets the rhythm*/xxM('onSwing')}
 function burst(x,y,z,nx,nz,col,big){const rnd=Math.random;
   const nC=big?26:12;for(let i=0;i<nC;i++){const sp=2+rnd()*(big?5:4),a=(rnd()-.5)*2.2,cx=nx*Math.cos(a)-nz*Math.sin(a),cz=nx*Math.sin(a)+nz*Math.cos(a);
     const c=col.map(v=>v*(.8+.35*rnd()));spawnPart(x,y,z,cx*sp,1.5+rnd()*(big?5:3.5),cz*sp,c,big&&i<10?.14+rnd()*.18:.035+rnd()*.07,.7+rnd()*.5,2.5+rnd()*2.5,4)}
@@ -4624,7 +4626,7 @@ function doHit(){const P=S.player,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);let best
     if((dx*fx+dz*fz)/d<.2&&sd>.3)continue;bs=sd;best=[rk,g,dx/d,dz/d]}
   if(best){const[rk,g,ux,uz]=best,hy=clamp(P.y+1.0,g.bot+.12,g.top-.08),hx=rk.x-ux*g.R*.92,hz=rk.z-uz*g.R*.92;
     rk.hitT=time;rk.hitDir=[ux,uz];(rk.hits||(rk.hits=[])).push({x:hx,y:hy,z:hz,t:time});if(rk.hits.length>4)rk.hits.shift();HIT.hitRocks.add(rk);
-    if(rk.hp==null)rk.hp=rockBreakable(rk)?Math.ceil(2+rk.r*2):Infinity;rk.hp--;
+    if(rk.hp==null)rk.hp=rockBreakable(rk)?Math.ceil(2+rk.r*2):Infinity;rk.hp-=P.atkK||1;
     const col=[.66+rk.seed*.08,.64+rk.seed*.06,.58];
     if(rk.hp<=0){rk.broken=true;rk.respawnT=time+30;rk.hits=[];HIT.ver++;HIT.broken++;
       const cy=rk.y+g.sy*.2;burst(rk.x,cy,rk.z,-ux,-uz,col,true);for(let i=0;i<10;i++){const a=i/10*6.283;burst(rk.x+Math.sin(a)*g.R*.5,cy,rk.z+Math.cos(a)*g.R*.5,Math.sin(a),Math.cos(a),col,false)}
@@ -4634,9 +4636,9 @@ function doHit(){const P=S.player,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);let best
   // fallback: steep terrain (cliff) right in front
   for(const dd of[.8,1.3]){const ax=P.x+fx*dd,az=P.z+fz*dd;if(hAt(ax,az)>P.y+1.05){burst(ax-fx*.15,P.y+1,az-fz*.15,-fx,-fz,[.68,.65,.58],false);HIT.stop=.05;HIT.shake=.35;sfx('hit');return}}}
 function combatTick(dt){if(HIT.stop>0)dt*=.06;const P=S.player;
-  if(P.atk>0){const t0=1-P.atk/SWING;P.atk=Math.max(0,P.atk-dt);const t1=1-P.atk/SWING;
-    if(!P.atkHit&&t1>=.3){P.atkHit=true;/*[XX] hook 12: return true from XX.onPlayerHit to consume the swing (skips rabbit/rock hit)*/if(xxM('onPlayerHit',{kind:'melee',x:P.x,y:P.y,z:P.z,yaw:P.yaw,range:2.1,cone:.25})!==true)doHit()}
-    if(t1>.08&&t1<.62&&t0!==t1){const B=swordBlade(P,0);for(let i=0;i<3;i++){const u=.55+.15*i;spawnPart(lerp(B[0][0],B[1][0],u),lerp(B[0][1],B[1][1],u),lerp(B[0][2],B[1][2],u),0,0,0,elPC(1,[.85,.93,1]),.05,1,.09,5);parts[parts.length-1].g=0}}}
+  if(P.atk>0){const t0=swK(P);P.atk=Math.max(0,P.atk-dt*(P.atkRate||1));const t1=swK(P);
+    if(!P.atkHit&&t1*P.atkLen>=P.atkAt-1e-6){P.atkHit=true;/*[XX] hook 12: return true from XX.onPlayerHit to consume the swing (skips rabbit/rock hit)*/if(xxM('onPlayerHit',{kind:'melee',x:P.x,y:P.y,z:P.z,yaw:P.yaw,range:2.1,cone:.25})!==true)doHit()}
+    if(!heroOn()&&t1>.08&&t1<.62&&t0!==t1){const B=swordBlade(P,0);for(let i=0;i<3;i++){const u=.55+.15*i;spawnPart(lerp(B[0][0],B[1][0],u),lerp(B[0][1],B[1][1],u),lerp(B[0][2],B[1][2],u),0,0,0,elPC(1,[.85,.93,1]),.05,1,.09,5);parts[parts.length-1].g=0}}}
   // respawn broken rocks (wait until the player is clear), grow in
   for(const rk of rocks){if(rk.broken&&time>rk.respawnT&&Math.hypot(rk.x-P.x,rk.z-P.z)>rk.r*2+1.5){rk.broken=false;rk.grow=.05;rk.hp=null;HIT.ver++}
     if(rk.grow!=null&&rk.grow<1){rk.grow=Math.min(1,rk.grow+dt*1.8);if(rk.grow>=1)rk.grow=null}}
@@ -6468,11 +6470,14 @@ window.__SKY={RAFT,BODY,RIP,field,parts,scene,waterH,flowAt,riverZ,slash,gust,dr
 // ===================== C5：出劍劍光（刀光殘影）＋ 預設隱藏 UI ＋ 手機虛擬控制器 =====================
 // ---- 劍光：記錄劍身（劍根→劍尖）近 0.22 秒的位置，畫成加色的半透明光帶 ----
 const SWT={h:[],prog:null,vao:null,vb:null,cap:0,last:-9};
-function swtUpdate(){const P=S.player,B=HERO.blade,act=B&&(P.atk>0||HERO.trail>0||CHG.rel>.5);
-  while(SWT.h.length&&time-SWT.h[0].t>.22)SWT.h.shift();if(!act)return;
-  if(time-SWT.last>.12)SWT.h.length=0;SWT.last=time;const b=B.base.slice(),t=B.tip.slice();
-  const L=SWT.h[SWT.h.length-1];if(L&&Math.hypot(t[0]-L.tp[0],t[1]-L.tp[1],t[2]-L.tp[2])<.015)return;
-  SWT.h.push({t:time,b,tp:t});if(SWT.h.length>40)SWT.h.shift();
+// 刀光取自真正的刃線（HERO.blade；拳套是 HERO.streak）。兩幀之間轉得多時，沿弧線補幾個中間位置，低幀率也是圓弧而不是折線
+function swtUpdate(){const B=HERO.blade||HERO.streak,act=B&&(HERO.trail>0||HERO.streak||CHG.rel>.5),H=SWT.h;
+  while(H.length&&time-H[0].t>.22)H.shift();if(!act){SWT.on=false;return}
+  if(time-SWT.last>.12&&!SWT.on)H.length=0;SWT.on=true;SWT.last=time;const b=B.base.slice(),t=B.tip.slice();
+  const L=H[H.length-1];if(L){if(Math.hypot(t[0]-L.tp[0],t[1]-L.tp[1],t[2]-L.tp[2])<.015)return;
+    const u=[0,1,2].map(i=>L.tp[i]-L.b[i]),v=[0,1,2].map(i=>t[i]-b[i]),lu=Math.hypot(...u)||1,lv=Math.hypot(...v)||1,an=Math.acos(clamp((u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/lu/lv,-1,1)),n=an<2.7?Math.min(6,Math.floor(an/.3)):0,sn=Math.sin(an);
+    for(let k=1;k<=n;k++){const f=k/(n+1),ka=Math.sin(an*(1-f))/sn/lu,kb=Math.sin(an*f)/sn/lv,l=lu+(lv-lu)*f,q=[0,1,2].map(i=>L.b[i]+(b[i]-L.b[i])*f);H.push({t:L.t+(time-L.t)*f,b:q,tp:q.map((x,i)=>x+(u[i]*ka+v[i]*kb)*l)})}}
+  H.push({t:time,b,tp:t});while(H.length>72)H.shift();
   if(L&&Math.random()<.7){const f=.6+Math.random()*.4;spawnPart(b[0]+(t[0]-b[0])*f,b[1]+(t[1]-b[1])*f,b[2]+(t[2]-b[2])*f,(t[0]-L.tp[0])*8,(t[1]-L.tp[1])*8+.3,(t[2]-L.tp[2])*8,Math.random()<.4?[1,1,1]:elPC(0,[.6,.88,1]),.02+Math.random()*.025,1,.25+Math.random()*.2,5);parts[parts.length-1].g=0}}
 function swtInit(){const VS=`layout(location=0)in vec3 aP;layout(location=1)in vec2 aA;out vec2 vA;out vec3 vPos;void main(){vA=aA;vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
   const FS=`in vec2 vA;in vec3 vPos;out vec4 o;uniform vec3 uTA;uniform vec3 uTB;uniform float uTI;void main(){float age=clamp(vA.x,0.,1.),v=vA.y;float a=pow(1.-age,1.6)*smoothstep(0.,.35,v)*(.35+.65*v);
@@ -6775,7 +6780,7 @@ function tgInfo(T){const P=S.player,touch=document.body.classList.contains('touc
   if(T.kind==='rabbit'){const r=T.ref,st=r.stun>0?'暈眩':r.calm>time?'安心':r.fast&&r.st==='hop'?'逃跑':r.st==='hop'?'跳躍':r.sit?'坐著':'閒晃',hp=Math.max(0,r.hp);
     return`<b>🐇 ${tgRabbitName(r)}</b><span class="tag">動物</span><br>垂耳兔・${st}<br>體力 ${'♥'.repeat(hp)}${'♡'.repeat(Math.max(0,2-hp))}　好感 ★${r.aff||0}<br>距離 ${d} m<div class="hint">${K('F','攻')}攻擊 ${K('E','互')}摸摸 ${cyc}</div>`}
   if(T.kind==='rock'){const rk=T.ref,mx=Math.ceil(2+rk.r*2),hp=rk.hp==null?mx:Math.max(0,rk.hp),kd=S.facet?ROCK.kinds[rockVI(rk,ROCK.vars.length||9)]:0,nm=['岩塊','板岩','尖石'][kd]||'岩塊';
-    return`<b>🪨 ${nm}</b><span class="tag">物件</span><br>可擊碎・直徑 ${(rk.r*2).toFixed(1)} m<br>耐久 <span class="bar"><span style="width:${(hp/mx*100).toFixed(0)}%"></span></span> ${hp}/${mx}<br>距離 ${d} m<div class="hint">${K('F','攻')}擊碎 ${cyc}</div>`}
+    return`<b>🪨 ${nm}</b><span class="tag">物件</span><br>可擊碎・直徑 ${(rk.r*2).toFixed(1)} m<br>耐久 <span class="bar"><span style="width:${(hp/mx*100).toFixed(0)}%"></span></span> ${Math.ceil(hp)}/${mx}<br>距離 ${d} m<div class="hint">${K('F','攻')}擊碎 ${cyc}</div>`}
   if(T.kind==='raft'){return`<b>🛶 木筏</b><span class="tag">載具</span><br>貨箱 ${RAFT.loads.length}/6・風帆${RAFT.sail?'升起':'收起'}<br>距離 ${d} m<div class="hint">${K('E','互')}登船 ${cyc}</div>`}
   if(T.kind==='bld'){const o=T.ref,n=o.info.n||{},zone={1:'住宅',4:'碼頭',5:'廣場'}[o.t]||'建築';
     return`<b>🏠 ${tgBName(o)}</b><span class="tag">${zone}</span><br>鄰接：道路 ${n.road||0}・房屋 ${n.house||0}・農田 ${n.field||0}<br>距離 ${d} m<div class="hint">${K('E','互')}查看 ${cyc}</div>`}

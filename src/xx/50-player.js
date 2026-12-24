@@ -121,7 +121,7 @@ function locoTick(dt) {
       const vm = (IN.run ? MOVE.run : MOVE.walk) * (typeof window.XX_speedMul === 'function' ? window.XX_speedMul() : 1) * IN.am;
       const a = 1 - Math.exp(-dt * T.accelAssist);
       P.vx += (dx * vm - P.vx) * a; P.vz += (dz * vm - P.vz) * a;
-      if (!(P.atk > 0)) P.yaw += angDiff(Math.atan2(dx, dz), P.yaw) * (1 - Math.exp(-dt * T.turnAssist));
+      if (!(P.atk > 0 && P.atkLen - P.atk < .34)) P.yaw += angDiff(Math.atan2(dx, dz), P.yaw) * (1 - Math.exp(-dt * T.turnAssist));
     } else if (P.air && !P.fly) {
       const sp = Math.max(MOVE.walk, Math.hypot(P.vx, P.vz)), a = 1 - Math.exp(-dt * T.airAssist);
       P.vx += (dx * sp - P.vx) * a; P.vz += (dz * sp - P.vz) * a;
@@ -257,6 +257,22 @@ function isBig(sk) {
 // 'start' = wind-up (called when the cast begins), 'fire' = the release moment. Without phase: 'start' when the skill
 // has a cast time (>= .3 s), else 'fire'. Chooses the clip, matches its rate to the recovery time, turns the heroine
 // towards opts.yaw and adds a small lunge / hover (root motion goes through S.player velocity, so colliders apply).
+// which action a skill plays (names in 51-hero-acts.js; the last one of a list is the fallback while the dedicated clip does not exist)
+function castClip(sk, cast, big) {
+  const B = XX.heroBeat, pick = B ? B.pick : (...n) => n[n.length - 1], shape = sk.shape || '', n = sk.hits || 1, swing = ['atk1', 'atk2'], one = () => swing[POSE.alt++ & 1];
+  if (sk.slot === 'buff') return { name: pick('buff', 'release'), solo: true };
+  if (sk.slot === 'ranged') {
+    if (shape === 'arc_cone' || shape === 'line_pierce') return n >= 3 ? { name: n === 3 ? pick('flurry', 'atk1') : 'atk1', names: swing } : { name: one(), names: swing };      // sword light: cut by cut
+    if (shape === 'circle_aoe' || shape === 'ground_zone') return { name: pick(sk.params && sk.params.targetPoint ? 'call' : 'slam', 'release'), solo: true };
+    if (shape === 'multi_projectile') return { name: pick('push', cast >= .3 || big ? 'release' : 'atk3'), solo: true };
+    return { name: pick('point', cast >= .3 || big ? 'release' : one()), solo: true };
+  }
+  if (shape === 'ground_zone') return { name: pick('slam', 'release'), solo: true };
+  if (shape === 'dash_strike') return { name: pick('dash', 'atk3'), names: ['atk1', 'atk2'] };
+  if (n >= 3) return { name: n === 3 ? pick('flurry', 'atk1') : 'atk1', names: swing };
+  if (n === 2) return { name: 'atk1', names: swing };
+  return { name: big || shape === 'circle_aoe' ? 'atk3' : one(), names: swing };
+}
 function castPose(sk, o) {
   if (!sk) return null; o = o || {};
   const slot = sk.slot || 'melee', shape = sk.shape || '', cast = o.castT != null ? +o.castT : +sk.cast || 0, rec = o.recT != null ? +o.recT : (+sk.recovery || .35);
@@ -266,30 +282,26 @@ function castPose(sk, o) {
   if (MED.on) meditate(false);
   if (o.yaw != null && slot !== 'buff' && isFinite(o.yaw)) LOCO.aim = { yaw: +o.yaw, t: .14 };
   const yaw = o.yaw != null && isFinite(o.yaw) ? +o.yaw : P.yaw, grounded = !P.air && !P.fly && !P.swim;
+  // the strike starts with the cast, so that the blade lands on the release frame (51-hero-beat.js). A long cast gathers first, then strikes
+  const PLN = XX.combat && XX.combat.hitPlan ? XX.combat.hitPlan(sk) : { n: 1, gap: 0, first: 0 };
+  const strike = castT => {
+    const c = castClip(sk, castT, big), lead = castT >= .3 ? .22 : castT, n = c.solo ? 1 : PLN.n, first = c.solo && slot === 'ranged' ? 0 : PLN.first, hold = Math.max(castT + (slot === 'buff' ? .6 : .25), castT + rec + .12);
+    const ok = HERO.play(c.name, { hit: Math.max(.05, lead + first), castT, delay: castT > lead ? castT - lead : 0, len: Math.max(lead + first + .16, lead + rec), hold: Math.max(.2, hold - (castT - lead)), clock: castT > .0001 ? { cast: sk } : null, n, gap: PLN.gap, names: c.names });
+    res.clip = c.name; res.hold = hold; return ok;
+  };
   if (phase === 'start') {
-    res.clip = 'charge'; res.rate = clamp(clipDur('charge') / Math.max(.3, cast), .7, 1.5); res.hold = cast;
-    if (wantClip && cast >= .3) XX.playClip('charge', res.rate, { hold: cast, force: true, loop: true });
+    if (wantClip) {
+      if (cast >= .3) { XX.playClip('charge', clamp(clipDur('charge') / Math.max(.3, cast), .7, 1.5), { hold: cast, force: true }); }
+      POSE.struck = strike(cast) ? sk : null;
+    }
     if (wantMotion && (big || slot === 'buff') && grounded) { res.hover = big ? .42 : .16; FX.hoverTo = res.hover; FX.hoverT = cast + Math.min(.5, rec) * .6; }
     if (big) lotusBurst(P.x, P.y + .04, P.z, 1.9, Math.max(.6, cast), .7);
     return res;
   }
   // ---- fire ----
-  let clip, t0 = .06;
-  if (slot === 'buff') { clip = 'release'; t0 = .1; }
-  else if (slot === 'ranged') {
-    if (cast >= .3 || big) { clip = 'release'; t0 = .08; }
-    else if (shape === 'multi_projectile' || (sk.hits || 1) >= 3) { clip = 'atk3'; t0 = .1; }
-    else { clip = (POSE.alt++ & 1) ? 'atk1' : 'atk2'; t0 = .12; }
-  } else {
-    if (shape === 'dash_strike') { clip = 'atk3'; t0 = .14; }
-    else if (cast >= .3 || big) { clip = 'release'; t0 = .08; }
-    else if (shape === 'circle_aoe' || (sk.hits || 1) >= 3) { clip = 'atk3'; t0 = .08; }
-    else { clip = (POSE.alt++ & 1) ? 'atk2' : 'atk1'; t0 = .1; }
-  }
-  const pick = XX.heroPick ? XX.heroPick(sk, { phase, cast, big, alt: POSE.alt }) : null; if (pick) { clip = pick; t0 = 0; }   // 動作由 51-hero-acts.js 決定
-  const hold = Math.max(slot === 'buff' ? .6 : .25, rec + .12), dur = clipDur(clip) * (1 - t0);
-  res.clip = clip; res.rate = slot === 'buff' ? clamp(dur * .92 / hold, .7, 1.35) : pick ? clamp(dur * .7 / hold, .85, 1.5) : clamp(dur * .92 / hold, .85, 2.3); res.hold = hold;
-  if (wantClip) XX.playClip(clip, res.rate, { force: true, hold, t0 });
+  const hold = Math.max(slot === 'buff' ? .6 : .25, rec + .12);
+  if (wantClip && POSE.struck !== sk) strike(0);
+  POSE.struck = null; res.hold = hold;
   if (wantMotion) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let sp = 0, d = .14;

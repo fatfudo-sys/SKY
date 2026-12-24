@@ -574,7 +574,7 @@ XX.EVENTS = ['ready', 'charReady', 'spawn', 'respawn', 'state', 'escape', 'keydo
   'jump', 'doubleJump', 'flyStart', 'flyEnd', 'dodge', 'land',
   'levelup', 'realm', 'enemyKilled', 'playerHit', 'playerDead', 'skillCast', 'equipChanged', 'statsChanged', 'enterZone',
   // [XX town] 煙雨鎮 (docs/modules/town.md §7.4): townReady (45-town), the rest from 85-town-life
-  'townReady', 'coinsChanged', 'bagChanged', 'questStage', 'townJob', 'joinSect', 'townTalk', 'basicHit', 'enemyHit',
+  'townReady', 'coinsChanged', 'bagChanged', 'questStage', 'townJob', 'joinSect', 'townTalk', 'basicHit', 'enemyHit', 'swingStart',
   // [realms] 62-realm.js (docs/modules/realms.md §10)
   'realmLevel', 'breakthrough', 'cultivate', 'xinfa', 'yiGained', 'immune', 'breakAttempt',
   'townTask', 'townLesson', 'gather', 'saveModeChanged'];

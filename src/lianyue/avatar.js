@@ -81,10 +81,10 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   const finish = (ok) => { const f = wait; wait = null; f?.(ok); };
   let going = null; const promise = () => (going = new Promise((r) => { wait = r; }));
   function hold(where, T = 0.45) { if (at === where) return; at = where; shift(T); relax(); emit(where === 'hand' ? 'drawn' : where === 'body' ? 'sheathed' : 'float'); }
-  function to(next) {
+  function to(next, T) {
     if (!STANCES.includes(next)) return Promise.resolve(false); if (next === want && !anim.over && at === { drawn: 'hand', sheathed: 'body', float: 'air' }[next]) return Promise.resolve(true); if (next === want && anim.over && wait) return going;
     finish(false); want = next; const was = anim.over && /^(draw|stow)_/.test(anim.over.c.name) ? anim.over : null, back = was ? 1 - was.t / was.c.dur : 0; if (anim.over) anim.unlayer(); const p = promise();
-    if (!W || fist() || next === 'float' || at === 'air' || riding || show || bare || busy || clip() === 'meditate') { hold(next === 'drawn' ? 'hand' : next === 'float' ? 'air' : 'body'); finish(true); return p; } // 兵器正浮在空中：直接飛回手中或背上
+    if (!W || fist() || next === 'float' || at === 'air' || riding || show || bare || busy || clip() === 'meditate') { hold(next === 'drawn' ? 'hand' : next === 'float' ? 'air' : 'body', T); finish(true); return p; } // 兵器正浮在空中：直接飛回手中或背上
     if (!was && (next === 'drawn' ? at === 'hand' : at === 'body')) { relax(); finish(true); return p; }
     const c = kind(), nm = `${next === 'drawn' ? 'draw' : 'stow'}_${c}`; anim.layer(nm, { at: back * CLIPS[nm].dur, onEvent: (e) => { const T = cover() ? 0 : 0.16; if (e === 'draw:take') hold('hand', T); else if (e === 'stow:give') hold('body', T); }, onDone: (ok) => { if (ok) finish(true); } }); return p;
   }
@@ -261,7 +261,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     object, fairy, get weapon() { return W; }, get springs() { return fairy.springs; },
     get stance() { return want; }, set stance(s) { to(s); }, setStance: to,
     /** 拔出／收回／御器。回傳 Promise：動作做完為 true，中途改變主意為 false */
-    draw: () => to('drawn'), sheathe: () => to('sheathed'), float: () => to('float'),
+    /** draw(T)：出招途中拔劍時，T 秒內到手 */ draw: (T) => to('drawn', T > 0 ? T : undefined), sheathe: () => to('sheathed'), float: () => to('float'),
     /** 御劍飛行的姿勢與踏劍；高度與速度由遊戲控制 a.object */
     ride(on = !riding) { on = !!on; if (on === riding) return; settle(); riding = on; busy = null; queued = null; loop = 'idle'; if (on) anim.play('swordfly', { fade: 0.45 }); else { if (at !== 'air') shift(0.55); relax(0.4); } emit('ride', { on }); }, get riding() { return riding; },
     /** 播放動作。{ fade, speed, onDone, lift, t0 }：speed 為播放速度；t0 從第幾秒開始播；lift = 0 時躍起不離地，高度由遊戲控制 */

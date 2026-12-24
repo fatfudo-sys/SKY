@@ -116,7 +116,8 @@ function clipDur(n) { const a = acts()[n], i = a && info(a); return i ? Math.max
 const LAY = { k: '', a: null, hit: 0, out: 0 }, upper = () => P.fly || P.air || Math.hypot(P.vx, P.vz) > (tune().runTop || 3);
 function play(name, o) {
   if (dead || P.swim && !/^(dead|rise)$/.test(name)) return false; o = o || {}; let a = acts()[name]; if (!a) return false;
-  if (a.move && /flurry|dash|release|slam/.test(ONE.act ? ONE.k : LAY.k) && !o.pri && /^atk/.test(name) && (ONE.act || av.layered)) return true;      // 連斬本身就有三下：命中時的重播略過
+  if (o.hit != null && XX.heroBeat && !a.freeze && !a.loop) { const j = info(a); return j ? beat(name, a, j, o) : false; }
+  ONE.path = null; ONE.lay = false; SEQ = null;
   const up = (P.fly ? a.fly : a.layer) && upper() && (a = acts()[P.fly ? a.fly : a.layer]), i = a && info(a); if (!i) return false;
   if (a.loop && !a.once) { loopK = ''; return true; }
   const rate = o.rate > 0 && !a.once ? o.rate : 1, sp = i.sp * rate, len = i.end - i.t0, hold = o.hold != null ? +o.hold : a.freeze ? .4 : a.free ? 0 : Math.min(len / sp * .7, .6);
@@ -131,7 +132,39 @@ function play(name, o) {
   ONE.act = a; ONE.k = name; ONE.until = T0() + hold; ONE.end = Math.max(.05, i.end - (a.once ? 0 : .02)); ONE.hit = a.out ? i.hit + .1 : 0; ONE.out = a.out ? a.out * rate : 0; ONE.loop = !!a.once; loopK = ''; HERO.hold = hold;
   return true;
 }
-function stop() { if (av.layered) av.unlayer(); LAY.k = ''; if (ONE.act) { ONE.act = null; av.cancel(); loopK = ''; HERO.hold = 0; } }
+// 照節奏出招（51-hero-beat.js）：o.hit 幾秒後命中、o.len 幾秒後可接招、o.hold 佔住雙腳幾秒、o.delay 先等幾秒再起手（前面留給蓄力）
+//   o.clock 'atk'＝跟著 P.atk 走（頓幀、攻速都已算在內）｜{cast:sk}＝施法放出之前跟著詠唱走，保證命中幀對上
+//   o.n／o.gap 多段：每一擊揮一次；片段自己有夠多的命中事件（flurry）就只播一次
+let SEQ = null, PEND = null;
+const casting = sk => { const c = XX.combat && XX.combat.casting && XX.combat.casting(); return c && c.sk === sk && !c.fired ? c : null; };
+function beat(name, a, i, o) {
+  if (o.delay > 0) { PEND = { name, o: Object.assign({}, o, { delay: 0, e0: o.delay }), sk: o.clock && o.clock.cast, t: o.delay }; return true; }
+  // 邊跑、騰空、飛行：對照表有 layer／fly 欄、avatar 有 layer() 時只動上半身，節奏照樣對上
+  const lk = av.layer && (P.fly ? a.fly : upper() && a.layer), la = lk && acts()[lk], li = la && info(la); if (li) { a = la; i = li; }
+  const BT = XX.heroBeat, nm = resolve(a), m = BT.marks(nm, i.c, a), n = o.n || 1, own = n > 1 && m.hits && m.hits.length >= n, at = own ? Array.from({ length: n }, (_, j) => o.hit + j * o.gap) : null;
+  const pt = BT.path(m, { hit: o.hit, len: n > 1 && !own ? o.hit + o.gap : o.len, tight: o.tight, at, out: a.out });
+  if ((a.move || a.grip) && !P.swim) fightT = T0(); const armed = a.move || a.grip; LAY.k = ''; LAY.a = null; LAY.hit = 0;
+  av.unlayer(); av.cancel(); if (!(li ? av.layer(nm, { speed: 1, t0: Math.max(pt.at(0), 1e-3) }) : av.play(nm, { speed: 1, fade: pt.fade, t0: Math.max(pt.at(0), 1e-3), lift: a.lift != null ? a.lift : 1 }))) return false;
+  if (armed && av.holding !== 'hand' && !P.fly && !P.swim) av.draw(o.hit * .7);     // 拔劍出招：命中之前劍已在手
+  const last = o.hit + (n - 1) * (o.gap || 0);
+  ONE.act = li ? null : a; ONE.lay = !!li; ONE.la = a; ONE.k = name; ONE.path = pt; ONE.e = 0; ONE.t0 = T0(); ONE.clk = o.clock || null; ONE.e0 = o.e0 || 0; ONE.until = T0() + (o.hold != null ? o.hold : last + .12); ONE.end = i.end; ONE.hit = 0; ONE.loop = false; ONE.run = n > 1; loopK = ''; HERO.hold = ONE.until - T0();
+  if (!o.seq) SEQ = n > 1 && !own ? { n, i: 0, gap: o.gap, names: o.names || ['atk1', 'atk2'], t: o.clock && o.clock.cast ? 0 : T0() + o.hit, first: o.hit - (o.clock && o.clock.cast ? o.castT - (o.e0 || 0) : 0), until: ONE.until, hold: o.hold } : null;
+  return true;
+}
+function beatTick(dt) {
+  if (PEND) { const c = casting(PEND.sk); if (!c) PEND = null; else if (c.t >= PEND.t) { const p = PEND; PEND = null; play(p.name, p.o); } }
+  if (!ONE.path || !(ONE.act || ONE.lay)) return; const q = ONE.lay && av.fairy.anim.over; if (ONE.lay && !(q && q.upper)) { ONE.lay = false; ONE.path = null; return; }
+  const a = av.fairy.anim, c = ONE.clk; let e = ONE.e + clamp(T0() - ONE.t0, 0, .1); ONE.t0 = T0();      // XX.time：頓幀時跟著慢下來，多段傷害也照它排
+  if (c === 'atk') { if (P.atk > 0) e = P.atkLen - P.atk; else ONE.clk = null; }
+  else if (c && c.cast) { const k = casting(c.cast); if (k) e = k.t - ONE.e0; else { ONE.clk = null; if (SEQ && !SEQ.t) SEQ.t = T0() + SEQ.first; } }
+  ONE.e = e = Math.max(ONE.e, e); const sp = Math.max(0, ONE.path.at(e) - (q ? q.t : a.time)) / Math.max(1e-4, Math.min(dt, 1 / 15)); if (q) q.speed = sp; else a.speed = sp;
+  const S0 = SEQ; if (S0 && S0.t && T0() >= S0.t + Math.min(.035, S0.gap * .28)) {      // 這一擊到了（命中的姿勢留一兩格）→ 起下一擊
+    S0.i++; if (S0.i >= S0.n) { SEQ = null; return; } S0.t += S0.gap; const left = S0.t - T0(), lastOne = S0.i === S0.n - 1;
+    if (left > .02) { const u = ONE.until; play(S0.names[S0.i % S0.names.length], { hit: left, len: left + (lastOne ? .22 : 0), tight: S0.gap < .13, seq: 1, hold: Math.max(u - T0(), left + (lastOne ? .10 : .02)) }); SEQ = S0; ONE.run = !lastOne; beatTick0(); }
+  }
+}
+const beatTick0 = () => { if (ONE.lay) { if (av.fairy.anim.over) av.fairy.anim.over.speed = 1e-4; } else av.fairy.anim.speed = 1e-4; };
+function stop() { SEQ = PEND = null; ONE.path = null; ONE.lay = false; if (av.layered) av.unlayer(); LAY.k = ''; if (ONE.act) { ONE.act = null; av.cancel(); loopK = ''; HERO.hold = 0; } }
 function loop(k) {
   const a = acts()[k]; if (!a) return; if (a.pace && loopK === k) av.fairy.anim.speed = clamp(Math.hypot(P.vx, P.vz) / a.pace, .7, 1.45);
   if (loopK === k) return; const was = loopK; loopK = k;
@@ -151,7 +184,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function drive() {
   const t = T0(), sp = Math.hypot(P.vx, P.vz), Tn = tune(), swim = P.swim && !P.onRaft;
   // ---- 邊緣觸發 ----
-  if (P.atk > E.atk + 1e-4 || (P.atk > 0 && E.atk <= 0)) { E.combo = t - E.comboT > .9 ? 0 : (E.combo + 1) % 3; E.comboT = t; const n = XX.combat && XX.combat.comboIdx ? XX.combat.comboIdx() : E.combo; play('basic' + ((n % 3) + 1), { hold: P.atk }); }
+  if (P.atk > E.atk + 1e-4 || (P.atk > 0 && E.atk <= 0)) { E.combo = t - E.comboT > .9 ? 0 : (E.combo + 1) % 3; E.comboT = t; const n = XX.combat && XX.combat.comboIdx ? XX.combat.comboIdx() : E.combo; const Q = P.swing; if (Q) play('basic' + ((n % 3) + 1), { hit: Q.hit, len: Q.len, clock: 'atk', hold: Math.min(Q.len, XX.heroBeat.LEGLOCK) / Q.rate }); else play('basic' + ((n % 3) + 1), { hold: P.atk }); }
   if (P.dodge > 0 && E.dodge <= 0 && !swim && !P.fly) dodge(); if (!(P.dodge > 0) && !(E.keepT > 0)) E.yaw = P.yaw;
   if (P.air && !P.fly && !swim) {
     if ((P.jumps | 0) === 1 && E.jumps !== 1 && P.vy > 0 && !(P.atk > 0)) play('jump', { hold: .24 });
@@ -165,11 +198,12 @@ function drive() {
   if (ONE.act) {
     const a = av.fairy.anim, busy = !!av.busy, tm = a.time;
     if (busy && ONE.act.freeze && tm >= ONE.act.freeze) a.speed = t < ONE.until ? 1e-4 : Math.max(a.speed, 1.4);     // 停住，等換動作
-    if (busy && ONE.hit && tm > ONE.hit) a.speed = ONE.out;
+    if (busy && ONE.hit && tm > ONE.hit) a.speed = ONE.out * (HIT.stop > 0 ? .06 : 1);
     const move = sp > Tn.moveMin && !P.fly || P.air || swim;
     if (ONE.loop ? t >= ONE.until || P.dodge > 0 : !busy || (t >= ONE.until && (move || tm >= ONE.end || P.fly && ONE.act.move)) || (swim && !/^(dead|rise)$/.test(ONE.k))) { const nx = !swim && !P.air && !PL.dead && ONE.act.next, mv = sp > Tn.moveMin; ONE.act = null; av.cancel(); loopK = ''; if (nx && nx !== 'idle' && !mv) play(nx, { hold: .5 }); }
   }
   if (av.layered) { const q = av.fairy.anim.over; if (LAY.hit && q.t > LAY.hit) q.speed = LAY.out; if (LAY.a && LAY.a.once) { if (q.t > 1.2) q.t = q.t0 = q.t - 1.2; if (t >= LAY.until) av.unlayer(); } if (swim || PL.dead) av.unlayer(); } else LAY.k = '';
+  beatTick(dtN);
   // ---- 循環 ----
   const idle = !P.fly && !swim && !P.air && sp <= Tn.moveMin, tk = t < E.talkT && idle && !PL.meditating; if (tk && t > E.talk0 + .5 && !(XX.ui && XX.ui.talkOpen && XX.ui.talkOpen())) E.talkT = 0;
   if (!ONE.act && idle && loopK === 'run' && !PL.meditating && !P.onRaft && !S.horse && !av.layered) play('stop', { hold: 0 });
@@ -198,6 +232,12 @@ XX.on('levelup', () => { if (calm() && !(ONE.act && !ONE.act.free) && !(XX.enemy
 // 4. 每幀：位置、身體、對外的量測點
 // =====================================================================================================
 const eA = [0, 0, 0], eB = [0, 0, 0], hnd = [0, 0, 0], base = [0, 0, 0], tip = [0, 0, 0], blade = { base, tip }, bH = [0, 0, 0], bT = [0, 0, 0], mat = new Float32Array(16), vel = [0, 0, 0], wnd = [0, 0, 0];
+const streak = { base: [0, 0, 0], tip: [0, 0, 0] }, cutP = [0, 0, 0], cut = [1, 0, 0]; let cutOn = false;
+// 兵器尖端正往哪裡走（單位向量，扣掉身體的移動）：受擊的火花與刀痕順著它
+function cutDir(p, dt) {
+  if (p && cutOn && dt > 0) { const x = p[0] - cutP[0] - P.vx * dt, y = p[1] - cutP[1], z = p[2] - cutP[2] - P.vz * dt, l = Math.hypot(x, y, z); if (l / dt > 3) { cut[0] = x / l; cut[1] = y / l; cut[2] = z / l; } }
+  cutOn = !!p; if (p) { cutP[0] = p[0]; cutP[1] = p[1]; cutP[2] = p[2]; } HERO.cut = p ? cut : null;
+}
 let va, vb, dtN = 0, warp = true, lx = 0, ly = 0, lz = 0, swimK = 0;
 function place(dt) {
   const o = av.object, swim = P.swim && !P.onRaft, sp = Math.hypot(P.vx, P.vz); swimK += ((swim ? 1 : 0) - swimK) * (1 - Math.exp(-dt * 5)); if (swimK < .003) swimK = 0;
@@ -224,7 +264,12 @@ function tick(dt) {
     // 對外的量測點
     mat.set(av.object.matrixWorld.elements); HERO.matrix = mat; av.hand('R', va); hnd[0] = va.x; hnd[1] = va.y; hnd[2] = va.z; HERO.hand = hnd;
     const ok = av.edge(va, vb), held = ok && !av.riding && av.weapon && !av.weapon.worn && av.holding === 'hand'; if (ok) { base[0] = va.x; base[1] = va.y; base[2] = va.z; tip[0] = vb.x; tip[1] = vb.y; tip[2] = vb.z; }
-    HERO.blade = held ? blade : null; { const q = ONE.act || av.layered && LAY.a; HERO.trail = held && q && (q.move || q.swing) && av.swing ? 1 : 0; }
+    HERO.blade = held ? blade : null; const sw = (ONE.act || ONE.lay) && (ONE.path ? ONE.path.trail(ONE.e) : (ONE.act.move || ONE.act.swing) && av.swing), A = ONE.act || ONE.lay && ONE.la;
+    HERO.trail = held && sw ? 1 : 0; HERO.weaponKind = av.weapon && av.weapon.grip ? av.weapon.grip.kind : null;
+    if (sw && !held && A && (A.move || A.swing) && av.weapon && av.weapon.worn) {                // 拳套：拳風跟著出拳的那隻手
+      const cl = LY.CLIPS[resolve(A)], s = cl && cl.hand === 'L' ? 'L' : 'R'; av.hand(s, va); const f = streak; f.base[0] = f.tip[0] = va.x; f.base[2] = f.tip[2] = va.z; f.base[1] = va.y - .10; f.tip[1] = va.y + .09; HERO.streak = f;
+    } else HERO.streak = null;
+    cutDir(held ? tip : HERO.streak ? HERO.streak.tip : null, dt);
     const b = HERO.board; b.w += ((av.riding ? 1 : 0) - b.w) * (1 - Math.exp(-dt * 5)); if (av.riding && ok) { b.hilt = bH; b.tip = bT; for (let i = 0; i < 3; i++) { bH[i] = base[i]; bT[i] = tip[i]; } } else b.tip = null;
     if (now() > tagT) { tagT = now() + 700; tag(); wantWeapon(false); }
     fails = 0;
