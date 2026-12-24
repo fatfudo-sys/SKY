@@ -2893,7 +2893,7 @@ void main(){vec3 P=vPw.xyz;if(P.y<uClipY)discard;vec2 p=P.xz;float wy=P.y-uWO.y,
   vec3 so=mix(vec3(.335,.27,.195),vec3(.455,.375,.27),n3*.6+n1*.4);so=mix(so,mix(lum3(pt.rgb),pt.rgb,.62)*(.76+.24*n1),cov);so=mix(so,XM_MEAN[${window.XM_BAKE.NAMES.indexOf('SAND_PEBBLE')}].rgb*vec3(.64,.60,.53),smoothstep(.42,.62,worn*(.6+n2)));
   so=mix(so,mix(vec3(.60,.585,.55),vec3(.70,.67,.62),n2)*(.75+.35*n4),smoothstep(.35,.65,spF));
   so=mix(so,mix(vec3(.45,.415,.275),gm,.40)*.88,clamp(.45+gw*.9-worn*.45-cov,0.,.80)*smoothstep(.20,.58,n2*.6+n4*.4));
-  vec3 tg=gm*mix(vec3(.76,.84,.82),vec3(1.16,1.08,.92),smoothstep(.2,.8,n3*.5+n1*.5))*(.82+.24*n2+.12*n4);c=mix(so,tg,turf);}
+  vec3 tg=gm*mix(vec3(.76,.84,.82),vec3(1.16,1.08,.92),smoothstep(.2,.8,n3*.5+n1*.5))*(.82+.24*n2+.12*n4)*vec3(.91,.91,.87);c=mix(so,tg,turf)*mix(1.,.60,(1.-smoothstep(uGrassFar*.35,uGrassFar*1.05,d))*gw);}   // between standing blades the ground lies in their shade
  if(road>.015){vec3 r;float a=max(sd,0.);
   if(trK>.5){float q=(a+(n1-.5)*.22-.50)/.17,rut=exp(-q*q);r=mix(vec3(.345,.28,.205),vec3(.475,.395,.295),n3*.4+n1*.35+.25*n2);r=mix(r,r*vec3(.72,.70,.68),rut*.75)*(.86+.28*n4);
    r=mix(r,gm*.9,smoothstep(.95,1.85,a+(n2-.5)*1.1+(n1-.5)*.9)*.55*smoothstep(.02,.30,M.r));}
@@ -9043,7 +9043,7 @@ $('pWeed').textContent=(S.surf?'pads '+(AQP.nLily+AQP.nRound)+' · flowers '+AQP
 let bi=-1,bv=.05;zz.forEach((v,i)=>{if(v>bv){bv=v;bi=i}});$('pZone').textContent=bi<0?'—（無水）':nm[bi]+' '+(bv*100|0)+'% · '+aquaSpeedJS(P.x,P.z).toFixed(2)+' m/s'}
 $('pG5').textContent=(S.g5?'岩壁 G5 · 突出岩塊 '+(S.clad?cliffRocks.length:0):'岩壁 off')+' · 草葉 '+CAPG.drawn+' / '+CAPG.n+'（石頂 '+CAPG.rockN+' · 崖頂 '+CAPG.rimN+'）';
 bUI();$('pMdl').textContent=MD.inst.length?MD.inst.length+' 物件 · '+mdTris.toLocaleString()+' △':'—';$('pRock').textContent=S.facet?('擊碎 '+HIT.broken+' · '+ROCK.n+' / '+rockList().length+' · '+ROCK.vars.length+' 造型 · '+ROCK.tris+' tri/顆'):'舊版圓石';
-$('pAuto').textContent=AQ.on?(AQ_RUNGS[AQ.rung].label+' · '+Math.round(AQ.scale*100)+'% · p50 '+AQ.p50.toFixed(1)+' ms · miss '+(AQ.miss*100).toFixed(0)+'%'):'off'}
+$('pAuto').textContent=AQ.on?(AQ_RUNGS[AQ.rung].label+' · '+Math.round(AQ.real*100)+'% · p50 '+AQ.p50.toFixed(1)+' ms · miss '+(AQ.miss*100).toFixed(0)+'%'):'off'}
 const rockLab={b:null,on:true,t:0,carry:0,list:[],lastHUD:-1};
 const rockData=new Float32Array(44*4);
 function rockVelocity(x,y,on){
@@ -9121,7 +9121,7 @@ const AQ_RUNGS=[
 {lvl:3,sm:4,refl:0,ao:1,gd:.6, lod:.75,scale:.7, msaa:2,cost:.48,label:'R6 倒影關'},
 {lvl:4,sm:4,refl:0,ao:1,gd:.5, lod:.7, scale:.8, msaa:2,cost:.30,label:'R7 輕量材質 · 水霧減量 · 水草關'},
 {lvl:4,sm:4,refl:0,ao:1,gd:.35,lod:.5, scale:.5, msaa:1,cost:.20,lite:1,label:'R8 輕量材質 · 無反鋸齒'}];
-const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,jsF:0,sm:0,scaleOverride:null,
+const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:null,scale:1,real:1,reflDiv:2,msaa:4,ao:0,grass:1,lod:1,lite:0,slow:0,jsF:0,sm:0,scaleOverride:null,
 ring:new Float32Array(150),rn:0,ri:0,win:0,hold:0,p50:16.7,p90:16.7,mean:16.7,miss:0,bad:0,stable:0,vsync:0,
 probe:null,fail:[],run:null,block:0,t:0,lastChange:0,hist:[],why:''};
 const aqScale=r=>{const o=AQ.scaleOverride,s=AQ_RUNGS[r].scale;return o==null?s:AQ.on?Math.min(o,s):o};
@@ -9286,10 +9286,10 @@ const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);
 let dO=Math.min(dpr,Math.sqrt(FSR_OUT_MAX/css)),di=dO*FSR.k;const B=(PX_BUDGET[qName]||2.6)*1e6;
 if(css*di*di>B)di=Math.sqrt(B/css);
 {let d0=dpr*Q.dpr;if(css*d0*d0>B)d0=Math.max(Math.min(d0,Q.dpr),Math.sqrt(B/css));di=Math.min(di,d0)}
-dO=Math.min(dO,di/FSR_MIN);dO=Math.round(dO*32)/32;di=Math.min(di,dO*FSR.k);di*=AQ.scale;di=Math.max(di,dO*FSR_FLOOR);di=Math.round(di*64)/64;
+dO=Math.min(dO,di/FSR_MIN);dO=Math.round(dO*32)/32;di=Math.min(di,dO*FSR.k);const d1=di;di*=AQ.scale;di=Math.max(di,dO*Math.min(FSR_FLOOR,FSR.k*.7));di=Math.round(di*64)/64;
 const ow=Math.max(320,Math.floor(innerWidth*dO)),oh=Math.max(200,Math.floor(innerHeight*dO));
 if(canvas.width!==ow)canvas.width=ow;if(canvas.height!==oh)canvas.height=oh;
-FSR.ow=ow;FSR.oh=oh;FSR.w=Math.min(ow,Math.max(256,Math.floor(innerWidth*di)));FSR.h=Math.min(oh,Math.max(1,Math.round(FSR.w*oh/ow)));AQ.px=di;FSR.on=true;return true}
+FSR.ow=ow;FSR.oh=oh;FSR.w=Math.min(ow,Math.max(256,Math.floor(innerWidth*di)));FSR.h=Math.min(oh,Math.max(1,Math.round(FSR.w*oh/ow)));AQ.px=di;AQ.real=di/d1;FSR.on=true;return true}
 function fsrSet(mode){
 if(!(mode in FSR_MODES))mode='off';const was=FSR.on;FSR.mode=mode;FSR.k=FSR_MODES[mode];
 if(mode!=='off'&&FSR.bad)FSR.bad=false;
@@ -9299,13 +9299,13 @@ XX.fsr={set:fsrSet,get:()=>FSR.mode,modes:()=>Object.keys(FSR_MODES),ratio:m=>FS
 state:()=>({mode:FSR.mode,k:FSR.k,on:FSR.on,bad:FSR.bad,why:FSR.why,w:rndW(),h:rndH(),ow:canvas.width,oh:canvas.height,sharp:FSR.sharp})}}
 function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css))return;const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);let d=dpr*Q.dpr;
 const B=(PX_BUDGET[qName]||2.6)*1e6;if(css*d*d>B)d=Math.max(Math.min(d,Q.dpr),Math.sqrt(B/css));d=Math.round(d*32)/32;
-d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}
+const d1=d;d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;AQ.real=d/d1; canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}
 if(typeof window.XX==='object'&&window.XX){
 XX.setAuto=(mode,rung)=>{mode=mode==='off'||mode===false?'off':mode==='fixed'?'fixed':'auto';AQ.mode=mode;AQ.on=mode==='auto';
 if(mode==='off')aqRung(0,'off');else if(mode==='fixed')aqRung(rung==null?AQ.rung:rung,'fixed');else aqResetWindow(1);aqRescale();
 try{const cb=$('cAuto');if(cb)cb.checked=AQ.on}catch(e){}return AQ.mode};
-XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,label:R.label+' · 解析度 '+Math.round(AQ.scale*100)+'%',quality:qName,
-scale:AQ.scale,px:AQ.px,refl:AQ.reflDiv,smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
+XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,label:R.label+' · 解析度 '+Math.round(AQ.real*100)+'%',quality:qName,
+scale:AQ.scale,real:AQ.real,px:AQ.px,refl:AQ.reflDiv,smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
 mean:+AQ.mean.toFixed(2),jsMs:AQ.js==null?null:+AQ.js.toFixed(2),late:AQ.why,grass:AQ.grass,lod:AQ.lod,ao:AQ.ao,vsyncHz:null,budgetMs:+AQ.target.toFixed(2),gpuMs:gq.last,probing:!!AQ.probe,override:AQ.scaleOverride}};
 const aqRescale=()=>{const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}return AQ.scale};
 XX.setRenderScale=s=>{AQ.scaleOverride=s==null||!isFinite(s)?null:clamp(Math.round(+s*20)/20,.5,1);return aqRescale()};
@@ -14631,7 +14631,7 @@ place(); if (!acc.f) { el.textContent = '效能詳情：畫面暫停中'; zero()
 const r = last = read(), L = [], a = r.auto, Qn = { low: '低', med: '中', high: '高', ultra: '極' }[r.quality] || r.quality;
 L.push(r.fps.toFixed(0) + ' FPS　每幀 ' + r.frameMs.toFixed(1) + ' ms　程式 ' + r.jsMs.toFixed(1) + ' ms' + (r.gapMs != null ? '　計時外 ' + r.gapMs.toFixed(1) + ' ms' : ''));
 L.push('算繪 ' + r.w + '×' + r.h + (r.w !== r.ow ? ' → ' + r.ow + '×' + r.oh : '') + '　MSAA×' + (r.msaa || 1) + (r.hdr ? '　HDR' : ''));
-L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關' + (a && a.scale < 1 ? ' · 解析度 ' + Math.round(a.scale * 100) + '%' : ''))); if (!small) L.push('');
+L.push('畫質 ' + Qn + '　動態 ' + (a && a.on ? a.label : '關' + (a && a.real < 1 ? ' · 解析度 ' + Math.round(a.real * 100) + '%' : ''))); if (!small) L.push('');
 if (!ext) L.push('此瀏覽器不提供 GPU 計時，以下只有三角形數'); else if (!r.gpu) L.push('GPU 計時尚無結果（顯示卡忙碌或計時中斷）');
 L.push(pad('項目', 10) + (r.gpu ? pad('GPU ms', 9) : '') + pad('三角形', 9) + '繪製');
 if (touch()) {
@@ -36662,6 +36662,8 @@ body.xh-modal #xh{opacity:0}
 #xhHint .bd b{display:block;font:700 14px/1.4 ${KAI};letter-spacing:.2em;color:var(--cin)}
 #xhHint .sk{display:inline-block;margin-top:4px;padding:0;font:500 11px/1.4 ${SERIF};color:var(--ink3);background:none;border:0;border-bottom:1px solid currentColor;cursor:pointer;letter-spacing:.1em}
 #xhHint .sk:hover{color:var(--cin)}
+#xhHint .lo,#xhHint .no{min-height:36px;padding:4px 10px;margin:6px 8px 0 0;font-size:13px;border:1px solid currentColor;border-radius:3px;touch-action:manipulation}#xhHint .lo{color:var(--cin);font-weight:700}
+body.touch #xhHint .lo,body.touch #xhHint .no{min-height:44px;padding:4px 14px}
 
 /* ---- toasts / banners (above panels) ---- */
 #xhTop,#xhMid{position:fixed;inset:0;z-index:34;pointer-events:none;color:#f6efe0;overflow:hidden}
@@ -37978,7 +37980,7 @@ try {
 if (typeof XX.autoState === 'function') {
 const a = XX.autoState() || {};
 if (typeof a.quality === 'string') tier = a.quality; else if (typeof a.tier === 'string') tier = a.tier;
-if (isFinite(a.scale)) scale = +a.scale;
+if (isFinite(a.real)) scale = +a.real;
 if (a.refl != null) refl = a.refl; else if (a.reflDiv != null) refl = a.reflDiv;
 } else if (typeof AQ === 'object' && typeof AQ_LV === 'object') {
 const lv = AQ_LV[AQ.on ? AQ.lvl : 0] || {}; scale = lv.scale; refl = lv.reflDiv;
@@ -38208,7 +38210,7 @@ if (!SET.fps) return;
 const r = raw || dt || 0; FPS.n++; FPS.t += r; if (r > FPS.worst) FPS.worst = r;
 if (FPS.t >= .5) {
 let t = Math.round(FPS.n / FPS.t) + ' FPS · ' + (FPS.t * 1000 / FPS.n).toFixed(1) + ' ms';
-try { if (typeof XX.autoState === 'function') { const a = XX.autoState(); if (a && isFinite(a.scale)) t += ' · ' + Math.round(a.scale * 100) + '%'; }
+try { if (typeof XX.autoState === 'function') { const a = XX.autoState(); if (a && isFinite(a.real)) t += ' · ' + Math.round(a.real * 100) + '%'; }
 const f = XX.fsr && XX.fsr.state(); if (f && f.on) t += ' · 升頻 ' + f.w + '×' + f.h + '→' + f.ow + '×' + f.oh; else t += ' · ' + rndW() + '×' + rndH();
 } catch (e) { }
 fpsEl.textContent = t; FPS.n = 0; FPS.t = 0; FPS.worst = 0;
@@ -38670,8 +38672,8 @@ const HINTS = [
 { id: 'fly', t: '御劍', when: () => hintFlag.jump && hintFlag.moved > 40 && !nearEnemy(30), d: () => TOUCH ? '二段跳後再按一次 ' + K2('跳') + ' 即可御劍飛行；' + K2('降') + ' 下降，輕點 ' + K2('跳') + ' 收劍。飛行會消耗' + resName() + '。' : '二段跳後再按一次 ' + K2(keyName('jump')) + ' 御劍飛行；按住升空、' + K2(keyName('descend')) + ' 下降，輕點收劍。飛行會消耗' + resName() + '。', ok: () => hintFlag.fly },
 { id: 'book', t: '修習', when: () => { const R = XX.realm && XX.realm.ready ? XX.realm.state() : null; return (R ? R.m.lv >= 2 || R.m.r > 0 : (PL.lv | 0) >= 2) || (PL.skillPts | 0) > 3; }, d: () => TOUCH ? '升級可得屬性點與技能點：按右上 ' + K2('技') + ' 修習功法，' + K2('人') + ' 分配六維。' : '升級可得屬性點與技能點：' + K2(keyName('skillBook')) + ' 開啟技能書修習功法，' + K2(keyName('sheet')) + ' 分配六維屬性。', ok: () => hintFlag.book }
 ];
-const LOWQ = { id: 'lowq', low: true, t: '畫面流暢', ok: () => false, d: () => '這裡的景物對顯示卡較吃力。改用「低」畫質會順暢許多，之後仍可在設定改回。', b: '<button type="button" class="sk lo">改用低畫質</button>　<button type="button" class="sk no">維持現狀</button>' };
-function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + '<br>' + (hn.b || '<button type="button" class="sk">不再提示</button>') + '</div>'; hEl.classList.add('on'); }
+const LOWQ = { id: 'lowq', low: true, t: '畫面流暢', ok: () => false, d: () => '這裡的景物對顯示卡較吃力。改用「低」畫質會順暢許多，之後仍可在設定改回。', b: '<div><button type="button" class="sk lo">改用低畫質</button><button type="button" class="sk no">維持現狀</button></div>' };
+function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + (hn.b || '<br><button type="button" class="sk">不再提示</button>') + '</div>'; hEl.classList.add('on'); }
 function hintHide() { hEl.classList.remove('on'); hint.cur = null; }
 hEl.addEventListener('click', guard(e => { const bc = e.target.classList; if (bc && bc.contains('lo')) { hintHide(); setQ('low'); syncSegs(); return; } if (bc && bc.contains('no')) { hintHide(); return; } if (bc && bc.contains('sk')) { SET.hints = false; saveSet(); hintHide(); uiToast('已關閉新手指引（可於選單重新開啟）'); syncSegs(); } }, 'hintSkip'));
 function hintTick(raw) {
@@ -39078,6 +39080,7 @@ body.touch #xxFarmPanel [data-act=close]{white-space:nowrap}
 }
 @media (orientation:landscape) and (max-height:520px){body.touch #qzBox{width:calc(100vw - 16px - var(--sl) - var(--sr));height:calc(100vh - 12px);height:calc(100dvh - 12px);grid-template-columns:minmax(0,1fr) 250px}body.touch #qzHdr{padding:3px 8px 3px 14px}body.touch :is(#qzHdr span:first-child){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #xtStack #xhHint .sk{position:relative}#xtStack #xhHint .sk::after{content:'';position:absolute;inset:-10px -14px}
+#xtStack #xhHint :is(.lo,.no){min-height:40px;margin:5px 8px 0 0;padding:6px 14px;font-size:13px}#xtStack #xhHint :is(.lo,.no)::after{inset:-3px -3px}
 
 /* ---- landscape sizes ---- */
 @media (orientation:landscape){#xt #xhBuffs{max-height:var(--bfh,none);overflow:hidden}}
@@ -55519,9 +55522,9 @@ const cap=q>=3?260:q===2?180:100;if(mem>cap){const L=[];for(const c of cells)for
 }
 let ft=0;
 function tick(e){const now=performance.now(),dt=ft?now-ft:16;ft=now;const jump=hyp(e[0]-lastC[0],e[2]-lastC[1])>30;lastC=[e[0],e[2]];stream(e,jump?900:clamp(dt*.16,2.5,220));}
-const mdx=gl.getExtension('WEBGL_multi_draw'),MC=new Int32Array(4096),MO=new Int32Array(4096);
+const mdx=gl.getExtension('WEBGL_multi_draw'),MC=new Int32Array(8192),MO=new Int32Array(8192);
 function runs(m,A){
-if(!A.length)return;let n=0;for(const[o,c]of A){if(!c)continue;if(n&&MO[n-1]+MC[n-1]*m.sz===o*m.sz)MC[n-1]+=c;else if(n<4096){MO[n]=o*m.sz;MC[n++]=c;}}if(!n)return;
+if(!A.length)return;let n=0;for(const[o,c]of A){if(!c)continue;if(n&&MO[n-1]+MC[n-1]*m.sz===o*m.sz)MC[n-1]+=c;else if(n<8192){MO[n]=o*m.sz;MC[n++]=c;}}if(!n)return;
 gl.bindVertexArray(m.vao);if(mdx&&n>1)mdx.multiDrawElementsWEBGL(gl.TRIANGLES,MC,0,m.ty,MO,0,n);else for(let i=0;i<n;i++)gl.drawElements(gl.TRIANGLES,MC[i],m.ty,MO[i]);KIT.stats.drawn++;
 }
 function drawCell(c,q,e,L2,H){
