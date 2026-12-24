@@ -289,7 +289,7 @@ function open(o, onDone, onBack) {
 function openYaw() {
   try {
     const L = (XX.colliders || []).filter(c => c && !c.off && !c.noCam && Math.hypot(c.x - P.x, c.z - P.z) < 9 + (c.hw == null ? c.r || 0 : Math.hypot(c.hw, c.hd)) && (c.hw == null ? (c.r || 0) > .5 : true)), y = P.y + 1.3;
-    const hit = (x, z) => hAt(x, z) > y || L.some(c => { const top = c.top != null ? c.top : c.h != null ? hAt(c.x, c.z) + c.h : 1e9; if (y > top || (c.bot != null && y < c.bot)) return false; const dx = x - c.x, dz = z - c.z; if (c.hw == null) return Math.hypot(dx, dz) < c.r + .2; const w = c.yaw || 0, cs = Math.cos(w), sn = Math.sin(w); return Math.abs(cs * dx - sn * dz) < c.hw + .2 && Math.abs(sn * dx + cs * dz) < c.hd + .2; });
+    const hit = (x, z) => hAt(x, z) > y || XX.groundY(x, z, y + 1.2) > y || L.some(c => { const top = c.top != null ? c.top : c.h != null ? hAt(c.x, c.z) + c.h : 1e9; if (y > top || (c.bot != null && y < c.bot)) return false; const dx = x - c.x, dz = z - c.z; if (c.hw == null) return Math.hypot(dx, dz) < c.r + .2; const w = c.yaw || 0, cs = Math.cos(w), sn = Math.sin(w); return Math.abs(cs * dx - sn * dz) < c.hw + .2 && Math.abs(sn * dx + cs * dz) < c.hd + .2; });
     let best = null, m = -1; for (let i = 0; i < 24; i++) {
       const a = P.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, d = a + .32; let f = 0;       // d: from her towards the camera
       for (const s of [-1.4, 0, 1.4]) { let r = .8; while (r < 5 && !hit(P.x + Math.sin(d) * r + Math.cos(d) * s * r / 5, P.z + Math.cos(d) * r - Math.sin(d) * s * r / 5)) r += .4; f += s ? r * .5 : r; }

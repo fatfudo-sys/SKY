@@ -543,14 +543,22 @@ function stageTick(cdt) {
   let lx = c.fx + rx * ox, ly = c.fy + oy, lz = c.fz + rz * ox;
   gatherNear(c.fx, c.fy, c.fz, c.dist + 2);
   let free = c.dist; const n = clamp(Math.ceil(c.dist / .2), 4, 28);
+  // steps and terraces are surfaces, not colliders: groundY keeps the camera from ending inside a flight of stairs
   // the collision ray starts at the focus (not the shifted look point, which a large sy can push below the ground:
   // review F3, the portrait 全身 camera ended in the grass / under the terrain) and ends at the unblocked camera spot
   const ex = lx - dx * c.dist - c.fx, ey = ly - dy * c.dist - c.fy, ez = lz - dz * c.dist - c.fz;
-  for (let i = 1; i <= n; i++) { const u = i / n; if (c.dist * u < .45) continue; if (camBlocked(c.fx + ex * u, c.fy + ey * u, c.fz + ez * u)) { free = Math.max(.4, c.dist * (i - 1) / n - .1); break; } }
+  for (let i = 1; i <= n; i++) { const u = i / n; if (c.dist * u < .45) continue; const qx = c.fx + ex * u, qy = c.fy + ey * u, qz = c.fz + ez * u; if (camBlocked(qx, qy, qz) || XX.groundY(qx, qz, qy + 1.2) > qy - .1) { free = Math.max(.4, c.dist * (i - 1) / n - .1); break; } }
+  // pulled in by a wall: widen the lens so that she keeps her size and her place on screen (before, a portrait equipment page
+  // opened indoors showed only her legs); at the widest lens she grows, but stays where the page wants her
+  let fov = c.fov;
+  if (free < c.dist - .01) {
+    const t2 = Math.min(Math.tan(37 * PI / 180), th * c.dist / free), s = Math.min(1, t2 * free / (th * c.dist));
+    if (t2 > th) { fov = Math.atan(t2) * 360 / PI; lx = c.fx + rx * ox * s; ly = c.fy + oy * s; lz = c.fz + rz * ox * s; }
+  }
   const pos = cam.pos;
   pos[0] = lx - dx * free; pos[1] = ly - dy * free; pos[2] = lz - dz * free;
   const minY = Math.max(hAt(pos[0], pos[2]) + .2, waterH(pos[0], pos[2]) + .2); if (pos[1] < minY) pos[1] = minY;
-  C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = c.fov; C.init = true; C.blocked = free < c.dist - .01;
+  C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = fov; C.init = true; C.blocked = free < c.dist - .01;
 }
 // The engine builds its view with M4.lookAt(S.cam.pos, playerEye) and M4.persp(58°): substitute our look point / FOV there
 // (the same two calls are used by the target-reticle projection, so everything stays consistent).
