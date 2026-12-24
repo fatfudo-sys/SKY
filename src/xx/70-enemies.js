@@ -1185,7 +1185,7 @@ function buildInstances() {
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < DL.length; i++) {
       const e = DL[i];
-      const d = hyp(e.x - cx, e.z - cz), near = d < hiD;
+      const d = hyp(e.x - cx, e.z - cz) / (XX.lensK || 1), near = d < hiD;
       if (pass === 0) { e.vis = d < (e.T.far || T.drawDist) && (!XX.sphereVisible || (XX.shadowSees || XX.sphereVisible)(e.x, e.y + e.h * .5, e.z, e.h * .8 + e.r + (e.boss ? 5 : 1.2))); }
       const kd = kit && kit.defs[e.T.model] && !e._v2 ? (kit.models[e.T.model] ? 2 : 1) : 0;      // [mobKit] 2 = drawn by the creature kit (72-mobkit-gl.js), 1 = its body is still being built → old model
       if (kd === 1 && e.vis) kit.want(e.T.model);

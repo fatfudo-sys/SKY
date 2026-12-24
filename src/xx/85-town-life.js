@@ -626,7 +626,7 @@ function handTask(id) {             // → {ok, text}
     while (n > 0) { const k2 = has('honeysuckle') >= has('mint') ? 'honeysuckle' : 'mint'; if (!take(k2, 1)) break; n--; }
   }
   delete ST.tasks[id]; ST.taskCd[id] = 60;
-  const r = RLM(), giver = npcRec(T.giver) || P; let xp = 0, capped = false;
+  const r = RLM(), giver = XX.interior && XX.interior.active ? P : npcRec(T.giver) || P; let xp = 0, capped = false;
   if (r) {
     if (payOk(T.giver)) xp = r.taskXp(T.base); else capped = true;      // RC-6 + review: per-giver cap in a play-time window
   }
@@ -1566,9 +1566,10 @@ XX.townLife = {
   get state() { return ST; },
   items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE, drops: DROPS,
   coins, addCoins, has, give, take, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
+  rest: (after, label) => restCh(0, after, label),      // [cottage] the free rest of 沈嬸 as a dialog choice; the bed at home offers the same one
   quest, setStage, markers, talk, job: () => ST.job, takeJob, dropJob,
   respawnLabel, setRespawn, joined: () => !!ST.sect, joinSect,
-  showCoins: () => !ST.sect || !!(WT.isTown && WT.isTown(P.x, P.z)) || (XX.zone && XX.zone.id === 'town'),
+  showCoins: () => !ST.sect || !!(WT.isTown && (q => WT.isTown(q.x, q.z))(XX.interior && XX.interior.active && XX.interior.outside || P)) || (XX.zone && XX.zone.id === 'town'),
   begin, openBag, ferry, startDrill, drill: () => ({ on: DR.on, ok: DR.ok, seq: DR.seq, cue: DR.cue ? +DR.cue.t.toFixed(2) : null }),
   crateMobs: () => CM.slice(), board: () => { try { XX.ui.talk(boardDialog()); return true; } catch (e) { return false; } },
   prop: id => { const A = PROPS[id]; if (!A) return false; XX.emit('townTalk', id); A.act(); syncProps(); return true; },

@@ -320,8 +320,9 @@ function* solidSoup(){
 }
 // 低 and the governor's last rungs draw with a short program (09-lite.js)
 const prog=XL.duo('qzBld',()=>[VS,FS()],()=>[XL.houseVS(VS),XL.houseFS()],p=>{gl.useProgram(p);gl.uniform1iv(p.u('uLY'),LY.map(n=>XM_BAKE.L[n]));const l=p.u('uTxt');if(l)gl.uniform1i(l,7);},true);
+const early=()=>KIT.txt||(KIT.txt=atlas());   // 99-qz-in-3-gl.js needs the writing before 青州 is built
 function* initGL(){
-  prog();yield;KIT.txt=atlas();yield;
+  prog();yield;early();yield;
   const b=KIT.far;REG.m=upload(b);KIT.stats.mb+=REG.m.bytes/ 1048576;KIT.far=null;KIT.on=true;
 }
 const tier=()=>qName==='low'?0:qName==='med'?1:qName==='high'?2:3;
@@ -377,6 +378,6 @@ function shadow(c){
   for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }
-Object.assign(KIT,{prog,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
+Object.assign(KIT,{prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
 XX.qzKit=KIT;
 })();

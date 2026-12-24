@@ -66,7 +66,7 @@ const MISC_SRC = {
   mt_sand: ['煉器', '拆解裝備；精英與首領妖物亦有'], mt_spirit: ['煉器', '拆解地品以上裝備；首領、世界首領、修練塔亦有'], mt_soul: ['煉器', '拆解裝備'],
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
-  oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['任務', '青州主線劇情'],
+  oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['掉落', '紫霄雷麟（少見）；支線「赤砂內亂」謝禮一枚'],
   lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田總覽 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
 };
 function sources(id) {
@@ -81,7 +81,7 @@ function sources(id) {
     if (id === 'wood' || id === 'bamboo') add('採集', '鎮外' + (id === 'wood' ? '枯枝' : '竹叢') + '（按 F）'); if (['herb', 'honeysuckle', 'mint', 'tr_01'].includes(id)) add('採集', '鎮外花草');
     if (XX.worldGather) for (const n of XX.worldGather.ecoNodes()) if (n.drop === id) add('採集', n.name);
     if (['q2_array_stone', 'tr_19', 'tr_22', 'tr_18', 'tr_20', 'it_50'].includes(id)) add('採集', '敲擊山石探礦'); if (['tr_21', 'tr_06', 'tr_01', 'herb', 'wood'].includes(id)) add('採集', '對樹木練功');
-    if (XX.ch2World) for (const n of Object.values(XX.ch2World.NODES)) if (n.drops && n.drops.includes(id)) add('採集', '青州・' + n.name);
+    if (XX.ch2World) for (const n of Object.values(XX.ch2World.NODES)) if (n.drops && n.drops.includes(id)) add('採集', '青州・' + n.name); else if (n.rare && n.rare[0] === id) add('採集', '青州・' + n.name + '（稀有）');
     if (TL.drops) for (const t in TL.drops) if (TL.drops[t] === id) add('掉落', mobName(t)); if (id === 'herb') add('掉落', '青冥林妖物');
     if (JP.test(id)) { add('掉落', '各地妖物（少見）'); add('煉器', '拆解同屬性裝備'); }
     if (XX.mijing) for (const m of Object.values(XX.mijing.list)) m.get.forEach((g, t) => { if (g && g[id]) add('秘境', m.name + ' 第' + '一二三'[t - 1] + '重'); });

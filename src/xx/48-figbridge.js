@@ -27,7 +27,7 @@
   let selT = 0;
   const human = e => e && e.T && e.T.model === 'human' && !e.figB && !e.noV2;
   function select() {
-    const F = FIG(), ES = XX.enemySys, T = XX.town, cam = S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
+    const F = FIG(), ES = XX.enemySys, T = XX.town, IN = XX.interior && XX.interior.active, cam = IN ? [S.player.x, 0, S.player.z] : S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
     const low = typeof qName === 'string' && qName === 'low', D = low ? CFG.distLow : CFG.dist, DT = low ? CFG.townLow : CFG.town;
     CAND.length = 0;
     const add = (o, d, lim, town) => { const had = REC.has(o); if (d < lim + (had ? CFG.keep : 0)) CAND.push({ o, d: d - (had ? 2 : 0), town }); };
@@ -76,7 +76,7 @@
   function pending(e) {
     const b = XX.route && XX.route.build, K = XX.figKit; if (!CFG.on || !b || !b.fig || !K || !K.ok || !b.cfg.figs || !b.cfg.enabled || b.cfg.figRig !== 'v2' || !human(e)) return false;
     const t = performance.now(), R = REC.get(e); if (!e._v2w) e._v2w = t;
-    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]); if (d > (typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
+    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]) / (XX.lensK || 1); if (d > (typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
     if (R) { const f = b.fig.get(R.id); if (!f || !f.fk || !f.fk.key || (K.badLooks && K.badLooks[f.fk.key])) return false; }
     return t - e._v2w < (R || !b.ready || d < 45 ? 6e4 : 1500);
   }

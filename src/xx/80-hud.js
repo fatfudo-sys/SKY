@@ -1044,7 +1044,7 @@ function drawQuestMark() {
   const t = XX.townLife; if (!t || !t.quest) return 0;
   const q = t.quest(); if (!q || q.hidden || !q.target || !isFinite(q.target.x)) return 0;
   const M = typeof VP !== 'undefined' ? VP : null; if (!M) return 0;
-  const tg = q.target, x = tg.x, z = tg.z, y = (isFinite(tg.y) ? tg.y : P.y) + (tg.h || 2.45);
+  const IR = XX.interior, tg = IR && IR.active ? IR.wayTo(q.target) : q.target, x = tg.x, z = tg.z, y = (isFinite(tg.y) ? tg.y : P.y) + (tg.h || 2.45);
   const dist = Math.hypot(x - P.x, z - P.z); if (dist < 2.2) return 0;
   let w = M[3] * x + M[7] * y + M[11] * z + M[15], cx = M[0] * x + M[4] * y + M[8] * z + M[12], cy = M[1] * x + M[5] * y + M[9] * z + M[13];
   const r = XX.canvasRect(), now = performance.now(), gold = '#ecd391';
@@ -1366,7 +1366,8 @@ function updTown() {
   const key = q.stage + '|' + q.title + '|' + q.text;
   if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = noKeys(q.text); if (first) pulse(qtEl, 'pop'); }
   let d = '';
-  if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
+  if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
+  else if (q.target && isFinite(q.target.x)) { const m = Math.hypot(q.target.x - P.x, q.target.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
 }
 // [XX route] 千級天梯 step counter (route.md §6.2): top-centre scroll, Chinese numerals, 0-1000 bar with 10 landing ticks
@@ -1566,10 +1567,11 @@ function buildMapLayer() {
   MAP.layer = L;
 }
 function drawMini() {
-  const c = MAP.cv, css = c.clientWidth || 132, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
+  const c = MAP.cv, IR = XX.interior, css = c.clientWidth || 132, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
   if (c.width !== px) { c.width = c.height = px; }
   const g = MAP.g || (MAP.g = c.getContext('2d')), R = TUNE.mapRange, s = px / (2 * R), h2 = px / 2;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, px, px);
+  if (IR && IR.active) { IR.drawPlan(g, px, dpr); return; }      // [interior] the plan of the room
   const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] the lower world has its own layer
   if (QL) g.drawImage(QL.cv, (QL.x1 - P.x - R) * QL.k, (QL.z1 - P.z - R) * QL.k, 2 * R * QL.k, 2 * R * QL.k, 0, 0, px, px);
   else if (MAP.layer) g.drawImage(MAP.layer, mX(P.x) - R * MAP.k, mY(P.z) - R * MAP.k, 2 * R * MAP.k, 2 * R * MAP.k, 0, 0, px, px);
@@ -1612,6 +1614,7 @@ function drawMini() {
 }
 function drawBigMap() {
   const c = MAP.big; if (!c) return;
+  const P = XX.interior && XX.interior.active ? XX.interior.outside : S.player;      // inside a room: where its door stands
   const css = c.clientWidth || 480, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
   if (c.width !== px) c.width = c.height = px;
   // [XX town] centred a little south and widened so the 煙雨鎮 shelf (z −196…−378) fits with the whole mountain
@@ -2021,7 +2024,7 @@ paEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; const a = b.dataset.a;
   if (a === 'resume') closeModal(); else if (a === 'book' || a === 'sheet') openModal(a); else if (a === 'help') openOver('help');
   else if (a === 'mirror' && XX.creator) { if (!XX.creator.canMirror()) uiToast('此刻不宜易容'); else { closeModal(true); XX.creator.open({ mode: 'mirror' }); } }   // [XX hero] 易容
-  else if (a === 'title') confirmBox('返回標題畫面？修為進度已自動存檔。', '回標題', () => { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } camSave = { yaw: S.cam.yaw, pitch: S.cam.pitch, dist: S.cam.dist }; closeModal(true); XX.setState('title'); });
+  else if (a === 'title') confirmBox('返回標題畫面？修為進度已自動存檔。', '回標題', () => { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } if (XX.interior) XX.interior.drop(true); camSave = { yaw: S.cam.yaw, pitch: S.cam.pitch, dist: S.cam.dist }; closeModal(true); XX.setState('title'); });
 }, 'pause'));
 function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
@@ -2383,6 +2386,8 @@ function sheetPoll() {
   if (h !== SH.c1h) { SH.c1h = h; SH.c1.innerHTML = h; }
 }
 const shHead = () => XX.hero && XX.hero.sheetTag && XX.hero.sheetTag() ? '<div class="sh-nm">' + esc(XX.hero.sheetTag()) + '</div>' + (XX.hero.modsText && XX.hero.modsText() ? '<div class="sh-md"><b>命格・靈根</b>　' + esc(XX.hero.modsText()) + '</div>' : '') : '';
+// 其他加成：各系統把 () => ({ src, name, text }) 放進 XX.statSources（已算在上面的衍生屬性裡，這裡只說明從哪裡來）
+const srcH = () => { let h = ''; for (const f of XX.statSources || []) { try { const q = f(); if (q) h += '<div class="sh-md"><b>' + esc(q.src) + '</b>　' + esc(q.name) + '：' + esc(q.text) + '</div>'; } catch (e) { XX.logErr('hud.statSource', e); } } return h ? '<div class="sh-mas"><div class="sh-h">其他加成<small>已計入衍生屬性</small></div>' + h + '</div>' : ''; };
 function renderSheet() {
   const DBx = XX.DB; SH.dirty = false; if (!DBx) { SH.c1.innerHTML = '<div class="sh-tip">資料尚未載入。</div>'; return; }
   const lv = PL.lv | 0, L = DBx.level(lv) || {}, tier = L.tier || 1, rn = resName();
@@ -2423,7 +2428,7 @@ function renderSheet() {
     masH = '<div class="sh-mas"><div class="sh-h">功法底蘊<small>已習常駐・持' + esc(sm.weaponName) + '・' + sm.learnedCount + ' 招</small></div>' +
       (sm.items.length ? '<div class="sh-mg">' + sm.items.map(it => '<div class="mi' + (it.active ? '' : ' off') + '" title="' + (it.cond ? esc(it.condText + '時生效') : '無條件常駐') + (it.capped ? '｜軟上限前 ' + XX.mastery.fmtPct(it.raw) : '') + '"><span>' + esc(it.label) + (it.cond && !it.active ? '（未持）' : '') + '</span><b>' + XX.mastery.fmtPct(it.value) + (it.hardCapped ? '<small>滿</small>' : it.capped ? '<small>緩</small>' : '') + '</b></div>').join('') + '</div>' : '<div class="none">習得功法後，未裝備亦常駐加成。</div>') + '</div>';
   }
-  SH.c3.innerHTML = '<div class="sh-h">衍生屬性' + (nw ? '<small style="color:var(--jade)">預覽中</small>' : '') + '</div><div class="sh-der">' + der + '</div>' + masH;
+  SH.c3.innerHTML = '<div class="sh-h">衍生屬性' + (nw ? '<small style="color:var(--jade)">預覽中</small>' : '') + '</div><div class="sh-der">' + der + '</div>' + srcH() + masH;
 }
 shEl.addEventListener('click', guard(e => {
   const cb = e.target.closest ? e.target.closest('input[data-a=brkpill]') : null;
@@ -2506,6 +2511,7 @@ XX.on('dodge', () => { hintFlag.dodge = true; }); XX.on('skillCast', () => { hin
 // state, keys, zone banners, frame loop
 // ---------------------------------------------------------------------------------------------------------------
 function zoneSub(z) {
+  if (z.interior) return z.sub || '室內';
   const lv = z.lv && !z.safe ? '　' + zLv(z) : '';
   if (z.kind === 'trial') return '登仙試煉・競者攔路';   // [XX route] 千級天梯
   if (z.kind === 'meadow') return '野兔出沒・凡人可獵';   // [realms] 凡人境 meadows

@@ -1774,7 +1774,7 @@ function drawImpl(list, n) {
   const st0 = now(), cfg = FK.cfg, cam = S.cam.pos, T = typeof time !== 'undefined' ? time : now() / 1000;
   const dt = lastT < 0 ? 0 : clamp(T - lastT, 0, .2); lastT = T;
   DL.length = 0;
-  for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; L.used = st0; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]); f.fk.L = L; DL.push(f); }
+  for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; L.used = st0; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]) / (XX.lensK || 1); f.fk.L = L; DL.push(f); }
   if (!DL.length) return 0;
   DL.sort(byD); posed = Math.min(DL.length, G.NF * G.nBatch);
   const qn = typeof qName !== 'undefined' ? qName : 'med', low = qn === 'low', med = qn === 'med';

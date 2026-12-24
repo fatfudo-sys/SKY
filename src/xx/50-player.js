@@ -431,6 +431,7 @@ function camTick(dt, raw) {
   const cdt = XX.paused ? 0 : Math.min(raw > 0 ? raw : dt || 0, .1);
   const C = CAMS;
   if (STAGE.on) { stageTick(raw > 0 ? Math.min(raw, .1) : cdt); return; }   // [XX hero] creator stage camera (S.cam untouched)
+  if (XX.interior && XX.interior.active) { XX.interior.camera(cdt, C, T); return; }   // [interior] fixed 45° long lens (99-in-1-core.js)
   // game-mode zoom range (the engine wheel handler allows 2..90 for the demo)
   {
     const zFly = T.zoomMaxFly || 18, zMax = P.fly ? zFly : T.zoomMax || 14, zMin = T.zoomMin || 2.5;
