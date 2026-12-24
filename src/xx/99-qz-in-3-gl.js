@@ -153,18 +153,18 @@ function prewarm() { K.early(); got(want()); if (PR[want()]) got(want() + 's'); 
 
 // ---- 網格：依用途把三角形排成 [紙] [實心] [葉] [字、火]；不透光的＝實心＋葉 ----------------------------------------------------------
 let B = null; const SCR = [];
-function mesh(fn, lod) {
+function mesh(fn, lod, keep) {
   const b = B && !B.busy ? B : new K.Bld(1 << 14); B = B || b; b.busy = true; b.reset(); b.lod = lod || 0; b.ca = 255; b.cl = 0; b.cw = 0; b.ck = 0; try { fn(b, b.lod); } catch (e) { XX.logErr('interior:mesh', e); } while (b.st.length) b.pop(); b.busy = false; if (!b.ni) return null;
   const n = b.ni, ix = b.ix, T = [[], [], [], []]; let r2 = 0, y1 = -1e9, y0 = 1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i += 3) { const m = b.u8[ix[i] * STR + 23] & 31; T[m === M.PAPER || m === M.LATT ? 0 : m === M.LEAF || m === M.FLAG9 ? 2 : m === M.TEXT || m === M.GLOW ? 3 : 1].push(ix[i], ix[i + 1], ix[i + 2]); }
   const A = T[0].concat(T[1], T[2], T[3]); for (let i = 0; i < n; i++) ix[i] = A[i]; for (let i = 0; i < b.nv; i++) { const x = b.f[i * 7], y = b.f[i * 7 + 1], z = b.f[i * 7 + 2]; if (!(x + y + z < 1e9)) { b.f[i * 7] = b.f[i * 7 + 1] = b.f[i * 7 + 2] = 0; continue; } r2 = Math.max(r2, x * x + z * z); y1 = Math.max(y1, y); y0 = Math.min(y0, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  const m = K.upload(b); m.p = T[0].length; m.s = T[1].length; m.l = T[2].length; m.h = T[3].length; m.r = Math.sqrt(r2); m.top = y1; m.y0 = y0; m.box = [x0, z0, x1, z1]; m.vi = inst(m); GL.stats.mb += m.bytes / 1048576; return m;
+  const m = K.upload(b); m.p = T[0].length; m.s = T[1].length; m.l = T[2].length; m.h = T[3].length; m.r = Math.sqrt(r2); m.top = y1; m.y0 = y0; m.box = [x0, z0, x1, z1]; m.vi = inst(m); if (keep) { m.cv = b.u8.slice(0, b.nv * STR); m.ci = b.ix.slice(0, n); m.nv = b.nv; } GL.stats.mb += m.bytes / 1048576; return m;
 }
 let IB = null, D = new Float32Array(12 * 512);
 function inst(m) { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); const at = (i, n, t, nm, o) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, nm, STR, o); }; at(0, 3, gl.FLOAT, false, 0); at(1, 4, gl.BYTE, true, 12); at(2, 2, gl.SHORT, true, 16); at(3, 4, gl.UNSIGNED_BYTE, true, 20); at(4, 4, gl.UNSIGNED_BYTE, true, 24); for (let i = 5; i < 8; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bindVertexArray(null); return v; }
 const free = m => { if (!m) return; gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); gl.deleteVertexArray(m.vao); gl.deleteVertexArray(m.vi); GL.stats.mb -= m.bytes / 1048576; };
 const KM = new Map(); const lodK = () => qName === 'low' ? 1 : 0;
 // 一種物件（含樣式）一個網格
-function meshOf(o) { const k = o.kind, L = k.lod ? lodK() : 0; if (o.m && o.mL === L) return o.m; if (!k.build) return null; const key = o.k + '|' + (k.key ? k.key(o.opt) : (o.opt.v || 0) + (o.opt.size ? '|' + o.opt.size : '')) + '|' + L; let m = KM.get(key); if (m === undefined) { m = k.build ? mesh(b => k.build(b, o.opt, L, IN.kit), L) : null; KM.set(key, m); GL.stats.meshes = KM.size; } o.m = m; o.mL = L; return m; }
+function meshOf(o) { const k = o.kind, L = k.lod ? lodK() : 0; if (o.m && o.mL === L) return o.m; if (!k.build) return null; const key = o.k + '|' + (k.key ? k.key(o.opt) : (o.opt.v || 0) + (o.opt.size ? '|' + o.opt.size : '')) + '|' + L; let m = KM.get(key); if (m === undefined) { m = k.build ? mesh(b => k.build(b, o.opt, L, IN.kit), L, true) : null; KM.set(key, m); GL.stats.meshes = KM.size; } o.m = m; o.mL = L; return m; }
 GL.dbg = () => SH.map(s => [s.kind, s.house, +s.hole.toFixed(2), +s.fade.toFixed(2), s.clip > 1e8 ? 0 : s.clip]);
 IN.meshOf = meshOf; IN.freshKind = id => { for (const [k, m] of KM) if (k.startsWith(id + '|')) { free(m); KM.delete(k); } for (const o of IN.objs) if (o.k === id) o.m = null; };
 
@@ -195,8 +195,8 @@ function tufts(d) {      // 草地上的草叢：避開鋪面、物件；靠牆�
 const TM = [];
 IN._on.push({
   kind(id) { if (KM.size) IN.freshKind(id); },
-  open(d) { K.early(); shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
-  close() { GL.on = false; for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; IQ.length = 0; TS = TA = TK = null; },
+  open(d) { bDirty = 1; bWait = 0; K.early(); shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
+  close() { GL.on = false; freeBT(); for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; IQ.length = 0; TS = TA = TK = null; },
   tick(dt) { fades(dt); }
 });
 let lmT = 0; IN.dirty = () => { lmT = 1; };
@@ -275,13 +275,49 @@ const PN = new Float64Array(6), planeLen = () => { for (let i = 0; i < 6; i++) {
 function put12(i, n) { let a = i * 12, b = n * 12; const e = a + 12; while (a < e) D[b++] = IS[a++]; }
 // 草叢不會動：建房間時就排好一列一列，每幀只看誰在畫面裡
 let TA = null, TK = null, TS = null; function tuftRows() { const O = IN.O, n = TF.length; TS = TF; TA = new Float32Array(n * 12); TK = new Uint8Array(n); for (let i = 0; i < n; i++) { const t = TF[i]; TK[i] = t[4]; TA.set([O[0] + t[0], O[1] + t[1], O[2] + t[2], t[3], 0, 0, 1e9, 0, t[5], t[5], 1, t[6]], i * 12); } }
-function objRow(o, m) {
+function objRow(o, m, nc) {
   const i = row(), S = IS, y = IN.O[1] + o.y, q = o.sq || 1, k = o.opt.s || 1, f = o.f || 0, gh = o.ghost || 0, cl = o.held ? 1e9 : o.clip || 1e9; S[i] = IN.O[0] + o.x; S[i + 1] = y; S[i + 2] = IN.O[2] + o.z; S[i + 3] = o.r * PI / 2 + (o.opt.yaw || 0) + (o.spin || 0); S[i + 4] = f; S[i + 5] = gh; S[i + 6] = cl; S[i + 7] = o.hl || 0; S[i + 8] = k * (2 - q); S[i + 9] = k * q; S[i + 10] = o.opt.tint || 1; S[i + 11] = (o.id * .618) % 1;      // sq：放下時壓一下
-  RD[0] = S[i]; RD[1] = y + m.top / 2; RD[2] = S[i + 2]; RD[3] = Math.max(m.r, m.top / 2) + .1; push(m, inView() ? f > 0 || gh > 0 || cl < 1e8 ? 2 : 1 : 0, o.kind.shadow !== false && m.top > .1);
+  RD[0] = S[i]; RD[1] = y + m.top / 2; RD[2] = S[i + 2]; RD[3] = Math.max(m.r, m.top / 2) + .1; push(m, inView() ? f > 0 || gh > 0 || cl < 1e8 ? 2 : 1 : 0, !nc && o.kind.shadow !== false && m.top > .1);
+}
+// ---- 合批 ---------------------------------------------------------------------------------------------------------------------
+// 靜靜擺著的東西照所在的房子併成一個網格（位置、方向、深淺、紋理種子都烤進頂點），一整屋只畫兩次。
+// 正在拿、被看穿、會動、剛搬過的那幾件照舊單獨畫；擺設停下來一會兒才重併。索引分四段：紙、實心、葉、有洞的，每段照件數排
+let BT = [], bDirty = 1, bWait = 0; IN.batch = true;
+const calm = o => !o.kind.tick && !o.kind.tree && !o.held && !o.nb && !o.hide && !(o.sq && o.sq !== 1) && !o.spin && o.kind.shadow !== false && !o.kind.nobatch;
+const freeBT = () => { for (const b of BT) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.ib); gl.deleteVertexArray(b.vao); for (const e of b.E) if (e.o.bt === e) e.o.bt = null; } BT = []; };
+const same = (e, o, m) => e.m === m && e.x === o.x && e.y === o.y && e.z === o.z && e.r === o.r && e.yaw === (o.opt.yaw || 0) && e.s === (o.opt.s || 1) && e.t === (o.opt.tint || 1) && e.h === o.house;
+const od = new Float64Array(3), unoct = (a, k) => { let x = a[k] / 127, z = a[k + 1] / 127; const y = 1 - Math.abs(x) - Math.abs(z); if (y < 0) { const t = x; x = (1 - Math.abs(z)) * (t >= 0 ? 1 : -1); z = (1 - Math.abs(t)) * (z >= 0 ? 1 : -1); } od[0] = x; od[1] = y; od[2] = z; };
+const enoct = (a, k, x, y, z) => { const s = 127 / (Math.abs(x) + Math.abs(y) + Math.abs(z) || 1); let p = x * s, q = z * s; if (y < 0) { const t = p; p = (127 - Math.abs(q)) * (t >= 0 ? 1 : -1); q = (127 - Math.abs(t)) * (q >= 0 ? 1 : -1); } a[k] = Math.round(p); a[k + 1] = Math.round(q); };
+// 東西真的很多時，把看不出來的小面併掉：比 g 小的細節收到同一點，大的面一個都不動。g 約是那個畫質在螢幕上的一個像素
+function slim(m, g) {
+  const key = g * 1000 | 0; if (m.sl && m.sl.key === key) return m.sl; const f = new Float32Array(m.cv.buffer, m.cv.byteOffset, m.nv * 7), rep = new Int32Array(m.nv), C = new Map(), P = 4096; for (let i = 0; i < m.nv; i++) { const a = i * 7, k = (Math.round(f[a] / g) + 2048) + (Math.round(f[a + 1] / g) + 2048) * P + (Math.round(f[a + 2] / g) + 2048) * P * P; let q = C.get(k); if (q === undefined) C.set(k, q = i); rep[i] = q; }
+  const mapB = new Int32Array(m.nv).fill(-1), mapS = new Int32Array(m.nv).fill(-1), V = [], I = [], n = [0, 0, 0, 0], N = [m.p, m.s, m.l, m.h], lim = 9 * g * g; let at = 0; const d2 = (i, j) => { const a = i * 7, b = j * 7; return (f[a] - f[b]) ** 2 + (f[a + 1] - f[b + 1]) ** 2 + (f[a + 2] - f[b + 2]) ** 2; };
+  for (let q = 0; q < 4; q++) for (const e = at + N[q]; at < e; at += 3) { const a = m.ci[at], b = m.ci[at + 1], c = m.ci[at + 2], big = q === 3 || Math.max(d2(a, b), d2(b, c), d2(c, a)) > lim; if (!big && (rep[a] === rep[b] || rep[b] === rep[c] || rep[a] === rep[c])) continue; const M = big ? mapB : mapS; for (const v of [a, b, c]) { if (M[v] < 0) { M[v] = V.length; V.push(big ? v : -1 - v); } I.push(M[v]); } n[q] += 3; }
+  const cv = new Uint8Array(V.length * STR), F = new Float32Array(cv.buffer); V.forEach((v, i) => { const sm = v < 0, o = sm ? -1 - v : v; cv.set(m.cv.subarray(o * STR, o * STR + STR), i * STR); if (sm) { const p = rep[o] * 7; F[i * 7] = f[p]; F[i * 7 + 1] = f[p + 1]; F[i * 7 + 2] = f[p + 2]; } });
+  return m.sl = { key, cv, ci: new Uint32Array(I), nv: V.length, n: I.length, p: n[0], s: n[1], l: n[2], h: n[3] };
+}
+const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[170e3, .018], [240e3, .032], [290e3, .065]] };      // 物件的三角形總數、收到多細
+function bake() {
+  freeBT(); bDirty = 0; const G = new Map(); for (const o of IN.objs) { const m = calm(o) && meshOf(o); if (!m || !m.cv) continue; if (!G.has(o.house)) G.set(o.house, []); G.get(o.house).push(o); }
+  let tot = 0; for (const L of G.values()) for (const o of L) tot += o.m.n / 3; const lq = LIM[qName], g0 = lq ? lq.reduce((a, q) => tot >= q[0] ? q[1] : a, 0) : 0, src = m => g0 ? slim(m, g0) : m; ST.slim = g0; ST.objTris = tot;
+  for (const [h, L] of G) { if (L.length < 3) continue; L.sort((a, b) => (a.layer === 3) - (b.layer === 3) || a.x + a.z - b.x - b.z); let nv = 0, ni = 0; for (const o of L) { const m = src(o.m); nv += m.nv; ni += m.n; }
+    const u8 = new Uint8Array(nv * STR), f = new Float32Array(u8.buffer), i8 = new Int8Array(u8.buffer), ix = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni), E = [], seg = [0, 0, 0, 0]; let v0 = 0; for (const o of L) { const m = src(o.m); seg[0] += m.p; seg[1] += m.s; seg[2] += m.l; seg[3] += m.h; } const at = [0, seg[0], seg[0] + seg[1], seg[0] + seg[1] + seg[2]], S0 = at.slice();
+    for (const o of L) { const m = src(o.m), yaw = o.r * PI / 2 + (o.opt.yaw || 0), c = Math.cos(yaw), s = Math.sin(yaw), k = o.opt.s || 1, t = o.opt.tint || 1, sd = (o.id * .618) % 1 * 255; u8.set(m.cv, v0 * STR);
+      for (let i = v0; i < v0 + m.nv; i++) { const a = i * 7, b = i * STR, x = f[a] * k, z = f[a + 2] * k; f[a] = x * c + z * s + o.x; f[a + 1] = f[a + 1] * k + o.y; f[a + 2] = z * c - x * s + o.z; if (yaw) for (const q of [b + 12, b + 14]) { unoct(i8, q); const nx = od[0], nz = od[2]; enoct(i8, q, nx * c + nz * s, od[1], nz * c - nx * s); } if (t !== 1) for (let q = b + 20; q < b + 23; q++) u8[q] = Math.min(255, u8[q] * t); u8[b + 26] = (u8[b + 26] + sd) & 255; }
+      const e = { o, m: o.m, x: o.x, y: o.y, z: o.z, r: o.r, yaw: o.opt.yaw || 0, s: k, t, h: o.house, a: at.slice(), n: [m.p, m.s, m.l, m.h], on: 0, f: 0 }; let j = 0; for (let g = 0; g < 4; g++) for (let i = 0; i < e.n[g]; i++) ix[at[g]++] = m.ci[j++] + v0; v0 += m.nv; E.push(e); o.bt = e; }
+    const vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, u8, gl.STATIC_DRAW); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const A = (i, n, t, nm, o) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, nm, STR, o); }; A(0, 3, gl.FLOAT, false, 0); A(1, 4, gl.BYTE, true, 12); A(2, 2, gl.SHORT, true, 16); A(3, 4, gl.UNSIGNED_BYTE, true, 20); A(4, 4, gl.UNSIGNED_BYTE, true, 24); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    BT.push({ vb, ib, vao, E, S0, seg, ty: ix.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, sz: ix.BYTES_PER_ELEMENT, bytes: u8.length + ix.byteLength, vis: false }); }
+  ST.batchMb = BT.reduce((a, b) => a + b.bytes, 0) / 1048576;
+}
+// 一批裡畫第 g0 到 g1 段；bit 1：畫面，2：影子。沒被挑掉的連著畫
+function dBatch(b, g0, g1, bit) {
+  let bound = false; const go = (a, n) => { if (!n) return; if (!bound) { bound = true; gl.vertexAttrib4f(5, IN.O[0], IN.O[1], IN.O[2], 0); gl.vertexAttrib4f(6, 0, 0, 1e9, 0); gl.vertexAttrib4f(7, 1, 1, 1, 0); gl.bindVertexArray(b.vao); } gl.drawElements(gl.TRIANGLES, n, b.ty, a * b.sz); ST.draws++; ST.tris += n / 3; stats.draws++; };
+  let a = -1, n = 0; const E = b.E; for (let g = g0; g <= g1; g++) for (let i = 0; i < E.length; i++) { const e = E[i], c = e.n[g]; if (!c) continue; if (e.f !== frame || !(e.on & bit)) { continue; } if (a >= 0 && a + n === e.a[g]) n += c; else { if (a >= 0) go(a, n); a = e.a[g]; n = c; } } if (a >= 0) go(a, n);
 }
 function prep() {
-  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs;
-  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; objRow(o, m); }
+  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs; let nw = 0; if (IN.batch && bDirty && --bWait <= 0 && !(XX.home && XX.home.place && XX.home.place.on)) bake();
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 2; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
+  if (nw > 2 && !bDirty) { bDirty = 1; bWait = 45; }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
   const thin = XL.k() < 1; RD[1] = IN.O[1]; RD[3] = .5; for (let i = 0, n = TK.length; i < n; i++) { if (thin && i % 3 === 0) continue; const a = i * 12; RD[0] = TA[a]; RD[2] = TA[a + 2]; if (!inView()) continue; const b = row(); for (let k = 0; k < 12; k++) IS[b + k] = TA[a + k]; push(TM[TK[i]], 1, false); }
   let n = 0; for (let i = 0; i < GN; i++) { const g = GR[i]; g.a = g.i = n; n += g.n; g.ha = g.j = n; n += g.hn; g.ca = g.k = n; n += g.cn; }
@@ -307,8 +343,8 @@ function seen(s) { const m = s.m, r = m.r; if (s.kind === 'roof') return sphereV
 function draw(refl) {
   if (refl || !GL.on) return; prep(); ST.draws = ST.tris = 0; const ps = prog(true), ph = prog(false); gl.disable(gl.CULL_FACE); flatFirst(true); uni(ps); const O = IN.O;
   void O; VN = 0; for (let i = 0; i < SH.length; i++) { const e = SH[i]; if (e.fade < 1 && seen(e)) VS_[VN++] = e; }
-  for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.a, g.n, 0, g.m.p + g.m.s); } for (let i = 0; i < VN; i++) { const e = VS_[i]; if (!part(e)) dShell(e, 0, e.m.p + e.m.s); }
-  if (ph !== ps) uni(ph); for (let i = 0; i < VN; i++) { const e = VS_[i]; if (part(e)) dShell(e, 0, e.m.n); else dShell(e, e.m.p + e.m.s, e.m.l + e.m.h); } for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.a, g.n, g.m.p + g.m.s, g.m.l + g.m.h); dInst(g, g.ha, g.hn, 0, g.m.n); }
+  for (const b of BT) dBatch(b, 0, 1, 1); for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.a, g.n, 0, g.m.p + g.m.s); } for (let i = 0; i < VN; i++) { const e = VS_[i]; if (!part(e)) dShell(e, 0, e.m.p + e.m.s); }
+  if (ph !== ps) uni(ph); for (let i = 0; i < VN; i++) { const e = VS_[i]; if (part(e)) dShell(e, 0, e.m.n); else dShell(e, e.m.p + e.m.s, e.m.l + e.m.h); } for (const b of BT) dBatch(b, 2, 3, 1); for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.a, g.n, g.m.p + g.m.s, g.m.l + g.m.h); dInst(g, g.ha, g.hn, 0, g.m.n); }
   gl.bindVertexArray(null); flatFirst(false);
 }
 // ---- 小圖：把真正的物件拍成圖（佈置的卡片用）。parts: [{ k, opt, x, y, z, r }]，回傳 canvas；著色器還沒好就回 null ----------------------------
@@ -338,7 +374,7 @@ GL.snap = function (parts, px, o) {
 };
 draw.label = 'interior:draw'; draw.interior = true;
 function shadow(c) {
-  if (!GL.on || !dep) return; prep(); const t0 = ST.tris, d0 = ST.draws; gl.useProgram(dep); setCommon(dep); gl.uniform1f(dep.u('uBk'), 1); if (c.i < 2 || c.low) for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.ca, g.cn, g.m.p, g.m.s + g.m.l); }
+  if (!GL.on || !dep) return; prep(); const t0 = ST.tris, d0 = ST.draws; gl.useProgram(dep); setCommon(dep); gl.uniform1f(dep.u('uBk'), 1); if (c.i < 2 || c.low) { for (const b of BT) dBatch(b, 1, 2, 2); for (let i = 0; i < GN; i++) { const g = GR[i]; dInst(g, g.ca, g.cn, g.m.p, g.m.s + g.m.l); } }
   for (const s of SH) if (s.cast) { const h = s.hole, f = s.fade, k = s.clip; s.hole = 0; s.fade = 0; s.clip = 1e9; dShell(s, s.m.p, s.m.s + s.m.l); s.hole = h; s.fade = f; s.clip = k; } gl.bindVertexArray(null); if (c.i === 0) ST.shTris = ST.tris - t0; ST.tris = t0; ST.draws = d0;
 }
 shadow.label = 'interior:shadow'; shadow.interior = true;
