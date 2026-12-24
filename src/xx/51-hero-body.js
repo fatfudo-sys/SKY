@@ -5,7 +5,7 @@ const XX = window.XX; if (!XX || typeof HERO === 'undefined') return;
 XX.heroBody = HERO;
 const P = S.player, PL = XX.player, CFG = HERO.cfg = {
   outline: { low: 1, med: 1, high: 1, ultra: 1 },     // 描邊；低階機真的不夠快時把 low 設成 0
-  settle: 1.5, settleUp: 12,                          // 畫質改變後等幾秒才換一副身體（往上調時等久一點，免得自動畫質來回跳）
+  settle: 1.5, settleUp: 12, settleLite: 6, settleBack: 45,   // 畫質改變後等幾秒才換一副身體（往上調時等久一點，免得自動畫質來回跳）；顯示卡太弱而改用輕量身體、恢復後換回來各等幾秒
   budget: 5, budgetTitle: 28, share: .22, shareTitle: .6,   // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面，後者不超過 50 毫秒就不覺得卡）；機器很慢時放寬到幀時間的 share
   face: .57, shade: .54, sunMax: .84, skin: .88, skinShade: .92, hairShade: .80, shadeK: 1.10, cool: .72, rim: .85, rimFar: .22                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限；肌膚受光的最低亮度、肌膚與頭髮的背光至少是受光的幾倍；背光＝天光的幾倍、往灰靠多少（她的陰影色本身已偏藍，再乘藍天光會變成一身藍白）；輪廓光隨日光的比例、遠看時剩多少
 };
@@ -68,7 +68,8 @@ function feed(o, late) {
 // 2. 建立：世界準備好才開始，分散到許多幀。著色器先交給驅動並行編譯，問到「好了」才取用
 // =====================================================================================================
 const tier = t => t[qName] != null ? t[qName] : t.high;
-const level = () => (LY.LEVELS[qName] ? qName : 'high'), soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+// 自動畫質退到 R7 以下（顯示卡很弱）：不論選了哪一級都用最輕的身體；回到 R4 以上才換回來。近看她的畫面（創角、裝備頁）不換
+let weak = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weak && AQ.rung > 4); return weak ? 'low' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 // 放棄她、換替身：每幀的更新與繪製都停掉，等在暖機隊伍裡的人放行，資源只釋放一次
 function fail(e, l) {
   if (dead) return; XX.logErr('heroBody.' + l, e); dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
@@ -125,11 +126,11 @@ function pump() {                       // 每一幀做幾步暖機
 // 畫質改變：照新的精細度在背後另建一副身體，造型、兵器、姿態照舊，備妥才換上，舊的整副釋放
 let chain = Promise.resolve(), swapT = 0, swapQ = '', swapping = false;
 const serial = f => { const p = chain.then(f, f); chain = p.catch(() => { }); return p; };       // 換裝與換身體一件一件來
-let wantQ = '';                           // 最近一次要求的級別（建失敗也記著，不會一直重試）；HERO.level 是畫面上這副身體的級別
+let weakQ = false, wantQ = '';           // 最近一次要求的級別（建失敗也記著，不會一直重試）；HERO.level 是畫面上這副身體的級別
 function watchLevel() {
-  const q = level(); if (q === (wantQ || HERO.level) || swapping) { swapQ = ''; return; }
-  if (swapQ !== q) { swapQ = q; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); }
-  if (now() > swapT) { swapping = true; serial(() => rebuild(q)).catch(e => XX.logErr('heroBody.level', e)).then(() => { swapping = false; swapQ = ''; }); }
+  const q = level(); if (q === (wantQ || HERO.level) || swapping) { swapQ = ''; if (!swapping) weakQ = weak; return; }
+  if (swapQ !== q) { swapQ = q; const wasWeak = weakQ; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); if (weak !== wasWeak) swapT = now() + 1000 * (weak ? CFG.settleLite : CFG.settleBack); }
+  if (now() > swapT) { swapping = true; weakQ = weak; serial(() => rebuild(q)).catch(e => XX.logErr('heroBody.level', e)).then(() => { swapping = false; swapQ = ''; }); }
 }
 async function rebuild(q) {
   if (dead || q !== level()) return; const was = HERO.level, t0 = now(); let a = null, last = now(); wantQ = q; LY.setDetail(q);
@@ -139,6 +140,7 @@ async function rebuild(q) {
   } catch (e) { if (a) a.dispose(); LY.setDetail(was); throw e; }                 // 建不成就留著原來那一副
   for (const lim = now() + 8000; !dead && (PL.dead || (ONE.act || ONE.lay || PEND) && now() < lim);) await frame();          // 倒地或招式進行中不換身，免得動作斷掉
   if (dead) { a.dispose(); return; }
+  if (q !== level()) { a.dispose(); LY.setDetail(was); wantQ = ''; return; }      // 建好時已經不要這一級了（自動畫質又調回來）：不換
   const old = av; stop(); scene.remove(old.object); av = a; scene.add(a.object); a.on('equip', () => { tagT = 0; }); loopK = ''; wpnK = ''; tintK = ''; warp = true; tall(); tag(); wantWeapon(false); old.dispose();
   HERO.level = q; HERO.stats.swap = Math.round(now() - t0); XX.emit('charLevel', q);
 }
@@ -345,7 +347,9 @@ let mv = null, mp = null, late = false, lateFB = null, lateRB = null, lateK = ''
 const HS = { def: {}, shadow: { polygonOffset: [1, 1] }, reflection: { frontFace: 0x0900 } };
 function into(pass, fb, w, h, mask, view, proj, hs) {
   mv = mv || new LY.GX.Matrix4(); mp = mp || new LY.GX.Matrix4(); mv.fromArray(view); mp.fromArray(proj); cam.view = mv; cam.projection = mp;
-  req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls; R.renderInto(req); R.hostState = HS.def; const n = R.info.render.calls - c; stats.draws += n; HERO.draws[pass] = n;
+  req.framebuffer = fb; req.viewport[2] = w; req.viewport[3] = h; req.scene = scene; req.layersMask = mask; req.pass = pass; req.state = hs || HS.def; const c = R.info.render.calls;
+  flatFirst(true); try { R.renderInto(req); } finally { flatFirst(false); }     // 她的 flat 值（材質格號、描邊色）在同一個三角形裡都相同：取第一個頂點，Direct3D 就不必多一道幾何著色器
+  R.hostState = HS.def; const n = R.info.render.calls - c; stats.draws += n; HERO.draws[pass] = n;
 }
 HERO.draws = {};
 const proj = () => M4.persp(58 * Math.PI / 180, rndW() / rndH(), .08, 5000);
@@ -361,7 +365,7 @@ function waterBehind() {
 }
 function draw(pass, target) {
   if (!SM.tex && pass !== 'opaque') return;
-  const w = SF.w, h = SF.h, mask = tier(CFG.outline) ? 3 : 1;                                       // 第 0 層本體、第 1 層描邊；第 2、3 層是投影與倒影專用的輕網格
+  const w = SF.w, h = SF.h, mask = tier(CFG.outline) && !(AQ.lite && !HERO.light) ? 3 : 1;     // 第 0 層本體、第 1 層描邊（R8 輕量不畫）；第 2、3 層是投影與倒影專用的輕網格
   if (pass === 'shadow') { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); return; }
   const pr = proj(), view = M4.mul(invert(pr), VP);
   if (pass === 'reflection') { feed(null, 0); into('opaque', RFL.fb, RFL.w, RFL.h, 8, view, pr, HS.reflection); return; }

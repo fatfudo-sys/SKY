@@ -61,11 +61,10 @@ float ggx(float nh, float nv, float nl, float r){ float a=max(r*r,.0025), a2=a*a
 vec3 shoulder(vec3 c){ float m=max(max(c.r,c.g),max(c.b,1e-4)); if(m<.72) return c; float k=.72+.36*(1.-exp(-(m-.72)/.36)); return mix(c*(k/m),vec3(k),clamp((m-1.1)*.16,0.,.55)); } // 依最亮的一色整體收，鎏金亮處仍是金，不會洗成粉白
 struct Surf { vec3 alb, N, emit; float rough, metal, ao, sheen, trans, mist; };
 // 每種料的細節：貼圖每公尺重複幾次（橫、縱）、起伏強度、用哪個通道
-const vec3 KF[19]=vec3[19](vec3(30.,30.,.10),vec3(26.,8.,.018),vec3(34.,34.,.09),vec3(5.5,5.5,.085),vec3(34.,5.,.30),vec3(46.,46.,.34),vec3(60.,20.,.16),vec3(60.,20.,.16),vec3(62.,62.,.60),vec3(18.,18.,.035),vec3(10.,10.,.0),vec3(16.,16.,.018),vec3(26.,4.,.12),vec3(90.,6.,.25),vec3(1.,1.,0.),vec3(30.,30.,.08),vec3(70.,70.,.30),vec3(20.,20.,.45),vec3(30.,30.,.03));
-const vec4 KC[19]=vec4[19](vec4(0,1,0,0),vec4(1,0,0,0),vec4(0,1,0,0),vec4(0,.22,-.78,0),vec4(0,0,0,1),vec4(0,.35,.65,0),vec4(0,0,0,1),vec4(0,0,0,1),vec4(0,0,-1,0),vec4(0,1,0,0),vec4(0,1,0,0),vec4(0,1,0,0),vec4(0,0,0,1),vec4(0,0,0,1),vec4(0),vec4(0,1,0,0),vec4(0,.5,.5,0),vec4(0,.6,.4,0),vec4(0,1,0,0));
+uniform vec3 uKF[19]; uniform vec4 uKC[19]; // 內容在下面的 DETAIL_KF／KC：寫成著色器常數陣列的話，Direct3D 會替每個像素重填一次整張表
 // 刃身（GROUND）用不到皮革、絲繩、鮫皮、骨角、翎羽等料，不編進去
 Surf surface(vec3 N, vec3 Vv, vec3 E, vec3 D){
-  int k=int(vM.x*255.+.5); k=k>18?0:k; float p=vM.w, ao=vK.x, wear=vK.y, T=uTier; vec3 F=KF[k]; vec4 ch=KC[k]; vec2 q=vQ*F.xy; const float e=1./${DET}.*1.4;
+  int k=int(vM.x*255.+.5); k=k>18?0:k; float p=vM.w, ao=vK.x, wear=vK.y, T=uTier; vec3 F=uKF[k]; vec4 ch=uKC[k]; vec2 q=vQ*F.xy; const float e=1./${DET}.*1.4;
   float h=dot(texture2D(uDet,q),ch), hx=dot(texture2D(uDet,q+vec2(e,0.)),ch), hy=k==1?h:dot(texture2D(uDet,q+vec2(0.,e)),ch); /* 鋼的磨痕沿縱向，縱向坡度可略，省一次取樣 */ vec2 g=vec2(hx-h,hy-h)*F.z*(1./(e*30.))*((k==2||k==0)?vM.y*1.5:1.); // 坡度：高度差換成單位長度的起伏
   vec4 M=texture2D(uDet,(k==1||k==4)?vQ*vec2(9.,1.3)+.37:vQ*7.+.37); float m=smoothstep(.30,.70,M.g);
   Surf S; S.alb=vC; S.rough=vM.y; S.metal=vM.z; S.ao=ao; S.sheen=0.; S.trans=0.; S.mist=0.; S.emit=vec3(0.);
@@ -202,9 +201,12 @@ ${START} ${MELT} float side=uDual*smoothstep(-.012,.012,vL.x); vec3 E=mix(uC1,uC
   float in1=dot(env(Q,.12),vec3(.33)); vec3 c=mix(D*.40,E,sat(in1*.95+(cl-.5)*.35))*(.35+.75*in1)+env(R,.08)*(.06+.65*f)+E*f*.25; float gl=sat(dot(N,normalize(uLightDir+Vv+vec3(1e-5)))); gl*=gl; gl*=gl; gl*=gl; gl*=gl; c+=gl*gl*.55*uSun; al=clamp(.24+f*.55+in1*.30,0.,.88)*uPow;
 ${END}`;
 const FRAGS = { blade: BLADE, fit: FIT, crystal: CRYSTAL };
+/** 每種料（KINDS 的順序）的細節：貼圖每公尺重複幾次（橫、縱）與起伏強度；用貼圖的哪個通道 */
+const DETAIL_KF = [[30,30,0.10],[26,8,0.018],[34,34,0.09],[5.5,5.5,0.085],[34,5,0.30],[46,46,0.34],[60,20,0.16],[60,20,0.16],[62,62,0.60],[18,18,0.035],[10,10,0.0],[16,16,0.018],[26,4,0.12],[90,6,0.25],[1,1,0],[30,30,0.08],[70,70,0.30],[20,20,0.45],[30,30,0.03]].flat();
+const DETAIL_KC = [[0,1,0,0],[1,0,0,0],[0,1,0,0],[0,0.22,-0.78,0],[0,0,0,1],[0,0.35,0.65,0],[0,0,0,1],[0,0,0,1],[0,0,-1,0],[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,0,0,1],[0,0,0,1],[0,0,0,0],[0,1,0,0],[0,0.5,0.5,0],[0,0.6,0.4,0],[0,1,0,0]].flat();
 /** kind：blade 刃身（帶五行刻紋）｜fit 其他實體｜crystal 半透明靈刃 */
 export function swordMaterial(kind, U) {
-  const m = new GX.ShaderMaterial({ name: 'sword_' + kind, uniforms: { ...U, uDet: { value: detailTex() } }, vertexShader: V, fragmentShader: FRAGS[kind], side: GX.DoubleSide });
+  const m = new GX.ShaderMaterial({ name: 'sword_' + kind, uniforms: { ...U, uDet: { value: detailTex() }, uKF: { value: DETAIL_KF }, uKC: { value: DETAIL_KC } }, vertexShader: V, fragmentShader: FRAGS[kind], side: GX.DoubleSide });
   m.glow = kind === 'crystal';
   if (kind === 'crystal') { m.transparent = true; m.depthWrite = false; m.isEffect = false; }
   m.userData = { outlineWidth: kind === 'crystal' ? 0 : 1 }; return m;

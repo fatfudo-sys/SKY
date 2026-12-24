@@ -13,7 +13,7 @@ const wantRes = () => (qName === 'low' ? 0 : qName === 'med' ? 256 : 512);
 function level() {   // the value of uXmQ
   if (!st.ok || !XX.game) return 0;
   let q = qName === 'low' ? 0 : qName === 'med' ? 1 : 2;
-  if (AQ.on && AQ.lvl >= 2) q = Math.min(q, 1);
+  if (AQ.on && AQ.lvl >= 2) q = AQ.lite ? 0 : Math.min(q, 1);
   return q;
 }
 
@@ -96,6 +96,13 @@ function need() { const r = wantRes(); return !st.bad && XX.game && r > 0 && (!s
 function bakeNow() { if (!need()) return false; const J = st.job || begin(wantRes()); step(J, true); return true; }
 
 // ------------------------------------------------------------------ engine hooks
+// the layer tables (XmTab in 06-matlib.js): a uniform block at binding 3 (0 and 1: 46-figures.js, 2: water). program() and setCommon() connect every program once
+const UT = 3; let ubT = null;
+window.XM_tab = function (p) {
+  p._xt = 1; const i = gl.getUniformBlockIndex(p, 'XmTab'); if (i === gl.INVALID_INDEX) return;
+  if (!ubT) { ubT = gl.createBuffer(); gl.bindBufferBase(gl.UNIFORM_BUFFER, UT, ubT); gl.bufferData(gl.UNIFORM_BUFFER, BK.TAB, gl.STATIC_DRAW); gl.bindBuffer(gl.UNIFORM_BUFFER, null); }
+  gl.uniformBlockBinding(p, i, UT);
+};
 // setCommon(p) calls this for every program that has uXmQ
 window.XM_bind = function (loc) {
   if (st.sync && need()) { st.sync = false; bakeNow(); } else if (!st.used) st.used = true;
@@ -145,7 +152,7 @@ in vec3 vW;in vec3 vN;in vec2 vU;out vec4 o;uniform vec4 gM;uniform vec4 gS;unif
 void main(){if(vW.y<uClipY)discard;vec3 N=normalize(vN),V=normalize(uCam-vW);float d=distance(uCam,vW);xmEye=V;vec3 alb,trans=vec3(0.);float ro=.8,ao=1.,me=0.;
  if(gL<0){alb=vec3(.5);ro=gL==-1?.75:gL==-2?.25:.12;if(gL==-3){me=1.;alb=vec3(.85);}}
  else{XMat m;if(gS.w<.5)m=xmTri(gL,vW,N,0.,d);else{vec3 T=vec3(-1.,0.,0.),B=vec3(0.,1.,0.);
-   if(gL==ASHLAR&&gM.w>.5)m=xmBlocks(ASHLAR,vU,vec2(.62,.31),.5,.008,N,T,B,d);else m=xmUV(gL,vU/XM_SIZE[gL],N,T,B,d);}
+   if(gL==ASHLAR&&gM.w>.5)m=xmBlocks(ASHLAR,vU,vec2(.62,.31),.5,.008,N,T,B,d);else m=xmUV(gL,vU/XM_SD[gL].x,N,T,B,d);}
   alb=m.alb;N=m.n;ro=m.rough;ao=m.ao;me=xmMetal(gL,m);if(gL==PAPER||gL==SILK)trans=alb*.6;}
  float sh=treeSh(vW,N);o=vec4(fog(trans.r>0.?xmLightT(alb,N,V,vW,ro,ao,sh,trans):xmLight(alb,N,V,vW,ro,me,ao,sh),vW),1.);}`;
   GA.p = program(V2, F2, 'xmGallery'); const v = [], ico = icosphere(4); for (const f of ico.f) for (const k of f) v.push(...ico.v[k]); GA.ns = v.length / 3; v.push(-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, -.5, 0, .5, .5, 0, -.5, .5, 0);

@@ -23,7 +23,7 @@ function poll() {
   while (pend.length) {
     const f = pend[0], l = f.q[f.q.length - 1]; if (!bad && l && !gl.getQueryParameter(l[0], gl.QUERY_RESULT_AVAILABLE)) break;      // results arrive in order: the last one is enough
     pend.shift(); let sum = 0; for (const [q, id] of f.q) { if (!bad) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; acc.ms[id] += ms; sum += ms; } pool.push(q); }
-    if (!bad) { acc.gf++; if (sum < 500) gq.last = gq.last == null ? sum : lerp(gq.last, sum, .1); }      // the governor keeps its input
+    if (!bad) { acc.gf++; const v = Math.min(sum, 500); gq.last = gq.last == null ? v : lerp(gq.last, v, .1); }      // the governor keeps its input
   }
 }
 // ---- triangles: the draw entry points are wrapped only while the readout is on
@@ -59,6 +59,8 @@ function read() {
   NAMES.forEach((n, i) => { r.ms[n] = g ? acc.ms[i] / g : null; r.tris[n] = acc.tri[i] / f; r.draws[n] = acc.dr[i] / f; r.total += g ? acc.ms[i] / g : 0; r.trisTotal += acc.tri[i] / f; r.drawsTotal += acc.dr[i] / f; });
   r.w = rndW(); r.h = rndH(); r.ow = canvas.width; r.oh = canvas.height; r.msaa = SF.samples; r.hdr = !!SF.hdr; r.quality = qName; r.auto = XX.autoState ? XX.autoState() : null; return r;
 }
+// which chip the browser really uses (a laptop may have two): vendor and model without the noise of the ANGLE string
+const gpuLine = () => '顯示卡 ' + String(gpuName).replace(/^ANGLE \((.*)\).*$/, '$1').replace(/^([^,]+), \1/, '$1').replace(/\s*(vs_\d_\d|ps_\d_\d)/g, '').slice(0, small ? 58 : 76);
 function show() {
   place(); if (!acc.f) { el.textContent = '效能詳情：畫面暫停中'; zero(); return; }
   const r = last = read(), L = [], a = r.auto, Qn = { low: '低', med: '中', high: '高', ultra: '極' }[r.quality] || r.quality;
@@ -70,11 +72,11 @@ function show() {
   if (touch()) {      // phone: three items per line
     const c = n => pad(n + ' ' + (r.gpu ? r.ms[n].toFixed(1) + '/' : '') + M(r.tris[n]), 17); L.length = 2;
     for (let i = 0; i < N; i += 3) L.push(NAMES.slice(i, i + 3).map(c).join(''));
-    L.push('合計 ' + (r.gpu ? r.total.toFixed(1) + ' ms　' : '') + M(r.trisTotal) + ' 三角　' + Math.round(r.drawsTotal) + ' 繪製'); el.textContent = L.join('\n'); zero(); return;
+    L.push('合計 ' + (r.gpu ? r.total.toFixed(1) + ' ms　' : '') + M(r.trisTotal) + ' 三角　' + Math.round(r.drawsTotal) + ' 繪製', gpuLine()); el.textContent = L.join('\n'); zero(); return;
   }
   const mx = Math.max(.01, ...NAMES.map(n => r.ms[n] || 0));
   for (const n of NAMES) L.push(pad(n, 10) + (r.gpu ? pad(r.ms[n].toFixed(2), 9) : '') + pad(M(r.tris[n]), 9) + pad(String(Math.round(r.draws[n])), 5) + (r.gpu ? '▇'.repeat(Math.round(r.ms[n] / mx * 10)) : ''));
-  L.push(pad('合計', 10) + (r.gpu ? pad(r.total.toFixed(2), 9) : '') + pad(M(r.trisTotal), 9) + Math.round(r.drawsTotal)); if (!small) L.push('', String(gpuName).replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 64));
+  L.push(pad('合計', 10) + (r.gpu ? pad(r.total.toFixed(2), 9) : '') + pad(M(r.trisTotal), 9) + Math.round(r.drawsTotal)); if (!small) L.push(''); L.push(gpuLine());
   el.textContent = L.join('\n'); zero();
 }
 // XX.gpuProf.set(true|false) · .on() · .supported · .read() = the last published second

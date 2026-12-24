@@ -228,6 +228,11 @@ const earlySrc = [], lateSrc = [];
 const earlyTags = [], lateTags = [];
 let rawModBytes = 0, outModBytes = 0;
 
+// Constant arrays in shaders: Direct3D fills them anew for every pixel (docs/modules/perf.md). The three allowed ones are small or indexed by unrolled loops only.
+function noConstArrays(src, what) {
+  for (const m of src.matchAll(/\bconst\s+(?:highp\s+|mediump\s+)?(?:float|u?int|[iu]?vec[234]|mat[234])\s+(\w+)\s*\[/g))
+    if (!['Q', 'WV', 'EL'].includes(m[1])) { console.error(`[build] ${what}: shader constant array "${m[1]}" — use a uniform block, a uniform or a flat varying`); ok = false; }
+}
 for (const f of files) {
   const codeRaw = fs.readFileSync(path.join(xxDir, f), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   rawModBytes += Buffer.byteLength(codeRaw);
@@ -253,6 +258,7 @@ for (const f of files) {
     if (modOk) console.warn(`[build] stripJS fallback to raw for src/xx/${f}`);
   }
   if (!modOk) { ok = false; continue; }
+  noConstArrays(codeRaw, 'src/xx/' + f);
   outModBytes += Buffer.byteLength(finalText);
   if (!useSplit && /String\.raw/.test(codeRaw) && finalText.includes('\\x3c') && /<\/script|<!--/i.test(codeRaw))
     console.warn(`[build] warning: src/xx/${f} uses String.raw and contains "</script" or "<!--": inside String.raw the escape \\x3c is kept literally`);
@@ -293,7 +299,7 @@ for (const [n, t] of [['src/engine.html', engine], ...files.map(f => ['src/xx/' 
 {
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   for (const f of ['src', 'assets'].map(d => path.join(ROOT, d)).filter(d => fs.existsSync(d)).flatMap(walk)) if (/\.(glb|gltf|vrm|pmx|fbx)$/i.test(f)) { console.error('[build] FORBIDDEN binary model: ' + path.relative(ROOT, f)); ok = false; }
-  for (const f of walk(path.join(ROOT, 'src/lianyue'))) if (/\.js$/.test(f)) checkMarks(fs.readFileSync(f, 'utf8'), path.relative(ROOT, f));
+  for (const f of walk(path.join(ROOT, 'src/lianyue'))) if (/\.js$/.test(f)) { const t = fs.readFileSync(f, 'utf8'), n = path.relative(ROOT, f); checkMarks(t, n); noConstArrays(t, n); }
 }
 if (!ok) fail('build aborted');
 

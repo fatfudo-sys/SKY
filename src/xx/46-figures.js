@@ -1271,7 +1271,7 @@ void main(){
       alb*=.94+.12*vnoise(vR.xy*5.+vHA.z*3.7);
       if(slot==9||slot==10) rough=.72;
       if(xfCrOn>.5&&md>0.){ vec4 k=textureGrad(xfCr,vec3(cuv*vec2(1.9,.72)+vHA.z*.37,6.),c1*1.8,c2*.9), k2=textureGrad(xfCr,vec3(cuv.yx*3.1+vHA.z*.21,6.),c1.yx*3.1,c2.yx*3.1); vec2 g=((k.xy*2.-1.)*.55+(k2.xy*2.-1.)*.18)*md*(slot==5||slot==6?.45:1.); N=normalize(N+T*g.x+B*g.y); ao*=mix(1.,.64+.46*k.z,.7*md); alb*=mix(1.,.92+.13*k.z,md); }
-      if(nr>0.){ int ly=sk?SILK:CLOTH; float z=1./XM_SIZE[CLOTH]; XMat m=xmUVg(ly,cuv*z,c1*z,c2*z,N,T,B,dist); alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[ly].rgb,.62,1.45),nr*.8); N=normalize(mix(N,m.n,nr*.75)); rough=mix(rough,min(rough,m.rough+.12),nr*.4); }
+      if(nr>0.){ int ly=sk?SILK:CLOTH; float z=1./XM_SD[CLOTH].x; XMat m=xmUVg(ly,cuv*z,c1*z,c2*z,N,T,B,dist); alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[ly].rgb,.62,1.45),nr*.8); N=normalize(mix(N,m.n,nr*.75)); rough=mix(rough,min(rough,m.rough+.12),nr*.4); }
       if(sk){ rough=.46; float gz2=pow(1.-clamp(abs(dot(N,V)),0.,1.),3.); vec3 H=normalize(V+uL); float al=dot(normalize(T+1e-5),H), bl=dot(normalize(B+1e-5),H); add=mix(alb,vec3(1.),.45)*(uSunC*uSunC*sh*max(dot(N,uL),0.)*(.10*exp2(-60.*al*al)+.07*exp2(-60.*bl*bl))+uHor*uHor*gz2*.05); }
       tr=alb*vec3(.30,.27,.24)*(sk?1.3:1.);
     } else { metal=.9; rough=.36; alb=mix(alb,alb*alb,.35)*.92; if(nr>0.){ float n=vnoise(vR.xy*70.)*.5+vnoise(vR.zy*160.)*.5; rough+=.26*n*nr; alb*=1.-.3*smoothstep(.55,.85,n)*nr; } }
@@ -1304,7 +1304,7 @@ function programH(hdrV, hdrF, vs, fs, name) {
   gl.attachShader(p, compile(gl.FRAGMENT_SHADER, '#version 300 es\n' + hdrF + COMMON + fs, name + '.fs'));
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link ' + name + ': ' + gl.getProgramInfoLog(p));
   p.c = {}; p.name = name; p.u = n => (n in p.c) ? p.c[n] : (p.c[n] = gl.getUniformLocation(p, n));
-  for (const [n, u] of [['uXmA', 16], ['uXmN', 17]]) { gl.useProgram(p); const l = p.u(n); if (l) gl.uniform1i(l, u); }
+  if (window.XM_tab) XM_tab(p); for (const [n, u] of [['uXmA', 16], ['uXmN', 17]]) { gl.useProgram(p); const l = p.u(n); if (l) gl.uniform1i(l, u); }
   gl.useProgram(p); const a = p.u('uH'), b = p.u('uMask'), c = p.u('uRoad'), d = p.u('uTSM'); if (a) gl.uniform1i(a, 0); if (b) gl.uniform1i(b, 1); if (c) gl.uniform1i(c, 2); if (d) gl.uniform1i(d, 3);
   [['uField', 4], ['uTrample', 5], ['uCut', 6], ['uSceneC', 8], ['uSceneD', 9], ['uRefl', 10], ['uPM', 11], ['uDW', 12], ['uRW', 13]].forEach(([n, u]) => { const l = p.u(n); if (l) gl.uniform1i(l, u); });
   return p;
