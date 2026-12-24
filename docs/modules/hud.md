@@ -80,6 +80,8 @@ Training dummies, hares, passive and yielded creatures never count; hits by alli
 - **Interact (F / Y / tap)**: people, menus, gates and 「查看」 wait; the prompt is dimmed as 「戰鬥中　交談・…」. Usable: picking up, gathering, trial and formation
   objects, starting a story fight (not during a world boss, story fight or duel). An interactable can decide for itself with `o.fight = true | false`.
 - **`XX.ui.talk`, `XX.ui.cards`, the breakthrough letters, the name of a new area**: what nobody asked for by a key or a click is queued and opens in order after the fight.
+  A dialog that comes by itself while the death screen is up waits until after the revival. Going back to the title empties the queue.
+  The name of an area already on the screen when a fight begins makes way.
   `d.fight = true` opens a dialog that is part of the fight. Panels opened by the player's own key, click or quick-menu tile open at once.
 - **After it opens**: a key or button that is still being hammered neither answers nor closes the dialog (0.4 s of quiet first, 6 s at most).
 - Messages move to the lower left during a fight (`body.xx-fight`); the arrival of the sect's disciples is a message, no banner. The world boss does not come down within 16 m of a person.

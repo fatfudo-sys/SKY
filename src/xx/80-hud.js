@@ -2524,6 +2524,7 @@ function zoneBanner(z) { if (!z || !z.name) return; lastZone = z.name; banner(z.
 }
 const enterZone = z => { if (XX.state !== 'play' || !z || z.name === lastZone || XX.fight && XX.fight.hold('zone', () => enterZone(XX.zone), 1)) return; zoneBanner(z); };      // [79-fight] the name of a new area waits too
 XX.on('enterZone', enterZone);
+XX.on('fightStart', () => { for (let i = BQ.length - 1; i >= 0; i--) if (BQ[i].title === lastZone) BQ.splice(i, 1); if (lastZone && bTT.textContent === lastZone && bEl.classList.contains('on')) bEl.classList.add('out'); });      // one already on the screen makes way
 XX.autoPause = false;
 XX.on('escape', () => {
   if (M.over) { confirmCb = null; closeOver(); return; }

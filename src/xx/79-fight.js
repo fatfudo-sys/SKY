@@ -61,8 +61,8 @@
   F.allows = o => { if (!o) return false; if (o.fight != null) return !!o.fight; if (OKID.test(o.id || '')) return true; if (BEGIN.test(o.id || '')) return !/^(worldBoss|saga|duel)$/.test(F.why); let l = ''; try { l = typeof o.label === 'function' ? o.label(o) : o.label; } catch (e) { l = ''; } return OKLB.test(l || ''); };
 
   // ---- popups: anything nobody asked for by a key or a click waits here
-  function hold(key, fn, wait) {
-    if (!F.on) return false; const i = Q.findIndex(q => q.key === key); if (i >= 0) Q[i] = { key, fn, wait: wait || .5 }; else Q.push({ key, fn, wait: wait || .5 }); return true;
+  function hold(key, fn, wait, any) {      // any: also outside a fight
+    if (!F.on && !any) return false; const i = Q.findIndex(q => q.key === key); if (i >= 0) Q[i] = { key, fn, wait: wait || .5 }; else Q.push({ key, fn, wait: wait || .5 }); return true;
   }
   const asked = () => { if (F.inter) return false; if (F.user > 0) return true; const e = window.event; return !!e && /^(click|dblclick|pointer|mouse|touch|key)/.test(e.type || ''); };
   let flushing = false;
@@ -77,6 +77,7 @@
     const U = XX.ui; if (!U) return; const talk = U.talk, cards = U.cards; let n = 0;
     if (talk) U.talk = function (d) {
       if (d && typeof d === 'object' && F.on && !flushing && !d.fight && !(U.talkOpen && U.talkOpen()) && !asked()) return hold('talk|' + (d.id || '') + '|' + (d.name || '') + '|' + String(d.text || ''), () => U.talk(d));
+      if (d && typeof d === 'object' && XX.state === 'dead') return hold('talk|' + (d.id || '') + '|' + (d.name || '') + '|' + String(d.text || ''), () => U.talk(d), 0, true);      // it could not open over the death screen and was lost
       return talk.apply(this, arguments);
     };
     if (cards) U.cards = function (l, done) { if (F.on && !flushing && !asked()) return hold('cards' + n++, () => U.cards(l, done)); return cards.apply(this, arguments); };

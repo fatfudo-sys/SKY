@@ -268,6 +268,7 @@ function play(t) {
   for (let i = 0; i < N; i++) {
     if (B[i] && !B0[i]) {
       const L = T[i]; let id = null; for (const k of L) { const c = ACT[k].c; if (!c || (c === 'f') === !!P.fly) { id = k; break; } }
+      if (id && i > 9 && i < 12 && ACT[id].m && XX.fight && XX.fight.on) id = null;      // a stick is easily pushed in by accident while fighting: no panel then (the quick menu still has it)
       if (id) { const h = HELD[i] = { id, r: null }; const a = ACT[id]; if (a.dn) act_(() => { h.r = a.dn(); }); }
     } else if (!B[i] && HELD[i]) { const h = HELD[i], a = ACT[h.id]; HELD[i] = null; if (a.up) a.up(h.r); }
   }
@@ -445,8 +446,9 @@ function move(dx, dy) {
     const eg = dx ? (dx > 0 ? r.left - a.right : a.left - r.right) : dy > 0 ? r.top - a.bottom : a.top - r.bottom; if (eg < -Math.min(dx ? a.width : a.height, dx ? r.width : r.height) * .5) continue;
     const og = dx ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right), oc = Math.abs(dx ? cy : cx);
     if (dx && og > Math.max(0, eg) * 1.5 + 260) continue;
+    // a small button within the width of the wide row it belongs to is right there, however far to the side it sits (妖核: 打孔 above its holes)
     // what stands below (above) a list comes after the rest of the list, also the part still scrolled out of sight
-    const s = Math.max(0, eg) + og * (dx ? 3 : 2.2) + oc * (dx ? .4 : .22) + al * .05 + (r.off ? 30 + r.off * .1 : 0) + (more > 2 && !sc.contains(e) && (dy > 0 ? r.top >= sw.bottom - 4 : r.bottom <= sw.top + 4) ? more : 0); if (s < bs) { bs = s; best = e; }
+    const s = Math.max(0, eg) + og * (dx ? 3 : 2.2) + (dx ? oc * .4 : r.left >= a.left - 1 && r.right <= a.right + 1 ? Math.min(oc * .22, 24 + oc * .02) : oc * .22) + al * .05 + (r.off ? 30 + r.off * .1 : 0) + (more > 2 && !sc.contains(e) && (dy > 0 ? r.top >= sw.bottom - 4 : r.bottom <= sw.top + 4) ? more : 0); if (s < bs) { bs = s; best = e; }
   }
   if (best) { const sel = root.item && best.matches(root.item); focus(best); if (!sel) fromItem = null; return; }
   if (dy) { const s = sc || mainScroller(); if (s) s.scrollTop += dy * 90; }
