@@ -1,4 +1,4 @@
-// 動作庫。每個動作：{loop, dur, keys:[{t, ...姿勢}], extra(P, t, ctx) 程序層, events, expr, wind, ground, look, breathe, minFade, out}
+// 動作庫。每個動作：{loop, dur, keys:[{t, ...姿勢}], extra(P, t, ctx) 程序層, events, expr, wind, ground, lay:[起, 迄]（這段時間伏在地上，裙袖順著身體鋪開）, look, breathe, minFade, out}
 // 姿勢寫法見 ik.js；手臂方向一律以「該側向外 = +X」撰寫。
 import { SLOTS, SIZE, TILT, flatten, footPivot } from './ik.js';
 

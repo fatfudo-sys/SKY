@@ -46,7 +46,7 @@ const match = (table, name) => table.filter(([re]) => re.test(name));
 
 export class SpringSystem {
   constructor(rig) {
-    this.rig = rig; this.hz = DETAIL.hz; this.iter = DETAIL.iter; this.time = 0; this.ground = 0; this.groundOffset = 0; this.windScale = 1; this.slim = 1; this.flair = 0; this.dirty = true;
+    this.rig = rig; this.hz = DETAIL.hz; this.iter = DETAIL.iter; this.time = 0; this.ground = 0; this.groundOffset = 0; this.windScale = 1; this.slim = 1; this.flair = 0; this.lay = 0; this.dirty = true;
     this.anchors = []; this.anchorOf = new Map();
     this._buildParticles(); this._buildLattices(); this._buildColliders();
     this.rootP = new V3(); this.rootQ = new Q4(); this.scale = 1;
@@ -142,8 +142,9 @@ export class SpringSystem {
     this.v.fill(0); this.q.set(this.p); for (const a of this.anchors) { a.p0.copy(a.p); a.q0.copy(a.q); }
   }
   _hostPose(c, P, Q) { const h = c.host, k = (h.o + c.hostI) * 3, p = this.p; P.set(p[k], p[k + 1], p[k + 2]); Q.copy(h.Q[c.hostI]); }
-  /** 垂掛基準：保留母骨水平朝向（yaw），依 hang 去掉傾斜 */
+  /** 垂掛基準：保留母骨水平朝向（yaw），依 hang 去掉傾斜。lay 0..1：伏在地上時衣裙順著身體鋪開，不往地底下垂 */
   _base(Q, hang, out) {
+    hang *= 1 - this.lay;
     let y = Q.y, w = Q.w; const l = hyp(y, w); if (l < 1e-4) { y = 0; w = 1; } else { y /= l; w /= l; }
     out.copy(Q); if (hang > 0) out.slerp(_qh.set(0, y, 0, w), hang * Math.min(1, l * 3)); return out;
   }
@@ -232,7 +233,7 @@ export class SpringSystem {
     }
   }
   _collide(c, S) {
-    const { p, q, cols } = this, gy = this.ground + 0.006 * S, fr = 0.06, slim = this.slim; if (c.drape) _sd.set(1, 0, 0).applyQuaternion(c.Pq);
+    const { p, q, cols } = this, gy = this.ground + (0.006 + 0.035 * this.lay) * S, fr = 0.06, slim = this.slim; if (c.drape) _sd.set(1, 0, 0).applyQuaternion(c.Pq);
     for (let h = 0; h < c.hits.length; h++) {
       const [ci, R, rm] = c.hits[h], C = cols[ci], ax = C.A.x, ay = C.A.y, az = C.A.z, bx = C.B.x - ax, by = C.B.y - ay, bz = C.B.z - az, bb = bx * bx + by * by + bz * bz || 1e-9;
       if (c.drape && C.leg) { const w = _u.set(bx, by, bz).cross(_sd).length() / Math.sqrt(bb); if (w < 0.25) continue; _u.normalize(); _s.set(bx, by, bz).cross(_u).normalize(); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, sm(-0.55, -0.10, _u.y) * sm(0.25, 0.7, w)); continue; } // 腿軸 × 身體橫軸 = 腿的正面；小腿後勾或橫放（盤坐）時漸漸放掉

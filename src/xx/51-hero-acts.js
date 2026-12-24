@@ -42,7 +42,7 @@ XX.heroActs = {
   basic2:   { move: 2, hitAt: .102, speed: 2.4, out: 1.5, layer: 'basic2', fly: 'push' },
   basic3:   { move: 3, hitAt: .102, speed: 2.4, out: 1.5, layer: 'thrust', fly: 'flurry' },
   thrust:   { clip: 'dash_thrust', hitAt: .102, speed: 1, out: 1.2, grip: 1, swing: 1 },
-  // ---- 單次：招式。選哪一招見下面的 XX.heroPick ----
+  // ---- 單次：招式。哪一招用哪個動作由 castClip（50-player.js）決定 ----
   atk1:     { move: 1, hitAt: .12, speed: 1.7, layer: 'atk1', fly: 'point' },
   atk2:     { move: 2, hitAt: .12, speed: 1.7, layer: 'atk2', fly: 'push' },
   atk3:     { move: 3, hitAt: .14, speed: 1.8, layer: 'flurry', fly: 'flurry' },
@@ -70,17 +70,6 @@ XX.heroActs = {
   triumph:  { clip: 'triumph', free: 1 },                                // 升級、突破
   bow:      { clip: 'bow' }, wave: { clip: 'wave' }, spin: { clip: 'spin' },
   cast:     { clip: 'cast' }                                             // 完整長施法
-};
-// 招式 → 動作。sk：招式資料；o：{ phase:'start'|'fire', cast 詠唱秒數, big 大招, alt 交替用的序號 }。由 castPose（50-player.js）呼叫
-XX.heroPick = function (sk, o) {
-  const slot = sk.slot || 'melee', shape = sk.shape || '', many = (sk.hits || 1) >= 3 || /multi|rain|barrage/.test(shape), odd = o.alt & 1;
-  if (o.phase === 'start') return 'charge';
-  if (slot === 'buff') return 'buff';
-  if (o.cast >= .3 || o.big) return 'release';
-  if (/dash|leap|charge/.test(shape)) return 'dash';
-  const round = /circle|ring|nova|zone|ground/.test(shape);
-  if (slot === 'ranged') return round ? 'call' : many ? 'push' : odd ? 'push' : 'point';
-  return round ? (many ? 'atk3' : 'slam') : many ? 'flurry' : odd ? 'atk2' : 'atk1';
 };
 // walkMax 走與跑的分界（公尺／秒）；runTop 超過這個速度出招只動上半身；heavy／floor 擊退多強算重擊／會被擊倒；兵器類別 → 漣月的兵器（之後可以做得更細，見 docs/modules/lianyue.md）
 XX.heroTune = { walkMax: 1.9, runTop: 3, heavy: 4, floor: 7, moveMin: .35, combatHold: 6, weapon: { none: 'mujian', sword: 'taisu', sabre: 'yanling', spear: 'qimei', fist: 'jingang' } };

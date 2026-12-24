@@ -115,7 +115,7 @@
 
 - `anim/clips.js` 循環與舞袖；`anim/moves.js` 各兵器三式；`anim/actions.js` 跳、落地、閃避、游泳、受擊、倒地、復生、採集、說話；`anim/casts.js` 短施法、蓄力、連斬、突刺、劈鑿（八份：空手＋七種兵器，名稱 `類別_動作`）。
 - 加新動作：在上面其中一個檔案加片段（要命中時放 `events: [[秒, 'attack:hit']]`），再到 `src/xx/51-hero-acts.js` 加一列或換掉 `clip`；欄位說明在該檔開頭。
-- 招式用哪個動作由 `XX.heroPick(sk, { phase, cast, big, alt })` 決定（`castPose` 呼叫）。
+- 招式用哪個動作由 `castClip(sk, cast, big)`（`src/xx/50-player.js`）決定。
 - 奔跑（超過 `heroTune.runTop`）、騰空、御劍時，有 `layer`／`fly` 欄的動作只動上半身：`avatar.layer(名稱, { speed, t0 })`，`avatar.unlayer()` 收掉，`avatar.layered` 查詢。軀幹朝向照招式設計，不受底下骨盆影響。整圈旋身的招式不適合疊，請另指一個。
 - `avatar.grip()`：兵器立刻到手。片段加 `free: 1` 表示這段時間兵器離手（收在背後或懸浮）。
 - 跑步步幅 = `gait.step × (速度 / gait.speed)^gait.pow`；`pow` 越接近 1，步頻越不隨速度增加。

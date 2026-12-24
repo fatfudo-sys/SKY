@@ -17,7 +17,7 @@ const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot 要
 const N = 16, DY = 0.006, SIN = Array.from({ length: N }, (_, i) => Math.sin(i / N * Math.PI * 2)), COS = Array.from({ length: N }, (_, i) => Math.cos(i / N * Math.PI * 2));
 /** 沿柄每 6 公釐切一刀，記下中心與 16 個方向的半徑。護環、流蘇離柄較遠，不算進去；纏在柄上的浮雕（6 公釐內）要算，手指才不會陷進去 */
 export function probeGrip(geos, def, P, floats = []) {
-  const kind = kindOf(P.key.slice(0, -1), def.cat), H = { ...HOLD[kind], ...def.hold }; if (kind === 'fist') return { kind, ...H };
+  const kind = kindOf(P.id, def.cat), H = { ...HOLD[kind], ...def.hold }; if (kind === 'fist') return { kind, ...H };
   let lo = 9, hi = -9; for (const g of geos) { const a = g.attributes.position.array; for (let i = 1; i < a.length; i += 3) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; } }
   const long = H.y !== undefined, y0 = Math.max(lo, long ? lo : -0.5), y1 = Math.min(hi, long ? 0.70 : 0.03), n = Math.floor((y1 - y0) / DY), cut = Array.from({ length: n + 1 }, () => []);
   for (const g of geos) { const a = g.attributes.position.array, I = g.index?.array, m = I ? I.length : a.length / 3; for (let i = 0; i < m; i += 3) {

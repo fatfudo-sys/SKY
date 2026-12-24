@@ -43,7 +43,7 @@ function release(P) {
   geoCache.delete(P.key); geoCache.set(P.key, P); const idle = [...geoCache.values()].filter((q) => !q.refs); while (idle.length > KEEP) geoCache.delete(idle.shift().key); // 排到最後＝最近用過
 }
 function forge(id, T) {
-  const key = id + T + (DETAIL.on ? DETAIL.name : ''); if (geoCache.has(key)) return geoCache.get(key); const d = (SWORDS[id].design || DESIGNS[id])(T), groups = new Map(), P = { key, refs: 0, len: d.len, half: d.half, tassel: d.tassel, parts: [], min: 0, max: d.len };
+  const key = id + T + (DETAIL.on ? DETAIL.name : ''); if (geoCache.has(key)) return geoCache.get(key); const d = (SWORDS[id].design || DESIGNS[id])(T), groups = new Map(), P = { key, id, refs: 0, len: d.len, half: d.half, tassel: d.tassel, parts: [], min: 0, max: d.len };
   const list = d.parts.map((p) => ({ ...p, cls: p.mat === 'blade' || p.mat === 'crystal' ? p.mat : 'fit', geo: adopt(p.geo, p.mat, d.pal, T, SWORDS[id].surf || 0), hull: p.geo.userData?.hull })); // 配色在這裡烘進頂點：配件金屬、靈晶、纏柄、流光都是同一支程式、同一次繪製
   occlude(list.filter((p) => !p.anim && p.cls !== 'crystal'));
   for (const p of list) { const k = p.cls + '|' + (p.bone || '') + '|' + JSON.stringify(p.anim || 0); if (!groups.has(k)) groups.set(k, { mat: p.cls, anim: p.anim, bone: p.bone, geos: [] }); groups.get(k).geos.push(p.geo); }
