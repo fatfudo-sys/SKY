@@ -75,6 +75,8 @@ export function createForm(def) {
     parts: { body: face.spec.beard ? [...def.parts, 'beard_kit'] : def.parts }, hairs: def.hairs, outfits: def.outfits, look: def.look, colors: def.colors, sliders: def.sliders,
     /** 站立時背彎的弧度（長者；anim/clips_elder.js 讀） */
     stoop: def.stoop || 0,
+    /** 左撇子：動作整個左右對調，兵器佩在右側（anim/animator.js、avatar.js 讀） */
+    lefty: !!def.lefty,
     /** 兵器相對原尺寸的大小（孩子用小一號的） */
     weaponK: def.weaponK || 1,
     /** 漣月身上的一點（靜止座標，公尺）→ 這個體格上相應的位置。揹帶、佩刀的掛點用 */
