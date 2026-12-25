@@ -98,7 +98,7 @@ function fall(h, s, { w = 0.0100, y1 = 1.26, curl = 0.004, x = 0, tint = 0.6, su
 }
 
 async function front(h, ctx, D, short) { // short：短髮，胸前不留長鬢
-  const { V, lockF } = h, { kit } = ctx; if (D.back) { sweep(h, kit, h.P0.y < 0.2 ? { o: 0.0180, end: 0.0165, over: true } : {}); await ctx.rest(); }
+  const { V, lockF } = h, { kit } = ctx; if (D.back) { sweep(h, kit, { ...(h.P0.y < 0.2 && { o: 0.0180, end: 0.0165, over: true }), ...D.sweep }); await ctx.rest(); }
   if (D.temple) for (const k of [1, -1]) for (const [w, z, ...q] of [[0.0170, 1, [0.052, 1.640, 0.018], [0.0720, 1.610, 0.040], [0.0835, 1.575, 0.030], [0.0855, 1.540, 0.018], [0.0820, 1.505, 0.016]], [0.0140, 1, [0.060, 1.642, -0.002], [0.0795, 1.608, 0.012], [0.0880, 1.572, 0.004], [0.0890, 1.540, -0.004], [0.0850, 1.512, -0.002]]]) lockF(q.map((p) => V(p[0] * k, p[1], p[2])), w, { root: 0.12, peak: 0.55, pw: 0.75, ...SIZE[z], line: 0.6 }); // 額角：補住瀏海與鬢髮之間的縫
   for (const [k0, w, z, ...q] of D.L) for (const k of k0 === 0 ? [1, -1] : [1]) { const e = k0 === 0 && k < 0 ? 0.0022 : 0; // 左右不完全對稱
     lockF(q.map((p, i) => { const y = p[1] + e * i * (z === 2 ? -1 : 1) * 0.4; return p.length > 3 ? V(p[0] * k, y, p[2]) : [p[0] * k, y, p[2] > 0.012 ? 0.012 + (p[2] - 0.012) * 0.50 : p[2]]; }), w, { root: 0.16, peak: 0.46, pw: 0.95, ...SIZE[z] }); }

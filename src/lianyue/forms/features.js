@@ -81,7 +81,7 @@ export const markList = (v, ok = () => true) => { const a = [...new Set(String(v
 /** 鬍、記號、年紀線寫進規格（head_kit 與 beard_kit 讀）。臉型 T 可以自帶 beard、mark、age */
 export function dress(s, sel = {}, T = {}) {
   const beard = BEARDS[sel.beard || T?.beard], marks = markList(sel.mark || T?.mark || '') || [], ai = Object.keys(AGES).indexOf(sel.age || T?.age), paint = { ...s.paint }, brow = { ...s.brow };
-  if (beard) paint.stubble = beard.paint; if (ai >= 0) { paint.fold = [0, 0.12, 0.26, 0.36][ai]; paint.bag = [0.1, 0.4, 0.8, 1.1][ai]; }
+  if (beard) paint.stubble = (!sel.beard && T.paint?.stubble) || beard.paint; if (ai >= 0) { paint.fold = [0, 0.12, 0.26, 0.36][ai]; paint.bag = [0.1, 0.4, 0.8, 1.1][ai]; }
   if (marks.includes('k_browscar')) brow.notchR = [0.62, 0.030];
   return { ...s, brow, paint, marks, one: T?.one, smudge: T?.smudge, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
 }
