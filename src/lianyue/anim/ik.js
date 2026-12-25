@@ -1,6 +1,7 @@
 // 姿勢參數 → 骨骼旋轉。姿勢用「方向」與「目標點」描述（手臂：上臂/前臂/手指方向；腿：踝位置），
 // 左右手皆以「左手座標」(+X 向外) 撰寫，右側自動鏡射，因此對稱姿勢左右數值相同。
 import * as GX from '../gl/index.js';
+import { JOINTS } from '../core/anatomy.js';
 const V3 = GX.Vector3, Q4 = GX.Quaternion, clamp = GX.MathUtils.clamp;
 
 /** 參數表：名稱 → 維度。hip 以靜止為 0（公尺），*R/spine/chest/neck/head 為歐拉角(弧度) */
@@ -26,6 +27,7 @@ export const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 export const HANDS = {
   relaxed: [[0.10, 0.10, 0], [0.06, 0.16, -0.05], [0.20, 0.26, 0], [0.30, 0.32, 0.03], [0.34, 0.34, 0.08]],
   soft: [[0.16, 0.16, 0], [0.16, 0.22, -0.03], [0.28, 0.32, 0], [0.36, 0.38, 0.02], [0.40, 0.40, 0.05]],
+  rest: [[0.24, 0.26, -0.06], [0.30, 0.36, 0.09], [0.42, 0.46, 0.02], [0.52, 0.52, -0.06], [0.60, 0.54, -0.16]], // 男性垂手：四指併攏、由食指到小指漸彎
   open: [[-0.05, 0, -0.1], [-0.06, 0.04, -0.12], [-0.02, 0.05, 0], [0.02, 0.06, 0.08], [0.04, 0.06, 0.20]],
   flat: [[0.12, 0.18, 0.1], [0.0, 0.05, 0.0], [0.0, 0.05, 0], [0.0, 0.05, 0.02], [0.0, 0.05, 0.04]],
   palm: [[0.05, 0.12, 0], [-0.14, 0.10, -0.05], [-0.10, 0.10, 0], [-0.08, 0.12, 0.03], [-0.05, 0.14, 0.09]],
@@ -64,6 +66,8 @@ const max = Math.max, reach = (d, m, soft) => { const a = m * (1 - soft); return
 export class PoseSolver {
   constructor(rig) {
     this.rig = rig; this.soft = 0.003; const J = rig.rest, m = rig.map, s = (a, b) => J[b].clone().sub(J[a]); this.J = J;
+    // 動作一律用漣月的尺寸書寫；其他體格在這裡換算（手臂目標以肩為原點乘臂長比，骨盆與腳乘腿長比）
+    this.F = rig.form || null; if (this.F) { const [a, b] = [JOINTS.L_shoulder, JOINTS.L_upperArm]; this.hs = new V3(...a); this.hu = new V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]); this.legMin = 0.17 * this.F.legK; } else this.legMin = 0.17;
     const dU = s('L_upperArm', 'L_forearm'), dF = s('L_forearm', 'L_hand'), dT = s('L_thigh', 'L_calf'), dC = s('L_calf', 'L_foot');
     this.l = { u: dU.length(), f: dF.length(), t: dT.length(), c: dC.length() }; this.d = { u: dU.normalize(), f: dF.normalize(), t: dT.normalize(), c: dC.normalize() };
     this.h0 = frame(new V3(1, 0, 0), new V3(0, -1, 0), new Q4()).invert(); this.t0 = frame(this.d.t, X, new Q4()).invert(); this.c0 = frame(this.d.c, X, new Q4()).invert();
@@ -73,7 +77,7 @@ export class PoseSolver {
   /** P: Float64Array(SIZE) */
   apply(P) {
     const at = (k, out) => { const o = SLOTS[k][0]; return out.set(P[o], P[o + 1], P[o + 2]); }, eul = (k, out) => { const o = SLOTS[k][0]; return out.setFromEuler(_E.set(P[o], P[o + 1], P[o + 2], 'YXZ')); };
-    const turn = q[0].setFromAxisAngle(Y, P[0]), hipQ = eul('hipR', q[1]), hipP = at('hip', v[0]).add(this.J.hips), [hips, spine, chest, neck, head] = this.core;
+    const turn = q[0].setFromAxisAngle(Y, P[0]), hipQ = eul('hipR', q[1]), hipP = this.F ? at('hip', v[0]).multiplyScalar(this.F.legK).add(this.J.hips) : at('hip', v[0]).add(this.J.hips), [hips, spine, chest, neck, head] = this.core;
     hips.position.copy(hipP).applyQuaternion(turn); hips.quaternion.copy(turn).multiply(hipQ);
     eul('spine', spine.quaternion); eul('chest', chest.quaternion); eul('neck', neck.quaternion); eul('head', head.quaternion);
     this.frame = (this.frame || 0) + 1; for (const s of this.side) { s.last = s.twist; this._arm(P, s); this._leg(P, s, hipP, hipQ); }
@@ -86,7 +90,7 @@ export class PoseSolver {
     const u = get('u', v[1]).normalize(), f = get('f', v[2]).normalize(), ik = clamp(P[o('ik')], 0, 1), c = o('clav');
     const clavQ = this.clav(P[c], P[c + 1], u, q[2]);
     if (ik > 0.001) { // 兩骨 IK：先求肩關節，再解手肘
-      const S0 = v[3].copy(J.L_upperArm).sub(J.L_shoulder).applyQuaternion(clavQ).add(J.L_shoulder), T = get('t', v[4]), e = get('e', v[5]);
+      const S0 = v[3].copy(J.L_upperArm).sub(J.L_shoulder).applyQuaternion(clavQ).add(J.L_shoulder), T = get('t', v[4]), e = get('e', v[5]); if (this.F && !this.raw) T.sub(v[6].copy(this.hu).applyQuaternion(clavQ).add(this.hs)).multiplyScalar(this.F.armK).add(S0);
       const D = v[6].copy(T).sub(S0), L = clamp(D.length(), Math.abs(l.u - l.f) + 0.01, (l.u + l.f) * 0.998); D.normalize(); const ca = (l.u * l.u + L * L - l.f * l.f) / (2 * l.u * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca)); e.addScaledVector(D, -e.dot(D)).normalize();
       const iu = v[7].copy(D).multiplyScalar(ca).addScaledVector(e, sa), jf = v[8].copy(D).multiplyScalar(L).addScaledVector(iu, -l.u).normalize(); u.lerp(iu, ik).normalize(); f.lerp(jf, ik).normalize();
     }
@@ -104,9 +108,11 @@ export class PoseSolver {
       if (i) { bones[0].rotation.set(0, sp * g, -a * g); bones[1]?.rotation.set(0, 0, -k * g); bones[2]?.rotation.set(0, 0, -k * 0.72 * g); }
       else { bones[0].rotation.set(a, (0.30 * a + sp) * g, -0.20 * a * g); bones[1]?.rotation.set(0.25 * k, 0.75 * k * g, -0.25 * k * g); bones[2]?.rotation.set(0.25 * k, 0.85 * k * g, -0.2 * k * g); } });
   }
+  /** 踝的位置：靜止位置＋位移。其他體格先換算腿長，再補腳掌支點的差 */
+  _ankle(T, d, a) { return this.F ? T.add(this.F.footFix(a, d.multiplyScalar(this.F.legK))) : T.add(d); }
   _leg(P, s, hipP, hipQ) {
     const o = (k) => SLOTS[`${s.S}.${k}`][0], { d, l, J } = this, g = s.sg, get = (k, out) => { const i = o(k); return out.set(P[i] * g, P[i + 1], P[i + 2]); }, b = s.b, mx = (a, out) => out.set(a.x * g, a.y, a.z);
-    const H = mx(J.L_thigh, v[1]).sub(J.hips).applyQuaternion(hipQ).add(hipP), T = mx(J.L_foot, v[3]).add(get('foot', v[2])), D = v[4].copy(T).sub(H), L = max(0.17, reach(D.length(), (l.t + l.c) * 0.9992, this.soft)); D.normalize();
+    const H = mx(J.L_thigh, v[1]).sub(J.hips).applyQuaternion(hipQ).add(hipP), T = this._ankle(mx(J.L_foot, v[3]), get('foot', v[2]), P[o('fr')]), D = v[4].copy(T).sub(H), L = max(this.legMin, reach(D.length(), (l.t + l.c) * 0.9992, this.soft)); D.normalize();
     const K = get('knee', v[5]); K.addScaledVector(D, -K.dot(D)).normalize(); const ca = (l.t * l.t + L * L - l.c * l.c) / (2 * l.t * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), th = v[6].copy(D).multiplyScalar(ca).addScaledVector(K, sa), cf = v[7].copy(D).multiplyScalar(L).addScaledVector(th, -l.t).normalize();
     // 以膝鉸鏈軸(大腿、小腿共用，恆與兩者垂直)定向；基底以左腿為準，右腿鏡射
     const fr = o('fr'), N = v[10].crossVectors(K, D), M = (a, c0, out) => { const w = v[8].copy(a), k = v[9].copy(N); w.x *= g; k.y *= g; k.z *= g; frame(w, k, out).multiply(c0); return this._mir(s, out, out); };

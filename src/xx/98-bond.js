@@ -29,7 +29,8 @@
   if (!B || typeof B !== 'object' || !B.sur || !B.giv) B = blank();
   B.done = B.done || {};
   const bsave = () => { try { XX.save.set('bond', B); } catch (e) { /* storage */ } };
-  bsave();
+  const park = () => { const n = XX.romance ? XX.romance.park(B, o => o.aff > 0 || !!o.choice || o.beat > 0, o => Object.assign(blank(), { sur: o.sur, giv: o.giv })) : B; if (n !== B) { B = n; bsave(); } };
+  bsave(); park(); XX.on('heroCommit', park);
   const NAME = () => B.sur + B.giv, NICK = () => '阿' + B.giv[0];
   const YOU = () => { const n = PL.name || ''; return n.length >= 2 ? '小' + n[n.length - 1] : term('小子', '丫頭'); };
   const fill = s => String(s).split('{name}').join(NAME()).split('{nick}').join(NICK()).split('{you}').join(YOU())
@@ -38,6 +39,7 @@
   // ---------------------------------------------------------------------------------------------
   // world state helpers
   // ---------------------------------------------------------------------------------------------
+  const kid = () => !XX.romance || !XX.romance.ok('bond');      // 情緣總閘（53-romance.js）：主角是幼年時整條情緣線不出現（人物、對話、心事、通知）
   const main = () => (TL.state && TL.state.main) | 0;
   const joined = () => { try { return !!(TL.joined && TL.joined()) || (RL.stage && RL.stage() === 'done'); } catch (e) { return false; } };
   const chap = () => { try { return (XX.ch1 && XX.ch1.state && XX.ch1.state.chapter) | 0; } catch (e) { return 0; } };
@@ -246,7 +248,7 @@
   // ---------------------------------------------------------------------------------------------
   // beats: accept / progress / turn in
   // ---------------------------------------------------------------------------------------------
-  function addAff(n) { const a0 = affName(); B.aff = Math.max(0, Math.min(100, B.aff + n)); if (affName() !== a0) toast('與' + NAME() + '的情誼：' + affName()); }
+  function addAff(n) { if (kid()) return; const a0 = affName(); B.aff = Math.max(0, Math.min(100, B.aff + n)); if (affName() !== a0) toast('與' + NAME() + '的情誼：' + affName()); }
   const iname = id => { const it = TL.items && TL.items[id]; return it ? it.name : id; };
   function giveRw(rw) {
     const out = [];
@@ -290,7 +292,7 @@
     return dlg(fill(b.outro || '') + '\n\n〔情緣・' + b.t + '〕完成' + (b.aff ? '　情誼 +' + b.aff : '') + (out.length ? '\n獲得：' + out.join('、') : '') + (extraOut || ''), [ch('……', () => home(), true)]);
   }
   function confess(kind) {
-    const b = BEAT('b12'); B.choice = kind;
+    if (kid()) return null; const b = BEAT('b12'); B.choice = kind;
     const ext = kind === 'yes' ? '\n\n〔' + NAME() + ' 已成為道侶人選之一〕' : kind === 'wait' ? '\n\n〔仍有機會成為道侶人選——隨時可回應他〕' : '';
     const said = kind === 'yes' ? '他愣了好久，然後笑了，笑得像七歲那年削好木劍的那個午後。\n「往後的仙途，我陪你走到底。」'
       : kind === 'wait' ? '「我等。」他輕聲說，「等了十幾年，再等多久都行。」' : '他沉默片刻，還是笑了：「……也好。無論如何，我都會站在你身後。」';
@@ -303,7 +305,7 @@
   // ---------------------------------------------------------------------------------------------
   const ch = (label, act, pri, o) => Object.assign({ label, act, pri: !!pri }, o || {});
   function dlg(text, choices) { return { id: 'bond', seal: B.giv[0], name: NAME(), title: title() + '・' + affName() + ' ' + hearts(), text: fill(text), choices: choices || [] }; }
-  const talk = d => { try { XX.ui.talk(d); } catch (e) { XX.logErr('bond.talk', e); } };
+  const talk = d => { if (kid()) return; try { XX.ui.talk(d); } catch (e) { XX.logErr('bond.talk', e); } };
   const CHAT = [
     ['你今天氣色不錯。……我是說，練功練得不錯。', '秦師父又誇你了，我聽見了。', '下雨了，你帶傘沒？'],
     ['宗門的飯沒有沈嬸做的好吃。', '我今天又突破了一點。不過放心，我會等你——不對，是你別等我，我會追上你。', '那把木劍，你還留著嗎？'],
@@ -325,7 +327,7 @@
     } else {
       const tier = Math.min(CHAT.length - 1, Math.floor(B.aff / 25));
       text = pick(CHAT[tier]);
-      if (B.choice === 'wait') cs.push(ch('回應那天的話', () => dlg('你停下腳步。他像是知道你要說什麼，安靜地等著。', [ch('「我想好了。」', () => { B.choice = 'yes'; bsave(); return dlg('他怔住，然後把你輕輕擁進懷裡：「……謝謝你。」\n\n〔' + NAME() + ' 已成為道侶人選之一〕', [ch('……', () => null, true)]); }, true), ch('「再等等。」', () => null)])));
+      if (B.choice === 'wait') cs.push(ch('回應那天的話', () => dlg('你停下腳步。他像是知道你要說什麼，安靜地等著。', [ch('「我想好了。」', () => { if (kid()) return null; B.choice = 'yes'; bsave(); return dlg('他怔住，然後把你輕輕擁進懷裡：「……謝謝你。」\n\n〔' + NAME() + ' 已成為道侶人選之一〕', [ch('……', () => null, true)]); }, true), ch('「再等等。」', () => null)])));
     }
     text += '\n\n修為：' + r + '（永遠高你一級）　情誼：' + affName() + '（' + B.aff + '）\n招式隨你：' + kit().filter(k => k.id === 'ml' || k.id === 'rg' || k.id === 'bf').map(k => k.n).join('、');
     cs.push(ch(joined() ? '申請比試（比武台）' : '申請比試', () => { setTimeout(() => start(false), 60); return null; }, false, { disabled: busy(), reason: '正在比試之中' }));
@@ -348,6 +350,7 @@
   // events: task progress
   // ---------------------------------------------------------------------------------------------
   XX.on('enemyKilled', e => {
+    if (kid()) return;
     const a = B.act; if (!a || !e) return; const b = BEAT(a.id); if (b.task.k !== 'kills') return;
     const t = b.task; if (t.at && hyp(e.x - t.at.x, e.z - t.at.z) > t.r) return;
     if (e.rival || e.dummy) return;
@@ -355,6 +358,7 @@
   });
   let lastNote = -1;
   function noteTick() {
+    if (kid()) return;
     if (B.act) return; const b = available();
     const k = b ? b.id : '';
     if (k && k !== lastNote && B.note !== k) { B.note = k; bsave(); toast('〔情緣〕' + NAME() + '似乎有話想對你說（' + b.t + '）'); }
@@ -394,6 +398,7 @@
       }
     } else if (DU.on && !busy()) endDu();
     if ((slow -= dt) > 0) return; slow = .3;
+    if (kid()) { if (NPC.fig) { try { RL._int.rmFig(NPC.fig); } catch (e) { /* */ } NPC.fig = null; } if (NPC.it) NPC.it.off = true; return; }
     try { skipStale(); sync(); noteTick(); } catch (e) { XX.logErr('bond.tick', e); }
   }, 'bondTick');
 
@@ -404,7 +409,7 @@
   if (Array.isArray(XX.EVENTS) && XX.EVENTS.indexOf('bondBeat') < 0) XX.EVENTS.push('bondBeat');
   XX.bond = {
     get state() { return B; }, name: NAME, beats: BEATS, place, power: bondP, kit, talk: () => talk(home()),
-    start, stopPractice, practicing: () => DU.prac && busy(), affName,
+    start: prac => (kid() ? null : start(prac)), stopPractice, practicing: () => DU.prac && busy(), affName,
     debugBeat(i) { B.beat = Math.max(0, Math.min(BEATS.length, i | 0)); B.act = null; bsave(); return current(); },
     pos: () => ({ x: NPC.x, z: NPC.z })
   };

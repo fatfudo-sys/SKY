@@ -1321,6 +1321,7 @@ function setQuickMenu(on) {
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
   for (const k of ['boat', 'callBoat']) if (QM_BTNS[k]) QM_BTNS[k].style.display = XX.boat && XX.boat.have && !(k === 'callBoat' && XX.boat.aboard) ? '' : 'none';
   if (QM_BTNS.beast) QM_BTNS.beast.style.display = XX.home && XX.home.beast && XX.home.beast.known && XX.home.beast.known() ? '' : 'none';
+  if (QM_BTNS.love) QM_BTNS.love.style.display = !XX.romance || XX.romance.heroOk() ? '' : 'none';      // 主角是幼年時沒有情緣譜
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);

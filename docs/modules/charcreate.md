@@ -4,6 +4,42 @@
 > `lookParams`、模型授權字樣之處都是歷史紀錄，程式裡已經沒有這些東西。
 > 現在的捏臉與換裝頁（衣裳、髮型、容顏、身形）、造型存檔與舊人物轉換寫在 `docs/modules/lianyue.md` 第 2.1 節；命格頁、仙籍卡、匯入匯出仍照本文。
 
+## A. 現行做法（2026-12-25 起，取代下文 §2、§3 的外觀部分）
+
+**流程**：開局或易容先到「人物」頁，挑澹曦或漣月、幼年／青年／成年，按「開始」就入世；身形、容顏、髮型、衣裳、命格都可以不看。
+易容模式同一套頁面，不能改命數；大人看不到幼年，孩子長大定容時要再確認一次（長大後不能變回）。
+
+**檔案**
+
+| 檔案 | 內容 |
+|-|-|
+| `src/xx/52-hero.js` | 造型的唯一一道檢查 `fixLook`（存檔、雲端、匯入）與 `fixPeerLook`（連線）。`look.form`＝體格；沒有這一欄就是漣月本人，讀檔存檔都不補 |
+| `src/xx/53-romance.js` | 情緣總閘 `XX.romance.ok(對象)`：主角不是幼年、對象可談情且滿 19、不是幼年。名單與年紀只寫在這裡 |
+| `src/xx/81-creator-data.js` | `XX.looks`：六位主角 `HEROES`、成品造型 `PRESETS`、換人對照 `toForm`、隨機 `random`、比較 `canon`、小畫 `facePic`／`buildPic` |
+| `src/xx/82-creator.js` | `XX.creator`：頁面、舞台鏡頭、操作、仙籍卡、匯入匯出 |
+| `src/xx/51-hero-body.js` | `HERO.setLook` 換體格時背後先建好再換上（`HERO.forming`、事件 `charForming`）；`HERO.setStudio` 素景；`HERO.model` 卡片小圖 |
+
+**代號**：`form` 有 `mYouth mAdult mChild fYouth fAdult fChild`。`HEROES`、`PRESETS` 的 id 與各清單的 id 放出去後不再改名；要加成品造型，在
+`PRESETS` 加一筆即可（`scheme` 是該款衣裳的第幾組配色），`tools/test-creator.mjs` 會檢查每個欄位是否認得。
+
+**換性別、換年紀**：膚、髮、髮尾、瞳四色留著；衣髮不合用時依 `KIND`／`WEAR`、`HKIND`／`HAIRS` 換成同一種味道的，並提示換成什麼。
+沒有動過的人物直接換成新人物原本的樣子。換了性別，稱謂跟著換；名字是抽來的才重抽。
+
+**存檔**：`hero.look = { form?, build?, outfit?, hair?, colors?, body?, face? }`。幼年只收身高、童裝、兒童的臉與髮；`hero` 裡舊的 `稱謂：男`
+配漣月身體的人物不動，只在易容打開時提示「可以換成男子樣貌」。幼年的主角若帶著情緣資料，`daolv`、`bond` 會把整份移到 `kept` 停用，長大後從零開始。
+
+**素景**：`HERO.studio` 有值時引擎的 `render()` 走短路：背景（一支小著色器）、主角、解析到畫布，不畫世界，所以比遊戲中省。鏡頭用
+`XX.cam.stage({ …, free: true })` 不查碰撞。「天光」只換棚內色調，不動世界的時辰。
+
+**卡片小圖**：先放剪影，主角空閒時由背後的模特兒（最低精細度）一張一張畫，畫好留在記憶體；使用者一有動作就讓開。五官與身型的小圖直接由雕臉、體型的數值畫。
+
+**操作**：滑鼠拖曳轉身、滾輪遠近、雙擊回正；鍵盤 1–6／Q／E 換頁、← → 轉身、R 隨機、C 配色、Ctrl+Z 上一步、Z 鏡頭、Esc 返回；手把沿用
+`83-gamepad.js`：LB／RB 換頁、LT／RT 換分頁、右搖桿轉身、X 上一步、Y 隨機、View 鏡頭、B 返回。觸控的按鈕不小於 44 px。
+
+**測試**：`node tools/test-creator.mjs`（`--quick` 只查資料）、`node tools/test-hero.mjs`、`node tools/test-pad.mjs --only title,creator,mirror`。
+
+---
+
 User request (verbatim): 「開始加入修仙人物創造系統」, with the user's own creator
 「雲夢仙途 · 完整 3D 修仙人物創造與捏臉系統」 v21 (「坐姿手部」) attached. The working copy is in the scratchpad, `cc/cc21.html`,
 with `head.html`, `main.js` and `cc.glb` split out. Background maps: `cc/MAP_CREATOR.md` and `cc/MAP_GAME.md`.

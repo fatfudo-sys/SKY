@@ -2,7 +2,7 @@
 // Beauty-shot tool: boots the game once, renders many named or ad-hoc camera views, HUD hidden. For judging the look by eye.
 //
 //   node tools/look.mjs --out DIR [--views hall,forest,…] [--shots spec.json] [--file built.html] [--w 960 --h 540] [--quality high]
-//                       [--tod 10] [--hud] [--hero] [--eval-file setup.js] [--list]
+//                       [--tod 10] [--hud] [--hero] [--eval-file setup.js] [--list]  [--hash '#cast=mYouth']
 //   node tools/look.mjs --out DIR --mobs huilang,shanjun [--dist 5] [--yaw .6]        one close-up per creature (+ a line-up of all)
 //        [--state idle|walk|run|windup|strike|recover|hit|die|frozen] [--attack bite|dash|sweep|breath|cast|…] [--p .8]  pose: progress 0..1 of that state
 //        [--speed 3] [--plain] [--elite] [--pit .1]                                    --plain: no affix / rank (or --prefix ID, --rank 0..7); --pit: camera pitch
@@ -61,7 +61,7 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|fonts\.g|net::ERR_/.test(m.text())) errs.push('console: ' + m.text().slice(0, 900)); });
   page.on('pageerror', e => errs.push('pageerror: ' + String(e.stack || e).slice(0, 600)));
   await page.addInitScript({ path: path.join(ROOT, 'tools/perf-inject.js') });
-  await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 0 });
+  await page.goto(pathToFileURL(file).href + (A.hash || ''), { waitUntil: 'load', timeout: 0 });
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };
   await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 120000, 'boot: loading screen stuck');
   await page.evaluate(() => { const b = document.querySelector('[data-a=new]'); if (b) b.click(); const k = document.querySelector('#xhNewG [data-a=skip]'); if (k) k.click(); });

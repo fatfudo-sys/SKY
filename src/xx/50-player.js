@@ -533,7 +533,7 @@ function stageSet(o) {
   for (const k of ['yaw', 'pitch', 'dist', 'fov', 'sx', 'sy']) if (o[k] != null && isFinite(o[k])) t[k] = +o[k];
   t.dist = clamp(t.dist, .3, 30); t.fov = clamp(t.fov, 10, 80); t.pitch = clamp(t.pitch, -1.2, 1.2);
   if (!STAGE.on || o.snap) { Object.assign(STAGE.c, t); }
-  STAGE.on = true; return true;
+  STAGE.free = !!o.free; STAGE.on = true; return true;      // free：素景攝影棚（創角頁），場上沒有東西會擋鏡頭
 }
 function stageTick(cdt) {
   const t = STAGE.t, c = STAGE.c, C = CAMS, k = 1 - Math.exp(-cdt * 9);
@@ -545,13 +545,13 @@ function stageTick(cdt) {
   // shift the look point so that the focus appears at NDC (sx, sy): look = focus - right*sx*th*asp*d - up*sy*th*d
   const ox = -c.sx * th * asp * c.dist, oy = -c.sy * th * c.dist;
   let lx = c.fx + rx * ox, ly = c.fy + oy, lz = c.fz + rz * ox;
-  gatherNear(c.fx, c.fy, c.fz, c.dist + 2);
+  if (!STAGE.free) gatherNear(c.fx, c.fy, c.fz, c.dist + 2);
   let free = c.dist; const n = clamp(Math.ceil(c.dist / .2), 4, 28);
   // steps and terraces are surfaces, not colliders: groundY keeps the camera from ending inside a flight of stairs
   // the collision ray starts at the focus (not the shifted look point, which a large sy can push below the ground:
   // review F3, the portrait 全身 camera ended in the grass / under the terrain) and ends at the unblocked camera spot
   const ex = lx - dx * c.dist - c.fx, ey = ly - dy * c.dist - c.fy, ez = lz - dz * c.dist - c.fz;
-  for (let i = 1; i <= n; i++) { const u = i / n; if (c.dist * u < .45) continue; const qx = c.fx + ex * u, qy = c.fy + ey * u, qz = c.fz + ez * u; if (camBlocked(qx, qy, qz) || XX.groundY(qx, qz, qy + 1.2) > qy - .1) { free = Math.max(.4, c.dist * (i - 1) / n - .1); break; } }
+  if (!STAGE.free) for (let i = 1; i <= n; i++) { const u = i / n; if (c.dist * u < .45) continue; const qx = c.fx + ex * u, qy = c.fy + ey * u, qz = c.fz + ez * u; if (camBlocked(qx, qy, qz) || XX.groundY(qx, qz, qy + 1.2) > qy - .1) { free = Math.max(.4, c.dist * (i - 1) / n - .1); break; } }
   // pulled in by a wall: widen the lens so that she keeps her size and her place on screen (before, a portrait equipment page
   // opened indoors showed only her legs); at the widest lens she grows, but stays where the page wants her
   let fov = c.fov;
@@ -561,7 +561,7 @@ function stageTick(cdt) {
   }
   const pos = cam.pos;
   pos[0] = lx - dx * free; pos[1] = ly - dy * free; pos[2] = lz - dz * free;
-  const minY = Math.max(hAt(pos[0], pos[2]) + .2, waterH(pos[0], pos[2]) + .2); if (pos[1] < minY) pos[1] = minY;
+  const minY = STAGE.free ? P.y + .06 : Math.max(hAt(pos[0], pos[2]) + .2, waterH(pos[0], pos[2]) + .2); if (pos[1] < minY) pos[1] = minY;
   C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = fov; C.init = true; C.blocked = free < c.dist - .01;
 }
 // The engine builds its view with M4.lookAt(S.cam.pos, playerEye) and M4.persp(58°): substitute our look point / FOV there
