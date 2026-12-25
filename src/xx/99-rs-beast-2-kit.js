@@ -22,14 +22,15 @@ function cap(b, bone, c, r, pole, ang, o) {
 //   o: iris irisR pupil sclera lid（眼皮顏色）lash（睫毛線）open [寬, 高]（比例）tilt gaze lash2: 長睫毛 ld 眼窩厚
 K.eye = function (b, s, c, r, dir, o) {
   const g = norm3(dir), yaw = Math.atan2(g[0], g[2]), pit = -Math.asin(g[1]), R = [cos(yaw), 0, -sin(yaw)], U = norm3(cross3(g, R)), bn = o.bone || 'head', fm = [pit, yaw, 0], op = o.open || [1, .96];
-  b.bone('eyb', bn, c); b.bone('lid', 'eyb', c, { frame: fm }); b.bone('lod', 'eyb', c, { frame: fm }); if (s > 0) b.eyeG = [g[0] * r * b.q, g[1] * r * b.q, g[2] * r * b.q, o.sink || .38];
+  b.bone('eyb', bn, c); b.bone('egl', 'eyb', c); b.bone('lid', 'eyb', c, { frame: fm }); b.bone('lod', 'eyb', c, { frame: fm }); if (s > 0) b.eyeG = [g[0] * r * b.q, g[1] * r * b.q, g[2] * r * b.q, o.sink || .38];
   b.ell(bn, c, r * (1 + (o.ld || .20)), { k: r * (o.k || .75), res: r * .34, tag: 'lid' });
   b.ell(bn, [c[0] + g[0] * r * 1.0, c[1] + g[1] * r * 1.0, c[2] + g[2] * r * 1.0], [r * op[0], r * op[1], r * .92], { rot: [pit, yaw, o.tilt || 0], cut: true, k: r * .22, res: r * .26 });
   b.point('eye', c); b.eye('eyb', c, r, o.gaze || dir, { iris: o.iris, sclera: o.sclera || [.13, .10, .09], irisR: o.irisR || .90, pupil: o.pupil || 0, glow: o.glow || 0, lid: o.lid, seg: 12, metal: o.soft == null ? 1 : o.soft });
   const D = (a, t) => [g[0] * cos(a) + U[0] * sin(a) * t, g[1] * cos(a) + U[1] * sin(a) * t, g[2] * cos(a) + U[2] * sin(a) * t], lc = { col: o.lid, col2: o.lash || [.06, .045, .045], rough: .75, rim: .13, ao: false, grp: 'lid' };
-  cap(b, 'lid', c, r * 1.045, D(2.55, 1), 1.52, lc); cap(b, 'lod', c, r * 1.035, D(2.55, -1), 1.52, Object.assign({}, lc, { rim: .06 }));
+  const D2 = t => { const d = D(2.55, t), k = (o.droop == null ? .42 : o.droop) * t; return [d[0] + R[0] * k, d[1], d[2] + R[2] * k]; };      // 眼皮外側低一點：半閉著是溫和的樣子，不是瞪人
+  cap(b, 'lid', c, r * 1.045, D2(1), 1.52, lc); cap(b, 'lod', c, r * 1.035, D2(-1), 1.52, Object.assign({}, lc, { rim: .06 }));
   // 亮光永遠在畫面同一側：左右眼都往世界 +x 上方
-  const gl = (q, u, w, e) => { const x = q * s, p = norm3([g[0] + R[0] * x + U[0] * u, g[1] + R[1] * x + U[1] * u, g[2] + R[2] * x + U[2] * u]); b.ball('eyb', [c[0] + p[0] * r * .985, c[1] + p[1] * r * .985, c[2] + p[2] * r * .985], [r * w, r * w, r * .030], { rot: [-Math.asin(p[1]), Math.atan2(p[0], p[2]), 0], mode: 'skin', col: [.97, .98, 1], col2: [.97, .98, 1], em: e, rough: .2, lod: 1, ao: false, seg: 5 }); };
+  const gl = (q, u, w, e) => { const x = q * s, p = norm3([g[0] + R[0] * x + U[0] * u, g[1] + R[1] * x + U[1] * u, g[2] + R[2] * x + U[2] * u]); b.ball('egl', [c[0] + p[0] * r * .985, c[1] + p[1] * r * .985, c[2] + p[2] * r * .985], [r * w, r * w, r * .030], { rot: [-Math.asin(p[1]), Math.atan2(p[0], p[2]), 0], mode: 'skin', col: [.97, .98, 1], col2: [.97, .98, 1], em: e, rough: .2, lod: 1, ao: false, seg: 5 }); };
   gl(.36, .42, .175, .55); gl(-.30, -.40, .085, .30);
   if (o.lashes) for (let i = 0; i < 4; i++) { const a = .15 + i * .27, q = [g[0] * .62 + R[0] * sin(a) * .62 + U[0] * (.72 - i * .12), g[1] * .62 + R[1] * sin(a) * .62 + U[1] * (.72 - i * .12), g[2] * .62 + R[2] * sin(a) * .62 + U[2] * (.72 - i * .12)], n = norm3(q); b.spike(bn, [c[0] + n[0] * r * 1.02, c[1] + n[1] * r * 1.02, c[2] + n[2] * r * 1.02], [c[0] + n[0] * r * 1.45 + R[0] * r * .16, c[1] + n[1] * r * 1.45 + r * .12, c[2] + n[2] * r * 1.45 + R[2] * r * .16], r * .055, { mode: 'hair', col: [.05, .04, .04], sides: 3, seg: 3, lod: 0, ao: false, bend: [0, -r * .1, 0] }); }
 };
@@ -81,6 +82,8 @@ K.eyes = function (v, H, r, rimC, k) { const d = v.dist('eye') / H.s; v.mix(rimC
 K.nose = (v, c) => { if (v.w('nose') > .35) { v.base(c); v.pat = 0; v.fur = 0; v.mode = 'skin'; v.rough = .28; v.em = 0; } const m = v.mouth(); if (m > .02) { v.mix([.42, .13, .13], m); v.pat *= 1 - m; v.fur *= 1 - m; if (m > .5) { v.fur = 0; v.mode = 'skin'; v.rough = .4; } } };
 // 臉頰的紅暈
 K.blush = (v, name, r, c, k) => v.mix(c, v.near(name, r * .15, r) * (k || .5));
+// 羽片：一排一排錯開的圓弧，(a, b) 以一片為 1，b 往後；回傳邊線 0..1
+K.scallop = (a, b, w) => { const j = Math.round(b), o = (j & 1) * .5, i = Math.round(a + o) - o; return sst(w || .52, (w || .52) + .20, hyp((a - i) * 1.05, b - j + .28)); };
 // 祥雲捲：平面上一個捲雲的線條，回傳 0..1（.5 是邊）。(x, y) 以捲心為原點、半徑 1
 K.curl = function (x, y, w) { const r = hyp(x, y), a = Math.atan2(y, x); if (r > 1.25) return 0; const s = fr(r * 1.55 - a / TAU + .08), l = abs(s - .5) * 2; return (1 - sst(w || .34, (w || .34) + .5, 1 - l) * 1) * 0 + sst(.35, .75, l) * sst(1.2, .95, r); };
 
@@ -111,8 +114,8 @@ K.bird = function (r, A, e, G) {
   const sit = max(c.sit, c.lie, c.curl) * (1 - f), hop = c.hop * (G.hopH || H), flap = c.flap; s.fp = fr((s.fp || 0) + r.dt * (G.beat || 3.4) * (1 + .6 * (1 - f))); const fa = sin(s.fp * TAU), D = G.hd || [.5, .5, .5, .2], h = c.hd * (1 - f);
   r.mov(B.body, 0, hop - sit * (G.drop || H * .6) - c.sq * H * .12 + abs(sin(wp)) * .012 * run * (G.bob || 1) - f * fa * .02, 0); const lie = max(c.lie, c.curl);
   r.rot(B.body, D[0] * h + c.bow * .35 - c.rear * .55 + f * .10 - run * .04, c.spin, sin(wp) * (G.waddle == null ? .12 : G.waddle) * run + c.lean); const lk = K.lookAt(r, A, e, (1 - .9 * c.eye) * (1 - .8 * h) * (1 - c.tuck), b.def.h * .85), Y = lk[0] + c.hy, X = lk[1] + c.hp, bobN = sin(wp * 2) * .07 * run;
-  let sum = 0; for (let i = 0; i < N; i++) { const x = (D[i + 1] || 0) * h + (i ? -bobN : bobN) * (i < N - 1 ? 1 : 0) + f * ((G.fn && G.fn[i]) || 0) + c.tuck * ((G.tn && G.tn[i]) || 0) + c.neck * (i ? .1 : -.12) + sit * ((G.sn && G.sn[i]) || 0) + X * .25 / N; sum += x; r.rot(r.nb[i], x, Y * .5 / N + c.tuck * ((G.ty && G.ty[i]) || 0), c.hr * .4 / N); }
-  r.rot(B.head, (D[N + 1] || 0) * h + X * .75 + c.tuck * (G.th || 0) + f * (G.fh || 0) + D[0] * -.5 * h * 0 - (G.keep || 0) * sum * (1 - h) * (1 - c.tuck), Y * .5 + c.tuck * (G.thy || 0), c.hr * .6 + Y * .1 - sin(wp) * .08 * run); r.mov(B.head, 0, 0, c.reach * .03);
+  let sum = 0; for (let i = 0; i < N; i++) { const x = (D[i + 1] || 0) * h + (i ? -bobN : bobN) * (i < N - 1 ? 1 : 0) + f * ((G.fn && G.fn[i]) || 0) + c.tuck * ((G.tn && G.tn[i]) || 0) + (c.neck < 0 && G.rn ? -c.neck * G.rn[i] : c.neck * (i ? .1 : -.12)) + sit * ((G.sn && G.sn[i]) || 0) + X * .25 / N; sum += x; r.rot(r.nb[i], x, Y * .5 / N + c.tuck * ((G.ty && G.ty[i]) || 0), c.hr * .4 / N); }
+  r.rot(B.head, (D[N + 1] || 0) * h + X * .75 + c.tuck * (G.th || 0) - min(0, c.neck) * (G.rh || 0) + f * (G.fh || 0) + D[0] * -.5 * h * 0 - (G.keep || 0) * sum * (1 - h) * (1 - c.tuck), Y * .5 + c.tuck * (G.thy || 0), c.hr * .6 + Y * .1 - sin(wp) * .08 * run); r.mov(B.head, 0, 0, c.reach * .03);
   // 翅膀：w 張開、拍動
   const w = clamp(max(c.wing, f, flap * .8), 0, 1), am = max(flap * .75, f * (G.amp || .62)); for (const [S, k] of [['L', 1], ['R', -1]]) { const wg = B['wg' + S]; if (wg == null) continue; const up = r.spring(w * (G.open || 1.30) + am * fa + (s.turn || 0) * -.05 * k * f, 6, .7); r.rot(wg, w * .10, k * w * (G.fwd || .0), k * (up + c.puff * .10)); for (let i = 0; i < 4; i++) r.rot(B['wf' + i + S], -w * ((G.fan0 || .12) + i / 3 * (G.fan || 1.35)), 0, k * am * .35 * sin(s.fp * TAU - .9) * (.4 + i * .2)); }
   if (B.tail != null) { r.rot(B.tail, r.spring((c.tu + (G.tailUp || 0)) * .5 - hop * 2 + sit * .1 + f * .15, 2.4, .35), r.spring(-(s.turn || 0) * .12 + sin(t * 17) * .30 * c.tw, 3, .4), 0); }
@@ -123,7 +126,7 @@ K.bird = function (r, A, e, G) {
 };
 const EY = 1.42;      // 上眼皮全閉的角度（下眼皮上來 .72 會合）
 K.mth = (r, c) => { const m = r.B.mth; if (m == null) return; const j = sst(.10, .55, c.jaw); r.scl(m, max(.01, j * (.75 + .25 * c.jaw)), max(.01, j * (.55 + .6 * c.jaw)), max(.01, j)); };
-K.lids = function (r, c) { const B = r.B, bl = 0; if (B.lidL == null) return; const up = clamp(c.eye, 0, 1) * EY, lo = clamp(max(c.smile * .95 * (1 - c.eye), c.eye * .74), 0, 1.1); void bl; const G = r.M.b.eyeG, q = G ? sst(.35, 1, c.eye) * G[3] : 0; for (const s of ['L', 'R']) { r.rot(B['lid' + s], up, 0, 0); r.rot(B['lod' + s], -lo, 0, 0); if (q) r.mov(B['eyb' + s], -G[0] * q * (s === 'L' ? 1 : -1), -G[1] * q, -G[2] * q); } };
+K.lids = function (r, c) { const B = r.B, bl = 0; if (B.lidL == null) return; const ey = max(clamp(c.eye, 0, 1), c.bk || 0), up = ey * EY, lo = clamp(max(c.smile * .95 * (1 - ey), ey * .74), 0, 1.1); void bl; const G = r.M.b.eyeG, q = G ? sst(.35, 1, ey) * G[3] : 0; for (const s of ['L', 'R']) { r.rot(B['lid' + s], up, 0, 0); r.rot(B['lod' + s], -lo, 0, 0); { const w = 1 - sst(.18, .42, ey); if (B['egl' + s] != null && w < 1) r.scl(B['egl' + s], max(.01, w), max(.01, w), max(.01, w)); } if (q) r.mov(B['eyb' + s], -G[0] * q * (s === 'L' ? 1 : -1), -G[1] * q, -G[2] * q); } };
 // 看哪裡：指定的點，否則主角（引擎算好了 A.look）；回傳 [yaw, pitch]
 const LK = [0, 0];
 K.lookAt = function (r, A, e, k, h) {
@@ -205,7 +208,7 @@ BE.acts = Object.assign(BE.acts, {
   sit: { fn(b, g, t) { g.sit = 1; g.eye = max(g.eye, .1 * sst(20, 40, t)); } },
   sleepy: { fn(b, g, t) { const u = fr(t / 5.2), n = sst(.05, .62, u) * sst(1, .72, u); g.sit = 1; g.eye = .35 + .62 * n; g.hp = .55 * n; g.ear = -.3 - .3 * n; g.hr = .12 * sin(t * .6); if (u > .84 && u < .99) { g.jaw = sin((u - .84) / .15 * PI); g.hp = -.35 * g.jaw; g.eye = max(g.eye, g.jaw * .9); } g.wag = 0; } },
   sleep: { fn(b, g, t) { const c = sst(.6, 2.6, t); g.lie = sst(0, .8, t); g.curl = c * (b.def.curl == null ? 1 : b.def.curl); g.eye = sst(1, 2.6, t); g.ear = -.45 * c; g.wag = .05; g.smile = .25 * c; if (sin(t * .7) > .985) g.er = .5; } },
-  eat: { once: true, dur: 4, fn(b, g, t) { g.hd = sst(0, .35, t); const u = fr(t * 2.6); g.jaw = .55 * max(0, sin(u * TAU)); g.hp = .06 * sin(t * 2.6 * TAU); g.ear = .1; g.smile = .4; g.eye = .25; g.tw = .25; b.beat(.78, .4, 'bite'); } },
+  eat: { once: true, dur: 4, fn(b, g, t) { g.hd = sst(0, .35, t); const u = fr(t * 2.6); g.jaw = .55 * max(0, sin(u * TAU)); g.hp = .06 * sin(t * 2.6 * TAU); g.ear = .1; g.smile = .4; g.eye = .12; g.tw = .25; b.beat(.78, .4, 'bite'); } },
   pet: { once: true, dur: 3, fn(b, g, t) { const u = sst(0, .5, t); g.sit = .0; g.eye = .97 * sst(.15, .6, t); g.smile = 1; g.hp = -.22 * u; g.hr = .24 * sin(t * 2.6) * u; g.hy = .16 * sin(t * 1.9) * u; g.lean = .10 * sin(t * 1.3) * u; g.ear = -.55 * u; g.tw = .55; g.tu = .4; g.neck = .5 * u; g.puff = .6; } },
   happy: { once: true, dur: 2.2, fn(b, g, t) { g.hop = J(t, .55, .72) * .62; g.sq = fr(t / .55) > .76 ? 1 : 0; g.spin = TAU * sst(.55, 1.65, t); g.ear = .6; g.tw = 1; g.tu = .6; g.smile = 1; g.eye = .15; g.jaw = .35; if (t > 1.7) { g.spin = TAU; } if (t > 2.05) { b.c.spin = b.c.spin - TAU * Math.round(b.c.spin / TAU); g.spin = 0; } } },
   play: { once: true, dur: 5, fn(b, g, t) { if (t < 1.5) { g.bow = sst(0, .3, t) * (1 - sst(1.25, 1.5, t)); g.tw = 1; g.tu = .7; g.lean = .05 * sin(t * 9) * g.bow; g.ear = .5; g.jaw = .3; } else if (t < 2.3) { g.hop = J(t - 1.5, .8, .7) * .9; g.ear = .4; } else { const u = sst(2.3, 2.9, t) * (1 - sst(4.4, 4.9, t)); g.belly = u; g.lie = u * .2; g.smile = 1; g.jaw = .4; g.hy = .3 * sin(t * 4) * u; g.lean = .22 * sin(t * 5.5) * u; g.tw = .8; } } },

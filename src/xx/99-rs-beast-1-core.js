@@ -57,6 +57,7 @@ class Beast {
     if (this.action === 'idle') this._fidget(g, dt, mv); else this.fid = null;
     if (mv > 0) { const k = 1 - mv; for (const n of ['sit', 'lie', 'curl', 'side', 'belly', 'hd', 'rear', 'bow', 'dig', 'paw', 'spin', 'tuck']) g[n] *= k; }
     for (const k of CK) c[k] += (g[k] - c[k]) * (1 - Math.exp(-dt * CH[k])); 
+    { const u = fr(this.t * .21 + this.seed * 3.1) / .21, w = x => sst(0, .07, x) * sst(.20, .10, x); c.bk = max(w(u), this.nf & 1 ? w(u - .30) : 0); }      // 眨眼，偶爾連眨兩下
     this.air = D.air ? D.air(this, dt) : 0; e.x = this.x; e.y = this.y; e.z = this.z; e.yaw = this.yaw; e.be = this; e.sc = this.sc; return this;
   }
   _fidget(g, dt, mv) {

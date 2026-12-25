@@ -152,7 +152,7 @@ void eye(vec3 V,float sh,out vec3 lin){
  float fib=vnoise(vec2(a*9.+3.,r*2.2))*.55+vnoise(vec2(a*23.,r*4.))*.45;vec3 ir=vA.rgb*mix(.38,1.5,fib)*mix(1.25,.75,smoothstep(.3,.95,r));ir=mix(ir,ir*1.25+vec3(.05,.03,0.),smoothstep(.55,.42,r)*.6);ir*=1.-.82*smoothstep(.80,1.,r);
  float sl=vB.a*2.-1.;vec2 pr=sl>=0.?vec2(mix(.40,.13,sl),mix(.40,.84,sl)):vec2(mix(.40,.84,-sl),mix(.40,.15,-sl));float ck=vX.w;pr=mix(pr,vec2(.66),ck);ir=mix(ir,vA.rgb*mix(.45,2.1,smoothstep(.35,-.85,u2.y/R))*(1.-.75*smoothstep(.82,1.,r)),ck);float pd=length(u2/R/pr),pw=fwidth(pd)+.03;float pu=1.-smoothstep(1.-pw,1.+pw,pd);
  vec3 sc=vB.rgb*(.8+.25*vnoise(u*9.));sc=mix(sc,sc*vec3(.9,.55,.5),smoothstep(.6,.95,length(u))*.6);float iw=fwidth(r)+.05;vec3 alb=mix(mix(ir,vec3(.012,.011,.012),pu),sc,smoothstep(1.-iw,1.+iw,r));
- float lidT=fract(uTime*.19+seed*7.);float bk=smoothstep(.0,.012,lidT)*(1.-smoothstep(.022,.04,lidT));if(fA.w>.02)bk=1.;float ao=vA.a*mix(.45,1.,smoothstep(.75,.0,u.y-.25));
+ float lidT=fract(uTime*.19+seed*7.);float bk=smoothstep(.0,.012,lidT)*(1.-smoothstep(.022,.04,lidT));if(fA.w>.02)bk=1.;bk*=1.-step(.5,ck);float ao=vA.a*mix(.45,1.,smoothstep(.75,.0,u.y-.25));
  vec3 Nc=normalize(N+(Rw*u.x+U*u.y)*.55*inI-Gz*0.);lin=dec(xmLight(alb,N,V,vW,.6,0.,ao,sh));
  vec3 ct=dec(xmLight(vec3(0.),Nc,V,vW,.055,0.,min(1.,ao+.25),max(sh,.25)));lin+=ct*1.6;vec3 rf=reflect(-V,Nc);float gl=smoothstep(.955,.985,dot(rf,normalize(vec3(.35,.86,.3)+uL*.35)));lin+=(uZen*uZen*.8+uAmb*uAmb*.7)*gl;
  vec3 aur=mix(vA.rgb,fD.rgb,step(.001,fB.w)*.65);float pw2=vM.z*mix(.25,1.,uNight)+min(fC.y*4.,1.)+abs(fC.z)*.22;lin+=dec(aur)*pw2*(1.-pu*.75)*(1.-smoothstep(.85,1.05,r))*1.6+dec(aur)*pw2*pow(max(Vl.z,0.),6.)*pu*.35;
