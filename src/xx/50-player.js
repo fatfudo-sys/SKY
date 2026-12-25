@@ -419,6 +419,8 @@ function armFree(yaw, pitch, dist, ox, oz) {
   let f = sweep(x, A.hy, z, A.x, A.y, A.z, T.camR) * A.L; if (f < .9) f = Math.max(f, sweep(x, A.hy, z, A.x, A.y, A.z, .17) * A.L);   // a crack between two houses: the smallest ball the near plane fits into
   return f;
 }
+// the same, but a pole less than 1.5 m in front of the lens (it would hide half the picture) counts as the end of the way
+function armClear(yaw, pitch, dist) { const f = armFree(yaw, pitch, dist, 0, 0), a = SOLQ && SOLQ.slimAt >= 0 ? SOLQ.slimAt : 1e9; ARM.f = f; ARM.a = a; return a < f - .02 && f - a < 1.5 ? a : f; }
 function armPlace(yaw, pitch, dist) {   // the place only
   const A = ARM, cp = Math.cos(pitch); A.x = A.fx - Math.cos(yaw) * A.sx - Math.sin(yaw) * cp * dist; A.y = A.fy + A.sy - Math.sin(pitch) * dist; A.z = A.fz + Math.sin(yaw) * A.sx - Math.cos(yaw) * cp * dist;
   A.L = Math.hypot(A.x - A.hx, A.y - A.hy, A.z - A.hz) || 1e-3;
@@ -504,19 +506,19 @@ function camTick(dt, raw) {
   AIM.room = snapped ? AIM.roomT : AIM.roomT < AIM.room ? damp(Math.min(AIM.room, want + 1), AIM.roomT, 1.8, cdt) : damp(AIM.room, AIM.roomT, 1, cdt);
   if (!P.fly) want = Math.min(want, Math.max(2.4, AIM.room));
   // ---- too little room in the chosen direction: the best free direction near it (higher first, then a little sideways) ----
-  const full = armFree(cam.yaw, cam.pitch, want, 0, 0), good = Math.min(want, T.roomy); let pick = -1, sa = SOLQ && SOLQ.slimAt >= 0 ? SOLQ.slimAt : -1;
+  const full = armClear(cam.yaw, cam.pitch, want), good = Math.min(want, T.roomy); let pick = -1, f0 = ARM.f, sa = ARM.a;
   if (full < good * .8 || (AIM.pick >= 0 && full < good * .97)) {
-    const n = snapped ? KO.length : 2; for (let i = 0; i < n; i++) { const k = AIM.i = (AIM.i + 1) % KO.length, o = KO[k], p = clamp(cam.pitch + o[1], -1.3, .45); AIM.v[k] = Math.min(armFree(cam.yaw + o[0], p, want, 0, 0), good * 1.15) / good - Math.abs(o[0]) * (Math.abs(o[0]) > 1.3 ? .6 : .3) - Math.abs(p - cam.pitch) * .2 - (Math.abs(p - cam.pitch) < Math.abs(o[1]) * .5 ? 1 : 0); }
+    const n = snapped ? KO.length : 2; for (let i = 0; i < n; i++) { const k = AIM.i = (AIM.i + 1) % KO.length, o = KO[k], p = clamp(cam.pitch + o[1], -1.3, .45); AIM.v[k] = Math.min(armClear(cam.yaw + o[0], p, want), good * 1.15) / good - Math.abs(o[0]) * (Math.abs(o[0]) > 1.3 ? .6 : .3) - Math.abs(p - cam.pitch) * .2 - (Math.abs(p - cam.pitch) < Math.abs(o[1]) * .5 ? 1 : 0); }
     if (cdt > 0 || snapped) AIM.hold += cdt; let bv = Math.min(full, good) / good + .12; if (AIM.pick >= 0) { pick = AIM.pick; bv = Math.max(bv - .05, AIM.v[pick] + .1); }
-    if (snapped || AIM.hold > .1) for (let k = 0; k < KO.length; k++) if (AIM.v[k] > bv) { bv = AIM.v[k]; pick = k; }
+    if (snapped || AIM.hold > (f0 > good * .8 ? .3 : .1)) for (let k = 0; k < KO.length; k++) if (AIM.v[k] > bv) { bv = AIM.v[k]; pick = k; }
     if (pick >= 0 && AIM.v[pick] < Math.min(full, good) / good) pick = -1;
   } else { AIM.hold = 0; if (full > good * .97) for (let k = 0; k < KO.length; k++) AIM.v[k] = 0; }
   AIM.pick = pick; const oy = pick < 0 ? 0 : KO[pick][0], op = pick < 0 ? 0 : KO[pick][1], ok = pick < 0 ? 2.6 : 5;
   if (snapped) { AIM.y = oy; AIM.p = op; } else { AIM.y = damp(AIM.y, oy, ok, cdt); AIM.p = damp(AIM.p, op, ok, cdt); } if (Math.abs(AIM.y) + Math.abs(AIM.p) < .002) AIM.y = AIM.p = 0;
-  const vy = cam.yaw + AIM.y, vp = AIM.p ? clamp(cam.pitch + AIM.p, -1.3, Math.max(.45, cam.pitch)) : cam.pitch, off = AIM.y || AIM.p, free = off ? armFree(vy, vp, want, 0, 0) : full; if (off && SOLQ) sa = SOLQ.slimAt;
+  const vy = cam.yaw + AIM.y, vp = AIM.p ? clamp(cam.pitch + AIM.p, -1.3, Math.max(.45, cam.pitch)) : cam.pitch, off = AIM.y || AIM.p, free = off ? (armClear(vy, vp, want), ARM.f) : f0; if (off) sa = ARM.a;
   // ---- distance: never past the first wall; what the turn or her run will bring within a quarter second is met early, then no jump is left ----
   // a pole close in front of the lens hides a lot: if it stays there, go in front of it, gently
-  const sl = sa < free - .02 && sa > Math.max(1.3, free - 1.5) ? free - sa + .06 : 0; AIM.slimT = sl ? AIM.slimT + cdt : 0; AIM.slim = snapped ? sl : damp(AIM.slim, sl && AIM.slimT < .15 ? AIM.slim : sl, sl ? 7 : 3, cdt);
+  const sl = sa < free - .02 && sa > Math.max(.9, free - 1.5) ? free - sa + .06 : 0; AIM.slimT = sl ? AIM.slimT + cdt : 0; AIM.slim = snapped ? sl : damp(AIM.slim, sl && AIM.slimT < .15 ? AIM.slim : sl, sl ? 7 : 3, cdt);
   let lim = free - AIM.slim; const wy = snapped ? 0 : clamp(angDiff(cam.yaw, AIM.lastY) / Math.max(cdt, 1e-3), -7, 7); AIM.lastY = cam.yaw; AIM.yr = cdt > 0 ? damp(AIM.yr, wy, 18, cdt) : AIM.yr;
   lim = Math.max(Math.min(want, lim), .12);
   let early = 0; if (cdt > 0 && !snapped && (Math.abs(AIM.yr) > .25 || sp > 2)) { const run = sp > 2 ? sweep(A.hx, A.hy, A.hz, A.hx + P.vx * .24, A.hy, A.hz + P.vz * .24, .27) * .24 : 0; for (let k = 1; k <= 3; k++) { const t = k * .08, m = Math.min(t, run), g = C.dist - armFree(vy + AIM.yr * t, vp, want, P.vx * m, P.vz * m); if (g > .05) early = Math.max(early, Math.min(1, cdt / (t - .03)) * g); } }

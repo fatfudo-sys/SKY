@@ -459,7 +459,8 @@ function sweepRound(ax, ay, az, dx, dy, dz, r) {   // 大石＝橢球，粗樹�
 const hNear = (x, z, e) => { return Math.max(hAt(x + e, z), hAt(x - e, z), hAt(x, z + e), hAt(x, z - e)); };
 function sweepLand(ax, ay, az, dx, dy, dz, l) {
   const h0 = ay - hAt(ax, az), wet = typeof waterH === 'function' && ay > waterH(ax, az), rock = typeof qName !== 'undefined' && qName !== 'low' && XX.cliff && XX.cliff.skin && XX.cliff.air; if (h0 < 0) return;
-  const f = (k) => { const x = ax + dx * k, y = ay + dy * k, z = az + dz * k; let g = y - hAt(x, z); if (g < 3 && k > .02) g = y - hNear(x, z, Math.min(.22, k * .5)); if (wet && g < 9) { const w = waterH(x, z); if (w > -900 && y - w < g) g = y - w; } return g - Math.min(.3, h0 * .8, .05 + k * .4); };
+  const e0 = ay > hNear(ax, az, .22) ? .22 : ay > hNear(ax, az, .1) ? .1 : .02;
+  const f = (k) => { const x = ax + dx * k, y = ay + dy * k, z = az + dz * k; let g = y - hAt(x, z); if (g < 3) g = y - hNear(x, z, Math.min(.22, e0 + k * .1)); if (wet && g < 9) { const w = waterH(x, z); if (w > -900 && y - w < g) g = y - w; } return g - Math.min(.3, h0 * .8, .05 + k * .4); };
   let k = 0, p = 0; while (k < Q.t) { const g = f(k); if (g < 0) { let a = p, b = k; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (f(m) < 0) b = m; else a = m; } Q.t = Math.min(Q.t, a); break; } p = k; k += Math.max(.14, Math.min(1.2, g * .55)); if (k > Q.t && p < Q.t - .02) k = Q.t - 1e-3; else if (k >= Q.t) break; }
   if (rock) { const e = Math.min(.24, XX.cliff.air(ax, ay, az) * .8); if (e > 0) for (k = p = 0; k < Q.t;) { const a = XX.cliff.air(ax + dx * k, ay + dy * k, az + dz * k); if (a < e) { let u = p, v = k; for (let i = 0; i < 4; i++) { const m = (u + v) / 2; if (XX.cliff.air(ax + dx * m, ay + dy * m, az + dz * m) < e) v = m; else u = m; } Q.t = Math.min(Q.t, u); break; } p = k; k += Math.max(.2, Math.min(1.6, a * .7)); if (k > Q.t && p < Q.t - .02) k = Q.t - 1e-3; else if (k >= Q.t) break; } }
 }
@@ -468,8 +469,8 @@ SOL.sweep = function (ax, ay, az, bx, by, bz, r) {
   try {
     if (SOL.on) sweepAll(ax, ay, az, dx, dy, dz, l, r, 0); sweepRound(ax, ay, az, dx, dy, dz, r); sweepLand(ax, ay, az, dx, dy, dz, l);
     if (Q.slim) {                                                                                // 只有小東西擋著：上下左右 0.36 m 也都被擋，才是一片牆（木柵、板壁）
-      const t0 = Q.t, hl = Math.sqrt(dx * dx + dz * dz) || 1, sx = -dz / hl * .36, sz = dx / hl * .36; let n = 0, far = 0;
-      for (let k = 0; k < 5; k++) { const s = k === 1 ? 1 : k === 2 ? -1 : 0, v = k === 3 ? .36 : k === 4 ? -.36 : 0; Q.t = t0; sweepAll(ax + sx * s, ay + v, az + sz * s, dx, dy, dz, t0, .001, 1); if (Q.t < t0 - .01) { n++; if (Q.t > far) far = Q.t; } else if (k - n > 0) break; }
+      const t0 = Q.t, hl = Math.sqrt(dx * dx + dz * dz) || 1, sx = -dz / hl * .36, sz = dx / hl * .36; let n = 0, far = 0, first = 1e9;
+      for (let k = 0; k < 5; k++) { const s = k === 1 ? 1 : k === 2 ? -1 : 0, v = k === 3 ? .36 : k === 4 ? -.36 : 0; Q.t = t0; sweepAll(ax + sx * s, ay + v, az + sz * s, dx, dy, dz, t0, .001, 1); if (Q.t < t0 - .01) { n++; if (Q.t > far) far = Q.t; if (Q.t < first) first = Q.t; } else if (k < 3 || k - n > 0) break; if (far - first > .7) { n = 0; break; } }   // 深淺不一＝前後幾根柱子，不是牆
       Q.t = n >= 4 ? Math.max(.1, Math.min(t0, far - r - .2)) : t0;
     }
   } catch (e) { fail(e); }
@@ -486,6 +487,10 @@ let PD = 0, PX = 0, PY = 0, PZ = 0;
 SOL.camPush = function (p, r) {
   if (!SOL.on) return false; let any = false;
   try {
+    for (let k = 0; k < 4; k++) {                                                                // 陡壁（地形）：四個方向各看一眼
+      const sx = k === 0 ? 1 : k === 1 ? -1 : 0, sz = k === 2 ? 1 : k === 3 ? -1 : 0; if (hAt(p[0] + sx * r, p[2] + sz * r) < p[1] || hAt(p[0], p[2]) > p[1]) continue;
+      let a = 0, b = r; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hAt(p[0] + sx * m, p[2] + sz * m) > p[1]) b = m; else a = m; } p[0] -= sx * (r - a); p[2] -= sz * (r - a); any = true;
+    }
     for (let it = 0; it < 3; it++) {
       PD = 1e9; for (let i = 0; i < SETS.length; i++) pushSet(SETS[i], p, r, p[0], p[1], p[2], null); for (let i = 0; i < CNB; i++) { const b = CB[i], x = p[0] - b.cx, z = p[2] - b.cz; pushSet(b.shape, p, r, x * b.cc - z * b.cs, p[1] - b.cy, x * b.cs + z * b.cc, b); }
       for (let i = 0; i < nTK; i++) { const o = i * 5, R = TK[o + 4], x = p[0] - TK[o], z = p[2] - TK[o + 2], q = R + r; if (p[1] > TK[o + 3] || x * x + z * z >= q * q) continue; const d = Math.sqrt(x * x + z * z), g = Math.max(.02, d - R); if (g * g < PD) { PD = g * g; PX = x / (d || 1) * g; PY = 0; PZ = z / (d || 1) * g; } }

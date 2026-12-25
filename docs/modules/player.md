@@ -44,10 +44,20 @@ raw engine orbit camera back, e.g. for a cut-scene), `snap()` (drop the lag afte
 - **Sword flight**: banking from turn rate, light ribbons, petal/spark wake, speed lines above 13.5 m/s, FOV +9°,
   camera pull-back, resource drain and graceful landing.
 - **Camera** (in `XX.lateTick`, view built by substituting the look point / FOV in `M4.lookAt` / `M4.persp`): focus lag,
-  over-the-shoulder offset (character left of centre, scaled by zoom), collision against terrain and `XX.colliders`
-  (circles/boxes ≥ 0.7 m; set `noCam:true` on a collider to exempt it), hard-lock framing (yaws to keep player and
+  over-the-shoulder offset (character left of centre, scaled by zoom), kept in the space she can move in (see *Where the
+  lens may be*), hard-lock framing (yaws to keep player and
   target both in frame, widens with distance), auto-rotate behind the player while running (after 1.1 s without camera
   input), shake from `HIT.shake` + own trauma, optional pointer lock. Touch: the engine's canvas drag already orbits.
+- **Where the lens may be** (`camTick`; queries `XX.solid.sweep / camPush / camNear`, solid.md): a ball (r .25; .17 in cracks) is swept from her head,
+  pushed ≤ .4 m off the wall she leans on, to the wanted place against drawn building triangles, boats, terrain, water, grown rock, boulders and big trunks.
+  The way out is never crossed, so the lens cannot end inside or behind anything, whatever yaw / pitch / zoom / dodge / lock-on do.
+  - In: at once at a wall, but begun early (three sweeps ahead: turn rate and velocity over the next .24 s). Out: after .22 s, slowly (`colOut`).
+  - Less than `roomy` (3 m) free: 16 directions near the wanted one (`KO`: higher first, then sideways) are scored, two per frame; the best one is eased to
+    (`AIM.y / AIM.p`; `S.cam.yaw / pitch` stay the player's). Under a low ceiling (two probes, 10 per second) the distance shrinks with the height.
+  - Things thinner than about .5 m never pull it. A pole that *stays* within 1.5 m in front of the lens is passed in front of or beside, gently.
+  - Closer than 1.25 m she fades (`HERO.near`, a dither in `hostLight`), under 2.2 m the lens widens by up to 15°.
+  - The stage camera (creator, equipment, portrait) uses the same sweep from its focus and moves to the nearest free side when a wall is in the way.
+  - `XX.colliders` no longer matter to the camera (`noCam` has no effect). Test: `node tools/test-cam.mjs` (counts wall / inside / blind / … per place).
 - **Look**: a sixth costume "element" `ling` (white / lilac / pink ramp, soft rim, no pattern) for clothes and sword
   (sword trail follows it), lilac outline colour, flight bank / run lean / hover on the model matrix.
 - **Aura**: orbiting motes, faint lotus under the feet after 1.6 s idle, full lotus + spiral light threads + rising
@@ -60,7 +70,7 @@ raw engine orbit camera back, e.g. for a cut-scene), `snap()` (drop the lag afte
 `walk run fly flyRun dodgeV0 dodgeV1 dodgeCd djK` (copied into `MOVE` at load — change `MOVE` afterwards),
 `accelAssist brake airAssist turnAssist coyote jumpBuffer`, `flyDrainPct flyBoostPct flyMinPct exhaustSink bank bankMax
 runLean runLeanMax`, `fov fovFly fovSprint fovDodge fovK lagXZ lagY lagYAir lagMax shoulder lift flyPull sprintPull
-autoRot autoRotDelay lockAngle lockK lockDist lockDistK lockDistMax colIn colOut colMargin colMinR shake defaultPitch
+autoRot autoRotDelay lockAngle lockK lockDist lockDistK lockDistMax camR colOut colHold roomy fadeFar fadeNear fovTight shake defaultPitch
 defaultDist`, `medHpPct medMpPct medDelay medHover`, `motes ghostLife ghostGap ghostMax ribbonLife colA colB colC`.
 Settings: `autoRotate, pointerLock, shoulder (0..1, sign flips side), camShake, invertY, sens`.
 
@@ -79,7 +89,7 @@ Settings: `autoRotate, pointerLock, shoulder (0..1, sign flips side), camShake, 
 ## 5. Known gaps
 - Not measured on a real GPU; camera lag / dash framing was only seen at ~1 fps (the heroine drifts further off-centre
   there than she will at 60 fps).
-- Camera collision ignores trees, rocks and engine props (terrain and `XX.colliders` only).
+- Camera: people and beasts do not block it; leaves and cloth neither. A sudden mouse flick past a house corner still brings it in within one frame.
 - Combat does not call `castPose` yet: it plays its own clips, and this module only adds the motion part (turn, lunge,
   hover, lotus) from the `skillCast` event. No melee skill in the data has a cast time ≥ 0.3 s, so the wind-up path was
   only exercised synthetically.
@@ -94,5 +104,5 @@ Settings: `autoRotate, pointerLock, shoulder (0..1, sign flips side), camShake, 
   flight (we subtract `d.mpRegen` ourselves).
 - **hud**: settings UI for `XX.playerFx.settings`; key hints for Z 打坐 / P 滑鼠視角; touch button calling
   `XX.press('meditate')`; restyle `#xpPrompt` if wanted.
-- **enemies / arch**: NPCs and doors can register with `addInteractable`; mark thin or see-through colliders `noCam:true`.
+- **enemies / arch**: NPCs and doors can register with `addInteractable`.
 - **engine owner** (optional): a real sit clip; a hair tint uniform; a hook to scale the sheathed sword.
