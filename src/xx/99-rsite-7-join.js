@@ -1,6 +1,6 @@
 // 99-rsite-7-join.js — 四處場地與劇情、妖怪的接合：哪裡是牆裡、岩裡、樹裡。
 //   XX.rsite.wall(x, z, r) → null，或推到空地上的 [x, z]。劇情找位置（XX.saga.blockers）與妖怪走路（XX.collide，主角除外）都問它；
-//   主角自己撞的是真正的三角面（XX.solid），不經過這裡。
+//   主角自己撞的是真正的三角面（XX.solid），不經過這裡；只有讀檔與「脫困」之後查一次：舊存檔站的地方若已成了牆心、岩心、樹心，就挪到旁邊的空地。
 const XX = window.XX, R = XX && XX.rsite; if (!R || !R.L || !R.L.mine.cave) return;
 const { L, W } = R, hyp = Math.hypot, C = L.mine.cave, OUT = [0, 0], [DX, DZ] = W(L.dan.u, L.dan.v), RND = [[DX, DZ, 7.2], [...W(135, 211), 10.6], [...W(136.5, 219), 8.6], [...W(432, 316), 8.6], [...W(432, 324), 9.4], [...W(420.5, 325), 3.6], [...W(443.5, 325), 3.6]], MZ = W(0, -238.5)[1], GZ = W(0, L.mine.gate.v - .6)[1];
 const to = (x, z, X, Z, d) => { const a = x - X, b = z - Z, l = hyp(a, b); OUT[0] = X + (l > .01 ? a / l : 0) * d; OUT[1] = Z + (l > .01 ? b / l : 1) * d; return OUT; };
@@ -16,3 +16,13 @@ R.wall = function (x, z, r) {
 };
 const c0 = XX.collide; XX.collide = function (o, r) { const q = c0(o, r); if (o && o !== S.player) { const p = R.wall(o.x, o.z, Math.min(r || .3, 1.6)); if (p && (o.y == null || o.y < hAt(p[0], p[1]) + 5)) { o.x = p[0]; o.z = p[1]; } } return q; };
 XX.onReady(() => { const B = XX.saga && XX.saga.blockers; if (B) B.push((x, z) => !!R.wall(x, z, z < MZ ? 1.5 : .9)); }, 'rsite:join');
+// ---- 舊存檔：站的地方如今是實心的 ----
+let was = '', wait = 0;
+const settle = () => {
+  const P = S.player, x = P.x, z = P.z, t = hyp(x - DX, z - DZ), g = hAt(x, z), hall = t > 22.4 && t < 33.9; if (hall || P.y > g + 6) return false;
+  const p = t < 37.4 && t >= 33.9 ? R.wall(x, z, 0) && to(x, z, DX, DZ, t < 35.2 ? 21.6 : 39.6) : R.wall(x, z, z < MZ && x < 1000 ? 1.1 : 0); if (!p && !(z < MZ && C.inside(x, z, 0) && XX.solid.blocked(x, z, g + .05, .2))) return false;
+  let X = p ? p[0] : x, Z = p ? p[1] : z; for (let i = 0; i < 6; i++) { const q = R.wall(X, Z, 1.6); if (!q) break; X = q[0]; Z = q[1]; }
+  const f = XX.saga && XX.saga._int.freeAt(1200 - X, Z - 300, 5, .6) || { x: X, z: Z }; XX.teleport(f.x, f.z, P.yaw, hAt(f.x, f.z) + .1); return true;
+};
+XX.on('state', n => { if (n === 'play' && was !== 'play' && was !== 'paused') wait = .4; was = n; }); XX.on('rescue', () => { wait = .1; });
+XX.reg('tick', dt => { if (wait > 0 && (wait -= dt) <= 0) settle(); }, 'rsite:settle'); R.settle = settle;
