@@ -599,12 +599,19 @@ const GS = HERO.guests = { list: [], tmp: [], budget: 3, busy: false, awake: fal
   make: o => serial(async () => {
     const off = () => dead || !!lookQ || swapping || mdlWant > 0 || !!(o.stopIf && o.stopIf()); if (!HERO.ready || off()) return null; GS.busy = true; const t0 = now(), n0 = FRAME_N, f0 = LY.setSlice(GS.budget); let a = null;
     try { a = await make(clean(o.look), o.level || 'low', { guest: true, weapon: o.weapon || null, keepDetail: true, stopIf: off, progress: o.progress }); } catch (e) { if (e !== STOP) throw e; return null; } finally { LY.setSlice(f0); GS.busy = false; }
-    const g = { av: a, scene: new LY.GX.Scene(), x: 0, y: 0, z: 0, on: false, k: 1, amb: null, flash: null, vis: true, studio: false, draws: {}, tris: {}, ms: Math.round(now() - t0), frames: FRAME_N - n0, height: a.fairy.rig.form ? a.fairy.rig.form.H : 1.69 }; g.scene.add(a.object); GS.list.push(g); return g;
+    const g = { av: a, scene: new LY.GX.Scene(), x: 0, y: 0, z: 0, on: false, k: 1, amb: null, flash: null, vis: true, studio: false, draws: {}, tris: {}, ms: Math.round(now() - t0), frames: FRAME_N - n0, height: a.fairy.rig.form ? a.fairy.rig.form.H : 1.69 }; g.scene.add(a.object); GS.list.push(g); try { await rehearse(g); } catch (e) { XX.logErr('heroBody.rehearse', e); } g.ms = Math.round(now() - t0); g.frames = FRAME_N - n0; return g;
   }),
   drop(g) { const i = GS.list.indexOf(g); if (i >= 0) GS.list.splice(i, 1); g.on = false; try { g.av.dispose(); } catch (e) { XX.logErr('heroBody.guestDrop', e); } },
   /** 換了兵器、衣服之後：描邊歸層、暖機 */
   refresh(g) { tagOf(g.av); return warmUp(g.av.object, true); },
   get lib() { return LY; }
 };
+/** 排練：第一次算姿勢、第一次畫都特別慢。露面之前先算一次，再把部件分幾幀各畫一次（網點濃度趨近 0，一個像素也不留），真的出場那一幀就不會頓 */
+async function rehearse(g) {
+  const drawn = async () => { const n = FRAME_N, t = now(); do await frame(); while (FRAME_N < n + 2 && now() - t < 4000 && !dead); };      // 等真的畫過（frame() 在很慢的機器上會提早回來）
+  const P = S.player, a = g.av, L = [], put = () => { g.x = P.x; g.y = P.y; g.z = P.z; a.object.position.set(g.x, g.y, g.z); a.object.updateMatrixWorld(true); }; await frame(); put(); a.reset(); a.distance(5); a.update(1 / 60);
+  a.object.traverse(o => { if (o.material && o.geometry) L.push([o, o.layers.mask]); }); g.k = 1e-5; await frame();
+  try { for (let i = 0; i < L.length && !dead; i += 3) { L.forEach(([o, m], j) => { o.layers.mask = j >= i && j < i + 3 ? m : 0; }); put(); g.on = true; await drawn(); } } finally { g.on = false; g.k = 1; for (const [o, m] of L) o.layers.mask = m; }
+}
 function guestShadow(c) { if (!HERO.ready || dead || HERO.studio || c.i !== 0 && !(XX.interior && XX.interior.active)) return; for (const g of GS.list) if (g.on && g.k > .65 && c.vis(g.x, g.y + .9, g.z, 1.3)) whole1(g, () => { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); }); }
 guestShadow.interior = true; XX.reg('drawShadow', guestShadow, 'fine:shadow');

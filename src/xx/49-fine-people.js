@@ -105,8 +105,8 @@
   function make1(id, o, need) {
     const q = Q(), have = [...SLOT.values()].filter(s => s.g); if (have.length >= q.cache) { const old = have.filter(s => !s.live && s.k <= 0 && !need.some(w => w.id === s.id)).sort((a, b) => a.used - b.used)[0]; if (!old) return false; drop(old); }
     const s = SLOT.get(id) || { id, k: 0, live: false, o: null, bad: 0, tries: 0 }; SLOT.set(id, s); s.used = now(); s.lod = q.lod; building = id;
-    HERO.guests.make({ look: lookOf(id, o), weapon: armsOf(id, o), level: q.lod, progress: k => { s.progress = k; }, stopIf: () => SLOT.get(id) !== s || !CFG.on }).then(g => {
-      building = null; if (!g) { s.bad = now() + 1500; return; } if (SLOT.get(id) !== s) { HERO.guests.drop(g); return; }
+    HERO.guests.make({ look: lookOf(id, o), weapon: armsOf(id, o), level: q.lod, progress: k => { s.progress = k; }, stopIf: () => SLOT.get(id) !== s || !CFG.on || now() - s.used > 6000 }).then(g => {
+      building = null; if (!g) { s.bad = now() + 1500; selT = 0; return; }      // 換裝讓路，或做到一半人已經走遠：先做別人 if (SLOT.get(id) !== s) { HERO.guests.drop(g); return; }
       s.g = g; LOG.built++; LOG.ms.push([id, g.ms]); if (LOG.ms.length > 20) LOG.ms.shift(); const m = REG[id].moves || (data(id) || {}).moves; if (m) g.av.setMoves(m); g.av.fairy.anim.seed = 3 + 11 * Object.keys(REG).indexOf(id); s.head = headY(g); selT = 0;
     }, e => { building = null; s.bad = now() + (++s.tries < 3 ? 5e3 : 1e9); LOG.fail++; XX.logErr('finePeople.make:' + id, e); });
     return true;
