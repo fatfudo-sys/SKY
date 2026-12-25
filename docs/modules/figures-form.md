@@ -28,7 +28,7 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `parts/hair_child.js`、`parts/robe_child.js` | 童髮四款 `c_crop`／`c_knot`／`c_buns`／`c_braids`；童裝兩套 `c_duanhe` 交領短褐、`c_jiaao` 夾襖束腳褲 |
 | `forms/face_presets.js` | 男性臉型四種、眉眼四種（青年、成年共用） |
 | `anim/clips_child.js`、`anim/clips_forms.js` | 幼年的站走跑；男性與幼年的持械動作、徒手三式、單次動作與可換的架式 |
-| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（成年預設，左側一道霜銀、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
+| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（成年預設，額前中分垂簾、左側一縷霜銀到尾、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
 | `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
 | `parts/robe_xiaochuan.js` | 曉川衣（男主角自己的衣服）：青年是霜白敞襟長袍配黛青中衣、左肩雲肩；成年是夜藍款、兩肩雲肩、擺更長。廣袖外罩薄紗，四片長擺翻出曙色襯裡 |
 | `parts/robe_shuangque.js` | 霜闕銀袍：同一套裁剪帶 `sn` 進去；霜白漸入銀藍、滿月流雲、金屬件走 `silver` 色槽、背後一層薄紗披。長輩與道侶用 |
@@ -119,6 +119,10 @@ node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、�
 ## 長袍的規矩
 
 - `T.panel` 的 `phys: true`：貼圖直向依實際長度，衣襬有弧度時日、鶴不變形；滾邊與海浪在畫布裡要自己順著 `hem` 的弧線（見曉川衣的 `cut()`）。`knee`：膝上一段跟著大腿走。不要用 `legs` 混兩條骨鏈，一個頂點最多四根骨頭，衣襬會裂成鋸齒。`each: (i) => ({ ignore: ['L_calf', 'R_calf'] })` 逐條骨鏈設定；側片只有最前一條碰小腿，否則後腳前踏時會把後緣推過前緣，整片對折翻出襯裡。
+- 成年站姿 `m_idle_lord`：右手負後、左手垂袖在腰側前方；青年 `m_idle`：右手負後、左手屈在腰前。
+- `T.boots` 的 `short`：靴尖往回收多少公尺（曉川衣用 0.020，靴子才不會像船）。廣袖流蘇掛在正對骨鏈的袖底，改袖形後要從背面看一次，流蘇不能離袖。
+- `nose.bridge`（臉型表）是鼻梁相對底稿的高度，超過約 1.1 側面會變成鷹鉤。
+- 後髮外層的 `lod` 是 0.85：再小，成年的高級別會超過 26 萬面的上限（目前 259,581）。
 - `lod` 是簡化的容許誤差倍率，越小越細。袖子接縫這種短管不要省略它，預設的 0.5 可能整段被收掉。
 - 名字帶 `skirt_side` 的衣服會自動多一個 `skirtcone` 碰撞體，擋住廣袖、飄帶與長髮。
 - 負手時掌心要略朝上；完全朝後會讓前臂扭轉超過極限，袖子在肘彎擰成一條。
