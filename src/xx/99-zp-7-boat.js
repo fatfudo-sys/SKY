@@ -25,7 +25,7 @@ if (!shen) shen = PE.add('沈千帆', '渡雲泊台守船人', 'man,young,indigo
 shen.pos = { x: K.x, y: K.y, z: K.z, up: true };
 
 // ---- 領舟：第二章「下山令」第六步談完就到這裡。船先給、先存，之後才演 ------------------------------------------------------------------------------
-B.handover = function () { if (B.have) return; B.give({ name: '' }); B.note('沈千帆把一艘黃品小木舟交到你手上'); B.save(true); setTimeout(() => { const nx = () => { B.nameBox({ first: true, done: () => { say('「' + B.name + '」就停在你身後，走近按' + key('F', '互動', '{interact}') + '登船試試'); } }); }; try { XX.ui.close && XX.ui.close(); } catch (e) { /* hud */ } if (XX.state !== 'play') XX.setState('play'); B.giftScene(nx); }, 320); };
+B.handover = function () { if (B.have) { say('沈千帆看了看你身後的「' + B.name + '」：「原來你早有船了。那這塊油布，留給下一個。」'); return; } B.give({ name: '' }); B.note('沈千帆把一艘黃品小木舟交到你手上'); B.save(true); setTimeout(() => { const nx = () => { B.nameBox({ first: true, done: () => { say('「' + B.name + '」就停在你身後，走近按' + key('F', '互動', '{interact}') + '登船試試'); } }); }; try { XX.ui.close && XX.ui.close(); } catch (e) { /* hud */ } if (XX.state !== 'play') XX.setState('play'); B.giftScene(nx); }, 320); };
 const touch = () => D.body.classList.contains('touch'), key = (k, t, p) => { if (touch()) return '「' + t + '」'; if (XX.pad && XX.pad.on) return ' ' + (XX.pad.text ? XX.pad.text(p) : 'Ｙ') + ' '; return ' ' + k + ' '; };
 
 // ---- 試航：兩圈光環，三句話。不擋路，隨時可以飛走 ----------------------------------------------------------------------------------------------------
