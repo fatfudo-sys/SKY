@@ -2,7 +2,7 @@
 
 漣月沒有 `form`，走原本的 `core/anatomy.js`、`custom/shape.js`、`parts/head.js`，一步都不多算。其他人是「體格」：一組體型表＋臉型規格，頭、手、骨架、碰撞、動作換算、滑桿全部由它推得。
 
-目前有 `mYouth`（青年，19 歲以上，1.80 m）與 `mAdult`（成年，約 30，1.83 m），以及幼年 `mChild`（男童）、`fChild`（女童），約 10 歲，1.36 m。長者、成年女性體格尚未加入。
+目前有 `mYouth`（青年，19 歲以上，1.84 m）與 `mAdult`（成年，約 30，1.87 m），以及幼年 `mChild`（男童）、`fChild`（女童），約 10 歲，1.36 m。長者、成年女性體格尚未加入。
 
 ```js
 const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit: 'xiaochuan', body: { shoulder: .3 }, face: { eye: 'phoenix' } } });
@@ -28,9 +28,15 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `parts/hair_child.js`、`parts/robe_child.js` | 童髮四款 `c_crop`／`c_knot`／`c_buns`／`c_braids`；童裝兩套 `c_duanhe` 交領短褐、`c_jiaao` 夾襖束腳褲 |
 | `forms/face_presets.js` | 男性臉型四種、眉眼四種（青年、成年共用） |
 | `anim/clips_child.js`、`anim/clips_forms.js` | 幼年的站走跑；男性與幼年的持械動作、徒手三式、單次動作與可換的架式 |
-| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（成年預設，額前中分垂簾、左側一縷霜銀到尾、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
+| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（額前中分垂簾、左側一縷霜銀到尾、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
 | `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
-| `parts/robe_xiaochuan.js` | 曉川衣（男主角自己的衣服）：青年是霜白敞襟長袍配黛青中衣、左肩雲肩；成年是夜藍款、兩肩雲肩、擺更長。廣袖外罩薄紗，四片長擺翻出曙色襯裡 |
+| `parts/hair_crane.js` | `m_crane` 鶴雲高冠（青年、成年預設）：圓髻、嵌玉高冠、鶴雲簪垂玉流蘇、兩條髮帶 |
+| `parts/robe_shilin.js` | `wuxiu` 獅麟戰鎧（青年、成年預設）：把 `robe_wuxiu` 的布料層與 `armor_kit` 的甲件組起來 |
+| `parts/robe_wuxiu.js` | 戰袍布料層與共用裁片 `dress(ctx, opt)`（褲、側襬、後襬、前襬、繫帶、玉佩）；`COAT` 是下襬的橢圓表 |
+| `parts/robe_liuyun.js` | `liuyun` 流雲仙袍：同一套裁片，換成廣袖、腰封、白金長靴 |
+| `parts/armor_kit.js` | 甲件工具 `makeArmor(ctx, T)`：`pauldrons`、`breast`、`girdle`、`vambraces`、`tassets`、`greaves`，全部併在一張圖集 |
+| `parts/armor_beast.js` | 獸首：肩甲的 `shoulderBeast`、腰甲的 `girdleBeast` |
+| `parts/robe_xiaochuan.js` | 曉川衣（可換）：青年是霜白敞襟長袍配黛青中衣、左肩雲肩；成年是夜藍款、兩肩雲肩、擺更長。廣袖外罩薄紗，四片長擺翻出曙色襯裡 |
 | `parts/robe_shuangque.js` | 霜闕銀袍：同一套裁剪帶 `sn` 進去；霜白漸入銀藍、滿月流雲、金屬件走 `silver` 色槽、背後一層薄紗披。長輩與道侶用 |
 | `parts/robe_xingbiao.js` | 行鏢勁裝：前短後長的騎裝，左肩皮甲、皮護腕、曙色長巾，刺繡是遠山與歸雁 |
 | `parts/robe_kit.js` | 長袍工具 `makeRobe(ctx, T, {id})`：`band` 貼身布帶（交領、衣緣）、`wide` 廣袖、`tail` 飄帶、`bow` 結、`bootCuff` 靴口、`gauze` 外罩薄紗材質、`art`／`panelArt`／`sleeveArt` 以公釐作畫的繡片 |
@@ -92,6 +98,17 @@ look: { form: 'mAdult', face: { type: 'square', brows: 'narrow', eye: 'apricot' 
 - 垂下的布片 `T.panel`：用 `like: 'skirt_flap0'`、`legs: 0`，並給 `radius` 約 .032、`off` 約 .026～.035，讓碰撞撐開布料。**不要**同時混大腿骨與兩條布鏈（`legs > 0`）：每個頂點只留四根骨，被截掉的骨在相鄰頂點不同，抬腿時布面會撕開翻面。只有很短、鏈數少的片（前擺、左前短擺）可以用 `legs`。
 - 新的布鏈名稱要在 `anim/springs.js` 的手感表與 `HITS` 都有對應，否則會被手臂推進腿裡。
 
+## 獅麟戰鎧與流雲仙袍
+
+- 兩套共用 `robe_wuxiu.js` 的裁片；改 `COAT` 或 `K.pants` 時兩套都要看。`armor_kit` 用 `T` 取尺寸，肩寬、腰圍、腿長變了甲件會跟著走。
+- 身形由 `forms/male.js` 的 `trim(F, 胸腰, 臀, 肩, 臂長)` 收窄，再用 `tall()` 拉長小腿；要調肩寬、腰身改這幾個係數，不要改整張表。
+- 對照參考圖用固定姿勢 `m_apose`（垂臂外張）、`m_tpose`（平舉），遊戲裡不會播。
+- 色槽：`a_main`、`a_teal`、`a_navy`、`gold`、`jade`，戰甲另有 `iron` 甲片、`leather` 皮革（染色組 `M`）；鋼色護膝、護脛不染色。成年的底色在 `form.colors` 裡整體壓暗。
+- 裙甲有自己的骨頭（`tasset`，掛在 `hips`），跟大腿八成並往外讓；護膝的骨頭跟小腿 0.84。
+- 低、中級別：`armor_kit` 的 `thrift`、`lite` 與 `beastLod()` 控制減面。護膝在低中級別離腿較遠，不然褲子會穿出來。
+- 長鬢在下頷高度要退到顎角後面，到鎖骨以下才往前；往前移會在正側面遮住下巴。
+- `tailor_kit` 的 `W()`：腰以下、比肩窄的點不給手臂權重，否則抬臂時會把胯側的布扯出尖角。
+
 ## 新增一個體格
 
 1. 在 `forms/` 寫一份表（欄位同 `male.js`）與臉型規格，加入 `forms/index.js`。
@@ -126,4 +143,4 @@ node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、�
 - `lod` 是簡化的容許誤差倍率，越小越細。袖子接縫這種短管不要省略它，預設的 0.5 可能整段被收掉。
 - 名字帶 `skirt_side` 的衣服會自動多一個 `skirtcone` 碰撞體，擋住廣袖、飄帶與長髮。
 - 負手時掌心要略朝上；完全朝後會讓前臂扭轉超過極限，袖子在肘彎擰成一條。
-- 成人的骨數上限是漣月的 243（`tools/test-cast.mjs`）。
+- 成人的骨數上限是漣月的 243（`tools/test-cast.mjs`）。三角面只算第一級（`geometry.userData.lod[0]`）：低 62,000、中 100,000、高 260,000；漣月是 58,377／84,713／154,793。

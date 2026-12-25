@@ -216,7 +216,7 @@ function fixRpg(r) {
 // look. The lists mirror src/lianyue/custom (tools/test-hero.mjs fails when they drift): the save must be checkable before her code is loaded.
 const LOOK_KEYS = {
   outfit: ['shuangyue', 'susha'], hair: ['yunfeng', 'moon', 'tail', 'loops'],
-  colors: ['skin', 'hair', 'hairTip', 'brow', 'gold', 'jade', 'silver', 'hairband', 'a_main', 'a_teal', 'a_navy', 'b_main', 'b_veil', 'b_sash', 'b_shoe', 'iris', 'lip', 'shadow'],
+  colors: ['skin', 'hair', 'hairTip', 'brow', 'gold', 'jade', 'silver', 'hairband', 'a_main', 'a_teal', 'a_navy', 'b_main', 'b_veil', 'b_sash', 'b_shoe', 'iron', 'leather', 'iris', 'lip', 'shadow'],
   body: ['height', 'head', 'slim', 'shoulder', 'bust', 'waist', 'hip', 'leg'],
   eye: ['apricot', 'phoenix', 'peach', 'deer', 'willow'], shape: ['oval', 'seed', 'round', 'cool'], mouth: ['cherry', 'smile', 'full', 'thin'],
   range: { eyeSize: .14, eyeTilt: 8, iris: .2, mouthSize: .25 },
