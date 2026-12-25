@@ -189,7 +189,7 @@
     const R = RUN; if (!R) return; if (msg) toast(msg);
     dropNodes(); R.stage++; R.wt = 1.8; R.hint = '';
     if (R.stage === 1) { const t = TRIAL[R.s.trial]; banner(t[0], t[1]); TR[R.s.trial].begin(); }
-    else if (R.stage === 3) node({ ...center(R.s, 'herb'), model: R.id === 'shi' ? 'ore' : R.id === 'huo' ? 'lingzhi' : 'spiritherb', sc: 1.9, r: 3.2, glow: 1, label: '採取・' + iname(Object.keys(R.s.get[R.tier])[0]), act: harvest });
+    else if (R.stage === 3) node({ ...center(R.s, 'herb'), ore: R.id === 'shi' ? 'jade' : undefined, model: R.id === 'shi' ? 'ore' : R.id === 'huo' ? 'lingzhi' : 'spiritherb', sc: 1.9, r: 3.2, glow: 1, label: '採取・' + iname(Object.keys(R.s.get[R.tier])[0]), act: harvest });
   }
   function bossIn() {
     const R = RUN, b = R.s.boss[R.tier], e = mob(b[0], { dp: 1, rank: 5, scale: 1.5, boss: 1 }); if (!e) { next(); return; }

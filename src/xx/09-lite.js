@@ -96,7 +96,9 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==18)alb*=.10;
  else if(M==19){alb*=vec3(.53,.475,.365)*.90*(.85+.25*n1);tr=alb*vec3(.34,.31,.26);}
  else if(M==20){int w=int(ax+.5);float t=smoothstep(.35,.62,textureGrad(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(U,.02,.98))/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r);if(t<.25)discard;alb=mix(alb,sd>.5?vec3(.80,.60,.24):vec3(.07,.06,.055),t*.9);}
- else if(M==21)alb*=.92;else if(M==22)alb*=.6;else alb*=.9+.2*n1;
+ else if(M==16||M==28){   // rock and cobble: no texture here, so two noises draw the mottling and the cracks
+  float d2=dot(E,E),f=1.-smoothstep(400.,4200.,d2);alb*=.9+.2*n1;if(f>0.){float a=vnoise(vec2(W.x+W.z*.7,W.y*1.5-W.z*.25)*(M==28?3.6:1.15)+.6*n1),b=vnoise(vec2(W.z-W.x*.6,W.y+W.x*.4)*4.3),c2=vnoise(vec2(W.x-W.z*.8,W.y*1.2+W.z*.3)*10.),g=smoothstep(.05,0.,abs(a-.5))*smoothstep(.50,.75,b);alb*=1.+f*((b-.5)*.34+(a-.5)*.44+(c2-.5)*.26-.26*g);}}
+ else if(M==21)alb*=.92;else if(M==22){float d2=dot(E,E),f=1.-smoothstep(150.,1600.,d2);alb*=.6;if(f>0.)alb*=1.+f*((vnoise(W.xz*7.3)-.5)*.32+(n1-.5)*.24-.14*smoothstep(.66,.90,vnoise(W.xz*15.)));}else alb*=.9+.2*n1;
  bool T=tr.g>0.;vec3 c=xlLit(alb,n,ao,xlSh(W,n,T),tr);
  if(M==31&&ax>9.5){vec3 l=vCa.rgb;vec2 q=U-vec2(0.,uTime*ax*.01);float w=vnoise(q*.45+uTime*.05),cr=abs(vnoise(q*vec2(.9,.55)+w*2.6)-.5)*1.5+abs(vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07)-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*.42);c=mix(l*vec3(.055,.045,.05)+.02,l*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(0.,.55,h))+l*l*.16*h*h*h;}
  else if(M==31){vec3 V=normalize(E);float ry=reflect(-V,n).y,F=.02+.85*pow(clamp(1.-dot(n,V),0.,1.),5.);vec3 sk=mix(uHor,uZen,clamp(ry*1.6,0.,1.));c=sqrt(c*c+sk*sk*F*.8)*mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}
