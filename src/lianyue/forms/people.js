@@ -27,8 +27,8 @@ export const PEOPLE = {
     face: { shape: { apple: 1.2, inner: 3.6, socket: 5.0, zygoma: 5.2, brow: 6.0, nasion: 5.2, hollow: 3.0, chin: 4.2, chinW: 12, groove: 3.2, jaw: 3.2 }, long: 1.045, chin: 1.16, jaw: 1.04, cheek: 1.115, temple: 0.985, edge: -0.004, gap: 0.0002, low: 1.6, ear: 1.08,
       lids: { name: '阿武', ...lid(-18.8, -2.4, 23.0, 2.8, 8.6, 0.42, 6.8, 0.56), iris: [11.2, 12.0], crease: 2.4, close: 5.4, lash: [0.8, 0.9, 0.5, 0.3] },
       brow: { name: '阿武', path: [[-17.0, 21.4], [-8.5, 23.0], [1, 25.0], [11, 26.6], [20, 25.2], [30, 19.8]], half: 1.95, soft: 0.2, tufts: [[0.34, 2.6, 2.4], [0.55, 3.0, 3.6]] },
-      nose: { name: '阿武', h: 1.05, wide: 1.06, wing: 0.9, bridge: 1.08 }, lips: { name: '阿武', w: 1.20, up: 0.72, lo: 0.92, curve: 3.6, bow: 0.5 }, mark: 'k_nosescar', beard: 'h_shadow', age: 'a_light', paint: { blush: 0.04, plane: 1.25, contour: 0.30, cheek: 0.75, lip: 0.42, nose: 1.0, stubble: 1.6, fold: 0.30 } },
-    colors: { skin: '#cf9b76', hair: '#231f20', hairTip: '#33292a', iris: '#6d5a2c', a_navy: '#4a5f7a', a_teal: '#d59f45', a_main: '#d6c8ac', hairband: '#6e4e34', gold: '#b08d52' },
+      nose: { name: '阿武', h: 1.05, wide: 1.06, wing: 0.9, bridge: 1.08 }, lips: { name: '阿武', w: 1.20, up: 0.72, lo: 0.92, curve: 3.6, bow: 0.5 }, mark: 'k_nosescar', beard: 'h_shadow', age: 'a_light', paint: { blush: 0.04, plane: 1.25, contour: 0.30, cheek: 0.75, lip: 0.42, nose: 1.0, stubble: 2.3, fold: 0.42 } },
+    colors: { skin: '#b57c57', hair: '#231f20', hairTip: '#33292a', iris: '#6d5a2c', a_navy: '#4a5f7a', a_teal: '#d59f45', a_main: '#d6c8ac', hairband: '#6e4e34', gold: '#b08d52' },
     hair: ['隨手紮的短馬尾', 'p_awu:hair', ['hairband']], outfit: ['走鏢皮裝', 'p_awu:outfit', ['a_navy', 'a_teal', 'a_main', 'hairband', 'gold']], stance: 'p_awu_idle', gesture: 'p_awu_knot', weapon: { id: 'yanling', tier: 0 } },
   /* 青梅竹馬（男）：清爽長臉、上揚濃眉、亮眼，左邊一顆虎牙 */
   bond: { name: '青梅竹馬', age: 20, base: 'mYouth', H: 1.80, build: { s: 1, leg: 0.012, sh: 0.985, ch: 0.965, wa: 0.955, hp: 0.965, dp: 0.96, lm: 0.95, nk: 0.96 },
