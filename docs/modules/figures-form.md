@@ -120,7 +120,11 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 - 新增一款：在 `robe_women.js`／`robe_gents.js` 加一個函式，用 `modes()` 拼裁片，再到表裡加一列。材質名稱在同一套裡不可重複（`fabric`、`dawnMat` 以名字快取；`sash`、`lining`、`cord`、`in`、`tie` 等已被共用裁片用掉）。
 - 裡外兩層裙片要用同樣的 `knee`，外層 `off` 至少多 7 公釐、裡層 `a1` 收窄，跑步時才不會互穿。袖口 `M.cuff` 不參與省面（`lod: 1`），否則會和袖子的弦線交錯。
 - 幼年的腰與裙頭取權重時限制離中線的距離（`waistX`）：孩子肩窄裙寬，不限制的話裙側會跟著手臂跑。
-- 檢查：`tools/test-cast.mjs` 會把每一套在每種可穿的體格上、低中高三級各建一次，量面數、繪製次數、骨數與配色表。
+- 裙下的褲子 `M.slacks(布料參數或 null, { under, … })`：畫面深度往後退 `under` 公尺（預設 0.10，童裝道袍 0.07），抬腿時裙片一定蓋得住腿。描邊退不了，所以這種褲子不描邊，改在布面上收暗邊。戰鎧與仙袍的褲子露在外面，仍用 `K.pants`。
+- 層疊的布不要靠離身距離硬撐：外層蓋住的地方，裡層直接不做。`K.upper` 的 `clip(p)`、`M.collarPiece` 的 `hole(p)` 都是小於 0 就挖空；`M.covered(r, open, k)` 給出「外層半徑 r 的 k 倍以內」這一塊。領面用 `tuck` 收窄頸後到肩頭的一段，才不會從外罩穿出來。
+- `M.collarPiece` 的貼圖左右對稱：u＝0 在前中線、0.5 在後中線。
+- 幼年不上妝：`cleanLook` 與 `XX.hero.fixLook` 都丟掉 `lip`、`shadow` 兩色，創角頁也不列。
+- 檢查：`tools/test-cast.mjs` 會把每一套在每種可穿的體格上、低中高三級各建一次，量面數、繪製次數、骨數與配色表。走跑的穿插要看連續圖（`cast.mjs --clips walk@1.35,run@4.4 --times 0.5,0.7,0.9,1.1 --view fullq`），測試量不到。
 
 ## 動作
 
