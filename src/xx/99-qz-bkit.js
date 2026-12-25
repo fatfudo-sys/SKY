@@ -277,7 +277,7 @@ function sched(){
 const SPC=[]; // 平原以外的浮空場地（修練塔、秘境）：鏡頭在附近時由 qzBuild 另外畫
 const CS=32,KIT={M,Bld,WORDS,items:[],cells:new Map(),on:false,stats:{l2:0,l1:0,l0:0,mb:0,drawn:0,tris:0,ms:0}};
 // it.grp：洞穴、祕境這類「在裡面才看得見」的物件自成一組，KIT.gate[grp](鏡頭) 為假時不串流也不畫；it.one：三級共用遠級的網格（洞壁）
-const GATE={},seen=(c,e)=>!c.g||!GATE[c.g]||GATE[c.g](e);
+const GATE={},seen=(c,e)=>(!c.g||!GATE[c.g]||GATE[c.g](e))&&!(c.d>60&&KIT.veil&&KIT.veil(c,e));      // KIT.veil(盒, 鏡頭) → 真：遠處這一格被近處的圍牆整個擋住（圓樓中庭），平原地塊也用它
 const cells=[],REG={vao:null,vb:null,ib:null};
 function add(it){KIT.items.push(it);return it;}
 function vaoOf(vb,ib){

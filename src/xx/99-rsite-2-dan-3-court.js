@@ -139,6 +139,13 @@ XX.tick.push(function danMen(dt) {
 });
 let sn = 0; XX.onReady(() => { const F = XX.playerFx; if (!F || !F.addInteractable) return; for (const m of MEN) if (m.say) F.addInteractable({ id: 'danman_' + m.n, x: m.x, y: null, z: m.z, r: 2.4, prio: .8, label: '交談・' + m.n, onInteract: () => XX.ui.talk({ id: 'danman', seal: m.n[0], name: m.n, title: m.t, text: m.say[sn++ % m.say.length], choices: (m.rent && D.rentChoices ? D.rentChoices() : []).concat([{ label: '告辭', leave: true, act: () => null }]) }) }); }, 'rsite:danMen');
 
+// ---- 站在中庭時，牆外的青州全被圓樓擋住：不畫（除了從樓門望出去的那一片）--------------------------------------------------------------------
+K.veil = (q, e) => {
+  const ex = e[0] - CX, ez = e[2] - CZ, re = hyp(ex, ez), up = CY + 14.8 - e[1]; if (re > 22.5 || up < 2 || e[1] < CY - 3) return false;
+  const dx = Math.max(q.x0 - e[0], 0, e[0] - q.x1), dz = Math.max(q.z0 - e[2], 0, e[2] - q.z1), d = hyp(dx, dz); if (d < re + 46 || q.y1 > e[1] + up / (re + 30.5) * d - 1) return false;      // 屋脊的仰角取最小的那一邊
+  const gz = 34.5 - ez, l = Math.atan2(-2.9 - ex, gz), r = Math.atan2(2.9 - ex, gz), cx = (q.x0 + q.x1) / 2 - e[0], cz = (q.z0 + q.z1) / 2 - e[2], a = Math.atan2(cx, cz), w = Math.asin(Math.min(1, hyp(q.x1 - q.x0, q.z1 - q.z0) / 2 / Math.max(1, hyp(cx, cz))));
+  return a - w > r || a + w < l; };
+
 // ---- 測試步道 -------------------------------------------------------------------------------------------------------------------------
 const uv = (x, z) => [L0.u - x, L0.v + z], L0 = R.L.dan, rt = (id, p) => R.route(id, p.map(q => uv(q[0], q[1])));
 rt('dan_gate', [[0, 52], [0, 44], [0, 34], [0, 24], [4.6, 20], [4.8, 12], [0, 8.6]]);

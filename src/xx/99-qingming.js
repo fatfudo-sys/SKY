@@ -1032,7 +1032,7 @@ function drawLower(refl) {
   gl.bindVertexArray(t.vao); let n = 0;
   for (const tl of TER.tiles) {
     const d = Math.hypot(tl.cx - cam[0], tl.cz - cam[2]) - tl.r; if (d > 1500) continue;
-    if (!boxVisible(tl.x0, tl.y0 - 1, tl.z0, tl.x1, tl.y1 + 1, tl.z1)) continue;
+    if (!boxVisible(tl.x0, tl.y0 - 1, tl.z0, tl.x1, tl.y1 + 1, tl.z1)) continue; if (!refl && d > 60 && XX.qzKit && XX.qzKit.veil && XX.qzKit.veil(tl, cam)) continue;
     const r = d < 230 ? tl.f : tl.c; gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_INT, r[0] * 4); n++;
   }
   G.stats.tiles = n; if (!refl) gpm(2);
