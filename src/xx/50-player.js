@@ -419,8 +419,9 @@ function armFree(yaw, pitch, dist, ox, oz) {
   let f = sweep(x, A.hy, z, A.x, A.y, A.z, T.camR) * A.L; if (f < .9) f = Math.max(f, sweep(x, A.hy, z, A.x, A.y, A.z, .17) * A.L);   // a crack between two houses: the smallest ball the near plane fits into
   return f;
 }
-// the same, but a pole less than 1.5 m in front of the lens (it would hide half the picture) counts as the end of the way
-function armClear(yaw, pitch, dist) { const f = armFree(yaw, pitch, dist, 0, 0), a = SOLQ && SOLQ.slimAt >= 0 ? SOLQ.slimAt : 1e9; ARM.f = f; ARM.a = a; return a < f - .02 && f - a < 1.5 ? a : f; }
+// the same, but a pole less than 1.5 m in front of the lens (it would hide half the picture) counts as the end of the way;
+// two of them close together (both boards of a sign, a stall's cloth and its frame): in front of the first, never between them
+function armClear(yaw, pitch, dist) { const f = armFree(yaw, pitch, dist, 0, 0), s0 = SOLQ ? SOLQ.slimFirst : 0, s1 = SOLQ && SOLQ.slimAt >= 0 ? SOLQ.slimAt : 1e9, a = s0 > .5 && s1 - s0 < 1 ? s0 : s1; ARM.f = f; ARM.a = a; return a < f - .02 && f - a < 1.5 ? a : f; }
 // what a distance is worth: from .5 to 1.4 m matters far more than from 2 to 3 (closer than about 1 m she must fade)
 const roomVal = (d, good) => (1 - Math.exp(-d / .95)) / (1 - Math.exp(-good / .95));
 function armPlace(yaw, pitch, dist) {   // the place only
