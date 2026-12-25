@@ -10,7 +10,7 @@ export const MSTAND = { hold: [0, 0, 0, 0], tilt: TILT, turn: 0, hip: [0, -0.008
 /** 年紀越長動作越收、越慢 */
 const calm = (c) => (c.form?.stage === 'adult' ? 0.8 : 1);
 /** 步態中的一隻腳（算法同 clips.js 的 foot）：φ 0＝腳跟著地；站立期與地面同速，不打滑 */
-function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw = 0.1, z0 = 0 }) {
+export function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw = 0.1, z0 = 0 }) {
   let y = 0, z, a = 0;
   if (ph < st) { const s = ph / st; z = (0.5 - s) * D; a = s < 0.16 ? -strike * (1 - sm(0, 0.16, s)) : heel * Math.pow(sm(0.52, 1.08, s), 1.25); } else {
     const s = (ph - st) / (1 - st), v = -D / st * (1 - st), s2 = s * s, s3 = s2 * s; z = (2 * s3 - 3 * s2 + 1) * -0.5 * D + (s3 - 2 * s2 + s) * v * 0.55 + (3 * s2 - 2 * s3) * 0.5 * D + (s3 - s2) * v * 0.55;
@@ -19,7 +19,7 @@ function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw = 0.1,
   const [dy, dz] = footPivot(a); set(P, `${S}.foot`, x, y + dy, z + dz + z0); set(P, `${S}.fr`, a, yaw, 0); set(P, `${S}.toe`, ph < st && a > 0 ? -a * 0.75 : -max(0, a) * 0.25 * (1 - sm(st, 1, ph)));
 }
 /** 指尖極輕的活動 */
-const fingers = (P, t, S, k = 1) => { for (let i = 1; i < 5; i++) add(P, `${S}.fin`, ...Array(i * 3).fill(0), sin(t * 0.8 - i * 0.4) * 0.025 * k, sin(t * 0.8 - i * 0.4 - 0.3) * 0.02 * k); };
+export const fingers = (P, t, S, k = 1) => { for (let i = 1; i < 5; i++) add(P, `${S}.fin`, ...Array(i * 3).fill(0), sin(t * 0.8 - i * 0.4) * 0.025 * k, sin(t * 0.8 - i * 0.4 - 0.3) * 0.02 * k); };
 
 /** 站：雙腳踏實與肩同寬，右手負於腰後，左手垂在身側。呼吸在胸，不在腰；約每 10 秒把重心移一點點，偶爾轉頭看一眼 */
 const m_idle = { as: 'idle', loop: true, dur: 24, expr: { smile: 0.10 }, breathe: 1, look: 1,

@@ -12,6 +12,7 @@ export function handlesOf(form) { const o = {}; for (const k in HANDLES) o[k] = 
 export function faceWarp(form, face = {}) {
   const H = handlesOf(form), Ec = form.face.eye, My = form.face.mouthY, top = 1.64, low = form.face.chinY - 0.04;
   const hs = Object.entries(face.pts || {}).filter(([k, v]) => H[k] && v && (v[0] || v[1] || v[2])).map(([k, v]) => {
+    if (form.stage === 'child' && k !== 'fx') v = v.map((x) => x * 0.5); // 孩子的臉小而圓，拉點只動一半
     const h = H[k], k0 = 0.6065 * Math.hypot(h.mid ? 0 : v[0] / h.r[0], v[1] / Math.min(h.r[1], h.r[2] || 99)), s = (k0 > FOLD ? FOLD / k0 : 1) * MM;
     return { o: ORDER[k] ?? 5, eye: h.tab === 'eye', mid: !!h.mid, x: h.at[0], y: h.at[1], ix: 0.5 / (h.r[0] * MM) ** 2, iy: 0.5 / (h.r[1] * MM) ** 2, iu: 0.5 / ((h.r[2] || h.r[1]) * MM) ** 2, side: h.side, dx: h.mid ? 0 : v[0] * s, dy: v[1] * s, dz: clamp(v[2] || 0, -1.6 * h.max, 1.6 * h.max) * MM, tz: k === 'mouthC' ? -0.3 : 0 };
   }).sort((a, b) => a.o - b.o);
@@ -40,7 +41,7 @@ export function faceWarp(form, face = {}) {
 
 /** 整體場 {body, arm, head, headScale, scale, identity, fx}。滑桿鍵沿用漣月的名稱；體格沒有列在 form.sliders 的鍵一律忽略 */
 export function bodyWarp(form, { body = {}, face = {} } = {}) {
-  const q = (k) => (form.sliders.includes(k) ? clamp(+body[k] || 0, -1, 1) : 0), sl = q('slim'), sh = q('shoulder'), wa = q('waist'), lg = 1 + 0.075 * q('leg'), hd = 1 + 0.07 * q('head');
+  const q = (k) => (form.sliders.includes(k) ? clamp(+body[k] || 0, -1, 1) : 0), sl = q('slim'), sh = q('shoulder'), wa = q('waist'), lg = 1 + 0.075 * q('leg'), hd = (form.headK || 1) * (1 + 0.07 * q('head'));
   const F = faceWarp(form, face), J = form.joints, dy = form.headDy, S = J.L_upperArm, N = J.head, Y0 = J.L_foot[1], Y1 = J.L_thigh[1] + 0.02, up = (Y1 - Y0) * (lg - 1), t = [0, 0, 0], u = S[1] - J.hips[1], yW = J.spine[1] + 0.01, yS = S[1], fat = 1 + 0.14 * sl;
   const B = (x, y, z, o) => {
     const ax = Math.abs(x), low = 1 - smooth(J.neck[1] - 0.03, J.neck[1] + 0.04, y), core = 1 + 0.12 * sl * low * smooth(0.02, 0.12, y) + 0.12 * wa * gs(y - yW, 0.055), chest = 1 + 0.10 * sl * gs(y - (yS - 0.13), 0.10);

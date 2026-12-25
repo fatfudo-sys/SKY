@@ -2,7 +2,7 @@
 import { SLOTS } from './tint.js';
 import { BODY, HANDLES } from './shape.js';
 import { EYES, FACES, MOUTHS } from './faces.js';
-import { FORMS } from '../forms/index.js';
+import { FORMS, faceKey } from '../forms/index.js';
 
 export const LOAD = {
   head: () => import('../parts/head.js'), arms: () => import('../parts/arms.js'),
@@ -12,6 +12,7 @@ export const LOAD = {
   // 其他體格（forms/）。漣月用不到，不會載入
   head_men: () => import('../parts/head_men.js'), hands_kit: () => import('../parts/hands_kit.js'), hair_men: () => import('../parts/hair_men.js'), hair_plain: () => import('../parts/hair_plain.js'), robe_plain: () => import('../parts/robe_plain.js'),
   robe_xiaochuan: () => import('../parts/robe_xiaochuan.js'), robe_xingbiao: () => import('../parts/robe_xingbiao.js'),
+  hair_child: () => import('../parts/hair_child.js'), robe_child: () => import('../parts/robe_child.js'), // 幼年
 };
 export const BODY_PARTS = ['head', 'arms:hands'];
 export const OUTFITS = {
@@ -33,7 +34,7 @@ export function cleanLook(b, form) {
   if (has(F ? F.outfits : OUTFITS, b.outfit)) o.outfit = b.outfit; if (has(F ? F.hairs : HAIRS, b.hair)) o.hair = b.hair;
   if ('colors' in b) o.colors = b.colors === null ? null : pick(b.colors, (k, v) => (has(SLOTS, k) && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined));
   if ('body' in b) o.body = b.body === null ? null : pick(b.body, (k, v) => ((F ? F.sliders.includes(k) : has(BODY, k)) ? num(v, -1, 1) : undefined));
-  if ('face' in b) o.face = b.face === null ? null : pick(b.face, (k, v) => (k === 'eye' ? (has(EYES, v) ? v : undefined) : k === 'shape' ? (has(FACES, v) ? v : undefined) : k === 'mouth' ? (has(MOUTHS, v) ? v : undefined) : has(RANGE, k) ? num(v, -RANGE[k], RANGE[k]) : k === 'pts' ? pick(v, (h, q) => { if (!has(HANDLES, h) || !Array.isArray(q)) return; const m = HANDLES[h].max, r = [0, 1, 2].map((i) => num(q[i] ?? 0, -m, m)); return r.includes(undefined) ? undefined : r; }) : undefined));
+  if ('face' in b) o.face = b.face === null ? null : pick(b.face, (k, v) => (k === 'eye' ? (has(EYES, v) ? v : undefined) : k === 'shape' ? (has(FACES, v) ? v : undefined) : k === 'mouth' ? (has(MOUTHS, v) ? v : undefined) : k === 'type' || k === 'brows' ? faceKey(F, k, v) : has(RANGE, k) ? num(v, -RANGE[k], RANGE[k]) : k === 'pts' ? pick(v, (h, q) => { if (!has(HANDLES, h) || !Array.isArray(q)) return; const m = HANDLES[h].max, r = [0, 1, 2].map((i) => num(q[i] ?? 0, -m, m)); return r.includes(undefined) ? undefined : r; }) : undefined));
   return o;
 }
 /** 臉部滑桿範圍 */
@@ -43,5 +44,5 @@ export function mergeLook(a, b) {
   const F = has(FORMS, b?.form) ? FORMS[b.form] : has(FORMS, a.form) ? FORMS[a.form] : null; if (F && a.form !== F.id) a = F.look; // 換體格＝從該體格的預設造型開始
   b = cleanLook(b, F); const o = { outfit: b.outfit || a.outfit, hair: b.hair || a.hair }, mix = (x = {}, y = {}) => { const r = { ...x }; for (const [k, v] of Object.entries(y || {})) { if (v === null) delete r[k]; else r[k] = v; } return r; };
   o.colors = b.colors === null ? {} : mix(a.colors, b.colors); o.body = b.body === null ? {} : mix(a.body, b.body);
-  o.face = b.face === null ? { eye: 'apricot', pts: {} } : { ...mix(a.face, b.face), pts: b.face?.pts === null ? {} : mix(a.face?.pts, b.face?.pts) }; o.face.eye ||= 'apricot'; if (F) o.form = F.id; return o;
+  o.face = b.face === null ? { eye: 'apricot', pts: {}, ...(a.face?.type && { type: a.face.type }), ...(a.face?.brows && { brows: a.face.brows }) } : { ...mix(a.face, b.face), pts: b.face?.pts === null ? {} : mix(a.face?.pts, b.face?.pts) }; o.face.eye ||= 'apricot'; if (F) o.form = F.id; return o;
 }

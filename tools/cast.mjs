@@ -2,6 +2,7 @@
 // 人物測試頁：不跑遊戲，只把 src/lianyue 打包起來，在乾淨的背景前拍人物。給捏臉、體型、髮、衣的施工者看圖用。
 //
 //   node tools/cast.mjs OUT.png --who mYouth,lianyue --view face,q34,side,back,half,full
+//   node tools/cast.mjs OUT.png --who mYouth --clips walk@1.35,run@4.4,bow --times 0.1,0.3,0.5 --view fullq   動作連續圖（--weapon 可持械，--idle idle:m_idle_fold 換架式）
 //   視角：face q34 side up down back half full turn8 game hands lineup（lineup：同一鏡頭、腳底對齊、同比例並列）
 //   選項：--cell 420x520（每格大小） --level low|med|high（預設 med） --clip idle（預設 portrait） --t 1.5（動作播到第幾秒） --v 1.35（移動速度，走跑用）
 //         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
@@ -60,7 +61,7 @@ try {
       let raw = null; if (A.dump) { const gl = R.gl, b = new Uint8Array(cv.width * cv.height * 4); gl.readPixels(0, 0, cv.width, cv.height, gl.RGBA, gl.UNSIGNED_BYTE, b); let h1 = 0x811c9dc5, h2 = 5381; for (let i = 0; i < b.length; i++) { h1 = Math.imul(h1 ^ b[i], 16777619) >>> 0; h2 = (Math.imul(h2, 33) + b[i]) >>> 0; } raw = h1.toString(16) + h2.toString(16); }
       x.font = '12px sans-serif'; x.fillStyle = A.mode === 'black' ? '#000' : '#fff'; x.fillText(name, 6, 15); return { k, name, raw };
     };
-    const rows = [];
+    let rows = [];
     const one = (c, v, tag = '') => {
       const [yaw0, pitch, kind, m = 1] = V[v], yaw = A.yaw !== undefined ? +A.yaw : yaw0, n = c.id + ' ' + v + tag, y = c.a.object.position.y;
       const o = c.a.fairy.rig.map.head.getWorldPosition(new GX.Vector3()), hd = c.F ? c.F.joints.head : [0, 1.462, -0.010];
@@ -70,7 +71,9 @@ try {
       if (kind === 'n') { const w = c.a.fairy.rig.map.L_middle1.getWorldPosition(new GX.Vector3()); return shot([c], [w.x, w.y, w.z], .75, 24, yaw, pitch, n); }
       return shot([c], [0, .50 * c.H, 0], 4.3 * c.H / 1.69, 24, yaw, pitch, n);
     };
-    for (const v of views) {
+    /* 連續動作：--clips 一列一個動作（可寫 名稱@速度），--times 一欄一個時間點（秒） */
+    if (A.clips || A.times) { const T = (A.times || A.t).split(',').map(Number); for (const c of L) for (const cl of (A.clips || A.clip).split(',')) { const [n, sp] = cl.split('@'), kv = sp !== undefined ? +sp : vel, m = (A.idle || '').split(',').filter(Boolean); c.a.setMoves?.(Object.fromEntries(m.map((q) => q.split(':')))); c.a.teleport?.([0, 0, 0], 0); c.a.play('idle'); for (let i = 0; i < 40; i++) c.a.update(1 / 60, { velocity: [0, 0, 0], wind: [0, 0, 0] }); c.a.play(n, { fade: 0.12 }); let k = 0; const r = []; for (const t of T) { for (; k < Math.round(t * 60); k++) c.a.update(1 / 60, { velocity: [0, 0, kv], wind: [0, 0, 0] }); r.push(one(c, views[0], ' ' + n + ' ' + t)); } rows.push(r); } }
+    else for (const v of views) {
       if (v === 'lineup') { const W = .62, x0 = -(L.length - 1) / 2 * W; L.forEach((c, i) => { c.a.object.position.x = x0 + i * W; c.a.object.updateMatrixWorld(true); c.a.teleport?.([x0 + i * W, 0, 0], 0); for (let k = 0; k < N; k++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] }); }); rows.push([shot(L, [0, .92, 0], 9.8, 11.6, +(A.yaw || 0), 0, 'lineup', L.length * .62 * (ch / 520) * (520 / cw) * .62 + .25)]); L.forEach((c) => { c.a.teleport?.([0, 0, 0], 0); for (let k = 0; k < N; k++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] }); }); continue; }
       if (v === 'turn8') { for (const c of L) rows.push([0, 45, 90, 135, 180, 225, 270, 315].map((y) => { V._t = [y, 0, 'f']; const k = A.yaw; A.yaw = undefined; const r = one(c, '_t', y + '°'); A.yaw = k; return r; })); continue; }
       if (!V[v]) throw new Error('沒有這個視角：' + v);
@@ -78,7 +81,7 @@ try {
       rows.push(L.map((c) => one(c, v)));
     }
     // 排版：每位一欄、每個視角一列（人少視角多時改成橫排）
-    let grid = rows; if (!exprs.length && !views.some((v) => /lineup|turn8/.test(v)) && L.length < views.length) grid = L.map((_, i) => rows.map((r) => r[i]));
+    let grid = rows; if (!A.clips && !A.times && !exprs.length && !views.some((v) => /lineup|turn8/.test(v)) && L.length < views.length) grid = L.map((_, i) => rows.map((r) => r[i]));
     const wOf = (r) => r.reduce((s, c) => s + c.k.width, 0); sheet.width = Math.max(...grid.map(wOf)); sheet.height = grid.length * ch; grid.forEach((r, j) => { let x = 0; for (const c of r) { g.drawImage(c.k, x, j * ch); x += c.k.width; } });
     return { png: sheet.toDataURL('image/png'), notes, raw: grid.flat().map((c) => [c.name, c.raw]) };
   }, A);

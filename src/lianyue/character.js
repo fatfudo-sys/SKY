@@ -9,7 +9,7 @@ import { G, toon, canvasTex } from './core/toon.js';
 import { LOAD, BODY_PARTS, OUTFITS, HAIRS, mergeLook, cleanLook, DEFAULT_LOOK } from './custom/wardrobe.js';
 import { EYES, FACES, MOUTHS } from './custom/faces.js';
 import { makeWarp, HANDLES } from './custom/shape.js';
-import { FORMS } from './forms/index.js';
+import { formOf } from './forms/index.js';
 import { handlesOf } from './custom/form_shape.js';
 import { setColor, SLOTS, makeScope, inScope, scope, useScope } from './custom/tint.js';
 
@@ -41,7 +41,7 @@ export function updateHeadUniforms(rig, U = scope().head) { const h = rig.map.he
  *  const f = await createFairy({ look }); scene.add(f.object); 每幀 f.update(dt, {velocity, wind}) ; f.play('idle'|'walk'|'run'|...) ; f.setExpression('smile', 1)
  *  紙娃娃：await f.setLook({outfit, hair, colors, body, face})（可只給部分欄位）；f.look 為目前造型，可直接 JSON 存檔 */
 export async function createFairy({ onProgress, onPause, physics = true, look } = {}) {
-  const sc = makeScope(), inS = (f) => inScope(sc, f), cur = mergeLook(DEFAULT_LOOK, look || {}), form = cur.form ? FORMS[cur.form] : null, rig = new Rig(form), ctx = makeCtx(rig, sc, onPause), api = {}, object = new GX.Group(), built = new Set(), OUT = form ? form.outfits : OUTFITS, HAI = form ? form.hairs : HAIRS, BODY = form ? form.parts.body : BODY_PARTS, H = form ? handlesOf(form) : HANDLES;
+  const sc = makeScope(), inS = (f) => inScope(sc, f), cur = mergeLook(DEFAULT_LOOK, look || {}), form = formOf(cur), rig = new Rig(form), ctx = makeCtx(rig, sc, onPause), api = {}, object = new GX.Group(), built = new Set(), OUT = form ? form.outfits : OUTFITS, HAI = form ? form.hairs : HAIRS, BODY = form ? form.parts.body : BODY_PARTS, H = form ? handlesOf(form) : HANDLES;
   object.name = 'fairy'; object.add(rig.root); // 外層給遊戲擺放與縮放；身高縮放作用在內層
   const { Animator } = await import('./anim/animator.js'), { SpringSystem } = await import('./anim/springs.js'), { PoseSolver } = await import('./anim/ik.js');
   const pause = onPause || tick, finish = async () => { const it = rig.steps(); let t = performance.now(); while (!inS(() => it.next()).done) if (performance.now() - t > SLICE) { await pause(); t = performance.now(); } };
@@ -62,7 +62,7 @@ export async function createFairy({ onProgress, onPause, physics = true, look } 
   const reshape = (o) => { const W = warpOf(); rig.root.scale.setScalar(W.scale); rig.applyWarp(W, o); applyIris(); };
   let clock = G.uTime.value, tail = null; // 換裝依序執行：前一次還在建部位時，後來的呼叫會排隊
   async function change(patch, { live = false, onProgress: op } = {}) {
-      patch = named(cleanLook(patch, form)); const next = mergeLook(cur, patch), swap = next.hair !== cur.hair || next.outfit !== cur.outfit; if (swap) { await ensure(next, op); if ('colors' in patch) { cur.colors = next.colors; applyColors(); } await fairy.beforeShow?.(object); } // 宿主可以在露面前先把新衣送上顯示卡（object 底下隱藏的網格）
+      patch = named(cleanLook(patch, form)); if (form && patch.face) { delete patch.face.type; delete patch.face.brows; } /* 臉型與眉眼在建立時就定了，和 form 一樣 */ const next = mergeLook(cur, patch), swap = next.hair !== cur.hair || next.outfit !== cur.outfit; if (swap) { await ensure(next, op); if ('colors' in patch) { cur.colors = next.colors; applyColors(); } await fairy.beforeShow?.(object); } // 宿主可以在露面前先把新衣送上顯示卡（object 底下隱藏的網格）
       const body = 'body' in patch, face = 'face' in patch; Object.assign(cur, next); if ('colors' in patch || swap) applyColors();
       const was = slots0; if (swap) { inS(() => rig.setActive(slots0 = slots())); for (const s of was) if (!slots0.includes(s)) { rig.release(s, sc); built.delete(s); } } if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
   }

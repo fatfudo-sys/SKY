@@ -1,7 +1,7 @@
 // 體格（form）：把一組體型表變成與 core/anatomy.js 同名的函式組，再加上碰撞體、動作換算、手、滑桿形變。
 // 漣月沒有 form（rig.form 為 null），她走原本的 anatomy.js 與 custom/shape.js，一步都不多算。
 // 用法與新增體格的步驟見 docs/modules/figures-form.md
-import { JOINTS as HER } from './anatomy.js';
+import { JOINTS as HER, torsoAt as herTorso } from './anatomy.js';
 import { faceWarp, bodyWarp } from '../custom/form_shape.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -69,10 +69,17 @@ export function createForm(def) {
   const legK = (J.L_thigh[1] - J.L_foot[1]) / 0.770, armK = (dist(J.L_upperArm, J.L_forearm) + dist(J.L_forearm, J.L_hand)) / (dist(HER.L_upperArm, HER.L_forearm) + dist(HER.L_forearm, HER.L_hand));
   const mir = (a) => [-a[0], a[1], a[2]], w = J.L_hand;
   const form = {
-    id: def.id, name: def.name, stage: def.stage, sex: def.sex, H: def.H, joints: J, anat, legK, armK, foot: F, handK: A.k, hand: A, headUp: H.c[1] - J.head[1], face: def.face(), clips: def.clips || {},
+    id: def.id, name: def.name, stage: def.stage, sex: def.sex, H: def.H, joints: J, anat, legK, armK, foot: F, handK: A.k, hand: A, headUp: (H.c[1] - J.head[1]) * (def.headK || 1), headK: def.headK || 1, face: def.face(), clips: def.clips || {},
     /** 臉在「頭部座標」裡雕刻：眼睛固定在漣月的眼高 1.5250，實際高度再加這個位移 */
     headDy: H.eyeY - 1.5250,
     parts: { body: def.parts }, hairs: def.hairs, outfits: def.outfits, look: def.look, colors: def.colors, sliders: def.sliders,
+    /** 兵器相對原尺寸的大小（孩子用小一號的） */
+    weaponK: def.weaponK || 1,
+    /** 漣月身上的一點（靜止座標，公尺）→ 這個體格上相應的位置。揹帶、佩刀的掛點用 */
+    fromHer(x, y, z, o) {
+      const Y = [HER.hips[1], HER.spine[1], HER.L_upperArm[1], HER.neck[1]], Q = [J.hips[1], J.spine[1], J.L_upperArm[1], J.neck[1]]; let i = 0; while (i < 2 && y > Y[i + 1]) i++; const y2 = Q[i] + (y - Y[i]) * (Q[i + 1] - Q[i]) / (Y[i + 1] - Y[i]), c = (v, a, b) => Math.min(b, Math.max(a, v));
+      const a = herTorso(c(y, Y[0], 1.29)), b = anat.torsoAt(c(y2, Q[0], Q[0] + (Q[2] - Q[0]) * 0.88)); o[0] = x * b[0] / a[0]; o[1] = y2; o[2] = z * (z > 0 ? b[1] / a[1] : b[2] / a[2]); return o;
+    },
     /** 物理碰撞膠囊：由體型表推得，不用手填。cap(骨, a, b, 半徑) */
     colliders(cap) {
       const T = anat.torsoAt, k = (y, m = 1) => { const [hw, zf, zb] = T(y), r = (zf - zb) / 2 * m; return [Math.max(0.01, hw - r), (zf + zb) / 2, r]; }, flat = (b, y, m) => { const [x, z, r] = k(y, m); cap(b, [-x, y, z], [x, y, z], r); };

@@ -59,7 +59,7 @@ export class Grasp {
     if (w <= 0) return; const { P, chest } = this, o = (k) => SLOTS[`${s.S}.${k}`][0], S = solver.side[s.g > 0 ? 0 : 1], ci = _q3.copy(chest.q).invert();
     const t = _c.copy(h.p).sub(chest.p).applyQuaternion(ci).add(this.rig.rest.chest), q = _q2.copy(ci).multiply(h.q); if (s.g < 0) { t.x = -t.x; q.y = -q.y; q.z = -q.z; }
     q.multiply(_q3.copy(solver.h0).invert()); P[o('ik')] = 1; P.set([t.x, t.y, t.z], o('t')); P.set([pole.x, pole.y, pole.z], o('e')); P.set([q.x, q.y, q.z, q.w], o('hq')); P.fill(0, o('h'), o('h') + 3); { const d = _d.copy(t).sub(solver.J.L_upperArm).normalize(); P.set([d.x, d.y, d.z], o('u')); P.set([d.x, d.y, d.z], o('f')); }
-    s.arm.forEach((b, i) => s.keep[i].copy(b.quaternion)); const { last, twist } = S; S.last = S.ikFrame >= solver.frame - 1 ? S.ikTwist : twist; S.ikFrame = solver.frame; solver._arm(P, S); S.ikTwist = S.twist; S.last = last; S.twist = twist; /* 前臂往哪邊轉，動作與 IK 各記各的，否則兩邊互相拉扯會整圈翻過去 */ if (w < 1) s.arm.forEach((b, i) => b.quaternion.copy(s.keep[i].slerp(b.quaternion, w))); this.fkArm(s);
+    s.arm.forEach((b, i) => s.keep[i].copy(b.quaternion)); const { last, twist } = S; S.last = S.ikFrame >= solver.frame - 1 ? S.ikTwist : twist; S.ikFrame = solver.frame; solver.raw = true; /* 目標已經是這個體格的實際尺寸，不再換算 */ solver._arm(P, S); solver.raw = false; S.ikTwist = S.twist; S.last = last; S.twist = twist; /* 前臂往哪邊轉，動作與 IK 各記各的，否則兩邊互相拉扯會整圈翻過去 */ if (w < 1) s.arm.forEach((b, i) => b.quaternion.copy(s.keep[i].slerp(b.quaternion, w))); this.fkArm(s);
   }
   /** 手腕最多能離肩多遠 */
   get armLen() { const J = this.rig.rest; return J.L_upperArm.distanceTo(J.L_forearm) + J.L_forearm.distanceTo(J.L_hand); }

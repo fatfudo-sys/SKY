@@ -371,6 +371,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   for (const sg of [1, -1]) {
     const shutW = (t) => 1.7 * Math.pow(Math.sin(Math.PI * clamp(t, 0.004, 0.996)), 0.6); // 閉眼時的線寬
     band(sg, lashA, lashB, 40, 4, (t, s) => ({ lid: 'U', c: [lerp(XI - 0.8, XO + 0.8, t), lerp(-0.40, -0.40 + shutW(t), s)], lift: [0.15, 0.85, 1.05, 0.75, 0.1][Math.round(s * 4)] * (0.35 + 0.65 * smooth(0, 0.25, t)) + (1 - s) * 0.4 * smooth(0.72, 0.9, t) }), (t, s) => mixc(lashDark, lashRed, clamp((1 - smooth(0.02, 0.22, t)) * 0.8 + 0.35 * smooth(0.9, 1, t) * (1 - s))));
+    for (let i = 0; i < (LK.spikes || 0); i++) { const x = XO - 5.4 - i * 5.2, y = UP(x) + LK.thick * 0.55, l = 3.4 - i * 0.7; spike(sg, 'U', [[x - 1.5, y], [x + 1.5, y - 0.5], [x + 2.6 + l * 0.35, y + l], [0.5, -0.3]], [[x - 1.2, 0.7], [x + 1.2, 0.5], [x + 2.4, -1.0], [0, 0]], 1.4, lashDark, lashDark, 4); } // 女孩：外側幾根翹起的睫毛
     // 眼尾：上線順勢帶出去的一小筆，再往下收一點點
     spike(sg, 'U', [[XO - 4.2, UP(XO - 4.2) + LK.thick * 0.9], [XO - 0.4, UP(XO - 0.4) - 0.2], [XO + 4.4 * LK.wing, UP(XO - 4) + 1.2 * LK.wing], [0.6, -0.5]], [[XO - 3.6, 0.9], [XO - 1.0, -0.4], [XO + 3.4, -0.6], [0, -0.5]], 0.9, lashDark, lashDark, 7);
     band(sg, (t) => { const x = lerp(XO - 0.2, XO - 5.4, t); return [x, LO(x) + 0.05]; }, (t) => { const x = lerp(XO - 0.2, XO - 5.4, t); return [x + 0.5 * (1 - t), LO(x) - 1.25 * Math.pow(1 - t, 0.8)]; }, 8, 1, (t, s) => ({ lid: 'L', c: [lerp(XO - 0.4, XO - 5, t), 0.1 + 0.5 * s * (1 - t)], lift: 0.4 }), (t) => mixc(lashDark, lashRed, 0.25 + 0.7 * t));
@@ -452,13 +453,13 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   }
   /** 頸到鎖骨：以體格的身體表面為底 */
   function neckMesh() {
-    const J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - 0.075, top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
+    const soft = form.stage === 'child' ? 0.2 : 1 /* 孩子的頸沒有喉結，筋骨不顯 */, J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - 0.075, top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
     for (let k = 0; k <= nv; k++) { const y = lerp(bot, top, k / nv); rows.push([]); for (let i = 0; i < nu; i++) {
       const th = i / nu * Math.PI * 2, up = smooth(chin - 0.004, top, y), h = anat.around(y, th, 0, trunk, 0, lerp(-0.030, -0.012, clamp((y - bot) / (top - bot)))) || { p: [0, y, 0], n: [0, 0, 1] }; let [px, , pz] = h.p; const sx = Math.abs(Math.sin(th)), a = th > Math.PI ? th - Math.PI * 2 : th, ax = Math.abs(px) / MM, fr = Math.cos(th) > 0 ? 1 : 0; let d = 0;
-      d += (form.stage === 'adult' ? 4.6 : 3.6) * gauss(ax, 6.2) * gauss((y - (chin - 0.026)) / MM, 7.5) * fr;                               // 喉結
-      const t = clamp((y - pit) / (chin + 0.02 - pit)), mx = lerp(9, 46, t); d += 1.5 * gauss(ax - mx, 5.5) * smooth(-0.02, 0.12, t) * (1 - smooth(0.7, 1, t)) * fr;   // 胸鎖乳突肌
-      d -= 3.4 * gauss(ax, 7) * gauss((y - pit) / MM, 7) * fr;                                                                                 // 胸骨上窩
-      d += 2.8 * gauss((y - (pit - 0.004 + 0.10 * Math.max(0, ax - 12) * MM)) / MM, 4.8) * smooth(8, 18, ax) * (1 - smooth(95, 125, ax)) * fr * q; // 鎖骨
+      d += (soft < 1 ? 0 : form.stage === 'adult' ? 4.6 : 3.6) * gauss(ax, 6.2) * gauss((y - (chin - 0.026)) / MM, 7.5) * fr;                               // 喉結
+      const t = clamp((y - pit) / (chin + 0.02 - pit)), mx = lerp(9, 46, t); d += 1.5 * soft * gauss(ax - mx, 5.5) * smooth(-0.02, 0.12, t) * (1 - smooth(0.7, 1, t)) * fr;   // 胸鎖乳突肌
+      d -= 3.4 * soft * gauss(ax, 7) * gauss((y - pit) / MM, 7) * fr;                                                                                 // 胸骨上窩
+      d += 2.8 * soft * gauss((y - (pit - 0.004 + 0.10 * Math.max(0, ax - 12) * MM)) / MM, 4.8) * smooth(8, 18, ax) * (1 - smooth(95, 125, ax)) * fr * q; // 鎖骨
       d += 9 * Math.pow(up, 1.5) * (0.7 + 0.3 * sx);                                                                                          // 上緣外擴，接進下顎底
       px += h.n[0] * d * MM; pz += h.n[2] * d * MM; void a;
       const s = 1 - 0.50 * smooth(chin - 0.030, chin - 0.002, y) * (0.55 + 0.45 * Math.max(0, Math.cos(th)));

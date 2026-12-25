@@ -21,7 +21,7 @@ export class Animator {
     this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form };
   }
   /** 動作名 → 片段：體格可以有自己的版本（form.clips），對外仍用原來的名字（片段的 as） */
-  pick(name) { const m = this.rig.form?.clips[name]; return (m && CLIPS[m]) || CLIPS[name]; }
+  pick(name) { const m = this.own?.[name] || this.rig.form?.clips[name]; return (m && CLIPS[m]) || CLIPS[name]; }
   get current() { return this.clip.as || this.clip.name; }
   get state() { return { name: this.clip.as || this.clip.name, time: this.time, loop: !!this.clip.loop, base: this.loop.as || this.loop.name, phase: this.phase, progress: this.clip.loop ? 0 : Math.min(1, this.time / this.clip.dur) }; }
 

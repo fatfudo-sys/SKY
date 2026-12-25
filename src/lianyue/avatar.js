@@ -10,6 +10,7 @@ import { MOVES } from './anim/moves.js';
 import './anim/actions.js';
 import './anim/casts.js';
 import './anim/clips_men.js';
+import './anim/clips_child.js';
 import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';
@@ -61,7 +62,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   let W = null, want = STANCES.includes(stance) ? stance : 'sheathed', at = want === 'drawn' ? 'hand' : want === 'float' ? 'air' : 'body', mount = null, riding = false, show = null, wait = null, dead = false, bare = false, seen = null, sit = 0;
   const grasp = new Grasp(rig), subs = new Map(), cur = { ...pose(), s: 0.8 }, root = pose(), rootInv = pose(), tgt = { ...pose(), s: 1 }, off = { p: new V3(), r: new V3(), t: 9, T: 0.2 };
   const emit = (name, d = {}) => { for (const f of subs.get(name) || []) f({ name, ...d }); for (const f of subs.get('*') || []) f({ name, ...d }); };
-  const G0 = () => W?.grip, kind = () => G0()?.kind, fist = () => kind() === 'fist', clip = () => anim.current;
+  let small = null; const wK = rig.form?.weaponK || 1, G0 = () => { const g = W?.grip; return !g || wK === 1 ? g : small && Object.getPrototypeOf(small) === g ? small : (small = Object.create(g, { S: { value: g.S * wK } })); }, kind = () => G0()?.kind, fist = () => kind() === 'fist', clip = () => anim.current;
 
   /* ── 動作 ── */
   let loop = 'idle', busy = null, busyT = 0, combo = 0, comboT = 0, queued = null;
@@ -108,7 +109,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   /** 從目前的位置平順移到新的附著點：記下差距，之後衰減到 0 */
   function shift(T) { if (!T) { off.T = 1; off.t = 2; off.fresh = false; return; } off.T = T; off.t = 0; off.fresh = true; }
   function carry(out, still = false) {
-    const g = G0(), I = cover(), C = W.state.id === 'wandao' ? CARRY.hook : CARRY[g.carry] || CARRY.back, R = rig.rest, t = [0, 0, 0], b = C.bone === 'chest' ? grasp.chest : grasp.hips; (rig.warp?.body || ((x, y, z, o) => { o[0] = x; o[1] = y; o[2] = z; }))(...C.at, t);
+    const g = G0(), I = cover(), C = W.state.id === 'wandao' ? CARRY.hook : CARRY[g.carry] || CARRY.back, R = rig.rest, t = [0, 0, 0], b = C.bone === 'chest' ? grasp.chest : grasp.hips; (rig.warp?.body || ((x, y, z, o) => { o[0] = x; o[1] = y; o[2] = z; }))(...(rig.form ? rig.form.fromHer(...C.at, [0, 0, 0]) : C.at), t);
     const a = v.set(...C.a); a.normalize(); const x = v2.set(...C.x); x.addScaledVector(a, -x.dot(a)).normalize(); x.negate(); v3.crossVectors(x, a); out.q.setFromRotationMatrix(M.makeBasis(x, a, v3)); // 兵器 -X（刃）朝 C.x
     const c = g.c(g.y); out.p.set(c[0], g.y, c[1]).multiplyScalar(-g.S).applyQuaternion(out.q); // 握點為原點
     if (I && lean > 0.001 && !still) { // 拔、收的途中：鞘繞著掛點被帶斜，並順著自己的方向往後讓一點
@@ -287,6 +288,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   const a = {
     object, fairy, get weapon() { return W; }, get springs() { return fairy.springs; },
     get stance() { return want; }, set stance(s) { to(s); }, setStance: to,
+    /** 換這個角色自己的架式：{ idle: 'm_idle_fold', sword_idle: 'm_sword_guard' }，null 還原。只有其他體格有（見 IDLES） */ setMoves(m) { const o = {}; if (rig.form) for (const k in m || {}) if (CLIPS[m[k]]?.as === k) o[k] = m[k]; anim.own = Object.keys(o).length ? o : null; if (!busy) { const n = base(), c = anim.pick(n); if (c !== anim.clip) anim.play(n, { fade: 0.4 }); } return a; },
     /** 拔出／收回／御器。回傳 Promise：動作做完為 true，中途改變主意為 false */
     /** draw(T)：出招途中拔劍時，T 秒內到手 */ draw: (T) => to('drawn', T > 0 ? T : undefined), sheathe: () => to('sheathed'), float: () => to('float'),
     /** 御劍飛行的姿勢與踏劍；高度與速度由遊戲控制 a.object */

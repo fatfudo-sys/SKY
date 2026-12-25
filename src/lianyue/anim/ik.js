@@ -89,7 +89,7 @@ export class PoseSolver {
     const u = get('u', v[1]).normalize(), f = get('f', v[2]).normalize(), ik = clamp(P[o('ik')], 0, 1), c = o('clav');
     const clavQ = this.clav(P[c], P[c + 1], u, q[2]);
     if (ik > 0.001) { // 兩骨 IK：先求肩關節，再解手肘
-      const S0 = v[3].copy(J.L_upperArm).sub(J.L_shoulder).applyQuaternion(clavQ).add(J.L_shoulder), T = get('t', v[4]), e = get('e', v[5]); if (this.F) T.sub(v[6].copy(this.hu).applyQuaternion(clavQ).add(this.hs)).multiplyScalar(this.F.armK).add(S0);
+      const S0 = v[3].copy(J.L_upperArm).sub(J.L_shoulder).applyQuaternion(clavQ).add(J.L_shoulder), T = get('t', v[4]), e = get('e', v[5]); if (this.F && !this.raw) T.sub(v[6].copy(this.hu).applyQuaternion(clavQ).add(this.hs)).multiplyScalar(this.F.armK).add(S0);
       const D = v[6].copy(T).sub(S0), L = clamp(D.length(), Math.abs(l.u - l.f) + 0.01, (l.u + l.f) * 0.998); D.normalize(); const ca = (l.u * l.u + L * L - l.f * l.f) / (2 * l.u * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca)); e.addScaledVector(D, -e.dot(D)).normalize();
       const iu = v[7].copy(D).multiplyScalar(ca).addScaledVector(e, sa), jf = v[8].copy(D).multiplyScalar(L).addScaledVector(iu, -l.u).normalize(); u.lerp(iu, ik).normalize(); f.lerp(jf, ik).normalize();
     }
