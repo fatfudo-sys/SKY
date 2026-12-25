@@ -36,7 +36,7 @@ P.roof=function(b,lod,R){
   const wood=R.wood||TC.dark,tint=R.tint||TC.roof,T=th?M.THATCH:L0?M.PAN:M.ROOF,thk=th?.26:.10;
   // 一面坡：side 0 前 1 後 2 右 3 左；q 沿簷、t 沿坡
   const slope=(side,t0,t1)=>{
-    const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,W=lr?dep:wid,D=lr?wid:dep;
+    const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,W=lr?dep:wid,D=lr?(xie?t=>lerp(ew,wg,Math.min(1,t/ tc)):wid):dep;   // 歇山側坡收到山牆面（原本停在外緣，留了一道 34 公分的縫，主角會掉進屋裡）
     const Q=(s,t)=>{const q=s*W(t),y=Y(s,t);return lr?[sg*D(t),y,-sg*q]:[sg*q,y,sg*D(t)];};
     const ns=lod===0?12:lod===1?10:up>.2?6:gb?2:4,nt=lod<2?7:3;
     b.mat(T,tint);b.seed(R.sd||9);surf(b,(i,j)=>{const s=i*2-1,t=lerp(t0,t1,j),p=Q(s,t);const q=s*W(t);return[p[0],p[1],p[2],th?q:q/ sp+odd,(t-t0)*SL*1.06];},ns,nt,false,far?null:(i,j)=>th?1:j<.02?.9:1);
