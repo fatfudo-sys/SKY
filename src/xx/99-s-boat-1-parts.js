@@ -14,18 +14,19 @@ const S = BK.S = { NONE: 0, HULL: 1, SAIL: 2, TRIM: 3, LAMP: 4, EL: 5, CORE: 6 }
 const KD = BK.KD = { RIGID: 0, BILLOW: 1, FLUTTER: 2, HANG: 3, SWAY: 4, EL: 8 };               // 會動的方式；8–12 只在該五行時出現（木火土金水）
 const BN = BK.BN = { HULL: 0, SAIL1: 1, SAIL2: 2, SAIL3: 3, RUDDER: 4, WINGL: 5, WINGR: 6, DISCL: 7, DISCR: 8, CORE: 9, RING1: 10, RING2: 11, RING3: 12, FLOAT: 13 };
 
-const segs = r => r < .03 ? 4 : r < .06 ? 5 : r < .11 ? 6 : r < .2 ? 8 : r < .34 ? 10 : r < .6 ? 14 : 40;
+const segs = r => r < .024 ? 3 : r < .035 ? 4 : r < .06 ? 5 : r < .11 ? 6 : r < .2 ? 8 : r < .34 ? 10 : r < .6 ? 14 : 40;
 class B extends K.Bld {
   constructor(cap) { super(cap || 8192); this.e = new Uint8Array(this.cap * 4); this.clr(); }
   clr() { this.rg = null; this.bn = 0; this.sl = 0; this.kd = 0; this.hy = 0; this.od = 0; this.oj = 0; this.auto = null; this.cl = 0; }
+  get fk() { return this.lod ? .45 : 1; }                         // 中、遠景的圓只留輪廓
   need(v, i) { super.need(v, i); if (this.e && this.e.length < this.cap * 4) { const a = new Uint8Array(this.cap * 4); a.set(this.e); this.e = a; } }
   mat(id, c, k) { super.mat(id, c, k); this.sl = this.auto && this.auto[id] || 0; this.oj = (this.oj * 5 + 3) & 15; return this; }
   s(n) { this.sl = n; return this; }                            // 換色槽
   bone(n) { this.bn = n; return this; }
   kind(k, y) { this.kd = k; if (y !== undefined) this.hy = y; return this; }   // HANG：y = 掛點高（世界座標）
   // 越小的東西段數越少：遠看一樣，三角形少一半
-  lathe(cx, y0, cz, pr, seg, ao, sq) { let R = 0; for (const q of pr) R = Math.max(R, q[0]); return super.lathe(cx, y0, cz, pr, Math.min(seg, segs(R)), ao, sq); }
-  pole(A, C, r0, r1, seg, cap) { return super.pole(A, C, r0, r1, Math.min(seg, segs(Math.max(r0, r1))), cap); }
+  lathe(cx, y0, cz, pr, seg, ao, sq) { let R = 0; for (const q of pr) R = Math.max(R, q[0]); return super.lathe(cx, y0, cz, pr, Math.min(seg, segs(R * this.fk)), ao, sq); }
+  pole(A, C, r0, r1, seg, cap) { return super.pole(A, C, r0, r1, Math.min(seg, segs(Math.max(r0, r1) * this.fk)), cap); }
   box(x, y, z, w, h, d, o) { if (o && o.ch && Math.min(w, h, d) < .11) o = Object.assign({}, o, { ch: 0 }); return super.box(x, y, z, w, h, d, o); }
   el(k, f) { const a = this.ni; this.kd = 0; f(); (this.rg = this.rg || []).push([k, a, this.ni]); }   // 只有某一五行才畫的一段
   ord(v) { this.od = clamp(v, 0, 1) * 224; return this; }        // 升階時組裝的先後 0..1
@@ -48,7 +49,7 @@ const curve = (pts, n) => { const o = [], m = pts.length - 1; for (let i = 0; i 
 function frames(pts, up) { const n = pts.length, F = []; let u0 = up || [0, 1, 0]; for (let i = 0; i < n; i++) { const t = nor(sub(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)])); let s = crs(u0, t); if (hyp(...s) < .08) s = F.length ? F[F.length - 1][1] : crs([0, 0, 1], t); s = nor(s); const u = crs(t, s); F.push([t, s, u]); if (!up) u0 = u; } return F; }
 // 圓管：r 可為函式 t → 半徑（或 [橫, 縱]）
 function tube(b, pts, r, seg, o) {
-  o = o || {}; { let R = 0; for (const t of [0, .33, .66, 1]) { const q = typeof r === 'function' ? r(t) : r; R = Math.max(R, q.length ? Math.max(q[0], q[1]) : q); } seg = Math.min(seg, segs(R)); } const n = pts.length, F = frames(pts, o.up), i0 = b.nv; let v = 0; b.need((seg + 1) * n + 2, seg * n * 6);
+  o = o || {}; { let R = 0; for (const t of [0, .33, .66, 1]) { const q = typeof r === 'function' ? r(t) : r; R = Math.max(R, q.length ? Math.max(q[0], q[1]) : q); } seg = Math.min(seg, segs(R * b.fk)); } const n = pts.length, F = frames(pts, o.up), i0 = b.nv; let v = 0; b.need((seg + 1) * n + 2, seg * n * 6);
   for (let i = 0; i < n; i++) { const p = pts[i], [t, s, u] = F[i], q = typeof r === 'function' ? r(i / (n - 1)) : r, rx = q.length ? q[0] : q, ry = q.length ? q[1] : q; if (i) v += hyp(...sub(p, pts[i - 1]));
     const dr = typeof r === 'function' ? (x => x.length ? x[0] : x)(r(Math.min(1, (i + .5) / (n - 1)))) - (x => x.length ? x[0] : x)(r(Math.max(0, (i - .5) / (n - 1)))) : 0, sl = dr / (hyp(...sub(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)])) * .5 + 1e-4);
     for (let j = 0; j <= seg; j++) { const a = j / seg * TAU, c = cos(a), z = sin(a), N = nor([s[0] * c * ry + u[0] * z * rx - t[0] * sl * rx, s[1] * c * ry + u[1] * z * rx - t[1] * sl * rx, s[2] * c * ry + u[2] * z * rx - t[2] * sl * rx].map(x => x + 0)); const T = [s[0] * z - u[0] * c, s[1] * z - u[1] * c, s[2] * z - u[2] * c]; b.V(p[0] + s[0] * c * rx + u[0] * z * ry, p[1] + s[1] * c * rx + u[1] * z * ry, p[2] + s[2] * c * rx + u[2] * z * ry, N[0], N[1], N[2], T[0], T[1], T[2], -a * Math.max(rx, ry), v, o.ao); } }
@@ -69,10 +70,10 @@ function rib(b, pts, w, h, o) {
 // 繩：兩端之間自然下垂 sag 公尺
 const rope = (b, A, C, r, sag, seg) => { const n = b.lod ? 4 : seg || 8, p = []; for (let i = 0; i <= n; i++) { const t = i / n, q = mix3(A, C, t); q[1] -= (sag || 0) * 4 * t * (1 - t); p.push(q); } b.mat(M.CLOTH, [.62, .50, .34]).aux(1); tube(b, p, r || .016, 3, { open: 1 }); };
 // 橢球；o.n：圓滑度
-const ball = (b, x, y, z, rx, ry, rz, sg, o) => { const s = Math.min(b.lod ? Math.max(6, sg * .6 | 0) : sg || 12, rx < .05 ? 5 : rx < .11 ? 6 : rx < .2 ? 8 : 14); b.lump(x, y, z, rx, ry, rz, s, Math.max(4, s * .6 | 0), 0, () => .5); void o; };
+const ball = (b, x, y, z, rx, ry, rz, sg, o) => { const s = Math.min(b.lod ? Math.max(5, sg * .5 | 0) : sg || 12, rx < .05 ? 4 : rx < .11 ? 6 : rx < .2 ? 8 : 14); b.lump(x, y, z, rx, ry, rz, s, Math.max(3, s * .6 | 0), 0, () => .5); void o; };
 // 葉片／羽毛：自 p 沿 d 長 l、寬 w，up 方向彎 cv；兩面都看得到
 function blade(b, p, d, up, l, w, cv, ns, o) {
-  d = nor(d); let s = nor(crs(up, d)); const u = crs(d, s), n = Math.min(ns || (b.lod ? 3 : 5), l < .25 ? 2 : l < .7 ? 3 : 5), i0 = b.nv, th = o && o.ridge || .16, wf = o && o.shape || (t => Math.pow(sin(PI * Math.min(1, .12 + t * .92)), .75)); b.need((n + 1) * 3, n * 12);
+  d = nor(d); let s = nor(crs(up, d)); const u = crs(d, s), n = Math.min(ns || (b.lod ? 3 : 5), l < .25 || b.lod ? 2 : l < .7 ? 3 : 5), i0 = b.nv, th = o && o.ridge || .16, wf = o && o.shape || (t => Math.pow(sin(PI * Math.min(1, .12 + t * .92)), .75)); b.need((n + 1) * 3, n * 12);
   for (let i = 0; i <= n; i++) { const t = i / n, c = p.map((q, k) => q + d[k] * l * t + u[k] * cv * l * t * t), hw = w * .5 * (i === n ? .02 : wf(t)), tg = nor(add(d, u, 2 * cv * t)), nn = nor(crs(tg, s)); for (const e of [-1, 0, 1]) { const N = nor(add(nn, s, e * .35)), h = e ? 0 : hw * th; b.V(c[0] + s[0] * hw * e + nn[0] * h, c[1] + s[1] * hw * e + nn[1] * h, c[2] + s[2] * hw * e + nn[2] * h, ...N, ...s, e * hw, t * l, .75 + .25 * t); } }
   for (let i = 0; i < n; i++) for (const e of [0, 1]) { const a = i0 + i * 3 + e; b.Q(a, a + 1, a + 4, a + 3); }
 }
@@ -132,7 +133,7 @@ BK.beast = (b, s, o) => {
   for (const e of [-1, 1]) { eye(b, e * .185 * s, .385 * s, .33 * s, .042 * s); b.mat(M.GOLD); tube(b, curve([[e * .08 * s, .42 * s, .42 * s], [e * .20 * s, .48 * s, .34 * s], [e * .31 * s, .47 * s, .20 * s], [e * .34 * s, .56 * s, .10 * s]], 7), t => .034 * s * (1.05 - t), 6); // 眉
     for (let i = 0; i < 2; i++) tube(b, curve([[e * .12 * s, .27 * s, .60 * s], [e * (.30 + i * .06) * s, (.20 - i * .10) * s, .66 * s], [e * (.42 + i * .05) * s, (.28 - i * .16) * s, .50 * s], [e * (.36 + i * .1) * s, (.36 - i * .18) * s, .40 * s]], 8), t => .014 * s * (1.1 - t), 4); // 鬚
     skin(); blade(b, [e * .20 * s, .42 * s, .06 * s], [e * .9, .5, -.5], [0, 0, 1], .26 * s, .13 * s, .2);                                                                                    // 耳
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const a = .35 + i * .62, R = (.27 + r * .045) * s, q = [e * sin(a) * R, .16 * s + cos(a) * R * .95, (.06 - r * .17) * s]; b.mat(M.GOLD, [1, 1, 1], r & 1 ? .85 : 1); const d = [e * sin(a) * .8, cos(a) * .8, -.75]; tube(b, curve([q, add(q, d, .20 * s), add(add(q, d, .33 * s), [e * .06, .10, -.05], s), add(add(q, d, .27 * s), [e * .10, .17, .02], s)], b.lod ? 4 : 7), t => .040 * s * (1.05 - t * .85), b.lod ? 4 : 6); } } // 雲卷鬃
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const a = .35 + i * .62, R = (.27 + r * .045) * s, q = [e * sin(a) * R, .16 * s + cos(a) * R * .95, (.06 - r * .17) * s]; b.mat(M.GOLD, [1, 1, 1], r & 1 ? .85 : 1); const d = [e * sin(a) * .8, cos(a) * .8, -.75]; const A = b.lod ? 5 : 12, l = (.34 + .05 * ((i + r) & 1)) * s, pp = []; for (let j = 0; j <= A; j++) { const u = j / A, w = u < .55 ? 0 : (u - .55) / .45, th = w * 4.4, R2 = .062 * s * (1 - w * .45), k = Math.min(u / .55, 1); pp.push(add(add(q, d, l * k + sin(th) * R2), [0, 1, 0], .05 * s * sin(k * PI * .5) * k + (1 - cos(th)) * R2)); } tube(b, pp, t => .046 * s * (1.05 - Math.pow(t, 1.4) * .80), b.lod ? 4 : 6); } } // 雲卷鬃
   b.mat(M.JADE, [.80, .92, .86]); tube(b, curve([[0, .50 * s, .16 * s], [0, .72 * s, .10 * s], [0, .92 * s, -.06 * s], [0, 1.02 * s, -.28 * s]], 8), t => .055 * s * (1.03 - t), b.lod ? 5 : 8); b.mat(M.GOLD); b.lathe(0, .49 * s, .16 * s, [[.085 * s, 0], [.09 * s, .03 * s], [.06 * s, .07 * s]], 8);
 };
 BK.bell = (b, s) => { b.mat(M.LACQ, [1, 1, 1]).s(S.TRIM); tube(b, curve([[0, -.2 * s, -.2 * s], [0, .35 * s, 0], [0, .72 * s, .20 * s], [0, .74 * s, .46 * s], [0, .60 * s, .52 * s]], 10), t => .045 * s * (1.1 - t * .5), 7); const w = P.wp(b, 0, .60 * s, .5 * s); b.kind(KD.HANG, w[1]); b.mat(M.BRONZE); b.lathe(0, .16 * s, .5 * s, [[.19 * s, 0], [.17 * s, .05 * s], [.14 * s, .20 * s], [.10 * s, .30 * s], [.03 * s, .34 * s], [.02 * s, .44 * s]], 12); b.mat(M.GOLD); b.lathe(0, .235 * s, .5 * s, [[.162 * s, 0], [.17 * s, .015 * s], [.155 * s, .035 * s]], 12); b.mat(M.IRON); b.pole([0, .3 * s, .5 * s], [0, .12 * s, .5 * s], .008 * s, .008 * s, 4); ball(b, 0, .11 * s, .5 * s, .035 * s, .035 * s, .035 * s, 6); b.mat(M.SILK, [1, 1, 1]).s(S.TRIM); b.pole([0, .09 * s, .5 * s], [0, -.18 * s, .5 * s], .008 * s, .028 * s, 5, 2); b.kind(0); };

@@ -125,7 +125,7 @@ window.XX_mask = function worldMask(m) {
       }
       // paved pads stay bare
       for (const p of PADS_L) { const r = PAVE[p.id]; if (!r) continue; const d = hyp(x - p.x, z - p.z); if (d < r + 2) g *= ss(r - 1.5, r + 1.5, d); }
-      for (const q of [[45.8, -15, 4.4, 5], [41, -31.5, 9.2, 2.9]]) { const e = Math.max(Math.abs(x - q[0]) - q[2], Math.abs(z - q[1]) - q[3]); if (e < 1.6) g *= ss(.2, 1.6, e); }   // 鑄舟爐、渡雲泊台的石面與橋下
+      for (const q of [[45.8, -15, 4.4, 5], [41, -31.5, 9.2, 2.9], [30.6, -31, 2.2, 1.3], [27, -29, 1.6, 1.6], [24.6, -26.6, 1.4, 1.5], [22.6, -24.7, 1.2, 1.2]]) { const e = Math.max(Math.abs(x - q[0]) - q[2], Math.abs(z - q[1]) - q[3]); if (e < 1.6) g *= ss(.2, 1.6, e); }   // 鑄舟爐、渡雲泊台的石面與橋下
       // [XX route] (AD10 / AD15) no grass on the stair treads, landings, turning pads, the 山門 apron and the 神道; the camp is a
       // trodden lawn (short, sparse), the foot pad bare
       if (RT && x > -70 && x < 70 && z > -178 && z < -36) {
@@ -174,7 +174,7 @@ window.XX_scatter = function worldScatter(ctx) {
   // (tower pad r 11: canopies of bamboo / pines within ~24 m hid the whole building)
   const CLEAR = [[-224, -24, 24], [-40.9, -11.9, 8], [0, -3, 6],
     [-46, -169, 10], [-57, -164, 7], [-33, -163, 7],
-    [56, -33, 13], [46, -15, 8]];   // [XX route] (AD10) the view from the camp to the 天梯 牌坊 and the first flight
+    [56, -33, 13], [46, -15, 8], [43.5, -26, 4.5]];   // [XX route] (AD10) the view from the camp to the 天梯 牌坊 and the first flight
   const add = (t) => {
     if (!t.hero) for (const c of CLEAR) if (hyp(t.x - c[0], t.z - c[1]) < c[2]) return;
     const keep = t.hero ? true : t.nl ? !nlGhost : t.sp ? spireKeep(t.x, t.z) : keepNew(t.x, t.z);
