@@ -1,9 +1,10 @@
 // 髮型模板的資料表：前髮、後髮分開選。代號一經釋出不再改名；造型裡存的是「後髮.前髮」（look.hair = 'b_topknot.f_mid'）。
 // 只有這裡列出的搭配合法：不好看或會穿插的組合不寫進 fronts。畫法在 parts/hair_set.js。
 //   who：m 男・成人、f 女・成人、c 幼年、e 長者。slots：飾物可染的色槽（髮色、髮尾、眉色一律可染）。
+// hairline：這款前髮把髮際往上移多少（公尺）；頭皮的畫線由 character.js 一起移
 export const FRONTS = {
   f_mid: { name: '中分垂鬢' }, f_side: { name: '側分長瀏海' }, f_messy: { name: '碎髮' }, f_swept: { name: '全攏' }, f_single: { name: '單縷' },
-  f_blunt: { name: '齊眉' }, f_eight: { name: '八字' }, f_sweep: { name: '側掠' }, f_tendril: { name: '雙鬢長縷' }, f_high: { name: '高髮際' },
+  f_blunt: { name: '齊眉' }, f_eight: { name: '八字' }, f_sweep: { name: '側掠' }, f_tendril: { name: '雙鬢長縷' }, f_high: { name: '高髮際', hairline: { up: 0.0130, temple: 0.0060, peak: 0.35 } },
 };
 const M = ['f_mid', 'f_side', 'f_messy', 'f_swept', 'f_single'], W = ['f_mid', 'f_blunt', 'f_eight', 'f_sweep', 'f_tendril'], C = ['f_blunt', 'f_messy', 'f_eight'], E = ['f_high', 'f_swept', 'f_tendril'];
 export const BACKS = {
@@ -37,6 +38,6 @@ export const hairWho = (F) => (F.stage === 'child' ? 'c' : F.stage === 'elder' ?
 export const hairChoices = (F) => Object.entries(BACKS).filter(([, b]) => b.who === hairWho(F)).map(([id, b]) => ({ id, name: b.name, slots: b.slots, fronts: b.fronts.map((f) => ({ id: f, name: FRONTS[f].name, hair: hairId(id, f) })) }));
 /** 把搭配加進體格的 hairs。設成不可列舉：認得、選得到、存得進去，但逐款列出整款髮型的舊程式不會被幾十種搭配淹沒 */
 export function withHairSets(F) {
-  const o = { ...F.hairs }; for (const b of hairChoices(F)) for (const f of b.fronts) if (!Object.hasOwn(o, f.hair)) Object.defineProperty(o, f.hair, { value: { name: `${b.name}・${f.name}`, parts: [`hair_set:${f.hair}`], slots: b.slots } });
+  const o = { ...F.hairs }; for (const b of hairChoices(F)) for (const f of b.fronts) if (!Object.hasOwn(o, f.hair)) Object.defineProperty(o, f.hair, { value: { name: `${b.name}・${f.name}`, parts: [`hair_set:${f.hair}`], slots: b.slots, hairline: FRONTS[f.id].hairline } });
   return o;
 }

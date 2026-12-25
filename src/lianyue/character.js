@@ -60,11 +60,12 @@ export async function createFairy({ onProgress, onPause, physics = true, look } 
   let anim, springs;
   const rebuild = () => { const w = springs && [springs.groundOffset, springs.slim, springs.flair, springs.windScale]; const old = springs; springs = new SpringSystem(rig); if (old) springs.inherit(old); if (w) [springs.groundOffset, springs.slim, springs.flair, springs.windScale] = w; if (anim) { anim.springs = springs; anim.solver = new PoseSolver(rig); } fairy.springs = springs; };
   const reshape = (o) => { const W = warpOf(); rig.root.scale.setScalar(W.scale); rig.applyWarp(W, o); applyIris(); };
+  const scalp = form && rig.meshes.head_face?.material.userData.hook?.uniforms?.uHairK?.value, scalp0 = scalp?.clone(), applyHairline = () => { if (!scalp) return; const d = HAI[cur.hair].hairline; scalp.copy(scalp0); if (d) scalp.set(scalp0.x + d.up, d.peak, scalp0.z + d.temple, scalp0.w); }; applyHairline(); // 高髮際的髮型：頭皮的畫線跟著退
   let clock = G.uTime.value, tail = null; // 換裝依序執行：前一次還在建部位時，後來的呼叫會排隊
   async function change(patch, { live = false, onProgress: op } = {}) {
       patch = named(cleanLook(patch, form)); if (form && patch.face) { delete patch.face.type; delete patch.face.brows; } /* 臉型與眉眼在建立時就定了，和 form 一樣 */ const next = mergeLook(cur, patch), swap = next.hair !== cur.hair || next.outfit !== cur.outfit; if (swap) { await ensure(next, op); if ('colors' in patch) { cur.colors = next.colors; applyColors(); } await fairy.beforeShow?.(object); } // 宿主可以在露面前先把新衣送上顯示卡（object 底下隱藏的網格）
       const body = 'body' in patch, face = 'face' in patch; Object.assign(cur, next); if ('colors' in patch || swap) applyColors();
-      const was = slots0; if (swap) { inS(() => rig.setActive(slots0 = slots())); for (const s of was) if (!slots0.includes(s)) { rig.release(s, sc); built.delete(s); } } if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
+      const was = slots0; if (swap) { applyHairline(); inS(() => rig.setActive(slots0 = slots())); for (const s of was) if (!slots0.includes(s)) { rig.release(s, sc); built.delete(s); } } if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
   }
   const fairy = {
     object, rig, api, G, form, handles: H, get stats() { return rig.stats(); }, physics, look: cur,
