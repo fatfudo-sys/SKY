@@ -146,7 +146,7 @@ const TABS = {
       [0, 1, 2, 3].map(i => fld('詞條 ' + (i + 1), '<select data-f="af' + i + '">' + opt('', '隨機') + GG.AFFIXES.map((a, k) => opt(k, a[0].replace(/的$/, '') + (a[1] === 'leg' ? '（傳奇）' : ''))).join('') + '</select>')).join('') +
       fld('器紋', '<select data-f="ln">' + opt('', '非煉器') + ['無紋', '一紋', '二紋', '三紋', '完美'].map((t, i) => opt(i, t)).join('') + '</select>') +
       '</div><div class="gm-row"><span class="gm-pv"></span><span class="gm-note"></span>' + b('gear', '生成裝備', 'hi') + '</div>' +
-      '<div class="gm-row"><input data-f="item" list="xxGmItems" placeholder="物品名稱（丹藥・材料・妖核道具）"><select data-f="itemK" aria-label="成色" style="flex:0 1 128px">' + keyOpts('') + '</select><input data-f="itemN" value="1" inputmode="numeric" style="width:58px">' + b('item', '給予') + '</div>' +
+      '<div class="gm-row"><input data-f="item" list="xxGmItems" placeholder="物品名稱（丹藥・材料・妖核道具）"><select data-f="itemK" aria-label="成色" style="flex:0 1 104px;min-width:0">' + keyOpts('') + '</select><input data-f="itemN" value="1" inputmode="numeric" style="width:46px">' + b('item', '給予') + '</div>' +
       '<datalist id="xxGmItems">' + itemList().map(q => '<option value="' + esc(q[1]) + '">').join('') + '</datalist>';
   }],
   mob: ['怪物', () => '<div class="gm-g2">' +
