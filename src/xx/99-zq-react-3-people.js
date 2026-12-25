@@ -76,7 +76,8 @@ function townOf(r) {
 const K0 = { k: 0 };
 AD.life = {
   alive: p => !!QMG && p.a.X < 1e5, ready: p => LIFE.ready && p.a.lt > 0 && !p.a.wet,
-  pos(p, q) { const a = p.a; q.x = a.X; q.y = a.Y; q.z = a.Z; q.yaw = a.W; }, take(p) { p.a.rx = p.rx; },
+  pos(p, q) { const a = p.a; q.x = a.X; q.y = a.Y; q.z = a.Z; q.yaw = a.W; }, take(p) { p.a.rx = p.rx; p.s0 = p.a.s; p.d0 = p.a.dir; },
+  back(p) { const a = p.a; if (!a.P || a.lead) return false; a.s = p.s0; a.dir = p.d0; return AD.life.home(p, null); },      // 受驚時走到的那一段
   // 走在路上的人回到路上離自己最近、附近沒有妖物的一段，朝遠離妖物的方向繼續走；站著的人回原位
   home(p, near) {
     const a = p.a, O = QMG.O; p.newHome = false; if (a.boat) return true;

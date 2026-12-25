@@ -1,6 +1,6 @@
 # 遇妖反應的動作（`src/xx/99-zq-react-2-pose.js`）
 
-行為（誰、何時、往哪跑）在 `99-zq-react-1-core.js`，人物接線在 `99-zq-react-3-people.js`；這份只講動作。兩套人物（`46-figures.js` 的 figKit、`99-qz` 的 qzLife 實例化人群）都吃同一個反應物件：
+總覽見 `react.md`。行為（誰、何時、往哪跑）在 `99-zq-react-1-core.js`，人物接線在 `99-zq-react-3-people.js`；這份只講動作。兩套人物（`46-figures.js` 的 figKit、`99-qz` 的 qzLife 實例化人群）都吃同一個反應物件：
 
 `rx = {x, y, z, yaw, head, pose, senior, glow}`：世界座標、面向、頭相對身體的轉角、姿勢名；`senior` 不給時由外貌判斷；`glow` 可不給。掛在人物上就接手，設回 null 就淡出還給原主。
 

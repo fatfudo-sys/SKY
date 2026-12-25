@@ -97,7 +97,7 @@ RX.poseFig=(q,R,sp,now,f)=>{
 // =====================================================================================================
 // 3. 長者掌前的護身清光：一面淡淡的圓光，只有兩個三角形
 // =====================================================================================================
-const PAL=[0,1,2,3,4,5].map(()=>({x:0,y:0,z:0,nx:0,nz:0,t:-9,t0:0,id:null}));let gp=null,gerr=0;
+const PAL=[0,1,2,3,4,5].map(()=>({x:0,y:0,z:0,nx:0,nz:0,t:-9,t0:0,id:null}));let gp=null,gerr=0;RX.poseDiscs=PAL;
 if(FK)FK.poseGlow=(f,T,W)=>{const now=XX.time||0;let b=null;for(const p of PAL)if(p.id===f.id)b=p;if(!b)for(const p of PAL)if(now-p.t>.2){b=p;break;}if(!b)return;if(b.id!==f.id||now-b.t>.3)b.t0=now;b.id=f.id;b.t=now;
   const s=f.scale||1,cy=cos(f.yaw)*s,sy=sin(f.yaw)*s,x=T[30],z=T[32]+.16;b.x=f.x+cy*x+sy*z;b.y=f.y+(T[31]+.05)*s;b.z=f.z-sy*x+cy*z;b.nx=sin(f.yaw);b.nz=cos(f.yaw);};
 const GV=`uniform vec4 uC;uniform vec2 uN;out vec2 q;void main(){vec2 p=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);q=p;gl_Position=uVP*vec4(uC.xyz+(vec3(uN.y,0.,-uN.x)*p.x+vec3(0.,1.,0.)*p.y)*uC.w,1.);}`,
@@ -105,9 +105,10 @@ GF=`in vec2 q;out vec4 o;uniform vec3 uK;float ln(float x,float w){return smooth
 void main(){float r=length(q);if(r>1.)discard;float a=atan(q.y,q.x),t=uK.y,rim=ln(r-.90,.020)+.6*ln(r-.70,.008)+.5*ln(r-.36,.008);float n=8.,s=abs(fract((a+t*.25)/6.28318*n)-.5)*2.;float tri=ln(r-.70-.17*s,.012)*step(.70,r)*step(r,.90)+ln(r-.36-.30*(1.-s),.010)*step(.36,r)*step(r,.70)*.7;
  float g=.16*exp(-pow((r-.90)*9.,2.))+.10*(1.-r*r)+.05*sin(r*22.-t*3.)*(1.-r);vec3 c=mix(vec3(.30,.62,1.),vec3(.75,.95,1.),rim);o=vec4(c*(rim*.44+tri*.36+max(g,0.))*uK.x,0.);}`;
 function glowDraw(){
-  const now=XX.time||0;let any=false;for(const p of PAL)if(p.id&&now-p.t<.25)any=true;if(!any)return;if(!gp){if(gerr)return;try{gp=program(GV,GF,'reactPalm');}catch(e){gerr=1;XX.logErr('react:palm',e);return;}}
+  const now=XX.time||0;let any=false;for(const p of PAL)if(p.id!==null&&now-p.t<.25)any=true;if(!any)return;if(!gp){if(gerr)return;try{gp=program(GV,GF,'reactPalm');}catch(e){gerr=1;XX.logErr('react:palm',e);return;}}
   gl.useProgram(gp);gl.uniformMatrix4fv(gp.u('uVP'),false,VP);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.bindVertexArray(fsVAO);
-  for(const p of PAL){if(!p.id||now-p.t>=.25)continue;const k=sst(.15,.6,now-p.t0)*sst(.25,.05,now-p.t);gl.uniform4f(gp.u('uC'),p.x,p.y,p.z,.34*(.85+.15*k));gl.uniform2f(gp.u('uN'),p.nx,p.nz);gl.uniform3f(gp.u('uK'),k*(.85+.15*sin(now*2.3)),now%600,0);gl.drawArrays(gl.TRIANGLES,0,6);stats.draws++;}
+  for(const p of PAL){if(p.id===null||now-p.t>=.25)continue;const k=sst(.15,.6,now-p.t0)*sst(.25,.05,now-p.t);gl.uniform4f(gp.u('uC'),p.x,p.y,p.z,.34*(.85+.15*k));let nx=p.nx,nz=p.nz;{let cx=S.cam.pos[0]-p.x,cz=S.cam.pos[2]-p.z;const l=hypot(cx,cz)||1;cx/=l;cz/=l;const d=nx*cx+nz*cz;if(abs(d)<.62){const s=d<0?-1:1,ex=nx-cx*d,ez=nz-cz*d,e=hypot(ex,ez)||1;nx=ex/e*.785+cx*.62*s;nz=ez/e*.785+cz*.62*s;}}gl.uniform2f(gp.u('uN'),nx,nz); // seen from the side the disc would be a line: it turns towards the eye a little
+    gl.uniform3f(gp.u('uK'),k*(.85+.15*sin(now*2.3)),now%600,0);gl.drawArrays(gl.TRIANGLES,0,6);stats.draws++;}
   gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.depthMask(true);
 }
 glowDraw.label='react:palm';XX.onReady(()=>{(XX.drawFx=XX.drawFx||[]).push(glowDraw);},'react:palm');
