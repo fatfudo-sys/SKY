@@ -74,8 +74,8 @@ float px=max(length(g1),length(g2));
  xmEye=V;
 #endif
  }
- if(vM==8)m=blk(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
- else if(vM==9)m=blk(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):ax<1.5?vec2(.40,.40):vec2(.60,.60),ax>1.5?0.:.5,.012,N,T,B,d);
+ if(vM==8||vM==9){bool as=vM==8;   // 砌石與鋪地共用一次 blk：在 Windows 上每多寫一次，編譯多十秒
+  m=blk(L,vU+sd*(as?vec2(7.,0.):vec2(3.,5.)),ax<.5?(as?vec2(.92,.34):vec2(.84,.52)):ax<1.5?(as?vec2(1.5,.62):vec2(.40,.40)):(as?vec2(.62,.24):vec2(.60,.60)),!as&&ax>1.5?0.:.5,as?.010:.012,N,T,B,d);}
  else{sz=XM_SD[LT].x;vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;m=tex(LT,tu*k+(vM==7||gr?vec2(0.):vM==1?floor(sd*64.)*vec2(.125,.37):sd*vec2(7.13,3.71)),g1*k,g2*k,N,T,B,d);}
  vec3 alb=m.alb*vC;float rough=m.rough;vec3 n=m.n;ao*=m.ao;
  float n1=vnoise(vW.xz*.7+vW.y*.5+sd*9.),n2=vnoise(vU*vec2(5.,1.1)+sd*37.);
@@ -136,7 +136,7 @@ float px=max(length(g1),length(g2));
 #ifdef LITE
  float sh=xlSh(vW,G,tr.r>0.);vec3 c=xlLit(alb,n,ao,sh,tr);
 #else
- float sh=treeSh(vW,G);vec3 c;if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
+ float sh=treeSh(vW,G);vec3 c=xmCore(alb,n,V,vW,rough,tr.r>0.?0.:met,ao,sh,max(tr,vec3(0.)));
 #endif
  c*=mix(vec3(1.),vec3(1.06,1.005,.92),ind*.8);                    // 木屋裡彈回來的光偏暖
  float fr=pow(1.-max(dot(n,V),0.),3.);if(gls>0.)c+=(uAmb*.5+uHor*.25)*gls*(.035+.30*fr)*sky*ct;
@@ -299,7 +299,7 @@ function objRow(o, m, nc) {
 // ---- 合批 ---------------------------------------------------------------------------------------------------------------------
 // 靜靜擺著的東西照所在的房子併成一個網格（位置、方向、深淺、紋理種子都烤進頂點），一整屋只畫兩次。
 // 正在拿、被看穿、會動、剛搬過的那幾件照舊單獨畫；擺設停下來一會兒才重併。索引分四段：紙、實心、葉、有洞的，每段照件數排
-let BT = [], bDirty = 1, bWait = 0, bQ = ''; IN.batch = true;
+let BT = [], bDirty = 1, bWait = 0, bQ = '', loose = 0; IN.batch = true;
 const calm = o => !o.kind.tick && !o.kind.tree && !o.held && !o.nb && !o.hide && !(o.sq && o.sq !== 1) && !o.spin && o.kind.shadow !== false && !o.kind.nobatch;
 const freeBT = () => { for (const b of BT) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.ib); gl.deleteVertexArray(b.vao); for (const e of b.E) if (e.o.bt === e) e.o.bt = null; } BT = []; };
 const same = (e, o, m) => e.m === m && e.x === o.x && e.y === o.y && e.z === o.z && e.r === o.r && e.yaw === (o.opt.yaw || 0) && e.s === (o.opt.s || 1) && e.t === (o.opt.tint || 1) && e.h === o.house;
@@ -339,8 +339,8 @@ function dBatch(b, g0, g1, bit) {
     if (a >= 0 && a + n === e.a[g]) n += c; else if (a >= 0 && gap <= 2400 && a + n + gap === e.a[g]) n += gap + c; else { if (a >= 0) go(a, n); a = e.a[g]; n = c; } gap = 0; } if (a >= 0) go(a, n);
 }
 function prep() {
-  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs; let nw = 0; if (IN.batch && bDirty && --bWait <= 0 && !(XX.home && XX.home.place && XX.home.place.on)) bake();
-  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o) || o.stk && o.f > .97) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, thinOf(m, o)); }
+  if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs; let nw = 0; if (IN.batch && bDirty && --bWait <= 0 && !(XX.home && XX.home.place && XX.home.place.on && (loose < 11 || objs.some(o => o.held)))) bake(); loose = 0;      // 佈置時零星搬動不重併；整屋換擺法、一口氣放了很多，手上空著就併
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o) || o.stk && o.f > .97) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++, loose++; objRow(o, thinOf(m, o)); }
   if ((nw > 2 || BT.length && bQ !== qName) && !bDirty) { bDirty = 1; bWait = 45; }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
   const thin = XL.k() < 1, far = qName !== 'high' && qName !== 'ultra' && IN.view && IN.view.h > 18;      // 拉到最遠時草叢只有幾個像素：隔一叢畫一叢
