@@ -8,14 +8,14 @@ const mk = w => { const c = D.createElement('canvas'); c.width = c.height = w; r
 const COL = [null, ['#e8c27a', '#fff2c8'], ['#ffca55', '#fff6cf'], ['#ffb02e', '#fffbe0'], ['#ffd76a', '#ffffff']];      // 一紋、二紋、三紋、完美
 
 function star(g, x, y, r, f, s) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i & 1 ? r * .46 : r; g.lineTo(x + cos(a) * q, y + sin(a) * q); } g.closePath(); if (s) { g.lineJoin = 'round'; g.lineWidth = r * .62; g.strokeStyle = s; g.stroke(); } g.fillStyle = f; g.fill(); }
-/** 一道丹紋：繞丹的一圈金線，後半在圖後、前半在圖前；頭亮尾細 */
-function orbit(g, w, i, n, back, C) {
-  const tilt = [-.42, .5, .04][i % 3], rx = w * (.455 - i * .012), ry = w * (.15 + i * .035), cx = w * .5, cy = w * (.53 - i * .03), a0 = back ? Math.PI : 0, N = 26, ct = cos(tilt), st = sin(tilt);
-  g.save(); g.lineCap = 'round'; for (let k = 0; k < N; k++) {
-    const t = k / N, a = a0 + t * Math.PI, b = a + Math.PI / N * 1.25, u = back ? t * .5 : .5 + t * .5, p = q => { const x = cos(q) * rx, y = sin(q) * ry; return [cx + x * ct - y * st, cy + x * st + y * ct]; }, A = p(a), B = p(b), th = w * (.007 + .021 * u);
-    g.globalAlpha = .25 + .75 * u; g.strokeStyle = 'rgba(70,34,6,.55)'; g.lineWidth = th * 1.9; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); g.strokeStyle = u > .8 ? C[1] : C[0]; g.lineWidth = th; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke();
-  }
-  if (!back) { const x = cx - rx * ct, y = cy - rx * st, r = w * .055, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, '#fffef2'); q.addColorStop(.35, C[1]); q.addColorStop(1, 'rgba(255,190,70,0)'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+/** 一道丹紋：繞丹的一圈金線，後半在圖後、前半在圖前；尾細頭亮 */
+function orbit(g, w, i, back, C) {
+  const tilt = [-.4, .42, .02][i % 3], rx = w * (.455 - i * .012), ry = w * (.17 + i * .03), cx = w * .5, cy = w * (.55 - i * .02), N = 36, ct = cos(tilt), st = sin(tilt), A = [], B = [], a0 = back ? Math.PI : 0;
+  const at = q => { const x = cos(q) * rx, y = sin(q) * ry; return [cx + x * ct - y * st, cy + x * st + y * ct]; };
+  for (let k = 0; k <= N; k++) { const t = k / N, q = a0 + t * Math.PI, u = back ? t * .45 : .45 + t * .55, p = at(q), r = at(q + .01), dx = r[0] - p[0], dy = r[1] - p[1], l = Math.hypot(dx, dy) || 1, h = w * (.002 + .012 * u); A.push([p[0] - dy / l * h, p[1] + dx / l * h]); B.push([p[0] + dy / l * h, p[1] - dx / l * h]); }
+  const P = new Path2D(); A.concat(B.reverse()).forEach((p, k) => (k ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); P.closePath(); g.save(); g.lineJoin = 'round'; g.lineWidth = w * .014; g.strokeStyle = 'rgba(64,30,6,.6)'; g.stroke(P);
+  const L = g.createLinearGradient(cx + rx * ct, 0, cx - rx * ct, 0); L.addColorStop(back ? 1 : 0, back ? 'rgba(190,120,40,.35)' : C[0]); L.addColorStop(back ? 0 : 1, back ? C[0] : C[1]); g.fillStyle = L; g.fill(P);
+  if (!back) { const [x, y] = at(Math.PI), r = w * .05, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, '#fffef2'); q.addColorStop(.3, C[1]); q.addColorStop(1, 'rgba(255,190,70,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
   g.restore();
 }
 /** 丹珠：幾道紋就刻幾道，小圖也數得出來 */
@@ -28,11 +28,11 @@ function pearl(g, x, y, r, n, px) {
 }
 function draw(x, id, key, w) {
   const k = VR().keyOf(key), n = VR().star(k), px = k[0] === 'p'; if (!n) { x.drawImage(I.canvas(id, w), 0, 0, w, w); return; }
-  if (!isPill(id)) { x.drawImage(I.canvas(id, w), 0, 0, w, w); const r = w * .082, s = r * 1.72, y = w * .885; for (let i = 0; i < n; i++) star(x, w * .115 + i * s, y, r, i === 0 && 0 ? '#fff' : '#ffd75e', '#3a1d08'); return; }
+  if (!isPill(id)) { x.drawImage(I.canvas(id, w), 0, 0, w, w); const r = w * .082, s = r * 1.72, y = w * .885; for (let i = 0; i < n; i++) star(x, w * .115 + i * s, y, r, '#ffd75e', '#3a1d08'); return; }
   const C = COL[px ? 4 : n]; x.save();
   { const q = x.createRadialGradient(w * .5, w * .52, w * .08, w * .5, w * .52, w * .5), a = px ? .85 : .16 + n * .13; q.addColorStop(0, 'rgba(255,226,140,' + a + ')'); q.addColorStop(.55, 'rgba(255,186,80,' + a * .45 + ')'); q.addColorStop(1, 'rgba(255,170,60,0)'); x.fillStyle = q; x.fillRect(0, 0, w, w); }
-  if (px) { x.translate(w * .5, w * .52); for (let i = 0; i < 16; i++) { x.rotate(TAU / 16); x.fillStyle = 'rgba(255,232,160,' + (i & 1 ? .16 : .3) + ')'; x.beginPath(); x.moveTo(-w * .012, 0); x.lineTo(-w * .034, -w * .5); x.lineTo(w * .034, -w * .5); x.lineTo(w * .012, 0); x.fill(); } x.setTransform(1, 0, 0, 1, 0, 0); }
-  for (let i = 0; i < n; i++) orbit(x, w, i, n, true, C); const m = w * .055; x.drawImage(I.canvas(id, w), m, m, w - m * 2, w - m * 2); for (let i = 0; i < n; i++) orbit(x, w, i, n, false, C);
+  if (px) { const q = x.createRadialGradient(0, 0, w * .2, 0, 0, w * .5); q.addColorStop(0, 'rgba(255,236,170,.6)'); q.addColorStop(1, 'rgba(255,220,130,0)'); x.fillStyle = q; x.translate(w * .5, w * .5); for (let i = 0; i < 18; i++) { x.rotate(TAU / 18); const l = w * (i & 1 ? .4 : .5); x.beginPath(); x.moveTo(-w * .004, 0); x.lineTo(-w * .02, -l); x.lineTo(w * .02, -l); x.lineTo(w * .004, 0); x.fill(); } x.setTransform(1, 0, 0, 1, 0, 0); }
+  for (let i = 0; i < n; i++) orbit(x, w, i, true, C); const m = w * .055; x.drawImage(I.canvas(id, w), m, m, w - m * 2, w - m * 2); for (let i = 0; i < n; i++) orbit(x, w, i, false, C);
   pearl(x, w * .815, w * .815, w * .145, n, px); x.restore();
 }
 // 圖像引擎的外掛族：'v:id~成色'
@@ -52,7 +52,7 @@ const def = I.def;
 def('ui_waste_pill', (g, K) => {                                       // 燒裂的焦丹，裂縫裡還有一點餘火，旁邊掉了兩塊碎殼
   K.shadow(50, 84, 34, 7); K.ball(50, 50, 32, '#4a4038', { gloss: .18 });
   for (const p of ['M26 38 L38 46 L34 58 L46 66 L44 80', 'M38 46 L52 40 L60 22', 'M46 66 L62 60 L78 64', 'M62 60 L66 46 L80 40']) { K.line(K.P(p), '#1a1210', 4.6); K.line(K.P(p), '#e8622a', 1.7); }
-  K.solid(K.P('M12 80 L22 70 L32 78 L24 88Z'), '#3e342d', { mat: 'stone', bevel: 4 }); K.solid(K.P('M74 84 L84 76 L92 86 L82 92Z'), '#3e342d', { mat: 'stone', bevel: 4 }); K.smoke && K.smoke(58, 18, 16, '#8a8078');
+  K.solid(K.P('M12 80 L22 70 L32 78 L24 88Z'), '#3e342d', { mat: 'stone', bevel: 4 }); K.solid(K.P('M74 84 L84 76 L92 86 L82 92Z'), '#3e342d', { mat: 'stone', bevel: 4 }); K.smoke([[58, 26], [64, 16], [54, 8], [60, 0]], 9, '#8a8078');
 }, { grade: 1 });
 def('ui_waste_gear', (g, K) => {                                       // 斷成兩截的劍胚
   K.shadow(50, 86, 36, 6); K.solid(K.P('M20 88 L14 82 L44 50 L52 56 L46 60 L50 64 L26 92Z'), '#6a6460', { mat: 'metal', bevel: 5 }); K.solid(K.P('M58 44 L64 38 L60 34 L84 8 L92 6 L90 16 L68 48 L62 52Z'), '#7a726c', { mat: 'metal', bevel: 5 });
