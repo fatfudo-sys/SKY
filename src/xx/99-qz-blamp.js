@@ -16,7 +16,7 @@ void main(){float d=length(vQ);if(d>1.)discard;float z=texelFetch(uSceneD,ivec2(
  float v=clamp((a-b)/.5+1.,0.,1.),g=pow(1.-d,2.6)*.26+pow(1.-d,8.)*.34;o=vec4(vL*g*v*exp(-b*uFogD*1.2),1.);}`;
 const PV=`layout(location=0) in vec4 aV;layout(location=1) in vec4 aI;layout(location=2) in vec4 aC;uniform vec4 xaH;out vec3 vL;flat out vec4 vP;
 void main(){vec3 c=aI.xyz;float R=aI.w,d=distance(uCam,c);vec4 p=uVP*vec4(c,1.),g;bool nr=d<R*1.6;
- if(aV.w<.5){g=p;g.xy+=aV.xy*R*1.1*vec2(xaH.y,1.)*1.804;g.z=0.;if(nr||p.w<.1)g=vec4(2.,2.,2.,1.);}else g=nr?uVP*vec4(c+aV.xyz*R,1.):vec4(2.,2.,2.,1.);
+ if(aV.w<.5){g=p;g.xy+=aV.xy*R*1.4*vec2(xaH.y,1.)*1.804;g.z=0.;if(nr||p.w<.1)g=vec4(2.,2.,2.,1.);}else g=nr?uVP*vec4(c+aV.xyz*R,1.):vec4(2.,2.,2.,1.);
  vL=aC.rgb*${NOISE}*(1.-smoothstep(${PF}.*.7,${PF}.,d));vP=vec4(c,R);gl_Position=g;}`;
 const PG=`in vec3 vL;flat in vec4 vP;out vec4 o;uniform highp sampler2D uSceneD;uniform highp sampler2D uSceneC;uniform mat4 xaI;uniform vec4 xaS;
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);float z=texelFetch(uSceneD,q,0).r;if(z>=1.)discard;vec4 w=xaI*vec4(gl_FragCoord.xy*xaS.xy*2.-1.,z*2.-1.,1.);vec3 p=w.xyz/w.w,l=vP.xyz-uCam-p;float r=length(l),d=r/vP.w;vec3 n=cross(dFdx(p),dFdy(p));float nl=length(n);if(d>=1.)discard;
