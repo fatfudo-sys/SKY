@@ -208,7 +208,7 @@ try {
   await shot('play');
 
   if (want('panels')) {
-    const PN = [['bag', 'tap', 14], ['xhMapP', 'tap', 8], ['quick', 'tap', 9], ['saga', 'tap', 10], ['xhPause', 'qm', 'pause'], ['xhBook', 'qm', 'book'], ['xhSheet', 'qm', 'sheet'], ['craft', 'qm', 'craft'], ['farm', 'qm', 'farm'], ['social', 'qm', 'social'], ['qz', 'qm', 'qz'], ['mp', 'qm', 'mp']];
+    const PN = [['bag', 'tap', 14], ['xhMapP', 'tap', 8], ['quick', 'tap', 9], ['saga', 'tap', 10], ['xhPause', 'qm', 'pause'], ['xhBook', 'qm', 'book'], ['xhSheet', 'qm', 'sheet'], ['craft', 'qm', 'craft'], ['forge', 'qm', 'forge'], ['farm', 'qm', 'farm'], ['social', 'qm', 'social'], ['qz', 'qm', 'qz'], ['mp', 'qm', 'mp']];
     for (const [k, how, b] of PN) {
       const r = await ev(async ([k, how, b]) => { if (XX.state !== 'play') XX.setState('play'); FKPAD.esc(); S.player.fly = false; await FKPAD[how](b); FKPAD.rest(); await 0; const r = { root: XX.pad.root, f: XX.pad.focus && XX.pad.focus.textContent.trim().slice(0, 12) }; return r; }, [k, how, b]);
       const R = [[k + ' opens by pad', r.root === k, r]]; await shot('panel_' + k);
