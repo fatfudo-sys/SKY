@@ -61,6 +61,7 @@ const path = (pts, sd, s) => { const L = []; for (let i = 0; i < pts.length - 1;
 // ---- 門、回府、輿圖 -----------------------------------------------------------------------------------------------------------------------------
 const DOOR = { huang: [SK.siteH, -3.2, 5.2, SK.huang, '進雲棲小院'], xuan: [SK.siteX, -3.6, 7.6, SK.xuan, '進聽竹別院'] };
 SK.out = {}; for (const t in DOOR) { const [S, x, z, room, label] = DOOR[t], a = S.w(x, z), o = S.w(x, z + 2), mine = () => H.state().tier === t; SK.out[t] = { x: o[0], z: o[1], y: G(o[0], o[1]), yaw: PI, cy: PI, dx: a[0], dz: a[1] }; IN.door({ id: room, x: a[0], z: a[1], y: G(a[0], a[1]), r: 2.1, prio: .5, room, at: 'gate', label, when: mine, outX: o[0], outZ: o[1], yaw: PI, cy: PI }); }
+if (K.space) K.space(16, 156, 62);      // 宗門在平原上空：要登記，鏡頭在四百公尺內才會畫；不登記就只有剛好靠近別的登記點時看得到
 // 輿圖上的「家」：現在住的那一處
 H.mapSpot = () => { const s = H.state(), o = SK.out[s.tier]; if (o) return { x: o.dx, z: o.dz, name: IN.defs[H.roomId()].name }; const q = IN.doorsOut.find(d => d.room === 'shen-home'); return q ? { x: q.x, z: q.z, name: '家', town: 1 } : null; };
 // 院子佔到的樹移開：樹是在這之前種的，換掉的只有院牆裡的那幾棵
