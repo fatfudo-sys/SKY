@@ -16,7 +16,7 @@ K.chain = (b, n, parent, pts, cnt) => { const m = pts.length - 1; for (let i = 0
 function cap(b, bone, c, r, pole, ang, o) {
   const h = b._h(o, { mode: 'skin', lod: 1 }), B = b._b(bone)[0]; c = b._p(c); r *= b.q; const P = norm3(b._d(pole)), X = norm3(cross3(abs(P[1]) < .9 ? [0, 1, 0] : [1, 0, 0], P)), Y = cross3(P, X);
   const mk = (n, m, I) => { const base = h.P.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const th = i / n * ang, ph = j / m * TAU, s = sin(th), k = cos(th), a = s * cos(ph), d = s * sin(ph), nn = [P[0] * k + X[0] * a + Y[0] * d, P[1] * k + X[1] * a + Y[1] * d, P[2] * k + X[2] * a + Y[2] * d]; h.P.push(c[0] + nn[0] * r, c[1] + nn[1] * r, c[2] + nn[2] * r); h.N.push(...nn); h.T.push(...P); h.C.push(o.rim ? sst(1 - o.rim, 1 - o.rim * .45, i / n) : 0); h.U.push(i / n, j / m); h.B.push(B, B, 0); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = base + i * (m + 1) + j, d = a + m + 1; I.push(a, d, d + 1, a, d + 1, a + 1); } };
-  mk(6, 18, h.I); h.I1 = []; mk(3, 10, h.I1);
+  mk(6, 18, h.I); h.I1 = []; mk(4, 14, h.I1);
 }
 // 大眼睛：眼球、眼窩、上下眼皮（骨頭 lid / lod，轉了就閉）、兩點亮光。c 中心、r 半徑、dir 朝向，都在目前的座標裡（放在 b.mirror 裡面）
 //   o: iris irisR pupil sclera lid（眼皮顏色）lash（睫毛線）open [寬, 高]（比例）tilt gaze lash2: 長睫毛 ld 眼窩厚
