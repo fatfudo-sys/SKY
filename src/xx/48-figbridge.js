@@ -21,6 +21,7 @@
     if (p === 'guard' || e.state === 'duel' || e.state === 'guard' || e.aggro) return A.guard;
     return A[p] !== undefined ? A[p] : NUM[p] !== undefined ? NUM[p] : A.idle;
   }
+  const lim = (e, D) => XX.fine && XX.fine.owns(e) ? 130 : D;      // 有名有姓的人物從遠到近都由這裡畫（87 不再替他們另做人偶）
   const kidK = l => /(^|,)(kid|boy)(,|$)/.test(l || '') ? 1.22 : 1;
   const lookOf = r => { let l = r.look || ''; if (r.anim === 'fish' && !/rod/.test(l)) l += ',rod'; return l; };
   function drop(o) { const R = REC.get(o); if (!R) return; const f = FIG(); if (f) f.remove(R.id); REC.delete(o); o._v2 = false; }
@@ -32,8 +33,8 @@
     CAND.length = 0;
     const add = (o, d, lim, town) => { const had = REC.has(o); if (d < lim + (had ? CFG.keep : 0)) CAND.push({ o, d: d - (had ? 2 : 0), town }); };
     if (ES) {
-      for (const e of ES.figures) if (human(e) && !e.hide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), D, 0);
-      for (const e of XX.enemies || []) if (human(e) && !e.hide) add(e, hyp(e.x - cam[0], e.z - cam[2]), D, 0);
+      for (const e of ES.figures) if (human(e) && !e.hide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
+      for (const e of XX.enemies || []) if (human(e) && !e.hide) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
     }
     if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.up !== undefined || r.id === 'yunshang') continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
     CAND.sort((a, b) => a.d - b.d);
@@ -42,7 +43,7 @@
     const keep = new Set(); for (const c of CAND) keep.add(c.o);
     for (const o of [...REC.keys()]) if (!keep.has(o)) drop(o);
     for (const c of CAND) {
-      if (REC.has(c.o)) continue; const o = c.o, fid = XX.fine ? XX.fine.idOf(o, c.town) : null, fw = fid && 'fine:' + fid, isF = !!(fw && XX.figKit && XX.figKit.LOOKS[fw]), look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = isF ? 1 : (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
+      if (REC.has(c.o)) continue; const o = c.o, fid = XX.fine ? XX.fine.idOf(o, c.town) : null, fw = fid && XX.fine.farKey(fid), isF = !!fw, look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = isF ? 1 : (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
       const who = isF ? fw : c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || (o.kind ? o.kind + ((o.seed * 4) | 0) : '');
       REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, fine: fid, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
     }
@@ -77,7 +78,7 @@
   function pending(e) {
     const b = XX.route && XX.route.build, K = XX.figKit; if (!CFG.on || !b || !b.fig || !K || !K.ok || !b.cfg.figs || !b.cfg.enabled || b.cfg.figRig !== 'v2' || !human(e)) return false;
     const t = performance.now(), R = REC.get(e); if (!e._v2w) e._v2w = t;
-    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]) / (XX.lensK || 1); if (d > (typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
+    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]) / (XX.lensK || 1); if (d > lim(e, typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
     if (R) { const f = b.fig.get(R.id); if (!f || !f.fk || !f.fk.key || (K.badLooks && K.badLooks[f.fk.key])) return false; }
     return t - e._v2w < (R || !b.ready || d < 45 ? 6e4 : 1500);
   }
@@ -88,5 +89,5 @@
   }
   bridgeTick.label = 'fig:bridge';
   XX.onReady(() => { XX.lateTick.push(bridgeTick); }, 'figBridge');
-  XX.figBridge = { cfg: CFG, recs: REC, select, pending, redo: o => { drop(o); selT = 0; }, get count() { return REC.size; } };
+  XX.figBridge = { cfg: CFG, recs: REC, select, sync, pending, redo: o => { drop(o); selT = 0; }, get count() { return REC.size; } };
 })();

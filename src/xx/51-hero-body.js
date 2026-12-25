@@ -401,7 +401,8 @@ function draw(pass, target) {
   // 由遠到近，主角也排在裡面（薄紗要從遠的先疊）。others 通常 0～2 位
   const L0 = GL.tmp; L0.length = 0; if (me) L0.push(null); for (const g of others) L0.push(g); if (L0.length > 1) { const c = S.cam.pos, d = b => { const q = b || P; return (q.x - c[0]) ** 2 + (q.z - c[2]) ** 2; }; L0.sort((a, b) => d(b) - d(a)); }
   const each = (p, fb, W, H, m, st, lt) => { for (const b of L0) { if (b && p !== 'late' && !b.vis) continue; whole1(b, () => { feed(HERO.studio ? HERO.light : null, lt); const c0 = R.info.render.calls, t1 = R.info.render.triangles; into(p, fb, W, H, m, view, pr, st); if (b) { b.draws[pass] = R.info.render.calls - c0; b.tris[pass] = R.info.render.triangles - t1; } }); } };
-  if (pass === 'reflection') { each('opaque', RFL.fb, RFL.w, RFL.h, 8, HS.reflection, 0); return; }
+  if (pass === 'reflection') { if (qName === 'low' || qName === 'med') { L0.length = 0; if (me) L0.push(null); }      // 中低畫質：倒影裡只有主角，和輕量人偶相同
+    each('opaque', RFL.fb, RFL.w, RFL.h, 8, HS.reflection, 0); return; }
   if (pass === 'opaque') { for (const g of others) g.vis = seen(g); each('opaque', SF.ms, w, h, mask, undefined, 0); return; }
   if (pass === 'sheer') { late = !HERO.studio && L0.some(b => (!b || b.vis) && waterBehind(b)); if (late) return; each('transparent', SF.ms, w, h, mask, undefined, 0); return; }
   if (pass === 'sheerLate' && late) {
@@ -432,9 +433,9 @@ function shoot(who, sc, o) {
   const r = document.createElement('canvas'); r.width = o.w; r.height = o.h; const rx = r.getContext('2d'); rx.imageSmoothingQuality = 'high'; rx.drawImage(c, 0, 0, o.w, o.h); return r;
 }
 // 卡片上的小圖：背後養一個最輕的模特兒，換上指定的造型拍一張。一次一件、排在主角換裝的隊伍裡，不搶畫面；model(null) 收掉
-let mdl = null, mdlScene = null;
+let mdl = null, mdlScene = null, mdlWant = 0;      // mdlWant：創角、裝備頁在等替身，場上人物的製作先讓路
 /** HERO.model(look, opts) → canvas｜null（被 stopIf() 或主角的新要求打斷）。opts 同 snapshot；look 是整套造型 */
-HERO.model = (look, opts) => serial(async () => {
+HERO.model = (look, opts) => { mdlWant++; return serial(async () => {
   if (!look) { if (mdl) mdl.dispose(); mdl = null; return null; }
   const o = Object.assign({}, opts), off = () => dead || lookQ || o.stopIf && o.stopIf(); if (!HERO.ready || off()) return null;
   try {
@@ -446,7 +447,7 @@ HERO.model = (look, opts) => serial(async () => {
     ob.position.set(P.x, P.y + (HERO.lift || 0), P.z); ob.rotation.set(0, P.yaw, 0); ob.updateMatrixWorld(true);
     return shoot(a, mdlScene, Object.assign({ height: (F ? F.H : 1.69) * (1 + .075 * ((a.look.body && a.look.body.height) || 0)) }, o));
   } catch (e) { if (e !== STOP) XX.logErr('heroBody.model', e); return null; }
-});
+}).finally(() => { mdlWant--; }); };
 // ---- 素景攝影棚：創角頁開著時不畫世界，只有主角、柔光背景與腳下的影子（render() 在 HERO.studio 有值時走短路） ----
 const ST_VS = 'out vec2 vN;void main(){vN=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(vN,.99999,1.);}';
 const ST_FS = `in vec2 vN;out vec4 o;uniform mat4 sI;uniform vec4 sF,sP;uniform vec3 sA,sB,sC,sD;
@@ -596,7 +597,7 @@ XX.hasClips = () => HERO.ready;
 const GS = HERO.guests = { list: [], tmp: [], budget: 3, busy: false, awake: false, tick: null,
   /** 另做一位。o：{ look, weapon（省略＝空手）, level, stopIf, progress }；主角要換裝時會讓路，回傳 null（之後再試） */
   make: o => serial(async () => {
-    const off = () => dead || !!lookQ || swapping || !!(o.stopIf && o.stopIf()); if (!HERO.ready || off()) return null; GS.busy = true; const t0 = now(), n0 = FRAME_N, f0 = LY.setSlice(GS.budget); let a = null;
+    const off = () => dead || !!lookQ || swapping || mdlWant > 0 || !!(o.stopIf && o.stopIf()); if (!HERO.ready || off()) return null; GS.busy = true; const t0 = now(), n0 = FRAME_N, f0 = LY.setSlice(GS.budget); let a = null;
     try { a = await make(clean(o.look), o.level || 'low', { guest: true, weapon: o.weapon || null, keepDetail: true, stopIf: off, progress: o.progress }); } catch (e) { if (e !== STOP) throw e; return null; } finally { LY.setSlice(f0); GS.busy = false; }
     const g = { av: a, scene: new LY.GX.Scene(), x: 0, y: 0, z: 0, on: false, k: 1, amb: null, flash: null, vis: true, studio: false, draws: {}, tris: {}, ms: Math.round(now() - t0), frames: FRAME_N - n0, height: a.fairy.rig.form ? a.fairy.rig.form.H : 1.69 }; g.scene.add(a.object); GS.list.push(g); return g;
   }),

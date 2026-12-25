@@ -16,7 +16,15 @@
   // ===================================================================================================
   const REG = {};
   const FK = () => XX.figKit && XX.figKit.LOOKS;
-  function register(id, d) { const r = REG[id] = Object.assign(REG[id] || { id }, d); if (d.far && FK()) { FK()['fine:' + id] = r.far; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) XX.figBridge.redo && XX.figBridge.redo(o); } return r; }
+  function register(id, d) { const r = REG[id] = Object.assign(REG[id] || { id }, d); farMade[id] = 0; return r; }
+  const farMade = {};
+  /** 遠看版的 figKit 描述（鍵 'fine:<id>'）：人物表載入後再做一次，身高、膚、髮、眼、衣色都取自精緻版 */
+  function farKey(id) {
+    const T = FK(), r = REG[id], L = lib(), want = L ? 2 : 1, key = 'fine:' + id; if (!T || !r || !r.far) return null; if (farMade[id] === want) return key; farMade[id] = want;
+    const D = data(id) || {}, C = D.colors || {}, F = D.far || {}, pick = v => { const [a, b] = String(v).split('|'); return a[0] === '#' ? a : C[a] || b || '#888888'; }, col = {}, src = Object.assign({}, r.far.col, F.col);
+    for (const k in src) col[k] = pick(src[k]); if (C.skin || !col.skin) col.skin = C.skin || '#F3D8C4'; if (C.hair || !col.hair) col.hair = C.hair || '#221A1C';
+    T[key] = Object.assign({}, r.far, F, { H: D.H || r.far.H, iris: C.iris || '#5A4632', col, hair: Object.assign({}, r.far.hair, F.hair), robe: Object.assign({}, r.far.robe, F.robe), gear: Object.assign({}, r.far.gear, F.gear) }); return key;
+  }
   const woman = l => /(^|,)woman(,|$)/.test(l || '');
   /** 這個擁有者是哪一位？不是就回傳 null */
   function idOf(o, town) {
@@ -24,23 +32,25 @@
     return null;
   }
   const bondName = () => tryq(() => XX.bond && XX.bond.name()) || '青梅竹馬', isBond = o => { const n = bondName(); return o.who === n || o.name === n; };
-  const O = 'outer', layers = (a, b) => [a, b].filter(Boolean);
-  const far = (body, H, face, iris, hair, robe, col, gear) => ({ body, H, face, iris, blob: body === 'm' ? .6 : .55, hair, robe: Object.assign({ sleeve: 'narrow', sash: 1, layers: layers({ slot: 'inner', hem: 'ankle', rHem: .22, amp: .01 }, { slot: O, hem: 'ankle', open: .44, back: .06, rHem: .27, amp: .018 }) }, robe), col, gear: gear || {} });
-  register('lin', { name: '林岫', names: ['林岫'], stand: { form: 'fYouth', hair: 'b_long.f_mid', outfit: 'f_uniform' }, weapon: { id: 'gujian' },
-    far: far('f', 1.68, 'F2', '#7A8FA6', { style: 'ponyHigh', orn: ['tieRibbon'], end: .8 }, { bracer: 'cloth', ribbon: .4, silk: ['outer'] }, { skin: '#F5DFD2', hair: '#17141B', outer: '#EEF1F4', inner: '#8EA3B8', under: '#FFFFFF', trim: '#6F859C', sash: '#6F859C', accent: '#B8382E', silver: '#C8CCD8' }, { weapon: 'jian', sheath: 'hip', sheathSlot: 4 }) });
-  register('su', { name: '蘇清荷', names: ['蘇清荷'], stand: { form: 'fYouth', hair: 'b_rings.f_eight', outfit: 'f_plain' }, weapon: null,
-    far: far('f', 1.60, 'F1', '#7A5A34', { style: 'twinLoops', orn: ['flower'] }, { sleeve: 'rolled', ribbon: .3 }, { skin: '#F9E2D2', hair: '#5A3A26', outer: '#9CC4B4', inner: '#F4EEDC', under: '#FFFDF4', trim: '#D9A441', sash: '#D9A441', accent: '#D9A441' }) });
-  register('bai', { name: '白芷', names: ['白芷'], stand: { form: 'fAdult', hair: 'b_plait.f_side', outfit: 'f_uniform' }, weapon: null,
-    far: far('f', 1.70, 'F3', '#6E5A8C', { style: 'braid', orn: [] }, { sleeve: 'wide', ribbon: .6 }, { skin: '#F4DDD3', hair: '#2B1F33', outer: '#A58BC4', inner: '#2F4F46', under: '#EFE8D8', trim: '#2F4F46', sash: '#EFE8D8', accent: '#7C5FA8', silver: '#C8CCD8' }) });
+  // 遠看的人偶：剪影用 figKit 的欄位寫；顏色寫 '色槽|備用色'，色槽取自 PEOPLE[id].colors，所以精緻版換了顏色，遠看版跟著換。PEOPLE[id].far 可以整個或部分改寫
+  const LONG = [{ slot: 'inner', hem: 'ankle', rHem: .22, amp: .01 }, { slot: 'outer', hem: 'ankle', open: .44, back: .06, rHem: .27, amp: .018 }], SHORT = [{ slot: 'outer', hem: .31, rHem: .27, amp: .02 }];
+  const far = (body, H, face, hair, robe, col, gear) => ({ body, H, face, blob: body === 'm' ? .6 : .55, hair, robe: Object.assign({ sleeve: 'narrow', sash: 1, layers: LONG }, robe), col, gear: gear || {} });
+  const PANTS = { legs: 'shin', legSlot: 10, shinR: 1.15, wraps: 1, layers: SHORT };
+  register('lin', { name: '林岫', names: ['林岫'], stand: { form: 'fYouth', hair: 'b_long.f_mid', outfit: 'w_subu' }, weapon: { id: 'gujian' },
+    far: far('f', 1.68, 'F2', { style: 'ponyHigh', orn: ['tieRibbon'], end: .8 }, { ribbon: .4 }, { outer: 'a_main|#F4F6F8', inner: 'a_teal|#8296AB', under: '#FFFFFF', trim: 'a_teal|#8296AB', sash: 'a_navy|#5A6B80', accent: 'gold|#B93A2E', silver: 'silver|#CFD6E2' }, { weapon: 'jian', sheath: 'hip', sheathSlot: 4 }) });
+  register('su', { name: '蘇清荷', names: ['蘇清荷'], stand: { form: 'fYouth', hair: 'b_rings.f_eight', outfit: 'w_subu' },
+    far: far('f', 1.60, 'F1', { style: 'twinLoops', orn: ['tieRibbon'] }, { sleeve: 'rolled', ribbon: .3 }, { outer: 'a_teal|#8FBDAB', inner: 'a_main|#F6EFDD', under: '#FFFDF4', trim: 'a_navy|#4F7F73', sash: 'gold|#DBA94A', accent: 'hairband|#E0A93C' }) });
+  register('bai', { name: '白芷', names: ['白芷'], stand: { form: 'fAdult', hair: 'b_plait.f_side', outfit: 'w_subu' },
+    far: far('f', 1.70, 'F3', { style: 'braid', orn: [] }, { sleeve: 'wide', ribbon: .6 }, { outer: 'a_teal|#A98CC8', inner: 'a_navy|#2F4D43', under: 'a_main|#EFE9DC', trim: 'a_navy|#2F4D43', sash: 'a_main|#EFE9DC', accent: 'hairband|#8463AE', silver: 'gold|#C9CCD8' }) });
   register('fang', { name: '方遠', names: ['方遠'], stand: { form: 'mAdult', hair: 'b_topknot.f_messy', outfit: 'm_plain' }, weapon: { id: 'liyue' },
-    far: far('m', 1.86, 'M2', '#6A4426', { style: 'topknot', orn: [] }, { wraps: 1, ribbon: .3, legs: 1 }, { skin: '#E4BC98', hair: '#241F1E', outer: '#3F5878', inner: '#5B6068', under: '#D8D2C4', trim: '#B4623A', sash: '#B4623A', accent: '#B4623A', steel: '#5C5E66' }, { weapon: 'jian', sheath: 'back' }) });
-  register('lian', { name: '阿蓮', town: 'lian', stand: { form: 'fYouth', hair: 'b_chignon.f_eight', outfit: 'f_plain' }, weapon: null, poses: { pour: 'idle' },
-    far: far('f', 1.60, 'F1', '#5C4632', { style: 'lowBun', orn: [] }, { ribbon: .3 }, { skin: '#F7E0D0', hair: '#2E2320', outer: '#A9C6CE', inner: '#F3E9E4', under: '#FFFDF8', trim: '#8A6A4A', sash: '#4E6E94', accent: '#4E6E94' }) });
+    far: far('m', 1.86, 'M2', { style: 'topknot', orn: [] }, Object.assign({ ribbon: .4 }, PANTS), { outer: 'a_navy|#2F3F66', inner: 'a_teal|#646C70', under: 'a_main|#DDD3BD', trim: 'a_teal|#646C70', sash: 'hairband|#B0592F', accent: 'hairband|#B0592F', dark: 'a_teal|#646C70', steel: '#5C5E66' }, { weapon: 'jian', sheath: 'back' }) });
+  register('lian', { name: '阿蓮', town: 'lian', stand: { form: 'fYouth', hair: 'b_chignon.f_eight', outfit: 'w_subu' }, poses: { pour: 'idle' },
+    far: far('f', 1.60, 'F1', { style: 'lowBun', orn: ['pinWood'] }, { ribbon: .3 }, { outer: 'a_teal|#9FC4CF', inner: 'a_main|#F6EDEA', under: '#FFFDF8', trim: 'hairband|#8A6644', sash: 'a_navy|#3F5D86', accent: 'a_navy|#3F5D86' }) });
   register('awu', { name: '阿武', town: 'awu', stand: { form: 'mAdult', hair: 'b_low.f_swept', outfit: 'm_plain' }, weapon: { id: 'yanling' },
-    far: far('m', 1.82, 'M1', '#5A4326', { style: 'ponyLow', orn: [], beard: 'stubble' }, { wraps: 1, legs: 1 }, { skin: '#CF9B76', hair: '#211C1B', outer: '#4F627C', inner: '#6E4E34', under: '#D6C8AC', trim: '#D9A441', sash: '#6E4E34', accent: '#D9A441', steel: '#8A8E96' }, { weapon: 'dao', sheath: 'hip' }) });
-  const bondFar = (f, H, col) => far(f ? 'f' : 'm', H, f ? 'F2' : 'M1', '#4F7592', { style: f ? 'ponyHigh' : 'ponyLow', orn: ['headband'] }, { ribbon: .4, wraps: 1 }, Object.assign({ skin: '#F6DCC8', hair: '#3E2A22', outer: '#7F98B4', inner: '#E8EBEF', under: '#FFFFFF', trim: '#4A6484', sash: '#4A6484', accent: '#3E63A0' }, col), { weapon: 'jian', sheath: 'back' });
+    far: far('m', 1.82, 'M1', { style: 'ponyLow', orn: [] }, Object.assign({ ribbon: .3 }, PANTS), { outer: 'a_navy|#4F627C', inner: 'a_teal|#6E4E34', under: 'a_main|#D6C8AC', trim: 'a_teal|#6E4E34', sash: 'hairband|#6E4E34', accent: 'gold|#D9A441', dark: 'a_teal|#6E4E34', steel: '#8A8E96' }, { weapon: 'dao', sheath: 'hip' }) });
+  const bondFar = (f, H) => far(f ? 'f' : 'm', H, f ? 'F2' : 'M1', { style: f ? 'ponyHigh' : 'ponyLow', orn: ['headband'] }, { ribbon: .4, wraps: 1 }, { outer: 'a_teal|#7F98B4', inner: 'a_main|#EEF1F4', under: '#FFFFFF', trim: 'a_navy|#4A6484', sash: 'hairband|#3E63A0', accent: 'hairband|#3E63A0' }, { weapon: 'jian', sheath: 'back' });
   register('bond', { name: '青梅竹馬', match: o => isBond(o) && !woman(o.look), stand: { form: 'mYouth', hair: 'b_half.f_mid', outfit: 'm_plain' }, weapon: { id: 'mujian' }, far: bondFar(0, 1.80) });
-  register('bondf', { name: '青梅竹馬（女）', match: o => isBond(o) && woman(o.look), stand: { form: 'fYouth', hair: 'b_long.f_blunt', outfit: 'f_plain' }, weapon: { id: 'mujian' }, far: bondFar(1, 1.66) });
+  register('bondf', { name: '青梅竹馬（女）', match: o => isBond(o) && woman(o.look), stand: { form: 'fYouth', hair: 'b_long.f_blunt', outfit: 'w_subu' }, weapon: { id: 'mujian' }, far: bondFar(1, 1.65) });
   const lib = () => HERO.guests && HERO.guests.lib, data = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] || (id === 'bondf' && (P.bondf || P.bondF))) || null; };
   const known = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] ? id : id === 'bondf' && P.bondF ? 'bondF' : null); };
   const lookOf = (id, o) => { const r = REG[id], k = known(id), l = typeof r.look === 'function' ? r.look(o) : r.look || (k ? { form: 'p_' + k } : r.stand), D = data(id), more = D && typeof D.lookOf === 'function' ? D.lookOf(o) : null; return more ? Object.assign({}, l, more) : l; };
@@ -169,7 +179,8 @@
     if (!CFG.on) return; const t0 = now(), c = S.cam.pos; RT += XX.rawDt || dt; if (!dt && talking()) dt = Math.min(.1, XX.rawDt || 0); cut = hyp(c[0] - camP[0], c[1] - camP[1], c[2] - camP[2]) > 3; camP[0] = c[0]; camP[1] = c[1]; camP[2] = c[2];
     talkTick(dt); if (stage) stageTick(); if ((selT -= XX.rawDt || dt) <= 0) { selT = .25; select(); }
     if (CFG.slowMs) { slowT = (XX.rawDt || dt) * 1000 > CFG.slowMs ? slowT + (XX.rawDt || dt) : Math.max(0, slowT - 2 * dt); if (slowT > 4) { slowT = 0; slowUntil = now() + 2e4; } }
-    LIVE.length = 0; for (const s of SLOT.values()) if (s.g && s.o) { try { show(s, dt); } catch (e) { XX.logErr('finePeople:' + s.id, e); s.live = false; s.k = 0; s.g.on = false; s.o = null; if (++s.tries > 3) { drop(s); } } if (s.g && s.g.on) LIVE.push(s); }
+    const was = LIVE.length; LIVE.length = 0; for (const s of SLOT.values()) if (s.g && s.o) { try { show(s, dt); } catch (e) { XX.logErr('finePeople:' + s.id, e); s.live = false; s.k = 0; s.g.on = false; s.o = null; if (++s.tries > 3) { drop(s); } } if (s.g && s.g.on) LIVE.push(s); }
+    if (XX.paused && LIVE.length + was) XX.figBridge.sync();      // 對話中遊戲時間停著，48 不會跑：人偶的退場由這裡補上
     LOG.worst = Math.max(LOG.worst * .995, now() - t0); LOG.cpu = (LOG.cpu || 0) * .95 + (now() - t0) * .05;
   }
   /** 48-figbridge 問：這個人現在由精緻模型蓋住幾成（0＝沒有，1＝完全）。人偶那邊用同一張網點退場 */
@@ -182,11 +193,11 @@
   function hear(d) { if (!d || typeof d !== 'object') return; TALK.d = d; TALK.id = speakerOf(d); TALK.t0 = RT; TALK.until = RT + clamp(String(d.text || '').replace(/（[^）]*）|〔[^〕]*〕/g, '').length * .085, .5, 7); selT = 0; }
   function talkTick() {
     const open = talking(); if (TALK.d && !open && RT - TALK.t0 > .4) { TALK.d = null; TALK.id = null; }
-    const s = TALK.id && SLOT.get(TALK.id), ok = CFG.talkCam && open && s && s.o && !inRoom() && !(stage && stage.o.cam !== false) && distOf(s.o) < 5 && !P.fly && !P.swim && !S.horse, C = XX.cam; if (!C || !C.stage) return;
+    const s = TALK.id && SLOT.get(TALK.id) || {}, w = open && TALK.id ? s.o || owners(TALK.id).sort((a, b) => distOf(a) - distOf(b))[0] : null, ok = CFG.talkCam && open && w && !w.hide && !inRoom() && !(stage && stage.o.cam !== false) && distOf(w) < 5 && !P.fly && !P.swim && !S.horse, C = XX.cam; if (!C || !C.stage) return;
     if (CAM.on && (!ok || !C.staged || C.stageState.t.fov !== CAM.fov)) { if (C.staged && C.stageState.t.fov === CAM.fov) C.stage(null); CAM.on = false; HERO.lookTarget = null; HERO.guests.awake = false; if (!ok) return; }
     if (!ok || !CAM.on && C.staged) return;
     // 越過主角的肩看對方：主角的背影在一邊，對方的臉與上半身在另一邊；對話框在下方，所以人往上放
-    const o = s.R ? s.R.sp : s.o, ax = o.x - P.x, az = o.z - P.z, L = Math.max(.6, hyp(ax, az)), dir = Math.atan2(ax, az), H = s.g ? s.g.height : 1.7, h0 = HERO.height || 1.69, ready = s.g && s.k > .5, narrow = (canvas.clientWidth || 16) < (canvas.clientHeight || 9), sat = /sit|dual|meditate|slump|kneel/.test(o.pose || '') ? .45 : 0;
+    const o = w, ax = o.x - P.x, az = o.z - P.z, L = Math.max(.6, hyp(ax, az)), dir = Math.atan2(ax, az), H = s.g ? s.g.height : 1.7, h0 = HERO.height || 1.69, ready = s.g && s.k > .5, narrow = (canvas.clientWidth || 16) < (canvas.clientHeight || 9), sat = /sit|dual|meditate|slump|kneel/.test(o.pose || '') ? .45 : 0;
     if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.side = Math.sin(q) >= 0 ? 1 : -1; if (!free(dir + CAM.side * .62, o, L) && free(dir - CAM.side * .62, o, L)) CAM.side *= -1; CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; }
     HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .56, top = Math.max(H, h0) * .80 - sat; C.stage({ focus: [P.x + ax * u, (P.y + (o.y - P.y) * u) + top, P.z + az * u], yaw: dir + CAM.side * (narrow ? .5 : .62), pitch: -.05, dist: (ready ? 1.9 : 2.7) + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), fov: CAM.fov, sx: 0, sy: narrow ? .36 : .34 });
   }
@@ -200,7 +211,7 @@
     const x = o.x !== undefined ? o.x : P.x + Math.sin(P.yaw) * 2.4, z = o.z !== undefined ? o.z : P.z + Math.cos(P.yaw) * 2.4, e = XX.enemySys.figure({ look: r.far && r.far.body === 'f' ? 'woman,young,white' : 'man,young,white', x, y: XX.groundY ? XX.groundY(x, z, P.y + 2) : hAt(x, z), z, yaw: Math.atan2(P.x - x, P.z - z) + (o.face !== undefined ? +o.face : 1.3), who: r.name, name: r.name }); e.fineId = id; e.pose = o.pose || ''; if (XX.interior && XX.interior.active) e.interior = 1; if (!XX.enemySys.figures.includes(e)) XX.enemySys.figures.push(e);
     stage = { id, fig: e, o }; if (o.tod !== undefined) S.tod = +o.tod; selT = 0; return e;
   }
-  function stageTick() { const o = stage.o, e = stage.fig; if (o.cam === false) return; const s = SLOT.get(stage.id), H = s && s.g ? s.g.height : 1.7, d = +o.dist || 3.4, near = d < 2; XX.cam.stage({ focus: [e.x, e.y + (near ? H * .90 : H * .54), e.z], yaw: e.yaw + Math.PI + (+o.yaw || 0), pitch: o.pitch !== undefined ? +o.pitch : -.02, dist: d, fov: 32, sx: 0, sy: 0 }); }
+  function stageTick() { const o = stage.o, e = stage.fig; if (o.cam === false) return; const s = SLOT.get(stage.id), H = s && s.g ? s.g.height : 1.7, d = +o.dist || 3.6; XX.cam.stage({ focus: [e.x, e.y + Math.max(H * .54, H * 1.07 - d * .287), e.z], yaw: e.yaw + Math.PI + (+o.yaw || 0), pitch: o.pitch !== undefined ? +o.pitch : -.02, dist: d, fov: 32, sx: 0, sy: 0 }); }
   const HASH = (() => { const h = location.hash || '', g = k => { const m = new RegExp('[#&]' + k + '=([^&]+)').exec(h); return m ? decodeURIComponent(m[1]) : undefined; }; return g('person') ? { id: g('person'), pose: g('pose'), dist: g('dist'), yaw: g('yaw'), pitch: g('pitch'), tod: g('tod'), at: g('at') } : null; })();
 
   function stats() {
@@ -211,7 +222,7 @@
   let seenB = new WeakSet();
   /** 87 的人物（宗門中人、切磋對手、青梅竹馬）每幀問：這個人歸這裡管嗎？名字沒變就不重認 */
   function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = f.who || f.name || ''; if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
-  XX.fine = { cfg: CFG, reg: REG, register, owns, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
+  XX.fine = { cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
   XX.onReady(() => {
     HERO.guests.tick = tick; const U = XX.ui; if (U && U.talk) { const f = U.talk; U.talk = function (d) { const r = f.apply(this, arguments); try { hear(d); } catch (e) { XX.logErr('finePeople.hear', e); } return r; }; }
     // 雙修：兩人本來只有文字；人在眼前時讓對方盤坐相對（能不能雙修由 99-daolv 的 XX.romance.ok 把關，這裡再問一次）
