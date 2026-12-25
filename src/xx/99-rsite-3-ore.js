@@ -39,20 +39,20 @@ function make(kind, q, star) {
     if (kind === 'sand') { const n = lod ? 7 : 13; for (let i = 0; i < n; i++) { const a = i / n * 6.283; lump(b, [c[0] * (.8 + r() * .4), c[1] * (.8 + r() * .4), c[2] * .9], Math.cos(a) * 1.12, .02, .1 + Math.sin(a) * .95, .17 + r() * .12, .7, r); } b.mat(M.SOIL, [.72, .58, .33]); b.lathe(0, -.12, .1, [[1.05, 0], [.8, .16], [0, .16]], 10, .85); b.pop(); return; }
     b.mat(M.ROCK, c); b.lump(0, .30, -.12, 1.05 * s, .82 * s, .86 * s, lod === 2 ? 6 : lod ? 9 : 13, lod === 2 ? 4 : lod ? 6 : 9, .20, r); if (lod < 2) for (let i = 0; i < 6; i++) { const a = r() * 6.283, t = .9 + r() * .45; lump(b, c.map(v => v * (.8 + r() * .4)), Math.cos(a) * t, .05, Math.sin(a) * t, .12 + r() * .16, .75, r); } b.pop(); } });
   const mv = R.mover({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, r: 2.2, far: star ? 70 : 46, grp, solid: false, build(b) { const r = P.rng(sd + .13); b.push(0, 0, 0, 0); if (star) { b.mat(M.ROCK, k[6]); b.lump(0, .15, 0, 1.1, .5, 1.0, 10, 6, .25, r); } ART[kind](b, r); b.pop(); for (let i = 0; i < b.f.length && i < b.nv * 7; i += 7) { b.f[i] *= s; b.f[i + 1] *= s; b.f[i + 2] *= s; } } });
-  const n = { id, kind: 'ore', sort: kind, name: k[0], x: p.x, y: p.y, z: p.z, drop: k[1], stones: k[2], xp: k[4], gx: k[5], cd: k[3] * MIN, at: { x: p.x, y: p.y + .6, z: p.z }, until: 0, fig: mv, it: null, star }; LIST.push(n);
+  const n = { id, kind: 'ore', sort: kind, name: k[0], x: p.x, y: p.y, z: p.z, drop: k[1], stones: k[2], xp: k[4], gx: k[5], cd: k[3] * MIN, at: { x: p.x, y: p.y + .6, z: p.z }, until: 0, fig: mv, it: null, star, wild: { spirit: ['it_51', .05], star: ['tr_23', .10] }[kind] }; LIST.push(n);
   if (!star) { const u = +(SAVE().t || {})[id]; if (u > Date.now() && u < Date.now() + 40 * MIN) { n.until = u; mv.hide = true; } }
   n.it = { id, x: p.x, y: p.y, z: p.z, r: 2.6, off: !!mv.hide, label: () => '探礦・' + n.name, onInteract: () => dig(n) }; if (XX.playerFx && XX.playerFx.addInteractable) XX.playerFx.addInteractable(n.it);
   if (k[7]) { n.lk = star ? 1.1 : .55; n.lamp = K.lamp({ x: p.x, y: p.y + 1.0, z: p.z, R: star ? 6 : 3.6, k: n.lk, h: star ? .7 : .28, c: k[7], ck: 0 }); }; return n;
 }
 function dig(n) {
-  const WG = XX.worldGather, wild = { spirit: ['it_51', .05], star: ['tr_23', .10] }[n.sort], d0 = n.drop; if (wild && Math.random() < wild[1]) n.drop = wild[0]; if (n.star) n.cd = 36e5 * 30;
+  const WG = XX.worldGather, wild = n.wild, d0 = n.drop; if (wild && Math.random() < wild[1]) n.drop = wild[0]; if (n.star) n.cd = 36e5 * 30;
   const res = WG.gatherEcoNode(n); n.drop = d0; if (!res || !res.ok) return res; MK.tone(n.sort === 'iron' || n.sort === 'black' || n.sort === 'metal' ? 980 : 1560, .7, .5); if (n.star) { n.until = Infinity; put('star', day()); } else put(n.id, n.until); return res;
 }
 R.digOre = dig;
 XX.onReady(() => {
-  for (const k in SPOT) for (const q of SPOT[k]) make(k, q); const S0 = make('star', STAR[day() % STAR.length], true); let seen = 0;
+  for (const k in SPOT) for (const q of SPOT[k]) make(k, q); const S0 = make('star', STAR[day() % STAR.length], true); let seen = 0, sd = XX.save.data;
   const daily = () => { const d = day(); if (d === seen) return; seen = d; const p = place('star', STAR[d % STAR.length]), got = +SAVE().star === d; Object.assign(S0, { x: p.x, y: p.y, z: p.z, at: { x: p.x, y: p.y + .6, z: p.z }, until: got ? Infinity : 0 }); Object.assign(S0.fig, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, hide: got }); Object.assign(S0.it, { x: p.x, y: p.y, z: p.z, off: got }); Object.assign(S0.lamp, { x: p.x, y: p.y + 1, z: p.z }); };
   daily(); if (XX.worldGather && XX.worldGather.ecoNodes) { const l = XX.worldGather.ecoNodes(); for (const n of LIST) if (!l.includes(n)) l.push(n); }
-  let t = 0; XX.reg('tick', dt => { const e = S.cam.pos; for (const n of LIST) { const d = hyp(n.x - e[0], n.y + .8 - e[1], n.z - e[2]); n.fig.far = d < 1.7 ? 0 : n.star ? 70 : 46; } if ((t += dt) < 1) return; t = 0; daily(); for (const n of LIST) if (n.lamp) n.lamp.k = n.fig.hide ? 0 : n.lk; }, 'rsite:ore');
+  let t = 0; XX.reg('tick', dt => { const e = S.cam.pos; for (const n of LIST) { const d = hyp(n.x - e[0], n.y + .8 - e[1], n.z - e[2]); n.fig.far = d < 1.7 ? 0 : n.star ? 70 : 46; } if ((t += dt) < 1) return; t = 0; if (XX.save.data !== sd) { sd = XX.save.data; seen = 0; const T = SAVE().t || {}; for (const n of LIST) if (!n.star) { const u = +T[n.id]; n.until = u > Date.now() ? u : 0; n.fig.hide = n.it.off = n.until > 0; } } daily(); for (const n of LIST) if (n.lamp) n.lamp.k = n.fig.hide ? 0 : n.lk; }, 'rsite:ore');
 }, 'rsite:ore');
 R.oreKinds = KIND; R.oreSpots = SPOT; R.starSpots = STAR;

@@ -522,9 +522,9 @@ function rebuild() {
   const F = XX.playerFx; if (!F || !F.addInteractable) return;
   const want = nodeList(), keep = {};
   for (const n of want) keep[n.key] = n;
-  for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig && !(XX.nodes && XX.nodes.keep(n.fig))) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; delete keep[n.key]; } }
+  for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig && !(XX.nodes && XX.nodes.keep(n.fig))) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; n.o.off = w.glow === 2; delete keep[n.key]; } }
   for (const k in keep) {
-    const w = keep[k], o = { id: 'saga_' + k, x: w.p.x, y: null, z: w.p.z, r: w.r, prio: 1.3, label: w.label, onInteract: () => { try { w.act(); } catch (e) { XX.logErr('saga.act', e); } } };
+    const w = keep[k], o = { id: 'saga_' + k, x: w.p.x, y: null, z: w.p.z, r: w.r, prio: w.npc ? 1.3 : 1.5, label: w.label, onInteract: () => { try { w.act(); } catch (e) { XX.logErr('saga.act', e); } } };
     NODES_.push({ key: k, x: w.p.x, y: w.p.y, z: w.p.z, npc: w.npc, mate: w.mate, model: w.model, face: w.face, glow: w.glow, o, off: F.addInteractable(o), act: w.act });
   }
   showNodes();
