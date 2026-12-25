@@ -190,7 +190,7 @@ C.lesson = d => { const lk = !HOME.owned('stove_farm') ? '家裡要先有灶' : 
 XX.onReady(() => {
   const he = XX.people && XX.people.of && XX.people.of('賀三斤'); if (!he) return; const m0 = he.more; he.more = (add, n) => { if (m0) m0(add, n); const L = C.lessons('賀三斤'); for (const d of L.slice(0, 2)) { const q = C.lesson(d); add(q.taste ? '請他嚐' + BY[q.taste].name + '，學' + d.name : '學做' + d.name, () => {
     const k = C.lesson(d); if (!k.ok || k.taste && !TL.take(k.taste, 1)) return null; C.learn(d.id); snd('done'); say('學會了菜譜：' + d.name); const w = TW[d.id], nx = C.lessons('賀三斤').some(e => C.lesson(e).ok);
-    return { id: 'ppl', seal: n.seal || '賀', name: '賀三斤', title: n.title || '膳堂掌勺', text: (Array.isArray(w) ? w.join('\n') : w) + '\n（學會《' + d.name + '》，回家在灶房做。）', choices: [{ label: nx ? '再請教一道' : '還有別的事', act: () => { XX.people.open('賀三斤'); return null; } }, { label: '告辭', act: () => null }] }; }, { note: d.eff, pri: q.ok, disabled: !q.ok, reason: q.why }); } };
+    return { id: 'ppl', seal: n.seal || '賀', name: '賀三斤', title: n.title || '膳堂掌勺', text: (Array.isArray(w) ? w.join('\n') : w) + '\n（學會《' + d.name + '》，回家在灶房做。）', choices: [{ label: nx ? '再請教一道' : '還有別的事', act: () => XX.people.menu(n) }, { label: '告辭', act: () => null }] }; }, { note: d.eff, pri: q.ok, disabled: !q.ok, reason: q.why }); } };
 }, 'home:cook-teach');
 XX.onReady(() => { HOME.use('stove_farm', { label: '生火做菜', prio: .3, fn: () => K.open('stove') }); }, 'home:cook');
 })();

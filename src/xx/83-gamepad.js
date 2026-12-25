@@ -328,7 +328,7 @@ const RT_ = [
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
   { k: 'craft', q: '#xxCraft.on', tabs: '.cr-tabs .cr-tab', sub: '#xxCraftList [data-gr]', item: '.cr-item', go: '#xxCraftDet .cr-btn:not(#xxCraftEquip):not([disabled])' },
   { k: 'social', q: '#xxSocialPanel.on', tabs: '.sc-tabs button', sub: '[data-ch]' },
-  { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', item: '[data-plot],[data-seed]', go: '.fm-go:not([disabled])', y: '.fm-all', yn: '全部收成' },
+  { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', sub: '.fm-fl button', item: '[data-plot],[data-seed]', go: '.fm-go:not([disabled])', y: '.fm-all:not([disabled])', yn: '全部收成', yo: 1 },
   { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
   { k: 'gm', q: '#xxGm.on', tabs: '.gm-tabs button' },
   { k: 'mp', q: '#xxMpPanel.on' },
@@ -639,7 +639,8 @@ function ring() {
 const it = (t, l) => '<span class="i">' + (Array.isArray(t) ? t.map(tk).join('') : t === 'map8' ? glyph(8) : tk(t)) + (l ? ' ' + l : '') + '</span>';
 function bar() {
   if (!root || !on || root.raw) { if (br) br.classList.remove('on'); return; }
-  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
+  const ye = root.yo ? $(root.y) : null;
+  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (root.yo ? ye ? ye.dataset.yn : '-' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
   if (!br) { br = D.createElement('div'); br.id = 'xpBar'; body.appendChild(br); }
   let h = tip ? '<em>' + esc(tip) + '</em>' : '';
   if (typing) h += '<span class="i">用鍵盤輸入文字</span>' + it('@no', '完成輸入');
@@ -647,7 +648,7 @@ function bar() {
     const seen = e => root.el.querySelectorAll(e).length > 1;
     if (root.hint) for (const q of root.hint) h += it(q[0], q[1]);
     if (!root.none) { const a = cur && (cur.type === 'range' || cur.type === 'number' || cur.type === 'color' || cur.tagName === 'SELECT'); if (a) h += '<span class="i">' + glyph(14) + glyph(15) + ' 調整</span>'; if (!(cur && cur.type === 'range')) h += it('@ok', isText(cur) ? '輸入' : root.item && cur && cur.matches(root.item) && root.go ? '選定' : '確定'); }
-    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y) h += it('@y', root.yn || ''); if (root.x && $(root.x)) h += it('@x', root.xn);
+    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y && (!root.yo || ye)) h += it('@y', ye && ye.dataset.yn || root.yn || ''); if (root.x && $(root.x)) h += it('@x', root.xn);
     if (root.tabs && seen(root.tabs)) h += it(['@lb', '@rb'], '分頁'); if (root.sub && seen(root.sub)) h += it(['@lt', '@rt'], '分類');
     if (!root.none && root.k !== 'xc' && mainScroller()) h += it('@rs', '捲動'); if (root.k !== 'title' && root.k !== 'dead' && root.k !== 'cards') h += it('@no', '返回');
   }

@@ -145,9 +145,9 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 三個設施共用同一個面板 `#hmK`（`body.hm-kit`）：分頁、卡片、右邊大圖與按鈕、下方是設施等級與升級。
 
 - `HOME.panel.reg(種類, { seal, title, fac, cols?, tabs?, list(tab), detail(項目), onOpen? })` 登記；`fac: null` 時不顯示設施等級，改用 `lv()`（標題旁的字）與 `foot()`（下方一列）；`.open('stove' | 'bench' | 'store', 分頁?)`、`.close()`、`.refresh()`、`.select(key, tab)`、`.stamp(文字)`。`HOME.thumb(key, parts, px, o)` 排隊拍立體縮圖。
-- **灶房** `HOME.cook`：`LIST` 十二道（`dish_*`）、`can(id, n)`、`make(id, n)`、`fire(id)` 開始看火候、`cook(id, n)` 會做的直接煮、`known`、`learn`、`active()`、`medK()`（青蓮羹的打坐倍率，`62-realm.js` 的 `siteMul` 會乘）。第一次做要看火候五秒，火在金色段內滿 55% 就學會；沒成不扣材料，下次金色段變寬。材料先用行囊，再用庫房。
+- **灶房** `HOME.cook`：`LIST` 十二道（`dish_*`）、`can(id, n)`、`make(id, n)`、`fire(id)` 開始看火候、`cook(id, n)` 會做的直接煮、`known`、`learn`、`active()`、`medK()`（青蓮羹的打坐倍率，`62-realm.js` 的 `siteMul` 會乘）。第一次做要看火候五秒，火在金色段內滿 55% 就學會；沒成不扣材料，下次金色段變寬。火候有四種（`FIRE`：文火、猛火、蒸、釀），金色段走法不同，提示各一句。菜譜：許掌櫃教兔肉包；賀三斤教其餘二、三級，三級要先端一份指定的二級菜給他嚐（`lessons(人名)`、`lesson(菜)`）。材料先用行囊，再用庫房。
 - 吃的東西一次只有一道有效：`TL.buffs` 裡帶 `meal: 1` 的互相取代（菜、乾糧、農家飯、仙桃、火棗），在 `addBuff` 裡處理。角色頁的「飲食」由 `XX.statSources` 列出。
-- 端上桌的那盤（`c_dish`）只是行囊裡那道菜的樣子：吃掉、送掉就不見，不會因為移動桌子而遺失。
+- 桌上最多三盤，是最近做的、行囊裡還有的那三道。端上桌的那盤（`c_dish`）只是行囊裡那道菜的樣子：吃掉、送掉就不見，不會因為移動桌子而遺失。
 - **工房** `HOME.craft`：`can(id)`、`make(id)`、`place(id)`（開佈置並拿在手上）。農家款新增十八件，模型在 `99-r-cottage-3-craft.js`，菜的模型在 `99-r-cottage-4-dish.js`。木材 5 文、青竹 6 文向吳貨郎買，賣價 1、2 文，沒有轉手的利潤。
 - **庫房** `HOME.store.put / get / putAll / accepts`；容量與每日收購量看庫房等級。
 - 看火候的畫面是 `#hmF`（`body.hm-fire`）；測試可設 `HOME.cook.fireState.auto = 1`。

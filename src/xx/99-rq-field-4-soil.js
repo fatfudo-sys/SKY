@@ -47,7 +47,7 @@ F.canSoil = function () { if (H.level('nursery') < 2) return { ok: false, lock: 
 F.soil = function (id, el) { const p = F.plotById(id), q = F.canSoil(); if (!p || !p.home || !ELS.includes(el)) return { ok: false, why: '換不了' }; if (p.el === el) return { ok: false, why: '這塊田本來就屬' + F.elLabel(el) }; if (!q.ok) return q; const e = H.pay(SOILC); if (!e.ok) return e; F.progress(p); recOf(p).el = el; F.sync(); H.save(true); F.changed(); XX.emit('fieldGrade', p.uid, p.tier); return { ok: true, el }; };
 
 // ---- 田契：鎮西、外門藥圃的田搬進院子 -------------------------------------------------------------------------------------------------------------------
-const SPOT = { cabin: [], huang: [[21.25, 11], [21.25, 13.5]], xuan: [[9.5, 26], [12, 26], [24.5, 27], [27, 27], [29.5, 27], [24.5, 29.5], [27, 29.5], [29.5, 29.5], [21.25, 11], [21.25, 13.5]] };
+const SPOT = { cabin: [], huang: [[21.5, 11], [21.5, 13.5]], xuan: [[9.5, 26], [12, 26], [24.5, 27], [27, 27], [29.5, 27], [24.5, 29.5], [27, 29.5], [29.5, 29.5], [21.5, 11], [21.5, 13.5]] };
 const DEED = { town: 1, outer: 1 };
 F.deeds = () => F.plots.filter(p => DEED[p.zone] && !F.state.moved[p.id] && F.canUsePlot(p).ok);      // 拿得到、還沒落地的
 F.deedRoom = () => { const t = H.tier(); return t.no ? Math.max(0, t.field[1] - t.fields) : 0; };
@@ -93,6 +93,11 @@ H.panel.reg('nursery', { seal: '田', title: '育苗棚', fac: 'nursery', cols: 
       btns: up ? [m.n > 1 ? { t: '升 ' + m.n + ' 塊', s: m.cost.靈石 + ' 靈石', off: !q.ok, fn() { const n = F.upMany(p.tier); if (n) { snd('done'); H.panel.stamp(n + ' 塊' + G[g] + '田'); H.panel.refresh(); } } } : null, { t: '升' + G[g], pri: true, off: !q.ok, fn() { const r = F.upgrade(p.id); if (!r.ok) { snd('no'); say(r.why); return; } snd('done'); H.panel.stamp(G[r.g] + '田'); const nx = F.plots.find(e => e.home && e.tier === r.g - 1); if (nx) H.panel.select(nx.id); H.panel.refresh(); } }].filter(Boolean) : null };
   }
 });
+
+// ---- 田七：問問藥圃的田契 -------------------------------------------------------------------------------------------------------------------------------
+XX.onReady(() => { const q = XX.people && XX.people.of && XX.people.of('田七'); if (!q) return; const m0 = q.more; q.more = (add, n) => { if (m0) m0(add, n); const L = F.plots.filter(p => p.zone === 'outer'), a = L.filter(p => F.state.moved[p.id]).length, b = L.filter(p => !F.state.moved[p.id] && F.canUsePlot(p).ok).length; if (!a && !b) return;
+  const t = a ? b ? '「你有 ' + a + ' 塊已經連土搬回院子了，剩下 ' + b + ' 塊我替你插著牌子，誰也不敢動。院子擴了再來搬。」' : '「六塊全搬走啦？那塊地我也沒讓它閒著，師弟們輪著種。土是有感情的，搬回去記得先澆一次水。」' : '「外門藥圃那 ' + b + ' 塊寫的是你的名字。有了自己的院子，田契會跟著你走，連土一起。」';
+  add('問問外門藥圃的田', () => ({ id: 'ppl', seal: '田', name: '田七', title: n.title, text: t, choices: [{ label: '還有別的事', act: () => XX.people.menu(n) }, { label: '告辭', act: () => null }] })); }; }, 'field:tianqi');
 
 // ---- 舊地：立一塊木牌 -----------------------------------------------------------------------------------------------------------------------------------
 { const K = XX.qzKit; if (K && K.add) for (const [x, z, t] of [[-58.2, -325.1, '鎮西園圃'], [29.3, -22.3, '外門藥圃']]) { const y = hAt(x, z); K.add({ x, z, k: 'home', fn(b, lod) { b.push(x, y, z, PI); b.mat(M.WOOD, C.dark); for (const s of [-1, 1]) b.box(s * .74, -.35, 0, .09, 1.62, .09, { ch: lod ? 0 : .014 }); b.mat(M.PLANK, [.52, .38, .25]); b.box(0, .62, .012, 1.40, .42, .045, { ch: lod ? 0 : .010, skip: 0 }); if (lod < 3) { b.mat(M.WOOD, C.mid); b.box(0, 1.05, .01, 1.62, .06, .10, { ch: .012, skip: 0 }); b.box(0, .57, .01, 1.46, .045, .075, { ch: .01, skip: 0 }); b.push(0, 1.16, 0); Q.roof(b, Math.max(1, lod), { kind: 'gable', hw: .74, hd: .10, ov: .16, ovx: .10, cy: 0, rh: .16, up: 0, wood: C.dark, sd: 7, noEnd: 1 }); b.pop(); } if (lod < 2 && Kt.text) { b.mat(M.CLOTH, [.95, .88, .68]).aux(1); Kt.text(b, t, 0, .83, .037, .235, { n: lod ? 12 : 22, gap: 1.28 }); }

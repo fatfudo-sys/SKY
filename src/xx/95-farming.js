@@ -366,5 +366,6 @@ XX.farm = {
   shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, pickSeed, onSite, gardenSite, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
   fmt: fmtSec, elLabel, elColor, elRgb: elColRgb, rel: relOf, isRipe, stageOf, needOf, now, step, sync: () => syncHome(true), rateOf: rateNow,
   advanceTimeForTest, open, close, toggle, load: () => { loadState(); syncHome(true); },
+  reloadForTest: () => { loadState(); changed(); return SF; },
   resetForTest: () => { SF = DEF_STATE(); const H = HM(); if (H && H.state) { const f = H.state().field; for (const k in f) clearCrop(f[k]); H.save(); } saveState(); changed(); return SF; }
 };
