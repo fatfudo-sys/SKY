@@ -68,7 +68,7 @@ export async function makeArmor(ctx, T, { id = 'ar', off = 0.0160, sleeve = 0.03
     const r = {}; for (const m in B) { const k = MAT[m].name; (r[k] ||= { mat: MAT[m], gs: [] }).gs.push(done(B[m], crease)); } return Object.values(r).map(({ mat, gs }) => ({ mat, g: gs.length > 1 ? kit.merge(gs) : gs[0] }));
   }
   /** 上身：side 0 單件、1 左右各一 */
-  const thrift = { low: 2.9, med: 1.75 }[DETAIL.name] || 1, put = (list, skin, { side = 1, lod = 0.7, ...x } = {}) => { for (const { g, mat } of [list].flat()) { const o = { name: `${id}_${mat === gold ? 'trim' : 'plate'}`, skin, lod: lod * thrift, ...x }; if (thrift > 2 && mat === gold) o.outline = false; side ? both(g, mat, o) : rig.add(g, mat, o); } };
+  const thrift = { low: 3.4, med: 1.86 }[DETAIL.name] || 1, put = (list, skin, { side = 1, lod = 0.7, ...x } = {}) => { for (const { g, mat } of [list].flat()) { const o = { name: `${id}_${mat === gold ? 'trim' : 'plate'}`, skin, lod: lod * thrift, ...x }; if (thrift > 2 && mat === gold) o.outline = false; side ? both(g, mat, o) : rig.add(g, mat, o); } };
   /** 鉚釘 */
   const rivet = (h, r = 0.0050, mat = gold) => { const n = lite ? 6 : 10, g = kit.lathe(lite ? [[r * 1.2, -0.001], [r * 0.85, r * 0.6], [0.0001, r]] : [[r * 1.25, -0.001], [r * 1.25, r * 0.18], [r * 0.92, r * 0.30], [r * 0.80, r * 0.62], [r * 0.45, r * 0.90], [0.0001, r]], [0, 0, 0], n); g.rotateX(PI / 2); tex(g, mat === gold ? 'gold' : 'steel'); return { mat, g: kit.place(g, h.p, h.n) }; }, lifted = (b, s, t, h) => { const z = b(s, t); return { p: z.p.map((v, i) => v + z.n[i] * h), n: z.n }; };
   const tex = (g, n) => { const U = g.attributes.uv, P = g.attributes.position, f = plain(n); for (let i = 0; i < U.count; i++) U.setXY(i, ...f(P.getX(i), P.getY(i))); return g; };
@@ -98,10 +98,10 @@ export async function makeArmor(ctx, T, { id = 'ar', off = 0.0160, sleeve = 0.03
   }
   /** 仙袍的輕肩甲：一片尖盾形古金，寬邊、中央鏨花牌、兩角鉚釘。只有這一片是硬的，底下的布瓣由服裝檔做 */
   async function mantle() {
-    const bn = bone('mantle', 'shoulder', S, 'upperArm', 0.55, [1, 0, 0]), Rr = 0.070, X = (t) => S[0] + t * q, base = surf((u, t) => { const a = PI / 2 - u / Rr, [cy, z, ry, rz] = armC(X(t)), e = (0.0175 + 0.003 * smooth(-0.02, 0.07, t) + 0.010 * smooth(-0.015, -0.055, t)) * q; return [X(t), cy + sin(a) * (ry + e), z + cos(a) * (rz + e)]; }), sym = (L) => [...L, ...L.slice(1, -1).reverse().map(([a, b]) => [-a, b])], h = 1.50 * Rr;
+    const bn = bone('mantle', 'shoulder', S, 'upperArm', 0.55, [1, 0, 0]), Rr = 0.070, X = (t) => S[0] + t * q, base = surf((u, t) => { const a = PI / 2 - u / Rr, [cy, z, ry, rz] = armC(X(t)), e = (0.0175 + 0.003 * smooth(-0.02, 0.07, t) + 0.010 * smooth(-0.015, -0.055, t) + (thrift > 2 ? 0.017 : thrift > 1 ? 0.013 : 0.009) * smooth(0.45, 1.15, abs(u / Rr))) * q; return [X(t), cy + sin(a) * (ry + e), z + cos(a) * (rz + e)]; }), sym = (L) => [...L, ...L.slice(1, -1).reverse().map(([a, b]) => [-a, b])], h = 1.50 * Rr;
     put(sheet(base, sym([[0, -0.050], [h * 0.42, -0.044], [h * 0.80, -0.020], [h, 0.004], [h * 0.93, 0.030], [h * 0.52, 0.046], [h * 0.26, 0.058], [0, 0.082]]), { w: 0.0110, H: 0.0040, bulge: 1.04, face: 'gold', rings: 3, dome: (f) => 0.0030 * (1 - f), mid: [[0, -0.020], [0, 0.030]], res: 0.012 }), bn); await rest();
     put(sheet(base, sym([[0, -0.026], [0.024, -0.014], [0.037, 0.006], [0.020, 0.024], [0, 0.050]]), { w: 0.0036, H: 0.0024, lift: 0.0042, face: 'fili', uv: (s2, t) => fit('fili')(0.5 + s2 / 0.080, (t + 0.028) / 0.082), rings: 2, mid: [[0, -0.004], [0, 0.020]], res: 0.012, back: false }), bn);
-    for (const m of [1, -1]) rv(rivet(lifted(base, m * h * 0.80, 0.012, 0.0040), 0.0050 * q), bn); await rest();
+    for (const m of [1, -1]) rv(rivet(lifted(base, m * h * 0.80, 0.012, 0.0040), 0.0050 * q), bn, { lod: 0.06 / thrift }); await rest();
   }
   const strapUV = (g) => { const U = g.attributes.uv, f = fit('belt'); for (let i = 0; i < U.count; i++) U.setXY(i, ...f(0.04 + 0.44 * abs(2 * U.getX(i) - 1), 0.30 + 0.40 * U.getY(i))); };
 

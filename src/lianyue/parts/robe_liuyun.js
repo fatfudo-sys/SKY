@@ -2,6 +2,7 @@
 // 霜白交領上衣、白漸青入靛的窄長垂袖（蓮花藤蔓、金邊、裡層靛青袖緣、袖角玉珠流蘇）、靛青束腕與高腰封、青色繫帶、玉佩，
 // 前高後低的長襬（體側金線、雲頭）外疊兩片蓮花襬，靛青短裳、白長褲、白靴金飾；肩上一片輕金肩甲。
 import { dress, COAT } from './robe_wuxiu.js';
+import { DETAIL } from '../core/detail.js';
 import { makeArmor } from './armor_kit.js';
 import { xian, lian, xiu, duo, juan, grad } from './broider.js';
 
@@ -9,18 +10,19 @@ export async function build(ctx) {
   const { kit, form, rest, rig, canvasTex } = ctx, { lerp, smooth, clamp } = kit, J = form.joints, x0 = J.L_upperArm[0], xh = J.L_hand[0], xe = J.L_forearm[0], PI = Math.PI, id = 'ly', xS = xe - 0.055;
   const K = await dress(ctx, { id, xEnd: xS + 0.03, ink: '#566a8c', sleeveEase: kit.ease([[0, 0.0045], [0.16, 0.0080], [0.36, 0.0225], [1, 0.0235]]) }), { T, R, B, wl, WH, TLL, NV, G, TH, INK, prof, crease, rim, thread } = K, { fabric, gold, yW, yN, q, S, W, V, TAU } = T, { fy, line2 } = R, top = yW - 0.024;
   const navy = fabric('navy', { color: NV, spec: '#14141c' });
+  const thin = { low: 0.0080, med: 0.0040 }[DETAIL.name] || 0; // 省面後弦會往裡縮，外層多浮一點
   await K.upper({ low: fy(1.261), xS });
 
   /* ───────── 垂袖 ───────── */
-  { const a0 = xS - 0.018, a1 = xh - 0.100, drop = 0.655 * R.ky, wm = 196, hm = 790;
+  { const a0 = xS - 0.030, a1 = xh - 0.100, drop = 0.655 * R.ky, wm = 196, hm = 790;
     const pic = (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.30, WH], [0.50, '#d3e5e6'], [0.68, TLL], [0.84, '#6a9fab'], [1, '#4f7e94']]); crease(x, w, h, [[0.22, 0.14, 0.22, 0.10], [0.62, 0.16, 0.26, 0.18]]); xiu(x, ([a, b]) => [w - 19 - (a - 221) * 1.32, h * 0.485 + (b - 684) * 1.10], 3.6, TH, 'rgba(126,176,186,.75)'); x.fillStyle = G; x.fillRect(w - 13, 0, 13, h); };
     const inM = fabric('sleeve_in', { map: R.sleeveArt(512, 256, wm, hm, (x, w, h) => { grad(x, 0, 0, w, h, [[0, TLL], [0.30, '#74aeb2'], [0.36, '#4d5a80'], [0.40, NV], [1, NV]]); }) });
     const Z = R.wide({ x0: a0, x1: a1, drop, mat: fabric('wide', { side: ctx.GX.FrontSide, map: R.sleeveArt(1024, 512, wm, hm, pic), ...wl }), lining: K.lining, inner: inM, innerExt: 0.022, back: 0.050, body: 0.026, e: 0.0165, sq: 0.76, nu: 40, r: [0.0022, 0.0058], under: 0.016 }); R.sleeveTassel(Z, { cord: thread, len: 0.075 }); await rest();
     /* 束腕：靛青緞、兩道金箍、手背尖飾 */
     const xb = xe + 0.010, brac = fabric('bracer', { spec: '#2a2a38', map: canvasTex(512, 512, (x, w, h) => { x.fillStyle = NV; x.fillRect(0, 0, w, h); T.weave(x, w, h, '#6a72a6', 0.4, 7); x.fillStyle = G; for (const v of [0.045, 0.40]) x.fillRect(0, h * v, w, h * 0.022); for (let i = 0; i < 4; i++) { x.save(); x.translate((i + 0.5) * w / 4, h * 0.22); x.strokeStyle = G; x.lineWidth = 4; T.ruyi(x, 0, 0, 92); x.restore(); } }) });
-    T.sleeve(xb, xh + 0.004, (v) => 0.0070 + 0.0024 * (1 - v), brac, { nv: 10, nu: 22 }); for (const [x, r] of [[xh - 0.062, 0.0030], [xh + 0.003, 0.0026]]) T.hoop(x, 0.0078, gold, { r: [r, 0.0022] }); await rest(); }
+    T.sleeve(xb, xh + 0.004, (v) => lerp(0.0012, 0.0082, smooth(0.36, 0.56, v)) - 0.0012 * v, brac, { nv: 10, nu: 22 }); for (const [x, r] of [[xh - 0.062, 0.0030], [xh + 0.003, 0.0026]]) T.hoop(x, 0.0078, gold, { r: [r, 0.0022] }); await rest(); }
   /* 上袖口的金邊 */
-  { const g = kit.grid((u, v) => { const [dx, e] = [[-0.0050, -0.001], [-0.0036, 0.0036], [0.0036, 0.0036], [0.0050, -0.001]][Math.round(v * 3)]; return T.tubeAt(xS + dx, u * TAU, 0.0255 + e); }, 36, 3, { closedU: true, flip: true }); T.both(kit.smoothCrease(g, 0.5), gold, { name: `${id}_trim`, skin: T.armSkin, outlineScale: 0.55 }); } await rest();
+  { const g = kit.grid((u, v) => { const [dx, e] = [[-0.0050, -0.001], [-0.0036, 0.0036], [0.0036, 0.0036], [0.0050, -0.001]][Math.round(v * 3)]; return T.tubeAt(xS + dx, u * TAU, 0.0255 + thin + e); }, 36, 3, { closedU: true, flip: true }); T.both(kit.smoothCrease(g, 0.5), gold, { name: `${id}_trim`, skin: T.armSkin, outlineScale: 0.55, lod: 0.08 }); } await rest();
 
   /* ───────── 長襬：體側前高後低的一片，外疊蓮花襬 ───────── */
   const lead = kit.ease([[0.20, 1.86], [0.34, 1.78], [0.46, 1.62], [0.60, 1.34], [0.74, 1.06], [0.88, 0.82], [1.00, 0.68], [1.10, 0.62]]), Yy = (y) => 0.088 + (y - J.L_foot[1]) / R.ky, SF = R.coat(COAT.map((r, i) => (i > 3 ? [r[0], r[1] * [0.96, 0.92, 0.90][i - 4], r[2] - 0.016 * (i - 3), r[3], r[4] + 0.010 * (i - 3)] : r)));
@@ -58,6 +60,6 @@ export async function build(ctx) {
 
   /* ───────── 輕金肩甲：金片在上、白瓣金邊在下 ───────── */
   { const rimP = (l, sd) => (p) => { const x = p[0] * sd, a = Math.atan2(p[2] - S[2], p[1] - S[1] + 0.012), c = Math.max(0, Math.cos(a * 0.92)); return Math.min(S[0] + (0.004 + l * Math.pow(c, 1.5)) * q - x, p[1] - S[1] + (0.020 + l * 0.35) * q + (x < S[0] ? 1.4 : 0.30) * (x - S[0]), x - (S[0] - 0.052)); };
-    const pet = fabric('petal', { ...wl, color: WH }); for (const sd of [1, -1]) { const a = T.wear(B, pet, { g: rimP(0.108, sd), off: 0.0075 }); T.trim(a, gold, { r: [0.0030, 0.0020] }); const m = T.wear(B, navy, { g: rimP(0.080, sd), off: 0.0112 }); T.trim(m, gold, { r: [0.0030, 0.0022] }); } await rest(); await (await makeArmor(ctx, T, { id: 'lya' })).mantle(); }
+    const pet = fabric('petal', { ...wl, color: WH }); for (const sd of [1, -1]) { const a = T.wear(B, pet, { g: rimP(0.108, sd), off: 0.0075 }); T.trim(a, gold, { r: [0.0030, 0.0020] }); const m = T.wear(B, navy, { g: rimP(0.080, sd), off: 0.0112 + thin }); T.trim(m, gold, { r: [0.0030, 0.0022] }); } await rest(); await (await makeArmor(ctx, T, { id: 'lya' })).mantle(); }
  
 }
