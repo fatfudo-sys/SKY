@@ -11,7 +11,7 @@ export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () =>
      yW = J.spine[1] + 0.004, yN = J.neck[1], V = (x, y, z) => new GX.Vector3(x, y, z);
   const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
   const row = (f) => { let v0 = NaN, r; return (v) => (v === v0 ? r : ((v0 = v), (r = f(v)))); };
-  let nx = 0.04; while (anat.neckSDF([nx, yN + 0.03, -0.018]) < 0) nx += 0.0005; // 頸半寬
+  const zN = J.neck[2] + 0.018; let nx = 0.03; while (anat.neckSDF([nx, yN + 0.03, zN]) < 0) nx += 0.0005; // 頸半寬
 
   /* ───────── 衣身底面 ───────── */
   const armT = row((x) => anat.armAt(x)), eT = row((y) => E0 + 0.007 * smooth(S[1] - 0.06 * q, yW + 0.07, y) * smooth(yW + 0.036, yW + 0.066, y));
@@ -52,7 +52,7 @@ export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () =>
 
   /* ───────── 交領：左襟在上（右衽），一路斜到角色右腰。d>0 有布 ───────── */
   const yA = yN - 0.002 * q, xA = nx + 0.016, xB = -0.112 * q, t0 = (y) => clamp((yA - y) / (yA - yW), 0, 1.2), xe = (y) => (y > yA ? xA : lerp(xA, xB, Math.pow(t0(y), 0.72))), dF = (x, y) => { const e = 0.004, s = (xe(y + e) - xe(y - e)) / (2 * e); return (x - xe(y)) / Math.sqrt(1 + s * s); };
-  const collarOf = (f, m, up) => (p) => lerp((yN + up * q - p[1]) + 0.95 * Math.max(0, Math.hypot(p[0], p[2] + 0.020) - nx - 0.032), f(p[0] * m, p[1]), smooth(-0.036, -0.006, p[2] + 0.004)), collar = (m, up = 0.030) => collarOf(dF, m, up), dL = collar(1), dR = collar(-1), vL = (p) => (p[0] >= 0 ? 1 : Math.max(p[2] - 0.020, -0.042 - p[2])); // vL：左襟在角色右肩那一段不存在（由右襟接手），<0 處不可當成左襟的邊
+  const collarOf = (f, m, up) => (p) => lerp((yN + up * q - p[1]) + 0.95 * Math.max(0, Math.hypot(p[0], p[2] - zN) - nx - 0.027), f(p[0] * m, p[1]), smooth(-0.036, -0.006, p[2] + 0.004)), collar = (m, up = 0.030) => collarOf(dF, m, up), dL = collar(1), dR = collar(-1), vL = (p) => (p[0] >= 0 ? 1 : Math.max(p[2] - 0.020, -0.042 - p[2])); // vL：左襟在角色右肩那一段不存在（由右襟接手），<0 處不可當成左襟的邊
 
   /* ───────── 腰下的裙面：腰臀貼身、往下漸開。a：0 正前、+π/2 角色左側 ───────── */
   const hipY = J.hips[1] - 0.030 * q, [hw, hf, hb] = anat.torsoAt(hipY), [, wf, wb] = anat.torsoAt(yW), cz = (wf + wb) / 2, floor = J.L_foot[1];

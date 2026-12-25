@@ -465,7 +465,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
       const t = clamp((y - pit) / (chin + 0.02 - pit)), mx = lerp(9, 46, t); d += 1.5 * soft * gauss(ax - mx, 5.5) * smooth(-0.02, 0.12, t) * (1 - smooth(0.7, 1, t)) * fr;   // 胸鎖乳突肌
       d -= 3.4 * soft * gauss(ax, 7) * gauss((y - pit) / MM, 7) * fr;                                                                                 // 胸骨上窩
       d += 2.8 * soft * gauss((y - (pit - 0.004 + 0.10 * Math.max(0, ax - 12) * MM)) / MM, 4.8) * smooth(8, 18, ax) * (1 - smooth(95, 125, ax)) * fr * q; // 鎖骨
-      d += 9 * Math.pow(up, 1.5) * (0.7 + 0.3 * sx);                                                                                          // 上緣外擴，接進下顎底
+      d += 9 * Math.pow(up, 1.5) * (0.7 + 0.3 * sx) * lerp(0.08, 1, smooth(-0.75, 0.05, Math.cos(th)));                                                                                          // 上緣外擴，接進下顎底
       px += h.n[0] * d * MM; pz += h.n[2] * d * MM; void a;
       if (probe) { let f = 1; while (f > 0.4 && anat.headSDF([px * f, y, -0.012 + (pz + 0.012) * f]) > -0.002) f -= 0.04; tuck[i] = f; continue; }
       if (tuck[i] < 1) { const f = lerp(1, tuck[i], smooth(0.15, 1, up)); px *= f; pz = -0.012 + (pz + 0.012) * f; }

@@ -5,7 +5,7 @@ import { footPivot, TILT } from './ik.js';
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2, wrap1 = (x) => ((x % 1) + 1) % 1;
 
 const SIDE = { clav: [0, 0], u: [0.235, -0.965, 0.02], f: [0.12, -0.965, 0.235], h: [0.05, -0.965, 0.25], p: [-0.97, -0.06, 0.20], ik: 0, t: [0.2, 1.0, 0.05], e: [0.9, -0.3, -0.2], fin: 'relaxed', foot: [0.020, 0, 0], fr: [0, 0.17, 0], toe: 0, knee: [0.12, 0, 1] };
-export const MSTAND = { hold: [0, 0, 0, 0], tilt: TILT, turn: 0, hip: [0, -0.008, 0], hipR: [0, 0, 0], spine: [0.005, 0, 0], chest: [-0.035, 0, 0], neck: [0.03, 0, 0], head: [0.005, 0, 0], L: SIDE, R: SIDE };
+export const MSTAND = { hold: [0, 0, 0, 0], tilt: TILT, turn: 0, hip: [0, -0.008, 0], hipR: [0, 0, 0], spine: [0.005, 0, 0], chest: [-0.005, 0, 0], neck: [0.11, 0, 0], head: [-0.05, 0, 0], L: SIDE, R: SIDE };
 
 /** 年紀越長動作越收、越慢 */
 const calm = (c) => (c.form?.stage === 'adult' ? 0.8 : 1);
@@ -31,7 +31,7 @@ const m_idle = { as: 'idle', loop: true, dur: 24, expr: { smile: 0.10 }, breathe
     add(P, 'L.u', 0.010 * drift(q, 3), 0, 0.022 * drift(q, 5)); add(P, 'L.f', 0, 0, 0.03 * drift(q, 6)); fingers(P, q, 'L'); fingers(P, q + 2, 'R', 0.5);
   } };
 /** 展示：正面靜立，兩手自然垂下 */
-const m_portrait = { as: 'portrait', loop: true, dur: 8, expr: { smile: 0.08 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, hip: [0.016, -0.012, 0], hipR: [0, 0.05, 0.030], spine: [0.005, 0, -0.026], chest: [-0.040, -0.05, -0.014], head: [0.005, 0.02, 0.014], L: { ...SIDE, fin: 'soft', u: [0.185, -0.975, 0.02], foot: [0.012, 0, -0.012], fr: [0, 0.10, 0] }, R: { ...SIDE, fin: 'soft', u: [0.225, -0.965, -0.03], f: [0.10, -0.94, 0.32], foot: [0.030, 0, 0.050], fr: [0, 0.36, 0], knee: [0.26, 0, 1] } }] };
+const m_portrait = { as: 'portrait', loop: true, dur: 8, expr: { smile: 0.08 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, hip: [0.016, -0.012, 0], hipR: [0, 0.05, 0.030], spine: [0.005, 0, -0.026], chest: [-0.010, -0.05, -0.014], head: [-0.05, 0.02, 0.014], L: { ...SIDE, fin: 'soft', u: [0.185, -0.975, 0.02], foot: [0.012, 0, -0.012], fr: [0, 0.10, 0] }, R: { ...SIDE, fin: 'soft', u: [0.225, -0.965, -0.03], f: [0.10, -0.94, 0.32], foot: [0.030, 0, 0.050], fr: [0, 0.36, 0], knee: [0.26, 0, 1] } }] };
 
 /** 走：腳步落在身體兩側而非一直線，髖幾乎不擺，肩臂自然反擺 */
 const m_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50, pow: 0.72 }, expr: { smile: 0.10 }, breathe: 0.5, look: 0.8, keys: [{ t: 0, ...MSTAND }],

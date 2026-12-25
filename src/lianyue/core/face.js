@@ -62,8 +62,10 @@ export function makeFace(SP) {
     z += MUZ(y) * gauss(ax, SP.mouth.muzzleW ?? 10.5);
     z += S.apple * gauss(ax - 43, 13) * gauss(mm(1.4985), 11) - S.inner * gauss(ax - 19, 7.5) * gauss(mm(1.530), 8) - S.socket * gauss(ax - 42, 17) * gauss(mm(1.527), 13) + S.zygoma * gauss(ax - 65, 7) * gauss(mm(1.522), 12);
     if (S.brow) z += S.brow * (gauss(ax - 26, 15) * gauss(mm(S.browY ?? 1.5455), 5.2) + 0.45 * gauss(ax, 11) * gauss(mm(1.5440), 7)); // 眉骨
+    if (S.nasion) z -= S.nasion * gauss(ax, 7.5) * gauss(mm(1.5335), 5.2);                                         // 鼻根凹：側面眉與鼻之間的轉折
+    if (S.fore) z += S.fore * gauss(ax, 34) * gauss(mm(1.5730), 13);                                              // 額頭微隆
     if (S.hollow) z -= S.hollow * gauss(ax - 49, 9) * gauss(mm(1.4870), 11);                                      // 顴下收
-    if (S.chin) z += S.chin * gauss(ax, S.chinW ?? 10) * gauss(mm(SP.sect[0][0] + 0.0095), 5.5) - 0.55 * S.chin * gauss(ax, 13) * gauss(mm(MY - 0.0125), 3.6); // 頦與唇下溝
+    if (S.chin) z += S.chin * gauss(ax, S.chinW ?? 10) * gauss(mm(SP.sect[0][0] + 0.0095), 5.5) - (S.groove ?? 0.55 * S.chin) * gauss(ax, 13) * gauss(mm(MY - 0.0125), 3.6); // 頦與唇下溝
     if (S.jaw) z += S.jaw * gauss(ax - 46, 7) * gauss(mm(1.4625), 8);                                             // 下顎線
     return z * MM;
   }
