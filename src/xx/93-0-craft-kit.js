@@ -357,8 +357,8 @@ function screen(def) {
     S._fin = fin; if (!flat && K() && K().isOpen()) { try { await K().play(L, Object.assign({ mats: o.mats.slice(0, 8), fast: o.fast }, st.play)); } catch (e) { XX.logErr('craftKit.play', e); } fin(); }
     else { $.stage.classList.add('hot'); await new Promise(r => { S._flatEnd = r; setTimeout(r, o.fast ? 700 : 1800); }); $.stage.classList.remove('hot'); fin(); }
   }
-  function endRes(quiet) { S.res = null; S._fin = null; el.classList.remove('res', 'play'); put($.rs, ''); if (K() && K().isOpen()) K().idle(); if (!quiet) refresh(); }
-  function onStage(n, v) { if (!S.on) return; snd(n, v); if (STEP[n] != null && el.classList.contains('play')) $.sk.textContent = STEP[n]; if (n === 'show' && S._fin) setTimeout(() => { if (S._fin && el.classList.contains('play')) S._fin(); }, 620); if (n === 'lost') { flat = true; flatPic(); if (S._fin && S.busy) S._fin(); } }
+  function endRes(quiet) { seq++; S.busy = false; S.res = null; S._fin = null; el.classList.remove('res', 'play'); put($.rs, ''); if (K() && K().isOpen()) K().idle(); if (!quiet) refresh(); }
+  function onStage(n, v) { if (!S.on) return; snd(n, v); if (STEP[n] != null && el.classList.contains('play')) $.sk.textContent = STEP[n]; if (n === 'show' && S._fin) { const f = S._fin; setTimeout(() => { if (S._fin === f && el.classList.contains('play')) f(); }, 620); } if (n === 'lost') { flat = true; flatPic(); if (S._fin && S.busy) S._fin(); } }
 
   // ---- 3D 舞台；開不了就畫一口平面的爐 ----
   const box = () => { const a = $.stage.getBoundingClientRect(), m = $.mid.getBoundingClientRect(), r = S.res || el.classList.contains('play'); if (r) { const h = a.height, low = innerHeight <= 540; const b = $.rs.firstChild; if (low && S.res && b) return { x: 0, y: 4, w: Math.max(120, b.offsetLeft - 8), h: h - 8 }; return { x: 0, y: low ? 4 : h * .05, w: a.width, h: el.classList.contains('play') ? h * (low ? .92 : .82) : Math.max(h * .3, ($.rs.firstChild ? $.rs.firstChild.offsetTop : h * .5) - 12) }; } return { x: m.left - a.left, y: m.top - a.top, w: m.width, h: m.height - 4 }; };
