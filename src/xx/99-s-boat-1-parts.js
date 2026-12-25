@@ -14,14 +14,20 @@ const S = BK.S = { NONE: 0, HULL: 1, SAIL: 2, TRIM: 3, LAMP: 4, EL: 5, CORE: 6 }
 const KD = BK.KD = { RIGID: 0, BILLOW: 1, FLUTTER: 2, HANG: 3, SWAY: 4, EL: 8 };               // 會動的方式；8–12 只在該五行時出現（木火土金水）
 const BN = BK.BN = { HULL: 0, SAIL1: 1, SAIL2: 2, SAIL3: 3, RUDDER: 4, WINGL: 5, WINGR: 6, DISCL: 7, DISCR: 8, CORE: 9, RING1: 10, RING2: 11, RING3: 12, FLOAT: 13 };
 
+const segs = r => r < .03 ? 4 : r < .06 ? 5 : r < .11 ? 6 : r < .2 ? 8 : r < .34 ? 10 : r < .6 ? 14 : 40;
 class B extends K.Bld {
   constructor(cap) { super(cap || 8192); this.e = new Uint8Array(this.cap * 4); this.clr(); }
-  clr() { this.bn = 0; this.sl = 0; this.kd = 0; this.hy = 0; this.od = 0; this.oj = 0; this.auto = null; this.cl = 0; }
+  clr() { this.rg = null; this.bn = 0; this.sl = 0; this.kd = 0; this.hy = 0; this.od = 0; this.oj = 0; this.auto = null; this.cl = 0; }
   need(v, i) { super.need(v, i); if (this.e && this.e.length < this.cap * 4) { const a = new Uint8Array(this.cap * 4); a.set(this.e); this.e = a; } }
   mat(id, c, k) { super.mat(id, c, k); this.sl = this.auto && this.auto[id] || 0; this.oj = (this.oj * 5 + 3) & 15; return this; }
   s(n) { this.sl = n; return this; }                            // 換色槽
   bone(n) { this.bn = n; return this; }
   kind(k, y) { this.kd = k; if (y !== undefined) this.hy = y; return this; }   // HANG：y = 掛點高（世界座標）
+  // 越小的東西段數越少：遠看一樣，三角形少一半
+  lathe(cx, y0, cz, pr, seg, ao, sq) { let R = 0; for (const q of pr) R = Math.max(R, q[0]); return super.lathe(cx, y0, cz, pr, Math.min(seg, segs(R)), ao, sq); }
+  pole(A, C, r0, r1, seg, cap) { return super.pole(A, C, r0, r1, Math.min(seg, segs(Math.max(r0, r1))), cap); }
+  box(x, y, z, w, h, d, o) { if (o && o.ch && Math.min(w, h, d) < .11) o = Object.assign({}, o, { ch: 0 }); return super.box(x, y, z, w, h, d, o); }
+  el(k, f) { const a = this.ni; this.kd = 0; f(); (this.rg = this.rg || []).push([k, a, this.ni]); }   // 只有某一五行才畫的一段
   ord(v) { this.od = clamp(v, 0, 1) * 224; return this; }        // 升階時組裝的先後 0..1
   V(x, y, z, nx, ny, nz, tx, ty, tz, u, v, a) {
     const n = super.V(x, y, z, nx, ny, nz, tx, ty, tz, u, v, a), q = n * 4, e = this.e;
@@ -30,6 +36,8 @@ class B extends K.Bld {
 }
 BK.B = B;
 const rng = BK.rng = P.rng;
+// 欄杆：近處用真的細條，其餘用鏤空格子（aux 3 = 沒有糊紙）
+BK.rail = (b, lod, L, h) => { const i0 = b.nv; b.auto = { [M.LACQ]: S.TRIM }; P.rail(b, lod, L, 0, h, [1, 1, 1], { m: M.LACQ }); b.auto = null; for (let i = i0; i < b.nv; i++) if ((b.u8[i * K.STR + 23] & 31) === M.LATT) b.u8[i * K.STR + 27] = 3; };
 
 // ---- 曲線工具 ---------------------------------------------------------------------------------------------------------------
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nor = a => { const l = hyp(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -40,7 +48,7 @@ const curve = (pts, n) => { const o = [], m = pts.length - 1; for (let i = 0; i 
 function frames(pts, up) { const n = pts.length, F = []; let u0 = up || [0, 1, 0]; for (let i = 0; i < n; i++) { const t = nor(sub(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)])); let s = crs(u0, t); if (hyp(...s) < .08) s = F.length ? F[F.length - 1][1] : crs([0, 0, 1], t); s = nor(s); const u = crs(t, s); F.push([t, s, u]); if (!up) u0 = u; } return F; }
 // 圓管：r 可為函式 t → 半徑（或 [橫, 縱]）
 function tube(b, pts, r, seg, o) {
-  o = o || {}; const n = pts.length, F = frames(pts, o.up), i0 = b.nv; let v = 0; b.need((seg + 1) * n + 2, seg * n * 6);
+  o = o || {}; { let R = 0; for (const t of [0, .33, .66, 1]) { const q = typeof r === 'function' ? r(t) : r; R = Math.max(R, q.length ? Math.max(q[0], q[1]) : q); } seg = Math.min(seg, segs(R)); } const n = pts.length, F = frames(pts, o.up), i0 = b.nv; let v = 0; b.need((seg + 1) * n + 2, seg * n * 6);
   for (let i = 0; i < n; i++) { const p = pts[i], [t, s, u] = F[i], q = typeof r === 'function' ? r(i / (n - 1)) : r, rx = q.length ? q[0] : q, ry = q.length ? q[1] : q; if (i) v += hyp(...sub(p, pts[i - 1]));
     const dr = typeof r === 'function' ? (x => x.length ? x[0] : x)(r(Math.min(1, (i + .5) / (n - 1)))) - (x => x.length ? x[0] : x)(r(Math.max(0, (i - .5) / (n - 1)))) : 0, sl = dr / (hyp(...sub(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)])) * .5 + 1e-4);
     for (let j = 0; j <= seg; j++) { const a = j / seg * TAU, c = cos(a), z = sin(a), N = nor([s[0] * c * ry + u[0] * z * rx - t[0] * sl * rx, s[1] * c * ry + u[1] * z * rx - t[1] * sl * rx, s[2] * c * ry + u[2] * z * rx - t[2] * sl * rx].map(x => x + 0)); const T = [s[0] * z - u[0] * c, s[1] * z - u[1] * c, s[2] * z - u[2] * c]; b.V(p[0] + s[0] * c * rx + u[0] * z * ry, p[1] + s[1] * c * rx + u[1] * z * ry, p[2] + s[2] * c * rx + u[2] * z * ry, N[0], N[1], N[2], T[0], T[1], T[2], -a * Math.max(rx, ry), v, o.ao); } }
@@ -49,7 +57,7 @@ function tube(b, pts, r, seg, o) {
 }
 // 方料沿曲線：截面 w（橫）× h（縱），底在線上（o.mid 置中）。稜角分明，接頭斜接。o.taper(t)、o.up
 function rib(b, pts, w, h, o) {
-  o = o || {}; const n = pts.length, F = frames(pts, o.up || [0, 1, 0]), c = b.lod === 0 && !o.sharp ? Math.min(.018, w * .2, h * .2) : 0, y0 = o.mid ? -h / 2 : 0, W = w / 2;
+  o = o || {}; const n = pts.length, F = frames(pts, o.up || [0, 1, 0]), c = b.lod === 0 && !o.sharp && Math.min(w, h) > .09 ? Math.min(.018, w * .2, h * .2) : 0, y0 = o.mid ? -h / 2 : 0, W = w / 2;
   const sec = c ? [[-W + c, y0], [W - c, y0], [W, y0 + c], [W, y0 + h - c], [W - c, y0 + h], [-W + c, y0 + h], [-W, y0 + h - c], [-W, y0 + c]] : [[-W, y0], [W, y0], [W, y0 + h], [-W, y0 + h]], m = sec.length; let L = 0; const V = [0]; for (let i = 1; i < n; i++) V.push(L += hyp(...sub(pts[i], pts[i - 1])));
   const at = (i, q) => { const k = o.taper ? o.taper(i / (n - 1)) : 1, [, s, u] = F[i], p = pts[i]; return [p[0] + (s[0] * q[0] + u[0] * q[1]) * k, p[1] + (s[1] * q[0] + u[1] * q[1]) * k, p[2] + (s[2] * q[0] + u[2] * q[1]) * k]; };
   b.need(m * n * 2 + 2 * m, m * n * 6 + m * 6); let uu = 0;
@@ -59,12 +67,12 @@ function rib(b, pts, w, h, o) {
   if (!o.noCap) for (const e of [0, n - 1]) { const k = e ? 1 : -1, t = F[e][0], s = F[e][1], i0 = b.nv; for (const q of sec) b.V(...at(e, q), t[0] * k, t[1] * k, t[2] * k, ...s, q[0], q[1], .9); for (let j = 1; j < m - 1; j++) e ? b.T(i0, i0 + j, i0 + j + 1) : b.T(i0, i0 + j + 1, i0 + j); }
 }
 // 繩：兩端之間自然下垂 sag 公尺
-const rope = (b, A, C, r, sag, seg) => { const n = b.lod ? 4 : seg || 8, p = []; for (let i = 0; i <= n; i++) { const t = i / n, q = mix3(A, C, t); q[1] -= (sag || 0) * 4 * t * (1 - t); p.push(q); } b.mat(M.CLOTH, [.62, .50, .34]).aux(1); tube(b, p, r || .016, b.lod ? 3 : 5, { open: 1 }); };
+const rope = (b, A, C, r, sag, seg) => { const n = b.lod ? 4 : seg || 8, p = []; for (let i = 0; i <= n; i++) { const t = i / n, q = mix3(A, C, t); q[1] -= (sag || 0) * 4 * t * (1 - t); p.push(q); } b.mat(M.CLOTH, [.62, .50, .34]).aux(1); tube(b, p, r || .016, 3, { open: 1 }); };
 // 橢球；o.n：圓滑度
-const ball = (b, x, y, z, rx, ry, rz, sg, o) => { const s = b.lod ? Math.max(6, sg * .6 | 0) : sg || 12; b.lump(x, y, z, rx, ry, rz, s, Math.max(4, s * .6 | 0), 0, () => .5); void o; };
+const ball = (b, x, y, z, rx, ry, rz, sg, o) => { const s = Math.min(b.lod ? Math.max(6, sg * .6 | 0) : sg || 12, rx < .05 ? 5 : rx < .11 ? 6 : rx < .2 ? 8 : 14); b.lump(x, y, z, rx, ry, rz, s, Math.max(4, s * .6 | 0), 0, () => .5); void o; };
 // 葉片／羽毛：自 p 沿 d 長 l、寬 w，up 方向彎 cv；兩面都看得到
 function blade(b, p, d, up, l, w, cv, ns, o) {
-  d = nor(d); let s = nor(crs(up, d)); const u = crs(d, s), n = ns || (b.lod ? 3 : 5), i0 = b.nv, th = o && o.ridge || .16, wf = o && o.shape || (t => Math.pow(sin(PI * Math.min(1, .12 + t * .92)), .75)); b.need((n + 1) * 3, n * 12);
+  d = nor(d); let s = nor(crs(up, d)); const u = crs(d, s), n = Math.min(ns || (b.lod ? 3 : 5), l < .25 ? 2 : l < .7 ? 3 : 5), i0 = b.nv, th = o && o.ridge || .16, wf = o && o.shape || (t => Math.pow(sin(PI * Math.min(1, .12 + t * .92)), .75)); b.need((n + 1) * 3, n * 12);
   for (let i = 0; i <= n; i++) { const t = i / n, c = p.map((q, k) => q + d[k] * l * t + u[k] * cv * l * t * t), hw = w * .5 * (i === n ? .02 : wf(t)), tg = nor(add(d, u, 2 * cv * t)), nn = nor(crs(tg, s)); for (const e of [-1, 0, 1]) { const N = nor(add(nn, s, e * .35)), h = e ? 0 : hw * th; b.V(c[0] + s[0] * hw * e + nn[0] * h, c[1] + s[1] * hw * e + nn[1] * h, c[2] + s[2] * hw * e + nn[2] * h, ...N, ...s, e * hw, t * l, .75 + .25 * t); } }
   for (let i = 0; i < n; i++) for (const e of [0, 1]) { const a = i0 + i * 3 + e; b.Q(a, a + 1, a + 4, a + 3); }
 }
