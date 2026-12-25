@@ -8,6 +8,8 @@ import { lid } from './features.js';
 import { SQUARE } from './face_presets.js';
 import '../people/clips_fang.js';
 import '../people/clips_lin.js';
+import '../people/clips_su.js';
+import '../people/clips_bai.js';
 import '../people/clips_men.js';
 import '../people/clips_mei.js';
 
@@ -47,18 +49,20 @@ export const PEOPLE = {
     hair: ['高馬尾', 'p_lin:hair', ['hairband']], outfit: ['霜白長衫', 'p_lin:outfit', ['a_main', 'a_teal', 'a_navy', 'gold', 'silver']], stance: 'p_lin_idle', gesture: 'p_lin_cloth', weapon: { id: 'shuangzhi', tier: 0 } },
   /* 蘇清荷：丹房裡忙個不停的師姐。圓臉、大杏眼、左頰一個酒窩、鼻尖一抹炭灰 */
   su: { name: '蘇清荷', age: 23, base: 'fAdult', H: 1.60, build: { sh: 0.99, ch: 1.02, wa: 1.03, hp: 1.03, dp: 1.02, lm: 1.04, nk: 0.99, head: 0.99 },
-    face: { shape: { apple: 3.2, inner: 2.0, zygoma: 0.4, socket: 2.4, hollow: 0, chin: 1.4, chinW: 11, groove: 1.6, jaw: 0 }, long: 0.880, chin: 1.60, jaw: 1.24, cheek: 1.045, temple: 0.985, edge: 0.005, gap: 0.0016, eyeK: 1.05, low: -1.6, one: { k_dimple: 1 }, smudge: 1,
+    face: { shape: { apple: 3.2, inner: 2.0, zygoma: 0.4, socket: 2.4, hollow: 0, chin: 2.0, chinW: 10, groove: 1.6, jaw: 0 }, long: 0.935, chin: 1.36, jaw: 1.13, cheek: 1.025, temple: 0.985, edge: 0.005, gap: 0.0016, eyeK: 1.0, low: -1.6, one: { k_dimple: 1 }, smudge: 1,
       lids: { name: '蘇清荷', ...lid(-17.8, -2.0, 20.2, 2.0, 11.6, 0.50, 11.8, 0.52, 0.43), iris: [12.8, 14.0], crease: 4.0, close: 8.8, lash: [1, 0.7, 1.1, 1.1] },
       brow: { name: '蘇清荷', path: [[-14.5, 23.0], [-7.5, 25.6], [0, 27.2], [8, 27.4], [15, 25.8], [22, 22.0]], half: 1.45, soft: 0.8 },
-      nose: { name: '蘇清荷', h: 0.80, wide: 0.98, wing: 0.2, bridge: 0.62, up: 0.0026 }, lips: { name: '蘇清荷', w: 1.18, up: 0.92, lo: 1.06, curve: 3.8, bow: 0.8 }, mark: 'k_dimple', paint: { blush: 0.36, plane: 0.35, lipC: '#ec8c78', lip: 0.74 } },
-    colors: { skin: '#ffe9d9', hair: '#6a412b', hairTip: '#8d5c3c', iris: '#9a6430', a_main: '#f6efdd', a_teal: '#8fbdab', a_navy: '#4f7f73', hairband: '#e0a93c', gold: '#dba94a' }, hair: 'b_long.f_mid', outfit: 'w_subu' },
+      nose: { name: '蘇清荷', h: 0.86, wide: 0.94, wing: 0.2, bridge: 0.74, up: 0.0026 }, lips: { name: '蘇清荷', w: 1.18, up: 0.92, lo: 1.06, curve: 3.8, bow: 0.8 }, mark: 'k_dimple', paint: { blush: 0.20, plane: 0.35, lipC: '#ec8c78', lip: 0.74 } },
+    colors: { skin: '#ffe9d9', hair: '#6a412b', hairTip: '#8d5c3c', iris: '#9a6430', a_main: '#f6efdd', a_teal: '#8fbdab', a_navy: '#4f7f73', hairband: '#e0a93c', gold: '#dba94a' }, 
+    hair: ['雙環髻', 'p_su:hair', ['hairband', 'gold']], outfit: ['青瓷半臂', 'p_su:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']], stance: 'p_su_idle', gesture: 'p_su_pat', weapon: null },
   /* 白芷：內門的毒修。瓜子臉、狐形長眼、右眼下一顆小痣，笑意總有三分不懷好意 */
   bai: { name: '白芷', age: 25, base: 'fAdult', H: 1.70, build: { sh: 0.965, ch: 0.98, wa: 0.93, hp: 1.0, dp: 0.96, lm: 0.95, arm: 1.02, nk: 0.92, head: 0.965 },
-    face: { shape: { apple: 0.8, zygoma: 3.0, hollow: 1.2, socket: 3.8, chin: 2.6, chinW: 6.5 }, long: 1.020, chin: 0.88, jaw: 0.89, cheek: 1.0, temple: 0.985, edge: 0.003, gap: 0.0004, low: -1.2, one: { k_tear: -1 },
+    face: { shape: { apple: 0.8, zygoma: 3.0, hollow: 1.2, socket: 3.8, chin: 2.6, chinW: 9 }, long: 1.020, chin: 1.02, jaw: 0.98, cheek: 1.0, temple: 0.985, edge: 0.003, gap: 0.0004, low: -1.2, one: { k_tear: -1 },
       lids: { name: '白芷', ...lid(-20.8, -4.6, 24.6, 7.2, 7.8, 0.64, 8.2, 0.40), iris: [11.0, 11.8], crease: 4.0, close: 6.2, lash: [1.4, 2.2, 0.7, 1] },
-      brow: { name: '白芷', path: [[-16.5, 21.8], [-9, 24.8], [0, 28.2], [10, 30.8], [19, 30.2], [30.5, 24.6]], half: 0.98, soft: 0.9 },
+      brow: { name: '白芷', path: [[-16.5, 21.8], [-9, 24.8], [0, 28.2], [10, 30.8], [19, 30.2], [30.5, 24.6]], half: 1.15, soft: 0.9 },
       nose: { name: '白芷', h: 1.05, wide: 0.84, wing: 0.15, bridge: 1.10 }, lips: { name: '白芷', w: 1.06, up: 1.02, lo: 1.14, curve: 3.2, bow: 1.4 }, mark: 'k_tear', paint: { blush: 0.06, plane: 0.85, lip: 0.84, lipC: '#d3667a', shadow: 0.46 } },
-    colors: { skin: '#fdeae4', hair: '#33233f', hairTip: '#573a68', iris: '#7d5fa6', a_main: '#efe9dc', a_teal: '#a98cc8', a_navy: '#2f4d43', hairband: '#8463ae', gold: '#c9ccd8' }, hair: 'b_long.f_mid', outfit: 'w_subu' },
+    colors: { skin: '#fdeae4', hair: '#33233f', hairTip: '#573a68', iris: '#7d5fa6', a_main: '#efe9dc', a_teal: '#a98cc8', a_navy: '#2f4d43', hairband: '#8463ae', gold: '#c9ccd8' }, 
+    hair: ['銀鏈粗辮', 'p_bai:hair', ['hairband', 'gold']], outfit: ['丁香斜襟', 'p_bai:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']], stance: 'p_bai_idle', gesture: 'p_bai_pet', weapon: null },
   /* 阿蓮：聽雨茶館的茶博士。小而柔的下巴、彎彎的細長眼、淡八字眉 */
   lian: { name: '阿蓮', age: 24, base: 'fAdult', H: 1.60, build: { sh: 0.95, ch: 0.97, wa: 0.97, hp: 0.99, dp: 0.97, lm: 0.97, nk: 0.95, head: 0.985 },
     face: { shape: { apple: 2.0, inner: 2.2, zygoma: 0.6, socket: 2.6, hollow: 0, chin: 1.6, chinW: 10, groove: 1.6 }, long: 0.965, chin: 1.12, jaw: 1.03, cheek: 0.975, temple: 0.965, edge: 0.004, gap: 0.0008, low: -0.6,
@@ -81,8 +85,10 @@ export const PEOPLE = {
 export const PEOPLE_LOAD = {
   p_fang: () => import('../people/fang.js'),
   p_lin: () => import('../people/lin.js'),
-  p_bond: () => import('../people/bond.js'),
+  p_su: () => import('../people/su.js'),
+  p_bai: () => import('../people/bai.js'),
   p_awu: () => import('../people/awu.js'),
+  p_bond: () => import('../people/bond.js'),
   p_bondf: () => import('../people/bondf.js'),
   p_lian: () => import('../people/lian.js'),
 };

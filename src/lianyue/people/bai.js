@@ -1,0 +1,99 @@
+// 白芷：一條斜線到底。左肩一片墨綠短披，右側一條長帶垂到腳踝；骨白的裙外斜圍一幅丁香紫。左腕纏著蜈蚣「小百」，右手一把摺扇（手抬到臉前就打開，放下就收起）。
+//   'bai:outfit' 衣裳與隨身物、'bai:hair' 髮。色槽：a_main 骨白、a_teal 丁香紫、a_navy 墨綠、hairband 深紫、gold 銀。小百、蛇蛻、扇骨是固定色。
+import { modes, band, DARK } from '../parts/robe_modes.js';
+import { grad, stroke } from '../parts/broider.js';
+import { compose, UNDER, napeFall } from '../parts/hair_set.js';
+
+const WH = '#f4f4f1', TL = '#4c9196', TLL = '#a9cfcd', NV = '#474b6e', G = '#d8b77a', { PI, sin, cos, abs, min, max, hypot } = Math, TAU = 2 * PI;
+export const build = (ctx) => (ctx.only === 'hair' ? hair(ctx) : outfit(ctx));
+
+/** 一串倒垂的藤花（紫藤、也像蜈蚣）：曲莖、兩側成對的花瓣，越往尾越小 */
+const vine = (x, cx, cy, s, d, c, c2, n = 11, bend = 0.34) => { const at = (t) => [cx + d * s * (bend * sin(t * 3.0) + 0.10 * t), cy + s * 1.5 * t]; stroke(x, at, s * 0.022, c, { a: 0.8, b: 0.3, n: 40 }); for (let i = 1; i <= n; i++) { const t = i / n, p = at(t), q = at(t - 0.02), a = Math.atan2(p[1] - q[1], p[0] - q[0]), l = s * 0.24 * (1 - 0.68 * t); for (const e of [1, -1]) { x.save(); x.translate(...p); x.rotate(a + e * 1.05); x.fillStyle = i % 2 ? c : c2; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * 0.35, -l * 0.34, l * 0.9, -l * 0.28, l, 0.0); x.bezierCurveTo(l * 0.8, l * 0.16, l * 0.3, l * 0.14, 0, 0); x.fill(); x.restore(); } } };
+
+async function outfit(ctx) {
+  const { kit, form, canvasTex, rest, rig, toon, anat, GX } = ctx, { lerp, smooth, ease, clamp } = kit, id = 'bai', J = form.joints, xh = J.L_hand[0], xS = xh - 0.020, V = (x, y, z) => new GX.Vector3(x, y, z);
+  const M = await modes(ctx, { id, sleeveEase: ease([[0, 0.0044], [0.3, 0.0072], [0.62, 0.0098], [0.85, 0.0085], [1, 0.0060]]), xEnd: xS + 0.03, ease: 0.0068 }), { T, R, K } = M, { fy } = R, { fabric } = T, cord = fabric('cord', { color: G, spec: '#30303a' }), raw = (n, c, o) => fabric(n, { tint: false, color: c, rim: 0.12, line: '#2b2030', shade: '#c4b8cc', shade2: '#9d90ac', ...o });
+
+  /* 上身：丁香紫窄袖斜襟，骨白寬領、墨綠緣 */
+  await K.upper({ low: fy(1.15), xS, up: 0.040, wide: 0.046, base: TL, edge: WH, seam: '#3f7d82', ink: '40,70,90', cloth: { rim: 0.12 }, lapel: (x, w, h) => { x.fillStyle = NV; x.fillRect(0, 0, w, h); x.fillStyle = WH; x.fillRect(0, 0, 6, h); x.fillStyle = G; x.fillRect(8.5, 0, 1.4, h); x.fillRect(w - 5, 0, 1.6, h); for (let i = 0; i < 4; i++) vine(x, w * 0.52, i * h / 4 + 6, 38, i % 2 ? 1 : -1, TLL, TL, 9, 0.12); },
+    draw: (x, b, P) => { const m = 0.001; x.save(); x.scale(m, m); if (!b) { const o = P(-0.050, fy(1.33)); vine(x, o[0] / m, o[1] / m, 92, -1, TLL, WH, 12, 0.22); } for (const s of [1, -1]) { const g = x.createLinearGradient(s * (xh - 0.20) / m, 0, s * xS / m, 0); g.addColorStop(0, 'rgba(71,75,110,0)'); g.addColorStop(1, 'rgba(71,75,110,.75)'); x.fillStyle = g; x.fillRect(min(s * (xh - 0.20), s * (xS + 0.02)) / m, -100, 0.24 / m, 900); } x.restore(); } });
+  M.cuff(0.080, 0.012, fabric('cuff', { ...DARK, map: canvasTex(512, 256, (x, w, h) => { x.fillStyle = NV; x.fillRect(0, 0, w, h); x.fillStyle = G; x.fillRect(0, h * 0.12, w, 5); x.fillRect(0, h * 0.85, w, 5); for (let i = 0; i < 5; i++) vine(x, (i + 0.5) * w / 5, h * 0.24, 86, i % 2 ? 1 : -1, TL, TLL, 8, 0.10); }) }), { e0: 0.0108, e1: 0.0082, edges: [0.0018, 0.0022] }); await rest();
+
+  /* 骨白裙：直而貼，行走時開一線 */
+  const rows = [[1.25, 0.104, 0.004, 0.085, 0.076], [1.10, 0.112, 0.004, 0.092, 0.084], [1.00, 0.136, -0.004, 0.106, 0.104], [0.86, 0.152, -0.010, 0.118, 0.124], [0.62, 0.166, -0.016, 0.128, 0.142], [0.36, 0.190, -0.024, 0.142, 0.166], [0.12, 0.222, -0.032, 0.158, 0.196]];
+  const F = await M.round('skirt_side', { y: (u) => 0.135 + 0.015 * cos((u - 0.5) * TAU), rows, amp: 0.008, off: 0.0225, stops: [[0, WH], [0.72, WH], [1, '#cfe3e2']], pleat: 21, pleatA: 0.16, pleatC: '96,84,120', wm: 1120, tw: 2048, lining: fabric('in', { color: TLL, side: GX.FrontSide }), legs: 0.16, art: (x, w, h, P) => { band(x, w, h, P, 8, 13, TL, null); band(x, w, h, P, 0, 5, NV, null); } });
+  /* 斜圍的一幅：由左前腰繞過身後到右前，下緣從左膝斜落到右踝 */
+  await M.over(F, 'wrap', { y: (u) => lerp(0.215, 0.720, smooth(0.16, 1, u) ** 0.95) + 0.16 * smooth(0.26, 0, u), span: () => [-3.10, 0.92], off: 0.012, wm: 760, nu: 44, stops: [[0, '#5a9ca1'], [0.45, TL], [1, '#3a7479']], pleat: 14, pleatA: 0.18, pleatC: '40,60,80', art: (x, w, h, P) => { for (const [u, y, s, d] of [[0.10, 0.22, 170, 1], [0.24, 0.30, 200, -1], [0.38, 0.18, 170, 1], [0.52, 0.20, 160, -1], [0.66, 0.12, 140, 1], [0.80, 0.08, 120, -1], [0.92, 0.05, 90, 1]]) vine(x, u * w, y * h, s, d, TLL, WH, 13, 0.20); band(x, w, h, P, 0, 34, NV, null); band(x, w, h, P, 38, 41, G, null); band(x, w, h, P, 8, 10.5, G, null); x.fillStyle = NV; x.fillRect(w - 24, 0, 24, h); x.fillStyle = G; x.fillRect(w - 28, 0, 2.4, h); } });
+  await M.slacks(null, { bottom: 0.135, e1: 0.012 });
+  await M.shoes({ top: 0.200, base: NV, sole: '#2c2f48', cl: DARK, paint: (x, w, h, Y) => { x.strokeStyle = G; x.lineWidth = 3; x.beginPath(); x.moveTo(0, Y(0.060)); x.quadraticCurveTo(w * 0.34, Y(0.058), w / 2, Y(0.115)); x.quadraticCurveTo(w * 0.66, Y(0.058), w, Y(0.060)); x.stroke(); vine(x, w / 2, Y(0.100), 40, 1, TLL, TL, 8, 0.08); } });
+
+  /* 腰：墨綠束帶，下壓一道骨白；結打在右胯，長帶直垂腳踝 */
+  await M.waist({ y0: 1.062, y1: 1.168, off: 0.0150, bulge: 0.0014, kick: 0.002, edge: 0.0021, color: NV, cl: DARK, paint: (x, w, h) => { grad(x, 0, 0, w, h, [[0, '#565b80'], [0.5, NV], [1, '#3d4162']]); x.fillStyle = 'rgba(244,244,241,.09)'; for (let i = 0; i < w; i += 12) x.fillRect(i, 0, 3, h); x.save(); x.translate(w / 2, h * 0.5); x.rotate(-PI / 2); for (let i = -3; i <= 3; i++) vine(x, 0, i * 120 - 60, 74, i % 2 ? 1 : -1, TL, TLL, 10, 0.14); x.restore(); } });
+  T.beltCord(fy(1.106), 0.0222, [0.0030, 0.0030], cord, { tilt: 0.010 });
+  const rib = M.ribbon('rib', [[0, TLL], [0.45, WH], [1, WH]], NV, (x, w, h) => { vine(x, w / 2, h - 175, 100, 1, TL, NV, 12, 0.10); x.fillStyle = NV; x.fillRect(0, h - 22, w, 10); }), rib2 = M.ribbon('rib2', [[0, NV], [1, '#5d628c']], G);
+  await M.tie({ a: -0.98, y: 1.108, g: 0.0275, s: 0.060, mat: rib, trim: null, center: false, name: 'skirt_backrib', rows, tails: [[-0.12, 0.930, 0.0240, 0.060], [0.14, 0.640, 0.0165, 0.066, rib2]] });
+  { const q = T.beltAt(-0.98, fy(1.108), 0.039); rig.add(kit.place(kit.merge([kit.tube(kit.curve(Array.from({ length: 14 }, (_, i) => [cos(i / 14 * TAU) * 0.0150, sin(i / 14 * TAU) * 0.0150, 0]), true), 0.0032, { segs: 28, radial: 7, closed: true })]), q.p, [q.n[0], 0, q.n[2]]), T.gold, { name: 'bai_ring', skin: T.wSkin, outlineScale: 0.6 }); }
+
+  await shoulder(); await rest(); baibai(); await rest(); fan(); await rest();
+
+  /* 左肩：墨綠短披。前角斜斜垂到胸口，後片蓋住肩胛；銀緣，兩條銀鏈斜拉過胸 */
+  async function shoulder() {
+    const r = (th, p) => { const f = p ? smooth(-0.02, 0.10, p[0]) : 1; return lerp(0.150, 0.236, f) + 0.030 * abs(sin(th * 3.2)) ** 3; }; r.max = 0.28;
+    M.collarPiece(r, fabric('capelet', { ...DARK, map: canvasTex(1024, 1024, (x, w, h) => { x.fillStyle = NV; x.fillRect(0, 0, w, h); for (let i = 0; i < 13; i++) vine(x, (i + 0.5) * w / 13, h * (0.32 + 0.06 * (i % 2)), 190, i % 2 ? 1 : -1, TL, TLL, 11, 0.12); }) }), { off: 0.0135, hole: (p) => p[0] + 0.030 + 0.35 * max(0, T.yN - p[1] - 0.02) * (p[2] > 0 ? -1 : -0.6), trim: [0.0026, 0.0020] }); await rest();
+    const G1 = []; for (const [y0, y1, sag] of [[1.352, 1.300, 0.020], [1.330, 1.262, 0.026]]) { const n = 22, L = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, x = lerp(0.055, -0.098, t), y = lerp(fy(y0), fy(y1), t) - sag * sin(PI * t), h = anat.hitFront(x, y, 0.0135 + 0.004 * sin(PI * t), anat.torsoSDF); return h ? h.p : [x, y, 0.1]; }); G1.push(kit.tube(kit.curve(L), 0.0013, { segs: 44, radial: 5 })); for (let i = 1; i < n; i += 2) G1.push(kit.bead([L[i][0], L[i][1], L[i][2] + 0.001], 0.0029, 6)); } rig.add(kit.merge(G1), T.gold, { name: 'bai_chain', skin: T.wSkin.call ? (p) => T.W(p) : 'chest', outlineScale: 0.5 });
+    { const h = R.on([0.055, fy(1.342), 0.10]); rig.add(kit.place(kit.merge([kit.bead([0, 0, 0.001], 0.0085, 10), ...[0, 1, 2, 3, 4, 5].map((i) => kit.bead([cos(i / 6 * TAU) * 0.0150, sin(i / 6 * TAU) * 0.0150, 0.001], 0.0030, 7))]), h.p.map((v, k) => v + h.n[k] * 0.017), h.n), T.gold, { name: 'bai_clasp', skin: () => T.W(h.p), outlineScale: 0.6 }); }
+    /* 披下的一片：只有左後 */
+    await M.cape({ y0: 0.002, y1: (u) => 0.930 - 0.30 * u, w0: 0.140, w1: 0.215, a1: 1.45, off: 0.040, sides: [1], c0: 0.012, rows: M.flare(0.7), mat: fabric('cape', { ...DARK, rim: 0.1, map: R.panelArt(512, 1024, 230, 560, (x, w, h) => { grad(x, 0, 0, w, h, [[0, NV], [0.6, '#4d5378'], [1, TL]]); M.pleats(x, w, h, 6, 0.22, '20,24,50'); for (const [u, y, s, d] of [[0.25, 0.44, 120, 1], [0.62, 0.52, 130, -1]]) vine(x, u * w, y * h, s, d, TLL, TL, 12, 0.18); }) }), lining: null, nu: 12, nv: 24 });
+  }
+
+  /* 小百：纏在左腕上的蜈蚣。甲是暗綠近黑，足與觸角朱紅；頭那一截昂起來，偶爾動一動 */
+  function baibai() {
+    const x0 = xh - 0.050, n = 17, turns = 1.55, shell = raw('bug', '#ffffff', { spec: '#5a6a66', gloss: 30, map: canvasTex(64, 32, (x, w, h) => grad(x, 0, 0, w, h, [[0, '#1f4a42'], [0.5, '#3a7264'], [1, '#173a36']])) }), red = raw('bugleg', '#c2452f');
+    const at = (t) => { const X = x0 + 0.034 * t, [cy, cz, ry, rz] = anat.armAt(X), a = -0.6 + t * turns * TAU, e = 0.0142 + 0.002 * t; return { p: V(X, cy + sin(a) * (ry + e), cz + cos(a) * (rz + e)), n: V(0, sin(a), cos(a)), t: V(0.08, cos(a), -sin(a)) }; };
+    const S = [], L = [], tail = 0.60, segG = (r, l) => { const g = new GX.SphereGeometry(1, 9, 6); g.scale(r, r * 0.55, l); return g; };
+    for (let i = 0; i < n; i++) { const t = i / (n - 1) * 0.94, q = at(t), r = 0.0056 * (0.62 + 0.38 * sin(PI * min(1, 0.22 + t * 0.9))), b = i > n - 4 ? i - n + 4 : 0, sk = b ? `bai_bug${b - 1}` : 'L_forearm', z = q.t.clone().normalize(), y = q.n, X = y.clone().cross(z).normalize(), m = new GX.Matrix4().makeBasis(X, y, z).setPosition(q.p); void tail;
+      if (b) rig.bone(sk, b === 1 ? 'L_forearm' : `bai_bug${b - 2}`, at((i - 0.5) / (n - 1) * 0.94).p.toArray()); const lift = V(0, 0, 0); void lift; S.push([segG(r, 0.0060).applyMatrix4(m), sk]); for (const s of [1, -1]) L.push([kit.tube(kit.curve([[s * r * 0.7, -0.0005, 0], [s * (r + 0.0045), 0.0016, 0.0012], [s * (r + 0.0078), -0.0034, -0.0010 * (i % 2 ? 1 : -1)]]), 0.00085, { segs: 5, radial: 4 }).applyMatrix4(m), sk]);
+      if (i === n - 1) { S.push([segG(r * 1.05, 0.0066).applyMatrix4(new GX.Matrix4().makeTranslation(0, 0.0010, 0.0080)).applyMatrix4(m), sk]); for (const s of [1, -1]) { L.push([kit.tube(kit.curve([[s * 0.002, 0.002, 0.013], [s * 0.008, 0.007, 0.021], [s * 0.015, 0.006, 0.028]]), 0.0008, { segs: 7, radial: 4 }).applyMatrix4(m), sk]); L.push([kit.bead([s * 0.0026, 0.0034, 0.0115], 0.0014, 6).applyMatrix4(m), sk]); } } }
+    const put = (A, m, o) => { for (const k of new Set(A.map((q) => q[1]))) rig.add(kit.merge(A.filter((q) => q[1] === k).map((q) => q[0])), m, { name: 'bai_bug', skin: k, outlineScale: 0.5, ...o }); }; put(S, shell); put(L, red, { outlineScale: 0.25 });
+    const B = [0, 1, 2].map((i) => rig.map[`bai_bug${i}`]), Q = at(0.94), ax = Q.n.clone().cross(Q.t).normalize(), up = Q.n.clone().normalize(); let t = 0, w = 0, next = 4, hold = 0; const q1 = new GX.Quaternion(), q2 = new GX.Quaternion();
+    rig.updaters.push((dt) => { t += dt; if (t > next) { hold = 1.8; next = t + 6 + 5 * abs(sin(t * 5.1)); } hold -= dt; w += ((hold > 0 ? 1 : 0) - w) * (1 - Math.exp(-dt * 5)); B.forEach((b, i) => { b.quaternion.copy(q1.setFromAxisAngle(ax, -(0.16 + 0.16 * w + 0.05 * sin(t * 1.3 + i)))).multiply(q2.setFromAxisAngle(up, (0.05 + 0.34 * w) * sin(t * (1.1 + 7 * w * 0.5) - i * 0.9))); }); });
+  }
+
+  /* 摺扇：七根扇骨各一根骨頭，扇面蒙在相鄰兩骨之間。右手抬到胸口以上就「唰」地打開，放下就收成一支 */
+  function fan() {
+    const n = 9, R0 = 0.206, R1 = 0.080, span = 2.30, W = J.L_hand, c = [-W[0] - 0.066, W[1] - 0.026, W[2] + 0.006], mid = 0.42, ang = (i) => (i / (n - 1) - 0.5) * span, dir = (a) => V(-sin(a), 0, cos(a)), hub = rig.bone('bai_fan', 'R_hand', c); void hub;
+    for (let i = 0; i < n; i++) rig.bone(`bai_rib${i}`, 'bai_fan', c); const O = V(...c), pt = (a, r, y = 0) => O.clone().addScaledVector(dir(a), r).add(V(0, y, 0));
+    const bone = raw('fanrib', '#3b2a3f', { spec: '#30283a' }), RB = []; for (let i = 0; i < n; i++) { const e = i === 0 || i === n - 1, a = ang(i), w = e ? 0.0072 : 0.0044, L = e ? R0 + 0.002 : R0 * 0.97, d = dir(a), s = V(d.z, 0, -d.x), y = (e ? 0.0030 : 0.0012) * (i === 0 ? -1 : 1) + (i - (n - 1) / 2) * 0.0004, g = kit.shell((u, v) => { const r = lerp(-0.012, L, v), k = w * lerp(0.75, 1, smooth(0, 0.5, v)); return O.clone().addScaledVector(d, r).addScaledVector(s, (2 * u - 1) * k).add(V(0, y, 0)); }, 2, 6, { thickness: e ? 0.0034 : 0.0014 }); rig.add(g, bone, { name: 'bai_fan', skin: `bai_rib${i}`, outlineScale: 0.5 }); RB.push(a); }
+    const silk = raw('fansilk', '#ffffff', { line: '#4a3a5c', shade: '#ccc0d8', shade2: '#ab9cc0', map: canvasTex(1024, 512, (x, w, h) => { grad(x, 0, 0, w, h, [[0, '#8463ae'], [0.35, '#b79ed2'], [0.8, '#efe6ee'], [1, '#d9c8e2']]); const m = 9; for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? 'rgba(50,30,80,.14)' : 'rgba(255,255,255,.12)'; x.fillRect(i * w / 16, 0, w / 16, h); } void m; x.save(); x.translate(w, h); x.rotate(PI); for (const [u, s, d, k] of [[0.18, 210, 1, 0.10], [0.32, 260, -1, 0.02], [0.47, 190, 1, 0.16], [0.80, 170, -1, 0.10]]) vine(x, u * w, h * k, s, d, '#5b3f86', '#8d6fb6', 14, 0.20); x.restore(); x.fillStyle = '#c9ccd8'; x.fillRect(0, h * 0.965, w, 7); x.fillRect(0, h * 0.03, w, 9); }) }), N = (n - 1) * 2;
+    const geo = kit.grid((u, v) => { const k = Math.round(u * N), a = lerp(ang(0), ang(n - 1), k / N); return pt(a, lerp(R1, R0, v) * (k % 2 ? 0.994 : 1), (k % 2 ? 0.0042 : -0.0010) * lerp(0.7, 1, v)); }, N, 4); rig.add(geo, silk, { name: 'bai_fan', skin: (p, i, uv) => { const k = Math.round(uv[0] * N); return k % 2 ? [[`bai_rib${(k - 1) / 2}`, 0.5], [`bai_rib${(k + 1) / 2}`, 0.5]] : [[`bai_rib${k / 2}`, 1]]; }, outlineScale: 0.5, lod: 0.05 });
+    rig.add(kit.merge([kit.bead([c[0], c[1] + 0.004, c[2]], 0.0040, 7), kit.bead([c[0], c[1] - 0.004, c[2]], 0.0040, 7)]), T.gold, { name: 'bai_fan', skin: 'bai_fan', outlineScale: 0.5 });
+    /* 開合：看手的高低；手指在這裡握住扇骨 */
+    const B = RB.map((_, i) => rig.map[`bai_rib${i}`]), H = rig.map.R_hand, C = rig.map.chest, HB = rig.map.bai_fan, F = ['index', 'middle', 'ring', 'pinky'].map((f) => [1, 2, 3].map((i) => rig.map[`R_${f}${i}`])), TH = [1, 2, 3].map((i) => rig.map[`R_thumb${i}`]), a = V(), b = V(), Y = V(0, 1, 0); let k = 0;
+    rig.updaters.push((dt) => { a.setFromMatrixPosition(H.matrixWorld); b.setFromMatrixPosition(C.matrixWorld); const want = a.y > b.y + 0.02 ? 1 : 0; k += (want - k) * (1 - Math.exp(-dt * (want ? 13 : 9))); if (dt === 0 || !dt) k = want; B.forEach((o, i) => o.quaternion.setFromAxisAngle(Y, ang(i) * (1 - k) * 0.985)); HB.quaternion.setFromAxisAngle(Y, lerp(-1.15, -mid, k));
+      F.forEach((f, i) => { const z = [0.62, 0.95, 1.10, 1.18][i], y = [0.70, 1.05, 1.15, 1.15][i]; f[0].rotation.set(0, 0, z); f[1].rotation.set(0, 0, y); f[2].rotation.set(0, 0, y * 0.72); }); TH[0].rotation.set(0.42, -0.20, 0.08); TH[1].rotation.set(0.06, -0.20, 0.06); TH[2].rotation.set(0.06, -0.22, 0.05); });
+  }
+}
+
+/* 髮：頭髮全攏到右後，編成一條粗辮由右肩垂到胯前；銀鏈跟著編進去，辮尾套著一圈青青的蛇蛻 */
+const FRONT = { L: [
+  [9, 0.0215, 0, [0.026, 1.614, 0.005], [0.008, 1.652, 0.020], [-0.022, 1.644, 0.028], [-0.0560, 1.606, 0.029], [-0.0800, 1.562, 0.0250], [-0.0940, 1.520, 0.034, 1], [-0.0900, 1.476, 0.030, 1]],
+  [9, 0.0170, 0, [0.024, 1.611, 0.005], [0.008, 1.641, 0.021], [-0.014, 1.624, 0.029], [-0.0420, 1.586, 0.028], [-0.0640, 1.548, 0.0225], [-0.0780, 1.514, 0.0200], [-0.0820, 1.486, 0.0220]],
+  [9, 0.0100, 1, [0.022, 1.609, 0.004], [0.012, 1.633, 0.021], [-0.004, 1.612, 0.028], [-0.0260, 1.576, 0.0260], [-0.0460, 1.545, 0.0200], [-0.0600, 1.522, 0.0165]],
+  [9, 0.0044, 2, [0.020, 1.607, 0.004], [0.013, 1.628, 0.021], [0.004, 1.604, 0.027], [-0.0080, 1.572, 0.0240], [-0.0220, 1.546, 0.0190]],
+  [9, 0.0200, 0, [0.029, 1.614, 0.005], [0.046, 1.648, 0.018], [0.068, 1.632, 0.0225], [0.0860, 1.598, 0.0190], [0.0960, 1.566, 0.004, 1], [0.0960, 1.545, -0.026, 1], [0.0880, 1.530, -0.054, 1]],
+  [9, 0.0120, 1, [0.028, 1.610, 0.004], [0.040, 1.632, 0.0185], [0.057, 1.608, 0.0235], [0.0730, 1.572, 0.0195], [0.0850, 1.545, 0.024, 1], [0.0900, 1.522, 0.012, 1]]],
+  temple: 1, fall: [[1, { w: 0.0088, y1: 1.225, curl: 0.009 }]] };
+const BRAID = { opt: { pole: [-0.32, -0.34, -0.88], shine: [0, 0.87, -0.49], swirl: 0 }, under: UNDER.low, build: async (h, ctx, T) => { const { V, onAxis } = h, { kit, chainW, mixW } = ctx, { lerp, smooth } = kit, sy = h.shoulder, z = (x, y, o) => max(0.03, h.bodyZ(x, y, o));
+  h.lockF([[-0.044, 1.608, 0.003], [-0.057, 1.630, 0.0095], V(-0.0740, 1.640, 0.022), V(-0.0840, 1.628, -0.016), V(-0.0850, 1.602, -0.055)], 0.0200, { root: 0.3, peak: 0.5, pw: 0.7, nu: 6 });
+  const P = [onAxis(-0.004), onAxis(0.018), V(-0.072, sy + 0.135, -0.072), V(-0.098, sy + 0.092, -0.022), V(-0.098, sy + 0.048, 0.040), V(-0.086, sy - 0.025, z(-0.086, sy - 0.025, 0.046)), V(-0.080, sy - 0.120, z(-0.080, sy - 0.120, 0.050)), V(-0.080, sy - 0.220, z(-0.080, sy - 0.220, 0.054)), V(-0.090, sy - 0.330, z(-0.086, sy - 0.330, 0.062)), V(-0.098, sy - 0.440, z(-0.086, sy - 0.440, 0.074))], N = 7.2, R = 0.0245;
+  const ch = await h.braid({ path: P, R, n: N, segs: 8, loose: 1 }); T.wrap(onAxis(0.010), h.A, 0.0225, { n: 3 }); await ctx.rest();
+  /* 銀鏈：沿著辮的外緣左右穿行 */
+  const K = kit.curve(P), rr = kit.ease([[0, 0.70], [0.12, 1], [0.55, 0.92], [0.86, 0.60], [1, 0.45]]), fr = (t) => { const p = K(t), tn = K.tangent(t), Z = V(-0.45, 0.1, 1), n = Z.addScaledVector(tn, -Z.dot(tn)).normalize(); return { p, tn, Z: n, X: tn.clone().cross(n).normalize() }; }, t0 = 0.10, t1 = 0.85, pt = (t, o = 0) => { const f = fr(t), w = t * N * TAU + 1.0, a = R * rr(t); return f.p.clone().addScaledVector(f.X, sin(w) * a * 0.86).addScaledVector(f.Z, a * (0.70 + 0.18 * cos(2 * w)) + o); }, sk = (t) => mixW([['head', 1]], chainW(ch, max(0, (t - 0.05) / 0.95)), smooth(0.03, 0.13, t)), m = h.gold();
+  const g = kit.tube(kit.curve(Array.from({ length: 80 }, (_, i) => pt(lerp(t0, t1, i / 79)))), 0.0018, { segs: 150, radial: 5 }), U = g.attributes.uv, tt = Array.from({ length: U.count }, (_, i) => lerp(t0, t1, U.getY(i))); h.put(g, (p, i) => sk(tt[i]), { mat: m, outlineScale: 0.4 });
+  const Bd = [], bt = []; for (let i = 0; i < 26; i++) { const t = lerp(t0, t1, i / 25), b = kit.bead(pt(t, 0.0010).toArray(), i % 3 ? 0.0027 : 0.0044, 6); Bd.push(b); for (let j = 0; j < b.attributes.position.count; j++) bt.push(t); } h.put(kit.merge(Bd), (p, i) => sk(bt[i]), { mat: m, outlineScale: 0.4 });
+  /* 辮尾的蛇蛻：半透的青白空殼，纏一圈半，頭尾翹出來 */
+  const f = fr(0.862), Q = (a, r, y) => f.p.clone().addScaledVector(f.X, cos(a) * r).addScaledVector(f.Z, sin(a) * r).addScaledVector(f.tn, y), path = [Q(-0.5, 0.040, -0.020), ...Array.from({ length: 15 }, (_, i) => Q(0.1 + i / 14 * 9.6, 0.0175 + 0.0010 * (i % 2), lerp(-0.008, 0.012, i / 14))), Q(10.1, 0.034, 0.024), Q(10.3, 0.046, 0.046)];
+  const slough = ctx.toon({ name: 'bai_slough', kind: 'silk', tint: false, color: '#ffffff', recv: 0.3, rim: 0.3, spec: '#38463c', shade: '#c3d8c8', shade2: '#9dbfae', line: '#476556', map: ctx.canvasTex(512, 64, (x, w, hh) => { grad(x, 0, 0, w, hh, [[0, '#e6f2d2'], [0.5, '#9fcaa4'], [1, '#e6f2d2']]); x.strokeStyle = 'rgba(62,112,88,.60)'; x.lineWidth = 1.5; for (let i = 0; i < 48; i++) for (let j = 0; j < 5; j++) { x.beginPath(); x.arc((i + 0.5 * (j % 2)) * w / 48, (j + 0.3) * hh / 5, w / 100, 0, PI); x.stroke(); } }) });
+  const s = kit.tube(kit.curve(path), (t) => 0.0062 * smooth(0, 0.05, t + 0.012) * lerp(1, 0.18, smooth(0.70, 1, t)), { segs: 90, radial: 8 }), u = s.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); h.put(s, () => sk(0.862), { mat: slough, outlineScale: 0.6 });
+  void napeFall; } };
+const hair = (ctx) => compose(ctx, { id: 'bai_hair', back: BRAID, front: FRONT });
