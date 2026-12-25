@@ -1989,6 +1989,7 @@ XX.tick.push(function hudTitleCam(dt, raw) {
 const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">歇</span>暫歇</div></div><div class="xh-hr"></div><div class="ls">' +
   '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
+  '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
   '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
   '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div>' +
@@ -2043,6 +2044,7 @@ paEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; const a = b.dataset.a;
   if (a === 'resume') closeModal(); else if (a === 'book' || a === 'sheet') openModal(a); else if (a === 'help') openOver('help');
   else if (a === 'mirror' && XX.creator) { if (!XX.creator.canMirror()) uiToast('此刻不宜易容'); else { closeModal(true); XX.creator.open({ mode: 'mirror' }); } }   // [XX hero] 易容
+  else if (a === 'unstuck' && XX.solid) { const r = XX.solid.unstuck(true); if (!r.ok) uiToast(r.msg); else { closeModal(); XX.solid.unstuck(); } }   // [solid] 脫困：先問可不可以，關了選單再送走
   else if (a === 'title') confirmBox('返回標題畫面？修為進度已自動存檔。', '回標題', () => { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } if (XX.interior) XX.interior.drop(true); camSave = { yaw: S.cam.yaw, pitch: S.cam.pitch, dist: S.cam.dist }; closeModal(true); XX.setState('title'); });
 }, 'pause'));
 function helpHTML() {

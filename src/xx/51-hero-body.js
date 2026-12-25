@@ -23,7 +23,7 @@ const now = () => performance.now(), clamp = XX.clamp, frame = () => new Promise
 // =====================================================================================================
 // 1. 光：她用自己的卡通著色，陰影、霧、水面剪裁用 SKY 的（同一份 COMMON，識別字加 hk_ 前綴）
 // =====================================================================================================
-const U = {}, UN = ['uTSM', 'uSMat', 'uSMOn', 'uSMTex', 'uSMC', 'uSMP', 'uSMH', 'uSMH2', 'uL', 'uHor', 'uZen', 'uHorSun', 'uSunDir', 'uNight', 'uFogD', 'uXA', 'uXAMist', 'uCS', 'uCS0', 'uCam', 'uClipY', 'uTime', 'uSceneD', 'uLate', 'uWatY', 'uShow'];
+const U = {}, UN = ['uTSM', 'uSMat', 'uSMOn', 'uSMTex', 'uSMC', 'uSMP', 'uSMH', 'uSMH2', 'uL', 'uHor', 'uZen', 'uHorSun', 'uSunDir', 'uNight', 'uFogD', 'uXA', 'uXAMist', 'uCS', 'uCS0', 'uCam', 'uClipY', 'uTime', 'uSceneD', 'uLate', 'uWatY', 'uShow', 'uNear'];
 for (const n of UN) U['hk_' + n] = { value: null };
 function hostGLSL() {
   let src = COMMON.split('\n').slice(1).join('\n'); const names = new Set();
@@ -32,12 +32,13 @@ function hostGLSL() {
   for (const m of src.matchAll(/#define (\w+)/g)) names.add(m[1]);
   src = src.replace(/\b[A-Za-z_]\w*\b/g, w => names.has(w) || /^u[A-Z]/.test(w) ? 'hk_' + w : w).replace(/#ifdef XX_FS/g, '#if 1');
   return src + `
-uniform highp sampler2D hk_uSceneD; uniform float hk_uLate, hk_uWatY; uniform vec3 hk_uShow; // uShow：現身的進度（1 以上＝平常）、腳底高度、身高
+uniform highp sampler2D hk_uSceneD; uniform float hk_uLate, hk_uWatY, hk_uNear; uniform vec3 hk_uShow; // uShow：現身的進度（1 以上＝平常）、腳底高度、身高
 vec3 hk_enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));}
 float hostShadow(vec3 wp,vec3 n){return hk_treeSh1(wp,normalize(n+1e-6));}
 vec3 hostLight(vec3 c,vec3 wp){if(wp.y<hk_uClipY)discard;
  if(hk_uLate>.5&&gl_FragCoord.z>texelFetch(hk_uSceneD,ivec2(gl_FragCoord.xy),0).r+2e-6)discard; // 水面之後才畫的薄紗：自己跟場景深度比
  if(hk_uLate>.5&&wp.y<hk_uWatY)discard; // 涉水時水面下的那一截已由水面蓋過（內裙仍透過水看得到），不可再疊到水上
+ if(hk_uNear<.99&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>hk_uNear)discard; // 鏡頭被擠到身邊：她變稀疏，看得到四周（50-player.js 給 HERO.near）
  if(hk_uShow.x<1.){float q=(wp.y-hk_uShow.y)/hk_uShow.z,n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),e=hk_uShow.x*1.35-q-.28*n;if(e<0.)discard;c+=vec3(.62,.78,1.)*smoothstep(.16,0.,e)*.8;} // 從腳往上凝成，邊緣一圈靈光
  return hk_fog(hk_enc(c),wp);}`;
 }
@@ -50,7 +51,7 @@ function feed(o, late) {
   tsm.handle = SM.tex; sdt.handle = SF.dt || R.blankDepth;
   smTex[0] = 1 / Math.max(SM.size, 1); smTex[1] = SM.texel || .05;
   s('uTSM', tsm); s('uSceneD', sdt); s('uLate', late ? 1 : 0); { const wy = late ? waterH(P.x, P.z) : -1e9; s('uWatY', wy > hAt(P.x, P.z) + .03 ? wy : -1e9); } s('uSMat', SM.mats); s('uSMOn', o || !SM.on ? 0 : SM.n); s('uSMTex', smTex); s('uSMC', SM.uC); s('uSMP', SM.uP); s('uSMH', SM.uH); s('uSMH2', SM.uH2);
-  showV[0] = o ? 1 : showK; showV[1] = P.y + (HERO.lift || 0); showV[2] = HERO.height * 1.12; s('uShow', showV); s('uL', L.dir); s('uHor', L.hor); s('uZen', L.zen); s('uHorSun', L.horSun); s('uSunDir', L.sunDir); s('uNight', L.night); s('uFogD', o ? 0 : .0021 * S.aer * (L.fogK == null ? 1 : L.fogK));
+  showV[0] = o ? 1 : showK; showV[1] = P.y + (HERO.lift || 0); showV[2] = HERO.height * 1.12; s('uShow', showV); s('uNear', o || HERO.near == null ? 1 : HERO.near); s('uL', L.dir); s('uHor', L.hor); s('uZen', L.zen); s('uHorSun', L.horSun); s('uSunDir', L.sunDir); s('uNight', L.night); s('uFogD', o ? 0 : .0021 * S.aer * (L.fogK == null ? 1 : L.fogK));
   s('uXA', o ? Z4 : L.xa); s('uXAMist', L.mist); s('uCS', L.cs || CS0); s('uCS0', o || !L.cs0 ? Z4 : L.cs0); s('uCam', S.cam.pos); s('uClipY', o ? -1e9 : CLIPY); s('uTime', time);
   const lt = o || HERO.light;                                                      // HERO.light：展示時改用自己的主光（創角、裝備頁）
   if (lt) { G.uLightDir.value.set(...lt.dir).normalize(); G.uSun.value.setRGB(...(lt.sun || [1, 1, 1]).map(lin)); G.uShadeTint.value.setRGB(...(lt.shade || [.9, .9, .94]).map(lin)); G.uSkinSun.value.copy(G.uSun.value); G.uSkinShade.value.copy(G.uShadeTint.value); G.uHairShade.value.copy(G.uShadeTint.value); G.uRimPower.value = .4; G.uRim.value.setRGB(.95, .98, 1); }
