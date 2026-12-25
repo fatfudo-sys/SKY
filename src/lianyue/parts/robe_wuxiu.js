@@ -47,8 +47,8 @@ export async function dress(ctx, { id, sleeveEase, xEnd, wrinkle, ease = 0.0068,
   const surf = K.surf = R.coat(COAT), top = yW - 0.024, flipU = (sd) => (g) => (sd > 0 ? g : (u) => g(1 - u));
   const mir = (sd, a0, a1) => (sd > 0 ? { a0, a1 } : { a0: -a1, a1: -a0, rect: [1, 0, 0, 1] }), pathOf = (sd, L) => (sd > 0 ? L : L.map(([u, v]) => [1 - u, v]).reverse());
   /** 一左一右的布片：hem(u)、shape(u,v) 以角色左側書寫 */
-  K.pair = async (name, { a0, a1, hem, shape = null, mat, path, bw = 0.0135, tone = 0.24, surf: SF = surf, bh, ...o }) => { const L = {}; for (const [n, sd] of [['L', 1], ['R', -1]]) { const F = flipU(sd)(hem), sh = shape && (sd > 0 ? shape : (u, v) => -shape(1 - u, v)), M = mir(sd, a0, a1), an = (u, v) => (sh ? sh(u, v) : lerp(M.a0, M.a1, u)); const { each, like, ...x } = o;
-    L[n] = T.panel(`${name}${n}`, { top, phys: true, legs: 0, lining, segs: 5, nu: 28, nv: 26, surf: SF, hem: F, ...M, shape: sh, mat, tone: (u, v) => SF.tone(an(u, v), lerp(x.top ?? top, F(u), v), tone), ...(each && { each: (i) => each(sd > 0 ? i : o.chains - 1 - i) }), like: typeof like === 'function' ? (i) => like(sd > 0 ? i : o.chains - 1 - i) : like, ...x }); if (path) R.hemBand(L[n], pathOf(sd, path), bw, { h: bh }); await rest(); } return L; };
+  K.pair = async (name, { a0, a1, hem, shape = null, mat, path, bw = 0.0135, tone = 0.24, surf: SF = surf, bh, ...o }) => { const L = {}; for (const [n, sd] of [['L', 1], ['R', -1]]) { const F = flipU(sd)(hem), sh = shape && (sd > 0 ? shape : (u, v) => -shape(1 - u, v)), M = mir(sd, a0, a1), an = (u, v) => (sh ? sh(u, v) : lerp(M.a0, M.a1, u)); const { each, like, knee, ...x } = o;
+    L[n] = T.panel(`${name}${n}`, { top, phys: true, legs: 0, lining, segs: 5, nu: 28, nv: 26, surf: SF, hem: F, ...M, shape: sh, mat, knee: knee?.call ? flipU(sd)(knee) : knee, tone: (u, v) => SF.tone(an(u, v), lerp(x.top ?? top, F(u), v), tone), ...(each && { each: (i) => each(sd > 0 ? i : o.chains - 1 - i) }), like: typeof like === 'function' ? (i) => like(sd > 0 ? i : o.chains - 1 - i) : like, ...x }); if (path) R.hemBand(L[n], pathOf(sd, path), bw, { h: bh }); await rest(); } return L; };
   const len = (hem) => T.hemLen(hem, top) * 1000, art = K.art = (wm, lm, f, tw = 768, th = 1024) => R.panelArt(tw, th, wm, lm, f), OPT = K.OPT = { stiffness: 0.24, damping: 0.20, gravity: 0.8, radius: 0.040, wind: 0.5 };
   const yOf = K.yOf = (py, s = 853, foot = 1665) => (top - fy((foot - py) / s)) * 1000; // 設定圖的高 → 貼圖直向（公釐）
   /** 衣褶：貼圖上寬而淡的直向暗帶 */
@@ -57,20 +57,16 @@ export async function dress(ctx, { id, sleeveEase, xEnd, wrinkle, ease = 0.0068,
   const rim = K.rim = (x, w, h, prof, bw, [l, b, r] = [1, 1, 0]) => { x.fillStyle = G; if (l) x.fillRect(0, 0, bw, h); if (r) x.fillRect(w - bw, r, bw, h); if (b) { x.beginPath(); x.moveTo(0, h + 9); for (let i = 0; i <= 30; i++) x.lineTo(i / 30 * w, h - prof(i / 30) - bw); x.lineTo(w, h + 9); x.fill(); } };
   const prof = K.prof = (hem) => { const m = Math.min(...Array.from({ length: 41 }, (_, i) => hem(i / 40))); return (u) => (hem(clamp(u)) - m) * 1000; };
 
-  K.AF = 0.92; const A1 = 2.04, AB = 1.84;
-  /** 前側長襬：前緣金邊、回紋角、雲頭 */
-  K.side = async () => {
-    const hem = (u) => fy(0.312 + 0.122 * clamp(u / 0.60) - 0.016 * Math.sin(PI * clamp(u / 0.60)) - 0.012 * smooth(0.6, 1, u)), H = len(hem), wm = 400, P = prof(hem), u90 = (PI / 2 - K.AF) / (A1 - K.AF);
-    const at = ([px, py]) => [(240 - (py - 1050) * 0.143 - px) * 1.40 + 1, yOf(py)], at2 = ([a, b]) => [wm * 0.60 + (a - 545) * 1.22, yOf(1190 + (b - 1143) * 1.45)]; // 前緣雲頭照正面圖；體側另一朵取自斜後視圖
-    const mat = fabric('side', { ...FS, map: art(wm, H, (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.30, WH], [0.46, '#a9cccd'], [0.60, '#6fa3aa'], [0.86, '#5d94a0'], [1, '#4f7e94']]); crease(x, w, h, [[0.24, 0.10, 0.30, 0.2], [0.50, 0.13, 0.34, 0.25], [0.78, 0.10, 0.30, 0.2]]); duo(x, at2, 3.6, TH, '#a9c7c3', INK); ce(x, at, 3.6, TH, '#a9c7c3', INK); rim(x, w, h, P, 13.5); huijiao(x, at, 8.6, G, '#3a5a6c'); }), ...wl, shade: '#c4cbe2', shade2: '#a4abcf' });
-    return K.pair('skirt_side', { a0: K.AF, a1: A1, shape: (u, v) => lerp(lerp(K.AF, K.AF - 0.07, v), A1, u), hem, mat, chains: 4, knee: 0.55, kneeTo: [0.96, 0.76], off: 0.0310, opt: OPT, each: (i) => (i > 1 ? { ignore: ['L_calf', 'R_calf'] } : null), like: 'skirt_flap0', path: line2([0, 0.02, 24], [0, 1, 26], [1, 1]) });
-  };
-  /** 後襬：中央開衩、蓮花、雲頭；衩頂金色三葉 */
-  K.back = async () => {
-    const ys = fy(0.851), hem = (u) => fy(0.336 + 0.075 * Math.pow(1 - u, 1.35) + 0.012 * Math.sin(PI * u)), hs = hem(1), wd = (y) => 0.300 * R.kx - (y - fy(0.41)) * 0.30, slit = (y) => (y > ys ? PI + 0.02 : PI - Math.asin(clamp(0.060 * (ys - y) / (ys - hs) / wd(y), 0, 0.9))), shape = (u, v) => { const y = lerp(top, hem(u), v); return lerp(AB, slit(y), u); }, H = len(hem), wm = 340, P = prof(hem);
-    const at = ([px, py]) => { const xs = 353 + (py - 940) * 0.092, xo = 565 + (py - 1080) * 0.2, f = clamp((px - xs) / (xo - xs), -0.1, 1.2), u = 1 - (f <= 1 ? lerp(f, Math.asin(Math.max(-1, f) * 0.985) / 1.396, 0.45) : 1 + (f - 1)); return [u * wm, yOf(py)]; }, vs = (top - ys) / (top - hs);
-    const mat = fabric('back', { ...FS, map: art(wm, H, (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.30, WH], [0.48, '#cfe2e2'], [0.62, TLL], [0.80, '#6fa3aa'], [1, '#588c9b']]); crease(x, w, h, [[0.80, 0.12, 0.26, 0.05], [0.52, 0.12, 0.34, 0.1], [0.22, 0.14, 0.34, 0.1]]); hou(x, at, 3.7, TH, '#a9c7c3', INK); const c = at([447, 1250]); lian(x, c[0], c[1], 96, 3.7, TH, 'rgba(120,175,184,.55)'); rim(x, w, h, P, 13.5, [0, 1, vs * h]); }), ...wl, shade: '#c9cfe4', shade2: '#aab1d3' });
-    const L = await K.pair('skirt_outer', { a0: AB, a1: PI, hem, shape, mat, chains: 3, off: 0.0345, bodyTo: 0.22, opt: OPT, like: 'skirt_flap0', path: line2([0, 1, 24], [1, 1, 24], [1, vs * 0.98]) }); await K.flame(L, ys, vs, slit); return L;
+  /** 戰袍長襬：左右各一整片，由前緣繞過體側到背後開衩，衣襬與金邊一筆到底。前緣回紋角、體側雲頭、後片蓮花；衩頂金色三葉 */
+  K.tails = async () => {
+    const AF = 0.92, AM = 1.94, AB = 1.84, U1 = 0.525, hz = kit.ease([[0, 0.310], [0.12, 0.349], [0.28, 0.386], [0.46, 0.402], [0.64, 0.390], [0.84, 0.358], [1, 0.329]]), hem = (u) => fy(hz(clamp(u))), hs = hem(1), ys = fy(0.851), wd = (y) => 0.300 * R.kx - (y - fy(0.41)) * 0.30, slit = (y) => (y > ys ? PI + 0.02 : PI - Math.asin(clamp(0.060 * (ys - y) / (ys - hs) / wd(y), 0, 0.9)));
+    const shape = (u, v) => { const y = lerp(top, hem(u), v), a0 = lerp(AF, AF - 0.07, v), t = clamp(u); return t < U1 ? lerp(a0, AM, t / U1) : lerp(AM, slit(y), (t - U1) / (1 - U1)); }, H = len(hem), wm = 680, xm = wm * U1, P = prof(hem), vs = (top - ys) / (top - hs);
+    const at = ([px, py]) => [(240 - (py - 1050) * 0.143 - px) * 1.40 + 1, yOf(py)], at2 = ([a, b]) => [212 + (a - 545) * 1.18, yOf(1174 + (b - 1143) * 1.30)]; // 前緣雲頭照正面圖；體側另一朵取自斜後視圖
+    const at3 = ([px, py]) => { const xs = 353 + (py - 940) * 0.092, xo = 565 + (py - 1080) * 0.2, f = clamp((px - xs) / (xo - xs), -0.1, 1.2), u = 1 - (f <= 1 ? lerp(f, Math.asin(Math.max(-1, f) * 0.985) / 1.396, 0.45) : 1 + (f - 1)); return [xm + ((u * (PI - AB) + AB - AM) / (PI - AM)) * (wm - xm), yOf(py)]; };
+    const mat = fabric('tails', { ...FS, map: art(wm, H, (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.30, WH], [0.47, '#bcd7d8'], [0.61, '#82b3b6'], [0.82, '#669ba5'], [1, '#53858f']]); crease(x, w, h, [[0.14, 0.055, 0.30, 0.2], [0.29, 0.07, 0.34, 0.25], [0.44, 0.06, 0.30, 0.2], [0.60, 0.065, 0.34, 0.1], [0.76, 0.055, 0.34, 0.1], [0.90, 0.055, 0.26, 0.05]]);
+      hou(x, at3, 3.7, TH, '#a9c7c3', INK); { const a = at2([652, 1218]), b = at3([614, 1240]); xian(x, [a, [lerp(a[0], b[0], 0.5), Math.max(a[1], b[1]) + 10], b, null, [b[0], h], [a[0] - 12, h]], 0, TH, undefined, INK); xian(x, [a, [lerp(a[0], b[0], 0.5), Math.max(a[1], b[1]) + 10], b], 3.6, TH); } duo(x, at2, 3.6, TH, '#a9c7c3', INK); ce(x, at, 3.6, TH, '#a9c7c3', INK);
+      const c = at3([447, 1250]); lian(x, c[0], c[1], 96, 3.7, TH, 'rgba(120,175,184,.55)'); rim(x, w, h, P, 13.5, [1, 1, vs * h]); huijiao(x, at, 8.6, G, '#3a5a6c'); }, 1536, 1024), ...wl, shade: '#c6cde3', shade2: '#a7aed1' });
+    const L = await K.pair('skirt_side', { a0: AF, a1: PI, hem, shape, mat, chains: 6, nu: 50, knee: (u) => 0.55 * smooth(0.62, 0.40, u), kneeTo: [0.96, 0.76], off: 0.0330, bodyTo: 0.17, opt: OPT, each: (i) => (i > 1 && i < 4 ? { ignore: ['L_calf', 'R_calf'] } : null), like: 'skirt_flap0', path: line2([0, 0.02, 24], [0, 1, 46], [1, 1, 24], [1, vs * 0.98]) }); await K.flame(L, ys, vs, slit); return L;
   };
   /** 衩頂的金色三葉：菱形火焰加兩側捲鬚，跟著兩片後襬走 */
   K.flame = async (L, ys, vs, slit) => {
@@ -129,7 +125,7 @@ export async function cloth(ctx) {
   const K = await dress(ctx, { id: 'wx', ink: '#5c8093', xEnd: x0 + (xh - x0) * 0.74, sleeveEase: kit.ease([[0, 0.0050], [0.12, 0.0080], [0.28, 0.0150], [0.43, 0.0290], [0.555, 0.0300], [0.64, 0.0120], [0.70, 0.0050], [1, 0.0040]]),
     wrinkle: (p) => { const t = tk(p); if (t < 0.08 || t > 0.72) return 0; const [cy, cz] = ctx.anat.armAt(Math.abs(p[0])), a = Math.atan2(p[1] - cy, p[2] - cz); return 0.0042 * Math.sin(a * 9 + t * 7) * hump(t, 0.56, 0.075) + 0.0036 * Math.sin(t * 34 + a * 1.4) * hump(t, 0.40, 0.13) + 0.0022 * Math.sin(t * 46 - a * 2) * hump(t, 0.20, 0.08) * smooth(-0.3, 0.4, Math.sin(a) + 0.4); } });
   const { yN, q } = K.T;
-  await K.upper({ low: yN - 0.165 * q, xS: x0 + (xh - x0) * 0.72 }); await K.pants({ bottom: 0.368, tie: 0.412, puff: 0.040 }) /* 膝甲要蓋在褲外，蓬起的位置提到膝上 */; await K.side(); await K.back(); await K.front(); await K.sash(); await K.jade(); K.T.cone = K.surf; return K;
+  await K.upper({ low: yN - 0.165 * q, xS: x0 + (xh - x0) * 0.72 }); await K.pants({ bottom: 0.368, tie: 0.412, puff: 0.040 }) /* 膝甲要蓋在褲外，蓬起的位置提到膝上 */; await K.tails(); await K.front(); await K.sash(); await K.jade(); K.T.cone = K.surf; return K;
 }
 
 export async function build(ctx) { await cloth(ctx); }
