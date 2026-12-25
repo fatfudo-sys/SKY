@@ -526,7 +526,7 @@ af('25:鎮魂鈴', () => {
   for (const [x, a, h] of [[25,15,44],[75,-15,44]]) at(x, 36, a, 1, () => { solid(`M-7 -4 L7 -4 L6.4 ${h} L3 ${h - 4} L-1 ${h + 1} L-6.6 ${h - 3}Z`, yl, { mat: 'paper', bevel: 1.4 }); sigil(3, 27); });
   cord('M22 37 Q50 24 78 37', M.cord, 2.6); metal(donut(X, 32, 8, 8, 4, 4), t, 1.6);
   metal(ell(X, Y, 25.6), m, { bevel: 5, in() { for (const s of [-1,1]) for (const e of [[7,50,12],[17,49,9]]) scroll(X + s * e[0], e[1], e[2], s * 18, t, 1.6, s); } });
-  const f = (p, w) => { line(p, t[1], w + 3); line(p, '#0a0a12', w); if (G) { line(p, al(l, .8), w * .5); line(p, '#f4ffff', w * .2); } }; f(P('M33 72 C42 78 58 78 67 72'), 3.4); for (const s of [-1,1]) { fill(ell(X + s * 11, 66, 4.6), t[1]); fill(ell(X + s * 11, 66, 3.4), '#0a0a12'); if (G) { soft(X + s * 11, 66, 4.6, l, .9); fill(ell(X + s * 11, 66, 1.5), '#f4ffff'); } }
+  const f = (p, w) => { line(p, t[1], w + 3); line(p, '#0a0a12', w); if (G) { line(p, al(l, .8), w * .5); line(p, '#f4ffff', w * .2); } }; const HO = [[36.5,72.5],[50,80],[63.5,72.5]]; for (const h of HO) fill(ell(h[0], h[1], 5.2), t[1]); f(P('M36.5 72.5 L50 75 L63.5 72.5 M50 75 L50 80'), 2.6); for (const h of HO) { fill(ell(h[0], h[1], 3.8), '#0a0a12'); if (G) { soft(h[0], h[1], 4.6, l, .9); fill(ell(h[0], h[1], 1.4), '#f4ffff'); } }
   metal('M24.6 55 C36 62 64 62 75.4 55 L75.4 60 C64 67 36 67 24.6 60Z', t, { bevel: 1.6, a: 20 }); if (G >= 2) stud(50, 62.6, 3.2, M.gem, t);
   if (G) { back(() => soft(50, 74, 34, l, .14 + .1 * G)); front(() => { wisp([[36,82],[30,90],[38,94],[32,101]], 5, l, .7, '#fff', .3); wisp([[62,82],[68,90],[61,95],[66,101]], 5, l, .7, '#fff', .3); }); }
 }, { fx: [[86,22,11],[14,20,10]] });

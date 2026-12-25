@@ -565,7 +565,7 @@ token('4:長老令', (g, K, o, M, G) => {
   for (const s of [-1, 1]) K.relief(K.P(`M${50 + s * 4} 30 C${50 + s * 12} 34 ${50 + s * 30} 36 ${50 + s * 29} 27 C${50 + s * 27} 19 ${50 + s * 18} 22 ${50 + s * 21} 28 M${50 + s * 2} 22 C${50 + s * 4} 10 ${50 + s * 13} 13 ${50 + s * 9} 18`), t, 1.9);
   const w = K.P('M39 40 L61 40 L61 74 C56 78 44 78 39 74Z'); K.fill(w, K.al(K.shade(j, .55), .5)); K.engrave(w, j, 1.2); K.clip(w, () => { K.soft(54, 50, 10, '#fff4c8', .8); }); K.tube([[41, 76], [44, 66], [50, 60], [47, 51], [54, 46]], 4.6, 1.6, '#6a4226', { n: 16 }); K.tube([[49, 60], [56, 58], [59, 60]], 2, 1, '#6a4226', { n: 6 }); for (const e of [[54, 45, 9], [44, 52, 7.4], [58, 58, 7], [47, 43, 6.4]]) { K.solid(K.blob([[e[0] - e[2], e[1] + 1.4], [e[0] - e[2] * .5, e[1] - 2.6], [e[0] + e[2] * .2, e[1] - 3.6], [e[0] + e[2], e[1] + 1], [e[0], e[1] + 2.6]]), '#2f7a50', { bevel: 1.6 }); for (let i = -2; i < 3; i++) K.line(K.P(`M${e[0]} ${e[1] + 2} L${e[0] + i * e[2] * .4} ${e[1] - 2.4}`), K.al('#a8e0a8', .7), .6); }
   K.stud(50, 26, 4.6, M.gem, t); if (G > 2) { for (const s of [-1, 1]) { K.stud(50 + s * 25.4, 27, 2, M.trim2[2], t); } }
-}, { fx: [[86, 56, 12], [14, 60, 12]] });
+}, { fit: .9, dy: -4, fx: [[86, 56, 12], [14, 60, 12]] });
 
 // 掌門令: gold tablet with a cloud crest and scrolled ears, peaks and an upright sword on a jade field, set on a lotus foot
 token('5:掌門令', (g, K, o, M, G) => {
@@ -663,7 +663,7 @@ token('14:青州令', (g, K, o, M, G) => {
   let d = 'M16 34'; for (let i = 0; i < 6; i++) { const x = 16 + i * 12.4; d += ` L${x} 30 L${x + 6.2} 30 L${x + 6.2} 36 L${x + 12.4 - (i === 5 ? 6.2 : 0)} 36`; } d = d.replace('M16 34', 'M16 36') + ' L84.2 36 L84.2 30 L84.4 74 L74 84 L26 84 L16 74Z'; slab(K, d, K.shade(c, .5), 3, 3, p => { K.jade(p, c, { bevel: 4 }); K.clip(p, () => { for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) K.line(K.rrect(10 + i * 14 + (j % 2) * 7, 40 + j * 7.6, 14, 7.6, .4), K.al(K.shade(c, .75), .5), .9); }); K.relief(K.P('M17 41 L83.6 41'), t, 1.6); });
   const w = K.P('M36 84 L36 64 C36 50 64 50 64 64 L64 84Z'); K.fill(w, K.lin(0, 54, 0, 84, 0, '#fff0c0', .5, '#e8b860', 1, '#2f6a8a')); K.clip(w, () => { peaks(K, [[45, 62, 9], [56, 58, 9]], 74, '#5a8a80'); for (const y of [76, 79, 82]) K.line(K.P(`M34 ${y} C42 ${y - 2} 48 ${y + 2} 56 ${y} C60 ${y - 1} 62 ${y} 66 ${y}`), '#d8f4f8', .9); }); K.relief(K.P('M36 84 L36 64 C36 50 64 50 64 64 L64 84'), t, 2.4);
   K.solid(K.P('M34 24 L66 24 L66 38 L34 38Z'), M.dye('#a83a2c'), { bevel: 1.6 }); for (let i = 0; i < 4; i++) K.solid(K.P(`M${37 + i * 7} 27 L${42 + i * 7} 27 L${42 + i * 7} 36 L${37 + i * 7} 36Z`), i % 3 ? '#f8dc98' : '#6a2018', { bevel: .6 }); for (const [y, w, h] of [[25, 24, 9], [15.6, 16, 9]]) K.solid(K.P(`M${50 - w} ${y} C${50 - w * .8} ${y - 1} ${50 - w * .6} ${y - 4} ${50 - w * .5} ${y - h} L${50 + w * .5} ${y - h} C${50 + w * .6} ${y - 4} ${50 + w * .8} ${y - 1} ${50 + w} ${y} L${50 + w - 2} ${y + 3} Q50 ${y - 1} ${50 - w + 2} ${y + 3}Z`), M.dye('#2f6a70'), { bevel: 2 }); K.relief(K.P('M42 7 L58 7'), t, 2); seat(K, o, 50, 47, 3);
-}, { fx: [[90, 22, 11], [10, 22, 11]] });
+}, { fit: .9, dy: -4, fx: [[90, 22, 11], [10, 22, 11]] });
 
 // 雲夢令: cloud-edged plaque of pale jade: moon, still lake, reeds and a small boat
 token('15:雲夢令', (g, K, o, M, G) => {
@@ -671,7 +671,7 @@ token('15:雲夢令', (g, K, o, M, G) => {
   slab(K, 'M50 12 C58 6 70 10 71 19 C82 18 88 28 83 36 C93 41 93 55 83 59 C84 70 73 76 66 72 C62 82 52 84 50 79 C48 84 38 82 34 72 C27 76 16 70 17 59 C7 55 7 41 17 36 C12 28 18 18 29 19 C30 10 42 6 50 12Z', K.shade(j, .45), 2.4, 3, p => { K.jade(p, j, { bevel: 5 }); K.line(p, K.ramp(t)[2], 1.4); }); for (const e of [[24, 28, 12, 0, 1], [76, 28, 12, 0, -1], [22, 60, 12, -30, 1], [78, 60, 12, 30, -1]]) K.scroll(e[0], e[1] + 3, e[2], e[3], t, 1.4, e[4]);
   const w = K.ell(50, 46, 26.6, 24); K.fill(w, K.lin(0, 22, 0, 70, 0, '#1c3464', .5, '#6a9ac0', .56, '#3f78a4', 1, '#1c4468')); K.clip(w, () => { K.soft(59, 35, 16, '#fff4d0', .8); K.ball(59, 35, 7.4, '#fff2cc', { gloss: .3, line: 0 }); peaks(K, [[34, 38, 14], [46, 42, 11], [72, 42, 10]], 49, '#5a84a8'); K.fill(K.P('M22 49 L78 49 L78 51 L22 51Z'), '#d8ecf4'); for (let i = 0; i < 6; i++) K.line(K.P(`M${54 - i} ${53 + i * 2.6} L${64 + i * .6} ${53 + i * 2.6}`), K.al('#fff4d0', .8 - i * .1), 1.2); K.soft(38, 50, 16, '#ffffff', .6, .3); K.solid(K.P('M30 58 C36 62 46 62 52 57 C50 64 34 65 30 58Z'), '#3a2420', { bevel: 1 }); K.solid(K.P('M36 58.6 C36 53 45 53 46 58.4Z'), '#c89a50', { bevel: 1 }); });
   K.relief(w, t, 2.2); for (const e of [[71, 72, -8, 26], [75, 70, 6, 22], [67, 73, -16, 20], [27, 71, 10, 20]]) K.leaf(e[0], e[1], e[2], e[3], 3.4, '#4f8a5a', { prof: 'blade', bend: 14, vein: 0 }); K.solid(K.ell(70.6, 43, 1.7, 4), '#8a5230', { bevel: .8 }); if (G > 1) seat(K, o, 50, 17.6, 3); if (G > 2) for (const s of [-1, 1]) K.ball(50 + s * 40, 47, 2.6, '#ffffff', { gloss: 1, sss: '#bfe0f8' });
-}, { fx: [[88, 78, 11], [12, 78, 11]] });
+}, { fit: .9, dy: -4, fx: [[88, 78, 11], [12, 78, 11]] });
 
 // 黑木令: tablet split from lightning-struck black wood, one corner broken off, a bare tree of embers still glowing in it
 token('16:黑木令', (g, K, o, M, G) => {
