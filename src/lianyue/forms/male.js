@@ -13,7 +13,7 @@ const MEN = { sex: 'm', parts: ['head_men', 'hands_kit'], sliders: ['height', 'h
     xiaochuan: { name: '曉川衣', parts: ['robe_xiaochuan'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade'] }, xingbiao: { name: '行鏢勁裝', parts: ['robe_xingbiao'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold'] },
     m_plain: { name: '素布衣', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
-const COLORS = { hair: '#293042', hairTip: '#a9b4c8', iris: '#3f938c', a_main: '#f3efe6', a_teal: '#457b85', a_navy: '#2b384b', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };
+const COLORS = { hair: '#323f5c', hairTip: '#a9b4c8', iris: '#3f938c', a_main: '#f3efe6', a_teal: '#457b85', a_navy: '#2b384b', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };
 const look = { outfit: 'xiaochuan', hair: 'm_half', colors: {}, body: {}, face: { eye: 'apricot', pts: {} } };
 
 export const mYouth = { ...MEN, id: 'mYouth', name: '男・青年', stage: 'youth', H: 1.80, face: FACE_MEN.mYouth, look, colors: { ...COLORS, skin: '#f9e3d3' }, hand: hand(1.20, 1.10, 1.10), foot: { ankleY: 0.088, ankleZ: -0.030, ballZ: 0.058, heelZ: -0.078 },
@@ -26,7 +26,7 @@ export const mYouth = { ...MEN, id: 'mYouth', name: '男・青年', stage: 'yout
   neck: { y: [1.47, 1.615], z: [-0.022, -0.008], rx: 0.0445, rz: 0.0465 }, trap: { a: [0.022, 1.518, -0.030], b: [0.128, 1.466, -0.026], r: 0.030, k: 0.060 }, pec: { c: [0.062, 1.338, 0.058], r: [0.078, 0.052, 0.048], k: 0.050 },
   head: { c: [0, 1.697, -0.012], r: [0.0835, 0.103, 0.1005], chin: [0, 1.5455, 0.072], eyeY: 1.6405, eyeX: 0.0390, noseTip: [0, 1.6095, 0.101], mouth: [0, 1.5795, 0.082], browY: 1.6635, hairlineY: 1.7285, earY: 1.6235, earX: 0.076, earZ: -0.014 } };
 
-export const mAdult = { ...MEN, id: 'mAdult', name: '男・成年', stage: 'adult', H: 1.83, face: FACE_MEN.mAdult, look: { ...look, hair: 'm_low' }, colors: { ...COLORS, skin: '#f3d9c6' }, hand: hand(1.24, 1.18, 1.14), foot: { ankleY: 0.090, ankleZ: -0.030, ballZ: 0.060, heelZ: -0.080 },
+export const mAdult = { ...MEN, id: 'mAdult', name: '男・成年', stage: 'adult', H: 1.83, face: FACE_MEN.mAdult, look: { ...look, hair: 'm_low' }, colors: { ...COLORS, skin: '#f2d5c0', hair: '#3b3641', hairTip: '#c9ccd6', iris: '#9c7347' }, hand: hand(1.24, 1.18, 1.14), foot: { ankleY: 0.090, ankleZ: -0.030, ballZ: 0.060, heelZ: -0.080 },
   joints: { hips: [0, 1.015, 0], spine: [0, 1.132, 0.006], chest: [0, 1.264, 0.004], neck: [0, 1.538, -0.022], head: [0, 1.608, -0.011], headTop: [0, 1.830, -0.012],
     L_shoulder: [0.045, 1.502, -0.022], L_upperArm: [0.177, 1.479, -0.024], L_forearm: [0.447, 1.468, -0.024], L_hand: [0.675, 1.459, -0.022], L_handEnd: [0.845, 1.451, -0.015],
     L_thigh: [0.087, 0.948, 0], L_calf: [0.086, 0.533, -0.008], L_foot: [0.081, 0.090, -0.030], L_toe: [0.083, 0.025, 0.076], L_toeEnd: [0.083, 0.016, 0.156] },
@@ -34,4 +34,4 @@ export const mAdult = { ...MEN, id: 'mAdult', name: '男・成年', stage: 'adul
   leg: [[0.05, 0.081, -0.030, 0.029, 0.035], [0.102, 0.081, -0.030, 0.032, 0.038], [0.183, 0.082, -0.030, 0.035, 0.041], [0.305, 0.083, -0.030, 0.045, 0.052], [0.391, 0.084, -0.026, 0.049, 0.056], [0.472, 0.085, -0.016, 0.046, 0.051], [0.533, 0.086, -0.008, 0.048, 0.053], [0.61, 0.086, -0.004, 0.053, 0.061], [0.71, 0.085, 0, 0.063, 0.073], [0.832, 0.081, 0.002, 0.073, 0.086], [0.913, 0.073, 0, 0.074, 0.089], [0.994, 0.064, 0.002, 0.063, 0.075], [1.065, 0.052, 0.006, 0.034, 0.044]],
   arm: [[0.095, 1.465, -0.024, 0.057, 0.059], [0.177, 1.471, -0.024, 0.053, 0.059], [0.233, 1.476, -0.024, 0.053, 0.054], [0.310, 1.475, -0.024, 0.049, 0.049], [0.401, 1.470, -0.024, 0.041, 0.042], [0.447, 1.468, -0.024, 0.039, 0.040], [0.513, 1.465, -0.023, 0.042, 0.043], [0.595, 1.462, -0.022, 0.034, 0.035], [0.675, 1.459, -0.022, 0.0245, 0.0295]],
   neck: { y: [1.50, 1.648], z: [-0.024, -0.009], rx: 0.0495, rz: 0.0510 }, trap: { a: [0.024, 1.550, -0.032], b: [0.139, 1.493, -0.028], r: 0.034, k: 0.064 }, pec: { c: [0.066, 1.362, 0.066], r: [0.084, 0.056, 0.052], k: 0.052 },
-  head: { c: [0, 1.727, -0.012], r: [0.0840, 0.103, 0.1010], chin: [0, 1.5687, 0.073], eyeY: 1.6705, eyeX: 0.0393, noseTip: [0, 1.6383, 0.102], mouth: [0, 1.6067, 0.083], browY: 1.6910, hairlineY: 1.7600, earY: 1.6525, earX: 0.077, earZ: -0.014 } };
+  head: { c: [0, 1.727, -0.012], r: [0.0840, 0.103, 0.1010], chin: [0, 1.5640, 0.073], eyeY: 1.6705, eyeX: 0.0393, noseTip: [0, 1.6370, 0.103], mouth: [0, 1.6027, 0.083], browY: 1.6910, hairlineY: 1.7600, earY: 1.6525, earX: 0.077, earZ: -0.014 } };

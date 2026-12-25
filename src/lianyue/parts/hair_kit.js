@@ -36,7 +36,8 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
   /* ───────── 透鏡髮束 ───────── */
   const cH = new GX.Color(PAL.hair), cT = new GX.Color(PAL.hairTip), rT = [cT.r / cH.r, cT.g / cH.g, cT.b / cH.b];
   /** surf(u,v)→{p,n,t?}。col：髮絲線稿第幾欄（0 寬束 1 中束 2 細束 3 密絲） */
-  function lens(surf, nu, nv, { puff = 0.006, under = 0.002, col = 0, ao = () => 1, tint = null, proxy = headN, nk = 0.45, round = 0.62, tipRes = 1, ends = 0, nb = 1, early = 0 } = {}) {
+  let seq = 0; const toneOf = () => { const x = Math.sin(++seq * 12.9898) * 43758.5453; return 0.80 + 0.42 * (x - Math.floor(x)); }; // 每束深淺略有不同，層次才分得開
+  function lens(surf, nu, nv, { puff = 0.006, under = 0.002, col = 0, ao = () => 1, tint = null, proxy = headN, nk = 0.45, round = 0.62, tipRes = 1, ends = 0, nb = 1, early = 0, tone = toneOf() } = {}) {
     const vAt = (j) => { const t = j / nv; return early ? lerp(t, t * t, early) : ends ? t - ends * Math.sin(2 * PI * t) / (2 * PI) : 1 - Math.pow(1 - t, tipRes); };
     const pf = fn(puff), ud = fn(under), m = nu + nb, W = m + 1, pos = [], lo = [], base = [], uv = [], info = [], idx = [], ct = [];
     const mids = Array.from({ length: nv + 1 }, (_, j) => surf(0, vAt(j)).p.distanceTo(surf(1, vAt(j)).p)), wm = Math.max(...mids);
@@ -49,7 +50,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
       t.copy(q(i, j + 1)).sub(q(i, j - 1)); n.crossVectors(a, t);
       if (n.lengthSq() < 1e-16) n.copy(base[k]).multiplyScalar(top ? 1 : -1); n.normalize(); if (n.dot(base[k]) * (top ? 1 : -1) < 0 && Math.abs(2 * u - 1) < 0.9) n.negate();
       if (top && nk) n.lerp(proxy(pos[k], u, v), lerp(nk, Math.max(nk, 0.8), Math.abs(2 * u - 1) ** 5)).normalize();
-      t.normalize(); N.push(n.x, n.y, n.z); T.push(t.x, t.y, t.z); PP.push(pos[k].x, pos[k].y, pos[k].z); sh.push(ao(u, v, top) * (top ? 1 : 0.62)); const g = tint ? tint(pos[k], ct[k]) : 0; cl.push(lerp(1, rT[0], g), lerp(1, rT[1], g), lerp(1, rT[2], g));
+      t.normalize(); N.push(n.x, n.y, n.z); T.push(t.x, t.y, t.z); PP.push(pos[k].x, pos[k].y, pos[k].z); sh.push(ao(u, v, top) * (top ? 1 : 0.62)); const g = tint ? tint(pos[k], ct[k]) : 0; const tn = lerp(tone, 1, g) * lerp(0.86, 1.10, v); cl.push(tn * lerp(1, rT[0], g), tn * lerp(1, rT[1], g), tn * lerp(1, rT[2], g));
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < m; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, b, c, b, d, c); }
     const c = surf(0.5, 0.5), e = surf(0.55, 0.5).p.clone().sub(surf(0.45, 0.5).p).cross(surf(0.5, 0.52).p.clone().sub(surf(0.5, 0.48).p)); if (e.dot(c.n) < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; }
@@ -82,20 +83,22 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     base *= mix(vec3(.840,.862,.900),vec3(1.),dk) * (1. - st.r*mix(.50,.55,dk));
     float nv = max(dot(N,V),0.), r1 = 0., r2 = 0.; vec3 h0 = (vO - uHc)/uHr; float hl0 = length(h0);
     if (hl0 < 1.16 && vO.y > uHc.y - .045) {
-      vec3 hd = h0/hl0; float cs = dot(hd, uPole), az = atan(hd.x, dot(hd, uFwd)), q = az*4.4, d = cs - uRing.x - V.y*.10, aa = abs(az), k = 1.-smoothstep(1.7,2.5,aa);
+      vec3 hd = h0/hl0; float cs = dot(hd, uPole), az = atan(hd.x, dot(hd, uFwd)), q = az*4.4, d = cs - uRing.x - V.y*.10, aa = abs(az), k = 1.-.45*smoothstep(1.7,2.5,aa);
       r2 = k * exp(-pow((d+.030+.030*sin(az*23.)*(1.-smoothstep(.6,1.6,fwidth(az*23.))))/.115, 2.)); r1 = mix(1.,.55,dk) * k * strip(d, (.008 + .022*teeth(q+.4))*k, (.010 + .048*teeth(q))*k);
     } else if (vO.z < -.05) { float t1 = teeth(vO.x*52.), t2 = teeth(vO.x*47.+.6), y1 = vO.y - 7.*vO.x*vO.x, k = (1.-smoothstep(.070,.120,abs(vO.x)))*smoothstep(-.055,-.095,vO.z);
       r2 = .8*k*exp(-pow((y1-uRing.y+.02)/.045,2.)) + .4*k*exp(-pow((y1-uRing.z+.02)/.05,2.));
       r1 = .75*k*strip(y1 - uRing.y, .003+.012*teeth(vO.x*52.+.3), .003+.030*t1*t1) + .34*k*strip(y1 - uRing.z, .030*t2 - .010, .052*t2*t2 - .006); }
     float a1 = smoothstep(.60,.80,ao);
     extra += hue * r1 * mix(vec3(.150,.153,.155), vec3(.165), dk) * smoothstep(.18,.45,nv) * mix(.40,1.,lit) * a1;
-    extra += hue * dk * a1 * smoothstep(.10,.5,nv) * (st.g*.036*(.35+.65*lit) + st.b*.032*(.4+.6*lit));
+    extra += hue * dk * a1 * smoothstep(.10,.5,nv) * (st.g*.050*(.55+.45*lit) + st.b*.036*(.5+.5*lit));
+    // 背光面也有天光：依視線方向給一層圓度，後腦與披髮不會黏成一片黑
+    float wf = dot(N, normalize(V+vec3(0.,.55,0.))); extra += dk*(1.-.85*lit)*base*uHairShade*(.10 + 1.30*smoothstep(.35,.98,wf))*smoothstep(.35,.9,ao);
     extra += vec3(.010,.012,.018)*dk*lit*smoothstep(.45,.95,nv);
     // 深色髮：順著髮束的一層寬而柔的藍光，讓每一束都看得出圓度；髮帶狀高光也先墊一層柔光
     float bh = pow(max(dot(N, normalize(L+V)), 0.), 7.); extra += dk * mix(vec3(1.), hue, .5) * a1 * (vec3(.050,.066,.104)*r2*mix(.45,1.,lit) + vec3(.026,.034,.054)*bh*mix(.4,1.,lit));
   }` };
   const TONE = { shade: '#d3d6dc', shade2: '#b3b9c5', band: '#f6f7fa' };
-  const mat = toon({ name: `${id}_hair`, kind: 'hair', tint: 'hair', spec: '#000000', hook, color: PAL.hair, recv: 0, rim: 0.05, side: GX.DoubleSide, ...TONE });
+  const mat = toon({ name: `${id}_hair`, kind: 'hair', tint: 'hair', spec: '#000000', hook, color: PAL.hair, recv: 0, rim: 0.16, side: GX.DoubleSide, ...TONE });
   const matIn = toon({ name: `${id}_inner`, kind: 'hair', tint: 'hair', spec: '#000000', rim: 0, hook: { uniforms: { uStr: uni.uStr }, fpars: 'uniform sampler2D uStr;', shade: '{ float s = texture2D(uStr, vUv).r; base *= vec3(.86,.88,.91)*(1.-.35*s)*mix(.70,.96,smoothstep(.45,.85,vShade)); }' }, color: PAL.hair, recv: 0, side: GX.DoubleSide, ...TONE });
   const silver = () => toon({ name: `${id}_silver`, kind: 'metal', tint: 'silver', color: '#cfd6e2', line: '#4a5068', lineW: 0.6, spec: '#ffffff', hook: { fpars: `vec3 silverCap(vec3 n, vec3 base){ float h = n.y*.62 + n.x*-.28 + n.z*.12, a = smoothstep(-.42,-.30,h), b = smoothstep(.0,.10,h), c = smoothstep(.40,.48,h), d = smoothstep(-.80,-.70,h); vec3 r = mix(mix(base*.75, base*vec3(.46,.49,.58), d), base*vec3(.84,.86,.92), a); r = mix(r, base*1.18+.05, b); return mix(r, min(base*1.2+.30, vec3(1.15)), c); }`, shade: '\n#define goldCap silverCap\n' } });
   const gold = () => toon({ name: 'gold', kind: 'metal', color: PAL.gold }), gem = () => toon({ name: `${id}_gem`, kind: 'jade', color: PAL.jade });

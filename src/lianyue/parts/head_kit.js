@@ -47,13 +47,13 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   
   /* ───────── 表情參數 ───────── */
   const eK = (UP(0) - LO(0)) / 21.5, REST = { bL: 0, bR: 0, joy: 0, lidU: 0, lidIn: 0, lidOut: 0, lidL: 0, smile: 0, oU: 0, oL: 0, jaw: 0, narrow: 0, round: 0, browIn: 0, browOut: 0, browUp: 0, browPull: 0, cheek: 0 };
-    const EXPR = { // 男性的表情幅度較收斂：笑在眼睛，嘴角只動一點
+    const EXPR = { // 每一種表情都要眉、眼、口一起動，遠看也分得出來
       blinkL: { bL: 1 }, blinkR: { bR: 1 },
-      smile: { smile: 0.92, lidL: 2.0 * eK, lidU: -0.7 * eK, cheek: 0.9, browUp: 0.5 },
-      joy: { joy: 1, smile: 1.2, oU: 0.6, oL: 4.4, jaw: 1.8, cheek: 1.3, browUp: 1.6 },
-      angry: { lidIn: 2.6 * eK, lidU: -0.8 * eK, lidL: 1.0 * eK, browIn: -3.6, browOut: 1.0, browPull: 2.2, smile: -0.7 },
-      sad: { lidOut: 2.2 * eK, lidU: -1.2 * eK, browIn: 2.8, browOut: -1.6, browPull: 0.8, smile: -0.8 },
-      surprised: { lidU: 1.9, lidL: -0.8, browUp: 3.4, oU: 0.8, oL: 3.4, jaw: 2.2, narrow: 0.36 },
+      smile: { smile: 1.25, lidL: 3.0 * eK, lidU: -0.9 * eK, lidOut: 0.8 * eK, cheek: 1.3, browUp: 1.2, browOut: 0.6, oU: 0.35, oL: 1.1 },
+      joy: { joy: 1, smile: 1.45, oU: 1.2, oL: 6.2, jaw: 2.6, cheek: 1.6, browUp: 2.6, browIn: 0.8 },
+      angry: { lidIn: 3.6 * eK, lidU: -0.6 * eK, lidL: 1.8 * eK, browIn: -4.6, browOut: 2.4, browPull: 3.2, smile: -1.35, narrow: 0.05 },
+      sad: { lidOut: 3.0 * eK, lidU: -2.6 * eK, lidL: 0.8 * eK, browIn: 5.0, browOut: -3.0, browPull: 1.6, smile: -1.7, narrow: 0.06 },
+      surprised: { lidU: 2.6, lidL: -1.2, browUp: 5.2, browIn: 1.0, oU: 1.4, oL: 5.8, jaw: 3.4, narrow: 0.46, round: 0.6 },
       A: { oU: 1.4, oL: 7.8, jaw: 4.6, narrow: 0.04 }, O: { oU: 2.2, oL: 5.0, jaw: 3.2, narrow: 0.60, round: 1 },
     };
   let WM = SP.mouth.w; // 嘴半寬 mm（建網格時對齊到欄）
@@ -197,7 +197,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   // 妝容：唇形、眼影、眼周紅暈皆在 shader 以靜止座標解析繪製（不受貼圖解析度限制，並跟著五官形變）
   const LIPK = SP.paint.lip, LIP0 = '#dc8f80'; // 原妝唇色（比色票再透亮一點，配合半透明疊色）
   const makeU = { uLip: { value: new GX.Color(LIP0) }, uLipK: { value: LIPK }, uShadow: { value: new GX.Color('#f3a28e') }, uShadowK: { value: 0 }, uShut: { value: new GX.Vector2() }, uRosy: { value: 0 } }, specU = specUniforms();
-  const faceMat = toon({ name: 'head_face', kind: 'skin', color: PAL.skin, map: faceTex, spec: '#000000', rim: 0.10, shade: '#eec5b8', shade2: '#dfa9a2',
+  const faceMat = toon({ name: 'head_face', kind: 'skin', color: PAL.skin, map: faceTex, spec: '#000000', rim: 0.12, shade: '#f1cbbf', shade2: '#e3b1a9',
     hook: {
       vpars: 'attribute float aFace; varying float vFace;', vmain: 'vFace = aFace;',
       uniforms: { uScalp: { value: new GX.Color(PAL.hairShade) }, ...makeU, ...specU },
@@ -450,6 +450,8 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
         x.lineCap = 'round'; x.strokeStyle = 'rgba(176,112,94,' + 0.4 * P.lines + ')'; x.lineWidth = 0.75 * K; x.beginPath(); x.moveTo(X(s * 63.5), Y(1.5225)); x.quadraticCurveTo(X(s * 66), Y(1.5205), X(s * 69), Y(1.5165)); x.stroke();
       }
     }
+    const ct = P.contour || 0, bagY = EYE.y + LO(0) * MM; if (ct) for (const s of [1, -1]) { blob(s * 60, my + 0.030, 34, 15, '#d79a84', 0.26 * ct, -s * 0.95); blob(s * 6.8, TIP + 0.020, 2.6, 18, '#d59a84', 0.17 * ct, s * 0.05); blob(s * 66, 1.5560, 9, 20, '#cf9580', 0.20 * ct); blob(s * 30, F.chinY + 0.0085, 22, 6, '#c98a74', 0.26 * ct, -s * 0.55); }
+    if (P.bag) for (const s of [1, -1]) blob(s * (EYE.x / MM + 1), bagY - 0.0042, 14, 1.9, '#d0907c', 0.34 * P.bag, -s * 0.06); // 下瞼的一道淺影
     blob(0, TIP - 0.002, 8, 4, '#eea28e', 0.22); blob(0, F.chinY + 0.004, 13, 5, '#eda792', 0.18);
     if (P.stubble) { for (const s of [1, -1]) { blob(s * 34, my - 0.012, 26, 20, '#8b8f9a', 0.55 * P.stubble, 0); } blob(0, my - 0.020, 24, 12, '#8b8f9a', 0.8 * P.stubble); blob(0, my + 0.0085, 15, 4.5, '#8b8f9a', 0.7 * P.stubble); }
   }
