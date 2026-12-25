@@ -236,14 +236,14 @@ function sweep(P, px, pz, y) {
 }
 
 // ---- 走得出去嗎 --------------------------------------------------------------------------------------------------------
-// 從 (x,z,y) 以 0.5 m 一格往外走（可跳上 1.2 m）。1 = 走得到露天處或 25 m 外（屋頂裡、臺基下的夾層可以有十幾公尺長）；2 = 關住了；0 = 還沒算完（分幀）
-const FN = 101, FM = FN >> 1, FL_ = 13, FQ = 6000, SEEN = new Uint8Array(FN * FN * FL_), FQX = new Float32Array(FQ * 3), FLO = { h: 0, n: 0, x: 0, z: 0, y: 0, sky: false };
+// 從 (x,z,y) 以 0.5 m 一格往外走（可跳上 1.2 m）。1 = 走得到露天處或 25 m 外（屋頂裡的夾層可以有十幾公尺長），或地方有 700 格大（那是洞窟，不是卡住）；2 = 關住了；0 = 還沒算完（分幀）
+const BIG = 700, FN = 101, FM = FN >> 1, FL_ = 13, FQ = 800, SEEN = new Uint8Array(FN * FN * FL_), FQX = new Float32Array(FQ * 3), FLO = { h: 0, n: 0, x: 0, z: 0, y: 0, sky: false };
 function floodStart(x, z, y) { SEEN.fill(0); FLO.h = 0; FLO.n = 1; FLO.x = x; FLO.z = z; FLO.y = y; FLO.sky = false; FQX[0] = x; FQX[1] = z; FQX[2] = y; SEEN[FM * FN + FM + FN * FN * 6] = 1; }
 function floodRun(ms) {
   const F = FLO, t0 = performance.now(); let k0 = 0;
   while (F.h < F.n) {
     if (!(++k0 & 7) && performance.now() - t0 > ms) return 0;
-    const o = F.h++ * 3, a = FQX[o], b = FQX[o + 1], c = FQX[o + 2]; if (!F.sky && ceil(a, b, c + 1.02, c + 90) > 1e8) F.sky = true; if (F.sky && F.n > 40) return 1;
+    const o = F.h++ * 3, a = FQX[o], b = FQX[o + 1], c = FQX[o + 2]; if (!F.sky && ceil(a, b, c + 1.02, c + 90) > 1e8) F.sky = true; if (F.sky && F.n > 40 || F.n > BIG) return 1;
     for (let k = 0; k < 4; k++) {
       const X = a + (k === 0 ? .5 : k === 1 ? -.5 : 0), Z = b + (k === 2 ? .5 : k === 3 ? -.5 : 0), i = Math.round((X - F.x) * 2) + FM, j = Math.round((Z - F.z) * 2) + FM; if (i < 0 || j < 0 || i >= FN || j >= FN || F.n >= FQ) return 1;
       const g = Math.max(ground(X, Z, c + 1.2), hAt(X, Z)); if (g > c + 1.2) continue; const l = Math.max(0, Math.min(FL_ - 1, Math.round((g - F.y) / 1.5) + 6)), key = (l * FN + j) * FN + i; if (SEEN[key]) continue;
@@ -254,7 +254,7 @@ function floodRun(ms) {
   return 2;
 }
 // 格子說「關住了」不一定對（0.5 m 的格子常落在櫃台邊、欄杆旁）：再放一個影子，用真正的走法（sweep：貼牆滑、上台階、跳 1.15 m、往下跳）往八方走。答案同上
-const WN = 4000, WQ_ = new Float32Array(WN * 3), WSEEN = new Uint8Array(1 << 18), GH = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, WK = { h: 0, n: 0, d: 0 };
+const WN = 800, WQ_ = new Float32Array(WN * 3), WSEEN = new Uint8Array(1 << 18), GH = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, WK = { h: 0, n: 0, d: 0 };
 const wkey = (x, z, y) => ((Math.round((x - WQ_[0]) * 1.8) + 64 & 127) << 11) | ((Math.round((z - WQ_[1]) * 1.8) + 64 & 127) << 4) | (Math.round((y - WQ_[2]) / .9) + 8 & 15);
 function walkStart(x, z, y) { WSEEN.fill(0); WK.h = WK.d = 0; WK.n = 1; WQ_[0] = x; WQ_[1] = z; WQ_[2] = y; WSEEN[wkey(x, z, y)] = 1; }
 function walkRun(ms) {
@@ -262,7 +262,7 @@ function walkRun(ms) {
   try {
     while (WK.h < WK.n) {
       const o = WK.h * 3, x = WQ_[o], z = WQ_[o + 1], y = WQ_[o + 2], far = Math.hypot(x - WQ_[0], z - WQ_[1]);
-      if (!WK.d) { if (far > 25 || WK.n > WN - 100) return 1; if ((far > 2.5 || WK.n > 60) && ceil(x, z, y + 1.02, y + 90) > 1e8) return 1; }
+      if (!WK.d) { if (far > 25 || WK.n > BIG) return 1; if ((far > 2.5 || WK.n > 60) && ceil(x, z, y + 1.02, y + 90) > 1e8) return 1; }
       for (; WK.d < 16; WK.d++) {
         if (performance.now() - t0 > ms) return 0;
         const k = WK.d >> 1, up = WK.d & 1 ? 1.15 : 0, a = k * Math.PI / 4; if (up && ceil(x, z, y + STEP, y + up + 1.5) < 1e8) continue;
