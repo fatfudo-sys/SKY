@@ -36,13 +36,13 @@ P.roof=function(b,lod,R){
   const wood=R.wood||TC.dark,tint=R.tint||TC.roof,T=th?M.THATCH:L0?M.PAN:M.ROOF,thk=th?.26:.10;
   // 一面坡：side 0 前 1 後 2 右 3 左；q 沿簷、t 沿坡
   const slope=(side,t0,t1)=>{
-    const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,W=lr?dep:wid,D=lr?wid:dep;
+    const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,wd=xie&&t1===tc?t=>lerp(ew,wg,Math.min(1,t/ tc)):wid,W=lr?dep:wd,D=lr?wd:dep;   // 歇山下段：最後一圈收到山牆板，不留縫
     const Q=(s,t)=>{const q=s*W(t),y=Y(s,t);return lr?[sg*D(t),y,-sg*q]:[sg*q,y,sg*D(t)];};
     const ns=lod===0?12:lod===1?10:up>.2?6:gb?2:4,nt=lod<2?7:3;
     b.mat(T,tint);b.seed(R.sd||9);surf(b,(i,j)=>{const s=i*2-1,t=lerp(t0,t1,j),p=Q(s,t);const q=s*W(t);return[p[0],p[1],p[2],th?q:q/ sp+odd,(t-t0)*SL*1.06];},ns,nt,false,far?null:(i,j)=>th?1:j<.02?.9:1);
     if(t0>.01||lod===3&&!up){ /* 上段或碰撞：不需簷口 */ }
     if(t0<.01){ // 簷口封板與簷底
-      const m=far?(up>.2?4:1):8;b.mat(th?M.STRAW:M.WOOD,th?[1,.95,.85]:wood);const iw=lr?(sk?R.id:hd):(sk?R.iw:hw),id=lr?(sk?R.iw:hw):(sk?R.id:hd),ti=sk?1:clamp(1-(lr?hd:hd)/ ed,0,1),yi=sk?yE+rh-.14:R.cy+.02;
+      const m=far?(up>.2?4:1):8;b.mat(th?M.STRAW:M.WOOD,th?[1,.95,.85]:wood);const iw=lr?(sk?R.id:hd):(sk?R.iw:hw),id=lr?(sk?R.iw:hw):(sk?R.id:hd),ti=sk?1:clamp(1-(lr?hd:hd)/ ed,0,1),yi=sk?yE+rh-.14:xie&&lr?Math.min(R.cy+.02,yE+rh*pf((ew-hw)/ Math.max(ew-wg,.01)*tc)-.09):R.cy+.02;
       for(let i=0;i<m;i++){const s0=i/ m*2-1,s1=(i+1)/ m*2-1,A=Q(s0,0),B=Q(s1,0),lo=p=>[p[0],p[1]-thk,p[2]],C=s=>{const q=s*iw,k=gb?Math.abs(s)*(ew/ hw):1,qq=gb?s*ew:q;return lr?[sg*id,yi,-sg*qq]:[sg*qq,yi,sg*id];};
         b.face(lo(A),lo(B),B,A,0,0,1,.7,.9);b.cl=0;b.face(C(s0),C(s1),lo(B),lo(A),0,0,1,.42,.72);}
       if(L0&&!th){ // 椽：圓椽一層，官式再加方飛子

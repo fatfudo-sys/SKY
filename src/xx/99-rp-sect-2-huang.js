@@ -11,7 +11,7 @@ const TY = .6;      // 坡田高
 // ---- 地 -----------------------------------------------------------------------------------------------------------------------------------
 SK.earth = function (b, W, Z, m, B, carve) {      // m：往前往左伸出去幾公尺；B：往山壁那兩邊；carve(x, z) → 往下挖多少
   const st = LOW() ? .62 : .42, nx = Math.ceil((W + m + B) / st), nz = Math.ceil((Z + m + B) / st); b.mat(M.SOIL).aux(1);
-  Q.surf(b, (i, j) => { const x = i * (W + m + B) - m, z = j * (Z + m + B) - B, o = Math.max(0, -x, z - Z); return [x, -.022 - .12 * Math.pow(o, 1.4) - .018 * n2(x * 1.3, z * 1.3) - carve(x, z), z, x, z]; }, nx, nz, true);
+  Q.surf(b, (i, j) => { const x = i * (W + m + B) - m, z = j * (Z + m + B) - B, o = Math.max(0, -x, z - Z); return [x, -.022 - .024 * Math.pow(o, 1.4) - .018 * n2(x * 1.3, z * 1.3) - carve(x, z), z, x, z]; }, nx, nz, true);
 };
 const carve = W => (x, z) => { const h = hw(x, W); return .52 * sst(h + .22, h - .30, Math.abs(z - cz(x))); };
 
@@ -55,7 +55,7 @@ const caveRoof = (x0, x1, W) => (b, h, lod) => {
 
 // 正屋的頂連著簷柱、雀替與匾：進屋時一起散去
 const mainRoof = R => (b, h, lod) => {
-  const low = lod > 0; Kt.roof(b, Object.assign({}, h, { roof: R }), lod); b.push(-h.x - h.w / 2, -h.y, -h.z - h.d / 2); for (const x of [7.12, 9.55, 11.45, 14.75]) { b.mat(M.STONE, C.stone); b.box(x, .12, 7.86, .30, .12, .30, { ch: .03 }); b.mat(M.WOOD, C.dark); b.pole([x, .24, 7.86], [x, 2.92, 7.86], .082, .076, low ? 7 : 11, 2, .9); for (const s of [-1, 1]) if (x + s * .5 > 7 && x + s * .5 < 14.9) b.beam([x, 2.45, 7.86], [x + s * .40, 2.86, 7.86], .05, .06, { ch: .012 }); } b.mat(M.WOOD, C.dark); b.box(11, 2.82, 7.86, 8.0, .14, .11, { ch: .02, skip: 0 });
+  const low = lod > 0; Kt.roof(b, Object.assign({}, h, { roof: R }), lod); b.push(-h.x - h.w / 2, -h.y, -h.z - h.d / 2); for (const x of [7.12, 9.55, 11.45, 14.75]) { b.mat(M.STONE, C.stone); b.box(x, .12, 7.86, .30, .12, .30, { ch: .03 }); b.mat(M.WOOD, C.dark); b.pole([x, .24, 7.86], [x, 2.82, 7.86], .082, .076, low ? 7 : 11, 2, .9); for (const s of [-1, 1]) if (x + s * .5 > 7 && x + s * .5 < 14.9) b.beam([x, 2.40, 7.86], [x + s * .40, 2.79, 7.86], .05, .06, { ch: .012 }); } b.mat(M.WOOD, C.dark); b.box(11, 2.72, 7.86, 8.0, .13, .11, { ch: .02, skip: 0 });
   { b.mat(M.PLANK, [.42, .30, .20]); b.box(10.5, 2.42, 7.20, 1.3, .38, .05, { ch: .015, skip: 0 }); if (Kt.text) { b.mat(M.CLOTH, [.92, .74, .36]).aux(1); Kt.text(b, '清心居', 10.5, 2.61, 7.232, .26, { n: low ? 12 : 22, gap: 1.18 }); } } b.pop();
 };
 SK.mainRoof = mainRoof;

@@ -67,7 +67,7 @@ float px=max(length(g1),length(g2));
  if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));edge=max(edge,smoothstep(2.7,3.7,e));}
  if(edge>.45+.54*ign(gl_FragCoord.xy))discard;   // 化進遠景的地不留深度，後製才不會在地的邊上切出一條線
  XMat m;bool gr=vM==22&&ax>.5;float gm=0.;   // 山壁頂上：岩與草的邊界每一點自己決定，不照三角形的邊
- if(vM==16&&ax>8.){gm=vX.w+(vnoise(vW.xz*1.9+vW.y)*.6+vnoise(vW.xz*7.3-vW.y*2.)*.4-.5)*.85;if(gm>.5){gr=true;ax=1.;tu=vW.xz;g1=dFdx(vW).xz;g2=dFdy(vW).xz;T=normalize(vec3(1.,0.,0.)-N*N.x);B=cross(N,T);}}
+ if(vM==16&&ax>8.){gm=vX.w+(vnoise(vW.xz*1.9+vW.y)*.45+vnoise(vW.xz*7.3-vW.y*2.)*.55-.5)*.5;if(gm>.5){gr=true;ax=1.;tu=vW.xz;g1=dFdx(vW).xz;g2=dFdy(vW).xz;T=normalize(vec3(1.,0.,0.)-N*N.x);B=cross(N,T);}}
  int LT=gr&&ax<1.5?uLg:L;
  if(vM==7||vM==16||vM==28||vM==11||gr){
 #ifndef LITE
@@ -180,6 +180,7 @@ const free = m => { if (!m) return; gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib)
 const KM = new Map(); const lodK = () => qName === 'low' ? 1 : 0;
 // 一種物件（含樣式）一個網格。kind.lod 1：低畫質用省面的樣子；2：中畫質在 IN.crowd（田很多）時也用
 function meshOf(o) { const k = o.kind, L = k.lod ? k.lod === 2 && qName === 'med' && IN.crowd ? 1 : lodK() : 0; if (o.m && o.mL === L) return o.m; if (!k.build) return null; const key = o.k + '|' + (k.key ? k.key(o.opt) : (o.opt.v || 0) + (o.opt.size ? '|' + o.opt.size : '')) + '|' + L; let m = KM.get(key); if (m === undefined) { m = k.build ? mesh(b => k.build(b, o.opt, L, IN.kit), L, true) : null; KM.set(key, m); GL.stats.meshes = KM.size; } o.m = m; o.mL = L; return m; }
+GL.parts = () => { const g = {}, add = (k, n) => { if (n) g[k] = Math.round((g[k] || 0) + n); }; for (const e of SH) add('殼 ' + e.kind + (e.house == null ? '' : e.house), e.m.n / 3); for (let i = 0; i < GN; i++) { const q = GR[i], t = TM.indexOf(q.m); let k = t >= 0 ? '草叢' : ''; if (!k) for (const [a, m] of KM) if (m === q.m) { k = a.split('|')[0]; break; } add(k, (q.n + q.hn) * q.m.n / 3); } for (const b of BT) add('合批', b.seg.reduce((a, c) => a + c, 0) / 3); return g; };      // 量一量：現在這個畫面各部分的三角形
 GL.dbg = () => SH.map(s => [s.kind, s.house, +s.hole.toFixed(2), +s.fade.toFixed(2), s.clip > 1e8 ? 0 : s.clip]);
 IN.meshOf = meshOf; IN.freshKind = id => { for (const [k, m] of KM) if (k.startsWith(id + '|')) { free(m); KM.delete(k); } for (const o of IN.objs) if (o.k === id) o.m = null; };
 
@@ -205,14 +206,14 @@ IN.reshell = function () {
 };
 function tufts(d) {      // 草地上的草叢：避開鋪面、物件；靠牆腳與邊緣密一些
   TF = []; if (d.ground === null || (d.ground && d.ground.mat && d.ground.mat !== 'grass') || d.ground && d.ground.tufts === 0) return; const W = d.size[0], Z = d.size[1], r = K.parts.rng(.37), n = Math.round((W + 5) * (Z + 5) * (qName === 'low' ? 1.6 : qName === 'med' ? 3.4 : 5) * (d.ground && d.ground.tufts || 1));
-  for (let i = 0; i < n; i++) { const x = r() * (W + 5) - 2.5, z = r() * (Z + 5) - 2.5, q = r(), t = r(); if (IN.heightAt(x, z) > 0 || !(IN.floorMat(x, z) === 'grass')) continue; let c = q < .30 + .75 * sst(.35, .65, Math.sin(x * .9 + 1.3 * Math.sin(z * .55)) * .25 + .5 + .25 * Math.sin(z * 1.1 + x * .3)); const o = IN.objectAt(x, z); if (!c || o && o.layer < 2) continue; TF.push([x, -.12 * Math.pow(Math.max(0, -x, x - W, -z, z - Z), 1.4), z, r() * 6.28, t < .55 ? 0 : t < .86 ? 1 : 2, .65 + r() * .7, r()]); }
+  for (let i = 0; i < n; i++) { const x = r() * (W + 5) - 2.5, z = r() * (Z + 5) - 2.5, q = r(), t = r(); if (IN.heightAt(x, z) > 0 || !(IN.floorMat(x, z) === 'grass')) continue; let c = q < .30 + .75 * sst(.35, .65, Math.sin(x * .9 + 1.3 * Math.sin(z * .55)) * .25 + .5 + .25 * Math.sin(z * 1.1 + x * .3)); const o = IN.objectAt(x, z); if (!c || o && o.layer < 2) continue; TF.push([x, -.024 * Math.pow(Math.max(0, -x, x - W, -z, z - Z), 1.4), z, r() * 6.28, t < .55 ? 0 : t < .86 ? 1 : 2, .65 + r() * .7, r()]); }
 }
-const TM = [];
+const TM = []; let shQ = '';
 IN._on.push({
   kind(id) { if (KM.size) IN.freshKind(id); },
-  open(d) { bDirty = 1; bWait = 0; K.early(); shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
+  open(d) { bDirty = 1; bWait = 0; K.early(); shQ = qName; shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
   close() { GL.on = false; freeBT(); for (const s of SH) free(s.m); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; IQ.length = 0; TS = TA = TK = null; },
-  tick(dt) { fades(dt); }
+  tick(dt) { if (GL.on && shQ !== qName) { shQ = qName; const H0 = HS.map(q => q.k); for (const e of SH) free(e.m); SH = []; shell(IN.room); HS.forEach((q, i) => { q.k = H0[i] || 0; }); } fades(dt); }      // 在屋裡換了畫質：地、牆、頂、草也跟著換
 });
 let lmT = 0; IN.dirty = () => { lmT = 1; };
 
@@ -311,7 +312,7 @@ function slim(m, g) {
   const cv = new Uint8Array(V.length * STR), F = new Float32Array(cv.buffer); V.forEach((v, i) => { const sm = v < 0, o = sm ? -1 - v : v; cv.set(m.cv.subarray(o * STR, o * STR + STR), i * STR); if (sm) { const p = rep[o] * 7; F[i * 7] = f[p]; F[i * 7 + 1] = f[p + 1]; F[i * 7 + 2] = f[p + 2]; } });
   return m.sl = { key, cv, ci: new Uint32Array(I), nv: V.length, n: I.length, p: n[0], s: n[1], l: n[2], h: n[3] };
 }
-const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[170e3, .018], [240e3, .032], [290e3, .065]] };      // 物件的三角形總數、收到多細
+const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[170e3, .018], [225e3, .042], [290e3, .068]] };      // 物件的三角形總數、收到多細
 function bake() {
   freeBT(); bDirty = 0; bQ = qName; const G = new Map(); for (const o of IN.objs) { const m = calm(o) && meshOf(o); if (!m || !m.cv) continue; if (!G.has(o.house)) G.set(o.house, []); G.get(o.house).push(o); }
   let tot = 0; for (const L of G.values()) for (const o of L) tot += o.m.n / 3; const lq = LIM[qName], g0 = lq ? lq.reduce((a, q) => tot >= q[0] ? q[1] : a, 0) : 0, src = m => g0 ? slim(m, g0) : m; ST.slim = g0; ST.objTris = tot;
@@ -335,7 +336,8 @@ function prep() {
   for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
   if ((nw > 2 || BT.length && bQ !== qName) && !bDirty) { bDirty = 1; bWait = 45; }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
-  const thin = XL.k() < 1; RD[1] = IN.O[1]; RD[3] = .5; for (let i = 0, n = TK.length; i < n; i++) { if (thin && i % 3 === 0) continue; const a = i * 12; RD[0] = TA[a]; RD[2] = TA[a + 2]; if (!inView()) continue; const b = row(); for (let k = 0; k < 12; k++) IS[b + k] = TA[a + k]; push(TM[TK[i]], 1, false); }
+  const thin = XL.k() < 1, far = qName !== 'high' && qName !== 'ultra' && IN.view && IN.view.h > 18;      // 拉到最遠時草叢只有幾個像素：隔一叢畫一叢
+  RD[1] = IN.O[1]; RD[3] = .5; for (let i = 0, n = TK.length; i < n; i++) { if (thin && i % 3 === 0 || far && i & 1) continue; const a = i * 12; RD[0] = TA[a]; RD[2] = TA[a + 2]; if (!inView()) continue; const b = row(); for (let k = 0; k < 12; k++) IS[b + k] = TA[a + k]; push(TM[TK[i]], 1, false); }
   let n = 0; for (let i = 0; i < GN; i++) { const g = GR[i]; g.a = g.i = n; n += g.n; g.ha = g.j = n; n += g.hn; g.ca = g.k = n; n += g.cn; }
   if (D.length < n * 12) D = new Float32Array(n * 24); for (let i = 0; i < NI; i++) { const w = IW[i], g = IQ[i]; if ((w & 3) === 1) put12(i, g.i++); else if ((w & 3) === 2) put12(i, g.j++); if (w & 4) put12(i, g.k++); }
   if (!IB) IB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, IB); gl.bufferData(gl.ARRAY_BUFFER, D.byteLength, gl.DYNAMIC_DRAW); if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 12); GL.stats.inst = n;
@@ -346,7 +348,7 @@ function dShell(s, i0, cnt) { if (!cnt) return; gl.vertexAttrib4f(5, s.x, s.y, s
 // 房間的天光用沒有加燈的那份（L.amb 夜裡為主角與人物加過燈）
 const AM = [0, 0, 0]; let xlF = -1; const xlU = new Float32Array(12);
 const MO = [0, 0, 0];      // 自家院子的夜裡月色亮一些：看得見每一塊田
-function base(p) { let a = IN.ambBase; const b0 = a; if (IN.room && IN.room.edit && LON > 0) { MO[0] = a[0] * (1 + .34 * LON); MO[1] = a[1] * (1 + .40 * LON); MO[2] = a[2] * (1 + .46 * LON); a = MO; } if (p.u('uAmb') !== null) gl.uniform3f(p.u('uAmb'), a[0], a[1], a[2]); if (p.u('uBa') !== null) gl.uniform3f(p.u('uBa'), b0[0], b0[1], b0[2]); if (p.u('uXL') !== null) { if (xlF !== FRAME_N) { xlF = FRAME_N; const s = L.amb; AM[0] = a[0]; AM[1] = a[1]; AM[2] = a[2]; L.amb = AM; xlU.set(XL.light(L)); L.amb = s; XL.light(L); } gl.uniform3fv(p.u('uXL'), xlU); } }
+function base(p) { let a = IN.ambBase; const b0 = a; if (IN.room && IN.room.edit && LON > 0) { MO[0] = a[0] * (1 + .58 * LON); MO[1] = a[1] * (1 + .66 * LON); MO[2] = a[2] * (1 + .74 * LON); a = MO; } if (p.u('uAmb') !== null) gl.uniform3f(p.u('uAmb'), a[0], a[1], a[2]); if (p.u('uBa') !== null) gl.uniform3f(p.u('uBa'), b0[0], b0[1], b0[2]); if (p.u('uXL') !== null) { if (xlF !== FRAME_N) { xlF = FRAME_N; const s = L.amb; AM[0] = a[0]; AM[1] = a[1]; AM[2] = a[2]; L.amb = AM; xlU.set(XL.light(L)); L.amb = s; XL.light(L); } gl.uniform3fv(p.u('uXL'), xlU); } }
 const KIND = { cloud: 0, bamboo: 1, paper: 2, town: 3 }, lampNow = () => clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1);
 function uni(p) {
   gl.useProgram(p); setCommon(p); base(p); const d = IN.room, O = IN.O, u = n => p.u(n); gl.uniform4f(u('uLo'), O[0] - 4, O[2] - 4, d.size[0] + 8, d.size[1] + 8); gl.uniform4f(u('uRm'), O[0], O[2], d.back || 0, O[1]); gl.uniform4f(u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(u('uBt'), O[0], O[2], lampNow(), 0);
