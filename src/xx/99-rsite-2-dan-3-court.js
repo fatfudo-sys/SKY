@@ -74,14 +74,15 @@ for (let i = 0; i < 8; i++) { const a = (i + .5) * PI / 4, S = sin(a), C = cos(a
 
 // ---- 爐底六瓣銅門、升起的地火 -----------------------------------------------------------------------------------------------------------
 const petals = []; let fireUp = null;
-for (let i = 0; i < 6; i++) { const a = (i + .5) * PI / 3; petals.push(R.mover({ x: CX + sin(a) * HOLE, y: CY + TOP - .02, z: CZ + cos(a) * HOLE, yaw: a + PI, r: 2, far: 60, build(b) {
+for (let i = 0; i < 6; i++) { const a = (i + .5) * PI / 3; petals.push(R.mover({ x: CX + sin(a) * HOLE, y: CY + TOP - .02, z: CZ + cos(a) * HOLE, yaw: a + PI, r: 2, far: 60, solid: false, build(b) {
   const hw = PI / 6 - .012, pt = (r, g) => [sin(g) * r, HOLE - cos(g) * r], n = 6, H = .10; b.mat(M.BRONZE, BODY); const i0 = b.nv; b.need(n + 2, n * 3); b.V(0, 0, HOLE - .02, 0, 1, 0, 1, 0, 0, 0, 0); for (let j = 0; j <= n; j++) { const [x, z] = pt(HOLE - .03, lerp(-hw, hw, j / n)); b.V(x, 0, z, 0, 1, 0, 1, 0, 0, x, z); } for (let j = 0; j < n; j++) b.T(i0, i0 + 1 + j, i0 + 2 + j);
   for (const s of [-1, 1]) { const [x, z] = pt(HOLE - .03, s * hw), A = [x, 0, z], B = [0, 0, HOLE - .02], A1 = [x, -H, z], B1 = [0, -H, HOLE - .02]; b.face(A1, B1, B, A); b.mat(M.BRONZE, HI); b.beam([x * .97, .012, z], [0, .012, HOLE - .08], .07, .05); b.mat(M.BRONZE, BODY); }
   b.mat(M.BRONZE, HI); for (const r of [2.2, 1.35]) { let pv = null; for (let j = 0; j <= 5; j++) { const [x, z] = pt(r, lerp(-hw * .86, hw * .86, j / 5)), q = [x, .015, z]; if (pv) b.beam(pv, q, .06, .045); pv = q; } } b.lump(0, 0, HOLE - 1.78, .20, .07, .20, 10, 4, 0, rng(.3)); glow(b, FIRE, .9); for (const s of [-1, 0, 1]) { b.push(s * .42, .008, HOLE - 1.78, s * .3); b.face([-.045, 0, .24], [.045, 0, .24], [.045, 0, -.24], [-.045, 0, -.24]); b.pop(); } cold(b);
 } })); }
+const lid = R.mover({ x: CX, y: CY + TOP - .025, z: CZ, r: 3, far: .01, build(b) { disc(b, HOLE + .3, 0, 20); } });   // 只給碰撞：六瓣之間有縫，由整片的蓋子托住腳，開門時撤掉
 fireUp = R.mover({ x: CX, y: CY - 6, z: CZ, yaw: 0, r: 4, far: 60, solid: false, hide: true, build(b) { glow(b, FIRE); for (let j = 0; j < 3; j++) { const n = 9 - j * 2, r = 2.25 - j * .75; for (let i = 0; i < n; i++) { const a = (i + j * .4) / n * TAU, h = 2.6 + (i * 7 % 4) * .5 + j * .8; b.push(sin(a) * r, 0, cos(a) * r, a + (j ? .8 : 0)); b.sheet((u, v) => [(u - .5) * 1.5 * (1 - .45 * v), v * h, -v * v * .35], 2, 4, 1.4, h, (u, v) => Math.min(1, .03 + v * .97)); b.pop(); } } cold(b); } });
 let snd = 0; function open(k, dt) {
-  const o = sst(.04, .42, k), f = sst(.18, .75, k); for (const p of petals) { p.pit = o * 1.42; p.open = o > .06; } fireUp.hide = f <= .01; fireUp.y = CY - 6.6 + f * 4.3; fireUp.yaw += (dt || 0) * .25;
+  const o = sst(.04, .42, k), f = sst(.18, .75, k); for (const p of petals) { p.pit = o * 1.42; } lid.open = o > .06; fireUp.hide = f <= .01; fireUp.y = CY - 6.6 + f * 4.3; fireUp.yaw += (dt || 0) * .25;
   if (o > .05 && !snd) { snd = 1; try { if (typeof sfx === 'function') { sfx('break', .5); } if (XX.fx && XX.fx.ring) XX.fx.ring({ x: CX, y: CY + TOP + .2, z: CZ, r: 6, element: 'fire', dur: .9, a: .9 }); } catch (e) { /* 特效 */ } } if (k <= 0) snd = 0;
 }
 R.entrance('huo', { place: 'dan_furnace', yaw: 0, fade: '#ff9a3c', sound: 'hit', dur: 4.4, veil: [.80, .99], walk: [CX, CZ], open });
@@ -141,6 +142,6 @@ let sn = 0; XX.onReady(() => { const F = XX.playerFx; if (!F || !F.addInteractab
 // ---- 測試步道 -------------------------------------------------------------------------------------------------------------------------
 const uv = (x, z) => [L0.u - x, L0.v + z], L0 = R.L.dan, rt = (id, p) => R.route(id, p.map(q => uv(q[0], q[1])));
 rt('dan_gate', [[0, 52], [0, 44], [0, 34], [0, 24], [4.6, 20], [4.8, 12], [0, 8.6]]);
-rt('dan_ring', [...Array(17)].map((_, i) => at(i * STEP + .1, i % 8 === 0 ? 21 : 21)).concat([at(.1, 24.6), at(1, 24.6)]));
+rt('dan_ring', [...Array(17)].map((_, i) => at(i * STEP + .1, i % 8 === 0 ? 21 : 21)).concat([at(STEP, 21), ...Array(6)].map((q, i) => i ? at(STEP * (1 + (i - 1) * .5), 24.6) : q)));
 rt('dan_plinth', [[0, 9], [0, 5], [0, 0], [2.2, -3.6], [0, 5.6], [0, 9]]);
 bays.forEach(B => { if (B.k !== 'gate') rt('dan_room' + B.i, [at(B.a, 21), at(B.a, 25), at(B.a, 28), at(B.a, 28.6), at(B.a, 25), at(B.a, 21)]); });

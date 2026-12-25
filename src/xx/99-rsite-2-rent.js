@@ -11,7 +11,8 @@ const pos = B => { const [x, z] = at(B.a, 31); return [CX + x, CZ + z]; }, near 
 const cur = () => { if (room && !near(room)) room = null; return room; };
 const inZong = () => { try { return !!XX.dan && XX.dan.here() === 'zong'; } catch (e) { return false; } };
 // ---- 掛勾 ----
-const wrap = h => { if (!h || h.rsite) return h; return Object.assign({}, h, { rsite: true,
+const line = () => { if (!inZong()) return ''; const B = cur(); return B ? '碧竹丹宗「' + G[B.g].n + '」字丹房：可煉至' + GN[B.g] + '，成丹 +' + G[B.g].fire + '%，房租每爐 ' + price(B.g) + ' 靈石' : '碧竹丹宗：還沒租丹房，隨身小爐只煉得動凡品'; };
+const wrap = h => { if (!h || h.rsite) return h; return Object.assign({}, h, { rsite: true, line,      // line()：新版煉丹畫面頂上那一行，有字就用它
   gate(rec) { const q = h.gate(rec); if (!inZong()) return q; const g = grade(rec), B = cur(); if (!B) return g <= 1 ? q : { ok: false, fee: 0, reason: '先在圓樓租一間丹房（' + GN[g] + '丹要「' + G[g].n + '」字房以上）' }; if (g > B.g) return { ok: false, fee: 0, reason: '「' + G[B.g].n + '」字爐壓不住' + GN[g] + '丹，換一間' }; if (!q.ok) return q; return Object.assign({}, q, { fee: (q.fee || 0) + price(B.g) }); },
   bonus(rec) { const q = h.bonus(rec); if (!inZong()) return q; const B = cur(); return Object.assign({}, q, { place: B ? G[B.g].fire : 0 }); },
   barHTML() { const s = h.barHTML ? h.barHTML() : ''; if (!inZong()) return s; const B = cur(), t = B ? '丹房「' + G[B.g].n + '」字：可煉至' + GN[B.g] + '，成功率 +' + G[B.g].fire + '%，房租每爐 ' + price(B.g) + ' 靈石' : '還沒租丹房（隨身小爐，只能煉凡品）'; return s.replace(/爐火：<b[^>]*>[^<]*<\/b>/, '爐火：<b>' + t + '</b>'); } }); };
