@@ -36,11 +36,11 @@ vec3 bk(vec3 p){vec3 r=normalize(p-uCam);vec2 g=uCam.xz-uBt.xy,h=r.xz/min(r.y,-.
  vec3 mt=mix(vec3(.20,.30,.31),vec3(.36,.43,.34),smoothstep(.6,1.,pk))*(uBa*1.1+uSunC*.30)*(.80+.35*vnoise(b*.32));col=mix(col,mix(mt,sh,.36),pm*.80);
  return col*mix(1.,.93,smoothstep(.45,.75,vnoise(q*.6+20.)));}
 `;
-const CORE = `uniform vec4 uLo;uniform vec4 uRm;uniform sampler2D uLmp;uniform vec4 uHr;uniform float uLk;uniform vec4 uLp[8];uniform vec4 uLc[8];uniform vec4 uLr[8];uniform int uLn;uniform int uLg;uniform float uOn;
+const CORE = `uniform vec4 uLo;uniform vec4 uRm;uniform sampler2D uLmp;uniform vec4 uHr;uniform float uLk;uniform vec4 uLp[12];uniform vec4 uLc[12];uniform vec4 uLr[12];uniform int uLn;uniform int uLg;uniform float uOn;
 float ign(vec2 p){return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));}
 float bar(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
 // 燈光：漆木紙布都吃得到；牆外的燈不透進來
-vec3 lamps(vec3 p,vec3 n,vec3 V,float gl){vec3 s=vec3(0.);for(int i=0;i<8;i++){if(i>=uLn)break;vec3 d=uLp[i].xyz-p;float r=uLp[i].w,q=dot(d,d);if(q>r*r)continue;float l=sqrt(q);d/=max(l,.05);vec4 k=uLr[i];vec2 e=max(k.xy-p.xz,p.xz-k.zw);float in1=1.-smoothstep(-.05,.18,max(e.x,e.y));
+vec3 lamps(vec3 p,vec3 n,vec3 V,float gl){vec3 s=vec3(0.);for(int i=0;i<12;i++){if(i>=uLn)break;vec3 d=uLp[i].xyz-p;float r=uLp[i].w,q=dot(d,d);if(q>r*r)continue;float l=sqrt(q);d/=max(l,.05);vec4 k=uLr[i];vec2 e=max(k.xy-p.xz,p.xz-k.zw);float in1=1.-smoothstep(-.05,.18,max(e.x,e.y));
   float w=1.-q/(r*r);float nl=max(dot(n,d)*.78+.22,0.);vec3 H=normalize(d+V);float sp=gl>0.?pow(max(dot(n,H),0.),mix(8.,60.,gl))*gl*1.4:0.;s+=uLc[i].rgb*(w*w/(1.+q*.42)*in1*(nl+sp));}return s;}
 `;
 const FS = lite => `${lite ? '#define LITE 1\n' : ''}${window.XM_GLSL}${lite ? XL.FS : ''}
@@ -48,16 +48,20 @@ in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;in vec4 vJ;in 
 #define vM vML.x
 ${BK}${CORE}
 #ifdef LITE
+#define SB .91
 XMat tex(int L,vec2 uv,vec2 g1,vec2 g2,vec3 N,vec3 T,vec3 B,float d){XMat m;vec4 a=XM_MEAN[L];bool w=vM<3||vM==15;float v=w?vnoise(uv*vec2(23.,3.7))*.55+vnoise(uv*vec2(5.,2.1))*.45:vnoise(uv*11.)*.45+vnoise(uv.yx*31.)*.55;float q=max(length(g1),length(g2));v=mix(v,.5,smoothstep(w?.012:.02,w?.05:.07,q));m.alb=a.rgb*(w?.82+.36*v:.90+.20*v);m.n=N;m.rough=.8;m.ao=1.;m.h=v;return m;}
 XMat blk(int L,vec2 uv,vec2 z,float bo,float J,vec3 N,vec3 T,vec3 B,float d){XMat m;vec4 a=XM_MEAN[L];float r=floor(uv.y/z.y),x=uv.x/z.x+bo*mod(r,2.),c=floor(x);vec2 f=vec2(x-c,uv.y/z.y-r),e=min(f,1.-f)*z;float px=max(length(dFdx(uv)),length(dFdy(uv))),j=(1.-smoothstep(J*.5,J*.5+px*1.5,min(e.x,e.y)))*clamp(J*2.2/(J+px*1.5),.2,1.);m.alb=a.rgb*(.86+.28*hash12(vec2(c,r)+3.1))*(1.-.5*j);m.n=N;m.rough=.8;m.ao=1.-.5*j;m.h=.5;return m;}
 #else
+#define SB .82
 #define tex xmUVg
 #define blk xmBlocks
 #endif
+float h01(vec2 p){return vnoise(p*1.3+vec2(uTime*.10,uTime*.07));}
 void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*=.82;hq=max(hq,vJ.x*(1.-smoothstep(.45,1.,length(e)))*.94);}if(hq>.004&&ign(gl_FragCoord.xy)<hq)discard;if(vW.y>vJ.z)discard;
  vec3 N=normalize(vN),T=normalize(vT-N*dot(vT,N)+1e-6),B=cross(N,T),Q=cross(dFdx(vW),dFdy(vW));if(dot(N,Q)*dot(Q,uCam-vW)<0.)N=-N;vec3 G=N,V=normalize(uCam-vW);
  float d=distance(uCam,vW)/uLk;int L=vML.y;float sz=XM_SD[L].x,met=0.,ao=vX.x,sd=vX.z,ax=floor(vX.w*255.+.5),glow=0.,gls=0.;vec3 tr=vec3(0.);
- vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
+ vec2 tu=vU,g1=dFdx(vU),g2=dFdy(vU);if(vM==16){vec3 a=abs(N),wx=dFdx(vW),wy=dFdy(vW);if(a.y>.68){tu=vW.xz;g1=wx.xz;g2=wy.xz;T=vec3(1.,0.,0.);B=vec3(0.,0.,1.);}else if(a.x>a.z){tu=vW.zy;g1=wx.zy;g2=wy.zy;T=vec3(0.,0.,1.);B=vec3(0.,1.,0.);}else{tu=vW.xy;g1=wx.xy;g2=wy.xy;T=vec3(1.,0.,0.);B=vec3(0.,1.,0.);}tu*=.8;g1*=.8;g2*=.8;T=normalize(T-N*dot(N,T));B=normalize(B-N*dot(N,B));}   // 山石：照著面的方向貼，斜坡上不拉長
+float px=max(length(g1),length(g2));
  vec4 lm=texture(uLmp,(vW.xz+G.xz*.22-uLo.xy)/uLo.zw);float ind=lm.b,fh=vW.y-uRm.w-lm.a*2.;   // 天光、接觸、室內、離地高
  float edge=0.;{vec2 q=vW.xz-uRm.xy,z=uLo.zw-8.;q=max(vec2(-q.x,-q.y-uRm.z),vec2(q.x-z.x-uRm.z,q.y-z.y));float e=length(max(q,0.));   // uRm.z：後面兩邊（山壁）多留幾公尺才化開
  if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));edge=max(edge,smoothstep(2.7,3.7,e));}
@@ -70,7 +74,7 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  }
  if(vM==8)m=blk(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=blk(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):ax<1.5?vec2(.40,.40):vec2(.60,.60),ax>1.5?0.:.5,.012,N,T,B,d);
- else{sz=XM_SD[LT].x;vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;m=tex(LT,vU*k+(vM==7||gr?vec2(0.):vM==1?floor(sd*64.)*vec2(.125,.37):sd*vec2(7.13,3.71)),g1*k,g2*k,N,T,B,d);}
+ else{sz=XM_SD[LT].x;vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;m=tex(LT,tu*k+(vM==7||gr?vec2(0.):vM==1?floor(sd*64.)*vec2(.125,.37):sd*vec2(7.13,3.71)),g1*k,g2*k,N,T,B,d);}
  vec3 alb=m.alb*vC;float rough=m.rough;vec3 n=m.n;ao*=m.ao;
  float n1=vnoise(vW.xz*.7+vW.y*.5+sd*9.),n2=vnoise(vU*vec2(5.,1.1)+sd*37.);
  if(vM==0||vM==1){                                               // 屋裡的木頭上過油、常擦：不泛灰，稍有光；屋外的才風化
@@ -86,6 +90,7 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  else if(vM==6){                                                // 粉牆：屋裡乾淨、下緣略舊；屋外有雨痕
   float st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+n1*.4,H=max(vU.y,0.),dt=(1.-ind)*smoothstep(.45,.9,st)*.45+exp(-H*2.4)*(.22+.35*n2);alb*=mix(vec3(1.),vec3(.66,.61,.53),clamp(dt,0.,1.)*.8)*(.90+.14*n1);alb=mix(alb,XM_MEAN[L].rgb*vC*.97,.55*ind);}
  else if(vM==7){float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4);alb=mix(alb,vec3(.62,.60,.55)*(.8+.4*m.h),eff*.22);alb=mix(alb,vec3(.22,.24,.14),exp(-max(vU.y,0.)*2.)*smoothstep(.4,.8,n1)*.45*(1.-ind));}
+ else if(vM==16){vec3 me=XM_MEAN[L].rgb*vC;float ly=vW.y*1.15+vnoise(vW.xz*.42)*1.6,st=vnoise(vec2(ly*2.3,3.))*.55+vnoise(vec2(ly*6.1+vnoise(vW.xz*1.7)*.9,9.))*.45;alb=mix(max(alb,me*.42),me,.30)*mix(SB,2.-SB-.02,smoothstep(.25,.75,st))*mix(vec3(.93,.97,1.03),vec3(1.05,1.,.92),smoothstep(.3,.7,vnoise(vW.xz*.5+vW.y*.35)));ao=mix(ao,vX.x,.45);}   // 岩：一層一層的石理，裂縫不死黑
  else if(vM==8||vM==9||vM==26||vM==28){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4)*(1.-ind);alb=mix(alb,vec3(.27,.29,.16)*(.7+.6*m.h),ms*.42);rough=mix(rough,.96,ms);if(vM==9&&ind>.5){rough=.5;gls=.3;}}
  else if(vM==10){alb=vC*vec3(.46,.385,.285)*(.80+.4*m.h)*(.88+.24*n1);float lf=vU.y/.125+.35*n2,fl=fract(lf);ao*=mix(1.,.76+.24*smoothstep(0.,.12,fl)*(1.-smoothstep(.88,1.,fl)),1.-smoothstep(.02,.07,px));}
  else if(vM==11||vM==27){float fl=fract(vU.y/.34+.3*vnoise(vU*vec2(2.1,.6)+sd*7.)),k=1.-smoothstep(.05,.2,px);if(vM==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}alb*=mix(vec3(1.10,1.05,.92),vec3(.84),smoothstep(.30,.75,n1)*.7*(1.-.6*ind));}
@@ -96,7 +101,11 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  else if(vM==30){alb=vC*(.80+.35*n1)*mix(1.,.55+.9*vnoise(vec2(vW.x*6.1+vW.y*4.3,vW.z*6.7-vW.y*5.1)),1.-smoothstep(.04,.16,px));rough=.6;n=normalize(N+.25*(vnoise(vW.xz*31.+vW.y*17.)-.5));if(ax>.5){n=normalize(mix(n,vec3(0.,1.,0.),.62));alb*=mix(.52,1.18,clamp(vH*4.5,0.,1.))*mix(vec3(.84,.88,.90),vec3(1.06,1.0,.88),vnoise(vW.xz*.45+4.));}ao=mix(ao,1.,.25);tr=alb*vec3(1.05,1.15,.45);}
  else if(vM==31){vec2 q=vW.xz,e=vec2(.10,0.);float t=uTime*.35;
 #define WV(p) (vnoise(p*2.7+vec2(t,t*.6))*.6+vnoise(p*7.9-vec2(t*1.3,-t))*.28)
-  float h0=WV(q);n=normalize(vec3((h0-WV(q+e))*.42,1.,(h0-WV(q+e.yx))*.42));alb=vC*(.8+.4*vnoise(q*.4));rough=.10;if(ax>1.5){float f=vnoise(vec2(vU.x*11.,vU.y*.55+uTime*1.5))*.5+vnoise(vec2(vU.x*29.+2.*sin(vU.y*2.),vU.y*1.3+uTime*3.2))*.3+vnoise(vec2(vU.x*4.,vU.y*3.+uTime*4.))*.2;alb=mix(vC,vec3(.90,.94,.95),smoothstep(.30,.72,f+.22*smoothstep(.9,0.,vH)));rough=.35;n=normalize(N+T*(f-.5)*.7);tr=alb*.35;}}   // aux 2：瀑布，往下流
+  if(ax>2.5){float r=length(vU),k0=fract(uTime*.55),k1=fract(k0+.5);vec2 u0=vU*(1.3-.5*k0),u1=vU*(1.3-.5*k1);float f=mix(vnoise(u0*6.+3.)*.55+vnoise(u0*15.)*.45,vnoise(u1*6.+9.)*.55+vnoise(u1*15.+4.)*.45,abs(k0*2.-1.));if(f<.20+r*.52)discard;alb=mix(vec3(.50,.64,.65),vec3(.80,.86,.87),smoothstep(.0,.20,f-.20-r*.52));rough=.6;n=normalize(vec3(f-.5,2.,.5-f));tr=alb*.3;}   // aux 3：瀑布腳下的白沫
+  else if(ax>1.5){float w=vU.x*9.+.8*sin(vU.y*1.7),f=vnoise(vec2(w,vU.y*.50+uTime*1.5))*.46+vnoise(vec2(w*2.7,vU.y*1.2+uTime*3.1))*.34+vnoise(vec2(w*.4+3.,vU.y*2.6+uTime*3.8))*.20,eg=vX.y;   // aux 2：瀑布，一縷一縷往下落，縷與縷之間看得見岩
+   if(f<.24+.34*smoothstep(.35,1.,eg))discard;alb=mix(vC*vec3(.42,.50,.52),vec3(.74,.80,.81),smoothstep(.36,.74,f+.16*smoothstep(1.1,0.,vH)))*mix(.82,1.,smoothstep(.3,.6,vnoise(vec2(w*5.,vU.y*2.+uTime*4.))));rough=.32;n=normalize(N+T*(f-.5)*1.5);tr=alb*.45;}
+  else{float h0=WV(q);n=normalize(vec3((h0-WV(q+e))*.62,1.,(h0-WV(q+e.yx))*.62));float dp=vnoise(q*.55+3.)*.6+vnoise(q*1.7)*.4,cb=smoothstep(.45,.62,vnoise(q*4.6+7.));alb=vC*mix(.62,1.75,smoothstep(.28,.75,dp))*(1.+.35*cb*smoothstep(.45,.75,dp));   // 深淺、水底的卵石
+   float c1=1.-abs(vnoise(q*3.1+vec2(t*1.1,-t*.7)+h0*.9)*2.-1.),c2=1.-abs(vnoise(q*3.9-vec2(t*.8,t*.9)+h0*.7)*2.-1.);alb+=vC*vec3(1.6,1.5,1.1)*pow(min(c1,c2),7.)*smoothstep(.30,.6,dp);rough=.10;gls=1.;}}
  else if(vM==14||vM==25){
 #ifndef LITE
   met=xmMetal(L,m);
@@ -111,7 +120,7 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  else if(vM==20){int w=int(ax+.5);vec2 c=vec2(float(w&7),3.-float(w>>3)),q=clamp(vU,.02,.98);float t=textureGrad(uTxt,(c+q)/vec2(8.,4.),g1/vec2(8.,4.),g2/vec2(8.,4.)).r;t=smoothstep(.35,.62,t);bool gd=sd>.5;if(t<.25)discard;alb=mix(alb,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t);rough=gd?.42:.75;met=gd?t*.6:0.;}
  else if(vM==21){alb=vC*.92*(.95+.1*n1);rough=.20+.12*n1;n=N;gls=.9;}
  else if(vM==22){
-  if(ax>.5&&ax<1.5){float g=vnoise(vW.xz*.42+5.)*.6+vnoise(vW.xz*1.9)*.4,bare=smoothstep(.66,.86,vnoise(vW.xz*.33+11.)*.6+vnoise(vW.xz*2.3+3.)*.4)*.8;vec3 gc=mix(vec3(.185,.225,.105),vec3(.375,.385,.185),smoothstep(.2,.85,g))*(.62+.75*m.h);alb=mix(gc,vec3(.42,.345,.245)*(.7+.5*m.h),bare);rough=.95;}
+  if(ax>.5&&ax<1.5){float g=vnoise(vW.xz*.42+5.)*.6+vnoise(vW.xz*1.9)*.4,bare=smoothstep(.66,.86,vnoise(vW.xz*.33+11.)*.6+vnoise(vW.xz*2.3+3.)*.4)*.8;vec3 gc=mix(vec3(.185,.225,.105),vec3(.375,.385,.185),smoothstep(.2,.85,g))*(.74+.50*m.h);alb=mix(gc,vec3(.42,.345,.245)*(.7+.5*m.h),bare);rough=.95;}
   else if(ax>1.5)alb=vC*(ax<2.5?vec3(.47,.40,.30):ax<3.5?vec3(.66,.60,.49):vec3(.88,.91,.95))*(.78+.4*m.h)*(.92+.16*n1);
   else alb=vC*mix(m.alb/XM_MEAN[L].rgb,vec3(1.),.35)*.6;}
  if(vM==24){float a=px*.7,b;vec2 q=vU;if(ax<.5)b=max(bar(fract(q.x/.115)-.5,.13,a/.115),bar(fract(q.y/.62)-.5,.035,a/.62));else if(ax<1.5)b=max(bar(fract(q.x/.15)-.5,.12,a/.15),bar(fract(q.y/.15)-.5,.12,a/.15));else{vec2 r=vec2(q.x+q.y,q.x-q.y)/.21;b=max(bar(fract(r.x)-.5,.09,a/.21),bar(fract(r.y)-.5,.09,a/.21));}b=mix(b,ax<.5?.30:.40,smoothstep(.03,.09,px));glow=1.-b;alb=mix(vec3(.80,.74,.60)*.8,alb,b);rough=mix(.9,rough,b);}   // 遠看的窗格：畫在一個面上
@@ -130,14 +139,15 @@ void main(){float hq=vJ.y;if(vJ.x>0.){vec2 e=(gl_FragCoord.xy-uHr.xy)/uHr.z;e.y*
  if(vM==12){float day=dot(uAmb,vec3(.34))+.6*dot(uSunC,vec3(.33))*max(uL.y,0.);bool inside=ind>.5;c=inside?mix(c,alb*vec3(1.16,1.10,.97)*(uAmb*.75+uSunC*.52),.72):sqrt(c*c+vec3(1.,.55,.20)*uOn*uOn*.55);}
  else if(vM==24){bool inside=ind>.5;c=inside?mix(c,vec3(.80,.74,.60)*.9*(uAmb*.75+uSunC*.52),.72*glow):sqrt(c*c+vec3(1.,.55,.20)*uOn*uOn*.55*glow*glow);}
  else if(vM==17)c=ax>.5?mix(vec3(1.05,.36,.07),vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.35+.8*vK):sqrt(c*c+vC*vC*vec3(1.,.66,.30)*(.10+1.75*vK*vK)*(.72+.28*clamp(dot(N,V),0.,1.)));
- if(vM==31){vec3 R=reflect(-V,n);c=mix(c,mix(uHor,uZen,.5)*.72+uAmb*.2,.10+.6*pow(1.-max(dot(n,V),0.),4.));}
+ if(vM==31&&ax<1.5){vec3 R=reflect(-V,n);R.y=abs(R.y);vec2 cq=R.xz/max(R.y,.25);float cl=smoothstep(.42,.74,vnoise(cq*1.9+vW.xz*.16+uTime*.012)*.65+vnoise(cq*4.7+vW.xz*.4)*.35);vec3 sk=mix(mix(uZen,uHor,.30),uHor*1.06+uSunC*.10,cl);   // 水面映著天與雲，日光碎成金鱗
+  c=mix(c,sk*vec3(.80,.86,.80),.20+.62*pow(1.-max(dot(n,V),0.),3.));vec2 gq=vW.xz*24.,gi=floor(gq);float gh=hash12(gi),tw=pow(max(sin(uTime*(1.3+2.*gh)+gh*40.),0.),6.);c+=(uSunC*.9+uAmb*.25)*tw*step(.86,gh)*exp(-dot(fract(gq)-.5,fract(gq)-.5)*26.)*smoothstep(.42,.66,h01(vW.xz))*(1.-smoothstep(.03,.09,px));}
  if(edge>0.)c=mix(c,bk(vW),edge);
  o=vec4(c,1.);}`;
 const BGV = `layout(location=0) in vec2 aP;out vec2 vS;void main(){vS=aP;gl_Position=vec4(aP,1.,1.);}`, BGF = () => `in vec2 vS;out vec4 o;uniform mat4 uInv;${BK}void main(){vec4 a=uInv*vec4(vS,.5,1.);o=vec4(bk(a.xyz/a.w),1.);}`;
 // 窗裡進來的光：地上一片帶格影的亮（乘在地板上），空中幾片淡淡的光幕
 const WV = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aQ;layout(location=2) in vec4 aR;out vec4 vQ;out vec3 vP;flat out vec4 vR;void main(){vQ=aQ;vP=aP;vR=aR;gl_Position=uVP*vec4(aP,1.);}`;
 const WF = `in vec4 vQ;in vec3 vP;flat in vec4 vR;out vec4 o;uniform vec3 uCol;void main(){vec2 e=max(vR.xy-vP.xz,vP.xz-vR.zw);if(max(e.x,e.y)>-.12)discard;float k=vQ.w;if(vQ.z<1.5){vec2 a=min(vQ.xy,1.-vQ.xy),s=vec2(.05+.05*vQ.y,.10);k*=smoothstep(0.,s.x,a.x)*smoothstep(0.,s.y,a.y);vec2 g=abs(fract(vQ.xy*vec2(6.,5.))-.5);float b=smoothstep(.30,.48,max(g.x,g.y));k*=1.-.62*b*(1.-.55*vQ.y);k*=.55+.45*vnoise(vP.xz*1.3+uTime*.05);}else{k*=pow(1.-vQ.x,1.4)*smoothstep(0.,.08,vQ.x)*(.6+.8*vnoise(vP.xz*2.1+vec2(vP.y*2.-uTime*.10,uTime*.06)));}o=vec4(uCol*k,1.);}`;
-const HV = `layout(location=0) in vec2 aP;uniform vec4 uLp[8];uniform vec4 uLc[8];uniform float uAs;out vec2 vQ;out vec3 vL;void main(){int i=gl_InstanceID;vec3 c=uLp[i].xyz;c+=normalize(uCam-c)*.35;vec4 p=uVP*vec4(c,1.);vec2 q=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);vQ=q;vL=uLc[i].rgb;p.xy+=q*vec2(uAs,1.)*uLc[i].w;gl_Position=p;}`, HF = `in vec2 vQ;in vec3 vL;out vec4 o;void main(){float d=length(vQ);if(d>1.)discard;o=vec4(vL*(pow(1.-d,2.6)*.10+pow(1.-d,8.)*.20),1.);}`;
+const HV = `layout(location=0) in vec2 aP;uniform vec4 uLp[12];uniform vec4 uLc[12];uniform float uAs;out vec2 vQ;out vec3 vL;void main(){int i=gl_InstanceID;vec3 c=uLp[i].xyz;c+=normalize(uCam-c)*.35;vec4 p=uVP*vec4(c,1.);vec2 q=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);vQ=q;vL=uLc[i].rgb;p.xy+=q*vec2(uAs,1.)*uLc[i].w;gl_Position=p;}`, HF = `in vec2 vQ;in vec3 vL;out vec4 o;void main(){float d=length(vQ);if(d>1.)discard;o=vec4(vL*(pow(1.-d,2.6)*.10+pow(1.-d,8.)*.20),1.);}`;
 
 // 程式：要用的才編譯；還沒好就用已經有的那支頂著
 const src = { f: () => [VS(false), FS(false)], l: () => [VS(true), FS(true)] }, PR = {}, WT = {}, SC = {};
@@ -155,7 +165,7 @@ function prewarm() { K.early(); got(want()); if (PR[want()]) got(want() + 's'); 
 let B = null; const SCR = [];
 function mesh(fn, lod, keep) {
   const b = B && !B.busy ? B : new K.Bld(1 << 14); B = B || b; b.busy = true; b.reset(); b.lod = lod || 0; b.ca = 255; b.cl = 0; b.cw = 0; b.ck = 0; try { fn(b, b.lod); } catch (e) { XX.logErr('interior:mesh', e); } while (b.st.length) b.pop(); b.busy = false; if (!b.ni) return null;
-  const n = b.ni, ix = b.ix, T = [[], [], [], []]; let r2 = 0, y1 = -1e9, y0 = 1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i += 3) { const m = b.u8[ix[i] * STR + 23] & 31; T[m === M.PAPER || m === M.LATT ? 0 : m === M.LEAF || m === M.FLAG9 ? 2 : m === M.TEXT || m === M.GLOW ? 3 : 1].push(ix[i], ix[i + 1], ix[i + 2]); }
+  const n = b.ni, ix = b.ix, T = [[], [], [], []]; let r2 = 0, y1 = -1e9, y0 = 1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i += 3) { const m = b.u8[ix[i] * STR + 23] & 31; T[m === M.PAPER || m === M.LATT ? 0 : m === M.LEAF || m === M.FLAG9 ? 2 : m === M.TEXT || m === M.GLOW || m === M.POND && b.u8[ix[i] * STR + 27] > 1 ? 3 : 1].push(ix[i], ix[i + 1], ix[i + 2]); }
   const A = T[0].concat(T[1], T[2], T[3]); for (let i = 0; i < n; i++) ix[i] = A[i]; for (let i = 0; i < b.nv; i++) { const x = b.f[i * 7], y = b.f[i * 7 + 1], z = b.f[i * 7 + 2]; if (!(x + y + z < 1e9)) { b.f[i * 7] = b.f[i * 7 + 1] = b.f[i * 7 + 2] = 0; continue; } r2 = Math.max(r2, x * x + z * z); y1 = Math.max(y1, y); y0 = Math.min(y0, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const m = K.upload(b); m.p = T[0].length; m.s = T[1].length; m.l = T[2].length; m.h = T[3].length; m.r = Math.sqrt(r2); m.top = y1; m.y0 = y0; m.box = [x0, z0, x1, z1]; m.vi = inst(m); if (keep) { m.cv = b.u8.slice(0, b.nv * STR); m.ci = b.ix.slice(0, n); m.nv = b.nv; } GL.stats.mb += m.bytes / 1048576; return m;
 }
@@ -219,7 +229,7 @@ function lightMap() {
 const cross = (ax, az, bx, bz, w) => { const d0 = (ax - w.x0) * w.nx + (az - w.z0) * w.nz, d1 = (bx - w.x0) * w.nx + (bz - w.z0) * w.nz; if (d0 * d1 >= 0) return false; const t = d0 / (d0 - d1), x = ax + (bx - ax) * t, z = az + (bz - az) * t, s = (x - w.x0) * w.ux + (z - w.z0) * w.uz; if (s < 0 || s > w.L) return false; for (const o of w.open) if (o.kind === 'door' && s > o.a && s < o.b) return false; return true; };
 
 // ---- 燈 ---------------------------------------------------------------------------------------------------------------------
-const LP = [], uP = new Float32Array(32), uC = new Float32Array(32), uR = new Float32Array(32); let nL = 0;
+const LP = [], uP = new Float32Array(48), uC = new Float32Array(48), uR = new Float32Array(48); let nL = 0;
 // 每幀重算，但筆記重複使用：不產生新物件
 const LQ = [], WHITE = [1, .62, .30]; let LON = 0;
 function lamp() { let l = LQ[LP.length]; if (!l) l = LQ[LP.length] = { x: 0, y: 0, z: 0, r: 6, c: [0, 0, 0], k: 1, H: null, h: -1, src: null, halo: .5, win: 0, d: 0 }; LP.push(l); return l; }
@@ -234,7 +244,7 @@ function lampList() {
 }
 IN.lamps = () => LP; const LA = [0, 0, 0]; IN.lampAt = (x, y, z) => { const s = LA; s[0] = s[1] = s[2] = 0; for (let e = 0; e < LP.length; e++) { const l = LP[e]; const q = (l.x - x) ** 2 + (l.y - y) ** 2 + (l.z - z) ** 2; if (q > l.r * l.r) continue; if (l.win || l.H && l.h !== IN.houseAt(x - IN.O[0], z - IN.O[2])) continue; const w = 1 - q / (l.r * l.r), k = w * w / (1 + q * .42) * l.k * 1.4; for (let i = 0; i < 3; i++) s[i] += l.c[i] * k; } return s; };
 function lampUni() {
-  const f = IN.focus, mx = qName === 'low' ? 4 : 8; for (let i = 0; i < LP.length; i++) { const l = LP[i]; l.d = (l.x - f[0]) ** 2 + (l.z - f[1]) ** 2; } if (LP.length > mx) { for (let i = 0; i < mx; i++) { let b = i; for (let j = i + 1; j < LP.length; j++) if (LP[j].d < LP[b].d) b = j; if (b !== i) { const t = LP[i]; LP[i] = LP[b]; LP[b] = t; } } } nL = Math.min(mx, LP.length);
+  const f = IN.focus, mx = qName === 'low' ? 5 : 12; for (let i = 0; i < LP.length; i++) { const l = LP[i]; l.d = (l.x - f[0]) ** 2 + (l.z - f[1]) ** 2; } if (LP.length > mx) { for (let i = 0; i < mx; i++) { let b = i; for (let j = i + 1; j < LP.length; j++) if (LP[j].d < LP[b].d) b = j; if (b !== i) { const t = LP[i]; LP[i] = LP[b]; LP[b] = t; } } } nL = Math.min(mx, LP.length);
   for (let i = 0; i < nL; i++) { const l = LP[i], H = l.H, fd = LP.length > mx && i === nL - 1 ? .6 : 1, q = i * 4, kk = l.k * 2.3 * fd; uP[q] = l.x; uP[q + 1] = l.y; uP[q + 2] = l.z; uP[q + 3] = l.r; uC[q] = l.c[0] * kk; uC[q + 1] = l.c[1] * kk; uC[q + 2] = l.c[2] * kk; uC[q + 3] = l.halo * 2 / Math.max(4, IN.view ? IN.view.h : 11); uR[q] = H ? IN.O[0] + H.x : -1e5; uR[q + 1] = H ? IN.O[2] + H.z : -1e5; uR[q + 2] = H ? IN.O[0] + H.x + H.w : 1e5; uR[q + 3] = H ? IN.O[2] + H.z + H.d : 1e5; }
 }
 
@@ -312,11 +322,12 @@ function bake() {
 // 一批裡畫第 g0 到 g1 段；bit 1：畫面，2：影子。沒被挑掉的連著畫
 function dBatch(b, g0, g1, bit) {
   let bound = false; const go = (a, n) => { if (!n) return; if (!bound) { bound = true; gl.vertexAttrib4f(5, IN.O[0], IN.O[1], IN.O[2], 0); gl.vertexAttrib4f(6, 0, 0, 1e9, 0); gl.vertexAttrib4f(7, 1, 1, 1, 0); gl.bindVertexArray(b.vao); } gl.drawElements(gl.TRIANGLES, n, b.ty, a * b.sz); ST.draws++; ST.tris += n / 3; stats.draws++; };
-  let a = -1, n = 0; const E = b.E; for (let g = g0; g <= g1; g++) for (let i = 0; i < E.length; i++) { const e = E[i], c = e.n[g]; if (!c) continue; if (e.f !== frame || !(e.on & bit)) { continue; } if (a >= 0 && a + n === e.a[g]) n += c; else { if (a >= 0) go(a, n); a = e.a[g]; n = c; } } if (a >= 0) go(a, n);
+  let a = -1, n = 0, gap = 0; const E = b.E; for (let g = g0; g <= g1; g++) for (let i = 0; i < E.length; i++) { const e = E[i], c = e.n[g]; if (!c) continue; if (e.f !== frame || !(e.on & bit)) { if (e.f === frame && e.on & 4 && bit === 1) gap += c; continue; }      // 出了畫面的小件夾在中間就一起畫過去：少一次呼叫比少幾百個三角形划算
+    if (a >= 0 && a + n === e.a[g]) n += c; else if (a >= 0 && gap <= 2400 && a + n + gap === e.a[g]) n += gap + c; else { if (a >= 0) go(a, n); a = e.a[g]; n = c; } gap = 0; } if (a >= 0) go(a, n);
 }
 function prep() {
   if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs; let nw = 0; if (IN.batch && bDirty && --bWait <= 0 && !(XX.home && XX.home.place && XX.home.place.on)) bake();
-  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 2; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
   if ((nw > 2 || BT.length && bQ !== qName) && !bDirty) { bDirty = 1; bWait = 45; }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
   const thin = XL.k() < 1; RD[1] = IN.O[1]; RD[3] = .5; for (let i = 0, n = TK.length; i < n; i++) { if (thin && i % 3 === 0) continue; const a = i * 12; RD[0] = TA[a]; RD[2] = TA[a + 2]; if (!inView()) continue; const b = row(); for (let k = 0; k < 12; k++) IS[b + k] = TA[a + k]; push(TM[TK[i]], 1, false); }
@@ -329,7 +340,8 @@ function dInst(g, a, n, i0, cnt) { if (!n || !cnt) return 0; const m = g.m; gl.b
 function dShell(s, i0, cnt) { if (!cnt) return; gl.vertexAttrib4f(5, s.x, s.y, s.z, s.yaw); gl.vertexAttrib4f(6, s.hole, s.fade, s.clip, 0); gl.vertexAttrib4f(7, 1, 1, 1, 0); gl.bindVertexArray(s.m.vao); gl.drawElements(gl.TRIANGLES, cnt, s.m.ty, i0 * s.m.sz); ST.draws++; ST.tris += cnt / 3; stats.draws++; }
 // 房間的天光用沒有加燈的那份（L.amb 夜裡為主角與人物加過燈）
 const AM = [0, 0, 0]; let xlF = -1; const xlU = new Float32Array(12);
-function base(p) { const a = IN.ambBase; if (p.u('uAmb') !== null) gl.uniform3f(p.u('uAmb'), a[0], a[1], a[2]); if (p.u('uBa') !== null) gl.uniform3f(p.u('uBa'), a[0], a[1], a[2]); if (p.u('uXL') !== null) { if (xlF !== FRAME_N) { xlF = FRAME_N; const s = L.amb; AM[0] = a[0]; AM[1] = a[1]; AM[2] = a[2]; L.amb = AM; xlU.set(XL.light(L)); L.amb = s; XL.light(L); } gl.uniform3fv(p.u('uXL'), xlU); } }
+const MO = [0, 0, 0];      // 自家院子的夜裡月色亮一些：看得見每一塊田
+function base(p) { let a = IN.ambBase; const b0 = a; if (IN.room && IN.room.edit && LON > 0) { MO[0] = a[0] * (1 + .34 * LON); MO[1] = a[1] * (1 + .40 * LON); MO[2] = a[2] * (1 + .46 * LON); a = MO; } if (p.u('uAmb') !== null) gl.uniform3f(p.u('uAmb'), a[0], a[1], a[2]); if (p.u('uBa') !== null) gl.uniform3f(p.u('uBa'), b0[0], b0[1], b0[2]); if (p.u('uXL') !== null) { if (xlF !== FRAME_N) { xlF = FRAME_N; const s = L.amb; AM[0] = a[0]; AM[1] = a[1]; AM[2] = a[2]; L.amb = AM; xlU.set(XL.light(L)); L.amb = s; XL.light(L); } gl.uniform3fv(p.u('uXL'), xlU); } }
 const KIND = { cloud: 0, bamboo: 1, paper: 2, town: 3 }, lampNow = () => clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1);
 function uni(p) {
   gl.useProgram(p); setCommon(p); base(p); const d = IN.room, O = IN.O, u = n => p.u(n); gl.uniform4f(u('uLo'), O[0] - 4, O[2] - 4, d.size[0] + 8, d.size[1] + 8); gl.uniform4f(u('uRm'), O[0], O[2], d.back || 0, O[1]); gl.uniform4f(u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(u('uBt'), O[0], O[2], lampNow(), 0);
