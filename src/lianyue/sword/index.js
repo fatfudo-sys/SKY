@@ -13,6 +13,7 @@ import { WEAPONS as DAO2 } from './forge_dao2.js';
 import { WEAPONS as GUN } from './forge_gun.js';
 import { WEAPONS as QUAN } from './forge_quan.js';
 import { SHITOU } from '../people/shitou.js';
+import { SHUANGZHI } from '../people/shuangzhi.js';
 import { makeSwordFX, profileTex, ghostGeometry } from './fx.js';
 import { probeGrip } from './holds.js';
 import { makeCarrier, hasSheath } from './sheath.js';
@@ -33,7 +34,7 @@ const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 export function register(list) { for (const [k, v] of Object.entries(list)) SWORDS[k] = v; }
 for (const v of Object.values(SWORDS)) v.cat ||= 'jian';
 register({ ...JIAN, ...DAO1, ...DAO2, ...GUN, ...QUAN });
-Object.defineProperty(SWORDS, 'shitou', { value: SHITOU }); // 人物自己的兵器：認得、拿得動，但不列進玩家的目錄
+Object.defineProperty(SWORDS, 'shitou', { value: SHITOU }); Object.defineProperty(SWORDS, 'shuangzhi', { value: SHUANGZHI }); // 人物自己的兵器：認得、拿得動，但不列進玩家的目錄
 /** 清理存檔或伺服器資料 */
 export function cleanSword(d) { d = d && typeof d === 'object' ? d : {}; const t = Math.round(Number(d.tier)); return { id: has(SWORDS, d.id) ? d.id : 'taisu', tier: Number.isFinite(t) ? Math.min(4, Math.max(0, t)) : 0, elements: cleanElements(d.elements) }; }
 /* 幾何唯讀，可由多把劍共用。沒有人用時立即釋放顯示卡上的緩衝區；記憶體中的陣列再留最近幾件，換回來只需重新上傳，不必重算 */

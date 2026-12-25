@@ -86,7 +86,7 @@ export function makeCarrier(id, d, T, parts, grip) {
 }
 
 function scabbard(id, d, T, parts) {
-  const S = survey(parts, d.len, id), st = STYLE[id] || STYLE.taisu, fits = S.still.filter((p) => p.mat !== 'blade').map((p) => ({ part: p, all: p.mat === 'crystal' && p.geo.attributes.position.count > 4000 ? pieces(p.geo) : pieces(p.geo) }));
+  const S = survey(parts, d.len, id), st = STYLE[id] || d.style || STYLE.taisu, fits = S.still.filter((p) => p.mat !== 'blade').map((p) => ({ part: p, all: p.mat === 'crystal' && p.geo.attributes.position.count > 4000 ? pieces(p.geo) : pieces(p.geo) }));
   let A = fitArc(S, .04, S.top); const wide = (y0) => { const { L, R } = slices(S.tri, y0, S.top, N), l = [], r = []; for (let i = 0; i <= N; i++) { const y = y0 + (S.top - y0) * i / N; if (L[i] < 8) { const a = A.to(L[i], y), b = A.to(R[i], y); l.push([a[0], -a[1]]); r.push([b[0], b[1]]); } } return [l, r]; };
   // 根部若比刃身寬很多（蓮座、外翻的雙鋒），鞘口只放寬到一定程度，超出的收刀時併攏
   const [l0, r0] = wide(.02), T0 = S.top - .02, ref = (a, f) => Math.max(...a.filter(([t]) => t > T0 * f).map((q) => q[1])), lim = [ref(l0, .36) + .012, ref(r0, .36) + .012], room = (t, r) => r < lim[1] && -r < lim[0];
