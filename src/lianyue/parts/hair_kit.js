@@ -37,8 +37,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
   const cH = new GX.Color(PAL.hair), cT = new GX.Color(PAL.hairTip), rT = [cT.r / cH.r, cT.g / cH.g, cT.b / cH.b];
   /** surf(u,v)→{p,n,t?}。col：髮絲線稿第幾欄（0 寬束 1 中束 2 細束 3 密絲） */
   let lockN = 0; // 每束一個編號，放在 uv.x 的整數部分（貼圖橫向重複，所以不影響取樣）：著色器據此讓每束的亮帶、光澤錯開
-  let seq = 0; const toneOf = () => { const x = Math.sin(++seq * 12.9898) * 43758.5453; return 0.78 + 0.48 * (x - Math.floor(x)); }; // 每束深淺略有不同，層次才分得開
-  function lens(surf, nu, nv, { puff = 0.006, under = 0.002, col = 0, ao = () => 1, tint = null, proxy = headN, nk = 0.45, round = 0.62, tipRes = 1, ends = 0, nb = 1, early = 0, tone = toneOf() } = {}) {
+  function lens(surf, nu, nv, { puff = 0.006, under = 0.002, col = 0, ao = () => 1, tint = null, proxy = headN, nk = 0.45, round = 0.62, tipRes = 1, ends = 0, nb = 1, early = 0 } = {}) {
     const vAt = (j) => { const t = j / nv; return early ? lerp(t, t * t, early) : ends ? t - ends * Math.sin(2 * PI * t) / (2 * PI) : 1 - Math.pow(1 - t, tipRes); };
     const id0 = ++lockN, pf = fn(puff), ud = fn(under), m = nu + nb, W = m + 1, pos = [], lo = [], base = [], uv = [], info = [], idx = [], ct = [];
     const mids = Array.from({ length: nv + 1 }, (_, j) => surf(0, vAt(j)).p.distanceTo(surf(1, vAt(j)).p)), wm = Math.max(...mids);
@@ -51,7 +50,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
       t.copy(q(i, j + 1)).sub(q(i, j - 1)); n.crossVectors(a, t);
       if (n.lengthSq() < 1e-16) n.copy(base[k]).multiplyScalar(top ? 1 : -1); n.normalize(); if (n.dot(base[k]) * (top ? 1 : -1) < 0 && Math.abs(2 * u - 1) < 0.9) n.negate();
       if (top && nk) n.lerp(proxy(pos[k], u, v), lerp(nk, Math.max(nk, 0.8), Math.abs(2 * u - 1) ** 5)).normalize();
-      t.normalize(); N.push(n.x, n.y, n.z); T.push(t.x, t.y, t.z); PP.push(pos[k].x, pos[k].y, pos[k].z); sh.push(ao(u, v, top) * (top ? 1 : 0.62)); const g = tint ? tint(pos[k], ct[k]) : 0; const tn = lerp(tone, 1, g) * lerp(0.86, 1.10, v); cl.push(tn * lerp(1, rT[0], g), tn * lerp(1, rT[1], g), tn * lerp(1, rT[2], g));
+      t.normalize(); N.push(n.x, n.y, n.z); T.push(t.x, t.y, t.z); PP.push(pos[k].x, pos[k].y, pos[k].z); sh.push(ao(u, v, top) * (top ? 1 : 0.62)); const g = tint ? tint(pos[k], ct[k]) : 0; cl.push(lerp(1, rT[0], g), lerp(1, rT[1], g), lerp(1, rT[2], g)); /* 深淺只能在換色之後乘（著色器裡）：頂點色一變暗變亮，換色會誤認成髮尾的灰白 */
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < m; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, b, c, b, d, c); }
     const c = surf(0.5, 0.5), e = surf(0.55, 0.5).p.clone().sub(surf(0.45, 0.5).p).cross(surf(0.5, 0.52).p.clone().sub(surf(0.5, 0.48).p)); if (e.dot(c.n) < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; }
@@ -84,6 +83,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     float rn = fract(sin(floor(vUv.x)*12.9898)*43758.5453), lu = fract(vUv.x*4.), ed = abs(lu*2.-1.), isL = step(1., vUv.x); // rn：這一束的亂數；lu：束內橫向 0..1；isL：真的髮束（不是底殼與繩髻）
     base *= mix(vec3(.840,.862,.900),vec3(1.),dk) * (1. - st.r*mix(.50,.55,dk));
     base *= mix(vec3(1.), mix(vec3(.62,.63,.68), vec3(1.10,1.10,1.12), smoothstep(1.,.35,ed)), isL*mix(.35,.85,dk)); // 束緣壓暗、束心提亮：每束都像一條圓的髮流
+    base *= mix(1., mix(mix(.92,.80,dk), mix(1.06,1.26,dk), fract(rn*7.31)) * mix(.84,1.10,vUv.y), isL); // 每束深淺不同，髮根沉、髮尾亮
     float nv = max(dot(N,V),0.), r1 = 0., r2 = 0.; vec3 h0 = (vO - uHc)/uHr; float hl0 = length(h0), ph = (rn-.5)*isL;
     if (hl0 < 1.16 && vO.y > uHc.y - .045) {
       vec3 hd = h0/hl0; float cs = dot(hd, uPole), az = atan(hd.x, dot(hd, uFwd)), q = az*4.4, d = cs - uRing.x - V.y*.10 - ph*.045, aa = abs(az), k = 1.-.45*smoothstep(1.7,2.5,aa);
@@ -211,13 +211,16 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     }
     return { veil, lk, skin, CH, L, y1, tint };
   }
-  /** 整片披髮：內層、主束、表層、尾端細縷。top 起始高 */
-  async function backHair({ top = 1.655, ...o } = {}) {
-    const B = backSheet(o), y = B.y1, d = B.L; B.lk({ s0: 0, w: 1, y0: top - 0.012, y: y + 0.35 * d, o: -0.010, o0: -0.010, puff: 0.001, nu: 10, nv: 12, col: 3, m: matIn, ao: () => 0.62, root: 1, peak: 0.55, pw: 0.7, line: false });
-    for (const [s, e, h] of [[-0.55, .13, -0.05], [-0.18, .07, -0.03], [0.20, .06, 0.03], [0.56, .15, 0.05]]) B.lk({ s0: s, w: 0.26, y0: 1.50, y: y + e * d, o: -0.013, o0: -0.013, hook: h, lift: -0.008, m: matIn, puff: 0.004, nu: 4, nv: 14, col: 3, ao: () => 0.70, root: 0.95, peak: 0.55 }); await rest();
-    const LK = [[0.02, 0.02, 0.175, 0, 0, 0.006, 0.02, 0.000, 0.004, 0.0095, 7, 21, 0, 0.90, 0.80], [0.29, 0.27, 0.190, 0, .02, 0.004, -0.04, 0.003, 0.005, 0.0095, 7, 21, 1, 0.85, 0.78], [0.56, 0.54, 0.190, .005, .06, 0.0025, -0.07, -0.003, 0.006, 0.0095, 7, 21, 0, 0.85, 0.74], [0.82, 0.80, 0.175, .015, .12, 0.001, -0.10, 0.003, 0.006, 0.0085, 7, 21, 1, 0.85, 0.66],
-      [0.15, 0.15, 0.100, .055, .04, 0.0125, 0.01, 0.002, 0.005, 0.0060, 4, 18, 1, 0.4, 0.66], [0.43, 0.41, 0.105, .075, .09, 0.0110, -0.02, 0.004, 0.005, 0.0060, 4, 18, 2, 0.4, 0.62], [0.70, 0.68, 0.090, .095, .19, 0.0090, -0.04, 0.005, 0.006, 0.0055, 4, 18, 1, 0.4, 0.6], [0.09, 0.08, 0.040, .255, -.03, 0.0100, 0.02, 0.006, 0.008, 0.0045, 3, 16, 2, 0.3, 0.6], [0.36, 0.35, 0.042, .255, 0, 0.0085, 0.01, 0.007, 0.008, 0.0045, 3, 16, 2, 0.3, 0.6], [0.66, 0.64, 0.040, .255, .05, 0.0060, 0.00, 0.008, 0.008, 0.0040, 3, 16, 2, 0.3, 0.6]];
-    for (const k of [1, -1]) LK.forEach(([s0, s1, w, dy, e, o, hk, lift, wave, puff, nu, nv, col, root, peak], i) => { if (!i && k < 0) return; const j = k > 0 ? 0 : Math.sin(i * 2.7 + 0.6); B.lk({ s0: s0 * k, s1: (s1 + 0.015 * j) * k, w: w * (1 - 0.06 * j), pw: i < 4 ? 0.75 : 1.0, y0: top - dy, y: y + (e + 0.05 * j) * d, o: o + (k < 0 ? 0.0006 : 0), hook: hk * k * (1 + 0.25 * j), lift: lift * (1 - 0.3 * j), wave: wave * k, puff, nu, nv, col, root, peak, o0: i < 4 ? -0.003 : i < 7 ? -0.009 : -0.006, outline: i < 4 ? 0.9 : (p, _, uv) => 0.85 * smooth(0.06, 0.30, uv[1]) }); }); await rest(); return B;
+  /** 披髮：內層、主束、壓在上面的長短層次、離群的細縷。top 起始高；wave 波浪、splay 髮尾外散 */
+  async function backHair({ top = 1.655, wave: wv = 1, splay = 1, ...o } = {}) {
+    const B = backSheet(o), y = B.y1, d = B.L, soft = (k) => (p, _, uv) => k * smooth(0.04, 0.28, uv[1]); B.lk({ s0: 0, w: 1, y0: top - 0.012, y: y + 0.42 * d, o: -0.010, o0: -0.010, puff: 0.001, nu: 10, nv: 12, col: 3, m: matIn, ao: () => 0.62, root: 1, peak: 0.55, pw: 0.7, line: false });
+    for (const [s, e, h] of [[-0.55, .16, -0.10], [-0.18, .10, -0.06], [0.20, .08, 0.06], [0.56, .18, 0.10]]) B.lk({ s0: s, w: 0.25, y0: 1.50, y: y + e * d, o: -0.013, o0: -0.013, hook: h * splay, lift: -0.008, m: matIn, puff: 0.004, nu: 4, nv: 14, col: 3, ao: () => 0.70, root: 0.95, peak: 0.45, pw: 1.0 }); await rest();
+    // [起 s, 迄 s, 半寬, 起點下移, 尾端高（佔長度）, 離面, 尾勾, 尾翹, 波, 厚, nu, nv, 欄, 根, 峰, 尖]
+    const M = [[0.03, 0.00, 0.170, 0, .03, 0.0060, 0.05, 0.004, 0.012, 0.0110, 6, 22, 0, 0.88, 0.62, 0.95], [0.30, 0.25, 0.185, .002, .13, 0.0030, -0.09, 0.010, 0.014, 0.0105, 6, 22, 1, 0.85, 0.58, 1.0], [0.57, 0.55, 0.185, .006, .06, 0.0050, 0.12, 0.004, 0.016, 0.0105, 6, 22, 0, 0.85, 0.58, 1.0], [0.84, 0.80, 0.170, .015, .20, 0.0015, 0.16, 0.012, 0.012, 0.0095, 6, 22, 1, 0.85, 0.52, 1.0]],
+      T = [[0.15, 0.20, 0.090, .045, .24, 0.0150, 0.14, 0.012, 0.016, 0.0078, 4, 19, 1, 0.35, 0.50, 1.1], [0.44, 0.38, 0.095, .070, .32, 0.0130, -0.13, 0.014, 0.016, 0.0075, 4, 19, 2, 0.35, 0.50, 1.1], [0.71, 0.70, 0.085, .085, .40, 0.0115, 0.18, 0.016, 0.014, 0.0070, 4, 18, 1, 0.35, 0.48, 1.1]],
+      W = [[0.09, 0.05, 0.036, .200, -.05, 0.0125, 0.12, 0.010, 0.024, 0.0045, 3, 16, 2, 0.25, 0.5, 1.2], [0.36, 0.42, 0.036, .215, .04, 0.0110, 0.16, 0.014, 0.026, 0.0045, 3, 16, 2, 0.25, 0.5, 1.2], [0.64, 0.70, 0.036, .200, .14, 0.0100, 0.22, 0.018, 0.024, 0.0042, 3, 16, 2, 0.25, 0.5, 1.2], [0.93, 1.00, 0.040, .120, .34, 0.0060, 0.20, 0.018, 0.020, 0.0045, 3, 16, 2, 0.25, 0.45, 1.2]];
+    for (const [L, z] of [[M, 0], [T, 1], [W, 2]]) { for (const k of [1, -1]) L.forEach(([s0, s1, w, dy, e, of, hk, lift, wave, puff, nu, nv, col, root, peak, pw], i) => { if (!z && !i && k < 0) return; const j = k > 0 ? 0 : Math.sin(i * 2.7 + z * 1.9 + 0.6), g = k > 0 ? 1 : 0.85 + 0.5 * j; // 左右不對稱
+      B.lk({ s0: (s0 + (z ? 0.05 * j : 0)) * k, s1: (s1 + 0.05 * j) * k, w: w * (1 - 0.08 * j), pw, y0: top - dy, y: y + (e + 0.09 * j) * d, o: of + (k < 0 ? 0.0006 : 0), hook: hk * k * g * splay, lift: lift * (1 - 0.3 * j), wave: wave * k * wv * (1 + 0.3 * j), puff, nu, nv, col, root, peak, o0: z ? -0.009 : -0.003, outline: z ? soft(0.9) : 0.9 }); }); await rest(); } return B;
   }
 
   /* ───────── 髻與飾物：以束髮點為原點，軸 A 朝外、FW 朝前 ───────── */
