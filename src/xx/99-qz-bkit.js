@@ -149,7 +149,7 @@ function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);le
 
 // ---- 招牌文字圖集（canvas 2D）：8 欄 × 8 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
 const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗',
-  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
+  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
 function atlas(){
   const S=192,W=S*8,H=S*8,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,k0=S/ 128,f=n===1?104:n===2?60:56;g.font=`900 ${f*S/ 128}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
@@ -259,7 +259,7 @@ float d=distance(uCam,vW);
  else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
  if(vM==12||vM==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.62);
- else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
+ else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
  else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*vec3(1.20,.72,.35)*w*w*lp*lp*2.2*m.ao);}
  o=vec4(fog(c,vW),1.);}`;

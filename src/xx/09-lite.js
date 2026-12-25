@@ -102,7 +102,7 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==31){vec3 V=normalize(E);float ry=reflect(-V,n).y,F=.02+.85*pow(clamp(1.-dot(n,V),0.,1.),5.);vec3 sk=mix(uHor,uZen,clamp(ry*1.6,0.,1.));c=sqrt(c*c+sk*sk*F*.8)*mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}
  else if(M==21||M==14||M==25){vec3 V=normalize(E);float f=pow(clamp(1.-dot(n,V),0.,1.),3.);c+=uHor*(.06+.25*f)*ao;}
  if(M==12||M==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.50);
- else if(M==17)c=ax>.5?mix(vCa.b>.85?vCa.rgb*.5:vec3(1.05,.36,.07),vCa.b>.85?min(vCa.rgb*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vCa.rgb*vCa.rgb*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*.9);
+ else if(M==17)c=ax>.5?mix(vCa.b>.85?vCa.rgb*.5:vec3(1.05,.36,.07),vCa.b>.85?min(vCa.rgb*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vCa.rgb*vCa.rgb*(vCa.b>vCa.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*.9);
  else if(M==18)c=sqrt(c*c+vec3(1.,.53,.20)*vG*vG*lp*lp*.15);
  else if(vG>0.)c=sqrt(c*c+alb*alb*vec3(1.20,.72,.35)*vG*vG*lp*lp*2.2);
  o=vec4(xlFog(c),1.);}`;

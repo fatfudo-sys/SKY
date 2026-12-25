@@ -101,6 +101,7 @@ R.dark = () => cur.k;
 }; }
 
 // ================= 會動的機關 =================
+// roll 繞自身 z 軸、pit 繞自身 x 軸（弧度，只影響畫面）；bk 自發光亮度倍率（GLOW、紙窗），逐幀可改
 // mover({ x, y, z, yaw, build(b) 以自身原點寫幾何（+z 向前）, r 半徑, far 70, solid 預設 true, grp, tick(o, dt) }) → 把手；改 x / y / z / yaw / hide 即時生效
 const MV = []; let mvOn = false;
 R.mover = function (o) { o.yaw = o.yaw || 0; o.r = o.r || 6; MV.push(o); if (mvOn) prep(o); return o; };
@@ -113,8 +114,8 @@ function moverDraw(shadow, c) {
   if (!K.on || !MV.length) return; const e = S.cam.pos; let p = null;
   for (const o of MV) { if (!o.mesh || o.hide || hyp(o.x - e[0], o.y - e[1], o.z - e[2]) > (o.far || 70) || o.grp && K.gate[o.grp] && !K.gate[o.grp](e)) continue; if (shadow ? !c.vis(o.x, o.y + o.r * .5, o.z, o.r) : !XX.sphereVisible(o.x, o.y + o.r * .5, o.z, o.r)) continue;
     if (!p) { p = shadow ? K.pD : K.prog(); if (!p) return; K.bind(p); if (!shadow) { gl.uniform1fv(p.u('uCk'), K.sched()); XX.bindTex(K.txt, 7); } gl.disable(gl.CULL_FACE); }
-    gl.uniform4f(p.u('uAt'), o.x, o.y, o.z, o.yaw || 1e-6); gl.bindVertexArray(o.mesh.vao); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.ty, 0); stats.draws++; }
-  if (p) { gl.uniform4f(p.u('uAt'), 0, 0, 0, 0); gl.bindVertexArray(null); }
+    gl.uniform4f(p.u('uAt'), o.x, o.y, o.z, o.yaw || 1e-6); gl.uniform2f(p.u('uTilt'), o.roll || 0, o.pit || 0); gl.uniform1f(p.u('uBk'), o.bk == null ? 1 : o.bk); gl.bindVertexArray(o.mesh.vao); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.ty, 0); stats.draws++; }
+  if (p) { gl.uniform4f(p.u('uAt'), 0, 0, 0, 0); gl.uniform2f(p.u('uTilt'), 0, 0); gl.uniform1f(p.u('uBk'), 1); gl.bindVertexArray(null); }
 }
 XX.onReady(() => { const d = () => moverDraw(false), s = c => { if (c.i < 2) moverDraw(true, c); }; d.label = 'rsite:movers'; s.label = 'rsite:moversSh'; XX.draw.push(d); if (XX.drawShadow) XX.drawShadow.push(s); mvOn = true; for (const o of MV) prep(o); }, 'rsite:movers');
 
