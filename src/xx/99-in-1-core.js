@@ -115,7 +115,7 @@ const s0 = XX.save.set; XX.save.set = function (k, v) { if (k === 'pos' && IN.ac
 }
 XX.on('state', s => { if (s === 'title') IN.drop(true); });
 XX.onReady(() => {      // 房間不准動武：普攻與武技都不出手
-  const no = () => IN.active && !IN.room.allow.combat, C = XX.combat, a0 = XX.onAttack;
+  const no = () => IN.active && !IN.room.allow.combat && !IN.room.allow.drill, C = XX.combat, a0 = XX.onAttack;
   XX.onAttack = function (e) { if (no()) return; return a0 && a0.call(this, e); };
   for (const k of ['cast', 'basicAttack']) { const f = C[k]; if (typeof f === 'function') C[k] = function (...a) { if (no()) return false; return f.apply(this, a); }; }
 }, 'interior:combat');

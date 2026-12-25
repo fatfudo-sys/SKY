@@ -84,7 +84,7 @@ HOME.panel.reg('house', {
   seal: '府', get title() { return IN.room ? IN.room.name : '洞府'; }, fac: null, lv: () => HOME.tier().name, cols: 2,
   foot() { const t = HOME.tier(), b = HOME.burden(); return '<b>' + t.side + ' × ' + t.side + '</b> 公尺　靈田 <b>' + HOME.placed('field') + '</b> / ' + t.fields + '　承載 <b>' + b.n + '</b> / ' + b.max; },
   list() {
-    const t = HOME.tier(), s = HOME.state(), g = t.grow[s.grown], st = HOME.stat(), R = []; const TR = [{ k: 'h_table' }];
+    const t = HOME.tier(), s = HOME.state(), g = t.grow[s.grown], st = HOME.stat(), R = HOME.facCard ? [HOME.facCard()] : []; const TR = [{ k: 'h_table' }];
     R.push({ key: 'grow', name: '擴地', sub: g ? t.size[s.grown] + ' → ' + t.size[s.grown + 1] + ' 公尺' : '已經開闊到底', parts: [{ k: t.no > 1 ? 'h_gate2' : t.no ? 'h_gate1' : 'c_gate' }], pk: 'hs_gate' + t.no });
     R.push({ key: 'field', name: '添田', sub: t.fields < t.field[1] ? t.fields + ' → ' + (t.fields + 1) + ' 塊' : '已經開滿', parts: [{ k: HOME.items.field.k, opt: { it: 'field', uid: -1 } }], pk: 'hs_field' });
     R.push({ key: 'aura', name: '靈韻風水', sub: st.aura + ' / ' + st.full, parts: HOME.items.h_censer ? [{ k: 'h_censer' }] : TR, pk: 'hs_aura' }); R.push({ key: 'next', name: '遷居', sub: T[t.no + 1] ? T[t.no + 1].name : '已是最高', parts: [{ k: 'h_lamp' }], pk: 'hs_next' });
@@ -92,6 +92,7 @@ HOME.panel.reg('house', {
   },
   detail(q) {
     const t = HOME.tier(), s = HOME.state(), B = { title: q.name, parts: q.parts, pk: q.pk, rows: [] };
+    if (q.key === 'fac') return HOME.facCard(true);
     if (q.key === 'grow') { const c = t.grow[s.grown]; if (!c) return Object.assign(B, { text: t.no ? '這塊地已經擴到底了。再要寬敞，就得等下一次遷居。' : '沈家後院就這麼大，擠一擠反而暖和。' }); const m = HOME.short(c).length; return Object.assign(B, { tag: '擺設與作物都不動', text: t.id === 'huang' ? '山壁往後退四公尺，石室多鑿一進，前院更寬，多兩塊田的地方。' : '竹林往後退六公尺，前面多出一片園子，塘邊添一座望月亭。', rows: [['大小', t.size[s.grown] + ' → <b>' + t.size[s.grown + 1] + '</b> 公尺見方']], need: needs(c), btns: [{ t: '擴地', pri: true, off: !!m, fn() { const r = HOME.expand(); if (!r.ok) { snd('no'); say(r.why); return; } snd('done'); HOME.panel.stamp('院子開闊了'); HOME.panel.refresh(); } }], note: m ? '材料還不夠' : '' }); }
     if (q.key === 'field') { const full = t.fields >= t.field[1], c = { 靈石: t.extra }, m = HOME.short(c).length, free = t.fields - HOME.owned('field'); return Object.assign(B, { text: full ? '這一階的田已經開滿了。' : '請人多翻一塊地。開好的田在「佈置」的靈田一頁，自己挑地方放。', rows: [['現在', t.fields + ' 塊，最多 ' + t.field[1] + ' 塊'], free > 0 ? ['還沒擺出來', free + ' 塊'] : null].filter(Boolean), need: full ? null : needs(c), btns: full ? null : [{ t: '添一塊田', pri: true, off: !!m, fn() { const r = HOME.addField(); if (!r.ok) { snd('no'); say(r.why); return; } snd('done'); HOME.panel.stamp('多一塊田'); HOME.panel.refresh(); } }], note: m && !full ? '靈石還不夠' : '' }); }
     if (q.key === 'aura') { const a = HOME.stat(), F = [['床靠後牆', '臥榻靠著後面的牆'], ['門前開闊', '正屋門前空出一步半'], ['五行俱全', '金、木、水、火、土的擺設都有']]; return Object.assign(B, { tag: '修煉與作物 +' + (a.bonus * 100).toFixed(1) + '%', text: '屋裡屋外添的東西養出來的氣韻。同一款擺第二件只算一半，再多就不算了，不必堆滿。', rows: [['靈韻', a.aura + ' / ' + a.full]].concat(F.map(f => [f[1], a.feng.includes(f[0]) ? '<b>' + f[0] + '</b>　+1%' : '還沒有'])) }); }
