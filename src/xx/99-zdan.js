@@ -327,7 +327,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     return r; }; }
 
   XX.dan = {
-    venues: V, badges: BADGE, grades: GN, recipes: RX, open, close, isOpen: () => on, here: () => { const v = here(); return v ? v.id : null; }, gate: id => gate(RM[id]), whereText, value, spot, talkTo,
+    venues: V, badges: BADGE, grades: GN, recipes: RX, open, close, isOpen: () => on, here: () => { const v = here(); return v ? v.id : null; }, venue: here, gate: id => gate(RM[id]), whereText, value, spot, talkTo,
     buy, sell, buyPrice: (v, id) => (roll(), buyPrice(V[v], id)), sellPrice: (v, id) => (roll(), sellPrice(V[v], id)), sellable: (v, id) => sellable(V[v], id), left: (v, id) => left(V[v], id), order, orders: v => (roll(), SV.ord[v]), commission, commInfo: (v, id) => comm(V[v], RM[id]), examWhy, startExam, answer,
     get quiz() { return QZQ; }, get state() { return SV; }, get badge() { return SV.b; }, load, save,
     debugSet(o) { Object.assign(SV, o); roll(); save(); render(); }

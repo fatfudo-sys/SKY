@@ -29,7 +29,7 @@ const mats = S => KIT.store(S, bag, { allow: isMat, need: need(S), cats: CATS, s
 const use = (id, k) => { const it = ITEMS[id]; return it.kind === 'brk' ? '<small class="ck-nt">衝關時在角色面板服用</small>' : TL.has(id) ? btn('eat', id + '~' + k, '服用一顆', { c: 'ck-b rd' }) : ''; };
 const mine = S => { const h = CR.useMode() === 'high'; return KIT.store(S, pills, { allow: SR.isPill, foot: use, cats: [], head: btn('mode', h ? 'low' : 'high', '快捷鍵先吃：' + (h ? '好的' : '尋常的'), { c: 'ck-c' }), empty: '還沒有丹藥，先開一爐。' }); };
 function place() {
-  const d = dan(); if (!d) return ''; const h = d.here(), v = h && d.venues[h], P = CR.place('alchemy'), g = v && P && P.bonus({ id: 'alc_01' }).place;
+  const d = dan(); if (!d) return ''; const v = d.venue(), P = CR.place('alchemy'), g = v && P && P.bonus({ id: 'alc_01' }).place;
   return '<span class="ck-pt">' + (v ? v.full + '：可煉至' + GN[v.max] + (g ? '，成丹 +' + g + '%' : '') : '隨身小爐：只煉得動凡品') + '</span>' + btn('dan', 'map', '丹道總覽', { c: 'ck-lk' });
 }
 const S = KIT.screen({
