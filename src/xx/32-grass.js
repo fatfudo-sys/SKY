@@ -163,6 +163,7 @@ function flowers(pxA) {
 }
 const engineGrass = drawGrass;
 drawGrass = function drawLawn() {
+  if (XX.rsite && XX.rsite.deep && S.cam.pos[1] < 0 && XX.rsite.deep(S.cam.pos)) return;   // 礦洞深處看不見外頭的草
   if (!XX.game || qName === 'low' || !GR.on) return engineGrass(); if (!S.grass) return;
   if (!W || W.low !== WO.low) { W = pyramid(); if (!W) return engineGrass(); } if (!vao) buffers();
   GR.stats.draws = 0; GR.stats.tris = 0; const pxA = grassPxA(); blades(pxA); if (S.flowers) flowers(pxA); gl.bindVertexArray(null);

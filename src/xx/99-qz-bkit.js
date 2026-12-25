@@ -372,7 +372,7 @@ function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);
 let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
   if(!KIT.on)return 0;if(!refl)tick(e);const q=tier(),p=prog(!refl),ph=prog(),use=p=>{bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);};use(p);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
-  const near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far||!seen(c,e))continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
+  const sl=KIT.sealed&&KIT.sealed(e),near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far||sl&&!c.g||!seen(c,e))continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
     if(refl)farL.push([c.i0,c.n2]);else if(!c.m[0]&&!c.m[1]||c.d>lim){tr+=c.n2;farL.push([c.i0,c.s2]);H[2].push([c.i0+c.s2,c.n2-c.s2]);}else near.push(c);}
   near.sort((a,b)=>a.d-b.d);for(const c of near)tr+=drawCell(c,q,e,farL,H);   // [perf] near walls first: they hide most of the far ones
   runs(REG.m,farL);if(!refl){if(ph!==p)use(ph);for(const[m,A]of H[0])runs(m,A);runs(REG.m,H[2]);}KIT.p=ph;

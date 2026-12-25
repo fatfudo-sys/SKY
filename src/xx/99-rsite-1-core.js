@@ -170,6 +170,8 @@ XX.on('state', s => { if (s === 'title') { SQ = null; veil.style.opacity = 0; if
 const MC = L.mine.cave, mouthV = -238; R.inCave = (x, z) => z < O.z + mouthV && MC.inside(x, z, -.5);
 // 鏡頭（或人）在洞裡：低於洞頂
 R.caveK = (x, y, z) => { if (z > O.z + mouthV + 30 || x < MC.x0 - 4 || x > MC.x1 + 4 || z < MC.z0 - 4) return 0; const q = MC.at(x, Math.min(z, O.z + mouthV - 1)); if (q.d > 1.5 || y > q.h + q.H + 2) return 0; return sst(-2, 17, O.z + mouthV - z + (Math.abs(O.x - x - 338) > 12 ? 9 : 0)); };
+// 看不見外頭的地方：礦洞離洞口大廳 26 公尺以上、祕境裡。平原的房舍與花草這時不畫
+R.deep = e => K.gate.mine(e) && R.inCave(e[0], e[2]) && hyp(O.x - e[0] - 338, e[2] - O.z + 264) > 26; K.sealed = e => e[1] > 100 ? !!R.realmAt(e[0], e[2]) : R.deep(e);
 R.regionAt = (x, z) => (R.inCave(x, z) ? 'qz_mine' : null);
 K.gate.mine = e => { const u = O.x - e[0], v = e[2] - O.z; return MC.inside(e[0], Math.min(e[2], O.z - 239), -2.5) && e[1] < wy(62) && v < -236 || v > -240 && v < -150 && Math.abs(u - 338) < 12 + (v + 238) * 1.1 && e[1] < wy(58 + (v + 238) * .6); };
 { const ZW = XX.world && XX.world.zones, ES = XX.enemySys, H = L.mine.halls, lvOf = () => { const z = ZW.find(q => q.id === 'qz_mine'); return z ? z.lv : [12, 16]; };
