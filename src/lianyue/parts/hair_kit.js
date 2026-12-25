@@ -36,14 +36,15 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
   /* ───────── 透鏡髮束 ───────── */
   const cH = new GX.Color(PAL.hair), cT = new GX.Color(PAL.hairTip), rT = [cT.r / cH.r, cT.g / cH.g, cT.b / cH.b];
   /** surf(u,v)→{p,n,t?}。col：髮絲線稿第幾欄（0 寬束 1 中束 2 細束 3 密絲） */
-  let seq = 0; const toneOf = () => { const x = Math.sin(++seq * 12.9898) * 43758.5453; return 0.80 + 0.42 * (x - Math.floor(x)); }; // 每束深淺略有不同，層次才分得開
+  let lockN = 0; // 每束一個編號，放在 uv.x 的整數部分（貼圖橫向重複，所以不影響取樣）：著色器據此讓每束的亮帶、光澤錯開
+  let seq = 0; const toneOf = () => { const x = Math.sin(++seq * 12.9898) * 43758.5453; return 0.78 + 0.48 * (x - Math.floor(x)); }; // 每束深淺略有不同，層次才分得開
   function lens(surf, nu, nv, { puff = 0.006, under = 0.002, col = 0, ao = () => 1, tint = null, proxy = headN, nk = 0.45, round = 0.62, tipRes = 1, ends = 0, nb = 1, early = 0, tone = toneOf() } = {}) {
     const vAt = (j) => { const t = j / nv; return early ? lerp(t, t * t, early) : ends ? t - ends * Math.sin(2 * PI * t) / (2 * PI) : 1 - Math.pow(1 - t, tipRes); };
-    const pf = fn(puff), ud = fn(under), m = nu + nb, W = m + 1, pos = [], lo = [], base = [], uv = [], info = [], idx = [], ct = [];
+    const id0 = ++lockN, pf = fn(puff), ud = fn(under), m = nu + nb, W = m + 1, pos = [], lo = [], base = [], uv = [], info = [], idx = [], ct = [];
     const mids = Array.from({ length: nv + 1 }, (_, j) => surf(0, vAt(j)).p.distanceTo(surf(1, vAt(j)).p)), wm = Math.max(...mids);
     for (let j = 0; j <= nv; j++) { const v = vAt(j), tw = Math.pow(clamp(mids[j] / wm), 0.75) * Math.sqrt(clamp(Math.min(v, 1 - v) / 0.05 + 1e-4)); for (let i = 0; i <= m; i++) {
       const top = i <= nu, x = top ? i / nu : (m - i) / nb, u = lerp(x, 0.5 - 0.5 * Math.cos(PI * x), 0.7), w = Math.pow(Math.max(0, 1 - (2 * u - 1) ** 2), round), s = surf(u, v), l = s.p.clone().addScaledVector(s.n, -ud(v, u) * w * tw);
-      pos.push(top ? s.p.clone().addScaledVector(s.n, pf(v, u) * w * tw) : l); lo.push(l); base.push(s.n); uv.push((col + 0.02 + u * 0.96) / 4, v); info.push([u, v, top]); ct.push(s.t ?? v); } }
+      pos.push(top ? s.p.clone().addScaledVector(s.n, pf(v, u) * w * tw) : l); lo.push(l); base.push(s.n); uv.push(id0 + (col + 0.02 + u * 0.96) / 4, v); info.push([u, v, top]); ct.push(s.t ?? v); } }
     const q = (i, j, P = pos) => P[clamp(j, 0, nv) * W + ((i % m) + m) % m], N = [], T = [], sh = [], cl = [], PP = [], n = V(), t = V(), a = V();
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= m; i++) {
       const k = j * W + i, [u, v, top] = info[k], e = i % m; a.copy(q(i + 1, j, e === nu ? lo : pos)); a.sub(q(i - 1, j, e === 0 ? lo : pos)); if (e === 0) a.copy(q(1, j)).sub(q(1, j, lo)); else if (e === nu) a.copy(q(nu - 1, j, lo)).sub(q(nu - 1, j));
@@ -70,7 +71,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     for (let i = 0; i < 15; i++) { const u = (i + .5 + (r() - .5) * .6) / 15; line(3, u, u + (r() - .5) * .04, r() * .4, .6 + r() * .4, 1 + r(), D(.4 + r() * .4)); }
     for (let c = 0; c < 4; c++) { const n = [16, 11, 6, 12][c]; for (let i = 0; i < n; i++) { const u = clamp((i + .5 + (r() - .5) * .9) / n, .06, .94), a = r() * .55; line(c, u, u + (r() - .5) * .03, a, a + .35 + r() * .5, .6 + r() * [1.6, 1.9, 2.2, 1.2][c], G(.25 + r() * .75), (r() - .5) * .03); } }
     for (let c = 0; c < 4; c++) { const u = .90, g = x.createLinearGradient((c + u - .09) * cw, 0, (c + u + .08) * cw, 0); g.addColorStop(0, 'rgba(0,0,255,0)'); g.addColorStop(.55, 'rgba(0,0,255,1)'); g.addColorStop(1, 'rgba(0,0,255,0)'); x.fillStyle = g; x.fillRect((c + u - .09) * cw, 0, .17 * cw, h); }
-  }, { srgb: false });
+  }, { srgb: false, repeat: true });
 
   /* ───────── 材質：天使環是以束髮點為極點的一圈鋸齒光帶，永遠橫切髮流；背後長髮另有兩道 ───────── */
   const PS = V(...(shine || pole)).normalize(), u3 = (v) => ({ value: V(...v) }), uni = { uStr: { value: str }, uHc: u3([HC[0], HC[1] + DY, HC[2]]), uHr: u3([HR[0] + 0.022, HR[1] + 0.020, HR[2] + 0.018]), uPole: { value: PS }, uFwd: { value: V(0, -PS.z, PS.y) }, uRing: { value: new GX.Vector4(ring, backRing[0] + DY, backRing[1] + DY, 0) } };
@@ -80,25 +81,29 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     float teeth(float a){ return saw(a)*.46 + saw(a*2.37+.31)*.32 + saw(a*5.1+.7)*.22; }
     float strip(float d, float up, float dn){ float w = max(fwidth(d),1e-5)+.0035; return smoothstep(-dn-w,-dn+w,d) * (1.-smoothstep(up-w,up+w,d)); }`, shade: /* glsl */`{
     vec3 st = texture2D(uStr, vUv).rgb; float mx = max(base.r, max(base.g, base.b)), lum = dot(base, vec3(.3,.59,.11)), dk = 1.-smoothstep(.10,.55,lum); vec3 hue = mix(vec3(1.), base/max(mx,.02), .55);
+    float rn = fract(sin(floor(vUv.x)*12.9898)*43758.5453), lu = fract(vUv.x*4.), ed = abs(lu*2.-1.), isL = step(1., vUv.x); // rn：這一束的亂數；lu：束內橫向 0..1；isL：真的髮束（不是底殼與繩髻）
     base *= mix(vec3(.840,.862,.900),vec3(1.),dk) * (1. - st.r*mix(.50,.55,dk));
-    float nv = max(dot(N,V),0.), r1 = 0., r2 = 0.; vec3 h0 = (vO - uHc)/uHr; float hl0 = length(h0);
+    base *= mix(vec3(1.), mix(vec3(.62,.63,.68), vec3(1.10,1.10,1.12), smoothstep(1.,.35,ed)), isL*mix(.35,.85,dk)); // 束緣壓暗、束心提亮：每束都像一條圓的髮流
+    float nv = max(dot(N,V),0.), r1 = 0., r2 = 0.; vec3 h0 = (vO - uHc)/uHr; float hl0 = length(h0), ph = (rn-.5)*isL;
     if (hl0 < 1.16 && vO.y > uHc.y - .045) {
-      vec3 hd = h0/hl0; float cs = dot(hd, uPole), az = atan(hd.x, dot(hd, uFwd)), q = az*4.4, d = cs - uRing.x - V.y*.10, aa = abs(az), k = 1.-.45*smoothstep(1.7,2.5,aa);
-      r2 = k * exp(-pow((d+.030+.030*sin(az*23.)*(1.-smoothstep(.6,1.6,fwidth(az*23.))))/.115, 2.)); r1 = mix(1.,.55,dk) * k * strip(d, (.008 + .022*teeth(q+.4))*k, (.010 + .048*teeth(q))*k);
-    } else if (vO.z < -.05) { float t1 = teeth(vO.x*52.), t2 = teeth(vO.x*47.+.6), y1 = vO.y - 7.*vO.x*vO.x, k = (1.-smoothstep(.070,.120,abs(vO.x)))*smoothstep(-.055,-.095,vO.z);
-      r2 = .8*k*exp(-pow((y1-uRing.y+.02)/.045,2.)) + .4*k*exp(-pow((y1-uRing.z+.02)/.05,2.));
-      r1 = .75*k*strip(y1 - uRing.y, .003+.012*teeth(vO.x*52.+.3), .003+.030*t1*t1) + .34*k*strip(y1 - uRing.z, .030*t2 - .010, .052*t2*t2 - .006); }
+      vec3 hd = h0/hl0; float cs = dot(hd, uPole), az = atan(hd.x, dot(hd, uFwd)), q = az*4.4, d = cs - uRing.x - V.y*.10 - ph*.045, aa = abs(az), k = 1.-.45*smoothstep(1.7,2.5,aa);
+      r2 = k * exp(-pow((d+.030+.030*sin(az*23.)*(1.-smoothstep(.6,1.6,fwidth(az*23.))))/.115, 2.)); r1 = mix(1.,.60,dk) * k * strip(d, (.008 + .022*teeth(q+.4))*k, (.010 + .048*teeth(q))*k);
+    } else if (vO.z < -.05) { float t1 = teeth(vO.x*52.), t2 = teeth(vO.x*47.+.6), y1 = vO.y - 7.*vO.x*vO.x - ph*.075, k = (1.-smoothstep(.090,.150,abs(vO.x)))*smoothstep(-.055,-.095,vO.z)*smoothstep(1.,.45,ed);
+      r2 = .9*k*exp(-pow((y1-uRing.y+.02)/.055,2.)) + .6*k*exp(-pow((y1-uRing.z+.02)/.07,2.));
+      r1 = mix(.75,.42,dk)*k*strip(y1 - uRing.y, .003+.012*teeth(vO.x*52.+.3), .003+.030*t1*t1) + mix(.34,.22,dk)*k*strip(y1 - uRing.z, .030*t2 - .010, .052*t2*t2 - .006); }
     float a1 = smoothstep(.60,.80,ao);
     extra += hue * r1 * mix(vec3(.150,.153,.155), vec3(.165), dk) * smoothstep(.18,.45,nv) * mix(.40,1.,lit) * a1;
-    extra += hue * dk * a1 * smoothstep(.10,.5,nv) * (st.g*.050*(.55+.45*lit) + st.b*.036*(.5+.5*lit));
+    extra += hue * dk * a1 * smoothstep(.10,.5,nv) * (st.g*.056*(.55+.45*lit) + st.b*.030*(.5+.5*lit));
     // 背光面也有天光：依視線方向給一層圓度，後腦與披髮不會黏成一片黑
-    float wf = dot(N, normalize(V+vec3(0.,.55,0.))); extra += dk*(1.-.85*lit)*base*uHairShade*(.10 + 1.30*smoothstep(.35,.98,wf))*smoothstep(.35,.9,ao);
-    extra += vec3(.010,.012,.018)*dk*lit*smoothstep(.45,.95,nv);
-    // 深色髮：順著髮束的一層寬而柔的藍光，讓每一束都看得出圓度；髮帶狀高光也先墊一層柔光
-    float bh = pow(max(dot(N, normalize(L+V)), 0.), 7.); extra += dk * mix(vec3(1.), hue, .5) * a1 * (vec3(.050,.066,.104)*r2*mix(.45,1.,lit) + vec3(.026,.034,.054)*bh*mix(.4,1.,lit));
+    float wf = dot(N, normalize(V+vec3(0.,.55,0.))); extra += dk*(1.-.85*lit)*base*uHairShade*(.16 + 1.35*smoothstep(.35,.98,wf))*smoothstep(.35,.9,ao);
+    // 深色髮：順著髮束的一層寬而柔的光；每束中央再一道細長的亮絲，起訖各束不同
+    float bh = pow(max(dot(N, normalize(L+V)), 0.), 7.), ln = isL*exp(-pow((lu-.36-.24*rn)/.13,2.))*smoothstep(.10,.34,vUv.y)*(1.-smoothstep(.50+.30*rn,.98,vUv.y)); vec3 hc = mix(vec3(1.), hue, .62);
+    extra += dk * hc * a1 * (vec3(.062,.074,.104)*r2*mix(.45,1.,lit) + vec3(.030,.037,.054)*bh*mix(.4,1.,lit) + vec3(.040,.047,.064)*ln*mix(.42,1.,lit)*smoothstep(.15,.6,nv));
+    // 輪廓光用髮色本身，不用灰白：深髮邊緣才不會浮出一塊塊灰斑
+    extra += uRim * (mix(vec3(.10), vec3(0.), dk) + dk*(hue*.030 + base*.55)) * smoothstep(.62,.92,1.-nv) * smoothstep(-.35,.45, dot(N, normalize(L*vec3(1.,.5,-.4)+vec3(0.,.3,0.))));
   }` };
   const TONE = { shade: '#d3d6dc', shade2: '#b3b9c5', band: '#f6f7fa' };
-  const mat = toon({ name: `${id}_hair`, kind: 'hair', tint: 'hair', spec: '#000000', hook, color: PAL.hair, recv: 0, rim: 0.16, side: GX.DoubleSide, ...TONE });
+  const mat = toon({ name: `${id}_hair`, kind: 'hair', tint: 'hair', spec: '#000000', hook, color: PAL.hair, recv: 0, rim: 0, side: GX.DoubleSide, ...TONE });
   const matIn = toon({ name: `${id}_inner`, kind: 'hair', tint: 'hair', spec: '#000000', rim: 0, hook: { uniforms: { uStr: uni.uStr }, fpars: 'uniform sampler2D uStr;', shade: '{ float s = texture2D(uStr, vUv).r; base *= vec3(.86,.88,.91)*(1.-.35*s)*mix(.70,.96,smoothstep(.45,.85,vShade)); }' }, color: PAL.hair, recv: 0, side: GX.DoubleSide, ...TONE });
   const silver = () => toon({ name: `${id}_silver`, kind: 'metal', tint: 'silver', color: '#cfd6e2', line: '#4a5068', lineW: 0.6, spec: '#ffffff', hook: { fpars: `vec3 silverCap(vec3 n, vec3 base){ float h = n.y*.62 + n.x*-.28 + n.z*.12, a = smoothstep(-.42,-.30,h), b = smoothstep(.0,.10,h), c = smoothstep(.40,.48,h), d = smoothstep(-.80,-.70,h); vec3 r = mix(mix(base*.75, base*vec3(.46,.49,.58), d), base*vec3(.84,.86,.92), a); r = mix(r, base*1.18+.05, b); return mix(r, min(base*1.2+.30, vec3(1.15)), c); }`, shade: '\n#define goldCap silverCap\n' } });
   const gold = () => toon({ name: 'gold', kind: 'metal', color: PAL.gold }), gem = () => toon({ name: `${id}_gem`, kind: 'jade', color: PAL.jade });

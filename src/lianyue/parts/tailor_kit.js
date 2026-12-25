@@ -120,7 +120,7 @@ export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () =>
   const weave = (x, w, h, c, a = 0.05, n = 7) => { x.save(); x.globalAlpha = a; x.strokeStyle = c; x.lineWidth = 1.5; for (let i = -h; i < w; i += n) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); } x.restore(); };
   const fabric = (name, o) => toon({ name: `${id}_${name}`, kind: 'silk', tint: 'A', side: GX.DoubleSide, recv: 0.45, soft: 0.045, rim: 0.06, shade: '#c9cbe0', shade2: '#adb0cd', thr2: 0.10, spec: '#121216', line: '#3c4458', ...o });
   const gold = toon({ name: 'gold', kind: 'metal', color: PAL.gold }), dawnMat = (name = 'dawn', o = {}) => toon({ name: `${id}_${name}`, kind: 'silk', tint: 'hairband', color: '#4c5f9a', side: GX.DoubleSide, recv: 0.35, shade: '#cdbfd6', shade2: '#b49fc0', line: '#6b4a52', ...o, ...(o.map ? { color: '#ffffff' } : {}) });
-  return { GX, V, TAU, PI, q, S, J, W, nx, yW, yN, yA, cz, row, garment, cut, wear, trim, dL, dR, vL, collarOf, legSkin: (p) => W([Math.max(p[0], 0.03), p[1], p[2]]), cone, panel, sleeve, hoop, armC, tubeAt, armSkin, both, one, belt, beltCord, beltAt, onBelt, wSkin, trousers, boots, legsSDF, dawn, cloud, ruyi, weave, fabric, gold, dawnMat, E0, canvasTex, spiral };
+  return { cloth, zN, GX, V, TAU, PI, q, S, J, W, nx, yW, yN, yA, cz, row, garment, cut, wear, trim, dL, dR, vL, collarOf, legSkin: (p) => W([Math.max(p[0], 0.03), p[1], p[2]]), cone, panel, sleeve, hoop, armC, tubeAt, armSkin, both, one, belt, beltCord, beltAt, onBelt, wSkin, trousers, boots, legsSDF, dawn, cloud, ruyi, weave, fabric, gold, dawnMat, E0, canvasTex, spiral };
 }
 
 /** 曦環：缺一段的玉環（缺口 40°），上結繩、下垂一束流蘇。沿 pts 五點的骨鏈擺動 */

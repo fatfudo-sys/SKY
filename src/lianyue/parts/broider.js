@@ -2,24 +2,25 @@
 // 只畫線與淡色塊，不畫底布；顏色請用色槽原色或它們之間的混合，換色才跟得上。
 const { sin, cos, PI, hypot, max } = Math, TAU = PI * 2;
 /** 收尖的筆畫：f(t)→[x,y]，w 最寬處半寬；a、b 為起筆收筆的收尖快慢 */
-export function stroke(x, f, w, c, { n = 36, a = 0.5, b = 0.7 } = {}) {
-  const L = [], R = []; for (let i = 0; i <= n; i++) { const t = i / n, p = f(t), q = f(Math.min(1, t + 0.004)), o = f(max(0, t - 0.004)), dx = q[0] - o[0], dy = q[1] - o[1], l = hypot(dx, dy) || 1, h = w * Math.pow(max(0, sin(PI * Math.pow(t, a))), b) + 0.35; L.push([p[0] - dy / l * h, p[1] + dx / l * h]); R.unshift([p[0] + dy / l * h, p[1] - dx / l * h]); }
+export function stroke(x, f, w, c, { n = 36, a = 0.5, b = 0.7, m = 0.35 } = {}) {
+  const L = [], R = []; for (let i = 0; i <= n; i++) { const t = i / n, p = f(t), q = f(Math.min(1, t + 0.004)), o = f(max(0, t - 0.004)), dx = q[0] - o[0], dy = q[1] - o[1], l = hypot(dx, dy) || 1, h = w * Math.pow(max(0, sin(PI * Math.pow(t, a))), b) + m; L.push([p[0] - dy / l * h, p[1] + dx / l * h]); R.unshift([p[0] + dy / l * h, p[1] - dx / l * h]); }
   x.fillStyle = c; x.beginPath(); [...L, ...R].forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.fill();
 }
 const curlF = (cx, cy, r, turns, a0, d) => (t) => { const a = a0 + d * t * turns * TAU, q = r * (1 - 0.86 * t); return [cx + cos(a) * q, cy + sin(a) * q]; };
 export const curl = (x, cx, cy, r, turns, a0, d, w, c) => stroke(x, curlF(cx, cy, r, turns, a0, d), w, c, { n: 44, a: 0.42, b: 0.6 });
-/** 飛雲：三朵捲頭，身後拖著一束平行的長尾。s＝雲頭大小，d＝頭朝哪一邊，len＝尾長（s 的倍數） */
+/** 流雲：兩三個雲頭由身後長長的尾線一筆捲成。s＝雲頭大小，d＝頭朝哪一邊，len＝尾長（s 的倍數） */
 export function yun(x, cx, cy, s, d, c, c2 = c, len = 2.4, w = s * 0.045) {
   x.save(); x.translate(cx, cy); x.scale(d, 1);
-  for (let i = 0; i < 4; i++) { const y0 = s * (0.30 + i * 0.105), l = len * (1 - i * 0.17) * s; stroke(x, (t) => [s * 0.42 - t * l, y0 + s * 0.20 * sin(t * PI * 1.35 + i * 0.35) * (0.35 + t) - t * s * 0.10 * i], w * (i ? 0.62 : 1), i % 2 ? c2 : c, { a: 0.55 }); }
-  curl(x, 0, 0, s * 0.34, 1.55, PI * 0.5, 1, w * 1.15, c); curl(x, s * 0.46, s * 0.12, s * 0.21, 1.4, PI * 0.55, 1, w, c); curl(x, -s * 0.44, s * 0.15, s * 0.19, 1.35, PI * 0.45, -1, w * 0.9, c2);
-  stroke(x, (t) => { const a = PI * 1.02 + t * PI * 0.95; return [cos(a) * s * 0.47 + s * 0.02, sin(a) * s * 0.45 + s * 0.02]; }, w * 0.55, c2); x.restore();
+  const roll = (X, Y, r, L, dy, k, col, turns = 1.35) => stroke(x, (t) => { if (t < 0.5) { const u = t * 2; return [(X - L * (1 - u)) * s, (Y + r + dy * (1 - u) + 0.07 * sin(u * PI * 1.6) * (1 - u)) * s]; } const u = t * 2 - 1, a = PI / 2 - u * turns * TAU, q = r * (1 - 0.80 * u); return [(X + cos(a) * q) * s, (Y + sin(a) * q) * s]; }, w * k, col, { n: 60, a: 0.8, b: 0.45, m: 0.15 });
+  roll(0, 0, 0.36, len, 0.16, 1.15, c); roll(0.55, 0.20, 0.23, len * 0.80, 0.20, 0.9, c2, 1.2); roll(-0.58, 0.02, 0.18, len * 0.42, 0.02, 0.7, c2, 1.1);
+  for (const [a, b, y, k] of [[-0.75, 0.40, 0.56, 0.6], [-0.42, 0.85, 0.66, 0.5]]) stroke(x, (t) => [(b - t * len * (b - a) / 1.5) * s, (y + 0.07 * sin(t * PI * 1.7) + t * 0.10) * s], w * k, c, { a: 0.8, m: 0.1 }); x.restore();
 }
-/** 捲浪：一個浪頭，由遠端隆起、向 d 捲下，外側三道水紋。(cx, y) 為浪底中心，s 為浪高 */
-export function lang(x, cx, y, s, d, c, c2 = c, w = s * 0.032) {
-  x.save(); x.translate(cx, y); x.scale(d, 1);
-  for (let i = 0; i < 4; i++) { const r = s * (0.40 - i * 0.075), k = i % 2 ? c2 : c; stroke(x, (t) => { if (t < 0.45) { const u = t / 0.45; return [-s * (1.02 - i * 0.13) + u * (s * (1.02 - i * 0.13) - r * 0.25), -u * u * (s * 0.50 + r) + 0]; } const a = -PI * 0.58 + (t - 0.45) / 0.55 * PI * (1.75 - i * 0.1); return [cos(a) * r + s * 0.0, sin(a) * r - s * 0.50]; }, w * (i ? 0.7 : 1.15), k, { n: 60, a: 0.6 }); }
-  curl(x, s * 0.05, -s * 0.47, s * 0.10, 1.1, -PI * 0.5, 1, w * 0.7, c2); for (const [px, py, r] of [[0.52, -0.92, 0.030], [0.64, -0.74, 0.020], [0.40, -1.02, 0.018]]) { x.fillStyle = c; x.beginPath(); x.arc(px * s, py * s, r * s, 0, TAU); x.fill(); }
+/** 捲浪：一束平行的水紋由遠端湧起、越過浪峰向 d 捲進浪心，後面跟一朵小浪花。(cx, y) 為浪底中心，s 為浪高 */
+export function lang(x, cx, y, s, d, c, c2 = c, w = s * 0.018, n = 5) {
+  x.save(); x.translate(cx, y); x.scale(d * s, s); const lw = w / s, P = [[-1.15, 0.0], [-0.55, -0.04], [-0.30, -0.98], [0.30, -0.94]], B = (t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t * t * t * P[3][k]); };
+  const F = (t) => { if (t < 0.55) return B(t / 0.55); const k = (t - 0.55) / 0.45, a = -PI * 0.5 + k * PI * 2.5, r = 0.27 * (1 - 0.80 * k); return [0.30 + cos(a) * r, -0.67 + sin(a) * r]; };
+  for (let i = 0; i < n; i++) { const f = (t) => { const p = F(t), q = F(Math.min(1, t + 0.004)), o = F(max(0, t - 0.004)), dx = q[0] - o[0], dy = q[1] - o[1], l = hypot(dx, dy) || 1, k = i * 0.062 * (t < 0.55 ? 1 : Math.pow(max(0, 1 - (t - 0.55) / 0.45), 1.6)); return [p[0] - dy / l * k, p[1] + dx / l * k]; }; stroke(x, (t) => f(t * (1 - i * 0.085)), lw * (i ? 0.62 : 1.1), i % 2 ? c2 : c, { n: 64, a: 0.75, b: 0.35, m: 0 }); }
+  for (const [px, py, r, g] of [[0.66, -0.98, 0.030, 0], [0.76, -0.80, 0.020, 0], [0.50, -1.08, 0.018, 0]]) { x.fillStyle = c; x.beginPath(); x.arc(px, py + g, r, 0, TAU); x.fill(); }
   x.restore();
 }
 /** 水紋：一束長而緩的平行線 */

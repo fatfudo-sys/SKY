@@ -4,7 +4,7 @@ import { addClips, add, set, drift, lerp, sm, clamp01, hash } from './clips.js';
 import { footPivot, TILT } from './ik.js';
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2, wrap1 = (x) => ((x % 1) + 1) % 1;
 
-const SIDE = { clav: [0, 0], u: [0.235, -0.965, 0.02], f: [0.12, -0.965, 0.235], h: [0.05, -0.965, 0.25], p: [-0.97, -0.06, 0.20], ik: 0, t: [0.2, 1.0, 0.05], e: [0.9, -0.3, -0.2], fin: 'relaxed', foot: [0.020, 0, 0], fr: [0, 0.17, 0], toe: 0, knee: [0.12, 0, 1] };
+const SIDE = { clav: [0, 0], u: [0.225, -0.970, -0.06], f: [0.13, -0.900, 0.415], h: [-0.02, -0.930, 0.37], p: [-0.95, -0.12, -0.28], ik: 0, t: [0.2, 1.0, 0.05], e: [0.9, -0.3, -0.2], fin: 'rest', foot: [0.020, 0, 0], fr: [0, 0.17, 0], toe: 0, knee: [0.12, 0, 1] };
 export const MSTAND = { hold: [0, 0, 0, 0], tilt: TILT, turn: 0, hip: [0, -0.008, 0], hipR: [0, 0, 0], spine: [0.005, 0, 0], chest: [-0.005, 0, 0], neck: [0.11, 0, 0], head: [-0.05, 0, 0], L: SIDE, R: SIDE };
 
 /** 年紀越長動作越收、越慢 */
@@ -21,20 +21,25 @@ export function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw
 /** 指尖極輕的活動 */
 export const fingers = (P, t, S, k = 1) => { for (let i = 1; i < 5; i++) add(P, `${S}.fin`, ...Array(i * 3).fill(0), sin(t * 0.8 - i * 0.4) * 0.025 * k, sin(t * 0.8 - i * 0.4 - 0.3) * 0.02 * k); };
 
-/** 站：雙腳踏實與肩同寬，右手負於腰後，左手垂在身側。呼吸在胸，不在腰；約每 10 秒把重心移一點點，偶爾轉頭看一眼 */
+/** 負手：手背貼著腰後。HOLD：另一手屈在腰前，掌心朝身、手腕放鬆，廣袖順著前臂垂下 */
+export const BACK = { ...SIDE, clav: [-0.03, -0.07], ik: 1, t: [0.050, 1.075, -0.135], e: [0.92, -0.22, -0.40], h: [-0.95, -0.12, -0.02], p: [0.02, 0.12, -1] }, HOLD = { ...SIDE, clav: [-0.02, 0.05], ik: 1, t: [0.080, 1.105, 0.200], e: [0.80, -0.62, -0.18], h: [-0.93, -0.12, 0.30], p: [-0.22, 0.20, -0.95] };
+/** 三七步：重心在左腿、右膝微屈外開，髖與肩反向微斜，頸項立直 */
+export const POISE = { hip: [0.020, -0.013, 0], hipR: [0, 0.07, 0.042], spine: [0.005, 0, -0.040], chest: [-0.012, -0.06, -0.020], head: [-0.05, 0, 0.012] }, LEGS = { L: { foot: [0.006, 0, -0.014], fr: [0, 0.10, 0], knee: [0.08, 0, 1] }, R: { foot: [0.034, 0, 0.062], fr: [0, 0.38, 0], knee: [0.30, 0, 1] } };
+/** 站：青年右手負後、左手屈在腰前；成年兩手都負在身後。呼吸在胸，不在腰；約每 10 秒把重心移一點點，偶爾轉頭看一眼 */
 const m_idle = { as: 'idle', loop: true, dur: 24, expr: { smile: 0.10 }, breathe: 1, look: 1,
-  keys: [{ t: 0, ...MSTAND, R: { ...SIDE, clav: [-0.02, -0.05], ik: 1, t: [0.060, 1.070, -0.128], e: [0.92, -0.20, -0.42], h: [-0.96, 0.05, 0.02], p: [0.02, 0.10, -1], fin: 'soft' } }],
+  keys: [{ t: 0, ...MSTAND, ...POISE, L: { ...HOLD, ...LEGS.L }, R: { ...BACK, ...LEGS.R } }],
   extra(P, t, c) {
     const k = calm(c), q = t * (k < 1 ? 0.9 : 1), w = drift(q * 0.62) * 0.75, n = Math.floor(q / 9), u = q / 9 - n, g = (hash(n) - 0.5) * 2 * sm(0.45, 0.58, u) * (1 - sm(0.82, 0.96, u));
     add(P, 'hip', w * 0.015 * k, -0.002 * Math.abs(w), 0); add(P, 'hipR', 0, w * 0.018 * k, w * 0.012 * k); add(P, 'spine', 0, -w * 0.010, -w * 0.016 * k); add(P, 'chest', 0, g * 0.04 * k, -w * 0.006);
     add(P, 'neck', 0.01 * drift(q, 2), g * 0.10 * k, 0); add(P, 'head', 0.012 * drift(q, 4) - 0.03 * Math.abs(g), g * 0.17 * k, 0.012 * drift(q, 1));
-    add(P, 'L.u', 0.010 * drift(q, 3), 0, 0.022 * drift(q, 5)); add(P, 'L.f', 0, 0, 0.03 * drift(q, 6)); fingers(P, q, 'L'); fingers(P, q + 2, 'R', 0.5);
+    add(P, 'L.t', 0.004 * drift(q, 3), 0.006 * drift(q, 5), 0.004 * drift(q, 6)); add(P, 'L.h', 0, 0.05 * drift(q, 7), 0); fingers(P, q, 'L'); fingers(P, q + 2, 'R', 0.5);
   } };
+const m_idle_lord = { ...m_idle, keys: [{ ...m_idle.keys[0], neck: [0.10, 0, 0], L: { ...BACK, t: [0.045, 1.045, -0.140], ...LEGS.L }, R: { ...BACK, t: [0.030, 1.085, -0.150], ...LEGS.R } }] };
 /** 展示：正面靜立，兩手自然垂下 */
-const m_portrait = { as: 'portrait', loop: true, dur: 8, expr: { smile: 0.08 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, hip: [0.016, -0.012, 0], hipR: [0, 0.05, 0.030], spine: [0.005, 0, -0.026], chest: [-0.010, -0.05, -0.014], head: [-0.05, 0.02, 0.014], L: { ...SIDE, fin: 'soft', u: [0.185, -0.975, 0.02], foot: [0.012, 0, -0.012], fr: [0, 0.10, 0] }, R: { ...SIDE, fin: 'soft', u: [0.225, -0.965, -0.03], f: [0.10, -0.94, 0.32], foot: [0.030, 0, 0.050], fr: [0, 0.36, 0], knee: [0.26, 0, 1] } }] };
+const m_portrait = { as: 'portrait', loop: true, dur: 8, expr: { smile: 0.08 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, ...POISE, L: { ...HOLD, ...LEGS.L }, R: { ...SIDE, u: [0.30, -0.950, -0.10], f: [0.20, -0.93, 0.30], h: [0.10, -0.96, 0.22], ...LEGS.R } }] };
 
 /** 走：腳步落在身體兩側而非一直線，髖幾乎不擺，肩臂自然反擺 */
-const m_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50, pow: 0.72 }, expr: { smile: 0.10 }, breathe: 0.5, look: 0.8, keys: [{ t: 0, ...MSTAND }],
+const m_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50, pow: 0.72 }, expr: { smile: 0.10 }, breathe: 0.5, look: 0.8, keys: [{ t: 0, ...MSTAND, R: BACK }],
   extra(P, t, { phase: f, stride: D, k, form }) {
     const st = 0.62, c = f * TAU, m = calm({ form }), o = { D: D * st, st, lift: 0.045, heel: 0.70, strike: 0.24, yaw: 0.13, x: 0.004, z0: 0.012 }; foot(P, 'L', f, o); foot(P, 'R', wrap1(f + 0.5), o); const s = sin(c), n = cos(c);
     set(P, 'hip', s * 0.011, -0.020 - 0.014 * cos(c * 2 - 0.35), 0.016); set(P, 'hipR', 0.03, -n * 0.09 * k, s * 0.028 * k); add(P, 'spine', 0.01, n * 0.05 * k, -s * 0.020 * k);
@@ -51,4 +56,4 @@ const m_run = { as: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.45, p
     add(P, 'spine', 0.02 * b, n * 0.08 * k, 0); add(P, 'chest', 0.02 * cos(2 * p - 0.6), n * 0.17 * k, 0); add(P, 'neck', -lerp(0, 0.05, g) - 0.02 * b, -n * 0.06, 0); add(P, 'head', -lerp(0, 0.05, g) - 0.02 * cos(2 * p - 0.8), -n * 0.06, 0);
     for (const [S, e] of [['L', 1], ['R', -1]]) { const a = e * sin(c - 1.7), q = e * sin(c - 2.0); add(P, `${S}.u`, 0, 0.12 * a * a, 0.62 * a); add(P, `${S}.f`, -0.10 * max(0, q), 0.42 * q, 0); add(P, `${S}.h`, -0.10 * max(0, q), 0.46 * q, 0); set(P, `${S}.knee`, 0.04, 0, 1); }
   } };
-addClips({ m_idle, m_portrait, m_walk, m_run });
+addClips({ m_idle, m_idle_lord, m_portrait, m_walk, m_run });
