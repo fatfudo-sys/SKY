@@ -380,7 +380,8 @@ function draw(e,far,refl){
 }
 function shadow(c){
   if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;
-  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||!seen(q,S.cam.pos))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
+  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||!seen(q,S.cam.pos))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(q.ns===undefined?q.ns=q.items.some(i=>i.noSh):q.ns){flushRun();const A=[];for(const i of q.items)if(!i.noSh&&i.R&&i.R[2])A.push([i.R[2][0],i.R[2][1]],[i.R[2][2],i.R[2][3]]);runs(REG.m,A);n++;}   // noSh：祕境的洞壁不投影，月光才照得進來
+    else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }
 Object.assign(KIT,{gate:GATE,dark:0,prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});

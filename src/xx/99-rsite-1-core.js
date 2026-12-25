@@ -52,7 +52,7 @@ R.skinStat = { tris: 0, ms: 0, max: 0 };
 R.skin = function (o) {
   for (let tj = Math.floor(o.z0 / T); tj * T < o.z1; tj++) for (let ti = Math.floor(o.x0 / T); ti * T < o.x1; ti++) {
     if (o.col && !o.keepEmpty) { let hit = false; for (let a = 0; a <= 4 && !hit; a++) for (let b = 0; b <= 4 && !hit; b++) if (o.col((ti + a / 4) * T, (tj + b / 4) * T) !== null) hit = true; if (!hit) continue; }
-    let N; K.add({ x: (ti + .5) * T, z: (tj + .5) * T, one: true, grp: o.grp, k: o.name || 'rock', solid: o.solid, fn(b, lod) {
+    let N; K.add({ x: (ti + .5) * T, z: (tj + .5) * T, one: true, noSh: o.noSh, grp: o.grp, k: o.name || 'rock', solid: o.solid, fn(b, lod) {
       if (N === undefined) { const t0 = performance.now(); N = net(o, ti, tj); { const t = performance.now() - t0; R.skinStat.ms += t; R.skinStat.max = Math.max(R.skinStat.max, t); } if (N) R.skinStat.tris += N.ix.length / 3; } if (!N) return;
       const i0 = b.nv, lm = []; for (const l of o.lamps || []) if (l.x > ti * T - l.R * 3 && l.x < (ti + 1) * T + l.R * 3 && !l.cool && l.z > tj * T - l.R * 3 && l.z < (tj + 1) * T + l.R * 3) lm.push(l.x, l.y, l.z, l.R * 1.2, (l.k || 1) * .85);
       const cool = (o.lamps || []).filter(l => l.cool);                                           // 冷色光（玉、水、月）：燈光線路是暖色的，改乘進岩色
@@ -78,7 +78,7 @@ R.cavern = function (o) {
     const n = n3(x * .30, y * .34, z * .30) * 1.5 + n3(x * .83 + 9, y * .9, z * .83) * .55, v = r + n * bump * (1 - .55 * Math.max(0, 1 - (y - q.h) / 2.2));
     return Math.max(v, q.h - y);
   };
-  R.skin({ name: 'cavern', cell: o.cell || 1.07, x0: c.x0 - 2, x1: c.x1 + 2, z0: c.z0 - 2, z1: c.z1 + 2, y0, y1, grp: o.grp, lamps: o.lamps, clip: o.clip, solid: o.solid, seed: o.seed, mat: o.mat, floorMat: o.floorMat === undefined ? M.SOIL : o.floorMat, notFloor: o.notFloor,
+  R.skin({ name: 'cavern', cell: o.cell || 1.07, x0: c.x0 - 2, x1: c.x1 + 2, z0: c.z0 - 2, z1: c.z1 + 2, y0, y1, grp: o.grp, noSh: o.noSh, lamps: o.lamps, clip: o.clip, solid: o.solid, seed: o.seed, mat: o.mat, floorMat: o.floorMat === undefined ? M.SOIL : o.floorMat, notFloor: o.notFloor,
     col: (x, z) => { if (x < c.x0 - 2 || x > c.x1 + 2 || z < c.z0 - 2 || z > c.z1 + 2) return null; const q = c.at(x, z); if (q.d > 3.4) return null; if (o.floorY) q.h = o.floorY(x, z, q.h); return q; }, f,
     tint: o.tint || ((x, y, z, nx, ny, nz, q) => { const h = q ? y - q.h : 3, k = ny > .55 && h < 1.2 ? sst(.55, .85, ny) : 0, n = vn(x * .35 + y * .3, z * .35) - .5, s = 1 + .10 * Math.sin(y * 1.9 + n * 3) + n * .24; return [lerp(wall[0], gr[0], k) * s, lerp(wall[1], gr[1], k) * s, lerp(wall[2], gr[2], k) * s]; }),
     ao: o.ao || ((x, y, z, nx, ny, nz, q) => { if (!q) return .5; const e = sst(.2, -3, q.d); return clamp((ny > .5 ? .42 + .5 * e : .62 + .25 * nz * nz) * (.82 + .5 * (n3(x * .5, y * .5, z * .5) + .3)) * (ny < -.4 ? .72 : 1), .12, 1); }) });
