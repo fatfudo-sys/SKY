@@ -146,7 +146,7 @@ function setPose(p, dt) {
 // 6. 一個人的狀態：idle → notice → flee／duck → hide → return；或 notice → guard → return
 // =====================================================================================================
 const angd = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-const PT = { x: 0, y: 0, z: 0, yaw: 0 }, DIRS = [0, .45, -.45, .9, -.9, 1.35, -1.35, 1.9, -1.9, 2.6];
+const PT = { x: 0, y: 0, z: 0, yaw: 0 }, DIRS = [0, .45, -.45, .9, -.9, 1.35, -1.35, 1.9, -1.9, 2.6, -2.6];
 const mkRx = () => ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, pose: 'idle', senior: false, glow: null });
 function place(p) { const q = p.rx; p.A.pos(p, PT); q.x = PT.x; q.y = PT.y; q.z = PT.z; q.yaw = PT.yaw; q.head = 0; p.hx = PT.x; p.hy = PT.y; p.hz = PT.z; p.hyaw = PT.yaw; }
 const to = (p, st) => { p.st = st; p.t = 0; p.move = false; p.stuck = 0; };
@@ -170,13 +170,13 @@ function planStep(p) {      // 做完時回傳 true
     if (budget <= 0) return false; const w0 = nWalk, k = p.plan++; let far = p.legs ? 13 : 20, a, bonus = 0;
     if (k === 0) { const g = p.helper; if (!g) continue; const x = g.rx ? g.rx.x : g.x, z = g.rx ? g.rx.z : g.z; a = atan2(x - q.x, z - q.z); far = max(1, hypot(x - q.x, z - q.z) - 1.3); bonus = p.child ? 14 : 5; }
     else a = atan2(q.x - p.tx, q.z - p.tz) + DIRS[k - 1] * (p.side || 1) + (p.seed - .5) * .3;
-    const l = march(q.x, q.y, q.z, a, far); budget -= nWalk - w0; if (l < 1.6) continue;
+    const l = march(q.x, q.y, q.z, a, far); budget -= nWalk - w0; if (l < 1.2) continue;
     const te = p.te, dE = threatDist(END.x, END.z); let s = min(dE, 24) + min(l, 16) * .35 + bonus; if (dE < 10) s -= 8; if (dE < p.td - 1) s -= 12;
     if (W.isSafe && W.isSafe(END.x, END.z)) s += 3; if (te && l > 4 && hidden(END.x, END.y, END.z, te)) s += 4;
     for (const o of R.act) if (o !== p && o.goal && abs(o.gx - END.x) < 1.1 && abs(o.gz - END.z) < 1.1) { s -= 3; END.x -= sin(a) * .9; END.z -= cos(a) * .9; }
     if (s > p.best) { p.best = s; p.gx = END.x; p.gz = END.z; p.gy = END.y; }
   }
-  p.plan = -1; p.goal = p.best > -1e8; return true;
+  p.plan = -1; p.goal = p.best > -1e8; if (!p.goal && rad > .13) { p.rad = rad = .13; return false; } return true;      // 擠在攤子之間：側著身再找一次
 }
 // 躲到兩步之內：能擋住視線的優先
 function duckGoal(p) {
@@ -207,7 +207,7 @@ function drive(p, dt) {
       if (!p.fixed) q.yaw += clamp(angd(atan2(p.tx - q.x, p.tz - q.z), q.yaw), -3.2 * dt, 3.2 * dt);
       if (p.cls !== 'mortal') { cry(p, !p.te || p.te.T && p.te.T.model === 'human' ? 'bandit' : p.senior ? 'senior' : p.cls, .45); beginGuard(p); break; }
       const far = !p.stay && !p.fixed; if (far && !p.goal && planStep(p) && !p.goal) p.cornered = true;
-      if (p.t < p.t1) break; if (far && !p.goal && !p.cornered) { if (p.t < 1.6) break; p.cornered = true; }
+      if (p.t < p.t1) break; if (far && !p.goal && !p.cornered) { if (p.t < 2) break; p.cornered = true; }
       cry(p, p.stay ? 'stay' : p.load ? 'load' : p.child ? 'child' : p.elder ? 'elder' : p.fem ? 'woman' : 'man', .8);
       if (!far) { duckGoal(p); if (p.goal) { leg(p); to(p, 'duck'); } else to(p, 'hide'); p.wantQ = CFG.back[0] + rnd() * (CFG.back[1] - CFG.back[0]); break; }
       p.wantQ = CFG.back[0] + rnd() * (CFG.back[1] - CFG.back[0]); if (p.cornered) { to(p, 'hide'); break; } pushTrail(p); leg(p); p.legs = 1; to(p, 'flee'); break; }
@@ -221,7 +221,7 @@ function drive(p, dt) {
     case 'hide': {
       if (p.tx != null && p.quiet > 1.5 && !p.fixed) q.yaw += clamp(angd(atan2(p.tx - q.x, p.tz - q.z), q.yaw), -1.6 * dt, 1.6 * dt);      // 回過身來偷看
       if (p.quiet === 0 && !p.stay && !p.fixed && p.td < (p.cornered ? 3.5 : 7) && p.t > (p.cornered ? 3 : 1.2) && p.tired < 4) { p.tired++; p.goal = false; p.plan = -1; p.legs = min(p.legs, 2); p.cornered = false; p.wait = true; p.t = 0; p.st = 'flee'; break; }
-      if (p.quiet < p.wantQ || clock < backT) break;
+      if (p.quiet < p.wantQ || p.t < 2.8 || clock < backT) break;
       if (p.ldr && (p.ldr.st === 'hide' || p.ldr.st === 'flee')) break;
       if (!A.home(p, threatNear)) { p.quiet = p.wantQ - 1.5 - rnd(); break; }
       backT = clock + .5 + rnd() * .9; if (rnd() < .4) cry(p, 'calm', .7); p.ti = p.nl; { const dx = p.hx - q.x, dz = p.hz - q.z, d = hypot(dx, dz); if (p.newHome || d < 1 || march(q.x, q.y, q.z, atan2(dx, dz), d) > d - 1) p.ti = 0; } leg(p); to(p, p.child || p.seed < .25 ? 'return' : 'relax'); break; }
@@ -282,7 +282,7 @@ function look(p) {
 }
 // 隔著牆看不見：低矮的攤子擋不住視線，所以量在胸口高度
 function blind(x, y, z, e) { const s = XX.solid; if (!s || !s.blocked) return false; const dx = e.x - x, dz = e.z - z; for (let k = 1; k < 5; k++) { const t = k / 5; if (s.blocked(x + dx * t, z + dz * t, y + (e.y - y) * t + 1.1, .1)) return true; } return false; }
-R._ = { clear, start, march, END, nearest, threats, hidden, angd };
+R._ = { clear, start, march, END, nearest, threats, hidden, blind, angd };
 R.tick = tick;
 // 對話打開時，跟主角說話的那個人立刻恢復原狀（tick 在選單中不跑）
 let wasTalk = false;

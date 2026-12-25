@@ -25,7 +25,8 @@ const report = (part, L) => { log(part); for (const [n, ok, x] of L) { if (ok) g
 function tools() {
   const R = XX.react, P = S.player, T = window.RT = {}; T.L = []; const hyp = Math.hypot;
   T.draw = n => { for (let i = 0; i < (n || 1); i++) { S.cam.pitch += i & 1 ? 1e-6 : -1e-6; __PERF.frame(16); } };
-  T.pins = []; T.pin = () => { for (const q of T.pins) { const e = q.e; if (!e.alive) continue; e.x = q.x; e.z = q.z; e.y = q.y; if (q.hot) e.aggro = true; e.stT = 0; e.state = 'idle'; } XX.player.hp = XX.player.hpMax; };
+  // cards and story windows that open by themselves put the game on hold: close them
+  T.held = []; T.pins = []; T.pin = () => { if (XX.state !== 'play' && !T.raw) { T.held.push(XX.state); if (XX.ui.talkOpen()) XX.ui.talkClose(); XX.setState('play'); } for (const q of T.pins) { const e = q.e; if (!e.alive) continue; e.x = q.x; e.z = q.z; e.y = q.y; if (q.hot) e.aggro = true; e.stT = 0; e.state = 'idle'; } XX.player.hp = XX.player.hpMax; };
   T.step = (sec, f) => { const n = Math.round(sec * 30); for (let i = 0; i < n; i++) { T.pin(); XX.debug.step(1, 1 / 30); if (f && f(i / 30) === false) return i / 30; } return sec; };
   T.clear = () => { T.pins.length = 0; XX.debug.clearEnemies(); R.clearAll(); T.step(.4); T.draw(1); T.step(.6); };
   T.list = () => { R.gather(T.L); return T.L; };
@@ -35,7 +36,8 @@ function tools() {
   T.wait = async (f, n) => { for (let i = 0; i < (n || 40); i++) { const p = T.find(f); if (p) return p; T.step(.4); T.draw(1); await new Promise(r => setTimeout(r, 5)); } return null; };
   // a monster d metres from the person, on ground, in sight
   T.meet = (p, d, o) => { o = o || {}; const q = { x: 0, y: 0, z: 0, yaw: 0 }; p.A.pos(p, q); R.treeCache(); let b = null, bs = -1; const a0 = o.a == null ? 0 : o.a; for (let k = 0; k < 12; k++) { const a = a0 + k * Math.PI / 6; R._.march(q.x, q.y, q.z, a, d); if (R._.END.l > bs) { bs = R._.END.l; b = { x: R._.END.x, y: R._.END.y, z: R._.END.z }; } if (bs > d - .9) break; }
-    if (bs < 3) { b = { x: q.x + Math.sin(a0) * d, y: q.y, z: q.z + Math.cos(a0) * d }; }      // no way out on foot: the monster stands in the open anyway
+    if (bs < 3) { const l = Math.min(d, 5); b = { x: q.x + Math.sin(a0) * l, y: q.y, z: q.z + Math.cos(a0) * l }; }      // hemmed in: close enough to be heard through a wall (under 7 m)
+    T.why = { bs, q, b, blind: R._.blind(q.x, q.y, q.z, { x: b.x, y: b.y, z: b.z }) };
     const e = XX.enemySys.spawn(o.type || 'huilang', b.x, b.z, { p: 3, rank: 1, prefix: false }); if (!e) return null; T.pins.push({ e, x: b.x, y: b.y, z: b.z, hot: o.hot !== false }); T.pin(); return e; };
   // is the place all right: on ground, not in a solid, not in water
   T.bad = p => { const q = p.rx; if (!q || p.st === 'idle' || p.t0 > 0 || p.boat || p.fixed || p.sit) return null; if (hyp(q.x - p.hx, q.z - p.hz) < (T.emb || .9)) return null; const g = XX.groundY(q.x, q.z, q.y + .7); if (Math.abs(g - q.y) > .55) return ['air', +(g - q.y).toFixed(2)]; if (XX.solid.blocked(q.x, q.z, q.y, .12)) return ['solid']; const low = XX.qingming.inPlain(q.x, q.z) && q.y < XX.qingming.cloudY; if (low ? XX.qingming.waterAt(q.x, q.z) : g < -.2 && XX.world.isWater(q.x, q.z)) return ['water']; return null; };
@@ -46,7 +48,7 @@ function tools() {
   T.kill = () => { T.pins.length = 0; XX.debug.clearEnemies(); };
   // the whole story of a mortal: startled, away or in refuge, never in a wall, home again
   T.mortal = (ok, p, n, o) => { o = o || {}; T.emb = o.emb || 0; if (!p) { ok(n + '：找得到這個人', false); return; } const h = T.at(p), e = T.meet(p, o.d || 7, o); if (!e) { ok(n + '：放得下妖物', false); return; }
-    const w = T.watch(p, e, 14, () => p.st === 'hide' && p.t > .6), d = p.rx ? T.dist(p, e) : 0, ref = p.rx && R.refuge(p), g = [p.rx && +p.rx.x.toFixed(1), p.rx && +p.rx.z.toFixed(1)], s = T.sum(p, { ...w, d: +d.toFixed(1), ref, g }); ok(n + '：先受驚', w.seen.includes('notice'), s);
+    const w = T.watch(p, e, 14, () => p.st === 'hide' && p.t > .6), d = p.rx ? T.dist(p, e) : 0, ref = p.rx && R.refuge(p), g = [p.rx && +p.rx.x.toFixed(1), p.rx && +p.rx.z.toFixed(1)], s = T.sum(p, { ...w, d: +d.toFixed(1), ref, g, ...(p.st === 'idle' ? { why: T.why, now: T.at(p), ready: p.A.ready(p), e: [e.alive, e.x, e.y, e.z, e.hp], foe: R.foe(e), n: XX.enemies.length, inL: R.list.includes(p), list: R.list.length, th: R.stats.threats, act: R.act.length, held: T.held.length } : null) }); ok(n + '：先受驚', w.seen.includes('notice'), s);
     if (p.fixed) ok(n + '：原地抱頭', p.st === 'hide' && w.seen.indexOf('flee') < 0, s); else if (p.stay) ok(n + '：只退幾步，仍在原處附近', p.st === 'hide' && hyp(p.rx.x - h.x, p.rx.z - h.z) < 2.4, s); else ok(n + '：跑到十二公尺外或躲好', p.st === 'hide' && (d >= 12 || ref) && w.seen.includes('flee'), s);
     ok(n + '：路上沒有穿牆落水、沒有撞上主角', !w.bads.length && w.hero > .5, s); T.last = p; if (o.keep) return; T.kill(); const w2 = T.watch(p, null, 75, () => p.st === 'idle'); T.draw(1); T.step(.1); const h2 = T.at(p), back = hyp(h2.x - h.x, h2.z - h.z);
     ok(n + '：靜下來後走回去', p.st === 'idle' && w2.t > 5 && w2.seen.includes('return') && !w2.bads.length && (o.road || p.o.walker || back < .8), { ...w2, back }); ok(n + '：放手乾淨', !p.rx && !(p.o && p.o.rx) && !(p.a && p.a.rx) && !(p.it && p.it.rxAway)); };
@@ -117,7 +119,7 @@ try {
   await part('leave', async (T, R, P, ok) => {
     await T.go(1, -262); if (!T.townHole) XX.world.unsafe.push(T.townHole = { x: 0, z: -280, r: 110, on: () => T.town2 }); T.town2 = true; await T.wait(p => p.o.id === 'stroll3', 10); const L = T.list().filter(p => p.kind.startsWith('town')).slice(0, 30); let k = 0; for (const p of L) if (k < 3 && p.A.ready(p) && p.st === 'idle' && !p.fixed) { T.meet(p, 6); k++; T.step(.2); } T.step(3); const n = R.act.length, who = R.act.slice(); ok('好幾個人在逃', n >= 3, n);
     XX.debug.tp(0, -14, 0); T.step(1); ok('離開之後沒有人還在反應', !R.act.length && who.every(p => !p.rx && !(p.o && p.o.rx) && p.st === 'idle' && !(p.it && p.it.rxAway)), R.act.length); T.kill(); T.town2 = false; T.step(1); await T.go(1, -262); const l = T.list(); ok('回來時人人都在原位', l.length > 5 && l.every(p => p.st === 'idle')); ok('名單沒有無限增長', R.list.length <= 420);
-    T.town2 = true; { const p = await T.wait(p => p.o.id === 'stroll3', 10); T.meet(p, 6); T.step(2); XX.setState('title'); T.step(.2); ok('回到標題畫面時全部放手', !R.act.length); XX.setState('play'); } T.clear(); T.town2 = false;
+    T.town2 = true; { const p = await T.wait(p => p.o.id === 'stroll3', 10); T.meet(p, 6); T.step(2); T.raw = true; XX.setState('title'); T.step(.2); T.raw = false; ok('回到標題畫面時全部放手', !R.act.length); XX.setState('play'); } T.clear(); T.town2 = false;
   });
   await part('cost', async (T, R, P, ok) => {
     const Q = XX.qingming, x = Q.O.x + 222, z = 26 + Q.O.z; await T.go(x, z); XX.world.unsafe.push({ x, z, r: 160, on: () => T.city2 }); T.city2 = true; const real = __PERF.realNow, M = (n, set) => { T.pin(); const t = []; for (let i = 0; i < n; i++) { T.pin(); const a = real(); R.tick(1 / 40); t.push(real() - a); } t.sort((a, b) => a - b); return { mean: +(t.reduce((a, b) => a + b) / n).toFixed(3), p95: +t[(n * .95) | 0].toFixed(3), max: +t[n - 1].toFixed(2) }; };
