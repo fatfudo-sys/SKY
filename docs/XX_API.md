@@ -1306,3 +1306,12 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
 ## 洞府 `XX.home`（99-rn-home-*.js、99-rp-sect-*.js）
 
 說明在 [modules/home.md](modules/home.md)。別的模組常用的：`isHome()`、`tier()`、`goHome()`、`mapSpot()`、`sect.due()`（照劇情該住哪一階）、`panel.open('house' | 'stove' | 'bench' | 'store')`；事件 `homePromoted(階, 原本的階)`、`homeMoved(階)`（交完鑰匙）、`homeExpanded(邊長)`。
+
+## Addendum — 換體格的主角與新創角（2026-12-25；`docs/modules/charcreate.md` A 節）
+
+- `XX.hero.formInfo(look)` → `{ id, sex, stage, keys }`（沒有 `form`＝漣月：`{ id:null, sex:'f', stage:'youth' }`）；`XX.hero.fixPeerLook(str)`；`XX.heroIsChild()`。
+- `XX.romance.ok(id)`、`heroOk()`、`targetOk(id)`、`park(...)`：任何情緣入口都要先問 `ok(id)`。
+- `HERO.setLook(look)`：`form`、`build`、臉型五官不同時重建身體，期間 `HERO.forming = { k }`、事件 `charForming(true|false)`；`HERO.keepSpare = true` 留住上一副以便立刻換回。
+- `HERO.setStudio({ tone, cx, cy } | null)` 素景；`HERO.model(look, { w, h, focus, size, yaw, ss, stopIf })` → 透明底 canvas 或 `null`，`HERO.model(null)` 收掉模特兒。
+- `XX.cam.stage({ …, free: true })`：不查碰撞。
+- `XX.looks`：`HEROES`、`PRESETS`、`dress(look)`、`toForm(look, form, base)`、`random(look, part, keepFace)`、`colorOf(look, slot)`、`canon(look)`。

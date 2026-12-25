@@ -44,7 +44,7 @@ body.xc-open #xcRoot,body.xc-open #xcDrag{display:flex}
 #xcBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 10px;scrollbar-width:thin}
 #xcBar{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 10px;border-top:1px solid rgba(60,45,25,.22)}
 #xcBar .xh-btn{min-height:34px;padding:4px 9px;font-size:13px;letter-spacing:.12em;text-indent:.12em;flex:1 1 auto}
-#xcBar .xh-btn.pri{flex:2 1 auto;font-size:15px;letter-spacing:.4em;text-indent:.4em}
+#xcBar .xh-btn.pri{flex:2 1 auto;font-size:15px;letter-spacing:1.1em;text-indent:1.1em}
 #xcFoot{flex:none;padding:0 14px 8px;font:500 10px/1.35 ${SERIF};color:var(--ink3);letter-spacing:.02em}
 .xc-sec{margin:10px 0 4px;display:flex;align-items:baseline;gap:8px;font:800 15px/1.2 ${KAI};letter-spacing:.28em;color:var(--ink)}
 .xc-sec::before{content:'';width:4px;height:15px;background:var(--cin);align-self:center;border-radius:1px}
@@ -107,7 +107,7 @@ body.xc-open #xcRoot,body.xc-open #xcDrag{display:flex}
 .xc-col .sw button{flex:none;width:22px;height:22px;padding:0;border:1px solid rgba(60,45,25,.5);border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 .xc-col .sw button.on{outline:2px solid var(--cin);outline-offset:1px}
 .xc-col input[type=color]{flex:none;width:34px;height:28px;padding:0 2px;background:rgba(255,255,255,.4);border:1px solid rgba(60,45,25,.45);border-radius:2px;cursor:pointer}
-#xcRoot.busy .xc-pic.on:not(.who)::after{content:'更衣中';position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;align-items:center;justify-content:center;font:700 13px/1 ${SERIF};letter-spacing:.1em;color:#fff3da;background:rgba(122,34,23,.78)}
+#xcRoot.busy.cloth .xc-pic.on::after{content:'更衣中';position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;align-items:center;justify-content:center;font:700 13px/1 ${SERIF};letter-spacing:.1em;color:#fff3da;background:rgba(122,34,23,.78)}
 .xc-col .sw{flex-wrap:wrap}.xc-col input[type=color].on{outline:2px solid var(--cin);outline-offset:1px}
 .xc-pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0}.xc-pics.eye{grid-template-columns:repeat(5,1fr)}
 .xc-pic{position:relative;overflow:hidden;min-width:0;padding:5px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px/1.2 ${SERIF};color:var(--ink2);background:rgba(255,255,255,.3);border:1px solid rgba(60,45,25,.35);border-radius:2px;cursor:pointer;white-space:nowrap}
@@ -147,6 +147,7 @@ body.xc-open #xcHelp{display:block}body.xc-face #xcHelp{display:none}@media (min
 #xcDlg .cvw{max-width:96vw;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch}
 body.xc-touch #xcRoot :is(.xh-btn,.xc-chip,.xc-mini,.xc-in,.xc-fix,.xc-fate .lk){min-height:44px!important}body.xc-touch #xcCtl button{min-height:44px;min-width:44px}body.xc-touch .xc-at button{width:44px;height:44px}body.xc-touch #xcDlg .xh-btn{min-height:44px}
 body.xc-touch .xc-col{flex-wrap:wrap}body.xc-touch .xc-col .sw{flex:1 1 100%;gap:2px;order:3}body.xc-touch .xc-col .sw button{width:44px;height:44px;border:7px solid transparent;background-clip:padding-box;box-shadow:none}body.xc-touch .xc-col .sw button.on{outline-offset:-5px}body.xc-touch .xc-col input[type=color]{width:52px;height:44px;margin-left:auto}
+@media (min-width:601px){.xc-pic.row{grid-column-start:1}}
 body.xc-touch #xcRoot .xc-sl input[type=range]{height:44px;min-width:0}body.xc-touch #xcRoot .xc-sl input[type=range]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-11px}
 @media (max-width:600px){
   #xcRoot{left:0;right:0;top:auto;bottom:0;width:auto;height:50vh;height:50dvh;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
@@ -159,18 +160,18 @@ body.xc-touch #xcRoot .xc-sl input[type=range]{height:44px;min-width:0}body.xc-t
   #xcBar{display:grid;grid-template-columns:repeat(5,1fr) 1.5fr;gap:4px;padding:5px 6px 6px}
   #xcBar .xh-btn{min-height:44px;padding:2px 0;font-size:13px;letter-spacing:.02em;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{letter-spacing:.1em;font-size:15px}
   #xcBar .wd{display:none}
-  #xcCtl .lb{display:none}#xcCtl .xh-seg button{padding:0 5px;font-size:13px}
-  #xcCtl{top:8px;right:8px}#xcHelp{display:none!important}
+  #xcCtl .lb{display:none}#xcCtl .xh-seg{flex-direction:column}#xcCtl .xh-seg button{padding:0 5px;font-size:13px}
+  #xcCtl{top:8px;left:8px;right:8px;flex-direction:row-reverse;justify-content:space-between;align-items:flex-start;pointer-events:none}#xcCtl .gp{pointer-events:auto}#xcHelp{display:none!important}
   .xc-pics.c5{grid-template-columns:repeat(4,1fr)}.xc-pics.who{grid-template-columns:repeat(6,29%);overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:3px;scrollbar-width:none}.xc-pics.eye{grid-template-columns:repeat(5,1fr)}
 }
 @media (min-width:601px) and (max-height:500px){
   #xcRoot{width:46vw;top:4px;bottom:4px;left:max(4px,env(safe-area-inset-left))}
   #xcRail{width:50px;padding:5px 0 5px 4px;gap:3px;justify-content:space-between}#xcRail button{width:46px;min-height:0;flex:1 1 44px;justify-content:center;font-size:13px;letter-spacing:.04em;padding:0}#xcRail button .xh-seal{display:none}#xcRail button.on{background:var(--cin)}
-  #xcHead,#xcHr,#xcFoot{display:none}#xcCtl .lb{display:none}
-  #xcCtl{top:6px;right:max(6px,env(safe-area-inset-right))}#xcHelp{display:none!important}
+  #xcHead,#xcHr,#xcFoot{display:none}#xcCtl .lb{display:none}.xc-pics.who canvas{height:80px;object-fit:cover;object-position:50% 12%}
+  #xcCtl .xh-seg{flex-direction:column}#xcCtl .xh-seg button{padding:0 5px;font-size:13px}#xcCtl{flex-direction:row-reverse;align-items:flex-start;gap:4px;top:6px;right:max(6px,env(safe-area-inset-right))}#xcHelp{display:none!important}
   #xcBody{overflow-x:hidden;padding:2px 8px 8px 10px}.xc-sl.w span,.xc-sl.f span,.xc-col>span{width:40px}.xc-sl.f em{width:22px}
   .xc-pics{gap:4px}.xc-pics.eye,.xc-pics.c5{grid-template-columns:repeat(4,1fr)}
-  #xcBar{flex-wrap:nowrap;gap:3px;padding:4px 6px}#xcBar .xh-btn{flex:1 1 0;min-width:0;min-height:44px;padding:2px 0;font-size:12px;letter-spacing:0;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{flex:1.5 1 0;font-size:14px}#xcBar .wd{display:none}
+  #xcBar{flex-wrap:nowrap;gap:3px;padding:4px 6px}#xcBar .xh-btn{flex:1 1 0;min-width:0;min-height:44px;padding:2px 0;font-size:12px;letter-spacing:0;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{flex:1.5 1 0;font-size:14px;letter-spacing:.3em;text-indent:.3em}#xcBar .wd{display:none}
 }}`;
 D.head.appendChild(css);
 
@@ -265,7 +266,7 @@ function open(o, onDone, onBack) {
     const hh = curHero();
     CR.mode = mode; CR.skip = !!o.skip; CR.onDone = typeof onDone === 'function' ? onDone : null; CR.onBack = typeof onBack === 'function' ? onBack : null;
     CR.prev = { state: XX.state, dna: hh && hh.dna ? Object.assign({}, hh.dna) : null, look: hh && hh.look ? JSON.parse(JSON.stringify(hh.look)) : null };
-    CR.tone = 'morning'; CR.named = false; CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.locked = [false, false, false];
+    CR.tone = 'morning'; CR.named = false; CR.going = false; CR.turn = 0; CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.locked = [false, false, false];
     CR.dna = Object.assign({}, (mode === 'mirror' && hh && hh.dna) || HE.GAME_DNA);        // the former model's data: carried along untouched
     CR.look = normLook(mode === 'mirror' ? CR.prev.look : null); CR.base = cp(CR.look); CR.past = []; CR.sub = CR.look.form ? 'face' : 'eye'; CR.dot = null;      // 新角色由漣月本人開始
     HERO.keepSpare = true; if (mode === 'new' && CR.prev.look) live();
@@ -282,7 +283,6 @@ function open(o, onDone, onBack) {
     setTab(lookOk() ? 'who' : 'fate', true);
     CR.cardShot = false;
     setLight('morning'); stageCam(true); formTick();
-    if (mode === 'mirror' && !CR.look.form && hh && hh.rpg && hh.rpg.addr === 'm') toast('可以換成男子樣貌：在「人物」挑選澹曦');      // 早先選了「師弟」、身體仍是漣月的人物：只提示，不動他的樣子
     XX.emit('creatorOpen', mode);
     return true;
   } catch (e) { logE('open', e); CR.open = false; unstage(); D.body.classList.remove('xc-open'); return false; }
@@ -324,7 +324,9 @@ function heroOut() {
   r.fates = (r.fates || []).filter(Boolean);
   return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), look: HE.fixLook(CR.look), rpg: r };
 }
-function enter() {      // 入世
+function enter() {      // 入世。新樣子還沒成形就等它好了再走；再按一次則不等
+  if (CR.turn > doneN && !CR.going && HERO.ready) { CR.going = true; dlgClose(); toast('正在成形，好了就入世'); (async () => { for (let i = 0; i < 300 && CR.open && CR.going && CR.turn > doneN; i++) await nap(100); if (CR.open && CR.going) enter(); })(); return; }
+  CR.going = false;
   const h0 = heroOut(), cb = CR.onDone;
   close('done');
   if (cb) cb(h0); else XX.setState('play');
@@ -357,8 +359,8 @@ function stageCam(snap) {
   dist = F.d * (CR.cardShot ? 1 : CR.zoom);
   if (CR.cardShot && W < Hh) dist = Math.max(dist, 1.8 * Hh / W);     // tall screens: back off until ≈ 0.95 m fits across
   if (CR.cardShot) { /* centred */ }
-  else if (port) { sy = .47; dist *= f === 'full' ? 1.62 : 1.9; }
-  else if (land) sx = .46; else sx = Math.min(.5, (root.getBoundingClientRect().right + 8) / W);
+  else if (port) { sy = .47; dist *= f === 'full' ? 1.84 : 1.9; }
+  else if (land) sx = .40; else sx = Math.min(.5, (root.getBoundingClientRect().right + 8) / W);
   if (!HERO.ready && port && f === 'full') { F = Object.assign({}, F, { fov: 44, p: -.28 }); dist = 5.2; sy = .44; }
   XX.cam.stage({ focus: [P.x, P.y + hgt * F.k, P.z], yaw, pitch: F.p + (CR.cardShot ? 0 : CR.pitchOff), dist, fov: F.fov, sx, sy, snap: !!snap, free: !!HERO.studio && HERO.ready });
   if (HERO.studio) HERO.studio.cx = sx;
@@ -440,7 +442,7 @@ function buildChrome() {
 function setTab(id, quiet) {
   if (id === 'look') id = 'outfit';
   if (!lookOk() && id !== 'fate') id = 'fate';
-  if (id !== CR.tab) { body.scrollTop = 0; CR.dot = null; } CR.tab = id; undoBtn(); if (BAR.ok) BAR.ok.textContent = CR.mode === 'mirror' ? '定　容' : id === 'who' ? '開　始' : '定　命'; root.classList.toggle('lk', id !== 'fate'); for (const [k] of TABS) tabBtn[k].classList.toggle('on', k === id);
+  if (id !== CR.tab) { body.scrollTop = 0; CR.dot = null; } CR.tab = id; undoBtn(); if (BAR.ok) BAR.ok.textContent = CR.mode === 'mirror' ? '定容' : id === 'who' ? '開始' : '定命'; root.classList.toggle('lk', id !== 'fate'); root.classList.toggle('cloth', id === 'outfit' || id === 'hair'); for (const [k] of TABS) tabBtn[k].classList.toggle('on', k === id);
   if (!quiet || CR.frame !== TAB_FRAME[id]) { CR.frame = TAB_FRAME[id] || 'half'; syncCtl(); }
   render();
 }
@@ -483,7 +485,7 @@ function live(dragging) {      // a new dress or hair is built on first use, so 
   if (swap) root.classList.add('busy'); CR.turn = a && bodyOf(a) !== bodyOf(CR.look) ? id : 0;
   const p = HERO.setLook(cp(CR.look), dragging ? { live: true } : null), end = () => { doneN = Math.max(doneN, id); if (id === busyN) root.classList.remove('busy'); }; p.then(end, end); return p;
 }
-function snapLook() { const j = JSON.stringify([CR.look, CR.base]), p = CR.past; if (p[p.length - 1] !== j) p.push(j); if (p.length > 40) p.shift(); undoBtn(); }
+function snapLook() { CR.going = false; const j = JSON.stringify([CR.look, CR.base]), p = CR.past; if (p[p.length - 1] !== j) p.push(j); if (p.length > 40) p.shift(); undoBtn(); }
 function undoBtn() { if (BAR.undo) BAR.undo.disabled = !CR.past.length || CR.tab === 'fate'; }
 function edit(fn, quiet) { snapLook(); fn(CR.look); if (!quiet) render(); live(); }
 /** 整套換掉。base：之後「原樣」要回到的樣子 */
@@ -506,8 +508,9 @@ async function pumpThumbs() {
   if (TH.run || !HERO.model || !HERO.ready) return; TH.run = true;
   try {
     while (CR.open) {
-      const L = waiting(); if (!L.length) break; if (!calm()) { await nap(140); continue; }
-      const vis = body.getBoundingClientRect(), c = L.find(e => { const r = e.getBoundingClientRect(); return r.bottom > vis.top && r.top < vis.bottom && r.right > vis.left && r.left < vis.right; }) || L[0], k = c.dataset.k, J = TH.list.get(k);
+      const L = waiting(); L.sort((a, b) => (b.parentElement.classList.contains('on') | 0) - (a.parentElement.classList.contains('on') | 0)); if (!L.length) break; if (!calm()) { await nap(140); continue; }
+      const vis = body.getBoundingClientRect(), c = L.find(e => { const r = e.getBoundingClientRect(); return r.bottom > vis.top && r.top < vis.bottom && r.right > vis.left && r.left < vis.right; }) || (D.body.classList.contains('xc-touch') ? null : L[0]); if (!c) { await nap(300); continue; }      // 手機只畫看得到的，省電
+      const k = c.dataset.k, J = TH.list.get(k);
       const img = await HERO.model(J.look || {}, Object.assign({ stopIf: () => !CR.open || !body.querySelector('canvas[data-k="' + k + '"]') }, J.o));
       if (img) { TH.map.set(k, img); for (const e of body.querySelectorAll('canvas[data-k="' + k + '"]')) { delete e.dataset.k; paintTh(e, img); e.parentElement.classList.remove('wait'); } } else if (calm()) TH.bad.set(k, (TH.bad.get(k) | 0) + 1);
       await nap(30);
@@ -563,6 +566,8 @@ function renderWho() {
   cards(LK.HEROES.filter(x => kidOk || x.stage !== 'child').map(x => { const d = LK.dress(x.look), o = shotOf(SH_WHO, d && L.FORMS[d.form]); return { id: x.id, name: x.name, who: x.age, cls: 'who', draw: b => thumb(b, 'w:' + x.id, d, o, sil(d && d.form, o)) }; }), now.id, id => pickHero(LK.HEROES.find(x => x.id === id)), 'who c3');
   if (I.sex === 'f' && I.stage === 'youth') chips(body, [['', '漣月本相'], ['fYouth', '另塑新相']], l.form || '', v => { if (v !== (l.form || '')) pickForm(v || null); });
   if (wasChild()) h('div', 'xc-note', body, '孩子會長大；一旦長大定容，就不能再變回來。');
+  if (mir && !l.form && CR.rpg && CR.rpg.addr === 'm') h('div', 'xc-note', body, '可以換成男子樣貌：挑選上面的澹曦。');      // 早先選了「師弟」、身體仍是漣月的人物：只提示，不動他的樣子
+  if (!kidOk) { const y = body.querySelector('[data-v=lianyue_youth]'); if (y) y.classList.add('row'); }      // 易容只有四張：一人一列
   if (!mir) { sec('姓名', '可改・名一至二字'); nameRow(CR.rpg); }
   const kid = I.stage === 'child', P1 = LK.PRESETS.filter(p => p.sex === I.sex && !!p.kid === kid);
   sec('成品造型', '整套換上，再慢慢改'); cards(P1.map(p => { const d = LK.dress(p.look), o = shotOf(SH_WHO, L.FORMS[d.form]); return { id: p.id, name: p.name, draw: b => thumb(b, 'p:' + p.id, d, o, sil(d.form, o)) }; }), (P1.find(p => same(LK.dress(p.look), l)) || {}).id, id => { const d = LK.dress(P1.find(p => p.id === id).look); wear(d, d); }, 'c3');
@@ -800,7 +805,8 @@ function radar(cv, rt) {
   c.beginPath(); T.ELS.forEach((k, i) => { const a = ang(i), v = clamp((rt[k] | 0) / 100, 0, 1); c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v); }); c.closePath();
   c.fillStyle = 'rgba(63,141,120,.32)'; c.fill(); c.strokeStyle = '#3f8d78'; c.lineWidth = 3; c.stroke();
 }
-const givenList = r => r && r.addr === 'm' ? T.GIVEN : (T.GIVEN_F || T.GIVEN), titleList = r => r && r.addr === 'm' ? T.TITLES : (T.TITLES_F || T.TITLES);   // F17
+const GIVEN_M = ['墨塵', '長風', '歸鴻', '星河', '雲舒', '知秋', '景行', '懷瑾', '子安', '清河', '硯之', '承影', '雲起', '聽瀾', '明遠', '望川', '無咎', '寒松', '逸之', '少淵'], TITLES_M = ['青蓮劍子', '太虛散人', '丹霞真君', '紫霄劍仙', '焚天炎尊', '問道天驕', '星河道君', '月華真人', '聽松居士', '踏雪劍客'];
+const givenList = r => r && r.addr === 'm' ? GIVEN_M : (T.GIVEN_F || T.GIVEN), titleList = r => r && r.addr === 'm' ? TITLES_M : (T.TITLES_F || T.TITLES);   // F17
 function randName() { const r = CR.rpg; if (CR.skip) r.sur = XX.pick(T.SURNAMES); r.given = XX.pick(givenList(r)); CR.named = false; }
 function clampRolls() { const r = CR.rpg; r.rolls = Math.min(r.rolls | 0, HE.rerollsMax(r)); }
 function reroll() {
@@ -1115,5 +1121,5 @@ XX.creator = { openYaw,
   open, close: () => { if (CR.open) back(); }, isOpen: () => CR.open, canMirror,
   // test-only (docs/modules/charcreate.md §8): commit GAME_DNA + an empty rpg (legacy-equivalent look and stats) and enter
   async debugAccept() { if (!CR.open || CR.mode !== 'new') return false; const cb = CR.onDone; close('done'); const h0 = { v: 1, made: 'creator', dna: Object.assign({}, HE.GAME_DNA), rpg: {} }; if (cb) cb(h0); else XX.setState('play'); return true; },
-  importText, _live: live, _edit: edit, _undo: undoLook, _dots: DOT, _st: CR, _act: act, _reroll: reroll, _render: render, _setTab: setTab, _drawCard: drawCard
+  importText, _live: live, _wear: wear, _edit: edit, _undo: undoLook, _dots: DOT, _st: CR, _act: act, _reroll: reroll, _render: render, _setTab: setTab, _drawCard: drawCard
 };

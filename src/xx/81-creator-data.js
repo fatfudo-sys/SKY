@@ -12,7 +12,7 @@ const HEROES = [
   { id: 'danxi_adult', who: '澹曦', sex: 'm', stage: 'adult', name: '澹曦', age: '成年・約三十', look: { form: 'mAdult' } },
   { id: 'lianyue_child', who: '漣月', sex: 'f', stage: 'child', name: '小月', age: '幼年・約十歲', look: { form: 'fChild', colors: { ...SILVER } } },
   { id: 'lianyue_youth', who: '漣月', sex: 'f', stage: 'youth', name: '漣月', age: '青年・十九以上', look: null },
-  { id: 'lianyue_adult', who: '漣月', sex: 'f', stage: 'adult', name: '漣月', age: '成年・約三十', look: { form: 'fAdult', hair: 'b_pinned.f_tendril', outfit: 'w_liyi', scheme: 1, colors: { ...SILVER, skin: '#ffeee2' }, face: { lids: 'e_almond' } } }
+  { id: 'lianyue_adult', who: '漣月', sex: 'f', stage: 'adult', name: '漣月', age: '成年・約三十', look: { form: 'fAdult', hair: 'b_pinned.f_mid', outfit: 'w_liyi', scheme: 1, colors: { ...SILVER, skin: '#ffeee2' }, face: { lids: 'e_almond' } } }
 ];
 // ---- 2. 成品造型：男六、女六、男孩三、女孩三。scheme 是該款衣裳的第幾組配色 ----
 const PRESETS = [
@@ -106,7 +106,7 @@ function random(l, part, keepFace) {
   if (all || part === 'hair') o.hair = F ? pk(pk(L.hairChoices(F)).fronts).hair : pk(Object.keys(L.HAIRS));
   if (all || part === 'hair') { o.colors.hair = c.hair; o.colors.hairTip = c.hairTip; delete o.colors.brow; }
   if ((all || part === 'body') && F) { if (C.builds.length) o.build = pk(C.builds).id; o.body = { height: Math.round((Math.random() * 1.2 - .6) * 100) / 100 }; }
-  if (all || part === 'body') { o.colors.skin = c.skin; if (!F) o.body = Object.fromEntries(HE.LOOK_KEYS.body.filter(k => Math.random() < .5).map(k => [k, Math.round((Math.random() * .8 - .4) * 100) / 100])); }
+  if (all || part === 'body') { o.colors.skin = c.skin; if (!F) o.body = Object.fromEntries(HE.LOOK_KEYS.body.filter(k => k !== 'bust' && k !== 'hip' && Math.random() < .5).map(k => [k, Math.round((Math.random() * .8 - .4) * 100) / 100])); }
   if ((all || part === 'face') && !keepFace) {
     if (F) { o.face = {}; for (const [k, L2] of [['type', C.types], ['lids', C.lids], ['brow', C.brow], ['nose', C.nose], ['lips', C.lips]]) if (L2.length) o.face[k] = pk(L2).id; if (C.beard.length && Math.random() < .4) o.face.beard = pk(C.beard).id; if (Math.random() < .3) o.face.mark = pk(C.mark).id; if (C.age.length && Math.random() < .4) o.face.age = pk(C.age).id; }
     else o.face = { eye: pk(Object.keys(L.EYES)) };
@@ -173,11 +173,11 @@ function facePic(form, kind, id, type) {      // type：目前的臉型，讓「
 /** 身型：依體型表畫的正面剪影（肩、腰、胯、腿的寬窄就是真的數字） */
 function buildPic(form, id) {
   const key = 'b' + form + id; if (PIC.has(key)) return PIC.get(key); const L = LT(), F = L.formOf({ form, build: id }), W = 72, H = 150, c = canvas(W, H), x = c.getContext('2d'), k = 138 / 1.98, X = v => W / 2 + v * k * 1.12, Y = v => H - 6 - v * k, A = F.anat, J = F.joints;
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6f8f92'); g.addColorStop(1, '#3f5a62'); x.fillStyle = g; x.strokeStyle = '#2e2a28'; x.lineWidth = 1.2; x.lineJoin = 'round';
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6f8f92'); g.addColorStop(1, '#3f5a62'); x.fillStyle = g; x.lineJoin = 'round';
   const poly = P => { x.beginPath(); P.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); x.closePath(); x.fill(); };
-  const T = [], y0 = J.hips[1] - .06, y1 = J.L_upperArm[1] + .03; for (let i = 0; i <= 18; i++) { const y = y0 + (y1 - y0) * i / 18; T.push([A.torsoAt(y)[0] * 1.06, y]); } poly(T.concat(T.slice().reverse().map(([a, b]) => [-a, b])));
-  for (const s of [1, -1]) { const G = [], G2 = []; for (let i = 0; i <= 16; i++) { const y = .05 + (J.hips[1] - .02 - .05) * i / 16, [cx, , a, b] = A.legAt(y), r = (a + b) / 2 * 1.02; G.push([s * (cx + r + .012), y]); G2.push([s * (cx - r + .012), y]); } poly(G.concat(G2.reverse())); const sx = J.L_upperArm[0], sy = J.L_upperArm[1], ln = Math.abs(J.L_hand[0] - sx), I = [], O = []; for (let i = 0; i <= 12; i++) { const u = i / 12, r = A.armAt(sx + ln * u)[2] * 1.08, a = sx + .030 + u * ln * .20, y = sy + .012 - u * ln * .98; O.push([s * (a + r), y]); I.push([s * (a - r), y]); } poly(O.concat(I.reverse())); x.beginPath(); x.ellipse(X(s * (sx + .030 + ln * .22)), Y(sy - ln - .055), .026 * k * 1.1, .055 * k, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(X(s * (A.legAt(.08)[0] + .018)), Y(.028), .040 * k, .026 * k, 0, 0, 7); x.fill(); }
-  const R = A.HEAD; poly([[-.045, J.neck[1] - .03], [.045, J.neck[1] - .03], [.036, J.head[1] + .03], [-.036, J.head[1] + .03]]); x.beginPath(); x.ellipse(X(0), Y(R.c[1] - .006), R.r[0] * k * 1.12, (R.r[1] + .018) * k, 0, 0, 7); x.fill(); x.beginPath(); x.arc(X(0), Y(R.c[1] + R.r[1] + .012), .036 * k, 0, 7); x.fill();
+  const T = [], y0 = J.hips[1] - .06, y1 = J.L_upperArm[1] + .03; for (let i = 0; i <= 18; i++) { const y = y0 + (y1 - y0) * i / 18; T.push([A.torsoAt(y)[0] * 1.06, y]); } T.push([J.L_upperArm[0] * .62, y1 + .012], [.050, J.neck[1] + .012]); poly(T.concat(T.slice().reverse().map(([a, b]) => [-a, b])));
+  for (const s of [1, -1]) { const G = [], G2 = []; for (let i = 0; i <= 16; i++) { const y = .05 + (J.hips[1] - .02 - .05) * i / 16, [cx, , a, b] = A.legAt(y), r = (a + b) / 2 * 1.02; G.push([s * (cx + r + .012), y]); G2.push([s * (cx - r + .012), y]); } poly(G.concat(G2.reverse())); const sx = J.L_upperArm[0], sy = J.L_upperArm[1], ln = Math.abs(J.L_hand[0] - sx), I = [], O = []; for (let i = 0; i <= 12; i++) { const u = i / 12, r = A.armAt(sx + ln * u)[2] * 1.08, a = sx + .008 + u * ln * .19, y = sy + .006 - u * ln * .98; O.push([s * (a + r), y]); I.push([s * (a - r), y]); } poly(O.concat(I.reverse())); x.beginPath(); x.arc(X(s * (sx + .004)), Y(sy + .002), A.armAt(sx)[2] * 1.22 * k, 0, 7); x.fill(); x.beginPath(); x.ellipse(X(s * (sx + .012 + ln * .205)), Y(sy - ln - .045), .025 * k * 1.1, .068 * k, -s * .12, 0, 7); x.fill(); x.beginPath(); x.ellipse(X(s * (A.legAt(.08)[0] + .018)), Y(.028), .040 * k, .026 * k, 0, 0, 7); x.fill(); }
+  const R = A.HEAD; poly([[-.045, J.neck[1] - .03], [.045, J.neck[1] - .03], [.036, J.head[1] + .03], [-.036, J.head[1] + .03]]); x.beginPath(); x.ellipse(X(0), Y(R.c[1] - .006), R.r[0] * k * 1.12, (R.r[1] + .018) * k, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(X(0), Y(R.c[1] + R.r[1] + .020), .044 * k, .030 * k, 0, 0, 7); x.fill();
   PIC.set(key, c); return c;
 }
 XX.looks = { HEROES, PRESETS, dress, canon, toForm, random, colorOf, outfitOf, hairOf: hairIdOf, hairInfo: l => hairOf(F0(l), hairIdOf(l)), facePic, buildPic, KEEP, KIND, HKIND };
