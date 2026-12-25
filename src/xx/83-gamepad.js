@@ -459,6 +459,7 @@ function move(dx, dy) {
     const s = Math.max(0, eg) + og * (dx ? 3 : 2.2) + (dx ? oc * .4 : r.left >= a.left - 1 && r.right <= a.right + 1 ? Math.min(oc * .22, 24 + oc * .02) : oc * .22) + al * .05 + (r.off ? 30 + r.off * .1 : 0) + (more > 2 && !sc.contains(e) && (dy > 0 ? r.top >= sw.bottom - 4 : r.bottom <= sw.top + 4) ? more : 0); if (s < bs) { bs = s; best = e; }
   }
   if (best) { const sel = root.item && best.matches(root.item); focus(best); if (!sel) fromItem = null; return; }
+  if (dx > 0 && root.item && root.go && cur.matches(root.item)) { const g = goBtn(); if (g && g.getBoundingClientRect().left >= a.right - 4) { focus(g); fromItem = null; return; } }      // nothing else to the right of the chosen card: its button, however far down it stands
   if (dy) { const s = sc || mainScroller(); if (s) s.scrollTop += dy * 90; }
 }
 const fire = (e, n) => e.dispatchEvent(new Event(n, { bubbles: true }));
