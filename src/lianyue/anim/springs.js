@@ -27,6 +27,7 @@ const TUNE = [
   [/^hair_[LR]_cheek/, { hang: 0.2, inert: 0.7, limit: 0.6 }],
   [/skirt_outer/, { hang: 0.42, bend: 0.32, inert: 0.60, rBody: 0.034, limit: 1.25, damp: 2.0, breeze: 0.8 }],
   [/skirt_front/, { hang: 0.34, bend: 0.30, inert: 0.80, rBody: 0.085, soft: 1.8, damp: 1.7, limit: 2.0, back: 0.03, flow: 0.35 }],
+  [/^skirt_flap/, { hang: 0.40, bend: 0.36, inert: 0.62, soft: 1.5, damp: 2.0, limit: 0.80, flow: 0.42, breeze: 0.7 }], // 單側長擺（男裝）：整片同一種手感，才不會自己對折
   [/skirt_ribbon/, { hang: 0.55, bend: 0.34, inert: 0.5, soft: 0.8, damp: 1.6, airy: 0.6 }],
   [/skirt_bow/, { hang: 0, inert: 0.7, limit: 0.5 }],
   [/skirt_knotrib/, { hang: 0.4, inert: 0.78, limit: 2.0, back: 0.02, flow: 0.4 }],
