@@ -11,6 +11,8 @@ export const SLOTS = {
   a_main: { src: '#f4f4f1', name: '主布' }, a_teal: { src: PAL.teal, name: '緞帶' }, a_navy: { src: PAL.navy, name: '腰封' },
   // 素紗仙裙
   b_main: { src: '#f6f5fb', name: '內襯' }, b_veil: { src: '#e9ebfa', name: '薄紗' }, b_sash: { src: '#a9a2de', name: '繫帶' }, b_shoe: { src: '#eceaf0', name: '鞋' },
+  // 男主角戰甲（獅麟戰鎧、鶴雲高冠）
+  iron: { src: '#504e52', name: '甲片' }, leather: { src: '#6f4a37', name: '皮革' },
   iris: { src: '#e59a2c', name: '瞳色' }, lip: { src: '#d98a80', name: '唇色' }, shadow: { src: '#f3a28e', name: '眼影' },
 };
 /** 色組 → 依序的 slot（或固定色 '#hex'） */
@@ -21,6 +23,7 @@ const GROUPS = {
   skin: ['skin'], hair: ['hair', 'hairTip'], gold: ['gold'], jade: ['jade'], silver: ['silver'], hairband: ['hairband', 'gold'],
   A: ['a_main', 'a_teal', '_tealL', 'a_navy', 'gold'],
   B: ['b_main', 'b_sash'], Bveil: ['b_veil', 'b_sash'], Bshoe: ['b_shoe'],
+  M: ['iron', 'leather', 'gold'],
   line: ['brow', '#381d24', '#84402f', '#b9796c', '#8f5148', '#a2544d'],
 };
 /** 色盤：每位角色一份（顏色、材質快取、頭部朝向），同場多位角色互不影響。場景道具用預設的那一份 */

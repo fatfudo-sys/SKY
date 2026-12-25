@@ -19,7 +19,7 @@ const trim = (F, k1, k2, ks, ka) => {
 };
 const MEN = { sex: 'm', headK: 0.95, parts: ['head_men', 'hands_kit'], sliders: ['height', 'head', 'shoulder', 'slim', 'waist', 'leg'],
   hairs: {
-    m_crane: { name: '鶴雲高冠', parts: ['hair_men:m_crane'], slots: ['gold', 'jade', 'iron'] },
+    m_crane: { name: '鶴雲高冠', parts: ['hair_men:m_crane'], slots: ['gold', 'jade', 'a_navy'] },
     m_half: { name: '半束小冠', parts: ['hair_men:m_half'], slots: ['silver', 'jade'] }, m_tail: { name: '高束馬尾', parts: ['hair_men:m_tail'], slots: ['silver', 'jade', 'hairband'] }, m_loose: { name: '披散長髮', parts: ['hair_men:m_loose'], slots: ['silver'] },
     m_low: { name: '低束長髮', parts: ['hair_men:m_low'], slots: ['hairband', 'gold'] }, m_short: { name: '武人短束', parts: ['hair_men:m_short'], slots: ['hairband', 'gold'] },
     m_cloud: { name: '雲鬢半攏', parts: ['hair_men:m_cloud'], slots: ['gold', 'jade'] }, m_braid: { name: '側編長辮', parts: ['hair_men:m_braid'], slots: ['hairband', 'gold'] }, m_plain: { name: '素束髮', parts: ['hair_plain'], slots: ['silver'] } },
@@ -29,7 +29,7 @@ const MEN = { sex: 'm', headK: 0.95, parts: ['head_men', 'hands_kit'], sliders: 
     shuangque: { name: '霜闕銀袍', parts: ['robe_shuangque'], slots: ['a_main', 'a_navy', 'silver', 'jade'] },
     m_plain: { name: '素布衣', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
-const COLORS = { hair: '#282930', hairTip: '#323847', iris: '#c9812b', leather: '#6f4a37', iron: '#3c414c', a_main: '#f3efe6', a_teal: '#458790', a_navy: '#35406a', gold: '#d8b77a', hairband: '#e7a57c', jade: '#84cfb0' };
+const COLORS = { hair: '#282930', hairTip: '#323847', iris: '#c9812b', a_main: '#f3efe6', a_teal: '#458790', a_navy: '#35406a', gold: '#d8b77a', hairband: '#e7a57c', jade: '#84cfb0' };
 const look = { outfit: 'wuxiu', hair: 'm_crane', colors: {}, body: {}, face: { eye: 'apricot', pts: {} } };
 
 export const mYouth = tall(trim({ ...MEN, id: 'mYouth', name: '男・青年', stage: 'youth', H: 1.812, face: FACE_MEN.mYouth, look, colors: { ...COLORS, skin: '#f9e3d3' }, hand: hand(1.20, 1.10, 1.10), foot: { ankleY: 0.088, ankleZ: -0.030, ballZ: 0.058, heelZ: -0.078 },
@@ -42,7 +42,7 @@ export const mYouth = tall(trim({ ...MEN, id: 'mYouth', name: '男・青年', st
   neck: { y: [1.47, 1.627], z: [-0.003, 0.007], rx: 0.0380, rz: 0.0366 }, trap: { a: [0.028, 1.468, -0.016], b: [0.128, 1.452, -0.022], r: 0.020, k: 0.034 }, pec: { c: [0.062, 1.358, 0.048], r: [0.078, 0.060, 0.030], k: 0.050 },
   head: { c: [0, 1.709, -0.012], r: [0.0835, 0.103, 0.1005], chin: [0, 1.5530, 0.080], eyeY: 1.6525, eyeX: 0.0390, noseTip: [0, 1.6215, 0.101], mouth: [0, 1.5915, 0.083], browY: 1.6755, hairlineY: 1.7405, earY: 1.6355, earX: 0.076, earZ: -0.014 } }, 0.82, 0.92, 0.88, 0.95), 0.030);
 
-export const mAdult = tall(trim({ ...MEN, clips: { ...MEN.clips, idle: 'm_idle_lord' }, id: 'mAdult', name: '男・成年', stage: 'adult', H: 1.842, face: FACE_MEN.mAdult, look, colors: { ...COLORS, skin: '#f6dccb', iris: '#b87428' }, hand: hand(1.24, 1.18, 1.14), foot: { ankleY: 0.090, ankleZ: -0.030, ballZ: 0.060, heelZ: -0.080 },
+export const mAdult = tall(trim({ ...MEN, clips: { ...MEN.clips, idle: 'm_idle_lord' }, id: 'mAdult', name: '男・成年', stage: 'adult', H: 1.842, face: FACE_MEN.mAdult, look, colors: { ...COLORS, skin: '#f6dccb', iris: '#b87428', iron: '#434145', leather: '#5e3d2d', gold: '#cdb07c', a_navy: '#2c3459', a_teal: '#3b7a85', a_main: '#efe9de' }, hand: hand(1.24, 1.18, 1.14), foot: { ankleY: 0.090, ankleZ: -0.030, ballZ: 0.060, heelZ: -0.080 },
   joints: { hips: [0, 1.015, 0], spine: [0, 1.132, 0.006], chest: [0, 1.264, 0.004], neck: [0, 1.538, -0.022], head: [0, 1.620, -0.011], headTop: [0, 1.842, -0.012],
     L_shoulder: [0.043, 1.504, -0.022], L_upperArm: [0.175, 1.481, -0.024], L_forearm: [0.447, 1.471, -0.024], L_hand: [0.677, 1.462, -0.022], L_handEnd: [0.847, 1.454, -0.015],
     L_thigh: [0.087, 0.948, 0], L_calf: [0.086, 0.533, -0.008], L_foot: [0.081, 0.090, -0.030], L_toe: [0.083, 0.025, 0.076], L_toeEnd: [0.083, 0.016, 0.156] },

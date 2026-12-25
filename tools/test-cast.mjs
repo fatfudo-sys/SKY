@@ -25,7 +25,7 @@ now.look = createHash('sha1').update(JSON.stringify([LY.DEFAULT_LOOK, LY.cleanLo
 if (save) { fs.writeFileSync(BASE, JSON.stringify(now, null, 1) + '\n'); console.log('  已寫入基準'); }
 const b = JSON.parse(fs.readFileSync(BASE, 'utf8')); if (b.node === process.version) { for (const g of ['geo', 'pose']) for (const k in now[g]) ok(now[g][k] === b[g][k], `漣月 ${g} ${k}`, [now[g][k], b[g][k]]); } else console.log(`  （基準是 ${b.node}，目前 ${process.version}：略過逐位元比較）`); ok(now.look === b.look, '造型清理的輸出', [now.look, b.look]);
 sec('二、其他體格');
-const V3 = GX.Vector3, finite = (a) => { for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; return true; }, BUDGET = { low: 85e3, med: 140e3, high: 260e3 };
+const V3 = GX.Vector3, finite = (a) => { for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; return true; }, BUDGET = { low: 62e3, med: 100e3, high: 260e3 }, drawn = (g) => (g.userData.lod?.[0] ?? g.index?.count ?? 0) / 3; // 只算實際畫出的第一級（索引裡還接著遠處用的各級）；漣月同算法是 58,377／84,713／154,793
 /** 支撐腳滑動：以 1/60 秒步進，腳貼地的那幾幀相對地面的平均滑動（公尺／幀）。新步態也用它檢查 */
 function footSlide(a, clip, v, secs = 2) {
   const m = a.fairy.rig.map, R = a.fairy.rig.rest, F = a.fairy.rig.form, H = F?.foot || { ballZ: 0.052, heelZ: -0.062 }, p = new V3(), out = []; a.fairy.springs.reset(); a.fairy.anim.play(clip, { fade: 0 }); const last = {}; let mx = 0;
@@ -33,8 +33,8 @@ function footSlide(a, clip, v, secs = 2) {
     const k = c[0].y <= c[1].y ? 0 : 1, q = c[k], l = last[S]; if (i > 30 && l && l.k === k && q.y < 0.012 && l.y < 0.012) { const d = Math.abs(q.z - l.z + v / 60); out.push(d); mx = Math.max(mx, d); } last[S] = { k, y: q.y, z: q.z }; } } return { mean: out.reduce((s, x) => s + x, 0) / (out.length || 1), max: mx, n: out.length };
 }
 const usage = {};
-for (const id of ['mYouth', 'mAdult']) for (const outfit of ['xingbiao', 'shuangque']) { // 其他衣服：權重、面數、骨數
-  const a = await make('low', { form: id, outfit }), B = a.fairy.rig.bones; let tris = 0, wOk = true; a.fairy.rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const W = o.geometry.attributes.skinWeight; tris += (o.geometry.index?.count || 0) / 3; if (W) for (let i = 0; i < W.count; i++) { let t = 0; for (let j = 0; j < 4; j++) t += W.array[i * 4 + j]; const n = W.normalized ? t / (W.array instanceof Uint8Array ? 255 : 65535) : t; if (!(Math.abs(n - 1) <= 0.02)) wOk = n; } });
+for (const id of ['mYouth', 'mAdult']) for (const outfit of ['xiaochuan', 'xingbiao', 'shuangque', 'liuyun']) { // 其他衣服：權重、面數、骨數
+  const a = await make('low', { form: id, outfit }), B = a.fairy.rig.bones; let tris = 0, wOk = true; a.fairy.rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const W = o.geometry.attributes.skinWeight; tris += drawn(o.geometry); if (W) for (let i = 0; i < W.count; i++) { let t = 0; for (let j = 0; j < 4; j++) t += W.array[i * 4 + j]; const n = W.normalized ? t / (W.array instanceof Uint8Array ? 255 : 65535) : t; if (!(Math.abs(n - 1) <= 0.02)) wOk = n; } });
   ok(wOk === true && tris <= BUDGET.low && B.length <= 243, `${id} ${outfit} 用量與權重`, [wOk, tris, B.length]); a.dispose?.();
 }
 for (const id of Object.keys(LY.FORMS)) {
@@ -42,7 +42,7 @@ for (const id of Object.keys(LY.FORMS)) {
   for (const p of [[0, 1.2, 0.09], [0.15, F.joints.L_upperArm[1], 0], [0.08, 0.4, 0], [0.5, F.joints.L_forearm[1], 0]]) { const w = F.anat.bodyWeights(p), t = w.reduce((x, y) => x + y[1], 0); ok(Math.abs(t - 1) < 1e-6 && w.length <= 4, `${id} 身體權重`, w); }
   for (const lv of quick ? ['low'] : ['low', 'med', 'high']) {
     const a = await make(lv, { form: id }), rig = a.fairy.rig, B = rig.bones; let tris = 0, geoOk = true, wOk = true, inside = true;
-    rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const g = o.geometry, W = g.attributes.skinWeight, I = g.attributes.skinIndex; tris += (g.index?.count || 0) / 3; for (const k in g.attributes) if (!finite(g.attributes[k].array)) geoOk = k; for (const t of g.morphAttributes?.position || []) if (!finite(t.array)) geoOk = 'morph';
+    rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const g = o.geometry, W = g.attributes.skinWeight, I = g.attributes.skinIndex; tris += drawn(g); for (const k in g.attributes) if (!finite(g.attributes[k].array)) geoOk = k; for (const t of g.morphAttributes?.position || []) if (!finite(t.array)) geoOk = 'morph';
       if (W) for (let i = 0; i < W.count; i++) { let t = 0; for (let j = 0; j < 4; j++) { t += W.array[i * 4 + j]; if (I.array[i * 4 + j] >= B.length) inside = false; } const n = W.normalized ? t / (W.array instanceof Uint8Array ? 255 : 65535) : t; if (Math.abs(n - 1) > 0.02) wOk = n; } });
     ok(geoOk === true, `${id} ${lv} 幾何沒有 NaN`, geoOk); ok(wOk === true && inside, `${id} ${lv} 蒙皮權重和為 1`, wOk); ok(tris <= BUDGET[lv], `${id} ${lv} 三角面 ${tris} ≤ ${BUDGET[lv]}`); ok(B.length <= (F.stage === 'child' ? 170 : 243), `${id} ${lv} 骨數（成人不多於漣月的 243）`, B.length); usage[`${id} ${lv}`] = `${tris} 面、${B.length} 骨、${rig.chains.length} 鏈、${Math.round(a.ms)} ms`;
     if (lv === 'low') {

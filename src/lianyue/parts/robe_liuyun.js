@@ -6,12 +6,12 @@ import { xian, lian, xiu, duo, juan, grad } from './broider.js';
 
 export async function build(ctx) {
   const { kit, form, rest, rig, canvasTex } = ctx, { lerp, smooth, clamp } = kit, J = form.joints, x0 = J.L_upperArm[0], xh = J.L_hand[0], xe = J.L_forearm[0], PI = Math.PI, id = 'ly', xS = xe - 0.055;
-  const K = await dress(ctx, { id, xEnd: xS + 0.03, ink: '#5f668c', sleeveEase: kit.ease([[0, 0.0045], [0.16, 0.0080], [0.36, 0.0225], [1, 0.0235]]) }), { T, R, B, wl, WH, TLL, NV, G, TH, INK, prof, crease, rim, thread } = K, { fabric, gold, yW, yN, q, S, W, V, TAU } = T, { fy, line2 } = R, top = yW - 0.024;
+  const K = await dress(ctx, { id, xEnd: xS + 0.03, ink: '#566a8c', sleeveEase: kit.ease([[0, 0.0045], [0.16, 0.0080], [0.36, 0.0225], [1, 0.0235]]) }), { T, R, B, wl, WH, TLL, NV, G, TH, INK, prof, crease, rim, thread } = K, { fabric, gold, yW, yN, q, S, W, V, TAU } = T, { fy, line2 } = R, top = yW - 0.024;
   const navy = fabric('navy', { color: NV, spec: '#14141c' });
   await K.upper({ low: yW - 0.02, xS });
 
   /* ───────── 垂袖 ───────── */
-  { const a0 = xS - 0.018, a1 = xh - 0.100, drop = 0.615 * R.ky, wm = 196, hm = 790;
+  { const a0 = xS - 0.018, a1 = xh - 0.100, drop = 0.655 * R.ky, wm = 196, hm = 790;
     const pic = (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.30, WH], [0.50, '#d3e5e6'], [0.68, TLL], [0.84, '#6a9fab'], [1, '#4f7e94']]); crease(x, w, h, [[0.22, 0.14, 0.22, 0.10], [0.62, 0.16, 0.26, 0.18]]); xiu(x, ([a, b]) => [w - 19 - (a - 221) * 1.32, h * 0.485 + (b - 684) * 1.10], 3.6, TH, 'rgba(126,176,186,.75)'); x.fillStyle = G; x.fillRect(w - 13, 0, 13, h); };
     const inM = fabric('sleeve_in', { map: R.sleeveArt(512, 256, wm, hm, (x, w, h) => { grad(x, 0, 0, w, h, [[0, TLL], [0.30, '#74aeb2'], [0.36, '#4d5a80'], [0.40, NV], [1, NV]]); }) });
     const Z = R.wide({ x0: a0, x1: a1, drop, mat: fabric('wide', { side: ctx.GX.FrontSide, map: R.sleeveArt(1024, 512, wm, hm, pic), ...wl }), lining: K.lining, inner: inM, innerExt: 0.022, back: 0.050, body: 0.026, e: 0.0165, sq: 0.76, nu: 40, r: [0.0022, 0.0058], under: 0.016 }); R.sleeveTassel(Z, { cord: thread, len: 0.075 }); await rest();
@@ -22,7 +22,7 @@ export async function build(ctx) {
   T.hoop(xS, 0.0262, gold, { r: [0.0042, 0.0022] }); await rest();
 
   /* ───────── 長襬：體側前高後低的一片，外疊蓮花襬 ───────── */
-  const lead = kit.ease([[0.20, 1.86], [0.34, 1.78], [0.46, 1.62], [0.60, 1.34], [0.74, 1.06], [0.88, 0.82], [1.00, 0.68], [1.10, 0.62]]), Yy = (y) => 0.088 + (y - J.L_foot[1]) / R.ky, SF = R.coat(COAT.map((r, i) => (i > 3 ? [r[0], r[1] * 1.02, r[2] - 0.016 * (i - 3), r[3], r[4] + 0.010 * (i - 3)] : r)));
+  const lead = kit.ease([[0.20, 1.86], [0.34, 1.78], [0.46, 1.62], [0.60, 1.34], [0.74, 1.06], [0.88, 0.82], [1.00, 0.68], [1.10, 0.62]]), Yy = (y) => 0.088 + (y - J.L_foot[1]) / R.ky, SF = R.coat(COAT.map((r, i) => (i > 3 ? [r[0], r[1] * [0.96, 0.92, 0.90][i - 4], r[2] - 0.016 * (i - 3), r[3], r[4] + 0.010 * (i - 3)] : r)));
   { const hem = (u) => fy(u < 0.42 ? lerp(0.200, 0.262, u / 0.42) - 0.010 * Math.sin(PI * u / 0.42) : lerp(0.262, 0.322, (u - 0.42) / 0.58) - 0.014 * Math.sin(PI * (u - 0.42) / 0.58)), shape = (u, v) => { const y = Yy(lerp(top, hem(u), v)); return lerp(lead(y), 2.78, u); }, H = T.hemLen(hem, top) * 1000, wm = 330, P = prof(hem);
     const at = (cx, s, d) => ([a, b]) => [cx + (a - 560) * s * d, H - P(clamp(cx / wm)) - 24 + (b - 1246) * s];
     const mat = fabric('side', { side: ctx.GX.FrontSide, ...wl, shade: '#c9cfe4', shade2: '#aab1d3', map: R.panelArt(896, 1024, wm, H, (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.36, WH], [0.54, '#cfe2e2'], [0.68, TLL], [0.82, '#5f97a3'], [0.93, '#566a8e'], [1, INK]]); crease(x, w, h, [[0.30, 0.12, 0.30, 0.1], [0.62, 0.13, 0.32, 0.1], [0.88, 0.10, 0.30, 0.2]]);

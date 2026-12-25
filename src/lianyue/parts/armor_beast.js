@@ -42,7 +42,7 @@ async function mesh(ctx, f, [lo, hi], cell, keep, u = 1) {
   g.setIndex(J); g.setAttribute('color', new GX.BufferAttribute(C, 3)); await rest(); const r = kit.merge([g, kit.mirrorX(g)]); if (u !== 1) r.scale(u, u, u); return r;
 }
 /** 獸首的簡化容差倍率：各級畫質的面數由這裡定 */
-export const beastLod = () => ({ low: 2.6, med: 2.2 }[DETAIL.name] || 1.5);
+export const beastLod = () => ({ low: 4.0, med: 2.2 }[DETAIL.name] || 1.5);
 const cellOf = () => (!DETAIL.on ? 1.8 : { low: 3.0, med: 2.3 }[DETAIL.name] || 1.8);
 
 /** 肩甲獸首。原點在獸頸圓心、z 朝吻；長約 112、半寬約 60 公釐 */
