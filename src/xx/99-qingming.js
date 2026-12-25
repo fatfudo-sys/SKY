@@ -1157,6 +1157,6 @@ XX.qingming = {
   mapLayer, prepare: () => prepare(), get prepared() { return !later; },
   treeNear: (x, z, r) => { const u = OX - x, v = z - OZ, r2 = r * r; for (const t of QTREES) if ((t.x - u) ** 2 + (t.z - v) ** 2 < r2) return true; return false; },
   stats: () => ({ built, cpuMs: CPU_MS, glMs: G.buildMs, tris: TER ? TER.n / 3 : 0, scene: QM.STAT() ? QM.STAT().data.length / 10 : 0, trees: QTREES.length, agents: QM.AG().length, drawn: G.stats }),
-  go(id) { const s = spot(id); if (!s) return false; XX.teleport(s.x, s.z, s.yaw, s.y + .2); return true; }
+  go(id) { const s = spot(id); if (!s) return false; const a = s.arrive || s; XX.teleport(a.x, a.z, s.yaw, qHAt(OX - a.x, a.z - OZ) + OY + .2); return true; }
 };
 })();

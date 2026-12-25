@@ -11,13 +11,15 @@ const lamps = ML.map(q => { const [x, z] = W(q[0], q[1]); return R.lamp({ x, y: 
 const plane = O.z + L.mine.mouth.deckV - .6;
 R.cavern({ cave: L.mine.cave, floorY: hq, grp: 'mine', lamps, wall: [.70, .66, .62], ground: [.70, .64, .57], bump: .95, deep: L.mine.crack.d, clip: (x, y, z) => z > plane, seed: 44 });
 // 洞口岩體：補住地形的缺口，向外鼓出來
-{ const [cx, cz] = W(338, -238.6), C = L.mine.cave, y0 = wy(43); R.skin({ name: 'mouth', open: true, cell: .8, x0: cx - 15, x1: cx + 15, y0: y0 - 1.6, y1: y0 + 20, z0: cz - 5, z1: cz + 6, seed: 46, lamps: lamps.slice(0, 2),
-  col: (x, z) => { const q = C.at(x, Math.min(z, O.z - 238.2)); return Math.abs(x - cx) < 15 && Math.abs(z - cz) < 6 ? { d: Math.abs(x - cx) - 5.6 + (n3(x * .3, 3, z * .3)) * .8, h: q.h } : null; },
-  f: (x, y, z, q) => { const h = y - y0, a = hyp(Math.max(q.d + 4.4, 0) / 4.4, Math.max(h - 4.6, 0) / 4.6), air = (a - 1) * 4.4, e = n3(x * .22, y * .22, z * .22) * 3 + n3(x * .7, y * .7, z * .7) * 1.1, dx = Math.abs(x - cx) - 11.6, dy = h - 17.2 + Math.abs(x - cx) * .28, dz = z - cz - 2.4 + h * .12, back = cz - 4.4 - z; return Math.min(air + n3(x * .6, y * .6, z * .6) * .5 * sst(.5, 2, h), -Math.max(dx, dy, dz, back) - 1 + e); },
+{ const [cx, cz] = W(338, -238.6), C = L.mine.cave, y0 = wy(43); R.skin({ name: 'mouth', open: true, cell: .8, x0: cx - 15, x1: cx + 15, y0: y0 - 1.6, y1: y0 + 20, z0: cz - 8, z1: cz + 6, seed: 46, lamps: lamps.slice(0, 2),
+  col: (x, z) => { const q = C.at(x, Math.min(z, O.z - 238.2)); return Math.abs(x - cx) < 15 && z - cz < 6 && z - cz > -8 ? { d: Math.abs(x - cx) - 5.6 + (n3(x * .3, 3, z * .3)) * .8, h: q.h } : null; },
+  f: (x, y, z, q) => { const h = y - y0, a = hyp(Math.max(q.d + 4.4, 0) / 4.4, Math.max(h - 4.6, 0) / 4.6), air = (a - 1) * 4.4, e = n3(x * .22, y * .22, z * .22) * 3 + n3(x * .7, y * .7, z * .7) * 1.1, dx = Math.abs(x - cx) - 11.6, dy = h - 17.2 + Math.abs(x - cx) * .28, dz = z - cz - 2.4 + h * .12, back = cz - 7 - z; return Math.min(air + n3(x * .6, y * .6, z * .6) * .5 * sst(.5, 2, h), -Math.max(dx, dy, dz, back) - 1 + e); },
   tint: (x, y, z) => { const s = 1 + .1 * Math.sin(y * 1.7) + n3(x * .4, y * .4, z * .4) * .3; return [.78 * s, .74 * s, .69 * s]; }, ao: (x, y, z, nx, ny, nz) => clamp(.78 + .25 * nz + n3(x * .5, y * .5, z * .5) * .4 - (ny < -.4 ? .3 : 0), .2, 1) }); }
 // 遠看：洞裡的東西不畫時，用一片暗色堵住洞口，免得看見天
 K.gate.mineFar = e => !K.gate.mine(e);
-K.add({ x: O.x - 338, z: O.z - 239, grp: 'mineFar', k: 'mouthDark', solid: false, fn(b, lod) { if (lod === 3) return; b.mat(M.DARK, [.5, .5, .55]); b.box(O.x - 338, wy(43) - 1, O.z - 241, 15, 12, .3); b.box(O.x - 338, wy(43) - .3, O.z - 236, 14, .3, 10); } });
+K.add({ x: O.x - 338, z: O.z - 239, grp: 'mineFar', k: 'mouthDark', solid: false, fn(b, lod) { if (lod === 3) return; b.mat(M.DARK, [.5, .5, .55]); b.box(O.x - 338, wy(43) - 1, O.z - 241, 15, 12, .3) } });
+// 地形在洞口缺了一塊（L.mine.hole），用土面補平
+K.add({ x: O.x - 338, z: O.z - 238, k: 'sill', solid: false, fn(b, lod) { if (lod === 3) return; b.mat(M.SOIL, [.70, .64, .57]); b.box(O.x - 338, wy(43) - .34, O.z - 238.2, 15, .3, 8.4); } });
 // 洞燈的實物：岩壁上的木托與燈籠（礦場裝修時可以整組換掉：L.mine.lamps 是座標）
 for (const l of lamps) K.add({ x: l.x, z: l.z, grp: 'mine', k: 'mlamp', solid: false, fn(b, lod) { const y = l.y; if (lod >= 2) { b.mat(M.GLOW, [1, .62, .3]); b.box(l.x, y - .22, l.z, .3, .4, .3, { skip: 0 }); return; } b.push(l.x, 0, l.z, 0); b.mat(M.WOOD, [.7, .6, .5]); b.beam([0, hq(l.x, l.z) - .3, 0], [0, y + .62, 0], .16, .16); b.beam([-.42, y + .5, 0], [.42, y + .5, 0], .1, .1); b.mat(M.IRON, [.6, .6, .6]); b.beam([.3, y + .46, 0], [.3, y + .2, 0], .03, .03); PT.lantern(b, lod, .3, y, 0, .2, [1, .62, .3]); b.pop(); } });
 R.mood({ k: e => R.caveK(e[0], e[1], e[2]), amb: [.46, .43, .44], sun: [.03, .03, .04], hor: [.07, .065, .07], fog: .25, dark: 1 });
