@@ -51,7 +51,12 @@ raw engine orbit camera back, e.g. for a cut-scene), `snap()` (drop the lag afte
 - **Where the lens may be** (`camTick`; queries `XX.solid.sweep / camPush / camNear`, solid.md): a ball (r .25; .17 in cracks) is swept from her head,
   pushed ≤ .4 m off the wall she leans on, to the wanted place against drawn building triangles, boats, terrain, water, grown rock, boulders and big trunks.
   The way out is never crossed, so the lens cannot end inside or behind anything, whatever yaw / pitch / zoom / dodge / lock-on do.
-  - In: at once at a wall, but begun early (three sweeps ahead: turn rate and velocity over the next .24 s). Out: after .22 s, slowly (`colOut`).
+  - In: at once at a wall, but begun early (three sweeps ahead: turn rate and velocity over the next .24 s). Out: nearer than `colFast` (1.2 m, where she fades) at once; the rest waits `colHold`
+    (.3 s, up to .7 s while the player turns) and is slow (`colOut`), so a row of pillars does not pump.
+  - Room: eight whiskers fixed in the world, one per frame (`AIM.w`), give the mean free distance; in lanes, caves and courts it caps the distance (`AIM.wide`,
+    never below 2.8 m), so turning in a lane does not run the camera out and in. Not in flight, not on a boat.
+  - The arm starts at chest height, pushed up to .4 m off the wall she leans on, and only then goes up to the eyes (a low ceiling or a steep bank used to
+    close every direction at once).
   - Less than `roomy` (3 m) free: 16 directions near the wanted one (`KO`: higher first, then sideways) are scored, two per frame; the best one is eased to
     (`AIM.y / AIM.p`; `S.cam.yaw / pitch` stay the player's). Under a low ceiling (two probes, 10 per second) the distance shrinks with the height.
   - Things thinner than about .5 m never pull it. A pole that *stays* within 1.5 m in front of the lens is passed in front of or beside, gently.
@@ -70,7 +75,7 @@ raw engine orbit camera back, e.g. for a cut-scene), `snap()` (drop the lag afte
 `walk run fly flyRun dodgeV0 dodgeV1 dodgeCd djK` (copied into `MOVE` at load — change `MOVE` afterwards),
 `accelAssist brake airAssist turnAssist coyote jumpBuffer`, `flyDrainPct flyBoostPct flyMinPct exhaustSink bank bankMax
 runLean runLeanMax`, `fov fovFly fovSprint fovDodge fovK lagXZ lagY lagYAir lagMax shoulder lift flyPull sprintPull
-autoRot autoRotDelay lockAngle lockK lockDist lockDistK lockDistMax camR colOut colHold roomy fadeFar fadeNear fovTight shake defaultPitch
+autoRot autoRotDelay lockAngle lockK lockDist lockDistK lockDistMax camR colOut colHold colFast roomy fadeFar fadeNear fovTight shake defaultPitch
 defaultDist`, `medHpPct medMpPct medDelay medHover`, `motes ghostLife ghostGap ghostMax ribbonLife colA colB colC`.
 Settings: `autoRotate, pointerLock, shoulder (0..1, sign flips side), camShake, invertY, sens`.
 

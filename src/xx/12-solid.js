@@ -196,6 +196,7 @@ const anySeg = (ax, ay, az, bx, by, bz, steep) => {
 };
 function ceil(x, z, y0, y1) { let c = 1e9; for (const s of SETS) c = Math.min(c, setCeil(s, x, z, y0, y1)); for (const b of NEAR) { const dx = x - b.x, dz = z - b.z; c = Math.min(c, setCeil(b.shape, dx * b.c - dz * b.s, dx * b.s + dz * b.c, y0 - b.y, y1 - b.y) + b.y); } return c; }
 const head = (x, z, y) => ceil(x, z, y + STEP, y + 1.5) > 1e8;   // 站直的空間
+const gap = (x, z, y) => ceil(x, z, y + STEP, y + 1.5) - y;           // 頭上還剩多少；已經彎著腰的人只能往比較高的地方去（否則會被斜坡一路頂進上面的樓板）
 
 // ---- 移動：一小段 -----------------------------------------------------------------------------------------------------
 // 從確定沒卡住的 (x,z,y) 走 (sx,sz)：推開 → 驗證中軸沒有穿過任何一面、頭上有空間 → 才算數。結果寫進 mX mY mZ
@@ -204,14 +205,14 @@ function tryStep(x, z, y, sx, sz, keep) {
   let X = x + sx, Z = z + sz, hit = false; REF = true; rfx = x; rfy = y + 1.02; rfz = z; if (!keep) nH = 0;
   for (let it = 0; it < 5 && hitAt(X, Z, y, RAD); it++) { hit = true; const nx = HITN[0], nz = HITN[1], k = HITN[2] + 1e-3; X += nx * k; Z += nz * k; if (!keep && nH < 6) { NRM[nH * 2] = nx; NRM[nH * 2 + 1] = nz; nH++; } }
   REF = false; const g = ground(X, Z, y + STEP), h0 = hAt(X, Z), G = g > y ? g : y, Y = h0 > G ? h0 : G;   // 地形也算：洞壁的坡會把人抬進洞頂
-  const low = !head(X, Z, Y); if (low && head(x, z, y)) return false;
+  const low = !head(X, Z, Y); if (low && gap(X, Z, Y) < gap(x, z, y) - 1e-3) return false;
   if (hit || low) for (let h = .56; h < 1.6; h += .23) if (anySeg(x, y + h, z, X, Y + h, Z) <= 1) return false;
   mX = X; mY = G; mZ = Z; return true;
 }
 // 擠在窄處、推不開的時候：不推，只要離牆不比原來近、中軸不穿面就讓她挪
 function tryRaw(x, z, y, sx, sz) {
   const d0 = hitAt(x, z, y, RAD) ? HITN[2] : 0, X = x + sx, Z = z + sz; REF = true; rfx = x; rfy = y + 1.02; rfz = z; const d1 = hitAt(X, Z, y, RAD) ? HITN[2] : 0; REF = false; if (d1 > d0 + 1e-5) return false;
-  const g = ground(X, Z, y + STEP), h0 = hAt(X, Z), G = g > y ? g : y, Y = h0 > G ? h0 : G; if (!head(X, Z, Y) && head(x, z, y)) return false;
+  const g = ground(X, Z, y + STEP), h0 = hAt(X, Z), G = g > y ? g : y, Y = h0 > G ? h0 : G; if (!head(X, Z, Y) && gap(X, Z, Y) < gap(x, z, y) - 1e-3) return false;
   for (let h = .56; h < 1.6; h += .23) if (anySeg(x, y + h, z, X, Y + h, Z) <= 1) return false;
   mX = X; mY = G; mZ = Z; return true;
 }
@@ -250,7 +251,30 @@ function floodRun(ms) {
   }
   return 2;
 }
-function trapped(x, z, y) { bodiesNear(x, z); treesNear(x, z); floodStart(x, z, y); return floodRun(1e9) === 2; }
+// 格子說「關住了」不一定對（0.5 m 的格子常落在櫃台邊、欄杆旁）：再放一個影子，用真正的走法（sweep：貼牆滑、上台階、跳 1.15 m、往下跳）往八方走。答案同上
+const WQ_ = new Float32Array(1200 * 3), WSEEN = new Uint8Array(65536), GH = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, WK = { h: 0, n: 0, d: 0 };
+const wkey = (x, z, y) => ((Math.round((x - WQ_[0]) * 1.8) + 32 & 63) << 10) | ((Math.round((z - WQ_[1]) * 1.8) + 32 & 63) << 4) | (Math.round((y - WQ_[2]) / .9) + 8 & 15);
+function walkStart(x, z, y) { WSEEN.fill(0); WK.h = WK.d = 0; WK.n = 1; WQ_[0] = x; WQ_[1] = z; WQ_[2] = y; WSEEN[wkey(x, z, y)] = 1; }
+function walkRun(ms) {
+  const t0 = performance.now(), h0 = hitF;
+  try {
+    while (WK.h < WK.n) {
+      const o = WK.h * 3, x = WQ_[o], z = WQ_[o + 1], y = WQ_[o + 2], far = Math.hypot(x - WQ_[0], z - WQ_[1]);
+      if (!WK.d) { if (far > 9 || WK.n > 1100) return 1; if ((far > 2.5 || WK.n > 60) && ceil(x, z, y + 1.02, y + 90) > 1e8) return 1; }
+      for (; WK.d < 16; WK.d++) {
+        if (performance.now() - t0 > ms) return 0;
+        const k = WK.d >> 1, up = WK.d & 1 ? 1.15 : 0, a = k * Math.PI / 4; if (up && ceil(x, z, y + STEP, y + up + 1.5) < 1e8) continue;
+        GH.vx = GH.vz = 0; GH.y = y + up; GH.x = x + Math.sin(a) * .6; GH.z = z + Math.cos(a) * .6; sweep(GH, x, z, y + up); if (Math.hypot(GH.x - x, GH.z - z) < .1) continue;
+        const h = hAt(GH.x, GH.z), g = Math.max(h, ground(GH.x, GH.z, GH.y + .05)); if (h > y + up + .1 || g < y - 30) continue;
+        if (g < y - .6 && anySeg(GH.x, y + up + KNEE, GH.z, GH.x, g + KNEE, GH.z, true) <= 1) continue;
+        const key = wkey(GH.x, GH.z, g); if (WSEEN[key] || WK.n >= 1200) continue; WSEEN[key] = 1; const w = WK.n++ * 3; WQ_[w] = GH.x; WQ_[w + 1] = GH.z; WQ_[w + 2] = g;
+      }
+      WK.d = 0; WK.h++;
+    }
+    return 2;
+  } finally { hitF = h0; }
+}
+function trapped(x, z, y) { bodiesNear(x, z); treesNear(x, z); floodStart(x, z, y); if (floodRun(1e9) !== 2) return false; walkStart(x, z, y); return walkRun(1e9) === 2; }
 
 // ---- 安全的地方與救援 ------------------------------------------------------------------------------------------------
 const SAFE = []; let safeT = 0, chk = 0, chkWait = 0, stuckT = 0, sx0 = 0, sy0 = 0, sz0 = 0, airT = 0, warpT = 0, deepT = 0, manualT = -99;
@@ -268,6 +292,7 @@ function findFree(x, z, y) {
 }
 const PI2 = Math.PI * 2;
 function rescue(P, why) {
+  if (SOL.noRescue && why !== 'menu') return false;   // 測試用
   let to = null; const x0 = P.x, z0 = P.z, y0 = P.y;
   while (SAFE.length && !to) { const q = SAFE.pop(); if (Math.hypot(q.x - x0, q.z - z0) < 1.2 && Math.abs(q.y - y0) < 1) continue; if (Math.hypot(q.x - x0, q.z - z0) > 160) continue; bodiesNear(q.x, q.z); treesNear(q.x, q.z); if (free(q.x, q.z, q.y)) to = q; }
   if (!to) to = findFree(x0, z0, y0);
@@ -282,13 +307,20 @@ function rescue(P, why) {
 SOL.unstuck = function (ask) {   // ask：只問可不可以
   const P = S.player, now = performance.now() / 1000, left = Math.ceil(manualT + 20 - now); if (!SOL.on || !P || (XX.player && XX.player.dead)) return { ok: false, msg: '此刻無法脫困' };
   if (P.onRaft) return { ok: false, msg: '船上無須脫困' };
+  if (indoors()) { if (!ask) { manualT = now; if (XX.interior.leave) XX.interior.leave(); } return { ok: true, msg: '' }; }   // 屋裡：回到門外
   if (left > 0) return { ok: false, msg: '靈光未復，再等 ' + left + ' 息' };
   const near = b => b && b.alive !== false && Math.hypot(b.x - P.x, b.z - P.z) < 60, E = XX.enemySys; let boss = false;
   try { boss = !!(E && E.inCombat && near(E.boss)) || !!(XX.worldBoss && (XX.worldBoss.engaged === true || typeof XX.worldBoss.engaged === 'function' && XX.worldBoss.engaged())); } catch (e) { boss = false; }
   if (boss && !(P.y < hAt(P.x, P.z) - .5) && !trapped(P.x, P.z, P.y)) return { ok: false, msg: '強敵當前，不可借脫困遁走' };
   if (ask) return { ok: true, msg: '' }; manualT = now; rescue(P, 'menu'); return { ok: true, msg: '' };
 };
+const indoors = () => !!(XX.interior && XX.interior.active);   // 自成一處的房間（洞府等）有自己的格網碰撞，不歸這裡管
+const sumBin = () => { let s = 0; for (let i = 0; i < 8; i++) s += BIN[i]; return s; };
+function canStep(P) {   // 牆與地讓不讓走半步？讓：擋她的多半是人或妖，推滿 4 秒才算卡住
+  const h0 = hitF; let m = 0; for (let k = 0; k < 8; k++) { GH.vx = GH.vz = 0; GH.y = P.y; GH.x = P.x + Math.sin(k * Math.PI / 4) * .6; GH.z = P.z + Math.cos(k * Math.PI / 4) * .6; sweep(GH, P.x, P.z, P.y); if (Math.hypot(GH.x - P.x, GH.z - P.z) > .35) m++; } hitF = h0; return m >= 2;
+}
 function watch(P, dt, tried) {   // 每幀：記安全處、看有沒有卡住
+  if (indoors()) { chk = 0; stuckT = airT = deepT = 0; return; }
   const ground0 = !P.air && !P.fly && !P.swim;
   // 記錄：腳踏實地、四周不擠、離上一處 3 m 以上；頭頂露天才直接算數（室內與洞裡等走出來再記）
   if (ground0 && (safeT -= dt) < 0) {
@@ -301,12 +333,12 @@ function watch(P, dt, tried) {   // 每幀：記安全處、看有沒有卡住
   if (P.air && Math.abs(P.y - sy0) < .3 && Math.hypot(P.x - sx0, P.z - sz0) < .6) { if ((airT += dt) > 1.6) return rescue(P, 'hang'); } else airT = 0;
   // 朝三個以上不相鄰的方向各推過都一動也不動：不管哪裡算出來走得通，就是卡住了
   if (Math.hypot(P.x - bx0, P.z - bz0) > .25 || Math.abs(P.y - by0) > .5) { bx0 = P.x; by0 = P.y; bz0 = P.z; BIN.fill(0); }
-  else if (tried && tdir >= 0) { BIN[tdir] += dt; let n = 0, last = -9; for (let i = 0; i < 8; i++) if (BIN[i] > .25 && i - last > 1 && !(i === 7 && BIN[0] > .25)) { n++; last = i; } if (n >= 3) { BIN.fill(0); return rescue(P, 'stuck'); } }
-  if (Math.hypot(P.x - sx0, P.z - sz0) > .6 || Math.abs(P.y - sy0) > 2) { sx0 = P.x; sy0 = P.y; sz0 = P.z; stuckT = 0; if (chk === 1) chk = 0; } else if (tried) stuckT += dt;
+  else if (tried && tdir >= 0) { BIN[tdir] += dt; let n = 0, last = -9; for (let i = 0; i < 8; i++) if (BIN[i] > .25 && i - last > 1 && !(i === 7 && BIN[0] > .25)) { n++; last = i; } if (n >= 3 && (sumBin() > 4 || !canStep(P))) { BIN.fill(0); return rescue(P, 'stuck'); } }
+  if (Math.hypot(P.x - sx0, P.z - sz0) > .6 || Math.abs(P.y - sy0) > 2) { sx0 = P.x; sy0 = P.y; sz0 = P.z; stuckT = 0; if (chk & 1) chk = 0; } else if (tried) stuckT += dt;
   if (chkWait > 0) chkWait -= dt;
   if (warpT > 0 && (warpT -= dt) <= 0 && !chk) { chk = 2; floodStart(P.x, P.z, P.y); }                 // 剛被放到這裡（讀檔、傳送、重生）：看一次是不是落在牆裡
   if (!chk && stuckT > 1.5 && chkWait <= 0) { chk = 1; floodStart(P.x, P.z, P.y); }                    // 推了 1.5 秒沒有移動
-  if (chk) { const r = floodRun(.4); if (r) { chk = 0; if (r === 2) return rescue(P, 'closed'); stuckT = 0; chkWait = 3; } }
+  if (chk) { let r = chk < 3 ? floodRun(.4) : walkRun(.6); if (r === 2 && chk < 3) { chk += 2; walkStart(P.x, P.z, P.y); r = 0; } if (r) { chk = 0; if (r === 2) return rescue(P, 'closed'); stuckT = 0; chkWait = 3; } }
 }
 
 // ---- 引擎掛點 --------------------------------------------------------------------------------------------------------
@@ -462,7 +494,7 @@ function sweepRound(ax, ay, az, dx, dy, dz, r) {   // 大石＝橢球，粗樹�
 const hNear = (x, z, e) => { return Math.max(hAt(x + e, z), hAt(x - e, z), hAt(x, z + e), hAt(x, z - e)); };
 function sweepLand(ax, ay, az, dx, dy, dz, l) {
   const h0 = ay - hAt(ax, az), wet = typeof waterH === 'function' && ay > waterH(ax, az), rock = typeof qName !== 'undefined' && qName !== 'low' && XX.cliff && XX.cliff.skin && XX.cliff.air; if (h0 < 0) return;
-  const e0 = ay > hNear(ax, az, .22) ? .22 : ay > hNear(ax, az, .1) ? .1 : .02;
+  const e0 = ay > hNear(ax, az, .22) ? .22 : ay > hNear(ax, az, .1) ? .1 : ay > hNear(ax, az, .02) + .06 ? .02 : 0;
   const f = (k) => { const x = ax + dx * k, y = ay + dy * k, z = az + dz * k; let g = y - hAt(x, z); if (g < 3) g = y - hNear(x, z, Math.min(.22, e0 + k * .1)); if (wet && g < 9) { const w = waterH(x, z); if (w > -900 && y - w < g) g = y - w; } return g - Math.min(.3, h0 * .8, .05 + k * .4); };
   let k = 0, p = 0; while (k < Q.t) { const g = f(k); if (g < 0) { let a = p, b = k; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (f(m) < 0) b = m; else a = m; } Q.t = Math.min(Q.t, a); break; } p = k; k += Math.max(.14, Math.min(1.2, g * .55)); if (k > Q.t && p < Q.t - .02) k = Q.t - 1e-3; else if (k >= Q.t) break; }
   if (rock) { const e = Math.min(.24, XX.cliff.air(ax, ay, az) * .8); if (e > 0) for (k = p = 0; k < Q.t;) { const a = XX.cliff.air(ax + dx * k, ay + dy * k, az + dz * k); if (a < e) { let u = p, v = k; for (let i = 0; i < 4; i++) { const m = (u + v) / 2; if (XX.cliff.air(ax + dx * m, ay + dy * m, az + dz * m) < e) v = m; else u = m; } Q.t = Math.min(Q.t, u); break; } p = k; k += Math.max(.2, Math.min(1.6, a * .7)); if (k > Q.t && p < Q.t - .02) k = Q.t - 1e-3; else if (k >= Q.t) break; } }

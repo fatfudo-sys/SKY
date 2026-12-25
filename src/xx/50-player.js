@@ -33,7 +33,7 @@ const T = {
   autoRot: 1.15, autoRotDelay: 1.1,
   lockAngle: .34, lockK: 3.6, lockDist: 4.6, lockDistK: .38, lockDistMax: 13,
   camR: .25,             // radius of the ball that is swept from her head to the camera (the near plane's corners lie within .18)
-  colOut: 3.2, colHold: .22,                // out: rate (1/s) after a short wait; in: at once, and begun early for what the next quarter second brings
+  colOut: 1.8, colHold: .3, colFast: 1.2,     // out: rate (1/s) after a short wait; in: at once, and begun early for what the next quarter second brings
   roomy: 3,              // m: with less than this behind her a better direction is looked for
   fadeFar: 1.25, fadeNear: .4, fovTight: 15,   // she fades and the lens widens when there is no room
   shake: 1, defaultPitch: -.16, defaultDist: 6.2,
@@ -408,7 +408,7 @@ const CAMS = {
 // A ball is swept from her head (free space, she stands there) to the wanted place against everything solid: XX.solid.sweep (12-solid.js) knows the drawn
 // triangles of all buildings, boats, terrain, water, grown rock, boulders and big trunks. The camera therefore always stays in the space she can move in.
 const SOLQ = XX.solid, KO = [[0, -.3], [0, -.6], [0, -.95], [0, -1.2], [0, .25], [0, .6], [.32, -.12], [-.32, -.12], [.65, -.15], [-.65, -.15], [.35, -.55], [-.35, -.55], [1.05, -.2], [-1.05, -.2], [1.6, -.3], [-1.6, -.3]];
-const AIM = { v: new Float32Array(KO.length), i: 0, pick: -1, y: 0, p: 0, hold: 0, yr: 0, room: 14, roomT: 14, rt: 0, lastY: 0, tight: 0, px: 0, pz: 0, slim: 0, slimT: 0 }, OUT = [0, 0, 0];
+const AIM = { v: new Float32Array(KO.length), i: 0, pick: -1, y: 0, p: 0, hold: 0, yr: 0, room: 14, roomT: 14, rt: 0, w: new Float32Array(8).fill(6), wi: 0, wide: 30, lastY: 0, tight: 0, px: 0, pz: 0, slim: 0, slimT: 0 }, OUT = [0, 0, 0];
 const sweep = (ax, ay, az, bx, by, bz, r) => SOLQ && SOLQ.sweep ? SOLQ.sweep(ax, ay, az, bx, by, bz, r) : 1;
 const ARM = { hx: 0, hy: 0, hz: 0, fx: 0, fy: 0, fz: 0, sx: 0, sy: 0, L: 1, x: 0, y: 0, z: 0 };
 // free way (m) from her head towards the camera place that belongs to yaw / pitch / distance; ox, oz: she and the focus moved by that much
@@ -421,11 +421,14 @@ function armFree(yaw, pitch, dist, ox, oz) {
 }
 // the same, but a pole less than 1.5 m in front of the lens (it would hide half the picture) counts as the end of the way
 function armClear(yaw, pitch, dist) { const f = armFree(yaw, pitch, dist, 0, 0), a = SOLQ && SOLQ.slimAt >= 0 ? SOLQ.slimAt : 1e9; ARM.f = f; ARM.a = a; return a < f - .02 && f - a < 1.5 ? a : f; }
+// what a distance is worth: from .5 to 1.4 m matters far more than from 2 to 3 (closer than about 1 m she must fade)
+const roomVal = (d, good) => (1 - Math.exp(-d / .95)) / (1 - Math.exp(-good / .95));
 function armPlace(yaw, pitch, dist) {   // the place only
   const A = ARM, cp = Math.cos(pitch); A.x = A.fx - Math.cos(yaw) * A.sx - Math.sin(yaw) * cp * dist; A.y = A.fy + A.sy - Math.sin(pitch) * dist; A.z = A.fz + Math.sin(yaw) * A.sx - Math.cos(yaw) * cp * dist;
   A.L = Math.hypot(A.x - A.hx, A.y - A.hy, A.z - A.hz) || 1e-3;
 }
 function camTick(dt, raw) {
+  HERO.near = 1;      // whoever holds the camera: she is whole, unless the chase camera below is pressed to her
   if (!CAMS.on) return;
   const cdt = XX.paused ? 0 : Math.min(raw > 0 ? raw : dt || 0, .1);
   const C = CAMS;
@@ -493,10 +496,12 @@ function camTick(dt, raw) {
   C.sx = damp(C.sx, sx, 5, cdt); C.sy = damp(C.sy, sy, 5, cdt);
   // ---- the space around her ----
   const A = ARM; let eyeY = clamp(ty0, P.y + .9, P.y + 1.5); if (SOLQ && SOLQ.camNear) SOLQ.camNear(P.x, eyeY, P.z, want + 4);
-  if (!P.fly) { const b = P.y + .75; eyeY = b + (eyeY - b) * sweep(P.x, b, P.z, P.x, eyeY, P.z, .16); }   // a ceiling right above her: start below it
-  // the arm starts a little off the wall she leans on (else nothing but the tangent is free)
-  { let ox = 0, oz = 0; if (SOLQ && SOLQ.camPush && !P.fly) { OUT[0] = P.x; OUT[1] = eyeY; OUT[2] = P.z; if (SOLQ.camPush(OUT, .62)) { ox = OUT[0] - P.x; oz = OUT[2] - P.z; const l = Math.hypot(ox, oz), k = l > 1e-4 ? sweep(P.x, eyeY, P.z, P.x + ox, eyeY, P.z + oz, .2) * Math.min(1, .4 / l) : 0; ox *= k; oz *= k; } } if (snapped) { AIM.px = ox; AIM.pz = oz; } else { AIM.px = damp(AIM.px, ox, 9, cdt); AIM.pz = damp(AIM.pz, oz, 9, cdt); }
-    if (Math.abs(AIM.px) + Math.abs(AIM.pz) > .01) { const k = sweep(P.x, eyeY, P.z, P.x + AIM.px, eyeY, P.z + AIM.pz, .12); AIM.px *= k; AIM.pz *= k; } }
+  // the arm starts a little off the wall she leans on (else nothing but the tangent is free), and below a ceiling right above her
+  const mid = P.fly ? eyeY : P.y + .95; let ox = 0, oz = 0;
+  if (SOLQ && SOLQ.camPush && !P.fly) { OUT[0] = P.x; OUT[1] = mid; OUT[2] = P.z; if (SOLQ.camPush(OUT, .62)) { ox = OUT[0] - P.x; oz = OUT[2] - P.z; const l = Math.hypot(ox, oz), k = l > 1e-4 ? sweep(P.x, mid, P.z, P.x + ox, mid, P.z + oz, .2) * Math.min(1, .4 / l) : 0; ox *= k; oz *= k; } }
+  if (snapped) { AIM.px = ox; AIM.pz = oz; } else { AIM.px = damp(AIM.px, ox, 9, cdt); AIM.pz = damp(AIM.pz, oz, 9, cdt); }
+  if (Math.abs(AIM.px) + Math.abs(AIM.pz) > .01) { const k = sweep(P.x, mid, P.z, P.x + AIM.px, mid, P.z + AIM.pz, .12); AIM.px *= k; AIM.pz *= k; }
+  if (!P.fly) eyeY = mid + (eyeY - mid) * sweep(P.x + AIM.px, mid, P.z + AIM.pz, P.x + AIM.px, eyeY, P.z + AIM.pz, .3);
   A.hx = P.x + AIM.px; A.hy = eyeY; A.hz = P.z + AIM.pz; A.fx = C.fx + AIM.px; A.fy = C.fy; A.fz = C.fz + AIM.pz; A.sx = C.sx; A.sy = C.sy;
   // under a roof with a low ceiling (rooms, caves, gate arches): stay closer. Two probes: above her and half way back
   if (snapped || ++AIM.rt >= 6) {
@@ -505,16 +510,21 @@ function camTick(dt, raw) {
     const h = Math.max(h1, h2); AIM.roomT = h < 3.4 ? 2.3 + h * 1.15 : 30;
   }
   AIM.room = snapped ? AIM.roomT : AIM.roomT < AIM.room ? damp(Math.min(AIM.room, want + 1), AIM.roomT, 1.8, cdt) : damp(AIM.room, AIM.roomT, 1, cdt);
-  if (!P.fly) want = Math.min(want, Math.max(2.4, AIM.room));
+  // narrow streets, passages: eight whiskers (one per frame, fixed in the world) tell how much room there is all round; the distance adapts to it, so turning does not pump
+  if (!P.fly && !P.onRaft) {
+    for (let i = snapped ? 8 : 1; i > 0; i--) { const k = AIM.wi = (AIM.wi + 1) & 7; AIM.w[k] = Math.min(6, armFree(k * PI / 4, clamp(cam.pitch, -.6, .1), 6, 0, 0)); }
+    let m = 0; for (let k = 0; k < 8; k++) m += AIM.w[k] * .125; const wt = m > 5.3 ? 30 : 1 + m * 1.05; AIM.wide = snapped ? wt : wt < AIM.wide ? damp(Math.min(AIM.wide, want + 1), wt, 2.2, cdt) : damp(AIM.wide, wt, .8, cdt);
+    want = Math.min(want, Math.max(2.4, AIM.room), Math.max(2.8, AIM.wide));
+  }
   // ---- too little room in the chosen direction: the best free direction near it (higher first, then a little sideways) ----
   const full = armClear(cam.yaw, cam.pitch, want), good = Math.min(want, T.roomy); let pick = -1, f0 = ARM.f, sa = ARM.a;
   if (full < good * .8 || (AIM.pick >= 0 && full < good * .97)) {
-    const n = snapped ? KO.length : 2; for (let i = 0; i < n; i++) { const k = AIM.i = (AIM.i + 1) % KO.length, o = KO[k], p = clamp(cam.pitch + o[1], -1.3, .45); AIM.v[k] = Math.min(armClear(cam.yaw + o[0], p, want), good * 1.15) / good - Math.abs(o[0]) * (Math.abs(o[0]) > 1.3 ? .6 : .3) - Math.abs(p - cam.pitch) * .2 - (Math.abs(p - cam.pitch) < Math.abs(o[1]) * .5 ? 1 : 0); }
-    if (cdt > 0 || snapped) AIM.hold += cdt; let bv = Math.min(full, good) / good + .12; if (AIM.pick >= 0) { pick = AIM.pick; bv = Math.max(bv - .05, AIM.v[pick] + .1); }
-    if (snapped || AIM.hold > (f0 > good * .8 ? .3 : .1)) for (let k = 0; k < KO.length; k++) if (AIM.v[k] > bv) { bv = AIM.v[k]; pick = k; }
-    if (pick >= 0 && AIM.v[pick] < Math.min(full, good) / good) pick = -1;
+    const n = snapped ? KO.length : full < 1.4 ? 5 : 2; for (let i = 0; i < n; i++) { const k = AIM.i = (AIM.i + 1) % KO.length, o = KO[k], p = clamp(cam.pitch + o[1], -1.3, .45); AIM.v[k] = roomVal(Math.min(armClear(cam.yaw + o[0], p, want), good * 1.15), good) - Math.abs(o[0]) * (Math.abs(o[0]) > 1.3 ? .6 : .3) - Math.abs(p - cam.pitch) * .2 - (Math.abs(p - cam.pitch) < Math.abs(o[1]) * .5 ? 1 : 0); }
+    if (cdt > 0 || snapped) AIM.hold += cdt; const v0 = roomVal(Math.min(full, good), good); let bv = v0 + .12; if (AIM.pick >= 0) { pick = AIM.pick; bv = Math.max(bv - .05, AIM.v[pick] + .1); }
+    if (snapped || AIM.hold > (f0 > good * .8 ? .3 : full < 1.4 ? .03 : .1)) for (let k = 0; k < KO.length; k++) if (AIM.v[k] > bv) { bv = AIM.v[k]; pick = k; }
+    if (pick >= 0 && AIM.v[pick] < v0) pick = -1;
   } else { AIM.hold = 0; if (full > good * .97) for (let k = 0; k < KO.length; k++) AIM.v[k] = 0; }
-  AIM.pick = pick; const oy = pick < 0 ? 0 : KO[pick][0], op = pick < 0 ? 0 : KO[pick][1], ok = pick < 0 ? 2.6 : 5;
+  AIM.pick = pick; const oy = pick < 0 ? 0 : KO[pick][0], op = pick < 0 ? 0 : KO[pick][1], ok = pick < 0 ? 2.6 : full < 1.4 ? 9 : 5;
   if (snapped) { AIM.y = oy; AIM.p = op; } else { AIM.y = damp(AIM.y, oy, ok, cdt); AIM.p = damp(AIM.p, op, ok, cdt); } if (Math.abs(AIM.y) + Math.abs(AIM.p) < .002) AIM.y = AIM.p = 0;
   const vy = cam.yaw + AIM.y, vp = AIM.p ? clamp(cam.pitch + AIM.p, -1.3, Math.max(.45, cam.pitch)) : cam.pitch, off = AIM.y || AIM.p, free = off ? (armClear(vy, vp, want), ARM.f) : f0; if (off) sa = ARM.a;
   // ---- distance: never past the first wall; what the turn or her run will bring within a quarter second is met early, then no jump is left ----
@@ -523,7 +533,10 @@ function camTick(dt, raw) {
   let lim = free - AIM.slim; const wy = snapped ? 0 : clamp(angDiff(cam.yaw, AIM.lastY) / Math.max(cdt, 1e-3), -7, 7); AIM.lastY = cam.yaw; AIM.yr = cdt > 0 ? damp(AIM.yr, wy, 18, cdt) : AIM.yr;
   lim = Math.max(Math.min(want, lim), .12);
   let early = 0; if (cdt > 0 && !snapped && (Math.abs(AIM.yr) > .25 || sp > 2)) { const run = sp > 2 ? sweep(A.hx, A.hy, A.hz, A.hx + P.vx * .24, A.hy, A.hz + P.vz * .24, .27) * .24 : 0; for (let k = 1; k <= 3; k++) { const t = k * .08, m = Math.min(t, run), g = C.dist - armFree(vy + AIM.yr * t, vp, want, P.vx * m, P.vz * m); if (g > .05) early = Math.max(early, Math.min(1, cdt / (t - .03)) * g); } }
-  if (snapped) { C.dist = lim; AIM.wait = 0; } else if (early > 0 || lim < C.dist) { C.dist = Math.max(.12, Math.min(lim, C.dist - early)); AIM.wait = T.colHold; } else if ((AIM.wait = (AIM.wait || 0) - cdt) <= 0) C.dist = damp(C.dist, lim, T.colOut * (P.fly ? 1.5 : 1), cdt); if (C.dist > free) C.dist = Math.max(free, .12);
+  if (snapped) { C.dist = lim; AIM.wait = 0; } else if (early > 0 || lim < C.dist) { C.dist = Math.max(.12, Math.min(lim, C.dist - early)); AIM.wait = T.colHold + .4 * Math.min(1, Math.abs(AIM.yr) / 1.2); } else {
+    if (C.dist < T.colFast) C.dist = damp(C.dist, Math.min(lim, T.colFast + .3), 9, cdt);          // off her back at once (she fades there); the rest of the way waits and is slow
+    if ((AIM.wait = (AIM.wait || 0) - cdt) <= 0) C.dist = damp(C.dist, lim, T.colOut * (P.fly ? 1.5 : 1), cdt);
+  } if (C.dist > free) C.dist = Math.max(free, .12);
   C.blocked = free < want - .05;
   armPlace(vy, vp, want); const pos = cam.pos, u = Math.min(1, C.dist / A.L);
   OUT[0] = A.hx + (A.x - A.hx) * u; OUT[1] = A.hy + (A.y - A.hy) * u; OUT[2] = A.hz + (A.z - A.hz) * u; const x0 = OUT[0], y0 = OUT[1], z0 = OUT[2];
