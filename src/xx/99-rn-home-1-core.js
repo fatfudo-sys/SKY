@@ -188,13 +188,15 @@ const ATT = Object.create(null); HOME.attach = (k, fn) => { ATT[k] = fn; };
 HOME.kin = function (o) { for (const q of IN.objs.slice()) if (q.kin === o.id) IN.remove(q); const it = HOME.items[o.opt.it], L = ATT[o.k] ? ATT[o.k](o) : it && it.kin; if (L) for (const q of L) IN.addKin(o, q.k, q.x || 0, q.z || 0, q.r || 0, Object.assign({}, q.opt)); };
 
 // ---- 房間 ← 狀態 -----------------------------------------------------------------------------------------------------------------------
-HOME.optOf = (id, uid) => { const q = HOME.items[id]; return Object.assign({ it: id, uid }, q.opt, q.use ? { use: q.use } : null); };
+const LINEN = { t_skirt: 1, m_skirt: 2 }, linen = () => LINEN[HOME.state().look.wall] | 0;      // 木床的被褥跟著牆面的款式換：農家拼布、青瓦藍印花、竹雅素麻
+HOME.optOf = (id, uid) => { const q = HOME.items[id]; return Object.assign({ it: id, uid }, q.opt, q.use ? { use: q.use } : null, id === 'bed_farm' && uid ? { v: linen() } : null); };
 HOME.layout = function (roomId) {      // 給房間的 layout()：現在住的那一間用自己的擺法，舊家照原樣
   const s = HOME.state(); if (roomId === HOME.roomId()) return s.objs.map(q => Object.assign({ k: HOME.items[q[1]].k, at: [q[2] / 4, q[3] / 4], r: q[4] }, HOME.optOf(q[1], q[0])));
   for (const t in HOME.rooms) if (HOME.rooms[t].id === roomId) return HOME.rooms[t].start.map(q => Object.assign({ k: HOME.items[q.item].k, at: q.at, r: q.r | 0, fixed: true }, HOME.optOf(q.item, 0), HOME.items[q.item].fac && HOME.items[q.item].fac !== 'bed' ? { use: { label: '', when: () => false, fn() { /* 設施都搬到新家了 */ } } } : null)); return [];
 };
 HOME.extra = function (roomId) {
   const s = HOME.state(), R = {}, H = IN.room.houses, own = roomId === HOME.roomId(); let S = []; for (const t in HOME.rooms) if (HOME.rooms[t].id === roomId) S = HOME.rooms[t].stones; if (!own) return { floors: S.filter(f => !f.grown && f.z + f.d <= IN.room.size[1]) };
+  for (const o of IN.objs) if (o.opt.it === 'bed_farm' && (o.opt.v | 0) !== linen()) { o.opt.v = linen(); o.m = null; }
   const L = HOME.LOOKS[s.look.wall], d = IN.room; for (const h of d.houses.slice(0, 2)) { if (h !== d.houses[0] && (h.style || '') !== (d.houses[0].style || '')) continue; if (h.wall0 === undefined) h.wall0 = h.wall || null; h.wall = L && L.wall || h.wall0 || undefined; }
   R.floors = (s.stones || []).map(i => S[i]).filter(f => f && (!f.grown || s.grown) && f.z + f.d <= d.size[1]); for (const q of s.floors) { const f = HOME.FLOORS[q[3]]; if (!f) continue; const h = inHouse(q[0] + .5, q[1] + .5), y = h >= 0 ? (H[h].y == null ? .15 : H[h].y) + (f.lift || .012) : .02; R.floors.push({ x: q[0], z: q[1], w: q[2], d: 1, y, mat: f.mat, plinth: false }); }
   R.walls = wallRuns(s.walls, H); return R;
