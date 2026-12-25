@@ -151,10 +151,11 @@
     echo: { begin() {                                    // 聽玉: watch the pillars light up, then strike them in the same order
         const R = RUN, n = 5; R.len = 2 + R.tier; R.order = []; for (let i = 0; i < R.len; i++) { let k; do k = (rnd() * n) | 0; while (k === R.order[i - 1]); R.order.push(k); }
         R.pos = []; R.show = 0; R.st = 1; R.hit = 0;
-        for (let i = 0; i < n; i++) { const p = ringPos(i, n, 8); R.pos.push(p); node(Object.assign({}, p, { model: 'ore', ore: 'jade', sc: 1.9, label: '敲響玉柱', act: () => TR.echo.strike(i) })); }
+        for (let i = 0; i < n; i++) { const p = ringPos(i, n, 8); R.pos.push(p); node(Object.assign({}, p, { model: R.s.def && R.s.def.sing ? null : 'ore', ore: 'jade', sc: 1.9, r: 3, label: '敲響玉柱', act: () => TR.echo.strike(i) })); }
         R.hint = '玉柱正在鳴響，記住次序'; toast(R.hint);
       },
-      lit(i, el) { const p = RUN.pos[i]; fx('pillar', { x: p.x, y: RUN.s.y, z: p.z, r: 1, taper: .6, h: 9, style: 0, element: el, dur: .8, a: 1 }); },
+      lit(i, el) { const D = RUN.s.def, p = D && D.sing && D.sing(i, el) || RUN.pos[i];   // 有實體玉柱的場地：由場地發聲發光，回傳柱位
+        fx('pillar', { x: p.x, y: RUN.s.y, z: p.z, r: 1, taper: .6, h: 9, style: 0, element: el, dur: .8, a: 1 }); },
       tick(dt) { const R = RUN; if (R.show >= R.len) return; if ((R.st -= dt) > 0) return; TR.echo.lit(R.order[R.show], 'holy_zen'); R.show++; R.st = 1.05; if (R.show >= R.len) R.hint = '依次序敲響玉柱（0/' + R.len + '）'; },
       strike(i) {
         const R = RUN; if (R.show < R.len) { toast('玉聲未歇，先聽完。'); return; }
