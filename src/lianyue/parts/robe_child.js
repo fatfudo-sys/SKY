@@ -37,7 +37,7 @@ export async function build(ctx) {
   const cross = (s) => vest ? [[0.0050 * s, 1.036, 0.050]] : (s > 0 ? [[-0.012, 1.010, 0.062], [-0.046, 0.950, 0.075], [-0.072, 0.880, 0.070], [-0.086, 0.822, 0.055]] : [[0.003, 1.027, 0.056]]);
   const LW = 0.0125;
   for (const s of [-1, 1]) { // 右襟在下、左襟在上；裡領比外領高出一線
-    const lift = (s > 0 ? 0.0046 : 0) + (vest ? 0.0018 : 0); lapel(neckPts(s, cross(s)), -LW * 0.95 * s, LW * 0.95 * s, 0.0032 + lift, vest ? navy : white, 'kid_collar'); if (!vest) lapel(neckPts(s, cross(s)), LW * 0.62 * s, LW * 1.55 * s, 0.0050 + lift, navy, 'kid_collar_edge'); await rest(); }
+    const lift = (s > 0 ? 0.0046 : 0) + (vest ? 0.0018 : 0); lapel(neckPts(s, cross(s)), -LW * 0.95 * s, LW * 0.95 * s, 0.0032 + lift, vest ? navy : white, 'kid_collar'); if (!vest) lapel(neckPts(s, cross(s)), LW * 0.62 * s, LW * 1.55 * s, 0.0074 + lift, navy, 'kid_collar_edge'); await rest(); }
   /* 頸根圍一圈裡領，俯視時看不到縫 */
   const throat = (p) => sm2(anat.neckSDF(p), anat.torsoSDF(p), 0.026);
   rig.add(kit.shell((u, v) => { const a = (u - 0.5) * 2 * PI, c = Math.cos(a), f = Math.pow(Math.max(c, 0), 1.6), y = lerp(c > 0 ? lerp(1.070, 1.034, f) : lerp(1.070, 1.076, -c), c > 0 ? lerp(1.0900, 1.0720, f) : lerp(1.0900, 1.0965, -c), v); return new V3(...anat.project([Math.sin(a) * 0.036, y, -0.014 + c * 0.037], lerp(0.0062, 0.0040, v), throat).p); }, 40, 7, { thickness: 0.002, closedU: true }), white, { name: 'kid_inner_collar', skin: armSkin }); await rest();
