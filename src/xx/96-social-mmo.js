@@ -662,7 +662,7 @@ function render() {
             '</div>' +
             '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)">' +
               '<div style="font-size:11px;margin-bottom:4px">贈送物品</div>' +
-              (bagItems.length ? '<div style="display:flex;gap:5px"><select id="scGiftItem" style="flex:1">' + bagItems.map(k => '<option value="' + esc(k) + '">' + esc(TL().iname(k)) + ' (x' + TL().has(k) + ')</option>').join('') + '</select><button class="sc-btn gold" id="scGiftBtn">贈送×1</button></div>'
+              (bagItems.length ? '<div style="display:flex;gap:5px"><select id="scGiftItem" style="flex:1">' + bagItems.map(k => { const M = TL().mix ? TL().mix(k) : { 0: TL().has(k) }; return Object.keys(M).map(q => '<option value="' + esc(giftId(k, q)) + '">' + esc(TL().iname(k) + (XX.stars ? XX.stars.tag(k, q) : '')) + ' (x' + M[q] + ')</option>').join(''); }).join('') + '</select><button class="sc-btn gold" id="scGiftBtn">贈送×1</button></div>'
                 : '<div style="font-size:11px;opacity:.65">行囊暫無可贈送物品。</div>') +
             '</div>'
           ) : '<div style="opacity:.7">點擊左側道友檢視修為、五行與裝備，或直接加為道友、組隊、贈禮與友好切磋。</div>') +
@@ -720,7 +720,7 @@ function render() {
   const ptNew = panelEl.querySelector('#scPtNew'); if (ptNew) ptNew.addEventListener('click', createParty);
   const ptLv = panelEl.querySelector('#scPtLeave'); if (ptLv) ptLv.addEventListener('click', leaveParty);
   const gBtn = panelEl.querySelector('#scGiftBtn'), gSel = panelEl.querySelector('#scGiftItem');
-  if (gBtn && gSel && inspectId) gBtn.addEventListener('click', () => sendGift(inspectId, gSel.value, 1));
+  if (gBtn && gSel && inspectId) gBtn.addEventListener('click', () => { const a = gSel.value.split('~'); sendGift(inspectId, a[0], 1, '', a[1] || '0'); });
   const cAll = panelEl.querySelector('#scClaimAll'); if (cAll) cAll.addEventListener('click', () => claimMail('*'));
 }
 

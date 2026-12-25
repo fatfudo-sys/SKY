@@ -42,7 +42,8 @@ function odds(r, pv) {
 CR._setForge({ rec, elMats, blocked, odds, roll });
 
 // ---- 場地：雲夢宗煉器坊（鐵無鋒的大爐）開爐，成功率 +5，品質也跟著好一點 ----
-const here = () => (P.y > 130 && Math.hypot(P.x - 43.9, P.z + 13) < 11 && !(XX.interior && XX.interior.active) ? { id: 'sect', name: '雲夢宗・煉器坊', fire: 5 } : null);
+const homeForge = () => { const H = XX.home; if (!H || !H.level || !H.isHome || !H.isHome()) return null; const l = H.level('bench'); return l >= 3 ? { id: 'home', name: '自家工房', fire: l - 2 } : null; };      // 工房三、四、五級：+1／2／3
+const here = () => (P.y > 130 && Math.hypot(P.x - 43.9, P.z + 13) < 11 && !(XX.interior && XX.interior.active) ? { id: 'sect', name: '雲夢宗・煉器坊', fire: 5 } : homeForge());
 if (!CR.place('forging')) CR.setPlace('forging', { bonus: () => ({ place: (here() || { fire: 0 }).fire, badge: 0 }) });
 
 CR.gear = {

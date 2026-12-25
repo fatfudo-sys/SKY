@@ -318,7 +318,7 @@ function raidNode(nid) {
   const n = NODES[nid || S2.curNode]; if (!n || !n.owner) return false;
   const st = n.tier === 'upstream' ? 280 : n.tier === 'midstream' ? 160 : 90;
   try { C.addStones ? C.addStones(st) : (XX.player.stones += st); } catch (e) { /* */ }
-  if (n.drops && n.drops.length) give(n.drops[0], 1);
+  if (n.drops && n.drops.length) give(n.drops[0], 1, XX.stars ? XX.stars.treasure(n.tier === 'upstream' ? 2 : 1) : 0);
   addRep(n.owner, -35);
   S2.threat = clamp(S2.threat + 20, 0, 100);
   save();

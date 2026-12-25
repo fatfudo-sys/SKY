@@ -38,5 +38,8 @@ function info(id, k) {
 const useMode = () => (XX.craft && XX.craft.useMode ? XX.craft.useMode() : 'low');
 const how = () => useMode();
 Object.assign(TL.pillHook, { how, mul, buff, after });
+// ---- 角色面板「其他加成」：正在生效的丹藥，一行寫完（丹韻＝完美丹的加乘） ----
+const left = t => (t >= 60 ? Math.ceil(t / 60) + ' 分' : Math.ceil(t) + ' 秒');
+(XX.statSources = XX.statSources || []).push(() => { const L = TL.buffList().filter(b => /^(pf|dan)_/.test(b.id) && b.t > 0); return L.length ? { src: '丹藥', name: L.some(b => /^pf_/.test(b.id)) ? '丹韻加乘' : '藥力', text: L.map(b => b.name.replace('丹韻・', '「') + (/^pf_/.test(b.id) ? '」' : '：') + b.desc + '（剩 ' + left(b.t) + '）').join('；') } : null; });
 
 XX.pills = { MUL, BK, BD, BRK, BRK_MAX, bonuses, bonusOf, bonusName, rollBonus, lines, mul, buff, after, brk, info, isBrk, use: useMode, setUse: m => XX.craft && XX.craft.setUseMode(m) };

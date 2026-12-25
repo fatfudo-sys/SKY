@@ -624,7 +624,7 @@ function line(id) {
   const st = stepOf(id), a = Z().on[id]; if (!st) return ''; let x = '';
   if (st.k === 'kill') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '）';
   else if ((st.k === 'look' && st.spots.length > 1) || st.k === 'gather' || st.k === 'seq') x = '（' + a.v.length + '/' + (st.n || (st.spots || st.order).length) + '）' + (st.k === 'seq' && st.hint ? '　' + st.hint : '');
-  if (st.k === 'craft') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '，按 L 開' + (st.cr === 'forge' ? '煉器' : '煉丹閣') + '）';
+  if (st.k === 'craft') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '，' + (st.cr === 'forge' ? 'U 煉器' : 'L 煉丹') + '）';
   if (st.k === 'dan' && XX.mijing) x = '　' + XX.mijing.rateText(st.pill);
   if (FIGHT && FIGHT.q === id) { const F = FIGHT; x = st.k === 'wave' ? '（第 ' + F.wave + '/' + st.waves + ' 波・餘 ' + F.foes.filter(e => e.alive).length + '）' : st.k === 'hold' ? '（' + Math.floor(F.hold) + '/' + st.sec + ' 息）' : st.k === 'escort' ? '（' + Math.round(F.dist / Math.max(1, F.len) * 100) + '%）' : ''; if (st.guard || F.fig) x += '　' + (st.guard || st.npc) + ' ' + Math.ceil(F.hp) + '%'; }
   if (RUN && RUN.q === id && RUN.k === 'fly') x = '（光環 ' + (RUN.i - 1) + '/' + (RUN.pts.length - 1) + '・' + Math.ceil(RUN.t) + ' 息）';

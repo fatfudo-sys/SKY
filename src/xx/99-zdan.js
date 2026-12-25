@@ -83,11 +83,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     return { ok: true, fee: g > 1 && SV.b < g ? FEE[g] : 0 };
   }
   const bonus = rec => { const v = here(); return { place: usable(v) ? v.fire : 0, badge: SV.b >= gr(rec) ? 2 * SV.b : 0 }; };
-  function barHTML() {
-    const v = here(), u = usable(v);
-    return '<div style="flex-basis:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap">爐火：<b style="color:' + GC[u ? v.max : 1] + '">' + (u ? v.full + '（可煉至' + GN[v.max] + '，成功率 +' + v.fire + '%）' : '隨身小爐（只能煉凡品）') + '</b><button class="cr-btn" id="xxCraftDan">丹道總覽</button></div>';
-  }
-  CR.setDan({ gate, bonus, barHTML, title });
+  CR.setDan({ gate, bonus, title });
 
   // ---------------------------------------------------------------------------------------------
   // 4. 行情
@@ -114,8 +110,10 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   const flux = (v, id) => .85 + .35 * hash(SV.seed + '|' + SV.cyc + '|' + v.id + '|' + id);
   const disc = () => 1 - .03 * SV.b;                     // 銘牌折扣：至多 -15%
   const row = (v, id) => v.mats.concat(v.pills).find(w => w[0] === id);
+  // 藥材的星等：每一輪約三成的貨是一星；公會與丹宗偶爾有二星。整輪同一味都是同一星，價錢跟著貴
+  const STARK = [1, 1.45, 2.1], starOf = (v, id) => { if (!XX.stars || !XX.stars.able(id)) return 0; const h = hash(SV.seed + '*' + SV.cyc + v.id + id); return v.max >= 4 && h < .1 ? 2 : h < .34 ? 1 : 0; };
   function buyPrice(v, id) {
-    const w = row(v, id); if (!w) return 0; const f = flux(v, id) * disc();
+    const w = row(v, id); if (!w) return 0; const f = flux(v, id) * disc() * STARK[starOf(v, id)];
     if (v.cur === '文') return Math.max(1, Math.round(w[2] * f));
     return Math.max(1, Math.ceil(value(id) * (OUT[id] ? 1.25 : 1.3) * (w[3] ? RARE : 1) * f));
   }
@@ -134,13 +132,14 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     const v = V[vid]; if (!v || !at(v)) return false; roll();
     if (left(v, id) < 1) { toast('這一輪的貨賣完了。'); return false; }
     const c = buyPrice(v, id); if (!pay(v, c)) return false;
-    (SV.buy[vid] = obj(SV.buy[vid]))[id] = (SV.buy[vid][id] | 0) + 1; TL.give(id, 1); save(); XX.emit('danTrade', 'buy', id, c); toast('購得 ' + iname(id) + '（−' + c + ' ' + v.cur + '）'); return c;
+    (SV.buy[vid] = obj(SV.buy[vid]))[id] = (SV.buy[vid][id] | 0) + 1; { const st = starOf(v, id); TL.give(id, 1, st); save(); XX.emit('danTrade', 'buy', id, c); toast('購得 ' + iname(id) + (st ? ' ' + '★'.repeat(st) : '') + '（−' + c + ' ' + v.cur + '）'); } return c;
   }
+  const nextKey = id => Object.keys(TL.mix(id))[0] || '0', tagOf = (id, k) => (XX.stars ? XX.stars.tag(id, k) : '');      // 賣出與交付都先拿最尋常的那一份
   function sell(vid, id) {
     const v = V[vid]; if (!v || !at(v) || !sellable(v, id)) return false; roll();
     if ((SV.sold[id] | 0) >= SOLDMAX) { toast('市面上這味貨太多了，過一陣子再來。'); return false; }
-    const c = sellPrice(v, id); if (!TL.take(id, 1)) return false;
-    SV.sold[id] = (SV.sold[id] | 0) + 1; earn(v, c); save(); XX.emit('danTrade', 'sell', id, c); toast('賣出 ' + iname(id) + '（+' + c + ' ' + v.cur + '）'); return c;
+    const c = sellPrice(v, id), k = nextKey(id); if (!TL.take(id, 1)) return false;
+    SV.sold[id] = (SV.sold[id] | 0) + 1; earn(v, c); save(); XX.emit('danTrade', 'sell', id, c); toast('賣出 ' + iname(id) + tagOf(id, k) + '（+' + c + ' ' + v.cur + '）'); return c;
   }
   const at = v => usable(v) && here() === v;
 
@@ -234,7 +233,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     return el;
   }
   const tag = g => '<span class="g" style="color:' + GC[g] + '">[' + GN[g] + ']</span>';
-  const pic = id => { const h = XX.itemPage ? XX.itemPage.icon(id, 40) : ''; return h ? '<span class="xx-bi" style="margin:0">' + h + '</span>' : ''; };
+  const pic = (id, k) => { const h = XX.itemPage ? XX.itemPage.icon(id, 40, k == null ? undefined : String(k)) : ''; return h ? '<span class="xx-bi" style="margin:0">' + h + '</span>' : ''; };
   const matLine = r => r.mats.map(([m, n]) => '<span class="' + (has(m) < n ? 'no' : '') + '">' + esc(iname(m)) + ' ' + has(m) + '/' + n + '</span>').join('、');
   const BODY = {
     map() {
@@ -246,8 +245,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     },
     ord(v) { return '<small>有人等丹。交付得賞金、丹譽與熟練度；每輪行情換一批。</small>' + (SV.ord[v.id] || []).map((o, i) => { const r = OUT[o.p]; return '<div class="d-r">' + pic(o.p) + '<div>' + tag(r ? gr(r) : 1) + '<b>' + esc(iname(o.p)) + ' ×' + o.n + '</b><br><small>' + o.who + '所求　持有 ' + has(o.p) + '</small></div><span class="p">' + o.pay + ' ' + v.cur + '</span><button data-ord="' + i + '"' + (o.d || has(o.p) < o.n ? ' disabled' : '') + '>' + (o.d ? '已交付' : '交付') + '</button></div>'; }).join(''); },
     ref(v) { return '<small>由' + v.npc + '代煉，藥材自備，失敗則藥材盡毀。</small>' + RX.filter(r => gr(r) <= v.max).sort((a, b) => gr(b) - gr(a) || a.reqLv - b.reqLv).map(r => { const c = comm(v, r), me = CR.calcRate(r.id, { assist: 'none' }).rate; return '<div class="d-r">' + pic(r.out) + '<div>' + tag(gr(r)) + '<b>' + esc(r.name) + ' ×' + r.qty + '</b><br><small>' + matLine(r) + '<br>代煉 ' + c.rate + '%　自己煉 ' + me + '%</small></div><span class="p">' + c.fee + ' ' + v.cur + '</span><button data-ref="' + r.id + '"' + (lack(r).length || purse(v) < c.fee ? ' disabled' : '') + '>託煉</button><button data-brew="' + r.id + '">自煉</button></div>'; }).join(''); },
-    buy(v) { const f = (h, L) => '<h4>' + h + '</h4>' + L.map(w => { const n = left(v, w[0]), c = buyPrice(v, w[0]); return '<div class="d-r">' + pic(w[0]) + '<div><b>' + esc(iname(w[0])) + '</b>' + (w[3] ? ' <span class="no">稀</span>' : '') + ' <small>餘 ' + n + '　持有 ' + has(w[0]) + '<br>' + esc((TL.items[w[0]] || {}).desc || '') + '</small></div><span class="p">' + c + ' ' + v.cur + '</span><button data-buy="' + w[0] + '"' + (n < 1 || purse(v) < c ? ' disabled' : '') + '>' + (n < 1 ? '售罄' : '買') + '</button></div>'; }).join(''); return f('藥材', v.mats) + f('丹藥', v.pills); },
-    sell(v) { const L = Object.keys(TL.state.bag).filter(id => has(id) > 0 && sellable(v, id)); return '<small>賣得越多價越低，每輪行情回升一半。' + (v.cur === '文' ? '這裡只收凡品丹與尋常草藥。' : '這裡收黃品以上、' + GN[v.max] + '以下的丹藥與藥材。') + '</small>' + (L.length ? L.map(id => { const s = SV.sold[id] | 0; return '<div class="d-r">' + pic(id) + '<div>' + (OUT[id] ? tag(gr(OUT[id])) : '') + '<b>' + esc(iname(id)) + '</b> <small>持有 ' + has(id) + (s ? '　本輪已售 ' + s + '/' + SOLDMAX : '') + '</small></div><span class="p">' + sellPrice(v, id) + ' ' + v.cur + '</span><button data-sell="' + id + '"' + (s >= SOLDMAX ? ' disabled' : '') + '>賣一份</button></div>'; }).join('') : '<div class="d-r"><div>行囊裡沒有這裡收的東西。</div></div>'); },
+    buy(v) { const f = (h, L) => '<h4>' + h + '</h4>' + L.map(w => { const n = left(v, w[0]), c = buyPrice(v, w[0]), st = starOf(v, w[0]); return '<div class="d-r">' + pic(w[0], st) + '<div><b>' + esc(iname(w[0])) + '</b>' + (st ? ' <span style="color:#ffd05a">' + '★'.repeat(st) + '</span>' : '') + (w[3] ? ' <span class="no">稀</span>' : '') + ' <small>餘 ' + n + '　持有 ' + has(w[0]) + '<br>' + esc((TL.items[w[0]] || {}).desc || '') + '</small></div><span class="p">' + c + ' ' + v.cur + '</span><button data-buy="' + w[0] + '"' + (n < 1 || purse(v) < c ? ' disabled' : '') + '>' + (n < 1 ? '售罄' : '買') + '</button></div>'; }).join(''); return f('藥材', v.mats) + f('丹藥', v.pills); },
+    sell(v) { const L = Object.keys(TL.state.bag).filter(id => has(id) > 0 && sellable(v, id)); return '<small>先賣最尋常的那一份；收購不看星與紋。賣得越多價越低，每輪行情回升一半。' + (v.cur === '文' ? '這裡只收凡品丹與尋常草藥。' : '這裡收黃品以上、' + GN[v.max] + '以下的丹藥與藥材。') + '</small>' + (L.length ? L.map(id => { const s = SV.sold[id] | 0, k = nextKey(id); return '<div class="d-r">' + pic(id, k) + '<div>' + (OUT[id] ? tag(gr(OUT[id])) : '') + '<b>' + esc(iname(id)) + '</b> <small>持有 ' + has(id) + (k !== '0' ? '　<span class="no">只剩有' + (OUT[id] ? '紋' : '星') + '的了，價錢一樣</span>' : '') + (s ? '　本輪已售 ' + s + '/' + SOLDMAX : '') + '</small></div><span class="p">' + sellPrice(v, id) + ' ' + v.cur + '</span><button data-sell="' + id + '"' + (s >= SOLDMAX ? ' disabled' : '') + '>賣一份</button></div>'; }).join('') : '<div class="d-r"><div>行囊裡沒有這裡收的東西。</div></div>'); },
     exam(v) {
       if (QZQ) { const q = QZQ.list[QZQ.i]; return '<h4>筆試・' + BADGE[QZQ.g].n + '（' + (QZQ.i + 1) + '/3，答對兩題通過）</h4><p>' + esc(q.q) + '</p>' + q.o.map((o, i) => '<div class="d-r"><div>' + esc(o) + '</div><button data-ans="' + i + '">選這個</button></div>').join(''); }
       return '<small>先答三問，再在此處親手煉成一爐同品的丹（藥材自備，失敗可再煉，不必重考筆試）。</small>' + BADGE.map((b, g) => { if (!g || b.v !== v.id) return ''; const w = examWhy(g), p = SV.ex && SV.ex.g === g; return '<div class="d-r"><div>' + tag(g) + '<b>' + b.n + '</b><br><small>煉丹 ' + b.lv + ' 級、丹譽 ' + b.rep + '　賞 ' + b.st + ' 靈石' + (w ? '<br><span class="' + (SV.b >= g ? '' : 'no') + '">' + w + '</span>' : p ? '<br>筆試已過：請在此煉成任一' + GN[g] + '丹' : '') + '</small></div>' + (p ? '<button data-brew="1">開爐</button>' : '<button data-exam="' + g + '"' + (w ? ' disabled' : '') + '>應考</button>') + '</div>'; }).join('');

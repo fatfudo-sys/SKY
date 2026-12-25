@@ -1607,7 +1607,8 @@ function drawMini() {
   // [XX town] quest target + rumour places: pin inside the range, rim pointer outside
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : '#3f8d78';
+    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
+    if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
       const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
       g.beginPath(); g.moveTo(x, y - rr * 1.3); g.lineTo(x + rr, y); g.lineTo(x, y + rr * 1.3); g.lineTo(x - rr, y); g.closePath();
@@ -1666,8 +1667,8 @@ function drawBigMap() {
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
     const m = mk[i], qk = m.kind === 'quest', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
     g.beginPath(); g.moveTo(mx, my - rr * 1.35); g.lineTo(mx + rr, my); g.lineTo(mx, my + rr * 1.35); g.lineTo(mx - rr, my); g.closePath();
-    g.fillStyle = qk ? '#e2b84c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
-    if (m.name) label(m.name, mx, my - rr * 1.35 - 9 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, qk ? '#7a5a1c' : '#2d6a5a', 2.5 * dpr);
+    g.fillStyle = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
+    if (m.name) label(m.name, mx, my - rr * 1.35 - 9 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, qk ? '#7a5a1c' : m.kind === 'place' ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
   }
   const b = XX.enemySys && XX.enemySys.boss; if (b && b.alive) { g.beginPath(); g.arc(X(b.x), Y(b.z), 5 * dpr, 0, 7); g.fillStyle = '#7a1a10'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
   const x = X(P.x), y = Y(P.z);

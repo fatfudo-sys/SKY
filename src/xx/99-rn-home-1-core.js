@@ -89,7 +89,8 @@ HOME.costText = c => { const R = []; for (const k in c || {}) { const I = TL() &
 const purse = () => { try { XX.combat.save(); } catch (e) { XX.logErr('home:purse', e); } };      // 靈石記在人物那一份，平常十五秒才存一次：花掉的要跟買到的一起落地，重新整理才不會錢貨兩得
 HOME.pay = function (c) {      // 先用身上的，再用庫房的
   const m = HOME.short(c); if (m.length) return { ok: false, why: '還差' + m.map(q => ((TL() && TL().items[q[0]] || {}).name || q[0]) + '×' + q[1]).join('、'), short: m };
-  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n, 1); } if (c && c.靈石) purse(); return { ok: true };
+  let sn = 0, ss = 0; const add = m => { for (const k in m || {}) { sn += m[k]; ss += m[k] * XX.vr.star(k); } };      // 用掉的料平均幾星（灶房用）
+  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { add(TL().takeV(id, a)); n -= a; } if (n > 0) add(HOME.store.takeV(id, n)); } if (c && c.靈石) purse(); return { ok: true, star: sn ? ss / sn : 0 };
 };
 HOME.refund = function (c) { for (const k in c || {}) { if (k === '靈石') { XX.player.stones += c[k]; purse(); } else { const id = HOME.idOf(k); if (id && TL()) TL().give(id, c[k]); } } };
 

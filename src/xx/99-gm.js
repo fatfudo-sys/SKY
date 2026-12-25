@@ -30,9 +30,11 @@ function groundNear(o, i, n, r) {
   }
   return { x: o.x + 3, z: o.z };
 }
+const okKey = (id, k) => (XX.vr && XX.vr.allow && k && XX.vr.keyOf(k) !== '0' && XX.vr.allow(id, XX.vr.keyOf(k)) ? k : '0');
 const HANDLERS = {
   set(c) {
     const out = [];
+    if (XX.craft && (num(c.danLv) || num(c.forgeLv))) { const s = XX.craft.state(), o = {}; for (const [k, t, n] of [['danLv', 'alchemy', '煉丹'], ['forgeLv', 'forging', '煉器']]) if (num(c[k])) { o[t] = Object.assign(s[t], { lv: int(c[k], 1, 20), xp: 0 }); out.push(n + ' ' + o[t].lv + ' 級'); } XX.craft._set(o); XX.emit('craftState', 'alchemy'); }
     if (c.m && setTrack('m', c.m)) out.push('武道 ' + RT()[c.m.r].name + ' ' + (c.m.lv | 0) + ' 級');
     if (c.i && setTrack('i', c.i)) out.push('仙道 ' + RT()[c.i.r].name + ' ' + (c.i.lv | 0) + ' 級');
     if (num(c.stones)) { C.addStones(int(c.stones, 0, 1e9) - (PL.stones | 0)); out.push('靈石 ' + PL.stones); }
@@ -51,10 +53,11 @@ const HANDLERS = {
     const spec = GG.roll(o); if (!spec) return '';
     if (num(s.up)) spec.up = int(s.up, 0, 30);
     if (num(s.so)) spec.so = int(s.so, 0, 3);
+    if (c.spec.ln != null || c.spec.px != null) { spec.ln = int(num(s.ln) ? s.ln : 0, 0, 3); if (num(s.px) && GG.AFFIXES[s.px | 0]) { spec.ln = 3; spec.px = s.px | 0; } if (XX.craft && XX.craft.gear) XX.craft.gear.sign(spec); }      // 煉器成品：器紋、完美、自有其名
     const id = TL.giveGear(spec);
     return id ? '裝備 ' + TL.items[id].name : '';
   },
-  item(c) { const n = int(c.n || 1, 1, 9999); return TL.items[c.id] && !TL.items[c.id].gen && TL.give(c.id, n) ? TL.items[c.id].name + ' ×' + n : ''; },
+  item(c) { const n = int(c.n || 1, 1, 9999); return TL.items[c.id] && !TL.items[c.id].gen && TL.give(c.id, n, c.k) ? TL.items[c.id].name + (XX.stars ? XX.stars.tag(c.id, okKey(c.id, c.k)) : '') + ' ×' + n : ''; },
   heal() {
     if (PL.dead) { const x = P.x, y = P.y, z = P.z, w = P.yaw; try { C.respawn(); XX.teleport(x, z, w, y); } catch (e) { XX.logErr('gm.revive', e); } if (XX.state === 'dead') XX.setState('play'); }
     PL.hp = PL.hpMax; PL.mp = PL.mpMax; if (PL.spMax > 0) PL.sp = PL.spMax; return '氣血法力全復';
@@ -129,7 +132,7 @@ const TABS = {
     const R = RT(), rs = (a, z) => opt('', '不變') + R.slice(a, z).map(q => opt(q.idx, q.name + '（1～' + q.max + '）')).join('');
     return '<div class="gm-info"></div>' +
       '<div class="gm-g2">' + fld('武道', '<select data-f="mr">' + rs(0, 4) + '</select>') + fld('等級', inp('ml')) + fld('仙道', '<select data-f="ir">' + rs(4) + '</select>') + fld('等級', inp('il')) +
-      fld('靈石', inp('stones')) + fld('銅錢', inp('coins')) + fld('屬性點', inp('statPts')) + fld('技能點', inp('skillPts')) + '</div>' +
+      fld('靈石', inp('stones')) + fld('銅錢', inp('coins')) + fld('屬性點', inp('statPts')) + fld('技能點', inp('skillPts')) + fld('煉丹等級', inp('danLv')) + fld('煉器等級', inp('forgeLv')) + '</div>' +
       '<div class="gm-row">' + b('apply', '套用參數', 'hi') + b('sect', '拜入宗門') + b('heal', '復活・補滿') + '</div>' +
       '<div class="gm-row">' + b('goto', '傳送過去') + b('bring', '召來身邊') + b('kick', '請離頻道', 'warn') + b('resetpw', '密碼重設為 0000', 'warn') + '</div>' +
       '<div class="gm-row"><input data-f="say" maxlength="120" placeholder="全頻道公告">' + b('say', '公告') + '</div>';
@@ -141,8 +144,9 @@ const TABS = {
       [1, 2].map(i => fld('屬性 ' + i, '<select data-f="el' + i + '">' + opt('', i === 1 ? '隨機' : '無') + (i === 1 ? opt('none', '無屬性') : '') + GG.EL_IDS.map(k => opt(k, GG.ELS[k].n)).join('') + '</select>')).join('') +
       fld('強化 +', inp('up', '0')) + fld('妖核孔', '<select data-f="so">' + opt('', '隨機') + [0, 1, 2, 3].map(n => opt(n, n + ' 孔')).join('') + '</select>') +
       [0, 1, 2, 3].map(i => fld('詞條 ' + (i + 1), '<select data-f="af' + i + '">' + opt('', '隨機') + GG.AFFIXES.map((a, k) => opt(k, a[0].replace(/的$/, '') + (a[1] === 'leg' ? '（傳奇）' : ''))).join('') + '</select>')).join('') +
+      fld('器紋', '<select data-f="ln">' + opt('', '非煉器') + ['無紋', '一紋', '二紋', '三紋', '完美'].map((t, i) => opt(i, t)).join('') + '</select>') +
       '</div><div class="gm-row"><span class="gm-pv"></span><span class="gm-note"></span>' + b('gear', '生成裝備', 'hi') + '</div>' +
-      '<div class="gm-row"><input data-f="item" list="xxGmItems" placeholder="物品名稱（丹藥・材料・妖核道具）"><input data-f="itemN" value="1" inputmode="numeric" style="width:58px">' + b('item', '給予') + '</div>' +
+      '<div class="gm-row"><input data-f="item" list="xxGmItems" placeholder="物品名稱（丹藥・材料・妖核道具）"><select data-f="itemK" aria-label="成色" style="flex:0 1 128px">' + keyOpts('') + '</select><input data-f="itemN" value="1" inputmode="numeric" style="width:58px">' + b('item', '給予') + '</div>' +
       '<datalist id="xxGmItems">' + itemList().map(q => '<option value="' + esc(q[1]) + '">').join('') + '</datalist>';
   }],
   mob: ['怪物', () => '<div class="gm-g2">' +
@@ -156,6 +160,11 @@ const TABS = {
       '<div class="gm-g2">' + fld('傷害 +%', '<input data-f="dmg" inputmode="numeric" value="' + self.dmg + '">') + fld('移速 +%', '<input data-f="move" inputmode="numeric" value="' + self.move + '">') + fld('座標 X', inp('tx', String(Math.round(P.x)))) + fld('座標 Z', inp('tz', String(Math.round(P.z)))) + '</div>' +
       '<div class="gm-row">' + b('selfmod', '套用加成', 'hi') + b('goxz', '傳送到座標') + '</div><div class="gm-note">這一頁只作用於自己，離線後即失效。</div>']
 };
+/** 成色：材料選星、丹藥選紋與完美的加乘；沒選物品時只有素品 */
+function keyOpts(id) {
+  const SR = XX.stars, L = [['0', '素品']]; if (id && SR && SR.able(id)) for (const n of [1, 2, 3]) L.push([n, '★'.repeat(n)]); if (id && SR && SR.isPill(id)) { L[0][1] = '無紋'; for (const n of [1, 2, 3]) L.push([n, '一二三'[n - 1] + '紋']); for (const q of XX.pills.bonuses(id)) L.push([q.key, '完美・' + q.name]); }
+  return L.map(q => opt(q[0], q[1])).join('');
+}
 function itemList() { const o = []; for (const k in TL.items) { const t = TL.items[k]; if (t && t.name && !t.gen && t.kind !== 'quest') o.push([k, t.name]); } return o; }
 
 function css() {
@@ -181,7 +190,7 @@ function build() {
     '<div class="gm-tabs">' + Object.keys(TABS).map(k => '<button type="button" data-t="' + k + '">' + TABS[k][0] + '</button>').join('') + '</div><div class="gm-c"></div><div class="gm-msg" role="status"></div></div>';
   for (const ev of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'wheel', 'touchstart']) el.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') toggle(false); }, { passive: true });
   el.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; e.stopPropagation(); if (t.dataset.t) { tab = t.dataset.t; render(); } else if (t.dataset.a) act(t.dataset.a, t); });
-  el.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'cat' || f === 'grade') bases(); if (tab === 'gear') preview(); if (f === 'target') look(); });
+  el.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'cat' || f === 'grade') bases(); if (f === 'item') { const s = el.querySelector('[data-f=itemK]'), q = itemList().find(x => x[1] === e.target.value || x[0] === e.target.value), o = s.value; s.innerHTML = keyOpts(q ? q[0] : ''); s.value = o; if (!s.value) s.value = '0'; } if (tab === 'gear') preview(); if (f === 'target') look(); });
   document.body.appendChild(el);
 }
 const val = f => { const q = el.querySelector('.gm-c [data-f=' + f + ']'); return q ? q.value.trim() : ''; };
@@ -229,7 +238,7 @@ async function act(a, t) {
     if (val('mr') !== '') c.m = { r: +val('mr'), lv: +val('ml') || 1 }; if (val('ir') !== '') c.i = { r: +val('ir'), lv: +val('il') || 1 };
     const cur = info && info.data;                             // only the level given: keep the realm
     if (!c.m && num(val('ml')) && cur && cur.m) c.m = { r: cur.m.r, lv: +val('ml') }; if (!c.i && num(val('il')) && cur && cur.i) c.i = { r: cur.i.r, lv: +val('il') };
-    for (const k of ['stones', 'coins', 'statPts', 'skillPts']) if (num(val(k))) c[k] = +val(k);
+    for (const k of ['stones', 'coins', 'statPts', 'skillPts', 'danLv', 'forgeLv']) if (num(val(k))) c[k] = +val(k);
     if (Object.keys(c).length === 1) return say('請先填寫要更改的項目', true);
     send(c, '參數已更改');
   }
@@ -252,9 +261,10 @@ async function act(a, t) {
     if (val('base') !== '') s.b = +val('base'); if (val('so') !== '') s.so = +val('so');
     if (e1 || val('el2')) s.els = [...new Set([e1, val('el2')])].filter(x => x && x !== 'none');
     const af = [...new Set([0, 1, 2, 3].slice(0, s.g).map(i => val('af' + i)).filter(x => x !== '').map(Number))]; if (af.length) s.af = af;
+    if (val('ln') !== '') { s.ln = Math.min(3, +val('ln')); if (+val('ln') === 4) { const L = GG.AFFIXES.map((a, i) => i).filter(i => GG.AFFIXES[i][1] !== 'leg'); s.px = L[Math.floor(Math.random() * L.length)]; } }
     send({ op: 'gear', spec: s }, GG.GRADES[s.g].n + GG.QUALS[s.q].n + GG.CATS[s.cat].n);
   }
-  else if (a === 'item') { const v = val('item'), q = itemList().find(x => x[1] === v || x[0] === v); if (!q) return say('沒有這個物品', true); send({ op: 'item', id: q[0], n: +val('itemN') || 1 }, q[1]); }
+  else if (a === 'item') { const v = val('item'), q = itemList().find(x => x[1] === v || x[0] === v); if (!q) return say('沒有這個物品', true); const k = okKey(q[0], val('itemK')); send({ op: 'item', id: q[0], n: +val('itemN') || 1, k: k === '0' ? undefined : k }, q[1] + (XX.stars ? XX.stars.tag(q[0], k) : '')); }
   else if (a === 'mob') { const c = { op: 'mob', live: 1, type: val('type'), n: +val('n') || 1 }; if (val('rank') !== '') c.rank = +val('rank'); if (val('prefix')) c.prefix = val('prefix'); if (num(val('p'))) c.p = +val('p'); send(c, '召喚 ' + (ES.types[c.type].name || c.type)); }
   else if (a === 'wb') {
     const i = +val('wb'); if (P.fly) return say('請先落地', true);
