@@ -42,8 +42,8 @@ H.facPut = function (id, at) {      // 沒有地方就收進庫房
   const q = H.facItem(id), s = H.state(); if (!q || H.owned(q.id)) return null; if (!at) { H.store.add(q.id, 1); return null; } for (const o of at.away || []) if (!o.gone) H.stowRaw(o);
   const uid = s.nid++, o = IN.add(q.k, at.x, at.z, at.r, H.optOf(q.id, uid), true); s.objs.push([uid, q.id, Math.round(at.x * 4), Math.round(at.z * 4), at.r]); H.kin(o); H.sync(); H.save(true); XX.emit('homeChanged'); return o;
 };
-// 等級有了、東西卻不見（舊存檔、範本換掉）：補一件在庫房
-XX.on('interiorEnter', () => { if (!H.isHome()) return; for (const id in H.fac) { const q = H.facItem(id); if (q && !q.need && H.level(id) > 0 && !H.owned(q.id)) H.store.add(q.id, 1); H.facRefresh(id); } });
+// 等級有了、東西卻不見（舊存檔、動工那一幕演到一半就關掉）：照樣擺出來，沒有空位才收進庫房
+XX.on('interiorEnter', () => { if (!H.isHome()) return; for (const id in H.fac) { const q = H.facItem(id); if (q && !q.need && H.level(id) > 0 && !H.owned(q.id)) { let at = null; try { at = H.facSpot(id); } catch (e) { /* 收進庫房 */ } H.facPut(id, at); if (!at) XX.ui && XX.ui.toast && XX.ui.toast(H.fac[id].name + '收在庫房裡，到「佈置」就能擺出來。'); } H.facRefresh(id); } });
 
 // ---- 臥榻：安眠 ---------------------------------------------------------------------------------------------------------------------------------------
 const SLEEP = [0, 0, 10, 15, 20, 25];
