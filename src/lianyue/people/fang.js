@@ -41,7 +41,7 @@ async function outfit(ctx) {
   const rows = M.flare(0.44, 0.004, 0.006), stops = [[0, NV], [0.7, NV], [1, DK]], art = (n) => (x, w, h, P) => { coarse(x, w, h, '#6a6f98', '#2e3250', 1.5); x.strokeStyle = 'rgba(18,20,40,.55)'; x.lineWidth = 1.4; x.setLineDash([7, 5]); x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(i / 20 * w, h - P(i / 20) - 22); x.stroke(); x.setLineDash([]); if (n) patch(x, w * 0.36, h * 0.66, 66, 74, 0.10, TL, STITCH, 1.2); };
   const under = fabric('lin', { ...cl, color: DK, side: ctx.GX.FrontSide });
   await M.skirt('skirt_outer', { a0: 1.30, a1: PI - 0.03, y: (u) => 0.585 + 0.012 * sin(u * 5), rows, off: 0.0250, chains: 4, segs: 4, nu: 26, bw: 0, rim: [0, 0, 0], cl, stops, pleat: 5, pleatA: 0.24, pleatC: '20,22,50', lining: under, wm: 380, art: art(0) });
-  await M.skirt('skirt_front', { a0: 0.05, a1: 1.40, y: (u) => 0.600 + 0.010 * sin(u * 4), rows, off: 0.0320, chains: 4, segs: 4, nu: 22, bw: 0, rim: [0, 0, 0], cl, stops, pleat: 4, pleatA: 0.22, pleatC: '20,22,50', lining: under, wm: 360, like: 'skirt_front0', each: null, art: art(0) });
+  const F = await M.skirt('skirt_front', { a0: 0.05, a1: 1.40, y: (u) => 0.600 + 0.010 * sin(u * 4), rows, off: 0.0320, chains: 4, segs: 4, nu: 22, bw: 0, rim: [0, 0, 0], cl, stops, pleat: 4, pleatA: 0.22, pleatC: '20,22,50', lining: under, wm: 360, like: 'skirt_front0', each: null, art: art(0) });
 
   /* 長褲、綁腿、布鞋 */
   await M.slacks({ ...cl, map: R.art(64, 256, 100, 200, (x, w, h) => { grad(x, 0, 0, w, h, [[0, DK], [1, DK]]); }) }, { bottom: 0.36, e0: 0.010, e1: 0.022, tie: 0.44 });
@@ -50,7 +50,9 @@ async function outfit(ctx) {
 
   /* 鏽橙寬腰帶：繞兩圈、前左打一個大結 */
   const bh = 0.044 * q; T.belt(yW - bh, yW + bh, 0.0105, rust, { uvRep: 5, nv: 9, bulge: 0.0060, shade: (p) => 0.84 + 0.16 * sin((p[1] - yW) * 260 + Math.atan2(p[0], p[2]) * 2) }); for (const y of [-0.30, 0.42]) T.beltCord(yW + y * bh, 0.0168, [0.0030, 0.0026], cord);
-  await M.tie({ a: 0.52, y: 1.112, g: 0.026, s: 0.046, mat: rust, trim: null, center: false, rows, tails: [[0.05, 0.36, 0.024, 0.052], [-0.13, 0.27, 0.021, 0.046]] });
+  await M.tie({ a: 0.52, y: 1.112, g: 0.026, s: 0.046, mat: rust, trim: null, center: false, tails: [] });
+  // 兩條垂帶貼著左前片、跟著它一起動，跑起來才不會戳進裙片
+  for (const [i, u0, u1, v1, w, o] of [[0, 0.355, 0.42, 0.66, 0.080, 0.0120], [1, 0.335, 0.27, 0.47, 0.072, 0.0165]]) { const uv = (s, t) => { const k = smooth(0, 0.16, t), e = t > 0.99 ? 0.03 * (s - 0.5) * (i ? -1 : 1) : 0; return [lerp(u0, u1, t) + (s - 0.5) * 2 * w * lerp(0.42, 1, k), v1 * t + e]; }, at = (s, t) => { const a = uv(s, t); return F.L.at(a[0], a[1], o * lerp(0.6, 1, smooth(0, 0.3, t)) + 0.0045 * sin(s * 7 + t * 2) * smooth(0, 0.2, t)); }; rig.add(kit.grid(at, 8, 14), rust, { name: `${id}_tail`, skin: (p, _, q1) => F.L.skinUV(...uv(q1[0], q1[1]), p), lod: 0.6 }); } await rest();
 }
 
 /* 髮：粗硬的短髻，纏一圈鏽橙布條；額前那一叢怎麼紮都掉下來 */

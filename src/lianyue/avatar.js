@@ -25,7 +25,7 @@ export const STANCES = ['sheathed', 'drawn', 'float'];
 /** 收鞘時兵器繫在哪裡（靜止座標）：at 握點、a 尖端朝向、x 刃口朝向；pull 拔到一半時鞘被帶斜的朝向、reach 手臂順著鞘能抽出多長、slip 鞘往後讓多少。長髮會披在兵器外面（springs.js 的 prop 碰撞體） */
 const CARRY = {
   back: { bone: 'chest', at: [-0.124, 1.448, -0.100], a: [0.38, -0.91, -0.17], x: [0.9, 0.40, 0], n: [0, 0, -1], pull: [0.52, -0.84, -0.15], reach: 0.31, slip: 0.10 },
-  slab: { bone: 'chest', at: [-0.128, 1.500, -0.118], a: [0.30, -0.94, -0.10], x: [0.94, 0.30, 0], n: [0, 0, -1] }, // 門板寬的重劍：柄高過右肩，劍身幾乎直著蓋住整個背
+  slab: { bone: 'chest', at: [-0.106, 1.500, -0.128], a: [0.32, -0.94, -0.10], x: [0.94, 0.30, 0], n: [0, 0, -1] }, // 門板寬的重劍：柄高過右肩，劍身幾乎直著蓋住整個背
   pole: { bone: 'chest', at: [-0.180, 1.372, -0.122], a: [-0.38, 0.90, 0.22], x: [0.9, 0.40, 0], n: [0, 0, -1] },
   hip: { bone: 'hips', at: [0.140, 1.020, 0.160], a: [0.26, -0.34, -0.90], x: [0.15, -0.90, 0.40], n: [1, 0, 0], pull: [0.70, -0.28, -0.66], reach: 0.42, slip: 0.10 },
 };
@@ -96,14 +96,14 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     finish(false); want = next; const was = anim.over && /^(draw|stow)_/.test(anim.over.c.name) ? anim.over : null, back = was ? 1 - was.t / was.c.dur : 0; if (anim.over) anim.unlayer(); const p = promise();
     if (!W || fist() || next === 'float' || at === 'air' || riding || show || bare || busy || clip() === 'meditate') { hold(next === 'drawn' ? 'hand' : next === 'float' ? 'air' : 'body', T); finish(true); return p; } // 兵器正浮在空中：直接飛回手中或背上
     if (!was && (next === 'drawn' ? at === 'hand' : at === 'body')) { relax(); finish(true); return p; }
-    const c = kind(), nm = `${next === 'drawn' ? 'draw' : 'stow'}_${c}`; anim.layer(nm, { at: back * CLIPS[nm].dur, onEvent: (e) => { const T = cover() ? 0 : 0.16; if (e === 'draw:take') hold('hand', T); else if (e === 'stow:give') hold('body', T); }, onDone: (ok) => { if (ok) finish(true); } }); return p;
+    const c = G0().draw || kind(), nm = `${next === 'drawn' ? 'draw' : 'stow'}_${c}`; anim.layer(nm, { at: back * CLIPS[nm].dur, onEvent: (e) => { const T = cover() ? 0 : 0.16; if (e === 'draw:take') hold('hand', T); else if (e === 'stow:give') hold('body', T); }, onDone: (ok) => { if (ok) finish(true); } }); return p;
   }
   /** 立刻完成進行中的拔收（要出招、打坐時） */
   function settle() { if (!anim.over) return; anim.unlayer(); hold(want === 'drawn' ? 'hand' : want === 'float' ? 'air' : 'body', 0.3); finish(true); }
 
   /* ── 兵器姿態 ── */
   const v = new V3(), v2 = new V3(), v3 = new V3(), qa = new Q4(), qb = new Q4(), e = new V3(), hp = pose(), bp = pose(), M = new GX.Matrix4(), M2 = new GX.Matrix4();
-  let frame = '', gw = 0, ow = 0, slide = 0, meet = 0, plant = null, amble = 0, held = '', rideT = 0, flat = 1, wide = 1, up = 0, time = 0, spread = 1, power = 0.8; const sway = { a: new V3(), w: new V3(), p: new V3(), v: new V3(), on: false }, sp = { ...pose(), s: 1 }, sw = { ...pose(), s: 1 };
+  let frame = '', gw = 0, ow = 0, rest = 0, slide = 0, meet = 0, plant = null, amble = 0, held = '', rideT = 0, flat = 1, wide = 1, up = 0, time = 0, spread = 1, power = 0.8; const sway = { a: new V3(), w: new V3(), p: new V3(), v: new V3(), on: false }, sp = { ...pose(), s: 1 }, sw = { ...pose(), s: 1 };
   /** 鞘留在身上：兵器在手、收起、打坐或踏劍時都在；御器浮空、換裝、展示兵器時不出現 */
   const cased = () => !!W?.sheathInfo && (at !== 'air' || glide?.out) && !show && !bare;
   /** 真的有鞘（不是皮托）：刃要順著鞘出入 */
@@ -165,7 +165,8 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     // 4. 手指、副手
     const near = off.t < off.T ? 1 - sm(0.03, 0.12, off.p.length() * decay()) : 1, k = 1 - Math.exp(-dt * 20); gw += ((inHand ? near : meet > 0.75 ? sm(0.75, 1, meet) : 0) - gw) * (anim.snap ? 1 : k); const two = inHand && g.two ? clamp(P[HOLD], 0, 1) * near : 0; ow += (two - ow) * (anim.snap ? 1 : 1 - Math.exp(-dt * 12));
     if (gw > 0.01) { grasp.fingers(R, tgt, g, S); grasp.close(R, gw); }
-    if (ow > 0.01 && g.two) offhand(P, g, S, dt); else if (pull && L0.hold > 0.01 && g.carry === 'hip') { const L = grasp.side[OF], G = scabGrip(), y = W.sheathInfo.arc.at(0.034)[1], pole = { x: 0.75, y: -0.35, z: -0.55 }; e.copy(sp.p).add(v2.set(0, y * S, 0).applyQuaternion(sp.q)).sub(L.shoulder); e.set(LEFT ? 0.55 : -0.55, -0.25, 0.80); grasp.handAt(L, sp, G, y, e, 0.1, S, hp); grasp.reach(anim.solver, L, hp, pole, L0.hold); grasp.fingers(L, sp, G, S); grasp.close(L, L0.hold); }
+    { const on = anim.clip.scab && !anim.over && !o && where === 'body' && sheathed && g.carry === 'hip'; rest += ((on ? 1 : 0) - rest) * (anim.snap ? 1 : 1 - Math.exp(-dt * 7)); if (rest < 0.004) rest = 0; } const hold = pull ? Math.max(L0.hold, rest) : rest; // clip.scab：待機時副手搭在腰間的鞘口，拇指抵著劍格
+    if (ow > 0.01 && g.two) offhand(P, g, S, dt); else if (hold > 0.01 && g.carry === 'hip') { const L = grasp.side[OF], G = scabGrip(), y = W.sheathInfo.arc.at(pull ? 0.034 : 0.030)[1], pole = { x: 0.75, y: -0.35, z: -0.55 }; e.copy(sp.p).add(v2.set(0, y * S, 0).applyQuaternion(sp.q)).sub(L.shoulder); e.set(LEFT ? 0.55 : -0.55, -0.25, 0.80); grasp.handAt(L, sp, G, y, e, 0.1, S, hp); grasp.reach(anim.solver, L, hp, pole, hold); grasp.fingers(L, sp, G, S); grasp.close(L, hold); }
     // 左臂同樣設限：拔收中途反悔、扶鞘的手要放開時，手肘換邊用幾幀轉過去
     linger = c?.take ? 0.4 : Math.max(0, linger - dt); { const L = grasp.side[OF], ease = !anim.snap && linger > 0 && ow < 0.02 && !isAttack(busy) && eased.on; L.arm.forEach((b, i) => { const l = eased[i], x = l.angleTo(b.quaternion), m = 21 * dt; if (ease && x > m) b.quaternion.copy(qa.copy(l).slerp(b.quaternion, m / x)); l.copy(b.quaternion); }); eased.on = true; }
   };
