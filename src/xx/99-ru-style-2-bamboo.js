@@ -4,7 +4,7 @@
 'use strict';
 const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home; if (!IN || !H || !IN.kit || !IN.kit.sty) return;
 const Kt = IN.kit, C = Kt.C, M = Kt.M, Q = Kt.parts, CER = Q.CER, F = Kt.farm, S = Kt.sty, { paint, arc, disc, leaf, flower } = F, { fc, top, ring, ringY, hoop, pad, tube } = S, line = (b, P, r, seg, r1) => tube(b, P, r, seg || 5, 0, r1), PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin, lerp = (a, b, t) => a + (b - a) * t;
-const CELA = [.50, .61, .56], CELA2 = [.62, .72, .67], PAPER = [.88, .87, .80], INKB = [.15, .19, .18], MOSS = [.30, .40, .20], SAGE = [.50, .60, .46], GAUZE = [.80, .85, .78];
+const CELA = [.55, .62, .53], CELA2 = [.66, .72, .63], PAPER = [.88, .87, .80], INKB = [.15, .19, .18], MOSS = [.30, .40, .20], SAGE = [.50, .60, .46], GAUZE = [.80, .85, .78];
 const bam = (b, k, g) => b.mat(M.BAMBOO, g ? [.84, 1.10, .92] : [1.10, 1.16, 1.34], k || 1).aux(1), old = (b, k) => b.mat(M.BAMBOO, [.84, .76, .78], k || 1).aux(1), slat = (b, k) => b.mat(M.PLANK, [1.42, 1.44, 1.18], k || 1);
 const P = (b, A, B, r, lod, cap) => { b.seed(b.cs + 37); b.pole(A, B, r, r * .97, lod ? 5 : 8, cap == null ? 3 : cap); };
 // 纏在接頭上的藤皮

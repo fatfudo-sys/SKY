@@ -194,7 +194,7 @@ HOME.layout = function (roomId) {      // 給房間的 layout()：現在住的�
 };
 HOME.extra = function (roomId) {
   const s = HOME.state(), R = {}, H = IN.room.houses, own = roomId === HOME.roomId(); let S = []; for (const t in HOME.rooms) if (HOME.rooms[t].id === roomId) S = HOME.rooms[t].stones; if (!own) return { floors: S.filter(f => !f.grown && f.z + f.d <= IN.room.size[1]) };
-  const L = HOME.LOOKS[s.look.wall], d = IN.room; if (d.houses[0]) { const h = d.houses[0]; if (h.wall0 === undefined) h.wall0 = h.wall || null; h.wall = L && L.wall || h.wall0 || undefined; }
+  const L = HOME.LOOKS[s.look.wall], d = IN.room; for (const h of d.houses.slice(0, 2)) { if (h !== d.houses[0] && (h.style || '') !== (d.houses[0].style || '')) continue; if (h.wall0 === undefined) h.wall0 = h.wall || null; h.wall = L && L.wall || h.wall0 || undefined; }
   R.floors = (s.stones || []).map(i => S[i]).filter(f => f && (!f.grown || s.grown) && f.z + f.d <= d.size[1]); for (const q of s.floors) { const f = HOME.FLOORS[q[3]]; if (!f) continue; const h = inHouse(q[0] + .5, q[1] + .5), y = h >= 0 ? (H[h].y == null ? .15 : H[h].y) + (f.lift || .012) : .02; R.floors.push({ x: q[0], z: q[1], w: q[2], d: 1, y, mat: f.mat, plinth: false }); }
   R.walls = wallRuns(s.walls, H); return R;
 };
