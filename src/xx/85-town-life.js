@@ -1226,6 +1226,10 @@ const D = {
     if (has('hareMeat') >= 3) d.choices.push(ch('三份兔肉換一桌酒菜', () => { if (!take('hareMeat', 3)) return D.xu('兔肉不夠三份。'); addBuff('food'); return D.xu('紅燒野兔，香！這桌算我的。（酒足飯飽：氣血回復 +30%，十分鐘）'); }, { note: '兔肉 ' + has('hareMeat') + '/3' }));
     d.choices.push(restCh(PRICE.rest, t => D.xu(t), '住店歇息'));
     d.choices.push(ch('來一份酒菜', () => { if (!pay(PRICE.food)) return D.xu('銅錢不夠。'); addBuff('food'); return D.xu('熱騰騰的酒菜下肚，渾身都暖了。（酒足飯飽：氣血回復 +30%，十分鐘）'); }, { note: pr(PRICE.food), disabled: coins() < PRICE.food, reason: '銅錢不足' }));
+    {                                                                    // [home] 招牌兔肉包的做法
+      const k = XX.home && XX.home.cook, b = k && k.lessons('許掌櫃')[0], q = b && k.lesson(b);
+      if (b) d.choices.push(ch('學做' + b.name, () => { if (!k.lesson(b).ok) return D.xu(k.lesson(b).why + '，學了也沒地方做。'); k.learn(b.id); toast('學會了菜譜：' + b.name); return D.xu('十八道褶子，少一道都漏湯。我爹教我的時候，我包破了三籠。\n水滾了再上籠，火先小後大。學會了別在我對門開店就成。'); }, { note: b.eff, disabled: !q.ok, reason: q.why }));
+    }
     d.choices.push(saveCh(t => D.xu(t)));
     return d;
   },

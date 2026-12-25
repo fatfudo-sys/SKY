@@ -1,6 +1,8 @@
 // 99-rn-home-5-cook.js — 洞府（五）：灶房。十二道菜的資料、圖、效果，料理面板，「看火候」與灶前的動作，端上桌的菜。
 //   做菜：第一次做一道要看火候（五秒，按住一個鈕添柴），學會之後直接煮，一次幾份看灶房幾級。料先用身上的，再用庫房的。
 //   一次只吃得下一道：菜與客棧酒菜、乾糧、生果共用一格（後吃的換掉先吃的），茶另算。
+//   四種火：文火（粥、湯、燉）穩而窄、猛火（炒、烤）跳得快、蒸（包、鯉、糕）慢慢往上走、釀（酒）一來一回；學會前看一次就好。
+//   菜譜的老師：許掌櫃教兔肉包（85-town-life.js），賀三斤教其餘二、三級（二級隨時教，三級要先端一份二級菜給他嚐）。
 //   XX.home.cook：LIST、get(id)、known(id)、learn(id)、can(id, n)、make(id, n)、fire(id)、eat(id)、medK()、src/uses（物品頁）。
 (() => {
 'use strict';
@@ -35,7 +37,7 @@ C.batch = () => BATCH[clamp(HOME.level('stove'), 1, 5) - 1];
 const times = (c, n) => { const o = {}; for (const k in c) o[k] = c[k] * n; return o; }, most = d => { let m = 99; for (const k in d.need) m = Math.min(m, Math.floor(HOME.have(k) / d.need[k])); return m; };
 C.can = function (id, n) { const d = BY[id]; if (!d) return { ok: false, why: '沒有這道菜' }; if (HOME.level('stove') < d.lv) return { ok: false, lock: 1, why: '灶房 ' + d.lv + ' 級才做得來' }; if (!C.taught(id)) return { ok: false, lock: 1, why: '還沒有菜譜：向' + d.teach + '學' }; const m = HOME.short(times(d.need, n || 1)); return m.length ? { ok: false, short: m, why: '還差' + m.map(q => q[0] + '×' + q[1]).join('、') } : { ok: true }; };
 // 煮好 n 份：付料、進行囊、端一盤上桌
-C.make = function (id, n) { n = clamp(n | 0 || 1, 1, C.batch()); const q = C.can(id, n), d = BY[id]; if (!q.ok) return q; const p = HOME.pay(times(d.need, n)); if (!p.ok) return p; const s = st(), first = !s.known.includes(id); if (first) s.known.push(id); s.n[id] = (s.n[id] | 0) + n; s.plate = id; TL.give(id, n); HOME.save(); plate(true); XX.emit('dishCooked', id, n, first); return { ok: true, n, first }; };
+C.make = function (id, n) { n = clamp(n | 0 || 1, 1, C.batch()); const q = C.can(id, n), d = BY[id]; if (!q.ok) return q; const p = HOME.pay(times(d.need, n)); if (!p.ok) return p; const s = st(), first = !s.known.includes(id); if (first) s.known.push(id); s.n[id] = (s.n[id] | 0) + n; s.pl = [id].concat((s.pl || []).filter(k => k !== id)).slice(0, 3); s.plate = id; TL.give(id, n); HOME.save(); plate(true); XX.emit('dishCooked', id, n, first); return { ok: true, n, first }; };
 C.active = () => { for (const b of TL.buffList()) if (TL.buffs[b.id] && TL.buffs[b.id].meal && b.t > 0) return b; return null; };
 C.medK = () => { const a = C.active(); return a && BY[a.id] ? BY[a.id].med : 0; };
 C.eat = function (id) { if (!TL.has(id) || XX.player.dead) return false; const m = TL.useItem(id), d = BY[id]; say('吃了' + d.name + '：' + d.eff + '（' + d.min + ' 分鐘）'); try { HERO.expr.smile = 1.8; } catch (e) { /* face */ } snd('eat'); return m; };
@@ -79,13 +81,17 @@ function sizzle(v) {      // 滋滋聲跟著火走
 }
 
 // ---- 端上桌的那一盤：東西在行囊裡，桌上是它的樣子；吃掉（或行囊裡吃完）就收走 --------------------------------------------------------------------------------
-let PL_ = null;
+let PL_ = null, PS = [];
 function spot() {      // 離灶最近的方桌、矮几上，還空著的一格
   const s = IN.objs.find(o => o.k === 'c_stove' && !o.held); let B = null, bd = 1e9; for (const t of IN.objs) if (!t.held && t.kind.top && /table/.test(t.k)) for (let x = t.x - t.w / 2 + .25; x < t.x + t.w / 2; x += .25) for (let z = t.z - t.d / 2 + .25; z < t.z + t.d / 2; z += .25) { const c = IN.canPlace('c_dish', x, z, 0, {}); if (!c.ok || !c.host) continue; const d = (s ? Math.hypot(t.x - s.x, t.z - s.z) : 0) + (Math.abs(c.x - t.x) + Math.abs(c.z - t.z)) * .3; if (d < bd) { bd = d; B = c; } } return B;
 }
-function plate(fresh) { if (PL_ && !PL_.gone) IN.remove(PL_); PL_ = null; const id = st().plate; if (!id || !BY[id] || !HOME.isHome() || PM.on || !TL.has(id)) return; const c = spot(); if (!c) return; const d = BY[id]; PL_ = IN.add('c_dish', c.x, c.z, 0, { v: d.v, fixed: true, use: { label: '吃' + d.name, r: 1.7, prio: .4, when: () => !K.on && !F.on, fn: () => C.eat(id) } }); if (fresh) { snd('bowl'); puff(c.x, c.y + .1, c.z, 10); } }
+const onTable = () => { const s = st(), L = []; if (s.plate) L.push(s.plate); for (const id of s.pl || []) if (!L.includes(id)) L.push(id); return L.filter(id => BY[id] && TL.has(id)).slice(0, 3); };      // 最近做的三道，行囊裡還有的
+function plate(fresh) {
+  for (const o of PS) if (!o.gone) IN.remove(o); PS = []; PL_ = null; if (!HOME.isHome() || PM.on) return;
+  for (const id of onTable()) { const c = spot(); if (!c) break; const d = BY[id], o = IN.add('c_dish', c.x, c.z, 0, { v: d.v, fixed: true, use: { label: '吃' + d.name, r: 1.7, prio: .4, when: () => !K.on && !F.on, fn: () => C.eat(id) } }); if (!o) break; PS.push(o); if (!PL_) { PL_ = o; if (fresh) { snd('bowl'); puff(c.x, c.y + .1, c.z, 10); } } }
+}
 C.plate = () => PL_;
-XX.on('bagChanged', id => { if (BY[id] && id === st().plate && IN.active && !F.on) { if (!TL.has(id)) { delete st().plate; HOME.save(); } if (!!(PL_ && !PL_.gone) !== !!TL.has(id)) plate(); } });
+XX.on('bagChanged', id => { if (!BY[id] || !IN.active || F.on) return; const s = st(); if (id === s.plate && !TL.has(id)) { delete s.plate; HOME.save(); } if (PS.filter(o => !o.gone).length !== Math.min(3, onTable().length)) plate(); });
 XX.on('homePlace', () => setTimeout(() => { if (HOME.isHome()) plate(); }, 0)); XX.on('homeChanged', () => { if (HOME.isHome() && !PM.on && PL_ && PL_.gone) plate(); });
 function puff(x, y, z, n) { const O = IN.O; for (let i = 0; i < n; i++) { const a = Math.random() * PI * 2, r = Math.random() * .12; spawnPart(O[0] + x + Math.cos(a) * r, O[1] + y, O[2] + z + Math.sin(a) * r, Math.cos(a) * .10, .35 + Math.random() * .35, Math.sin(a) * .10, [.97, .95, .90], .035 + Math.random() * .03, 1, .7 + Math.random() * .6, 3); } }
 
@@ -122,12 +128,19 @@ addEventListener('keyup', e => { if (!F.on) return; if (KEY.test(e.code)) F.key 
 C.pad = q => { if (F.res) return; F.pad = !!q.B[q.ok()]; if (q.dn(q.no()) || q.dn(9)) quit(); };
 
 // 火候：按住升、放開降；金色那一段慢慢移動，五秒裡待在裡面的時間夠久就成
-const NEED = .55;
+const NEED = .55, sn = Math.sin;
+const FIRE = {      // z(相位, 進度 0–1) 金色那段的中心；w 寬
+  slow: { n: '文火', t: '火要小、要穩，別讓它竄起來', w: .24, z: p => .40 + .09 * sn(p * .8) + .02 * sn(p * 2.1) },
+  high: { n: '猛火', t: '火要旺，跟著鍋氣一陣一陣添', w: .29, z: p => .70 + .12 * sn(p * 1.9) + .04 * sn(p * 3.7) },
+  steam: { n: '蒸', t: '先小後大，水氣上來了再添柴', w: .27, z: (p, t) => .36 + .40 * t + .04 * sn(p * 2.0) },
+  brew: { n: '釀', t: '一熱一涼，花香才出得來', w: .30, z: p => .56 + .21 * sn(p * 1.25) }
+}, FK = { congee: 'slow', mintcake: 'steam', yam: 'high', bun: 'steam', carp: 'steam', broth: 'slow', ginseng: 'slow', noodle: 'high', wine: 'brew' };
+for (const d of LIST) { const s = d.id.slice(5); d.fire = FIRE[FK[s] ? FK[s] : 'high']; } C.FIRE = FIRE;
 C.fire = function (id) { const d = BY[id], o = IN.objs.find(e => e.k === 'c_stove' && !e.held), q = C.can(id, 1); if (!q.ok || !o || !HOME.isHome()) { say(q.why || '灶不在這裡'); return false; } return start({ d, o, n: 1, play: true }); };
 C.cook = function (id, n) { const d = BY[id], o = IN.objs.find(e => e.k === 'c_stove' && !e.held), q = C.can(id, n); if (!q.ok || !o || !HOME.isHome()) { say(q.why || '灶不在這裡'); return false; } if (!C.known(id)) return C.fire(id); return start({ d, o, n: clamp(n | 0 || 1, 1, C.batch()), play: false }); };
 function start(o) {
-  if (F.on) return false; K.close(true); if (XX.state === 'play') XX.setState('menu'); if (XX.state !== 'menu') return false; if (!R) build(); Object.assign(F, o, { on: true, res: null, t: o.play ? -1.1 : 0, h: .25, v: 0, in: 0, key: false, ptr: false, pad: false, try: 0, ph: Math.random() * 6, chip: .5, last: false }); stand(o.o); body.classList.add('hm-fire');
-  R.classList.add('on'); E.rs.classList.remove('on'); E.bx.style.display = o.play ? '' : 'none'; E.tt.innerHTML = o.play ? '<b>看火候</b><span>' + esc(o.d.name) + '：按住添柴，讓火停在金色那一段</span>' : '<b>' + esc(o.d.name) + (o.n > 1 ? ' ×' + o.n : '') + '</b>'; hold(); return true;
+  if (F.on) return false; K.close(true); if (XX.state === 'play') XX.setState('menu'); if (XX.state !== 'menu') return false; if (!R) build(); Object.assign(F, o, { on: true, k: o.d.fire, res: null, t: o.play ? -1.1 : 0, h: .25, v: 0, in: 0, key: false, ptr: false, pad: false, try: 0, ph: Math.random() * 6, chip: .5, last: false }); stand(o.o); body.classList.add('hm-fire');
+  R.classList.add('on'); E.rs.classList.remove('on'); E.bx.style.display = o.play ? '' : 'none'; E.tt.innerHTML = o.play ? '<b>看火候・' + o.d.fire.n + '</b><span>' + esc(o.d.name) + '：' + o.d.fire.t + '。按住添柴，火停在金色那段</span>' : '<b>' + esc(o.d.name) + (o.n > 1 ? ' ×' + o.n : '') + '</b>'; hold(); return true;
 }
 function hold() { const p = body.classList.contains('xp-pad'); E.h.querySelector('small').innerHTML = p && XX.pad && XX.pad.glyph ? XX.pad.glyph(XX.pad.settings.swap ? 1 : 0) : '空白鍵'; F.pd = p; }
 function quit() { if (!F.on) return; end(); }
@@ -151,10 +164,10 @@ function gauge() {
 function run(dt) {
   F.ph += dt; const o = F.o; if (!o || o.gone || !HOME.isHome() || XX.player.dead) { end(); return; } if (F.res) { vapour(o, dt, .25); return; }
   if (!F.play) { F.t += dt; F.h = .7; vapour(o, dt, .7); sizzle(.7); if (F.t > 1.7) result(true); return; }
-  if (F.pd !== body.classList.contains('xp-pad')) hold(); const on = !!(F.key || F.ptr || F.pad || F.auto && F.h < F.z); E.h.classList.toggle('dn', on); F.t += dt; F.w = .25 + Math.min(.21, F.try * .07); F.z = .60 + .17 * Math.sin(F.ph * .95) + .05 * Math.sin(F.ph * 2.3); const a = on ? 1.9 : F.t < 0 ? 0 : -1.7; F.v = clamp(F.v + a * dt, -.52, .62); if (F.v * a < 0) F.v *= Math.exp(-dt * 5); F.h = clamp(F.h + F.v * dt, 0, 1); if (F.h <= 0 || F.h >= 1) F.v = 0; if (on && (F.chip -= dt) < 0) { F.chip = .38; snd('wood'); }
+  if (F.pd !== body.classList.contains('xp-pad')) hold(); const on = !!(F.key || F.ptr || F.pad || F.auto && F.h < F.z); E.h.classList.toggle('dn', on); F.t += dt; F.w = F.k.w + Math.min(.21, F.try * .07); F.z = clamp(F.k.z(F.ph, clamp(F.t / 5, 0, 1)), F.w / 2 + .04, .96 - F.w / 2); const a = on ? 1.9 : F.t < 0 ? 0 : -1.7; F.v = clamp(F.v + a * dt, -.52, .62); if (F.v * a < 0) F.v *= Math.exp(-dt * 5); F.h = clamp(F.h + F.v * dt, 0, 1); if (F.h <= 0 || F.h >= 1) F.v = 0; if (on && (F.chip -= dt) < 0) { F.chip = .38; snd('wood'); }
   F.last = Math.abs(F.h - F.z) <= F.w / 2; if (F.t > 0 && F.last) F.in += dt; vapour(o, dt, F.h); sizzle(.2 + F.h * .8); gauge(); if (F.t >= 5) result(F.in / 5 >= NEED);
 }
-IN._on.push({ open() { PL_ = null; setTimeout(() => { if (HOME.isHome()) plate(); }, 0); }, tick(dt) { if (F.on) run(Math.min(dt, .1)); }, close() { PL_ = null; if (F.on) { F.on = false; R.classList.remove('on'); body.classList.remove('hm-fire'); leave(); } } });
+IN._on.push({ open() { PL_ = null; PS = []; setTimeout(() => { if (HOME.isHome()) plate(); }, 0); }, tick(dt) { if (F.on) run(Math.min(dt, .1)); }, close() { PL_ = null; PS = []; if (F.on) { F.on = false; R.classList.remove('on'); body.classList.remove('hm-fire'); leave(); } } });
 XX.on('playerHit', () => { if (F.on) quit(); }); XX.on('state', s => { if (F.on && s !== 'menu') { F.on = false; R.classList.remove('on'); body.classList.remove('hm-fire'); leave(); } });
 
 // ---- 灶房面板 -------------------------------------------------------------------------------------------------------------------------------------
@@ -168,5 +181,16 @@ K.reg('stove', { seal: '灶', cols: 3, title: '灶房', fac: 'stove', onOpen() {
     if (q.lock) { o.note = q.why; o.btns = eat; return o; } if (mx > 1) o.count = { n, max: m, set: v => { cnt = v; } }; o.note = q.short ? q.why : kn ? (C.active() ? '一次只吃得下一道，新的會換掉' + C.active().name : '') : '第一次做要看五秒火候，學會後直接煮'; o.bad = !!q.short;
     o.btns = eat.concat([{ t: kn ? '開火' : '看火候', s: kn ? '做 ' + n + ' 份' : '', pri: true, off: !!q.short, fn: () => { if (kn) C.cook(d.id, n); else C.fire(d.id); } }]); return o;
   } });
+// ---- 教菜的人：賀三斤（膳堂）。二級菜開口就教；三級菜要先嚐過你的手藝 ------------------------------------------------------------------------------------------
+const TASTE = { dish_ginseng: 'dish_broth', dish_noodle: 'dish_bun', dish_wine: 'dish_carp' }, TW = {
+  dish_carp: '「魚下鍋前先跟牠說聲對不住。然後，水要滾，火要大，人不要走開。」', dish_broth: '「七葉草苦，所以要兩把青菜陪它。苦的東西，都要有人陪。」',
+  dish_ginseng: ['「湯清而不寡……行，文火你是會的。」', '「參跟兔子都不能急。急了，參散，肉柴。跟做人一樣。」'], dish_noodle: ['「褶子捏得歪，可是皮筋道。你揉麵的手勁有了。」', '「辣是用油逼出來的，不是用嘴喊出來的。麵一撈，馬上拌！」'], dish_wine: ['「嗯……離骨了。火候這關你過了。」', '「酒啊，一熱一涼，花才肯把香氣交出來。釀好了記得留我一壺。」'] };
+C.lessons = who => LIST.filter(d => d.teach && d.teach.includes(who) && d.lv <= 3 && !C.taught(d.id));
+C.lesson = d => { const lk = !HOME.owned('stove_farm') ? '家裡要先有灶' : HOME.level('stove') < d.lv ? '灶房 ' + d.lv + ' 級才做得來' : '', t = TASTE[d.id], ts = t && !TL.has(t) ? '先帶一份' + BY[t].name + '來' : ''; return { ok: !lk && !ts, why: lk || ts, taste: t }; };
+XX.onReady(() => {
+  const he = XX.people && XX.people.of && XX.people.of('賀三斤'); if (!he) return; const m0 = he.more; he.more = (add, n) => { if (m0) m0(add, n); const L = C.lessons('賀三斤'); for (const d of L.slice(0, 2)) { const q = C.lesson(d); add(q.taste ? '請他嚐' + BY[q.taste].name + '，學' + d.name : '學做' + d.name, () => {
+    const k = C.lesson(d); if (!k.ok || k.taste && !TL.take(k.taste, 1)) return null; C.learn(d.id); snd('done'); say('學會了菜譜：' + d.name); const w = TW[d.id], nx = C.lessons('賀三斤').some(e => C.lesson(e).ok);
+    return { id: 'ppl', seal: n.seal || '賀', name: '賀三斤', title: n.title || '膳堂掌勺', text: (Array.isArray(w) ? w.join('\n') : w) + '\n（學會《' + d.name + '》，回家在灶房做。）', choices: [{ label: nx ? '再請教一道' : '還有別的事', act: () => { XX.people.open('賀三斤'); return null; } }, { label: '告辭', act: () => null }] }; }, { note: d.eff, pri: q.ok, disabled: !q.ok, reason: q.why }); } };
+}, 'home:cook-teach');
 XX.onReady(() => { HOME.use('stove_farm', { label: '生火做菜', prio: .3, fn: () => K.open('stove') }); }, 'home:cook');
 })();

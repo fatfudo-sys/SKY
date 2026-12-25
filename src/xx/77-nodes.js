@@ -2,7 +2,7 @@
 // Figures stay where they are (XX.enemySys.figures; positions, radii and rules belong to 85 / 91 / 95 / 99-*). 70-enemies.js hands every figure whose
 // T.model is known here to take(); each kind and level is one instanced draw in the main pass and one per near shadow cascade.
 const XX = window.XX, NG = XX && XX.nodeGeo; if (!NG || !XX.enemySys || !window.XM_GLSL || typeof PLANT_GLSL === 'undefined') return;
-const TAU = Math.PI * 2, hyp = Math.hypot, mx = Math.max, mn = Math.min, FL = 16, CAP = 420;
+const TAU = Math.PI * 2, hyp = Math.hypot, mx = Math.max, mn = Math.min, FL = 16, CAP = 640;
 const PK = NG.P_, NM = NG.names, ID = {}; NM.forEach((n, i) => { ID[n] = i; });
 const N = XX.nodes = { on: true, cfg: { near: { low: 4, med: 9, high: 14, ultra: 17 }, shadow: 34, glint: 1 }, stats: { inst: 0, draws: 0, tris: 0, shDraws: 0, buildMs: 0, built: 0 } };
 // ---------------------------------------------------------------- shaders
@@ -107,7 +107,7 @@ const AL = { bamboo: 'bush' };                                  // the saplings 
 const MODEL = { bamboo: 1, ore: 1, gwood: 1, gbamboo: 1, gherb: 1, lingzhi: 1, lotus: 1, spiritherb: 1, berry: 1, koi: 1, cropPlot: 1, chest: 1, note: 1, flag: 1, bloom: 1, bush: 1 };
 N.has = m => N.on && !!MODEL[m];
 const L = []; let nL = 0, frame = 0;                              // this frame's figures: {k, l, d, x, y, z, r, a:[floats of all its instances], n}
-const put = (k, l, d, x, y, z, r) => { const e = L[nL] || (L[nL] = { a: new Float32Array(FL * 9), n: 0 }); nL++; e.k = k; e.l = l; e.d = d; e.x = x; e.y = y; e.z = z; e.r = r; e.n = 0; return e; };
+const put = (k, l, d, x, y, z, r) => { const e = L[nL] || (L[nL] = { a: new Float32Array(FL * 15), n: 0 }); nL++; e.k = k; e.l = l; e.d = d; e.x = x; e.y = y; e.z = z; e.r = r; e.n = 0; return e; };
 const ins = (e, x, y, z, yaw, s, sd, g, w, t, gl_, gx, gz, sort, fl) => { const a = e.a, o = e.n++ * FL; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = yaw; a[o + 4] = s; a[o + 5] = sd; a[o + 6] = g; a[o + 7] = w; a[o + 8] = t[0]; a[o + 9] = t[1]; a[o + 10] = t[2]; a[o + 11] = gl_; a[o + 12] = gx; a[o + 13] = gz; a[o + 14] = sort; a[o + 15] = fl; };
 // a chest that has been searched stays a while with its lid up
 N.keep = f => { if (f.T.model !== 'chest') return false; f.open = 1; setTimeout(() => { f.dead = f.hide = true; const i = XX.enemySys.figures.indexOf(f); if (i >= 0) XX.enemySys.figures.splice(i, 1); }, 25000); return true; };
@@ -139,9 +139,9 @@ N.take = (e, cx, cz) => {
   if (nm === 'chest') r.open += ((e.open ? 1 : 0) - r.open) * mn(1, dt * 4);
   const q = put(k, l, d, e.x, y + R * .5, e.z, R);
   ins(q, e.x, y - (r.sort >= 0 ? .04 : 0), e.z, e.yaw, s, r.seed, nm === 'bed' ? (e.unlocked ? 1 : 0) : nm === 'chest' || nm === 'flag' || nm === 'note' || nm === 'bush' || nm === 'bloom' ? 1 : ea, nm === 'chest' ? r.open * 1.85 : 0, nm === 'bed' ? wash(e.elCol) : r.tint, gi, r.gx, r.gz, nm === 'chest' ? -2 : r.sort, nm === 'bed' ? (e.watered ? 1 : 0) : nm === 'lotus' ? 1 - r.water : 0);
-  if (nm === 'bed' && e.stage > 0 && d < far) {                   // nine plants; stage 1 sprouts, 2 half grown, 3 ripe
-    const st = e.stage, C = CROP[e.crop] || CROP.mint, kk = ID[st < 2 ? 'sprout' : C[0]], p = put(kk, l, d, e.x, y + .4, e.z, 1.5 * sc), t = C[2] || [1, 1, 1], fr = st < 2 ? 1 : st < 3 ? .62 : 1; if (l && d > 45) return e.vis = true;
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const h = frac(Math.sin(i * 7.1 + j * 3.3 + e.x) * 437.5); ins(p, e.x + (i * .56 + (h - .5) * .1) * sc, y + .115 * sc, e.z + j * .5 * sc, h * 6.28, s * fr * (st < 2 ? 1.15 : C[1]) * (.88 + .24 * h), h, st >= 3 ? 1 : C[0] === 'herb2' || C[0] === 'spiritherb' ? .8 : 0, 0, t, st >= 3 && !i && !j ? N.cfg.glint : 0, 0, 0, -1, 0); }
+  if (nm === 'bed' && e.stage > 0 && d < far) {                   // fifteen plants, five to a ridge like the beds at home; stage 1 sprouts, 2 half grown, 3 ripe
+    const st = e.stage, C = CROP[e.crop] || CROP.mint, kk = ID[st < 2 ? 'sprout' : C[0]], p = put(kk, l, d, e.x, y + .4, e.z, 1.5 * sc), t = C[2] || [1, 1, 1], fr = st < 2 ? 1.1 : st < 3 ? .72 : 1.06; if (l && d > 45) return e.vis = true;
+    for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const h = frac(Math.sin(i * 7.1 + j * 3.3 + e.x) * 437.5); ins(p, e.x + (i * .37 + (h - .5) * .08) * sc, y + .115 * sc, e.z + j * .5 * sc, h * 6.28, s * fr * (st < 2 ? 1.15 : C[1]) * (.88 + .24 * h), h, st >= 3 ? 1 : C[0] === 'herb2' || C[0] === 'spiritherb' ? .8 : 0, 0, t, st >= 3 && !i && !j ? N.cfg.glint : 0, 0, 0, -1, 0); }
   }
   return e.vis = true;
 };
