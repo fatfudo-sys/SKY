@@ -122,7 +122,7 @@ IN.cottageStudy = [
 XX.onReady(() => {
   const H = XX.home; if (!H) return; H.room('cabin', ID, START.map(q => ({ item: q[0], at: [q[1], q[2]], r: q[3] || 0 })), path);
   H.use('stove_farm', { label: '看看灶火', fn: () => say(between(5, 10) ? '鍋裡的粥咕嘟咕嘟，米香滿屋。' : between(10, 16) ? '灶裡埋著火種，鍋邊還是溫的。' : '柴火劈啪一聲，映得臉上暖烘烘的。') });
-  for (const b of ['bed_farm', 'bed_tile']) H.use(b, { label: '歇一會兒', r: 1.9, prio: .3, fn: () => { const d = rest(); if (d) XX.ui.talk(d); } });
+  for (const b of ['bed_farm', 'bed_tile', 'm_moonbed']) H.use(b, { label: '歇一會兒', r: 1.9, prio: .3, fn: () => { const d = rest(); if (d) XX.ui.talk(d); } });
   H.use('dresser', { label: '對鏡梳妝', prio: .3, when: started, fn: mirror }); H.use('w_notch', { label: '看看刻痕', r: 1.2, fn: () => say('一年一道刻痕。最高的那道，是去年除夕沈嬸替妳量的。') });
   let v = 0; H.attach('field', o => [{ k: 'c_crop', opt: { v: (o.opt.uid | 0) >= 0 ? ((o.x > 12.5 ? 1 : 0) + (o.z > 12.2 ? 2 : 0)) : v++ & 3 } }]);      // 目前只有外觀；種田模組接手後換掉
 }, 'cottage:home');

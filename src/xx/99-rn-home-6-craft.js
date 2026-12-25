@@ -77,5 +77,5 @@ K.reg('store', { seal: '庫', title: '庫房', fac: 'store', onOpen() { q_ = 0; 
 XX.on('homeStore', () => { q_ = 0; });
 XX.onReady(() => { HOME.use('bench_farm', { label: '做家具', prio: .3, fn: () => K.open('bench') }); HOME.use('store_farm', { label: '打開庫房', prio: .3, fn: () => K.open('store') }); }, 'home:craft');
 // 物品頁的「用途」：這樣材料做得出哪些家具
-if (HOME.cook) { const u0 = HOME.cook.uses; HOME.cook.uses = (id, add) => { u0(id, add); const nm = (TL.items[id] || {}).name, L = Object.values(HOME.items).filter(i => nm && i.cost && i.cost[nm] && i.style === 'farm').map(i => i.name); if (L.length) add('家具', L.slice(0, 4).join('、') + (L.length > 4 ? ' 等 ' + L.length + ' 件' : '')); }; }
+if (HOME.cook) { const u0 = HOME.cook.uses; HOME.cook.uses = (id, add) => { u0(id, add); const nm = (TL.items[id] || {}).name, L = Object.values(HOME.items).filter(i => nm && i.cost && i.cost[nm] && HOME.level('bench') >= lvOf(i)).map(i => i.name); if (L.length) add('家具', L.slice(0, 4).join('、') + (L.length > 4 ? ' 等 ' + L.length + ' 件' : '')); }; }
 })();
