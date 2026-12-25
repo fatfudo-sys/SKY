@@ -166,7 +166,7 @@
     let m = {}; try { m = TL.gearMods ? TL.gearMods() || {} : {}; } catch (e) { m = {}; }
     return { hp: 1 + Math.max(0, (m.hp || 0)) / 100, atk: 1 + Math.max(0, (m.atk || 0) + (m.physAtk || 0)) / 200 };
   }
-  const title = () => !joined() ? (main() >= 8 ? '天梯同行・' : '') + (kid() ? '玩伴' : '青梅竹馬') : chap() >= 31 ? '天靈根・親傳弟子' : chap() >= 26 ? '天靈根・內門弟子' : '天靈根・外門弟子';
+  const title = () => !joined() ? (main() >= 8 ? '天梯同行・' : '') + (kid() ? '鄰家的孩子' : '青梅竹馬') : chap() >= 31 ? '天靈根・親傳弟子' : chap() >= 26 ? '天靈根・內門弟子' : '天靈根・外門弟子';
   const AFF_T = [[80, '生死相許'], [60, '情愫暗生'], [40, '心照不宣'], [20, '青梅竹馬'], [0, '總角之交']];
   const PAL_T = [[60, '摯友'], [25, '夥伴'], [0, '玩伴']];
   const affName = () => (kid() ? PAL_T : AFF_T).find(a => Q().aff >= a[0])[1];

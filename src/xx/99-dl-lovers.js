@@ -37,17 +37,18 @@
   function hush(id, me) { const out = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id && o !== me) { const k = R.town ? 'hidden' : 'hide'; out.push([o, k, o[k]]); o[k] = true; } return () => { for (const [o, k, v] of out) if (!o.dead) o[k] = v; }; }
   /** 主角面前平坦、走得到的一處：從眼前開始往兩側找 */
   function front(d) { const W = XX.world, ok = (x, z) => (!W || !W.isWalkable || tryq(() => W.isWalkable(x, z)) !== false) && Math.abs(XX.groundY(x, z, P.y + 1.5) - P.y) < .12; for (const a of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.14]) { const y = P.yaw + a; if (ok(P.x + Math.sin(y) * d, P.z + Math.cos(y) * d) && ok(P.x + Math.sin(y) * d * 1.6, P.z + Math.cos(y) * d * 1.6)) return y; } return P.yaw; }
-  const KIND = { dual: { d: .74, her: 'dual', me: 'dual', cam: { h: .46, dist: 3.5, a: 1.4 } }, wed: { d: 1.5, her: 'bow', me: 'bow', cam: { h: 1.08, dist: 4, a: 1.25 } } };
+  const KIND = { dual: { d: .7, her: 'dual', me: 'dual', cam: { h: .46, dist: 3.5, a: 1.4 } }, wed: { d: 1.5, her: 'bow', me: 'bow', cam: { h: 1.08, dist: 4, a: 1.25 } } };
   function begin(kind, id0) {
     if (!XX.romance || !XX.romance.ok(id0) || !XX.fine || !HERO.ready || P.fly || P.swim || S.horse || S.boat) return; end(true); const id = sheOf(id0), K = KIND[kind], me = SC = { kind, id, on: false };
     XX.ui.fade(760, () => {
-      if (SC !== me) return; const y = front(K.d); P.yaw = y; me.e = body(id, P.x + Math.sin(y) * K.d, P.z + Math.cos(y) * K.d, y + Math.PI, { pose: K.her }); me.back = hush(id, me.e); me.on = true; me.y = y; me.t = 0; HERO.play(K.me, { hold: kind === 'dual' ? 600 : 2.6 }); if (XX.figBridge) { XX.figBridge.select(); XX.figBridge.sync(); }
+      if (SC !== me) return; const y = front(K.d); P.yaw = y; me.e = body(id, P.x + Math.sin(y) * K.d, P.z + Math.cos(y) * K.d, y + Math.PI, { pose: K.her }); me.back = hush(id, me.e); me.on = true; me.y = y; me.t = 0; if (kind === 'dual') HERO.play(K.me, { hold: 600 }); if (XX.figBridge) { XX.figBridge.select(); XX.figBridge.sync(); }
     });
   }
   function end(now) { const me = SC; if (!me) return; SC = null; const fin = () => { gone(me.e); if (me.back) me.back(); if (me.on) { XX.cam.stage(null); HERO.lookTarget = null; HERO.guests.awake = false; HERO.stop(); } }; if (now || !me.on) fin(); else XX.ui.fade(560, fin); }
   XX.reg('drawUI', function loversScene() {
     const me = SC; if (!me || !me.on) return; if (XX.state === 'dead' || XX.state === 'title') { end(true); return; }      // 對話開著時是 paused
-    const K = KIND[me.kind], c = K.cam, e = me.e, dt = Math.min(.1, XX.rawDt || .016); me.t += dt; HERO.guests.awake = true; HERO.lookTarget = [e.x, e.y + (K.her === 'dual' ? .75 : 1.5), e.z]; if (me.kind === 'wed' && me.t > 2.6) e.pose = '';
+    const K = KIND[me.kind], c = K.cam, e = me.e, dt = Math.min(.1, XX.rawDt || .016); me.t += dt; const s = XX.fine.slots.get(me.id); if (!me.met && (s && s.live && s.o === e || me.t > 4)) { me.met = 1; me.t = 0; if (me.kind === 'wed') HERO.play(K.me, { hold: 2.6 }); }      // 等對方現身才一起行禮
+    HERO.guests.awake = true; HERO.lookTarget = [e.x, e.y + (K.her === 'dual' ? .75 : 1.5), e.z]; if (me.kind === 'wed') e.pose = me.met && me.t < 2.6 ? K.her : '';
     const nar = innerWidth < innerHeight; XX.cam.stage({ focus: [(P.x + e.x) / 2, P.y + c.h, (P.z + e.z) / 2], yaw: me.y + c.a, pitch: -.08, dist: c.dist * (nar ? 1.35 : 1), fov: 33, sx: 0, sy: nar ? .3 : .26 });
     if (!(XX.ui.talkOpen && XX.ui.talkOpen())) end();
   }, 'loversScene');
