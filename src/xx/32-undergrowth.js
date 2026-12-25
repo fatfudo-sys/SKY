@@ -331,7 +331,7 @@ function floors(ms) {
   for (; FL.j < 1024 && performance.now() - t0 < ms; FL.j++) for (let i = 0; i < 1024; i++) { const x = i - HALF + .5 + ox, z = FL.j - HALF + .5 + oz; if (maskAt(x, z, 0) < .015 && maskAt(x, z, 1) < .015) continue; const k = FL.j * 1024 + i; if (cutData[k] === 1e9 || !cov(x, z)) continue; if (cov(x - .32, z - .32) + cov(x + .32, z - .32) + cov(x - .32, z + .32) + cov(x + .32, z + .32) < 3) continue; FL.marks.push([k, cutData[k]]); cutData[k] = 1e9; hit = true; }
   if (hit) cutUp(a, FL.j); U.stats.floors = FL.marks.length;
 }
-const interList = () => { const p = XX.playerFx; const L = p && p.interactables; return Array.isArray(L) ? L : NONE; };
+const interList = () => { const p = XX.playerFx; const L = p && p.interactables; return Array.isArray(L) ? L.filter(o => !o.mover) : NONE; };      // mover：會走動的（隨行靈獸），不替它清草
 function flush() { cells.clear(); queue.length = 0; }
 let itT = 0;
 function watch() {

@@ -269,13 +269,16 @@ function fertilize(plotId) {
   if (!TL || !TL.take('fert_spirit', 1)) { toast('沒有「靈土花肥」'); return { ok: false, reason: 'no_fert' }; }
   advance(p, st, now()); st.fertilized = true; savePlot(p); fx(p, 'fertilize', 'gold'); say(p, '施肥 +35%', '#ffd86b'); changed(); XX.emit('farmFert', { plotId }); return { ok: true, plotId };
 }
+// 靈獸澆水、施肥：花肥由牠們自己算，這裡只改田
+function tend(p, k) { const st = cropOf(p); if (!st) return false; advance(p, st, now()); if (k === 'fert') { st.fertilized = true; fx(p, 'fertilize', 'gold'); } else { st.watered = true; fx(p, 'water', 'water'); } savePlot(p); HM().save(); changed(); XX.emit(k === 'fert' ? 'farmFert' : 'farmWater', { plotId: p.id, auto: 1, beast: 1 }); return true; }
 const QT = [{ id: 'common', label: '凡品', prefix: '', tier: 0, color: '#e6f5e8', mult: 1 }, { id: 'fine', label: '中品', prefix: '良・', tier: 1, color: '#7ee8c4', mult: 1.25 }, { id: 'superior', label: '上品', prefix: '優・', tier: 2, color: '#7ec8ff', mult: 1.6 }, { id: 'perfect', label: '極品', prefix: '極・', tier: 3, color: '#ffd86b', mult: 2.1 }];
-const seedBack = (p, st) => { const l = p.home && HM().level ? HM().level('nursery') : 0; return Math.min(.5, .25 + .05 * p.tier + (st.fertilized ? .05 : 0) + (l >= 4 ? .1 : l >= 3 ? .05 : 0)); };
+const beastV = (p, job) => { const H = p.home && HM(); return H && H.beast ? H.beast.val(job) : 0; };      // 院裡靈獸的工作（99-rt-beast-1-core.js）
+const seedBack = (p, st) => { const l = p.home && HM().level ? HM().level('nursery') : 0; return Math.min(.5, .25 + .05 * p.tier + (st.fertilized ? .05 : 0) + (l >= 4 ? .1 : l >= 3 ? .05 : 0) + beastV(p, 'weed')); };
 function reap(p, o) {      // 收一塊（不說話）
   const st = cropOf(p), c = CROPS[st.crop], wg = WG(), rlm = RLM(), rel = relOf(c.el, p.el), X = p.home ? HX : p.x, Z = p.home ? HZ : p.z, D = day();
   const qB = .05 * (p.tier - 1) + (rel.qualBonus || 0) + (st.fertilized ? .12 : 0) + (st.watered ? .04 : 0); let q = QT[0];
   if (wg && wg.rollQuality) { q = wg.rollQuality(undefined, X, Z) || q; if (qB >= .12 && q.tier < 3 && Math.random() < Math.min(.5, qB)) q = QT[Math.min(3, q.tier + 1)]; }
-  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0)); TL.give(c.id, qty);
+  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)); TL.give(c.id, qty);
   const seedRet = Math.random() < seedBack(p, st); if (seedRet) TL.give(c.seed, 1);
   const k = (D.h < cfg.full ? 1 : cfg.over) * (o && o.puppet ? .5 : 1), xp = Math.max(1, Math.round(Math.max(6, c.xp * (.8 + POW[p.tier] * .25) * q.mult) * k)); D.h++;
   if (rlm && rlm.gain) { const tr = rlm.hasImmortal && rlm.hasImmortal() && rlm.state && rlm.state().focus === 'i' ? 'i' : 'm'; try { rlm.gain(xp, tr); } catch (e) { /* realm */ } }
@@ -324,7 +327,7 @@ function act(id) {
 
 // ---- 賣作物：每種每個遊戲日前 buyLimit 個原價，之後六成，超過兩倍三成（第 11 節）----
 const buyLimit = () => { const H = HM(); try { return H && H.store ? H.store.buyLimit() : 30; } catch (e) { return 30; } };
-function price(id, base) { if (!CROPS[id]) return { price: base, k: 1, left: Infinity }; const n = day().sold[id] | 0, L = buyLimit(), k = n < L ? 1 : n < L * 2 ? .6 : .3; return { price: Math.max(1, Math.round(base * k)), k, left: n < L ? L - n : n < L * 2 ? L * 2 - n : Infinity }; }
+function price(id, base) { if (!CROPS[id]) return { price: base, k: 1, left: Infinity }; const n = day().sold[id] | 0, L = buyLimit(), k = n < L ? 1 : n < L * 2 ? .6 : .3; const bs = beastV({ home: 1 }, 'send'); return { price: Math.max(1, Math.round(base * k * (1 + bs))), k, left: n < L ? L - n : n < L * 2 ? L * 2 - n : Infinity }; }
 function sold(id, n) { if (!CROPS[id]) return; const d = day(); d.sold[id] = (d.sold[id] | 0) + (n || 1); saveState(); }
 
 // ---- 每秒一次 ----
@@ -363,7 +366,7 @@ XX.farm = {
   plots: PLOTS, POW, CROPS, OUT_N, crops: CROPS, list: CROP_LIST, zones: ZONES, order: ZONE_ORDER, GRADE, cfg, sel: '',
   get state() { return SF; },
   canUsePlot, unlockPlot, buySeed, buyFert, plant, plantMany, emptyIn, canSow, dryIn, waterAll, saveState, changed, deliver, water,
-  shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, pickSeed, onSite, gardenSite, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
+  shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, tend, pickSeed, onSite, gardenSite, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
   fmt: fmtSec, elLabel, elColor, elRgb: elColRgb, rel: relOf, isRipe, stageOf, needOf, now, step, sync: () => syncHome(true), rateOf: rateNow,
   advanceTimeForTest, open, close, toggle, load: () => { loadState(); syncHome(true); },
   reloadForTest: () => { loadState(); changed(); return SF; },

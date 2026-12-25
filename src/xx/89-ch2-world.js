@@ -185,7 +185,8 @@ function applySectCMF(sid) {
 }
 
 // 隨行靈獸的加成：只算跟在身邊的一隻，每次重算現讀，不寫進存檔，所以舊存檔不會重複加
-const activeBeast = () => S2.activeBeast && S2.beasts.indexOf(S2.activeBeast) >= 0 ? BEASTS[S2.activeBeast] || null : null;
+// 有洞府的靈獸（99-rt-beast-1-core.js）就由那邊算，這裡只留著給沒有洞府模組時用
+const activeBeast = () => !(XX.home && XX.home.beast) && S2.activeBeast && S2.beasts.indexOf(S2.activeBeast) >= 0 ? BEASTS[S2.activeBeast] || null : null;
 if (C && Array.isArray(C.modSources)) C.modSources.push(function ch2BeastMods() { const b = activeBeast(); return b ? b.mods : null; });
 (XX.statSources = XX.statSources || []).push(() => { const b = activeBeast(); return b ? { src: '隨行靈獸', name: b.name, text: b.desc } : null; });      // 角色面板「其他加成」
 
@@ -278,12 +279,13 @@ function harvestNode(nid) {
 }
 
 function tameBeast(bid) {
-  const b = BEASTS[bid]; if (!b) return false;
+  const b = BEASTS[bid], HB = XX.home && XX.home.beast; if (!b) return false; if (HB && HB.of(bid)) return HB.setComp(HB.of(bid).u);
   if (S2.beasts.indexOf(bid) >= 0) { S2.activeBeast = bid; save(); C.recalc && C.recalc(); toast('已切換隨行靈獸：「' + b.name + '」'); return true; }
   if (has('q2_beast_talisman') < 1) { toast('需要「御獸靈符」×1 才能契約靈獸。'); return false; }
   take('q2_beast_talisman', 1);
   S2.beasts.push(bid);
   S2.activeBeast = bid;
+  if (HB) { const q = HB.add(bid); if (!HB.comp) HB.setComp(q.u); }
   save();
   try { C.recalc && C.recalc(); } catch (e) { /* */ }
   XX.emit('ch2Beast', bid, b);

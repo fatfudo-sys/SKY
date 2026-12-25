@@ -239,7 +239,7 @@ function addGatherXp(amount, src, meta) {
   const qTier = meta && meta.quality ? meta.quality.tier : 0;
   const ax = meta && meta.x != null ? meta.x : undefined;
   const az = meta && meta.z != null ? meta.z : undefined;
-  const aMul = auraFxAt(ax, az).gatherExpMul || 1;
+  const aMul = (auraFxAt(ax, az).gatherExpMul || 1) * (XX.home && XX.home.beast ? XX.home.beast.gatherK() : 1);
   const gain = Math.max(1, Math.round(base * (1 + qTier * 0.25) * aMul));
   if (src && SG.counts[src] !== undefined) SG.counts[src] += 1;
   SG.totalXp += gain;

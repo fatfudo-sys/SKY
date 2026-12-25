@@ -57,8 +57,8 @@ CR.place = place;
 // 能收進庫房的：收成、花草、食材與木竹石料。裝備、丹藥、任務物品留在行囊
 const good = id => { const q = TL.items[id]; if (!q || q.gear || q.dish) return false; const f = XX.farm && XX.farm.crops; if (f && (f[id] || Object.values(f).some(c => c.seed === id))) return true; return q.kind === 'mat' || q.kind === 'use' && (q.buff === 'farm_meal' || q.buff === 'ration') || q.kind === 'treasure'; }, harvest = id => { const f = XX.farm && XX.farm.crops; return !!(f && f[id]) || id === 'spiritFish'; };
 HOME.store.accepts = good;
-HOME.store.put = function (id, n) { if (!good(id)) return 0; n = Math.min(n, TL.has(id) | 0, HOME.store.cap() - HOME.store.used()); if (n <= 0 || !TL.take(id, n)) return 0; const k = HOME.store.add(id, n); if (k < n) TL.give(id, n - k); return k; };
-HOME.store.get = function (id, n) { n = Math.min(n, HOME.store.count(id)); if (n <= 0 || !HOME.store.take(id, n)) return 0; TL.give(id, n); return n; };
+HOME.store.put = function (id, n) { if (!good(id)) return 0; n = Math.min(n, TL.has(id) | 0, HOME.store.cap() - HOME.store.used()); if (n <= 0 || !TL.take(id, n)) return 0; const k = HOME.store.add(id, n, 1); if (k < n) TL.give(id, n - k); return k; };
+HOME.store.get = function (id, n) { n = Math.min(n, HOME.store.count(id, 1)); if (n <= 0 || !HOME.store.take(id, n, 1)) return 0; TL.give(id, n); return n; };
 HOME.store.putAll = function () { let n = 0; for (const id in Object.assign({}, TL.state.bag)) if (harvest(id)) n += HOME.store.put(id, TL.has(id)); return n; };
 let q_ = 0, qk = ''; const icon = (id, n, sub, where) => ({ key: where + id, id, where, name: (TL.items[id] || {}).name || id, icon: id, sub, badge: n > 1 ? String(n) : '' });
 K.reg('store', { seal: '庫', title: '庫房', fac: 'store', onOpen() { q_ = 0; },
@@ -77,5 +77,5 @@ K.reg('store', { seal: '庫', title: '庫房', fac: 'store', onOpen() { q_ = 0; 
 XX.on('homeStore', () => { q_ = 0; });
 XX.onReady(() => { HOME.use('bench_farm', { label: '做家具', prio: .3, fn: () => K.open('bench') }); HOME.use('store_farm', { label: '打開庫房', prio: .3, fn: () => K.open('store') }); }, 'home:craft');
 // 物品頁的「用途」：這樣材料做得出哪些家具
-if (HOME.cook) { const u0 = HOME.cook.uses; HOME.cook.uses = (id, add) => { u0(id, add); const nm = (TL.items[id] || {}).name, L = Object.values(HOME.items).filter(i => nm && i.cost && i.cost[nm] && i.style === 'farm').map(i => i.name); if (L.length) add('家具', L.slice(0, 4).join('、') + (L.length > 4 ? ' 等 ' + L.length + ' 件' : '')); }; }
+if (HOME.cook) { const u0 = HOME.cook.uses; HOME.cook.uses = (id, add) => { u0(id, add); const nm = (TL.items[id] || {}).name, L = Object.values(HOME.items).filter(i => nm && i.cost && i.cost[nm] && HOME.level('bench') >= lvOf(i)).map(i => i.name); if (L.length) add('家具', L.slice(0, 4).join('、') + (L.length > 4 ? ' 等 ' + L.length + ' 件' : '')); }; }
 })();

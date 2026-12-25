@@ -80,3 +80,5 @@ XX.on('farmPlant' | 'farmWater' | 'farmFert' | 'farmRipe' | 'farmHarvest' | 'far
 ## 手把
 
 面板：LB／RB 換園子，十字鍵選田或種子，X 直接做紅色那顆，LT／RT 換篩選（田多於八塊時），Y 是整園那一顆：有熟的收成，否則空田全種，再否則全部澆水，提示列跟著改字。B 關。
+
+靈獸幫忙澆水、施肥、啄蟲、點燈的加成由 `XX.home.beast.val(工作)` 給，規則見 [beast-life.md](beast-life.md)。

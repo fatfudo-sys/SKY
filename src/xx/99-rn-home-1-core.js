@@ -88,7 +88,7 @@ HOME.costText = c => { const R = []; for (const k in c || {}) { const I = TL() &
 const purse = () => { try { XX.combat.save(); } catch (e) { XX.logErr('home:purse', e); } };      // 靈石記在人物那一份，平常十五秒才存一次：花掉的要跟買到的一起落地，重新整理才不會錢貨兩得
 HOME.pay = function (c) {      // 先用身上的，再用庫房的
   const m = HOME.short(c); if (m.length) return { ok: false, why: '還差' + m.map(q => ((TL() && TL().items[q[0]] || {}).name || q[0]) + '×' + q[1]).join('、'), short: m };
-  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n); } if (c && c.靈石) purse(); return { ok: true };
+  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n, 1); } if (c && c.靈石) purse(); return { ok: true };
 };
 HOME.refund = function (c) { for (const k in c || {}) { if (k === '靈石') { XX.player.stones += c[k]; purse(); } else { const id = HOME.idOf(k); if (id && TL()) TL().give(id, c[k]); } } };
 
@@ -156,12 +156,13 @@ const CAPS = [40, 80, 150, 300, 600], BUY = [30, 35, 40, 50, 60], fl = [];
 const goodsN = () => { const g = HOME.state().store.goods; let n = 0; for (const k in g) n += g[k]; return n; };
 HOME.store = {
   cap: () => CAPS[clamp(HOME.level('store'), 1, 5) - 1], buyLimit: () => BUY[clamp(HOME.level('store'), 1, 5) - 1], used: goodsN,
-  count(id) { const s = HOME.state().store; return HOME.items[id] ? (s.furn[id] || fl).length : s.goods[HOME.idOf(id) || id] | 0; },
+  // 青竹（貨物 bamboo）與院裡的竹叢（家具 bamboo）同一個編號：指貨物時最後一個參數給 1
+  count(id, g) { const s = HOME.state().store; return HOME.items[id] && !g ? (s.furn[id] || fl).length : s.goods[HOME.idOf(id) || id] | 0; },
   list: () => { const g = HOME.state().store.goods; return Object.keys(g).map(id => ({ id, n: g[id], name: (TL() && TL().items[id] || {}).name || id })); },
   furniture: () => { const g = HOME.state().store.furn; return Object.keys(g).map(id => ({ id, n: g[id].length, name: HOME.items[id].name })); },
   // 放貨物：回傳真的放進去的數量（滿了就少）；家具不限量
-  add(id, n) { n = n == null ? 1 : Math.max(0, n | 0); const s = HOME.state(); if (HOME.items[id]) { const a = s.store.furn[id] || (s.store.furn[id] = []); for (let i = 0; i < n; i++) a.push(s.nid++); HOME.save(); XX.emit('homeStore', id, n); return n; } id = HOME.idOf(id) || id; n = Math.min(n, HOME.store.cap() - goodsN()); if (n <= 0) return 0; s.store.goods[id] = (s.store.goods[id] | 0) + n; HOME.save(); XX.emit('homeStore', id, n); return n; },
-  take(id, n) { n = n == null ? 1 : n | 0; const s = HOME.state(); if (n <= 0 || HOME.store.count(id) < n) return false; if (HOME.items[id]) { const a = s.store.furn[id]; a.length -= n; if (!a.length) delete s.store.furn[id]; } else { id = HOME.idOf(id) || id; if (!(s.store.goods[id] -= n)) delete s.store.goods[id]; } HOME.save(); XX.emit('homeStore', id, -n); return true; }
+  add(id, n, g) { n = n == null ? 1 : Math.max(0, n | 0); const s = HOME.state(); if (HOME.items[id] && !g) { const a = s.store.furn[id] || (s.store.furn[id] = []); for (let i = 0; i < n; i++) a.push(s.nid++); HOME.save(); XX.emit('homeStore', id, n); return n; } id = HOME.idOf(id) || id; n = Math.min(n, HOME.store.cap() - goodsN()); if (n <= 0) return 0; s.store.goods[id] = (s.store.goods[id] | 0) + n; HOME.save(); XX.emit('homeStore', id, n); return n; },
+  take(id, n, g) { n = n == null ? 1 : n | 0; const s = HOME.state(); if (n <= 0 || HOME.store.count(id, g) < n) return false; if (HOME.items[id] && !g) { const a = s.store.furn[id]; a.length -= n; if (!a.length) delete s.store.furn[id]; } else { id = HOME.idOf(id) || id; if (!(s.store.goods[id] -= n)) delete s.store.goods[id]; } HOME.save(); XX.emit('homeStore', id, -n); return true; }
 };
 
 // ---- 一件物品的規則 --------------------------------------------------------------------------------------------------------------------
@@ -187,22 +188,24 @@ const ATT = Object.create(null); HOME.attach = (k, fn) => { ATT[k] = fn; };
 HOME.kin = function (o) { for (const q of IN.objs.slice()) if (q.kin === o.id) IN.remove(q); const it = HOME.items[o.opt.it], L = ATT[o.k] ? ATT[o.k](o) : it && it.kin; if (L) for (const q of L) IN.addKin(o, q.k, q.x || 0, q.z || 0, q.r || 0, Object.assign({}, q.opt)); };
 
 // ---- 房間 ← 狀態 -----------------------------------------------------------------------------------------------------------------------
-HOME.optOf = (id, uid) => { const q = HOME.items[id]; return Object.assign({ it: id, uid }, q.opt, q.use ? { use: q.use } : null); };
+const LINEN = { t_skirt: 1, m_skirt: 2 }, linen = () => LINEN[HOME.state().look.wall] | 0;      // 木床的被褥跟著牆面的款式換：農家拼布、青瓦藍印花、竹雅素麻
+HOME.optOf = (id, uid) => { const q = HOME.items[id]; return Object.assign({ it: id, uid }, q.opt, q.use ? { use: q.use } : null, id === 'bed_farm' && uid ? { v: linen() } : null); };
 HOME.layout = function (roomId) {      // 給房間的 layout()：現在住的那一間用自己的擺法，舊家照原樣
   const s = HOME.state(); if (roomId === HOME.roomId()) return s.objs.map(q => Object.assign({ k: HOME.items[q[1]].k, at: [q[2] / 4, q[3] / 4], r: q[4] }, HOME.optOf(q[1], q[0])));
   for (const t in HOME.rooms) if (HOME.rooms[t].id === roomId) return HOME.rooms[t].start.map(q => Object.assign({ k: HOME.items[q.item].k, at: q.at, r: q.r | 0, fixed: true }, HOME.optOf(q.item, 0), HOME.items[q.item].fac && HOME.items[q.item].fac !== 'bed' ? { use: { label: '', when: () => false, fn() { /* 設施都搬到新家了 */ } } } : null)); return [];
 };
 HOME.extra = function (roomId) {
   const s = HOME.state(), R = {}, H = IN.room.houses, own = roomId === HOME.roomId(); let S = []; for (const t in HOME.rooms) if (HOME.rooms[t].id === roomId) S = HOME.rooms[t].stones; if (!own) return { floors: S.filter(f => !f.grown && f.z + f.d <= IN.room.size[1]) };
-  const L = HOME.LOOKS[s.look.wall], d = IN.room; if (d.houses[0]) { const h = d.houses[0]; if (h.wall0 === undefined) h.wall0 = h.wall || null; h.wall = L && L.wall || h.wall0 || undefined; }
-  R.floors = (s.stones || []).map(i => S[i]).filter(f => f && (!f.grown || s.grown) && f.z + f.d <= d.size[1]); for (const q of s.floors) { const f = HOME.FLOORS[q[3]]; if (!f) continue; const h = inHouse(q[0] + .5, q[1] + .5), y = h >= 0 ? (H[h].y == null ? .15 : H[h].y) + .012 : .02; R.floors.push({ x: q[0], z: q[1], w: q[2], d: 1, y, mat: f.mat, plinth: false }); }
+  for (const o of IN.objs) if (o.opt.it === 'bed_farm' && (o.opt.v | 0) !== linen()) { o.opt.v = linen(); o.m = null; }
+  const L = HOME.LOOKS[s.look.wall], d = IN.room; for (const h of d.houses.slice(0, 2)) { if (h !== d.houses[0] && (h.style || '') !== (d.houses[0].style || '')) continue; if (h.wall0 === undefined) h.wall0 = h.wall || null; h.wall = L && L.wall || h.wall0 || undefined; }
+  R.floors = (s.stones || []).map(i => S[i]).filter(f => f && (!f.grown || s.grown) && f.z + f.d <= d.size[1]); for (const q of s.floors) { const f = HOME.FLOORS[q[3]]; if (!f) continue; const h = inHouse(q[0] + .5, q[1] + .5), y = h >= 0 ? (H[h].y == null ? .15 : H[h].y) + (f.lift || .012) : .02; R.floors.push({ x: q[0], z: q[1], w: q[2], d: 1, y, mat: f.mat, plinth: false }); }
   R.walls = wallRuns(s.walls, H); return R;
 };
 const inHouse = (x, z) => { const H = IN.room.houses; for (let i = 0; i < H.length; i++) if (x > H[i].x && x < H[i].x + H[i].w && z > H[i].z && z < H[i].z + H[i].d) return i; return -1; }; HOME.inHouse = inHouse;
 function wallRuns(W, H) {      // 一公尺一段的牆併成整面；門是牆上的開口
   const R = [], G = new Map(); for (const q of W) { const D = q[2] ? 1 : 0, k = D + '|' + q[3] + '|' + (D ? q[0] : q[1]); if (!G.has(k)) G.set(k, []); G.get(k).push(q); }
   for (const [, L] of G) { const D = L[0][2] ? 1 : 0; L.sort((a, b) => a[D] - b[D]); for (let i = 0; i < L.length;) { let j = i + 1; while (j < L.length && L[j][D] === L[j - 1][D] + 1) j++; const a = L[i], n = j - i, st_ = HOME.WALLS[a[3]] || HOME.WALLS.plaster, hs = inHouse(a[0] + (D ? .02 : .5), a[1] + (D ? .5 : .02)), door = []; for (let e = i; e < j; e++) if (L[e][4]) door.push({ at: e - i + .5, w: .98, style: st_.on === 'out' ? 'none' : 'curtain', h: 2.1 });
-    const w = { x0: a[0], z0: a[1], x1: a[0] + (D ? 0 : n), z1: a[1] + (D ? n : 0), style: st_.style, door, own: 1 }; if (st_.on === 'out') { w.h = .95; w.t = .1; } else { w.t = .14; if (hs >= 0) { w.house = hs; w.c = (HOME.LOOKS[HOME.state().look.wall] || {}).wall || undefined; if (!w.c) delete w.c; w.h = (H[hs].h || 2.9) - .02; } } R.push(w); i = j; } }
+    const w = { x0: a[0], z0: a[1], x1: a[0] + (D ? 0 : n), z1: a[1] + (D ? n : 0), style: st_.style, door, own: 1 }; if (st_.on === 'out') { w.h = st_.h || .95; w.t = st_.t || .1; } else { w.t = .14; if (hs >= 0) { w.house = hs; w.c = (HOME.LOOKS[HOME.state().look.wall] || {}).wall || undefined; if (!w.c) delete w.c; w.h = (H[hs].h || 2.9) - .02; } } R.push(w); i = j; } }
   return R;
 }
 // 放好之後逐件再驗一次：放不下的（撞到新房子、格式錯位）收進庫房
@@ -240,7 +243,7 @@ HOME.byUid = uid => IN.objs.find(o => o.opt.uid === uid && o.opt.it) || null;
 HOME.burden = function () { const s = HOME.state(), G = HOME.gifts(), T = HOME.tier(); let n = 0; const C = {}; for (const q of s.objs) C[q[1]] = (C[q[1]] | 0) + 1; for (const id in C) if (HOME.items[id]) n += Math.max(0, C[id] - (G[id] | 0)) * HOME.items[id].load; return { n, max: T.load }; };
 HOME.stat = function () {
   const s = HOME.state(), T = HOME.tier(), C = {}, E = new Set(), G = HOME.gifts(); let a = 0, g = 0; for (const q of s.objs) { const it = HOME.items[q[1]]; if (!it) continue; const n = C[q[1]] = (C[q[1]] | 0) + 1; const v = it.aura * (n === 1 ? 1 : n === 2 ? .5 : 0); if (n <= (G[q[1]] | 0)) g += v; else a += v; if (it.el) E.add(it.el); } a += Math.min(g, T.full / 3); const p = clamp(a / T.full, 0, 1), fs = [];
-  if (HOME.isHome()) { const beds = IN.objs.filter(o => o.opt.it && HOME.items[o.opt.it].fac === 'bed'), D = IN.walls().find(w => w.house === 0 && w.open.some(o => o.kind === 'door') && !w.own); if (beds.some(o => IN.canPlace(o.k, o.x, o.z, o.r, Object.assign({}, o.opt), o.id).ok && againstBack(o))) fs.push('床靠後牆'); if (D) { const o = D.open.find(q => q.kind === 'door'), m = (o.a + o.b) / 2, x = D.x0 + D.ux * m, z = D.z0 + D.uz * m; let free = true; for (let i = -1; i <= 1; i += .5) for (let j = .25; j < 1.5; j += .5) { const g = IN.objectAt(x + D.ux * i + D.nx * (j + .6), z + D.uz * i + D.nz * (j + .6), [1]); if (g && !g.kind.walk && g.kind.solid !== false) free = false; } if (free) fs.push('門前開闊'); } }
+  if (HOME.isHome()) { const beds = IN.objs.filter(o => o.opt.it && (HOME.items[o.opt.it].fac === 'bed' || o.opt.it === 'bed_tile' || o.opt.it === 'm_moonbed')), D = IN.walls().find(w => w.house === 0 && w.open.some(o => o.kind === 'door') && !w.own); if (beds.some(o => IN.canPlace(o.k, o.x, o.z, o.r, Object.assign({}, o.opt), o.id).ok && againstBack(o))) fs.push('床靠後牆'); if (D) { const o = D.open.find(q => q.kind === 'door'), m = (o.a + o.b) / 2, x = D.x0 + D.ux * m, z = D.z0 + D.uz * m; let free = true; for (let i = -1; i <= 1; i += .5) for (let j = .25; j < 1.5; j += .5) { const g = IN.objectAt(x + D.ux * i + D.nx * (j + .6), z + D.uz * i + D.nz * (j + .6), [1]); if (g && !g.kind.walk && g.kind.solid !== false) free = false; } if (free) fs.push('門前開闊'); } }
   if (E.size >= 5) fs.push('五行俱全'); return { aura: Math.round(a * 10) / 10, full: T.full, part: p, els: [...E], feng: fs, bonus: Math.min(.08, T.cap * p + fs.length * .01) };
 };
 const againstBack = o => { const H = IN.room.houses[0]; return !!H && (Math.abs(o.z - o.d / 2 - H.z) < .3 || Math.abs(o.x + o.w / 2 - H.x - H.w) < .3); };

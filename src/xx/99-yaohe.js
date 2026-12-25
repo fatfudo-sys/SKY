@@ -280,6 +280,7 @@
     get state() { return SV; }, tiers: TIER, open, close, give, make, sockets, embed, unembed, melt,
     debugDrop(tier, type) { const ts = Object.keys(INNATE), ty = type || ts[(rnd() * ts.length) | 0], T = ES && ES.types && ES.types[ty]; return give(make(ty, { tier: tier | 0, p: 15 + (tier | 0) * 8, prefix: ['strong', 'fierce', 'armored', 'fire'][(rnd() * 4) | 0], el: T && T.element, name: (T && T.name) || ty })); },
     drill, drills: DRILL,
+    innates: c => { const R = [], K = new Set((c && c.lines || []).map(l => l.k)); for (const t in INNATE) for (const l of INNATE[t]) if (K.has(l[2]) && !R.some(q => q[2] === l[2])) R.push(l); return R; },      // 這顆核裡的本命天賦 [詞條, 原值, 名字]（靈契傳承用）
     debugSockets(uid, n) { const s = TL.gearSpec(uid); if (!s) return false; s.so = n | 0; TL.regenGear(uid); return true; }
   };
 })();

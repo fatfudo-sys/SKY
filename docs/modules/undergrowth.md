@@ -32,3 +32,5 @@
 - `XX.under.cfg`：`on`、`dens`（0–1）、`shadow`、`ms`。`XX.under.stats`：`cells inst tris shTris draws genMs verts buildMs`。
 - `XX.under.add([{ id, x, z, y?, yaw?, s?, tint?, R? }, …])` → 移除函數。手動種植（庭院、盆栽、廢墟），一組不超過約 10 m；`XX.under.ids` 是種類名。`ivy` 要給 `R`（樹幹半徑；牆面給 400），`yaw` 朝牆外。
 - `XX.under.near(x, z, r)`：附近的植物（除錯）。`XX.under.flush()`：清空快取，重新佈置。
+
+Interactables that walk (`mover: 1`, for example the animals of [beast-life.md](beast-life.md)) do not clear the plants around them.

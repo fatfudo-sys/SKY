@@ -17,7 +17,7 @@ function addWall(q) {      // q: x0,z0 → x1,z1，外側在左手邊（沿牆�
   for (const o of q.door || []) w.open.push(opening(o, L, h, 'door')); for (const o of q.win || []) w.open.push(opening(o, L, h, 'win')); w.open.sort((a, b) => a.a - b.a); w.id = walls.length; walls.push(w); return w;
 }
 function layout(d) {
-  floors = []; walls = [];
+  floors = []; walls = []; const ex = d.extra ? d.extra() || {} : {};      // 先問：換牆色是寫進 d.houses 的，要在砌牆之前
   for (const f of d.floors) floors.push(Object.assign({ y: 0, mat: 'plank' }, f));
   d.houses.forEach((H, i) => {
     H.i = i; const y = H.y == null ? .15 : H.y, h = H.h || 2.9, x0 = H.x, z0 = H.z, x1 = x0 + H.w, z1 = z0 + H.d; if (H.floor !== null) floors.push({ x: x0, z: z0, w: H.w, d: H.d, y, mat: H.floor || 'plank', house: i, plinth: y > .05 });
@@ -26,7 +26,7 @@ function layout(d) {
     const mk = (k, a, b, L, flip, cut) => { if (s[k] === null) return; const q = s[k] || {}, f = o => flip ? Object.assign({}, o, { at: L - o.at }) : o; if (q.open) return; addWall(Object.assign({}, c, { x0: a[0], z0: a[1], x1: b[0], z1: b[1], side: k, cut, style: q.style || c.style, door: (q.door || []).map(f), win: (q.win || []).map(f) })); };
     mk('n', [x1, z0], [x0, z0], H.w, true, false); mk('s', [x0, z1], [x1, z1], H.w, false, true); mk('w', [x0, z0], [x0, z1], H.d, false, true); mk('e', [x1, z1], [x1, z0], H.d, true, false);
   });
-  const ex = d.extra ? d.extra() || {} : {}; for (const f of ex.floors || []) floors.push(Object.assign({ y: 0, mat: 'plank', own: 1 }, f));      // 玩家自己鋪的地、砌的牆（佈置）
+  for (const f of ex.floors || []) floors.push(Object.assign({ y: 0, mat: 'plank', own: 1 }, f));      // 玩家自己鋪的地、砌的牆（佈置）
   for (const w of ex.walls ? d.walls.concat(ex.walls) : d.walls) { const H = w.house != null ? d.houses[w.house] : null; addWall(Object.assign(H ? { y: H.y == null ? .15 : H.y, h: H.h || 2.9, inner: true, style: H.style || 'plaster', wood: H.wood, c: H.wall } : { style: 'garden', h: 1.9, t: .36 }, w)); }
 }
 // 地面高：同一處取最高的一片；ramp: [低, 高, 'x'|'z'] 是斜坡或臺階
