@@ -15,7 +15,7 @@ b.dispose();                                // 拿走
 
 | | |
 |---|---|
-| `create(kind, stage, opt)` | `stage`：`'young'` 幼獸、`'grown'` 成獸、`'spirit'` 靈變。`opt`：`x y z yaw`、`seed`（同種的花色、步調略有不同）、`look`（靈變二選一：`'a'` 花紋、`'b'` 光色，預設 `'a'`）、`scale`（預設 1）、`indoor`（預設自動） |
+| `create(kind, stage, opt)` | `stage`：`'young'` 幼獸、`'grown'` 成獸、`'spirit'` 靈變。`opt`：`x y z yaw`、`seed`（同種的花色、步調略有不同）、`look`（靈變二選一：`'a'` 花紋、`'b'` 光色，預設 `'a'`）、`scale`（預設 1）、`indoor`（預設自動：人在室內就是 `true`；家裡的鏡頭遠，小的獸在家放大 1.38 倍、中的 1.22、鹿 1.28、鶴 1.12，`b.r`、`b.h` 已經算進去，`info()` 是原尺寸） |
 | `b.set(action, o)` | `o.dur` 秒數，時間到自動回到前一個常態動作（idle、sit、sleep、follow…）；`o.at: {x, y, z}` 看著、對著哪裡（碗、田、人的手）；`o.on: name => {}` 動作裡的時刻（見「時刻」） |
 | `b.setStage(stage, look)` | 長大、靈變；身體直接換，光由系統那邊演 |
 | `b.look(p)` | 平常看哪裡：`{x, y, z}` 或 `null`（自己看主角） |

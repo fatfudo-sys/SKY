@@ -75,7 +75,7 @@ const lerp = (a, b, t) => a + (b - a) * t, fr = x => x - Math.floor(x), gs = (x,
     const J = { body: P([0, .130, -.03]), hips: P([0, .100, -.100]), chest: P([0, .140, .050]), neck: P([0, .165, .050]), neck1: P([0, .172, .060]), head: P([0, .180, .065]), jaw: P([0, .150, .12]), scap: P([.060, .150, .060]), hum: P([.105, .100, .095]), rad: P([.128, .066, .080]), mc: P([.122, .030, .105]), pawF: P([.120, .012, .118]), fem: P([.085, .095, -.075]), tib: P([.165, .110, .040]), mt: P([.150, .034, -.085]), pawH: P([.155, .012, -.015]) };
     const PC = P([0, .250, -.105]), PR = .190 * s, tilt = -.50, sN = sin(tilt), cN = cos(tilt);
     return {
-      furMax: .01, noFur: true, mode: 'skin', tris: [13000, 3600, 950], resK: 1, relief: .25, aoR: .06, thinR: .012, keep: (x, Y, z) => (Y > .15 * s && z > .10 ? 2 : 0),
+      furMax: .01, noFur: true, mode: 'skin', tris: [13000, 3600, 950], resK: y ? 0.73 : 1, relief: .25, aoR: .06, thinR: .012, keep: (x, Y, z) => (Y > .15 * s && z > .10 ? 2 : 0),
       body(b) {
         KIT.quadBones(b, J); b.bone('pd', 'body', PC, { flow: [0, .5, -1] }); b.bone('gul', 'head', [0, h.p[1] - h.s * .5, h.p[2] + h.s * .5]);
         b.with({ res: .015, k: .05 }, () => { b.ell(['body', 'chest'], P([0, .128, .000]), P([.140, .112, .150]), { tag: 'trunk' }); b.ell('hips', P([0, .098, -.095]), P([.118, .088, .085]), { tag: 'trunk' }); b.ell('gul', [0, h.p[1] - h.s * .52, h.p[2] + h.s * .40], P([.105, .066, .080]), { tag: 'gul' }); });
@@ -122,7 +122,7 @@ const lerp = (a, b, t) => a + (b - a) * t, fr = x => x - Math.floor(x), gs = (x,
     const J = y ? K.joints({ f: [.066, .150, .085], h: [.066, .150, -.095], by: .185, neck: [.205, .115], neck1: [.215, .130], head: [.220, .140], jaw: [.190, .235], pf: .020 }) : K.joints({ f: [.086, .180, .115], h: [.086, .180, -.130], by: .232, neck: [.250, .150], neck1: [.262, .170], head: [.268, .185], jaw: [.225, .300], pf: .024 });
     const bd = y ? [.128, .118, .160] : [.168, .152, .218], cy = J.body[1], tz = y ? -.150 : -.215, T = [0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.35, r = .026 * s; return [sin(a) * r * (i ? 1 : 0), cy + .055 * s + (1 - cos(a)) * r, tz - i * .012 * s]; });
     return {
-      furMax: .016, tris: [14000, 3700, 950], resK: 1, relief: .20, tipCol: [.95, .86, .70], tipAmt: .35, sheen: .5, strand: 1.1, furFreq: 40, wet: .3, aoR: .06, thinR: .014, keep: (x, Y, z) => (Y > h.p[1] - h.s && z > h.p[2] ? 2.2 : 0),
+      furMax: .016, tris: [14000, 3700, 950], resK: y ? 1 : 1.15, relief: .20, tipCol: [.95, .86, .70], tipAmt: .35, sheen: .5, strand: 1.1, furFreq: 40, wet: .3, aoR: .06, thinR: .014, keep: (x, Y, z) => (Y > h.p[1] - h.s && z > h.p[2] ? 2.2 : 0),
       body(b) {
         KIT.quadBones(b, J); b.bone('gr', 'body', [0, cy + bd[1] * .9, -.03 * s], { flow: [0, 1, 0] }); K.chain(b, 'tl', 'hips', T, 2); b.mirror(() => K.head(b, h, () => { b.bone('ear', 'head', [.58, .62, -.02], { flow: [.6, -.2, .6] }); b.bone('ear1', 'ear', [.92, .70, .22], { flow: [.3, -1, .4] }); }));
         b.with({ res: .017, k: .06 }, () => { b.ell(['hips', 'body', 'chest'].slice(0, 2), [0, cy, -.020 * s], bd, { tag: 'trunk' }); b.ell('chest', [0, cy + .004, .070 * s], [bd[0] * .90, bd[1] * .94, bd[2] * .62], { tag: 'trunk' }); b.ell('hips', [0, cy + .006, -.095 * s], [bd[0] * .93, bd[1] * .94, bd[2] * .60], { tag: 'trunk' }); b.cap(['neck', 'head'], J.neck, h.p, .110 * s, .108 * s, { tag: 'neck' }); });

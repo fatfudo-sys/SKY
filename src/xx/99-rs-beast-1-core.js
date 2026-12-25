@@ -28,12 +28,12 @@ const CK = Object.keys(CH);
 
 class Beast {
   constructor(id, stage, o) {
-    const D = BE.defs[id]; o = o || {}; this.kind = id; this.def = D; this.id = ++uid; this.x = o.x || 0; this.y = o.y || 0; this.z = o.z || 0; this.yaw = o.yaw || 0; this.seed = o.seed == null ? this.id * .618 : +o.seed; this.scale = o.scale || 1; this.mood = .5; this.sleepy = 0; this.hide = false; this.t = fr(this.seed * 7.31) * 40; this.v = 0; this.air = 0;
+    const D = BE.defs[id]; o = o || {}; this.kind = id; this.def = D; this.id = ++uid; this.x = o.x || 0; this.y = o.y || 0; this.z = o.z || 0; this.yaw = o.yaw || 0; this.seed = o.seed == null ? this.id * .618 : +o.seed; this.scale = o.scale || 1; this.indoor = o.indoor == null ? !!(XX.interior && XX.interior.active) : !!o.indoor; this.mood = .5; this.sleepy = 0; this.hide = false; this.t = fr(this.seed * 7.31) * 40; this.v = 0; this.air = 0;
     this.action = 'idle'; this.rest = 'idle'; this.at = 0; this.dur = 0; this.busy = false; this.on = null; this.target = null; this.eyeAt = null; this.fid = null; this.fidT = 2 + fr(this.seed * 3.3) * 5; this.nf = 0; this.beatN = -1;
     this.c = Object.create(null); this.g = Object.create(null); for (const k of CK) this.c[k] = this.g[k] = 0; this.px = this.x; this.pz = this.z; this.fig = null; this.setStage(stage || 'grown', o.look); LIST.push(this);
   }
   setStage(stage, look) {
-    this.stage = STAGE[stage] ? stage : 'grown'; this.lookKind = look === 'b' ? 'b' : 'a'; const D = this.def, y = this.stage === 'young', sc = D.scale[this.stage] * this.scale;
+    this.stage = STAGE[stage] ? stage : 'grown'; this.lookKind = look === 'b' ? 'b' : 'a'; const D = this.def, y = this.stage === 'young', sc = D.scale[this.stage] * this.scale * (this.indoor ? D.home || (D.h < .65 ? 1.38 : 1.22) : 1);      // 家裡的鏡頭遠：小的畫大一點，才看得到臉
     this.model = D.id + (y ? '_y' : ''); this.sc = sc; this.h = D.h * sc; this.r = D.r * sc; KIT.want(this.model);
     const e = this.fig = { T: { model: this.model, speed: 9 }, type: this.stage === 'spirit' ? this.lookKind : '', be: this, x: this.x, y: this.y, z: this.z, yaw: this.yaw, sc, h: this.h, r: this.r, seed: fr(this.seed * .137 + .05), air: 0, fl: 0, dieT: -1, alive: true, aggro: false, state: 'idle', lq: { lod: 0, sh: 0, sm: 0, px: 0 } }; void e; return this;
   }
@@ -98,13 +98,20 @@ function addAll() {
 }
 if (!KIT._beg0) KIT._beg0 = KIT.begin; KIT.begin = function () { KIT._beg0(); if (!BE._own) try { addAll(); } catch (err) { if (XX.logErr) XX.logErr('beasts.add', err); } };
 KIT.shadow.interior = true;
+// 家裡的光：院子裡照天光，走進屋裡的才吃到燈（L.amb 是主角身邊的燈光，不能拿來照院子裡的牠）；亮度照實際的畫面調過
+BE.tone = { sun: .74, amb: .77 };
+const LA = [0, 0, 0], LS = [0, 0, 0], litBy = f => function (a) {
+  const IN = XX.interior; if (!IN || !IN.active || BE._own || !LIST.length || !IN.ambBase) return f.call(this, a); const a0 = L.amb, s0 = L.sun, T = BE.tone; let g = null, n = 0, k = [0, 0, 0]; if (IN.lampAt) for (const b of LIST) if (b.vis) { g = IN.lampAt(b.x, b.y + .4, b.z); n++; for (let i = 0; i < 3; i++) k[i] += g[i]; }
+  for (let i = 0; i < 3; i++) { const e = n ? min(.30, k[i] / n * .32) : 0; LA[i] = Math.sqrt(IN.ambBase[i] * IN.ambBase[i] + e) * T.amb; LS[i] = s0[i] * T.sun; } L.amb = LA; L.sun = LS; if (typeof XL !== 'undefined' && XL.light) XL.light(L); try { return f.call(this, a); } finally { L.amb = a0; L.sun = s0; if (typeof XL !== 'undefined' && XL.light) XL.light(L); }
+};
+if (!KIT._lit) { KIT._lit = KIT.draw; } KIT.draw = litBy(KIT._lit);
 
 // ---- 腳下的影子：一次畫完 --------------------------------------------------------------------------------------------------
 let bl = null; const BD = new Float32Array(24 * 8);
 const BVS = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 iP;layout(location=2) in vec4 iS;out vec2 vQ;out float vK;void main(){vQ=aQ;vK=iS.w;float c=cos(iP.w),s=sin(iP.w);vec2 q=aQ*iS.xy;gl_Position=uVP*vec4(iP.x+q.x*c+q.y*s,iP.y+.012,iP.z-q.x*s+q.y*c,1.);}`;
 const BFS = `in vec2 vQ;in float vK;out vec4 o;void main(){float r=length(vQ);float a=vK*pow(clamp(1.-r,0.,1.),1.35);o=vec4(vec3(.035,.030,.045),a);}`;
 function blobs(refl) {
-  if (refl === true || !BE.on || !LIST.length || BE._own) return; let n = 0; const k0 = cast() ? .42 : .62; for (const b of LIST) { if (!b.vis || n >= 24) continue; const h = max(0, b.air), s = b.r * (1 + h * .5) * 1.25, o = n * 8, L = (b.def.len || 2 * b.def.r) * b.sc * .62; BD[o] = b.x; BD[o + 1] = b.gy == null ? b.y : b.gy; BD[o + 2] = b.z; BD[o + 3] = b.yaw; BD[o + 4] = s; BD[o + 5] = max(s, L); BD[o + 6] = 0; BD[o + 7] = k0 / (1 + h * 1.6); n++; } if (!n) return;
+  if (refl === true || !BE.on || !LIST.length || BE._own) return; let n = 0; const k0 = cast() ? .62 : .78; for (const b of LIST) { if (!b.vis || n >= 24) continue; const h = max(0, b.air), s = b.r * (1 + h * .5) * 1.6, o = n * 8, L = (b.def.len || 2 * b.def.r) * b.sc * .62; BD[o] = b.x; BD[o + 1] = b.gy == null ? b.y : b.gy; BD[o + 2] = b.z; BD[o + 3] = b.yaw; BD[o + 4] = s; BD[o + 5] = max(s, L); BD[o + 6] = 0; BD[o + 7] = k0 / (1 + h * 1.6); n++; } if (!n) return;
   if (!bl) { bl = { p: program(BVS, BFS, 'beastBlob'), v: gl.createVertexArray(), q: gl.createBuffer(), i: gl.createBuffer() }; gl.bindVertexArray(bl.v); gl.bindBuffer(gl.ARRAY_BUFFER, bl.q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, bl.i); gl.bufferData(gl.ARRAY_BUFFER, BD.byteLength, gl.DYNAMIC_DRAW); for (const [l, o] of [[1, 0], [2, 16]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, o); gl.vertexAttribDivisor(l, 1); } }
   gl.useProgram(bl.p); setCommon(bl.p); gl.bindBuffer(gl.ARRAY_BUFFER, bl.i); gl.bufferSubData(gl.ARRAY_BUFFER, 0, BD, 0, n * 8); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4); gl.bindVertexArray(bl.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); gl.bindVertexArray(null); gl.disable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 0); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, null); if (typeof stats === 'object') stats.draws++;
 }
@@ -140,3 +147,10 @@ BE.snap = function (kind, stage, size, o) {
 };
 const put0 = b => { BE._own = true; KIT._beg0(); put(b, 3, 300, 'high', true); BE._own = false; };
 BE._step = put0;
+// 看全部：網址加 #beasts，開始遊戲後十四隻排在主角面前，輪流做每一種動作（1 2 3 換幼獸、成獸、靈變）
+BE.show = function (stage) {
+  const P = S.player, f = P.yaw || 0, inn = XX.interior && XX.interior.active; if (BE._show) for (const b of BE._show) b.dispose(); const L = BE._show = []; BE.kinds.forEach((k, i) => { const r = i / 7 | 0, u = (i % 7 - 3) * 1.35, v = 3 + r * 1.7, x = P.x + sin(f) * v + cos(f) * u, z = P.z + cos(f) * v - sin(f) * u; L.push(BE.create(k, stage || 'grown', { x, z, y: inn ? P.y : hAt(x, z), yaw: f + Math.PI, seed: i + 1 })); });
+  if (!BE._showT && XX.reg) { const AC = ['idle', 'sit', 'eat', 'pet', 'happy', 'play', 'work', 'sleepy', 'sleep']; let t = 0, n = 0; BE._showT = true; XX.reg('tick', dt => { if (!BE._show) return; if ((t += dt) > 6) { t = 0; n++; for (const b of BE._show) b.set(AC[n % AC.length]); } for (const b of BE._show) b.tick(dt); }, 'beastShow'); addEventListener('keydown', e => { const s = { Digit1: 'young', Digit2: 'grown', Digit3: 'spirit' }[e.code]; if (s && BE._show) for (const b of BE._show) b.setStage(s, 'b'); }); }
+  return L;
+};
+if (/[#&]beasts\b/.test(location.hash) && XX.on) XX.on('state', s => { if (s === 'play' && !BE._show) setTimeout(() => BE.show(), 1500); });
