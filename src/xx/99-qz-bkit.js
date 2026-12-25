@@ -147,10 +147,11 @@ class Bld{
 function mul3(a,b){return[a[0]*b[0]+a[1]*b[3]+a[2]*b[6],a[0]*b[1]+a[1]*b[4]+a[2]*b[7],a[0]*b[2]+a[1]*b[5]+a[2]*b[8],a[3]*b[0]+a[4]*b[3]+a[5]*b[6],a[3]*b[1]+a[4]*b[4]+a[5]*b[7],a[3]*b[2]+a[4]*b[5]+a[5]*b[8],a[6]*b[0]+a[7]*b[3]+a[8]*b[6],a[6]*b[1]+a[7]*b[4]+a[8]*b[7],a[6]*b[2]+a[7]*b[5]+a[8]*b[8]];}
 function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);let a=x*s,b=z*s;if(y<0){const t=a;a=(127-Math.abs(b))*(t>=0?1:-1);b=(127-Math.abs(t))*(b>=0?1:-1);}o[k]=Math.round(a);o[k+1]=Math.round(b);}
 
-// ---- 招牌文字圖集（canvas 2D）：8 欄 × 4 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
-const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗'];
+// ---- 招牌文字圖集（canvas 2D）：8 欄 × 8 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
+const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗',
+  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
 function atlas(){
-  const S=192,W=S*8,H=S*4,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  const S=192,W=S*8,H=S*8,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,k0=S/ 128,f=n===1?104:n===2?60:56;g.font=`900 ${f*S/ 128}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
     if(n===1)g.fillText(w,x,y+4*k0);else if(n===2){g.fillText(w[0],x,y-31*k0);g.fillText(w[1],x,y+33*k0);}else{const k=[[-31,-31],[-31,33],[31,-31],[31,33]];for(let j=0;j<n;j++)g.fillText(w[j],x-k[j][0]*k0,y+k[j][1]*k0);}});
   const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cv);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);
@@ -164,9 +165,9 @@ const LY='WOOD_BEAM,WOOD_PLANK,LACQUER,TILE_CLAY,TILE_CLAY,TILE_CLAY,PLASTER,BRI
 const VS=`layout(location=0) in vec3 aP;layout(location=1) in vec4 aNT;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;layout(location=4) in vec4 aX;
 uniform int uLY[32];uniform vec4 uAt;uniform vec2 uTilt;uniform float uCk[8];uniform float uBk;flat out float vK;out vec3 vW;out vec3 vN;out vec3 vT;out vec2 vU;out vec3 vC;out vec4 vX;flat out ivec2 vML;int vM;
 vec3 od(vec2 e){vec3 v=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(v.y<0.)v.xz=(1.-abs(v.zx))*vec2(v.x>=0.?1.:-1.,v.z>=0.?1.:-1.);return normalize(v);}
-void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>5;vM=mc&31;vML=ivec2(vM,uLY[vM]);vK=uCk[ck]*uBk;if(ck==7)vK*=.88+.12*sin(uTime*9.+aP.x*2.7)*sin(uTime*5.3+aP.z*1.9);
+void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>5;vM=mc&31;vML=ivec2(vM,uLY[vM]);vK=uCk[ck]*uBk;bool ev=ck==7&&aX.z>.998;if(ev)vK=1.;if(ck==7)vK*=.88+.12*sin(uTime*9.+aP.x*2.7)*sin(uTime*5.3+aP.z*1.9);
  if(vM==29||(vM==13||vM==30)&&aX.w>0.){float s=vM==29?pow(aU.y*(32767./512.),2.)*.85:aX.w,w=sin(uTime*1.7+p.x*.9+p.z*.7)*.6+sin(uTime*3.1+p.x*1.9+p.y*1.3)*.4;w=(w+.6)*(.35+uWind.z);p.x+=uWind.x*w*s*.42;p.z+=uWind.y*w*s*.42;p.y+=abs(w)*s*.06;}
- if(vM==17&&aX.w>0.){float f=aX.w,on=uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
+ if(vM==17&&aX.w>0.){float f=aX.w,on=ev?1.:uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
  if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
  vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
 const FS=()=>`${window.XM_GLSL}
@@ -228,7 +229,7 @@ float d=distance(uCam,vW);
   if(wk>0.){vec2 q=fract(cu*380.)-.5;float s=mod(cr,2.)>.5?q.x:q.y;n=normalize(n+(mod(cr,2.)>.5?T:B)*s*.7*wk);alb*=1.-.30*wk*abs(s)*2.;}
   float fo=cu.x*6.5+sd*40.+1.1*sin(cu.y*1.3+sd*9.),fa=(fl?.16+.55*vU.y:.22)*(.5+.8*n1);n=normalize(n+T*cos(fo)*fa);ao*=1.-.28*fa*(.5-.5*sin(fo));
   alb=mix(alb,vec3(dot(alb,vec3(.36,.42,.22)))*vec3(1.10,1.04,.92),.28+.22*n1);alb*=.86+.20*vnoise(cu*vec2(2.3,.6)+sd*31.);
-  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-vU.x:vU.x;vec2 q=vec2(mx,1.30-vU.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),3.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,4.),clamp(log2(px*192.),0.,5.)).r:0.;bool lt=dot(vC,vec3(.33))>.55;
+  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-vU.x:vU.x;vec2 q=vec2(mx,1.30-vU.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,8.),clamp(log2(px*192.),0.,5.)).r:0.;bool lt=dot(vC,vec3(.33))>.55;
    float ink=smoothstep(.36,.60,t)*(.80+.2*vnoise(cu*60.));alb=mix(alb,lt?vec3(.085,.075,.07):vec3(.60,.55,.44),ink*.9);
    vec2 e=min(vU,1.-vU)*vec2(1.3,2.9);float ed=min(e.x,e.y);alb*=1.-.35*(1.-smoothstep(.045,.052+px,abs(ed-.052)*4.));alb*=.88+.12*smoothstep(.0,.05,ed);
    alb=mix(alb,alb*vec3(.62,.58,.52),smoothstep(.70,1.,vU.y+.25*(n2-.5))*.6);}
@@ -245,7 +246,7 @@ float d=distance(uCam,vW);
  else if(vM==19){                                             // woven mat: over–under strips
   vec2 q=vU/.055,c=floor(q),f=fract(q)-.5;float od=mod(c.x+c.y,2.),k=1.-smoothstep(.10,.45,px/.055);float s=od>.5?f.y:f.x,e=od>.5?f.x:f.y;n=normalize(N+(od>.5?B:T)*s*.9*k+(od>.5?T:B)*e*.4*k);ao*=mix(.9,.62+.38*smoothstep(.5,.34,max(abs(f.x),abs(f.y))),k);
   alb=vC*vec3(.53,.475,.365)*(.80+.30*hash12(c+sd*9.)*k+.15*(1.-k))*(.85+.25*n1);rough=.85;tr=alb*vec3(.34,.31,.26);}
- else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),3.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,4.),g1/vec2(8.,4.),g2/vec2(8.,4.)).r;t=smoothstep(.35,.62,t);
+ else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),7.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r;t=smoothstep(.35,.62,t);
   float wr=smoothstep(.62,.80,vnoise(vU*vec2(9.,14.)+sd*30.));bool gd=sd>.5;if(t<.25)discard;alb=mix(m.alb*vC,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t*(1.-.55*wr));rough=mix(rough,gd?.42:.75,t);met=gd?t*.6*(1.-wr):0.;}
  else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;}
  else if(vM==22){alb=vC*mix(m.alb/XM_MEAN[SOIL].rgb,vec3(1.),.35)*.6;}
@@ -254,10 +255,11 @@ float d=distance(uCam,vW);
   float cov=ax<.5?.30:ax<1.5?.42:.33;b=mix(b,cov,smoothstep(.03,.09,px));vec3 pa=vec3(.70,.64,.51)*.64;alb=mix(pa,alb,b);ao*=mix(.80,1.,b);glow=vX.y*WG*(1.-b);rough=mix(.9,rough,b);}
  float sh=treeSh(vW,G);vec3 c;
  if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
- if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
+ if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=1.-smoothstep(.05,.44,cr);c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
+ else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
  if(vM==12||vM==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.62);
- else if(vM==17)c=ax>.5?mix(vec3(1.05,.36,.07),vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
+ else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
  else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*vec3(1.20,.72,.35)*w*w*lp*lp*2.2*m.ao);}
  o=vec4(fog(c,vW),1.);}`;

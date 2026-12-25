@@ -48,6 +48,12 @@ R.cavern({ cave: c, wall, ground, bump, lamps, grp, … });   // 洞壁洞頂洞
 - `R.mood({ k(e), amb, sun, dir, hor, fog, dark })`：鏡頭在哪裡時換環境光。k 回傳 0…1。洞與祕境都已登記；祕境改自己的 `mood`。
 - 洞裡白天燈也亮：`K.dark`（自動）。
 
+### 常明火、彩色火、熔岩、招牌字
+
+- **常明火**（白天也燒）：`b.mat(M.GLOW, 色); b.ck = 7; b.seed(255);`（seed 要在 mat 之後）。`aux` > 0 是會搖的火舌（配合 `sheet` 的 sway = 離炭面高度），色的藍 > .85 時改用自己的顏色（青、紫、白金火）。
+- **熔岩**：`b.mat(M.POND, [2, .72, .12]).aux(流速 10–255，公分／秒)`，uv = 橫、順流公尺。
+- **匾額的字**：`XX.qzKit.WORDS` 圖集改成 8 × 8 格，只可往後加（最多四字）；`P.textBoard(…, K.WORDS.indexOf('碧竹丹宗'), …)`。
+
 ## 5. 祕境內部
 
 ```js

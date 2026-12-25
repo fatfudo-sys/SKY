@@ -86,7 +86,7 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==11||M==27){float fl=fract(U.y/.34+.3*n1),k=1.-smoothstep(.05,.2,px);if(M==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}alb=mix(alb*vec3(1.10,1.05,.92),alb*.80,smoothstep(.30,.75,n1)*.8);}
  else if(M==12){alb*=vec3(.605,.56,.454);glow=vG*(.55+.45*smoothstep(1.5,.1,abs(U.y-.62)));}
  else if(M==13||M==29){bool fl=M==29;vec2 cu=fl?U*vec2(1.3,2.9):U;float fo=cu.x*6.5+sd*40.+1.1*sin(cu.y*1.3+sd*9.),fa=(fl?.16+.55*U.y:.22)*(.5+.8*n1);ao*=1.-.45*fa*(.5-.5*sin(fo));alb=mix(alb,vec3(dot(alb,vec3(.36,.42,.22)))*vec3(1.10,1.04,.92),.28+.22*n1)*.96;
-  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-U.x:U.x;vec2 q=vec2(mx,1.30-U.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),3.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,4.),clamp(log2(px*192.),0.,5.)).r:0.;
+  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-U.x:U.x;vec2 q=vec2(mx,1.30-U.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,8.),clamp(log2(px*192.),0.,5.)).r:0.;
    alb=mix(alb,dot(vCa.rgb,vec3(.33))>.45?vec3(.085,.075,.07):vec3(.60,.55,.44),smoothstep(.36,.60,t)*.85);vec2 e=min(U,1.-U)*vec2(1.3,2.9);alb*=1.-.35*(1.-smoothstep(.045,.052+px,abs(min(e.x,e.y)-.052)*4.));}
   tr=alb*.5;ao=mix(ao,1.,.2);}
  else if(M==30){if(dot(E,E)<.8)discard;alb*=(.80+.35*n1)*mix(1.,.55+.9*vnoise(vec2(W.x*6.1+W.y*4.3,W.z*6.7-W.y*5.1)),1.-smoothstep(.04,.16,px));ao=mix(ao,1.,.25);tr=alb*vec3(1.05,1.15,.45);}
@@ -95,13 +95,14 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==17){glow=1.;alb*=.8;if(ax>.5){float f=ax/255.,q=vnoise(vec2(U.x*9.+sd*9.,U.y*7.-uTime*4.6));if(q<f*1.05-.06)discard;glow=.75+.9*(q-f);}}
  else if(M==18)alb*=.10;
  else if(M==19){alb*=vec3(.53,.475,.365)*.90*(.85+.25*n1);tr=alb*vec3(.34,.31,.26);}
- else if(M==20){int w=int(ax+.5);float t=smoothstep(.35,.62,textureGrad(uTxt,(vec2(float(w&7),3.-float(w>>3))+clamp(U,.02,.98))/vec2(8.,4.),g1/vec2(8.,4.),g2/vec2(8.,4.)).r);if(t<.25)discard;alb=mix(alb,sd>.5?vec3(.80,.60,.24):vec3(.07,.06,.055),t*.9);}
+ else if(M==20){int w=int(ax+.5);float t=smoothstep(.35,.62,textureGrad(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(U,.02,.98))/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r);if(t<.25)discard;alb=mix(alb,sd>.5?vec3(.80,.60,.24):vec3(.07,.06,.055),t*.9);}
  else if(M==21)alb*=.92;else if(M==22)alb*=.6;else alb*=.9+.2*n1;
  bool T=tr.g>0.;vec3 c=xlLit(alb,n,ao,xlSh(W,n,T),tr);
- if(M==31){vec3 V=normalize(E);float ry=reflect(-V,n).y,F=.02+.85*pow(clamp(1.-dot(n,V),0.,1.),5.);vec3 sk=mix(uHor,uZen,clamp(ry*1.6,0.,1.));c=sqrt(c*c+sk*sk*F*.8)*mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}
+ if(M==31&&ax>9.5){vec3 l=vCa.rgb;vec2 q=U-vec2(0.,uTime*ax*.01);float w=vnoise(q*.45+uTime*.05),cr=abs(vnoise(q*vec2(.9,.55)+w*2.6)-.5)*1.5+abs(vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07)-.5)*.62,h=1.-smoothstep(.05,.44,cr);c=mix(l*vec3(.055,.045,.05)+.02,l*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(0.,.55,h))+l*l*.16*h*h*h;}
+ else if(M==31){vec3 V=normalize(E);float ry=reflect(-V,n).y,F=.02+.85*pow(clamp(1.-dot(n,V),0.,1.),5.);vec3 sk=mix(uHor,uZen,clamp(ry*1.6,0.,1.));c=sqrt(c*c+sk*sk*F*.8)*mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}
  else if(M==21||M==14||M==25){vec3 V=normalize(E);float f=pow(clamp(1.-dot(n,V),0.,1.),3.);c+=uHor*(.06+.25*f)*ao;}
  if(M==12||M==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.50);
- else if(M==17)c=ax>.5?mix(vec3(1.05,.36,.07),vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vCa.rgb*vCa.rgb*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*.9);
+ else if(M==17)c=ax>.5?mix(vCa.b>.85?vCa.rgb*.5:vec3(1.05,.36,.07),vCa.b>.85?min(vCa.rgb*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vCa.rgb*vCa.rgb*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*.9);
  else if(M==18)c=sqrt(c*c+vec3(1.,.53,.20)*vG*vG*lp*lp*.15);
  else if(vG>0.)c=sqrt(c*c+alb*alb*vec3(1.20,.72,.35)*vG*vG*lp*lp*2.2);
  o=vec4(xlFog(c),1.);}`;
