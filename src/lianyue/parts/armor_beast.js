@@ -81,8 +81,8 @@ export function beastArt(x) {
   });
 }
 /** 獸首的簡化容差倍率：各級畫質的面數由這裡定 */
-export const beastLod = () => ({ low: 6.0, med: 4.4 }[DETAIL.name] || 1.2);
-const cellOf = () => (!DETAIL.on ? 1.8 : { low: 3.7, med: 2.9 }[DETAIL.name] || 1.75);
+export const beastLod = () => ({ low: 8, med: 4.4 }[DETAIL.name] || 1.5);
+const cellOf = () => (!DETAIL.on ? 1.8 : { low: 6.2, med: 4.2 }[DETAIL.name] || 1.75);
 
 /** 肩甲獸首。原點在獸頸圓心、z 朝吻；長約 112、半寬約 60 公釐 */
 export function shoulderBeast(ctx) {
