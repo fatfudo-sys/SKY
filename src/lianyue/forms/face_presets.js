@@ -11,10 +11,10 @@ const ramp = (pts) => (y) => { if (y <= pts[0][0]) return pts[0][1]; for (let i 
  * nose：{ h, wide, long, bridge }，mouth：{ w, up, lo, curve }，shape 直接覆寫
  */
 export const FACE_TYPES = {
-  square: { name: '方正', long: 1.02, chin: 1.30, jaw: 1.11, cheek: 1.025, temple: 1.01, edge: -0.009, shape: { apple: 0.2, zygoma: 1.8, brow: 2.8, hollow: 0.4, chin: 3.2, chinW: 14, groove: 2.6, jaw: 2.8 }, nose: { h: 1.02, wide: 1.32, wing: 1.8, bridge: 1.25 }, mouth: { w: 1.14, up: 0.95, lo: 1.08, curve: 1.5 }, square: [[1.445, 2.2], [1.470, 2.6], [1.500, 2.95], [1.5250, 3.1], [1.5450, 2.8], [1.572, 2.3], [1.600, 2.1]], ear: 1.08 },
+  square: { name: '方正', long: 1.02, chin: 1.30, jaw: 1.11, cheek: 1.025, temple: 1.01, edge: -0.009, shape: { apple: 0.2, zygoma: 1.8, brow: 2.8, hollow: 0.4, chin: 3.2, chinW: 14, groove: 2.6, jaw: 2.8 }, nose: { h: 1.02, wide: 1.32, wing: 1.8, bridge: 1.07 }, mouth: { w: 1.14, up: 0.95, lo: 1.08, curve: 1.5 }, square: [[1.445, 2.2], [1.470, 2.6], [1.500, 2.95], [1.5250, 3.1], [1.5450, 2.8], [1.572, 2.3], [1.600, 2.1]], ear: 1.08 },
   oval: { name: '溫潤鵝蛋', long: 0.975, chin: 1.08, jaw: 1.045, cheek: 1.035, temple: 0.985, edge: 0.005, shape: { apple: 1.7, inner: 2.1, socket: 2.7, zygoma: 0.7, brow: 1.8, nasion: 2.8, hollow: 0.2, chin: 2.4, chinW: 11, groove: 2.0, jaw: 0.6 }, nose: { h: 0.95, wide: 1.04, wing: 0.8, bridge: 0.80 }, mouth: { w: 0.98, up: 1.18, lo: 1.15, curve: 2.9 } },
   round: { name: '圓朗', long: 0.95, chin: 1.16, jaw: 1.10, cheek: 1.055, temple: 0.995, edge: 0.004, shape: { apple: 2.3, inner: 1.9, socket: 2.3, zygoma: 0.8, brow: 2.0, nasion: 3.0, hollow: 0, chin: 2.6, chinW: 11, groove: 2.2, jaw: 1.0 }, nose: { h: 0.88, wide: 1.10, wing: 1.1, bridge: 0.76, up: 0.0020 }, mouth: { w: 1.15, up: 0.95, lo: 1.05, curve: 3.7 } },
-  gaunt: { name: '瘦削', long: 1.04, chin: 0.94, jaw: 0.985, cheek: 0.97, temple: 0.985, edge: 0.001, shape: { apple: 0, inner: 3.3, socket: 4.5, zygoma: 3.9, brow: 3.4, nasion: 3.2, hollow: 1.7, chin: 3.4, chinW: 9, groove: 2.6, jaw: 1.6 }, nose: { h: 1.02, wide: 0.88, wing: 0.7, bridge: 1.22 }, mouth: { w: 1.02, up: 0.72, lo: 0.88, curve: 0.5 }, paint: { plane: 1.35 } },
+  gaunt: { name: '瘦削', long: 1.04, chin: 0.94, jaw: 0.985, cheek: 0.97, temple: 0.985, edge: 0.001, shape: { apple: 0, inner: 3.3, socket: 4.5, zygoma: 3.9, brow: 3.4, nasion: 3.2, hollow: 1.7, chin: 3.4, chinW: 9, groove: 2.6, jaw: 1.6 }, nose: { h: 1.02, wide: 0.88, wing: 0.7, bridge: 1.09 }, mouth: { w: 1.02, up: 0.72, lo: 0.88, curve: 0.5 }, paint: { plane: 1.35 } },
 };
 
 /** 眉眼：眼的上下緣、眼距、虹膜、睫毛、眉形與粗細 */
