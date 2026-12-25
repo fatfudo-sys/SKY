@@ -5,13 +5,14 @@ import { FACE_TYPES, BROW_EYES, faceOf } from './face_presets.js';
 import { FACES_F } from './face_women.js';
 import { PARTS } from './features.js';
 import { BUILDS, applyBuild } from './builds.js';
+import { withHairSets } from '../custom/hair_table.js';
 import * as male from './male.js';
 import * as child from './child.js';
 import * as female from './female.js';
 /** { 名稱: 體格 }。用到時才計算（只玩漣月的人不付任何代價） */
 export const FORMS = {};
 const DEFS = {}, made = new Map(), own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
-for (const d0 of [male.mYouth, male.mAdult, child.mChild, child.fChild, female.fYouth, female.fAdult]) { const d = DEFS[d0.id] = { ...d0, clips: { ...(d0.stage === 'child' ? MOVES_C : d0.sex === 'm' ? MOVES_M : MOVES_W), ...d0.clips } }; let f = null; Object.defineProperty(FORMS, d.id, { enumerable: true, get: () => (f ||= createForm(d)) }); }
+for (const d0 of [male.mYouth, male.mAdult, child.mChild, child.fChild, female.fYouth, female.fAdult]) { const d = DEFS[d0.id] = { ...d0, hairs: withHairSets(d0), clips: { ...(d0.stage === 'child' ? MOVES_C : d0.sex === 'm' ? MOVES_M : MOVES_W), ...d0.clips } }; let f = null; Object.defineProperty(FORMS, d.id, { enumerable: true, get: () => (f ||= createForm(d)) }); }
 export { FACE_TYPES, BROW_EYES, FACES_F, PARTS, BUILDS };
 /** 表裡這一筆這個體格能不能用（who：'f' 女、'm' 男、'e' 長者；幼年一律不用成人的表） */
 export const fits = (form, e) => !!e && !!form && form.stage !== 'child' && e.who.includes(form.stage === 'elder' ? 'e' : form.sex);

@@ -13,7 +13,7 @@ export const LOAD = {
   head_men: () => import('../parts/head_men.js'), hands_kit: () => import('../parts/hands_kit.js'), hair_men: () => import('../parts/hair_men.js'), hair_plain: () => import('../parts/hair_plain.js'), robe_plain: () => import('../parts/robe_plain.js'),
   robe_xiaochuan: () => import('../parts/robe_xiaochuan.js'), robe_xingbiao: () => import('../parts/robe_xingbiao.js'), robe_shuangque: () => import('../parts/robe_shuangque.js'),
   robe_shilin: () => import('../parts/robe_shilin.js'), robe_liuyun: () => import('../parts/robe_liuyun.js'),
-  hair_child: () => import('../parts/hair_child.js'), robe_child: () => import('../parts/robe_child.js'), // 幼年
+  hair_set: () => import('../parts/hair_set.js'), hair_child: () => import('../parts/hair_child.js'), robe_child: () => import('../parts/robe_child.js'), // 幼年
 };
 export const BODY_PARTS = ['head', 'arms:hands'];
 export const OUTFITS = {
