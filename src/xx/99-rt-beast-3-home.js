@@ -34,7 +34,7 @@ B.petBody = function (b, o, own) {
 // ---- 地方 ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const loc = (o, x, z) => { const a = o.r * PI / 2, c = Math.cos(a), s = Math.sin(a); return [o.x + x * c + z * s, o.z - x * s + z * c]; }, pen = () => H.find('pen_home').find(o => !o.held && !o.gone) || null, BEDY = [[0, 0], [.05, .02], [.17, .03], [.24, .10], [.24, .10]];
 const okAt = (x, z) => IN.reachable(x, z) && IN.reachable(x + .22, z) && IN.reachable(x - .22, z) && IN.reachable(x, z + .22) && IN.reachable(x, z - .22);
-const crowd = (x, z, me) => B.acts.some(a => a !== me && !a.bed && hyp((a.goal ? a.goal[0] : a.x) - x, (a.goal ? a.goal[1] : a.z) - z) < .95);
+const crowd = (x, z, me) => B.acts.some(a => a !== me && a.bed == null && hyp((a.goal ? a.goal[0] : a.x) - x, (a.goal ? a.goal[1] : a.z) - z) < .95);
 function beside(o, me, gap) { const R = Math.max(o.w || 1, o.d || 1) / 2 + (gap || .35), a0 = rnd() * TAU; for (const g of [0, .3, .7]) for (let i = 0; i < 14; i++) { const a = a0 + i / 14 * TAU, x = o.x + Math.cos(a) * (R + g), z = o.z + Math.sin(a) * (R + g); if (okAt(x, z) && !crowd(x, z, me)) return [x, z]; } return null; }
 function roam(me, cx, cz, r) { for (let i = 0; i < 26; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (okAt(x, z) && !crowd(x, z, me)) return [x, z]; } return null; }
 function safe(x, z) { if (IN.reachable(x, z)) return [x, z]; for (let r = .5; r < 14; r += .5) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (IN.reachable(X, Z)) return [X, Z]; } const d = IN.room.doors[0] || IN.room.spawn; return [d.x, d.z]; }
@@ -44,7 +44,7 @@ const me2 = () => IN.toRoom(P.x, P.z), night = () => !!(XX.day && XX.day.isNight
 const ACT = B.acts = []; let pathN = 0, ver = -1, busy = 0;
 const isComp = a => B.data().c === a.b.u;
 function put(a) { const w = IN.toWorld(a.x, a.z), o = a.o; o.x = w[0]; o.z = w[1]; o.y = IN.O[1] + a.y; o.yaw = a.yaw; if (a.it) { const f = a.it.it; f.x = o.x; f.y = o.y; f.z = o.z; f.r = 1.15 + o.r; } }
-function go(a, x, z, then, run) { if (a.bed) { leave(a); } a.want = [x, z, then || null, run ? 1 : 0]; a.goal = [x, z]; a.path = null; a.fail = 0; a.o.set('idle'); a.st = 'go'; }
+function go(a, x, z, then, run) { if (a.bed != null) leave(a); a.want = [x, z, then || null, run ? 1 : 0]; a.goal = [x, z]; a.path = null; a.fail = 0; a.o.set('idle'); a.st = 'go'; }
 // 從鋪位出來：先走到門口，再走格子
 function leave(a) { const p = pen(), s = a.bed; a.bed = null; if (!p) return; const i = loc(p, ...B.pen.in), o = loc(p, ...B.pen.out); a.pre = s === 'in' ? [o] : [i, o]; }
 function toBed(a, n) { const p = pen(); if (!p) return false; const o = loc(p, ...B.pen.out); if (!IN.reachable(o[0], o[1])) return false; go(a, o[0], o[1], () => { const q = B.pen.beds[n], lv = clamp(H.level('pen'), 1, 4), c = loc(p, q[0], q[1]); a.pre = [loc(p, ...B.pen.in), c]; a.bed = n; a.penY = BEDY[lv][n < 3 ? 0 : 1]; a.st = 'in'; a.bedYaw = q[3] + p.r * PI / 2; a.after = () => { a.o.set(night() ? 'sleep' : 'sit'); a.st = 'bed'; a.t = 40 + rnd() * 60; }; }); return true; }
@@ -62,7 +62,7 @@ function work(a) {
 }
 function think(a) {      // 一件事做完，想想下一件
   const me = me2(), d = hyp(me[0] - a.x, me[1] - a.z), n = night(), b = a.b, c = isComp(a); a.o.mood = B.mood(b) / 100; a.o.sleepy = n ? .6 : 0; a.face = null; a.done = 0; a.tend = null;
-  if (PL.meditating && (c || a.o.mood > .72) && d < 12) { const s = d < 2.2 && !a.bed ? [a.x, a.z] : roam(a, me[0], me[1], 1.8); if (s) return go(a, s[0], s[1], () => { toward(a, ...me2()); rest(a, n ? 'sleepy' : 'sit', 5); a.sitBy = 1; }); }
+  if (PL.meditating && (c || a.o.mood > .72) && d < 12) { const s = d < 2.2 && a.bed == null ? [a.x, a.z] : roam(a, me[0], me[1], 1.8); if (s) return go(a, s[0], s[1], () => { toward(a, ...me2()); rest(a, n ? 'sleepy' : 'sit', 5); a.sitBy = 1; }); }
   if (c && !(n && d > 9)) { if (d > 3.2) { const s = roam(a, me[0], me[1], 1.9); if (s) return go(a, s[0], s[1], () => rest(a, 'idle', 2 + rnd() * 2), d > 6); } const u = rnd(); if (u < .16) return rest(a, 'play', 5); if (u < .4) return rest(a, 'sit', 4 + rnd() * 5); if (u < .55) { const s = roam(a, me[0], me[1], 3); if (s) return go(a, s[0], s[1], () => rest(a)); } toward(a, ...me); return rest(a, 'idle', 2 + rnd() * 3); }
   const lamp = b.w && B.jobOf(b) === 'lamp'; if (n && !lamp) { if (a.bed != null) { a.o.set('sleep'); a.t = 60; return; } const i = bedOf(a); a.resv = i; if (i >= 0 && toBed(a, i)) return; if (a.st === 'sleep') { a.t = 40; return; } const h = H.find('stove_farm')[0] || H.find('bed_farm')[0], s = !pen() && h && beside(h, a, .4) || roam(a, a.x, a.z, 5) || [a.x, a.z]; return go(a, s[0], s[1], () => { a.st = 'sleep'; a.o.set('sleep'); a.t = 60; }); }
   a.resv = -1; if (b.w && rnd() < (lamp && !n ? .25 : .72) && work(a)) return;
