@@ -87,7 +87,7 @@ const floor = (G, top, ring, big) => {
 };
 const wall = (G, mt, um) => {   // 圓窗的背牆
   const [cx, cy, R] = CS.WIN, z = -4.3, s = 1.62; G.mat(mt); const at = (x, y) => [x / um, y / um];
-  G.surf(72, 5, (u, v) => { const a = u * TAU + PI / 4, c = cos(a), d = sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(d)); return [cx + c * lerp(R + .02, s * k, v), cy + d * lerp(R + .02, s * k, v), z]; }, { flip: 1, uv: (u, v) => { const a = u * TAU + PI / 4, c = cos(a), d = sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(d)); return at(cx + c * lerp(R, s * k, v), cy + d * lerp(R, s * k, v)); } });
+  G.surf(72, 5, (u, v) => { const a = u * TAU + PI / 4, c = cos(a), d = sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(d)); return [cx + c * lerp(R + .02, s * k, v), cy + d * lerp(R + .02, s * k, v), z]; }, { flip: 1, nu: Math.max(28, 4 * Math.ceil(G.seg(72) / 4)), uv: (u, v) => { const a = u * TAU + PI / 4, c = cos(a), d = sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(d)); return at(cx + c * lerp(R, s * k, v), cy + d * lerp(R, s * k, v)); } });
   const pl = (x0, x1, y0, y1) => G.surf(Math.max(2, (x1 - x0) * 5), Math.max(2, (y1 - y0) * 5), (u, v) => [lerp(x0, x1, u), lerp(y0, y1, v), z], { uv: (u, v) => at(lerp(x0, x1, u), lerp(y0, y1, v)) }); pl(-6.4, cx - s, CS.FY, 5.4); pl(cx + s, 6.4, CS.FY, 5.4); pl(cx - s, cx + s, CS.FY, cy - s); pl(cx - s, cx + s, cy + s, 5.4);
   for (const k of [-1, 1]) G.surf(24, 12, (u, v) => [k * 6.4, lerp(CS.FY, 5.4, v), lerp(-4.3, 7.2, u)], { flip: k < 0 ? 1 : 0, uv: (u, v) => [u * 11.5 / um, v * 5.5 / um] });
 };

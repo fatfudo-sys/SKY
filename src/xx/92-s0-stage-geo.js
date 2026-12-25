@@ -102,7 +102,7 @@ CS.Geo = function (q) {
   };
   /** 參數曲面 p = f(u, v) → [x, y, z]；o.uv(u, v)、o.flip */
   G.surf = (nu, nw, fn, o) => {
-    o = o || {}; nu = G.seg(nu); nw = G.seg(nw); const b0 = nv, e = .002, uv = o.uv || ((u, w) => [u, w]);
+    o = o || {}; nu = o.nu || G.seg(nu); nw = G.seg(nw); const b0 = nv, e = .002, uv = o.uv || ((u, w) => [u, w]);
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nw; j++) { const u = i / nu, w = j / nw, p = fn(u, w), a = fn(max(u - e, 0), w), c = fn(min(u + e, 1), w), d = fn(u, max(w - e, 0)), g = fn(u, min(w + e, 1)), ax = c[0] - a[0], ay = c[1] - a[1], az = c[2] - a[2], bx = g[0] - d[0], by = g[1] - d[1], bz = g[2] - d[2], k = o.flip ? -1 : 1, t = uv(u, w); v(p[0], p[1], p[2], (ay * bz - az * by) * k, (az * bx - ax * bz) * k, (ax * by - ay * bx) * k, t[0], t[1]); }
     for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) { const a = b0 + i * (nw + 1) + j; quad(a, a + nw + 1, a + nw + 2, a + 1); }
   };
