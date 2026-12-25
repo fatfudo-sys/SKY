@@ -2,7 +2,7 @@
 // 人物測試頁：不跑遊戲，只把 src/lianyue 打包起來，在乾淨的背景前拍人物。給捏臉、體型、髮、衣的施工者看圖用。
 //
 //   node tools/cast.mjs OUT.png --who mYouth,lianyue --view face,q34,side,back,half,full
-//   node tools/cast.mjs OUT.png --who mYouth --clips walk@1.35,run@4.4,bow --times 0.1,0.3,0.5 --view fullq   動作連續圖（--weapon 可持械，--idle idle:m_idle_fold 換架式；=drawn、=sheathed 是真的拔與收）
+//   node tools/cast.mjs OUT.png --who mYouth --clips walk@1.35,run@4.4,bow --times 0.1,0.3,0.5 --view fullq   動作連續圖（--weapon 可持械，--idle idle:m_idle_fold 換架式；=drawn、=sheathed 是真的拔與收，attack 接著出下一式）
 //   視角：face q34 side up down back half full turn8 game hands lineup（lineup：同一鏡頭、腳底對齊、同比例並列）
 //   選項：--cell 420x520（每格大小） --level low|med|high（預設 med） --clip idle（預設 portrait） --t 1.5（動作播到第幾秒） --v 1.35（移動速度，走跑用）
 //         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --looks '[{…},{…}]'（依 --who 的順序，一人一份） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
@@ -74,7 +74,7 @@ try {
       return shot([c], [0, .50 * c.H, 0], 4.3 * c.H / 1.69, 24, yaw, pitch, n);
     };
     /* 連續動作：--clips 一列一個動作（可寫 名稱@速度），--times 一欄一個時間點（秒） */
-    if (A.clips || A.times) { const T = (A.times || A.t).split(',').map(Number); for (const c of L) for (const cl of (A.clips || A.clip).split(',')) { const [n, sp] = cl.split('@'), kv = sp !== undefined ? +sp : vel, m = (A.idle || '').split(',').filter(Boolean); c.a.setMoves?.(Object.fromEntries(m.map((q) => q.split(':')))); c.a.teleport?.([0, 0, 0], 0); c.a.play('idle'); for (let i = 0; i < 40; i++) c.a.update(1 / 60, { velocity: [0, 0, 0], wind: [0, 0, 0] }); n[0] === '=' ? c.a.setStance(n.slice(1)) : c.a.play(n, { fade: 0.12 }); let k = 0; const r = []; for (const t of T) { for (; k < Math.round(t * 60); k++) c.a.update(1 / 60, { velocity: [0, 0, kv], wind: [0, 0, 0] }); r.push(one(c, views[0], ' ' + n + ' ' + t)); } rows.push(r); } }
+    if (A.clips || A.times) { const T = (A.times || A.t).split(',').map(Number); for (const c of L) for (const cl of (A.clips || A.clip).split(',')) { const [n, sp] = cl.split('@'), kv = sp !== undefined ? +sp : vel, m = (A.idle || '').split(',').filter(Boolean); c.a.setMoves?.(Object.fromEntries(m.map((q) => q.split(':')))); c.a.teleport?.([0, 0, 0], 0); c.a.play('idle'); for (let i = 0; i < 40; i++) c.a.update(1 / 60, { velocity: [0, 0, 0], wind: [0, 0, 0] }); n[0] === '=' ? c.a.setStance(n.slice(1)) : n === 'attack' ? c.a.attack({ speed: 1 }) : c.a.play(n, { fade: 0.12 }); let k = 0; const r = []; for (const t of T) { for (; k < Math.round(t * 60); k++) c.a.update(1 / 60, { velocity: [0, 0, kv], wind: [0, 0, 0] }); r.push(one(c, views[0], ' ' + n + ' ' + t)); } rows.push(r); } }
     else for (const v of views) {
       if (v === 'lineup') { const W = .62, x0 = -(L.length - 1) / 2 * W; L.forEach((c, i) => { c.a.object.position.x = x0 + i * W; c.a.object.updateMatrixWorld(true); c.a.teleport?.([x0 + i * W, 0, 0], 0); for (let k = 0; k < N; k++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] }); }); rows.push([shot(L, [0, .92, 0], 9.8, 11.6, +(A.yaw || 0), 0, 'lineup', L.length * .62 * (ch / 520) * (520 / cw) * .62 + .25)]); L.forEach((c) => { c.a.teleport?.([0, 0, 0], 0); for (let k = 0; k < N; k++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] }); }); continue; }
       if (v === 'turn8') { for (const c of L) rows.push([0, 45, 90, 135, 180, 225, 270, 315].map((y) => { V._t = [y, 0, 'f']; const k = A.yaw; A.yaw = undefined; const r = one(c, '_t', y + '°'); A.yaw = k; return r; })); continue; }
