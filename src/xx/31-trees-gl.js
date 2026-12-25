@@ -239,7 +239,8 @@ function gather(refl) {
   for (let j = 0, n = trees.length; j < nv; j++) {
     const i = vis[j] % 16384, t = i < n ? trees[i] : extra[i - n], k = t._k, m = st.M[k], s = t.s, dx = t.x - cx, dy = t.y + m.top * s * .5 - cy, dz = t.z - cz, px = m.top * s * ppu / Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz)) * bias;
     if (px < LOD.imp * 1.12) { const fd = px <= LOD.imp ? 0 : (px / LOD.imp - 1) / .12; put(I, t, k, 0, fd); far++; if (fd <= 0) continue; const f = .15; put(bins[k * 3 + 2], t, k, f, fd); fmax[k * 3 + 2] = Math.max(fmax[k * 3 + 2], f); continue; }
-    const f = Math.min(1, .15 + .85 * Math.max(0, px - LOD.imp * 1.12) / (LOD.full - LOD.imp)), l = px >= LOD.p0 ? 0 : px >= LOD.p1 ? 1 : 2, b = k * 3 + l; put(bins[b], t, k, f, 1); if (f > fmax[b]) fmax[b] = f; if (l) far++; else near++; cards += Math.ceil(m.cards * f);
+    const f = (t._cf || 1) * Math.min(1, .15 + .85 * Math.max(0, px - LOD.imp * 1.12) / (LOD.full - LOD.imp)), l = Math.max(t._lc | 0, px >= LOD.p0 ? 0 : px >= LOD.p1 ? 1 : 2),      // _cf, _lc: a tree set high up on another tree (99-rsite-5) may ask for fewer leaves and a coarser trunk
+      b = k * 3 + l; put(bins[b], t, k, f, 1); if (f > fmax[b]) fmax[b] = f; if (l) far++; else near++; cards += Math.ceil(m.cards * f);
   }
   treeStats.near = near; treeStats.far = far; treeStats.cards = cards;
 }
