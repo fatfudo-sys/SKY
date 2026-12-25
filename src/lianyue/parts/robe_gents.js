@@ -75,7 +75,7 @@ const SETS = {
   /* 斗篷長衣：素色長袍、窄袖束口；及踝的大斗篷，圓肩、立領、雲紋扣，襬繡流雲與鶴 */
   async e_doupeng(ctx) {
     const { kit } = ctx, { ease } = kit, M = await modes(ctx, { id: 'dp', xEnd: ctx.form.joints.L_hand[0] - 0.01, sleeveEase: ease([[0, 0.0050], [0.25, 0.0120], [0.6, 0.0190], [0.85, 0.0150], [1, 0.0090]]) }), { T, R, K } = M, { fy } = R, { fabric, q } = T;
-    await K.upper({ low: fy(1.16), xS: M.xh - 0.016, lapel: lapel(NV, G, TLL, NV), edge: NV }); M.cuff(0.056, 0.002, fabric('cuff', { ...DARK, color: NV }), { e0: 0.0190, e1: 0.0145 });
+    await K.upper({ low: fy(1.16), xS: M.xh - 0.016, lapel: lapel(NV, G, TLL, NV), edge: NV, clip: (p) => (p[2] > T.S[2] - 0.02 ? 1 : max(abs(p[0]) - 0.105 * q, T.yN - 0.32 * q - p[1])) /* 斗篷底下的後背 */ }); M.cuff(0.056, 0.002, fabric('cuff', { ...DARK, color: NV }), { e0: 0.0190, e1: 0.0145 });
     const rows = M.flare(0.62, 0, 0.012);
     await M.skirt('skirt_side', { a0: -0.05, a1: PI + 0.02, y: (u) => 0.190 - 0.010 * u, rows, amp: 0.008, lining: fabric('skirt_lin', { side: ctx.GX.FrontSide, color: '#d5dbde' }) /* 襯裡同外布，兩襟交疊處翻起時不露綠邊 */, off: 0.0240, chains: 5, nu: 40, bw: 0.0075, rim: [0, 1, 0], pleat: 9, pleatA: 0.18, wm: 640, stops: [[0, WH], [0.6, WH], [1, '#cfd9d8']], knee: (u) => 0.65 * max(0, 1 - u * 1.8), kneeTo: [0.9, 0.7], art: (x, w, h, P) => { shan(x, w * 0.3, h - 60, w * 0.8, 130, ['rgba(150,194,193,.28)', 'rgba(76,145,150,.24)'], TLL); band(x, w, h, P, 8, 46, NV, G); huiwen(x, w, h, P, 27, 22, TH, 1.8); } });
     await M.slacks(null, { bottom: 0.150, e1: 0.013 }); await M.shoes({ top: 0.215, base: NV, cl: DARK, sole: '#dcd6c8' });
