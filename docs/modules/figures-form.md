@@ -30,7 +30,11 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `anim/clips_child.js`、`anim/clips_forms.js` | 幼年的站走跑；男性與幼年的持械動作、徒手三式、單次動作與可換的架式 |
 | `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（成年預設，左側一道霜銀、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
 | `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
-| `parts/robe_xiaochuan.js`、`parts/robe_xingbiao.js` | 曉川衣（男主角自己的衣服；青年為左肩披覆，成年為短披肩、長擺過膝）、行鏢勁裝 |
+| `parts/robe_xiaochuan.js` | 曉川衣（男主角自己的衣服）：青年是霜白敞襟長袍配黛青中衣、左肩雲肩；成年是夜藍款、兩肩雲肩、擺更長。廣袖外罩薄紗，四片長擺翻出曙色襯裡 |
+| `parts/robe_shuangque.js` | 霜闕銀袍：同一套裁剪帶 `sn` 進去；霜白漸入銀藍、滿月流雲、金屬件走 `silver` 色槽、背後一層薄紗披。長輩與道侶用 |
+| `parts/robe_xingbiao.js` | 行鏢勁裝：前短後長的騎裝，左肩皮甲、皮護腕、曙色長巾，刺繡是遠山與歸雁 |
+| `parts/robe_kit.js` | 長袍工具 `makeRobe(ctx, T, {id})`：`band` 貼身布帶（交領、衣緣）、`wide` 廣袖、`tail` 飄帶、`bow` 結、`bootCuff` 靴口、`gauze` 外罩薄紗材質、`art`／`panelArt`／`sleeveArt` 以公釐作畫的繡片 |
+| `parts/broider.js` | 刺繡筆法：流雲、捲浪、旭日、飛鶴、水紋 |
 | `parts/hair_plain.js`、`parts/robe_plain.js` | 素布衣與簡單束髮（`m_plain`），給路人用 |
 
 ## 幼年（`form.stage === 'child'`）
@@ -111,3 +115,11 @@ node tools/cast.mjs OUT.png --who mYouth --view face --expr smile,joy,angry,blin
 node tools/cast.mjs OUT.png --who mYouth --weapon taisu --clips idle,walk@1.35,run@4.4 --times 0.5,0.7,0.9 --view fullq   # 動作連續圖
 node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、權重、動作、腳滑、滑桿、存檔
 ```
+
+## 長袍的規矩
+
+- `T.panel` 的 `phys: true`：貼圖直向依實際長度，衣襬有弧度時日、鶴不變形；滾邊與海浪在畫布裡要自己順著 `hem` 的弧線（見曉川衣的 `cut()`）。`knee`：膝上一段跟著大腿走。不要用 `legs` 混兩條骨鏈，一個頂點最多四根骨頭，衣襬會裂成鋸齒。
+- `lod` 是簡化的容許誤差倍率，越小越細。袖子接縫這種短管不要省略它，預設的 0.5 可能整段被收掉。
+- 名字帶 `skirt_side` 的衣服會自動多一個 `skirtcone` 碰撞體，擋住廣袖、飄帶與長髮。
+- 負手時掌心要略朝上；完全朝後會讓前臂扭轉超過極限，袖子在肘彎擰成一條。
+- 成人的骨數上限是漣月的 243（`tools/test-cast.mjs`）。

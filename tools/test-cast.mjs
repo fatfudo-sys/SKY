@@ -33,6 +33,10 @@ function footSlide(a, clip, v, secs = 2) {
     const k = c[0].y <= c[1].y ? 0 : 1, q = c[k], l = last[S]; if (i > 30 && l && l.k === k && q.y < 0.012 && l.y < 0.012) { const d = Math.abs(q.z - l.z + v / 60); out.push(d); mx = Math.max(mx, d); } last[S] = { k, y: q.y, z: q.z }; } } return { mean: out.reduce((s, x) => s + x, 0) / (out.length || 1), max: mx, n: out.length };
 }
 const usage = {};
+for (const id of ['mYouth', 'mAdult']) for (const outfit of ['xingbiao', 'shuangque']) { // 其他衣服：權重、面數、骨數
+  const a = await make('low', { form: id, outfit }), B = a.fairy.rig.bones; let tris = 0, wOk = true; a.fairy.rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const W = o.geometry.attributes.skinWeight; tris += (o.geometry.index?.count || 0) / 3; if (W) for (let i = 0; i < W.count; i++) { let t = 0; for (let j = 0; j < 4; j++) t += W.array[i * 4 + j]; const n = W.normalized ? t / (W.array instanceof Uint8Array ? 255 : 65535) : t; if (!(Math.abs(n - 1) <= 0.02)) wOk = n; } });
+  ok(wOk === true && tris <= BUDGET.low && B.length <= 243, `${id} ${outfit} 用量與權重`, [wOk, tris, B.length]); a.dispose?.();
+}
 for (const id of Object.keys(LY.FORMS)) {
   const F = LY.FORMS[id]; ok(F.headDy !== undefined && F.legK > 0.5 && F.armK > 0.5, `${id} 換算係數`); ok(!F.sliders.includes('bust') && !F.sliders.includes('hip'), `${id} 沒有胸、臀滑桿`);
   for (const p of [[0, 1.2, 0.09], [0.15, F.joints.L_upperArm[1], 0], [0.08, 0.4, 0], [0.5, F.joints.L_forearm[1], 0]]) { const w = F.anat.bodyWeights(p), t = w.reduce((x, y) => x + y[1], 0); ok(Math.abs(t - 1) < 1e-6 && w.length <= 4, `${id} 身體權重`, w); }
@@ -40,7 +44,7 @@ for (const id of Object.keys(LY.FORMS)) {
     const a = await make(lv, { form: id }), rig = a.fairy.rig, B = rig.bones; let tris = 0, geoOk = true, wOk = true, inside = true;
     rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const g = o.geometry, W = g.attributes.skinWeight, I = g.attributes.skinIndex; tris += (g.index?.count || 0) / 3; for (const k in g.attributes) if (!finite(g.attributes[k].array)) geoOk = k; for (const t of g.morphAttributes?.position || []) if (!finite(t.array)) geoOk = 'morph';
       if (W) for (let i = 0; i < W.count; i++) { let t = 0; for (let j = 0; j < 4; j++) { t += W.array[i * 4 + j]; if (I.array[i * 4 + j] >= B.length) inside = false; } const n = W.normalized ? t / (W.array instanceof Uint8Array ? 255 : 65535) : t; if (Math.abs(n - 1) > 0.02) wOk = n; } });
-    ok(geoOk === true, `${id} ${lv} 幾何沒有 NaN`, geoOk); ok(wOk === true && inside, `${id} ${lv} 蒙皮權重和為 1`, wOk); ok(tris <= BUDGET[lv], `${id} ${lv} 三角面 ${tris} ≤ ${BUDGET[lv]}`); ok(B.length <= 170, `${id} ${lv} 骨數`, B.length); usage[`${id} ${lv}`] = `${tris} 面、${B.length} 骨、${rig.chains.length} 鏈、${Math.round(a.ms)} ms`;
+    ok(geoOk === true, `${id} ${lv} 幾何沒有 NaN`, geoOk); ok(wOk === true && inside, `${id} ${lv} 蒙皮權重和為 1`, wOk); ok(tris <= BUDGET[lv], `${id} ${lv} 三角面 ${tris} ≤ ${BUDGET[lv]}`); ok(B.length <= (F.stage === 'child' ? 170 : 243), `${id} ${lv} 骨數（成人不多於漣月的 243）`, B.length); usage[`${id} ${lv}`] = `${tris} 面、${B.length} 骨、${rig.chains.length} 鏈、${Math.round(a.ms)} ms`;
     if (lv === 'low') {
       for (const n of ['shoulder', 'upperArm', 'forearm', 'hand', 'thigh', 'calf', 'foot', 'toe', 'thumb1', 'index1', 'pinky3']) { const l = rig.rest['L_' + n], r = rig.rest['R_' + n]; ok(l && r && Math.abs(l.x + r.x) < 1e-9 && l.y === r.y && l.z === r.z, `${id} 左右對稱 ${n}`); }
       ok(!a.fairy.springs.cols.some((c) => c.tag === 'bust'), `${id} 沒有胸部碰撞體`); ok(['idle', 'walk', 'run', 'portrait'].every((c) => (a.fairy.anim.play(c, { fade: 0 }), a.fairy.anim.current === c && a.fairy.anim.clip.name !== c)), `${id} 用自己的基本動作，對外名稱不變`);
