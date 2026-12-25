@@ -120,7 +120,11 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 - 身形由 `forms/male.js` 的 `trim(F, 胸腰, 臀, 肩, 臂長)` 收窄，再用 `tall()` 拉長小腿；要調肩寬、腰身改這幾個係數，不要改整張表。
 - 對照參考圖用固定姿勢 `m_apose`（垂臂外張）、`m_tpose`（平舉），遊戲裡不會播。
 - 色槽：`a_main`、`a_teal`、`a_navy`、`gold`、`jade`，戰甲另有 `iron` 甲片、`leather` 皮革（染色組 `M`）；鋼色護膝、護脛不染色。成年的底色在 `form.colors` 裡整體壓暗。
-- 裙甲有自己的骨頭（`tasset`，掛在 `hips`），跟大腿八成並往外讓；護膝的骨頭跟小腿 0.84。
+- 裙甲有兩節骨頭（`tasset` 掛在 `hips`、`tasset2` 掛在它下面），跟大腿八成並往外讓；大腿往外攤平（盤坐）時改用 `armor_kit.js` 開頭的 `SIT` 五個數：下壓、內收、下移、下節彎角、往後轉。護膝的骨頭跟小腿 0.84。
+- 獸首的五官分兩層：`armor_beast.js` 的雕塑給輪廓，`beastArt()` 的一張貼圖給墨線、眼珠、捲鬃與亮稜，兩者用同一組公釐座標（側面看 z、正面看 x）。移動眼、鼻、嘴要兩邊一起改。面數看 `cellOf()`（格子大小）最有效，`beastLod()` 只有小幅影響。
+- 要貼著布的皮帶、皮護腕、鉚釘不吃 `thrift`（`lod: …/thrift`），否則低階會被袖子穿出來。
+- 後襬是 `robe_wuxiu` 的 `K.tails()`：左右各一整片，金邊一筆到底。及腰長髮用 `hair_kit` 的 `B.mane()`：一整面，下緣伸出幾束收尖的髮尾。
+- 臉譜的 `paint.fold`：鼻翼到嘴角的淺溝與嘴角的暗，只有寫了的人才有（成年 0.10，再高就顯老）。
 - 低、中級別：`armor_kit` 的 `thrift`、`lite` 與 `beastLod()` 控制減面。護膝在低中級別離腿較遠，不然褲子會穿出來。
 - 長鬢在下頷高度要退到顎角後面，到鎖骨以下才往前；往前移會在正側面遮住下巴。
 - `tailor_kit` 的 `W()`：腰以下、比肩窄的點不給手臂權重，否則抬臂時會把胯側的布扯出尖角。
@@ -146,6 +150,7 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 node tools/cast.mjs OUT.png --who mYouth,mAdult,lianyue --view face,q34,side,half,lineup
 node tools/cast.mjs OUT.png --who mYouth --view face --expr smile,joy,angry,blink:0.5
 node tools/cast.mjs OUT.png --who mYouth --weapon taisu --clips idle,walk@1.35,run@4.4 --times 0.5,0.7,0.9 --view fullq   # 動作連續圖
+node tools/cast.mjs OUT.png --who mYouth --clip m_apose --view full,fullq --aim 1.5,0.3,0,0.2 --tris   # 局部放大：高度,倍率,前後,左右；--tris 列出每個網格的面數
 node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、權重、動作、腳滑、滑桿、存檔
 ```
 
