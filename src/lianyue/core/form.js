@@ -91,8 +91,8 @@ export function createForm(def) {
         const x0 = S[0], x1 = J.L_forearm[0], x2 = w[0]; cap(s + 'upperArm', arm(x0 + 0.005), arm(x1), ar((x0 + x1) / 2) * 0.99); cap(s + 'forearm', arm(x1), arm(x2), ar(x1 + (x2 - x1) * 0.35) * 0.98);
       }
     },
-    /** 只給布料碰撞用的額外外廓（前擺）。沒有胸部碰撞體 */
-    springExtra(L, v) { const y = J.hips[1], [, zf] = anat.torsoAt(y); return [L('hips', 'apron', v(0, y + 0.10, zf - 0.026), v(0, y - 0.16, zf - 0.012), 0.055)]; },
+    /** 只給布料碰撞用的額外外廓（前擺；穿長袍時另有下擺外形，廣袖、飄帶、長髮不會陷進去）。沒有胸部碰撞體 */
+    springExtra(L, v, chains = []) { const y = J.hips[1], [, zf] = anat.torsoAt(y); return [...(chains.some((c) => /skirt_side/.test(c.src.name)) ? [L('hips', 'skirtcone', v(0, y + 0.01, -0.004), v(0, y - 0.42, -0.020), 0.116, 0.165)] : []), L('hips', 'apron', v(0, y + 0.10, zf - 0.026), v(0, y - 0.16, zf - 0.012), 0.055)]; },
     /** 握持用：指骨半徑（公釐）、末節長、掌心貼柄處（靜止座標） */
     palm: { RAD: A.rad, TIP: A.tip, y: w[1] + (1.3112 - 1.321) * A.k, x: (r) => w[0] + (0.0535 - 0.50 * r / A.k) * A.k, z: w[2] + 0.0035 * A.k },
     pivot,
