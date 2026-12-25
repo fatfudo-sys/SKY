@@ -9,11 +9,11 @@ const G = XX.boatGL = { list: [], statics: [], stats: { draws: 0, tris: 0, shDra
 
 // ---- 頂點 ----------------------------------------------------------------------------------------------------------------
 const VSB = lite => `layout(location=0) in vec3 aP;layout(location=1) in vec4 aNT;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;layout(location=4) in vec4 aX;layout(location=5) in vec4 aE;
-uniform int uLY[32];uniform mat4 uMd;uniform mat4 uB[14];uniform vec4 uMv;uniform vec4 uSt;   // uMv: 帆的鼓脹、旗、燈擺、組裝進度； uSt: 五行、船材材質層、—、相位
+uniform int uLY[32];uniform mat4 uMd;uniform mat4 uB[14];uniform vec4 uMv;uniform vec4 uSt;   // uMv: 帆的鼓脹、旗、燈擺、組裝進度； uSt: 五行、船材材質層、畫影子（字與徽不投影）、相位
 out vec4 vP;out vec4 vNs;out vec4 vTs;out vec4 vUa;out vec4 vCa;out vec4 vOl;
 ${lite ? XL.VS : ''}
 vec3 od(vec2 e){vec3 v=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(v.y<0.)v.xz=(1.-abs(v.zx))*vec2(v.x>=0.?1.:-1.,v.z>=0.?1.:-1.);return normalize(v+1e-6);}
-void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mt=int(aC.w*255.+.5)&31,bn=int(aE.x*255.+.5),f=int(aE.z*255.+.5),sl=f&7,kd=f>>3;float T=uTime+uSt.w,ax=aX.w;bool hide=false;
+void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mt=int(aC.w*255.+.5)&31,bn=int(aE.x*255.+.5),f=int(aE.z*255.+.5),sl=f&7,kd=f>>3;float T=uTime+uSt.w,ax=aX.w;bool hide=uSt.z>.5&&(mt==20||mt==31&&aX.y>.2);
  if(kd==1){float w=sin(T*1.25+p.y*.5)*.10+sin(T*3.1+p.x*1.7+p.y*1.1)*.035+sin(T*7.3-p.y*2.3+p.x*3.1)*.012;p.z+=ax*(uMv.x*1.0+w*(1.2-.6*uMv.x));}
  else if(kd==2){float w=T*(4.6+2.5*uMv.y),q=ax*3.4;p.x+=sin(w-q*2.+p.y)*ax*(.16+.05*uMv.y);p.y+=(cos(w*.7-q*1.5)*.06-.34*(1.-uMv.y))*ax*ax;n=normalize(n+vec3(0.,0.,cos(w-q*2.+p.y)*.7*ax));}
  else if(kd==3){float h=aE.y*3.1875;p.x+=h*(sin(T*1.6+aP.z)*.055+uMv.z*.35);p.z+=h*(sin(T*1.27+aP.x*1.3)*.045-.30*uMv.y*uMv.y);}
@@ -244,7 +244,7 @@ function work(ms) { const t0 = performance.now(); for (const b of G.list) { cons
 G.flush = () => { for (const b of G.list) { finish(b.e, 0); finish(b.e, 1); } };
 function step() { const t = time, dt = clamp(t - last, 0, .1); last = t; uT = t; for (const b of G.list) { if (!b.vis) continue; b.update(t, dt); if (b.walk) { const k = b.P.x + b.P.z * 7 + b.P.y * 3 + b.P.yaw * 11 + b.e.k.length; if (k !== b.ck || !b.cs) { b.ck = k; cols(b, true); } } else if (b.cs) cols(b, false); } }
 function common(p) { gl.useProgram(p); setCommon(p); }
-let lampO = null; function uni(p, b, lk) { gl.uniformMatrix4fv(p.u('uMd'), false, b.mx); gl.uniformMatrix4fv(p.u('uB[0]') || p.u('uB'), false, b.bones); gl.uniform4f(p.u('uMv'), b.mv[0], b.mv[1], b.mv[2], b.mv[3]); gl.uniform4f(p.u('uSt'), b.el, b.hl, 0, b.id * 1.7 % 50); const l = p.u('uPal[0]') || p.u('uPal'); if (l) { gl.uniform4fv(l, b.pal); const k = b.P.lamp === null ? lk : b.P.lamp; gl.uniform4f(p.u('uGl'), k, b.cg, b.syn, uT); if (p.u('uHu')) gl.uniform4f(p.u('uHu'), b.hm, 0, b.sailT, b.P.hurt); } }
+let lampO = null; function uni(p, b, lk, sh) { gl.uniformMatrix4fv(p.u('uMd'), false, b.mx); gl.uniformMatrix4fv(p.u('uB[0]') || p.u('uB'), false, b.bones); gl.uniform4f(p.u('uMv'), b.mv[0], b.mv[1], b.mv[2], b.mv[3]); gl.uniform4f(p.u('uSt'), b.el, b.hl, sh ? 1 : 0, b.id * 1.7 % 50); const l = p.u('uPal[0]') || p.u('uPal'); if (l) { gl.uniform4fv(l, b.pal); const k = b.P.lamp === null ? lk : b.P.lamp; gl.uniform4f(p.u('uGl'), k, b.cg, b.syn, uT); if (p.u('uHu')) gl.uniform4f(p.u('uHu'), b.hm, 0, b.sailT, b.P.hurt); } }
 G.uni = uni; G.prog = prog; G.common = common;
 function draw(refl) {
   if (G.off || !G.list.length && !G.statics.length) return; if (!refl) { step(); work(qName === 'low' ? 2.5 : 4); G.stats.draws = G.stats.tris = 0; } const e = cam.pos, V = []; for (const s of G.statics) { const m = s.pick(e, refl); if (m && XX.sphereVisible(s.c[0], s.c[1], s.c[2], s.r)) V.push([hyp(s.c[0] - e[0], s.c[1] - e[1], s.c[2] - e[2]) - s.r, s, m]); }
@@ -254,7 +254,7 @@ function draw(refl) {
 draw.label = 'boat:draw';
 let pD = null; function shadow(c) {
   if (G.off) return; const V = []; for (const s of G.statics) if (c.vis(s.c[0], s.c[1], s.c[2], s.r)) { const m = s.shadow(c); if (m) V.push([s, m]); } for (const b of G.list) { if (!b.vis || !b.sh || !b.c || b.d > 260 || !c.vis(b.c[0], b.c[1], b.c[2], b.r)) continue; const E = b.e, m = c.i === 0 && !c.low && b.d < 40 ? E.m[1] || E.m[2] : c.i < 2 ? E.m[1] || E.m[2] : E.m[2]; if (m) V.push([b, m]); }
-  if (!V.length) return; const p = pD || (pD = XX.depthProg(VSB(false), 'boatSh')); if (!p._ly) { p._ly = 1; gl.useProgram(p); if (!LYU) LYU = new Int32Array(LY.map(n => XM_BAKE.L[n])); if (p.u('uLY')) gl.uniform1iv(p.u('uLY'), LYU); } common(p); for (const [b, m] of V) { uni(p, b, 0); gl.bindVertexArray(m.vao); dr(b, m); } gl.bindVertexArray(null); stats.draws += V.length; G.stats.shDraws = V.length;
+  if (!V.length) return; const p = pD || (pD = XX.depthProg(VSB(false), 'boatSh')); if (!p._ly) { p._ly = 1; gl.useProgram(p); if (!LYU) LYU = new Int32Array(LY.map(n => XM_BAKE.L[n])); if (p.u('uLY')) gl.uniform1iv(p.u('uLY'), LYU); } common(p); for (const [b, m] of V) { uni(p, b, 0, 1); gl.bindVertexArray(m.vao); dr(b, m); } gl.bindVertexArray(null); stats.draws += V.length; G.stats.shDraws = V.length;
 }
 shadow.label = 'boat:shadow';
 function fxDraw(b, p, fx, lk, fade) { const P = b.P; gl.uniformMatrix4fv(p.u('uMd'), false, b.mx); gl.uniformMatrix4fv(p.u('uB[0]') || p.u('uB'), false, b.bones); gl.uniform4fv(p.u('uPal[0]') || p.u('uPal'), b.pal); gl.uniform4f(p.u('uGl'), P.lamp === null ? lk : P.lamp, b.cg, b.syn, uT); gl.uniform4f(p.u('uTr'), P.speed + P.boost * .3, b.trail + 1, [0, 1, 2, 3, 4, 5][b.el], P.turn); gl.uniform4f(p.u('uFa'), rndH() / rndW(), Math.max(P.shield, P.hurt) * .8, fade * clamp(P.build * 2 - 1, 0, 1), uT); gl.bindVertexArray(fx.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, fx.n); }
