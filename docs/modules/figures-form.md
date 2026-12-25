@@ -80,6 +80,19 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 - 女性的站、走、跑在 `anim/clips_women.js`；手勢自然下垂，沒有蘭花指與大幅擺胯。髮型與衣服名單在 `forms/female.js`。
 - 並排比較：`node tools/cast.mjs 圖.png --who fYouth,fYouth --looks '[{"face":{"type":"f_egg"}},{"face":{"type":"f_cool"}}]' --hide hair,outfit --view face,q34,side`。
 
+## 髮型模板：前髮 × 後髮
+
+`custom/hair_table.js` 是資料表，`parts/hair_set.js` 是畫法（用 `hair_kit` 的工具加參數，不另開材質與著色器）。代號不再改名。
+
+- 前髮十款 `HAIR_FRONTS`：`f_mid` 中分垂鬢、`f_side` 側分長瀏海、`f_messy` 碎髮、`f_swept` 全攏、`f_single` 單縷、`f_blunt` 齊眉、`f_eight` 八字、`f_sweep` 側掠、`f_tendril` 雙鬢長縷、`f_high` 高髮際。
+- 後髮二十款 `HAIR_BACKS`（`who`：m 男、f 女、c 幼年、e 長者；`slots` 是飾物可染的色槽；`fronts` 是接得上的前髮）：男 `b_tail b_half b_topknot b_low b_loose b_crop b_braid`；女 `b_chignon b_rings b_plait b_pinned b_tower b_bob b_long`；幼 `b_buns b_sprout b_tuft b_plaits`；長 `b_oldbun b_sparse`。
+- 造型裡存一個字串：`look.hair = 'b_topknot.f_mid'`（`hairId(back, front)`；拆開用 `hairParts(id)`，不合法回傳 null）。原來的整款髮型（`m_crane` 等）照舊，兩種代號放同一個欄位。
+- 創角頁列表：`LY.hairChoices(LY.FORMS[id])` → `[{ id, name, slots, fronts: [{ id, name, hair }] }]`，已依體格篩好；`fronts[i].hair` 直接給 `setLook({ hair })`。
+- 這些搭配在 `form.hairs` 裡**不可列舉**：`Object.hasOwn`、`cleanLook` 認得，`Object.keys` 只列整款髮型。
+- `f_high` 帶 `hairline`：頭皮的畫線由 `character.js` 一起往上移，換掉髮型就回復。
+- 加一款前髮：在 `FRONT` 寫幾列控制點（只用臉部座標，不依賴束髮點），`back: true` 表示額前沒有瀏海；加一款後髮：寫 `opt`（束髮點）、`under`（底層）、`build`（主體與飾物）。片狀的瀏海、短髮用 `cape`，往後攏的額髮用 `sweep`，不要用一排單獨的尖束拼。
+- 檢查：`node tools/test-hair.mjs [--level low|med|high]` 把每一種搭配都建一次。
+
 ## 動作
 
 - `form.clips` 由 `forms/index.js` 自動補上 `MOVES_M`／`MOVES_C`；體格自己寫的優先。涵蓋站、走、跑、跳、旋、拱手、施法、揮手、徒手三式，以及劍、刀、長刀、大刀、棍、杖、拳的站走跑跳旋。其餘動作（道具、受擊、各門派招式）仍是漣月的片段，由 `ik.js` 換算。
