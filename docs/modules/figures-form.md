@@ -126,6 +126,20 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 - 幼年不上妝：`cleanLook` 與 `XX.hero.fixLook` 都丟掉 `lip`、`shadow` 兩色，創角頁也不列。
 - 檢查：`tools/test-cast.mjs` 會把每一套在每種可穿的體格上、低中高三級各建一次，量面數、繪製次數、骨數與配色表。走跑的穿插要看連續圖（`cast.mjs --clips walk@1.35,run@4.4 --times 0.5,0.7,0.9,1.1 --view fullq`），測試量不到。
 
+## 人物表（道侶與重要人物）
+
+一人一筆資料在 `forms/people.js` 的 `PEOPLE`，疊在現成體格上；衣服、頭髮在 `people/<代號>.js`，站姿與小動作在 `people/clips_<代號>.js`，自己的兵器在 `people/`（`sword/index.js` 用不可列舉的方式登記，不進玩家目錄）。
+
+```js
+createAvatar({ look: { form: 'p_lin' }, weapon: LY.PEOPLE?.lin.weapon })
+```
+
+- 欄位：`base` 底子體格、`H` 目標身高（公尺）、`build` 身型倍率、`face` 臉型（`lids brow nose lips` 可寫代號，也可直接寫自己的一組數值並附 `name`；`iris` 瞳色）、`one: { k_dimple: 1 }` 單側記號（1 左、-1 右）、`smudge: 1` 鼻尖炭灰、`colors` 色槽、`hair`／`outfit` 寫 `[名稱, 'p_lin:hair', [可換色槽]]` 或現成代號、`stance` 站姿、`gesture` 小動作、`weapon`。
+- 髮型用 `compose(ctx, { id, back, front })`（`parts/hair_set.js`）：`back`、`front` 可以是表上的代號，也可以是自己的一列。衣服照舊走 `modes()`。
+- `lefty: true` 左撇子：動作一律照右撇子寫，`animator` 在最後把整個姿勢鏡射；兵器換到左手、腰佩換到右腰。所以站姿檔裡的 `L` 是她真正的右手。衣服不鏡射（仍是右衽）。
+- 兵器的 `hold`：`carry: 'hip'` 佩在腰間、`draw: 'swordhip'` 由腰間拔劍；`design()` 回傳的 `style` 是鞘的料。動作寫 `scab: true`，收鞘待機時副手會搭在真正的鞘口、拇指抵著劍格；沒帶兵器就用動作檔裡寫的手勢。
+- 看圖：`node tools/cast.mjs 圖.png --who p_lin --weapon shuangzhi --stance sheathed --view full,fullq,fullside,fullback`；`--clips =drawn`、`=sheathed` 是真的拔與收。
+
 ## 動作
 
 - `form.clips` 由 `forms/index.js` 自動補上 `MOVES_M`／`MOVES_C`；體格自己寫的優先。涵蓋站、走、跑、跳、旋、拱手、施法、揮手、徒手三式，以及劍、刀、長刀、大刀、棍、杖、拳的站走跑跳旋。其餘動作（道具、受擊、各門派招式）仍是漣月的片段，由 `ik.js` 換算。
