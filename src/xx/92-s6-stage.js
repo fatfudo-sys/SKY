@@ -23,7 +23,7 @@ async function open(kind, o) {
   XX.worldOff = true; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S === s) { const q2 = s.seq; close(); emit('lost'); q2 && q2.end({ lost: true }); } });
   s.onMove = e => { if (e.pointerType !== 'touch') s.ptr = [clamp(e.clientX / innerWidth * 2 - 1, -1, 1), clamp(e.clientY / innerHeight * 2 - 1, -1, 1)]; }; addEventListener('pointermove', s.onMove, { passive: true });
   try { await sliced(prepare(s), () => token === me); if (token !== me) return false; } catch (e) { if (S === s) { XX.logErr ? XX.logErr('craftStage', e) : console.error(e); close(); } return false; }
-  s.ready = true; s.last = performance.now(); resize(s); tick(0); cv.style.opacity = 1; if (!CS.manual) s.raf = requestAnimationFrame(loop); emit('open', kind); return true;
+  s.ready = true; s.last = performance.now(); resize(s); tick(0); cv.style.opacity = 1; if (!CS.manual) s.raf = requestAnimationFrame(stageLoop); emit('open', kind); return true;
 }
 function close() { const s = S; token++; if (!s) return; S = null; cancelAnimationFrame(s.raf); removeEventListener('pointermove', s.onMove); if (s.seq) s.seq.end({ closed: true }); try { s.R.free(); } catch (e) { /* 已失去 */ } s.cv.remove(); XX.worldOff = false; emit('close'); }
 // 把產生器切成每段約 9 毫秒，讓畫面不凍住
@@ -194,8 +194,8 @@ function tick(dt) {
 }
 // 風箱的骨是在 G.at({ x, z, ry }) 裡建的：先退回自己的座標
 const inv = b => { const m = trs(0, 0, 0, -b[0]); m[12] = -(m[0] * b[1] + m[8] * b[2]); m[14] = -(m[2] * b[1] + m[10] * b[2]); return m; };
-function loop(now) {
-  const s = S; if (!s) return; s.raf = requestAnimationFrame(loop); if (!s.ready) return; const raw = Math.max(0, now - s.last); s.last = now; if (D.hidden) return; try { if ((s.fr & 7) === 0 || !s.box || s.rz) { s.rz = 0; resize(s); } tick(Math.min(raw / 1000, .1)); } catch (e) { XX.logErr ? XX.logErr('craftStage', e) : console.error(e); const q = s.seq; close(); q && q.end({ error: true }); return; }
+function stageLoop(now) {
+  const s = S; if (!s) return; s.raf = requestAnimationFrame(stageLoop); if (!s.ready) return; const raw = Math.max(0, now - s.last); s.last = now; if (D.hidden) return; try { if ((s.fr & 7) === 0 || !s.box || s.rz) { s.rz = 0; resize(s); } tick(Math.min(raw / 1000, .1)); } catch (e) { XX.logErr ? XX.logErr('craftStage', e) : console.error(e); const q = s.seq; close(); q && q.end({ error: true }); return; }
   // 跟不上就降解析度（每次一階，最低一半），很順時慢慢升回來；降了也沒變快（螢幕本來就鎖 30 幀）就回到原樣
   if (raw > 0 && raw < 250) { s.ms = s.ms ? lerp(s.ms, raw, .05) : raw; s.age = (s.age || 0) + 1; if (s.age > 50) { if (s.ms > 21.5 && s.res > .5 && !s.lock) { s.miss = s.was && s.ms > s.was * .94 ? (s.miss || 0) + 1 : 0; s.was = s.ms; if (s.miss > 1) { s.lock = 1; s.res = 1; } else s.res = Math.max(.5, s.res * .84); s.age = 0; s.ms = 0; s.hold = 900; s.rz = 1; } else if (s.ms < 17.2 && s.res < 1 && (s.hold = (s.hold || 0) - 1) < 0 && s.age > 600) { s.res = Math.min(1, s.res / .84); s.age = 0; s.ms = 0; s.hold = 3600; s.rz = 1; } } }
 }

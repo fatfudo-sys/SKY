@@ -155,7 +155,7 @@ const GEAR_GRADE = [                                 // 凡、黃、玄、地、
 ];
 const GEAR_MATS = {
   metal: [[['oldIron', 2], ['it_25', 1]], [['tr_18', 2], ['it_25', 1]], [['tr_19', 1], ['tr_18', 2], ['tr_20', 1]], [['tr_24', 2], ['tr_23', 1]], [['tr_25', 2], ['tr_47', 1], ['mt_spirit', 1]]],
-  cloth: [[['boarHide', 1], ['harePelt', 2]], [['spiderSilk', 2], ['boarHide', 2]], [['tr_38', 1], ['spiderSilk', 3]], [['tr_39', 1], ['tr_38', 2]], [['tr_37', 2], ['tr_39', 2], ['mt_spirit', 1]]],
+  cloth: [[['boarHide', 1], ['harePelt', 2]], [['spiderSilk', 2], ['boarHide', 1]], [['tr_38', 1], ['spiderSilk', 2]], [['tr_39', 1], ['tr_38', 2]], [['tr_37', 2], ['tr_39', 2], ['mt_spirit', 1]]],
   jade: [[['it_50', 1], ['bamboo', 2]], [['it_50', 2], ['tr_18', 1]], [['tr_20', 2], ['tr_21', 1]], [['tr_23', 1], ['tr_20', 3]], [['tr_25', 1], ['tr_46', 2], ['mt_spirit', 1]]],
   beast: [[['herb', 3], ['harePelt', 1]], [['herb', 4], ['wolfFang', 2]], [['tr_33', 1], ['tr_06', 1], ['wolfFang', 2]], [['tr_36', 1], ['tr_35', 1], ['tr_05', 1]], [['tr_36', 2], ['tr_12', 1], ['mt_spirit', 1]]]
 };
