@@ -9,7 +9,7 @@ const SILVER = { hair: '#f3f4f5', hairTip: '#93c6de', iris: '#e59a2c' };
 const HEROES = [
   { id: 'danxi_child', who: '澹曦', sex: 'm', stage: 'child', name: '小曦', age: '幼年・約十歲', look: { form: 'mChild' } },
   { id: 'danxi_youth', who: '澹曦', sex: 'm', stage: 'youth', name: '澹曦', age: '青年・十九以上', look: { form: 'mYouth' } },
-  { id: 'danxi_adult', who: '澹曦', sex: 'm', stage: 'adult', name: '澹曦', age: '成年・約三十', look: { form: 'mAdult' } },
+  { id: 'danxi_adult', who: '澹曦', sex: 'm', stage: 'adult', name: '澹曦', age: '成年・約三十', look: { form: 'mAdult', hair: 'b_half.f_mid', outfit: 'liuyun' } },
   { id: 'lianyue_child', who: '漣月', sex: 'f', stage: 'child', name: '小月', age: '幼年・約十歲', look: { form: 'fChild', colors: { ...SILVER } } },
   { id: 'lianyue_youth', who: '漣月', sex: 'f', stage: 'youth', name: '漣月', age: '青年・十九以上', look: null },
   { id: 'lianyue_adult', who: '漣月', sex: 'f', stage: 'adult', name: '漣月', age: '成年・約三十', look: { form: 'fAdult', hair: 'b_pinned.f_mid', outfit: 'w_liyi', scheme: 1, colors: { ...SILVER, skin: '#ffeee2' }, face: { lids: 'e_almond' } } }

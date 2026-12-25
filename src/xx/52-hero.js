@@ -242,7 +242,7 @@ const hairOk = (T, h) => { if (typeof h !== 'string') return false; if (T.hair.i
 function fixForm(l) {      // 有體格的造型：清單、滑桿、五官都以那個體格為準；不合用的整項丟掉（畫面上就是該體格的預設，幼年因此一定穿童裝）
   const I = formInfo(l), T = I.keys, o = { form: I.id }, f = {}, q = isObj(l.face) ? l.face : {};
   if (T.outfit.indexOf(l.outfit) >= 0) o.outfit = l.outfit; if (hairOk(T, l.hair)) o.hair = l.hair; if (T.build.indexOf(l.build) >= 0) o.build = l.build;
-  const c = fixColors(l.colors), b = fixNums(l.body, T.body, 1); if (c) o.colors = c; if (b) o.body = b;
+  const c = fixColors(l.colors), b = fixNums(l.body, T.body, 1); if (c && I.stage === 'child') { delete c.lip; delete c.shadow; /* 孩子不上妝 */ } if (c && Object.keys(c).length) o.colors = c; if (b) o.body = b;
   for (const k of ['type', 'lids', 'brow', 'nose', 'lips']) if (T[k].indexOf(q[k]) >= 0) f[k] = q[k];
   if (typeof q.mark === 'string') { const m = q.mark.slice(0, 80).split('+').filter((k, i, a) => T.mark.indexOf(k) >= 0 && a.indexOf(k) === i).slice(0, 3); if (m.length) f.mark = m.join('+'); }
   if (I.stage === 'adult') { if (I.sex === 'm' && FORM_KEYS.beard.indexOf(q.beard) >= 0) f.beard = q.beard; if (FORM_KEYS.age.indexOf(q.age) >= 0) f.age = q.age; }

@@ -117,7 +117,7 @@ body.xc-open #xcRoot,body.xc-open #xcDrag{display:flex}
 .xc-pic canvas{display:block;width:100%;height:auto;border-radius:1px;background:linear-gradient(180deg,#dfe4dc,#efe6d3 62%,#d9ccb2)}
 .xc-pic{padding:3px 3px 6px}.xc-pic.who{padding:4px 4px 7px;gap:3px}.xc-pic.who b{font:900 16px/1.1 ${KAI};letter-spacing:.16em;color:var(--ink);text-indent:.16em}.xc-pic.who small{font:600 11px/1.2 ${SERIF};color:var(--ink3);letter-spacing:.02em}.xc-pic.who.on b,.xc-pic.who.on small{color:var(--cin)}
 .xc-pic.wait canvas{animation:xcw 1.5s ease-in-out infinite alternate}@keyframes xcw{from{opacity:.55}to{opacity:.85}}@media (prefers-reduced-motion:reduce){.xc-pic.wait canvas{animation:none}}
-.xc-pics.c3{grid-template-columns:repeat(3,1fr)}.xc-pics.c5{grid-template-columns:repeat(5,1fr)}.xc-pics.c4 .xc-pic,.xc-pics.c5 .xc-pic{white-space:normal;text-align:center}
+.xc-pics.c3{grid-template-columns:repeat(3,1fr)}.xc-pics.c5,.xc-pics.c5.b5{grid-template-columns:repeat(5,1fr)}.xc-pics.c4 .xc-pic,.xc-pics.c5 .xc-pic{white-space:normal;text-align:center}
 .xc-chip i{display:inline-block;width:11px;height:11px;margin-right:-3px;border-radius:50%;border:1px solid rgba(60,45,25,.45);vertical-align:-2px}.xc-chip i+b,.xc-chip b{font-weight:inherit;margin-left:7px}
 #xcForm{position:fixed;z-index:31;left:50%;top:50%;transform:translate(-50%,-50%);display:none;align-items:center;gap:10px;padding:9px 18px 9px 12px;pointer-events:none;font:800 16px/1 ${KAI};letter-spacing:.3em;color:var(--ink);background:rgba(246,238,220,.9);border:1px solid rgba(60,45,25,.4);border-radius:2px;box-shadow:0 4px 18px rgba(30,24,16,.25)}
 body.xc-open #xcForm.on{display:flex}#xcForm i{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--cin) calc(var(--k,0)*1turn),rgba(60,45,25,.18) 0);-webkit-mask:radial-gradient(circle,transparent 8px,#000 9px);mask:radial-gradient(circle,transparent 8px,#000 9px)}
@@ -602,7 +602,7 @@ function renderLook() {
     }
     sec('染髮', '髮尾可另染'); for (const s of ['hair', 'hairTip', 'brow']) dye(L, s); const own1 = ((F ? F.hairs : L.HAIRS)[l.hair] || {}).slots || []; if (own1.length) { sec('髮飾'); for (const s of own1) dye(L, s); }
   } else if (CR.tab === 'body') {
-    if (F && !kid) { const C = L.faceChoices(F).builds; sec('身型'); cards(C.map(b => ({ id: b.id, name: b.name, draw: e => sketch(e, 72, 150, () => LK.buildPic(l.form, b.id)) })), l.build || C[0].id, v => edit(q => { if (v === C[0].id) delete q.build; else q.build = v; }), 'c5'); }
+    if (F && !kid) { const C = L.faceChoices(F).builds; sec('身型'); cards(C.map(b => ({ id: b.id, name: b.name, draw: e => sketch(e, 72, 150, () => LK.buildPic(l.form, b.id)) })), l.build || C[0].id, v => edit(q => { if (v === C[0].id) delete q.build; else q.build = v; }), 'c5 b5'); }
     sec(kid ? '身高' : '微調', '中間為原樣'); for (const k of F ? F.sliders : Object.keys(L.BODY)) { const b = L.BODY[k]; if (b) slide(b.name, b.lo, b.hi, -1, 1, () => l.body[k], v => bySel(l.body, k, v)); }
     if (kid) h('div', 'xc-note', body, '孩子只調身高，其餘順其自然。');
     sec('膚色'); dye(L, 'skin', true);
@@ -625,7 +625,7 @@ function sketch(b, w, hh, fn) { const c = h('canvas', null, b); c.width = w; c.h
 function renderFaceForm(L, F, l, f, kid, fs) {      // 有體格的臉：臉型、五官各從清單挑，再細調
   const C = L.faceChoices(F), pick = (t, small, kind, list, cls, auto) => { if (!list.length) return; sec(t, small); const L1 = (auto ? [{ id: '', name: auto }] : []).concat(list); cards(L1.map(x => ({ id: x.id, name: x.name, draw: b => sketch(b, 148, 124, () => LK.facePic(l.form, kind, x.id || undefined, f.type)) })), f[kind] || '', v => { peekDots(); edit(q => { if (v) q.face[kind] = v; else delete q.face[kind]; }); }, cls); };
   if (CR.sub === 'eye') { pick('眼型', '', 'lids', C.lids, 'c4', '隨臉型'); if (!kid) { fs('大小', '小', '大', 'eyeSize'); fs('眼勢', '垂', '揚', 'eyeTilt'); fs('瞳仁', '小', '大', 'iris'); } pick('眉型', '', 'brow', C.brow, 'c4', '隨臉型'); sec('顏色'); for (const s of ['iris', 'brow']) dye(L, s); }
-  else if (CR.sub === 'mouth') { pick('鼻型', '', 'nose', C.nose, 'c4', '隨臉型'); pick('唇形', '', 'lips', C.lips, 'c4', '隨臉型'); if (!kid) fs('嘴寬', '小', '大', 'mouthSize'); sec('唇色'); dye(L, 'lip', true); }
+  else if (CR.sub === 'mouth') { pick('鼻型', '', 'nose', C.nose, 'c4', '隨臉型'); pick('唇形', '', 'lips', C.lips, 'c4', '隨臉型'); if (!kid) fs('嘴寬', '小', '大', 'mouthSize'); if (!kid) { sec('唇色'); dye(L, 'lip', true); } }
   else if (CR.sub === 'mark') {
     pick('鬍鬚', '', 'beard', C.beard, 'c4');
     const on = (f.mark || '').split('+').filter(Boolean); sec('記號', '最多三樣，再點一次拿掉'); cards(C.mark.map(x => ({ id: x.id, name: x.name, draw: b => sketch(b, 148, 124, () => LK.facePic(l.form, 'mark', x.id, f.type)) })), on, v => edit(q => { let a = on.slice(); if (a.indexOf(v) >= 0) a = a.filter(k => k !== v); else { a.push(v); if (a.length > 3) a.shift(); } if (a.length) q.face.mark = a.join('+'); else delete q.face.mark; }));

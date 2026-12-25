@@ -35,7 +35,7 @@ const girl = { ...boy,
 export const FACES_C = {
   c_round: { name: '圓團', who: ['c'], long: 0.945, chin: 1.45, jaw: 1.13, cheek: 1.055, edge: 0.004, gap: 0.0008, shape: { apple: 3.6, chin: 1.2, chinW: 11 }, lids: 'e_grape', brow: 'b_short', nose: 'n_up', lips: 'l_smile', paint: { blush: 0.38 } },
   c_egg: { name: '小鵝蛋', who: ['c'], long: 1.045, chin: 1.02, jaw: 0.985, cheek: 0.995, edge: 0.002, shape: { apple: 2.0 }, lids: 'e_fawn', brow: 'b_worry', nose: 'n_straight', lips: 'l_small' },
-  c_square: { name: '小方臉', who: ['c'], long: 1.0, chin: 1.50, jaw: 1.09, cheek: 1.010, edge: -0.005, shape: { apple: 2.0, chin: 1.8, chinW: 12, jaw: 0.6, brow: 0.6 }, lids: 'e_grape', brow: 'b_sword', nose: 'n_straight', lips: 'l_gap' },
+  c_square: { name: '小方臉', who: ['c'], long: 1.0, chin: 1.50, jaw: 1.09, cheek: 1.010, edge: -0.005, shape: { apple: 2.0, chin: 1.8, chinW: 12, jaw: 0.6, brow: 0.6 }, lids: 'e_grape', brow: 'b_sword', nose: 'n_straight', lips: 'l_smile' },
   c_point: { name: '尖下巴', who: ['c'], long: 1.040, chin: 0.74, jaw: 0.915, cheek: 1.010, temple: 1.01, edge: 0.002, gap: 0.0004, shape: { apple: 2.0, chin: 1.8, chinW: 7 }, lids: 'e_fawn', brow: 'b_straight', nose: 'n_up', lips: 'l_smile' },
 };
 const face = (base) => (sel) => pack(sel && Object.keys(sel).length ? faceSpec(base, FACES_C[sel.type], sel, 'c') : base);

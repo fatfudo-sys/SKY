@@ -34,7 +34,7 @@ export function cleanLook(b, form) {
   const o = {}, obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), pick = (src, ok) => { const r = {}; for (const [k, v] of Object.entries(obj(src))) { const w = v === null ? null : ok(k, v); if (w !== undefined) r[k] = w; } return r; }; b = obj(b);
   const F = form || (has(FORMS, b.form) ? FORMS[b.form] : null); if (F) o.form = F.id; // 體格：沒有這一欄就是漣月；髮型、服裝、體型滑桿以該體格的清單為準
   if (has(F ? F.outfits : OUTFITS, b.outfit)) o.outfit = b.outfit; if (has(F ? F.hairs : HAIRS, b.hair)) o.hair = b.hair;
-  if ('colors' in b) o.colors = b.colors === null ? null : pick(b.colors, (k, v) => (has(SLOTS, k) && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined));
+  if ('colors' in b) o.colors = b.colors === null ? null : pick(b.colors, (k, v) => (has(SLOTS, k) && !(F?.stage === 'child' && (k === 'lip' || k === 'shadow')) /* 孩子不上妝 */ && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined));
   if ('body' in b) o.body = b.body === null ? null : pick(b.body, (k, v) => ((F ? F.sliders.includes(k) : has(BODY, k)) ? num(v, -1, 1) : undefined));
   if (F && buildKey(F, b.build)) o.build = b.build; // 身型：和 form 一樣只在建立時決定
   if ('face' in b) o.face = b.face === null ? null : pick(b.face, (k, v) => (k === 'eye' ? (has(EYES, v) ? v : undefined) : k === 'shape' ? (has(FACES, v) ? v : undefined) : k === 'mouth' ? (has(MOUTHS, v) ? v : undefined) : FACE_KEYS.includes(k) ? faceKey(F, k, v) : has(RANGE, k) ? num(v, -RANGE[k], RANGE[k]) : k === 'pts' ? pick(v, (h, q) => { if (!has(HANDLES, h) || !Array.isArray(q)) return; const m = HANDLES[h].max, r = [0, 1, 2].map((i) => num(q[i] ?? 0, -m, m)); return r.includes(undefined) ? undefined : r; }) : undefined));
