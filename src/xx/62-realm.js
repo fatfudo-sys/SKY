@@ -1224,6 +1224,7 @@ function setAuraOverride(mult, name) {
   return AURA_OVR;
 }
 function getAuraInfo() {
+  if (XX.home && XX.home.medMul && XX.home.medMul()) return { mult: +lingConc().toFixed(2), name: XX.interior.room.name + '・洞府靈氣' };
   if (AURA_OVR) return { mult: lingConc(), name: AURA_OVR.name || '靈脈' };
   const b = PB();
   if (XX.aura && XX.aura.at && b) {
@@ -1238,7 +1239,9 @@ function getAuraInfo() {
   if (z === 'town') return { mult: .4, name: '煙雨鎮・靈脈末梢' };
   return { mult: 1, name: '山野靈氣' };
 }
+const homeMul = () => { const h = XX.home; return h && h.medMul ? h.medMul() * h.medPlus() : 0; };      // 在自己的洞府裡：看階級、聚靈陣、靜室（99-rq-fac-2-rules.js）
 function lingConc() {
+  const hm = homeMul(); if (hm) return hm;
   if (AURA_OVR) return Math.max(.2, AURA_OVR.mult);
   const b = PB();
   if (XX.aura && XX.aura.effects && b) return XX.aura.effects(b.x, b.z).cultMul;

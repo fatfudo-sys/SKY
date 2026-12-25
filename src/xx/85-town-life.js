@@ -1226,6 +1226,10 @@ const D = {
     if (has('hareMeat') >= 3) d.choices.push(ch('三份兔肉換一桌酒菜', () => { if (!take('hareMeat', 3)) return D.xu('兔肉不夠三份。'); addBuff('food'); return D.xu('紅燒野兔，香！這桌算我的。（酒足飯飽：氣血回復 +30%，十分鐘）'); }, { note: '兔肉 ' + has('hareMeat') + '/3' }));
     d.choices.push(restCh(PRICE.rest, t => D.xu(t), '住店歇息'));
     d.choices.push(ch('來一份酒菜', () => { if (!pay(PRICE.food)) return D.xu('銅錢不夠。'); addBuff('food'); return D.xu('熱騰騰的酒菜下肚，渾身都暖了。（酒足飯飽：氣血回復 +30%，十分鐘）'); }, { note: pr(PRICE.food), disabled: coins() < PRICE.food, reason: '銅錢不足' }));
+    {                                                                    // [home] 招牌兔肉包的做法
+      const k = XX.home && XX.home.cook, b = k && k.lessons('許掌櫃')[0], q = b && k.lesson(b);
+      if (b) d.choices.push(ch('學做' + b.name, () => { if (!k.lesson(b).ok) return D.xu(k.lesson(b).why + '，學了也沒地方做。'); k.learn(b.id); toast('學會了菜譜：' + b.name); return D.xu('十八道褶子，少一道都漏湯。我爹教我的時候，我包破了三籠。\n水滾了再上籠，火先小後大。學會了別在我對門開店就成。'); }, { note: b.eff, disabled: !q.ok, reason: q.why }));
+    }
     d.choices.push(saveCh(t => D.xu(t)));
     return d;
   },
@@ -1309,7 +1313,7 @@ const D = {
     if (ST.respawn === 'temple') d.choices.push(ch(ST.sect ? '改回宗門為歸處' : '改回家中為歸處', () => { setRespawn(ST.sect ? 'sect' : 'home'); return D.xubo('好，好。'); }));
     return d;
   },
-  xuDaniang(msg) { const d = base('xuDaniang', msg || (ST.flags.p_vegPlot ? '艾草拿去給葉郎中，他用得上。' : '種子我這兒都有。拿回院子裡種，澆一次水就好，不必天天守著。')); const dc = deliverCh('xuDaniang', t => D.xuDaniang(t)); if (dc) d.choices.push(dc); if (XX.farm && XX.farm.open) d.choices.push(ch('買種子、看靈田', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.farm.open({ shop: 1 }); return null; }, { pri: true, note: '快捷鍵 G' })); addTaskChoices(d, 'xuDaniang', t => D.xuDaniang(t)); return d; },
+  xuDaniang(msg) { const d = base('xuDaniang', msg || (ST.flags.p_vegPlot ? '艾草拿去給葉郎中，他用得上。' : XX.farm && XX.farm.state && XX.farm.state.moved && XX.farm.state.moved.town_4 ? '你那幾塊地我接手了，菜比人還高！想看隨時來，種子也照舊在我這兒買。' : '種子我這兒都有。拿回院子裡種，澆一次水就好，不必天天守著。')); const dc = deliverCh('xuDaniang', t => D.xuDaniang(t)); if (dc) d.choices.push(dc); if (XX.farm && XX.farm.open) d.choices.push(ch('買種子、看靈田', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.farm.open({ shop: 1 }); return null; }, { pri: true, note: '快捷鍵 G' })); addTaskChoices(d, 'xuDaniang', t => D.xuDaniang(t)); return d; },
   linDaniang(msg) { const d = base('linDaniang', msg || (ST.flags.p_basket ? '路上買點吃的，別餓著。' : '竹籃裡的銅錢，是替你留的。')); const dc = deliverCh('linDaniang', t => D.linDaniang(t)); if (dc) d.choices.push(dc); return d; },
   ashun(msg) { return base('ashun', msg || (ST.flags.p_waterJar ? '朝奉說那是古錢嗎？哇！' : '水缸邊撿到一枚舊錢，你拿去問問朝奉吧！')); },
   zhao(msg) {

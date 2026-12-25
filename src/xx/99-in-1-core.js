@@ -115,7 +115,7 @@ const s0 = XX.save.set; XX.save.set = function (k, v) { if (k === 'pos' && IN.ac
 }
 XX.on('state', s => { if (s === 'title') IN.drop(true); });
 XX.onReady(() => {      // 房間不准動武：普攻與武技都不出手
-  const no = () => IN.active && !IN.room.allow.combat, C = XX.combat, a0 = XX.onAttack;
+  const no = () => IN.active && !IN.room.allow.combat && !IN.room.allow.drill, C = XX.combat, a0 = XX.onAttack;
   XX.onAttack = function (e) { if (no()) return; return a0 && a0.call(this, e); };
   for (const k of ['cast', 'basicAttack']) { const f = C[k]; if (typeof f === 'function') C[k] = function (...a) { if (no()) return false; return f.apply(this, a); }; }
 }, 'interior:combat');
@@ -211,7 +211,7 @@ function walk(n, dt) {
   if (!q.path || !q.path.length) { f.mv = 0; return; }
   if (!n.path) { f.mv = 0; if ((n.wait -= dt) > 0) return; const s = q.path[n.stop = (n.stop + 1) % q.path.length]; n.path = IN.path(n.x, n.z, s[0], s[1]) || null; n.i = 1; if (!n.path) { n.wait = 4; return; } f.pose = ''; }
   const t = n.path[n.i]; if (!t) { const s = q.path[n.stop]; n.path = null; n.wait = s[2] == null ? 4 : s[2]; if (s[3] != null) f.yaw = s[3]; f.pose = s[4] || q.pose || ''; return; }
-  const dx = t[0] - n.x, dz = t[1] - n.z, l = hyp(dx, dz), v = (q.speed || 1.05) * dt, px = P.x - f.x, pz = P.z - f.z; if (hyp(px, pz) < .8 && px * dx + pz * dz > 0) { f.mv = 0; return; }      // 主角擋在前面就等一等
+  const dx = t[0] - n.x, dz = t[1] - n.z, l = hyp(dx, dz), v = (q.speed || 1.05) * dt, px = P.x - f.x, pz = P.z - f.z; if (!q.pass && hyp(px, pz) < .8 && px * dx + pz * dz > 0) { f.mv = 0; return; }      // 主角擋在前面就等一等
   if (l <= v) { n.x = t[0]; n.z = t[1]; n.i++; } else { n.x += dx / l * v; n.z += dz / l * v; const a = Math.atan2(dx, dz) - f.yaw; f.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 8); }
   f.mv = .35; const w = toWorld(n.x, n.z); f.x = w[0]; f.z = w[1]; f.y += (Y0 + IN.heightAt(n.x, n.z) - f.y) * Math.min(1, dt * 12); if (n.off) { const it = n.off.it; it.x = f.x; it.z = f.z; it.y = f.y; }
 }

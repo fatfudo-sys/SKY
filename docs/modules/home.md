@@ -8,14 +8,22 @@
 | `src/xx/99-rn-home-2-place.js` | 佈置模式的動作：拿、放、轉、收、刷、復原、範本：`XX.home.place` |
 | `src/xx/99-rn-home-3-ui.js` | 佈置模式的畫面與三種操作：`XX.home.ui` |
 | `src/xx/99-r-cottage-2-room.js` | 第一階：小鎮木屋（房間、原有家當、用處） |
+| `src/xx/99-rp-sect-1-kit.js` | 宗門洞府的零件：山壁、溪澗、瀑、石室、院門、宗門石燈，以及十幾件新家具：`XX.home.sect`（下稱 `SK`） |
+| `src/xx/99-rp-sect-2-huang.js` | 第二階：黃階「雲棲小院」（`home-huang`） |
+| `src/xx/99-rp-sect-3-xuan.js` | 第三階：玄階「聽竹別院」（`home-xuan`） |
+| `src/xx/99-rp-sect-4-move.js` | 什麼時候搬家、交鑰匙的一幕、擴地、住處總覽、現成擺法 |
+| `src/xx/99-rp-sect-5-outside.js` | 宗門地圖上的兩座院子、門、小地圖上的「家」 |
+| `src/xx/99-rq-fac-1-looks.js` | 設施每一級的樣子、三座新設施、木人、書房案，與它們的煙、火星、靈光 |
+| `src/xx/99-rq-fac-2-rules.js` | 設施的好處與用處：安眠、住處靈氣、自家丹爐、木人練功、蓋好擺哪裡 |
+| `src/xx/99-rq-fac-3-panel.js` | 「設施」一頁（蓋與升級）與動工的一幕 |
 
 自己的模組檔名排在 `99-rn-home-3-ui.js` 之後，或把登記寫在 `XX.onReady` 裡。
 
 ## 現在有什麼
 
-- 住得進去的只有第一階「小鎮木屋」（房間 `shen-home`）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
-- 後面四階（黃、玄、地、天）只有資料與晉階的函式，還沒有房間。
-- 設施十四種都有等級、花費與說明，升級的函式可用，還沒有升級的畫面。
+- 住得進去的有三階：小鎮木屋（`shen-home`，16 公尺）、黃階雲棲小院（`home-huang`，20 → 24）、玄階聽竹別院（`home-xuan`，26 → 32）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
+- 地、天兩階只有資料，還沒有房間。內門以上的身分目前住玄階。
+- 設施十四種都有等級、花費與說明。玄階以前能蓋的都有樣子與升級畫面，只有獸欄、會客亭還沒有東西可擺（清單裡不出現）；四、五級目前沿用三級的樣子。
 - 庫房的貨物（收成）有存取函式，還沒有面板；家具在佈置模式的「收納」分類裡看得到。
 
 ## 佈置模式的操作
@@ -109,6 +117,26 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 佈置模式：`HOME.place.open('furn')`、`.close(true)`、`.pick(o)`、`.take('stool')`、`.setCur(x, z)`、`.put()`、`.rotate(1)`、`.stow()`、`.cancel()`、`.undo()`、`.redo()`、`.useBrush('floor' | 'wall', 款)`、`.savePreset(i, 名字)`、`.applyPreset(p)`；加現成的擺法：`HOME.sample('huang', { n, text, get: () => ({ o, f, w, t, k }) })`。
 
+### 搬家（`99-rp-sect-4-move.js`）
+
+- `SK.due()`：照劇情該住哪一階。入宗 → `huang`；第 22 回起 → `xuan`。舊存檔讀進來也是看這個，直接到位，中間每一階附的家當都會補上。
+- 每 1.5 秒看一次；戰鬥、對話、演出、在房間裡時先等著。`SK.move(to?)` 做搬家、出橫幅，並在 `HOME.data('move')` 記下還沒交鑰匙。
+- 第一次走進新家時演交鑰匙：`SK.scene { on, begin(tier), next(), skip() }`，畫面是 `#hmM`。任何鍵、點畫面、A 是下一句；Esc、「略過」、B 直接結束。演出時 `HOME.hush` 為真，收進庫房之類的通知先留著，演完由 `HOME.tell()` 說。兩人站的位置寫在 `AT`，被玩家的東西佔了會自己往旁邊讓。
+- `HOME.promote(to)` 的規則：
+  - 所有東西的編號、位置、方向不變；田的作物記在編號上，所以進度也不變。設施等級、庫房、範本照舊。
+  - 新房子壓到的、放不下的收進庫房並告訴玩家；少不了的設施找最近的空位放。
+  - 自己鋪的地、砌的牆撞上新的房子或溪水就拆掉，材料全退。
+  - 踏腳石換成新家的；範本裡記的舊踏腳石作廢。
+- 每一階附的家當（`HOME.gifts()`）不佔承載。它們的靈韻最多只算到滿分的三分之一，其餘要靠自己添置；剛搬進去約三分之一滿。
+- 老家留著可以回去：東西是原來的樣子，設施不能用，田是空的，貓跟著搬走了。
+- 選單「洞府」（只在家裡出現）開住處總覽：擴地、添田、靈韻風水、遷居、老家。手上還有田契時，添田不收靈石，只說田契在等什麼（見 `farming.md`）。擴地後淡黑一下，人站在原來的座標。
+- 踏腳石寫 `grown: 1` 的，擴地之後才出現。
+- 換大小的房間：把 `fit(d)` 放進 `SK.rooms[房間 id]`，每次進門前會叫它照 `HOME.state().grown` 重填 `d`。
+
+`HOME.mapSpot()` 回傳現在的家在宗門地圖上的 `{ x, z, name, town? }`，小地圖與輿圖用它畫屋子記號。外面的院子由 `XX.qzKit` 畫，碰撞、遠近、夜燈都歸它管；院子範圍裡的樹在 `XX.onReady` 時移掉。
+
+測試：網址加 `#huang` 或 `#xuan` 開始遊戲後直接住進去。
+
 ### 蓋下一階的房間
 
 1. `IN.define({ id: 'home-huang', edit: true, layout: () => HOME.layout('home-huang'), extra: () => HOME.extra('home-huang'), laid: () => HOME.laid(), … })`，寫法照抄 `99-r-cottage-2-room.js`。
@@ -119,13 +147,28 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 三個設施共用同一個面板 `#hmK`（`body.hm-kit`）：分頁、卡片、右邊大圖與按鈕、下方是設施等級與升級。
 
-- `HOME.panel.reg(種類, { seal, title, fac, cols?, tabs?, list(tab), detail(項目), onOpen? })` 登記；`.open('stove' | 'bench' | 'store', 分頁?)`、`.close()`、`.refresh()`、`.select(key, tab)`、`.stamp(文字)`。`HOME.thumb(key, parts, px, o)` 排隊拍立體縮圖。
-- **灶房** `HOME.cook`：`LIST` 十二道（`dish_*`）、`can(id, n)`、`make(id, n)`、`fire(id)` 開始看火候、`cook(id, n)` 會做的直接煮、`known`、`learn`、`active()`、`medK()`（青蓮羹的打坐倍率，`62-realm.js` 的 `siteMul` 會乘）。第一次做要看火候五秒，火在金色段內滿 55% 就學會；沒成不扣材料，下次金色段變寬。材料先用行囊，再用庫房。
+- `HOME.panel.reg(種類, { seal, title, fac, cols?, tabs?, list(tab), detail(項目), onOpen? })` 登記；`fac: null` 時不顯示設施等級，改用 `lv()`（標題旁的字）與 `foot()`（下方一列）；`.open('stove' | 'bench' | 'store', 分頁?)`、`.close()`、`.refresh()`、`.select(key, tab)`、`.stamp(文字)`。`HOME.thumb(key, parts, px, o)` 排隊拍立體縮圖。
+- **灶房** `HOME.cook`：`LIST` 十二道（`dish_*`）、`can(id, n)`、`make(id, n)`、`fire(id)` 開始看火候、`cook(id, n)` 會做的直接煮、`known`、`learn`、`active()`、`medK()`（青蓮羹的打坐倍率，`62-realm.js` 的 `siteMul` 會乘）。第一次做要看火候五秒，火在金色段內滿 55% 就學會；沒成不扣材料，下次金色段變寬。火候有四種（`FIRE`：文火、猛火、蒸、釀），金色段走法不同，提示各一句。菜譜：許掌櫃教兔肉包；賀三斤教其餘二、三級，三級要先端一份指定的二級菜給他嚐（`lessons(人名)`、`lesson(菜)`）。材料先用行囊，再用庫房。
 - 吃的東西一次只有一道有效：`TL.buffs` 裡帶 `meal: 1` 的互相取代（菜、乾糧、農家飯、仙桃、火棗），在 `addBuff` 裡處理。角色頁的「飲食」由 `XX.statSources` 列出。
-- 端上桌的那盤（`c_dish`）只是行囊裡那道菜的樣子：吃掉、送掉就不見，不會因為移動桌子而遺失。
+- 桌上最多三盤，是最近做的、行囊裡還有的那三道。端上桌的那盤（`c_dish`）只是行囊裡那道菜的樣子：吃掉、送掉就不見，不會因為移動桌子而遺失。
 - **工房** `HOME.craft`：`can(id)`、`make(id)`、`place(id)`（開佈置並拿在手上）。農家款新增十八件，模型在 `99-r-cottage-3-craft.js`，菜的模型在 `99-r-cottage-4-dish.js`。木材 5 文、青竹 6 文向吳貨郎買，賣價 1、2 文，沒有轉手的利潤。
 - **庫房** `HOME.store.put / get / putAll / accepts`；容量與每日收購量看庫房等級。
 - 看火候的畫面是 `#hmF`（`body.hm-fire`）；測試可設 `HOME.cook.fireState.auto = 1`。
+
+## 設施（`99-rq-fac-*.js`）
+
+「設施」一頁是唯一升級的地方：住處總覽的第一張卡、書房案、聚靈陣，以及灶房、工房、庫房下方的「看看升級」都開到這裡。左邊是現在的樣子，右邊是現在與升級後的對照圖、好處、花費，一個主要按鈕。
+
+- 登記過 `HOME.facility(id, { item })`、該 `item` 也在目錄裡，清單就會出現；不在三個分組裡的歸到最後一組。樣子看物件的 `opt.lv`（1–3，物件種類的 `key` 要帶它），由 `HOME.optOf` 補上，升級時 `facRefresh(id)` 換掉。別的模組不用自己做升級畫面。
+- `HOME.facOpen(id?)`、`facUp(id)`（付錢、升級、演一幕、回到這一頁）、`facSkip()`、`facPlaying`、`facParts(id, 級)`、`facSpot(id)`、`facPut(id, 位置)`、`facBuilt(id)`。錢與等級先存好才開演，中途關掉也不會少東西。收在庫房裡的照樣能升，只是不演。
+- 演到一半關掉遊戲：等級已經存好，下次進門時照 `facSpot` 擺出來，沒有空位才收進庫房。
+- `HOME.eatClick()`：觸控時手指按下就收掉一層畫面的地方要先叫它，不然放開時的 click 會按到底下的東西。
+- 新蓋的設施找地方：丹房接替原來那座小丹爐，靜室接替水上靜室的蓆子與坐墊（換下來的進庫房），聚靈陣找六公尺內田最多的空地，其餘先看老位置再往外找。擺不下就收進庫房並告訴玩家。每種只能有一座，移動、收納與其他家具一樣。
+- 老家的東西（uid 0）停在一級的樣子。
+- 靈氣：`HOME.medMul()` 是階級的倍率加聚靈陣每級 0.1，`medPlus()` 是坐在靜室裡的 5／8／10% 乘上靈韻風水；不在自己家都是 0 與原值。`62-realm.js` 的 `lingConc`、`getAuraInfo` 與 `XX.aura.effects().cultMul` 都用它。田用 `HOME.cropMul(田)`（聚靈陣六公尺內每級 +5%，再乘靈韻）。
+- 安眠：臥榻二級起，在家睡一覺得到 `TL.buffs.home_sleep`。
+- 丹房：站在自家丹爐 4.5 公尺內，`XX.dan` 的爐火就是「自家丹房」（`HOME.danVenue()`），能煉的品階與成功率看等級；沒有寄爐與委託，外面的丹房照舊。工房三級的面板多一個「開爐煉器」。
+- 木人 `HOME.drill`：`start(o)`、`stop()`、`on`、`mode`、`last`。用 `XX.combat.dummies` 放一個看不見的靶子（`hide: 1`），模型是家具自己；開始時房間的 `allow.drill` 為真，只有這時在家能出招。走開六公尺、進佈置、離開都會收掉。二級可換五行符、皮甲、避法符。
 
 ## 回府與晨起（`99-rn-home-7-return.js`）
 
@@ -149,6 +192,8 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 - 讀進來時逐項檢查：重複編號、超出範圍、不認得的物品（放進 `lost`，模組回來就還給玩家）、少了床或灶（補回來）。進房間後逐件再驗一次位置，放不下的收進庫房。
 
 ## 介面
+
+動工的一幕是 `#hmU`（`body.hm-up`），任何鍵、點一下都能略過。面板的 `detail` 可給 `cmp: [{ parts, pk, label }, …]` 畫前後對照、`tall: 1` 用大圖；`extra()` 是下方多的按鈕。
 
 根節點 `#hmP`（佈置中有 `.on`，`body` 有 `hm-place`），對話框 `#hmDlg`，進入鈕 `#hmGo`。手把由 `83-gamepad.js` 把整組按鍵交給 `HOME.ui.pad(q)`，見 [gamepad.md](gamepad.md)。觸控時 `#hmGo` 在右上那排按鈕的下面。
 

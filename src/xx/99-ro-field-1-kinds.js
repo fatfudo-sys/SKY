@@ -143,11 +143,11 @@ function crop(b, id, s, L) {
     A.forEach((p, i) => { base = 0; const e = c.at ? 0 : .03; b.push(p[0] + (r() - .5) * e, .088, p[1] + (r() - .5) * e * 1.6, r() * TAU); c.g(b, s, r, L, i); b.pop(); }); }
   base = 0; SWK = S0; b.circ(0).aux(0);
 }
-D('f_crop', { size: [2, 2], h: 1, layer: 'rug', walk: 1, contact: 0, lod: 1, key: o => o.c + '|' + (o.n | 0), build(b, o, lod) { crop(b, o.c, o.n | 0, lod); } });
+D('f_crop', { size: [2, 2], h: 1, layer: 'rug', walk: 1, contact: 0, lod: 2, key: o => o.c + '|' + (o.n | 0), build(b, o, lod) { crop(b, o.c, o.n | 0, lod); } });
 
 // ---- 濕土：壟面變深、溝裡留一線水 ------------------------------------------------------------------------------------------------------------
-D('f_wet', { size: [2, 2], h: .12, layer: 'rug', walk: 1, contact: 0, shadow: false, key: () => '0', build(b) {
-  const w = 1.78, n = 5; b.mat(M.SOIL, [.27, .205, .155]).aux(0); Q.surf(b, (i, j) => { const x = (i - .5) * w, z = (j - .5) * w; return [x, .0595 + .045 * cos((x / w + .5) * n * TAU + PI) + .008 * sin(x * 23 + z * 31), z, x, z]; }, 40, 12, true, i => .72 + .28 * (.5 + .5 * cos(i * n * TAU + PI)));
+D('f_wet', { size: [2, 2], h: .12, layer: 'rug', walk: 1, contact: 0, lod: 2, shadow: false, key: () => '0', build(b, o, lod) {
+  const w = 1.78, n = 5; b.mat(M.SOIL, [.27, .205, .155]).aux(0); Q.surf(b, (i, j) => { const x = (i - .5) * w, z = (j - .5) * w; return [x, .0595 + .045 * cos((x / w + .5) * n * TAU + PI) + .008 * sin(x * 23 + z * 31), z, x, z]; }, lod ? 20 : 40, lod ? 2 : 6, true, i => .72 + .28 * (.5 + .5 * cos(i * n * TAU + PI)));
   b.mat(M.POND, [.13, .15, .145]).aux(0); const r = rng(.41); for (let k = -2; k < 3; k++) { if (Math.abs(k) === 2 && k > 0) continue; const x0 = (k + .5) * w / n; if (Math.abs(x0) > .85) continue; let z = -.82; while (z < .74) { const l = .14 + r() * .30, z1 = Math.min(.84, z + l), a = .022 + r() * .018; b.face([x0 - a, .027, z1], [x0 + a, .027, z1], [x0 + a, .027, z], [x0 - a, .027, z]); z = z1 + .12 + r() * .26; } }
 } });
 

@@ -14,8 +14,9 @@ const kin = o => { dirty = 1; const p = F.plotById('home_' + o.opt.uid), st = p 
 
 // 田 ↔ 畫面上的東西
 function bind() {
+  IN.crowd = F.plots.filter(p => p.home).length > 9;      // 田多：中畫質的作物用省面的樣子
   dirty = 0; F.sync(); L.length = 0; const K = new Map(); for (const q of IN.objs) if (q.kin && (q.k === 'f_crop' || q.k === 'f_wet' || q.k === 'f_sign')) { let e = K.get(q.kin); if (!e) K.set(q.kin, e = {}); e[q.k] = q; }
-  for (const o of IN.objs) { if (o.k !== 'field' || o.gone) continue; const p = F.plotById('home_' + o.opt.uid), e = K.get(o.id); if (!p || !e || !e.f_crop || !e.f_wet) continue; let f = BY.get(p.uid); const born = !f; if (!f) BY.set(p.uid, f = { p, wet: 0, pop: 9, out: 0, id: '', s: -1, h: 1, sp: rnd() }); f.o = o; f.p = p; f.crop = e.f_crop; f.w = e.f_wet; f.sign = e.f_sign; f.s = -1; const st = F.cropOf(p); if (born && st && st.watered) f.wet = 1; L.push(f); if (f.sign && (f.sign.opt.el !== p.el || f.sign.opt.g !== p.tier)) { f.sign.opt.el = p.el; f.sign.opt.g = p.tier; f.sign.m = null; } shape(f, 0); }
+  for (const o of IN.objs) { if (o.k !== 'field' || o.gone) continue; const p = F.plotById('home_' + o.opt.uid), e = K.get(o.id); if (!p || !e || !e.f_crop || !e.f_wet) continue; let f = BY.get(p.uid); const born = !f; if (!f) BY.set(p.uid, f = { p, wet: 0, pop: 9, out: 0, id: '', s: -1, h: 1, sp: rnd() }); f.o = o; f.p = p; f.crop = e.f_crop; f.w = e.f_wet; f.sign = e.f_sign; f.s = -1; if (o.opt.g !== p.tier || o.opt.el !== p.el) { o.opt.g = p.tier; o.opt.el = p.el; o.m = null; if (IN.dirty) IN.dirty(o); } const st = F.cropOf(p); if (born && st && st.watered) f.wet = 1; L.push(f); if (f.sign && (f.sign.opt.el !== p.el || f.sign.opt.g !== p.tier)) { f.sign.opt.el = p.el; f.sign.opt.g = p.tier; f.sign.m = null; } shape(f, 0); }
   target = null;
 }
 function shape(f, dt) {
@@ -48,7 +49,7 @@ function flying(dt) {
 }
 const face = f => { P.yaw = Math.atan2(IN.O[0] + f.o.x - P.x, IN.O[2] + f.o.z - P.z); }, clip = (n, o) => { try { XX.playClip(n, 1, o); } catch (e) { /* hero */ } };
 const near = id => { const p = F.plotById(id); return p && p.home && H.isHome() ? BY.get(p.uid) : null; };
-XX.on('farmPlant', e => { const f = near(e.plotId); if (!f) return; f.pop = 0; f.s = -1; f.id = ''; face(f); clip('gather', { hold: .2 }); soil(f); snd('brush'); setTimeout(() => snd('put'), 160); shape(f, 0); cool = .45; });
+XX.on('farmPlant', e => { const f = near(e.plotId); if (!f) return; f.pop = 0; f.s = -1; f.id = ''; if (!(e.n > 1) || f === target) { face(f); clip('gather', { hold: .2 }); snd('brush'); setTimeout(() => snd('put'), 160); } soil(f); shape(f, 0); cool = .45; });
 XX.on('farmWater', e => { const f = near(e.plotId); if (!f) return; if (e.auto) { pour(f, rnd() * .4); return; } if (f === target || !target) { face(f); clip('push'); } pour(f, .18); snd('store'); cool = .45; });
 XX.on('farmFert', e => { const f = near(e.plotId); if (!f) return; face(f); clip('gather', { hold: .2 }); soil(f); puff(f, 0); snd('brush'); cool = .45; });
 let hv = 0; XX.on('farmHarvest', e => { const f = near(e.plotId); if (!f) return; if (XX.time - hv > .5) { hv = XX.time; f.dl = 0; if (f === target) face(f); snd('open'); } f.out = .22; puff(f, 1); fly(f, e.cropId, e.qty, .06 + L.indexOf(f) * .05); cool = .7; });

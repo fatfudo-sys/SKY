@@ -2271,7 +2271,7 @@ function dummyShadow(c) {
   if (c.i > 1 || !dummyProg || !dummyMesh || !DUMMIES.length) return;
   if (!dummySh) dummySh = XX.depthProg(dummyVS, 'xdDummySh');
   gl.useProgram(dummySh); setCommon(dummySh); gl.bindVertexArray(dummyMesh.vao);
-  for (const d of DUMMIES) { if (!d.alive || !c.vis(d.x, d.y + 1, d.z, 1.3)) continue;
+  for (const d of DUMMIES) { if (!d.alive || d.hide || !c.vis(d.x, d.y + 1, d.z, 1.3)) continue;
     gl.uniformMatrix4fv(dummySh.u('xdM'), false, XX.mat.trs(d.x, d.y, d.z, d.yaw, d.elite ? 1.25 : 1, undefined, undefined, M16)); gl.drawArrays(gl.TRIANGLES, 0, dummyMesh.n); }
 }
 function drawDummies(refl) {
@@ -2281,7 +2281,7 @@ function drawDummies(refl) {
   }
   gl.useProgram(dummyProg); setCommon(dummyProg); gl.bindVertexArray(dummyMesh.vao);
   for (const d of DUMMIES) {
-    if (!d.alive && XX.time - d.deadT > .5) continue;
+    if (d.hide || !d.alive && XX.time - d.deadT > .5) continue;      // hide：洞府的木人自己有身子（99-rq-fac-1-looks.js）
     if (!XX.sphereVisible(d.x, d.y + 1, d.z, 2)) continue;
     d.y = XX.groundY(d.x, d.z, d.y + 1);
     const f = clamp(1 - (XX.time - (d.hitT || -9)) / .18, 0, 1), fr = d.frozen ? 1 : 0;

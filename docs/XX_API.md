@@ -1302,3 +1302,7 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
 - `cutData` 的值 `1e9`＝這一格永遠不長草（被可走的樓板蓋住）。模組依 `XX.solid` 自動標記，換世界時還原。
 - `WO.P`：青州地面塗色圖的 CPU 副本（RGBA8，512²，alpha＝塗色比重）。
 - 說明見 `docs/modules/undergrowth.md`。
+
+## 洞府 `XX.home`（99-rn-home-*.js、99-rp-sect-*.js）
+
+說明在 [modules/home.md](modules/home.md)。別的模組常用的：`isHome()`、`tier()`、`goHome()`、`mapSpot()`、`sect.due()`（照劇情該住哪一階）、`panel.open('house' | 'fac' | 'stove' | 'bench' | 'store')`、`facOpen(設施)`、`facBuilt(設施)`、`medMul()`、`cropMul(田)`、`drill`；事件 `homeFacility(設施, 級)`、`homeDrill(是否)`；事件 `homePromoted(階, 原本的階)`、`homeMoved(階)`（交完鑰匙）、`homeExpanded(邊長)`。

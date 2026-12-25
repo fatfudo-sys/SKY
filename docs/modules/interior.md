@@ -38,7 +38,7 @@ XX.interior.define({
   ground: { mat: 'grass', tufts: 1 },                      // 屋外的地：grass soil sand snow；null = 沒有院子
   surround: { kind: 'cloud' },                             // 院子邊緣化進去的遠景：cloud 雲海、bamboo 竹海、paper 白紙、town 水鄉人家（夜裡有燈）
   cam: { h: 11.5, min: 7, max: 22 },                       // 畫面高幾公尺（可省略；max 不寫就依房間大小定）
-  allow: { fly: false, combat: false, jump: true, doubleJump: false },
+  allow: { fly: false, combat: false, jump: true, doubleJump: false },   // drill: 練功中，能出招但沒有敵人（洞府木人用）
   edit: true,                                              // 玩家可佈置：開著時讀寫這個房間的存檔
   spawn: { x: 4, z: 8, yaw: 2.3 },                         // 沒有指定門時站的地方
 
@@ -80,6 +80,8 @@ XX.interior.define({
   onEnter(IN) {}, onLeave(IN) {}
 });
 ```
+
+其他欄位：`back: 6` 後面兩邊的地多留幾公尺才化進遠景（有山壁時用）；房子的 `link: [1]` 與隔壁房子連通，走進一間兩間的屋頂一起打開；`roof: { build(b, h, lod) }` 自己畫屋頂；`ground: { build(b) }` 自己畫地面；鋪面加 `hide: 1` 只算高度與能不能走、不畫（形狀由自己的物件畫）。`IN.nogo(x, z)`：這一格是水、不能擺東西。
 
 鋪面（`floors`）可以伸出院子的界線，例如門前的街：會跟著地面下沉、化進遠景。`free: true` 的物件也可以放在界線外當景，走不到。坐著的人（`pose: 'sit'`）座標寫椅子的中心。
 
@@ -125,7 +127,7 @@ XX.interior.kind('altar', {
 `b` 是 `XX.qzKit.Bld`（box、beam、pole、lathe、sheet、face、tri、lump…），`kit.parts` 是城裡房子的零件，`kit.C` 是室內配色，`kit.M` 是材質。
 布料塗純色用 `b.mat(M.CLOTH, 顏色).aux(1)`，要有褶紋用 `.aux(0)`。疊在同一面上的圖案每層至少差 4 毫米，否則遠鏡頭下會閃。
 樹、竹用 `bamboo`、`pine`、`willow` 三種，畫的是遊戲原來的樹；別的樹種用 `XX.interior.treeKind('c_plum', 'blossom', { s: .62 })` 登記。
-自己的牆式寫 `XX.interior.wallStyles.名字 = (b, w, lod) => …`，`kit.spans panels posts doorway` 可以借用（例：農舍的 `cabin`）。
+現成的牆式還有 `rock` 鑿出來的石壁、`half` 一面灰泥、一面石壁、`rubble` 亂石院牆、`weave` 竹編籬（`99-rp-sect-1-kit.js`）。自己的牆式寫 `XX.interior.wallStyles.名字 = (b, w, lod) => …`，`kit.spans panels posts doorway` 可以借用（例：農舍的 `cabin`）。
 
 已有的種類：rug mat table lowtable stool chair cushion bed shelf chest screen lampstand candle lantern teaset scrolls vase scroll stove jar crate field planter rock bench woodpile bamboo pine willow。
 農家的東西在 `99-r-cottage-1-kinds.js`，名字都以 `c_` 開頭：c_stove c_chimney（炊煙）c_bed c_bench c_dresser c_wash c_cupboard c_wheel c_rack c_kettle c_chair c_yarn c_tools c_hang c_kite c_notch c_fu c_shelf c_oil c_meal c_sacks c_firewood c_vat c_broom c_rug c_well c_laundry c_trellis c_gate c_coop c_trays c_block c_stack c_mill c_crop c_flowers c_vine c_hen c_cat c_fly c_plum。雞、貓、粉蝶的走動寫在 `99-r-cottage-2-room.js`，座標是這間木屋專用的。
@@ -134,7 +136,7 @@ XX.interior.kind('altar', {
 
 入宗前的家，在沈家後院。鎮上的小院照舊，正屋門口多一個「往後院小木屋」，第一回與沈嬸說過話才出現；進出都在後院的柴門。床用 `XX.townLife.rest(after, 標籤)`，就是沈嬸給的那個歇息；妝台直接開 `XX.creator.open({ mode: 'mirror' })`。四塊田是 `field` 加上只有外觀的 `c_crop`，做種田時把 `c_crop` 換掉就好。看房間：網址加 `#cottage`。
 
-掛在牆上的東西（`layer: 'wall'`）會跟著身後的牆一起切開。`lod: 1` 寫在種類上，低畫質才會另做一份省的網格（`build` 的 `lod` 參數）；沒寫就永遠用精細的那份。
+掛在牆上的東西（`layer: 'wall'`）會跟著身後的牆一起切開。`lod: 1` 寫在種類上，低畫質才會另做一份省的網格（`build` 的 `lod` 參數）；沒寫就永遠用精細的那份。`lod: 2`：院子很滿時（`IN.crowd = true`，目前由種田的畫面在超過九塊田時設）中畫質也用省的那份。換畫質時合批會自己重做。
 `kind.tick(o, dt)` 每幀呼叫，給冒煙、會動的東西用。寫字用 `kit.text(b, 字串, 中心x, 中心y, z, 字高, { v: 1 直書, n: 精細度, gap: 字距 })`（`99-rm-huichun.js`）。
 
 ## 範例：鎮上的店（`src/xx/99-rm-huichun.js` 回春堂）
@@ -184,6 +186,18 @@ IN.gl.snap([{ k, opt }], 128, {});                                // 這幾件�
 
 繪製清單放在型別陣列裡重複使用；草叢在建房間時排好，每幀只剔除。會擋住人的東西與牆飾，擺設變了才重挑。小地圖的地、牆、家具那一層也是變了才重畫。
 要改這一段時，用瀏覽器的配置取樣（HeapProfiler.startSampling，連同已回收的）看每幀產生多少，不要只看程式碼。
+
+### 合批
+
+靜靜擺著的物件照所在的房子併成一個網格（`99-qz-in-3-gl.js` 的 `bake`），一屋只畫兩次，影子一次。位置、方向、深淺、紋理種子都烤進頂點，畫面與單獨畫時一樣。
+
+- 有 `tick`、拿在手上、半透明、染色、被看穿、剛搬過的單獨畫；擺設停下來 45 幀後重併。佈置模式開著時不重併。
+- 自己的物件會改 `o.x`、`o.opt.yaw` 又沒有 `tick` 時，種類寫 `nobatch: 1`。
+- 東西很多時（低畫質 9 萬、中畫質 17 萬個三角形以上），比一個像素小的細節會收掉（`slim`、`LIM`）；高畫質不收。
+- `IN.batch = false` 後重進房間可關掉比對。`IN.gl.stats` 的 `batchMb`、`slim`、`objTris` 是合批的大小、收到多細（公尺）、收之前的三角形。
+- 低、中畫質把鏡頭拉遠時（`IN.view.h` 大於 18），草叢隔一叢畫一叢。人在屋裡換畫質，地、牆、頂、草會一起重建。
+- `IN.gl.parts()`：現在這個畫面各部分各有多少三角形（殼、草叢、合批、單獨畫的東西）。量之前要先畫過五十幀左右，換畫質後的合批才會重做好。
+- 煙囪記在 `o.stk`，屋頂掀開時跟著淡掉。
 
 ## 外界暫停的名單
 

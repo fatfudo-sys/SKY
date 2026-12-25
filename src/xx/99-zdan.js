@@ -71,7 +71,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   // 3. 爐火與開爐條件（92-craft-alchemy.js 的掛勾）
   // ---------------------------------------------------------------------------------------------
   const yOk = v => v.id === 'peak' ? P.y > 130 : v.id === 'town' ? P.y < 60 : P.y < 130;
-  function here() { const IR = XX.interior; if (IR && IR.active) return V[IR.room.dan] || null;      // 在屋裡：看房間資料的 dan
+  function here() { const IR = XX.interior; if (IR && IR.active) return V[IR.room.dan] || XX.home && XX.home.danVenue && XX.home.danVenue() || null;      // 在屋裡：看房間資料的 dan
     for (const id of VID) { const v = V[id]; if (hyp(P.x - v.x, P.z - v.z) < v.r && yOk(v)) return v; } return null; }
   const joined = () => { try { return !!TL.joined(); } catch (e) { return true; } };
   const usable = v => !!v && (v.id !== 'peak' || joined());
