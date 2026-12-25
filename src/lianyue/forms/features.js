@@ -68,7 +68,7 @@ export const MARKS = {
 export const AGES = { a_none: { name: '無', who: ALL, at: ['adult'] }, a_light: { name: '淡', who: ALL, at: ['adult'] }, a_mid: { name: '中', who: ALL, at: ['adult', 'elder'] }, a_deep: { name: '深', who: ['e'], at: ['elder'] } };
 export const PARTS = { lids: LIDS, brow: BROWS, nose: NOSES, lips: LIPS, beard: BEARDS, mark: MARKS, age: AGES };
 /** 膚色：創角選了就寫進 look.colors.skin（膚色本來就是色槽，不另開欄位） */
-export const SKINS = Object.fromEntries([['s_frost', '霜白', '#fff4f0'], ['s_jade', '玉白', '#fdeee3'], ['s_warm', '暖白', '#f9e3d3'], ['s_ivory', '象牙', '#f4d9bf'], ['s_honey', '淺蜜', '#ecc4a2'], ['s_wheat', '麥色', '#e0b591'], ['s_bronze', '古銅', '#cb9672'], ['s_ruddy', '赤紅膛', '#e4a68c'], ['s_umber', '深褐', '#9c6d53'], ['s_pale', '病後蒼白', '#e6e2de']].map(([id, name, hex]) => [id, { name, who: KID, hex }]));
+export const SKINS = Object.fromEntries([['s_frost', '霜白', '#fff4f0'], ['s_jade', '玉白', '#fdeee3'], ['s_warm', '暖白', '#f9e3d3'], ['s_ivory', '象牙', '#f4d9bf'], ['s_honey', '淺蜜', '#ecc4a2'], ['s_wheat', '麥色', '#e0b591'], ['s_bronze', '古銅', '#cb9672'], ['s_ruddy', '赤紅膛', '#e4a68c'], ['s_umber', '深褐', '#9c6d53'], ['s_pale', '病後蒼白', '#efe6df']].map(([id, name, hex]) => [id, { name, who: KID, hex }]));
 /** 眼、眉套進規格。k：眼裂開度（成年、長者略收）；男性的眼較扁、睫毛不捲、眉較粗也較低，low 再往下壓（公釐） */
 export function setEyes(s, L, B, sex, k = 1, low = 0, kx = 1) {
   const male = sex === 'm', kid = sex === 'c';
