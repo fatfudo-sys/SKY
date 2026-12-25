@@ -5,7 +5,7 @@
 | 檔案 | 內容 |
 |---|---|
 | `99-rt-beast-1-core.js` | 名冊、存檔、等級、心情、工作的加成、傳承；`XX.home.beast` |
-| `99-rt-beast-2-pen.js` | 獸欄 `fc_pen` 四種樣子（同一塊 4 × 3 公尺），鋪位與食槽的位置 `XX.home.beast.pen` |
+| `99-rt-beast-2-pen.js` | 獸欄 `fc_pen` 四種樣子（同一塊 4 × 3 公尺），二級起簷下兩盞燈合成一盞真的燈（`GLIM`），鋪位與食槽的位置 `XX.home.beast.pen` |
 | `99-rt-beast-3-home.js` | 家裡的走動、上工、睡覺、迎門、陪打坐、摸摸 |
 | `99-rt-beast-4-wild.js` | 野外足跡、結契、隨行 |
 | `99-rt-beast-5-book.js` | 靈獸冊（面板 `beasts`，在哪裡都能開） |

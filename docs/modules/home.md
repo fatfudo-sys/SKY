@@ -216,3 +216,5 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 根節點 `#hmP`（佈置中有 `.on`，`body` 有 `hm-place`），對話框 `#hmDlg`，進入鈕 `#hmGo`。手把由 `83-gamepad.js` 把整組按鍵交給 `HOME.ui.pad(q)`，見 [gamepad.md](gamepad.md)。觸控時 `#hmGo` 在右上那排按鈕的下面。
 
 縮圖是 `IN.gl.snap(parts, px, o)` 用真正的物件畫的，每幀只做一張；換畫質不重畫。
+
+木床 `bed_farm` 的被褥跟著牆面款式：`optOf` 依 `state().look.wall` 給 `opt.v`（`t_skirt` 1 藍印花、`m_skirt` 2 淺竹葉、其餘 0 拼布），重排時已放好的床一起換。
