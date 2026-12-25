@@ -515,6 +515,7 @@ SOL.sweep = function (ax, ay, az, bx, by, bz, r) {
       }
       Q.t = n >= 4 ? Math.max(.1, Math.min(t0, mid - r - .2 - (far - first) * .25)) : t0;
     }
+    if (Q.far >= Q.t) { const t = Q.t; Q.far = Q.fb = -1; Q.first = 1e9; sweepAll(ax, ay, az, dx, dy, dz, t, r, 0); Q.t = t; }   // 最後那件其實在牆的後面：只算到牆為止的
   } catch (e) { fail(e); }
   SOL.slimAt = Q.far; SOL.slimFirst = Q.first;                                                    // 最靠近鏡頭的細柱（正面）在多遠的地方（沒有就 −1）；第一件在多遠
   return Math.max(0, Math.min(1, Q.t / l));
