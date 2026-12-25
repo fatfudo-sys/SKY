@@ -128,6 +128,6 @@ node tools/gear-icons.mjs --fixed      --plates      --stress 120
 
 其他選項：`--small`、`--q 0,5`、`--cols`、`--quiet`、`--out`。每次輸出平均與最慢的耗時、快取用量。
 
-## 7. 尚未接上
+## 7. 介面
 
-裝備頁（`86-equip-ui.js`）與其他清單仍是文字格。`XX.itemPage.icon` 對裝備傳回空字串。接上時用 `XX.gearIcons.tag(id, px, { plate: true })`，空欄位用 `plate(px, { empty: true })`；格上原有的「屬性」文字與品階邊框可以拿掉，由格框表示。
+裝備頁、煉器閣、妖核、GM、對話與提示都已接上，見 [bag.md](bag.md)「裝備頁」與「其他清單的小圖」。短清單用 `XX.itemPage.icon(id, px)`，長清單用 `gearTag` 加 `gearFill`（捲到才畫）。

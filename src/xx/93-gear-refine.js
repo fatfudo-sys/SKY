@@ -186,6 +186,10 @@ function recipeMatch(r) {
   if (!c) return fsel.cat === 'misc';            // 淬火石、穩火符、陣盤…：「器材」, every grade
   return c === fsel.cat && Math.max(0, (r.tier | 0) - 1) === fsel.g;
 }
+const gpic = (r, px) => (XX.itemPage && XX.itemPage.gearTag ? XX.itemPage.gearTag(r, px) : '');      // 清單小圖，捲到才畫
+const big = (r, px) => (XX.gearIcons ? '<span class="gr-pic">' + XX.gearIcons.tag(r, px || 64, { plate: true }) + '</span>' : '');
+/** 篩選鈕排成一列時，把選中的那顆捲進畫面 */
+const showOn = n => { for (const b of n.querySelectorAll('.gr-flt .on')) { const r = b.parentElement; r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; } };
 const chipRow = (attr, items, cur, cnt) => '<div class="gr-flt">' + items.map(([k, n]) => '<button type="button" class="cr-tab' + (k === cur ? ' on' : '') + (cnt && !cnt[k] && k !== cur && k !== 'all' ? ' z' : '') + '" data-gr="' + attr + '" data-v="' + k + '">' + n + (cnt && cnt[k] ? '<small> ' + cnt[k] + '</small>' : '') + '</button>').join('') + '</div>';
 function forgeFilterHTML() {
   return chipRow('fcat', UI_CATS.concat([['misc', '器材']]), fsel.cat) + (fsel.cat === 'misc' ? '' : chipRow('fg', GG.GRADES.map((G, i) => [String(i), G.n]), String(fsel.g)));
@@ -194,7 +198,7 @@ function forgeListHTML(sel) {
   if (fsel.cat === 'misc') return '';
   const list = forgeBases(fsel.cat, fsel.g), gate = forgeGate(fsel.g);
   return '<div class="gr-sub">' + GG.GRADES[fsel.g].n + '・' + (UI_CATS.find(c => c[0] === fsel.cat) || ['', ''])[1] + '　可鍛 ' + list.length + ' 件' + (gate ? '<br><span class="cr-no">' + esc(gate) + '</span>' : '') + '</div>' +
-    list.map(b => { const id = 'gb:' + fsel.cat + ':' + b.i; return '<div class="cr-item' + (id === sel ? ' on' : '') + '" data-sel="' + id + '"><span style="color:' + gcol(fsel.g) + '">' + esc(b.n) + '</span><span class="cr-tag">' + GG.GRADES[b.g0].n.slice(0, 1) + '～' + GG.GRADES[b.g1].n.slice(0, 1) + '</span></div>'; }).join('');
+    list.map(b => { const id = 'gb:' + fsel.cat + ':' + b.i; return '<div class="cr-item ge' + (id === sel ? ' on' : '') + '" data-sel="' + id + '">' + gpic({ cat: fsel.cat, b: b.i, g: fsel.g, q: 1 }, 40) + '<span class="gn" style="color:' + gcol(fsel.g) + '">' + esc(b.n) + '</span><span class="cr-tag">' + GG.GRADES[b.g0].n.slice(0, 1) + '～' + GG.GRADES[b.g1].n.slice(0, 1) + '</span></div>'; }).join('');
 }
 function forgeDetailHTML(sel) {
   const [, cat, bi] = sel.split(':'), B = (GG.BASES[cat] || [])[bi | 0], g = fsel.g; if (!B) return '';
@@ -202,7 +206,7 @@ function forgeDetailHTML(sel) {
   const c = forgeBaseCost(g), gate = forgeGate(g), ok = g >= B.g0 && g <= B.g1;
   const sl = [];
   for (const [k, n, u] of [['atk', '外功', ''], ['spellAtkFlat', '法攻', ''], ['hp', '氣血', ''], ['pdef', '外防', ''], ['crit', '暴擊', '%'], ['cdr', '冷卻', '%'], ['critDmg', '暴傷', '%'], ['move', '移速', '%'], ['dodge', '閃避', '%']]) if (prev[k]) sl.push(n + ' ' + prev[k] + u);
-  return '<h3 style="margin:0 0 4px;color:' + gcol(g) + '">［' + GG.GRADES[g].n + '］' + esc(B.n) + '</h3>' +
+  return big({ cat, b: B.i, g, q: 1 }) + '<h3 style="margin:0 0 4px;color:' + gcol(g) + '">［' + GG.GRADES[g].n + '］' + esc(B.n) + '</h3>' +
     '<div style="color:#bfc7c2">' + esc(GG.CATS[cat].n) + '・可鍛品階 ' + GG.GRADES[B.g0].n + '～' + GG.GRADES[B.g1].n + '</div>' +
     '<div style="margin-top:6px">基礎數值（尋常品質）：' + sl.join('　') + '</div>' +
     '<div style="color:#bfc7c2;font-size:12px;margin-top:4px">品質、五行屬性與詞綴在出爐時隨機決定；煉器師等級越高越易出傳說、神話。</div>' +
@@ -213,7 +217,7 @@ const rcatOk = id => rcat === 'all' || GG.catOf(ITEMS[id]) === rcat;
 if (typeof document !== 'undefined' && document.head) {
   const st = document.createElement('style');
   st.textContent = '#xxCraft .gr-flt{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}#xxCraft .gr-flt .cr-tab{padding:3px 8px;font-size:12px}#xxCraft .gr-flt .cr-tab.z{opacity:.4}' +
-    '#xxCraft .gr-sub{font-size:12px;color:#bfc7c2;margin:2px 2px 6px}';
+    '#xxCraft .gr-sub{font-size:12px;color:#bfc7c2;margin:2px 2px 6px}#xxCraft .gr-pic~div{overflow:hidden}#xxCraft .gr-pic{float:left;margin:0 12px 6px 0}#xxCraft :is(.cr-mats,.gr-turn){clear:left}#xxCraft .gr-turn{display:flex;align-items:center;gap:10px;margin-top:8px}';
   document.head.appendChild(st);
 }
 
@@ -273,14 +277,18 @@ const costHTML = c => {
 const btn = (act, label, why, extra) => '<button class="cr-btn" data-gr="' + act + '"' + (extra || '') + (why ? ' disabled title="' + esc(why) + '"' : '') + '>' + label + '</button>' + (why ? ' <span class="cr-no" style="font-size:12px">' + esc(why) + '</span>' : '');
 const chip = (attr, v, on, label, col) => '<button class="cr-tab' + (on ? ' on' : '') + '" data-gr="' + attr + '" data-v="' + v + '"' + (col ? ' style="border-color:' + col + '"' : '') + '>' + label + '</button>';
 
+/** 現在的樣子 → 之後的樣子 */
+const turn = (a, b) => (XX.gearIcons ? '<div class="gr-turn">' + XX.gearIcons.tag(a, 56, { plate: true }) + '<svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 8h26M22 2.5l7 5.5-7 5.5" fill="none" stroke="#e2c683" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + XX.gearIcons.tag(b, 56, { plate: true }) + '</div>' : '');
 function render(tab, sel, listEl, detEl) {
   const all = listGen(tab), ids = all.filter(rcatOk);
   if (!sel || ids.indexOf(sel) < 0) { sel = ids[0] || null; pick.aff = 0; pick.slot = 0; }
   listEl.innerHTML = refineFilterHTML(all) + (ids.length ? ids.map(id => {
     const it = ITEMS[id];
-    return '<div class="cr-item' + (id === sel ? ' on' : '') + '" data-sel="' + esc(id) + '"><span style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</span>' +
+    return '<div class="cr-item ge' + (id === sel ? ' on' : '') + '" data-sel="' + esc(id) + '">' + gpic(id, 40) + '<span class="gn" style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</span>' +
       (TL.worn(id) ? '<span class="cr-tag">穿戴中</span>' : '') + '</div>';
   }).join('') : '<div style="padding:16px;color:#9aa3a0">沒有可' + TABS[tab] + '的裝備。' + (tab === 'infuse' ? '（需玄品以上）' : tab === 'spirit' ? '（需未開光的生成裝備）' : '') + '</div>');
+  if (XX.itemPage && XX.itemPage.gearFill) XX.itemPage.gearFill(listEl);
+  showOn(listEl);
   let h = '<div style="color:#bfc7c2;font-size:12px;margin-bottom:8px">' + HINT[tab] + '</div>';
   if (tab === 'salvage') {
     const fc = forgeCost(), cap = GG.capsFor('forge', { realm: PL.tier | 0, lv: PL.lv | 0 });
@@ -291,7 +299,7 @@ function render(tab, sel, listEl, detEl) {
   }
   if (!sel) { detEl.innerHTML = h; return sel; }
   const it = ITEMS[sel], sp = specOf(sel);
-  h += '<h3 style="margin:0 0 4px;color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div style="color:#bfc7c2">' + esc(it.desc) + '</div>';
+  h += big(sel) + '<h3 style="margin:0 0 4px;color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div style="color:#bfc7c2">' + esc(it.desc) + '</div>';
   if (tab === 'recast') {
     if (pick.aff >= sp.af.length) pick.aff = 0;
     h += '<div style="margin-top:8px">選擇要重抽的詞綴（其餘鎖定）：</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
@@ -307,10 +315,12 @@ function render(tab, sel, listEl, detEl) {
       '<div style="margin-top:6px">注入：</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
       GG.EL_IDS.map(e => chip('el', e, pick.el === e, GG.ELS[e].n + '<small> ' + has('mt_jp_' + e) + '</small>', GG.ELS[e].col)).join('') + '</div>';
     const c = cost.infuse(sp, pick.el), same = sp.els.includes(pick.el) ? '已有此屬性' : '';
+    if (!same) { const els = sp.els.slice(); els[pick.slot] = pick.el; h += turn(sel, Object.assign({}, sp, { els })); }
     h += costHTML(c) + btn('infuse', '注靈', same || canPay(c));
   } else if (tab === 'ascend') {
     const c = cost.ascend(sp), g2 = GG.GRADES[sp.g + 1];
     h += '<div style="margin-top:8px">升階後：<b style="color:' + gcol(sp.g + 1) + '">' + g2.n + '</b>（數值倍率 ×' + GG.GRADES[sp.g].mult + ' → ×' + g2.mult + '）　淬鍊 +' + (sp.up | 0) + ' → +' + Math.max(0, (sp.up | 0) - 3) + '</div>';
+    h += turn(sel, Object.assign({}, sp, { g: sp.g + 1 }));
     h += costHTML(c) + btn('ascend', '升階', canPay(c));
   } else if (tab === 'spirit') {
     const c = cost.spirit(sp), need = (sp.up | 0) < 10 ? '需淬鍊到 +10（目前 +' + (sp.up | 0) + '）' : '';
@@ -346,4 +356,4 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
 
 XX.gearRefine = { tabs: TABS, render, recast, infuse, ascend, awaken, salvage, exchange, smelt, forgeCost, cost,
   forge: { filter: fsel, bases: forgeBases, gate: forgeGate, cost: forgeBaseCost, base: forgeBase, recipeMatch, filterHTML: forgeFilterHTML, listHTML: forgeListHTML, detailHTML: forgeDetailHTML },
-  rcatOk, refineFilterHTML, salvageGain, SOUL_EXCHANGE };
+  showOn, rcatOk, refineFilterHTML, salvageGain, SOUL_EXCHANGE };

@@ -200,9 +200,11 @@
 #xxYh .cr i{display:block;font-style:normal;color:#5a3a7a;font-size:12px}
 #xxYh .cr .ml{position:absolute;right:6px;top:6px;padding:2px 8px;border:1px solid #9a7a42;border-radius:4px;background:#f3e6c8;font-size:11px;cursor:pointer}
 #xxYh .gr{border:1px solid #b89a62;border-radius:5px;background:rgba(255,250,236,.55);padding:6px 10px;margin-bottom:6px}
+#xxYh .gr{display:flex;gap:10px;align-items:flex-start}#xxYh .gb{flex:1;min-width:0}
+body.touch #xxYh :is(.so,.dr button,.dh button,.ml){min-height:44px;box-sizing:border-box}body.touch #xxYh .so.e{display:flex;align-items:center}body.touch #xxYh .ml{line-height:38px}body.touch #xxYh .cr{min-height:58px;padding-right:74px}
 #xxYh .gr.fo{outline:2px solid #a8322a}
 #xxYh .gr .nm{font-weight:700}#xxYh .gr .eq{font-size:11px;color:#fff;background:#a8322a;border-radius:3px;padding:0 4px;margin-left:6px}
-#xxYh .ss{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+#xxYh .ss{clear:both;display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
 #xxYh .so{min-width:120px;flex:1;border:1px dashed #9a7a42;border-radius:5px;padding:4px 8px;background:rgba(255,255,255,.4);cursor:pointer;font-size:12px}
 #xxYh .so.f{border-style:solid;border-color:var(--tc);background:rgba(122,42,138,.06)}
 #xxYh .so.e:hover{background:#fbf2ff}
@@ -257,9 +259,9 @@
       const it = ITEMS[id];
       const n = it.sockets | 0, dr = n < 3 ? '<span class="dr">' + (d1 ? '<button type="button" data-a="drill" data-u="' + esc(id) + '" data-v="yh_drill">穿靈鑽打孔（' + Math.round(DRILL_RATE[n] * 100) + '%）×' + d1 + '</button>' : '') +
         (d2 ? '<button type="button" data-a="drill" data-u="' + esc(id) + '" data-v="yh_drill2">天工鑽打孔（必成）×' + d2 + '</button>' : '') + (!d1 && !d2 ? '<small>需穿靈鑽／天工鑽方能開孔</small>' : '') + '</span>' : '';
-      return '<div class="gr' + (id === focus ? ' fo' : '') + '"><span class="nm">' + esc(it.name) + '</span>' + (worn[id] ? '<span class="eq">裝備中</span>' : '') + dr + (n ? '' : '<div class="ss"><div class="so e" style="cursor:default">無孔</div></div>') +
+      return '<div class="gr' + (id === focus ? ' fo' : '') + '">' + (XX.itemPage && XX.itemPage.gearTag ? XX.itemPage.gearTag(id, 48) : '') + '<div class="gb"><span class="nm">' + esc(it.name) + '</span>' + (worn[id] ? '<span class="eq">裝備中</span>' : '') + dr + (n ? '' : '<div class="ss"><div class="so e" style="cursor:default">無孔</div></div>') +
         '<div class="ss">' + it.cores.map((c, i) => c ? '<div class="so f" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '" style="--tc:' + TIER[c.tier | 0].col + '"><b>◆ ' + esc(c.name) + '</b><i>' + linesHTML(c) + '</i></div>'
-          : '<div class="so e" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '">◇ 空孔' + (selCore ? '　<b style="--tc:#7a2a8a">← 鑲入</b>' : '') + '</div>').join('') + '</div></div>';
+          : '<div class="so e" data-a="sock" data-u="' + esc(id) + '" data-i="' + i + '">◇ 空孔' + (selCore ? '　<b style="--tc:#7a2a8a">← 鑲入</b>' : '') + '</div>').join('') + '</div></div></div>';
     }).join('');
   }
   function render() {
@@ -267,6 +269,7 @@
     const list = SV.list.slice().sort((a, b) => b.tier - a.tier || b.p - a.p);
     EL.querySelector('.L').innerHTML = '<h5>妖核（' + list.length + '）</h5>' + (list.length ? list.map(coreCard).join('') : '<div class="none">尚無妖核。<br>擊殺「領主」以上的妖物（領主／王階、首領、世界首領、塔中妖王）有機會獲得。</div>');
     EL.querySelector('.R').innerHTML = '<h5>可鑲嵌的裝備</h5>' + gearRows();
+    if (XX.itemPage && XX.itemPage.gearFill) XX.itemPage.gearFill(EL.querySelector('.R'));
     EL.querySelector('.msg').textContent = msg;
   }
   function open(uid) {

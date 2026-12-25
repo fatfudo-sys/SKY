@@ -644,6 +644,7 @@ function render() {
             '<div style="font-size:14px;font-weight:700;color:#ffd86b">' + esc(sel.name) + '</div>' +
             '<div style="margin:4px 0;opacity:.85">宗門：' + esc(sel.sect || '雲夢宗') + '・' + esc(sel.realm || '凡人境') + ' Lv.' + (sel.lv || 1) + '</div>' +
             '<div style="margin:4px 0">五行：<span style="color:' + (WX() ? WX().color(sel.el) : '#eee') + '">' + (WX() ? WX().label(sel.el) : (sel.el || '—')) + '</span></div>' +
+            '<div style="display:flex;gap:6px;margin:4px 0">' + [sel.weapon, sel.robe].map(n => { const g = n && XX.itemPage && XX.itemPage.gearIn ? XX.itemPage.gearIn(n)[0] : null; return g ? XX.gearIcons.tag(g, 48, { plate: true }) : ''; }).join('') + '</div>' +
             '<div style="font-size:11px;opacity:.85">兵器：' + esc(sel.weapon || '木劍') + '<br>法袍：' + esc(sel.robe || '粗布勁裝') + '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">' +
               '<button class="sc-btn gold" data-add="' + esc(sel.id) + '">加為道友</button>' +
