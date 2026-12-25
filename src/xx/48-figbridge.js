@@ -14,7 +14,7 @@
   const FIG = () => { const b = XX.route && XX.route.build; return b && b.ready && b.fig && b.cfg.figs && b.cfg.enabled && b.cfg.figRig === 'v2' ? b.fig : null; };
   function anim(e) {
     const p = e.pose;
-    if (p === 'kneel') return A.kneel; if (p === 'sit') return e.sitLow ? A.sitDef : A.sit; if (p === 'bow') return A.bowFist; if (p === 'cheer') return A.cheer2;
+    if (p === 'kneel' || p === 'dual' || p === 'meditate') return A.kneel; if (p === 'sit') return e.sitLow ? A.sitDef : A.sit; if (p === 'bow') return A.bowFist; if (p === 'cheer') return A.cheer2;
     if (e.state === 'windup' || e.state === 'strike' || e.state === 'recover') { const a = e.cur && e.cur.anim; return a === 'cast' || a === 'roar' ? A.cast : a === 'spin' ? A.atk3 : a === 'dash' || a === 'thrust' || a === 'charge' ? A.atk2 : a === 'throw' ? A.throw : A.atk1; }
     if (e.state === 'dodge') return A.dodge; if (e.blockT > 0) return A.block; if (e.state === 'hurt') return A.hurt;
     if (e.mv > .6) return A.run; if (e.mv > .05) return A.walk;

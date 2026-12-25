@@ -763,6 +763,12 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhTalk .tk-cols .xh-btn{display:flex;width:100%;flex:none;margin-bottom:5px;min-height:34px;font-size:13.5px}
 #xhTalk .tk-cols .xh-btn small{font-size:11px;color:var(--ink3);margin-left:6px;letter-spacing:0}
 #xhTalk .tk-cols .none{font:500 13px/1.6 ${SERIF};color:var(--ink3);letter-spacing:.1em}
+#xhTalk .tk-faces{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;flex-basis:100%}
+#xhTalk .tk-ch .xh-btn.face{flex-direction:column;gap:3px;padding:5px 4px 7px;min-width:0;justify-content:flex-start;align-items:center;text-align:center}
+#xhTalk .xh-btn.face canvas,#xhTalk.pt .tk-seal canvas{display:block;width:100%;border-radius:4px;background:radial-gradient(90% 70% at 50% 38%,#f3ead6,#cdbd9c)}#xhTalk .xh-btn.face canvas.wait{opacity:.7}
+#xhTalk .xh-btn.face .l{font-size:14px;letter-spacing:.1em;white-space:nowrap}#xhTalk .xh-btn.face small{display:block;font-size:10.5px;letter-spacing:0;color:#9a3b34;margin-top:2px}#xhTalk .xh-btn.face:hover small,#xhTalk .xh-btn.face.pri small{color:inherit}
+#xhTalk.pt{padding-left:206px;min-height:236px}#xhTalk.pt .tk-seal{width:158px;height:auto;padding:0;background:none;border:0;box-shadow:none;transform:none}
+@media (max-width:760px){#xhTalk .tk-faces{grid-template-columns:repeat(4,1fr);gap:6px}#xhTalk.pt{padding-left:136px;min-height:170px}#xhTalk.pt .tk-seal{width:112px;height:auto}}
 #xhTalk .tk-why{flex-basis:100%;font:500 12.5px/1.5 ${SERIF};color:#8c3a2c;letter-spacing:.08em}
 @media (max-width:760px){#xhTalk{width:100vw;left:0;transform:none;bottom:0;border-radius:0;padding:16px 14px 14px 74px;max-height:72vh}#xhTalk.on{animation:none}#xhTalk .tk-seal{left:12px;top:16px;width:46px;height:46px;font-size:27px}#xhTalk .tk-nm{font-size:20px}#xhTalk .tk-tx{font-size:15px}#xhTalk .tk-cols{grid-template-columns:1fr}#xhTalk .tk-ch .xh-btn{flex-basis:100%}}
 #xhNewG{width:min(520px,92vw);padding:24px 26px 20px}
@@ -1879,7 +1885,7 @@ function doStart(isNew, opt) {
     if (isNew && !o.noReload && (XX.save.used || !XX.save.bootEmpty)) { const keep = {}; for (const k of ['settings', 'playerSettings']) { const v = XX.save.get(k); if (v !== undefined) keep[k] = v; } XX.save.data = keep; XX.save.planReload({ mode: 'single', act: 'new', opt: { skip: !!o.skip, hero: o.hero || null } }); return; }   // 重入仙途：清掉舊角色的全部進度再載入
     if (XX.save.stale && !o.noReload) { XX.save.planReload({ mode: 'single', act: isNew ? 'new' : 'cont', opt: isNew ? { skip: !!o.skip, hero: o.hero || null } : null }); return; }
   }
-  if (isNew) { try { if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }
+  if (isNew) { try { if (XX.bond && XX.bond.choose) XX.bond.choose(o.hero && o.hero.mate); if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }
   // [XX town] the town life module picks the start (prologue in 煙雨鎮 / 跳過序章 / resume) and the respawn point before we place the player
   let tb = null; try { const t = XX.townLife; if (t && t.begin) tb = t.begin(!!isNew, o) || null; } catch (e) { XX.logErr('hud.townBegin', e); }
   try { XX.hero && XX.hero.onStart(!!isNew, o); } catch (e) { XX.logErr('hud.heroStart', e); }   // [XX hero] grants / name / mods after begin()
@@ -2625,7 +2631,7 @@ function tkReveal(done) {
 function tkBtn(c, parent, num) {
   const b = h('button', 'xh-btn' + (c.pri ? ' pri' : '') + (c.disabled ? ' dis' : '') + (c.leave ? ' leave' : ''), (num ? '<span class="k">' + num + '</span>' : '') + '<span class="l">' + esc(noKeys(c.label)) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>' + (c.note ? '<span class="p">' + esc(c.note) + '</span>' : ''), parent);
   b.type = 'button'; b.dataset.i = TK.all.length; TK.all.push(c);
-  if (c.disabled && c.reason) b.title = c.reason;
+  if (c.disabled && c.reason) b.title = c.reason; if (c.face) { b.classList.add('face'); try { c.face(b); } catch (e) { XX.logErr('hud.face', e); } }
   return b;
 }
 function talkShow(d) {
@@ -2640,6 +2646,8 @@ function talkShow(d) {
     const g = h('div', 'tk-cols', null, TK.ch);
     for (const col of d.cols) { const box = h('div', null, '<h5>' + esc(col.head || '') + '</h5>', g); if (!col.items || !col.items.length) h('div', 'none', esc(col.none || '（無）'), box); else for (const c of col.items) tkBtn(c, box, 0); }
   }
+  tkEl.classList.toggle('pt', !!d.face); if (d.face) { TK.seal.textContent = ''; try { d.face(TK.seal); } catch (e) { XX.logErr('hud.face', e); } }
+  if (d.faces) { const g = h('div', 'tk-faces', null, TK.ch); for (const c of d.faces) tkBtn(c, g, 0); }
   for (const c of d.choices || []) { const lv = !!c.leave; const b = tkBtn(c, TK.ch, lv ? 0 : (++num <= 9 ? num : 0)); if (!lv && num <= 9) TK.keys[num] = +b.dataset.i; }
   if (d.why) h('div', 'tk-why', esc(noKeys(d.why)), TK.ch);
   if (!(d.choices || []).some(c => c.leave)) tkBtn({ label: '離開', leave: true, act: () => null }, TK.ch, 0);

@@ -36,7 +36,11 @@
 **操作**：滑鼠拖曳轉身、滾輪遠近、雙擊回正；鍵盤 1–6／Q／E 換頁、← → 轉身、R 隨機、C 配色、Ctrl+Z 上一步、Z 鏡頭、Esc 返回；手把沿用
 `83-gamepad.js`：LB／RB 換頁、LT／RT 換分頁、右搖桿轉身、X 上一步、Y 隨機、View 鏡頭、B 返回。觸控的按鈕不小於 44 px。
 
-**測試**：`node tools/test-creator.mjs`（`--quick` 只查資料）、`node tools/test-hero.mjs`、`node tools/test-pad.mjs --only title,creator,mirror`。
+**青梅竹馬**：「人物」頁有兩張小圖選男或女（主角是孩子時是玩伴），做法見 `docs/BOND_STORY.md`。
+
+**稱呼主角的標記**：台詞寫 `{師弟}`、`{師兄}`、`{小師弟}`、`{小兄弟}`、`{少俠}`、`{大俠}`、`{小子}`、`{兄弟}`、`{他}`，`XX.hero.fmt` 依稱謂與年紀換字。一句話裡用了標記，就不再做整段的「師弟→師妹」替換，所以指別人的「師弟」不會被改掉。
+
+**測試**：`node tools/test-people.mjs`、`node tools/test-creator.mjs`（`--quick` 只查資料）、`node tools/test-hero.mjs`、`node tools/test-pad.mjs --only title,creator,mirror`。
 
 ---
 

@@ -480,14 +480,18 @@ const recalc = () => { try { if (XX.combat.recalc) XX.combat.recalc(); } catch (
 // =====================================================================================================
 const ADDR_F = [['師弟', '師妹'], ['小兄弟', '小姑娘'], ['小哥哥', '小妹妹']];
 const female = () => rpgOn() ? HERO.rpg.addr !== 'm' : formInfo(HERO && HERO.look).sex !== 'm';      // 主角是女子：還沒建角（或舊檔沒有記錄）時依體格，沒有體格就是漣月，以師妹、姑娘相稱
+/** 稱呼主角的標記（docs/design/CHARACTER_PLAN.md 第 6 節）：[男, 女, 男童, 女童]。寫了標記的一段字不再做下面的整段替換，所以指 NPC 的「師弟」不會被改掉 */
+const ADDR = { 師弟: ['師弟', '師妹', '小師弟', '小師妹'], 師兄: ['師兄', '師姐', '小師弟', '小師妹'], 小師弟: ['小師弟', '小師妹', '小師弟', '小師妹'], 小兄弟: ['小兄弟', '姑娘', '小弟弟', '小妹妹'], 少俠: ['少俠', '女俠', '小俠客', '小俠客'], 大俠: ['大俠', '女俠', '小俠客', '小俠客'], 小子: ['小子', '丫頭', '小傢伙', '小傢伙'], 兄弟: ['兄弟', '朋友', '小夥伴', '小夥伴'], 他: ['他', '她', '他', '她'] };
+const ADDR_R = new RegExp('\\{(' + Object.keys(ADDR).join('|') + ')\\}', 'g');
 function fmt(s) {
-  if (typeof s !== 'string' || !female()) return s;
+  if (typeof s !== 'string') return s; if (s.indexOf('{') >= 0) { const i = (female() ? 1 : 0) + (formInfo(HERO && HERO.look).stage === 'child' ? 2 : 0), t = s.replace(ADDR_R, (m, k) => ADDR[k][i]); if (t !== s) return t; }
+  if (!female()) return s;
   for (const [a, b] of ADDR_F) if (s.indexOf(a) >= 0) s = s.split(a).join(b);
   return s;
 }
 function term(m, f) { return female() ? f : m; }
 function fmtDialog(d) {
-  if (!d || typeof d !== 'object' || !female()) return d;
+  if (!d || typeof d !== 'object') return d;
   const o = Object.assign({}, d);
   if (typeof o.text === 'string') o.text = fmt(o.text);
   const ch = c => { if (!c || typeof c !== 'object') return c; const x = Object.assign({}, c); if (typeof x.label === 'string') x.label = fmt(x.label); if (typeof x.note === 'string') x.note = fmt(x.note);

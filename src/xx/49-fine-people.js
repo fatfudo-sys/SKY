@@ -49,8 +49,13 @@
   register('awu', { name: '阿武', town: 'awu', stand: { form: 'mAdult', hair: 'b_low.f_swept', outfit: 'm_plain' }, weapon: { id: 'yanling' },
     far: far('m', 1.82, 'M1', { style: 'ponyLow', orn: [] }, Object.assign({ ribbon: .3 }, PANTS), { outer: 'a_navy|#4A5F7A', inner: 'hairband|#6E4E34', under: 'a_main|#D6C8AC', trim: 'hairband|#6E4E34', sash: 'a_teal|#D59F45', accent: 'a_teal|#D59F45', dark: 'hairband|#6E4E34', steel: '#8A8E96' }, { weapon: 'dao', sheath: 'hip' }) });
   const bondFar = (f, H) => far(f ? 'f' : 'm', H, f ? 'F2' : 'M1', { style: f ? 'ponyHigh' : 'ponyLow', orn: ['headband'] }, { ribbon: .4, wraps: 1 }, { outer: 'a_teal|#7F98B4', inner: 'a_main|#EEF1F4', under: '#FFFFFF', trim: 'a_navy|#4A6484', sash: 'hairband|#3E63A0', accent: 'hairband|#3E63A0' }, { weapon: 'jian', sheath: 'hip' });
-  register('bond', { name: '青梅竹馬', match: o => isBond(o) && !woman(o.look), stand: { form: 'mYouth', hair: 'b_half.f_mid', outfit: 'm_plain' }, weapon: { id: 'tongxing' }, far: bondFar(0, 1.80) });
-  register('bondf', { name: '青梅竹馬（女）', match: o => isBond(o) && woman(o.look), stand: { form: 'fYouth', hair: 'b_long.f_blunt', outfit: 'w_subu' }, weapon: { id: 'tongxing' }, far: bondFar(1, 1.65) });
+  const child = l => /(^|,)(kid|boy)(,|$)/.test(l || '');
+  register('bond', { name: '青梅竹馬', match: o => isBond(o) && !woman(o.look) && !child(o.look), stand: { form: 'mYouth', hair: 'b_half.f_mid', outfit: 'm_plain' }, weapon: { id: 'tongxing' }, far: bondFar(0, 1.80) });
+  register('bondf', { name: '青梅竹馬（女）', match: o => isBond(o) && woman(o.look) && !child(o.look), stand: { form: 'fYouth', hair: 'b_long.f_blunt', outfit: 'w_subu' }, weapon: { id: 'tongxing' }, far: bondFar(1, 1.65) });
+  // 主角是幼年時的玩伴：同齡的孩子（童身童裝、藍頭帶的藍），不是上面兩位大人
+  const pal = (f, hair) => ({ name: '玩伴', match: o => isBond(o) && child(o.look) && f === woman(o.look), stand: { form: f ? 'fChild' : 'mChild', outfit: 'c_duanhe', hair: hair, colors: { hair: f ? '#4a2f24' : '#3e2a22', iris: f ? '#3f7299' : '#4d5a5e', a_teal: '#7f98b4', a_navy: '#4a6484', a_main: '#eef1f4', hairband: '#3e63a0' }, face: { type: f ? 'c_round' : 'c_square', lids: 'e_grape', brow: 'b_sword', lips: 'l_smile' } }, weapon: { id: 'mujian' },
+    far: { body: 'b', H: f ? 1.35 : 1.36, face: f ? 'G' : 'B', blob: .45, hair: { style: f ? 'twinLoops' : 'short', orn: ['headband'] }, robe: { sleeve: 'rolled', sash: 1, ribbon: .2, legs: 1, layers: [{ slot: 'outer', hem: 'knee', rHem: .2, amp: .01, pat: 'hem' }] }, col: { outer: '#7F98B4', inner: '#EEF1F4', under: '#FFFFFF', trim: '#4A6484', sash: '#3E63A0', accent: '#3E63A0', hair: f ? '#4A2F24' : '#3E2A22' }, gear: {} } });
+  register('pal', pal(false, 'b_tuft.f_messy')); register('palf', pal(true, 'b_buns.f_blunt'));
   const lib = () => HERO.guests && HERO.guests.lib, data = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] || (id === 'bondf' && (P.bondf || P.bondF))) || null; };
   const known = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] ? id : id === 'bondf' && P.bondF ? 'bondF' : null); };
   const lookOf = (id, o) => { const r = REG[id], k = known(id), l = typeof r.look === 'function' ? r.look(o) : r.look || (k ? { form: 'p_' + k } : r.stand), D = data(id), more = D && typeof D.lookOf === 'function' ? D.lookOf(o) : null; return more ? Object.assign({}, l, more) : l; };
@@ -78,7 +83,7 @@
   const inRoom = () => !!(XX.interior && XX.interior.active), distOf = o => hyp(o.x - P.x, (o.y - P.y) * 1.5, o.z - P.z);
   const partner = () => tryq(() => XX.daolv && XX.daolv.partner()) || null, talking = () => !!(TALK.d && XX.ui && XX.ui.talkOpen && XX.ui.talkOpen());
   const cast2 = () => talking() || inRoom();
-  function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return [...SLOT.keys()].find(k => k === 'bondf' && SLOT.get(k).live) || (owners('bondf').length ? 'bondf' : 'bond'); return null; }
+  function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
   function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) a.push(o); return a; }
   function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
   function pick() {
@@ -142,10 +147,13 @@
     if (s.v > .12 && k !== 'dodge') { const run = s.v > (s.clip === 'run' ? 2.2 : 2.7); base(s, run ? 'run' : 'walk', hot); return run ? 'run' : 'walk'; }
     if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
     const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;
+    // 自己的小動作：近處、閒站、沒在說話時，隔一陣子做一次（PEOPLE[id].gesture）；收到喜歡的禮物也做
+    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; if (a.stance !== 'sheathed') a.sheathe(); a.play(gs, { fade: .4 }); return k; } }
     if (c.loop) { base(s, p.c, p.armed); return k; }
     if (s.clip !== p.c || p.loop && !a.busy) { if (p.armed && a.weapon && a.holding !== 'hand' && (k === 'hurt' || k === 'dodge')) a.grip(); s.clip = ''; play(s, p.c); if (k === 'hurt' || k === 'dodge') s.one = k; }
     if (p.at && s.clip === p.c && a.fairy.anim.clip === c || p.at && a.busy) a.fairy.anim.speed = a.fairy.anim.time >= p.at ? 1e-4 : 1; return k;
   }
+  const RAND = s => (Math.sin((s.nG = (s.nG || 0) + 1) * 12.9898 + s.id.length * 7.1) * 43758.5453 % 1 + 1) % 1;
   const L1 = n => (lib().CLIPS[n] || lib().CLIPS.idle);
   function lips(s, dt) {
     const a = s.g.av, t = RT, on = TALK.id === s.id && talking() && t < TALK.until; s.lip = (s.lip || 0) + ((on ? 1 : 0) - (s.lip || 0)) * (1 - Math.exp(-dt * 9)); if (s.lip < .01) { if (s.lipOn) { a.setExpression('A', 0); a.setExpression('O', 0); s.lipOn = false; } return; } s.lipOn = true;
@@ -233,11 +241,9 @@
   let seenB = new WeakSet();
   /** 87 的人物（宗門中人、切磋對手、青梅竹馬）每幀問：這個人歸這裡管嗎？名字沒變就不重認 */
   function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = f.who || f.name || ''; if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
-  XX.fine = { cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
+  XX.fine = { cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
   XX.onReady(() => {
     HERO.guests.tick = tick; const U = XX.ui; if (U && U.talk) { const f = U.talk; U.talk = function (d) { const r = f.apply(this, arguments); try { hear(d); } catch (e) { XX.logErr('finePeople.hear', e); } return r; }; }
-    // 雙修：兩人本來只有文字；人在眼前時讓對方盤坐相對（能不能雙修由 99-daolv 的 XX.romance.ok 把關，這裡再問一次）
-    XX.on('daolvDual', id => { if (!XX.romance || !XX.romance.ok(id)) return; const s = SLOT.get(id === 'bond' && !SLOT.has('bond') ? 'bondf' : id); if (s && s.live && s.k > .5 && !inRoom()) { s.force = { pose: 'dual', until: RT + 7 }; if (HERO.play) HERO.play('meditate', { hold: 7 }); } });
     if (HASH && REG[HASH.id]) { const go = () => { if (XX.state !== 'play' || !HERO.ready) return setTimeout(go, 400); const o = Object.assign({}, HASH); if (o.at) { const [x, z] = o.at.split(',').map(Number); if (isFinite(x) && isFinite(z)) { P.x = x; P.z = z - 2.4; P.y = XX.groundY ? XX.groundY(P.x, P.z, 1e3) : hAt(P.x, P.z); o.x = x; o.z = z; } } delete o.at; setStage(o.id, o); }; go(); }
   }, 'finePeople');
 })();

@@ -332,8 +332,7 @@ if (XX.ui && typeof XX.ui.talk === 'function') {
     try {
       if (d && d.id !== 'saga' && FOLK[d.name] && live() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
         const id = wantTalk(d.name);
-        const here = d.id !== 'lian';                       // 煙雨鎮 has a tea girl called 阿蓮 too: the offers belong to the one in 青溪坊市
-        const m = here ? menuFor(d.name).filter(c => !id || c.label !== '？' + QI[id].name) : [], own = d.choices || [];
+        const m = menuFor(d.name).filter(c => !id || c.label !== '？' + QI[id].name), own = d.choices || [];
         let at = 0; while (at < own.length && /^[！？]/.test(own[at].label || '')) at++;                 // the person's own main line stays on top
         const all = m.length ? Object.assign({}, d, { choices: own.slice(0, at).concat(m, own.slice(at)) }) : d;
         if (id) { const s = stepDlg(id, all); if (s) return orig.call(this, s); }
@@ -377,7 +376,7 @@ function startFight(id) {
   const c = st.k === 'escort' ? who(st.npc + '@' + st.path[0]).pos : place(st.at);
   FIGHT = { q: id, st, kind: st.k, x: c.x, y: c.y, z: c.z, wave: 0, foes: [], t: 0, wt: 0, p: lvOf(q) + (st.dp || 0), hp: 100, hold: 0, far: 0, seg: 0 };
   ZONE.x = c.x; ZONE.z = c.z;
-  if (st.say) toast(st.say);
+  if (st.say) toast(XX.hero ? XX.hero.fmt(st.say) : st.say);
   if (st.k === 'boss') {
     const e = mob(st.type, c, FIGHT.p + 1, { rank: st.rank != null ? st.rank : 5, prefix: false, scale: st.scale || 1.5, name: st.name, title: st.title || '', r0: 9, r1: 12 });
     if (!e) { FIGHT = null; return false; }
@@ -461,7 +460,7 @@ function rmFig(f) { f.dead = true; f.hide = true; const i = ES.figures.indexOf(f
 function wantMates() {
   const id = cur(), q = id && QI[id], st = id && stepOf(id); let m = !q || !(q.early || inLower()) ? [] : st && st.mate !== undefined ? st.mate : q.mate; m = typeof m === 'function' ? m(Z().fl) || [] : m || [];
   for (const n in COMP) { if (COMP[n] < now()) { delete COMP[n]; toast(n + '：「就送到這裡，改日再同行。」'); } else if (m.indexOf(n) < 0) m = m.concat(n); }
-  const F = st && st.foes; if (F) m = m.filter(n => !F.some(f => (typeof f === 'string' ? f : f.name) === n));      // the one you are to fight does not walk at your side as well
+  const F = st && st.foes; if (F) m = m.filter(n => !F.some(f => (typeof f === 'string' ? f : f.name) === n)); m = m.filter(n => !(FIGHT && FIGHT.fig && FIGHT.fig.name === n || RUN && RUN.fig && RUN.fig.name === n || XX.lovers && XX.lovers.taken(n, 3)));      // the one you are to fight does not walk at your side as well
   return m;
 }
 function syncMates() {
@@ -480,7 +479,9 @@ function mateTick(f, dt) {
   if (f.state === 'windup') { if (f.stT >= f.windDur) { f.state = 'strike'; f.stT = 0; if (t && t.alive) mateHit(f, t); } ground(); return; }
   if (f.state === 'strike') { if (f.stT >= f.actDur) { f.state = 'recover'; f.stT = 0; } return; }
   if (f.state === 'recover') { if (f.stT >= f.recDur) { f.state = 'guard'; f.stT = 0; f.cd = .7 + rnd() * .7; f.cur = null; } return; }
-  if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = P.x + Math.sin(a) * 2.8, z = P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (f.mv ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
+  const post = !t && !FIGHT && NODES_.find(k => k.npc === f.name && !k.mate && hyp(k.x - P.x, k.z - P.z) < 30);      // 這一步要在某處跟他說話：走近時他自己站過去
+  if (post && hyp(post.x - f.x, post.z - f.z) < .5) { f.mv = 0; f.state = 'guard'; f.yaw = Math.atan2(P.x - f.x, P.z - f.z); ground(); return; }
+  if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = post ? post.x : P.x + Math.sin(a) * 2.8, z = post ? post.z : P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (post ? .1 : f.mv ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
   const d = hyp(t.x - f.x, t.z - f.z), reach = (t.r || .6) + (f.rng ? 8 : 1.9);
   if (d > reach) step(t.x, t.z, 7.5);
   else { f.mv = Math.max(0, f.mv - dt * 4); f.yaw = Math.atan2(t.x - f.x, t.z - f.z); if ((f.cd -= dt) <= 0) { f.state = 'windup'; f.stT = 0; f.windDur = .35; f.actDur = .2; f.recDur = .4; f.cur = { anim: f.rng ? 'cast' : 'slash' }; } }
@@ -533,7 +534,8 @@ function showNodes(hide) {                       // figures only while the playe
   for (const n of NODES_) {
     if (n.mate) { const m = MATES.find(f => f.name === n.npc); if (m) { n.o.x = n.x = m.x; n.o.z = n.z = m.z; n.y = m.y; } continue; }
     if (!n.npc && !n.model) continue;
-    const on = !(hide && n.key[0] === 'd') && hyp(n.x - P.x, n.z - P.z) < 105 && Math.abs(n.y - P.y) < 120;
+    const d0 = hyp(n.x - P.x, n.z - P.z), two = n.npc && (MATES.some(f => f.name === n.npc) || XX.lovers && XX.lovers.taken(n.npc, 2) || NODES_.some(k => k !== n && k.npc === n.npc && k.fig && hyp(k.x - P.x, k.z - P.z) < d0));      // 同一個人已經同行、在切磋、或站在更近的一處：這裡不再站一個
+    const on = !two && !(hide && n.key[0] === 'd') && hyp(n.x - P.x, n.z - P.z) < 105 && Math.abs(n.y - P.y) < 120;
     if (on && !n.fig) {
       if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 110 }, x: n.x, y: n.y, z: n.z, yaw: hash(n.key) % 6, r: .4, h: .9, sc: 1.25, glow: .5, nm: String(n.o.label()) }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
       else n.fig = mkFig(n.npc, { x: n.x, y: n.y, z: n.z, yaw: n.face ? Math.atan2(n.face.x - n.x, n.face.z - n.z) : Math.atan2(P.x - n.x, P.z - n.z) }, { pose: /sword|spear|sabre|daggers/.test(lookOf(n.npc).look) ? 'guard' : 'idle' });

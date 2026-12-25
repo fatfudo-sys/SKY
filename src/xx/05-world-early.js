@@ -940,7 +940,7 @@ let XX_TOWN = null;
     // customers, children at the well, a night roster (lantern carriers, people under the inn / tea-house eaves).
     // `bk` = bark group (85-town-life BARKS). Walker routes are closed loops (the last point joins the first).
     F('boatPoler2', '水生', '艄公', 'ambient', null, 14, -222, 0, 'man,douli,brown', 'pole', { ambient: true, boat: 'mover2', bk: 'boatPoler' }),
-    F('boatPoler3', '船娘阿菱', '船家', 'ambient', null, -8, -345, 0, 'woman,douli,blue', 'pole', { ambient: true, boat: 'mover3', bk: 'boatGirl' }),
+    F('boatPoler3', '船娘阿蘋', '船家', 'ambient', null, -8, -345, 0, 'woman,douli,blue', 'pole', { ambient: true, boat: 'mover3', bk: 'boatGirl' }),
     F('washer2', '趙二嫂', '洗衣', 'ambient', null, -1.7, -282.8, E_, 'woman,indigo,headscarf', 'wash', { ambient: true, bk: 'washer' }),
     F('washer3', '菱角婆', '洗菜', 'ambient', null, 13.4, -238.5, W_, 'woman,brown,headscarf', 'wash', { ambient: true, day: true, bk: 'washer2' }),
     F('washer4', '蘭嫂', '洗衣', 'ambient', null, -38.7, -311.6, E_, 'woman,lilacgrey,headscarf', 'wash', { ambient: true, day: true, bk: 'washer' }),

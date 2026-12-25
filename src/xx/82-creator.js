@@ -268,7 +268,7 @@ function open(o, onDone, onBack) {
     CR.prev = { state: XX.state, dna: hh && hh.dna ? Object.assign({}, hh.dna) : null, look: hh && hh.look ? JSON.parse(JSON.stringify(hh.look)) : null };
     CR.tone = 'morning'; CR.named = false; CR.going = false; CR.turn = 0; CR.yawOff = 0; CR.pitchOff = 0; CR.zoom = 1; CR.locked = [false, false, false];
     CR.dna = Object.assign({}, (mode === 'mirror' && hh && hh.dna) || HE.GAME_DNA);        // the former model's data: carried along untouched
-    CR.look = normLook(mode === 'mirror' ? CR.prev.look : null); CR.base = cp(CR.look); CR.past = []; CR.sub = CR.look.form ? 'face' : 'eye'; CR.dot = null;      // 新角色由漣月本人開始
+    CR.look = normLook(mode === 'mirror' ? CR.prev.look : null); CR.base = cp(CR.look); CR.past = []; CR.sub = CR.look.form ? 'face' : 'eye'; CR.dot = null; CR.mate = CR.mates = null;      // 新角色由漣月本人開始
     HERO.keepSpare = true; if (mode === 'new' && CR.prev.look) live();
     if (mode === 'new') { CR.rpg = freshRpg(CR.skip); }
     else CR.rpg = hh && hh.rpg ? JSON.parse(JSON.stringify(hh.rpg)) : null;
@@ -322,7 +322,7 @@ function back() {
 function heroOut() {
   const r = JSON.parse(JSON.stringify(CR.rpg || {}));
   r.fates = (r.fates || []).filter(Boolean);
-  return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), look: HE.fixLook(CR.look), rpg: r };
+  return { v: 1, made: 'creator', dna: Object.assign({}, CR.dna), look: HE.fixLook(CR.look), rpg: r, mate: CR.mate || undefined };      // mate：青梅竹馬是哪一位（80-hud 開新局時交給 98-bond，不進造型存檔）
 }
 function enter() {      // 入世。新樣子還沒成形就等它好了再走；再按一次則不等
   if (CR.turn > doneN && !CR.going && HERO.ready) { CR.going = true; dlgClose(); toast('正在成形，好了就入世'); (async () => { for (let i = 0; i < 300 && CR.open && CR.going && CR.turn > doneN; i++) await nap(100); if (CR.open && CR.going) enter(); })(); return; }
@@ -569,9 +569,19 @@ function renderWho() {
   if (mir && !l.form && CR.rpg && CR.rpg.addr === 'm') h('div', 'xc-note', body, '可以換成男子樣貌：挑選上面的澹曦。');      // 早先選了「師弟」、身體仍是漣月的人物：只提示，不動他的樣子
   if (!kidOk) { const y = body.querySelector('[data-v=lianyue_youth]'); if (y) y.classList.add('row'); }      // 易容只有四張：一人一列
   if (!mir) { sec('姓名', '可改・名一至二字'); nameRow(CR.rpg); }
+  if (!mir && XX.bond && XX.bond.draw) renderMate(I.stage === 'child', L);
   const kid = I.stage === 'child', P1 = LK.PRESETS.filter(p => p.sex === I.sex && !!p.kid === kid);
   sec('成品造型', '整套換上，再慢慢改'); cards(P1.map(p => { const d = LK.dress(p.look), o = shotOf(SH_WHO, L.FORMS[d.form]); return { id: p.id, name: p.name, draw: b => thumb(b, 'p:' + p.id, d, o, sil(d.form, o)) }; }), (P1.find(p => same(LK.dress(p.look), l)) || {}).id, id => { const d = LK.dress(P1.find(p => p.id === id).look); wear(d, d); }, 'c3');
   sec('隨機', '只從合身的清單裡挑'); chips(body, [['all', '整個人'], ['colors', '只換顏色']], null, v => rand(v));
+}
+/** 一起長大的那一位：男或女，預設男。主角是孩子時，對方也是孩子（玩伴） */
+function renderMate(kid, L) {
+  const M = CR.mates || (CR.mates = { m: XX.bond.draw(false), f: XX.bond.draw(true) }); if (!CR.mate) CR.mate = M.m;
+  sec(kid ? '玩伴' : '青梅竹馬', '從小一起長大的那個人');
+  cards(['m', 'f'].map(s => {
+    const f = s === 'f', R = XX.fine && XX.fine.reg, lk = L && (kid ? R && R[f ? 'palf' : 'pal'].stand : { form: f ? 'p_bondf' : 'p_bond' }), o = lk && shotOf(SH_WHO, L.FORMS[lk.form]);
+    return { id: s, cls: 'who', name: M[s].sur + M[s].giv, who: (f ? '女' : '男') + (kid ? '孩' : '子'), draw: lk ? b => thumb(b, 'mate:' + kid + s, lk, o, sil(lk.form, o)) : null };
+  }), CR.mate.sex, s => { CR.mate = M[s]; render(); }, 'who c3 mate');
 }
 function pickHero(x) { const I = HE.formInfo(CR.look); if (x.sex === I.sex && x.stage === I.stage) return; const d = LK.dress(x.look); pickForm(d ? d.form : null); }
 function pickForm(form) {
@@ -707,6 +717,7 @@ function renderFate() {
   chips(row3, [['f', '師妹・小姑娘'], ['m', '師弟・小兄弟']], r.addr, v => { r.addr = v; render(); });
   h('div', 'xc-note', body, '稱謂只影響旁人怎麼叫你，不影響樣貌。' + (isChild() ? '年紀還小，與人往來只論友情；長大之後情緣從零開始。' : ''));
   // 出身
+  if (!lookOk() && XX.bond && XX.bond.draw) renderMate(false);      // 沒有「人物」頁的時候也選得到
   sec('出身', '煙雨鎮的童年・入世時贈');
   const g = h('div', 'xc-grid', body);
   for (const o of T.ORIGINS) {

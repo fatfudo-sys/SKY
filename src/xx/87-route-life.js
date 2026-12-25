@@ -657,7 +657,7 @@ const chc = (label, act, o) => Object.assign({ label, act }, o || {});
 function talk(d) { try { XX.ui.talk(d); } catch (e) { XX.logErr('routeLife.talk', e); } return d; }
 function ysDlg(msg) {
   const t = RS.trials, n = t.root + t.heart + t.duel;
-  if (RS.stage === 'done') return dlg('雲', '雲裳', '接引弟子', msg || '恭喜師弟入門。外門諸事，可隨時問我。', [chc('拜謝', () => null, { pri: true })]);
+  if (RS.stage === 'done') return dlg('雲', '雲裳', '接引弟子', msg || '恭喜{師弟}入門。外門諸事，可隨時問我。', [chc('拜謝', () => null, { pri: true })]);
   if (n >= 3) return dlg('雲', '雲裳', '接引弟子', msg || '三關已過。入門儀式這便開始——隨我來。', [chc('行入門禮', () => { startRite(); return null; }, { pri: true }), chc('稍候', () => null)]);
   return dlg('雲', '雲裳', '接引弟子', msg || '恭喜登頂。選拔共三關：測靈根、問心、比武。\n測靈碑在西，長老在北，比武台在東。', [chc('明白', () => null, { pri: true })]);
 }

@@ -24,7 +24,7 @@
   const CANDS = [
     { id: 'bond', match: d => d.id === 'bond', where: '隨主線而行', perk: { atk: 4, exp: 5 },
       love: ['pill_12', 'herb'], likeK: ['pill', 'mat', 'treasure'],
-      yes: '他愣了好久，然後把你緊緊抱住：「從木劍那天起，我就在等這一天。」' },
+      yes: '{T}愣了好久，然後把你緊緊抱住：「從摘星樓那晚起，我就在等這一天。」' },
     { id: 'lin', name: '林岫', title: '雲夢執劍師姐', match: d => d.id === 'ch1' && d.name === '林岫', where: '雲夢宗・比武台旁', sect: true, perk: { crit: 3, critDmg: 10 },
       love: ['tr_24', 'tr_19', 'tr_18'], likeK: ['mat'], hate: ['herb'],
       ev: ['「你出劍時，左肩總是先動。」\n她難得多說了一句，又別過臉：「……我看了很久。不是特意看你。」',
@@ -119,7 +119,7 @@
       DV.guard = now();
       try { C.addShield(PL.hpMax * .3); C.healPlayer(PL.hpMax * .2, true); } catch (e) { /* */ }
       const p = S.player; floatAt(p.x, p.y + 2.4, p.z, nameOf(c) + '・護道', '#ffc8dc', 1.1);
-      toast(nameOf(c) + '千里傳功，為你護道！');
+      toast(nameOf(c) + '千里傳功，為你護道！'); XX.emit('daolvGuard', c.id);
     }
   }, 'daolvTick');
 
@@ -190,6 +190,7 @@
       if (!TL.take(id, 1)) return menu(c);
       const v = prefOf(c, id); rec(c.id).gift = now(); addAff(c, v); dsave();
       const say = v >= 8 ? '「這……你怎麼知道我最喜歡這個？」' : v >= 4 ? '「謝謝，我很喜歡。」' : v > 0 ? '「嗯，謝謝你。」' : '「……我不太需要這個。」';
+      if (v >= 4 && XX.fine) XX.fine.gesture(c.id === 'bond' && XX.bond.female() ? 'bondf' : c.id);
       return dlg(c, say + '\n\n情誼 ' + (v > 0 ? '+' + v : '不變'), [ch('返回', () => menu(c), true)]);
     }, false, { note: prefOf(c, id) >= 8 ? '最愛' : prefOf(c, id) >= 4 ? '喜歡' : prefOf(c, id) > 0 ? '' : '不喜' }));
     if (!cs.length) return dlg(c, '行囊裡沒有能送的東西（丹藥、材料、天材地寶）。', [ch('返回', () => menu(c), true)]);
@@ -199,7 +200,7 @@
   function canWed(c) {
     if (!may(c)) return { ok: false, why: '年紀還小' };
     if (DV.partner) return { ok: false, why: '已有道侶' };
-    if (c.id === 'bond') { const b = BD(); if (!b || b.choice !== 'yes') return { ok: false, why: '尚未回應他的心意' }; }
+    if (c.id === 'bond') { const b = BD(); if (!b || b.choice !== 'yes') return { ok: false, why: '尚未回應' + (XX.bond.female() ? '她' : '他') + '的心意' }; }
     else { if (aff(c) < 80) return { ok: false, why: '情誼需達 80（目前 ' + aff(c) + '）' }; if (evSeen(c) < 3) return { ok: false, why: '尚有心事未聽' }; }
     if ((PL.stones | 0) < 200) return { ok: false, why: '雙修大典需 200 靈石' };
     return { ok: true, why: '' };
@@ -214,7 +215,7 @@
         banner('結為道侶', nameOf(c), 'gold');
         try { const p = S.player, FX = XX.fx || {}; FX.pillar && FX.pillar({ x: p.x, z: p.z, y: p.y, r: 1.4, h: 9, element: 'fire', dur: 2.2 }); } catch (e) { /* */ }
         XX.emit('daolvWed', c.id);
-        return dlg(c, c.yes + '\n\n〔與' + nameOf(c) + '結為道侶〕\n道侶加成：' + perkText(c) + '\n可「雙修」精進修為；你瀕危時，' + nameOf(c) + '會為你護道。', [ch('……', () => null, true)]);
+        return dlg(c, c.yes.split('{T}').join(XX.bond && XX.bond.female && XX.bond.female() ? '她' : '他') + '\n\n〔與' + nameOf(c) + '結為道侶〕\n道侶加成：' + perkText(c) + '\n可「雙修」精進修為；你瀕危時，' + nameOf(c) + '會為你護道。', [ch('……', () => null, true)]);
       }, true),
       ch('再想想', () => menu(c))
     ]);
@@ -231,18 +232,17 @@
     return dlg(c, '你與' + nameOf(c) + '相對而坐，掌心相抵。\n真氣在兩人經脈間流轉一周天，彼此的心跳漸漸合而為一……\n\n修為 +' + g + '　氣血內力回滿　羈絆 ' + bondLv() + ' 級（' + DV.bxp + ' 次雙修）', [ch('……', () => null, true)]);
   }
 
-  // 情緣譜 overview
+  // 情緣譜：一人一張小像（真正的模型拍的，99-dl-lovers.js），點開看近況
+  const faceOf = c => el => { if (!XX.lovers) return; const k = XX.lovers.face(c.id); if (!unlocked(c)) k.style.filter = 'brightness(.12) opacity(.55)'; el.insertBefore(k, el.firstChild); };
+  const dualCh = p => { const cd = Math.max(0, 10 * MIN - (now() - (DV.dual || 0))); return ch('傳音邀' + nameOf(p) + '雙修', () => dual(p), true, { disabled: cd > 0, reason: '真氣未復（' + Math.ceil(cd / 60000) + ' 分鐘後）' }); };
+  function card(c) {
+    if (!may(c)) return NO(); const on = unlocked(c), mine = DV.partner === c.id, st = mine ? '道侶，羈絆 ' + bondLv() + ' 級' : on ? affName(c) + '（' + aff(c) + '/100）' + (c.id === 'bond' ? '' : '　心事 ' + evSeen(c) + '/3') : c.id === 'bond' ? '摘星樓之約以後，再談這件事' : '尚未結識（入宗以後）';
+    return { id: 'daolv', seal: nameOf(c)[0], face: faceOf(c), name: nameOf(c), title: titleOf(c), text: c.where + '\n' + st + (on ? '\n道侶加成：' + perkText(c) + (c.id === 'bond' ? '' : '\n喜歡：' + c.love.map(iname).join('、')) + (evDue(c) ? '\n❣ 似乎有心事想對你說' : '') : ''), choices: (mine ? [dualCh(c)] : []).concat(ch('返回', () => book(), !mine)) };
+  }
   function book() {
     if (kid()) return NO();
-    const p = mate();
-    const lines = CANDS.map(c => (DV.partner === c.id ? '◆' : '・') + nameOf(c) + '　' + (unlocked(c) ? hearts(c) + (DV.partner === c.id ? '　道侶' : evDue(c) ? '　❣心事' : '') : '（' + (c.id === 'bond' ? '摘星樓告白後' : '入宗後結識') + '）') + '　' + c.where);
-    const cs = [];
-    if (p) {
-      const cd = Math.max(0, 10 * MIN - (now() - (DV.dual || 0)));
-      cs.push(ch('傳音邀' + nameOf(p) + '雙修', () => dual(p), true, { disabled: cd > 0, reason: '真氣未復（' + Math.ceil(cd / 60000) + ' 分鐘後）' }));
-    }
-    cs.push(ch('合上', () => null, !p));
-    return { id: 'daolv', seal: '緣', name: '情緣譜', title: p ? '道侶：' + nameOf(p) + '（羈絆 ' + bondLv() + ' 級）' : '尚無道侶', text: lines.join('\n') + (p ? '\n\n道侶加成：' + perkText(p) : '\n\n情誼 80 並聽完三段心事，即可邀其結為道侶。'), choices: cs };
+    const p = mate(), faces = CANDS.filter(may).map(c => ({ label: nameOf(c), small: DV.partner === c.id ? '道侶' : unlocked(c) ? (evDue(c) ? '❣ ' : '') + hearts(c) : '未結識', pri: DV.partner === c.id, face: faceOf(c), act: () => card(c) }));
+    return { id: 'daolv', seal: '緣', name: '情緣譜', title: p ? '道侶：' + nameOf(p) + '（羈絆 ' + bondLv() + ' 級）' : '尚無道侶', faces, text: p ? '道侶加成：' + perkText(p) : '情誼 80 並聽完三段心事，即可邀其結為道侶。', choices: (p ? [dualCh(p)] : []).concat(ch('合上', () => null, !p)) };
   }
 
   // add 「情緣」 to the candidates' own dialogs
@@ -265,7 +265,7 @@
   // new game
   const nc = XX.debug && XX.debug.newChar;
   if (typeof nc === 'function') XX.debug.newChar = function () { DV = fresh(); dsave(); return nc.apply(this, arguments); };
-  if (Array.isArray(XX.EVENTS)) for (const ev of ['daolvEvent', 'daolvWed', 'daolvDual']) if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
+  if (Array.isArray(XX.EVENTS)) for (const ev of ['daolvEvent', 'daolvWed', 'daolvDual', 'daolvGuard']) if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
 
   XX.daolv = {
     get state() { return DV; }, cands: CANDS, open: () => (kid() ? void NO() : talk(book())), talk: id => { const c = CAND(id); if (!may(c)) { NO(); return false; } talk(menu(c)); return true; },
