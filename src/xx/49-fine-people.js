@@ -80,12 +80,12 @@
   const cast2 = () => talking() || inRoom();
   function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return [...SLOT.keys()].find(k => k === 'bondf' && SLOT.get(k).live) || (owners('bondf').length ? 'bondf' : 'bond'); return null; }
   function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) a.push(o); return a; }
-  function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0); }
+  function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
   function pick() {
     const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
     for (const [o, R] of F.recs) {
       const id = R.fine; if (!id || o.hide || o.dead) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
-      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
+      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
   }
@@ -95,7 +95,7 @@
     for (const s of SLOT.values()) if (s.o && ![...go].some(w => w.id === s.id && w.o === s.o)) s.live = false;
     for (const w of go) { const s = SLOT.get(w.id); if (!s || !s.g) continue; if (s.o && s.o !== w.o && s.k > 0) { s.live = false; continue; } if (!s.live) { s.o = w.o; s.R = w.R; s.live = true; s.since = XX.time; LOG.swaps++; } }
     // 先做起來：會用到的最近一位；記憶體滿了先請最久沒用的離開
-    const need = W.filter(w => w.d < q.pre || w.tk || go.has(w)).slice(0, q.cache); for (const w of need) { const s = SLOT.get(w.id); if (s) s.used = now(); }
+    const need = W.filter(w => w.d < q.pre || w.tk || w.near || go.has(w)).slice(0, q.cache); for (const w of need) { const s = SLOT.get(w.id); if (s) s.used = now(); }
     if (!building && HERO.ready && !(HERO.studio) && document.visibilityState !== 'hidden') { const w = need.find(w => !(SLOT.get(w.id) && SLOT.get(w.id).g) && !(SLOT.get(w.id) && SLOT.get(w.id).bad > now())); if (w && make1(w.id, w.o, need)) return; }
     for (const s of [...SLOT.values()]) if (s.g && !s.live && s.k <= 0 && now() - s.used > (q === CFG.q.low ? 3e4 : 9e4)) drop(s);
     for (const s of SLOT.values()) if (s.g && s.lod !== q.lod && !s.live && s.k <= 0) { drop(s); break; }
