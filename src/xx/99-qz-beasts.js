@@ -245,7 +245,7 @@
   XX.on('enemyKilled', e => {
     try {
       const D = e && DROPS[e.type]; if (!D || e.summon || !TL || !TL.give) return; let up = 1.35;
-      for (const d of D) { if (rnd() >= min(1, d[1] * (e.rank >= 3 && e.type !== 'qz_stele_turtle' ? 1.6 : 1))) continue; if (!TL.give(d[0], 1)) continue; XX.ui.floatText(e.x, e.y + e.h * .6 + up, e.z, TL.iname(d[0]), '#cfe8c0', .85); up += .45; }
+      for (const d of D) { if (rnd() >= min(1, d[1] * (e.rank >= 3 && e.type !== 'qz_stele_turtle' ? 1.6 : 1))) continue; if (!TL.give(d[0], 1, XX.stars ? XX.stars.drop(e) : 0)) continue; XX.ui.floatText(e.x, e.y + e.h * .6 + up, e.z, TL.iname(d[0]), '#cfe8c0', .85); up += .45; }
     } catch (er) { XX.logErr('qzBeasts.drop', er); }
   });
 

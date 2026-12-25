@@ -23,7 +23,7 @@ const STYNO = ['farm', 'tile', 'bamboo', 'jade', 'cloud'];
 // objs [[uid, 物品, x*4, z*4, r]]、floors [[x, z, 長, 款]]（沿 x 一排）、walls [[x, z, 向, 款, 門]]（一公尺一段）、
 // store.furn { 物品: [uid…] }、store.goods { 物品: 數量 }、stones：還留著的踏腳石編號
 let st = null, seen;
-function blank() { return { v: HOME.V, tier: 'cabin', grown: 0, extra: 0, nid: 1, objs: null, floors: [], walls: [], stones: null, look: {}, store: { furn: {}, goods: {} }, fac: { bed: 1, stove: 1, bench: 1, store: 1, well: 1 }, field: {}, beasts: [], presets: [], mod: {}, lost: [], made: {} }; }
+function blank() { return { v: HOME.V, tier: 'cabin', grown: 0, extra: 0, nid: 1, objs: null, floors: [], walls: [], stones: null, look: {}, store: { furn: {}, goods: {}, vr: {} }, fac: { bed: 1, stove: 1, bench: 1, store: 1, well: 1 }, field: {}, beasts: [], presets: [], mod: {}, lost: [], made: {} }; }
 const MIG = HOME.MIG = {};      // { 1: s => 改成第 2 版 }：之後改格式時加在這裡
 const bakKey = () => XX.save.key + '.home.bak';
 HOME.backup = function (s, why) { try { localStorage.setItem(bakKey(), JSON.stringify({ why, t: Date.now(), home: s })); return true; } catch (e) { return false; } };
@@ -39,6 +39,7 @@ function repair(s) {
   for (const q of late) { if (Array.isArray(q[0])) q[0][q[1]] = top++; else q[0] = top++; } s.nid = top;
   s.lost = s.lost.filter(q => { if (!Array.isArray(q) || !HOME.items[q[1]]) return true; (s.store.furn[q[1]] = s.store.furn[q[1]] || []).push(s.nid++); return false; });      // 模組回來了，認得的還給玩家
   for (const id in s.store.goods) { const n = int(s.store.goods[id], 0, 1e6, 0); if (n) s.store.goods[id] = n; else delete s.store.goods[id]; }
+  { const V = isO(s.store.vr) ? s.store.vr : {}; s.store.vr = {}; for (const id in V) { const m = XX.vr.clean(V[id], s.store.goods[id] | 0); if (m) s.store.vr[id] = m; } }      // 材料的星等（84-a-variants.js）
   for (const id in s.fac) { const n = int(s.fac[id], 0, 5, 0); if (n) s.fac[id] = n; else delete s.fac[id]; } for (const id in b.fac) if (!s.fac[id]) s.fac[id] = b.fac[id];
   s.floors = s.floors.filter(q => Array.isArray(q) && q.length > 3 && q.slice(0, 3).every(Number.isFinite) && typeof q[3] === 'string').slice(0, 3600); s.walls = s.walls.filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]) && typeof q[3] === 'string').slice(0, 600);
   s.presets = s.presets.slice(0, 5).map(p => isO(p) && Array.isArray(p.o) ? p : null); if (s.stones !== null && !Array.isArray(s.stones)) s.stones = null; return [s, fix];
@@ -161,8 +162,11 @@ HOME.store = {
   list: () => { const g = HOME.state().store.goods; return Object.keys(g).map(id => ({ id, n: g[id], name: (TL() && TL().items[id] || {}).name || id })); },
   furniture: () => { const g = HOME.state().store.furn; return Object.keys(g).map(id => ({ id, n: g[id].length, name: HOME.items[id].name })); },
   // 放貨物：回傳真的放進去的數量（滿了就少）；家具不限量
-  add(id, n, g) { n = n == null ? 1 : Math.max(0, n | 0); const s = HOME.state(); if (HOME.items[id] && !g) { const a = s.store.furn[id] || (s.store.furn[id] = []); for (let i = 0; i < n; i++) a.push(s.nid++); HOME.save(); XX.emit('homeStore', id, n); return n; } id = HOME.idOf(id) || id; n = Math.min(n, HOME.store.cap() - goodsN()); if (n <= 0) return 0; s.store.goods[id] = (s.store.goods[id] | 0) + n; HOME.save(); XX.emit('homeStore', id, n); return n; },
-  take(id, n, g) { n = n == null ? 1 : n | 0; const s = HOME.state(); if (n <= 0 || HOME.store.count(id, g) < n) return false; if (HOME.items[id] && !g) { const a = s.store.furn[id]; a.length -= n; if (!a.length) delete s.store.furn[id]; } else { id = HOME.idOf(id) || id; if (!(s.store.goods[id] -= n)) delete s.store.goods[id]; } HOME.save(); XX.emit('homeStore', id, -n); return true; }
+  // v＝{ 成色: 數量 }：連同材料的星等一起收。mix(id) 看庫房裡各星幾份；takeV 拿出來並回傳拿了哪些（低星先出）
+  mix: id => { const s = HOME.state().store; id = HOME.idOf(id) || id; return XX.vr.mix(s.goods[id] | 0, s.vr[id]); },
+  takeV(id, n, how) { const s = HOME.state().store; id = HOME.idOf(id) || id; const m = XX.vr.pull(s.goods[id] | 0, s.vr[id], n, how); if (!m) return null; XX.vr.cut(s.vr, id, m); if (!(s.goods[id] -= n)) { delete s.goods[id]; delete s.vr[id]; } HOME.save(); XX.emit('homeStore', id, -n); return m; },
+  add(id, n, g, v) { n = n == null ? 1 : Math.max(0, n | 0); const s = HOME.state(); if (HOME.items[id] && !g) { const a = s.store.furn[id] || (s.store.furn[id] = []); for (let i = 0; i < n; i++) a.push(s.nid++); HOME.save(); XX.emit('homeStore', id, n); return n; } id = HOME.idOf(id) || id; n = Math.min(n, HOME.store.cap() - goodsN()); if (n <= 0) return 0; s.store.goods[id] = (s.store.goods[id] | 0) + n; if (v) XX.vr.put(s.store.vr, id, XX.vr.clean(v, n)); HOME.save(); XX.emit('homeStore', id, n); return n; },
+  take(id, n, g) { n = n == null ? 1 : n | 0; const s = HOME.state(); if (n <= 0 || HOME.store.count(id, g) < n) return false; if (HOME.items[id] && !g) { const a = s.store.furn[id]; a.length -= n; if (!a.length) delete s.store.furn[id]; } else return !!HOME.store.takeV(id, n); HOME.save(); XX.emit('homeStore', id, -n); return true; }
 };
 
 // ---- 一件物品的規則 --------------------------------------------------------------------------------------------------------------------

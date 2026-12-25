@@ -28,11 +28,11 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     town: { n: '回春堂', full: '煙雨鎮・回春堂', npc: '葉郎中', max: 1, fire: 0, cur: '文', x: 14.7, z: -251.5, r: 13, rate: [0, 90], say: '「凡品的丹，我這小爐子還行。再往上，得上仙山。」',
       mats: [['herb', 10, 8], ['tr_01', 10, 15], ['honeysuckle', 8, 8], ['mint', 8, 6], ['toadVenom', 3, 26], ['it_27', 2, 70]], pills: [['pill_11', 6, 24], ['pill_12', 5, 56], ['pill_13', 5, 60], ['pill_41', 3, 95]] },
     peak: { n: '丹峰丹房', full: '雲夢宗・丹峰丹房', npc: '青藜長老', max: 3, fire: 3, cur: '靈石', x: -34, z: 3, r: 13, yaw: Math.PI / 2, rate: [0, 96, 74, 52], say: '「黃品養氣，玄品養神。丹峰的爐子，只給守得住火的弟子。」',
-      mats: [['tr_01', 12], ['tr_02', 3], ['toadVenom', 4], ['tr_33', 3], ['tr_03', 1], ['tr_04', 1], ['tr_05', 2], ['it_27', 3]], pills: [['pill_14', 3], ['pill_16', 3], ['pill_b1', 3], ['pill_02', 1], ['pill_03', 1], ['pill_47', 2], ['pill_b2', 2]] },
+      mats: [['tr_01', 12], ['tr_02', 3], ['toadVenom', 4], ['tr_33', 3], ['tr_03', 1], ['tr_04', 1], ['tr_05', 2], ['it_27', 3], ['dan_page', 2]], pills: [['pill_14', 3], ['pill_16', 3], ['pill_b1', 3], ['pill_02', 1], ['pill_03', 1], ['pill_47', 2], ['pill_b2', 2]] },
     guild: { n: '丹師公會', full: '青州城・南市丹師公會', npc: '沈百味', max: 4, fire: 5, cur: '靈石', u: -262, v: 72, r: 13, yaw: Math.PI / 2, rate: [0, 98, 82, 60, 33], say: '「公會只認銘牌，不認門第。地品的爐，全青州除了丹宗，只有這一口。」',
-      mats: [['tr_05', 4], ['tr_33', 4], ['tr_37', 2], ['tr_10', 2], ['tr_06', 1, 0, 1], ['mj_jade', 1, 0, 1], ['tr_50', 1, 0, 1], ['tr_45', 1, 0, 1], ['it_27', 4]], pills: [['pill_16', 4], ['pill_47', 3], ['pill_b2', 3], ['pill_45', 2], ['pill_06', 1], ['pill_b3', 2]] },
+      mats: [['tr_05', 4], ['tr_33', 4], ['tr_37', 2], ['tr_10', 2], ['tr_06', 1, 0, 1], ['mj_jade', 1, 0, 1], ['tr_50', 1, 0, 1], ['tr_45', 1, 0, 1], ['it_27', 4], ['dan_page', 2]], pills: [['pill_16', 4], ['pill_47', 3], ['pill_b2', 3], ['pill_45', 2], ['pill_06', 1], ['pill_b3', 2]] },
     zong: { n: '丹宗天爐', full: '丹宗・碧竹天爐', npc: '竹九齡', max: 5, fire: 8, cur: '靈石', reg: 'qz_danxia', at: [8, 3], r: 34, rate: [0, 98, 88, 68, 40, 20], say: '「天階丹要的不是火，是地脈。青州的地脈，只在我丹宗腳下開了一個口。」（丹霞谷）',
-      mats: [['tr_10', 3], ['tr_05', 4], ['tr_46', 2], ['tr_12', 1, 0, 1], ['tr_47', 1, 0, 1], ['tr_50', 2, 0, 1], ['tr_45', 2, 0, 1], ['it_27', 4]], pills: [['pill_45', 3], ['pill_b3', 3], ['pill_08', 1], ['pill_b4', 1], ['pill_18', 1]] }
+      mats: [['tr_10', 3], ['tr_05', 4], ['tr_46', 2], ['tr_12', 1, 0, 1], ['tr_47', 1, 0, 1], ['tr_50', 2, 0, 1], ['tr_45', 2, 0, 1], ['it_27', 4], ['dan_page', 3]], pills: [['pill_45', 3], ['pill_b3', 3], ['pill_08', 1], ['pill_b4', 1], ['pill_18', 1]] }
   };
   const VID = Object.keys(V), RARE = 2.4;
   for (const id of VID) V[id].id = id;
@@ -68,7 +68,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   const title = l => (SV.b >= 5 && l >= 20 ? '丹聖' : BADGE[SV.b].n);
 
   // ---------------------------------------------------------------------------------------------
-  // 3. 爐火與開爐條件（92-craft-alchemy.js 的掛勾）
+  // 3. 爐火與開爐條件（92-b-craft-core.js 的掛勾）
   // ---------------------------------------------------------------------------------------------
   const yOk = v => v.id === 'peak' ? P.y > 130 : v.id === 'town' ? P.y < 60 : P.y < 130;
   function here() { const IR = XX.interior; if (IR && IR.active) return V[IR.room.dan] || XX.home && XX.home.danVenue && XX.home.danVenue() || null;      // 在屋裡：看房間資料的 dan
@@ -92,7 +92,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   // ---------------------------------------------------------------------------------------------
   // 4. 行情
   // ---------------------------------------------------------------------------------------------
-  const MATV = { herb: .4, tr_01: .8, honeysuckle: .4, mint: .3, toadVenom: 1.3, tr_02: 12, tr_03: 50, tr_04: 60, tr_07: 120, ration: .2 };   // 靈石計；其餘依 items.sell
+  const MATV = { herb: .4, tr_01: .8, honeysuckle: .4, mint: .3, toadVenom: 1.3, tr_02: 12, tr_03: 50, tr_04: 60, tr_07: 120, ration: .2, dan_page: 55 };   // 靈石計；其餘依 items.sell
   const val = {};
   function value(id) {
     if (val[id]) return val[id];

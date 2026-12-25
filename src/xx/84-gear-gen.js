@@ -34,6 +34,8 @@ const pairName = (a, b) => DBG.pair_names[a + '+' + b] || DBG.pair_names[b + '+'
 // highest grade a level may roll (level_caps: [[maxLv, grade], …])
 const zoneCap = id => { const Z = DBG.zone_caps || {}; return Z[id] == null || String(id)[0] === '_' ? NG - 1 : Z[id] | 0; };
 const realmCap = tier => { const C = (DBG.realm_caps && DBG.realm_caps.caps) || []; return C.length ? C[Math.max(0, Math.min(C.length - 1, tier | 0))] : NG - 1; };
+/** 六種品質各自的機會（和 roll 同一套權重），給煉器的試算用 */
+function qualOdds(g, qb) { const w = QUALS.map(x => x.weight * (x.id >= 4 ? 1 + g * .5 : 1) * (x.id >= 2 ? 1 + qb : 1) * (x.id === 0 ? 1 / (1 + qb) : 1)), s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); }
 // the grade range a drop may land in for these opts (for UI, docs and the balance check)
 function capsFor(source, o) {
   const S = SOURCES[source] || SOURCES.normal; o = o || {};
@@ -150,13 +152,16 @@ function socketsOf(spec) {
   return R() < .3 ? (R() < .25 ? 3 : 2) : 1;
 }
 function rollF(seed, i, m) { let h = ((seed >>> 0) ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0; for (let k = 0; k < m.length; k++) h = Math.imul(h ^ m.charCodeAt(k), 0x01000193) >>> 0; return rng(h)(); }
+const LINE_K = .05;
 function fmt(n) { return Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
 // ---- make: derive the ITEMS entry for a spec (pure) -------------------------------------------------------------
 function make(spec) {
   const C = CATS[spec.cat], B = BASE_TAB[spec.cat] && BASE_TAB[spec.cat][spec.b]; if (!C || !B) return null;
   const G = GRADES[spec.g] || GRADES[0], Q = QUALS[spec.q] || QUALS[1], els = (spec.els || []).filter(e => ELS[e]);
-  const k = G.mult * Q.mult * (1 + .08 * (spec.up | 0));
+  const ln = Math.max(0, Math.min(3, spec.ln | 0)), lk = 1 + LINE_K * ln;          // [煉器] 器紋 0–3：每道基礎數值與詞綴 +5 %
+  const k = G.mult * Q.mult * (1 + .08 * (spec.up | 0)) * lk;
   const it = { kind: 'gear', slot: C.slot, gen: true, cat: spec.cat, grade: spec.g, qual: spec.q, els: els.slice(), heir: !!B.heir, fam: B.fam, base: B.n, short: B.n, af: fitAf(spec) };
+  if (spec.f) { it.forged = true; it.ln = ln; it.perfect = spec.px != null && !!AFFIXES[spec.px]; }
   for (const s in C.base) {
     const pct = s === 'move' || s === 'dodge' || s === 'crit' || s === 'cdr' || s === 'critDmg';
     const v = C.base[s] * (pct ? 1 + (k - 1) * .3 : k);
@@ -171,10 +176,12 @@ function make(spec) {
   for (let j = 0; j < it.af.length; j++) {
     const i = it.af[j], a = AFFIXES[i]; if (!a) continue;
     for (const m in a[2]) {
-      const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1), f = rollF(spec.seed, i, m), v = fmt(base * (.6 + .8 * f));
+      const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1) * lk, f = rollF(spec.seed, i, m), v = fmt(base * (.6 + .8 * f));
       add(m, v); it.lines.push({ n: a[0].replace(/的$/, ''), m, v, lo: fmt(base * .6), hi: fmt(base * 1.4), f, leg: a[1] === 'leg' });
     }
   }
+  // [煉器] 完美：器紋三道之外，多一條不佔詞綴格的能力（重鑄動不到它）
+  if (it.perfect) { const a = AFFIXES[spec.px]; for (const m in a[2]) { const v = fmt(a[2][m] * (1 + G.w * .5) * lk); add(m, v); it.lines.push({ n: '完美・' + a[0].replace(/的$/, ''), m, v, lo: v, hi: v, f: 1, leg: a[1] === 'leg', px: true }); } }
   // [妖核] sockets: 1–3 at a small chance (6 % 凡 … 14 % 天), fixed by the seed (old gear gets its holes too); spec.cores = [core | null]
   it.sockets = socketsOf(spec); it.cores = [];
   for (let j = 0; j < it.sockets; j++) {
@@ -189,10 +196,13 @@ function make(spec) {
   const qw = B.heir ? '' : Q.word;
   it.name = '［' + G.n + '］' + elTag + prefix + qw + B.n + ((spec.up | 0) > 0 ? ' +' + spec.up : '');
   it.plain = prefix + qw + B.n;
+  if (spec.f && XX.gearName) {      // 煉器成品自有其名，不露基底（鍛成時存在 spec.nm；認不得就照 spec 重取，結果不變）
+    const GN = XX.gearName; it.plain = it.short = GN.ok(spec.nm) ? spec.nm : GN.make(spec, 0); it.name = '［' + G.n + '］' + elTag + it.plain + ((spec.up | 0) > 0 ? ' +' + spec.up : '');
+  }
   const pn = els.length === 2 ? pairName(els[0], els[1]) : '';
   const affTx = it.af.map(i => AFFIXES[i] && AFFIXES[i][0].replace(/的$/, '')).filter(Boolean).join('・');
   const srcN = spec.src && SOURCES[spec.src] ? SOURCES[spec.src].name : '';
-  it.desc = (it.spirit ? '器靈「' + it.spirit.n + '」' + it.spirit.label + ' Lv' + it.spirit.lv + '・' : '') + G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (srcN ? '・得自' + srcN : '');
+  it.desc = (it.spirit ? '器靈「' + it.spirit.n + '」' + it.spirit.label + ' Lv' + it.spirit.lv + '・' : '') + G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (it.forged ? (it.perfect ? '・完美' : it.ln ? '・器紋' + '零一二三'[it.ln] + '道' : '') : '') + (srcN ? '・得自' + srcN : '');
   it.sell = Math.round((12 + spec.g * spec.g * 40) * Q.mult);
   it.vfx = vfxTier(spec);
   it.color = els.length ? ELS[els[0]].col : '';
@@ -218,7 +228,7 @@ const SPIRITS = [['劍魄', 'dmg', 1.2], ['護主', 'dr', .8], ['疾影', 'atkSp
 const SPIRIT_NAMES = ['青冥', '赤霄', '玄霜', '紫電', '白虹', '流光', '照影', '鎮岳', '驚鴻', '含章', '承影', '滄浪', '孤鴻', '龍淵', '太阿', '霜華', '星垂', '燭龍', '雲中君', '小白'];
 const SPIRIT_MAX = 10;
 // VFX 強度分數 I ＝ 品階權重 ＋ 品質權重 ＋ 強化 × 0.15 → L0–L5
-function vfxScore(spec) { return (GRADES[spec.g] || GRADES[0]).w + (QUALS[spec.q] || QUALS[1]).w + (spec.up | 0) * .15; }
+function vfxScore(spec) { return (GRADES[spec.g] || GRADES[0]).w + (QUALS[spec.q] || QUALS[1]).w + (spec.up | 0) * .15 + (spec.ln | 0) * .12; }
 function vfxTier(spec) { const I = vfxScore(spec); return I >= 4.5 ? 5 : I >= 3.5 ? 4 : I >= 2.5 ? 3 : I >= 1.5 ? 2 : I >= .5 ? 1 : 0; }
 // roll-and-drop decision for a source: returns null when the source's drop chance fails
 function dropFor(source, opts) {
@@ -231,7 +241,7 @@ const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts ||
 Object.assign(API, {
   roll, make, dropFor, socketsOf, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
-  SPIRITS, SPIRIT_NAMES, SPIRIT_MAX,
+  SPIRITS, SPIRIT_NAMES, SPIRIT_MAX, LINE_K, fitAf, qualOdds, NONE_EL: DBG.no_element_chance, DUAL: DBG.dual_chance, AFFIX_N: DBG.affix_count.map(a => a[0]),
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }
 });
 XX.gearGen = API;

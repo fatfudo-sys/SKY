@@ -85,6 +85,7 @@ const MISC_SRC = {
   mt_sand: ['煉器', '拆解裝備；精英與首領妖物亦有'], mt_spirit: ['煉器', '拆解地品以上裝備；首領、世界首領、修練塔亦有'], mt_soul: ['煉器', '拆解裝備'],
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
+  dan_page: ['機緣', '精英與首領妖物、秘境；丹師考核與丹單亦有'], qi_page: ['機緣', '精英與首領妖物、秘境；煉器坊有售'],
   oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['掉落', '紫霄雷麟（少見）；支線「赤砂內亂」謝禮一枚'],
   lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田面板 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
 };
@@ -119,7 +120,8 @@ function uses(id) {
       for (const t in CR.furnaces) for (const f of CR.furnaces[t]) if (inMats(f.mats, id)) add('爐鼎', '升級「' + f.name + '」');
       const u = CR.upgradeCurve.filter(c => c && c.mat === id); if (u.length) add('淬鍊', '裝備 +' + u[0].lv + (u.length > 1 ? '～+' + u[u.length - 1].lv : ''));
     }
-    const FG = XX.DB.gear && XX.DB.gear.forge; if (FG && (inMats(FG.mats, id) || (FG.by_grade || []).some(g => inMats(g.mats, id)))) add('煉器', '鍛造裝備');
+    const CD = XX.craftData; if (CD) { if (Object.values(CD.GEAR_MATS).some(L => L.some(m => inMats(m, id)))) add('煉器', '鍛造裝備'); if (CD.EL_MAT[id]) add('煉器', '定五行（' + XX.gearGen.ELS[CD.EL_MAT[id][0]].n + '）'); if (CD.FIRE_FUEL[id]) add('靈火', '餵養靈火'); }
+    if (id === 'dan_page') add('丹方', '替丹方升星'); if (id === 'qi_page') add('器譜', '替器譜升星');
     if (id === 'mt_sand') add('煉器', '重鑄詞綴'); if (id === 'mt_spirit') add('煉器', '裝備開光'); if (id === 'mt_soul') add('煉器', '熔煉鍛造、兌換傳世器'); if (JP.test(id)) add('煉器', '裝備注靈'); if (id === 'it_27') add('煉製', '煉丹、煉器、淬鍊時護爐'); if (/^yh_drill/.test(id)) add('妖核', '為裝備開妖核孔');
     if (XX.farm) for (const c of Object.values(XX.farm.crops)) if (c.seed === id) add('靈田', '種出' + iname(c.id)); if (id === 'fert_spirit') add('靈田', '施肥'); if (id === 'spiritFish') add('靈田', '煉成靈土花肥');
     if (XX.boat && XX.boat.uses) for (const t of XX.boat.uses(id)) add('飛舟', t);
@@ -138,9 +140,18 @@ function maxUse(id) {
   if (it.kind === 'pill') return XX.DB.pill && XX.DB.pill[id] ? 1 : Math.min(99, n);
   const f = XX.DB.treasures && XX.DB.treasures[id] && XX.DB.treasures[id].fx; return f && f.medMul ? 1 : Math.min(99, n);
 }
+// 成色（星等、丹紋）：vk＝指定吃哪一種，null 照設定。只在有兩種以上或不是素品時才出現
+let vk = null;
+function mixHTML(id) {
+  const SR = XX.stars, P = XX.pills; if (!SR || !TL.mix || !(SR.able(id) || SR.isPill(id))) return ''; const m = TL.mix(id), L = Object.keys(m); if (vk && !m[vk]) vk = null; if (!L.length || (L.length === 1 && L[0] === '0')) return '';
+  if (!SR.isPill(id)) return '<div class="vr">' + L.map(k => '<span>' + SR.short(id, k) + ' ×' + m[k] + '</span>').join('') + '</div>';
+  const b = (k, t) => '<button type="button" data-a="vk" data-v="' + k + '" class="' + ((vk || '') === k ? 'on' : '') + '">' + t + '</button>';
+  return '<div class="vr">' + b('', P.use() === 'high' ? '先用好的' : '先用尋常的') + L.map(k => b(k, esc(SR.short(id, k)) + ' ×' + m[k])).join('') + '</div>' + (vk ? '<p class="lo">' + esc(P.info(id, vk)) + '</p>' : '');
+}
 function useMany(id, n) {
+  if (vk) n = Math.min(n, TL.mix(id)[vk] | 0);
   let r = '', k = 0;
-  for (let i = 0; i < n; i++) { const b = TL.has(id); r = TL.useItem(id); if (TL.has(id) >= b) break; k++; }
+  for (let i = 0; i < n; i++) { const b = TL.has(id); r = TL.useItem(id, vk); if (TL.has(id) >= b) break; k++; }
   r = typeof r === 'string' && r ? r : '已使用。'; return k > 1 ? r + '（共用了 ' + k + ' 份）' : r;
 }
 
@@ -215,6 +226,7 @@ const CSS = `
 #xxBag .cb .r{display:flex;gap:9px;font-size:13.5px;line-height:1.6;margin-top:3px}#xxBag .cb .r b{flex:none;font-weight:600;color:#8c4a2a}#xxBag .cb .r span{min-width:0}
 #xxBag .ca{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 12px;border-top:1px solid rgba(140,100,32,.35)}#xxBag .ca:empty{display:none}
 #xxBag .am{display:flex;align-items:center;gap:2px}#xxBag .am button{width:44px;height:44px;font-size:20px;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5)}#xxBag .am button.mx{font-size:13px}#xxBag .am button:disabled{opacity:.35}
+#xxBag .vr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#xxBag .vr :is(span,button){font:600 13px/1.2 inherit;font-family:inherit;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5);padding:5px 9px}#xxBag .vr button.on{background:#8a5a2c;color:#fff6dc;border-color:#6a4018}body.touch #xxBag .vr button{min-height:40px}
 #xxBag .am b{min-width:38px;text-align:center;font:600 18px/1 Georgia,serif}
 #xxBag .go{flex:1;height:46px;border-radius:3px!important;font:700 18px/1 "Kaiti TC","STKaiti","KaiTi",serif!important;letter-spacing:.3em;text-indent:.3em;color:#fdeed3!important;background:linear-gradient(#b43f30,#80251b)!important;box-shadow:inset 0 0 0 1px rgba(255,220,170,.35)}
 #xxBag .go:active{filter:brightness(.88)}
@@ -274,14 +286,14 @@ function ensure() {
     const t = e.target.closest ? e.target.closest('[data-a]') : null; if (!t || t.disabled) return; const a = t.dataset.a, v = t.dataset.v; if (t.blur) t.blur();
     if (a === 'item') pick(v, true); else if (a === 'cat') setCat(v); else if (a === 'close') close(); else if (a === 'page') { if (v === 'gear') toGear(); }
     else if (a === 'sort') { SV.by = v; save(); render(); $.gr.scrollTop = 0; } else if (a === 'down') el.classList.remove('up');
-    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'use') doUse();
+    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'vk') { vk = v || null; card(); } else if (a === 'use') doUse();
   });
   return el;
 }
 function setCat(k) { if (k === cat || (k !== 'all' && !counts[k])) return; cat = k; sel = null; el.classList.remove('up'); render(); $.gr.scrollTop = 0; }
 function seen(id) { if (SV.nw[id]) { delete SV.nw[id]; save(); const t = tiles.get(id), w = t && t.querySelector('.w'); if (w) w.remove(); catBar(); } }
 function pick(id, up) {
-  if (sel !== id) { const o = tiles.get(sel), n = tiles.get(id); if (o) o.classList.remove('on'); if (n) n.classList.add('on'); sel = id; amt = 1; msg = ''; }
+  if (sel !== id) { const o = tiles.get(sel), n = tiles.get(id); if (o) o.classList.remove('on'); if (n) n.classList.add('on'); sel = id; amt = 1; msg = ''; vk = null; }
   seen(id); card(); if (up && portrait()) { el.classList.add('up'); }
   const t = tiles.get(id); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' });
 }
@@ -331,9 +343,10 @@ function card() {
   if (cardKey !== id) {
     cardKey = id; const ef = effectOf(id), lo = LORE[id], so = sources(id), us = uses(id), d = it.desc || '';
     $.ct.className = 'ct g' + g; $.ct.innerHTML = '<h3>' + esc(it.name) + '</h3><div class="k">' + GN[g] + '・' + CAT_N[catOf(id)][0] + '</div><div class="s" aria-label="' + g + ' 星">' + stars(g) + '</div>' + I.tag(id, 160) + '<div class="h">持有<b></b></div>';
-    $.cb.innerHTML = (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(ef && (d.length < 9 || (it.buff && /分鐘/.test(d)))) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
+    $.cb.innerHTML = '<div data-mx></div>' + (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(ef && (d.length < 9 || (it.buff && /分鐘/.test(d)))) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
     $.cb.scrollTop = 0; paint($.ct);
   }
+  { const x = $.cb.querySelector('[data-mx]'), h = mixHTML(id); if (x && x._h !== h) { x._h = h; x.innerHTML = h; } }
   $.ct.querySelector('.h b').textContent = n.toLocaleString(); $.ms.textContent = msg;
   if (canUse(id) && n > 0) {
     const m = maxUse(id); amt = Math.max(1, Math.min(m, amt)); const b = (v, t, d, c) => '<button type="button" data-a="am" data-v="' + v + '"' + (c ? ' class="' + c + '"' : '') + (d ? ' disabled' : '') + '>' + t + '</button>';

@@ -300,7 +300,7 @@
     mk_clinic: { lx: 5.6,  lz: -8,  yaw: -Math.PI / 2, name: '葉知秋', title: '回春丹坊・坐堂', look: 'man,grey,topknot,sword',
       dlg: () => shopDlg('mk_clinic', '丹', '葉知秋', '回春丹坊・坐堂', '葉知秋：「丹坊的藥，童叟無欺。」', [['pill_11', 30], ['pill_12', 70], ['pill_13', 70], ['pill_41', 90], ['pill_14', 260]]) },
     mk_shop:   { lx: 5.6,  lz: 21,  yaw: -Math.PI / 2, name: '錢多多', title: '萬用雜貨・掌櫃', look: 'man,stocky,blue,headband,spear',
-      dlg: () => shopDlg('mk_shop', '貨', '錢多多', '萬用雜貨・掌櫃', '錢多多：「陣眼靈石、御獸靈符、開孔的鑽子——青州跑江湖要的，這裡都有。」', [['q2_array_stone', 90], ['q2_beast_talisman', 80], ['yh_drill', 260], ['mt_spirit', 60]]) },
+      dlg: () => shopDlg('mk_shop', '貨', '錢多多', '萬用雜貨・掌櫃', '錢多多：「陣眼靈石、御獸靈符、開孔的鑽子——青州跑江湖要的，這裡都有。」', [['q2_array_stone', 90], ['q2_beast_talisman', 80], ['yh_drill', 260], ['mt_spirit', 60], ['dan_page', 90], ['qi_page', 90]]) },
     mk_smith:  { lx: 5.6,  lz: 14,  yaw: -Math.PI / 2, name: '歐冶平', title: '千錘煉器鋪', look: 'man,big,monkCap,staff',
       dlg: () => ({ id: 'mk_smith', seal: '錘', name: '歐冶平', title: '千錘煉器鋪', text: '歐冶平：「爐火正旺。要煉器、強化、精煉，自己動手。」',
         choices: [{ label: '開爐煉器', pri: true, act: () => { try { XX.craft && XX.craft.open && XX.craft.open('forging'); } catch (e) { /* */ } return null; } }, { label: '離開', leave: true, act: () => null }] }) },

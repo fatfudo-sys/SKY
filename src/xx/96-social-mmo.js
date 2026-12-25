@@ -313,9 +313,18 @@ function leaveParty() {
 // =====================================================================================================
 // 4. 贈禮與信箱（單機伴修回禮，連線透過 Durable Object 收件匣）
 // =====================================================================================================
-async function sendGift(targetId, itemId, qty, note) {
+// [煉丹煉器] 星等與丹紋跟著禮物走：編號寫成「物品~成色」，伺服器照存不看內容；收信時再拆開。沒指定就先送低成色的，跨成色分開寄
+const giftId = (id, k) => (k && k !== '0' ? id + '~' + k : id);
+function giveGift(m) { const tl = TL(), a = String(m.itemId || '').split('~'); if (tl && tl.give) tl.give(a[0], m.qty, a[1]); }
+async function sendGift(targetId, itemId, qty, note, key) {
   const tl = TL();
   const q = Math.max(1, Math.min(99, qty | 0 || 1));
+  if (tl && itemId && tl.items[itemId] && tl.items[itemId].gen) { toast('這件裝備已認主，寄不出去。'); return { ok: false, reason: 'gear' }; }
+  if (tl && itemId && tl.takeV && key == null && tl.has(itemId) >= q) {
+    const L = Object.entries(XX.vr.pull(tl.has(itemId), tl.state.vr[itemId], q) || {});
+    if (L.length > 1) { let r = null; for (const [k, n] of L) { r = await sendGift(targetId, itemId, n, note, k); if (!r || !r.ok) break; } return r; }
+    key = L.length ? L[0][0] : '0';
+  }
   if (!tl || !itemId || tl.has(itemId) < q) {
     toast('行囊中物品數量不足');
     return { ok: false, reason: 'insufficient' };
@@ -324,18 +333,18 @@ async function sendGift(targetId, itemId, qty, note) {
   if (!id || id === selfId()) return { ok: false, reason: 'invalid' };
   const p = findPeer(id);
   const targetName = (p && p.name) || targetId;
-  const itemName = tl.iname ? tl.iname(itemId) : itemId;
+  const itemName = (tl.iname ? tl.iname(itemId) : itemId) + (XX.stars ? XX.stars.tag(itemId, key) : '');
 
   if (isOnline() && MP().apiFetch && !id.startsWith('npc_')) {
     try {
       const s = MP().state();
       const res = await MP().apiFetch('/api/social/gift', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: s.id, token: MP().token(), target: id, itemId, itemName, qty: q, note: note || '' })
+        body: JSON.stringify({ name: s.id, token: MP().token(), target: id, itemId: giftId(itemId, key), itemName, qty: q, note: note || '' })
       });
       const d = await res.json();
       if (!d.ok) { toast('贈禮失敗：' + (d.error || res.status)); return d; }
-      tl.take(itemId, q);
+      tl.take(itemId, q, key);
       toast('已寄送 ' + itemName + ' ×' + q + ' 給「' + targetName + '」！');
       render();
       XX.emit('socialMail', { op: 'giftSent', target: id, itemId, qty: q });
@@ -346,7 +355,7 @@ async function sendGift(targetId, itemId, qty, note) {
     }
   }
   // 單機模式：贈予後收到同門回信／謝禮
-  tl.take(itemId, q);
+  tl.take(itemId, q, key);
   const giftBack = {
     id: 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
     type: 'gift', from: id, fromName: targetName,
@@ -374,7 +383,7 @@ async function claimMail(mailId) {
       const d = await res.json();
       if (!d.ok) return d;
       for (const m of (d.claimed || [])) {
-        if (m.type === 'gift' && m.itemId && m.qty > 0 && tl && tl.give) tl.give(m.itemId, m.qty);
+        if (m.type === 'gift' && m.itemId && m.qty > 0 && tl && tl.give) giveGift(m);
       }
       SS.inbox = d.inbox || [];
       saveState(); render();
@@ -391,7 +400,7 @@ async function claimMail(mailId) {
     if (idx >= 0) claimed = SS.inbox.splice(idx, 1);
   }
   for (const m of claimed) {
-    if (m.type === 'gift' && m.itemId && m.qty > 0 && tl && tl.give) tl.give(m.itemId, m.qty);
+    if (m.type === 'gift' && m.itemId && m.qty > 0 && tl && tl.give) giveGift(m);
   }
   saveState(); render();
   if (claimed.length) toast('已領取 ' + claimed.length + ' 封信件！');

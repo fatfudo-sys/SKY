@@ -1,6 +1,6 @@
 // 93-gear-refine.js — [equip v4] 煉器：重鑄詞綴／注靈／升階／開光（器靈）／拆解＋器魂兌換（docs/EQUIP_EXPANSION.md §8）
-// Works on generated gear (84-gear-gen, spec in town.gx). 淬鍊 +1～+15 stays in 92-craft-alchemy (it also handles gen gear).
-// The five tabs render inside the 煉丹・煉器閣 panel (#xxCraft): 92 calls XX.gearRefine.render(tab, sel, listEl, detEl).
+// Works on generated gear (84-gear-gen, spec in town.gx). 淬鍊 +1～+15 is in 92-b-craft-core.js (it also handles gen gear); 選類別與品階的鍛造在 92-d-forge.js.
+// The five tabs (「精修」) render into whatever list / detail elements the panel passes: XX.gearRefine.render(tab, sel, listEl, detEl).
 const XX = window.XX; if (!XX) return;
 const TL = XX.townLife, GG = XX.gearGen, C = XX.combat;
 if (!TL || !GG || !TL.gearSpec) return;
@@ -144,74 +144,20 @@ function smelt() {
   const c = forgeCost(), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
   pay(c);
   const owned = (TL.state && TL.state.heir) || {};
-  const uid = TL.giveGear(GG.roll({ source: 'forge', realm: PL.tier | 0, lv: PL.lv | 0, qboost: forgeLv() * FG.qboost_per_lv, owned }));
+  const sp = GG.roll({ source: 'forge', realm: PL.tier | 0, lv: PL.lv | 0, qboost: forgeLv() * FG.qboost_per_lv, owned }), uid = TL.giveGear(GG.BASES[sp.cat][sp.b].heir ? sp : XX.craft.gear.sign(sp));      // 熔煉出來的也自有其名；傳世器仍用本名
   if (!uid) return { ok: false, reason: 'gen' };
   xpForge(25); forgeFx(1 + Math.min(3, ITEMS[uid].grade), true);
   toast('熔煉鍛造：' + ITEMS[uid].name);
   refresh(); return { ok: true, uid };
 }
 
-// [equip v7] 指定鍛造：煉器頁依「類別 × 品階」列出可鍛造的基底（每格至少 5 件），選定後鍛出該件
-const FBG = FG.by_grade || [];
 const UI_CATS = GG.UI_CATS || [];
-const fsel = { cat: 'sword', g: 0 };        // 煉器頁的篩選
 let rcat = 'all';                            // 淬鍊／重鑄…各頁的類別篩選
-const realmHi = () => GG.capsFor('forge', { realm: PL.tier | 0 })[1];
-function forgeBases(cat, g) {
-  const tab = GG.BASES[cat] || [];
-  return tab.filter(b => !b.heir && g >= b.g0 && g <= b.g1);
-}
-function forgeGate(g) {
-  const row = FBG[g]; if (!row) return '無法鍛造';
-  if (forgeLv() < (row.lv | 0)) return '需煉器師 Lv.' + row.lv + '（目前 Lv.' + forgeLv() + '）';
-  if (g > realmHi()) return '境界未至：目前最高只能鍛造' + GG.GRADES[realmHi()].n;
-  return '';
-}
-const forgeBaseCost = g => (FBG[g] ? { mats: FBG[g].mats, stones: FBG[g].stones } : null);
-function forgeBase(cat, bi, g) {
-  const B = (GG.BASES[cat] || [])[bi]; if (!B || B.heir || g < B.g0 || g > B.g1) { toast('此品階無法鍛造這件。'); return { ok: false, reason: 'base' }; }
-  const gate = forgeGate(g); if (gate) { toast(gate); return { ok: false, reason: 'gate' }; }
-  const c = forgeBaseCost(g), why = canPay(c); if (why) { toast(why); return { ok: false, reason: why }; }
-  pay(c);
-  const uid = TL.giveGear(GG.roll({ source: 'forge', cat, base: bi, grade: g, qboost: forgeLv() * FG.qboost_per_lv }));
-  if (!uid) return { ok: false, reason: 'gen' };
-  xpForge(20 + g * 20); forgeFx(1 + Math.min(3, g), true);
-  toast('鍛造成功：' + ITEMS[uid].name);
-  refresh(); return { ok: true, uid };
-}
-// legacy 煉器 recipes (92) sorted into the same filter: category of the output, grade from the recipe tier (一階凡 二階黃 三階玄)
-function recipeMatch(r) {
-  const it = ITEMS[r.out]; if (!it) return false;
-  const c = GG.catOf(it);
-  if (!c) return fsel.cat === 'misc';            // 淬火石、穩火符、陣盤…：「器材」, every grade
-  return c === fsel.cat && Math.max(0, (r.tier | 0) - 1) === fsel.g;
-}
 const gpic = (r, px) => (XX.itemPage && XX.itemPage.gearTag ? XX.itemPage.gearTag(r, px) : '');      // 清單小圖，捲到才畫
 const big = (r, px) => (XX.gearIcons ? '<span class="gr-pic">' + XX.gearIcons.tag(r, px || 64, { plate: true }) + '</span>' : '');
 /** 篩選鈕排成一列時，把選中的那顆捲進畫面 */
 const showOn = n => { for (const b of n.querySelectorAll('.gr-flt .on')) { const r = b.parentElement; r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; } };
 const chipRow = (attr, items, cur, cnt) => '<div class="gr-flt">' + items.map(([k, n]) => '<button type="button" class="cr-tab' + (k === cur ? ' on' : '') + (cnt && !cnt[k] && k !== cur && k !== 'all' ? ' z' : '') + '" data-gr="' + attr + '" data-v="' + k + '">' + n + (cnt && cnt[k] ? '<small> ' + cnt[k] + '</small>' : '') + '</button>').join('') + '</div>';
-function forgeFilterHTML() {
-  return chipRow('fcat', UI_CATS.concat([['misc', '器材']]), fsel.cat) + (fsel.cat === 'misc' ? '' : chipRow('fg', GG.GRADES.map((G, i) => [String(i), G.n]), String(fsel.g)));
-}
-function forgeListHTML(sel) {
-  if (fsel.cat === 'misc') return '';
-  const list = forgeBases(fsel.cat, fsel.g), gate = forgeGate(fsel.g);
-  return '<div class="gr-sub">' + GG.GRADES[fsel.g].n + '・' + (UI_CATS.find(c => c[0] === fsel.cat) || ['', ''])[1] + '　可鍛 ' + list.length + ' 件' + (gate ? '<br><span class="cr-no">' + esc(gate) + '</span>' : '') + '</div>' +
-    list.map(b => { const id = 'gb:' + fsel.cat + ':' + b.i; return '<div class="cr-item ge' + (id === sel ? ' on' : '') + '" data-sel="' + id + '">' + gpic({ cat: fsel.cat, b: b.i, g: fsel.g, q: 1 }, 40) + '<span class="gn" style="color:' + gcol(fsel.g) + '">' + esc(b.n) + '</span><span class="cr-tag">' + GG.GRADES[b.g0].n.slice(0, 1) + '～' + GG.GRADES[b.g1].n.slice(0, 1) + '</span></div>'; }).join('');
-}
-function forgeDetailHTML(sel) {
-  const [, cat, bi] = sel.split(':'), B = (GG.BASES[cat] || [])[bi | 0], g = fsel.g; if (!B) return '';
-  const prev = GG.make({ cat, b: B.i, g, q: 1, els: [], af: [] });
-  const c = forgeBaseCost(g), gate = forgeGate(g), ok = g >= B.g0 && g <= B.g1;
-  const sl = [];
-  for (const [k, n, u] of [['atk', '外功', ''], ['spellAtkFlat', '法攻', ''], ['hp', '氣血', ''], ['pdef', '外防', ''], ['crit', '暴擊', '%'], ['cdr', '冷卻', '%'], ['critDmg', '暴傷', '%'], ['move', '移速', '%'], ['dodge', '閃避', '%']]) if (prev[k]) sl.push(n + ' ' + prev[k] + u);
-  return big({ cat, b: B.i, g, q: 1 }) + '<h3 style="margin:0 0 4px;color:' + gcol(g) + '">［' + GG.GRADES[g].n + '］' + esc(B.n) + '</h3>' +
-    '<div style="color:#bfc7c2">' + esc(GG.CATS[cat].n) + '・可鍛品階 ' + GG.GRADES[B.g0].n + '～' + GG.GRADES[B.g1].n + '</div>' +
-    '<div style="margin-top:6px">基礎數值（尋常品質）：' + sl.join('　') + '</div>' +
-    '<div style="color:#bfc7c2;font-size:12px;margin-top:4px">品質、五行屬性與詞綴在出爐時隨機決定；煉器師等級越高越易出傳說、神話。</div>' +
-    costHTML(c) + btn('forgebase', '起火鍛造', !ok ? '此品階無法鍛造這件' : gate || canPay(c), ' data-v="' + esc(sel) + '"');
-}
 const refineFilterHTML = ids => { const cnt = {}; for (const id of ids) { const c = GG.catOf(ITEMS[id]); if (c) cnt[c] = (cnt[c] | 0) + 1; } return chipRow('rcat', [['all', '全部']].concat(UI_CATS), rcat, cnt); };
 const rcatOk = id => rcat === 'all' || GG.catOf(ITEMS[id]) === rcat;
 if (typeof document !== 'undefined' && document.head) {
@@ -347,13 +293,9 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   else if (a === 'salvage') salvage(id);
   else if (a === 'exchange') exchange();
   else if (a === 'smelt') smelt();
-  else if (a === 'fcat') { fsel.cat = v; lastSel = null; }
-  else if (a === 'fg') { fsel.g = +v | 0; lastSel = null; }
   else if (a === 'rcat') { rcat = v; }
-  else if (a === 'forgebase') { const [, c, bi] = String(v).split(':'); forgeBase(c, bi | 0, fsel.g); }
   refresh();
 });
 
 XX.gearRefine = { tabs: TABS, render, recast, infuse, ascend, awaken, salvage, exchange, smelt, forgeCost, cost,
-  forge: { filter: fsel, bases: forgeBases, gate: forgeGate, cost: forgeBaseCost, base: forgeBase, recipeMatch, filterHTML: forgeFilterHTML, listHTML: forgeListHTML, detailHTML: forgeDetailHTML },
   showOn, rcatOk, refineFilterHTML, salvageGain, SOUL_EXCHANGE };

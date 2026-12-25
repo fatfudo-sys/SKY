@@ -320,9 +320,9 @@ const barkOf = n => BARKS[n.id] || (n.bk && BARKS[n.bk]) || ['……'];
 // =====================================================================================================
 // 2. state + save (`yunmeng.save.v1` → key `town`, §4.1)
 // =====================================================================================================
-const TOWN_V = 1;
+const TOWN_V = 1, VR = XX.vr;             // 成色（星等、丹紋）：84-a-variants.js
 function blank(born) { return { v: TOWN_V, born, coins: 0, bag: {}, gear: { blade: null, robe: null }, main: 0, dojo: 0, flags: {}, job: null, jobsDone: 0, sect: false, respawn: 'home', buffs: {}, up: {},
-  tasks: {}, taskCd: {}, day: 0, paid: {}, stock: {}, paidT: {}, pt: 0, gn: {}, gx: {}, heir: {}, pity: {}, gr: {} }; }    // [realms] 鎮上差事 (active / cooldown s), in-game day, paid hand-ins per giver in the current 20-min play window (+ its start, paidT), shop stock today, play seconds (pt), gather-node seconds left (gn)
+  tasks: {}, taskCd: {}, day: 0, paid: {}, stock: {}, paidT: {}, pt: 0, gn: {}, gx: {}, heir: {}, pity: {}, gr: {}, vr: {}, bk: {} }; }    // [realms] 鎮上差事 (active / cooldown s), in-game day, paid hand-ins per giver in the current 20-min play window (+ its start, paidT), shop stock today, play seconds (pt), gather-node seconds left (gn)
 function legacy(born) { const t = blank(born || 'legacy'); t.sect = true; t.main = 9; t.respawn = 'sect'; t.flags.freeHide = 1; return t; }
 function playerProgress() {
   try {
@@ -347,6 +347,8 @@ function migrate(t) {                      // fill / repair fields in place; unk
   if (isObj(t.gx)) for (const uid in t.gx) if (!regGear(uid, t.gx[uid])) delete t.gx[uid];   // [equip v3] gear instances back into ITEMS before the bag check
   if (!isObj(t.late)) t.late = {};           // 後面的模組（丹田、妖核、秘境、丹房）此時還沒登記自己的物品：先寄放，登記後由 lateBag() 放回，不再丟棄
   for (const k in t.bag) { const n = t.bag[k] | 0; if (n > 0 && ITEMS[k]) t.bag[k] = n; else { if (n > 0 && !/^gx/.test(k)) t.late[k] = (t.late[k] | 0) + n; delete t.bag[k]; } }
+  for (const k in t.vr) { const m = VR.clean(t.vr[k], (t.bag[k] | 0) + (t.late[k] | 0)); if (m && !/^gx/.test(k)) t.vr[k] = m; else delete t.vr[k]; }      // [煉丹煉器] 成色（星、丹紋）不多於實有的數量
+  for (const k in t.bk) { const v = +t.bk[k]; if (v > 1 && v <= 1.5) t.bk[k] = v; else delete t.bk[k]; }
   if (!isObj(t.gear)) t.gear = { blade: null, robe: null };
   for (const sl of GEAR_SLOTS) { const g = t.gear[sl]; if (g && !(isObj(g) && ITEMS[g.id] && gearSlotOf(ITEMS[g.id]) === sl)) t.gear[sl] = null; else if (g === undefined) t.gear[sl] = null; }
   for (const k in t.buffs) if (!BUFFS[k] || !(+t.buffs[k] > 0)) { if (+t.buffs[k] > 0) t.late['buff:' + k] = +t.buffs[k]; delete t.buffs[k]; }
@@ -396,8 +398,19 @@ function addCoins(n, why) {
   return ST.coins;
 }
 function has(id) { return ST.bag[id] | 0; }
-function give(id, n) { n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; ST.bag[id] = has(id) + n; save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id]; }
-function take(id, n) { n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return false; ST.bag[id] -= n; if (ST.bag[id] <= 0) { delete ST.bag[id]; dropGear(id); } save(); XX.emit('bagChanged', id, has(id)); return true; }
+// v＝成色：省略是素品；'1'…'3'（星／丹紋）、'p:x'（完美丹），或 { 成色: 數量 }（數量合計就是 n）
+function give(id, n, v) {
+  n = n == null ? 1 : n | 0; if (!ITEMS[id] || n <= 0) return 0; let m = isObj(v) ? VR.clean(v, n) : VR.keyOf(v) !== '0' ? { [VR.keyOf(v)]: n } : null;
+  if (m && VR.allow) { for (const k in m) if (!VR.allow(id, k)) delete m[k]; }          // 只有藥材礦材有星、只有丹藥有紋
+  ST.bag[id] = has(id) + n; if (m && !ITEMS[id].gen) VR.put(ST.vr, id, m); save(); XX.emit('bagChanged', id, ST.bag[id]); return ST.bag[id];
+}
+// how：省略＝由低到高；'high' 由高到低；成色鍵或 { 成色: 數量 } 指定。takeV 回傳真的拿走的 { 成色: 數量 }，不夠是 null
+function takeV(id, n, how) {
+  n = n == null ? 1 : n | 0; if (has(id) < n || n <= 0) return null; const got = VR.pull(has(id), ST.vr[id], n, how); if (!got) return null;
+  VR.cut(ST.vr, id, got); ST.bag[id] -= n; if (ST.bag[id] <= 0) { delete ST.bag[id]; delete ST.vr[id]; dropGear(id); } save(); XX.emit('bagChanged', id, has(id)); return got;
+}
+function take(id, n, how) { return !!takeV(id, n, how); }
+const mixOf = id => VR.mix(has(id), ST.vr[id]);
 // [equip v3] generated gear instances (84-gear-gen): spec in ST.gx[uid], derived entry in ITEMS[uid]; one per uid
 let gxN = 0;
 function regGear(uid, spec) {
@@ -473,7 +486,7 @@ function gearMods() {
     if (it.mods) for (const q in it.mods) MODS[q] = (MODS[q] || 0) + it.mods[q];   // [equip v3] element passives + affixes
   }
   try { if (XX.gearGen && XX.gearGen.setMods) { const sm = XX.gearGen.setMods(slots.map(g => g && ITEMS[g.id])); for (const q in sm) MODS[q] = (MODS[q] || 0) + sm[q]; } } catch (e) { XX.logErr('townLife.setMods', e); }   // [equip v6] 套裝
-  for (const k in ST.buffs) { const m = BUFFS[k] && BUFFS[k].mods; if (m) for (const q in m) MODS[q] = (MODS[q] || 0) + m[q]; }
+  for (const k in ST.buffs) { const m = BUFFS[k] && BUFFS[k].mods; if (m) { const bk = ST.bk[k] || 1; for (const q in m) MODS[q] = (MODS[q] || 0) + m[q] * bk; } }
   return MODS;
 }
 function recalc() { modsDirty = true; try { C.recalc && C.recalc(); } catch (e) { XX.logErr('townLife.recalc', e); } }
@@ -485,13 +498,13 @@ function equip(slot, id) {
   ST.gear[slot] = { id, up: id === 'eq_wp_01' ? ST.up.eq_wp_01 | 0 : 0 }; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, id);
   return true;
 }
-function addBuff(id) { const b = BUFFS[id]; if (!b) return false; if (b.meal) for (const k in ST.buffs) if (k !== id && BUFFS[k] && BUFFS[k].meal) delete ST.buffs[k];      /* 一次只吃得下一道（99-rn-home-5-cook.js） */ ST.buffs[id] = b.dur; save(); recalc(); return true; }
+function addBuff(id, k, dk) { const b = BUFFS[id]; if (!b) return false; if (k > 1) ST.bk[id] = Math.min(1.5, k); else delete ST.bk[id]; if (b.meal) for (const k in ST.buffs) if (k !== id && BUFFS[k] && BUFFS[k].meal) delete ST.buffs[k];      /* 一次只吃得下一道（99-rn-home-5-cook.js） */ ST.buffs[id] = b.dur * (dk > 1 ? Math.min(2.2, dk) : 1); save(); recalc(); return true; }
 const BUFF_LIST = []; let buffKey = '';
 const LUAN_B = { id: 'luan', name: '內息紊亂', ch: '亂', desc: '氣血上限 −10%、內力回復 −50%，不可衝關', t: 0, debuff: true };
 const NC_B = { id: 'nichong', name: '靈氣逆衝', ch: '逆', desc: '氣血回復 −50%，不可引氣、衝關', t: 0, debuff: true };
 function buffList() {
-  let key = ''; for (const k in ST.buffs) key += k + ',';
-  if (key !== buffKey) { buffKey = key; BUFF_LIST.length = 0; for (const k in ST.buffs) BUFF_LIST.push({ id: k, name: BUFFS[k].name, ch: BUFFS[k].ch, desc: BUFFS[k].desc, t: 0 }); }
+  let key = ''; for (const k in ST.buffs) key += k + (ST.bk[k] || '') + ',';
+  if (key !== buffKey) { buffKey = key; BUFF_LIST.length = 0; for (const k in ST.buffs) BUFF_LIST.push({ id: k, name: BUFFS[k].name, ch: BUFFS[k].ch, desc: BUFFS[k].desc + (ST.bk[k] ? '（藥效 ×' + ST.bk[k] + '）' : ''), t: 0 }); }
   for (const b of BUFF_LIST) b.t = ST.buffs[b.id] || 0;
   const lu = RLM() ? RLM().luan() : 0, nc = RLM() && RLM().nichong ? RLM().nichong() : 0;   // [realms] 內息紊亂 (breakthrough failure) / 靈氣逆衝 (failed 引氣入體)
   if (lu > 0 || nc > 0) { LUAN_B.t = lu; NC_B.t = nc; return lu > 0 && nc > 0 ? BUFF_LIST.concat(LUAN_B, NC_B) : BUFF_LIST.concat(lu > 0 ? LUAN_B : NC_B); }
@@ -501,33 +514,38 @@ function buffList() {
 C.carriedPill = function () {
   let best = null, bv = 0;
   for (const id of ['pill_14', 'pill_12', 'pill_11']) { if (!has(id)) continue; const p = XX.DB && XX.DB.pill && XX.DB.pill[id], f = (p && p.fx) || {}, v = f.heal_hp || 0; if (v > bv) { bv = v; best = id; } }
-  return best ? { id: best, name: iname(best), n: has(best) } : null;
+  if (!best) return null; const g = VR.pull(has(best), ST.vr[best], 1, PILLK.how(best)), k = g ? Object.keys(g)[0] : '0';
+  return { id: best, name: iname(best), n: has(best), key: k, k: PILLK.mul(k, best) };
 };
-C.carriedUse = function (id) { if (!take(id)) return false; let ok = false; try { ok = !!(C.usePill && C.usePill(id, true)); } catch (e) { ok = false; } if (!ok) give(id); return ok; };
-function useItem(id) {
+// [丹紋] 92-c-pills.js 填這三格：how() 服用時拿哪一種、mul(成色) 藥效倍率、after(id, 成色) 完美丹的加乘。沒有就照素品
+const PILLK = { how: () => null, mul: () => 1, buff: () => [1, 1], after: () => '' };
+const takeOne = (id, how) => { const g = takeV(id, 1, how == null ? PILLK.how(id) : how) || (how == null ? takeV(id, 1) : null); return g ? Object.keys(g)[0] : null; };
+C.carriedUse = function (id) { const v = takeOne(id); if (v == null) return false; let ok = false; try { ok = !!(C.usePill && C.usePill(id, true, PILLK.mul(v, id))); } catch (e) { ok = false; } if (!ok) give(id, 1, v); else PILLK.after(id, v); return ok; };
+function useItem(id, how) {          // how：指定吃哪種成色（省略＝設定的「先用低／先用好」）
   const it = ITEMS[id]; if (!it || !has(id)) return '沒有這件東西。';
   if (it.kind === 'pill') {
     if (PL.dead) return '……';
-    if (!take(id)) return '';
+    const v = takeOne(id, how); if (v == null) return how == null ? '' : '沒有這種成色的丹藥。';
+    const kk = PILLK.mul(v, id), R1 = n => Math.round(n * kk);
     let ok = false;
-    if (!it.healHp) try { ok = !!(C.usePill && C.usePill(id, true)); } catch (e) { ok = false; }   // healHp: the item's own effect; the combat table has another pill under pill_18
+    if (!it.healHp) try { ok = !!(C.usePill && C.usePill(id, true, kk)); } catch (e) { ok = false; }   // healHp: the item's own effect; the combat table has another pill under pill_18
     if (!ok) {
       // Fallback for crafted cultivation / recovery pills not in combat DB
       const parts = [];
-      if (it.healHp) { PL.hp = Math.min(PL.hpMax || PL.hp + it.healHp, (PL.hp || 0) + it.healHp); parts.push('氣血 +' + it.healHp); ok = true; }
-      if (it.healMp) { PL.mp = Math.min(PL.mpMax || PL.mp + it.healMp, (PL.mp || 0) + it.healMp); parts.push('內力 +' + it.healMp); ok = true; }
-      const xpAmt = it.xp || (id === 'pill_45' ? 280 : id === 'pill_47' ? 180 : id === 'pill_16' ? 90 : 0);
+      if (it.healHp) { PL.hp = Math.min(PL.hpMax || PL.hp + R1(it.healHp), (PL.hp || 0) + R1(it.healHp)); parts.push('氣血 +' + R1(it.healHp)); ok = true; }
+      if (it.healMp) { PL.mp = Math.min(PL.mpMax || PL.mp + R1(it.healMp), (PL.mp || 0) + R1(it.healMp)); parts.push('內力 +' + R1(it.healMp)); ok = true; }
+      const xpAmt = R1(it.xp || (id === 'pill_45' ? 280 : id === 'pill_47' ? 180 : id === 'pill_16' ? 90 : 0));
       if (xpAmt > 0) {
         const r = RLM();
         if (r && r.gain) { const tr = r.hasImmortal && r.hasImmortal() && r.state && r.state().focus === 'i' ? 'i' : 'm'; r.gain(xpAmt, tr); }
         parts.push('修為 +' + xpAmt);
         ok = true;
       }
-      if (ok) return '服下' + it.name + '（' + parts.join('、') + '）。';
-      give(id);
+      if (ok) return '服下' + it.name + '（' + parts.join('、') + '）。' + PILLK.after(id, v);
+      give(id, 1, v);
       return '此刻服不下（丹藥尚在調息）。';
     }
-    return '服下' + it.name + '。';
+    return '服下' + it.name + '。' + PILLK.after(id, v);
   }
   if (it.kind === 'treasure') { const r = RLM(); if (!r) return '……'; const o = r.useTreasure(id); if (o.ok) take(id); return o.msg; }     // [realms] 天材地寶
   if (it.kind === 'brk') return it.desc;
@@ -537,7 +555,7 @@ function useItem(id) {
     if (it.auraTool === 'compass') { take(id); XX.aura.activateCompass(600); return '開啟尋脈靈氣盤（10 分鐘即時顯示靈氣雷達）。'; }
     if (it.auraTool === 'board') { take(id); XX.aura.revealAllHotspots(); return '催動測靈符，已顯現本輪 5 分鐘靈脈潮汐排行榜！'; }
   }
-  if (it.kind === 'use') { take(id); addBuff(it.buff); return '用了' + it.name + '：' + BUFFS[it.buff].name + '（' + BUFFS[it.buff].desc + '）。'; }
+  if (it.kind === 'use') { const v = takeOne(id, how); if (v == null) return '沒有這種成色。'; const q = PILLK.buff(v, id); addBuff(it.buff, q[0], q[1]); return '用了' + it.name + '：' + BUFFS[it.buff].name + '（' + BUFFS[it.buff].desc + '）。' + PILLK.after(id, v); }
   const gSlot = gearSlotOf(it);
   if (gSlot) { equip(gSlot, id); return '換上' + it.name + '。'; }
   return it.desc || '';
@@ -718,7 +736,7 @@ function gatherTick(dt) {
   const id = gatherLoot(n.res, rar);
   let k = wg && wg.rollQty ? wg.rollQty(1) : (Math.random() < .2 ? 2 : 1);
   if (q && q.tier === 3) k += 1;
-  give(id, k);
+  give(id, k, q ? q.tier : 0);              // 下品～極品＝0～3 星
   const cdSec = wg && wg.cdTime ? wg.cdTime(120) : 120;
   n.until = XX.time + cdSec; save(); if (n.fig) n.fig.hide = true; if (n.it) n.it.off = true;
   const gInfo = wg && wg.addXp ? wg.addXp(16, 'node', { quality: q, node: n }) : null;
@@ -1040,11 +1058,12 @@ XX.on('playerDead', () => { if (LS.on >= 0) lessonFail('倒下了，回秦師父
 // =====================================================================================================
 // 9. kills: copper, materials, hunt jobs, crate guards
 // =====================================================================================================
+const SR = e => (XX.stars ? XX.stars.drop(e) : 0);        // 妖物越強，材料的星等越高（92-a-stars.js）
 XX.on('enemyKilled', e => {
   if (!e || e.dummy) return;
   if (e.mundane) {                                                       // [realms] 野兔: no copper; 兔皮 / 兔肉; 野兔擾田 + lesson 5 counts
     const r = Math.random(), y = (e.y || 0) + .9;
-    if (r < .3) { give('harePelt', 1); floatAt(e.x, y + .5, e.z, iname('harePelt'), '#cfe8c0', .8); } else if (r < .6) { give('hareMeat', 1); floatAt(e.x, y + .5, e.z, iname('hareMeat'), '#cfe8c0', .8); }
+    if (r < .3) { give('harePelt', 1, SR(e)); floatAt(e.x, y + .5, e.z, iname('harePelt'), '#cfe8c0', .8); } else if (r < .6) { give('hareMeat', 1, SR(e)); floatAt(e.x, y + .5, e.z, iname('hareMeat'), '#cfe8c0', .8); }
     const a = ST.tasks.r_hare; if (a && (a.have | 0) < 5) { a.have = (a.have | 0) + 1; save(); toast('野兔擾田（' + a.have + '/5）' + (a.have >= 5 ? '　回去找許大娘' : '')); }
     if (LS.on === 4) lessonProgress(1);
     return;
@@ -1056,8 +1075,8 @@ XX.on('enemyKilled', e => {
     const c = e.boss ? 60 : 1 + Math.floor(Math.random() * 4) + (e.elite ? 10 : 0); addCoins(c, 'kill');
     floatAt(e.x, (e.y || 0) + (e.h || 1.6) * .6 + .9, e.z, '銅錢 +' + c, '#f3d58a', .8);
     const fz = !!FOREST_Z[e.zone || (z && z.id)], sure = DROP_SURE[e.type];
-    if (fz && !sure && Math.random() < .15) { give('herb', 1); floatAt(e.x, (e.y || 0) + (e.h || 1.6) * .6 + 1.8, e.z, iname('herb'), '#cfe8c0', .8); }
-    const drop = DROPS[e.type]; if (drop && Math.random() < (sure ? 1 : fz ? .25 : .35)) { give(drop, 1); floatAt(e.x, (e.y || 0) + (e.h || 1.6) * .6 + 1.35, e.z, iname(drop), '#cfe8c0', .8); }
+    if (fz && !sure && Math.random() < .15) { give('herb', 1, SR(e)); floatAt(e.x, (e.y || 0) + (e.h || 1.6) * .6 + 1.8, e.z, iname('herb'), '#cfe8c0', .8); }
+    const drop = DROPS[e.type]; if (drop && Math.random() < (sure ? 1 : fz ? .25 : .35)) { give(drop, 1, SR(e)); floatAt(e.x, (e.y || 0) + (e.h || 1.6) * .6 + 1.35, e.z, iname(drop), '#cfe8c0', .8); }
   }
   realmDrops(e, z);
   const j = ST.job; if (j && j.kind === 'hunt' && (j.have | 0) < j.need) {
@@ -1071,7 +1090,7 @@ XX.on('enemyKilled', e => {
 function realmDrops(e, z) {
   const r = RLM(); if (!r || e.summon) return;
   const fl = r.state().flags, zid = e.zone || (z && z.id) || '', y = (e.y || 0) + (e.h || 1.6) * .6 + 2.2;
-  const drop = (id, msg) => { if (!give(id, 1)) return; floatAt(e.x, y, e.z, iname(id), '#e6d2ff', 1); toast(msg || '獲得 ' + iname(id)); };
+  const drop = (id, msg) => { if (!give(id, 1, /^tr_(?!03r)/.test(id) ? SR(e) : 0)) return; floatAt(e.x, y, e.z, iname(id), '#e6d2ff', 1); toast(msg || '獲得 ' + iname(id)); };
   if (e.type === 'shanjun' && !fl.fk_shanjun) { fl.fk_shanjun = 1; r.save(true); drop('pill_02'); drop('tr_03r', '獲得 先天無漏花（生）——需入丹煉化'); }
   if (e.type === 'canjian' && !fl.fk_canjian) { fl.fk_canjian = 1; r.save(true); drop('pill_03'); }
   if (e.type === 'hanjiao' && e.elite && Math.random() < .08) drop('pill_03');
@@ -1509,7 +1528,7 @@ let slowT = 0, buffSaveT = 0, lastTod = null, forestT = -99;
 XX.reg('tick', function townLifeTick(dt) {
   if (!ST) return;
   if (XX.state === 'play' && dt > 0) {
-    let gone = false; for (const k in ST.buffs) { ST.buffs[k] -= dt; if (ST.buffs[k] <= 0) { delete ST.buffs[k]; gone = true; toast((BUFFS[k] ? BUFFS[k].name : '增益') + '已散'); } }
+    let gone = false; for (const k in ST.buffs) { ST.buffs[k] -= dt; if (ST.buffs[k] <= 0) { delete ST.buffs[k]; delete ST.bk[k]; gone = true; toast((BUFFS[k] ? BUFFS[k].name : '增益') + '已散'); } }
     if (gone) { save(); recalc(); }
     if ((buffSaveT += dt) > 10) { buffSaveT = 0; if (Object.keys(ST.buffs).length) save(); }
     drillTick(dt);
@@ -1570,7 +1589,7 @@ XX.on('enemyKilled', e => {
 XX.townLife = {
   get state() { return ST; },
   items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE, drops: DROPS,
-  coins, addCoins, has, give, take, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
+  coins, addCoins, has, give, take, takeV, mix: mixOf, pillHook: PILLK, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
   rest: (after, label) => restCh(0, after, label),      // [cottage] the free rest of 沈嬸 as a dialog choice; the bed at home offers the same one
   quest, setStage, markers, talk, job: () => ST.job, takeJob, dropJob,
   respawnLabel, setRespawn, joined: () => !!ST.sect, joinSect,
