@@ -38,7 +38,7 @@ const TUNE = [
 const HITS = [
   [/sleeve/, /^(apron|hips|spine|chest|[LR]_(thigh|calf)|skirtcone|bust|hipprop)/],
   [/^hair_back/, /^(neck|spine|chest|hips|skirtcone|backprop)/], [/^hair_[LR]_cheek/, /^head/], [/^hair/, /^(head|neck|chest|bust|[LR]_upperArm)/],
-  [/skirt_(outer|front)/, /^(hips|[LR]_(thigh|calf))/],
+  [/skirt_(outer|front|flap)/, /^(hips|[LR]_(thigh|calf))/],
   [/skirt_(ribbon|bow|knotrib)/, /^(hips|[LR]_(thigh|calf)|skirtcone)/],
   [/^acc_jade/, /^(hips|[LR]_thigh)/],
   [/^acc_/, /^(head|chest)/],

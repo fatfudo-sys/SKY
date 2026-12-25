@@ -5,7 +5,7 @@
 目前有 `mYouth`（青年，19 歲以上，1.80 m）與 `mAdult`（成年，約 30，1.83 m）。幼年、長者、女性體格尚未加入。
 
 ```js
-const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_plain', outfit: 'm_plain', body: { shoulder: .3 }, face: { eye: 'phoenix' } } });
+const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit: 'xiaochuan', body: { shoulder: .3 }, face: { eye: 'phoenix' } } });
 ```
 
 - `look.form` 只在建立時有效；換體格要重建角色（`setLook` 會忽略它）。`mergeLook` 換體格時從該體格的 `look` 起算。
@@ -24,7 +24,10 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_plain', outfi
 | `parts/head_kit.js`、`head_men.js` | 參數化的頭、耳、頸到鎖骨；表情、眨眼、視線 |
 | `parts/hands_kit.js` | 手（骨名與漣月相同） |
 | `anim/clips_men.js` | 男性的站、走、跑、展示 |
-| `parts/hair_men.js`、`parts/robe_plain.js` | **暫用**的頭髮與衣服 |
+| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型五款：`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
+| `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
+| `parts/robe_xiaochuan.js`、`parts/robe_xingbiao.js` | 曉川衣（男主角自己的衣服；青年為左肩披覆，成年為短披肩、長擺過膝）、行鏢勁裝 |
+| `parts/hair_plain.js`、`parts/robe_plain.js` | 素布衣與簡單束髮（`m_plain`），給路人用 |
 
 ## 給頭髮、衣服作者的介面（不會再改）
 
@@ -38,6 +41,14 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_plain', outfi
 5. 頸、鎖骨上段與手腕以上約 10 公分的皮膚由底座提供。衣服離身至少 4 mm。
 6. 每做一小段就 `await ctx.rest()`。不要改 `parts/head*`、`hands_kit`。
 7. 頭髮的網格名以 `hair_` 開頭。頭部位檔名以 `head_` 開頭、手以 `hands_` 開頭（精細度依此決定）。
+
+## 用工具做新的髮型與衣服
+
+- 髮：`const K = makeHair(ctx, { id, pole, ring, … })`。`pole` 是髮絲匯集的方向（高馬尾朝上後、低束朝下後），再接 `K.combAll`、`K.roots`、`K.ponytail`／`K.backHair`、`K.bun`、`K.crown`、`K.ribbon`。照 `hair_men.js` 任一款改就能得到新的一款。
+- 衣：`const T = makeTailor(ctx, { id, ease, … })`，再用 `T.garment`、`T.sleeve`、`T.panel`、`T.belt`、`T.trousers`、`T.boots`。所有尺寸由 `ctx.anat` 量出，體型滑桿與青年、成年共用同一份程式。
+- 染色：底色一定要用色槽的**原始色**（或整體壓暗的同色），否則會被拆到別的色槽而偏綠：`a_main #f4f4f1`、`a_teal #4c9196`、`a_navy #474b6e`、`gold #d8b77a`、`hairband #4c5f9a`、`jade #74cfaa`。皮革是壓暗的 `hairband`（`#36446f`）。有貼圖的材質 `color` 必須是白色。
+- 垂下的布片 `T.panel`：用 `like: 'skirt_flap0'`、`legs: 0`，並給 `radius` 約 .032、`off` 約 .026～.035，讓碰撞撐開布料。**不要**同時混大腿骨與兩條布鏈（`legs > 0`）：每個頂點只留四根骨，被截掉的骨在相鄰頂點不同，抬腿時布面會撕開翻面。只有很短、鏈數少的片（前擺、左前短擺）可以用 `legs`。
+- 新的布鏈名稱要在 `anim/springs.js` 的手感表與 `HITS` 都有對應，否則會被手臂推進腿裡。
 
 ## 新增一個體格
 
