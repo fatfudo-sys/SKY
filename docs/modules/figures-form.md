@@ -2,7 +2,7 @@
 
 漣月沒有 `form`，走原本的 `core/anatomy.js`、`custom/shape.js`、`parts/head.js`，一步都不多算。其他人是「體格」：一組體型表＋臉型規格，頭、手、骨架、碰撞、動作換算、滑桿全部由它推得。
 
-目前有 `mYouth`（青年，19 歲以上，1.84 m）與 `mAdult`（成年，約 30，1.87 m），以及幼年 `mChild`（男童）、`fChild`（女童），約 10 歲，1.36 m。長者、成年女性體格尚未加入。
+目前有 `mYouth`（青年，19 歲以上，1.84 m）與 `mAdult`（成年，約 30，1.87 m），以及幼年 `mChild`（男童）、`fChild`（女童），約 10 歲，1.36 m；女性 `fYouth`（女青年，1.67 m）、`fAdult`（女成年，高約 5 公分）。
 
 ```js
 const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit: 'xiaochuan', body: { shoulder: .3 }, face: { eye: 'phoenix' } } });
@@ -66,6 +66,19 @@ look: { form: 'mAdult', face: { type: 'square', brows: 'narrow', eye: 'apricot' 
 - `type`（`LY.FACE_TYPES`）：`square` 方正、`oval` 溫潤鵝蛋、`round` 圓朗、`gaunt` 瘦削。`brows`（`LY.BROW_EYES`）：`phoenix` 丹鳳劍眉、`droop` 垂尾溫眼平眉、`bright` 圓亮眼短濃眉、`narrow` 細長單瞼濃直眉。不寫＝底稿本人。
 - 改的是臉型規格本身，不是拉點，所以能與眼型、臉型、嘴型預設和拉點疊加。和 `form` 一樣只在建立時有效，之後 `setLook` 會忽略。漣月與幼年不收這兩欄。
 - 換了 `brows` 的人沒有左眉缺口（那是主角的記號）。
+
+## 女性的臉、共用五官表與身型
+
+```js
+look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', brow: 'b_arch', nose: 'n_slim', lips: 'l_smile' } }
+```
+
+- `LY.FACES_F`（`forms/face_women.js`）八種臉：`f_egg` 鵝蛋、`f_seed` 瓜子、`f_round` 圓臉、`f_diamond` 菱形、`f_cool` 清冷長臉、`f_square` 方頜英氣、`f_heart` 小巧心形、`f_soft` 柔長臉。每一種自帶合適的眼眉鼻嘴，不寫 `type` 是底稿。
+- `LY.PARTS`（`forms/features.js`）＝ `{ lids, brow, nose, lips }`，男、女、長者共用的四張表；每筆有 `name` 與 `who`（`'f'` 女、`'m'` 男、`'e'` 長者）。加新五官就在表裡加一筆；`LY.fits(form, entry)` 判斷能不能用，幼年一律不行。
+- `LY.BUILDS`（`forms/builds.js`）身型，改的是體型表本身（身高、腿長、肩、胸廓、腰、胯、四肢、頸），衣服跟著量。女性五種：`f_even` 勻稱、`f_tall` 修長、`f_heroic` 英挺、`f_petite` 嬌小、`f_soft` 圓潤。`applyBuild` 不分性別，男性加自己的列即可。
+- 這些欄位和 `form` 一樣只在建立時有效；代號定了不改名。
+- 女性的站、走、跑在 `anim/clips_women.js`；手勢自然下垂，沒有蘭花指與大幅擺胯。髮型與衣服名單在 `forms/female.js`。
+- 並排比較：`node tools/cast.mjs 圖.png --who fYouth,fYouth --looks '[{"face":{"type":"f_egg"}},{"face":{"type":"f_cool"}}]' --hide hair,outfit --view face,q34,side`。
 
 ## 動作
 
