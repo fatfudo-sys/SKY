@@ -16,16 +16,16 @@ const PALM_Y = 1.3112, palmX = (r) => 0.5535 - 0.50 * r, PALM_Z = -0.0145;
 const THUMB_AXIS = new V3(0.75, 0.25, -0.61).normalize(), THUMB_BACK = new V3(0.25, 0.75, 0.62).normalize(); // 拇指屈曲軸、指甲朝向
 
 export class Grasp {
-  constructor(rig) { this.rig = rig; this.P = new Float64Array(SIZE); this.side = { L: this._side('L', 1), R: this._side('R', -1) }; this.refresh(); }
+  constructor(rig) { this.rig = rig; this.dim = rig.form ? rig.form.palm : { RAD, TIP, y: PALM_Y, x: palmX, z: PALM_Z }; this.P = new Float64Array(SIZE); this.side = { L: this._side('L', 1), R: this._side('R', -1) }; this.refresh(); }
   _side(S, g) { const m = this.rig.map; return { S, g, arm: ['shoulder', 'upperArm', 'forearm', 'hand'].map((n) => m[`${S}_${n}`]), fin: FINGERS.map((n) => [1, 2, 3].map((i) => m[`${S}_${n}${i}`])), hand: pose(), elbow: new V3(), J: [], rf: [], palm: new V3(), keep: Array.from({ length: 4 }, () => new Q4()), out: Array.from({ length: 15 }, () => new Q4()), key: '', w: 0 }; }
   /** 體型改變後重讀手的尺寸 */
   refresh() {
-    const { rig } = this, J = rig.rest, t = [0, 0, 0], u = [0, 0, 0], A = rig.warp?.arm || ((x, y, z, o) => { o[0] = x; o[1] = y; o[2] = z; });
+    const { rig, dim: D } = this, J = rig.rest, t = [0, 0, 0], u = [0, 0, 0], A = rig.warp?.arm || ((x, y, z, o) => { o[0] = x; o[1] = y; o[2] = z; });
     A(0.55, 1.32, -0.018, t); A(0.55, 1.33, -0.018, u); this.fat = (u[1] - t[1]) / 0.01;
     for (const s of Object.values(this.side)) {
       const w = J[`${s.S}_hand`]; s.key = '';
-      s.J = FINGERS.map((n) => { const a = [1, 2, 3].map((i) => { const p = J[`${s.S}_${n}${i}`]; return new V3((p.x - w.x) * s.g, p.y - w.y, p.z - w.z); }); a.push(a[2].clone().sub(a[1]).setLength(TIP[n]).add(a[2])); return a; });
-      s.rf = FINGERS.map((n) => RAD[n].map((r) => r * 0.001 * this.fat)); s.palmAt = (r) => { A(palmX(r / this.fat), PALM_Y, PALM_Z, t); return s.palm.set(t[0] - Math.abs(w.x), t[1] - w.y, t[2] - w.z); };
+      s.J = FINGERS.map((n) => { const a = [1, 2, 3].map((i) => { const p = J[`${s.S}_${n}${i}`]; return new V3((p.x - w.x) * s.g, p.y - w.y, p.z - w.z); }); a.push(a[2].clone().sub(a[1]).setLength(D.TIP[n]).add(a[2])); return a; });
+      s.rf = FINGERS.map((n) => D.RAD[n].map((r) => r * 0.001 * this.fat)); s.palmAt = (r) => { A(D.x(r / this.fat), D.y, D.z, t); return s.palm.set(t[0] - Math.abs(w.x), t[1] - w.y, t[2] - w.z); };
     }
   }
   /** 根座標中的骨骼姿態（只沿該手臂往上走，不必更新整副骨架） */

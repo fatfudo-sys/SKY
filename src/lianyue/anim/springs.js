@@ -101,9 +101,9 @@ export class SpringSystem {
   _buildColliders() {
     const J = this.rig.rest, L = (bone, tag, a, b, ra, rb = ra) => ({ tag, leg: /thigh|calf/.test(tag), arm: /upperArm/.test(tag) ? (tag[0] === 'L' ? 1 : -1) : 0, an: this._anchor(bone), a: a.clone().sub(J[bone]), b: b.clone().sub(J[bone]), ra, rb, A: new V3(), B: new V3() });
     this.cols = this.rig.colliders.map((c) => L(c.bone, c.bone, c.a, c.b, c.r, c.r2 ?? c.r));
-    const v = (...a) => { if (this.rig.warp) { const t = [0, 0, 0]; this.rig.warp.body(...a, t); a = t; } return new V3(...a); }; for (const s of [1, -1]) this.cols.push(L('chest', 'bust', v(0.030 * s, 1.250, 0.052), v(0.058 * s, 1.250, 0.052), 0.050));
+    const v = (...a) => { if (this.rig.warp) { const t = [0, 0, 0]; this.rig.warp.body(...a, t); a = t; } return new V3(...a); }; const form = this.rig.form; if (form) this.cols.push(...form.springExtra(L, v)); else { for (const s of [1, -1]) this.cols.push(L('chest', 'bust', v(0.030 * s, 1.250, 0.052), v(0.058 * s, 1.250, 0.052), 0.050));
     if (this.chains.some((c) => /skirt_outer/.test(c.src.like || c.name))) this.cols.push(L('hips', 'skirtcone', v(0, 1.02, 0), v(0, 0.66, -0.095), 0.118, 0.175)); // 裙擺外形：袖子、飄帶、長髮不會陷進裙子
-    this.cols.push(L('hips', 'apron', v(0, 1.06, 0.062), v(0, 0.80, 0.075), 0.058)); // 前片與佩飾的外廓：只擋袖子
+    this.cols.push(L('hips', 'apron', v(0, 1.06, 0.062), v(0, 0.80, 0.075), 0.058)); } // 前片與佩飾的外廓：只擋袖子
     this.props = { back: Object.assign(L('chest', 'backprop', new V3(), new V3(), -1), { prop: new V3(0, 0, -1), wide: 0 }), hip: Object.assign(L('hips', 'hipprop', new V3(), new V3(), -1), { prop: new V3(1, 0, 0), wide: 0 }) }; this.cols.push(this.props.back, this.props.hip); // 揹著、佩著的兵器：平時關閉，由 setProp 開啟
     this.chestA = this._anchor('chest'); this.hits = []; const P = new V3(), r = this.rest;
     for (const c of this.chains) {

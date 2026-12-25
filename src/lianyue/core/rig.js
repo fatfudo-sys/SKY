@@ -14,19 +14,21 @@ const PRE = new GX.MeshDepthMaterial({ colorWrite: false, side: GX.DoubleSide, t
 const PRES = new Map(), preOf = (mat) => { const k = mat.userData.preShift; if (!k) return PRE; if (!PRES.has(k)) { const m = PRE.clone(); m.name = 'sheer_prepass_shift'; m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace(/\}\s*$/, `{ vec4 q2 = projectionMatrix * (pView + vec4(0., 0., ${k}, 0.)); gl_Position.z = q2.z / q2.w * gl_Position.w; }\n}`); }; m.customProgramCacheKey = () => 'pre' + k; PRES.set(k, m); } return PRES.get(k); };
 /** 骨架：靜止姿勢所有骨骼「旋轉皆為零」（世界軸對齊），動畫直接寫 bone.rotation / quaternion 即可。 */
 export class Rig {
-  constructor() {
+  /** form：體格（core/form.js）；不給就是漣月 */
+  constructor(form = null) {
+    this.form = form;
     this.root = new GX.Group(); this.root.name = 'Fairy';
     this.bones = []; this.map = {}; this.rest = {}; this.chains = []; this.colliders = []; this.entries = []; this.meshes = {}; this.updaters = [];
     this.owned = {}; this.slot = 'body'; this.active = new Set(['body']); this.allChains = []; this.warp = null; const self = this; // slot：'body' | 'hair:<id>' | 'outfit:<id>'
     this.updaters.push = function (f) { f.slot = self.slot; return Array.prototype.push.call(this, f); }; this.lives = [];
-    const J = JOINTS, b = (n, p, q) => this.bone(n, p, q);
+    const J = form ? form.joints : JOINTS, b = (n, p, q) => this.bone(n, p, q);
     b('hips', null, J.hips); b('spine', 'hips', J.spine); b('chest', 'spine', J.chest); b('neck', 'chest', J.neck); b('head', 'neck', J.head);
     for (const [s, m] of [['L_', (a) => a], ['R_', mir]]) {
       b(s + 'shoulder', 'chest', m(J.L_shoulder)); b(s + 'upperArm', s + 'shoulder', m(J.L_upperArm)); b(s + 'forearm', s + 'upperArm', m(J.L_forearm)); b(s + 'hand', s + 'forearm', m(J.L_hand));
       b(s + 'thigh', 'hips', m(J.L_thigh)); b(s + 'calf', s + 'thigh', m(J.L_calf)); b(s + 'foot', s + 'calf', m(J.L_foot)); b(s + 'toe', s + 'foot', m(J.L_toe));
     }
     // 物理碰撞膠囊：a,b 為靜止世界座標，跟著 bone 走
-    const cap = (bone, a, c, r) => this.colliders.push({ bone, a: V(a), b: V(c), r });
+    const cap = (bone, a, c, r) => this.colliders.push({ bone, a: V(a), b: V(c), r }); if (form) { form.colliders(cap); return; }
     cap('head', [0, 1.60, -0.012], [0, 1.54, 0.0], 0.088); cap('neck', [0, 1.38, -0.02], [0, 1.46, -0.01], 0.036);
     cap('chest', [-0.05, 1.30, -0.004], [0.05, 1.30, -0.004], 0.074); cap('chest', [-0.035, 1.23, 0.012], [0.035, 1.23, 0.012], 0.076); cap('spine', [-0.035, 1.12, 0.014], [0.035, 1.12, 0.014], 0.070);
     cap('hips', [-0.05, 0.94, 0], [0.05, 0.94, 0], 0.092);
@@ -57,7 +59,7 @@ export class Rig {
     if (!geo.index) geo.setIndex([...Array(n).keys()]);
     if (!geo.attributes.normal) geo.computeVertexNormals(); if (!U) geo.setAttribute('uv', new GX.BufferAttribute(new Float32Array(n * 2), 2));
     const uv = geo.attributes.uv, N = geo.attributes.normal, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    const f = opts.skin === 'body' ? bodyWeights : typeof opts.skin === 'function' ? opts.skin : null, rigid = f ? null : opts.skin || 'hips';
+    const f = opts.skin === 'body' ? (this.form ? this.form.anat.bodyWeights : bodyWeights) : typeof opts.skin === 'function' ? opts.skin : null, rigid = f ? null : opts.skin || 'hips';
     const col = new Float32Array(n * 3), sh = new Float32Array(n), ol = new Float32Array(n); const cc = typeof opts.color === 'string' ? new GX.Color(opts.color) : null;
     for (let i = 0; i < n; i++) {
       const p = [P.getX(i), P.getY(i), P.getZ(i)], t = [uv.getX(i), uv.getY(i)]; const w = f ? f(p, i, t) : [[rigid, 1]];

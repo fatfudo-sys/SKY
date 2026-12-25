@@ -9,6 +9,7 @@ import './anim/reactions.js';
 import { MOVES } from './anim/moves.js';
 import './anim/actions.js';
 import './anim/casts.js';
+import './anim/clips_men.js';
 import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';
@@ -60,7 +61,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   let W = null, want = STANCES.includes(stance) ? stance : 'sheathed', at = want === 'drawn' ? 'hand' : want === 'float' ? 'air' : 'body', mount = null, riding = false, show = null, wait = null, dead = false, bare = false, seen = null, sit = 0;
   const grasp = new Grasp(rig), subs = new Map(), cur = { ...pose(), s: 0.8 }, root = pose(), rootInv = pose(), tgt = { ...pose(), s: 1 }, off = { p: new V3(), r: new V3(), t: 9, T: 0.2 };
   const emit = (name, d = {}) => { for (const f of subs.get(name) || []) f({ name, ...d }); for (const f of subs.get('*') || []) f({ name, ...d }); };
-  const G0 = () => W?.grip, kind = () => G0()?.kind, fist = () => kind() === 'fist', clip = () => anim.clip.name;
+  const G0 = () => W?.grip, kind = () => G0()?.kind, fist = () => kind() === 'fist', clip = () => anim.current;
 
   /* ── 動作 ── */
   let loop = 'idle', busy = null, busyT = 0, combo = 0, comboT = 0, queued = null;
@@ -68,11 +69,11 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   const real = (n) => (at === 'hand' && !riding && W && !bare ? armed(kind(), n) : n);
   /** 單次動作做完後該回到哪個循環 */
   const base = () => (riding ? 'swordfly' : real(loop));
-  const relax = (fade = 0.35) => { if (!busy) { const n = base(); if (clip() !== n) anim.play(n, { fade }); } else anim.loop = CLIPS[base()]; };
+  const relax = (fade = 0.35) => { if (!busy) { const n = base(); if (clip() !== n) anim.play(n, { fade }); } else anim.loop = anim.pick(base()); };
   function play(n, o = {}) {
     if (LOOPS.includes(n) || CLIPS[n]?.loop) { loop = n; busy = null; queued = null; if (n === 'meditate') settle(); return riding ? true : anim.play(real(n), o); }
     if (!CLIPS[n]) return false; busy = n; busyT = 0; queued = null; if (free(n)) settle(); const t0 = o.t0 > 0 ? +o.t0 : 0;
-    const ok = anim.play(real(n), { ...o, onDone: (x) => { if (busy === n) { busy = null; comboT = isAttack(n) ? 0.6 : 0; anim.loop = CLIPS[base()]; } o.onDone?.(x); } }); if (ok && t0) anim.time = busyT = Math.min(t0, anim.clip.dur - 0.02); return ok; // t0：從動作的第幾秒開始（略過起手）
+    const ok = anim.play(real(n), { ...o, onDone: (x) => { if (busy === n) { busy = null; comboT = isAttack(n) ? 0.6 : 0; anim.loop = anim.pick(base()); } o.onDone?.(x); } }); if (ok && t0) anim.time = busyT = Math.min(t0, anim.clip.dur - 0.02); return ok; // t0：從動作的第幾秒開始（略過起手）
   }
   /** 手上有兵器、而且該類別有自己的招式時用它；否則舞袖（手持的兵器改以御器方式跟著揮） */
   const moves = () => (at === 'hand' && W && !riding && MOVES[kind()]?.length ? MOVES[kind()] : null);
