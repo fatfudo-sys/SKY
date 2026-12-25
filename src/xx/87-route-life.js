@@ -204,9 +204,10 @@ function syncFigs() {
       if (f.figB == null) continue;
       const an = animId(f); if (an !== f._an) { f._an = an; f._anT = now(); }
       const fl = clamp(1 - (now() - (f.hitT || -9)) / .16, 0, 1);
-      const sp = f._sp || (f._sp = { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, glow: null, vis: true, cmb: 0 });     // pooled per figure (no per-frame object)
+      const sp = f._sp || (f._sp = { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, glow: null, vis: true, cmb: 0, head: 0 });     // pooled per figure (no per-frame object)
       sp.x = f.x; sp.y = f.y; sp.z = f.z; sp.yaw = f.yaw; sp.anim = an; sp.animT = now() - f._anT; sp.hit = fl; sp.glow = f.glowCol || null; sp.vis = !f.gone;
-      sp.cmb = f.state === 'duel' ? 1 : 0;      // duelling: guard arms + weapon in hand while circling (figures.md fix F06)
+      sp.head = 0; sp.cmb = f.state === 'duel' ? 1 : 0;      // duelling: guard arms + weapon in hand while circling (figures.md fix F06)
+      if (f.rx) XX.react.poseFig(f.rx, f, sp, now(), fig.get(f.figB)); else f.rxs = null;      // reactions: 99-zq-react-2-pose.js
       fig.set(f.figB, sp);
     } catch (e) { XX.logErr('routeLife.fig', e); f.figB = null; f.hide = false; }
   }

@@ -234,6 +234,7 @@ const NEAR=[];let nNear=0,tick=0,lastT=-1,lastCam='';
 function stepOut(a){const s=XX.solid;if(!s||!s.blocked||/^sit/.test(a.key)||!s.blocked(a.X,a.Z,a.Y,.12))return;for(const r of[.35,.6,.9])for(let i=0;i<8;i++){const x=a.X+sin(i*PI/4)*r,z=a.Z+cos(i*PI/4)*r,y=hL(OX-x,z-OZ)+OY;if(abs(y-a.Y)<.3&&!s.blocked(x,z,y,.24)){a.X=x;a.Z=z;a.Y=y;a.x=OX-x;a.z=z-OZ;return;}}}
 function move(a,now,close){
   const dt=clamp(now-a.lt,0,3600);a.lt=now;
+  if(a.rx||a.rec&&a.rec.rx){XX.react.poseLife(a,a.rx||a.rec.rx,now,dt);return;}if(a.xq)a.xq.out=1; // startled, fleeing: 99-zq-react-2-pose.js
   if(a.P){
   if(a.lead){const l=a.lead;if(l.lt!==now)move(l,now,close);a.s=l.s+a.ds*a.d0;a.dir=l.dir;a.mv=l.mv;}else{let n=a.s+a.dir*a.spd*a.mv*dt;const L=a.P.len;for(const[u,v]of wetOf(a.P)){const m=((n%L)+L)%L;if(m>u&&m<v){if(dt<1){a.dir=-a.dir;n=a.s;}else n=m<(u+v)/2?u-1-a.seed*30:v+1+a.seed*30;}}a.s=n;}
   const q=pathAt(a.P,a.s,a),lat=a.lat+a.dl;let x=q[0]+q[3]*lat,z=q[1]-q[2]*lat,yaw=atan2(q[2]*a.dir,q[3]*a.dir);
@@ -253,7 +254,7 @@ function lane(a){
 // people make way for each other and for the player: a sideways step, and a stop when somebody stands right in front
 function avoid(dt){
   const P=S.player,px=OX-P.x,pz=P.z-OZ,low=QMG.inLower();const K=1-exp(-dt*3.2);
-  for(let i=0;i<nNear;i++){const a=NEAR[i];if(!a.P||a.lead)continue;if((i+tick)%16===0&&sq(a.x-px)+sq(a.z-pz)<900)lane(a);let push=0,stop=0;const q2=a.W,fx=-sin(q2),fz=cos(q2),co=(a.co||0)*.5*a.dir,mx=a.x+fz*co,mz=a.z-fx*co,rad=a.rad+abs(co)*.9; // two who walk together make way as one
+  for(let i=0;i<nNear;i++){const a=NEAR[i];if(!a.P||a.lead||a.rx)continue;if((i+tick)%16===0&&sq(a.x-px)+sq(a.z-pz)<900)lane(a);let push=0,stop=0;const q2=a.W,fx=-sin(q2),fz=cos(q2),co=(a.co||0)*.5*a.dir,mx=a.x+fz*co,mz=a.z-fx*co,rad=a.rad+abs(co)*.9; // two who walk together make way as one
   const see=(x,z,r,hard,vx)=>{const dx=x-mx,dz=z-mz,f=dx*fx+dz*fz,R=r+rad;if(f<-.5||f>2.6||abs(dx)+abs(dz)>6)return;const s=dx*fz-dz*fx;let w=R-abs(s);if(w>0){let sg=s>=0?1:-1;const near=1-clamp((f-.3)/2.3,0,1),at=a.lat+a.dl,lm=a.wide||3.1;if(abs(at-sg*w*a.dir)>lm&&abs(at+sg*(R+abs(s))*a.dir)<=lm){sg=-sg;w=R+abs(s);}push-=sg*w*near*(hard?1.25:f<.7?1.1:.8);if(f>.1&&f<R+.25&&w>R*.45)stop=max(stop,hard?1:vx);}};
   if(low&&abs(P.y-a.Y)<2)see(px,pz,.45,1,1);for(let j=0;j<nNear;j++){const b=NEAR[j];if(b!==a&&b!==a.lead&&b.lead!==a&&abs(b.x-a.x)<3.2&&abs(b.z-a.z)<3.2&&!b.boat)see(b.x,b.z,b.rad,0,b.P?0:.4);}
   const lim=a.wide||3.1,t=clamp(push*a.dir,-1.3,1.3),tl=clamp(a.lat+a.dl+t,-lim,lim)-a.lat,vl=clamp((mix(a.av||0,tl,abs(t)>.01?1:0)-a.dl)*1.7,-.75,.75);a.vl+=(vl-a.vl)*K;a.dl+=a.vl*dt;a.mv+=((stop>.6?0:1-stop*.3)-a.mv)*min(1,dt*4);if(a.mv<.02)a.mv=0;}
@@ -264,6 +265,7 @@ const SETS=[0,1,2,3].map(()=>({b:new Map(),n:0})),BATCH=[];let used=0;
 function put(set,a,L,now){const m=G.mesh.get(a.key);if(!m)return;while(L<3&&!m[L])L++;while(L>0&&!m[L])L--;if(!m[L])return;let l=set.b.get(m[L]);if(!l)set.b.set(m[L],l={m:m[L],a:[],n:0,base:0,d:1e9});l.a[l.n++]=a;if(a.d<l.d)l.d=a.d;}
 function record(a,o,now){
   const w=a.cw,s=a.cs;let ra,rb=0,bl=0;const sr=s?s.row+((now/s.dur+a.seed*7)%1)*s.n:0;if(a.cs2){ra=sr;rb=a.cs2.row+((now/a.cs2.dur+a.seed*7)%1)*a.cs2.n;bl=a.xf*a.xf*(3-2*a.xf);}else if(a.P||a.go){ra=w.row+a.ph*w.n;if(a.mv<.98){rb=sr;bl=1-a.mv;bl=bl*bl*(3-2*bl);}}else ra=sr;
+  if(a.xq){const r=XX.react.poseRow(a,ra,rb,bl,now);ra=r[0];rb=r[1];bl=r[2];}
   IN[o]=a.X;IN[o+1]=a.Y;IN[o+2]=a.Z;IN[o+3]=a.W;IN[o+4]=ra;IN[o+5]=rb;IN[o+6]=bl;IN[o+7]=a.sc;IN[o+8]=a.c1;IN[o+9]=a.c2;IN[o+10]=a.c3;IN[o+11]=a.c4;IN[o+12]=a.sl;IN[o+13]=a.seed;IN[o+14]=a.girth;IN[o+15]=a.skin;IN[o+16]=a.fade;IN[o+17]=a.face;IN[o+18]=a.shear||0;IN[o+19]=a.hd||0;
 }
 // somebody between the camera and the player's back steps out of the picture
@@ -293,7 +295,7 @@ function drawSet(k,p){
 const here=()=>{if(!CFG.on||!S.cam)return false;const lw=QMG.stats&&S.cam.pos[1]<QMG.cloudY&&QMG.inPlain(S.cam.pos[0],S.cam.pos[2]);if(lw){upNow=false;return G.ok;}upNow=true;return !!(G.okUp&&UPA.length&&LIFE.upHere&&LIFE.upHere());};
 const drawLife=LIFE.draw=refl=>{if(!here())return;frame();const r=drawSet(refl?3:0,G.p=prog());if(!refl){LIFE.stats.drawn=r[0];LIFE.stats.draws=r[1];LIFE.stats.tris=r[2];}};drawLife.label='qzLife:draw';
 const shadowLife=LIFE.shadow=c=>{if(c.i>1||!here())return;frame();drawSet(c.i+1,G.pd);};shadowLife.label='qzLife:shadow';
-Object.assign(LIFE,{person,avoidUp:NEAR});LIFE.near=()=>nNear;LIFE.pk=pk;LIFE.hx=hx;LIFE.hL=hL;LIFE.A=A;
+Object.assign(LIFE,{person,avoidUp:NEAR});LIFE.near=()=>nNear;LIFE.pk=pk;LIFE.hx=hx;LIFE.hL=hL;LIFE.pathAt=pathAt;LIFE.A=A;
 // line-up for the look tool: LIFE.show(['farmer', …], x, z, {yaw, walk, gap}) in world coordinates
 LIFE.show=(keys,x,z,o={})=>{LIFE.flush();LIFE.hide();const gap=o.gap||1.1,y=o.y;keys.forEach((k,i)=>{const D=FIG.ARCH[k],X=x+(i-(keys.length-1)/2)*gap,b={x:OX-X,z:z-OZ,y:0,yaw:0,show:1};const a=D?person(k,b,o.stand?{stand:o.stand}:{}):LIFE.animal(k,b);a.set=1;a.X=X;a.Z=z;a.Y=y!=null?y:hL(OX-X,z-OZ)+OY;a.W=o.yaw||0;if(o.walk!=null){a.go=1;a.mv=1;a.ph=o.walk;}});return A.length;};
 LIFE.hide=()=>{for(let i=A.length-1;i>=0;i--)if(A[i].show)A.splice(i,1);};

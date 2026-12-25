@@ -50,14 +50,14 @@ function human(R,c,ph){
   const t2=wave(q),br=o.stride?0:wave(q,o.breath||1);
   // ---- hips and spine ----
   const bob=w?-(.003+(.030+.024*cos((q*2-.12)*TAU))*clamp(sq(S/s/1.3),.35,1.1)*(o.bob||1))*s:-.004*s+.0015*br,sway=w?cos((q-.14)*TAU)*-.016*s*(o.sway||1):(o.shift||0)*s;
-  P.off=[sway,bob-(o.squat||0),o.lean?-.02*s:0];const tw=w?wave(q,1,.25)*.11*(o.twist==null?1:o.twist):0,li=w?cos((q-.14)*TAU)*.045*(o.sway||1):(o.tilt||0);
+  P.off=[sway,(o.run?0:bob)-(o.squat||0),(o.lean?-.02*s:0)+(o.back||0)];const tw=w?wave(q,1,.25)*.11*(o.twist==null?1:o.twist):0,li=w?cos((q-.14)*TAU)*.045*(o.sway||1):(o.tilt||0);
   P.rot(b.pelvis,(o.lean||0)*.35,tw,li);P.rot(b.spine,(o.lean||0)*.35+st*.5+(o.bend||0)+w*.045,-tw*.8,-li*.9+(o.side||0));P.rot(b.chest,(o.lean||0)*.3+st*.6-.012*br,-tw*.9+(o.turn||0),-li*.3);
   const hd=o.head||[0,0,0];P.rot(b.neck,-(o.lean||0)*.5-st*.45+.02-w*.03+hd[0]*.4,(tw*.4)+hd[1]*.4,0);P.rot(b.head,-(o.lean||0)*.3-st*.30+hd[0]*.6,tw*.3+hd[1]*.6,hd[2]);
   // ---- legs ----
   const foot={};
   for(const[Z,k]of[['L',1],['R',-1]]){
   const A=R.J[b['ft'+Z]],th=b['th'+Z],sh=b['sh'+Z],ft=b['ft'+Z];let to,pitch=0,pole=[k*.10,.05,1];
-  if(o.sq){to=[k*.13*s,A[1],.15*s];pole=[k*.32,1,.5];P.off=[sway,-(R.hipY-.30*s)+bob,-.15*s];}
+  if(o.sq){to=[k*.13*s,A[1],.15*s];pole=[k*.32,1,.5];P.off=[sway,-(R.hipY-(o.low||.30)*s)+bob,-.15*s];}
   else if(o.sit){const kn=[k*.13*s,.43*s+.03,.40*s];to=[k*.14*s,A[1],(.42+(k>0?.02:-.05))*s];P.off=[0,-(R.hipY-.445*s),-.03];pole=[k*.15,.8,.6];}
   else if(w){const f=step(q+(k>0?0:.5),S,o.duty||.62,(o.lift||.085)*s,o.toe==null?1:o.toe,s);pitch=f[2];to=[A[0]*(o.wide==null?.72:o.wide),A[1]+f[1],f[0]+A[2]];pole=[k*(o.out||.06),0,1];}
   else{const m=o.feet?o.feet[k>0?0:1]:[k>0?.02:-.03,k*.012,k*.16];to=[A[0]+m[1]*s,A[1]+(m[3]||0)*s,A[2]+m[0]*s];pole=[k*.15,0,1];pitch=m[4]||0;}
@@ -143,7 +143,7 @@ const CLIPS={
 };
 CLIPS.hold0={...CLIPS.hold,stride:0,n:24,dur:5,shift:.014,tilt:.03};CLIPS.arm0={...CLIPS.arm,stride:0,n:24,dur:5,shift:-.018,tilt:-.035,hd:1,wide:null};
 function pose(name,q){
-  const c=Object.assign({},CLIPS[name]),R=c.R,s=sg(R);
+  const c=Object.assign({},CLIPS[name]),R=c.R,s=sg(R);if(c.fn)c.fn(c,q,s,R);
   if(c.hd&&!c.stride){const h=c.head||[0,0,0],a=c.hd===3;c.head=a?[h[0]+.05*wave(q,2)+.03*wave(q,5),h[1]+.10*wave(q,1,.2),h[2]+.04*wave(q,2,.3)]:[h[0]+.03*wave(q,1),h[1]+(c.hd>1?-1:1)*(.30*(sst(.1,.22,q)-sst(.55,.68,q))-.10),h[2]];}
   if(c.j){const u=clamp((q-.22)/.42,0,1),y=u>0&&u<1?4*u*(1-u)*.24:0,cr=sst(.08,.22,q)*sst(.26,.22,q)+sst(.62,.68,q)*sst(.86,.70,q);c.squat=cr*.07-y;const f=y>0?y:0;c.feet=[[.0,.01,0,f,y>.02?.5:0],[.0,-.01,0,f,y>.02?.5:0]];c.lean=cr*.25;c.head=[-.2,0,0];c.arms=(k,qq,ss,RR,P)=>({hand:P.at(BN.chest,[k*mix(.20,.22,u)*s,RR.chest+mix(-.12,.30*sin(PI*clamp(u,0,1)),sst(0,.3,u))*s,.18*s]),pole:[k,-.4,-.3]});}
   if(c.row){const a=wave(q),v=cos(q*TAU);c.lean=.16+.13*a;c.turn=.12*v;c.feet=[[.22,.02],[-.16,-.04]];c.head=[-.05,.1,0];c.prop=(P)=>{const piv=[-.16+.10*.9,1.12-.52*.9,.34-.9*.9],g=[-.16,1.12,.34],hz=P.at(BN.chest,[-.02,1.13,.36]);const to=[-.02+.17*v,1.10+.03*a,.30+.05*a];const RR=carry(sub(g,piv),[1,0,0],sub(to,piv),[cos(.5*a),.5*a*.9,0]);rigid(P,'prop',RR,sub(piv,app(RR,piv)));const d=nrm([.10,-.52,-.9]);return{a:add(app(RR,g),P.T[BN.prop]),b:P.at(BN.prop,add(g,scl(d,-.20)))};};c.arms=(k,qq,ss,RR,P,p)=>{const g=k<0?p.a:p.b;return{grip:[g,[-.1,.44,.9],[-k*.75,-.6,.2]],pole:[k*.7,-.8,-.3]};};}

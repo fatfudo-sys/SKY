@@ -1366,7 +1366,9 @@ function fxTick(dt) {
 //   anim: a name (ANIM key) or id; animT: seconds since the move started (auto-advances; set 0 to restart)
 //   attacks (atk1/atk2/atk3/leapSlam/throw): windup 0–0.6 s, strike 0.6–0.75 s, recover 0.75–1.1 s
 const FANIM = { idle: 0, walk: 1, talk: 2, bow: 3, wave: 4, swing: 5, sit: 13, nod: 16, cheer: 17,
-  guard: 18, run: 19, atk1: 20, atk2: 21, atk3: 22, cast: 23, dodge: 24, hurt: 25, kneel: 26, block: 27, leapSlam: 28, throw: 29, bowFist: 30, sitDefeated: 31, cheer2: 32 };
+  guard: 18, run: 19, atk1: 20, atk2: 21, atk3: 22, cast: 23, dodge: 24, hurt: 25, kneel: 26, block: 27, leapSlam: 28, throw: 29, bowFist: 30, sitDefeated: 31, cheer2: 32,
+  startle: 33, panic: 34, huddle: 35, peek: 36, guardUp: 37, palm: 38, calm: 39, half: 40, relax: 42 };      // 33 up: 99-zq-react-2-pose.js
+const FALL = [25, 19, 26, 26, 18, 18, 18, 18, 18, 0];      // what the old rig shows for 33 … 42
 const B2 = { SWORD: 1, SABRE: 2, FAN: 4, DAGR: 8, DAGL: 16, FLYSW: 32, SPEARF: 64, VEIL: 128, MASK: 256, MONK: 512, SHEATH: 1024 };
 const FIG_POSE = `
     tP=0.; tY=0.; hP=0.; aLp=.05; aRp=.05; aLr=.06; aRr=-.06; lLp=0.; lRp=0.; sk=0.; dy=0.;
@@ -1621,7 +1623,7 @@ function figDraw(refl) {
     if (v2on && f.fk && f.fk.key) { if (!f.wq) f.wq = XX.time + .9; if (XX.time < f.wq) continue; }      // the bake is a matter of frames: no stand-in flashes up meanwhile
     const o = n * 24;
     figData[o] = f.x; figData[o + 1] = f.y; figData[o + 2] = f.z; figData[o + 3] = f.yaw;
-    figData[o + 4] = f.scale; figData[o + 5] = f.anim; figData[o + 6] = f.animT; figData[o + 7] = f.head;
+    figData[o + 4] = f.scale; figData[o + 5] = f.anim > 32 ? FALL[f.anim - 33] || 0 : f.anim; figData[o + 6] = f.animT; figData[o + 7] = f.head;
     figData[o + 8] = f.c1[0]; figData[o + 9] = f.c1[1]; figData[o + 10] = f.c1[2]; figData[o + 11] = f.bits;
     figData[o + 12] = f.c2[0]; figData[o + 13] = f.c2[1]; figData[o + 14] = f.c2[2]; figData[o + 15] = f.g;
     figData[o + 16] = f.gl[0]; figData[o + 17] = f.gl[1]; figData[o + 18] = f.gl[2]; figData[o + 19] = f.gl[3];
