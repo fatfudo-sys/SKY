@@ -68,7 +68,7 @@ export class Animator {
     this._gait(dt, env); let c = this.clip;
     if (c.events) for (const [t, n] of c.events) if (t0 <= t && this.time > t) this._emit(n, t);
     if (!c.loop && this.time >= c.dur) { const cb = this.onDone; this.onDone = null; this._switch(this.loop, c.out ?? 0.45); this.speed = 1; cb?.(c.as || c.name); c = this.clip; }
-    this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
+    this.rig.carry = !!(this.over || { c }).c.carry; /* 手上的隨身物（阿蓮的壺與傘）：片段寫 carry 才拿著 */ this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
     if (this.over) { const cap = this.capture; this._layer(P, dt); if (this.capture && !cap && !this.snap) { this.late = this.fade; this.capture = false; this.fade = 0; } } // 疊加層的事件（換手）換了底下的動作：這一幀的姿勢仍是舊的，過場留到下一幀才記差距，否則手臂會跳一下
     if (this.lefty) mirror(P); this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
     if (this.springs) { // 與物理系統的橋接：地面高度、動作自帶氣流
