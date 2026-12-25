@@ -178,7 +178,7 @@ const ITEMS = {
   // [equip v4] 煉器 materials (93-gear-refine): 洗煉砂 重鑄詞綴 · 器靈石 開光 · 器魂 拆解所得、可兌換傳世器 · 五行精魄 (below) 注靈
   mt_sand: { name: '洗煉砂', kind: 'mat', sell: 8, desc: '煉器：重鑄詞綴之用。拆解裝備、精英妖物可得，吳貨郎亦有販售' },
   mt_spirit: { name: '器靈石', kind: 'mat', sell: 60, desc: '煉器：為 +10 以上的裝備開光、喚醒器靈之用。拆解地品以上裝備、首領可得' },
-  mt_soul: { name: '器魂', kind: 'mat', sell: 3, desc: '拆解裝備所得的器物殘魂。集滿可在煉器閣兌換一件傳世器' },
+  mt_soul: { name: '器魂', kind: 'mat', sell: 3, desc: '拆解裝備所得的器物殘魂。集滿可在煉器的精修裡兌換一件傳世器' },
   it_compass: { name: '尋脈靈氣盤', kind: 'use', auraTool: 'compass', sell: 35, desc: '使用後 10 分鐘內即時顯示腳下靈氣值、五行偏向與 5 分鐘潮汐爆發點' },
   it_aura_talisman: { name: '測靈符', kind: 'use', auraTool: 'board', sell: 12, desc: '使用後立即揭示全圖所有靈脈熱點本輪 5 分鐘潮汐倍率排行榜' },
   pill_41: { name: '聚氣培元丹', kind: 'pill', sell: 28, xp: 60, healMp: 120, desc: '服下增修為 +60 並回復 120 內力' },
@@ -1266,7 +1266,7 @@ const D = {
     addTaskChoices(d, 'zhou', t => D.zhou(t));
     d.choices.push(buyCh('it_25', PRICE.it_25, t => D.zhou(t)));
     d.choices.push(buyCh('it_43', PRICE.it_43, t => D.zhou(t)));
-    if (XX.craft && XX.craft.open) d.choices.push(ch('借用鍛爐（煉器／淬鍊）', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.craft.open('forging'); return null; }, { pri: true, note: '快捷鍵 L' }));
+    if (XX.craft && XX.craft.open) d.choices.push(ch('借用鍛爐（煉器／淬鍊）', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.craft.open('forging'); return null; }, { pri: true, note: '快捷鍵 U' }));
     if (hasBlade && !(ST.gear.blade && ST.gear.blade.id === 'eq_wp_01')) d.choices.push(ch('佩上快意刀', () => { equip('blade', 'eq_wp_01'); return D.zhou('刀已上身。'); }));
     return d;
   },

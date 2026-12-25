@@ -61,7 +61,8 @@ const ACT = {
   pause: { n: '暫歇・設定', d: -1, m: 1, ...K('pause') },
   skillBook: { n: '技能書', d: -1, m: 1, ...K('skillBook') },
   sheet: { n: '角色與加點', s: '角色', d: -1, m: 1, ...K('sheet') },
-  craft: { n: '煉丹煉器', d: -1, m: 1, ...qm('craft') },
+  craft: { n: '煉丹', d: -1, m: 1, ...qm('craft') },
+  forge: { n: '煉器', d: -1, m: 1, ...qm('forge') },
   farm: { n: '靈田', d: -1, m: 1, ...qm('farm') },
   social: { n: '社交', d: -1, m: 1, ...qm('social') },
   mp: { n: '連線', d: -1, m: 1, ...qm('mp') },
@@ -328,7 +329,12 @@ const RT_ = [
   { k: 'kick', q: '#xxMpKick', back: () => {} },
   { k: 'pad', q: '#xpPad.on', tabs: '.pt button', back: () => padClose() },
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
-  { k: 'craft', q: '#xxCraft.on', tabs: '.cr-tabs .cr-tab', sub: '#xxCraftList [data-gr]', item: '.cr-item', go: '#xxCraftDet .cr-btn:not(#xxCraftEquip):not([disabled])' },
+  // 煉丹、煉器（93-0-craft-kit.js）：對話框、演出、結果各自接手，再來才是整個畫面
+  { k: 'ckD', q: '.ck.on .ck-dlg.on', back: () => XX.craftKit.live().back() },
+  { k: 'ckP', q: '.ck.play .ck-sk', none: true, ok: () => XX.craftKit.live().act('skip', ''), back: () => XX.craftKit.live().act('skip', ''), hint: [['@ok', '略過']] },
+  { k: 'ckR', q: '.ck.res .ck-rs', back: () => XX.craftKit.live().back() },
+  { k: 'craft', q: '#xxAlch.on', tabs: '.ck-l .ck-ph button', sub: '.ck-tb button', item: '.ck-rx', go: '.ck-go:not([disabled])', back: () => XX.craftKit.live().back() },
+  { k: 'forge', q: '#xxForge.on', tabs: '.fg-md button', sub: '.fr-tb button,.fg-gr button', item: '.ck-rx', go: '.ck-go:not([disabled])', back: () => XX.craftKit.live().back() },
   { k: 'social', q: '#xxSocialPanel.on', tabs: '.sc-tabs button', sub: '[data-ch]' },
   { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', sub: '.fm-fl button', item: '[data-plot],[data-seed]', go: '.fm-go:not([disabled])', y: '.fm-all:not([disabled])', yn: '全部收成', yo: 1 },
   { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
@@ -511,7 +517,6 @@ function goBack(hard) {
 }
 function tab(sel, d) {
   const L = [...root.el.querySelectorAll(sel)].filter(e => vis(e) && !e.disabled); if (L.length < 2) return false; let i = L.findIndex(e => isOn(e)); if (i < 0) i = d > 0 ? -1 : 0;
-  if (root.k === 'craft' && sel === root.sub) { const a = L.filter(e => e.dataset.gr === L[0].dataset.gr); return cyc(a, a.findIndex(isOn), d); }
   return cyc(L, i, d);
 }
 function cyc(L, i, d) { L[(i + d + L.length) % L.length].click(); if (cur) hover(cur, false); cur = sig = box = fromItem = null; if (!root.none) { root = findRoot() || root; focus(first(cands())); } return true; }
@@ -679,7 +684,7 @@ function hideUI() { if (rg) rg.classList.remove('on'); if (br) br.classList.remo
 // =====================================================================================================
 const EX = '.xh-kbd,.xh-sl .ky,#xhQuickMenu button>i', SKIP = '#xpPad,#xpBar,#xpCur,#xhFps,#xhGpu,.mp-chat,.sc-log,#xxMpTags,#xxPartyHud,#xtChat,script,style,textarea,select,option,svg,.xp-g,.xp-t';
 const QMA = { med: 'meditate', book: 'skillBook', qz: 'qz', saga: 'saga', pause: 'pause' };
-const XTRA = { N: 'qz', O: 'social', L: 'craft', G: 'farm', V: 'scan', Y: 'saga', Esc: 'pause' };
+const XTRA = { N: 'qz', O: 'social', L: 'craft', U: 'forge', G: 'farm', V: 'scan', Y: 'saga', Esc: 'pause' };
 const keyn = c => ({ Space: '空白', Escape: 'Esc', Tab: 'Tab', Mouse1: '中鍵', Mouse2: '右鍵' }[c] || String(c || '').replace(/^Key|^Digit/, ''));
 let LBL = null;
 function labels() { if (LBL) return LBL; LBL = Object.assign({}, XTRA); for (const a in XX.keyMap) if (ACT[a]) LBL[keyn(codeOf(a))] = a; return LBL; }
@@ -782,7 +787,7 @@ function live() {
 const seg = (k, L) => '<div class="xh-seg">' + L.map(([v, n]) => '<button type="button" data-k="' + k + '" data-v="' + v + '" class="' + (String(C[k]) === String(v) ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
 const SL_ = { sens: ['鏡頭速度', .3, 2.5, .05, v => v.toFixed(2) + '×'], dz: ['左搖桿死區', .04, .4, .01, v => Math.round(v * 100) + '%'], dzR: ['右搖桿死區', .04, .4, .01, v => Math.round(v * 100) + '%'], vib: ['震動強度', 0, 1, .05, v => (v > 0 ? Math.round(v * 100) + '%' : '關')] };
 const row = k => { const q = SL_[k]; return '<label class="rw"><span>' + q[0] + '</span><input type="range" data-k="' + k + '" min="' + q[1] + '" max="' + q[2] + '" step="' + q[3] + '" value="' + C[k] + '"><em>' + q[4](C[k]) + '</em></label>'; };
-const GRP = [['戰鬥與行動', ['attack', 'jump', 'dodge', 'descend', 'interact', 'melee', 'ranged', 'buff', 'pill', 'lock', 'lockNext', 'meditate', 'scan']], ['選單與卷宗', ['quick', 'pause', 'map', 'bag', 'saga', 'skillBook', 'sheet', 'craft', 'farm', 'social', 'qz', 'love', 'tower', 'core', 'mp']], ['鏡頭', ['zoom', 'camBack']]];
+const GRP = [['戰鬥與行動', ['attack', 'jump', 'dodge', 'descend', 'interact', 'melee', 'ranged', 'buff', 'pill', 'lock', 'lockNext', 'meditate', 'scan']], ['選單與卷宗', ['quick', 'pause', 'map', 'bag', 'saga', 'skillBook', 'sheet', 'craft', 'forge', 'farm', 'social', 'qz', 'love', 'tower', 'core', 'mp']], ['鏡頭', ['zoom', 'camBack']]];
 const clean = s => s.replace(/\s*\([^()]*(STANDARD GAMEPAD|Vendor:)[^()]*\)\s*/i, '').trim() || s;
 const VIEW = {
   st() {

@@ -181,7 +181,7 @@ body.xx-game{--ink:#26221e;--ink2:#5d5448;--ink3:#8c8170;--paper:#f3ebd9;--paper
 body.xx-game #tgCard,body.xx-game #toast,body.xx-game #vzoom{display:none!important}
 body.xx-game #gl{cursor:default}
 body.xx-game #gl:active{cursor:grabbing}
-body.xx-game #xhBtns,body.xx-game #xxCraftBtn,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
+body.xx-game #xhBtns,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
@@ -1271,7 +1271,8 @@ const QM_ITEMS = [
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
   ['map',    '圖', '輿圖',     'M',   () => openModal('map')],
-  ['craft',  '煉', '煉丹煉器', 'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open(); }],
+  ['craft',  '丹', '煉丹',     'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open('alchemy'); }],
+  ['forge',  '器', '煉器',     'U',   () => { if (XX.craft && XX.craft.open) XX.craft.open('forging'); }],
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
