@@ -9,7 +9,7 @@ function rec(id) {
   return (cache[id] = { id, type: 'forging', gear: true, cat, g, tier: g + 1, reqLv: q.lv, name: GG.GRADES[g].n + '・' + catName(cat), out: null, qty: 1, base: q.base, stones: q.stones, time: q.time, xp: q.xp, mats: GEAR_MATS[CAT_CLASS[cat]][g], desc: '造型、五行、能力與名字，出爐才知道。' });
 }
 const realmHi = () => GG.capsFor('forge', { realm: PL.tier | 0 })[1];
-function blocked(r) { const lv = CR.stats('forging').lv; if (lv < r.reqLv) return '須煉器師 ' + r.reqLv + ' 級（現為 ' + lv + ' 級）'; const h = realmHi(); return r.g > h ? '境界未至：目前最高只能鍛造' + GG.GRADES[h].n : ''; }
+function blocked(r) { const lv = CR.stats('forging').lv; if (lv < r.reqLv) return '須煉器師 ' + r.reqLv + ' 級（現為 ' + lv + ' 級）'; const h = realmHi(); if (r.g <= h) return ''; let nm = ''; for (let t = 1; t < 12; t++) if (GG.realmCap(t) >= r.g) { const R = XX.realm && XX.realm.realms && XX.realm.realms[t - 1]; nm = R ? R.name : ''; break; } return '境界未至：' + (nm ? '到' + nm + '才鍛得成' : '目前最高只能鍛造') + GG.GRADES[nm ? r.g : h].n; }
 
 // ---- 五行：每份材料按種類與星等加幾個百分點，合計至多九成；剩下的照天然的機會 ----
 const elMats = (r, ch) => (Array.isArray(ch && ch.els) ? ch.els.filter(id => EL_MAT[id] && TL.items[id]).slice(0, EL_MAX) : []);
