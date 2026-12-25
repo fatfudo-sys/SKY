@@ -82,7 +82,7 @@ export class Rig {
   /** 依目前畫質簡化尚未成形的部位（背景執行緒）：每件得到近看、遠看（描邊共用）與投影三份索引，共用同一份頂點。之後才呼叫 finalize() */
   async reduce(pause = null) {
     if (!DETAIL.on) return; const at = this.bones.map((b) => this.rest[b.name]), jobs = []; let t = performance.now();
-    for (const e of this.entries.filter((e) => !e.done && !e.lists && (!e.mat.transparent || e.sheer))) { jobs.push(reduce(jobOf(e, at)).then((r) => { e.lists = r.lists; e.S = r.S; e.keep = r.keep; })); if (pause && performance.now() - t > 7) { await pause(); t = performance.now(); } }
+    for (const e of this.entries.filter((e) => !e.done && !e.lists && (!e.mat.transparent || e.sheer))) { const job = jobOf(e, at); if (this.form && e.part === 'head') job.face = job.N; /* 臉不可有翻面的碎三角 */ jobs.push(reduce(job).then((r) => { e.lists = r.lists; e.S = r.S; e.keep = r.keep; })); if (pause && performance.now() - t > 7) { await pause(); t = performance.now(); } }
     await Promise.all(jobs);
   }
   /** 把尚未成形的幾何做成網格；可多次呼叫（換裝時才建新部位）。新骨骼只會附加在後面，舊網格的骨索引不變。

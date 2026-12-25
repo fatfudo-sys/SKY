@@ -454,7 +454,8 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   /** 頸到鎖骨：以體格的身體表面為底 */
   function neckMesh() {
     const soft = form.stage === 'child' ? 0.2 : 1 /* 孩子的頸沒有喉結，筋骨不顯 */, J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - 0.075, top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
-    for (let k = 0; k <= nv; k++) { const y = lerp(bot, top, k / nv); rows.push([]); for (let i = 0; i < nu; i++) {
+    const tuck = new Array(nu).fill(1); // 上緣若露在下顎外（瘦臉），整圈往頸軸收進頭裡
+    for (let n = -1; n <= nv; n++) { const probe = n < 0, k = probe ? nv : n, y = lerp(bot, top, k / nv); if (!probe) rows.push([]); for (let i = 0; i < nu; i++) {
       const th = i / nu * Math.PI * 2, up = smooth(chin - 0.004, top, y), h = anat.around(y, th, 0, trunk, 0, lerp(-0.030, -0.012, clamp((y - bot) / (top - bot)))) || { p: [0, y, 0], n: [0, 0, 1] }; let [px, , pz] = h.p; const sx = Math.abs(Math.sin(th)), a = th > Math.PI ? th - Math.PI * 2 : th, ax = Math.abs(px) / MM, fr = Math.cos(th) > 0 ? 1 : 0; let d = 0;
       d += (soft < 1 ? 0 : form.stage === 'adult' ? 4.6 : 3.6) * gauss(ax, 6.2) * gauss((y - (chin - 0.026)) / MM, 7.5) * fr;                               // 喉結
       const t = clamp((y - pit) / (chin + 0.02 - pit)), mx = lerp(9, 46, t); d += 1.5 * soft * gauss(ax - mx, 5.5) * smooth(-0.02, 0.12, t) * (1 - smooth(0.7, 1, t)) * fr;   // 胸鎖乳突肌
@@ -462,6 +463,8 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
       d += 2.8 * soft * gauss((y - (pit - 0.004 + 0.10 * Math.max(0, ax - 12) * MM)) / MM, 4.8) * smooth(8, 18, ax) * (1 - smooth(95, 125, ax)) * fr * q; // 鎖骨
       d += 9 * Math.pow(up, 1.5) * (0.7 + 0.3 * sx);                                                                                          // 上緣外擴，接進下顎底
       px += h.n[0] * d * MM; pz += h.n[2] * d * MM; void a;
+      if (probe) { let f = 1; while (f > 0.4 && anat.headSDF([px * f, y, -0.012 + (pz + 0.012) * f]) > -0.002) f -= 0.04; tuck[i] = f; continue; }
+      if (tuck[i] < 1) { const f = lerp(1, tuck[i], smooth(0.15, 1, up)); px *= f; pz = -0.012 + (pz + 0.012) * f; }
       const s = 1 - 0.50 * smooth(chin - 0.030, chin - 0.002, y) * (0.55 + 0.45 * Math.max(0, Math.cos(th)));
       const P = [px, y - DY, pz]; rows[k].push(addX({ pos: () => P, col: white, ol: 0.9 * smooth(bot, bot + 0.02, y), sh: s, face: -1, auto: true, neck: true }));
     } }

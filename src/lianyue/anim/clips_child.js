@@ -25,7 +25,7 @@ const FID = [
 const c_idle = { as: 'idle', loop: true, dur: 24, expr: { smile: 0.22 }, breathe: 0.9, look: 1, keys: [{ t: 0, ...CSTAND, L: BELT, R: BELT }],
   extra(P, t) {
     const n = floor(t / 3.4), u = t - n * 3.4, side = hash(n) < 0.5 ? -1 : 1, prev = hash(n - 1) < 0.5 ? -1 : 1, W = lerp(prev, side, sm(0, 0.8, u)), w = W * 0.75 + 0.25 * drift(t);
-    const fn = floor(t / 13), fx = t - fn * 13 - 8, F = FID[(floor(hash(fn + 5) * 97) + fn) % FID.length], fw = sm(0, 0.7, fx) * (1 - sm(0.7 + F.hold, 1.4 + F.hold, fx)), q = 1 - fw;
+    const fn = floor(t / 13), fx = t - fn * 13 - 8, F = FID[[2, 0, 3, 1][((fn % 4) + 4) % 4]], fw = sm(0, 0.7, fx) * (1 - sm(0.7 + F.hold, 1.4 + F.hold, fx)), q = 1 - fw;
     add(P, 'hip', w * 0.018 * q, -0.003 * abs(w), 0); add(P, 'hipR', 0, w * 0.05 * q, w * 0.030 * q); add(P, 'spine', 0, -w * 0.02, -w * 0.030 * q); add(P, 'head', 0, 0, w * 0.030);
     const b = q * sm(0.9, 1.3, u) * (1 - sm(2.0, 2.5, u)) * (hash(n + 21) < 0.6 ? 1 : 0); // 腳跟離地：另一隻腳踮起來晃
     if (b > 0) tiptoe(P, b * (0.34 + 0.08 * sin(t * 6)), [W > 0 ? 'R' : 'L']);

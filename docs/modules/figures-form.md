@@ -2,7 +2,7 @@
 
 漣月沒有 `form`，走原本的 `core/anatomy.js`、`custom/shape.js`、`parts/head.js`，一步都不多算。其他人是「體格」：一組體型表＋臉型規格，頭、手、骨架、碰撞、動作換算、滑桿全部由它推得。
 
-目前有 `mYouth`（青年，19 歲以上，1.80 m）與 `mAdult`（成年，約 30，1.83 m）。幼年、長者、女性體格尚未加入。
+目前有 `mYouth`（青年，19 歲以上，1.80 m）與 `mAdult`（成年，約 30，1.83 m），以及幼年 `mChild`（男童）、`fChild`（女童），約 10 歲，1.36 m。長者、成年女性體格尚未加入。
 
 ```js
 const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit: 'xiaochuan', body: { shoulder: .3 }, face: { eye: 'phoenix' } } });
@@ -24,10 +24,36 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `parts/head_kit.js`、`head_men.js` | 參數化的頭、耳、頸到鎖骨；表情、眨眼、視線 |
 | `parts/hands_kit.js` | 手（骨名與漣月相同） |
 | `anim/clips_men.js` | 男性的站、走、跑、展示 |
+| `forms/child.js`、`forms/face_child.js` | 幼年體型表與臉型規格（直筒軀幹、只有身高滑桿、`headK` 頭略大、`weaponK` 兵器小一號、五官拉點減半） |
+| `parts/hair_child.js`、`parts/robe_child.js` | 童髮四款 `c_crop`／`c_knot`／`c_buns`／`c_braids`；童裝兩套 `c_duanhe` 交領短褐、`c_jiaao` 夾襖束腳褲 |
+| `forms/face_presets.js` | 男性臉型四種、眉眼四種（青年、成年共用） |
+| `anim/clips_child.js`、`anim/clips_forms.js` | 幼年的站走跑；男性與幼年的持械動作、徒手三式、單次動作與可換的架式 |
 | `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型五款：`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
 | `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
 | `parts/robe_xiaochuan.js`、`parts/robe_xingbiao.js` | 曉川衣（男主角自己的衣服；青年為左肩披覆，成年為短披肩、長擺過膝）、行鏢勁裝 |
 | `parts/hair_plain.js`、`parts/robe_plain.js` | 素布衣與簡單束髮（`m_plain`），給路人用 |
+
+## 幼年（`form.stage === 'child'`）
+
+- 衣服只能用全身包覆的童裝：領口貼頸、長袖、長褲、鞋襪齊全。`test-cast.mjs` 會從身體往外打射線，檢查頸根到腳踝、肩到手腕都有衣料。
+- 沒有胸、腰、臀的塑形，滑桿只有身高。
+- **道侶、情緣的功能與台詞一律關閉**：由遊戲端依 `form.stage === 'child'` 判斷。這裡只提供欄位，遊戲端尚未接上。
+
+## 同一底稿的不同臉
+
+```js
+look: { form: 'mAdult', face: { type: 'square', brows: 'narrow', eye: 'apricot' } }
+```
+
+- `type`（`LY.FACE_TYPES`）：`square` 方正、`oval` 溫潤鵝蛋、`round` 圓朗、`gaunt` 瘦削。`brows`（`LY.BROW_EYES`）：`phoenix` 丹鳳劍眉、`droop` 垂尾溫眼平眉、`bright` 圓亮眼短濃眉、`narrow` 細長單瞼濃直眉。不寫＝底稿本人。
+- 改的是臉型規格本身，不是拉點，所以能與眼型、臉型、嘴型預設和拉點疊加。和 `form` 一樣只在建立時有效，之後 `setLook` 會忽略。漣月與幼年不收這兩欄。
+- 換了 `brows` 的人沒有左眉缺口（那是主角的記號）。
+
+## 動作
+
+- `form.clips` 由 `forms/index.js` 自動補上 `MOVES_M`／`MOVES_C`；體格自己寫的優先。涵蓋站、走、跑、跳、旋、拱手、施法、揮手、徒手三式，以及劍、刀、長刀、大刀、棍、杖、拳的站走跑跳旋。其餘動作（道具、受擊、各門派招式）仍是漣月的片段，由 `ik.js` 換算。
+- 換架式：`a.setMoves({ idle: 'm_idle_fold', sword_idle: 'm_sword_guard' })`，`null` 還原，不進存檔。名單在 `LY.IDLES`：負手、抱臂、扶腰、疊手、文士；垂劍、起手、拖劍。
+- 兵器掛在身上的位置由 `form.fromHer(x, y, z, out)` 從漣月的位置換算。
 
 ## 給頭髮、衣服作者的介面（不會再改）
 
@@ -70,5 +96,6 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 ```
 node tools/cast.mjs OUT.png --who mYouth,mAdult,lianyue --view face,q34,side,half,lineup
 node tools/cast.mjs OUT.png --who mYouth --view face --expr smile,joy,angry,blink:0.5
+node tools/cast.mjs OUT.png --who mYouth --weapon taisu --clips idle,walk@1.35,run@4.4 --times 0.5,0.7,0.9 --view fullq   # 動作連續圖
 node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、權重、動作、腳滑、滑桿、存檔
 ```

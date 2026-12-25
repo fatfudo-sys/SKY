@@ -26,8 +26,8 @@ function smoothNormals(P, I, N, W = weld(P)) {
 
 /** P 位置；I 索引；attrs：[{ a:陣列, n:分量數, s:一單位折合幾公尺 ｜ 'n:0.3'（以這一層的 tol 對應容許偏差 0.3）, to:只管到第幾層（預設全部） }]
  *  levels：[{ tol 公尺, k 屬性容許偏差的倍率, len 邊長上限, turn 三角形最多轉多少（餘弦）, bare:true 只看形狀 }]，由細到粗，後一層接著前一層做。
- *  code：值不同的頂點不可合併；lock：不動的頂點。回傳各層的索引 */
-function simplify(P, I0, attrs, levels, { code = null, lock = null } = {}) {
+ *  code：值不同的頂點不可合併；lock：不動的頂點；face：原本的頂點法線，給了就不准三角形逐步轉到背面。回傳各層的索引 */
+function simplify(P, I0, attrs, levels, { code = null, lock = null, face = null } = {}) {
   const n = P.length / 3, { rep, ring } = weld(P, n), all = []; let use = all, I = new Uint32Array(I0.length), o0 = 0;
   for (const { a, n: k, s, to: until = 9 } of attrs) for (let c = 0; c < k; c++) { let lo = Infinity, hi = -Infinity; for (let i = c; i < a.length; i += k) { const v = a[i]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > 1e-6) all.push([a, k, c, s, until]); }
   for (let t = 0; t < I0.length; t += 3) { const a = rep[I0[t]], b = rep[I0[t + 1]], c = rep[I0[t + 2]]; if (a !== b && b !== c && a !== c) { I[o0++] = I0[t]; I[o0++] = I0[t + 1]; I[o0++] = I0[t + 2]; } } I = I.slice(0, o0);
@@ -49,7 +49,8 @@ function simplify(P, I0, attrs, levels, { code = null, lock = null } = {}) {
     const X = P[p * 3], Y = P[p * 3 + 1], Z = P[p * 3 + 2], x = P[q * 3], y = P[q * 3 + 1], z = P[q * 3 + 2];
     for (let e = first[p]; e < first[p + 1]; e++) { const t = T[e], b = t - t % 3, k = t % 3, u = rep[I[b + (k + 1) % 3]], v = rep[I[b + (k + 2) % 3]]; if (u === q || v === q) continue;
       const ax = P[u * 3], ay = P[u * 3 + 1], az = P[u * 3 + 2], bx = P[v * 3] - ax, by = P[v * 3 + 1] - ay, bz = P[v * 3 + 2] - az, cx = X - ax, cy = Y - ay, cz = Z - az, dx = x - ax, dy = y - ay, dz = z - az, l = dx * dx + dy * dy + dz * dz; if (l > len2 && l > cx * cx + cy * cy + cz * cz) return false;
-      const m = by * cz - bz * cy, n0 = bz * cx - bx * cz, r = bx * cy - by * cx, M = by * dz - bz * dy, N = bz * dx - bx * dz, R = bx * dy - by * dx; if (m * M + n0 * N + r * R <= turn * Math.sqrt((m * m + n0 * n0 + r * r) * (M * M + N * N + R * R))) return false; }
+      const m = by * cz - bz * cy, n0 = bz * cx - bx * cz, r = bx * cy - by * cx, M = by * dz - bz * dy, N = bz * dx - bx * dz, R = bx * dy - by * dx; if (m * M + n0 * N + r * R <= turn * Math.sqrt((m * m + n0 * n0 + r * r) * (M * M + N * N + R * R))) return false;
+      if (face) { const Q3 = q * 3, U = u * 3, W = v * 3, f = (i) => face[Q3 + i] + face[U + i] + face[W + i], n1 = f(0), n2 = f(1), n3 = f(2), nl = hyp(n1, n2, n3), s = (M * n1 + N * n2 + R * n3) / (hyp(M, N, R) * nl || 1); if (s < .3 && s < (m * n1 + n0 * n2 + r * n3) / (hyp(m, n0, r) * nl || 1)) return false; } }
     return true;
   }
   for (const [li, L] of levels.entries()) { use = all.filter((q) => q[4] >= li);
