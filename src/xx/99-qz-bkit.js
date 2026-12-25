@@ -182,7 +182,7 @@ float d=distance(uCam,vW);
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
- if(vM==16)m=xmTri(L,vW,N,0.,d);
+ if(vM==16){bool k=ax>2.5&&ax<3.5;m=xmTri(L,k?vW*vec3(1.1,.20,1.1):vW,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);
@@ -255,7 +255,7 @@ float d=distance(uCam,vW);
   float cov=ax<.5?.30:ax<1.5?.42:.33;b=mix(b,cov,smoothstep(.03,.09,px));vec3 pa=vec3(.70,.64,.51)*.64;alb=mix(pa,alb,b);ao*=mix(.80,1.,b);glow=vX.y*WG*(1.-b);rough=mix(.9,rough,b);}
  float sh=treeSh(vW,G);vec3 c;
  if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
- if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*(.45+.3*a));c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
+ if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*(.12+.62*a));c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
  else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
  if(vM==12||vM==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.62);
