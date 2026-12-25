@@ -1,0 +1,63 @@
+# 人物體格（form）：男女老少共用的底座
+
+漣月沒有 `form`，走原本的 `core/anatomy.js`、`custom/shape.js`、`parts/head.js`，一步都不多算。其他人是「體格」：一組體型表＋臉型規格，頭、手、骨架、碰撞、動作換算、滑桿全部由它推得。
+
+目前有 `mYouth`（青年，19 歲以上，1.80 m）與 `mAdult`（成年，約 30，1.83 m）。幼年、長者、女性體格尚未加入。
+
+```js
+const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_plain', outfit: 'm_plain', body: { shoulder: .3 }, face: { eye: 'phoenix' } } });
+```
+
+- `look.form` 只在建立時有效；換體格要重建角色（`setLook` 會忽略它）。`mergeLook` 換體格時從該體格的 `look` 起算。
+- 髮型、服裝、滑桿以該體格的 `hairs`、`outfits`、`sliders` 為準，別的體格的名字會被略過。
+- 顏色的底是 `form.colors`；`look.colors` 只存玩家改過的。介面顯示預設色時：`a.fairy.form?.colors[slot] ?? DYES[slot].src`。
+
+## 檔案
+
+| 檔 | 內容 |
+|-|-|
+| `forms/male.js`、`forms/index.js` | 體型表、目錄（用到才計算） |
+| `forms/face_men.js` | 臉型規格：橫斷面、眼瞼、眉、鼻、口、耳、著色 |
+| `core/form.js` | 表 → 與 `anatomy.js` 同名的函式組、碰撞體、動作換算、握持尺寸 |
+| `core/face.js` | 臉的雕塑場 `z = F(x, y)` 與拉點位置 |
+| `custom/form_shape.js` | 體型滑桿、五官拉點的形變（拉點名稱與眼型、臉型、嘴型預設都與漣月共用） |
+| `parts/head_kit.js`、`head_men.js` | 參數化的頭、耳、頸到鎖骨；表情、眨眼、視線 |
+| `parts/hands_kit.js` | 手（骨名與漣月相同） |
+| `anim/clips_men.js` | 男性的站、走、跑、展示 |
+| `parts/hair_men.js`、`parts/robe_plain.js` | **暫用**的頭髮與衣服 |
+
+## 給頭髮、衣服作者的介面（不會再改）
+
+1. 部位檔放 `parts/`，`export async function build(ctx)`；在 `custom/wardrobe.js` 的 `LOAD` 登記。一檔多款用 `'檔名:款名'`，由 `ctx.only` 分辨。
+2. 在體格的 `hairs`／`outfits` 登記：`m_xxx: { name, parts: ['hair_men:m_xxx'], slots: [色槽…] }`。
+3. 尺寸**一律由 `ctx.anat` 取**，不寫死座標：
+   - `around(y, θ, 離身)`、`hitFront(x, y, 離身)`、`hitBack`、`project(p, 離身)`、`torsoAt`、`armAt`、`legAt`、`JOINTS`。預設距離場就是這個體格的身體；肩以上的衣身請傳 `anat.torsoSDF`，才不會連手臂一起量到。
+   - 頭髮貼 `anat.headSDF`；髮際線：`ctx.form.face.spec.hairline`。
+   - 臉的座標（眼高 1.5250 的「頭部座標」）換成靜止座標：`y + ctx.form.headDy`。
+4. 蒙皮：貼身的用 `skin: 'body'` 或 `anat.bodyWeights`；飄動的用 `rig.chain`。鏈名沿用 `springs.js` 的前綴（`hair_back*`、`sleeve*`、`skirt_outer*`、`skirt_front*`、`acc_*`）就有現成手感。
+5. 頸、鎖骨上段與手腕以上約 10 公分的皮膚由底座提供。衣服離身至少 4 mm。
+6. 每做一小段就 `await ctx.rest()`。不要改 `parts/head*`、`hands_kit`。
+7. 頭髮的網格名以 `hair_` 開頭。頭部位檔名以 `head_` 開頭、手以 `hands_` 開頭（精細度依此決定）。
+
+## 新增一個體格
+
+1. 在 `forms/` 寫一份表（欄位同 `male.js`）與臉型規格，加入 `forms/index.js`。
+2. `parts` 第一個一定是頭。`stage: 'child'` 的體格：`sliders` 只給 `height`、衣服一律全身包覆、沒有任何胸腰臀塑形，也不開放任何道侶功能（由遊戲端以 `form.stage` 判斷）。
+3. 專屬動作登記在 `form.clips`（`{ idle: 'm_idle' }`），片段寫 `as: 'idle'`；對外名稱不變。沒有登記的動作用漣月的，手臂與腿會自動換算。
+4. 動作第一格要從完整姿勢（如 `MSTAND`）寫起；同一格不可同時寫 `B` 與 `L`／`R` 的同一欄，會出現 NaN。
+
+## 臉型規格重點
+
+- `sect`：`[高, 半寬, 前緣 z, 最寬處 z, 後緣 z]`。下半臉的長短、下巴寬窄、下顎角都在這裡。
+- `shape`：眉骨 `brow`、顴 `zygoma`、顴下 `hollow`、頦 `chin`、下顎線 `jaw`（公釐）。
+- `eye.up`／`eye.lo`：上下瞼（公釐，原點為眼中心）；`close` 闔眼線下沉量；`crease` 雙眼皮高。
+- `brow.notch`：角色左眉尾的缺口 `[位置 0..1, 寬]`，是男主角的識別，青年、成年都有。
+- `paint`：腮紅、眼窩、唇色濃度、鼻影、`plane` 骨相明暗、`lines` 年紀紋、`stubble` 鬍青。
+
+## 檢查
+
+```
+node tools/cast.mjs OUT.png --who mYouth,mAdult,lianyue --view face,q34,side,half,lineup
+node tools/cast.mjs OUT.png --who mYouth --view face --expr smile,joy,angry,blink:0.5
+node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、權重、動作、腳滑、滑桿、存檔
+```
