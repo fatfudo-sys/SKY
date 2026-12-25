@@ -1288,7 +1288,7 @@ const QM_ITEMS = [
   ['scan',   '探', '探靈術',   'V',   () => { if (XX.aura && XX.aura.scan) XX.aura.scan(); }],
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
-];
+].filter(it => it[0] !== 'love' || !(XX.heroIsChild && XX.heroIsChild()));      // 主角是幼年時沒有情緣譜
 const qmInfo = $('#xhQMInfo');
 let qmInfoTimer = 0, qmGatherOpen = false;
 if (qmInfo) qmInfo.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-qmg]'); if (!g) return; e.stopPropagation(); qmGatherOpen = !qmGatherOpen; g.classList.toggle('open', qmGatherOpen); });

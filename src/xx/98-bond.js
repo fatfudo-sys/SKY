@@ -38,6 +38,7 @@
   // ---------------------------------------------------------------------------------------------
   // world state helpers
   // ---------------------------------------------------------------------------------------------
+  const kid = () => !!(XX.heroIsChild && XX.heroIsChild());      // 主角是幼年：整條情緣線不出現（人物、對話、心事、通知）
   const main = () => (TL.state && TL.state.main) | 0;
   const joined = () => { try { return !!(TL.joined && TL.joined()) || (RL.stage && RL.stage() === 'done'); } catch (e) { return false; } };
   const chap = () => { try { return (XX.ch1 && XX.ch1.state && XX.ch1.state.chapter) | 0; } catch (e) { return 0; } };
@@ -303,7 +304,7 @@
   // ---------------------------------------------------------------------------------------------
   const ch = (label, act, pri, o) => Object.assign({ label, act, pri: !!pri }, o || {});
   function dlg(text, choices) { return { id: 'bond', seal: B.giv[0], name: NAME(), title: title() + '・' + affName() + ' ' + hearts(), text: fill(text), choices: choices || [] }; }
-  const talk = d => { try { XX.ui.talk(d); } catch (e) { XX.logErr('bond.talk', e); } };
+  const talk = d => { if (kid()) return; try { XX.ui.talk(d); } catch (e) { XX.logErr('bond.talk', e); } };
   const CHAT = [
     ['你今天氣色不錯。……我是說，練功練得不錯。', '秦師父又誇你了，我聽見了。', '下雨了，你帶傘沒？'],
     ['宗門的飯沒有沈嬸做的好吃。', '我今天又突破了一點。不過放心，我會等你——不對，是你別等我，我會追上你。', '那把木劍，你還留著嗎？'],
@@ -348,6 +349,7 @@
   // events: task progress
   // ---------------------------------------------------------------------------------------------
   XX.on('enemyKilled', e => {
+    if (kid()) return;
     const a = B.act; if (!a || !e) return; const b = BEAT(a.id); if (b.task.k !== 'kills') return;
     const t = b.task; if (t.at && hyp(e.x - t.at.x, e.z - t.at.z) > t.r) return;
     if (e.rival || e.dummy) return;
@@ -355,6 +357,7 @@
   });
   let lastNote = -1;
   function noteTick() {
+    if (kid()) return;
     if (B.act) return; const b = available();
     const k = b ? b.id : '';
     if (k && k !== lastNote && B.note !== k) { B.note = k; bsave(); toast('〔情緣〕' + NAME() + '似乎有話想對你說（' + b.t + '）'); }
@@ -394,6 +397,7 @@
       }
     } else if (DU.on && !busy()) endDu();
     if ((slow -= dt) > 0) return; slow = .3;
+    if (kid()) { if (NPC.fig) { try { RL._int.rmFig(NPC.fig); } catch (e) { /* */ } NPC.fig = null; } if (NPC.it) NPC.it.off = true; return; }
     try { skipStale(); sync(); noteTick(); } catch (e) { XX.logErr('bond.tick', e); }
   }, 'bondTick');
 
@@ -404,7 +408,7 @@
   if (Array.isArray(XX.EVENTS) && XX.EVENTS.indexOf('bondBeat') < 0) XX.EVENTS.push('bondBeat');
   XX.bond = {
     get state() { return B; }, name: NAME, beats: BEATS, place, power: bondP, kit, talk: () => talk(home()),
-    start, stopPractice, practicing: () => DU.prac && busy(), affName,
+    start: prac => (kid() ? null : start(prac)), stopPractice, practicing: () => DU.prac && busy(), affName,
     debugBeat(i) { B.beat = Math.max(0, Math.min(BEATS.length, i | 0)); B.act = null; bsave(); return current(); },
     pos: () => ({ x: NPC.x, z: NPC.z })
   };

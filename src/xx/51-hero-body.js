@@ -9,6 +9,12 @@ const P = S.player, PL = XX.player, CFG = HERO.cfg = {
   budget: 5, budgetTitle: 28, share: .22, shareTitle: .6,   // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面，後者不超過 50 毫秒就不覺得卡）；機器很慢時放寬到幀時間的 share
   face: .57, shade: .54, sunMax: .84, skin: .88, skinShade: .92, hairShade: .80, shadeK: 1.10, cool: .72, rim: .85, rimFar: .22                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限；肌膚受光的最低亮度、肌膚與頭髮的背光至少是受光的幾倍；背光＝天光的幾倍、往灰靠多少（她的陰影色本身已偏藍，再乘藍天光會變成一身藍白）；輪廓光隨日光的比例、遠看時剩多少
 };
+// 其他人物（開發中，還沒有接上創角）：網址加 #cast=mYouth|mAdult|mChild|fChild，可再加 &hair=m_tail&outfit=xingbiao&type=square&brows=phoenix。
+// 只在這次開啟時有效：不看也不寫存檔裡的造型。沒有這一段就是漣月，走原本的路
+const CAST = (() => { const h = location.hash || '', g = k => { const m = new RegExp('[#&]' + k + '=(\\w+)').exec(h); return m ? m[1] : undefined; }, form = g('cast'); if (!/^(mYouth|mAdult|mChild|fChild)$/.test(form || '')) return null; const l = { form }, f = {}; for (const k of ['hair', 'outfit']) if (g(k)) l[k] = g(k); for (const k of ['type', 'brows']) if (g(k)) f[k] = g(k); if (f.type || f.brows) l.face = f; return { form, stage: /Child$/.test(form) ? 'child' : form === 'mAdult' ? 'adult' : 'youth', look: l }; })();
+HERO.cast = CAST ? { form: CAST.form, stage: CAST.stage } : null;
+/** 主角現在是不是幼年。情緣、道侶的一切功能都要先問這一句（98-bond、99-daolv） */
+XX.heroIsChild = () => !!(HERO.cast && HERO.cast.stage === 'child');
 let LY = null, av = null, R = null, scene = null, gen = null, dead = false, fails = 0;
 HERO.kind = 'none'; HERO.progress = 0; HERO.stage = '';
 let sayReady; HERO.whenReady = new Promise(r => { sayReady = r; });
@@ -95,7 +101,7 @@ async function start() {
     HERO.level = level(); LY.setDetail(HERO.level); LY.setHost({ glsl: hostGLSL(), uniforms: U });   // 網格、貼圖、布料的精細度依畫質（src/lianyue/core/detail.js）
     const mark = () => { worst = Math.max(worst, now() - Math.max(last, frT || 0)); };   // 等背景執行緒時畫面照跑，不算停頓
     const h = XX.hero && XX.hero.get ? XX.hero.get() : null;
-    av = await LY.createAvatar({ look: LY.cleanLook(h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { HERO.progress = .7 * k; }, onPause: async () => { mark(); if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
+    av = await LY.createAvatar({ look: LY.cleanLook(CAST ? CAST.look : h && h.look ? h.look : LOOK0), weapon: { id: 'mujian' }, stance: 'sheathed', onProgress: async (n, k) => { HERO.progress = .7 * k; }, onPause: async () => { mark(); if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
     tall(); mark(); HERO.stage = 'gpu'; await frame();
     const GX = LY.GX; R = new GX.WebGLRenderer({ gl }); R.hostState = HS.def; R.info.autoReset = false; scene = new GX.Scene(); scene.add(av.object); tsm = new GX.ExternalTexture(SM.tex, 0x8C1A); sdt = new GX.ExternalTexture(SF.dt);
     M4a = new GX.Matrix4(); q1 = new GX.Quaternion(); q2 = new GX.Quaternion(); q3 = new GX.Quaternion(); v1 = new GX.Vector3(); v2 = new GX.Vector3();
@@ -435,6 +441,7 @@ let lookQ = null, lookBusy = null;
 /** 換成這個造型（整套取代；null＝她原本的樣子）。建立前呼叫會等建立完再套用；連續呼叫只做最後一次。
  *  opts.live：拖曳中，只動顏色、骨架與輪廓，放手後要再不帶 live 呼叫一次。回傳 Promise */
 HERO.setLook = async function (l, opts) {
+  if (CAST) return HERO.whenReady;                                                                 // 指定了人物：造型不跟著存檔走
   if (!await HERO.whenReady || dead) return false; lookQ = { l, live: !!(opts && opts.live) }; if (lookBusy) return lookBusy;
   return lookBusy = serial(async () => {
     try {
@@ -450,11 +457,11 @@ HERO.setLook = async function (l, opts) {
     } catch (e) { XX.logErr('heroBody.setLook', e); return false; } finally { lookBusy = null; }
   });
 };
-const tall = () => { if (!av) return; HERO.height = 1.69 * (1 + .075 * ((av.look.body && av.look.body.height) || 0)); };   // 身高跟著體型滑桿
+const tall = () => { if (!av) return; HERO.height = (CAST ? LY.FORMS[CAST.form].H : 1.69) * (1 + .075 * ((av.look.body && av.look.body.height) || 0)); };   // 身高跟著體型滑桿
 let stale = false;                      // 拖曳過、還沒重算表情
 /** 先把一套衣服／髮型建好但不穿上（創角頁閒著時做，點下去就不必等） */
 HERO.lookBusy = () => lookBusy || lookQ;      // 換裝還沒做完時是 Promise
-HERO.preloadLook = l => !av || dead ? Promise.resolve(false) : serial(async () => { try { await av.fairy.preload(l); tag(); await warmUp(av.object); return true; } catch (e) { XX.logErr('heroBody.preload', e); return false; } });
+HERO.preloadLook = l => !av || dead || CAST ? Promise.resolve(false) : serial(async () => { try { await av.fairy.preload(l); tag(); await warmUp(av.object); return true; } catch (e) { XX.logErr('heroBody.preload', e); return false; } });
 // ---- 臉上的拉點（創角「描容」用）：世界座標與反解 ----
 const HV = { a: null, r: null, q: null };
 HERO.faceDot = (id, side) => { const h = av && LY.HANDLES[id]; if (!h) return null; HV.a = HV.a || new LY.GX.Vector3(); const v = av.fairy.handlePos(h, side, HV.a); return [v.x, v.y, v.z]; };
@@ -489,7 +496,7 @@ let fig = null;
 function standin(on) {
   const E2 = XX.enemySys && XX.enemySys.figures;
   if (!on || !E2) { if (fig) { fig.hide = true; const i = E2 ? E2.indexOf(fig) : -1; if (i >= 0) E2.splice(i, 1); fig.dead = true; fig = null; } HERO.standin = on ? 'kid' : null; return; }
-  if (!fig) { fig = { T: { model: 'human' }, who: '沈家姑娘', name: '', look: 'woman,young,white,sword', x: P.x, y: P.y, z: P.z, yaw: P.yaw, mv: 0, seed: .3, state: 'idle' }; E2.push(fig); }
+  if (!fig) { fig = { T: { model: 'human' }, who: '沈家姑娘', name: '', look: CAST && CAST.form[0] === 'm' ? 'man,young,teal,topknot,sword' : 'woman,young,white,sword', x: P.x, y: P.y, z: P.z, yaw: P.yaw, mv: 0, seed: .3, state: 'idle' }; E2.push(fig); }
   const sp = Math.hypot(P.vx, P.vz); fig.x = P.x; fig.y = P.y + (HERO.lift || 0); fig.z = P.z; fig.yaw = P.yaw; fig.mv = P.air || P.fly ? 0 : clamp(sp / 5, 0, 1); fig.pose = PL.meditating ? 'sit' : PL.dead ? 'kneel' : P.fly ? 'guard' : ''; fig.state = P.dodge > 0 ? 'dodge' : P.atk > 0 ? 'strike' : 'idle'; fig.cur = P.atk > 0 ? { anim: 'slash' } : null; fig.hide = !HERO.visible;
   HERO.standin = 'fig';
 }

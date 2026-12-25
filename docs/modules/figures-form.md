@@ -37,7 +37,15 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 
 - 衣服只能用全身包覆的童裝：領口貼頸、長袖、長褲、鞋襪齊全。`test-cast.mjs` 會從身體往外打射線，檢查頸根到腳踝、肩到手腕都有衣料。
 - 沒有胸、腰、臀的塑形，滑桿只有身高。
-- **道侶、情緣的功能與台詞一律關閉**：由遊戲端依 `form.stage === 'child'` 判斷。這裡只提供欄位，遊戲端尚未接上。
+- **道侶、情緣的功能與台詞一律關閉**：遊戲端一律問 `XX.heroIsChild()`（`51-hero-body.js`，載入時就知道，不必等身體建好）。
+  已接上：青梅竹馬（人物、對話、通知、任務進度、比試）、道侶（加成、護道、對話裡的〔情緣〕、情誼增減、情緣譜選單）。幼年時只是停用，存檔裡原有的紀錄不動。
+  以後任何新的情緣功能都要先問這一句。
+
+## 在遊戲裡看（還沒有接上創角）
+
+網址加 `#cast=mYouth`、`mAdult`、`mChild` 或 `fChild`；可再加 `&hair=m_tail&outfit=xingbiao&type=square&brows=phoenix`。只在這次開啟有效，不讀也不寫存檔裡的造型。
+沒有這一段就是漣月，走原本的路。`HERO.cast` 是目前的 `{ form, stage }`（漣月為 null），`HERO.height` 跟著體格。
+指定人物時 `HERO.setLook`、`preloadLook` 不做事，所以創角頁的捏臉對這些人物無效。拍照：`node tools/look.mjs --hash '#cast=mYouth' …`。
 
 ## 同一底稿的不同臉
 

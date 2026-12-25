@@ -15,6 +15,7 @@
   const floatAt = (x, y, z, t, c, s) => { try { XX.ui.floatText(x, y, z, t, c || '#ffd6e6', s || 1); } catch (e) { /* hud */ } };
   const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
   const now = () => Date.now();
+  const kid = () => !!(XX.heroIsChild && XX.heroIsChild());      // 主角是幼年：情緣、道侶的功能與加成全部停用，存檔不動
   const MIN = 60 * 1000;
 
   // ---------------------------------------------------------------------------------------------
@@ -78,6 +79,7 @@
   const titleOf = c => c.id === 'bond' ? '青梅竹馬' : c.title;
   const aff = c => c.id === 'bond' ? ((BD() && BD().aff) | 0) : rec(c.id).aff;
   function addAff(c, n) {
+    if (kid()) return;
     if (c.id === 'bond') { const b = BD(); if (!b) return; b.aff = Math.max(0, Math.min(100, (b.aff | 0) + n)); try { XX.save.set('bond', b); } catch (e) { /* */ } }
     else { const r = rec(c.id); r.aff = Math.max(0, Math.min(100, r.aff + n)); dsave(); }
     checkNote(c);
@@ -90,7 +92,7 @@
   const joined = () => { try { return !!(TL.joined && TL.joined()); } catch (e) { return false; } };
   const unlocked = c => c.id === 'bond' ? !!(BD() && (BD().choice === 'yes' || BD().choice === 'wait')) : (!c.sect || joined());
   const bondLv = () => Math.min(10, 1 + Math.floor(DV.bxp / 3));
-  function checkNote(c) { if (evDue(c) && DV.note[c.id] !== evSeen(c)) { DV.note[c.id] = evSeen(c); dsave(); toast('〔情緣〕' + nameOf(c) + '似乎有心事想對你說'); } }
+  function checkNote(c) { if (!kid() && evDue(c) && DV.note[c.id] !== evSeen(c)) { DV.note[c.id] = evSeen(c); dsave(); toast('〔情緣〕' + nameOf(c) + '似乎有心事想對你說'); } }
 
   // ---------------------------------------------------------------------------------------------
   // perks (combat mod source) + 護道
@@ -98,7 +100,7 @@
   const MODS = {};
   function perkMods() {
     for (const k in MODS) delete MODS[k];
-    const c = DV.partner && CAND(DV.partner); if (!c) return MODS;
+    const c = !kid() && DV.partner && CAND(DV.partner); if (!c) return MODS;
     const k = 1 + .1 * (bondLv() - 1);
     for (const m in c.perk) MODS[m] = Math.round(c.perk[m] * k * 10) / 10;
     return MODS;
@@ -108,7 +110,7 @@
   const recalc = () => { try { C.recalc(); } catch (e) { /* */ } };
   XX.reg('tick', function daolvTick() {
     if (XX.state !== 'play') return;
-    const c = DV.partner && CAND(DV.partner); if (!c || PL.dead || !(PL.hpMax > 0)) return;
+    const c = !kid() && DV.partner && CAND(DV.partner); if (!c || PL.dead || !(PL.hpMax > 0)) return;
     if (PL.hp > 0 && PL.hp < PL.hpMax * .25 && now() - (DV.guard || 0) > 3 * MIN) {
       DV.guard = now();
       try { C.addShield(PL.hpMax * .3); C.healPlayer(PL.hpMax * .2, true); } catch (e) { /* */ }
@@ -125,7 +127,7 @@
   function dlg(c, text, choices) {
     return { id: 'daolv', seal: nameOf(c)[0], name: nameOf(c), title: titleOf(c) + '・' + affName(c) + ' ' + hearts(c) + (DV.partner === c.id ? '・道侶' : ''), text, choices: choices || [] };
   }
-  const talk = d => { try { XX.ui.talk(d); } catch (e) { XX.logErr('daolv.talk', e); } };
+  const talk = d => { if (kid()) { toast('年紀還小，先好好練功吧'); return; } try { XX.ui.talk(d); } catch (e) { XX.logErr('daolv.talk', e); } };
   const CHAT = {
     bond: ['「今天也在努力追上你。」', '「那把木劍，我又替你上了一回油。」'],
     lin: ['「……你來了。」她沒抬頭，嘴角卻彎了一下。', '「劍坪的雪化了。改天，一起去看劍峰的晚霞。」'],
@@ -236,7 +238,7 @@
     const orig = XX.ui.talk;
     XX.ui.talk = function (d) {
       try {
-        const c = d && CANDS.find(x => { try { return x.match(d); } catch (e) { return false; } });
+        const c = d && !kid() && CANDS.find(x => { try { return x.match(d); } catch (e) { return false; } });
         const menuish = d && (d.id === 'ch1' || d.id === 'lian' || d.id === 'awu' || (Array.isArray(d.choices) && d.choices.some(x => x && x.label === '告辭')));
         if (c && menuish && unlocked(c) && Array.isArray(d.choices) && !d.choices.some(x => x && x.dl)) {
           const lab = c.id === 'bond' ? '〔道侶〕' + (DV.partner === 'bond' ? '雙修・相處' : '情緣') : '〔情緣〕' + (evDue(c) ? '心事 ❣' : DV.partner === c.id ? '道侶' : hearts(c));
@@ -255,6 +257,6 @@
 
   XX.daolv = {
     get state() { return DV; }, cands: CANDS, open: () => talk(book()), talk: id => { const c = CAND(id); if (c) talk(menu(c)); return !!c; },
-    aff: id => { const c = CAND(id); return c ? aff(c) : 0; }, addAff: (id, n) => { const c = CAND(id); if (c) addAff(c, n); }, partner: () => DV.partner, bondLv, mods: perkMods
+    aff: id => { const c = CAND(id); return c ? aff(c) : 0; }, addAff: (id, n) => { const c = CAND(id); if (c) addAff(c, n); }, partner: () => (kid() ? null : DV.partner), bondLv, mods: perkMods
   };
 })();
