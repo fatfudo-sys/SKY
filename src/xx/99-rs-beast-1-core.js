@@ -13,7 +13,7 @@ const STAGE = { young: 1, grown: 1, spirit: 1 };
 // ---------------------------------------------------------------------------------------------------------------
 BE.define = function (id, D) {
   D.id = id; D.scale = Object.assign({ young: .62, grown: 1, spirit: 1.06 }, D.scale); BE.defs[id] = D; if (!BE.kinds.includes(id)) BE.kinds.push(id);
-  for (const y of [0, 1]) { const m = D.build(!!y); m.lazy = true; { const hp = m.hardPaint; m.hardPaint = (o, V) => (o.grp === 'lid' ? (V.lid ? { col: V.lid, col2: V.lash || o.col2 } : null) : hp ? hp(o, V) : null); } m.variants = Object.assign({ '': {} }, y ? { young: Object.assign({}, m.young) } : { a: m.a || {}, b: m.b || {} }); if (y) m.variants[''] = m.young || {}; KIT.register(id + (y ? '_y' : ''), m); }
+  for (const y of [0, 1]) { const m = D.build(!!y); m.lazy = m.onCall = true; { const hp = m.hardPaint; m.hardPaint = (o, V) => (o.grp === 'lid' ? (V.lid ? { col: V.lid, col2: V.lash || o.col2 } : null) : hp ? hp(o, V) : null); } m.variants = Object.assign({ '': {} }, y ? { young: Object.assign({}, m.young) } : { a: m.a || {}, b: m.b || {} }); if (y) m.variants[''] = m.young || {}; KIT.register(id + (y ? '_y' : ''), m); }
   return D;
 };
 BE.info = id => { const d = BE.defs[id]; return d ? { id, name: d.name, el: d.el, r: d.r, h: d.h, len: d.len, walk: d.walk, run: d.run, fly: !!d.fly, works: d.works, food: d.food } : null; };

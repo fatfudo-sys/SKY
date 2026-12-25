@@ -199,7 +199,7 @@ if (XX.on) XX.on('enemySpawn', e => { if (e && e.T && KIT.defs[e.T.model] && !KI
 
 // … and, when nothing else is waiting, one after another in the background of a running game (not on the lowest quality)
 // (a body somebody is waiting to see gets 6 ms per frame instead of 3.5)
-let nx = 0, bg = '', b0 = 0; if (XX.reg) XX.reg('tick', function mobPrewarm() { b0 = b0 || KIT.budget; KIT.budget = (KIT.job || KIT.queue.length) && (!KIT.has(bg) || KIT.models[bg] || KIT.queue.length) && XX.time > 5 ? 6 : b0; if (KIT.job || KIT.queue.length || KIT.tasks.length || (XX.frame & 15) || XX.time < nx || !G.ok || (typeof qName === 'string' && qName === 'low')) return; for (const n in KIT.defs) if (KIT.defs[n].lazy && !KIT.models[n] && !KIT.errors[n]) { nx = XX.time + 6; KIT.want(bg = n); return; } nx = 1e12; }, 'mobPrewarm');
+let nx = 0, bg = '', b0 = 0; if (XX.reg) XX.reg('tick', function mobPrewarm() { b0 = b0 || KIT.budget; KIT.budget = (KIT.job || KIT.queue.length) && (!KIT.has(bg) || KIT.models[bg] || KIT.queue.length) && XX.time > 5 ? 6 : b0; if (KIT.job || KIT.queue.length || KIT.tasks.length || (XX.frame & 15) || XX.time < nx || !G.ok || (typeof qName === 'string' && qName === 'low')) return; for (const n in KIT.defs) if (KIT.defs[n].lazy && !KIT.defs[n].onCall && !KIT.models[n] && !KIT.errors[n]) { nx = XX.time + 6; KIT.want(bg = n); return; } nx = 1e12; }, 'mobPrewarm');
 
 // ===============================================================================================================
 // AUTHORING HELPERS (added to Body)
