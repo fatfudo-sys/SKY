@@ -24,6 +24,6 @@ const pick = (o, ...k) => Object.fromEntries([...k, ...Object.keys(o).filter((x)
 const look = (hair, outfit) => ({ outfit, hair, colors: {}, body: {}, face: { eye: 'apricot', pts: {} } });
 
 export const mChild = { ...KID, id: 'mChild', name: '男・幼年', sex: 'm', H: 1.36, face: FACE_CHILD.mChild, hairs: pick(HAIR, 'c_crop', 'c_knot'), outfits: pick(WEAR, 'c_duanhe'), look: look('c_crop', 'c_duanhe'),
-  colors: { skin: '#fde5d6', hair: '#43537a', hairTip: '#a9b4c8', iris: '#43948f', a_main: '#f3efe6', a_teal: '#3f6f7a', a_navy: '#2b3947', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' } };
+  colors: { skin: '#fde5d6', hair: '#2b2d38', hairTip: '#3d4150', iris: '#d9922e', a_main: '#f3efe6', a_teal: '#3f6f7a', a_navy: '#2b3947', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' } };
 export const fChild = { ...KID, id: 'fChild', name: '女・幼年', sex: 'f', H: 1.36, face: FACE_CHILD.fChild, hairs: pick(HAIR, 'c_buns', 'c_braids'), outfits: pick(WEAR, 'c_jiaao'), look: look('c_buns', 'c_jiaao'),
   colors: { skin: '#ffeadd', iris: '#e0982f', a_main: '#f6f3ee', a_teal: '#5b9fa3', a_navy: '#474b6e', gold: '#d8b77a', hairband: '#5aa3a6', jade: '#74cfaa' } };
