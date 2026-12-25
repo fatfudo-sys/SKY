@@ -1,0 +1,73 @@
+// 鶴雲高冠 m_crane：男主角的髮型（青年、成年共用）。額前中分垂簾、鬢邊往外挑的髮梢、垂到胸前的長鬢、
+// 兩側層層攏向腦後的盤圓髻、及腰直髮；飾物是深色鑲金高冠嵌玉、鶴雲金簪垂玉流蘇、髻後金飾與兩條白漸青髮帶。
+// 簪、冠前蓮座、髻後金飾直接借漣月 accessories.js 的做法（換位置），兩人的首飾是一對。
+import { makeHair } from './hair_kit.js';
+import { build as herPins } from './accessories.js';
+
+export async function build(ctx) {
+  const { GX, rig, kit, anat, toon, canvasTex, PAL, rest } = ctx, { lerp, clamp, smooth, curve } = kit, PI = Math.PI, id = 'mcrane';
+  const h = await makeHair(ctx, { id, pole: [0, 0.77, -0.64], ring: 0.46, backRing: [1.44, 1.15], swirl: 0.6 }), { V, DY, A, FW, onAxis, lens, lockSurf, taper, ringAt, matIn, put, pair } = h;
+  h.shell(); h.fade();
+  /* ───────── 頂髮：大片、少紋，往髻根收 ───────── */
+  for (const [a, w, o] of [[0, 0.30, 0.0100], [0.50, 0.30, 0.0088], [-0.50, 0.30, 0.0090], [1.00, 0.30, 0.0100], [-1.00, 0.30, 0.0102], [1.46, 0.28, 0.0088], [-1.46, 0.28, 0.0088]]) h.comb(a, w, { o, bend: 0.06, pt: 0.3 });
+  for (const [a, w] of [[0.22, 0.06], [-0.27, 0.055], [0.74, 0.06], [-0.78, 0.06], [1.22, 0.06], [-1.20, 0.06]]) h.comb(a, w, { o: 0.0128, bend: 0.06, pt: 0.1, nu: 3, nv: 14, col: 2, puff: 0.0038, outline: 0.7 }); await rest();
+  await h.roots({ range: (a) => a < 1.35, temple: false });
+  /* ───────── 兩側攏髮：由額角繞過耳上、往後上收進髻根，一層壓一層 ───────── */
+  const R = (k, q) => q.map(([az, y, o]) => ringAt(az * PI * k, y, o).p);
+  for (const k of [1, -1]) { const j = k > 0 ? 0 : 0.002; for (const [q, w, puff] of [
+    [[[0.36, 1.556, 0.006], [0.45, 1.538 + j, 0.0135], [0.57, 1.531 + j, 0.0165], [0.70, 1.546, 0.0165], [0.83, 1.585, 0.0150], [0.94, 1.628, 0.0120]], 0.0145, 0.0070],
+    [[[0.33, 1.580, 0.006], [0.44, 1.560, 0.0165], [0.57, 1.553 - j, 0.0190], [0.71, 1.570, 0.0180], [0.84, 1.606, 0.0155], [0.95, 1.642, 0.0120]], 0.0150, 0.0070],
+    [[[0.28, 1.608, 0.007], [0.42, 1.588 + j, 0.0170], [0.57, 1.580, 0.0190], [0.72, 1.596, 0.0175], [0.86, 1.626, 0.0150], [0.96, 1.652, 0.0120]], 0.0150, 0.0065],
+    [[[0.24, 1.632, 0.008], [0.42, 1.616, 0.0155], [0.58, 1.608, 0.0165], [0.74, 1.622, 0.0150], [0.90, 1.650, 0.0130]], 0.0140, 0.0055]]) h.lockF(R(k, q), w, { root: 0.45, peak: 0.45, pw: 0.62, nu: 6, nv: 26, puff });
+    h.lockF(R(k, [[0.40, 1.548, 0.012], [0.53, 1.541, 0.0215], [0.68, 1.556, 0.0215], [0.82, 1.594, 0.0185], [0.92, 1.630, 0.0150]]), 0.0045, { nu: 3, nv: 20, col: 2, puff: 0.003 }); } await rest();
+  /* ───────── 額前垂簾：由中央分線蓬起，往兩側落；外側三束在鬢邊往外挑 ───────── */
+  for (const k of [1, -1]) { const e = k > 0 ? 0 : 0.003, X = (q) => q.map((p) => (p.length > 3 ? V(p[0] * k, p[1], p[2]) : [p[0] * k, p[1], p[2]])), L = (q, w, o) => h.lockF(X(q), w, { root: 0.14, peak: 0.44, pw: 1.0, nu: 7, nv: 28, puff: 0.0068, ...o });
+    L([[0.002, 1.614, 0.006], [0.024, 1.646, 0.0180], [0.056, 1.637, 0.0240], [0.0810, 1.603, 0.0220], [0.0985, 1.576, 0.018, 1], [0.1130, 1.566 + e, -0.002, 1], [0.1250, 1.568 + e, -0.018, 1], [0.1340, 1.578 + e, -0.030, 1]], 0.0210);
+    L([[0.002, 1.610, 0.005], [0.022, 1.636, 0.0195], [0.050, 1.617, 0.0265], [0.0745, 1.579, 0.0240], [0.0945, 1.549, 0.022, 1], [0.1080, 1.534 - e, 0.006, 1], [0.1195, 1.532 - e, -0.009, 1], [0.1290, 1.540 - e, -0.020, 1]], 0.0205);
+    L([[0.002, 1.606, 0.004], [0.018, 1.628, 0.0185], [0.041, 1.605, 0.0260], [0.0640, 1.568, 0.0230], [0.0880, 1.534, 0.030, 1], [0.1020, 1.515 + e, 0.017, 1], [0.1140, 1.510 + e, 0.004, 1], [0.1240, 1.516 + e, -0.007, 1]], 0.0175);
+    L([[0.002, 1.604, 0.003], [0.014, 1.622, 0.0160], [0.028, 1.603, 0.0225], [0.0345, 1.576, 0.0195], [0.0310 + e, 1.546 + e, 0.0135]], 0.0088, { nu: 4, nv: 22, puff: 0.0046 });
+    L([[0.002, 1.606, 0.004], [0.017, 1.627, 0.0185], [0.035, 1.603, 0.0245], [0.0470, 1.574, 0.0215], [0.0500, 1.552 - e, 0.0165]], 0.0078, { nu: 4, nv: 22, puff: 0.0042 });
+    // 頰前短鬢：兩個尖
+    L([[0.0800, 1.566, 0.046, 1], [0.0815, 1.530, 0.049, 1], [0.0745, 1.500, 0.054, 1], [0.0620, 1.474 + e, 0.060, 1]], 0.0090, { nu: 4, nv: 18, puff: 0.0036, out: () => [0.8 * k, 0.1, 0.6] }); L([[0.0815, 1.560, 0.034, 1], [0.0835, 1.522, 0.036, 1], [0.0790, 1.494, 0.041, 1], [0.0720, 1.476 - e, 0.046, 1]], 0.0066, { nu: 3, nv: 16, col: 2, puff: 0.0028, out: () => [0.95 * k, 0.1, 0.3] }); await rest(); }
+  /* ───────── 長鬢：耳前垂到胸前，兩側長短略有差 ───────── */
+  for (const [s, l] of [[1, 0], [-1, 0.020]]) h.side({ s, w: 0.0115, segs: 6, from: 1.535, tint: 0.6, subs: [[0.93, 0.0072, 0.0085, -0.014], [0.70, 0.0042, -0.007, 0.008]], path: [V(0.0800, 1.590, 0.022), V(0.0870, 1.560, 0.017), V(0.0830, 1.515, 0.015), V(0.0765, 1.465, 0.022), V(0.0735, 1.420, 0.044), V(0.0760, 1.370, 0.078), V(0.0820, 1.310, 0.102), V(0.0890, 1.255 + l * 0.5, 0.114), V(0.0900, 1.205 + l, 0.119)] });
+  /* ───────── 披髮：耳後起一路直落到腰，尾端分成尖束 ───────── */
+  for (const k of [1, -1]) for (const [y, w, x, z, y1] of [[1.545, 0.0165, 0.091, -0.052, 1.40], [1.560, 0.0170, 0.084, -0.082, 1.38]]) h.lockF([V(0.086 * k, y, z + 0.030), V((x + 0.004) * k, y - 0.035, z + 0.010), V((x + 0.002) * k, 1.47, z), V(x * k, y1, z - 0.020)], w, { root: 0.6, peak: 0.45, nv: 18, out: () => [0.85 * k, 0, -0.5] });
+  await h.backHair({ y1: 0.880, segs: 7, top: 1.640, wave: 0.7, splay: 1.5, wide: 1.06, lean: true });
+  /* ───────── 圓髻：頭髮繞橫軸對折成環，正面、背面看是花瓣，側面看是一圈圈 ───────── */
+  const Br = [0.0455, 0.0370], BC = onAxis(0.0335), X = V(1, 0, 0), bunN = (p) => { const d = p.clone().sub(BC); d.x *= 0.7; return d.normalize(); };
+  const bunP = (phi, v, k) => { const th = lerp(-2.5, 2.5, v), a = Math.abs(th), pin = lerp(1, 0.42, smooth(1.0, 2.5, a)), r = Br[1] * Math.pow(Math.max(0.02, Math.cos(phi)), 0.62) * k; return BC.clone().addScaledVector(X, Math.sin(phi) * Br[0] * pin * k).addScaledVector(A, Math.cos(th) * r * lerp(1, 1.14, smooth(1.3, 2.5, a)) - 0.008 * (1 - Math.cos(phi))).addScaledVector(FW, -Math.sin(th) * r); };
+  const lobe = (phi, w, k, puff) => lens((u, v) => { const p = bunP(phi + (2 * u - 1) * w, v, k); return { p, n: bunP(phi, v, k).sub(BC).normalize() }; }, 8, 28, { puff, under: 0.004, proxy: bunN, nk: 0.35, col: phi ? 2 : 1, ao: (u, v) => lerp(0.62, 1, smooth(0, 0.26, v)) * lerp(1, 0.68, smooth(0.74, 1, v)) * (1 - 0.15 * Math.abs(2 * u - 1) ** 3) * lerp(1, 0.78, smooth(0.9, 1.4, phi)) });
+  put(lobe(0, 0.44, 0.90, 0.0068)); for (const [a, w, k] of [[0.70, 0.34, 0.87], [1.12, 0.22, 0.84]]) pair(lobe(a, w, k, 0.0060));
+  pair(lens((u, v) => { const a = -v * PI * 2, q = 0.0215 * u + 1e-4; return { p: BC.clone().add(V(0.0345 + 0.004 * u, 0, 0)).addScaledVector(A, Math.cos(a) * q - 0.004).addScaledVector(FW, Math.sin(a) * q), n: X }; }, 3, 16, { nb: 1, puff: 0.0004, under: 0.006, col: 2, ao: (u) => lerp(0.40, 0.6, u), proxy: () => X, nk: 1 }), null, { mat: matIn, outline: false });
+  pair(lens(lockSurf(Array.from({ length: 11 }, (_, i) => { const t = i / 10, a = lerp(-2.6, 2.3, t), q = lerp(0.0160, 0.0085, t); return BC.clone().add(V(0.0405 - 0.012 * Math.abs(2 * t - 1) ** 3, 0, 0)).addScaledVector(A, Math.cos(a) * q - 0.003).addScaledVector(FW, -Math.sin(a) * q); }), (v) => 0.0050 * Math.max(0, Math.sin(PI * v)) ** 0.55, () => [1, 0, 0]), 4, 20, { puff: 0.004, under: 0.002, col: 2, nk: 0, ao: () => 0.84 }));
+  // 髻根纏一圈半：背面看是兩條交叉的髮帶
+  const coil = (dy, tilt, r, ph) => { const c = curve(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 2 * PI + ph; return onAxis(0.004 + dy + tilt * Math.cos(a), Math.cos(a) * 0.0345, Math.sin(a) * 0.0315); })), b = onAxis(0.004 + dy); return lens((u, v) => { const p = c(v), n = p.clone().sub(b).normalize(), s = n.clone().cross(c.tangent(v)).normalize(); return { p: p.addScaledVector(s, (2 * u - 1) * r), n }; }, 5, 28, { puff: 0.0085, under: 0.004, proxy: bunN, nk: 0.3, col: 1, ao: () => 0.86 }); };
+  put(coil(-0.004, 0.005, 0.0115, PI / 2)); put(coil(0.006, -0.006, 0.0100, PI / 2 + 0.6)); { const g = kit.bead([0, 0, 0], 1, 12); g.scale(0.030, 0.034, 0.030); g.translate(...onAxis(0.016).toArray()); put(h.flat(g, 0.55), 'head', { mat: matIn, outline: false }); } await rest();
+  /* ───────── 高冠：髻前一片上寬下窄的深色冠板，金框、兩道山形金線、頂心一枚金星 ───────── */
+  const gold = h.gold();
+  const lacq = toon({ name: `${id}_lacquer`, kind: 'silk', tint: 'A', color: '#2c2e3b', spec: '#1c1e28', recv: 0.2 });
+  const U = A.clone().addScaledVector(FW, 0.26).normalize(), N = X.clone().cross(U).normalize(), B0 = onAxis(0.002).addScaledVector(FW, 0.0390), LEN = 0.101, hw = (v) => lerp(0.0265, 0.0350, v ** 0.9), topY = (x) => LEN + 0.0075 * (1 - Math.min(1, Math.abs(x) / 0.0350)), P = (x, y, z = 0) => B0.clone().addScaledVector(X, x).addScaledVector(U, y).addScaledVector(N, z - 7 * x * x);
+  const face = (z, flip) => kit.grid((u, v) => { const s = 2 * u - 1, x = s * hw(v); return P(x, v * topY(x), z).toArray(); }, 6, 8, { flip }), T = (q, r, o = {}) => kit.tube(curve(q.map(([x, y, z = 0.0012]) => P(x, y, z))), r, { segs: 14, radial: 6, up: N.toArray(), ...o }), Gs = [];
+  for (const [z, f] of [[0.0014, false], [-0.0014, true]]) put(face(z, f), 'head', { mat: lacq, outline: false });
+  for (const s of [1, -1]) { Gs.push(T([[0.0265 * s, 0, 0], [0.0308 * s, LEN / 2, 0], [0.0350 * s, LEN, 0]], [0.0037, 0.0036]), T([[0.0355 * s, LEN - 0.001, 0], [0.0180 * s, LEN + 0.0030, 0], [0, LEN + 0.0085, 0]], [0.0035, 0.0036], { segs: 8 })); Gs.push(T([[0.0300 * s, 0.036], [0.0150 * s, 0.0465], [0, 0.0570]], [0.0025, 0.0018], { segs: 8 })); }
+  Gs.push(T([[0, 0.069, 0.0010], [0, 0.083, 0.0020], [0, 0.091, 0.0022], [0, 0.099, 0.0010]], (t) => { const w = 0.0040 * Math.sin(PI * clamp(t, 0.02, 0.98)) ** 1.6; return [w + 2e-4, w * 0.6 + 2e-4]; }, { radial: 4 }));
+  Gs.push(T([[0, 0.056, 0.0008], [0, 0.069, 0.0010]], [0.0007, 0.0007], { segs: 2, radial: 4 }));
+  // 髻根前半圈的金箍
+  { const n = 22, band = (r, f) => kit.grid((u, v) => { const a = lerp(-1.75, 1.75, u), e = 1 - Math.abs(2 * u - 1) ** 6 * 0.35; return onAxis(-0.004 + 0.0145 * v * e, Math.sin(a) * (0.0425 + r), Math.cos(a) * (0.0395 + r)).toArray(); }, n, 2, { flip: f }); Gs.push(band(0.0012, false), band(-0.0010, true)); for (const v of [0, 1]) Gs.push(kit.tube(curve(Array.from({ length: 15 }, (_, i) => { const a = lerp(-1.75, 1.75, i / 14), e = 1 - Math.abs(2 * i / 14 - 1) ** 6 * 0.35; return onAxis(-0.004 + 0.0145 * v * e, Math.sin(a) * 0.0428, Math.cos(a) * 0.0398); })), 0.0016, { segs: 26, radial: 6, up: A.toArray() })); }
+  await rest(); put(kit.merge(Gs), 'head', { mat: gold, outlineScale: 0.75 });
+  /* ───────── 借漣月的首飾：0 金簪與流蘇、1 冠前蓮座、2 髻後金飾。每件一個剛體位移 ───────── */
+  { const M4 = (p, rx, s, o) => new GX.Matrix4().makeTranslation(...p).multiply(new GX.Matrix4().makeRotationX(rx)).multiply(new GX.Matrix4().makeScale(s, s, s)).multiply(new GX.Matrix4().makeTranslation(...o.map((v) => -v)));
+    const pin = onAxis(0.0135), base = P(0, 0.001, 0.0045), tilt = Math.atan2(U.z, U.y) - Math.atan2(-0.0175, 0.0445), mats = [M4([0, pin.y + DY, pin.z + 0.010], 0, 1, [0, 1.6745, -0.068]), M4([base.x, base.y + DY, base.z], tilt, 0.80, [0, 1.684, -0.0435]), M4([0, DY, 0], 0, 1, [0, 0, 0])], inv = mats.map((m) => m.clone().invert());
+    let n = 0; const which = () => (n < 7 ? 0 : n < 9 ? 1 : 2), q = V(), R2 = Object.create(rig);
+    R2.add = (g, m, o) => { const i = which(), f = (F) => (typeof F === 'function' ? (p, ...a) => F(q.set(...p).applyMatrix4(inv[i]).toArray(), ...a) : F); n++; g.applyMatrix4(mats[i]); return rig.add(g, m, { ...o, skin: f(o.skin), ...(o.shade && { shade: f(o.shade) }), ...(o.color && { color: f(o.color) }) }); };
+    R2.chain = (name, host, pts, o) => { const m = mats[which()], c = rig.chain(name, name === 'acc_back' ? `${id}_back3_0` : host, pts.map((p) => V(p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]).applyMatrix4(m)), o); return Object.assign(Object.create(c), { points: pts.map((p) => (p.isVector3 ? p : V(...p))) }); };
+    const zb = kit.ease([[1.50, -0.150], [1.56, -0.1450], [1.60, -0.1400], [1.64, -0.1300]]);
+    await herPins({ ...ctx, only: 'hair', shared: {}, rig: R2, anat: { ...anat, hitBack: (x, y) => ({ p: [x, y, zb(y) + 6 * x * x], n: [x * 8, 0.12, -1] }) } }); }
+  /* ───────── 髮帶：白漸青，尾端金線卷草 ───────── */
+  const bm = toon({ name: `${id}_band`, kind: 'silk', tint: 'A', side: GX.DoubleSide, recv: 0.3, color: '#ffffff', map: canvasTex(256, 1024, (x, w, H) => {
+    const g = x.createLinearGradient(0, 0, 0, H); [[0, PAL.teal], [0.10, '#6fb0a8'], [0.26, PAL.tealLight], [0.46, '#f4f4f1'], [1, '#f4f4f1']].forEach(([t, c]) => g.addColorStop(t, c)); x.fillStyle = g; x.fillRect(0, 0, w, H); x.strokeStyle = PAL.gold; x.lineCap = 'round'; const hw = w / 2;
+    for (const o of [0, hw]) { x.lineWidth = 5; for (const u of [0.05, 0.95]) { x.beginPath(); x.moveTo(o + u * hw, 0); x.lineTo(o + u * hw, H); x.stroke(); } x.lineWidth = 6; x.beginPath(); x.moveTo(o + hw * .5, 250); x.bezierCurveTo(o + hw * .10, 190, o + hw * .85, 150, o + hw * .70, 90); x.bezierCurveTo(o + hw * .58, 48, o + hw * .22, 66, o + hw * .34, 104); x.bezierCurveTo(o + hw * .42, 122, o + hw * .56, 112, o + hw * .50, 96); x.stroke(); x.lineWidth = 4; x.beginPath(); x.moveTo(o + hw * .42, 205); x.quadraticCurveTo(o + hw * .14, 170, o + hw * .22, 140); x.stroke(); } }) });
+  const z = (y, off, lim) => Math.min(lim, h.torsoZ(y) - off), O = onAxis(-0.002).addScaledVector(FW, -0.034);
+  for (const s of [1, -1]) h.ribbon(`rib${s > 0 ? 'L' : 'R'}`, [V(0.012 * s, O.y, O.z + 0.004), V(0.0145 * s, 1.625, -0.1420), V(0.021 * s, 1.56, -0.1570), V(0.031 * s, 1.47, -0.1720), V(0.044 * s, 1.38, z(1.38, 0.088, -0.180)), V(0.057 * s, 1.28, z(1.28, 0.094, -0.180)), V((0.070 + 0.003 * s) * s, 1.175 - 0.012 * s, z(1.18, 0.102, -0.180))], 0.0125, { m: bm, sway: 0.18 });
+}

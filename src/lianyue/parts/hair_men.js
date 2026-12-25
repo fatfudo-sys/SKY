@@ -1,10 +1,11 @@
-// 男性髮型七款。每一款是「前髮＋梳攏＋後髮＋飾物」的組合，零件全部來自 hair_kit.js；尺寸由體格推得，青年、成年共用。
-//   m_half  半束小冠：上半束進曉光小冠，側分兩縷垂鬢，長髮披背（青年預設）
+// 男性髮型八款。每一款是「前髮＋梳攏＋後髮＋飾物」的組合，零件全部來自 hair_kit.js；尺寸由體格推得，青年、成年共用。
+//   m_crane 鶴雲高冠：男主角的髮型（青年、成年預設），在 hair_crane.js
+//   m_half  半束小冠：上半束進曉光小冠，側分兩縷垂鬢，長髮披背
 //   m_tail  高束馬尾：全部往後上方梳攏，銀冠束起，兩條飄帶
 //   m_loose 披散長髮：額前中分，長髮自然垂下，腦後只別一縷細辮扣
 //   m_low   低束長髮：全攏向後，頸後以布帶束起，只留一縷
 //   m_short 武人短束：碎髮、額帶、腦後短短一束
-//   m_cloud 雲鬢半攏：額前中分垂成兩道簾幕，左邊一縷由髮根霜銀到尾，兩縷長鬢，小髻斜插如意簪（成年預設）
+//   m_cloud 雲鬢半攏：額前中分垂成兩道簾幕，左邊一縷由髮根霜銀到尾，兩縷長鬢，小髻斜插如意簪
 //   m_braid 側編長辮：碎瀏海，全髮攏到左側編成長辮垂在胸前
 import { makeHair } from './hair_kit.js';
 
@@ -25,6 +26,7 @@ async function sweepLow(h, ctx) {
 }
 
 const STYLE = {
+  async m_crane(ctx) { return (await import('./hair_crane.js')).build(ctx); },
   async m_half(ctx) {
     const h = await makeHair(ctx, { id: 'mhalf' }), { V, at } = h; h.shell(); h.fade();
     await h.combAll({ range: (a) => a < 1.8 }); await h.roots({ range: (a) => a < 1.35, temple: false });
