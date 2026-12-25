@@ -35,7 +35,7 @@ function place() {
 const S = KIT.screen({
   id: 'xxAlch', type: 'alchemy', kind: 'pill', name: '煉丹', leftName: '丹方', place, left, leftHead, dock,
   panes: [['mat', '材料庫', mats], ['pill', '丹藥', mine], ['waste', '廢丹', () => KIT.wasteHTML('alchemy'), () => CR.waste('alchemy').length]],
-  sel: () => sel, stage: () => { const r = CR.rec(sel); return { grade: CR.gradeOf(r), play: { color: GC[CR.gradeOf(r)] } }; },
+  sel: () => sel, stage: () => { const r = CR.rec(sel); return { grade: CR.gradeOf(r), play: { color: CR.gradeOf(r) < 2 ? '#e2b06a' : GC[CR.gradeOf(r)] } }; },
   belly: (S, v) => { const px = small() ? 58 : 84; return v ? btn('belly', '', raw(v.rec.out, px), { l: '丹方：' + v.rec.name }) : ''; },
   goto(id, S) { if (id && CR.rec(id) && CR.rec(id).type === 'alchemy') { sel = id; gf = 0; } if (!CR.rec(sel)) sel = CR.list('alchemy')[0].id; S.ch.use = {}; S.ch.els = []; },
   act(a, v, b, S) {

@@ -18,7 +18,7 @@
 const C = XX.craftStage;
 await C.open('pill' | 'forge', { host, rect, furnaceLv, fireLv, grade, z })   // 傳回 false＝裝置開不了，畫面請改用平面圖
 await C.set({ furnaceLv, fireLv, grade, focus, rect })                        // focus：'fire' | 'belly' | null
-await C.play(result | [result, …], { fast, mats, color, cat, icon })          // 最多十件；成品停住時完成
+await C.play(result | [result, …], { fast, speed, mats, color, cat, icon })   // speed：幾倍快（爐級與靈火縮短的時間）； 最多十件；成品停住時完成
 C.skip()      // 演到一半：直接看成品；成品已出：結束等待
 C.idle()      // 收掉成品，回到平時的爐火
 C.close()

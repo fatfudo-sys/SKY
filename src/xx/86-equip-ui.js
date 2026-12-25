@@ -56,7 +56,7 @@ function afxHTML(it) {
   const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v), rg = l => l.lo < 0 ? Math.abs(l.lo) + '–' + Math.abs(l.hi) : l.lo + '–' + l.hi, grp = [];
   for (const l of it.lines) { const g = grp[grp.length - 1]; if (g && g.n === l.n) g.ls.push(l); else grp.push({ n: l.n, leg: l.leg, ls: [l] }); }   // one affix = one line
   return '<div class="afx">' + grp.map(g => '<i class="' + (g.ls[0].core ? 'co' : g.leg ? 'lg' : 'af') + '">' + esc(g.n) + '：' + g.ls.map(l => esc(MOD_N[l.m] || l.m) + ' ' + sg(l.v) + pctU(l.m) +
-    (l.core ? '' : '<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>')).join('、') + '</i>').join('') + '</div>' + sockHTML(it);
+    (l.core || l.px || l.lo === l.hi ? '' : '<small>（' + rg(l) + '）' + (l.f >= .9 ? '★' : '') + '</small>')).join('、') + '</i>').join('') + '</div>' + sockHTML(it);
 }
 function wornItems() { const g = TL.gear ? TL.gear() : {}; return Object.keys(g).map(k => g[k] && ITEMS[g[k].id]).filter(Boolean); }
 function setHTML(it, all) {
@@ -464,4 +464,4 @@ if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChan
 
 // (the weapon in her hand follows the equipped blade's class: 51-hero-body.js, wantWeapon)
 if (!XX.itemPage) TL.openBag = toggle;    // normally the 道具 page owns the 囊 button and the I key
-XX.equipUi = { glyph, open: openEq, close, toggle, power, isOpen: () => open, compare: compareLines, stats: statLines, afx: afxHTML, mods: MOD_N };
+XX.equipUi = { glyph, open: openEq, close, toggle, power, isOpen: () => open, compare: compareLines, stats: statLines, afx: afxHTML, mods: MOD_N, unit: pctU };

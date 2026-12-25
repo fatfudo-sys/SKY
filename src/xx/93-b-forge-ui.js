@@ -77,7 +77,7 @@ const body = id => { const it = ITEMS[id]; return '<div class="fg-sv">' + (EU().
 const acts = (id, more) => (!TL.has(id) ? '<small class="ck-nt">已拆解</small>' : TL.worn(id) ? '<small style="color:#8fdcae">已換上</small>' : btn('wear', id, '換上', { c: 'ck-b rd' }) + btn('cut', id, '拆解', { c: 'ck-b' })) + (more || '');
 function card(r, one) {
   if (!r.gear || !r.success) return ''; const id = r.outId, it = ITEMS[id], c = r.perfect ? '#ffcf5a' : KIT.LC[r.lines | 0]; if (!it) return '<div class="ck-rc" style="--c:' + c + '"><div class="e"><b>' + esc(r.gearName || r.itemName) + '</b><small>已拆解</small></div></div>';
-  const w = wornOf(id), s = specOf(id), bn = r.bonus ? '<div class="bn">完美・多一項「' + esc(r.bonus.desc) + '」</div>' : '';
+  const w = wornOf(id), s = specOf(id), P = (it.lines || []).filter(l => l.px), bn = r.bonus && P.length ? '<div class="bn">完美多得「' + esc(P[0].n.replace('完美・', '')) + '」' + P.map(l => esc((EU().mods || {})[l.m] || l.m) + (l.v < 0 ? ' −' : ' +') + Math.abs(l.v) + (EU().unit ? EU().unit(l.m) : '')).join('、') + '</div>' : '';
   if (!one) return '<div class="ck-rc' + (r.perfect ? ' px' : '') + '" style="--c:' + c + '">' + btn('gear', id, pic(id, 60), { l: '看' + pname(id) }) + '<div class="e"><b style="color:' + (s ? GL[s.g] : '') + '">' + esc(pname(id)) + '</b>' + chips(id) + bn + '<div class="ck-ac">' + acts(id, btn('gear', id, '細看', { c: 'ck-b' })) + '</div></div></div>';
   return '<div class="ck-rc one fg-one' + (r.perfect ? ' px' : '') + '" style="--c:' + c + '"><div class="pc">' + pic(id, small() ? 84 : 116) + '<div class="ck-ac">' + acts(id) + '</div></div><div class="e"><b style="color:' + (s ? GL[s.g] : '') + '">' + esc(pname(id)) + '</b>' + chips(id) + bn + body(id) + '<div class="fg-vs">' + (TL.worn(id) ? '' : w ? '<span>和身上的「' + esc(pname(w)) + '」比</span>' : '<span>這一格還空著</span>') + cmp(id) + '</div></div></div>';
 }
@@ -110,7 +110,7 @@ setInterval(() => { if (S.on && mode === 'gear' && !S.busy && !S.res && !D.hidde
 function setMode(m, S) { mode = m; S.def.leftName = m === 'refine' ? '裝備' : m === 'tool' ? '器材' : '種類'; S.ch.use = {}; S.n = 1; if (bag.cat === 'need') bag.cat = 'all'; if (S.on) grade(); }
 const grade = () => { const K = XX.craftStage; if (K && K.isOpen()) K.set({ grade: mode === 'gear' ? g + 1 : mode === 'tool' ? CR.gradeOf(tool) : 1 }); };
 const top = () => { let i = 4; while (i > 0 && lock(i)) i--; return i; };
-const place = () => { const h = CG.here(); return '<span class="ck-pt">' + (h ? h.name + '：地火旺，成器 +' + h.fire + '%' : '隨身小爐') + '</span>'; };
+const place = () => { const h = CG.here(); return '<span class="ck-pt">' + (h ? h.name + '：地火旺，成器 +' + h.fire + '%' : '隨身小爐：在雲夢宗煉器坊開爐，成器 +5%') + '</span>'; };
 
 const S = KIT.screen({
   id: 'xxForge', type: 'forging', kind: 'forge', name: '煉器', leftName: '種類', place, left, leftHead, dock, belly, card, dlgs, more,

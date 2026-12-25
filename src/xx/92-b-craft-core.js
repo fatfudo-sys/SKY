@@ -56,7 +56,7 @@ function xpNeed(lv) { const l = Math.max(1, lv || 1); return l >= MAX_LV ? 0 : M
 const RANK = { alchemy: ['仙丹宗師', '五品丹聖', '四品丹宗', '三品丹師', '二品丹師', '一品丹徒'], forging: ['仙器大宗師', '五品器聖', '四品器宗', '三品器師', '二品器師', '一品鐵徒'] };
 function rankTitle(type, lv) { const l = Math.max(1, lv || 1), P = PLACE[T0(type)]; if (P && P.title) return P.title(l); return RANK[T0(type)][[18, 15, 11, 7, 4, 1].findIndex(n => l >= n)]; }
 const furnace = (t, lv) => FURNACES[t][clamp((lv || SC[t].furnaceLv) - 1, 0, FURNACES[t].length - 1)];
-const BATCH = [1, 2, 3, 5, 8], EXTRA = [0, .03, .06, .09, .12];             // 爐級：一次連開幾爐；多得一份的機會
+const BATCH = [1, 2, 4, 6, 10], EXTRA = [0, .03, .06, .09, .12];             // 爐級：一次連開幾爐；多得一份的機會
 function stats(type) {
   const t = T0(type), p = SC[t], f = furnace(t), fi = fire(t);
   return { type: t, lv: p.lv, rank: rankTitle(t, p.lv), xp: p.xp, need: xpNeed(p.lv), totalXp: p.totalXp, crafted: p.crafted, failed: p.failed, furnace: f, furnaceLv: p.furnaceLv, nextFurnace: FURNACES[t][p.furnaceLv] || null,
