@@ -36,5 +36,5 @@ export const buildKey = (form, v) => (own(BUILDS, v) && fits(form, BUILDS[v]) ? 
 /** 依造型取得體格：指定了臉、五官或身型時，做一份不同的體格（同樣的組合只算一次） */
 export function formOf(look) {
   const F = own(FORMS, look?.form) ? FORMS[look.form] : null; if (!F || F.person) return F; const sel = Object.fromEntries(FACE_KEYS.map((k) => [k, faceKey(F, k, look.face?.[k])]).filter((e) => e[1])), b = buildKey(F, look.build); if (!b && !Object.keys(sel).length) return F;
-  const key = JSON.stringify([F.id, sel, b]), d = DEFS[F.id]; if (!made.has(key)) made.set(key, createForm({ ...(b ? applyBuild(d, BUILDS[b]) : d), face: () => d.face(sel) })); return made.get(key);
+  const key = JSON.stringify([F.id, sel, b]), d0 = DEFS[F.id], ir = FACES[sel.type]?.iris, d = ir ? { ...d0, colors: { ...d0.colors, iris: ir } } : d0; /* 臉型自帶瞳色 */ if (!made.has(key)) made.set(key, createForm({ ...(b ? applyBuild(d, BUILDS[b]) : d), face: () => d.face(sel) })); return made.get(key);
 }
