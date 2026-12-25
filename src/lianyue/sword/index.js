@@ -12,6 +12,7 @@ import { WEAPONS as DAO1 } from './forge_dao1.js';
 import { WEAPONS as DAO2 } from './forge_dao2.js';
 import { WEAPONS as GUN } from './forge_gun.js';
 import { WEAPONS as QUAN } from './forge_quan.js';
+import { SHITOU } from '../people/shitou.js';
 import { makeSwordFX, profileTex, ghostGeometry } from './fx.js';
 import { probeGrip } from './holds.js';
 import { makeCarrier, hasSheath } from './sheath.js';
@@ -32,6 +33,7 @@ const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 export function register(list) { for (const [k, v] of Object.entries(list)) SWORDS[k] = v; }
 for (const v of Object.values(SWORDS)) v.cat ||= 'jian';
 register({ ...JIAN, ...DAO1, ...DAO2, ...GUN, ...QUAN });
+Object.defineProperty(SWORDS, 'shitou', { value: SHITOU }); // 人物自己的兵器：認得、拿得動，但不列進玩家的目錄
 /** 清理存檔或伺服器資料 */
 export function cleanSword(d) { d = d && typeof d === 'object' ? d : {}; const t = Math.round(Number(d.tier)); return { id: has(SWORDS, d.id) ? d.id : 'taisu', tier: Number.isFinite(t) ? Math.min(4, Math.max(0, t)) : 0, elements: cleanElements(d.elements) }; }
 /* 幾何唯讀，可由多把劍共用。沒有人用時立即釋放顯示卡上的緩衝區；記憶體中的陣列再留最近幾件，換回來只需重新上傳，不必重算 */
@@ -50,7 +52,7 @@ function forge(id, T) {
   for (const { mat, anim, bone, geos } of groups.values()) { const box = new GX.Box3().makeEmpty(); for (const g of geos) { g.computeBoundingBox(); box.union(g.boundingBox); } P.parts.push({ mat, anim, bone, geos, box }); if (!anim?.orbit) { const o = anim?.p?.[1] || 0; P.min = Math.min(P.min, box.min.y + o); P.max = Math.max(P.max, box.max.y + o); } }
   P.grip = probeGrip(list.filter((p) => !p.anim && !p.bone && p.hull !== false && p.mat !== 'crystal' && p.mat !== 'glow').map((p) => p.hull || p.geo), SWORDS[id], P, list.filter((p) => p.anim && !p.bone).map((p) => { const b = p.geo.boundingBox, o = p.anim.p?.[1] || 0; return [b.min.y + o, b.max.y + o]; }));
   const k = SWORDS[id].fxScale || 1; P.ghost = ghostGeometry(d.half, d.len, 12); P.prof = profileTex((y) => d.half(y * k).map((v) => v / k), d.len / k);
-  if (d.tassel) P.tas = [tassel(T, d.cord || d.pal.grip[0], d.pal.metal[0] && fin('gilt', { c: d.pal.metal[0] }))];
+  if (d.tassel) P.tas = d.knot ? [join(d.knot())] : [tassel(T, d.cord || d.pal.grip[0], d.pal.metal[0] && fin('gilt', { c: d.pal.metal[0] }))];
   if (hasSheath(P.grip.kind)) { P.sheath = makeCarrier(id, d, T, list, P.grip); P.sheath.pal = d.pal; for (const p of list) if (p.fold) p.geo.userData.fold = p.fold; } // 鞘（或揹帶座）；露在鞘外的飾件記下要往哪一點收攏
   batch(P); P.parts = P.tas = null; /* 已併進 batch，釋放暫存 */ geoCache.set(key, P); return P;
 }

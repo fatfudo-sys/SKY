@@ -12,9 +12,10 @@ export const PEOPLE = {
   fang: { name: '方遠', age: 27, base: 'mAdult', H: 1.86, build: { sh: 1.17, ch: 1.13, wa: 1.03, hp: 1.0, dp: 1.09, lm: 1.13, nk: 1.12 },
     face: { shape: { apple: 1.0, inner: 3.0, socket: 4.0, zygoma: 1.8, brow: 5.0, nasion: 5.0, hollow: 0.4, chin: 3.4, chinW: 15, groove: 2.8, jaw: 2.6 }, long: 0.995, chin: 1.52, jaw: 1.22, cheek: 1.055, temple: 1.035, edge: -0.012, gap: 0.0010, eyeK: 1.08, low: -0.8, square: SQUARE, ear: 1.10,
       lids: { name: '方遠', ...lid(-18.0, 0.4, 21.6, -3.6, 10.4, 0.42, 9.6, 0.56), iris: [12.0, 12.8], crease: 4.6, close: 7.0, lash: [0.85, 0.35, 0.8, 0.5] },
-      brow: { name: '方遠', path: [[-18.0, 21.6], [-9, 22.2], [1, 22.8], [12, 23.0], [21.5, 21.2], [31.0, 16.6]], half: 2.15, soft: 0.1, notch: [0.78, 0.055] },
-      nose: { name: '方遠', h: 0.99, wide: 1.20, wing: 1.2, bridge: 0.96 }, lips: { name: '方遠', w: 1.14, up: 0.94, lo: 1.10, curve: 1.5, bow: 0.6 }, paint: { blush: 0.13, plane: 0.95, contour: 0.14, nose: 0.9, stubble: 0.18, lip: 0.5 } },
-    colors: { skin: '#e9c3a0', hair: '#2b2624', hairTip: '#3a302b', iris: '#8f5a30' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
+      brow: { name: '方遠', path: [[-17.6, 23.0], [-9, 23.2], [1, 23.4], [12, 23.2], [21.5, 21.0], [31.0, 16.0]], half: 2.10, soft: 0.1, notch: [0.78, 0.055] },
+      nose: { name: '方遠', h: 0.99, wide: 1.20, wing: 1.2, bridge: 0.96 }, lips: { name: '方遠', w: 1.14, up: 0.94, lo: 1.10, curve: 2.3, bow: 0.6 }, paint: { blush: 0.13, plane: 0.95, contour: 0.14, nose: 0.9, stubble: 0.18, lip: 0.5 } },
+    colors: { skin: '#e9c3a0', hair: '#2b2624', hairTip: '#3a302b', iris: '#8f5a30', a_navy: '#2f3f66', a_teal: '#646c70', a_main: '#ddd3bd', hairband: '#b0592f', gold: '#8f8a82' },
+    hair: ['粗髻散髮', 'p_fang:hair', ['hairband']], outfit: ['靛藍短打', 'p_fang:outfit', ['a_navy', 'a_teal', 'a_main', 'hairband', 'gold']] },
   /* 阿武：跑了十四年鏢。寬顴、長下巴、笑起來有紋的窄眼、鼻梁一道橫疤、青鬍影 */
   awu: { name: '阿武', age: 30, base: 'mAdult', H: 1.82, build: { sh: 1.08, ch: 1.14, wa: 1.05, dp: 1.13, lm: 1.10, arm: 1.05, nk: 1.10 },
     face: { shape: { apple: 1.2, inner: 3.6, socket: 5.0, zygoma: 5.2, brow: 6.0, nasion: 5.2, hollow: 3.0, chin: 4.2, chinW: 12, groove: 3.2, jaw: 3.2 }, long: 1.045, chin: 1.16, jaw: 1.04, cheek: 1.115, temple: 0.985, edge: -0.004, gap: 0.0002, low: 1.6, ear: 1.08,
@@ -27,12 +28,13 @@ export const PEOPLE = {
     face: { shape: { apple: 1.2, inner: 2.6, socket: 3.4, zygoma: 1.8, brow: 3.2, nasion: 4.8, hollow: 0.5, chin: 3.0, chinW: 9, groove: 2.4, jaw: 1.0 }, long: 1.055, chin: 1.42, jaw: 1.13, cheek: 0.985, temple: 0.975, edge: -0.003, gap: 0.0006, eyeK: 1.02, low: -1.0,
       lids: { name: '竹馬', ...lid(-17.6, -1.6, 19.8, 3.4, 11.4, 0.54, 10.8, 0.52), iris: [12.2, 13.2], crease: 3.4, close: 7.8, lash: [0.85, 0.5, 0.7, 0.8] },
       brow: { name: '竹馬', path: [[-15.5, 21.4], [-8, 23.0], [1, 25.4], [11, 28.2], [18.5, 29.2], [26.5, 27.6]], half: 1.95, soft: 0.2 },
-      nose: { name: '竹馬', h: 0.90, wide: 0.98, wing: 0.3, bridge: 0.84, up: 0.0018 }, lips: { name: '竹馬', w: 1.16, up: 0.82, lo: 1.0, curve: 3.0, bow: 0.7, grin: 2.4 }, mark: 'k_fang', paint: { blush: 0.16, plane: 0.85 } },
-    colors: { skin: '#f7dcc6', hair: '#3e2a22', hairTip: '#5a3c2e', iris: '#43566b' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
+      nose: { name: '竹馬', h: 0.90, wide: 0.98, wing: 0.3, bridge: 0.84, up: 0.0018 }, lips: { name: '竹馬', w: 1.16, up: 0.82, lo: 1.0, curve: 2.8, bow: 0.7, grin: 1.5 }, mark: 'k_fang', paint: { blush: 0.16, plane: 0.85 } },
+    colors: { skin: '#f7dcc6', hair: '#3e2a22', hairTip: '#5a3c2e', iris: '#4d5a5e' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
 };
 
 /** 人物自己的部位檔（用到才載入；wardrobe.js 併進 LOAD） */
 export const PEOPLE_LOAD = {
+  p_fang: () => import('../people/fang.js'),
 };
 
 /** 人物 → 完整的體格定義。D：底子體格的定義 */

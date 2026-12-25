@@ -12,7 +12,7 @@ const GAP = 0.0015, WALL = 0.0032;
 /** 吞口、護刃等貼著刃根的金具：比刃厚不到這麼多的，鞘口放寬把它含進去；再厚的就擋在鞘外 */
 const SLACK = 0.0085;
 /** 刃太寬或分成數截、彎得太深，套不進鞘的：用皮托揹著 */
-const OPEN = new Set(['liyue', 'wandao']), POLE = new Set(['glaive', 'staff', 'cane']);
+const OPEN = new Set(['liyue', 'wandao', 'shitou']), POLE = new Set(['glaive', 'staff', 'cane']);
 export const hasSheath = (kind) => kind !== 'fist';
 
 /* ── 弧座標 ── */
@@ -182,7 +182,7 @@ function clasp(out, y, l, r, z, h, T, metal, hide, side) {
 }
 const metalOf = (d, T) => (T ? fin('gilt', { c: d.pal.metal[0], r: .3 }) : fin('iron'));
 function openHolder(id, d, T, parts, grip) {
-  const S = survey(parts, d.len, id), main = [...S.set].sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo)), still = S.still.map((p) => p.geo.attributes.position.array), out = [], metal = metalOf(d, T), hide = fin(id === 'liyue' ? 'leather' : 'blackleather', { c: id === 'liyue' ? '#4a3022' : '#3a2620' }), mounts = [], ys = id === 'liyue' ? [.26, .50] : [.10, .26]; let z = 0;
+  const S = survey(parts, d.len, id), main = [...S.set].sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo)), still = S.still.map((p) => p.geo.attributes.position.array), out = [], metal = metalOf(d, T), hide = fin(id === 'liyue' ? 'leather' : 'blackleather', { c: id === 'liyue' ? '#4a3022' : '#3a2620' }), mounts = [], ys = id === 'shitou' ? [.16, .52] : id === 'liyue' ? [.26, .50] : [.10, .26]; let z = 0;
   for (const y of ys) { let best = null; for (const dy of [0, .015, -.015, .03, -.03, .045]) { const mid = id === 'wandao' ? near(main[0], y + dy) : 0; let l = 9, r = -9, q = 0; for (const { p, I } of S.tri) for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) { const a = I[i + k] * 3, b = I[i + (k + 1) % 3] * 3; if ((p[a + 1] - y - dy) * (p[b + 1] - y - dy) > 0) continue; const f = (y + dy - p[a + 1]) / (p[b + 1] - p[a + 1] || 1), x = p[a] + (p[b] - p[a]) * f; if (id === 'wandao' && Math.abs(x - mid) > .055) continue; l = Math.min(l, x); r = Math.max(r, x); q = Math.max(q, Math.abs(p[a + 2] + (p[b + 2] - p[a + 2]) * f)); } if (l < 8 && (!best || r - l < best.r - best.l - .012)) best = { l, r, q, y: y + dy }; } if (!best) continue; for (const p of still) for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 1] - best.y) < .016 && p[i] > best.l - .003 && p[i] < best.r + .003) best.q = Math.min(.034, Math.max(best.q, Math.abs(p[i + 2]))); z = Math.max(z, best.q); mounts.push({ t: best.y, ...clasp(out, best.y, best.l, best.r, best.q, .030, T, metal, hide, 1) }); }
   return { raw: join(out), mouth: .2, end: .6, len: 0, t: z + .006, mounts, pivots: [], open: true, depth: 0 };
 }

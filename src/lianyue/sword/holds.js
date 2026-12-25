@@ -10,7 +10,7 @@ export const HOLD = {
   cane: { S: 0.92, carry: 'pole', y: 0.06, two: true, off: -0.36, reach: [-0.52, -0.22], plant: 1.08 }, // 杖：待機時單手拄地，plant 為握處離地高度
   fist: { S: 1, carry: 'worn' },                                                // 拳套：戴著
 };
-const KIND = { changdao: 'long', dadao: 'glaive', xizhang: 'cane', longshou: 'cane', yulian: 'cane' }, BY_CAT = { jian: 'sword', dao: 'saber', gun: 'staff', quan: 'fist' };
+const KIND = { changdao: 'long', shitou: 'long', dadao: 'glaive', xizhang: 'cane', longshou: 'cane', yulian: 'cane' }, BY_CAT = { jian: 'sword', dao: 'saber', gun: 'staff', quan: 'fist' };
 export const kindOf = (id, cat) => KIND[id] || BY_CAT[cat] || 'sword';
 
 const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot 要防溢位，慢好幾倍；這裡的量級用不到

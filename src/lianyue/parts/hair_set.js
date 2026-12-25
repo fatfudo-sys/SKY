@@ -97,8 +97,8 @@ function fall(h, s, { w = 0.0100, y1 = 1.26, curl = 0.004, x = 0, tint = 0.6, su
   h.side({ s, w, path: P, subs, tint, from: 1.535, segs: y1 > 1.34 ? 3 : 5 });
 }
 
-async function front(h, ctx, id, short) { // short：短髮，胸前不留長鬢
-  const { V, lockF } = h, D = FRONT[id], { kit } = ctx; if (D.back) { sweep(h, kit, h.P0.y < 0.2 ? { o: 0.0180, end: 0.0165, over: true } : {}); await ctx.rest(); }
+async function front(h, ctx, D, short) { // short：短髮，胸前不留長鬢
+  const { V, lockF } = h, { kit } = ctx; if (D.back) { sweep(h, kit, h.P0.y < 0.2 ? { o: 0.0180, end: 0.0165, over: true } : {}); await ctx.rest(); }
   if (D.temple) for (const k of [1, -1]) for (const [w, z, ...q] of [[0.0170, 1, [0.052, 1.640, 0.018], [0.0720, 1.610, 0.040], [0.0835, 1.575, 0.030], [0.0855, 1.540, 0.018], [0.0820, 1.505, 0.016]], [0.0140, 1, [0.060, 1.642, -0.002], [0.0795, 1.608, 0.012], [0.0880, 1.572, 0.004], [0.0890, 1.540, -0.004], [0.0850, 1.512, -0.002]]]) lockF(q.map((p) => V(p[0] * k, p[1], p[2])), w, { root: 0.12, peak: 0.55, pw: 0.75, ...SIZE[z], line: 0.6 }); // 額角：補住瀏海與鬢髮之間的縫
   for (const [k0, w, z, ...q] of D.L) for (const k of k0 === 0 ? [1, -1] : [1]) { const e = k0 === 0 && k < 0 ? 0.0022 : 0; // 左右不完全對稱
     lockF(q.map((p, i) => { const y = p[1] + e * i * (z === 2 ? -1 : 1) * 0.4; return p.length > 3 ? V(p[0] * k, y, p[2]) : [p[0] * k, y, p[2] > 0.012 ? 0.012 + (p[2] - 0.012) * 0.50 : p[2]]; }), w, { root: 0.16, peak: 0.46, pw: 0.95, ...SIZE[z] }); }
@@ -230,9 +230,13 @@ function crownCover(h, ctx, f, sheet) { cape(h, ctx.kit, { a: [0.46, 1.54], fan:
 /** 頸後沒收進去的短髮。y1＝0：只有髮際的碎尖 */
 function napeFall(h, ctx, y1, up = 1.560) { const y = y1 || 1.450; cape(h, ctx.kit, { a: [0.63, 1.37], top: up, tips: [0.07, 0.22, 0.37, 0.52, 0.66, 0.80, 0.94].map((u, i) => [u, y + 0.007 * Math.sin(i * 2.3) + 0.016 * (2 * u - 1) ** 2, 0.06 * Math.sin(i * 1.7)]), notch: y1 ? 0.022 : 0.012, edge: 0.018, o: 0.0085, o0: up > 1.58 ? 0.0015 : 0.0045, hang: 1.484, turn: y1 ? 0.004 : 0.012, puff: 0.0065, nv: 16 }); }
 
-export async function build(ctx0) {
-  const [b, fr] = ctx0.only.split('.'), D = back[b], f = FRONT[fr], loose = Object.create(ctx0.rig); loose.add = (g, m, o = {}) => ctx0.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * ({ metal: 1.2, silk: 1, cloth: 1 }[m.userData.kind] ?? 2.0) });
-  const up = FRONTS[fr].hairline; let form = ctx0.form; if (up) { const s = form.face.spec, H = s.hairline; form = Object.create(form, { face: { value: { ...form.face, spec: { ...s, hairline: { ...H, up: H.up + up.up, temple: H.temple + up.temple, peak: up.peak } } } } }); }
-  const ctx = { ...ctx0, rig: loose, form }, opt = typeof D.opt === 'function' ? D.opt(f) : D.opt, h = await makeHair(ctx, { id: `${b}_${fr}`, ...opt }); h.id = `${b}_${fr}`; h.shoulder = form.joints.L_upperArm[1] - h.DY; h.hl = up ? up.up : 0;
-  await D.under(h, ctx, f); await ctx.rest(); await front(h, ctx, fr, D.short); await D.build(h, ctx, tools(h, ctx), f);
+export async function build(ctx0) { const [b, fr] = ctx0.only.split('.'); await compose(ctx0, { id: ctx0.only.replace('.', '_'), back: back[b], front: FRONT[fr], up: FRONTS[fr].hairline }); }
+/** 給人物專屬髮型用的底層與小片：UNDER 底層、napeFall 頸後碎髮、cape 一整片往下疊的短髮 */
+export const UNDER = { high, low, drop }; export { napeFall, cape };
+/** 組一款髮型。back 與 front 是同上兩張表的一列，也可以只寫代號；人物專屬的髮型由 people/ 裡的檔案直接呼叫 */
+export async function compose(ctx0, { id, back: D0, front: f0, up = null }) {
+  const D = D0.build ? D0 : back[D0], f = f0.L ? f0 : FRONT[f0], loose = Object.create(ctx0.rig); loose.add = (g, m, o = {}) => ctx0.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * ({ metal: 1.2, silk: 1, cloth: 1 }[m.userData.kind] ?? 2.0) });
+  let form = ctx0.form; if (up) { const s = form.face.spec, H = s.hairline; form = Object.create(form, { face: { value: { ...form.face, spec: { ...s, hairline: { ...H, up: H.up + up.up, temple: H.temple + up.temple, peak: up.peak } } } } }); }
+  const ctx = { ...ctx0, rig: loose, form }, opt = typeof D.opt === 'function' ? D.opt(f) : D.opt, h = await makeHair(ctx, { id, ...opt }); h.id = id; h.shoulder = form.joints.L_upperArm[1] - h.DY; h.hl = up ? up.up : 0;
+  await D.under(h, ctx, f); await ctx.rest(); await front(h, ctx, f, D.short); await D.build(h, ctx, tools(h, ctx), f);
 }
