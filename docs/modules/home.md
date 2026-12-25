@@ -161,6 +161,8 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 - 登記過 `HOME.facility(id, { item })`、該 `item` 也在目錄裡，清單就會出現；不在三個分組裡的歸到最後一組。樣子看物件的 `opt.lv`（1–3，物件種類的 `key` 要帶它），由 `HOME.optOf` 補上，升級時 `facRefresh(id)` 換掉。別的模組不用自己做升級畫面。
 - `HOME.facOpen(id?)`、`facUp(id)`（付錢、升級、演一幕、回到這一頁）、`facSkip()`、`facPlaying`、`facParts(id, 級)`、`facSpot(id)`、`facPut(id, 位置)`、`facBuilt(id)`。錢與等級先存好才開演，中途關掉也不會少東西。收在庫房裡的照樣能升，只是不演。
+- 演到一半關掉遊戲：等級已經存好，下次進門時照 `facSpot` 擺出來，沒有空位才收進庫房。
+- `HOME.eatClick()`：觸控時手指按下就收掉一層畫面的地方要先叫它，不然放開時的 click 會按到底下的東西。
 - 新蓋的設施找地方：丹房接替原來那座小丹爐，靜室接替水上靜室的蓆子與坐墊（換下來的進庫房），聚靈陣找六公尺內田最多的空地，其餘先看老位置再往外找。擺不下就收進庫房並告訴玩家。每種只能有一座，移動、收納與其他家具一樣。
 - 老家的東西（uid 0）停在一級的樣子。
 - 靈氣：`HOME.medMul()` 是階級的倍率加聚靈陣每級 0.1，`medPlus()` 是坐在靜室裡的 5／8／10% 乘上靈韻風水；不在自己家都是 0 與原值。`62-realm.js` 的 `lingConc`、`getAuraInfo` 與 `XX.aura.effects().cultMul` 都用它。田用 `HOME.cropMul(田)`（聚靈陣六公尺內每級 +5%，再乘靈韻）。
