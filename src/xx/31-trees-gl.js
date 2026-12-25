@@ -30,13 +30,14 @@ SRC.treeVS = `${VS_IN}
 out vec3 vPos;out vec3 vN;out vec3 vT;out vec3 vB;out vec3 vC;out vec2 vUV;out vec4 vA;flat out vec4 vI;flat out vec2 vL;uniform vec4 uLK[${NK}];   // vL: atlas layer, how much a sparse spray thins out per mip level
 void main(){bool card=aF.x>.5;vec3 p=aP;float rank=aT.w*.5+.5,f=clamp(iE.x,.02,1.);
  if(card){float k=pow(f,-.45)*smoothstep(0.,.12*f+.004,f*1.0001-rank);p=aC+(aP-aC)*k;}          // fewer cards farther away: the rest grows, the others shrink into their twig
+ else if(fract(iE.z)>.2)p.xz*=min(1.,mix(.43,4.,smoothstep(.5,1.3,aP.y))/max(length(aP.xz),.01));     // _cr: grafted on a bough (99-rsite-5): no root flare
  float c=cos(iD.x),s=sin(iD.x);mat2 R=mat2(c,-s,s,c);p*=iP.w;p.xz=R*p.xz;vec3 n=aN.xyz,t=aT.xyz,b=aB.xyz;n.xz=R*n.xz;t.xz=R*t.xz;b.xz=R*b.xz;p.xz+=iD.zw*p.y;
  float g=gust(iP.xz),h=max(aP.y,0.)*.1;vec2 wd=uWind.xy;
  p.xz+=wd*((uWind.z*(.12+.55*g)+.05*sin(uTime*1.1+iD.y*20.))*h*h*iP.w*.5);                       // bole
  float w=.22+uWind.z*(.55+.9*g),ph=aF.z*6.283+iD.y*31.,q=aF.y*aF.y;vec3 wv=vec3(wd.x,.35,wd.y)*sin(uTime*(1.25+aF.z*.8)+ph)+vec3(-wd.y,-.2,wd.x)*.6*sin(uTime*(1.9+aF.z)+ph*1.7);
  p+=wv*(q*w*.085*iP.w)+vec3(wd.x,0.,wd.y)*(q*uWind.z*g*.16*iP.w);                                // boughs and hanging shoots
  if(card)p+=n*(sin(uTime*(3.6+aB.w*2.)+aB.w*60.)*.022*(.4+uWind.z*1.6)*aF.w*iP.w);              // leaves
- vPos=iP.xyz+p;vN=n;vT=t;vB=b;vC=aC*iP.w;vUV=aUV;vA=vec4(aN.w*.5+.5,aB.w*.5+.5,aF.x,card?aF.w:aP.y);vI=vec4(iE.z,iD.y,iE.w,iE.y);vL=uLK[int(iE.z+.5)].xy;
+ vPos=iP.xyz+p;vN=n;vT=t;vB=b;vC=aC*iP.w;vUV=aUV;vA=vec4(aN.w*.5+.5,aB.w*.5+.5,aF.x,card?aF.w:aP.y+(fract(iE.z)>.2?2.:0.));vI=vec4(iE.z,iD.y,iE.w,iE.y);vL=uLK[int(iE.z+.5)].xy;
  gl_Position=uVP*vec4(vPos,1.);}`;
 const KEEP = { camphor: .05, ginkgo: .03, maple: .07, blossom: .11, sweetgum: .06, willow: .15, bamboo: .13, pine: .05, fir: .10, giant: .05 };            // how much a sparse spray thins out per mip level
 const LKU = new Float32Array(NK * 4); LAY.forEach((n, i) => { LKU[i * 4] = n; LKU[i * 4 + 1] = KEEP[LN[n]]; });      // looked up per vertex: a constant array in a pixel shader is filled anew by every pixel on Direct3D (perf.md)
@@ -211,7 +212,7 @@ function addTree(o) { const k = K[o.kind]; if (k == null) return false; extra.pu
 
 // ------------------------------------------------------------------ draw lists
 const bins = []; for (let i = 0; i < NK * 3 + 1; i++) bins.push({ a: new Float32Array(12 * 32), n: 0 });
-function put(b, t, k, f, fade) { let a = b.a; if ((b.n + 1) * 12 > a.length) { a = new Float32Array(a.length * 2); a.set(b.a); b.a = a; } const o = b.n++ * 12; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s; a[o + 4] = t.rot; a[o + 5] = t.seed - Math.floor(t.seed); a[o + 6] = t.lx || 0; a[o + 7] = t.lz || 0; a[o + 8] = f; a[o + 9] = fade; a[o + 10] = k; a[o + 11] = t._v; }
+function put(b, t, k, f, fade) { let a = b.a; if ((b.n + 1) * 12 > a.length) { a = new Float32Array(a.length * 2); a.set(b.a); b.a = a; } const o = b.n++ * 12; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s; a[o + 4] = t.rot; a[o + 5] = t.seed - Math.floor(t.seed); a[o + 6] = t.lx || 0; a[o + 7] = t.lz || 0; a[o + 8] = f; a[o + 9] = fade; a[o + 10] = t._cr ? k + .3 : k; a[o + 11] = t._v; }
 // an instance buffer per mesh holds the lists of all its levels one after another, so that wood and cards are two draws of one upload
 function flush(m, b) { gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); if (m.isz < b.a.length) { gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); m.isz = b.a.length; } gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * 12); from(m, 0); }
 function from(m, first) { if ((m.first || 0) === first) return; m.first = first; for (let i = 0; i < 3; i++) gl.vertexAttribPointer(7 + i, 4, gl.FLOAT, false, 48, first * 48 + i * 16); }      // needs vao and inst bound

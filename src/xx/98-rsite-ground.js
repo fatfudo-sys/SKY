@@ -84,7 +84,7 @@
       col: (u, v, h, sl, n) => mix3(mix3([.40, .36, .32], [.50, .45, .39], n), [.42, .395, .37], sst(.35, .8, sl)), g: () => .04, w: (u, v, n) => .72 + .25 * n },
     { id: 'qz_lake', key: 'lake', r: [122, 186, 196, 233], h: lakeH, clear: (u, v) => hyp(u - K_.isle.u, v - K_.isle.v) < 15 || segD(K_.way.p, u, v)[0] < 4 || u > 176 && u < 206 && Math.abs(v - 214) < 8, mask: (u, v) => Math.max(1 - sst(9, 14, hyp(u - K_.isle.u, v - K_.isle.v)), 1 - sst(1.6, 3.2, segD(K_.way.p, u, v)[0])),
       col: (u, v, h, sl, n) => mix3([.36, .37, .34], [.45, .45, .41], n), g: () => .12, w: (u, v, n) => .6 + .3 * n },
-    { id: 'qz_forest', key: 'forest', r: [384, 462, 252, 340], h: forH, clear: (u, v) => hyp(u - F.yard.u, v - F.yard.v) < F.yard.r + 2 || hyp(u - F.tree.u, v - F.tree.v) < F.tree.r + 9 || segD(F.way.p, u, v)[0] < 4, mask: (u, v) => Math.max(1 - sst(F.yard.r - 1, F.yard.r + 6, hyp(u - F.yard.u, v - F.yard.v)), 1 - sst(9, 17, hyp(u - F.tree.u, v - F.tree.v)), 1 - sst(1.6, 4, segD(F.way.p, u, v)[0])),
+    { id: 'qz_forest', key: 'forest', r: [384, 462, 252, 340], h: forH, clear: (u, v, hq) => hyp(u - F.tree.u, v - F.tree.v) < 46 && hyp(hq(u + 1, v) - hq(u - 1, v), hq(u, v + 1) - hq(u, v - 1)) > 1.5 || hyp(u - F.yard.u, v - F.yard.v) < F.yard.r + 2 || hyp(u - F.tree.u, v - F.tree.v) < F.tree.r + 9 || segD(F.way.p, u, v)[0] < 4, mask: (u, v) => Math.max(1 - sst(F.yard.r - 1, F.yard.r + 6, hyp(u - F.yard.u, v - F.yard.v)), 1 - sst(9, 17, hyp(u - F.tree.u, v - F.tree.v)), 1 - sst(1.6, 4, segD(F.way.p, u, v)[0])),
       col: (u, v, h, sl, n) => mix3([.29, .27, .18], [.33, .36, .19], n), g: (u, v) => segD(F.way.p, u, v)[0] < 2 || hyp(u - F.yard.u, v - F.yard.v) < 8 ? .12 : .6, w: (u, v, n) => .5 + .4 * n }
   ];
   const HOLE = new Set();                                                                          // 畫面上挖空的 2 m 方格（洞口），鍵 = j * GN + i
@@ -93,7 +93,7 @@
     for (const a of [QTREES, QROCKS]) for (const t of a) if (inR(t)) old.set(t, hq(t.x, t.z));
     const i0 = Math.ceil((u0 + LH) / 2), i1 = Math.floor((u1 + LH) / 2), j0 = Math.ceil((v0 + LH) / 2), j1 = Math.floor((v1 + LH) / 2);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = -LH + i * 2, v = -LH + j * 2, k = j * GN + i; Hq[k] = s.h(u, v, Hq[k]); if (s.mask(u, v) > .25 && s.key !== 'mine') OCC.delete(occKey(u, v)); }
-    for (const a of [QTREES, QROCKS]) for (let i = a.length - 1; i >= 0; i--) { const t = a[i], h = old.get(t); if (h === undefined) continue; if (s.clear(t.x, t.z)) { a.splice(i, 1); continue; } t.y += hq(t.x, t.z) - h; }
+    for (const a of [QTREES, QROCKS]) for (let i = a.length - 1; i >= 0; i--) { const t = a[i], h = old.get(t); if (h === undefined) continue; if (s.clear(t.x, t.z, hq)) { a.splice(i, 1); continue; } t.y += hq(t.x, t.z) - h; }
     if (s.key !== 'mine') return;
     if (G.drop) G.drop((u, v) => v < -200 && v > -262 && u > 311 && u < 365);                      // 舊的窄礦坑、洞前的石堆與絞車
     // 洞：先把山形另存，再把高度表降到洞底。洞壁外兩格也壓低，雙線性內插才不會在牆腳翹起來
