@@ -492,7 +492,8 @@ function camTick(dt, raw) {
   const sy = T.lift * zs * clamp(want / 6, .6, 2) + C.lockY;
   C.sx = damp(C.sx, sx, 5, cdt); C.sy = damp(C.sy, sy, 5, cdt);
   // ---- the space around her ----
-  const A = ARM, eyeY = clamp(ty0, P.y + .9, P.y + 1.5); if (SOLQ && SOLQ.camNear) SOLQ.camNear(P.x, eyeY, P.z, want + 4);
+  const A = ARM; let eyeY = clamp(ty0, P.y + .9, P.y + 1.5); if (SOLQ && SOLQ.camNear) SOLQ.camNear(P.x, eyeY, P.z, want + 4);
+  if (!P.fly) { const b = P.y + .75; eyeY = b + (eyeY - b) * sweep(P.x, b, P.z, P.x, eyeY, P.z, .16); }   // a ceiling right above her: start below it
   // the arm starts a little off the wall she leans on (else nothing but the tangent is free)
   { let ox = 0, oz = 0; if (SOLQ && SOLQ.camPush && !P.fly) { OUT[0] = P.x; OUT[1] = eyeY; OUT[2] = P.z; if (SOLQ.camPush(OUT, .62)) { ox = OUT[0] - P.x; oz = OUT[2] - P.z; const l = Math.hypot(ox, oz), k = l > 1e-4 ? sweep(P.x, eyeY, P.z, P.x + ox, eyeY, P.z + oz, .2) * Math.min(1, .4 / l) : 0; ox *= k; oz *= k; } } if (snapped) { AIM.px = ox; AIM.pz = oz; } else { AIM.px = damp(AIM.px, ox, 9, cdt); AIM.pz = damp(AIM.pz, oz, 9, cdt); }
     if (Math.abs(AIM.px) + Math.abs(AIM.pz) > .01) { const k = sweep(P.x, eyeY, P.z, P.x + AIM.px, eyeY, P.z + AIM.pz, .12); AIM.px *= k; AIM.pz *= k; } }
@@ -527,7 +528,7 @@ function camTick(dt, raw) {
   armPlace(vy, vp, want); const pos = cam.pos, u = Math.min(1, C.dist / A.L);
   OUT[0] = A.hx + (A.x - A.hx) * u; OUT[1] = A.hy + (A.y - A.hy) * u; OUT[2] = A.hz + (A.z - A.hz) * u; const x0 = OUT[0], y0 = OUT[1], z0 = OUT[2];
   // a pole or a rail right at the lens: slip round it (only as far as the place beside it is free)
-  if (SOLQ && SOLQ.camPush && SOLQ.camPush(OUT, .38)) { const k = sweep(x0, y0, z0, OUT[0], OUT[1], OUT[2], .16); OUT[0] = x0 + (OUT[0] - x0) * k; OUT[1] = y0 + (OUT[1] - y0) * k; OUT[2] = z0 + (OUT[2] - z0) * k; }
+  if (SOLQ && SOLQ.camPush && SOLQ.camPush(OUT, .38)) { let k = sweep(x0, y0, z0, OUT[0], OUT[1], OUT[2], .16); if (SOLQ.slimAt >= 0) k = Math.min(k, SOLQ.slimFirst / Math.max(.01, Math.hypot(OUT[0] - x0, OUT[1] - y0, OUT[2] - z0))); OUT[0] = x0 + (OUT[0] - x0) * k; OUT[1] = y0 + (OUT[1] - y0) * k; OUT[2] = z0 + (OUT[2] - z0) * k; }
   // ---- shake (engine HIT.shake + own trauma) ----
   let ax = 0, ay = 0, az = 0, aw = 0; C.trauma = Math.max(0, C.trauma - cdt * 2.2);
   const k = (HIT.shake + C.trauma * C.trauma * .5) * T.shake * (+SET.camShake || 0);

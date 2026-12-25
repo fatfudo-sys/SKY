@@ -386,13 +386,13 @@ function near2(T, o, px, py, pz) {
   cpx = ax + ux * b + vx * c; cpy = ay + uy * b + vy * c; cpz = az + uz * b + vz * c; const ex = px - cpx, ey = py - cpy, ez = pz - cpz; return ex * ex + ey * ey + ez * ez;
 }
 // 這一面屬於小東西嗎？第一次撞到時才沿著共用的頂點把整個物件找出來，量「表面積 ÷ (π × 長度)」＝大約的直徑；答案記在每面一格的表裡
-const ST = new Int32Array(512);
+const ST = new Int32Array(512), RD = new Float64Array(5);
 function small(s, t0) {
   const M = s.cam || (s.cam = new Uint8Array(s.n)); if (M[t0]) return M[t0] === 1;
-  const T = s.T; let n = 1, h = 0, area = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, big = false; ST[0] = t0; M[t0] = 2;
+  const T = s.T; let n = 1, h = 0, area = 0, nx = 0, ny = 0, nz = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, big = false; ST[0] = t0; M[t0] = 2;
   while (h < n && !big) {
     const o = ST[h++] * FLT, ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], vx = T[o + 6] - T[o], vy = T[o + 7] - T[o + 1], vz = T[o + 8] - T[o + 2];
-    area += .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); if (area > 14) { big = true; break; }
+    const ax = uy * vz - uz * vy, ay = uz * vx - ux * vz, az = ux * vy - uy * vx; nx += ax; ny += ay; nz += az; area += .5 * Math.sqrt(ax * ax + ay * ay + az * az); if (area > 14) { big = true; break; }
     for (let k = 0; k < 9 && !big; k += 3) {
       const x = T[o + k], y = T[o + k + 1], z = T[o + k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
       const c = Math.floor((z - s.z0) / CELL) * s.nx + Math.floor((x - s.x0) / CELL);
@@ -400,6 +400,7 @@ function small(s, t0) {
         if ((Math.abs(T[p] - x) < .002 && Math.abs(T[p + 1] - y) < .002 && Math.abs(T[p + 2] - z) < .002) || (Math.abs(T[p + 3] - x) < .002 && Math.abs(T[p + 4] - y) < .002 && Math.abs(T[p + 5] - z) < .002) || (Math.abs(T[p + 6] - x) < .002 && Math.abs(T[p + 7] - y) < .002 && Math.abs(T[p + 8] - z) < .002)) { if (n >= 512) { big = true; break; } M[t] = 2; ST[n++] = t; } }
     }
   }
+  area += .5 * Math.sqrt(nx * nx + ny * ny + nz * nz);                                             // 單面的板：法線加起來不是零，另一面也要算
   const slim = !big && area < Math.PI * SLIM * Math.max(.25, Math.hypot(x1 - x0, y1 - y0, z1 - z0));
   if (slim) for (let i = 0; i < n; i++) M[ST[i]] = 1; else if (big) for (let i = 1; i < n; i++) if (i >= h) M[ST[i]] = 0;       // 沒走完的留給下一次自己判斷
   return slim;
@@ -428,7 +429,7 @@ function sweepSet(s, ax, ay, az, dx, dy, dz, l, r, mode) {
         let k = 0, d = Math.sqrt(near2(T, o, ax, ay, az)); const r0 = Math.min(.06, d * .9), ah = h0 < 0 ? -h0 : h0; let hit = d < 1e-4;
         if (ah > r + .3 && (k = Math.min((ah - r) / Math.max(1e-6, hv < 0 ? -hv : hv), Q.t)) > 0) d = Math.sqrt(near2(T, o, ax + dx * k, ay + dy * k, az + dz * k));
         for (let it = 0; it < 40 && k < Q.t; it++) { const rr = Math.min(r, r0 + k * .5), g = d - rr; if (g < .004) { hit = true; break; } k += rr < r ? g * .667 : g; if (k >= Q.t) break; d = Math.sqrt(near2(T, o, ax + dx * k, ay + dy * k, az + dz * k)); }
-        if (hit && k < Q.t) { if (small(s, t)) { Q.slim = 1; if (k < Q.first) Q.first = k; if (Q.far < 0 || k > Q.fb + .6) Q.far = Q.fb = k; else if (k > Q.far - .6) { if (k < Q.far) Q.far = k; if (k > Q.fb) Q.fb = k; } } else Q.t = k; }
+        if (hit && k < Q.t) { if (small(s, t)) { Q.slim = 1; if (k < Q.first) Q.first = k; if (Q.far < 0 || k > Q.fb + .6 || k > Q.far + 1) Q.far = Q.fb = k; else if (k > Q.far - .6) { if (k < Q.far) Q.far = k; if (k > Q.fb) Q.fb = k; } } else Q.t = k; }
       }
     }
   }
@@ -471,12 +472,14 @@ SOL.sweep = function (ax, ay, az, bx, by, bz, r) {
   try {
     if (SOL.on) sweepAll(ax, ay, az, dx, dy, dz, l, r, 0); sweepRound(ax, ay, az, dx, dy, dz, r); sweepLand(ax, ay, az, dx, dy, dz, l);
     if (Q.slim) {                                                                                // 只有小東西擋著：上下左右 0.36 m 也都被擋，才是一片牆（木柵、板壁）
-      const t0 = Q.t, hl = Math.sqrt(dx * dx + dz * dz) || 1, sx = -dz / hl * .36, sz = dx / hl * .36; let n = 0, far = 0, first = 1e9;
+      const t0 = Q.t, hl = Math.sqrt(dx * dx + dz * dz) || 1, sx = -dz / hl * .36, sz = dx / hl * .36; let n = 0, far = 0, first = 1e9, mid = 0;
       for (let g = 0; g < 2 && n < 4; g++) {                                                       // 先由頭看；不是牆再只看鏡頭前最後那一件（薄板、矮石台）
         const m = g ? Q.far - .6 : 0; if (g && m < .4) break; n = 0; far = 0; first = 1e9; const X = ax + dx * m, Y = ay + dy * m, Z = az + dz * m, tl = t0 - m;
-        for (let k = 0; k < 5; k++) { const s = k === 1 ? 1 : k === 2 ? -1 : 0, v = k === 3 ? .36 : k === 4 ? -.36 : 0, qf = Q.far, qb = Q.fb, q1 = Q.first; Q.t = tl; sweepAll(X + sx * s, Y + v, Z + sz * s, dx, dy, dz, tl, .001, 1); Q.far = qf; Q.fb = qb; Q.first = q1; if (Q.t < tl - .01) { n++; far = Math.max(far, m + Q.t); first = Math.min(first, m + Q.t); } else if (k < 3 || k - n > 0) break; if (far - first > .7) { n = 0; break; } }   // 深淺不一＝前後幾根柱子，不是牆
+        for (let k = 0; k < 5; k++) { const s = k === 1 ? 1 : k === 2 ? -1 : 0, v = k === 3 ? .36 : k === 4 ? -.36 : 0, qf = Q.far, qb = Q.fb, q1 = Q.first; Q.t = tl; sweepAll(X + sx * s, Y + v, Z + sz * s, dx, dy, dz, tl, .001, 1); Q.far = qf; Q.fb = qb; Q.first = q1; if (Q.t < tl - .01) { n++; RD[k] = Q.t; far = Math.max(far, m + Q.t); first = Math.min(first, m + Q.t); } else if (k < 3 || k - n > 0) break; else RD[k] = -1; }
+        if (n >= 4 && (far - first > 2.5 || Math.abs(RD[1] + RD[2] - 2 * RD[0]) > .5 || (n > 4 && Math.abs(RD[3] + RD[4] - 2 * RD[0]) > .5))) n = 0;                 // 深淺不成一個平面＝前後幾根柱子，不是牆
+        if (n >= 4) mid = m + RD[0];
       }
-      Q.t = n >= 4 ? Math.max(.1, Math.min(t0, far - r - .2)) : t0;
+      Q.t = n >= 4 ? Math.max(.1, Math.min(t0, mid - r - .2 - (far - first) * .25)) : t0;
     }
   } catch (e) { fail(e); }
   SOL.slimAt = Q.far; SOL.slimFirst = Q.first;                                                    // 最靠近鏡頭的細柱（正面）在多遠的地方（沒有就 −1）；第一件在多遠
