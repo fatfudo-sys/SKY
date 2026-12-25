@@ -85,11 +85,12 @@ HOME.idOf = function (n) { const I = TL() && TL().items || {}; if (I[n]) return 
 HOME.have = n => { if (n === '靈石') return XX.player.stones | 0; const id = HOME.idOf(n); return (id && TL() ? TL().has(id) | 0 : 0) + (id ? HOME.state().store.goods[id] | 0 : 0); };
 HOME.short = c => { const R = []; for (const k in c || {}) { const h = HOME.have(k); if (h < c[k]) R.push([k, c[k] - h, c[k], h]); } return R; };
 HOME.costText = c => { const R = []; for (const k in c || {}) { const I = TL() && TL().items, n = I && I[k] ? I[k].name : k; R.push(n + '×' + c[k]); } return R.join('、') || '免費'; };
+const purse = () => { try { XX.combat.save(); } catch (e) { XX.logErr('home:purse', e); } };      // 靈石記在人物那一份，平常十五秒才存一次：花掉的要跟買到的一起落地，重新整理才不會錢貨兩得
 HOME.pay = function (c) {      // 先用身上的，再用庫房的
   const m = HOME.short(c); if (m.length) return { ok: false, why: '還差' + m.map(q => ((TL() && TL().items[q[0]] || {}).name || q[0]) + '×' + q[1]).join('、'), short: m };
-  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n); } return { ok: true };
+  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n); } if (c && c.靈石) purse(); return { ok: true };
 };
-HOME.refund = function (c) { for (const k in c || {}) { if (k === '靈石') XX.player.stones += c[k]; else { const id = HOME.idOf(k); if (id && TL()) TL().give(id, c[k]); } } };
+HOME.refund = function (c) { for (const k in c || {}) { if (k === '靈石') { XX.player.stones += c[k]; purse(); } else { const id = HOME.idOf(k); if (id && TL()) TL().give(id, c[k]); } } };
 
 // ---- 設施（HOME_PLAN 第 5 節）：max 每一階能升到幾級，text、cost 每一級的效果與花費 -------------------------------------------------------
 // facility(id, { name, item, use, max:[木屋…天], text:[每級效果], cost:[每級花費], onLevel })；其他模組可再補 data、tick

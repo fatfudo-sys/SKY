@@ -60,12 +60,12 @@ function put(at, rec) { const c = IN.canPlace('field', at[0], at[1], 0, {}); if 
 const DEF = ['wood', 'fire', 'metal', 'water', 'earth'];
 F.deedNote = () => { const n = F.deeds().length; if (!n || !tierNo()) return ''; const t = H.tier(); if (F.deedRoom() <= 0) return n + ' 張田契等著：這一階的田滿了，升階後再搬'; return n + ' 張田契等著：' + (H.state().grown < t.grow.length ? '擴了地就有位子，' : '') + '也可以到「佈置」的靈田自己擺'; };
 F.claim = function () {      // 站在自己院子裡時：該有的田補齊，田契能落地的都落地。回傳 { n 新開的, d 田契 }
-  if (!H.isHome()) return null; const s = H.state(), L = (SPOT[s.tier] || []).slice(), D = F.deeds(), R = { n: 0, d: 0, from: {}, at: [] }; let need = H.tier().fields - H.owned('field'), room = F.deedRoom();
+  if (!H.isHome()) return null; manual(); const s = H.state(), L = (SPOT[s.tier] || []).slice(), D = F.deeds(), R = { n: 0, d: 0, from: {}, at: [] }; let need = H.tier().fields - H.owned('field'), room = F.deedRoom();
   for (const at of L) { if (need > 0) { const o = put(at, () => ({ el: DEF[R.n % 5], g: 1 })); if (o) { need--; R.n++; R.at.push(o); } } else if (room > 0 && D.length) { const p = D[0]; let o = put(at, () => ({ el: p.el, g: p.tier })); if (o) { redeem(p); D.shift(); room--; R.d++; R.from[p.zone] = (R.from[p.zone] | 0) + 1; R.at.push(o); } } else break; }
-  if (R.n + R.d) { H.sync(); H.save(true); F.saveState(); F.sync(); F.changed(); XX.emit('homeChanged'); } return R;
+  if (R.n + R.d) { H.sync(); F.saveState(); H.save(true); F.sync(); F.changed(); XX.emit('homeChanged'); } return R;
 };
 // 自己從「佈置 → 靈田」擺的那幾塊：收起佈置時認領田契
-function manual() { const over = H.owned('field') - H.tier().fields, D = F.deeds(); if (over <= 0) return 0; const s = H.state(), U = s.objs.filter(q => q[1] === 'field').map(q => q[0]).concat(s.store.furn.field || []).sort((a, b) => b - a); let n = 0; for (let i = 0; i < over && D.length; i++) { const r = redeem(D.shift()), u = U[i], c = s.field[u] || {}; s.field[u] = Object.assign(c, { el: r.el, g: Math.max(r.g, c.g | 0) }); n++; } if (n) { H.save(true); F.saveState(); F.sync(); F.changed(); } return n; }
+function manual() { const over = H.owned('field') - H.tier().fields, D = F.deeds(); if (over <= 0) return 0; const s = H.state(), U = s.objs.filter(q => q[1] === 'field').map(q => q[0]).concat(s.store.furn.field || []).sort((a, b) => b - a); let n = 0; for (let i = 0; i < over && D.length; i++) { const r = redeem(D.shift()), u = U[i], c = s.field[u] || {}; s.field[u] = Object.assign(c, { el: r.el, g: Math.max(r.g, c.g | 0) }); n++; } if (n) { F.saveState(); H.save(true); F.sync(); F.changed(); } return n; }
 if (H.items.field) { const g0 = H.items.field.grant; H.items.field.grant = () => g0() + F.deedN(); H.items.field.name = '靈田'; H.items.field.text = '四格見方。塊數看洞府幾階；品級到育苗棚升。種著東西時只能搬，不能收'; }
 const ZN = { town: '鎮西園圃', outer: '外門藥圃' };
 let wait = 0; XX.on('interiorEnter', () => { wait = 2.2; }); XX.on('homeExpanded', () => { wait = 2.2; });
