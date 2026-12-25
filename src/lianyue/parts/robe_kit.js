@@ -18,7 +18,7 @@ export function makeRobe(ctx, T, { id }) {
     const c = kit.curve(ctrl), us = [0, 0.10, 0.5, 0.90, 1], uo = [0.25, 1, 1.12, 1, 0.25], L = c.len(), rows = [];
     for (let j = 0; j <= nv; j++) { const v = j / nv, h = on(c(v).toArray(), 8); rows.push(h); }
     const B = rows.map((h, j) => { const a = rows[Math.max(0, j - 1)].p, b = rows[Math.min(nv, j + 1)].p, t = norm(b.map((v, k) => v - a[k])), s = norm(cross(h.n, t)).map((v) => v * side), k = taper ? taper(j / nv) : 1; return us.map((u) => on(add(h.p, s, lead + u * w * k), 4)); });
-    const P = (i, j, o = 0) => add(B[j][i].p, B[j][i].n, off * (off < 0 ? 1 : uo[i] * 0.35 + 0.65) + o), at = (u, v) => [Math.round(u * 4), Math.round(v * nv)], g = kit.grid((u, v) => P(...at(u, v)), 4, nv, { flip: side > 0 }), U = g.attributes.uv; for (let i = 0; i < U.count; i++) { U.setXY(i, lerp(0.02, 0.98, us[Math.round(U.getX(i) * 4)]), U.getY(i) * L / rep); }
+    const P = (i, j, o = 0) => add(B[j][i].p, B[j][i].n, off * (off < 0 ? 1 : uo[i] * 0.2 + 0.8) + o), at = (u, v) => [Math.round(u * 4), Math.round(v * nv)], g = kit.grid((u, v) => P(...at(u, v)), 4, nv, { flip: side > 0 }), U = g.attributes.uv; for (let i = 0; i < U.count; i++) { U.setXY(i, lerp(0.02, 0.98, us[Math.round(U.getX(i) * 4)]), U.getY(i) * L / rep); }
     const base = (i) => { const j = Math.floor(i / 5); return B[Math.min(nv, j)][i % 5].p; }; rig.add(g, mat, { name: `${id}_band`, skin: (p, i) => W(base(i)), lod: 0.4, ...(color && { color: (p) => color(p) }) });
     trim.forEach((on1, e) => { if (!on1) return; const i = e ? 4 : 0, m = Math.round(nv * 0.8), Q = Array.from({ length: m + 1 }, (_, k) => { const j = Math.round(k / m * nv); return { p: P(i, j, 0.0006), n: B[j][i].n, b: B[j][i].p }; }); rig.add(kit.tube(kit.curve(Q.map((o) => o.p)), r, { segs: m, radial: 5, up: (t) => Q[Math.round(t * m)].n }), gold, { name: `${id}_trim`, skin: (p, k, uv) => W(Q[Math.round(clamp(uv[1]) * m)].b), outlineScale: 0.5 }); });
   }
@@ -26,12 +26,12 @@ export function makeRobe(ctx, T, { id }) {
   /* ───────── 廣袖 ───────── */
   const armC = T.armC, both = T.both;
   /** x0 起、x1 袖口；drop 袖口垂深；mat 外袖、lining 襯裡、veil 外罩薄紗（多長出 ext 公尺） */
-  function wide({ x0, x1, drop, mat, lining = null, veil = null, ext = 0.030, segs = 4, chains = 4, back = 0.15, body = 0.034, e = 0.019, nu = 36, nv = 16, r = [0.0022, 0.0016], under = 0.02, opt = {}, veilFrom = 0, corner = 0.11 }) {
-    const E = J.L_forearm[0], top = (s) => lerp(x0, x1, s), bot = (s) => { const [cy, , ry] = armC(top(clamp(s))); return cy - lerp(ry + e + under, drop, Math.pow(smooth(-0.10, 0.92, s), 0.9)); };
+  function wide({ x0, x1, drop, mat, lining = null, veil = null, ext = 0.030, segs = 4, chains = 4, back = 0.15, body = 0.034, e: e1 = 0.019, nu = 36, nv = 16, r = [0.0034, 0.0022], under = 0.02, opt = {}, veilFrom = 0, veilRect = null, corner = 0.11 }) {
+    const E = J.L_forearm[0], top = (s) => lerp(x0, x1, s), bot = (s) => { const e = e1, [cy, , ry] = armC(top(clamp(s))); return cy - lerp(ry + e + under, drop, Math.pow(smooth(-0.10, 0.92, s), 0.9)); };
     const axis = (s, t) => armC(top(clamp(s)))[1] + (0.022 * s - back * (1 - s) * (1 - 0.25 * s)) * Math.pow(clamp(t), 1.15); // 深度：越靠手肘的布越往後垂，手臂放下時袖子才有寬度
     /** u 0 頂 → 前片 → .5 底 → 後片 → 1；s 0 肩側 1 袖口 */
     const at = (u, s, o = 0, long = 0) => {
-      const sd = u < 0.5 ? 1 : -1, h = u < 0.5 ? u * 2 : 2 - u * 2, X = top(s) + long * s, [cy, cz, ry, rz] = armC(Math.min(X, J.L_hand[0])), h0 = 0.24, yb = bot(s) - long * smooth(0.2, 1, s) * 0.9 - o; let y, d, t;
+      const e = lerp(e1 * 0.5, e1, smooth(0, 0.28, s)), sd = u < 0.5 ? 1 : -1, h = u < 0.5 ? u * 2 : 2 - u * 2, X = top(s) + long * s, [cy, cz, ry, rz] = armC(Math.min(X, J.L_hand[0])), h0 = 0.24, yb = bot(s) - long * smooth(0.2, 1, s) * 0.9 - o; let y, d, t;
       if (h < h0) { const a = (1 - h / h0) * PI / 2; y = cy + Math.sin(a) * (ry + e + o); d = Math.cos(a) * (rz + e * 0.8); t = 0; }
       else { const k = (h - h0) / (1 - h0); t = 1 - Math.pow(1 - k, 1.25); y = lerp(cy, yb, t); const low = lerp(body * 0.7, body, s); d = lerp(rz + e * 0.8, low, smooth(0, 0.55, t)); d += (0.0075 * Math.sin(X * 92 + t * 2.2 + sd) + 0.0045 * Math.sin(X * 171 - t * 3 + sd * 2)) * smooth(0.08, 0.5, t) * smooth(0, 0.3, s); d *= Math.sqrt(Math.max(0, 1 - Math.pow(clamp((t - 0.80) / 0.20), 2))); }
       const dep = clamp((cy - y) / (cy - yb)), up = y - yb, rc = corner * smooth(0.45, 1, s), cut = up < rc && rc > 0.001 ? rc - Math.sqrt(Math.max(0, rc * rc - (rc - up) ** 2)) : 0;
@@ -40,9 +40,9 @@ export function makeRobe(ctx, T, { id }) {
     const SK = Array.from({ length: chains }, (_, k) => lerp(0.20, 1, k / (chains - 1))), Y0 = (s) => armC(top(s))[0], CH = {};
     for (const [n, m] of [['L_', 1], ['R_', -1]]) CH[n] = SK.map((s, k) => rig.chain(`${n}${id}_sleeve${k}`, n + (top(s) < E - 0.01 ? 'upperArm' : 'forearm'), Array.from({ length: segs + 1 }, (_, j) => { const t = j / segs; return [top(s) * m, lerp(Y0(s), bot(s), t), axis(s, t)]; }), { like: `${n}sleeve${k}`, lattice: `${n}${id}_sleeve`, order: k, stiffness: 0.10, damping: 0.16, gravity: 1, radius: 0.016, wind: 0.9, ignore: [n + 'upperArm', n + 'forearm'], ...opt }));
     const skin = (p) => { const s = clamp((p[0] - x0) / (x1 - x0)), k = clamp((s - 0.20) / 0.80) * (chains - 1), i = Math.min(chains - 2, Math.floor(k)), t = clamp((Y0(s) - p[1]) / (Y0(s) - bot(s))), a = T.armSkin(p), m = smooth(0.06, 0.34, t) * smooth(-0.02, 0.22, s); if (m < 1e-3) return a; const C = CH.L_, wc = mixW(chainW(C[i], t), chainW(C[i + 1], t), k - i); return mixW(a, wc, m).sort((x, y) => y[1] - x[1]).slice(0, 4); };
-    const put = (f, m, { a = nu, b = nv, flip = false, s0 = 0, ...x } = {}) => both(kit.grid((u, v) => f(u, lerp(s0, 1, v)), a, b, { closedU: true, flip }), m, { name: `${id}_wide`, skin, lod: 0.45, ...x });
+    const put = (f, m, { a = nu, b = nv, flip = false, s0 = 0, rect, ...x } = {}) => both(kit.grid((u, v) => f(u, lerp(s0, 1, v)), a, b, { closedU: true, flip, ...(rect && { uvRect: rect }) }), m, { name: `${id}_wide`, skin, lod: 0.45, ...x });
     put((u, s) => at(u, s), mat, { outline: true, shade: (p, i, uv) => 1 - 0.22 * smooth(0.10, 0, uv[1]) }); if (lining) put((u, s) => at(u, s, -0.0045), lining, { a: Math.round(nu * 0.8), b: 8, s0: 0.45, flip: true, outline: false, shade: (p, i, uv) => lerp(0.70, 1, uv[1]) });
-    if (veil) put((u, s) => at(u, s, 0.0060, ext), veil, { s0: veilFrom, name: `${id}_veil`, outline: false });
+    if (veil) put((u, s) => at(u, s, 0.0080, ext), veil, { s0: veilFrom, rect: veilRect, name: `${id}_veil`, outline: false });
     if (gold) both(kit.tube(kit.curve(Array.from({ length: 34 }, (_, i) => at(i / 34, 1, 0.0002)), true), r, { segs: 60, radial: 5, closed: true, up: [1, 0, 0] }), gold, { name: `${id}_trim`, skin, outlineScale: 0.5 });
     return { at, skin, CH, bot, axis, top };
   }
@@ -51,10 +51,11 @@ export function makeRobe(ctx, T, { id }) {
 
   /* ───────── 飄帶 ───────── */
   /** P 折線、sd 寬度方向（或 fn(t)）、w(t) 半寬。like 決定手感與碰撞；end：尾端剪成斜角 */
-  function tail(name, parent, P, sd, w, mat, { like = 'L_skirt_ribbon', segs = 24, nu = 4, end = 0.03, bulge = 0.004, opt = {}, sheer = false, trim = null, wave = 0 } = {}) {
+  function tail(name, parent, P, sd, w, mat, { like = 'L_skirt_ribbon', segs = 24, nu = 4, end = 0.03, bulge = 0.004, opt = {}, sheer = false, trim = null, wave = 0, rect = null } = {}) {
     const c = kit.curve(P), n = opt.n || P.length - 1, ch = rig.chain(`${id}_${name}`, parent, Array.from({ length: n + 1 }, (_, i) => c(i / n)), { like, stiffness: 0.15, damping: 0.18, gravity: 0.7, radius: 0.012, wind: 0.8, ...opt }), sf = typeof sd === 'function' ? sd : () => sd;
     const at = (u, v) => { const x = u * 2 - 1, p = c(v), s = V(...sf(v)).normalize(), t = c.tangent(v), N = s.clone().cross(t).normalize(); return p.addScaledVector(s, x * w(v)).addScaledVector(N, bulge * (1 - x * x) + wave * Math.sin(v * 9 + x * 1.2) * v).addScaledVector(t, end * v * v * v * x); };
-    rig.add(kit.grid(at, nu, segs), mat, { name: `${id}_${name}`, skin: (p, i, uv) => chainW(ch, uv[1]), lod: 0.5, outline: !sheer }); if (trim) rig.add(kit.tube(kit.curve(Array.from({ length: 7 }, (_, i) => at(i / 6, 1))), [0.0018, 0.0014], { segs: 8, radial: 5 }), trim, { name: `${id}_trim`, skin: () => [[ch.bones.at(-1), 1]], outlineScale: 0.5 }); return { ch, at };
+    const g = kit.grid(at, nu, segs), U = g.attributes.uv; if (rect) for (let i = 0; i < U.count; i++) U.setXY(i, lerp(rect[0], rect[2], U.getY(i)), lerp(rect[1], rect[3], U.getX(i))); /* 貼圖橫放在圖集裡 */
+    rig.add(g, mat, { name: `${id}_${name}`, skin: (p, i, uv) => chainW(ch, rect ? (uv[0] - rect[0]) / (rect[2] - rect[0]) : uv[1]), lod: 0.5, outline: !sheer }); if (trim) rig.add(kit.tube(kit.curve(Array.from({ length: 7 }, (_, i) => at(i / 6, 1))), [0.0018, 0.0014], { segs: 8, radial: 5 }), trim, { name: `${id}_trim`, skin: () => [[ch.bones.at(-1), 1]], outlineScale: 0.5 }); return { ch, at };
   }
   /** 繩結：在 p 處、朝 n，兩個環加一顆結心 */
   function bow(p, n, s, mat, { skin = 'spine', loops = [[1, 0.35, 1], [-1, 0.25, 0.9]] } = {}) { const G = [], K = new GX.SphereGeometry(1, 10, 8); K.scale(s * 0.24, s * 0.22, s * 0.16); G.push(K); for (const [d, up, k] of loops) { const pts = Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU, l = (1 - Math.cos(a)) / 2; return [d * l * s * k, up * l * s * k * 0.6 - Math.sin(a) * s * 0.22 * k * Math.sin(PI * l) - l * l * s * 0.12, Math.sin(PI * l) * s * 0.20 + 0.001]; }); G.push(kit.ribbon(kit.curve(pts), (t) => [0, Math.cos(t * PI * 2) * 0.35, 1], (t) => s * 0.15 * (0.55 + 0.45 * Math.sin(PI * t)), { segs: 18, nu: 3, thickness: 0.0016 })); } rig.add(kit.place(kit.merge(G), p, n), mat, { name: `${id}_bow`, skin, outlineScale: 0.8 }); }
@@ -69,7 +70,9 @@ export function makeRobe(ctx, T, { id }) {
   /** 繡片貼圖：以公釐為單位作畫（X 向右、Y 往衣襬），貼圖比例與實物不同也不會變形 */
   const art = (tw, th, wm, hm, f, o) => canvasTex(tw, th, (x, w, h) => { x.save(); x.scale(w / wm, h / hm); f(x, wm, hm); x.restore(); }, o), panelArt = (tw, th, wm, hm, f) => canvasTex(tw, th, (x, w, h) => { x.save(); x.translate(0, h); x.scale(w / wm, -h / hm); f(x, wm, hm); x.restore(); }); // panel 的 v 由上往下
   /** 廣袖貼圖：前後片各半，X 沿手臂往袖口、Y 往下；f 畫一片，另一片鏡射 */
-  const sleeveArt = (tw, th, wm, hm, f) => canvasTex(tw, th, (x, w, h) => { for (const s of [1, -1]) { x.save(); x.beginPath(); x.rect(s > 0 ? 0 : w / 2, 0, w / 2, h); x.clip(); x.transform(0, -h / wm, s * w / 2 / hm, 0, s > 0 ? 0 : w, h); f(x, wm, hm); x.restore(); } });
+  const sleevePaint = (x, w, h, wm, hm, f) => { for (const s of [1, -1]) { x.save(); x.beginPath(); x.rect(s > 0 ? 0 : w / 2, 0, w / 2, h); x.clip(); x.transform(0, -h / wm, s * w / 2 / hm, 0, s > 0 ? 0 : w, h); f(x, wm, hm); x.restore(); } }, sleeveArt = (tw, th, wm, hm, f) => canvasTex(tw, th, (x, w, h) => sleevePaint(x, w, h, wm, hm, f));
+  /** 外罩薄紗的材質：深度略往前，底下的布起皺時不會一塊塊穿出來 */
+  const gauze = (name, map, z = '.016') => T.fabric(name, { sheer: true, veil: 0.35, lineW: 0, soft: 0.2, spec: '#000000', recv: 0.3, map, hook: { pre: z, vmain: `{ vec4 q2 = projectionMatrix * (pView + vec4(0., 0., ${z}, 0.)); gl_Position.z = q2.z / q2.w * gl_Position.w; }` } });
   void PAL; void stroke; void form; void cone; void yW; void S;
-  return { band, neckArc, wide, sleeveTassel, tail, bow, bootCuff, art, panelArt, sleeveArt, on, jade };
+  return { band, neckArc, wide, sleeveTassel, tail, bow, bootCuff, art, panelArt, sleeveArt, sleevePaint, on, jade, gauze };
 }
