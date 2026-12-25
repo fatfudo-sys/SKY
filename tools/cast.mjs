@@ -38,16 +38,18 @@ try {
       const a = await LY.createAvatar({ look, weapon: A.weapon ? { id: A.weapon } : null, stance: A.weapon ? A.stance || 'drawn' : 'sheathed' }), ms = performance.now() - t0, F = her ? null : LY.FORMS[id];
       a.object.traverse((o) => { if (o.geometry && LY.meshRole(o) === 'outline') o.layers.set(1); }); S.add(a.object);
       const rig = a.fairy.rig, H = F ? F.H : 1.69, eye = F ? F.anat.HEAD.eyeY : 1.525, chin = F ? F.anat.HEAD.chin[1] : 1.4362;
-      const tris = { d: 0, t: 0 }; a.object.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; tris.d++; tris.t += (o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3; });
-      notes.push(`${id} [${A.level}] 建立 ${ms.toFixed(0)} ms，繪製 ${tris.d}，三角面 ${Math.round(tris.t)}，骨 ${rig.bones.length}，鏈 ${rig.chains.length}`);
-      if (A.tris) { const m = []; a.object.traverse((o) => { if (o.geometry && o.visible && !o.userData.isProxy) m.push([Math.round((o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3), o.name || o.userData.part || '?', LY.meshRole(o) || '', o.userData.slot || '']); }); notes.push(m.sort((p, q) => q[0] - p[0]).map((r) => '  ' + r.join(' ')).join('\n')); }
       for (const n of hide) a.object.traverse((o) => { const s = o.userData.slot || '', pt = (o.userData.part || '') + '|' + o.name; if (s.startsWith(n) || (n === 'head' && /head_/.test(pt)) || (n === 'hands' && /arms|hands/.test(pt))) o.userData.off = true; });
       if (!A.weapon || A.clip !== 'portrait') { a.play(A.clip); if (a.fairy.anim.clip !== undefined && a.fairy.anim) a.fairy.anim.snap = true; }
       if (A.mode === 'black') a.object.traverse((o) => { if (o.material && o.material.uniforms) o.userData.blk = 1; });
-      L.push({ id, a, H, eye, chin, head: H - chin, x: 0, F });
+      L.push({ id, a, ms, H, eye, chin, head: H - chin, x: 0, F });
     }
     // 播到指定時間（固定 1/60 秒一步，結果可重現）
     const vel = +A.v || 0, N = Math.max(1, Math.round(+A.t * 60)); for (const c of L) for (let i = 0; i < N; i++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] });
+    for (const c of L) { const a = c.a, rig = a.fairy.rig; // 擺好姿勢（揹著或拿著）之後才數，數的是真的會畫的
+      const seen = (o) => { for (let q = o; q && q !== a.object.parent; q = q.parent) if (!q.visible) return false; return true; }, tris = { d: 0, t: 0 }; /* 祖先藏起來的不算（手上與背上各有一套兵器，只畫一套） */ a.object.traverse((o) => { if (!o.geometry || !seen(o) || o.userData.isProxy) return; tris.d++; tris.t += (o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3; });
+      notes.push(`${c.id} [${A.level}] 建立 ${c.ms.toFixed(0)} ms，繪製 ${tris.d}，三角面 ${Math.round(tris.t)}，骨 ${rig.bones.length}，鏈 ${rig.chains.length}`);
+      if (A.tris) { const m = []; a.object.traverse((o) => { if (o.geometry && seen(o) && !o.userData.isProxy) m.push([Math.round((o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3), o.name || o.userData.part || '?', LY.meshRole(o) || '', o.userData.slot || '']); }); notes.push(m.sort((p, q) => q[0] - p[0]).map((r) => '  ' + r.join(' ')).join('\n')); }
+    }
     if (A.gaze) { const [x, y] = A.gaze.split(',').map(Number); for (const c of L) c.a.fairy.api.head.setGaze(x, y); }
     const V = { face: [0, 0, 'h'], q34: [35, 0, 'h'], side: [90, 0, 'h'], up: [25, -18, 'h'], down: [25, 20, 'h'], back: [180, 0, 'h', 1.15], half: [20, 0, 'b'], full: [0, 0, 'f'], fullq: [35, 0, 'f'], fullside: [90, 0, 'f'], fullback: [180, 0, 'f'], game: [160, 12, 'g'], hands: [60, 10, 'n'] };
     const cam = new GX.PerspectiveCamera(24, cw / ch, 0.05, 50); cam.layers.enable(1); G.uView.value.set(cw * SS, ch * SS); G.uRes.value.set(cw * SS, ch * SS); G.uLinePx.value = 1.35;
