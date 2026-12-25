@@ -88,7 +88,7 @@ function makeKit(g, R, px) {
   /** Pillow shading inside a path: dark toward the lower right, light toward the upper left. */
   K.bevel = (p, c, k, o) => { g.save(); g.clip(p); bev(p, c, k, o || {}); g.restore(); };
   const bev = (p, c, k, o) => {                                        // inside an active clip; fewer passes on small parts
-    const n = k < 3 ? 1 : k < 7 ? 2 : 3, u = 4 / n; g.lineJoin = 'round';
+    const n = (k < 3 ? 1 : k < 7 ? 2 : 3) * (K.fine || 1), u = 4 / n; g.lineJoin = 'round';
     g.translate(-k * .3, -k * .34); g.strokeStyle = al(shade(c, .72), .15 * u * .92 * (o.dk == null ? 1 : o.dk)); for (let i = 1; i <= n; i++) { g.lineWidth = k * i * u * .5; g.stroke(p); }
     g.translate(k * .62, k * .7); g.strokeStyle = al(lit(c, .7), .125 * u * .92 * (o.lt == null ? 1 : o.lt)); for (let i = 1; i <= n; i++) { g.lineWidth = k * i * u * .42; g.stroke(p); }
     g.translate(-k * .32, -k * .36);
@@ -275,8 +275,12 @@ function grainTile() {                                                  // soft 
   g.putImageData(d, 0, 0); grain = mk(96); const q = cx2(grain); q.imageSmoothingQuality = 'high'; q.drawImage(a, 0, 0, 96, 96); return grain;
 }
 function render(id, px) {
-  const d = find(id), it = items()[id] || {}, c = mk(px), g = cx2(c), s = px / 100;
-  const o = Object.assign({}, d.opts, { id, name: it.name || d.opts.name || id, kind: it.kind || '' }), K = makeKit(g, rng(hash(d.opts.seed || id)), px);
+  const d = find(id), it = items()[id] || {};
+  return paint(d, id, Object.assign({}, d.opts, { id, name: it.name || d.opts.name || id, kind: it.kind || '' }), px);
+}
+/** Paint any { paint, opts } with the shared finishing. ext (gear icons, 86-g0-): kit(K, o) adds tools before painting, after(c, g, K, o) runs behind the finished outline. */
+function paint(d, id, o, px, ext) {
+  const c = mk(px), g = cx2(c), s = px / 100, K = makeKit(g, rng(hash(d.opts.seed || id)), px); if (ext) ext.kit(K, o);
   const ft = d.opts.fit || 1, dx = 50 - 50 * ft + (d.opts.dx || 0), dy = 50 - 50 * ft + (d.opts.dy || 0), unit = () => { g.scale(s, s); g.translate(dx, dy); g.scale(ft, ft); };
   g.save(); unit();
   try { d.paint(g, K, o); } catch (e) { if (XX.logErr) XX.logErr('itemIcons:' + id, e); else console.error(id, e); }
@@ -286,9 +290,10 @@ function render(id, px) {
   if (d.opts.outline !== 0) {
     if (!T) T = mk(px); if (T.width !== px) T.width = T.height = px;
     const t = cx2(T); t.globalCompositeOperation = 'copy'; t.drawImage(c, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = INK; t.fillRect(0, 0, px, px);
-    g.save(); g.globalCompositeOperation = 'destination-over'; g.globalAlpha = .8; const w = Math.max(.7, px * .0105);
+    g.save(); g.globalCompositeOperation = 'destination-over'; g.globalAlpha = .8; const w = Math.max(.7, px * .0105) * (d.opts.ink || 1);
     for (let i = 0; i < 8; i++) g.drawImage(T, Math.cos(i * Math.PI / 4) * w, Math.sin(i * Math.PI / 4) * w); g.restore();
   }
+  if (ext && ext.after) ext.after(c, g, K, o);
   g.save(); unit(); g.globalCompositeOperation = 'destination-over';
   if (K.shadowOn !== 0) { const h = K.shadowOn || [52, 90, 30, 6, .45]; K.soft(h[0], h[1], h[2], '#120c18', h[4], h[3] / h[2]); }
   for (const f of K._b) f(); g.globalCompositeOperation = 'source-over'; for (const f of K._f) f(); g.restore();
@@ -335,13 +340,19 @@ const api = XX.itemIcons = {
   }
 };
 
+// Other picture families (gear, 86-g0-) share the engine and the filler: ids 'x:…' go to ext.x = { cached(id, w), draw(ctx, id, w) }.
+const ext = {};
+api.engine = { paint, hash, rgb, ext, wake: () => wake() };
+
 // ===== lazy filling of tags: cached ones at once, new ones within MS per frame =====
 let micro = false, raf = 0, tries = 0; const MS = 5;
-function put(e, c) { e.dataset.ok = 1; cx(e).drawImage(c, 0, 0, e.width, e.height); }
-const cx = e => e.getContext('2d');
+const own = { cached: (id, w) => api.cached(id, w), draw: (x, id, w) => x.drawImage(api.canvas(id, w), 0, 0, w, w) };
 function scan(budget) {
   const L = D.querySelectorAll('canvas.xx-ii:not([data-ok])'); let left = 0; const t0 = performance.now(); let made = 0;
-  for (const e of L) { const id = e.dataset.ii; if (api.cached(id, e.width)) put(e, api.canvas(id, e.width)); else if (budget && (!made || performance.now() - t0 < MS)) { made++; put(e, api.canvas(id, e.width)); } else left++; }
+  for (const e of L) {
+    const id = e.dataset.ii, S = (id[1] === ':' && ext[id[0]]) || own, hit = S.cached(id, e.width); if (!hit) { if (!budget || (made && performance.now() - t0 >= MS)) { left++; continue; } made++; }
+    e.dataset.ok = 1; S.draw(e.getContext('2d'), id, e.width);
+  }
   return left;
 }
 function wake() {
