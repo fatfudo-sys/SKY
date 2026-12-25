@@ -578,6 +578,8 @@ function ensurePanel() {
     '#xxCraft .cr-mats{margin:10px 0;padding:10px;border-radius:8px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}' +
     '#xxCraft .cr-ok{color:#8fe0a8}#xxCraft .cr-no{color:#f08a8a}' +
     '#xxCraft .cr-x{white-space:nowrap}' +
+    '#xxCraft .cr-item.ge{gap:10px;padding:5px 10px 5px 6px}#xxCraft .cr-item.ge .gn{flex:1;min-width:0}#xxCraft .cr-item .cr-tag{flex:none}' +
+    'body.touch #xxCraft :is(.cr-tab,.cr-btn){min-height:44px;min-width:44px}body.touch #xxCraft .cr-item{min-height:44px;box-sizing:border-box}body.touch #xxCraft :is(.cr-tabs,.gr-flt){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.touch #xxCraft :is(.cr-tabs,.gr-flt) .cr-tab{flex:none}body.touch #xxCraft .cr-hdr>div:first-child{min-width:0}body.touch #xxCraft .cr-tabs{max-width:100%}@media (max-width:640px){body.touch #xxCraft .cr-list{max-height:36vh}}' +
     // [equip v4] phones: list above details instead of two cramped columns
     '@media (max-width:640px){#xxCraft .cr-box{max-height:94vh;max-height:94dvh}#xxCraft .cr-hdr{padding:9px 10px}#xxCraft .cr-tab{padding:4px 10px}' +
     '#xxCraft .cr-body{grid-template-columns:1fr;grid-template-rows:auto 1fr;max-height:none;min-height:0;flex:1}' +
@@ -630,7 +632,8 @@ function ensurePanel() {
   return panelEl;
 }
 
-const pic = (id, px) => { const h = XX.itemPage ? XX.itemPage.icon(id, px) : ''; return h ? '<span class="xx-bi">' + h + '</span>' : ''; };   // 物品小圖；裝備沒有圖
+const pic = (id, px) => { const g = TL && TL.gearSlotOf && TL.gearSlotOf(TL.items[id]), h = XX.itemPage ? XX.itemPage.icon(id, g ? Math.max(px + 10, 36) : px) : ''; return h ? '<span class="xx-bi">' + h + '</span>' : ''; };   // 物品小圖；裝備連格框，稍大
+const gpic = (r, px) => (XX.itemPage && XX.itemPage.gearTag ? XX.itemPage.gearTag(r, px) : ''), gfill = n => { if (XX.itemPage && XX.itemPage.gearFill) XX.itemPage.gearFill(n); if (XX.gearRefine && XX.gearRefine.showOn) XX.gearRefine.showOn(n); };      // 長清單裡的裝備圖：捲到才畫
 function ownedGearIds() {
   const out = [];
   if (!TL || !TL.state || !TL.state.bag || !TL.items || !TL.gearSlotOf) return out;
@@ -643,7 +646,7 @@ function ownedGearIds() {
 function renderPanel() {
   const el = ensurePanel();
   if (!el) return;
-  for (const b of el.querySelectorAll('.cr-tab')) b.classList.toggle('on', b.dataset.tab === curTab);
+  for (const b of el.querySelectorAll('.cr-tabs .cr-tab')) { const on = b.dataset.tab === curTab, was = b.classList.contains('on'); b.classList.toggle('on', on); if (on && !was) { const r = b.parentElement; r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; } }
 
   const profType = curTab === 'alchemy' ? 'alchemy' : 'forging';
   const st = getStats(profType);
@@ -674,17 +677,18 @@ function renderPanel() {
     if (!curSel || gears.indexOf(curSel) < 0) curSel = gears[0] || null;
     listEl.innerHTML = (GRf ? GRf.refineFilterHTML(allGears) : '') + (gears.length ? gears.map(id => {
       const m = gearMeta(id);
-      return '<div class="cr-item' + (id === curSel ? ' on' : '') + '" data-sel="' + esc(id) + '">' +
-        '<span>' + (m.gen ? '' : '<span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ') + esc(iname(id).replace(/ \+\d+$/, '')) + '</span>' +
+      return '<div class="cr-item ge' + (id === curSel ? ' on' : '') + '" data-sel="' + esc(id) + '">' + gpic(id, 40) +
+        '<span class="gn">' + (m.gen ? '' : '<span style="color:' + m.qualColor + '">[' + m.qualLabel + ']</span> ') + esc(iname(id).replace(/ \+\d+$/, '')) + '</span>' +
         '<span class="cr-tag">+' + m.up + '</span></div>';
     }).join('') : '<div style="padding:16px;color:#9aa3a0">行囊中尚無可淬鍊的裝備，請先於「煉器」鍛造。</div>');
+    gfill(listEl);
 
     if (!curSel) { detEl.innerHTML = '<div style="color:#9aa3a0">選擇一件裝備以進行淬鍊強化（+1～+15）。</div>'; return; }
     const m = gearMeta(curSel);
     const info = calcEnhance(curSel, { protect: curEnhProtect });
     const it = TL.items[curSel];
-    let html = '<div style="display:flex;justify-content:space-between;align-items:center">' +
-      '<h3 style="margin:0;color:' + m.qualColor + '">' + (m.gen ? '' : '[' + m.qualLabel + '] ') + esc(iname(curSel).replace(/ \+\d+$/, '')) + ' +' + m.up + '</h3>' +
+    let html = '<div style="display:flex;gap:12px;align-items:center">' + (XX.itemPage ? XX.itemPage.icon(curSel, 64) : '') +
+      '<h3 style="margin:0;flex:1;color:' + m.qualColor + '">' + (m.gen ? '' : '[' + m.qualLabel + '] ') + esc(iname(curSel).replace(/ \+\d+$/, '')) + ' +' + m.up + '</h3>' +
       '<button class="cr-btn" id="xxCraftEquip">穿戴裝備</button></div>' +
       '<div style="color:#bfc7c2;margin-top:4px">' + esc(it.desc || '') + '</div>' +
       '<div style="margin-top:6px">品質倍率：<b>' + m.qualMult.toFixed(2) + '×</b>　強化倍率：<b>' + (1 + m.up * 0.08).toFixed(2) + '×</b></div>';
@@ -716,7 +720,8 @@ function renderPanel() {
     curSel = list[0] ? list[0].id : fb ? 'gb:' + FGx.filter.cat + ':' + fb.i : null;
   }
   if (FGx && gbOk(curSel)) {
-    listEl.innerHTML = FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') + list.map(r => '<div class="cr-item" data-sel="' + esc(r.id) + '"><span><span style="color:' + TIER_COLS[r.tier] + '">[' + r.tier + '階]</span> ' + esc(r.name) + '</span><span class="cr-tag">Lv.' + r.reqLv + '</span></div>').join('') + FGx.listHTML(curSel);
+    listEl.innerHTML = FGx.filterHTML() + (list.length ? '<div class="gr-sub">配方</div>' : '') + list.map(r => '<div class="cr-item" data-sel="' + esc(r.id) + '"><span>' + pic(r.out, 26) + '<span style="color:' + TIER_COLS[r.tier] + '">[' + r.tier + '階]</span> ' + esc(r.name) + '</span><span class="cr-tag">Lv.' + r.reqLv + '</span></div>').join('') + FGx.listHTML(curSel);
+    gfill(listEl);
     detEl.innerHTML = FGx.detailHTML(curSel);
     return;
   }
@@ -727,6 +732,7 @@ function renderPanel() {
       '<span>' + pic(r.out, 26) + '<span style="color:' + (r.type === 'alchemy' ? PILL_COLS : TIER_COLS)[r.tier] + '">[' + (r.type === 'alchemy' ? PILL_NAMES[r.tier].slice(0, 2) : r.tier + '階') + ']</span> ' + esc(r.name) + '</span>' +
       '<span class="cr-tag ' + (ok ? 'cr-ok' : '') + '">Lv.' + r.reqLv + '</span></div>';
   }).join('') + (FGx ? FGx.listHTML(curSel) : '');
+  if (FGx) gfill(listEl);
 
   const rec = RECIPE_MAP[curSel];
   if (!rec) { detEl.innerHTML = ''; return; }
@@ -772,8 +778,8 @@ function openPanel(tab, sel) {
   const el = ensurePanel();
   if (!el) return false;
   panelOpen = true;
-  renderPanel();
   el.classList.add('on');
+  renderPanel();
   return true;
 }
 
