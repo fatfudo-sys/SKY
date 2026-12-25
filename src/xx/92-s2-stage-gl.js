@@ -124,8 +124,12 @@ void main(){float r2=dot(vU,vU);float z=textureLod(uZ,gl_FragCoord.xy/vec2(textu
  o=vec4((c*a+ha*(1.-a))*uA*vis,a*uA*vis);}`;
 // ---- 圖像：材料、成品 ----
 const FSI = `in vec2 vU;in vec3 vW;out vec4 o;uniform sampler2D uI,uZ,uNz;uniform vec4 uK;uniform vec3 uC;uniform float uT,uA;
-void main(){vec2 u=vU/1.6*.8+.5;u.y=1.-u.y;float z=textureLod(uZ,gl_FragCoord.xy/vec2(textureSize(uZ,0)),0.).r;float vis=step(gl_FragCoord.z,z+.0002);vec4 t=texture(uI,u);vec2 e=smoothstep(vec2(0.),vec2(.02),u)*smoothstep(vec2(1.),vec2(.98),u);t*=e.x*e.y;
- float h=textureLod(uI,u,4.).a+.8*textureLod(uI,u,5.5).a;vec2 e2=smoothstep(vec2(-.1),vec2(.16),u)*smoothstep(vec2(1.1),vec2(.84),u);h*=e2.x*e2.y;vec3 c=t.rgb/max(t.a,.004);c=c*c*(1.25+uK.x*.5);float sw=exp(-pow((u.x+u.y-1.-(fract(uT*.22)*4.-2.))*7.,2.));c+=sw*.55*uK.y*vec3(1.,.93,.78);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.42,.37,.34),uK.z);
+void main(){vec2 u=vU/1.6*.8+.5;u.y=1.-u.y;float z=textureLod(uZ,gl_FragCoord.xy/vec2(textureSize(uZ,0)),0.).r;float vis=step(gl_FragCoord.z,z+.0002);
+ // 廢器：沿一道折線斷成兩截，各自挪開，斷口還有餘燼
+ vec2 df=vec2(.036,-.020)*uK.z,ua=u-df,ub=u+df;float za=.055*(abs(fract((ua.x+ua.y)*4.3)-.5)*4.-1.)+.03*sin((ua.x+ua.y)*23.),zb=.055*(abs(fract((ub.x+ub.y)*4.3)-.5)*4.-1.)+.03*sin((ub.x+ub.y)*23.);float sa=ua.x-ua.y-za,sb=zb-ub.x+ub.y;
+ vec4 ta=texture(uI,ua),tb=texture(uI,ub);float ka=smoothstep(-.004,.004,sa),kb=smoothstep(-.004,.004,sb)*(1.-ka*ta.a);vec4 t=mix(ta,ta*ka+tb*kb,uK.z);float em=uK.z*(exp(-max(sa,0.)*26.)*ka+exp(-max(sb,0.)*26.)*kb)*t.a;
+ vec2 e=smoothstep(vec2(0.),vec2(.02),u)*smoothstep(vec2(1.),vec2(.98),u);t*=e.x*e.y;
+ float h=textureLod(uI,u,4.).a+.8*textureLod(uI,u,5.5).a;vec2 e2=smoothstep(vec2(-.1),vec2(.16),u)*smoothstep(vec2(1.1),vec2(.84),u);h*=e2.x*e2.y;vec3 c=t.rgb/max(t.a,.004);c=c*c*(1.25+uK.x*.5);float sw=exp(-pow((u.x+u.y-1.-(fract(uT*.22)*4.-2.))*7.,2.));c+=sw*.55*uK.y*vec3(1.,.93,.78);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.42,.37,.34),uK.z);c+=vec3(1.5,.42,.06)*em*(.6+.4*sin(uT*4.));
  vec3 ho=uK.w*(uC*2.4+vec3(.6,.3,.05));c=mix(c,ho*(.6+.7*c),clamp(uK.w,0.,1.)*.92);o=vec4((c*t.a+uC*h*uK.x*(1.-t.a)*.62)*uA*vis,t.a*uA*vis);}`;
 // ---- 靈龍：完美時繞著光柱盤旋而上。骨 0＝身（aP.x 沿身、yz 斷面）、骨 1＝頭 ----
 const VSG = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aB;layout(location=3) in vec2 aT;uniform mat4 uVP;uniform vec4 uS,uY;out vec3 vN,vW;out vec2 vT;out float vS;

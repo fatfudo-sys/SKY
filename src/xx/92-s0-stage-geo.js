@@ -27,7 +27,7 @@ CS.Geo = function (q) {
   const G = this; let cap = 60000, ic = 300000, buf = new ArrayBuffer(cap * ST), f = new Float32Array(buf), s = new Int16Array(buf), b = new Uint8Array(buf), I = new Uint32Array(ic);
   let nv = 0, ni = 0, M = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], C = M, flip = 1, bone = 0, mt = null;
   const D = new Uint8Array(12);
-  G.q = q; G.seg = n => max(3, Math.round(n * [.55, .78, 1][q]));      // 依畫質減面
+  G.q = q; G.sk = 1; G.seg = n => max(3, Math.round(n * [.48, .74, 1][q] * G.sk));      // 依畫質減面
   G.count = () => [nv, ni / 3]; G.done = () => ({ v: b.slice(0, nv * ST), i: I.slice(0, ni), nv, ni });
   const grow = () => { if (nv >= cap - 4) { cap *= 2; const o = b; buf = new ArrayBuffer(cap * ST); f = new Float32Array(buf); s = new Int16Array(buf); b = new Uint8Array(buf); b.set(o); } if (ni >= ic - 8) { ic *= 2; const o = I; I = new Uint32Array(ic); I.set(o); } };
   /** 材質：{ c:[r,g,b] 線性, r 粗糙, m 金屬, k 種類, l 圖層, h 刻深, p 銅綠, g 符光, i 錯金, e 自發光 } */
@@ -69,7 +69,7 @@ CS.Geo = function (q) {
   };
   /** 沿路徑的管。r：數或 f(t)（可回傳 [橫, 縱]）；o：n 斷面段數、sec(角)＝斷面倍率、um 幾公尺一格、ru 繞一圈幾格、up 起始法線、closed、cap */
   G.tube = (P, r, o) => {
-    o = o || {}; const n = o.nx || G.seg(o.n || 12), m = P.length, rf = typeof r === 'function' ? r : () => r, um = o.um || .2, ru = o.ru || 1; let U = o.up || [0, 1, 0], len = 0, prev = -1, TL = 1e-3; for (let j = 1; j < m; j++) TL += hyp(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1], P[j][2] - P[j - 1][2]);
+    o = o || {}; { const l = P.length - 1, d = [2.1, 1.4, 1][q] / G.sk; if (l > 5 && d > 1.05 && !o.closed && !o.keep) { const k = max(4, Math.ceil(l / d)); P = Array.from({ length: k + 1 }, (_, j) => P[Math.round(j / k * l)]); } } const n = o.nx || G.seg(o.n || 12), m = P.length, rf = typeof r === 'function' ? r : () => r, um = o.um || .2, ru = o.ru || 1; let U = o.up || [0, 1, 0], len = 0, prev = -1, TL = 1e-3; for (let j = 1; j < m; j++) TL += hyp(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1], P[j][2] - P[j - 1][2]);
     for (let j = 0; j < m; j++) {
       const c = o.closed, a = P[c ? (j + m - 2) % (m - 1) : max(j - 1, 0)], d = P[c ? (j + 1) % (m - 1) : min(j + 1, m - 1)]; let x = d[0] - a[0], y = d[1] - a[1], z = d[2] - a[2], l = hyp(x, y, z) || 1; x /= l; y /= l; z /= l; if (j) len += hyp(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1], P[j][2] - P[j - 1][2]);
       if (o.upf) U = o.upf(j / (m - 1), P[j]); let k = U[0] * x + U[1] * y + U[2] * z, ux = U[0] - k * x, uy = U[1] - k * y, uz = U[2] - k * z; l = hyp(ux, uy, uz); if (l < .05) { ux = Math.abs(x) < .9 ? 1 - x * x : -x * z; uy = -x * y; uz = Math.abs(x) < .9 ? -x * z : 1 - z * z; l = hyp(ux, uy, uz); } ux /= l; uy /= l; uz /= l; if (!o.fix) U = [ux, uy, uz];
@@ -109,7 +109,7 @@ CS.Geo = function (q) {
   G.ball = (x, y, z, r, o) => { const n = (o && o.n) || 14, sy = (o && o.sy) || 1, P = []; const m = G.seg(Math.ceil(n * .6)); for (let j = 0; j <= m; j++) { const a = -PI / 2 + PI * j / m; P.push([max(.0001, cos(a) * r), sin(a) * r * sy]); } G.at({ x, y, z }, () => G.lathe(P, Object.assign({ n, ru: 1 }, o))); };
   /** 雕塑。prims：[x0,y0,z0, x1,y1,z1, r0,r1, k 融合半徑（負＝挖掉）, [sx,sy,sz] 壓扁]；mirror 左右對稱。cell 是格子大小 */
   G.sculpt = (prims, cell, o) => {
-    o = o || {}; cell *= [1.75, 1.3, 1][q]; const L = []; for (const p of prims) { L.push(p); if (o.mirror && (Math.abs(p[0]) > 1e-4 || Math.abs(p[3]) > 1e-4)) { const c = p.slice(); c[0] = -c[0]; c[3] = -c[3]; L.push(c); } }
+    o = o || {}; cell *= [2.3, 1.5, 1][q]; const L = []; for (const p of prims) { L.push(p); if (o.mirror && (Math.abs(p[0]) > 1e-4 || Math.abs(p[3]) > 1e-4)) { const c = p.slice(); c[0] = -c[0]; c[3] = -c[3]; L.push(c); } }
     const bb = [9e9, 9e9, 9e9, -9e9, -9e9, -9e9], Q = L.map(p => { const s0 = p[9] || [1, 1, 1], rr = max(p[6], p[7]); if (!(p[8] < 0)) for (let a = 0; a < 3; a++) { bb[a] = min(bb[a], p[a] - rr * s0[a], p[a + 3] - rr * s0[a]); bb[a + 3] = max(bb[a + 3], p[a] + rr * s0[a], p[a + 3] + rr * s0[a]); }
       const X = p[0] / s0[0], Y = p[1] / s0[1], Z = p[2] / s0[2], bx = p[3] / s0[0] - X, by = p[4] / s0[1] - Y, bz = p[5] / s0[2] - Z; return { X, Y, Z, bx, by, bz, l2: bx * bx + by * by + bz * bz, r0: p[6], dr: p[7] - p[6], k: p[8] === undefined ? .03 : p[8], ix: 1 / s0[0], iy: 1 / s0[1], iz: 1 / s0[2], q: min(s0[0], s0[1], s0[2]), c: [(p[0] + p[3]) / 2, (p[1] + p[4]) / 2, (p[2] + p[5]) / 2], R: hyp(p[3] - p[0], p[4] - p[1], p[5] - p[2]) / 2 + rr * max(s0[0], s0[1], s0[2]) }; });
     const fld = (x, y, z) => { let d = 9; for (let i = 0; i < Q.length; i++) { const p = Q[i], ux = x - p.c[0], uy = y - p.c[1], uz = z - p.c[2], K = Math.abs(p.k), lim = p.R + K + min(Math.abs(d), 3) + .001; if (ux * ux + uy * uy + uz * uz > lim * lim) continue; let a = x * p.ix - p.X, c = y * p.iy - p.Y, e = z * p.iz - p.Z; const t = p.l2 > 1e-12 ? clamp((a * p.bx + c * p.by + e * p.bz) / p.l2, 0, 1) : 0; a -= p.bx * t; c -= p.by * t; e -= p.bz * t; const w = (Math.sqrt(a * a + c * c + e * e) - p.r0 - p.dr * t) * p.q; if (p.k < 0) { const h = max(K - Math.abs(d + w), 0) / K; d = max(d, -w) + h * h * K * .25; } else if (K > 0) { const h = max(K - Math.abs(d - w), 0) / K; d = min(d, w) - h * h * K * .25; } else d = min(d, w); } return o.bump ? d + o.bump(x, y, z) : d; };
