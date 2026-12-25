@@ -49,5 +49,6 @@ try {
   const ex = await page.evaluate(() => WALLS.extra()); res.extra = ex; for (const [t, ok, s] of ex) { log((ok ? '過 ' : '不過 ') + t + '：' + s); if (!ok) code = 1; }
   if (A.out) fs.writeFileSync(A.out, JSON.stringify({ tot, res, fails }, null, 1));
 } catch (e) { code = 1; console.error(String(e.stack || e).slice(0, 1500)); }
+{ const k = errs.filter(e => /palette full/.test(e)).length; if (k) { console.log('注意：' + k + ' 則「palette full」（46-figures：一次走遍所有地點，人物配色格不夠；與牆無關）'); for (let i = errs.length - 1; i >= 0; i--) if (/palette full/.test(errs[i])) errs.splice(i, 1); } }
 if (errs.length) { code = 1; console.log('頁面錯誤：\n ' + [...new Set(errs)].slice(0, 12).join('\n ')); }
 await Promise.race([br.close().catch(() => { }), sleep(8000)]); free(); process.exit(code);
