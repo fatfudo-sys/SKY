@@ -1694,7 +1694,7 @@ function folkTick(dt) {
     if (here !== s.vis && (jump || s.vis === undefined || r.hidden || s.hid || hyp(r.x - S.cam.pos[0], r.z - S.cam.pos[2]) > 60 || !(XX.sphereVisible && XX.sphereVisible(r.x, r.y + .9, r.z, 1.8)))) s.vis = here;
     s.hid = r.hidden;
     if (s.emote) { s.emoteT += dt; if (s.emoteT > 1.8) s.emote = null; }
-    if (step && r.walker && r.route && s.vis && !s.pinned) {
+    if (step && r.walker && r.route && s.vis && !s.pinned && !r.rx) {      // rx: [99-zq-react] has the person for a moment
       const talking = s.faceUntil > CLK;
       if (!talking) {
         s.routeT += step * s.speed; routePos(r.route, s.routeT, RP); r.x = RP[0]; r.z = RP[1]; s.yaw = s.yaw + clamp(XX.angDiff(RP[2], s.yaw), -step * 4, step * 4); r.yaw = s.yaw;
