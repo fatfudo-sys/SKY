@@ -115,7 +115,8 @@ XX.on('homeFacility', id => { if (id !== 'pen') return; list(); let n = B.homeN(
 // 工作怎麼進到各處：灶房、丹房、靜室、田、賣價（種子與多收一份在 95-farming.js 裡問 val）
 { const K_ = H.cook, f = K_ && K_.batch; if (f) K_.batch = () => f() + B.val('cook'); const m = H.medPlus; if (m) H.medPlus = () => m() * (1 + (H.onCalm() ? B.val('calm') : 0)); const g = H.cropMul; if (g) H.cropMul = p => g(p) * (1 + (XX.day && XX.day.isNight() ? B.val('lamp') : 0) + B.val('canal') * seg()); const v = H.danVenue; if (v) H.danVenue = () => { const q = v(); if (q) q.fire = r1(q.fire + B.val('dan')); return q; }; }
 // 田：離獸欄最近的幾塊。plots('water') → 這幾塊歸牠們照看
-B.plots = function (job) { const n = B.val(job), F = XX.farm; if (!n || !F) return []; const w = H.find && H.isHome() && (H.find('pen_home')[0] || H.find('well_farm')[0]), x = w ? w.x : 0, z = w ? w.z : 0; return F.plots.filter(p => p.home).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, n); };
+B.plots = function (job) { const n = B.val(job), F = XX.farm; if (!n || !F) return []; const w = H.find && H.isHome() && (H.find('pen_home')[0] || H.find('well_farm')[0]), x = w ? w.x : 0, z = w ? w.z : 0; const e = p => F.cropOf(p) ? 0 : 1e3;      // 種著東西的田先照看
+  return F.plots.filter(p => p.home).sort((a, b) => e(a) - e(b) + Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, n); };
 const needs = { water: p => { const s = XX.farm.cropOf(p); return !!s && !s.watered && !XX.farm.isRipe(p); }, fert: p => { const s = XX.farm.cropOf(p); return !!s && !s.fertilized && !s.first && !XX.farm.isRipe(p) && (data().half > 0 || H.have('fert_spirit') > 0); } };
 B.todo = job => B.plots(job).filter(needs[job]);
 B.tend = function (job, p) { if (!needs[job](p)) return false; const d = data(); if (job === 'fert') { if (d.half > 0) d.half = 0; else { if (!H.pay({ fert_spirit: 1 }).ok) return false; d.half = 1; } } return XX.farm.tend(p, job); };

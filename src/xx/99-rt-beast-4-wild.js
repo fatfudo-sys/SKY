@@ -22,10 +22,11 @@ const FOOT = { beast_cloud_hare: [1, .15, .34], beast_dew_frog: [3, .15, .42], b
 const WORD = ['肉墊的印子', '一蹦一蹦的小腳印', '兩瓣的蹄印', '帶蹼的腳印', '三趾的爪印', '一點一點的燭光', '一道一道的水痕'];
 let T = null, ST = 0, lastX = 0, lastZ = 0, acc = 0, cool = 20;
 const clear = (x, z, y, r) => !(XX.solid && XX.solid.blocked && XX.solid.blocked(x, z, y, r || .4));
-function leg(x, z, y, a, L) { const R = [[x, z, y]]; let d = 0; while (d < L) { const nx = x + sin(a) * .5, nz = z + cos(a) * .5, ny = gy(nx, nz, y + 1); if (Math.abs(ny - y) > .42 || wet(nx, nz, ny) || !clear(nx, nz, ny, .45) || inBad(nx, nz)) break; x = nx; z = nz; y = ny; d += .5; R.push([x, z, y]); a += (rnd() - .5) * .16; } return R; }
+const town = (x, z) => { const W = XX.world && XX.world.town; return !!(W && W.isTown && W.isTown(x, z)); }; let home0 = false;      // 在野外開頭的足跡，不走進鎮上
+function leg(x, z, y, a, L) { const R = [[x, z, y]]; let d = 0; while (d < L) { const nx = x + sin(a) * .5, nz = z + cos(a) * .5, ny = gy(nx, nz, y + 1); if (Math.abs(ny - y) > .42 || wet(nx, nz, ny) || !clear(nx, nz, ny, .45) || inBad(nx, nz) || !home0 && town(nx, nz)) break; x = nx; z = nz; y = ny; d += .5; R.push([x, z, y]); a += (rnd() - .5) * .16; } return R; }
 const inBad = (x, z) => { const A = XX.arch, L = A && A.buildings; if (!L) return false; for (const b of L) if (hyp(x - b.x, z - b.z) < (b.r || 2) * .8 && (b.r || 2) < 14) return true; return false; };
 function route(n, L) {
-  let best = null; for (let k = 0; k < 14 && (!best || best.len < n * L * .8); k++) { let a = P.yaw + (rnd() - .5) * 2.4 + (k > 5 ? rnd() * TAU : 0), x = P.x + sin(a) * 3.2, z = P.z + cos(a) * 3.2, y = gy(x, z, P.y + 1.2), R = [], W = []; if (Math.abs(y - P.y) > 1.6 || wet(x, z, y) || !clear(x, z, y)) continue; for (let i = 0; i < n; i++) { let g = null; for (let j = 0; j < 9; j++) { const b = a + (j ? (j & 1 ? 1 : -1) * (.35 + j * .22) : (rnd() - .5) * .9), q = leg(x, z, y, b, L); if (!g || q.length > g.q.length) g = { q, b }; if (q.length >= L * 2) break; } if (g.q.length < 8) break; R = R.concat(i ? g.q.slice(1) : g.q); a = g.b; [x, z, y] = R[R.length - 1]; W.push(R.length - 1); } const len = R.length * .5; if (R.length > 14 && (!best || len > best.len)) best = { R, W, len }; } return best;
+  home0 = town(P.x, P.z); let best = null; for (let k = 0; k < 14 && (!best || best.len < n * L * .8); k++) { let a = P.yaw + (rnd() - .5) * 2.4 + (k > 5 ? rnd() * TAU : 0), x = P.x + sin(a) * 3.2, z = P.z + cos(a) * 3.2, y = gy(x, z, P.y + 1.2), R = [], W = []; if (Math.abs(y - P.y) > 1.6 || wet(x, z, y) || !clear(x, z, y)) continue; for (let i = 0; i < n; i++) { let g = null; for (let j = 0; j < 9; j++) { const b = a + (j ? (j & 1 ? 1 : -1) * (.35 + j * .22) : (rnd() - .5) * .9), q = leg(x, z, y, b, L); if (!g || q.length > g.q.length) g = { q, b }; if (q.length >= L * 2) break; } if (g.q.length < 8) break; R = R.concat(i ? g.q.slice(1) : g.q); a = g.b; [x, z, y] = R[R.length - 1]; W.push(R.length - 1); } const len = R.length * .5; if (R.length > 14 && (!best || len > best.len)) best = { R, W, len }; } return best;
 }
 function startTrail(k, o) {
   if (T) drop(); const q = route(k === 'beast_cloud_hare' ? 3 : 4, k === 'beast_cloud_hare' ? 9 : 14); if (!q) return false; const f = FOOT[k] || FOOT.beast_flame_fox, PR = []; let d = 0, side = 1;
@@ -46,7 +47,7 @@ const NEAR = { beast_cloud_hare: '一團白絨絨的東西停在草裡，兩隻�
 const STEP = ['你蹲下來，沒有伸手。牠也沒有跑。', '牠往前挪了一步，鼻子動了動。', '牠把頭，輕輕放進你的手心。'];
 function appear() {
   const e = T.end, me = Math.atan2(P.x - e[0], P.z - e[1]); T.st = 2; T.bx = e[0]; T.bz = e[1]; T.by = e[2]; T.yaw = me + 1.4; T.o = B.body({ k: T.k, lv: 1, u: 3, look: 'a' }, e[0], e[2], e[1], T.yaw, 1); T.o.mood = .4; T.o.set('idle'); T.gr = 0;
-  const it = { id: 'beast_calm', x: e[0], y: e[2], z: e[1], r: 4.2, prio: .8, mover: 1, get off() { return !T || T.st !== 2 || T.still > 0 || T.busy > 0; }, label: () => { const f = B.KIND[T.k].fav.find(i => has(i) > 0); return f ? '遞上' + nm(f) : '蹲下來，等牠靠近'; }, onInteract: calm }; T.it = it; T.off.push(XX.playerFx.addInteractable(it));
+  const it = { id: 'beast_calm', x: e[0], y: e[2], z: e[1], r: 4.2, prio: 4, mover: 1, get off() { return !T || T.st !== 2 || T.still > 0 || T.busy > 0; }, label: () => { const f = B.KIND[T.k].fav.find(i => has(i) > 0); return f ? '遞上' + nm(f) : '蹲下來，等牠靠近'; }, onInteract: calm }; T.it = it; T.off.push(XX.playerFx.addInteractable(it));
 }
 function calm() {
   if (!T || T.st !== 2) return; const f = B.KIND[T.k].fav.find(i => has(i) > 0); P.vx = P.vz = 0; P.yaw = Math.atan2(T.bx - P.x, T.bz - P.z); T.face = 1; if (f && H.pay({ [f]: 1 }).ok) { T.trust += 2; T.busy = 4.2; T.o.set('eat', { at: { x: T.bx + sin(T.yaw) * .4, y: T.by, z: T.bz + cos(T.yaw) * .4 } }); say('牠聞了聞' + nm(f) + '，吃得很小心，又很快。'); T.step = 1; return; }
@@ -77,11 +78,12 @@ function beastTick(dt) {
   if (T.want) { if (d > T.want) { const s = Math.min(d - T.want, dt * .9); T.bx += sin(me) * s; T.bz += cos(me) * s; } else T.want = 0; } if (T.face) T.yaw += clamp(wrap(me - T.yaw), -dt * 4, dt * 4); T.by = gy(T.bx, T.bz, T.by + .8); o.mood = .4 + T.trust * .2; o.x = T.bx; o.y = T.by; o.z = T.bz; o.yaw = T.yaw; o.tick(dt); T.it.x = T.bx; T.it.y = T.by; T.it.z = T.bz;
 }
 
-// ---- 地上的印子：一次畫完；沿著視線往前挪一點（畫面上位置不變），長草蓋不住 ---------------------------------------------------------------------------------------------------------------------------------------------------
-const PVS = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aU;uniform vec3 uE;out vec2 vQ;out float vA,vT;void main(){vQ=aU.xy;vA=aU.z;vT=aU.w;vec3 d=uE-aP;float l=length(d);gl_Position=uVP*vec4(aP+d/l*min(1.1,l*.4),1.);}`;
-const PFS = `in vec2 vQ;in float vA,vT;uniform vec3 uC;out vec4 o;
+// ---- 地上的印子：一次畫完；這一層沒有深度，自己比：前面一公尺內的（長草）不擋，更前面的（人、樹、石頭）照擋 ---------------------------------------------------------------------------------------------------------------------------------------------------
+const PVS = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aU;out vec2 vQ;out float vA,vT;void main(){vQ=aU.xy;vA=aU.z;vT=aU.w;gl_Position=uVP*vec4(aP,1.);}`;
+const PFS = `in vec2 vQ;in float vA,vT;uniform vec3 uC;uniform highp sampler2D uSceneD;out vec4 o;
+float lz(float z){float n=.08,f=5000.;return 2.*n*f/(f+n-(z*2.-1.)*(f-n));}
 float e(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return length(q)-1.;}
-void main(){vec2 p=vQ,q=vec2(abs(p.x),p.y);float d=9.;
+void main(){float cv=1.-smoothstep(.55,1.05,lz(gl_FragCoord.z)-lz(texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r));if(cv<.01)discard;vec2 p=vQ,q=vec2(abs(p.x),p.y);float d=9.;
 if(vT<.5){d=e(p,vec2(0.,-.22),vec2(.40,.33));d=min(d,e(q,vec2(.17,.40),vec2(.145,.21)));d=min(d,e(q,vec2(.47,.14),vec2(.135,.19)));}
 else if(vT<1.5){d=min(e(q,vec2(.26,.30),vec2(.15,.40)),e(q,vec2(.12,-.52),vec2(.11,.17)));}
 else if(vT<2.5){vec2 h=vec2(q.x-.19,p.y);h.x+=h.y*.16;d=e(h,vec2(0.),vec2(.17,.55));}
@@ -90,7 +92,7 @@ else if(vT<4.5){d=e(p,vec2(0.,.18),vec2(.075,.62));vec2 h=vec2(q.x*.80-p.y*.60-.
 else if(vT<5.5){d=e(p,vec2(0.),vec2(.20));}
 else{d=abs(p.x-.42*sin(p.y*3.2))*4.6-.55;d=max(d,(abs(p.y)-.92)*4.);}
 float w=max(fwidth(d),.02),k=1.-smoothstep(-w,w,d),g=exp(-max(d,0.)*(vT>4.5&&vT<5.5?1.9:3.4))*(1.-smoothstep(.72,1.,max(abs(p.x),abs(p.y))));
-vec3 c=mix(uC*.95+vec3(.10),uC*uC*.35+vec3(.05,.04,.03),k*(vT>4.5?0.:.72));c+=uC*k*.42;o=vec4(c,clamp(k*.62+g*.34,0.,1.)*vA);}`;
+vec3 c=mix(uC*.95+vec3(.10),uC*uC*.35+vec3(.05,.04,.03),k*(vT>4.5?0.:.72));c+=uC*k*.42;o=vec4(c,clamp(k*.62+g*.34,0.,1.)*vA*cv);}`;
 // 牠走過的地方，草是分開的（過一會兒自己長回來）
 function part(x, z, R) {
   if (qz() || typeof cutData === 'undefined' || !cutData) return; const c = v => clamp(v, 0, 1023), x0 = c(Math.floor(x + HALF - R)), x1 = c(Math.ceil(x + HALF + R)), z0 = c(Math.floor(z + HALF - R)), z1 = c(Math.ceil(z + HALF + R)); let n = 0; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const k = j * 1024 + i; if (hyp(i - HALF + .5 - x, j - HALF + .5 - z) > R || cutData[k] > time - 4) continue; cutData[k] = time; n++; }
@@ -99,8 +101,8 @@ function part(x, z, R) {
 let G = null; const NP = 160, PD = new Float32Array(NP * 6 * 7), CQ = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
 XX.reg('drawFxLate', function beastPrints() {
   if (!T || inside()) return; let n = 0; const c = S.cam.pos, s = T.f[1] * 1.6; for (const p of T.P) { if (p.a < .02 || n >= NP || hyp(p.x - c[0], p.z - c[2]) > 60) continue; if (!p.h) { p.h = [0, 1, 2, 5].map(i => { const q = CQ[i], x = p.x + (q[0] * cos(p.w) + q[1] * sin(p.w)) * s, z = p.z + (-q[0] * sin(p.w) + q[1] * cos(p.w)) * s; return [x, gy(x, z, p.y + .5) + .035, z]; }); } const m = [0, 1, 2, 0, 2, 3]; for (let i = 0; i < 6; i++) { const o = (n * 6 + i) * 7, v = p.h[m[i]]; PD[o] = v[0]; PD[o + 1] = v[1]; PD[o + 2] = v[2]; PD[o + 3] = CQ[i][0]; PD[o + 4] = CQ[i][1]; PD[o + 5] = p.a; PD[o + 6] = T.f[0]; } n++; }
-  if (!n) return; if (!G) { G = { p: program(PVS, PFS, 'beastPrint'), v: gl.createVertexArray(), b: gl.createBuffer() }; G.c = gl.getUniformLocation(G.p, 'uC'); G.e = gl.getUniformLocation(G.p, 'uE'); gl.bindVertexArray(G.v); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferData(gl.ARRAY_BUFFER, PD.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12); }
-  gl.useProgram(G.p); setCommon(G.p); gl.uniform3fv(G.c, T.c); gl.uniform3f(G.e, c[0], c[1], c[2]); gl.bindVertexArray(G.v); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 42); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-4, -8); gl.drawArrays(gl.TRIANGLES, 0, n * 6); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null);
+  if (!n) return; if (!G) { G = { p: program(PVS, PFS, 'beastPrint'), v: gl.createVertexArray(), b: gl.createBuffer() }; G.c = gl.getUniformLocation(G.p, 'uC'); gl.bindVertexArray(G.v); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferData(gl.ARRAY_BUFFER, PD.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12); }
+  gl.useProgram(G.p); setCommon(G.p); gl.uniform3fv(G.c, T.c); gl.bindVertexArray(G.v); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 42); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, n * 6); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(null);
 }, 'beastPrints');
 
 // ---- 隨行 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -116,8 +118,15 @@ function follow(dt) {
   if (away || d > 26 || Math.abs(P.y - O.y) > 9) { if (!o.hide) B.shine(o, B.colOf(b), 10); o.hide = true; O.C.length = 0; if (!away && !P.air) { const q = behind(); O.x = q[0]; O.z = q[1]; O.y = q[2]; C.push([q[0], q[1], q[2]]); o.hide = false; o.x = O.x; o.y = O.y; o.z = O.z; B.shine(o, B.colOf(b), 14); } return; }
   const l = C[C.length - 1]; if (!P.air && (!l || hyp(P.x - l[0], P.z - l[1]) > .45)) { C.push([P.x, P.z, P.y]); if (C.length > 90) C.shift(); }
   const gap = fight ? 6.5 : 1.7 + O.I.r * 1.5; let L = 0; for (let i = C.length - 1; i > 0; i--) L += hyp(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]); if (C[0]) L += hyp(C[0][0] - O.x, C[0][1] - O.z);
-  if (!(O.hold > 0) && L > gap && C[0]) { const v = clamp((L - gap) * 1.9, .5, Math.max(O.I.run * 1.15, sp * 1.12 + .6)); O.v = O.v + (v - O.v) * Math.min(1, dt * 5) || v; let s = Math.min(O.v * dt, L - gap); while (s > 0 && C.length) { const q = C[0], e = hyp(q[0] - O.x, q[1] - O.z); if (e <= s || e < .02) { O.x = q[0]; O.z = q[1]; s -= e; if (C.length < 2) break; C.shift(); } else { O.x += (q[0] - O.x) / e * s; O.z += (q[1] - O.z) / e * s; s = 0; } } const q = C[Math.min(1, C.length - 1)], w = Math.atan2(q[0] - O.x, q[1] - O.z); if (hyp(q[0] - O.x, q[1] - O.z) > .05) O.yaw += clamp(wrap(w - O.yaw), -dt * 8, dt * 8); if (O.st) { O.st = ''; o.set('idle'); } } else { O.v = 0; if (!(O.hold > 0)) idle(dt, fight); }
-  O.y += (gy(O.x, O.z, O.y + 1.1) - O.y) * Math.min(1, dt * 14); const c = S.cam.pos; o.hide = hyp(c[0] - O.x, c[1] - O.y - o.h * .5, c[2] - O.z) < .9 + o.r; o.x = O.x; o.y = O.y; o.z = O.z; o.yaw = O.yaw; o.mood = B.mood(b) / 100; o.sleepy = XX.day && XX.day.isNight() ? .35 : 0; O.it.x = O.x; O.it.y = O.y; O.it.z = O.z;
+  const back = fight && d < 5.2 && retreat(dt, d); if (back) { C.length = 0; C.push([O.x, O.z, O.y], [P.x, P.z, P.y]); } else if (!(O.hold > 0) && L > gap && C[0]) { const v = clamp((L - gap) * 1.9, .5, Math.max(O.I.run * 1.15, sp * 1.12 + .6) + Math.max(0, L - gap - 2) * .5); O.v = O.v + (v - O.v) * Math.min(1, dt * 5) || v; let s = Math.min(O.v * dt, L - gap); while (s > 0 && C.length) { const q = C[0], e = hyp(q[0] - O.x, q[1] - O.z); if (e <= s || e < .02) { O.x = q[0]; O.z = q[1]; s -= e; if (C.length < 2) break; C.shift(); } else { O.x += (q[0] - O.x) / e * s; O.z += (q[1] - O.z) / e * s; s = 0; } } const q = C[Math.min(1, C.length - 1)], w = Math.atan2(q[0] - O.x, q[1] - O.z); if (hyp(q[0] - O.x, q[1] - O.z) > .05) O.yaw += clamp(wrap(w - O.yaw), -dt * 8, dt * 8); if (O.st) { O.st = ''; o.set('idle'); } } else { O.v = 0; if (!(O.hold > 0)) idle(dt, fight); }
+  O.y += (gy(O.x, O.z, O.y + 1.1) - O.y) * Math.min(1, dt * 14); if (!fight && (hyp(O.x - (O.gx || 0), O.z - (O.gz || 0)) > .9 || (O.gt -= dt) <= 0)) { O.gx = O.x; O.gz = O.z; O.gt = 6; part(O.x, O.z, O.v > 0 ? .6 : 1); }      // 草讓牠撥開，看得見牠
+  const c = S.cam.pos; o.hide = hyp(c[0] - O.x, c[1] - O.y - o.h * .5, c[2] - O.z) < .9 + o.r; o.x = O.x; o.y = O.y; o.z = O.z; o.yaw = O.yaw; o.mood = B.mood(b) / 100; o.sleepy = XX.day && XX.day.isNight() ? .35 : 0; O.it.x = O.x; O.it.y = O.y; O.it.z = O.z;
+}
+// 打起來了：自己退到旁邊去，不擋在人和妖物中間
+function retreat(dt, d) {
+  O.hold = 0; let ex = 0, ez = 0; for (const e of XX.enemies || []) if (e.alive && hyp(e.x - P.x, e.z - P.z) < 14) { const l = hyp(P.x - e.x, P.z - e.z) || 1; ex += (P.x - e.x) / l; ez += (P.z - e.z) / l; } const l = hyp(ex, ez) || 1, k = 1 / (d || 1), a = Math.atan2((O.x - P.x) * k + ex / l * 1.2, (O.z - P.z) * k + ez / l * 1.2), s = O.I.run * 1.3 * dt;
+  for (const t of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const w = a + t, x = O.x + sin(w) * s, z = O.z + cos(w) * s, fx = O.x + sin(w) * .6, fz = O.z + cos(w) * .6, y = gy(fx, fz, O.y + 1); if (Math.abs(y - O.y) > .6 || wet(fx, fz, y) || !clear(fx, fz, y, .3)) continue; O.x = x; O.z = z; O.v = O.I.run; O.yaw += clamp(wrap(w - O.yaw), -dt * 9, dt * 9); if (O.st) { O.st = ''; O.o.set('idle'); } return true; }
+  return false;
 }
 function idle(dt, fight) {      // 主人停下來了：打坐就坐在旁邊，站久了自己玩一會
   const o = O.o; if (fight) { if (O.st !== 'far') { O.st = 'far'; o.set('sit'); } return; } if (PL.meditating) { if (O.st !== 'med') { O.st = 'med'; o.set('sit'); } O.yaw += clamp(wrap(Math.atan2(P.x - O.x, P.z - O.z) + .5 - O.yaw), -dt * 2, dt * 2); return; }
