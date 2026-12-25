@@ -164,9 +164,9 @@ function setSeg(s, ax, ay, az, bx, by, bz, steep) {
 }
 
 // ---- 主角查詢（世界座標；含會動的物體與樹幹）-------------------------------------------------------------------------
-let NEAR = [], onBody = null;
+const NEAR = [], ATO = { x: 0, y: 0, z: 0, yaw: 0 }; let onBody = null;
 function bodiesNear(x, z) {
-  NEAR = []; const o = { x: 0, y: 0, z: 0, yaw: 0 };
+  NEAR.length = 0; const o = ATO;
   for (const b of BODIES) { let ok = false; try { ok = b.at(o) !== false; } catch (e) { ok = false; } b.on = ok; if (!ok) continue; if (Math.abs(o.x - x) > b.r + 4 || Math.abs(o.z - z) > b.r + 4) continue; b.x = o.x; b.y = o.y; b.z = o.z; b.yaw = o.yaw; b.c = Math.cos(o.yaw); b.s = Math.sin(o.yaw); NEAR.push(b); }
 }
 let gBody = null;
@@ -312,7 +312,9 @@ function watch(P, dt, tried) {   // 每幀：記安全處、看有沒有卡住
 // ---- 引擎掛點 --------------------------------------------------------------------------------------------------------
 let y0 = 0, warned = 0, warp = true, lfx = 0, lfy = 0, lfz = 0, lff = -9, tried = false;
 const fail = e => { if (warned++ < 3) XX.logErr && XX.logErr('solid', e); };
-{ const tp = XX.teleport; XX.teleport = function (x, z) { const P = S.player; if (P && Math.hypot(x - P.x, z - P.z) > 60) SAFE.length = 0; warp = true; return tp.apply(this, arguments); }; }
+// 傳送：給了高度就連畫出來的屋面、平台也算數（以前只認地形與手放的面，存檔在屋頂上，讀回來人就在屋裡）
+{ const tp = XX.teleport; XX.teleport = function (x, z, yaw, y) { const P = S.player; if (P && Math.hypot(x - P.x, z - P.z) > 60) SAFE.length = 0; warp = true; const r = tp.apply(this, arguments);
+  if (y != null && isFinite(y) && SOL.on) try { bodiesNear(P.x, P.z); const g = ground(P.x, P.z, +y + STEP); if (g > P.y) P.y = g; } catch (e) { fail(e); } return r; }; }
 SOL.begin = function (P) {   // update() 開頭：主角位置還沒動
   SOL.active = false; if (!SOL.on || !XX.game) return;
   try {
@@ -364,7 +366,7 @@ SOL._ = { SETS, BODIES, SAFE, rescue, findFree, trapped, setCeil, setGround, set
 //   SOL.camPush(p, r)                    p 太靠近細柱時往旁邊推開（原地改 p）
 // ======================================================================================================================
 const SLIM = .5;                        // 小於這個粗細（公尺）的獨立物件不拉鏡頭
-const Q = { ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, l: 0, r: 0, t: 0, slim: 0, far: -1 };   // 目前這一次掃描：起點、單位方向、長度、半徑、目前最近的撞點
+const Q = { ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, l: 0, r: 0, t: 0, slim: 0, far: -1, fb: -1, first: 1e9 };   // 目前這一次掃描：起點、單位方向、長度、半徑、目前最近的撞點
 let cpx = 0, cpy = 0, cpz = 0;          // near2() 找到的最近點
 // 點到三角面最近距離的平方（Ericson）
 function near2(T, o, px, py, pz) {
@@ -426,7 +428,7 @@ function sweepSet(s, ax, ay, az, dx, dy, dz, l, r, mode) {
         let k = 0, d = Math.sqrt(near2(T, o, ax, ay, az)); const r0 = Math.min(.06, d * .9), ah = h0 < 0 ? -h0 : h0; let hit = d < 1e-4;
         if (ah > r + .3 && (k = Math.min((ah - r) / Math.max(1e-6, hv < 0 ? -hv : hv), Q.t)) > 0) d = Math.sqrt(near2(T, o, ax + dx * k, ay + dy * k, az + dz * k));
         for (let it = 0; it < 40 && k < Q.t; it++) { const rr = Math.min(r, r0 + k * .5), g = d - rr; if (g < .004) { hit = true; break; } k += rr < r ? g * .667 : g; if (k >= Q.t) break; d = Math.sqrt(near2(T, o, ax + dx * k, ay + dy * k, az + dz * k)); }
-        if (hit && k < Q.t) { if (small(s, t)) { Q.slim = 1; if (k > Q.far) Q.far = k; } else Q.t = k; }
+        if (hit && k < Q.t) { if (small(s, t)) { Q.slim = 1; if (k < Q.first) Q.first = k; if (Q.far < 0 || k > Q.fb + .6) Q.far = Q.fb = k; else if (k > Q.far - .6) { if (k < Q.far) Q.far = k; if (k > Q.fb) Q.fb = k; } } else Q.t = k; }
       }
     }
   }
@@ -465,16 +467,19 @@ function sweepLand(ax, ay, az, dx, dy, dz, l) {
   if (rock) { const e = Math.min(.24, XX.cliff.air(ax, ay, az) * .8); if (e > 0) for (k = p = 0; k < Q.t;) { const a = XX.cliff.air(ax + dx * k, ay + dy * k, az + dz * k); if (a < e) { let u = p, v = k; for (let i = 0; i < 4; i++) { const m = (u + v) / 2; if (XX.cliff.air(ax + dx * m, ay + dy * m, az + dz * m) < e) v = m; else u = m; } Q.t = Math.min(Q.t, u); break; } p = k; k += Math.max(.2, Math.min(1.6, a * .7)); if (k > Q.t && p < Q.t - .02) k = Q.t - 1e-3; else if (k >= Q.t) break; } }
 }
 SOL.sweep = function (ax, ay, az, bx, by, bz, r) {
-  const x = bx - ax, y = by - ay, z = bz - az, l = Math.sqrt(x * x + y * y + z * z); if (!(l > 1e-4)) return 1; const dx = x / l, dy = y / l, dz = z / l; Q.t = l; Q.slim = 0; Q.far = -1; SOL.slimAt = -1;
+  const x = bx - ax, y = by - ay, z = bz - az, l = Math.sqrt(x * x + y * y + z * z); if (!(l > 1e-4)) return 1; const dx = x / l, dy = y / l, dz = z / l; Q.t = l; Q.slim = 0; Q.far = Q.fb = -1; Q.first = 1e9; SOL.slimAt = -1; SOL.slimFirst = 1e9;
   try {
     if (SOL.on) sweepAll(ax, ay, az, dx, dy, dz, l, r, 0); sweepRound(ax, ay, az, dx, dy, dz, r); sweepLand(ax, ay, az, dx, dy, dz, l);
     if (Q.slim) {                                                                                // 只有小東西擋著：上下左右 0.36 m 也都被擋，才是一片牆（木柵、板壁）
       const t0 = Q.t, hl = Math.sqrt(dx * dx + dz * dz) || 1, sx = -dz / hl * .36, sz = dx / hl * .36; let n = 0, far = 0, first = 1e9;
-      for (let k = 0; k < 5; k++) { const s = k === 1 ? 1 : k === 2 ? -1 : 0, v = k === 3 ? .36 : k === 4 ? -.36 : 0; Q.t = t0; sweepAll(ax + sx * s, ay + v, az + sz * s, dx, dy, dz, t0, .001, 1); if (Q.t < t0 - .01) { n++; if (Q.t > far) far = Q.t; if (Q.t < first) first = Q.t; } else if (k < 3 || k - n > 0) break; if (far - first > .7) { n = 0; break; } }   // 深淺不一＝前後幾根柱子，不是牆
+      for (let g = 0; g < 2 && n < 4; g++) {                                                       // 先由頭看；不是牆再只看鏡頭前最後那一件（薄板、矮石台）
+        const m = g ? Q.far - .6 : 0; if (g && m < .4) break; n = 0; far = 0; first = 1e9; const X = ax + dx * m, Y = ay + dy * m, Z = az + dz * m, tl = t0 - m;
+        for (let k = 0; k < 5; k++) { const s = k === 1 ? 1 : k === 2 ? -1 : 0, v = k === 3 ? .36 : k === 4 ? -.36 : 0, qf = Q.far, qb = Q.fb, q1 = Q.first; Q.t = tl; sweepAll(X + sx * s, Y + v, Z + sz * s, dx, dy, dz, tl, .001, 1); Q.far = qf; Q.fb = qb; Q.first = q1; if (Q.t < tl - .01) { n++; far = Math.max(far, m + Q.t); first = Math.min(first, m + Q.t); } else if (k < 3 || k - n > 0) break; if (far - first > .7) { n = 0; break; } }   // 深淺不一＝前後幾根柱子，不是牆
+      }
       Q.t = n >= 4 ? Math.max(.1, Math.min(t0, far - r - .2)) : t0;
     }
   } catch (e) { fail(e); }
-  SOL.slimAt = Q.far;                                                                            // 最靠近鏡頭的細柱在多遠的地方（沒有就 −1）
+  SOL.slimAt = Q.far; SOL.slimFirst = Q.first;                                                    // 最靠近鏡頭的細柱（正面）在多遠的地方（沒有就 −1）；第一件在多遠
   return Math.max(0, Math.min(1, Q.t / l));
 };
 function pushSet(s, p, r, x, y, z, b) {

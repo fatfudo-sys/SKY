@@ -128,3 +128,45 @@ WALLS.rooms = function (area, G, top) {   // top：起點改成每一格最高�
   WALLS.path = (x, z, y) => { let b = null, bd = 9; for (const c of q) { if (y != null && Math.abs(c[2] - y) > .8) continue; const d = Math.hypot(x0 + c[0] * G - x, z0 + c[1] * G - z); if (d < bd) { bd = d; b = c; } } const l = []; while (b) { l.push([x0 + b[0] * G, +b[2].toFixed(2), z0 + b[1] * G]); b = b[3] >= 0 ? q[b[3]] : null; } return l; };
   return { cells: q.length, rooms: out.sort((a, b) => b.n - a.n) };
 };
+// 走得通的路不能變差：沿道路、城門、橋、天梯、進出室內的路線自動走，記走到哪一點。WALLS.follow(路線) / WALLS.routes()
+WALLS.follow = function (pts, run) {   // pts: [[x,z,y?],…]
+  const P = S.player, K = S.keys; let k = 1, best = 1e9, still = 0, t = 0; const r0 = XX.solid.stats.rescues | 0, p0 = pts[0];
+  XX.teleport(p0[0], p0[1], 0, p0[2]); XX.debug.step(2, 1 / 60); let last = null;
+  WALLS.lite(step => {
+    while (k < pts.length && still < 2.5 && t < 400) { const q = pts[k], dx = q[0] - P.x, dz = q[1] - P.z, d = Math.hypot(dx, dz); if (d < .9) { k++; best = 1e9; still = 0; continue; }
+      S.cam.yaw = Math.atan2(dx, dz); K.add('KeyW'); if (run) K.add('ShiftLeft'); step(1 / 60); t += 1 / 60; if (d < best - .05) { best = d; still = 0; } else still += 1 / 60; }
+    K.delete('KeyW'); K.delete('ShiftLeft'); last = [P.x, P.y, P.z].map(v => +v.toFixed(2)); });
+  return { ok: k >= pts.length, at: k, of: pts.length, last, resc: (XX.solid.stats.rescues | 0) - r0 };
+};
+WALLS.routes = function () {
+  const L = {}, O = XX.qingming.O, w = (u, v) => [O.x - u, O.z + v], R = XX.qingming.rec;
+  XX.world.paths.forEach(p => { L['路 ' + p.id] = p.pts.map(q => [q[0], q[2]]); L['路 ' + p.id + ' 反'] = p.pts.map(q => [q[0], q[2]]).reverse(); });
+  XX.qingming.QM.ROADS.forEach(([P], i) => { const q = P.pts.map(p => w(p[0], p[1])); L['青州路' + i] = q; L['青州路' + i + ' 反'] = q.slice().reverse(); });
+  R.filter(r => r.k === 'gate').forEach((r, i) => { const [x, z, a] = r.a; for (const o of [0, 1.6, -1.6]) { const p = []; for (let d = -14; d <= 34; d += 4) p.push(w(x + Math.sin(a) * d + Math.cos(a) * o, z + Math.cos(a) * d - Math.sin(a) * o)); L['城門' + i + ' ' + o] = p; } });
+  const T = XX.world.route && XX.world.route.stair; if (T) { const p = []; for (let i = 0; i <= T.STEPS; i += 12) { const q = T.posAt(i); p.push([q.x, q.z, q.y]); } L['天梯 上'] = p; L['天梯 下'] = p.slice().reverse(); }
+  return L;
+};
+// 特別情形：真的整套遊戲在跑（不剝掉模組）。WALLS.extra() → [[名稱, 過了嗎, 說明], …]
+WALLS.extra = function () {
+  const P = S.player, K = S.keys, SOL = XX.solid, C = XX.player || {}, L = [], n = () => SOL.stats.rescues | 0, ok = (t, v, s) => L.push([t, !!v, s || '']), at = () => [P.x, P.y, P.z].map(v => +v.toFixed(2)).join(','), run = (s, dt) => { dt = dt || 1 / 60; for (let i = 0; i < s / dt; i++) XX.debug.step(1, dt); };
+  const O = XX.qingming.O, go = (x, z, y) => { XX.teleport(x, z, 0, y); run(.2); }, out = () => WALLS.escape(P.x, P.z, P.y).out, inv = v => { C.invuln = v; }; let hpMin = 1e9, casts = 0; XX.on('skillCast', () => { casts++; });
+  const push = (yaw, s) => { S.cam.yaw = yaw; K.add('KeyW'); inv(99); for (let i = 0; i < s * 60; i++) { S.cam.yaw = yaw; XX.debug.step(1, 1 / 60); hpMin = Math.min(hpMin, C.hp / C.hpMax); } K.delete('KeyW'); };
+  const put = (x, y, z) => { P.x = x; P.y = y; P.z = z; P.vx = P.vy = P.vz = 0; P.air = P.fly = P.swim = false; if (SOL.resetHero) SOL.resetHero(); };
+  C.hp = C.hpMax;
+  // 1 傳進密封的空屋、地底：幾秒內要送出來
+  for (const [t, x, y, z] of [['密封的民居', O.x + 175.5, -171.65, O.z + 80], ['密封的廳', O.x + 300, -170.45, O.z - 56.5]]) { go(O.x + 200, O.z + 26); run(1); put(x, y, z); const shut = !out(), r = n(); for (let k = 0; k < 5 && n() === r; k++) push(k * 1.3, 2); ok(t, !shut || out(), (shut ? '' : '那裡本來就通；') + at()); }
+  { go(O.x + 200, O.z + 26); run(2); const h = hAt(P.x, P.z); put(P.x, h - 4, P.z); run(3); ok('掉到地底', P.y > hAt(P.x, P.z) - .5 && out(), at()); }
+  // 2 正常的地方推牆：不可以被誤救
+  { let bad = 0, m = 0; for (const a of ['town', 'qzCity', 'sect']) { WALLS.seed(77); for (const s of WALLS.starts(a, 8)) { go(s.x, s.z, s.y); const r = n(); push(s.yaw, 4); m++; if (n() !== r) bad++; } } ok('推牆 4 秒不誤救', !bad, bad + '/' + m); }
+  // 3 真的技能衝刺：對著牆
+  { let bad = 0, m = 0, done = 0; const sk = XX.DB.skills.find(s => s.shape === 'dash_strike' && s.slot === 'melee'), eq0 = C.equipped.melee; if (sk) { C.learned[sk.id] = C.learned[sk.id] || 1; C.equipped.melee = sk.id; } WALLS.seed(5); for (const s of WALLS.starts('town', 14)) { go(s.x, s.z, s.y); P.yaw = S.cam.yaw = s.yaw; XX.combat.cancelCast(); const c0 = casts; C.mp = C.mpMax; C.sp = C.spMax || 0; C.cc = 0; run(sk ? sk.cd || 0 : 0, .2); go(s.x, s.z, s.y); P.yaw = S.cam.yaw = s.yaw; XX.combat.cast('melee', { yaw: s.yaw }); if (casts > c0) done++; let px = P.x, py = P.y, pz = P.z; for (let i = 0; i < 40; i++) { XX.debug.step(1, 1 / 60); if (WALLS.pass(px, py + 1, pz, P.x, P.y + 1, P.z)) { bad++; break; } px = P.x; py = P.y; pz = P.z; } m++; } C.equipped.melee = eq0; ok('技能衝刺撞牆不穿', !bad && done, bad + '/' + m + ' 次穿牆（出招 ' + done + '，' + (sk && sk.name) + '）'); }
+  // 4 開選單、離開選單後第一幀很長
+  { let bad = 0; WALLS.seed(9); for (const s of WALLS.starts('town', 10)) { go(s.x, s.z, s.y); K.add('KeyW'); S.cam.yaw = s.yaw; run(.5); XX.setState('paused'); run(.5); XX.setState('play'); const p = [P.x, P.y, P.z]; XX.debug.step(1, .1); XX.debug.step(1, .1); K.delete('KeyW'); if (WALLS.pass(p[0], p[1] + 1, p[2], P.x, P.y + 1, P.z)) bad++; } ok('離開選單的長幀不穿', !bad, bad + '/10'); }
+  // 5 各地點傳送、重生：到的地方要走得出去，而且不必救
+  { const r = n(), bad = []; for (const id in XX.qingming.spots) { try { XX.qingming.go(id); run(1.5); if (!out() && !P.swim && !P.fly) bad.push(id); } catch (e) { bad.push(id + ' ' + e.message); } } ok('傳到每個地點', !bad.length && n() === r, bad.join(' ') + ' 救援 ' + (n() - r)); XX.respawn(); run(1.5); ok('重生', out(), at()); }
+  // 6 脫困：可用、有冷卻、死後不可用、真的會移動到空地
+  if (SOL.unstuck) { go(0, -226); run(1); push(1, 3); const p = at(), a = SOL.unstuck(), b = SOL.unstuck(); run(.5); ok('脫困', a.ok && !b.ok && out(), p + ' → ' + at() + '；再按：' + b.msg); }
+  else ok('脫困', false, '沒有這個功能');
+  // 7 人沒有因為牆而受傷
+  ok('生命沒有因此減少', hpMin > .99, '最低 ' + (hpMin * 100).toFixed(0) + '%'); inv(0); return L;
+};
