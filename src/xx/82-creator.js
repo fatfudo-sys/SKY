@@ -158,7 +158,7 @@ body.xc-touch #xcRoot .xc-sl input[type=range]{height:44px;min-width:0}body.xc-t
   #xcRail button{flex:1;min-width:0;min-height:44px;flex-direction:row;justify-content:center;gap:4px;font-size:13px;letter-spacing:.04em;padding:0}#xcRail button .xh-seal{display:none}#xcRail button.on{background:var(--cin)}
   #xcBody{padding:2px 10px 8px}
   #xcBar{display:grid;grid-template-columns:repeat(5,1fr) 1.5fr;gap:4px;padding:5px 6px 6px}
-  #xcBar .xh-btn{min-height:44px;padding:2px 0;font-size:13px;letter-spacing:.02em;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{letter-spacing:.1em;font-size:15px}
+  #xcBar .xh-btn{min-height:44px;padding:2px 0;font-size:13px;letter-spacing:.02em;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{letter-spacing:.1em;text-indent:.1em;font-size:15px;justify-content:center;text-align:center}
   #xcBar .wd{display:none}
   #xcCtl .lb{display:none}#xcCtl .xh-seg{flex-direction:column}#xcCtl .xh-seg button{padding:0 5px;font-size:13px}
   #xcCtl{top:8px;left:8px;right:8px;flex-direction:row-reverse;justify-content:space-between;align-items:flex-start;pointer-events:none}#xcCtl .gp{pointer-events:auto}#xcHelp{display:none!important}
@@ -171,7 +171,7 @@ body.xc-touch #xcRoot .xc-sl input[type=range]{height:44px;min-width:0}body.xc-t
   #xcCtl .xh-seg{flex-direction:column}#xcCtl .xh-seg button{padding:0 5px;font-size:13px}#xcCtl{flex-direction:row-reverse;align-items:flex-start;gap:4px;top:6px;right:max(6px,env(safe-area-inset-right))}#xcHelp{display:none!important}
   #xcBody{overflow-x:hidden;padding:2px 8px 8px 10px}.xc-sl.w span,.xc-sl.f span,.xc-col>span{width:40px}.xc-sl.f em{width:22px}
   .xc-pics{gap:4px}.xc-pics.eye,.xc-pics.c5{grid-template-columns:repeat(4,1fr)}
-  #xcBar{flex-wrap:nowrap;gap:3px;padding:4px 6px}#xcBar .xh-btn{flex:1 1 0;min-width:0;min-height:44px;padding:2px 0;font-size:12px;letter-spacing:0;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{flex:1.5 1 0;font-size:14px;letter-spacing:.3em;text-indent:.3em}#xcBar .wd{display:none}
+  #xcBar{flex-wrap:nowrap;gap:3px;padding:4px 6px}#xcBar .xh-btn{flex:1 1 0;min-width:0;min-height:44px;padding:2px 0;font-size:12px;letter-spacing:0;text-indent:0;white-space:nowrap}#xcBar .xh-btn.pri{flex:1.5 1 0;font-size:14px;letter-spacing:.3em;text-indent:.3em}#xcBar :is(.wd,[data-a=reset]){display:none}
 }}`;
 D.head.appendChild(css);
 
@@ -850,7 +850,7 @@ function act(a) {
 }
 function openMore() {
   const bx = dlgBox('more'); h('h3', null, bx, '更多'); const g = h('div', 'xc-more', bx), it = (n, a) => btn(g, n, false, () => { dlgClose(); act(a); }, a);
-  if (lookOk()) { it('整個人隨機', 'randa'); it('只換顏色', 'randc'); it('回到原樣', 'base'); } it('仙籍卡', 'card'); it('匯入', 'imp'); it('匯出', 'exp'); btn(g, '關閉', false, dlgClose, 'n');
+  if (lookOk()) { it('整個人隨機', 'randa'); it('只換顏色', 'randc'); it('重設這一頁', 'reset'); it('回到原樣', 'base'); } it('仙籍卡', 'card'); it('匯入', 'imp'); it('匯出', 'exp'); btn(g, '關閉', false, dlgClose, 'n');
 }
 function validate() {
   const r = CR.rpg;
