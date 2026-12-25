@@ -182,6 +182,20 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 3. 專屬動作登記在 `form.clips`（`{ idle: 'm_idle' }`），片段寫 `as: 'idle'`；對外名稱不變。沒有登記的動作用漣月的，手臂與腿會自動換算。
 4. 動作第一格要從完整姿勢（如 `MSTAND`）寫起；同一格不可同時寫 `B` 與 `L`／`R` 的同一欄，會出現 NaN。
 
+## 人物表（`forms/people.js`：道侶與重要人物）
+
+一人一筆資料，疊在底子體格（`base`）上，體格代號是 `p_<id>`：`createAvatar({ look: { form: 'p_fang' }, weapon: PEOPLE.fang.weapon })`。`p_*` 在 `FORMS` 裡不可列舉，不會出現在創角清單；一律 20 歲以上，浪漫內容只走 `XX.romance.ok`。
+
+- 欄位：`name`、`age`、`base`、`H`（目標身高，公尺）、`build`（身型倍率，同 `builds.js` 的一列）、`face`（臉型，同 `face_presets.js`；`lids`、`brow`、`nose`、`lips` 可以直接寫自己的數值）、`colors`、`hair`／`outfit`（`[名稱, 'p_fang:hair', 可染色槽]` 或現成代號）、`props`、`stance`、`gesture`、`clips`、`weapon`。
+- 自己的零件放 `src/lianyue/people/<人>.js`，在 `PEOPLE_LOAD` 加一行；同一檔可以有 `:hair`、`:outfit` 等部位。動作放 `people/clips_<人>.js`。
+- 髮型直接叫 `parts/hair_set.js` 的 `compose(ctx, { id, back, front, up })`：`front` 可以是前髮代號，也可以是自己的一組 `{ back, L: [[骨, 半寬, 層, 路徑點…]] }`。
+- 顏色照「原色」對色槽（`a_main #f4f4f1`、`a_teal #4c9196`、`a_navy #474b6e`、`hairband #4c5f9a`、`gold #d8b77a`）；青底上的線要用深藍或白，青色調暗會變得很豔。材質名不要和衣裝工具組重名（`sash`、`boot`、`thread`…），重名會拿到別人的材質。
+- 循環動作最後一格不要寫在 `t === dur`：和 `t: 0` 重複，姿勢會變成 NaN，整個人不見。
+- 自己的兵器（方遠的重劍「石頭」`people/shitou.js`）：`SWORDS` 裡不可列舉，玩家目錄看不到；`d.knot` 是自己的劍穗，`hold.carry: 'slab'` 是揹門板的姿勢，雙手握法在 `sword/holds.js` 的 `KIND`。
+- 底子體格的髮型與衣裳人物也認得（只是不列出來），比對臉時用同一頭中性髮：
+  `node tools/cast.mjs OUT.png --who p_fang,p_awu,p_bond,mYouth --view face,q34,side --look '{"hair":"b_low.f_swept","outfit":"m_plain"}'`
+- 看揹、拔、收、打：`--weapon shitou --stance sheathed --clips walk@1.35,run@4.4 --times …`；動作名後面加 `=drawn`／`=sheathed` 會真的拔或收，`attack` 是一般攻擊。`cast` 印出的面數是擺好姿勢後真的會畫的（連兵器與描邊）。
+
 ## 臉型規格重點
 
 - `sect`：`[高, 半寬, 前緣 z, 最寬處 z, 後緣 z]`。下半臉的長短、下巴寬窄、下顎角都在這裡。
