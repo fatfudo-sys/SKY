@@ -85,9 +85,9 @@ function cape(h, kit, { a, top = 1.682, tips, notch = 0.03, edge = 0.03, o = 0.0
 function sweep(h, kit, { n = 11, span = 0.43, o = 0.0120, end = 0.0135, k = 0, over = false } = {}) { // over：束點在頸後，要翻過頭頂（極座標在額頭正好是對蹠點，改用三點彎過去）
   const { lerp, smooth } = kit, A = [0]; for (let i = 0; i < n; i++) A.push(A[i] + 1 + 0.45 * Math.sin(i * 2.7 + 0.8)); const B = A.map((v) => (v / A[n] * 2 - 1) * span), e = Math.min(0.30, h.sH(0) * 0.3);
   const dir = (b, v, root, sw) => { if (!over) { const x = h.phiAt(b); return h.dirAt(x + sw * v * (1 - v), lerp(h.sH(x) + root, e, v)); } const a = b * Math.PI, y = h.edge(Math.abs(b)) - root * 0.09, p = h.dirY(a, y), q = h.V(Math.sin(a) * 1.15 + sw, 1.05, Math.cos(a) * 0.35), r = h.dirAt(b / span * 1.25, 0.34), w = (1 - v) ** 2, m = 2 * v * (1 - v); return p.multiplyScalar(w).addScaledVector(q, m).addScaledVector(r, v * v).normalize(); };
-  const off = (t, v) => lerp(0.0042, lerp(t, end, smooth(0.45, 1, v)), smooth(0, 0.22, v) ** 0.7);
+  const off = (t, v) => lerp(0.0026, lerp(t, end, smooth(0.45, 1, v)), smooth(-0.09, 0.26, v)); // 髮根貼著額頭慢慢隆起，髮際才不會像一塊板子的切口
   for (let i = 0; i < n; i++) { const top = o + 0.0022 * Math.sin(i * 2.1), root = 0.012 + k + 0.007 * Math.sin(i * 1.7), sw = 0.06 * Math.sin(i * 1.3 + 0.4);
-    h.put(h.lens((u, v) => h.skull(dir(lerp(B[i], B[i + 1], lerp(-0.05, 1.05, u)), v, root, sw), off(top, v)), 6, 20, { puff: (v) => 0.0062 * smooth(-0.04, 0.22, v), under: 0.0015, col: i % 3 ? 1 : 0, nk: 0.35, round: 0.5, ao: h.aoRoot(0.84, 0.14, 0.24) }), 'head', { outlineScale: 0.8, lod: 0.5 });
+    h.put(h.lens((u, v) => h.skull(dir(lerp(B[i], B[i + 1], lerp(-0.05, 1.05, u)), v, root, sw), off(top, v)), 6, 20, { puff: (v) => 0.0062 * smooth(-0.02, 0.28, v), under: (v) => 0.0004 + 0.0011 * smooth(0, 0.2, v), col: i % 3 ? 1 : 0, nk: 0.35, round: 0.5, ao: h.aoRoot(0.84, 0.14, 0.24) }), 'head', { outlineScale: 0.8, lod: 0.5 });
     if (i) h.put(h.lens((u, v) => { const t = lerp(0.12 + 0.07 * (i % 3), 0.96, v), W = 0.017 * Math.sin(Math.PI * Math.min(1, v * 0.8 + 0.2)) * (0.7 + 0.4 * (i % 2)); return h.skull(dir(B[i] + (2 * u - 1) * W, t, root, sw), off(o + 0.0030, t)); }, 3, 15, { puff: 0.0040, under: 0.0015, col: 2, nk: 0.35, ao: h.aoRoot(0.8, 0.2, 0.1) }), 'head', { outlineScale: 0.65 }); }
 }
 /** 胸前的長鬢：由太陽穴垂下，下頷處退到顎角後，過了鎖骨才貼著衣服往前 */
