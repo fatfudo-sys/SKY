@@ -48,7 +48,7 @@ H.feng.toggle = v => { H.feng.on = v == null ? !H.feng.on : !!v; if (H.feng.on &
 XX.on('homePlace', on => { if (!on) { H.feng.on = false; if (R) R.classList.remove('on'); XX.emit('homeFeng', false); } });
 for (const e of ['homeEdit', 'homeHand']) XX.on(e, () => { ft = 0; });
 IN._on.push({ tick(dt) {
-  if (!H.feng.on || !PM.on || !R) return; if ((ft -= dt) <= 0) { ft = .5; text(); } const W = IN.room.size[0], c = W / 3, o = PM.hand, el = o && H.items[o.opt.it] && H.items[o.opt.it].el, bt = D.querySelector('#hmP .bt'), y1 = bt ? bt.offsetTop - 14 : innerHeight, pr = P.getBoundingClientRect();
+  if (!H.feng.on || !PM.on || !R) return; if ((ft -= dt) <= 0) { ft = .5; text(); } const W = IN.room.size[0], c = W / 3, o = PM.hand, el = o && H.items[o.opt.it] && H.items[o.opt.it].el, bt = D.querySelector('#hmP .bt'), y1 = bt ? bt.offsetTop - 50 : innerHeight, pr = P.getBoundingClientRect();
   for (let i = 0; i < 9; i++) { const x = (i % 3 + .5) * c, z = ((i / 3 | 0) + .5) * c, e = L[i]; XX.project(IN.O[0] + x, IN.O[1] + IN.heightAt(x, z) + .1, IN.O[2] + z, pj); const w = e.offsetWidth, vis = pj.x > w / 2 && pj.x < innerWidth - w / 2 && pj.y > 70 && pj.y < y1 && !(pj.x - w / 2 < pr.right + 4 && pj.y - 15 < pr.bottom + 4); e.style.visibility = vis ? '' : 'hidden'; if (vis) e.style.transform = 'translate(' + (pj.x - w / 2).toFixed(1) + 'px,' + (pj.y - 15).toFixed(1) + 'px)'; e.className = 'z' + (el ? el === Z9[i][0] ? ' hit' : ' dim' : ''); }
 } });
 
