@@ -24,6 +24,8 @@ function costNow() {
   if (!s || op === 'salvage') return null; return GR().cost[op === 'spirit' ? 'spirit' : op](s, el);
 }
 const need = () => { const o = {}, c = costNow(); if (c) for (const m of c.mats) o[m[0]] = m[1]; return o; };
+// 注靈預選這件器物還沒有、又備得齊精魄的一行
+const freeEl = () => { const s = sel && spec(sel); if (!s || !s.els.includes(el)) return; const L = GG.EL_IDS.filter(e => !s.els.includes(e)).sort((x, y) => has('mt_jp_' + y) - has('mt_jp_' + x)); if (L[0]) el = L[0]; };
 const cost = c => '<div class="fr-cs">' + c.mats.map(m => btn('rmat', m[0], '<span class="q">' + raw(m[0], 50) + '<span class="n">' + (has(m[0]) > 999 ? '999+' : has(m[0])) + '/' + m[1] + '</span></span><span class="m">' + esc(iname(m[0])) + '</span>', { c: 'ck-sl' + (has(m[0]) >= m[1] ? '' : ' no'), l: iname(m[0]) + '，有 ' + has(m[0]) + '，要 ' + m[1] })).join('') + '<div class="w">' + (c.stones ? '<span class="ck-cs' + (stones() < c.stones ? ' no' : '') + '">靈石 <b>' + num(c.stones) + '</b></span>' : '') + (c.exp ? '<span class="ck-cs' + ((XX.player.exp | 0) < c.exp ? ' no' : '') + '">修為 <b>' + num(c.exp) + '</b>（有 ' + num(XX.player.exp) + '）</span>' : '') + '</div></div>';
 const go = (t, why, c) => '<div class="fr-go">' + (c ? cost(c) : '') + btn('rgo', op, t, { c: 'ck-go', d: !!why }) + '</div>' + (why ? '<div class="ck-why">' + esc(why) + '</div>' : '');
 const arrow = '<svg width="38" height="18" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 8h26M22 2.500l7 5.500-7 5.500" fill="none" stroke="#a9682a" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -41,7 +43,7 @@ const P = {
     return '<div class="fr-l col">' + s.af.map((a, i) => btn('raff', i, '<span class="o"></span><b>' + esc(GG.AFFIXES[a][0]) + '</b><small>' + ln(GG.AFFIXES[a][0]) + (i === aff ? '　重抽這一條' : '　留著') + '</small>', { c: 'fr-af' + (i === aff ? ' on' : '') })).join('') + '</div>' + go('重鑄', GR().canPay(c), c); },
   infuse(s) {
     const n = s.els.length; if (slot > Math.min(n, 1)) slot = Math.min(n, 1); const c = GR().cost.infuse(s, el), same = s.els.includes(el) ? '已有此屬性' : '', els = s.els.slice(); els[slot] = el;
-    return '<div class="fr-2"><div><div class="fr-l">' + s.els.map((e, i) => chip('rslot', i, slot === i, '換掉「' + GG.ELS[e].n + '」')).join('') + (n < 2 ? chip('rslot', n, slot === n, n ? '添第二屬性' : '添屬性') : '') + '</div><div class="fr-l">' + GG.EL_IDS.map(e => btn('rel', e, '<i class="fg-dot" style="--c:' + GG.ELS[e].col + '"></i>' + GG.ELS[e].n + '<small> ' + has('mt_jp_' + e) + '</small>', { c: 'ck-b' + (el === e ? ' on' : ''), l: GG.ELS[e].n + '，精魄 ' + has('mt_jp_' + e) })).join('') + '</div></div>' + (same ? '' : swap({ els })) + '</div>' + go('注靈', same || GR().canPay(c), c);
+    return '<div class="fr-2 fr-in"><div><div class="fr-l">' + s.els.map((e, i) => chip('rslot', i, slot === i, '換掉「' + GG.ELS[e].n + '」')).join('') + (n < 2 ? chip('rslot', n, slot === n, n ? '添第二屬性' : '添屬性') : '') + '</div><div class="fr-l fr-es">' + GG.EL_IDS.map(e => btn('rel', e, '<i class="fg-dot" style="--c:' + GG.ELS[e].col + '"></i>' + GG.ELS[e].n + '<small> ' + has('mt_jp_' + e) + '</small>', { c: 'ck-b' + (el === e ? ' on' : ''), l: GG.ELS[e].n + '，精魄 ' + has('mt_jp_' + e) })).join('') + '</div></div>' + (same ? '' : swap({ els })) + '</div>' + go('注靈', same || GR().canPay(c), c);
   },
   ascend(s) { const c = GR().cost.ascend(s), a = GG.GRADES[s.g], b = GG.GRADES[s.g + 1]; return '<div class="fr-2"><div class="fr-tx"><p><b class="kt" style="font-size:19px">' + a.n + ' → ' + b.n + '</b></p><p>數值倍率 ×' + a.mult + ' → ×' + b.mult + '<br>淬鍊 +' + (s.up | 0) + ' → +' + Math.max(0, (s.up | 0) - 3) + '</p></div>' + swap({ g: s.g + 1 }) + '</div>' + go('升階', GR().canPay(c), c); },
   spirit(s) { const c = GR().cost.spirit(s), n = (s.up | 0) < 10 ? '要先淬鍊到 +10（現在 +' + (s.up | 0) + '）' : ''; return '<p>器靈有自己的名字與一項被動，是哪一項由這件器物的命數定。隨穿戴殺敵長到 10 級。</p><div class="fr-l">' + GG.SPIRITS.map(x => '<span class="fr-sp">' + x[0] + '</span>').join('') + '</div>' + go('開光', n || GR().canPay(c), c); },
@@ -63,7 +65,7 @@ function soul() {
 // ---- 動作 ----
 let ft = 0; function flash(ok, t, S) { fx = { c: ok ? 'ok' : 'no', t }; KIT.snd('hammer', 0); setTimeout(() => KIT.snd(ok ? 'burst' : 'crack', ok ? 1 : -1), 140); clearTimeout(ft); ft = setTimeout(() => { fx = null; S.refresh(); }, 1500); }
 function act(a, v, b, S) {
-  if (a === 'rop') { op = v; aff = slot = 0; pickSel(); return true; } if (a === 'rsel') { sel = v; aff = slot = 0; if (small()) S.drawer(''); return true; } if (a === 'rflt') { flt = v; return true; }
+  if (a === 'rop') { op = v; aff = slot = 0; pickSel(); freeEl(); return true; } if (a === 'rsel') { sel = v; aff = slot = 0; freeEl(); if (small()) S.drawer(''); return true; } if (a === 'rflt') { flt = v; return true; }
   if (a === 'rprot') { prot = !prot; return true; } if (a === 'raff') { aff = +v; return true; } if (a === 'rslot') { slot = +v; return true; } if (a === 'rel') { el = v; return true; }
   if (a === 'rmat') { const st = XX.forgeUi.bag; st.sel = v; st.k = null; st.cat = 'all'; st.star = ''; S.setPane('mat'); if (small()) S.drawer('r'); return true; }
   if (a === 'smelt' || a === 'exch') { const r = a === 'smelt' ? GR().smelt() : GR().exchange(); if (r.ok) S.show([{ ok: true, success: true, type: 'forging', refine: true, gear: true, outId: r.uid, qty: 1, lines: ITEMS[r.uid].ln | 0, perfect: false, xp: a === 'smelt' ? 25 : 0, itemName: iname(r.uid) }], { mats: ['mt_soul'], fast: true }); S.closeDlg(); return true; }
@@ -72,7 +74,7 @@ function act(a, v, b, S) {
   else if (v === 'recast') { const r = GR().recast(sel, aff); if (r.ok) flash(1, '得「' + GG.AFFIXES[r.to][0].replace(/的$/, '') + '」', S); }
   else if (v === 'infuse') { const r = GR().infuse(sel, slot, el); if (r.ok) flash(1, '注入「' + GG.ELS[el].n + '」', S); }
   else if (v === 'ascend') { const r = GR().ascend(sel); if (r.ok) flash(1, '升為' + GG.GRADES[r.g].n, S); }
-  else if (v === 'spirit') { const r = GR().awaken(sel); if (r.ok) flash(1, '器靈「' + r.spirit.n + '」', S); }
+  else if (v === 'spirit') { const r = GR().awaken(sel); if (r.ok) S.dlg('gear', sel); }
   else if (v === 'salvage') { if (!H().sure(sel, b)) return true; const L = list(), i = L.indexOf(sel), r = GR().salvage(sel); if (r.ok) { sel = L[i + 1] || L[i - 1] || null; flash(0, '已拆解', S); } }
   return true;
 }
@@ -80,7 +82,7 @@ function key(c, S) {
   if (c === 'ArrowLeft' || c === 'ArrowRight') { const i = OPS.findIndex(o => o[0] === op); return act('rop', OPS[(i + (c === 'ArrowRight' ? 1 : 5)) % 6][0], null, S); } const d = /^Digit([1-6])$/.exec(c); if (d) return act('rop', OPS[d[1] - 1][0], null, S);
   if (/Enter$/.test(c)) { const f = document.activeElement; if (f && f.tagName === 'BUTTON' && f.matches(':focus-visible')) return false; const b = S.$.dock.querySelector('[data-a=rgo]'); if (b && !b.disabled) act('rgo', op, b, S); return true; } return false;
 }
-const goTo = (t, id) => { if (OPS.some(o => o[0] === t)) op = t; flt = 'all'; aff = slot = 0; if (id && ITEMS[id]) sel = id; pickSel(); };
+const goTo = (t, id) => { if (OPS.some(o => o[0] === t)) op = t; flt = 'all'; aff = slot = 0; if (id && ITEMS[id]) sel = id; pickSel(); freeEl(); };
 
 const CSS = `
 .fr-it{gap:9px!important}.fr-it .g{flex:none;width:48px;height:48px}.fr-it .t b{font-size:14.500px}.fr-it .k b{font:700 15px/1.2 Georgia,serif;color:#ffd98a}
@@ -89,14 +91,14 @@ const CSS = `
 .fr-bd p{margin:0 0 6px;font-size:14px}.fr-l{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 7px}.fr-l.col{flex-direction:column;align-items:stretch;gap:4px}
 .fr-pp{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin:3px 0 7px}.fr-pp i{height:11px;border-radius:2px;background:rgba(90,60,30,.18);box-shadow:inset 0 0 0 1px #b8955a}.fr-pp i.y{background:linear-gradient(#ffcf6a,#c9762c);box-shadow:inset 0 0 0 1px #8a4a1a}.fr-pp i.n{box-shadow:inset 0 0 0 2px #a93a2c}.fr-pp i.m{margin-right:5px}
 .fr-rt{display:flex;align-items:center;gap:18px;margin-bottom:6px;flex-wrap:wrap}.fr-rt .kt{display:flex;align-items:center;gap:8px;font-size:24px}.fr-rt .ra b{font:700 27px/1 Georgia,serif;color:#8c2f1f}
-.fr-cs{display:flex;align-items:center;gap:9px;margin:2px 0 4px}.fr-cs .ck-sl{flex:0 0 62px}.fr-cs .w{display:flex;flex-direction:column;gap:2px;margin-left:auto;text-align:right}.fr-go{display:flex;align-items:center;gap:14px;margin-top:7px}.fr-go .fr-cs{flex:0 1 auto;margin:0}.fr-go .fr-cs .w{margin-left:3px;text-align:left}
+.fr-cs{display:flex;align-items:center;gap:9px;margin:2px 0 4px}.fr-cs .ck-sl{flex:0 1 62px;min-width:0}.fr-cs .w{display:flex;flex-direction:column;gap:2px;margin-left:auto;text-align:right}.fr-go{display:flex;align-items:center;gap:14px;margin-top:7px}.fr-go .fr-cs{flex:0 1 auto;margin:0}.fr-go .fr-cs .w{margin-left:3px;text-align:left}
 .fr-af{display:flex!important;align-items:center;gap:9px;min-height:36px;padding:3px 11px!important;border-radius:3px;text-align:left;box-shadow:inset 0 0 0 1px #c7a868;background:rgba(255,252,240,.5)!important}.fr-af .o{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px #a98442}.fr-af.on{box-shadow:inset 0 0 0 2px #a93a2c;background:rgba(255,240,214,.95)!important}.fr-af.on .o{box-shadow:inset 0 0 0 5px #a93a2c}.fr-af b{font-size:15px}.fr-af small{margin-left:auto;font-size:13px;color:#7a5a34}body.touch .fr-af{min-height:44px}
 .fr-2{display:flex;gap:14px;align-items:center;justify-content:space-between}.fr-sw{display:flex;align-items:center;gap:7px;flex:none}.fr-sp{padding:1px 10px;border-radius:3px;font-size:13.500px;color:#4a3a26;box-shadow:inset 0 0 0 1px #c7a868}
 .fr-so{margin:8px 0 0;padding-top:8px;border-top:1px dashed #cdb380;justify-content:space-between}
 .ck .fr-gr{border-radius:6px}.fr-up{position:absolute;right:6px;bottom:4px;font:700 22px/1 Georgia,serif;color:#ffe9a8;text-shadow:0 0 3px #140b06,0 0 3px #140b06,0 2px 4px #140b06}.fr-gr.ok{animation:frok .5s ease-out}.fr-gr.no{animation:frno .4s}
 @keyframes frok{0%{filter:brightness(3.200) drop-shadow(0 0 30px #ffb84a);transform:translate(-50%,-50%) scale(1.14)}100%{filter:drop-shadow(0 3px 7px rgba(0,0,0,.7))}}@keyframes frno{25%{transform:translate(-54%,-50%)}75%{transform:translate(-46%,-50%)}}
 .fr-fx{position:absolute;transform:translate(-50%,-50%);left:0;top:-108px;white-space:nowrap;font:700 27px/1.3 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.12em;color:#ffe9a8;text-shadow:0 0 16px rgba(255,170,60,.95),0 2px 5px #000;animation:frup .3s ease-out}.fr-fx.no{color:#d8cabc;text-shadow:0 2px 5px #000}@keyframes frup{from{opacity:0;top:-80px}}
-@media (max-width:900px) and (min-height:541px){.fr-hi{display:none!important}.fr-tb{margin:-4px -6px 0}.fr-fx{top:-84px;font-size:23px}#xxForge[data-m=refine] .ck-dt h3{flex:1!important;font-size:18px}.fr-2{gap:8px}.fr-sw canvas{width:48px!important;height:48px!important}.fr-sw svg{width:22px}}
+@media (max-width:900px) and (min-height:541px){.fr-in{position:relative;display:block}.fr-in .fr-l:first-child{padding-right:134px;min-height:52px}.fr-in .fr-l:first-child .ck-b{padding:0 7px!important}.fr-in .fr-sw{position:absolute;right:0;top:0}.fr-es{display:grid;grid-template-columns:repeat(5,1fr)}.fr-es .ck-b{padding:0 3px!important}.fr-hi{display:none!important}.fr-tb{margin:-4px -6px 0}.fr-fx{top:-84px;font-size:23px}#xxForge[data-m=refine] .ck-dt h3{flex:1!important;font-size:18px}.fr-2{gap:8px}.fr-sw canvas{width:48px!important;height:48px!important}.fr-sw svg{width:22px}}
 @media (max-height:540px){.fr-hi{display:none!important}#xxForge[data-m=refine] .ck-dock{justify-content:flex-start}#xxForge[data-m=refine] .ck-dt h3{flex:1!important}.fr-tb button{font-size:15px;letter-spacing:0}.fr-fx{top:-70px;font-size:21px}.fr-cs .ck-sl{flex:0 0 50px}.fr-sw canvas{width:44px!important;height:44px!important}.fr-sw svg{width:20px}.fr-rt{gap:12px}.fr-rt .kt{font-size:20px}.fr-bd .ck-go{height:44px}}
 `;
 { const D = document, o = D.getElementById('frCss'); if (o) o.remove(); const st = D.createElement('style'); st.id = 'frCss'; st.textContent = CSS; D.head.appendChild(st); }
