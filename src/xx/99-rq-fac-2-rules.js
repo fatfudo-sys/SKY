@@ -15,23 +15,26 @@ F('nursery', 'nursery', '育苗棚', 'fc_nursery', '木', '育苗、配土、養
 F('dummy', 'dummy_home', '練功木人', 'fc_dummy', '金', '站到它面前就能出招，打多重都不會壞');
 H.item('study_home', { name: '書房案', k: 'fc_study', cat: 'furn', sz: 'm', style: 'tile', cost: { 木材: 18 }, el: '木', text: '案上攤著洞府簿，翻一翻就知道哪裡還能添置' });
 H.facItem = id => H.items[(H.fac[id] || {}).item] || null;
-const lvOf = id => Math.max(1, H.level(id));
+const lvOf = id => Math.max(1, H.level(id)), lookOf = (q, l) => IN.kinds[q.k] && IN.kinds[q.k].looks ? Math.max(1, Math.min(IN.kinds[q.k].looks, l)) : look({ lv: l });      // looks：這種東西有幾種樣子（沒寫是三種）
 // 老家的東西（uid 0）停在當年的樣子
-{ const f = H.optOf; H.optOf = (id, uid) => { const q = H.items[id]; if (q && q.fac && !q.opt.red) q.opt.lv = look({ lv: lvOf(q.fac) }); const o = f(id, uid); if (q && q.fac && uid === 0) o.lv = 1; if (id === 'dummy_home') { const m = H.data('fac').doll || ''; o.el = m === 'plain' || o.lv < 2 ? '' : m; } return o; }; }
+{ const f = H.optOf; H.optOf = (id, uid) => { const q = H.items[id]; if (q && q.fac && !q.opt.red) q.opt.lv = lookOf(q, lvOf(q.fac)); const o = f(id, uid); if (q && q.fac && uid === 0) o.lv = 1; if (id === 'dummy_home') { const m = H.data('fac').doll || ''; o.el = m === 'plain' || o.lv < 2 ? '' : m; } return o; }; }
 { const f = H.canGet; H.canGet = id => { const q = H.items[id]; return q && q.fac && !H.level(q.fac) ? { ok: false, why: '先到「設施」把' + H.fac[q.fac].name + '蓋起來' } : f(id); }; }
 // 某一級的樣子（預覽用）
-H.facParts = (id, lv) => { const q = H.facItem(id); return q ? [{ k: q.k, opt: Object.assign({}, q.opt, { lv: look({ lv }) }) }] : null; };
-H.facRefresh = function (id) { const q = H.facItem(id); if (!q || !H.isHome()) return; const l = look({ lv: lvOf(id) }); q.opt.lv = l; for (const o of IN.objs) { const it = H.items[o.opt.it]; if (it && it.fac === id && o.opt.lv !== l) { o.opt.lv = l; o.m = null; if (IN.dirty) IN.dirty(o); } } };
+H.facParts = (id, lv) => { const q = H.facItem(id); return q ? [{ k: q.k, opt: Object.assign({}, q.opt, { lv: lookOf(q, lv) }) }] : null; };
+H.facRefresh = function (id) { const q = H.facItem(id); if (!q || !H.isHome()) return; const l = lookOf(q, lvOf(id)); q.opt.lv = l; for (const o of IN.objs) { const it = H.items[o.opt.it]; if (it && it.fac === id && o.opt.lv !== l) { o.opt.lv = l; o.m = null; if (IN.dirty) IN.dirty(o); } } };
 XX.on('homeFacility', id => { if (!H.facHold) H.facRefresh(id); });
 H.facBuilt = id => { const q = H.facItem(id); return H.level(id) > 0 && !!q && H.placed(q.id) > 0; };
 
 // ---- 蓋好擺在哪：先看那一階的老位置，再往外找；擋路的不要 ------------------------------------------------------------------------------------------------
-const WISH = { xuan: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [17.25, 21.5], nursery: [18, 9.5] }, huang: { dummy: [9, 14], nursery: [14, 12] } }, AWAY = { pill: 'h_furnace' };
+const WISH = { xuan: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [17.25, 21.5], nursery: [18, 9.5], pen: [2.25, 12.5] }, huang: { dummy: [9, 14], nursery: [14, 12], pen: [2.25, 12.5] }, cabin: { pen: [2.25, 12.5] } }, AWAY = { pill: 'h_furnace' };
 H.facSpot = function (id) {
   const q = H.facItem(id); if (!q || !H.isHome()) return null; const k = IN.kinds[q.k], t = H.state().tier; let w = (WISH[t] || {})[id]; const old = AWAY[id] && H.find(AWAY[id]).filter(o => id !== 'pill' || !o.held);
   if (id === 'pill' && old && old.length) { const o = w ? old.slice().sort((a, b) => hyp(a.x - w[0], a.z - w[1]) - hyp(b.x - w[0], b.z - w[1]))[0] : old[0]; return { x: o.x, z: o.z, r: o.r, away: [o] }; }
   if (id === 'calm' && w) {      // 坐臺自己有蓆有墊：原來那一塊的蓆子與坐墊收進庫房
     const L = IN.objs.filter(o => !o.held && !(o.layer > 1) && o.opt.it && /^(mat|cushion)/.test(o.k) && Math.abs(o.x - w[0]) < 1.6 && Math.abs(o.z - w[1]) < 1.6); let g = null; L.forEach(o => { o.held = 1; }); for (const [a, b] of [[0, 0], [-.25, 0], [-.5, 0], [0, -.5], [-.5, -.5]]) { const c = IN.canPlace(q.k, w[0] + a, w[1] + b, 0, q.opt); if (c.ok) { g = c; break; } } L.forEach(o => { o.held = 0; }); if (g) return { x: g.x, z: g.z, r: 0, away: L.filter(o => Math.abs(o.x - g.x) < 1.6 && Math.abs(o.z - g.z) < 1.4) };
+  }
+  if (id === 'pen' && w) {      // 獸欄：井邊那塊空地；原來的瓜棚先收進庫房
+    const L = IN.objs.filter(o => !o.held && !(o.layer > 1) && /^trellis/.test(o.opt.it || '') && Math.abs(o.x - w[0]) < 2.8 && Math.abs(o.z - w[1]) < 2.8); L.forEach(o => { o.held = 1; }); const c = IN.canPlace(q.k, w[0], w[1], 0, q.opt), ok = c.ok && IN.allReach({ k: q.k, x: c.x, z: c.z, r: 0 }); L.forEach(o => { o.held = 0; }); if (ok) return { x: c.x, z: c.z, r: 0, away: L };
   }
   if (!w) { const L = H.find('field'); w = (id === 'array' || id === 'nursery') && L.length ? [L.reduce((a, o) => a + o.x, 0) / L.length, L.reduce((a, o) => a + o.z, 0) / L.length] : [IN.room.size[0] / 2, IN.room.size[1] * .6]; }
   const FL = H.find('field'), A = IN.toRoom(P.x, P.z), R = [], solid = k.solid !== false && !k.walk; for (let j = 0; j < IN.grid.nz; j++) for (let i = 0; i < IN.grid.nx; i++) { const x = i / 2, z = j / 2, d = hyp(x - w[0], z - w[1]); if (d < 13) R.push([id === 'array' ? d - 40 * FL.filter(f => hyp(f.x - x, f.z - z) <= 5.8).length : d, x, z]); } R.sort((a, b) => a[0] - b[0]);

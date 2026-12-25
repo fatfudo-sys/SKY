@@ -9,12 +9,12 @@ const CN = ['零', '一', '二', '三', '四', '五'], KAI = '"Kaiti TC","STKait
 
 // ---- 清單 ---------------------------------------------------------------------------------------------------------------------------------------------------
 const GROUP = [['起居', ['bed', 'stove', 'store']], ['營生', ['bench', 'well', 'nursery']], ['修行', ['calm', 'pill', 'array', 'dummy']]];
-const TXT = { bed: '一夜好眠，隔天的路就走得遠。', stove: '灶火旺，一鍋能煮的就多。', bench: '手邊的工具齊了，做得出的東西就多。', store: '收成與家具都往這裡放。', well: '田要水，人要喝，茶也要好水。', nursery: '育苗、配土、養肥。田的品級從這裡往上養。', calm: '焚一爐香，坐下來，外頭的事先放著。', pill: '自己的爐子，火候自己最清楚。', array: '把山裡散著的靈氣，一點一點請進院子。', dummy: '出招有多重，打一打就知道。' };
+const TXT = { bed: '一夜好眠，隔天的路就走得遠。', stove: '灶火旺，一鍋能煮的就多。', bench: '手邊的工具齊了，做得出的東西就多。', store: '收成與家具都往這裡放。', well: '田要水，人要喝，茶也要好水。', nursery: '育苗、配土、養肥。田的品級從這裡往上養。', calm: '焚一爐香，坐下來，外頭的事先放著。', pill: '自己的爐子，火候自己最清楚。', array: '把山裡散著的靈氣，一點一點請進院子。', dummy: '出招有多重，打一打就知道。', pen: '牠們的家。住得寬敞，心情也好。' };
 const has = id => !!H.facItem(id), all = () => { const L = GROUP.map(([n, a]) => [n, a.filter(has)]), k = new Set([].concat(...L.map(q => q[1]))), more = Object.keys(H.fac).filter(id => !k.has(id) && has(id)); if (more.length) L.push(['待客與養護', more]); return L; };
 const needs = c => Object.keys(c || {}).map(k => { const id = k === '靈石' ? k : H.idOf(k) || k; return { id, name: k, n: c[k], have: H.have(k) }; }), tierOf = id => { const i = H.fac[id].max.findIndex(m => m > 0); return H.TIERS[i]; };
 // 某一級的零件：只有三種模樣，之後的級數沿用第三種
 const seen = (id, lv) => ({ parts: H.facParts(id, lv), pk: 'fac_' + id + '_' + Math.min(3, lv) });
-const thing = (id, lv) => { const N = { bed: ['木床', '雕花架子床', '竹紗帳床'], stove: ['黃泥土灶', '青磚灶', '竹青釉灶'], bench: ['工作台', '木作台', '百工台'], store: ['儲物箱', '包銅樟木箱', '乾坤寶箱'], well: ['草棚水井', '青石瓦亭井', '蓮臺靈泉'], nursery: ['竹棚草簾', '瓦簷天窗棚'], dummy: ['練功木人', '五行木人'], calm: ['蓮紋坐臺'], pill: ['八卦丹爐'], array: ['青玉陣盤'] }[id]; return N ? N[Math.min(N.length, Math.max(1, lv)) - 1] : (H.facItem(id) || {}).name || ''; };
+const thing = (id, lv) => { const N = { bed: ['木床', '雕花架子床', '竹紗帳床'], stove: ['黃泥土灶', '青磚灶', '竹青釉灶'], bench: ['工作台', '木作台', '百工台'], store: ['儲物箱', '包銅樟木箱', '乾坤寶箱'], well: ['草棚水井', '青石瓦亭井', '蓮臺靈泉'], nursery: ['竹棚草簾', '瓦簷天窗棚'], dummy: ['練功木人', '五行木人'], calm: ['蓮紋坐臺'], pill: ['八卦丹爐'], array: ['青玉陣盤'], pen: ['茅棚竹籬欄', '青瓦木欄', '玉石小苑', '雲宮獸苑'] }[id]; return N ? N[Math.min(N.length, Math.max(1, lv)) - 1] : (H.facItem(id) || {}).name || ''; };
 
 K.reg('fac', {
   seal: '設', title: '設施', fac: null, cols: 3, lv() { let n = 0, m = 0; for (const [, L] of all()) for (const id of L) { if (H.maxLevel(id) > 0) m++; if (H.level(id) > 0) n++; } return '已有 ' + n + ' / ' + m; },
