@@ -38,15 +38,17 @@ export const BROW_EYES = {
 };
 
 /** 把臉型、眉眼套到一份規格上 */
-export function applyFace(sp, type, brows) {
-  let s = sp; const kA = Math.min(1, (0.0222 / sp.sect[2][1]) ** 2) /* 成年底稿本來就下顎寬、臉長，加寬加長要打折 */, wide = (v) => (v > 1 ? 1 + (v - 1) * kA : v), T0 = FACE_TYPES[type], T = T0 && { ...T0, chin: wide(T0.chin), jaw: wide(T0.jaw), long: wide(T0.long) }, E = BROW_EYES[brows];
+export function applyFace(sp, type, brows) { return shapeFace(sp, FACE_TYPES[type], BROW_EYES[brows]); }
+/** 同上，直接給資料（T：臉型那一列，E：眉眼那一列）；女性與長者的表也用它 */
+export function shapeFace(sp, T0, E) {
+  let s = sp; const kA = Math.min(1, (0.0222 / sp.sect[2][1]) ** 2) /* 成年底稿本來就下顎寬、臉長，加寬加長要打折 */, wide = (v) => (v > 1 ? 1 + (v - 1) * kA : v), T = T0 && { ...T0, chin: wide(T0.chin), jaw: wide(T0.jaw), long: wide(T0.long) };
   if (T) {
     const y0 = sp.sect[0][0], L = EY - y0, fy = (y) => (y < EY ? EY - (EY - y) * T.long : y), at = (k) => EY - L * k; // k：1 頦尖 → 0 眼
     const W = ramp([[at(0.92), T.chin], [at(0.78), lerp(T.chin, T.jaw, 0.62)], [at(0.60), T.jaw], [at(0.42), lerp(T.jaw, T.cheek, 0.55)], [at(0.20), T.cheek], [EY + 0.02, lerp(T.cheek, T.temple, 0.7)], [1.585, T.temple]]), D = (y) => T.edge * Math.max(0, 1 - Math.abs((EY - y) / L - 0.58) / 0.42);
     const n = T.nose, m = T.mouth, ny = (y) => fy(y) + (n.up || 0) * Math.max(0, 1 - Math.abs(y - 1.494) / 0.03), top = sp.nose.profile.reduce((a, r) => (r[1] > a[1] ? r : a))[0], w8 = W(1.508);
     s = { ...s, sect: sp.sect.map(([y, w, zf, zc, zb]) => [fy(y), w * W(y), zf, zc + D(y), zb]), shape: { ...sp.shape, ...T.shape }, square: T.square || sp.square,
       nose: { ...sp.nose, h: sp.nose.h * n.h, wing: n.wing, wingX: 7.2 * Math.sqrt(n.wide), profile: sp.nose.profile.map(([y, v]) => [ny(y), y > top && v > 0 ? Math.min(0.985, v * lerp(1, n.bridge, Math.min(1, (y - top) / 0.018))) : v]), width: sp.nose.width.map(([y, w], i) => [ny(y), w * lerp(n.wide, 1, i / (sp.nose.width.length - 1))]) },
-      mouth: { ...sp.mouth, y: fy(sp.mouth.y), w: sp.mouth.w * m.w, up: sp.mouth.up * m.up, lo: sp.mouth.lo * m.lo, curve: m.curve, muzzle: sp.mouth.muzzle.map(([y, v]) => [fy(y), v]) }, ear: { o: [sp.ear.o[0] * w8, sp.ear.o[1], sp.ear.o[2]], k: sp.ear.k * (T.ear || 1) }, paint: { ...sp.paint, ...(T.paint || {}) } };
+      mouth: { ...sp.mouth, y: fy(sp.mouth.y), w: sp.mouth.w * m.w, up: sp.mouth.up * m.up, lo: sp.mouth.lo * m.lo, curve: m.curve, bow: m.bow ?? sp.mouth.bow, muzzle: sp.mouth.muzzle.map(([y, v]) => [fy(y), v]) }, ear: { o: [sp.ear.o[0] * w8, sp.ear.o[1], sp.ear.o[2]], k: sp.ear.k * (T.ear || 1) }, paint: { ...sp.paint, ...(T.paint || {}) } };
   }
   if (E) { const { name, x, lash, brow, ...eye } = E, old = sp.eye.close / 6.9; void name; s = { ...s, eye: { ...s.eye, ...eye, x: sp.eye.x + x, close: eye.close * Math.min(1, old + 0.05) }, lash: { ...s.lash, ...lash }, brow: { path: brow.path.map((p) => p.slice()), half: brow.half * (sp.brow.half / 2.5) ** 0.5 } }; }
   return s;

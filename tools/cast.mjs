@@ -5,12 +5,12 @@
 //   node tools/cast.mjs OUT.png --who mYouth --clips walk@1.35,run@4.4,bow --times 0.1,0.3,0.5 --view fullq   動作連續圖（--weapon 可持械，--idle idle:m_idle_fold 換架式）
 //   視角：face q34 side up down back half full turn8 game hands lineup（lineup：同一鏡頭、腳底對齊、同比例並列）
 //   選項：--cell 420x520（每格大小） --level low|med|high（預設 med） --clip idle（預設 portrait） --t 1.5（動作播到第幾秒） --v 1.35（移動速度，走跑用）
-//         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
-//         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍） --light dx,dy,dz --dump（印出每格像素的雜湊） --keep（失敗也留圖） --timeout 110
+//         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --looks '[{…},{…}]'（依 --who 的順序，一人一份） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
+//         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍） --light dx,dy,dz --aim 高,倍率[,前後]（公尺；把任何視角改對準這個高度，倍率小於 1 是拉近，看靴、髻、腰用） --dump（印出每格像素的雜湊） --tris（逐件列出面數） --keep（失敗也留圖） --timeout 110
 //   --who 可寫 lianyue 或 forms/ 裡的任何一個 id。一次只開一個瀏覽器（自帶檔案鎖）。頁面有錯誤時結束碼 1。
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { bundle } from './bundle-esm.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = { who: 'mYouth,lianyue', view: 'face,q34,side', cell: '420x520', level: 'med', clip: 'portrait', t: '0.6', v: '0', mode: 'normal', timeout: '110' }; let out = 'cast.png';
-{ const v = process.argv.slice(2), flag = new Set(['dump', 'keep']); for (let i = 0; i < v.length; i++) { if (!v[i].startsWith('--')) { out = v[i]; continue; } const k = v[i].slice(2); A[k] = flag.has(k) ? true : v[++i]; } }
+{ const v = process.argv.slice(2), flag = new Set(['dump', 'keep', 'tris']); for (let i = 0; i < v.length; i++) { if (!v[i].startsWith('--')) { out = v[i]; continue; } const k = v[i].slice(2); A[k] = flag.has(k) ? true : v[++i]; } }
 out = path.resolve(out); fs.mkdirSync(path.dirname(out), { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright');
 /* 檔案鎖：擁有者已經不在就接手 */
@@ -33,13 +33,14 @@ try {
     const L = [], who = A.who.split(','), hide = new Set((A.hide || '').split(',').filter(Boolean)), notes = [];
     const views = A.view.split(','), exprs = (A.expr || '').split(',').filter(Boolean);
     for (const id of who) {
-      const her = id === 'lianyue', extra = JSON.parse((her ? A.herlook : A.look) || '{}'), look = her ? (A.herlook ? extra : undefined) : { form: id, ...extra }, t0 = performance.now();
+      const her = id === 'lianyue', extra = { ...JSON.parse((her ? A.herlook : A.look) || '{}'), ...(A.looks ? JSON.parse(A.looks)[L.length] : {}) }, look = her ? (A.herlook || A.looks ? extra : undefined) : { form: id, ...extra }, t0 = performance.now();
       if (!her && !(LY.FORMS && LY.FORMS[id])) throw new Error('沒有這個體格：' + id);
       const a = await LY.createAvatar({ look, weapon: A.weapon ? { id: A.weapon } : null, stance: A.weapon ? 'drawn' : 'sheathed' }), ms = performance.now() - t0, F = her ? null : LY.FORMS[id];
       a.object.traverse((o) => { if (o.geometry && LY.meshRole(o) === 'outline') o.layers.set(1); }); S.add(a.object);
       const rig = a.fairy.rig, H = F ? F.H : 1.69, eye = F ? F.anat.HEAD.eyeY : 1.525, chin = F ? F.anat.HEAD.chin[1] : 1.4362;
       const tris = { d: 0, t: 0 }; a.object.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; tris.d++; tris.t += (o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3; });
       notes.push(`${id} [${A.level}] 建立 ${ms.toFixed(0)} ms，繪製 ${tris.d}，三角面 ${Math.round(tris.t)}，骨 ${rig.bones.length}，鏈 ${rig.chains.length}`);
+      if (A.tris) { const m = []; a.object.traverse((o) => { if (o.geometry && o.visible && !o.userData.isProxy) m.push([Math.round((o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3), o.name || o.userData.part || '?', LY.meshRole(o) || '', o.userData.slot || '']); }); notes.push(m.sort((p, q) => q[0] - p[0]).map((r) => '  ' + r.join(' ')).join('\n')); }
       for (const n of hide) a.object.traverse((o) => { const s = o.userData.slot || '', pt = (o.userData.part || '') + '|' + o.name; if (s.startsWith(n) || (n === 'head' && /head_/.test(pt)) || (n === 'hands' && /arms|hands/.test(pt))) o.userData.off = true; });
       if (!A.weapon || A.clip !== 'portrait') { a.play(A.clip); if (a.fairy.anim.clip !== undefined && a.fairy.anim) a.fairy.anim.snap = true; }
       if (A.mode === 'black') a.object.traverse((o) => { if (o.material && o.material.uniforms) o.userData.blk = 1; });
@@ -63,6 +64,7 @@ try {
     };
     let rows = [];
     const one = (c, v, tag = '') => {
+      const aim = A.aim && A.aim.split(',').map(Number); if (aim) { const [yw, pt] = V[v]; return shot([c], [0, aim[0], aim[2] || 0], 2.1 * (aim[1] || 1), 24, A.yaw !== undefined ? +A.yaw : yw, pt, c.id + ' ' + v + tag); }
       const [yaw0, pitch, kind, m = 1] = V[v], yaw = A.yaw !== undefined ? +A.yaw : yaw0, n = c.id + ' ' + v + tag, y = c.a.object.position.y;
       const o = c.a.fairy.rig.map.head.getWorldPosition(new GX.Vector3()), hd = c.F ? c.F.joints.head : [0, 1.462, -0.010];
       if (kind === 'h') return shot([c], [o.x, o.y + (c.eye - hd[1]) - .015, o.z + 0.02], .95 * m * c.head / .253, 24, yaw, pitch, n);

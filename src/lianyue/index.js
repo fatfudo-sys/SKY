@@ -9,7 +9,7 @@ export { DYES as PALETTE, dyesOf, SCHEMES, LOOKS } from './custom/dyes.js';
 export { ELEMENTS, TIERS, affinity } from './sword/index.js';
 export { cacheStats } from './sword/index.js';
 export { SLOTS as DYES } from './custom/tint.js';
-export { FORMS, FACE_TYPES, BROW_EYES } from './forms/index.js';
+export { FORMS, FACE_TYPES, BROW_EYES, FACES_F, PARTS, BUILDS, fits } from './forms/index.js';
 export { IDLES } from './anim/clips_forms.js';
 export { DETAIL, LEVELS, setDetail } from './core/detail.js';
 export { CLIPS } from './anim/clips.js';

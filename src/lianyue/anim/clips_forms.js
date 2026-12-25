@@ -6,9 +6,10 @@ import { CLIPS, BASE, addClips, add, set, drift, sm, hash, tip } from './clips.j
 import { hilt, HANDS } from './ik.js';
 import { MSTAND, BACK, fingers } from './clips_men.js';
 import { CSTAND } from './clips_child.js';
+import { WSTAND } from './clips_women.js';
 import './stance.js';
 const { sin, cos, PI, abs, floor } = Math, TAU = PI * 2, KINDS = ['sword', 'saber', 'long', 'glaive', 'staff', 'cane', 'fist'], ARM = ['clav', 'u', 'f', 'h', 'p', 'ik', 't', 'e', 'fin'], out = {};
-export const MOVES_M = { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' }, MOVES_C = { idle: 'c_idle', walk: 'c_walk', run: 'c_run', portrait: 'c_portrait' };
+export const MOVES_M = { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' }, MOVES_C = { idle: 'c_idle', walk: 'c_walk', run: 'c_run', portrait: 'c_portrait' }, MOVES_W = { idle: 'w_idle', walk: 'w_walk', run: 'w_run', portrait: 'w_portrait' };
 const arm = (s = {}) => Object.fromEntries(ARM.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
 const calm = (c) => (c?.form?.stage === 'adult' ? 0.8 : 1);
 
@@ -53,7 +54,7 @@ const palms = (stand) => ({
     { t: 1.25, ...B0([0.000, -0.040, 0.045], 0.04, 0.02, 0.03), L: { ...arm(stand.L), ik: 0, ...F(0.026, 0, 0.120) }, R: { ...arm(stand.R), clav: [0, 0], ik: 0, u: [0.26, -0.93, 0.16], f: [0.10, -0.70, 0.70], h: [0.04, -0.60, 0.78], p: [-0.95, -0.20, 0], ...F(0.030, 0, -0.030, 0.25) } }] },
 });
 
-for (const [pre, stand, T, wide, kid] of [['m', MSTAND, MOVES_M, 0.022, false], ['c', CSTAND, MOVES_C, 0.012, true]]) {
+for (const [pre, stand, T, wide, kid] of [['m', MSTAND, MOVES_M, 0.022, false], ['c', CSTAND, MOVES_C, 0.012, true], ['w', WSTAND, MOVES_W, 0.004, false]]) {
   const put = (name, c) => { out[`${pre}_${name}`] = c; T[name] = `${pre}_${name}`; };
   for (const k of KINDS) {
     const s = CLIPS[`${k}_idle`].keys[0], two = !!s.hold?.[0]; put(`${k}_idle`, still(`${k}_idle`, stand, { hold: s.hold, L: arm(s.L), R: arm(s.R) }, { open: two || k === 'fist', kid }));

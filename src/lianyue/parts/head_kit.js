@@ -202,9 +202,9 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
       vpars: 'attribute float aFace; varying float vFace;', vmain: 'vFace = aFace;',
       uniforms: { uScalp: { value: new GX.Color(PAL.hairShade) }, ...makeU, ...specU },
       fpars: /* glsl */`
-varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec2 uBeard;
+varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec3 uBeard;
 // uFeat：眼 x(mm)、口裂 y、鼻尖高光 y、眼尾 x(mm)；uLipS：嘴半寬、上唇高、下唇高、嘴角彎度(mm)；uHairK：髮際抬高、美人尖、額角後退；uPlane：骨相明暗、唇下影、鼻側影、鼻底影；uHairK.w：鬢角長(m)
-// uSide：鼻翼外緣 x(mm)、鼻翼中心離鼻尖高光(mm)、側面線的濃度、顴下斜面；uBeard：鬍青、口到頦尖(mm)
+// uSide：鼻翼外緣 x(mm)、鼻翼中心離鼻尖高光(mm)、側面線的濃度、顴下斜面；uBeard：鬍青、口到頦尖(mm)、唇峰
 #define vH (vO - vec3(0., uHDy, 0.))
 float gs(float d, float s){ return exp(-d*d/(2.*s*s)); }
 // 每點的「受光門檻角」：光由正面(0)水平轉到側後方(1)時，何時落入陰影。p.x>0 = 向光側。
@@ -227,7 +227,7 @@ float lidLoY(float x){ float t = clamp(x,-18.,19.5)/20.; return uLidC.x+t*(uLidC
 /** 唇形：x=遮罩 y=上唇(1)/下唇(0) z=離口裂的比例 0..1。男性的唇薄、上緣平、下唇中段較厚 */
 vec3 lipShape(vec2 p){
   float a = min(abs(p.x)/uLipS.x, 1.), d = p.y - (-.25 + uLipS.w*smoothstep(3.,uLipS.x,abs(p.x)));
-  float hu = uLipS.y*(1.-pow(a,2.1)) - .55*gs(p.x,1.9), hl = uLipS.z*pow(1.-min(a*1.12,1.)*min(a*1.12,1.), .75);
+  float hu = uLipS.y*(1.-pow(a,2.1)) - .55*gs(p.x,1.9) + uBeard.z*(.55*gs(abs(p.x)-4.2,2.4) - .50*gs(p.x,1.6)), hl = uLipS.z*pow(1.-min(a*1.12,1.)*min(a*1.12,1.), .75);
   float h = d > 0. ? hu : hl, e = abs(d), w = max(fwidth(p.y), .001)*.8;
   float m = (1.-smoothstep(h-1.1-w, h+.3+w, e)) * smoothstep(0., .5, h);
   return vec3(m, step(0.,d), clamp(e/max(h,.4),0.,1.));
@@ -390,6 +390,12 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
     const shutW = (t) => 1.7 * Math.pow(Math.sin(Math.PI * clamp(t, 0.004, 0.996)), 0.6); // 閉眼時的線寬
     band(sg, lashA, lashB, 40, 4, (t, s) => ({ lid: 'U', c: [lerp(XI - 0.8, XO + 0.8, t), lerp(-0.40, -0.40 + shutW(t), s)], lift: [0.15, 0.85, 1.05, 0.75, 0.1][Math.round(s * 4)] * (0.35 + 0.65 * smooth(0, 0.25, t)) + (1 - s) * 0.4 * smooth(0.72, 0.9, t) }), (t, s) => mixc(lashDark, lashRed, clamp((1 - smooth(0.02, 0.22, t)) * 0.8 + 0.35 * smooth(0.9, 1, t) * (1 - s))));
     for (let i = 0; i < (LK.spikes || 0); i++) { const x = XO - 5.4 - i * 5.2, y = UP(x) + LK.thick * 0.55, l = 3.4 - i * 0.7; spike(sg, 'U', [[x - 1.5, y], [x + 1.5, y - 0.5], [x + 2.6 + l * 0.35, y + l], [0.5, -0.3]], [[x - 1.2, 0.7], [x + 1.2, 0.5], [x + 2.4, -1.0], [0, 0]], 1.4, lashDark, lashDark, 4); } // 女孩：外側幾根翹起的睫毛
+    if (LK.curl) { // 女性：眼尾一撮上翹的長睫、外側兩根、眼頭勾回一點、下睫三根；形狀跟著眼裂走，闔眼時垂下
+      const c = LK.curl, top = (x) => UP(x) + LK.thick * 0.72, S = (x, w, dx, dy, bx, by, k = 6) => spike(sg, 'U', [[x - w, top(x - w) - 0.2], [x + w, top(x + w) - 0.6], [x + dx, top(x) + dy], [bx, by]], [[x - w, 0.6], [x + w, 0.4], [x + dx * 0.8, -3.6], [0.2, -0.9]], 1.7, lashDark, lashDark, k);
+      S(XO - 3.4, 1.7, 7.6 * c * LK.wing ** 0.4, 3.6 * c, 1.0, -1.3, 8); S(XO - 8.4, 1.5, 4.6 * c, 3.7 * c, 0.9, -0.8); S(XO - 14.2, 1.3, 2.8 * c, 3.0 * c, 0.6, -0.5);
+      spike(sg, 'U', [[XI + 5.2, UP(XI + 5.2) + 0.9], [XI + 2.2, UP(XI + 2.2) + 0.2], [XI - 2.0, CI - 1.4], [-0.5, 0.8]], [[XI + 5, 0.9], [XI + 3.8, 0.2], [XI + 1, 0.2], [0, 0]], 0.9, mixc(lashDark, lashRed, 0.6), lashRed, 5);
+      for (const [f, l] of [[0.72, 1.6], [0.81, 1.9], [0.89, 1.7]]) { const x = lerp(XI, XO, f), w = 0.5; spike(sg, 'L', [[x - w, LO(x - w) - 0.1], [x + w, LO(x + w) - 0.1], [x + l * 0.95, LO(x) - l * c * Math.min(1.2, LK.lower)], [-0.3, -0.4]], [[x - w, 0.6], [x + w, 0.6], [x, 0.5], [0, 0]], 0.25, lowC, lashRed, 4); }
+    }
     // 眼尾：上線順勢帶出去的一小筆，再往下收一點點
     spike(sg, 'U', [[XO - 4.2, UP(XO - 4.2) + LK.thick * 0.9], [XO - 0.4, UP(XO - 0.4) - 0.2], [XO + 4.4 * LK.wing, UP(XO - 4) + 1.2 * LK.wing], [0.6, -0.5]], [[XO - 3.6, 0.9], [XO - 1.0, -0.4], [XO + 3.4, -0.6], [0, -0.5]], 0.9, lashDark, lashDark, 7);
     band(sg, (t) => { const x = lerp(XO - 0.2, XO - 5.4, t); return [x, LO(x) + 0.05]; }, (t) => { const x = lerp(XO - 0.2, XO - 5.4, t); return [x + 0.5 * (1 - t), LO(x) - 1.25 * Math.pow(1 - t, 0.8)]; }, 8, 1, (t, s) => ({ lid: 'L', c: [lerp(XO - 0.4, XO - 5, t), 0.1 + 0.5 * s * (1 - t)], lift: 0.4 }), (t) => mixc(lashDark, lashRed, 0.25 + 0.7 * t));
@@ -400,10 +406,10 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
     const cg = SP.eye.crease, cr = (t) => { const x = lerp(-14.5, XO - 1.5, t); return [x, UP(x) + LK.thick * smooth(0.02, 0.4, t) + cg * lerp(0.42, 0.72, Math.sin(Math.PI * clamp(t * 0.82 + 0.08)))]; };
     band(sg, (t) => { const q = cr(t); return [q[0], q[1] - 0.26 * Math.sin(Math.PI * clamp(t, 0.02, 0.98))]; }, (t) => { const q = cr(t); return [q[0], q[1] + 0.26 * Math.sin(Math.PI * clamp(t, 0.02, 0.98))]; }, 20, 1, () => ({ lid: 'skin', lift: 0.22 }), (t) => mixc(rgb('#a5685c'), rgb('#d6a08f'), Math.max(smooth(0.7, 1, t), 1 - smooth(0, 0.25, t))));
     // 眉：前端斜切、中段最厚、尾端收尖；角色左眉尾有一處缺口（三個年紀都在）
-    const B0 = SP.brow, br = path2(B0.path), NB = 40, bw = (t) => Math.max(0.02, B0.half * (0.62 + 0.38 * smooth(0, 0.38, t)) * Math.pow(1 - Math.pow(t, 2.6), 0.9)), nt = sg > 0 && B0.notch ? B0.notch : null;
+    const B0 = SP.brow, br = path2(B0.path), NB = 40, bs = B0.soft || 0, bw = (t) => Math.max(0.02, B0.half * (0.62 + 0.38 * smooth(0, 0.38, t)) * Math.pow(1 - Math.pow(t, 2.6), 0.9) * lerp(1, smooth(-0.10, 0.22, t), bs)), nt = sg > 0 && B0.notch ? B0.notch : null;
     // 缺口：把靠近的兩個取樣點移到缺口兩緣，中間不連面，兩緣斜切；看起來是一道乾淨的斷眉
     const TB = Array.from({ length: NB + 1 }, (_, i) => i / NB); let cut = -1; if (nt) { cut = Math.round(nt[0] * NB); TB[cut] = nt[0] - nt[1]; TB[cut + 1] = nt[0] + nt[1]; }
-    const id = []; for (let i = 0; i <= NB; i++) { const t = TB[i], c = br(t), c2 = br(Math.min(1, t + 0.01)), c1 = br(Math.max(0, t - 0.01)), T = nrm([c2[0] - c1[0], c2[1] - c1[1], 0]); id.push([]); for (let k = 0; k <= 4; k++) { const v = k / 2 - 1, o = v * bw(t), slant = (1 - smooth(0, 0.14, t)) * (-2.6 * v) * 0.9 + (nt ? 1.1 * v * Math.max(0, 1 - Math.abs(i - cut - 0.5) / 4) : 0), lx = c[0] - T[1] * o - slant * T[0] * -1 * 0.8, ly = c[1] + T[0] * o; id[i].push(addL({ col: mixc(browC, browL, 0.30 * (k === 2 ? 1 : 0) + 0.35 * (1 - smooth(0, 0.12, t))), pos: (p) => { const s = clamp((c[0] + 21.5) / 50), dy = p.browUp + p.browIn * Math.pow(1 - s, 1.5) + p.browOut * Math.pow(s, 1.4), x = EYE.x + (lx - p.browPull * (1 - s)) * MM, y = EYE.y + (ly + dy) * MM; return [sg * x, y, faceZ(x, y) + (0.45 + [0, 0.30, 0.38, 0.30, 0][k]) * MM]; } })); } }
+    const id = []; for (let i = 0; i <= NB; i++) { const t = TB[i], c = br(t), c2 = br(Math.min(1, t + 0.01)), c1 = br(Math.max(0, t - 0.01)), T = nrm([c2[0] - c1[0], c2[1] - c1[1], 0]); id.push([]); for (let k = 0; k <= 4; k++) { const v = k / 2 - 1, o = v * bw(t), slant = (1 - smooth(0, 0.14, t)) * (-2.6 * v) * 0.9 * (1 - bs) + (nt ? 1.1 * v * Math.max(0, 1 - Math.abs(i - cut - 0.5) / 4) : 0), lx = c[0] - T[1] * o - slant * T[0] * -1 * 0.8, ly = c[1] + T[0] * o; id[i].push(addL({ col: mixc(browC, browL, 0.30 * (k === 2 ? 1 : 0) + 0.35 * (1 - smooth(0, 0.12 + 0.12 * bs, t))), pos: (p) => { const s = clamp((c[0] + 21.5) / 50), dy = p.browUp + p.browIn * Math.pow(1 - s, 1.5) + p.browOut * Math.pow(s, 1.4), x = EYE.x + (lx - p.browPull * (1 - s)) * MM, y = EYE.y + (ly + dy) * MM; return [sg * x, y, faceZ(x, y) + (0.45 + [0, 0.30, 0.38, 0.30, 0][k]) * MM]; } })); } }
     for (let i = 0; i < NB; i++) for (let k = 0; k < 4 && i !== cut; k++) { const a = id[i][k], b = id[i + 1][k], c = id[i][k + 1], d = id[i + 1][k + 1]; sg > 0 ? LI.push(a, b, c, b, d, c) : LI.push(a, c, b, b, c, d); }
   }
   // 口線：上、下唇緣各一條，靜止時重合成一條兩端漸細的線
@@ -455,7 +461,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   /* ═════════ 規格相關的小段 ═════════ */
   function specUniforms() {
     const U = polyfit(UP, XI, 19, 5), D = polyfit(LO, XI, 19.5, 5), P = SP.paint, L = SP.mouth, K = SP.hairline, v3 = (...a) => ({ value: new GX.Vector3(...a) }), v4 = (...a) => ({ value: new GX.Vector4(...a) });
-    return { uHDy: { value: DY }, uLidA: v3(U[0], U[1], U[2]), uLidB: v3(U[3], U[4], U[5]), uLidC: v3(D[0], D[1], D[2]), uLidD: v3(D[3], D[4], D[5]), uFeat: v4(EYE.x / MM, F.MY, TIP + 0.0030, XO), uLipS: v4(WM, L.up, L.lo, L.curve), uHairK: v4(K.up, K.peak, K.temple, K.side ?? 0.030), uSide: v4(SP.nose.width[0][1] * 1.35 + 0.6, (SP.nose.profile[0][0] + 0.0066 - TIP - 0.0030) / MM, P.side ?? 0.6, P.cheek ?? 0.2), uBeard: { value: new GX.Vector2(P.stubble || 0, (F.MY - F.chinY) / MM) }, uPlane: v4(P.plane, P.under, P.nose, P.nose * 0.55) };
+    return { uHDy: { value: DY }, uLidA: v3(U[0], U[1], U[2]), uLidB: v3(U[3], U[4], U[5]), uLidC: v3(D[0], D[1], D[2]), uLidD: v3(D[3], D[4], D[5]), uFeat: v4(EYE.x / MM, F.MY, TIP + 0.0030, XO), uLipS: v4(WM, L.up, L.lo, L.curve), uHairK: v4(K.up, K.peak, K.temple, K.side ?? 0.030), uSide: v4(SP.nose.width[0][1] * 1.35 + 0.6, (SP.nose.profile[0][0] + 0.0066 - TIP - 0.0030) / MM, P.side ?? 0.6, P.cheek ?? 0.2), uBeard: v3(P.stubble || 0, (F.MY - F.chinY) / MM, L.bow || 0), uPlane: v4(P.plane, P.under, P.nose, P.nose * 0.55) };
   }
   /** 臉部貼圖：淡血色、眼窩、鼻頭與下巴的暖色；成年再加眼尾一道很淡的紋與鬍青 */
   function paintFace(x, { X, Y, K, Hh, blob }) {
@@ -474,7 +480,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   }
   /** 頸到鎖骨：以體格的身體表面為底 */
   function neckMesh() {
-    const soft = form.stage === 'child' ? 0.2 : 1 /* 孩子的頸沒有喉結，筋骨不顯 */, J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - 0.075, top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
+    const soft = form.stage === 'child' ? 0.2 : form.sex === 'f' ? 0.5 : 1 /* 孩子與女性的頸沒有喉結，筋骨不顯 */, J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - 0.075, top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
     const tuck = new Array(nu).fill(1); // 上緣若露在下顎外（瘦臉），整圈往頸軸收進頭裡
     for (let n = -1; n <= nv; n++) { const probe = n < 0, k = probe ? nv : n, y = lerp(bot, top, k / nv); if (!probe) rows.push([]); for (let i = 0; i < nu; i++) {
       const th = i / nu * Math.PI * 2, up = smooth(chin - 0.004, top, y), h = anat.around(y, th, 0, trunk, 0, lerp(-0.030, -0.012, clamp((y - bot) / (top - bot)))) || { p: [0, y, 0], n: [0, 0, 1] }; let [px, , pz] = h.p; const sx = Math.abs(Math.sin(th)), a = th > Math.PI ? th - Math.PI * 2 : th, ax = Math.abs(px) / MM, fr = Math.cos(th) > 0 ? 1 : 0; let d = 0;
