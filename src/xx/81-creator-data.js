@@ -60,13 +60,19 @@ const HAIRS = {      // [女, 男, 幼年]
   up: ['b_tower', 'b_topknot', 'b_sprout'], half: ['b_pinned', 'b_half', 'b_buns'], tail: ['m_tail', 'b_tail', 'b_sprout'], loose: ['b_long', 'b_loose', 'b_tuft'], low: ['b_chignon', 'b_low', 'b_tuft'], short: ['b_bob', 'b_crop', 'b_tuft'], braid: ['b_plait', 'b_braid', 'b_plaits'], buns: ['b_rings', 'b_topknot', 'b_buns']
 };
 const HKIND = { m_crane: 'up', b_tower: 'up', b_topknot: 'up', b_sprout: 'up', c_knot: 'up', m_plain: 'up', yunfeng: 'half', m_half: 'half', m_cloud: 'half', b_half: 'half', b_pinned: 'half', moon: 'half', tail: 'tail', m_tail: 'tail', b_tail: 'tail', m_loose: 'loose', b_loose: 'loose', b_long: 'loose', m_low: 'low', b_low: 'low', b_chignon: 'low', m_short: 'short', b_crop: 'short', b_bob: 'short', b_tuft: 'short', c_crop: 'short', m_braid: 'braid', b_braid: 'braid', b_plait: 'braid', b_plaits: 'braid', c_braids: 'braid', loops: 'buns', b_rings: 'buns', b_buns: 'buns', c_buns: 'buns' };
+/** 只留下真的改過的欄位，用來比較兩個造型是不是同一個樣子 */
+function canon(l) {
+  const o = cp(HE.fixLook(l) || {}), bare = o.form ? { form: o.form } : null; if (o.outfit === outfitOf(bare)) delete o.outfit; if (o.hair === hairIdOf(bare)) delete o.hair; if (o.face && o.face.eye === 'apricot') delete o.face.eye;
+  if (o.colors) { const u = Object.assign({}, o, { colors: {} }); for (const s of Object.keys(o.colors)) if (o.colors[s] === colorOf(u, s)) delete o.colors[s]; }
+  for (const k of ['colors', 'face', 'body']) if (o[k] && !Object.keys(o[k]).length) delete o[k]; for (const k of ['colors', 'face', 'body']) if (o[k]) o[k] = Object.fromEntries(Object.entries(o[k]).sort((a, b) => (a[0] < b[0] ? -1 : 1))); return JSON.stringify(['form', 'build', 'outfit', 'hair', 'colors', 'face', 'body'].map(k => o[k] || 0));
+}
 const KEEP = ['skin', 'hair', 'hairTip', 'iris'];
 /** 把造型 l 換到體格 form（null＝漣月本人）。base：這個造型是從哪一份成品改來的——沒動過就直接給新人物原本的樣子。
  *  → { look, notes:['衣裳', '髮型'] }，notes 是不合用、已換成相近款式的項目 */
 function toForm(l, form, base) {
   const from = formOf(l), to = formOf({ form }), hero = HEROES.find(h => h.sex === to.sex && h.stage === to.stage), notes = [], same = from.sex === to.sex;
-  const def = dress(hero.look) || {}, fresh = JSON.stringify(HE.fixLook(l)) === JSON.stringify(HE.fixLook(base)), src = cp(l || {});
-  if (fresh && HEROES.some(h => JSON.stringify(dress(h.look)) === JSON.stringify(HE.fixLook(base)))) return { look: to.id === (def.form || null) ? def : { form: to.id }, notes };
+  const def = dress(hero.look) || {}, fresh = canon(l) === canon(base), src = cp(l || {});
+  if (fresh && (!from.id || canon({ form: from.id }) === canon(base) || HEROES.some(h => canon(dress(h.look)) === canon(base)))) return { look: to.id === (def.form || null) ? def : { form: to.id }, notes };
   const out = { colors: Object.assign({}, src.colors), face: Object.assign({}, src.face), body: Object.assign({}, src.body) }; if (to.id) out.form = to.id;
   for (const s of KEEP) { if (same || (src.colors && src.colors[s]) || colorOf(l, s) !== colorOf(base, s)) out.colors[s] = colorOf(l, s); }
   for (const s of KEEP) if (out.colors[s] === colorOf(to.id ? { form: to.id } : null, s)) delete out.colors[s];
@@ -114,8 +120,8 @@ function random(l, part, keepFace) {
 const PIC = new Map(), INK = '#3a2f28';
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 /** 以公釐為單位的正面臉。kind：type 臉型、lids 眼、brow 眉、nose 鼻、lips 唇、beard 鬍、mark 記號、age 年紀線 */
-function facePic(form, kind, id) {
-  const key = form + kind + id; if (PIC.has(key)) return PIC.get(key); const L = LT(), sel = {}; if (id) sel[kind] = id; const F = L.formOf({ form, face: sel }); const S = F.face.spec, W = 148, H = 124, c = canvas(W, H), x = c.getContext('2d'), kid = F.stage === 'child';
+function facePic(form, kind, id, type) {      // type：目前的臉型，讓「隨臉型」那張畫的是它自己的五官
+  const key = [form, kind, id, kind === 'type' ? '' : type].join(); if (PIC.has(key)) return PIC.get(key); const L = LT(), sel = {}; if (type && kind !== 'type') sel.type = type; if (id) sel[kind] = id; const F = L.formOf({ form, face: sel }); const S = F.face.spec, W = 148, H = 124, c = canvas(W, H), x = c.getContext('2d'), kid = F.stage === 'child';
   // 取景（公釐，原點在兩眼之間）
   const V = { type: [0, -20, 236], lids: [33, 1, 72], brow: [35, 16, 86], nose: [0, -30, 84], lips: [0, -63, 78], beard: [0, -52, 150], mark: [0, -14, 176], age: [0, -20, 176] }[kind], k = W / V[2], X = v => W / 2 + (v - V[0]) * k, Y = v => H / 2 - (v - V[1]) * k, mm = r => [r[1] * 1000, (r[0] - 1.525) * 1000];
   const E = S.eye, ex = E.x * 1000, line = (P, w, col, close, fill) => { x.beginPath(); P.forEach(([a, b], i) => { if (!i) x.moveTo(X(a), Y(b)); else if (i < P.length - 1) { const n = P[i + 1]; x.quadraticCurveTo(X(a), Y(b), X((a + n[0]) / 2), Y((b + n[1]) / 2)); } else x.lineTo(X(a), Y(b)); }); if (close) x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (w) { x.lineWidth = w; x.strokeStyle = col || INK; x.stroke(); } };
@@ -166,7 +172,7 @@ function facePic(form, kind, id) {
 }
 /** 身型：依體型表畫的正面剪影（肩、腰、胯、腿的寬窄就是真的數字） */
 function buildPic(form, id) {
-  const key = 'b' + form + id; if (PIC.has(key)) return PIC.get(key); const L = LT(), F = L.formOf({ form, build: id }), W = 110, H = 150, c = canvas(W, H), x = c.getContext('2d'), k = 138 / 1.98, X = v => W / 2 + v * k * 1.12, Y = v => H - 6 - v * k, A = F.anat, J = F.joints;
+  const key = 'b' + form + id; if (PIC.has(key)) return PIC.get(key); const L = LT(), F = L.formOf({ form, build: id }), W = 72, H = 150, c = canvas(W, H), x = c.getContext('2d'), k = 138 / 1.98, X = v => W / 2 + v * k * 1.12, Y = v => H - 6 - v * k, A = F.anat, J = F.joints;
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6f8f92'); g.addColorStop(1, '#3f5a62'); x.fillStyle = g; x.strokeStyle = '#2e2a28'; x.lineWidth = 1.2; x.lineJoin = 'round';
   const poly = P => { x.beginPath(); P.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); x.closePath(); x.fill(); };
   const T = [], y0 = J.hips[1] - .06, y1 = J.L_upperArm[1] + .03; for (let i = 0; i <= 18; i++) { const y = y0 + (y1 - y0) * i / 18; T.push([A.torsoAt(y)[0] * 1.06, y]); } poly(T.concat(T.slice().reverse().map(([a, b]) => [-a, b])));
@@ -174,4 +180,4 @@ function buildPic(form, id) {
   const R = A.HEAD; poly([[-.045, J.neck[1] - .03], [.045, J.neck[1] - .03], [.036, J.head[1] + .03], [-.036, J.head[1] + .03]]); x.beginPath(); x.ellipse(X(0), Y(R.c[1] - .006), R.r[0] * k * 1.12, (R.r[1] + .018) * k, 0, 0, 7); x.fill(); x.beginPath(); x.arc(X(0), Y(R.c[1] + R.r[1] + .012), .036 * k, 0, 7); x.fill();
   PIC.set(key, c); return c;
 }
-XX.looks = { HEROES, PRESETS, dress, toForm, random, colorOf, outfitOf, hairOf: hairIdOf, hairInfo: l => hairOf(F0(l), hairIdOf(l)), facePic, buildPic, KEEP, KIND, HKIND };
+XX.looks = { HEROES, PRESETS, dress, canon, toForm, random, colorOf, outfitOf, hairOf: hairIdOf, hairInfo: l => hairOf(F0(l), hairIdOf(l)), facePic, buildPic, KEEP, KIND, HKIND };

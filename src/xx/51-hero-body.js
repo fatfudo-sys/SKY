@@ -152,7 +152,8 @@ const STOP = new Error('不要了');
 async function make(look, q, o) {
   o = o || {}; const was = HERO.level; let a = null, last = now(), late = false; LY.setDetail(q);
   try {
-    a = await LY.createAvatar({ look, weapon: o.bare ? null : av.weapon ? av.weapon.state : null, stance: av.stance, onProgress: (n, k) => { late = k > .9; if (o.progress) o.progress(k); }, onPause: async () => { if (!late && o.stopIf && o.stopIf()) throw STOP; if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
+    a = await LY.createAvatar({ look, weapon: o.bare ? null : av.weapon ? av.weapon.state : null, stance: av.stance, onProgress: (n, k) => { late = k > .9; if (o.progress) o.progress(k); }, onPause: async () => { if (!a && !late && o.stopIf && o.stopIf()) throw STOP;      // 只有建造途中能打斷；建好之後換衣髮不行（會停在半套）
+      if (now() - last > allow()) await frame(); else await soon(); last = Math.max(last, now() - allow()); } });
     a.beforeShow = dress; const x = broken(await warmUp(a.object), a); if (x && !dead) throw x; if (o.keepDetail) LY.setDetail(was); return a;
   } catch (e) { if (a) a.dispose(); LY.setDetail(was); throw e; }                 // 建不成就留著原來那一副
 }

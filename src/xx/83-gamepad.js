@@ -33,6 +33,7 @@ const codeOf = act => { const v = XX.keyMap[act]; return Array.isArray(v) ? v[0]
 function keyDn(code) { if (!code || S0.keys.has(code)) return null; own.add(code); S0.keys.add(code); EV.code = code; xxKeyDown(EV); return code; }      // the same two calls as the engine's keydown listener
 function keyUp(code) { if (!code || !own.delete(code)) return; S0.keys.delete(code); EV.code = code; xxKeyUp(EV); }
 const K = act => ({ dn: () => keyDn(codeOf(act)), up: keyUp });
+const loveOk = () => !XX.romance || XX.romance.heroOk();      // 主角是幼年：沒有情緣譜，按鍵與設定表都不出現
 const qm = id => ({ dn: () => { const b = $('#xhQuickMenu [data-qm=' + id + ']'); if (b) b.click(); } });
 const camBack = () => { cam.yaw = S0.player.yaw; cam.pitch = -.16; };
 const FAR = [['近', 3.6], ['中', 6.2], ['遠', 11.5]];
@@ -65,7 +66,7 @@ const ACT = {
   social: { n: '社交', d: -1, m: 1, ...qm('social') },
   mp: { n: '連線', d: -1, m: 1, ...qm('mp') },
   qz: { n: '青州大地圖', d: -1, m: 1, ...qm('qz') },
-  love: { n: '情緣譜', d: -1, m: 1, ...qm('love') },
+  love: { n: '情緣譜', d: -1, m: 1, dn: () => { if (loveOk()) qm('love').dn(); } },
   tower: { n: '修練塔', d: -1, m: 1, ...qm('tower') },
   core: { n: '妖核', d: -1, m: 1, ...qm('core') },
   zoom: { n: '鏡頭遠近（近・中・遠輪換）', s: '鏡頭遠近', d: 15, dn: zoomNext },
@@ -789,7 +790,7 @@ const VIEW = {
   },
   key() {
     const show = id => (CAP && CAP.id === id ? '請按新按鍵…' : bindOf(id) >= 0 ? tk(id) : '<small class="tp">' + (ACT[id].m ? '選單' : ACT[id].u ? fmt(ACT[id].u) : '無') + '</small>');
-    return '<div class="nt">選一項按 ' + tk('@ok') + '，再按想要的按鍵；已被占用時，兩項互換。標「選單」的功能按 ' + tk('quick') + ' 叫出快捷選單使用，也可以自己指定一個按鍵。</div><div class="kg">' + GRP.map(([t, L]) => '<h5>' + t + '</h5>' + L.map(id => '<div class="kr"><button type="button" class="kb' + (CAP && CAP.id === id ? ' cap' : '') + '" data-bind="' + id + '"><span>' + esc(ACT[id].n) + '</span><span>' + show(id) + '</span></button>' + (bindOf(id) >= 0 && id !== 'quick' ? '<button type="button" class="un" data-un="' + id + '" title="' + esc(ACT[id].s || ACT[id].n) + '：不用按鍵">清除</button>' : '') + '</div>').join('')).join('') + '</div><div class="bt"><button type="button" class="xh-btn" data-p="keys">按鍵還原預設</button></div>';
+    return '<div class="nt">選一項按 ' + tk('@ok') + '，再按想要的按鍵；已被占用時，兩項互換。標「選單」的功能按 ' + tk('quick') + ' 叫出快捷選單使用，也可以自己指定一個按鍵。</div><div class="kg">' + GRP.map(([t, L]) => '<h5>' + t + '</h5>' + L.filter(id => id !== 'love' || loveOk()).map(id => '<div class="kr"><button type="button" class="kb' + (CAP && CAP.id === id ? ' cap' : '') + '" data-bind="' + id + '"><span>' + esc(ACT[id].n) + '</span><span>' + show(id) + '</span></button>' + (bindOf(id) >= 0 && id !== 'quick' ? '<button type="button" class="un" data-un="' + id + '" title="' + esc(ACT[id].s || ACT[id].n) + '：不用按鍵">清除</button>' : '') + '</div>').join('')).join('') + '</div><div class="bt"><button type="button" class="xh-btn" data-p="keys">按鍵還原預設</button></div>';
   }
 };
 function render() {
