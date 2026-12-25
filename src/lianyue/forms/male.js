@@ -20,6 +20,7 @@ const MEN = { sex: 'm', headK: 0.95, parts: ['head_men', 'hands_kit'], sliders: 
   outfits: {
     xiaochuan: { name: '曉川衣', parts: ['robe_xiaochuan'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade'] }, xingbiao: { name: '行鏢勁裝', parts: ['robe_xingbiao'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold'] },
     shuangque: { name: '霜闕銀袍', parts: ['robe_shuangque'], slots: ['a_main', 'a_navy', 'silver', 'jade'] },
+    m_armor_test: { name: '甲件試穿', parts: ['armor_kit'], slots: ['gold'] },
     m_plain: { name: '素布衣', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
 const COLORS = { hair: '#2b2d38', hairTip: '#39435e', iris: '#c9812b', leather: '#6f4a37', iron: '#3c414c', a_main: '#f3efe6', a_teal: '#458790', a_navy: '#35406a', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };

@@ -11,7 +11,7 @@ export const LOAD = {
   veil_top: () => import('../parts/veil_top.js'), veil_skirt: () => import('../parts/veil_skirt.js'), mannequin: () => import('../parts/mannequin.js'),
   // 其他體格（forms/）。漣月用不到，不會載入
   head_men: () => import('../parts/head_men.js'), hands_kit: () => import('../parts/hands_kit.js'), hair_men: () => import('../parts/hair_men.js'), hair_plain: () => import('../parts/hair_plain.js'), robe_plain: () => import('../parts/robe_plain.js'),
-  robe_xiaochuan: () => import('../parts/robe_xiaochuan.js'), robe_xingbiao: () => import('../parts/robe_xingbiao.js'), robe_shuangque: () => import('../parts/robe_shuangque.js'),
+  robe_xiaochuan: () => import('../parts/robe_xiaochuan.js'), robe_xingbiao: () => import('../parts/robe_xingbiao.js'), robe_shuangque: () => import('../parts/robe_shuangque.js'), armor_kit: () => import('../parts/armor_kit.js'),
   hair_child: () => import('../parts/hair_child.js'), robe_child: () => import('../parts/robe_child.js'), // 幼年
 };
 export const BODY_PARTS = ['head', 'arms:hands'];
