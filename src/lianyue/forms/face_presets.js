@@ -1,6 +1,6 @@
 // 同一個男性臉型底稿變出不同的人：四種臉型（骨架、鼻、嘴）× 四種眉眼。青年、成年的底稿都適用。
 //   look.face = { type: 'square', brows: 'phoenix' }，建立角色時決定（和 form 一樣，之後要換就重建）。沒有寫就是底稿本人。
-// 底稿的左眉缺口是主角的記號，換了眉眼的人都沒有。單位：眼、眉為公釐（以瞳孔為原點），高度為頭部座標公尺。
+// 單位：眼、眉為公釐（以瞳孔為原點），高度為頭部座標公尺。
 import { makeFace, faceHandles } from '../core/face.js';
 const EY = 1.5250, lerp = (a, b, t) => a + (b - a) * t, pack = (spec) => { const F = makeFace(spec); return { spec, F, eye: [F.EYE.x, F.EYE.y], mouthY: F.MY, chinY: F.chinY, handles: faceHandles(F) }; };
 /** 分段線性：高度 → 倍率 */
