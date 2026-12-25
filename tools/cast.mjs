@@ -6,7 +6,7 @@
 //   視角：face q34 side up down back half full turn8 game hands lineup（lineup：同一鏡頭、腳底對齊、同比例並列）
 //   選項：--cell 420x520（每格大小） --level low|med|high（預設 med） --clip idle（預設 portrait） --t 1.5（動作播到第幾秒） --v 1.35（移動速度，走跑用）
 //         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --looks '[{…},{…}]'（依 --who 的順序，一人一份） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
-//         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍） --light dx,dy,dz --aim 高,倍率[,前後]（公尺；把任何視角改對準這個高度，倍率小於 1 是拉近，看靴、髻、腰用） --dump（印出每格像素的雜湊） --tris（逐件列出面數） --keep（失敗也留圖） --timeout 110
+//         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍） --light dx,dy,dz --aim 高,倍率[,前後[,左右]]（公尺；把任何視角改對準這個高度，倍率小於 1 是拉近，看靴、髻、腰用） --dump（印出每格像素的雜湊） --tris（逐件列出面數） --keep（失敗也留圖） --timeout 110
 //   --who 可寫 lianyue 或 forms/ 裡的任何一個 id。一次只開一個瀏覽器（自帶檔案鎖）。頁面有錯誤時結束碼 1。
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { bundle } from './bundle-esm.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = { who: 'mYouth,lianyue', view: 'face,q34,side', cell: '420x520', level: 'med', clip: 'portrait', t: '0.6', v: '0', mode: 'normal', timeout: '110' }; let out = 'cast.png';
@@ -64,7 +64,7 @@ try {
     };
     let rows = [];
     const one = (c, v, tag = '') => {
-      const aim = A.aim && A.aim.split(',').map(Number); if (aim) { const [yw, pt] = V[v]; return shot([c], [0, aim[0], aim[2] || 0], 2.1 * (aim[1] || 1), 24, A.yaw !== undefined ? +A.yaw : yw, pt, c.id + ' ' + v + tag); }
+      const aim = A.aim && A.aim.split(',').map(Number); if (aim) { const [yw, pt] = V[v]; return shot([c], [aim[3] || 0, aim[0], aim[2] || 0], 2.1 * (aim[1] || 1), 24, A.yaw !== undefined ? +A.yaw : yw, pt, c.id + ' ' + v + tag); }
       const [yaw0, pitch, kind, m = 1] = V[v], yaw = A.yaw !== undefined ? +A.yaw : yaw0, n = c.id + ' ' + v + tag, y = c.a.object.position.y;
       const o = c.a.fairy.rig.map.head.getWorldPosition(new GX.Vector3()), hd = c.F ? c.F.joints.head : [0, 1.462, -0.010];
       if (kind === 'h') return shot([c], [o.x, o.y + (c.eye - hd[1]) - .015, o.z + 0.02], .95 * m * c.head / .253, 24, yaw, pitch, n);
