@@ -138,7 +138,7 @@
   }
   function base(s, c, armed) { const a = s.g.av; if (armed && a.weapon) { if (a.stance !== 'drawn') a.draw(.25); } else if (a.stance !== 'sheathed' && XX.time - (s.fightT || -9) > 4) a.sheathe(); play(s, c); }
   function posing(s, o, sp) {
-    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (o.pose && POSES[o.pose] && (k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
+    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
     if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
     if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
     if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
@@ -201,7 +201,7 @@
   function hear(d) { if (!d || typeof d !== 'object') return; TALK.d = d; TALK.id = speakerOf(d); TALK.t0 = RT; TALK.until = RT + clamp(String(d.text || '').replace(/（[^）]*）|〔[^〕]*〕/g, '').length * .085, .5, 7); selT = 0; }
   function talkTick() {
     const open = talking(); if (TALK.d && !open && RT - TALK.t0 > .4) { TALK.d = null; TALK.id = null; }
-    const s = TALK.id && SLOT.get(TALK.id) || {}, w = open && TALK.id ? s.o || owners(TALK.id).sort((a, b) => distOf(a) - distOf(b))[0] : null, ok = CFG.talkCam && open && w && !w.hide && !inRoom() && !(stage && stage.o.cam !== false) && distOf(w) < 5 && !P.fly && !P.swim && !S.horse, C = XX.cam; if (!C || !C.stage) return;
+    const s = TALK.id && SLOT.get(TALK.id) || {}, w = open && TALK.id ? s.o || owners(TALK.id).sort((a, b) => distOf(a) - distOf(b))[0] : null, ok = CFG.talkCam && open && w && !w.hide && !inRoom() && !(stage && stage.o.cam !== false) && distOf(w) < 5 && Math.abs(w.y - P.y) < 1.2 && !P.fly && !P.swim && !S.horse, C = XX.cam; if (!C || !C.stage) return;
     if (CAM.on && (!ok || !C.staged || C.stageState.t.fov !== CAM.fov)) { if (C.staged && C.stageState.t.fov === CAM.fov) C.stage(null); CAM.on = false; HERO.lookTarget = null; HERO.guests.awake = false; if (!ok) return; }
     if (!ok || !CAM.on && C.staged) return;
     // 越過主角的肩看對方：主角的背影在一邊，對方的臉與上半身在另一邊；對話框在下方，所以人往上放

@@ -233,7 +233,7 @@
   }
 
   // 情緣譜：一人一張小像（真正的模型拍的，99-dl-lovers.js），點開看近況
-  const faceOf = c => el => { if (!XX.lovers) return; const k = XX.lovers.face(c.id); if (!unlocked(c)) k.style.filter = 'brightness(.12) opacity(.55)'; el.insertBefore(k, el.firstChild); };
+  const faceOf = c => el => { if (!XX.lovers) return; const k = XX.lovers.face(c.id); if (!unlocked(c)) k.style.filter = 'grayscale(1) opacity(.4)'; el.insertBefore(k, el.firstChild); };
   const dualCh = p => { const cd = Math.max(0, 10 * MIN - (now() - (DV.dual || 0))); return ch('傳音邀' + nameOf(p) + '雙修', () => dual(p), true, { disabled: cd > 0, reason: '真氣未復（' + Math.ceil(cd / 60000) + ' 分鐘後）' }); };
   function card(c) {
     if (!may(c)) return NO(); const on = unlocked(c), mine = DV.partner === c.id, st = mine ? '道侶，羈絆 ' + bondLv() + ' 級' : on ? affName(c) + '（' + aff(c) + '/100）' + (c.id === 'bond' ? '' : '　心事 ' + evSeen(c) + '/3') : c.id === 'bond' ? '摘星樓之約以後，再談這件事' : '尚未結識（入宗以後）';
@@ -241,7 +241,7 @@
   }
   function book() {
     if (kid()) return NO();
-    const p = mate(), faces = CANDS.filter(may).map(c => ({ label: nameOf(c), small: DV.partner === c.id ? '道侶' : unlocked(c) ? (evDue(c) ? '❣ ' : '') + hearts(c) : '未結識', pri: DV.partner === c.id, face: faceOf(c), act: () => card(c) }));
+    const p = mate(), faces = CANDS.filter(may).map(c => ({ label: nameOf(c), small: DV.partner === c.id ? '道侶' : unlocked(c) ? (evDue(c) ? '❣ ' : '') + hearts(c) : c.id === 'bond' ? '兒時故人' : '未結識', pri: DV.partner === c.id, face: faceOf(c), act: () => card(c) }));
     return { id: 'daolv', seal: '緣', name: '情緣譜', title: p ? '道侶：' + nameOf(p) + '（羈絆 ' + bondLv() + ' 級）' : '尚無道侶', faces, text: p ? '道侶加成：' + perkText(p) : '情誼 80 並聽完三段心事，即可邀其結為道侶。', choices: (p ? [dualCh(p)] : []).concat(ch('合上', () => null, !p)) };
   }
 
