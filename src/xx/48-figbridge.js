@@ -42,9 +42,9 @@
     const keep = new Set(); for (const c of CAND) keep.add(c.o);
     for (const o of [...REC.keys()]) if (!keep.has(o)) drop(o);
     for (const c of CAND) {
-      if (REC.has(c.o)) continue; const o = c.o, look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
-      const who = c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || (o.kind ? o.kind + ((o.seed * 4) | 0) : '');
-      REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
+      if (REC.has(c.o)) continue; const o = c.o, fid = XX.fine ? XX.fine.idOf(o, c.town) : null, fw = fid && 'fine:' + fid, isF = !!(fw && XX.figKit && XX.figKit.LOOKS[fw]), look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = isF ? 1 : (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
+      const who = isF ? fw : c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || (o.kind ? o.kind + ((o.seed * 4) | 0) : '');
+      REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, fine: fid, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
     }
   }
   function sync() {
@@ -66,8 +66,9 @@
       if (an !== R.an) { R.an = an; R.anT = now; }
       sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.alpha = al; sp.vis = vis && ok;
       sp.hit = R.town ? 0 : clamp(1 - (now - (o.hitT || -9)) / .16, 0, 1); sp.cmb = o.state === 'duel' || o.aggro ? 1 : 0;
-      sp.glow = o.frozen ? ICE : o.glowCol || (o.boss || o.elite ? RED : null);
-      F.set(R.id, sp); o._v2 = ok && vis;
+      sp.glow = o.frozen ? ICE : o.glowCol || (!R.fine && (o.boss || o.elite) ? RED : null);
+      let full = false; if (R.fine) { const k = XX.fine.cover(o); sp.vis0 = vis; sp.al0 = al; full = k >= 1; if (full) sp.vis = false; else if (k > 0) sp.alpha = al * (1 - k); }      // 精緻模型（49）正蓋在上面：人偶照網點退場，全蓋住就不畫
+      F.set(R.id, sp); o._v2 = (ok || full) && vis;
     }
     if (nk) K.bake(nk, true);      // the nearest one waiting is baked next
   }
@@ -87,5 +88,5 @@
   }
   bridgeTick.label = 'fig:bridge';
   XX.onReady(() => { XX.lateTick.push(bridgeTick); }, 'figBridge');
-  XX.figBridge = { cfg: CFG, recs: REC, select, pending, get count() { return REC.size; } };
+  XX.figBridge = { cfg: CFG, recs: REC, select, pending, redo: o => { drop(o); selT = 0; }, get count() { return REC.size; } };
 })();

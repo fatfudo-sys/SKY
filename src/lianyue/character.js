@@ -18,7 +18,9 @@ export const PARTS = [...BODY_PARTS, ...HAIRS.yunfeng.parts, ...OUTFITS.shuangyu
 
 /** pause()：等下一幀的方法（預設 setTimeout） */
 const makeCtx = (rig, sc = scope(), pause = tick) => ({ scope: sc, pause, GX, rig, form: rig.form, anat: rig.form ? rig.form.anat : anat, kit, motif, PAL, G, toon, canvasTex, skinChain, skinLattice, chainW, mixW, shared: {} }), tick = () => new Promise((r) => setTimeout(r));
-const SLICE = 7; let line = Promise.resolve();
+let SLICE = 7; let line = Promise.resolve();
+/** 每做幾毫秒就讓出一次；回傳原來的值（場上的其他人物用較短的） */
+export const setSlice = (ms) => { const w = SLICE; SLICE = ms; return w; };
 /** 建立一個部位。名稱可帶子項（如 'accessories:hair' → ctx.only='hair'）。
  *  部位的 build() 每做一小段就 await ctx.rest()：做滿 SLICE 毫秒便等下一幀，等待期間把色盤還給場上其他角色。全程一次只建一個部位 */
 function buildPart(ctx, n, api) {
