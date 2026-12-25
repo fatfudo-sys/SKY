@@ -11,7 +11,6 @@
 | `92-b-craft-core.js` | `XX.craft`：狀態、試算、開爐、廢料、升星、靈火、淬鍊、存檔 |
 | `92-c-pills.js` | `XX.pills`：丹紋的藥效、完美丹的加乘 |
 | `92-d-forge.js` | `XX.craft.gear`：選類別與品階的鍛造 |
-| `92-z-craft-panel.js` | 暫時的面板；新畫面接手 `open／close／toggle／isOpen／refresh` 後可刪 |
 
 測試與試算（都不開瀏覽器）：`node tools/test-craft.mjs [次數]`、`node tools/sim-craft.mjs`、`node tools/names-craft.mjs [個數] [種子]`。
 
