@@ -4,7 +4,7 @@ import { addClips, add, set, drift, lerp, sm, hash } from './clips.js';
 import { MSTAND, foot, fingers } from './clips_men.js';
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2, wrap1 = (x) => ((x % 1) + 1) % 1, calm = (c) => (c?.form?.stage === 'adult' ? 0.8 : 1);
 const REST = [[0.20, 0.18, 0.02], [0.18, 0.24, 0.05], [0.24, 0.32, 0.01], [0.30, 0.36, -0.03], [0.34, 0.38, -0.07]].flat();
-const SIDE = { ...MSTAND.L, clav: [-0.10, -0.01], u: [0.285, -0.955, -0.045], f: [0.150, -0.950, 0.250], h: [0.02, -0.965, 0.235], p: [-0.95, -0.08, -0.24], fin: REST, foot: [0.006, 0, 0], fr: [0, 0.13, 0], knee: [0.08, 0, 1] };
+const SIDE = { ...MSTAND.L, clav: [-0.10, -0.01], u: [0.335, -0.935, -0.050], f: [0.170, -0.945, 0.255], h: [0.02, -0.965, 0.235], p: [-0.95, -0.08, -0.24], fin: REST, foot: [0.006, 0, 0], fr: [0, 0.13, 0], knee: [0.08, 0, 1] };
 export const WSTAND = { ...MSTAND, hip: [0, -0.006, 0], spine: [-0.004, 0, 0], chest: [-0.030, 0, 0], neck: [0.085, 0, 0], head: [-0.035, 0, 0], L: SIDE, R: SIDE };
 const LEGS = { L: { foot: [0.004, 0, -0.016], fr: [0, 0.16, 0], knee: [0.08, 0, 1] }, R: { foot: [0.010, 0, 0.026], fr: [0, 0.24, 0], knee: [0.12, 0, 1] } };
 /** 站：兩腳併近、一前一後半步，手自然垂在裙側；呼吸在胸，偶爾看一眼 */

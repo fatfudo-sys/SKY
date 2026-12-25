@@ -195,7 +195,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
     x.fillStyle = '#dd7f7c'; x.beginPath(); x.ellipse(W * 0.5, Hh * 0.998, W * 0.135, Hh * 0.036, 0, 0, 7); x.fill();
   });
   // 妝容：唇形、眼影、眼周紅暈皆在 shader 以靜止座標解析繪製（不受貼圖解析度限制，並跟著五官形變）
-  const LIPK = SP.paint.lip, LIP0 = '#dc8f80'; // 原妝唇色（比色票再透亮一點，配合半透明疊色）
+  const LIPK = SP.paint.lip, LIP0 = SP.paint.lipC || '#dc8f80'; // 原妝唇色（比色票再透亮一點，配合半透明疊色）
   const makeU = { uLip: { value: new GX.Color(LIP0) }, uLipK: { value: LIPK }, uShadow: { value: new GX.Color('#f3a28e') }, uShadowK: { value: 0 }, uShut: { value: new GX.Vector2() }, uRosy: { value: 0 } }, specU = specUniforms();
   const faceMat = toon({ name: 'head_face', kind: 'skin', color: PAL.skin, map: faceTex, spec: '#000000', rim: 0.12, shade: '#f1cbbf', shade2: '#e3b1a9',
     hook: {

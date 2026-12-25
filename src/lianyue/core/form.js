@@ -41,7 +41,7 @@ export function createAnatomy(T) {
   const project = (p, offset = 0, f = bodySDF, it = 8) => { p = p.slice(); for (let i = 0; i < it; i++) { const g = grad(f, p), d = clamp((f(p) - offset) / Math.max(g.l, 0.35), -0.03, 0.03); p = p.map((v, k) => v - g.n[k] * d); if (Math.abs(d) < 1e-5) break; } return { p, n: grad(f, p).n }; };
   const hit = (o, d, offset = 0, f = bodySDF, max = 1) => { let t = 0; for (let i = 0; i < 220 && t < max; i++) { const p = o.map((v, k) => v + d[k] * t), s = f(p) - offset; if (s < 2e-5) return project(p, offset, f, 3); t += Math.max(s * 0.55, 2e-4); } return null; };
   const hitFront = (x, y, offset = 0, f = bodySDF) => hit([x, y, 0.40], [0, 0, -1], offset, f, 0.8), hitBack = (x, y, offset = 0, f = bodySDF) => hit([x, y, -0.40], [0, 0, 1], offset, f, 0.8);
-  const around = (y, theta, offset = 0, f = bodySDF, cx = 0, cz = null) => { if (cz === null) { const [, a, b] = torsoAt(clamp(y, ty0, ty1)); cz = (a + b) / 2; } const d = [-Math.sin(theta), 0, -Math.cos(theta)]; return hit([cx - d[0] * 0.42, y, cz - d[2] * 0.42], d, offset, f, 0.42); };
+  const around = (y, theta, offset = 0, f = bodySDF, cx = 0, cz = null) => { if (cz === null) { const [, a, b] = torsoAt(clamp(y, ty0, ty1)); cz = (a + b) / 2; } const d = [-Math.sin(theta), 0, -Math.cos(theta)]; return hit([cx - d[0] * 0.42, y, cz - d[2] * 0.42], d, offset, f, 0.42) || project([cx - d[0] * 0.03, y, cz - d[2] * 0.03], offset, f, 12); }; // 極細處（頸根）軸心可能落在體外：改取最近的表面點
 
   /* 蒙皮權重：公式同 anatomy.bodyWeights，分界高度由關節推得（q＝軀幹長相對漣月） */
   const J = JOINTS, S = J.L_upperArm, E = J.L_forearm, W = J.L_hand, TH = J.L_thigh, KN = J.L_calf, AN = J.L_foot, TO = J.L_toe, q = (S[1] - J.hips[1]) / 0.398;
