@@ -174,6 +174,6 @@ KIT.register('forging', S); XX.forgeUi = Object.assign(S, { gearHTML: { pname, c
 
 // ---- 雲夢宗煉器坊：大爐前可以直接開爐，鐵無鋒也多一句話。丹房在丹峰（99-zdan.js），兩邊各開各的 ----
 if (XX.onReady) XX.onReady(() => {
-  const F = XX.playerFx, open = () => { setTimeout(() => CR.open('forging'), 60); }; if (F && F.addInteractable) F.addInteractable({ id: 'sect_forge', x: 43.9, y: null, z: -14.6, r: 2.4, prio: .3, label: '開爐煉器', onInteract: open });
-  const t = XX.people && XX.people.of && XX.people.of('鐵無鋒'); if (t && !t.forge) { t.forge = 1; const m = t.more; t.more = function (add) { add('借大爐煉器', () => { open(); return null; }, { pri: true, note: '成器 +5%' }); if (m) m.apply(this, arguments); }; }
+  const F = XX.playerFx, open = () => { setTimeout(() => CR.open('forging'), 60); }; if (F && F.addInteractable) F.addInteractable({ id: 'sect_forge', x: 46.3, y: null, z: -14.6, r: 2.2, prio: .9, label: '開爐煉器', onInteract: open });
+  const t = XX.people && XX.people.of && XX.people.of('鐵無鋒'); if (t && !t.uiForge) { t.uiForge = 1; const m = t.more; t.more = function (add) { add('借大爐煉器', () => { open(); return null; }, { note: '成器 +5%' }); if (m) m.apply(this, arguments); }; }
 }, 'forgeUi.place');
