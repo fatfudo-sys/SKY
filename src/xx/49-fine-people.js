@@ -161,7 +161,7 @@
     const dx = sp.x - g.x, dz = sp.z - g.z, jump = first || hyp(dx, dz) > 2.5; if (!jump && dt > 0) { const v = hyp(dx, dz) / dt; s.v = (s.v || 0) + (Math.min(v, 12) - (s.v || 0)) * (1 - Math.exp(-dt * 14)); } else if (jump) s.v = 0;
     g.x = sp.x; g.y = sp.y; g.z = sp.z; let yw = sp.yaw; if (jump) s.yaw = yw; else { let q = yw - s.yaw; q -= Math.round(q / 6.2831853) * 6.2831853; s.yaw += q * (1 - Math.exp(-dt * 16)); }
     ob.position.set(g.x, g.y, g.z); ob.rotation.set(0, s.yaw, 0); ob.updateMatrixWorld(true);
-    g.k = sst(0, 1, s.k) * (sp.al0 === undefined ? 1 : sp.al0); const hit = sp.hit || 0, gl = sp.glow; g.flash = hit > 0 ? [1, 1, 1, hit * .55] : o.frozen && gl ? [gl[0], gl[1], gl[2], .4] : null;
+    g.k = sst(0, 1, s.k) * (sp.al0 === undefined || TALK.id === s.id && talking() ? 1 : sp.al0); const hit = sp.hit || 0, gl = sp.glow; g.flash = hit > 0 ? [1, 1, 1, hit * .55] : o.frozen && gl ? [gl[0], gl[1], gl[2], .4] : null;
     if (inRoom() && XX.interior.ambBase) { const l = XX.interior.lampAt ? XX.interior.lampAt(g.x, g.y + 1, g.z) : AMB, b = XX.interior.ambBase; g.amb = [0, 1, 2].map(i => Math.sqrt(b[i] * b[i] + Math.min(.42, l[i] * .42))); } else g.amb = null;
     if (first) { a.fairy.anim.speed = 1; s.hitT = o.hitT; }
     const k = posing(s, o, sp), p = POSES[k], still = typeof p === 'object' && p.free;
@@ -198,10 +198,21 @@
     if (!ok || !CAM.on && C.staged) return;
     // 越過主角的肩看對方：主角的背影在一邊，對方的臉與上半身在另一邊；對話框在下方，所以人往上放
     const o = w, ax = o.x - P.x, az = o.z - P.z, L = Math.max(.6, hyp(ax, az)), dir = Math.atan2(ax, az), H = s.g ? s.g.height : 1.7, h0 = HERO.height || 1.69, ready = s.g && s.k > .5, narrow = (canvas.clientWidth || 16) < (canvas.clientHeight || 9), sat = /sit|dual|meditate|slump|kneel/.test(o.pose || '') ? .45 : 0;
-    if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.side = Math.sin(q) >= 0 ? 1 : -1; if (!free(dir + CAM.side * .62, o, L) && free(dir - CAM.side * .62, o, L)) CAM.side *= -1; CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; }
-    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .56, top = Math.max(H, h0) * .80 - sat; C.stage({ focus: [P.x + ax * u, (P.y + (o.y - P.y) * u) + top, P.z + az * u], yaw: dir + CAM.side * (narrow ? .5 : .62), pitch: -.05, dist: (ready ? 1.9 : 2.7) + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), fov: CAM.fov, sx: 0, sy: narrow ? .36 : .34 });
+    if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.ang = angle(dir, Math.sin(q) >= 0 ? 1 : -1, o, L, narrow); CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; }
+    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .56, top = Math.max(H, h0) * .80 - sat; C.stage({ focus: [P.x + ax * u, (P.y + (o.y - P.y) * u) + top, P.z + az * u], yaw: dir + CAM.ang, pitch: -.05, dist: (ready ? 1.9 : 2.7) + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), fov: CAM.fov, sx: 0, sy: narrow ? .36 : .34 });
   }
-  function free(yaw, o, L) { for (let i = 1; i < 7; i++) { const r = i * .5, x = (P.x + o.x) / 2 - Math.sin(yaw) * r, z = (P.z + o.z) / 2 - Math.cos(yaw) * r; if (XX.cam.blocked ? XX.cam.blocked(x, P.y + 1.4, z) : hAt(x, z) > P.y + 1.3) return false; } return true; }
+  /** 開口時挑一次角度：從鏡頭看得到兩個人的臉（柱子、旗桿、牆、坡都算遮擋；一般鏡頭不理細柱）。都擋住就選擋得最少的 */
+  function angle(dir, side, o, L, narrow) {
+    const mx = (P.x + o.x) / 2, mz = (P.z + o.z) / 2, D = 2.3 + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), H = 1.5, inn = (c, x, z, m) => { const dx = x - c.x, dz = z - c.z; if (c.hw == null) return dx * dx + dz * dz < ((c.r || 0) + m) ** 2; const a = c.yaw || 0, k = Math.cos(a), n = Math.sin(a); return Math.abs(k * dx - n * dz) < c.hw + m && Math.abs(n * dx + k * dz) < c.hd + m; };
+    const near = (XX.colliders || []).filter(c => c && !c.off && Math.abs(c.x - mx) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && Math.abs(c.z - mz) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && !inn(c, P.x, P.z, .1) && !inn(c, o.x, o.z, .1));
+    const hit = (x, y, z) => { if (hAt(x, z) > y - .1) return true; for (const c of near) { const g = c.h != null && c.top == null ? hAt(c.x, c.z) + c.h : c.top; if ((g == null || y < g) && (c.bot == null || y > c.bot) && inn(c, x, z, .16)) return true; } return false; };
+    let best = 0, low = 1e9; for (const [i, a] of [.62, .4, .9, 1.2].flatMap(a => [a * side, -a * side]).entries()) {
+      const ex = mx - Math.sin(dir + a) * D, ez = mz - Math.cos(dir + a) * D, ey = P.y + H + .1; let n = i * .1;
+      for (const [t, w] of [[o, 3], [P, 1]]) for (let u = 0; u < 1; u += .05) if (hit(ex + (t.x - ex) * u, ey + (t.y + H - ey) * u, ez + (t.z - ez) * u)) n += w;
+      if (n < low) { low = n; best = a; }
+    }
+    return best;
+  }
 
   // ===================================================================================================
   // 6. 展示：網址 #person=lin（可加 &pose=sit&dist=2.4&yaw=.5&tod=21&at=x,z&far=1）。開發與驗收用；也可以呼叫 XX.fine.stage('lin', {…})
