@@ -10,25 +10,25 @@ import { SQUARE } from './face_presets.js';
 export const PEOPLE = {
   /* 方遠：老實寬厚。方臉平顴、垂尾溫眼、又濃又直的眉、左眉尾斷一截；倒梯形的身板背著門板寬的重劍「石頭」 */
   fang: { name: '方遠', age: 27, base: 'mAdult', H: 1.86, build: { sh: 1.17, ch: 1.13, wa: 1.03, hp: 1.0, dp: 1.09, lm: 1.13, nk: 1.12 },
-    face: { shape: { apple: 1.0, inner: 3.0, socket: 4.0, zygoma: 1.6, brow: 3.8, nasion: 3.4, hollow: 0.4, chin: 3.4, chinW: 17, groove: 2.8, jaw: 2.6 }, long: 0.985, chin: 1.62, jaw: 1.36, cheek: 1.05, temple: 1.03, edge: -0.011, gap: 0.0012, low: -0.6, square: SQUARE, ear: 1.10,
-      lids: { name: '方遠', ...lid(-18.4, 0.2, 21.6, -2.6, 9.6, 0.44, 9.2, 0.56), iris: [11.6, 12.4], crease: 4.6, close: 7.0, lash: [0.85, 0.35, 0.8, 0.5] },
-      brow: { name: '方遠', path: [[-18.0, 21.6], [-9, 22.2], [1, 22.8], [12, 23.0], [21.5, 21.6], [31.0, 17.8]], half: 2.05, soft: 0.1, notch: [0.80, 0.050] },
+    face: { shape: { apple: 1.0, inner: 3.0, socket: 4.0, zygoma: 1.8, brow: 5.0, nasion: 5.0, hollow: 0.4, chin: 3.4, chinW: 15, groove: 2.8, jaw: 2.6 }, long: 0.995, chin: 1.52, jaw: 1.22, cheek: 1.055, temple: 1.035, edge: -0.012, gap: 0.0010, eyeK: 1.08, low: -0.8, square: SQUARE, ear: 1.10,
+      lids: { name: '方遠', ...lid(-18.0, 0.4, 21.6, -3.6, 10.4, 0.42, 9.6, 0.56), iris: [12.0, 12.8], crease: 4.6, close: 7.0, lash: [0.85, 0.35, 0.8, 0.5] },
+      brow: { name: '方遠', path: [[-18.0, 21.6], [-9, 22.2], [1, 22.8], [12, 23.0], [21.5, 21.2], [31.0, 16.6]], half: 2.15, soft: 0.1, notch: [0.78, 0.055] },
       nose: { name: '方遠', h: 0.99, wide: 1.20, wing: 1.2, bridge: 0.96 }, lips: { name: '方遠', w: 1.14, up: 0.94, lo: 1.10, curve: 1.5, bow: 0.6 }, paint: { blush: 0.13, plane: 0.95, contour: 0.14, nose: 0.9, stubble: 0.18, lip: 0.5 } },
     colors: { skin: '#e9c3a0', hair: '#2b2624', hairTip: '#3a302b', iris: '#8f5a30' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
   /* 阿武：跑了十四年鏢。寬顴、長下巴、笑起來有紋的窄眼、鼻梁一道橫疤、青鬍影 */
   awu: { name: '阿武', age: 30, base: 'mAdult', H: 1.82, build: { sh: 1.08, ch: 1.14, wa: 1.05, dp: 1.13, lm: 1.10, arm: 1.05, nk: 1.10 },
-    face: { shape: { apple: 1.2, inner: 3.6, socket: 5.0, zygoma: 5.2, brow: 4.8, nasion: 4.2, hollow: 3.0, chin: 4.2, chinW: 12, groove: 3.2, jaw: 3.2 }, long: 1.045, chin: 1.16, jaw: 1.04, cheek: 1.115, temple: 0.985, edge: -0.004, gap: 0.0002, low: 1.6, ear: 1.08,
+    face: { shape: { apple: 1.2, inner: 3.6, socket: 5.0, zygoma: 5.2, brow: 6.0, nasion: 5.2, hollow: 3.0, chin: 4.2, chinW: 12, groove: 3.2, jaw: 3.2 }, long: 1.045, chin: 1.16, jaw: 1.04, cheek: 1.115, temple: 0.985, edge: -0.004, gap: 0.0002, low: 1.6, ear: 1.08,
       lids: { name: '阿武', ...lid(-18.8, -2.2, 22.8, 2.6, 7.4, 0.40, 6.4, 0.60), iris: [10.4, 11.0], crease: 2.2, close: 4.8, lash: [0.8, 0.9, 0.5, 0.3] },
       brow: { name: '阿武', path: [[-17.0, 19.4], [-8.5, 21.6], [1, 24.6], [11, 26.8], [20, 25.6], [30, 20.4]], half: 1.62, soft: 0.2, tufts: [[0.34, 2.6, 2.4], [0.55, 3.0, 3.6]] },
-      nose: { name: '阿武', h: 1.05, wide: 1.06, wing: 0.9, bridge: 1.08 }, lips: { name: '阿武', w: 1.20, up: 0.72, lo: 0.92, curve: 2.4, bow: 0.5 }, mark: 'k_nosescar', beard: 'h_shadow', age: 'a_light', paint: { blush: 0.04, plane: 1.25, contour: 0.30, cheek: 0.75, lip: 0.42, nose: 1.0 } },
+      nose: { name: '阿武', h: 1.05, wide: 1.06, wing: 0.9, bridge: 1.08 }, lips: { name: '阿武', w: 1.20, up: 0.72, lo: 0.92, curve: 3.6, bow: 0.5 }, mark: 'k_nosescar', beard: 'h_shadow', age: 'a_light', paint: { blush: 0.04, plane: 1.25, contour: 0.30, cheek: 0.75, lip: 0.42, nose: 1.0 } },
     colors: { skin: '#cf9b76', hair: '#231f20', hairTip: '#33292a', iris: '#6d5a2c' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
   /* 青梅竹馬（男）：清爽長臉、上揚濃眉、亮眼，左邊一顆虎牙 */
   bond: { name: '青梅竹馬', age: 20, base: 'mYouth', H: 1.80, build: { s: 1, leg: 0.012, sh: 0.985, ch: 0.965, wa: 0.955, hp: 0.965, dp: 0.96, lm: 0.95, nk: 0.96 },
-    face: { shape: { apple: 1.2, inner: 2.6, socket: 3.4, zygoma: 1.8, brow: 2.2, nasion: 3.0, hollow: 0.5, chin: 3.0, chinW: 9, groove: 2.4, jaw: 1.0 }, long: 1.045, chin: 1.10, jaw: 1.02, cheek: 0.965, temple: 0.975, edge: 0.002, gap: 0.0003, eyeK: 1.03, low: -0.4,
-      lids: { name: '竹馬', ...lid(-18.2, -2.6, 21.4, 4.4, 10.6, 0.56, 10.2, 0.50), iris: [12.2, 13.2], crease: 2.8, close: 7.8, lash: [0.95, 0.9, 0.7, 0.8] },
-      brow: { name: '竹馬', path: [[-17.0, 19.8], [-8.5, 22.2], [1, 25.2], [12, 28.2], [20, 28.8], [28.5, 26.0]], half: 1.62, soft: 0.2 },
-      nose: { name: '竹馬', h: 0.93, wide: 0.92, wing: 0.2, bridge: 0.92, up: 0.0012 }, lips: { name: '竹馬', w: 1.10, up: 0.80, lo: 0.98, curve: 2.6, bow: 0.8 }, mark: 'k_fang', paint: { blush: 0.16, plane: 0.85 } },
-    colors: { skin: '#f7dcc6', hair: '#3e2a22', hairTip: '#5a3c2e', iris: '#4f7592' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
+    face: { shape: { apple: 1.2, inner: 2.6, socket: 3.4, zygoma: 1.8, brow: 3.2, nasion: 4.8, hollow: 0.5, chin: 3.0, chinW: 9, groove: 2.4, jaw: 1.0 }, long: 1.055, chin: 1.42, jaw: 1.13, cheek: 0.985, temple: 0.975, edge: -0.003, gap: 0.0006, eyeK: 1.02, low: -1.0,
+      lids: { name: '竹馬', ...lid(-17.6, -1.6, 19.8, 3.4, 11.4, 0.54, 10.8, 0.52), iris: [12.2, 13.2], crease: 3.4, close: 7.8, lash: [0.85, 0.5, 0.7, 0.8] },
+      brow: { name: '竹馬', path: [[-15.5, 21.4], [-8, 23.0], [1, 25.4], [11, 28.2], [18.5, 29.2], [26.5, 27.6]], half: 1.95, soft: 0.2 },
+      nose: { name: '竹馬', h: 0.90, wide: 0.98, wing: 0.3, bridge: 0.84, up: 0.0018 }, lips: { name: '竹馬', w: 1.16, up: 0.82, lo: 1.0, curve: 3.0, bow: 0.7, grin: 2.4 }, mark: 'k_fang', paint: { blush: 0.16, plane: 0.85 } },
+    colors: { skin: '#f7dcc6', hair: '#3e2a22', hairTip: '#5a3c2e', iris: '#43566b' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
 };
 
 /** 人物自己的部位檔（用到才載入；wardrobe.js 併進 LOAD） */
