@@ -3,6 +3,7 @@
 //
 //   node tools/test-cam.mjs [--file built.html] [--out result.json] [--areas qz_city,town] [--n 60] [--quality high|low]
 //                           [--shots DIR --worst 12] [--at worst.json] [--walk 20]
+//   node tools/test-cam.mjs --roam 120 [--seed 5] [--fly 1]      像手把玩家亂跑（tools/test-roam-page.js 記帳），穿牆、誤救、死亡時結束碼 1
 //
 // 判定用這裡自己寫的射線（逐面 Möller–Trumbore），不靠遊戲裡 SOL.sweep 的答案，所以修改前後都能用同一把尺量：
 //   wall    鏡頭與主角頭部之間隔著牆（頭部四周 5 條視線至少 4 條被擋；柱子、燈籠不算）
@@ -124,6 +125,14 @@ try {
   if (A.serve) {   // 開著頁面等指令：curl --data-binary @code.js localhost:PORT（回傳 JSON；程式碼裡可用 CT、SOL、cam）；/shot 存圖、/size 844x390 改畫面大小
     const http = await import('node:http'); await new Promise(done => http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', async () => { try { if (q.url === '/quit') { r.end('bye'); return done(); } if (q.url === '/size') { const [w, h] = b.trim().split('x').map(Number); await page.setViewportSize({ width: w, height: h }); return r.end('ok'); } if (q.url.startsWith('/shot')) { await page.screenshot({ path: b.trim(), type: 'jpeg', quality: 85, timeout: 0 }); return r.end('ok'); } r.end(JSON.stringify(await page.evaluate(s => (0, eval)('(async()=>{' + s + '\n})()'), b)) + '\n'); } catch (e) { r.end('ERR ' + String(e).slice(0, 1500)); } }); }).listen(+A.serve, '127.0.0.1')); throw new Error('serve 結束');
   }
+  if (A.roam) {   // 像玩家那樣亂跑，每一幀記帳
+    for (const f of ['test-walls-page.js', 'test-roam-page.js']) await page.addScriptTag({ path: path.join(ROOT, 'tools', f) }); await page.evaluate(() => ROAM.hold()); const tot = {}, out = {};
+    for (const id of A.areas ? A.areas.split(',') : Object.keys(AREAS)) {
+      const r = await page.evaluate(([id, a, o]) => { const L = ROAM.seeds(id, a); if (!L.length) return { D: {}, ev: [] }; XX.teleport(L[0][0], L[0][1], 0, L[0][2]); XX.debug.step(5, 1 / 30); return ROAM.run(id, L, { ...o, jit: 1, r: a.cave ? 12 : 28, R: a.cave ? 70 : 130, y0: a.realm || id === 'tower' ? L[0][2] - 6 : null }); }, [id, AREAS[id], { sec: +A.roam, seed: +(A.seed || 5), fly: +(A.fly || 0) }]);
+      out[id] = r; for (const k in r.D) tot[k] = (tot[k] || 0) + r.D[k]; log(id + ' ' + Object.entries(r.D).filter(e => e[1]).map(e => e.join(' ')).join('  '));
+    }
+    delete tot.dist; log('合計 ' + Object.entries(tot).map(e => e.join(' ')).join('  ')); if (A.out) fs.writeFileSync(A.out, JSON.stringify(out)); if (tot.pass || tot.floor || tot.falseResc || tot.dead) code = 1; throw new Error('roam 結束');
+  }
   const ids = A.areas ? A.areas.split(',') : Object.keys(AREAS), res = {}, all = [], sum = {}; const cols = ['wall', 'inside', 'blind', 'under', 'rock', 'nearcut', 'close', 'jump'];
   if (!A.at) for (const id of ids) { let r; try { r = await page.evaluate(([i, a, n]) => CT.area(i, a, n), [id, AREAS[id], +(A.n || 60)]); } catch (e) { log(id + ' 失敗 ' + String(e).slice(0, 300)); code = 1; continue; } res[id] = r.C; r.C.jumps = r.jl.slice(0, 12); all.push(...r.bad); if (A.walk) res[id].walk = await page.evaluate(([a, s, n]) => CT.walk(a, s, n), [AREAS[id], r.seeds, +A.walk]);
     for (const k in r.C) if (typeof r.C[k] === 'number') sum[k] = (sum[k] || 0) + r.C[k]; log(`${AREAS[id].n}（${id}）格 ${r.C.cells} 有頂 ${r.C.covered}｜${r.C.n} 個：${cols.slice(0, 7).map(k => k + ' ' + r.C[k]).join('  ')}｜平均 ${r.C.dsum} m｜轉 ${r.C.frames} 幀 jump ${r.C.jump} 最大 ${r.C.jmax}｜${r.C.us} µs` + (r.C.walk ? '\n        走 ' + JSON.stringify(r.C.walk) : '')); }
@@ -134,6 +143,6 @@ try {
     if (!A.at) { const cnt = {}; for (const b of all) { const k = b.a, near = L.some(q => Math.hypot(q.e[0] - b.e[0], q.e[2] - b.e[2]) < 4); if ((cnt[k] || 0) < 2 && !near && L.length < W) { cnt[k] = (cnt[k] || 0) + 1; L.push(b); } } fs.writeFileSync(path.join(A.shots, 'places.json'), JSON.stringify(L)); }
     for (let i = 0; i < L.length; i++) { const b = L[i], o = await page.evaluate(b => { XX.teleport(b.e[0], b.e[2], b.yaw, b.e[1]); XX.debug.step(4, 1 / 30); CT.put(b.e, b.yaw, b.pit, b.dist); const P0 = S.player; P0.yaw = b.yaw; XX.cam.snap(); CT.settle(40); heroUpdate(1 / 60); const o = CT.check(); for (let i = 0; i < 4; i++) { P0.x = b.e[0]; P0.y = b.e[1]; P0.z = b.e[2]; __PERF.frame(); } __PERF.syncCanvas(); return o; }, b); const f = path.join(A.shots, `${String(i + 1).padStart(2, '0')}-${b.a}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 82, timeout: 0 }); log(f + ' ' + JSON.stringify(o)); }
   }
-} catch (e) { code = 1; console.error(String(e.stack || e).slice(0, 1500)); }
-if (errs.length) { code = 1; console.log('頁面錯誤：\n ' + [...new Set(errs)].slice(0, 12).join('\n ')); }
+} catch (e) { if (!/^(roam|serve) 結束/.test(e.message || '')) code = 1; console.error(String(e.stack || e).slice(0, 1500)); }
+if (errs.length) { if (!A.roam || errs.some(e => !/palette full/.test(e))) code = 1; console.log('頁面錯誤：\n ' + [...new Set(errs)].slice(0, 12).join('\n ')); }
 await Promise.race([br.close().catch(() => { }), sleep(8000)]); free(); process.exit(code);
