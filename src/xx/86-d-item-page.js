@@ -73,7 +73,7 @@ const nameIdx = {}; let nameN = 0;
 function idOf(name) { const n = Object.keys(ITEMS).length; if (n !== nameN) { nameN = n; for (const k in ITEMS) if (!isGear(k) && !nameIdx[ITEMS[k].name]) nameIdx[ITEMS[k].name] = k; } return Object.prototype.hasOwnProperty.call(nameIdx, name) ? nameIdx[name] : null; }
 
 const few = (a, n) => { a = [...new Set(a)]; return a.slice(0, n || 4).join('、') + (a.length > (n || 4) ? ' 等' : ''); };
-const TOWN = { ye: ['葉郎中', ['pill_11', 'pill_12', 'pill_13', 'pill_01', 'tr_02']], wu: ['吳貨郎', ['ration', 'it_25', 'it_aura_talisman', 'it_compass', 'mt_sand']], zhou: ['周鐵匠', ['it_25', 'it_43']], xubo: ['徐伯', ['it_44']] };
+const TOWN = { ye: ['葉郎中', ['pill_11', 'pill_12', 'pill_13', 'pill_01', 'tr_02']], wu: ['吳貨郎', ['ration', 'harePelt', 'boarHide', 'spiderSilk', 'it_25', 'it_aura_talisman', 'it_compass', 'mt_sand']], zhou: ['周鐵匠', ['it_25', 'it_43']], xubo: ['徐伯', ['it_44']] };
 const mobName = t => { const T = XX.enemySys && XX.enemySys.types && XX.enemySys.types[t]; return T && T.name ? T.name : ''; };
 const inMats = (L, id) => !!L && L.some(m => m[0] === id);
 const JP = /^mt_jp_/;

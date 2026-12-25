@@ -150,8 +150,8 @@ const FIRE_STONE = 4;
 // =====================================================================================================
 const CAT_CLASS = { sword: 'metal', sabre: 'metal', fist: 'metal', pole: 'metal', exotic: 'metal', head: 'cloth', body: 'cloth', legs: 'cloth', feet: 'cloth', jewel: 'jade', artifact: 'jade', token: 'jade', mount: 'beast' };
 const GEAR_GRADE = [                                 // 凡、黃、玄、地、天
-  { lv: 1, base: 97, stones: 20, time: 1.8, xp: 24 }, { lv: 3, base: 92, stones: 70, time: 2.4, xp: 48 }, { lv: 6, base: 86, stones: 200, time: 3.1, xp: 100 },
-  { lv: 10, base: 78, stones: 540, time: 3.9, xp: 190 }, { lv: 15, base: 70, stones: 1250, time: 4.8, xp: 330 }
+  { lv: 1, base: 97, stones: 12, time: 1.8, xp: 24 }, { lv: 3, base: 92, stones: 45, time: 2.4, xp: 48 }, { lv: 6, base: 86, stones: 130, time: 3.1, xp: 115 },
+  { lv: 10, base: 78, stones: 450, time: 3.9, xp: 190 }, { lv: 15, base: 70, stones: 1250, time: 4.8, xp: 330 }
 ];
 const GEAR_MATS = {
   metal: [[['oldIron', 2], ['it_25', 1]], [['tr_18', 2], ['it_25', 1]], [['tr_19', 1], ['tr_18', 2], ['tr_20', 1]], [['tr_24', 2], ['tr_23', 1]], [['tr_25', 2], ['tr_47', 1], ['mt_spirit', 1]]],
