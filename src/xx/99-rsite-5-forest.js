@@ -118,8 +118,8 @@ BOUGH.forEach(([a, d, h, y0, r, s], i) => {
   const sx = sin(a), cz = -cos(a), l = lean(y0), pts = [[l[0] - sx * .5, y0, l[1] - cz * .5], [l[0] + sx * d * .32, y0 + (h - y0) * .22, l[1] + cz * d * .32], [sx * d * .66 + cz * .9, y0 + (h - y0) * .52, cz * d * .66 - sx * .9], [sx * d * .9, y0 + (h - y0) * .78, cz * d * .9], [sx * d, h + .6, cz * d]]; TIP.push(pts);
   add(sx * d * .5, cz * d * .5, (b, lod) => { const g = lod === 3 ? 2 : lod; tube(b, g, pts, t => r * lerp(1.15, .52, Math.pow(t, .8)), { seg: [16, 11, 8], step: 1.3, ridge: .10, k: 6, moss: 120, sd: i * 17 + 5 }); if (lod < 2) for (let k = 0; k < 3; k++) { const p = path(pts, 10)[4 + k * 2], q = a + (k - 1) * 1.1 + i, e = r * .28; tube(b, lod, [p, [p[0] + sin(q) * 1.6, p[1] + .9, p[2] - cos(q) * 1.6], [p[0] + sin(q) * 2.6, p[1] + 2.4, p[2] - cos(q) * 2.6]], t => e * (1 - t * .75), { seg: [8, 5, 4], sd: k, moss: 90 }); } });
   // 接枝處的瘤與附生的蕨：遮住冠木的根盤
-  { const X = sx * d, Z = cz * d, k = s / 2.75; add(X, Z, (b, lod) => { const q = P.rng(i * .09 + .05), n = 9; if (lod > 1) return; for (let j = 0; j < n; j++) { const g = j * 2.4 + i, e = (.45 + .55 * ((j * .618) % 1)) * 3.5 * k, y = h - 3.4 + 2.6 * q() - e * .12, r = (1.15 + .5 * q()) * k, w = .8 + .4 * q(); if (lod < 2) P.foliage(b, 1, [X + sin(g) * e, y, Z + cos(g) * e, r, r * .66, r], [.34 * w, .45 * w, .16 * w]); else { b.mat(M.LEAF, [.27 * w, .36 * w, .13 * w]); b.lump(X + sin(g) * e, y, Z + cos(g) * e, r * 1.15, r * .8, r * 1.15, 6, 4, .3, q); } } }, { solid: false }); }
-  if (XX.trees && XX.trees.add) { const n = XX.trees.extra.length; XX.trees.add({ kind: 'ancient', x: TX + sx * d, y: TY + h - 3.0, z: TZ + cz * d, s, rot: a * 3.1 + i, seed: .13 + i * .097 }); const t = XX.trees.extra[n]; if (t) { t._lc = 1; t._cf = .72; t._cr = 1; } if (t && i !== 6) { t.lx = sx * .16; t.lz = cz * .16; } }
+  { const X = sx * d, Z = cz * d, k = s / 2.75; add(X, Z, (b, lod) => { const q = P.rng(i * .09 + .05), n = 9; if (lod > 1) return; for (let j = 0; j < n; j++) { const g = j * 2.4 + i, e = (.45 + .55 * ((j * .618) % 1)) * 3.5 * k, y = h - .5 + (2.6 * q() - 1.7) * k - e * .12, r = (1.15 + .5 * q()) * k, w = .8 + .4 * q(); if (lod < 2) P.foliage(b, 1, [X + sin(g) * e, y, Z + cos(g) * e, r, r * .66, r], [.34 * w, .45 * w, .16 * w]); else { b.mat(M.LEAF, [.27 * w, .36 * w, .13 * w]); b.lump(X + sin(g) * e, y, Z + cos(g) * e, r * 1.15, r * .8, r * 1.15, 6, 4, .3, q); } } }, { solid: false }); }
+  if (XX.trees && XX.trees.add) { const n = XX.trees.extra.length; XX.trees.add({ kind: 'ancient', x: TX + sx * d, y: TY + h - 1.3 * s / 2.75, z: TZ + cz * d, s, rot: a * 3.1 + i, seed: .13 + i * .097 }); const t = XX.trees.extra[n]; if (t) { t._lc = 1; t._cf = .72; t._cr = 1; } if (t && i !== 6) { t.lx = sx * .16; t.lz = cz * .16; } }
 });
 // 樹冠裡的淡綠燈籠、垂藤與紫藤
 const LAMPS = [];
@@ -147,6 +147,8 @@ R.entrance('mu', { quiet: true, r: 3.8, label: '撥開垂根', dur: 3.2, sound: 
   open(k, dt) { const MK = R.mk; if (k > ck0 && MK && MK.tone && XX.state === 'play') { if (k > 0 && k < .1 && MK.rumble) MK.rumble(2.4); for (const [q, f] of CREAK) if (ck0 < q && k >= q) f < 400 ? MK.tone(f, .75, .30, 'sawtooth') : MK.tone(f, .8, 1.8); } ck0 = k;      // 根鬚繃緊的吱呀、石印放行的一聲磬
     const t = sst(.12, .72, k); curtain.y = TY + 5.6 * t; seal.y = TY + 2.7 + 5.6 * t; seal.hide = t > .55; curtain.open = t > .3; } });
 
+// 舊的倒木有一根掛在樹旁的陡壁上：拿掉
+{ const F = L.forest, G0 = []; XX.qingming.dropOld((u, v, k) => { if (k === 'log' && hyp(u - F.tree.u, v - F.tree.v) < 36) { G0.push([u, v]); return true; } return k === 'box' && G0.some(q => hyp(q[0] - u, q[1] - v) < .5); }); }
 // ================= 樹前平臺 =================
 const YZ = -(T0.v - Y0.v);                                                                           // 平臺中心（樹的座標）
 // 圓坪石鋪：殘缺的三環，縫裡長草；中央一塊藥臼形的石

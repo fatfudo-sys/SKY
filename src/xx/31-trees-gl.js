@@ -30,7 +30,7 @@ SRC.treeVS = `${VS_IN}
 out vec3 vPos;out vec3 vN;out vec3 vT;out vec3 vB;out vec3 vC;out vec2 vUV;out vec4 vA;flat out vec4 vI;flat out vec2 vL;uniform vec4 uLK[${NK}];   // vL: atlas layer, how much a sparse spray thins out per mip level
 void main(){bool card=aF.x>.5;vec3 p=aP;float rank=aT.w*.5+.5,f=clamp(iE.x,.02,1.);
  if(card){float k=pow(f,-.45)*smoothstep(0.,.12*f+.004,f*1.0001-rank);p=aC+(aP-aC)*k;}          // fewer cards farther away: the rest grows, the others shrink into their twig
- else if(fract(iE.z)>.2)p.xz*=min(1.,mix(.43,4.,smoothstep(.5,1.3,aP.y))/max(length(aP.xz),.01));     // _cr: grafted on a bough (99-rsite-5): no root flare
+ else if(fract(iE.z)>.2)p.xz*=min(1.,(aP.y<.5?mix(.16,.43,smoothstep(-.1,.45,aP.y)):mix(.43,4.,smoothstep(.5,1.3,aP.y)))/max(length(aP.xz),.01));     // _cr: grafted on a bough (99-rsite-5): no root flare
  float c=cos(iD.x),s=sin(iD.x);mat2 R=mat2(c,-s,s,c);p*=iP.w;p.xz=R*p.xz;vec3 n=aN.xyz,t=aT.xyz,b=aB.xyz;n.xz=R*n.xz;t.xz=R*t.xz;b.xz=R*b.xz;p.xz+=iD.zw*p.y;
  float g=gust(iP.xz),h=max(aP.y,0.)*.1;vec2 wd=uWind.xy;
  p.xz+=wd*((uWind.z*(.12+.55*g)+.05*sin(uTime*1.1+iD.y*20.))*h*h*iP.w*.5);                       // bole

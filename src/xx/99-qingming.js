@@ -832,7 +832,7 @@ function collideL(o,pr){qcNear(o.x,o.z,b=>{if(b.top<o.y+.25||b.bot>o.y+1.7)retur
     o.x=b.x+lx*b.c+lz*b.s;o.z=b.z-lx*b.s+lz*b.c;o.hit=1})}
 function blocked(x,z,y,pr){let hit=false;qcNear(x,z,b=>{if(hit||b.top<y+.25||b.bot>y+1.7)return;const dx0=x-b.x,dz0=z-b.z,lx=dx0*b.c-dz0*b.s,lz=dx0*b.s+dz0*b.c;if(Math.abs(lx)<b.hx+pr&&Math.abs(lz)<b.hz+pr)hit=true});return hit}
 // 拆掉場景原來的東西（建構之後、頂點上 GPU 之前）：test(u, v, 種類) 為真的建物、碰撞盒、站立的人、三角面都不要。給 98-rsite-ground.js 等後來改建的場地
-function dropOld(test){let n=0;const at=R=>R.k==='house'?[R.x,R.z]:R.k==='parasol'?[R.a[0],R.a[2]]:['gate','corner','moatbr','pagoda','temple','farm','derrick','house'].includes(R.k)?[R.a[0],R.a[1]]:[R.T[0],R.T[2]];
+function dropOld(test){let n=0;const at=R=>R.k==='log'?[(R.A[0]+R.B[0])/2,(R.A[2]+R.B[2])/2]:R.k==='house'?[R.x,R.z]:R.k==='parasol'?[R.a[0],R.a[2]]:['gate','corner','moatbr','pagoda','temple','farm','derrick','house'].includes(R.k)?[R.a[0],R.a[1]]:[R.T[0],R.T[2]];
   for(let i=REC.length-1;i>=0;i--){const p=at(REC[i]);if(p[0]!==undefined&&test(p[0],p[1],REC[i].k)){REC.splice(i,1);n++}}
   const keep=b=>!test(b.x,b.z,'box');QC.list=QC.list.filter(keep);for(const[k,a]of QC.cells)QC.cells.set(k,a.filter(keep));
   for(let i=AG.length-1;i>=0;i--){const a=AG[i];if(!a.P&&!a.boat&&a.x!==undefined&&!MESHB[a.m]&&test(a.x,a.z,'folk'))AG.splice(i,1)}
