@@ -202,8 +202,9 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
       vpars: 'attribute float aFace; varying float vFace;', vmain: 'vFace = aFace;',
       uniforms: { uScalp: { value: new GX.Color(PAL.hairShade) }, ...makeU, ...specU },
       fpars: /* glsl */`
-varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane;
-// uFeat：眼 x(mm)、口裂 y、鼻尖高光 y、眼尾 x(mm)；uLipS：嘴半寬、上唇高、下唇高、嘴角彎度(mm)；uHairK：髮際抬高、美人尖、額角後退；uPlane：骨相明暗、唇下影、鼻側影、鼻底影
+varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec2 uBeard;
+// uFeat：眼 x(mm)、口裂 y、鼻尖高光 y、眼尾 x(mm)；uLipS：嘴半寬、上唇高、下唇高、嘴角彎度(mm)；uHairK：髮際抬高、美人尖、額角後退；uPlane：骨相明暗、唇下影、鼻側影、鼻底影；uHairK.w：鬢角長(m)
+// uSide：鼻翼外緣 x(mm)、鼻翼中心離鼻尖高光(mm)、側面線的濃度、顴下斜面；uBeard：鬍青、口到頦尖(mm)
 #define vH (vO - vec3(0., uHDy, 0.))
 float gs(float d, float s){ return exp(-d*d/(2.*s*s)); }
 // 每點的「受光門檻角」：光由正面(0)水平轉到側後方(1)時，何時落入陰影。p.x>0 = 向光側。
@@ -240,6 +241,7 @@ float softHairShadow(float s0){
 float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在耳前收成一道尖
   float ax = abs(p.x)*1000., a = smoothstep(.062,.030,p.z), b = smoothstep(.030,.006,p.z), c = smoothstep(-.026,-.052,p.z+(p.y-1.50)*.25);
   float h = 1.6100 + uHairK.x + uHairK.z*gs(ax-46.,15.)*(1.-a) - .026*a - .046*b - .115*c + .0050*gs(ax-13., 8.) - .0040*uHairK.y*exp(-ax*.30);
+  h -= uHairK.w*gs((p.z-.0035)*1000., 6.5) - .0009*sin(p.z*2600.+p.y*700.)*smoothstep(.040,.015,p.z)*smoothstep(-.012,-.002,p.z);
   return p.y - h;
 }`,
       shade: /* glsl */`
@@ -264,6 +266,15 @@ float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在
   float brN = gs(n2.x+5.4-(n2.y-14.)*.12, 2.3) * smoothstep(-2.,8.,n2.y) * (1.-smoothstep(10.,34.,n2.y)) * sk;
   float unN = max(.62*smoothstep(1.25,.35, length(vec2(n2.x/7.4, (n2.y+13.3)/1.7))), smoothstep(1.2,.45, length(vec2((abs(n2.x)-4.4)/2.3, (n2.y+12.5-(abs(n2.x)-4.4)*.25)/.95)))); // 鼻底一抹影，兩側各一點鼻孔
   base = mix(base, base*vec3(.90,.72,.67), max(loN*.42, brN*.20*uPlane.x)*lk*uPlane.z*1.4); base = mix(base, base*vec3(.86,.66,.62), unN*uPlane.w*lk); extra += vec3(.09,.105,.11)*hiN*lk*lit;
+  if (vFace > -.5 && vFace < 1.5) { // 顴下斜面與鬍：整個側臉都要連續
+    float sv = smoothstep(.25,.80,abs(dot(V,uHeadR))), ax = abs(hp.x)*1000., my = (hp.y-uFeat.y)*1000., cd = (hp.y-1.4875-(.047-hp.z)*.42)*1000.;
+    base = mix(base, base*vec3(.93,.79,.74), uSide.w*mix(.35,1.,sv)*(cd > 0. ? gs(cd,3.6) : gs(cd,11.))*smoothstep(-.028,.006,hp.z)*smoothstep(.074,.050,hp.z));
+    if (uBeard.x > 0.) { // 鬍青：唇上、頦、沿下顎連到鬢角，一層很淡的青影
+      float uc = uBeard.y, jl = 1.500-(hp.z+.004)*((1.500-(uFeat.y-.0125))/.066), jd = (hp.y-jl)*1000.;
+      float sh = max(smoothstep(6.,-9.,jd)*smoothstep(uLipS.x-4.,uLipS.x+12.,ax), max(smoothstep(1.5,.55,length(vec2(hp.x*1000./27.,(my+uc*.75)/(uc*.85)))), .8*gs(my-6.,3.2)*smoothstep(uLipS.x+5.,uLipS.x-7.,ax)));
+      base *= mix(vec3(1.), vec3(.885,.905,.945), uBeard.x*sh);
+    }
+  }
   if (vFace > .3 && vFace < 1.5) {
     vec2 m = vec2(hp.x*1000., (hp.y-uFeat.y)*1000.); vec3 skinK = uKt[0]/uKs[0]; // 膚色倍率
     if (abs(m.x) < 20. && abs(m.y) < 14.) {
@@ -273,6 +284,13 @@ float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在
       base = mix(base, vec3(1.,.96,.94), gs(m.x-1.4*side, 4.8)*gs(m.y+uLipS.z*.52, .55)*lp.x*.22);
       base = mix(base, base*vec3(.90,.74,.70), uPlane.y*smoothstep(1.1,.35,length(vec2(m.x/7.6,(m.y+uLipS.z+2.3-m.x*m.x*.018)/1.25)))); // 唇下影：一小塊
     }
+    // 側面的線條：鼻翼溝、鼻與頰的交界、顴下斜面。側看時加濃，正面只留一點
+    float sv = smoothstep(.25,.80,abs(dot(V,uHeadR))), ax = abs(m.x);
+    { vec2 w = vec2(ax-uSide.x+2.6, n2.y-uSide.y); float q = length(w/vec2(1.,1.12)), aw = max(fwidth(q), .25);
+      float al = gs(q-4.6, .42+aw*.7) * smoothstep(-.8,2.4,w.x) * smoothstep(-4.6,-1.6,w.y) * smoothstep(5.6,2.2,w.y);
+      float nc = gs(ax-uSide.x-1.6-1.6*smoothstep(4.,24.,n2.y), 2.6) * smoothstep(1.,9.,n2.y) * smoothstep(34.,17.,n2.y);
+      base = mix(base, base*vec3(.74,.48,.43), al*uSide.z*mix(.22,.80,sv)); base = mix(base, base*vec3(.90,.73,.68), nc*uSide.z*sv*.55);
+      base = mix(base, base*vec3(.86,.62,.58), sv*uSide.z*.7*smoothstep(1.2,.2,length(vec2((ax-uLipS.x-.6)/2.4,(m.y-uLipS.w*.6)/1.5)))); } // 嘴角的一點凹
     vec2 e = vec2(abs(m.x)-uFeat.x, (hp.y-1.525)*1000.);
     if (abs(e.x) < 40. && abs(e.y) < 30.) {
       float far = smoothstep(13.,24.,e.x), h = e.y-lidUpY(e.x), hl = lidLoY(e.x)-e.y, es = 0.;
@@ -288,10 +306,10 @@ float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在
       base *= mix(vec3(1.), vec3(1.,.80,.77), ro*.85);
     }
   }
-  float hs = hairline(hp); float isS = (vFace < -.5 || vFace > 1.5) ? 0. : smoothstep(-.0007,.0007,hs);
+  float hs = hairline(hp); float isS = (vFace < -.5 || vFace > 1.5) ? 0. : smoothstep(-.0007 - .0030*smoothstep(.034,.012,hp.z),.0007,hs);
   float an = atan(hp.x, max(hp.z,.001))*30., st = abs(fract(an + .35*sin(hp.y*90.))-.5)*2., sw = fwidth(an)*2.;
   vec3 sc = uScalp*mix(1.07,.90,smoothstep(0.,.022,hs)) * (1.-.13*(1.-smoothstep(.10,.10+max(sw,.12),st))*(1.-smoothstep(.5,1.2,sw)));
-  base = mix(base*mix(vec3(1.), vec3(.955,.87,.86), smoothstep(-.011,.001,hs)*step(-.5,vFace)*step(vFace,1.5)), sc*mix(.86,1.,lit), isS); lit = mix(lit, 1., isS); x = mix(x, 1., isS);
+  sc *= mix(1., 1.45, smoothstep(1.548,1.528,hp.y)*smoothstep(.030,.018,hp.z)*smoothstep(-.012,-.004,hp.z)); base = mix(base*mix(vec3(1.), vec3(.955,.87,.86), smoothstep(-.011,.001,hs)*step(-.5,vFace)*step(vFace,1.5)), sc*mix(.86,1.,lit), isS); lit = mix(lit, 1., isS); x = mix(x, 1., isS);
   if (vFace > 1.5) { x = 1.; lit = 1.; } // 口腔不受光
 }` } });
   g.attributes.position.needsUpdate = true;
@@ -437,7 +455,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   /* ═════════ 規格相關的小段 ═════════ */
   function specUniforms() {
     const U = polyfit(UP, XI, 19, 5), D = polyfit(LO, XI, 19.5, 5), P = SP.paint, L = SP.mouth, K = SP.hairline, v3 = (...a) => ({ value: new GX.Vector3(...a) }), v4 = (...a) => ({ value: new GX.Vector4(...a) });
-    return { uHDy: { value: DY }, uLidA: v3(U[0], U[1], U[2]), uLidB: v3(U[3], U[4], U[5]), uLidC: v3(D[0], D[1], D[2]), uLidD: v3(D[3], D[4], D[5]), uFeat: v4(EYE.x / MM, F.MY, TIP + 0.0030, XO), uLipS: v4(WM, L.up, L.lo, L.curve), uHairK: v4(K.up, K.peak, K.temple, 0), uPlane: v4(P.plane, P.under, P.nose, P.nose * 0.55) };
+    return { uHDy: { value: DY }, uLidA: v3(U[0], U[1], U[2]), uLidB: v3(U[3], U[4], U[5]), uLidC: v3(D[0], D[1], D[2]), uLidD: v3(D[3], D[4], D[5]), uFeat: v4(EYE.x / MM, F.MY, TIP + 0.0030, XO), uLipS: v4(WM, L.up, L.lo, L.curve), uHairK: v4(K.up, K.peak, K.temple, K.side ?? 0.030), uSide: v4(SP.nose.width[0][1] * 1.35 + 0.6, (SP.nose.profile[0][0] + 0.0066 - TIP - 0.0030) / MM, P.side ?? 0.6, P.cheek ?? 0.2), uBeard: { value: new GX.Vector2(P.stubble || 0, (F.MY - F.chinY) / MM) }, uPlane: v4(P.plane, P.under, P.nose, P.nose * 0.55) };
   }
   /** 臉部貼圖：淡血色、眼窩、鼻頭與下巴的暖色；成年再加眼尾一道很淡的紋與鬍青 */
   function paintFace(x, { X, Y, K, Hh, blob }) {
@@ -453,7 +471,6 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
     const ct = P.contour || 0, bagY = EYE.y + LO(0) * MM; if (ct) for (const s of [1, -1]) { blob(s * 60, my + 0.030, 34, 15, '#d79a84', 0.26 * ct, -s * 0.95); blob(s * 6.8, TIP + 0.020, 2.6, 18, '#d59a84', 0.17 * ct, s * 0.05); blob(s * 66, 1.5560, 9, 20, '#cf9580', 0.20 * ct); blob(s * 30, F.chinY + 0.0085, 22, 6, '#c98a74', 0.26 * ct, -s * 0.55); }
     if (P.bag) for (const s of [1, -1]) blob(s * (EYE.x / MM + 1), bagY - 0.0042, 14, 1.9, '#d0907c', 0.34 * P.bag, -s * 0.06); // 下瞼的一道淺影
     blob(0, TIP - 0.002, 8, 4, '#eea28e', 0.22); blob(0, F.chinY + 0.004, 13, 5, '#eda792', 0.18);
-    if (P.stubble) { for (const s of [1, -1]) { blob(s * 34, my - 0.012, 26, 20, '#8b8f9a', 0.55 * P.stubble, 0); } blob(0, my - 0.020, 24, 12, '#8b8f9a', 0.8 * P.stubble); blob(0, my + 0.0085, 15, 4.5, '#8b8f9a', 0.7 * P.stubble); }
   }
   /** 頸到鎖骨：以體格的身體表面為底 */
   function neckMesh() {

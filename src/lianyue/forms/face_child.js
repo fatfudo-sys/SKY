@@ -20,8 +20,8 @@ const boy = {
   mouth: { y: 1.4752, w: 13.2, muzzleW: 10.5, up: 1.9, lo: 2.7, curve: 1.2,
     muzzle: [[1.4602, 0], [1.4646, 0.1], [1.4678, 0.7], [1.4714, 2.2], [1.4749, 1.7], [1.4780, 2.8], [1.4807, 2.7], [1.4840, 1.9], [1.4872, 0.9], [1.4910, 0]] },
   ear: { o: [0.0662, 1.5040, -0.0120], k: 0.98 },
-  paint: { blush: 0.26, shadow: 0.24, lip: 0.50, under: 0.22, nose: 0.40, lines: 0, stubble: 0, plane: 0.45 },
-  hairline: { up: 0.0, peak: 0.2, temple: 0.001 },
+  paint: { blush: 0.26, shadow: 0.24, lip: 0.50, under: 0.22, nose: 0.40, lines: 0, side: 0.4, cheek: 0, plane: 0.45 },
+  hairline: { up: 0.0, peak: 0.2, temple: 0.001, side: 0.014 },
 };
 const girl = { ...boy,
   sect: boy.sect.map(([y, w, a, b, c], i) => [y - (i < 3 ? 0.0008 : 0), w * [1, 0.92, 0.93, 0.95, 0.97, 0.985, 0.995, 1, 1, 1][i], a, b, c]),
