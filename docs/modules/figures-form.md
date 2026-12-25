@@ -100,6 +100,9 @@ look: { form: 'mAdult', face: { type: 'square', brows: 'narrow', eye: 'apricot' 
 
 ## 獅麟戰鎧與流雲仙袍
 
+- 仙袍的肩甲是 `armor_kit` 的 `mantle()`（一片盾形古金），底下的靛青與白色布瓣由 `robe_liuyun.js` 做；低、中畫質時外層多浮 `thin` 公尺，避免省面後裡層穿出。袖裡的束腕在肘端貼近手臂（`T.sleeve` 的厚度函式），彎肘時才不會從廣袖頂出來。
+- `T.boots` 的 `slim` 第四個數是鞋尖開始往下收的位置（0–1），不給就是原來的方頭；腳跟的貼圖接縫另開頂點。
+- 檢查：`tools/test-cast.mjs` 會量這兩套在中、高畫質的面數、繪製次數（不多於 18）與各件是否都在。
 - 兩套共用 `robe_wuxiu.js` 的裁片；改 `COAT` 或 `K.pants` 時兩套都要看。`armor_kit` 用 `T` 取尺寸，肩寬、腰圍、腿長變了甲件會跟著走。
 - 身形由 `forms/male.js` 的 `trim(F, 胸腰, 臀, 肩, 臂長)` 收窄，再用 `tall()` 拉長小腿；要調肩寬、腰身改這幾個係數，不要改整張表。
 - 對照參考圖用固定姿勢 `m_apose`（垂臂外張）、`m_tpose`（平舉），遊戲裡不會播。

@@ -37,6 +37,11 @@ for (const id of ['mYouth', 'mAdult']) for (const outfit of ['xiaochuan', 'xingb
   const a = await make('low', { form: id, outfit }), B = a.fairy.rig.bones; let tris = 0, wOk = true; a.fairy.rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; const W = o.geometry.attributes.skinWeight; tris += drawn(o.geometry); if (W) for (let i = 0; i < W.count; i++) { let t = 0; for (let j = 0; j < 4; j++) t += W.array[i * 4 + j]; const n = W.normalized ? t / (W.array instanceof Uint8Array ? 255 : 65535) : t; if (!(Math.abs(n - 1) <= 0.02)) wOk = n; } });
   ok(wOk === true && tris <= BUDGET.low && B.length <= 243, `${id} ${outfit} 用量與權重`, [wOk, tris, B.length]); a.dispose?.();
 }
+for (const id of ['mYouth', 'mAdult']) for (const outfit of ['wuxiu', 'liuyun']) for (const lv of ['med', 'high']) { // 依參考圖做的兩套：各級面數、繪製次數（不多於漣月 14 次加 4）、甲片與衣料都在
+  const a = await make(lv, { form: id, outfit }), rig = a.fairy.rig; let tris = 0, draws = 0, bad = 0; const parts = new Set(); rig.root.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; draws++; tris += drawn(o.geometry); if (!finite(o.geometry.attributes.position.array)) bad++; for (const r of o.geometry.userData.ranges || []) parts.add(r.name); });
+  const need = outfit === 'wuxiu' ? ['ar_trim', 'ar_plate', 'wx_sash', 'wx_ring', 'wx_bow'] : ['ly_belt', 'ly_trim', 'ly_sash', 'ly_bootcuff', 'lya_trim']; const miss = need.filter((n) => !parts.has(n));
+  ok(tris <= BUDGET[lv] && draws <= 18 && !bad, `${id} ${outfit} ${lv} 用量`, [tris, draws, bad]); ok(!miss.length, `${id} ${outfit} ${lv} 各件都在`, [miss, [...parts].filter((n) => /^(ar|wx|ly)/.test(n))]); usage[`${id} ${outfit} ${lv}`] = `${tris} 面、${draws} 次繪製`; a.dispose?.();
+}
 for (const id of Object.keys(LY.FORMS)) {
   const F = LY.FORMS[id]; ok(F.headDy !== undefined && F.legK > 0.5 && F.armK > 0.5, `${id} 換算係數`); ok(!F.sliders.includes('bust') && !F.sliders.includes('hip'), `${id} 沒有胸、臀滑桿`);
   for (const p of [[0, 1.2, 0.09], [0.15, F.joints.L_upperArm[1], 0], [0.08, 0.4, 0], [0.5, F.joints.L_forearm[1], 0]]) { const w = F.anat.bodyWeights(p), t = w.reduce((x, y) => x + y[1], 0); ok(Math.abs(t - 1) < 1e-6 && w.length <= 4, `${id} 身體權重`, w); }
