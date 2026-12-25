@@ -475,6 +475,10 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
       }
     }
     const ct = P.contour || 0, bagY = EYE.y + LO(0) * MM; if (ct) for (const s of [1, -1]) { blob(s * 60, my + 0.030, 34, 15, '#d79a84', 0.26 * ct, -s * 0.95); blob(s * 6.8, TIP + 0.020, 2.6, 18, '#d59a84', 0.17 * ct, s * 0.05); blob(s * 66, 1.5560, 9, 20, '#cf9580', 0.20 * ct); blob(s * 30, F.chinY + 0.0085, 22, 6, '#c98a74', 0.26 * ct, -s * 0.55); }
+    if (P.fold) for (const s of [1, -1]) { // 年紀：鼻翼往嘴角外的一道淺溝、嘴角收進去的暗、下瞼內側一筆（只有臉譜寫了 fold 的人有）
+      const w = SP.mouth.w; x.lineCap = 'round'; for (const [k, a] of [[3.4, 0.13], [1.7, 0.17], [0.7, 0.30]]) { x.strokeStyle = `rgba(178,108,88,${a * P.fold})`; x.lineWidth = k * K; x.beginPath(); x.moveTo(X(s * 12.6), Y(TIP + 0.0005)); x.quadraticCurveTo(X(s * 19), Y(TIP - 0.0085), X(s * (w + 6.0)), Y(my + 0.0065)); x.stroke(); }
+      blob(s * (w + 2.2), my - 0.0016, 3.6, 2.6, '#b9705c', 0.42 * P.fold, -s * 0.5); x.strokeStyle = `rgba(170,102,86,${0.34 * P.fold})`; x.lineWidth = 0.7 * K; x.beginPath(); x.moveTo(X(s * (EYE.x / MM - 14)), Y(bagY - 0.0030)); x.quadraticCurveTo(X(s * (EYE.x / MM - 6)), Y(bagY - 0.0066), X(s * (EYE.x / MM + 5)), Y(bagY - 0.0066)); x.stroke();
+    }
     if (P.bag) for (const s of [1, -1]) blob(s * (EYE.x / MM + 1), bagY - 0.0042, 14, 1.9, '#d0907c', 0.34 * P.bag, -s * 0.06); // 下瞼的一道淺影
     blob(0, TIP - 0.002, 8, 4, '#eea28e', 0.22); blob(0, F.chinY + 0.004, 13, 5, '#eda792', 0.18);
   }
