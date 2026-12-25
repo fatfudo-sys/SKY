@@ -211,7 +211,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     const L = 1.5 - y1, tint = (p) => tip * smooth(y1 + 0.42 * L, y1 - 0.02, p.y), bN = (p) => V(p.x / 0.13, 0.22, -0.75).normalize();
     function lk({ s0, s1 = s0, w, y0 = 1.655, y: ye = y1, o = 0, hook: hk = 0, lift = 0, puff = 0.0095, nv = 22, nu = 6, col = 1, wave = 0, ao = aoRoot(0.6, 0.18, 0.22), m = mat, root = 0.75, peak = 0.62, pw = 0.8, o0 = -0.003, outline = 0.9, line = true }) {
       const W = taper(w, root, peak, pw), r = row((v) => ({ s: lerp(s0, s1, smooth(0, 0.8, v)) + wave * Math.sin(v * 6.5 + s0 * 5) * smooth(0.15, 0.6, v) + hk * smooth(0.66, 1, v) ** 1.5, w: W(v), y: lerp(y0, ye, v), o: lerp(o0, o, smooth(0, 0.3, v)) + lift * smooth(0.45, 1, v) ** 1.6 }));
-      put(lens((u, v) => { const q = r(v); return veil(q.s + (2 * u - 1) * q.w, q.y, q.o); }, nu, nv, { puff: (v) => puff * lerp(0.4, 1, smooth(0, 0.3, v)), under: puff * 0.35, col, tint, proxy: bN, nk: 0.36, ao, tipRes: 1.3 }), skin, { mat: m, outlineScale: outline, outline: line, lod: 0.4 });
+      put(lens((u, v) => { const q = r(v); return veil(q.s + (2 * u - 1) * q.w, q.y, q.o); }, nu, nv, { puff: (v) => puff * lerp(0.4, 1, smooth(0, 0.3, v)), under: puff * 0.35, col, tint, proxy: bN, nk: 0.36, ao, tipRes: 1.3 }), skin, { mat: m, outlineScale: outline, outline: line, lod: 0.85 });
     }
     return { veil, lk, skin, CH, L, y1, tint };
   }
