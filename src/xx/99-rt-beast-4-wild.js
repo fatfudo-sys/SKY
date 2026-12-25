@@ -62,7 +62,7 @@ function join() {
 }
 function trailTick(dt) {
   const d0 = hyp(P.x - T.R[0][0], P.z - T.R[0][1]); T.t += dt; if (inside() || (XX.day && (XX.day.n | 0) !== T.day && T.st < 2)) { drop(); return; }
-  let nearD = 1e9; for (const p of T.P) { const d = hyp(p.x - P.x, p.z - P.z); nearD = Math.min(nearD, d); if (T.st === 0) { if (p.i <= 7) p.on = 1; } else if (d < 9 && p.i <= T.W[Math.min(T.at, T.W.length - 1)]) p.on = 1; const g = p.on ? clamp(1.5 - d / 34, .25, 1) * clamp((d - .35) / .8, .1, 1) : 0; if (p.on === 1 && d < 16) { p.on = 2; if (++T.cut % 2) part(p.x, p.z, .75); } p.a += (g - p.a) * Math.min(1, dt * 2.2); }
+  let nearD = 1e9; for (const p of T.P) { const d = hyp(p.x - P.x, p.z - P.z); nearD = Math.min(nearD, d); if (T.st === 0) { if (p.i <= 7) p.on = 1; } else if (d < 9 && p.i <= T.W[Math.min(T.at, T.W.length - 1)]) p.on = 1; const g = p.on ? clamp(1.5 - d / 34, .25, 1) * clamp((d - .9) / 1.3, 0, 1) : 0; if (p.on === 1 && d < 16) { p.on = 2; if (++T.cut % 2) part(p.x, p.z, .75); } p.a += (g - p.a) * Math.min(1, dt * 2.2); }
   if (Math.min(nearD, d0, hyp(P.x - T.end[0], P.z - T.end[1])) > (T.st ? 85 : 46)) { const k = T.k; drop(); if (d0 < 400) say('足跡淡掉了。下回再來這裡，應該還找得到。'); B.data().pity[k] = 6; return; }
   if (T.st === 1) {      // 每走到一處轉彎，下一段自己亮起來
     const w = T.R[T.W[T.at - 1]]; if (hyp(P.x - w[0], P.z - w[1]) < 6.5) { if (T.at < T.W.length) { T.at++; for (const p of T.P) if (p.i > T.W[T.at - 2] && p.i < T.W[T.at - 2] + 8) p.on = 1; } } if (hyp(P.x - T.end[0], P.z - T.end[1]) < 24 && T.at >= T.W.length - 1 && !T.o) appear(), T.st = 2;
@@ -90,7 +90,7 @@ else if(vT<4.5){d=e(p,vec2(0.,.18),vec2(.075,.62));vec2 h=vec2(q.x*.80-p.y*.60-.
 else if(vT<5.5){d=e(p,vec2(0.),vec2(.20));}
 else{d=abs(p.x-.42*sin(p.y*3.2))*4.6-.55;d=max(d,(abs(p.y)-.92)*4.);}
 float w=max(fwidth(d),.02),k=1.-smoothstep(-w,w,d),g=exp(-max(d,0.)*(vT>4.5&&vT<5.5?1.9:3.4))*(1.-smoothstep(.72,1.,max(abs(p.x),abs(p.y))));
-vec3 c=mix(uC*.95+vec3(.10),uC*uC*.35+vec3(.05,.04,.03),k*(vT>4.5?0.:.72));c+=uC*k*.42;o=vec4(c,clamp(k*.74+g*.40,0.,1.)*vA);}`;
+vec3 c=mix(uC*.95+vec3(.10),uC*uC*.35+vec3(.05,.04,.03),k*(vT>4.5?0.:.72));c+=uC*k*.42;o=vec4(c,clamp(k*.62+g*.34,0.,1.)*vA);}`;
 // 牠走過的地方，草是分開的（過一會兒自己長回來）
 function part(x, z, R) {
   if (qz() || typeof cutData === 'undefined' || !cutData) return; const c = v => clamp(v, 0, 1023), x0 = c(Math.floor(x + HALF - R)), x1 = c(Math.ceil(x + HALF + R)), z0 = c(Math.floor(z + HALF - R)), z1 = c(Math.ceil(z + HALF + R)); let n = 0; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const k = j * 1024 + i; if (hyp(i - HALF + .5 - x, j - HALF + .5 - z) > R || cutData[k] > time - 4) continue; cutData[k] = time; n++; }
@@ -112,7 +112,7 @@ XX.playerFx.addInteractable(O.it = { id: 'beast_out', x: 0, y: 0, z: 0, r: 1.7, 
 function follow(dt) {
   const b = B.comp, off = !b || inside() || XX.state === 'title' || XX.state === 'boot'; if (off || O.b !== b) { if (O.o) gone(); if (off) return; } if (!O.o) { if (P.fly || P.air || P.swim) return; const q = behind(); place(b, q[0], q[1], q[2]); B.shine(O.o, B.colOf(b), 16); }
   if (O.lv !== B.stage(b) + b.look) { O.lv = B.stage(b) + b.look; try { O.o.setStage(B.stage(b), b.look); } catch (e) { XX.logErr('beast:look', e); } }
-  const o = O.o, C = O.C, d = hyp(P.x - O.x, P.z - O.z), away = P.fly || P.swim || P.onRaft || S.horse && d > 40, fight = !!(XX.fight && XX.fight.on), sp = hyp(P.vx || 0, P.vz || 0); O.idle = sp < .3 && !P.air ? O.idle + dt : 0; if (O.hold > 0) O.hold -= dt;
+  const o = O.o, C = O.C, d = hyp(P.x - O.x, P.z - O.z), away = P.fly || P.swim || P.onRaft || S.horse && d > 40, fight = !!(XX.fight && XX.fight.on), sp = O.sp = (O.sp || 0) + (Math.min(12, hyp(P.x - (O.px == null ? P.x : O.px), P.z - (O.pz == null ? P.z : O.pz)) / Math.max(dt, .001)) - (O.sp || 0)) * Math.min(1, dt * 7); O.px = P.x; O.pz = P.z; O.idle = sp < .3 && !P.air ? O.idle + dt : 0; if (O.hold > 0) O.hold -= dt;
   if (away || d > 26 || Math.abs(P.y - O.y) > 9) { if (!o.hide) B.shine(o, B.colOf(b), 10); o.hide = true; O.C.length = 0; if (!away && !P.air) { const q = behind(); O.x = q[0]; O.z = q[1]; O.y = q[2]; C.push([q[0], q[1], q[2]]); o.hide = false; o.x = O.x; o.y = O.y; o.z = O.z; B.shine(o, B.colOf(b), 14); } return; }
   const l = C[C.length - 1]; if (!P.air && (!l || hyp(P.x - l[0], P.z - l[1]) > .45)) { C.push([P.x, P.z, P.y]); if (C.length > 90) C.shift(); }
   const gap = fight ? 6.5 : 1.7 + O.I.r * 1.5; let L = 0; for (let i = C.length - 1; i > 0; i--) L += hyp(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]); if (C[0]) L += hyp(C[0][0] - O.x, C[0][1] - O.z);

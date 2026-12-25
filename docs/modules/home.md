@@ -170,6 +170,8 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 - 丹房：站在自家丹爐 4.5 公尺內，`XX.dan` 的爐火就是「自家丹房」（`HOME.danVenue()`），能煉的品階與成功率看等級；沒有寄爐與委託，外面的丹房照舊。工房三級的面板多一個「開爐煉器」。
 - 木人 `HOME.drill`：`start(o)`、`stop()`、`on`、`mode`、`last`。用 `XX.combat.dummies` 放一個看不見的靶子（`hide: 1`），模型是家具自己；開始時房間的 `allow.drill` 為真，只有這時在家能出招。走開六公尺、進佈置、離開都會收掉。二級可換五行符、皮甲、避法符。
 
+獸欄（`pen`，物件 `pen_home`）與靈獸的生活見 [beast-life.md](beast-life.md)。蓋好時擺在井邊，那裡的瓜棚會收進庫房。
+
 ## 回府與晨起（`99-rn-home-7-return.js`）
 
 - `HOME.goHome()`：選單「回府」，站定三秒到家，走動、被打中就取消。`goWhy()` 回傳不能回去的原因（戰鬥、塔、秘境、比試、衝關、空中、水裡、已在家）。出門站在 `HOME.outside()`：房間資料有 `out()` 就用它，否則用該房間外面那道門。

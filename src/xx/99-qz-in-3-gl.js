@@ -313,7 +313,7 @@ function slim(m, g) {
   const cv = new Uint8Array(V.length * STR), F = new Float32Array(cv.buffer); V.forEach((v, i) => { const sm = v < 0, o = sm ? -1 - v : v; cv.set(m.cv.subarray(o * STR, o * STR + STR), i * STR); if (sm) { const p = rep[o] * 7; F[i * 7] = f[p]; F[i * 7 + 1] = f[p + 1]; F[i * 7 + 2] = f[p + 2]; } });
   return m.sl = { key, cv, ci: new Uint32Array(I), nv: V.length, n: I.length, p: n[0], s: n[1], l: n[2], h: n[3] };
 }
-const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[170e3, .018], [225e3, .042], [290e3, .068]] };      // 物件的三角形總數、收到多細
+const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[150e3, .018], [176e3, .030], [225e3, .042], [290e3, .068]] };      // 物件的三角形總數、收到多細
 function bake() {
   freeBT(); bDirty = 0; bQ = qName; const G = new Map(); for (const o of IN.objs) { const m = calm(o) && meshOf(o); if (!m || !m.cv) continue; if (!G.has(o.house)) G.set(o.house, []); G.get(o.house).push(o); }
   let tot = 0; for (const L of G.values()) for (const o of L) tot += o.m.n / 3; const lq = LIM[qName], g0 = lq ? lq.reduce((a, q) => tot >= q[0] ? q[1] : a, 0) : 0, src = m => g0 ? slim(m, g0) : m; ST.slim = g0; ST.objTris = tot;
