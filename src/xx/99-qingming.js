@@ -1085,7 +1085,7 @@ XX.tick.push(Object.assign(function qmTick(dt) {
   }
   treesIn(!!(S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6 && inPlain(S.cam.pos[0], S.cam.pos[2])));
   if (low && built && !(XX.solid && XX.solid.on)) { const o = { x: OX - P.x, y: P.y - OY, z: P.z - OZ }; QM.collideL(o, .34); if (o.hit) { P.x = OX - o.x; P.z = o.z + OZ; P.vx *= .6; P.vz *= .6; } }
-  const lk = S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 30, 0, 1) : 0; if (lk === 1 && LOW.k < .05) LOW.k = 1;   // [XX sky] teleported down: no fade through the valley mist
+  const lk = S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 16, 0, 1) : 0; if (lk === 1 && LOW.k < .05) LOW.k = 1;   // [XX sky] teleported down: no fade through the valley mist
   LOW.k += (lk - LOW.k) * (1 - Math.exp(-dt * 3));
 }, { label: 'qingming:tick' }));
 // 雲下：天光較暗、偏冷，霧較濃
