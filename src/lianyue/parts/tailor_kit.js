@@ -6,7 +6,7 @@
 // 骨鏈名稱要帶衣名（id），換裝時新舊兩套會短暫並存。
 import { spiral, ruyi } from '../core/motif.js';
 
-export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () => 0.012, xEnd = 0.55 } = {}) {
+export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () => 0.012, xEnd = 0.55, metal = null } = {}) {
   const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW, PAL, form, rest } = ctx, { lerp, clamp, smooth } = kit, PI = Math.PI, TAU = 2 * PI, J = form.joints, S = J.L_upperArm, q = (S[1] - J.hips[1]) / 0.398, W = (p) => { const k = clamp((Math.abs(p[0]) - S[0]) / (0.06 * q)), y = S[1] - 0.030 * q; return anat.bodyWeights(k > 0 && p[1] < y ? [p[0], lerp(p[1], y, k), p[2]] : p); }, // 袖子比手臂寬，袖底也要算在手臂上
      yW = J.spine[1] + 0.004, yN = J.neck[1], V = (x, y, z) => new GX.Vector3(x, y, z);
   const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
@@ -42,7 +42,7 @@ export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () =>
   }
   const srcSkin = (src) => (p, i) => W(src[i]);
   /** 裁片直接上身 */
-  const wear = (B, mat, o, opts = {}) => { const c = cut(B, o); rig.add(c.geo, mat, { name: `${id}_cloth`, skin: srcSkin(c.src), lod: 0.4, ...opts }); return c; };
+  const wear = (B, mat, o, opts = {}) => { const c = cut(B, o); rig.add(c.geo, mat, { name: `${id}_cloth`, skin: srcSkin(c.src), lod: 0.5, ...opts }); return c; };
   /** 沿裁片邊界做立體滾邊。keep(p) 篩選要留的段落 */
   function trim(c, mat, { r = [0.0019, 0.0013], lift = 0.0008, keep = null, outlineScale = 0.55 } = {}) {
     const G = []; for (const e of c.edges) { let runs = [{ pts: e.pts, closed: e.closed }]; if (keep) { runs = []; let cur = []; for (const s of e.closed ? [...e.pts, e.pts[0]] : e.pts) if (keep(s.p)) cur.push(s); else { if (cur.length > 2) runs.push({ pts: cur }); cur = []; } if (cur.length > 2) runs.push({ pts: cur, closed: e.closed && cur.length > e.pts.length }); }
@@ -70,7 +70,7 @@ export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () =>
     // fold：褶子的背光側另加一道暗影（布面起伏太小，單靠法線在卡通色階裡看不出來）
     const sh = (p, i, uv0) => { const uv = un(uv0), k = lerp(0.80, 1, smooth(0, 0.10, uv[1])); if (!fold) return k; const a = shape ? shape(...uv) : lerp(a0, a1, uv[0]), f = Math.sin(a * 9 + 0.7 * Math.sin(a * 2)) + 0.45 * Math.sin(a * 17 + 1); return k - fold * smooth(0.25, 1.2, -f) * smooth(0.02, 0.30, uv[1]); };
     const inset = (g) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) { const u = 0.003 + 0.994 * U.getX(i), v = (0.005 + 0.990 * U.getY(i)) * vk(U.getX(i)); rect ? U.setXY(i, lerp(rect[0], rect[2], u), lerp(rect[1], rect[3], v)) : U.setXY(i, u, v); } return g; }; // 避免貼圖上下緣互相滲色
-    rig.add(inset(kit.grid((u, v) => at(u, v), nu, nv, { flip })), mat, { name: `${id}_${name}`, skin: rect || phys ? (p, i, uv) => skinUV(...un(uv), p) : sk, shade: sh, lod: 0.45, outline: !lining, ...(color && { color: (p, i, uv) => color(...un(uv)) }) }); if (lining) rig.add(kit.grid((u, v) => at(u, v, linOff), Math.round(nu * 0.7), Math.round(nv * 0.7), { flip: !flip }), lining, { name: `${id}_${name}_lin`, skin: sk, outline: false, shade: 0.9, lod: 0.45 });
+    rig.add(inset(kit.grid((u, v) => at(u, v), nu, nv, { flip })), mat, { name: `${id}_${name}`, skin: rect || phys ? (p, i, uv) => skinUV(...un(uv), p) : sk, shade: sh, lod: phys ? 0.60 : 0.45, outline: !lining, ...(color && { color: (p, i, uv) => color(...un(uv)) }) }); if (lining) rig.add(kit.grid((u, v) => at(u, v, linOff), Math.round(nu * 0.7), Math.round(nv * 0.7), { flip: !flip }), lining, { name: `${id}_${name}_lin`, skin: sk, outline: false, shade: 0.9, lod: phys ? 0.85 : 0.45 });
     if (gold) { const path = []; const n1 = Math.round(nv * 0.8), n2 = nu; if (edge[0]) for (let j = 0; j < n1; j++) path.push([0, lerp(0.02, 1, j / n1)]); for (let j = 0; j <= n2; j++) path.push([j / n2, 1]); if (edge[2]) for (let j = 1; j <= n1; j++) path.push([1, lerp(1, edge[2] < 1 ? edge[2] : 0.02, j / n1)]); /* edge[2] 小於 1：右側滾邊從這個高度才開始（上段藏在別片底下） */ const P = path.map(([u, v]) => at(u, v, -0.0010)), m = path.length - 1, look = (t) => { const f = clamp(t) * m, i = Math.min(m - 1, Math.floor(f)); return [lerp(path[i][0], path[i + 1][0], f - i), lerp(path[i][1], path[i + 1][1], f - i)]; }; const c = new GX.CatmullRomCurve3(P.map((p) => V(...p)), false, 'centripetal'), F = (t) => c.getPoint(clamp(t)); F.tangent = (t) => c.getTangent(clamp(t)); rig.add(kit.tube(F, r, { segs: m, radial: 6, up: (t, p) => [p.x, 0.001, p.z - cz] }), gold, { name: `${id}_trim`, skin: (p, i, uv) => { const [u, v] = look(uv[1]); return skinUV(u, v, p); }, outlineScale: 0.55 }); }
     return { CH, at, skinUV };
   }
@@ -120,7 +120,7 @@ export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () =>
   /** 布紋：極淡的斜織 */
   const weave = (x, w, h, c, a = 0.05, n = 7) => { x.save(); x.globalAlpha = a; x.strokeStyle = c; x.lineWidth = 1.5; for (let i = -h; i < w; i += n) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); } x.restore(); };
   const fabric = (name, o) => toon({ name: `${id}_${name}`, kind: 'silk', tint: 'A', side: GX.DoubleSide, recv: 0.45, soft: 0.045, rim: 0.06, shade: '#c9cbe0', shade2: '#adb0cd', thr2: 0.10, spec: '#121216', line: '#3c4458', ...o });
-  const gold = toon({ name: 'gold', kind: 'metal', color: PAL.gold }), dawnMat = (name = 'dawn', o = {}) => toon({ name: `${id}_${name}`, kind: 'silk', tint: 'hairband', color: '#4c5f9a', side: GX.DoubleSide, recv: 0.35, shade: '#cdbfd6', shade2: '#b49fc0', line: '#6b4a52', ...o, ...(o.map ? { color: '#ffffff' } : {}) });
+  const gold = metal || toon({ name: 'gold', kind: 'metal', color: PAL.gold }), dawnMat = (name = 'dawn', o = {}) => toon({ name: `${id}_${name}`, kind: 'silk', tint: 'hairband', color: '#4c5f9a', side: GX.DoubleSide, recv: 0.35, shade: '#cdbfd6', shade2: '#b49fc0', line: '#6b4a52', ...o, ...(o.map ? { color: '#ffffff' } : {}) });
   return { cloth, zN, GX, V, TAU, PI, q, S, J, W, nx, yW, yN, yA, cz, row, garment, cut, wear, trim, dL, dR, vL, collarOf, legSkin: (p) => W([Math.max(p[0], 0.03), p[1], p[2]]), cone, panel, hemLen, sleeve, hoop, armC, tubeAt, armSkin, both, one, belt, beltCord, beltAt, onBelt, wSkin, trousers, boots, legsSDF, dawn, cloud, ruyi, weave, fabric, gold, dawnMat, E0, canvasTex, spiral };
 }
 

@@ -12,6 +12,7 @@ const MEN = { sex: 'm', parts: ['head_men', 'hands_kit'], sliders: ['height', 'h
     m_cloud: { name: '雲鬢半攏', parts: ['hair_men:m_cloud'], slots: ['gold', 'jade'] }, m_braid: { name: '側編長辮', parts: ['hair_men:m_braid'], slots: ['hairband', 'gold'] }, m_plain: { name: '素束髮', parts: ['hair_plain'], slots: ['silver'] } },
   outfits: {
     xiaochuan: { name: '曉川衣', parts: ['robe_xiaochuan'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade'] }, xingbiao: { name: '行鏢勁裝', parts: ['robe_xingbiao'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold'] },
+    shuangque: { name: '霜闕銀袍', parts: ['robe_shuangque'], slots: ['a_main', 'a_navy', 'silver', 'jade'] },
     m_plain: { name: '素布衣', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
 const COLORS = { hair: '#323f5c', hairTip: '#a9b4c8', iris: '#3f938c', a_main: '#f3efe6', a_teal: '#458790', a_navy: '#364369', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };
