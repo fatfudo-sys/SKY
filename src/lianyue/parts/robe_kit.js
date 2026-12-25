@@ -26,7 +26,7 @@ export function makeRobe(ctx, T, { id }) {
   /* ───────── 廣袖 ───────── */
   const armC = T.armC, both = T.both;
   /** x0 起、x1 袖口；drop 袖口垂深；mat 外袖、lining 襯裡、veil 外罩薄紗（多長出 ext 公尺） */
-  function wide({ x0, x1, drop, mat, lining = null, veil = null, ext = 0.030, segs = 4, chains = 4, back = 0.15, body = 0.034, e: e1 = 0.019, nu = 36, nv = 16, r = [0.0034, 0.0022], under = 0.02, opt = {}, veilFrom = 0, veilRect = null, corner = 0.11 }) {
+  function wide({ x0, x1, drop, mat, lining = null, veil = null, ext = 0.030, segs = 4, chains = 4, back = 0.08, body = 0.034, e: e1 = 0.019, nu = 36, nv = 16, r = [0.0034, 0.0022], under = 0.02, opt = {}, veilFrom = 0, veilRect = null, corner = 0.11 }) {
     const E = J.L_forearm[0], top = (s) => lerp(x0, x1, s), bot = (s) => { const e = e1, [cy, , ry] = armC(top(clamp(s))); return cy - lerp(ry + e + under, drop, Math.pow(smooth(-0.10, 0.92, s), 0.9)); };
     const axis = (s, t) => armC(top(clamp(s)))[1] + (0.022 * s - back * (1 - s) * (1 - 0.25 * s)) * Math.pow(clamp(t), 1.15); // 深度：越靠手肘的布越往後垂，手臂放下時袖子才有寬度
     /** u 0 頂 → 前片 → .5 底 → 後片 → 1；s 0 肩側 1 袖口 */
@@ -47,7 +47,7 @@ export function makeRobe(ctx, T, { id }) {
     return { at, skin, CH, bot, axis, top };
   }
   /** 袖角流蘇：掛在袖口那條鏈的末端 */
-  function sleeveTassel(Z, { len = 0.055, cord }) { const k = Z.CH.L_.length - 1, tip = Z.at(0.5, 0.86, 0), y0 = tip[1] + 0.004, y1 = y0 - 0.030 - len; for (const [n, m] of [['L_', 1], ['R_', -1]]) { const c = rig.chain(`${n}${id}_sleeveTassel`, Z.CH[n][k].bones.at(-1), [y0, lerp(y0, y1, 0.4), y1].map((y) => [tip[0] * m, y, tip[2]]), { like: `${n}sleeveTassel`, stiffness: 0.05, damping: 0.12, radius: 0.012, ignore: [n + 'upperArm', n + 'forearm'] }), sk = (p) => chainW(c, (y0 - p[1]) / (y0 - y1)), t = kit.tassel([tip[0] * m, y0 - 0.014, tip[2]], len, 0.0062, 8); rig.add(kit.bead([tip[0] * m, y0 - 0.009, tip[2]], 0.0058, 9), jade, { name: `${id}_bead`, skin: sk, outlineScale: 0.6 }); rig.add(t.knot, gold, { name: `${id}_bead`, skin: sk, outlineScale: 0.5 }); rig.add(t.threads, cord, { name: `${id}_tassel`, skin: sk, shade: 0.9 }); } }
+  function sleeveTassel(Z, { len = 0.055, cord }) { const k = Z.CH.L_.length - 2, sx = lerp(0.20, 1, k / (k + 1)), tip = Array.from({ length: 61 }, (_, i) => Z.at(0.5, 0.5 + i / 120, 0)).reduce((a, b) => (Math.abs(b[0] - Z.top(sx)) < Math.abs(a[0] - Z.top(sx)) ? b : a)), /* 正對一條骨鏈的袖底，袖子怎麼摺都不會離開 */ y0 = tip[1] + 0.004, y1 = y0 - 0.030 - len; for (const [n, m] of [['L_', 1], ['R_', -1]]) { const c = rig.chain(`${n}${id}_sleeveTassel`, Z.CH[n][k].bones.at(-1), [y0, lerp(y0, y1, 0.4), y1].map((y) => [tip[0] * m, y, tip[2]]), { like: `${n}sleeveTassel`, stiffness: 0.05, damping: 0.12, radius: 0.012, ignore: [n + 'upperArm', n + 'forearm'] }), sk = (p) => chainW(c, (y0 - p[1]) / (y0 - y1)), t = kit.tassel([tip[0] * m, y0 - 0.014, tip[2]], len, 0.0062, 8); rig.add(kit.bead([tip[0] * m, y0 - 0.009, tip[2]], 0.0058, 9), jade, { name: `${id}_bead`, skin: sk, outlineScale: 0.6 }); rig.add(t.knot, gold, { name: `${id}_bead`, skin: sk, outlineScale: 0.5 }); rig.add(t.threads, cord, { name: `${id}_tassel`, skin: sk, shade: 0.9 }); } }
 
   /* ───────── 飄帶 ───────── */
   /** P 折線、sd 寬度方向（或 fn(t)）、w(t) 半寬。like 決定手感與碰撞；end：尾端剪成斜角 */

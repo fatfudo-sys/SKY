@@ -125,7 +125,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   for (let i = 0; i < NC; i++) { const k = (i + 1) % NC; idx.push(poleT, vid[0][0][i], vid[0][0][k], poleB, vid[1][NR - 1][k], vid[1][NR - 1][i]); }
 
   /* 附加頂點（眼瞼厚度、口腔）：以主網格頂點 + 位移描述 */
-  const uvF = (x, y, z) => [0.5 + (x + Math.sign(x) * 0.0038 * Math.log(1 + Math.exp((0.062 - z) / 0.007))) / 0.3, (y - 1.395) / 0.225]; // 側面依深度展開，避免貼圖拉長
+  const UY = Math.min(1.395, F.chinY - 0.0265), uvF = (x, y, z) => [0.5 + (x + Math.sign(x) * 0.0038 * Math.log(1 + Math.exp((0.062 - z) / 0.007))) / 0.3, (y - UY) / 0.225]; // 側面依深度展開，避免貼圖拉長
   const extra = []; // {pos(p), n, uv, col, face, ol}
   const base = V.length, addX = (o) => base + extra.push(o) - 1;
   const lashC = rgb('#7a3b34'), rimLo = rgb('#e9b3a2'), white = [1, 1, 1];
@@ -185,7 +185,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
 
   /* 5. 臉部貼圖：腮紅、唇、眼影（髮際線與明暗由 shader 解析計算） */
   const faceTex = canvasTex(1024, 1024, (x, W, Hh) => {
-    const X = (m) => (0.5 + m / 300) * W, Y = (y) => (1 - (y - 1.395) / 0.225) * Hh, K = W / 300; // mm → px
+    const X = (m) => (0.5 + m / 300) * W, Y = (y) => (1 - (y - UY) / 0.225) * Hh, K = W / 300; // mm → px
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, Hh);
     const blob = (cx, cy, rx, ry, c, a, rot = 0) => { x.save(); x.translate(X(cx), Y(cy)); x.rotate(rot); x.scale(rx * K, ry * Hh / 210); const gr = x.createRadialGradient(0, 0, 0, 0, 0, 1); const [r, g2, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); for (let i = 0; i <= 8; i++) { const t = i / 8; gr.addColorStop(t, `rgba(${r},${g2},${b},${a * Math.pow(1 - t * t, 1.6)})`); } x.fillStyle = gr; x.fillRect(-1, -1, 2, 2); x.restore(); };
     paintFace(x, { X, Y, K, W, Hh, blob });
