@@ -9,9 +9,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const isGear = id => { const it = ITEMS[id]; return !it || !!it.gen || !!TL.gearSlotOf(it); };
 const iname = id => (ITEMS[id] ? ITEMS[id].name : id);
 /** Paint the pictures of a small part of the page at once instead of waiting in the queue behind the grid. */
-const paint = n => { for (const c of n.querySelectorAll('canvas.xx-ii:not([data-ok])')) { c.dataset.ok = 1; c.getContext('2d').drawImage(I.canvas(c.dataset.ii, c.width), 0, 0, c.width, c.height); } };
+const paint = n => { for (const c of n.querySelectorAll('canvas.xx-ii:not([data-ok])')) { c.dataset.ok = 1; const i = c.dataset.ii, x = i[1] === ':' && I.engine.ext[i[0]]; if (x) x.draw(c.getContext('2d'), i, c.width); else c.getContext('2d').drawImage(I.canvas(i, c.width), 0, 0, c.width, c.height); } };
 /** Picture html for lists elsewhere (equipment on its slot plate); '' for unknown ids, so callers can use it blindly. */
-const icon = (id, px) => (!ITEMS[id] ? '' : !isGear(id) ? I.tag(id, px || 28) : XX.gearIcons ? XX.gearIcons.tag(id, px || 28, { plate: true }) : '');
+const icon = (id, px, key) => (!ITEMS[id] ? '' : !isGear(id) ? (key && XX.itemVar ? XX.itemVar.tag(id, px || 28, key) : I.tag(id, px || 28)) : XX.gearIcons ? XX.gearIcons.tag(id, px || 28, { plate: true }) : '');
 // ---- equipment in long lists: a dark seat in the markup, the picture once the row comes near the visible part ----
 const ref = s => { if (s[0] !== '@') return s; const a = s.slice(1).split(','); return { cat: a[0], b: +a[1], g: +a[2], q: +a[3], els: a[4] ? a[4].split('-') : [] }; };
 /** r: an item id or { cat, b, g, q, els }. Call gearFill(scroller) after the markup is in the page. */

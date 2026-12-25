@@ -175,10 +175,7 @@ if (typeof addEventListener === 'function') {
   addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.code === 'KeyL' && (XX.state === 'play' || on)) {
-      e.preventDefault();
-      toggle();
-    } else if (e.code === 'Escape' && on) {
+    if (e.code === 'Escape' && on) {      // L 鍵由 93-0-craft-kit.js 接手
       close();
     }
   });
