@@ -313,7 +313,13 @@ function slim(m, g) {
   const cv = new Uint8Array(V.length * STR), F = new Float32Array(cv.buffer); V.forEach((v, i) => { const sm = v < 0, o = sm ? -1 - v : v; cv.set(m.cv.subarray(o * STR, o * STR + STR), i * STR); if (sm) { const p = rep[o] * 7; F[i * 7] = f[p]; F[i * 7 + 1] = f[p + 1]; F[i * 7 + 2] = f[p + 2]; } });
   return m.sl = { key, cv, ci: new Uint32Array(I), nv: V.length, n: I.length, p: n[0], s: n[1], l: n[2], h: n[3] };
 }
-const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[150e3, .018], [176e3, .030], [225e3, .042], [290e3, .068]] };      // 物件的三角形總數、收到多細
+const LIM = { low: [[90e3, .025], [125e3, .045], [165e3, .075]], med: [[150e3, .018], [165e3, .030], [180e3, .038], [215e3, .048], [270e3, .068]] };      // 物件的三角形總數、收到多細
+// 單獨畫的那些（會動的、有門簾的）東西多的時候也用收過的那份；一幀最多做一個
+let thF = -1; function thinOf(m, o) {
+  const g = ST.slim; if (!g || bQ !== qName || !m.cv || m.n < 1800 || o.held) return m; const key = g * 1000 | 0; if (m.th && m.th.key === key) return m.th.m; if (thF === frame) return m; thF = frame;
+  if (m.th && m.th.m !== m) { const q = m.th.m; gl.deleteVertexArray(q.vi); gl.deleteVertexArray(q.vao); if (q.vb) gl.deleteBuffer(q.vb); if (q.ib) gl.deleteBuffer(q.ib); } const s = slim(m, g); if (s.n > m.n * .9 || !s.n) { m.th = { key, m }; return m; }
+  const u = K.upload({ u8: s.cv, f: new Float32Array(s.cv.buffer), nv: s.nv, ix: s.ci, ni: s.n }); u.p = s.p; u.s = s.s; u.l = s.l; u.h = s.h; u.r = m.r; u.top = m.top; u.y0 = m.y0; u.box = m.box; u.vi = inst(u); m.th = { key, m: u }; return u;
+}
 function bake() {
   freeBT(); bDirty = 0; bQ = qName; const G = new Map(); for (const o of IN.objs) { const m = calm(o) && meshOf(o); if (!m || !m.cv) continue; if (!G.has(o.house)) G.set(o.house, []); G.get(o.house).push(o); }
   let tot = 0; for (const L of G.values()) for (const o of L) tot += o.m.n / 3; const lq = LIM[qName], g0 = lq ? lq.reduce((a, q) => tot >= q[0] ? q[1] : a, 0) : 0, src = m => g0 ? slim(m, g0) : m; ST.slim = g0; ST.objTris = tot;
@@ -334,7 +340,7 @@ function dBatch(b, g0, g1, bit) {
 }
 function prep() {
   if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs; let nw = 0; if (IN.batch && bDirty && --bWait <= 0 && !(XX.home && XX.home.place && XX.home.place.on)) bake();
-  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o) || o.stk && o.f > .97) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o) || o.stk && o.f > .97) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, thinOf(m, o)); }
   if ((nw > 2 || BT.length && bQ !== qName) && !bDirty) { bDirty = 1; bWait = 45; }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
   const thin = XL.k() < 1, far = qName !== 'high' && qName !== 'ultra' && IN.view && IN.view.h > 18;      // 拉到最遠時草叢只有幾個像素：隔一叢畫一叢
