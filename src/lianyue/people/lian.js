@@ -40,7 +40,7 @@ async function outfit(ctx) {
   const D = await M.apron('skirt_front', { y: (u) => 0.138 - 0.012 * abs(2 * u - 1), wa: (v) => lerp(0.92, 0.98, v), rows, off: 0.0290, chains: 5, segs: 4, wm: 470, stops, bw: 0, cl: pink, legs: 0.22, opt: { damping: 0.20 }, rim: [0, 0, 0], lin: inner, pleat: 9, pleatA: 0.18, pleatC: '150,110,130', art: hemArt(3) });
   /* 圍裙：藍染粗布，紮了白點；右下一灘茶漬，描成了蓮花。貼著裙子的前幅走（同一副骨鏈），邁步時不會穿過去 */
   { const H = 740, dyed = fabric('apron', { ...dark, map: R.panelArt(512, 1024, 430, H, (x, w, h) => { x.fillStyle = NV; x.fillRect(0, 0, w, h); dye(x, w, h); x.fillStyle = 'rgba(230,238,242,.9)'; for (const u of [8, w - 10.6]) x.fillRect(u, 0, 2.6, h); for (const [o, k] of [[10, 3], [17, 1.6]]) { x.fillStyle = '#e6eef2'; x.fillRect(0, h - o - k, w, k); } x.fillStyle = NV; x.beginPath(); x.ellipse(w * 0.60, h - 205, 122, 108, 0, 0, 7); x.fill(); stain(x, w * 0.60, h - 205, 92); }) }), uv = (q, t) => [0.5 + (q - 0.5) * 12 / 14, t * 17 / 22]; // 格子和底下那幅對齊（14×22），兩層才會同彎
-    rig.add(kit.grid((q, t) => D.at(...uv(q, t), lerp(0.0060, 0.0190, t)), 12, 17), dyed, { name: 'lian_apron', skin: (p, _, q) => D.skinUV(...uv(q[0], q[1]), p), lod: 0.5 }); await rest(); }
+    rig.add(kit.grid((q, t) => D.at(...uv(q, t), lerp(0.0060, 0.0210, Math.min(1, t * 1.7))), 12, 17), dyed, { name: 'lian_apron', skin: (p, _, q) => D.skinUV(...uv(q[0], q[1]), p), lod: 0.5 }); await rest(); }
   await M.slacks(null, { bottom: 0.140, e1: 0.016 });
   await M.shoes({ top: 0.200, base: TL, sole: WH, gold: null, paint: (x, w, h, Y) => { x.fillStyle = WH; x.fillRect(0, Y(0.21), w, Y(0.128) - Y(0.21)); x.fillStyle = G; x.fillRect(0, Y(0.128), w, 4); lotus(x, w / 2, Y(0.078), 34, 2.0, WH, 'rgba(244,244,241,.5)'); } });
 

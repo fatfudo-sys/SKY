@@ -206,6 +206,10 @@ createAvatar({ look: { form: 'p_lin' }, weapon: LY.PEOPLE?.lin.weapon })
 - 顏色照「原色」對色槽（`a_main #f4f4f1`、`a_teal #4c9196`、`a_navy #474b6e`、`hairband #4c5f9a`、`gold #d8b77a`）；青底上的線要用深藍或白，青色調暗會變得很豔。材質名不要和衣裝工具組重名（`sash`、`boot`、`thread`…），重名會拿到別人的材質。
 - 循環動作最後一格不要寫在 `t === dur`：和 `t: 0` 重複，姿勢會變成 NaN，整個人不見。
 - 自己的兵器（方遠的重劍「石頭」`people/shitou.js`）：`SWORDS` 裡不可列舉，玩家目錄看不到；`d.knot` 是自己的劍穗，`hold.carry: 'slab'` 是揹門板的姿勢，雙手握法在 `sword/holds.js` 的 `KIND`。
+- 拿在手上的隨身物（阿蓮的茶壺、油紙傘）：動作片段寫 `carry: 1`，`animator` 每幀把它放在 `rig.carry`；部位檔用 `rig.bone()` 給物件一根自己的骨頭，在 `rig.updaters` 裡讀 `rig.carry`，在手上與收在身上兩個位置之間過渡。沒寫 `carry` 的動作（跑、坐、打）自動收起。
+- 疊在裙子外面的布（圍裙、短褂下擺）不要另開骨鏈：用裙子回傳的 `at(u, v, 離面)` 與 `skinUV(u, v, p)` 貼著走，格線與底下那幅對齊，邁步才不會互相穿過。
+- 青梅竹馬男女共用的小木劍、藍頭帶、佩劍「同行」在 `people/qingmei.js`。
+- `people.js` 裡不要在行尾寫 `//` 註解：打包器 `tools/bundle-esm.mjs` 掃描匯出宣告時會把 `}, //` 當成正規式，後面遇到 `*/` 就停不下來。說明寫在整行的 `/* … */`。
 - 底子體格的髮型與衣裳人物也認得（只是不列出來），比對臉時用同一頭中性髮：
   `node tools/cast.mjs OUT.png --who p_fang,p_awu,p_bond,mYouth --view face,q34,side --look '{"hair":"b_low.f_swept","outfit":"m_plain"}'`
 - 看揹、拔、收、打：`--weapon shitou --stance sheathed --clips walk@1.35,run@4.4 --times …`；動作名後面加 `=drawn`／`=sheathed` 會真的拔或收，`attack` 是一般攻擊。`cast` 印出的面數是擺好姿勢後真的會畫的（連兵器與描邊）。

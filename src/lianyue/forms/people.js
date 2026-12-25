@@ -9,6 +9,7 @@ import { SQUARE } from './face_presets.js';
 import '../people/clips_fang.js';
 import '../people/clips_lin.js';
 import '../people/clips_men.js';
+import '../people/clips_mei.js';
 
 export const PEOPLE = {
   /* 方遠：老實寬厚。方臉平顴、垂尾溫眼、又濃又直的眉、左眉尾斷一截；倒梯形的身板背著門板寬的重劍「石頭」 */
@@ -64,15 +65,16 @@ export const PEOPLE = {
       lids: { name: '阿蓮', ...lid(-18.4, -2.2, 21.8, -1.4, 7.8, 0.47, 6.4, 0.54), iris: [11.2, 11.8], crease: 4.4, close: 5.2, lash: [0.95, 0.6, 0.8, 0.9] },
       brow: { name: '阿蓮', path: [[-16.5, 25.4], [-8.5, 26.0], [0, 25.6], [9, 23.8], [18, 20.6], [27, 16.2]], half: 1.05, soft: 1 },
       nose: { name: '阿蓮', h: 0.90, wide: 0.90, wing: 0.15, bridge: 0.84, up: 0.0008 }, lips: { name: '阿蓮', w: 0.86, up: 1.06, lo: 1.16, curve: 2.8, bow: 0.9 }, paint: { blush: 0.24, plane: 0.45, lip: 0.70, lipC: '#e7938c', shadow: 0.18 } },
-    colors: { skin: '#ffeadc', hair: '#3a2a24', hairTip: '#57423a', iris: '#6a5546', a_main: '#f6edea', a_teal: '#9fc4cf', a_navy: '#3f5d86', hairband: '#8a6644', gold: '#a98055' }, hair: 'b_long.f_mid', outfit: 'w_subu' },
+    colors: { skin: '#ffeadc', hair: '#3a2a24', hairTip: '#57423a', iris: '#80603f', a_main: '#f6edea', a_teal: '#9fc4cf', a_navy: '#3f5d86', hairband: '#8a6644', gold: '#a98055' },
+    hair: ['竹匙低髻', 'p_lian:hair', ['hairband']], outfit: ['藍染圍裙', 'p_lian:outfit', ['a_teal', 'a_main', 'a_navy', 'gold', 'hairband']], stance: 'p_lian_idle', gesture: 'p_lian_ear', clips: { walk: 'p_lian_walk', talk: 'p_lian_talk' }, weapon: null },
   /* 青梅竹馬（女）：圓朗的臉、亮而有神的眼、神氣的粗眉 */
   bondf: { name: '青梅竹馬', age: 20, base: 'fYouth', H: 1.65, build: { leg: 0.010, sh: 1.02, ch: 0.99, wa: 0.97, hp: 0.97, lm: 1.02, nk: 0.98, head: 0.985 },
-    face: { shape: { apple: 2.2, inner: 2.2, zygoma: 1.0, socket: 2.8, brow: 1.4, hollow: 0, chin: 2.0, chinW: 9, groove: 1.7, jaw: 0.6 }, long: 0.945, chin: 1.26, jaw: 1.12, cheek: 1.015, temple: 0.99, edge: -0.001, gap: 0.0006, eyeK: 1.03, low: 0.2,
+    face: { shape: { apple: 2.2, inner: 2.2, zygoma: 1.0, socket: 2.8, brow: 1.4, hollow: 0, chin: 2.0, chinW: 9, groove: 1.7, jaw: 0.6 }, long: 0.940, chin: 1.32, jaw: 1.16, cheek: 1.020, temple: 0.99, edge: -0.001, gap: 0.0008, eyeK: 1.04, low: -0.6,
       lids: { name: '青梅', ...lid(-17.6, -2.8, 20.4, 3.6, 11.2, 0.56, 10.4, 0.50, 0.44), iris: [12.6, 13.8], crease: 3.2, close: 8.4, lash: [1.05, 1.2, 0.8, 0.9] },
-      brow: { name: '青梅', path: [[-15.5, 21.6], [-8, 23.8], [1, 26.4], [11, 28.6], [18.5, 28.6], [27, 25.4]], half: 1.70, soft: 0.6 },
-      nose: { name: '青梅', h: 0.88, wide: 0.92, wing: 0.2, bridge: 0.78, up: 0.0016 }, lips: { name: '青梅', w: 1.12, up: 0.86, lo: 1.0, curve: 3.0, bow: 0.8 }, mark: 'k_fang', paint: { blush: 0.24, plane: 0.5, lipC: '#e88878', lip: 0.70 } },
+      brow: { name: '青梅', path: [[-15.5, 23.4], [-8, 25.2], [1, 27.2], [11, 28.8], [18.5, 28.4], [27, 24.8]], half: 1.95, soft: 0.6 },
+      nose: { name: '青梅', h: 0.88, wide: 0.92, wing: 0.2, bridge: 0.78, up: 0.0016 }, lips: { name: '青梅', w: 1.18, up: 0.90, lo: 1.04, curve: 3.4, bow: 0.8 }, mark: 'k_fang', paint: { blush: 0.26, plane: 0.5, lipC: '#e88878', lip: 0.70 } },
     colors: { skin: '#fbe2cd', hair: '#4a2f24', hairTip: '#6d4634', iris: '#3f7299', a_main: '#eef1f4', a_teal: '#7f98b4', a_navy: '#4a6484', hairband: '#3e63a0', gold: '#8fab62', silver: '#cfd6e2' },
-    hair: ['藍帶高馬尾', 'p_bondf:hair', ['hairband']], outfit: ['藍灰短褂', 'p_bondf:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold', 'silver']], weapon: { id: 'tongxing', tier: 0 } },
+    hair: ['藍帶高馬尾', 'p_bondf:hair', ['hairband']], outfit: ['藍灰短褂', 'p_bondf:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold', 'silver']], stance: 'p_bondf_idle', gesture: 'p_bondf_band', weapon: { id: 'tongxing', tier: 0 } },
 };
 
 /** 人物自己的部位檔（用到才載入；wardrobe.js 併進 LOAD） */
@@ -82,6 +84,7 @@ export const PEOPLE_LOAD = {
   p_bond: () => import('../people/bond.js'),
   p_awu: () => import('../people/awu.js'),
   p_bondf: () => import('../people/bondf.js'),
+  p_lian: () => import('../people/lian.js'),
 };
 
 /** 人物 → 完整的體格定義。D：底子體格的定義 */
