@@ -32,7 +32,10 @@ const T = {
   flyPull: .38, sprintPull: .08,
   autoRot: 1.15, autoRotDelay: 1.1,
   lockAngle: .34, lockK: 3.6, lockDist: 4.6, lockDistK: .38, lockDistMax: 13,
-  colIn: 30, colOut: 3.5, colMargin: .3, colMinR: .7,
+  camR: .25,             // radius of the ball that is swept from her head to the camera (the near plane's corners lie within .18)
+  colOut: 3.2, colHold: .22,                // out: rate (1/s) after a short wait; in: at once, and begun early for what the next quarter second brings
+  roomy: 3,              // m: with less than this behind her a better direction is looked for
+  fadeFar: 1.25, fadeNear: .4, fovTight: 15,   // she fades and the lens widens when there is no room
   shake: 1, defaultPitch: -.16, defaultDist: 6.2,
   // meditation
   medHpPct: .03, medMpPct: .07, medDelay: .8, medHover: .24,
@@ -401,30 +404,24 @@ const CAMS = {
   on: true, init: false, fov: T.fov, fovKick: 0, look: [0, 0, 0], fx: 0, fy: 0, fz: 0, dist: 6, sx: 0, sy: 0, lockX: 0, lockY: 0, lockD: 0,
   lastYaw: 0, lastPitch: 0, lastDist: 0, idleT: 9, trauma: 0, side: 1, px: 0, pz: 0, blocked: false
 };
-const near = []; let nearN = 0;
-function colTop(c) { if (c.top == null && c.h != null) c.top = hAt(c.x, c.z) + c.h; return c.top == null ? 1e9 : c.top; }
-function inCollider(c, x, y, z, m) {
-  if (y > colTop(c) + m || (c.bot != null && y < c.bot - m)) return false;
-  const dx = x - c.x, dz = z - c.z;
-  if (c.hw == null) { const R = (c.r || 0) + m; return dx * dx + dz * dz < R * R; }
-  const yw = c.yaw || 0, cs = Math.cos(yw), sn = Math.sin(yw), lx = cs * dx - sn * dz, lz = sn * dx + cs * dz;
-  return Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m;
+// ---- where the lens may be ------------------------------------------------------------------------------------------
+// A ball is swept from her head (free space, she stands there) to the wanted place against everything solid: XX.solid.sweep (12-solid.js) knows the drawn
+// triangles of all buildings, boats, terrain, water, grown rock, boulders and big trunks. The camera therefore always stays in the space she can move in.
+const SOLQ = XX.solid, KO = [[0, -.3], [0, -.6], [0, -.95], [0, -1.2], [0, .25], [0, .6], [.32, -.12], [-.32, -.12], [.65, -.15], [-.65, -.15], [.35, -.55], [-.35, -.55], [1.05, -.2], [-1.05, -.2], [1.6, -.3], [-1.6, -.3]];
+const AIM = { v: new Float32Array(KO.length), i: 0, pick: -1, y: 0, p: 0, hold: 0, yr: 0, room: 14, roomT: 14, rt: 0, lastY: 0, tight: 0, px: 0, pz: 0, slim: 0, slimT: 0 }, OUT = [0, 0, 0];
+const sweep = (ax, ay, az, bx, by, bz, r) => SOLQ && SOLQ.sweep ? SOLQ.sweep(ax, ay, az, bx, by, bz, r) : 1;
+const ARM = { hx: 0, hy: 0, hz: 0, fx: 0, fy: 0, fz: 0, sx: 0, sy: 0, L: 1, x: 0, y: 0, z: 0 };
+// free way (m) from her head towards the camera place that belongs to yaw / pitch / distance; ox, oz: she and the focus moved by that much
+function armFree(yaw, pitch, dist, ox, oz) {
+  const A = ARM, cp = Math.cos(pitch), x = A.hx + ox, z = A.hz + oz;
+  A.x = A.fx + ox - Math.cos(yaw) * A.sx - Math.sin(yaw) * cp * dist; A.y = A.fy + A.sy - Math.sin(pitch) * dist; A.z = A.fz + oz + Math.sin(yaw) * A.sx - Math.cos(yaw) * cp * dist;
+  const dx = A.x - x, dy = A.y - A.hy, dz = A.z - z; A.L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3;
+  let f = sweep(x, A.hy, z, A.x, A.y, A.z, T.camR) * A.L; if (f < .9) f = Math.max(f, sweep(x, A.hy, z, A.x, A.y, A.z, .17) * A.L);   // a crack between two houses: the smallest ball the near plane fits into
+  return f;
 }
-function gatherNear(x, y, z, R) {
-  nearN = 0; const L = XX.colliders; if (!L) return;
-  for (let i = 0; i < L.length; i++) {
-    const c = L[i]; if (!c || c.off || c.noCam) continue;
-    const ext = c.hw == null ? (c.r || 0) : Math.hypot(c.hw, c.hd);
-    if (ext < T.colMinR) continue;                                           // posts, lanterns, trunks: never pull the camera in
-    if (Math.abs(c.x - x) > R + ext || Math.abs(c.z - z) > R + ext) continue;
-    if (inCollider(c, x, y, z, .05)) continue;                               // the focus itself is inside (standing in a doorway)
-    near[nearN++] = c;
-  }
-}
-function camBlocked(x, y, z) {
-  if (y < hAt(x, z) + .25) return true;
-  for (let i = 0; i < nearN; i++) if (inCollider(near[i], x, y, z, .18)) return true;
-  return false;
+function armPlace(yaw, pitch, dist) {   // the place only
+  const A = ARM, cp = Math.cos(pitch); A.x = A.fx - Math.cos(yaw) * A.sx - Math.sin(yaw) * cp * dist; A.y = A.fy + A.sy - Math.sin(pitch) * dist; A.z = A.fz + Math.sin(yaw) * A.sx - Math.cos(yaw) * cp * dist;
+  A.L = Math.hypot(A.x - A.hx, A.y - A.hy, A.z - A.hz) || 1e-3;
 }
 function camTick(dt, raw) {
   if (!CAMS.on) return;
@@ -469,7 +466,8 @@ function camTick(dt, raw) {
   // ---- focus point with lag ----
   const eye = P.fly ? 1.12 : 1.42, la = Math.min(1, sp * T.lookAhead / (Math.hypot(P.vx, P.vz) * T.lookAhead + 1e-3)) * T.lookAhead;
   const tx = P.x + P.vx * la, ty0 = P.y + eye + FX.hover + MED.w * (T.medHover - .5) * .8, tz = P.z + P.vz * la;
-  if (!C.init || Math.hypot(P.x - C.px, P.z - C.pz) > 9) { C.init = true; C.fx = tx; C.fy = ty0; C.fz = tz; C.dist = cam.dist; C.sx = 0; }
+  const snapped = !C.init || Math.hypot(P.x - C.px, P.z - C.pz) > 9;
+  if (snapped) { C.init = true; C.fx = tx; C.fy = ty0; C.fz = tz; C.dist = cam.dist; C.sx = 0; }
   else {
     C.fx = damp(C.fx, tx, T.lagXZ, cdt); C.fz = damp(C.fz, tz, T.lagXZ, cdt);
     C.fy = damp(C.fy, ty0, P.air ? T.lagYAir : T.lagY, cdt);
@@ -491,39 +489,64 @@ function camTick(dt, raw) {
   const sx = T.shoulder * (+SET.shoulder || 0) * zs * clamp(want / 6, .6, 1.7) * (1 - lockW * .8) * (1 - MED.w * .7) + C.lockX;
   const sy = T.lift * zs * clamp(want / 6, .6, 2) + C.lockY;
   C.sx = damp(C.sx, sx, 5, cdt); C.sy = damp(C.sy, sy, 5, cdt);
-  let lx = C.fx + rx * C.sx, ly = C.fy + C.sy, lz = C.fz + rz * C.sx;
-  // the shifted look point must not sit inside a wall / below ground either
-  gatherNear(C.fx, C.fy, C.fz, want + 2);
-  if (camBlocked(lx, ly, lz)) { lx = C.fx; lz = C.fz; ly = Math.max(C.fy, hAt(lx, lz) + .3); }
-  // ---- collision: march from the look point towards the wanted position ----
-  let free = want;
-  const n = clamp(Math.ceil(want / .45), 6, 28);
-  for (let i = 1; i <= n; i++) {
-    const t = want * i / n; if (t < .55) continue;
-    if (camBlocked(lx - dx * t, ly - dy * t, lz - dz * t)) { free = Math.max(.9, want * (i - 1) / n - T.colMargin); break; }
+  // ---- the space around her ----
+  const A = ARM, eyeY = clamp(ty0, P.y + .9, P.y + 1.5); if (SOLQ && SOLQ.camNear) SOLQ.camNear(P.x, eyeY, P.z, want + 4);
+  // the arm starts a little off the wall she leans on (else nothing but the tangent is free)
+  { let ox = 0, oz = 0; if (SOLQ && SOLQ.camPush && !P.fly) { OUT[0] = P.x; OUT[1] = eyeY; OUT[2] = P.z; if (SOLQ.camPush(OUT, .62)) { ox = OUT[0] - P.x; oz = OUT[2] - P.z; const l = Math.hypot(ox, oz), k = l > 1e-4 ? sweep(P.x, eyeY, P.z, P.x + ox, eyeY, P.z + oz, .2) * Math.min(1, .4 / l) : 0; ox *= k; oz *= k; } } if (snapped) { AIM.px = ox; AIM.pz = oz; } else { AIM.px = damp(AIM.px, ox, 9, cdt); AIM.pz = damp(AIM.pz, oz, 9, cdt); }
+    if (Math.abs(AIM.px) + Math.abs(AIM.pz) > .01) { const k = sweep(P.x, eyeY, P.z, P.x + AIM.px, eyeY, P.z + AIM.pz, .12); AIM.px *= k; AIM.pz *= k; } }
+  A.hx = P.x + AIM.px; A.hy = eyeY; A.hz = P.z + AIM.pz; A.fx = C.fx + AIM.px; A.fy = C.fy; A.fz = C.fz + AIM.pz; A.sx = C.sx; A.sy = C.sy;
+  // under a roof with a low ceiling (rooms, caves, gate arches): stay closer. Two probes: above her and half way back
+  if (snapped || ++AIM.rt >= 6) {
+    AIM.rt = 0; const up = 5, h1 = sweep(P.x, eyeY, P.z, P.x, eyeY + up, P.z, .1) * up; let h2 = up;
+    if (h1 < 3.4) { const b = 2.6, u = sweep(P.x, eyeY, P.z, P.x - dx / cp * b, eyeY + .1, P.z - dz / cp * b, .12) * .9, qx = P.x - dx / cp * b * u, qz = P.z - dz / cp * b * u; h2 = sweep(qx, eyeY + .1, qz, qx, eyeY + up, qz, .1) * up; }
+    const h = Math.max(h1, h2); AIM.roomT = h < 3.4 ? 2.3 + h * 1.15 : 30;
   }
-  C.blocked = free < want - .01;
-  C.dist = free < C.dist ? damp(C.dist, free, T.colIn, cdt) : damp(C.dist, free, T.colOut, cdt);
-  if (C.blocked && C.dist > free + .6) C.dist = free + .6;
-  const pos = cam.pos;
-  pos[0] = lx - dx * C.dist; pos[1] = ly - dy * C.dist; pos[2] = lz - dz * C.dist;
-  const minY = Math.max(hAt(pos[0], pos[2]) + .35, waterH(pos[0], pos[2]) + .3);
-  if (pos[1] < minY) pos[1] = minY;
+  AIM.room = snapped ? AIM.roomT : AIM.roomT < AIM.room ? damp(Math.min(AIM.room, want + 1), AIM.roomT, 1.8, cdt) : damp(AIM.room, AIM.roomT, 1, cdt);
+  if (!P.fly) want = Math.min(want, Math.max(2.4, AIM.room));
+  // ---- too little room in the chosen direction: the best free direction near it (higher first, then a little sideways) ----
+  const full = armFree(cam.yaw, cam.pitch, want, 0, 0), good = Math.min(want, T.roomy); let pick = -1, sa = SOLQ && SOLQ.slimAt >= 0 ? SOLQ.slimAt : -1;
+  if (full < good * .8 || (AIM.pick >= 0 && full < good * .97)) {
+    const n = snapped ? KO.length : 2; for (let i = 0; i < n; i++) { const k = AIM.i = (AIM.i + 1) % KO.length, o = KO[k], p = clamp(cam.pitch + o[1], -1.3, .45); AIM.v[k] = Math.min(armFree(cam.yaw + o[0], p, want, 0, 0), good * 1.15) / good - Math.abs(o[0]) * (Math.abs(o[0]) > 1.3 ? .6 : .3) - Math.abs(p - cam.pitch) * .2 - (Math.abs(p - cam.pitch) < Math.abs(o[1]) * .5 ? 1 : 0); }
+    if (cdt > 0 || snapped) AIM.hold += cdt; let bv = Math.min(full, good) / good + .12; if (AIM.pick >= 0) { pick = AIM.pick; bv = Math.max(bv - .05, AIM.v[pick] + .1); }
+    if (snapped || AIM.hold > .1) for (let k = 0; k < KO.length; k++) if (AIM.v[k] > bv) { bv = AIM.v[k]; pick = k; }
+    if (pick >= 0 && AIM.v[pick] < Math.min(full, good) / good) pick = -1;
+  } else { AIM.hold = 0; if (full > good * .97) for (let k = 0; k < KO.length; k++) AIM.v[k] = 0; }
+  AIM.pick = pick; const oy = pick < 0 ? 0 : KO[pick][0], op = pick < 0 ? 0 : KO[pick][1], ok = pick < 0 ? 2.6 : 5;
+  if (snapped) { AIM.y = oy; AIM.p = op; } else { AIM.y = damp(AIM.y, oy, ok, cdt); AIM.p = damp(AIM.p, op, ok, cdt); } if (Math.abs(AIM.y) + Math.abs(AIM.p) < .002) AIM.y = AIM.p = 0;
+  const vy = cam.yaw + AIM.y, vp = AIM.p ? clamp(cam.pitch + AIM.p, -1.3, Math.max(.45, cam.pitch)) : cam.pitch, off = AIM.y || AIM.p, free = off ? armFree(vy, vp, want, 0, 0) : full; if (off && SOLQ) sa = SOLQ.slimAt;
+  // ---- distance: never past the first wall; what the turn or her run will bring within a quarter second is met early, then no jump is left ----
+  // a pole close in front of the lens hides a lot: if it stays there, go in front of it, gently
+  const sl = sa < free - .02 && sa > Math.max(1.3, free - 1.5) ? free - sa + .06 : 0; AIM.slimT = sl ? AIM.slimT + cdt : 0; AIM.slim = snapped ? sl : damp(AIM.slim, sl && AIM.slimT < .15 ? AIM.slim : sl, sl ? 7 : 3, cdt);
+  let lim = free - AIM.slim; const wy = snapped ? 0 : clamp(angDiff(cam.yaw, AIM.lastY) / Math.max(cdt, 1e-3), -7, 7); AIM.lastY = cam.yaw; AIM.yr = cdt > 0 ? damp(AIM.yr, wy, 18, cdt) : AIM.yr;
+  lim = Math.max(Math.min(want, lim), .12);
+  let early = 0; if (cdt > 0 && !snapped && (Math.abs(AIM.yr) > .25 || sp > 2)) { const run = sp > 2 ? sweep(A.hx, A.hy, A.hz, A.hx + P.vx * .24, A.hy, A.hz + P.vz * .24, .27) * .24 : 0; for (let k = 1; k <= 3; k++) { const t = k * .08, m = Math.min(t, run), g = C.dist - armFree(vy + AIM.yr * t, vp, want, P.vx * m, P.vz * m); if (g > .05) early = Math.max(early, Math.min(1, cdt / (t - .03)) * g); } }
+  if (snapped) { C.dist = lim; AIM.wait = 0; } else if (early > 0 || lim < C.dist) { C.dist = Math.max(.12, Math.min(lim, C.dist - early)); AIM.wait = T.colHold; } else if ((AIM.wait = (AIM.wait || 0) - cdt) <= 0) C.dist = damp(C.dist, lim, T.colOut * (P.fly ? 1.5 : 1), cdt); if (C.dist > free) C.dist = Math.max(free, .12);
+  C.blocked = free < want - .05;
+  armPlace(vy, vp, want); const pos = cam.pos, u = Math.min(1, C.dist / A.L);
+  OUT[0] = A.hx + (A.x - A.hx) * u; OUT[1] = A.hy + (A.y - A.hy) * u; OUT[2] = A.hz + (A.z - A.hz) * u; const x0 = OUT[0], y0 = OUT[1], z0 = OUT[2];
+  // a pole or a rail right at the lens: slip round it (only as far as the place beside it is free)
+  if (SOLQ && SOLQ.camPush && SOLQ.camPush(OUT, .38)) { const k = sweep(x0, y0, z0, OUT[0], OUT[1], OUT[2], .16); OUT[0] = x0 + (OUT[0] - x0) * k; OUT[1] = y0 + (OUT[1] - y0) * k; OUT[2] = z0 + (OUT[2] - z0) * k; }
   // ---- shake (engine HIT.shake + own trauma) ----
-  C.trauma = Math.max(0, C.trauma - cdt * 2.2);
+  let ax = 0, ay = 0, az = 0, aw = 0; C.trauma = Math.max(0, C.trauma - cdt * 2.2);
   const k = (HIT.shake + C.trauma * C.trauma * .5) * T.shake * (+SET.camShake || 0);
   if (k > .002) {
-    const t = time * 58, ax = Math.sin(t) * k * .2, ay = Math.sin(t * 1.31 + 1) * k * .17, az = Math.cos(t * .93) * k * .2;
-    pos[0] += ax; pos[1] += ay; pos[2] += az; lx += ax * .55; ly += ay * .55 + Math.sin(t * .77) * k * .05; lz += az * .55;
+    const t = time * 58; ax = Math.sin(t) * k * .2; ay = Math.sin(t * 1.31 + 1) * k * .17; az = Math.cos(t * .93) * k * .2; aw = Math.sin(t * .77) * k * .05;
+    const m = sweep(OUT[0], OUT[1], OUT[2], OUT[0] + ax, OUT[1] + ay, OUT[2] + az, .2); ax *= m; ay *= m; az *= m;
   }
-  C.look[0] = lx; C.look[1] = ly; C.look[2] = lz;
+  pos[0] = OUT[0] + ax; pos[1] = OUT[1] + ay; pos[2] = OUT[2] + az;
+  const vcp = Math.cos(vp), vl = Math.max(.6, C.dist);
+  C.look[0] = OUT[0] + Math.sin(vy) * vcp * vl + ax * .55; C.look[1] = OUT[1] + Math.sin(vp) * vl + ay * .55 + aw; C.look[2] = OUT[2] + Math.cos(vy) * vcp * vl + az * .55;
+  // no room: she turns see-through (51-hero-body.js reads HERO.near) and the lens widens
+  const hd = Math.hypot(pos[0] - P.x, Math.max(0, pos[1] - P.y - 1.62, P.y - pos[1]), pos[2] - P.z); AIM.tight = damp(AIM.tight, 1 - XX.smooth(1.1, 2.2, C.dist), snapped ? 1e3 : 5, cdt || .016);
+  HERO.near = P.fly ? 1 : XX.smooth(T.fadeNear, T.fadeFar, hd);
   // ---- FOV ----
   C.fovKick = Math.max(0, C.fovKick - cdt * 14);
-  C.fov = damp(C.fov, T.fov + T.fovFly * flyK + T.fovSprint * LOCO.sprint + C.fovKick, T.fovK, cdt);
+  C.fov = damp(C.fov, T.fov + T.fovFly * flyK + T.fovSprint * LOCO.sprint + C.fovKick + T.fovTight * AIM.tight, T.fovK, cdt);
 }
 // [XX hero] stage camera for the character creator (docs/modules/charcreate.md §2.2): own focus / yaw / pitch / dist / FOV,
 // no 2.5 m min clamp, the normal camera collision; eased (~0.35 s). sx / sy: where the focus sits on screen (NDC offset).
 // It never writes S.cam.yaw / pitch / dist, so the orbit state is unchanged when the stage hands back.
+const SIDES = [0, .4, -.4, .8, -.8, 1.25, -1.25, 1.8, -1.8, 2.5, -2.5];
 const STAGE = { on: false, init: false, t: { fx: 0, fy: 0, fz: 0, yaw: 0, pitch: 0, dist: 3, fov: 34, sx: 0, sy: 0 }, c: { fx: 0, fy: 0, fz: 0, yaw: 0, pitch: 0, dist: 3, fov: 34, sx: 0, sy: 0 } };
 function stageSet(o) {
   if (!o) { if (STAGE.on) { STAGE.on = false; STAGE.init = false; CAMS.init = false; CAMS.fov = T.fov; } return false; }
@@ -531,26 +554,27 @@ function stageSet(o) {
   if (f && isFinite(f[0]) && isFinite(f[1]) && isFinite(f[2])) { t.fx = f[0]; t.fy = f[1] + (+o.lift || 0); t.fz = f[2]; }
   for (const k of ['yaw', 'pitch', 'dist', 'fov', 'sx', 'sy']) if (o[k] != null && isFinite(o[k])) t[k] = +o[k];
   t.dist = clamp(t.dist, .3, 30); t.fov = clamp(t.fov, 10, 80); t.pitch = clamp(t.pitch, -1.2, 1.2);
-  if (!STAGE.on || o.snap) { Object.assign(STAGE.c, t); }
+  if (!STAGE.on || o.snap) { Object.assign(STAGE.c, t); STAGE.init = false; STAGE.k = null; STAGE.side = 0; }
   STAGE.on = true; return true;
 }
 function stageTick(cdt) {
   const t = STAGE.t, c = STAGE.c, C = CAMS, k = 1 - Math.exp(-cdt * 9);
   for (const key of ['fx', 'fy', 'fz', 'pitch', 'dist', 'fov', 'sx', 'sy']) c[key] += (t[key] - c[key]) * k;
   c.yaw += angDiff(t.yaw, c.yaw) * k;
-  const cp = Math.cos(c.pitch), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pitch), dz = Math.cos(c.yaw) * cp;
-  const rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw);
+  const cp = Math.cos(c.pitch), dy = Math.sin(c.pitch); let dx = Math.sin(c.yaw) * cp, dz = Math.cos(c.yaw) * cp;
+  let rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw);
   const asp = (canvas.clientWidth || canvas.width || 16) / Math.max(1, canvas.clientHeight || canvas.height || 9), th = Math.tan(c.fov * PI / 360);
   // shift the look point so that the focus appears at NDC (sx, sy): look = focus - right*sx*th*asp*d - up*sy*th*d
   const ox = -c.sx * th * asp * c.dist, oy = -c.sy * th * c.dist;
   let lx = c.fx + rx * ox, ly = c.fy + oy, lz = c.fz + rz * ox;
-  gatherNear(c.fx, c.fy, c.fz, c.dist + 2);
-  let free = c.dist; const n = clamp(Math.ceil(c.dist / .2), 4, 28);
-  // steps and terraces are surfaces, not colliders: groundY keeps the camera from ending inside a flight of stairs
-  // the collision ray starts at the focus (not the shifted look point, which a large sy can push below the ground:
-  // review F3, the portrait 全身 camera ended in the grass / under the terrain) and ends at the unblocked camera spot
-  const ex = lx - dx * c.dist - c.fx, ey = ly - dy * c.dist - c.fy, ez = lz - dz * c.dist - c.fz;
-  for (let i = 1; i <= n; i++) { const u = i / n; if (c.dist * u < .45) continue; const qx = c.fx + ex * u, qy = c.fy + ey * u, qz = c.fz + ez * u; if (camBlocked(qx, qy, qz) || XX.groundY(qx, qz, qy + 1.2) > qy - .1) { free = Math.max(.4, c.dist * (i - 1) / n - .1); break; } }
+  // the sweep starts at the focus (she stands there), not at the shifted look point, which a large sy can push below the ground (review F3), and ends at the wanted place.
+  // A wall there: the free side nearest to the wanted one (she is still seen from the front), eased
+  if (SOLQ && SOLQ.camNear) SOLQ.camNear(c.fx, c.fy, c.fz, c.dist + 4);
+  const way = o => { const y = c.yaw + o, a = Math.sin(y) * cp, b = Math.cos(y) * cp; return sweep(c.fx, c.fy, c.fz, c.fx - Math.cos(y) * ox - a * c.dist, c.fy + oy - dy * c.dist, c.fz + Math.sin(y) * ox - b * c.dist, .2); };
+  if (STAGE.k == null || STAGE.k++ >= 12) { STAGE.k = 0; let b = STAGE.side || 0, v = Math.min(1, way(b)) - Math.abs(b) * .22 + .06; if (v < 1) for (const o of SIDES) { const w = way(o) - Math.abs(o) * .22; if (w > v) { v = w; b = o; } } STAGE.side = b; if (!STAGE.init) { STAGE.init = true; STAGE.off = b; } }
+  STAGE.off = damp(STAGE.off || 0, STAGE.side || 0, 6, cdt || .016); if (Math.abs(STAGE.off) < .002) STAGE.off = 0;
+  if (STAGE.off) { const y = c.yaw + STAGE.off; dx = Math.sin(y) * cp; dz = Math.cos(y) * cp; rx = -Math.cos(y); rz = Math.sin(y); lx = c.fx + rx * ox; lz = c.fz + rz * ox; }
+  const free = Math.max(.25, c.dist * way(STAGE.off)); HERO.near = 1;
   // pulled in by a wall: widen the lens so that she keeps her size and her place on screen (before, a portrait equipment page
   // opened indoors showed only her legs); at the widest lens she grows, but stays where the page wants her
   let fov = c.fov;
@@ -560,7 +584,7 @@ function stageTick(cdt) {
   }
   const pos = cam.pos;
   pos[0] = lx - dx * free; pos[1] = ly - dy * free; pos[2] = lz - dz * free;
-  const minY = Math.max(hAt(pos[0], pos[2]) + .2, waterH(pos[0], pos[2]) + .2); if (pos[1] < minY) pos[1] = minY;
+  if (free < c.dist - .01) { const m = sweep(c.fx, c.fy, c.fz, pos[0], pos[1], pos[2], .16); pos[0] = c.fx + (pos[0] - c.fx) * m; pos[1] = c.fy + (pos[1] - c.fy) * m; pos[2] = c.fz + (pos[2] - c.fz) * m; lx = pos[0] + dx * free; ly = pos[1] + dy * free; lz = pos[2] + dz * free; }   // the wider lens moved the place: free as well?
   C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = fov; C.init = true; C.blocked = free < c.dist - .01;
 }
 // The engine builds its view with M4.lookAt(S.cam.pos, playerEye) and M4.persp(58°): substitute our look point / FOV there
@@ -819,7 +843,7 @@ XX.onReady(function playerInit() {
 });
 
 XX.cam = {
-  state: CAMS, settings: SET,
+  state: CAMS, settings: SET, aim: AIM,
   get enabled() { return CAMS.on; }, set enabled(v) { CAMS.on = !!v; },
   snap() { CAMS.init = false; },
   shake(a) { CAMS.trauma = Math.min(1, CAMS.trauma + (+a || .3)); },
