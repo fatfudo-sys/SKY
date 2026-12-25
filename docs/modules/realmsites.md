@@ -34,7 +34,7 @@ R.skin({ x0, x1, y0, y1, z0, z1, cell: 1.07, open: true, f: (x, y, z, c) => …,
 ```
 隱函數 > 0 為石、< 0 為空，自動長出網格、陰影與碰撞。獨立的岩石、巨樹根、鐘乳石柱用 `open: true`；三級共用一份，`cell` 越小面越多（1.07 約每 100 m² 表面 175 面；細部用 .6，範圍要小）。`R.n3(x, y, z)` 是 −.5… .5 的立體雜訊，`R.noise(x, y)`、`R.vn(x, y)` 平面。
 `col(x, z)` 每根柱子先算一次，回傳物件給 f / tint / ao；回傳 null 整柱略過。
-`mat` 要用三向貼圖的材質：`M.ROCK`、`M.BARK` 等；`tint` 回傳 [r, g, b]，1 = 原色。
+`mat` 只有 `M.ROCK` 是三向貼圖；樹皮、木頭要給 `uv(x, y, z, nx, ny, nz) → [u, v]`（公尺，v 沿紋理），否則斜面會拉花；`tint` 回傳 [r, g, b]，1 = 原色。
 
 ```js
 const c = R.cave({ halls: [{ x, z, r, h, H, w }], ways: [{ p: [[x, z, h], …], w, H, w1 }], rough, blend, floor(x, z, h) });
@@ -44,7 +44,7 @@ R.cavern({ cave: c, wall, ground, bump, lamps, grp, … });   // 洞壁洞頂洞
 
 ## 4. 光
 
-- `R.lamp({ x, y, z, R, k, h, c, ck })`：光池、光暈；回傳同一個物件，可再放進 `skin / cavern` 的 `lamps` 把燈色烘進岩壁（低畫質也看得見）。`ck: 7` 是火光跳動；`h: 0` 沒有光暈。礦洞已有 26 盞，換燈具外形時沿用位置即可。
+- `R.lamp({ x, y, z, R, k, h, c, ck })`：光池、光暈；回傳同一個物件，可再放進 `skin / cavern` 的 `lamps` 把燈色烘進岩壁（低畫質也看得見）。`ck: 7` 是火光跳動；`h: 0` 沒有光暈。祕境裡的燈同樣有光暈（低）與光池（中以上），不需要時設 `R: 0`、`h: 0`。礦洞已有 26 盞，換燈具外形時沿用位置即可。
 - `R.mood({ k(e), amb, sun, dir, hor, fog, dark })`：鏡頭在哪裡時換環境光。k 回傳 0…1。洞與祕境都已登記；祕境改自己的 `mood`。
 - 洞裡白天燈也亮：`K.dark`（自動）。
 

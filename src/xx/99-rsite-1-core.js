@@ -16,6 +16,7 @@ R.n3 = n3;
 // o = { x0, x1, y0, y1, z0, z1, cell 1.07, f(x, y, z, c) > 0 為石、< 0 為空, col(x, z) → c（每根柱子算一次；回傳 null = 整柱略過）,
 //       floorMat 平地（朝上的面）另用的材質, notFloor(x, y, z) → true 的地方不換, lamps 裡 cool: true 的燈以自己的顏色染岩面,
 //       open: true（col 回傳 null 的地方當作空氣：獨立的岩石；缺省當作岩石：洞穴）,
+//       uv(x, y, z, nx, ny, nz) → [u, v] 公尺（不寫 = 平面投影；樹皮、木紋這類有方向的材質要自己給，v 沿紋理）,
 //       tint(x, y, z, nx, ny, nz) → [r, g, b], ao(x, y, z, nx, ny, nz, c), mat 材質（預設 ROCK）, lamps: [燈], clip(x, y, z) → true 不長, grp, solid }
 // 每 16 公尺一塊；同一份網格給三級畫面與碰撞，塊與塊之間不會有縫。
 const T = 16;
@@ -60,7 +61,7 @@ R.skin = function (o) {
       const put = (q, fl) => { const a = q * 3, nx = N.nor[a], ny = N.nor[a + 1], nz = N.nor[a + 2]; let r = N.tint[a], g = N.tint[a + 1], u = N.tint[a + 2];
         for (const l of cool) { const dx = l.x - N.pos[a], dy = l.y - N.pos[a + 1], dz = l.z - N.pos[a + 2], d = hyp(dx, dy, dz), w = (l.k || 1) * .8 / (1 + d * d / (l.R * l.R * .3)) * (.45 + .55 * Math.max(0, (dx * nx + dy * ny + dz * nz) / (d + .01))); if (w > .02) { r *= 1 + w * l.c[0]; g *= 1 + w * l.c[1]; u *= 1 + w * l.c[2]; } }
         b.cr = clamp(r * 128, 0, 255); b.cg = clamp(g * 128, 0, 255); b.cb = clamp(u * 128, 0, 255);
-        const h = Math.abs(ny) > .9, l = h ? hyp(ny, nx) : hyp(nz, nx), tx = h ? ny / l : nz / l, ty = h ? -nx / l : 0, tz = h ? 0 : -nx / l; b.V(N.pos[a], N.pos[a + 1], N.pos[a + 2], nx, ny, nz, tx, ty, tz, fl ? N.pos[a] - X0 : N.pos[a] + N.pos[a + 2] - X0 - Z0, fl ? N.pos[a + 2] - Z0 : N.pos[a + 1] - Math.round(o.y0), N.ao[q]); };
+        const h = Math.abs(ny) > .9, l = h ? hyp(ny, nx) : hyp(nz, nx), tx = h ? ny / l : nz / l, ty = h ? -nx / l : 0, tz = h ? 0 : -nx / l; if (o.uv) { const w = o.uv(N.pos[a], N.pos[a + 1], N.pos[a + 2], nx, ny, nz); b.V(N.pos[a], N.pos[a + 1], N.pos[a + 2], nx, ny, nz, tx, ty, tz, w[0], w[1], N.ao[q]); return; } b.V(N.pos[a], N.pos[a + 1], N.pos[a + 2], nx, ny, nz, tx, ty, tz, fl ? N.pos[a] - X0 : N.pos[a] + N.pos[a + 2] - X0 - Z0, fl ? N.pos[a + 2] - Z0 : N.pos[a + 1] - Math.round(o.y0), N.ao[q]); };
       for (let q = 0; q < N.nv; q++) put(q, false); const X = N.ix, dup = up && new Int32Array(N.nv); let later = [];
       for (let q = 0; q < X.length; q += 3) if (up && up[X[q]] && up[X[q + 1]] && up[X[q + 2]]) later.push(q); else b.T(i0 + X[q], i0 + X[q + 1], i0 + X[q + 2]);
       if (later.length) { b.mat(fm); b.seed(o.seed || 40); const at = v => dup[v] || (put(v, true), dup[v] = b.nv - 1); for (const q of later) b.T(at(X[q]), at(X[q + 1]), at(X[q + 2])); }

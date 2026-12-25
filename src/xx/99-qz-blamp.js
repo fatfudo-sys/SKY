@@ -37,12 +37,12 @@ function gather(){
   if(K.boatLamps)K.boatLamps(put,C);
 }
 function pools(){
-  if(!K.on||!WO.low||!pP)return;const C=K.sched();let m=0;for(let i=0;i<7;i++)m=Math.max(m,C[i]);nH=nP=0;if(m<.01)return;gather();if(!nP)return;const w=rndW(),h=rndH();
+  if(!K.on||!WO.low&&!K.nearSpace(S.cam.pos)||!pP)return;const C=K.sched();let m=0;for(let i=0;i<7;i++)m=Math.max(m,C[i]);nH=nP=0;if(m<.01)return;gather();if(!nP)return;const w=rndW(),h=rndH();
   gl.bindBuffer(gl.ARRAY_BUFFER,bP);gl.bufferSubData(gl.ARRAY_BUFFER,0,PA,0,nP*8);gl.useProgram(pP);setCommon(pP);gl.uniform4f(pP.u('xaH'),1,h/ w,0,0);gl.uniform4f(pP.u('xaS'),1/ w,1/ h,0,0);REL.set(VP);REL[12]=REL[13]=REL[15]=0;REL[14]=-.160003;gl.uniformMatrix4fv(pP.u('xaI'),false,invert(REL));   // 以鏡頭為原點：座標小，差分出來的法線才沒有雜訊
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.bindVertexArray(vP);gl.drawArraysInstanced(gl.TRIANGLES,0,42,nP);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);gl.bindVertexArray(null);stats.draws++;
 }
 function halos(){
-  if(!K.on||!WO.low||!pH||!nH)return;const w=rndW(),h=rndH();gl.bindBuffer(gl.ARRAY_BUFFER,bH);gl.bufferSubData(gl.ARRAY_BUFFER,0,HA,0,nH*8);gl.useProgram(pH);setCommon(pH);gl.uniform4f(pH.u('xaH'),.8,h/ w,0,0);
+  if(!K.on||!WO.low&&!K.nearSpace(S.cam.pos)||!pH||!nH)return;const w=rndW(),h=rndH();gl.bindBuffer(gl.ARRAY_BUFFER,bH);gl.bufferSubData(gl.ARRAY_BUFFER,0,HA,0,nH*8);gl.useProgram(pH);setCommon(pH);gl.uniform4f(pH.u('xaH'),.8,h/ w,0,0);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.bindVertexArray(vH);gl.drawArraysInstanced(gl.TRIANGLES,0,6,nH);gl.bindVertexArray(null);stats.draws++;
 }
 pools.label='qz:pools';halos.label='qz:halos';K.lampStat=()=>[L.length,nH,nP];

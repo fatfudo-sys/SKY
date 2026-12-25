@@ -307,7 +307,8 @@ function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分�
   for(const it of KIT.items){const n=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS),k=it.grp?it.grp+n:n;let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={g:it.grp,items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
   const b=new Bld(1<<17),C=new Bld(1<<16);
   for(const c of cells){
-    c.i0=b.ni;const v0=b.nv;for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
+    c.i0=b.ni;const v0=b.nv;let t1=performance.now();for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);if(performance.now()-t1>8){yield;t1=performance.now();}}   // 大件（岩體）多的格子中途也讓出一幀
+   c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
     for(let i=v0;i<b.nv;i++){const o=i*7,x=b.f[o],y=b.f[o+1],z=b.f[o+2];if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
     c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;yield;
   }
