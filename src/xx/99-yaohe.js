@@ -203,7 +203,7 @@
 #xxYh .gr{display:flex;gap:10px;align-items:flex-start}#xxYh .gb{flex:1;min-width:0}
 body.touch #xxYh :is(.so,.dr button,.dh button,.ml){min-height:44px;box-sizing:border-box}body.touch #xxYh .so.e{display:flex;align-items:center}body.touch #xxYh .ml{line-height:38px}body.touch #xxYh .cr{min-height:58px;padding-right:74px}
 #xxYh .gr.fo{outline:2px solid #a8322a}
-#xxYh .gr .nm{font-weight:700}#xxYh .gr .eq{font-size:11px;color:#fff;background:#a8322a;border-radius:3px;padding:0 4px;margin-left:6px}
+#xxYh .gr .nm{font-weight:700}#xxYh .gr .eq{display:inline-block;white-space:nowrap;font-size:11px;color:#fff;background:#a8322a;border-radius:3px;padding:0 4px;margin-left:6px}
 #xxYh .ss{clear:both;display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
 #xxYh .so{min-width:120px;flex:1;border:1px dashed #9a7a42;border-radius:5px;padding:4px 8px;background:rgba(255,255,255,.4);cursor:pointer;font-size:12px}
 #xxYh .so.f{border-style:solid;border-color:var(--tc);background:rgba(122,42,138,.06)}
