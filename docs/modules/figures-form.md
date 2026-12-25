@@ -211,6 +211,8 @@ createAvatar({ look: { form: 'p_lin' }, weapon: LY.PEOPLE?.lin.weapon })
 - 沒有開衩的裙用 `modes().round(名, o)`（一整圈，接縫疊在背後），上面的圍裙或斜圍用 `modes().over(F, 名, { span: (v) => [左角, 右角], y, edge })`：共用 `F` 的骨鏈。前後兩片的 `skirt` 跑步會從正中分開，只適合本來就開衩的衣服。
 - 蘇清荷的藥爐「小圓」與白芷的蜈蚣「小百」、摺扇各有自己的骨頭，在 `rig.updaters` 裡動；白芷的扇子看右手高度自己開合（舉過胸口才打開）。
 - 青梅竹馬男女共用的小木劍、藍頭帶、佩劍「同行」在 `people/qingmei.js`。
+- `PEOPLE[id].more`：同一個人的第二身衣裳（`{ 代號: [名字, 部位, 色槽] }`，掛成 `<id>_<代號>`）；`lookOf(o)` 依場上資料換（青梅竹馬男：`o.look` 含 `white` 就換入門後的 `bond_sect`）。
+- 表情 `shy`：不動臉形，只讓耳朵（與一點臉頰）紅起來；寫在片段的 `expr` 裡即可。旗、垂帶貼著裙片走用 `people/awu.js` 的 `hang()`；`K.upper` 的 `thin` 可把肩袖的描邊提早收細（抱臂時肩窩才不會冒黑點）。
 - `people.js` 裡不要在行尾寫 `//` 註解：打包器 `tools/bundle-esm.mjs` 掃描匯出宣告時會把 `}, //` 當成正規式，後面遇到 `*/` 就停不下來。說明寫在整行的 `/* … */`。
 - 底子體格的髮型與衣裳人物也認得（只是不列出來），比對臉時用同一頭中性髮：
   `node tools/cast.mjs OUT.png --who p_fang,p_awu,p_bond,mYouth --view face,q34,side --look '{"hair":"b_low.f_swept","outfit":"m_plain"}'`

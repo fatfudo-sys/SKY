@@ -259,7 +259,7 @@ float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在
   lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shF; shadow = shF;
   deep = max(smoothstep(uThr2-.07, uThr2+.07, x), fk*.9); x = uThr + (x-uThr)*mix(1., 2.2, fk);
   if (vFace < -.5) deep = 1.; // 頸、耳只用第一階陰影
-  if (uShy > 0. && vFace < 1.5) base *= mix(vec3(1.), vec3(1.02,.66,.62), uShy*(vFace < -.5 ? smoothstep(.066,.073,abs(hp.x))*smoothstep(1.478,1.500,hp.y) : .30*gs(abs(hp.x)*1000.-44.,15.)*gs((hp.y-uFeat.z)*1000.-2.,13.))); // 害臊：耳朵先紅
+  if (uShy > 0. && vFace < 1.5) base *= mix(vec3(1.), vec3(1.,.54,.50), uShy*(vFace < -.5 ? smoothstep(.066,.073,abs(hp.x))*smoothstep(1.478,1.500,hp.y) : .30*gs(abs(hp.x)*1000.-44.,15.)*gs((hp.y-uFeat.z)*1000.-2.,13.))); // 害臊：耳朵先紅
   float sk = smoothstep(.02,.30,abs(lh.x)) , lk = fk * step(vFace, 1.5); vec2 n2 = vec2(fp.x*1000., (hp.y-uFeat.z)*1000.);
   // 鼻：鼻尖小高光、鼻梁一線亮、背光側一道影、鼻底一小塊影
   float hiN = smoothstep(1.15,.55, length(vec2((n2.x-1.0*sk + n2.y*.05)/1.15, n2.y/3.2)));
