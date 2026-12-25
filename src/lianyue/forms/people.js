@@ -33,7 +33,9 @@ export const PEOPLE = {
       lids: { name: '竹馬', ...lid(-17.6, -1.6, 19.8, 3.4, 11.4, 0.54, 10.8, 0.52), iris: [12.2, 13.2], crease: 3.4, close: 7.8, lash: [0.85, 0.5, 0.7, 0.8] },
       brow: { name: '竹馬', path: [[-15.5, 23.6], [-8, 24.6], [1, 26.2], [11, 28.2], [18.5, 28.9], [26.5, 27.0]], half: 1.95, soft: 0.2 },
       nose: { name: '竹馬', h: 0.90, wide: 0.98, wing: 0.3, bridge: 0.84, up: 0.0018 }, lips: { name: '竹馬', w: 1.16, up: 0.82, lo: 1.0, curve: 2.8, bow: 0.7 }, mark: 'k_fang', paint: { blush: 0.16, plane: 0.85 } },
-    colors: { skin: '#f7dcc6', hair: '#3e2a22', hairTip: '#5a3c2e', iris: '#4d5a5e' }, hair: 'b_low.f_swept', outfit: 'm_plain' },
+    colors: { skin: '#f7dcc6', hair: '#3e2a22', hairTip: '#5a3c2e', iris: '#4d5a5e', a_main: '#eef1f4', a_teal: '#7f98b4', a_navy: '#4a6484', hairband: '#3e63a0', gold: '#b9c0ca', jade: '#a3d3c6' },
+    hair: ['藍頭帶半長髮', 'p_bond:hair', ['hairband']], outfit: ['藍灰半袖短褂', 'p_bond:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold']], more: { sect: ['月白雲襬長衫', 'p_bond:sect', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade']] }, stance: 'p_bond_idle', gesture: 'p_bond_ear',
+    lookOf: (o) => (/white/.test(o.look) ? { outfit: 'bond_sect' } : null), weapon: (o) => ({ id: /sabre/.test(o?.look) ? 'yanling' : 'tongxing', tier: 0 }) },
   /* 林岫：清冷的執劍師姐。窄長鵝蛋臉、平直細眉、眼尾微微上揚；左手使劍，劍佩在右 */
   lin: { name: '林岫', age: 24, base: 'fAdult', H: 1.68, lefty: true, build: { sh: 1.03, ch: 0.97, wa: 0.955, hp: 0.94, dp: 0.95, lm: 0.95, arm: 1.01, nk: 0.94, head: 0.97 },
     face: { shape: { apple: 0.4, zygoma: 2.0, hollow: 0.8, brow: 1.8, nasion: 2.2, chin: 2.4, chinW: 8 }, long: 1.040, chin: 1.04, jaw: 0.95, cheek: 0.945, temple: 0.955, edge: 0, gap: -0.0010, low: 0.4,
@@ -77,13 +79,14 @@ export const PEOPLE = {
 export const PEOPLE_LOAD = {
   p_fang: () => import('../people/fang.js'),
   p_lin: () => import('../people/lin.js'),
+  p_bond: () => import('../people/bond.js'),
   p_awu: () => import('../people/awu.js'),
   p_bondf: () => import('../people/bondf.js'),
 };
 
 /** 人物 → 完整的體格定義。D：底子體格的定義 */
 export function personDef(id, P, D) {
-  const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = own('hair', P.hair, D.hairs), outfit = own('outfit', P.outfit, D.outfits), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; }; // spare：底子體格的髮型衣裳也認得（比對臉、換裝用），但不列出來
+  const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = own('hair', P.hair, D.hairs), outfit = Object.assign(own('outfit', P.outfit, D.outfits), ...Object.entries(P.more || {}).map(([k, v]) => own(k, v))), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; }; // spare：底子體格的髮型衣裳也認得（比對臉、換裝用），但不列出來
   let B = applyBuild(D, P.build || {}); if (P.H) B = applyBuild(D, { ...P.build, s: (P.build?.s || 1) * (P.H - (D.H - D.joints.head[1])) / (B.H - (D.H - D.joints.head[1])) }); // 頭不隨身高縮放
   return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
 }

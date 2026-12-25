@@ -19,4 +19,14 @@ const TWIST = { clav: [0, 0.06], ik: 1, t: [0.058, 1.190, 0.352], e: [0.88, -0.4
 const p_awu_knot = { dur: 4.4, out: 0.7, look: 0.1, breathe: 0.7, expr: { smile: 0.62 }, keys: [
   { t: 0, ...MSTAND, ...AB, L: AL, R: AR }, { t: 0.8, ...LOOK, R: UP, L: { ...HILT } }, { t: 1.4, ...LOOK, R: UP, L: TWIST }, { t: 2.9, ...LOOK, R: UP, L: { ...TWIST, t: [0.066, 1.186, 0.350] } }, { t: 3.6, neck: [0.10, 0, 0], head: [-0.05, 0.06, 0.03], R: { ...UP, t: [0.10, 1.13, 0.25] }, L: { ...HILT } }, { t: 4.4, ...AB, L: AL, R: AR }],
   extra(P, t) { const k = sm(1.4, 1.6, t) * sm(3.0, 2.8, t); add(P, 'L.t', 0.004 * Math.sin(t * 9) * k, 0.004 * Math.cos(t * 9) * k, 0); add(P, 'L.h', 0, 0.12 * Math.sin(t * 9) * k, 0); } };
-addClips({ p_awu_idle, p_awu_knot });
+/* 青梅竹馬（男） */
+const FOLD = { L: { ...S, clav: [0.02, 0.10], ik: 1, t: [-0.030, 1.150, 0.222], e: [0.96, -0.24, 0.10], h: [-0.94, 0.20, -0.18], p: [-0.12, -0.10, -0.98], fin: 'rest', foot: [0.036, 0, 0.034], fr: [0, 0.34, 0], knee: [0.16, 0, 1] }, R: { ...S, clav: [0.02, 0.10], ik: 1, t: [-0.005, 1.200, 0.178], e: [0.96, -0.26, 0.05], h: [-0.93, 0.10, -0.30], p: [-0.25, -0.15, -0.95], fin: 'rest', foot: [0.026, 0, -0.030] } };
+const COOL = { hip: [0.016, -0.010, 0], hipR: [0, 0.10, 0.026], spine: [0, 0, -0.022], chest: [-0.055, 0.05, -0.010], neck: [0.08, 0.02, 0], head: [-0.07, 0.10, 0.045] };
+const p_bond_idle = { as: 'idle', loop: true, dur: 24, breathe: 1, look: 0.6, expr: { smile: 0.10 }, keys: [{ t: 0, ...MSTAND, ...COOL, ...FOLD }],
+  extra(P, t) { const w = drift(t * 0.5) * 0.7, k = t / 8, n = Math.floor(k), u = k - n, s = sm(0.30, 0.44, u) * sm(0.86, 0.72, u) * (0.6 + 0.5 * hash(n)); add(P, 'hip', w * 0.008, -0.002 * Math.abs(w), 0); add(P, 'spine', 0, 0, -w * 0.010); add(P, 'neck', 0, -0.10 * s, 0); add(P, 'head', 0.02 * s, -0.22 * s, -0.05 * s); // 隔一會兒偷看你一眼，又轉回去裝沒事
+    const tap = sm(0.45, 0.5, u) * sm(0.72, 0.66, u); add(P, 'R.foot', 0, 0.006 * tap * Math.max(0, Math.sin(t * 7)), 0); fingers(P, t, 'L', 0.6); fingers(P, t + 1, 'R', 0.6); } };
+const EAR = { clav: [0.02, 0.10], ik: 1, t: [0.150, 1.440, 0.070], e: [0.80, -0.55, -0.24], h: [-0.30, 0.90, -0.30], p: [-0.86, -0.18, 0.30], fin: fin([0.40, 0.30, 0.1], [0.20, 0.30, 0.03], [0.42, 0.50, 0], [0.70, 0.72, 0], [0.80, 0.78, 0]) };
+const SHY = { spine: [0.01, 0.03, -0.01], chest: [-0.01, 0.10, 0], neck: [0.12, 0.16, 0.02], head: [0.07, 0.24, 0.06] };
+const p_bond_ear = { dur: 4.6, out: 0.7, look: 0, breathe: 0.7, expr: { smile: 0.35, shy: 1 }, keys: [{ t: 0, ...MSTAND, ...COOL, ...FOLD }, { t: 0.9, ...SHY, L: { ...FOLD.L }, R: EAR }, { t: 2.9, ...SHY, head: [0.08, 0.20, 0.07], L: FOLD.L, R: EAR }, { t: 4.6, ...COOL, ...FOLD }],
+  extra(P, t) { const k = sm(0.9, 1.1, t) * sm(2.9, 2.7, t); add(P, 'R.t', 0.003 * Math.sin(t * 11) * k, 0.007 * Math.sin(t * 11) * k, 0); } };
+addClips({ p_awu_idle, p_awu_knot, p_bond_idle, p_bond_ear });

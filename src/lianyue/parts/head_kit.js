@@ -196,13 +196,13 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   });
   // 妝容：唇形、眼影、眼周紅暈皆在 shader 以靜止座標解析繪製（不受貼圖解析度限制，並跟著五官形變）
   const LIPK = SP.paint.lip, LIP0 = SP.paint.lipC || '#dc8f80'; // 原妝唇色（比色票再透亮一點，配合半透明疊色）
-  const makeU = { uLip: { value: new GX.Color(LIP0) }, uLipK: { value: LIPK }, uShadow: { value: new GX.Color('#f3a28e') }, uShadowK: { value: 0 }, uShut: { value: new GX.Vector2() }, uRosy: { value: 0 } }, specU = specUniforms();
+  const makeU = { uLip: { value: new GX.Color(LIP0) }, uLipK: { value: LIPK }, uShadow: { value: new GX.Color('#f3a28e') }, uShadowK: { value: 0 }, uShut: { value: new GX.Vector2() }, uRosy: { value: 0 }, uShy: { value: 0 } }, specU = specUniforms();
   const faceMat = toon({ name: 'head_face', kind: 'skin', color: PAL.skin, map: faceTex, spec: '#000000', rim: 0.12, shade: '#f1cbbf', shade2: '#e3b1a9',
     hook: {
       vpars: 'attribute float aFace; varying float vFace;', vmain: 'vFace = aFace;',
       uniforms: { uScalp: { value: new GX.Color(PAL.hairShade) }, ...makeU, ...specU },
       fpars: /* glsl */`
-varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec3 uBeard;
+varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy, uShy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec3 uBeard;
 // uFeat：眼 x(mm)、口裂 y、鼻尖高光 y、眼尾 x(mm)；uLipS：嘴半寬、上唇高、下唇高、嘴角彎度(mm)；uHairK：髮際抬高、美人尖、額角後退；uPlane：骨相明暗、唇下影、鼻側影、鼻底影；uHairK.w：鬢角長(m)
 // uSide：鼻翼外緣 x(mm)、鼻翼中心離鼻尖高光(mm)、側面線的濃度、顴下斜面；uBeard：鬍青、口到頦尖(mm)、唇峰
 #define vH (vO - vec3(0., uHDy, 0.))
@@ -259,6 +259,7 @@ float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在
   lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shF; shadow = shF;
   deep = max(smoothstep(uThr2-.07, uThr2+.07, x), fk*.9); x = uThr + (x-uThr)*mix(1., 2.2, fk);
   if (vFace < -.5) deep = 1.; // 頸、耳只用第一階陰影
+  if (uShy > 0. && vFace < 1.5) base *= mix(vec3(1.), vec3(1.02,.66,.62), uShy*(vFace < -.5 ? smoothstep(.066,.073,abs(hp.x))*smoothstep(1.478,1.500,hp.y) : .30*gs(abs(hp.x)*1000.-44.,15.)*gs((hp.y-uFeat.z)*1000.-2.,13.))); // 害臊：耳朵先紅
   float sk = smoothstep(.02,.30,abs(lh.x)) , lk = fk * step(vFace, 1.5); vec2 n2 = vec2(fp.x*1000., (hp.y-uFeat.z)*1000.);
   // 鼻：鼻尖小高光、鼻梁一線亮、背光側一道影、鼻底一小塊影
   float hiN = smoothstep(1.15,.55, length(vec2((n2.x-1.0*sk + n2.y*.05)/1.15, n2.y/3.2)));
@@ -424,10 +425,10 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   rig.add(lg, lineMat, { skin: SP.age > 2 ? (p, i) => (LV[i].nk ? anat.bodyWeights(p) : [['head', 1]]) : 'head', name: 'head_line', outline: false, cast: false, morphs: await morphsOf(lposOf, L0) });
 
   /* ═════════ API ═════════ */
-  const names = ['blink', ...Object.keys(EXPR)], state = Object.fromEntries(names.map((n) => [n, 0]));
+  const names = ['blink', 'shy', ...Object.keys(EXPR)], state = Object.fromEntries(names.map((n) => [n, 0]));
   let shared = null;
   const setExpression = (name, w = 1) => {
-    if (!(name in state)) return; state[name] = clamp(w);
+    if (!(name in state)) return; state[name] = clamp(w); if (name === 'shy') { makeU.uShy.value = state.shy; return; }
     if (!shared) { const a = rig.meshes.head_face, b = rig.meshes.head_line; if (!a || !b) return; shared = a.morphTargetInfluences; b.morphTargetInfluences = shared; if (a.userData.outline) a.userData.outline.morphTargetInfluences = shared; }
     const D = rig.meshes.head_face.morphTargetDictionary, open = 1 - state.joy; // 笑眼時抵銷眨眼，避免眼瞼位移疊加過頭
     const lidK = (1 - Math.max(state.blink, state.blinkL, state.blinkR)) * open;
