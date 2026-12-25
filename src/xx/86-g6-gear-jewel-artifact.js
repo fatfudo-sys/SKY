@@ -112,12 +112,12 @@ jw('4:手鐲', () => {
 
 // 戒指: carved band, a large stone in a petal setting
 jw('5:戒指', () => {
-  const m = ramp(['copper', 'brass', 'silver', 'gold', 'gold'][G]); shadow(50, 93, 26, 4, .45);
+  const m = ramp(['iron', 'brass', 'silver', 'gold', 'gold'][G]); shadow(50, 93, 26, 4, .45);
   metal(donut(50, 62, 29, 30, 21, 22, 0, 2.6, -1), ramp(m).map(c => shade(c, .35))); metal(donut(48.6, 62, 28.6, 29.6, 21, 23, 0, 0, 0), m, 3);
   for (const s of [-1,1]) { metal(s < 0 ? 'M22 52 C20 40 28 32 40 31 L44 41 C36 42 31 46 28 54Z' : 'M75 52 C78 40 70 32 60 31 L56 41 C62 42 67 46 70 54Z', m, 2); scroll(49 + s * 21, 49, 10, s * 24, G > 2 ? M.trim2 : m, 1.6, -s); }
   for (const a of [-78,78,-52,52,-26,26,0]) leaf(...pol(50, 36, 5, a, .6), 180 + a * 1.15, 14, 11, m[2], { prof: 'lotus', vein: 0, line: .8 });
   metal(ell(50, 26, 22, 16.6), m, 2); fill(ell(50, 26, 18.6, 13.4), '#1c1014'); const pts = [...Array(10)].map((_, i) => pol(50, 25.6, 18, i * 36 + 18, .74));
-  G ? gem(pts, M.gem, { table: .52, tx: -1.4, ty: -1.6, glow: lit(M.gem, .5) }) : solid(ell(50, 25.6, 18, 13), '#8a4a34', { bevel: 6, gloss: .6, in() { for (let i = 0; i < 4; i++) line(ell(52, 28, 5 + i * 4, 3 + i * 3), al('#e0b890', .35), 1); } });
+  G ? gem(pts, M.gem, { table: .52, tx: -1.4, ty: -1.6, glow: lit(M.gem, .5) }) : solid(ell(50, 25.6, 18, 13), '#b03a24', { bevel: 5, gloss: 1, in() { ['#e8c8a4', '#c8522e', '#f4e4cc', '#8a2418'].forEach((c, i) => line(ell(56, 32, 23 - i * 5, 17 - i * 4, -18), c, [2.6, 2, 1.8, 3][i])); fill(ell(43, 20, 6, 2.6, -24), al('#ffffff', .6)); } });
   for (const a of [-55,55,-125,125]) { const q = pol(50, 26, 19.6, a, .75); ball(q[0], q[1], 2.7, m[2], .9); } if (G >= 3) for (let i = 0; i < 9; i++) { const q = pol(48.6, 62, 25, 100 + i * 20, 1.04); ball(q[0], q[1], 1.6, i % 2 ? '#fff6e4' : M.gem, { gloss: 1, line: .6 }); }
   if (G) spark(43, 19, 6, '#fff');
 }, { fx: [[84,40,13],[15,44,11]] });
@@ -396,7 +396,7 @@ af('12:玉淨瓶', () => {
   lathe(45, [[32,8.6],[35,7],[40,4.8],[49,5],[56,10],[64,16.4],[72,17],[80,12],[86,8]], c, { gloss: .9, in() { soft(54, 72, 14, lit(c, .9), .9); for (const s of [-1,1]) scroll(45 + s * 1.6, 77, 13, s * 24, G >= 3 ? t : ramp(shade(c, .22)), 1.5, s); } }); fill(ell(45, 32, 8.4, 2.5), lit(c, .6)); fill(ell(45, 32.2, 6, 1.6), '#24342c'); for (const e of [[44,6],[53,7.4]]) metal(rrect(45 - e[1] * .9, e[0], e[1] * 1.8, 3, 1.2), t, 1); if (G >= 2) stud(45, 61, 2.8, M.gem, t);
   lotus(45, 94, 16, G >= 1 ? '#f0b8c4' : '#c8a8a0', { tip: '#e0607c', base: '#fff4ec', open: 1 });
   front(() => { for (const e of [[87,57,2.8],[80,40,2],[12,43,2.4],[67,22,1.7]]) ball(e[0], e[1], e[2], E0 ? lit(o.el.a, .3) : '#8ad0e8', { gloss: 1, line: .7, sss: '#fff' }); });
-}, { ...HE, fx: [[72,78,13],[16,66,11]] });
+}, { ...HE, fit: .87, dy: 3, fx: [[72,78,13],[16,66,11]] });
 
 // 捆仙繩: coiled golden rope, one end risen like a snake with a weighted knot
 af('13:捆仙繩', () => {
@@ -486,7 +486,7 @@ af('21:昊天塔', () => {
     for (const [x0, x1, k] of [[-w * .84, -q, .12],[q, w * .84, .4],[-q, q, 0]]) { solid(poly([[50 + x0, y + h * .7],[50 + x1, y + h * .7],[50 + x1 * 1.05, b + 2],[50 + x0 * 1.05, b + 2]]), k ? shade(wl, k) : lit(wl, .16), 1.4); const X = 50 + (x0 + x1) / 2, r = k ? w * .11 : w * .2, t = y + h * 1.5, u = b - (i === 3 ? 0 : 2); fill(`M${X - r - 1} ${u} L${X - r - 1} ${t + r} Q${X} ${t - r * 1.6} ${X + r + 1} ${t + r} L${X + r + 1} ${u}Z`, m[1]); fill(`M${X - r} ${u} L${X - r} ${t + r} Q${X} ${t - r} ${X + r} ${t + r} L${X + r} ${u}Z`, lin(0, t, 0, u, 0, lt, 1, G ? '#fff6d0' : '#2a1c18')); if (!k && i) line(`M${X} ${t} L${X} ${u} M${X - r} ${(t + u) / 2 + 1} L${X + r} ${(t + u) / 2 + 1}`, al('#5a2a10', .8), .9); }
     metal(poly([[50 - w * .92, b - 1.6],[50 + w * .92, b - 1.6],[50 + w * .92, b + 1.4],[50 - w * .92, b + 1.4]]), m, { bevel: .8, line: .7 });
     metal(`M${50 - w * .5} ${y} L${50 + w * .5} ${y} C${50 + w * .7} ${y + h * .7} ${50 + w} ${y + h * .8} ${50 + w * 1.28} ${y + h * .2} L${50 + w * 1.06} ${y + h * 1.12} Q${50 + w * .7} ${y + h * 1.3} ${50 + q} ${y + h * 1.34} L${50 - q} ${y + h * 1.34} Q${50 - w * .7} ${y + h * 1.3} ${50 - w * 1.06} ${y + h * 1.12} L${50 - w * 1.28} ${y + h * .2} C${50 - w} ${y + h * .8} ${50 - w * .7} ${y + h * .7} ${50 - w * .5} ${y}Z`, rf, 1.8); for (const s of [-1,1]) relief(`M${50 + s * w * .2} ${y} Q${50 + s * w * .28} ${y + h * .9} ${50 + s * q} ${y + h * 1.3}`, m, 1.2); relief(`M${50 - w * 1.26} ${y + h * .3} L${50 - w * 1.04} ${y + h * 1.12} Q${50 - w * .7} ${y + h * 1.3} ${50 - q} ${y + h * 1.34} L${50 + q} ${y + h * 1.34} Q${50 + w * .7} ${y + h * 1.3} ${50 + w * 1.04} ${y + h * 1.12} L${50 + w * 1.26} ${y + h * .3}`, m, 1.4); }
-  cloud(17, 97, 32, '#ece8ec'); cloud(83, 97, 32, '#d8d4e4'); if (G >= 2) { front(() => soft(50, 88, 14, lt, .5)); glow(50, 50, 50, lt, .1 * G); }
+  cloud(21, 95, 30, '#ece8ec'); cloud(79, 95, 30, '#d8d4e4'); if (G >= 2) { front(() => soft(50, 88, 14, lt, .5)); glow(50, 50, 50, lt, .1 * G); }
 }, { ...HE, fx: [[86,18,10],[14,22,10]] });
 
 // 山河社稷圖: open handscroll whose mountains and river stand up out of the silk

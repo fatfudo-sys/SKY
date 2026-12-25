@@ -90,29 +90,32 @@ def('fist', '2:鐵砂掌套', (g, K, o) => {
   K.solid(K.P('M5 92 C14 86 20 85 28 79 C38 73 62 72 72 78 C80 84 88 86 95 92 C80 97 20 97 5 92Z'), '#25242c', { mat: 'stone', bevel: 3 }); for (let i = 0; i < 90; i++) { const t = K.rr(-1, 1), h = K.R(), x = 50 + t * 42, y = 94 - (1 - t * t) * 18 * h, s = K.rr(.7, 1.7); g.fillStyle = ['#0e0e14', '#55545e', '#8c8a94', '#3a3942'][i % 4]; g.fillRect(x, y, s, s); if (i % 6 === 0) { g.fillStyle = '#e8e4ea'; g.fillRect(x, y, s * .5, s * .5); } } for (let i = 0; i < 26; i++) { g.fillStyle = i % 3 ? '#1c1b22' : '#c8c4cc'; g.fillRect(K.rr(33, 67), K.rr(18, 72), K.rr(.5, 1.1), K.rr(.5, 1.1)); }
 }, { fit: .95, fx: [[82, 40, 12], [16, 74, 11]] });
 
-// 金絲手套: a pair of thin gloves knitted from gold wire, crossed at the wrists; the mesh shows the dark lining
+// 金絲手套: one glove of fine gold mesh, laid aslant; its thread still runs from the fingertip to the spool
 def('fist', '3:金絲手套', (g, K, o) => {
-  const M = o.mat, G = o.g, w = K.ramp(G ? 'gold' : 'brass'), un = G ? '#6a3a14' : '#5e4a2c'; K.shadow(50, 93, 26, 4, .35);
-  const glove = (deg, x, k) => turn(g, K, deg, .82, () => {
-    const net = (b, a) => { g.lineWidth = 1; for (const s of [1, -1]) { g.strokeStyle = K.al(s > 0 ? w[3] : w[2], a); g.beginPath(); for (let u = b[0] - 60; u < b[2] + 60; u += 3.6) { g.moveTo(u, b[1] - 2); g.lineTo(u + s * (b[3] - b[1] + 4) * .7, b[3] + 2); } g.stroke(); } };
-    hand(K, (p, i, L) => { K.solid(p, K.shade(un, k), { bevel: 3.4, hi: K.mix(un, w[3], .55), in() { net(p.b, .95); } }); K.line(p, w[2], 1.1); if (i < 4) K.ball(L[2][0], L[2][1] - 1, 1.6, w[2], { gloss: 1, line: .5 }); }, { under: 1, f: [[36, 50, -17, 27, 9], [46, 47, -5, 31, 9.4], [56, 48, 6, 28, 9], [65, 53, 18, 21, 8]] });
-    K.metal(K.P('M34 80 C44 84 56 84 66.6 80 L70 95 C58 99.6 42 99.6 30.6 95Z'), w, { bevel: 2, matte: !G }); if (G) K.meander([[33, 88], [50, 92], [67.6, 88]], 5.6, w[0], .9); K.relief(K.P('M34 80 C44 84 56 84 66.6 80'), w, 1.4);
-    spokes(K, 50, 62, 7.4, 6, w[3], 1.1, 1); K.stud(50, 62, 2.6, G ? M.gem : '#a89060', w);
-  }, x, 51);
-  glove(27, 64, .4); glove(-22, 36, 0);
-}, { fit: .97, fx: [[80, 76, 12], [20, 82, 11]] });
+  const M = o.mat, G = o.g, w = K.ramp(G ? 'gold' : 'brass'), un = G ? '#6a3a14' : '#5e4a2c'; K.shadow(50, 94, 34, 4, .4);
+  const net = (b, a) => { g.lineWidth = 1; for (const s of [1, -1]) { g.strokeStyle = K.al(s > 0 ? w[3] : w[2], a); g.beginPath(); for (let u = b[0] - 60; u < b[2] + 60; u += 3.8) { g.moveTo(u, b[1] - 2); g.lineTo(u + s * (b[3] - b[1] + 4) * .7, b[3] + 2); } g.stroke(); } };
+  turn(g, K, 34, .98, () => {
+    hand(K, (p, i, L) => { K.solid(p, K.lit(un, .1), { bevel: 3.8, hi: w[4], in() { net(p.b, .95); } }); K.line(p, w[1], 1.1); if (i < 4) { K.line(finger(K, [L[2], [L[2][0], L[2][1]]].map((e, j) => [e[0], e[1] + 3 - j * 3]), 8, 7), w[3], 1.2); } }, { under: 1, f: [[36, 50, -13, 27, 9.6], [46, 47, -3, 32, 10], [56, 48, 6, 29, 9.6], [65, 53, 16, 22, 8.6]] });
+    K.metal(K.P('M33 79 C44 83.6 56 83.6 67.6 79 L72 97 C58 102 42 102 28.6 97Z'), w, { bevel: 2.4, matte: !G }); if (G) K.meander([[31, 88], [50, 92.6], [69.6, 88]], 6, w[0], 1); K.relief(K.P('M33 79 C44 83.6 56 83.6 67.6 79'), w, 1.8);
+    spokes(K, 50, 62, 8, 6, w[3], 1.3, 1); K.stud(50, 62, 3, G ? M.gem : '#a89060', w);
+  }, 50, 47);
+  const S = [80, 78], th = K.blob([[75, 21], [88, 26], [82, 40], [92, 50], [88, 62], [83, 70]], true); K.line(th, w[0], 2.4); K.line(th, w[3], 1.2);
+  K.lathe(S[0], [[62, 9], [65, 10.4], [67.6, 8], [86, 8], [88.6, 10.4], [92, 9]], M.wood, { mat: 'wood' }); const b = K.P('M71 68 Q80 72 89 68 L89 86 Q80 90 71 86Z'); K.fill(b, K.lin(70, 0, 90, 0, 0, w[2], .3, w[4], .6, w[2], 1, w[0])); K.clip(b, () => { for (let y = 66; y < 92; y += 2.2) K.line(K.P(`M70 ${y} Q80 ${y + 4.4} 90 ${y}`), K.al(w[0], .6), .8); }); K.line(b, w[0], .9);
+}, { fit: .96, fx: [[24, 24, 12], [22, 84, 12]] });
 
-// 玄鐵護腕: a single black-iron bracer, tapered tube with ribs, open at the elbow end, straps below
+// 玄鐵護腕: one vambrace standing: pointed elbow, four sliding lames down the forearm, a guard for the back of the hand, straps at the side
 def('fist', '4:玄鐵護腕', (g, K, o) => {
-  const M = o.mat, G = o.g, r = G ? K.ramp(['#07080c', '#22242e', '#4a5060', '#98a4b8', '#eef4ff']) : K.ramp('iron'), A = K.axis(14, 82, 82, 24); K.shadow(52, 92, 34, 5, .45); const T = A.len;
-  for (const u of [24, 58]) { const a = A.p(u, 17), b = A.p(u + 5, 31), c = A.p(u + 13, 18); K.ribbon([a, b, c], 6, M.leather, { tail: 0, turns: 1 }); }
-  const w = t => .68 + .32 * t; K.bar(A, 4, T - 6, 24, 24, r, { w, cap: .06, in() { for (let u = 12; u < T - 14; u += 12.5) { const h = 24 * w((u - 4) / (T - 10)); K.line(A.line([[u, -h], [u - 2.6, 0], [u, h]]), r[0], 2.4); K.line(A.line([[u + 1.8, -h], [u - .8, 0], [u + 1.8, h]]), K.al(r[3], .75), .9); } } });
-  const rim = (u, h, k) => { K.bar(A, u, u + 6.6, h, h, G ? M.trim : r, { cap: .1 }); }; rim(2, 17.4); 
-  // open end: rim, lining
-  const e = A.p(T - 4, 0); K.metal(K.ell(e[0], e[1], 25.4, 11, A.ang), G ? M.trim : r, { bevel: 2 }); K.fill(K.ell(e[0], e[1], 21.6, 8.4, A.ang), K.lin(e[0] - 14, e[1] - 14, e[0] + 14, e[1] + 14, 0, '#0c0a0e', .6, K.shade(M.leather, .5), 1, K.lit(M.leather, .1)));
-  // raised plate with a mountain ridge
-  K.metal(A.poly([[13, 0], [20, -7.6], [48, -10.6], [58, 0], [48, 10.6], [20, 7.6]]), r, { bevel: 3, matte: !G }); K.fill(A.poly([[15, 0], [56, 0], [47.4, 9], [20.4, 6.4]]), K.al(r[0], .45)); K.line(A.line([[15, 0], [57, 0]]), r[4], 1.1); if (G) for (const s of [-1, 1]) A.at(26, s * 1.4, 0, 1, () => K.scroll(0, 0, 11, s * 16, M.trim, 1.2, s)); const q = A.p(38, 0); K.stud(q[0], q[1], 4.2, G ? M.gem : '#6a6a72', M.trim);
-}, { fx: [[84, 56, 13], [22, 46, 12]] });
+  const M = o.mat, G = o.g, r = G ? K.ramp(['#07080c', '#262934', '#525a6c', '#a4b0c4', '#f2f7ff']) : K.ramp('iron'), rim = G ? M.trim : K.ramp('iron'); K.shadow(50, 94, 26, 4.4, .5);
+  turn(g, K, 13, .97, () => {
+    K.leather(K.P('M22 26 L78 26 C78 46 72 62 68 74 L32 74 C28 62 22 46 22 26Z'), K.shade(M.leather, .3), { bevel: 3 });
+    for (const y of [38, 57]) { const w = 34 - (y - 38) * .24; K.solid(K.P(`M${50 - w} ${y} Q50 ${y + 8} ${50 + w} ${y} L${50 + w} ${y + 8} Q50 ${y + 16} ${50 - w} ${y + 8}Z`), M.leather, { bevel: 1.8 }); buckle(K, o, 50 + w - 3, y + 4.4, .9); }
+    const lame = (y, h, w0, w1) => K.P(`M${50 - w0} ${y} Q50 ${y - 7} ${50 + w0} ${y} L${50 + w1} ${y + h - 4} C${50 + w1 * .5} ${y + h} ${50 + 5} ${y + h + 1} 50 ${y + h + 6} C45 ${y + h + 1} ${50 - w1 * .5} ${y + h} ${50 - w1} ${y + h - 4}Z`);
+    K.metal(K.P('M31 68 C40 64 60 64 69 68 C77 76 77 88 66 95 C58 100 42 100 34 95 C23 88 23 76 31 68Z'), r, { bevel: 4.4 }); for (const [x, y] of [[34, 90], [44, 94], [56, 94], [66, 90]]) K.ball(x, y, 3.4, r[2], { gloss: 1 }); K.relief(K.P('M30 82 C40 88 60 88 70 82'), rim, 1.8);
+    for (const [y, h, w0, w1] of [[57, 15, 22, 19.6], [44, 16, 25.4, 22.4], [31, 16, 29, 25.8]]) { const p = lame(y, h, w0, w1); K.metal(p, r, { bevel: 3 }); if (G) K.relief(K.P(`M${50 - w1} ${y + h - 4.6} C${50 - w1 * .5} ${y + h - .6} 45 ${y + h + .4} 50 ${y + h + 5.4} C55 ${y + h + .4} ${50 + w1 * .5} ${y + h - .6} ${50 + w1} ${y + h - 4.6}`), rim, 1.5); for (const s of [-1, 1]) K.ball(50 + s * (w1 - 3.4), y + h * .45, 1.7, rim[2], { gloss: 1, line: .7 }); }
+    K.metal(K.P('M16 15 C28 19 40 10 50 1 C60 10 72 19 84 15 C86 24 83 32 78 38 C68 36 58 38 50 45 C42 38 32 36 22 38 C17 32 14 24 16 15Z'), r, { bevel: 5 }); K.relief(K.P('M22 37 C32 35 42 37 50 44 C58 37 68 35 78 37'), rim, 1.9); K.line(K.P('M50 3 L50 42'), r[4], 1.3); K.line(K.P('M51.4 4 L51.4 41'), K.al(r[0], .7), 1.4);
+    if (G) for (const s of [-1, 1]) K.scroll(50 + s * 9, 31, 14, s * 58, rim, 1.6, s); K.stud(50, 24, 4.8, G ? M.gem : '#6a6a72', rim);
+  });
+}, { fx: [[88, 52, 11], [14, 62, 11]] });
 
 // 赤焰拳套: a punch driven to the upper right, red-lacquered gauntlet whose plates sweep back like flames
 def('fist', '6:赤焰拳套', (g, K, o) => {
@@ -181,32 +184,32 @@ def('fist', '10:金剛拳套', (g, K, o) => {
   }, 50, 50);
 }, { fit: .92, dy: -1, fx: [[82, 68, 12], [17, 70, 11]] });
 
-// 大力金剛鐲: one massive open bangle, square in section, ends cast as guardian lions' vajra heads facing each other
+// 大力金剛鐲: a broad cuff of cast metal, lotus petals round the band, a vajra clasped across the front
 def('fist', '11:大力金剛鐲', (g, K, o) => {
-  const M = o.mat, G = o.g, r = K.ramp(G >= 2 ? 'gold' : ['bronze', 'brass'][G]), d = K.ramp(G >= 3 ? 'redgold' : 'bronze'), X = 50, Y = 45; K.shadow(50, 93, 32, 5, .5);
-  const at = (a, q) => [X + Math.sin(a * RAD) * 32 * q, Y - Math.cos(a * RAD) * 30 * q];
-  hoop(g, K, arcPts(X, Y, 32, 30, 212, 508, 0, 40), 19, d);
-  // lotus bosses on the crown and the sides, bound by heavy cords
-  for (const c of [360, 278, 442]) for (const i of [-2, 2, -1, 1, 0]) { const a = c + i * 13, q = at(a, .76); K.leaf(q[0], q[1], a, 16, 10.6, G >= 2 ? (i % 2 ? '#c03a2c' : '#2f7a86') : i % 2 ? r[2] : r[1], { prof: 'lotus', vein: 0, edge: r[3], line: .9 }); }
-  for (const a of [238, 319, 401, 482]) { const p = [at(a - 6, .7), at(a + 6, .7), at(a + 6, 1.32), at(a - 6, 1.32)]; K.metal(K.poly(p), r, { bevel: 2.6 }); const q = at(a, 1.0); K.stud(q[0], q[1], 4, G ? M.gem : '#8a4a34', r); }
-  // two square lion bosses holding a vajra between their jaws
-  const A = K.axis(26, 80, 74, 80); vajra(K, A, 24, 1, .7, r); vajra(K, A, 24, -1, .7, r); K.ball(50, 80, 5.6, G ? M.gem : r[2], { gloss: 1 });
-  for (const s of [-1, 1]) turn(g, K, s * -14, 1, () => { const x = v => 50 + s * v; K.metal(K.P(`M${x(-7)} 50 C${x(-9)} 40 ${x(6)} 35 ${x(11)} 42 C${x(15)} 48 ${x(13)} 58 ${x(7)} 62 L${x(-4)} 60 L${x(-9)} 55Z`), r, { bevel: 3 }); K.scroll(x(7), 57, 11, 0, d, 1.8, s); K.ball(x(-1), 47, 2.6, G ? M.gem : '#3a2018', { gloss: 1 }); K.line(K.P(`M${x(-5)} 43 Q${x(0)} 41 ${x(4)} 45`), r[0], 1.8); K.line(K.P(`M${x(-8)} 55 Q${x(-2)} 54 ${x(2)} 58`), r[0], 1.6); }, 50 + s * 21.5, 75);
-}, { fit: .97, dy: 1, fx: [[84, 24, 13], [16, 28, 12]] });
+  const M = o.mat, G = o.g, r = K.ramp(G >= 2 ? 'gold' : ['bronze', 'brass'][G]), d = K.ramp(G >= 3 ? 'redgold' : G ? 'copper' : 'bronze'), red = M.dye('#a8322a'), blu = M.dye('#2f6a86'); K.shadow(50, 92, 36, 5, .5);
+  turn(g, K, -7, 1, () => {
+    K.fill(K.ell(50, 29, 40, 14), K.lin(12, 20, 88, 38, 0, '#1c0f0c', .5, K.shade(d[1], .2), 1, d[3])); K.clip(K.ell(50, 29, 40, 14), () => { for (const y of [24, 30, 36]) K.line(K.ell(50, y + 9, 39, 14), K.al(d[4], .35), 1); });
+    const B = K.P('M10 29 C12 47 88 47 90 29 L91 66 C88 86 12 86 9 66Z'); K.metal(B, d, { bevel: 4, a: 20 });
+    K.clip(B, () => { for (const a of [-78, 78, -58, 58, -38, 38, -19, 19, 0]) { const s = Math.sin(a * RAD), c = Math.cos(a * RAD); K.leaf(50 + s * 38, 55 + c * 13, 0, 17, 5 + 9 * c, Math.round(a / 19) % 2 ? red : blu, { prof: 'lotus', vein: 0, edge: r[3], line: .9 }); } });
+    const rg = (y, w) => { const L = arcPts(50, y, 41, 14, 95, 265, 0, 22); hoop(g, K, L, w, r); }; hoop(g, K, arcPts(50, 29, 40.5, 14, -90, 90, 0, 20), 5, r); rg(29, 8.4); rg(66, 9);
+    for (const a of [-62, -31, 31, 62]) { const q = [50 + Math.sin(a * RAD) * 41, 66 + Math.cos(a * RAD) * 14]; K.ball(q[0], q[1], 2.6, G ? M.gem : '#8a4a34', { gloss: 1 }); }
+    const A = K.axis(22, 58, 78, 58); vajra(K, A, 28, 1, 1.16, r); vajra(K, A, 28, -1, 1.16, r); K.metal(K.ell(50, 58, 9), r, { bevel: 2.6 }); K.stud(50, 58, 5.4, G ? M.gem : '#8a4a34', d);
+  });
+}, { fx: [[86, 18, 12], [14, 88, 11]] });
 
-// 龍爪手: scaled dragon foot, four toes shut around a glowing pearl
+// 龍爪手: a scaled gauntlet in profile striking left: two hooked talons above, one below, a pearl caught between
 def('fist', '12:龍爪手', (g, K, o) => {
-  const M = o.mat, G = o.g, c = o.els[0] ? K.mix('#2f8a6a', o.el.glow, .2) : ['#6a7a5a', '#4a8060', '#2f8a72', '#3a9a7a', '#dcae4a'][G], bone = G >= 3 ? K.ramp('gold') : K.ramp('steel'), P = o.els[0] ? o.el.light : '#fdf0cc', bl = '#e2cc92', hr = G >= 3 ? '#c83c28' : '#c08a30'; K.shadow(44, 94, 30, 4, .4);
-  const toe = (L, C, w, k) => { const p = finger(K, L, w, w * .8), cc = K.shade(c, k || 0); claw(K, C, w * .92, bone, { hi: .95 }); K.solid(p, cc, { bevel: 4, line: 1.2, in() { K.scales(p.b, 7.6, cc); K.fill(K.strip(L, w * .2, w * .6, 16), K.al(K.shade(bl, k || 0), .9)); } }); for (const t of [.34, .66]) { const q = on(K, L, t); K.ball(q[0] + q[3] * w * .22, q[1] - q[2] * w * .22, w * .27, K.lit(cc, .3), { gloss: .6, line: .8 }); } };
-  // foreleg out of the upper right with a flame mane at the heel
-  for (const e of [[80, 46, 118, 24], [72, 52, 146, 24], [84, 38, 92, 18], [60, 20, -20, 20], [68, 12, -4, 16]]) K.leaf(e[0], e[1], e[2], e[3], 10, hr, { vein: 0, bend: 24 });
-  toe([[60, 34], [44, 18], [26, 20], [16, 34]], [[17, 31], [6, 44], [12, 60]], 13, .34);           // far toe, over the pearl
-  const arm = K.P('M50 26 C58 14 74 6 86 2 L99 20 C96 34 88 46 74 54 C62 56 50 42 50 26Z'); K.solid(arm, c, { bevel: 7, in() { K.scales(arm.b, 11, c); } });
-  K.ball(41, 58, 23, P, { gloss: 1, sss: '#ffffff', in() { K.soft(50, 70, 20, o.els[0] ? o.el.glow : '#e0a860', .75); K.soft(33, 48, 15, '#ffffff', .9); const w = K.ramp(o.els[0] ? o.el.glow : '#c88a40'); K.scroll(44, 74, 22, 20, w, 1.4); } });
-  toe([[66, 36], [48, 32], [34, 40], [28, 54]], [[29, 51], [24, 66], [35, 78]], 14, 0); toe([[70, 40], [60, 46], [52, 58], [50, 70]], [[50.6, 66], [49, 81], [60, 91]], 14, .08); toe([[76, 40], [80, 54], [77, 66], [70, 76]], [[72, 73], [62, 83], [50, 95]], 13, .26);
-  K.metal(K.P('M66 5 C80 14 90 26 95 40 L88 45 C82 30 72 19 59 10Z'), M.trim, { bevel: 2.2 }); K.stud(79, 24, 4.6, M.gem);
-  if (G >= 2) K.glow(41, 58, 36, o.els[0] ? o.el.glow : '#ffe0a0', .5);
-}, { fit: .9, dy: 1, dx: -1, fx: [[84, 74, 11], [15, 80, 10]] });
+  const M = o.mat, G = o.g, c = o.els[0] ? K.mix('#2f8a6a', o.el.glow, .2) : ['#6a7a5a', '#4a8060', '#2f8a72', '#3a9a7a', '#dcae4a'][G], bone = K.ramp(G >= 3 ? 'gold' : 'steel'), pr = o.els[0] ? o.el.light : '#fdf0cc', bl = '#e8d29a', hr = G >= 3 ? '#c83c28' : '#c08a30'; K.shadow(54, 93, 32, 4, .4);
+  const toe = (L, C, w, k) => { const p = finger(K, L, w, w * .74), cc = K.shade(c, k); claw(K, C, w, bone, { hi: .95 }); K.solid(p, cc, { bevel: 4.6, line: 1.3, in() { for (const t of [.2, .38, .56, .74, .9]) { const q = on(K, L, t), h = w * .55; K.fill(K.ell(q[0], q[1], w * .16, h, Math.atan2(q[3], q[2]) / RAD), K.al(K.shade(cc, .6), .55)); } K.fill(K.strip(L, w * .24, w * .6, 16), K.al(K.shade(bl, k), .95)); } }); };
+  for (const e of [[66, 26, 22, 24], [76, 24, 40, 24], [58, 28, 4, 18]]) K.leaf(e[0], e[1], e[2], e[3], 11, hr, { vein: 0, bend: 26 });
+  toe([[70, 38], [56, 14], [34, 10], [20, 22]], [[23, 18], [9, 29], [10, 47]], 15, .24);
+  toe([[72, 66], [60, 84], [40, 88], [26, 79]], [[30, 82], [15, 77], [13, 60]], 15, .26);
+  K.ball(34, 55, 16, pr, { gloss: 1, sss: '#ffffff', in() { K.soft(40, 64, 14, o.els[0] ? o.el.glow : '#e0a860', .8); } });
+  toe([[72, 48], [56, 32], [40, 32], [30, 44]], [[32, 39], [22, 52], [27, 69]], 16, 0);
+  const B = K.P('M58 34 C64 24 76 22 88 26 L88 78 C76 82 64 80 58 70 C54 60 54 44 58 34Z'); K.solid(B, c, { bevel: 8, in() { K.scales(B.b, 12, c); } });
+  K.metal(K.P('M80 19 C88 22 94 21 98 18 C95 38 95 66 98 86 C94 83 88 82 80 85 C76 64 76 40 80 19Z'), M.trim, { bevel: 3 }); K.relief(K.P('M84 25 C81 42 81 62 84 79'), M.trim2, 1.7); for (const y of [32, 72]) K.ball(88.6, y, 2, M.trim[3], { gloss: 1 }); K.stud(88, 52, 5, M.gem, M.trim2);
+  if (G >= 2) K.glow(34, 55, 30, o.els[0] ? o.el.glow : '#ffe0a0', .45);
+}, { fit: .96, fx: [[62, 92, 9], [48, 58, 9]] });
 
 // 鷹爪鉤: steel talons on a feather-bound shank, dropped on a rope
 def('fist', '13:鷹爪鉤', (g, K, o) => {

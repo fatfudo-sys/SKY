@@ -102,19 +102,21 @@ def('head', '5:狐尾髮簪', (g, K, o) => {
   if (G) { K.line(K.P('M42 28 C38 34 34 36 30 44'), r[2], .9); K.ball(29.6, 46, 2.8, G >= 2 ? M.jade : '#f4ece0', { gloss: 1 }); }
 }, { fit: .9, dy: -2, fx: [[84, 72, 13], [22, 24, 12]] });
 
-// 雪蠶面紗: sheer white veil on a silver chain with ear loops, frost embroidery, a fringe of beads
+// 雪蠶面紗: gauze worn by an unseen face: the bridge of the nose shows faintly through it, gathered at the ears, falling to a soft point; a snow moth at one side
 def('head', '6:雪蠶面紗', (g, K, o) => {
-  const M = o.mat, G = o.g, c = K.mix('#e8f0f6', o.els[0] ? o.el.a : '#cfe4f4', .22), r = K.ramp(G >= 3 ? 'gold' : 'silver'); K.shadow(50, 94, 28, 3, .25);
-  const d = 'M9 24 C30 40 70 40 91 24 C92 44 86 66 76 78 C70 74 66 82 60 88 C56 84 53 90 50 94 C47 90 44 84 40 88 C34 82 30 74 24 78 C14 66 8 44 9 24Z', p = K.P(d);
-  g.save(); g.globalAlpha = .9; K.cloth(p, c, { silk: .8, bevel: 5, folds: [[13, 30, 20, 52, 26, 76, 4.4], [20, 33, 32, 56, 40, 86, 4.4], [87, 30, 80, 52, 74, 76, 4.4], [80, 33, 68, 56, 60, 86, 4.4], [32, 37, 44, 56, 49, 90, 3.4], [68, 37, 58, 58, 52, 90, 3.4]] }); g.restore();
-  K.clip(p, () => { g.fillStyle = K.lin(0, 24, 0, 94, 0, K.al('#5a7898', .34), .35, K.al('#8ab0cc', .06), 1, K.al('#ffffff', .22)); g.fillRect(0, 0, 100, 100); K.soft(50, 46, 15, '#5a7898', .3, .8); });
-  const fl = (x, y, q, a) => { for (let i = 0; i < 6; i++) { const u = Math.cos((i * 60 + 30) * RAD), v = Math.sin((i * 60 + 30) * RAD); const e = K.P(`M${x} ${y} L${x + u * q} ${y + v * q} M${x + u * q * .6 - v * q * .28} ${y + v * q * .6 + u * q * .28} L${x + u * q * .4} ${y + v * q * .4} L${x + u * q * .6 + v * q * .28} ${y + v * q * .6 - u * q * .28}`); K.line(e, K.al('#4f7fa8', a), q * .16); K.line(e, K.al('#ffffff', a), q * .08); } };
-  fl(50, 66, 12, .9); fl(28, 58, 7, .8); fl(72, 58, 7, .8);
-  K.line(K.P('M9 24 C30 40 70 40 91 24'), r[0], 3.4); K.beads([[9, 24], [28, 33], [50, 36], [72, 33], [91, 24]], 19, 1.9, G >= 2 ? '#fdf8f0' : r[3]);
-  both(s => { const e = X(91, s); K.line(K.ell(X(92, s), 16, 5, 8), r[0], 3); K.line(K.ell(X(92, s), 16, 5, 8), r[3], 1.5); K.stud(e, 25, 3.4, M.gem, r); });
-  for (const e of [[24, 79], [40, 89], [50, 95], [60, 89], [76, 79]]) K.ball(e[0], e[1], 2.4, M.gem, { gloss: 1, sss: '#ffffff' });
-  K.metal(K.P('M50 28 C56 32 60 32 62 36 C58 42 54 42 50 49 C46 42 42 42 38 36 C40 32 44 32 50 28Z'), r, { bevel: 2 }); K.stud(50, 37, 3.6, M.gem, null, { rim: 0 });
-}, { fit: .96, fx: [[84, 70, 13], [15, 72, 12]] });
+  const M = o.mat, G = o.g, c = K.mix('#e8f0f6', o.els[0] ? o.el.a : '#cfe4f4', .22), r = K.ramp(G >= 3 ? 'gold' : 'silver'); K.shadow(50, 96, 20, 3, .2);
+  both(s => { const L = [[X(86, s), 30], [X(94, s), 22], [X(95, s), 10], [X(88, s), 6], [X(84, s), 14], [X(85, s), 28]]; K.line(K.blob(L, true), r[0], 3); K.line(K.blob(L, true), r[3], 1.5); });
+  const top = 'M13 30 C26 34 38 26 45 17 C48 14 52 14 55 17 C62 26 74 34 87 30', p = K.P(top + ' C86 46 84 58 77 67 C76 74 69 74 66 80 C62 89 57 87 50 97 C43 87 38 89 34 80 C31 74 24 74 23 67 C16 58 14 46 13 30Z');
+  g.save(); g.globalAlpha = .8; K.cloth(p, c, { silk: .9, bevel: 5 }); g.restore();
+  K.clip(p, () => {
+    K.soft(50, 40, 22, '#e8b8a4', .34, 1.1); for (const s of [-1, 1]) { K.soft(50 + s * 17, 40, 12, '#48688c', .5, 1.5); K.soft(50 + s * 9, 47, 5, '#48688c', .55, .7); K.soft(50 + s * 22, 66, 14, '#48688c', .42, 1.2); } K.soft(50, 52, 6, '#48688c', .4, .5); K.soft(50, 73, 10, '#48688c', .55, .45);
+    K.line(K.P('M48.6 18 C47 30 46.6 38 47 45'), K.al('#ffffff', .85), 2.4); K.soft(48, 47, 4, '#ffffff', .8);
+    for (const s of [-1, 1]) for (const [a, b, d] of [[34, 40, 82], [31, 34, 70], [27, 27, 60]]) { const L = `M${50 + s * 36} 31 C${50 + s * a} 46 ${50 + s * b} ${d - 10} ${50 + s * (b - 12)} ${d + 4}`; K.line(K.P(L), K.al('#4a6a94', .6), 2.4); g.translate(1.2, -1); K.line(K.P(L), K.al('#ffffff', .95), 1.4); g.translate(-1, .8); }
+  });
+  const hem = K.P('M23 67 C24 74 31 74 34 80 C38 89 43 87 50 97 C57 87 62 89 66 80 C69 74 76 74 77 67'); K.line(hem, K.shade(c, .4), 3); K.line(hem, '#ffffff', 1.7); for (const e of G > 1 ? [[23, 69], [34, 82], [50, 97], [66, 82], [77, 69]] : [[50, 97]]) K.ball(e[0], e[1], 2.4, M.gem, { gloss: 1, sss: '#ffffff', line: .7 });
+  K.line(K.P(top), r[0], 3.6); K.line(K.P(top), r[3], 1.9); K.stud(13.6, 30, 3.2, M.gem, r);
+  K.at(85, 31, 24, 1.05, () => { for (const s of [-1, 1]) { K.leaf(s * 1.4, 1, s * 128, 13, 9, '#d6e4f2', { prof: 'oval', vein: 0, line: 1 }); K.leaf(s * 1.4, -1, s * 58, 17, 11, '#fdfcff', { prof: 'petal', vein: 3, vc: '#8aa4c4', line: 1.1 }); K.ball(s * 8.4, -6, 1.8, M.gem, { gloss: 1, line: .6 }); K.line(K.P(`M0 -6 Q${s * 3} -12 ${s * 7} -13`), r[1], 1.1); } K.solid(K.ell(0, 0, 2.5, 7), '#f4f0e4', { bevel: 1.6 }); });
+}, { fit: .93, fx: [[14, 72, 12], [88, 74, 11]] });
 
 // 紗帷斗笠: broad travelling hat worn aslant, long sheer gauze under the brim lifted by the wind
 def('head', '7:紗帷斗笠', (g, K, o) => {
@@ -534,7 +536,7 @@ def('body', '14:明光鎧', (g, K, o) => {
   both(s => { const p = pt(K, 'M53 60 L70 58 C74 70 80 82 82 92 C74 97 62 97 55 93Z', s); plate(K, g, p, 'lamellar', 8.6, st); K.relief(p, au, 1.8); });
   { const p = K.P('M42 62 L58 62 L58 80 L50 88 L42 80Z'); plate(K, g, p, 'scale', 7, au); K.relief(p, au, 1.6); }
   plate(K, g, K.P('M33 14 L67 14 C72 26 72 44 68 60 L32 60 C28 44 28 26 33 14Z'), 'lamellar', 7, st); K.metal(K.P('M50 13 L70 13 L72 46 L28 46 L30 13Z'), 'dark', { bevel: 3 }); K.relief(K.P('M28.4 45 L71.6 45'), au, 2);
-  both(s => { mirror(K, g, X(61.6, s), 30, 12.4, au, br); K.line(K.ell(X(61.6, s), 30, 5.6), K.al(st[1], .7), 1); });
+  both(s => { const q = pt(K, 'M54 18 L69 18 L72 25 L70 39 L60 42 L53 36Z', s); K.metal(q, au, { bevel: 2 }); K.metal(pt(K, 'M56.6 21 L67.4 21 L69 26 L67.4 36.6 L60.6 38.6 L56 34.6Z', s), br, { bevel: 1.4 }); K.relief(pt(K, 'M58 29.6 L67.6 28.6 M62.4 22 L63.4 37.4', s), au, 1.2); });
   for (const d of ['M50 12 L50 52', 'M30 49 C42 51 58 51 70 49']) cord(K, K.P(d), M.cord, 3);
   both(s => { for (let k = 2; k >= 0; k--) { const p = pt(K, `M66 ${13 + k * 9} C78 ${10 + k * 9} 88 ${15 + k * 9} ${92 + k * 1.6} ${26 + k * 9} L${90 + k * 1.6} ${35 + k * 9} C84 ${29 + k * 9} 76 ${27 + k * 9} 69 ${29 + k * 9}Z`, s); K.metal(p, k % 2 ? 'dark' : st, { bevel: 2.4 }); K.relief(pt(K, `M69 ${29 + k * 9} C76 ${27 + k * 9} 84 ${29 + k * 9} ${90 + k * 1.6} ${35 + k * 9}`, s), au, 1.6); } mask(K, X(79, s), 18, .62, au, M.gem, s * 14); });
   K.knot(50, 47, 5, M.cord); K.hem([[31, 58], [42, 62], [58, 62], [69, 58]], 6, M.leather, { pat: 'none', edge: au }); mask(K, 50, 66, .72, au, M.gem);
@@ -616,19 +618,19 @@ def('body', '20:鎖子黃金甲', (g, K, o) => {
   K.solid(K.P('M30.4 52 C42 56 58 56 69.6 52 L71 60 C58 64.4 42 64.4 29 60Z'), red, { bevel: 2.6 }); K.relief(K.P('M30.6 52.4 C42 56.4 58 56.4 69.4 52.4'), au, 1.4); K.relief(K.P('M29.4 60 C42 64.4 58 64.4 70.6 60'), au, 1.4); K.ribbon([[42, 62], [36, 72], [40, 82], [34, 93]], 5, red, { turns: 2, edge: au[3] }); mask(K, 50, 59, 1.02, au, M.gem);
 }, { fit: .97, fx: [[88, 84, 11], [12, 84, 11]] });
 
-// 天衣無縫: a gown without a seam, hem or edge, poured in one piece, running out into cloud; a stole of light circles behind it
+// 天衣無縫: heaven's robe has no seam: one sweep of light from shoulder to hem, dancing by itself, a long scarf round it
 def('body', '21:天衣無縫', (g, K, o) => {
-  const M = o.mat, G = o.g, a = o.els[0] ? o.el.a : '#a8c8ff', b = o.els[1] ? o.el.b : '#ffc0dc', w = '#fbf8ff'; K.shadow(50, 97, 24, 2, .15);
-  K.back(() => { const L = [[16, 90], [3, 62], [10, 26], [34, 5], [66, 5], [90, 26], [97, 62], [84, 90]], W = k => t => k * Math.pow(Math.sin(Math.PI * (.04 + t * .92)), .5); for (const [k, c, q] of [[5.4, a, .4], [3.8, a, .8], [2.6, K.mix(b, '#ffffff', .4), .9], [1, '#ffffff', 1]]) { const h = W(k); K.fill(K.strip(L, t => -h(t), h, 60), K.al(c, q)); } });
-  const p = K.P('M50 11 C54 9 57 9 60 11 C74 14 84 28 92 46 C97 57 98 64 93 70 C86 74 78 70 72 58 C71 62 71 66 72 70 C75 80 84 86 95 88 C86 95 74 92 68 94 C58 99 46 92 38 96 C28 99 20 93 6 94 C18 88 25 80 28 70 C29 66 29 62 28 58 C22 70 14 74 7 70 C2 64 3 57 8 46 C16 28 26 14 40 11 C43 9 46 9 50 11Z');
-  K.solid(p, w, { bevel: 7, hi: '#ffffff', lo: K.mix(a, '#8a90c8', .35), line: .7, in() {
-    K.soft(20, 50, 24, a, .8); K.soft(82, 48, 24, b, .8); K.soft(32, 88, 26, b, .75, .6); K.soft(72, 88, 26, a, .85, .6); K.soft(50, 40, 18, '#fff4cc', .8, 1.5); K.soft(50, 14, 12, a, .5, .6);
-    K.crease([[42, 24, 30, 48, 38, 92, 6], [55, 22, 52, 54, 52, 94, 5], [60, 24, 70, 50, 62, 93, 6], [36, 22, 24, 38, 12, 66, 5], [64, 22, 76, 38, 88, 66, 5], [34, 72, 28, 84, 16, 93, 4], [67, 72, 72, 84, 84, 90, 4]], '#a8b0e0', 1);
-    for (const e of ['M39 26 C28 48 35 72 34 92', 'M57 24 C67 48 60 74 59 94', 'M33 24 C22 40 14 54 9 64', 'M67 24 C78 38 84 50 90 62']) { K.line(K.P(e), K.al('#ffffff', .55), 4); K.line(K.P(e), '#ffffff', 1.3); }
-  } });
-  K.fill(K.ell(50, 13, 9, 3.4), K.lin(41, 10, 59, 17, 0, '#8a94d0', 1, '#d8dcf8')); K.line(K.ell(50, 13, 9, 3.4), K.al('#ffffff', .95), 1.2);
-  K.front(() => { K.wisp([[4, 96], [22, 90], [44, 95], [60, 90]], 7, '#ffffff', .75, '#ffffff', .4); K.wisp([[96, 95], [80, 90], [62, 95], [46, 92]], 6, a, .7, '#ffffff', .4); }); K.motes(5, '#ffffff', 12, 14, 88, 70); K.spark(74, 24, 8, '#ffffff');
-}, { fit: .91, fx: [[88, 14, 10], [12, 16, 10]] });
+  const M = o.mat, G = o.g, a = o.els[0] ? o.el.a : '#a8c8ff', b = o.els[1] ? o.el.b : '#ffb4d6', w = '#fdfaff', dk = K.mix(a, '#6a70b8', .5); K.shadow(48, 97, 30, 2, .2);
+  const sc = L => K.ribbon(L, t => 3.4 + 4.6 * Math.sin(Math.PI * t), K.mix(b, '#ffffff', .15), { turns: 4, edge: G > 2 ? '#ffe9a8' : '#ffffff' }); sc([[6, 60], [1, 34], [14, 10], [44, 3], [72, 6], [90, 22], [97, 48]]);
+  const sh = (d, F, S) => { const p = K.P(d); K.solid(p, w, { bevel: 5, hi: '#ffffff', lo: K.mix(a, '#8a90c8', .4), line: .8, in() { for (const e of S) K.soft(...e); K.crease(F, K.mix(a, '#8088c8', .35), 1); for (const f of F) K.line(K.P(`M${f[0] - 2} ${f[1]} Q${f[2] - 2.4} ${f[3]} ${f[4] - 2} ${f[5]}`), K.al('#ffffff', .9), 1.5); } }); };
+  sh('M37 17 C27 21 19 33 11 47 C5 58 2 70 6 82 C14 80 20 72 26 68 C32 60 37 48 42 36Z', [[33, 24, 24, 42, 10, 74, 5], [37, 30, 32, 48, 20, 70, 4]], [[8, 78, 16, b, .85], [22, 40, 12, a, .5]]);
+  sh('M63 17 C72 21 82 19 93 10 C99 22 100 42 95 60 C90 62 86 54 81 54 C74 50 66 44 58 36Z', [[67, 24, 82, 28, 94, 18, 4], [64, 30, 80, 40, 93, 52, 5], [62, 34, 74, 44, 82, 52, 3.6]], [[95, 54, 16, b, .85], [80, 30, 12, a, .5]]);
+  sh('M42 41 L58 41 C60 55 68 70 86 80 C92 84 90 90 82 89 C74 87 70 94 61 94 C52 93 48 99 38 96 C29 93 24 98 14 95 C8 93 9 88 15 86 C30 78 39 62 42 41Z', [[45, 44, 40, 72, 20, 92, 6], [49, 44, 49, 72, 42, 94, 6], [53, 44, 57, 72, 64, 92, 6], [56, 44, 64, 66, 82, 86, 5]], [[22, 92, 20, b, .8], [78, 88, 18, a, .9], [50, 92, 18, '#fff0c0', .8], [48, 62, 12, a, .5]]);
+  sh('M37.4 16 C41 13 45 13 46.4 13 C47 19 48.6 25 50.4 30 C52 24 53 18 53.6 13 C56 13 60 14 62.6 16 C65 26 62 36 58.6 45 C54 47.6 46 47.6 41.4 45 C38 36 35 26 37.4 16Z', [[42, 18, 45, 32, 45, 44, 4], [58, 18, 55, 32, 55, 44, 4]], [[50, 24, 14, '#fff4cc', .7], [42, 42, 10, a, .5]]);
+  K.fill(K.P('M46.4 13 C47 19 48.6 25 50.4 30 C52 24 53 18 53.6 13 Q50 15.4 46.4 13Z'), K.lin(46, 12, 54, 28, 0, '#6a74b8', 1, '#c8d0f4'));
+  sc([[97, 48], [90, 58], [72, 48], [50, 47], [34, 52], [24, 66], [30, 80], [20, 92]]); if (G > 1) K.stud(50, 47, 3, M.gem, M.trim);
+  K.motes(5, '#ffffff', 12, 14, 88, 70); K.spark(74, 27, 8, '#ffffff'); K.spark(30, 74, 6, '#ffffff');
+}, { fit: .93, dy: 2, fx: [[88, 78, 10], [10, 24, 10]] });
 
 // fixed robes
 defFixed('eq_rb_01', { cat: 'body', base: '0:粗布短打', guard: 1 });
