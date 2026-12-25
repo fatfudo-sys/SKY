@@ -203,3 +203,5 @@ Under 畫質: 天色 (`SET.tod`: 自然流轉 `flow` = default, or a fixed hour 
 re-applied in `hudInit`. The `.xh-qinfo` line shows 目前畫質 (+ HDR / WebGPU 粒子 when not upscaling; with 升頻 on it is the short upscale line only).
 
 `#xhClock` under the minimap: 時辰 + clock with a sun / moon-phase icon, written once per in-game minute (`docs/modules/day.md`).
+
+- **靈獸冊**: quick menu entry `beast` (獸), shown once `XX.home.beast.known()` is true; the panel itself is `#hmK` ([beast-life.md](beast-life.md)).

@@ -48,7 +48,7 @@ let R = null, cur = null, tab = '', L = [], sel = '', dirty = 0, dpic = null; co
 // ---- 立體縮圖：一幀拍一張，拍過就留著 ------------------------------------------------------------------------------------------------------------
 const TH = new Map(), Q = []; let bad = 0;
 HOME.thumb = function (key, parts, px, o) { const k = key + '@' + (px || 150), t = TH.get(k); if (t) return t; const i = Q.findIndex(q => q.k === k), q = i < 0 ? { k, parts, px: px || 150, o } : px > 150 ? Q.splice(i, 1)[0] : null; if (q) { if (px > 150) Q.unshift(q); else Q.push(q); } return null; };
-function shoot() { const q = Q[0]; if (!q || !IN.gl) return; let c = null; try { c = q.snap ? q.snap(q.px) : IN.gl.snap(q.parts, q.px, q.o); } catch (e) { XX.logErr('home:thumb', e); bad = 200; } if (!c && ++bad < 200) { if (q.snap && Q.length > 1) Q.push(Q.shift()); return; } bad = 0; Q.shift(); if (c) { TH.set(q.k, c); fillPics(); } }
+function shoot() { const q = Q[0]; if (!q || !IN.gl) return; let c = null; try { c = q.snap ? q.snap(q.px) : IN.gl.snap(q.parts, q.px, q.o); } catch (e) { XX.logErr('home:thumb', e); bad = 200; } if (!c && ++bad < (q.snap ? 2400 : 200)) { if (q.snap && Q.length > 1) Q.push(Q.shift()); return; } bad = 0; Q.shift(); if (c) { TH.set(q.k, c); fillPics(); } }
 const copy = c => { const e = D.createElement('canvas'); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); return e; };
 HOME.thumbOf = (key, snap, px) => { const k = key + '@' + px, t = TH.get(k); if (!t && !Q.some(q => q.k === k)) Q[px > 150 ? 'unshift' : 'push']({ k, snap, px }); return t || null; };
 function pic(el, q, px, big) {      // icon：物品圖；parts：立體縮圖，拍好再補上
