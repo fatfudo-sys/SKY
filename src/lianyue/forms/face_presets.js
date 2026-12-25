@@ -39,8 +39,8 @@ export function shapeFace(sp, T0) {
 /** 底稿 base ＋ 臉型 T（可空）＋ 選好的五官 sel → 規格。sex：'m' 'f' 'c'；k 眼的開度、low 眉往下壓 */
 export function faceSpec(base, T, sel, sex, k0 = 1, low0 = 0) {
   const k = k0 * (T?.eyeK || 1), low = low0 + (T?.low || 0);
-  const g = (key, t) => t[sel[key]] || (T && t[T[key]]);
+  const g = (key, t) => t[sel[key]] || (T && (T[key]?.name ? T[key] : t[T[key]])); // 人物可以直接寫一組自己的五官
   return dress(setEyes(shapeFace(base, { ...T, nose: g('nose', NOSES), mouth: g('lips', LIPS) }), g('lids', LIDS), g('brow', BROWS), sex, k, low, T?.eyeK || 1), sel, T);
 }
 /** 男性：底稿（青年／成年）→ 套好的臉 */
-export const manFace = (base, stage, sel) => { const a = stage === 'adult', T = FACES_M[sel.type], s = faceSpec(base, T, sel, 'm', a ? 0.88 : 1, a ? 3.4 : 0); if (a && (T || sel.brow)) s.brow.half *= 1.2; if (a && T) s.nose.h *= 0.94; if (a && T && !sel.age) { s.paint.fold = 0.03; s.paint.contour = T.paint?.contour ?? 0.16; } return pack(s); };
+export const manFace = (base, stage, sel) => { const a = stage === 'adult', T = sel.type?.shape ? sel.type : FACES_M[sel.type], s = faceSpec(base, T, sel, 'm', a ? 0.88 : 1, a ? 3.4 : 0); if (a && (T || sel.brow)) s.brow.half *= 1.2; if (a && T) s.nose.h *= 0.94; if (a && T && !sel.age) { s.paint.fold = 0.03; s.paint.contour = T.paint?.contour ?? 0.16; } return pack(s); };

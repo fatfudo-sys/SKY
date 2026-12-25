@@ -43,4 +43,4 @@ export const FACES_F = {
 /** 底稿（給 face_elder.js 用） */
 export const BASE_F = { youth, adult };
 /** 底稿 → 套上臉型與五官。sel：{ type, lids, brow, nose, lips, mark, age }（代號；沒寫用臉型配好的） */
-export const womanFace = (stage, sel = {}) => pack(faceSpec(BASE_F[stage === 'adult' ? 'adult' : 'youth'], FACES_F[sel.type] || FACES_F.f_egg, sel, 'f', stage === 'adult' ? 0.95 : 1));
+export const womanFace = (stage, sel = {}) => pack(faceSpec(BASE_F[stage === 'adult' ? 'adult' : 'youth'], sel.type?.shape ? sel.type : FACES_F[sel.type] || FACES_F.f_egg, sel, 'f', stage === 'adult' ? 0.95 : 1));

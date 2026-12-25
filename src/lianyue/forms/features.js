@@ -2,7 +2,7 @@
 //   look.face = { type: 'f_seed', lids: 'e_fox', brow: 'b_arch', nose: 'n_slim', lips: 'l_smile' }；沒寫的用臉型自己配的那一組。
 //   代號一經發布不再改名。眼、眉以公釐計，原點是瞳孔中心，+x 朝眼尾；鼻、嘴是對底稿的倍率。
 /** 眼裂：內外眼角 (XI, CI)(XO, CO)，上緣最高 H 在比例 p 處，下緣最低 D 在 q 處，e 越小兩端越圓 */
-const lid = (XI, CI, XO, CO, H, p, D, q, e = 0.46) => {
+export const lid = (XI, CI, XO, CO, H, p, D, q, e = 0.46) => {
   const S = [0, 0.02, 0.07, 0.15, 0.28, 0.45, 0.62, 0.77, 0.88, 0.95, 1], arc = (s, k, c) => { const t = s ** (Math.log(0.5) / Math.log(k)); return Math.max(0, 1 - Math.abs(2 * t - 1) ** 2.2) ** c; }, row = (k, h, c) => S.map((s) => [XI + (XO - XI) * s, CI + (CO - CI) * s + h * arc(s, k, c)]);
   return { XI, XO, CI, CO, up: row(p, H, e), lo: row(q, -D, 0.52) };
 };
