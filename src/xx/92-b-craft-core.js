@@ -56,13 +56,13 @@ function xpNeed(lv) { const l = Math.max(1, lv || 1); return l >= MAX_LV ? 0 : M
 const RANK = { alchemy: ['仙丹宗師', '五品丹聖', '四品丹宗', '三品丹師', '二品丹師', '一品丹徒'], forging: ['仙器大宗師', '五品器聖', '四品器宗', '三品器師', '二品器師', '一品鐵徒'] };
 function rankTitle(type, lv) { const l = Math.max(1, lv || 1), P = PLACE[T0(type)]; if (P && P.title) return P.title(l); return RANK[T0(type)][[18, 15, 11, 7, 4, 1].findIndex(n => l >= n)]; }
 const furnace = (t, lv) => FURNACES[t][clamp((lv || SC[t].furnaceLv) - 1, 0, FURNACES[t].length - 1)];
-const BATCH = [1, 2, 3, 5, 8], EXTRA = [0, .06, .12, .18, .25];             // 爐級：一次連開幾爐；多得一份的機會
+const BATCH = [1, 2, 3, 5, 8], EXTRA = [0, .03, .06, .09, .12];             // 爐級：一次連開幾爐；多得一份的機會
 function stats(type) {
   const t = T0(type), p = SC[t], f = furnace(t), fi = fire(t);
   return { type: t, lv: p.lv, rank: rankTitle(t, p.lv), xp: p.xp, need: xpNeed(p.lv), totalXp: p.totalXp, crafted: p.crafted, failed: p.failed, furnace: f, furnaceLv: p.furnaceLv, nextFurnace: FURNACES[t][p.furnaceLv] || null,
     batch: BATCH[p.furnaceLv - 1], extra: +extraChance(t).toFixed(3), dblChance: +extraChance(t).toFixed(3), enhBonus: t === 'forging' ? +(p.lv * 1.5).toFixed(1) : 0, fire: fi, pity: p.pity };
 }
-const extraChance = t => Math.min(.6, Math.max(0, (SC[t].lv - 3) * .02) + EXTRA[SC[t].furnaceLv - 1]);
+const extraChance = t => Math.min(.4, Math.max(0, (SC[t].lv - 3) * .012) + EXTRA[SC[t].furnaceLv - 1]);
 function addXp(type, amount, quiet) {
   const t = T0(type), p = SC[t], gain = Math.max(1, Math.round(amount || 0)), prev = p.lv; p.totalXp += gain;
   if (p.lv < MAX_LV) { p.xp += gain; while (p.lv < MAX_LV && p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; } if (p.lv >= MAX_LV) p.xp = 0; }
@@ -163,7 +163,7 @@ function one(r, ch) {
   if (!ok) {
     p.failed++; res.refundStones = Math.floor(r.stones * .25); if (res.refundStones) addStones(res.refundStones); const left = {}, back = [], el = v.gear ? v.gear.add : {};
     for (const id in used) { left[id] = Object.assign({}, used[id]); if (v.assist !== 'charm') continue; const n = Math.ceil(VR.sum(used[id]) / 2), b = VR.pull(VR.sum(used[id]), pure(used[id]), n, 'high'); TL.give(id, n, b); back.push([id, n, b]); for (const k in b) { left[id][k] -= b[k]; if (!left[id][k]) delete left[id][k]; } if (!VR.sum(left[id])) delete left[id]; }
-    res.saved = back; res.savedMats = back.map(b => iname(b[0]) + '×' + b[1]); if (!tool) res.waste = putWaste({ r: r.id, m: left, t: 0, s: v.avgStar, el });
+    res.saved = back; res.savedMats = back.map(b => iname(b[0]) + '×' + b[1]); if (!tool) { const w = putWaste({ r: r.id, m: left, t: 0, s: v.avgStar, el }); res.waste = w.id; if (w.auto.length) res.autoRecycled = w.auto; }
     Object.assign(res, xpOf(addXp(t, Math.max(5, r.xp * .35)))); save(); return res;
   }
   p.crafted++; const k = tool ? 0 : ch.forceLines != null ? ch.forceLines : roll5(v.lines), lines = Math.min(3, k), perfect = k === 4, key = recKey(r); if (perfect) p.pity = Math.max(0, p.pity - v.pity.need);
@@ -197,7 +197,7 @@ const fx = (t, lv, ok) => { try { if (t === 'alchemy') XX.xvfx.alchemyFx(XX.body
 // 6. 廢丹與廢器：再次精煉（花靈石，機會有限）或回收一部分材料
 // =====================================================================================================
 const BACK = [.4, .3, .2], TRIES = 2;
-function putWaste(w) { let id = 1; for (const x of SC.waste) id = Math.max(id, x.i + 1); w.i = id; SC.waste.push(w); while (SC.waste.length > WASTE_MAX) recycle(SC.waste[0].i, true); return id; }      // 架子滿了：最舊的自動回收，材料不憑空消失
+function putWaste(w) { let id = 1; for (const x of SC.waste) id = Math.max(id, x.i + 1); w.i = id; SC.waste.push(w); const auto = []; while (SC.waste.length > WASTE_MAX) auto.push(...recycle(SC.waste[0].i, true).got); return { id, auto }; }      // 架子滿了：最舊的自動回收，材料不憑空消失
 function wasteInfo(i) {
   const w = SC.waste.find(x => x.i === i), r = w && rec(w.r); if (!r) return null; const p = SC[r.type], st = Math.max(4, Math.round(r.stones * .8)), rate = Math.round(clamp(18 + r.base * .25 + w.s * 4 + (p.fire.lv - 1), 20, 60)), tries = TRIES - w.t;
   const back = []; for (const id in w.m) back.push({ id, name: iname(id), n: VR.sum(w.m[id]), mix: w.m[id], avg: +(VR.sum(w.m[id]) * BACK[w.t]).toFixed(1) });

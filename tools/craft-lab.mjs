@@ -11,7 +11,7 @@ export function lab(o = {}) {
   const XX = {
     EVENTS: [], tick: [], state: 'play', time: 0, dt: .016, isReady: false, world: { town: new Proxy({ npcs: [], spawns: npc }, { get: (t, k) => (k in t ? t[k] : hole) }), spawn: { x: 0, z: 0 } }, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), game: true,
     player: { stones: 0, lv: 1, tier: 1, hp: 100, hpMax: 100, mp: 50, mpMax: 50, exp: 0, x: 0, y: 0, z: 0, stats: {} }, enemies: [], logErr: (w, e) => errs.push(w + ': ' + (e && e.stack || e)),
-    on: (n, f) => { (ev[n] = ev[n] || []).push(f); }, emit: (n, ...a) => { for (const f of ev[n] || []) f(...a); }, reg: (n, f) => f, onReady: f => { ready.push(f); },
+    on: (n, f) => { (ev[n] = ev[n] || []).push(f); }, emit: (n, ...a) => { for (const f of ev[n] || []) f(...a); }, reg: (n, f, l) => { if (l === 'townLateBag') ready.push(f); return f; }, onReady: f => { ready.push(f); },
     save: { get: (k, d) => (store[k] === undefined ? d : store[k]), set: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, flush() {}, data: store },
     ui: { toast: m => { if (o.log) console.log('  ·', m); }, floatText() {}, talk() {}, talkClose() {} }, combat: { recalc() {}, addStones: n => { XX.player.stones = Math.max(0, XX.player.stones + n); }, usePill: () => false, mods: {}, gainExp: () => 0 }
   }, ready = [];
@@ -19,6 +19,7 @@ export function lab(o = {}) {
   const M = Object.create(Object.prototype, Object.getOwnPropertyDescriptors(Math)), g = { window: { XX }, XX, S: { player: { x: 0, y: 0, z: 0, pos: hole } }, document: doc, console, Math: M, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, addEventListener() {}, performance, localStorage: { getItem: () => null, setItem() {} }, JSON, Date };
   if (o.seed != null) M.random = rng(o.seed); g.window.addEventListener = () => {};
   const cx = vm.createContext(g); for (const f of o.files || FILES) { const s = fs.readFileSync(new URL(f, SRC), 'utf8'); try { vm.runInContext('(function(){\'use strict\';' + s + '\n})()', cx, { filename: f }); } catch (e) { errs.push(f + ': ' + e.stack); } }
+  if (XX.craftData && XX.townLife) for (const r of XX.craftData.RECIPES) for (const id of [r.out].concat(r.mats.map(m => m[0]))) if (!XX.townLife.items[id]) XX.townLife.items[id] = { name: id === r.out ? r.name : id, kind: /^pill_b/.test(id) ? 'use' : 'mat', sell: 30, buff: 'tea' };      // 由後面模組（丹田、秘境、青州）登記的東西
   XX.isReady = true; for (const f of ready) { try { f(); } catch (e) { errs.push('ready: ' + e.stack); } }
   return { XX, store, errs, setRng: s => { M.random = rng(s); }, ev, run: s => vm.runInContext(s, cx) };
 }
