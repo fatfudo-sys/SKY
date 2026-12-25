@@ -115,7 +115,7 @@ function localMeta() {
   return {
     x: +(at.x || 0).toFixed(2), y: +(at.y || 0).toFixed(2), z: +(at.z || 0).toFixed(2), yaw: +(at.yaw || 0).toFixed(3),
     air: W.air ? 1 : 0, mv: +sp.toFixed(2),
-    state: P.dead ? 'dead' : W.fly ? 'fly' : sp > .3 ? 'move' : 'idle',
+    state: P.dead ? 'dead' : XX.boat && XX.boat.netState && XX.boat.netState() ? XX.boat.netState() : W.fly ? 'fly' : sp > .3 ? 'move' : 'idle',
     realm, lv,
     hp: Math.max(0, Math.round(P.hp || 0)), hpMax: Math.max(1, Math.round(P.hpMax || 100)),
     sect, el, weapon, robe, partyId, sp: space(), look: localLook(), busy: busyNow()
@@ -254,9 +254,9 @@ function stepPeers(dt) {
     const f = pr.fig;
     if (f) {
       f.x = pr.x; f.y = pr.y; f.z = pr.z; f.yaw = pr.yaw; f.air = 0;        // y already contains jumps and flight
-      const run = pr.state === 'fly' ? 0 : Math.min(1.1, sp / 3.2);
+      const boat = /^bt/.test(pr.state), run = boat || pr.state === 'fly' ? 0 : Math.min(1.1, sp / 3.2);
       f.mv += (run - f.mv) * Math.min(1, dt * 10); f.ph += Math.min(step, 2) * 2.4;
-      f.fl = Math.max(0, f.fl - dt * 4); f.pose = dead ? 'kneel' : pr.state === 'fly' ? 'guard' : ''; f.slump = dead ? .5 : 0;
+      f.fl = Math.max(0, f.fl - dt * 4); f.pose = dead ? 'kneel' : boat || pr.state === 'fly' ? 'guard' : ''; f.slump = dead ? .5 : 0;
       f.hide = !show;
       if (show && far < 90) actStep(pr, f, dt);
       if (show && far < 90 && pr.state === 'fly' && !dead && (pr.bladeT -= dt) <= 0) {   // 御劍: the sword under the feet

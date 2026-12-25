@@ -87,7 +87,7 @@ const BOATS = [
 
 const TP_COST = { downstream: 15, midstream: 30, upstream: 50 };
 const POS_TP = { x: -34, z: 4, y: 150 };
-const POS_BOAT = { x: 32, z: -32, y: 150 };
+const POS_BOAT = { x: 55, z: -31, y: 150 };      // 渡雲泊台（99-s-boat-3-dock.js）
 const BIOME_LABEL = { sect: '宗門', market: '坊市', forest: '靈森', cavern: '溶洞', mountain: '仙山', lake: '靈湖', grotto: '洞府', sea: '東海' };
 const TIER_LABEL = { downstream: '下游', midstream: '中游', upstream: '上游' };
 
@@ -200,7 +200,7 @@ function travel(nid, mode) {
   const ownerRel = n.owner ? getRelation(n.owner) : 'neutral';
   if (mode === 'teleport') {
     if (!n.tp) return { ok: false, msg: n.name + ' 沒有傳送陣。' };
-    if (S2.arrays.indexOf(nid) < 0) return { ok: false, msg: n.name + ' 陣眼尚未點亮，請先乘飛舟前往並激活。' };
+    if (S2.arrays.indexOf(nid) < 0) return { ok: false, msg: n.name + ' 陣眼尚未點亮，請先搭船前往並激活。' };
     if (ownerRel === 'hostile' && S2.annexed.indexOf(nid) < 0) return { ok: false, msg: n.name + ' 為對立勢力據點，無法傳送。' };
     const cost = TP_COST[n.tier] || 15;
     if ((XX.player.stones | 0) < cost) return { ok: false, msg: '靈石不足（傳送需 ' + cost + ' 枚）。' };
@@ -208,7 +208,7 @@ function travel(nid, mode) {
     try { if (XX.xvfx && XX.xvfx.teleportFx) XX.xvfx.teleportFx(XX.body || P); } catch (e) { /* fx */ }
     toast('傳送陣啟：消耗靈石 ' + cost + ' 枚，瞬移至「' + n.name + '」');
   } else {
-    toast('乘' + BOATS[S2.boatTier].name + '航向「' + n.name + '」（靈氣 ' + effectiveAura(nid) + '×）');
+    if (!ownBoat()) toast('搭宗門渡船前往「' + n.name + '」（靈氣 ' + effectiveAura(nid) + '×）');
   }
   S2.curNode = nid;
   if (S2.discovered.indexOf(nid) < 0) S2.discovered.push(nid);
@@ -216,7 +216,7 @@ function travel(nid, mode) {
   applyAuraToRealm();
   save();
   XX.emit('ch2Node', nid, mode || 'boat', n);
-  if (mode !== 'silent' && n.id !== 'qz_yunmeng') {
+  if (mode !== 'silent' && n.id !== 'qz_yunmeng' && !(XX.boat && XX.boat.film)) {
     banner(n.name, TIER_LABEL[n.tier] + '靈脈・靈氣 ' + effectiveAura(nid) + '×' + (n.owner ? '・' + SECTS[n.owner].name : '・無主秘境'));
   }
   renderMap();
@@ -235,21 +235,9 @@ function activateArray(nid) {
   return true;
 }
 
-function upgradeBoat() {
-  const next = BOATS[S2.boatTier + 1];
-  if (!next) { toast('雲海飛舟已升至最高階！'); return false; }
-  if ((XX.player.stones | 0) < next.stones) { toast('靈石不足（需 ' + next.stones + ' 枚）。'); return false; }
-  for (const [id, qty] of next.items) {
-    if (has(id) < qty) { toast('材料不足：需要 ' + (TL.iname ? TL.iname(id) : id) + ' ×' + qty); return false; }
-  }
-  try { C.addStones ? C.addStones(-next.stones) : (XX.player.stones -= next.stones); } catch (e) { /* */ }
-  for (const [id, qty] of next.items) take(id, qty);
-  S2.boatTier = next.tier;
-  save();
-  toast('飛舟升級成功！獲得 ' + next.tier + ' 階「' + next.name + '」');
-  banner('飛舟進階', next.name + '・航速 ×' + next.speed);
-  renderMap();
-  return true;
+const ownBoat = () => (XX.boat && XX.boat.have ? XX.boat : null);      // 自己的飛舟（99-s-boat-*.js）；還沒領到之前搭宗門渡船
+function upgradeBoat() {                  // 地圖上的「我的飛舟」：強化、升階都在整備畫面
+  const b = ownBoat(); if (!b) return false; closeMap(); b.openPanel('view'); return true;
 }
 
 function harvestNode(nid) {
@@ -456,7 +444,6 @@ function renderMap() {
   const isAn = S2.annexed.indexOf(n.id) >= 0;
   const isCur = S2.curNode === n.id;
   const side = MAP_EL.querySelector('#qzSide');
-  const nextBoat = BOATS[S2.boatTier + 1];
   side.innerHTML =
     '<h3>' + n.name + '</h3>' +
     '<div><span class="qz-tag" style="background:' + (isAn ? '#3f8d78' : relColor(rel)) + '">' + (isAn ? '已吞併' : s ? relLabel(rel) : '無主') + '</span>' +
@@ -464,17 +451,17 @@ function renderMap() {
     '<span class="qz-tag" style="background:#2d5a54">' + TIER_LABEL[n.tier] + '・' + effectiveAura(n.id) + '×</span></div>' +
     '<div class="qz-kv"><span>控制宗門</span><b>' + (s ? s.name + '（' + s.tier + '等）' : '無主秘境') + '</b></div>' +
     (s ? '<div class="qz-kv"><span>好感度 / CMF</span><b>' + getRep(s.id) + ' / ' + s.plaque + '</b></div>' : '') +
-    '<div class="qz-kv"><span>當前飛舟</span><b>' + BOATS[S2.boatTier].name + '</b></div>' +
+    '<div class="qz-kv"><span>當前飛舟</span><b>' + (ownBoat() ? XX.boat.name : '宗門渡船') + '</b></div>' +
     '<div class="qz-kv"><span>我的宗門</span><b>' + SECTS[S2.sectId].name + '（' + S2.sectTier + '等）</b></div>' +
     (n.res.length ? '<div class="qz-kv"><span>資源</span><b>' + n.res.map(r => r === 'spirit_field' ? '靈田' : r === 'stone_mine' ? '靈石礦' : '靈獸').join('・') + '</b></div>' : '') +
     '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' +
     (isCur ? '<button class="qz-btn" disabled>已身在此處</button>' :
-      '<button class="qz-btn pri" id="qzFly">乘飛舟前往</button>' +
+      '<button class="qz-btn pri" id="qzFly">' + (ownBoat() ? '乘飛舟前往' : '搭宗門渡船') + '</button>' +
       (n.tp && S2.arrays.indexOf(n.id) >= 0 ? '<button class="qz-btn" id="qzTp">傳送陣瞬移（' + TP_COST[n.tier] + ' 靈石）</button>' : '')) +
     (n.tp && isCur && S2.arrays.indexOf(n.id) < 0 ? '<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>' : '') +
     (n.res.length ? '<button class="qz-btn" id="qzHarv">採收資源</button>' : '') +
     (n.annex && !isAn && rel === 'hostile' ? '<button class="qz-btn bad" id="qzRaid">掠奪資源</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>' : '') +
-    (nextBoat ? '<button class="qz-btn" id="qzBoat">升級飛舟 → ' + nextBoat.name + '（' + nextBoat.stones + ' 靈石）</button>' : '') +
+    (ownBoat() ? '<button class="qz-btn" id="qzBoat">我的飛舟</button>' : '') +
     '</div>';
   const bind = (id, fn) => { const el = side.querySelector('#' + id); if (el) el.onclick = fn; };
   bind('qzFly', () => travel(n.id, 'boat'));
@@ -505,11 +492,6 @@ function initProps() {
     id: 'ch2_teleport_pad', x: POS_TP.x, y: POS_TP.y, z: POS_TP.z, r: 4.5, prio: .8,
     label: () => '雲夢傳送陣（開啟青州大地圖）',
     onInteract: () => { if (!hasExitPass()) toast('需先完成第一章成為內門親傳弟子，取得出山令後方可啟陣。'); else openMap(); }
-  });
-  pfx.addInteractable({
-    id: 'ch2_flying_boat', x: POS_BOAT.x, y: POS_BOAT.y, z: POS_BOAT.z, r: 5.0, prio: .8,
-    label: () => '雲海飛舟台・沈千帆（' + BOATS[S2.boatTier].name + '）',
-    onInteract: () => { if (!hasExitPass()) toast('沈千帆：「尚未持有宗主所賜出山令，護山大陣不予放行。」'); else openMap(); }
   });
 }
 

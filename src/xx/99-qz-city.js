@@ -240,7 +240,7 @@
     clinic: (id, ch) => { for (const [it, p] of [['pill_11', 30], ['pill_12', 70], ['pill_13', 70], ['pill_14', 260]]) ch.push({ label: iname(it) + '（' + p + ' 靈石）', disabled: stones() < p, reason: '靈石不足', act: () => { if (pay(p)) { TL.give(it, 1); toast('購得 ' + iname(it)); } return menu(id); } }); },
     smith: (id, ch) => ch.push({ label: '借爐煉器', act: () => { try { XX.craft && XX.craft.open && XX.craft.open('forging'); } catch (e) { XX.logErr('qzc.smith', e); } return null; } }),
     temple: (id, ch) => ch.push({ label: '上香（回復三成氣血）', act: () => { PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * .3); toast('心神一定。'); return null; } }),
-    boat: (id, ch) => ch.push({ label: '搭船（開啟青州大地圖）', act: () => { W2.openMap('qz_city'); return null; } })
+    boat: (id, ch) => ch.push(...(XX.boat && XX.boat.ferry ? XX.boat.ferry() : []), { label: '搭船（開啟青州大地圖）', act: () => { W2.openMap('qz_city'); return null; } })
   };
   function boardDlg() {
     const z = Z(), rdy = active().filter(q => { const s = stepOf(q); return s && s.k === 'talk' && s.npc === 'board'; }), ch = [];

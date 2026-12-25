@@ -514,7 +514,7 @@ XX.onReady(function worldInit() {
       safe.t += dt;
       if (safe.t > .5) { safe.t = 0; if (W.inIsland(P.x, P.z) && Math.abs(P.y - hAt(P.x, P.z)) < 1.2) { safe.x = P.x; safe.z = P.z; safe.y = P.y; safe.ok = true; } }
     }
-    if (P.y < CY - T.rescueDepth && !P.fly && !(W.lowerAt && W.lowerAt(P.x, P.z))) {   // [青州] the lower world under the clouds is real ground
+    if (P.y < CY - T.rescueDepth && !P.fly && !P.onRaft && !(W.lowerAt && W.lowerAt(P.x, P.z))) {   // [青州] the lower world under the clouds is real ground
       fallT += dt;
       if (fallT > .6) {
         fallT = 0;
@@ -534,7 +534,7 @@ XX.onReady(function worldInit() {
   if (RT && RT.stair) {
     const ST = RT.stair, lastStep = { x: 0, z: 0, ok: false };
     XX.tick.push(function worldFaceGuard() {
-      const P = S.player; if (!P || P.fly) return;
+      const P = S.player; if (!P || P.fly || P.onRaft) return;
       if (!inFace(P.x, P.z)) { lastStep.ok = false; return; }
       const q = ST.stepAt(P.x, P.z), ty = ST.posAt(q.step).y;
       // (W-1) beside the treads only counts as the stair when the player is at tread height (the bilinear bank next to a

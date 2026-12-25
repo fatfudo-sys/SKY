@@ -49,3 +49,47 @@ b.show(on); b.free();
 | 天 | 51k／72k | 21k／32k | 3.3–4.2k |
 
 比規劃 §13 的上限高（近景約 1.2–2.3 倍），換來木板、欄杆、羽片都是真的形體。低畫質 10 公尺外就用中景；目標機量過不夠快時，先縮 `99-s-boat-4-gl.js` 的 `NEAR`，再減 `99-s-boat-1-parts.js` 的 `fk`（中、遠景圓形段數）。
+
+---
+
+# 飛舟：系統（99-s-boat-5…9、99-zp-7-boat.js）
+
+| 檔案 | 內容 |
+|---|---|
+| `99-s-boat-5-core.js` | `XX.boat`：數字表 `T`、存檔、舊檔轉換、能力 `stats()`、評定 `score()`、缺什麼 `missing()`、動手 `A.*` |
+| `99-s-boat-6-fly.js` | `XX.boat.fly`：召來、登船、駕駛、停泊、回泊台、武裝、受損、船上畫面 `#btHud`、觸控鈕 `#btPad` |
+| `99-s-boat-7-panel.js` | 整備畫面 `#btK`、取名 `#btN`；`openPanel(頁, {at, sub, sel})` |
+| `99-s-boat-8-sky.js` | `XX.boat.sky`：妖禽、仙鶴、弩矢靈炮、光環、流雲靈光、飛行途中的相遇 |
+| `99-s-boat-9-scene.js` | 放映機與短片：旅程 `trip(地點)`、途中六種遭遇、領舟 `giftScene`、升階 `gradeScene`；`filmSkip()` |
+| `99-zp-7-boat.js` | 沈千帆、`handover()`、試航、三件差事、鐵無鋒的選項、渡口、儲物艙、同行、連線外觀、繫舟石、引路 |
+
+測試用：`XX.boat.nextEvent = 'bird'`（bird／storm／rob／lost／log／crane）指定下一趟的遭遇；`node tools/test-pad.mjs --only boat` 走一遍手把。
+
+## 流程
+第二章第一回第六步找沈千帆 → `handover()`：**先 `give()` 並存檔**，再演領舟、取名（關掉就用預設名）→ 登船有兩圈光環（可不理）→ 自己飛或開地圖。領到之前地圖寫「搭宗門渡船」，功能相同。
+升階：評定到（90／200／330）→ 鐵無鋒「給飛舟升階」→ `A.grade()` **付款、升階、存檔在同一瞬間**，之後才演；略過不影響結果。
+
+## 存檔
+`XX.save` 鍵 `boat`；`clean()` 逐欄檢查，壞的換預設、超過該階上限的壓回。舊檔 `ch2.boatTier`：2、3 直接是同階的船；1 且劇情已過領舟才有船，等沈千帆取名。`boatTier` 仍同步寫（最高 3），給還在讀它的模組。
+在船上存檔時，位置寫的是上一次停船處（`fly` 包住 `XX.save.set('pos')`），不會記在半空。旅程付出與結果在出發時就定（`enc.pend`），中途關掉不重擲。
+
+## 能力真的用在哪裡
+航速、加力、轉向、加速 → `fly.steer`；旅程時間看階（12／10／8／6 秒，同一天第二次起 3 秒）。船體、減傷 → `B.hurt()`。武裝 → `sky.shot`。儲物艙 → 採集事件多給一份（`extra`）。聚靈陣盤 → 船上內力回復。五行 → `stats()` 各一條。
+
+## 操作
+- 鍵鼠：W/S 進退、A/D 轉、空白升、X 降、Shift 加力、左鍵武裝、F 停泊、T 召舟（或回泊台上船）、N 地圖。
+- 手把：左搖桿、A 升、B 降、X 武裝、LB 加力、Y 停泊；全部單鍵。`83-gamepad.js` 的 `play()` 先問 `XX.boat.padKey(i, down)`。面板列在 `RT_`：`btK btN btE btS`。
+- 觸控：左搖桿與 `#btPad`。
+
+## 事件
+`boatGet(階)`、`boatUp(項, 級)`、`boatGrade(階)`、`boatChange`、`boatBoard`、`boatLand(dock|moor)`、`boatTrip(地點)`。
+
+## 給別的模組
+- `XX.boat.have / grade / name / aboard / film / why()`（現在不能召的原因，空字串＝可以）。
+- 換地點用 `ch2World.travel(nid, 'boat')`；`99-qingzhou.js` 先問 `XX.boat.trip(nid)`，接手就回 `true`。
+- 洞府：物品 `dock_home`（種類 `fc_dock`）綁在設施 `dock`；`openPanel('view', {at: 'home'})`。
+- 連線：`netState()` 用現有的 `state` 欄位送 8 個字（階、三色、船材、五行），`netSpec()` 解回；伺服器不用改。舊版客戶端看到的只是站著的人。
+
+## 注意
+- 短片期間 `XX.state` 是 `menu`（時間照走），`body.bt-scene` 藏起畫面；要藏新的浮動元件，加進 `#btScss` 第一條。
+- 天空的光在完成的畫面上畫（`drawFxLate`），沒有深度緩衝，著色器自己讀 `uSceneD` 遮蔽。

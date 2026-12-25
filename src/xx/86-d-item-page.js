@@ -63,6 +63,7 @@ const JP = /^mt_jp_/;
 // 寫在程式流程裡、沒有資料表可查的來源（各檔 give() 之處）
 const MISC_SRC = {
   tr_02: ['掉落', '古木精（少見）'], tr_04: ['掉落', '冰魄精英（少見）'], pill_04: ['掉落', '寒潭、北嶺的精英妖物（少見）'], q_jiao_scale: ['掉落', '寒蛟（主線）'], q_maple_core: ['掉落', '赤楓狼（主線）'], q_ember_leaf: ['掉落', '楓葉妖（主線）'], q_sword_seal_frag: ['掉落', '劍傀（主線）'],
+  q2_boat_core: ['飛舟', '沈千帆的差事；鐵無鋒打造'],
   mt_sand: ['煉器', '拆解裝備；精英與首領妖物亦有'], mt_spirit: ['煉器', '拆解地品以上裝備；首領、世界首領、修練塔亦有'], mt_soul: ['煉器', '拆解裝備'],
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
@@ -103,7 +104,7 @@ function uses(id) {
     const FG = XX.DB.gear && XX.DB.gear.forge; if (FG && (inMats(FG.mats, id) || (FG.by_grade || []).some(g => inMats(g.mats, id)))) add('煉器', '鍛造裝備');
     if (id === 'mt_sand') add('煉器', '重鑄詞綴'); if (id === 'mt_spirit') add('煉器', '裝備開光'); if (id === 'mt_soul') add('煉器', '熔煉鍛造、兌換傳世器'); if (JP.test(id)) add('煉器', '裝備注靈'); if (id === 'it_27') add('煉製', '煉丹、煉器、淬鍊時護爐'); if (/^yh_drill/.test(id)) add('妖核', '為裝備開妖核孔');
     if (XX.farm) for (const c of Object.values(XX.farm.crops)) if (c.seed === id) add('靈田', '種出' + iname(c.id)); if (id === 'fert_spirit') add('靈田', '施肥'); if (id === 'spiritFish') add('靈田', '煉成靈土花肥');
-    if (XX.ch2World) for (const b of XX.ch2World.BOATS) if (b && inMats(b.items, id)) add('飛舟', '升級「' + b.name + '」');
+    if (XX.boat && XX.boat.uses) for (const t of XX.boat.uses(id)) add('飛舟', t);
     if (id === 'q2_array_stone') add('青州', '點亮傳送陣眼'); if (id === 'q2_beast_talisman') add('青州', '契約靈獸'); if (id === 'q2_annex_flag') add('青州', '吞併靈脈'); if (id === 'tr_03r') add('煉化', '葉郎中'); if (id === 'oldCoin') add('鑑定', '錢朝奉');
     if (it.kind === 'brk') add('衝關', id === 'lingquan' ? '引氣入體時作為機緣' : '衝關時在角色面板勾選');
     if (XX.people) for (const n of XX.people.list) for (const s of n.swap || []) if (s[0] === id) add('交換', n.name + '（換' + iname(s[2]) + '）');
