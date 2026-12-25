@@ -689,7 +689,8 @@ function respawn() {
   saveNow();
   return true;
 }
-function addStones(n) { n = Math.round(+n || 0); if (!n) return PL.stones; PL.stones = Math.max(0, (PL.stones || 0) + n); saveT = Math.min(saveT, 2); XX.emit('stonesChanged', PL.stones, n); return PL.stones; }
+let stQ = false;      // 靈石和換來的東西同一刻存下：面板開著時世界停著、saveT 不走，重新整理不能只退靈石不退貨
+function addStones(n) { n = Math.round(+n || 0); if (!n) return PL.stones; PL.stones = Math.max(0, (PL.stones || 0) + n); saveT = Math.min(saveT, 2); if (!stQ && XX.state !== 'title') { stQ = true; Promise.resolve().then(() => { stQ = false; if (XX.state !== 'title') saveNow(); }); } XX.emit('stonesChanged', PL.stones, n); return PL.stones; }
 // usePill(id) — recovery pills from the data pack (XX.DB.pills); inventory is the HUD/loot module's business
 const pillCd = {};
 function usePill(id, force, mul) {     // mul：丹紋的藥效倍率（92-c-pills.js）；          // force: a carried (bought) pill — no level requirement ([XX town] 行囊)

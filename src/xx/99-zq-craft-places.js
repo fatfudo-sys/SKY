@@ -9,7 +9,7 @@ const say = t => { try { XX.ui.toast(t); } catch (e) { /* hud */ } }, joined = (
 const later = (t, id) => { setTimeout(() => { try { CR.open(t, id); } catch (e) { XX.logErr('craftPlaces.open', e); } }, 60); return null; };
 const SPOTS = {
   dan: { name: '丹峰丹房', type: 'alchemy', x: V.peak.x, z: V.peak.z, r: 13, tip: '丹峰丹房：爐前可煉到玄品丹。青藜長老收丹單、賣藥材。' },
-  forge: { name: '煉器坊', type: 'forging', x: 43.9, z: -13, r: 11, tip: '煉器坊：大爐旁打造裝備，成器 +5%。強化、重鑄在「精修」。' }
+  forge: { name: '煉器坊', type: 'forging', x: 43.9, z: -13, r: 11, tip: '煉器坊：大爐旁打造裝備，成器 +5%。淬鍊、重鑄在「精修」。' }
 };
 const up = () => P.y > 130 && !inside();
 
