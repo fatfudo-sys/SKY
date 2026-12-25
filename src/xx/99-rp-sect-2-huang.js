@@ -49,7 +49,7 @@ IN.kind('h_huang', { layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, co
 const dome = (x, z, W) => { const u = clamp((x - 14.6) / .9, 0, 1), f = clamp((7.95 - z) / 1.5, 0, 1); return 2.55 + (2.1 + 1.5 * n2(x * .7, z * .6)) * sst(0, .55, f) * (.30 + .70 * sst(0, 1, u)) + .9 * (fb(x * 1.1, z * 1.1) - .5) * sst(0, .3, f) + 1.5 * sst(5, -1, z) + .6 * sst(W - 2, W, x); };
 const caveRoof = (x0, x1, W) => (b, h, lod) => {
   const st = lod ? .75 : .46, X0 = x0, X1 = x1 + (x1 >= W ? .9 : 0), nu = Math.ceil((X1 - X0) / st), nv = Math.ceil(8.6 / st), ox = h.x + h.w / 2, oz = h.z + h.d / 2, G = []; for (let j = 0; j <= nv + 1; j++) for (let i = 0; i <= nu; i++) { const x = lerp(X0, X1, i / nu), t = j / nv, z = j === 0 ? 7.45 : lerp(7.86 + .22 * n2(x * 1.7, 4), -.75, Math.pow((j - 1) / nv, 1.45)); G.push([x - ox, (j === 0 ? 2.32 : dome(x, z, W)) + .0, z - oz]); void t; }
-  SK.facets(b, G, nu, nv + 1, { grassAt: .84, rockRow: lod ? 3 : 5, ao: (u, v) => v < .02 ? .5 : 1 }); const r = rng(.3 + x0 * .01); for (let i = 0; i < (lod ? 8 : 22); i++) { const x = lerp(X0 + .3, X1 - .3, r()), z = 7.4 - r() * 5; r() < .4 ? SK.bush(b, lod, x - ox, dome(x, z, W) - .08, z - oz, .18 + r() * .18) : SK.fern(b, x - ox, dome(x, z, W), z - oz, .24 + r() * .16, r, lod); } for (let i = 0; i < (lod ? 6 : 16); i++) { const x = lerp(X0 + .2, X1 - .2, r()); if (Math.abs(x - 17.5) < .75) continue; SK.vine(b, x - ox, 2.5, 8.06 - oz, .4 + r() * .8, r, lod); }
+  SK.facets(b, G, nu, nv + 1, { mix: 1, grassAt: .84, rockRow: lod ? 3 : 5, ao: (u, v) => v < .02 ? .5 : 1 }); const r = rng(.3 + x0 * .01); for (let i = 0; i < (lod ? 8 : 22); i++) { const x = lerp(X0 + .3, X1 - .3, r()), z = 7.4 - r() * 5; r() < .4 ? SK.bush(b, lod, x - ox, dome(x, z, W) - .08, z - oz, .18 + r() * .18) : SK.fern(b, x - ox, dome(x, z, W), z - oz, .24 + r() * .16, r, lod); } for (let i = 0; i < (lod ? 6 : 16); i++) { const x = lerp(X0 + .2, X1 - .2, r()); if (Math.abs(x - 17.5) < .75) continue; SK.vine(b, x - ox, 2.5, 8.06 - oz, .4 + r() * .8, r, lod); }
   if (x0 < 16) { b.mat(M.STONE, C.stone, .9); b.box(17.5 - ox, 2.42, 8.06 - oz, 1.25, .40, .10, { ch: .03, skip: 0 }); if (Kt.text) { b.mat(M.CLOTH, [.50, .15, .10]).aux(1); Kt.text(b, '石室', 17.5 - ox, 2.62, 8.117 - oz, .28, { n: lod ? 12 : 22, gap: 1.3 }); } }
 };
 
@@ -89,7 +89,7 @@ IN.define(d); SK.huang = ID;
 SK.start1 = [
   ['lamp_sect', 6.75, 14.25], ['lamp_sect', 3.25, 18.75], ['lamp_sect', 15.25, 9.25],
   // 石室：蒲團、香爐、書架、劍架、石燈、掛軸
-  ['mat_2', 17.5, 3], ['lowtable', 17.5, 2.5], ['h_censer', 17.5, 1.75], ['cushion_sage', 17.5, 3.25], ['scrolls', 17.25, 2.5], ['candle', 17.75, 2.25], ['shelf_book', 19.75, 3.75, 3], ['h_swords', 19.75, 5.5, 3], ['shelf_ware', 15.75, 1.25], ['w_scroll', 18.75, 1.25], ['lampstand', 19.75, 1.25], ['h_pinepot', 15.25, 6.75], ['chest_red', 15.25, 4.5, 1], ['vase', 15.25, 4.5],
+  ['mat_2', 17.5, 3], ['lowtable', 17.5, 2.5], ['h_censer', 17.5, 1.75], ['cushion_sage', 17.5, 3.25], ['scrolls', 17.25, 2.5], ['candle', 17.75, 2.25], ['shelf_book', 19.75, 3.75, 3], ['h_swords', 19, 6.75, 2], ['shelf_ware', 15.75, 1.25], ['w_scroll', 18.75, 1.25], ['lampstand', 19.75, 1.25], ['h_pinepot', 15.25, 6.75], ['chest_red', 15.25, 4.5, 1], ['vase', 15.25, 4.5],
   // 前院：溪邊石桌、蓮缸、盆松
   ['h_table', 9.5, 19], ['teaset', 9.25, 19], ['h_stool', 8.75, 18.75], ['h_stool', 10.25, 19.25], ['h_stool', 9.75, 18.25], ['h_lotusjar', 15.25, 10.75], ['h_pinepot2', 15.25, 7.75], ['h_basin', 16.5, 12.25],
   ['field', 18.75, 11], ['field', 18.75, 13.5],

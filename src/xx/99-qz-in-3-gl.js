@@ -66,7 +66,9 @@ float px=max(length(g1),length(g2));
  float edge=0.;{vec2 q=vW.xz-uRm.xy,z=uLo.zw-8.;q=max(vec2(-q.x,-q.y-uRm.z),vec2(q.x-z.x-uRm.z,q.y-z.y));float e=length(max(q,0.));   // uRm.z：後面兩邊（山壁）多留幾公尺才化開
  if(e>0.)edge=smoothstep(.15,3.3,e+(vnoise(vW.xz*.8+3.)-.5)*1.7*smoothstep(0.,.8,e)+(vnoise(vW.xz*3.7)-.5)*.5*smoothstep(0.,.6,e));edge=max(edge,smoothstep(2.7,3.7,e));}
  if(edge>.45+.54*ign(gl_FragCoord.xy))discard;   // 化進遠景的地不留深度，後製才不會在地的邊上切出一條線
- XMat m;bool gr=vM==22&&ax>.5;int LT=gr&&ax<1.5?uLg:L;
+ XMat m;bool gr=vM==22&&ax>.5;float gm=0.;   // 山壁頂上：岩與草的邊界每一點自己決定，不照三角形的邊
+ if(vM==16&&ax>8.){gm=vX.w+(vnoise(vW.xz*1.9+vW.y)*.6+vnoise(vW.xz*7.3-vW.y*2.)*.4-.5)*.85;if(gm>.5){gr=true;ax=1.;tu=vW.xz;g1=dFdx(vW).xz;g2=dFdy(vW).xz;T=normalize(vec3(1.,0.,0.)-N*N.x);B=cross(N,T);}}
+ int LT=gr&&ax<1.5?uLg:L;
  if(vM==7||vM==16||vM==28||vM==11||gr){
 #ifndef LITE
  xmEye=V;
@@ -90,7 +92,10 @@ float px=max(length(g1),length(g2));
  else if(vM==6){                                                // 粉牆：屋裡乾淨、下緣略舊；屋外有雨痕
   float st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+n1*.4,H=max(vU.y,0.),dt=(1.-ind)*smoothstep(.45,.9,st)*.45+exp(-H*2.4)*(.22+.35*n2);alb*=mix(vec3(1.),vec3(.66,.61,.53),clamp(dt,0.,1.)*.8)*(.90+.14*n1);alb=mix(alb,XM_MEAN[L].rgb*vC*.97,.55*ind);}
  else if(vM==7){float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4);alb=mix(alb,vec3(.62,.60,.55)*(.8+.4*m.h),eff*.22);alb=mix(alb,vec3(.22,.24,.14),exp(-max(vU.y,0.)*2.)*smoothstep(.4,.8,n1)*.45*(1.-ind));}
- else if(vM==16){vec3 me=XM_MEAN[L].rgb*vC;float ly=vW.y*1.15+vnoise(vW.xz*.42)*1.6,st=vnoise(vec2(ly*2.3,3.))*.55+vnoise(vec2(ly*6.1+vnoise(vW.xz*1.7)*.9,9.))*.45;alb=mix(max(alb,me*.42),me,.30)*mix(SB,2.-SB-.02,smoothstep(.25,.75,st))*mix(vec3(.93,.97,1.03),vec3(1.05,1.,.92),smoothstep(.3,.7,vnoise(vW.xz*.5+vW.y*.35)));ao=mix(ao,vX.x,.45);}   // 岩：一層一層的石理，裂縫不死黑
+ else if(vM==16&&!gr){vec3 me=XM_MEAN[L].rgb*vC;float w2=vnoise(vW.xz*2.3+vW.y*.7),ly=vW.y*1.15+vnoise(vW.xz*.42)*1.1,st=vnoise(vec2(ly*2.3,3.))*.55+vnoise(vec2(ly*6.1+w2*.9,9.))*.45,al=dot(vW.xz,abs(N.x)>abs(N.z)?vec2(.2,1.):vec2(1.,.2)),wl=1.-smoothstep(.02,.07,px);
+  float jt=abs(vnoise(vec2(al*.85+w2*.5,vW.y*.30+3.))*2.-1.),bg=smoothstep(.34,.66,vnoise(vec2(al*.55,vW.y*.42)+5.));   // 稀疏的直裂縫、大塊的明暗
+  alb=mix(max(alb,me*.44),me,.24)*mix(SB,2.-SB-.02,smoothstep(.25,.75,st))*mix(vec3(.90,.95,1.03),vec3(1.07,1.,.89),smoothstep(.3,.7,vnoise(vW.xz*.5+vW.y*.35)))*mix(.84,1.12,bg)*mix(1.,.80+.40*vnoise(vec2(al*11.,vW.y*15.)),wl);
+  float ck=(1.-smoothstep(.0,.055,jt))*.38*(1.-ind)*smoothstep(.35,.6,vnoise(vW.xz*.9+vW.y));alb*=1.-ck;ao=mix(ao,vX.x,.45)*(1.-.35*ck);}   // 岩：一層一層的石理，裂縫不死黑
  else if(vM==8||vM==9||vM==26||vM==28){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4)*(1.-ind);alb=mix(alb,vec3(.27,.29,.16)*(.7+.6*m.h),ms*.42);rough=mix(rough,.96,ms);if(vM==9&&ind>.5){rough=.5;gls=.3;}}
  else if(vM==10){alb=vC*vec3(.46,.385,.285)*(.80+.4*m.h)*(.88+.24*n1);float lf=vU.y/.125+.35*n2,fl=fract(lf);ao*=mix(1.,.76+.24*smoothstep(0.,.12,fl)*(1.-smoothstep(.88,1.,fl)),1.-smoothstep(.02,.07,px));}
  else if(vM==11||vM==27){float fl=fract(vU.y/.34+.3*vnoise(vU*vec2(2.1,.6)+sd*7.)),k=1.-smoothstep(.05,.2,px);if(vM==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}alb*=mix(vec3(1.10,1.05,.92),vec3(.84),smoothstep(.30,.75,n1)*.7*(1.-.6*ind));}
@@ -119,8 +124,8 @@ float px=max(length(g1),length(g2));
  else if(vM==19){vec2 q=vU/.055,c=floor(q),f=fract(q)-.5;float od=mod(c.x+c.y,2.),k=1.-smoothstep(.10,.45,px/.055),s=od>.5?f.y:f.x;n=normalize(N+(od>.5?B:T)*s*.9*k);ao*=mix(.9,.66+.34*smoothstep(.5,.34,max(abs(f.x),abs(f.y))),k);alb=vC*vec3(.56,.50,.375)*(.84+.24*hash12(c+sd*9.)*k+.12*(1.-k))*(.88+.2*n1);rough=.8;}
  else if(vM==20){int w=int(ax+.5);vec2 c=vec2(float(w&7),3.-float(w>>3)),q=clamp(vU,.02,.98);float t=textureGrad(uTxt,(c+q)/vec2(8.,4.),g1/vec2(8.,4.),g2/vec2(8.,4.)).r;t=smoothstep(.35,.62,t);bool gd=sd>.5;if(t<.25)discard;alb=mix(alb,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t);rough=gd?.42:.75;met=gd?t*.6:0.;}
  else if(vM==21){alb=vC*.92*(.95+.1*n1);rough=.20+.12*n1;n=N;gls=.9;}
- else if(vM==22){
-  if(ax>.5&&ax<1.5){float g=vnoise(vW.xz*.42+5.)*.6+vnoise(vW.xz*1.9)*.4,bare=smoothstep(.66,.86,vnoise(vW.xz*.33+11.)*.6+vnoise(vW.xz*2.3+3.)*.4)*.8;vec3 gc=mix(vec3(.185,.225,.105),vec3(.375,.385,.185),smoothstep(.2,.85,g))*(.74+.50*m.h);alb=mix(gc,vec3(.42,.345,.245)*(.7+.5*m.h),bare);rough=.95;}
+ else if(vM==22||gr){
+  if(ax>.5&&ax<1.5){float g=vnoise(vW.xz*.42+5.)*.6+vnoise(vW.xz*1.9)*.4,bare=smoothstep(.66,.86,vnoise(vW.xz*.33+11.)*.6+vnoise(vW.xz*2.3+3.)*.4)*.8;vec3 gc=mix(vec3(.185,.225,.105),vec3(.375,.385,.185),smoothstep(.2,.85,g))*(.74+.50*m.h);alb=mix(gc,vec3(.42,.345,.245)*(.7+.5*m.h),bare);rough=.95;if(vM==16)ao*=.55+.45*smoothstep(.5,.62,gm);}
   else if(ax>1.5)alb=vC*(ax<2.5?vec3(.47,.40,.30):ax<3.5?vec3(.66,.60,.49):vec3(.88,.91,.95))*(.78+.4*m.h)*(.92+.16*n1);
   else alb=vC*mix(m.alb/XM_MEAN[L].rgb,vec3(1.),.35)*.6;}
  if(vM==24){float a=px*.7,b;vec2 q=vU;if(ax<.5)b=max(bar(fract(q.x/.115)-.5,.13,a/.115),bar(fract(q.y/.62)-.5,.035,a/.62));else if(ax<1.5)b=max(bar(fract(q.x/.15)-.5,.12,a/.15),bar(fract(q.y/.15)-.5,.12,a/.15));else{vec2 r=vec2(q.x+q.y,q.x-q.y)/.21;b=max(bar(fract(r.x)-.5,.09,a/.21),bar(fract(r.y)-.5,.09,a/.21));}b=mix(b,ax<.5?.30:.40,smoothstep(.03,.09,px));glow=1.-b;alb=mix(vec3(.80,.74,.60)*.8,alb,b);rough=mix(.9,rough,b);}   // 遠看的窗格：畫在一個面上
