@@ -25,9 +25,9 @@ const MEN = { sex: 'm', headK: 0.95, parts: ['head_men', 'hands_kit'], sliders: 
     m_cloud: { name: '雲鬢半攏', parts: ['hair_men:m_cloud'], slots: ['gold', 'jade'] }, m_braid: { name: '側編長辮', parts: ['hair_men:m_braid'], slots: ['hairband', 'gold'] }, m_plain: { name: '素束髮', parts: ['hair_plain'], slots: ['silver'] } },
   outfits: {
     wuxiu: { name: '獅麟戰鎧', parts: ['robe_shilin'], slots: ['a_main', 'a_teal', 'a_navy', 'iron', 'leather', 'gold', 'jade'] }, liuyun: { name: '流雲仙袍', parts: ['robe_liuyun'], slots: ['a_main', 'a_teal', 'a_navy', 'gold', 'jade'] },
-    xiaochuan: { name: '曉川衣', parts: ['robe_xiaochuan'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade'] }, xingbiao: { name: '行鏢勁裝', parts: ['robe_xingbiao'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold'] },
-    shuangque: { name: '霜闕銀袍', parts: ['robe_shuangque'], slots: ['a_main', 'a_navy', 'silver', 'jade'] },
-    m_plain: { name: '素布衣', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
+    xiaochuan: { name: '曉川衣', parts: ['robe_gents:xiaochuan'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade'] }, xingbiao: { name: '行鏢勁裝', parts: ['robe_xingbiao'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold'] },
+    shuangque: { name: '霜闕銀袍', parts: ['robe_gents:shuangque'], slots: ['a_main', 'a_navy', 'silver', 'jade'] },
+    m_plain: { name: '素布衣', parts: ['robe_gents:m_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
 const COLORS = { hair: '#282930', hairTip: '#323847', iris: '#c9812b', a_main: '#f3efe6', a_teal: '#458790', a_navy: '#35406a', gold: '#d8b77a', hairband: '#e7a57c', jade: '#84cfb0' };
 const look = { outfit: 'wuxiu', hair: 'm_crane', colors: {}, body: {}, face: { eye: 'apricot', pts: {} } };

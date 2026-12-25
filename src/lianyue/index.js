@@ -10,6 +10,7 @@ export { ELEMENTS, TIERS, affinity } from './sword/index.js';
 export { cacheStats } from './sword/index.js';
 export { SLOTS as DYES } from './custom/tint.js';
 export { FORMS, FACE_TYPES, BROW_EYES, FACES_F, PARTS, BUILDS, fits } from './forms/index.js';
+export { OUTFIT_TABLE, OUTFIT_SCHEMES, outfitChoices } from './custom/outfit_table.js';
 export { FRONTS as HAIR_FRONTS, BACKS as HAIR_BACKS, hairChoices, hairId, hairParts } from './custom/hair_table.js';
 export { IDLES } from './anim/clips_forms.js';
 export { DETAIL, LEVELS, setDetail } from './core/detail.js';

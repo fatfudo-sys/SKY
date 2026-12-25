@@ -36,12 +36,14 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `parts/robe_liuyun.js` | `liuyun` 流雲仙袍：同一套裁片，換成廣袖、腰封、白金長靴 |
 | `parts/armor_kit.js` | 甲件工具 `makeArmor(ctx, T)`：`pauldrons`、`breast`、`girdle`、`vambraces`、`tassets`、`greaves`，全部併在一張圖集 |
 | `parts/armor_beast.js` | 獸首：肩甲的 `shoulderBeast`、腰甲的 `girdleBeast` |
-| `parts/robe_xiaochuan.js` | 曉川衣（可換）：青年是霜白敞襟長袍配黛青中衣、左肩雲肩；成年是夜藍款、兩肩雲肩、擺更長。廣袖外罩薄紗，四片長擺翻出曙色襯裡 |
-| `parts/robe_shuangque.js` | 霜闕銀袍：同一套裁剪帶 `sn` 進去；霜白漸入銀藍、滿月流雲、金屬件走 `silver` 色槽、背後一層薄紗披。長輩與道侶用 |
+| `parts/robe_modes.js` | 衣裝模板的裁法 `modes(ctx, opt)`：百褶裙片、蔽膝、腰封、繫帶、窄袖口、廣袖、靴鞋、長褲、背心、披風、雲紋扣，以及紋樣（開片、竹、松、梅、山、團花、回紋、魚紋） |
+| `parts/robe_women.js` | 女裝五款：`w_qingci` 青瓷窄袖襦裙、`w_xingxia` 行俠短披裝、`w_liyi` 流雲廣袖禮衣、`w_subu` 素布日常裝、`w_fengkai` 鳳翎戰鎧（甲件用 `armor_kit`） |
+| `parts/robe_gents.js` | 男裝與長者：`m_songyan` 松煙長衫、`m_xuanjin` 玄錦禮衣、`e_daopao` 寬袖道袍、`e_doupeng` 斗篷長衣、`c_daopao` 小道袍長褲、`xiaochuan` 曉川衣、`shuangque` 霜闕銀袍、`m_plain` 素布衣（路人用） |
+| `custom/outfit_table.js` | 衣裝模板資料表 `OUTFIT_TABLE` 與舊款配色 `OUTFIT_SCHEMES` |
 | `parts/robe_xingbiao.js` | 行鏢勁裝：前短後長的騎裝，左肩皮甲、皮護腕、曙色長巾，刺繡是遠山與歸雁 |
 | `parts/robe_kit.js` | 長袍工具 `makeRobe(ctx, T, {id})`：`band` 貼身布帶（交領、衣緣）、`wide` 廣袖、`tail` 飄帶、`bow` 結、`bootCuff` 靴口、`gauze` 外罩薄紗材質、`art`／`panelArt`／`sleeveArt` 以公釐作畫的繡片 |
 | `parts/broider.js` | 刺繡筆法：流雲、捲浪、旭日、飛鶴、水紋 |
-| `parts/hair_plain.js`、`parts/robe_plain.js` | 素布衣與簡單束髮（`m_plain`），給路人用 |
+| `parts/hair_plain.js` | 簡單束髮（`m_plain`），給路人用 |
 
 ## 幼年（`form.stage === 'child'`）
 
@@ -92,6 +94,18 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 - `f_high` 帶 `hairline`：頭皮的畫線由 `character.js` 一起往上移，換掉髮型就回復。
 - 加一款前髮：在 `FRONT` 寫幾列控制點（只用臉部座標，不依賴束髮點），`back: true` 表示額前沒有瀏海；加一款後髮：寫 `opt`（束髮點）、`under`（底層）、`build`（主體與飾物）。片狀的瀏海、短髮用 `cape`，往後攏的額髮用 `sweep`，不要用一排單獨的尖束拼。
 - 檢查：`node tools/test-hair.mjs [--level low|med|high]` 把每一種搭配都建一次。
+
+## 衣裝模板與配色
+
+`custom/outfit_table.js` 是資料表，代號不再改名。
+
+- `OUTFIT_TABLE[id] = { name, who, parts, slots, schemes }`；`who`：m 男、f 女、c 幼年、e 長者。`forms/index.js` 用 `withOutfits` 併進各體格的 `outfits`，不必逐一登記。
+- `schemes`：`[[名稱, { 色槽: '#hex' }]…]`，每套至少五組。模板的第一組就是出廠色（`colors`）；舊款的第一組「原色」是空物件。玩家自己染的顏色永遠優先。
+- 創角頁列表：`LY.outfitChoices(LY.FORMS[id])` → `[{ id, name, slots, schemes }]`，已依體格篩好；選了配色就 `setLook({ outfit: id, colors: schemes[i][1] })`。
+- 新增一款：在 `robe_women.js`／`robe_gents.js` 加一個函式，用 `modes()` 拼裁片，再到表裡加一列。材質名稱在同一套裡不可重複（`fabric`、`dawnMat` 以名字快取；`sash`、`lining`、`cord`、`in`、`tie` 等已被共用裁片用掉）。
+- 裡外兩層裙片要用同樣的 `knee`，外層 `off` 至少多 7 公釐、裡層 `a1` 收窄，跑步時才不會互穿。袖口 `M.cuff` 不參與省面（`lod: 1`），否則會和袖子的弦線交錯。
+- 幼年的腰與裙頭取權重時限制離中線的距離（`waistX`）：孩子肩窄裙寬，不限制的話裙側會跟著手臂跑。
+- 檢查：`tools/test-cast.mjs` 會把每一套在每種可穿的體格上、低中高三級各建一次，量面數、繪製次數、骨數與配色表。
 
 ## 動作
 
