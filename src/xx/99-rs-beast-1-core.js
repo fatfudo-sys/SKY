@@ -103,7 +103,7 @@ KIT.shadow.interior = true;
 BE.tone = { sun: .74, amb: .77 };
 const LA = [0, 0, 0], LS = [0, 0, 0], litBy = f => function (a) {
   const IN = XX.interior; if (!IN || !IN.active || BE._own || !LIST.length || !IN.ambBase) return f.call(this, a); const a0 = L.amb, s0 = L.sun, T = BE.tone; let g = null, n = 0, k = [0, 0, 0]; if (IN.lampAt) for (const b of LIST) if (b.vis) { g = IN.lampAt(b.x, b.y + .4, b.z); n++; for (let i = 0; i < 3; i++) k[i] += g[i]; }
-  for (let i = 0; i < 3; i++) { const e = n ? min(.30, k[i] / n * .32) : 0; LA[i] = Math.sqrt(IN.ambBase[i] * IN.ambBase[i] + e) * T.amb; LS[i] = s0[i] * T.sun; } L.amb = LA; L.sun = LS; if (typeof XL !== 'undefined' && XL.light) XL.light(L); try { return f.call(this, a); } finally { L.amb = a0; L.sun = s0; if (typeof XL !== 'undefined' && XL.light) XL.light(L); }
+  for (let i = 0; i < 3; i++) { const e = n ? min(.30, k[i] / n * .32) : 0; LA[i] = Math.sqrt(IN.ambBase[i] * IN.ambBase[i] + e) * (T.amb + .16 * clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1)); LS[i] = s0[i] * T.sun; } L.amb = LA; L.sun = LS; if (typeof XL !== 'undefined' && XL.light) XL.light(L); try { return f.call(this, a); } finally { L.amb = a0; L.sun = s0; if (typeof XL !== 'undefined' && XL.light) XL.light(L); }
 };
 if (!KIT._lit) { KIT._lit = KIT.draw; } KIT.draw = litBy(KIT._lit);
 

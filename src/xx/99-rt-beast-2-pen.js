@@ -90,7 +90,8 @@ function jadePen(b, lod, r, hi) {    // 三級：玉石小苑；四級：雲宮
   }
   if (hi) { b.mat(M.CLOTH, [.96, .97, 1]).aux(1); for (const [x, z, s] of [[-X - .02, 1.2, 1], [X + .02, -.2, 1.1], [-1.2, ZF + .08, .8], [1.3, ZF + .08, .9]]) for (let i = 0; i < 4; i++) b.lump(x + (i - 1.5) * .10 * s, .05, z + (r() - .5) * .05, .10 * s, .07 * s, .08 * s, lod ? 6 : 9, 5, .06, r); } else for (const [x, z] of [[-X - .02, 1.05], [X + .02, .40]]) SK.fern(b, x, 0, z, .24, r, lod);
 }
-IN.kind('fc_pen', { looks: 4, key: o => String(o.lv | 0 || 1), size: B.pen.size, h: 2.0, contact: .4, inset: .1, lod: 2, on: 'outdoor', onWhy: '要圍在院子裡', build(b, o, lod) { const l = Math.max(1, Math.min(4, o.lv | 0 || 1)), r = rng(.37 + l * .11); if (l === 1) thatchPen(b, lod, r); else if (l === 2) tilePen(b, lod, r); else jadePen(b, lod, r, l > 3); } });
+const GLIM = { y: 1.42, z: .30, r: 4.8, k: 1.1, col: [1, .68, .38], halo: 0 };      // 簷下兩盞燈合成一盞算：入夜照著鋪位
+IN.kind('fc_pen', { looks: 4, lamp: o => (o.opt.lv | 0) > 1 ? GLIM : null, key: o => String(o.lv | 0 || 1), size: B.pen.size, h: 2.0, contact: .4, inset: .1, lod: 2, on: 'outdoor', onWhy: '要圍在院子裡', build(b, o, lod) { const l = Math.max(1, Math.min(4, o.lv | 0 || 1)), r = rng(.37 + l * .11); if (l === 1) thatchPen(b, lod, r); else if (l === 2) tilePen(b, lod, r); else jadePen(b, lod, r, l > 3); } });
 H.facility('pen', { item: 'pen_home' });
 H.item('pen_home', { name: '獸欄', k: 'fc_pen', cat: 'fac', sz: 0, style: 'farm', cost: {}, el: '土', fac: 'pen', one: 1, text: '靈獸的家：鋪位、食槽、一盆清水。欄門從來不上鎖' });
 })();
