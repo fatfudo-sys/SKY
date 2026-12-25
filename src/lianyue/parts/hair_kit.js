@@ -167,14 +167,14 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
   /* ───────── 鬢髮：由太陽穴垂下，前緣貼臉頰外側；yEnd 髮尾高度 ───────── */
   const bodyZ = (x, y, off) => { const h = anat.hitFront(x, y + DY, off, anat.torsoSDF); return h ? h.p[2] : 0.05; };
   const torsoZ = (y) => anat.torsoAt(clamp(y + DY, form.joints.hips[1], form.joints.neck[1]))[2];
-  function side({ s, path, w = 0.0105, name = 'side', from = 1.530, segs = 5, chest = 0.80, subs = [[0.82, 0.0068, 0.005, -0.010], [0.66, 0.0045, -0.007, 0.006]], tint: tk = tip * 0.75, like = 'hair_L_side', stiff = 0.18 }) {
+  function side({ s, path, w = 0.0105, name = 'side', from = 1.530, segs = 5, chest = 0.80, subs = [[0.82, 0.0068, 0.005, -0.010], [0.66, 0.0045, -0.007, 0.006]], tint: tk = tip * 0.75, like = 'hair_L_side', stiff = 0.18, share = null }) { // share：跟著另一縷的骨鏈走，不另開鏈
     const c = curve(path.map((p) => (p.isVector3 ? p.clone() : V(...p))).map((p) => V(p.x * s, p.y, p.z))), yA = path[0].isVector3 ? path[0].y : path[0][1]; let v0 = 0; while (c(v0).y > from && v0 < 0.9) v0 += 0.01; void yA; const n = s > 0 ? 'L' : 'R', y0 = c(v0).y, y1 = c(1).y;
-    const ch = chain(`${n}_${name}`, Array.from({ length: segs + 1 }, (_, i) => c(lerp(v0, 1, i / segs))), { like, stiffness: stiff, damping: 0.20, radius: 0.014, gravity: 1.4, wind: 0.4 });
+    const ch = share || chain(`${n}_${name}`, Array.from({ length: segs + 1 }, (_, i) => c(lerp(v0, 1, i / segs))), { like, stiffness: stiff, damping: 0.20, radius: 0.014, gravity: 1.4, wind: 0.4 });
     const q = (J) => J[1] - DY, sy = q(form.joints.L_upperArm), body = (y) => { const k = 0.57 * smooth(sy - 0.07, sy + 0.03, y); return [['chest', 1 - k], [n + '_shoulder', k]]; };
     const skin = (p) => mixW(mixW([['head', 1]], chainW(ch, (y0 - p[1]) / (y0 - y1 || 1)), smooth(from, from - 0.045, p[1])), body(p[1]), chest * smooth(sy + 0.13, sy + 0.01, p[1]));
     const outD = (v) => [s * lerp(0.95, 0.35, smooth(0.35, 0.75, v)), lerp(0.55, 0.1, smooth(0, 0.35, v)), lerp(0.40, 1, smooth(0.35, 0.75, v))], px = () => V(0.55 * s, 0.25, 0.8).normalize(), tn = typeof tk === 'function' ? tk : (p) => tk * smooth(lerp(y0, y1, 0.45), y1, p.y), o = { nk: 0.3, proxy: px, tint: tn, tipRes: 1.3 };
     const sub = (k, dx, dz) => Array.from({ length: 9 }, (_, i) => { const t = i / 8; return c(t * k).add(V(s * dx * t * (1 + t), 0, dz * smooth(0.1, 0.6, t))); });
-    put(lens(lockSurf(sub(1, 0, 0), taper(w, 0.45, 0.42, 1.0), outD), 6, 30, { ...o, puff: 0.0058, under: 0.0025, col: 1, ao: aoRoot(0.66, 0.16) }), skin, { lod: 0.5 });
+    put(lens(lockSurf(sub(1, 0, 0), taper(w, 0.45, 0.42, w > 0.012 ? 1.5 : 1.0), outD), 6, 30, { ...o, puff: 0.0058, under: 0.0025, col: 1, ao: aoRoot(0.66, 0.16) }), skin, { lod: 0.5 });
     for (const [k, w2, dx, dz] of subs) put(lens(lockSurf(sub(k, dx, dz), taper(w2, 0.25, 0.45, 1.1), outD), 4, 22, { ...o, puff: w2 * 0.6, under: w2 * 0.28, col: 2, ao: aoRoot(0.62, 0.18, 0.16) }), skin); return ch;
   }
 
@@ -216,14 +216,14 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
     return { veil, lk, skin, CH, L, y1, tint };
   }
   /** 披髮：內層、主束、壓在上面的長短層次、離群的細縷。top 起始高；wave 波浪、splay 髮尾外散 */
-  async function backHair({ top = 1.655, wave: wv = 1, splay = 1, ...o } = {}) {
+  async function backHair({ top = 1.655, wave: wv = 1, splay = 1, lean = false, ...o } = {}) {
     const B = backSheet(o), y = B.y1, d = B.L, soft = (k) => (p, _, uv) => k * smooth(0.04, 0.28, uv[1]); B.lk({ s0: 0, w: 1, y0: top - 0.012, y: y + 0.42 * d, o: -0.010, o0: -0.010, puff: 0.001, nu: 10, nv: 12, col: 3, m: matIn, ao: () => 0.62, root: 1, peak: 0.55, pw: 0.7, line: false });
     for (const [s, e, h] of [[-0.55, .16, -0.10], [-0.18, .10, -0.06], [0.20, .08, 0.06], [0.56, .18, 0.10]]) B.lk({ s0: s, w: 0.25, y0: 1.50, y: y + e * d, o: -0.013, o0: -0.013, hook: h * splay, lift: -0.008, m: matIn, puff: 0.004, nu: 4, nv: 14, col: 3, ao: () => 0.70, root: 0.95, peak: 0.45, pw: 1.0 }); await rest();
     // [起 s, 迄 s, 半寬, 起點下移, 尾端高（佔長度）, 離面, 尾勾, 尾翹, 波, 厚, nu, nv, 欄, 根, 峰, 尖]
     const M = [[0.03, 0.00, 0.170, 0, .03, 0.0060, 0.05, 0.004, 0.012, 0.0110, 6, 22, 0, 0.88, 0.62, 0.95], [0.30, 0.25, 0.185, .002, .13, 0.0030, -0.09, 0.010, 0.014, 0.0105, 6, 22, 1, 0.85, 0.58, 1.0], [0.57, 0.55, 0.185, .006, .06, 0.0050, 0.12, 0.004, 0.016, 0.0105, 6, 22, 0, 0.85, 0.58, 1.0], [0.84, 0.80, 0.170, .015, .20, 0.0015, 0.16, 0.012, 0.012, 0.0095, 6, 22, 1, 0.85, 0.52, 1.0]],
       T = [[0.15, 0.20, 0.090, .045, .24, 0.0150, 0.14, 0.012, 0.016, 0.0078, 4, 19, 1, 0.35, 0.50, 1.1], [0.44, 0.38, 0.095, .070, .32, 0.0130, -0.13, 0.014, 0.016, 0.0075, 4, 19, 2, 0.35, 0.50, 1.1], [0.71, 0.70, 0.085, .085, .40, 0.0115, 0.18, 0.016, 0.014, 0.0070, 4, 18, 1, 0.35, 0.48, 1.1]],
       W = [[0.09, 0.05, 0.036, .200, -.05, 0.0125, 0.12, 0.010, 0.024, 0.0045, 3, 16, 2, 0.25, 0.5, 1.2], [0.36, 0.42, 0.036, .215, .04, 0.0110, 0.16, 0.014, 0.026, 0.0045, 3, 16, 2, 0.25, 0.5, 1.2], [0.64, 0.70, 0.036, .200, .14, 0.0100, 0.22, 0.018, 0.024, 0.0042, 3, 16, 2, 0.25, 0.5, 1.2], [0.93, 1.00, 0.040, .120, .34, 0.0060, 0.20, 0.018, 0.020, 0.0045, 3, 16, 2, 0.25, 0.45, 1.2]];
-    for (const [L, z] of [[M, 0], [T, 1], [W, 2]]) { for (const k of [1, -1]) L.forEach(([s0, s1, w, dy, e, of, hk, lift, wave, puff, nu, nv, col, root, peak, pw], i) => { if (!z && !i && k < 0) return; const j = k > 0 ? 0 : Math.sin(i * 2.7 + z * 1.9 + 0.6), g = k > 0 ? 1 : 0.85 + 0.5 * j; // 左右不對稱
+    for (const [L, z] of [[M, 0], [T, 1], [W, 2]]) { for (const k of [1, -1]) L.forEach(([s0, s1, w, dy, e, of, hk, lift, wave, puff, nu, nv, col, root, peak, pw], i) => { if ((!z && !i && k < 0) || (lean && z === 2 && k < 0 && i !== 1)) return; const j = k > 0 ? 0 : Math.sin(i * 2.7 + z * 1.9 + 0.6), g = k > 0 ? 1 : 0.85 + 0.5 * j; // 左右不對稱
       B.lk({ s0: (s0 + (z ? 0.05 * j : 0)) * k, s1: (s1 + 0.05 * j) * k, w: w * (1 - 0.08 * j), pw, y0: top - dy, y: y + (e + 0.09 * j) * d, o: of + (k < 0 ? 0.0006 : 0), hook: hk * k * g * splay, lift: lift * (1 - 0.3 * j), wave: wave * k * wv * (1 + 0.3 * j), puff, nu, nv, col, root, peak, o0: z ? -0.009 : -0.003, outline: z ? soft(0.9) : 0.9 }); }); await rest(); } return B;
   }
 
@@ -233,7 +233,7 @@ export async function makeHair(ctx, { id, pole = [0, 0.87, -0.49], ring = 0.335,
   function bun({ R = 0.0195, r = 0.0135, h = 0.026, turns = 1.55, lift = 0.012 } = {}) {
     const c = curve(Array.from({ length: 26 }, (_, i) => { const t = i / 25, a = -PI * 0.6 + t * turns * 2 * PI, k = smooth(0.45, 0.95, t), q = lerp(R, R * 0.30, k); return onAxis(lift + h * smooth(0.30, 0.9, t), Math.cos(a) * q, Math.sin(a) * q); })), rr = (t) => r * lerp(0.75, 1, smooth(0, 0.1, t)) * lerp(0.4, 1, smooth(1, 0.86, t)), BC = onAxis(lift + h * 0.4);
     const fr = row((t) => { const p = c(t), T = c.tangent(t), o = p.clone().sub(BC); const u = A.clone().addScaledVector(T, -A.dot(T)).normalize(); void o; return { p, u, s: T.clone().cross(u).normalize() }; });
-    for (let s = 0; s < 3; s++) { const dir = (t) => { const { u, s: sd } = fr(t), a = s * 2.0944 + t * 2 * PI * 2.0 + 0.5; return u.clone().multiplyScalar(Math.sin(a)).addScaledVector(sd, Math.cos(a)); }, pts = Array.from({ length: 48 }, (_, i) => { const t = i / 47; return fr(t).p.clone().addScaledVector(dir(t), rr(t) * 0.50); }), g = kit.tube(curve(pts), (t) => [rr(t) * 0.72, rr(t) * 0.60], { segs: 70, radial: 9, up: (t) => dir(t).toArray(), cap: false });
+    for (let s = 0; s < 3; s++) { const dir = (t) => { const { u, s: sd } = fr(t), a = s * 2.0944 + t * 2 * PI * 2.0 + 0.5; return u.clone().multiplyScalar(Math.sin(a)).addScaledVector(sd, Math.cos(a)); }, pts = Array.from({ length: 48 }, (_, i) => { const t = i / 47; return fr(t).p.clone().addScaledVector(dir(t), rr(t) * 0.50); }), g = kit.tube(curve(pts), (t) => [rr(t) * 0.72, rr(t) * 0.60], { segs: 48, radial: 8, up: (t) => dir(t).toArray(), cap: false });
       const U = g.attributes.uv, P = g.attributes.position, N = g.attributes.normal, sh = new Float32Array(P.count), q = V(), m = V(); for (let i = 0; i < P.count; i++) { const a = U.getX(i), si = Math.sin(a * 2 * PI); sh[i] = lerp(0.25, 1, smooth(0.05, 0.80, si)); q.fromBufferAttribute(P, i).sub(BC).normalize(); m.fromBufferAttribute(N, i).lerp(q, 0.30 * smooth(0, 0.5, si)).normalize(); N.setXYZ(i, m.x, m.y, m.z); U.setXY(i, (1 + 0.03 + 0.94 * (a < 0.5 ? 2 * a : 2 - 2 * a)) / 4, (U.getY(i) * 3) % 1); } g.setAttribute('sh', new GX.BufferAttribute(sh, 1)); put(g); }
     const g = kit.lathe([[R + r * 0.5, -0.016], [R + r * 0.6, 0.0], [R, 0.014], [0.0001, h]], [0, 0, 0], 16); g.applyMatrix4(new GX.Matrix4().makeBasis(E2, A, FW)).translate(...onAxis(lift).toArray()); g.computeVertexNormals(); put(flat(g, 0.5), 'head', { mat: matIn, outline: false });
   }

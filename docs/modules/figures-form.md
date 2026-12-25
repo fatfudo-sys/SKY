@@ -28,7 +28,7 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `parts/hair_child.js`、`parts/robe_child.js` | 童髮四款 `c_crop`／`c_knot`／`c_buns`／`c_braids`；童裝兩套 `c_duanhe` 交領短褐、`c_jiaao` 夾襖束腳褲 |
 | `forms/face_presets.js` | 男性臉型四種、眉眼四種（青年、成年共用） |
 | `anim/clips_child.js`、`anim/clips_forms.js` | 幼年的站走跑；男性與幼年的持械動作、徒手三式、單次動作與可換的架式 |
-| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型五款：`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
+| `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（成年預設，左側一道霜銀、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
 | `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
 | `parts/robe_xiaochuan.js`、`parts/robe_xingbiao.js` | 曉川衣（男主角自己的衣服；青年為左肩披覆，成年為短披肩、長擺過膝）、行鏢勁裝 |
 | `parts/hair_plain.js`、`parts/robe_plain.js` | 素布衣與簡單束髮（`m_plain`），給路人用 |
@@ -79,6 +79,10 @@ look: { form: 'mAdult', face: { type: 'square', brows: 'narrow', eye: 'apricot' 
 ## 用工具做新的髮型與衣服
 
 - 髮：`const K = makeHair(ctx, { id, pole, ring, … })`。`pole` 是髮絲匯集的方向（高馬尾朝上後、低束朝下後），再接 `K.combAll`、`K.roots`、`K.ponytail`／`K.backHair`、`K.bun`、`K.crown`、`K.ribbon`。照 `hair_men.js` 任一款改就能得到新的一款。
+  - `K.backHair({ y1, top, wave, splay, wide, lean })`：背後長髮，三層髮束、長短錯開；`top` 給 1.67 以上才會從頭頂一路披下（給低了，後腦會有一道橫階）。`lean` 少做幾縷細絲省三角面。
+  - `K.hairpin({ y, len, tilt, side, metal })` 如意簪；`K.braid({ path, R, n })` 長辮；`K.side({ …, share })` 的 `share` 讓細縷跟著另一縷的骨鏈，不多開鏈。
+  - 每一束的編號放在 `vUv.x` 的整數部分，著色器靠它給每束不同深淺。深淺只能在換色之後（著色器裡）做；在頂點色上調深淺，換色會把它認成髮尾色，鬢邊就會出現灰塊。
+- 臉的側面：`paint.side`（鼻翼與嘴角的線）、`paint.cheek`（顴骨下的面）、`paint.stubble`（淡鬍青，只有成年）、`hairline.side`（鬢角長短）。改臉型時正側面要連同去掉頭髮一起看（`tools/cast.mjs --view side --hide hair`）；眉骨、鼻根、人中、下巴各有 `shape` 的數值，別讓側面變平。四種臉型 `square`／`oval`／`round`／`gaunt` 的加寬加長在成年身上會打折（底稿本來就寬長）。
 - 衣：`const T = makeTailor(ctx, { id, ease, … })`，再用 `T.garment`、`T.sleeve`、`T.panel`、`T.belt`、`T.trousers`、`T.boots`。所有尺寸由 `ctx.anat` 量出，體型滑桿與青年、成年共用同一份程式。
 - 染色：底色一定要用色槽的**原始色**（或整體壓暗的同色），否則會被拆到別的色槽而偏綠：`a_main #f4f4f1`、`a_teal #4c9196`、`a_navy #474b6e`、`gold #d8b77a`、`hairband #4c5f9a`、`jade #74cfaa`。皮革是壓暗的 `hairband`（`#36446f`）。有貼圖的材質 `color` 必須是白色。
 - 垂下的布片 `T.panel`：用 `like: 'skirt_flap0'`、`legs: 0`，並給 `radius` 約 .032、`off` 約 .026～.035，讓碰撞撐開布料。**不要**同時混大腿骨與兩條布鏈（`legs > 0`）：每個頂點只留四根骨，被截掉的骨在相鄰頂點不同，抬腿時布面會撕開翻面。只有很短、鏈數少的片（前擺、左前短擺）可以用 `legs`。

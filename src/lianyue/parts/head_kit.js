@@ -49,11 +49,11 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   const eK = (UP(0) - LO(0)) / 21.5, REST = { bL: 0, bR: 0, joy: 0, lidU: 0, lidIn: 0, lidOut: 0, lidL: 0, smile: 0, oU: 0, oL: 0, jaw: 0, narrow: 0, round: 0, browIn: 0, browOut: 0, browUp: 0, browPull: 0, cheek: 0 };
     const EXPR = { // 每一種表情都要眉、眼、口一起動，遠看也分得出來
       blinkL: { bL: 1 }, blinkR: { bR: 1 },
-      smile: { smile: 1.25, lidL: 3.0 * eK, lidU: -0.9 * eK, lidOut: 0.8 * eK, cheek: 1.3, browUp: 1.2, browOut: 0.6, oU: 0.35, oL: 1.1 },
-      joy: { joy: 1, smile: 1.45, oU: 1.2, oL: 6.2, jaw: 2.6, cheek: 1.6, browUp: 2.6, browIn: 0.8 },
-      angry: { lidIn: 3.6 * eK, lidU: -0.6 * eK, lidL: 1.8 * eK, browIn: -4.6, browOut: 2.4, browPull: 3.2, smile: -1.35, narrow: 0.05 },
-      sad: { lidOut: 3.0 * eK, lidU: -2.6 * eK, lidL: 0.8 * eK, browIn: 5.0, browOut: -3.0, browPull: 1.6, smile: -1.7, narrow: 0.06 },
-      surprised: { lidU: 2.6, lidL: -1.2, browUp: 5.2, browIn: 1.0, oU: 1.4, oL: 5.8, jaw: 3.4, narrow: 0.46, round: 0.6 },
+      smile: { smile: 1.75, lidL: 3.2 * eK, lidU: -0.7 * eK, lidOut: 0.8 * eK, cheek: 1.5, browUp: 1.9, browIn: 2.2, browOut: -0.4, oU: 0.5, oL: 1.7 },
+      joy: { joy: 1, smile: 1.9, oU: 1.3, oL: 7.4, jaw: 3.2, cheek: 1.8, browUp: 3.4, browIn: 2.6, browOut: -0.6 },
+      angry: { lidIn: 3.6 * eK, lidU: -0.6 * eK, lidL: 1.8 * eK, browIn: -5.2, browOut: 3.4, browPull: 3.4, smile: -1.9, narrow: 0.08 },
+      sad: { lidOut: 3.0 * eK, lidU: -2.6 * eK, lidL: 0.8 * eK, browIn: 7.6, browOut: -4.6, browPull: 1.8, smile: -2.1, narrow: 0.08 },
+      surprised: { lidU: 2.8, lidL: -1.3, browUp: 6.0, browIn: 2.8, oU: 1.7, oL: 7.4, jaw: 4.2, narrow: 0.44, round: 0.8 },
       A: { oU: 1.4, oL: 7.8, jaw: 4.6, narrow: 0.04 }, O: { oU: 2.2, oL: 5.0, jaw: 3.2, narrow: 0.60, round: 1 },
     };
   let WM = SP.mouth.w; // 嘴半寬 mm（建網格時對齊到欄）
