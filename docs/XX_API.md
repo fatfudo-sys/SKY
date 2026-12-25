@@ -1305,4 +1305,4 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
 
 ## 洞府 `XX.home`（99-rn-home-*.js、99-rp-sect-*.js）
 
-說明在 [modules/home.md](modules/home.md)。別的模組常用的：`isHome()`、`tier()`、`goHome()`、`mapSpot()`、`sect.due()`（照劇情該住哪一階）、`panel.open('house' | 'stove' | 'bench' | 'store')`；事件 `homePromoted(階, 原本的階)`、`homeMoved(階)`（交完鑰匙）、`homeExpanded(邊長)`。
+說明在 [modules/home.md](modules/home.md)。別的模組常用的：`isHome()`、`tier()`、`goHome()`、`mapSpot()`、`sect.due()`（照劇情該住哪一階）、`panel.open('house' | 'fac' | 'stove' | 'bench' | 'store')`、`facOpen(設施)`、`facBuilt(設施)`、`medMul()`、`cropMul(田)`、`drill`；事件 `homeFacility(設施, 級)`、`homeDrill(是否)`；事件 `homePromoted(階, 原本的階)`、`homeMoved(階)`（交完鑰匙）、`homeExpanded(邊長)`。

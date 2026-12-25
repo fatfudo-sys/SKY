@@ -35,7 +35,6 @@ K.reg('fac', {
 });
 H.facOpen = function (id) { if (K.on) K.close(true); if (!K.open('fac')) { if (XX.state === 'menu' && !K.on) XX.setState('play'); return false; } if (id && H.fac[id]) K.select(id); return true; };
 H.facCard = function (d) { let n = 0; for (const [, L] of all()) for (const id of L) if (H.canUpgrade(id).ok) n++; const parts = [{ k: 'fc_pill', opt: { lv: 1 } }], o = { key: 'fac', name: '設施', sub: n ? n + ' 項可以動工' : '蓋與升級', cls: n ? 'ok' : '', parts, pk: 'hs_fac', badge: n || '', fresh: 1 }; if (!d) return o; return { title: '設施', parts, pk: 'hs_fac', text: '床、灶、工作台、箱、井，還有丹房、靜室這些，要蓋要升都在這裡。', rows: [], btns: [{ t: '看設施', pri: true, fn: () => H.facOpen() }], note: n ? n + ' 項的材料已經齊了' : '' }; };
-XX.onReady(() => { const h = K.get('house'); if (h) h.cols = 2; }, 'fac:house');
 
 // ---- 動工的那一幕 --------------------------------------------------------------------------------------------------------------------------------------------
 D.head.appendChild(el('style', null, `
@@ -76,8 +75,8 @@ function finish(re) { if (!U.on) return; swap(); U.on = false; if (U.o) U.o.sq =
 H.facSkip = () => { if (U.on) { if (!U.sw) chime(); finish(true); } };
 IN._on.push({
   tick(dt, raw) {
-    if (!U.on) return; if (XX.state !== 'menu') { finish(false); return; } const d = Math.min(raw || dt, .1); U.t += d; const t = U.t, tall = innerHeight > innerWidth ? 1.3 : 1, k = 1 - Math.exp(-d * 5), H_ = Math.max(6, Math.max(U.w, U.d) * 2.6 + U.h * 1.2) * tall * (t > 1.15 ? .94 : 1);
-    U.vx += (U.x - U.vx) * k; U.vz += (U.z - U.vz) * k; U.vh += (H_ - U.vh) * k; IN.viewAt = { x: U.vx, z: U.vz, sx: 0, sy: .02 }; cam.dist = U.vh;
+    if (!U.on) return; if (XX.state !== 'menu') { finish(false); return; } const d = Math.min(raw || dt, .1); U.t += d; const t = U.t, tall = innerHeight > innerWidth ? 1.3 : 1, k = 1 - Math.exp(-d * 5), H_ = Math.max(5.4, Math.max(U.w, U.d) * 2.2 + U.h * 1.2) * tall * (t > 1.15 ? .94 : 1);
+    U.vx += (U.x - U.vx) * k; U.vz += (U.z - U.vz) * k; U.vh += (H_ - U.vh) * k; IN.viewAt = { x: U.vx, z: U.vz, sx: 0, sy: .10 }; cam.dist = U.vh;
     const beat = [.45, .70, .95]; if (U.n < 3 && t > beat[U.n]) { knock(U.n); dust(12 + U.n * 5); U.hit = t; U.n++; } if (U.o && !U.sw) { const q = t - (U.hit || -9); U.o.sq = q < .16 ? 1 - .05 * Math.sin(q / .16 * PI) : 1; }
     if (t > 1.15 && !U.sw) { swap(); chime(); bloom(); R.classList.add('sh'); } if (U.sw && U.o) { const q = (t - 1.15) / .42; U.o.sq = q < 1 ? 1 + .13 * Math.sin(q * PI * 2) * (1 - q) : 1; }
     if (U.sw && t < 2.6 && rn() < .5 * few()) { const a = rn() * TAU; spark(U.x + Math.cos(a) * U.w * .5, .2 + rn() * U.h * .6, U.z + Math.sin(a) * U.d * .5, 0, .35 + rn() * .3, 0, [1, .90, .56], .020, .9, 1.4, 0); } if (t > 3.3) finish(true); void sst;
