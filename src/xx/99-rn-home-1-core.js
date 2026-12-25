@@ -88,7 +88,7 @@ HOME.costText = c => { const R = []; for (const k in c || {}) { const I = TL() &
 const purse = () => { try { XX.combat.save(); } catch (e) { XX.logErr('home:purse', e); } };      // 靈石記在人物那一份，平常十五秒才存一次：花掉的要跟買到的一起落地，重新整理才不會錢貨兩得
 HOME.pay = function (c) {      // 先用身上的，再用庫房的
   const m = HOME.short(c); if (m.length) return { ok: false, why: '還差' + m.map(q => ((TL() && TL().items[q[0]] || {}).name || q[0]) + '×' + q[1]).join('、'), short: m };
-  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n); } if (c && c.靈石) purse(); return { ok: true };
+  for (const k in c || {}) { let n = c[k]; if (k === '靈石') { XX.player.stones -= n; continue; } const id = HOME.idOf(k), a = Math.min(n, TL().has(id) | 0); if (a > 0) { TL().take(id, a); n -= a; } if (n > 0) HOME.store.take(id, n, 1); } if (c && c.靈石) purse(); return { ok: true };
 };
 HOME.refund = function (c) { for (const k in c || {}) { if (k === '靈石') { XX.player.stones += c[k]; purse(); } else { const id = HOME.idOf(k); if (id && TL()) TL().give(id, c[k]); } } };
 
@@ -156,12 +156,13 @@ const CAPS = [40, 80, 150, 300, 600], BUY = [30, 35, 40, 50, 60], fl = [];
 const goodsN = () => { const g = HOME.state().store.goods; let n = 0; for (const k in g) n += g[k]; return n; };
 HOME.store = {
   cap: () => CAPS[clamp(HOME.level('store'), 1, 5) - 1], buyLimit: () => BUY[clamp(HOME.level('store'), 1, 5) - 1], used: goodsN,
-  count(id) { const s = HOME.state().store; return HOME.items[id] ? (s.furn[id] || fl).length : s.goods[HOME.idOf(id) || id] | 0; },
+  // 青竹（貨物 bamboo）與院裡的竹叢（家具 bamboo）同一個編號：指貨物時最後一個參數給 1
+  count(id, g) { const s = HOME.state().store; return HOME.items[id] && !g ? (s.furn[id] || fl).length : s.goods[HOME.idOf(id) || id] | 0; },
   list: () => { const g = HOME.state().store.goods; return Object.keys(g).map(id => ({ id, n: g[id], name: (TL() && TL().items[id] || {}).name || id })); },
   furniture: () => { const g = HOME.state().store.furn; return Object.keys(g).map(id => ({ id, n: g[id].length, name: HOME.items[id].name })); },
   // 放貨物：回傳真的放進去的數量（滿了就少）；家具不限量
-  add(id, n) { n = n == null ? 1 : Math.max(0, n | 0); const s = HOME.state(); if (HOME.items[id]) { const a = s.store.furn[id] || (s.store.furn[id] = []); for (let i = 0; i < n; i++) a.push(s.nid++); HOME.save(); XX.emit('homeStore', id, n); return n; } id = HOME.idOf(id) || id; n = Math.min(n, HOME.store.cap() - goodsN()); if (n <= 0) return 0; s.store.goods[id] = (s.store.goods[id] | 0) + n; HOME.save(); XX.emit('homeStore', id, n); return n; },
-  take(id, n) { n = n == null ? 1 : n | 0; const s = HOME.state(); if (n <= 0 || HOME.store.count(id) < n) return false; if (HOME.items[id]) { const a = s.store.furn[id]; a.length -= n; if (!a.length) delete s.store.furn[id]; } else { id = HOME.idOf(id) || id; if (!(s.store.goods[id] -= n)) delete s.store.goods[id]; } HOME.save(); XX.emit('homeStore', id, -n); return true; }
+  add(id, n, g) { n = n == null ? 1 : Math.max(0, n | 0); const s = HOME.state(); if (HOME.items[id] && !g) { const a = s.store.furn[id] || (s.store.furn[id] = []); for (let i = 0; i < n; i++) a.push(s.nid++); HOME.save(); XX.emit('homeStore', id, n); return n; } id = HOME.idOf(id) || id; n = Math.min(n, HOME.store.cap() - goodsN()); if (n <= 0) return 0; s.store.goods[id] = (s.store.goods[id] | 0) + n; HOME.save(); XX.emit('homeStore', id, n); return n; },
+  take(id, n, g) { n = n == null ? 1 : n | 0; const s = HOME.state(); if (n <= 0 || HOME.store.count(id, g) < n) return false; if (HOME.items[id] && !g) { const a = s.store.furn[id]; a.length -= n; if (!a.length) delete s.store.furn[id]; } else { id = HOME.idOf(id) || id; if (!(s.store.goods[id] -= n)) delete s.store.goods[id]; } HOME.save(); XX.emit('homeStore', id, -n); return true; }
 };
 
 // ---- 一件物品的規則 --------------------------------------------------------------------------------------------------------------------

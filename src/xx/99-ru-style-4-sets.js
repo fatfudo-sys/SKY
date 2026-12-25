@@ -37,10 +37,10 @@ function plan(k) {
   return { S, k, rooms, keep, want, miss, cost, lock, short: H.short(cost) };
 }
 function apply(p, make) {
-  const s = H.state(); if (make && p.miss.length) { const r = H.pay(p.cost); if (!r.ok) { PM.snd('no'); PM.say(r.why); return false; } for (const id of p.miss) H.store.add(id, 1); }
+  const s = H.state(); if (make && p.miss.length) { const m = H.short(p.cost); if (m.length) { PM.snd('no'); PM.say('還差' + m.map(e => e[0] + '×' + e[1]).join('、')); return false; } }
   const f = [], HS = IN.room.houses, inR = q => p.rooms.includes(houseAt(q[0] + .5, q[1] + .5)); for (const q of s.floors) for (let i = 0; i < q[2]; i++) { const c = [q[0] + i, q[1], 1, q[3]]; if (!inR(c)) { const l = f[f.length - 1]; if (l && l[1] === c[1] && l[3] === c[3] && l[0] + l[2] === c[0]) l[2]++; else f.push(c); } }
   const lk = (t, id) => id && !(H.finishLock && H.finishLock(t, id)); if (lk('floor', p.S.floor)) for (const i of p.rooms) { if (i > 1) continue; const h = HS[i]; for (let z = Math.ceil(h.z); z < h.z + h.d - .01; z++) f.push([Math.ceil(h.x), z, Math.floor(h.w), p.S.floor]); }
-  const q4 = v => Math.round(v * 4), r = PM.applyPreset({ near: 1, o: p.keep.map(q => q.slice(1, 5)).concat(p.want.map(e => [e[0], q4(e[1]), q4(e[2]), e[3] | 0])), f, w: s.walls, k: lk('look', p.S.look) && p.S.look !== 'mud' ? { wall: p.S.look } : {}, t: s.stones }); if (r) PM.say(p.miss.length && !make ? p.S.name + '款擺好了，還缺 ' + p.miss.length + ' 件' : p.S.name + '款擺好了', true); return r;
+  const q4 = v => Math.round(v * 4), r = PM.applyPreset({ near: 1, buy: make ? p.miss : [], o: p.keep.map(q => q.slice(1, 5)).concat(p.want.map(e => [e[0], q4(e[1]), q4(e[2]), e[3] | 0])), f, w: s.walls, k: lk('look', p.S.look) && p.S.look !== 'mud' ? { wall: p.S.look } : {}, t: s.stones }); if (r) PM.say(p.miss.length && !make ? p.S.name + '款擺好了，還缺 ' + p.miss.length + ' 件' : p.S.name + '款擺好了', true); return r;
 }
 const costs = c => Object.keys(c).map(k => k + ' ' + c[k]).join('、');
 H.sets = { SETS, plan, apply, rows(b, h, close) {

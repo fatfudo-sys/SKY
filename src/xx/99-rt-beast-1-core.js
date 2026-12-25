@@ -98,7 +98,7 @@ function grow(b, pts) { const l0 = b.lv, s0 = B.stage(b); if (b.lv < 20) { b.x +
 B.feed = function (u, id, n) { const b = get(u), pt = b ? B.pt(b, id) : 0; n = Math.min(n | 0 || 1, H.have(id)); if (!b || !pt || n < 1) return { ok: false, why: '手邊沒有這樣吃的' }; if (b.lv < 20) n = Math.min(n, Math.max(1, Math.ceil(B.left(b) / pt))); const p = H.pay({ [id]: n }); if (!p.ok) return p; cheer(b, B.like(b, id) ? 12 : 6); const up = grow(b, pt * n); save(); XX.emit('beastFed', b, id, n); return { ok: true, n, pt: pt * n, up }; };
 B.feedCore = function (u, cid) { const b = get(u), Y = XX.yaohe, L = Y ? Y.state.list : [], i = L.findIndex(c => c.id === cid); if (!b || i < 0) return { ok: false, why: '沒有這顆妖核' }; const c = L.splice(i, 1)[0]; XX.save.set('yaohe', Y.state); cheer(b, 12); const pt = CORE_PT[c.tier] || 100, up = grow(b, pt); save(); XX.emit('beastFed', b, 'core', 1); return { ok: true, pt, up }; };
 // 食槽：每個遊戲日，每隻從庫房裡挑一份最便宜的吃（每樣留五份）；沒有也沒關係
-function trough() { const d = data(); if (!d.auto) return 0; let n = 0; for (const b of list()) { if (!b.h) continue; const g = H.state().store.goods, L = Object.keys(g).filter(id => g[id] > 5 && foodPt(id) > 0 && foodPt(id) <= 15).sort((a, c) => (B.like(b, c) - B.like(b, a)) || foodPt(a) - foodPt(c)); if (!L.length) continue; if (!H.store.take(L[0], 1)) continue; cheer(b, 4); grow(b, B.pt(b, L[0])); n++; } return n; }
+function trough() { const d = data(); if (!d.auto) return 0; let n = 0; for (const b of list()) { if (!b.h) continue; const g = H.state().store.goods, L = Object.keys(g).filter(id => g[id] > 5 && foodPt(id) > 0 && foodPt(id) <= 15).sort((a, c) => (B.like(b, c) - B.like(b, a)) || foodPt(a) - foodPt(c)); if (!L.length) continue; if (!H.store.take(L[0], 1, 1)) continue; cheer(b, 4); grow(b, B.pt(b, L[0])); n++; } return n; }
 
 // ---- 工作 ------------------------------------------------------------------------------------------------------------------------------------------------------------
 B.jobOf = b => { const j = KIND[b.k].job; return j === 'any' ? b.as || 'weed' : j; };
@@ -123,7 +123,7 @@ B.tend = function (job, p) { if (!needs[job](p)) return false; const d = data();
 B.finish = () => { for (const j of ['water', 'fert']) for (const p of B.todo(j)) B.tend(j, p); };      // 主人出門，剩下的牠們自己做完
 
 // ---- 每個遊戲日：食槽、帶回來的東西；久沒回來最多算三天 --------------------------------------------------------------------------------------------------------------------
-const nm = id => (TL().items[id] || {}).name || id, stash = (id, n, R) => { const k = H.store.add(id, n); if (k < n) TL().give(id, n - k); R[id] = (R[id] | 0) + n; };
+const nm = id => (TL().items[id] || {}).name || id, stash = (id, n, R) => { const k = H.store.add(id, n, 1); if (k < n) TL().give(id, n - k); R[id] = (R[id] | 0) + n; };
 B.dayTick = function () {
   const d = data(), t = dayN(); list(); if (d.day == null) { d.day = t; return; } const n = clamp(t - d.day, 0, 3); if (t !== d.day) d.day = t; if (!n) return; const R = {}; let ate = 0;
   for (let i = 0; i < n; i++) { ate += trough(); for (const b of seen) if (b.w) { const j = B.jobOf(b), k = B.share(b); if (j === 'herb') { let c = 2 + (rnd() * 3 | 0); if (rnd() > k) c--; else if (rnd() < k - 1) c++; for (let q = 0; q < c; q++) stash(rnd() < .06 ? 'tr_02' : ['herb', 'mint', 'honeysuckle', 'tr_01'][rnd() * 4 | 0], 1, R); } if (j === 'ore') { let c = 1 + (rnd() < .5 ? 1 : 0); if (rnd() > k) c = Math.max(0, c - 1); if (c) stash('tr_18', c, R); } } }
