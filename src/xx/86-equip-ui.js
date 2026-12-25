@@ -464,4 +464,4 @@ if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChan
 
 // (the weapon in her hand follows the equipped blade's class: 51-hero-body.js, wantWeapon)
 if (!XX.itemPage) TL.openBag = toggle;    // normally the 道具 page owns the 囊 button and the I key
-XX.equipUi = { glyph, open: openEq, close, toggle, power, isOpen: () => open, compare: compareLines, stats: statLines, afx: afxHTML };
+XX.equipUi = { glyph, open: openEq, close, toggle, power, isOpen: () => open, compare: compareLines, stats: statLines, afx: afxHTML, mods: MOD_N };

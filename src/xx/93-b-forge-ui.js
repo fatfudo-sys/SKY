@@ -48,10 +48,10 @@ function elSlots(S) {
 }
 function dock(S, v) {
   if (mode === 'refine') return RF() ? RF().dock(S) : ''; if (!v) return ''; const r = v.rec, q = CR.recState(r.id), A = mode === 'gear', base = A ? Object.assign({}, v, { mats: v.mats.filter(m => r.mats.some(x => x[0] === m.id)) }) : v;
-  return (A ? '<div class="ck-dt fg-dt"><h3>' + catN(cat) + '</h3><div class="fg-gr" role="tablist">' + CG.grades.map(x => { const w = lock(x.g); return btn('grade', x.g, x.name[0], { c: (x.g === g ? 'on' : '') + (w ? ' z' : ''), l: x.name + (w ? '：' + w : ''), x: ' style="--c:' + GD[x.g] + '" title="' + esc(x.name + (w ? '：' + w : '')) + '"' }); }).join('') + '</div><span class="de"></span>' : '<div class="ck-dt"><h3>' + esc(r.name) + '</h3><span class="de">' + esc(r.desc) + '</span>') + btn('star', r.id, stars(q.s, 3) + (q.next ? '<span class="fg-w"> 升星</span>' : ''), { c: 'ck-b' + (q.next && q.next.ok ? ' dt' : ''), l: '器譜 ' + q.s + ' 星，升星' }) + '</div>' +
-    '<div class="ck-row fg-mk">' + KIT.slots(base) + (A ? elSlots(S) : KIT.chance(v)) + '</div>' + (A ? '<div class="fg-2">' + KIT.chance(v) + btn('dlg', 'els', shareBar(v, '調五行'), { c: 'ck-ch' }) + '</div>' : '') +
-    '<div class="ck-row fg-op">' + btn('auto', S.ch.auto === 'high' ? 'low' : 'high', '<span class="fg-w">選料：</span>' + (Object.keys(S.ch.use).length ? '自選' : S.ch.auto === 'high' ? '先用好的' : '先用尋常的'), { c: 'ck-b' }) + KIT.assist(S.ch.assist) + btn('fast', '', '略過演出', { c: 'ck-b fg-fs' + (S.fast ? ' on' : '') }) + '<span class="ck-cs' + (stones() < v.stones.total ? ' no' : '') + '" style="margin-left:auto">每爐 <b>' + v.stones.total + '</b> 靈石</span></div>' +
-    '<div class="ck-row fg-go">' + KIT.amount(S.n, Math.max(1, v.max)) + btn('go', '', v.ok && S.n > 1 ? '連開 ' + S.n + ' 爐' : '起火鍛造', { c: 'ck-go', d: !v.ok }) + '</div>' + (v.ok ? '' : '<div class="ck-why">' + esc(v.reason) + '</div>');
+  const op = '<div class="fg-op">' + btn('auto', S.ch.auto === 'high' ? 'low' : 'high', '選料：' + (Object.keys(S.ch.use).length ? '自選' : S.ch.auto === 'high' ? '好的' : '尋常'), { c: 'ck-b', l: '自動選料：先用' + (S.ch.auto === 'high' ? '好的' : '尋常的') }) + KIT.assist(S.ch.assist) + '</div>', cs = '<span class="ck-cs' + (stones() < v.stones.total ? ' no' : '') + '">每爐 <b>' + v.stones.total + '</b> 靈石</span>';
+  return (A ? '<div class="ck-dt fg-dt"><h3>' + catN(cat) + '</h3><div class="fg-gr" role="tablist">' + CG.grades.map(x => { const w = lock(x.g); return btn('grade', x.g, x.name[0], { c: (x.g === g ? 'on' : '') + (w ? ' z' : ''), l: x.name + (w ? '：' + w : ''), x: ' style="--c:' + GD[x.g] + '" title="' + esc(x.name + (w ? '：' + w : '')) + '"' }); }).join('') + '</div><span class="de"></span>' : '<div class="ck-dt"><h3>' + esc(r.name) + '</h3><span class="de">' + esc(r.desc) + '</span>') + cs + btn('star', r.id, stars(q.s, 3), { c: 'ck-b' + (q.next && q.next.ok ? ' dt' : ''), l: '器譜 ' + q.s + ' 星，看怎麼升星' }) + '</div>' +
+    '<div class="ck-row fg-mk">' + KIT.slots(base) + op + (A ? elSlots(S) : KIT.chance(v)) + '</div>' + (A ? '<div class="fg-2">' + KIT.chance(v) + btn('dlg', 'els', shareBar(v, '調五行'), { c: 'ck-ch' }) + '</div>' : '') +
+    '<div class="ck-row fg-go">' + KIT.amount(S.n, Math.max(1, v.max)) + btn('fast', '', '快煉', { c: 'ck-b fg-fs' + (S.fast ? ' on' : ''), l: '快煉：縮短演出' }) + btn('go', '', v.ok && S.n > 1 ? '連開 ' + S.n + ' 爐' : '起火鍛造', { c: 'ck-go', d: !v.ok }) + '</div>' + (v.ok ? '' : '<div class="ck-why">' + esc(v.reason) + '</div>');
 }
 
 // =====================================================================================================
@@ -85,9 +85,10 @@ function card(r, one) {
 // =====================================================================================================
 // 對話框
 // =====================================================================================================
+let elTop = [];      // 開對話框時已放的幾行排在最前；按加減時不再換位
 const dlgs = {
   els(S) {
-    const v = S.pv, G = v && v.gear; if (!G) return null; const E = S.ch.els, H = CG.elMats(), cnt = id => E.filter(x => x === id).length, hs = Object.entries(G.has).sort((a, b) => b[1] - a[1]), base = id => (v.rec.mats.find(m => m[0] === id) || [0, 0])[1]; let last = '';
+    const v = S.pv, G = v && v.gear; if (!G) return null; const E = S.ch.els, H = CG.elMats().sort((a, b) => (elTop.includes(b.el) ? 1 : 0) - (elTop.includes(a.el) ? 1 : 0)), cnt = id => E.filter(x => x === id).length, hs = Object.entries(G.has).sort((a, b) => b[1] - a[1]), base = id => (v.rec.mats.find(m => m[0] === id) || [0, 0])[1]; let last = '';
     return { side: 1, t: '五行材料', b: '<p>至多放 ' + CG.EL_MAX + ' 份。每份提高那一行的機會，星越高加得越多；放兩行，雙屬性的機會也會高。</p><div class="ck-ch" style="width:100%">' + shareBar(v) + '</div>' +
       H.map(m => { const n = cnt(m.id), x = v.mats.find(q => q.id === m.id), hd = m.el === last ? '' : '<h4 style="color:' + (last = m.el, 'inherit') + '"><i class="fg-dot" style="--c:' + m.color + '"></i>' + m.name + '</h4>', mx = n && x && x.mix ? KIT.mixT(x.mix) : ''; return hd + '<div class="ck-ls">' + pic(m.id, 44) + '<div class="e"><b>' + esc(m.itemName) + '</b> <small>有 ' + num(m.have) + (base(m.id) ? '（方子已用 ' + base(m.id) + '）' : '') + '</small><br><small>' + m.name + ' +' + m.add + '%' + (n && x && x.starable ? '・用 ' + mx : '') + '</small></div>' + (n && x && x.starable ? btn('slot', m.id, '選星', { c: 'ck-b' }) : '') + '<div class="ck-am">' + btn('elcut', m.id, '−', { d: !n, l: '取出一份' }) + '<b>' + n + '</b>' + btn('elput', m.id, '＋', { d: !canEl(S, m.id), l: '放一份' }) + '</div></div>'; }).join('') +
       (H.length ? '' : '<p class="ck-em">櫃裡還沒有帶五行的材料。<br>各行的精魄、火銅、寒玉、雷木一類都是。</p>') + '<h4>成品帶有各行的機會</h4><div class="ck-pr fg-hs">' + hs.map(([e, p]) => '<span>' + GG.ELS[e].n + '</span><i style="width:' + Math.max(1, p * 100).toFixed(1) + '%;background:' + GG.ELS[e].col + '"></i><b>' + pct(p) + '</b>').join('') + '</div><p class="ck-nt">雙屬性的裝備兩行都算，所以加起來會多於 100%。</p>', f: (E.length ? btn('elclr', '', '全部取出', { c: 'ck-b' }) : '') + btn('dlgx', '', '好了', { c: 'ck-b rd' }) };
@@ -102,7 +103,7 @@ function more(S, v) { const G = v.gear; if (!G) return ''; const Q = GG.QUALS, C
 // =====================================================================================================
 // 砧上：裝備是燒紅的剪影輪流換，器材是成品，精修是那一件
 // =====================================================================================================
-let turn = 0; const bpx = () => (small() ? (innerHeight <= 540 ? 74 : 84) : 118);
+let turn = 0; const bpx = () => (small() ? (innerHeight <= 540 ? 74 : 84) : 104);
 const belly = (S, v) => { if (mode === 'refine') return RF() ? RF().belly(S) : ''; if (mode === 'tool') return v ? btn('star', tool, raw(v.rec.out, bpx() * .72), { l: v.rec.name }) : ''; const L = shapes(cat, g), b = L[turn % L.length], n = L[(turn + 1) % L.length]; if (n) sil(cat, n.i, 10, 1); return btn('dlg', 'forms', sil(cat, b.i, bpx(), 1) + '<span class="fg-tg">造型隨機・' + L.length + ' 種</span>', { c: 'fg-hot', l: '造型隨機，看有哪些' }); };
 setInterval(() => { if (S.on && mode === 'gear' && !S.busy && !S.res && !D.hidden) { turn++; S.refresh(); } }, 1700);
 
@@ -122,6 +123,7 @@ const S = KIT.screen({
   },
   act(a, v, b, S) {
     if (mode === 'refine' && RF() && RF().act(a, v, b, S)) return true;
+    if (a === 'dlg' && v === 'els') elTop = S.ch.els.map(id => CG.elInfo(id).el);
     if (a === 'mode') { if (v !== mode) setMode(v, S); return true; } if (a === 'cat') { if (cat !== v) { cat = v; turn = 0; S.ch.use = {}; S.n = 1; if (lock(g)) g = top(); } if (small()) S.drawer(''); return true; } if (a === 'grade') { g = +v; S.ch.use = {}; S.n = 1; grade(); return true; }
     if (a === 'rx') { tool = v; S.ch.use = {}; S.n = 1; grade(); if (small()) S.drawer(''); return true; } if (a === 'star') { S.dlg('star', v); return true; } if (a === 'gear') { S.dlg('gear', v); return true; }
     if (a === 'elput') { if (canEl(S, v)) S.ch.els.push(v); else toast(S.ch.els.length >= CG.EL_MAX ? '五行格已滿' : '沒有多的' + TL.iname(v)); return true; } if (a === 'elcut') { const i = S.ch.els.lastIndexOf(v); if (i >= 0) S.ch.els.splice(i, 1); return true; } if (a === 'elclr') { S.ch.els = []; return true; }
@@ -147,7 +149,7 @@ const CSS = `
 .fg-es{margin-left:auto;padding-left:14px;border-left:1px solid #cdb380;text-align:center}.fg-es>div{display:flex;gap:7px}.fg-es .m{display:block;font-size:12px;color:#5a4128;margin-top:4px;white-space:nowrap}
 .ck .fg-el{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#8a6a3a;border:1.500px dashed #a98442;background:rgba(255,252,240,.4)}.ck .fg-el.y{border:2px solid var(--c);background:radial-gradient(circle at 50% 38%,#64503b,#2c1f16);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}.fg-el.no{opacity:.55}.fg-el em{position:absolute;right:-4px;bottom:-3px;min-width:20px;padding:0 3px;border-radius:9px;font:700 12px/18px "Noto Serif TC",serif;color:#241a12;background:var(--c)}
 .fg-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}.fg-2 .ck-lg{gap:0 9px}.fg-2 .ck-ch:last-child .r{min-height:27px;align-items:flex-end}
-.fg-op{margin-top:6px;gap:8px}.fg-go{margin-top:8px}#xxForge .ck-why{margin-top:6px}
+.fg-op{display:flex;flex-direction:column;gap:6px;flex:none}.fg-op .ck-b{min-width:88px}.fg-go{margin-top:9px;gap:10px!important}.fg-fs{height:44px}#xxForge[data-m=tool] .fg-mk{align-items:center}#xxForge .ck-why{margin-top:6px}
 .fg-hot img{filter:drop-shadow(0 0 7px #ff9a3c) drop-shadow(0 0 20px rgba(255,90,20,.85));animation:fgin .5s ease-out}@keyframes fgin{from{opacity:.25}}.ck .fg-hot{border-radius:0}.fg-tg{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:3px 11px;border-radius:3px;background:rgba(20,13,9,.74);border:1px solid rgba(201,165,92,.5);font-size:13px;line-height:1.4;color:#f0dba6;white-space:nowrap}
 .fg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(60,30,10,.4);margin-right:6px;vertical-align:-1px}
 .fg-hs{grid-template-columns:3em 1fr 3.600em!important}
@@ -162,10 +164,16 @@ const CSS = `
 #xxForge .ck-rb{width:min(900px,100%)}
 @media (min-width:1181px){#xxForge .ck-sl{flex-basis:64px}}
 @media (max-width:1180px) and (min-width:901px){.fg-es .m{font-size:12px}.ck .fg-el{width:46px;height:46px}.fg-2{gap:12px}}
-@media (max-width:900px) and (min-height:541px){.fg-dt{gap:8px;justify-content:space-between}#xxForge .fg-dt h3{flex:none;font-size:18px}.fg-gr{gap:3px}#xxForge[data-m=gear] .ck-sl{flex:0 0 50px}#xxForge[data-m=gear] .ck-sl .m{display:none}.fg-mk{gap:8px}.fg-es{padding-left:8px}.fg-es>div{gap:4px}.ck .fg-el{width:44px;height:44px}.fg-es .m{display:none}.fg-2{grid-template-columns:1fr;gap:0}.fg-fs{display:none}
- .fg-gd{grid-template-columns:repeat(4,minmax(0,1fr))}.ck-rc.fg-one{gap:12px!important;padding:9px}#xxForge .ck-rb{max-height:66%}.fg-w{display:none}}
-@media (max-height:540px){.fg-dt{gap:6px}#xxForge .fg-dt h3{flex:none;font-size:17px}.fg-gr{gap:3px}.fg-dt .fg-w,.fg-op .fg-w{display:none}#xxForge[data-m=gear] .ck-sl{flex:0 0 46px}.fg-mk{gap:8px}.fg-es{padding-left:8px}.fg-es>div{gap:4px}.ck .fg-el{width:44px;height:44px}.fg-es .m{display:none}.fg-2{gap:10px;margin-top:2px}.fg-2 .ck-lg{line-height:1.3;gap:0 7px}.fg-op,.fg-go{margin-top:3px}.fg-fs{display:none}
+@media (max-width:900px) and (min-height:541px){.fg-dt{gap:8px;justify-content:space-between}#xxForge .fg-dt h3{flex:none;font-size:18px}.fg-gr{gap:3px}#xxForge[data-m=gear] .ck-sl{flex:0 0 50px}#xxForge[data-m=gear] .ck-sl .m{display:none}.fg-mk{gap:8px}.fg-es{padding-left:8px}.fg-es>div{gap:4px}.ck .fg-el{width:44px;height:44px}.fg-es .m{display:none}.fg-2{grid-template-columns:1fr;gap:0}.fg-mk{flex-wrap:wrap}.fg-op{flex-direction:row;order:3;flex:1 0 100%}.fg-op .ck-b{flex:1}
+ .fg-gd{grid-template-columns:repeat(4,minmax(0,1fr))}.ck-rc.fg-one{gap:12px!important;padding:9px}#xxForge .ck-rb{max-height:66%}}
+@media (max-height:540px){.fg-dt{gap:6px}#xxForge .fg-dt h3{flex:none;font-size:17px}.fg-gr{gap:3px}#xxForge[data-m=gear] .ck-sl{flex:0 0 46px}.fg-mk{gap:8px}.fg-es{padding-left:8px}.fg-es>div{gap:4px}.ck .fg-el{width:44px;height:44px}.fg-es .m{display:none}.fg-2{gap:10px;margin-top:2px}.fg-2 .ck-lg{line-height:1.3;gap:0 7px}.fg-go{margin-top:3px}.fg-mk{flex-wrap:wrap}.fg-op{flex-direction:row;order:3;flex:1 0 100%}
  .fg-gd{grid-template-columns:repeat(5,minmax(0,1fr))}#xxForge .ck-rb{max-height:74%}.ck-rc.fg-one{gap:12px!important;padding:8px 10px}.fg-tg{top:88%}}
 `;
 { const o = D.getElementById('fgCss'); if (o) o.remove(); const st = D.createElement('style'); st.id = 'fgCss'; st.textContent = CSS; D.head.appendChild(st); }
 KIT.register('forging', S); XX.forgeUi = Object.assign(S, { gearHTML: { pname, chips, body, cmp, wornOf, specOf, GD, GL, sure, bpx }, get mode() { return mode; }, bag });
+
+// ---- 雲夢宗煉器坊：大爐前可以直接開爐，鐵無鋒也多一句話。丹房在丹峰（99-zdan.js），兩邊各開各的 ----
+if (XX.onReady) XX.onReady(() => {
+  const F = XX.playerFx, open = () => { setTimeout(() => CR.open('forging'), 60); }; if (F && F.addInteractable) F.addInteractable({ id: 'sect_forge', x: 43.9, y: null, z: -14.6, r: 2.4, prio: .3, label: '開爐煉器', onInteract: open });
+  const t = XX.people && XX.people.of && XX.people.of('鐵無鋒'); if (t && !t.forge) { t.forge = 1; const m = t.more; t.more = function (add) { add('借大爐煉器', () => { open(); return null; }, { pri: true, note: '成器 +5%' }); if (m) m.apply(this, arguments); }; }
+}, 'forgeUi.place');
