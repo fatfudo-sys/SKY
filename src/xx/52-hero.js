@@ -223,8 +223,42 @@ const LOOK_KEYS = {
   pts: { eye: 6, eyeIn: 4, eyeOut: 5, lidUp: 5, lidTail: 4.2, lidLo: 4, crease: 3.5, lashTip: 4, browIn: 6, browMid: 6, browOut: 6, mouth: 5, mouthC: 4.5, lipUp: 3.4, lipLo: 4, noseTip: 6, noseBr: 4, noseW: 2.6, cheek: 7, jaw: 7, chin: 9, temple: 6 }
 };
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = v => typeof v === 'number' && isFinite(v), r3 = v => Math.round(v * 1000) / 1000;
+// ---- 體格（look.form）：男女各三個年紀。沒有這一欄就是漣月本人；長者只給遊戲裡的人物，主角不收。代號與 src/lianyue 的表一致，漂移時 tools/test-hero.mjs 會失敗 ----
+const W = s => s.split(' '), pre = (p, s) => W(s).map(x => p + x);
+const BODY6 = W('height head shoulder slim waist leg'), OLD_WEAR = W('liuyun shuangque xiaochuan xingbiao m_plain'), LIDS = 'almond phoenix fox droop round single cold smile', BROW = 'sword straight flying arch worry short heavy cut', MARKS = 'tear lipmole dimple freckle sun browscar nosescar cheekscar wavescar huadian tired fang';
+const FORM_KEYS = {
+  m: { sex: 'm', body: BODY6, build: pre('m_', 'even tall lean mighty broad'), hair: pre('m_', 'crane half tail loose low short cloud braid plain'), back: pre('b_', 'tail half topknot low loose crop braid'), front: pre('f_', 'mid side messy swept single'), outfit: ['wuxiu', ...OLD_WEAR, 'm_songyan', 'm_xuanjin', 'e_daopao', 'e_doupeng'],
+    type: pre('m_', 'refined upright oval scholar martial boyish cold solid'), lids: pre('e_', LIDS), brow: pre('b_', BROW + ' flame'), nose: pre('n_', 'straight slim broad hook up lion'), lips: pre('l_', 'thin smile full down wide small'), mark: pre('k_', MARKS) },
+  f: { sex: 'f', body: BODY6, build: pre('f_', 'even tall heroic petite soft'), hair: pre('m_', 'cloud loose low braid tail'), back: pre('b_', 'chignon rings plait pinned tower bob long'), front: pre('f_', 'mid blunt eight sweep tendril'), odd: { b_bob: pre('f_', 'mid blunt eight sweep side') }, outfit: [...OLD_WEAR, ...pre('w_', 'qingci xingxia liyi subu fengkai')],
+    type: pre('f_', 'egg seed round diamond cool square heart soft'), lids: pre('e_', LIDS + ' deer'), brow: pre('b_', BROW + ' willow'), nose: pre('n_', 'straight slim up'), lips: pre('l_', 'thin smile full down wide small'), mark: pre('k_', MARKS) },
+  c: { body: ['height'], build: [], hair: pre('c_', 'crop knot buns braids'), back: pre('b_', 'buns sprout tuft plaits'), front: pre('f_', 'blunt messy eight'), outfit: pre('c_', 'duanhe jiaao daopao'),
+    type: pre('c_', 'round egg square point'), lids: pre('e_', 'grape fawn'), brow: pre('b_', 'sword straight worry short'), nose: pre('n_', 'straight up'), lips: pre('l_', 'smile small gap'), mark: pre('k_', 'tear dimple freckle sun fang') },
+  beard: pre('h_', 'none shadow tash short goat long flame'), age: pre('a_', 'none light mid')
+};
+const FORM = { mYouth: ['m', 'youth', 'm'], mAdult: ['m', 'adult', 'm'], mChild: ['c', 'child', 'm'], fYouth: ['f', 'youth', 'f'], fAdult: ['f', 'adult', 'f'], fChild: ['c', 'child', 'f'] };
+/** 造型 → { id, sex, stage, keys }；沒有體格＝漣月（女・青年，id 是 null） */
+function formInfo(l) { const f = l && typeof l.form === 'string' && own(FORM, l.form) ? FORM[l.form] : null; return f ? { id: l.form, sex: f[2], stage: f[1], keys: FORM_KEYS[f[0]] } : { id: null, sex: 'f', stage: 'youth', keys: null }; }
+const hairOk = (T, h) => { if (typeof h !== 'string') return false; if (T.hair.indexOf(h) >= 0) return true; const q = h.split('.'); return q.length === 2 && T.back.indexOf(q[0]) >= 0 && (T.odd && own(T.odd, q[0]) ? T.odd[q[0]] : T.front).indexOf(q[1]) >= 0; };
+function fixForm(l) {      // 有體格的造型：清單、滑桿、五官都以那個體格為準；不合用的整項丟掉（畫面上就是該體格的預設，幼年因此一定穿童裝）
+  const I = formInfo(l), T = I.keys, o = { form: I.id }, f = {}, q = isObj(l.face) ? l.face : {};
+  if (T.outfit.indexOf(l.outfit) >= 0) o.outfit = l.outfit; if (hairOk(T, l.hair)) o.hair = l.hair; if (T.build.indexOf(l.build) >= 0) o.build = l.build;
+  const c = fixColors(l.colors), b = fixNums(l.body, T.body, 1); if (c) o.colors = c; if (b) o.body = b;
+  for (const k of ['type', 'lids', 'brow', 'nose', 'lips']) if (T[k].indexOf(q[k]) >= 0) f[k] = q[k];
+  if (typeof q.mark === 'string') { const m = q.mark.slice(0, 80).split('+').filter((k, i, a) => T.mark.indexOf(k) >= 0 && a.indexOf(k) === i).slice(0, 3); if (m.length) f.mark = m.join('+'); }
+  if (I.stage === 'adult') { if (I.sex === 'm' && FORM_KEYS.beard.indexOf(q.beard) >= 0) f.beard = q.beard; if (FORM_KEYS.age.indexOf(q.age) >= 0) f.age = q.age; }
+  if (I.stage !== 'child') fixSculpt(q, f);
+  if (Object.keys(f).length) o.face = f; return o;
+}
+const fixColors = v => { if (!isObj(v)) return null; const c = {}; for (const k of LOOK_KEYS.colors) if (own(v, k) && typeof v[k] === 'string' && HEX.test(v[k])) c[k] = v[k].toLowerCase(); return Object.keys(c).length ? c : null; };
+const fixNums = (v, keys, m) => { if (!isObj(v)) return null; const c = {}; for (const k of keys) if (own(v, k) && num(v[k])) { const x = r3(clamp(v[k], -m, m)); if (x) c[k] = x; } return Object.keys(c).length ? c : null; };
+function fixSculpt(q, f) {
+  const K = LOOK_KEYS; for (const k in K.range) if (own(q, k) && num(q[k])) { const v = r3(clamp(q[k], -K.range[k], K.range[k])); if (v) f[k] = v; }
+  if (isObj(q.pts)) { const c = {}; for (const k in K.pts) if (own(q.pts, k) && Array.isArray(q.pts[k])) { const m = K.pts[k], v = [0, 1, 2].map(i => num(q.pts[k][i]) ? r3(clamp(q.pts[k][i], -m, m)) : 0); if (v[0] || v[1] || v[2]) c[k] = v; } if (Object.keys(c).length) f.pts = c; }
+}
+/** 主角造型的唯一一道檢查：存檔、雲端存檔、匯入、連線收到的資料都走這裡 */
 function fixLook(l) {     // → a clean look, or null (= her own look). Unknown names and bad values are dropped, numbers clamped
   if (!isObj(l)) return null;
+  if (formInfo(l).id) return fixForm(l);
   const o = {}, K = LOOK_KEYS, f = {};
   if (K.outfit.indexOf(l.outfit) >= 0) o.outfit = l.outfit; if (K.hair.indexOf(l.hair) >= 0) o.hair = l.hair;
   if (isObj(l.colors)) { const c = {}; for (const k of K.colors) if (own(l.colors, k) && typeof l.colors[k] === 'string' && HEX.test(l.colors[k])) c[k] = l.colors[k].toLowerCase(); if (Object.keys(c).length) o.colors = c; }
@@ -237,6 +271,10 @@ function fixLook(l) {     // → a clean look, or null (= her own look). Unknown
   }
   return Object.keys(o).length ? o : null;
 }
+
+/** 連線時別人送來的外觀字串 'woman,young,robe,white,topknot,sword'：只留認得的字，最多十個；全不認得回傳 '' */
+const PEER = new Set(W('man woman boy girl young old big stocky robe patched topknot headband monkCap mask veil strawhat bun sect sword sabre staff spear fists fan daggers2 flyingSword white lilac teal blue jade pink indigo cyan red green ochre black grey brown gold silver'));
+const fixPeerLook = v => typeof v !== 'string' ? '' : v.slice(0, 160).split(',').map(x => x.trim()).filter(x => PEER.has(x)).slice(0, 10).join(',');
 
 // ---- one-way conversion: the former model's dna → her look. Pure. Only what the player had changed is carried over;
 // things she has no counterpart for (腮紅、花鈿、異色瞳、髮長、耳形…) stay untouched in the save's `dna` ----
@@ -441,7 +479,7 @@ const recalc = () => { try { if (XX.combat.recalc) XX.combat.recalc(); } catch (
 // 7. 稱謂 / name text filter
 // =====================================================================================================
 const ADDR_F = [['師弟', '師妹'], ['小兄弟', '小姑娘'], ['小哥哥', '小妹妹']];
-const female = () => !rpgOn() || HERO.rpg.addr !== 'm';      // 主角是女子：還沒建角（或舊檔沒有記錄）時一律以師妹、姑娘相稱
+const female = () => rpgOn() ? HERO.rpg.addr !== 'm' : formInfo(HERO && HERO.look).sex !== 'm';      // 主角是女子：還沒建角（或舊檔沒有記錄）時依體格，沒有體格就是漣月，以師妹、姑娘相稱
 function fmt(s) {
   if (typeof s !== 'string' || !female()) return s;
   for (const [a, b] of ADDR_F) if (s.indexOf(a) >= 0) s = s.split(a).join(b);
@@ -526,7 +564,10 @@ function onStart(isNew, opt) {
   } catch (e) { logE('onStart', e); }
 }
 function commit(h) {     // 易容 confirm / tools: store a hero object (validated); never grants
-  HERO = fixHero(Object.assign({}, h, { v: 1, t: Date.now() })); MODC = null; store(); setName(); recalc(); apply(HERO.look); XX.emit('heroCommit', HERO, []); return HERO;
+  const was = HERO && HERO.look, l0 = formInfo(was), nx = fixHero(Object.assign({}, h, { v: 1, t: Date.now() })), l1 = formInfo(nx.look);
+  if (HERO && l0.stage !== 'child' && l1.stage === 'child') nx.look = was;          // 長大了就不能再變回幼年
+  else if (HERO && nx.rpg && l0.sex !== l1.sex) nx.rpg.addr = l1.sex;                 // 換了性別：稱謂跟著換
+  HERO = nx; MODC = null; store(); setName(); recalc(); apply(HERO.look); XX.emit('heroCommit', HERO, []); return HERO;
 }
 function reset() { HERO = null; MODC = null; FUTURE = false; try { const d = XX.save.data; if (d && d.hero !== undefined) { delete d.hero; XX.save.flush(); } } catch (e) { logE('reset', e); } setName(); recalc(); apply(null); }
 // appearance: `look` belongs to 漣月 (51-hero-body.js). `dna` is the look of the former model: kept in the save as it is, not drawn any more
@@ -587,7 +628,7 @@ Object.assign(H, {
   get: () => HERO, get data() { return HERO; }, commit, reset, onStart,
   ready: Promise.resolve(true), apply, stats: () => STATS,
   stele, steleBanner, rootLabel, sheetTag, term, fmt, fmtDialog, mods, fateMods, rootMods, affMods, rootEl, preview, grantValue,
-  fix: fixHero, fixLook, dnaToLook, LOOK_KEYS, fixDna, fixRpg, fixFates, dnaDiff, cjk, nameOf,
+  fix: fixHero, fixLook, dnaToLook, LOOK_KEYS, FORM_KEYS, FORMS: FORM, formInfo, fixPeerLook, fixDna, fixRpg, fixFates, dnaDiff, cjk, nameOf,
   rollFates, rollRoot, grade, rerollsMax, modText,
   seed(n) { rnd = n == null ? Math.random : XX.rng(n); },
   aspire() { try { const a = rpgOn() && HERO.rpg.aspire ? ASP[HERO.rpg.aspire] : null; return a ? { id: a.id, n: a.n, fac: a.fac } : null; } catch (e) { return null; } },   // 志向 seal on the 技能書 tab (§5.7)

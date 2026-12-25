@@ -5984,13 +5984,17 @@ function pausedSkip(){if(!XXG()||!XX.paused){PZ.sig='';return false}const c=S.ca
   const sig=canvas.width+','+canvas.height+','+rndW()+','+rndH()+','+qName+','+AQ.rung+','+S.tod+','+c[0]+','+c[1]+','+c[2]+','+P.x+','+P.y+','+P.z+','+S.cam.yaw+','+S.cam.pitch+','+XX.state+','+time;
   const now=performance.now();if(sig!==PZ.sig||now-PZ.t>500){PZ.sig=sig;PZ.t=now;return false}return true}
 let FRAME_N=0;
-function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;const IN=/*[XX interior] a room in its own place: nothing of the outdoor world is drawn (docs/modules/interior.md)*/XXG()&&!!XX.interior&&XX.interior.active;/*[XX fsr] targets + framebuffer-0 redirect; nothing when upscaling is off*/if(FSR.on||FSR.hooked)fsrBegin();const w=FSR.on?FSR.w:canvas.width,h=FSR.on?FSR.h:canvas.height;const P=S.player;/*[XX] heal units 0-2 once per frame*/if(XXG()){WO.set();xxTex012()}
-  const q=gpuBegin();gpm(0);updateLight();updateCasters();/*pose first: the hero casts into the shadow maps*/heroUpdate(dt||0);renderTreeSM();gpm(6);if(!IN){fieldStep(dt||0);rippleStep(dt||0);renderPadMask()}gpm(2);ensureSceneFB(w,h);
+function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;const IN=/*[XX interior] a room in its own place: nothing of the outdoor world is drawn (docs/modules/interior.md)*/XXG()&&!!XX.interior&&XX.interior.active,ST=/*創角的素景攝影棚（51-hero-body.js）：只畫主角與背景*/!!HERO.studio&&HERO.ready;/*[XX fsr] targets + framebuffer-0 redirect; nothing when upscaling is off*/if(FSR.on||FSR.hooked)fsrBegin();const w=FSR.on?FSR.w:canvas.width,h=FSR.on?FSR.h:canvas.height;const P=S.player;/*[XX] heal units 0-2 once per frame*/if(XXG()){WO.set();xxTex012()}
+  const q=gpuBegin();gpm(0);updateLight();updateCasters();/*pose first: the hero casts into the shadow maps*/heroUpdate(dt||0);if(!ST)renderTreeSM();gpm(6);if(!IN&&!ST){fieldStep(dt||0);rippleStep(dt||0);renderPadMask()}gpm(2);ensureSceneFB(w,h);
   const proj=M4.persp(58*Math.PI/180,w/h,.08,5000);const view=M4.lookAt(S.cam.pos,[P.x,P.y+eyeH(),P.z],[0,1,0]);
-  VP=M4.mul(proj,view);invVP=invert(VP);extractPlanes(VP);const wv=IN?{any:false,rect:null}:waterVis();   /*[perf] water capsules in view (main frustum)*/
+  VP=M4.mul(proj,view);invVP=invert(VP);extractPlanes(VP);const wv=IN||ST?{any:false,rect:null}:waterVis();   /*[perf] water capsules in view (main frustum)*/
   // ---- opaque pass → MSAA scene buffer ----
   gl.bindFramebuffer(gl.FRAMEBUFFER,SF.ms);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+  if(ST){gpm(10);HERO.studio.draw();heroDraw('opaque');gl.depthMask(false);heroDraw('sheer');gpm(8);gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,SF.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,SF.res);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,SF.res);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);xxDraw('XX_overlay',null,w,h,w,h);if(FSR.hooked)fsrPresent();gpm(-1);gpuEnd(q);gpuPoll();rtPoll();return}
   const lowW=WO.low||XA&&S.cam.pos[1]<XW_CY-54;/*[XX sky] in the lower world (青州) the mountain's terrain skirt would close the sky*/let p;/*[perf] the ground has the dearest shader of the frame and most of it ends up behind grass, trees and walls: it is drawn after them (game mode)*/const ground=()=>{const xt=/*[XX terra] 31-cliff.js: med and better*/!!window.XT_ground&&XT_ground(lowW,false);p=progs.terrainM||progs.terrain;gl.useProgram(p);setCommon(p);const sn=8;gl.uniform2f(p.u('uCenter'),Math.round(S.cam.pos[0]/sn)*sn,Math.round(S.cam.pos[2]/sn)*sn);
   if(!lowW&&!xt){gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++}};if(!XA&&!IN)ground();
   /*[XX] hook 4a (main opaque pass, target SF.ms, right after the terrain, before trees/grass): big opaque occluders drawn here (e.g. the

@@ -81,8 +81,9 @@ function setTokenFor(id, tok) {
 const WPN = { sword: 'sword', sabre: 'sabre', fist: 'fists', spear: 'spear' };
 const HRGB = { white: [.93, .93, .91], lilac: [.74, .62, .9], teal: [.3, .62, .6], blue: [.3, .43, .68], jade: [.55, .82, .72], pink: [.92, .64, .74], indigo: [.26, .28, .52], cyan: [.42, .72, .82], red: [.72, .2, .18], green: [.38, .58, .38], ochre: [.74, .54, .28], black: [.14, .14, .17] };
 function localLook() {
-  // 朋友看到的是一般的低模人物，不是漣月本人：取女子、衣色取與她主色最近的一種（沒改過就是她的素白）
-  const g = 'woman'; let w = 'sword', hue = 'white';
+  // 朋友看到的是一般的低模人物，不是主角本人：性別與年紀照體格，衣色取與主色最近的一種（沒改過就是素白）
+  let g = 'woman', w = 'sword', hue = 'white';
+  try { const I = XX.hero.formInfo((XX.hero.get() || {}).look); g = I.stage === 'child' ? (I.sex === 'm' ? 'boy' : 'girl') : I.sex === 'm' ? 'man' : 'woman'; } catch (e) { /* hero */ }
   try { const l = HERO.look, c = l && l.colors, v = c && c[l.outfit === 'susha' ? 'b_main' : 'a_main'], m = /^#(..)(..)(..)$/.exec(v || ''); if (m) { const a = m.slice(1).map(x => parseInt(x, 16) / 255); let b = 9; for (const k in HRGB) { const q = HRGB[k], d = (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2; if (d < b) { b = d; hue = k; } } } } catch (e) { /* look */ }
   try { w = WPN[XX.realm.weaponType()] || 'sword'; } catch (e) { /* realm */ }
   return g + ',young,robe,' + hue + ',topknot,' + w;
@@ -156,6 +157,7 @@ function pushPos(pr, x, y, z, yaw) {
 }
 function addOrUpdatePeer(data) {
   if (!data || !data.id || data.id === MP.id) return null;
+  if (data.look != null) data.look = XX.hero && XX.hero.fixPeerLook ? XX.hero.fixPeerLook(data.look) : '';      // 別人送來的外觀先過同一道檢查
   let pr = MP.peers.get(data.id);
   const ES = XX.enemySys;
   if (!pr) {

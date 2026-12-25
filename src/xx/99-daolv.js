@@ -15,7 +15,7 @@
   const floatAt = (x, y, z, t, c, s) => { try { XX.ui.floatText(x, y, z, t, c || '#ffd6e6', s || 1); } catch (e) { /* hud */ } };
   const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
   const now = () => Date.now();
-  const kid = () => !!(XX.heroIsChild && XX.heroIsChild());      // 主角是幼年：情緣、道侶的功能與加成全部停用，存檔不動
+  const may = c => !!c && !!XX.romance && XX.romance.ok(c.id), kid = () => !XX.romance || !XX.romance.heroOk();      // 情緣總閘（53-romance.js）：主角或對象不合就全部停用，存檔不動
   const MIN = 60 * 1000;
 
   // ---------------------------------------------------------------------------------------------
@@ -71,7 +71,11 @@
   let DV = XX.save.get('daolv', null);
   if (!DV || typeof DV !== 'object') DV = {};
   DV.c = DV.c || {}; DV.partner = DV.partner || null; DV.bxp = DV.bxp | 0; DV.dual = DV.dual || 0; DV.guard = 0; DV.note = DV.note || {};
+  const fresh = () => ({ c: {}, partner: null, bxp: 0, dual: 0, guard: 0, note: {} });
+  const park = () => { const n = XX.romance ? XX.romance.park(DV, o => !!o.partner || o.bxp > 0 || Object.keys(o.c || {}).some(k => o.c[k] && (o.c[k].aff > 0 || o.c[k].ev > 0)), fresh) : DV; if (n !== DV) { DV = n; dsave(); } };
   const dsave = () => { try { XX.save.set('daolv', DV); } catch (e) { /* storage */ } };
+  park(); XX.on('heroCommit', park);
+  const mate = () => { const c = DV.partner && CAND(DV.partner); return may(c) ? c : null; };
   const rec = id => DV.c[id] || (DV.c[id] = { aff: 0, ev: 0, gift: 0, chat: 0 });
 
   const BD = () => XX.bond && XX.bond.state;
@@ -79,7 +83,7 @@
   const titleOf = c => c.id === 'bond' ? '青梅竹馬' : c.title;
   const aff = c => c.id === 'bond' ? ((BD() && BD().aff) | 0) : rec(c.id).aff;
   function addAff(c, n) {
-    if (kid()) return;
+    if (!may(c)) return;
     if (c.id === 'bond') { const b = BD(); if (!b) return; b.aff = Math.max(0, Math.min(100, (b.aff | 0) + n)); try { XX.save.set('bond', b); } catch (e) { /* */ } }
     else { const r = rec(c.id); r.aff = Math.max(0, Math.min(100, r.aff + n)); dsave(); }
     checkNote(c);
@@ -90,9 +94,9 @@
   const affName = c => (AFF_T.find(a => aff(c) >= a[0]) || AFF_T[4])[1];
   const hearts = c => { const n = Math.min(5, Math.floor(aff(c) / 20)); return '❤'.repeat(n) + '♡'.repeat(5 - n); };
   const joined = () => { try { return !!(TL.joined && TL.joined()); } catch (e) { return false; } };
-  const unlocked = c => c.id === 'bond' ? !!(BD() && (BD().choice === 'yes' || BD().choice === 'wait')) : (!c.sect || joined());
+  const unlocked = c => may(c) && (c.id === 'bond' ? !!(BD() && (BD().choice === 'yes' || BD().choice === 'wait')) : (!c.sect || joined()));
   const bondLv = () => Math.min(10, 1 + Math.floor(DV.bxp / 3));
-  function checkNote(c) { if (!kid() && evDue(c) && DV.note[c.id] !== evSeen(c)) { DV.note[c.id] = evSeen(c); dsave(); toast('〔情緣〕' + nameOf(c) + '似乎有心事想對你說'); } }
+  function checkNote(c) { if (may(c) && evDue(c) && DV.note[c.id] !== evSeen(c)) { DV.note[c.id] = evSeen(c); dsave(); toast('〔情緣〕' + nameOf(c) + '似乎有心事想對你說'); } }
 
   // ---------------------------------------------------------------------------------------------
   // perks (combat mod source) + 護道
@@ -100,7 +104,7 @@
   const MODS = {};
   function perkMods() {
     for (const k in MODS) delete MODS[k];
-    const c = !kid() && DV.partner && CAND(DV.partner); if (!c) return MODS;
+    const c = mate(); if (!c) return MODS;
     const k = 1 + .1 * (bondLv() - 1);
     for (const m in c.perk) MODS[m] = Math.round(c.perk[m] * k * 10) / 10;
     return MODS;
@@ -110,7 +114,7 @@
   const recalc = () => { try { C.recalc(); } catch (e) { /* */ } };
   XX.reg('tick', function daolvTick() {
     if (XX.state !== 'play') return;
-    const c = !kid() && DV.partner && CAND(DV.partner); if (!c || PL.dead || !(PL.hpMax > 0)) return;
+    const c = mate(); if (!c || PL.dead || !(PL.hpMax > 0)) return;
     if (PL.hp > 0 && PL.hp < PL.hpMax * .25 && now() - (DV.guard || 0) > 3 * MIN) {
       DV.guard = now();
       try { C.addShield(PL.hpMax * .3); C.healPlayer(PL.hpMax * .2, true); } catch (e) { /* */ }
@@ -127,7 +131,7 @@
   function dlg(c, text, choices) {
     return { id: 'daolv', seal: nameOf(c)[0], name: nameOf(c), title: titleOf(c) + '・' + affName(c) + ' ' + hearts(c) + (DV.partner === c.id ? '・道侶' : ''), text, choices: choices || [] };
   }
-  const talk = d => { if (kid()) { toast('年紀還小，先好好練功吧'); return; } try { XX.ui.talk(d); } catch (e) { XX.logErr('daolv.talk', e); } };
+  const talk = d => { if (!d) return; if (kid()) { toast('年紀還小，先好好練功吧'); return; } try { XX.ui.talk(d); } catch (e) { XX.logErr('daolv.talk', e); } };
   const CHAT = {
     bond: ['「今天也在努力追上你。」', '「那把木劍，我又替你上了一回油。」'],
     lin: ['「……你來了。」她沒抬頭，嘴角卻彎了一下。', '「劍坪的雪化了。改天，一起去看劍峰的晚霞。」'],
@@ -139,7 +143,9 @@
   };
   const pick = a => a[(Math.random() * a.length) | 0];
 
+  const NO = () => { toast('年紀還小，先好好練功吧'); return null; };
   function menu(c) {
+    if (!may(c)) return NO();
     const cs = [], p = DV.partner === c.id;
     let text = (CHAT[c.id] ? pick(CHAT[c.id]) : '') + '\n\n情誼：' + affName(c) + '（' + aff(c) + '/100）' + (c.id !== 'bond' ? '　心事：' + evSeen(c) + '/3' : '') +
       '\n道侶加成：' + perkText(c) + (p ? '（羈絆 ' + bondLv() + ' 級）' : '');
@@ -160,6 +166,7 @@
     return dlg(c, text, cs);
   }
   function event(c) {
+    if (!may(c)) return NO();
     const i = evSeen(c), r = rec(c.id);
     r.ev = i + 1; addAff(c, 4); dsave();
     const rw = i === 2 ? (c.sect ? ['mt_spirit', 1] : ['pill_12', 2]) : ['pill_13', 1];
@@ -175,6 +182,7 @@
     return 2;
   }
   function giftDlg(c) {
+    if (!may(c)) return NO();
     const bag = (TL.state && TL.state.bag) || {}, list = [];
     for (const id in bag) { const it = TL.items[id]; if (!it || !(bag[id] > 0)) continue; if (!/^(pill|mat|treasure)$/.test(it.kind) || it.gen) continue; list.push(id); }
     list.sort((a, b) => prefOf(c, b) - prefOf(c, a));
@@ -189,6 +197,7 @@
     return dlg(c, '要送什麼給' + nameOf(c) + '？（' + nameOf(c) + '最愛：' + c.love.map(iname).join('、') + '）', cs);
   }
   function canWed(c) {
+    if (!may(c)) return { ok: false, why: '年紀還小' };
     if (DV.partner) return { ok: false, why: '已有道侶' };
     if (c.id === 'bond') { const b = BD(); if (!b || b.choice !== 'yes') return { ok: false, why: '尚未回應他的心意' }; }
     else { if (aff(c) < 80) return { ok: false, why: '情誼需達 80（目前 ' + aff(c) + '）' }; if (evSeen(c) < 3) return { ok: false, why: '尚有心事未聽' }; }
@@ -196,6 +205,7 @@
     return { ok: true, why: '' };
   }
   function wedDlg(c) {
+    if (!may(c)) return NO();
     return dlg(c, '你鄭重地看著' + nameOf(c) + '，問出那句話：\n「與我結為道侶，共證大道，可好？」', [
       ch('舉行雙修大典（200 靈石）', () => {
         const ok = canWed(c); if (!ok.ok) return dlg(c, ok.why, [ch('返回', () => menu(c), true)]);
@@ -210,6 +220,7 @@
     ]);
   }
   function dual(c) {
+    if (!may(c)) return NO();
     if (now() - (DV.dual || 0) < 10 * MIN) return menu(c);
     DV.dual = now(); const lv0 = bondLv(); DV.bxp++; dsave();
     let g = 0;
@@ -222,7 +233,8 @@
 
   // 情緣譜 overview
   function book() {
-    const p = DV.partner && CAND(DV.partner);
+    if (kid()) return NO();
+    const p = mate();
     const lines = CANDS.map(c => (DV.partner === c.id ? '◆' : '・') + nameOf(c) + '　' + (unlocked(c) ? hearts(c) + (DV.partner === c.id ? '　道侶' : evDue(c) ? '　❣心事' : '') : '（' + (c.id === 'bond' ? '摘星樓告白後' : '入宗後結識') + '）') + '　' + c.where);
     const cs = [];
     if (p) {
@@ -238,7 +250,7 @@
     const orig = XX.ui.talk;
     XX.ui.talk = function (d) {
       try {
-        const c = d && !kid() && CANDS.find(x => { try { return x.match(d); } catch (e) { return false; } });
+        const c = d && !kid() && CANDS.find(x => { try { return may(x) && x.match(d); } catch (e) { return false; } });
         const menuish = d && (d.id === 'ch1' || d.id === 'lian' || d.id === 'awu' || (Array.isArray(d.choices) && d.choices.some(x => x && x.label === '告辭')));
         if (c && menuish && unlocked(c) && Array.isArray(d.choices) && !d.choices.some(x => x && x.dl)) {
           const lab = c.id === 'bond' ? '〔道侶〕' + (DV.partner === 'bond' ? '雙修・相處' : '情緣') : '〔情緣〕' + (evDue(c) ? '心事 ❣' : DV.partner === c.id ? '道侶' : hearts(c));
@@ -252,11 +264,11 @@
   XX.on('sparWin', id => { const c = CAND(id === 'lin' || id === 'su' || id === 'bai' || id === 'fang' ? id : ''); if (c) addAff(c, 3); });
   // new game
   const nc = XX.debug && XX.debug.newChar;
-  if (typeof nc === 'function') XX.debug.newChar = function () { DV = { c: {}, partner: null, bxp: 0, dual: 0, guard: 0, note: {} }; dsave(); return nc.apply(this, arguments); };
+  if (typeof nc === 'function') XX.debug.newChar = function () { DV = fresh(); dsave(); return nc.apply(this, arguments); };
   if (Array.isArray(XX.EVENTS)) for (const ev of ['daolvEvent', 'daolvWed', 'daolvDual']) if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
 
   XX.daolv = {
-    get state() { return DV; }, cands: CANDS, open: () => talk(book()), talk: id => { const c = CAND(id); if (c) talk(menu(c)); return !!c; },
-    aff: id => { const c = CAND(id); return c ? aff(c) : 0; }, addAff: (id, n) => { const c = CAND(id); if (c) addAff(c, n); }, partner: () => (kid() ? null : DV.partner), bondLv, mods: perkMods
+    get state() { return DV; }, cands: CANDS, open: () => (kid() ? void NO() : talk(book())), talk: id => { const c = CAND(id); if (!may(c)) { NO(); return false; } talk(menu(c)); return true; },
+    aff: id => { const c = CAND(id); return may(c) ? aff(c) : 0; }, addAff: (id, n) => { const c = CAND(id); if (c) addAff(c, n); }, partner: () => (mate() ? DV.partner : null), bondLv, mods: perkMods
   };
 })();

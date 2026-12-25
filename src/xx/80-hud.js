@@ -1288,7 +1288,7 @@ const QM_ITEMS = [
   ['scan',   '探', '探靈術',   'V',   () => { if (XX.aura && XX.aura.scan) XX.aura.scan(); }],
   ['mouse',  '鼠', '鼠標模式', '',    () => XX.press('mouseLook')],
   ['pause',  '☰', '暫歇設定', 'Esc', () => openModal('pause')]
-].filter(it => it[0] !== 'love' || !(XX.heroIsChild && XX.heroIsChild()));      // 主角是幼年時沒有情緣譜
+];
 const qmInfo = $('#xhQMInfo');
 let qmInfoTimer = 0, qmGatherOpen = false;
 if (qmInfo) qmInfo.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-qmg]'); if (!g) return; e.stopPropagation(); qmGatherOpen = !qmGatherOpen; g.classList.toggle('open', qmGatherOpen); });
@@ -1316,6 +1316,7 @@ function setQuickMenu(on) {
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
   if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
+  if (QM_BTNS.love) QM_BTNS.love.style.display = !XX.romance || XX.romance.heroOk() ? '' : 'none';      // 主角是幼年時沒有情緣譜
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);
