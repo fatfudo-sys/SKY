@@ -22,7 +22,7 @@ function cap(b, bone, c, r, pole, ang, o) {
 //   o: iris irisR pupil sclera lid（眼皮顏色）lash（睫毛線）open [寬, 高]（比例）tilt gaze lash2: 長睫毛 ld 眼窩厚
 K.eye = function (b, s, c, r, dir, o) {
   const g = norm3(dir), yaw = Math.atan2(g[0], g[2]), pit = -Math.asin(g[1]), R = [cos(yaw), 0, -sin(yaw)], U = norm3(cross3(g, R)), bn = o.bone || 'head', fm = [pit, yaw, 0], op = o.open || [1, .96];
-  b.bone('eyb', bn, c); b.bone('lid', 'eyb', c, { frame: fm }); b.bone('lod', 'eyb', c, { frame: fm }); if (s > 0) b.eyeG = [g[0] * r * b.q, g[1] * r * b.q, g[2] * r * b.q, o.sink || .24];
+  b.bone('eyb', bn, c); b.bone('lid', 'eyb', c, { frame: fm }); b.bone('lod', 'eyb', c, { frame: fm }); if (s > 0) b.eyeG = [g[0] * r * b.q, g[1] * r * b.q, g[2] * r * b.q, o.sink || .38];
   b.ell(bn, c, r * (1 + (o.ld || .20)), { k: r * (o.k || .75), res: r * .34, tag: 'lid' });
   b.ell(bn, [c[0] + g[0] * r * 1.0, c[1] + g[1] * r * 1.0, c[2] + g[2] * r * 1.0], [r * op[0], r * op[1], r * .92], { rot: [pit, yaw, o.tilt || 0], cut: true, k: r * .22, res: r * .26 });
   b.point('eye', c); b.eye('eyb', c, r, o.gaze || dir, { iris: o.iris, sclera: o.sclera || [.13, .10, .09], irisR: o.irisR || .90, pupil: o.pupil || 0, glow: o.glow || 0, lid: o.lid, seg: 12, metal: o.soft == null ? 1 : o.soft });
@@ -38,7 +38,7 @@ K.legs = function (b, L, q) {
   const P = (n, dx, dy, dz) => [L[n][0] + (dx || 0), L[n][1] + (dy || 0), L[n][2] + (dz || 0)], f = q.f, h = q.h || f, w = q.paw || f * 1.25;
   b.mirror(() => {
     b.with({ res: f * .55, k: f * .7, tag: 'leg' }, () => {
-      b.cap(['hum', 'rad'], P('hum'), P('rad'), f * 1.45, f * 1.06, { k: f }); b.cap('rad', P('rad'), P('mc'), f * 1.05, f * .86); b.cap('mc', P('mc'), P('pawF', 0, f * .1), f * .84, f * .92);
+      b.cap(['hum', 'rad'], P('hum', 0, q.arm ? f * .8 : 0), P('rad'), f * (q.arm || 1.45), f * 1.06, { k: f * (q.arm ? 2.2 : 1), flat: [[1, 0, 0], q.arm ? .72 : 1] }); b.cap('rad', P('rad'), P('mc'), f * 1.05, f * .86); b.cap('mc', P('mc'), P('pawF', 0, f * .1), f * .84, f * .92);
       b.cap(['fem', 'tib'], P('fem', .004), P('tib'), h * (q.thigh || 2.1), h * 1.25, { flat: [[1, 0, 0], .74], tag: 'thigh', k: h * 1.3, w: 1.6 }); b.cap('tib', P('tib'), P('mt'), h * 1.22, h * .84, { w: 1.3 }); b.cap('mt', P('mt'), P('pawH', 0, h * .1), h * .84, h * .88);
     });
     if (q.foot === 'hoof') for (const [n, s] of [['pawF', f], ['pawH', h]]) for (const x of [-1, 1]) {
@@ -69,7 +69,7 @@ K.face = function (b, h, F) {
 // 立體的小葉子、羽片、花瓣：從 a 長到 b，寬 w，side 是葉面的橫向，cup 是弧度
 K.leaf = (b, bone, a, m, c, w, side, o) => b.strip(bone, [a, m, c], [w * .25, w, .0005], side, Object.assign({ mode: 'leaf', cup: .35, trans: .5, rough: .5, seg: 6, lod: 1 }, o));
 // 臉上的線（嘴、眉）：貼著皮膚的一條細線。hit = b.toSkin()（身體都做完之後），pts = 頭的座標裡的 [x, y]，往 +z 射到皮膚上
-K.line = function (b, H, hit, pts, w, col, o) { o = o || {}; const q = pts.map(p => { const h = hit([H.p[0] + p[0] * H.s, H.p[1] + p[1] * H.s, H.p[2] + (o.z || .2) * H.s], [0, 0, 1]); b.pts.push({ n: 'line', p: h.p }); return [h.p[0] + h.n[0] * w * H.s * .5, h.p[1] + h.n[1] * w * H.s * .5, h.p[2] + h.n[2] * w * H.s * .5]; }), n = q.length; b.rod(o.bone || 'head', q, q.map((_, i) => H.s * w * (o.even ? 1 : .45 + .55 * sin(PI * (i + .35) / (n - .3)))), { mode: 'skin', col, rough: .55, sides: 5, seg: (n - 1) * 3, lod: 1, ao: false }); };
+K.line = function (b, H, hit, pts, w, col, o) { o = o || {}; const q = pts.map(p => { const h = hit([H.p[0] + p[0] * H.s, H.p[1] + p[1] * H.s, H.p[2] + (o.z || .2) * H.s], [0, 0, 1]); b.pts.push({ n: 'line', p: h.p }); return [h.p[0] + h.n[0] * w * H.s * .8, h.p[1] + h.n[1] * w * H.s * .8, h.p[2] + h.n[2] * w * H.s * .8]; }), n = q.length; b.rod(o.bone || 'head', q, q.map((_, i) => H.s * w * (o.even ? 1 : .45 + .55 * sin(PI * (i + .35) / (n - .3)))), { mode: 'skin', col, rough: .55, sides: 5, seg: (n - 1) * 3, lod: 1, ao: false }); };
 // 鼻頭：一顆亮亮的小三角
 K.noseBall = (b, c, r, col, o) => { b.ball('head', c, r, Object.assign({ mode: 'skin', col, col2: mix3(col, [1, 1, 1], .25), rough: .22, lod: 2, seg: 8 }, o)); };
 
@@ -93,14 +93,14 @@ K.curl = function (x, y, w) { const r = hyp(x, y), a = Math.atan2(y, x); if (r >
 // ---------------------------------------------------------------------------------------------------------------
 // 收著的翅膀（在 b.mirror 裡）。S 肩 [x,y,z]，L 收起來的長度，h 高，n 飛羽數，w 羽寬，col/tip 顏色；張開時飛羽像扇子一樣往外展
 K.wing = function (b, S, L, h, o) {
-  o = o || {}; const q = o.th || .020, wr = [S[0] + q * .6, S[1] - h * .10, S[2] - L * .22]; b.bone('wg', 'body', S, { flow: [0, -.25, -1] }); for (let i = 0; i < 4; i++) b.bone('wf' + i, 'wg', [wr[0], wr[1], wr[2]], { flow: [0, -.2, -1] });
-  b.group(.02, () => b.with({ res: o.res || .011, k: .02, tag: 'wing' }, () => { b.ell('wg', [S[0] + q * .5, S[1] - h * .30, S[2] - L * .20], [q, h * .52, L * .30], { rot: [.15, 0, o.roll || .12] }); b.ell('wg', [S[0] + q * .5, S[1] - h * .36, S[2] - L * .42], [q * .85, h * .42, L * .28], { rot: [.22, 0, o.roll || .12] }); }));
+  o = o || {}; const q = o.th || .026, wr = [S[0] + q * .6, S[1] - h * .10, S[2] - L * .22]; b.bone('wg', 'body', S, { flow: [0, -.25, -1] }); for (let i = 0; i < 4; i++) b.bone('wf' + i, 'wg', [wr[0], wr[1], wr[2]], { flow: [0, -.2, -1] });
+  b.group(.02, () => b.with({ res: o.res || .011, k: .02, tag: 'wing' }, () => { b.ell('wg', [S[0] + q * .5, S[1] - h * .30, S[2] - L * .20], [q, h * .52, L * .32], { rot: [.15, 0, o.roll || .12] }); b.ell('wg', [S[0] + q * .5, S[1] - h * .36, S[2] - L * .42], [q * .92, h * .42, L * .30], { rot: [.22, 0, o.roll || .12] }); }));
   const n = o.n || 8; for (let i = 0; i < n; i++) { const u = i / (n - 1), bi = Math.min(3, Math.floor(u * 4)), l = L * (o.l0 == null ? .62 : o.l0) + L * (.40 - .02 * n * 0) * u * (o.l1 || 1), a = .30 - u * .24, x = wr[0] + q * (.55 - u * .5) + .002, y = wr[1] - h * (.52 - u * .40), z = wr[2] - L * .06; b.strip('wf' + bi, [[x, y, z], [x + .006, y - sin(a) * l * .5, z - cos(a) * l * .5], [x - .004, y - sin(a) * l, z - cos(a) * l]], [(o.w || .02) * .7, o.w || .02, (o.w || .02) * .35], [0, 1, 0], { mode: 'feather', cup: .22, trans: .3, rough: .6, seg: 5, lod: 2, col: o.col, col2: u > (o.dark || .5) ? o.tip || o.col : o.mid || o.col, grp: u > (o.dark || .5) ? 'pri' : 'sec' }); }
 };
 K.birdRig = r => { for (const s of ['L', 'R']) r.addLeg('fem' + s, 'shin' + s, null, 'foot' + s, {}); };
 // 腿：hip、膝（腳踝，往後彎）、腳；t 趾長；web 蹼
 K.birdLeg = function (b, H, N, F, o) {
-  b.bone('fem', 'body', H, { flow: [0, -1, 0] }); b.bone('shin', 'fem', N, { flow: [0, -1, 0] }); b.bone('foot', 'shin', F, { flow: [0, 0, 1] }); const r = o.r, t = o.t, c = { mode: 'bone', col: o.col, col2: o.col2 || o.col, rough: .5, lod: 2, sides: 6 };
+  b.bone('fem', 'body', H, { flow: [0, -1, 0] }); b.bone('shin', 'fem', N, { flow: [0, -1, 0] }); b.bone('foot', 'shin', F, { flow: [0, 0, 1] }); const r = o.r, t = o.t, c = { mode: 'skin', col: o.col, col2: o.col2 || o.col, rough: .5, lod: 2, sides: 6 };
   b.cap('fem', H, [H[0] + (N[0] - H[0]) * .7, H[1] + (N[1] - H[1]) * .7, H[2] + (N[2] - H[2]) * .7], o.th || r * 3, r * 1.5, { tag: 'thigh', k: r * 2, res: .010 }); b.rod('fem', [[H[0] + (N[0] - H[0]) * .5, H[1] + (N[1] - H[1]) * .5, H[2] + (N[2] - H[2]) * .5], N], [r, r * 1.15], Object.assign({ seg: 2 }, c)); b.ball('shin', N, r * 1.3, Object.assign({}, c, { mode: 'skin', seg: 4 })); b.rod('shin', [N, [F[0], F[1] + .002, F[2]]], [r, r * .9], Object.assign({ seg: 2 }, c));
   for (const a of [-.50, 0, .50]) b.rod('foot', [F, [F[0] + sin(a) * t * .5, F[1] * .62, F[2] + cos(a) * t * .5], [F[0] + sin(a) * t, r * .5, F[2] + cos(a) * t]], [r * .95, r * .85, r * .45], Object.assign({ seg: 3 }, c)); b.rod('foot', [F, [F[0], r * .5, F[2] - t * .42]], [r * .9, r * .35], Object.assign({ seg: 2 }, c, { lod: 1 }));
   if (o.web) for (const k of [-1, 1]) b.web('foot', [F, [F[0] + k * .01, F[1] * .5, F[2] + t * .5], [F[0], r * .6, F[2] + t * .97]], 'foot', [F, [F[0] + k * sin(.5) * t * .5, F[1] * .5, F[2] + cos(.5) * t * .5], [F[0] + k * sin(.5) * t * .95, r * .6, F[2] + cos(.5) * t * .95]], { mode: 'skin', col: o.col, col2: o.col2 || o.col, rough: .5, ribs: 1, nu: 4, nv: 2, lod: 1 });
@@ -148,7 +148,7 @@ K.hop = function (r, A, e, G) {
 
 K.quad = function (r, A, e, G) {
   const B = r.B, b = e.be, c = b.c, s = r.st, t = A.t, R = r.rest, by = B.body * 3, hp = B.hips * 3, sh = B.humL * 3, H0 = r.legs[0].len, H1 = r.legs[1].len;
-  if (!G.o) G.o = { walk: G.walk, trot: G.trot, stride: G.stride, lift: G.lift, bounce: G.bounce == null ? 1 : G.bounce, flex: G.flex, sway: G.sway, look: 0 };
+  if (!G.o) G.o = { walk: G.walk, trot: G.trot, stride: G.stride, lift: (G.lift || 1) * H0 * .20, bounce: G.bounce == null ? 1 : G.bounce, flex: G.flex, sway: G.sway, look: 0 };
   if (G.gait === 'hop') K.hop(r, A, e, G); else AN.quad(r, A, e, G.o); const run = s.run || 0, st = 1 - run, br = A.br;
   // ---- 坐：繞著臀轉，前腳站直；角度由前腿長決定（算一次）
   if (G.sa == null) { const dy = R[sh + 1] - R[hp + 1], dz = R[sh + 2] - R[hp + 2], want = R[sh + 1] * (G.sitH || 1); let a = 0; for (; a < 1.2; a += .02) if (G.rump + dy * cos(a) + dz * sin(a) >= want) break; G.sa = G.sit != null ? G.sit : a; }
@@ -171,7 +171,7 @@ K.quad = function (r, A, e, G) {
   const cs = cos(c.spin), sn = sin(c.spin); for (const L of r.legs) {
     const f = L.front, sd = L.side; L.on = true;
     if (sit > .01) { if (f) L.tz = lerp(L.tz, L.rz - (R[sh + 2] - R[hp + 2]) * (1 - cos(G.sa)) + .1 * H1 * .3, sit); else { L.tz = lerp(L.tz, L.rz + (G.sitZ == null ? .30 : G.sitZ) * H0, sit); L.tx = lerp(L.tx, L.rx + sd * (G.sitX == null ? .16 : G.sitX) * H0, sit); } }
-    if (lie > .01) { const a = f ? q * .42 * kc : -q * .62 * kh, z = L.rz + (f ? (G.lieF == null ? .45 : G.lieF) * H1 * (1 - .5 * q) : (G.lieH == null ? .22 : G.lieH) * H0), x = L.rx * (f ? .86 : 1.18); L.tx = lerp(L.tx, x * cos(a) + z * sin(a), lie); L.tz = lerp(L.tz, -x * sin(a) + z * cos(a), lie); if (f) { L.lp = lerp(L.lp, -.9 * (1 - q), lie * (G.lieLp == null ? 1 : G.lieLp)); L.fp = lerp(L.fp, 0, lie); } else if (G.lieHp) { L.lp = lerp(L.lp, -G.lieHp, lie); L.fp = lerp(L.fp, 0, lie); } }
+    if (lie > .01) { const a = f ? q * .42 * kc : -q * .62 * kh, z = L.rz + (f ? (G.lieF == null ? .45 : G.lieF) * H1 * (1 - .5 * q) : (G.lieH == null ? .22 : G.lieH) * H0), x = L.rx * (f ? .86 : 1.18); L.tx = lerp(L.tx, x * cos(a) + z * sin(a), lie); L.tz = lerp(L.tz, -x * sin(a) + z * cos(a), lie); if (f) { L.lp = lerp(L.lp, -.9 * (1 - q), lie * (G.lieLp == null ? 1 : G.lieLp)); L.fp = lerp(L.fp, 0, lie); } else if (G.lieHp !== 0 && G.gait !== 'hop') { L.lp = lerp(L.lp, -(G.lieHp || 1.05), lie); L.fp = lerp(L.fp, 0, lie); } }
     if (c.bow > .01 && f) L.tz += c.bow * H1 * .42;
     if (hop > .001) { const k = sst(.04, .5, c.hop); L.ty += max(0, hop - H0 * .06) * .92; L.tz += (f ? .14 : -.20) * H0 * k; L.lp += (f ? .5 : .5) * k; L.fp += .5 * k; }
     if (re > .01 && f) { L.follow = max(L.follow, re); L.lp += .9 * re; L.fp += .9 * re; }
@@ -187,7 +187,7 @@ K.quad = function (r, A, e, G) {
   // ---- 尾巴
   if (G.tails && !r.tset) r.tset = G.tails.map(n => { const a = []; for (let i = 0; B[n.replace('#', i)] != null; i++) a.push(B[n.replace('#', i)]); return a; });
   if (r.tset) for (let k = 0; k < r.tset.length; k++) { const T = r.tset[k], n = T.length, ph = k * 2.1, wg = c.wag * (G.wagK || 1), w = sin(t * (3 + 9 * c.tw) + ph) * (.06 + .42 * c.tw) + sin(t * 1.15 + ph) * .16 * wg, up = (c.tu + (G.tailUp || 0)) * (1 - lie * .7) - run * .10 + (s.up || 0) / H0 * -.5 + sin(t * .9 + ph) * .05, wrapY = -q * (G.curlTail == null ? .55 : G.curlTail);
-    const X0 = r.spring(-up - c.hop * .3 + sit * (G.sitTail == null ? G.sa * .9 : G.sitTail), 1.9, .34), Y0 = r.spring(w - (s.turn || 0) * .14 * run + sin(s.ph * TAU) * .10 * run, 2.3, .30); for (let i = 0; i < n; i++) { const u = i / n; r.rot(T[i], (i ? X0 * .10 : X0) + sin(t * 1.25 - i * .75 + ph) * .045 + lie * (i ? -.02 : .10) + sit * (i ? -.10 : 0), (i ? .55 * (sin(t * (3 + 9 * c.tw) + ph - i * .85) * (.06 + .42 * c.tw) + sin(t * 1.15 + ph - i * .7) * .15 * wg) : Y0) + wrapY * (i ? 1 : .4) + sin(s.ph * TAU - i * .7) * .06 * run, 0); void u; } }
+    const X0 = r.spring(-up - c.hop * .3 + sit * (G.sitTail == null ? G.sa * .9 : G.sitTail), 1.9, .34), Y0 = r.spring(w - (s.turn || 0) * .14 * run + sin(s.ph * TAU) * .10 * run, 2.3, .30); for (let i = 0; i < n; i++) { const u = i / n; r.rot(T[i], (i ? X0 * .10 : X0) + sin(t * 1.25 - i * .75 + ph) * .045 - lie * (i ? (G.lieTail1 == null ? .10 : G.lieTail1) : (G.lieTail == null ? .45 : G.lieTail)) + sit * (i ? -.10 : 0), (i ? .55 * (sin(t * (3 + 9 * c.tw) + ph - i * .85) * (.06 + .42 * c.tw) + sin(t * 1.15 + ph - i * .7) * .15 * wg) : Y0) + wrapY * (i ? 1 : .4) + sin(s.ph * TAU - i * .7) * .06 * run, 0); void u; } }
 };
 
 // ===============================================================================================================
