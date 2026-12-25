@@ -34,28 +34,32 @@
   const TN = ['', '第一重', '第二重', '第三重'], NEED = [0, 4, 5, 6], NEEDN = ['', '煉氣期', '築基期', '金丹期'], BAND = [null, [14, 21], [19.5, 30], [28.5, 60]];
   const R0 = 24, Y0 = 150;
   const LIST = {
-    mu: { name: '紫猿藥圃', seal: '圃', at: 'forest_deep', x: 430, z: 430, el: 'wood', col: [.30, .40, .24], glow: [.6, 1, .55], mobs: ['qz_moss_treant', 'fengyao', 'qz_qingya_wolf'], trial: 'pick',
+    mu: { name: '紫猿藥圃', seal: '圃', at: 'root_gate', x: 430, z: 430, el: 'wood', col: [.30, .40, .24], glow: [.6, 1, .55], mobs: ['qz_moss_treant', 'fengyao', 'qz_qingya_wolf'], trial: 'pick',
       lore: '老樹的影子裡藏著一畦藥圃，千年前有人在此種藥，如今由一群紫毛猿猴看守。', boss: [null, ['valley_tiger', '守圃紫鬃虎', '藥香養大的守圃獸'], ['moss_treant', '百丈藤母', '根下壓著整座藥圃'], ['moss_treant', '萬藥樹王', '它記得每一個種藥的人']],
       get: [null, { tr_06: 2 }, { tr_12: 1 }, { mj_ginseng: 1, tr_12: 1 }] },
-    shi: { name: '玉髓窟', seal: '玉', at: 'pit', x: 430, z: -430, el: 'earth', col: [.42, .44, .40], glow: [1, .86, .5], mobs: ['qz_ore_spider', 'qz_iron_boar', 'qz_ore_spider'], trial: 'echo',
+    shi: { name: '玉髓窟', seal: '玉', at: 'mine_gate', x: 430, z: -430, el: 'earth', col: [.42, .44, .40], glow: [1, .86, .5], mobs: ['qz_ore_spider', 'qz_iron_boar', 'qz_ore_spider'], trial: 'echo',
       lore: '礦坑最深處有一道會呼吸的石縫。礦工說，把耳朵貼上去，能聽見石頭在唱歌。', boss: [null, ['ore_spider', '食玉蛛母', '玉髓果都在牠的網上'], ['bixia_guard', '玉甲石人', '敲一下，響三聲'], ['bixia_guard', '玄玉古傀', '它守的人，早就不回來了']],
       get: [null, { mj_jade: 1 }, { tr_10: 1 }, { mj_jademilk: 1, tr_10: 1 }] },
-    shui: { name: '鐘乳水府', seal: '水', at: 'lake_east', x: -430, z: 430, el: 'water', col: [.34, .44, .52], glow: [.5, .85, 1], mobs: ['qz_frost_spirit', 'qz_lake_serpent', 'qz_frost_spirit'], trial: 'calm',
+    shui: { name: '鐘乳水府', seal: '水', at: 'moon_gate', x: -430, z: 430, el: 'water', col: [.34, .44, .52], glow: [.5, .85, 1], mobs: ['qz_frost_spirit', 'qz_lake_serpent', 'qz_frost_spirit'], trial: 'calm',
       lore: '湖底有一座倒懸的宮殿，鐘乳一滴一滴往上落。水府之中，心急的人寸步難行。', boss: [null, ['lake_serpent', '水府巡江蟒', '一滴乳液，牠守了三百年'], ['frost_spirit', '月魄寒妃', '月光照不到的地方，才有她'], ['reef_jiao', '寒淵老蛟', '牠在等水府的主人回家']],
       get: [null, { tr_50: 1 }, { mj_moonice: 1, tr_46: 1, tr_50: 1 }, { mj_coldmarrow: 1, tr_46: 1 }] },
-    huo: { name: '地肺火窟', seal: '火', at: 'qz_danxia:-12,8', x: -430, z: -430, el: 'fire', col: [.40, .26, .20], glow: [1, .5, .2], mobs: ['qz_lava_toad', 'qz_ember_fox', 'qz_lava_toad'], trial: 'step',
+    huo: { name: '地肺火窟', seal: '火', at: 'dan_furnace', x: -430, z: -430, el: 'fire', col: [.40, .26, .20], glow: [1, .5, .2], mobs: ['qz_lava_toad', 'qz_ember_fox', 'qz_lava_toad'], trial: 'step',
       lore: '丹霞谷底，大地的肺在一呼一吸。火種只在呼吸之間露面，慢一步，就只剩下灰。', boss: [null, ['lava_toad', '吞火老蟾', '肚子裡裝著半座火山'], ['ember_fox', '金焰狐主', '九條尾巴，九種火色'], ['lava_toad', '雷炎蟾祖', '牠打嗝的時候，山會動']],
       get: [null, { tr_45: 1 }, { mj_corefire: 1, tr_45: 1 }, { mj_thunderfire: 1, tr_47: 1 }] }
   };
-  for (const id in LIST) Object.assign(LIST[id], { id, y: Y0, r: R0 });
+  // 場地底座（99-rsite-1-core.js）：每個祕境登記自己的空間與入口；沒有登記的沿用雲海上的石坪。R = 邊界半徑（飛舟繞行），r = 鬥場半徑
+  const RS = XX.rsite && XX.rsite.realms ? XX.rsite : null, DF = id => (RS && RS.realms[id]) || null;
+  for (const id in LIST) { const d = DF(id); Object.assign(LIST[id], { id, y: Y0, r: d ? d.r : R0, R: d ? 58 : R0, def: d }); }
+  const enterAt = s => { const d = s.def; if (d) XX.teleport(s.x + d.start.x, s.z + d.start.z, d.start.yaw || 0, d.h(s.x + d.start.x, s.z + d.start.z) + .3); else XX.teleport(s.x, s.z - s.r + 5, 0, s.y); };
+  const center = (s, k) => { const q = s.def && s.def[k]; return { x: s.x + (q ? q.x : 0), z: s.z + (q ? q.z : 0) }; };
   const TRIAL = { pick: ['辨藥', '六株靈藥只有一株是真的，按 F 採下與口訣相符的那株'], echo: ['聽玉', '記住玉柱亮起的次序，依序敲響'], calm: ['定水', '站在水紋之中靜心，水紋會移動'], step: ['踏火', '避開地火，踩過五處火種'] };
-  const spaceAt = (x, z, m) => { for (const id in LIST) { const s = LIST[id]; if (hyp(x - s.x, z - s.z) < s.r + (m || 0)) return s; } return null; };
+  const spaceAt = (x, z, m) => { for (const id in LIST) { const s = LIST[id]; if (hyp(x - s.x, z - s.z) < s.R + (m || 0)) return s; } return null; };
   if (typeof hAt === 'function' && !hAt.mijing) {
-    const h0 = hAt, h1 = function (x, z) { if (x > 400 && x < 460 || x < -400 && x > -460) { const s = spaceAt(x, z, .2); if (s) return s.y; } return h0(x, z); };
+    const h0 = hAt, h1 = function (x, z) { if (x > 400 && x < 460 || x < -400 && x > -460) { const s = spaceAt(x, z, .2); if (s && !s.def) return s.y; } return h0(x, z); };
     for (const k in h0) h1[k] = h0[k];
     h1.mijing = true; hAt = h1;   // eslint-disable-line no-global-assign
   }
-  if (XX.world && Array.isArray(XX.world.unsafe)) for (const id in LIST) XX.world.unsafe.push({ x: LIST[id].x, z: LIST[id].z, r: R0 + 6, on: () => !!RUN });
+  if (XX.world && Array.isArray(XX.world.unsafe)) for (const id in LIST) XX.world.unsafe.push({ x: LIST[id].x, z: LIST[id].z, r: LIST[id].R + 6, on: () => !!RUN });
 
   // ---------------------------------------------------------------------------------------------
   // 存檔與入境條件
@@ -68,7 +72,7 @@
   let RUN = null;
   const busy = () => !!RUN;
   const opened = () => { const z = G.state; return z.m >= G.idxOf('2.10') || imm() >= 5; };
-  const gate = id => (LIST[id] ? G.place(LIST[id].at) : null);
+  const gate = id => (LIST[id] ? RS && RS.gate(id) || G.place(LIST[id].at) : null);
   const nearGate = id => { const g = gate(id); return !!g && hyp(P.x - g.x, P.z - g.z) < 9 && Math.abs(P.y - g.y) < 8; };
   function why(id, tier) {
     if (!opened()) return '入口被一層薄霧封著，似乎時機未到。（第二章第 10 回「築基之機」後開啟）';
@@ -85,13 +89,18 @@
   // 進出
   // ---------------------------------------------------------------------------------------------
   const tpFx = () => { try { XX.xvfx && XX.xvfx.teleportFx && XX.xvfx.teleportFx({ x: P.x, y: P.y, z: P.z }); } catch (e) { /* fx */ } };
-  function out(id) { const g = gate(id); tpFx(); XX.teleport(g.x + 1.5, g.z + 1.5, P.yaw, g.y + .5); tpFx(); }
+  function out(id) { const g = gate(id); tpFx(); if (RS && RS.entrances[id]) { XX.teleport(g.x, g.z, g.yaw || 0, g.y + .5); RS.onExit(id); } else XX.teleport(g.x + 1.5, g.z + 1.5, P.yaw, g.y + .5); tpFx(); }
   function start(id, tier) {
     const s = LIST[id]; if (!s) return false; tier = clamp(tier | 0, 1, 3);
     const w = why(id, tier); if (w) { toast(w); return false; }
-    if (RUN) clear();
+    if (!RUN && RS && RS.entrances[id]) return RS.entering() ? false : RS.enter(id, () => { if (!PL.dead && XX.state === 'play') begin(id, tier); });
+    return begin(id, tier);
+  }
+  function begin(id, tier) {
+    const s = LIST[id]; if (RUN) clear();
     RUN = { id, s, tier, stage: 0, foes: [], nodes: [], t: 0, wt: 1.6, wave: 0, p: clamp(pP() + .2, BAND[tier][0], BAND[tier][1]) };
-    tpFx(); XX.teleport(s.x, s.z - s.r + 5, 0, s.y); tpFx();
+    if (RS) RS.run = RUN; if (s.def && s.def.tierIn) try { s.def.tierIn(tier); } catch (e) { XX.logErr('mijing.tierIn', e); }
+    tpFx(); enterAt(s); tpFx();
     banner(s.name + '・' + TN[tier], s.lore.split('。')[0] + '。'); XX.emit('mijingEnter', id, tier);
     return true;
   }
@@ -101,12 +110,12 @@
     if (RUN.boss) XX.emit('bossEnd', RUN.boss, false);
     dropNodes(); RUN.foes.length = 0; RUN.boss = null;
   }
-  function leave(msg) { if (!RUN) return; const id = RUN.id; clear(); RUN = null; if (!PL.dead) out(id); if (msg) toast(msg); }
+  function leave(msg) { if (!RUN) return; const id = RUN.id; clear(); RUN = null; if (RS) RS.run = null; if (!PL.dead) out(id); if (msg) toast(msg); }
   function fail(m) { if (!RUN) return; const id = RUN.id, t = RUN.tier; XX.emit('mijingFail', id, t); leave(m + '　秘境隨時可以再入。'); }
 
   function mob(type, o) {
-    const s = RUN.s, a = rnd() * TAU, d = 9 + rnd() * 8; let t = ES.types['qz_' + type] ? 'qz_' + type : type; if (!ES.types[t]) t = 'huilang';
-    o = o || {}; const e = ES.spawn(t, s.x + Math.sin(a) * d, s.z + Math.cos(a) * d, { p: RUN.p + (o.dp || 0), rank: o.rank != null ? o.rank : rnd() < .25 ? 1 : 0, prefix: false, scale: o.scale });
+    const s = RUN.s, a = rnd() * TAU, d = Math.min(9 + rnd() * 8, s.r - 2.5), ps = o && o.boss ? center(s, 'boss') : { x: s.x + Math.sin(a) * d, z: s.z + Math.cos(a) * d }; let t = ES.types['qz_' + type] ? 'qz_' + type : type; if (!ES.types[t]) t = 'huilang';
+    o = o || {}; const e = ES.spawn(t, ps.x, ps.z, { p: RUN.p + (o.dp || 0), rank: o.rank != null ? o.rank : rnd() < .25 ? 1 : 0, prefix: false, scale: o.scale });
     if (!e) return null;
     e.saga = 1; e.tower = true; e.leash = 60; e.giveUp = 60; e.hx = s.x; e.hz = s.z; e.exp = Math.round(e.exp * .6); if (!o.boss) e.atk = +(e.atk * .8).toFixed(1);
     RUN.foes.push(e); fx('ring', { x: e.x, y: s.y + .1, z: e.z, r: 1.6, element: s.el, dur: .7, a: .8 });
@@ -117,14 +126,14 @@
 
   // things to press F on inside the realm
   function node(n) {
-    const F = XX.playerFx; n.y = RUN.s.y;
+    const F = XX.playerFx, D0 = RUN.s.def; n.y = D0 ? D0.h(n.x, n.z) : RUN.s.y;
     if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 80 }, x: n.x, y: n.y, z: n.z, yaw: rnd() * 6, r: .4, h: .9, sc: n.sc || 1.3, glow: .6, ore: n.ore }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
     if (n.act && F && F.addInteractable) n.off = F.addInteractable({ id: 'mj_node', x: n.x, y: null, z: n.z, r: n.r || 2.4, prio: 1.2, label: () => n.label, onInteract: () => { try { if (RUN) n.act(n); } catch (e) { XX.logErr('mijing.act', e); } } });
     RUN.nodes.push(n); return n;
   }
   function dropNode(n) { if (n.off) n.off(); if (n.fig) { n.fig.dead = true; n.fig.hide = true; const i = ES.figures.indexOf(n.fig); if (i >= 0) ES.figures.splice(i, 1); } const i = RUN ? RUN.nodes.indexOf(n) : -1; if (i >= 0) RUN.nodes.splice(i, 1); }
   function dropNodes() { if (RUN) for (const n of RUN.nodes.slice()) dropNode(n); }
-  const ringPos = (i, n, r) => { const a = i / n * TAU + .3; return { x: RUN.s.x + Math.sin(a) * r, z: RUN.s.z + Math.cos(a) * r }; };
+  const ringPos = (i, n, r) => { const D = RUN.s.def; if (D && D.ring) { const q = D.ring(i, n, r); if (q) return { x: RUN.s.x + q[0], z: RUN.s.z + q[1] }; } const a = i / n * TAU + .3; return { x: RUN.s.x + Math.sin(a) * r, z: RUN.s.z + Math.cos(a) * r }; };
 
   // ---------------------------------------------------------------------------------------------
   // 試煉
@@ -179,7 +188,7 @@
     const R = RUN; if (!R) return; if (msg) toast(msg);
     dropNodes(); R.stage++; R.wt = 1.8; R.hint = '';
     if (R.stage === 1) { const t = TRIAL[R.s.trial]; banner(t[0], t[1]); TR[R.s.trial].begin(); }
-    else if (R.stage === 3) node({ x: R.s.x, z: R.s.z, model: R.id === 'shi' ? 'ore' : R.id === 'huo' ? 'lingzhi' : 'spiritherb', sc: 1.9, r: 3.2, glow: 1, label: '採取・' + iname(Object.keys(R.s.get[R.tier])[0]), act: harvest });
+    else if (R.stage === 3) node({ ...center(R.s, 'herb'), model: R.id === 'shi' ? 'ore' : R.id === 'huo' ? 'lingzhi' : 'spiritherb', sc: 1.9, r: 3.2, glow: 1, label: '採取・' + iname(Object.keys(R.s.get[R.tier])[0]), act: harvest });
   }
   function bossIn() {
     const R = RUN, b = R.s.boss[R.tier], e = mob(b[0], { dp: 1, rank: 5, scale: 1.5, boss: 1 }); if (!e) { next(); return; }
@@ -193,7 +202,7 @@
     for (const i in g) if (TL.give(i, g[i] * m)) got.push(iname(i) + ' ×' + g[i] * m);
     SV.c[k] = (SV.c[k] | 0) + 1; SV.d[k] = day(); ssave();
     const st = 20 + R.tier * 40; C.addStones(st); got.push('靈石 ×' + st);
-    fx('pillar', { x: R.s.x, y: R.s.y, z: R.s.z, r: 1.4, taper: .7, h: 12, style: 0, element: 'holy_zen', dur: 1.6, a: 1 });
+    { const h = center(R.s, 'herb'); fx('pillar', { x: h.x, y: R.s.def ? R.s.def.h(h.x, h.z) : R.s.y, z: h.z, r: 1.4, taper: .7, h: 12, style: 0, element: 'holy_zen', dur: 1.6, a: 1 }); }
     XX.emit('mijingClear', R.id, R.tier, first);
     const id = R.id, t = R.tier;
     talk({ id: 'mijing', seal: R.s.seal, name: R.s.name, title: TN[t] + '・已破', instant: true, text: '獲得：' + got.join('、') + (m > 1 ? '\n（' + (first ? '首次通過' : '今日首次') + '，藥材雙份）' : '') + '\n\n離境之後，藥圃會慢慢長回來。',
@@ -206,18 +215,21 @@
       const R = RUN, s = R.s; R.t += dt;
       if (PL.dead) { fail('氣血耗盡。'); return; }
       const d = hyp(P.x - s.x, P.z - s.z);
-      if (d > s.r + 30) { clear(); RUN = null; toast('你離開了秘境。'); return; }                      // teleported elsewhere
-      if (P.y < s.y - 8 || d > s.r + 3) { XX.teleport(s.x, s.z - s.r + 5, 0, s.y); toast('秘境的靈氣將你推回石坪。'); }
+      if (d > s.R + 30) { clear(); RUN = null; if (RS) RS.run = null; toast('你離開了秘境。'); return; }                      // teleported elsewhere
+      const D = s.def, lx = P.x - s.x, lz = P.z - s.z;
+      if (D ? P.y < s.y - 12 || !D.inside(P.x, P.z, -2.2) : P.y < s.y - 8 || d > s.r + 3) { enterAt(s); toast('秘境的靈氣將你推了回去。'); }
+      if (D && D.tick) D.tick(dt, R);
+      if (D && D.hazard && !P.air) { const h = D.hazard(lx, lz, P.y - s.y); if (h > 0) { fx('ring', { x: P.x, y: P.y + .2, z: P.z, r: 1.6, element: s.el, dur: .6, a: 1 }); try { C.damagePlayer(PL.hpMax * h, { element: s.el, raw: true, noDodge: true }); } catch (er) { /* combat */ } if (!RUN) return; if (!PL.dead && R.safe) XX.teleport(R.safe[0], R.safe[1], P.yaw, R.safe[2] + .3); } else if ((R.st0 = (R.st0 || 0) - dt) <= 0) { R.st0 = .25; if (D.hazard(lx + 1, lz, -9) <= 0 && D.hazard(lx - 1, lz, -9) <= 0 && P.y > s.y - .5) R.safe = [P.x, P.z, P.y]; } }
       for (const e of R.foes) if (e.alive && hyp(e.x - s.x, e.z - s.z) > s.r - 1) { const q = (s.r - 2) / hyp(e.x - s.x, e.z - s.z); e.x = s.x + (e.x - s.x) * q; e.z = s.z + (e.z - s.z) * q; }
       if ((R.wt -= dt) > 0) { hud(); return; }
       if (R.stage === 0) { if (!alive()) { if (R.wave >= 2) next('守境妖物已清。'); else { R.wave++; const n = 2 + R.tier + (R.wave > 1 ? 1 : 0); for (let i = 0; i < n; i++) mob(pickOf(s.mobs)); R.wt = .5; } } }
       else if (R.stage === 1) TR[s.trial].tick(dt);
-      else if (R.stage === 2) { if (!R.boss) bossIn(); else if (!R.boss.alive) { XX.emit('bossEnd', R.boss, true); R.boss = null; for (const e of R.foes) if (e.alive) ES.remove(e); next('守藥之主倒下了。藥就在石坪中央。'); } }
-      if (RUN && R.stage === 3 && (R.fx = (R.fx || 0) - dt) <= 0) { R.fx = 1.2; fx('pillar', { x: s.x, y: s.y, z: s.z, r: .6, taper: .7, h: 8, style: 0, element: 'holy_zen', dur: 1.3, a: .9 }); }
+      else if (R.stage === 2) { if (!R.boss) bossIn(); else if (!R.boss.alive) { XX.emit('bossEnd', R.boss, true); R.boss = null; for (const e of R.foes) if (e.alive) ES.remove(e); next('守藥之主倒下了。主藥露了出來。'); } }
+      if (RUN && R.stage === 3 && (R.fx = (R.fx || 0) - dt) <= 0) { R.fx = 1.2; const h = center(s, 'herb'); fx('pillar', { x: h.x, y: s.def ? s.def.h(h.x, h.z) : s.y, z: h.z, r: .6, taper: .7, h: 8, style: 0, element: 'holy_zen', dur: 1.3, a: .9 }); }
       hud();
     } catch (e) { XX.logErr('mijing.tick', e); }
   }, 'mijingTick');
-  const lost = () => { if (RUN) { const id = RUN.id, t = RUN.tier; XX.emit('mijingFail', id, t); clear(); RUN = null; toast('力竭昏沉間，秘境將你送了出去。藥材可再入採取。'); } };
+  const lost = () => { if (RUN) { const id = RUN.id, t = RUN.tier; XX.emit('mijingFail', id, t); clear(); RUN = null; if (RS) RS.run = null; toast('力竭昏沉間，秘境將你送了出去。藥材可再入採取。'); } };
   XX.on('playerDead', lost); XX.on('respawn', lost);
 
   // 狀態列
@@ -228,7 +240,7 @@
   bar.querySelector('button').addEventListener('click', e => { e.stopPropagation(); leave('你離開了秘境。'); hud(); });
   document.body.appendChild(bar); let barK = '';
   function hud() {
-    const R = RUN, k = R ? R.s.name + TN[R.tier] + '|' + (R.stage === 0 ? '清剿守境妖物（第 ' + Math.max(1, R.wave) + '/2 波・餘 ' + alive() + '）' : R.stage === 1 ? R.hint : R.stage === 2 ? '擊敗守藥之主' : R.stage === 3 ? '到石坪中央採藥（F）' : '已得藥材') : '';
+    const R = RUN, k = R ? R.s.name + TN[R.tier] + '|' + (R.stage === 0 ? '清剿守境妖物（第 ' + Math.max(1, R.wave) + '/2 波・餘 ' + alive() + '）' : R.stage === 1 ? R.hint : R.stage === 2 ? '擊敗守藥之主' : R.stage === 3 ? '採取主藥（F）' : '已得藥材') : '';
     if (k === barK) return; barK = k; bar.classList.toggle('on', !!R); if (R) { const q = k.split('|'); bar.children[0].textContent = q[0]; bar.children[1].textContent = q[1]; }
   }
   XX.on('state', s => { if (s === 'title') { barK = ''; bar.classList.remove('on'); } });
@@ -245,12 +257,12 @@
   let gT = 0;
   function gateTick(dt) {
     if ((gT -= dt) > 0) return; gT = 1.1; hud(); if (P.y > 0) return;
-    for (const id in LIST) { const g = gate(id); if (!g || hyp(P.x - g.x, P.z - g.z) > 80) continue; const e = LIST[id].el;
+    for (const id in LIST) { const g = gate(id); if (!g || hyp(P.x - g.x, P.z - g.z) > 80 || RS && RS.entrances[id] && RS.entrances[id].quiet) continue; const e = LIST[id].el;
       fx('ring', { x: g.x, y: g.y + .1, z: g.z, r: 2.6, element: e, dur: 1.4, a: .9 }); fx('pillar', { x: g.x, y: g.y, z: g.z, r: 1.3, taper: .8, h: opened() ? 11 : 4, style: 1, element: e, dur: 1.5, a: .8 }); }
   }
   XX.onReady(function mijingInit() {
     const F = XX.playerFx; if (!F || !F.addInteractable) return;
-    for (const id in LIST) { const g = gate(id); F.addInteractable({ id: 'mj_' + id, x: g.x, y: null, z: g.z, r: 3.4, prio: .5, label: '秘境・' + LIST[id].name, onInteract: () => open(id) }); }
+    for (const id in LIST) { const g = gate(id); const E = RS && RS.entrances[id]; F.addInteractable({ id: 'mj_' + id, x: g.x, y: null, z: g.z, r: E && E.r || 3.4, prio: .5, label: E && E.label || '秘境・' + LIST[id].name, onInteract: () => open(id) }); }
   }, 'mijingInit');
   if (QZ && QZ.paintMap) { const p0 = QZ.paintMap; QZ.paintMap = function (g, sx, sy) { const r = p0.apply(this, arguments);
     try { if (opened()) for (const id in LIST) { const p = gate(id), m = QZ.mapXY(p.x, p.z); g.font = '700 12px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; const t = '◎' + LIST[id].name; g.strokeText(t, m.x * sx, m.y * sy + 13); g.fillStyle = '#5b3a86'; g.fillText(t, m.x * sx, m.y * sy + 13); } } catch (e) { XX.logErr('mijing.paint', e); } return r; }; }
@@ -296,7 +308,7 @@
   // ---------------------------------------------------------------------------------------------
   XX.arch && XX.arch.addBuilder && XX.arch.addBuilder('mijing', function mijingBuild(K) {
     for (const id in LIST) {
-      const s = LIST[id], R = s.r;
+      const s = LIST[id], R = s.r; if (s.def) continue;
       K.beginChunk('mijing:' + id, { far: 240, farLow: 200 });
       K.sub(s.x, s.y, s.z, 0, () => {
         XX.qzSites && XX.qzSites.realm(id, s.x, s.y, s.z, R, s.col, s.glow);   // [qzbuild] 實物模型；這裡只留碰撞圈與燈
@@ -317,6 +329,7 @@
   });
 
   XX.mijing = {
+    stage(id, tier) { const s = LIST[id]; if (!s) return false; if (!RUN) begin(id, clamp(tier | 0, 1, 3)); return true; },                       // 舞台網址與測試用：不查條件
     list: LIST, dan: DAN, gate, open, menu, start, leave, busy, why, opened, alchemist, refine, rateText, mine,
     get state() { return RUN ? { id: RUN.id, tier: RUN.tier, stage: RUN.stage, wave: RUN.wave, alive: alive(), hint: RUN.hint } : null; }, get save() { return SV; }, get run() { return RUN; },
     debugWin() { if (!RUN) return false; for (const e of RUN.foes) if (e.alive) C.damageEnemy(e, 1e12, { raw: true }); return true; },

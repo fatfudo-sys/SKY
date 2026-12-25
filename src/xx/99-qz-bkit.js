@@ -267,13 +267,15 @@ float d=distance(uCam,vW);
 const CKT=[[.16],[.10,22.4],[.34,23.0],[.24,24.3,28.0],[.46,22.1],[.64,23.1],[.80,25.2,28.7],[.08]],CKV=new Float32Array(8);let ckF=-1;
 function sched(){
   if(ckF===XX.frame)return CKV;ckF=XX.frame;const lp=XX.atmo&&XX.atmo.lamp!=null?XX.atmo.lamp:0,ss=(a,b,x)=>{x=clamp((x-a)/ (b-a),0,1);return x*x*(3-2*x);};let h=+S.tod||0;if(h<12)h+=24;
-  for(let i=0;i<8;i++){const q=CKT[i];let v=ss(q[0],q[0]+.05,lp)*(.62+.38*lp);if(q[1]&&h<30)v*=1-ss(q[1],q[1]+.05,h)*(1-ss(q[2]||30,(q[2]||30)+.06,h));CKV[i]=i===7?Math.max(v,.3):v;}return CKV;
+  for(let i=0;i<8;i++){const q=CKT[i];let v=ss(q[0],q[0]+.05,lp)*(.62+.38*lp);if(q[1]&&h<30)v*=1-ss(q[1],q[1]+.05,h)*(1-ss(q[2]||30,(q[2]||30)+.06,h));CKV[i]=Math.max(i===7?Math.max(v,.3):v,(KIT.dark||0)*.96);}return CKV;   // KIT.dark：人在洞裡，白天燈也亮著（99-rsite-1-core.js）
 }
 
 // ---- 建置與串流 ----------------------------------------------------------------------------------------------------------
 // item = { x, z, r, y0, y1, fn(b, lod) }；lod 0 近、1 中、2 遠、3 碰撞
 const SPC=[]; // 平原以外的浮空場地（修練塔、秘境）：鏡頭在附近時由 qzBuild 另外畫
 const CS=32,KIT={M,Bld,WORDS,items:[],cells:new Map(),on:false,stats:{l2:0,l1:0,l0:0,mb:0,drawn:0,tris:0,ms:0}};
+// it.grp：洞穴、祕境這類「在裡面才看得見」的物件自成一組，KIT.gate[grp](鏡頭) 為假時不串流也不畫；it.one：三級共用遠級的網格（洞壁）
+const GATE={},seen=(c,e)=>!c.g||!GATE[c.g]||GATE[c.g](e);
 const cells=[],REG={vao:null,vb:null,ib:null};
 function add(it){KIT.items.push(it);return it;}
 function vaoOf(vb,ib){
@@ -291,7 +293,7 @@ function freeMesh(m){gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertex
 const guard=(it,b,lod)=>{const nv=b.nv,ni=b.ni,st=b.st.length;b.lod=lod;b.lt=null;b.ca=255;b.cl=0;b.cw=0;b.ck=it.ck|0;b.wk=null;try{it.fn(b,lod);}catch(e){b.nv=nv;b.ni=ni;if(KIT.err!==e.message){KIT.err=e.message;XX.logErr&&XX.logErr('qzbuild:item',e);}}while(b.st.length>st)b.pop();};
 // [perf] Every item remembers its own piece of each level's index buffer and its box: draw() skips what is out of sight, takes the level by the item's own distance and
 // goes from near to far. Before, a cell of 32 m was one draw in build order: 40 % of its triangles were outside the view and walls were lit again and again from behind.
-function part(it,b,L){const n0=b.ni,v0=b.nv;guard(it,b,L);(it.R||(it.R=[null,null,null]))[L]=[n0,b.ni-n0];let B=it.b;if(!B)B=it.b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=v0;i<b.nv;i++){const o=i*7;for(let k=0;k<3;k++){const v=b.f[o+k];if(v<B[k])B[k]=v;if(v>B[k+3])B[k+3]=v;}}}
+function part(it,b,L){const n0=b.ni,v0=b.nv;if(!(it.one&&L<2))guard(it,b,L);(it.R||(it.R=[null,null,null]))[L]=[n0,b.ni-n0];let B=it.b;if(!B)B=it.b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=v0;i<b.nv;i++){const o=i*7;for(let k=0;k<3;k++){const v=b.f[o+k];if(v<B[k])B[k]=v;if(v>B[k+3])B[k+3]=v;}}}
 // flames, writing and leaves have holes (discard): they go to the end of a cell's index range and are drawn last, everything else by a program without a discard (XL.solid)
 const HOLES=1<<M.GLOW|1<<M.TEXT|1<<M.LEAF;let SI=new Uint32Array(1<<15);
 function split(c,b,L,i0){
@@ -302,7 +304,7 @@ function split(c,b,L,i0){
 // L2：整張圖一個緩衝，每格一段；同時把碰撞級（3）收成三角面交給 XX.solid
 function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分幀執行
   const t0=performance.now();KIT.cells.clear();cells.length=0;
-  for(const it of KIT.items){const k=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS);let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
+  for(const it of KIT.items){const n=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS),k=it.grp?it.grp+n:n;let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={g:it.grp,items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
   const b=new Bld(1<<17),C=new Bld(1<<16);
   for(const c of cells){
     c.i0=b.ni;const v0=b.nv;for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
@@ -332,7 +334,7 @@ const cellD=(c,e)=>hyp(Math.max(c.x0-e[0],0,e[0]-c.x1),Math.max(c.y0-e[1],0,e[1]
 // 依距離挑要建的格，在時間預算內逐件建立
 function stream(e,budget){
   const q=tier(),k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
-  for(const c of cells){c.d=cellD(c,e);if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
+  for(const c of cells){c.d=cellD(c,e);if(!seen(c,e))continue;if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
   if(best.length){
     best.sort((a,b)=>a[0]-b[0]);
     for(const[,c,L]of best){
@@ -359,7 +361,7 @@ function drawCell(c,q,e,L2,H){
   const k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),S=[[],[]],h2=H[2],by=(a,b)=>a[0]-b[0];let tr=0;
   for(const it of c.items){const b=it.b;if(!b||b[0]>b[3]||!boxVisible(b[0]-.4,b[1]-.2,b[2]-.4,b[3]+.4,b[4]+1.2,b[5]+.4))continue;
     const d=hyp(Math.max(b[0]-e[0],0,e[0]-b[3]),Math.max(b[1]-e[1],0,e[1]-b[4])*.8,Math.max(b[2]-e[2],0,e[2]-b[5])),h=it.l;let L=d<r0*(h===0?1.1:1)?0:d<r1*(h===1||h===0?1.06:1)?1:2;it.l=L;   // the level in use holds on a little longer
-    if(L===0&&!c.m[0])L=1;if(L===1&&!c.m[1])L=c.m[0]&&d<r0*1.6?0:2;const R=it.R[L];if(!R)continue;tr+=R[1]+R[3];if(L===2){L2.push([R[0],R[1]]);h2.push([R[2],R[3]]);}else S[L].push([d,R]);}
+    if(it.one)L=2;if(L===0&&!c.m[0])L=1;if(L===1&&!c.m[1])L=c.m[0]&&d<r0*1.6?0:2;const R=it.R[L];if(!R)continue;tr+=R[1]+R[3];if(L===2){L2.push([R[0],R[1]]);h2.push([R[2],R[3]]);}else S[L].push([d,R]);}
   for(const L of[0,1]){const A=S[L];if(!A.length)continue;A.sort(by);runs(c.m[L],A.map(a=>[a[1][0],a[1][1]]));H[0].push([c.m[L],A.map(a=>[a[1][2],a[1][3]])]);}
   return tr;
 }
@@ -367,7 +369,7 @@ function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);
 let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
   if(!KIT.on)return 0;if(!refl)tick(e);const q=tier(),p=prog(!refl),ph=prog(),use=p=>{bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);};use(p);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
-  const near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
+  const near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far||!seen(c,e))continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
     if(refl)farL.push([c.i0,c.n2]);else if(!c.m[0]&&!c.m[1]||c.d>lim){tr+=c.n2;farL.push([c.i0,c.s2]);H[2].push([c.i0+c.s2,c.n2-c.s2]);}else near.push(c);}
   near.sort((a,b)=>a.d-b.d);for(const c of near)tr+=drawCell(c,q,e,farL,H);   // [perf] near walls first: they hide most of the far ones
   runs(REG.m,farL);if(!refl){if(ph!==p)use(ph);for(const[m,A]of H[0])runs(m,A);runs(REG.m,H[2]);}KIT.p=ph;
@@ -375,9 +377,9 @@ function draw(e,far,refl){
 }
 function shadow(c){
   if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;
-  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
+  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||!seen(q,S.cam.pos))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }
-Object.assign(KIT,{prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
+Object.assign(KIT,{gate:GATE,dark:0,prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
 XX.qzKit=KIT;
 })();

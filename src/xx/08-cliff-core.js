@@ -17,7 +17,7 @@ window.XT_CLIFF = function XTC() {
   }
   // ---- world
   let W = null, N, C, HF, H, OX, OZ, WS, WL, REL, EX, ET, HM, HW, PD, FLOOR, SPK = [];
-  // o: {H, N, cell, half, ox, oz, floor, soft: 0..1 (1 = keep the wall flat here), top: height up to which soft holds, paths: Uint8Array (1 = walked on, any slope)}
+  // o: {H, N, cell, half, ox, oz, floor, soft: 0..1 (1 = keep the wall flat here), top: height up to which soft holds, paths: Uint8Array (1 = walked on, any slope), holes: [[x0, x1, y1, z0, z1]] no skin below y1}
   function init(o) { for (const g = initG(o); !g.next().done;); }
   function* initG(o) {   // in steps
     W = o; H = o.H; N = o.N; C = o.cell; HF = o.half; OX = o.ox; OZ = o.oz; FLOOR = o.floor; EX = o.soft; ET = o.top; const n = N * N, G = new Float32Array(n), walk = new Uint8Array(n); REL = new Float32Array(n); HM = Float32Array.from(H);
@@ -168,6 +168,7 @@ window.XT_CLIFF = function XTC() {
     const nv = V.length / 3, nd = new Uint8Array(nv), U = new Uint8Array(nv * 8), I8 = new Int8Array(U.buffer), e = mx(.22, s * .3), cc = {}, c2 = {}; const pl = [], p0 = pn; let y0 = 1e9, y1 = -1e9;
     for (let v = 0; v < nv; v++) {
       const x = V[v * 3], y = V[v * 3 + 1], z = V[v * 3 + 2]; pn = p0; col(x, z, cc); const A = amp(cc, y); nd[v] = (cc.M > .14 || y > cc.hb + .35) && y > FLOOR + 2 ? 1 : 0; if (!nd[v]) continue; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (W.holes) { let q = false; for (const h of W.holes) if (x > h[0] && x < h[1] && y < h[2] && z > h[3] && z < h[4]) q = true; if (q) { nd[v] = 0; continue; } }   // 洞口：不長岩皮
       const v0 = f(cc, y, A), cav = oCav, tone = oTone; const bk = cc.win, rl = cc.rl, ey = cc.ey; let gy = fk(cc, y + e, cc.lb > 0 ? amp(cc, y + e) : A, bk) - v0; col(x + e, z, c2); c2.rl = rl; c2.ey = ey; let gx = fk(c2, y, A, bk) - v0; col(x, z + e, c2); c2.rl = rl; c2.ey = ey; let gz = fk(c2, y, A, bk) - v0; const l = sq(gx * gx + gy * gy + gz * gz) + 1e-9; gx /= l; gy /= l; gz /= l;
       // openness: how much air there is a little outside and above
       const q = 1.1; col(x + gx * q, z + gz * q, c2); c2.ey = ey; const o1 = f0(c2, y + gy * q + .5, A) / q; col(x + gx * 2.6, z + gz * 2.6, c2); c2.ey = ey; const o2 = f0(c2, y + gy * 2.6 + 1.6, A) / 3; const ao = cl(.28 + .42 * cl(o1) + .36 * cl(o2));

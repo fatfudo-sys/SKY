@@ -29,7 +29,7 @@ function init(){
   const v=[-1,-1,0,0,1,1,0,0,1,-1,0,0,-1,-1,0,0,-1,1,0,0,1,1,0,0];for(let x=0;x<3;x++)for(const g of[1,-1]){const n=[0,0,0],u=[0,0,0],w=[0,0,0];n[x]=g;u[(x+1)%3]=g;w[(x+2)%3]=1;const P=(a,b)=>[n[0]+a*u[0]+b*w[0],n[1]+a*u[1]+b*w[1],n[2]+a*u[2]+b*w[2],1];for(const q of[P(-1,-1),P(1,-1),P(1,1),P(-1,-1),P(1,1),P(-1,1)])v.push(...q);}vP=mk(v,4,bP);
 }
 function gather(){
-  nH=nP=0;const C=K.sched(),e=S.cam.pos,la=XX.atmo?XX.atmo.lamp:1,dk=.10+.90*la*la,med=K.tier()>0&&!(AQ.on&&AQ.lvl>=3);
+  nH=nP=0;const C=K.sched(),e=S.cam.pos,la=Math.max(XX.atmo?XX.atmo.lamp:1,K.dark||0),dk=.10+.90*la*la,med=K.tier()>0&&!(AQ.on&&AQ.lvl>=3);
   const put=(x,y,z,R,k,h,c,on)=>{const dx=x-e[0],dy=y-e[1],dz=z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR)return;const v=on*k;if(v<.02)return;
     if(h>0&&nH<MAX&&XX.sphereVisible(x,y,z,h*3)){const o=nH++*8,q=v*.62*(1-Math.max(0,d-FAR*.7)/ (FAR*.3));HA[o]=x;HA[o+1]=y;HA[o+2]=z;HA[o+3]=h;HA[o+4]=c[0]*q;HA[o+5]=c[1]*q;HA[o+6]=c[2]*q;HA[o+7]=0;}
     if(med&&R>0&&d<PF+R*.5&&nP<MAX&&XX.sphereVisible(x,y,z,R*1.3)){const o=nP++*8;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=R*1.3;PA[o+4]=c[0]*v*dk;PA[o+5]=c[1]*v*dk;PA[o+6]=c[2]*v*dk;PA[o+7]=0;}};

@@ -65,7 +65,7 @@
     hQ.qingzhou = true;
     hAt = hQ;   // eslint-disable-line no-global-assign
   }
-  function at(x, z, m) { let best = null, bd = 1e9; for (const r of REG) { const d = hyp(x - r.x, z - r.z) - r.rb - (m || 0); if (d < 0 && d < bd) { bd = d; best = r; } } return best; }
+  function at(x, z, m) { let best = null, bd = 1e9; for (const r of REG) { const d = hyp(x - r.x, z - r.z) - r.rb - (m || 0); if (d < 0 && d < bd) { bd = d; best = r; } } if (!best && XX.rsite && XX.rsite.regionAt) { const q = XX.rsite.regionAt(x, z); if (q) return REGI[q]; } return best; }
 
   // ---- 大地圖：節點座標改依實際地理（平原在左上、雲夢仙山在右下），並畫出平原俯瞰、雲霧層與仙山 --------------------
   if (!NODES.qz_city) NODES.qz_city = { id: 'qz_city', name: '青州城', x: 300, y: 300, biome: 'market', tier: 'downstream', aura: 1.0, owner: null, tp: 1, tpl: null,
@@ -220,6 +220,7 @@
     const rp0 = Wd.randomPoint;
     const rp = function (zone, rnd, tries) {
       const zn = typeof zone === 'string' ? (Wd.zones || []).find(q => q.id === zone) : zone;
+      if (zn && zn.pick) return zn.pick(rnd || Math.random, tries);                               // 自己挑點的區域（99-rsite-1-core.js：礦洞）
       const r = zn && zn.qz ? REGI[zn.id] : null;
       if (!r) return rp0.apply(this, arguments);
       rnd = rnd || Math.random;

@@ -3,6 +3,7 @@
 //
 //   node tools/look.mjs --out DIR [--views hall,forest,…] [--shots spec.json] [--file built.html] [--w 960 --h 540] [--quality high]
 //                       [--tod 10] [--hud] [--hero] [--eval-file setup.js] [--list]  [--hash '#cast=mYouth']
+//                       [--dpr 2] [--stats low,med]   --stats: per view, draws and triangles of one whole frame at these qualities (after streaming settled)
 //   node tools/look.mjs --out DIR --mobs huilang,shanjun [--dist 5] [--yaw .6]        one close-up per creature (+ a line-up of all)
 //        [--state idle|walk|run|windup|strike|recover|hit|die|frozen] [--attack bite|dash|sweep|breath|cast|…] [--p .8]  pose: progress 0..1 of that state
 //        [--speed 3] [--plain] [--elite] [--pit .1]                                    --plain: no affix / rank (or --prefix ID, --rank 0..7); --pit: camera pitch
@@ -21,7 +22,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), require = createRequire(import.meta.url);
 const A = {}; { const v = process.argv.slice(2); for (let i = 0; i < v.length; i++) { const k = v[i].replace(/^--/, ''); if (['hud', 'hero', 'list', 'keep', 'plain', 'elite'].includes(k)) A[k] = true; else A[k] = v[++i]; } }
-const PI = Math.PI;
+const PI = Math.PI, PT = +(process.env.LOOK_PATIENCE || 1);   // LOOK_PATIENCE=5: a crowded machine boots slowly
 export const VIEWS = {
   spawn: { x: -37, z: -3, yaw: -1.42, cam: [-1.42, -.12, 7] }, hall: { x: 0, z: -14, yaw: 0, cam: [0, -.06, 9] },
   hallClose: { eye: [7, null, 8], at: [0, 47, 22] }, hallDusk: { x: 0, z: -14, yaw: 0, cam: [0, -.06, 9], tod: 18.6 }, night: { x: 0, z: -14, yaw: 0, cam: [0, -.06, 9], tod: 21.5 },
@@ -57,16 +58,16 @@ const { chromium } = require('playwright');
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--expose-gc'] });
 const errs = []; let code = 0;
 try {
-  const page = await br.newPage({ viewport: { width: W, height: H } });
+  const page = await br.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: +(A.dpr || 1) });
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|fonts\.g|net::ERR_/.test(m.text())) errs.push('console: ' + m.text().slice(0, 900)); });
   page.on('pageerror', e => errs.push('pageerror: ' + String(e.stack || e).slice(0, 600)));
   await page.addInitScript({ path: path.join(ROOT, 'tools/perf-inject.js') });
   await page.goto(pathToFileURL(file).href + (A.hash || ''), { waitUntil: 'load', timeout: 0 });
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };
-  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 120000, 'boot: loading screen stuck');
+  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 120000 * PT, 'boot: loading screen stuck');
   await page.evaluate(() => { const b = document.querySelector('[data-a=new]'); if (b) b.click(); const k = document.querySelector('#xhNewG [data-a=skip]'); if (k) k.click(); });
-  await until(() => { try { if (XX.creator && XX.creator.isOpen && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && (HERO.ready || HERO.kind === 'fallback'); }, 90000, 'did not reach play');
-  await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 60000, 'no frame callback');
+  await until(() => { try { if (XX.creator && XX.creator.isOpen && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && (HERO.ready || HERO.kind === 'fallback'); }, 90000 * PT, 'did not reach play');
+  await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 60000 * PT, 'no frame callback');
   if (A['eval-file']) log('eval → ' + JSON.stringify(await page.evaluate(s => (0, eval)('(async()=>{' + s + '\n})()'), fs.readFileSync(A['eval-file'], 'utf8'))));
   await page.evaluate(({ hud, q }) => {
     __PERF.armClock(); window.autoQuality = function () { }; if (AQ.lvl) aqApply(0); XX.setQuality(q); XX.setState('play'); XX.debug.setLevel(20); XX.debug.step(120, 1 / 30);
@@ -108,7 +109,7 @@ try {
   }, { hud: !!A.hud, q: Q });
   const MO = { state: A.state, attack: A.attack, p: A.p == null ? undefined : +A.p, speed: A.speed == null ? undefined : +A.speed, plain: !!A.plain, elite: !!A.elite, prefix: A.prefix, rank: A.rank == null ? undefined : +A.rank, pit: A.pit == null ? undefined : +A.pit };
   const snap = async id => { await page.screenshot({ path: path.join(out, id + '.png'), timeout: 0 }); };
-  for (const v of list) { if (A.tod && v.tod == null) v.tod = +A.tod; if (A.hero) v.hero = true; const r = await page.evaluate(v => LOOKGO(v), v); await snap(v.id); log(`${v.id} tod ${r[0].toFixed(2)} cam ${r[1]}`); }
+  for (const v of list) { if (A.tod && v.tod == null) v.tod = +A.tod; if (A.hero) v.hero = true; const r = await page.evaluate(v => LOOKGO(v), v); await snap(v.id); log(`${v.id} tod ${r[0].toFixed(2)} cam ${r[1]}`); if (A.stats) for (const q of A.stats.split(',')) log(`  ${v.id} ${q} ` + await page.evaluate(([q, q0]) => { XX.setQuality(q); __PERF.countFrames(2); __PERF.countFrames(40, null, true); const f = __PERF.countFrames(3, null, true).perFrame.sort((a, b) => a[1] - b[1])[1]; XX.setQuality(q0); __PERF.frame(); return f[0] + ' draws ' + Math.round(f[1] / 1000) + 'k tris'; }, [q, Q])); }
   const states = String(A.state || 'idle').split(',').map(s => { const [st, at, p] = s.split(':'); return { id: s === 'idle' ? '' : '_' + s.replace(/[:.]+/g, '-'), o: Object.assign({}, MO, { state: st }, at ? { attack: at } : {}, p ? { p: +p } : {}) }; });
   if (mobs.length) { for (const m of mobs) for (const st of states) { const r = await page.evaluate(a => LOOKMOB([a[0]], a[1], a[2], a[3], true, a[4]), [m, +A.dist || 0, A.yaw == null ? .7 : +A.yaw, +A.tod || 10, st.o]); await snap('mob_' + m + st.id); log('mob ' + r + ' ' + st.id); }
     if (mobs.length > 1) { for (let i = 0; i < mobs.length; i += 6) { await page.evaluate(a => LOOKMOB(a[0], 0, a[1], a[2], false, a[3]), [mobs.slice(i, i + 6), A.yaw == null ? .7 : +A.yaw, +A.tod || 10, states[0].o]); await snap('mobs_line' + (i / 6)); } } }
