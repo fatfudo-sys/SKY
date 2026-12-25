@@ -695,7 +695,7 @@ function tags() {
   }
   for (const k in TAG) if (!L_[k]) { TAG[k].el.remove(); delete TAG[k]; }
   for (const k in L_) {
-    const l = L_[k], p = l.p; let t = TAG[k], vis = false;
+    const l = L_[k], p = l.p && l.p.rx || l.p; let t = TAG[k], vis = false;
     if (p) {
       const d = hyp(p.x - P.x, p.z - P.z), far = l.g ? 75 : 26;
       if (d < far && Math.abs(P.y - p.y) < 40) {

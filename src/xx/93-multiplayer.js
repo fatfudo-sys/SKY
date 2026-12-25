@@ -168,7 +168,7 @@ function addOrUpdatePeer(data) {
         x: +data.x || 0, y: +data.y || 0, z: +data.z || 0,
         yaw: +data.yaw || 0, r: 0.45, h: 1.75, frozen: false, glow: 0.35, look: data.look || 'woman,young,white,topknot,sword'
       });
-      ES.figures.push(fig);
+      fig.peer = 1; ES.figures.push(fig);
     }
     const layer = ensureTagLayer();
     let tag = null;

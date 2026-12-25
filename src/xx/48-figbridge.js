@@ -67,6 +67,7 @@
       sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.alpha = al; sp.vis = vis && ok;
       sp.hit = R.town ? 0 : clamp(1 - (now - (o.hitT || -9)) / .16, 0, 1); sp.cmb = o.state === 'duel' || o.aggro ? 1 : 0;
       sp.glow = o.frozen ? ICE : o.glowCol || (o.boss || o.elite ? RED : null);
+      if (o.rx) XX.react.poseFig(o.rx, R, sp, now, f); else R.rxs = null;      // startled, fleeing, on guard: 99-zq-react-2-pose.js places and poses the body, the owner's fields stay
       F.set(R.id, sp); o._v2 = ok && vis;
     }
     if (nk) K.bake(nk, true);      // the nearest one waiting is baked next
