@@ -266,6 +266,7 @@ let flick = 0, flickT = 0;      // 0 armed, 1 moving out, 2 done until the stick
 function play(t) {
   const T = table(), P = S0.player;
   for (let i = 0; i < N; i++) {
+    if (XX.boat && XX.boat.aboard && B[i] !== B0[i] && !HELD[i] && XX.boat.padKey(i, !!B[i])) continue;      // 在自己的飛舟上：升、降、武裝、加力、停泊
     if (B[i] && !B0[i]) {
       const L = T[i]; let id = null; for (const k of L) { const c = ACT[k].c; if (!c || (c === 'f') === !!P.fly) { id = k; break; } }
       if (id && i > 9 && i < 12 && ACT[id].m && XX.fight && XX.fight.on) id = null;      // a stick is easily pushed in by accident while fighting: no panel then (the quick menu still has it)
@@ -330,6 +331,10 @@ const RT_ = [
   { k: 'social', q: '#xxSocialPanel.on', tabs: '.sc-tabs button', sub: '[data-ch]' },
   { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', sub: '.fm-fl button', item: '[data-plot],[data-seed]', go: '.fm-go:not([disabled])', y: '.fm-all:not([disabled])', yn: '全部收成', yo: 1 },
   { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
+  { k: 'btN', q: '#btN.on', item: '.ps button', go: '.ok', back: () => XX.boat.nameBack() },      // 飛舟（99-s-boat-*.js）
+  { k: 'btE', q: '#btE.on', back: () => XX.boat.filmSkip() },
+  { k: 'btS', q: '#btS.on', none: true, ok: () => XX.boat.filmSkip(), back: () => XX.boat.filmSkip(), hint: [['@ok', '略過']] },
+  { k: 'btK', q: '#btK.on', tabs: '.tb button', sub: '.sb button', item: '.it', go: '.dt .go:not([disabled])', back: () => XX.boat.panel.close(), stage: '.stg' },
   { k: 'gm', q: '#xxGm.on', tabs: '.gm-tabs button' },
   { k: 'mp', q: '#xxMpPanel.on' },
   { k: 'yh', q: '#xxYh.on' },
@@ -692,7 +697,7 @@ let DEC = [], mo = null;
 function decoEl(e) {
   if (e._xpO != null && (e.querySelector('.xp-g') || !e.textContent)) return; const s = e.textContent.trim(); let id = null;
   if (e.parentElement && e.parentElement.dataset.qm) { const q = e.parentElement.dataset.qm; id = QMA[q] || q; } else if (e.classList.contains('ky')) id = e.parentElement.dataset.s; else id = labels()[s];
-  if (!ACT[id]) return; e._xpO = e.innerHTML; e.innerHTML = bindOf(id) >= 0 ? glyph(bindOf(id)) : ''; e.classList.add('xp-d');      // no single button: no key shown at all
+  if (!ACT[id] && !(e.parentElement && e.parentElement.dataset.qm)) return; e._xpO = e.innerHTML; e.innerHTML = ACT[id] && bindOf(id) >= 0 ? glyph(bindOf(id)) : ''; e.classList.add('xp-d');      // no single button: no key shown at all
   DEC.push(e);
 }
 function decoTx(n) {

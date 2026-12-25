@@ -1277,6 +1277,8 @@ const QM_ITEMS = [
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
   ['saga',   '務', '任務錄',   'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
+  ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
+  ['callBoat', '召', '召舟',   'T',   () => { if (XX.boat) XX.boat.call(); }],
   ['love',   '緣', '情緣譜',   '',    () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
   ['tower',  '塔', '修練塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
   ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
@@ -1316,6 +1318,7 @@ function setQuickMenu(on) {
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
   if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
+  for (const k of ['boat', 'callBoat']) if (QM_BTNS[k]) QM_BTNS[k].style.display = XX.boat && XX.boat.have && !(k === 'callBoat' && XX.boat.aboard) ? '' : 'none';
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
   qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);

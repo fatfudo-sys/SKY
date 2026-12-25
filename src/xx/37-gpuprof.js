@@ -29,7 +29,7 @@ function poll() {
 }
 // ---- triangles: the draw entry points are wrapped only while the readout is on
 const tris = (m, n) => m === 4 ? n / 3 : m === 5 || m === 6 ? Math.max(0, n - 2) : 0, add = (m, n, k) => { acc.tri[seg] += tris(m, n) * k; acc.dr[seg]++; };
-const groupOf = n => /^(\w+:plants|under:draw)$/.test(n) ? 4 : /^(arch:|townkit:|qingming:|qzbuild:|route:under)/.test(n) ? 9 : /^(enemiesDraw|town:folk|route:fig|qzLife:)/.test(n) ? 10 : 0;   // hooks of XX.draw / XX.drawOcc; the rest is 物件
+const groupOf = n => /^(\w+:plants|under:draw)$/.test(n) ? 4 : /^(arch:|townkit:|qingming:|qzbuild:|route:under|boat:draw)/.test(n) ? 9 : /^(enemiesDraw|town:folk|route:fig|qzLife:)/.test(n) ? 10 : 0;   // hooks of XX.draw / XX.drawOcc; the rest is 物件
 function wrap() {
   const own = (o, n, f) => { const had = Object.prototype.hasOwnProperty.call(o, n), old = o[n]; o[n] = f(old); const w = o[n]; wrapped.push(() => { if (o[n] !== w) return; if (had) o[n] = old; else delete o[n]; }); };
   const A = { drawArrays: a => add(a[0], a[2], 1), drawElements: a => add(a[0], a[1], 1), drawRangeElements: a => add(a[0], a[3], 1), drawArraysInstanced: a => add(a[0], a[2], a[3]), drawElementsInstanced: a => add(a[0], a[1], a[4]) };

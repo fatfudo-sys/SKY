@@ -125,6 +125,7 @@ window.XX_mask = function worldMask(m) {
       }
       // paved pads stay bare
       for (const p of PADS_L) { const r = PAVE[p.id]; if (!r) continue; const d = hyp(x - p.x, z - p.z); if (d < r + 2) g *= ss(r - 1.5, r + 1.5, d); }
+      for (const q of [[45.8, -15, 4.4, 5], [41, -31.5, 9.2, 2.9], [30.6, -31, 2.2, 1.3], [27, -29, 1.6, 1.6], [24.6, -26.6, 1.4, 1.5], [22.6, -24.7, 1.2, 1.2]]) { const e = Math.max(Math.abs(x - q[0]) - q[2], Math.abs(z - q[1]) - q[3]); if (e < 1.6) g *= ss(.2, 1.6, e); }   // 鑄舟爐、渡雲泊台的石面與橋下
       // [XX route] (AD10 / AD15) no grass on the stair treads, landings, turning pads, the 山門 apron and the 神道; the camp is a
       // trodden lawn (short, sparse), the foot pad bare
       if (RT && x > -70 && x < 70 && z > -178 && z < -36) {
@@ -172,7 +173,8 @@ window.XX_scatter = function worldScatter(ctx) {
   // [integration] keep trees off the structures the arch module adds outside W.sites pads and open the view of 摘星樓
   // (tower pad r 11: canopies of bamboo / pines within ~24 m hid the whole building)
   const CLEAR = [[-224, -24, 24], [-40.9, -11.9, 8], [0, -3, 6],
-    [-46, -169, 10], [-57, -164, 7], [-33, -163, 7]];   // [XX route] (AD10) the view from the camp to the 天梯 牌坊 and the first flight
+    [-46, -169, 10], [-57, -164, 7], [-33, -163, 7],
+    [56, -33, 13], [46, -15, 8], [43.5, -26, 4.5]];   // [XX route] (AD10) the view from the camp to the 天梯 牌坊 and the first flight
   const add = (t) => {
     if (!t.hero) for (const c of CLEAR) if (hyp(t.x - c[0], t.z - c[1]) < c[2]) return;
     const keep = t.hero ? true : t.nl ? !nlGhost : t.sp ? spireKeep(t.x, t.z) : keepNew(t.x, t.z);
@@ -512,7 +514,7 @@ XX.onReady(function worldInit() {
       safe.t += dt;
       if (safe.t > .5) { safe.t = 0; if (W.inIsland(P.x, P.z) && Math.abs(P.y - hAt(P.x, P.z)) < 1.2) { safe.x = P.x; safe.z = P.z; safe.y = P.y; safe.ok = true; } }
     }
-    if (P.y < CY - T.rescueDepth && !P.fly && !(W.lowerAt && W.lowerAt(P.x, P.z))) {   // [青州] the lower world under the clouds is real ground
+    if (P.y < CY - T.rescueDepth && !P.fly && !P.onRaft && !(W.lowerAt && W.lowerAt(P.x, P.z))) {   // [青州] the lower world under the clouds is real ground
       fallT += dt;
       if (fallT > .6) {
         fallT = 0;
@@ -532,7 +534,7 @@ XX.onReady(function worldInit() {
   if (RT && RT.stair) {
     const ST = RT.stair, lastStep = { x: 0, z: 0, ok: false };
     XX.tick.push(function worldFaceGuard() {
-      const P = S.player; if (!P || P.fly) return;
+      const P = S.player; if (!P || P.fly || P.onRaft) return;
       if (!inFace(P.x, P.z)) { lastStep.ok = false; return; }
       const q = ST.stepAt(P.x, P.z), ty = ST.posAt(q.step).y;
       // (W-1) beside the treads only counts as the stair when the player is at tread height (the bilinear bank next to a
