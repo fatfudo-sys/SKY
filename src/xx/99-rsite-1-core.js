@@ -144,7 +144,7 @@ if (typeof hAt === 'function') { const h0 = hAt, h1 = function (x, z) { if (x > 
 
 // ================= 入口 =================
 // entrance(id, { place 地名（99-saga-1-engine 的地點表）, x, z, y, yaw 走出來時面向, r 3.4, label, dur 開啟秒數 2.6, sink 沉下幾公尺, walk: [x, z] 走到哪裡,
-//                fade 淡出的顏色, open(k 0…1, dt) 機關隨 k 動, sound })；99-secret-realm.js 的選單確認後由 enter() 播過場再進場
+//                fade 淡出的顏色, veil [起, 迄] 淡出的時段（缺省 [.62, .98]）, open(k 0…1, dt) 機關隨 k 動, sound })；99-secret-realm.js 的選單確認後由 enter() 播過場再進場
 const ENT = R.entrances = {}; let SQ = null, back = 0, backE = null; const veil = document.createElement('div'); veil.id = 'rsVeil'; veil.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;background:#000'; document.body.appendChild(veil);
 R.entrance = function (id, d) { return ENT[id] = Object.assign(ENT[id] || { id, dur: 2.6, r: 3.4, fade: '#0b0906' }, d); };
 R.gate = id => { const e = ENT[id]; if (!e) return null; if (e.x == null) { const p = e.place && XX.saga && XX.saga.place(e.place); if (!p) return null; return { x: p.x, y: p.y, z: p.z, yaw: e.yaw || 0 }; } return { x: e.x, y: e.y == null ? hAt(e.x, e.z) : e.y, z: e.z, yaw: e.yaw || 0 }; };
@@ -161,7 +161,7 @@ function seqTick(dt) {
     if (e.open) try { e.open(k, dt); } catch (er) { err('open', er); }
     if (typeof HIT !== 'undefined') HIT.shake = Math.max(HIT.shake || 0, .05 + .06 * Math.sin(k * Math.PI));
     if (e.walk && k > .45) { const t = sst(.45, 1, k); P.x = lerp(q.x, e.walk[0], t); P.z = lerp(q.z, e.walk[1], t); }
-    veil.style.opacity = sst(.62, .98, k).toFixed(3); if (k >= 1) { q.done = true; q.t = 0; if (XX.lockMove) XX.lockMove('rsite', false); if (e.open) { backE = e; back = 1; } try { q.go(); } catch (er) { err('go', er); } }
+    veil.style.opacity = (e.veil ? sst(e.veil[0], e.veil[1], k) : sst(.62, .98, k)).toFixed(3); if (k >= 1) { q.done = true; q.t = 0; if (XX.lockMove) XX.lockMove('rsite', false); if (e.open) { backE = e; back = 1; } try { q.go(); } catch (er) { err('go', er); } }
   } else { const o = 1 - sst(.1, .9, q.t); veil.style.opacity = o.toFixed(3); if (o <= 0) SQ = null; }
 }
 XX.on('state', s => { if (s === 'title') { SQ = null; veil.style.opacity = 0; if (XX.lockMove) XX.lockMove('rsite', false); } });

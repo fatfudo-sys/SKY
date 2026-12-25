@@ -59,7 +59,7 @@
   // ================= 高度 =================
   const D = L.dan, F = L.forest, K_ = L.lake;
   const danD = (u, v) => { const a = hyp(u - D.u, v - D.v) - D.flat, b = hyp(u - D.fore.u, v - D.fore.v) - D.fore.r, h = Math.max(6 - Math.abs(a - b), 0) / 6; return Math.min(a, b) - h * h * 1.5; };
-  const danH = (u, v, h0) => { const d = danD(u, v); if (d <= 0) return D.h; const f = D.fall * (.6 + .8 * fb(u * .07, v * .07)); return d >= f ? h0 : lerp(D.h, h0, sst(0, f, d + (fb(u * .2, v * .2) - .5) * 3 * sst(0, 3, d))); };
+  const danH = (u, v, h0) => { const d = danD(u, v); if (d <= 0) return hyp(u - D.u, v - D.v) < 4.2 ? D.h - 5 : D.h;           /* 大爐底下的火井，爐臺蓋住 */ const f = D.fall * (.6 + .8 * fb(u * .07, v * .07)); return d >= f ? h0 : lerp(D.h, h0, sst(0, f, d + (fb(u * .2, v * .2) - .5) * 3 * sst(0, 3, d))); };
   const M = L.mine, FR = M.fore;
   const foreD = (u, v) => { const dx = Math.max(FR[0] - u, u - FR[1]), dz = Math.max(FR[2] - v, v - FR[3]); return Math.max(dx, dz) + (fb(u * .17, v * .17) - .5) * 3 * (dx > dz ? 1 : 0); };
   // 洞前：平場地；兩側與後方是採過的岩壁，南面接回礦坑原來的地面

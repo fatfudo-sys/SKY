@@ -1,11 +1,10 @@
 // 99-saga-2-build.js — 第二、三章用到的宗門駐地建築：原本空著的山頂平台各有一座主殿與宗門特徵物。
-//   丹霞谷・碧竹丹宗丹爐 / 紫雲峰・青雲御劍宗巨劍 / 劍廬洞府・劍林 / 血祭壇・血柱與祭台 / 百獸谷・御靈門圖騰 / 符籙峰・玄清閣八卦陣 /
+//   （丹霞谷的碧竹丹宗另見 99-rsite-2-dan-*.js）紫雲峰・青雲御劍宗巨劍 / 劍廬洞府・劍林 / 血祭壇・血柱與祭台 / 百獸谷・御靈門圖騰 / 符籙峰・玄清閣八卦陣 /
 //   青嵐劍閣・主殿與試劍樁 / 汴河渡口・水寨箭樓 / 試劍台・擂台與看台 / 萬骨洞・骨旗牢籠。
 //   與其他建築同一個靜態網格（XX.arch.addBuilder）。人物、勘查點都在平台中央（±16 m），主殿放在後緣。
 const XX = window.XX; if (!XX || !XX.arch || !XX.arch.addBuilder || !XX.saga || !XX.qingzhou) return;
 const QZ = XX.qingzhou, TAU = Math.PI * 2, FOOT = [];             // FOOT: { x, z, c, s, hw, hd } footprints no story point may stand in
 const DEF = {
-  qz_danxia:        { back: -22, name: '碧竹丹宗', tile: [.20, .36, .27], wall: [.33, .42, .30], flag: [.36, .62, .42], w: 7, feat: 'furnace' },
   qz_ziyun:         { back: -25, name: '青雲御劍宗', tile: [.24, .30, .42], wall: [.42, .44, .50], flag: [.45, .58, .82], w: 9, feat: 'sword' },
   qz_qinglan:       { back: -25, name: '青嵐劍閣', tile: [.22, .36, .38], wall: [.36, .42, .42], flag: [.42, .70, .68], w: 9, feat: 'posts' },
   qz_talisman_peak: { back: -21, name: '玄清符陣閣', tile: [.26, .24, .40], wall: [.42, .43, .52], flag: [.58, .50, .80], w: 7, feat: 'bagua' },
@@ -41,10 +40,6 @@ XX.arch.addBuilder('sagaSects', function sagaBuild(K) {
   }, { tx: tilt || 0 });
   const ring = (r0, r1, y, e, col, n) => K.detail(() => { K.style(col.map(v => v * .5), M.GLOW); K.emis(Math.min(e * 2, 1));   /* dull inlay by day, same light by night */ for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU; K.face([Math.sin(a) * r1, y, Math.cos(a) * r1], [Math.sin(b) * r1, y, Math.cos(b) * r1], [Math.sin(b) * r0, y, Math.cos(b) * r0], [Math.sin(a) * r0, y, Math.cos(a) * r0], 0, 0, 1, 1); } K.emis(0); }, D => D.inlay(r0, r1, y, col, e, n));
   let at = null; const FEAT = {
-    furnace() {                                                   // 丹爐
-      K.sub(17, 0, -9, 0, () => { K.ngonPlatform(8, 3.2, .5, { sink: 3 }); K.detail(() => { K.style([.42, .30, .16], M.GOLD, .04); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; K.cyl(Math.sin(a) * 1.1, .5, Math.cos(a) * 1.1, .16, .24, 1, 6); } K.lathe(0, 1.3, 0, [[.7, 0], [1.6, .5], [1.75, 1.3], [1.35, 2], [1.5, 2.2], [.9, 2.7], [.3, 3.1], [.34, 3.4], [0, 3.7]], 12); }, D => K.sub(0, .5, 0, 0, () => D.stove(.8, 1.66))); K.hearth(.5, .80, .72); K.colCircle(0, 0, 1.8, 0, 5); K.light(0, 1.6, 0, 9, [1, .55, .2], 1.2, 'lantern'); });
-      for (let k = 0; k < 4; k++) K.sub(-18 + k * .3, 0, -12 + k * 3.2, 0, () => { K.style([.40, .28, .18], M.WOOD, .05); K.lathe(0, -.3, 0, [[.4, 0], [.62, .5], [.56, 1], [.36, 1.2], [.42, 1.3]], 8); K.colCircle(0, 0, .6, 0, 1.4); });
-    },
     sword() { K.sub(17, 0, -10, 0, () => { K.ngonPlatform(8, 3, .7, { sink: 4 }); blade(0, 0, 14, 0, .5, [.60, .70, .86]); K.colCircle(0, 0, .7, 0, 12); ring(2.1, 2.4, .73, .8, [.5, .72, 1], 20); K.light(0, 3, 0, 9, [.6, .78, 1], .9, 'lantern'); }); for (const s of [-1, 1]) K.stoneLantern(-17, 0, s * 5 - 6, 0, 1.2); },
     posts() { for (let k = 0; k < 9; k++) { const x = 15 + (k % 3) * 2.2, z = -13 + ((k / 3) | 0) * 2.6, h = 1.1 + (k * 7 % 5) * .32; K.detail(() => { K.style([.44, .33, .22], M.WOOD, .06); K.cyl(x, -.4, z, .24, .22, h + .4, 7); }, D => D.post(x, z, -.4, h + .4, .23)); K.colCircle(x, z, .26, 0, h); } for (let k = 0; k < 5; k++) blade(-16, -14 + k * 2, 2.6, .06 * (k % 2 ? 1 : -1), .4 * k); K.stoneLantern(9, 0, -17, 0, 1.2); K.stoneLantern(-9, 0, -17, 0, 1.2); },
     bagua() {                                                     // 八卦陣
