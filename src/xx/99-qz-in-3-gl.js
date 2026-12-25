@@ -256,8 +256,8 @@ function lampUni() {
 
 // ---- 每幀：誰要切、誰要散 -----------------------------------------------------------------------------------------------------
 // 會擋住人的高東西、掛在牆上的東西：擺設沒變就不必每幀重挑
-let fdV = -1, fdN = -1, fdT = 0; const FO = [], FW = [];
-function fadeList() { fdV = IN.grid.ver; fdN = IN.objs.length; fdT = 0; FO.length = FW.length = 0; for (const o of IN.objs) { if (o.layer === 3) { o.wl = wallOf(o); FW.push(o); } if ((o.layer === 1 || o.layer === 3) && !o.kind.noFade && (o.m ? o.m.top : o.kind.h) > 1.15) FO.push(o); else if (o.f) o.f = 0; } }
+let fdV = -1, fdN = -1, fdT = 0; const FO = [], FW = [], FC = [];
+function fadeList() { fdV = IN.grid.ver; fdN = IN.objs.length; fdT = 0; FO.length = FW.length = FC.length = 0; for (const o of IN.objs) { if (o.layer === 3) { o.wl = wallOf(o); FW.push(o); } if ((o.layer === 1 || o.layer === 3) && !o.kind.noFade && (o.m ? o.m.top : o.kind.h) > 1.15) FO.push(o); else if (o.f) o.f = 0; if (o.k === 'c_chimney') { o.stk = 1 + IN.houseAt(o.x, o.z); if (o.stk) FC.push(o); } } }
 const inH = (h, x, z) => !!h && x > h.x - .1 && x < h.x + h.w + .1 && z > h.z - .1 && z < h.z + h.d + .1;      // link：相通的屋子一起掀頂
 function fades(dt) {
   if (!GL.on) return; if (lmT) { if (IN.room.edit) tufts(IN.room); lightMap(); } const x = IN.viewAt ? -99 : P.x - IN.O[0], z = IN.viewAt ? -99 : P.z - IN.O[2], v = IN.view, k = 1 - Math.exp(-dt * 9), mode = IN.cutaway;
@@ -275,6 +275,7 @@ function fades(dt) {
   }
   if (fdV !== IN.grid.ver || fdN !== IN.objs.length || ++fdT > 40) fadeList();
   for (let i = 0; i < FW.length; i++) { const o = FW[i], w = o.wl; o.clip = w && w.sh ? w.sh.clip : 1e9; }      // 掛在牆上的跟著牆一起切
+  for (let i = 0; i < FC.length; i++) { const o = FC[i], q = HS[o.stk - 1]; o.f = q ? q.k : 0; }      // 煙囪跟著屋頂一起掀開
   for (let i = 0; i < FO.length; i++) { const o = FO[i], h = o.m ? o.m.top : o.kind.h, dx = x - o.x, dz = z - o.z, a = dx * ux + dz * uz; let t = 0; if (a > .1 && a < h * tl + .5 && Math.abs(dx * rx + dz * rz) < (o.w + o.d) * .36 + .55) t = 1; const f = o.f || 0; if (f === t) continue; o.f = Math.abs(f - t) < .012 ? t : f + (t - f) * k; }
 }
 function wallOf(o) { const a = o.r * PI / 2, q = (o.r & 1 ? o.w : o.d) / 2, x = o.x - Math.sin(a) * q, z = o.z - Math.cos(a) * q; let best = null, bd = .3; for (const w of IN.walls()) { const e = Math.abs((x - w.x0) * w.nx + (z - w.z0) * w.nz), l = (x - w.x0) * w.ux + (z - w.z0) * w.uz; if (e < bd && l > -.1 && l < w.L + .1) { bd = e; best = w; } } return best; }
@@ -333,7 +334,7 @@ function dBatch(b, g0, g1, bit) {
 }
 function prep() {
   if (frame === FRAME_N) return; frame = FRAME_N; lampList(); lampUni(); GN = NI = 0; planeLen(); const objs = IN.objs; let nw = 0; if (IN.batch && bDirty && --bWait <= 0 && !(XX.home && XX.home.place && XX.home.place.on)) bake();
-  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o)) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
+  for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || hid(o) || o.stk && o.f > .97) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, m, 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++; objRow(o, m); }
   if ((nw > 2 || BT.length && bQ !== qName) && !bDirty) { bDirty = 1; bWait = 45; }
   if (!TM.length) for (let i = 0; i < 3; i++) TM.push(mesh(b => IN.kit.tuft(b, i))); if (TS !== TF) tuftRows();
   const thin = XL.k() < 1, far = qName !== 'high' && qName !== 'ultra' && IN.view && IN.view.h > 18;      // 拉到最遠時草叢只有幾個像素：隔一叢畫一叢
