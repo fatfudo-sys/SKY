@@ -768,6 +768,7 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhTalk .xh-btn.face canvas,#xhTalk.pt .tk-seal canvas{display:block;width:100%;border-radius:4px;background:radial-gradient(90% 70% at 50% 38%,#f3ead6,#cdbd9c)}#xhTalk .xh-btn.face canvas.wait{opacity:.7}
 #xhTalk .xh-btn.face .l{font-size:14px;letter-spacing:.1em;white-space:nowrap}#xhTalk .xh-btn.face small{display:block;font-size:10.5px;letter-spacing:0;color:#9a3b34;margin-top:2px}#xhTalk .xh-btn.face:hover small,#xhTalk .xh-btn.face.pri small{color:inherit}
 #xhTalk.pt{padding-left:206px;min-height:236px}#xhTalk.pt .tk-seal{width:158px;height:auto;padding:0;background:none;border:0;box-shadow:none;transform:none}
+@media (max-height:480px){#xhTalk .tk-faces canvas{height:54px;object-fit:cover;object-position:50% 26%}}
 @media (max-width:760px){#xhTalk .tk-faces{grid-template-columns:repeat(4,1fr);gap:6px}#xhTalk.pt{padding-left:136px;min-height:170px}#xhTalk.pt .tk-seal{width:112px;height:auto}}
 #xhTalk .tk-why{flex-basis:100%;font:500 12.5px/1.5 ${SERIF};color:#8c3a2c;letter-spacing:.08em}
 @media (max-width:760px){#xhTalk{width:100vw;left:0;transform:none;bottom:0;border-radius:0;padding:16px 14px 14px 74px;max-height:72vh}#xhTalk.on{animation:none}#xhTalk .tk-seal{left:12px;top:16px;width:46px;height:46px;font-size:27px}#xhTalk .tk-nm{font-size:20px}#xhTalk .tk-tx{font-size:15px}#xhTalk .tk-cols{grid-template-columns:1fr}#xhTalk .tk-ch .xh-btn{flex-basis:100%}}
