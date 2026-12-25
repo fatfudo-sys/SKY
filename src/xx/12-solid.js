@@ -11,7 +11,7 @@
 (() => {
 'use strict';
 const XX = window.XX; if (!XX) return;
-const CELL = 2, STEP = .5, KNEE = .55, HEAD = 1.55, TALL = 1.75, RAD = .28, FLT = 9, THIN = .06;
+const CELL = 2, STEP = .5, KNEE = .55, HEAD = 1.55, TALL = 1.75, RAD = .28, FLT = 9, THIN = .06, EDGE2 = .035 * .035;
 const SETS = [], BODIES = [];
 const SOL = XX.solid = { on: true, active: false, stats: { tris: 0, buildMs: 0, bodies: 0 } };
 
@@ -84,7 +84,9 @@ function setGround(s, x, z, lim, best) {
     const o = L[q] * FLT, ax = T[o], az = T[o + 2], ux = T[o + 3] - ax, uz = T[o + 5] - az, vx = T[o + 6] - ax, vz = T[o + 8] - az, d = uz * vx - ux * vz;   // d = 法線 y
     if (s.two ? Math.abs(d) < 1e-5 : d < 1e-5) continue;
     const px = x - ax, pz = z - az, u = (pz * vx - px * vz) / d, v = (uz * px - ux * pz) / d;
-    if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue;
+    // 離邊 3.5 公分以內也算踩到：太細的三角面（屋脊尖端）沒有收進來，相鄰兩面之間會有一道縫，剛好走在縫上就掉進屋裡
+    if (u < -1e-4 && u * u * d * d > EDGE2 * (vx * vx + vz * vz) || v < -1e-4 && v * v * d * d > EDGE2 * (ux * ux + uz * uz)) continue;
+    if (u + v > 1.0001) { const w = u + v - 1, ex = vx - ux, ez = vz - uz; if (w * w * d * d > EDGE2 * (ex * ex + ez * ez)) continue; }
     const y = T[o + 1] + u * (T[o + 4] - T[o + 1]) + v * (T[o + 7] - T[o + 1]);
     if (y > lim || y <= best) continue;
     // 太陡（> 60°）不能站
@@ -234,16 +236,16 @@ function sweep(P, px, pz, y) {
 }
 
 // ---- 走得出去嗎 --------------------------------------------------------------------------------------------------------
-// 從 (x,z,y) 以 0.5 m 一格往外走（可跳上 1.2 m）。1 = 走得到露天處或 9 m 外；2 = 關住了；0 = 還沒算完（分幀）
-const FN = 37, FL_ = 13, FQ = 2600, SEEN = new Uint8Array(FN * FN * FL_), FQX = new Float32Array(FQ * 3), FLO = { h: 0, n: 0, x: 0, z: 0, y: 0, sky: false };
-function floodStart(x, z, y) { SEEN.fill(0); FLO.h = 0; FLO.n = 1; FLO.x = x; FLO.z = z; FLO.y = y; FLO.sky = false; FQX[0] = x; FQX[1] = z; FQX[2] = y; SEEN[18 * FN + 18 + FN * FN * 6] = 1; }
+// 從 (x,z,y) 以 0.5 m 一格往外走（可跳上 1.2 m）。1 = 走得到露天處或 25 m 外（屋頂裡、臺基下的夾層可以有十幾公尺長）；2 = 關住了；0 = 還沒算完（分幀）
+const FN = 101, FM = FN >> 1, FL_ = 13, FQ = 6000, SEEN = new Uint8Array(FN * FN * FL_), FQX = new Float32Array(FQ * 3), FLO = { h: 0, n: 0, x: 0, z: 0, y: 0, sky: false };
+function floodStart(x, z, y) { SEEN.fill(0); FLO.h = 0; FLO.n = 1; FLO.x = x; FLO.z = z; FLO.y = y; FLO.sky = false; FQX[0] = x; FQX[1] = z; FQX[2] = y; SEEN[FM * FN + FM + FN * FN * 6] = 1; }
 function floodRun(ms) {
   const F = FLO, t0 = performance.now(); let k0 = 0;
   while (F.h < F.n) {
     if (!(++k0 & 7) && performance.now() - t0 > ms) return 0;
     const o = F.h++ * 3, a = FQX[o], b = FQX[o + 1], c = FQX[o + 2]; if (!F.sky && ceil(a, b, c + 1.02, c + 90) > 1e8) F.sky = true; if (F.sky && F.n > 40) return 1;
     for (let k = 0; k < 4; k++) {
-      const X = a + (k === 0 ? .5 : k === 1 ? -.5 : 0), Z = b + (k === 2 ? .5 : k === 3 ? -.5 : 0), i = Math.round((X - F.x) * 2) + 18, j = Math.round((Z - F.z) * 2) + 18; if (i < 0 || j < 0 || i >= FN || j >= FN || F.n >= FQ) return 1;
+      const X = a + (k === 0 ? .5 : k === 1 ? -.5 : 0), Z = b + (k === 2 ? .5 : k === 3 ? -.5 : 0), i = Math.round((X - F.x) * 2) + FM, j = Math.round((Z - F.z) * 2) + FM; if (i < 0 || j < 0 || i >= FN || j >= FN || F.n >= FQ) return 1;
       const g = Math.max(ground(X, Z, c + 1.2), hAt(X, Z)); if (g > c + 1.2) continue; const l = Math.max(0, Math.min(FL_ - 1, Math.round((g - F.y) / 1.5) + 6)), key = (l * FN + j) * FN + i; if (SEEN[key]) continue;
       const t = Math.max(c, g); if (anySeg(a, t + 1.02, b, X, t + 1.02, Z) <= 1 || hitAt(X, Z, g, .2) || hitAt((a + X) / 2, (b + Z) / 2, t, .2) || !head(X, Z, g)) continue;
       SEEN[key] = 1; const w = F.n++ * 3; FQX[w] = X; FQX[w + 1] = Z; FQX[w + 2] = g;
@@ -252,22 +254,22 @@ function floodRun(ms) {
   return 2;
 }
 // 格子說「關住了」不一定對（0.5 m 的格子常落在櫃台邊、欄杆旁）：再放一個影子，用真正的走法（sweep：貼牆滑、上台階、跳 1.15 m、往下跳）往八方走。答案同上
-const WQ_ = new Float32Array(1200 * 3), WSEEN = new Uint8Array(65536), GH = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, WK = { h: 0, n: 0, d: 0 };
-const wkey = (x, z, y) => ((Math.round((x - WQ_[0]) * 1.8) + 32 & 63) << 10) | ((Math.round((z - WQ_[1]) * 1.8) + 32 & 63) << 4) | (Math.round((y - WQ_[2]) / .9) + 8 & 15);
+const WN = 4000, WQ_ = new Float32Array(WN * 3), WSEEN = new Uint8Array(1 << 18), GH = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, WK = { h: 0, n: 0, d: 0 };
+const wkey = (x, z, y) => ((Math.round((x - WQ_[0]) * 1.8) + 64 & 127) << 11) | ((Math.round((z - WQ_[1]) * 1.8) + 64 & 127) << 4) | (Math.round((y - WQ_[2]) / .9) + 8 & 15);
 function walkStart(x, z, y) { WSEEN.fill(0); WK.h = WK.d = 0; WK.n = 1; WQ_[0] = x; WQ_[1] = z; WQ_[2] = y; WSEEN[wkey(x, z, y)] = 1; }
 function walkRun(ms) {
   const t0 = performance.now(), h0 = hitF;
   try {
     while (WK.h < WK.n) {
       const o = WK.h * 3, x = WQ_[o], z = WQ_[o + 1], y = WQ_[o + 2], far = Math.hypot(x - WQ_[0], z - WQ_[1]);
-      if (!WK.d) { if (far > 9 || WK.n > 1100) return 1; if ((far > 2.5 || WK.n > 60) && ceil(x, z, y + 1.02, y + 90) > 1e8) return 1; }
+      if (!WK.d) { if (far > 25 || WK.n > WN - 100) return 1; if ((far > 2.5 || WK.n > 60) && ceil(x, z, y + 1.02, y + 90) > 1e8) return 1; }
       for (; WK.d < 16; WK.d++) {
         if (performance.now() - t0 > ms) return 0;
         const k = WK.d >> 1, up = WK.d & 1 ? 1.15 : 0, a = k * Math.PI / 4; if (up && ceil(x, z, y + STEP, y + up + 1.5) < 1e8) continue;
         GH.vx = GH.vz = 0; GH.y = y + up; GH.x = x + Math.sin(a) * .6; GH.z = z + Math.cos(a) * .6; sweep(GH, x, z, y + up); if (Math.hypot(GH.x - x, GH.z - z) < .1) continue;
         const h = hAt(GH.x, GH.z), g = Math.max(h, ground(GH.x, GH.z, GH.y + .05)); if (h > y + up + .1 || g < y - 30) continue;
         if (g < y - .6 && anySeg(GH.x, y + up + KNEE, GH.z, GH.x, g + KNEE, GH.z, true) <= 1) continue;
-        const key = wkey(GH.x, GH.z, g); if (WSEEN[key] || WK.n >= 1200) continue; WSEEN[key] = 1; const w = WK.n++ * 3; WQ_[w] = GH.x; WQ_[w + 1] = GH.z; WQ_[w + 2] = g;
+        const key = wkey(GH.x, GH.z, g); if (WSEEN[key] || WK.n >= WN) continue; WSEEN[key] = 1; const w = WK.n++ * 3; WQ_[w] = GH.x; WQ_[w + 1] = GH.z; WQ_[w + 2] = g;
       }
       WK.d = 0; WK.h++;
     }
