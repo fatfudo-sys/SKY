@@ -41,6 +41,9 @@ const m_idle_lord = { ...m_idle, keys: [{ ...m_idle.keys[0], neck: [0.095, 0, 0]
 const m_portrait = { as: 'portrait', loop: true, dur: 8, expr: {}, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, ...TALL, hipR: [0, 0, 0], hip: [0, -0.010, 0], L: { ...DOWN, u: [0.470, -0.880, -0.070], f: [0.330, -0.905, 0.200], ...STANCE.L, foot: [0.036, 0, 0], fr: [0, 0.24, 0] }, R: { ...DOWN, u: [0.470, -0.880, -0.070], f: [0.330, -0.905, 0.200], ...STANCE.R, foot: [0.036, 0, 0], fr: [0, 0.24, 0] } }] };
 
 const WALKARM = { ...SIDE, u: [0.330, -0.930, -0.08], f: [0.190, -0.900, 0.390], h: [0.04, -0.930, 0.36] };
+/** 對設定圖用的兩個姿勢：兩臂斜垂、平舉（只給 tools/cast.mjs --clip 用） */
+const arms = (u, f, h) => { const A = { ...SIDE, clav: [0, 0], u, f, h }, L = { ...A, foot: [0.008, 0, 0] }; return { loop: true, dur: 8, expr: {}, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, L, R: L }] }; };
+addClips({ m_apose: { as: 'm_apose', ...arms([0.52, -0.85, -0.02], [0.50, -0.86, 0.08], [0.42, -0.90, 0.08]) }, m_tpose: { as: 'm_tpose', ...arms([1, 0.03, 0], [1, 0.02, 0.02], [1, 0, 0]) } });
 /** 走：腳步落在身體兩側而非一直線，髖幾乎不擺，肩臂自然反擺 */
 const m_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50, pow: 0.72 }, expr: { smile: 0.10 }, breathe: 0.5, look: 0.8, keys: [{ t: 0, ...MSTAND, L: WALKARM, R: WALKARM }],
   extra(P, t, { phase: f, stride: D, k, form }) {

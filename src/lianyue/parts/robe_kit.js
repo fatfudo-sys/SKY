@@ -72,7 +72,7 @@ export function makeRobe(ctx, T, { id }) {
   /* ───────── 大衣下擺 ───────── */
   /** rows：[高, 半寬, 中心 z, 前深, 後深]，以青年的公尺書寫，其他體格按軀幹與腿長換算。回傳 (角, 高, 離身)→點，可直接給 T.panel 的 surf。
    *  folds：[[角頻率, 份量, 相位]…]，amp 為衣襬處褶深；腰臀處平整 */
-  const floor = J.L_foot[1], ky = (yW - floor) / 1.031, fy = (y) => floor + (y - 0.088) * ky, kx = anat.torsoAt(J.hips[1])[0] / 0.1232;
+  const floor = J.L_foot[1], ky = (yW - floor) / 1.031, fy = (y) => floor + (y - 0.088) * ky, kx = ((t) => (t[1] - t[2]) / 0.167)(anat.torsoAt(J.hips[1]));
   function coat(rows, { folds = [[7, 0.62, 0.9], [12.5, 0.38, 2.1]], amp = 0.012, y0 = 0.93, y1 = 0.45 } = {}) {
     const n = rows.length, tab = (y) => { if (y >= rows[0][0]) return rows[0].slice(1); if (y <= rows[n - 1][0]) return rows[n - 1].slice(1).map((v, k) => v + (rows[n - 1][k + 1] - rows[n - 2][k + 1]) / (rows[n - 1][0] - rows[n - 2][0]) * (y - rows[n - 1][0])); let i = 0; while (rows[i + 1][0] > y) i++; const t = (rows[i][0] - y) / (rows[i][0] - rows[i + 1][0]); return rows[i].slice(1).map((v, k) => lerp(v, rows[i + 1][k + 1], t)); };
     const wave = (a, y) => folds.reduce((s, [f, k, p]) => s + k * Math.sin(Math.abs(a) * f + p + (y0 - y) * 0.8), 0), at = (a, y, off = 0) => {

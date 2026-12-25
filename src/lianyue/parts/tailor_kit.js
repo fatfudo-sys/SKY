@@ -7,7 +7,7 @@
 import { spiral, ruyi } from '../core/motif.js';
 
 export async function makeTailor(ctx, { id, ease: E0 = 0.011, sleeveEase = () => 0.012, xEnd = 0.55, metal = null, neck = 0.0145 } = {}) {
-  const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW, PAL, form, rest } = ctx, { lerp, clamp, smooth } = kit, PI = Math.PI, TAU = 2 * PI, J = form.joints, S = J.L_upperArm, q = (S[1] - J.hips[1]) / 0.398, W = (p) => { const k = clamp((Math.abs(p[0]) - S[0]) / (0.06 * q)), y = S[1] - 0.030 * q; return anat.bodyWeights(k > 0 && p[1] < y ? [p[0], lerp(p[1], y, k), p[2]] : p); }, // 袖子比手臂寬，袖底也要算在手臂上
+  const { GX, rig, kit, anat, toon, canvasTex, chainW, mixW, PAL, form, rest } = ctx, { lerp, clamp, smooth } = kit, PI = Math.PI, TAU = 2 * PI, J = form.joints, S = J.L_upperArm, q = (S[1] - J.hips[1]) / 0.398, W = (p) => { const k = clamp((Math.abs(p[0]) - S[0]) / (0.06 * q)), y = S[1] - 0.030 * q; if (form.stage !== 'child' && p[1] < yW + 0.02 && k < 2 && Math.abs(p[0]) < S[0] + 0.12) return anat.bodyWeights([clamp(p[0], -0.9 * S[0], 0.9 * S[0]), p[1], p[2]]); return anat.bodyWeights(k > 0 && p[1] < y ? [p[0], lerp(p[1], y, k), p[2]] : p); }, // 袖子比手臂寬，袖底也要算在手臂上
      yW = J.spine[1] + 0.004, yN = J.neck[1], V = (x, y, z) => new GX.Vector3(x, y, z);
   const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
   const row = (f) => { let v0 = NaN, r; return (v) => (v === v0 ? r : ((v0 = v), (r = f(v)))); };
