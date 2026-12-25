@@ -1,5 +1,5 @@
 // 男性臉型規格（頭部座標：眼高 1.5250；公尺，標明 mm 者除外）。欄位說明見 docs/modules/figures-form.md。
-import { makeFace, faceHandles } from '../core/face.js';
+import { pack, manFace } from './face_presets.js';
 
 const youth = {
   // [Y, 半寬, 前緣 z, 最寬處 z（下顎線）, 後緣 z]
@@ -43,6 +43,8 @@ const adult = { ...youth,
   paint: { blush: 0.02, shadow: 0.46, lip: 0.55, under: 0.62, nose: 0.90, lines: 0, stubble: 0.34, side: 1, cheek: 0.6, plane: 1.1, contour: 0.36, bag: 0.45, fold: 0.10 },
   hairline: { up: -0.0080, peak: 1.0, temple: 0.004 },
 };
-/** 規格 → 給 form.face 用的物件：{ spec, F（雕塑場）, eye, mouthY, chinY, handles } */
-const pack = (spec) => { const F = makeFace(spec); return { spec, F, eye: [F.EYE.x, F.EYE.y], mouthY: F.MY, chinY: F.chinY, handles: faceHandles(F) }; };
-export const FACE_MEN = { mYouth: () => pack(youth), mAdult: () => pack(adult) };
+/** 底稿（給 face_elder.js 用） */
+export const BASE_M = { youth, adult };
+/** 沒有選任何一項就是底稿本人 */
+const face = (stage) => (sel) => (sel && Object.keys(sel).length ? manFace(BASE_M[stage], stage, sel) : pack(BASE_M[stage]));
+export const FACE_MEN = { mYouth: face('youth'), mAdult: face('adult') };

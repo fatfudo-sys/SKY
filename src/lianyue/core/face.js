@@ -67,6 +67,10 @@ export function makeFace(SP) {
     if (S.hollow) z -= S.hollow * gauss(ax - 49, 9) * gauss(mm(1.4870), 11);                                      // 顴下收
     if (S.chin) z += S.chin * gauss(ax, S.chinW ?? 10) * gauss(mm(SP.sect[0][0] + 0.0095), 5.5) - (S.groove ?? 0.55 * S.chin) * gauss(ax, 13) * gauss(mm(MY - 0.0125), 3.6); // 頦與唇下溝
     if (S.jaw) z += S.jaw * gauss(ax - 46, 7) * gauss(mm(1.4625), 8);                                             // 下顎線
+    // 長者才寫的三項：法令外側的頰隆、下瞼的眼袋、下顎線鬆下來的垂肉
+    if (S.naso) { const t = (ax - 13) / 13, yl = lerp(0.004, -0.024, t); z += S.naso * gauss(mm(1.4945 + yl) - 5, 6) * smooth(-0.15, 0.25, t) * (1 - smooth(1.2, 2.0, t)); }
+    if (S.bagz) z += S.bagz * gauss(ax - 40, 11) * gauss(mm(1.5120), 2.6);
+    if (S.jowl) z += S.jowl * gauss(ax - 38, 9) * gauss(mm(MY - 0.012), 8);
     return z * MM;
   }
   const SECN = mono(SP.square || [[1.445, 1.95], [1.470, 2.25], [1.500, 2.75], [1.5250, 3.0], [1.5450, 2.75], [1.572, 2.25], [1.600, 2.1]]);

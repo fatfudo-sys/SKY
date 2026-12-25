@@ -67,12 +67,14 @@ const HER_PIVOT = pivotOf(0.105, -0.034, 0.052, -0.062);
 export function createForm(def) {
   const anat = createAnatomy(def), J = def.joints, H = def.head, F = def.foot, A = def.hand, pivot = pivotOf(F.ankleY, F.ankleZ, F.ballZ, F.heelZ);
   const legK = (J.L_thigh[1] - J.L_foot[1]) / 0.770, armK = (dist(J.L_upperArm, J.L_forearm) + dist(J.L_forearm, J.L_hand)) / (dist(HER.L_upperArm, HER.L_forearm) + dist(HER.L_forearm, HER.L_hand));
-  const mir = (a) => [-a[0], a[1], a[2]], w = J.L_hand;
+  const face = def.face(), mir = (a) => [-a[0], a[1], a[2]], w = J.L_hand;
   const form = {
-    id: def.id, name: def.name, stage: def.stage, sex: def.sex, H: def.H, joints: J, anat, legK, armK, foot: F, handK: A.k, hand: A, headUp: (H.c[1] - J.head[1]) * (def.headK || 1), headK: def.headK || 1, face: def.face(), clips: def.clips || {},
+    id: def.id, name: def.name, stage: def.stage, sex: def.sex, H: def.H, joints: J, anat, legK, armK, foot: F, handK: A.k, hand: A, headUp: (H.c[1] - J.head[1]) * (def.headK || 1), headK: def.headK || 1, face, clips: def.clips || {},
     /** 臉在「頭部座標」裡雕刻：眼睛固定在漣月的眼高 1.5250，實際高度再加這個位移 */
     headDy: H.eyeY - 1.5250,
-    parts: { body: def.parts }, hairs: def.hairs, outfits: def.outfits, look: def.look, colors: def.colors, sliders: def.sliders,
+    parts: { body: face.spec.beard ? [...def.parts, 'beard_kit'] : def.parts }, hairs: def.hairs, outfits: def.outfits, look: def.look, colors: def.colors, sliders: def.sliders,
+    /** 站立時背彎的弧度（長者；anim/clips_elder.js 讀） */
+    stoop: def.stoop || 0,
     /** 兵器相對原尺寸的大小（孩子用小一號的） */
     weaponK: def.weaponK || 1,
     /** 漣月身上的一點（靜止座標，公尺）→ 這個體格上相應的位置。揹帶、佩刀的掛點用 */

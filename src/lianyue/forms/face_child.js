@@ -1,7 +1,7 @@
 // 幼年（約 10 歲）的臉型規格。座標與欄位同 forms/face_men.js（頭部座標：眼高 1.5250）。
 // 孩子的臉：下巴到眼只有 74 公釐（青年 95），額頭佔的比例大；頰圓、下顎沒有稜角、鼻短而圓、眼大、眉淡。
 // 男童是澹曦小時候：左眉尾已經有同一個小缺口。女童是漣月小時候：下巴略尖、睫毛長一點、眉更細。
-import { makeFace, faceHandles } from '../core/face.js';
+import { pack, faceSpec } from './face_presets.js';
 
 const boy = {
   sect: [
@@ -31,6 +31,12 @@ const girl = { ...boy,
   nose: { ...boy.nose, h: 10.2, wing: 0.3 }, mouth: { ...boy.mouth, w: 13.6, up: 2.0, lo: 2.9, curve: 2.7 },
   paint: { ...boy.paint, blush: 0.34, lip: 0.66, nose: 0.34 },
 };
-const pack = (spec) => { const F = makeFace(spec); return { spec, F, eye: [F.EYE.x, F.EYE.y], mouthY: F.MY, chinY: F.chinY, handles: faceHandles(F) }; };
-export const SPEC_CHILD = { mChild: boy, fChild: girl };
-export const FACE_CHILD = { mChild: () => pack(boy), fChild: () => pack(girl) };
+/** 四種孩子的臉（男女共用）；欄位同 FACES_M，加寬加長都很小：孩子的臉差在頰、下巴與眼 */
+export const FACES_C = {
+  c_round: { name: '圓團', who: ['c'], long: 0.945, chin: 1.45, jaw: 1.13, cheek: 1.055, edge: 0.004, gap: 0.0008, shape: { apple: 3.6, chin: 1.2, chinW: 11 }, lids: 'e_grape', brow: 'b_short', nose: 'n_up', lips: 'l_smile', paint: { blush: 0.38 } },
+  c_egg: { name: '小鵝蛋', who: ['c'], long: 1.045, chin: 1.02, jaw: 0.985, cheek: 0.995, edge: 0.002, shape: { apple: 2.0 }, lids: 'e_fawn', brow: 'b_worry', nose: 'n_straight', lips: 'l_small' },
+  c_square: { name: '小方臉', who: ['c'], long: 1.0, chin: 1.50, jaw: 1.09, cheek: 1.010, edge: -0.005, shape: { apple: 2.0, chin: 1.8, chinW: 12, jaw: 0.6, brow: 0.6 }, lids: 'e_grape', brow: 'b_sword', nose: 'n_straight', lips: 'l_gap' },
+  c_point: { name: '尖下巴', who: ['c'], long: 1.040, chin: 0.74, jaw: 0.915, cheek: 1.010, temple: 1.01, edge: 0.002, gap: 0.0004, shape: { apple: 2.0, chin: 1.8, chinW: 7 }, lids: 'e_fawn', brow: 'b_straight', nose: 'n_up', lips: 'l_smile' },
+};
+const face = (base) => (sel) => pack(sel && Object.keys(sel).length ? faceSpec(base, FACES_C[sel.type], sel, 'c') : base);
+export const FACE_CHILD = { mChild: face(boy), fChild: face(girl) };

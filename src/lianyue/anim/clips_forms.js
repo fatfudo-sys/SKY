@@ -7,9 +7,10 @@ import { hilt, HANDS } from './ik.js';
 import { MSTAND, BACK, fingers } from './clips_men.js';
 import { CSTAND } from './clips_child.js';
 import { WSTAND } from './clips_women.js';
+import { ESTAND, CANE, bend } from './clips_elder.js';
 import './stance.js';
 const { sin, cos, PI, abs, floor } = Math, TAU = PI * 2, KINDS = ['sword', 'saber', 'long', 'glaive', 'staff', 'cane', 'fist'], ARM = ['clav', 'u', 'f', 'h', 'p', 'ik', 't', 'e', 'fin'], out = {};
-export const MOVES_M = { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' }, MOVES_C = { idle: 'c_idle', walk: 'c_walk', run: 'c_run', portrait: 'c_portrait' }, MOVES_W = { idle: 'w_idle', walk: 'w_walk', run: 'w_run', portrait: 'w_portrait' };
+export const MOVES_M = { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' }, MOVES_C = { idle: 'c_idle', walk: 'c_walk', run: 'c_run', portrait: 'c_portrait' }, MOVES_W = { idle: 'w_idle', walk: 'w_walk', run: 'w_run', portrait: 'w_portrait' }, MOVES_E = { idle: 'e_idle', walk: 'e_walk', run: 'e_run', portrait: 'e_portrait' };
 const arm = (s = {}) => Object.fromEntries(ARM.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
 const calm = (c) => (c?.form?.stage === 'adult' ? 0.8 : 1);
 
@@ -18,7 +19,7 @@ const OPEN = { hip: [0, -0.045, 0.005], hipR: [0.03, -0.20, 0], spine: [0.02, -0
 const LEG_L = { foot: [0.034, 0, 0.135], fr: [0, 0.14, 0], toe: 0, knee: [0.16, 0, 1] }, LEG_R = { foot: [0.040, 0, -0.115], fr: [0, 0.62, 0], toe: 0, knee: [0.46, 0, 1] };
 /** 站著的呼吸與重心：骨盆幾乎不動，偶爾看向一旁 */
 const settle = (P, t, k, kid) => { const w = drift(t * (kid ? 1 : 0.62)) * (kid ? 1.2 : 0.7) * k, n = floor(t / 9), u = t / 9 - n, g = (hash(n + 3) - 0.5) * 2 * sm(0.45, 0.58, u) * (1 - sm(0.82, 0.96, u)); add(P, 'hip', w * 0.010, -0.003 * abs(w), 0); add(P, 'spine', 0, 0, -w * 0.010); add(P, 'chest', 0.004 * drift(t, 1), 0, 0); add(P, 'neck', 0, g * 0.09, 0); add(P, 'head', 0.010 * drift(t, 4) - 0.02 * abs(g), g * 0.15, 0); };
-const still = (as, stand, keys, { open = false, kid = false, live, expr = { smile: 0.04 } } = {}) => ({ as, loop: true, dur: 24, expr, breathe: 1, look: 1, keys: [{ t: 0, ...stand, ...(open ? OPEN : {}), ...(keys.body || {}), hold: keys.hold || [0, 0, 0, 0], L: { ...stand.L, ...(open ? LEG_L : {}), ...keys.L }, R: { ...stand.R, ...(open ? LEG_R : {}), ...keys.R } }], extra(P, t, c) { settle(P, t, calm(c), kid); live?.(P, t); } });
+const still = (as, stand, keys, { open = false, kid = false, live, expr = { smile: 0.04 } } = {}) => ({ as, loop: true, dur: 24, expr, breathe: 1, look: 1, keys: [{ t: 0, ...stand, ...(open ? OPEN : {}), ...(keys.body || {}), hold: keys.hold || [0, 0, 0, 0], L: { ...stand.L, ...(open ? LEG_L : {}), ...keys.L }, R: { ...stand.R, ...(open ? LEG_R : {}), ...keys.R } }], extra(P, t, c) { settle(P, t, calm(c), kid); live?.(P, t, c); } });
 /** 走、跑：手的目標已經釘在身側，拿掉步態加在手掌上的擺動，只留單手兵器的前後擺 */
 const move = (as, base, src, kind) => { const k0 = src.keys[0], b = CLIPS[base], swing = /walk/.test(as) && (kind === 'sword' || kind === 'saber'), ik = ['L', 'R'].filter((S) => k0[S]?.ik); return { ...b, as, keys: [{ ...b.keys[0], hold: k0.hold || [0, 0, 0, 0], L: { ...b.keys[0].L, ...(kind === 'fist' && /run/.test(as) ? { fin: 'fist' } : k0.L?.ik || kind === 'fist' ? arm(k0.L) : {}) }, R: { ...b.keys[0].R, ...(kind === 'fist' && /run/.test(as) ? { fin: 'fist' } : arm(k0.R)) } }], extra(P, t, c) { b.extra(P, t, c); for (const S of ik) set(P, `${S}.h`, 0, 0, 0); if (swing) { const w = sin(c.phase * TAU + PI - 1.75) * c.k; add(P, 'R.t', 0, 0.010 * w * w, 0.060 * w); } } }; };
 
@@ -54,14 +55,19 @@ const palms = (stand) => ({
     { t: 1.25, ...B0([0.000, -0.040, 0.045], 0.04, 0.02, 0.03), L: { ...arm(stand.L), ik: 0, ...F(0.026, 0, 0.120) }, R: { ...arm(stand.R), clav: [0, 0], ik: 0, u: [0.26, -0.93, 0.16], f: [0.10, -0.70, 0.70], h: [0.04, -0.60, 0.78], p: [-0.95, -0.20, 0], ...F(0.030, 0, -0.030, 0.25) } }] },
 });
 
-for (const [pre, stand, T, wide, kid] of [['m', MSTAND, MOVES_M, 0.022, false], ['c', CSTAND, MOVES_C, 0.012, true], ['w', WSTAND, MOVES_W, 0.004, false]]) {
+for (const [pre, stand, T, wide, kid] of [['m', MSTAND, MOVES_M, 0.022, false], ['c', CSTAND, MOVES_C, 0.012, true], ['w', WSTAND, MOVES_W, 0.004, false], ['e', ESTAND, MOVES_E, 0.020, false]]) {
   const put = (name, c) => { out[`${pre}_${name}`] = c; T[name] = `${pre}_${name}`; };
   for (const k of KINDS) {
-    const s = CLIPS[`${k}_idle`].keys[0], two = !!s.hold?.[0]; put(`${k}_idle`, still(`${k}_idle`, stand, { hold: s.hold, L: arm(s.L), R: arm(s.R) }, { open: two || k === 'fist', kid }));
+    const s = CLIPS[`${k}_idle`].keys[0], two = !!s.hold?.[0]; put(`${k}_idle`, still(`${k}_idle`, stand, { hold: s.hold, L: arm(s.L), R: arm(s.R) }, { open: two || k === 'fist', kid, live: pre === 'e' ? (P, t, c) => bend(P, c) : undefined }));
     for (const g of ['walk', 'run']) put(`${k}_${g}`, move(`${k}_${g}`, `${pre}_${g}`, CLIPS[`${k}_${g}`], k));
     for (const g of ['jump', 'spin']) if (CLIPS[`${k}_${g}`]) put(`${k}_${g}`, recast(`${k}_${g}`, CLIPS[`${k}_${g}`], stand, wide));
   }
   for (const n of ['bow', 'cast', 'wave', 'jump', 'spin']) put(n, recast(n, CLIPS[n], stand, wide)); for (const [n, c] of Object.entries(palms(stand))) put(n, c);
+}
+
+{ // 長者拄杖
+  const R = { ...arm(CLIPS.cane_idle.keys[0].R), ...CANE.R }, w = move('cane_walk', 'e_walk', { keys: [{ hold: CANE.hold, L: {}, R }] }, 'cane'); out.e_cane_idle = still('cane_idle', ESTAND, { hold: CANE.hold, L: CANE.L, R }, { live: (P, t, c) => bend(P, c) });
+  out.e_cane_walk = { ...w, extra(P, t, c) { w.extra(P, t, c); add(P, 'R.t', 0, 0, 0.085 * cos((c.phase - 0.02) * TAU) * c.k); } };
 }
 
 /* ── 待機架式 ── */

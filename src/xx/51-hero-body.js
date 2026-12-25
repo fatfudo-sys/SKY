@@ -9,9 +9,9 @@ const P = S.player, PL = XX.player, CFG = HERO.cfg = {
   budget: 5, budgetTitle: 28, share: .22, shareTitle: .6,   // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面，後者不超過 50 毫秒就不覺得卡）；機器很慢時放寬到幀時間的 share
   face: .57, shade: .54, sunMax: .84, skin: .88, skinShade: .92, hairShade: .80, shadeK: 1.10, cool: .72, rim: .85, rimFar: .22                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限；肌膚受光的最低亮度、肌膚與頭髮的背光至少是受光的幾倍；背光＝天光的幾倍、往灰靠多少（她的陰影色本身已偏藍，再乘藍天光會變成一身藍白）；輪廓光隨日光的比例、遠看時剩多少
 };
-// 其他人物（開發中，還沒有接上創角）：網址加 #cast=mYouth|mAdult|mChild|fChild，可再加 &hair=m_tail&outfit=xingbiao&type=square&brows=phoenix。
+// 其他人物（開發中，還沒有接上創角）：網址加 #cast=mYouth（或 mAdult、fYouth、fAdult、mChild、fChild、mElder、fElder），可再加 &hair=b_tail.f_mid&outfit=xingbiao&build=m_tall&type=m_refined&lids=…&brow=…&nose=…&lips=…&beard=…&mark=k_tear+k_dimple&age=…。
 // 只在這次開啟時有效：不看也不寫存檔裡的造型。沒有這一段就是漣月，走原本的路
-const CAST = (() => { const h = location.hash || '', g = k => { const m = new RegExp('[#&]' + k + '=(\\w+)').exec(h); return m ? m[1] : undefined; }, form = g('cast'); if (!/^(mYouth|mAdult|mChild|fChild)$/.test(form || '')) return null; const l = { form }, f = {}; for (const k of ['hair', 'outfit']) if (g(k)) l[k] = g(k); for (const k of ['type', 'brows']) if (g(k)) f[k] = g(k); if (f.type || f.brows) l.face = f; return { form, stage: /Child$/.test(form) ? 'child' : form === 'mAdult' ? 'adult' : 'youth', look: l }; })();
+const CAST = (() => { const h = location.hash || '', g = k => { const m = new RegExp('[#&]' + k + '=([\\w.+]+)').exec(h); return m ? m[1] : undefined; }, form = g('cast'); if (!/^[mf](Youth|Adult|Child|Elder)$/.test(form || '')) return null; const l = { form }, f = {}; for (const k of ['hair', 'outfit', 'build']) if (g(k)) l[k] = g(k); for (const k of ['type', 'lids', 'brow', 'nose', 'lips', 'beard', 'mark', 'age']) if (g(k)) f[k] = g(k); if (Object.keys(f).length) l.face = f; return { form, stage: form.slice(1).toLowerCase(), look: l }; })();
 HERO.cast = CAST ? { form: CAST.form, stage: CAST.stage } : null;
 /** 主角現在是不是幼年。情緣、道侶的一切功能都要先問這一句（98-bond、99-daolv） */
 XX.heroIsChild = () => !!(HERO.cast && HERO.cast.stage === 'child');

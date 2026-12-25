@@ -1,8 +1,6 @@
 // 女性臉型：一份青年底稿、一份成年底稿，加上八種臉（骨架＋自己配好的眼眉鼻嘴）。欄位說明見 docs/modules/figures-form.md。
 // 底稿不是漣月：下巴往前、鼻根與眉骨有轉折、唇下溝清楚（擁有者對側面的意見），頸由 female.js 的表決定。
-import { makeFace, faceHandles } from '../core/face.js';
-import { shapeFace } from './face_presets.js';
-import { LIDS, BROWS, NOSES, LIPS, setEyes } from './features.js';
+import { pack, faceSpec } from './face_presets.js';
 
 const youth = {
   sect: [
@@ -42,10 +40,7 @@ export const FACES_F = {
   f_heart: { name: '小巧心形', who: ['f'], long: 0.945, chin: 0.80, jaw: 0.955, cheek: 1.035, temple: 1.02, edge: 0.003, gap: 0.0012, shape: { apple: 2.4, zygoma: 1.0, socket: 2.8, chin: 1.8, chinW: 7 }, lids: 'e_deer', brow: 'b_worry', nose: 'n_up', lips: 'l_small', paint: { blush: 0.28 } },
   f_soft: { name: '柔長臉', who: ['f'], long: 1.035, chin: 1.16, jaw: 1.03, cheek: 0.985, temple: 0.98, edge: 0.002, shape: { apple: 1.8, zygoma: 1.0, socket: 2.8, chin: 1.8, chinW: 11, groove: 1.7 }, lids: 'e_droop', brow: 'b_straight', nose: 'n_straight', lips: 'l_full', paint: { blush: 0.18 } },
 };
-const ONE = { long: 1, chin: 1, jaw: 1, cheek: 1, temple: 1, edge: 0 }, pack = (spec) => { const F = makeFace(spec); return { spec, F, eye: [F.EYE.x, F.EYE.y], mouthY: F.MY, chinY: F.chinY, handles: faceHandles(F) }; };
-/** 底稿 → 套上臉型與五官。sel：{ type, lids, brow, nose, lips }（代號；沒寫用臉型配好的） */
-export function womanFace(stage, sel = {}) {
-  const T = FACES_F[sel.type] || FACES_F.f_egg, g = (k, t) => t[sel[k]] || t[T[k]], base = stage === 'adult' ? adult : youth;
-  const s = shapeFace(base, { ...ONE, ...T, nose: g('nose', NOSES), mouth: g('lips', LIPS) }); if (T.gap) s.eye = { ...s.eye, x: s.eye.x + T.gap };
-  return pack(setEyes(s, g('lids', LIDS), g('brow', BROWS), 'f', stage === 'adult' ? 0.95 : 1));
-}
+/** 底稿（給 face_elder.js 用） */
+export const BASE_F = { youth, adult };
+/** 底稿 → 套上臉型與五官。sel：{ type, lids, brow, nose, lips, mark, age }（代號；沒寫用臉型配好的） */
+export const womanFace = (stage, sel = {}) => pack(faceSpec(BASE_F[stage === 'adult' ? 'adult' : 'youth'], FACES_F[sel.type] || FACES_F.f_egg, sel, 'f', stage === 'adult' ? 0.95 : 1));

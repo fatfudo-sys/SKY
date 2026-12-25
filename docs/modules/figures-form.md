@@ -26,7 +26,10 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 | `anim/clips_men.js` | 男性的站、走、跑、展示 |
 | `forms/child.js`、`forms/face_child.js` | 幼年體型表與臉型規格（直筒軀幹、只有身高滑桿、`headK` 頭略大、`weaponK` 兵器小一號、五官拉點減半） |
 | `parts/hair_child.js`、`parts/robe_child.js` | 童髮四款 `c_crop`／`c_knot`／`c_buns`／`c_braids`；童裝兩套 `c_duanhe` 交領短褐、`c_jiaao` 夾襖束腳褲 |
-| `forms/face_presets.js` | 男性臉型四種、眉眼四種（青年、成年共用） |
+| `forms/face_presets.js` | 男性臉型八種 `FACES_M` 與共用的換臉函式 `shapeFace`、`faceSpec` |
+| `forms/features.js` | 共用表：眼、眉、鼻、嘴、鬍、記號、年紀線、膚色 |
+| `forms/elder.js`、`forms/face_elder.js`、`anim/clips_elder.js` | 長者（NPC）：體型由成年縮成、六種臉（男女共用）、站走跑與拄杖 |
+| `parts/beard_kit.js` | 五種鬍鬚；選了才由 `core/form.js` 加進身體零件 |
 | `anim/clips_child.js`、`anim/clips_forms.js` | 幼年的站走跑；男性與幼年的持械動作、徒手三式、單次動作與可換的架式 |
 | `parts/hair_kit.js`、`parts/hair_men.js` | 梳髮工具；男性髮型七款：`m_cloud` 雲鬢半攏（額前中分垂簾、左側一縷霜銀到尾、斜插如意簪）、`m_braid` 側編長辮、`m_half` 半束小冠、`m_tail` 高束馬尾、`m_loose` 披散長髮、`m_low` 低束長髮、`m_short` 武人短束 |
 | `parts/tailor_kit.js` | 裁衣工具：衣身、袖、領、下擺布片、腰帶、佩飾、褲、靴、曙日與雲紋 |
@@ -55,19 +58,32 @@ const a = await LY.createAvatar({ look: { form: 'mYouth', hair: 'm_tail', outfit
 
 ## 在遊戲裡看（還沒有接上創角）
 
-網址加 `#cast=mYouth`、`mAdult`、`mChild` 或 `fChild`；可再加 `&hair=m_tail&outfit=xingbiao&type=square&brows=phoenix`。只在這次開啟有效，不讀也不寫存檔裡的造型。
+網址加 `#cast=` 與八種體格之一（`mYouth mAdult fYouth fAdult mChild fChild mElder fElder`）；可再加 `&hair=b_tail.f_mid&outfit=xingbiao&build=m_tall&type=m_refined&mark=k_tear+k_dimple`，臉的欄位（`lids brow nose lips beard mark age`）都認得。只在這次開啟有效，不讀也不寫存檔裡的造型。
 沒有這一段就是漣月，走原本的路。`HERO.cast` 是目前的 `{ form, stage }`（漣月為 null），`HERO.height` 跟著體格。
 指定人物時 `HERO.setLook`、`preloadLook` 不做事，所以創角頁的捏臉對這些人物無效。拍照：`node tools/look.mjs --hash '#cast=mYouth' …`。
 
-## 同一底稿的不同臉
+## 臉、五官、身型的模板
 
 ```js
-look: { form: 'mAdult', face: { type: 'square', brows: 'narrow', eye: 'apricot' } }
+look: { form: 'mAdult', build: 'm_lean', face: { type: 'm_martial', lids: 'e_cold', beard: 'h_goat', mark: 'k_browscar+k_tear', age: 'a_light' }, colors: { skin: LY.SKINS.s_wheat.hex } }
+LY.faceChoices(LY.FORMS.mAdult)   // 創角頁列表：{ builds, types, lids, brow, nose, lips, beard, mark, age, skins }，每項 [{ id, name, hex? }]，已依體格篩好
 ```
 
-- `type`（`LY.FACE_TYPES`）：`square` 方正、`oval` 溫潤鵝蛋、`round` 圓朗、`gaunt` 瘦削。`brows`（`LY.BROW_EYES`）：`phoenix` 丹鳳劍眉、`droop` 垂尾溫眼平眉、`bright` 圓亮眼短濃眉、`narrow` 細長單瞼濃直眉。不寫＝底稿本人。
-- 改的是臉型規格本身，不是拉點，所以能與眼型、臉型、嘴型預設和拉點疊加。和 `form` 一樣只在建立時有效，之後 `setLook` 會忽略。漣月與幼年不收這兩欄。
-- 換了 `brows` 的人沒有左眉缺口（那是主角的記號）。
+- 臉型（`type`，合表是 `LY.FACE_TYPES`）：男 `LY.FACES_M` 八種 `m_refined` 清俊、`m_upright` 劍眉方正、`m_oval` 溫潤鵝蛋、`m_scholar` 寬額書生、`m_martial` 稜角武人、`m_boyish` 圓朗少年相、`m_cold` 瘦削冷面、`m_solid` 厚實敦厚；
+  長者 `LY.FACES_E` 六種（男女共用）`e_pine e_fortune e_eagle e_ruddy e_kind e_general`；幼年 `LY.FACES_C` 四種（男女共用）`c_round c_egg c_square c_point`；女 `LY.FACES_F` 見下節。每張臉自帶眼眉鼻嘴（長者連鬍、記號、年紀線），可以逐項換掉。
+- 男性不寫 `type` 就是主角本人的底稿；只寫 `brow` 之類的單項則換在主角的臉上，換了眉就沒有主角左眉的缺口。
+- 共用表 `LY.PARTS = { lids, brow, nose, lips, beard, mark, age }`，每筆有 `name`、`who`（`f` 女、`m` 男、`e` 長者、`c` 幼年），有的有 `at`（限定階段）。能不能用一律問 `faceChoices` 或 `faceKey`：鬍只給成年男性與男長者，青年與幼年沒有年紀線。加一種就在表裡加一筆。
+- 記號可疊三個，用 `+` 連；痣、疤、花鈿、虎牙是 `head_kit.js` 的 `details()` 畫在 `head_line` 網格上的細薄片（不多一次繪製），雀斑、曬斑、眼下淡青、水紋疤畫在臉的貼圖上。
+- 鬍：`h_shadow` 只著色；其餘多一次繪製，`h_long` 多一條骨鏈。髮色就是鬍色。
+- 眉的加料：`notch`／`notchR` 缺口、`tufts` 上竄的眉鋒、`hang` 垂毫。嘴的 `grin`（公釐）是平時就露出的開口，缺牙笑用。
+- 臉型表欄位：`long chin jaw cheek temple` 倍率、`edge` 下顎角前後、`gap` 眼距、`eyeK` 眼的大小、`low` 眉往下壓；成年底稿本來就寬，加寬加長會自動打折。
+- 這些和 `form` 一樣只在建立時有效。漣月不收。
+
+## 長者（`form.stage === 'elder'`，只給 NPC）
+
+- `mElder` 1.70 公尺、`fElder` 1.58 公尺：`forms/elder.js` 由成年體型縮成、肩線下滑。背彎是 `form.stoop`（弧度），在動作裡做（`clips_elder.js` 的 `bend`），骨架不改；身型 `e_gaunt` 清癯、`e_even` 勻稱、`e_stoop` 佝僂、`e_broad` 寬厚各自加減。
+- 動作：`e_idle`（男：左手負後，有長鬚或山羊鬚的人偶爾捋鬚）、`e_idle_f`（女：兩手疊在腹前）、`e_walk`、`e_run`；手持杖類兵器（`xizhang` 等）時是拄杖站與拄杖走，杖尾點地後留在原處（`avatar.js` 的 `tip`）。
+- 鬍的零件 `beard_kit.js`：`jaw(a, h)` 是下顎上的一點（a −1 右耳前 → 0 頦 → 1 左耳前；h 0 下顎線 → 1 上緣），新鬍式用它加 `lock` 疊。
 
 ## 女性的臉、共用五官表與身型
 
@@ -76,8 +92,7 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 ```
 
 - `LY.FACES_F`（`forms/face_women.js`）八種臉：`f_egg` 鵝蛋、`f_seed` 瓜子、`f_round` 圓臉、`f_diamond` 菱形、`f_cool` 清冷長臉、`f_square` 方頜英氣、`f_heart` 小巧心形、`f_soft` 柔長臉。每一種自帶合適的眼眉鼻嘴，不寫 `type` 是底稿。
-- `LY.PARTS`（`forms/features.js`）＝ `{ lids, brow, nose, lips }`，男、女、長者共用的四張表；每筆有 `name` 與 `who`（`'f'` 女、`'m'` 男、`'e'` 長者）。加新五官就在表裡加一筆；`LY.fits(form, entry)` 判斷能不能用，幼年一律不行。
-- `LY.BUILDS`（`forms/builds.js`）身型，改的是體型表本身（身高、腿長、肩、胸廓、腰、胯、四肢、頸），衣服跟著量。女性五種：`f_even` 勻稱、`f_tall` 修長、`f_heroic` 英挺、`f_petite` 嬌小、`f_soft` 圓潤。`applyBuild` 不分性別，男性加自己的列即可。
+- `LY.BUILDS`（`forms/builds.js`）身型，改的是體型表本身（身高、腿長、肩、胸廓、腰、胯、四肢、頸），衣服跟著量。女性五種：`f_even` 勻稱、`f_tall` 修長、`f_heroic` 英挺、`f_petite` 嬌小、`f_soft` 圓潤。男性五種 `m_even m_tall m_lean m_mighty m_broad`，長者四種見上節；幼年沒有。
 - 這些欄位和 `form` 一樣只在建立時有效；代號定了不改名。
 - 女性的站、走、跑在 `anim/clips_women.js`；手勢自然下垂，沒有蘭花指與大幅擺胯。髮型與衣服名單在 `forms/female.js`。
 - 並排比較：`node tools/cast.mjs 圖.png --who fYouth,fYouth --looks '[{"face":{"type":"f_egg"}},{"face":{"type":"f_cool"}}]' --hide hair,outfit --view face,q34,side`。
