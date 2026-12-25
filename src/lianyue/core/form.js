@@ -47,7 +47,7 @@ export function createAnatomy(T) {
   const J = JOINTS, S = J.L_upperArm, E = J.L_forearm, W = J.L_hand, TH = J.L_thigh, KN = J.L_calf, AN = J.L_foot, TO = J.L_toe, q = (S[1] - J.hips[1]) / 0.398;
   function bodyWeights(p) {
     const [x, y, z] = p, ax = Math.abs(x), sd = x >= 0 ? 'L_' : 'R_', out = {}, add = (b, w) => { if (w > 1e-4) out[b] = (out[b] || 0) + w; };
-    const kArm = smooth(S[1] - 0.098 * q, S[1] - 0.038 * q, y) * smooth(S[0] - 0.037 * q, S[0] + 0.025 * q, ax + (y - S[1]) * 0.10);
+    const kArm = smooth(S[1] - 0.098 * q, S[1] - 0.038 * q, y) * smooth(S[0] - 0.050 * q, S[0] + 0.045 * q, ax + (y - S[1]) * 0.10);
     if (kArm > 0) { const e = smooth(E[0] - 0.025 * q, E[0] + 0.025 * q, ax), h = smooth(W[0] - 0.013 * q, W[0] + 0.013 * q, ax); add(sd + 'upperArm', kArm * (1 - e)); add(sd + 'forearm', kArm * e * (1 - h)); add(sd + 'hand', kArm * e * h); }
     const rest = 1 - kArm, kLeg = smooth(TH[1] + 0.05 * q, TH[1] - 0.06 * q, y);
     if (kLeg > 0) { const l = smooth(-0.018 * q, 0.018 * q, x), kn = smooth(KN[1] + 0.045 * q, KN[1] - 0.045 * q, y), an = smooth(AN[1] + 0.03 * q, AN[1] - 0.02 * q, y), to = smooth(TO[2] - 0.015 * q, TO[2] + 0.012 * q, z) * smooth(AN[1] - 0.005 * q, AN[1] - 0.045 * q, y);

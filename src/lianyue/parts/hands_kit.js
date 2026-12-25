@@ -1,5 +1,5 @@
 // 手（漣月以外的體格）：掌與手指在漣月手的座標裡以距離場長出，再以腕為原點放大到體格的尺寸。
-// 粗細由 form.hand 給：k 長度倍率、fat 指粗、palm 掌寬。做到腕上約 5 公分，其上由袖口蓋住。骨名、次序與漣月相同。
+// 粗細由 form.hand 給：k 長度倍率、fat 指粗、palm 掌寬。做到腕上約 10 公分，其上由袖口蓋住。骨名、次序與漣月相同。
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -22,12 +22,12 @@ export async function build(ctx) {
   const FG = Object.fromEntries(FN.map((n) => [n, { j: JO[n].j.map(wide), r: JO[n].r.map((r, i) => r * fat * (i === 3 ? 1.06 : 1)) }]));
   const fingerSDF = (p, f) => { let d = 1; for (let i = 0; i < 3; i++) d = smin(d, cone(p, f.j[i], f.j[i + 1], f.r[i], f.r[i + 1], i < 2 ? 0.0007 : -0.0003), 0.0016); return d; };
   function palmSDF(p) {
-    const x = clamp(p[0], 0.44, 0.515), w = smooth(0.440, 0.522, p[0]), k = Math.hypot((p[1] - lerp(1.3230, 1.3205, w)) / (lerp(0.0222, 0.0134, w) * fat), (p[2] + 0.018) / (lerp(0.0232, 0.0208, w) * PW)), e = (k - 1) * 0.0150; let d = Math.hypot(Math.max(e, 0), p[0] - x) + Math.min(e, 0);
+    const x = clamp(p[0], 0.40, 0.515), w = smooth(0.440, 0.522, p[0]), k = Math.hypot((p[1] - lerp(1.3230, 1.3205, w)) / (lerp(0.0222, 0.0134, w) * fat), (p[2] + 0.018) / (lerp(0.0232, 0.0208, w) * PW)), e = (k - 1) * 0.0150; let d = Math.hypot(Math.max(e, 0), p[0] - x) + Math.min(e, 0);
     for (const [n, z, r] of [['index', -0.0075, 0.0095], ['middle', -0.0145, 0.0100], ['ring', -0.0215, 0.0096], ['pinky', -0.0275, 0.0088]]) { const f = FG[n]; d = smin(d, cone(p, wide([0.512, 1.3205, z]), [f.j[0][0] - 0.001, f.j[0][1] - 0.0012, f.j[0][2]], r * fat, f.r[0] + 0.0014), 0.014); }
     d = smin(d, cone(p, wide([0.508, 1.3150, -0.004]), wide([0.533, 1.3050, 0.0165]), 0.0112 * fat, 0.0070 * fat), 0.013); return smin(d, cone(p, wide([0.530, 1.3110, 0.0115]), wide([0.549, 1.3175, 0.0045]), 0.0044, 0.0048), 0.012);
   }
   const joinSDF = (d, f, n) => smin(d, f, n === 'thumb' ? 0.008 : 0.0055);
-  const stub = (p) => { const d = palmSDF(p); let f = d; for (const n of FN) { const F = FG[n], k = n === 'thumb' ? 1 : 0; f = Math.min(f, joinSDF(d, Math.max(fingerSDF(p, F) + 0.0003, dot(sub(p, F.j[k]), norm(sub(F.j[k + 1], F.j[k]))) - 0.0085), n)); } return Math.max(f, 0.458 - p[0]); };
+  const stub = (p) => { const d = palmSDF(p); let f = d; for (const n of FN) { const F = FG[n], k = n === 'thumb' ? 1 : 0; f = Math.min(f, joinSDF(d, Math.max(fingerSDF(p, F) + 0.0003, dot(sub(p, F.j[k]), norm(sub(F.j[k + 1], F.j[k]))) - 0.0085), n)); } return Math.max(f, 0.414 - p[0]); };
   function weights(p, S = 'L_') {
     const h = smooth(0.456, 0.534, p[0]); if (p[0] < 0.505) return [[S + 'forearm', 1 - h], [S + 'hand', h]].filter((e) => e[1] > 1e-4);
     const ds = FN.map((n) => fingerSDF(p, FG[n])), m = Math.min(...ds), o = {}; let tot = 0; const put = (b, w) => { if (w > 1e-4) o[b] = (o[b] || 0) + w; };
@@ -46,7 +46,7 @@ export async function build(ctx) {
     const r = { name: o.name, outlineScale: o.outlineScale ?? 0.85, skin: (p, i) => sk[i], color: (p, i) => co[i], shade: (p, i) => sh[i] }; rig.add(g, skin, r); rig.add(kit.mirrorX(g), skin, { ...r, skin: (p, i) => sk[i].map(([b, w]) => [kit.swapLR(b), w]) });
   };
   const tint = (p) => { let k = 0; for (const n of FN) { const f = FG[n]; k = Math.max(k, 0.45 * smooth(0.012, 0.002, Math.hypot(...sub(p, f.j[3])))); if (n !== 'thumb') k = Math.max(k, 0.26 * smooth(0.0085, 0.002, Math.hypot(...sub(p, add(f.j[0], [0, 1, 0], 0.005)))), 0.20 * smooth(0.0065, 0.002, Math.hypot(...sub(p, add(f.j[1], [0, 1, 0], 0.004))))); } return [1, lerp(1, 0.80, k), lerp(1, 0.76, k)]; };
-  both(await kit.fromSDFLazy(rest, stub, [[0.450, 1.278, -0.056], [0.584, 1.350, 0.042]], 0.0053, { normalEps: 0.0016 }), { name: 'arms_skin', skin: weights, color: tint });
+  both(await kit.fromSDFLazy(rest, stub, [[0.405, 1.278, -0.056], [0.584, 1.350, 0.042]], 0.0053, { normalEps: 0.0016 }), { name: 'arms_skin', skin: weights, color: tint });
   for (const n of FN) {
     await rest(); const f = FG[n], k0 = n === 'thumb' ? 1 : 0, J = f.j.slice(k0), d0 = norm(sub(J[1], J[0])), dl = norm(sub(f.j[3], f.j[2])), F = (p) => joinSDF(palmSDF(p), fingerSDF(p, f), n);
     const c = kit.curve([add(J[0], d0, -0.004), ...J]), nu = 8, nv = 14, VC = 10 / 14, refUp = n === 'thumb' ? [0.25, 0.75, 0.62] : [0, 1, 0];

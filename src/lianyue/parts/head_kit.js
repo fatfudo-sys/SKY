@@ -54,7 +54,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
       angry: { lidIn: 2.6 * eK, lidU: -0.8 * eK, lidL: 1.0 * eK, browIn: -3.6, browOut: 1.0, browPull: 2.2, smile: -0.7 },
       sad: { lidOut: 2.2 * eK, lidU: -1.2 * eK, browIn: 2.8, browOut: -1.6, browPull: 0.8, smile: -0.8 },
       surprised: { lidU: 1.9, lidL: -0.8, browUp: 3.4, oU: 0.8, oL: 3.4, jaw: 2.2, narrow: 0.36 },
-      A: { oU: 1.4, oL: 7.8, jaw: 4.6, narrow: 0.04 }, O: { oU: 2.0, oL: 4.8, jaw: 3.2, narrow: 0.48, round: 1 },
+      A: { oU: 1.4, oL: 7.8, jaw: 4.6, narrow: 0.04 }, O: { oU: 2.2, oL: 5.0, jaw: 3.2, narrow: 0.60, round: 1 },
     };
   let WM = SP.mouth.w; // 嘴半寬 mm（建網格時對齊到欄）
   const mouthOpen = (ax) => Math.pow(Math.max(0, 1 - (ax / WM) ** 2), 0.62);
@@ -125,7 +125,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   for (let i = 0; i < NC; i++) { const k = (i + 1) % NC; idx.push(poleT, vid[0][0][i], vid[0][0][k], poleB, vid[1][NR - 1][k], vid[1][NR - 1][i]); }
 
   /* 附加頂點（眼瞼厚度、口腔）：以主網格頂點 + 位移描述 */
-  const uvF = (x, y, z) => [0.5 + (x + Math.sign(x) * 0.0038 * Math.log(1 + Math.exp((0.062 - z) / 0.007))) / 0.3, (y - 1.41) / 0.21]; // 側面依深度展開，避免貼圖拉長
+  const uvF = (x, y, z) => [0.5 + (x + Math.sign(x) * 0.0038 * Math.log(1 + Math.exp((0.062 - z) / 0.007))) / 0.3, (y - 1.395) / 0.225]; // 側面依深度展開，避免貼圖拉長
   const extra = []; // {pos(p), n, uv, col, face, ol}
   const base = V.length, addX = (o) => base + extra.push(o) - 1;
   const lashC = rgb('#7a3b34'), rimLo = rgb('#e9b3a2'), white = [1, 1, 1];
@@ -177,7 +177,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
     nor.set(n, i * 3); if (!v.pole && v.c.back) sh[i] = 1 - 0.35 * smooth(1.486, 1.464, q[1]); face[i] = v.pole ? 0 : v.c.back ? 0 : 1 - smooth(0.93, 1.0, v.c.X);
     if (!v.pole && !v.c.back) { // 描邊：眼、口周圍歸零，鼻尖減弱
       const lx = (Math.abs(q[0]) - EYE.x) / MM, ly = (q[1] - EYE.y) / MM, e = Math.hypot(lx / 27, ly / 18), m = Math.hypot(q[0] / ((WM + 4) * MM), (q[1] - MOUTH.y) / 0.0017);
-      ol[i] = Math.min(smooth(0.95, 1.35, e), smooth(0.8, 1.3, m)) * (1 - 0.35 * gauss(q[0] / MM, 9) * gauss((q[1] - TIP) / MM, 9));
+      ol[i] = Math.min(smooth(0.95, 1.35, e), smooth(0.8, 1.3, m)) * (1 - 0.35 * gauss(q[0] / MM, 9) * gauss((q[1] - TIP) / MM, 9)) * (1 - 0.85 * gauss(q[0] / MM, 13) * gauss((q[1] - MOUTH.y - 0.012) / MM, 9)); // 人中一帶減弱，避免正面出現雜線
     }
   });
   extra.forEach((e, k) => { const i = base + k; uv.set(e.uv || [0.03, 0.5], i * 2); nor.set(e.auto ? [gn[i * 3], gn[i * 3 + 1], gn[i * 3 + 2]] : nrm(e.n), i * 3); colr.set(e.col, i * 3); face[i] = e.face; ol[i] = e.ol; if (e.sh) sh[i] = e.sh; });
@@ -185,7 +185,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
 
   /* 5. 臉部貼圖：腮紅、唇、眼影（髮際線與明暗由 shader 解析計算） */
   const faceTex = canvasTex(1024, 1024, (x, W, Hh) => {
-    const X = (m) => (0.5 + m / 300) * W, Y = (y) => (1 - (y - 1.41) / 0.21) * Hh, K = W / 300; // mm → px
+    const X = (m) => (0.5 + m / 300) * W, Y = (y) => (1 - (y - 1.395) / 0.225) * Hh, K = W / 300; // mm → px
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, Hh);
     const blob = (cx, cy, rx, ry, c, a, rot = 0) => { x.save(); x.translate(X(cx), Y(cy)); x.rotate(rot); x.scale(rx * K, ry * Hh / 210); const gr = x.createRadialGradient(0, 0, 0, 0, 0, 1); const [r, g2, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); for (let i = 0; i <= 8; i++) { const t = i / 8; gr.addColorStop(t, `rgba(${r},${g2},${b},${a * Math.pow(1 - t * t, 1.6)})`); } x.fillStyle = gr; x.fillRect(-1, -1, 2, 2); x.restore(); };
     paintFace(x, { X, Y, K, W, Hh, blob });
@@ -214,8 +214,8 @@ float faceT(vec3 p){
   float ny = clamp((31.-q.y)/37., 0., 1.), y0 = q.y - ny0*ny;
   T -= (.18+.07*k) * gs(q.x+mix(11.5,5.6,ny), mix(3.4,3.9,ny)) * smoothstep(-11.,-4.5,y0-(q.x+6.)*.45) * (1.-smoothstep(20.,42.,q.y));   // 鼻側影：由眉頭直落到鼻翼
   T -= .11*k * gs(q.x+17., 7.5) * gs(q.y-32., 9.);          // 眼窩內側先入影
-  T += .15 * gs(q.x+32. + (q.y+2.)*.25, 10.) * gs(q.y-3., 9.);   // 臉頰光三角
-  T -= .075*k * gs(q.x+40. - (q.y+14.)*.45, 9.) * gs(q.y+15., 12.); // 顴下斜影
+  T += .11 * gs(q.x+32. + (q.y+2.)*.25, 10.) * gs(q.y-3., 9.);   // 臉頰光三角
+  T -= .05*k * gs(q.x+40. - (q.y+14.)*.45, 9.) * gs(q.y+15., 12.); // 顴下斜影
   T -= .06 * gs(q.x+30., 17.) * gs(q.y+31.-my, 14.);        // 嘴側較早入影
   T -= .05*k * smoothstep(-26.,-44.,q.y-my) * smoothstep(8.,30.,abs(q.x)); // 下顎線
   T += .05 * smoothstep(40., 85., q.y);
@@ -382,7 +382,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
     band(sg, (t) => { const q = cr(t); return [q[0], q[1] - 0.26 * Math.sin(Math.PI * clamp(t, 0.02, 0.98))]; }, (t) => { const q = cr(t); return [q[0], q[1] + 0.26 * Math.sin(Math.PI * clamp(t, 0.02, 0.98))]; }, 20, 1, () => ({ lid: 'skin', lift: 0.22 }), (t) => mixc(rgb('#a5685c'), rgb('#d6a08f'), Math.max(smooth(0.7, 1, t), 1 - smooth(0, 0.25, t))));
     // 眉：前端斜切、中段最厚、尾端收尖；角色左眉尾有一處缺口（三個年紀都在）
     const B0 = SP.brow, br = path2(B0.path), NB = 40, bw = (t) => { let w = B0.half * (0.70 + 0.30 * smooth(0, 0.30, t)) * Math.pow(1 - Math.pow(t, 3.2), 0.85); if (sg > 0 && B0.notch) w *= smooth(0.35, 1, Math.abs(t - B0.notch[0]) / B0.notch[1]); return Math.max(w, 0.02); };
-    const id = []; for (let i = 0; i <= NB; i++) { const t = i / NB, c = br(t), c2 = br(Math.min(1, t + 0.01)), c1 = br(Math.max(0, t - 0.01)), T = nrm([c2[0] - c1[0], c2[1] - c1[1], 0]); id.push([]); for (let k = 0; k <= 4; k++) { const v = k / 2 - 1, o = v * bw(t), slant = (1 - smooth(0, 0.14, t)) * (-2.6 * v) * 0.9, lx = c[0] - T[1] * o - slant * T[0] * -1 * 0.8, ly = c[1] + T[0] * o; id[i].push(addL({ col: mixc(browC, browL, 0.30 * (k === 2 ? 1 : 0) + 0.35 * (1 - smooth(0, 0.12, t))), pos: (p) => { const s = clamp((c[0] + 21.5) / 50), dy = p.browUp + p.browIn * Math.pow(1 - s, 1.5) + p.browOut * Math.pow(s, 1.4), x = EYE.x + (lx - p.browPull * (1 - s)) * MM, y = EYE.y + (ly + dy) * MM; return [sg * x, y, faceZ(x, y) + (0.22 + [0, 0.30, 0.38, 0.30, 0][k]) * MM]; } })); } }
+    const id = []; for (let i = 0; i <= NB; i++) { const t = i / NB, c = br(t), c2 = br(Math.min(1, t + 0.01)), c1 = br(Math.max(0, t - 0.01)), T = nrm([c2[0] - c1[0], c2[1] - c1[1], 0]); id.push([]); for (let k = 0; k <= 4; k++) { const v = k / 2 - 1, o = v * bw(t), slant = (1 - smooth(0, 0.14, t)) * (-2.6 * v) * 0.9, lx = c[0] - T[1] * o - slant * T[0] * -1 * 0.8, ly = c[1] + T[0] * o; id[i].push(addL({ col: mixc(browC, browL, 0.30 * (k === 2 ? 1 : 0) + 0.35 * (1 - smooth(0, 0.12, t))), pos: (p) => { const s = clamp((c[0] + 21.5) / 50), dy = p.browUp + p.browIn * Math.pow(1 - s, 1.5) + p.browOut * Math.pow(s, 1.4), x = EYE.x + (lx - p.browPull * (1 - s)) * MM, y = EYE.y + (ly + dy) * MM; return [sg * x, y, faceZ(x, y) + (0.45 + [0, 0.30, 0.38, 0.30, 0][k]) * MM]; } })); } }
     for (let i = 0; i < NB; i++) for (let k = 0; k < 4; k++) { const a = id[i][k], b = id[i + 1][k], c = id[i][k + 1], d = id[i + 1][k + 1]; sg > 0 ? LI.push(a, b, c, b, d, c) : LI.push(a, c, b, b, c, d); }
   }
   // 口線：上、下唇緣各一條，靜止時重合成一條兩端漸細的線
@@ -436,16 +436,15 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
     const U = polyfit(UP, XI, 19, 5), D = polyfit(LO, XI, 19.5, 5), P = SP.paint, L = SP.mouth, K = SP.hairline, v3 = (...a) => ({ value: new GX.Vector3(...a) }), v4 = (...a) => ({ value: new GX.Vector4(...a) });
     return { uHDy: { value: DY }, uLidA: v3(U[0], U[1], U[2]), uLidB: v3(U[3], U[4], U[5]), uLidC: v3(D[0], D[1], D[2]), uLidD: v3(D[3], D[4], D[5]), uFeat: v4(EYE.x / MM, F.MY, TIP + 0.0030, XO), uLipS: v4(WM, L.up, L.lo, L.curve), uHairK: v4(K.up, K.peak, K.temple, 0), uPlane: v4(P.plane, P.under, P.nose, P.nose * 0.55) };
   }
-  /** 臉部貼圖：淡血色、眼窩、鼻頭與下巴的暖色；成年再加兩道很淡的紋與鬍青 */
+  /** 臉部貼圖：淡血色、眼窩、鼻頭與下巴的暖色；成年再加眼尾一道很淡的紋與鬍青 */
   function paintFace(x, { X, Y, K, Hh, blob }) {
     const P = SP.paint, my = F.MY;
     for (const s of [1, -1]) {
-      blob(s * 47, 1.5010, 32, 15, '#f4a898', P.blush, s * 0.12); blob(s * 58, 1.4720, 24, 26, '#e6a58e', 0.10 * P.plane, s * 0.4);
+      blob(s * 47, 1.5010, 32, 15, '#f4a898', P.blush, s * 0.12); 
       for (const [bx, by, rx, ry, a] of [[22, 1.5345, 8, 7, 0.30], [32, 1.5385, 11, 5, 0.20], [44, 1.5390, 13, 4.5, 0.18], [58, 1.5370, 13, 6, 0.26]]) blob(s * bx, by, rx, ry, '#dc927c', a * P.shadow * 1.5, s * 0.15);
       blob(s * 44, 1.5100, 15, 3.0, '#e9a896', 0.22 * P.shadow);
-      if (P.lines) { // 年紀：眼尾一筆、法令一筆，都很淡
-        x.lineCap = 'round'; x.strokeStyle = 'rgba(176,112,94,.34)'; x.lineWidth = 0.75 * K; x.beginPath(); x.moveTo(X(s * 63.5), Y(1.5225)); x.quadraticCurveTo(X(s * 66), Y(1.5205), X(s * 69), Y(1.5165)); x.stroke();
-        x.strokeStyle = 'rgba(176,112,94,.26)'; x.lineWidth = 0.9 * K; x.beginPath(); x.moveTo(X(s * 13.5), Y(1.4830)); x.quadraticCurveTo(X(s * 19), Y(1.4775), X(s * 21.5), Y(1.4685)); x.stroke();
+      if (P.lines) { // 年紀：眼尾一筆，很淡
+        x.lineCap = 'round'; x.strokeStyle = 'rgba(176,112,94,' + 0.4 * P.lines + ')'; x.lineWidth = 0.75 * K; x.beginPath(); x.moveTo(X(s * 63.5), Y(1.5225)); x.quadraticCurveTo(X(s * 66), Y(1.5205), X(s * 69), Y(1.5165)); x.stroke();
       }
     }
     blob(0, TIP - 0.002, 8, 4, '#eea28e', 0.22); blob(0, F.chinY + 0.004, 13, 5, '#eda792', 0.18);

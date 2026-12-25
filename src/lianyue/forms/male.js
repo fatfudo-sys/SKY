@@ -9,7 +9,7 @@ const MEN = { sex: 'm', parts: ['head_men', 'hands_kit'], sliders: ['height', 'h
   hairs: { m_plain: { name: '束髮（暫）', parts: ['hair_men:m_plain'], slots: ['silver'] } },
   outfits: { m_plain: { name: '素布衣（暫）', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
-const COLORS = { hair: '#262b38', hairTip: '#a9b4c8', iris: '#4fa39a', a_main: '#f3efe6', a_teal: '#3f6f7a', a_navy: '#25313d', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };
+const COLORS = { hair: '#262b38', hairTip: '#a9b4c8', iris: '#43948f', a_main: '#f3efe6', a_teal: '#3f6f7a', a_navy: '#25313d', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };
 const look = { outfit: 'm_plain', hair: 'm_plain', colors: {}, body: {}, face: { eye: 'apricot', pts: {} } };
 
 export const mYouth = { ...MEN, id: 'mYouth', name: '男・青年', stage: 'youth', H: 1.80, face: FACE_MEN.mYouth, look, colors: { ...COLORS, skin: '#f9e3d3' }, hand: hand(1.20, 1.10, 1.10), foot: { ankleY: 0.088, ankleZ: -0.030, ballZ: 0.058, heelZ: -0.078 },

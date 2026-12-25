@@ -4,12 +4,12 @@ export async function build(ctx) {
   const { GX, rig, kit, anat, toon, PAL, form, chainW, rest } = ctx, { lerp, clamp, smooth, ease } = kit, PI = Math.PI, DY = form.headDy, HL = form.face.spec.hairline, child = form.stage === 'child'; void child;
   const cH = new GX.Color(PAL.hair), cT = new GX.Color(PAL.hairTip), tip = [cT.r / cH.r, cT.g / cH.g, cT.b / cH.b], tint = (k) => tip.map((v) => lerp(1, v, k));
   const SH = { shade: '{ float s = smoothstep(.30,.95,vShade); base *= mix(vec3(.52,.55,.66), vec3(1.), s); vec3 hv = normalize(vW - uHeadC); float b = exp(-pow((hv.y-.50+.05*sin(vUv.x*37.))/.075, 2.)); extra += vec3(.16,.19,.27)*b*s*step(.2,hv.y)*lit; }', fpars: 'uniform vec3 uHeadC;' };
-  const mat = toon({ name: 'hmen_hair', kind: 'hair', tint: 'hair', color: PAL.hair, spec: '#000000', recv: 0, soft: 0.10, rim: 0.4, side: GX.DoubleSide, hook: SH }), silver = toon({ name: 'hmen_silver', kind: 'metal', tint: 'silver', color: '#cfd6e2', line: '#4e5468' });
+  const mat = toon({ name: 'hmen_hair', kind: 'hair', tint: 'hair', color: PAL.hair, spec: '#000000', recv: 0, soft: 0.10, rim: 0.12, side: GX.DoubleSide, hook: SH }), silver = toon({ name: 'hmen_silver', kind: 'metal', tint: 'silver', color: '#cfd6e2', line: '#4e5468' });
   const H = form.anat.HEAD, C = [0, H.c[1] + 0.004, H.c[2]], f = anat.headSDF, nrm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
   const out = (d, off) => { const o = C.map((v, i) => v + d[i] * 0.30), h = anat.hit(o, d.map((v) => -v), off, f, 0.3); return h ? h.p : C.map((v, i) => v + d[i] * 0.09); };
   /* 梳攏的髮帽：以束髮點為極點 */
   const P0 = nrm([0, 0.90, -0.44]), E1 = nrm([0, 0.44, 0.90]), dir = (a, s) => [Math.sin(a) * Math.sin(s), P0[1] * Math.cos(s) + E1[1] * Math.cos(a) * Math.sin(s), P0[2] * Math.cos(s) + E1[2] * Math.cos(a) * Math.sin(s)];
-  const K = HL.up, T = HL.temple, edge = ease([[0, 1.6125 + K], [0.07, 1.6145 + K], [0.16, 1.6130 + K + T], [0.23, 1.6040 + K + T], [0.29, 1.5880 + T * 0.6], [0.36, 1.5640], [0.42, 1.5440], [0.475, 1.5180], [0.52, 1.5230], [0.575, 1.5240], [0.615, 1.4960], [0.67, 1.4760], [0.80, 1.4640], [1, 1.4660]]);
+  const K = HL.up, T = HL.temple, edge = ease([[0, 1.6125 + K], [0.07, 1.6145 + K], [0.16, 1.6060 + K], [0.23, 1.5960 + K], [0.29, 1.5830], [0.36, 1.5640], [0.42, 1.5440], [0.475, 1.5180], [0.52, 1.5230], [0.575, 1.5240], [0.615, 1.4960], [0.67, 1.4760], [0.80, 1.4640], [1, 1.4660]]);
   const NA = 120, lim = Array.from({ length: NA + 1 }, (_, i) => { const a = i / NA * PI; for (let s = 0.35; s < 2.95; s += 0.012) { const p = out(dir(a, s), 0); if (p[1] - DY < edge(Math.atan2(Math.abs(p[0]), p[2] - C[2]) / PI)) return s; } return 2.95; });
   const sM = (a) => { const x = Math.min(Math.abs(a), PI) / PI * NA, i = Math.min(NA - 1, Math.floor(x)); return lerp(lim[i], lim[i + 1], x - i); }; await rest();
   const groove = (a) => { const q = a * 11 + 0.7 * Math.sin(a * 5 + 1) + 0.4 * Math.sin(a * 13), r = a * 29 + Math.sin(a * 7); return 0.72 * Math.pow(Math.abs(Math.sin(q)), 0.7) + 0.28 * Math.abs(Math.sin(r)); };
@@ -28,12 +28,12 @@ export async function build(ctx) {
   for (const s of [1, -1]) {
     const long = s > 0 ? 1 : 0.90, X = (x) => x * s;
     // 主鬢髮：由中分處揚起，沿額角彎下，垂在頰側
-    const p = [Q(X(0.010), 1.6260, 0.004), Q(X(0.026), 1.6270, 0.014), Q(X(0.050), 1.6020, 0.015), [X(0.0720), 1.566 + DY, 0.046], [X(0.0790), 1.525 + DY, 0.043], [X(0.0760), 1.484 + DY, 0.042], [X(0.0710), 1.484 - 0.060 * long + DY, 0.050], [X(0.0735), 1.484 - 0.105 * long + DY, 0.056]];
+    const p = [Q(X(0.008), 1.6340, 0.004), Q(X(0.024), 1.6330, 0.012), Q(X(0.050), 1.6100, 0.013), [X(0.0720), 1.566 + DY, 0.046], [X(0.0790), 1.525 + DY, 0.043], [X(0.0760), 1.484 + DY, 0.042], [X(0.0710), 1.484 - 0.060 * long + DY, 0.050], [X(0.0735), 1.484 - 0.105 * long + DY, 0.056]];
     const C1 = rig.chain(`hair_${s > 0 ? 'L' : 'R'}_side`, 'head', p.slice(3), { stiffness: 0.30, damping: 0.25, gravity: 0.6, radius: 0.006, wind: 0.6 });
     const cw = (t) => chainW(C1, t), sk = (q, i, uv) => { const t = (uv[1] - 0.40) / 0.60; return t <= 0 ? [['head', 1]] : cw(clamp(t)); }; lock(p, 0.0098, 0.0034, sk, { k0: 0.5, segs: 40 });
-    lock([Q(X(0.013), 1.6235, 0.003), Q(X(0.025), 1.6190, 0.011), Q(X(0.040), 1.5950, 0.012), Q(X(0.051), 1.5700, 0.010), Q(X(0.056), 1.5480, 0.007)], 0.0064, 0.0024, 'head', { k0: 0.3 });
-    lock([Q(X(0.004), 1.6240, 0.003), Q(X(0.013), 1.6165, 0.010), Q(X(0.024), 1.5960, 0.010), Q(X(0.031), 1.5770, 0.008)], 0.0045, 0.0019, 'head', { k0: 0.25 });
-    lock([Q(X(0.040), 1.6180, 0.004), Q(X(0.056), 1.6000, 0.010), [X(0.0785), 1.566 + DY, 0.028], [X(0.0835), 1.530 + DY, 0.026], [X(0.0800), 1.490 + DY, 0.030]], 0.0078, 0.0030, 'head', { k0: 0.3 });
+    lock([Q(X(0.012), 1.6310, 0.004), Q(X(0.025), 1.6190, 0.011), Q(X(0.040), 1.5950, 0.012), Q(X(0.051), 1.5700, 0.010), Q(X(0.056), 1.5480, 0.007)], 0.0064, 0.0024, 'head', { k0: 0.3 });
+    lock([Q(X(0.004), 1.6310, 0.004), Q(X(0.013), 1.6165, 0.010), Q(X(0.024), 1.5960, 0.010), Q(X(0.031), 1.5770, 0.008)], 0.0045, 0.0019, 'head', { k0: 0.25 });
+    lock([Q(X(0.030), 1.6340, 0.004), Q(X(0.055), 1.6100, 0.010), [X(0.0785), 1.566 + DY, 0.028], [X(0.0835), 1.530 + DY, 0.026], [X(0.0800), 1.490 + DY, 0.030]], 0.0078, 0.0030, 'head', { k0: 0.3 });
   }
   /* 披背的長髮：五條骨鏈，兩層髮束 */
   const n = 5, y0 = 1.512 + DY, yE = form.joints.hips[1] + 0.10, J = form.joints, seg = 6, bz = (y) => { const [, , zb] = anat.torsoAt(clamp(y, J.hips[1], J.neck[1])); return zb - 0.022; }, line = (k, d) => Array.from({ length: seg + 1 }, (_, i) => { const t = i / seg, y = lerp(y0, yE + 0.05 * Math.abs(k) ** 2, t); return [k * lerp(0.062, 0.088, smooth(0, 0.5, t)), y, lerp(-0.070 + 0.030 * k * k, Math.min(bz(y), -0.095) + 0.022 * k * k, smooth(0, 0.32, t)) - d]; });
