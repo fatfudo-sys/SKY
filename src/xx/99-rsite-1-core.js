@@ -47,18 +47,18 @@ function net(o, ti, tj) {
   for (let q = 0; q < nv; q++) { const a = q * 3, x = pos[a], y = pos[a + 1], z = pos[a + 2], c = o.col ? C[Math.round((z - Z0) / s + 1) * m + Math.round((x - X0) / s + 1)] : 0, t = o.tint ? o.tint(x, y, z, nor[a], nor[a + 1], nor[a + 2], c || null) : [1, 1, 1]; tint[a] = t[0]; tint[a + 1] = t[1]; tint[a + 2] = t[2]; ao[q] = o.ao ? o.ao(x, y, z, nor[a], nor[a + 1], nor[a + 2], c || null) : 1; }
   return { pos, nor, ix, tint, ao, nv };
 }
-R.skinStat = { tris: 0, ms: 0 };
+R.skinStat = { tris: 0, ms: 0, max: 0 };
 R.skin = function (o) {
   for (let tj = Math.floor(o.z0 / T); tj * T < o.z1; tj++) for (let ti = Math.floor(o.x0 / T); ti * T < o.x1; ti++) {
     if (o.col && !o.keepEmpty) { let hit = false; for (let a = 0; a <= 4 && !hit; a++) for (let b = 0; b <= 4 && !hit; b++) if (o.col((ti + a / 4) * T, (tj + b / 4) * T) !== null) hit = true; if (!hit) continue; }
     let N; K.add({ x: (ti + .5) * T, z: (tj + .5) * T, one: true, grp: o.grp, k: o.name || 'rock', solid: o.solid, fn(b, lod) {
-      if (N === undefined) { const t0 = performance.now(); N = net(o, ti, tj); R.skinStat.ms += performance.now() - t0; if (N) R.skinStat.tris += N.ix.length / 3; } if (!N) return;
+      if (N === undefined) { const t0 = performance.now(); N = net(o, ti, tj); { const t = performance.now() - t0; R.skinStat.ms += t; R.skinStat.max = Math.max(R.skinStat.max, t); } if (N) R.skinStat.tris += N.ix.length / 3; } if (!N) return;
       const i0 = b.nv, lm = []; for (const l of o.lamps || []) if (l.x > ti * T - l.R * 3 && l.x < (ti + 1) * T + l.R * 3 && !l.cool && l.z > tj * T - l.R * 3 && l.z < (tj + 1) * T + l.R * 3) lm.push(l.x, l.y, l.z, l.R * 1.2, (l.k || 1) * .85);
       const cool = (o.lamps || []).filter(l => l.cool);                                           // 冷色光（玉、水、月）：燈光線路是暖色的，改乘進岩色
       b.lt = lm.length ? lm : null; b.mat(o.mat == null ? M.ROCK : o.mat); b.seed(o.seed || 40); b.ao(1); b.need(N.nv * 2, N.ix.length); const fm = o.floorMat, X0 = Math.round(ti * T / 48) * 48, Z0 = Math.round(tj * T / 48) * 48, up = fm == null ? null : new Uint8Array(N.nv);
       if (up) for (let q = 0; q < N.nv; q++) up[q] = N.nor[q * 3 + 1] > .8 && !(o.notFloor && o.notFloor(N.pos[q * 3], N.pos[q * 3 + 1], N.pos[q * 3 + 2])) ? 1 : 0;
       const put = (q, fl) => { const a = q * 3, nx = N.nor[a], ny = N.nor[a + 1], nz = N.nor[a + 2]; let r = N.tint[a], g = N.tint[a + 1], u = N.tint[a + 2];
-        for (const l of cool) { const dx = l.x - N.pos[a], dy = l.y - N.pos[a + 1], dz = l.z - N.pos[a + 2], d = hyp(dx, dy, dz), w = (l.k || 1) * 1.6 / (1 + d * d / (l.R * l.R * .3)) * (.45 + .55 * Math.max(0, (dx * nx + dy * ny + dz * nz) / (d + .01))); if (w > .02) { r *= 1 + w * l.c[0]; g *= 1 + w * l.c[1]; u *= 1 + w * l.c[2]; } }
+        for (const l of cool) { const dx = l.x - N.pos[a], dy = l.y - N.pos[a + 1], dz = l.z - N.pos[a + 2], d = hyp(dx, dy, dz), w = (l.k || 1) * .8 / (1 + d * d / (l.R * l.R * .3)) * (.45 + .55 * Math.max(0, (dx * nx + dy * ny + dz * nz) / (d + .01))); if (w > .02) { r *= 1 + w * l.c[0]; g *= 1 + w * l.c[1]; u *= 1 + w * l.c[2]; } }
         b.cr = clamp(r * 128, 0, 255); b.cg = clamp(g * 128, 0, 255); b.cb = clamp(u * 128, 0, 255);
         const h = Math.abs(ny) > .9, l = h ? hyp(ny, nx) : hyp(nz, nx), tx = h ? ny / l : nz / l, ty = h ? -nx / l : 0, tz = h ? 0 : -nx / l; b.V(N.pos[a], N.pos[a + 1], N.pos[a + 2], nx, ny, nz, tx, ty, tz, fl ? N.pos[a] - X0 : N.pos[a] + N.pos[a + 2] - X0 - Z0, fl ? N.pos[a + 2] - Z0 : N.pos[a + 1] - Math.round(o.y0), N.ao[q]); };
       for (let q = 0; q < N.nv; q++) put(q, false); const X = N.ix, dup = up && new Int32Array(N.nv); let later = [];
