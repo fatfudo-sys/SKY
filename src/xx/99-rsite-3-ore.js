@@ -1,5 +1,5 @@
 // 99-rsite-3-ore.js — 黑風礦洞可採的石頭：十種，加每日換位的星隕。採法、產量、熟練度沿用 91-world-gather.js 的 gatherEcoNode。
-//   石座併入靜態網格（一直在、擋人）；礦體是各自的 mover，採走就不見，時間到再長回來。冷卻寫進存檔。數值表：docs/modules/realmsites.md 第 11 節
+//   石座併入靜態網格（一直在、擋人）；礦體是各自的 mover，採走就不見，時間到再長回來。冷卻寫進存檔。數值表：docs/modules/realmsites.md「黑風礦場與玉髓窟」
 const XX = window.XX, R = XX && XX.rsite, K = XX && XX.qzKit, MK = R && R.mk; if (!MK || !R.mineC) return;
 const { L, W, O } = R, M = K.M, P = K.parts, { hq, hv, gem } = MK, { JADE, AME, AMG, ICE, ICG, BLD, wallAt } = R.mineC, PI = Math.PI, hyp = Math.hypot, H = L.mine.halls, MIN = 6e4;
 const lump = (b, c, x, y, z, s, sy, r, j) => { b.mat(M.ROCK, c); b.lump(x, y, z, s, s * (sy || .8), s * .9, 8, 5, j == null ? .26 : j, r); };

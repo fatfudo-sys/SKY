@@ -1,5 +1,5 @@
 // 99-rsite-3-mine-1-kit.js — 礦場與玉髓窟共用的零件：晶柱、支架、鐵軌、礦車、梯架、石雕（隱函數）、匾額。全部以 XX.qzKit 寫入。
-//   XX.rsite.mk：put(u, v, k, fn, o) 平原座標放一件（原點落地，+z = 南）；其餘見各函數上方一行說明。文件：docs/modules/realmsites.md 第 11 節
+//   XX.rsite.mk：put(u, v, k, fn, o) 平原座標放一件（原點落地，+z = 南）；其餘見各函數上方一行說明。文件：docs/modules/realmsites.md「黑風礦場與玉髓窟」
 const XX = window.XX, R = XX && XX.rsite, K = XX && XX.qzKit; if (!R || !R.skin || !K || !K.parts) return;
 const { L, W, O, n3 } = R, M = K.M, P = K.parts, QM = XX.qingming, hyp = Math.hypot, PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const MK = R.mk = {}, wy = h => h + O.y, hq = (x, z) => QM.hq(O.x - x, z - O.z) + O.y, hv = (x, z) => QM.hv(O.x - x, z - O.z) + O.y, TC = P.TC;
