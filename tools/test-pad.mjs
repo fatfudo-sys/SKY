@@ -2,7 +2,7 @@
 // Automatic test of the gamepad module (src/xx/83-gamepad.js) with a made-up pad: no real controller is involved.
 //   node tools/test-pad.mjs [--file built.html] [--out DIR] [--only title,play,…] [--shots]      exit 1 when a check fails
 // A fake navigator.getGamepads feeds the module; the clock is virtual, the pad loop and the simulation are stepped by hand, so the slow software
-// renderer does not matter. Parts: title · creator · play · moves (her body) · fight (no dialog while fighting) · mirror (易容) · panels · home (佈置、灶房、工房、庫房、晨起) · hints · settings · wizard · devices · rough · untouched
+// renderer does not matter. Parts: title · creator · play · moves (her body) · fight (no dialog while fighting) · mirror (易容) · craft (煉丹、煉器兩個畫面) · panels · home (佈置、灶房、工房、庫房、晨起) · hints · settings · wizard · devices · rough · untouched
 // Uses one of the machine-wide browser slots of tools/look.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -59,7 +59,7 @@ try {
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };
   const ev = (f, a) => page.evaluate(f, a), want = p => !only || only.includes(p);
   const shot = async n => { if (A.shots) { await ev(() => { try { __PERF.frame(); __PERF.syncCanvas && __PERF.syncCanvas(); } catch (e) { /* */ } }); await sleep(350); await page.screenshot({ path: path.join(out, n + '.png'), timeout: 0 }); } };
-  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 150000, 'boot: loading screen stuck');
+  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 900000, 'boot: loading screen stuck');
   await ev(() => __PERF.startManual()); await until(() => !!__PERF.pending, 60000, 'no frame callback'); await ev(() => { __PERF.armClock(); window.autoQuality = function () { }; });
   log('booted');
 
@@ -207,6 +207,25 @@ try {
   }
   await shot('play');
 
+  if (want('craft')) {      // 煉丹 and 煉器: two screens, each with its own entry; first-time guide, dialogs, one real round, the store
+    for (const [k, type] of [['craft', 'alchemy'], ['forge', 'forging']]) {
+      report('craft', await ev(async ([k, type]) => {
+        const R = [], ok = (n, c, x) => R.push([k + ': ' + n, !!c, x]), T = XX.townLife, C = XX.craft; if (XX.state !== 'play') XX.setState('play'); FKPAD.esc(); S.player.fly = false;
+        XX.combat.addStones(9000); for (const id of ['herb', 'tr_01', 'mint', 'honeysuckle', 'oldIron', 'it_25', 'boarHide', 'harePelt', 'bamboo', 'it_50', 'it_26']) if (T.items[id]) { T.give(id, 12); if (XX.stars.able(id)) { T.give(id, 6, 1); T.give(id, 6, 3); } } C._set({ [type]: Object.assign(C.state()[type], { lv: 3 }) });
+        { const u = XX.save.get('craftui', null) || {}; delete u.g; XX.save.set('craftui', u); }
+        await FKPAD.qm(k); FKPAD.rest(); ok('the first time brings its guide', XX.pad.root === 'ckD' && !!XX.pad.focus, XX.pad.root); { const r = FKPAD.reach(); ok('guide reachable', !r.miss.length, r); } await FKPAD.tap(1); FKPAD.rest(); ok('B closes the guide, not the screen', XX.pad.root === k, XX.pad.root);
+        const L = XX.craftKit.live(); ok('the right screen', L && L.def.type === type); { const r = FKPAD.reach(); ok('everything reachable', !r.miss.length, r); }
+        const bad = []; for (const q of ['[data-a=dlg][data-v=fire]', '[data-a=dlg][data-v=furnace]', '[data-a=dlg][data-v=pity]', '[data-a=lv]', '[data-a=why]', '[data-a=slot]', '[data-a=assist]', '[data-a=dlg][data-v=guide]']) { const e = [...document.querySelectorAll('.ck.on ' + q)].find(x => x.getBoundingClientRect().width > 2 && !x.closest('.ck-dlg')); if (!e) { bad.push([q, 'absent']); continue; } XX.pad.goto(e); await FKPAD.tap(0); FKPAD.rest(); if (XX.pad.root !== 'ckD') { bad.push([q, XX.pad.root]); continue; } const r = FKPAD.reach(); if (r.miss.length) bad.push([q, r]); await FKPAD.tap(1); FKPAD.rest(); if (XX.pad.root !== k) bad.push([q, 'back to ' + XX.pad.root]); if (!XX.pad.focus) bad.push([q, 'focus lost']); } ok('every window opens, is navigable and goes back', !bad.length, bad); return R;
+      }, [k, type])); await shot('craft_' + k);
+      report('craft', await ev(async ([k, type]) => {
+        const R = [], ok = (n, c, x) => R.push([k + ': ' + n, !!c, x]), C = XX.craft, c0 = C.state()[type], n0 = c0.crafted + c0.failed, st = async (q, ms) => { for (let t = 0; t < ms && !q(); t += 120) { try { __PERF.frame(60); } catch (e) { /* */ } FKPAD.tick(); await new Promise(z => setTimeout(z, 120)); } };
+        const g = document.querySelector('.ck.on .ck-go'); ok('open fire is ready', g && !g.disabled, g && g.textContent); if (!g) return R; XX.pad.goto(g); await FKPAD.tap(0); FKPAD.rest(); const c1 = C.state()[type]; ok('A on the button makes one', c1.crafted + c1.failed === n0 + 1, [n0, c1.crafted, c1.failed]); await st(() => XX.pad.root === 'ckP' || XX.pad.root === 'ckR', 20000); if (XX.pad.root === 'ckP') { await FKPAD.tap(0); FKPAD.rest(); }
+        await st(() => XX.pad.root === 'ckR', 90000); FKPAD.rest(); ok('the result has the focus', XX.pad.root === 'ckR' && !!XX.pad.focus, XX.pad.root); const r = FKPAD.reach(); ok('result reachable', !r.miss.length, r); await FKPAD.tap(1); FKPAD.rest(); ok('B puts the result away', XX.pad.root === k, XX.pad.root); await FKPAD.tap(1); FKPAD.rest(); await st(() => XX.state === 'play', 4000); ok('B again leaves', !XX.pad.root && XX.state === 'play', [XX.pad.root, XX.state]); return R;
+      }, [k, type]));
+    }
+  }
+
+  await ev(() => { const u = XX.save.get('craftui', null) || {}; u.g = { alchemy: 1, forging: 1 }; XX.save.set('craftui', u); });      // the guides have been read
   if (want('panels')) {
     const PN = [['bag', 'tap', 14], ['xhMapP', 'tap', 8], ['quick', 'tap', 9], ['saga', 'tap', 10], ['xhPause', 'qm', 'pause'], ['xhBook', 'qm', 'book'], ['xhSheet', 'qm', 'sheet'], ['craft', 'qm', 'craft'], ['forge', 'qm', 'forge'], ['farm', 'qm', 'farm'], ['social', 'qm', 'social'], ['qz', 'qm', 'qz'], ['mp', 'qm', 'mp']];
     for (const [k, how, b] of PN) {
