@@ -69,8 +69,8 @@ async function outfit(ctx) {
     rig.add(kit.merge([kit.bead([c[0], c[1] + 0.004, c[2]], 0.0040, 7), kit.bead([c[0], c[1] - 0.004, c[2]], 0.0040, 7)]), T.gold, { name: 'bai_fan', skin: 'bai_fan', outlineScale: 0.5 });
     /* 開合：看手的高低；手指在這裡握住扇骨 */
     const B = RB.map((_, i) => rig.map[`bai_rib${i}`]), H = rig.map.R_hand, C = rig.map.chest, HB = rig.map.bai_fan, F = ['index', 'middle', 'ring', 'pinky'].map((f) => [1, 2, 3].map((i) => rig.map[`R_${f}${i}`])), TH = [1, 2, 3].map((i) => rig.map[`R_thumb${i}`]), a = V(), b = V(), Y = V(0, 1, 0); let k = 0;
-    rig.updaters.push((dt) => { a.setFromMatrixPosition(H.matrixWorld); b.setFromMatrixPosition(C.matrixWorld); const want = a.y > b.y + 0.02 ? 1 : 0; k += (want - k) * (1 - Math.exp(-dt * (want ? 13 : 9))); if (dt === 0 || !dt) k = want; B.forEach((o, i) => o.quaternion.setFromAxisAngle(Y, ang(i) * (1 - k) * 0.985)); HB.quaternion.setFromAxisAngle(Y, lerp(-1.15, -mid, k));
-      F.forEach((f, i) => { const z = [0.62, 0.95, 1.10, 1.18][i], y = [0.70, 1.05, 1.15, 1.15][i]; f[0].rotation.set(0, 0, z); f[1].rotation.set(0, 0, y); f[2].rotation.set(0, 0, y * 0.72); }); TH[0].rotation.set(0.42, -0.20, 0.08); TH[1].rotation.set(0.06, -0.20, 0.06); TH[2].rotation.set(0.06, -0.22, 0.05); });
+    rig.updaters.push((dt) => { a.setFromMatrixPosition(H.matrixWorld); b.setFromMatrixPosition(C.matrixWorld); const want = a.y > b.y + 0.02 && !rig.palms ? 1 : 0; HB.scale.setScalar(rig.palms ? 0.001 : 1); k += (want - k) * (1 - Math.exp(-dt * (want ? 13 : 9))); if (dt === 0 || !dt) k = want; B.forEach((o, i) => o.quaternion.setFromAxisAngle(Y, ang(i) * (1 - k) * 0.985)); HB.quaternion.setFromAxisAngle(Y, lerp(-1.15, -mid, k));
+      if (rig.palms) return; F.forEach((f, i) => { const z = [0.62, 0.95, 1.10, 1.18][i], y = [0.70, 1.05, 1.15, 1.15][i]; f[0].rotation.set(0, 0, z); f[1].rotation.set(0, 0, y); f[2].rotation.set(0, 0, y * 0.72); }); TH[0].rotation.set(0.42, -0.20, 0.08); TH[1].rotation.set(0.06, -0.20, 0.06); TH[2].rotation.set(0.06, -0.22, 0.05); });
   }
 }
 
