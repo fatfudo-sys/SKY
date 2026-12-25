@@ -10,7 +10,8 @@ export const LOAD = {
   torso: () => import('../parts/torso.js'), skirt: () => import('../parts/skirt.js'), legs: () => import('../parts/legs.js'), accessories: () => import('../parts/accessories.js'),
   veil_top: () => import('../parts/veil_top.js'), veil_skirt: () => import('../parts/veil_skirt.js'), mannequin: () => import('../parts/mannequin.js'),
   // 其他體格（forms/）。漣月用不到，不會載入
-  head_men: () => import('../parts/head_men.js'), hands_kit: () => import('../parts/hands_kit.js'), hair_men: () => import('../parts/hair_men.js'), robe_plain: () => import('../parts/robe_plain.js'),
+  head_men: () => import('../parts/head_men.js'), hands_kit: () => import('../parts/hands_kit.js'), hair_men: () => import('../parts/hair_men.js'), hair_plain: () => import('../parts/hair_plain.js'), robe_plain: () => import('../parts/robe_plain.js'),
+  robe_xiaochuan: () => import('../parts/robe_xiaochuan.js'), robe_xingbiao: () => import('../parts/robe_xingbiao.js'),
 };
 export const BODY_PARTS = ['head', 'arms:hands'];
 export const OUTFITS = {

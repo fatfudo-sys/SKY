@@ -6,8 +6,12 @@ import { FACE_MEN } from './face_men.js';
 const HR = { thumb: [9.2, 6.2, 5.0, 2.8], index: [6.0, 4.7, 4.0, 2.4], middle: [6.1, 4.8, 4.1, 2.5], ring: [5.9, 4.6, 3.9, 2.4], pinky: [5.2, 4.0, 3.4, 2.1] }, HT = { thumb: 0.0187, index: 0.0156, middle: 0.0179, ring: 0.0166, pinky: 0.0134 };
 const hand = (k, fat, palm) => ({ k, fat, palm, rad: Object.fromEntries(Object.entries(HR).map(([n, r]) => [n, r.map((v) => v * k * fat)])), tip: Object.fromEntries(Object.entries(HT).map(([n, v]) => [n, v * k])) });
 const MEN = { sex: 'm', parts: ['head_men', 'hands_kit'], sliders: ['height', 'head', 'shoulder', 'slim', 'waist', 'leg'],
-  hairs: { m_plain: { name: '束髮（暫）', parts: ['hair_men:m_plain'], slots: ['silver'] } },
-  outfits: { m_plain: { name: '素布衣（暫）', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
+  hairs: {
+    m_half: { name: '半束小冠', parts: ['hair_men:m_half'], slots: ['silver', 'jade'] }, m_tail: { name: '高束馬尾', parts: ['hair_men:m_tail'], slots: ['silver', 'jade', 'hairband'] }, m_loose: { name: '披散長髮', parts: ['hair_men:m_loose'], slots: ['silver'] },
+    m_low: { name: '低束長髮', parts: ['hair_men:m_low'], slots: ['hairband', 'gold'] }, m_short: { name: '武人短束', parts: ['hair_men:m_short'], slots: ['hairband', 'gold'] }, m_plain: { name: '素束髮', parts: ['hair_plain'], slots: ['silver'] } },
+  outfits: {
+    xiaochuan: { name: '曉川衣', parts: ['robe_xiaochuan'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold', 'jade'] }, xingbiao: { name: '行鏢勁裝', parts: ['robe_xingbiao'], slots: ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold'] },
+    m_plain: { name: '素布衣（暫）', parts: ['robe_plain'], slots: ['a_main', 'a_teal', 'a_navy', 'gold'] } },
   clips: { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' } };
 const COLORS = { hair: '#262b38', hairTip: '#a9b4c8', iris: '#43948f', a_main: '#f3efe6', a_teal: '#3f6f7a', a_navy: '#25313d', gold: '#d8b77a', hairband: '#e7a57c', jade: '#a9d6c3' };
 const look = { outfit: 'm_plain', hair: 'm_plain', colors: {}, body: {}, face: { eye: 'apricot', pts: {} } };
