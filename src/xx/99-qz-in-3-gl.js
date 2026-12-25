@@ -18,7 +18,7 @@ float bf(vec2 p){float a=.5,s=0.;for(int i=0;i<4+min(int(uBd.w),0);i++){s+=a*vno
 vec3 bk(vec3 p){vec3 r=normalize(p-uCam);vec2 g=uCam.xz-uBt.xy,h=r.xz/min(r.y,-.05);float K1=uBd.x-14.-uCam.y,K2=uBd.x-46.-uCam.y;vec2 a=g+h*K1,b=g+h*K2,sd=normalize(uL.xz+1e-3);
  vec3 lt=min(uSunC*.58+uBa*.56,vec3(1.10)),sk=mix(uHor,uZen,.4);float l0=dot(uBa,vec3(.34));vec3 sh=mix(uBa*1.02,sk*l0/max(dot(sk,vec3(.34)),.02)*.92,.55)+uSunC*.10;
  if(uBd.y>1.5&&uBd.y<2.5)return mix(vec3(.80,.77,.70),vec3(.90,.875,.81),bf(a*.05))*(uBa+uSunC*.35)*(.94+.12*vnoise(a*3.1));   // 白紙
- if(uBd.y>.5&&uBd.y<1.5){float c=bf(a*.16),d=1.-abs(vnoise(a*.82+c*2.4)*2.-1.),d2=1.-abs(vnoise(a*.82+c*2.4-sd*.22)*2.-1.),e=vnoise(a*4.6+d*2.);vec3 gr=mix(vec3(.11,.19,.12),vec3(.36,.47,.25),smoothstep(.25,.95,c*.55+d*.5))*(.86+.22*e+clamp((d-d2)*1.1,-.22,.3));gr*=uBa*1.2+uSunC*.42;
+ if(uBd.y>.5&&uBd.y<1.5){float c=bf(a*.16),d=vnoise(a*.82+c*1.4),d2=vnoise(a*.82+c*1.4-sd*.3),e=vnoise(a*4.6);vec3 gr=mix(vec3(.11,.19,.12),vec3(.36,.47,.25),smoothstep(.25,.95,c*.55+d*.5))*(.86+.22*e+clamp((d-d2)*1.1,-.22,.3));gr*=uBa*1.2+uSunC*.42;
   float m=smoothstep(.32,.74,bf(b*.035+vec2(uBd.z*.010,uBd.z*.004))+.10);return mix(gr,mix(sh,lt,.55)*vec3(.95,1.,.96),.56+.38*m);}                                      // 竹海與山嵐
  if(uBd.y>2.5){                                                     // 水鄉：霧裡的鄰家屋頂、菜地、小河、樹影
   float K0=uBd.x-3.-uCam.y;vec2 p0=g+h*K0,c0=p0-8.,q=mat2(.94,-.342,.342,.94)*p0,sz=vec2(15.5,13.5);float e=length(max(abs(c0)-9.,0.)),n0=vnoise(p0*.13+2.),n3=vnoise(p0*1.7)*.6+vnoise(p0*4.1)*.4;
