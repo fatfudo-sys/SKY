@@ -78,7 +78,7 @@ function act(a, v, b, S) {
 }
 function key(c, S) {
   if (c === 'ArrowLeft' || c === 'ArrowRight') { const i = OPS.findIndex(o => o[0] === op); return act('rop', OPS[(i + (c === 'ArrowRight' ? 1 : 5)) % 6][0], null, S); } const d = /^Digit([1-6])$/.exec(c); if (d) return act('rop', OPS[d[1] - 1][0], null, S);
-  if (c === 'Enter') { const b = S.$.dock.querySelector('[data-a=rgo]'); if (b && !b.disabled) act('rgo', op, b, S); return true; } return false;
+  if (/Enter$/.test(c)) { const f = document.activeElement; if (f && f.tagName === 'BUTTON' && f.matches(':focus-visible')) return false; const b = S.$.dock.querySelector('[data-a=rgo]'); if (b && !b.disabled) act('rgo', op, b, S); return true; } return false;
 }
 const goTo = (t, id) => { if (OPS.some(o => o[0] === t)) op = t; flt = 'all'; aff = slot = 0; if (id && ITEMS[id]) sel = id; pickSel(); };
 
