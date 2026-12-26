@@ -7,15 +7,15 @@ const XX = window.XX; if (!XX || !XX.shifu || !XX.shifu.arts) return;
 const C = XX.combat, FX = XX.fx, PL = XX.player, P = S.player, SF = XX.shifu, A = SF.arts, seal = SF.seal, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, rnd = Math.random, PI = Math.PI;
 const T = A.tune = {
   ink: { gap: 1.5, slowGap: 3, need: 3, r: 5, dur: 6, cd: 12, tick: 1, sec: .195, dr: .25, base: 15, lo: .6, hi: 1.7 },      // sec：每一跳等於玩家幾秒的輸出；base：隔幾秒算十成
-  frost: { win: 3, cd: 4, dmg: .6, sec: .8, min: .15, len: 8, w: 2.6, ice: 1.2, slow: 2, still: 2.5, ring: 7.5, spare: .6, base: 8, lo: .5, hi: 1.1 },
+  frost: { win: 3, cd: 4, dmg: .6, sec: .8, min: .15, len: 8, w: 2.6, burst: 2.2, ice: 1.2, slow: 2, still: 2.5, ring: 7.5, spare: .6, base: 8, lo: .5, hi: 1.1 },
   fire: { skill: 18, basic: 3, max: 14, hot: 70, dmg: .2, cool: 6, idle: 4, r: 6, sec: .55, self: .08, lock: 3, base: 14, lo: .5, hi: 1.7 }
 };
 const TEXT = {
   yunlan: ['招式落墨，三滴成圈。圈裡的敵人變慢，你少受傷。', '打中就滴一點墨，招式滴得快、普攻滴得慢；三點成一個墨圈，留六秒：圈裡的敵人走得慢，每秒受一次傷；你站在圈裡，少受兩成半傷害。', '血條旁的印：三個墨點就是三滴墨，外圈是墨圈還剩多久、或還要歇多久。'],
-  xuanshuang: ['閃過攻擊，下一擊必定暴擊，帶出霜劍。', '翻滾時躲過一擊，劍就會響：三秒內的下一擊必定暴擊、多六成傷害，再帶出一柄霜劍，凍住一線敵人（首領只會變慢）。', '沒有閃也不要緊：停手一會兒，或打久了，劍會自己響，力道六成。血條旁的印結霜，就是響了。'],
+  xuanshuang: ['閃過攻擊，下一擊必定暴擊，帶出霜劍。', '翻滾時躲過一擊，劍就會響：三秒內的下一擊必定暴擊、多六成傷害，再帶出一柄霜劍，凍住一線敵人與旁邊的（首領只會變慢）。', '沒有閃也不要緊：停手一會兒，或打久了，劍會自己響，力道六成。血條旁的印結霜，就是響了。'],
   chiyang: ['越打越熱，火旺時更痛，滿了就炸開。', '出手就添火，招式添得多。火過七成，傷害多兩成；火滿就炸開四周，你也會燙掉當前氣血的百分之八，不會因此倒下。', '四秒不出手，火會慢慢退。血條旁的印：外圈就是火候。']
 };
-const st = { id: '', drops: 0, dropT: -9, cd: 0, at: -99, zone: null, win: 0, eff: 1, hitT: -99, seen: -99, heat: 0, lock: 0, bank: 0, boomT: -99, hx: 0, tickT: 0, flash: 0 };
+const st = { id: '', drops: 0, dropT: -9, cd: 0, at: -99, zone: null, win: 0, eff: 1, hitT: -99, seen: -99, more: 0, nearT: 0, heat: 0, lock: 0, bank: 0, boomT: -99, hx: 0, tickT: 0, flash: 0 };
 function reset(a) { st.id = a ? a.id : ''; st.drops = 0; st.dropT = -9; st.cd = 0; st.at = st.boomT = XX.time - 99; st.zone = null; st.win = 0; st.hitT = st.seen = XX.time - 99; st.heat = 0; st.lock = 0; st.bank = 0; decal = null; lamp = null; }
 
 // ---- 玩家一秒的份量 ----
@@ -50,7 +50,7 @@ A.reg('yunlan', { reset, hooks: () => ({
   tick(dt) {
     const Q = T.ink, z = st.zone; if (st.cd > 0) st.cd -= dt;
     if (z) {
-      z.t += dt; z.n -= dt; if (z.n <= 0 && z.i < Q.dur) { z.n += Q.tick; z.i++; const L = ring(z.x, z.z, Q.r, z.y + 1); if (L.length) { const m = Q.sec * z.k; for (const e of L) { slow(e, 1.3); A.strike(e, m * per(e), {}); inkCut(e); } decal && (decal.beat = XX.time); tone.brush(.35); } }
+      z.t += dt; z.n -= dt; if (z.n <= 0 && z.i < Q.dur) { z.n += Q.tick; z.i++; const L = ring(z.x, z.z, Q.r, z.y + 1); if (L.length) { const m = Q.sec * z.k * (L.length > 3 ? .9 : 1); for (const e of L) { slow(e, 1.3); A.strike(e, m * per(e), {}); inkCut(e); } decal && (decal.beat = XX.time); tone.brush(.35); } }
       if (z.t >= Q.dur) { st.zone = null; }
     } else if (st.drops >= Q.need && st.cd <= 0) { const e = near(12); if (e && fighting()) inkRing(e); }
     if (st.drops && !fighting() && XX.time - st.dropT > 20) st.drops = 0;
@@ -60,7 +60,7 @@ A.reg('yunlan', { reset, hooks: () => ({
 function inkDrop(e) { splat(e.x, midY(e) + .35, e.z, 1.05); tone.drop(st.drops); try { FX.sparks && ink(e.x, midY(e), e.z, 7); } catch (q) { /* 特效 */ } }
 function inkRing(e) {
   const d = hyp(e.x - P.x, e.z - P.z), k = d > 9 ? 1 : Math.min(1, 3.4 / Math.max(d, .1)) * .85, x = P.x + (e.x - P.x) * k, z = P.z + (e.z - P.z) * k; st.zone = { x, z, y: P.y, t: 0, n: .55, i: 0, k: grow(st.at, T.ink) }; st.at = XX.time; st.cd = T.ink.cd; st.drops = 0;
-  decal = { kind: 0, x, y: XX.groundY(x, z, P.y + 2), z, r: T.ink.r * 1.22, yaw: Math.atan2(P.x - S.cam.pos[0], P.z - S.cam.pos[2]), t0: XX.time, dur: T.ink.dur + .9, seed: rnd() * 40, beat: -9 }; lamp = { x, y: decal.y + 1.1, z, r: 4.4, col: [.86, .92, .95], a: .22, t0: XX.time, dur: T.ink.dur }; say('留白', '#e8f0f2'); tone.brush(1); tone.drop(0);
+  decal = { kind: 0, x, y: XX.groundY(x, z, P.y + 2), z, r: T.ink.r * 1.22, yaw: Math.atan2(P.x - S.cam.pos[0], P.z - S.cam.pos[2]), t0: XX.time, dur: T.ink.dur + .9, seed: rnd() * 40, beat: -9 }; lamp = { x, y: decal.y + 1.1, z, r: 4.4, col: [.86, .92, .95], a: .11, t0: XX.time, dur: T.ink.dur }; say('留白', '#e8f0f2'); tone.brush(1); tone.drop(0);
 }
 const ink = (x, y, z, n) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, v = .8 + rnd() * 1.8; spawnPart(x, y, z, Math.cos(a) * v, rnd() * 1.6, Math.sin(a) * v, [.05, .055, .07], .035 + rnd() * .035, 1, .5 + rnd() * .4, 4); } };
 const inkCut = e => { splat(e.x, midY(e), e.z, .75); };
@@ -70,26 +70,27 @@ const inkCut = e => { splat(e.x, midY(e), e.z, .75); };
 // =====================================================================================================
 function hear(eff) { st.win = T.frost.win; st.eff = eff; st.cd = T.frost.cd; decal = { kind: 1, follow: P, x: P.x, y: P.y, z: P.z, r: 1.7, yaw: rnd() * 6, t0: XX.time, dur: T.frost.win, seed: rnd() * 40 }; lamp = { follow: P, oy: 1.1, r: 1.5, col: [.55, .85, 1.15], a: .34 * eff + .12, t0: XX.time, dur: T.frost.win }; say(eff < 1 ? '劍鳴' : '聽劍', '#cdeeff'); tone.bell(eff); for (let i = 0; i < 10; i++) snow(P.x, P.y + .3 + rnd() * 1.4, P.z, .9); }
 const snow = (x, y, z, v) => { const a = rnd() * 6.283; spawnPart(x + Math.cos(a) * .4, y, z + Math.sin(a) * .4, Math.cos(a) * v, .3 + rnd() * .5, Math.sin(a) * v, [.86, .96, 1.1], .03 + rnd() * .03, 1, .8 + rnd() * .6, 4); };
-const cut = () => (st.win > 0 || st.cutT === XX.time) && !A.busy && !measuring;      // 同一下掃到的也暴擊，加成減半
+const cut = () => (st.win > 0 || st.cutT === XX.time && st.more > 0) && !A.busy && !measuring;      // 同一下掃到的也暴擊，加成減半；大招只多算一個
 /** 暴擊的那一下已經多打了幾秒的份；霜劍補足剩下的，大招與普攻才會差不多重 */
 function took(c) { measuring = true; try { const ml = PL.equipped.melee || c.sk.id, p1 = C.preview(ml, c.e, { mult: 1, crit: false }), q = c.basic ? { dmg: C.preview('basic', c.e, { mult: 1, basic: true, slot: 'melee', crit: false }).dmg } : C.preview(c.sk.id, c.e, { rank: C.rankOf(c.sk.id) || 1, crit: false }); return q.dmg / Math.max(1, p1.dmg) / per(c.e) * ((1 + T.frost.dmg * st.eff) * C.derived().critDmg / 100 - 1) * .7; } catch (e) { return 0; } finally { measuring = false; } }
 A.reg('xuanshuang', { reset, hooks: () => ({
   critCh: () => cut() ? 999 : 0, dmg: () => cut() ? 1 + T.frost.dmg * st.eff * (st.win > 0 ? 1 : .5) : 1,
-  hit(c) { if (A.busy || !A.foe(c.e)) return; st.seen = st.hitT = XX.time; if (st.win > 0) { const e = c.e, f = st.eff, w = took(c); st.win = 0; st.cutT = XX.time; A.later(() => sword(e, f, w)); } },
+  hit(c) { if (A.busy || !A.foe(c.e)) return; st.seen = st.hitT = XX.time; if (st.win <= 0) st.more--; else { const e = c.e, f = st.eff, w = took(c); st.win = 0; st.cutT = XX.time; st.more = Math.max(1, Math.round(2 / Math.max(w, .1))); A.later(() => sword(e, f, w)); } },
   hurt(d, o) { if (!o || !o.dot) st.seen = XX.time; return d; },
   tick(dt) {
     const Q = T.frost; if (st.cd > 0) st.cd -= dt; if (st.win > 0 && (st.win -= dt) <= 0 && decal) decal.dur = Math.min(decal.dur, XX.time - decal.t0 + .3);
+    if ((st.nearT -= dt) <= 0) { st.nearT = .25; if (!near(14)) st.at += .25; }      // 趕路的時間不算在「多久沒響」裡
     // 沒有閃的人：交戰中停手一會兒，或打了一陣子，劍也會自己響，力道六成
     if (st.win <= 0 && st.cd <= 0 && fighting() && (XX.time - st.hitT > Q.still && XX.time - st.at > 5 || XX.time - st.at > Q.ring && XX.time - st.hitT < 1.2) && near(14)) hear(Q.spare);
     seal.set(st.win > 0 ? st.win / Q.win : st.cd > 0 ? 1 - st.cd / Q.cd : 0, st.win > 0, st.win > 0 ? 'ring' : '');
   }
 }) });
-XX.on('dodged', from => { if (st.id !== 'xuanshuang' || !XX.isDodging() || !A.active() || PL.dead) return; st.seen = XX.time; if (st.cd <= 0 || st.win > 0 && st.eff < 1) A.later(() => { if (st.id === 'xuanshuang') hear(1); }); });
+for (const ev of ['dodged', 'slipped']) XX.on(ev, () => { if (st.id !== 'xuanshuang' || !XX.isDodging() || !A.active() || PL.dead) return; st.seen = XX.time; if (st.cd <= 0 || st.win > 0 && st.eff < 1) A.later(() => { if (st.id === 'xuanshuang') hear(1); }); });
 function sword(e, eff, w) {
-  const Q = T.frost, x0 = P.x, z0 = P.z; let dx = e.x - x0, dz = e.z - z0; const l = hyp(dx, dz); if (l > .05) { dx /= l; dz /= l; } else { dx = Math.sin(P.yaw); dz = Math.cos(P.yaw); } const len = Math.max(Q.len, Math.min(l + 1, 16)), x1 = x0 + dx * len, z1 = z0 + dz * len, m = Math.max(Q.min, Q.sec * eff * grow(st.at, Q) - (w || 0)); st.at = XX.time;
+  const Q = T.frost, x0 = P.x, z0 = P.z; let dx = e.x - x0, dz = e.z - z0; const l = hyp(dx, dz); if (l > .05) { dx /= l; dz /= l; } else { dx = Math.sin(P.yaw); dz = Math.cos(P.yaw); } const len = Math.max(Q.len, Math.min(l + 1, 16)), x1 = x0 + dx * len, z1 = z0 + dz * len, full = Q.sec * eff * grow(st.at, Q), m = Math.max(Q.min, full - (w || 0)); st.at = XX.time;
   decal = { kind: 2, x: x0 + dx * len * .5, y: XX.groundY(x0 + dx * 2, z0 + dz * 2, P.y + 2), z: z0 + dz * len * .5, r: len * .5, hw: 1.3, yaw: Math.atan2(dx, dz), t0: XX.time, dur: 1.5, seed: rnd() * 40 }; lamp = { x: x0 + dx * 3, y: P.y + 1.2, z: z0 + dz * 3, r: 2.6, col: [.6, .9, 1.25], a: .3, t0: XX.time, dur: .45 }; blade = { x: x0 + dx * .6, y: P.y + 1.25, z: z0 + dz * .6, dx, dz, len: len - 1.6, t0: XX.time, dur: .72 }; tone.slice(eff);
-  const L = C.query.line(x0, z0, x1, z1, Q.w, P.y + 1).filter(A.foe); if (!L.includes(e) && A.foe(e)) L.push(e);
-  for (const q of L) { A.strike(q, m * per(q), {}); if (!live(q) || q.hp <= 0) continue; if (boss(q)) slow(q, Q.slow); else C.applyStatus(q, 'freeze', 1, { dur: Q.ice }); for (let i = 0; i < 4; i++) snow(q.x, midY(q), q.z, 1.6); }
+  const L = C.query.line(x0, z0, x1, z1, Q.w, P.y + 1).filter(A.foe); for (const q of ring(e.x, e.z, Q.burst, P.y + 1).concat(A.foe(e) ? e : [])) if (!L.includes(q)) L.push(q);      // 碎冰濺到旁邊
+  for (const q of L) { A.strike(q, (q === e ? m : Math.max(m, full * .5)) * per(q), {}); if (!live(q) || q.hp <= 0) continue; if (boss(q)) slow(q, Q.slow); else C.applyStatus(q, 'freeze', 1, { dur: Q.ice }); for (let i = 0; i < 4; i++) snow(q.x, midY(q), q.z, 1.6); }
 }
 
 // =====================================================================================================
@@ -143,7 +144,7 @@ void main(){vec2 q=vQ;float r=length(q),th=atan(q.x,q.y),t=sfA.x,age=sfA.y,sd=sf
   float n=f3(d*2.3+sd),m=vnoise(vec2(g*46.,sd));float w=(.115-.055*g)*(.62+.75*n)*smoothstep(-.004,.035,g+.012*m),c0=.93+.05*(n-.5);
   float body=smoothstep(w,w*.45,abs(R-c0)-.012*m),str=vnoise(vec2(R*74.,g*9.+sd)),dry=smoothstep(.28,.9,g)*.95;body*=mix(1.,smoothstep(.35,.72,str+.18*n),dry)*on;
   float feather=smoothstep(.17,0.,abs(R-c0))*.24*on*(.5+n);
-  float in0=smoothstep(.95,.62,R)*smoothstep(.15,.8,age),wash=in0*(.62+.24*n)*(sfC.y<.7?.75:1.);
+  float in0=smoothstep(.95,.62,R)*smoothstep(.15,.8,age),wash=in0*(.40+.22*n)*(sfC.y<.7?.75:1.);
   float hill=0.;for(int i=0;i<2;i++){float fi=float(i),h=.86-.06*fi-.24*f3(d*(4.2+2.1*fi)+sd+fi*9.)+.05*abs(vnoise(d*15.+sd)-.5);hill=max(hill,smoothstep(h-.01,h+.01,R)*smoothstep(h+.13,h,R)*(.50-.2*fi));}hill*=in0*smoothstep(.3,1.3,age);
   float bt=sfC.w,wv=bt<1.?ln(R,.15+.8*bt,.035)*(1.-bt)*.55*step(R,.95):0.;
   vec2 ce=floor(q*17.),cf=fract(q*17.)-.5;float h2=hash12(ce+floor(sd)),sp=smoothstep(.30*h2,.12*h2,length(cf+(h2-.5)*.5))*step(.86,h2)*smoothstep(1.2,1.04,R)*smoothstep(.98,1.05,R)*on;
@@ -196,7 +197,7 @@ function draw() {
   const p = prog, u = n => p.u(n), cp = S.cam.pos, low = (XX.atmo && XX.atmo.quality ? XX.atmo.quality() : 0) < 1; gl.useProgram(p); setCommon(p); gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.uniform1f(u('sfL'), low ? 1 : 0);
   let fx = P.x - cp[0], fy = P.y + 1.3 - cp[1], fz = P.z - cp[2]; const fl = hyp(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl; const rl = hyp(fx, fz) || 1, rx = -fz / rl, rz = fx / rl; gl.uniform3f(u('sfR'), rx, 0, rz); gl.uniform3f(u('sfU'), -rz * fy, rz * fx - rx * fz, rx * fy);
   const put = (k, o, x, y, z, r, asp, a, m) => { const age = now - o.t0; gl.uniform1i(u('sfK'), k); gl.uniform4f(u('sfP'), x, y, z, 0); gl.uniform4f(u('sfG'), r, o.yaw || 0, asp, 0); gl.uniform4f(u('sfA'), clamp(age / o.dur, 0, 1), Math.max(0, age), o.seed || 0, a); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-  if (decal) { const o = decal, f = o.follow; gl.uniform4f(u('sfC'), 0, .6 + .4 * (XX.day ? XX.day.dayK : 1), 0, o.beat > 0 ? clamp((now - o.beat) / .8, 0, 1) : 1); put(o.kind, o, f ? f.x : o.x, f ? XX.groundY(f.x, f.z, f.y + .6) : o.y, f ? f.z : o.z, o.r, o.hw ? o.hw / o.r : 1, 1, GRID); }
+  if (decal) { const o = decal, f = o.follow; gl.uniform4f(u('sfC'), 0, .6 + .4 * (XX.day ? XX.day.dayK() : 1), 0, o.beat > 0 ? clamp((now - o.beat) / .8, 0, 1) : 1); put(o.kind, o, f ? f.x : o.x, f ? XX.groundY(f.x, f.z, f.y + .6) : o.y, f ? f.z : o.z, o.r, o.hw ? o.hw / o.r : 1, 1, GRID); }
   if (lamp) { const o = lamp, f = o.follow, q = (now - o.t0) / o.dur, a = o.a * Math.min(1, (now - o.t0) * 9) * (o.dur > 99 ? 1 : 1 - q * q) * (o.flick ? .85 + .15 * Math.sin(now * 11) * Math.sin(now * 6.3) : 1); gl.uniform4f(u('sfC'), o.col[0], o.col[1], o.col[2], a); put(12, o, f ? f.x : o.x, f ? f.y + o.oy : o.y, f ? f.z : o.z, o.r, 1, 1, QUAD); }
   for (const o of blots) put(10, o, o.x, o.y, o.z, o.r, 1, 1, QUAD);
   if (forge) { const e = clamp((now - forge.t0) / .3, 0, 1), s = 1.75 * (.72 + .28 * (1 - (1 - e) * (1 - e))); put(11, forge, forge.x + fx / rl * .9, forge.y + 2.5 + e * .5, forge.z + fz / rl * .9, s, 1, 1, QUAD); }
@@ -226,7 +227,7 @@ SF.scene('trial', async c => {
   if (k !== 'xuanshuang') { await c.wait(9); talk(L[1]); return void await c.until(() => false, 90); }
   await c.wait(3.2); let n = 0, ok = 0; const off = { on: true }; c.onEnd(() => { off.on = false; if (off.h) off.h.cancel(); });
   for (;;) {      // 一線劍氣：地上先亮 1.5 秒，越來越快一點，最快 1.1 秒。被掃到只掉一點氣血
-    const yaw = Math.atan2(P.x - q.x, P.z - q.z); q.yaw = yaw; c.place(k, { x: q.x, z: q.z, yaw }); const w = Math.max(1.1, 1.5 - n * .05); off.h = C.enemyStrike({ shape: 'line', x: q.x, z: q.z, y: P.y, yaw, len: Math.min(16, hyp(P.x - q.x, P.z - q.z) + 3), w: 1.7, delay: w, dmg: 1, element: 'ice', onStrike: hit => { if (!off.on) return; tone.slice(.5); if (hit && XX.isDodging()) { if (++ok === 1) talk(L[2]); } else if (hit && n < 3) talk(L[1]); } });
+    const yaw = Math.atan2(P.x - q.x, P.z - q.z); q.yaw = yaw; c.place(k, { x: q.x, z: q.z, yaw }); const w = Math.max(1.1, 1.5 - n * .05); off.h = C.enemyStrike({ shape: 'line', x: q.x, z: q.z, y: P.y, yaw, len: Math.min(16, hyp(P.x - q.x, P.z - q.z) + 3), w: 1.7, delay: w, dmg: 1, element: 'ice', onStrike: hit => { if (!off.on) return; tone.slice(.5); if (XX.isDodging()) { if (++ok === 1) talk(L[2]); } else if (hit && n < 3) talk(L[1]); } });
     n++; await c.wait(w + 2.3);
   }
 });
@@ -248,5 +249,5 @@ A.bookCard = () => { const a = A.active(); if (!a || a.trial) return ''; const w
     '.sf-bl{display:flex;align-items:center;gap:8px;min-width:0;margin:0 14px;font:600 13px/1.3 "Noto Serif TC","Songti TC",serif;color:#5b4a36}.sf-bl b{flex:none;width:24px;height:24px;border-radius:50%;background:#2a2018;color:var(--c);font:700 14px/24px "Kaiti TC","STKaiti","KaiTi",serif;text-align:center}.sf-bl i{flex:none;font-style:normal;font-weight:700;color:#3a2b1c}.sf-bl em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:900px){.sf-bl em{display:none}}' +
     '.sf-bk{margin:10px 0 6px;padding:9px 12px 7px;border:1px solid rgba(110,80,45,.5);border-left:3px solid #7a4a2a;border-radius:3px;background:rgba(255,250,235,.45)}.sf-bk .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 15px/1.5 "Kaiti TC","STKaiti","KaiTi",serif;color:#33261a}.sf-bk .h small{font:600 11.5px/1.4 "Noto Serif TC",serif;color:#7a6244}.sf-bk p{margin:3px 0 0;font:500 12.5px/1.65 "Noto Serif TC","Songti TC",serif;color:#41331f}.sf-bk p.s{color:#6d5a42;font-size:12px}'; document.head.appendChild(c);
 }
-A._ = { st, T, per, hear: e => hear(e || 1), boom, ring: inkRing, sword, get art() { return { decal, lamp, blade, forge, blots }; } };
+A._ = { st, T, per, draw, hear: e => hear(e || 1), boom, ring: inkRing, sword, get art() { return { decal, lamp, blade, forge, blots }; } };
 })();

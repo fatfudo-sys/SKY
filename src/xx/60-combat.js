@@ -1251,15 +1251,16 @@ function enemyStrike(s) {
   after(delay, strikeNow, h, 0);
   return h;
 }
+const DG = { x: 0, z: 0 }; XX.on('dodge', () => { DG.x = P.x; DG.z = P.z; }); if (XX.EVENTS && !XX.EVENTS.includes('slipped')) XX.EVENTS.push('slipped');
 function strikeNow(h) {
   if (h.dead) return; const s = h.s, sh = s.shape || 'circle';
   const y = s.y != null ? s.y : hAt(s.x, s.z);
-  let inside = false; const dx = P.x - s.x, dz = P.z - s.z, d = hyp(dx, dz);
-  if (Math.abs(P.y - y) < 3.5) {
+  const at = (X, Z) => { let inside = false; const dx = X - s.x, dz = Z - s.z, d = hyp(dx, dz);
     if (sh === 'circle') inside = d <= (s.r || 3) + .3;
     else if (sh === 'cone') { inside = d <= (s.r || 3) + .3 && (d < .6 || Math.acos(clamp((dx * Math.sin(s.yaw || 0) + dz * Math.cos(s.yaw || 0)) / d, -1, 1)) <= (s.angle || 90) * PI / 360 + .12); }
     else { const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), t = clamp(dx * fx + dz * fz, 0, s.len || 6), px = dx - fx * t, pz = dz - fz * t; inside = hyp(px, pz) <= (s.w || 1.5) * .5 + .3; }
-  }
+    return inside; }, near = Math.abs(P.y - y) < 3.5, inside = near && at(P.x, P.z);
+  if (!inside && near && s.dmg && P.dodge > 0 && at(DG.x, DG.z)) XX.emit('slipped', s.from || s);      // 翻滾滾出了範圍（聽劍：99-zs-shifu-2-arts.js）
   if (!s.quiet) { if (sh === 'circle') fxBurst(s.x, y + .4, s.z, s.r || 3, s.element || 'danger', 1); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: s.r || 3, angle: s.angle || 90, element: s.element || 'danger', dur: .4 }); else FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * 1.4, element: s.element || 'danger', dur: .35 }); }
   if (inside && s.dmg) damagePlayer(s.dmg, { element: s.element, kb: s.kb, from: s.from || s, status: s.status });
   if (typeof s.onStrike === 'function') { try { s.onStrike(inside); } catch (e) { XX.logErr('enemyStrike.onStrike', e); } }
