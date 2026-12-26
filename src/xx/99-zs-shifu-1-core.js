@@ -80,14 +80,14 @@ C.hookSources.push(function shifuArt() { const a = arts.active(); if (!a) { art0
 
 // ---- 印：血條旁一個圓印。值變了才動 DOM ----
 const seal = { el: null, k: '', v: -1, on: null, mark: '',
-  sync() { const a = arts.active(); if (!seal.el && a) { const h = document.getElementById('xhTL'); if (!h) return; const e = seal.el = document.createElement('div'); e.id = 'sfSeal'; e.innerHTML = '<i></i><b></b><s></s><s></s><s></s>'; h.appendChild(e); } if (!seal.el) return; const k = a ? a.id : ''; if (k !== seal.k) { seal.k = k; seal.el.className = k ? 'on ' + k : ''; seal.el.lastChild.parentNode.children[1].textContent = k ? WHO[k].ch : ''; seal.v = -1; seal.on = null; seal.mark = ''; seal.set(0, false, ''); } },
+  sync() { const a = arts.active(); if (!seal.el && a) { const h = document.getElementById('xhPF'); if (!h) return; const e = seal.el = document.createElement('div'); e.id = 'sfSeal'; e.innerHTML = '<i></i><b></b><s></s><s></s><s></s>'; h.appendChild(e); } if (!seal.el) return; const k = a ? a.id : ''; if (k !== seal.k) { seal.k = k; seal.el.className = k ? 'on ' + k : ''; seal.el.children[1].textContent = k ? WHO[k].ch : ''; seal.v = -1; seal.on = null; seal.mark = ''; seal.set(0, false, ''); } },
   /** v 0–1（圓環），on 就緒／正在發動，mark 自由字串 → data-m（例如墨滴數） */
   set(v, on, mark) { const e = seal.el; if (!e) return; v = Math.round(clamp(+v || 0, 0, 1) * 40) / 40; if (v !== seal.v) { seal.v = v; e.style.setProperty('--v', v); } if (!!on !== seal.on) { seal.on = !!on; e.classList.toggle('hot', !!on); } mark = String(mark == null ? '' : mark); if (mark !== seal.mark) { seal.mark = mark; e.dataset.m = mark; } } };
 {
-  const c = document.createElement('style'); c.textContent = '#sfSeal{display:none;position:absolute;left:100%;top:4px;margin-left:9px;width:38px;height:38px;border-radius:50%;--v:0;--c:#cfe0ea;pointer-events:none}#sfSeal.on{display:block}#sfSeal.xuanshuang{--c:#a9dcff}#sfSeal.chiyang{--c:#ff9a4a}' +
+  const c = document.createElement('style'); c.textContent = '#sfSeal{display:none;position:absolute;right:4px;top:4px;width:38px;height:38px;border-radius:50%;--v:0;--c:#cfe0ea;pointer-events:none}#sfSeal.on{display:block}#sfSeal.xuanshuang{--c:#a9dcff}#sfSeal.chiyang{--c:#ff9a4a}' +
     '#sfSeal i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1turn),rgba(20,16,12,.62) 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 60%);mask:radial-gradient(circle,transparent 57%,#000 60%)}#sfSeal b{position:absolute;inset:5px;border-radius:50%;background:rgba(24,19,14,.82);color:var(--c);font:700 16px/28px "Kaiti TC","STKaiti","KaiTi",serif;text-align:center}#sfSeal.hot b{box-shadow:0 0 10px var(--c);color:#fff8e6}#sfSeal s{display:none}' +
     '#sfCall{position:fixed;left:50%;top:calc(max(64px,env(safe-area-inset-top) + 56px));transform:translate(-50%,-14px);display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 32px));padding:10px 20px 10px 12px;border-radius:26px;background:rgba(24,19,14,.86);border:1px solid rgba(236,211,145,.45);box-shadow:0 6px 22px rgba(0,0,0,.35);color:#fff6e2;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s;z-index:44;box-sizing:border-box}#sfCall.on{opacity:1;transform:translate(-50%,0)}' +
-    '#sfCall b{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--c);color:var(--c);font:700 18px/33px "Kaiti TC","STKaiti","KaiTi",serif;text-align:center}#sfCall p{margin:0;font:600 15.5px/1.5 "Noto Serif TC","Songti TC",serif;letter-spacing:.04em}#sfCall small{display:block;font:500 12px/1.4 "Noto Serif TC","Songti TC",serif;color:#d9c08a;letter-spacing:.06em}body.xh-modal #sfCall{opacity:0}body.touch #sfCall{top:calc(max(54px,env(safe-area-inset-top) + 46px))}@media(prefers-reduced-motion:reduce){#sfCall{transition:opacity .3s;transform:translate(-50%,0)}}'; document.head.appendChild(c);
+    '#sfCall b{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--c);color:var(--c);font:700 18px/33px "Kaiti TC","STKaiti","KaiTi",serif;text-align:center}#sfCall p{margin:0;font:600 15.5px/1.5 "Noto Serif TC","Songti TC",serif;letter-spacing:.04em}#sfCall small{display:block;font:500 12px/1.4 "Noto Serif TC","Songti TC",serif;color:#d9c08a;letter-spacing:.06em}body.xh-modal #sfCall{opacity:0}body.touch #sfSeal{right:auto;left:-46px;top:auto;bottom:-3px}body.touch #sfCall{order:-2;padding:6px 14px 6px 8px;gap:8px}body.touch #sfCall:not(.on){display:none}body.touch #sfCall p{font-size:13.5px;line-height:1.4;letter-spacing:0}body.touch #sfCall small{font-size:11px}@media(prefers-reduced-motion:reduce){#sfCall{transition:opacity .3s;transform:translate(-50%,0)}}'; document.head.appendChild(c);
 }
 
 // =====================================================================================================
@@ -189,7 +189,7 @@ function card(k, act, yes) {
 }
 function trialDlg(who, back) { return dlg(who, '三門絕學都可以先試。廣場上擺了三個木人，不限次數，試多久都行。', IDS.map(k => chc('試' + WHO[k].art, () => { trial.start(k); return null; }, { note: WHO[k].name })).concat(chc('先不試', back, { leave: true }))); }
 function pickDlg(who) {
-  const o = [who].concat(IDS.filter(k => k !== who)).map((k, i) => chc('拜' + WHO[k].name + '為師', () => card(k, () => { choose(k); return null; }, '跪下，三叩'), { pri: !i, spar: 1, note: WHO[k].art }));
+  const o = [who].concat(IDS.filter(k => k !== who)).map((k, i) => chc('拜' + WHO[k].name + '為師', () => card(k, () => { choose(k); return null; }, '跪下，三叩'), { pri: !i, spar: 1 }));
   return dlg(who, L().pick[who], o.concat(chc('先試試三門絕學', () => trialDlg(who, () => pickDlg(who))), bye()), '三峰爭徒');
 }
 async function claim(who) { claimed = true; await wait0(30); if (staging) return; staging = true; let r = 'ok'; try { r = await play('claim', { id: who, cx: P.x, cz: P.z, r: 30 }); } finally { staging = false; } if (r === 'ok' && !PL.dead && XX.state !== 'title' && (chap() === 30 || !own())) XX.ui.talk(pickDlg(who)); else if (r !== 'ok') claimed = false; }
@@ -200,7 +200,7 @@ function changeDlg(k) {
   }, '改拜（只有這一次）'), { note: WHO[q].art })).concat(chc('還是不改了', back, { pri: true })));
 }
 function teaDlg(k) {
-  return dlg(k, L().wait[k], [chc('敬茶', () => { drink(); return null; }, { pri: true, spar: 1 })].concat(Z().redo ? [] : [chc('先試試三門絕學', () => trialDlg(k, () => teaDlg(k))), chc('我想改拜別位師父', () => changeDlg(k), { note: '只有一次' })], chc('先說別的', () => talkDlg(k)), chc('等一下再來', () => null, { leave: true })));
+  return dlg(k, L().wait[k], [chc('敬茶', () => { drink(); return null; }, { pri: true, spar: 1 })].concat(Z().redo ? [] : [chc('先試試三門絕學', () => trialDlg(k, () => teaDlg(k))), chc('改拜別位師父', () => changeDlg(k), { note: '只有一次' })], chc('先說別的', () => talkDlg(k)), chc('等一下再來', () => null, { leave: true })));
 }
 /** 自己的師父：先說你剛做過的事，沒有就說平常的話（88 的 PEAK） */
 function talkDlg(k) { const n = NEWS.take(); const t = n && L().news[k][n.k]; const base = C1.peakDlg(k); if (t) base.text = t.replace('{n}', n.n || ''); return base; }
@@ -231,7 +231,7 @@ const CALL = {
   q: null, el: null, calm: 0, t: 0, on: false, told: false, first: 14, busy,
   /** 說一句傳音：{ id 哪位師父, text, sub 小字, done } 佇列只有一格，後來的不蓋掉前面的；3 分鐘過期（keep 不過期） */
   say(o) { if (CALL.q || CALL.on) return false; CALL.q = Object.assign({ at: NEWS.t }, o); return true; },
-  show(o) { let e = CALL.el; if (!e) { e = CALL.el = document.createElement('div'); e.id = 'sfCall'; e.setAttribute('role', 'status'); e.innerHTML = '<b></b><p></p>'; document.body.appendChild(e); } const w = WHO[o.id] || WHO.yunlan; e.style.setProperty('--c', w.col); e.firstChild.textContent = w.ch; const p = e.lastChild; p.textContent = '「' + fmt(o.text) + '」'; const s = document.createElement('small'); s.textContent = w.name + '・傳音' + (o.sub ? '　' + o.sub : ''); p.appendChild(s); e.classList.add('on'); CALL.on = o; CALL.t = 0; },
+  show(o) { let e = CALL.el; if (!e) { e = CALL.el = document.createElement('div'); e.id = 'sfCall'; e.setAttribute('role', 'status'); e.innerHTML = '<b></b><p></p>'; (document.body.classList.contains('touch') && document.getElementById('xtStack') || document.body).appendChild(e); } const w = WHO[o.id] || WHO.yunlan; e.style.setProperty('--c', w.col); e.firstChild.textContent = w.ch; const p = e.lastChild; p.textContent = '「' + fmt(o.text) + '」'; const s = document.createElement('small'); s.textContent = w.name + '・傳音' + (o.sub ? '　' + o.sub : ''); p.appendChild(s); e.classList.add('on'); CALL.on = o; CALL.t = 0; },
   hide() { if (CALL.el) CALL.el.classList.remove('on'); CALL.on = false; },
   reset() { CALL.hide(); CALL.q = null; CALL.told = false; CALL.calm = 0; CALL.first = 14; }, later() { CALL.told = false; CALL.first = 60; CALL.calm = 0; },
   tick(dt) {
@@ -255,7 +255,7 @@ const trial = {
   start(k, o) {
     k = idOf(k); if (!k || trial.on || staging || RUN || PL.dead || !/^(|menu)$/.test(busy())) return false; o = o || {}; const T = trial.on = { k, t: 0, live: false, back: hyp(P.x - YARD.x, P.z - YARD.z) > 26 || Math.abs(P.y - 150) > 6 ? { x: P.x, y: P.y, z: P.z, yaw: P.yaw } : null, sec: o.sec || trial.sec };
     XX.ui.fade(900, () => { if (trial.on !== T) return; tryq(() => {
-      if (P.fly) P.fly = false; XX.teleport(YARD.x, YARD.z, YARD.yaw, XX.groundY(YARD.x, YARD.z)); P.yaw = YARD.yaw; if (S.cam) S.cam.yaw = YARD.yaw; const lv = Math.max(1, PL.lv | 0); T.D = C.dummies(3, { at: YARD.dummies.map(q => ({ x: q.x, z: q.z, yaw: PI })), immortal: true, name: '木人樁', lv, hp: 4000 + lv * 900 + ((PL.atk + PL.matk) || 0) * 60 }).slice(); arts.trialId = k; tryq(() => C.recalc()); seal.sync(); T.live = true;
+      if (P.fly) P.fly = false; XX.teleport(YARD.x, YARD.z, YARD.yaw, XX.groundY(YARD.x, YARD.z)); P.yaw = YARD.yaw; if (S.cam) S.cam.yaw = YARD.yaw; const lv = Math.max(1, PL.lv | 0); T.D = C.dummies(3, { at: YARD.dummies.map(q => ({ x: q.x, z: q.z, yaw: PI })), immortal: true, name: '木人樁', lv, hp: 4000 + lv * 900 + ((PL.atk + PL.matk) || 0) * 60 }).slice(); arts.trialId = k; tryq(() => C.recalc()); seal.sync(); T.live = true; T.t = 0;
       if (!T.it) T.it = XX.playerFx.addInteractable({ id: 'shifu_trial', x: YARD.x, y: XX.groundY(YARD.x, YARD.z), z: YARD.z, r: 14, prio: -6, fight: 1, label: '試完了・' + WHO[k].art, onInteract: () => trial.stop('done') }); toast('試招・' + WHO[k].art + '：' + WHO[k].way); XX.emit('shifuTrial', k, true);
     }); if (SC.trial && !BADSC.trial) run('trial', { id: k, art: k, dummies: T.D, cx: YARD.x, cz: YARD.z, r: 60, max: T.sec + 5 }); });
     return true;
@@ -264,7 +264,7 @@ const trial = {
     const T = trial.on; if (!T) return; trial.on = null; if (T.it) T.it(); if (RUN && RUN.name === 'trial') RUN.abort('stop'); arts.trialId = null; tryq(() => { const D = C.dummyList(); if (T.D && D.length && D[0] === T.D[0]) C.clearDummies(); }); again(); XX.emit('shifuTrial', T.k, false);
     if (T.live && T.back && (why === 'done' || why === 'time')) XX.ui.fade(900, () => tryq(() => { if (!PL.dead && XX.state === 'play') XX.teleport(T.back.x, T.back.z, T.back.yaw, T.back.y); }));
   },
-  tick(dt) { const T = trial.on; if (!T || !T.live) return; T.t += dt; if (T.t > T.sec) trial.stop('time'); else if (hyp(P.x - YARD.x, P.z - YARD.z) > 26) trial.stop('left'); }
+  tick(dt) { const T = trial.on; if (!T) return; T.t += dt; if (!T.live) { if (T.t > 8) trial.stop('lost'); return; } if (T.t > T.sec) trial.stop('time'); else if (hyp(P.x - YARD.x, P.z - YARD.z) > 26) trial.stop('left'); }
 };
 
 // ---- 信物：洞府裡的三樣擺設（不能買、不能做，只有一件）----
@@ -275,7 +275,7 @@ const trial = {
     const stand = b => { b.mat(M.WOOD, W); b.box(0, 0, 0, .52, .035, .34, { ch: .01 }); for (const s of [-1, 1]) b.box(s * .21, -.0, 0, .04, .05, .30, { ch: .008 }); };
     IN.kind('sf_yan', { size: [.75, .5], h: .16, top: .1, contact: .3, build(b) { stand(b); b.mat(M.STONE, [.20, .21, .23]); b.box(-.03, .05, 0, .30, .05, .20, { ch: .012 }); b.box(.135, .05, .03, .06, .05, .14, { ch: .02 }); b.mat(M.DARK); b.box(-.05, .097, 0, .20, .006, .13); b.mat(M.WOOD, [.12, .10, .09]); b.pole([.19, .06, -.12], [.21, .15, .10], .008, .012, 6, 2); } });
     IN.kind('sf_sui', { size: [.5, .5], h: .62, top: .6, contact: .2, build(b) { stand(b); b.mat(M.WOOD, W); b.pole([0, .03, -.08], [0, .58, -.08], .014, .012, 7, 2); b.pole([0, .57, -.09], [0, .57, .06], .010, .009, 6, 2); b.mat(M.CLOTH, [.90, .94, 1]).aux(.2); b.pole([0, .56, .045], [0, .43, .045], .006, .006, 5, 2); b.lump(0, .42, .045, .026, .030, .026, 8, 6, 0, Math.random); for (let i = 0; i < 9; i++) { const a = i * .7; b.pole([Math.cos(a) * .010, .40, .045 + Math.sin(a) * .010], [Math.cos(a) * .026, .20 + (i % 3) * .012, .045 + Math.sin(a) * .026], .006, .003, 4, 2); } } });
-    IN.kind('sf_shan', { size: [.75, .5], h: .5, top: .1, contact: .3, build(b) { stand(b); b.push(0, .30, -.02, 0, -.28); b.mat(M.CLOTH, [.80, .66, .40]).aux(0); b.lathe(0, 0, 0, [[0, -.008], [.17, -.006], [.20, 0], [.17, .006], [0, .008]], 18); b.pop(); b.mat(M.CLOTH, [.80, .66, .40]).aux(0); for (let i = 0; i < 11; i++) { const a = .35 + i * .245, c = Math.cos(a), s = Math.sin(a), burnt = i > 7; b.mat(M.CLOTH, burnt ? [.12, .09, .07] : [.82, .68, .42]).aux(0); b.beam([0, .12, 0], [c * .20, .12 + s * (burnt ? .22 : .28), -.03], .05, .006); } b.mat(M.WOOD, [.40, .26, .15]); b.pole([0, .04, .02], [0, .16, 0], .013, .011, 6, 2); } });
+    IN.kind('sf_shan', { size: [.75, .5], h: .5, top: .1, contact: .3, build(b) { stand(b); for (let i = 0; i < 11; i++) { const a = .35 + i * .245, c = Math.cos(a), s = Math.sin(a), burnt = i > 7; b.mat(M.CLOTH, burnt ? [.12, .09, .07] : [.82, .68, .42]).aux(0); b.beam([0, .12, 0], [c * .20, .12 + s * (burnt ? .22 : .28), -.05], .078, .006); } b.mat(M.WOOD, [.40, .26, .15]); b.pole([0, .04, .02], [0, .16, 0], .013, .011, 6, 2); } });
     const T = (id, el, text) => { const w = IDS.map(k => WHO[k]).find(q => q.token[0] === id); H.item(id, { k: id, name: w.token[1], cat: 'furn', sz: 's', style: 'farm', el, cost: {}, gift: 1, load: 0, text }); };
     T('sf_yan', '水', '雲嵐真人用了很多年的硯。缺的那一角，不妨事。'); T('sf_sui', '金', '玄霜仙子解下的劍穗。上面沒有字。'); T('sf_shan', '火', '赤陽長老搧火用的蒲扇。焦是焦了點，風還是有的。');
   }
