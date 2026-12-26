@@ -11,6 +11,7 @@
 | `src/xx/99-rp-sect-1-kit.js` | 宗門洞府的零件：山壁、溪澗、瀑、石室、院門、宗門石燈，以及十幾件新家具：`XX.home.sect`（下稱 `SK`） |
 | `src/xx/99-rp-sect-2-huang.js` | 第二階：黃階「雲棲小院」（`home-huang`） |
 | `src/xx/99-rp-sect-3-xuan.js` | 第三階：玄階「聽竹別院」（`home-xuan`） |
+| `src/xx/99-rp-sect-6-di.js`、`-7-earth.js`、`-8-earthgate.js` | 第四階：地階「杏雲山院」（`home-di`），見 [home-earth.md](home-earth.md) |
 | `src/xx/99-rp-sect-4-move.js` | 什麼時候搬家、交鑰匙的一幕、擴地、住處總覽、現成擺法 |
 | `src/xx/99-rp-sect-5-outside.js` | 宗門地圖上的兩座院子、門、小地圖上的「家」 |
 | `src/xx/99-rq-fac-1-looks.js` | 設施每一級的樣子、三座新設施、木人、書房案，與它們的煙、火星、靈光 |
@@ -135,7 +136,7 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 ### 搬家（`99-rp-sect-4-move.js`）
 
-- `SK.due()`：照劇情該住哪一階。入宗 → `huang`；第 22 回起 → `xuan`。舊存檔讀進來也是看這個，直接到位，中間每一階附的家當都會補上。
+- `SK.due()`：照劇情該住哪一階。入宗 → `huang`；第 22 回起 → `xuan`；第 27 回起（受封內門）→ `di`。舊存檔讀進來也是看這個，直接到位，中間每一階附的家當都會補上。
 - 每 1.5 秒看一次；戰鬥、對話、演出、在房間裡時先等著。`SK.move(to?)` 做搬家、出橫幅，並在 `HOME.data('move')` 記下還沒交鑰匙。
 - 第一次走進新家時演交鑰匙：`SK.scene { on, begin(tier), next(), skip() }`，畫面是 `#hmM`。任何鍵、點畫面、A 是下一句；Esc、「略過」、B 直接結束。演出時 `HOME.hush` 為真，收進庫房之類的通知先留著，演完由 `HOME.tell()` 說。兩人站的位置寫在 `AT`，被玩家的東西佔了會自己往旁邊讓。
 - `HOME.promote(to)` 的規則：
@@ -151,7 +152,7 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 `HOME.mapSpot()` 回傳現在的家在宗門地圖上的 `{ x, z, name, town? }`，小地圖與輿圖用它畫屋子記號。外面的院子由 `XX.qzKit` 畫，碰撞、遠近、夜燈都歸它管；院子範圍裡的樹在 `XX.onReady` 時移掉。
 
-測試：網址加 `#huang` 或 `#xuan` 開始遊戲後直接住進去。
+測試：網址加 `#huang`、`#xuan` 或 `#di` 開始遊戲後直接住進去。
 
 ### 蓋下一階的房間
 

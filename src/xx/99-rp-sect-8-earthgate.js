@@ -4,10 +4,10 @@
 'use strict';
 const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home, SK = H && H.sect, K = XX && XX.qzKit, Y = SK && SK.yard; if (!SK || !SK.di || !Y || !SK.out) return;
 const Kt = IN.kit, { M, C, parts: Q } = Kt, P = K.parts, PI = Math.PI, rng = Q.rng, max = Math.max, lerp = (a, b, t) => a + (b - a) * t;
-const TILE = [1.22, .98, .70], WALL = [1.12, 1.07, .97], W1 = [.66, .33, .24], W2 = [.50, .28, .20], ST = [1.10, 1.02, .90], S = SK.siteD = Y.place(-114, 90, hAt(-114, 90)), gx = -1.5, gz = 8;
+const TILE = [1.22, .98, .70], WALL = [1.12, 1.07, .97], W1 = [.66, .33, .24], W2 = [.50, .28, .20], ST = [1.10, 1.02, .90], S = SK.siteD = Y.place(-119, 90, hAt(-119, 90)), gx = -1.5, gz = 8;
 const top = (x0, z0, x1, z1) => { let m = -1e9; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) m = max(m, S.g(lerp(x0, x1, i / 6), lerp(z0, z1, j / 6))); return m; }, low = (x0, z0, x1, z1) => { let m = 1e9; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) m = Math.min(m, S.g(lerp(x0, x1, i / 6), lerp(z0, z1, j / 6))); return m; };
 // ---- 上臺：條石砌的平臺，前緣一道石欄，中間一道石階 -------------------------------------------------------------------------------------------------
-const TX0 = -9.6, TX1 = 10.6, TZ0 = -8, TZ1 = .4, UY = max(top(TX0, TZ0, TX1, TZ1) - .5, S.g(gx, 2) + 1.1), BY = low(TX0, TZ0, TX1, TZ1) - .8;
+const TX0 = -9.6, TX1 = 10.6, TZ0 = -8, TZ1 = .4, UY = max(top(TX0, -2.4, TX1, TZ1) + .15, S.g(gx, 2) + 1.4), BY = low(TX0, TZ0, TX1, TZ1) - .8;
 for (let i = 0; i < 4; i++) { const w = (TX1 - TX0) / 4, x = TX0 + (i + .5) * w; S.add(x, (TZ0 + TZ1) / 2, 'home', (b, lod) => { b.mat(M.ASHLAR, ST).aux(2); b.box(x, BY, (TZ0 + TZ1) / 2, w, UY - BY, TZ1 - TZ0, { ch: 0, a0: .7, skip: 4 }); b.mat(M.STONE, ST); b.box(x, UY - .02, TZ1, w, .16, .5, { ch: lod < 2 ? .03 : 0, skip: 0 }); if (lod < 2) { b.mat(M.FLAG, [1.0, .97, .90]).aux(0); b.face([x - w / 2, UY + .012, TZ1 - .25], [x + w / 2, UY + .012, TZ1 - .25], [x + w / 2, UY + .012, TZ0], [x - w / 2, UY + .012, TZ0], 0, 0); } }); }
 const rail = (x0, x1) => S.add((x0 + x1) / 2, TZ1, 'home', (b, lod) => { const n = max(1, Math.round((x1 - x0) / 1.5)); for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); b.mat(M.STONE, ST); b.box(x, UY + .12, TZ1, .16, .84, .16, { ch: lod ? 0 : .02 }); if (lod < 2) b.lathe(x, UY + .96, TZ1, [[.05, 0], [.085, .03], [.09, .10], [.05, .17], [0, .19]], lod ? 5 : 9); if (i < n && lod < 3) { const l = (x1 - x0) / n, c = x + l / 2; b.box(c, UY + .74, TZ1, l - .14, .10, .12, { ch: lod ? 0 : .02, skip: 0 }); b.box(c, UY + .16, TZ1, l - .14, .34, .08, { ch: 0 }); if (!lod) for (const s of [-1, 0, 1]) b.lathe(c + s * l * .27, UY + .50, TZ1, [[.035, 0], [.06, .08], [.04, .16], [.055, .24]], 7); } } });
 rail(TX0 + .1, gx - 1.5); rail(gx + 1.5, TX1 - .1);
@@ -30,7 +30,7 @@ const X0 = -11, X1 = 12, o = { h: 1.75, fn: white }; Y.wall(S, X0, gz, gx - 3, g
 // 院裡看得見的：石桌、石燈、門外一對銅鶴
 S.add(0, 5, 'home', (b, lod) => { if (lod > 1) return; const t = (k, x, z, r) => { if (!IN.kinds[k]) return; b.push(x, S.g(x, z), z, r || 0); IN.kinds[k].build(b, {}, lod); b.pop(); }; t('h_table', -5.6, 4.2); t('h_stool', -6.6, 4.6); t('h_stool', -4.6, 3.8); t('h_lotusjar', -8.8, 2.4); t('j_lamp', gx - 1.9, 6.6); t('j_lamp', gx + 1.9, 6.6); t('j_crane', gx - 3.7, gz + 1.2); t('j_crane', gx + 3.7, gz + 1.2); });
 // 石徑：山門 → 塔西的坡 → 藏經塔臺下
-Y.path([[S.x - gx, S.z - gz - .8], [-111.5, 77.6], [-107, 75.8], [-101, 74.6], [-95, 75.2], [-90, 78], [-86.5, 82]], .52, 1.1); Y.path([[S.x - gx, S.z - gz + .8], [S.x - gx, S.z - 3.9]], .8, .9);
+Y.path([[S.x - gx, S.z - gz - .8], [-115.5, 78], [-110, 76.6], [-105, 75.2], [-101, 74.6], [-95, 75.2], [-90, 78], [-86.5, 82]], .52, 1.1); Y.path([[S.x - gx, S.z - gz + .8], [S.x - gx, S.z - 3.9]], .8, .9);
 
 // ---- 門、回府落腳處、樹 -----------------------------------------------------------------------------------------------------------------------------------
 { const a = S.w(gx, gz), p = S.w(gx, gz + 2); SK.out.di = { x: p[0], z: p[1], y: hAt(p[0], p[1]), yaw: PI, cy: PI, dx: a[0], dz: a[1] }; IN.door({ id: SK.di, x: a[0], z: a[1], y: hAt(a[0], a[1]), r: 2.4, prio: .5, room: SK.di, at: 'gate', label: '進杏雲山院', when: () => H.state().tier === 'di', outX: p[0], outZ: p[1], yaw: PI, cy: PI }); }

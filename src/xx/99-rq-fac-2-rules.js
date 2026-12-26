@@ -38,7 +38,8 @@ H.facSpot = function (id) {
   }
   if (!w) { const L = H.find('field'); w = (id === 'array' || id === 'nursery') && L.length ? [L.reduce((a, o) => a + o.x, 0) / L.length, L.reduce((a, o) => a + o.z, 0) / L.length] : [IN.room.size[0] / 2, IN.room.size[1] * .6]; }
   const FL = H.find('field'), A = IN.toRoom(P.x, P.z), R = [], solid = k.solid !== false && !k.walk; for (let j = 0; j < IN.grid.nz; j++) for (let i = 0; i < IN.grid.nx; i++) { const x = i / 2, z = j / 2, d = hyp(x - w[0], z - w[1]); if (d < 13) R.push([id === 'array' ? d - 40 * FL.filter(f => hyp(f.x - x, f.z - z) <= 5.8).length : d, x, z]); } R.sort((a, b) => a[0] - b[0]);
-  let n = 0; for (const [, x, z] of R) for (const r of k.size[0] === k.size[1] ? [0] : [0, 1, 3]) { const c = IN.canPlace(q.k, x, z, r, q.opt); if (!c.ok || solid && hyp(c.x - A[0], c.z - A[1]) < Math.max(k.size[0], k.size[1]) / 2 + .5) continue; if (solid) { if (++n > 40) return null; if (!IN.allReach({ k: q.k, x: c.x, z: c.z, r })) continue; } return { x: c.x, z: c.z, r }; }
+  const SP = ((XX.farm && XX.farm.soilTest || {}).SPOT || {})[t] || [], hx = k.size[0] / 2 + .95, hz = k.size[1] / 2 + .95;      // 田契要落的空位先讓出來
+  for (const keep of SP.length ? [1, 0] : [0]) { let n = 0; for (const [, x, z] of R) for (const r of k.size[0] === k.size[1] ? [0] : [0, 1, 3]) { const c = IN.canPlace(q.k, x, z, r, q.opt); if (!c.ok || keep && SP.some(p => Math.abs(p[0] - c.x) < hx && Math.abs(p[1] - c.z) < hz && !FL.some(f => hyp(f.x - p[0], f.z - p[1]) < .6)) || solid && hyp(c.x - A[0], c.z - A[1]) < Math.max(k.size[0], k.size[1]) / 2 + .5) continue; if (solid) { if (++n > 40) break; if (!IN.allReach({ k: q.k, x: c.x, z: c.z, r })) continue; } return { x: c.x, z: c.z, r }; } }
   return null;
 };
 H.facPut = function (id, at) {      // 沒有地方就收進庫房
