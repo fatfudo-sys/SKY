@@ -42,7 +42,7 @@ the former model-derived**: the former model skeleton, clips, body/head/hair re-
    normalised phases mapped onto L's windup 0–.6 s / strike .6–.75 s / recover .75–1.1 s, plus a **0.15 s pose crossfade**.
 6. **Garment construction method of the engine's `hfGenerate`** (rings measured around the body, hem weights following
    the thighs) — our own engine code, licence-clean.
-7. **雲裳 camp hand-over via the existing `XX.town.setHidden`** (B) — no change in 45.
+7. **雲裳 at the camp** (B) — a town NPC like any other, hidden by `ysCamp()` once she is up the mountain.
 8. B's richer per-character details where better (scar on 柳三刀, 108-bead mala on 靜音, silver shoulder plates on the
    guardians, jade pendant + half cape on 慕容, iris colours, 何 sisters' three distinct hair silhouettes).
 
@@ -475,14 +475,11 @@ ys.who = '雲裳';
 
 Nothing else: `animId`, `BA`, states, timings unchanged.
 
-### 7.3 雲裳 at the camp (town NPC hand-over, no change in 45)
+### 7.3 雲裳 at the camp
 
-47 `buildTick`: when `figKit.ok && figKit.isBaked('雲裳') && figRig === 'v2'` and the town NPC exists
-(`XX.town.npc('yunshang')`): `XX.town.setHidden('yunshang', true)` once and `FIGAPI.add({ who: '雲裳', look:
-'woman,young,sect', … })`; every tick copy `r.x, r.y, r.z, r.yaw` and map `r.anim` (town anim string → id via
-`folkKit.ANIM`, unknown → idle); within 6 m of the player turn toward the player (≤ 3 rad/s) unless the town logic turns
-her itself. Interactable, dialogue and quest marker stay the town's. If the kit fails later or `figRig` switches to
-`folk`: remove the figure and `setHidden('yunshang', false)`. 45's ambient villagers are untouched.
+She is an ordinary town NPC (`yunshang`): drawn by 48-figbridge like the other villagers, by 49-fine-people up close.
+`ysCamp()` in 47 hides her while she stands on the plaza, after the 選拔, or when the story needs her elsewhere
+(`XX.lovers.taken('雲裳')`). The earlier mirror figure (YSM) is gone.
 
 ---
 
@@ -687,10 +684,7 @@ Minimum changes from the binding text above, each forced by something that prove
 6. **Bake slice:** `FK.tick` pumps `max(cfg.bakeSliceMs, min(60, 5 % of the frame))` so 38 looks finish within ~20 frames
    on the ~1 fps software host; on a GPU host it stays at 3 ms.
 7. **Far LOD:** 何紫's twin loops use 6 segments × 3 sides at far (was 512 tris > 450; now 424).
-8. **雲裳 at the camp (YSM in 47):** while the v2 rig is on, 47 hides the town NPC (`XX.town.setHidden('yunshang', true)`)
-   and mirrors her position / anim into a v2 figure (`who: '雲裳'`), turning toward the player within 6 m at ≤ 3 rad/s;
-   with `cfg.figRig = 'folk'` or `figKit.ok === false` the figure is removed and the NPC shown again (verified both ways).
-   Any exception restores the NPC and disables the mirror.
+8. **雲裳 at the camp:** no longer mirrored, see §7.3.
 9. **CPU:** `poseMs24` (best of 40, warm) 0.1–0.2 ms on this host — still over the .05 ms target (see STEP 1 item 11).
 10. **Tools:** `FK._pose(key, an, u)`, `FK._skin(key, an, u)` (needs `cfg.keepMesh`) — debugging only.
 

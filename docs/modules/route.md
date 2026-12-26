@@ -1053,7 +1053,7 @@ Rendering of every route figure moved to `46-figures.js` (`XX.figKit`); the bind
   `who: f.who || f.name` and marks the plaza 雲裳 (`ys.who = '雲裳'`). `BLD.cfg.figRig = 'v2' | 'folk'` switches at runtime.
 - **Draw:** one `xfFig` program, 2 draws per UBO batch (body + outline, `WEBGL_multi_draw`), bones / palettes in uniform
   blocks at bindings 0 / 1, face atlas on texture unit 7; 3 LODs (near ≤ 6, 12 m / 35 m).
-- **Camp:** 雲裳 is mirrored from the town NPC (`XX.town.setHidden('yunshang')`) into a v2 figure while v2 is on.
+- **Camp:** 雲裳 is the town NPC `yunshang`; `ysCamp()` in 47 hides her once she is on the plaza or in the sect.
 - **Fallback:** folk rig (this file's §4.1 pipeline) when `figRig = 'folk'` or `figKit.ok === false`; `#dev` never
   compiles the figure program.
 - Perf: see `.perf/fig.json` and figures.md "Deviations … STEP 2".
