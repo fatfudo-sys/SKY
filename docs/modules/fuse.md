@@ -5,7 +5,7 @@
 | `92-e-0-fuse-data.js` | `XX.fuseData`：品階表、族類、最尋常的東西、不進不出的名單、65 方、靈石 |
 | `92-e-fuse.js` | `XX.fuse`：試算、合成、照方自動合、配方簿、存檔。沒有畫面 |
 
-裝備的三合一在 `93-d-gear-fuse.js`。測試 `node tools/test-fuse.mjs [次數]`，收益試算 `node tools/sim-fuse.mjs`，都不開瀏覽器。
+裝備的三合一在 `93-d-gear-fuse.js`（gearfuse.md），畫面在 `93-f-fuse-ui.js`（fuseui.md）。測試 `node tools/test-fuse.mjs [次數]`，收益試算 `node tools/sim-fuse.mjs`，都不開瀏覽器。
 
 ## 規則
 
