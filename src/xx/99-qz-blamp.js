@@ -5,7 +5,7 @@
 (()=>{
 'use strict';
 const XX=window.XX,K=XX&&XX.qzKit;if(!K)return;const hyp=Math.hypot;
-const L=K.lamps=[],MAX=360,HA=new Float32Array(MAX*8),PA=new Float32Array(MAX*8),FAR=420,PF=88;let pH=null,pP=null,vH=null,vP=null,bH=null,bP=null,nH=0,nP=0;const REL=new Float32Array(16);
+const L=K.lamps=[],MAX=360,HA=new Float32Array(MAX*8),PA=new Float32Array(MAX*8),FAR=420,PF=88;let pH=null,pP=null,vH=null,vP=null,bH=null,bP=null,nH=0,nP=0;const REL=new Float32Array(16),DB=new Int32Array(42);
 K.lamp=o=>{o.c=o.c||[1,.60,.28];o.k=o.k===undefined?1:o.k;o.h=o.h===undefined?.2:o.h;o.ck|=0;L.push(o);return o;};
 K.boatLamps=null;   // fn(emit) — 船燈隨船走
 const NOISE='(.90+.10*sin(uTime*6.+aI.x*3.1+aI.z*1.7))';
@@ -33,7 +33,12 @@ function gather(){
   const put=(x,y,z,R,k,h,c,on)=>{const dx=x-e[0],dy=y-e[1],dz=z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR)return;const v=on*k;if(v<.02)return;
     if(h>0&&nH<MAX&&XX.sphereVisible(x,y,z,h*3)){const o=nH++*8,q=v*.62*(1-Math.max(0,d-FAR*.7)/ (FAR*.3));HA[o]=x;HA[o+1]=y;HA[o+2]=z;HA[o+3]=h;HA[o+4]=c[0]*q;HA[o+5]=c[1]*q;HA[o+6]=c[2]*q;HA[o+7]=0;}
     if(med&&R>0&&d<PF+R*.5&&nP<MAX&&XX.sphereVisible(x,y,z,R*1.3)){const o=nP++*8;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=R*1.3;PA[o+4]=c[0]*v*dk;PA[o+5]=c[1]*v*dk;PA[o+6]=c[2]*v*dk;PA[o+7]=0;}};
-  for(let i=0;i<L.length;i++){const l=L[i],on=C[l.ck];if(on>.01&&(l.ck!==7||C[0]>.05))put(l.x,l.y,l.z,l.R,l.k,l.h,l.c,l.ck===7?C[0]:on);}
+  // [demon] more lamps in reach than the table holds: count them by distance first and keep the near ones (l.pri: a landmark counts as if it stood at 40 % of its distance).
+  // Before, the table was filled in the order of building, and whatever was built last stayed dark.
+  let cut=FAR;if(L.length>MAX){DB.fill(0);let n=0;for(let i=0;i<L.length;i++){const l=L[i];if(C[l.ck]<=.01||!(l.h>0))continue;const dx=l.x-e[0],dy=l.y-e[1],dz=l.z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR||!XX.sphereVisible(l.x,l.y,l.z,l.h*3))continue;DB[Math.min(41,(l.pri?d*.4:d)/ 10|0)]++;n++;}
+    if(n>MAX-20){let s=0,i=0;for(;i<42&&s+DB[i]<=MAX-20;i++)s+=DB[i];cut=i*10;}}
+  K.lampCut=cut;
+  for(let i=0;i<L.length;i++){const l=L[i],on=C[l.ck];if(cut<FAR&&l.h>0){const d=hyp(l.x-e[0],l.y-e[1],l.z-e[2]);if((l.pri?d*.4:d)>=cut)continue;}if(on>.01&&(l.ck!==7||C[0]>.05))put(l.x,l.y,l.z,l.R,l.k,l.h,l.c,l.ck===7?C[0]:on);}
   if(K.boatLamps)K.boatLamps(put,C);
 }
 function pools(){

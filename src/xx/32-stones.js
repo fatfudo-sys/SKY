@@ -125,7 +125,7 @@ function plants(refl) {
   if (refl || !on() || !C.plants || !C.skin) return; const w = C.worlds[WO.low ? 1 : 0]; if (!w) return; if (!plant) plant = plantMesh(); const k = qName === 'med' ? .6 : qName === 'ultra' ? 1.2 : 1, D = [17 * k, 44 * k, 190 * k]; let p = null; C.stats.plants = 0;
   for (const c of w.map.values()) {
     if (c.l !== 2 || c.st !== 3 || !c.pl) continue; const cp = S.cam.pos, dx = Math.max(c.x0 - cp[0], 0, cp[0] - c.x0 - c.s), dz = Math.max(c.z0 - cp[2], 0, cp[2] - c.z0 - c.s), dy = Math.max(c.y0 - cp[1], 0, cp[1] - c.y1), d = Math.hypot(dx, dy, dz); if (d > D[2] || !boxVisible(c.x0 - 1, c.y0 - 1, c.z0 - 1, c.x0 + c.s + 1, c.y1 + 1, c.z0 + c.s + 1)) continue;
-    if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) plantVao(c); const f = d < D[0] ? 1 : d < D[1] ? .24 : .06; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.85 : 3.6); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;
+    if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) { if (WO.low && XX.mz) XX.mz.thin(c); plantVao(c); } const f = d < D[0] ? 1 : d < D[1] ? .24 : .06; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.85 : 3.6); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;
   }
 }
 plants.label = 'terra:plants';
