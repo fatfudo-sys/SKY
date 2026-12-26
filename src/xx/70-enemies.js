@@ -272,6 +272,7 @@ function canStand(t, x, z, fromH, stepLen) {
   if (h < -1.6 && !t.swim) return false;
   }
   if (t.mundane) { if (!meadowAt(x, z, 1.5) || h < .8) return false; }                    // [realms] hares never leave their meadow (RC-5) nor step down its banks
+  else if (XX.duelRing && XX.duelRing.on && XX.duelRing.inside(x, z, .4)) return false;      // [97-a-duelring]
   else if (W.isSafe && W.isSafe(x, z)) return false;                                      // sect grounds, stairs …
   const RF = W.route && W.route.face; if (RF && x >= RF.x0 - 2 && x <= RF.x1 + 2 && z >= RF.z0 - 6 && z <= RF.z1) return false;   // [XX route] monsters never set foot on the 千級天梯 face
   if (fromH != null) { const dh = h - fromH, lim = (t.hover ? 2.2 : 1.15) * (stepLen || .3) + .12; if (dh > lim || dh < -lim * 1.6) return false; }
@@ -469,6 +470,7 @@ const tgDead = () => FOE === P ? PL.dead || XX.state === 'dead' : !!FOE.dead;
 const tgHid = () => FOE === P && !!PL.stealth;
 function playerValid(e, range) {
   if (tgDead()) return false;
+  if (XX.duelRing && XX.duelRing.on && XX.duelRing.inside(FOE.x, FOE.z, 0)) return false;      // [97-a-duelring] 卷幕裡的人，外頭的妖物看不見
   if (W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
   if (abs(FOE.y - e.y) > 9) return false;
   return e.dist <= range;
