@@ -16,7 +16,7 @@ const TEXT = {
   chiyang: ['越打越熱，火旺時更痛，滿了就炸開。', '出手就添火，招式添得多。火過七成，傷害多兩成；火滿就炸開四周，你也會燙掉當前氣血的百分之八，不會因此倒下。', '四秒不出手，火會慢慢退。血條旁的印：外圈就是火候。']
 };
 const st = { id: '', drops: 0, dropT: -9, cd: 0, at: -99, zone: null, win: 0, eff: 1, hitT: -99, seen: -99, more: 0, nearT: 0, heat: 0, lock: 0, bank: 0, boomT: -99, hx: 0, tickT: 0, flash: 0 };
-function reset(a) { st.id = a ? a.id : ''; st.drops = 0; st.dropT = -9; st.cd = 0; st.at = st.boomT = XX.time - 99; st.zone = null; st.win = 0; st.hitT = st.seen = XX.time - 99; st.heat = 0; st.lock = 0; st.bank = 0; decal = null; lamp = null; }
+function reset(a) { st.id = a ? a.id : ''; st.drops = 0; st.dropT = -9; st.cd = 0; st.at = st.boomT = XX.time - 99; st.zone = null; st.win = 0; st.hitT = st.seen = XX.time - 99; st.heat = 0; st.lock = 0; st.bank = T.fire.max * 1.5; decal = null; lamp = null; }
 
 // ---- 玩家一秒的份量 ----
 let measuring = false; const RATE = { t: -9, id: '', v: 1 };
@@ -34,9 +34,9 @@ function per(e) {
 const grow = (t0, q) => clamp((XX.time - t0) / q.base, q.lo, q.hi), boss = e => !!e.boss || (e.sa | 0) >= 3, live = e => !!e && e.alive !== false && !e.dead, midY = e => (e.y || 0) + (e.h || 1.6) * .55;
 const ring = (x, z, r, y) => C.query.circle(x, z, r, y).filter(A.foe);
 /** 緩速：線上別人那台的怪只收得到「種類、層數」，時間用它預設的 4.5 秒，所以不必一直送 */
-function slow(e, sec) { const s = (e.statuses || []).find(q => q.id === 'slow'); if (s && s.t > .35 && (e.rep || sec < 1.5)) { if (!e.rep) s.t = Math.max(s.t, sec); return; } C.applyStatus(e, 'slow', boss(e) ? 1 : 2, { dur: e.rep ? 2.4 : sec * (e.boss ? 2 : 1) }); }
+function slow(e, sec) { const s = (e.statuses || []).find(q => q.id === 'slow' && q.t > 0), b = boss(e), n = b ? 1 : 2; if (s && s.stacks >= n && (!e.rep || s.t > .35)) { if (!e.rep) s.t = Math.max(s.t, sec); return; } C.applyStatus(e, 'slow', n, { dur: e.rep ? b ? 4.6 : 2.4 : sec * (e.boss ? 2 : 1) }); }
 const fighting = () => XX.time - st.seen < 6;
-function near(r) { for (const e of XX.enemies) if (A.foe(e) && (e.aggro !== false || e.dummy) && hyp(e.x - P.x, e.z - P.z) - (e.r || .5) < r) return e; return null; }
+function near(r) { for (const e of XX.enemies) if (A.foe(e) && (e.aggro !== false || e.dummy || XX.time - e.hitT < 6) && hyp(e.x - P.x, e.z - P.z) - (e.r || .5) < r) return e; return null; }
 const say = (t, col) => { try { XX.ui.floatText(P.x, P.y + 2.45, P.z, t, col, 1.15); } catch (e) { /* 沒有畫面 */ } };
 
 // =====================================================================================================
