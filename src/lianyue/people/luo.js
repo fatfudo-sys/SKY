@@ -36,8 +36,8 @@ async function outfit(ctx) {
   T.onBelt(kit.xf(kit.bead([0, 0, 0.004], 0.0105, 12), { s: [0.85, 1.25, 0.8] }), 0, fy(1.126), 0.0190, pearl);
   /* 腳下的水紋：站著隔一陣漾開一圈，走路時每一步踩出一圈 */
   const go = ripples(ctx, { name: 'luo_rip', n: 5, r: 0.30, mat: ctx.toon({ name: 'luo_ripple', kind: 'silk', tint: false, color: '#dff6fa', emissive: '#3a6a78', recv: 0.3, rim: 0, spec: '#000000', side: GX.DoubleSide }) }), v = { L: new GX.Vector3(), R: new GX.Vector3() }, o = new GX.Vector3(), was = { L: 1, R: 1 }, last = new GX.Vector3(), lo = { L: 0.2, R: 0.2 }; let t = 1.0, spd = 0;
-  rig.updaters.push((dt) => { rig.root.getWorldPosition(o); if (dt > 0) spd += (min(3, o.distanceTo(last) / dt) - spd) * min(1, dt * 6); last.copy(o); const y0 = o.y; for (const s of ['L', 'R']) { const b = rig.map[s + '_toe'] || rig.map[s + '_foot']; v[s].setFromMatrixPosition(b.matrixWorld); const dn = v[s].y - y0 < (s === 'L' ? lo.L : lo.R) + 0.012; lo[s] = min(lo[s] + dt * 0.02, v[s].y - y0); if (spd > 0.25 && dn && !was[s]) { v[s].y = y0 + 0.004; go(v[s], 0.80, 1.5); t = 1.2; } was[s] = dn; }
-    t -= dt; if (t < 0 && spd < 0.15) { v.L.add(v.R).multiplyScalar(0.5); v.L.y = y0 + 0.004; go(v.L, 1.15, 0.55); t = 1.5; } });
+  rig.updaters.push((dt) => { rig.root.getWorldPosition(o); if (dt > 0) spd += (min(3, o.distanceTo(last) / dt) - spd) * min(1, dt * 6); last.copy(o); const y0 = o.y; for (const s of ['L', 'R']) { const b = rig.map[s + '_toe'] || rig.map[s + '_foot']; v[s].setFromMatrixPosition(b.matrixWorld); const dn = v[s].y - y0 < (s === 'L' ? lo.L : lo.R) + 0.012; lo[s] = min(lo[s] + dt * 0.02, v[s].y - y0); if (spd > 0.25 && dn && !was[s]) { v[s].y = y0 + 0.026; go(v[s], 0.80, 1.5); t = 1.2; } was[s] = dn; }
+    t -= dt; if (t < 0 && spd < 0.15) { v.L.add(v.R).multiplyScalar(0.5); v.L.y = y0 + 0.026; go(v.L, 1.15, 0.55); t = 1.5; } });
 }
 
 /* 髮：黑中透青，筆直垂到膝下；水珠一顆一顆停在髮上 */
