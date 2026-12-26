@@ -59,6 +59,8 @@
 - 光線只在自己這台暫停：`XX.day.snap/hold/restore`，在黑幕裡換。
 - 道具一份網格，`ITEMS` 有東西才畫。low 畫質廣場最多六個人（含主角），high 九個。
 - `rite.beat` 是現在演到哪一段，`shifuSay` 事件是每一句話；測試與拍照用。
+- 要把主角抬高（坐肩頭、站小凳）寫 `HERO.raise`；`HERO.lift` 每個 tick 都會被 50-player 重算，直接寫沒有用。
+- 直立手機：`cam` 依鏡頭遠近退後並放寬視角，新鏡頭要直立、橫放各拍一次。觸控介面的根是 `#xt`、`#xtStack`、`#xhTop`。
 
 ## 給絕學檔：`arts`
 
