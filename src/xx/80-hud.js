@@ -628,11 +628,6 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhHelp .gr div span:last-child{white-space:nowrap;text-align:right}
 #xhHelp .gr h4{grid-column:1/-1;margin:10px 0 2px;font:900 15px/1.4 ${KAI};letter-spacing:.34em;color:var(--cin)}
 #xhHelp .ok{align-self:center;margin-top:12px}
-#xhMapP{padding-bottom:16px;align-items:center}
-#xhMapP canvas{width:min(74vh,88vw);height:min(74vh,88vw);display:block;margin:0 22px;border:1px solid rgba(90,70,40,.5);box-shadow:inset 0 0 30px rgba(120,90,40,.25);background:#ece2cb}
-#xhMapP .lg{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:10px;padding:0 20px;font:500 12px/1.4 ${SERIF};color:var(--ink2)}
-#xhMapP .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-#xhMapP .xh-ph{align-self:stretch}
 #xhConfirm{width:min(400px,90vw);padding:26px 28px 22px;text-align:center}
 #xhConfirm .msg{font:600 16px/1.8 ${SERIF};letter-spacing:.1em;color:var(--ink)}
 #xhConfirm .bt{display:flex;gap:12px;justify-content:center;margin-top:18px}
@@ -1510,12 +1505,9 @@ function showSkillTip(anchor, id) {
 // ---------------------------------------------------------------------------------------------------------------
 // minimap + big map (the painted layer comes from 79-map-ink-*.js; +x is drawn to the LEFT so that the map matches the view)
 // ---------------------------------------------------------------------------------------------------------------
-const MAP = { cv: $('#xhMap'), g: null, acc: 1, big: null };
-const ZC = { safe: [63, 141, 120], wild: [150, 110, 50], scenic: [70, 130, 170], boss: [178, 58, 44], town: [176, 124, 62] };   // [XX town] warm ochre
-const TOWN_SEAL = { home: '家', hall: '祠', dojo: '武', board: '鏢', inn: '客', smith: '鐵', clinic: '醫', shop: '貨', tea: '茶', pawn: '當', temple: '廟', ferry: '渡', gate: '坊' };
-// 圖面本身由 79-map-ink-*.js 畫（水墨輿圖，docs/modules/inkmap.md）；這裡只管記號與字
+const MAP = { cv: $('#xhMap'), g: null, acc: 1 };
+// 圖面本身由 79-map-ink-*.js 畫（水墨輿圖，docs/modules/inkmap.md）；這裡只管小地圖的記號；大地圖那一頁在 79-map-ink-6-view.js
 function buildMapLayer() { if (XX.mapInk && XX.mapInk.rebuild) XX.mapInk.rebuild(); }
-const homeMark = (g, x, y, q, d) => { g.beginPath(); g.moveTo(x - q * 1.25, y - q * .1); g.lineTo(x, y - q * 1.2); g.lineTo(x + q * 1.25, y - q * .1); g.lineTo(x + q * .85, y - q * .1); g.lineTo(x + q * .85, y + q); g.lineTo(x - q * .85, y + q); g.lineTo(x - q * .85, y - q * .1); g.closePath(); g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = d; g.strokeStyle = '#fff3da'; g.stroke(); };
 function drawMini() {
   const c = MAP.cv, IR = XX.interior, css = c.clientWidth || 132, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
   if (c.width !== px) { c.width = c.height = px; }
@@ -1523,13 +1515,14 @@ function drawMini() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, px, px);
   if (IR && IR.active) { IR.drawPlan(g, px, dpr); return; }      // [interior] the plan of the room
   if (XX.mapInk && XX.mapInk.mini) XX.mapInk.mini(g, P.x, P.z, R, px);
+  if (XX.mapInk && XX.mapInk.over) for (const f of XX.mapInk.over) { g.save(); try { f(g, { X: x => h2 - (x - P.x) * s, Y: z => h2 - (z - P.z) * s, d: dpr, k: s, mini: true }); } catch (e) { XX.logErr('mapInk.over', e); } g.restore(); }
   const list = XX.enemies;
   if (list) for (let i = 0; i < list.length; i++) {
     const e = list[i]; if (!e || !e.alive || e.noMap) continue;
     const dx = e.x - P.x, dz = e.z - P.z; if (dx * dx + dz * dz > R * R) continue;
     const x = h2 - dx * s, y = h2 - dz * s, r = (e.boss ? 4.6 : e.elite ? 3.3 : 2.4) * dpr;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = e.boss ? '#7a1a10' : e.elite ? '#c9962c' : e.aggro ? '#d43a2a' : 'rgba(150,60,46,.8)'; g.fill();
-    if (e.boss || e.elite) { g.lineWidth = dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = e.boss ? '#7a1a10' : e.elite ? '#c9962c' : e.aggro ? '#d43a2a' : '#8e2c1e'; g.fill();
+    g.lineWidth = dpr * (e.boss || e.elite ? 1.4 : .9); g.strokeStyle = '#fff3cf'; g.stroke();
   }
   // rim pointers to the sect and the boss arena
   const W = XX.world || {}, pts = MAP.pts || (MAP.pts = [{ x: 0, z: 0, c: '#3f8d78' }].concat((W.zones || []).filter(z => z.kind === 'boss').map(z => ({ x: z.x, z: z.z, c: '#b23a2c' }))));
@@ -1544,16 +1537,15 @@ function drawMini() {
     const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', yk = m.kind === 'yao', col = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
     if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
-      const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
-      g.beginPath(); g.moveTo(x, y - rr * 1.3); g.lineTo(x + rr, y); g.lineTo(x, y + rr * 1.3); g.lineTo(x - rr, y); g.closePath();
-      g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
+      const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : yk ? 5 : 4) * dpr * (css < 110 ? .8 : 1);
+      XX.mapInk.mark(g, qk || yk || m.kind === 'place' ? m.kind : 'rumor', x, y, rr, dpr * .8);
     } else {
       const ux = -dx / d, uy = -dz / d, x = h2 + ux * (h2 - 7 * dpr), y = h2 + uy * (h2 - 7 * dpr), k2 = qk || yk ? 1.25 : .9;
       g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.beginPath(); g.moveTo(5 * dpr * k2, 0); g.lineTo(-3 * dpr * k2, -4 * dpr * k2); g.lineTo(-3 * dpr * k2, 4 * dpr * k2); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
     }
   }
   const hs = XX.home && XX.home.mapSpot ? XX.home.mapSpot() : null;      // [home] the house the player lives in
-  if (hs) { const dx = hs.x - P.x, dz = hs.z - P.z; if (dx * dx + dz * dz < R * R * .78) homeMark(g, h2 - dx * s, h2 - dz * s, 5.2 * dpr, dpr); }
+  if (hs) { const dx = hs.x - P.x, dz = hs.z - P.z; if (dx * dx + dz * dz < R * R * .78) XX.mapInk.mark(g, 'home', h2 - dx * s, h2 - dz * s, 5 * dpr * (css < 110 ? .8 : 1), dpr * .8); }
   // camera cone + player arrow
   const cy = S.cam.yaw;
   g.save(); g.translate(h2, h2); g.rotate(-cy);
@@ -1563,62 +1555,6 @@ function drawMini() {
   g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
   const vg = g.createRadialGradient(h2, h2, h2 * .72, h2, h2, h2); vg.addColorStop(0, 'rgba(60,40,16,0)'); vg.addColorStop(1, 'rgba(60,40,16,.42)'); g.fillStyle = vg; g.fillRect(0, 0, px, px);
 }
-function drawBigMap() {
-  const c = MAP.big; if (!c) return;
-  const P = XX.interior && XX.interior.active ? XX.interior.outside : S.player;      // inside a room: where its door stands
-  const css = c.clientWidth || 480, dpr = Math.min(window.devicePixelRatio || 1, 2) * (XX.mapInk && XX.mapInk.zoom || 1), px = Math.round(css * dpr);
-  if (c.width !== px) c.width = c.height = px;
-  // [XX town] centred a little south and widened so the 煙雨鎮 shelf (z −196…−378) fits with the whole mountain
-  const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] whole plain while down there
-  const g = c.getContext('2d'), E = QL ? (QL.x1 - QL.x0) / 2 : (XX.world && XX.world.town) ? 336 : 292, CX = QL ? (QL.x0 + QL.x1) / 2 : 0, CZ = QL ? (QL.z0 + QL.z1) / 2 : (XX.world && XX.world.town) ? -40 : 0, s = px / (2 * E), W = XX.world || {}, used = [];
-  const X = x => px / 2 - (x - CX) * s, Y = z => px / 2 - (z - CZ) * s;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
-  if (XX.mapInk && XX.mapInk.big) XX.mapInk.big(g, { id: QL ? 'plain' : 'sect', x1: CX + E, z1: CZ + E, k: s, w: px, h: px }, () => { if (M.cur === 'map') drawBigMap(); });
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const label = (t, x, y, f, col, sw, opt) => {
-    g.font = f; const hw = g.measureText(t).width / 2 + 3 * dpr, hh = 8 * dpr; if (x > -hw && x < px + hw) x = Math.max(hw, Math.min(px - hw, x));
-    if (opt) for (const u of used) if (Math.abs(u[0] - x) < u[2] + hw && Math.abs(u[1] - y) < u[3] + hh) return false;
-    used.push([x, y, hw, hh]); g.lineWidth = sw || 3 * dpr; g.strokeStyle = 'rgba(246,239,222,.92)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); return true;
-  };
-  for (const z of W.zones || []) {
-    const zx = z.r ? z.x : (z.x0 + z.x1) / 2, zz = z.r ? z.z : (z.z0 + z.z1) / 2, c3 = ZC[z.kind] || ZC.wild, off = z.r ? -Math.min(z.r * .55, 30) * s : 0;
-    label(z.name, X(zx), Y(zz) + off, '900 ' + Math.round(15 * dpr) + 'px ' + KAI, rgbs(mix(c3, [20, 14, 10], .45)));
-    if (!z.safe && z.lv) label(zLv(z), X(zx), Y(zz) + off + 15 * dpr, '600 ' + Math.round(10 * dpr) + 'px ' + SERIF, '#7a5a34', 2.5 * dpr);
-  }
-  for (const st of W.sites || []) { if (!st.name || /stairs|lanternPath/.test(st.kind)) continue; label(st.name, X(st.x), Y(st.z) + 13 * dpr, '600 ' + Math.round(10.5 * dpr) + 'px ' + SERIF, '#4a3f33', 2.5 * dpr, true); }
-  // [XX town] site seals (家 祠 武 鏢 客 鐵 醫 貨 茶 當 廟 渡 坊), rumour pins, quest pin
-  const WT = W.town;
-  if (WT && WT.sites) for (const st of WT.sites) {
-    const ch = TOWN_SEAL[st.id]; if (!ch) continue;
-    const sx = X(st.x), sy = Y(st.z), q = 6.5 * dpr;
-    g.fillStyle = '#b23a2c'; g.fillRect(sx - q, sy - q, q * 2, q * 2); g.lineWidth = dpr; g.strokeStyle = 'rgba(255,240,210,.85)'; g.strokeRect(sx - q + 1.5 * dpr, sy - q + 1.5 * dpr, q * 2 - 3 * dpr, q * 2 - 3 * dpr);
-    g.font = '900 ' + Math.round(9.5 * dpr) + 'px ' + KAI; g.fillStyle = '#fff3da'; g.fillText(ch, sx, sy + .5 * dpr);
-  }
-  const hs = !QL && XX.home && XX.home.mapSpot ? XX.home.mapSpot() : null;
-  if (hs && !hs.town) { homeMark(g, X(hs.x), Y(hs.z), 6.5 * dpr, dpr); label(hs.name, X(hs.x), Y(hs.z) + 15 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, '#8a2c1e', 2.5 * dpr); }
-  const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
-  if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], qk = m.kind === 'quest', yk = m.kind === 'yao', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
-    g.beginPath(); g.moveTo(mx, my - rr * 1.35); g.lineTo(mx + rr, my); g.lineTo(mx, my + rr * 1.35); g.lineTo(mx - rr, my); g.closePath();
-    g.fillStyle = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
-  }
-  if (mk) {      // 名字最後寫：主線、去處、傳聞依序佔位，擠在一起時傳聞只留菱形
-    const RK = { yao: 0, quest: 0, place: 1 }, fs = Math.round(11 * dpr), F = '700 ' + fs + 'px ' + SERIF, B = []; g.font = F;
-    for (const m of mk.filter(q => q.name).sort((a, b) => (RK[a.kind] ?? 2) - (RK[b.kind] ?? 2))) {
-      const qk = m.kind === 'quest', pl = m.kind === 'place', w = g.measureText(m.name).width / 2 + 2 * dpr, h = fs * .6, mx = X(m.x), my = Y(m.z), up = (qk ? 7 : 5) * dpr * 1.35 + 9 * dpr; let at = null;
-      for (const [dx, dy] of pl ? [[w + 8 * dpr, 0], [-w - 8 * dpr, 0], [0, up], [0, -up]] : [[0, -up], [0, up]]) { const x = mx + dx, y = my + dy; if (!B.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3] + h)) { at = [x, y]; break; } }
-      if (!at) { if (!qk && !pl && m.kind !== 'yao') continue; at = [mx, my - up]; } B.push([at[0], at[1], w, h]);
-      label(m.name, at[0], at[1], F, m.kind === 'yao' ? '#8a2015' : qk ? '#7a5a1c' : pl ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
-    }
-  }
-  const b = XX.enemySys && XX.enemySys.boss; if (b && b.alive) { g.beginPath(); g.arc(X(b.x), Y(b.z), 5 * dpr, 0, 7); g.fillStyle = '#7a1a10'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
-  const x = X(P.x), y = Y(P.z);
-  g.beginPath(); g.arc(x, y, 13 * dpr, 0, 7); g.strokeStyle = 'rgba(178,58,44,.55)'; g.lineWidth = 2 * dpr; g.stroke();
-  g.save(); g.translate(x, y); g.rotate(-P.yaw); g.beginPath(); g.moveTo(0, -9 * dpr); g.lineTo(6 * dpr, 6.5 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-6 * dpr, 6.5 * dpr); g.closePath(); g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = 1.6 * dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
-  g.save(); g.translate(px - 34 * dpr, 40 * dpr); g.fillStyle = '#b23a2c'; g.beginPath(); g.moveTo(0, -20 * dpr); g.lineTo(6 * dpr, 0); g.lineTo(-6 * dpr, 0); g.closePath(); g.fill(); g.fillStyle = '#4a3f33'; g.beginPath(); g.moveTo(0, 18 * dpr); g.lineTo(6 * dpr, 0); g.lineTo(-6 * dpr, 0); g.closePath(); g.fill(); g.restore();
-  label('北', px - 34 * dpr, 12 * dpr, '900 ' + Math.round(13 * dpr) + 'px ' + KAI, '#b23a2c');
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // modal manager, confirm box, quality / sound controls
 // ---------------------------------------------------------------------------------------------------------------
@@ -2016,9 +1952,8 @@ function helpHTML() {
 const hpEl = panel('xhHelp', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>', oEl);
 M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML(); } };
 onTap($('.xh-x', hpEl), closeOver); onTap($('.ok', hpEl), closeOver);
-const mpEl = panel('xhMapP', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">圖</span>雲夢仙山</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><canvas></canvas>' +
-  '<div class="lg"><span><i style="background:#3f8d78"></i>淨地</span><span><i style="background:#966e32"></i>妖獸野地</span><span><i style="background:#4682aa"></i>勝境</span><span><i style="background:#b23a2c"></i>首領凶地</span><span><i style="background:#b07c3e"></i>凡塵水鄉</span><span><i style="background:#e2b84c"></i>主線</span></div>');
-MAP.big = $('canvas', mpEl); M.panels.map = { el: mpEl, open() { setTimeout(guard(drawBigMap, 'bigmap'), 0); } };
+const MV = XX.mapInk && XX.mapInk.view, mpEl = panel('xhMapP', MV ? MV.html : '<button type="button" class="xh-x" aria-label="關閉">✕</button>'); if (MV) MV.init(mpEl, { lv: zLv });
+M.panels.map = { el: mpEl, open() { mpEl.classList.add('on'); if (MV) MV.open(); }, close() { if (MV) MV.close(); } };
 onTap($('.xh-x', mpEl), () => closeModal());
 const dEl = h('div', null, '<div class="big">道消</div><div class="ln"></div><div class="sb">氣血歸零，一縷殘魂飄回雲夢宗……<br>大道漫漫，重整旗鼓再戰。</div><button type="button" class="xh-btn">回宗門復活</button>', D.body);
 dEl.id = 'xhDead'; shield(dEl);

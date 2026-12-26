@@ -667,7 +667,7 @@ if (QZ.paintMap) {
   const p0 = QZ.paintMap;
   QZ.paintMap = function (g, sx, sy) {
     const r = p0.apply(this, arguments);
-    try { if (live()) { const dot = (p, t, c) => { if (!p || !QM.inPlain(p.x, p.z)) return; const m = QZ.mapXY(p.x, p.z); g.font = '700 15px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(t, m.x * sx, m.y * sy); g.fillStyle = c; g.fillText(t, m.x * sx, m.y * sy); };
+    try { if (live()) { const dot = (p, t, c) => { if (!p || !QM.inPlain(p.x, p.z)) return; const m = QZ.mapXY(p.x, p.z), K = XX.mapInk; if (K && K.note) K.note('', m.x * sx, m.y * sy, c, { k: t === '◆' ? 'quest' : 'rumor' }); };
       for (const k in MARK) dot(MARK[k].pos, MARK[k].g, '#2d6a5a'); const c = cur(); if (c) dot(rawTarget(c), '◆', '#b23a2c'); } } catch (e) { XX.logErr('saga.paint', e); }
     return r;
   };

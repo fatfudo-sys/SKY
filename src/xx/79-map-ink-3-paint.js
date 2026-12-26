@@ -13,25 +13,28 @@ function curve(g, L, X, Y, close) {
 const near = (L, V) => { if (!L.bb) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < L.length; i += 2) { a = Math.min(a, L[i]); b = Math.max(b, L[i]); c = Math.min(c, L[i + 1]); d = Math.max(d, L[i + 1]); } L.bb = [a, b, c, d]; } return !(L.bb[0] > V.x1 + 20 || L.bb[1] < V.x0 - 20 || L.bb[2] > V.z1 + 20 || L.bb[3] < V.z0 - 20); };
 
 // 低解析底色（水漬、舊黃、山腳的淡墨），放大後就是暈開的水色
+// 秘境與塔裡的場地在仙山四角的雲外，另有入口，大地圖不畫（從前的框裡本來就看不到；小地圖照畫，人在裡面時用得到）
+const isles = S => S.isles || (S.isles = S.a.id !== 'sect' ? [] : S.goldL.map(L => { near(L, { x0: 0, x1: 0, z0: 0, z1: 0 }); return L.bb; }).filter(b => Math.max(b[2] > 300 ? b[2] : 0, b[3] < -385 ? -b[3] : 0, b[0] > 330 ? b[0] : 0, b[1] < -330 ? -b[1] : 0)).map(b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, Math.max(b[1] - b[0], b[3] - b[2]) / 2 + 34]));
+const outer = (S, x, z) => { for (const q of isles(S)) if (hyp(x - q[0], z - q[1]) < q[2]) return true; return false; };
 function* washes(g, S, V) {
   const cell = Math.max(3, Math.min(7, V.k * 3)), w = Math.ceil(V.w / cell), h = Math.ceil(V.h / cell), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'), im = q.createImageData(w, h), d = im.data, s = 1 / S.a.g, plain = S.a.id !== 'sect';
   for (let j = 0; j < h; j++) { const z = V.z1 - (j + .5) * cell / (V.ky || V.k); for (let i = 0; i < w; i++) {
-    const x = V.x1 - (i + .5) * cell / V.k, L = S.dL.at(x, z), n = fbm(x * .011 * s + 5, z * .02 * s), n2 = fbm(x * .035 * s, z * .075 * s + 30), o = (j * w + i) * 4;
+    const x = V.x1 - (i + .5) * cell / V.k, L = !V.mini && isles(S).length && outer(S, x, z) ? -90 : S.dL.at(x, z) - I.over_(S.a, x, z), n = fbm(x * .011 * s + 5, z * .02 * s), n2 = fbm(x * .035 * s, z * .075 * s + 30), o = (j * w + i) * 4;
     let c1 = mix(C.paper, C.paperL, step(.35, .62, n)); c1 = mix(c1, C.paperD, step(.52, .56, fbm(x * .006 * s + 11, z * .015 * s + 2)) * .13 + step(.62, .64, n2) * .06);
     const t = L + (n2 - .5) * 46; if (L < 26) c1 = mix(c1, [150, 118, 84], .3 * step(-24, -20, t) + .2 * step(-9, -6, t) + .1 * step(-52, -46, L + (n - .5) * 90));      // 山外的水漬，一層一層
     if (L > -5) { const dg = -S.dG.at(x, z), ms = dg > 0 ? step(.49, .57, S.mist(x, z, L, dg)) : 0, e = clamp((S.H.at(x, z) - (S.a.y0 || 0)) / (plain ? 100 : 180), 0, 1), m = mix(mix(C.earth, C.umber, .5), mix(C.slate, C.jade, .2 + n2 * .3), .2 + e * .3); c1 = mix(c1, m, step(-5, 14, L + (n2 - .5) * 14) * .86 * (1 - ms * .92)); }
-    d[o] = c1[0]; d[o + 1] = c1[1]; d[o + 2] = c1[2]; d[o + 3] = 255; } if (!(j & 7)) yield; }
+    d[o] = c1[0]; d[o + 1] = c1[1]; d[o + 2] = c1[2]; d[o + 3] = 255; } if (j & 1) yield; }
   q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w * cell, h * cell); c.width = c.height = 0; yield;
 }
 function silkOver(g, w, h, k, a) { const p = g.createPattern(B.silk(), 'repeat'); g.save(); g.globalAlpha = a; g.scale(k, k); g.fillStyle = p; g.fillRect(0, 0, w / k, h / k); g.restore(); }
 
 function* paint(g, S, V) {
   const k = V.k, a = S.a, mini = !!V.mini, X = x => (V.x1 - x) * k, ky = V.ky || k, Y = z => (V.z1 - z) * ky, lw = mini ? Math.max(.8, k * .6) : clamp(k * .62, .75, 3.2); V.x0 = V.x1 - V.w / k; V.z0 = V.z1 - V.h / ky; g.lineJoin = 'round'; g.lineCap = 'round';
-  const see = (o, m) => { const x = X(o.x != null ? o.x : (o.a[0] + o.b[0]) / 2), y = Y(o.z), r = m * k; return x > -r && x < V.w + r && y > -r * .6 && y < V.h + r; };
+  const see = (o, m) => { if (!mini && o.x != null && isles(S).length && outer(S, o.x, o.z)) return false; const x = X(o.x != null ? o.x : (o.a[0] + o.b[0]) / 2), y = Y(o.z), r = m * k; return x > -r && x < V.w + r && y > -r * .6 && y < V.h + r; };
   yield* B.silkSteps(); yield* washes(g, S, V);
   if (!mini) for (const o of S.far) if (see(o, 60)) { B.farHill(g, X(o.x), Y(o.z), o.w * k, o.h * k, o.s, lw, o.a); yield; }
   // 平地：泥金平塗、暗邊、墨緣
-  const G = S.goldL.filter(L => near(L, V)), W = S.wetL.filter(L => near(L, V)), all = (Ls, cl) => { g.beginPath(); for (const L of Ls) curve(g, L, X, Y, cl !== false); };
+  const G = S.goldL.filter(L => near(L, V) && (mini || !outer(S, (L.bb[0] + L.bb[1]) / 2, (L.bb[2] + L.bb[3]) / 2))), W = S.wetL.filter(L => near(L, V)), all = (Ls, cl) => { g.beginPath(); for (const L of Ls) curve(g, L, X, Y, cl !== false); };
   if (G.length) {
     all(G); g.lineWidth = 5.2 * k * Math.sqrt(a.g); g.strokeStyle = rgb(C.rim, .5); g.stroke(); yield; g.lineWidth = Math.max(2.2, 2.6 * k); g.strokeStyle = rgb(C.rim, .9); g.stroke(); yield; g.fillStyle = rgb(C.gold); g.fill('evenodd'); yield;
     g.save(); all(G); g.clip('evenodd'); g.lineWidth = 6.5 * k; g.strokeStyle = rgb(C.goldD, .4); g.stroke(); yield; g.lineWidth = 3 * k; g.strokeStyle = rgb([140, 90, 44], .4); g.stroke(); yield;

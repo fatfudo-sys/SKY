@@ -80,9 +80,8 @@
   function paintMap(g, sx, sy, Wc, Hc) {
     const K = XX.mapInk; if (!K || !K.region) return false;      // 圖面：79-map-ink-*.js（平原、雲霧、雲夢仙山都在裡面）
     K.region(g, Wc, Hc, () => { if (W2.redraw) W2.redraw(); });
-    const a = mp(R0.x1, R0.z1), b = mp(R0.x0, R0.z0), m = mp(0, 0); g.save(); g.textAlign = 'center'; g.fillStyle = 'rgba(58,40,24,.82)'; g.lineWidth = 3; g.strokeStyle = 'rgba(232,214,178,.7)'; const say = (t, x, y) => { g.strokeText(t, x, y); g.fillText(t, x, y); };
-    g.font = '700 13px "Noto Serif TC",serif'; [...'雲霧層'].forEach((c, i) => say(c, (b.x + 62) * sx, (a.y + 60 + i * 30) * sy)); g.font = '12px "Noto Serif TC",serif'; say('仙界・雲上', m.x * sx, (m.y - 178) * sy); say('凡間・雲下', (a.x + 70) * sx, (b.y + 34) * sy);
-    g.restore();
+    const a = mp(R0.x1, R0.z1), b = mp(R0.x0, R0.z0), m = mp(0, 0), say = (t, x, y, o) => K.note(t, x * sx, y * sy, '#4a3826', Object.assign({ p: 8.5, r: 26 }, o));      // 字交給 89-ch2-world.js 一起排，不疊
+    say('仙界・雲上', m.x, m.y - 178); say('凡間・雲下', a.x + 70, b.y + 34); say('雲霧層', b.x + 62, a.y + 100); say('四方山區・各派駐地', (a.x + b.x) / 2, b.y + 34, { p: 9 });
     return true;
   }
 
