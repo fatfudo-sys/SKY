@@ -263,7 +263,9 @@ let OUT = null;
 const LIT = new Set(['litter', 'maple', 'ginkgo', 'petals', 'blades'].map(k => SPX[k]));
 const put = (sp, x, z, y, yaw, sc, seed, tint, ex) => { (OUT[sp] || (OUT[sp] = [])).push(x, y, z, yaw, sc, seed, tint || 0, ex || 0, E.nx, E.nz, E.sh, LIT.has(sp) ? E.g * .24 : 0); };
 function choose(u, L) { let s = 0; for (let i = 0; i < L.length; i += 2) { s += mx(0, L[i + 1]); if (u < s) return SPX[L[i]]; } return -1; }
+const bare = (x, z) => { const D = x < -366 || x > 366 ? XX.rsite && XX.rsite.realmAt && XX.rsite.realmAt(x, z) : null; return !!D && !!D.bare; };   // 祕境裡鋪了石板的場地不長草、不散石子
 function genTall(ci, cj) {
+  if (bare(ci * 8 + 4, cj * 8 + 4)) return;
   const x0 = ci * 8, z0 = cj * 8, K = 6, st = 8 / K;
   for (let q = 0; q < K * K; q++) {
     const qq = (q * 23) % 36, a = qq % K, b = qq / K | 0, x = x0 + (a + .1 + .8 * hsh(ci * 64 + a, cj * 64 + b, 1)) * st, z = z0 + (b + .1 + .8 * hsh(ci * 64 + a, cj * 64 + b, 2)) * st, u = hsh(ci * 64 + a, cj * 64 + b, 3), s = hsh(ci * 64 + a, cj * 64 + b, 4);
@@ -290,6 +292,7 @@ function genTall(ci, cj) {
     const d0 = wall(0, .2), dA = wall(-.6, .2), dB = wall(.6, .2); if (d0 < 0 || dA < 0 || dB < 0 || abs(dA - d0) > .12 || abs(dB - d0) > .12) continue; const px = x + sin(by) * d0, pz = z + cos(by) * d0; look(x, z); if (E.wy < .1) continue; put(SPX.ivy, px, pz, hAt(px, pz), by + Math.PI, .8 + .4 * hsh(ci, cj, 60 + m), hsh(ci, cj, 61 + m), .5, 400); }
 }
 function genSmall(ci, cj) {
+  if (bare(ci * 4 + 2, cj * 4 + 2)) return;
   const x0 = ci * 4, z0 = cj * 4, K = 6, st = 4 / K;
   for (let q = 0; q < K * K; q++) {
     const qq = (q * 23) % 36, a = qq % K, b = qq / K | 0, H = c => hsh(ci * 64 + a + 9e5, cj * 64 + b, c), x = x0 + (a + .1 + .8 * H(1)) * st, z = z0 + (b + .1 + .8 * H(2)) * st, u = H(3), s = H(4);

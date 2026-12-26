@@ -99,7 +99,7 @@ function sources(id) {
     if (XX.people) for (const n of XX.people.list) { if (inMats(n.shop, id)) add('購買', n.name); for (const s of n.swap || []) if (s[2] === id) add('交換', n.name + '（' + iname(s[0]) + ' ×' + s[1] + '）'); }
     const F = XX.farm; if (F) for (const c of Object.values(F.crops)) { if (c.id === id) add('靈田', '栽種' + iname(c.seed) + '（' + ['', '一品', '二品', '三品', '四品'][c.tier] + '以上的田）'); if (c.seed === id) add('靈田', '靈田面板購買（' + c.seedCost + ' 文）'); }
     if (id === 'wood' || id === 'bamboo') add('採集', '鎮外' + (id === 'wood' ? '枯枝' : '竹叢') + '（按 F）'); if (['herb', 'honeysuckle', 'mint', 'tr_01'].includes(id)) add('採集', '鎮外花草');
-    if (XX.worldGather) for (const n of XX.worldGather.ecoNodes()) if (n.drop === id) add('採集', n.name);
+    if (XX.worldGather) for (const n of XX.worldGather.ecoNodes()) if (n.drop === id) add('採集', (n.sort ? '黑風礦洞・' : '') + n.name + (n.star ? '（一日一份）' : '')); else if (n.wild && n.wild[0] === id) add('採集', '黑風礦洞・' + n.name + '（稀有）');
     if (['q2_array_stone', 'tr_19', 'tr_22', 'tr_18', 'tr_20', 'it_50'].includes(id)) add('採集', '敲擊山石探礦'); if (['tr_21', 'tr_06', 'tr_01', 'herb', 'wood'].includes(id)) add('採集', '對樹木練功');
     if (XX.ch2World) for (const n of Object.values(XX.ch2World.NODES)) if (n.drops && n.drops.includes(id)) add('採集', '青州・' + n.name); else if (n.rare && n.rare[0] === id) add('採集', '青州・' + n.name + '（稀有）');
     if (TL.drops) for (const t in TL.drops) if (TL.drops[t] === id) add('掉落', mobName(t)); if (id === 'herb') add('掉落', '青冥林妖物');

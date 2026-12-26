@@ -12,6 +12,7 @@ import '../people/clips_su.js';
 import '../people/clips_bai.js';
 import '../people/clips_men.js';
 import '../people/clips_mei.js';
+import { FEAR } from '../people/clips_fear.js';
 
 export const PEOPLE = {
   /* 方遠：老實寬厚。方臉平顴、垂尾溫眼、又濃又直的眉、左眉尾斷一截；倒梯形的身板背著門板寬的重劍「石頭」 */
@@ -97,5 +98,5 @@ export const PEOPLE_LOAD = {
 export function personDef(id, P, D) {
   const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = own('hair', P.hair, D.hairs), outfit = Object.assign(own('outfit', P.outfit, D.outfits), ...Object.entries(P.more || {}).map(([k, v]) => own(k, v))), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; }; // spare：底子體格的髮型衣裳也認得（比對臉、換裝用），但不列出來
   let B = applyBuild(D, P.build || {}); if (P.H) B = applyBuild(D, { ...P.build, s: (P.build?.s || 1) * (P.H - (D.H - D.joints.head[1])) / (B.H - (D.H - D.joints.head[1])) }); // 頭不隨身高縮放
-  return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
+  return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips, ...FEAR[id] }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
 }

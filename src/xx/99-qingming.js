@@ -831,7 +831,15 @@ function collideL(o,pr){qcNear(o.x,o.z,b=>{if(b.top<o.y+.25||b.bot>o.y+1.7)retur
     if(d>1e-4){lx=cx+dx/d*pr;lz=cz+dz/d*pr}else{const pen=[lx+b.hx,b.hx-lx,lz+b.hz,b.hz-lz],m=Math.min(...pen),k=pen.indexOf(m);if(k===0)lx=-b.hx-pr;else if(k===1)lx=b.hx+pr;else if(k===2)lz=-b.hz-pr;else lz=b.hz+pr}
     o.x=b.x+lx*b.c+lz*b.s;o.z=b.z-lx*b.s+lz*b.c;o.hit=1})}
 function blocked(x,z,y,pr){let hit=false;qcNear(x,z,b=>{if(hit||b.top<y+.25||b.bot>y+1.7)return;const dx0=x-b.x,dz0=z-b.z,lx=dx0*b.c-dz0*b.s,lz=dx0*b.s+dz0*b.c;if(Math.abs(lx)<b.hx+pr&&Math.abs(lz)<b.hz+pr)hit=true});return hit}
-return{REC,VS:()=>QR.VS,step,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
+// 拆掉場景原來的東西（建構之後、頂點上 GPU 之前）：test(u, v, 種類) 為真的建物、碰撞盒、站立的人、三角面都不要。給 98-rsite-ground.js 等後來改建的場地
+function dropOld(test){let n=0;const at=R=>R.k==='log'?[(R.A[0]+R.B[0])/2,(R.A[2]+R.B[2])/2]:R.k==='house'?[R.x,R.z]:R.k==='parasol'?[R.a[0],R.a[2]]:['gate','corner','moatbr','pagoda','temple','farm','derrick','house'].includes(R.k)?[R.a[0],R.a[1]]:[R.T[0],R.T[2]];
+  for(let i=REC.length-1;i>=0;i--){const p=at(REC[i]);if(p[0]!==undefined&&test(p[0],p[1],REC[i].k)){REC.splice(i,1);n++}}
+  const keep=b=>!test(b.x,b.z,'box');QC.list=QC.list.filter(keep);for(const[k,a]of QC.cells)QC.cells.set(k,a.filter(keep));
+  for(let i=AG.length-1;i>=0;i--){const a=AG[i];if(!a.P&&!a.boat&&a.x!==undefined&&!MESHB[a.m]&&test(a.x,a.z,'folk'))AG.splice(i,1)}
+  if(STAT&&STAT.rq){const D=STAT.data;for(let o=0;o<STAT.rq.length*30;o+=30){if(!test(OX-(D[o]+D[o+10]+D[o+20])/3,(D[o+2]+D[o+12]+D[o+22])/3-OZ,'tri'))continue;for(let k=0;k<3;k++){D[o+10+k]=D[o+20+k]=D[o+k]}STAT.rq[o/30]=1}}
+  return n}
+const MESHB={big:1,bigM:1,small:1};
+return{dropOld,REC,VS:()=>QR.VS,step,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
   meshes:()=>MESH,nTrees:()=>nTrees,distPath,samplePath,roadMask,wet};
 })();
 
@@ -863,7 +871,11 @@ if (built) for (const [P, w] of QM.ROADS) {
 }
 // 場景與道路都定案之後才改地形的地方（XX.qmLate，見 98-qz-ziyun-ground.js）
 const LATE = [];
-for (const L of XX.qmLate || []) try { if (built) L.shape({ Hq, GN, LH, QTREES, QROCKS, OCC: QM.OCC, occKey: QM.occKey, hq, RD }); if (L.spot) Object.assign(SPOTS_Q[L.id], L.spot); LATE.push(L); } catch (e) { XX.logErr('qingming:late ' + L.id, e); }
+const LG = { deck: new Map(), Hq, GN, LH, QTREES, QROCKS, OCC: QM.OCC, occKey: QM.occKey, hq, RD, drop: QM.dropOld };
+for (const L of XX.qmLate || []) try { if (built) L.shape(LG); if (L.spot) Object.assign(SPOTS_Q[L.id], L.spot); LATE.push(L); } catch (e) { XX.logErr('qingming:late ' + L.id, e); }
+// 看得見的地面 Vq：與 Hq 相同，只有開放世界的洞穴上方不同（Hq = 洞底，Vq = 洞頂上的山；HOLE = 洞口處不畫的方格）
+const Vq = LG.deck.size ? Float32Array.from(Hq) : Hq, HOLE = LG.hole || new Set(); for (const [k, h] of LG.deck) Vq[k] = h;
+const hv = (x, z) => { const tx = clamp((x + LH) / 2, 0, GN - 1.001), tz = clamp((z + LH) / 2, 0, GN - 1.001), i = tx | 0, j = tz | 0, fx = tx - i, fz = tz - j, k = j * GN + i; return lerp(lerp(Vq[k], Vq[k + 1], fx), lerp(Vq[k + GN], Vq[k + GN + 1], fx), fz); };
 const lateAt = (x, z) => { for (const L of LATE) if (x > L.x0 && x < L.x1 && z > L.z0 && z < L.z1) return L; return null; };
 const hsh = (a, b) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const mixc = (a, b, t) => t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -903,13 +915,13 @@ function* buildTerrain() {
   const fineN = TQ * TQ * 6 + 4 * TQ * 6, coarseN = (TQ / 2) * (TQ / 2) * 6 + 4 * (TQ / 2) * 6;
   const I = new Uint32Array(NT * NT * (fineN + coarseN)); let ip = 0;
   const tiles = [];
-  const nrm = (i, j) => { const a = Hq[j * GN + Math.max(i - 1, 0)], b = Hq[j * GN + Math.min(i + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + i], d = Hq[Math.min(j + 1, GN - 1) * GN + i];
+  const nrm = (i, j) => { const a = Vq[j * GN + Math.max(i - 1, 0)], b = Vq[j * GN + Math.min(i + 1, GN - 1)], c = Vq[Math.max(j - 1, 0) * GN + i], d = Vq[Math.min(j + 1, GN - 1) * GN + i];
     const nx = (a - b), nz = (c - d), ny = 4, l = Math.hypot(nx, ny, nz); return [nx / l, ny / l, nz / l]; };
   const CC = new Float32Array(GN * GN * 3);
-  for (let j = 0; j < GN; j++) { if (!(j & 15)) yield; for (let i = 0; i < GN; i++) { const k = j * GN + i, n = nrm(i, j), c = groundCol(-LH + i * 2, -LH + j * 2, Hq[k], n[1], k); CC[k * 3] = c[0]; CC[k * 3 + 1] = c[1]; CC[k * 3 + 2] = c[2]; } }
+  for (let j = 0; j < GN; j++) { if (!(j & 15)) yield; for (let i = 0; i < GN; i++) { const k = j * GN + i, n = nrm(i, j), c = groundCol(-LH + i * 2, -LH + j * 2, Vq[k], n[1], k); CC[k * 3] = c[0]; CC[k * 3 + 1] = c[1]; CC[k * 3 + 2] = c[2]; } }
   for (let tj = 0; tj < NT; tj++) for (let ti = 0; ti < NT; ti++) { if (!(ti & 7)) yield;
     const base = (tj * NT + ti) * vPer; let y0 = 1e9, y1 = -1e9;
-    const put = (v, i, j, dy) => { const k = j * GN + i, n = nrm(i, j), o = v * 10, y = Hq[k] + dy; V[o] = OX - (-LH + i * 2); V[o + 1] = y + OY; V[o + 2] = -LH + j * 2 + OZ;
+    const put = (v, i, j, dy) => { const k = j * GN + i, n = nrm(i, j), o = v * 10, y = Vq[k] + dy; V[o] = OX - (-LH + i * 2); V[o + 1] = y + OY; V[o + 2] = -LH + j * 2 + OZ;
       V[o + 3] = -n[0]; V[o + 4] = n[1]; V[o + 5] = n[2]; const sk = dy < 0 ? .78 : 1; V[o + 6] = CC[k * 3] * sk; V[o + 7] = CC[k * 3 + 1] * sk; V[o + 8] = CC[k * 3 + 2] * sk; V[o + 9] = 0;
       y0 = Math.min(y0, y + OY); y1 = Math.max(y1, y + OY); };
     for (let b = 0; b < TV; b++) for (let a = 0; a < TV; a++) put(base + b * TV + a, ti * TQ + a, tj * TQ + b, 0);
@@ -922,7 +934,7 @@ function* buildTerrain() {
     }
     const idx = (a, b) => base + b * TV + a, skI = (e, q) => base + TV * TV + e * TV + q;
     const emit = st => { const i0 = ip, n = TQ / st;
-      for (let b = 0; b < TQ; b += st) for (let a = 0; a < TQ; a += st) { const A = idx(a, b), B = idx(a + st, b), C = idx(a + st, b + st), D = idx(a, b + st); I[ip++] = A; I[ip++] = D; I[ip++] = C; I[ip++] = A; I[ip++] = C; I[ip++] = B; }
+      for (let b = 0; b < TQ; b += st) for (let a = 0; a < TQ; a += st) { if (HOLE.size && HOLE.has((tj * TQ + b) * GN + ti * TQ + a)) continue; const A = idx(a, b), B = idx(a + st, b), C = idx(a + st, b + st), D = idx(a, b + st); I[ip++] = A; I[ip++] = D; I[ip++] = C; I[ip++] = A; I[ip++] = C; I[ip++] = B; }
       for (let q = 0; q < TQ; q += st) {
         let A = idx(q, 0), B = idx(q + st, 0), C = skI(0, q + st), D = skI(0, q); I[ip++] = A; I[ip++] = B; I[ip++] = C; I[ip++] = A; I[ip++] = C; I[ip++] = D;
         A = idx(q, TQ); B = idx(q + st, TQ); C = skI(1, q + st); D = skI(1, q); I[ip++] = A; I[ip++] = C; I[ip++] = B; I[ip++] = A; I[ip++] = D; I[ip++] = C;
@@ -953,8 +965,8 @@ function* groundGrids() {
     for (let j = Math.max(0, Math.floor(cj - rr)); j <= Math.min(n - 1, Math.ceil(cj + rr)); j++) for (let i = Math.max(0, Math.floor(ci - rr)); i <= Math.min(n - 1, Math.ceil(ci + rr)); i++) { const v = 1 - ((i - ci) * (i - ci) + (j - cj) * (j - cj)) / (rr * rr); if (v > 0) GR[j * n + i] += v * v; } }
   const SCRUB = [.33, .355, .215];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!i && !(j & 7)) yield;
-    const k = j * n + i, gi = Math.min(GN - 1, n - i), q = j * GN + gi, x = -LH + gi * 2, z = -LH + j * 2, y = Hq[q], o = k * 4; h[k] = y + OY;
-    const a = Hq[j * GN + Math.max(gi - 1, 0)], b = Hq[j * GN + Math.min(gi + 1, GN - 1)], c = Hq[Math.max(j - 1, 0) * GN + gi], d = Hq[Math.min(j + 1, GN - 1) * GN + gi], sl = Math.hypot(a - b, c - d) / 4;
+    const k = j * n + i, gi = Math.min(GN - 1, n - i), q = j * GN + gi, x = -LH + gi * 2, z = -LH + j * 2, y = Vq[q], o = k * 4; h[k] = y + OY;
+    const a = Vq[j * GN + Math.max(gi - 1, 0)], b = Vq[j * GN + Math.min(gi + 1, GN - 1)], c = Vq[Math.max(j - 1, 0) * GN + gi], d = Vq[Math.min(j + 1, GN - 1) * GN + gi], sl = Math.hypot(a - b, c - d) / 4;
     const city = x > CITYR.x0 && x < CITYR.x1 && z > CITYR.z0 && z < CITYR.z1, rd = RD[q], n1 = fbm(x * .03 + 7, z * .03, 2), n2 = perlin(x * .11, z * .11 + 3);
     // weight of the painted colour (what is not meadow or rock)
     let w = 0, mk = false, g = sstep(.62, .40, sl) * sstep(.15, .9, y);                       // g: grass density
@@ -967,7 +979,7 @@ function* groundGrids() {
     for (const id in SPOTS_Q) { const p = SPOTS_Q[id].padRef; if (!p) continue; if (p.rect) { const R = p.rect; if (x > R[0] - 1 && x < R[2] + 1 && z > R[1] - 1 && z < R[3] + 1) { mk = true; w = 0; } continue; } const e = Math.hypot(x - p.x, z - p.z) - p.r; if (e < 2) { const f = sstep(2, -1, e); w = Math.max(w, f * (PAVED[id] ? .95 : .7)); g *= 1 - f; } }
     if (y < .5) w = Math.max(w, sstep(.5, 0, y) * .6);
     const occ = QM.OCC.has(QM.occKey(x, z)); if (mk) g = .8; else if (occ) g *= .25;   /* the market's paving and houses are cut out by XX.grassCut */                                         // under and around houses, stalls, rocks
-    let cv = 0; if (z < -90) for (const cc of QCAVES) { const rx = x - cc.mx, rz = z - cc.mz, u = rx * cc.dx + rz * cc.dz - cc.ur, v = Math.abs(rx * cc.dz - rz * cc.dx) - cc.w / 2; if (u > -4 && u < cc.L + 3 - cc.ur && v < 3) cv = Math.max(cv, sstep(-4, 5, u) * (1 - sstep(1.2, 3, v))); }      // under the roof of a cave: no grass, gravel, no sky light
+    let cv = 0; if (z < -90) for (const cc of QCAVES) { if (cc.kind === 1) continue; const rx = x - cc.mx, rz = z - cc.mz, u = rx * cc.dx + rz * cc.dz - cc.ur, v = Math.abs(rx * cc.dz - rz * cc.dx) - cc.w / 2; if (u > -4 && u < cc.L + 3 - cc.ur && v < 3) cv = Math.max(cv, sstep(-4, 5, u) * (1 - sstep(1.2, 3, v))); }      // under the roof of a cave: no grass, gravel, no sky light
     if (cv > 0) { g *= 1 - Math.min(1, cv * 2.2); w = Math.max(w, Math.min(.92, cv * 2)); }
     const hh = y - QG; g *= .55 + .45 * sstep(-.35, .3, n1) ; g *= 1 - .55 * sstep(20, 60, hh); g *= 1 - .75 * AO[k] / 95 * .5;
     m[o] = clamp(g, 0, 1) * 255; m[o + 1] = clamp(g * sstep(.12, .42, n2 + n1 * .5) * (rural > .5 ? .35 : .8), 0, 1) * 255; m[o + 2] = clamp(.35 + n1 * .9 + (rural > 0 ? .1 : 0), 0, 1) * 255; m[o + 3] = Math.max(AO[k], occ ? 60 : 0, cv * 255);
@@ -1020,7 +1032,7 @@ function drawLower(refl) {
   gl.bindVertexArray(t.vao); let n = 0;
   for (const tl of TER.tiles) {
     const d = Math.hypot(tl.cx - cam[0], tl.cz - cam[2]) - tl.r; if (d > 1500) continue;
-    if (!boxVisible(tl.x0, tl.y0 - 1, tl.z0, tl.x1, tl.y1 + 1, tl.z1)) continue;
+    if (!boxVisible(tl.x0, tl.y0 - 1, tl.z0, tl.x1, tl.y1 + 1, tl.z1)) continue; if (!refl && d > 60 && XX.qzKit && XX.qzKit.veil && XX.qzKit.veil(tl, cam)) continue;
     const r = d < 230 ? tl.f : tl.c; gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_INT, r[0] * 4); n++;
   }
   G.stats.tiles = n; if (!refl) gpm(2);
@@ -1035,7 +1047,7 @@ shadowLower.label = 'qingming:shadow';
 // the plain's height field for the engine's long terrain shadows (mirrored east–west like the mesh)
 function shadowHills() {
   if (!XX.shadowTerrain) return; let y0 = 1e9, y1 = -1e9; const D = new Float32Array(GN * GN);
-  for (let i = 0; i < D.length; i++) { const h = D[i] = Hq[i] + OY; if (h < y0) y0 = h; if (h > y1) y1 = h; }
+  for (let i = 0; i < D.length; i++) { const h = D[i] = Vq[i] + OY; if (h < y0) y0 = h; if (h > y1) y1 = h; }
   const tex = XX.makeTex(GN, GN, gl.R32F, gl.RED, gl.FLOAT, D, gl.NEAREST);
   XX.shadowTerrain.push({ in: (x, y, z) => y < CYW + 6 && inPlain(x, z), tex, n: GN, x0: OX + LH, z0: -LH + OZ, sx: -2, sz: 2, rect: [PX0, PZ0, LH * 2, LH * 2], y0, y1 });
 }
@@ -1073,7 +1085,7 @@ XX.tick.push(Object.assign(function qmTick(dt) {
   }
   treesIn(!!(S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6 && inPlain(S.cam.pos[0], S.cam.pos[2])));
   if (low && built && !(XX.solid && XX.solid.on)) { const o = { x: OX - P.x, y: P.y - OY, z: P.z - OZ }; QM.collideL(o, .34); if (o.hit) { P.x = OX - o.x; P.z = o.z + OZ; P.vx *= .6; P.vz *= .6; } }
-  const lk = S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 30, 0, 1) : 0; if (lk === 1 && LOW.k < .05) LOW.k = 1;   // [XX sky] teleported down: no fade through the valley mist
+  const lk = S.cam && S.cam.pos ? clamp((CYW - 18 - S.cam.pos[1]) / 16, 0, 1) : 0; if (lk === 1 && LOW.k < .05) LOW.k = 1;   // [XX sky] teleported down: no fade through the valley mist
   LOW.k += (lk - LOW.k) * (1 - Math.exp(-dt * 3));
 }, { label: 'qingming:tick' }));
 // 雲下：天光較暗、偏冷，霧較濃
@@ -1119,12 +1131,12 @@ function* mapSteps() {
   const n = 512, k = n / (2 * LH), cv = document.createElement('canvas'); cv.width = cv.height = n;
   const g = cv.getContext('2d'), img = g.createImageData(n, n), d = img.data;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!i && !(j & 15)) yield;
-    const x = PX1 - (i + .5) / k, z = PZ1 - (j + .5) / k, u = OX - x, v = z - OZ, h = hq(u, v), o = (j * n + i) * 4;
+    const x = PX1 - (i + .5) / k, z = PZ1 - (j + .5) / k, u = OX - x, v = z - OZ, h = hv(u, v), o = (j * n + i) * 4;
     const gi = clamp(Math.round((u + LH) / 2), 0, GN - 1), gj = clamp(Math.round((v + LH) / 2), 0, GN - 1);
     let c;
     if (h < -.05 && qmDeck(u, v) < -1e8) c = [.46, .66, .69];
     else {
-      const e = 2, sx = hq(u + e, v) - hq(u - e, v), sz = hq(u, v + e) - hq(u, v - e), ny = 1 / Math.hypot(sx / (2 * e), 1, sz / (2 * e));
+      const e = 2, sx = hv(u + e, v) - hv(u - e, v), sz = hv(u, v + e) - hv(u, v - e), ny = 1 / Math.hypot(sx / (2 * e), 1, sz / (2 * e));
       c = groundCol(u, v, h, ny, gj * GN + gi);
       const shade = clamp(1 + (sx - sz) * .06, .72, 1.18); c = [c[0] * shade, c[1] * shade, c[2] * shade];
       if (QM.OCC.has(QM.occKey(u, v)) && Math.abs(u) < 480 && Math.abs(v) < 400 && h < QG + 6) c = mixc(c, [.45, .38, .32], .45);
@@ -1138,13 +1150,13 @@ function* mapSteps() {
 function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, arrive: s.arrive || null, arena: s.arena || null, avoid: s.avoid || null, local: { x: s.x, z: s.z } }; }
 XX.qingming = {
   O: { x: OX, y: OY, z: OZ }, rect: { x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 }, cloudY: CYW,
-  inPlain, inLower, local, world, h: hLocal, hq, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, rec: QM.REC, waterAt: (x, z) => waterH(x, z) > -900,   // 旱地回 -1e3，下界水面是 OY（-175）
+  inPlain, inLower, local, world, h: hLocal, hq, hv, dropOld: QM.dropOld, spot, spots: SPOTS_Q, pads: PADS, addPad, QM, rec: QM.REC, waterAt: (x, z) => waterH(x, z) > -900,   // 旱地回 -1e3，下界水面是 OY（-175）
   occupied: (x, z) => QM.OCC.has(QM.occKey(OX - x, z - OZ)), road: (x, z) => { const u = OX - x, v = z - OZ, i = clamp(Math.round((u + LH) / 2), 0, GN - 1), j = clamp(Math.round((v + LH) / 2), 0, GN - 1); return RD[j * GN + i]; },
   blocked: (x, z, y, r) => QM.blocked(OX - x, z - OZ, (y == null ? hAt(x, z) : y) - OY, r || .4),
   city: () => { const c = QM.CITY(); return { x0: OX - c.x1, x1: OX - c.x0, z0: c.z0 + OZ, z1: c.z1 + OZ }; },
   mapLayer, prepare: () => prepare(), get prepared() { return !later; },
   treeNear: (x, z, r) => { const u = OX - x, v = z - OZ, r2 = r * r; for (const t of QTREES) if ((t.x - u) ** 2 + (t.z - v) ** 2 < r2) return true; return false; },
   stats: () => ({ built, cpuMs: CPU_MS, glMs: G.buildMs, tris: TER ? TER.n / 3 : 0, scene: QM.STAT() ? QM.STAT().data.length / 10 : 0, trees: QTREES.length, agents: QM.AG().length, drawn: G.stats }),
-  go(id) { const s = spot(id); if (!s) return false; XX.teleport(s.x, s.z, s.yaw, s.y + .2); return true; }
+  go(id) { const s = spot(id); if (!s) return false; const a = s.arrive || s; XX.teleport(a.x, a.z, s.yaw, qHAt(OX - a.x, a.z - OZ) + OY + .2); return true; }
 };
 })();

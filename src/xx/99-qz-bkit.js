@@ -147,10 +147,11 @@ class Bld{
 function mul3(a,b){return[a[0]*b[0]+a[1]*b[3]+a[2]*b[6],a[0]*b[1]+a[1]*b[4]+a[2]*b[7],a[0]*b[2]+a[1]*b[5]+a[2]*b[8],a[3]*b[0]+a[4]*b[3]+a[5]*b[6],a[3]*b[1]+a[4]*b[4]+a[5]*b[7],a[3]*b[2]+a[4]*b[5]+a[5]*b[8],a[6]*b[0]+a[7]*b[3]+a[8]*b[6],a[6]*b[1]+a[7]*b[4]+a[8]*b[7],a[6]*b[2]+a[7]*b[5]+a[8]*b[8]];}
 function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);let a=x*s,b=z*s;if(y<0){const t=a;a=(127-Math.abs(b))*(t>=0?1:-1);b=(127-Math.abs(t))*(b>=0?1:-1);}o[k]=Math.round(a);o[k+1]=Math.round(b);}
 
-// ---- 招牌文字圖集（canvas 2D）：8 欄 × 4 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
-const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗'];
+// ---- 招牌文字圖集（canvas 2D）：8 欄 × 8 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
+const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗',
+  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步','宮','商','角','徵','羽','無牌加倍'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
 function atlas(){
-  const S=192,W=S*8,H=S*4,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  const S=192,W=S*8,H=S*8,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,k0=S/ 128,f=n===1?104:n===2?60:56;g.font=`900 ${f*S/ 128}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
     if(n===1)g.fillText(w,x,y+4*k0);else if(n===2){g.fillText(w[0],x,y-31*k0);g.fillText(w[1],x,y+33*k0);}else{const k=[[-31,-31],[-31,33],[31,-31],[31,33]];for(let j=0;j<n;j++)g.fillText(w[j],x-k[j][0]*k0,y+k[j][1]*k0);}});
   const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cv);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);
@@ -164,9 +165,9 @@ const LY='WOOD_BEAM,WOOD_PLANK,LACQUER,TILE_CLAY,TILE_CLAY,TILE_CLAY,PLASTER,BRI
 const VS=`layout(location=0) in vec3 aP;layout(location=1) in vec4 aNT;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;layout(location=4) in vec4 aX;
 uniform int uLY[32];uniform vec4 uAt;uniform vec2 uTilt;uniform float uCk[8];uniform float uBk;flat out float vK;out vec3 vW;out vec3 vN;out vec3 vT;out vec2 vU;out vec3 vC;out vec4 vX;flat out ivec2 vML;int vM;
 vec3 od(vec2 e){vec3 v=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(v.y<0.)v.xz=(1.-abs(v.zx))*vec2(v.x>=0.?1.:-1.,v.z>=0.?1.:-1.);return normalize(v);}
-void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>5;vM=mc&31;vML=ivec2(vM,uLY[vM]);vK=uCk[ck]*uBk;if(ck==7)vK*=.88+.12*sin(uTime*9.+aP.x*2.7)*sin(uTime*5.3+aP.z*1.9);
+void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>5;vM=mc&31;vML=ivec2(vM,uLY[vM]);vK=uCk[ck]*uBk;bool ev=ck==7&&aX.z>.998;if(ev)vK=1.;if(ck==7)vK*=.88+.12*sin(uTime*9.+aP.x*2.7)*sin(uTime*5.3+aP.z*1.9);
  if(vM==29||(vM==13||vM==30)&&aX.w>0.){float s=vM==29?pow(aU.y*(32767./512.),2.)*.85:aX.w,w=sin(uTime*1.7+p.x*.9+p.z*.7)*.6+sin(uTime*3.1+p.x*1.9+p.y*1.3)*.4;w=(w+.6)*(.35+uWind.z);p.x+=uWind.x*w*s*.42;p.z+=uWind.y*w*s*.42;p.y+=abs(w)*s*.06;}
- if(vM==17&&aX.w>0.){float f=aX.w,on=uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
+ if(vM==17&&aX.w>0.){float f=aX.w,on=ev?1.:uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
  if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
  vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
 const FS=()=>`${window.XM_GLSL}
@@ -181,7 +182,8 @@ float d=distance(uCam,vW);
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
- if(vM==16)m=xmTri(L,vW,N,0.,d);
+ if(vM==16){   // the tile is bent on a scale of ten metres, or the same cracks stand in rows on a large wall
+  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;m=xmTri(L,k?rw*vec3(1.1,.20,1.1):rw,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);
@@ -215,8 +217,8 @@ float d=distance(uCam,vW);
   float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
  else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,vec3(.27,.28,.17)*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}
  else if(vM==10){                                              // rammed earth: lifts, putlog holes, rain channels
-  {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}float lf=vU.y/.125+.35*vnoise(vec2(vU.x*.6,vU.y*2.)+sd),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
-  float gr=smoothstep(.0,.10,fl)*(1.-smoothstep(.90,1.,fl));n=normalize(n+B*(fl-.5)*.35*k);ao*=mix(.94,.70+.30*gr,k);
+  {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}bool tl=ax>150.;float lf=vU.y/(tl?.42:.125)+(tl?.6:.35)*vnoise(vec2(vU.x*.6,vU.y*(tl?.8:2.))+sd)+(tl?.05*vnoise(vU*11.):0.),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
+  float gr=smoothstep(.0,tl?.05:.10,fl)*(1.-smoothstep(tl?.97:.90,1.,fl));n=normalize(n+B*(fl-.5)*(tl?.14:.35)*k);if(tl){float gt=vnoise(vU*vec2(5.,16.)+sd)*.6+vnoise(vU*vec2(19.,27.))*.4;alb*=1.+(gt-.5)*.42*k;gr=mix(1.,gr,.6+.4*vnoise(vU*1.7));}ao*=mix(.94,.70+.30*gr,k);
   float ch=vnoise(vec2(vU.x*.9+sd*30.,vU.y*.10))*.6+vnoise(vec2(vU.x*3.1,vU.y*.22+sd))*.4;float g=smoothstep(.52,.78,ch);alb*=1.-.22*g;n=normalize(n+T*(vnoise(vec2(vU.x*3.1+.12,vU.y*.22+sd))-vnoise(vec2(vU.x*3.1-.12,vU.y*.22+sd)))*1.1);
   vec2 hq=vec2(vU.x/1.9+.5*mod(floor(vU.y/1.25),2.),vU.y/1.25),hf=(fract(hq)-.5)*vec2(1.9,1.25);hf+=(hash22(floor(hq)+sd*7.)-.5)*.25;float hr=length(hf)+.02*vnoise(vU*30.),hm=1.-smoothstep(.055,.070+px,hr);hm*=step(.25,hash12(floor(hq)+sd*3.))*step(.5,vU.y);alb*=1.-.80*hm;ao*=1.-.6*hm;}
  else if(vM==11||vM==27){float ly=vU.y/.34+.3*vnoise(vU*vec2(2.1,.6)+sd*7.),fl=fract(ly),k=1.-smoothstep(.05,.2,px);if(vM==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}
@@ -228,7 +230,7 @@ float d=distance(uCam,vW);
   if(wk>0.){vec2 q=fract(cu*380.)-.5;float s=mod(cr,2.)>.5?q.x:q.y;n=normalize(n+(mod(cr,2.)>.5?T:B)*s*.7*wk);alb*=1.-.30*wk*abs(s)*2.;}
   float fo=cu.x*6.5+sd*40.+1.1*sin(cu.y*1.3+sd*9.),fa=(fl?.16+.55*vU.y:.22)*(.5+.8*n1);n=normalize(n+T*cos(fo)*fa);ao*=1.-.28*fa*(.5-.5*sin(fo));
   alb=mix(alb,vec3(dot(alb,vec3(.36,.42,.22)))*vec3(1.10,1.04,.92),.28+.22*n1);alb*=.86+.20*vnoise(cu*vec2(2.3,.6)+sd*31.);
-  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-vU.x:vU.x;vec2 q=vec2(mx,1.30-vU.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),3.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,4.),clamp(log2(px*192.),0.,5.)).r:0.;bool lt=dot(vC,vec3(.33))>.55;
+  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-vU.x:vU.x;vec2 q=vec2(mx,1.30-vU.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,8.),clamp(log2(px*192.),0.,5.)).r:0.;bool lt=dot(vC,vec3(.33))>.55;
    float ink=smoothstep(.36,.60,t)*(.80+.2*vnoise(cu*60.));alb=mix(alb,lt?vec3(.085,.075,.07):vec3(.60,.55,.44),ink*.9);
    vec2 e=min(vU,1.-vU)*vec2(1.3,2.9);float ed=min(e.x,e.y);alb*=1.-.35*(1.-smoothstep(.045,.052+px,abs(ed-.052)*4.));alb*=.88+.12*smoothstep(.0,.05,ed);
    alb=mix(alb,alb*vec3(.62,.58,.52),smoothstep(.70,1.,vU.y+.25*(n2-.5))*.6);}
@@ -245,19 +247,20 @@ float d=distance(uCam,vW);
  else if(vM==19){                                             // woven mat: over–under strips
   vec2 q=vU/.055,c=floor(q),f=fract(q)-.5;float od=mod(c.x+c.y,2.),k=1.-smoothstep(.10,.45,px/.055);float s=od>.5?f.y:f.x,e=od>.5?f.x:f.y;n=normalize(N+(od>.5?B:T)*s*.9*k+(od>.5?T:B)*e*.4*k);ao*=mix(.9,.62+.38*smoothstep(.5,.34,max(abs(f.x),abs(f.y))),k);
   alb=vC*vec3(.53,.475,.365)*(.80+.30*hash12(c+sd*9.)*k+.15*(1.-k))*(.85+.25*n1);rough=.85;tr=alb*vec3(.34,.31,.26);}
- else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),3.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,4.),g1/vec2(8.,4.),g2/vec2(8.,4.)).r;t=smoothstep(.35,.62,t);
+ else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),7.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r;t=smoothstep(.35,.62,t);
   float wr=smoothstep(.62,.80,vnoise(vU*vec2(9.,14.)+sd*30.));bool gd=sd>.5;if(t<.25)discard;alb=mix(m.alb*vC,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t*(1.-.55*wr));rough=mix(rough,gd?.42:.75,t);met=gd?t*.6*(1.-wr):0.;}
- else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;}
+ else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;if(vC.b<.2&&vC.g>vC.b*2.&&vC.r<vC.g*1.45&&vC.r>vC.g*1.2){float w=vnoise(vW.xz*3.1+vW.y*4.7);met=.72;alb=vC*mix(1.75,1.25,w);rough=.24+.22*w;}}   // 鎏金：認顏色，亮面會映天光
  else if(vM==22){alb=vC*mix(m.alb/XM_MEAN[SOIL].rgb,vec3(1.),.35)*.6;}
  if(vM==24){                                                   // lattice drawn in the shader (mid distance); ax = pattern, close up it is real joinery
   float a=px*.7;vec2 q=vU;float b=0.;if(ax<.5)b=max(bar(fract(q.x/.115)-.5,.13,a/.115),bar(fract(q.y/.62)-.5,.035,a/.62));else if(ax<1.5)b=max(bar(fract(q.x/.15)-.5,.12,a/.15),bar(fract(q.y/.15)-.5,.12,a/.15));else{vec2 r=vec2(q.x+q.y,q.x-q.y)/.21;b=max(bar(fract(r.x)-.5,.09,a/.21),bar(fract(r.y)-.5,.09,a/.21));}
   float cov=ax<.5?.30:ax<1.5?.42:.33;b=mix(b,cov,smoothstep(.03,.09,px));vec3 pa=vec3(.70,.64,.51)*.64;alb=mix(pa,alb,b);ao*=mix(.80,1.,b);glow=vX.y*WG*(1.-b);rough=mix(.9,rough,b);}
  float sh=treeSh(vW,G);vec3 c;
  if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
- if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
+ if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*(.12+.62*a));c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
+ else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
  if(vM==12||vM==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.62);
- else if(vM==17)c=ax>.5?mix(vec3(1.05,.36,.07),vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*vec3(1.,.62,.25)*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
+ else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
  else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*vec3(1.20,.72,.35)*w*w*lp*lp*2.2*m.ao);}
  o=vec4(fog(c,vW),1.);}`;
@@ -267,13 +270,15 @@ float d=distance(uCam,vW);
 const CKT=[[.16],[.10,22.4],[.34,23.0],[.24,24.3,28.0],[.46,22.1],[.64,23.1],[.80,25.2,28.7],[.08]],CKV=new Float32Array(8);let ckF=-1;
 function sched(){
   if(ckF===XX.frame)return CKV;ckF=XX.frame;const lp=XX.atmo&&XX.atmo.lamp!=null?XX.atmo.lamp:0,ss=(a,b,x)=>{x=clamp((x-a)/ (b-a),0,1);return x*x*(3-2*x);};let h=+S.tod||0;if(h<12)h+=24;
-  for(let i=0;i<8;i++){const q=CKT[i];let v=ss(q[0],q[0]+.05,lp)*(.62+.38*lp);if(q[1]&&h<30)v*=1-ss(q[1],q[1]+.05,h)*(1-ss(q[2]||30,(q[2]||30)+.06,h));CKV[i]=i===7?Math.max(v,.3):v;}return CKV;
+  for(let i=0;i<8;i++){const q=CKT[i];let v=ss(q[0],q[0]+.05,lp)*(.62+.38*lp);if(q[1]&&h<30)v*=1-ss(q[1],q[1]+.05,h)*(1-ss(q[2]||30,(q[2]||30)+.06,h));CKV[i]=Math.max(i===7?Math.max(v,.3):v,(KIT.dark||0)*.96);}return CKV;   // KIT.dark：人在洞裡，白天燈也亮著（99-rsite-1-core.js）
 }
 
 // ---- 建置與串流 ----------------------------------------------------------------------------------------------------------
 // item = { x, z, r, y0, y1, fn(b, lod) }；lod 0 近、1 中、2 遠、3 碰撞
 const SPC=[]; // 平原以外的浮空場地（修練塔、秘境）：鏡頭在附近時由 qzBuild 另外畫
 const CS=32,KIT={M,Bld,WORDS,items:[],cells:new Map(),on:false,stats:{l2:0,l1:0,l0:0,mb:0,drawn:0,tris:0,ms:0}};
+// it.grp：洞穴、祕境這類「在裡面才看得見」的物件自成一組，KIT.gate[grp](鏡頭) 為假時不串流也不畫；it.one：三級共用遠級的網格（洞壁）
+const GATE={},seen=(c,e)=>(!c.g||!GATE[c.g]||GATE[c.g](e))&&!(c.d>60&&KIT.veil&&KIT.veil(c,e));      // KIT.veil(盒, 鏡頭) → 真：遠處這一格被近處的圍牆整個擋住（圓樓中庭），平原地塊也用它
 const cells=[],REG={vao:null,vb:null,ib:null};
 function add(it){KIT.items.push(it);return it;}
 function vaoOf(vb,ib){
@@ -291,7 +296,7 @@ function freeMesh(m){gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertex
 const guard=(it,b,lod)=>{const nv=b.nv,ni=b.ni,st=b.st.length;b.lod=lod;b.lt=null;b.ca=255;b.cl=0;b.cw=0;b.ck=it.ck|0;b.wk=null;try{it.fn(b,lod);}catch(e){b.nv=nv;b.ni=ni;if(KIT.err!==e.message){KIT.err=e.message;XX.logErr&&XX.logErr('qzbuild:item',e);}}while(b.st.length>st)b.pop();};
 // [perf] Every item remembers its own piece of each level's index buffer and its box: draw() skips what is out of sight, takes the level by the item's own distance and
 // goes from near to far. Before, a cell of 32 m was one draw in build order: 40 % of its triangles were outside the view and walls were lit again and again from behind.
-function part(it,b,L){const n0=b.ni,v0=b.nv;guard(it,b,L);(it.R||(it.R=[null,null,null]))[L]=[n0,b.ni-n0];let B=it.b;if(!B)B=it.b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=v0;i<b.nv;i++){const o=i*7;for(let k=0;k<3;k++){const v=b.f[o+k];if(v<B[k])B[k]=v;if(v>B[k+3])B[k+3]=v;}}}
+function part(it,b,L){const n0=b.ni,v0=b.nv;if(!(it.one&&L<2))guard(it,b,L);(it.R||(it.R=[null,null,null]))[L]=[n0,b.ni-n0];let B=it.b;if(!B)B=it.b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=v0;i<b.nv;i++){const o=i*7;for(let k=0;k<3;k++){const v=b.f[o+k];if(v<B[k])B[k]=v;if(v>B[k+3])B[k+3]=v;}}}
 // flames, writing and leaves have holes (discard): they go to the end of a cell's index range and are drawn last, everything else by a program without a discard (XL.solid)
 const HOLES=1<<M.GLOW|1<<M.TEXT|1<<M.LEAF;let SI=new Uint32Array(1<<15);
 function split(c,b,L,i0){
@@ -302,10 +307,11 @@ function split(c,b,L,i0){
 // L2：整張圖一個緩衝，每格一段；同時把碰撞級（3）收成三角面交給 XX.solid
 function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分幀執行
   const t0=performance.now();KIT.cells.clear();cells.length=0;
-  for(const it of KIT.items){const k=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS);let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
+  for(const it of KIT.items){const n=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS),k=it.grp?it.grp+n:n;let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={g:it.grp,items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
   const b=new Bld(1<<17),C=new Bld(1<<16);
   for(const c of cells){
-    c.i0=b.ni;const v0=b.nv;for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);}c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
+    c.i0=b.ni;const v0=b.nv;let t1=performance.now();for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);if(performance.now()-t1>8){yield;t1=performance.now();}}   // 大件（岩體）多的格子中途也讓出一幀
+   c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
     for(let i=v0;i<b.nv;i++){const o=i*7,x=b.f[o],y=b.f[o+1],z=b.f[o+2];if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
     c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;yield;
   }
@@ -332,7 +338,7 @@ const cellD=(c,e)=>hyp(Math.max(c.x0-e[0],0,e[0]-c.x1),Math.max(c.y0-e[1],0,e[1]
 // 依距離挑要建的格，在時間預算內逐件建立
 function stream(e,budget){
   const q=tier(),k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),t0=performance.now(),now=++tDraw;let best=[],mem=KIT.stats.mb;
-  for(const c of cells){c.d=cellD(c,e);if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
+  for(const c of cells){c.d=cellD(c,e);if(!seen(c,e))continue;if(c.d<r1*1.12){if(c.m[1])c.m[1].use=now;else if(c.d<r1)best.push([c.d+40,c,1]);}if(r0&&c.d<r0*1.2){if(c.m[0])c.m[0].use=now;else if(c.d<r0)best.push([c.d+(c.m[1]?0:41),c,0]);}}
   if(best.length){
     best.sort((a,b)=>a[0]-b[0]);
     for(const[,c,L]of best){
@@ -359,7 +365,7 @@ function drawCell(c,q,e,L2,H){
   const k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),S=[[],[]],h2=H[2],by=(a,b)=>a[0]-b[0];let tr=0;
   for(const it of c.items){const b=it.b;if(!b||b[0]>b[3]||!boxVisible(b[0]-.4,b[1]-.2,b[2]-.4,b[3]+.4,b[4]+1.2,b[5]+.4))continue;
     const d=hyp(Math.max(b[0]-e[0],0,e[0]-b[3]),Math.max(b[1]-e[1],0,e[1]-b[4])*.8,Math.max(b[2]-e[2],0,e[2]-b[5])),h=it.l;let L=d<r0*(h===0?1.1:1)?0:d<r1*(h===1||h===0?1.06:1)?1:2;it.l=L;   // the level in use holds on a little longer
-    if(L===0&&!c.m[0])L=1;if(L===1&&!c.m[1])L=c.m[0]&&d<r0*1.6?0:2;const R=it.R[L];if(!R)continue;tr+=R[1]+R[3];if(L===2){L2.push([R[0],R[1]]);h2.push([R[2],R[3]]);}else S[L].push([d,R]);}
+    if(it.one)L=2;if(L===0&&!c.m[0])L=1;if(L===1&&!c.m[1])L=c.m[0]&&d<r0*1.6?0:2;const R=it.R[L];if(!R)continue;tr+=R[1]+R[3];if(L===2){L2.push([R[0],R[1]]);h2.push([R[2],R[3]]);}else S[L].push([d,R]);}
   for(const L of[0,1]){const A=S[L];if(!A.length)continue;A.sort(by);runs(c.m[L],A.map(a=>[a[1][0],a[1][1]]));H[0].push([c.m[L],A.map(a=>[a[1][2],a[1][3]])]);}
   return tr;
 }
@@ -367,17 +373,18 @@ function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);
 let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
   if(!KIT.on)return 0;if(!refl)tick(e);const q=tier(),p=prog(!refl),ph=prog(),use=p=>{bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);};use(p);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
-  const near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far)continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
+  const sl=KIT.sealed&&KIT.sealed(e),near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far||sl&&!c.g||!seen(c,e))continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
     if(refl)farL.push([c.i0,c.n2]);else if(!c.m[0]&&!c.m[1]||c.d>lim){tr+=c.n2;farL.push([c.i0,c.s2]);H[2].push([c.i0+c.s2,c.n2-c.s2]);}else near.push(c);}
   near.sort((a,b)=>a.d-b.d);for(const c of near)tr+=drawCell(c,q,e,farL,H);   // [perf] near walls first: they hide most of the far ones
   runs(REG.m,farL);if(!refl){if(ph!==p)use(ph);for(const[m,A]of H[0])runs(m,A);runs(REG.m,H[2]);}KIT.p=ph;
   gl.bindVertexArray(null);flatFirst(false);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
 }
 function shadow(c){
-  if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;
-  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r))continue;const m=c.i<2&&!c.low&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
+  if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;const sl=KIT.sealed&&KIT.sealed(S.cam.pos);   // sealed：在洞的深處，外頭一律看不見
+  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||sl&&!q.g||!seen(q,S.cam.pos))continue;if(q.ns===undefined)q.ns=q.items.some(i=>i.noSh);const m=c.i<2&&!c.low&&!q.ns&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(q.ns){flushRun();const A=[];for(const i of q.items)if(!i.noSh&&i.R&&i.R[2])A.push([i.R[2][0],i.R[2][1]],[i.R[2][2],i.R[2][3]]);runs(REG.m,A);n++;}   // noSh：祕境的洞壁不投影，月光才照得進來
+    else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }
-Object.assign(KIT,{prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
+Object.assign(KIT,{gate:GATE,dark:0,prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
 XX.qzKit=KIT;
 })();

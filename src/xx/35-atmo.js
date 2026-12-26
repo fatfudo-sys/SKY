@@ -272,7 +272,7 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
     vec3 T=exp(-t*uFogD*vec3(.62,.82,1.10)*.55);col=col*T+mix(hz,uXAMist,.18*T.g)*(1.-T);col=mix(col,skyBase(normalize(vec3(rd.x,.004,rd.z))),smoothstep(2500.,14000.,t));
     float a=1.-exp(-max(ts-t,0.)*.085-max(ts-t0,0.)*.004);
     acc=vec4(col*a,a)*xaC.z;}}
- }else if(top-uCam.y>th*1.5){ // [青州] far under the deck (the lower world): a broken ceiling with sky in the gaps, glowing where it is thin
+ }else if(top-uCam.y>th*.8){ // [青州] far under the deck (the lower world): a broken ceiling with sky in the gaps, glowing where it is thin
   float hk=1.-exp(-min(ts,5000.)*uFogD*.35);vec3 col=hz;float A=0.;
   if(rd.y>1e-3){float H=top-th*.7-uCam.y,tc=H/(rd.y+.03);if(tc<ts){vec2 q=uCam.xz+rd.xz*H/(rd.y+.38),w=uWind.xy*xaD.z;   // the lookup bends down like a shell: patches keep their shape near the horizon instead of being drawn out into streaks
    float lod=clamp(log2(H*xaG.x*2.6),0.,6.),a1=textureLod(xsN2,q*.0011-w*.0010,lod).g,a2=textureLod(xsN2,mat2(.8,.6,-.6,.8)*q*.0034-w*.0018,lod+.6).g,bg=textureLod(xsN2,q*.00031+.2,0.).g;
@@ -281,9 +281,9 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
    cc=mix(cc,hz,1.-exp(-tc*.00022));ca*=.54*smoothstep(.02,.22,rd.y);col=cc;A=ca;}}
   acc=vec4(col*A,A)*xaC.z;
   if(ts<1e5){float a=hk*.35;acc=acc*(1.-a)+vec4(hz*a,a);}
-  float a2=1.-exp(-min(ts,4000.)*.05*(1.-smoothstep(1.5,2.4,(top-uCam.y)/th)));acc=acc*(1.-a2)+vec4(mix(uXAMist,hz,.25)*a2,a2);
+  float a2=1.-exp(-min(ts,4000.)*.076*(1.-smoothstep(.8,1.08,(top-uCam.y)/th)));acc=acc*(1.-a2)+vec4(mix(uXAMist,hz,.25)*a2,a2);
  }else{ // camera inside / just under the deck: everything dissolves
-  float a=1.-exp(-min(ts,4000.)*mix(.02,.09,clamp((top-uCam.y)/th,0.,1.))*mix(1.,.55,smoothstep(1.,1.5,(top-uCam.y)/th)));acc=vec4(mix(uXAMist,hz,.25)*a,a)*xaC.z;}
+  float a=1.-exp(-min(ts,4000.)*mix(.02,.09,clamp((top-uCam.y)/th,0.,1.)));acc=vec4(mix(uXAMist,hz,.25)*a,a)*xaC.z;}
  if(xaD.y>.01&&uCam.y>top-th*2.){
   if(xaC.w>=2.){float lim=ts;if(rd.y<-.0001&&uCam.y>top)lim=min(lim,(top-uCam.y)/rd.y);
    vec4 v=xaBank(rd,lim,xaD.x-24.,86.,hz);acc=v+acc*(1.-v.a);

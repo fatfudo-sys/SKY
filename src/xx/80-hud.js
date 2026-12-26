@@ -1614,14 +1614,14 @@ function drawMini() {
   // [XX town] quest target + rumour places: pin inside the range, rim pointer outside
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
+    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', yk = m.kind === 'yao', col = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
     if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
       const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
       g.beginPath(); g.moveTo(x, y - rr * 1.3); g.lineTo(x + rr, y); g.lineTo(x, y + rr * 1.3); g.lineTo(x - rr, y); g.closePath();
       g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
     } else {
-      const ux = -dx / d, uy = -dz / d, x = h2 + ux * (h2 - 7 * dpr), y = h2 + uy * (h2 - 7 * dpr), k2 = qk ? 1.25 : .9;
+      const ux = -dx / d, uy = -dz / d, x = h2 + ux * (h2 - 7 * dpr), y = h2 + uy * (h2 - 7 * dpr), k2 = qk || yk ? 1.25 : .9;
       g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.beginPath(); g.moveTo(5 * dpr * k2, 0); g.lineTo(-3 * dpr * k2, -4 * dpr * k2); g.lineTo(-3 * dpr * k2, 4 * dpr * k2); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
     }
   }
@@ -1672,17 +1672,17 @@ function drawBigMap() {
   if (hs && !hs.town) { homeMark(g, X(hs.x), Y(hs.z), 6.5 * dpr, dpr); label(hs.name, X(hs.x), Y(hs.z) + 15 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, '#8a2c1e', 2.5 * dpr); }
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], qk = m.kind === 'quest', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
+    const m = mk[i], qk = m.kind === 'quest', yk = m.kind === 'yao', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
     g.beginPath(); g.moveTo(mx, my - rr * 1.35); g.lineTo(mx + rr, my); g.lineTo(mx, my + rr * 1.35); g.lineTo(mx - rr, my); g.closePath();
-    g.fillStyle = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
+    g.fillStyle = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
   }
   if (mk) {      // 名字最後寫：主線、去處、傳聞依序佔位，擠在一起時傳聞只留菱形
-    const RK = { quest: 0, place: 1 }, fs = Math.round(11 * dpr), F = '700 ' + fs + 'px ' + SERIF, B = []; g.font = F;
+    const RK = { yao: 0, quest: 0, place: 1 }, fs = Math.round(11 * dpr), F = '700 ' + fs + 'px ' + SERIF, B = []; g.font = F;
     for (const m of mk.filter(q => q.name).sort((a, b) => (RK[a.kind] ?? 2) - (RK[b.kind] ?? 2))) {
       const qk = m.kind === 'quest', pl = m.kind === 'place', w = g.measureText(m.name).width / 2 + 2 * dpr, h = fs * .6, mx = X(m.x), my = Y(m.z), up = (qk ? 7 : 5) * dpr * 1.35 + 9 * dpr; let at = null;
       for (const [dx, dy] of pl ? [[w + 8 * dpr, 0], [-w - 8 * dpr, 0], [0, up], [0, -up]] : [[0, -up], [0, up]]) { const x = mx + dx, y = my + dy; if (!B.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3] + h)) { at = [x, y]; break; } }
-      if (!at) { if (!qk && !pl) continue; at = [mx, my - up]; } B.push([at[0], at[1], w, h]);
-      label(m.name, at[0], at[1], F, qk ? '#7a5a1c' : pl ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
+      if (!at) { if (!qk && !pl && m.kind !== 'yao') continue; at = [mx, my - up]; } B.push([at[0], at[1], w, h]);
+      label(m.name, at[0], at[1], F, m.kind === 'yao' ? '#8a2015' : qk ? '#7a5a1c' : pl ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
     }
   }
   const b = XX.enemySys && XX.enemySys.boss; if (b && b.alive) { g.beginPath(); g.arc(X(b.x), Y(b.z), 5 * dpr, 0, 7); g.fillStyle = '#7a1a10'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
@@ -2009,7 +2009,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
   '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
-  '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div>' +
+  '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
   '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
   '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
@@ -2039,6 +2039,7 @@ XX.tick.push(function hudFps(dt, raw) {
 });
 mkSeg($('[data-r=s]', paEl), ONOFF, () => { try { return !!S.sfx; } catch (e) { return !!SET.sfx; } }, setSfx);
 mkSeg($('[data-r=h]', paEl), ONOFF, () => !!SET.hints, v => { SET.hints = v; if (v) SET.tut = {}; saveSet(); });
+mkSeg($('[data-r=yao]', paEl), ONOFF, () => SET.intrude !== false, v => { SET.intrude = !!v; saveSet(); if (!v && XX.intrude) XX.intrude.stop(); });      // [intrude]
 mkSeg($('[data-r=ar]', paEl), ONOFF, () => pfSet('autoRotate'), v => pfPut('autoRotate', v));
 mkSeg($('[data-r=sh]', paEl), ONOFF, () => pfSet('camShake'), v => pfPut('camShake', v));
 // [integration] camera invert-Y (player module setting) and atmosphere presets / post chain (atmosphere module), persisted
@@ -2553,7 +2554,7 @@ function zoneSub(z) {
   const lv = z.lv && !z.safe ? '　' + zLv(z) : '';
   if (z.kind === 'trial') return '登仙試煉・競者攔路';   // [XX route] 千級天梯
   if (z.kind === 'meadow') return '野兔出沒・凡人可獵';   // [realms] 凡人境 meadows
-  return z.kind === 'boss' ? '凶地・首領盤踞' + lv : z.safe ? (z.kind === 'scenic' ? '山水勝境・妖邪不侵' : z.kind === 'town' ? '凡塵水鄉・妖邪不侵' : '宗門淨地・妖邪不侵') : z.kind === 'scenic' ? '山水勝境' + lv : '妖獸出沒' + lv;
+  return z.kind === 'boss' ? '凶地・首領盤踞' + lv : z.safe ? (z.kind === 'scenic' ? '山水勝境・妖邪不侵' : z.kind === 'town' ? '凡塵水鄉・少見妖邪' : '宗門淨地・妖邪難近') : z.kind === 'scenic' ? '山水勝境' + lv : '妖獸出沒' + lv;
 }
 let lastZone = '';
 function zoneBanner(z) { if (!z || !z.name) return; lastZone = z.name; banner(z.name, zoneSub(z), z.kind === 'boss' ? 'cin' : ''); }

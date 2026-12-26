@@ -31,6 +31,7 @@ function maskWorld(o, box) {   // where the skin must stay flat: buildings, fall
   const { H, N, soft, top } = o, R = 2.6; const px = x => (x - o.ox + o.half) / o.cell, pz = z => (z - o.oz + o.half) / o.cell;
   o.disc = (x, z, r, f) => { const i0 = Math.max(0, Math.floor(px(x - r))), i1 = Math.min(N - 1, Math.ceil(px(x + r))), j0 = Math.max(0, Math.floor(pz(z - r))), j1 = Math.min(N - 1, Math.ceil(pz(z + r))); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot((i - px(x)) * o.cell, (j - pz(z)) * o.cell); if (d <= r) f(j * N + i, d); } };
   for (const s of (XX.solid && XX.solid.sets ? XX.solid.sets() : [])) {
+    if (s.hill) continue;                                 // 洞頂上的山坡（99-rsite-1-core.js）：崖皮照長
     if (s.x1 < o.ox - o.half || s.x0 > o.ox + o.half || s.z1 < o.oz - o.half || s.z0 > o.oz + o.half) continue; const T = s.T;
     for (let q = 0; q < s.n * 9; q += 9) {
       const x0 = Math.min(T[q], T[q + 3], T[q + 6]) - R, x1 = Math.max(T[q], T[q + 3], T[q + 6]) + R, z0 = Math.min(T[q + 2], T[q + 5], T[q + 8]) - R, z1 = Math.max(T[q + 2], T[q + 5], T[q + 8]) + R, y0 = Math.min(T[q + 1], T[q + 4], T[q + 7]) - 3, y1 = Math.max(T[q + 1], T[q + 4], T[q + 7]) + 2;
@@ -43,7 +44,7 @@ function makeWorld(id) { const g = makeWorldG(id); let r; while (!(r = g.next())
 function* makeWorldG(id) {   // in steps: 99-qingming.js prepares the plain after the boot
   if (worlds[id]) return worlds[id]; if (id && !WO.ready) return null; const n = N * N;
   const o = id ? { H: Float32Array.from(WO.H), N, cell: CELL, half: HALF, ox: WO.x, oz: WO.z, floor: WO.y - 3 } : { H: Float32Array.from(H), N, cell: CELL, half: HALF, ox: 0, oz: 0, floor: XW_CY - 16 };
-  o.soft = new Float32Array(n); o.top = new Float32Array(n).fill(-1e9); o.paths = new Uint8Array(n); yield; maskWorld(o); yield; const mark = (x, z, r, v) => o.disc(x, z, r, (k, d) => { const t = v * Math.min(1, (r - d) / 3 + .3); if (t > o.soft[k]) o.soft[k] = t; o.top[k] = 1e9; });
+  if (id && XX.rsite) o.holes = XX.rsite.cliffHoles; o.soft = new Float32Array(n); o.top = new Float32Array(n).fill(-1e9); o.paths = new Uint8Array(n); yield; maskWorld(o); yield; const mark = (x, z, r, v) => o.disc(x, z, r, (k, d) => { const t = v * Math.min(1, (r - d) / 3 + .3); if (t > o.soft[k]) o.soft[k] = t; o.top[k] = 1e9; });
   if (!id) {
     const W = XX.world; for (const p of W.paths) for (let s = 0; s < p.pts.length - 1; s++) { const a = p.pts[s], b = p.pts[s + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), m = Math.ceil(L / 1.5) || 1; for (let q = 0; q <= m; q++) { const t = q / m; o.disc(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t, p.w * .5 + 1.7, k => { o.paths[k] = 1; }); } }
     for (const w of W.waterfalls) { const fx = Math.sin(w.yaw || 0), fz = Math.cos(w.yaw || 0); for (let q = -2; q <= 4; q++) mark(w.x + fx * q * 2, w.z + fz * q * 2, (w.width || 6) * .5 + 5.5, 1); } mark(WF.x, WF.z, WF.width * .5 + 7, 1);
@@ -56,7 +57,7 @@ function* makeWorldG(id) {   // in steps: 99-qingming.js prepares the plain afte
 }
 // the worker must have a world before it is asked for a chunk of it, whichever of the two was made first
 // (a phone boots at 低, so the world can be made before the worker starts)
-function tell(w) { if (!worker || w.told === worker) return; const o = w.o; w.told = worker; worker.postMessage({ t: 'init', w: w.id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, top: o.top, paths: o.paths } }); }
+function tell(w) { if (!worker || w.told === worker) return; const o = w.o; w.told = worker; worker.postMessage({ t: 'init', w: w.id, o: { H: o.H, N, cell: CELL, half: HALF, ox: o.ox, oz: o.oz, floor: o.floor, soft: o.soft, top: o.top, paths: o.paths, holes: o.holes } }); }
 function dropWorker() { wFail = true; if (worker) worker.terminate(); worker = null; wBusy = 0; ready.length = 0; for (const w of worlds) if (w) for (const c of w.map.values()) if (c.st === 1) c.st = 0; }   // the main thread builds from here on
 Cfg.make = makeWorld; Cfg.prepare = function* (id) { if (active()) { startWorker(); yield* makeWorldG(id); } };
 function startWorker() {
