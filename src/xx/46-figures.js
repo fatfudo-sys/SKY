@@ -1017,7 +1017,7 @@ function fromTokens(look, seed) {
   const t = String(look || '').split(',').map(s => s.trim()).filter(Boolean), has = k => t.indexOf(k) >= 0, r = k => hs(look + '|' + seed, k), pick = (a, k) => a[Math.floor(r(k) * a.length) % a.length], named = typeof seed === 'string' && !!seed;
   const W = has('sword') ? 'jian' : has('sabre') ? 'dao' : has('spear') ? 'spear' : has('staff') || has('cane') ? 'staff' : has('fan') ? 'fan' : has('whisk') ? 'whisk' : has('daggers2') ? 'daggers' : has('leatherapron') || has('hammer') ? 'hammer' : has('rod') ? 'rod' : null;
   if (has('sect')) { const d = sectDesc(has('woman'), named ? seed : (seed | 0) + 31, { weapon: W }); if (has('old')) { d.body = 'e'; d.face = has('woman') ? 'EF' : 'E'; d.whiteBrows = 1; d.col.hair = '#E6E4DE'; if (!has('woman')) d.hair.beard = 'long'; } return d; }
-  const kid = has('kid') || has('boy'), girl = kid && (has('girl') || has('woman')), fem = has('woman') && !kid, old = has('old') || has('oldman'), oldF = old && fem, big = has('big') || has('leatherapron');
+  const kid = has('kid') || has('boy') || has('girl'), girl = kid && (has('girl') || has('woman')), fem = has('woman') && !kid, old = has('old') || has('oldman'), oldF = old && fem, big = has('big') || has('leatherapron');
   const body = kid ? 'b' : fem ? 'f' : old ? 'e' : big ? 'big' : has('stocky') || has('portly') ? 'stocky' : 'm';
   const cs = t.map(k => TOKC[k]).filter(Boolean), base = cs[0] || (fem ? pick(['#8A9AB0', '#A88498', '#7E9A8C', '#B09A78'], 30) : pick(['#6A6458', '#5E6A74', '#74604C', '#5C6652'], 30));
   const outer = named ? hueJit(shade(base, .92 + r(31) * .18), (r(32) - .5) * .05) : base, inner = cs[1] || (named && r(33) < .5 ? pick(['#E8E0D0', '#C8D0D4', '#D8C8B8', '#C4CDB8'], 34) : shade(outer, .55));

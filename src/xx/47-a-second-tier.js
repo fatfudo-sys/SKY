@@ -177,4 +177,4 @@ N('厲無魂', 'e', 1.79, 'E M3', 'long hoodUp', 'G', '26242C 4A4456 8E8A92 5A54
 N('馮岩', 'stocky', 1.76, 'M2 M6', 'capped headscarf', 'K', '34302E 5A4A3A B8AC94 5A4A3A 7A5A3A 4E4A48 26221F 5A4632', { iris: '3E342A', skin: 'C4906A', hc: '241C1A', girth: 1.1, bone: { jaw: 1.14, chin: .96, fat: .5, nose: 1.02 }, w: 'dao', more: { steel: 'C8B070', gold: 'D8A84A' }, robe: { sleeve: 'rolled' }, add: [['at', 'belt', 'd g -9 -3 2.4 5 .6 z;' + [[-14, 14], [-11.4, 18], [-9, 13], [-6.6, 17], [-4, 12]].map(([x, l], i) => `l ${i % 2 ? 'e' : 'g'} .8 ${-9 + (x + 9) * .5} -7 3.4 ${x} ${-6 - l} 4;x ${i % 2 ? 'e' : 'g'} ${x + 1.4} ${-5 - l} 4 1.3 1.2 .5;d ${i % 2 ? 'e' : 'g'} ${-9 + (x + 9) * .5} -7.6 3.4 1.5 .5 z`).join(';')]] });
 
 // 同一個人、不同的稱呼
-const ALIAS = { '黑袍影使（沈墨）': '沈墨', '黑袍影使': '沈墨' }; for (const k in ALIAS) LK[k] = LK[ALIAS[k]];
+const ALIAS = { '黑袍影使（沈墨）': '沈墨', '黑袍影使': '沈墨', '屠烈・血煞身': '屠烈' }; for (const k in ALIAS) LK[k] = LK[ALIAS[k]];

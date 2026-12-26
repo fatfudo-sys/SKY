@@ -22,7 +22,7 @@
     return A[p] !== undefined ? A[p] : NUM[p] !== undefined ? NUM[p] : A.idle;
   }
   const lim = (e, D) => XX.fine && XX.fine.owns(e) ? 130 : D;      // 有名有姓的人物從遠到近都由這裡畫（87 不再替他們另做人偶）
-  const kidK = l => /(^|,)(kid|boy)(,|$)/.test(l || '') ? 1.22 : 1;
+  const kidK = l => /(^|,)(kid|boy|girl)(,|$)/.test(l || '') ? 1.22 : 1;
   const lookOf = r => { let l = r.look || ''; if (r.anim === 'fish' && !/rod/.test(l)) l += ',rod'; return l; };
   function drop(o) { const R = REC.get(o); if (!R) return; const f = FIG(); if (f) f.remove(R.id); REC.delete(o); o._v2 = false; }
   let selT = 0;
