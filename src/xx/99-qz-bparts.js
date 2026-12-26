@@ -36,6 +36,7 @@ P.roof=function(b,lod,R){
   const wood=R.wood||TC.dark,tint=R.tint||TC.roof,T=th?M.THATCH:L0?M.PAN:M.ROOF,thk=th?.26:.10;
   // 一面坡：side 0 前 1 後 2 右 3 左；q 沿簷、t 沿坡
   const slope=(side,t0,t1)=>{
+    if(R.sides&&!(R.sides>>side&1))return;   // 大屋頂可分兩件寫：sides 是要畫的坡面位元，noRidge 不畫脊
     const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,wd=xie&&t1===tc?t=>lerp(ew,wg,Math.min(1,t/ tc)):wid,W=lr?dep:wd,D=lr?wd:dep;   // 歇山下段：最後一圈收到山牆板，不留縫
     const Q=(s,t)=>{const q=s*W(t),y=Y(s,t);return lr?[sg*D(t),y,-sg*q]:[sg*q,y,sg*D(t)];};
     const ns=lod===0?12:lod===1?10:up>.2?6:gb?2:4,nt=lod<2?7:3;
@@ -74,7 +75,7 @@ P.roof=function(b,lod,R){
       }
     }
   };
-  if(xie){slope(0,0,tc);slope(0,tc,1);slope(1,0,tc);slope(1,tc,1);slope(2,0,tc);slope(3,0,tc);}else{slope(0,0,1);slope(1,0,1);if(!gb){slope(2,0,1);slope(3,0,1);}}
+  if(xie){slope(0,0,tc);slope(0,tc,1);slope(1,0,tc);slope(1,tc,1);slope(2,0,tc);slope(3,0,tc);}else{slope(0,0,1);slope(1,0,1);if(!gb){slope(2,0,1);slope(3,0,1);}}if(R.noRidge)return;
   // 山牆三角、博風板、懸魚
   if(gb||xie)for(const sx of[-1,1]){
     const xw=gb?hw:wg,tA=gb?tw:tc,base=gb?R.cy:Y(0,tc)-.05,N=far?3:6,gm=R.gable;b.mat(xie?M.PLANK:gm&&gm.m!==undefined?gm.m:M.PLASTER,xie?R.gtint||TC.dark:gm&&gm.c||TC.warm);

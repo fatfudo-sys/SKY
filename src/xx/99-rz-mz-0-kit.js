@@ -71,7 +71,7 @@
   // ---- 鉤簷屋頂：size 'S' | 'M' | 'L' 只決定起翹、鉤角、脊飾大小；其餘同 P.roof 的 R ----
   const SZ = { S: { ov: 1.1, up: .7, hk: .9 }, M: { ov: 1.8, up: 1.3, hk: 1.6 }, L: { ov: 2.6, up: 2.1, hk: 2.6 } };
   Z.roof = function (b, lod, size, R) {
-    const z = SZ[size]; R = Object.assign({ kind: 'xie', ov: z.ov, up: z.up, rich: true, tint: C.tile, rtint: C.ridge, wood: C.wood, gtint: C.wood, barge: C.wood }, R); P.roof(b, lod, R); if (lod === 3) return R; const hk = (R.hook || 1) * z.hk;
+    const z = SZ[size]; R = Object.assign({ kind: 'xie', ov: z.ov, up: z.up, rich: true, tint: C.tile, rtint: C.ridge, wood: C.wood, gtint: C.wood, barge: C.wood }, R); P.roof(b, lod, R); if (lod === 3) return R; const hk = (R.hook === undefined ? 1 : R.hook) * z.hk;
     if (hk > 0) for (const sx of [-1, 1]) for (const sz of [-1, 1]) Z.horn(b, lod, [sx * (R.ew - .05), R.yE + R.up + .10, sz * (R.ed - .05)], sx * .707, sz * .707, hk);
     if (R.kind === 'xie' || R.kind === 'hip') { const rx = R.kind === 'xie' ? Math.max(R.ew - R.ed * (R.tc || .42), R.hw * .35) : Math.max(R.hw - R.hd * .6, R.hw * .25); for (const s of [-1, 1]) Z.horn(b, lod, [s * rx, R.top + .2, 0], s, 0, hk * 1.15); if (!R.noSpike) { b.mat(M.IRON, C.iron, .75); const h = hk * 1.7; b.tbox(0, R.top, 0, h * .24, h * .24, h * .10, h * .10, h * .5, { skip: 12 }); b.tbox(0, R.top + h * .5, 0, h * .30, h * .30, .02, .02, h * .8, { skip: 0 }); } }
     return R;
@@ -86,7 +86,10 @@
   const four = (b, w, d, f) => { for (let i = 0; i < 4; i++) { b.push(0, 0, 0, i * PI / 2); f(i & 1 ? d : w, (i & 1 ? w : d) / 2, i); b.pop(); } }; Z.four = four;
 
   // ---- 塔：o = { w 底寬, base 石座高, st [[寬, 高], …] 由下往上的木樓, size 屋頂號, flag, sd } ；回傳總高 ----
+  // 立一座塔：塔身與各層屋頂分成兩件（一件一次寫完，太大會卡一幀）
+  Z.towerAt = (d, s, h, o) => { Z.add(d, s, h, {}, (b, lod) => Z.tower(b, lod, Object.assign({ part: 1 }, o))); o.st.forEach((q, i) => Z.add(d, s, h, { solid: false }, (b, lod) => Z.tower(b, lod, Object.assign({ part: 2, only: i }, o)))); };
   Z.tower = function (b, lod, o) {
+    if (o.part === 2) { let y = o.base; o.st.forEach((q, i) => { if (i === o.only) towerRoof(b, lod, o, i, y); y += q[1] + (i < o.st.length - 1 ? .3 : 0); }); return y; }
     const w = o.w, H = o.base, tw = o.st[0][0] + .5; if (lod === 3) { b.tbox(0, -1.5, 0, w * 1.02, w * 1.02, tw, tw, H + 1.5, {}); let y = H; for (const q of o.st) { b.box(0, y, 0, q[0], q[1], q[0], { skip: 4 }); y += q[1]; } return y; }
     const far = lod >= 2, sl = (w - tw) / 2 / H, k = o.c || C.stone; b.mat(M.ASHLAR, k).aux(1); b.seed(o.sd || 11); const iu = b.nv, hm = Math.min(H * .5, 9), wm = w - sl * 2 * hm; b.tbox(0, -1.5, 0, w + sl * 3, w + sl * 3, wm, wm, hm + 1.5, { skip: 12, a0: .55 }); b.tbox(0, hm, 0, wm, wm, tw, tw, H - hm, { skip: 12, v0: hm }); Z.up(b, iu, -1, hm, o.up === undefined ? .6 : o.up);
     const W = y => w - sl * 2 * y; b.mat(M.STONE, C.pale, .8); for (const q of far ? [.97] : [0, .33, .66, .965]) b.box(0, H * q, 0, W(H * q) + .5, q ? .42 : .9, W(H * q) + .5, { ch: .05, skip: far ? 4 : 0, a0: .7 });
@@ -95,10 +98,11 @@
     let y = H; const N = o.st.length; for (let i = 0; i < N; i++) {
       const [sw, sh] = o.st[i], last = i === N - 1, n = Math.max(2, Math.round(sw / 1.5)); b.mat(M.LACQ, C.lacq); b.box(0, y, 0, sw - .1, sh, sw - .1, { skip: 12, a1: .7 });
       four(b, 1, 1, () => { Z.windows(b, lod, -sw / 2 + .35, sw / 2 - .35, y + sh * .36, sw / 2 - .02, sh * .40, n, { dark: o.dark || 0, pat: i & 1 }); if (!far) { b.mat(M.LACQ, C.lacqR); b.box(sw / 2 - .1, y, sw / 2 - .1, .36, sh, .36, { ch: .04, skip: 12 }); if (lod === 0) for (let q = 0; q < 3; q++) P.dougong(b, 0, (q - 1) * sw * .36, y + sh - .72, sw / 2 + .06, .9, C.lacqR); } });
-      if (!last) Z.roof(b, lod, 'S', { kind: 'skirt', hw: sw / 2, hd: sw / 2, ov: 1.15 * (o.ek || 1), cy: y + sh - .5, rh: .95, iw: o.st[i + 1][0] / 2, id: o.st[i + 1][0] / 2, hook: .8 }); else Z.roof(b, lod, o.size || 'M', { kind: 'hip', hw: sw / 2, hd: sw / 2 + .01, cy: y + sh - .2, rh: sw * (o.steep || .95), hook: o.hook || .9 });
-      if (!last) { b.mat(M.STONE, C.pale, .7); } y += sh + (last ? 0 : .3);
+      if (!o.part) towerRoof(b, lod, o, i, y); y += sh + (last ? 0 : .3);
     } return y;
   };
+
+  function towerRoof(b, lod, o, i, y) { const [sw, sh] = o.st[i]; if (i < o.st.length - 1) Z.roof(b, lod, 'S', { kind: 'skirt', hw: sw / 2, hd: sw / 2, ov: 1.15 * (o.ek || 1), cy: y + sh - .5, rh: .95, iw: o.st[i + 1][0] / 2, id: o.st[i + 1][0] / 2, hook: .8 }); else Z.roof(b, lod, o.size || 'M', { kind: 'hip', hw: sw / 2, hd: sw / 2 + .01, cy: y + sh - .2, rh: sw * (o.steep || .95), hook: o.hook || .9 }); }
 
   // ---- 方柱／圓柱（漆柱、石柱）----
   Z.column = (b, lod, x, y, z, h, r, c) => { if (lod === 3) { b.box(x, y, z, r * 1.8, h, r * 1.8, { skip: 12 }); return; } P.column(b, lod, x, y, z, h, r, c || C.lacqR, { m: M.LACQ }); if (lod < 2) { b.mat(M.IRON, C.iron, .8); b.lathe(x, y + h * .16, z, [[r * 1.06, 0], [r * 1.12, .04], [r * 1.12, .22], [r * 1.06, .26]], lod ? 6 : 12); b.lathe(x, y + h * .84, z, [[r * .98, 0], [r * 1.05, .04], [r * 1.05, .18], [r * .98, .22]], lod ? 6 : 12); } };
@@ -171,6 +175,6 @@
   // ---- 地上的薄片（深色石板圈等）：不進碰撞，離地 lift ----
   Z.disc = function (b, lod, x, y, z, r0, r1, n, mat, c, k) { if (lod === 3) return; b.mat(mat, c, k); for (let i = 0; i < n; i++) { const a = i / n * TAU, e = (i + 1) / n * TAU, q = (t, r) => [x + sin(t) * r, y, z + cos(t) * r], A = q(a, r1), B = q(e, r1), D = q(e, r0), E = q(a, r0), m = b.nv; b.need(4, 6); for (const v of [A, B, D, E]) b.V(v[0], v[1], v[2], 0, 1, 0, 1, 0, 0, v[0] - x + 40, v[2] - z + 40); b.Q(m, m + 1, m + 2, m + 3); } };
 
-  // 枯樹：98-mz-ground.js 記下的位置
-  (Z.late2 = Z.late2 || []).push(() => { for (const t of Z.dead) { const w = [Z.OX - t.u, Z.OZ + t.v]; K.add({ x: w[0], z: w[1], k: 'demon', fn: (b, lod) => Z.deadTree(b, lod, w[0], t.h + Z.OY, w[1], t.s, t.seed) }); } });
+  // 枯樹：98-mz-ground.js 的 shape() 記下的位置（99-qingming.js 載入時就跑過了）
+  for (const t of Z.dead) { const w = [Z.OX - t.u, Z.OZ + t.v]; K.add({ x: w[0], z: w[1], k: 'demon', fn: (b, lod) => Z.deadTree(b, lod, w[0], t.h + Z.OY, w[1], t.s, t.seed) }); }
 })();
