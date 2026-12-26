@@ -2115,7 +2115,7 @@ onTap($('button', dEl), () => { if (!PL.dead && XX.state !== 'dead') { dEl.class
 // 技能書
 // ---------------------------------------------------------------------------------------------------------------
 const FAC_N = { jw: '兵器百解', jn: '經脈心法', mo: '佛道武林', mu: '毒影刺殺', wg: '五行金木土', wf: '五行水火雷', nd: '大道內丹', sw: '青雲御劍宗', ta: '玄清符陣閣', yx: '萬獸妖修谷', dm: '幽冥血魔殿', bd: '大雷音佛宗', ap: '百草丹毒谷', cf: '白鹿儒宗' };
-const bkEl = panel('xhBook', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">技</span>技能書</div><div class="pts">技能點<b></b><span class="tp"></span></div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div>' +
+const bkEl = panel('xhBook', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">技</span>技能書</div><div class="bk-sf" style="min-width:0"></div><div class="pts">技能點<b></b><span class="tp"></span></div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div>' +
   '<div class="bk-body"><div class="bk-tabs"></div><div class="bk-tree"><div class="bk-fh"><div class="n"></div><div class="d"></div></div><div class="bk-cols"></div></div><div class="bk-det"></div></div>');
 const BK = { fac: null, sel: null, all: false, tabs: $('.bk-tabs', bkEl), cols: $('.bk-cols', bkEl), det: $('.bk-det', bkEl), pts: $('.pts b', bkEl), tp: $('.pts .tp', bkEl), nodes: {}, links: [], built: false };
 onTap($('.xh-x', bkEl), () => closeModal());
@@ -2177,7 +2177,7 @@ function bookFaction(fid) {
 }
 BK.cols.addEventListener('click', guard(e => { const b = e.target.closest ? e.target.closest('.bk-n') : null; if (!b) return; BK.sel = b.dataset.id; bookRefresh(); BK.det.classList.add('show'); }, 'node'));
 function bookRefresh() {
-  BK.pts.textContent = PL.skillPts | 0; bookTabs();
+  BK.pts.textContent = PL.skillPts | 0; bookTabs(); if (XX.shifu && XX.shifu.arts.bookLine) $('.bk-sf', bkEl).innerHTML = XX.shifu.arts.bookLine();
   for (const id in BK.nodes) {
     const nd = BK.nodes[id], st = skState(nd.sk) + (id === BK.sel ? ' sel' : '');
     if (st !== nd.st) { nd.st = st; nd.el.className = 'bk-n' + (nd.sk.slot === 'passive' ? ' pas ' : ' ') + st; }
@@ -2258,6 +2258,7 @@ function bookDetail() {
   }
   let syn = []; try { syn = C.synergies ? C.synergies() : []; } catch (e) { syn = []; }
   const act = syn.filter(s => s.active), show = BK.all ? syn : act;
+  if (XX.shifu && XX.shifu.arts.bookCard) html += XX.shifu.arts.bookCard();      // 師門絕學（99-zs-shifu-2-arts.js）
   html += '<div class="bk-syn"><div class="h"><span>流派共鳴　' + act.length + ' / ' + syn.length + '</span>' + (syn.length ? '<button type="button" data-a="syn">' + (BK.all ? '只看已啟動' : '顯示全部') + '</button>' : '') + '</div>' +
     (show.length ? show.map(s => '<div class="sy' + (s.active ? ' on' : '') + '"><b>' + esc(s.name) + '</b>' + (s.active ? '' : esc(s.condition) + '：') + esc(s.effect) + '</div>').join('') : '<div class="none">尚無共鳴。裝備主動技能或習得被動功法即可啟動。</div>') + '</div>';
   const top0 = BK.det.scrollTop; BK.det.innerHTML = html; BK.det.scrollTop = top0;

@@ -21,5 +21,6 @@ export function lab(o = {}) {
   const cx = vm.createContext(g); for (const f of o.files || FILES) { const s = fs.readFileSync(new URL(f, SRC), 'utf8'); try { vm.runInContext('(function(){\'use strict\';' + s + '\n})()', cx, { filename: f }); } catch (e) { errs.push(f + ': ' + e.stack); } }
   if (XX.craftData && XX.townLife) for (const r of XX.craftData.RECIPES) for (const id of [r.out].concat(r.mats.map(m => m[0]))) if (!XX.townLife.items[id]) XX.townLife.items[id] = { name: id === r.out ? r.name : id, kind: /^pill_b/.test(id) ? 'use' : 'mat', sell: 30, buff: 'tea' };      // 由後面模組（丹田、秘境、青州）登記的東西
   XX.isReady = true; for (const f of ready) { try { f(); } catch (e) { errs.push('ready: ' + e.stack); } }
-  return { XX, store, errs, setRng: s => { M.random = rng(s); }, ev, run: s => vm.runInContext(s, cx) };
+  const add = f => { const s = fs.readFileSync(new URL(f, SRC), 'utf8'), n0 = ready.length; try { vm.runInContext('(function(){\'use strict\';' + s + '\n})()', cx, { filename: f }); for (const q of ready.slice(n0)) q(); } catch (e) { errs.push(f + ': ' + e.stack); } };      // 之後再加一個模組（sim-shifu.mjs）
+  return { XX, store, errs, add, setRng: s => { M.random = rng(s); }, ev, run: s => vm.runInContext(s, cx) };
 }

@@ -619,14 +619,15 @@ const PEAK = {
     other: ['你師父教你的那套太斯文！哪天想聽個響，來我爐房！', '兵器鈍了沒有？拿來，老夫替你瞧一眼，不收你錢！', '哈哈！你身上有藥味，自己開過爐了吧？好，好！'],
     pre: ['哈哈，摘星樓的風夠涼快吧！取齊劍印再上來，老夫給你留個位子！', '劍冢裡冷得很，帶夠丹藥再去！'] }
 };
+const dayOf = (k, t) => { const d = XX.shifuLines && XX.shifuLines.day; return d && d[k][t] || []; };      // 後來添的平常話（99-zs-shifu-5-lines.js）
 const peakSay = {}, nextOf = (k, L) => L[(peakSay[k] = (peakSay[k] == null ? Math.floor(Math.random() * L.length) : peakSay[k] + 1)) % L.length];
 const peakLabel = who => () => { const k = PEAK[who]; return (S1.chapter === 30 ? '呈印拜師・' : S1.chapter > 30 && S1.master === k.b ? '拜見師父・' : '拜見・') + k.name; };
 function towerMasterDlg(who) {
   { const q = XX.shifu && XX.shifu.dialog && XX.shifu.dialog(who); if (q) return q; }      // 師父系統的話優先（99-zs-shifu-1-core.js）
   const K = PEAK[who] || PEAK.yunlan;
   if (S1.chapter > 30) {
-    if (S1.master === K.b) return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own), [chc('弟子記下了', () => null, { pri: true })]);
-    return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other), [chc('多謝指點', () => null, { pri: true })]);
+    if (S1.master === K.b) return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own.concat(dayOf(who, 'own'))), [chc('弟子記下了', () => null, { pri: true })]);
+    return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other.concat(dayOf(who, 'other'))), [chc('多謝指點', () => null, { pri: true })]);
   }
   if (S1.chapter !== 30) return dlg(K.ch, K.name, K.title, nextOf(who + 'pre', K.pre), [chc('是', () => null, { pri: true })]);
   const intro = who === 'chiyang'
@@ -770,7 +771,7 @@ function syncNpcsAndProps(dt) {
     if (n.sf && XX.shifu && XX.shifu.post) {      // 三位峰主站在哪裡由師父系統決定；標記、箭頭讀的就是 n.x／n.z
       const q = XX.shifu.post(n.sf); if (q && (q.x !== n.x || q.z !== n.z)) { n.x = q.x; n.z = q.z; n.y = gY(q.x, q.z); if (n.it) { n.it.x = n.x; n.it.y = n.y; n.it.z = n.z; } if (n.fig && rmFig) { rmFig(n.fig); n.fig = null; } } if (q) n.yaw = q.yaw;
     }
-    const want = !!n.want() && !(XX.lovers && XX.lovers.taken(n.name));      // 一個人只有一個身體
+    const want = !!n.want() && !(XX.lovers && XX.lovers.taken(n.name)) && !(XX.shifu && XX.shifu.taken && XX.shifu.taken(n.name));      // 一個人只有一個身體
     if (n.it) n.it.off = !want || !!(n.sf && XX.shifu && XX.shifu.staging);
     if (want && !n.fig && mkFig) {
       n.y = gY(n.x, n.z);
@@ -992,7 +993,7 @@ XX.ch1 = {
     return S1;
   },
   debugComplete() { return chooseMaster('branch_yunlan', true); },
-  peakDlg: who => { const K = PEAK[who]; return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own), [chc('弟子記下了', () => null, { pri: true })]); },
+  peakDlg: (who, other) => { const K = PEAK[who]; if (other) return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other.concat(dayOf(who, 'other'))), [chc('多謝指點', () => null, { pri: true })]); return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own.concat(dayOf(who, 'own'))), [chc('弟子記下了', () => null, { pri: true })]); },
   takeMaster, masterCards, setMaster(bid) { if (!BRANCHES[bid]) return false; S1.master = bid; save(); try { C.recalc && C.recalc(); } catch (e) { /* */ } return true; },
   _int: { NPCS, RIVAL_DEFS, triggerCh22Ambush, triggerCh28Duel, ensureCanjian, startMatch, talk }
 };
