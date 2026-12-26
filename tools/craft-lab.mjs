@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const SRC = new URL('../src/xx/', import.meta.url);
 export function rng(a) { return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const FILES = ['20-data.js', '21-gear-data.js', '84-a-variants.js', '84-gear-gen.js', '84-gear-name.js', '85-town-life.js', '92-0-craft-data.js', '92-a-stars.js', '92-b-craft-core.js', '92-c-pills.js', '92-d-forge.js', '93-gear-refine.js'];
+const FILES = ['20-data.js', '21-gear-data.js', '84-a-variants.js', '84-gear-gen.js', '84-gear-name.js', '85-town-life.js', '92-0-craft-data.js', '92-a-stars.js', '92-b-craft-core.js', '92-c-pills.js', '92-d-forge.js', '92-e-0-fuse-data.js', '92-e-fuse.js', '93-gear-refine.js'];
 export function lab(o = {}) {
   const hole = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : hole), apply: () => hole, construct: () => hole, set: () => true });
   const ev = {}, errs = [], store = JSON.parse(JSON.stringify(o.save || {})), npc = new Proxy({}, { get: () => ({ x: 0, z: 0, yaw: 0 }) });
