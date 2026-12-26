@@ -1,6 +1,6 @@
 # 師父（`XX.shifu`）
 
-規畫：`docs/design/MASTER_PLAN.md`。測試：`node tools/test-shifu.mjs [--only post,save,change,call,arts,moves,trial,new,break,words,reload]`。
+規畫：`docs/design/MASTER_PLAN.md`。測試：`node tools/test-shifu.mjs [--only post,save,change,call,arts,moves,trial,new,break,rite,old,steps,places,forms,mates,words,input,reload] [--touch] [--turn N]`。`steps` 在每一段用不同的方式打斷（`--turn` 換一輪配對）；`input` 用真的按鍵、滑鼠、手把走完，`--touch` 改成手機觸控。
 
 | 檔案 | 內容 |
 |---|---|
