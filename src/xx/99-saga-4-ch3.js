@@ -8,7 +8,7 @@ Object.assign(look, {
   劍閣守山: ['青嵐劍閣・守山弟子', 'man,young,white,topknot,sword', 'jw'], 屠烈: ['黑煞門主', 'man,stocky,black,red,sabre', 'jw'], 沙無忌: ['赤砂幫主', 'man,stocky,red,headband,sabre', 'jw'], 厲無魂: ['陰煞谷主', 'man,old,black,mask,staff', 'mu'],
   血煞真人: ['幽冥血魔殿・青州壇主', 'man,black,red,topknot,sabre', 'mu'], 韓厲: ['雲夢叛徒・血衣使', 'man,black,red,headband,daggers2', 'mu'], 魯三: ['獲救的礦奴', 'man,brown,headband'], 水寨頭目: ['黑蛟水寨', 'man,stocky,blue,headband,sabre', 'jw'],
   御靈長老: ['御靈門長老', 'man,old,brown,topknot,staff'], 顏如霧: ['百草丹毒谷・使者', 'woman,lilac,topknot,fan', 'mu'], 玄機子: ['玄清符陣閣・陣師', 'man,old,indigo,topknot,fan', 'jn'], 虎嘯天: ['萬獸妖修谷・少谷主', 'man,stocky,ochre,headband,spear', 'jw'],
-  慕容老爺: ['慕容家主', 'man,grey,indigo,gold,topknot,robe'],
+  慕容老爺: ['慕容家主', 'man,old,indigo,gold,topknot,robe'],
   畫皮使: ['幽冥血魔殿・四使之一', 'man,young,black,red,mask,fan', 'mu'], 白衣女子: ['林岫的師父', 'woman,white,silver,topknot,sword', 'sw'], 小販: ['大比散場的小販', 'man,brown,strawhat'], 陸景行: ['內門師兄', 'man,young,blue,topknot,sword', 'jn'], 田小麥: ['田家孫女', 'girl,young,red,topknot']
 });
 const on = i => (f, z) => z.m >= 16 + i;          // from chapter 3 回 i+1 on
