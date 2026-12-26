@@ -274,6 +274,7 @@ function canStand(t, x, z, fromH, stepLen) {
   if (t.mundane) { if (!meadowAt(x, z, 1.5) || h < .8) return false; }                    // [realms] hares never leave their meadow (RC-5) nor step down its banks
   else if (W.isSafe && W.isSafe(x, z)) return false;                                      // sect grounds, stairs …
   const RF = W.route && W.route.face; if (RF && x >= RF.x0 - 2 && x <= RF.x1 + 2 && z >= RF.z0 - 6 && z <= RF.z1) return false;   // [XX route] monsters never set foot on the 千級天梯 face
+  const RS = XX.rsite; if (RS && RS.wall && RS.wall(x, z, .15)) return false;                                // 圓樓、岩壁、樹幹裡（99-rsite-7-join.js）
   if (fromH != null) { const dh = h - fromH, lim = (t.hover ? 2.2 : 1.15) * (stepLen || .3) + .12; if (dh > lim || dh < -lim * 1.6) return false; }
   return true;
 }
