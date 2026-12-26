@@ -87,11 +87,11 @@ function compareLines(id) {
   const a = statVec(cur && ITEMS[cur]), b = statVec(it), out = [];
   for (const k of new Set(Object.keys(a).concat(Object.keys(b)))) {
     const d = r1((b[k] ? b[k].n : 0) - (a[k] ? a[k].n : 0)); if (!d) continue;
-    out.push({ k, d, u: (b[k] || a[k]).u });
+    out.push({ k, d, u: (b[k] || a[k]).u, good: k === MOD_N.ccDur ? d < 0 : d > 0 });      // 受控時間越短越好
   }
-  return out.sort((x, y) => (y.d > 0) - (x.d > 0));
+  return out.sort((x, y) => y.good - x.good);
 }
-const cmpHTML = id => { const c = compareLines(id); return c.length ? '<span class="cmp">較裝備中：' + c.map(x => '<em class="' + (x.d > 0 ? 'up' : 'dn') + '">' + esc(x.k) + (x.d > 0 ? ' ▲' : ' ▼') + Math.abs(x.d) + x.u + '</em>').join('') + '</span>' : ''; };
+const cmpHTML = id => { const c = compareLines(id); return c.length ? '<span class="cmp">較裝備中：' + c.map(x => '<em class="' + (x.good ? 'up' : 'dn') + '">' + esc(x.k) + (x.d > 0 ? ' ▲' : ' ▼') + Math.abs(x.d) + x.u + '</em>').join('') + '</span>' : ''; };
 function power() {
   const p = PL || {};
   const crit = +p.crit || 0;
@@ -317,7 +317,7 @@ function marks(id, worn, up) {
   const it = ITEMS[id], m = meta(id), tl = (worn ? '<b class="eqd">裝</b>' : up ? '<b class="be">' + ARROW + '</b>' : '') + (it.spirit ? '<b class="sp">靈</b>' : '');
   return (tl ? '<span class="tl">' + tl + '</span>' : '') + (it.sockets > 0 ? '<span class="so">' + it.cores.map(c => '<i' + (c ? ' class="t' + (c.tier | 0) + '"' : '') + '></i>').join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '');
 }
-const better = id => { const c = compareLines(id); return c.length > 0 && c.every(x => x.d > 0); };
+const better = id => { const c = compareLines(id); return c.length > 0 && c.every(x => x.good); };
 const SIZE = { s: 64, g: 64, d: 72 };          // px of a slot, a grid cell, the picture in the detail strip
 function sizes() {
   const W = innerWidth, H = innerHeight, low = H <= 540 && W > 560, big = W >= 1500 && H >= 850;
