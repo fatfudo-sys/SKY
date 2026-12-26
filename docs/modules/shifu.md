@@ -1,12 +1,12 @@
 # 師父（`XX.shifu`）
 
-規畫：`docs/design/MASTER_PLAN.md`。測試：`node tools/test-shifu.mjs [--only post,save,change,call,arts,trial,new,break,words,reload]`。
+規畫：`docs/design/MASTER_PLAN.md`。測試：`node tools/test-shifu.mjs [--only post,save,change,call,arts,moves,trial,new,break,words,reload]`。
 
 | 檔案 | 內容 |
 |---|---|
 | `99-zs-shifu-1-core.js` | 底：存檔、站位、對話、改選、傳音、大典流程、絕學登記、試招場地、印、信物、除錯 |
 | `99-zs-shifu-2-arts.js` | 三門絕學的行為與畫面（登記到 `arts.reg`） |
-| `99-zs-shifu-3-scene.js` | 演出（掛到 `scene(名稱, fn)`） |
+| `99-zs-shifu-1b-rite.js` | 演出 `claim` `bow` `tea`（見「拜師大典」） |
 | `99-zs-shifu-5-lines.js` | 全部台詞 `XX.shifuLines`；只在用到時才讀，所以排在後面沒有關係 |
 
 師父是誰以 `ch1.state.master`（`branch_yunlan` / `branch_xuanshuang` / `branch_chiyang`）為準；存檔 `shifu` 裡的 `m` 只是上次看到的。別處一律用三個短名 `yunlan` `xuanshuang` `chiyang`。
@@ -50,6 +50,16 @@
 
 中斷的原因：`dead` `title` `mode` `fight` `left` `long` `debug`。
 
+## 拜師大典（`99-zs-shifu-1b-rite.js`）
+
+- 說話用自己的字幕 `#sfR`，不用對話框：遊戲時間照走，人會呼吸、茶會冒煙。點一下（任何鍵、手把 A）往下，右上角「略過」（Esc、手把 B）只略過這一段；時間到自己往下。手把那一行在 `83-gamepad.js` 的 `RT_`。
+- `XX.shifu.taken(名字)` 為真時，`88-ch1-story.js` 把那個人平常的身體收起來，演出另放一個，所以不會有兩個同樣的人。演完就還。
+- 人的高度、樣貌都不假設：師父由名字認領細做的身體（`49-fine-people.js`），姿勢用 `take sip lift hoist crouch talk`，figKit 與細做的人各有對應（`48-figbridge.js` 的 `NUM`；`XX.fine.poses`）。
+- 主角的跪、叩、奉茶是 `rite_kneel rite_kow rite_offer rite_give rite_sit rite_cheer`（`XX.heroActs`），片段在執行時用 `HERO.addClips` 加進去。循環片段的最後一個關鍵格不可以剛好落在 `dur`，會除以 0。
+- 光線只在自己這台暫停：`XX.day.snap/hold/restore`，在黑幕裡換。
+- 道具一份網格，`ITEMS` 有東西才畫。low 畫質廣場最多六個人（含主角），high 九個。
+- `rite.beat` 是現在演到哪一段，`shifuSay` 事件是每一句話；測試與拍照用。
+
 ## 給絕學檔：`arts`
 
 ```js
@@ -71,6 +81,30 @@ XX.shifu.arts.reg('yunlan', {
 `seal.set(v 0–1, 就緒, 標記)`：血條旁的印。值沒變就不動 DOM，可以每個 tick 叫。標記放在 `data-m`。
 
 `trial.start(k)` / `trial.stop('done')`：三個木人、60 秒、停了送回原處；期間 `arts.trialId` 有值，存檔不變。
+
+## 第一式（`99-zs-shifu-2-arts.js`）
+
+自己發動，沒有按鍵，不佔技能欄。數值都在 `arts.tune`，說明文字在檔頭的 `TEXT`。
+
+| 門 | 怎麼發動 | 效果 | 印 |
+|---|---|---|---|
+| 留白 | 打中滴墨：招式每 1.5 秒最多一點，普攻每 3 秒一點；三點成圈，冷卻 12 秒 | 5 公尺的墨圈留 6 秒，每秒打一次；圈裡緩速兩層（35%），首領一層（20%）；站在圈裡少受 25% | 三個墨點；外圈是墨圈還剩多久／冷卻 |
+| 聽劍 | 翻滾時躲過一擊，冷卻 4 秒。備用：交戰中停手 2.5 秒，或 7.5 秒沒響過，劍自己響，力道六成 | 3 秒內下一擊必定暴擊、多六成（同一下掃到的其他人減半），下一個 tick 帶出 8 公尺霜劍，凍 1.2 秒；首領改緩速 2 秒 | 結霜 |
+| 不滅爐 | 招式 +18（多段招式除以段數開根號），普攻 +3，同一下第二個敵人起算四分之一，每秒最多 14；停手 4 秒後每秒退 6 | 火過 70 傷害多兩成；滿 100 炸開 6 公尺，扣當前氣血 8%（至少留 1），3 秒不添火 | 外圈是火候 |
+
+份量：傷害用「玩家對這個敵人一秒打得出多少」計（`per(e)`，普攻與兩格招式照各自的冷卻平均），再乘 `sec` 秒；`base／lo／hi` 是「攢」：離上一次越久越重。所以境界、裝備、冷卻快慢都不必另外調。霜劍會先扣掉那一下暴擊已經多打的份（`took`）。改任何一個數字都要重跑：
+
+```
+node tools/sim-shifu.mjs            # 77 格 × 三門，約兩分鐘；--quick 約半分鐘；超出範圍 exit 1
+```
+
+模擬用真的戰鬥程式，暴擊以期望值計；範圍是每一門平均多 6.5–9.5%，單體／五隻／趕路／手動／自動／不閃各類的平均差距在 3 個百分點內。
+
+- 和計畫不同的地方：留白普攻也滴墨（低境界打不出招式的人才用得到）；圈的緩速沿用現有狀態（35%／20%，計畫寫 40%／15%）；不滅爐每秒上限 14（計畫 40，那樣一半時間都在火旺）；各門倍率改成秒數。
+- 線上別人那台的怪（`e.rep`）：緩速、冰凍照送，但那邊只收種類與層數，時間用預設（緩速 4.5 秒、冰凍 2.2 秒），所以緩速約 2 秒送一次，冰凍只送一次；首領不送冰凍。傷害走 `netmob.hit`。
+- 畫面：一支著色器 `sfArt`，掛在 `drawFxLate`；同時最多一個貼花、一盞燈、一個立起來的東西，墨點最多六個。沒有東西時一個 GL 呼叫都沒有。低畫質少一層雜訊。
+- 試招的演出也在這個檔（`scene('trial')`）：師父站在場邊；玄霜每三、四秒出一線劍氣，讓人練閃，傷害只有 1。
+- 平日找任何一位師父都有「試招・○○」；技能書標題列一行、右欄一格說明（`arts.bookLine／bookCard／info`）。
 
 ## 事件
 

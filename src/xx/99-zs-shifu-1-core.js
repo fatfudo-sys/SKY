@@ -205,7 +205,7 @@ function teaDlg(k) {
 /** 自己的師父：先說你剛做過的事，沒有就說平常的話（88 的 PEAK） */
 function talkDlg(k) { const n = NEWS.take(); const t = n && L().news[k][n.k]; const base = C1.peakDlg(k); if (t) base.text = t.replace('{n}', n.n || ''); return tryChc(k, base); }
 /** 平常每位師父都能陪你試他那一門 */
-const tryChc = (k, d) => { d.choices.push(chc('試招・' + WHO[k].art, () => { trial.start(k); return null; }, { note: '一分鐘，三個木人' })); return d; };
+const tryChc = (k, d) => { d.choices.push(chc('試招・' + WHO[k].art, () => { trial.start(k); return null; })); return d; };
 function dialog(k) {
   const ch = chap(); if (ch < 30 || !joined() || !L()) return null; if (staging) return dlg(k, '……', []);
   if (ch === 30 || !own()) { if (!claimed && ch === 30) return Object.assign(dlg(k, '（你呈上三枚劍印與那紙密令。三位峰主的目光，都落在你身上。）', [chc('（靜候三位峰主開口）', () => { claim(k); return null; }, { pri: true })], '三峰爭徒'), { id: 'shifu' }); return pickDlg(k); }
