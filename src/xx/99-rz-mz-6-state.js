@@ -37,10 +37,10 @@ void main(){float r=length(vQ),aa=fwidth(vQ.x)*1.2,m=1.-smoothstep(1.-aa,1.+aa*.
  vec2 q=vQ*vec2(.045,.21)+vec2(uTime*.0011,.13);float s=textureLod(xN,q,1.).g*.62+textureLod(xN,q*vec2(2.7,2.1)+.4,0.).g*.38;s=smoothstep(.47,.66,s);   // 橫過月面的細雲
  float g=exp(-max(r-1.,0.)*1.5)*.34+exp(-max(r-1.,0.)*.55)*.20;g*=(1.-smoothstep(4.,7.,r))*(1.-.45*s);
  vec3 h=vec3(.92,.20,.10)*g*(1.-m);float k=m*xA;col=mix(col,vec3(.17,.045,.05),s*.58);o=vec4(col*k+h*xA,k);}`;
-  // ---- 霧片、水霧、烏鴉、遠看的紅光 ----
+  // ---- 霧片、烏鴉、遠看的紅光 ----
   const SV = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aJ;uniform int xK;uniform float xA;out vec2 vQ;out vec3 vW;out vec4 vC;
 void main(){vQ=aQ;vec3 c=aI.xyz,p;vec3 f=normalize(uCam-c),r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r);float t=uTime,al=xA;
- if(xK==0){float w=aI.w,h=w*abs(aJ.z);if(aJ.z<0.){float q=fract(t*(.05+.03*aJ.x)+aJ.x*7.);c.y+=q*w*1.3;w*=.55+q;h=w*.8;al*=smoothstep(0.,.2,q)*(1.-q);}else c+=vec3(sin(t*.021+aJ.x*40.)*w*.22,sin(t*.05+aJ.x*20.)*h*.08,cos(t*.017+aJ.x*30.)*w*.22);
+ if(xK==0){float w=aI.w,h=w*aJ.z;c+=vec3(sin(t*.021+aJ.x*40.)*w*.22,sin(t*.05+aJ.x*20.)*h*.08,cos(t*.017+aJ.x*30.)*w*.22);
   p=c+r*aQ.x*w+vec3(0.,1.,0.)*aQ.y*h;al*=aJ.y*smoothstep(w*.30,w*1.05,distance(uCam,c));vC=vec4(aJ.w,0.,aJ.x,al);}
  else if(xK==1){float a=t*aJ.y+aJ.x;p=c+vec3(cos(a),0.,sin(a)*.8)*aI.w+vec3(0.,sin(t*.31+aJ.x*5.)*2.4+aJ.z,0.);float d=distance(uCam,p),s=aJ.w*max(1.,d/150.);f=normalize(uCam-p);r=normalize(cross(vec3(0.,1.,0.),f));u=cross(f,r);p+=(r*aQ.x+u*aQ.y)*s;float g=sin(t*.23+aJ.x*9.);vC=vec4(sin(t*(7.+aJ.x*.3)+aJ.x*40.)*smoothstep(-.2,.3,g)+.55*(1.-smoothstep(-.2,.3,g)),0.,0.,al*smoothstep(14.,30.,d));}
  else{p=c+(r*aQ.x+u*aQ.y*aJ.x)*aI.w;vC=vec4(0.,0.,0.,al);}
@@ -54,7 +54,7 @@ void main(){float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,r2=dot(vQ,vQ
  vec2 q=vec2(vQ.x*1.5,vQ.y*1.1)+vC.z*37.;float n=vnoise(q*1.3+uTime*.035)*.6+vnoise(q*3.1-uTime*.05)*.4;
  float a=(1.-r2)*(1.-r2)*smoothstep(.10,.62,n)*clamp((e-z)/(3.+z*.02),0.,1.)*vC.a;if(a<.004)discard;
  vec3 c=mix(uXAMist,uHor,.25)*(1.02+.36*vQ.y)+uHorSun*vC.x*(.6-.4*vQ.y);o=vec4(fog(c,vW)*a,a);}`;
-  // [d, s, h, 半寬, 濃, 高寬比（負：水霧往上冒）, 火光]；前面的先畫，低畫質只取前 8
+  // [d, s, h, 半寬, 濃, 高寬比, 火光]；前面的先畫，低畫質只取前 8
   const MIST = [[86, -34, 104, 34, .60, .36, .10], [86, 34, 106, 34, .60, .36, .10], [120, 4, 104, 74, .70, .30, .05], [34, -50, 86, 22, .55, .32, .12], [26, 46, 87, 20, .50, .32, .12], [112, -66, 92, 70, .75, .30, .05], [100, 78, 108, 56, .60, .34, .05], [-32, -26, 80, 26, .40, .20, .08],
     [8, -52, 82, 24, .5, .26, .06], [64, 54, 102, 24, .5, .36, .10], [-26, 38, 82, 24, .4, .24, .06], [56, -40, 88, 16, .55, .4, .22], [150, -30, 96, 90, .7, .30, .04], [-6, 58, 92, 24, .45, .3, .06], [38, 34, 92, 9, .5, .7, .2], [36, -34, 90, 9, .5, .7, .2], [76, -14, 124, 20, .32, .34, .22], [78, 20, 126, 20, .32, .34, .22], [160, 60, 104, 90, .7, .30, .04], [-44, 4, 80, 28, .35, .18, .05]];
   const CROW = []; for (let i = 0; i < 11; i++) { const g = i < 5 ? [66, 2, 141, 21] : i < 8 ? [35, -34, 126, 13] : [44, 40, 130, 17], q = g[3] * (.7 + .5 * Z.h2(i, 5)); CROW.push([g[0], g[1], g[2], q, i * 1.37 + (i % 3) * .3, (i & 1 ? 1 : -1) * (5.4 / q), (Z.h2(i, 8) - .5) * 9, .50 + .18 * Z.h2(i, 11)]); }
