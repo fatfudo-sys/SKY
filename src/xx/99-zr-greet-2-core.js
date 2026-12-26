@@ -7,7 +7,7 @@ const { sin, cos, abs, min, max, hypot, atan2, PI } = Math, TAU = PI * 2, clamp 
 const R = XX.react, AD = R.adapters, P = S.player, W = XX.world, TL = () => XX.townLife, G = () => XX.saga;
 const angd = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 let B = { clear() { }, end() { }, tick() { }, say: () => null, live: 9, cfg: { max: 2 }, list: [] };      // 3 號檔案載入後換成真的
-const CFG = { r: [0, 6.5, 7.5, 10], gap: 12, again: 240, away: 25, near: 13, hz: 2.5, hush: 5, nodAgain: 80, chance1: .75, v: [0, 6.2, 8.6, 12], step: 2.2, remark: [170, 300], news: 900, back: 2700 };
+const CFG = { r: [0, 6.5, 7.5, 10], water: 9.5, gap: 12, again: 240, away: 25, near: 13, hz: 2.5, hush: 5, nodAgain: 80, chance1: .75, v: [0, 6.2, 8.6, 12], step: 2.2, remark: [170, 300], news: 900, back: 2700 };
 const GR = XX.greet = { cfg: CFG, acts: [], met: new Map(), list: [], stats: { said: 0, nods: 0, js: 0, scans: 0, unknown: {} } }, ST = GR.stats, A = GR.acts, MET = GR.met;
 
 // =====================================================================================================
@@ -211,7 +211,7 @@ function parted() { for (const m of MET.values()) { if (m.left) continue; const 
 function scan() {
   ST.scans++; parted(); if (GR.why()) return; const L = GR.list, talk = clock >= gapT && B.live < B.cfg.max, nod = clock >= nodT; if (!talk && !nod) return; gather(L); const v = hypot(P.vx || 0, P.vz || 0); let best = null, bs = -1e9, bl = 0, wave = null;
   for (let i = 0; i < L.length; i++) {
-    const p = L[i]; if (!p.name || !ready(p)) continue; const m = metOf(p); if (!m.left || clock - m.t < CFG.again) continue; const lv = GR.levelOf(p); if (!lv) continue; p.A.pos(p, PT); const dx = PT.x - P.x, dz = PT.z - P.z, d = hypot(dx, dz); if (d > CFG.r[lv] || d < .5 || abs(PT.y - P.y) > 3.2 || v > CFG.v[lv]) continue;
+    const p = L[i]; if (!p.name || !ready(p)) continue; const m = metOf(p); if (!m.left || clock - m.t < CFG.again) continue; const lv = GR.levelOf(p); if (!lv) continue; p.A.pos(p, PT); const dx = PT.x - P.x, dz = PT.z - P.z, d = hypot(dx, dz); if (d > (lv < 3 && (p.boat || p.fixed && /wash|fish|pole/.test(p.o.anim || '')) ? CFG.water : CFG.r[lv]) || d < .5 || abs(PT.y - P.y) > 3.2 || v > CFG.v[lv]) continue;
     if (v > 1.5) { const f = (dx * P.vx + dz * P.vz) / v, sd = abs(dx * P.vz - dz * P.vx) / v; if (f < v * 1.6 - 3.5 + sd * .8) continue; }      // 正要從旁邊走過去：話還沒說完人就在畫面外了，不如不說
     const s = lv * 3 - d * .35 - (v > 3 && (dx * P.vx + dz * P.vz) < 0 ? 2.5 : 0) + (lv > 1 && thing(p) ? 2 : 0) + p.seed; if (s > bs && talk) { if (clock - m.nod > 45 && seen(PT.x, PT.y, PT.z) && onView(p, PT)) { best = p; bs = s; bl = lv; } } else if (!talk && nod && lv < 2 && d < 5 && clock - m.nod > CFG.nodAgain && !still(p) && !p.o.walker && seen(PT.x, PT.y, PT.z) && onView(p, PT)) wave = p;
   }

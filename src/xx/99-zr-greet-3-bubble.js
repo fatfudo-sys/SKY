@@ -72,9 +72,10 @@ function clash(x, y, w, h, me) { over = 0; for (const r of OB) if (hits(x, y, w,
 const TMP = [0, 0, 0, 0];
 /** 把紙條放在 (hx, hy) 旁：夾在畫面裡，碰到不可遮的東西就往最近的空處挪；真的沒有地方就回傳 false */
 function fit(w, h, W, H, me) {
-  const p = CFG.pad; hx = clamp(hx, p, max(p, W - w - p)); hy = clamp(hy, p, max(p, H - h - p)); if (!clash(hx, hy, w, h, me)) return true; const x0 = hx, y0 = hy; let bx = 0, by = 0, bd = 1e9;
+  const p = CFG.pad, oy = hy, dn = me ? CFG.down : 24; hx = clamp(hx, p, max(p, W - w - p)); hy = clamp(hy, p, max(p, H - h - p)); if (hy - oy > dn) return false; if (!clash(hx, hy, w, h, me)) return true;      // 要開口的人頭太靠近畫面上緣，紙條會蓋住臉：先不說
+  const x0 = hx, y0 = hy; let bx = 0, by = 0, bd = 1e9;
   for (let k = 0; k < 4; k++) {      // 四個方向各讓一次，再不行沿那個方向讓第二次；離頭太遠就不算（名字和人會對不起來）
-    let x = x0, y = y0; for (let n = 0; n < 5; n++) { if (!clash(x, y, w, h, me)) { const u = y0 - y, d = abs(x - x0) + abs(u) * 1.15 + (u < 0 ? 20 : 0); if (d < bd && u <= CFG.up && u >= -CFG.down && abs(x - x0) <= CFG.side) { bd = d; bx = x; by = y; } break; } const r = over; if (k === 0) y = r[1] - h - 6; else if (k === 1) x = r[0] - w - 6; else if (k === 2) x = r[2] + 6; else y = r[3] + 6; if (x < p || y < p || x + w > W - p || y + h > H - p) break; }
+    let x = x0, y = y0; for (let n = 0; n < 5; n++) { if (!clash(x, y, w, h, me)) { const u = oy - y, d = abs(x - x0) + abs(u) * 1.15 + (u < 0 ? 20 : 0); if (d < bd && u <= CFG.up && u >= -dn && abs(x - x0) <= CFG.side) { bd = d; bx = x; by = y; } break; } const r = over; if (k === 0) y = r[1] - h - 6; else if (k === 1) x = r[0] - w - 6; else if (k === 2) x = r[2] + 6; else y = r[3] + 6; if (x < p || y < p || x + w > W - p || y + h > H - p) break; }
   }
   if (bd > 1e8) return false; hx = bx; hy = by; return true;
 }
