@@ -1689,7 +1689,7 @@ function folkTick(dt) {
   walkAcc += dt; const step = walkAcc >= 1 / 30 ? walkAcc : 0; if (step) walkAcc = 0;
   for (const r of TN.npcs) {
     const s = NS[r.id]; if (!s) continue;
-    const here = !r.hidden && !(r.day && night) && !(r.night && !night);
+    const here = !r.hidden && (r.stay || !(r.day && night) && !(r.night && !night));      // stay：任務在等這個人（99-saga-1-engine），不論日夜都在
     // day folk and night folk change shifts only where nobody looks: never in front of the camera (a clock jump or a story switch acts at once)
     if (here !== s.vis && (jump || s.vis === undefined || r.hidden || s.hid || hyp(r.x - S.cam.pos[0], r.z - S.cam.pos[2]) > 60 || !(XX.sphereVisible && XX.sphereVisible(r.x, r.y + .9, r.z, 1.8)))) s.vis = here;
     s.hid = r.hidden;

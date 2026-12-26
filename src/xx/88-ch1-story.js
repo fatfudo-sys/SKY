@@ -593,20 +593,36 @@ function chooseMaster(bid) {
   return null;
 }
 
+// 三位峰主各是各的人：自己的師父、別人的師父、還沒拜師，話都不同；每談一次換下一句
+const PEAK = {
+  yunlan: { b: 'branch_yunlan', ch: '嵐', name: '雲嵐真人', title: '雲夢宗主',
+    own: ['你來得正好。這座山我畫了三十年，總覺得少了個人。你站過去，別動。……好了，去忙吧。', '修行如研墨，急了就淡。今日若覺得慢，那便是對了。', '掌門的話，弟子們要聽；師父的話，你可以頂嘴。說吧，近來有什麼想不通的？', '下山記得回來吃飯。這不是門規，是為師說的。'],
+    other: ['你師父待你可好？若罰你抄經，抄完拿來給我瞧瞧，我替你說兩句。', '雲夢宗不大，三座峰的弟子，都是我的弟子。有事儘管來。', '你看這雲，昨日是山，今日是水。別急著替自己定樣子。'],
+    pre: ['此處乃主峰之巔摘星樓。先把劍冢試煉完成，再來見我吧。', '不急。山路是一級一級走上來的，我當年也一樣。'] },
+  xuanshuang: { b: 'branch_xuanshuang', ch: '霜', name: '玄霜仙子', title: '劍峰峰主',
+    own: ['劍給我看。……有缺口。人呢，傷著沒有？', '今日練了幾遍？不必答，你的手已經說了。', '出劍前先想清楚為何而出。想清楚了，就別再想。', '為師不會誇人。你若聽見我沒說話，便是練得不差。'],
+    other: ['你走的不是劍峰的路。無妨，心正，用什麼都是劍。', '你師父若准，每月初三可來劍坪旁聽。站著聽。', '步子浮了。回去多站一炷香。'],
+    pre: ['劍冢不殺有心人，只斬心志不堅者。', '等你帶著三枚劍印回來，再談拜師。'] },
+  chiyang: { b: 'branch_chiyang', ch: '陽', name: '赤陽長老', title: '丹器峰峰主',
+    own: ['哈哈哈！來得好！爐子剛熱，過來幫為師扇兩下！', '炸爐了？炸得好！沒炸過爐的，都不算我丹器峰的人！', '別省料！省下來的料，都會變成廢丹回來找你！', '鬍子？唔，方才試了味新火。不要緊，還會長的。'],
+    other: ['你師父教你的那套太斯文！哪天想聽個響，來我爐房！', '兵器鈍了沒有？拿來，老夫替你瞧一眼，不收你錢！', '哈哈！你身上有藥味，自己開過爐了吧？好，好！'],
+    pre: ['哈哈，摘星樓的風夠涼快吧！取齊劍印再上來，老夫給你留個位子！', '劍冢裡冷得很，帶夠丹藥再去！'] }
+};
+const peakSay = {}, nextOf = (k, L) => L[(peakSay[k] = (peakSay[k] == null ? Math.floor(Math.random() * L.length) : peakSay[k] + 1)) % L.length];
+const peakLabel = who => () => { const k = PEAK[who]; return (S1.chapter === 30 ? '呈印拜師・' : S1.chapter > 30 && S1.master === k.b ? '拜見師父・' : '拜見・') + k.name; };
 function towerMasterDlg(who) {
+  const K = PEAK[who] || PEAK.yunlan;
   if (S1.chapter > 30) {
-    const B = BRANCHES[S1.master] || BRANCHES.branch_yunlan;
-    return dlg('星', B.name, B.title, '好好鞏固煉氣修為與宗師武意。待築基機緣一到，為師便允你下山追查幽冥血魔殿。', [chc('弟子明白', () => null, { pri: true })]);
+    if (S1.master === K.b) return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own), [chc('弟子記下了', () => null, { pri: true })]);
+    return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other), [chc('多謝指點', () => null, { pri: true })]);
   }
-  if (S1.chapter !== 30) {
-    return dlg('嵐', '雲嵐真人', '雲夢宗主', '此處乃主峰之巔摘星樓。先把劍冢試煉完成再來見我吧。', [chc('是', () => null, { pri: true })]);
-  }
+  if (S1.chapter !== 30) return dlg(K.ch, K.name, K.title, nextOf(who + 'pre', K.pre), [chc('是', () => null, { pri: true })]);
   const intro = who === 'chiyang'
     ? '哈哈！好小子，三枚鎮魂古劍印竟全數帶回，還揪出了韓厲與血魔殿密令！來我丹器峰吧！'
     : who === 'xuanshuang'
       ? '三枚古劍印與青冥劍心佩……你竟能淨化殘劍靈尊。入我劍峰，我親自傳你無上劍道。'
       : '三枚鎮魂古劍印、血魔密令，還有淨化後的青冥劍心佩……這對鎮劍夫婦果然留了一個好傳人。\n三位峰主難得同時動念收徒。你可願擇一拜入座下，受封「雲夢內門親傳弟子」？';
-  return dlg('嵐', '摘星封位', '三峰競徒', intro, [
+  return dlg(K.ch, K.name, '三峰競徒', intro, [
     chc('拜師「雲嵐真人」（雲夢首座親傳）', () => chooseMaster('branch_yunlan'), { pri: true, note: BRANCHES.branch_yunlan.desc }),
     chc('拜師「玄霜仙子」（劍峰執劍親傳）', () => chooseMaster('branch_xuanshuang'), { note: BRANCHES.branch_xuanshuang.desc }),
     chc('拜師「赤陽長老」（丹器峰真傳）', () => chooseMaster('branch_chiyang'), { note: BRANCHES.branch_chiyang.desc }),
@@ -648,13 +664,13 @@ const NPCS = [
   { id: 'ringXuanshuang', name: '玄霜仙子', label: '拜見・玄霜仙子', x: POS.linSect.x - 1.5, z: POS.linSect.z + 3.2, yaw: -PI / 2, look: 'woman,white,silver,sword',
     want: () => S1.chapter === 26 && hyp(P.x - POS.linSect.x, P.z - POS.linSect.z) < 110,
     act: () => talk(xuanshuangRingDlg()) },
-  { id: 'masterYunlan', name: '雲嵐真人', label: '呈印拜師・雲嵐真人', x: POS.yunlan.x, z: POS.yunlan.z, yaw: POS.yunlan.yaw, look: 'man,old,white,gold,topknot',
+  { id: 'masterYunlan', name: '雲嵐真人', label: peakLabel('yunlan'), x: POS.yunlan.x, z: POS.yunlan.z, yaw: POS.yunlan.yaw, look: 'man,old,white,gold,topknot',
     want: () => !!(TL.joined && TL.joined()) && hyp(P.x - POS.tower.x, P.z - POS.tower.z) < 95,
     act: () => talk(towerMasterDlg('yunlan')) },
-  { id: 'masterXuanshuang', name: '玄霜仙子', label: '交談・玄霜仙子', x: POS.xuanshuang.x, z: POS.xuanshuang.z, yaw: POS.xuanshuang.yaw, look: 'woman,white,silver,sword',
+  { id: 'masterXuanshuang', name: '玄霜仙子', label: peakLabel('xuanshuang'), x: POS.xuanshuang.x, z: POS.xuanshuang.z, yaw: POS.xuanshuang.yaw, look: 'woman,white,silver,sword',
     want: () => !!(TL.joined && TL.joined()) && hyp(P.x - POS.tower.x, P.z - POS.tower.z) < 95,
     act: () => talk(towerMasterDlg('xuanshuang')) },
-  { id: 'masterChiyang', name: '赤陽長老', label: '交談・赤陽長老', x: POS.chiyang.x, z: POS.chiyang.z, yaw: POS.chiyang.yaw, look: 'man,big,red,sword',
+  { id: 'masterChiyang', name: '赤陽長老', label: peakLabel('chiyang'), x: POS.chiyang.x, z: POS.chiyang.z, yaw: POS.chiyang.yaw, look: 'man,big,red,sword',
     want: () => !!(TL.joined && TL.joined()) && hyp(P.x - POS.tower.x, P.z - POS.tower.z) < 95,
     act: () => talk(towerMasterDlg('chiyang')) }
 ];
@@ -664,7 +680,7 @@ function initInteractables() {
   const pfx = XX.playerFx; if (!pfx || !pfx.addInteractable || INTS.length) return;
   for (const n of NPCS) {
     n.y = gY(n.x, n.z);
-    n.it = { id: 'ch1_' + n.id, x: n.x, y: n.y, z: n.z, r: 3.0, prio: 1.4, off: true, label: n.label, onInteract: n.act };
+    n.it = { id: 'ch1_' + n.id, x: n.x, y: n.y, z: n.z, r: 3.0, get prio() { return /^master/.test(n.id) && S1.chapter !== 30 ? .2 : 1.4; }, off: true, label: n.label, onInteract: n.act };      // 峰主身邊站著許多人：誰近就跟誰說話
     INTS.push(pfx.addInteractable(n.it));
   }
   // 1) Ch 8: 破損的散修手札（墨潭岸邊）

@@ -1517,7 +1517,7 @@ function syncProps() {
   for (const p of WT.props) { if (!PROPS[p.id]) continue; const r = propRec(p.id); if (!r) continue; const off = propOff(p); r.off = off; if (PIT[p.id]) PIT[p.id].off = off; if (/^(woodshed|vegPlot|basket|waterJar)$/.test(p.id)) r.glint = !off && !ST.flags['p_' + p.id]; else if (p.id === 'crate') r.glint = ST.main === 5 && !ST.flags.crate; }
   // ambient NPCs off-roster (day-only at night, night-only by day) have no prompt; the boatman during a crossing neither
   const nt = isNightT();
-  for (const n of WT.npcs) { const r = npcRec(n.id); if (!r) continue; r.off = (n.day && nt) || (n.night && !nt) || (n.id === 'boatman' && RIDE.on) || false; }
+  for (const n of WT.npcs) { const r = npcRec(n.id); if (!r) continue; r.off = (!r.stay && ((n.day && nt) || (n.night && !nt))) || (n.id === 'boatman' && RIDE.on) || false; }
 }
 function isNightT() { if (XX.day) return XX.day.isNight(); const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
 XX.on('townReady', () => { try { bindAll(); syncProps(); } catch (e) { XX.logErr('townLife.rebind', e); } });

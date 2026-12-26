@@ -37,7 +37,7 @@ function add(name, title, look, at, lines, o) {
 }
 const shown = r => { try { const s = XX.town.folkPose ? XX.town.folkPose(r) : null; return !s || s.vis !== false; } catch (e) { return true; } };
 function posOf(n) {
-  if (n.town) { const r = XX.town && XX.town.npc && XX.town.npc(n.town); return r ? { x: r.x, y: r.y, z: r.z, up: true, hid: !!r.hidden || !shown(r) } : null; }
+  if (n.town) { const r = XX.town && XX.town.npc && XX.town.npc(n.town); return r ? { x: r.x, y: r.y, z: r.z, up: true, hid: !!r.hidden || !shown(r), rec: r } : null; }
   if (n.crowd) { const b = XX.route && XX.route.build, f = b && b.fig && b.crowd && b.fig.get(b.crowd[n.crowd]); return f ? { x: f.x, y: f.y, z: f.z, up: true } : null; }
   if (n.where) { const id = n.where(); if (!id) return null; if (n.wid !== id) { n.wid = n.city = id; n.pos = null; } }         // 去處隨劇情變：where() → 地點 id，空值 = 還沒出場
   if (n.pos) return n.pos;
@@ -243,7 +243,7 @@ function sync() {
     const p = posOf(n), d = p ? hyp(p.x - P.x, p.z - P.z) : 1e9;
     if (G.comp[n.name] && asked[n.name] && d < 40) { G.companion(n.name, 0); toast(n.name + '走回原處等你。'); }       // 任務要找的人正陪著走：帶他回到老地方，他就站回去
     const away = G.mates.some(m => m.name === n.name) || (n.dd && RL && RL.duel && RL.duel() && XX.spar.busy() && (XX.enemies || []).some(e => e.rival && e.name === n.name)), busy = away || NODE(n);
-    n.vis = p && d < (n.town ? 15 : 26) && !busy && !p.hid ? n.town && XX.town.npc(n.town).rx || p : null;      // 受驚跑開時名牌跟著人（99-zq-react）
+    n.vis = p && d < (n.town ? 15 : 26) && !busy && !p.hid ? n.town && XX.town.npc(n.town).rx || p : null; if (p && !n.town) p.hid = !!busy;      // 受驚跑開時名牌跟著人（99-zq-react）
     if (n.town) continue;
     n.o.off = !p || busy || d > 40; if (p) { n.o.x = p.x; n.o.z = p.z; }
     if (n.crowd) continue;
