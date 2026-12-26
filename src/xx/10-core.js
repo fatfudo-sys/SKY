@@ -391,6 +391,10 @@ XX.save = {
 XX.save.load();
 XX.save.bootEmpty = !_isSave(XX.save.data);
 addEventListener('pagehide', () => XX.save.flush());
+// 單機：同一個人物開了兩個分頁時，以正在玩的那一頁為準。藏在後面的那一頁停筆（不然它關掉時會用舊進度蓋掉新的，合掉的東西又回來），
+// 再切回來就重新讀取。連線人物另有「已在其他裝置登入」的規則（93-multiplayer.js）。
+{ let old = false; addEventListener('storage', e => { if (e.key === SAVE_KEY_SINGLE && e.newValue && XX.save.key === SAVE_KEY_SINGLE && document.hidden && !XX.save.frozen) { clearTimeout(XX.save._t); XX.save.frozen = old = true; } });
+  document.addEventListener('visibilitychange', () => { if (old && !document.hidden) location.reload(); }); }
 
 // =====================================================================================================
 // 7. engine helpers for module authors
