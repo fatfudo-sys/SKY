@@ -14,7 +14,7 @@ const kin = o => { dirty = 1; const p = F.plotById('home_' + o.opt.uid), st = p 
 
 // 田 ↔ 畫面上的東西
 function bind() {
-  { const n = F.plots.filter(p => p.home).length; IN.crowd = n > 16 ? 2 : n > 9 ? 1 : 0; }      // 田多：中畫質的作物用省面的樣子
+  { const n = F.plots.filter(p => p.home).length; IN.crowd = n > 22 ? 3 : n > 16 ? 2 : n > 9 ? 1 : 0; }      // 田多：中畫質的作物用省面的樣子
   dirty = 0; F.sync(); L.length = 0; const K = new Map(); for (const q of IN.objs) if (q.kin && (q.k === 'f_crop' || q.k === 'f_wet' || q.k === 'f_sign')) { let e = K.get(q.kin); if (!e) K.set(q.kin, e = {}); e[q.k] = q; }
   for (const o of IN.objs) { if (o.k !== 'field' || o.gone) continue; const p = F.plotById('home_' + o.opt.uid), e = K.get(o.id); if (!p || !e || !e.f_crop || !e.f_wet) continue; let f = BY.get(p.uid); const born = !f; if (!f) BY.set(p.uid, f = { p, wet: 0, pop: 9, out: 0, id: '', s: -1, h: 1, sp: rnd() }); f.o = o; f.p = p; f.crop = e.f_crop; f.w = e.f_wet; f.sign = e.f_sign; f.s = -1; if (o.opt.g !== p.tier || o.opt.el !== p.el) { o.opt.g = p.tier; o.opt.el = p.el; o.m = null; if (IN.dirty) IN.dirty(o); } const st = F.cropOf(p); if (born && st && st.watered) f.wet = 1; L.push(f); if (f.sign && (f.sign.opt.el !== p.el || f.sign.opt.g !== p.tier)) { f.sign.opt.el = p.el; f.sign.opt.g = p.tier; f.sign.m = null; } shape(f, 0); }
   target = null;

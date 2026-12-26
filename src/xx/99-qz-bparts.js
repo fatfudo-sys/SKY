@@ -42,13 +42,15 @@ P.roof=function(b,lod,R){
     b.mat(T,tint);b.seed(R.sd||9);surf(b,(i,j)=>{const s=i*2-1,t=lerp(t0,t1,j),p=Q(s,t);const q=s*W(t);return[p[0],p[1],p[2],th?q:q/ sp+odd,(t-t0)*SL*1.06];},ns,nt,false,far?null:(i,j)=>th?1:j<.02?.9:1);
     if(t0>.01||lod===3&&!up){ /* 上段或碰撞：不需簷口 */ }
     if(t0<.01){ // 簷口封板與簷底
-      const m=far?(up>.2?4:1):8;b.mat(th?M.STRAW:M.WOOD,th?[1,.95,.85]:wood);const iw=lr?(sk?R.id:hd):(sk?R.iw:hw),id=lr?(sk?R.iw:hw):(sk?R.id:hd),ti=sk?1:clamp(1-(lr?hd:hd)/ ed,0,1);let yi=sk?yE+rh-.14:xie&&lr?Math.min(R.cy+.02,yE+rh*pf((ew-hw)/ Math.max(ew-wg,.01)*tc)-.09):R.cy+.02;
+      const m=far?(up>.2?ns:1):up>.05?ns:8;b.mat(th?M.STRAW:M.WOOD,th?[1,.95,.85]:wood);const iw=lr?(sk?R.id:hd):(sk?R.iw:hw),id=lr?(sk?R.iw:hw):(sk?R.id:hd),ti=sk?1:clamp(1-(lr?hd:hd)/ ed,0,1);let yi=sk?yE+rh-.14:xie&&lr?Math.min(R.cy+.02,yE+rh*pf((ew-hw)/ Math.max(ew-wg,.01)*tc)-.09):R.cy+.02;
+      let low=()=>0;      // 翹角那一段，簷底再放低多少才不戳出瓦面
       if(!th){ // 屋面是凹的，椽子是直的：裡端放低，中段才不會戳出瓦面
-        const oy=Y(0,.035)-thk-.035,od=D(.035),iv=d=>{let a=0,c=t1;for(let k=0;k<14;k++){const m=(a+c)/ 2;D(m)>d?a=m:c=m;}return a;};let dy=0;for(const u of[0,.2,.4,.55,.7,.85])dy=Math.max(dy,(lerp(yi-.02,oy,u)-(Y(0,iv(lerp(id-.12,od,u)))-(rich&&u>.5?.13:.07)))/ (1-u));yi-=Math.min(dy,.4);}
-      for(let i=0;i<m;i++){const s0=i/ m*2-1,s1=(i+1)/ m*2-1,A=Q(s0,0),B=Q(s1,0),lo=p=>[p[0],p[1]-thk,p[2]],C=s=>{const q=s*iw,k=gb?Math.abs(s)*(ew/ hw):1,qq=gb?s*ew:q;return lr?[sg*id,yi,-sg*qq]:[sg*qq,yi,sg*id];};
-        b.face(lo(A),lo(B),B,A,0,0,1,.7,.9);b.cl=0;b.face(C(s0),C(s1),lo(B),lo(A),0,0,1,.42,.72);}
+        const oy=Y(0,.035)-thk-.035,od=D(.035),iv=d=>{let a=0,c=t1;for(let k=0;k<14;k++){const m=(a+c)/ 2;D(m)>d?a=m:c=m;}return a;};let dy=0;for(const u of[0,.2,.4,.55,.7,.85])dy=Math.max(dy,(lerp(yi-.02,oy,u)-(Y(0,iv(lerp(id-.12,od,u)))-(rich&&u>.5?.13:.07)))/ (1-u));yi-=Math.min(dy,.4);
+        if(up>.05)low=s=>{let e=0;for(const u of[.15,.3,.45,.6,.75,.88])e=Math.max(e,(lerp(yi,Y(s,0)-thk,u)-(Y(s,iv(lerp(id,D(0),u)))-.055))/ (1-u));return Math.min(e,.6);};}
+      for(let i=0;i<m;i++){const s0=i/ m*2-1,s1=(i+1)/ m*2-1,A=Q(s0,0),B=Q(s1,0),lo=p=>[p[0],p[1]-thk,p[2]],C=s=>{const q=s*iw,k=gb?Math.abs(s)*(ew/ hw):1,qq=gb?s*ew:q,yc=yi-low(s);return lr?[sg*id,yc,-sg*qq]:[sg*qq,yc,sg*id];};
+        b.face(lo(A),lo(B),B,A,0,0,1,.7,.9);b.cl=0;const f=b.face(C(s0),C(s1),lo(B),lo(A),0,0,1,.42,.72);if(s0+s1>0&&up>.05){b.ni-=6;b.T(f,f+1,f+3);b.T(f+1,f+2,f+3);}}      // 右半邊換一條對角線：不然斜線從裡端直上翹角，會穿出瓦面
       if(L0&&!th){ // 椽：圓椽一層，官式再加方飛子
-        const nr=Math.round(2*E/ .31),wi=iw;b.mat(M.WOOD,R.raft||wood);for(let i=0;i<nr;i++){const q=-E+(i+.5)*2*E/ nr,aq=Math.abs(q),lim=gb?1e9:wi-.9,qi=aq<lim?q:Math.sign(q)*(lim+(aq-lim)/ (E-lim)*.9),s=q/ E,e=Q(s,.035);const ai=lr?[sg*(id-.12),yi-.02,-sg*qi]:[sg*qi,yi-.02,sg*(id-.12)];b.seed(i*7);b.pole(ai,[e[0],e[1]-thk-.035,e[2]],.042,.038,R.slim?3:5,R.slim?0:2,.62);
+        const nr=Math.round(2*E/ .31),wi=iw;b.mat(M.WOOD,R.raft||wood);for(let i=0;i<nr;i++){const q=-E+(i+.5)*2*E/ nr,aq=Math.abs(q),lim=gb?1e9:wi-.9,qi=aq<lim?q:Math.sign(q)*(lim+(aq-lim)/ (E-lim)*.9),s=q/ E,e=Q(s,.035);const ya=yi-.02-low(s),ai=lr?[sg*(id-.12),ya,-sg*qi]:[sg*qi,ya,sg*(id-.12)];b.seed(i*7);b.pole(ai,[e[0],e[1]-thk-.035,e[2]],.042,.038,R.slim?3:5,R.slim?0:2,.62);
           if(rich&&!(R.slim&&i&1)){const f=Q(s,-.035);b.beam([lerp(ai[0],e[0],.55),lerp(ai[1],e[1]-thk,.55)-.01,lerp(ai[2],e[2],.55)],[f[0],f[1]-thk-.015,f[2]],.06,.06,{ao:.75});}}
       }else if(L0&&th){b.mat(M.BAMBOO);for(let i=0;i<2*E/ .5;i++){const q=-E+(i+.5)*.5,e=Q(q/ E,.03);b.pole(lr?[sg*id,yi,-sg*q]:[sg*q,yi,sg*id],[e[0],e[1]-thk,e[2]],.03,.026,4,2,.6);}}
     }
