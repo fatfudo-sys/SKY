@@ -22,19 +22,19 @@
   const safe = () => { try { return !!(XX.world && XX.world.isSafe && XX.world.isSafe(P.x, P.z)); } catch (e) { return false; } };
   function scan() {      // why the player is fighting right now, or ''
     if (XX.state === 'title' || XX.player.dead) return '';
-    const t = XX.time, q = t - last, L = XX.enemies || []; let near = false, chase = false, duel = false;
+    const t = XX.time, q = t - last, L = XX.enemies || []; let near = false, chase = false, duel = false, inside = false;
     for (let i = 0; i < L.length; i++) {
       const e = L[i]; if (!foe(e)) continue; const d = dist(e); if (d > TU.r) continue;
       if (e.rival) { duel = true; break; }
       const after = e.aggro && (!e.rep || e.onMe); if (after || e.ftT > t - 8) near = true;
-      if (after && t - Math.max(last, e.aggroT || 0) < TU.chaseT) chase = true;
+      if (after && t - Math.max(last, e.aggroT || 0) < TU.chaseT) { chase = true; if (e.intrude) inside = true; }
     }
     if (duel) return 'duel';
     const home = safe();
     const W = XX.worldBoss, b = W && W.boss && W.boss(); if (b && W.engaged && (home ? dist(b) < TU.homeR && (q < TU.homeT || t - swing < 3) : dist(b) < TU.bossR && q < TU.bossT)) return 'worldBoss';
     const G = XX.saga && XX.saga.fight; if (G && !G.duel && G.kind !== 'escort' && hyp(G.x - P.x, G.z - P.z) < TU.r) return 'saga';
     if (near && q < TU.hitT) return 'hit';
-    if (home) return '';      // the enemies give up at the border of a safe place
+    if (home && !inside) return '';      // the enemies give up at the border of a safe place (not the ones of 99-zr-intrude.js)
     if (chase) return 'chase';
     let k = null; try { k = XX.isHardLock && XX.isHardLock() ? XX.target() : null; } catch (e) { k = null; }
     if (k !== lockE) { lockE = k; lockT0 = t; }

@@ -104,7 +104,7 @@ function target(e, dt) {
 const score = (e, t, id) => (e.aggro && e.by && e.by[id] ? Math.min(30, 60 * e.by[id] / (e.hpMax || 1)) + 4 : 0) - hyp(t.x - e.x, t.z - e.z);
 // this player fell: does somebody else keep the fight going?
 function fought(e) {
-  if (!on() || e.rep) return e.rep;
+  if (!on() || e.rep || e.solo) return e.rep;
   for (const pr of peers().values()) if (okPeer(pr) && N.valid(e, pr, e.giveUp || 34)) { e.tg = pr; e.tgT = 1.5; return true; }
   return false;
 }
@@ -113,7 +113,7 @@ function nearDist(e) { let d = alive() ? hyp(P.x - e.x, P.z - e.z) : 1e9; if (on
 // ---------------------------------------------------------------------------------------------------------------
 // owner → others
 // ---------------------------------------------------------------------------------------------------------------
-const shareable = e => e.alive && !e.noKill && !e.dummy && !e.townCrate && !e.tower && MP.space() === '';
+const shareable = e => e.alive && !e.solo && !e.noKill && !e.dummy && !e.townCrate && !e.tower && MP.space() === '';
 function info(e) {
   const d = {
     n: e.nid, t: e.type, x: r2(e.x), z: r2(e.z), w: r2(e.yaw), p: e.p, px: e.prefix || 'none', el: e.elite ? 1 : 0, sc: +e.sc.toFixed(3), nm: e.name, ti: e.title || '',
