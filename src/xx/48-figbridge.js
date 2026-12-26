@@ -77,7 +77,7 @@
       let an, yaw = o.yaw, head = 0, al = 1, y = o.y, vis = !o.hide;
       if (R.town) { const s = XX.town.folkPose(o); an = s.an; yaw = s.yaw; head = s.head; vis = s.vis && !o.hidden; }
       else {
-        an = anim(o); y += o.air || 0; head = o.head || 0;
+        an = anim(o); if (an === A.guard && R.fine && XX.fine.atEase(R.fine, o)) an = A.idle; y += o.air || 0; head = o.head || 0;
         if (o.dieT > 0) { al = 1 - clamp(o.dieT / dieT, 0, 1); an = A.sitDef; } else if (now - o.bornT < spT) al = clamp((now - o.bornT) / spT, .05, 1);
       }
       if (R.dup) vis = false;

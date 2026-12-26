@@ -199,8 +199,9 @@
     const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time; if (c.loop) { base(s, p.c, p.armed); return k; }
     if (s.clip !== p.c) play(s, p.c, { fade: k === 'startle' ? .13 : .34, t0: first ? Math.min(sp.animT || 0, c.dur * .6) : 0 }); else if (!a.busy && f.loop !== a.fairy.anim.pick('idle')) { a.play('idle', { fade: .5 }); } return k;
   }
+  const PAIR = new Set(['lin', 'su', 'bai', 'fang', 'lian', 'awu', 'bond', 'bondf']), atEase = (id, o) => !PAIR.has(id) && !o.rival && !o.aggro && !o.rx && !(stage && stage.fig === o);      // 道侶人選照原來的樣子站崗
   function posing(s, o, sp, first) {
-    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
+    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (k === 'guard' && atEase(s.id, o)) k = 'idle'; if (s.force && RT < s.force.until) k = s.force.pose;      /* 太平時站崗的人（青州各島、情節裡佩劍的人）：劍收著，用自己的站姿與小動作；動手了才拔 */
     if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
     if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
     if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
@@ -320,7 +321,7 @@
   /** 87 的人物（宗門中人、切磋對手、青梅竹馬）每幀問：這個人歸這裡管嗎？名字沒變就不重認 */
   function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = (f.guise || '') + '|' + (f.who || f.name || ''); if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
   const turned = (o, id) => { const r = REG[id]; return !!(r && r.not && r.not(o)); };
-  XX.fine = { turned, cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
+  XX.fine = { turned, atEase, cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
   XX.onReady(() => {
     HERO.guests.tick = tick; const U = XX.ui; if (U && U.talk) { const f = U.talk; U.talk = function (d) { const r = f.apply(this, arguments); try { hear(d); } catch (e) { XX.logErr('finePeople.hear', e); } return r; }; }
     if (HASH && REG[HASH.id]) { const go = () => { if (XX.state !== 'play' || !HERO.ready) return setTimeout(go, 400); const o = Object.assign({}, HASH); if (o.at) { const [x, z] = o.at.split(',').map(Number); if (isFinite(x) && isFinite(z)) { P.x = x; P.z = z - 2.4; P.y = XX.groundY ? XX.groundY(P.x, P.z, 1e3) : hAt(P.x, P.z); o.x = x; o.z = z; } } delete o.at; setStage(o.id, o); }; go(); }
