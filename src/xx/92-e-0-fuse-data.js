@@ -13,7 +13,7 @@ const T = {
 const GRADE = Object.create(null), FAM = Object.create(null);
 for (const f in T) T[f].forEach((s, i) => { for (const id of s.split(' ')) if (id) { GRADE[id] = i + 1; FAM[id] = f; } });
 // 沒有合出配方時，各族升到這一階最尋常的東西。妖材到了天品，血肉化盡，只剩一道雷精
-const PLAIN = { plant: [0, 0, 'tr_02', 'tr_06', 'tr_05', 'tr_12'], ore: [0, 0, 'tr_18', 'tr_20', 'tr_24', 'tr_25'], beast: [0, 0, 'toadVenom', 'tr_33', 'tr_36', 'tr_47'], spirit: [0, 0, 'tr_18', 'tr_21', 'tr_46', 'tr_47'], pill: [0, 0, 'pill_16', 'pill_47', 'pill_45', 'pill_18'] };
+const PLAIN = { plant: [0, 0, 'tr_02', 'tr_06', 'tr_05', 'tr_12'], ore: [0, 0, 'tr_18', 'tr_20', 'tr_24', 'tr_25'], beast: [0, 0, 'toadVenom', 'tr_33', 'tr_36', 'tr_47'], spirit: [0, 0, 'tr_18', 'tr_21', 'tr_46', 'tr_47'], pill: [0, 0, 'pill_b1', 'pill_b2', 'pill_45', 'pill_b4'] };
 
 // ---- 不進也不出 ----
 const set = s => { const o = Object.create(null); for (const k of s.split(' ')) o[k] = 1; return o; };
@@ -103,7 +103,7 @@ const RECIPES = R.map(a => { const inn = a[2].split(' '); return { id: a[0], nam
 const RMAP = Object.create(null), BYKEY = Object.create(null); for (const r of RECIPES) { RMAP[r.id] = r; BYKEY[r.key] = r; }
 
 // ---- 靈石 ----
-const COST = { mat: [0, 8, 25, 70, 200], pill: [0, 12, 45, 140, 400], pillQ: [0, 3, 8, 20], pillG: [0, 1, 2, 4, 7, 12] };      // 升階（原品階）；丹藥升品＝目標紋 × 品階
+const COST = { mat: [0, 8, 25, 70, 200], pill: [0, 12, 45, 160, 600], pillQ: [0, 3, 8, 20], pillG: [0, 1, 2, 4, 7, 12] };      // 升階（原品階）；丹藥升品＝目標紋 × 品階
 
 XX.fuseData = { NAMES, FAMS, GRADE, FAM, PLAIN, GATE, ONCE, QUEST, BREAK, NOOUT, RECIPES, RMAP, BYKEY, COST };
 // 畫框與行囊用同一張表
