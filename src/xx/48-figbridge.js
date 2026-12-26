@@ -64,7 +64,7 @@
       }
       if (o.fade !== undefined) al = clamp(o.fade, 0, 1);      // the caller fades the figure itself (the hero's stand-in)
       if (an !== R.an) { R.an = an; R.anT = now; }
-      sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.alpha = al; sp.vis = vis && ok;
+      sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.sip = o.sip || 0; sp.alpha = al; sp.vis = vis && ok;
       sp.hit = R.town ? 0 : clamp(1 - (now - (o.hitT || -9)) / .16, 0, 1); sp.cmb = o.state === 'duel' || o.aggro ? 1 : 0;
       sp.glow = o.frozen ? ICE : o.glowCol || (o.boss || o.elite ? RED : null);
       if (o.rx) XX.react.poseFig(o.rx, R, sp, now, f); else R.rxs = null;      // startled, fleeing, on guard: 99-zq-react-2-pose.js places and poses the body, the owner's fields stay

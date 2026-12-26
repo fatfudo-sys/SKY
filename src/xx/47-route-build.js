@@ -1534,7 +1534,7 @@ function figKey(f) {
   if (!f.fk || f.fk.key !== key) f.fk = { key, st: null, L: null };
   if (key && BLD.cfg.figRig === 'v2' && K.ready) { try { K.bake(key); } catch (e) { } }
 }
-const FKEYS = ['x', 'y', 'z', 'yaw', 'scale', 'hit', 'alpha', 'head', 'cmb'];      // hoisted: no per-call array (fig QA F4); cmb = 1: duelling (guard arms while moving)
+const FKEYS = ['x', 'y', 'z', 'yaw', 'scale', 'hit', 'alpha', 'head', 'cmb', 'sip'];      // hoisted: no per-call array (fig QA F4); cmb = 1: duelling (guard arms while moving)
 function figApply(f, s) {
   if (!s) return;
   let rk = false;
