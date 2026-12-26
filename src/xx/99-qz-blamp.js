@@ -10,7 +10,7 @@ K.lamp=o=>{o.c=o.c||[1,.60,.28];o.k=o.k===undefined?1:o.k;o.h=o.h===undefined?.2
 K.boatLamps=null;   // fn(emit) — 船燈隨船走
 const NOISE='(.90+.10*sin(uTime*6.+aI.x*3.1+aI.z*1.7))';
 const HV=`layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aC;uniform vec4 xaH;out vec2 vQ;out vec3 vL;out float vD;
-void main(){vec3 c=aI.xyz,t=uCam-c;float d=length(t);c+=t/d*min(.5,d*.4);vec4 p=uVP*vec4(c,1.);float s0=aI.w*5.5,s=max(s0,p.w*.0036);p.xy+=aQ*s*vec2(xaH.y,1.)*1.804;vQ=aQ;vL=aC.rgb*${NOISE}*min(1.,s0/s*1.4+.2)*xaH.x*(aC.w>0.?max(1.,.42*exp(min(p.w*uFogD*1.2,8.))):1.);vD=p.z/p.w*.5+.5;gl_Position=p.w>.1?p:vec4(2.,2.,2.,1.);}`;
+void main(){vec3 c=aI.xyz,t=uCam-c;float d=length(t);c+=t/d*min(.5,d*.4);vec4 p=uVP*vec4(c,1.);float s0=aI.w*5.5,s=max(s0,p.w*(aC.w>0.?.0085:.0036));p.xy+=aQ*s*vec2(xaH.y,1.)*1.804;vQ=aQ;vL=aC.rgb*${NOISE}*min(1.,s0/s*1.4+.2+aC.w)*xaH.x*(aC.w>0.?max(1.,.42*exp(min(p.w*uFogD*1.2,8.))):1.);vD=p.z/p.w*.5+.5;gl_Position=p.w>.1?p:vec4(2.,2.,2.,1.);}`;
 const HF=`in vec2 vQ;in vec3 vL;in float vD;out vec4 o;uniform highp sampler2D uSceneD;
 void main(){float d=length(vQ);if(d>1.)discard;float z=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,n=.08,f=5000.,a=2.*n*f/(f+n-(z*2.-1.)*(f-n)),b=2.*n*f/(f+n-(vD*2.-1.)*(f-n));
  float v=clamp((a-b)/.5+1.,0.,1.),g=pow(1.-d,2.6)*.26+pow(1.-d,8.)*.34;o=vec4(vL*g*v*exp(-b*uFogD*1.2),1.);}`;
@@ -31,7 +31,7 @@ function init(){
 function gather(){
   nH=nP=0;const C=K.sched(),e=S.cam.pos,la=Math.max(XX.atmo?XX.atmo.lamp:1,K.dark||0),dk=.10+.90*la*la,med=K.tier()>0&&!(AQ.on&&AQ.lvl>=3);
   const put=(x,y,z,R,k,h,c,on,far)=>{const F=far||FAR;const dx=x-e[0],dy=y-e[1],dz=z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>F)return;const v=on*k;if(v<.02)return;
-    if(h>0&&nH<MAX&&XX.sphereVisible(x,y,z,h*3)){const o=nH++*8,q=v*.62*(1-Math.max(0,d-F*.7)/ (F*.3));HA[o]=x;HA[o+1]=y;HA[o+2]=z;HA[o+3]=h;HA[o+4]=c[0]*q;HA[o+5]=c[1]*q;HA[o+6]=c[2]*q;HA[o+7]=far?1:0;}
+    if(h>0&&nH<MAX&&XX.sphereVisible(x,y,z,h*3)){const o=nH++*8,q=v*.62*(1-Math.max(0,d-F*.7)/ (F*.3))*(far?1+2.5*Math.min(1,Math.max(0,d-80)/ 180):1);HA[o]=x;HA[o+1]=y;HA[o+2]=z;HA[o+3]=h;HA[o+4]=c[0]*q;HA[o+5]=c[1]*q;HA[o+6]=c[2]*q;HA[o+7]=far?1:0;}
     if(med&&R>0&&d<PF+R*.5&&nP<MAX&&XX.sphereVisible(x,y,z,R*1.3)){const o=nP++*8;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=R*1.3;PA[o+4]=c[0]*v*dk;PA[o+5]=c[1]*v*dk;PA[o+6]=c[2]*v*dk;PA[o+7]=0;}};
   // [demon] more lamps in reach than the table holds: count them by distance first and keep the near ones (l.pri: a landmark counts as if it stood at 40 % of its distance).
   // Before, the table was filled in the order of building, and whatever was built last stayed dark.
