@@ -51,6 +51,7 @@ const escJS = s => s.replace(/<(\/script)/gi, '\\x3c$1').replace(/<(!--)/g, '\\x
 // ---- Conservative, zero-dependency JS stripper (comments + leading indent + blank lines) ----
 // Preserves strings, template literals (including nested ${...}), regex literals, and line breaks (ASI-safe).
 const REGEX_PREV_KW = new Set(['return', 'case', 'throw', 'in', 'of', 'typeof', 'void', 'delete', 'new', 'yield', 'await', 'else', 'do', 'instanceof']);
+const TIGHT = new Set([...',;=(){}[]:?<>*&|'].map(c => c.charCodeAt(0)));
 const isIdStart = ch => (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || ch === 95 || ch === 36 || ch > 127;
 const isIdPart = ch => isIdStart(ch) || (ch >= 48 && ch <= 57);
 
@@ -171,9 +172,10 @@ function stripJS(src) {
     }
     // Whitespace
     if (ch === 32 || ch === 9 || ch === 13) {
-      if (lastCh && lastCh !== 10 && lastCh !== 32) emit(' ');
       i++;
       while (i < n && (src.charCodeAt(i) === 32 || src.charCodeAt(i) === 9 || src.charCodeAt(i) === 13)) i++;
+      const nc = i < n ? src.charCodeAt(i) : 10;   // no blank beside these signs; + and - keep theirs ("a + +b"), and so does "<" before "!" ("<!--")
+      if (lastCh && lastCh !== 10 && lastCh !== 32 && !(TIGHT.has(nc) || TIGHT.has(lastCh) && !(lastCh === 60 && nc === 33) || nc === 10)) emit(' ');
       continue;
     }
     if (ch === 10) {

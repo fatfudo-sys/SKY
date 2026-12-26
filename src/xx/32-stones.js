@@ -66,6 +66,7 @@ const hs = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 6682652
 function cell(i, j, low) {
   const out = [], x0 = i * 2, z0 = j * 2, Q = XX.qingming, W = XX.world, x = x0 + 1, z = z0 + 1; const y = hAt(x, z), wy = low ? WO.y : 0; if (!isFinite(y) || y < wy - 1.2 || (!low && y < XW_CY + 6)) return out;
   let waste = false; if (low) { const k = (Math.max(0, Math.min(N - 1, Math.round((z - WO.z + HALF) / 2))) * N + Math.max(0, Math.min(N - 1, Math.round((x - WO.x + HALF) / 2)))) * 4, P = WO.P; waste = !!P && WO.M[k + 3] < 107 && P[k + 3] > 150 && Math.max(P[k], P[k + 1], P[k + 2]) - Math.min(P[k], P[k + 1], P[k + 2]) < P[k + 3] * .11; }   // grey paint: the quarry
+  if (!low && (x < -366 || x > 366) && XX.rsite && XX.rsite.realmAt) { const D = XX.rsite.realmAt(x, z); if (D && D.bare) return out; }   // 祕境裡鋪了石板的場地
   if (low && !waste && Q.occupied(x, z)) return out; const inT = !low && W.town && W.town.isTown && W.town.isTown(x, z);
   const sl = (a, b) => { const gx = (hAt(a + 1, b) - hAt(a - 1, b)) / 2, gz = (hAt(a, b + 1) - hAt(a, b - 1)) / 2; return Math.hypot(gx, gz); }, g = sl(x, z);
   const zf = low && XX.ziyunFoot && XX.ziyunFoot.mask(WO.x - x, z - WO.z) > .1; if (zf && g > .95) return out;   // [ziyunfoot] cut walls without a skin: nothing may cling to them

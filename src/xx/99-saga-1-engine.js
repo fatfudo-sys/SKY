@@ -36,12 +36,12 @@ const PL_ = {
   farm1: ['田家莊', 292, 42], farm2: ['南坡農舍', 246, 48], farm3: ['東頭磨坊', 352, 36], farm4: ['北岸桑園', 270, -46], farm5: ['馬家屯', 216, -50], farm6: ['李渡', 190, 52], farm7: ['山腳獵戶', 394, -68], farm8: ['竹籬人家', 230, 80],
   field1: ['旱裂的麥田', 320, 16], field2: ['北岸稻田', 236, -30], fieldwell: ['田中古井', 306, 24],
   // 鏡湖、灌木林
-  lake_pier: ['湖心棧橋', 94, 158], lake_pav: ['望月亭', 118, 150], lake_south: ['鏡湖南岸', 104, 272], lake_west: ['蘆葦蕩', 22, 212], lake_east: ['鏡湖東岸', 178, 214],
+  lake_pier: ['湖心棧橋', 94, 158], lake_pav: ['望月亭', 118, 150], lake_south: ['鏡湖南岸', 104, 272], lake_west: ['蘆葦蕩', 22, 212], lake_east: ['鏡湖東岸', 178, 214], moon_gate: ['鏡湖・月洞門', 146, 214],
   shrub: ['野棠坡', -40, 196], shrub_deep: ['野棠深處', -8, 260], shrub_south: ['荒塚', -64, 312],
   // 巨木森林
-  redshrine: ['林中紅廟', 372, 227], forest_edge: ['林口', 256, 108], forest_deep: ['古木深處', 432, 298], forest_mid: ['倒木坪', 326, 190], forest_s: ['獵徑盡頭', 300, 330],
+  redshrine: ['林中紅廟', 372, 227], forest_edge: ['林口', 256, 108], forest_deep: ['古木深處', 432, 295], root_gate: ['萬年靈森・根門', 432, 303.5], forest_mid: ['倒木坪', 326, 190], forest_s: ['獵徑盡頭', 300, 330],
   // 礦場
-  furnace: ['礦場熔爐', 332, -166], sheds: ['工寮', 306, -178], pit: ['採掘坑底', 338, -232], minegate: ['礦場木柵', 296, -152], mineroad: ['運礦路', 220, -92],
+  furnace: ['礦場熔爐', 332, -166], sheds: ['工寮', 306, -178], pit: ['採掘坑底', 338, -222], mine_hall: ['黑風礦洞・大採場', 338, -262], mine_crystal: ['黑風礦洞・晶洞', 371, -282], mine_rift: ['黑風礦洞・地裂', 303, -282], mine_deep: ['黑風礦洞・玉門殿', 340, -311], mine_gate: ['玉髓石門', 340, -322.4], dan_furnace: ['碧竹丹宗・地火大爐', 170, -386.4], dan_gate: ['碧竹丹宗・樓門', 170, -353], minegate: ['礦場木柵', 296, -152], mineroad: ['運礦路', 220, -92],
   // 山間小徑（四方山區）
   ridge_n: ['北嶺山道', 60, -330], ridge_w: ['西嶺古道', -462, 188], ridge_s: ['南嶺松徑', -20, 392], ridge_e: ['東嶺雲徑', 470, -250],
   // 仙山
@@ -523,9 +523,9 @@ function rebuild() {
   const F = XX.playerFx; if (!F || !F.addInteractable) return;
   const want = nodeList(), keep = {};
   for (const n of want) keep[n.key] = n;
-  for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig && !(XX.nodes && XX.nodes.keep(n.fig))) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; delete keep[n.key]; } }
+  for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig && !(XX.nodes && XX.nodes.keep(n.fig))) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; n.o.off = w.glow === 2; delete keep[n.key]; } }
   for (const k in keep) {
-    const w = keep[k], o = { id: 'saga_' + k, x: w.p.x, y: null, z: w.p.z, r: w.r, prio: 1.3, label: w.label, onInteract: () => { try { w.act(); } catch (e) { XX.logErr('saga.act', e); } } };
+    const w = keep[k], o = { id: 'saga_' + k, x: w.p.x, y: null, z: w.p.z, r: w.r, prio: w.npc ? 1.3 : 1.5, label: w.label, onInteract: () => { try { w.act(); } catch (e) { XX.logErr('saga.act', e); } } };
     NODES_.push({ key: k, x: w.p.x, y: w.p.y, z: w.p.z, npc: w.npc, mate: w.mate, model: w.model, face: w.face, glow: w.glow, o, off: F.addInteractable(o), act: w.act });
   }
   showNodes();

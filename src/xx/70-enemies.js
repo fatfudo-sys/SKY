@@ -274,6 +274,7 @@ function canStand(t, x, z, fromH, stepLen) {
   if (t.mundane) { if (!meadowAt(x, z, 1.5) || h < .8) return false; }                    // [realms] hares never leave their meadow (RC-5) nor step down its banks
   else if (W.isSafe && W.isSafe(x, z)) return false;                                      // sect grounds, stairs …
   const RF = W.route && W.route.face; if (RF && x >= RF.x0 - 2 && x <= RF.x1 + 2 && z >= RF.z0 - 6 && z <= RF.z1) return false;   // [XX route] monsters never set foot on the 千級天梯 face
+  const RS = XX.rsite; if (RS && RS.wall && RS.wall(x, z, .15)) return false;                                // 圓樓、岩壁、樹幹裡（99-rsite-7-join.js）
   if (fromH != null) { const dh = h - fromH, lim = (t.hover ? 2.2 : 1.15) * (stepLen || .3) + .12; if (dh > lim || dh < -lim * 1.6) return false; }
   return true;
 }
@@ -960,9 +961,9 @@ function spawnerTick(dt) {
   const zones = W.zones; if (!zones || !zones.length) return;
   const tm = now();
   for (let zi = 0; zi < zones.length; zi++) {
-    const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null) continue;
+    const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null && !z.pick) continue;      // 方形區域要自己會挑點（礦洞）
     const zs = ZST[z.id] || (ZST[z.id] = { n: 0, pending: [], filled: false, t: 0 });
-    const d = hyp(P.x - z.x, P.z - z.z) - z.r;
+    const d = z.r == null ? max(z.x0 - P.x, P.x - z.x1, z.z0 - P.z, P.z - z.z1) : hyp(P.x - z.x, P.z - z.z) - z.r;
     if (NET && !NET.zone(z, d, T.activeRange)) { if (d > T.activeRange + 30) zs.filled = false; continue; }   // [XX mp] another player runs this zone
     if (d > T.activeRange) { if (zs.n === 0 && d > T.activeRange + 30) zs.filled = false; continue; }
     if (pop.boss && !(BOSSES[z.id] && BOSSES[z.id].alive) && tm - (BOSS_DEAD[z.id] != null ? BOSS_DEAD[z.id] : -1e9) > (pop.bossRespawn ? T[pop.bossRespawn] : T.respawnBoss)) spawnBoss(z, pop);

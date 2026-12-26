@@ -30,7 +30,8 @@ const use = (id, k) => { const it = ITEMS[id]; return it.kind === 'brk' ? '<smal
 const mine = S => { const h = CR.useMode() === 'high'; return KIT.store(S, pills, { allow: SR.isPill, foot: use, cats: [], head: btn('mode', h ? 'low' : 'high', '快捷鍵先吃：' + (h ? '好的' : '尋常的'), { c: 'ck-c' }), empty: '還沒有丹藥，先開一爐。' }); };
 function place() {
   const d = dan(); if (!d) return ''; const v = d.venue(), P = CR.place('alchemy'), g = v && P && P.bonus({ id: 'alc_01' }).place;
-  return '<span class="ck-pt">' + (v ? v.full + '：可煉至' + GN[v.max] + (g ? '，成丹 +' + g + '%' : '') : '隨身小爐：只煉得動凡品') + '</span>' + btn('dan', 'map', '丹道總覽', { c: 'ck-lk' });
+  const own = P && P.line ? P.line() : '';      // 碧竹丹宗：租了哪一間丹房（99-rsite-2-rent.js）
+  return '<span class="ck-pt">' + (own ? esc(own) : v ? v.full + '：可煉至' + GN[v.max] + (g ? '，成丹 +' + g + '%' : '') : '隨身小爐：只煉得動凡品') + '</span>' + btn('dan', 'map', '丹道總覽', { c: 'ck-lk' });
 }
 const S = KIT.screen({
   id: 'xxAlch', type: 'alchemy', kind: 'pill', name: '煉丹', leftName: '丹方', place, left, leftHead, dock,
