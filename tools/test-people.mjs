@@ -60,4 +60,21 @@ if (!quick) {
     ok(!nan, `${id} ${lv} 骨架正常`); ok(tris > 9000 && tris <= cap[lv] && draws <= 18 && r.bones.length <= 243, `${id} ${lv} 用量`, [Math.round(tris), draws, r.bones.length]); ok(Math.abs(F.H - LY.PEOPLE[id].H) < .02, id + ' 身高', F.H); ok(F.stage !== 'child', id + ' 是大人'); for (const c of new Set([LY.PEOPLE[id].gesture, 'dual', 'bow', 'cast', 'meditate', 'talk'])) if (c) ok(!!a.play(c, {}) !== undefined, id + ' ' + c); a.dispose(); await new Promise(r2 => setImmediate(r2));
   } catch (e) { ok(false, id + ' ' + lv + ' 建得起來', String(e && e.stack || e).slice(0, 280)); }
 }
+if (!quick) {
+  sec('六、遇妖的姿勢：人人有自己的真動作，握著自己的兵器，腳不滑'); LY.setDetail('low'); const V = () => new LY.GX.Vector3(), W0 = { awu: 'yanling', fang: 'shitou', lin: 'shuangzhi', bond: 'tongxing', bondF: 'tongxing' };
+  const src = read('src/xx/49-fine-people.js'), rx = read('src/xx/99-zq-react-2-pose.js'); for (const [k, c] of [[33, 'startle'], [34, 'panic'], [35, 'huddle'], [36, 'peek'], [37, 'blade'], [38, 'palm'], [39, 'calm'], [40, 'half'], [42, 'relax']]) ok(src.includes(`${k}: '${c}'`), `動作 ${k} 接到 ${c}`); ok(/RX\.poseDisc=/.test(rx), '掌前清光可以由精緻模型呼叫');
+  for (const id of IDS) try {
+    const a = await LY.createAvatar({ look: { form: 'p_' + id }, weapon: W0[id] ? { id: W0[id] } : null, stance: 'sheathed' }), r = a.fairy.rig, m = r.map, H = r.form.H, p = V(), q = V(), at = (b, o = p) => m[b].getWorldPosition(o), run = (s, vz = 0) => { for (let i = 0; i < s * 30; i++) a.update(1 / 30, { velocity: [0, 0, vz], wind: [0, 0, 0] }); a.object.updateMatrixWorld(true); }, fine = k => ok(r.bones.every(b => { b.getWorldPosition(q); return [q.x, q.y, q.z].every(v => Number.isFinite(v) && Math.abs(v) < 6); }), `${id} ${k} 數值正常`);
+    a.play('idle', { fade: 0 }); run(.6); const stand = at('head').y; for (const k of ['startle', 'panic', 'huddle', 'peek', 'relax', 'palm', 'calm']) ok(!!LY.CLIPS[k], '有片段 ' + k);
+    a.play('startle', { fade: .13 }); run(.45); fine('startle'); ok(at('head').y > stand - .16, id + ' 受驚時還站著', at('head').y - stand);
+    a.play('huddle', { fade: .34 }); run(1.6); fine('huddle'); const low = at('head').y; ok(low < stand - .4, id + ' 縮下去', low - stand); ok(Math.min(at('L_hand').distanceTo(at('head', q)), at('R_hand').distanceTo(q)) < .34, id + ' 手護著頭'); a.play('peek', { fade: .34 }); run(1.2); fine('peek'); ok(at('head').y > low && at('head').y < stand - .25, id + ' 抬頭偷看，但還蹲著', [low, p.y]); ok(at('L_foot').y > -.03 && at('R_foot').y > -.03, id + ' 腳沒有陷進地裡');
+    // 逃：著地的那隻腳在世界裡不動。每格取離地最低的腳，看它相對地面走了多遠
+    a.play('idle', { fade: 0 }); run(.3); a.play('panic', { fade: 0 }); const v = id === 'lian' ? 2.6 : 3.2; run(1, v); let up = 0, sl = [], pr = null; for (let i = 0; i < 60; i++) { run(1 / 30, v); up = Math.max(up, at('L_hand').y, at('R_hand').y); const l = at('L_foot').clone(), g = at('R_foot').clone(), s = l.y < g.y ? 'L' : 'R', f = s === 'L' ? l : g; if (pr && pr.s === s && f.y < .115 * H / 1.7) sl.push(Math.abs((f.z - pr.z) * 30 + v)); pr = { s, z: f.z }; }
+    fine('panic'); ok(up > at('head').y - .12, id + ' 逃的時候手舉高', up); sl.sort((x, y) => x - y); ok(sl.length > 6 && sl[sl.length >> 1] < v * .3, id + ' 逃的時候踩地的腳不滑', [sl.length, sl[sl.length >> 1]]);
+    a.play('relax', { fade: .3 }); run(1); fine('relax'); a.play('idle', { fade: 0 }); run(.5);
+    if (W0[id]) { a.play('half', { fade: .34 }); run(1.4); fine('half'); ok(a.holding === 'body', id + ' 半露：兵器仍在鞘上', a.holding); a.play('idle', { fade: .2 }); run(.6); a.setStance?.('drawn'); run(2.4); a.play('guard', { fade: .3 }); run(1); fine('guard'); ok(a.holding === 'hand', id + ' 戒備時兵器在手', a.holding); ok(/_guard$/.test(a.fairy.anim.clip.name), id + ' 用自己兵器的守勢', a.fairy.anim.clip.name); }
+    else { a.play('palm', { fade: .3 }); run(1); fine('palm'); ok(Math.max(at('L_hand').z, at('R_hand').z) > .24, id + ' 掌勢擋在身前', p.z); }
+    if (id === 'lian') ok(LY.CLIPS.p_lian_huddle.carry === 2 && LY.CLIPS.p_lian_panic.carry === 2, '阿蓮的茶壺一直捧在手裡'); a.dispose(); await new Promise(r2 => setImmediate(r2));
+  } catch (e) { ok(false, id + ' 遇妖姿勢', String(e && e.stack || e).slice(0, 280)); }
+}
 console.log(bad ? `\n${bad} 項失敗（共 ${n} 項）` : `\n全部通過（${n} 項檢查）`); process.exit(bad ? 1 : 0);

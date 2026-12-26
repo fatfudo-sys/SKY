@@ -66,11 +66,11 @@
   //    { c 片段, at 停在第幾秒（單次動作）, armed 兵器在手, free 不轉頭, x 表情 }；字串＝只有片段
   // ===================================================================================================
   const NAME = { 0: 'idle', 1: 'walk', 2: 'talk', 3: 'bow', 4: 'wave', 5: 'swing', 6: 'wash', 7: 'sweep', 8: 'pour', 9: 'hammer', 10: 'sweep', 11: 'spar', 13: 'sit', 14: 'work', 15: 'abacus', 16: 'nod', 17: 'cheer', 18: 'guard', 19: 'run', 20: 'atk1', 21: 'atk2', 22: 'atk3', 23: 'cast', 24: 'dodge', 25: 'hurt', 26: 'kneel', 27: 'block', 29: 'throw', 30: 'bow', 31: 'slump', 32: 'cheer',
-    33: 'startle', 34: 'panic', 35: 'huddle', 36: 'peek', 37: 'guard', 38: 'palm', 39: 'calm', 40: 'half', 42: 'relax' };      // 33 起：附近有妖（99-zq-react-2-pose.js）
+    33: 'startle', 34: 'panic', 35: 'huddle', 36: 'peek', 37: 'blade', 38: 'palm', 39: 'calm', 40: 'half', 42: 'relax' };      // 33 起：附近有妖（99-zq-react-2-pose.js）
   const POSES = { idle: 'idle', talk: 'talk', nod: 'idle', bow: { c: 'bow', at: 1.45, free: 1 }, wave: { c: 'wave', loop: 1 }, cheer: { c: 'triumph', loop: 1 }, sit: 'sit', kneel: 'kneel', slump: { c: 'kneel', x: { sad: .6 } }, meditate: 'meditate', dual: 'dual',
     guard: { c: 'idle', armed: 1 }, block: { c: 'idle', armed: 1, x: { angry: .35 } }, spar: { c: 'idle', armed: 1 }, hurt: { c: 'hurt', armed: 1 }, dodge: { c: 'dodge', armed: 1 }, cast: { c: 'cast_push', armed: 1 }, throw: { c: 'cast_point', armed: 1 },
     pour: 'idle', wash: 'cook', work: 'cook', hammer: 'cook', sweep: 'idle', swing: 'idle', abacus: 'idle', fear: { c: 'cower', free: 1 }, cower: { c: 'cower', free: 1 }, scared: { c: 'cower', free: 1 },
-    startle: { c: 'cower', free: 1 }, panic: { c: 'idle', free: 1 }, huddle: { c: 'cower', free: 1 }, peek: { c: 'cower', free: 1 }, palm: { c: 'idle', armed: 1, free: 1 }, calm: { c: 'idle', free: 1 }, half: { c: 'idle', armed: 1, free: 1 }, relax: 'idle' };
+    startle: { c: 'startle', free: 1 }, panic: { c: 'panic', free: 1 }, huddle: { c: 'huddle', free: 1 }, peek: { c: 'peek', free: 1 }, relax: { c: 'relax', free: 1 }, blade: { c: 'guard', armed: 1, free: 1 }, palm: { c: 'palm', free: 1 }, calm: { c: 'calm', free: 1 }, half: { c: 'half', free: 1 } };      // 遇妖：anim/clips_react.js、people/clips_fear.js
   const poseOf = (id, k, o) => { const own = REG[id].poses, D = data(id); let v = own && own[k] || D && D.poses && D.poses[k] || POSES[k]; if (!v) v = o && (o.aggro || o.state === 'duel') || /guard|alert|watch/.test(k) ? POSES.guard : 'idle'; return typeof v === 'string' ? { c: v } : v; };
 
   // ===================================================================================================
@@ -140,18 +140,25 @@
     const x = s.from > 0 && e < s.path.hit ? (e - s.from) / (s.path.hit - s.from) * s.path.hit : e; a.fairy.anim.speed = Math.max(1e-4, s.path.at(Math.max(0, x)) - a.fairy.anim.time) / Math.max(1e-4, s.dt);
   }
   function base(s, c, armed) { const a = s.g.av; if (armed && a.weapon) { if (a.stance !== 'drawn') a.draw(.25); } else if (a.stance !== 'sheathed' && XX.time - (s.fightT || -9) > 4) a.sheathe(); play(s, c); }
-  function posing(s, o, sp) {
-    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
+  /** 遇妖（99-zq-react-* 掛著 o.rx）：姿勢照它的名稱；驚、鬆是單次，逃的步子照真實速度，兵器只在 blade 時出鞘，收勢後一會兒就收 */
+  function react(s, o, sp, first) {
+    const a = s.g.av, f = a.fairy.anim; let k = NAME[sp.anim] || 'idle'; if (s.one) { a.cancel(); s.one = null; } if (!POSES[k] || k === 'idle') { const go = s.v > .12; s.fightT = Math.min(s.fightT || -9, XX.time - 2.8); base(s, go ? s.v > (s.clip === 'run' ? 2.2 : 2.7) ? 'run' : 'walk' : 'idle'); return go ? 'walk' : 'idle'; }
+    const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time; if (c.loop) { base(s, p.c, p.armed); return k; }
+    if (s.clip !== p.c) play(s, p.c, { fade: k === 'startle' ? .13 : .34, t0: first ? Math.min(sp.animT || 0, c.dur * .6) : 0 }); else if (!a.busy && f.loop !== a.fairy.anim.pick('idle')) { a.play('idle', { fade: .5 }); } return k;
+  }
+  function posing(s, o, sp, first) {
+    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
     if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
     if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
     if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
     if (o.hitT !== s.hitT) { if (s.hitT !== undefined && XX.time - o.hitT < .2) { k = 'hurt'; s.clip = ''; } s.hitT = o.hitT; }
+    if (o.rx) return react(s, o, sp, first);
     if (s.one && a.busy) { if (s.v < .6 && k !== 'dodge') return k; if (k === s.one) return k; a.cancel(); } s.one = null;
     if (s.v > .12 && k !== 'dodge') { const run = s.v > (s.clip === 'run' ? 2.2 : 2.7); base(s, run ? 'run' : 'walk', hot); return run ? 'run' : 'walk'; }
     if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
     const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;
     // 自己的小動作：近處、閒站、沒在說話時，隔一陣子做一次（PEOPLE[id].gesture）；收到喜歡的禮物也做
-    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; if (a.stance !== 'sheathed') a.sheathe(); a.play(gs, { fade: .4 }); return k; } }
+    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { if (a.holding === 'hand') { if (a.stance !== 'sheathed') a.sheathe(); base(s, 'idle'); return k; } s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; a.play(gs, { fade: .4 }); return k; } }
     if (c.loop) { base(s, p.c, p.armed); return k; }
     if (s.clip !== p.c || p.loop && !a.busy) { if (p.armed && a.weapon && a.holding !== 'hand' && (k === 'hurt' || k === 'dodge')) a.grip(); s.clip = ''; play(s, p.c); if (k === 'hurt' || k === 'dodge') s.one = k; }
     if (p.at && s.clip === p.c && a.fairy.anim.clip === c || p.at && a.busy) a.fairy.anim.speed = a.fairy.anim.time >= p.at ? 1e-4 : 1; return k;
@@ -175,16 +182,18 @@
     g.k = sst(0, 1, s.k) * (sp.al0 === undefined || TALK.id === s.id && talking() ? 1 : sp.al0); const hit = sp.hit || 0, gl = sp.glow; g.flash = hit > 0 ? [1, 1, 1, hit * .55] : o.frozen && gl ? [gl[0], gl[1], gl[2], .4] : null;
     if (inRoom() && XX.interior.ambBase) { const l = XX.interior.lampAt ? XX.interior.lampAt(g.x, g.y + 1, g.z) : AMB, b = XX.interior.ambBase; g.amb = [0, 1, 2].map(i => Math.sqrt(b[i] * b[i] + Math.min(.42, l[i] * .42))); } else g.amb = null;
     if (first) { a.fairy.anim.speed = 1; s.hitT = o.hitT; }
-    const k = posing(s, o, sp), p = POSES[k], still = typeof p === 'object' && p.free;
-    if (first) { const f = a.fairy.anim; f.started = false; f.snap = true; if (sp.anim === 1 || sp.anim === 19) f.phase = ((sp.animT || 0) * (sp.anim === 1 ? 6.4 : 10.5) / 6.2831853 + .25) % 1; a.reset(); }      // 從輕量人偶當下的步伐接手
+    const k = posing(s, o, sp, first), p = POSES[k], still = typeof p === 'object' && p.free;
+    if (first) { const f = a.fairy.anim; f.started = false; f.snap = true; if (sp.anim === 1 || sp.anim === 19) f.phase = ((sp.animT || 0) * (sp.anim === 1 ? 6.4 : 10.5) / 6.2831853 + .25) % 1; else if (sp.anim === 34) f.phase = sp.animT % 1; a.reset(); }      // 從輕量人偶當下的步伐接手
     // 看主角：說話時一定看；平常走到 4 公尺內、而且在身前才看過來
     const tk = TALK.id === s.id && talking(), ang = Math.atan2(P.x - g.x, P.z - g.z) - s.yaw, rel = Math.abs(ang - Math.round(ang / 6.2831853) * 6.2831853); let look = !still && (tk || d < 4.2 && s.v < .3) && rel < 1.35; if (look) { eye[0] = P.x; eye[1] = P.y + (HERO.height || 1.69) * .925; eye[2] = P.z; }
     if (stage && stage.fig === o && stage.o.cam !== false && !still) { look = true; const c = S.cam.pos; eye[0] = c[0]; eye[1] = c[1]; eye[2] = c[2]; }      // 展示：看鏡頭
+    if (o.rx) { look = !/panic|huddle|relax/.test(k); const q = s.yaw + (sp.head || 0); eye[0] = g.x + Math.sin(q) * 6; eye[1] = g.y + g.height * .72; eye[2] = g.z + Math.cos(q) * 6; }      // 遇妖：看妖物，不看主角
     a.lookAt(look ? eye : null); lips(s, dt); const c = S.cam.pos; a.distance(hyp(c[0] - g.x, c[1] - g.y - 1, c[2] - g.z) * (XX.lensK ? 1 / XX.lensK : 1));
     // 6 公尺外或鏡頭外：衣髮每兩（四）幀才算一次
     const away = d > 6.5 && !tk, skip = first ? 1 : seen ? (away ? 2 : 1) : 6; s.acc = (s.acc || 0) + dt; s.fr = (s.fr || 0) + 1; if (s.fr % skip) return; const h = Math.min(s.acc, 1 / 15); s.acc = 0;
     if (s.path || s.one) s.dt = h; const wk = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; WIND[0] = Math.cos(wd) * wk; WIND[2] = Math.sin(wd) * wk; if (inRoom()) WIND[0] = WIND[2] = 0; VEL[0] = Math.sin(s.yaw) * s.v; VEL[2] = Math.cos(s.yaw) * s.v; if (s.v < .12) VEL[0] = VEL[2] = 0;
     a.update(h, { velocity: VEL, wind: WIND });
+    if (sp.anim === 39 && o.rx && s.k > .5 && XX.react.poseDisc) { const v = s.hv || (s.hv = new (lib().GX.Vector3)()); a.hand(a.fairy.rig.form && a.fairy.rig.form.lefty ? 'L' : 'R', v); XX.react.poseDisc(R.id, v.x + Math.sin(s.yaw) * .1, v.y, v.z + Math.cos(s.yaw) * .1, s.yaw); }      // 掌前清光
   }
   function tick(dt) {
     if (!CFG.on) return; const t0 = now(), c = S.cam.pos; RT += XX.rawDt || dt; if (!dt && talking()) dt = Math.min(.1, XX.rawDt || 0); cut = hyp(c[0] - camP[0], c[1] - camP[1], c[2] - camP[2]) > 3; camP[0] = c[0]; camP[1] = c[1]; camP[2] = c[2];

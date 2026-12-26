@@ -98,8 +98,9 @@ RX.poseFig=(q,R,sp,now,f)=>{
 // 3. 長者掌前的護身清光：一面淡淡的圓光，只有兩個三角形
 // =====================================================================================================
 const PAL=[0,1,2,3,4,5].map(()=>({x:0,y:0,z:0,nx:0,nz:0,t:-9,t0:0,id:null}));let gp=null,gerr=0;RX.poseDiscs=PAL;
-if(FK)FK.poseGlow=(f,T,W)=>{const now=XX.time||0;let b=null;for(const p of PAL)if(p.id===f.id)b=p;if(!b)for(const p of PAL)if(now-p.t>.2){b=p;break;}if(!b)return;if(b.id!==f.id||now-b.t>.3)b.t0=now;b.id=f.id;b.t=now;
-  const s=f.scale||1,cy=cos(f.yaw)*s,sy=sin(f.yaw)*s,x=T[30],z=T[32]+.16;b.x=f.x+cy*x+sy*z;b.y=f.y+(T[31]+.05)*s;b.z=f.z-sy*x+cy*z;b.nx=sin(f.yaw);b.nz=cos(f.yaw);};
+RX.poseDisc=(id,x,y,z,yaw)=>{const now=XX.time||0;let b=null;for(const p of PAL)if(p.id===id)b=p;if(!b)for(const p of PAL)if(now-p.t>.2){b=p;break;}if(!b)return;if(b.id!==id||now-b.t>.3)b.t0=now;b.id=id;b.t=now;b.x=x;b.y=y;b.z=z;b.nx=sin(yaw);b.nz=cos(yaw);};      // 49-fine-people.js 也用
+if(FK)FK.poseGlow=(f,T,W)=>{
+  const s=f.scale||1,cy=cos(f.yaw)*s,sy=sin(f.yaw)*s,x=T[30],z=T[32]+.16;RX.poseDisc(f.id,f.x+cy*x+sy*z,f.y+(T[31]+.05)*s,f.z-sy*x+cy*z,f.yaw);};
 const GV=`uniform vec4 uC;uniform vec2 uN;out vec2 q;void main(){vec2 p=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);q=p;gl_Position=uVP*vec4(uC.xyz+(vec3(uN.y,0.,-uN.x)*p.x+vec3(0.,1.,0.)*p.y)*uC.w,1.);}`,
 GF=`in vec2 q;out vec4 o;uniform vec3 uK;float ln(float x,float w){return smoothstep(w+fwidth(x)*1.5,w*.3,abs(x));}
 void main(){float r=length(q);if(r>1.)discard;float a=atan(q.y,q.x),t=uK.y,rim=ln(r-.90,.020)+.6*ln(r-.70,.008)+.5*ln(r-.36,.008);float n=8.,s=abs(fract((a+t*.25)/6.28318*n)-.5)*2.;float tri=ln(r-.70-.17*s,.012)*step(.70,r)*step(r,.90)+ln(r-.36-.30*(1.-s),.010)*step(.36,r)*step(r,.70)*.7;
