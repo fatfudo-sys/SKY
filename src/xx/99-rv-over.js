@@ -16,7 +16,7 @@ const T = H.today = [
   () => { const u = H.store.used(), c = H.store.cap(), k = u / c; return { key: 'ts', name: '庫房', sub: u + ' / ' + c, cls: k >= .95 ? 'no' : '', parts: fac('store'), pk: 'td_store' + H.level('store'), detail: () => ({ text: k >= .95 ? '快放不下了。賣掉一些、交幾張訂單，或把庫房再升一級。' : '收成放這裡，做菜、做家具、交訂單時會直接取用。', rows: [['存著', '<b>' + u + '</b> / ' + c + ' 份']], btns: go('看庫房', () => K.open('store')) }) }; }
 ];
 // 兩排各六張：寬的畫面剛好一列一排，窄的照一般的排法
-{ const e = document.createElement('style'); e.textContent = '@media (min-width:1000px) and (min-height:481px){#hmK .kg.c6{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#hmK .kg.c6 .kc{height:150px}#hmK .kg.c6 .kc .pi{top:12px}#hmK .kg.c6 .sec{margin:8px 0 2px}}'; document.head.appendChild(e); Q.cols = 6; }
+{ const e = document.createElement('style'); e.textContent = '@media (min-width:860px) and (max-height:480px){#hmK .kg.c6{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#hmK .kg.c6 .kc .s{white-space:nowrap}}@media (min-width:1000px) and (min-height:481px){#hmK .kg.c6{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#hmK .kg.c6 .kc{height:150px}#hmK .kg.c6 .kc .pi{top:12px}#hmK .kg.c6 .sec{margin:8px 0 2px}}'; document.head.appendChild(e); Q.cols = 6; }
 const f = Q.list, d = Q.detail;
 Q.list = function () { if (!H.isHome()) return f.apply(this, arguments); const R = T.map(q => tryq(q, null)).filter(Boolean); return R.length ? [{ sec: '今天的院子' }].concat(R, [{ sec: '宅院' }], f.apply(this, arguments)) : f.apply(this, arguments); };
 Q.detail = function (q) { return q && q.detail ? Object.assign({ title: q.name, parts: q.parts, pk: q.pk, rows: [] }, q.detail()) : d.apply(this, arguments); };
