@@ -262,14 +262,14 @@ const SCULPT = {
   M5: { b: 'm', jaw: .98, chin: .9, nose: .9, fat: .4, brow: .7, eye: 1.05 }, M6: { b: 'm2', jaw: 1.06, nose: 1.1, fat: .8 }, E: { b: 'o' }, B: { b: 'k' }
 };
 const SCG = {};
-function sculpt(id) {      // { sd, grid(l) } or null (without the 青州 module: a plain ovoid head)
-  if (id in SCG) return SCG[id]; const Q = XX.qzLife && XX.qzLife.fig; if (!Q || !Q.headGrid) return null;
-  const c = SCULPT[id] || SCULPT.M1, key = 'fk' + id; if (!Q.FACES[key]) Q.FACES[key] = Object.assign({}, Q.FACES[c.b], c);
+function sculpt(face, own) {      // { sd, grid(l) } or null (without the 青州 module: a plain ovoid head); own: a named person's own bones over the face type (d.bone)
+  const id = own ? face + JSON.stringify(own) : face; if (id in SCG) return SCG[id]; const Q = XX.qzLife && XX.qzLife.fig; if (!Q || !Q.headGrid) return null;
+  const c = Object.assign({}, SCULPT[face] || SCULPT.M1, own), key = 'fk' + id; if (!Q.FACES[key]) Q.FACES[key] = Object.assign({}, Q.FACES[c.b], c);
   return SCG[id] = { sd: Q.headSDF(Q.FACES[key]), grid: l => Q.headGrid(key, l) };
 }
 function headShape(S, d) {
   const f = (S.H - .010 - S.yChin) / .234, y0 = S.yChin + .1165 * f;
-  return { cx: 0, cy: y0 + .006 * f, cz: -.008 * f, RX: .0755 * f, RY: .112 * f, RZ: .0900 * f, jw: 1, cw: .168 * f, f, y0, sc: sculpt(d.face || 'M1') };
+  return { cx: 0, cy: y0 + .006 * f, cz: -.008 * f, RX: .0755 * f, RY: .112 * f, RZ: .0900 * f, jw: 1, cw: .168 * f, f, y0, sc: sculpt(d.face || 'M1', d.bone) };
 }
 // the skin at height yn (−1 chin … 1 crown) in direction q (0 = front), off metres outside of it
 function headPt(HS, yn, q, off, out) {
@@ -395,7 +395,7 @@ function bHair(M, S, d, Q) {
     }
   }
   if (hr.beard && cs) {        // long white beard + moustache (elder) / short full beard (趙大)
-    const HS2 = S.HS, cz = HS2.cz, len = hr.beard === 'long' ? .3 * k : hr.beard === 'mid' || hr.beard === 'goat' ? .16 * k : .07 * k, bw = hr.beard === 'goat' ? .22 : 1;      // goat：只在下巴一撮；tash：只有八字鬍
+    const HS2 = S.HS, cz = HS2.cz, len = (hr.beard === 'long' ? .3 : hr.beard === 'mid' || hr.beard === 'goat' ? .16 : .07) * (hr.beardL || 1) * k, bw = hr.beard === 'goat' ? .22 : 1;      // goat：只在下巴一撮；tash：只有八字鬍
     if (hr.beard !== 'tash') for (let i = 0; i < (Q.small ? 5 : 3); i++) {
       const f = ((Q.small ? i / 4 : i / 2) * 2 - 1) * bw, r = hp(S, -.82, f * .5, .006);
       clumpOn(M, S, [r, v3.add(r, [f * .012, -.03 * k, .03 * k]), v3.add(r, [f * .02, -len * .55, .035 * k]), v3.add(r, [f * .01, -len, .02 * k])], .03 * k, cs + 1,
@@ -453,8 +453,8 @@ function bLegs(M, S, d, Q, show) {
       const rings = [{ c: v3.add(h, [0, .04, 0]), rx: lr * 1.2, rz: lr * 1.15, w: [t, 0, .8] }, { c: v3.lerp(h, kn, .45), rx: lr * 1.05, rz: lr, w: W1(t) }, { c: kn, rx: lr * .9, rz: lr * .9, w: [t, t + 1, .5] },
         { c: v3.lerp(kn, an, .4), rx: lr * (R.wraps ? .78 : .88), rz: lr * (R.wraps ? .8 : .88), w: W1(t + 1), pat: R.wraps ? PT.wrap : 0 }, { c: v3.add(an, [0, .03, 0]), rx: lr * (R.wraps ? .62 : .75), rz: lr * (R.wraps ? .66 : .78), w: W1(t + 1), pat: R.wraps ? PT.wrap : 0 }];
       loft(M, rings, n, { slot: R.legSlot === undefined ? SL.dark : R.legSlot, uv: (q, j, p, c) => c ? p[1] : q });
-    } else if (show && R.wraps) {
-      loft(M, [{ c: v3.lerp(kn, an, .3), rx: S.b.legR * .8, rz: S.b.legR * .82, w: W1(t + 1) }, { c: v3.add(an, [0, .03, 0]), rx: S.b.legR * .62, rz: S.b.legR * .66, w: W1(t + 1) }], 4, { slot: SL.dark });
+    } else if (show) {      // far away: one plain leg from under the robe to the shoe (the thighs used to be missing: feet hung in the air below a short robe)
+      const lr = S.b.legR; loft(M, [{ c: v3.lerp(h, kn, .3), rx: lr * 1.15, rz: lr * 1.1, w: W1(t) }, { c: kn, rx: lr * .9, rz: lr * .9, w: [t, t + 1, .5] }, { c: v3.add(an, [0, .03, 0]), rx: lr * .66, rz: lr * .7, w: W1(t + 1) }], 4, { slot: R.legSlot === undefined ? SL.dark : R.legSlot });
     } else if (!show && !Q.far) {
       // fig R2-01: trouser shins under long robes — hidden while standing, they join a striding / lunging foot to the body (no lone shoe or peg)
       const lr = S.b.legR;
@@ -739,7 +739,7 @@ function bWeapon(M, S, d, Q) {
       tube(t, [[0, -.12, 0], [0, .18, 0]], [.011, .009], 5, WP, { slot: SL.wood }); if (!Q.far) blob(t, [0, .19, 0], .014, .014, .014, 5, 3, WP, { slot: SL.gold });
       // fig R2-08: ≈ 42 cm of soft white horsehair (hair material) falling from the handle tip, cloth-weighted
       const ns = Q.small ? 7 : Q.far ? 1 : 3;
-      for (let i = 0; i < ns; i++) { const a = (i / ns - .5) * 1.6, sx2 = Math.sin(a), np = Q.small ? 6 : 4; clump(t, spline([[0, .19, 0], [sx2 * .025, .225, .025], [sx2 * .045, .16, .055], [sx2 * .05, .0, .06], [sx2 * .04, -.12, .055], [sx2 * .03, -.23, .05]], np), new Array(np).fill([Math.cos(a), 0, -Math.sin(a)]), new Array(np).fill([Math.sin(a), 0, Math.cos(a)]), new Array(np).fill(0).map((z, j) => .028 * (1 - .55 * j / (np - 1))), .5, () => WP, { slot: SL.hair, cl: x => x }); }
+      for (let i = 0; i < ns; i++) { const a = (i / ns - .5) * 1.6, sx2 = Math.sin(a), np = Q.small ? 6 : 4; clump(t, spline([[0, .19, 0], [sx2 * .025, .225, .025], [sx2 * .045, .16, .055], [sx2 * .05, .0, .06], [sx2 * .04, -.12, .055], [sx2 * .03, -.23, .05]], np), new Array(np).fill([Math.cos(a), 0, -Math.sin(a)]), new Array(np).fill([Math.sin(a), 0, Math.cos(a)]), new Array(np).fill(0).map((z, j) => .028 * (1 - .55 * j / (np - 1))), .5, () => WP, { slot: g.tail ? SL[g.tail] : SL.hair, cl: x => x }); }
     });
   }
   // flying sword on the prop bone (shown in 慕容's phase 2)
@@ -853,7 +853,10 @@ function bRobes(M, S, d, Q) {
       skip: split ? (j, ii) => { const ni = Q.sk[1], q = ii / ni * TAU + PI / ni; return j / Q.sk[0] > .3 && Math.abs(Math.sin(q)) > .86; } : null, ni: ly.open ? Q.ou[1] : Q.sk[1], nj: Q.sk[0] });
   });
 }
-const PARTS = [bTorso, bHead, bHair, bHead2, bRobes, bArms, (M, S, d, Q) => bLegs(M, S, d, Q, !!(d.robe && d.robe.legs)), bSash, bPibo, bWeapon, bExtras];
+// d.add: small parts of one's own, [[kind, …args]…], built by FK.props (47-a-second-tier.js) with this kit
+FK.kit = { SL, FL, PT, W1, WP, LOC, surf, loft, blob, tube, sheet, clump, clumpOn, spline, v3, sp, hp, shellPt, torsoAt, wTorso, xfInto, frame, sst, clamp, lerp, supE }; FK.props = {};
+const bAdd = (M, S, d, Q) => { for (const a of d.add || []) { const f = FK.props[a[0]]; if (f) f(M, S, d, Q, ...a.slice(1)); } };
+const PARTS = [bTorso, bHead, bHair, bHead2, bRobes, bArms, (M, S, d, Q) => bLegs(M, S, d, Q, !!(d.robe && d.robe.legs)), bSash, bPibo, bWeapon, bExtras, bAdd];
 
 // ====================================================================================================
 // 4. look descriptors (spec §6). STEP 1: one test figure per archetype; the roster / sect / crowd follow in STEP 2.
@@ -1262,9 +1265,11 @@ void main(){
   if(pat==8){ float s=fract(vR.y*9.+vU.x*.3), b=smoothstep(0.,.18,s)*smoothstep(.62,.44,s); alb*=.95+.1*b; }      // leg wraps: wide, low-contrast spiral bands (fig R2-12, ±5 %)
   if(pat==10) alb*=mix(.92,.76,smoothstep(.45,1.,vU.y));                                          // neck: anime under-jaw shadow (fix F01)
   // face decal (atlas on unit 7): paint over skin, mask tints iris (r) and brows (g), blush (b)
+  vec2 gx=dFdx(vU.xy)*vec2(1./${NFACE}.,-.125), gy=dFdy(vU.xy)*vec2(1./${NFACE}.,-.125);      // own derivatives: no mip seam where the two halves of the face meet
   if((fl&2u)!=0u&&vU.x>0.&&vU.x<1.&&vU.y>0.&&vU.y<1.){
-    vec2 uv=vec2((vIris.w+vU.x)/${NFACE}., (vHA.w+1.-vU.y)/8.);
-    vec4 pn=texture(xfFace,uv), mk=texture(xfFace,uv+vec2(0.,.5));
+    float mth=floor(vIris.w/32.), fce=vU.y<.332?mth:vIris.w-32.*mth;      // the mouth (and what grows round it) may come from another face
+    vec2 uv=vec2((fce+vU.x)/${NFACE}., (vHA.w+1.-vU.y)/8.);
+    vec4 pn=textureGrad(xfFace,uv,gx,gy), mk=textureGrad(xfFace,uv+vec2(0.,.5),gx,gy);
     vec3 c=pn.rgb; float L=dot(c,vec3(.333));
     c=mix(c,vIris.rgb*(.22+1.25*L)+vec3(.03),mk.r);
     alb=mix(alb,c,pn.a);
@@ -1436,7 +1441,7 @@ const NCH = 25;      // 22 trunk roll, 23 / 24 left / right thigh turned out (on
 const POLE = { spear: 1, staff: 1, ironStaff: 1, ringStaff: 1, flag: 1 };
 function poseEval(an, u, t, head, desc, c, ikm, cmb) {
   const old = desc.body === 'e', sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, pole = !!POLE[(desc.gear || NOGEAR).weapon];
-  let tP = old ? .16 : 0, tY = 0, hP = old ? -.12 : 0, hY = clamp(head, -1.1, 1.1), aLp = .05, aRp = .05, aLr = .06, aRr = -.06, lLp = 0, lRp = 0, sk = 0, dy = 0, fz = 0, fx = 0;
+  let tP = (old ? .16 : 0) + (desc.bent || 0), tY = 0, hP = (old ? -.12 : 0) - (desc.bent || 0) * .8, hY = clamp(head, -1.1, 1.1), aLp = .05, aRp = .05, aLr = .06, aRr = -.06, lLp = 0, lRp = 0, sk = 0, dy = 0, fz = 0, fx = 0;
   let eL = .15, eR = .15, wL = 0, wR = 0, kL = -1, kR = -1, ik = 0, hx = 0, mode = 0;
   const wu = sst(0, .6, u), stk = sst(.6, .75, u), rc = sst(.75, 1.1, u);
   if (an < 17.5 || an > 98.5) {
@@ -1467,7 +1472,7 @@ function poseEval(an, u, t, head, desc, c, ikm, cmb) {
   } else {
     tP = 0; tY = 0; hP = 0; aLp = .05; aRp = .05; aLr = .06; aRr = -.06; lLp = 0; lRp = 0; sk = 0; dy = 0;
     const brr = sin(t * 1.9 + head) * .02;
-    if (an < 18.5 && desc.restGuard) {      // on watch (山門 guardians, plaza files): upright, polearm grounded in the left hand / hands folded with the sword sheathed
+    if (an < 18.5 && desc.restGuard && !(cmb && desc.restGuard > 1)) {      // on watch (山門 guardians, plaza files): upright, polearm grounded in the left hand / hands folded with the sword sheathed
       tP = .02; hY += sin(t * .21) * .12; hx = sin(t * 1.9) * .006; lLp = .06; lRp = -.06; kL = kR = .05;
       if (pole) { aLp = .42 + brr * .3; aLr = .34; eL = 1.25; wL = .2; aRp = .06; aRr = -.08; eR = .22; ik = 1; mode = 5; }    // shaft grounded beside the left foot, hand at shoulder height (fix F16)
       else if ((desc.gear || NOGEAR).sheath === 'hip') { ik = 1; mode = 4; wL = wR = .3; }                                   // both hands rest on the hilt at the left hip (fix F04)
@@ -1640,7 +1645,7 @@ function poseFig(f, L, st, T, dt, springs) {
   // weapon (bone 24) by hold state; flying sword (bone 23)
   const g = d.gear || NOGEAR, wp = g.weapon, combat = (an >= 18 && an <= 29) || an === 37 || an === 5 || an === 11 || (f.cmb === 1 && (an === 1 || an === 19 || an === 0));
   let hold = 'hand';
-  if (wp) { if (an === 26 || an === 31) hold = 'ground'; else if (!combat || (an === 18 && d.restGuard) || (an === 23 && POLE[wp])) hold = POLE[wp] ? 'rest' : L.sheath ? 'sheath' : 'hand'; }
+  if (wp) { if (an === 26 || an === 31) hold = 'ground'; else if (!combat || (an === 18 && d.restGuard && !(f.cmb === 1 && d.restGuard > 1)) || (an === 23 && POLE[wp])) hold = POLE[wp] ? 'rest' : L.sheath ? 'sheath' : 'hand'; }
   if (wp && X) hold = FK.poseHold(an, hold, wp, L);
   st.hold = hold;
   const ow = 24 * 9, otw = 24 * 3;
@@ -1674,7 +1679,7 @@ function poseFig(f, L, st, T, dt, springs) {
   st.fan = wp === 'fan' && (an === 29 || an === 20 || an === 21 || an === 22) && u > .55 && u < 1.15 ? 1 : 0;
   // expression row: 0 open, 1 closed, 2 pained, 3 smile; blink every 2–5 s for 120 ms
   let ex = an === 25 ? 2 : (an === 26 || an === 31 || an === 35) ? 1 : (an === 17 || an === 32) ? 3 : 0;
-  if (!ex && FK.cfg.blink && springs && !d.restGuard) { st.blink -= dt; if (st.blink < 0) { if (dt < .08) ex = 1; if (st.blink < -.12 || dt >= .08) st.blink = 2 + hs('bl', st.seed + (T * 10 | 0)) * 3; } }
+  if (!ex && FK.cfg.blink && springs && d.restGuard !== 1) { st.blink -= dt; if (st.blink < 0) { if (dt < .08) ex = 1; if (st.blink < -.12 || dt >= .08) st.blink = 2 + hs('bl', st.seed + (T * 10 | 0)) * 3; } }
   st.expr = ex;
   if (an === 39 && FK.poseGlow) FK.poseGlow(f, WT, WR);
 }
@@ -1737,7 +1742,7 @@ function* bakeGen(key) {
   const len = g.weapon === 'spear' ? 2.1 : g.weapon === 'ironStaff' ? 1.8 : 1.7;
   const hairC = hex((d.col || {}).hair || '#1C1418');
   const longRobe = !(d.robe && d.robe.legs) && ((d.robe && d.robe.layers) || []).some(l => l.hem === 'ankle' && !l.open);
-  BAKED[key] = { key, used: now(), d, S, blocks, pal, ik, sheath: sx, sheathR, butt: len * .45, longRobe, iris: hex(d.iris || '#3A2A20'), brow: d.whiteBrows ? [.9, .9, .88] : hairC, face: FACES[d.face] || 0,
+  BAKED[key] = { key, used: now(), d, S, blocks, pal, ik, sheath: sx, sheathR, butt: len * .45, longRobe, iris: hex(d.iris || '#3A2A20'), brow: d.brow ? hex(d.brow) : d.whiteBrows ? [.9, .9, .88] : hairC, face: (FACES[d.face] || 0) + 32 * (FACES[d.mouth || d.face] || 0),
     tris: [0, 1, 2].map(i => (blocks[i].n + blocks[6 + i].n) / 3), outTris: [blocks[3].n / 3, blocks[4].n / 3, blocks[5].n / 3], gauze: (blocks[6].n + blocks[7].n + blocks[8].n) > 0, verts: M.P.length / 3, ms: 0 };
   BAKED[key].ms = Math.round((now() - t0) * 10) / 10;
   if (FK.cfg.keepMesh) BAKED[key].M = { P: M.P.slice(), B: M.B.slice(), I0: M.I[0].slice() };

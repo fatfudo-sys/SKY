@@ -27,6 +27,13 @@
   function drop(o) { const R = REC.get(o); if (!R) return; const f = FIG(); if (f) f.remove(R.id); REC.delete(o); o._v2 = false; }
   let selT = 0;
   const human = e => e && e.T && e.T.model === 'human' && !e.figB && !e.noV2;
+  // 沒有名字的路人與敵眾：每人一個固定的種子（敵人用自己的 seed，站著的人用第一次出現的位置），四種長相；九公尺內已經有同一張臉就換下一種。選定後跟著這個人不變。
+  const CW = new WeakMap();
+  function crowd(o, look) {
+    let w = CW.get(o); if (w) return w; const b = o.kind || '~'; let v = o.kind ? (o.seed * 4) | 0 : Math.abs(Math.round(o.x * 7) * 31 + Math.round(o.z * 7) * 17) % 4;
+    for (let i = 0; i < 4; i++, v++) { w = b + v % 4; let hit = false; for (const [q, R] of REC) if (R.cw === w && R.look === look && hyp(q.x - o.x, q.z - o.z) < 9) { hit = true; break; } if (!hit) break; }
+    CW.set(o, w); return w;
+  }
   function select() {
     const F = FIG(), ES = XX.enemySys, T = XX.town, IN = XX.interior && XX.interior.active, cam = IN ? [S.player.x, 0, S.player.z] : S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
     const low = typeof qName === 'string' && qName === 'low', D = low ? CFG.distLow : CFG.dist, DT = low ? CFG.townLow : CFG.town;
@@ -44,8 +51,9 @@
     for (const o of [...REC.keys()]) if (!keep.has(o)) drop(o);
     for (const c of CAND) {
       if (REC.has(c.o)) continue; const o = c.o, fid = XX.fine ? XX.fine.idOf(o, c.town) : null, fw = fid && XX.fine.farKey(fid), isF = !!fw, look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = isF ? 1 : (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
-      const who = isF ? fw : c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || (o.kind ? o.kind + ((o.seed * 4) | 0) : '');
+      const who = isF ? fw : c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || crowd(o, look);
       REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, fine: fid, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
+      if (!isF && !o.who && !o.name) REC.get(o).cw = who;
     }
   }
   function sync() {
