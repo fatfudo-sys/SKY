@@ -123,7 +123,7 @@ export const PEOPLE = {
       lids: { name: '慕容', ...lid(-19.6, -4.6, 24.0, 6.8, 8.6, 0.62, 7.6, 0.42), iris: [11.0, 11.8], crease: 3.0, close: 6.2, lash: [1.15, 1.6, 0.6, 0.6] },
       brow: { name: '慕容', path: [[-16.5, 19.6], [-8.5, 22.0], [1, 25.4], [12, 29.6], [21, 32.4], [31.5, 32.6]], half: 1.65, soft: 0.2 },
       nose: { name: '慕容', h: 1.05, wide: 0.86, wing: 0.15, bridge: 1.16, up: 0.0006 }, lips: { name: '慕容', w: 0.96, up: 0.86, lo: 0.96, curve: 0.9, bow: 1.2 }, paint: { blush: 0.05, plane: 1.0, contour: 0.10, lip: 0.62, lipC: '#c0675f', shadow: 0.34 } },
-    colors: { skin: '#fbe4d2', hair: '#0f0f14', hairTip: '#1c1d28', iris: '#a9762c', a_navy: '#1f2a4c', a_main: '#efe5cf', a_teal: '#33467c', hairband: '#8a7656', gold: '#c2994c', jade: '#9fc9b4' },
+    colors: { skin: '#fbe4d2', hair: '#0f0f14', hairTip: '#1c1d28', iris: '#a9762c', a_navy: '#2B3B69', a_main: '#efe5cf', a_teal: '#33467c', hairband: '#8a7656', gold: '#c2994c', jade: '#9fc9b4' },
     hair: ['金冠高馬尾', 'p_mu:hair', ['gold', 'jade']], moreHair: { tied: ['布條高馬尾', 'p_mu:tied', ['hairband']] }, outfit: ['藏青金線袍', 'p_mu:outfit', ['a_navy', 'a_main', 'a_teal', 'gold', 'jade']], more: { plain: ['粗布衣', 'p_mu:plain', ['a_navy', 'a_main', 'a_teal', 'hairband']] },
     stance: 'p_mu_idle', gesture: 'p_mu_praise', clips: { sword_guard: 'p_mu_guard' }, weapon: { id: 'xingque', tier: 0 } },
   /* 趙小安：外門師弟，十四歲，唯一一位未成年：童身童裝，永遠不進情緣。圓臉、招風耳、門牙有縫、鼻頭曬得發紅 */
