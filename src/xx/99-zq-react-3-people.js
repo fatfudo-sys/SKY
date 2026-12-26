@@ -33,6 +33,7 @@ function figOf(o) {
   let p = CACHE.get(o); if (p) return p; const nm = o.name || o.who || '', n = nm && XX.people ? XX.people.of(nm) : null;
   p = make('fig', o, { name: nm, title: o.title || (n && n.title) || '', look0: o.look || '', sc: o.sc || 1, sit: o.pose === 'sit' }); p.stay = p.stay0 = !!nm && (!n || SERVES(n)); p.it = n && n.o || null; CACHE.set(o, p); return p;
 }
+R.figOf = figOf;      // 99-zr-greet-2-core.js：室內的人也要認得
 // 沈家姑娘是 51-hero-body 的主角替身
 const figOk = o => o && o.T && o.T.model === 'human' && !o.rival && !o.mate && !o.ally && !o.interior && !o.peer && !o.dead && !o.hp && (o.name || o.who || o.disc || o.cand || o.sl) && !/^(HERO|hero|沈家姑娘)$/.test(o.who || '');
 
