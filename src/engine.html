@@ -5891,7 +5891,7 @@ function update(dt){if(HIT.stop>0){HIT.stop-=dt;dt*=.06}const k=S.keys,P=S.playe
     const a=1-Math.exp(-dt*(P.fly?2.6:P.air?2.2:S.horse?2.4:9));P.vx=lerp(P.vx,tx,a);P.vz=lerp(P.vz,tz,a);
     if(P.dodge>0){const k2=Math.sqrt(P.dodge/DODGE_T);P.vx=P.ddir[0]*(MOVE.dodgeV0+MOVE.dodgeV1*k2);P.vz=P.ddir[1]*(MOVE.dodgeV0+MOVE.dodgeV1*k2)}
     const nx=clamp(P.x+P.vx*dt,XB.x0+MOVE.edge,XB.x1-MOVE.edge),nz=clamp(P.z+P.vz*dt,XB.z0+MOVE.edge,XB.z1-MOVE.edge);
-    if(S.horse&&waterH(nx,nz)-hAt(nx,nz)>1.35&&!P.air){P.vx*=.2;P.vz*=.2}else{const g0=hAt(P.x,P.z),ok=(x,z)=>(P.air||P.fly)?groundAt(x,z,P.y)<P.y+.35:((hAt(x,z)-g0)/(Math.hypot(x-P.x,z-P.z)+1e-4)<MOVE.slope||hAt(x,z)<waterH(x,z)+.3||xxPlat(x,z,P.y));
+    if(S.horse&&waterH(nx,nz)-hAt(nx,nz)>1.35&&!P.air){P.vx*=.2;P.vz*=.2}else{const g0=hAt(P.x,P.z),kerb=(x,z)=>{/*a low step (a kerb) stopped her at 60+ fps, where one frame is shorter than .3 m: judge the rise over .3 m whatever the frame rate*/const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);return d>1e-4&&d<.3&&hAt(x,z)-g0<.32&&(hAt(P.x+dx/d*.3,P.z+dz/d*.3)-g0)/.3<MOVE.slope},ok=(x,z)=>(P.air||P.fly)?groundAt(x,z,P.y)<P.y+.35:((hAt(x,z)-g0)/(Math.hypot(x-P.x,z-P.z)+1e-4)<MOVE.slope||kerb(x,z)||hAt(x,z)<waterH(x,z)+.3||xxPlat(x,z,P.y));
       if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z)){P.x=nx;P.vz*=.3}else if(ok(P.x,nz)){P.z=nz;P.vx*=.3}else{P.vx*=.3;P.vz*=.3}}
     rockCollide();mdCollide();bCollide();/*[XX] hook 11: XX.colliders*/xxCollide();if(xsol)xsol.step(P,spx,spz);
     const sp=Math.hypot(P.vx,P.vz);if(sp>.2&&!(P.dodge>0&&P.dback)){let d=Math.atan2(P.vx,P.vz)-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*clamp(dt*(S.horse?5:10),0,1)}
