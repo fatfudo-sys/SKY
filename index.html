@@ -12256,6 +12256,149 @@ const outfitWho = (F) => (F.stage === 'child' ? 'c' : F.stage === 'elder' ? 'e' 
 const withOutfits = (F) => ({ ...F.outfits, ...Object.fromEntries(Object.entries(OUTFIT_TABLE).filter(([, o]) => o.who.includes(outfitWho(F))).map(([k, o]) => [k, { ...o, colors: o.schemes[0][1] }])) });
 const outfitChoices = (F) => Object.entries(F.outfits).map(([id, o]) => ({ id, name: o.name, slots: o.slots, schemes: o.schemes || OUTFIT_SCHEMES[id] || PLAIN }));
 return {OUTFIT_TABLE,OUTFIT_SCHEMES,outfitWho,withOutfits,outfitChoices}});
+D('anim/clips_react',()=>{'use strict';
+const {addClips,add,drift,sm}=$R('anim/clips');
+const {hilt,SLOTS}=$R('anim/ik');
+const {MSTAND,BACK,foot,fingers}=$R('anim/clips_men');
+$R('anim/stance');
+const { sin, cos, PI, max } = Math, TAU = PI * 2, S = MSTAND.L;
+const H = (t, e, h, p, fin = 'soft', clav = [0, 0.05]) => ({ ...S, ik: 1, t, e, h, p, fin, clav }), F = (x, y, z, a = 0, yaw = 0.12, knee = [0.12, 0, 1], toe = 0) => ({ foot: [x, y, z], fr: [a, yaw, 0], toe, knee });
+const B = (hip, hipR, spine, chest, neck, head) => ({ hip, hipR, spine, chest, neck, head });
+const both = (P, k, x, y, z) => { add(P, 'L.' + k, x, y, z); add(P, 'R.' + k, x, y, z); };
+const REC = B([0, -0.060, -0.120], [-0.15, 0.12, 0], [-0.14, 0.05, 0], [-0.13, 0.06, 0], [0.20, -0.06, 0], [0.16, -0.08, 0.05]), GASP = { surprised: 0.75, sad: 0.25 };
+const startle = (L, R, o) => ({ dur: 6, out: 0.4, look: 0.6, breathe: 0.3, lag: 0.4, expr: GASP, keys: [{ t: 0, ...MSTAND, L: { ...L, ...F(0.006, 0, 0.03) }, R: { ...R, ...F(0.008, 0, -0.02) } }, { t: 0.08, R: { foot: [0.010, 0.055, -0.10], fr: [0.30, 0.2, 0] } }, { t: 0.17, ...REC, R: { ...F(0.014, 0, -0.215, 0, 0.42, [0.26, 0, 1]) } }, { t: 0.60, ...REC, hip: [0, -0.048, -0.110], spine: [-0.11, 0.05, 0] }],
+extra(P, t) { const k = sm(0.15, 0.5, t) * (0.6 + 0.4 * sin(t * 2.3)), q = 0.0035 * k * sin(t * 37); both(P, 't', q, q * 0.7, 0); add(P, 'head', q, 0, 0); }, ...o });
+const SHY = H([0.190, 1.400, 0.310], [0.84, -0.54, 0], [-0.06, 0.96, 0.10], [-0.20, 0.06, 0.97], 'palm', [0.12, 0.05]);
+const UPARM = { ...S, ik: 1, t: [0.225, 1.600, 0.080], e: [0.96, 0.10, -0.20], h: [0.10, 0.95, 0.15], p: [-0.10, -0.12, 0.96], fin: 'open', clav: [0.16, 0] };
+const run = (L, R, body, wave, o = {}) => ({ loop: true, dur: 1, gait: { speed: 3, step: o.step || 0.86, pow: 0.15 }, breathe: 0.2, look: 0, minFade: 0.22, expr: { surprised: 0.45, sad: 0.35 }, ...o, keys: [{ t: 0, ...MSTAND, ...body, L: { ...L }, R: { ...R } }],
+extra(P, t, { phase: f, stride: D, k }) {
+const st = 0.34, c = f * TAU, g = { D: D * st, st, lift: 0.085, kick: 0.13, heel: 0.80, strike: 0.02, yaw: 0.04, x: -0.020, z0: -0.02 }; foot(P, 'L', f, g); foot(P, 'R', (f + 0.5) % 1, g); P[0] = 0;
+const p = c - st * PI, n = cos(c), b = cos(2 * p), s = cos(p), q = sin(t * 1.85 - 0.75), bk = sm(0.30, 0.80, Math.abs(q)) * (q > 0 ? 1 : -1);
+add(P, 'hip', s * 0.010, -0.050 - 0.030 * b, 0.02); add(P, 'hipR', 0.10, -n * 0.13 * k, s * 0.03); add(P, 'spine', 0.02 * b, n * 0.08 + bk * 0.26, 0); add(P, 'chest', 0.02 * cos(2 * p - 0.6), n * 0.10 + bk * 0.36, 0); add(P, 'neck', -0.03 * b, bk * 0.46, 0); add(P, 'head', 0.04 * Math.abs(bk), bk * 0.62, bk * 0.05);
+wave(P, c); for (const s of ['L', 'R']) { P[KN[s]] = 0.03; fingers(P, t * 7, s, 2.5); } } });
+const KN = { L: SLOTS['L.knee'][0], R: SLOTS['R.knee'][0] };
+const wave = (P, c, ss = [['L', 0], ['R', PI]]) => { for (const [s, o] of ss) { const w = sin(c + o), v = cos(c + o), l = sin(c + o - 0.7); add(P, `${s}.t`, 0.045 * v, 0.055 * w, 0.075 * v); add(P, `${s}.h`, 0.30 * l, 0, 0.35 * cos(c + o - 0.7)); } };
+const LEAN = B([0, 0, 0], [0.06, 0, 0], [0.13, 0, 0], [0.03, 0, 0], [-0.02, 0, 0], [-0.14, 0, 0]);
+const DUCK = B([0, -0.500, -0.110], [0.20, 0, 0], [0.42, 0, 0], [0.26, 0, 0], [0.20, 0, 0], [0.24, 0, 0]), OUT = B([0, -0.480, -0.115], [0.12, 0, 0], [0.24, 0, 0], [0.10, 0, 0], [-0.04, 0, 0], [-0.12, 0, 0]);
+const LEGL = F(-0.004, 0, 0.150, 0, 0.10, [0.10, 0, 1]), LEGR = F(-0.002, 0.052, -0.120, 0.62, 0.06, [0.10, -0.1, 1], -0.55);
+const low = (body, L, R, o) => ({ loop: true, dur: 8, breathe: 1.6, look: 0, minFade: 0.34, ground: -0.03, expr: { sad: 0.5, surprised: 0.2 }, keys: [{ t: 0, ...MSTAND, ...body, L: { ...L, ...(o.kn ? o.kn[0] : LEGL) }, R: { ...R, ...(o.kn ? o.kn[1] : LEGR) } }], extra(P, t) { const q = 0.004 * (0.6 + 0.4 * sin(t * 1.9)) * sin(t * 33); add(P, 'chest', q, 0, 0); both(P, 't', 0, q, 0); add(P, 'head', q, 0, 0); if (o.scan) { const y = max(-1, Math.min(1, sin(t * 1.15) * 1.3)); add(P, 'neck', 0, y * 0.20, 0); add(P, 'head', 0, y * 0.38, -y * 0.05); add(P, 'chest', 0, y * 0.08, 0); } }, ...o });
+const CROWN = H([0.075, 1.640, 0.045], [0.94, 0.05, 0.34], [-0.80, 0.02, -0.60], [-0.34, -0.90, 0.26], 'cup', [0.12, 0.10]), CHIN = H([0.040, 1.285, 0.205], [0.80, -0.62, -0.05], [-0.50, 0.80, 0.20], [-0.40, -0.10, -0.90], 'soft');
+const HEART = H([0.028, 1.225, 0.178], [0.86, -0.46, -0.10], [-0.92, 0.34, 0.10], [-0.10, -0.12, -0.98], 'flat'), BROW = H([0.070, 1.520, 0.150], [0.88, -0.42, 0.10], [-0.86, 0.36, 0.10], [-0.10, 0.30, 0.94], 'soft', [0.08, 0.10]), HANG = { ...S };
+const relax = (o) => ({ dur: 3.6, out: 0.7, look: 0.2, breathe: 1.8, expr: { smile: 0.25, sad: 0.15 }, keys: [
+{ t: 0, ...MSTAND, ...B([0, -0.030, -0.010], [0.04, 0, 0], [0.10, 0, 0], [0.06, 0, 0], [0.14, 0, 0], [0.12, 0, 0]), L: { ...HEART, ...F(0.01, 0, 0.03) }, R: { ...HANG, ...F(0.01, 0, -0.03) } }, { t: 0.55, R: { ...BROW } }, { t: 1.05, neck: [0.10, 0.06, 0], head: [0.04, 0.10, 0.03], R: { ...BROW, t: [0.120, 1.525, 0.125] } }, { t: 1.7, spine: [0.03, 0, 0], chest: [-0.05, 0, 0], neck: [0.10, 0, 0], head: [-0.06, 0, 0], L: { ...HEART }, R: { ...HANG } }, { t: 2.6, ...MSTAND, L: { ...HEART, t: [0.06, 1.12, 0.19] }, R: { ...HANG } }, { t: 3.6, L: { ...HANG, ...F(0.01, 0, 0.03) } }], ...o });
+const SIDEON = B([-0.006, -0.078, -0.004], [0.04, -0.26, 0], [0.03, -0.08, 0], [-0.01, -0.08, 0], [0.04, 0.16, 0], [0.00, 0.22, 0]), STEP = [F(0.014, 0, 0.165, 0, 0.14, [0.14, 0, 1]), F(0.030, 0, -0.165, 0, 0.66, [0.46, 0, 1])], SKIRT = [F(0.006, 0, 0.105, 0, 0.12, [0.10, 0, 1]), F(0.020, 0, -0.115, 0, 0.60, [0.40, 0, 1])];
+const ward = (L, R, o = {}, body = SIDEON, [a, b] = o.near ? SKIRT : STEP) => ({ loop: true, dur: 10, breathe: 1, look: 0.9, minFade: 0.3, expr: { angry: 0.32 }, ...o, keys: [{ t: 0, ...MSTAND, ...body, ...(o.near && { hip: [0, -0.045, -0.004] }), hold: o.hold || [0, 0, 0, 0], L: { ...L, ...(o.near === 'R' ? b : a) }, R: { ...R, ...(o.near === 'R' ? a : b) } }],
+extra(P, t) { const w = drift(t * 0.9), b = sin(t * 1.7); add(P, 'hip', w * 0.006, 0.004 * b, 0.010 * w); add(P, 'L.t', 0, 0.005 * b, 0.004 * w); add(P, 'R.t', 0, 0.004 * sin(t * 1.7 - 0.5), 0); add(P, 'head', 0, 0.02 * w, 0); } });
+const PUSH = H([0.045, 1.330, 0.400], [0.72, -0.68, 0], [-0.10, 0.90, 0.30], [-0.10, -0.30, 0.95], 'palm', [0.02, 0.14]), RIB = H([0.120, 1.110, 0.150], [0.70, -0.20, -0.68], [-0.20, 0.55, 0.80], [-0.72, -0.10, 0.45], 'palm'), SEAL = H([0.030, 1.250, 0.245], [0.86, -0.50, 0], [-0.16, 0.96, 0.10], [-0.92, -0.14, -0.20], 'sword', [0, 0.08]);
+const W = (t, e, a, x, clav = [0, 0.08]) => ({ ...S, ik: 1, t, e, clav, ...hilt(a, x), fin: 'fist' });
+const TALL = B([0, -0.012, 0], [0, -0.06, 0], [-0.015, 0, 0], [-0.045, -0.03, 0], [0.08, 0.04, 0], [-0.01, 0.05, 0]);
+const K = { H, W, F, B, startle, run, low, relax, ward, wave, S, LEAN, DUCK, OUT, UPARM, CROWN, HEART, PUSH, RIB, SEAL, SIDEON, TALL };
+addClips({
+startle: startle(SHY, { ...SHY, t: [0.170, 1.290, 0.350] }), panic: run(UPARM, UPARM, LEAN, wave), huddle: low(DUCK, CROWN, { ...CROWN, t: [0.090, 1.610, 0.000] }, {}), peek: low(OUT, CROWN, CHIN, { scan: 1, look: 0.35 }), relax: relax(),
+guard: ward(PUSH, RIB), palm: ward(PUSH, RIB), calm: { ...ward({ ...BACK }, H([0.080, 1.330, 0.360], [0.76, -0.64, -0.05], [-0.06, 0.95, 0.20], [-0.10, -0.20, 0.97], 'palm', [0, 0.12]), { expr: {} }, TALL) },
+half: ward({ ...RIB, t: [0.170, 1.010, 0.110] }, W([-0.020, 1.090, 0.200], [0.86, -0.46, 0.10], [0.26, -0.34, -0.90], [0.15, -0.90, 0.40], [0, 0.22]), { half: 1, scab: true, expr: { angry: 0.2 } }, { ...SIDEON, hipR: [0.02, 0.06, 0], chest: [0, 0.10, 0], spine: [0.02, 0.06, 0], neck: [0.04, -0.06, 0], head: [0, -0.10, 0] }),
+sword_guard: ward(SEAL, W([0.150, 1.170, 0.290], [0.85, -0.50, -0.15], [-0.06, 0.34, 0.94], [0, -0.94, 0.34])), saber_guard: ward({ ...PUSH, t: [0.050, 1.250, 0.330] }, W([0.215, 1.215, 0.190], [0.88, -0.30, -0.35], [0.10, 0.62, 0.78], [0.05, -0.78, 0.62])),
+long_guard: ward({ ...S, ik: 1, t: [-0.02, 1.02, 0.18], e: [0.80, -0.55, -0.10], fin: 'cup', clav: [0, 0.10] }, W([0.090, 1.120, 0.270], [0.86, -0.48, -0.12], [0.34, 0.80, 0.50], [-0.10, -0.50, 0.86], [0, 0.12]), { hold: [1, 0, 0, 0] }),
+});
+return {K}});
+D('people/clips_mei',()=>{'use strict';
+const {addClips,add,drift,sm,hash,CLIPS}=$R('anim/clips');
+const {fingers}=$R('anim/clips_men');
+const {WSTAND}=$R('anim/clips_women');
+const F = (a) => a.flat();
+const LF = { L: { foot: [0.000, 0, -0.022], fr: [0, 0.14, 0], toe: 0, knee: [0.06, 0, 1] }, R: { foot: [0.000, 0, 0.022], fr: [0, 0.18, 0], toe: 0, knee: [0.08, 0, 1] } };
+const LB = { hip: [-0.006, -0.008, -0.008], hipR: [0.01, 0.05, -0.012], spine: [0.006, 0.02, 0.012], chest: [-0.012, 0.03, 0.008], neck: [0.080, 0.03, -0.035], head: [0.000, 0.07, -0.085] };
+const PALM = { clav: [-0.02, 0.05], ik: 1, t: [0.066, 1.040, 0.246], e: [0.98, -0.18, -0.10], h: [-0.93, 0.02, 0.36], p: [-0.06, 0.98, 0.16], fin: F([[0.10, 0.10, 0.25], [0.10, 0.12, -0.04], [0.10, 0.12, 0], [0.12, 0.14, 0.04], [0.16, 0.16, 0.08]]) };
+const SIDE = { clav: [-0.01, 0.07], ik: 1, t: [0.092, 1.086, 0.198], e: [0.98, -0.16, -0.10], h: [-0.34, 0.08, 0.94], p: [-0.93, -0.14, -0.33], fin: F([[0.25, 0.30, 0.15], [0.34, 0.34, 0.02], [0.36, 0.38, 0], [0.38, 0.40, -0.02], [0.42, 0.42, -0.04]]) };
+const lL = { ...WSTAND.L, ...PALM, ...LF.L }, lR = { ...WSTAND.R, ...SIDE, ...LF.R };
+const p_lian_idle = { as: 'idle', loop: true, dur: 20, carry: 1, expr: { smile: 0.20 }, breathe: 0.9, look: 0.8, keys: [{ t: 0, ...WSTAND, ...LB, L: lL, R: lR }],
+extra(P, t) { const w = drift(t * 0.6) * 0.7, n = Math.floor(t / 10), u = t / 10 - n, d = sm(0.10, 0.20, u) * (1 - sm(0.38, 0.48, u)), g = sm(0.55, 0.66, u) * (1 - sm(0.86, 0.96, u)) * (hash(n + 4) < 0.5 ? 1 : 0.6);
+add(P, 'hip', w * 0.006, -0.001 * Math.abs(w), 0); add(P, 'spine', 0, 0, -w * 0.008); add(P, 'neck', 0.08 * d, 0.06 * g, -0.03 * g); add(P, 'head', 0.10 * d, 0.10 * g - 0.05 * d, -0.06 * g + 0.05 * d + 0.010 * drift(t, 1)); fingers(P, t, 'L', 0.4); fingers(P, t + 3, 'R', 0.6); } };
+const TUCK = { clav: [0.10, 0.06], ik: 1, t: [0.150, 1.470, 0.120], e: [0.92, -0.34, 0.10], h: [-0.34, 0.80, -0.50], p: [-0.62, -0.36, -0.70], fin: F([[0.30, 0.30, 0], [0.18, 0.26, 0], [0.30, 0.38, 0], [0.44, 0.50, 0], [0.54, 0.58, 0]]) };
+const EAR = { neck: [0.07, -0.05, 0.05], head: [0.02, -0.12, 0.10] };
+const p_lian_ear = { dur: 4.6, out: 0.6, carry: 1, look: 0.2, breathe: 0.8, expr: { smile: 0.35 }, keys: [
+{ t: 0, ...WSTAND, ...LB, L: lL, R: lR }, { t: 0.70, ...EAR, R: { ...TUCK, t: [0.140, 1.440, 0.175] } }, { t: 1.10, ...EAR, R: { ...TUCK, t: [0.135, 1.480, 0.130] } }, { t: 1.55, ...EAR, R: { ...TUCK, t: [0.158, 1.450, 0.070] } }, { t: 2.00, ...EAR, R: { ...TUCK, t: [0.166, 1.425, 0.058] } }, { t: 3.10, neck: [0.07, -0.06, 0.06], head: [0.00, -0.16, 0.13], R: { ...TUCK, t: [0.168, 1.427, 0.060] } }, { t: 3.75, neck: [0.05, 0, 0], head: [-0.03, 0, -0.04], R: { ...SIDE, t: [0.130, 1.180, 0.200] } }, { t: 4.6, ...LB, L: lL, R: lR }],
+extra(P, t) { fingers(P, t, 'L', 0.4); } };
+const SAY = { ...SIDE, t: [0.170, 1.120, 0.250], h: [-0.10, 0.52, 0.85], p: [-0.62, 0.62, -0.48], fin: F([[0.12, 0.14, 0.1], [0.10, 0.16, 0], [0.16, 0.24, 0], [0.24, 0.32, 0], [0.30, 0.36, 0]]) };
+const p_lian_talk = { ...p_lian_idle, as: 'talk', dur: 8, expr: { smile: 0.40 }, look: 1, minFade: 0.35, keys: [{ t: 0, ...WSTAND, ...LB, head: [0, 0.02, -0.04], L: lL, R: lR }, { t: 1.4, head: [0.02, 0, 0.03], R: SAY }, { t: 2.6, head: [0.05, 0.02, -0.02], R: { ...SAY, t: [0.190, 1.100, 0.255] } }, { t: 3.8, head: [0, 0.02, -0.05], R: SIDE }, { t: 6.4, head: [0.03, -0.02, -0.02], R: SIDE }] };
+const p_lian_walk = { ...CLIPS.w_walk, carry: 1, keys: [{ t: 0, ...WSTAND, L: { ...WSTAND.L, ...PALM }, R: { ...WSTAND.R, ...SIDE } }], extra(P, t, c) { CLIPS.w_walk.extra(P, t, c); const n = Math.cos(c.phase * Math.PI * 2); add(P, 'chest', 0, -n * 0.10 * c.k, 0); add(P, 'spine', 0, -n * 0.02 * c.k, 0); } };
+const BF = { L: { foot: [0.010, 0, 0.050], fr: [0, 0.26, 0], toe: 0, knee: [0.14, 0, 1] }, R: { foot: [0.012, 0, -0.026], fr: [0, 0.30, 0], toe: 0, knee: [0.14, 0, 1] } };
+const BB = { hip: [-0.022, -0.012, -0.010], hipR: [0, 0.06, -0.050], spine: [-0.020, 0, 0.036], chest: [-0.058, -0.02, 0.020], neck: [0.04, -0.03, 0], head: [-0.035, -0.04, 0.020] };
+const HIP = { clav: [0.02, -0.02], ik: 1, t: [0.176, 1.052, 0.000], e: [0.86, 0.06, -0.50], h: [-0.50, -0.52, 0.70], p: [-0.84, 0.30, -0.42], fin: F([[0.10, 0.10, -0.2], [0.40, 0.60, 0], [0.48, 0.70, 0], [0.54, 0.74, 0], [0.58, 0.74, 0]]) };
+const HILT = { clav: [-0.02, -0.02], ik: 1, t: [0.182, 1.000, 0.095], e: [0.80, -0.10, -0.62], h: [-0.42, -0.62, 0.66], p: [-0.86, -0.10, -0.50], fin: 'rest' };
+const bL = { ...WSTAND.L, ...HILT, ...BF.L }, bR = { ...WSTAND.R, ...HIP, ...BF.R };
+const p_bondf_idle = { as: 'idle', loop: true, dur: 16, scab: true, expr: { smile: 0.30 }, breathe: 1, look: 1, keys: [{ t: 0, ...WSTAND, ...BB, L: bL, R: bR }],
+extra(P, t) { const w = drift(t * 0.9), n = Math.floor(t / 5.3), u = t / 5.3 - n, g = (hash(n + 5) - 0.5) * 2 * sm(0.30, 0.40, u) * (1 - sm(0.76, 0.88, u)), b = sm(0.1, 0.2, u) * (1 - sm(0.34, 0.44, u)) * (n % 2), y = Math.abs(Math.sin(t * 5.2)) * b;
+add(P, 'hip', w * 0.006, 0.003 * y, 0); add(P, 'hipR', 0, 0, 0.010 * y); add(P, 'chest', 0, g * 0.06, 0); add(P, 'neck', 0, g * 0.14, 0); add(P, 'head', -0.03 * Math.abs(g), g * 0.26, 0.05 * g + 0.014 * drift(t, 1)); fingers(P, t, 'R', 0.7); } };
+const KNOT = { clav: [0.22, -0.04], ik: 1, t: [0.082, 1.560, -0.150], e: [0.92, 0.24, 0.30], h: [-0.86, 0.26, -0.44], p: [-0.10, 0.10, 0.99], fin: F([[0.40, 0.30, 0.1], [0.40, 0.55, 0], [0.56, 0.72, 0], [0.64, 0.78, 0], [0.70, 0.80, 0]]) };
+const PULL = { ...KNOT, t: [0.150, 1.545, -0.150], h: [-0.70, 0.30, -0.64] }, UPB = { hip: [-0.006, -0.010, 0], hipR: [0, 0.02, -0.012], spine: [-0.05, 0, 0.008], chest: [-0.085, 0, 0.004], neck: [0.12, 0, 0], head: [0.09, 0, 0.02] };
+const p_bondf_band = { dur: 4.4, out: 0.6, look: 0.3, breathe: 0.7, expr: { smile: 0.55, joy: 0.35 }, keys: [
+{ t: 0, ...WSTAND, ...BB, L: bL, R: bR }, { t: 0.75, ...UPB, L: { ...KNOT, t: [0.140, 1.500, -0.02] }, R: { ...KNOT, t: [0.140, 1.500, -0.02] } }, { t: 1.10, ...UPB, L: KNOT, R: KNOT }, { t: 1.55, ...UPB, L: KNOT, R: KNOT }, { t: 1.80, ...UPB, head: [0.05, 0, 0.02], L: PULL, R: PULL }, { t: 2.20, ...UPB, head: [0.05, 0, 0.02], L: PULL, R: PULL },
+{ t: 2.75, ...BB, head: [-0.05, 0.18, 0.08], L: { ...HILT, t: [0.230, 1.120, 0.080] }, R: { ...HIP, t: [0.230, 1.140, 0.060] } }, { t: 3.10, ...BB, head: [-0.06, -0.12, -0.05], L: bL, R: bR }, { t: 4.4, ...BB, L: bL, R: bR }] };
+addClips({ p_lian_idle, p_lian_ear, p_lian_talk, p_lian_walk, p_bondf_idle, p_bondf_band });
+return {PALM,SIDE}});
+D('people/clips_su',()=>{'use strict';
+const {addClips,add,drift,sm,hash}=$R('anim/clips');
+const {fingers}=$R('anim/clips_men');
+const {WSTAND}=$R('anim/clips_women');
+const FEET = { L: { foot: [0.002, 0, 0.026], fr: [0, 0.10, 0], toe: 0, knee: [0.05, 0, 1] }, R: { foot: [0.000, 0, -0.030], fr: [0, 0.20, 0], toe: 0, knee: [0.08, 0, 1] } };
+const BODY = { hip: [0.004, -0.010, -0.020], hipR: [0.050, 0.04, 0.010], spine: [0.055, 0.02, -0.008], chest: [0.030, 0.03, -0.004], neck: [0.03, 0.02, 0], head: [-0.055, 0.02, 0.05] };
+const UNDER = { clav: [-0.02, 0.06], ik: 1, t: [0.176, 0.962, 0.150], e: [0.86, -0.30, -0.42], h: [-0.80, -0.06, 0.60], p: [-0.12, 0.98, 0.10], fin: 'cup' };
+const LID = { clav: [0.00, 0.08], ik: 1, t: [0.040, 1.124, 0.226], e: [0.90, -0.40, -0.10], h: [-0.95, -0.20, 0.22], p: [-0.10, -0.96, -0.20], fin: [[0.10, 0.20, 0.10], [0.16, 0.26, -0.05], [0.22, 0.32, 0], [0.28, 0.36, 0.04], [0.34, 0.40, 0.08]].flat() };
+const L0 = { ...WSTAND.L, ...UNDER, ...FEET.L }, R0 = { ...WSTAND.R, ...LID, ...FEET.R };
+const p_su_idle = { as: 'idle', loop: true, dur: 18, expr: { smile: 0.22 }, breathe: 1, look: 1, keys: [{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }],
+extra(P, t) { const w = drift(t * 0.7) * 0.8, n = Math.floor(t / 9), u = t / 9 - n, d = sm(0.40, 0.50, u) * (1 - sm(0.72, 0.84, u)), g = (hash(n + 3) - 0.5) * 2 * sm(0.05, 0.14, u) * (1 - sm(0.30, 0.38, u));
+add(P, 'hip', w * 0.007, -0.0015 * Math.abs(w), 0); add(P, 'spine', 0, 0, -w * 0.010); add(P, 'neck', 0.12 * d, g * 0.10 + 0.08 * d, 0); add(P, 'head', 0.17 * d - 0.03 * Math.abs(g) + 0.010 * drift(t, 4), g * 0.20 + 0.10 * d, 0.03 * g + 0.012 * drift(t, 1)); fingers(P, t, 'L', 0.7); fingers(P, t + 3, 'R', 1.0); } };
+const RUB = { clav: [0.08, 0.12], ik: 1, t: [0.040, 1.468, 0.212], e: [0.86, -0.50, 0.10], h: [-0.86, 0.42, 0.30], p: [-0.16, -0.40, 0.90], fin: [[0.30, 0.30, 0], [0.55, 0.60, 0], [0.62, 0.70, 0], [0.70, 0.76, 0], [0.76, 0.80, 0]].flat() };
+const p_su_pat = { dur: 4.2, out: 0.6, look: 0.35, breathe: 0.7, expr: { smile: 0.55, joy: 0.30 }, keys: [
+{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 0.35, neck: [0.14, 0.10, 0], head: [0.13, 0.12, 0.06], R: { ...LID, t: [0.062, 1.205, 0.205] } }, { t: 0.60, R: { ...LID, t: [0.052, 1.132, 0.212] } }, { t: 0.82, R: { ...LID, t: [0.062, 1.190, 0.205] } }, { t: 1.05, neck: [0.14, 0.10, 0], head: [0.13, 0.12, 0.06], R: { ...LID } },
+{ t: 1.65, neck: [0.04, 0.02, 0], head: [-0.02, 0.0, 0.03], R: { ...RUB, t: [0.080, 1.400, 0.250] } }, { t: 2.05, neck: [0.06, 0, 0], head: [0.03, -0.04, 0.06], R: { ...RUB } }, { t: 2.30, R: { ...RUB, t: [0.056, 1.474, 0.212] } }, { t: 2.55, R: { ...RUB, t: [0.034, 1.466, 0.212] } }, { t: 2.85, neck: [0.06, 0, 0], head: [0.02, -0.05, 0.08], R: { ...RUB, t: [0.056, 1.468, 0.214] } }, { t: 3.45, neck: [0.03, 0.02, 0], head: [-0.04, 0, 0.08], R: { ...LID, t: [0.050, 1.200, 0.260] } }, { t: 4.2, ...BODY, L: L0, R: R0 }],
+extra(P, t) { fingers(P, t, 'L', 0.7); } };
+addClips({ p_su_idle, p_su_pat });
+return {UNDER,LID}});
+D('people/clips_bai',()=>{'use strict';
+const {addClips,add,drift,sm}=$R('anim/clips');
+const {fingers}=$R('anim/clips_men');
+const {WSTAND}=$R('anim/clips_women');
+const FEET = { L: { foot: [-0.004, 0, 0.066], fr: [0, 0.04, 0], toe: 0, knee: [0.02, 0, 1] }, R: { foot: [0.006, 0, -0.050], fr: [0, 0.55, 0], toe: 0, knee: [0.26, 0, 1] } };
+const BODY = { turn: -0.52, hip: [-0.022, -0.010, -0.018], hipR: [0.02, 0.02, -0.040], spine: [-0.030, 0.04, 0.034], chest: [-0.040, 0.10, 0.022], neck: [0.05, 0.16, 0.01], head: [0.05, 0.22, -0.05] };
+const VEIL = { clav: [0.05, 0.12], ik: 1, t: [-0.010, 1.247, 0.235], e: [0.80, -0.60, 0.02], h: [-0.94, 0.28, 0.16], p: [-0.10, 0.06, -0.99], fin: 'fist' };
+const LOW = { clav: [0.00, 0.06], ik: 1, t: [0.120, 1.120, 0.240], e: [0.86, -0.46, -0.10], h: [-0.86, 0.10, 0.40], p: [-0.10, 0.10, -0.99], fin: 'fist' };
+const HOLD = { clav: [-0.02, 0.06], ik: 1, t: [0.030, 1.082, 0.200], e: [0.90, -0.40, -0.14], h: [-0.97, 0.12, 0.18], p: [-0.16, 0.10, -0.97], fin: [[0.10, 0.16, 0], [0.16, 0.22, 0.02], [0.22, 0.28, 0], [0.28, 0.32, -0.01], [0.34, 0.36, -0.03]].flat() };
+const L0 = { ...WSTAND.L, ...HOLD, ...FEET.L }, R0 = { ...WSTAND.R, ...VEIL, ...FEET.R };
+const p_bai_idle = { as: 'idle', loop: true, dur: 20, expr: { smile: 0.34 }, breathe: 0.9, look: 0.8, keys: [
+{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 5.2, ...BODY, R: { ...VEIL } }, { t: 6.1, head: [0.02, 0.22, 0.07], R: { ...LOW } }, { t: 16.6, head: [0.03, 0.22, 0.06], R: { ...LOW, t: [0.122, 1.114, 0.238] } }, { t: 17.6, ...BODY, R: { ...VEIL } }],
+extra(P, t) { const w = drift(t * 0.55) * 0.7; add(P, 'hip', w * 0.007, 0, 0); add(P, 'spine', 0, 0, -w * 0.008); add(P, 'neck', 0, 0.02 * drift(t, 2), 0); add(P, 'head', 0.010 * drift(t, 4), 0.02 * drift(t, 5), 0.012 * drift(t, 1)); const k = 1 - sm(5.0, 6.0, t) * (1 - sm(16.8, 17.8, t)); add(P, 'R.h', 0, 0.035 * Math.sin(t * 2.4) * k, 0.02 * Math.sin(t * 2.4 + 0.5) * k); fingers(P, t, 'L', 0.9); } };
+const CRAWL = { clav: [0.02, 0.10], ik: 1, t: [0.092, 1.300, 0.245], e: [0.82, -0.56, -0.05], h: [-0.70, 0.62, 0.30], p: [-0.30, -0.55, 0.60], fin: 'orchid' };
+const p_bai_pet = { dur: 4.4, out: 0.7, look: 0.15, breathe: 0.7, expr: { smile: 0.62 }, keys: [
+{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 0.7, R: { ...LOW } }, { t: 1.1, neck: [0.10, 0.04, 0], head: [0.16, 0.06, 0.10], L: { ...CRAWL }, R: { ...LOW, t: [0.090, 1.080, 0.200] } }, { t: 2.0, L: { ...CRAWL, h: [-0.74, 0.56, 0.36], p: [-0.50, -0.30, 0.72] } }, { t: 3.2, neck: [0.10, 0.04, 0], head: [0.13, 0.10, 0.12], L: { ...CRAWL }, R: { ...LOW, t: [0.090, 1.080, 0.200] } }, { t: 4.4, ...BODY, L: L0, R: R0 }],
+extra(P, t) { fingers(P, t * 1.4, 'L', 1.4); } };
+addClips({ p_bai_idle, p_bai_pet });
+return {HOLD}});
+D('people/clips_fear',()=>{'use strict';
+const {addClips,add}=$R('anim/clips');
+const {K}=$R('anim/clips_react');
+const {PALM,SIDE}=$R('people/clips_mei');
+const {UNDER}=$R('people/clips_su');
+const {HOLD}=$R('people/clips_bai');
+const { H, W, B, F, S, startle, run, low, relax, ward, wave } = K, pot = { carry: 2 };
+const HUG = { ...S, ...PALM, t: [0.050, 1.105, 0.205], h: [-0.90, 0.02, 0.40], clav: [0.06, 0.12] }, MOUTH = H([0.050, 1.290, 0.215], [0.84, -0.54, 0.05], [-0.62, 0.78, 0.06], [-0.40, -0.26, -0.88], 'soft', [0.08, 0.10]);
+const HIGH = { ...K.UPARM, t: [0.200, 1.610, 0.080] }, LID = { ...S, ...SIDE, t: [0.040, 1.215, 0.225], h: [-0.86, -0.10, 0.50], p: [-0.10, -0.96, -0.26] };
+const KNEE = { hip: [0, -0.545, -0.165], kn: [F(-0.010, 0.05, -0.30, 1.1, 0.04, [0.06, -0.5, 1], -0.7), F(-0.008, 0.05, -0.33, 1.1, 0.04, [0.06, -0.5, 1], -0.7)], minFade: 0.45, ground: 0.012, ...pot }, LAP = { ...HUG, t: [0.030, 1.125, 0.225] };
+const lian = {
+startle: startle(HUG, MOUTH, { ...pot, expr: { surprised: 0.85, sad: 0.15 } }),
+panic: run(HUG, HIGH, K.LEAN, (P, c) => { wave(P, c, [['R', Math.PI]]); add(P, 'L.t', 0, 0.010 * Math.cos(c * 2), 0); }, { ...pot, step: 0.72 }),
+huddle: low({ ...K.DUCK, hip: KNEE.hip, hipR: [0.10, 0, 0], spine: [0.50, 0, 0] }, LAP, K.CROWN, KNEE), peek: low({ ...K.OUT, hip: [0, -0.545, -0.165] }, LAP, K.CROWN, { ...KNEE, scan: 1, look: 0.35 }),
+};
+{ const R = relax(pot), [a] = R.keys, L = { ...S, ...PALM, foot: a.L.foot }, r = (x) => ({ ...S, ...x, foot: a.R.foot }); lian.relax = { ...R, expr: { smile: 0.45 }, keys: [
+{ ...a, L: { ...L, t: [0.055, 1.120, 0.225] }, R: r(LID) }, { t: 0.5, neck: [0.16, 0.04, 0], head: [0.20, 0.10, 0.04], R: r(LID) }, { t: 0.9, neck: [0.16, 0.04, 0], head: [0.20, 0.08, 0.02], R: r({ ...LID, t: [0.045, 1.245, 0.222] }) }, { t: 1.5, spine: [0.02, 0, 0], chest: [-0.06, 0, 0], neck: [0.08, 0, 0], head: [-0.05, 0.02, 0.07], R: r({ ...K.HEART, t: [0.035, 1.275, 0.165] }) }, { t: 2.7, chest: [-0.03, 0, 0], head: [0, 0.03, -0.05], R: r(K.HEART) }, { t: 3.6, ...B([0, -0.008, 0], [0, 0, 0], [0, 0, 0], [-0.02, 0, 0], [0.08, 0, 0], [0, 0, -0.04]), L, R: r(SIDE) }] }; }
+const su = { palm: ward({ ...S, ...UNDER }, { ...K.PUSH, t: [0.020, 1.340, 0.440] }, { expr: { angry: 0.22 }, near: 'R' }, { ...K.SIDEON, hipR: [0.04, 0.24, 0], spine: [0.03, 0.08, 0], chest: [-0.01, 0.08, 0], neck: [0.04, -0.14, 0], head: [0, -0.20, 0] }) }; su.guard = su.palm;
+const bai = { palm: ward({ ...S, ...HOLD, ...K.SEAL, t: [0.070, 1.240, 0.215] }, H([0.120, 1.245, 0.370], [0.80, -0.60, -0.05], [-0.16, 0.92, 0.26], [-0.10, -0.20, 0.97], 'fist', [0, 0.12]), { fan: 1, near: 'R', expr: { smile: 0.30 } }, { ...K.SIDEON, hipR: [0.02, 0.22, -0.02], spine: [0, 0.08, 0.02], chest: [-0.03, 0.10, 0], neck: [0.05, -0.14, 0], head: [0.03, -0.20, -0.04] }) }; bai.guard = bai.palm;
+const lin = { sword_guard: ward({ ...K.SEAL, t: [0.060, 1.300, 0.330], h: [-0.10, 0.60, 0.80] }, W([0.165, 1.235, 0.245], [0.92, -0.26, -0.20], [0.62, 0.04, 0.78], [0.05, -0.98, 0], [0.08, 0]), { expr: { angry: 0.18 }, near: 'L' }) };
+const awu = { saber_guard: ward({ ...K.PUSH, t: [0.020, 1.225, 0.300], h: [-0.30, 0.88, 0.30] }, W([0.215, 1.130, 0.210], [0.88, -0.36, -0.30], [0.42, 0.66, 0.62], [-0.20, -0.60, 0.78]), { expr: { angry: 0.42 } }) };
+const FEAR = {}; const all = {}; for (const [w, C] of Object.entries({ lian, su, bai, lin, awu })) { FEAR[w] = {}; for (const k in C) { const n = `p_${w}_${k}`; all[n] = { ...C[k], as: k }; FEAR[w][k] = n; } }
+addClips(all);
+return {FEAR}});
 D('people/clips_fang',()=>{'use strict';
 const {addClips,add,drift,sm,hash}=$R('anim/clips');
 const {MSTAND,fingers}=$R('anim/clips_men');
@@ -12292,44 +12435,6 @@ const p_lin_cloth = { dur: 4.6, out: 0.7, look: 0.1, breathe: 0.7, expr: { sad: 
 extra(P, t) { fingers(P, t, 'L', 0.8); } };
 addClips({ p_lin_idle, p_lin_cloth });
 return {}});
-D('people/clips_su',()=>{'use strict';
-const {addClips,add,drift,sm,hash}=$R('anim/clips');
-const {fingers}=$R('anim/clips_men');
-const {WSTAND}=$R('anim/clips_women');
-const FEET = { L: { foot: [0.002, 0, 0.026], fr: [0, 0.10, 0], toe: 0, knee: [0.05, 0, 1] }, R: { foot: [0.000, 0, -0.030], fr: [0, 0.20, 0], toe: 0, knee: [0.08, 0, 1] } };
-const BODY = { hip: [0.004, -0.010, -0.020], hipR: [0.050, 0.04, 0.010], spine: [0.055, 0.02, -0.008], chest: [0.030, 0.03, -0.004], neck: [0.03, 0.02, 0], head: [-0.055, 0.02, 0.05] };
-const UNDER = { clav: [-0.02, 0.06], ik: 1, t: [0.176, 0.962, 0.150], e: [0.86, -0.30, -0.42], h: [-0.80, -0.06, 0.60], p: [-0.12, 0.98, 0.10], fin: 'cup' };
-const LID = { clav: [0.00, 0.08], ik: 1, t: [0.040, 1.124, 0.226], e: [0.90, -0.40, -0.10], h: [-0.95, -0.20, 0.22], p: [-0.10, -0.96, -0.20], fin: [[0.10, 0.20, 0.10], [0.16, 0.26, -0.05], [0.22, 0.32, 0], [0.28, 0.36, 0.04], [0.34, 0.40, 0.08]].flat() };
-const L0 = { ...WSTAND.L, ...UNDER, ...FEET.L }, R0 = { ...WSTAND.R, ...LID, ...FEET.R };
-const p_su_idle = { as: 'idle', loop: true, dur: 18, expr: { smile: 0.22 }, breathe: 1, look: 1, keys: [{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }],
-extra(P, t) { const w = drift(t * 0.7) * 0.8, n = Math.floor(t / 9), u = t / 9 - n, d = sm(0.40, 0.50, u) * (1 - sm(0.72, 0.84, u)), g = (hash(n + 3) - 0.5) * 2 * sm(0.05, 0.14, u) * (1 - sm(0.30, 0.38, u));
-add(P, 'hip', w * 0.007, -0.0015 * Math.abs(w), 0); add(P, 'spine', 0, 0, -w * 0.010); add(P, 'neck', 0.12 * d, g * 0.10 + 0.08 * d, 0); add(P, 'head', 0.17 * d - 0.03 * Math.abs(g) + 0.010 * drift(t, 4), g * 0.20 + 0.10 * d, 0.03 * g + 0.012 * drift(t, 1)); fingers(P, t, 'L', 0.7); fingers(P, t + 3, 'R', 1.0); } };
-const RUB = { clav: [0.08, 0.12], ik: 1, t: [0.040, 1.468, 0.212], e: [0.86, -0.50, 0.10], h: [-0.86, 0.42, 0.30], p: [-0.16, -0.40, 0.90], fin: [[0.30, 0.30, 0], [0.55, 0.60, 0], [0.62, 0.70, 0], [0.70, 0.76, 0], [0.76, 0.80, 0]].flat() };
-const p_su_pat = { dur: 4.2, out: 0.6, look: 0.35, breathe: 0.7, expr: { smile: 0.55, joy: 0.30 }, keys: [
-{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 0.35, neck: [0.14, 0.10, 0], head: [0.13, 0.12, 0.06], R: { ...LID, t: [0.062, 1.205, 0.205] } }, { t: 0.60, R: { ...LID, t: [0.052, 1.132, 0.212] } }, { t: 0.82, R: { ...LID, t: [0.062, 1.190, 0.205] } }, { t: 1.05, neck: [0.14, 0.10, 0], head: [0.13, 0.12, 0.06], R: { ...LID } },
-{ t: 1.65, neck: [0.04, 0.02, 0], head: [-0.02, 0.0, 0.03], R: { ...RUB, t: [0.080, 1.400, 0.250] } }, { t: 2.05, neck: [0.06, 0, 0], head: [0.03, -0.04, 0.06], R: { ...RUB } }, { t: 2.30, R: { ...RUB, t: [0.056, 1.474, 0.212] } }, { t: 2.55, R: { ...RUB, t: [0.034, 1.466, 0.212] } }, { t: 2.85, neck: [0.06, 0, 0], head: [0.02, -0.05, 0.08], R: { ...RUB, t: [0.056, 1.468, 0.214] } }, { t: 3.45, neck: [0.03, 0.02, 0], head: [-0.04, 0, 0.08], R: { ...LID, t: [0.050, 1.200, 0.260] } }, { t: 4.2, ...BODY, L: L0, R: R0 }],
-extra(P, t) { fingers(P, t, 'L', 0.7); } };
-addClips({ p_su_idle, p_su_pat });
-return {}});
-D('people/clips_bai',()=>{'use strict';
-const {addClips,add,drift,sm}=$R('anim/clips');
-const {fingers}=$R('anim/clips_men');
-const {WSTAND}=$R('anim/clips_women');
-const FEET = { L: { foot: [-0.004, 0, 0.066], fr: [0, 0.04, 0], toe: 0, knee: [0.02, 0, 1] }, R: { foot: [0.006, 0, -0.050], fr: [0, 0.55, 0], toe: 0, knee: [0.26, 0, 1] } };
-const BODY = { turn: -0.52, hip: [-0.022, -0.010, -0.018], hipR: [0.02, 0.02, -0.040], spine: [-0.030, 0.04, 0.034], chest: [-0.040, 0.10, 0.022], neck: [0.05, 0.16, 0.01], head: [0.05, 0.22, -0.05] };
-const VEIL = { clav: [0.05, 0.12], ik: 1, t: [-0.010, 1.247, 0.235], e: [0.80, -0.60, 0.02], h: [-0.94, 0.28, 0.16], p: [-0.10, 0.06, -0.99], fin: 'fist' };
-const LOW = { clav: [0.00, 0.06], ik: 1, t: [0.120, 1.120, 0.240], e: [0.86, -0.46, -0.10], h: [-0.86, 0.10, 0.40], p: [-0.10, 0.10, -0.99], fin: 'fist' };
-const HOLD = { clav: [-0.02, 0.06], ik: 1, t: [0.030, 1.082, 0.200], e: [0.90, -0.40, -0.14], h: [-0.97, 0.12, 0.18], p: [-0.16, 0.10, -0.97], fin: [[0.10, 0.16, 0], [0.16, 0.22, 0.02], [0.22, 0.28, 0], [0.28, 0.32, -0.01], [0.34, 0.36, -0.03]].flat() };
-const L0 = { ...WSTAND.L, ...HOLD, ...FEET.L }, R0 = { ...WSTAND.R, ...VEIL, ...FEET.R };
-const p_bai_idle = { as: 'idle', loop: true, dur: 20, expr: { smile: 0.34 }, breathe: 0.9, look: 0.8, keys: [
-{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 5.2, ...BODY, R: { ...VEIL } }, { t: 6.1, head: [0.02, 0.22, 0.07], R: { ...LOW } }, { t: 16.6, head: [0.03, 0.22, 0.06], R: { ...LOW, t: [0.122, 1.114, 0.238] } }, { t: 17.6, ...BODY, R: { ...VEIL } }],
-extra(P, t) { const w = drift(t * 0.55) * 0.7; add(P, 'hip', w * 0.007, 0, 0); add(P, 'spine', 0, 0, -w * 0.008); add(P, 'neck', 0, 0.02 * drift(t, 2), 0); add(P, 'head', 0.010 * drift(t, 4), 0.02 * drift(t, 5), 0.012 * drift(t, 1)); const k = 1 - sm(5.0, 6.0, t) * (1 - sm(16.8, 17.8, t)); add(P, 'R.h', 0, 0.035 * Math.sin(t * 2.4) * k, 0.02 * Math.sin(t * 2.4 + 0.5) * k); fingers(P, t, 'L', 0.9); } };
-const CRAWL = { clav: [0.02, 0.10], ik: 1, t: [0.092, 1.300, 0.245], e: [0.82, -0.56, -0.05], h: [-0.70, 0.62, 0.30], p: [-0.30, -0.55, 0.60], fin: 'orchid' };
-const p_bai_pet = { dur: 4.4, out: 0.7, look: 0.15, breathe: 0.7, expr: { smile: 0.62 }, keys: [
-{ t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 0.7, R: { ...LOW } }, { t: 1.1, neck: [0.10, 0.04, 0], head: [0.16, 0.06, 0.10], L: { ...CRAWL }, R: { ...LOW, t: [0.090, 1.080, 0.200] } }, { t: 2.0, L: { ...CRAWL, h: [-0.74, 0.56, 0.36], p: [-0.50, -0.30, 0.72] } }, { t: 3.2, neck: [0.10, 0.04, 0], head: [0.13, 0.10, 0.12], L: { ...CRAWL }, R: { ...LOW, t: [0.090, 1.080, 0.200] } }, { t: 4.4, ...BODY, L: L0, R: R0 }],
-extra(P, t) { fingers(P, t * 1.4, 'L', 1.4); } };
-addClips({ p_bai_idle, p_bai_pet });
-return {}});
 D('people/clips_men',()=>{'use strict';
 const {addClips,add,drift,sm,hash}=$R('anim/clips');
 const {MSTAND,fingers}=$R('anim/clips_men');
@@ -12359,42 +12464,6 @@ const p_bond_ear = { dur: 4.6, out: 0.7, look: 0, breathe: 0.7, expr: { smile: 0
 extra(P, t) { const k = sm(0.9, 1.1, t) * sm(2.9, 2.7, t); add(P, 'R.t', 0.003 * Math.sin(t * 11) * k, 0.007 * Math.sin(t * 11) * k, 0); } };
 addClips({ p_awu_idle, p_awu_knot, p_bond_idle, p_bond_ear });
 return {}});
-D('people/clips_mei',()=>{'use strict';
-const {addClips,add,drift,sm,hash,CLIPS}=$R('anim/clips');
-const {fingers}=$R('anim/clips_men');
-const {WSTAND}=$R('anim/clips_women');
-const F = (a) => a.flat();
-const LF = { L: { foot: [0.000, 0, -0.022], fr: [0, 0.14, 0], toe: 0, knee: [0.06, 0, 1] }, R: { foot: [0.000, 0, 0.022], fr: [0, 0.18, 0], toe: 0, knee: [0.08, 0, 1] } };
-const LB = { hip: [-0.006, -0.008, -0.008], hipR: [0.01, 0.05, -0.012], spine: [0.006, 0.02, 0.012], chest: [-0.012, 0.03, 0.008], neck: [0.080, 0.03, -0.035], head: [0.000, 0.07, -0.085] };
-const PALM = { clav: [-0.02, 0.05], ik: 1, t: [0.066, 1.040, 0.246], e: [0.98, -0.18, -0.10], h: [-0.93, 0.02, 0.36], p: [-0.06, 0.98, 0.16], fin: F([[0.10, 0.10, 0.25], [0.10, 0.12, -0.04], [0.10, 0.12, 0], [0.12, 0.14, 0.04], [0.16, 0.16, 0.08]]) };
-const SIDE = { clav: [-0.01, 0.07], ik: 1, t: [0.092, 1.086, 0.198], e: [0.98, -0.16, -0.10], h: [-0.34, 0.08, 0.94], p: [-0.93, -0.14, -0.33], fin: F([[0.25, 0.30, 0.15], [0.34, 0.34, 0.02], [0.36, 0.38, 0], [0.38, 0.40, -0.02], [0.42, 0.42, -0.04]]) };
-const lL = { ...WSTAND.L, ...PALM, ...LF.L }, lR = { ...WSTAND.R, ...SIDE, ...LF.R };
-const p_lian_idle = { as: 'idle', loop: true, dur: 20, carry: 1, expr: { smile: 0.20 }, breathe: 0.9, look: 0.8, keys: [{ t: 0, ...WSTAND, ...LB, L: lL, R: lR }],
-extra(P, t) { const w = drift(t * 0.6) * 0.7, n = Math.floor(t / 10), u = t / 10 - n, d = sm(0.10, 0.20, u) * (1 - sm(0.38, 0.48, u)), g = sm(0.55, 0.66, u) * (1 - sm(0.86, 0.96, u)) * (hash(n + 4) < 0.5 ? 1 : 0.6);
-add(P, 'hip', w * 0.006, -0.001 * Math.abs(w), 0); add(P, 'spine', 0, 0, -w * 0.008); add(P, 'neck', 0.08 * d, 0.06 * g, -0.03 * g); add(P, 'head', 0.10 * d, 0.10 * g - 0.05 * d, -0.06 * g + 0.05 * d + 0.010 * drift(t, 1)); fingers(P, t, 'L', 0.4); fingers(P, t + 3, 'R', 0.6); } };
-const TUCK = { clav: [0.10, 0.06], ik: 1, t: [0.150, 1.470, 0.120], e: [0.92, -0.34, 0.10], h: [-0.34, 0.80, -0.50], p: [-0.62, -0.36, -0.70], fin: F([[0.30, 0.30, 0], [0.18, 0.26, 0], [0.30, 0.38, 0], [0.44, 0.50, 0], [0.54, 0.58, 0]]) };
-const EAR = { neck: [0.07, -0.05, 0.05], head: [0.02, -0.12, 0.10] };
-const p_lian_ear = { dur: 4.6, out: 0.6, carry: 1, look: 0.2, breathe: 0.8, expr: { smile: 0.35 }, keys: [
-{ t: 0, ...WSTAND, ...LB, L: lL, R: lR }, { t: 0.70, ...EAR, R: { ...TUCK, t: [0.140, 1.440, 0.175] } }, { t: 1.10, ...EAR, R: { ...TUCK, t: [0.135, 1.480, 0.130] } }, { t: 1.55, ...EAR, R: { ...TUCK, t: [0.158, 1.450, 0.070] } }, { t: 2.00, ...EAR, R: { ...TUCK, t: [0.166, 1.425, 0.058] } }, { t: 3.10, neck: [0.07, -0.06, 0.06], head: [0.00, -0.16, 0.13], R: { ...TUCK, t: [0.168, 1.427, 0.060] } }, { t: 3.75, neck: [0.05, 0, 0], head: [-0.03, 0, -0.04], R: { ...SIDE, t: [0.130, 1.180, 0.200] } }, { t: 4.6, ...LB, L: lL, R: lR }],
-extra(P, t) { fingers(P, t, 'L', 0.4); } };
-const SAY = { ...SIDE, t: [0.170, 1.120, 0.250], h: [-0.10, 0.52, 0.85], p: [-0.62, 0.62, -0.48], fin: F([[0.12, 0.14, 0.1], [0.10, 0.16, 0], [0.16, 0.24, 0], [0.24, 0.32, 0], [0.30, 0.36, 0]]) };
-const p_lian_talk = { ...p_lian_idle, as: 'talk', dur: 8, expr: { smile: 0.40 }, look: 1, minFade: 0.35, keys: [{ t: 0, ...WSTAND, ...LB, head: [0, 0.02, -0.04], L: lL, R: lR }, { t: 1.4, head: [0.02, 0, 0.03], R: SAY }, { t: 2.6, head: [0.05, 0.02, -0.02], R: { ...SAY, t: [0.190, 1.100, 0.255] } }, { t: 3.8, head: [0, 0.02, -0.05], R: SIDE }, { t: 6.4, head: [0.03, -0.02, -0.02], R: SIDE }] };
-const p_lian_walk = { ...CLIPS.w_walk, carry: 1, keys: [{ t: 0, ...WSTAND, L: { ...WSTAND.L, ...PALM }, R: { ...WSTAND.R, ...SIDE } }], extra(P, t, c) { CLIPS.w_walk.extra(P, t, c); const n = Math.cos(c.phase * Math.PI * 2); add(P, 'chest', 0, -n * 0.10 * c.k, 0); add(P, 'spine', 0, -n * 0.02 * c.k, 0); } };
-const BF = { L: { foot: [0.010, 0, 0.050], fr: [0, 0.26, 0], toe: 0, knee: [0.14, 0, 1] }, R: { foot: [0.012, 0, -0.026], fr: [0, 0.30, 0], toe: 0, knee: [0.14, 0, 1] } };
-const BB = { hip: [-0.022, -0.012, -0.010], hipR: [0, 0.06, -0.050], spine: [-0.020, 0, 0.036], chest: [-0.058, -0.02, 0.020], neck: [0.04, -0.03, 0], head: [-0.035, -0.04, 0.020] };
-const HIP = { clav: [0.02, -0.02], ik: 1, t: [0.176, 1.052, 0.000], e: [0.86, 0.06, -0.50], h: [-0.50, -0.52, 0.70], p: [-0.84, 0.30, -0.42], fin: F([[0.10, 0.10, -0.2], [0.40, 0.60, 0], [0.48, 0.70, 0], [0.54, 0.74, 0], [0.58, 0.74, 0]]) };
-const HILT = { clav: [-0.02, -0.02], ik: 1, t: [0.182, 1.000, 0.095], e: [0.80, -0.10, -0.62], h: [-0.42, -0.62, 0.66], p: [-0.86, -0.10, -0.50], fin: 'rest' };
-const bL = { ...WSTAND.L, ...HILT, ...BF.L }, bR = { ...WSTAND.R, ...HIP, ...BF.R };
-const p_bondf_idle = { as: 'idle', loop: true, dur: 16, scab: true, expr: { smile: 0.30 }, breathe: 1, look: 1, keys: [{ t: 0, ...WSTAND, ...BB, L: bL, R: bR }],
-extra(P, t) { const w = drift(t * 0.9), n = Math.floor(t / 5.3), u = t / 5.3 - n, g = (hash(n + 5) - 0.5) * 2 * sm(0.30, 0.40, u) * (1 - sm(0.76, 0.88, u)), b = sm(0.1, 0.2, u) * (1 - sm(0.34, 0.44, u)) * (n % 2), y = Math.abs(Math.sin(t * 5.2)) * b;
-add(P, 'hip', w * 0.006, 0.003 * y, 0); add(P, 'hipR', 0, 0, 0.010 * y); add(P, 'chest', 0, g * 0.06, 0); add(P, 'neck', 0, g * 0.14, 0); add(P, 'head', -0.03 * Math.abs(g), g * 0.26, 0.05 * g + 0.014 * drift(t, 1)); fingers(P, t, 'R', 0.7); } };
-const KNOT = { clav: [0.22, -0.04], ik: 1, t: [0.082, 1.560, -0.150], e: [0.92, 0.24, 0.30], h: [-0.86, 0.26, -0.44], p: [-0.10, 0.10, 0.99], fin: F([[0.40, 0.30, 0.1], [0.40, 0.55, 0], [0.56, 0.72, 0], [0.64, 0.78, 0], [0.70, 0.80, 0]]) };
-const PULL = { ...KNOT, t: [0.150, 1.545, -0.150], h: [-0.70, 0.30, -0.64] }, UPB = { hip: [-0.006, -0.010, 0], hipR: [0, 0.02, -0.012], spine: [-0.05, 0, 0.008], chest: [-0.085, 0, 0.004], neck: [0.12, 0, 0], head: [0.09, 0, 0.02] };
-const p_bondf_band = { dur: 4.4, out: 0.6, look: 0.3, breathe: 0.7, expr: { smile: 0.55, joy: 0.35 }, keys: [
-{ t: 0, ...WSTAND, ...BB, L: bL, R: bR }, { t: 0.75, ...UPB, L: { ...KNOT, t: [0.140, 1.500, -0.02] }, R: { ...KNOT, t: [0.140, 1.500, -0.02] } }, { t: 1.10, ...UPB, L: KNOT, R: KNOT }, { t: 1.55, ...UPB, L: KNOT, R: KNOT }, { t: 1.80, ...UPB, head: [0.05, 0, 0.02], L: PULL, R: PULL }, { t: 2.20, ...UPB, head: [0.05, 0, 0.02], L: PULL, R: PULL },
-{ t: 2.75, ...BB, head: [-0.05, 0.18, 0.08], L: { ...HILT, t: [0.230, 1.120, 0.080] }, R: { ...HIP, t: [0.230, 1.140, 0.060] } }, { t: 3.10, ...BB, head: [-0.06, -0.12, -0.05], L: bL, R: bR }, { t: 4.4, ...BB, L: bL, R: bR }] };
-addClips({ p_lian_idle, p_lian_ear, p_lian_talk, p_lian_walk, p_bondf_idle, p_bondf_band });
-return {}});
 D('forms/people',()=>{'use strict';
 const {applyBuild}=$R('forms/builds');
 const {lid}=$R('forms/features');
@@ -12405,6 +12474,7 @@ $R('people/clips_su');
 $R('people/clips_bai');
 $R('people/clips_men');
 $R('people/clips_mei');
+const {FEAR}=$R('people/clips_fear');
 const PEOPLE = {
 fang: { name: '方遠', age: 27, base: 'mAdult', H: 1.86, build: { sh: 1.17, ch: 1.13, wa: 1.03, hp: 1.0, dp: 1.09, lm: 1.13, nk: 1.12 },
 face: { shape: { apple: 1.0, inner: 3.0, socket: 4.0, zygoma: 1.8, brow: 5.0, nasion: 5.0, hollow: 0.4, chin: 3.4, chinW: 12, groove: 2.8, jaw: 3.0 }, long: 1.030, chin: 1.30, jaw: 1.14, cheek: 1.015, temple: 0.995, edge: -0.012, gap: 0.0006, eyeK: 1.14, low: -0.4, hair: { up: -0.0010, peak: 0.6 }, square: SQUARE, ear: 1.10,
@@ -12477,7 +12547,7 @@ p_lian: () => $L('people/lian'),
 function personDef(id, P, D) {
 const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = own('hair', P.hair, D.hairs), outfit = Object.assign(own('outfit', P.outfit, D.outfits), ...Object.entries(P.more || {}).map(([k, v]) => own(k, v))), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; };
 let B = applyBuild(D, P.build || {}); if (P.H) B = applyBuild(D, { ...P.build, s: (P.build?.s || 1) * (P.H - (D.H - D.joints.head[1])) / (B.H - (D.H - D.joints.head[1])) });
-return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
+return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips, ...FEAR[id] }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
 }
 return {PEOPLE,PEOPLE_LOAD,personDef}});
 D('core/motif',()=>{'use strict';
@@ -14120,7 +14190,7 @@ const silk = raw('fansilk', '#ffffff', { line: '#4a3a5c', shade: '#ccc0d8', shad
 const geo = kit.grid((u, v) => { const k = Math.round(u * N), a = lerp(ang(0), ang(n - 1), k / N); return pt(a, lerp(R1, R0, v) * (k % 2 ? 0.994 : 1), (k % 2 ? 0.0042 : -0.0010) * lerp(0.7, 1, v)); }, N, 3); const leaf = rig.add(geo, silk, { name: 'bai_fan', skin: (p, i, uv) => { const k = Math.round(uv[0] * N); return k % 2 ? [[`bai_rib${(k - 1) / 2}`, 0.5], [`bai_rib${(k + 1) / 2}`, 0.5]] : [[`bai_rib${k / 2}`, 1]]; }, outlineScale: 0.5 }); { const g = leaf.g, I = g.index.array; leaf.lists = [I, I, I]; leaf.S = Float32Array.from(g.attributes.normal.array); leaf.keep = Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i); }
 rig.add(kit.merge([kit.bead([c[0], c[1] + 0.004, c[2]], 0.0040, 7), kit.bead([c[0], c[1] - 0.004, c[2]], 0.0040, 7)]), T.gold, { name: 'bai_fan', skin: 'bai_fan', outlineScale: 0.5 });
 const B = RB.map((_, i) => rig.map[`bai_rib${i}`]), H = rig.map.R_hand, C = rig.map.chest, HB = rig.map.bai_fan, F = ['index', 'middle', 'ring', 'pinky'].map((f) => [1, 2, 3].map((i) => rig.map[`R_${f}${i}`])), TH = [1, 2, 3].map((i) => rig.map[`R_thumb${i}`]), a = V(), b = V(), Y = V(0, 1, 0); let k = 0;
-rig.updaters.push((dt) => { a.setFromMatrixPosition(H.matrixWorld); b.setFromMatrixPosition(C.matrixWorld); const want = a.y > b.y + 0.02 && !rig.palms ? 1 : 0; HB.scale.setScalar(rig.palms ? 0.001 : 1); k += (want - k) * (1 - Math.exp(-dt * (want ? 13 : 9))); if (dt === 0 || !dt) k = want; B.forEach((o, i) => o.quaternion.setFromAxisAngle(Y, ang(i) * (1 - k) * 0.985)); HB.quaternion.setFromAxisAngle(Y, lerp(-1.15, -mid, k));
+rig.updaters.push((dt) => { a.setFromMatrixPosition(H.matrixWorld); b.setFromMatrixPosition(C.matrixWorld); const want = (rig.fan ?? (a.y > b.y + 0.02)) && !rig.palms ? 1 : 0; HB.scale.setScalar(rig.palms ? 0.001 : 1); k += (want - k) * (1 - Math.exp(-dt * (want ? 13 : 9))); if (dt === 0 || !dt) k = want; B.forEach((o, i) => o.quaternion.setFromAxisAngle(Y, ang(i) * (1 - k) * 0.985)); HB.quaternion.setFromAxisAngle(Y, lerp(-1.15, -mid, k));
 if (rig.palms) return; F.forEach((f, i) => { const z = [0.62, 0.95, 1.10, 1.18][i], y = [0.70, 1.05, 1.15, 1.15][i]; f[0].rotation.set(0, 0, z); f[1].rotation.set(0, 0, y); f[2].rotation.set(0, 0, y * 0.72); }); TH[0].rotation.set(0.42, -0.20, 0.08); TH[1].rotation.set(0.06, -0.20, 0.06); TH[2].rotation.set(0.06, -0.22, 0.05); });
 }
 }
@@ -15344,13 +15414,13 @@ const arch = kit.tube(kit.curve(Array.from({ length: 13 }, (_, i) => { const a =
 const L = 0.62, n = 12, r0 = kit.ease([[0, 0.0085], [0.10, 0.0190], [0.55, 0.0300], [0.90, 0.0330], [1, 0.0290]]), y = (v) => lerp(-L + 0.045, -0.205, v), g = kit.grid((u, v) => { const a = u * 2 * PI, r = r0(v) * (1 + 0.13 * Math.abs(cos(a * n / 2)) - 0.06); return [cos(a + 0.5 * v) * r, y(v), sin(a + 0.5 * v) * r]; }, 48, 9, { closedU: true, flip: true });
 const paper = own('paper', { line: '#4a2a1c', shade: '#cf9c8c', shade2: '#a87468', map: canvasTex(256, 512, (x, w, h) => { grad(x, 0, 0, w, h, [[0, '#d08a4e'], [1, '#bd7440']]); for (let i = 0; i < 12; i++) { x.fillStyle = 'rgba(90,40,20,.34)'; x.fillRect((i + 0.92) / 12 * w, 0, w * 0.014, h); x.fillStyle = 'rgba(255,226,180,.20)'; x.fillRect((i + 0.42) / 12 * w, 0, w * 0.02, h); } x.fillStyle = '#6d3a24'; for (const [v, k] of [[0.10, 14], [0.86, 12], [0.90, 5]]) x.fillRect(0, v * h, w, k); x.fillStyle = '#f0e6d2'; for (let i = 0; i < 6; i++) { const X = (i + 0.5) / 6 * w, Y = h * 0.34; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(X + 9 * cos(k * 1.257), Y + 12 * sin(k * 1.257), 6, 8, k * 1.257, 0, 7); x.fill(); } } }) }); put([g, kit.lathe([[0.0001, y(1) + 0.004], [0.020, y(1) + 0.003], [0.0290, y(1)]].reverse(), O, 20)], paper, um, { lod: 0.35 });
 put([kit.tube(kit.curve([[0, -0.215, 0], [0, -0.13, 0], [0, -0.042, 0]]), (t) => 0.0078 + 0.0011 * Math.exp(-((((t * 3) % 1 - 0.5) / 0.09) ** 2)), { segs: 24, radial: 9 }), kit.lathe([[0.0001, -L], [0.0045, -L + 0.002], [0.0060, -L + 0.018], [0.0095, -L + 0.026], [0.0115, -L + 0.050], [0.0090, -L + 0.055]], O, 12)], boo, um); const tie = kit.tube(kit.curve(Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 2 * PI; return [cos(a) * 0.0355, -0.290 + 0.003 * sin(a), sin(a) * 0.0355]; }), true), [0.0022, 0.0036], { segs: 26, radial: 5, closed: true }), ring = kit.tube(kit.curve([[0, -0.052, 0], [-0.022, -0.026, 0.004], [-0.034, 0.012, 0], [-0.024, 0.044, 0], [0, 0.056, 0], [0.024, 0.044, 0], [0.034, 0.012, 0], [0.022, -0.026, -0.004]], true), 0.0021, { segs: 34, radial: 5, closed: true }); put([tie, kit.xf(ring, { r: [0, PI / 2, 0] })], T.dawnMat('cord'), um); }
-const p = V(), q = new GX.Quaternion(), hq = new GX.Quaternion(), h = V(), e = V(), n = V(), Q0 = { pot: new GX.Quaternion(), um: new GX.Quaternion().setFromEuler(new GX.Euler(0.10, 0, 0.86)) }, up = V(0, 1, 0), sw = { a: V(), v: V(), o: null }; let k = null;
-rig.updaters.push((dt) => { const H = rig.map.hips, L = rig.map.L_hand, F = rig.map.L_forearm, want = rig.carry ? 1 : 0; k = k === null || !(dt > 0) && k === null ? want : k + (want - k) * (1 - Math.exp(-dt * 10)); const s = smooth(0, 1, k);
+const p = V(), q = new GX.Quaternion(), hq = new GX.Quaternion(), h = V(), e = V(), n = V(), Q0 = { pot: new GX.Quaternion(), um: new GX.Quaternion().setFromEuler(new GX.Euler(0.10, 0, 0.86)) }, up = V(0, 1, 0), sw = { a: V(), v: V(), o: null }; let k = null, ku = 0;
+rig.updaters.push((dt) => { const H = rig.map.hips, L = rig.map.L_hand, F = rig.map.L_forearm, want = rig.carry ? 1 : 0, both = rig.carry === 1 ? 1 : 0, e1 = 1 - Math.exp(-dt * 10); if (k === null) { k = want; ku = both; } else { k += (want - k) * e1; ku += (both - ku) * e1; } const s = smooth(0, 1, k), su = smooth(0, 1, ku);
 H.getWorldQuaternion(hq); e.set(0, 0, 1).applyQuaternion(hq); q.setFromAxisAngle(up, Math.atan2(e.x, e.z)); hq.invert().multiply(q);
 H.worldToLocal(L.localToWorld(p.set(0.066, -0.016, 0.004))); H.worldToLocal(L.localToWorld(n.set(0.066, -0.116, 0.004))).sub(p).normalize(); p.addScaledVector(n, 0.004); if (n.y < 0.3) p.y -= 0.10 * (0.3 - n.y);
 const rest0 = rig.rest.hips; h.set(at[0] - rest0.x, at[1] - rest0.y, at[2] - rest0.z); pot.position.lerpVectors(h, p, s); pot.quaternion.copy(Q0.pot).slerp(hq, s);
 H.worldToLocal(F.localToWorld(p.set(0.060, 0.022, -0.004))); if (sw.o) { h.copy(p).sub(sw.o); if (dt > 0) { sw.v.addScaledVector(h, -9).addScaledVector(sw.a, -46 * dt).multiplyScalar(Math.exp(-3.2 * dt)); sw.a.addScaledVector(sw.v, dt); sw.a.clampLength(0, 0.35); } sw.o.copy(p); } else sw.o = p.clone();
-p.y -= 0.052; p.x += 0.016; p.z += 0.030; h.set(top[0] - rest0.x, top[1] - rest0.y, top[2] - rest0.z); um.position.lerpVectors(h, p, s); q.setFromEuler(EU.set(-sw.a.z - 0.10, 0, sw.a.x + 0.10)); um.quaternion.copy(Q0.um).slerp(q.premultiply(hq), s); }); const EU = new GX.Euler();
+p.y -= 0.052; p.x += 0.016; p.z += 0.030; h.set(top[0] - rest0.x, top[1] - rest0.y, top[2] - rest0.z); um.position.lerpVectors(h, p, su); q.setFromEuler(EU.set(-sw.a.z - 0.10, 0, sw.a.x + 0.10)); um.quaternion.copy(Q0.um).slerp(q.premultiply(hq), su); }); const EU = new GX.Euler();
 }
 const FRONT = { temple: 1, L: [
 [0, 0.0200, 0, [0.004, 1.630, 0.002], [0.022, 1.648, 0.014], [0.0540, 1.641, 0.0190], [0.0800, 1.604, 0.0190], [0.0930, 1.566, 0.016, 1], [0.0950, 1.532, 0.004, 1], [0.0900, 1.506, -0.012, 1]],
@@ -20186,7 +20256,7 @@ dt = clamp(+dt || 0, 0, 0.1); const h = dt * this.speed; this.clock += dt; const
 this._gait(dt, env); let c = this.clip;
 if (c.events) for (const [t, n] of c.events) if (t0 <= t && this.time > t) this._emit(n, t);
 if (!c.loop && this.time >= c.dur) { const cb = this.onDone; this.onDone = null; this._switch(this.loop, c.out ?? 0.45); this.speed = 1; cb?.(c.as || c.name); c = this.clip; }
-this.rig.carry = !!(this.over || { c }).c.carry; this.rig.palms = !!(this.over || { c }).c.palms; this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
+this.rig.carry = (this.over || { c }).c.carry || 0; this.rig.fan = (this.over || { c }).c.fan; this.rig.palms = !!(this.over || { c }).c.palms; this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
 if (this.over) { const cap = this.capture; this._layer(P, dt); if (this.capture && !cap && !this.snap) { this.late = this.fade; this.capture = false; this.fade = 0; } }
 if (this.lefty) mirror(P); this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
 if (this.springs) {
@@ -23101,6 +23171,7 @@ $R('anim/casts');
 $R('anim/clips_men');
 $R('anim/clips_child');
 $R('anim/clips_folk');
+$R('anim/clips_react');
 const {SLOTS,TILT}=$R('anim/ik');
 const {Grasp,pose,mul,inv}=$R('anim/grip');
 const {createWeapon}=$R('sword/arsenal');
@@ -23185,7 +23256,7 @@ const g = G0(), k = sit * sit * (3 - 2 * sit), a = Math.sin(Math.PI * k), y = (M
 v.set(1, 0, 0).multiplyScalar(-y); v.x += LAP.at[0]; v.y += LAP.at[1] + th; v.z += LAP.at[2]; out.p.lerp(v, k); out.p.x -= 0.34 * a; out.p.y += 0.30 * a; out.q.slerp(LAP.q, k); return out;
 }
 function along(d, out) { const { arc: A } = cover(), S = G0().S, w = A.k * d / S, c = Math.cos(w), n = Math.sin(w); out.q.copy(sp.q).multiply(qa.setFromAxisAngle(v.set(0, 0, 1), w)); out.p.set(A.ox - (A.ox * c - A.oy * n), A.oy - (A.ox * n + A.oy * c), 0).multiplyScalar(S).applyQuaternion(sp.q).add(sp.p); return out; }
-let lean = 0; const ln = pose(), L0 = { d: 0, line: 0, meet: 0, cut: 99, hold: 0 };
+let lean = 0, hf = 0; const ln = pose(), L0 = { d: 0, line: 0, meet: 0, cut: 99, hold: 0 };
 function drawing(o, out_) {
 const c = o.c, I = cover(), S = G0().S, C = CARRY[G0().carry] || CARRY.back, [a, b] = c.pull, t = o.t, all = I.depth * S + 0.008, far = Math.min(all, C.reach * grasp.armLen / 0.375), cut = I.mouth + far / S, len = W.length; L0.far = far;
 if (out_) { const x = clamp((t - a) / (b - a), 0, 1), e = x * x * (3 - 2 * x) * 0.6 + x * x * 0.4; L0.d = far * e; L0.line = t < a ? 0 : 1 - sm(b, b + 0.10, t); L0.meet = at === 'hand' ? 1 - sm(b + 0.05, b + 0.27, t) : sm(a - 0.25, a - 0.01, t); lean = sm(a, b - 0.04, t) * (1 - sm(b + 0.03, b + 0.36, t)); L0.hold = sm(a - 0.24, a - 0.02, t) * (1 - sm(b + 0.06, b + 0.28, t)); L0.cut = far > all - 0.02 || t < b - 0.10 ? 99 : t < b ? cut + (b - t) * 2.4 : t < b + 0.38 ? cut + (len + 0.10 - cut) * sm(b + 0.10, b + 0.38, t) : 99; }
@@ -23196,9 +23267,11 @@ const freed = Array.from({ length: 4 }, () => new Q4()), eased = Array.from({ le
 anim.hands = (P, dt) => {
 sit += ((loop === 'meditate' && !busy ? 1 : 0) - sit) * (anim.snap ? 1 : 1 - Math.exp(-dt * 5)); if (seen !== fairy.springs) { seen = fairy.springs; grasp.refresh(); }
 if (!W || fist() || bare) { gw = ow = 0; fairy.springs.setProp(); return; } grasp.fk(); const g = G0(), R = grasp.side[MA]; const o = anim.over, c = o?.c, S = g.S, where = abide(dt), inHand = where === 'hand', out_ = !!c?.name.startsWith('draw'), sheathed = cased(), pull = !!(c?.pull && cover() && sheathed); if (pull) drawing(o, out_); else { lean *= anim.snap ? 0 : Math.exp(-dt * 12); if (lean < 0.002) lean = 0; L0.line = L0.hold = 0; L0.cut = 99; } if (sheathed) { carry(sp); sp.s = S; }
+{ const on = anim.clip.half && where === 'body' && sheathed && cover() && !o; hf += ((on ? 1 : 0) - hf) * (anim.snap ? 1 : 1 - Math.exp(-dt * 6)); if (hf < 0.004) hf = 0; }
 meet = !c?.take || out_ && at === 'hand' ? 0 : out_ || at === 'hand' ? sm(c.take - (out_ ? 0.25 : 0.19), c.take - 0.01, o.t) : 1 - sm(c.take + 0.02, c.take + 0.26, o.t);
-if (pull) { meet = L0.meet; along(L0.d, ln); }
-if (meet > 0) { pull ? (tgt.p.copy(ln.p), tgt.q.copy(ln.q)) : carry(tgt); toHand(R, tgt, g, g.y + P[HOLD + 2], S, hp); grasp.reach(anim.solver, R, hp, poleOf(P, MA), meet); }
+if (pull) { L0.d = Math.max(L0.d, 0.13 * hf); meet = L0.meet; along(L0.d, ln); }
+if (hf && !c?.take && where === 'body') { meet = sm(0, 0.6, hf); along(0.13 * sm(0.35, 1, hf), ln); }
+if (meet > 0) { pull || hf ? (tgt.p.copy(ln.p), tgt.q.copy(ln.q)) : carry(tgt); toHand(R, tgt, g, g.y + P[HOLD + 2], S, hp); grasp.reach(anim.solver, R, hp, poleOf(P, MA), meet); }
 if (!anim.snap && c?.take && !inHand) R.arm.forEach((b, i) => { const l = freed[i], x = l.angleTo(b.quaternion), m = 23 * dt; if (freed.on && x > m) b.quaternion.copy(qa.copy(l).slerp(b.quaternion, m / x)); });
 freed.on = true; R.arm.forEach((b, i) => freed[i].copy(b.quaternion)); if (c?.take && !inHand) grasp.fkArm(R);
 if (inHand) {
@@ -23212,7 +23285,7 @@ const ax = h.clone().sub(tip), len = ax.length(), y = wy + (g.lo + len / S - wy)
 toHand(R, tgt, g, y, S, hp, P[TI]); grasp.reach(anim.solver, R, hp, poleOf(P, MA), 1); hp.q.copy(R.hand.q); grasp.seat(R, tgt, g, y, S, hp); tgt.p.add(R.hand.p).sub(hp.p); } else plant = null;
 if (pull && L0.line > 0) { tgt.p.lerp(ln.p, L0.line); tgt.q.slerp(ln.q, L0.line); }
 } else plant = null;
-if (where === 'body') { if (pull) along(L0.d, tgt); else if (glide && cover()) along(glide.d, tgt); else carry(tgt); } hang(sheathed ? sp : where === 'body' && meet < 0.3 ? tgt : null, g, where === 'body');
+if (where === 'body') { if (pull) along(L0.d, tgt); else if (hf) along(0.13 * sm(0.35, 1, hf), tgt); else if (glide && cover()) along(glide.d, tgt); else carry(tgt); } hang(sheathed ? sp : where === 'body' && meet < 0.3 ? tgt : null, g, where === 'body');
 if (inHand || where === 'body') { tgt.s = S; settleOffset(tgt, dt); }
 const near = off.t < off.T ? 1 - sm(0.03, 0.12, off.p.length() * decay()) : 1, k = 1 - Math.exp(-dt * 20); gw += ((inHand ? near : meet > 0.75 ? sm(0.75, 1, meet) : 0) - gw) * (anim.snap ? 1 : k); const two = inHand && g.two ? clamp(P[HOLD], 0, 1) * near : 0; ow += (two - ow) * (anim.snap ? 1 : 1 - Math.exp(-dt * 12));
 if (gw > 0.01) { grasp.fingers(R, tgt, g, S); grasp.close(R, gw); }
@@ -37383,11 +37456,11 @@ const known = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] ? i
 const lookOf = (id, o) => { const r = REG[id], k = known(id), l = typeof r.look === 'function' ? r.look(o) : r.look || (k ? { form: 'p_' + k } : r.stand), D = data(id), more = D && typeof D.lookOf === 'function' ? D.lookOf(o) : null; return more ? Object.assign({}, l, more) : l; };
 const armsOf = (id, o) => { const D = data(id), w = D && D.weapon !== undefined ? D.weapon : REG[id].weapon; return typeof w === 'function' ? w(o) : w || null; };
 const NAME = { 0: 'idle', 1: 'walk', 2: 'talk', 3: 'bow', 4: 'wave', 5: 'swing', 6: 'wash', 7: 'sweep', 8: 'pour', 9: 'hammer', 10: 'sweep', 11: 'spar', 13: 'sit', 14: 'work', 15: 'abacus', 16: 'nod', 17: 'cheer', 18: 'guard', 19: 'run', 20: 'atk1', 21: 'atk2', 22: 'atk3', 23: 'cast', 24: 'dodge', 25: 'hurt', 26: 'kneel', 27: 'block', 29: 'throw', 30: 'bow', 31: 'slump', 32: 'cheer',
-33: 'startle', 34: 'panic', 35: 'huddle', 36: 'peek', 37: 'guard', 38: 'palm', 39: 'calm', 40: 'half', 42: 'relax' };
+33: 'startle', 34: 'panic', 35: 'huddle', 36: 'peek', 37: 'blade', 38: 'palm', 39: 'calm', 40: 'half', 42: 'relax' };
 const POSES = { idle: 'idle', talk: 'talk', nod: 'idle', bow: { c: 'bow', at: 1.45, free: 1 }, wave: { c: 'wave', loop: 1 }, cheer: { c: 'triumph', loop: 1 }, sit: 'sit', kneel: 'kneel', slump: { c: 'kneel', x: { sad: .6 } }, meditate: 'meditate', dual: 'dual',
 guard: { c: 'idle', armed: 1 }, block: { c: 'idle', armed: 1, x: { angry: .35 } }, spar: { c: 'idle', armed: 1 }, hurt: { c: 'hurt', armed: 1 }, dodge: { c: 'dodge', armed: 1 }, cast: { c: 'cast_push', armed: 1 }, throw: { c: 'cast_point', armed: 1 },
 pour: 'idle', wash: 'cook', work: 'cook', hammer: 'cook', sweep: 'idle', swing: 'idle', abacus: 'idle', fear: { c: 'cower', free: 1 }, cower: { c: 'cower', free: 1 }, scared: { c: 'cower', free: 1 },
-startle: { c: 'cower', free: 1 }, panic: { c: 'idle', free: 1 }, huddle: { c: 'cower', free: 1 }, peek: { c: 'cower', free: 1 }, palm: { c: 'idle', armed: 1, free: 1 }, calm: { c: 'idle', free: 1 }, half: { c: 'idle', armed: 1, free: 1 }, relax: 'idle' };
+startle: { c: 'startle', free: 1 }, panic: { c: 'panic', free: 1 }, huddle: { c: 'huddle', free: 1 }, peek: { c: 'peek', free: 1 }, relax: { c: 'relax', free: 1 }, blade: { c: 'guard', armed: 1, free: 1 }, palm: { c: 'palm', free: 1 }, calm: { c: 'calm', free: 1 }, half: { c: 'half', free: 1 } };
 const poseOf = (id, k, o) => { const own = REG[id].poses, D = data(id); let v = own && own[k] || D && D.poses && D.poses[k] || POSES[k]; if (!v) v = o && (o.aggro || o.state === 'duel') || /guard|alert|watch/.test(k) ? POSES.guard : 'idle'; return typeof v === 'string' ? { c: v } : v; };
 const SLOT = new Map();
 const LIVE = [];
@@ -37446,17 +37519,23 @@ if (!s.go) { if (e < s.from) { base(s, 'idle', true); return; } s.go = true; s.c
 const x = s.from > 0 && e < s.path.hit ? (e - s.from) / (s.path.hit - s.from) * s.path.hit : e; a.fairy.anim.speed = Math.max(1e-4, s.path.at(Math.max(0, x)) - a.fairy.anim.time) / Math.max(1e-4, s.dt);
 }
 function base(s, c, armed) { const a = s.g.av; if (armed && a.weapon) { if (a.stance !== 'drawn') a.draw(.25); } else if (a.stance !== 'sheathed' && XX.time - (s.fightT || -9) > 4) a.sheathe(); play(s, c); }
-function posing(s, o, sp) {
-const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
+function react(s, o, sp, first) {
+const a = s.g.av, f = a.fairy.anim; let k = NAME[sp.anim] || 'idle'; if (s.one) { a.cancel(); s.one = null; } if (!POSES[k] || k === 'idle') { const go = s.v > .12; s.fightT = Math.min(s.fightT || -9, XX.time - 2.8); base(s, go ? s.v > (s.clip === 'run' ? 2.2 : 2.7) ? 'run' : 'walk' : 'idle'); return go ? 'walk' : 'idle'; }
+const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time; if (c.loop) { base(s, p.c, p.armed); return k; }
+if (s.clip !== p.c) play(s, p.c, { fade: k === 'startle' ? .13 : .34, t0: first ? Math.min(sp.animT || 0, c.dur * .6) : 0 }); else if (!a.busy && f.loop !== a.fairy.anim.pick('idle')) { a.play('idle', { fade: .5 }); } return k;
+}
+function posing(s, o, sp, first) {
+const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
 if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
 if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
 if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
 if (o.hitT !== s.hitT) { if (s.hitT !== undefined && XX.time - o.hitT < .2) { k = 'hurt'; s.clip = ''; } s.hitT = o.hitT; }
+if (o.rx) return react(s, o, sp, first);
 if (s.one && a.busy) { if (s.v < .6 && k !== 'dodge') return k; if (k === s.one) return k; a.cancel(); } s.one = null;
 if (s.v > .12 && k !== 'dodge') { const run = s.v > (s.clip === 'run' ? 2.2 : 2.7); base(s, run ? 'run' : 'walk', hot); return run ? 'run' : 'walk'; }
 if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
 const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;
-if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; if (a.stance !== 'sheathed') a.sheathe(); a.play(gs, { fade: .4 }); return k; } }
+if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { if (a.holding === 'hand') { if (a.stance !== 'sheathed') a.sheathe(); base(s, 'idle'); return k; } s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; a.play(gs, { fade: .4 }); return k; } }
 if (c.loop) { base(s, p.c, p.armed); return k; }
 if (s.clip !== p.c || p.loop && !a.busy) { if (p.armed && a.weapon && a.holding !== 'hand' && (k === 'hurt' || k === 'dodge')) a.grip(); s.clip = ''; play(s, p.c); if (k === 'hurt' || k === 'dodge') s.one = k; }
 if (p.at && s.clip === p.c && a.fairy.anim.clip === c || p.at && a.busy) a.fairy.anim.speed = a.fairy.anim.time >= p.at ? 1e-4 : 1; return k;
@@ -37480,14 +37559,16 @@ ob.position.set(g.x, g.y, g.z); ob.rotation.set(0, s.yaw, 0); ob.updateMatrixWor
 g.k = sst(0, 1, s.k) * (sp.al0 === undefined || TALK.id === s.id && talking() ? 1 : sp.al0); const hit = sp.hit || 0, gl = sp.glow; g.flash = hit > 0 ? [1, 1, 1, hit * .55] : o.frozen && gl ? [gl[0], gl[1], gl[2], .4] : null;
 if (inRoom() && XX.interior.ambBase) { const l = XX.interior.lampAt ? XX.interior.lampAt(g.x, g.y + 1, g.z) : AMB, b = XX.interior.ambBase; g.amb = [0, 1, 2].map(i => Math.sqrt(b[i] * b[i] + Math.min(.42, l[i] * .42))); } else g.amb = null;
 if (first) { a.fairy.anim.speed = 1; s.hitT = o.hitT; }
-const k = posing(s, o, sp), p = POSES[k], still = typeof p === 'object' && p.free;
-if (first) { const f = a.fairy.anim; f.started = false; f.snap = true; if (sp.anim === 1 || sp.anim === 19) f.phase = ((sp.animT || 0) * (sp.anim === 1 ? 6.4 : 10.5) / 6.2831853 + .25) % 1; a.reset(); }
+const k = posing(s, o, sp, first), p = POSES[k], still = typeof p === 'object' && p.free;
+if (first) { const f = a.fairy.anim; f.started = false; f.snap = true; if (sp.anim === 1 || sp.anim === 19) f.phase = ((sp.animT || 0) * (sp.anim === 1 ? 6.4 : 10.5) / 6.2831853 + .25) % 1; else if (sp.anim === 34) f.phase = sp.animT % 1; a.reset(); }
 const tk = TALK.id === s.id && talking(), ang = Math.atan2(P.x - g.x, P.z - g.z) - s.yaw, rel = Math.abs(ang - Math.round(ang / 6.2831853) * 6.2831853); let look = !still && (tk || d < 4.2 && s.v < .3) && rel < 1.35; if (look) { eye[0] = P.x; eye[1] = P.y + (HERO.height || 1.69) * .925; eye[2] = P.z; }
 if (stage && stage.fig === o && stage.o.cam !== false && !still) { look = true; const c = S.cam.pos; eye[0] = c[0]; eye[1] = c[1]; eye[2] = c[2]; }
+if (o.rx) { look = !/panic|huddle|relax/.test(k); const q = s.yaw + (sp.head || 0); eye[0] = g.x + Math.sin(q) * 6; eye[1] = g.y + g.height * .72; eye[2] = g.z + Math.cos(q) * 6; }
 a.lookAt(look ? eye : null); lips(s, dt); const c = S.cam.pos; a.distance(hyp(c[0] - g.x, c[1] - g.y - 1, c[2] - g.z) * (XX.lensK ? 1 / XX.lensK : 1));
 const away = d > 6.5 && !tk, skip = first ? 1 : seen ? (away ? 2 : 1) : 6; s.acc = (s.acc || 0) + dt; s.fr = (s.fr || 0) + 1; if (s.fr % skip) return; const h = Math.min(s.acc, 1 / 15); s.acc = 0;
 if (s.path || s.one) s.dt = h; const wk = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; WIND[0] = Math.cos(wd) * wk; WIND[2] = Math.sin(wd) * wk; if (inRoom()) WIND[0] = WIND[2] = 0; VEL[0] = Math.sin(s.yaw) * s.v; VEL[2] = Math.cos(s.yaw) * s.v; if (s.v < .12) VEL[0] = VEL[2] = 0;
 a.update(h, { velocity: VEL, wind: WIND });
+if (sp.anim === 39 && o.rx && s.k > .5 && XX.react.poseDisc) { const v = s.hv || (s.hv = new (lib().GX.Vector3)()); a.hand(a.fairy.rig.form && a.fairy.rig.form.lefty ? 'L' : 'R', v); XX.react.poseDisc(R.id, v.x + Math.sin(s.yaw) * .1, v.y, v.z + Math.cos(s.yaw) * .1, s.yaw); }
 }
 function tick(dt) {
 if (!CFG.on) return; const t0 = now(), c = S.cam.pos; RT += XX.rawDt || dt; if (!dt && talking()) dt = Math.min(.1, XX.rawDt || 0); cut = hyp(c[0] - camP[0], c[1] - camP[1], c[2] - camP[2]) > 3; camP[0] = c[0]; camP[1] = c[1]; camP[2] = c[2];
@@ -88969,8 +89050,9 @@ sp.x=q.x;sp.y=q.y;sp.z=q.z;sp.yaw=s.yaw;sp.anim=an;sp.animT=an===34?s.ph:now-s.t
 if(q.glow)sp.glow=q.glow;else if(an===39||an===40){const G=s.gl;G[0]=SHIELD[0];G[1]=SHIELD[1];G[2]=SHIELD[2];G[3]=.20*sst(.1,.6,now-s.t0);sp.glow=G;}
 };
 const PAL=[0,1,2,3,4,5].map(()=>({x:0,y:0,z:0,nx:0,nz:0,t:-9,t0:0,id:null}));let gp=null,gerr=0;RX.poseDiscs=PAL;
-if(FK)FK.poseGlow=(f,T,W)=>{const now=XX.time||0;let b=null;for(const p of PAL)if(p.id===f.id)b=p;if(!b)for(const p of PAL)if(now-p.t>.2){b=p;break;}if(!b)return;if(b.id!==f.id||now-b.t>.3)b.t0=now;b.id=f.id;b.t=now;
-const s=f.scale||1,cy=cos(f.yaw)*s,sy=sin(f.yaw)*s,x=T[30],z=T[32]+.16;b.x=f.x+cy*x+sy*z;b.y=f.y+(T[31]+.05)*s;b.z=f.z-sy*x+cy*z;b.nx=sin(f.yaw);b.nz=cos(f.yaw);};
+RX.poseDisc=(id,x,y,z,yaw)=>{const now=XX.time||0;let b=null;for(const p of PAL)if(p.id===id)b=p;if(!b)for(const p of PAL)if(now-p.t>.2){b=p;break;}if(!b)return;if(b.id!==id||now-b.t>.3)b.t0=now;b.id=id;b.t=now;b.x=x;b.y=y;b.z=z;b.nx=sin(yaw);b.nz=cos(yaw);};
+if(FK)FK.poseGlow=(f,T,W)=>{
+const s=f.scale||1,cy=cos(f.yaw)*s,sy=sin(f.yaw)*s,x=T[30],z=T[32]+.16;RX.poseDisc(f.id,f.x+cy*x+sy*z,f.y+(T[31]+.05)*s,f.z-sy*x+cy*z,f.yaw);};
 const GV=`uniform vec4 uC;uniform vec2 uN;out vec2 q;void main(){vec2 p=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);q=p;gl_Position=uVP*vec4(uC.xyz+(vec3(uN.y,0.,-uN.x)*p.x+vec3(0.,1.,0.)*p.y)*uC.w,1.);}`,
 GF=`in vec2 q;out vec4 o;uniform vec3 uK;float ln(float x,float w){return smoothstep(w+fwidth(x)*1.5,w*.3,abs(x));}
 void main(){float r=length(q);if(r>1.)discard;float a=atan(q.y,q.x),t=uK.y,rim=ln(r-.90,.020)+.6*ln(r-.70,.008)+.5*ln(r-.36,.008);float n=8.,s=abs(fract((a+t*.25)/6.28318*n)-.5)*2.;float tri=ln(r-.70-.17*s,.012)*step(.70,r)*step(r,.90)+ln(r-.36-.30*(1.-s),.010)*step(.36,r)*step(r,.70)*.7;

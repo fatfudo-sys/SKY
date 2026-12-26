@@ -21,6 +21,8 @@
 - `poseSpeed(a)` 建議奔跑速度；`poseFixed(a)` 為真的人（坐著、撐船、垂釣、洗衣）只能原地反應。
 - 看樣：`poseShow(['farmer','@man,sect,sword|名字|1|s'], 'panic', x, y, z, {gap, yaw, line})`，`@` 開頭是 figKit 造型；之後逐幀 `poseShowStep(dt[, 姿勢])`（`'off'` 還給原主），`poseHide()` 收掉。
 
+- `poseDisc(id, x, y, z, yaw)`：在世界座標畫一面掌前清光（每幀呼叫；停止呼叫就淡出）。figKit 的 `poseGlow` 與精緻模型（49-fine-people.js）共用；精緻模型的姿勢見 fine-people.md「遇妖」。
+
 ## 規則
 - 步相依走過的距離推進，任何速度都不滑步。改步幅改 `strideF`（figKit）與 `make()` 的 `stride`（qzLife）。
 - 淡入淡出：figKit 用 `BLEND`（驚 .13、逃 .22、其餘 .26、鬆 .35 秒），qzLife 用 `BL`（.11、.18、.30、.25）。

@@ -12,6 +12,7 @@ import './anim/casts.js';
 import './anim/clips_men.js';
 import './anim/clips_child.js';
 import './anim/clips_folk.js';
+import './anim/clips_react.js';
 import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';
@@ -128,7 +129,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   }
   /** 刃順著鞘的弧抽出 d 公尺（未含身高縮放）時，兵器的姿態 */
   function along(d, out) { const { arc: A } = cover(), S = G0().S, w = A.k * d / S, c = Math.cos(w), n = Math.sin(w); out.q.copy(sp.q).multiply(qa.setFromAxisAngle(v.set(0, 0, 1), w)); out.p.set(A.ox - (A.ox * c - A.oy * n), A.oy - (A.ox * n + A.oy * c), 0).multiplyScalar(S).applyQuaternion(sp.q).add(sp.p); return out; }
-  let lean = 0; const ln = pose(), L0 = { d: 0, line: 0, meet: 0, cut: 99, hold: 0 };
+  let lean = 0, hf = 0; /* hf：半露鋒芒（clip.half）抽出幾成 */ const ln = pose(), L0 = { d: 0, line: 0, meet: 0, cut: 99, hold: 0 };
   /** 拔收的進度（依動作時間）：d 抽出多長、line 兵器聽鞘的（1）還是聽手的（0）、cut 刃凝到哪裡、hold 左手扶鞘 */
   function drawing(o, out_) {
     const c = o.c, I = cover(), S = G0().S, C = CARRY[G0().carry] || CARRY.back, [a, b] = c.pull, t = o.t, all = I.depth * S + 0.008, far = Math.min(all, C.reach * grasp.armLen / 0.375), cut = I.mouth + far / S, len = W.length; L0.far = far;
@@ -142,10 +143,12 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   anim.hands = (P, dt) => {
     sit += ((loop === 'meditate' && !busy ? 1 : 0) - sit) * (anim.snap ? 1 : 1 - Math.exp(-dt * 5)); if (seen !== fairy.springs) { seen = fairy.springs; grasp.refresh(); } // 換裝、改體型後，手的尺寸要重量
     if (!W || fist() || bare) { gw = ow = 0; fairy.springs.setProp(); return; } grasp.fk(); const g = G0(), R = grasp.side[MA]; const o = anim.over, c = o?.c, S = g.S, where = abide(dt), inHand = where === 'hand', out_ = !!c?.name.startsWith('draw'), sheathed = cased(), pull = !!(c?.pull && cover() && sheathed); if (pull) drawing(o, out_); else { lean *= anim.snap ? 0 : Math.exp(-dt * 12); if (lean < 0.002) lean = 0; L0.line = L0.hold = 0; L0.cut = 99; } if (sheathed) { carry(sp); sp.s = S; }
+    { const on = anim.clip.half && where === 'body' && sheathed && cover() && !o; hf += ((on ? 1 : 0) - hf) * (anim.snap ? 1 : 1 - Math.exp(-dt * 6)); if (hf < 0.004) hf = 0; }
     // 1. 拔收：手逐漸對準繫在身上的柄，碰到的瞬間完全貼合
     meet = !c?.take || out_ && at === 'hand' ? 0 : out_ || at === 'hand' ? sm(c.take - (out_ ? 0.25 : 0.19), c.take - 0.01, o.t) : 1 - sm(c.take + 0.02, c.take + 0.26, o.t);
-    if (pull) { meet = L0.meet; along(L0.d, ln); }
-    if (meet > 0) { pull ? (tgt.p.copy(ln.p), tgt.q.copy(ln.q)) : carry(tgt); toHand(R, tgt, g, g.y + P[HOLD + 2], S, hp); grasp.reach(anim.solver, R, hp, poleOf(P, MA), meet); }
+    if (pull) { L0.d = Math.max(L0.d, 0.13 * hf); meet = L0.meet; along(L0.d, ln); }
+    if (hf && !c?.take && where === 'body') { meet = sm(0, 0.6, hf); along(0.13 * sm(0.35, 1, hf), ln); }
+    if (meet > 0) { pull || hf ? (tgt.p.copy(ln.p), tgt.q.copy(ln.q)) : carry(tgt); toHand(R, tgt, g, g.y + P[HOLD + 2], S, hp); grasp.reach(anim.solver, R, hp, poleOf(P, MA), meet); }
     if (!anim.snap && c?.take && !inHand) R.arm.forEach((b, i) => { const l = freed[i], x = l.angleTo(b.quaternion), m = 23 * dt; if (freed.on && x > m) b.quaternion.copy(qa.copy(l).slerp(b.quaternion, m / x)); }); // 空手伸去、收回的途中：前臂翻轉的方向換邊時，用幾幀轉過去，不一幀翻面
     freed.on = true; R.arm.forEach((b, i) => freed[i].copy(b.quaternion)); if (c?.take && !inHand) grasp.fkArm(R);
     if (inHand) {
@@ -159,7 +162,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
         toHand(R, tgt, g, y, S, hp, P[TI]); grasp.reach(anim.solver, R, hp, poleOf(P, MA), 1); hp.q.copy(R.hand.q); grasp.seat(R, tgt, g, y, S, hp); tgt.p.add(R.hand.p).sub(hp.p); } else plant = null; // 手腕彎到極限時手轉不到位，改由杖身貼著手掌
       if (pull && L0.line > 0) { tgt.p.lerp(ln.p, L0.line); tgt.q.slerp(ln.q, L0.line); } // 刃還在鞘裡：只能順著鞘走
     } else plant = null;
-    if (where === 'body') { if (pull) along(L0.d, tgt); else if (glide && cover()) along(glide.d, tgt); else carry(tgt); } hang(sheathed ? sp : where === 'body' && meet < 0.3 ? tgt : null, g, where === 'body');
+    if (where === 'body') { if (pull) along(L0.d, tgt); else if (hf) along(0.13 * sm(0.35, 1, hf), tgt); else if (glide && cover()) along(glide.d, tgt); else carry(tgt); } hang(sheathed ? sp : where === 'body' && meet < 0.3 ? tgt : null, g, where === 'body');
     // 3. 兵器在根座標中的姿態（含剛換手時的殘差）
     if (inHand || where === 'body') { tgt.s = S; settleOffset(tgt, dt); }
     // 4. 手指、副手
