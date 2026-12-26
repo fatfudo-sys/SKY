@@ -93,7 +93,7 @@ XX.reg('lateTick', function autoWalkTick(dt) {
   camera(dt); const s = W.state;
   if (s === 'arrived') { if (A.isDoor) { through(); return; } const T = A.src && !A.near ? reachOf(A.want) : null; if (T && T[0] < W.r - .4) { A.near = true; W.go(A.goal, { r: T[0], rMax: Math.max(T[1], W.r) }); return; }      // 走近了人才出現：照他的互動範圍再靠近一點
     look(); const n = A.note; stop(n); XX.emit('autoWalkArrived', A.want); }
-  else if (s === 'fail') stop(WHY[W.why] || WHY.none);
+  else if (s === 'fail') stop(P.swim ? '先游上岸，才能自動前往' : WHY[W.why] || WHY.none);
 }, 'autoWalkTick');
 function fresh() {      // 任務的目標會動
   if (!A.opt || !A.opt.quest) return A.want; const q = quest(); if (!q) { stop(''); return null; } const k = q.stage + '|' + q.title; if (k !== A.stage) { stop(''); return null; }      // 這一步做完了：停下，下一步由玩家再按

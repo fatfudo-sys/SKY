@@ -55,7 +55,7 @@ try {
   }));
 
   if (want('hold')) report('hold', await ev(async () => {
-    const R = [], ok = (n, c, x) => R.push([n, !!c, x]), { DR, P, step } = T; const e = T.field(-20, -30)[0]; step(90); let m = 0; const lim = () => DR.r - .5;
+    const L_ = () => XX.route.life, PL = k => { const p = XX.saga && XX.saga.place ? XX.saga.place(k) : null; return p ? [p.x, p.z] : [null, null]; }, R = [], ok = (n, c, x) => R.push([n, !!c, x]), { DR, P, step } = T; const e = T.field(-20, -30)[0]; step(90); let m = 0; const lim = () => DR.r - .5;
     const run = (n, f) => { m = 0; for (let i = 0; i < n; i++) { if (f) f(i); T.full(); step(1); m = Math.max(m, T.d()); } return m; };
     for (const a of [0, 1.57, 3.14, 4.71]) { P.x = DR.center.x; P.z = DR.center.z; S.cam.yaw = a; S.keys.add('KeyW'); S.keys.add('ShiftLeft'); run(150); S.keys.clear(); ok('running out at ' + a + ' stops at the scroll', m < lim() + .06 && m > DR.r - 1.6, [m, DR.r]); }
     for (let i = 0; i < 6; i++) { P.yaw = S.cam.yaw = i * 1.05; const q = DR.r - .8; P.x = DR.center.x + Math.sin(P.yaw) * q; P.z = DR.center.z + Math.cos(P.yaw) * q; S.keys.add('KeyW'); XX.press && XX.press('dodge'); run(40); S.keys.clear(); if (m >= lim() + .06) break; } ok('dodging out stays in', m < lim() + .06, m);
@@ -63,7 +63,14 @@ try {
     P.vx = 40; P.vz = 0; m = run(20); ok('knocked back stays in', m < lim() + .06, m);
     P.fly = true; P.air = true; run(60, () => { P.fly = P.air = true; P.y += .5; }); step(1); ok('cannot fly over it', P.y <= DR.center.y + DR.cfg.h - 1.8, P.y - DR.center.y); P.fly = false; run(60);
     e.x = DR.center.x + 40; step(2); ok('the rival is held too', DR.inside(e.x, e.z, -.5), [e.x, e.z]); ok('still open', DR.on, DR.state()); T.stop();
-    { const x = P.x, z = P.z; step(10); S.cam.yaw = 0; S.keys.add('KeyW'); step(120); S.keys.clear(); ok('free to go afterwards', Math.hypot(P.x - x, P.z - z) > 2); } return R;
+    // 斜坡上：站在圈裡高的一邊，跳得起來；絹在每一處都至少露出 2.5 m
+    for (const [n, x, z] of [['ridge_n', ...PL('ridge_n')], ['ridge_e', ...PL('ridge_e')]]) { if (x == null) continue; T.field(x, z); step(90); let b = null, bh = -1e9; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283, r = DR.r - 1.2, X = DR.center.x + Math.sin(a) * r, Z = DR.center.z + Math.cos(a) * r, h = hAt(X, Z); if (h > bh) { bh = h; b = [X, Z]; } }
+      const e2 = L_().duelNow().rivals[0]; P.x = b[0]; P.z = b[1]; P.y = XX.groundY(b[0], b[1], 1e4) || bh; P.air = false; step(12); const y0 = P.y; let top = 0; S.act.jump = true; for (let i = 0; i < 40; i++) { T.full(); step(1); top = Math.max(top, P.y - y0); } ok(n + ': a jump on the high side rises', top > 1, [top.toFixed(2), (y0 - DR.center.y).toFixed(1)]); step(40);
+      let mn = 9; for (let i = 0; i < 96; i++) { const a = DR._g.ang + i / 96 * 6.283, X = DR.center.x + Math.sin(a) * DR.r, Z = DR.center.z + Math.cos(a) * DR.r; mn = Math.min(mn, DR._g.gy[i * 2 + 1] - hAt(X, Z)); } ok(n + ': the scroll shows above the slope', mn > 2.5, mn.toFixed(2)); void e2; T.stop(); }
+    // 認輸：選單裡的那一格，按兩下才算；練習一下就結束
+    { T.field(-20, -30); step(90); XX.hud.setQuickMenu(true); const b = document.querySelector('#xhQuickMenu [data-qm=yield]'), seen = b && b.style.display !== 'none'; b && b.click(); const live = !!L_().duelNow(); b && b.click(); await new Promise(r => setTimeout(r, 1500)); step(3); ok('giving up: on the menu, two presses', seen && live && !L_().duelNow() && DR.why === 'lose', [seen, live, !!L_().duelNow(), DR.why]); T.stop(); XX.hud.setQuickMenu(true); ok('no such entry without a duel', b.style.display === 'none'); XX.hud.setQuickMenu(false); }
+    if (XX.bond && XX.bond.start) { XX.teleport(-20, -30, 0); step(20); XX.bond.start(true); step(90); const on = DR.on && XX.bond.practicing(); XX.hud.setQuickMenu(true); const b = document.querySelector('#xhQuickMenu [data-qm=yield]'), tx = b.textContent; b.click(); step(3); ok('practice: one press ends it', on && /結束練習/.test(tx) && !XX.bond.practicing() && !DR.on, [on, tx, XX.bond.practicing()]); T.stop(); }
+    XX.teleport(-20, -30, 0); step(20); { const x = P.x, z = P.z; step(10); S.cam.yaw = 0; S.keys.add('KeyW'); step(120); S.keys.clear(); ok('free to go afterwards', Math.hypot(P.x - x, P.z - z) > 2); } return R;
   }));
 
   if (want('out')) report('out', await ev(async () => {

@@ -504,7 +504,7 @@ function press() {
   if (e.type === 'range') return; if (isDot(e)) { dotTap(e); return; }
   if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); e.value = hex(c[0], c[1], c[2] > .72 ? .25 : c[2] + .12); fire(e, 'input'); fire(e, 'change'); return; }
   if (root.item && e.matches(root.item) && root.go) { const g = goBtn(); if (g) { const s = sig; focus(g); fromItem = s; } return; }
-  if (root.k === 'quick' && e.dataset.qm) { QK.from = 1; QK.t = now(); MEM.quick = sig; quickFree(); }      // the tile acts as it does from play
+  if (root.k === 'quick' && e.dataset.qm && !e.dataset.arm) { QK.from = 1; QK.t = now(); MEM.quick = sig; quickFree(); }      // the tile acts as it does from play
   e.click(); if (cur && cur.isConnected && isText(cur)) return; keepLater();
 }
 const keepLater = () => { if (cur && cur.isConnected) keep(); };

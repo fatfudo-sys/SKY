@@ -18,7 +18,7 @@ const T = {
   start(name, area) { const L = area === 'sect' ? ['gate', 'hall', 'town', 'maple'] : area === 'town' ? ['town', 'quay', 'gate', 'den'] : area === 'qzCity' ? ['city', 'market', 'village'] : ['city', 'lake', 'market', 'mine']; return name || L; },
   async load(name) { const N = XX.nav; const s = spot(START[name] || name); XX.teleport(s[0], s[1], 0); if (XX.solid.resetHero) XX.solid.resetHero(); for (let i = 0; i < 700; i++) { XX.debug.step(1, 1 / 30); if (i % 12 === 0) await wait(4); if (i > 40 && (N.mapOf(P.x, P.z) !== 'qz' || XX.qzKit && XX.qzKit.on)) break; } P.vx = P.vz = 0; },
   async go(t, from, o) {
-    const N = XX.nav; o = o || {}; const lim = o.lim || 420, dt = 1 / 30, st = N.stats, W = XX.auto.walker; await T.load(from); { const id = t.id, q = t.g === 'p' ? null : XX.playerFx.interactables.find(q => q && q.id === id && !q.off && hyp(q.x - t.x, q.z - t.z) < 60); if (q) { const t1 = t; t = { id, area: t1.area, get x() { return q.x; }, get z() { return q.z; }, get y() { return q.y != null && isFinite(q.y) ? q.y : undefined; } }; } else if (t.g === 'p') { const n = XX.people.of(id.slice(2)), a = t.area; let c = XX.people.posOf(n) || t, k = 0; const up = () => { if (++k % 30 === 0) c = XX.people.posOf(n) || c; return c; }; t = { id, area: a, get x() { return up().x; }, get z() { return c.z; }, get y() { return c.y; } }; } } const a = [P.x, P.y, P.z], d0 = hyp(t.x - P.x, t.z - P.z), r = { id: t.id, area: t.area, from, straight: Math.round(d0) };
+    const N = XX.nav; o = o || {}; const lim = o.lim || 420, hz = o.hz || 60, dt = 1 / hz, st = N.stats, W = XX.auto.walker; await T.load(from); { const id = t.id, q = t.g === 'p' ? null : XX.playerFx.interactables.find(q => q && q.id === id && !q.off && hyp(q.x - t.x, q.z - t.z) < 60); if (q) { const t1 = t; t = { id, area: t1.area, get x() { return q.x; }, get z() { return q.z; }, get y() { return q.y != null && isFinite(q.y) ? q.y : undefined; } }; } else if (t.g === 'p') { const n = XX.people.of(id.slice(2)), a = t.area; let c = XX.people.posOf(n) || t, k = 0; const up = () => { if (++k % 30 === 0) c = XX.people.posOf(n) || c; return c; }; t = { id, area: a, get x() { return up().x; }, get z() { return c.z; }, get y() { return c.y; } }; } } const a = [P.x, P.y, P.z], d0 = hyp(t.x - P.x, t.z - P.z), r = { id: t.id, area: t.area, from, straight: Math.round(d0) };
     const c0 = { ...W.cnt }, says = []; const T0 = XX.ui.toast; XX.ui.toast = m => { says.push(String(m)); return T0(m); }; let sec = 0, walls = [], wet = 0, first = -1, hits = 0, max = 0, frames = 0, tot = 0, dist = 0, slow = 0; const tick = N.tick; N.tick = () => { const q = __PERF.realNow(); tick(); const e = __PERF.realNow() - q; if (N.busy() || e > .05) { frames++; tot += e; if (e > max) max = e; if (e > 3) slow++; } };
     try {
       const press = () => XX.auto.walkTo(t, { text: '' }); if (!press()) { r.state = hyp(t.x - P.x, t.z - P.z) < 5 ? 'near' : 'no'; r.say = says.join('；'); return r; }
@@ -27,10 +27,11 @@ const T = {
         XX.player.hp = XX.player.hpMax; if (!o.hits) XX.player.invuln = 9; XX.debug.step(1, dt); sec += dt; const m = hyp(P.x - px, P.z - pz); if (first < 0 && hyp(P.x - a[0], P.z - a[2]) > .5) first = sec; dist += m; if (P.swim) wet += dt;
         if (m > 3) r.jump = [px, pz, P.x, P.z].map(Math.round); else if (m > .001) { const c = NAVT.pass ? WALLS.pass(px, py + 1, pz, P.x, P.y + 1, P.z) : null; if (c) walls.push([c.x, c.y, c.z].map(v => +v.toFixed(1)).join()); } px = P.x; py = P.y; pz = P.z;
         if (!XX.auto.walking) { if (says.some(s => /遇襲/.test(s)) && hits < 30) { hits++; says.length = 0; for (const e of XX.enemies) if (e.alive && hyp(e.x - P.x, e.z - P.z) < 30 && e.x !== t.x) e.aggro = false; for (let i = 0; i < 20; i++) XX.debug.step(1, dt); if (!press()) break; continue; } break; }
-        if ((sec * 30 | 0) % 60 === 0) await wait(0);
+        if ((sec * hz | 0) % 120 === 0) await wait(0);
       }
       const d = hyp(t.x - P.x, t.z - P.z); XX.auto.stopWalk(''); for (let i = 0; i < 15; i++) XX.debug.step(1, dt); const cur = XX.playerFx.currentInteractable(), io = XX.playerFx.interactables.find(q => q && q.id === t.id && !q.off), rr = io ? io.r || 2.6 : 6.3;
       Object.assign(r, { state: d <= rr + .15 && Math.abs((t.y == null ? P.y : t.y) - P.y) < 3 ? 'ok' : sec >= lim ? 'time' : 'stop', d: +d.toFixed(1), tries: W.job && W.job.tries, prompt: !!(cur && (cur === io || hyp(cur.x - t.x, cur.z - t.z) < 3)), sec: +sec.toFixed(1), dist: Math.round(dist), first: +first.toFixed(2), replans: W.cnt.replans - c0.replans, stucks: W.cnt.stucks - c0.stucks, hits, walls, wet: +wet.toFixed(1), resc: (XX.solid.stats.rescues | 0) - res, at: [P.x, P.y, P.z].map(v => +v.toFixed(1)), say: says.join('；'), max: +max.toFixed(2), ms: +tot.toFixed(1), frames, slow, face: +Math.abs(Math.atan2(Math.sin(Math.atan2(t.x - P.x, t.z - P.z) - P.yaw), Math.cos(Math.atan2(t.x - P.x, t.z - P.z) - P.yaw))).toFixed(2) });
+      if (r.state === 'ok' && /過不去|不好走|四面不通|走不到/.test(r.say)) r.state = 'says';      // 人到了卻說過不去：也是錯
       return r;
     } finally { XX.player.invuln = 0; N.tick = tick; XX.ui.toast = T0; if (XX.auto.walking) XX.auto.stopWalk(''); }
   },
@@ -64,6 +65,20 @@ const T = {
       reset(); P.fly = true; out.push(['飛行中先說要落地', !A.walkTo({ x: 9, z: 9 }) && L.some(s => /落地/.test(s)), L.slice()]); reset(); A.walkTo({ x: 1458, z: 326 }); st(500); out.push(['隔著雲海：走到渡雲泊台', !A.walking && L.some(s => /到渡雲泊台了/.test(s)) && hyp(P.x - 55, P.z + 31) < 7, L.slice()]);
       reset(); const q = XX.townLife.quest(), e = document.getElementById('xhQuest'); if (q && q.target) { A.questWalk(); st(6); XX.hud.questWalk(); const a = A.walking && e.classList.contains('going') && /前往中|尋路/.test(e.innerText); A.questWalk(); XX.hud.questWalk(); out.push(['任務條：前往中、再按停下', a && !A.walking && !e.classList.contains('going'), [e.innerText.replace(/\n/g, ' ')]]); XX.debug.key('KeyH'); const b = A.walking; st(2); XX.debug.key('KeyH'); out.push(['H 鍵開、關', b && !A.walking, []]); }
     } finally { reset(); XX.ui.toast = T0; } return out;
+  },
+  // 由屋裡各處走出門、由水裡走上岸。回傳 [[說明, 過了嗎, 內容], …]
+  async outs() {
+    const A = XX.auto, I = XX.interior, out = [], L = [], T0 = XX.ui.toast, st = n => { for (let i = 0; i < n; i++) XX.debug.step(1, 1 / 60); }; XX.ui.toast = m => { L.push(String(m)); return T0(m); };
+    const run = async (lim, f) => { let n = 0; while (n++ < lim && f()) { st(1); if (n % 60 === 0) await wait(0); } };
+    try {
+      for (const id of Object.keys(I ? I.defs : {}).filter(k => !/^test/.test(k)).slice(0, 8)) { for (let k = 0; k < 4; k++) {
+        XX.setState('play'); XX.teleport(0, -226, 0); st(20); try { I.enter(id); } catch (e) { break; } for (let i = 0; i < 40 && !(I.active && !I.busy); i++) { st(6); await wait(20); } if (!I.active) break; await wait(350); st(20); XX.setState('play');      // 第一次進新家會跳出說明
+         const R = I.room, O = I.O; let a = 0;
+        for (let q = 0; q < 60; q++) { const x = O[0] + 1 + ((q * 7 + k * 3) % 11) / 11 * (R.size[0] - 2), z = O[2] + 1 + ((q * 5 + k * 4) % 13) / 13 * (R.size[1] - 2); XX.nav._.fns(); XX.nav._.fresh(); if (XX.nav._.seat(x, z, P.y, .4)) { P.x = x; P.z = z; a = 1; break; } } if (!a) continue; st(4); L.length = 0; const s = [P.x - O[0], P.z - O[2]].map(v => +v.toFixed(1)); XX.setState('play');
+        if (!A.walkTo({ x: 0, z: -240 }, { text: '' })) { out.push([id + ' 出門', false, [s, L.slice()]]); continue; } let w = 0; for (; w < 900 && A.walking; w++) { st(4); if (w % 10 === 0) await wait(12); } out.push([id + ' 出門・' + k, !I.active && hyp(P.x, P.z + 240) < 7, [s, I.active && I.room.id, L.slice()]]);
+      } }
+      for (const [n, x, z, tx, tz] of [['湖心上岸', -116, 0, -80, 24], ['鎮上水道上岸', 0, -290, 0, -262]]) { XX.setState('play'); XX.teleport(x, z, 0); st(60); const s = P.swim; L.length = 0; A.walkTo({ x: tx, z: tz }, { text: '' }); await run(60 * 90, () => A.walking); out.push([n, !P.swim && hyp(P.x - tx, P.z - tz) < 7, [s, [P.x, P.y, P.z].map(v => +v.toFixed(1)), L.slice()]]); }
+    } finally { A.stopWalk(''); XX.ui.toast = T0; XX.setState('play'); } return out;
   },
   // 近處的找路（自動戰鬥、採集用）：一個點、附近 6～60 m 的站得住的地方，量每次花多少
   near(name, n) {

@@ -19,8 +19,8 @@ const T = {
   wade: .95,         // 水深過此就要游泳，不走
   entry: 95          // 道路離人多遠以內才考慮上路
 };
-const NAV = XX.nav = { tune: T, now: () => performance.now(), stats: { finds: 0, ok: 0, fail: 0, cells: 0, nodes: 0, msTotal: 0, msMax: 0, lastMs: 0, lastFrames: 0, clears: 0 } };
-const ST = NAV.stats;
+const NAV = XX.nav = { tune: T, now: () => performance.now(), stats: { finds: 0, ok: 0, fail: 0, cells: 0, nodes: 0, msTotal: 0, msMax: 0, lastMs: 0, lastFrames: 0, clears: 0, by: {} } };
+const ST = NAV.stats, mark = (k, t) => { const d = NAV.now() - t; if (d > (ST.by[k] || 0)) ST.by[k] = d; };      // 各步驟單次最久幾毫秒
 
 // ---- 在哪一張地圖 --------------------------------------------------------------------------------------------------------
 const QM = () => XX.qingming, IR = () => XX.interior;
@@ -29,14 +29,18 @@ NAV.mapOf = (x, z) => low(x, z) ? 'qz' : hyp(x, z) < 388 ? 'up' : 'far' + Math.r
 NAV.same = (a, b) => NAV.mapOf(a.x, a.z) === NAV.mapOf(b.x, b.z);
 
 // ---- 附近的障礙：分格索引（XX.colliders 有上千個，逐個問太慢） -----------------------------------------------------------------
-const BC = 4, bkey = (i, j) => (i + 4096) * 8192 + (j + 4096), COL = new Map(), RCK = new Map(), TRE = new Map(); let sig = '', binT = -99;
+const BC = 4, bkey = (i, j) => (i + 4096) * 8192 + (j + 4096); let COL = new Map(), RCK = new Map(), TRE = new Map(), sig = '', binT = -99, RB = null, wipe = false;
 const put = (M, o, x, z, R) => { for (let i = Math.floor((x - R) / BC), i1 = Math.floor((x + R) / BC); i <= i1; i++) for (let j = Math.floor((z - R) / BC), j1 = Math.floor((z + R) / BC); j <= j1; j++) { const k = bkey(i, j), a = M.get(k); if (a) a.push(o); else M.set(k, [o]); } };
 const rocks_ = () => typeof rockList === 'function' ? rockList() : [], signature = () => XX.colliders.length + '|' + rocks_().length + '|' + (typeof trees === 'undefined' ? 0 : trees.length) + '|' + (SOL._ ? SOL._.SETS.length : 0) + '|' + (IR() && IR().active ? IR().room.id : '') + '|' + low(P.x, P.z);
-function bins() {
-  COL.clear(); RCK.clear(); TRE.clear(); binT = XX.time;
-  for (const c of XX.colliders) if (c && isFinite(c.x) && isFinite(c.z)) put(COL, c, c.x, c.z, (c.hw == null ? c.r || 0 : hyp(c.hw, c.hd)) + .6);
-  for (const k of rocks_()) { const g = rockGeom(k); put(RCK, { x: k.x, z: k.z, y: k.y, c: Math.cos(k.rot), s: Math.sin(k.rot), sx: g.sx, sy: g.sy, sz: g.sz, top: g.top }, k.x, k.z, Math.max(g.sx, g.sz) + .6); }
-  if (typeof trees !== 'undefined') for (const t of trees) { if (t.s < .55 || (t.type === 1 && Math.floor(t.seed || 0) === 4)) continue; const R = Math.min(1.6, (t.type === 0 ? .36 : t.type === 1 ? .17 : .26) * t.s); if (R >= .13) put(TRE, { x: t.x, z: t.z, y: t.y, h: 3 * t.s, R }, t.x, t.z, R + .6); }
+const BIN = [
+  (M, c) => { if (c && isFinite(c.x) && isFinite(c.z)) put(M, c, c.x, c.z, (c.hw == null ? c.r || 0 : hyp(c.hw, c.hd)) + .6); },
+  (M, k) => { const g = rockGeom(k); put(M, { x: k.x, z: k.z, y: k.y, c: Math.cos(k.rot), s: Math.sin(k.rot), sx: g.sx, sy: g.sy, sz: g.sz, top: g.top }, k.x, k.z, Math.max(g.sx, g.sz) + .6); },
+  (M, t) => { if (t.s < .55 || (t.type === 1 && Math.floor(t.seed || 0) === 4)) return; const R = Math.min(1.6, (t.type === 0 ? .36 : t.type === 1 ? .17 : .26) * t.s); if (R >= .13) put(M, { x: t.x, z: t.z, y: t.y, h: 3 * t.s, R }, t.x, t.z, R + .6); }
+];
+function bins(until) {      // 重建索引也分幀：建好之前沿用舊的。回傳建好了嗎
+  if (!RB) RB = { s: signature(), k: 0, i: 0, M: [new Map(), new Map(), new Map()], L: [XX.colliders, rocks_(), typeof trees === 'undefined' ? [] : trees] };
+  for (; RB.k < 3; RB.k++, RB.i = 0) { const L = RB.L[RB.k], M = RB.M[RB.k], f = BIN[RB.k]; while (RB.i < L.length) { f(M, L[RB.i++]); if (!(RB.i & 15) && NAV.now() > until) return false; } }
+  [COL, RCK, TRE] = RB.M; sig = RB.s; binT = XX.time; RB = null; return true;
 }
 function things(x, z, y, r) {
   const k = bkey(Math.floor(x / BC), Math.floor(z / BC)); let L = TRE.get(k);
@@ -61,24 +65,25 @@ const BAD = [];      // 走著走著真的卡住的地方：一陣子不走
 NAV.clear = function () { HEAD.fill(0); nr = 1; ST.clears++; };
 const KX = 8192, keyOf = (i, j) => (i + KX) * 16384 + (j + KX) | 0, hash = k => (Math.imul(k, 0x9E3779B1) >>> 10) & HN - 1;
 const cx = v => (v + .5) * G, ci = v => Math.floor(v / G);
+const SWIM = 1.15, LEAP = 1.7;      // 水深過 1.15 就浮起來；由水裡一躍能上多高的岸（水面上約半公尺）
 let FNS = null, fnN = -1, RT = null, CY = -1e9;
 function fns() { const L = XX.groundFns; if (FNS && fnN === L.length) return; fnN = L.length; FNS = L.filter(f => typeof f === 'function' && f.label !== 'solid:ground' && f.label !== 'qingming:ground'); const W = XX.world; RT = W && W.route && W.route.face && W.route.stair ? W.route : null; CY = W && W.cloudSea ? W.cloudSea.y : -1e9; }
 function evalCell(i, j, y) {      // 從高度 y 走到這一格：站在哪個面、站不站得住。寫進新的一筆，回傳編號
   const x = cx(i), z = cx(j), lim = y + .5, h = hAt(x, z); let g = h; ST.cells++;
   const s = SOL.on ? SOL.ground(x, z, lim) : null; if (s !== null && s > g) g = s;
   for (let n = 0; n < FNS.length; n++) { const f = FNS[n]; if (f.off) continue; const v = f(x, z, y); if (v != null && v > g && v <= lim) g = v; }
+  const I = XX.interior, L = QM(), dn = L && L.inPlain && L.inPlain(x, z), dep = (dn ? (h < L.O.y ? waterH(x, z) : -1e3) : h < .5 ? waterH(x, z) : -1e3) - g; if (dep > SWIM) g += dep - SWIM;      // 深水：人浮著，不在水底
   const k = keyOf(i, j), q = hash(k);
   for (let r = HEAD[q]; r; r = NEXT[r]) if (KEY[r] === k && Math.abs(RY[r] - g) < .02) { if (lim > RL[r]) RL[r] = lim; return r; }
-  if (nr >= CAP) return -1; const r = nr++; KEY[r] = k; NEXT[r] = HEAD[q]; HEAD[q] = r; RY[r] = g; RL[r] = lim; TER[r] = g === h ? 1 : 0; STP[r] = 0;
+  if (nr >= CAP) return -1; const r = nr++; KEY[r] = k; NEXT[r] = HEAD[q]; HEAD[q] = r; RY[r] = g; RL[r] = lim; TER[r] = g === h || dep > SWIM ? 1 : 0; STP[r] = 0;
   let f = 2;
   if (x < XB.x0 + MOVE.edge || x > XB.x1 - MOVE.edge || z < XB.z0 + MOVE.edge || z > XB.z1 - MOVE.edge) f = 0;
-  const I = XX.interior, L = QM(), dn = L && L.inPlain && L.inPlain(x, z);
   if (f && I && I.active) { const o = I.O, R = I.room.size, a = x - o[0], b = z - o[2]; if (a < .35 || b < .35 || a > R[0] - .35 || b > R[1] - .35) f = 0; else { const E = I.grid; if (E && E.edge && E.edge[Math.floor(b * 2) * E.nx + Math.floor(a * 2)] & 4) f = 0; } }
   else if (f && !dn) {
     if (g < CY + 2) f = 0;                                                         // 雲海
     else if (RT && x > RT.face.x0 && x < RT.face.x1 && z > RT.face.z0 && z < RT.face.z1 && !XX.world.padAt(x, z, .2)) { const q2 = RT.stair.stepAt(x, z), d = q2.d; if (d > 3.5 || g > RT.stair.posAt(q2.step).y + .95) f = 0; }      // 天梯兩旁的山壁攀不上去
   }
-  if (f) { const w = dn ? (h < L.O.y ? waterH(x, z) : -1e3) : h < .5 ? waterH(x, z) : -1e3, d = w - g; if (d > T.wade) f |= 8; else if (d > .1) f |= 4; }
+  if (f) { if (dep > T.wade) f |= 8; else if (dep > .1) f |= 4; }
   if (f && SOL.on) { const S_ = SOL._.SETS, sc = SOL._.setCeil; for (let n = 0; n < S_.length; n++) if (sc(S_[n], x, z, g + .5, g + 1.5) < 1e8) { f = 0; break; } }
   if (f) { if (things(x, z, g, .3) || SOL.on && SOL.blocked(x, z, g, .3)) f = 0; else if (things(x, z, g, .5) || SOL.on && SOL.blocked(x, z, g, .5)) f = f & 12 | 1; }
   if (f && BAD.length) for (const b of BAD) if (b.t > XX.time && Math.abs(b.y - g) < 1.5 && hyp(b.x - x, b.z - z) < b.r) { f = 0; break; }
@@ -91,7 +96,7 @@ function cellAt(i, j, y) {
 const iOf = r => (KEY[r] >>> 14) - KX, jOf = r => (KEY[r] & 16383) - KX;
 const wet = r => (FL[r] & 8) !== 0;
 function link(a, b) {      // a 走到隔壁的 b 行不行
-  if (b < 0 || !(FL[b] & 3) || wet(b) && !wet(a)) return false; const d = RY[b] - RY[a]; return d <= (TER[b] ? T.up : .55) && d >= -T.down;
+  if (b < 0 || !(FL[b] & 3) || wet(b) && !wet(a)) return false; const d = RY[b] - RY[a]; return d <= (wet(a) && !wet(b) ? LEAP : TER[b] ? T.up : .55) && d >= -T.down;
 }
 
 // ---- 一段路的搜尋（A*，可中斷） ------------------------------------------------------------------------------------------------
@@ -109,13 +114,13 @@ function legStart(from, goals, r, max, w, back) {
 function legStep(until) {      // 0 = 還沒完，1 = 到了，2 = 走遍了到不了，3 = 超過上限
   const back = L_.back;
   while (hn > 0) {
-    if (!(L_.n & 7) && NAV.now() > until) return 0;
+    if (!(L_.n & 1) && NAV.now() > until) return 0;
     const a = pop(); if (DONE[a]) continue; DONE[a] = 1; const i = iOf(a), j = jOf(a), x = cx(i), z = cx(j), y = RY[a]; L_.n++; ST.nodes++;
     for (let k = 0; k < L_.goals.length; k++) { const q = L_.goals[k]; if (hyp(q.x - x, q.z - z) <= (q.r || L_.r) && (q.y == null || Math.abs(q.y - y) < (q.dy || 2))) { L_.end = a; L_.hit = k; return 1; } }
     if (L_.n > L_.max || nr > CAP - 64) return 3;
     for (let k = 0; k < 8; k++) {
       if (k > 3) { const p = k < 6 ? 0 : 1, q = k & 1 ? 3 : 2; if (!NB[p] || !NB[q]) continue; }      // 斜走：兩旁都要通
-      const b = cellAt(i + DI[k], j + DJ[k], back ? y + .5 : y), ok = back ? b > 0 && FL[b] & 3 && !wet(b) && link(b, a) : link(a, b); if (k < 4) NB[k] = ok ? 1 : 0; if (!ok || STP[b] === stamp && DONE[b]) continue;
+      const b = cellAt(i + DI[k], j + DJ[k], back ? y + .5 : wet(a) ? y + LEAP - .5 : y), ok = back ? b > 0 && FL[b] & 3 && !wet(b) && link(b, a) : link(a, b); if (k < 4) NB[k] = ok ? 1 : 0; if (!ok || STP[b] === stamp && DONE[b]) continue;
       const f = FL[b], dy = RY[b] - y; let c = k > 3 ? .7071 : .5; if ((f & 3) === 1) c *= 1.7; if (f & 4) c *= 1.8; if (f & 8) c *= 6; if (dy > .32 && TER[b]) c *= 1.7; else if (dy < -.6) c *= 2;
       const g = GC[a] + c; if (STP[b] === stamp && g >= GC[b]) continue; if (STP[b] !== stamp) { STP[b] = stamp; DONE[b] = 0; HF[b] = hOf(cx(i + DI[k]), cx(j + DJ[k])); } GC[b] = g; PAR[b] = a; if (hn < HI.length - 1) push(b, g + HF[b]);
     }
@@ -132,7 +137,7 @@ function legTake(job) {
 // ---- 道路圖 --------------------------------------------------------------------------------------------------------------
 const GR = Object.create(null), BAN = new Map();
 function graph(map) {
-  const g0 = GR[map]; if (g0) return g0; const N = [], E = [];
+  const g0 = GR[map]; if (g0) return g0; const N = [], E = [], t0 = NAV.now();
   const node = (x, y, z, l) => { N.push({ x, y, z, l }); E.push([]); return N.length - 1; }, edge = (a, b, d) => { E[a].push(b, d); E[b].push(a, d); };
   const line = (pts, l) => { let p = -1; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[i + 1], q = node(a[0], a[1], a[2], l); if (p >= 0) edge(p, q, hyp(N[p].x - a[0], N[p].z - a[2])); p = q; if (!b) break; const d = hyp(b[0] - a[0], b[2] - a[2]), n = Math.floor(d / 11); for (let k = 1; k <= n; k++) { const t = k / (n + 1), m = node(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, l); edge(p, m, d / (n + 1)); p = m; } } };
   try {
@@ -149,7 +154,7 @@ function graph(map) {
       const L = H.get(hk(i, j)); if (L) L.push(b); else H.set(hk(i, j), [b]);
     }
   } catch (e) { XX.logErr('nav.graph', e); }
-  return N.length || map !== 'up' && map !== 'qz' ? GR[map] = { N, E } : { N, E };
+  mark('graph', t0); return N.length || map !== 'up' && map !== 'qz' ? GR[map] = { N, E } : { N, E };
 }
 NAV.anchors = [];      // 別的模組要補的路線：{ map: 'up'|'qz', id, pts: [[x,y,z],…] }
 NAV.graph = graph; NAV.regraph = () => { OUT.length = 0; BAN.clear(); for (const k in GR) delete GR[k]; };
@@ -194,7 +199,10 @@ function end(job, st, why) {
   if (job.state !== 'run') return; job.state = st; job.why = why || ''; const i = JOBS.indexOf(job); if (i >= 0) JOBS.splice(i, 1); if (cur === job) cur = null;
   ST[st === 'ok' ? 'ok' : 'fail']++; ST.lastMs = job.ms; ST.lastFrames = job.frames; if (job.cb) { try { job.cb(job); } catch (e) { XX.logErr('nav.cb', e); } }
 }
-function fresh() { const s = signature(); if (s !== sig || nr > CAP * .6 || BAD.length && BAD[0].t < XX.time) { sig = s; while (BAD.length && BAD[0].t < XX.time) BAD.shift(); bins(); NAV.clear(); return true; } if (XX.time - binT > 45) { bins(); NAV.clear(); return true; } return false; }
+function fresh(until) {      // 場景變了、過了一陣子：重建索引、丟掉舊格子。回傳可以開始算了嗎
+  if (RB || signature() !== sig || XX.time - binT > 45) { const t = NAV.now(), ok = bins(until); mark('bins', t); if (!ok) return false; wipe = true; }
+  while (BAD.length && BAD[0].t < XX.time) { BAD.shift(); wipe = true; } if (wipe || nr > CAP * .6) { wipe = false; NAV.clear(); } return true;
+}
 // 樂觀的走法不通時：由那一頭往外找，真正走得到的是哪一段路（也可能直接碰到另一頭）。back = 由目的地倒著找
 function connect(job, back) {
   const g = graph(job.map), D = job.goals[0], A = back ? D : job.from, L = [], C = g.N.map((n, i) => [i, off(A, n)]).sort((a, b) => a[1] - b[1]);
@@ -234,16 +242,16 @@ function connected(job) {      // connect 的結果
   job.via = null;
 }
 function work(job, until) {
-  if (!job.done0) { job.done0 = true; fns(); if (fresh() && NAV.now() > until) return; }
+  if (!job.done0) { fns(); if (!fresh(until)) return; job.done0 = true; if (NAV.now() > until) return; }
   for (;;) {
     if (job.con < 0) { job.con = -job.con; if (!connect(job, job.con === 2)) { end(job, 'fail', 'none'); return; } }      // 被別的工作插隊，重找
-    if (!job.leg && !beginLeg(job)) { end(job, 'fail', job.why || 'none'); return; }
+    if (!job.leg) { const t = NAV.now(), ok = beginLeg(job); mark('plan', t); if (!ok) { end(job, 'fail', job.why || 'none'); return; } if (job.leg && NAV.now() > until) return; }
     if (!job.leg) { end(job, 'ok'); return; }                                    // 最後一段早就算好了（tail）
     const r = legStep(until); if (!r) return;
     if (r === 3 && nr > CAP - 65) { NAV.clear(); if (++job.wipes > 2) { end(job, 'fail', 'far'); return; } job.leg = job.con ? connect(job, job.con === 2) : false; if (NAV.now() > until) return; continue; }
     if (job.con) { if (r === 1) { connected(job); if (job.state !== 'run') return; } else { end(job, 'fail', r === 3 ? 'far' : job.con === 2 ? 'goal' : 'shut'); return; } }
     else if (r === 1) { legTake(job); job.leg = false; const a = job.pts, n = a.length; job.at = { x: a[n - 3], y: a[n - 2], z: a[n - 1] }; if (job.vi++ >= job.via.length - 1) { job.hit = L_.hit; end(job, 'ok'); return; } }
-    else { const w = failLeg(job, r); if (w) { end(job, 'fail', w); return; } }
+    else { const t = NAV.now(), w = failLeg(job, r); mark('connect', t); if (w) { end(job, 'fail', w); return; } }
     if (NAV.now() > until) return;
   }
 }
@@ -260,7 +268,7 @@ XX.reg('tick', function navTick() { NAV.tick(); }, 'navTick');
 // 直線走得過去嗎（一路都是能站的格子，高低接得上）
 function clear2(ax, az, ay, bx, bz, by, tight) {
   const d = hyp(bx - ax, bz - az), n = Math.ceil(d / .22), sx = (bx - ax) / n, sz = (bz - az) / n; let y = ay, pi = ci(ax), pj = ci(az), pr = 0;
-  for (let k = 1; k <= n; k++) { const i = ci(ax + sx * k), j = ci(az + sz * k); if (i === pi && j === pj) continue; const r = cellAt(i, j, y); if (r < 0) return false; const f = FL[r]; if (!(f & 3) || f & 8 || !tight && (f & 7) !== 2 || RY[r] - y > (TER[r] ? T.up : .55) || y - RY[r] > T.down) return false; if (i !== pi && j !== pj) { const a = cellAt(i, pj, y), b = cellAt(pi, j, y); if (a < 0 || b < 0 || !(FL[a] & 3) || !(FL[b] & 3)) return false; } y = RY[r]; pi = i; pj = j; pr = r; }
+  for (let k = 1; k <= n; k++) { const i = ci(ax + sx * k), j = ci(az + sz * k); if (i === pi && j === pj) continue; const r = cellAt(i, j, y); if (r < 0) return false; const f = FL[r]; if (!(f & 3) || f & 8 && !P.swim || !tight && (f & 7) !== 2 || RY[r] - y > (TER[r] ? T.up : .55) || y - RY[r] > T.down) return false; if (i !== pi && j !== pj) { const a = cellAt(i, pj, y), b = cellAt(pi, j, y); if (a < 0 || b < 0 || !(FL[a] & 3) || !(FL[b] & 3)) return false; } y = RY[r]; pi = i; pj = j; pr = r; }
   return !pr || Math.abs(y - by) < 1.2;
 }
 NAV.clearLine = (a, b, tight) => { fns(); return clear2(a.x, a.z, a.y, b.x, b.z, b.y, tight); };
@@ -280,7 +288,7 @@ NAV.Walker = class {
     // 會動的目標：近了多看幾次；離得遠時挪一點不必重算
     if ((this.chk -= dt) <= 0) { this.chk = .4; const mv = hyp(g.x - this.gx, g.z - this.gz), d = hyp(g.x - P.x, g.z - P.z); if (mv > Math.max(1.3, Math.min(12, d * .15))) { this.state = 'plan'; this.ask(); return this.state; } }
     if (hyp(g.x - P.x, g.z - P.z) <= this.r + .12 && (g.y == null || !isFinite(g.y) || Math.abs(g.y - P.y) < (g.dy || 2))) return this.end('arrived');
-    if (J.state === 'fail') { if (BAD.length && J.why !== 'map' && this.tries < 5) { BAD.length = 0; sig = ''; return this.again('stuck'); } if (this.rMax > this.r + .2 && (J.why === 'none' || J.why === 'goal')) { this.r = this.rMax; this.state = 'plan'; this.ask(); return this.state; } return this.end('fail', J.why); }
+    if (J.state === 'fail') { if (BAD.length && J.why !== 'map' && this.tries < 5) { BAD.length = 0; wipe = true; return this.again('stuck'); } if (this.rMax > this.r + .2 && (J.why === 'none' || J.why === 'goal')) { this.r = this.rMax; this.state = 'plan'; this.ask(); return this.state; } return this.end('fail', J.why); }
     if (J.gen !== this.gen) { this.gen = J.gen; this.k = 0; this.li = -1; } const A = J.pts, n = A.length / 3; if (!n) { this.m = 0; return this.state = 'plan'; }
     this.state = 'walk';
     // 走到第幾點了。已經走到正要去的那一點：路繞個彎回來時，最近的點會認錯，直接算到那裡
@@ -293,7 +301,9 @@ NAV.Walker = class {
       }
     }
     if (this.k >= n - 1 && J.state === 'run') { this.m = 0; this.sT = 0; return this.state; }      // 後面的路還在算
-    if (this.k >= n - 1 && bd < .35) return this.again('off');
+    if (this.k >= n - 1 && bd < .35) {      // 路走完了。終點是格子的中心，離目標比 r 多幾公分是常有的：在構得著的範圍裡就是到了
+      if (hyp(g.x - P.x, g.z - P.z) <= Math.max(this.rMax, this.r + .5) && (g.y == null || !isFinite(g.y) || Math.abs(g.y - P.y) < (g.dy || 2))) return this.end('arrived'); return this.again('off');
+    }
     // 看得到的最遠一點：每 0.1 秒試著往前推，試過的不重來
     if (this.li < this.k + 1) { this.li = Math.min(n - 1, this.k + 1); }
     if ((this.st -= dt) <= 0) { this.st = .08; let j = Math.min(n - 1, this.k + 26); for (; j > this.li; j = j - this.li > 4 ? (j + this.li) >> 1 : j - 1) if (hyp(A[j * 3] - P.x, A[j * 3 + 2] - P.z) < 13 && clear2(P.x, P.z, P.y, A[j * 3], A[j * 3 + 2], A[j * 3 + 1])) break; if (j > this.li) this.li = j; else if (this.li > this.k + 3 && !clear2(P.x, P.z, P.y, A[this.li * 3], A[this.li * 3 + 2], A[this.li * 3 + 1], true)) this.li = Math.min(n - 1, this.k + 2); }
@@ -304,11 +314,12 @@ NAV.Walker = class {
     // 有人擋在正前方：從旁邊讓過去
     if ((this.avT -= dt) <= 0) { this.avT = .15; this.side = 0; const E = XX.enemySys, F = E && E.figures, gl = hyp(g.x - P.x, g.z - P.z); if (F && l > 1) for (let i = 0; i < F.length; i++) { const f = F[i], ex = f.x - P.x, ez = f.z - P.z; if (ex > 2.4 || ex < -2.4 || ez > 2.4 || ez < -2.4 || f.hide || f.dead || Math.abs(f.y - P.y) > 1.5 || gl < 3 && hyp(f.x - g.x, f.z - g.z) < 1) continue; const a = ex * dx + ez * dz, c = ex * dz - ez * dx; if (a < .1 || Math.abs(c) > .75) continue; const s = c > 0 ? -1 : 1; for (const v of [s, -s]) { const X = P.x + (dx + dz * v * .8) * 1.3, Z = P.z + (dz - dx * v * .8) * 1.3; if (clear2(P.x, P.z, P.y, X, Z, P.y)) { this.side = v; break; } } break; } }
     if (this.side) { const s = this.side * .7, ux = dx + dz * s, uz = dz - dx * s, ul = hyp(ux, uz); dx = ux / ul; dz = uz / ul; }
+    if (P.swim && l < 1.4 && A[q + 1] - P.y > .5) S.act.jump = true;      // 岸比水面高：一躍上去
     this.dx = dx; this.dz = dz; const sp = MOVE.run * (typeof window.XX_speedMul === 'function' ? window.XX_speedMul() : 1), end = this.li === n - 1 && J.state !== 'run';
     this.m = clamp((l + (end ? .2 : .5)) / (sp * (end ? .3 : .22)), .34, 1);
     // 卡住了嗎
     this.sT += dt; if (hyp(P.x - this.sx, P.z - this.sz) > .7) { this.sx = P.x; this.sz = P.z; this.sT = 0; if (this.tries > 0) this.tries = Math.max(0, this.tries - .04); }
-    else if (this.sT > 1 && XX.canMove()) { this.stucks++; this.cnt.stucks++; this.sT = 0; if (hyp(g.x - P.x, g.z - P.z) <= this.rMax) return this.end('arrived'); BAD.push({ x: P.x + dx * .9, z: P.z + dz * .9, y: P.y, r: .5, t: XX.time + 40 }); sig = ''; return this.again('stuck'); }
+    else if (this.sT > 1 && XX.canMove()) { this.stucks++; this.cnt.stucks++; this.sT = 0; if (hyp(g.x - P.x, g.z - P.z) <= this.rMax) return this.end('arrived'); BAD.push({ x: P.x + dx * .9, z: P.z + dz * .9, y: P.y, r: .5, t: XX.time + 40 }); wipe = true; return this.again('stuck'); }
     return this.state;
   }
 };

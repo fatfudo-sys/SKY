@@ -237,6 +237,7 @@ body.xh-modal #xh{opacity:0}
 #xhQuickMenu.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #xhQuickMenu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border-radius:7px;background:rgba(255,244,218,.07);border:1px solid rgba(201,163,82,.35);color:#f6efe0;font:600 12px/1.2 ${SERIF};cursor:pointer;transition:background .15s,border-color .15s}
 #xhQuickMenu button:hover{background:rgba(178,58,44,.75);border-color:#ecd391}
+#xhQuickMenu button[data-qm=yield]:not(#_):not(#_){grid-column:1/-1;flex-direction:row;min-height:44px;padding:4px;background:linear-gradient(180deg,rgba(150,48,36,.72),rgba(108,30,24,.72));box-shadow:inset 0 0 0 1px rgba(240,200,160,.6)}#xhQuickMenu button[data-qm=yield]:not(#_) :is(b,i){display:none}#xhQuickMenu button[data-qm=yield]:not(#_):not(#_) span{font-size:14.5px;letter-spacing:.14em;color:#fff1dc}
 #xhQuickMenu button b{font:700 17px/1 ${KAI};color:var(--gold2)}
 #xhQuickMenu button span{font-size:10.5px;letter-spacing:.06em;opacity:.92;white-space:nowrap}
 #xhQuickMenu button i{font-style:normal;font-size:9px;color:#c9b898;opacity:.85}
@@ -1064,7 +1065,7 @@ function qkAt(x, y, key, a, paint) {
 }
 // [XX town] quest world marker: gold ◆ with a soft halo over the target's head; edge-of-screen arrow when off screen
 function drawQuestMark() {
-  const t = XX.townLife; if (!t || !t.quest) return 0;
+  const t = XX.townLife; if (!t || !t.quest || XX.duelRing && XX.duelRing.on) return 0;      // 卷幕裡看不見外頭的記號
   const q = t.quest(); if (!q || q.hidden || !q.target || !isFinite(q.target.x)) return 0;
   const M = typeof VP !== 'undefined' ? VP : null; if (!M) return 0;
   const IR = XX.interior, tg = IR && IR.active ? IR.wayTo(q.target) : q.target, x = tg.x, z = tg.z, y = (isFinite(tg.y) ? tg.y : P.y) + (tg.h || 2.45);
@@ -1289,7 +1290,11 @@ shield(btBox); shield($('#xhMapW')); onTap($('#xhMapW'), () => openModal('map'),
 // Consolidated top-left quick menu (hidden until clicking #xhPF)
 const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF');
 const QM_BTNS = {};
+// 比試中途不打了。練習＝直接結束；正式比試＝認輸（按兩下才算，免得誤觸）
+const duelLive = () => { const L = XX.route && XX.route.life; return !!(L && L.duelNow && L.duelNow()); }, practising = () => !!(XX.bond && XX.bond.practicing && XX.bond.practicing());
+function duelQuit() { if (practising()) XX.bond.stopPractice(); else if (duelLive()) XX.route.life.giveUp(); }
 const QM_ITEMS = [
+  ['yield',  '認', '認輸',     '',    () => duelQuit()],      // 比試中才出現：卷幕圍著走不出去（97-a-duelring），要停就在這裡
   ['book',   '技', '技能書',   'K',   () => openModal('book')],
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
@@ -1342,6 +1347,7 @@ function setQuickMenu(on) {
   const show = !!on && (XX.state === 'play' || XX.state === 'paused');
   clearInterval(qmInfoTimer);
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+  { const b = QM_BTNS.yield, on = duelLive(), p = on && practising(); b.style.display = on ? '' : 'none'; if (on && !p) b.dataset.arm = '1'; else delete b.dataset.arm; $('span', b).textContent = p ? '結束練習' : '認輸'; }
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
   if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
@@ -1356,7 +1362,7 @@ function setQuickMenu(on) {
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
   const b = h('button', null, '<b>' + esc(ch) + '</b><span>' + esc(lbl) + '</span>' + (key ? '<i>' + esc(key) + '</i>' : ''), qmEl);
   b.type = 'button'; b.dataset.qm = id;
-  onTap(b, () => { setQuickMenu(false); fn(); }, 'qm.' + id);
+  onTap(b, () => { if (b.dataset.arm) { delete b.dataset.arm; $('span', b).textContent = '確定認輸？'; return; } setQuickMenu(false); fn(); }, 'qm.' + id);
   QM_BTNS[id] = b;
 }
 shield(pfCard); shield(qmEl);
@@ -2028,7 +2034,7 @@ XX.tick.push(function hudTitleCam(dt, raw) {
 // pause menu, help, map panel, death screen
 // ---------------------------------------------------------------------------------------------------------------
 const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">歇</span>暫歇</div></div><div class="xh-hr"></div><div class="ls">' +
-  '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
+  '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="yield" style="display:none">認輸</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
@@ -2080,9 +2086,10 @@ for(const [key,items,def] of [['film',ONOFF,true],['dof',[[0,'關'],[1,'自然']
   });
 }
 mkSeg($('[data-r=pp]', paEl), ONOFF, () => { const a = atmoGet(); return a ? !!a.post : SET.post !== false; }, v => { try { XX.atmo && XX.atmo.set({ post: !!v }); SET.post = !!v; saveSet(); } catch (e) { XX.logErr('hud.post', e); } });
-M.panels.pause = { el: paEl, open() { syncSegs(); updQInfo(); } };
+M.panels.pause = { el: paEl, open() { const y = $('[data-a=yield]', paEl), on = duelLive(); y.style.display = on ? '' : 'none'; y.textContent = on && practising() ? '結束練習' : '認輸'; syncSegs(); updQInfo(); } };
 paEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; const a = b.dataset.a;
+  if (a === 'yield') { if (practising()) { closeModal(); duelQuit(); } else confirmBox('這一場就算輸了。', '認輸', () => { closeModal(); duelQuit(); }); return; }
   if (a === 'resume') closeModal(); else if (a === 'book' || a === 'sheet') openModal(a); else if (a === 'help') openOver('help');
   else if (a === 'mirror' && XX.creator) { if (!XX.creator.canMirror()) uiToast('此刻不宜易容'); else { closeModal(true); XX.creator.open({ mode: 'mirror' }); } }   // [XX hero] 易容
   else if (a === 'unstuck' && XX.solid) { const r = XX.solid.unstuck(true); if (!r.ok) uiToast(r.msg); else { closeModal(); XX.solid.unstuck(); } }   // [solid] 脫困：先問可不可以，關了選單再送走

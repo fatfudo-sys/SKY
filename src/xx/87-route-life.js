@@ -464,6 +464,8 @@ function lose() {
   try { if (XX.ui && XX.ui.fade) XX.ui.fade(1100, mid); else mid(); } catch (e) { mid(); }
   return true;
 }
+// giving up: the same path as being beaten. 卷幕張著走不出去，所以選單裡要有這一條路
+function giveUp() { if (!DUEL || DUEL.losing || PL.dead || DUEL.rivals.every(r => r.yielded)) return false; DUEL.losing = true; toast('你收劍認輸。'); return lose(); }
 // the death guard (60-combat §6.4): a lethal hit inside a rival duel knocks the player back instead
 C.deathGuard = function (o) {
   if (!DUEL || PL.dead) return false;
@@ -1019,7 +1021,7 @@ const API = XX.route.life = {
   get state() { return RS; },
   stage: () => RS.stage, cleared: id => !!RS.cleared[id], clearedCount, duel: () => DUEL ? { kind: DUEL.kind, land: DUEL.land ? DUEL.land.id : null, rivals: DUEL.rivals.map(e => ({ name: e.name, hp: Math.round(e.hp), hpMax: e.hpMax, state: e.state, yielded: e.yielded })) } : null,
   trial: () => ({ next: RS.stage === 'plaza' ? trialNext() : null, root: RS.root, heart: RS.heart, trials: Object.assign({}, RS.trials) }),
-  duelNow: () => DUEL,      // [97-a-duelring] the live duel itself, no copy: read only
+  giveUp, duelNow: () => DUEL,      // [97-a-duelring] the live duel itself, no copy: read only
   quest, register, begin, hud, rivals: () => RIV, roster: ROSTER, kits: KITS, tune: RT, setStage, joined, trail: TRAIL, fixPos, validAt,
   startCustomRing, startCustomDuel, endCustomDuel,
   respawnSpots: { camp: { x: CAMP.x + 2, z: CAMP.z - 2, yaw: Math.atan2(FOOT.x - CAMP.x, FOOT.z - CAMP.z) }, shrine: { x: -176, z: -92, yaw: -2.2 } },
