@@ -50599,7 +50599,7 @@ I.paint=paint;I.silkOver=silkOver;
 <script data-xx="79-map-ink-4-layers.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX=window.XX,I=XX.mapInk;if(!I||!I.paint)return;
 const D=document,{C,rgb}=I.B,TOUCH=!!(D.body&&D.body.classList.contains('touch'))||/[?&#]touch/.test(location.href);
 const SIZE=I.size={mini:TOUCH?1.1:1.4,max:TOUCH?2.4e6:4.2e6,tile:1.5};
-const A={},ST=I.stats={max:0,steps:0,ms:0,frame:0,jobs:{}};let JOB=null,WANT=[],cur=null,raf=0,cb=null,last=0,ready=false,REG=null;
+const A={},ST=I.stats={max:0,steps:0,ms:0,frame:0,jobs:{}};let JOB=null,WANT=[],cur=null,raf=0,cb=null,last=0,prev=0,ready=false,REG=null;
 const cvs=(w,h)=>{const c=D.createElement('canvas');c.width=w;c.height=h;return c;},drop=L=>{if(L&&L.cv)L.cv.width=L.cv.height=0;};
 const blank=(g,w,h)=>{g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=rgb(C.paper);g.fillRect(0,0,w,h);g.restore();};
 const frameOf=id=>{const W=XX.world||{},q=XX.qingming;if(id==='plain'&&q){const r=q.rect||q.mapLayer();return{x:(r.x0 + r.x1)/ 2,z:(r.z0 + r.z1)/ 2,m:r.x1 - r.x0 + 30};}return W.town?{x:0,z:-40,m:690}:{x:0,z:0,m:600};};
@@ -50626,7 +50626,8 @@ const loading=()=>{if(ready)return false;const l=D.getElementById('loading');if(
 const ended=j=>{if(j.id==='region')area('region').S=null;if(cb&&j.what !=='mini'&&j.what !=='scene'){last=performance.now();cb();}};
 function run(){
 raf=0;if(loading()){raf=requestAnimationFrame(run);return;}
-const open=!!cb,ms=open?12:XX.state==='play'?2.5:6,t0=performance.now();let t=t0,wait=false;
+const open=!!cb,t0=performance.now(),gap=t0 - prev,ms=open?12:XX.state==='play'?Math.max(2.5,Math.min(5,gap*.12)):6;
+prev=t0;let t=t0,wait=false;
 try{
 while(t - t0<ms){
 if(!JOB){const w=WANT.shift();if(!w)break;begin(w);}
