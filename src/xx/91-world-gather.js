@@ -10,7 +10,7 @@ const RLM = () => (XX.realm && XX.realm.ready ? XX.realm : null);
 const toast = m => { try { XX.ui.toast(m); } catch (e) { /* hud */ } };
 const floatAt = (x, y, z, t, c, s) => { try { XX.ui.floatText(x, y, z, t, c || '#fff6e2', s || .88); } catch (e) { /* hud */ } };
 const has = id => (TL && TL.has) ? TL.has(id) : 0;
-const give = (id, n) => (TL && TL.give) ? TL.give(id, n) : 0;
+const give = (id, n, star) => (TL && TL.give) ? TL.give(id, n, star) : 0;      // star：下品～極品＝0～3 星
 const iname = id => (TL && TL.iname) ? TL.iname(id) : id;
 const hyp = Math.hypot;
 
@@ -325,12 +325,12 @@ window.XX_onRabbitHit = function onRabbitHit(r, dead) {
   if (roll < Math.min(0.45, 0.30 * rar) && TL && TL.give) {
     dropId = 'herb';
     qty = rollQty(1);
-    give(dropId, qty);
+    give(dropId, qty, q.tier);
     msg += '・' + q.prefix + iname(dropId) + (qty > 1 ? ' ×' + qty : '');
   } else if (roll < 0.78 && TL && TL.give) {
     dropId = 'ration';
     qty = rollQty(1);
-    give(dropId, qty);
+    give(dropId, qty, q.tier);
     msg += '・' + q.prefix + iname(dropId) + (qty > 1 ? ' ×' + qty : '');
   } else if (roll < 0.94) {
     stones = Math.round(6 * stoneMult() * q.mult);
@@ -411,7 +411,7 @@ function prospectRock(rk) {
   if (dropId && TL && TL.give) {
     qty = rollQty(1, st.lv);
     if (q.tier === 3) qty += 1; // 極品額外多出 1 份
-    give(dropId, qty);
+    give(dropId, qty, q.tier);
     const nm = q.prefix + iname(dropId);
     const qBonus = applyQualityBonus(q, 8, rk.x, ry, rk.z);
     floatAt(rk.x, ry + 0.6, rk.z, '探礦：' + nm + (qty > 1 ? ' ×' + qty : ''), q.tier > 0 ? q.color : '#ffe28a', .95);
@@ -469,7 +469,7 @@ function trainTree(tr) {
   if (dropId && TL && TL.give) {
     qty = rollQty(1, st.lv);
     if (q.tier === 3) qty += 1;
-    give(dropId, qty);
+    give(dropId, qty, q.tier);
     const nm = q.prefix + iname(dropId);
     const qBonus = applyQualityBonus(q, 10, tr.x, ty, tr.z);
     floatAt(tr.x, ty + 0.75, tr.z, '修練 +' + xp + '・' + nm + (qty > 1 ? ' ×' + qty : ''), q.tier > 0 ? q.color : '#9ef0a8', .92);
@@ -540,7 +540,7 @@ function gatherEcoNode(n) {
   const gInfo = addGatherXp(n.gx || (n.kind === 'ore' ? 18 : 16), n.kind === 'ore' ? 'rock' : 'node', { quality: q, x: (n.at || n).x, z: (n.at || n).z });
   const hit = n.p == null || Math.random() < n.p, at = n.at || n, st = n.stones ? Math.round(n.stones * stoneMult() * q.mult) : 0;
   if (!hit) qty = 0;
-  if (hit && n.drop && TL && TL.give) give(n.drop, qty);
+  if (hit && n.drop && TL && TL.give) give(n.drop, qty, q.tier);
   if (st) addStones(st);
   try { if (XX.xvfx && XX.xvfx.gatherFx) XX.xvfx.gatherFx(at, n.kind === 'ore' ? 'mine' : 'herb'); } catch (e) { /* fx */ }
   floatAt(at.x, at.y + 1.1, at.z, q.prefix + n.name + (qty > 1 ? ' ×' + qty : ''), q.color, .95);

@@ -835,7 +835,13 @@ function can(id, o) {
   let aid = 0; for (const f of XX.brkAids || []) { let a = null; try { a = f(id); } catch (e) { XX.logErr('realm.brkAid', e); } if (a && a[1]) { out.parts.push([a[0], a[1]]); aid += a[1]; } }   // 旁人的助力：f(id) → [名目, 加成]｜null（99-zp-6 護法印）
   const pid = PILL_OF[id] || AUX_OF[id], bp = pid && DB.breakPills && DB.breakPills[pid], have = pid ? (TL() && TL().has ? TL().has(pid) | 0 : 0) : 0;
   if (bp) { const use = !!o.pill && have > 0, bb = out.jyK ? Math.round(bp.bonus * out.jyK) : bp.bonus; out.pill = { id: pid, name: bp.name, bonus: bb, have, use }; if (use) out.parts.push([bp.name, bb]); }
-  const raw = base + pity + (out.pill && out.pill.use ? out.pill.bonus : 0) + (out.jyB || 0) + aid;
+  // [丹紋] 每顆紋 +1／2／3%，合計至多 +6%；吃最好的那顆，o.pillKey 可指定（92-c-pills.js）
+  const LK = XX.pills; let lineAdd = 0; if (LK) {
+    if (out.pill && out.pill.use) { out.pill.v = LK.brk(pid, o.pillKey); if (out.pill.v) lineAdd += out.pill.v.add; }
+    const rq = T_OF[id][0] === 'i' && REQ_PILL[id]; if (rq && TL() && TL().has(rq)) { out.req = { id: rq, v: LK.brk(rq) }; if (out.req.v) lineAdd += out.req.v.add; }
+    lineAdd = Math.min(LK.BRK_MAX, lineAdd); if (lineAdd) out.parts.push(['丹紋', lineAdd]);
+  }
+  const raw = base + pity + lineAdd + (out.pill && out.pill.use ? out.pill.bonus : 0) + (out.jyB || 0) + aid;
   out.chance = Math.round(clamp(raw, 5, 95));
   if (out.chance < 50 && (id === 'T1' || id === 'T2' || id === 'T3')) out.hint = id === 'T1' ? '再練幾級、多攢內力，成功率更高' : id === 'T2' ? '再練幾級、多凝幾縷先天真氣，成功率更高' : '再練幾級、多悟一種真意，成功率更高';
   for (const p of out.parts) p[1] = Math.round(p[1] * 10) / 10;
@@ -850,14 +856,16 @@ const SEQ = { on: false, t: 0, id: '', ok: false, info: null, k: 0 };
 function attempt(id, o) {
   o = o || {};
   const c = can(id, o); if (!c.ok) { toast(c.why || '條件未足'); return false; }
-  if (c.pill && c.pill.use) { const t = TL(); if (!(t && t.take && t.take(c.pill.id, 1))) c.pill.use = false; }
+  const eaten = [];                              // 吃下的衝關丹與成色，完美丹的加乘在結果出來後生效
+  if (c.pill && c.pill.use) { const t = TL(); if (!(t && t.take && t.take(c.pill.id, 1, c.pill.v ? c.pill.v.key : null))) c.pill.use = false; else if (c.pill.v) eaten.push([c.pill.id, c.pill.v]); }
   const roll = Math.floor(Math.random() * 100), ok = o.force != null ? !!o.force : roll < c.chance;
   if (id === 'T4') spendJiyuan(c);               // [STEP 5] the 機緣 chosen are consumed, success or not (§6.1)
-  else if (T_OF[id][0] === 'i') { const t = TL(); if (t && t.take) t.take(REQ_PILL[id], 1); PL.sp = 0; }   // T5–T7: the required pill + the whole 靈力
+  else if (T_OF[id][0] === 'i') { const t = TL(); const q = c.req && c.req.v; if (t && t.take && t.take(REQ_PILL[id], 1, q ? q.key : null) && q) eaten.push([REQ_PILL[id], q]); PL.sp = 0; }   // T5–T7: the required pill + the whole 靈力
   else PL.mp = 0;                                // T1–T3: the whole martial bar is spent, success or not
   let info = null;
   XX.emit('breakPrep', id, { pill: !!(c.pill && c.pill.use), ok });
   if (ok) applyBreak(id, true); else info = applyFail(id, o.r, true);
+  for (const [pi, v] of eaten) { if (!ok && v.bonus === 'liu') { TL().give(pi, 1); toast('丹韻「留香」：還回一顆' + TL().iname(pi)); } XX.pills.after(pi, v.key); }
   XX.emit('breakAttempt', id, ok, { chance: c.chance, roll, info });
   SEQ.on = true; SEQ.t = 0; SEQ.id = id; SEQ.ok = ok; SEQ.info = info; SEQ.k = 0;
   XX.lockMove('realm', true); PL.invuln = Math.max(PL.invuln || 0, 4.3);
@@ -1393,10 +1401,10 @@ Object.assign(XX.debug, {
     const em = XX.emit; let k = 0; XX.emit = function (ev) { if (ev === 'breakAttempt' || ev === 'breakthrough' || ev === 'realmLevel') return; return em.apply(XX, arguments); };
     try {
       for (let i = 0; i < n; i++) {
-        const pid = c.pill && c.pill.use ? c.pill.id : null;
+        const pid = c.pill && c.pill.use ? c.pill.id : null, pk = pid && c.pill.v ? c.pill.v.key : 0;
         if (attempt(id, o || {}) && SEQ.ok) k++;
         S = JSON.parse(snap); PL.mp = mp; PL.hp = hp; PL.statPts = stp; PL.skillPts = skp; SEQ.on = false; XX.lockMove('realm', false); PL.invuln = 0;
-        if (pid && TL() && TL().give) TL().give(pid, 1);
+        if (pid && TL() && TL().give) TL().give(pid, 1, pk);
         sync(); try { C.recalc(); } catch (e) { /* combat */ } PL.mp = mp;
       }
     } finally { XX.emit = em; sync(); try { C.recalc(); } catch (e) { /* combat */ } PL.mp = mp; save(true); }

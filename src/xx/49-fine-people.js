@@ -1,0 +1,256 @@
+// 49-fine-people.js — 場上的精緻人物：玩家走近有名有姓的人（道侶與重要人物）時，用漣月體系的模型換掉 46 figKit 的輕量人偶。
+//   登記（誰）→ 48-figbridge 的名單（在哪裡、什麼姿勢）→ 這裡決定誰有名額 → 51-hero-body 的 HERO.guests 做與畫。
+//   擁有者（鎮民、劇情人物、切磋對手……）的欄位一律不動；出招時機照 70-enemies 原本的 windDur／actDur／recDur。說明：docs/modules/fine-people.md
+(() => {
+  'use strict';
+  const XX = window.XX; if (!XX || !XX.game || typeof HERO === 'undefined') return;
+  const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, now = () => performance.now(), tryq = f => { try { return f(); } catch (e) { return undefined; } };
+  const CFG = { on: true, up: 6, down: 9, keep: 14, stay: 4, fade: .3, talkCam: true, slowMs: 0,
+    //         同時幾位（演出中幾位）、留在記憶體幾位、多遠開始準備、細緻度
+    q: { low: { n: 1, scene: 2, cache: 2, pre: 20, lod: 'low' }, med: { n: 1, scene: 2, cache: 3, pre: 30, lod: 'low' }, high: { n: 2, scene: 3, cache: 4, pre: 34, lod: 'low' }, ultra: { n: 3, scene: 4, cache: 5, pre: 38, lod: 'med' } } };
+  const Q = () => CFG.q[typeof qName === 'string' && CFG.q[qName] ? qName : 'med'];
+
+  // ===================================================================================================
+  // 1. 登記簿。REG[id] = { names, match(o, town), town（鎮民代號）, look, weapon, moves, gesture, far（figKit 的遠看版）, poses, talk }
+  //    look／weapon／moves 省略時取 lianyue 的人物表 PEOPLE[id]（體格代號 p_<id>）；人物表還沒有這一位時用 stand 這套樣板
+  // ===================================================================================================
+  const REG = {};
+  const FK = () => XX.figKit && XX.figKit.LOOKS;
+  function register(id, d) { const r = REG[id] = Object.assign(REG[id] || { id }, d); farMade[id] = 0; return r; }
+  const farMade = {};
+  /** 遠看版的 figKit 描述（鍵 'fine:<id>'）：人物表載入後再做一次，身高、膚、髮、眼、衣色都取自精緻版 */
+  function farKey(id) {
+    const T = FK(), r = REG[id], L = lib(), want = L ? 2 : 1, key = 'fine:' + id; if (!T || !r || !r.far) return null; if (farMade[id] === want) return key; farMade[id] = want;
+    const D = data(id) || {}, C = D.colors || {}, F = D.far || {}, pick = v => { const [a, b] = String(v).split('|'); return a[0] === '#' ? a : C[a] || b || '#888888'; }, col = {}, src = Object.assign({}, r.far.col, F.col);
+    for (const k in src) col[k] = pick(src[k]); if (C.skin || !col.skin) col.skin = C.skin || '#F3D8C4'; if (C.hair || !col.hair) col.hair = C.hair || '#221A1C';
+    T[key] = Object.assign({}, r.far, F, { H: D.H || r.far.H, iris: C.iris || '#5A4632', col, hair: Object.assign({}, r.far.hair, F.hair), robe: Object.assign({}, r.far.robe, F.robe), gear: Object.assign({}, r.far.gear, F.gear) }); return key;
+  }
+  const woman = l => /(^|,)woman(,|$)/.test(l || '');
+  /** 這個擁有者是哪一位？不是就回傳 null */
+  function idOf(o, town) {
+    if (!o) return null; for (const id in REG) { const r = REG[id]; if (r.town ? town && o.id === r.town : false) return id; if (r.match ? r.match(o, town) : false) return id; if (!town && r.names && (r.names.includes(o.who) || r.names.includes(o.name)) && !(r.not && r.not(o))) return id; }
+    return null;
+  }
+  const bondName = () => tryq(() => XX.bond && XX.bond.name()) || '青梅竹馬', isBond = o => { const n = bondName(); return o.who === n || o.name === n; };
+  // 遠看的人偶：剪影用 figKit 的欄位寫；顏色寫 '色槽|備用色'，色槽取自 PEOPLE[id].colors，所以精緻版換了顏色，遠看版跟著換。PEOPLE[id].far 可以整個或部分改寫
+  const LONG = [{ slot: 'inner', hem: 'ankle', rHem: .22, amp: .01 }, { slot: 'outer', hem: 'ankle', open: .44, back: .06, rHem: .27, amp: .018 }], SHORT = [{ slot: 'outer', hem: .31, rHem: .27, amp: .02 }];
+  const far = (body, H, face, hair, robe, col, gear) => ({ body, H, face, blob: body === 'm' ? .6 : .55, hair, robe: Object.assign({ sleeve: 'narrow', sash: 1, layers: LONG }, robe), col, gear: gear || {} });
+  const PANTS = { legs: 'shin', legSlot: 10, shinR: 1.15, wraps: 1, layers: SHORT };
+  register('lin', { name: '林岫', names: ['林岫'], stand: { form: 'fYouth', hair: 'b_long.f_mid', outfit: 'w_subu' }, weapon: { id: 'gujian' },
+    far: far('f', 1.68, 'F2', { style: 'ponyHigh', orn: ['tieRibbon'], end: .8 }, { ribbon: .4 }, { outer: 'a_main|#F4F6F8', inner: 'a_teal|#8296AB', under: '#FFFFFF', trim: 'a_teal|#8296AB', sash: 'a_navy|#5A6B80', accent: 'gold|#B93A2E', silver: 'silver|#CFD6E2' }, { weapon: 'jian', sheath: 'hip', sheathSlot: 4 }) });
+  register('su', { name: '蘇清荷', names: ['蘇清荷'], stand: { form: 'fYouth', hair: 'b_rings.f_eight', outfit: 'w_subu' },
+    far: far('f', 1.60, 'F1', { style: 'twinLoops', orn: ['tieRibbon'] }, { sleeve: 'rolled', ribbon: .3 }, { outer: 'a_teal|#8FBDAB', inner: 'a_main|#F6EFDD', under: '#FFFDF4', trim: 'a_navy|#4F7F73', sash: 'gold|#DBA94A', accent: 'hairband|#E0A93C' }) });
+  register('bai', { name: '白芷', names: ['白芷'], stand: { form: 'fAdult', hair: 'b_plait.f_side', outfit: 'w_subu' },
+    far: far('f', 1.70, 'F3', { style: 'braid', orn: [] }, { sleeve: 'wide', ribbon: .6 }, { outer: 'a_teal|#A98CC8', inner: 'a_navy|#2F4D43', under: 'a_main|#EFE9DC', trim: 'a_navy|#2F4D43', sash: 'a_main|#EFE9DC', accent: 'hairband|#8463AE', silver: 'gold|#C9CCD8' }) });
+  register('fang', { name: '方遠', names: ['方遠'], stand: { form: 'mAdult', hair: 'b_topknot.f_messy', outfit: 'm_plain' }, weapon: { id: 'liyue' },
+    far: far('m', 1.86, 'M2', { style: 'topknot', orn: [] }, Object.assign({ ribbon: .4 }, PANTS), { outer: 'a_navy|#2F3F66', inner: 'a_teal|#646C70', under: 'a_main|#DDD3BD', trim: 'a_teal|#646C70', sash: 'hairband|#B0592F', accent: 'hairband|#B0592F', dark: 'a_teal|#646C70', steel: '#5C5E66' }, { weapon: 'jian', sheath: 'back' }) });
+  register('lian', { name: '阿蓮', town: 'lian', stand: { form: 'fYouth', hair: 'b_chignon.f_eight', outfit: 'w_subu' }, poses: { pour: 'idle' },
+    far: far('f', 1.60, 'F1', { style: 'lowBun', orn: ['pinWood'] }, { ribbon: .3 }, { outer: 'a_teal|#9FC4CF', inner: 'a_main|#F6EDEA', under: '#FFFDF8', trim: 'hairband|#8A6644', sash: 'a_navy|#3F5D86', accent: 'a_navy|#3F5D86' }) });
+  register('awu', { name: '阿武', town: 'awu', stand: { form: 'mAdult', hair: 'b_low.f_swept', outfit: 'm_plain' }, weapon: { id: 'yanling' },
+    far: far('m', 1.82, 'M1', { style: 'ponyLow', orn: [] }, Object.assign({ ribbon: .3 }, PANTS), { outer: 'a_navy|#4A5F7A', inner: 'hairband|#6E4E34', under: 'a_main|#D6C8AC', trim: 'hairband|#6E4E34', sash: 'a_teal|#D59F45', accent: 'a_teal|#D59F45', dark: 'hairband|#6E4E34', steel: '#8A8E96' }, { weapon: 'dao', sheath: 'hip' }) });
+  const bondFar = (f, H) => far(f ? 'f' : 'm', H, f ? 'F2' : 'M1', { style: f ? 'ponyHigh' : 'ponyLow', orn: ['headband'] }, { ribbon: .4, wraps: 1 }, { outer: 'a_teal|#7F98B4', inner: 'a_main|#EEF1F4', under: '#FFFFFF', trim: 'a_navy|#4A6484', sash: 'hairband|#3E63A0', accent: 'hairband|#3E63A0' }, { weapon: 'jian', sheath: 'hip' });
+  const child = l => /(^|,)(kid|boy)(,|$)/.test(l || '');
+  register('bond', { name: '青梅竹馬', match: o => isBond(o) && !woman(o.look) && !child(o.look), stand: { form: 'mYouth', hair: 'b_half.f_mid', outfit: 'm_plain' }, weapon: { id: 'tongxing' }, far: bondFar(0, 1.80) });
+  register('bondf', { name: '青梅竹馬（女）', match: o => isBond(o) && woman(o.look) && !child(o.look), stand: { form: 'fYouth', hair: 'b_long.f_blunt', outfit: 'w_subu' }, weapon: { id: 'tongxing' }, far: bondFar(1, 1.65) });
+  // 主角是幼年時的玩伴：同齡的孩子（童身童裝、藍頭帶的藍），不是上面兩位大人
+  const pal = (f, hair) => ({ name: '玩伴', match: o => isBond(o) && child(o.look) && f === woman(o.look), stand: { form: f ? 'fChild' : 'mChild', outfit: 'c_duanhe', hair: hair, colors: { hair: f ? '#4a2f24' : '#3e2a22', iris: f ? '#3f7299' : '#4d5a5e', a_teal: '#7f98b4', a_navy: '#4a6484', a_main: '#eef1f4', hairband: '#3e63a0' }, face: { type: f ? 'c_round' : 'c_square', lids: 'e_grape', brow: 'b_sword', lips: 'l_smile' } }, weapon: { id: 'mujian' },
+    far: { body: 'b', H: f ? 1.35 : 1.36, face: f ? 'G' : 'B', blob: .45, hair: { style: f ? 'twinLoops' : 'short', orn: ['headband'] }, robe: { sleeve: 'rolled', sash: 1, ribbon: .2, legs: 1, layers: [{ slot: 'outer', hem: 'knee', rHem: .2, amp: .01, pat: 'hem' }] }, col: { outer: '#7F98B4', inner: '#EEF1F4', under: '#FFFFFF', trim: '#4A6484', sash: '#3E63A0', accent: '#3E63A0', hair: f ? '#4A2F24' : '#3E2A22' }, gear: {} } });
+  register('pal', pal(false, 'b_tuft.f_messy')); register('palf', pal(true, 'b_buns.f_blunt'));
+  const lib = () => HERO.guests && HERO.guests.lib, data = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] || (id === 'bondf' && (P.bondf || P.bondF))) || null; };
+  const known = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] ? id : id === 'bondf' && P.bondF ? 'bondF' : null); };
+  const lookOf = (id, o) => { const r = REG[id], k = known(id), l = typeof r.look === 'function' ? r.look(o) : r.look || (k ? { form: 'p_' + k } : r.stand), D = data(id), more = D && typeof D.lookOf === 'function' ? D.lookOf(o) : null; return more ? Object.assign({}, l, more) : l; };
+  const armsOf = (id, o) => { const D = data(id), w = D && D.weapon !== undefined ? D.weapon : REG[id].weapon; return typeof w === 'function' ? w(o) : w || null; };
+
+  // ===================================================================================================
+  // 2. 姿勢表。figKit 的動作編號或 e.pose 的字 → 漣月體系的片段。沒列到的（別的分支新加的）：敵意中＝戒備，其餘＝站。
+  //    { c 片段, at 停在第幾秒（單次動作）, armed 兵器在手, free 不轉頭, x 表情 }；字串＝只有片段
+  // ===================================================================================================
+  const NAME = { 0: 'idle', 1: 'walk', 2: 'talk', 3: 'bow', 4: 'wave', 5: 'swing', 6: 'wash', 7: 'sweep', 8: 'pour', 9: 'hammer', 10: 'sweep', 11: 'spar', 13: 'sit', 14: 'work', 15: 'abacus', 16: 'nod', 17: 'cheer', 18: 'guard', 19: 'run', 20: 'atk1', 21: 'atk2', 22: 'atk3', 23: 'cast', 24: 'dodge', 25: 'hurt', 26: 'kneel', 27: 'block', 29: 'throw', 30: 'bow', 31: 'slump', 32: 'cheer',
+    33: 'startle', 34: 'panic', 35: 'huddle', 36: 'peek', 37: 'guard', 38: 'palm', 39: 'calm', 40: 'half', 42: 'relax' };      // 33 起：附近有妖（99-zq-react-2-pose.js）
+  const POSES = { idle: 'idle', talk: 'talk', nod: 'idle', bow: { c: 'bow', at: 1.45, free: 1 }, wave: { c: 'wave', loop: 1 }, cheer: { c: 'triumph', loop: 1 }, sit: 'sit', kneel: 'kneel', slump: { c: 'kneel', x: { sad: .6 } }, meditate: 'meditate', dual: 'dual',
+    guard: { c: 'idle', armed: 1 }, block: { c: 'idle', armed: 1, x: { angry: .35 } }, spar: { c: 'idle', armed: 1 }, hurt: { c: 'hurt', armed: 1 }, dodge: { c: 'dodge', armed: 1 }, cast: { c: 'cast_push', armed: 1 }, throw: { c: 'cast_point', armed: 1 },
+    pour: 'idle', wash: 'cook', work: 'cook', hammer: 'cook', sweep: 'idle', swing: 'idle', abacus: 'idle', fear: { c: 'cower', free: 1 }, cower: { c: 'cower', free: 1 }, scared: { c: 'cower', free: 1 },
+    startle: { c: 'cower', free: 1 }, panic: { c: 'idle', free: 1 }, huddle: { c: 'cower', free: 1 }, peek: { c: 'cower', free: 1 }, palm: { c: 'idle', armed: 1, free: 1 }, calm: { c: 'idle', free: 1 }, half: { c: 'idle', armed: 1, free: 1 }, relax: 'idle' };
+  const poseOf = (id, k, o) => { const own = REG[id].poses, D = data(id); let v = own && own[k] || D && D.poses && D.poses[k] || POSES[k]; if (!v) v = o && (o.aggro || o.state === 'duel') || /guard|alert|watch/.test(k) ? POSES.guard : 'idle'; return typeof v === 'string' ? { c: v } : v; };
+
+  // ===================================================================================================
+  // 3. 名額。每 .25 秒排一次：正在對話 → 道侶與隨行 → 最近
+  // ===================================================================================================
+  const SLOT = new Map();                // id → { id, g, o（現在替誰）, R, k 淡入, live, since, seen, busy… }
+  const LIVE = [];                       // 正在露面（含淡出中）的 slot
+  const LOG = { built: 0, ms: [], worst: 0, swaps: 0, evict: 0, fail: 0 };
+  const P = S.player; let stage = null, selT = 0, building = null, slowT = 0, slowUntil = 0, tall = 0;
+  let RT = 0;      // 真實時間：開著對話時遊戲時間是停的（XX.time 不動、dt＝0），人還是要呼吸、說話、眨眼
+  const TALK = { d: null, id: null, t0: 0, until: 0 };
+  const inRoom = () => !!(XX.interior && XX.interior.active), distOf = o => hyp(o.x - P.x, (o.y - P.y) * 1.5, o.z - P.z);
+  const partner = () => tryq(() => XX.daolv && XX.daolv.partner()) || null, talking = () => !!(TALK.d && XX.ui && XX.ui.talkOpen && XX.ui.talkOpen());
+  const cast2 = () => talking() || inRoom();
+  function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
+  function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) a.push(o); return a; }
+  function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
+  function pick() {
+    const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
+    for (const [o, R] of F.recs) {
+      const id = R.fine; if (!id || o.hide || o.dead) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
+      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
+    }
+    W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
+  }
+  function select() {
+    const W = pick(), q = Q(), slow = CFG.slowMs && now() < slowUntil && !stage; let left = slow ? (talking() ? 1 : 0) : cast2() ? q.scene : q.n;
+    const go = new Set(); for (const w of W) if (left > 0 && w.near && !slowOut(w, slow)) { go.add(w); left--; } for (const w of W) if (left > 0 && !go.has(w) && w.hold) { go.add(w); left--; }
+    for (const s of SLOT.values()) if (s.o && ![...go].some(w => w.id === s.id && w.o === s.o)) s.live = false;
+    for (const w of go) { const s = SLOT.get(w.id); if (!s || !s.g) continue; if (s.o && s.o !== w.o && s.k > 0) { s.live = false; continue; } if (!s.live) { s.o = w.o; s.R = w.R; s.live = true; s.since = XX.time; LOG.swaps++; } }
+    // 先做起來：會用到的最近一位；記憶體滿了先請最久沒用的離開
+    const need = W.filter(w => w.d < q.pre || w.tk || w.near || go.has(w)).slice(0, q.cache); for (const w of need) { const s = SLOT.get(w.id); if (s) s.used = now(); }
+    if (!building && HERO.ready && !(HERO.studio) && document.visibilityState !== 'hidden') { const w = need.find(w => !(SLOT.get(w.id) && SLOT.get(w.id).g) && !(SLOT.get(w.id) && SLOT.get(w.id).bad > now())); if (w && make1(w.id, w.o, need)) return; }
+    for (const s of [...SLOT.values()]) if (s.g && !s.live && s.k <= 0 && now() - s.used > (q === CFG.q.low ? 3e4 : 9e4)) drop(s);
+    for (const s of SLOT.values()) if (s.g && s.lod !== q.lod && !s.live && s.k <= 0) { drop(s); break; }
+  }
+  const slowOut = (w, slow) => slow && !w.tk;
+  function drop(s) { if (s.g) { HERO.guests.drop(s.g); LOG.evict++; } SLOT.delete(s.id); }
+  function make1(id, o, need) {
+    const q = Q(), have = [...SLOT.values()].filter(s => s.g); if (have.length >= q.cache) { const old = have.filter(s => !s.live && s.k <= 0 && !need.some(w => w.id === s.id)).sort((a, b) => a.used - b.used)[0]; if (!old) return false; drop(old); }
+    const s = SLOT.get(id) || { id, k: 0, live: false, o: null, bad: 0, tries: 0 }; SLOT.set(id, s); s.used = now(); s.lod = q.lod; building = id;
+    HERO.guests.make({ look: lookOf(id, o), weapon: armsOf(id, o), level: q.lod, progress: k => { s.progress = k; }, stopIf: () => SLOT.get(id) !== s || !CFG.on || now() - s.used > 6000 }).then(g => {
+      building = null; if (!g) { s.bad = now() + 1500; selT = 0; return; }      // 換裝讓路，或做到一半人已經走遠：先做別人
+      if (SLOT.get(id) !== s) { HERO.guests.drop(g); return; }
+      s.g = g; LOG.built++; LOG.ms.push([id, g.ms]); if (LOG.ms.length > 20) LOG.ms.shift(); const m = REG[id].moves || (data(id) || {}).moves; if (m) g.av.setMoves(m); g.av.fairy.anim.seed = 3 + 11 * Object.keys(REG).indexOf(id); s.head = headY(g); selT = 0;
+    }, e => { building = null; s.bad = now() + (++s.tries < 3 ? 5e3 : 1e9); LOG.fail++; XX.logErr('finePeople.make:' + id, e); });
+    return true;
+  }
+  const headY = g => g.height * .925;
+
+  // ===================================================================================================
+  // 4. 每幀：由 51 在主角之後呼叫。位置、朝向、身高直接用輕量人偶那一幀的值（48-figbridge 的 R.sp），所以換的瞬間人不會動
+  // ===================================================================================================
+  const camP = [0, 0, 0]; let cut = false;
+  function play(s, name, o) { if (s.clip === name && !(o && o.again)) return; s.clip = name; s.g.av.play(name, Object.assign({ fade: .28 }, o)); }
+  /** 出招：命中事件對準 70-enemies 的 windDur；之後的收勢走完 actDur＋recDur。傷害一律由 70-enemies 結算 */
+  function strike(s, o, pose) {
+    const a = s.g.av, c0 = o.cur || {}, T = o.windDur + o.actDur + o.recDur, e = o.state === 'windup' ? o.stT : o.state === 'strike' ? o.windDur + o.stT : o.windDur + (o.actDur || 0) + o.stT, L = lib();
+    if (s.cur !== c0 && o.state !== 'recover' || !s.path) {
+      s.cur = c0; const kind = a.weapon && a.weapon.grip ? a.weapon.grip.kind : null, M = kind && L.MOVES[kind], i = pose === 'atk3' ? 2 : pose === 'atk2' ? 1 : (s.nth = (s.nth || 0) + 1) % 2; let name = pose === 'cast' ? 'cast_push' : pose === 'throw' ? 'cast_point' : M ? M[i].name : 'attack' + (i + 1);
+      const clip = L.CLIPS[name]; if (!clip) return; if (M && a.holding !== 'hand' && pose !== 'cast' && pose !== 'throw') a.grip();
+      const mk = XX.heroBeat.marks(name, clip, null), H = Math.max(.05, o.windDur); s.path = XX.heroBeat.path(mk, { hit: H, len: Math.min(T, H + 1.1), at: c0.hits > 1 && c0.gap ? Array.from({ length: c0.hits }, (_, j) => H + j * c0.gap) : null });
+      s.from = Math.max(0, H - .55); s.atk = name; s.clip = ''; s.go = false;
+    }
+    if (!s.go) { if (e < s.from) { base(s, 'idle', true); return; } s.go = true; s.clip = s.atk; a.play(s.atk, { t0: s.path.at(0), speed: 1e-4, fade: Math.min(.16, s.path.fade + .04) }); }      // 起手很長的招：先戒備，最後半秒才出手
+    // 起手長的招把起手段拉開：從 from 到命中這一段照比例走
+    const x = s.from > 0 && e < s.path.hit ? (e - s.from) / (s.path.hit - s.from) * s.path.hit : e; a.fairy.anim.speed = Math.max(1e-4, s.path.at(Math.max(0, x)) - a.fairy.anim.time) / Math.max(1e-4, s.dt);
+  }
+  function base(s, c, armed) { const a = s.g.av; if (armed && a.weapon) { if (a.stance !== 'drawn') a.draw(.25); } else if (a.stance !== 'sheathed' && XX.time - (s.fightT || -9) > 4) a.sheathe(); play(s, c); }
+  function posing(s, o, sp) {
+    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
+    if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
+    if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
+    if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
+    if (o.hitT !== s.hitT) { if (s.hitT !== undefined && XX.time - o.hitT < .2) { k = 'hurt'; s.clip = ''; } s.hitT = o.hitT; }
+    if (s.one && a.busy) { if (s.v < .6 && k !== 'dodge') return k; if (k === s.one) return k; a.cancel(); } s.one = null;
+    if (s.v > .12 && k !== 'dodge') { const run = s.v > (s.clip === 'run' ? 2.2 : 2.7); base(s, run ? 'run' : 'walk', hot); return run ? 'run' : 'walk'; }
+    if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
+    const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;
+    // 自己的小動作：近處、閒站、沒在說話時，隔一陣子做一次（PEOPLE[id].gesture）；收到喜歡的禮物也做
+    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; if (a.stance !== 'sheathed') a.sheathe(); a.play(gs, { fade: .4 }); return k; } }
+    if (c.loop) { base(s, p.c, p.armed); return k; }
+    if (s.clip !== p.c || p.loop && !a.busy) { if (p.armed && a.weapon && a.holding !== 'hand' && (k === 'hurt' || k === 'dodge')) a.grip(); s.clip = ''; play(s, p.c); if (k === 'hurt' || k === 'dodge') s.one = k; }
+    if (p.at && s.clip === p.c && a.fairy.anim.clip === c || p.at && a.busy) a.fairy.anim.speed = a.fairy.anim.time >= p.at ? 1e-4 : 1; return k;
+  }
+  const RAND = s => (Math.sin((s.nG = (s.nG || 0) + 1) * 12.9898 + s.id.length * 7.1) * 43758.5453 % 1 + 1) % 1;
+  const L1 = n => (lib().CLIPS[n] || lib().CLIPS.idle);
+  function lips(s, dt) {
+    const a = s.g.av, t = RT, on = TALK.id === s.id && talking() && t < TALK.until; s.lip = (s.lip || 0) + ((on ? 1 : 0) - (s.lip || 0)) * (1 - Math.exp(-dt * 9)); if (s.lip < .01) { if (s.lipOn) { a.setExpression('A', 0); a.setExpression('O', 0); s.lipOn = false; } return; } s.lipOn = true;
+    const f = Math.max(0, Math.sin(t * 13.1) * .55 + Math.sin(t * 7.3 + 1) * .45), o = Math.max(0, Math.sin(t * 5.1 + 2)); a.setExpression('A', .46 * f * s.lip); a.setExpression('O', .24 * o * f * s.lip);      // 說話只是輕輕開合
+  }
+  const AMB = [0, 0, 0], eye = [0, 0, 0], WIND = [0, 0, 0], VEL = [0, 0, 0];
+  function show(s, dt) {
+    const g = s.g, a = g.av, o = s.o, R = s.R, sp = R.sp, ob = a.object, gone = !XX.figBridge.recs.has(o) || XX.figBridge.recs.get(o) !== R; if (gone) { s.live = false; }
+    const on = s.live && !gone && !o.hide && sp.vis0 !== false, d = distOf(sp);
+    const seen = (XX.sphereVisible || (() => true))(sp.x, sp.y + .95, sp.z, 1.3); if (cut || !seen || gone) s.k = on ? 1 : 0; else s.k = clamp(s.k + (on ? 1 : -1) * Math.min(.1, XX.rawDt || dt) / CFG.fade, 0, 1);
+    if (s.k <= 0) { g.on = false; if (!on) { s.o = null; s.R = null; s.fresh = true; s.clip = ''; s.path = null; } return; }
+    const first = !g.on || s.fresh; g.on = true; s.fresh = false; s.dt = dt;
+    const dx = sp.x - g.x, dz = sp.z - g.z, jump = first || hyp(dx, dz) > 2.5; if (!jump && dt > 0) { const v = hyp(dx, dz) / dt; s.v = (s.v || 0) + (Math.min(v, 12) - (s.v || 0)) * (1 - Math.exp(-dt * 14)); } else if (jump) s.v = 0;
+    g.x = sp.x; g.y = sp.y; g.z = sp.z; let yw = sp.yaw; if (jump) s.yaw = yw; else { let q = yw - s.yaw; q -= Math.round(q / 6.2831853) * 6.2831853; s.yaw += q * (1 - Math.exp(-dt * 16)); }
+    ob.position.set(g.x, g.y, g.z); ob.rotation.set(0, s.yaw, 0); ob.updateMatrixWorld(true);
+    g.k = sst(0, 1, s.k) * (sp.al0 === undefined || TALK.id === s.id && talking() ? 1 : sp.al0); const hit = sp.hit || 0, gl = sp.glow; g.flash = hit > 0 ? [1, 1, 1, hit * .55] : o.frozen && gl ? [gl[0], gl[1], gl[2], .4] : null;
+    if (inRoom() && XX.interior.ambBase) { const l = XX.interior.lampAt ? XX.interior.lampAt(g.x, g.y + 1, g.z) : AMB, b = XX.interior.ambBase; g.amb = [0, 1, 2].map(i => Math.sqrt(b[i] * b[i] + Math.min(.42, l[i] * .42))); } else g.amb = null;
+    if (first) { a.fairy.anim.speed = 1; s.hitT = o.hitT; }
+    const k = posing(s, o, sp), p = POSES[k], still = typeof p === 'object' && p.free;
+    if (first) { const f = a.fairy.anim; f.started = false; f.snap = true; if (sp.anim === 1 || sp.anim === 19) f.phase = ((sp.animT || 0) * (sp.anim === 1 ? 6.4 : 10.5) / 6.2831853 + .25) % 1; a.reset(); }      // 從輕量人偶當下的步伐接手
+    // 看主角：說話時一定看；平常走到 4 公尺內、而且在身前才看過來
+    const tk = TALK.id === s.id && talking(), ang = Math.atan2(P.x - g.x, P.z - g.z) - s.yaw, rel = Math.abs(ang - Math.round(ang / 6.2831853) * 6.2831853); let look = !still && (tk || d < 4.2 && s.v < .3) && rel < 1.35; if (look) { eye[0] = P.x; eye[1] = P.y + (HERO.height || 1.69) * .925; eye[2] = P.z; }
+    if (stage && stage.fig === o && stage.o.cam !== false && !still) { look = true; const c = S.cam.pos; eye[0] = c[0]; eye[1] = c[1]; eye[2] = c[2]; }      // 展示：看鏡頭
+    a.lookAt(look ? eye : null); lips(s, dt); const c = S.cam.pos; a.distance(hyp(c[0] - g.x, c[1] - g.y - 1, c[2] - g.z) * (XX.lensK ? 1 / XX.lensK : 1));
+    // 6 公尺外或鏡頭外：衣髮每兩（四）幀才算一次
+    const away = d > 6.5 && !tk, skip = first ? 1 : seen ? (away ? 2 : 1) : 6; s.acc = (s.acc || 0) + dt; s.fr = (s.fr || 0) + 1; if (s.fr % skip) return; const h = Math.min(s.acc, 1 / 15); s.acc = 0;
+    if (s.path || s.one) s.dt = h; const wk = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; WIND[0] = Math.cos(wd) * wk; WIND[2] = Math.sin(wd) * wk; if (inRoom()) WIND[0] = WIND[2] = 0; VEL[0] = Math.sin(s.yaw) * s.v; VEL[2] = Math.cos(s.yaw) * s.v; if (s.v < .12) VEL[0] = VEL[2] = 0;
+    a.update(h, { velocity: VEL, wind: WIND });
+  }
+  function tick(dt) {
+    if (!CFG.on) return; const t0 = now(), c = S.cam.pos; RT += XX.rawDt || dt; if (!dt && talking()) dt = Math.min(.1, XX.rawDt || 0); cut = hyp(c[0] - camP[0], c[1] - camP[1], c[2] - camP[2]) > 3; camP[0] = c[0]; camP[1] = c[1]; camP[2] = c[2];
+    talkTick(dt); if (stage) stageTick(); if ((selT -= XX.rawDt || dt) <= 0) { selT = .25; select(); }
+    if (CFG.slowMs) { slowT = (XX.rawDt || dt) * 1000 > CFG.slowMs ? slowT + (XX.rawDt || dt) : Math.max(0, slowT - 2 * dt); if (slowT > 4) { slowT = 0; slowUntil = now() + 2e4; } }
+    const was = LIVE.length; LIVE.length = 0; for (const s of SLOT.values()) if (s.g && s.o) { try { show(s, dt); } catch (e) { XX.logErr('finePeople:' + s.id, e); s.live = false; s.k = 0; s.g.on = false; s.o = null; if (++s.tries > 3) { drop(s); } } if (s.g && s.g.on) LIVE.push(s); }
+    if (XX.paused && LIVE.length + was) XX.figBridge.sync();      // 對話中遊戲時間停著，48 不會跑：人偶的退場由這裡補上
+    LOG.worst = Math.max(LOG.worst * .995, now() - t0); LOG.cpu = (LOG.cpu || 0) * .95 + (now() - t0) * .05;
+  }
+  /** 48-figbridge 問：這個人現在由精緻模型蓋住幾成（0＝沒有，1＝完全）。人偶那邊用同一張網點退場 */
+  function cover(o) { for (const s of LIVE) if (s.o === o && s.g && s.g.on) return sst(0, 1, s.k); return 0; }
+
+  // ===================================================================================================
+  // 5. 對話：誰在說、說多久、鏡頭
+  // ===================================================================================================
+  const CAM = { on: false, ref: null, yaw: 0 };
+  function hear(d) { if (!d || typeof d !== 'object') return; TALK.d = d; TALK.id = speakerOf(d); TALK.t0 = RT; TALK.until = RT + clamp(String(d.text || '').replace(/（[^）]*）|〔[^〕]*〕/g, '').length * .085, .5, 7); selT = 0; }
+  function talkTick() {
+    const open = talking(); if (TALK.d && !open && RT - TALK.t0 > .4) { TALK.d = null; TALK.id = null; }
+    const s = TALK.id && SLOT.get(TALK.id) || {}, w = open && TALK.id ? s.o || owners(TALK.id).sort((a, b) => distOf(a) - distOf(b))[0] : null, ok = CFG.talkCam && open && w && !w.hide && !inRoom() && !(stage && stage.o.cam !== false) && distOf(w) < 5 && Math.abs(w.y - P.y) < 1.2 && !P.fly && !P.swim && !S.horse, C = XX.cam; if (!C || !C.stage) return;
+    if (CAM.on && (!ok || !C.staged || C.stageState.t.fov !== CAM.fov)) { if (C.staged && C.stageState.t.fov === CAM.fov) C.stage(null); CAM.on = false; HERO.lookTarget = null; HERO.guests.awake = false; if (!ok) return; }
+    if (!ok || !CAM.on && C.staged) return;
+    // 越過主角的肩看對方：主角的背影在一邊，對方的臉與上半身在另一邊；對話框在下方，所以人往上放
+    const o = w, ax = o.x - P.x, az = o.z - P.z, L = Math.max(.6, hyp(ax, az)), dir = Math.atan2(ax, az), H = s.g ? s.g.height : 1.7, h0 = HERO.height || 1.69, ready = s.g && s.k > .5, narrow = (canvas.clientWidth || 16) < (canvas.clientHeight || 9), sat = /sit|dual|meditate|slump|kneel/.test(o.pose || '') ? .45 : 0;
+    if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.ang = angle(dir, Math.sin(q) >= 0 ? 1 : -1, o, L, narrow); CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; }
+    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .56, top = Math.max(H, h0) * .80 - sat; C.stage({ focus: [P.x + ax * u, (P.y + (o.y - P.y) * u) + top, P.z + az * u], yaw: dir + CAM.ang, pitch: -.05, dist: (ready ? 1.9 : 2.7) + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), fov: CAM.fov, sx: 0, sy: narrow ? .36 : .34 });
+  }
+  /** 開口時挑一次角度：從鏡頭看得到兩個人的臉（柱子、旗桿、牆、坡都算遮擋；一般鏡頭不理細柱）。都擋住就選擋得最少的 */
+  function angle(dir, side, o, L, narrow) {
+    const mx = (P.x + o.x) / 2, mz = (P.z + o.z) / 2, D = 2.3 + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), H = 1.5, inn = (c, x, z, m) => { const dx = x - c.x, dz = z - c.z; if (c.hw == null) return dx * dx + dz * dz < ((c.r || 0) + m) ** 2; const a = c.yaw || 0, k = Math.cos(a), n = Math.sin(a); return Math.abs(k * dx - n * dz) < c.hw + m && Math.abs(n * dx + k * dz) < c.hd + m; };
+    const near = (XX.colliders || []).filter(c => c && !c.off && Math.abs(c.x - mx) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && Math.abs(c.z - mz) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && !inn(c, P.x, P.z, .1) && !inn(c, o.x, o.z, .1));
+    if (XX.figBridge) for (const f of XX.figBridge.recs.keys()) if (f !== o && !f.hide && !f.hidden && !f.dead && Math.abs(f.x - mx) < 5 && Math.abs(f.z - mz) < 5 && Math.abs((f.y || 0) - P.y) < 1.2) near.push({ x: f.x, z: f.z, r: .2, top: (f.y || 0) + 1.8 });      // 旁邊的人也會擋鏡頭
+    const TF = XX.world && XX.world.town && XX.world.town.npcs || XX.town && XX.town.npcs; if (Array.isArray(TF)) for (const f of TF) if (f !== o && f.id !== o.id && !f.hide && !f.hidden && Math.abs(f.x - mx) < 5 && Math.abs(f.z - mz) < 5) near.push({ x: f.x, z: f.z, r: .24, top: P.y + 1.8 });      // 鎮民離得近、還沒換上骨架的也算
+    const hit = (x, y, z) => { if (hAt(x, z) > y - .1) return true; for (const c of near) { const g = c.h != null && c.top == null ? hAt(c.x, c.z) + c.h : c.top; if ((g == null || y < g) && (c.bot == null || y > c.bot) && inn(c, x, z, .16)) return true; } return false; };
+    const tight = (x, y, z) => near.some(c => { const g = c.h != null && c.top == null ? hAt(c.x, c.z) + c.h : c.top; return (g == null || y < g + .3) && (c.bot == null || y > c.bot - .3) && inn(c, x, z, .75); });
+    let best = 0, low = 1e9; for (const [i, a] of [.62, .4, .9, 1.2].flatMap(a => [a * side, -a * side]).entries()) {
+      const ex = mx - Math.sin(dir + a) * D, ez = mz - Math.cos(dir + a) * D, ey = P.y + H + .1; let n = i * .1;
+      if (tight(ex, ey, ez)) n += 4;      // 鏡頭貼著牆柱或別人：那一面會化成網點蓋住半個畫面
+      for (const [t, w] of [[o, 3], [P, 2]]) for (let u = 0; u < 1; u += .05) if (hit(ex + (t.x - ex) * u, ey + (t.y + H - ey) * u, ez + (t.z - ez) * u)) n += w;
+      if (n < low) { low = n; best = a; }
+    }
+    return best;
+  }
+
+  // ===================================================================================================
+  // 6. 展示：網址 #person=lin（可加 &pose=sit&dist=2.4&yaw=.5&tod=21&at=x,z&far=1）。開發與驗收用；也可以呼叫 XX.fine.stage('lin', {…})
+  // ===================================================================================================
+  function setStage(id, o) {
+    if (stage && stage.fig) { const l = XX.enemySys.figures, i = l.indexOf(stage.fig); if (i >= 0) l.splice(i, 1); } if (stage) XX.cam.stage(null); stage = null; if (!id || !REG[id]) return false; o = o || {}; const r = REG[id];
+    const x = o.x !== undefined ? o.x : P.x + Math.sin(P.yaw) * 2.4, z = o.z !== undefined ? o.z : P.z + Math.cos(P.yaw) * 2.4, e = XX.enemySys.figure({ look: r.far && r.far.body === 'f' ? 'woman,young,white' : 'man,young,white', x, y: XX.groundY ? XX.groundY(x, z, P.y + 2) : hAt(x, z), z, yaw: Math.atan2(P.x - x, P.z - z) + (o.face !== undefined ? +o.face : 1.3), who: r.name, name: r.name }); e.fineId = id; e.pose = o.pose || ''; if (XX.interior && XX.interior.active) e.interior = 1; if (!XX.enemySys.figures.includes(e)) XX.enemySys.figures.push(e);
+    stage = { id, fig: e, o }; if (o.tod !== undefined) S.tod = +o.tod; selT = 0; return e;
+  }
+  function stageTick() { const o = stage.o, e = stage.fig; if (o.cam === false) return; const s = SLOT.get(stage.id), H = s && s.g ? s.g.height : 1.7, d = +o.dist || 3.6; XX.cam.stage({ focus: [e.x, e.y + Math.max(H * .54, H * 1.07 - d * .287), e.z], yaw: e.yaw + Math.PI + (+o.yaw || 0), pitch: o.pitch !== undefined ? +o.pitch : -.02, dist: d, fov: 32, sx: 0, sy: 0 }); }
+  const HASH = (() => { const h = location.hash || '', g = k => { const m = new RegExp('[#&]' + k + '=([^&]+)').exec(h); return m ? decodeURIComponent(m[1]) : undefined; }; return g('person') ? { id: g('person'), pose: g('pose'), dist: g('dist'), yaw: g('yaw'), pitch: g('pitch'), tod: g('tod'), at: g('at') } : null; })();
+
+  function stats() {
+    const L = HERO.guests, list = [...SLOT.values()].map(s => { let tris = 0, draws = 0, bytes = 0; if (s.g) s.g.av.object.traverse(o => { if (!o.geometry || !o.isMesh) return; let v = true; for (let q = o; q; q = q.parent) if (!q.visible) v = false; const m = o.material, gr = o.geometry, n = Math.min(gr.drawRange.count, gr.index ? gr.index.count : gr.attributes.position.count) / 3; for (const k in gr.attributes) { const A = gr.attributes[k], arr = A.array || A.data && A.data.array; if (arr && !seenB.has(arr)) { seenB.add(arr); bytes += arr.byteLength; } } if (gr.index && gr.index.array && !seenB.has(gr.index.array)) { seenB.add(gr.index.array); bytes += gr.index.array.byteLength; } if (v && !(o.userData && o.userData.isProxy)) { tris += n; draws++; } });
+      return { id: s.id, ready: !!s.g, live: !!s.live, k: +s.k.toFixed(2), clip: s.clip, tris: Math.round(tris), draws, drawn: s.g ? { draws: Object.assign({}, s.g.draws), tris: Object.assign({}, s.g.tris) } : null, frames: s.g && s.g.frames, ms: s.g && s.g.ms, mb: +(bytes / 1048576).toFixed(1), lod: s.lod, progress: s.progress }; }), seen = 0;
+    return { on: CFG.on, quality: typeof qName === 'string' ? qName : '', limit: cast2() ? Q().scene : Q().n, cache: Q().cache, building, live: LIVE.map(s => s.id), list, built: LOG.built, ms: LOG.ms.slice(), cpu: +(LOG.cpu || 0).toFixed(2), worst: +LOG.worst.toFixed(1), swaps: LOG.swaps, evicted: LOG.evict, failed: LOG.fail, talk: TALK.id, bones: list.length && lib() ? [...SLOT.values()].filter(s => s.g).map(s => s.g.av.fairy.rig.bones ? s.g.av.fairy.rig.bones.length : 0) : [] };
+  }
+  let seenB = new WeakSet();
+  /** 87 的人物（宗門中人、切磋對手、青梅竹馬）每幀問：這個人歸這裡管嗎？名字沒變就不重認 */
+  function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = f.who || f.name || ''; if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
+  XX.fine = { cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
+  XX.onReady(() => {
+    HERO.guests.tick = tick; const U = XX.ui; if (U && U.talk) { const f = U.talk; U.talk = function (d) { const r = f.apply(this, arguments); try { hear(d); } catch (e) { XX.logErr('finePeople.hear', e); } return r; }; }
+    if (HASH && REG[HASH.id]) { const go = () => { if (XX.state !== 'play' || !HERO.ready) return setTimeout(go, 400); const o = Object.assign({}, HASH); if (o.at) { const [x, z] = o.at.split(',').map(Number); if (isFinite(x) && isFinite(z)) { P.x = x; P.z = z - 2.4; P.y = XX.groundY ? XX.groundY(P.x, P.z, 1e3) : hAt(P.x, P.z); o.x = x; o.z = z; } } delete o.at; setStage(o.id, o); }; go(); }
+  }, 'finePeople');
+})();

@@ -18,7 +18,7 @@ export class Animator {
     this.expr = {}; this.user = {}; this.sent = {}; this.blinkT = 1.6; this.blinkP = -1; this.seed = 7; this.look = null; this.gaze = { yaw: 0, pitch: 0, w: 0, ex: 0, ey: 0 }; this.ground = 0; this.slim = 1; this.flair = 0; this.wind = new V3();
     this.arms = ['L', 'R'].flatMap((S) => ['shoulder', 'upperArm', 'forearm', 'hand'].map((n) => ({ b: rig.map[`${S}_${n}`], q: new Q4(), q1: new Q4(), r: new V3(), w: new V3() })));
     this.isArm = new Uint8Array(SIZE); for (const S of ['L', 'R']) for (const k of ['clav', 'u', 'f', 'hq', 'h', 'ik', 't', 'e']) { const [o, d] = SLOTS[`${S}.${k}`]; this.isArm.fill(1, o, o + d); }
-    this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form };
+    this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form }; this.lefty = !!rig.form?.lefty;
   }
   /** 動作名 → 片段：體格可以有自己的版本（form.clips），對外仍用原來的名字（片段的 as） */
   pick(name) { const m = this.own?.[name] || this.rig.form?.clips[name]; return (m && CLIPS[m]) || CLIPS[name]; }
@@ -68,9 +68,9 @@ export class Animator {
     this._gait(dt, env); let c = this.clip;
     if (c.events) for (const [t, n] of c.events) if (t0 <= t && this.time > t) this._emit(n, t);
     if (!c.loop && this.time >= c.dur) { const cb = this.onDone; this.onDone = null; this._switch(this.loop, c.out ?? 0.45); this.speed = 1; cb?.(c.as || c.name); c = this.clip; }
-    this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
+    this.rig.carry = !!(this.over || { c }).c.carry; this.rig.palms = !!(this.over || { c }).c.palms; /* 兩掌要空出來（對掌）：手上的東西先收起 */ /* 手上的隨身物（阿蓮的壺與傘）：片段寫 carry 才拿著 */ this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
     if (this.over) { const cap = this.capture; this._layer(P, dt); if (this.capture && !cap && !this.snap) { this.late = this.fade; this.capture = false; this.fade = 0; } } // 疊加層的事件（換手）換了底下的動作：這一幀的姿勢仍是舊的，過場留到下一幀才記差距，否則手臂會跳一下
-    this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
+    if (this.lefty) mirror(P); this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
     if (this.springs) { // 與物理系統的橋接：地面高度、動作自帶氣流
       const y = this.out[0]; this.springs.whirl = c.whirl && !this.snap ? clamp(wrapA(y - (this.lastTurn ?? y)), -1.5, 1.5) : 0; this.lastTurn = y;
       const k = 1 - Math.exp(-dt * 5); this.ground += ((c.ground || 0) - this.ground) * (this.snap ? 1 : k); this.springs.groundOffset = this.ground; this.slim += ((c.slim ?? 1) - this.slim) * (this.snap ? 1 : k); this.springs.slim = this.slim; this.lay = (this.lay || 0) + ((c.lay && this.time > (c.lay[0] || 0) && this.time < c.lay[1] ? 1 : 0) - (this.lay || 0)) * (this.snap ? 1 : 1 - Math.exp(-dt * 7)); this.springs.lay = this.lay < 0.002 ? 0 : this.lay; this.springs.seat = clamp((1 - this.slim) / 0.75, 0, 1); this.flair += ((c.flair || 0) - this.flair) * (this.snap ? 1 : 1 - Math.exp(-dt * (c.flair && !(c.events?.[0]?.[1] === 'attack:hit' && this.time > c.events[0][0] + 0.12) ? 12 : 6))); this.springs.flair = this.flair; this.solver.soft += ((c.gait ? 0.045 : 0.003) - this.solver.soft) * (this.snap ? 1 : k);
@@ -82,7 +82,7 @@ export class Animator {
   _unskate(P, dt) {
     const k = this.lift ||= { L: [0, 0, 0], R: [0, 0, 0] }; for (const S of ['L', 'R']) { const o = SLOTS[S + '.foot'][0], a = k[S], v = dt > 0 && !this.snap ? Math.hypot(P[o] - a[1], P[o + 2] - a[2]) / dt : 0; a[1] = P[o]; a[2] = P[o + 2]; const want = this.clip.gait || this.clip.air || this.clip.ground ? 0 : clamp((v - 0.25) * 0.05, 0, 0.055) * (1 - sm(0.0, 0.06, P[o + 1])); a[0] += (want - a[0]) * (1 - Math.exp(-dt * 22)); P[o + 1] += a[0]; }
   }
-  _emit(n, t, side) { for (const f of this.events) if (typeof f === 'function') f(n, t, side); }
+  _emit(n, t, side) { if (side && this.lefty) side = side === 'L' ? 'R' : 'L'; for (const f of this.events) if (typeof f === 'function') f(n, t, side); }
   /** 步態相位：由實際速度決定步頻與步幅，腳掌與地面同速 */
   _gait(dt, env) {
     const g = this.clip.gait; if (!g) return; const v = env.velocity; let s = v ? (Array.isArray(v) ? Math.hypot(v[0] || 0, v[2] || 0) : Math.hypot(v.x || 0, v.z || 0)) : g.speed; if (v) s /= (this.rig.root.getWorldScale(_w).y || 1) * (this.rig.form ? this.rig.form.legK : 1); /* 步幅以角色自身比例計，放大縮小時腳才不打滑 */ if (!(s > 0.05)) s = g.speed * (v ? 0.35 : 1);
@@ -141,6 +141,9 @@ export class Animator {
   _send(H, n, w) { if (Math.abs((this.sent[n] ?? -1) - w) > 5e-4) { this.sent[n] = w; H.setExpression(n, w); } }
 }
 const HQ = new Set(['L', 'R'].map((S) => SLOTS[`${S}.hq`][0]));
+/** 左撇子：整個姿勢左右對調（肢體的欄位本來就以「該側向外」撰寫，直接互換；軀幹的左右位移、轉與側傾反號） */
+const FLIP = ['spine', 'chest', 'neck', 'head', 'hipR'].flatMap((k) => [SLOTS[k][0] + 1, SLOTS[k][0] + 2]).concat(SLOTS.turn[0], SLOTS.hip[0]), PAIR = Object.keys(SLOTS).filter((k) => k.startsWith('L.')).map((k) => [SLOTS[k][0], SLOTS['R' + k.slice(1)][0], SLOTS[k][1]]);
+function mirror(P) { for (const i of FLIP) P[i] = -P[i]; for (const [a, b, d] of PAIR) for (let j = 0; j < d; j++) { const t = P[a + j]; P[a + j] = P[b + j]; P[b + j] = t; } }
 const _v = new V3(), _w = new V3(), _q = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _e = new GX.Euler();
 /** 四元數 → 旋轉向量（最短路徑） */
 function rotVec(q, out) { const s = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), a = 2 * Math.atan2(l, q.w * s); return l < 1e-8 ? out.set(0, 0, 0) : out.set(q.x, q.y, q.z).multiplyScalar(s * a / l); }

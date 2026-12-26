@@ -181,7 +181,7 @@ body.xx-game{--ink:#26221e;--ink2:#5d5448;--ink3:#8c8170;--paper:#f3ebd9;--paper
 body.xx-game #tgCard,body.xx-game #toast,body.xx-game #vzoom{display:none!important}
 body.xx-game #gl{cursor:default}
 body.xx-game #gl:active{cursor:grabbing}
-body.xx-game #xhBtns,body.xx-game #xxCraftBtn,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
+body.xx-game #xhBtns,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
@@ -763,6 +763,13 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhTalk .tk-cols .xh-btn{display:flex;width:100%;flex:none;margin-bottom:5px;min-height:34px;font-size:13.5px}
 #xhTalk .tk-cols .xh-btn small{font-size:11px;color:var(--ink3);margin-left:6px;letter-spacing:0}
 #xhTalk .tk-cols .none{font:500 13px/1.6 ${SERIF};color:var(--ink3);letter-spacing:.1em}
+#xhTalk .tk-faces{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;flex-basis:100%}
+#xhTalk .tk-ch .xh-btn.face{flex-direction:column;gap:3px;padding:5px 4px 7px;min-width:0;justify-content:flex-start;align-items:center;text-align:center}
+#xhTalk .xh-btn.face canvas,#xhTalk.pt .tk-seal canvas{display:block;width:100%;border-radius:4px;background:radial-gradient(90% 70% at 50% 38%,#f3ead6,#cdbd9c)}#xhTalk .xh-btn.face canvas.wait{opacity:.7}
+#xhTalk .xh-btn.face .l{font-size:14px;letter-spacing:.1em;white-space:nowrap}#xhTalk .xh-btn.face small{display:block;font-size:10.5px;letter-spacing:0;color:#9a3b34;margin-top:2px}#xhTalk .xh-btn.face:hover small,#xhTalk .xh-btn.face.pri small{color:inherit}
+#xhTalk.pt{padding-left:206px;min-height:236px}#xhTalk.pt .tk-seal{width:158px;height:auto;padding:0;background:none;border:0;box-shadow:none;transform:none}
+@media (max-height:480px){#xhTalk .tk-faces canvas{height:54px;object-fit:cover;object-position:50% 26%}}
+@media (max-width:760px){#xhTalk .tk-faces{grid-template-columns:repeat(4,1fr);gap:6px}#xhTalk.pt{padding-left:136px;min-height:170px}#xhTalk.pt .tk-seal{width:112px;height:auto}}
 #xhTalk .tk-why{flex-basis:100%;font:500 12.5px/1.5 ${SERIF};color:#8c3a2c;letter-spacing:.08em}
 @media (max-width:760px){#xhTalk{width:100vw;left:0;transform:none;bottom:0;border-radius:0;padding:16px 14px 14px 74px;max-height:72vh}#xhTalk.on{animation:none}#xhTalk .tk-seal{left:12px;top:16px;width:46px;height:46px;font-size:27px}#xhTalk .tk-nm{font-size:20px}#xhTalk .tk-tx{font-size:15px}#xhTalk .tk-cols{grid-template-columns:1fr}#xhTalk .tk-ch .xh-btn{flex-basis:100%}}
 #xhNewG{width:min(520px,92vw);padding:24px 26px 20px}
@@ -1271,7 +1278,8 @@ const QM_ITEMS = [
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
   ['map',    '圖', '輿圖',     'M',   () => openModal('map')],
-  ['craft',  '煉', '煉丹煉器', 'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open(); }],
+  ['craft',  '丹', '煉丹',     'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open('alchemy'); }],
+  ['forge',  '器', '煉器',     'U',   () => { if (XX.craft && XX.craft.open) XX.craft.open('forging'); }],
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
@@ -1606,7 +1614,8 @@ function drawMini() {
   // [XX town] quest target + rumour places: pin inside the range, rim pointer outside
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : '#3f8d78';
+    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
+    if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
       const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
       g.beginPath(); g.moveTo(x, y - rr * 1.3); g.lineTo(x + rr, y); g.lineTo(x, y + rr * 1.3); g.lineTo(x - rr, y); g.closePath();
@@ -1665,8 +1674,16 @@ function drawBigMap() {
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
     const m = mk[i], qk = m.kind === 'quest', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
     g.beginPath(); g.moveTo(mx, my - rr * 1.35); g.lineTo(mx + rr, my); g.lineTo(mx, my + rr * 1.35); g.lineTo(mx - rr, my); g.closePath();
-    g.fillStyle = qk ? '#e2b84c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
-    if (m.name) label(m.name, mx, my - rr * 1.35 - 9 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, qk ? '#7a5a1c' : '#2d6a5a', 2.5 * dpr);
+    g.fillStyle = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
+  }
+  if (mk) {      // 名字最後寫：主線、去處、傳聞依序佔位，擠在一起時傳聞只留菱形
+    const RK = { quest: 0, place: 1 }, fs = Math.round(11 * dpr), F = '700 ' + fs + 'px ' + SERIF, B = []; g.font = F;
+    for (const m of mk.filter(q => q.name).sort((a, b) => (RK[a.kind] ?? 2) - (RK[b.kind] ?? 2))) {
+      const qk = m.kind === 'quest', pl = m.kind === 'place', w = g.measureText(m.name).width / 2 + 2 * dpr, h = fs * .6, mx = X(m.x), my = Y(m.z), up = (qk ? 7 : 5) * dpr * 1.35 + 9 * dpr; let at = null;
+      for (const [dx, dy] of pl ? [[w + 8 * dpr, 0], [-w - 8 * dpr, 0], [0, up], [0, -up]] : [[0, -up], [0, up]]) { const x = mx + dx, y = my + dy; if (!B.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3] + h)) { at = [x, y]; break; } }
+      if (!at) { if (!qk && !pl) continue; at = [mx, my - up]; } B.push([at[0], at[1], w, h]);
+      label(m.name, at[0], at[1], F, qk ? '#7a5a1c' : pl ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
+    }
   }
   const b = XX.enemySys && XX.enemySys.boss; if (b && b.alive) { g.beginPath(); g.arc(X(b.x), Y(b.z), 5 * dpr, 0, 7); g.fillStyle = '#7a1a10'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
   const x = X(P.x), y = Y(P.z);
@@ -1879,7 +1896,7 @@ function doStart(isNew, opt) {
     if (isNew && !o.noReload && (XX.save.used || !XX.save.bootEmpty)) { const keep = {}; for (const k of ['settings', 'playerSettings']) { const v = XX.save.get(k); if (v !== undefined) keep[k] = v; } XX.save.data = keep; XX.save.planReload({ mode: 'single', act: 'new', opt: { skip: !!o.skip, hero: o.hero || null } }); return; }   // 重入仙途：清掉舊角色的全部進度再載入
     if (XX.save.stale && !o.noReload) { XX.save.planReload({ mode: 'single', act: isNew ? 'new' : 'cont', opt: isNew ? { skip: !!o.skip, hero: o.hero || null } : null }); return; }
   }
-  if (isNew) { try { if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }
+  if (isNew) { try { if (XX.bond && XX.bond.choose) XX.bond.choose(o.hero && o.hero.mate); if (XX.debug && XX.debug.newChar) XX.debug.newChar(); } catch (e) { XX.logErr('hud.newChar', e); } SET.tut = {}; SET.hints = true; saveSet(); }
   // [XX town] the town life module picks the start (prologue in 煙雨鎮 / 跳過序章 / resume) and the respawn point before we place the player
   let tb = null; try { const t = XX.townLife; if (t && t.begin) tb = t.begin(!!isNew, o) || null; } catch (e) { XX.logErr('hud.townBegin', e); }
   try { XX.hero && XX.hero.onStart(!!isNew, o); } catch (e) { XX.logErr('hud.heroStart', e); }   // [XX hero] grants / name / mods after begin()
@@ -2627,7 +2644,7 @@ function tkReveal(done) {
 function tkBtn(c, parent, num) {
   const b = h('button', 'xh-btn' + (c.pri ? ' pri' : '') + (c.disabled ? ' dis' : '') + (c.leave ? ' leave' : ''), (num ? '<span class="k">' + num + '</span>' : '') + '<span class="l">' + esc(noKeys(c.label)) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>' + (c.note ? '<span class="p">' + esc(c.note) + '</span>' : ''), parent);
   b.type = 'button'; b.dataset.i = TK.all.length; TK.all.push(c);
-  if (c.disabled && c.reason) b.title = c.reason;
+  if (c.disabled && c.reason) b.title = c.reason; if (c.face) { b.classList.add('face'); try { c.face(b); } catch (e) { XX.logErr('hud.face', e); } }
   return b;
 }
 function talkShow(d) {
@@ -2642,6 +2659,8 @@ function talkShow(d) {
     const g = h('div', 'tk-cols', null, TK.ch);
     for (const col of d.cols) { const box = h('div', null, '<h5>' + esc(col.head || '') + '</h5>', g); if (!col.items || !col.items.length) h('div', 'none', esc(col.none || '（無）'), box); else for (const c of col.items) tkBtn(c, box, 0); }
   }
+  tkEl.classList.toggle('pt', !!d.face); if (d.face) { TK.seal.textContent = ''; try { d.face(TK.seal); } catch (e) { XX.logErr('hud.face', e); } }
+  if (d.faces) { const g = h('div', 'tk-faces', null, TK.ch); for (const c of d.faces) tkBtn(c, g, 0); }
   for (const c of d.choices || []) { const lv = !!c.leave; const b = tkBtn(c, TK.ch, lv ? 0 : (++num <= 9 ? num : 0)); if (!lv && num <= 9) TK.keys[num] = +b.dataset.i; }
   if (d.why) h('div', 'tk-why', esc(noKeys(d.why)), TK.ch);
   if (!(d.choices || []).some(c => c.leave)) tkBtn({ label: '離開', leave: true, act: () => null }, TK.ch, 0);

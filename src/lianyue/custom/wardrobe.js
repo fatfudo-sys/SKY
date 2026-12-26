@@ -3,6 +3,7 @@ import { SLOTS } from './tint.js';
 import { BODY, HANDLES } from './shape.js';
 import { EYES, FACES, MOUTHS } from './faces.js';
 import { FORMS, faceKey, buildKey, FACE_KEYS } from '../forms/index.js';
+import { PEOPLE_LOAD } from '../forms/people.js';
 
 export const LOAD = {
   head: () => import('../parts/head.js'), arms: () => import('../parts/arms.js'),
@@ -15,6 +16,7 @@ export const LOAD = {
   robe_shilin: () => import('../parts/robe_shilin.js'), robe_liuyun: () => import('../parts/robe_liuyun.js'),
   robe_women: () => import('../parts/robe_women.js'), robe_gents: () => import('../parts/robe_gents.js'), // 衣裝模板（outfit_table.js）
   hair_set: () => import('../parts/hair_set.js'), hair_child: () => import('../parts/hair_child.js'), robe_child: () => import('../parts/robe_child.js'), // 幼年
+  ...PEOPLE_LOAD,
 };
 export const BODY_PARTS = ['head', 'arms:hands'];
 export const OUTFITS = {

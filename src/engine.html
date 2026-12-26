@@ -2969,7 +2969,7 @@ function heroUpdate(dt){const P=S.player,H=HERO,mode=P.onRaft||S.horse?null:P.fl
   H.expr.kiri=lerp(H.expr.kiri,P.atk>0?1:0,1-Math.exp(-dt*12));H.expr.smile=Math.max(0,H.expr.smile-dt*.8);if(H.blink>0)H.blink-=dt;if(H.hold>0)H.hold-=dt;
   if(H.tick)try{H.tick(dt)}catch(e){if(heroErr++<3)reportError('[hero] '+(e.stack||e))}
   if(H.ready)try{heroBoardSparks(dt);swtUpdate()}catch(e){reportError('[hero fx] '+(e.stack||e));SWT.h.length=0}}
-function heroDraw(pass,target){if(!heroOn()||!HERO.draw)return;try{HERO.draw(pass,target)}catch(e){if(heroErr++<3)reportError('[hero draw] '+(e.stack||e))}}
+function heroDraw(pass,target){if(!HERO.ready||!HERO.draw)return;/*HERO.visible：身體自己看；主角藏起來時，場上其他精緻人物照畫*/try{HERO.draw(pass,target)}catch(e){if(heroErr++<3)reportError('[hero draw] '+(e.stack||e))}}
 // 御劍劍光：沿劍刃灑出冷藍光點，速度越快灑得越多
 function heroBoardSparks(dt){const b=HERO.board;if(b.w<.9||!b.tip)return;const P=S.player,A=b.hilt,B=b.tip,n=dt*(18+Math.hypot(P.vx,P.vz,P.vy||0)*5),R=Math.random;
   for(let i=0;i<n;i++){const f=R(),x=A[0]+(B[0]-A[0])*f,y=A[1]+(B[1]-A[1])*f,z=A[2]+(B[2]-A[2])*f;
@@ -5980,7 +5980,7 @@ function xxDraw(name,fb,vw,vh,a,b,nd){if(!XXG()||typeof window[name]!=='function
 // passes when nothing that affects the image changed (the canvas keeps showing its last presented frame; the HUD is a separate 2D canvas
 // drawn by the XX drawUI hooks, which still run). Forced redraw every .5 s and on any change of the signature.
 const PZ={sig:'',t:0};
-function pausedSkip(){if(!XXG()||!XX.paused){PZ.sig='';return false}const c=S.cam.pos,P=S.player;
+function pausedSkip(){if(XXG()&&/*[XX craftStage] 92-s6：煉丹煉器的舞台自己有一張畫布，世界停畫*/XX.worldOff){PZ.sig='';return true}if(!XXG()||!XX.paused){PZ.sig='';return false}const c=S.cam.pos,P=S.player;
   const sig=canvas.width+','+canvas.height+','+rndW()+','+rndH()+','+qName+','+AQ.rung+','+S.tod+','+c[0]+','+c[1]+','+c[2]+','+P.x+','+P.y+','+P.z+','+S.cam.yaw+','+S.cam.pitch+','+XX.state+','+time;
   const now=performance.now();if(sig!==PZ.sig||now-PZ.t>500){PZ.sig=sig;PZ.t=now;return false}return true}
 let FRAME_N=0;
@@ -6209,11 +6209,11 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
 function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;
   /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
-  if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&XX.paused)&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
+  if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&(XX.paused||XX.worldOff))&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
     if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;
     if(AQ.rung<AQ_RUNGS.length-1){const pr=AQ.probe;if(pr){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));AQ.probe=null}AQ.slow=0;aqRung(AQ_RUNGS.length-1,'slow');return}}
   else AQ.slow=0;
-  if(XXG()&&XX.paused){AQ.hold=Math.max(AQ.hold,.5);return} // [perf] paused menus skip the GL render (pausedSkip): their frame times say nothing about the scene
+  if(XXG()&&(XX.paused||XX.worldOff)){AQ.hold=Math.max(AQ.hold,.5);return} // [perf] paused menus skip the GL render (pausedSkip): their frame times say nothing about the scene
   AQ.ema=lerp(AQ.ema,ms,.06);AQ.t+=raw;
   if(AQ.hold>0){AQ.hold-=raw;return}
   AQ.ring[AQ.ri]=ms;AQ.ri=(AQ.ri+1)%AQ.ring.length;if(AQ.rn<AQ.ring.length)AQ.rn++;

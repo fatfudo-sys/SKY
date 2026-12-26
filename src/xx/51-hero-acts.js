@@ -68,6 +68,7 @@ XX.heroActs = {
   chop:     { clip: 'chop', speed: 1.25, grip: 1, layer: 'chop', free: 1 },
   fish:     { clip: 'scoop', speed: 1.1, free: 1 },
   cook:     { clip: 'cook', loop: 1, once: 1, sheathe: 1 },                    // 灶前攪鍋：循環到放開為止
+  dual:     { clip: 'dual', loop: 1, once: 1, sheathe: 1 },                // 雙修：盤坐、雙掌向前（99-dl-lovers）
   abed:     { clip: 'abed', loop: 1, once: 1, sheathe: 1 },                // 睡在床上
   wake:     { clip: 'wake', sheathe: 1 },                                  // 醒來、伸懶腰、站到床邊
   triumph:  { clip: 'triumph', free: 1 },                                // 升級、突破

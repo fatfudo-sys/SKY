@@ -167,6 +167,7 @@
       if (f % 10 === 0) give('dt_01', 1, out);
       if (f % 25 === 0) give('dt_02', 1, out);
       if (f % 3 === 0) give('mt_spirit', 1, out);
+      if (f % 5 === 0) { give('dan_page', 1 + (f >= 30), out); give('qi_page', 1 + (f >= 30), out); }
       SV.best = f; SV.clears = (SV.clears | 0) + 1;
     }
     ssave();

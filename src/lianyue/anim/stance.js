@@ -103,6 +103,7 @@ const back = (c, dur) => { const D = c.dur, k = dur / D, full = []; let acc = {}
 const S = { sword_idle, sword_walk, sword_run, saber_idle, saber_walk, saber_run, long_idle, long_walk, long_run, glaive_idle, glaive_walk, glaive_run, staff_idle, staff_walk, staff_run, cane_idle, cane_walk, cane_run: { ...staff_run }, fist_idle, fist_walk, fist_run,
   sword_jump, saber_jump, long_jump, glaive_jump, staff_jump, cane_jump: { ...staff_jump }, sword_spin, saber_spin: { ...sword_spin }, long_spin, glaive_spin: { ...staff_spin }, staff_spin, cane_spin: { ...staff_spin } };
 for (const [k, make, src] of [['sword', draw_back, sword_idle], ['long', draw_back, long_idle], ['saber', draw_hip, saber_idle], ['glaive', draw_pole, glaive_idle], ['staff', draw_pole, staff_idle], ['cane', draw_pole, staff_walk]]) { const d = make(src.keys[0].R); S[`draw_${k}`] = d; S[`stow_${k}`] = back(d, d.dur); }
+{ const d = draw_hip(sword_idle.keys[0].R); S.draw_swordhip = d; S.stow_swordhip = back(d, d.dur); } // 佩在腰間的劍（人物自己的兵器：hold.draw）
 addClips(S);
 /** 這個類別有自己的版本（待機、走、跑、躍起、旋舞）就用，沒有就用原動作 */
 export const armed = (kind, name) => (CLIPS[`${kind}_${name}`] ? `${kind}_${name}` : name);

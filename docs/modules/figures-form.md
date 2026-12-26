@@ -126,6 +126,20 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 - 幼年不上妝：`cleanLook` 與 `XX.hero.fixLook` 都丟掉 `lip`、`shadow` 兩色，創角頁也不列。
 - 檢查：`tools/test-cast.mjs` 會把每一套在每種可穿的體格上、低中高三級各建一次，量面數、繪製次數、骨數與配色表。走跑的穿插要看連續圖（`cast.mjs --clips walk@1.35,run@4.4 --times 0.5,0.7,0.9,1.1 --view fullq`），測試量不到。
 
+## 人物表（道侶與重要人物）
+
+一人一筆資料在 `forms/people.js` 的 `PEOPLE`，疊在現成體格上；衣服、頭髮在 `people/<代號>.js`，站姿與小動作在 `people/clips_<代號>.js`，自己的兵器在 `people/`（`sword/index.js` 用不可列舉的方式登記，不進玩家目錄）。
+
+```js
+createAvatar({ look: { form: 'p_lin' }, weapon: LY.PEOPLE?.lin.weapon })
+```
+
+- 欄位：`base` 底子體格、`H` 目標身高（公尺）、`build` 身型倍率、`face` 臉型（`lids brow nose lips` 可寫代號，也可直接寫自己的一組數值並附 `name`；`iris` 瞳色）、`one: { k_dimple: 1 }` 單側記號（1 左、-1 右）、`smudge: 1` 鼻尖炭灰、`colors` 色槽、`hair`／`outfit` 寫 `[名稱, 'p_lin:hair', [可換色槽]]` 或現成代號、`stance` 站姿、`gesture` 小動作、`weapon`。
+- 髮型用 `compose(ctx, { id, back, front })`（`parts/hair_set.js`）：`back`、`front` 可以是表上的代號，也可以是自己的一列。衣服照舊走 `modes()`。
+- `lefty: true` 左撇子：動作一律照右撇子寫，`animator` 在最後把整個姿勢鏡射；兵器換到左手、腰佩換到右腰。所以站姿檔裡的 `L` 是她真正的右手。衣服不鏡射（仍是右衽）。
+- 兵器的 `hold`：`carry: 'hip'` 佩在腰間、`draw: 'swordhip'` 由腰間拔劍；`design()` 回傳的 `style` 是鞘的料。動作寫 `scab: true`，收鞘待機時副手會搭在真正的鞘口、拇指抵著劍格；沒帶兵器就用動作檔裡寫的手勢。
+- 看圖：`node tools/cast.mjs 圖.png --who p_lin --weapon shuangzhi --stance sheathed --view full,fullq,fullside,fullback`；`--clips =drawn`、`=sheathed` 是真的拔與收。
+
 ## 動作
 
 - `form.clips` 由 `forms/index.js` 自動補上 `MOVES_M`／`MOVES_C`；體格自己寫的優先。涵蓋站、走、跑、跳、旋、拱手、施法、揮手、徒手三式，以及劍、刀、長刀、大刀、棍、杖、拳的站走跑跳旋。其餘動作（道具、受擊、各門派招式）仍是漣月的片段，由 `ik.js` 換算。
@@ -182,6 +196,28 @@ look: { form: 'fYouth', build: 'f_tall', face: { type: 'f_seed', lids: 'e_fox', 
 3. 專屬動作登記在 `form.clips`（`{ idle: 'm_idle' }`），片段寫 `as: 'idle'`；對外名稱不變。沒有登記的動作用漣月的，手臂與腿會自動換算。
 4. 動作第一格要從完整姿勢（如 `MSTAND`）寫起；同一格不可同時寫 `B` 與 `L`／`R` 的同一欄，會出現 NaN。
 
+## 人物表（`forms/people.js`：道侶與重要人物）
+
+一人一筆資料，疊在底子體格（`base`）上，體格代號是 `p_<id>`：`createAvatar({ look: { form: 'p_fang' }, weapon: PEOPLE.fang.weapon })`。`p_*` 在 `FORMS` 裡不可列舉，不會出現在創角清單；一律 20 歲以上，浪漫內容只走 `XX.romance.ok`。
+
+- 欄位：`name`、`age`、`base`、`H`（目標身高，公尺）、`build`（身型倍率，同 `builds.js` 的一列）、`face`（臉型，同 `face_presets.js`；`lids`、`brow`、`nose`、`lips` 可以直接寫自己的數值）、`colors`、`hair`／`outfit`（`[名稱, 'p_fang:hair', 可染色槽]` 或現成代號）、`props`、`stance`、`gesture`、`clips`、`weapon`。
+- 自己的零件放 `src/lianyue/people/<人>.js`，在 `PEOPLE_LOAD` 加一行；同一檔可以有 `:hair`、`:outfit` 等部位。動作放 `people/clips_<人>.js`。
+- 髮型直接叫 `parts/hair_set.js` 的 `compose(ctx, { id, back, front, up })`：`front` 可以是前髮代號，也可以是自己的一組 `{ back, L: [[骨, 半寬, 層, 路徑點…]] }`。
+- 顏色照「原色」對色槽（`a_main #f4f4f1`、`a_teal #4c9196`、`a_navy #474b6e`、`hairband #4c5f9a`、`gold #d8b77a`）；青底上的線要用深藍或白，青色調暗會變得很豔。材質名不要和衣裝工具組重名（`sash`、`boot`、`thread`…），重名會拿到別人的材質。
+- 循環動作最後一格不要寫在 `t === dur`：和 `t: 0` 重複，姿勢會變成 NaN，整個人不見。
+- 自己的兵器（方遠的重劍「石頭」`people/shitou.js`）：`SWORDS` 裡不可列舉，玩家目錄看不到；`d.knot` 是自己的劍穗，`hold.carry: 'slab'` 是揹門板的姿勢，雙手握法在 `sword/holds.js` 的 `KIND`。
+- 拿在手上的隨身物（阿蓮的茶壺、油紙傘）：動作片段寫 `carry: 1`，`animator` 每幀把它放在 `rig.carry`；部位檔用 `rig.bone()` 給物件一根自己的骨頭，在 `rig.updaters` 裡讀 `rig.carry`，在手上與收在身上兩個位置之間過渡。沒寫 `carry` 的動作（跑、坐、打）自動收起。
+- 疊在裙子外面的布（圍裙、短褂下擺）不要另開骨鏈：用裙子回傳的 `at(u, v, 離面)` 與 `skinUV(u, v, p)` 貼著走，格線與底下那幅對齊，邁步才不會互相穿過。
+- 沒有開衩的裙用 `modes().round(名, o)`（一整圈，接縫疊在背後），上面的圍裙或斜圍用 `modes().over(F, 名, { span: (v) => [左角, 右角], y, edge })`：共用 `F` 的骨鏈。前後兩片的 `skirt` 跑步會從正中分開，只適合本來就開衩的衣服。
+- 蘇清荷的藥爐「小圓」與白芷的蜈蚣「小百」、摺扇各有自己的骨頭，在 `rig.updaters` 裡動；白芷的扇子看右手高度自己開合（舉過胸口才打開）。
+- 青梅竹馬男女共用的小木劍、藍頭帶、佩劍「同行」在 `people/qingmei.js`。
+- `PEOPLE[id].more`：同一個人的第二身衣裳（`{ 代號: [名字, 部位, 色槽] }`，掛成 `<id>_<代號>`）；`lookOf(o)` 依場上資料換（青梅竹馬男：`o.look` 含 `white` 就換入門後的 `bond_sect`）。
+- 表情 `shy`：不動臉形，只讓耳朵（與一點臉頰）紅起來；寫在片段的 `expr` 裡即可。旗、垂帶貼著裙片走用 `people/awu.js` 的 `hang()`；`K.upper` 的 `thin` 可把肩袖的描邊提早收細（抱臂時肩窩才不會冒黑點）。
+- `people.js` 裡不要在行尾寫 `//` 註解：打包器 `tools/bundle-esm.mjs` 掃描匯出宣告時會把 `}, //` 當成正規式，後面遇到 `*/` 就停不下來。說明寫在整行的 `/* … */`。
+- 底子體格的髮型與衣裳人物也認得（只是不列出來），比對臉時用同一頭中性髮：
+  `node tools/cast.mjs OUT.png --who p_fang,p_awu,p_bond,mYouth --view face,q34,side --look '{"hair":"b_low.f_swept","outfit":"m_plain"}'`
+- 看揹、拔、收、打：`--weapon shitou --stance sheathed --clips walk@1.35,run@4.4 --times …`；動作名後面加 `=drawn`／`=sheathed` 會真的拔或收，`attack` 是一般攻擊。`cast` 印出的面數是擺好姿勢後真的會畫的（連兵器與描邊）。
+
 ## 臉型規格重點
 
 - `sect`：`[高, 半寬, 前緣 z, 最寬處 z, 後緣 z]`。下半臉的長短、下巴寬窄、下顎角都在這裡。
@@ -211,3 +247,6 @@ node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、�
 - 名字帶 `skirt_side` 的衣服會自動多一個 `skirtcone` 碰撞體，擋住廣袖、飄帶與長髮。
 - 負手時掌心要略朝上；完全朝後會讓前臂扭轉超過極限，袖子在肘彎擰成一條。
 - 成人的骨數上限是漣月的 243（`tools/test-cast.mjs`）。三角面只算第一級（`geometry.userData.lod[0]`）：低 62,000、中 100,000、高 260,000；漣月是 58,377／84,713／154,793。
+- 整圈裙（`M.round`）的骨鏈帶 `lap: 1`：大腿抬起時（坐、跪、盤腿）前半圈搭在腿上，站與走不受影響（springs.js `_lap`）。
+- 片段寫 `palms: 1`（目前只有 `dual`）表示兩掌要空出來：`rig.palms` 為真時，手上的東西自己收起。
+- `tools/cast.mjs --bg '#d9d2c3'` 換底色。

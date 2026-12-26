@@ -278,7 +278,7 @@ function reap(p, o) {      // 收一塊（不說話）
   const st = cropOf(p), c = CROPS[st.crop], wg = WG(), rlm = RLM(), rel = relOf(c.el, p.el), X = p.home ? HX : p.x, Z = p.home ? HZ : p.z, D = day();
   const qB = .05 * (p.tier - 1) + (rel.qualBonus || 0) + (st.fertilized ? .12 : 0) + (st.watered ? .04 : 0); let q = QT[0];
   if (wg && wg.rollQuality) { q = wg.rollQuality(undefined, X, Z) || q; if (qB >= .12 && q.tier < 3 && Math.random() < Math.min(.5, qB)) q = QT[Math.min(3, q.tier + 1)]; }
-  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)); TL.give(c.id, qty);
+  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)); TL.give(c.id, qty, q.tier);
   const seedRet = Math.random() < seedBack(p, st); if (seedRet) TL.give(c.seed, 1);
   const k = (D.h < cfg.full ? 1 : cfg.over) * (o && o.puppet ? .5 : 1), xp = Math.max(1, Math.round(Math.max(6, c.xp * (.8 + POW[p.tier] * .25) * q.mult) * k)); D.h++;
   if (rlm && rlm.gain) { const tr = rlm.hasImmortal && rlm.hasImmortal() && rlm.state && rlm.state().focus === 'i' ? 'i' : 'm'; try { rlm.gain(xp, tr); } catch (e) { /* realm */ } }

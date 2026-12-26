@@ -2,11 +2,12 @@
 // 人物測試頁：不跑遊戲，只把 src/lianyue 打包起來，在乾淨的背景前拍人物。給捏臉、體型、髮、衣的施工者看圖用。
 //
 //   node tools/cast.mjs OUT.png --who mYouth,lianyue --view face,q34,side,back,half,full
-//   node tools/cast.mjs OUT.png --who mYouth --clips walk@1.35,run@4.4,bow --times 0.1,0.3,0.5 --view fullq   動作連續圖（--weapon 可持械，--idle idle:m_idle_fold 換架式）
+//   node tools/cast.mjs OUT.png --who mYouth --clips walk@1.35,run@4.4,bow --times 0.1,0.3,0.5 --view fullq   動作連續圖（--weapon 可持械，--idle idle:m_idle_fold 換架式；=drawn、=sheathed 是真的拔與收，attack 接著出下一式）
 //   視角：face q34 side up down back half full turn8 game hands lineup（lineup：同一鏡頭、腳底對齊、同比例並列）
 //   選項：--cell 420x520（每格大小） --level low|med|high（預設 med） --clip idle（預設 portrait） --t 1.5（動作播到第幾秒） --v 1.35（移動速度，走跑用）
 //         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --looks '[{…},{…}]'（依 --who 的順序，一人一份） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
-//         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍） --light dx,dy,dz --aim 高,倍率[,前後[,左右]]（公尺；把任何視角改對準這個高度，倍率小於 1 是拉近，看靴、髻、腰用） --dump（印出每格像素的雜湊） --tris（逐件列出面數） --keep（失敗也留圖） --timeout 110
+//         --bg '#d9d2c3'（底色）
+//         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍；--stance sheathed 揹在身上） --light dx,dy,dz --aim 高,倍率[,前後[,左右]]（公尺；把任何視角改對準這個高度，倍率小於 1 是拉近，看靴、髻、腰用） --dump（印出每格像素的雜湊） --tris（逐件列出面數） --keep（失敗也留圖） --timeout 110
 //   --who 可寫 lianyue 或 forms/ 裡的任何一個 id。一次只開一個瀏覽器（自帶檔案鎖）。頁面有錯誤時結束碼 1。
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { bundle } from './bundle-esm.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = { who: 'mYouth,lianyue', view: 'face,q34,side', cell: '420x520', level: 'med', clip: 'portrait', t: '0.6', v: '0', mode: 'normal', timeout: '110' }; let out = 'cast.png';
@@ -28,26 +29,28 @@ try {
   const res = await p.evaluate(async (A) => {
     const LY = window.LY_(), GX = LY.GX, G = LY.G, [cw, ch] = A.cell.split('x').map(Number), SS = 2; LY.setDetail(A.level);
     const cv = document.getElementById('c'), R = new GX.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true }); R.setSize(cw * SS, ch * SS, false); R.shadowMap.enabled = true;
-    const S = new GX.Scene(); S.background = new GX.Color(A.mode === 'black' ? '#ffffff' : '#8f979d'); if (A.light) G.uLightDir.value.set(...A.light.split(',').map(Number)).normalize(); if (A.mode === 'clay') G.uMode.value = 1;
+    const S = new GX.Scene(); S.background = new GX.Color(A.bg || (A.mode === 'black' ? '#ffffff' : '#8f979d')); if (A.light) G.uLightDir.value.set(...A.light.split(',').map(Number)).normalize(); if (A.mode === 'clay') G.uMode.value = 1;
     const sun = new GX.DirectionalLight('#ffffff'); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.004; sun.shadow.bias = -0.0006; S.add(sun); S.add(sun.target);
     const L = [], who = A.who.split(','), hide = new Set((A.hide || '').split(',').filter(Boolean)), notes = [];
     const views = A.view.split(','), exprs = (A.expr || '').split(',').filter(Boolean);
     for (const id of who) {
       const her = id === 'lianyue', extra = { ...JSON.parse((her ? A.herlook : A.look) || '{}'), ...(A.looks ? JSON.parse(A.looks)[L.length] : {}) }, look = her ? (A.herlook || A.looks ? extra : undefined) : { form: id, ...extra }, t0 = performance.now();
       if (!her && !(LY.FORMS && LY.FORMS[id])) throw new Error('沒有這個體格：' + id);
-      const a = await LY.createAvatar({ look, weapon: A.weapon ? { id: A.weapon } : null, stance: A.weapon ? 'drawn' : 'sheathed' }), ms = performance.now() - t0, F = her ? null : LY.FORMS[id];
+      const a = await LY.createAvatar({ look, weapon: A.weapon ? { id: A.weapon } : null, stance: A.weapon ? A.stance || 'drawn' : 'sheathed' }), ms = performance.now() - t0, F = her ? null : LY.FORMS[id];
       a.object.traverse((o) => { if (o.geometry && LY.meshRole(o) === 'outline') o.layers.set(1); }); S.add(a.object);
       const rig = a.fairy.rig, H = F ? F.H : 1.69, eye = F ? F.anat.HEAD.eyeY : 1.525, chin = F ? F.anat.HEAD.chin[1] : 1.4362;
-      const tris = { d: 0, t: 0 }; a.object.traverse((o) => { if (!o.geometry || !o.visible || o.userData.isProxy) return; tris.d++; tris.t += (o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3; });
-      notes.push(`${id} [${A.level}] 建立 ${ms.toFixed(0)} ms，繪製 ${tris.d}，三角面 ${Math.round(tris.t)}，骨 ${rig.bones.length}，鏈 ${rig.chains.length}`);
-      if (A.tris) { const m = []; a.object.traverse((o) => { if (o.geometry && o.visible && !o.userData.isProxy) m.push([Math.round((o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3), o.name || o.userData.part || '?', LY.meshRole(o) || '', o.userData.slot || '']); }); notes.push(m.sort((p, q) => q[0] - p[0]).map((r) => '  ' + r.join(' ')).join('\n')); }
       for (const n of hide) a.object.traverse((o) => { const s = o.userData.slot || '', pt = (o.userData.part || '') + '|' + o.name; if (s.startsWith(n) || (n === 'head' && /head_/.test(pt)) || (n === 'hands' && /arms|hands/.test(pt))) o.userData.off = true; });
       if (!A.weapon || A.clip !== 'portrait') { a.play(A.clip); if (a.fairy.anim.clip !== undefined && a.fairy.anim) a.fairy.anim.snap = true; }
       if (A.mode === 'black') a.object.traverse((o) => { if (o.material && o.material.uniforms) o.userData.blk = 1; });
-      L.push({ id, a, H, eye, chin, head: H - chin, x: 0, F });
+      L.push({ id, a, ms, H, eye, chin, head: H - chin, x: 0, F });
     }
     // 播到指定時間（固定 1/60 秒一步，結果可重現）
     const vel = +A.v || 0, N = Math.max(1, Math.round(+A.t * 60)); for (const c of L) for (let i = 0; i < N; i++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] });
+    for (const c of L) { const a = c.a, rig = a.fairy.rig; // 擺好姿勢（揹著或拿著）之後才數，數的是真的會畫的
+      const seen = (o) => { for (let q = o; q && q !== a.object.parent; q = q.parent) if (!q.visible) return false; return true; }, tris = { d: 0, t: 0 }; /* 祖先藏起來的不算（手上與背上各有一套兵器，只畫一套） */ a.object.traverse((o) => { if (!o.geometry || !seen(o) || o.userData.isProxy) return; tris.d++; tris.t += (o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3; });
+      notes.push(`${c.id} [${A.level}] 建立 ${c.ms.toFixed(0)} ms，繪製 ${tris.d}，三角面 ${Math.round(tris.t)}，骨 ${rig.bones.length}，鏈 ${rig.chains.length}`);
+      if (A.tris) { const m = []; a.object.traverse((o) => { if (o.geometry && seen(o) && !o.userData.isProxy) m.push([Math.round((o.geometry.userData.lod?.[0] ?? o.geometry.index?.count ?? 0) / 3), o.name || o.userData.part || '?', LY.meshRole(o) || '', o.userData.slot || '']); }); notes.push(m.sort((p, q) => q[0] - p[0]).map((r) => '  ' + r.join(' ')).join('\n')); }
+    }
     if (A.gaze) { const [x, y] = A.gaze.split(',').map(Number); for (const c of L) c.a.fairy.api.head.setGaze(x, y); }
     const V = { face: [0, 0, 'h'], q34: [35, 0, 'h'], side: [90, 0, 'h'], up: [25, -18, 'h'], down: [25, 20, 'h'], back: [180, 0, 'h', 1.15], half: [20, 0, 'b'], full: [0, 0, 'f'], fullq: [35, 0, 'f'], fullside: [90, 0, 'f'], fullback: [180, 0, 'f'], game: [160, 12, 'g'], hands: [60, 10, 'n'] };
     const cam = new GX.PerspectiveCamera(24, cw / ch, 0.05, 50); cam.layers.enable(1); G.uView.value.set(cw * SS, ch * SS); G.uRes.value.set(cw * SS, ch * SS); G.uLinePx.value = 1.35;
@@ -74,7 +77,7 @@ try {
       return shot([c], [0, .50 * c.H, 0], 4.3 * c.H / 1.69, 24, yaw, pitch, n);
     };
     /* 連續動作：--clips 一列一個動作（可寫 名稱@速度），--times 一欄一個時間點（秒） */
-    if (A.clips || A.times) { const T = (A.times || A.t).split(',').map(Number); for (const c of L) for (const cl of (A.clips || A.clip).split(',')) { const [n, sp] = cl.split('@'), kv = sp !== undefined ? +sp : vel, m = (A.idle || '').split(',').filter(Boolean); c.a.setMoves?.(Object.fromEntries(m.map((q) => q.split(':')))); c.a.teleport?.([0, 0, 0], 0); c.a.play('idle'); for (let i = 0; i < 40; i++) c.a.update(1 / 60, { velocity: [0, 0, 0], wind: [0, 0, 0] }); c.a.play(n, { fade: 0.12 }); let k = 0; const r = []; for (const t of T) { for (; k < Math.round(t * 60); k++) c.a.update(1 / 60, { velocity: [0, 0, kv], wind: [0, 0, 0] }); r.push(one(c, views[0], ' ' + n + ' ' + t)); } rows.push(r); } }
+    if (A.clips || A.times) { const T = (A.times || A.t).split(',').map(Number); for (const c of L) for (const cl of (A.clips || A.clip).split(',')) { const [n, sp] = cl.split('@'), kv = sp !== undefined ? +sp : vel, m = (A.idle || '').split(',').filter(Boolean); c.a.setMoves?.(Object.fromEntries(m.map((q) => q.split(':')))); c.a.teleport?.([0, 0, 0], 0); c.a.play('idle'); for (let i = 0; i < 40; i++) c.a.update(1 / 60, { velocity: [0, 0, 0], wind: [0, 0, 0] }); n[0] === '=' ? c.a.setStance(n.slice(1)) : n === 'attack' ? c.a.attack({ speed: 1 }) : c.a.play(n, { fade: 0.12 }); let k = 0; const r = []; for (const t of T) { for (; k < Math.round(t * 60); k++) c.a.update(1 / 60, { velocity: [0, 0, kv], wind: [0, 0, 0] }); r.push(one(c, views[0], ' ' + n + ' ' + t)); } rows.push(r); } }
     else for (const v of views) {
       if (v === 'lineup') { const W = .62, x0 = -(L.length - 1) / 2 * W; L.forEach((c, i) => { c.a.object.position.x = x0 + i * W; c.a.object.updateMatrixWorld(true); c.a.teleport?.([x0 + i * W, 0, 0], 0); for (let k = 0; k < N; k++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] }); }); rows.push([shot(L, [0, .92, 0], 9.8, 11.6, +(A.yaw || 0), 0, 'lineup', L.length * .62 * (ch / 520) * (520 / cw) * .62 + .25)]); L.forEach((c) => { c.a.teleport?.([0, 0, 0], 0); for (let k = 0; k < N; k++) c.a.update(1 / 60, { velocity: [0, 0, vel], wind: [0, 0, 0] }); }); continue; }
       if (v === 'turn8') { for (const c of L) rows.push([0, 45, 90, 135, 180, 225, 270, 315].map((y) => { V._t = [y, 0, 'f']; const k = A.yaw; A.yaw = undefined; const r = one(c, '_t', y + '°'); A.yaw = k; return r; })); continue; }

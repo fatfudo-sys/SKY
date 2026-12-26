@@ -478,7 +478,7 @@
       const D = e && DROPS[e.type]; if (!D || e.summon || e.tower || !TL || !TL.give) return; let up = 1.35;
       for (const d of D) {
         if (rnd() >= min(1, d[1] * (e.rank >= 3 && !e.boss && !e.T.elite ? 1.6 : 1))) continue;
-        const id = DAN[d[0]] ? DAN[d[0]][floor(rnd() * 2)] : d[0]; if (!TL.items[id] || !TL.give(id, 1)) continue;
+        const id = DAN[d[0]] ? DAN[d[0]][floor(rnd() * 2)] : d[0]; if (!TL.items[id] || !TL.give(id, 1, XX.stars ? XX.stars.drop(e) : 0)) continue;
         XX.ui.floatText(e.x, e.y + e.h * .6 + up, e.z, TL.iname(id), '#cfe8c0', .85); up += .45;
       }
     } catch (er) { XX.logErr('qzRemnant.drop', er); }

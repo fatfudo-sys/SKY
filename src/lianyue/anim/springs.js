@@ -73,7 +73,7 @@ export class SpringSystem {
     for (const c of this.chains) {
       c.src.points.forEach((p, i) => { p.toArray(this.rest, (c.o + i) * 3); if (i) { const k = c.o + i - 1, a = c.src.points[i - 1]; this.d[k * 3] = p.x - a.x; this.d[k * 3 + 1] = p.y - a.y; this.d[k * 3 + 2] = p.z - a.z; this.len[k] = p.distanceTo(a); } });
       const own = owner.get(c.parent); // 掛在別條鏈上（例如袖角流蘇）
-      c.rear = c.parent === 'hips' && !c.drape && c.src.points.at(-1).z < 0.03;
+      c.rear = c.parent === 'hips' && !c.drape && c.src.points.at(-1).z < 0.03; c.lap = c.src.lap ? sm(-0.02, 0.06, c.src.points.at(-1).z) : 0; // 整圈裙的前半：坐下、跪下時搭在抬起的大腿上（見 _lap）
       if (own) { c.host = own[0]; c.hostI = own[1]; } else c.anchor = this._anchor(c.parent);
       const base = this.rig.rest[c.parent]; c.rel = c.src.points[0].clone().sub(base);
     }
@@ -105,7 +105,7 @@ export class SpringSystem {
     const v = (...a) => { if (this.rig.warp) { const t = [0, 0, 0]; this.rig.warp.body(...a, t); a = t; } return new V3(...a); }; const form = this.rig.form; if (form) this.cols.push(...form.springExtra(L, v, this.chains)); else { for (const s of [1, -1]) this.cols.push(L('chest', 'bust', v(0.030 * s, 1.250, 0.052), v(0.058 * s, 1.250, 0.052), 0.050));
     if (this.chains.some((c) => /skirt_outer/.test(c.src.like || c.name))) this.cols.push(L('hips', 'skirtcone', v(0, 1.02, 0), v(0, 0.66, -0.095), 0.118, 0.175)); // 裙擺外形：袖子、飄帶、長髮不會陷進裙子
     this.cols.push(L('hips', 'apron', v(0, 1.06, 0.062), v(0, 0.80, 0.075), 0.058)); } // 前片與佩飾的外廓：只擋袖子
-    this.props = { back: Object.assign(L('chest', 'backprop', new V3(), new V3(), -1), { prop: new V3(0, 0, -1), wide: 0 }), hip: Object.assign(L('hips', 'hipprop', new V3(), new V3(), -1), { prop: new V3(1, 0, 0), wide: 0 }) }; this.cols.push(this.props.back, this.props.hip); // 揹著、佩著的兵器：平時關閉，由 setProp 開啟
+    this.props = { back: Object.assign(L('chest', 'backprop', new V3(), new V3(), -1), { prop: new V3(0, 0, -1), wide: 0 }), hip: Object.assign(L('hips', 'hipprop', new V3(), new V3(), -1), { prop: new V3(form?.lefty ? -1 : 1, 0, 0), wide: 0 }) }; this.cols.push(this.props.back, this.props.hip); // 揹著、佩著的兵器：平時關閉，由 setProp 開啟
     this.chestA = this._anchor('chest'); this.hits = []; const P = new V3(), r = this.rest;
     for (const c of this.chains) {
       c.hits = []; const free = c.loose = c.src.collide === false; if (free && !(c.parent === 'hips' && /sk_ring/.test(c.name))) continue; // 紗罩平時不碰身體，只有伏在地上時才搭在身上
@@ -210,7 +210,7 @@ export class SpringSystem {
       }
     }
     for (const k of this.cols) { const A = k.an; if (!A.done) { A.done = 1; A.pi.lerpVectors(A.p0, A.p, a); A.qi.copy(A.q0).slerp(A.q, a); } k.A.copy(k.a).multiplyScalar(S).applyQuaternion(A.qi).add(A.pi); k.B.copy(k.b).multiplyScalar(S).applyQuaternion(A.qi).add(A.pi); }
-    for (const c of L.chains) this._length(c, S, true); // 圓錐限制放在碰撞之前，讓碰撞有最後決定權（兩者互搶會抖）
+    this.lapK = L.chains.some((c) => c.lap) ? this._lap() : 0; for (const c of L.chains) this._length(c, S, true); // 圓錐限制放在碰撞之前，讓碰撞有最後決定權（兩者互搶會抖）
     for (let it = 0; it < this.iter; it++) { this._lateral(L.pairs, S); for (const c of L.chains) { this._collide(c, S); this._length(c, S, false); } }
     const lim = 14 * S;
     for (const c of L.chains) for (let i = c.pin + 1; i <= c.n; i++) {
@@ -225,12 +225,14 @@ export class SpringSystem {
       const k = 0.4 * e / (l || 1e-6), x = _pp[0] * k, y = _pp[1] * k, z = _pp[2] * k; p[i] += x; p[i + 1] += y; p[i + 2] += z; p[j] -= x; p[j + 1] -= y; p[j + 2] -= z;
     }
   }
+  /** 大腿抬起多少（0 站著、1 平放）：整圈裙平時照舊，只有坐、跪、盤腿時才放寬角度並搭到腿上 */
+  _lap() { let k = 0; for (const C of this.cols) if (/thigh/.test(C.tag)) { const x = C.B.x - C.A.x, y = C.B.y - C.A.y, z = C.B.z - C.A.z; k = Math.max(k, sm(-0.55, -0.22, y / (hyp(x, y, z) || 1))); } return k; }
   /** 由根到尾還原段長；cone=true 時把每段限制在設計方向的圓錐內 */
   _length(c, S, cone) {
     const p = this.p, R = this.r; for (let i = c.pin; i < c.n; i++) {
       const k = (c.o + i) * 3, j = k + 3, l = this.len[c.o + i] * S, L = 1 / l; let x = p[j] - p[k], y = p[j + 1] - p[k + 1], z = p[j + 2] - p[k + 2], m = 1 / (hyp(x, y, z) || 1e-6); x *= m; y *= m; z *= m;
-      const rx = R[k] * L, ry = R[k + 1] * L, rz = R[k + 2] * L, co = x * rx + y * ry + z * rz;
-      if (cone && co < c.cosL) { let u = x - rx * co, v = y - ry * co, w = z - rz * co; const g = c.sinL / (hyp(u, v, w) || 1e-6); x = rx * c.cosL + u * g; y = ry * c.cosL + v * g; z = rz * c.cosL + w * g; }
+      const lap = c.lap * (this.lapK || 0), cosL = lap ? Math.cos(Math.acos(c.cosL) + 1.1 * lap) : c.cosL, sinL = lap ? Math.sqrt(1 - cosL * cosL) : c.sinL, rx = R[k] * L, ry = R[k + 1] * L, rz = R[k + 2] * L, co = x * rx + y * ry + z * rz;
+      if (cone && co < cosL) { let u = x - rx * co, v = y - ry * co, w = z - rz * co; const g = sinL / (hyp(u, v, w) || 1e-6); x = rx * cosL + u * g; y = ry * cosL + v * g; z = rz * cosL + w * g; }
       p[j] = p[k] + x * l; p[j + 1] = p[k + 1] + y * l; p[j + 2] = p[k + 2] + z * l;
     }
   }
@@ -243,6 +245,7 @@ export class SpringSystem {
       if (c.drape && C.leg) { const w = _u.set(bx, by, bz).cross(_sd).length() / Math.sqrt(bb); if (w < 0.25) continue; _u.normalize(); _s.set(bx, by, bz).cross(_u).normalize(); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, sm(-0.55, -0.10, _u.y) * sm(0.25, 0.7, w)); continue; } // 腿軸 × 身體橫軸 = 腿的正面；小腿後勾或橫放（盤坐）時漸漸放掉
       if (over > 0.05 && /thigh|calf|hips/.test(C.tag)) { const l = Math.sqrt(bb); _c.set(bx / l, by / l, bz / l); _u.copy(_dn).addScaledVector(_c, -_dn.dot(_c)); const w = _u.length(); if (w > 0.3) { _u.multiplyScalar(1 / w); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, over); if (over > 0.5 || c.loose) continue; } }
       if (c.loose) continue;
+      if (c.lap && this.lapK > 0.05 && C.leg) { const l = Math.sqrt(bb), t = /thigh/.test(C.tag); _c.set(bx / l, by / l, bz / l); _u.set(0, 0, t ? 0.25 : 1).applyQuaternion(c.Pq); _u.y += t ? 1 : 1.6 * (1 - Math.abs(_c.y)); _u.addScaledVector(_c, -_u.dot(_c)); const w = _u.length(); if (w > 0.2) { _u.multiplyScalar(1 / w); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, this.lapK * c.lap); if (this.lapK * c.lap > 0.5) continue; } }
       if (C.prop) { if (C.ra <= 0) continue; const l = Math.sqrt(bb); _u.copy(C.prop).applyQuaternion(C.an.q); _c.set(bx / l, by / l, bz / l); _u.addScaledVector(_c, -_u.dot(_c)).normalize(); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, 1); continue; } // 長髮披在兵器外面：只往背後的方向讓
       if (C.arm) { // 胸前髮束遇到上臂：一律往「胸前內側」讓開，不從手臂後面穿出
         const l = Math.sqrt(bb), g = C.arm; _u.set(-0.8 * g, 0, 0.6).applyQuaternion(this.chestA.q); _c.set(bx / l, by / l, bz / l); _u.addScaledVector(_c, -_u.dot(_c)); const w = _u.length(); if (w < 0.2) continue; _u.multiplyScalar(1 / w); _s.crossVectors(_c, _u); this._drape(c, C, R, S, ax, ay, az, bx, by, bz, bb, sm(0.2, 0.7, w)); continue;
@@ -271,7 +274,7 @@ export class SpringSystem {
     if (w0 <= 0) return; const p = this.p, q = this.q, len = Math.sqrt(bb);
     for (let i = c.pin + 1; i <= c.n; i++) {
       const j = (c.o + i) * 3, x = p[j] - ax, y = p[j + 1] - ay, z = p[j + 2] - az, t0 = (x * bx + y * by + z * bz) / bb, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0, r = (C.ra + (C.rb - C.ra) * t + R[i] * this.slim) * S; if (r <= 0) continue;
-      const out = Math.abs(t0 - t) * len / r, co = x * _u.x + y * _u.y + z * _u.z, la = (x * _s.x + y * _s.y + z * _s.z) - (bx * t * _s.x + by * t * _s.y + bz * t * _s.z), k = la / (1.15 * r + (C.wide || 0)), e = r * Math.exp(-k * k) * (1 - 0.6 * Math.min(1, out)) - co; if (e <= 0 || out >= 1.6 || C.tag === 'hipprop' && co < -1.5 * r) continue; // 腰間的兵器只托住貼近它的布；身體另一側的袖子不受牽動
+      const out = Math.abs(t0 - t) * len / r, co = x * _u.x + y * _u.y + z * _u.z, la = (x * _s.x + y * _s.y + z * _s.z) - (bx * t * _s.x + by * t * _s.y + bz * t * _s.z), k = la / (1.15 * r + (C.wide || 0) + (c.lap ? 0.055 * S : 0)), e = r * Math.exp(-k * k) * (1 - 0.6 * Math.min(1, out)) - co; if (e <= 0 || out >= 1.6 || C.tag === 'hipprop' && co < -1.5 * r) continue; // 腰間的兵器只托住貼近它的布；身體另一側的袖子不受牽動
       const m = Math.min(0.03 * S, e) * w0 * (1 - sm(0.2, 1.6, out)) * (C.arm ? sm(0.05, 0.35, t0) : 1); p[j] += _u.x * m; p[j + 1] += _u.y * m; p[j + 2] += _u.z * m; q[j] += _u.x * m; q[j + 1] += _u.y * m; q[j + 2] += _u.z * m;
     }
   }

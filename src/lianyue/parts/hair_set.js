@@ -87,7 +87,7 @@ function sweep(h, kit, { n = 11, span = 0.43, o = 0.0120, end = 0.0135, k = 0, o
   const dir = (b, v, root, sw) => { if (!over) { const x = h.phiAt(b); return h.dirAt(x + sw * v * (1 - v), lerp(h.sH(x) + root, e, v)); } const a = b * Math.PI, y = h.edge(Math.abs(b)) - root * 0.09, p = h.dirY(a, y), q = h.V(Math.sin(a) * 1.15 + sw, 1.05, Math.cos(a) * 0.35), r = h.dirAt(b / span * 1.25, 0.34), w = (1 - v) ** 2, m = 2 * v * (1 - v); return p.multiplyScalar(w).addScaledVector(q, m).addScaledVector(r, v * v).normalize(); };
   const off = (t, v) => lerp(0.0026, lerp(t, end, smooth(0.45, 1, v)), smooth(-0.09, 0.26, v)); // 髮根貼著額頭慢慢隆起，髮際才不會像一塊板子的切口
   for (let i = 0; i < n; i++) { const top = o + 0.0022 * Math.sin(i * 2.1), root = 0.012 + k + 0.007 * Math.sin(i * 1.7), sw = 0.06 * Math.sin(i * 1.3 + 0.4);
-    h.put(h.lens((u, v) => h.skull(dir(lerp(B[i], B[i + 1], lerp(-0.05, 1.05, u)), v, root, sw), off(top, v)), 6, 20, { puff: (v) => 0.0062 * smooth(-0.02, 0.28, v), under: (v) => 0.0004 + 0.0011 * smooth(0, 0.2, v), col: i % 3 ? 1 : 0, nk: 0.35, round: 0.5, ao: h.aoRoot(0.84, 0.14, 0.24) }), 'head', { outlineScale: 0.8, lod: 0.5 });
+    h.put(h.lens((u, v) => h.skull(dir(lerp(B[i], B[i + 1], lerp(-0.05, 1.05, u)), v, root, sw), off(top, v)), 6, 20, { puff: (v) => 0.0012 + 0.0050 * smooth(-0.02, 0.28, v), under: 0.0018, col: i % 3 ? 1 : 0, nk: 0.35, round: 0.5, ao: h.aoRoot(0.84, 0.14, 0.24) }), 'head', { outlineScale: 0.8, lod: 0.5 });
     if (i) h.put(h.lens((u, v) => { const t = lerp(0.12 + 0.07 * (i % 3), 0.96, v), W = 0.017 * Math.sin(Math.PI * Math.min(1, v * 0.8 + 0.2)) * (0.7 + 0.4 * (i % 2)); return h.skull(dir(B[i] + (2 * u - 1) * W, t, root, sw), off(o + 0.0030, t)); }, 3, 15, { puff: 0.0040, under: 0.0015, col: 2, nk: 0.35, ao: h.aoRoot(0.8, 0.2, 0.1) }), 'head', { outlineScale: 0.65 }); }
 }
 /** 胸前的長鬢：由太陽穴垂下，下頷處退到顎角後，過了鎖骨才貼著衣服往前 */
@@ -97,8 +97,8 @@ function fall(h, s, { w = 0.0100, y1 = 1.26, curl = 0.004, x = 0, tint = 0.6, su
   h.side({ s, w, path: P, subs, tint, from: 1.535, segs: y1 > 1.34 ? 3 : 5 });
 }
 
-async function front(h, ctx, id, short) { // short：短髮，胸前不留長鬢
-  const { V, lockF } = h, D = FRONT[id], { kit } = ctx; if (D.back) { sweep(h, kit, h.P0.y < 0.2 ? { o: 0.0180, end: 0.0165, over: true } : {}); await ctx.rest(); }
+async function front(h, ctx, D, short) { // short：短髮，胸前不留長鬢
+  const { V, lockF } = h, { kit } = ctx; if (D.back) { sweep(h, kit, { ...(h.P0.y < 0.2 && { o: 0.0180, end: 0.0165, over: true }), ...D.sweep }); await ctx.rest(); }
   if (D.temple) for (const k of [1, -1]) for (const [w, z, ...q] of [[0.0170, 1, [0.052, 1.640, 0.018], [0.0720, 1.610, 0.040], [0.0835, 1.575, 0.030], [0.0855, 1.540, 0.018], [0.0820, 1.505, 0.016]], [0.0140, 1, [0.060, 1.642, -0.002], [0.0795, 1.608, 0.012], [0.0880, 1.572, 0.004], [0.0890, 1.540, -0.004], [0.0850, 1.512, -0.002]]]) lockF(q.map((p) => V(p[0] * k, p[1], p[2])), w, { root: 0.12, peak: 0.55, pw: 0.75, ...SIZE[z], line: 0.6 }); // 額角：補住瀏海與鬢髮之間的縫
   for (const [k0, w, z, ...q] of D.L) for (const k of k0 === 0 ? [1, -1] : [1]) { const e = k0 === 0 && k < 0 ? 0.0022 : 0; // 左右不完全對稱
     lockF(q.map((p, i) => { const y = p[1] + e * i * (z === 2 ? -1 : 1) * 0.4; return p.length > 3 ? V(p[0] * k, y, p[2]) : [p[0] * k, y, p[2] > 0.012 ? 0.012 + (p[2] - 0.012) * 0.50 : p[2]]; }), w, { root: 0.16, peak: 0.46, pw: 0.95, ...SIZE[z] }); }
@@ -161,9 +161,9 @@ function tools(h, ctx) {
 }
 
 /* ───────── 底層 ───────── */
-const high = async (h, ctx, f, half = false) => { h.shell(); h.fade(); await h.combAll({ range: (a) => (!half || a < 1.8) && (!f.back || a > 1.0) }); await h.roots({ range: half ? (a) => a < 1.35 : undefined, temple: !half && !f.back }); };
+const high = async (h, ctx, f, half = false) => { h.shell({ off: f.back ? 0.0006 : 0.0014 }) /* 額前往後梳的髮根只離頭皮 2.6 公釐，底殼要再低 */; h.fade(); await h.combAll({ range: (a) => (!half || a < 1.8) && (!f.back || a > 1.0) }); await h.roots({ range: (a) => (!half || a < 1.35) && (!f.back || a > 1.0), temple: !half && !f.back }); };
 /** 頸後束點：額前由髮際正中往後梳的幾束，免得沒有瀏海時露出底殼 */
-const low = async (h, ctx, f) => { const { V } = h; h.shell({ s0: 0.05, grow: 0.022 }); h.fade(); await sweepLow(h, ctx); if (!f.back) for (const [x, w, y] of [[0.003, 0.0165, 1.6150], [0.021, 0.0150, 1.6160], [-0.016, 0.0150, 1.6165], [0.036, 0.0130, 1.6135], [-0.032, 0.0130, 1.6135], [0.050, 0.0135, 1.6085], [-0.046, 0.0135, 1.6090], [0.012, 0.0080, 1.6125], [-0.007, 0.0080, 1.6130]]) h.lockF([[x, y + h.hl, 0.0012], [x * 0.97, y + h.hl * 0.6 + 0.013, 0.0085], [x * 0.90, 1.6480, 0.0150], V(x * 0.8, 1.6790, 0.028), V(x * 0.7, 1.6920, -0.010), V(x * 0.55, 1.6860, -0.055)], w, { root: 0.12, peak: 0.42, pw: 0.7, puff: 0.0048, nu: 6, nv: 20 }); };
+const low = async (h, ctx, f) => { const { V } = h; h.shell({ s0: 0.05, grow: 0.022, off: f.back ? 0.0006 : 0.0014 }); h.fade(); await sweepLow(h, ctx); if (!f.back) for (const [x, w, y] of [[0.003, 0.0165, 1.6150], [0.021, 0.0150, 1.6160], [-0.016, 0.0150, 1.6165], [0.036, 0.0130, 1.6135], [-0.032, 0.0130, 1.6135], [0.050, 0.0135, 1.6085], [-0.046, 0.0135, 1.6090], [0.012, 0.0080, 1.6125], [-0.007, 0.0080, 1.6130]]) h.lockF([[x, y + h.hl, 0.0012], [x * 0.97, y + h.hl * 0.6 + 0.013, 0.0085], [x * 0.90, 1.6480, 0.0150], V(x * 0.8, 1.6790, 0.028), V(x * 0.7, 1.6920, -0.010), V(x * 0.55, 1.6860, -0.055)], w, { root: 0.12, peak: 0.42, pw: 0.7, puff: 0.0048, nu: 6, nv: 20 }); };
 /** 由髮旋垂落；沒有瀏海時改成往後攏 */
 const drop = async (h, ctx, f) => { if (f.back) { await high(h, ctx, f, true); behindEar(h); } else { h.shell({ s0: 0.0, grow: 0.022 }); h.fade(); await BACK.fall(h, ctx); } };
 const HIGH = {}, LOW = { pole: [0, -0.36, -0.93], shine: [0, 0.87, -0.49], swirl: 0, backRing: [1.40, 1.18] }, FALL = (f) => (f.back ? { pole: [0, 0.80, -0.60], ring: 0.44 } : { pole: [0, 0.965, -0.26], ring: 0.52, swirl: 0 }), KID = { pole: [0, 0.965, -0.26], ring: 0.50, swirl: 0 };
@@ -230,9 +230,13 @@ function crownCover(h, ctx, f, sheet) { cape(h, ctx.kit, { a: [0.46, 1.54], fan:
 /** 頸後沒收進去的短髮。y1＝0：只有髮際的碎尖 */
 function napeFall(h, ctx, y1, up = 1.560) { const y = y1 || 1.450; cape(h, ctx.kit, { a: [0.63, 1.37], top: up, tips: [0.07, 0.22, 0.37, 0.52, 0.66, 0.80, 0.94].map((u, i) => [u, y + 0.007 * Math.sin(i * 2.3) + 0.016 * (2 * u - 1) ** 2, 0.06 * Math.sin(i * 1.7)]), notch: y1 ? 0.022 : 0.012, edge: 0.018, o: 0.0085, o0: up > 1.58 ? 0.0015 : 0.0045, hang: 1.484, turn: y1 ? 0.004 : 0.012, puff: 0.0065, nv: 16 }); }
 
-export async function build(ctx0) {
-  const [b, fr] = ctx0.only.split('.'), D = back[b], f = FRONT[fr], loose = Object.create(ctx0.rig); loose.add = (g, m, o = {}) => ctx0.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * ({ metal: 1.2, silk: 1, cloth: 1 }[m.userData.kind] ?? 2.0) });
-  const up = FRONTS[fr].hairline; let form = ctx0.form; if (up) { const s = form.face.spec, H = s.hairline; form = Object.create(form, { face: { value: { ...form.face, spec: { ...s, hairline: { ...H, up: H.up + up.up, temple: H.temple + up.temple, peak: up.peak } } } } }); }
-  const ctx = { ...ctx0, rig: loose, form }, opt = typeof D.opt === 'function' ? D.opt(f) : D.opt, h = await makeHair(ctx, { id: `${b}_${fr}`, ...opt }); h.id = `${b}_${fr}`; h.shoulder = form.joints.L_upperArm[1] - h.DY; h.hl = up ? up.up : 0;
-  await D.under(h, ctx, f); await ctx.rest(); await front(h, ctx, fr, D.short); await D.build(h, ctx, tools(h, ctx), f);
+export async function build(ctx0) { const [b, fr] = ctx0.only.split('.'); await compose(ctx0, { id: ctx0.only.replace('.', '_'), back: back[b], front: FRONT[fr], up: FRONTS[fr].hairline }); }
+/** 給人物專屬髮型用的底層與小片：UNDER 底層、napeFall 頸後碎髮、cape 一整片往下疊的短髮 */
+export const UNDER = { high, low, drop }; export { napeFall, cape };
+/** 組一款髮型。back 與 front 是同上兩張表的一列，也可以只寫代號；人物專屬的髮型由 people/ 裡的檔案直接呼叫 */
+export async function compose(ctx0, { id, back: D0, front: f0, up = null }) {
+  const D = D0.build ? D0 : back[D0], f = f0.L ? f0 : FRONT[f0], loose = Object.create(ctx0.rig); loose.add = (g, m, o = {}) => ctx0.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * ({ metal: 1.2, silk: 1, cloth: 1 }[m.userData.kind] ?? 2.0) });
+  let form = ctx0.form; if (up) { const s = form.face.spec, H = s.hairline; form = Object.create(form, { face: { value: { ...form.face, spec: { ...s, hairline: { ...H, up: H.up + up.up, temple: H.temple + up.temple, peak: up.peak } } } } }); }
+  const ctx = { ...ctx0, rig: loose, form }, opt = typeof D.opt === 'function' ? D.opt(f) : D.opt, h = await makeHair(ctx, { id, ...opt }); h.id = id; h.shoulder = form.joints.L_upperArm[1] - h.DY; h.hl = up ? up.up : 0;
+  await D.under(h, ctx, f); await ctx.rest(); await front(h, ctx, f, D.short); await D.build(h, ctx, tools(h, ctx), f);
 }

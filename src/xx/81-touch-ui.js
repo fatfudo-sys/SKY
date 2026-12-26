@@ -220,13 +220,13 @@ body.touch #xxMpPanel .mp-hdr{flex:none}body.touch #xxMpPanel .mp-bd{overflow-y:
 @media (orientation:landscape) and (max-height:520px) and (max-width:760px){body.touch .bk-body{grid-template-columns:150px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}body.touch .bk-tabs{display:block;overflow:hidden auto;border-bottom:0;border-right:1px solid rgba(90,70,40,.22)}body.touch .bk-tab{width:100%}}
 
 body.touch :is(.xh-x,#xxYh .x){width:44px;height:44px;font-size:22px}body.touch .xh-x{top:4px;right:4px}
-body.touch :is(#xxCraft .cr-x,#xxFarmPanel [data-act=close],#scClose,#qzMap .qz-close,#xxSaga header button,#xxDan [data-x],#xxGm .gm-h button){min-width:56px;min-height:44px;font-size:14px}
+body.touch :is(#xxFarmPanel [data-act=close],#scClose,#qzMap .qz-close,#xxSaga header button,#xxDan [data-x],#xxGm .gm-h button){min-width:56px;min-height:44px;font-size:14px}
 body.touch #xhTalk .tk-ch .xh-btn{min-height:44px}body.touch #xhTalk .tk-ch .xh-btn .k{display:none}
 body.touch #xhTalk .tk-ch .xh-btn{padding-left:14px}
 @media (orientation:landscape) and (max-width:760px){body.touch #xhTalk{padding:12px 16px calc(14px + var(--sb)) 74px;max-height:86vh}body.touch #xhTalk .tk-ch{margin-top:8px}body.touch #xhTalk .tk-ch .xh-btn:not(.leave){flex:1 1 200px}body.touch #xhTalk .tk-tx{line-height:1.7;min-height:1.7em}}
 body.touch .bk-tab{letter-spacing:0;gap:4px;min-height:36px}
 body.touch #xxFarmPanel [data-act=close]{white-space:nowrap}
-@media (orientation:landscape) and (max-height:520px){body.touch #xxCraft .cr-box{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}body.touch #xxCraft .cr-body{min-height:0;max-height:none;flex:1 1 auto}body.touch #xxCraft .cr-hdr{padding:6px 14px}body.touch #xxFarmPanel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}}      /* the 開爐 button was below the box edge */
+@media (orientation:landscape) and (max-height:520px){body.touch #xxFarmPanel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}}
 @media (max-width:480px){body.touch #xxFarmPanel .fm-hdr{flex-wrap:wrap}body.touch #xxFarmPanel .fm-hdr h3{flex:1 1 100%}body.touch #xxFarmPanel .fm-hdr>div{flex:1 1 100%}body.touch #xxFarmPanel [data-act=close]{margin-left:auto}body.touch #xxFarmPanel .fm-hdr :is(span,button){white-space:nowrap}}
 @media (max-width:760px){body.touch #xhBook .bk-close{width:44px;height:44px}}
 @media (orientation:portrait) and (max-width:760px){      /* 青州: the map was squeezed into a strip beside its details */
@@ -279,7 +279,7 @@ xt.append(mapW, $('#xhClock'));
 const menuB = add('<i></i><i></i><i></i>', 'xtMenuB', 'xt-b', 'button'); menuB.setAttribute('aria-label', '選單');
 xt.append(quest); quest.setAttribute('role', 'button');
 const topRow = add('', 'xtTop'), TOPB = [];
-for (const [id, ch, lbl] of [['bag', '囊', '行囊'], ['sheet', '人', '角色'], ['book', '技', '技能書'], ['map', '圖', '輿圖'], ['craft', '煉', '煉丹煉器']]) {
+for (const [id, ch, lbl] of [['bag', '囊', '行囊'], ['sheet', '人', '角色'], ['book', '技', '技能書'], ['map', '圖', '輿圖'], ['craft', '丹', '煉丹'], ['forge', '器', '煉器']]) {
   const b = el('button', 'xt-b', ch, topRow), src = $('[data-qm=' + id + ']', qm); b.type = 'button'; b.dataset.k = id; b.setAttribute('aria-label', lbl); TOPB.push([b, src]);
 }
 const side = add('', 'xtSide'), way = add('<b class="i">仙</b><b class="m">武</b>', 'xtWay', null, 'button', side); way.setAttribute('aria-label', '主修：仙道／武道'); side.append($('#xhBuffs')); const bfBox = $('#xhBuffs');
@@ -332,7 +332,7 @@ XX.on('mpMessage', m => {
 // ---------------------------------------------------------------------------------------------------------------
 // state: hide the controls and let go of every finger whenever something covers the game
 // ---------------------------------------------------------------------------------------------------------------
-const PANELS = '#hmP.on,#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
+const PANELS = '#hmP.on,#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
 const body = D.body, free = () => { for (const id of [...downs.keys()]) rel(id); if (VPAD.reset) VPAD.reset(); };
 let covered = false, fly = false, panel = false, fc = null, onl = null, lastT = 0, lastS = 0;
 function place() { const h = !covered && innerWidth > innerHeight ? feed : stack; if (tBox.parentNode !== h) { h === stack ? stack.prepend(tBox) : h.append(tBox); for (const e of tBox.children) e.classList.remove('xt-nofit'); } }

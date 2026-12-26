@@ -345,18 +345,19 @@ const ext = {};
 api.engine = { paint, hash, rgb, ext, wake: () => wake() };
 
 // ===== lazy filling of tags: cached ones at once, new ones within MS per frame =====
-let micro = false, raf = 0, tries = 0; const MS = 5;
+// slow frames (a weak GPU) get a bigger share, up to 40 ms, so a full store does not trickle in one picture per frame; .xx-i1 areas (what the player is acting on) come first
+let micro = false, raf = 0, tries = 0, MS = 5, last = 0;
 const own = { cached: (id, w) => api.cached(id, w), draw: (x, id, w) => x.drawImage(api.canvas(id, w), 0, 0, w, w) };
 function scan(budget) {
-  const L = D.querySelectorAll('canvas.xx-ii:not([data-ok])'); let left = 0; const t0 = performance.now(); let made = 0;
+  const L = [...D.querySelectorAll('.xx-i1 canvas.xx-ii:not([data-ok])'), ...D.querySelectorAll('canvas.xx-ii:not([data-ok])')]; let left = 0; const t0 = performance.now(); let made = 0;
   for (const e of L) {
-    const id = e.dataset.ii, S = (id[1] === ':' && ext[id[0]]) || own, hit = S.cached(id, e.width); if (!hit) { if (!budget || (made && performance.now() - t0 >= MS)) { left++; continue; } made++; }
+    if (e.dataset.ok) continue; const id = e.dataset.ii, S = (id[1] === ':' && ext[id[0]]) || own, hit = S.cached(id, e.width); if (!hit) { if (!budget || (made && performance.now() - t0 >= MS)) { left++; continue; } made++; }
     e.dataset.ok = 1; S.draw(e.getContext('2d'), id, e.width);
   }
   return left;
 }
 function wake() {
   tries = 0; if (!micro) { micro = true; Promise.resolve().then(() => { micro = false; scan(false); }); }
-  if (!raf) raf = requestAnimationFrame(pump);
+  if (!raf) { last = 0; raf = requestAnimationFrame(pump); }
 }
-function pump() { raf = 0; if (scan(true) || ++tries < 3) raf = requestAnimationFrame(pump); }     // two extra looks for tags inserted late
+function pump(now) { raf = 0; MS = last ? Math.max(5, Math.min(40, (now - last) * .25)) : 5; last = now; if (scan(true) || ++tries < 3) raf = requestAnimationFrame(pump); }     // two extra looks for tags inserted late
