@@ -13,7 +13,8 @@ const TU = {
   hold: 2.5,                        // 玩家停手多久後接著做
   up: 3, upElite: .5, upChief: -4,  // 只找不比自己高三級以上的；精英、勇將不比自己高；領袖要低四級；領主、王、首領不碰
   dodge: .6, react: [.16, .34],     // 看見重招有六成會躲，反應時間（秒）
-  mp: .08, mpBuff: .25, skip: 50, near: 13
+  mp: .08, mpBuff: .25, skip: 50, near: 13,
+  more: 60, moreT: [2.5, 8]          // 範圍裡什麼都沒有：等幾秒後往外多看幾公尺（本來就沒有／等東西長回來）；選「近」的不往外走
 };
 const CFG0 = { k: 2, r: 1, p: 0 }, cfg = { ...CFG0 };   // k：0 打怪、1 採集、2 兩者；r：近中遠；p：三成、五成、不吃
 const load = () => { const v = XX.save && XX.save.get ? XX.save.get('auto', null) : null; for (const k in cfg) cfg[k] = v && typeof v === 'object' && (v[k] === 0 || v[k] === 1 || v[k] === 2) ? v[k] : CFG0[k]; };
@@ -22,7 +23,9 @@ load(); XX.on('saveModeChanged', () => { stop(''); load(); XX.emit('autoCfg', ''
 // ---- 狀態 -----------------------------------------------------------------------------------------------------------------
 const W = new NAV.Walker(), GO = { x: 0, z: 0, y: 0, dy: 2.4 }, HOME = { x: 0, z: 0, y: 0, dy: 3 };
 const B = { on: false, st: 'look', e: null, n: null, job: null, map: '', hold: 0, moved: false, t: 0, th: 0, sl: 0, idle: 0, atkT: 0, seeT: 0, clear: false, best: 0, bestT: 0, pillT: 0, pillL: 0, dT: -1, dE: null, dS: -1, dx: 0, dz: 0, act: 0, node: 0, wait: 0, fled: 0, why: '', calm: 0, bad: 0, px: 0, pz: 0, resume: null, camT: 0, foes: 0, lost: 0, mapT: 0, rn: 0, loss: 0, hp0: 0, none: '', noneT: 0, medOwn: false, awX: 0, awZ: 0, awT: -999, locT: 0, away: false, runs: 0, runT: -999, hard: false, row: 0,      /* 連採幾株（負＝連打幾隻）：久了換另一樣 */
-  dps: [0, 0] };
+  dps: [0, 0],
+  wide: 0, dryT: 0, told: false, far: 0, ox: 0, oz: 0,      // wide：這一趟往外多走幾公尺；ox、oz：最初開啟的地方，走遠也不離開它太遠
+  weak: 0, lossL: 0 };      // weak：撐不住而退了幾次，中間一次也沒養好
 const RDY = { melee: -1, ranged: -1, buff: -1 }, SKIP = new Map(), CAND = [], GOALS = [], TOK = [];      // SKIP：走不到的先放著
 for (let i = 0; i < 12; i++) TOK.push({ x: 0, z: 0, y: 0, r: 2, dy: 2.4 });
 const ST = { kills: 0, picks: 0, dodges: 0, pills: 0, fails: 0, stuck: 0 };
@@ -75,10 +78,10 @@ function facts() {
 }
 const REG = id => XX.qingzhou && XX.qingzhou.region ? XX.qingzhou.region(id) : null;
 function trackId(q) { const s = String(q.stage || ''), SG = XX.saga; if (!s.startsWith('saga_') || !SG || !SG.actives) return ''; let b = ''; for (const id of SG.actives()) if (s.startsWith('saga_' + id) && id.length > b.length) b = id; return b; }
-const eY = e => e.y == null ? P.y : e.y, dist = e => hyp(e.x - P.x, e.z - P.z), home = o => hyp(o.x - HOME.x, o.z - HOME.z);
+const rad = () => TU.R[cfg.r] + B.wide, eY = e => e.y == null ? P.y : e.y, dist = e => hyp(e.x - P.x, e.z - P.z), home = o => hyp(o.x - HOME.x, o.z - HOME.z);
 
 // ---- 什麼可以採：一般的採集點；田、箱子、機緣、別人的東西不碰；劇情要採的，只在正追蹤那件事時採 ------------------------------------------------
-const NODE = /^(eco_(ore|fl|zf|zx)|eco_|koi_)/; let TOWN = null;
+const NODE = /^(eco_|koi_|mine_)/; let TOWN = null;
 function node(o) {
   if (!o || o.off || typeof o.id !== 'string') return false; if (NODE.test(o.id)) return true;
   if (!TOWN) { TOWN = new Set(); try { for (const n of XX.townLife.gatherNodes()) TOWN.add(n.id); } catch (e) { /* 沒有鎮上採集 */ } }
@@ -101,12 +104,12 @@ function crowd(e) { let n = 0; const L = L_(); for (let i = 0; i < L.length; i++
 const CS = []; let cn = 0;
 function put(o, s, g) { let c = CS[cn]; if (!c) c = CS[cn] = { o: null, s: 0, g: false }; cn++; c.o = o; c.s = s; c.g = g; }
 function look() { if (B.row > 3) B.hard = true;      // 附近能打的、能採的，交給找路挑走起來最近的一個
-  cn = 0; const R = TU.R[cfg.r]; let want = false, strong = false, later = ST.kills + ST.picks > 0;      // strong：有，但打不過；later：等一等會有
-  if (cfg.k !== 1) { const L = L_(); for (let i = 0; i < L.length; i++) { const e = L[i], w = weigh(e); if (w) { if (w !== 'no' && e.alive && home(e) < R + 8) strong = true; continue; } if (home(e) > R) continue; if (skipped(e) || e.noLock || e.invuln > 0 || e.state === 'return') { later = true; continue; } if (tough(e) || shun(e)) { strong = true; continue; } if (Math.abs(eY(e) - P.y) > 30 || e.aggro && !after(e) || e.rep && e.aggro && !e.onMe) continue; const q = wanted(e); if (q && !want) { want = true; cn = 0; } if (want && !q) continue; if (guarded(e.x, e.z, eY(e))) { strong = true; continue; } put(e, dist(e) - (e.hp < e.hpMax * .95 ? 14 : 0) + (e.elite || e.rank >= 3 ? 12 + e.rank * 3 : 0) + crowd(e) * 6 - Math.min(36, B.row * 7), false); } }
-  if (cfg.k !== 0 && !want) { const L = IN(); for (let i = 0; i < L.length; i++) { const o = L[i]; if (!o || home(o) > R) continue; if (o.off) { if (typeof o.id === 'string' && NODE.test(o.id)) later = true; continue; } if (!node(o)) continue; if (skipped(o)) { later = true; continue; } const s = o.id.startsWith('saga_g:'); if (shun(o) || guarded(o.x, o.z, o.y == null ? P.y : o.y)) { strong = true; continue; } put(o, dist(o) - (s ? 40 : 0) + Math.min(0, B.row) * 7, true); } }
+  cn = 0; const R = rad(); let want = false, strong = false, later = ST.kills + ST.picks > 0;      // strong：有，但打不過；later：等一等會有
+  if (cfg.k !== 1) { const L = L_(); for (let i = 0; i < L.length; i++) { const e = L[i], w = weigh(e); if (w) { if (w !== 'no' && e.alive && home(e) < R + 8) strong = true; continue; } if (home(e) > R || tooFar(e)) continue; if (skipped(e) || e.noLock || e.invuln > 0 || e.state === 'return') { later = true; continue; } if (tough(e) || shun(e)) { strong = true; continue; } if (Math.abs(eY(e) - P.y) > 30 || e.aggro && !after(e) || e.rep && e.aggro && !e.onMe) continue; const q = wanted(e); if (q && !want) { want = true; cn = 0; } if (want && !q) continue; if (guarded(e.x, e.z, eY(e))) { strong = true; continue; } put(e, dist(e) - (e.hp < e.hpMax * .95 ? 14 : 0) + (e.elite || e.rank >= 3 ? 12 + e.rank * 3 : 0) + crowd(e) * 6 - Math.min(36, B.row * 7), false); } }
+  if (cfg.k !== 0 && !want) { const L = IN(); for (let i = 0; i < L.length; i++) { const o = L[i]; if (!o || home(o) > R || tooFar(o)) continue; if (o.off) { if (typeof o.id === 'string' && NODE.test(o.id)) later = true; continue; } if (!node(o)) continue; if (skipped(o)) { later = true; continue; } const s = o.id.startsWith('saga_g:'); if (shun(o) || guarded(o.x, o.z, o.y == null ? P.y : o.y)) { strong = true; continue; } put(o, dist(o) - (s ? 40 : 0) + crowd(o) * 8 + Math.min(0, B.row) * 7, true); } }
   if (!cn) { B.none = later ? '' : strong ? 'strong' : 'empty'; return false; } B.none = ''; B.noneT = 0; CS.length = Math.max(CS.length, cn); const n = cn; for (let i = n; i < CS.length; i++) { CS[i].s = 1e9; CS[i].o = null; } CS.sort((a, b) => a.s - b.s);
   GOALS.length = 0; CAND.length = 0; for (let i = 0; i < n && i < 12; i++) { const c = CS[i], o = c.o, g = TOK[i]; if (i && c.s > CS[0].s + 9) break; g.x = o.x; g.z = o.z; g.y = o.y != null && isFinite(o.y) ? o.y : undefined; g.r = c.g ? Math.max(1.1, (o.r || 2.2) * .72) : (o.r || .5) + 2; GOALS.push(g); CAND.push(o); }
-  B.job = NAV.find(GOALS, { max: 9000 }); return true;
+  B.job = NAV.find(GOALS, { max: B.wide ? 45000 : 9000 }); return true;
 }
 const isMob = o => !!o && o.kind === 'enemy';
 function take(o) { B.lost = 0; if (isMob(o)) { B.e = o; B.n = null; B.st = 'fight'; B.act = 0; B.best = o.hp; B.bestT = XX.time; B.seeT = 0; } else { B.n = o; B.e = null; B.st = 'pick'; B.act = 0; B.node = 0; B.wait = 0; } halt(); }
@@ -140,18 +143,19 @@ function dodgeLook() {      // 看見重招：每一招只想一次，六成會�
 const TO = { x: 0, y: 0, z: 0 };
 function roll(e) {      // 往旁邊或後面閃，落腳處要走得過去
   const c = e.cur, fx = P.x - e.x, fz = P.z - e.z, l = hyp(fx, fz) || 1, ux = fx / l, uz = fz / l, side = c && (c.shape === 'line' || c.shape === 'dash'), s0 = rnd() < .5 ? 1 : -1;
-  for (let k = 0; k < 4; k++) { const s = k & 1 ? -s0 : s0, a = k < 2 ? (side ? 1.45 : .75) * s : k === 2 ? 0 : 2.4 * s0, x = ux * Math.cos(a) + uz * Math.sin(a), z = uz * Math.cos(a) - ux * Math.sin(a); TO.x = P.x + x * 3.6; TO.z = P.z + z * 3.6; TO.y = P.y; if (home(TO) < TU.R[cfg.r] + 25 && NAV.clearLine(P, TO)) { B.dx = x; B.dz = z; D.dodge = true; ST.dodges++; return; } }
+  for (let k = 0; k < 4; k++) { const s = k & 1 ? -s0 : s0, a = k < 2 ? (side ? 1.45 : .75) * s : k === 2 ? 0 : 2.4 * s0, x = ux * Math.cos(a) + uz * Math.sin(a), z = uz * Math.cos(a) - ux * Math.sin(a); TO.x = P.x + x * 3.6; TO.z = P.z + z * 3.6; TO.y = P.y; if (home(TO) < rad() + 25 && NAV.clearLine(P, TO)) { B.dx = x; B.dz = z; D.dodge = true; ST.dodges++; return; } }
 }
 function fight(dt) {
   if (P.atk > 0 || C.isCasting()) { B.dps[1] += dt; if (B.dps[1] > 60) { B.dps[0] /= 2; B.dps[1] /= 2; } }
   const e = B.e, w = e && after(e) ? stand(e) : weigh(e); if (w || skipped(e)) { drop(); return; }
-  if (!e.aggro && (home(e) > TU.R[cfg.r] + (TGT.hard && TGT.cur && TGT.cur.ref === e ? 40 : 12) || e.state === 'return' && e.hp > e.hpMax * .3)) { drop(); return; }
+  if (!e.aggro && (home(e) > rad() + (TGT.hard && TGT.cur && TGT.cur.ref === e ? 40 : 12) || e.state === 'return' && e.hp > e.hpMax * .3)) { drop(); return; }
   const d = dist(e), er = e.r || .5, gap = d - er, dy = Math.abs(eY(e) - P.y), hid = e.noLock || e.invuln > 0;
   if (e.hp < B.best - .5) { B.best = e.hp; B.bestT = XX.time; } if (gap > 14 || C.isCasting()) B.bestT = Math.max(B.bestT, XX.time - 12); else if (XX.time - B.bestT > 16) { skip(e, 40); ST.fails++; drop(); return; }
   // 走近
   const stop = Math.max(er + .55, Math.min(e.reach || er + 1.5, er + 2.35) - .3), busy = P.atk > 0 || C.isCasting() || P.dodge > 0;
   if ((B.seeT -= dt) <= 0) { B.seeT = .2; B.clear = d < 15 && dy < 3 && NAV.clearLine(P, e, true); }
   if (B.clear) { if (d > stop + (D.m > 0 ? 0 : .25) && !busy) { push(e.x - P.x, e.z - P.z, d > stop + 1.5 ? 1 : .6); if (hyp(P.x - B.px, P.z - B.pz) > .5) { B.px = P.x; B.pz = P.z; B.bad = 0; } else if (XX.canMove() && (B.bad += dt) > 1.2) { B.bad = 0; B.clear = false; B.seeT = 1.5; ST.stuck++; } } else halt(); }
+  else if (d <= stop + .25 && dy < 2.6 || busy && gap < 3) halt();      // 隔著石頭、樹根，但已經打得到：站定出手，不往石頭上擠
   else if (!D.far || W.goal !== e) walk(e, Math.max(1.4, er + 1.6), Math.max(3, er + 3));
   else if (W.state === 'fail') { ST.fails++; skip(e); drop(); return; } else if (W.state === 'arrived') { D.far = false; if (dy > 3) { skip(e); drop(); return; } push(e.x - P.x, e.z - P.z, .6); }
   if (hid) return; if (gap < TU.near) aim(e);
@@ -168,26 +172,29 @@ function pill() {      // 只吃行囊裡帶著的
   const th = TU.pill[cfg.p], k = PL.hp / (PL.hpMax || 1); if (!(th > 0) || k >= th) { B.pillL = 0; return; } if (!B.pillL) { B.pillL = XX.time + .25 + rnd() * .4; return; }
   if (XX.time < B.pillL || XX.time < B.pillT) return; B.pillT = XX.time + .8; const q = C.quickPillInfo(); if (q && q.carried > 0 && q.cdLeft <= 0 && act(() => C.quickPill())) { ST.pills++; B.pillL = 0; }
 }
-const pillReady = () => { if (cfg.p === 2) return false; const q = C.quickPillInfo(); return !!(q && q.carried > 0 && q.cdLeft < 3); };
+const pillK = () => { if (cfg.p === 2) return 0; const q = C.quickPillInfo(); return q && q.carried > 0 && q.cdLeft < 3 ? (q.heal || 0) / (PL.hpMax || 1) : 0; };      // 馬上能吃的那一顆補幾成；境界高了，低階的丹補不了多少，不能指望
 
 // ---- 撤退 ------------------------------------------------------------------------------------------------------------------
 const RUN = { x: 0, z: 0, y: undefined, dy: 6 };
 function flee(why, dodgeIt) {
   B.away = !!dodgeIt; if (dodgeIt) { if (B.badFoe) { B.awX = B.badFoe.x; B.awZ = B.badFoe.z; B.awT = XX.time + 60; } if (XX.time - B.runT > 180) B.runs = 0; B.runs++; B.runT = XX.time; }
-  drop(); B.st = 'flee'; B.why = why; B.fled = 0; B.calm = 0; if (home(P) > 10) { RUN.x = HOME.x; RUN.z = HOME.z; RUN.y = HOME.y; } else away(); walk(RUN, 2, 8);
+  else { B.weak += PL.hp < PL.hpMax * .4 ? 1 : .5; B.fx = P.x; B.fz = P.z; }
+  drop(); B.st = 'flee'; B.why = why; B.fled = 0; B.calm = 0; B.far = 0; if (home(P) > 10) { RUN.x = HOME.x; RUN.z = HOME.z; RUN.y = HOME.y; } else away(); walk(RUN, 2, 8);
 }
-function away() { let x = 0, z = 0; const L = L_(); for (let i = 0; i < L.length; i++) { const e = L[i]; if (e.alive && e.aggro && dist(e) < 30) { const d = dist(e) || 1; x += (P.x - e.x) / d / d; z += (P.z - e.z) / d / d; } } const a0 = Math.atan2(x, z); for (let k = 0; k < 7; k++) { const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * .5; TO.x = P.x + Math.sin(a) * 9; TO.z = P.z + Math.cos(a) * 9; TO.y = P.y; if (NAV.clearLine(P, TO) || k === 6) { RUN.x = P.x + Math.sin(a) * 26; RUN.z = P.z + Math.cos(a) * 26; RUN.y = undefined; return; } } }
+function away(l) { l = l || 26; let x = 0, z = 0; const L = L_(); for (let i = 0; i < L.length; i++) { const e = L[i]; if (e.alive && e.aggro && dist(e) < 30) { const d = dist(e) || 1; x += (P.x - e.x) / d / d; z += (P.z - e.z) / d / d; } } const a0 = Math.atan2(x, z); for (let k = 0; k < 7; k++) { const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * .5; TO.x = P.x + Math.sin(a) * 9; TO.z = P.z + Math.cos(a) * 9; TO.y = P.y; if (NAV.clearLine(P, TO) || k === 6) { RUN.x = P.x + Math.sin(a) * l; RUN.z = P.z + Math.cos(a) * l; RUN.y = undefined; return; } } }
 function fleeing(dt) {
   B.fled += dt; if (B.foes) B.calm = 0; else B.calm += dt; const s = W.state;
   if (P.dcd <= 0 && !(P.dodge > 0) && XX.time > B.rn) { let c = 0; const L = L_(); for (let i = 0; i < L.length; i++) if (L[i].alive && L[i].aggro && dist(L[i]) < 5) c++; if (c && D.m > 0) { B.dx = D.dx; B.dz = D.dz; D.dodge = true; B.rn = XX.time + .9 + rnd() * .5; } }      // 被咬著：邊跑邊閃
   if (B.calm > 1 && !MOR && B.away && PL.hp > PL.hpMax * .5 && B.runs < (PL.hp > PL.hpMax * .75 ? 9 : 3)) { drop(); return; }      // 甩掉了、傷得不重：換另一邊接著做；一直這樣又越傷越重就停
-  if (B.calm > 1 || B.fled > 28) { stop(B.why); return; } if (B.foes && (s === 'arrived' || s === 'fail' || s === 'idle')) { if (s === 'fail') B.fled += 3; away(); walk(RUN, 4, 14); }
+  if (B.calm > 1 && !MOR && !B.away && B.weak < 3) { drop(); B.st = 'rest'; B.wait = .4; B.idle = 0; B.awX = B.fx; B.awZ = B.fz; B.awT = XX.time + 60; return; }      // 撐不住而退：脫了身就打坐，養好了換另一邊；一直養不好，第三次才停
+  if (B.fled > 28 && B.foes && !B.away && B.weak < 3) { drop(); return; }      // 甩不掉：與其站著挨打，不如回頭打完
+  if (B.calm > 1 || B.fled > (B.foes ? 45 : 28)) { stop(B.why); return; } if (B.foes && (s === 'arrived' || s === 'fail' || s === 'idle')) { if (s === 'fail') { B.fled += 1; B.far++; } away(B.far ? 9 : 26); walk(RUN, B.far ? 1.5 : 4, B.far ? 5 : 14); }      // 洞裡、巷裡沒有遠路可逃：先往走得通的近處挪
 }
 
 // ---- 採 --------------------------------------------------------------------------------------------------------------------
 function pick(dt) {
   const o = B.n, d = dist(o), r = o.r || 2.4, busy = !!(XX.townLife && XX.townLife.gathering && XX.townLife.gathering());
-  if (B.act === 2) { halt(); if (busy) return; if ((B.wait -= dt) > 0) return; if (o.off || !IN().includes(o)) { ST.picks++; B.row = Math.max(0, B.row) + 1; } else skip(o, 20); drop(); B.sl = .1; return; }      // 採完了
+  if (B.act === 2) { halt(); if (busy) return; if ((B.wait -= dt) > 0) return; if (o.off || !IN().includes(o)) { ST.picks++; if (B.wide) setHome(true); B.row = Math.max(0, B.row) + 1; } else skip(o, 20); drop(); B.sl = .1; return; }      // 採完了
   if (o.off || !IN().includes(o)) { drop(); return; }
   if (d > r * .8 || Math.abs((o.y == null ? P.y : o.y) - P.y) > 2.8) {
     if (!D.far || W.goal !== o) walk(o, Math.max(1, Math.min(r * .62, 1.9)), r - .25); else if (W.state === 'fail') { ST.fails++; skip(o); drop(); } else if (W.state === 'arrived') { D.far = false; if (B.act !== 1) { B.act = 1; B.wait = .3 + rnd() * .3; } if (d > r - .1) { ST.fails++; skip(o); drop(); return; } press(dt, o); } B.act === 1 && W.state !== 'walk' && press(dt, o); return;
@@ -213,11 +220,16 @@ function locked() {      // 玩家自己鎖定了一隻：打得過就打那一�
   if (!TGT.hard || !TGT.cur) return; const e = TGT.cur.ref; if (e === B.e && B.st === 'fight') return; const w = !e || !e.alive ? 'no' : after(e) ? stand(e) : weigh(e);
   if (e && !w && !skipped(e) && dist(e) < 34) { if (PL.meditating) med(false); if (B.job) { NAV.cancel(B.job); B.job = null; } take(e); } else if (B.st === 'fight') XX.lockOff();
 }
+function losing() {      // 照這樣打下去會輸：剩下的敵人還要打多久，比她還撐得了多久長得多
+  if (!B.foes || B.dps[1] < 2 || !(B.lossL > .012) || PL.hp > PL.hpMax * (B.foes > 3 ? .75 : .6)) return false; let hp = 0; const L = L_(), d = Math.max(1, B.dps[0] / B.dps[1]);
+  for (let i = 0; i < L.length; i++) { const e = L[i]; if (e.aggro && e.alive && e.kind === 'enemy' && after(e) && dist(e) < 20) hp += e.hp; } return hp / d > (PL.hp / PL.hpMax - .1 + pillK()) / B.lossL * 1.4 && hp / d > 5;
+}
 function think() {      // 十分之一秒：危險、丹藥、該做什麼
-  { const l = B.hp0 > PL.hp ? (B.hp0 - PL.hp) / (PL.hpMax || 1) : 0; B.loss += (l * 10 - B.loss) * .05; B.hp0 = PL.hp; } pill(); const a = attacker();      // loss：這兩秒掉血有多快
+  { const l = B.hp0 > PL.hp ? (B.hp0 - PL.hp) / (PL.hpMax || 1) : 0; B.loss += (l * 10 - B.loss) * .05; B.lossL += (l * 10 - B.lossL) * .012; B.hp0 = PL.hp; if (B.weak && PL.hp > PL.hpMax * .8) B.weak = 0; } pill(); const a = attacker();      // loss：這兩秒掉血有多快
   if (B.st === 'flee') return; locked();
   if (B.badFoe && !(a && a.saga)) { const wb = XX.worldBoss && XX.worldBoss.boss && XX.worldBoss.boss(); flee(MOR ? '凡人之軀傷不得妖物，先退開了。自動已停' : wb && dist(wb) < 80 ? '世界首領就在附近，先退開了。自動已停' : '遇上打不過的妖物，先退開了。自動已停', true); return; }
-  if (B.foes && PL.hp < PL.hpMax * Math.min(.5, Math.max(TU.flee + TU.fleeMore * (B.foes - 1), .1 + B.loss * 2.6)) && !pillReady() && !(B.foes === 1 && B.e && B.e.hp < B.e.hpMax * .08)) { flee('撐不住了，先退回來。自動已停'); return; }
+  if (B.foes && PL.hp < PL.hpMax * Math.min(.5, Math.max(TU.flee + TU.fleeMore * (B.foes - 1), .1 + B.loss * 2.6)) && pillK() < .15 && !(B.foes === 1 && B.e && B.e.hp < B.e.hpMax * .08)) { flee('撐不住了，先退回來。自動已停'); return; }
+  if (losing()) { flee('撐不住了，先退回來。自動已停'); return; }
   if (a && a !== B.e && !(TGT.hard && B.e && TGT.cur && TGT.cur.ref === B.e) && (B.st !== 'fight' || !B.e || !after(B.e) || dist(B.e) > dist(a) + 4)) { if (PL.meditating) med(false); if (B.job) { NAV.cancel(B.job); B.job = null; } take(a); }
   if (B.st === 'fight') { dodgeLook(); skills(); return; }
   if (B.st !== 'rest' && !B.foes && B.act !== 2 && wantRest()) { drop(); B.st = 'rest'; B.wait = .4; B.idle = 0; return; }
@@ -229,13 +241,19 @@ function brain(dt) {
     case 'pick': pick(dt); break;
     case 'flee': fleeing(dt); break;
     case 'rest': rest(dt); break;
-    case 'wait': if (B.none && (B.noneT += dt) > 60) { stop(noneText() + '。自動已停'); return; } if (D.far) { if (W.state === 'arrived' || W.state === 'fail') halt(); } else if (home(P) > 5 && !B.homeT) { B.homeT = 1; walk(HOME, 1.6, 5); } if ((B.sl -= dt) <= 0) { B.sl = 1.2; if (look()) B.st = 'seek'; } break;
-    case 'seek': { const j = B.job; if (!j) { drop(); break; } if (j.state === 'run') break; B.job = null; if (j.state === 'ok' && CAND[j.hit]) { if (PL.meditating) med(false); B.homeT = 0; B.calm = 0; take(CAND[j.hit]); } else { ST.fails++; for (const o of CAND) skip(o); B.st = 'wait'; B.sl = .3; } break; }
+    case 'wait': B.dryT += dt; if (B.none && (B.noneT += dt) > 60) { stop(noneText() + '。自動已停'); return; } if (D.far) { if (W.state === 'arrived' || W.state === 'fail') halt(); } else if (home(P) > 5 && !B.homeT) { B.homeT = 1; walk(HOME, 1.6, 5); } if ((B.sl -= dt) <= 0) { B.sl = 1.2; if (look() || further()) B.st = 'seek'; } break;
+    case 'seek': { const j = B.job; if (!j) { drop(); break; } if (j.state === 'run') break; B.job = null; if (j.state === 'ok' && CAND[j.hit]) { if (PL.meditating) med(false); B.homeT = 0; B.calm = 0; if (B.wide && home(CAND[j.hit]) <= TU.R[cfg.r]) B.wide = 0; take(CAND[j.hit]); B.dryT = 0; } else { ST.fails++; for (const o of CAND) skip(o); B.wide = 0; B.st = 'wait'; B.sl = .3; } break; }
     default: if ((B.sl -= dt) > 0 || B.resume) break; if (look()) B.st = 'seek'; else { B.st = 'wait'; B.sl = 1.2; B.homeT = 0; B.hard = true; }      // 只剩精英：還沒量過出手輕重，也去試一隻
   }
 }
+// 範圍裡空空的：往外多看一段，有就走過去、以那裡為中心。最遠離最初開啟處一段路；鎮上、城裡不往外走，四處祕境的安全院落（圓樓）例外
+function further() {
+  if (B.wide || cfg.r === 0 || B.dryT < TU.moreT[B.none ? 0 : 1]) return false; const w = XX.world; if (w && w.isSafe && w.isSafe(P.x, P.z)) { const r = XX.qingzhou && XX.qingzhou.at ? XX.qingzhou.at(P.x, P.z) : null, ZP = XX.enemySys && XX.enemySys.zonePop; if (!r || !ZP || !ZP[r.id]) return false; }
+  B.wide = TU.more; B.dryT = 0; const n0 = B.none; if (look()) { if (!B.told) { B.told = true; say('近處沒有，往外走走'); } return true; } B.wide = 0; B.none = B.none || n0; return false;
+}
+const tooFar = o => hyp(o.x - B.ox, o.z - B.oz) > TU.R[cfg.r] + TU.more * 2;      // 一處一處往外走，也有個盡頭
 const noneText = () => B.none === 'strong' ? '附近的妖物太強，換個地方吧' : '這一帶沒有' + (cfg.k === 0 ? '可打的妖物' : cfg.k === 1 ? '可採的東西' : '可打可採的');
-const setHome = () => { HOME.x = P.x; HOME.z = P.z; HOME.y = P.y; B.map = NAV.mapOf(P.x, P.z); };
+const setHome = near => { HOME.x = P.x; HOME.z = P.z; HOME.y = P.y; B.map = NAV.mapOf(P.x, P.z); B.wide = 0; B.dryT = 0; if (!near) { B.ox = P.x; B.oz = P.z; } };
 const release = () => { halt(); if (NAV.driving() === D) NAV.drive(null); };
 function pause(s) { if (!B.on) return; if (!(B.hold > 0)) { if (B.st === 'flee') B.st = 'look'; if (B.job) { NAV.cancel(B.job); B.job = null; } release(); if (!B.medOwn) med(false); TGT.manualT = 0; } B.hold = Math.max(B.hold, s || TU.hold); }
 
@@ -245,7 +263,7 @@ const bar = () => {      // 為什麼現在不能開（空字串 = 可以）
 };
 function start() {
   if (B.on) return true; const w = bar(); if (w) { say(w === ' ' ? '' : w); return false; }
-  B.on = true; B.act = 0; B.none = ''; B.noneT = 0; B.medOwn = false; B.awT = -999; B.runs = 0; B.hard = false; B.row = 0; B.dps[0] = B.dps[1] = 0; B.loss = 0; B.hp0 = PL.hp; B.hold = 0; B.resume = null; B.moved = false; setHome(); facts(); SKIP.clear(); B.st = 'look'; B.sl = .2; B.e = B.n = B.job = null; B.dE = null; B.mapT = .5; B.homeT = 0; for (const k in ST) ST[k] = 0; if (PL.meditating && !wantRest()) med(false);
+  B.on = true; B.act = 0; B.none = ''; B.noneT = 0; B.medOwn = false; B.awT = -999; B.runs = 0; B.hard = false; B.row = 0; B.dps[0] = B.dps[1] = 0; B.loss = B.lossL = 0; B.weak = 0; B.told = false; B.hp0 = PL.hp; B.hold = 0; B.resume = null; B.moved = false; setHome(); facts(); SKIP.clear(); B.st = 'look'; B.sl = .2; B.e = B.n = B.job = null; B.dE = null; B.mapT = .5; B.homeT = 0; for (const k in ST) ST[k] = 0; if (PL.meditating && !wantRest()) med(false);
   XX.emit('auto', true, ''); return true;
 }
 function stop(why) {
@@ -287,7 +305,7 @@ XX.on('dodge', () => { if (B.on && !mine && XX.time - (B.rollT || -9) > .3) paus
 { const t = D.tick; D.tick = function (dt) { if (this.dodge) B.rollT = XX.time; t.call(this, dt); }; }
 for (const e of ['playerDead', 'duelStart', 'sparStart', 'respawn']) XX.on(e, () => stop(''));
 XX.on('enemyHit', (e, v) => { if (B.on && e && e === B.e && v > 0) B.dps[0] += v; });
-XX.on('enemyKilled', e => { if (B.on && e && e === B.e) { ST.kills++; B.row = Math.min(0, B.row) - 1; } });
+XX.on('enemyKilled', e => { if (B.on && e && e === B.e) { ST.kills++; if (B.wide && home(P) > 8) setHome(true); B.row = Math.min(0, B.row) - 1; } });
 XX.on('autoWalk', (on, why, hit) => {      // 帶路途中遇襲：打完再接著走
   if (!B.on) return; const w = NAV._.A; if (!on && hit === 'hit' && w) { B.resume = { t: w.want, o: w.opt, quest: !!(w.opt && w.opt.quest) }; B.calm = 0; setHome(); B.st = 'look'; B.sl = 0; B.th = 0; } else if (on) B.resume = null; else if (NAV.userMoves()) pause();
 });

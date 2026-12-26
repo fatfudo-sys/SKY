@@ -93,6 +93,11 @@ function cellAt(i, j, y) {
   const k = keyOf(i, j), lim = y + .5; for (let r = HEAD[hash(k)]; r; r = NEXT[r]) if (KEY[r] === k && lim <= RL[r] + 1e-3 && (TER[r] || lim >= RY[r])) return r;
   return evalCell(i, j, y);
 }
+// 窄窄的一道牆頭嗎（石階的矮邊牆、門檻、矮欄）：兩邊都低下去。格子算起來跨得上去，人斜著走近時低幾公分就撞在牆上。看過就記在 FL（16 看過、32 是）
+function ridge(r) {
+  if (FL[r] & 16) return (FL[r] & 32) !== 0; const x = cx(iOf(r)), z = cx(jOf(r)), g = RY[r], low = (dx, dz) => Math.max(hAt(x + dx, z + dz), SOL.on ? SOL.ground(x + dx, z + dz, g + .5) : -1e9) < g - .17;
+  const v = low(.45, 0) && low(-.45, 0) || low(0, .45) && low(0, -.45); FL[r] |= v ? 48 : 16; return v;
+}
 const iOf = r => (KEY[r] >>> 14) - KX, jOf = r => (KEY[r] & 16383) - KX;
 const wet = r => (FL[r] & 8) !== 0;
 function link(a, b) {      // a 走到隔壁的 b 行不行
@@ -106,7 +111,13 @@ const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1], NB = n
 const L_ = { goals: null, r: 1, w: 1.15, max: 0, n: 0, end: 0, hit: 0, back: false };
 const hOf = (x, z) => { let m = 1e9; const A = L_.goals; for (let k = 0; k < A.length; k++) { const d = hyp(A[k].x - x, A[k].z - z) - (A[k].r || L_.r); if (d < m) m = d; } return m > 0 ? m * L_.w : 0; };
 // 起點：腳下那一格；站在牆邊時那一格可能算不能站，往旁邊找最近的
-function seat(x, z, y, R) { let b = 0, bd = 1e9; const i0 = ci(x), j0 = ci(z), n = Math.ceil(R / G); for (let a = -n; a <= n; a++) for (let c = -n; c <= n; c++) { const d = hyp(cx(i0 + a) - x, cx(j0 + c) - z); if (d >= bd || d > R) continue; const r = cellAt(i0 + a, j0 + c, y + .1); if (r > 0 && FL[r] & 3 && Math.abs(RY[r] - y) < 1.3) { b = r; bd = d; } } return b; }
+function seat(x, z, y, R) {
+  let b = 0, bd = 1e9, w = 0, wd = 1e9; const i0 = ci(x), j0 = ci(z), n = Math.ceil(R / G);
+  for (let a = -n; a <= n; a++) for (let c = -n; c <= n; c++) { const X = cx(i0 + a), Z = cx(j0 + c), d = hyp(X - x, Z - z); if (d >= bd || d > R) continue; const r = cellAt(i0 + a, j0 + c, y + .1); if (!(r > 0 && FL[r] & 3 && Math.abs(RY[r] - y) < 1.3)) continue; if ((a || c) && (!TER[r] && RY[r] - y > .12 && ridge(r) || behind(x, y, z, X, RY[r], Z))) { if (d < wd) { w = r; wd = d; } continue; } b = r; bd = d; }
+  return b || w;
+}
+// 兩點之間隔著一面牆嗎。人貼著牆的時候腳下那格不能站，最近能站的常常是牆的另一邊：由那裡起步，路就一直往牆上撞
+function behind(ax, ay, az, bx, by, bz) { if (!SOL.on) return false; const S_ = SOL._.SETS; for (const h of [.6, 1.2]) for (let n = 0; n < S_.length; n++) if (SOL._.setSeg(S_[n], ax, ay + h, az, bx, by + h, bz, true) <= 1) return true; return false; }
 function legStart(from, goals, r, max, w, back) {
   const s = seat(from.x, from.z, from.y, 1.6); L_.goals = goals; L_.r = r; L_.max = max; L_.w = w; L_.n = 0; L_.end = 0; L_.hit = -1; L_.back = !!back; hn = 0; stamp++; if (!s) return false;
   STP[s] = stamp; GC[s] = 0; PAR[s] = 0; DONE[s] = 0; push(s, 0); return true;
@@ -121,7 +132,7 @@ function legStep(until) {      // 0 = 還沒完，1 = 到了，2 = 走遍了到�
     for (let k = 0; k < 8; k++) {
       if (k > 3) { const p = k < 6 ? 0 : 1, q = k & 1 ? 3 : 2; if (!NB[p] || !NB[q]) continue; }      // 斜走：兩旁都要通
       const b = cellAt(i + DI[k], j + DJ[k], back ? y + .5 : wet(a) ? y + LEAP - .5 : y), ok = back ? b > 0 && FL[b] & 3 && !wet(b) && link(b, a) : link(a, b); if (k < 4) NB[k] = ok ? 1 : 0; if (!ok || STP[b] === stamp && DONE[b]) continue;
-      const f = FL[b], dy = RY[b] - y; let c = k > 3 ? .7071 : .5; if ((f & 3) === 1) c *= 1.7; if (f & 4) c *= 1.8; if (f & 8) c *= 6; if (dy > .32 && TER[b]) c *= 1.7; else if (dy < -.6) c *= 2;
+      const f = FL[b], dy = RY[b] - y; let c = k > 3 ? .7071 : .5; if ((f & 3) === 1) c *= 1.7; if (f & 4) c *= 1.8; if (f & 8) c *= 6; const up = back ? -dy : dy, ter = TER[back ? a : b]; if (ter ? up > .32 : up > .12 && ridge(back ? a : b)) c = ter ? c * 1.7 : c + 25; else if (up < -.6) c *= 2;      // 翻矮牆：沒有別的路才走
       const g = GC[a] + c; if (STP[b] === stamp && g >= GC[b]) continue; if (STP[b] !== stamp) { STP[b] = stamp; DONE[b] = 0; HF[b] = hOf(cx(i + DI[k]), cx(j + DJ[k])); } GC[b] = g; PAR[b] = a; if (hn < HI.length - 1) push(b, g + HF[b]);
     }
   }
@@ -203,12 +214,17 @@ function fresh(until) {      // 場景變了、過了一陣子：重建索引、
   if (RB || signature() !== sig || XX.time - binT > 45) { const t = NAV.now(), ok = bins(until); mark('bins', t); if (!ok) return false; wipe = true; }
   while (BAD.length && BAD[0].t < XX.time) { BAD.shift(); wipe = true; } if (wipe || nr > CAP * .6) { wipe = false; NAV.clear(); } return true;
 }
+// 目的地旁邊下一個能站、而且還沒走遍過的地方。礦石頂上、樹根間常有幾格自成一塊的死角，由那裡倒著找會以為整個目的地走不到
+function nextSeat(job) {
+  const D = job.goals[0]; while (job.si < 25) { const i = job.si++, R = i ? 1 + (i - 1 >> 3) : 0, a = i ? (i - 1 & 7) * .785 : 0; if (R && (R < job.r * .4 || R > job.r + .01)) continue; const x = D.x + Math.sin(a) * R, z = D.z + Math.cos(a) * R, c = seat(x, z, D.y, 1.6); if (!c || DONE[c] && job.sts.includes(STP[c])) continue; if (legStart({ x, y: D.y, z }, job.L, 1.8, T.last, 1.1, true)) { job.sts.push(stamp); return true; } }
+  return false;
+}
 // 樂觀的走法不通時：由那一頭往外找，真正走得到的是哪一段路（也可能直接碰到另一頭）。back = 由目的地倒著找
 function connect(job, back) {
   const g = graph(job.map), D = job.goals[0], A = back ? D : job.from, L = [], C = g.N.map((n, i) => [i, off(A, n)]).sort((a, b) => a[1] - b[1]);
   for (const [i] of C) { const n = g.N[i]; if (L.length >= 14) break; if (L.every(q => hyp(q.x - n.x, q.z - n.z) > 22)) L.push({ x: n.x, y: n.y, z: n.z, r: 1.8, dy: 2.6, n: i }); }
   L.push(back ? { x: job.from.x, y: job.from.y, z: job.from.z, r: 1.2, n: -1 } : { x: D.x, y: D.y, z: D.z, r: job.r, n: -1 });
-  job.con = back ? 2 : 1; let s = false; if (back) { for (const R of [0, 1, 2, 3]) if (!s && (!R || R > job.r * .6)) for (let k = 0; k < (R ? 8 : 1) && !s; k++) { const x = D.x + Math.sin(k * .785) * R, z = D.z + Math.cos(k * .785) * R; if (hyp(x - D.x, z - D.z) <= Math.max(.3, job.r)) s = legStart({ x, y: D.y, z }, L, 1.8, T.last, 1.1, true); } } else s = legStart(A, L, 1.8, T.last, 1.1, false);
+  job.con = back ? 2 : 1; let s = false; if (back) { job.L = L; job.si = 0; job.sts = []; s = nextSeat(job); } else s = legStart(A, L, 1.8, T.last, 1.1, false);
   if (!s) return false; job.leg = true; return true;
 }
 function beginLeg(job) {      // 下一段；false = 沒有別的走法
@@ -249,7 +265,7 @@ function work(job, until) {
     if (!job.leg) { end(job, 'ok'); return; }                                    // 最後一段早就算好了（tail）
     const r = legStep(until); if (!r) return;
     if (r === 3 && nr > CAP - 65) { NAV.clear(); if (++job.wipes > 2) { end(job, 'fail', 'far'); return; } job.leg = job.con ? connect(job, job.con === 2) : false; if (NAV.now() > until) return; continue; }
-    if (job.con) { if (r === 1) { connected(job); if (job.state !== 'run') return; } else { end(job, 'fail', r === 3 ? 'far' : job.con === 2 ? 'goal' : 'shut'); return; } }
+    if (job.con) { if (r === 1) { connected(job); if (job.state !== 'run') return; } else if (r === 2 && job.con === 2 && L_.n < 1500 && nextSeat(job)) { if (NAV.now() > until) return; } else { end(job, 'fail', r === 3 ? 'far' : job.con === 2 ? 'goal' : 'shut'); return; } }
     else if (r === 1) { legTake(job); job.leg = false; const a = job.pts, n = a.length; job.at = { x: a[n - 3], y: a[n - 2], z: a[n - 1] }; if (job.vi++ >= job.via.length - 1) { job.hit = L_.hit; end(job, 'ok'); return; } }
     else { const t = NAV.now(), w = failLeg(job, r); mark('connect', t); if (w) { end(job, 'fail', w); return; } }
     if (NAV.now() > until) return;
@@ -268,7 +284,7 @@ XX.reg('tick', function navTick() { NAV.tick(); }, 'navTick');
 // 直線走得過去嗎（一路都是能站的格子，高低接得上）
 function clear2(ax, az, ay, bx, bz, by, tight) {
   const d = hyp(bx - ax, bz - az), n = Math.ceil(d / .22), sx = (bx - ax) / n, sz = (bz - az) / n; let y = ay, pi = ci(ax), pj = ci(az), pr = 0;
-  for (let k = 1; k <= n; k++) { const i = ci(ax + sx * k), j = ci(az + sz * k); if (i === pi && j === pj) continue; const r = cellAt(i, j, y); if (r < 0) return false; const f = FL[r]; if (!(f & 3) || f & 8 && !P.swim || !tight && (f & 7) !== 2 || RY[r] - y > (TER[r] ? T.up : .55) || y - RY[r] > T.down) return false; if (i !== pi && j !== pj) { const a = cellAt(i, pj, y), b = cellAt(pi, j, y); if (a < 0 || b < 0 || !(FL[a] & 3) || !(FL[b] & 3)) return false; } y = RY[r]; pi = i; pj = j; pr = r; }
+  for (let k = 1; k <= n; k++) { const i = ci(ax + sx * k), j = ci(az + sz * k); if (i === pi && j === pj) continue; const r = cellAt(i, j, y); if (r < 0) return false; const f = FL[r]; if (!(f & 3) || f & 8 && !P.swim || !tight && (f & 7) !== 2 || RY[r] - y > (TER[r] ? T.up : tight ? .55 : .43) || !tight && !TER[r] && RY[r] - y > .12 && ridge(r) || y - RY[r] > T.down) return false; if (i !== pi && j !== pj) { const a = cellAt(i, pj, y), b = cellAt(pi, j, y); if (a < 0 || b < 0 || !(FL[a] & 3) || !(FL[b] & 3)) return false; } y = RY[r]; pi = i; pj = j; pr = r; }
   return !pr || Math.abs(y - by) < 1.2;
 }
 NAV.clearLine = (a, b, tight) => { fns(); return clear2(a.x, a.z, a.y, b.x, b.z, b.y, tight); };

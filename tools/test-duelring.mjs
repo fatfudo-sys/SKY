@@ -94,12 +94,23 @@ try {
     const g = DR.open({ x: P.x, z: P.z, r: 8, mood: 'jian' }); step(90); ok('open() by hand', g && DR.on && DR.mood === 'jian', DR.state()); DR.close('now'); step(3); ok('a duel can start afterwards', go()); T.stop(); return R;
   }));
 
+  // How much of her is seen: she is drawn in flat magenta (the flash colour of her own shaders), so neither pale cloth before pale silk nor grass that sways between two frames counts. The curtain without its opening is measured too: the check must be able to fail.
   if (want('fade')) report('fade', await ev(async () => {
-    const R = [], ok = (n, c, x) => R.push([n, !!c, x]), { DR, P, L, step } = T; T.field(-20, -30); step(120); const c2 = document.createElement('canvas'), g = c2.getContext('2d', { willReadFrequently: true }), cv = document.querySelector('canvas'); c2.width = 160; c2.height = 90; const e = L.duelNow().rivals[0]; e.gone = true; e.hide = true;
-    const dc = window.heroDraw; let hide = false; window.heroDraw = function () { if (!hide) return dc.apply(this, arguments); }; if (XX.drawUI) XX.drawUI.length = 0;
-    const grab = () => { __PERF.frame(16); __PERF.syncCanvas(); g.drawImage(cv, 0, 0, 160, 90); return g.getImageData(0, 0, 160, 90).data; }, diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 36) n++; return n; }; let worst = 9, at = 0;
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.x = DR.center.x - Math.sin(a) * (DR.r - 1); P.z = DR.center.z - Math.cos(a) * (DR.r - 1); step(2); XX.debug.cam(a, -.16, 7); DR._vis = false; hide = false; grab(); const A1 = grab(); hide = true; const A0 = grab(); DR._vis = true; hide = false; const B1 = grab(); hide = true; const B0 = grab(), q = diff(B1, B0) / Math.max(1, diff(A1, A0)); if (q < worst) { worst = q; at = a; } }
-    window.heroDraw = dc; ok('camera outside, eight yaw angles: at least 75 % of her pixels are seen', worst > .75, [worst.toFixed(2), at.toFixed(2)]); T.stop(); return R;
+    const R = [], ok = (n, c, x) => R.push([n, !!c, x]), { DR, P, L, step } = T; T.field(-20, -30); step(120); const W = 320, H = 180, c2 = document.createElement('canvas'), g = c2.getContext('2d', { willReadFrequently: true }), cv = document.querySelector('canvas'); c2.width = W; c2.height = H; const e = L.duelNow().rivals[0]; e.gone = true; e.hide = true;
+    const dc = window.heroDraw, loc = new Map(), own = Object.prototype.hasOwnProperty; let hide = false, flat = 0; if (XX.drawUI) XX.drawUI.length = 0; if (AQ.lvl) aqApply(0);      // full picture size: the slow test machine may have lowered it
+    window.heroDraw = function () {
+      if (hide) return; const old = {};
+      for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = gl[n]; old[n] = own.call(gl, n) ? f : null; gl[n] = function () { const p = gl.getParameter(gl.CURRENT_PROGRAM); if (!loc.has(p)) loc.set(p, gl.getUniformLocation(p, 'uFlash')); const l = loc.get(p), v = l && gl.getUniform(p, l); if (l) { gl.uniform4f(l, 30, 0, 30, 1); flat++; } f.apply(gl, arguments); if (l) gl.uniform4f(l, v[0], v[1], v[2], v[3]); }; }
+      try { return dc.apply(this, arguments); } finally { for (const n in old) if (old[n]) gl[n] = old[n]; else delete gl[n]; }
+    };
+    const grab = () => { __PERF.frame(16); __PERF.syncCanvas(); g.drawImage(cv, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; }, mg = (a, i) => Math.min(a[i], a[i + 2]) - a[i + 1];
+    const seen = v => { DR._vis = v; hide = true; grab(); const b = grab(); hide = false; grab(); const a = grab(); let n = 0; for (let i = 0; i < a.length; i += 4) if (mg(a, i) > 90 && mg(b, i) < 45) n++; return n; };
+    // three times in turn: she breathes, and the grass before her sways
+    const at = a => { P.x = DR.center.x - Math.sin(a) * (DR.r - 1); P.z = DR.center.z - Math.cos(a) * (DR.r - 1); step(2); XX.debug.cam(a, -.16, 7); let n = 0, m = 0; for (let i = 0; i < 3; i++) { n += seen(false); m += seen(true); } return [m / Math.max(1, n), n / 3 | 0]; }; let worst = 9, w = 0, least = 1e9; const all = [];
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, [q, n] = at(a); all.push(q.toFixed(2)); least = Math.min(least, n); if (q < worst) { worst = q; w = a; } }
+    const f0 = DR.cfg.fade; DR.cfg.fade = 0; const [shut] = at(0); DR.cfg.fade = f0;
+    window.heroDraw = dc; DR._vis = true; ok('the measure works: she is there, and a curtain that does not open hides her', flat > 0 && least > 60 && shut < .4, [least, shut.toFixed(2)]);
+    ok('camera outside, eight yaw angles: at least 75 % of her is seen', worst > .75, [worst.toFixed(2), w.toFixed(2), all.join(' ')]); T.stop(); return R;
   }));
 
   errs.push(...await ev(() => (window.XX_loadErrors || []).map(e => e.file + ': ' + e.error).concat(XX.errors.slice(0, 20).map(e => e.label + ': ' + String(e.error && e.error.stack || e.error).slice(0, 400)))));

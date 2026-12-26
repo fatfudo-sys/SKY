@@ -10,8 +10,8 @@ const T = {
   // 目標：互動點（人、攤位、傳送陣、碼頭…）加上人物名冊；相距 6 m 內只留一個
   list() {
     const N = XX.nav;
-    const out = [], add = (id, x, z, y, g) => { if (!isFinite(x) || !isFinite(z)) return; const m = N.mapOf(x, z); if (m !== 'up' && m !== 'qz') return; if (out.some(o => hyp(o.x - x, o.z - z) < 6)) return; const O = XX.qingming.O, U = O.x - x, V = z - O.z, city = m === 'qz' && U > -430 && U < -118 && V > -124 && V < 170; out.push({ id, x, z, y, g, area: city ? 'qzCity' : m === 'qz' ? 'plain' : z < -185 ? 'town' : 'sect' }); };
-    for (const o of XX.playerFx.interactables) if (o && !o.off && o.id && !/^boatPoler/.test(o.id)) add(String(o.id), o.x, o.z, isFinite(o.y) && o.y != null ? o.y : undefined, 'i');
+    const out = [], add = (id, x, z, y, g, r) => { if (!isFinite(x) || !isFinite(z)) return; const m = N.mapOf(x, z); if (m !== 'up' && m !== 'qz') return; if (out.some(o => hyp(o.x - x, o.z - z) < 6)) return; const O = XX.qingming.O, U = O.x - x, V = z - O.z, city = m === 'qz' && U > -430 && U < -118 && V > -124 && V < 170; out.push({ id, x, z, y, g, r, area: city ? 'qzCity' : m === 'qz' ? 'plain' : z < -185 ? 'town' : 'sect' }); };
+    for (const o of XX.playerFx.interactables) if (o && !o.off && o.id && !/^boatPoler/.test(o.id)) add(String(o.id), o.x, o.z, isFinite(o.y) && o.y != null ? o.y : undefined, 'i', (o.r || 2.6) - .3);      // r：站多近才按得到；崖上的花草旁邊兩三公尺有路不等於採得到
     if (XX.people && XX.people.list) for (const n of XX.people.list) { const p = XX.people.posOf(n); if (p) add('人 ' + n.name, p.x, p.z, p.y, 'p'); }
     return out;
   },
@@ -44,7 +44,7 @@ const T = {
      _.legStart(P,[{x:0,z:0,r:.01,y:-9999}],.01,6.9e6,0,false);const o=out[map]={r:_.legStep(1e18),none:[],lines:[]},st=_.stamp();
      const g=N.graph(map).N.map(n=>[n.x,n.y,n.z]);const near=(x,y,z,R)=>g.some(n=>hyp(n[0]-x,n[2]-z)<R&&Math.abs(n[1]-y)<4);
      const paths=[];for(const t of TG){let b=0,bd=9;for(let i=_.ci(t.x-3);i<=_.ci(t.x+3);i++)for(let j=_.ci(t.z-3);j<=_.ci(t.z+3);j++)for(const r of _.recs(i,j))if(_.STP[r]===st&&_.DONE[r]&&(t.y==null||Math.abs(_.RY[r]-t.y)<3)){const d=hyp(_.cx(i)-t.x,_.cx(j)-t.z);if(d<bd){bd=d;b=r}}
-      if(!b||bd>3.2){o.none.push(t.id+'@'+[t.x|0,t.z|0]);continue}const p=[];for(let r=b;r;r=_.PAR[r])p.push([_.cx(_.iOf(r)),_.RY[r],_.cx(_.jOf(r))]);p.reverse();paths.push([t.id,p])}
+      if(!b||bd>(t.r||3.2)){o.none.push(t.id+'@'+[t.x|0,t.z|0]);continue}const p=[];for(let r=b;r;r=_.PAR[r])p.push([_.cx(_.iOf(r)),_.RY[r],_.cx(_.jOf(r))]);p.reverse();paths.push([t.id,p])}
      paths.sort((a,b)=>b[1].length-a[1].length);
      for(const [id,p] of paths){let i=0;while(i<p.length){while(i<p.length&&near(...p[i],9))i++;let j=i;while(j<p.length&&!near(...p[j],9))j++;if(j-i>50){const q=p.slice(Math.max(0,i-12),Math.min(p.length,j+12));
        // simplify: greedy, keep deviation <1.2 and dy

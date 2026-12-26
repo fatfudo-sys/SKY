@@ -2,9 +2,10 @@
 // 找路與自動前往的測試：主角由幾個常見的起點，請 XX.auto 走去真正的人、攤位、門、傳送陣，用 XX.debug.step 跑整個遊戲直到停下。
 //
 //   node tools/test-nav.mjs [--file built.html] [--areas sect,town,plain,qzCity] [--n 14] [--only 字] [--near 1] [--walls 1]
-//                           [--quality low] [--out result.json] [--ways src/xx/78-navways.js]
+//                           [--rules 0] [--from 起點] [--quality low] [--out result.json] [--ways src/xx/78-navways.js]
 //
 // 每區 n 個目標（均勻挑），起點輪流換。印出：到了沒有、走了幾秒、重算、卡住、穿牆、落水、每幀找路最多幾毫秒。
+// --rules 0 不跑停下的規矩（只重跑某幾個目標、只重算 --ways 時省時間；--areas none 就不走任何目標）。
 // 說走路到不了的目標，最後把整張地圖走遍一次來核對（--ways 另外寫出補充路線的檔案）。
 // 結束碼 1 = 到達率低於 95%、穿牆、落水、找路單幀超過 --maxms（預設 12，軟體繪圖的機器上含其他程式的干擾）或頁面錯誤。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
@@ -32,14 +33,14 @@ try {
   const page = await br.newPage({ viewport: { width: 640, height: 360 } }); page.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 500))); page.on('console', m => { if (m.type() === 'error' && !/Failed to load|net::ERR|fonts/.test(m.text())) errs.push(m.text().slice(0, 500)); });
   await page.addInitScript({ path: path.join(ROOT, 'tools/perf-inject.js') }); await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 0 });
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };
-  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 300000, 'boot');
+  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 900000, 'boot: loading screen stuck');
   await page.evaluate(() => { const b = document.querySelector('[data-a=new]'); if (b) b.click(); const k = document.querySelector('#xhNewG [data-a=skip]'); if (k) k.click(); });
-  await until(() => { try { if (XX.creator && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && (HERO.ready || HERO.kind === 'fallback'); }, 180000, 'play');
-  await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 90000, 'loop');
+  await until(() => { try { if (XX.creator && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && (HERO.ready || HERO.kind === 'fallback'); }, 600000, 'play');
+  await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 300000, 'loop');
   await page.evaluate(q => { __PERF.armClock(); window.autoQuality = function () { }; XX.setQuality(q); XX.setState('play'); XX.debug.setLevel(20); }, A.quality || 'low');
   if (A.walls !== '0') await page.addScriptTag({ path: path.join(ROOT, 'tools/test-walls-page.js') }); await page.addScriptTag({ path: path.join(ROOT, 'tools/test-nav-page.js') });
-  for (const [n, ok, m] of await page.evaluate(() => NAVT.stops())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + m.join('；'))); }
-  for (const [n, ok, m] of await page.evaluate(() => NAVT.outs())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + JSON.stringify(m))); }
+  if (A.rules !== '0') for (const [n, ok, m] of await page.evaluate(() => NAVT.stops())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + m.join('；'))); }
+  if (A.rules !== '0') for (const [n, ok, m] of await page.evaluate(() => NAVT.outs())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + JSON.stringify(m))); }
   await page.evaluate(() => NAVT.load('city')); const all = await page.evaluate(() => NAVT.list()), areas = (A.areas || 'sect,town,plain,qzCity').split(','), res = []; log(`目標 ${all.length} 個`);
   if (A.near !== '0') for (const s of ['hall', 'town', 'den', 'city', 'market', 'mine']) { await page.evaluate(q => NAVT.load(q), s); log('近處 ' + s + ' ' + JSON.stringify(await page.evaluate(q => NAVT.near(q, 60), s))); }
   for (const a of areas) {
