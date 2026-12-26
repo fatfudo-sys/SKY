@@ -51,6 +51,8 @@ body.touch #xt #xhMapW{position:absolute;left:calc(var(--sl) + 12px);top:calc(va
 #xtMenuB i{position:absolute;left:12px;right:12px;height:2px;border-radius:2px;background:#ecd391}#xtMenuB i:nth-child(1){top:15px}#xtMenuB i:nth-child(2){top:21px}#xtMenuB i:nth-child(3){top:27px}
 #xt #xhQuest{position:absolute;left:calc(var(--sl) + 10px);top:calc(var(--st) + 36px + var(--map));width:auto;max-width:min(250px,calc(50vw - 150px - var(--sl)*.5));height:30px;margin:0;padding:0 12px 0 6px;align-items:center;gap:7px;pointer-events:auto;touch-action:none;opacity:1;
   background:linear-gradient(90deg,rgba(18,12,8,.66),rgba(18,12,8,.42) 70%,rgba(18,12,8,0));border-radius:15px 0 0 15px;white-space:nowrap}
+#xt #xhQuest::after{content:'';position:absolute;inset:-6px -4px}                                 /* 手指按得到的範圍 ≥ 42 px 高 */
+#xt #xhQuest .go{font-size:11.5px;margin:0}#xt #xhQuest .go .ar{border-width:5px 0 5px 7px}
 #xt #xhQuest .xh-seal{margin:0;font-size:12px;border-radius:50%}
 #xt #xhQuest>div{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
 #xt #xhQuest b{display:none}                                        /* the chapter title is in the 選單 panel */
@@ -298,7 +300,8 @@ qm.prepend(head, closeB); { const mm = $('[data-qm=mouse]', qm); if (mm) mm.styl
 // every tap target here answers to its own pointer. touchend is cancelled, so no late click can land on the panel that just opened under the finger.
 // ---------------------------------------------------------------------------------------------------------------
 const TAP = '.xt-b,#xhMapW,#xhQuest,#xtWay,#xhHint .sk,#mjBar button,#xxBondStop', downs = new Map();
-const act = new Map([[menuB, () => XX.hud.setQuickMenu(true)], [quest, () => $('[data-qm=saga]', qm).click()], [way, cycleWay], [$('button', chat), () => { XX.mp.open(); const c = $('#xxMpPanel .mp-bd'); if (c) c.scrollTop = 1e5; }], [closeB, () => XX.hud.setQuickMenu(false)]]);
+let questT = 0; quest.addEventListener('pointerdown', () => { questT = performance.now(); });      // 點一下：自動前往（78-walk.js）；長按：任務錄
+const act = new Map([[menuB, () => XX.hud.setQuickMenu(true)], [quest, () => { const lg = performance.now() - questT > 480; if (lg || !(XX.auto && XX.auto.questWalk)) $('[data-qm=saga]', qm).click(); else XX.auto.questWalk(); }], [way, cycleWay], [$('button', chat), () => { XX.mp.open(); const c = $('#xxMpPanel .mp-bd'); if (c) c.scrollTop = 1e5; }], [closeB, () => XX.hud.setQuickMenu(false)]]);
 for (const [b, src] of TOPB) act.set(b, () => src.click());
 function rel(id) { const d = downs.get(id); if (d) { d.classList.remove('dn'); downs.delete(id); } return d; }
 D.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest(TAP); if (t) { rel(e.pointerId); downs.set(e.pointerId, t); t.classList.add('dn'); } }, true);

@@ -1,0 +1,64 @@
+// test-nav.mjs 注入遊戲頁面的測試程式（window.NAVT）：把主角放到起點，請 XX.auto 走去目標，用 XX.debug.step 跑真正的遊戲。
+//   判定不問找路模組：穿牆用 test-walls-page.js 的線段對三角面；到了沒有，看 XX.playerFx 那個互動點是不是真的在範圍內。
+(() => {
+'use strict';
+const P = S.player, hyp = Math.hypot, wait = ms => new Promise(r => setTimeout(r, ms));
+const START = { gate: [0, -50], hall: [0, -14], maple: [140, 0], town: [0, -226], quay: [0, -330], den: [-228, -246], tomb: [120, 90],
+  city: 'qz_city', village: 'qz_forest', market: 'qz_market', lake: 'qz_lake', mine: 'qz_mine' };
+const spot = v => { if (Array.isArray(v)) return v; const s = XX.qingming.spots[v], O = XX.qingming.O; return s.wx != null ? [s.wx, s.wz] : [O.x - s.x, O.z + s.z]; };
+const T = {
+  // 目標：互動點（人、攤位、傳送陣、碼頭…）加上人物名冊；相距 6 m 內只留一個
+  list() {
+    const N = XX.nav;
+    const out = [], add = (id, x, z, y, g) => { if (!isFinite(x) || !isFinite(z)) return; const m = N.mapOf(x, z); if (m !== 'up' && m !== 'qz') return; if (out.some(o => hyp(o.x - x, o.z - z) < 6)) return; const O = XX.qingming.O, U = O.x - x, V = z - O.z, city = m === 'qz' && U > -430 && U < -118 && V > -124 && V < 170; out.push({ id, x, z, y, g, area: city ? 'qzCity' : m === 'qz' ? 'plain' : z < -185 ? 'town' : 'sect' }); };
+    for (const o of XX.playerFx.interactables) if (o && !o.off && o.id) add(String(o.id), o.x, o.z, isFinite(o.y) && o.y != null ? o.y : undefined, 'i');
+    if (XX.people && XX.people.list) for (const n of XX.people.list) { const p = XX.people.posOf(n); if (p) add('人 ' + n.name, p.x, p.z, p.y, 'p'); }
+    return out;
+  },
+  start(name, area) { const L = area === 'sect' ? ['gate', 'hall', 'town', 'maple'] : area === 'town' ? ['town', 'quay', 'gate', 'den'] : area === 'qzCity' ? ['city', 'market', 'village'] : ['city', 'lake', 'market', 'mine']; return name || L; },
+  async load(name) { const N = XX.nav; const s = spot(START[name] || name); XX.teleport(s[0], s[1], 0); if (XX.solid.resetHero) XX.solid.resetHero(); for (let i = 0; i < 700; i++) { XX.debug.step(1, 1 / 30); if (i % 12 === 0) await wait(4); if (i > 40 && (N.mapOf(P.x, P.z) !== 'qz' || XX.qzKit && XX.qzKit.on)) break; } P.vx = P.vz = 0; },
+  async go(t, from, o) {
+    const N = XX.nav; o = o || {}; const lim = o.lim || 420, dt = 1 / 30, st = N.stats, W = XX.auto.walker; await T.load(from); { const id = t.id, q = t.g === 'p' ? null : XX.playerFx.interactables.find(q => q && q.id === id && !q.off && hyp(q.x - t.x, q.z - t.z) < 60); if (q) { const t1 = t; t = { id, area: t1.area, get x() { return q.x; }, get z() { return q.z; }, get y() { return q.y != null && isFinite(q.y) ? q.y : undefined; } }; } else if (t.g === 'p') { const n = XX.people.of(id.slice(2)), a = t.area; let c = XX.people.posOf(n) || t, k = 0; const up = () => { if (++k % 30 === 0) c = XX.people.posOf(n) || c; return c; }; t = { id, area: a, get x() { return up().x; }, get z() { return c.z; }, get y() { return c.y; } }; } } const a = [P.x, P.y, P.z], d0 = hyp(t.x - P.x, t.z - P.z), r = { id: t.id, area: t.area, from, straight: Math.round(d0) };
+    const c0 = { ...W.cnt }, says = []; const T0 = XX.ui.toast; XX.ui.toast = m => { says.push(String(m)); return T0(m); }; let sec = 0, walls = [], wet = 0, first = -1, hits = 0, max = 0, frames = 0, tot = 0, dist = 0, slow = 0; const tick = N.tick; N.tick = () => { const q = __PERF.realNow(); tick(); const e = __PERF.realNow() - q; if (N.busy() || e > .05) { frames++; tot += e; if (e > max) max = e; if (e > 3) slow++; } };
+    try {
+      const press = () => XX.auto.walkTo(t, { text: '' }); if (!press()) { r.state = hyp(t.x - P.x, t.z - P.z) < 5 ? 'near' : 'no'; r.say = says.join('；'); return r; }
+      let px = P.x, py = P.y, pz = P.z, res = XX.solid.stats.rescues | 0;
+      while (sec < lim) {
+        XX.player.hp = XX.player.hpMax; if (!o.hits) XX.player.invuln = 9; XX.debug.step(1, dt); sec += dt; const m = hyp(P.x - px, P.z - pz); if (first < 0 && hyp(P.x - a[0], P.z - a[2]) > .5) first = sec; dist += m; if (P.swim) wet += dt;
+        if (m > 3) r.jump = [px, pz, P.x, P.z].map(Math.round); else if (m > .001) { const c = NAVT.pass ? WALLS.pass(px, py + 1, pz, P.x, P.y + 1, P.z) : null; if (c) walls.push([c.x, c.y, c.z].map(v => +v.toFixed(1)).join()); } px = P.x; py = P.y; pz = P.z;
+        if (!XX.auto.walking) { if (says.some(s => /遇襲/.test(s)) && hits < 30) { hits++; says.length = 0; for (const e of XX.enemies) if (e.alive && hyp(e.x - P.x, e.z - P.z) < 30 && e.x !== t.x) e.aggro = false; for (let i = 0; i < 20; i++) XX.debug.step(1, dt); if (!press()) break; continue; } break; }
+        if ((sec * 30 | 0) % 60 === 0) await wait(0);
+      }
+      const d = hyp(t.x - P.x, t.z - P.z); XX.auto.stopWalk(''); for (let i = 0; i < 15; i++) XX.debug.step(1, dt); const cur = XX.playerFx.currentInteractable(), io = XX.playerFx.interactables.find(q => q && q.id === t.id && !q.off), rr = io ? io.r || 2.6 : 6.3;
+      Object.assign(r, { state: d <= rr + .15 && Math.abs((t.y == null ? P.y : t.y) - P.y) < 3 ? 'ok' : sec >= lim ? 'time' : 'stop', d: +d.toFixed(1), tries: W.job && W.job.tries, prompt: !!(cur && (cur === io || hyp(cur.x - t.x, cur.z - t.z) < 3)), sec: +sec.toFixed(1), dist: Math.round(dist), first: +first.toFixed(2), replans: W.cnt.replans - c0.replans, stucks: W.cnt.stucks - c0.stucks, hits, walls, wet: +wet.toFixed(1), resc: (XX.solid.stats.rescues | 0) - res, at: [P.x, P.y, P.z].map(v => +v.toFixed(1)), say: says.join('；'), max: +max.toFixed(2), ms: +tot.toFixed(1), frames, slow, face: +Math.abs(Math.atan2(Math.sin(Math.atan2(t.x - P.x, t.z - P.z) - P.yaw), Math.cos(Math.atan2(t.x - P.x, t.z - P.z) - P.yaw))).toFixed(2) });
+      return r;
+    } finally { XX.player.invuln = 0; N.tick = tick; XX.ui.toast = T0; if (XX.auto.walking) XX.auto.stopWalk(''); }
+  },
+  // 離開道路的走法：由城、鎮往外把走得到的地方全部走一遍，取到每個目標的最短路，留下道路圖上沒有的那幾段（78-navways.js 的資料；格子要開大，見 test-nav.mjs --ways）
+  async ways() {
+    const N = XX.nav, _ = N._; N.anchors.length = 0;const out={};
+    for(const [map,sx,sz,load] of [['up',0,-226,'town'],['qz',1458,326,'city']]){
+     await T.load(load);XX.teleport(sx,sz,0);XX.debug.step(10,1/30);N.regraph();_.fns();_.fresh();N.clear();
+     const TG=map==='up'?T.list().filter(t=>t.area==='sect'||t.area==='town'):T.list().filter(t=>t.area==='plain'||t.area==='qzCity');
+     _.legStart(P,[{x:0,z:0,r:.01,y:-9999}],.01,6.9e6,0,false);const o=out[map]={r:_.legStep(1e18),none:[],lines:[]},st=_.stamp();
+     const g=N.graph(map).N.map(n=>[n.x,n.y,n.z]);const near=(x,y,z,R)=>g.some(n=>hyp(n[0]-x,n[2]-z)<R&&Math.abs(n[1]-y)<4);
+     const paths=[];for(const t of TG){let b=0,bd=9;for(let i=_.ci(t.x-3);i<=_.ci(t.x+3);i++)for(let j=_.ci(t.z-3);j<=_.ci(t.z+3);j++)for(const r of _.recs(i,j))if(_.STP[r]===st&&_.DONE[r]&&(t.y==null||Math.abs(_.RY[r]-t.y)<3)){const d=hyp(_.cx(i)-t.x,_.cx(j)-t.z);if(d<bd){bd=d;b=r}}
+      if(!b||bd>3.2){o.none.push(t.id+'@'+[t.x|0,t.z|0]);continue}const p=[];for(let r=b;r;r=_.PAR[r])p.push([_.cx(_.iOf(r)),_.RY[r],_.cx(_.jOf(r))]);p.reverse();paths.push([t.id,p])}
+     paths.sort((a,b)=>b[1].length-a[1].length);
+     for(const [id,p] of paths){let i=0;while(i<p.length){while(i<p.length&&near(...p[i],9))i++;let j=i;while(j<p.length&&!near(...p[j],9))j++;if(j-i>50){const q=p.slice(Math.max(0,i-12),Math.min(p.length,j+12));
+       // simplify: greedy, keep deviation <1.2 and dy
+       const s=[q[0]];let a=0;while(a<q.length-1){let e=Math.min(q.length-1,a+44);for(;e>a+1;e--){let bad=false;for(let k=a+1;k<e&&!bad;k++){const t=(k-a)/(e-a),dx=q[a][0]+(q[e][0]-q[a][0])*t-q[k][0],dz=q[a][2]+(q[e][2]-q[a][2])*t-q[k][2];if(hyp(dx,dz)>2)bad=true}if(!bad)break}s.push(q[e]);a=e}
+       o.lines.push(s.map(v=>v.map(Math.round)));for(let k=0;k<q.length;k+=8)g.push(q[k]);}i=Math.max(j,i+1)}}
+     o.n=o.lines.length;o.pts=o.lines.reduce((a,l)=>a+l.length,0)}
+    return out
+  },
+  // 近處的找路（自動戰鬥、採集用）：一個點、附近 6～60 m 的站得住的地方，量每次花多少
+  near(name, n) {
+    const N = XX.nav;
+    const s = spot(START[name] || name), out = []; XX.teleport(s[0], s[1], 0); XX.debug.step(3, 1 / 30); let sd = 7; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let k = 0; k < n; k++) { const a = R() * 6.283, d = 6 + R() * 54, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; const j = N.find({ x, z }, { r: 1.5, max: 9000 }); let f = 0, m = 0; while (j.state === 'run' && f++ < 3000) { const q = __PERF.realNow(); N.tick(); m = Math.max(m, __PERF.realNow() - q); } out.push({ d, st: j.state, why: j.why, ms: j.ms, f, m }); }
+    const ok = out.filter(o => o.st === 'ok'), q = (L, p) => { const v = L.map(o => o.ms).sort((a, b) => a - b); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * p))].toFixed(2) : 0; }; return { n, ok: ok.length, med: q(ok, .5), p90: q(ok, .9), max: q(ok, 1), failMed: q(out.filter(o => o.st !== 'ok'), .5), framesMax: Math.max(...out.map(o => o.f)), msFrameMax: +Math.max(...out.map(o => o.m)).toFixed(2) };
+  }
+};
+window.NAVT = T; XX.nav.now = __PERF.realNow; T.pass = !!window.WALLS;
+})();

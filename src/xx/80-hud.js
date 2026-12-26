@@ -698,8 +698,24 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhCoin.on{display:flex}#xhCoin.pop span{display:inline-block;animation:xhPop .4s}
 #xhCoin::before{content:'';width:12px;height:12px;border-radius:50%;background:linear-gradient(#3a2a12,#3a2a12) center/4px 4px no-repeat,radial-gradient(circle,#f6e2a0,#c8963a 70%,#8a6020);box-shadow:0 0 5px rgba(240,200,110,.55),inset 0 0 0 1px rgba(90,60,20,.6)}
 #xhCoin em{font-style:normal;font-size:11px;opacity:.85;letter-spacing:.1em}
-#xhQuest{display:none;align-self:flex-end;max-width:230px;margin-top:14px;padding:8px 14px 9px 10px;gap:9px;align-items:flex-start;background:${B_DARK} center/100% 100% no-repeat;color:#fff6e2;text-shadow:0 1px 2px #000;pointer-events:none}
+#xhQuest{display:none;align-self:flex-end;max-width:230px;margin-top:14px;padding:8px 14px 9px 10px;gap:9px;align-items:flex-start;background:${B_DARK} center/100% 100% no-repeat;color:#fff6e2;text-shadow:0 1px 2px #000}
 #xhQuest.on{display:flex}#xhQuest.pop{animation:xhQpop .9s}
+/* 任務條可以按：自動前往（78-walk.js）。右邊的小箭頭／「點此前往」；走的時候金邊、三個腳步輪流亮 */
+#xhQuest{pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#xhQuest:hover{filter:brightness(1.12)}#xhQuest:active{filter:brightness(1.25)}#xhQuest:focus-visible{outline:2px solid #f0d790;outline-offset:2px}
+#xhQuest .go{flex:none;align-self:center;display:flex;align-items:center;gap:5px;font:600 11.5px/1 ${SERIF};letter-spacing:.06em;color:#ecd391;white-space:nowrap}
+body.touch #xhQuest .go .k,body.xp-pad #xhQuest .go .k{display:none}
+#xhQuest .go .ar{width:0;height:0;border:5px solid transparent;border-left:7px solid #ecd391;border-right:0}
+#xhQuest .go .st{display:none;gap:3px}#xhQuest .go .st s{width:5px;height:5px;border-radius:50%;background:#f3dd9c;opacity:.25;animation:xhStep 1.2s linear infinite}
+#xhQuest .go .st s:nth-child(2){animation-delay:.2s}#xhQuest .go .st s:nth-child(3){animation-delay:.4s}
+@keyframes xhStep{0%,60%,100%{opacity:.25;transform:none}20%{opacity:1;transform:scale(1.35)}}
+#xhQuest.going{opacity:1!important}#xhQuest.going .go .st{display:flex}body:not(.touch) #xhQuest.going .go .st{order:-1;margin-right:auto}#xhQuest.going .go .ar{display:none}#xhQuest.going i{color:#f3dd9c}
+#xhQuest.nogo .go{display:none}
+body:not(.touch) #xhQuest{flex-wrap:wrap;row-gap:4px}body:not(.touch) #xhQuest>div{flex:1 1 0;min-width:0}body:not(.touch) #xhQuest .go{flex:1 0 100%;justify-content:flex-end;padding:5px 2px 0 0;border-top:1px solid rgba(236,211,145,.28)}
+#xhQuest .go .xh-kbd{min-width:16px;height:16px;line-height:15px;padding:0 3px;font-size:10.5px;margin:0}
+body:not(.touch) #xhQuest.going{filter:drop-shadow(0 0 5px rgba(236,200,110,.75))}body:not(.touch) #xhQuest.going .go{border-top-color:#ecd391}
+body.touch #xhQuest.going{border-radius:15px!important;box-shadow:inset 0 0 0 1px #d9b660,0 0 10px rgba(232,196,110,.5)}
+@media (prefers-reduced-motion:reduce){#xhQuest .go .st s{animation:none;opacity:.9}}
 @keyframes xhQpop{0%{transform:translateX(16px);opacity:0}40%{transform:none;opacity:1;filter:brightness(1.5)}}
 #xhQuest .xh-seal{font-size:13px;margin-top:1px}
 #xhQuest b{display:block;font:700 14px/1.3 ${KAI};letter-spacing:.18em;color:#ecd391}
@@ -814,7 +830,7 @@ const root = h('div', null,
   '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
   '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div><div class="xp xp2" style="display:none"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
   '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhClock"></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
-  '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
+  '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div><span class="go"><span class="xh-kbd k">H</span><span class="tx"></span><span class="ar"></span><span class="st"><s></s><s></s><s></s></span></span></div></div>' +
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
   '<div id="xhTg"><div class="t"><span class="el"></span><span class="nm"></span><span class="xh-chip lv"></span><span class="xh-chip eli">精英</span><span class="lk"></span></div>' +
   '<div class="xh-bar"><u></u><i></i><span></span></div><div class="st"></div></div>' +
@@ -1283,6 +1299,7 @@ const QM_ITEMS = [
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
+  ['go',     '往', '前往任務', 'H',   () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }],      // 自動走到任務地點（78-walk.js）
   ['saga',   '務', '任務錄',   'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
@@ -1388,8 +1405,14 @@ function updTown() {
   let d = '';
   if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
   else if (q.target && isFinite(q.target.x)) { const t = XX.interior && XX.interior.active ? XX.interior.wayTo(q.target) : q.target, m = Math.hypot(t.x - P.x, t.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
+  const A = XX.auto, w = !!(A && A.walking), go = w ? (TOUCH ? '停' : '停下') : A && A.seen && A.seen() < 3 && q.target ? (TOUCH ? '前往' : '點此前往') : TOUCH ? '' : '前往', no = !(A && A.questWalk) || !q.target && !/按 N/.test(q.text);
+  if (w) { const f = A.walkInfo(), z = f.left / 3.3; d = f.state === 'plan' && !(z > 0) ? '尋路中…' : '前往中' + (z > 8 ? (TOUCH ? '・' : '・約 ') + Math.round(z) + ' 丈' : ''); } else if (TOUCH && d) d = d.replace('約 ', '');
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
+  if (w !== qt.w) { qt.w = w; qtEl.classList.toggle('going', w); qtEl.setAttribute('aria-pressed', w); } if (no !== qt.no) { qt.no = no; qtEl.classList.toggle('nogo', no); }
+  if (go !== qt.g) { qt.g = go; $('.go .tx', qtEl).textContent = go; }
 }
+const questBar = $('#xhQuest'); questBar.setAttribute('role', 'button'); questBar.setAttribute('aria-label', '自動前往任務地點'); questBar.title = '自動前往（H），再按一次停下';
+if (!TOUCH) { shield(questBar); onTap(questBar, () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }, 'questWalk'); }      // 觸控的點按在 81-touch-ui.js
 // [XX route] 千級天梯 step counter (route.md §6.2): top-centre scroll, Chinese numerals, 0-1000 bar with 10 landing ticks
 const zhNum = n => {
   n = n | 0; if (n <= 0) return '零'; const dg = '零一二三四五六七八九', th = (n / 1000) | 0, hu = ((n % 1000) / 100) | 0, te = ((n % 100) / 10) | 0, on = n % 10;
@@ -2068,12 +2091,12 @@ function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
   if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('降')) + row('閃避（無敵）', K('閃')) +
     '<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', '選單 → ' + K('坐')) + row('交談・查看', '點右側互動鈕') +
-    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('任務錄', '點任務列') + row('其餘卷宗・設定', K('選單'));
+    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('自動前往任務地點', '點任務列') + row('任務錄', '長按任務列') + row('其餘卷宗・設定', K('選單'));
   const k = a => K(keyName(a));
   return '<h4>行動</h4>' + row('移動', K('W') + K('A') + K('S') + K('D')) + row('奔跑', K('Shift')) + row('跳躍・二段跳', k('jump')) + row('御劍飛行', '空中再按 ' + k('jump')) +
     row('飛行升・降', k('jump') + ' / ' + k('descend')) + row('閃避（無敵）', k('dodge')) + row('轉動視角・縮放', '拖曳滑鼠・滾輪') + row('打坐回復', K(keyName('meditate') || 'Z')) +
     '<h4>戰鬥</h4>' + row('普攻三連', '左鍵 / ' + k('attack')) + row('近戰技', k('melee')) + row('遠程技', k('ranged') + ' / 右鍵') + row('增益技', k('buff')) + row('服丹（耗靈石）', k('pill')) + row('鎖定・切換目標', k('lock') + ' / 中鍵') + row('互動・交談', k('interact')) +
-    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('選單・關閉', K('Esc'));
+    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('自動前往任務地點', k('autoWalk') + ' / 點任務列') + row('選單・關閉', K('Esc'));
 }
 const hpEl = panel('xhHelp', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>', oEl);
 M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML(); } };
@@ -2718,7 +2741,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }
