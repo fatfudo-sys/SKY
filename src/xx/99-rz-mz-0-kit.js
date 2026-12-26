@@ -7,7 +7,7 @@
   const XX = window.XX, Z = XX && XX.mz, K = XX && XX.qzKit; if (!Z || !K || !K.parts) return;
   const M = K.M, P = K.parts, hyp = Math.hypot, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, lerp = Z.lerp, clamp = Z.clamp, rng = P.rng;
   // 色：乘在材質上的倍率。石色要在月光下讀得出塊面，所以不取純黑
-  const C = Z.C = { stone: [.49, .47, .51], pale: [.64, .615, .66], deep: [.30, .29, .325], floor: [.44, .425, .46], tile: [.29, .29, .345], ridge: [.36, .345, .40], lacq: [.40, 1.0, 1.1], lacqR: [.72, .62, .60], wood: [.40, .36, .36], iron: [.62, .60, .63], bronze: [.80, .66, .50], cloth: [.50, .050, .055], clothB: [.13, .12, .135], sign: [1.55, .30, .10], drop: [1.8, .80, .20], glow: [1, .15, .05], fire: [1, .55, .20], rock: [.44, .42, .47], water: [.30, .018, .022], board: [.20, .165, .165], latt: [.34, .29, .29] };
+  const C = Z.C = { stone: [.49, .47, .51], pale: [.64, .615, .66], deep: [.30, .29, .325], floor: [.33, .335, .385], tile: [.29, .29, .345], ridge: [.36, .345, .40], lacq: [.40, 1.0, 1.1], lacqR: [.72, .62, .60], wood: [.40, .36, .36], iron: [.62, .60, .63], bronze: [.80, .66, .50], cloth: [.50, .050, .055], clothB: [.13, .12, .135], sign: [1.55, .30, .10], drop: [1.8, .80, .20], glow: [1, .15, .05], fire: [1, .55, .20], rock: [.44, .42, .47], water: [.30, .018, .022], board: [.20, .165, .165], latt: [.34, .29, .29] };
   const LC = { fire: [1, .46, .17], red: [1, .17, .07], cold: [.55, .62, .9] };
   Z.LC = LC;
   // ---- 擺放 ----

@@ -203,7 +203,7 @@ float d=distance(uCam,vW);
   float lip=1.-smoothstep(.0,.16,fc);n=normalize(n-B*(lip*.55-.10)*kv);ao*=1.-.50*kv*smoothstep(.80,1.,fc);
   if(vM==5)alb=mix(alb,XM_MEAN[L].rgb*vC,.6);alb*=mix(1.,.74+.44*h,(vM==5?.22:.35)+(vM==5?.2:.5)*k*kv);alb=mix(alb,alb*vec3(1.16,1.0,.86),step(.90,h2)*.8*k*kv);alb*=1.+.12*lip*kv;
   float ms=smoothstep(.50,.80,vnoise(vW.xz*.55+sd*20.)*.62+vnoise(vW.xz*2.3)*.30+(on>.5?0.:.10)+.12*(1.-fc)*kv+.10*(1.-smoothstep(0.,2.4,vU.y)));
-  alb=mix(alb,vec3(.235,.255,.125)*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
+  alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.235,.255,.125))*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
   float li=smoothstep(.66,.74,vnoise(vW.xz*7.3+31.)*.7+vnoise(vW.xz*19.)*.3)*(1.-ms);alb=mix(alb,vec3(.52,.53,.47),li*.35*smoothstep(.05,.01,px*.27));}
  else if(vM==6){                                                // lime plaster: rain streaks, splash, spalls down to the mud and straw
   float H=ax/16.,dn=max(H-vU.y,0.),st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+vnoise(vec2(vU.x*13.,vU.y*.5+sd*9.))*.4;

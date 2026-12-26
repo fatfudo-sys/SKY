@@ -76,7 +76,7 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
   float cv=U.y/.21+(on>.5?0.:.5)+(sh2-.5)*.22,cid=floor(cv),fc=cv-cid,h=hash12(vec2(row*2.+on,cid)+sd*17.);
   if(M==3)ao*=mix(1.,on>.5?1.-.30*smoothstep(.16,.27,a):.50+.30*smoothstep(.29,.5,a),k)*mix(.82,1.,k);else if(M==4)ao*=mix(.86,.52+.42*smoothstep(.28,.5,a),k);
   ao*=1.-.50*kv*smoothstep(.80,1.,fc);alb*=mix(1.,.74+.44*h,(M==5?.22:.35)+(M==5?.2:.5)*k*kv)*(1.+.20*(1.-smoothstep(0.,.16,fc))*kv)*(.92+.16*n1);
-  float ms=smoothstep(.50,.80,vnoise(W.xz*.55+sd*20.)*.62+n1*.30+(on>.5?0.:.10)+.10*(1.-smoothstep(0.,2.4,U.y)));alb=mix(alb,vec3(.223,.242,.119),ms*.62);}
+  float ms=smoothstep(.50,.80,vnoise(W.xz*.55+sd*20.)*.62+n1*.30+(on>.5?0.:.10)+.10*(1.-smoothstep(0.,2.4,U.y)));alb=mix(alb,W.y<-1.&&length(W.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.223,.242,.119),ms*.62);}
  else if(M==6||M==7){float st=vnoise(vec2(U.x*3.7+sd*50.,U.y*.16))*.6+n1*.4,H=max(U.y,0.);
   if(M==6){float dn=max(ax/16.-U.y,0.),dirt=clamp(smoothstep(.42,.85,st)*exp(-dn*.75)*.8+exp(-H*2.6)*.75,0.,1.)*step(.5,ax);alb*=mix(vec3(1.),vec3(.60,.56,.48),dirt*.75)*vec3(.86,.845,.815)*(.86+.24*n1);}
   else{alb=mix(alb,vec3(.20,.22,.12),exp(-H*1.5)*smoothstep(.35,.75,n1)*.5)*(1.-.24*smoothstep(.52,.9,st))*(.92+.18*n1);}}
