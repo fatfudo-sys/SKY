@@ -130,7 +130,7 @@ function jadeTop(b, lod, r) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const E = W + .62; b.mat(M.CERAMIC, GOLD).aux(0); b.lathe(sx * E, 2.52, sz * E, [[.040, 0], [.036, .008], [.026, .045], [.013, .065], [0, .072]], lod ? 6 : 10); b.pole([sx * E, 2.59, sz * E], [sx * E, 2.74, sz * E], .003, .003, 3); paint(b, [.70, .18, .14]); b.lathe(sx * E, 2.42, sz * E, [[.006, 0], [.013, .03], [0, .10]], 5); } void r;
 }
 
-const GLIM = [null, { x: .9, y: 1.6, z: 1.3, r: 4.6, k: .85, col: [1, .70, .40], halo: .3 }, { y: 1.72, z: 1.1, r: 5.6, k: 1.05, col: [1, .70, .40], halo: 0 }, { y: 1.78, z: 1.0, r: 6.4, k: 1.2, col: [1, .66, .40], halo: 0 }];
+const GLIM = [null, { x: .9, y: 1.6, z: 1.3, r: 4.6, k: .85, col: [1, .70, .40], halo: .3 }, { y: 1.72, z: 1.1, r: 5.6, k: 1.4, col: [1, .70, .40], halo: 0 }, { y: 1.78, z: 1.0, r: 6.8, k: 1.75, col: [1, .66, .40], halo: 0 }];
 IN.kind('fc_guest', { looks: 3, lamp: o => GLIM[lvl(o.opt)], key: o => String(lvl(o)), size: PV.size, h: 2.4, contact: .4, inset: .2, lod: 2, noFade: 1, on: 'outdoor', onWhy: '要蓋在院子裡', placed(o) { if (o.col) { const i = XX.colliders.indexOf(o.col); if (i >= 0) XX.colliders.splice(i, 1); o.col = null; } }, build(b, o, lod) { const l = lvl(o), r = rng(.53 + l * .13); (l === 1 ? strawBase : l === 2 ? tileBase : jadeBase)(b, lod, r); } });
 IN.kind('fc_guest_top', { size: PV.size, h: 4, layer: 'rug', walk: 1, solid: false, contact: 0, lod: 2, noFade: 1, nobatch: 1, key: o => String(lvl(o)), build(b, o, lod) { const l = lvl(o), r = rng(.21 + l * .17); (l === 1 ? strawTop : l === 2 ? tileTop : jadeTop)(b, lod, r); } });
 H.facility('guest', { item: 'guest_home' });
@@ -165,6 +165,6 @@ IN._on.push({
 });
 Object.defineProperty(V, 'roof', { get: () => fd });
 // 蓋好先擺在留給它的位子：門朝院門那一側（docs/modules/home-earth.md）
-const WISH = { huang: [[15.5, 15.75, 3], [4.25, 15.75, 0]], xuan: [[20.25, 29.25, 3], [20.25, 22.5, 3]], di: [[22.5, 32, 3], [22.5, 32.5, 3]] };
+const WISH = { huang: [[15.5, 15.75, 3], [4.25, 15.75, 0]], xuan: [[20.25, 29.25, 3], [20.25, 22.5, 3]], di: [[23.25, 31.25, 3], [22.5, 32, 3], [22.5, 32.5, 3]] };
 { const f = H.facSpot; H.facSpot = function (id) { if (id === 'guest' && H.isHome()) for (const [x, z, r] of WISH[H.state().tier] || []) { const c = IN.canPlace('fc_guest', x, z, r, {}); if (c.ok && IN.allReach({ k: 'fc_guest', x: c.x, z: c.z, r })) return { x: c.x, z: c.z, r }; } return f.apply(this, arguments); }; }
 })();
