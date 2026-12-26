@@ -58,7 +58,7 @@ function recast(uid, idx) {
   if (!pool.length) { toast('沒有其他詞綴可抽。'); return { ok: false, reason: 'pool' }; }
   pay(c);
   const old = sp.af[idx], nw = pool[Math.floor(Math.random() * pool.length)];
-  sp.af[idx] = nw; TL.regenGear(uid); xpForge(12 + sp.g * 6); forgeFx(1 + Math.min(3, sp.g), true);
+  sp.af[idx] = nw; if (sp.ar) delete sp.ar[old]; TL.regenGear(uid); xpForge(12 + sp.g * 6); forgeFx(1 + Math.min(3, sp.g), true);
   toast('重鑄成功：「' + GG.AFFIXES[old][0] + '」→「' + GG.AFFIXES[nw][0] + '」');
   refresh(); return { ok: true, from: old, to: nw };
 }
@@ -117,6 +117,7 @@ function salvageGain(sp) {
 function salvage(uid) {
   const sp = guard(uid); if (!sp) return { ok: false, reason: 'missing' };
   if (TL.worn(uid)) { toast('先卸下再拆解。'); return { ok: false, reason: 'worn' }; }
+  if (sp.lk) { toast('這件上了鎖，先解鎖再拆解。'); return { ok: false, reason: 'lock' }; }
   if (ITEMS[uid].heir) { toast('傳世器每份存檔只有一件，不可拆解。'); return { ok: false, reason: 'heir' }; }
   const gain = salvageGain(sp), name = ITEMS[uid].name;
   TL.take(uid, 1);
@@ -177,7 +178,7 @@ function listFor(tab) {
     if (tab === 'infuse' && it.grade < 2) continue;
     if (tab === 'ascend' && it.grade >= NG - 1) continue;
     if (tab === 'spirit' && it.spirit) continue;
-    if (tab === 'salvage' && (it.heir || TL.worn(id))) continue;
+    if (tab === 'salvage' && (it.heir || TL.worn(id) || (specOf(id) || {}).lk)) continue;
     if (tab === 'recast' && (it.heir || !it.af.length)) continue;
     out.push(id);
   }

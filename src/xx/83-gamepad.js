@@ -321,7 +321,7 @@ XX.drawUI.push(function padShake() { if (!on || typeof HIT === 'undefined') retu
 // 7. menus: which panel is on top, and what can be focused in it
 // =====================================================================================================
 const CS = 'button,a[href],input:not([type=hidden]):not([type=file]),select,textarea,summary,[role=button],[data-a],[data-sel],[data-plot],[data-ins],.xp-nd';
-// k id · q selector (it exists only while open) · ex further elements · tabs LB/RB · sub LT/RT · item focus = select · go the main button of the selected item · x / y extra buttons · back what B does (default: the panel's own close button)
+// k id · q selector (it exists only while open) · ex further elements · tabs LB/RB · sub LT/RT · item focus = select · start where the ring begins, without a press · go the main button of the selected item · x / y extra buttons · back what B does (default: the panel's own close button)
 const esc_ = () => { EV.code = 'Escape'; XX.input('Escape', true, EV); XX.keys.delete('Escape'); };
 const skip = () => { const s = XX.state; esc_(); if (s === 'play' && XX.state === 'paused') XX.ui.close(); };      // Esc on a story card also opens the pause menu
 const RT_ = [
@@ -330,6 +330,12 @@ const RT_ = [
   { k: 'pad', q: '#xpPad.on', tabs: '.pt button', back: () => padClose() },
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
   // 煉丹、煉器（93-0-craft-kit.js）：對話框、演出、結果各自接手，再來才是整個畫面
+  // 三合升品（93-f-fuse-ui.js）：對話框、演出、照方自動合、挑詞綴、整個畫面
+  { k: 'fuD', q: '#xxFuse.on .ck-dlg.on', back: () => XX.fuseUi.back() },
+  { k: 'fuP', q: '#xxFuse.anim .fu-sk', none: true, ok: () => XX.fuseUi.act('skip', ''), back: () => XX.fuseUi.act('skip', ''), hint: [['@ok', '略過']] },
+  { k: 'fuR', q: '#xxFuse.on .fu-stop', none: true, ok: () => XX.fuseUi.act('stop', ''), back: () => XX.fuseUi.act('stop', ''), hint: [['@ok', '停']] },
+  { k: 'fuC', q: '#xxFuse.pick', tabs: '.fu-part button', start: '.fu-af', x: '.fu-pick .ck-go:not([disabled])', xn: '就這樣', back: () => XX.fuseUi.back() },
+  { k: 'fuse', q: '#xxFuse.on', tabs: '.fu-part button', sub: '.fu-act button', start: '.fu-it', x: '.fu-dk .ck-go:not([disabled])', xn: '合成', y: '.fu-dk [data-a=fill]', yn: '自動放入', yo: 1, back: () => XX.fuseUi.back() },
   { k: 'ckD', q: '.ck.on .ck-dlg.on', back: () => XX.craftKit.live().back() },
   { k: 'ckP', q: '.ck.play .ck-sk', none: true, ok: () => XX.craftKit.live().act('skip', ''), back: () => XX.craftKit.live().act('skip', ''), hint: [['@ok', '略過']] },
   { k: 'ckR', q: '.ck.res .ck-rs', back: () => XX.craftKit.live().back() },
@@ -346,7 +352,7 @@ const RT_ = [
   { k: 'mp', q: '#xxMpPanel.on' },
   { k: 'yh', q: '#xxYh.on' },
   { k: 'eq', q: '#xxEq.on', tabs: '.flt [data-a=flt]', sub: '.xx-sw button', item: '[data-a=item],[data-a=slot]', go: '.dt [data-a=act]:not([disabled])', stage: '.fig' },
-  { k: 'bag', q: '#xxBag.on', tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
+  { k: 'bag', q: '#xxBag.on', own: 1, tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
   { k: 'saga', q: '#xxSaga.on', tabs: 'nav button' },
   { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
@@ -411,6 +417,7 @@ function near(L) { if (!box) return L[0] || null; let b = null, bd = 1e9; for (c
 function first(L) {
   if (!L.length) return null; const g = s => L.find(e => e.matches(s));
   if (root.item) { const I = L.filter(e => e.matches(root.item)); if (I.length) return I.find(isOn) || I[0]; }
+  if (root.start && g(root.start)) return g(root.start);      // where the ring begins when a press does something (item would press it at once)
   if (root.k === 'over') return g('[data-a=n]') || g('.pri') || L[0];      // a question that costs something starts on 再想想
   if (root.k === 'xcdlg' && g('[data-a=n]')) return g('[data-a=n]');
   if (root.k === 'title') return g('.first') || g('.xh-mi') || L[0];
@@ -429,7 +436,8 @@ function enter(r, t) {
   if (r.k === 'over' && r.el.id === 'xhHelp') helpBlock();
   if (r.open) try { r.open(); } catch (e) { err('open', e); }
   if (r.map) MP.on = false;
-  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { const e = find(back, L); if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
+  // own: the page was opened for one item, and the remembered tile must not select another
+  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { let e = find(back, L); if (e && r.own && e.matches(r.item)) e = L.find(x => x.matches(r.item) && isOn(x)) || e; if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
 }
 function ensure() {      // the focus survives a redraw: same element, else its twin, else the nearest one
   if (!root || root.none) return; if (cur && cur.isConnected && !cur.disabled && vis(cur)) return;

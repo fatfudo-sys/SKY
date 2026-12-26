@@ -1283,6 +1283,7 @@ const QM_ITEMS = [
   ['map',    '圖', '輿圖',     'M',   () => openModal('map')],
   ['craft',  '丹', '煉丹',     'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open('alchemy'); }],
   ['forge',  '器', '煉器',     'U',   () => { if (XX.craft && XX.craft.open) XX.craft.open('forging'); }],
+  ['fuse',   '合', '三合升品', '',    () => { if (XX.fuseUi) XX.fuseUi.open(); }],      // 93-f-fuse-ui.js
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
@@ -1370,7 +1371,8 @@ function updSlow() {
     const sp = $('span', QM_BTNS.mp);
     if (sp && ms) sp.textContent = ms.status === 'online' ? ('在線 ' + (ms.peerCount + 1)) : '連線';
   }
-  if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial);
+  const dotFuse = !!(XX.fuseUi && XX.fuseUi.dot()); if (QM_BTNS.fuse) QM_BTNS.fuse.classList.toggle('dot', dotFuse);      // 只有還沒挑完的那件才亮，能升品不亮
+  if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial || dotFuse);
   try { updTown(); } catch (e) { XX.logErr('hud.town', e); }
 }
 // [XX town] coin chip (銅錢) + main-quest tracker, both driven by XX.townLife (absent = hidden)

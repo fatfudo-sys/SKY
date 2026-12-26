@@ -1,0 +1,23 @@
+// 三合一裝備的代價試算，不開瀏覽器。 node tools/sim-gearfuse.mjs [每項次數=300]
+//   表一 升品：每一步的機會、保底、平均要幾件同品質的、靈石。 表二 升階：同上，和「精修・升階」（一件必成，吃材料）比。
+//   表三 湊齊八欄（令牌不掉落，不算）天品神話要打幾個首領：只撿、撿了再升品、連地品也升階。 表四 典當與拆解：合了再賣有沒有得賺。
+import { lab, rng } from './craft-lab.mjs';
+const FILES = ['20-data.js', '21-gear-data.js', '84-a-variants.js', '84-gear-gen.js', '84-gear-name.js', '85-town-life.js', '92-0-craft-data.js', '92-a-stars.js', '92-b-craft-core.js', '92-c-pills.js', '92-d-forge.js', '93-d-gear-fuse.js', '93-gear-refine.js', '99-zdan.js'];
+const N = +process.argv[2] || 300, L = lab({ files: FILES, seed: 3 }), { XX } = L, F = XX.gearFuse, GG = XX.gearGen, R = rng(8), pc = v => (v * 100).toFixed(0) + '%', G = GG.GRADES.map(x => x.n), Q = GG.QUALS.map(x => x.n);
+/** 平均要試幾次（含保底）；每試一次少兩件，所以一件高的＝1＋2×次數 件低的 */
+const tries = (m, g, q) => { const p = F.chance(m, g, q), n = F.need(m, g, q); return p ? (1 - (1 - p) ** n) / p : Infinity; };
+const T1 = []; for (let g = 0; g < 5; g++) { let all = 1; for (let q = 0; q < 5; q++) { const a = tries('q', g, q); all *= 1 + 2 * a; T1.push({ 品階: G[g], 升: Q[q] + '→' + Q[q + 1], 機會: pc(F.chance('q', g, q)), 第幾次必成: F.need('q', g, q), 平均次數: +a.toFixed(1), 要幾件: +(1 + 2 * a).toFixed(1), 從殘破算起: Math.round(all), 靈石: Math.round(a * F.stones('q', g, q)) }); } } console.log('表一　升品'); console.table(T1);
+const val = id => XX.dan.value(id), T2 = []; for (let g = 0; g < 4; g++) { const c = XX.gearRefine.cost.ascend({ g }), one = c.stones + c.mats.reduce((s, [m, n]) => s + val(m) * n, 0); for (let q = 0; q < 6; q++) { const a = tries('g', g, q), t = GG.roll({ grade: g, qual: q, cat: 'sword', seed: 5 }), sv = XX.gearRefine.salvageGain(Object.assign(t, { els: ['fire'] })).reduce((s, [m, n]) => s + val(m) * n, 0); T2.push({ 升: G[g] + '→' + G[g + 1], 品質: Q[q], 機會: pc(F.chance('g', g, q)), 必成: F.need('g', g, q), 要幾件: +(1 + 2 * a).toFixed(1), '三合一（靈石＋件的拆解價）': Math.round(a * F.stones('g', g, q) + 2 * a * sv), '其中靈石': Math.round(a * F.stones('g', g, q)), '精修升階（靈石＋材料）': Math.round(one) }); } } console.log('表二　升階'); console.table(T2);
+// 表三：首領一件，天品一成；只看件數，不看詞綴。武器五類任一把都算
+const SLOT = c => GG.CATS[c].slot, SL = [...new Set(Object.keys(GG.CATS).filter(c => GG.CATS[c].dw > 0).map(SLOT))], SRC = 'boss';
+const POOL = Array.from({ length: 30000 }, () => { const s = GG.roll({ source: SRC, seed: Math.floor(R() * 4294967296) }); return { cat: s.cat, g: s.g, q: s.q }; });
+function hunt(way) {
+  const S = {}, pt = {}, at = (c, g, q) => S[c + g + q] | 0, add = (c, g, q, n) => { S[c + g + q] = at(c, g, q) + n; }, done = new Set(); let n = 0, st = 0, fz = 0;
+  const go = (m, c, g, q) => { const k = m + g + q, nd = F.need(m, g, q), ok = (pt[k] | 0) >= nd - 1 || R() < F.chance(m, g, q); st += F.stones(m, g, q); fz++; pt[k] = ok ? 0 : (pt[k] | 0) + 1; add(c, g, q, -3); add(c, g + (m === 'g' && ok ? 1 : 0), q + (m === 'q' && ok ? 1 : 0), 1); };
+  while (done.size < SL.length && n < 200000) { const s = POOL[Math.floor(R() * POOL.length)], c = s.cat; n++; if (s.g < 3 || s.g === 3 && way < 2) continue; add(c, s.g, s.q, 1); if (way) { for (let q = 0; q < 5; q++) while (at(c, 3, q) >= 3) go('g', c, 3, q); for (let q = 0; q < 5; q++) while (at(c, 4, q) >= 3) go('q', c, 4, q); } if (at(c, 4, 5)) done.add(SLOT(c)); }
+  return [n, st, fz]; }
+const T3 = []; for (const [w, t] of [[0, '只撿'], [1, '撿＋升品'], [2, '撿＋地品升階＋升品']]) { const A = [0, 0, 0]; const K = Math.min(60, N); for (let i = 0; i < K; i++) hunt(w).forEach((v, j) => { A[j] += v / K; }); T3.push({ 做法: t, '湊齊八欄天品神話要幾個首領': Math.round(A[0]), 合幾次: Math.round(A[2]), 靈石: Math.round(A[1]) }); } console.log('表三　一整套神話'); console.table(T3);
+// 表四：同一堆東西，直接賣／拆，和合成一件再賣／拆
+const T4 = []; let worst = -1e9; for (const m of ['q', 'g']) for (let g = 0; g < 5; g++) for (let q = 0; q < 6; q++) { const a = tries(m, g, q); if (!isFinite(a)) continue; const sell = (x, y) => Math.round((12 + x * x * 40) * GG.QUALS[y].mult), soul = (x, y) => Math.round((x + 1) * (2 + y)), g2 = g + (m === 'g' ? 1 : 0), q2 = q + (m === 'q' ? 1 : 0), n = 1 + 2 * a, r = { 做法: F.MODES[m], 從: G[g] + Q[q], 件數: +n.toFixed(1), 直接典當: Math.round(n * sell(g, q)), 合了典當: sell(g2, q2), 直接拆器魂: +(n * soul(g, q)).toFixed(0), 合了拆器魂: soul(g2, q2) }; worst = Math.max(worst, r.合了典當 / r.直接典當, r.合了拆器魂 / r.直接拆器魂); T4.push(r); } console.log('表四　典當與拆解：合了之後至多剩 ' + pc(worst) + '（另付靈石），沒有得賺'); if (process.argv.includes('--long')) console.table(T4);
+// 表五：和鍛造比。滿級煉器、三星料，鍛一件天品的品質分布 → 打出神話要幾件，和用三合一把傳說升上去比
+const od = GG.qualOdds(4, .3 + 20 * .06 + 60 * .02 + (GG.SOURCES.forge.quality_boost || 0)), n4 = 1 + 2 * tries('q', 4, 4); console.log('表五　滿級鍛天品：傳說 ' + pc(od[4]) + '、神話 ' + pc(od[5]) + '。直接鍛出神話約 ' + (1 / od[5]).toFixed(1) + ' 件；只靠把鍛出的傳說升品約 ' + (n4 / od[4]).toFixed(1) + ' 件。');
