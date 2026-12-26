@@ -4,10 +4,11 @@ import { modes, DARK } from '../parts/robe_modes.js';
 import { grad, stroke } from '../parts/broider.js';
 import { compose, BACKS } from '../parts/hair_set.js';
 import { coarse } from './fang.js';
-import { thin } from './xuansong.js';
 
 const WH = '#f4f4f1', TL = '#4c9196', TLD = '#2f666c', NV = '#474b6e', DK = '#343850', LT = '#6a6e92', { PI, sin, cos, abs, floor } = Math;
-export const build = (ctx) => (ctx.only === 'hair' ? hair(thin(ctx, 1.2)) : outfit(thin(ctx, 1.1)));
+/** 整件放寬 k 倍的簡化，但上衣與額帶要細：一粗，肩上就裂縫、布條會被頭髮咬成一截一截 */
+export const fine = (ctx, k, re, q, more = {}, bare = null) => { const rig = Object.create(ctx.rig); rig.add = (g, m, o = {}) => ctx.rig.add(g, m, { ...o, lod: re.test(o.name || '') || re.test(m.userData.kind) ? q : (o.lod ?? 1) * k, ...(re.test(o.name || '') && more), ...(bare?.test(o.name || '') && { outline: false }) }); return { ...ctx, rig }; };
+export const build = (ctx) => (ctx.only === 'hair' ? hair(fine(ctx, 1.95, /^cloth$|^silk$/, 0.6)) : outfit(fine(ctx, 1.75, /^hl_cloth$/, 0.24, {}, /scarf|_sleeve|_belt|_band|_lin$|boot|skirt/)));
 
 async function outfit(ctx) {
   const { kit, form, canvasTex, rest, rig } = ctx, { lerp, ease } = kit, id = 'hl', xh = form.joints.L_hand[0], xS = xh - 0.070, rnd = kit.rng(7);
@@ -18,7 +19,7 @@ async function outfit(ctx) {
     draw: (x, b, P) => { x.save(); x.scale(0.001, 0.001); const at = (u, y) => P(u, y).map((v) => v * 1000), o = at(-xS - 0.02, form.joints.L_shoulder[1] + 0.12); x.save(); x.translate(...o); coarse(x, 2000 * (xS + 0.03), 620, LT, '#2e3250', 1.6); x.restore(); for (const s of [1, -1]) { const a = at(s * (xS - 0.20), fy(1.38)), c = at(s * (xS + 0.05), fy(1.38)), d = Math.sign(c[0] - a[0]); for (let i = 0; i < 9; i++) stroke(x, (t) => [c[0] - d * t * (110 + 90 * abs(sin(i * 2.3))), a[1] - 90 + i * 22 + 6 * sin(t * 5 + i)], 26, TL, { a: 1, b: 0.1, n: 10 }); } const q = at(0, fy(1.10)); for (let i = 0; i < 12; i++) stroke(x, (t) => [q[0] - 190 + i * 34, q[1] + 20 - t * (60 + 80 * abs(sin(i * 1.7)))], 34, TL, { a: 1, b: 0.1, n: 8 }); x.restore(); } });
   /* 右袖只剩一半的外層；兩腕纏髒布條 */
   const wrap = fabric('wrap', { shade: '#b6a99c', shade2: '#8d8078', line: '#3c3436', map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#d9d8d2'; x.fillRect(0, 0, w, h); coarse(x, w, h, '#a8a29c', '#c4beb6', 1.3); for (let i = -1; i < 7; i++) { x.strokeStyle = 'rgba(70,52,56,.60)'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, i * h / 6); x.lineTo(w, (i + 1.2) * h / 6); x.stroke(); } x.globalAlpha = 0.8; x.fillStyle = TL; for (const [u, v, r] of [[0.3, 0.8, 34], [0.7, 0.6, 22]]) { x.beginPath(); x.ellipse(u * w, v * h, r, r * 1.5, 0.3, 0, 7); x.fill(); } }) });
-  T.sleeve(xh - 0.105, xh + 0.006, (v) => 0.0052 + 0.0013 * sin(v * PI * 7) + 0.0010 * (1 - v), wrap, { nv: 14, nu: 20 }); await rest();
+  T.sleeve(xh - 0.105, xh + 0.006, (v) => 0.0074 + 0.0013 * sin(v * PI * 7) + 0.0010 * (1 - v), wrap, { nv: 14, nu: 20, lod: 0.32 }); await rest();
   /* 下襬：破的。左右長短不一，邊是撕出來的 */
   const rows = M.flare(0.44, 0.006, 0.012), rag = (u, k) => { const a = u * 11 + k, i = floor(a), f = a - i, r = (j) => abs(sin(j * 12.99 + k * 3) * 43.7 % 1); return 0.075 * lerp(r(i), r(i + 1), f < 0.7 ? 0 : (f - 0.7) / 0.3); }, art = (x, w, h) => { coarse(x, w, h, LT, '#2e3250', 1.5); soak(x, w, h, h * 0.56, 26); };
   await M.skirt('skirt_side', { a0: 0.16, a1: PI - 0.05, y: (u) => 0.420 - 0.040 * u + rag(u, 2), rows, amp: 0.012, off: 0.0270, chains: 4, segs: 5, nu: 44, bw: 0, rim: [0, 0, 0], cl: DARK, stops: [[0, NV], [0.40, NV], [0.8, TL], [1, TLD]], pleat: 6, pleatA: 0.26, pleatC: '30,16,40', wm: 560, art });
