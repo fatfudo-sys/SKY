@@ -22,7 +22,11 @@ function line(w, t) {
 for (const [T, nm] of [[G.of, ''], [G.kinds, '類 ']]) for (const k in T) { const o = T[k]; if (done.has(o)) continue; done.add(o); for (const lv of [1, 2, 3, 'love']) (o[lv] || []).forEach(t => line(nm + k + '.' + lv, t)); for (const m of o.more) { line(nm + k + '.' + (typeof m.if === 'string' ? m.if : 'wed'), m.t); if (!(m.lv >= 1 && m.lv <= 3)) bad.push(k + ' lv'); if (typeof m.if === 'function') { if (!m.love) bad.push(k + ' 道侶的話沒有標 love'); } else for (const c of m.if.split(/[&+,\s]+/)) if (!G.conds.includes(c.replace('!', ''))) bad.push(k + ' 沒有這個條件 ' + c); } }
 const names = new Set([...Object.keys(G.of).filter(k => k !== 'bond'), ...Object.keys(G.kind)]);
 for (const k of names) if (!all.includes("'" + k + "'") && !all.includes(k + ':')) bad.push('找不到這個人：' + k);
-for (const k in G.kind) { if (!G.kinds[G.kind[k]]) bad.push('沒有這一類：' + k); if (G.of[k]) bad.push(k + ' 已有專屬台詞'); }
+for (const k in G.kind) { if (!G.kinds[G.kind[k]]) bad.push('沒有這一類：' + k); }
+for (const k in G.of) if (k !== 'bond' && !G.kind[k]) bad.push('有自己的話的人也要寫明共用哪一類（不共用寫 none）：' + k);
+for (const t of G.nokid) if (!seen.has(t.split('|').join('>'))) bad.push('nokid 裡沒有這句：' + t);
+for (const [w, t] of [['elder', /老夫/], ['town_merchant', /吃！/]]) if (t.test(JSON.stringify(G.kinds[w]))) bad.push(w + ' 有不合全類人的話');
+for (const k of ['visitor', 'town_young']) { if (/看著.*長大|老鄰居|抱過你/.test(JSON.stringify(G.kinds[k]))) bad.push(k + ' 不該有看著主角長大的話'); } if (G.next.visitor) bad.push('遊人不接鎮上的總表');
 for (const m of rd('99-zp-2-cast.js').matchAll(/^(?:p|T)\('([^']+)'(?:, '([^']+)')?/gm)) { const k = m[0][0] === 'T' ? m[2] : m[1]; if (!names.has(k)) bad.push('名冊裡的人沒有分類：' + k); }
 for (const m of rd('05-world-early.js').matchAll(/F\('\w+', '([^']+)'/g)) if (!names.has(m[1])) bad.push('鎮上的人沒有分類：' + m[1]);
 const town = [...new Set(Object.keys(G.kinds).filter(k => /^town/.test(k)).map(k => G.kinds[k]))], cnt = o => [1, 2, 3].reduce((a, l) => a + o[l].length, 0) + o.more.length;

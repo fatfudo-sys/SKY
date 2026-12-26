@@ -35,7 +35,7 @@ GR.levelOf = q => {
   l = max(l, step(tryq(() => G().bond(n), 0) || 0)); if (id) { if (rom(id)) { if (XX.daolv.partner() === id) return 3; l = max(l, step(XX.daolv.aff(id))); } else { if (id === 'bond') l = max(l, step(tryq(() => { const s = XX.bond.state; return s.kid ? s.kid.aff : 0; }, 0))); l = min(l, id === 'bond' ? 3 : 2); } }      // 主角是孩子：道侶人選只是和善的大人
   return l;
 };
-GR.loving = p => { const id = candOf(p.name); return rom(id) && (XX.daolv.partner() === id || GR.levelOf(p) >= 3 && step(XX.daolv.aff(id)) >= 3); };
+GR.loving = p => { const id = candOf(p.name); if (!rom(id)) return false; const q = XX.daolv.partner(); return q ? q === id : GR.levelOf(p) >= 3 && step(XX.daolv.aff(id)) >= 3; };      // 已有道侶：情話只有道侶說
 
 // =====================================================================================================
 // 3. 說話的條件。台詞的 if 可以寫一個字、用 & 並列、前面加 ! 表示相反
@@ -43,7 +43,7 @@ GR.loving = p => { const id = candOf(p.name); return rom(id) && (XX.daolv.partne
 const NEWS = GR.news = { win: -1e9, lose: -1e9, breakthrough: -1e9, newgear: -1e9, boss: -1e9, craft: -1e9, wed: -1e9 }; let clock = 0; const fresh = k => clock - NEWS[k] < CFG.news, tod = (a, b) => a <= b ? S.tod >= a && S.tod < b : S.tod >= a || S.tod < b, note = k => () => { NEWS[k] = clock; };
 const wx = () => XX.atmo && XX.atmo.wx || {}, og = () => tryq(() => XX.hero.get().origin, '') || '', PL = XX.player;
 const COND = GR.COND = {
-  rain: () => !!(XX.town && XX.town.cfg && XX.town.cfg.drizzle && area === 'town') || wx().mode === 'rain', fog: () => (wx().haze || 0) > .75, mist: () => (wx().haze || 0) > .75, cloudy: () => (wx().cover || 0) > .16, sunny: () => !COND.night() && (wx().cover || 0) < .08 && (wx().haze || 0) < .5, clear: () => COND.sunny(),
+  rain: () => !!(XX.town && XX.town.cfg && XX.town.cfg.drizzle && area === 'town') || wx().mode === 'rain', fog: () => wx().mode === 'fog' && (wx().haze || 0) > .75 && (tod(4, 8) || tod(18, 24)), mist: () => COND.fog(), cloudy: () => (wx().cover || 0) > .16, sunny: () => !COND.night() && (wx().cover || 0) < .08 && (wx().haze || 0) < .5, clear: () => COND.sunny(),
   dawn: () => tod(4.5, 7), morning: () => tod(6, 10.5), noon: () => tod(11, 13.5), afternoon: () => tod(13.5, 17), dusk: () => tod(17, 19.5), evening: () => tod(18, 21), night: () => tod(19.5, 4.8), late: () => tod(22.5, 4), day: () => tod(6, 18), meal: () => tod(6.5, 8) || tod(11, 13) || tod(17.5, 19),
   win: () => fresh('win'), lose: () => fresh('lose'), boss: () => fresh('boss'), breakthrough: () => fresh('breakthrough'), newgear: () => fresh('newgear'), craft: () => fresh('craft'), wed: () => fresh('wed'),
   hurt: () => PL.hpMax > 0 && PL.hp < PL.hpMax * .5, flying: () => clock - flewT < 25, running: () => hypot(P.vx || 0, P.vz || 0) > 5,
@@ -65,7 +65,8 @@ function thing(p) {
   if (g && g.available && tryq(() => g.available().some(q => (typeof q.giver === 'string' ? q.giver : '').split('@')[0] === n), false)) return 'side'; return '';
 }
 GR.thing = thing;
-XX.on('sparWin', note('win')); XX.on('rivalBossEnd', note('win')); XX.on('sparLose', note('lose')); XX.on('bossEnd', (e, ok) => { if (ok) note('boss')(); }); XX.on('breakthrough', (id, ok) => { if (ok) note('breakthrough')(); }); XX.on('craftDone', note('craft')); XX.on('daolvWed', note('wed'));
+XX.on('sparWin', note('win')); XX.on('rivalWin', note('win')); XX.on('sparLose', note('lose')); XX.on('bossEnd', (e, ok) => { if (ok) note(e && e.named ? 'win' : 'boss')(); });      // rivalBossEnd 輸贏、離場都會發，不能當成贏
+ XX.on('breakthrough', (id, ok) => { if (ok) note('breakthrough')(); }); XX.on('craftDone', note('craft')); XX.on('daolvWed', note('wed'));
 let gearK = null; const gearNow = () => { const g = tryq(() => TL().state.gear) || {}; let s = ''; for (const k in g) s += k + ':' + (g[k] && (g[k].uid || g[k].id) || '') + ';'; return s; }; XX.on('equipChanged', () => { const k = gearNow(); if (gearK !== null && k !== gearK && clock > 8) NEWS.newgear = clock; gearK = k; });
 
 // =====================================================================================================
@@ -77,7 +78,7 @@ const MERCH = /掌櫃|貨郎|果販|傘匠|賣|包子|朝奉|鐵匠|郎中|茶�
 const TRADE = { wash: 'wash', fish: 'boat', pole: 'boat', sit: 'tea' }, ROLES = { innkeeper: 'inn', smith: 'smith', doctor: 'doctor', merchant: 'merchant', tea: 'tea', pawn: 'pawn', priest: 'temple', farmer: 'farm', weaver: 'weaver', guard: 'guard', ferry: 'boat', master: 'dojo', escort: 'escort', kid: 'child', elder: 'elder', family: 'family' };
 /** 可用的共用台詞，由最貼近的身分排到最寬的；檔案裡沒有的鍵會略過 */
 GR.kindsOf = p => {
-  if (p.kinds) return p.kinds; const K = [], n = p.name && XX.people && XX.people.of(p.name), t = p.title || n && n.title || '', r = p.kind === 'town' || p.kind === 'townUp' ? p.o : townNames().get(p.name);
+  if (p.kinds) return p.kinds; if (candOf(p.name) === 'bond') return p.kinds = ['none']; const K = [], n = p.name && XX.people && XX.people.of(p.name), t = p.title || n && n.title || '', r0 = p.kind === 'town' || p.kind === 'townUp' ? p.o : townNames().get(p.name), r = r0 && !OUTSIDE.has(r0.id) ? r0 : null;      // 外來的人不算老鄰居
   const kd = LN().kind && LN().kind[p.name]; for (let k = kd, i = 0; k && i < 5; k = (LN().next || EMPTY)[k], i++) if (!K.includes(k)) K.push(k); if (kd) return p.kinds = K;      // 台詞檔已經替這個人選好類
   if (r) {
     if (p.child || r.role === 'kid') K.push('town_child', 'child'); else { const tr = TRADE[r.anim] || ROLES[r.role] || (/洗/.test(t) ? 'wash' : /艄|船/.test(t) ? 'boat' : /更夫|提燈/.test(t) ? 'night' : /挑/.test(t) ? 'porter' : /書生|說書/.test(t) ? 'scholar' : /農/.test(t) ? 'farm' : /武館/.test(t) ? 'dojo' : /茶客|棋/.test(t) ? 'tea' : ''); if (tr) K.push('town_' + tr); if (r.night) K.push('town_night'); if (p.elder || /老|翁|叔|伯|公/.test(t)) K.push('town_elder'); if (MERCH.test(t)) K.push('town_merchant'); K.push(p.fem ? 'town_woman' : 'town_man', 'town_folk'); } }
@@ -89,10 +90,10 @@ const EMPTY = [], POOL = [], fill = GR.fill = (s, p) => {
   if (p && candOf(p.name) === 'bond') { const f = XX.bond.female(), b = XX.bond.state, h = PL.name || ''; s = s.split('{name}').join(b.sur + b.giv).split('{nick}').join('阿' + b.giv[0]).split('{T}').join(f ? '她' : '他').split('{哥}').join(f ? '師姐' : '師兄').split('{竹}').join(f ? '青梅' : '竹馬').split('{you}').join(h.length >= 2 ? '小' + h[h.length - 1] : '{小子}'); }
   if (s.indexOf('{') >= 0 && (LN().fill)) s = LN().fill(s, p, GR); if (XX.hero && XX.hero.fmt) s = XX.hero.fmt(s); return s.replace(/^「([\s\S]*)」$/, '$1');
 };
-const key = l => typeof l === 'string' ? l : l.join('|');
+const key = l => typeof l === 'string' ? l : l.join('|'), can = (l, p, sh) => { const k = key(l), N = LN().nokid; return !(N && N.has(k) && kid()) && !(sh && p.name && k.includes(p.name)); };      // 孩子不聽的話、共用台詞裡提到說話的人自己，都略過
 function take(id, L) { let u = USED.get(id); if (!u) USED.set(id, u = { s: new Set(), last: '' }); let F = L.filter(l => !u.s.has(key(l))); if (!F.length) { for (const l of L) u.s.delete(key(l)); F = L.length > 1 ? L.filter(l => key(l) !== u.last) : L; } const l = F[(rnd() * F.length) | 0], k = key(l); u.s.add(k); u.last = k; return l; }
 const left = (id, L) => { const u = USED.get(id); if (!u) return L.length; let n = 0; for (const l of L) if (!u.s.has(key(l))) n++; return n; };
-function more(D, lv, love, p) { const O = []; for (const m of D && D.more || EMPTY) { if (!m || !m.t || (m.lv || 1) > lv || m.love && !love || !holds(m.if, p)) continue; O.push(m); } return O; }
+function more(D, lv, love, p, sh) { const O = []; for (const m of D && D.more || EMPTY) { if (!m || !m.t || (m.lv || 1) > lv || m.love && !love || !can(m.t, p, sh) || !holds(m.if, p)) continue; O.push(m); } return O; }
 /** 選一句；回傳 { t: ['…'], love } 或 null。主角是孩子、或對象不能談情時，情話整組不進來 */
 GR.pickLine = (p, lv) => {
   const D = LN(), nm = p.name, id = candOf(nm), own = D.of[nm] || id && D.of[id === 'bond' && kid() && D.of.pal ? 'pal' : id === 'bond' && XX.bond.female() && D.of.bondf ? 'bondf' : id] || null, love = GR.loving(p); cur = p; if (XX.daolv && XX.daolv.partner() === id && id && !love) lv = min(lv, 2);
@@ -103,9 +104,10 @@ GR.pickLine = (p, lv) => {
   const mt = M.map(m => m.t); if (mt.length && left(ids, mt) && rnd() < .5) { const l = take(ids, mt), m = M.find(m => m.t === l); return out(l, m && m.love, 'more'); }
   if (love && own && own.love && own.love.length && (rnd() < .5 || !own[3])) return out(take(nm + '|love', own.love), 1, 'love');
   // 自己的話用完之前，共用的只偶爾插一句
-  const L = own && own[lv] && own[lv].length ? own[lv] : own && lv > 1 && own[lv - 1] || null; if (L && L.length && left(nm + '|' + lv, L) && rnd() < .8) return out(take(nm + '|' + lv, L), 0, 'own');
-  POOL.length = 0; for (const k of GR.kindsOf(p)) { const K = D.kinds[k]; if (!K) continue; const mk = more(K, lv, 0, p).map(m => m.t), kl = K[lv] && K[lv].length ? K[lv] : K[lv - 1] || K[1]; if (mk.length && left('k:' + k + ':m', mk)) POOL.push(['k:' + k + ':m', mk]); if (kl && kl.length) POOL.push(['k:' + k + ':' + lv, kl]); }
-  const FR = POOL.filter(q => left(q[0], q[1])), c = FR.length ? FR[min(FR.length - 1, (rnd() * rnd() * FR.length * 1.4) | 0)] : L ? null : POOL[(rnd() * POOL.length) | 0]; if (c) return out(take(c[0], c[1]), 0, c[0]); return L ? out(take(nm + '|' + lv, L), 0, 'own') : null;
+  let L = null, lk = ''; if (own) for (let k = lv; k > 0; k--) { const l = (own[k] || EMPTY).filter(q => can(q, p)); if (l.length && (!L || !left(lk, L) && left(nm + '|' + k, l))) { L = l; lk = nm + '|' + k; } }      // 這一級說完了，先說低一級沒說過的
+  if (L && left(lk, L) && rnd() < .8) return out(take(lk, L), 0, 'own');
+  POOL.length = 0; for (const k of GR.kindsOf(p)) { const K = D.kinds[k]; if (!K) continue; const mk = more(K, lv, 0, p, 1).map(m => m.t), kl = (K[lv] && K[lv].length ? K[lv] : K[lv - 1] || K[1] || EMPTY).filter(q => can(q, p, 1)); if (mk.length && left('k:' + k + ':m', mk)) POOL.push(['k:' + k + ':m', mk]); if (kl.length) POOL.push(['k:' + k + ':' + lv, kl]); }
+  const FR = POOL.filter(q => left(q[0], q[1])), c = FR.length ? FR[min(FR.length - 1, (rnd() * rnd() * FR.length * 1.4) | 0)] : L ? null : POOL[(rnd() * POOL.length) | 0]; if (c) return out(take(c[0], c[1]), 0, c[0]); return L ? out(take(lk, L), 0, 'own') : null;
 };
 
 // =====================================================================================================
@@ -125,10 +127,10 @@ const AN = { nod: 16, wave: 4, fist: 30, talk: 2, idle: 0, walk: 1 }, LEN = { no
     SETS.M.talk = 'talk'; SETS.F.talk = 'ladytalk';
   }
 }
-const still = p => p.fixed || p.sit || p.boat, plain = p => !p.life || !p.carry && !p.load;
+const inSect = n => { const q = XX.people && XX.people.of(n); return !q || q.area === 'sect'; }, still = p => p.fixed || p.sit || p.boat, plain = p => !p.life || !p.carry && !p.load;
 function gestureOf(p, lv, love) {
   if (still(p) || p.load) return ''; if (p.child) return 'wave'; const K = GR.kindsOf(p)[0] || ''; if (love) return rnd() < .6 ? 'wave' : 'nod'; if (p.elder || p.senior) return lv >= 3 && rnd() < .35 ? 'wave' : 'nod'; if (p.life && !plain(p)) return '';
-  if (/^sect|^elder/.test(K) || p.cls === 'martial' || p.cls === 'cultivator') return lv >= 3 ? rnd() < .55 ? 'wave' : 'nod' : rnd() < .6 ? 'fist' : 'nod'; return rnd() < (lv > 1 ? .7 : .5) ? 'wave' : 'nod';
+  if (/^sect|^elder/.test(K) || K === 'none' && !GR.folk(p) && inSect(p.name) || p.cls === 'martial' || p.cls === 'cultivator') return lv >= 3 ? rnd() < .55 ? 'wave' : 'nod' : rnd() < .6 ? 'fist' : 'nod'; return rnd() < (lv > 1 ? .7 : .5) ? 'wave' : 'nod';
 }
 
 // =====================================================================================================
@@ -149,12 +151,14 @@ function hold(a) {
   q.x = a.hx = PT.x; q.y = a.hy = PT.y; q.z = a.hz = PT.z; q.yaw = a.hyaw = PT.yaw; q.head = 0; q.pose = 'idle'; q.say = false; a.an0 = animNow(p); if (a.an0 === 1 || a.an0 === 19 || a.an0 > 32) a.an0 = 0; q.an = p.life ? null : a.an0; p.rx = q; p.A.take(p); a.took = true; const m = a.room = roomMan(p); if (m) m.busyT = 30;
 }
 function release(a) {
-  const p = a.p, i = A.indexOf(a); if (i >= 0) A.splice(i, 1); p.gr = null; if (a.b) B.end(a.b); a.b = null; if (a.room) a.room.busyT = .3; if (!a.took) return; a.took = false; const q = p.rx;
+  const p = a.p, i = A.indexOf(a); if (i >= 0) A.splice(i, 1); p.gr = null; if (a.b) B.end(a.b); a.b = null; unseen(a); if (a.room) a.room.busyT = .3; if (!a.took) return; a.took = false; const q = p.rx;
   if (q === p.grx) { try { if (p.kind === 'town' || p.kind === 'townUp') { const s = XX.town.folkPose(p.o); if (s && !p.boat && !p.fixed) s.yaw = q.yaw; } p.A.give(p); } catch (e) { XX.logErr('greet.give', e); } if (p.o && p.o.rx === q) p.o.rx = null; p.rx = null; }      // 鎮民自己會慢慢轉回原來的方向
 }
+/** 紙條幾乎沒讓人看見（轉開鏡頭、被東西擋住）：不算招呼過，過一會兒再說 */
+function unseen(a) { if (a.nod || a.bare || !a.lines.length || a.dr < .5 || a.vis >= .6) return; const m = MET.get(a.p.name); if (m) { m.left = true; m.t = clock - CFG.again + 20; } gapT = min(gapT, clock + 3); ST.lost = (ST.lost | 0) + 1; }
 GR.clearAll = () => { while (A.length) release(A[A.length - 1]); B.clear(); };
 /** 讓一個人打招呼；o = { lv, lines:[…], love, nod（只點頭）, bare（不停下，只出紙條）} */
-GR.start = (p, o) => { o = o || {}; const lv = o.lv || GR.levelOf(p) || 1, a = { p, lv, lines: o.lines || EMPTY, i: 0, st: 'turn', t: 0, gt: 0, ges: o.ges != null ? o.ges : o.nod ? (still(p) || p.load || p.life && !plain(p) ? '' : 'nod') : gestureOf(p, lv, o.love), love: !!o.love, nod: !!o.nod, bare: !!o.bare, took: false, b: null, moved: 0, room: null }; p.gr = a; A.push(a); if (!a.bare) hold(a); if (!o.nod) ST.said++; else ST.nods++; return a; };
+GR.start = (p, o) => { o = o || {}; if (p.gr) release(p.gr); const lv = o.lv || GR.levelOf(p) || 1, a = { p, lv, vis: 0, dr: 0, lines: o.lines || EMPTY, i: 0, st: 'turn', t: 0, gt: 0, ges: o.ges != null ? o.ges : o.nod ? (still(p) || p.load || p.life && !plain(p) ? '' : 'nod') : gestureOf(p, lv, o.love), love: !!o.love, nod: !!o.nod, bare: !!o.bare, took: false, b: null, moved: 0, room: null }; p.gr = a; A.push(a); if (!a.bare) hold(a); if (!o.nod) ST.said++; else ST.nods++; return a; };
 const setP = (a, k) => { const p = a.p, q = p.rx; if (!a.took) return; q.pose = k; if (!p.life) q.an = k === 'idle' ? (a.moved > .1 ? 0 : a.an0) : AN[k]; };
 const go = (a, s) => { a.st = s; a.t = 0; };
 function walkTo(a, x, z, dt) {      // 一步；走不過去回傳 false
@@ -175,10 +179,10 @@ function drive(a, dt) {
     case 'turn': { const w = a.took ? face(a, dt) : 0; if (a.t < .25 || a.took && !still(p) && w > (a.lv < 2 ? .95 : .45) && a.t < 1.1) break; if (a.took && a.lv >= 3 && !a.nod && !still(p) && !p.load && p.kind !== 'crowd' && !p.o.interior && !p.o.walker && d > 3.6) { R.treeCache(); go(a, 'step'); } else go(a, 'speak'); break; }
     case 'step': { const go1 = d > 2.7 && a.moved < CFG.step && a.t < 2.6; if (go1) { const x = q.x, z = q.z, r = p.rx; if (walkTo(a, P.x, P.z, dt)) { a.moved += hypot(r.x - x, r.z - z); const h = clamp(angd(atan2(dx, dz), r.yaw), -1, 1); r.head += (h - r.head) * min(1, dt * 7); break; } } setP(a, 'idle'); go(a, 'speak'); break; }
     case 'speak': {
-      if (a.took) face(a, dt); a.gt += dt; if (a.t <= dt * 1.5) { if (a.lines.length && !a.b) { const l = a.lines[a.i]; a.b = B.say({ name: p.name, text: l, love: a.love, h: () => a.h || (a.h = heightOf(p)), at: v => pos(p, v) }); if (!a.b) { go(a, 'end'); break; } } if (a.ges && a.i === 0) { a.gt = 0; setP(a, a.ges); a.gon = true; } }
+      if (a.took) face(a, dt); a.gt += dt; if (a.t <= dt * 1.5) { if (a.lines.length && !a.b) { const l = a.lines[a.i]; a.b = B.say({ name: p.name, text: l, love: a.love, by: a, h: () => a.h || (a.h = heightOf(p)), at: v => pos(p, v) }); if (!a.b) { go(a, 'end'); break; } } if (a.ges && a.i === 0) { a.gt = 0; setP(a, a.ges); a.gon = true; } }
       if (a.gon && a.gt > LEN[a.ges]) { a.gon = false; setP(a, a.b && a.b.t < a.b.text.length / 16 && plain(p) && a.lv > 1 && !still(p) && !p.carry ? 'talk' : 'idle'); a.tk = true; } if (a.tk && (!a.b || a.b.t > a.b.text.length / 12 + .4)) { a.tk = false; setP(a, 'idle'); }
       if (!a.lines.length && a.t > (a.ges ? LEN[a.ges] : 1.3)) go(a, 'end'); break; }
-    case 'gap': if (a.took) face(a, dt); if (a.t > .75) { go(a, 'speak'); a.t = 0; const l = a.lines[a.i]; a.b = B.say({ name: p.name, text: l, love: a.love, h: () => a.h || (a.h = heightOf(p)), at: v => pos(p, v) }); a.t = dt * 2; if (!a.b) go(a, 'end'); } break;
+    case 'gap': if (a.took) face(a, dt); if (a.t > .75) { go(a, 'speak'); a.t = 0; const l = a.lines[a.i]; a.b = B.say({ name: p.name, text: l, love: a.love, by: a, h: () => a.h || (a.h = heightOf(p)), at: v => pos(p, v) }); a.t = dt * 2; if (!a.b) go(a, 'end'); } break;
     case 'end': if (!a.took) { if (!a.b) release(a); break; } if (!a.b) a.t += dt; face(a, dt); if (a.t < (a.nod ? .3 : .8)) break; setP(a, 'idle'); go(a, 'back'); break;
     case 'back': {
       const r = p.rx; if (p.kind === 'fig') { a.hx = p.o.x; a.hy = p.o.y; a.hz = p.o.z; a.hyaw = p.o.yaw; } const u = hypot(a.hx - r.x, a.hz - r.z); r.head -= r.head * min(1, dt * 5); r.look = false; if (u > .05) { if (walkTo(a, a.hx, a.hz, dt) && a.t < 5) break; if (a.t < 6 && u > .3) { r.x += (a.hx - r.x) / u * dt; r.z += (a.hz - r.z) / u * dt; break; } r.x = a.hx; r.z = a.hz; r.y = a.hy; } a.moved = 0; setP(a, 'idle');
@@ -200,13 +204,16 @@ const seen = (x, y, z) => { const s = XX.solid; if (!s || !s.blocked || inRoom()
 GR.sees = seen;
 function gather(L) { const F = XX.enemySys.figures; if (inRoom()) { L.length = 0; for (const o of F) if (o.interior && (o.name || o.who) && !o.dead && !o.lover && abs(o.x - P.x) < CFG.near && abs(o.z - P.z) < CFG.near) { const p = R.figOf(o); p.x = o.x; p.y = o.y; p.z = o.z; L.push(p); } return; } const n = R.cfg.near; R.cfg.near = CFG.near; try { R.gather(L); } finally { R.cfg.near = n; } }
 const metOf = p => { let m = MET.get(p.name); if (!m) MET.set(p.name, m = { t: -1e9, left: true, nod: -1e9, p }); m.p = p; return m; };
+/** 這個人的頭此刻在畫面裡、鏡頭看得到、旁邊也放得下紙條嗎；看不到的人先不開口，也不算見過 */
+const HP = { x: 0, y: 0, z: 0 }, onView = GR.onView = (p, q) => { if (!B.room) return true; HP.x = q.x; HP.y = q.y + heightOf(p); HP.z = q.z; return B.room(HP.x, HP.y, HP.z); };
 /** 見過面的人：離開二十五公尺、又過了四分鐘，才算下一次見面 */
 function parted() { for (const m of MET.values()) { if (m.left) continue; const p = m.p, ok = p.kind === 'crowd' || p.kind === 'fig' ? tryq(() => p.A.alive(p), false) : true; if (!ok) { m.left = true; continue; } p.A.pos(p, PT); if (hypot(PT.x - P.x, PT.z - P.z) > CFG.away || abs(PT.y - P.y) > 30) m.left = true; } }
 function scan() {
   ST.scans++; parted(); if (GR.why()) return; const L = GR.list, talk = clock >= gapT && B.live < B.cfg.max, nod = clock >= nodT; if (!talk && !nod) return; gather(L); const v = hypot(P.vx || 0, P.vz || 0); let best = null, bs = -1e9, bl = 0, wave = null;
   for (let i = 0; i < L.length; i++) {
     const p = L[i]; if (!p.name || !ready(p)) continue; const m = metOf(p); if (!m.left || clock - m.t < CFG.again) continue; const lv = GR.levelOf(p); if (!lv) continue; p.A.pos(p, PT); const dx = PT.x - P.x, dz = PT.z - P.z, d = hypot(dx, dz); if (d > CFG.r[lv] || d < .5 || abs(PT.y - P.y) > 3.2 || v > CFG.v[lv]) continue;
-    const s = lv * 3 - d * .35 - (v > 3 && (dx * P.vx + dz * P.vz) < 0 ? 2.5 : 0) + (lv > 1 && thing(p) ? 2 : 0) + p.seed; if (s > bs && talk) { if (seen(PT.x, PT.y, PT.z)) { best = p; bs = s; bl = lv; } } else if (!talk && nod && d < 5 && clock - m.nod > CFG.nodAgain && !still(p) && !p.o.walker && seen(PT.x, PT.y, PT.z)) wave = p;
+    if (v > 1.5) { const f = (dx * P.vx + dz * P.vz) / v, sd = abs(dx * P.vz - dz * P.vx) / v; if (f < v * 1.6 - 3.5 + sd * .8) continue; }      // 正要從旁邊走過去：話還沒說完人就在畫面外了，不如不說
+    const s = lv * 3 - d * .35 - (v > 3 && (dx * P.vx + dz * P.vz) < 0 ? 2.5 : 0) + (lv > 1 && thing(p) ? 2 : 0) + p.seed; if (s > bs && talk) { if (clock - m.nod > 45 && seen(PT.x, PT.y, PT.z) && onView(p, PT)) { best = p; bs = s; bl = lv; } } else if (!talk && nod && lv < 2 && d < 5 && clock - m.nod > CFG.nodAgain && !still(p) && !p.o.walker && seen(PT.x, PT.y, PT.z) && onView(p, PT)) wave = p;
   }
   if (best) { greet(best, bl); return; } if (wave && A.length < 4 && rnd() < .5) { metOf(wave).nod = clock; nodT = clock + 4 + rnd() * 4; GR.start(wave, { lv: 1, nod: true }); }
 }
@@ -218,7 +225,7 @@ GR.greet = greet;
 /** 身邊同行的人：隔好幾分鐘才說一句 */
 function remark() {
   markT = clock + CFG.remark[0] + rnd() * (CFG.remark[1] - CFG.remark[0]); const L = G() && G().mates; if (!L || !L.length || GR.why() || clock < gapT || B.live) { markT = min(markT, clock + 20); return; } const o = L[(rnd() * L.length) | 0], lv = max(1, GR.levelOf({ name: o.name, kind: '' })); if (o.dead || o.hide || o.tgt || hypot(o.x - P.x, o.z - P.z) > 9) return;
-  const p = R.figOf(o); if (p.gr || p.rx) return; const l = GR.pickLine(p, lv); if (!l) return; gapT = clock + CFG.gap; GR.last = { name: p.name, lv, line: l.t.slice(0, 1), tag: 'remark', love: l.love }; GR.start(p, { lv, lines: l.t.slice(0, 1), love: l.love, bare: true, ges: '' });
+  const p = R.figOf(o); if (p.gr || p.rx) return; if (!onView(p, o)) { markT = clock + 8; return; } const l = GR.pickLine(p, lv); if (!l) return; gapT = clock + CFG.gap; GR.last = { name: p.name, lv, line: l.t.slice(0, 1), tag: 'remark', love: l.love }; GR.start(p, { lv, lines: l.t.slice(0, 1), love: l.love, bare: true, ges: '' });
 }
 GR.remark = () => { markT = 0; };
 function tick(dt) {
