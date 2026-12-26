@@ -430,6 +430,27 @@ Token → descriptor rules (also the fallback for any unknown look, so any look 
 
 ---
 
+### 6.5 第二級人物：一個名字一筆固定資料（`47-a-second-tier.js`）
+
+設計稿 7.5 的五十三位（含沈千帆）各有一筆 `figKit.LOOKS[名字]`。`resolve(who, look)` 先認名字，所以市集、城鎮、
+傳說、突破、船、切磋不論各自寫了什麼 look 字串，都用這一筆；字串只剩備用。精緻人物（`49-fine-people.js`）不在這裡。
+同一人的別名寫在檔尾 `ALIAS`（黑袍影使（沈墨）、屠烈・血煞身）。`figKit.second` 可列出全部名字。
+
+加一個人：`N(名字, 體格, 身高, '眼 嘴', '髮型 飾…', 衣式, '外 裡 襯 邊 帶 飾 暗 木', { … })`。
+
+| 欄位 | 意思 |
+|---|---|
+| `face` / `mouth` | 十六格臉譜各取一格；眼與嘴分開選，`mouth` 含鬍渣與法令紋 |
+| `bone` | 自己的骨相 `jaw chin nose fat brow eye lip age`，疊在臉譜的骨相上 |
+| `brow`、`hair.beardL` | 眉色（色碼）、鬚長倍數 |
+| `bent`、`restGuard: 2`、`gear.tail` | 駝背（弧度）、站著時端正但打鬥照常、拂塵毛的色槽 |
+| `add` | 識別物 `[[零件, 參數…]]`，零件在 `figKit.props`；`['at', 錨點, '形狀串']` 用橢球、方塊、線、圓盤、杯拼小物 |
+
+`silver`、`gold`、`steel` 是金屬質感，不要拿來畫疤或皮膚。頭帶、鬢花用貼著頭的 `band`、`bloom`（寫 `headband`、`flower` 會自動換）。
+
+沒有名字的人：`48-figbridge.js` 的 `crowd()` 給每人一個固定種子（四種長相），九公尺內已有同一種就換下一種；
+`87-route-life.js` 用出現的位置當種子。`girl` 與 `boy`、`kid` 一樣是孩子的身形。
+
 ## 7. Integration with 47 / 87
 
 ### 7.1 47 §6 adapter (binding)
