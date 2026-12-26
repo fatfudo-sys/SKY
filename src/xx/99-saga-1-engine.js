@@ -99,7 +99,7 @@ const FOLK = {};                          // name → pos() of people who alread
 {
   const add = (n, f) => { if (n && !FOLK[n]) FOLK[n] = f; };
   const c1 = XX.ch1 && XX.ch1._int && XX.ch1._int.NPCS;
-  if (c1) for (const n of c1) if (n.id !== 'ringXuanshuang') add(n.name, () => ({ x: n.x, z: n.z, y: XX.groundY(n.x, n.z, 400), up: true }));
+  if (c1) for (const n of c1) if (n.id !== 'ringXuanshuang') add(n.name, () => ({ x: n.x, z: n.z, y: XX.groundY(n.x, n.z, 400), up: true, hid: hyp(n.x - P.x, n.z - P.z) < 85 && !!n.want && !n.want() }));      // 走近了卻不該出場（劇情還沒到、暫時離開）
   add('方遠', () => ({ x: 27, z: -10, y: XX.groundY(27, -10, 400), up: true })); add('白芷', () => ({ x: 27, z: -26, y: XX.groundY(27, -26, 400), up: true }));
   const zc = XX.qzCity; if (zc) for (const id in zc.npcs) add(zc.npcs[id].name, () => zc.pos(id));
   for (const id in QZ.people) { const p = QZ.people[id]; add(p.name, () => (QZ.spotOf ? QZ.spotOf(id) : p.spot)); }
@@ -675,10 +675,17 @@ if (QZ.paintMap) {
 const MARK = {};                                 // npc string → { g:'！'|'？', name, pos }
 // 記號底下一定要有人：正等著你的人不分日夜都留在原處；還沒接的，等他出門才標
 const STAY = new Set();
+// 這個人此刻的身體：正同行、切磋或在劇情別處時是那一個（moved）；被別的任務請走時，原位沒有人（hid）
+function whoNow(npc) {
+  const w = who(npc); if (!w.pos || w.temp || w.mate) return w;
+  const f = XX.lovers && XX.lovers.taken(w.name); if (f) { if (hyp(f.x - w.pos.x, f.z - w.pos.z) > 3) { w.pos = { x: f.x, y: f.y, z: f.z, up: w.pos.up }; w.moved = true; } else if (w.pos.hid) w.pos.hid = false; return w; }
+  if (w.res) { const r = RES[w.name]; let hid = !!(r.when && !r.when(Z().fl, Z())); for (const id of actives()) { const s = stepOf(id); if (s && s.npc && (s.npc.startsWith(w.name + '@') || s.npc === w.name && (s.k === 'escort' || s.k === 'chase'))) hid = true; } if (hid) w.pos = Object.assign({}, w.pos, { hid }); }
+  return w;
+}
 function marks() {
   for (const k in MARK) delete MARK[k]; for (const r of STAY) r.stay = false; STAY.clear(); if (!live()) return;
-  for (const q of available()) { const w = who(q.giver); if (w.pos && !w.pos.hid) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
-  for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = who(s.npc); if (w.pos && w.pos.rec) { w.pos.rec.stay = true; STAY.add(w.pos.rec); } if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
+  for (const q of available()) { const w = whoNow(q.giver); if (w.pos && !w.pos.hid && !w.moved) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
+  for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = whoNow(s.npc); if (w.pos && w.pos.rec) { w.pos.rec.stay = true; STAY.add(w.pos.rec); } if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
 }
 const css = document.createElement('style');
 css.textContent = '#sagaTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}#sagaTags div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;color:#fff6e2;font:600 13px/1.25 "Noto Serif TC","Songti TC",serif;text-shadow:0 0 3px #000,0 1px 3px #000}#sagaTags small{display:block;font-size:10.5px;font-weight:500;color:#e2d3ac}#sagaTags b{display:block;font-size:26px;line-height:1;color:#ffd86b}#sagaTags .q b{color:#8ff0c8}#sagaTags .m{color:#bfe8d8}' +
@@ -691,7 +698,7 @@ function tags() {
   if (!box.parentNode) { const hud = document.getElementById('xh'); if (!hud) return; hud.insertBefore(box, hud.firstChild); }
   const M = typeof VP !== 'undefined' ? VP : null, r = M ? XX.canvasRect() : null, L_ = {};
   if (r && XX.state === 'play') {
-    for (const k in MARK) { const p = who(k); L_[k] = { p: p.pos, g: p.pos && p.pos.hid ? '' : MARK[k].g, nm: p.temp || p.res ? p.name : '' }; }
+    for (const k in MARK) { const p = whoNow(k); L_[k] = { p: p.pos, g: p.pos && p.pos.hid || p.moved && MARK[k].g === '！' ? '' : MARK[k].g, nm: p.temp || p.res ? p.name : '' }; }
     for (const n of NODES_) if (n.npc && !n.mate && n.fig) { const k = n.key.slice(2); if (!L_[k]) L_[k] = { p: n, g: '', nm: n.npc }; }
     for (const m of MATES) if (!L_[m.name + '@mate']) L_['m' + m.name] = { p: m, g: '', nm: m.name, m: 1 }; else L_[m.name + '@mate'].p = m;
     for (const f of TAGSRC) for (const t of f()) if (!L_[t.nm]) L_['t' + t.nm] = { p: t.p, g: '', nm: t.nm }; else if (!L_[t.nm].nm) { L_[t.nm].nm = t.nm; }
