@@ -13,7 +13,7 @@ PU.LINES = [['阿榫把頭歪了歪，頭上的芽也跟著歪了。', '敲敲�
 const okAt = (x, z) => IN.reachable(x, z) && IN.reachable(x + .2, z) && IN.reachable(x - .2, z) && IN.reachable(x, z + .2) && IN.reachable(x, z - .2), desk = () => H.find('puppet_home').find(o => !o.held && !o.gone) || null;
 const loc = (o, q) => { const a = o.r * PI / 2, c = Math.cos(a), s = Math.sin(a); return [o.x + q[0] * c + q[1] * s, o.z - q[0] * s + q[1] * c]; };
 function safe(x, z) { if (IN.reachable(x, z)) return [x, z]; for (let r = .5; r < 16; r += .5) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (IN.reachable(X, Z)) return [X, Z]; } const d = IN.room.doors[0] || IN.room.spawn; return [d.x, d.z]; }
-const taken = (a, x, z) => LIST.some(q => q !== a && hyp((q.goal ? q.goal[0] : q.x) - x, (q.goal ? q.goal[1] : q.z) - z) < .7);
+const taken = (a, x, z) => LIST.some(q => q !== a && hyp((q.goal ? q.goal[0] : q.x) - x, (q.goal ? q.goal[1] : q.z) - z) < .7) || !!H.live && H.live.taken(x, z, a);
 function beside(o, a, gap) { const hw = (o.w || 1) / 2 + gap, hd = (o.d || 1) / 2 + gap; let B = null, b = 1e9; for (const g of [0, .25]) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const s of [0, .45, -.45]) { const x = o.x + dx * (hw + g) + (dx ? 0 : s), z = o.z + dz * (hd + g) + (dz ? 0 : s); if (!okAt(x, z) || taken(a, x, z)) continue; const d = hyp(x - a.x, z - a.z) + g * 3 + Math.abs(s); if (d < b) { b = d; B = [x, z]; } } return B; }
 const fieldOf = p => { const f = F.scene && F.scene.by.get(p.uid); return f && f.o && !f.o.gone && !f.o.held ? f : null; };
 

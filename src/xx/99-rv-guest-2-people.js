@@ -83,10 +83,10 @@ function leave(g) { const d = gate(); g.st = 'go'; g.pose = ''; if (!route(g, d.
 V.leave = n => { const g = V.here(n); if (g && g.st !== 'go') leave(g); };
 
 // ---- 起身走走：看田、看靈獸、看花木水石 ----------------------------------------------------------------------------------------------------------------------------
-function spotBy(x, z, r) { let b = null, bd = 1e9; const n = 10; for (let i = 0; i < n; i++) { const a = i / n * TAU, sx = x + sin(a) * r, sz = z + cos(a) * r, o = IN.objectAt(sx, sz, [1]); if (o || !IN.reachable(sx, sz)) continue; if (L.some(g => hyp(g.x - sx, g.z - sz) < .8)) continue; const p = V.obj(), d = hyp(sx - p.x, sz - p.z); if (d < bd) { bd = d; b = [sx, sz]; } } return b; }
+function spotBy(x, z, r) { let b = null, bd = 1e9; const n = 10; for (let i = 0; i < n; i++) { const a = i / n * TAU, sx = x + sin(a) * r, sz = z + cos(a) * r, o = IN.objectAt(sx, sz, [1]); if (o || !IN.reachable(sx, sz)) continue; if (L.some(g => hyp(g.x - sx, g.z - sz) < .8) || H.live && H.live.taken(sx, sz, null)) continue; const p = V.obj(), d = hyp(sx - p.x, sz - p.z); if (d < bd) { bd = d; b = [sx, sz]; } } return b; }
 V.sights = function () {      // 院子裡值得一看的：{ k 種類, x, z, … }
   const R = [], o = V.obj(), near = (x, z) => o && hyp(x - o.x, z - o.z) < 16, F = XX.farm; if (!o) return R;
-  tryq(() => { for (const p of F.plots) { if (!p.home) continue; const c = F.cropOf(p), q = IN.toRoom(p.x, p.z); if (c && c.crop && near(q[0], q[1])) R.push({ k: 'crop', id: c.crop, x: q[0], z: q[1], r: 1.25, w: c.p >= 1 ? 2 : 1 }); } });
+  tryq(() => { for (const p of F.plots) { if (!p.home) continue; const c = F.cropOf(p); if (c && c.crop && near(p.x, p.z)) R.push({ k: 'crop', id: c.crop, x: p.x, z: p.z, r: 1.45, w: F.isRipe(p) ? 1 : .5 }); } });
   tryq(() => { for (const a of H.beast.acts || []) if (near(a.x, a.z)) R.push({ k: 'beast', b: a.b, x: a.x, z: a.z, r: 1.2, w: 3 }); });
   for (const q of IN.objs) if (q.opt.it && !q.held && !q.kin && near(q.x, q.z) && /^(flower|lotus|h_lotus|maple|pine_yard|plum|c_plum|rock|bamboo|trellis|h_pine|bed_flower|orchid|m_|pond)/.test(q.opt.it) && IN.houseAt(q.x, q.z) < 0) R.push({ k: 'item', id: q.opt.it, x: q.x, z: q.z, r: Math.max(q.w, q.d) / 2 + .55, w: 1 });
   return R;
