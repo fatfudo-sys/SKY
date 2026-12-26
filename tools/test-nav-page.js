@@ -11,7 +11,7 @@ const T = {
   list() {
     const N = XX.nav;
     const out = [], add = (id, x, z, y, g) => { if (!isFinite(x) || !isFinite(z)) return; const m = N.mapOf(x, z); if (m !== 'up' && m !== 'qz') return; if (out.some(o => hyp(o.x - x, o.z - z) < 6)) return; const O = XX.qingming.O, U = O.x - x, V = z - O.z, city = m === 'qz' && U > -430 && U < -118 && V > -124 && V < 170; out.push({ id, x, z, y, g, area: city ? 'qzCity' : m === 'qz' ? 'plain' : z < -185 ? 'town' : 'sect' }); };
-    for (const o of XX.playerFx.interactables) if (o && !o.off && o.id) add(String(o.id), o.x, o.z, isFinite(o.y) && o.y != null ? o.y : undefined, 'i');
+    for (const o of XX.playerFx.interactables) if (o && !o.off && o.id && !/^boatPoler/.test(o.id)) add(String(o.id), o.x, o.z, isFinite(o.y) && o.y != null ? o.y : undefined, 'i');
     if (XX.people && XX.people.list) for (const n of XX.people.list) { const p = XX.people.posOf(n); if (p) add('人 ' + n.name, p.x, p.z, p.y, 'p'); }
     return out;
   },
@@ -75,7 +75,7 @@ const T = {
         XX.setState('play'); XX.teleport(0, -226, 0); st(20); try { I.enter(id); } catch (e) { break; } for (let i = 0; i < 40 && !(I.active && !I.busy); i++) { st(6); await wait(20); } if (!I.active) break; await wait(350); st(20); XX.setState('play');      // 第一次進新家會跳出說明
          const R = I.room, O = I.O; let a = 0;
         for (let q = 0; q < 60; q++) { const x = O[0] + 1 + ((q * 7 + k * 3) % 11) / 11 * (R.size[0] - 2), z = O[2] + 1 + ((q * 5 + k * 4) % 13) / 13 * (R.size[1] - 2); XX.nav._.fns(); XX.nav._.fresh(); if (XX.nav._.seat(x, z, P.y, .4)) { P.x = x; P.z = z; a = 1; break; } } if (!a) continue; st(4); L.length = 0; const s = [P.x - O[0], P.z - O[2]].map(v => +v.toFixed(1)); XX.setState('play');
-        if (!A.walkTo({ x: 0, z: -240 }, { text: '' })) { out.push([id + ' 出門', false, [s, L.slice()]]); continue; } let w = 0; for (; w < 900 && A.walking; w++) { st(4); if (w % 10 === 0) await wait(12); } out.push([id + ' 出門・' + k, !I.active && hyp(P.x, P.z + 240) < 7, [s, I.active && I.room.id, L.slice()]]);
+        if (!A.walkTo({ x: 0, z: -240 }, { text: '' })) { out.push([id + ' 出門', false, [s, L.slice()]]); continue; } let w = 0; for (let q = 0; w < 900 && A.walking; w++) { st(4); if (w % 10 === 0) await wait(12); while (I.busy && q++ < 700) { st(1); await wait(15); } }      // 墨幕走的是真的時間 out.push([id + ' 出門・' + k, !I.active && hyp(P.x, P.z + 240) < 7, [s, I.active && I.room.id, L.slice()]]);
       } }
       for (const [n, x, z, tx, tz] of [['湖心上岸', -116, 0, -80, 24], ['鎮上水道上岸', 0, -290, 0, -262]]) { XX.setState('play'); XX.teleport(x, z, 0); st(60); const s = P.swim; L.length = 0; A.walkTo({ x: tx, z: tz }, { text: '' }); await run(60 * 90, () => A.walking); out.push([n, !P.swim && hyp(P.x - tx, P.z - tz) < 7, [s, [P.x, P.y, P.z].map(v => +v.toFixed(1)), L.slice()]]); }
     } finally { A.stopWalk(''); XX.ui.toast = T0; XX.setState('play'); } return out;

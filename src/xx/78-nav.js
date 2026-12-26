@@ -288,7 +288,7 @@ NAV.Walker = class {
     // 會動的目標：近了多看幾次；離得遠時挪一點不必重算
     if ((this.chk -= dt) <= 0) { this.chk = .4; const mv = hyp(g.x - this.gx, g.z - this.gz), d = hyp(g.x - P.x, g.z - P.z); if (mv > Math.max(1.3, Math.min(12, d * .15))) { this.state = 'plan'; this.ask(); return this.state; } }
     if (hyp(g.x - P.x, g.z - P.z) <= this.r + .12 && (g.y == null || !isFinite(g.y) || Math.abs(g.y - P.y) < (g.dy || 2))) return this.end('arrived');
-    if (J.state === 'fail') { if (BAD.length && J.why !== 'map' && this.tries < 5) { BAD.length = 0; wipe = true; return this.again('stuck'); } if (this.rMax > this.r + .2 && (J.why === 'none' || J.why === 'goal')) { this.r = this.rMax; this.state = 'plan'; this.ask(); return this.state; } return this.end('fail', J.why); }
+    if (J.state === 'fail') { if (BAD.length && J.why !== 'map' && this.tries < 5) { BAD.length = 0; wipe = true; return this.again('stuck'); } if (this.rMax > this.r + .2 && (J.why === 'none' || J.why === 'goal')) { this.r = this.rMax; this.state = 'plan'; this.ask(); return this.state; } if (this.tries < 3 && (J.why === 'none' || J.why === 'goal') && hyp(g.x - this.gx, g.z - this.gz) > .2) return this.again(J.why); return this.end('fail', J.why); }      // 對方正在走動：站的地方剛好不通，換個時候再問
     if (J.gen !== this.gen) { this.gen = J.gen; this.k = 0; this.li = -1; } const A = J.pts, n = A.length / 3; if (!n) { this.m = 0; return this.state = 'plan'; }
     this.state = 'walk';
     // 走到第幾點了。已經走到正要去的那一點：路繞個彎回來時，最近的點會認錯，直接算到那裡
@@ -307,6 +307,10 @@ NAV.Walker = class {
     // 看得到的最遠一點：每 0.1 秒試著往前推，試過的不重來
     if (this.li < this.k + 1) { this.li = Math.min(n - 1, this.k + 1); }
     if ((this.st -= dt) <= 0) { this.st = .08; let j = Math.min(n - 1, this.k + 26); for (; j > this.li; j = j - this.li > 4 ? (j + this.li) >> 1 : j - 1) if (hyp(A[j * 3] - P.x, A[j * 3 + 2] - P.z) < 13 && clear2(P.x, P.z, P.y, A[j * 3], A[j * 3 + 2], A[j * 3 + 1])) break; if (j > this.li) this.li = j; else if (this.li > this.k + 3 && !clear2(P.x, P.z, P.y, A[this.li * 3], A[this.li * 3 + 2], A[this.li * 3 + 1], true)) this.li = Math.min(n - 1, this.k + 2); }
+    // 上了大路的入口才折回來：前面的路要是又繞回身邊，直接切過去，省得走一段回頭路
+    if ((this.cutT = (this.cutT || 0) - dt) <= 0) {
+      this.cutT = .3; for (let j = Math.min(n - 1, this.k + 170), c = 3; j > this.k + 20 && c; j -= 2) { const d = hyp(A[j * 3] - P.x, A[j * 3 + 2] - P.z); if (d > 9 || (j - this.k) * .5 < d * 1.8 + 4 || Math.abs(A[j * 3 + 1] - P.y) > 1.2) continue; if (clear2(P.x, P.z, P.y, A[j * 3], A[j * 3 + 2], A[j * 3 + 1])) { this.k = this.li = j; break; } c--; j -= 4; }
+    }
     const q = this.li * 3; let dx = A[q] - P.x, dz = A[q + 2] - P.z; const l = hyp(dx, dz) || 1; dx /= l; dz /= l;
     let left = l; for (let i = this.li; i < n - 1; i += 3) { const e = Math.min(n - 1, i + 3); left += hyp(A[e * 3] - A[i * 3], A[e * 3 + 2] - A[i * 3 + 2]); } this.left = left + (J.state === 'run' ? hyp(g.x - J.at.x, g.z - J.at.z) * 1.2 : 0);
     // 走了十幾秒卻沒有更近：在兜圈子
