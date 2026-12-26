@@ -10,12 +10,12 @@ export function inkDots(ctx, { name, n, r, mat }) {
   rig.updaters.push((dt) => { let on = false; for (let i = 0; i < n; i++) if (life[i] > 0) on = true; if (!on) return; m.copy(rig.root.matrixWorld).invert(); m.decompose(t, q, s); for (let i = 0; i < n; i++) { const b = B[i]; if (life[i] <= 0) continue; life[i] = max(0, life[i] - dt * 0.42); const l = life[i], k = min(1, (1 - l) * 9) * Math.pow(min(1, l * 1.5), 0.7); b.position.copy(pos[i]).applyMatrix4(m); b.quaternion.copy(q); b.scale.setScalar(max(0.0001, k)); } });
   return (p) => { pos[next].copy(p); life[next] = 1; next = (next + 1) % n; };
 }
-/** 指尖拖出的一筆：n 節的帶子，每節一根骨，記著指尖走過的地方；on() 是不是正在畫 */
-export function inkTrail(ctx, { name, n = 14, r, mat, bone, at, on }) {
-  const { rig, kit } = ctx, B = [], H = [], m = new GX.Matrix4(), v = new GX.Vector3(), o = new GX.Vector3(...at).sub(rig.rest[bone]); let acc = 0, k = 0;
-  for (let i = 0; i < n; i++) { const b = rig.bone(`${name}${i}`, null, [0, 0, 0]); b.scale.setScalar(0.0001); B.push(b); H.push(new GX.Vector3()); }
-  const g = kit.grid((u, j) => [cos(u * 2 * PI) * r, sin(u * 2 * PI) * r, j * 1e-4], 6, n - 1, { closedU: true }), U = g.attributes.uv, row = Array.from({ length: U.count }, (_, i) => Math.round(U.getY(i) * (n - 1)));
+/** 指尖（bone：手指的末節骨）拖出的一筆：n 節的帶子，每節一根骨，記著指尖走過的地方；on() 是不是正在畫 */
+export function inkTrail(ctx, { name, n = 14, r, mat, bone, on }) {
+  const { rig, kit } = ctx, B = [], H = [], m = new GX.Matrix4(), v = new GX.Vector3(); let acc = 0, k = 0;
+  for (let i = 0; i < n; i++) { const b = rig.bone(`${name}${i}`, null, [(i % 2) * 0.02, 0, i * 0.02]); b.scale.setScalar(0.0001); B.push(b); H.push(new GX.Vector3()); }
+  /* 綁定時排成鋸齒：排成一直線會被減面收掉 */ const g = kit.grid((u, j) => { const i = Math.round(j * (n - 1)); return [cos(u * 2 * PI) * r + (i % 2) * 0.02, sin(u * 2 * PI) * r, i * 0.02 + j * 1e-4]; }, 6, n - 1, { closedU: true }), U = g.attributes.uv, row = Array.from({ length: U.count }, (_, i) => Math.round(U.getY(i) * (n - 1)));
   rig.add(g, mat, { name: `${name}_line`, skin: (p, i) => [[`${name}${row[i]}`, 1]], outline: false, cast: false, solo: true, lod: 0.01 });
-  rig.updaters.push((dt) => { const w = on() ? 1 : 0; if (!w && k < 0.004) { if (k) { k = 0; for (const b of B) b.scale.setScalar(0.0001); } return; } rig.map[bone].localToWorld(v.copy(o)); if (k === 0) for (const h of H) h.copy(v); k += (w - k) * (1 - Math.exp(-dt * (w ? 6 : 1.6))); acc += dt; H[0].copy(v); while (acc > 0.075) { acc -= 0.075; for (let i = n - 1; i > 0; i--) H[i].copy(H[i - 1]); } const f = acc / 0.075;
-    m.copy(rig.root.matrixWorld).invert(); for (let i = 0; i < n; i++) { const b = B[i]; b.position.copy(H[i]); if (i && i < n - 1) b.position.lerp(H[i - 1], 0).lerp(H[i + 1], 0); b.position.applyMatrix4(m); const t = (i + (i ? f : 0)) / n; b.scale.setScalar(max(0.0001, k * Math.pow(max(0, 1 - t), 0.7) * (0.75 + 0.25 * sin(i * 1.3)))); } });
+  rig.updaters.push((dt) => { const w = on() ? 1 : 0; if (!w && k < 0.004) { if (k) { k = 0; for (const b of B) b.scale.setScalar(0.0001); } return; } const tip = rig.map[bone]; if (!tip) return; tip.localToWorld(v.copy(tip.position).multiplyScalar(0.95)); /* 末節骨再往前一節就是指尖 */ if (k === 0) for (const h of H) h.copy(v); k += (w - k) * (1 - Math.exp(-dt * (w ? 6 : 1.6))); acc += dt; H[0].copy(v); while (acc > 0.075) { acc -= 0.075; for (let i = n - 1; i > 0; i--) H[i].copy(H[i - 1]); } const f = acc / 0.075;
+    m.copy(rig.root.matrixWorld).invert(); for (let i = 0; i < n; i++) { const b = B[i]; b.position.copy(H[i]); if (i && i < n - 1) b.position.lerp(H[i - 1], 0).lerp(H[i + 1], 0); b.position.applyMatrix4(m); const t = (i + (i ? f : 0)) / n; b.scale.setScalar(max(0.0001, k * Math.pow(max(0, 1 - t * 1.12), 0.9) * (0.75 + 0.25 * sin(i * 1.3)))); } });
 }
