@@ -352,7 +352,7 @@ const RT_ = [
   { k: 'mp', q: '#xxMpPanel.on' },
   { k: 'yh', q: '#xxYh.on' },
   { k: 'eq', q: '#xxEq.on', tabs: '.flt [data-a=flt]', sub: '.xx-sw button', item: '[data-a=item],[data-a=slot]', go: '.dt [data-a=act]:not([disabled])', stage: '.fig' },
-  { k: 'bag', q: '#xxBag.on', tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
+  { k: 'bag', q: '#xxBag.on', own: 1, tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
   { k: 'saga', q: '#xxSaga.on', tabs: 'nav button' },
   { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
@@ -436,7 +436,8 @@ function enter(r, t) {
   if (r.k === 'over' && r.el.id === 'xhHelp') helpBlock();
   if (r.open) try { r.open(); } catch (e) { err('open', e); }
   if (r.map) MP.on = false;
-  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { const e = find(back, L); if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
+  // own: the page was opened for one item, and the remembered tile must not select another
+  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { let e = find(back, L); if (e && r.own && e.matches(r.item)) e = L.find(x => x.matches(r.item) && isOn(x)) || e; if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
 }
 function ensure() {      // the focus survives a redraw: same element, else its twin, else the nearest one
   if (!root || root.none) return; if (cur && cur.isConnected && !cur.disabled && vis(cur)) return;
