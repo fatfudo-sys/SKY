@@ -639,6 +639,34 @@ XX.realm={ready:false,isMortal:()=>false,hasImmortal:()=>false,P:()=>(XX.player&
 })()}catch(e){console.error('[XX load] 00-core-early.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'00-core-early.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 00-core-early.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/00-core-early.js
 </script>
+<script data-xx="00-fullscreen.js">try{(function(){'use strict';const XX=window.XX,D=document,DE=D.documentElement,KEY='xx_fs_back';if(!XX)return;
+const isFs=()=>!!(D.fullscreenElement||D.webkitFullscreenElement),ask=DE.requestFullscreen||DE.webkitRequestFullscreen;
+const keep=()=>{try{if(isFs())sessionStorage.setItem(KEY,String(Date.now()));}catch(e){}};
+window.addEventListener('beforeunload',keep);window.addEventListener('pagehide',keep);
+let on=false,el=null,tm=0;
+const EV=['click','pointerdown','pointerup','touchend','keydown'];
+function off(){if(!on)return;on=false;clearTimeout(tm);for(const e of EV)window.removeEventListener(e,go,true);if(el){el.remove();el=null;}}
+function go(e){
+if(!on)return;if(isFs()){off();return;}
+if(e.type==='keydown'&&(e.key==='Escape'||e.key==='F11'))return;
+if(e.type==='pointerdown'&&e.pointerType !=='mouse')return;
+try{const r=DE.requestFullscreen?DE.requestFullscreen({navigationUI:'hide'}):DE.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(x){}
+}
+function start(){
+on=true;for(const e of EV)window.addEventListener(e,go,true);
+el=D.createElement('div');el.id='xxFsBack';el.setAttribute('role','status');el.textContent=matchMedia('(pointer:coarse)').matches?'點一下畫面，回到全螢幕':'點一下畫面或按任意鍵，回到全螢幕';
+el.style.cssText='position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483000;pointer-events:none;white-space:nowrap;padding:9px 18px;border-radius:20px;border:1px solid rgba(230,205,134,.6);background:rgba(10,20,24,.86);color:#f6e7b8;font:15px/1.4 "Noto Serif TC","Songti TC","PMingLiU",serif';
+(D.body||DE).appendChild(el);
+const w=()=>{if(!on)return;tm=setTimeout(XX.state==='play'?()=>{if(el)el.style.display='none';}:w,XX.state==='play'?9000:1000);};w();
+}
+for(const e of['fullscreenchange','webkitfullscreenchange'])D.addEventListener(e,()=>{if(isFs())off();});
+XX.fsBack={keep,off,get waiting(){return on;}};
+let t=0;try{t=+sessionStorage.getItem(KEY)||0;sessionStorage.removeItem(KEY);}catch(e){}
+if(t&&Date.now()- t<60000&&ask&&!isFs())start();
+
+})()}catch(e){console.error('[XX load] 00-fullscreen.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'00-fullscreen.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 00-fullscreen.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/00-fullscreen.js
+</script>
 <script data-xx="05-world-early.js">try{(function(){'use strict';const XX=window.XX;
 if(!XX)return;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -23727,6 +23755,7 @@ peekMmog:()=>_parse(_lsGet(SAVE_KEY_MMOG)),
 planReload(plan){
 this.flush();this.frozen=true;
 try{sessionStorage.setItem(SAVE_PLAN_KEY,JSON.stringify(plan||{}));}catch(e){}
+if(XX.fsBack)XX.fsBack.keep();
 location.reload();
 },
 takePlan(){try{const p=_parse(sessionStorage.getItem(SAVE_PLAN_KEY));sessionStorage.removeItem(SAVE_PLAN_KEY);return p;}catch(e){return null;}},
@@ -51860,7 +51889,7 @@ if(!fsOk()||isFs())return;
 try{const r=DE.requestFullscreen?DE.requestFullscreen({navigationUI:'hide'}):DE.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}
 }
 function exitFs(){if(!isFs())return;try{const r=D.exitFullscreen?D.exitFullscreen():D.webkitExitFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
-function setFsPref(v){SET.fullscreen=!!v;saveSet();if(v)goFs();else exitFs();}
+function setFsPref(v){SET.fullscreen=!!v;saveSet();if(v)goFs();else{if(XX.fsBack)XX.fsBack.off();exitFs();}}
 for(const ev of['fullscreenchange','webkitfullscreenchange'])D.addEventListener(ev,()=>{try{syncSegs();}catch(e){}});
 const tEl=h('div',null,'<div class="ink"></div><div class="veil"></div><div class="name">' + vert('雲夢仙途')+ '</div><div class="sub">' + vert('一劍凌雲海　千山入夢來')+ '<span class="xh-seal">仙</span></div>' +
 '<div class="menu">' +

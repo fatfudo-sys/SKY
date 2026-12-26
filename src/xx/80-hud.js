@@ -1812,7 +1812,7 @@ function goFs() {
   try { const r = DE.requestFullscreen ? DE.requestFullscreen({ navigationUI: 'hide' }) : DE.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => { /* refused: not from a click, or blocked */ }); } catch (e) { /* fullscreen */ }
 }
 function exitFs() { if (!isFs()) return; try { const r = D.exitFullscreen ? D.exitFullscreen() : D.webkitExitFullscreen(); if (r && r.catch) r.catch(() => { /* already out */ }); } catch (e) { /* fullscreen */ } }
-function setFsPref(v) { SET.fullscreen = !!v; saveSet(); if (v) goFs(); else exitFs(); }
+function setFsPref(v) { SET.fullscreen = !!v; saveSet(); if (v) goFs(); else { if (XX.fsBack) XX.fsBack.off(); exitFs(); } }
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(ev, () => { try { syncSegs(); } catch (e) { /* hud */ } });
 
 // ---------------------------------------------------------------------------------------------------------------
