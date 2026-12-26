@@ -232,7 +232,7 @@ function napeFall(h, ctx, y1, up = 1.560) { const y = y1 || 1.450; cape(h, ctx.k
 
 export async function build(ctx0) { const [b, fr] = ctx0.only.split('.'); await compose(ctx0, { id: ctx0.only.replace('.', '_'), back: back[b], front: FRONT[fr], up: FRONTS[fr].hairline }); }
 /** 給人物專屬髮型用的底層與小片：UNDER 底層、napeFall 頸後碎髮、cape 一整片往下疊的短髮 */
-export const UNDER = { high, low, drop }; export { napeFall, cape };
+export const UNDER = { high, low, drop }; export { napeFall, cape, back as BACKS };
 /** 組一款髮型。back 與 front 是同上兩張表的一列，也可以只寫代號；人物專屬的髮型由 people/ 裡的檔案直接呼叫 */
 export async function compose(ctx0, { id, back: D0, front: f0, up = null }) {
   const D = D0.build ? D0 : back[D0], f = f0.L ? f0 : FRONT[f0], loose = Object.create(ctx0.rig); loose.add = (g, m, o = {}) => ctx0.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * ({ metal: 1.2, silk: 1, cloth: 1 }[m.userData.kind] ?? 2.0) });
