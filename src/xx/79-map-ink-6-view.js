@@ -99,7 +99,7 @@ V.draw = () => {
     if (m.name && (m.key || kc >= m.from)) LS.push({ t: m.name, x, y, p: m.p, st: m.k === 'quest' || m.k === 'yao' ? 'mid' : 'sm', col: m.col || '#3b2d20', must: m.k === 'quest' || m.k === 'yao', gap: m.s ? m.s * 1.35 + 1 : 3, up: m.k === 'quest' });
   }
   const Z = zones(); for (const z of Z) { const x = X(z.x), y = Y(z.zz); if (!inn(x, y, 40 * d)) continue; const c = (I.KIND[z.kind] || I.KIND.wild)[1], p = z.flag ? 3 : 4 - Math.min(.9, z.r / 100); LS.push({ t: z.name, x, y, p, st: z.flag ? 'flag' : 'big', col: c, lv: z.lv, kind: z.kind, r: z.r * k }); }
-  if (V.W > 1500 && V.H > 800) for (const L of LS) L.big = 1.16; const T = I.place(g, LS, hard, soft, w, h, d);
+  if (V.W > 1500 && V.H > 800) for (const L of LS) L.big = 1.16; const sc = I.layers[V.id].S, roofs = sc ? sc.a.build.filter(b => b.x != null && (b.big || b.base || b.k !== 'house')).map(b => { const q = (b.w || b.s) * (V.id === 'plain' ? 1.45 : 1) * k, t = (b.h || b.s * (b.k === 'pagoda' ? 1.7 : .8)) * 1.3 * k; return [X(b.x), Y(b.z) - t * .42, q, t]; }) : null, T = I.place(g, LS, hard, soft, w, h, d, roofs);
   for (let i = shown.length - 1; i >= 0; i--) { const m = shown[i]; if (m.k && !m.key) I.mark(g, m.k, m.px * d, m.py * d, m.s * (V.W < 700 ? .9 : 1) * d, d, m.ch); } I.write(g, T, d);
   for (let i = shown.length - 1; i >= 0; i--) { const m = shown[i]; if (m.key) I.mark(g, m.k, m.px * d, m.py * d, m.s * d, d); }
   north(d); if (pin) I.mark(g, 'you', px, py, 8.6 * d, d, P.yaw); else rim(px, py, 'you', d, w, h, P.yaw);

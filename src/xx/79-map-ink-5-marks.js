@@ -31,12 +31,12 @@ I.KNAME = { safe: '淨地', town: '城鎮', scenic: '勝境', wild: '妖獸野�
 
 // ---- 標籤：{ t 名字, x, y（真的位置）, p 先後, st 'flag'|'big'|'mid'|'sm', col, lv, kind, r（地方半徑）, must }  →  可能的擺法 ------------------
 const MW = new Map(), wid = (g, f, t) => { const k = f + t; let w = MW.get(k); if (w === undefined) { g.font = f; w = g.measureText(t).width; if (MW.size > 900) MW.clear(); MW.set(k, w); } return w; };
-const FS = { big: 16, mid: 12, sm: 11.5 };
+const FS = { big: 16.5, mid: 13, sm: 12.5 }, LV = 12;
 function shapes(g, L, d) {
   d *= L.big || 1;      // 大螢幕字大一點
   const o = [], C = L.st === 'flag' ? L.t.split('・').filter(s => s) : null;
-  if (C) { const f = 15.5 * d, n = Math.max(...C.map(s => [...s].length)), w = C.length * f * 1.18 + 11 * d, h = n * f * 1.1 + 21 * d; if (L.lv) { const f2 = 10.5 * d, F2 = '600 ' + f2.toFixed(1) + 'px ' + SERIF; o.push({ flag: C, f, bw: w, w: Math.max(w, wid(g, F2, L.lv) + 6 * d), h: h + 14 * d, lv: [L.lv, F2, 14 * d] }); } else o.push({ flag: C, f, bw: w, w, h }); }
-  const st = L.st === 'flag' ? 'big' : L.st, f = FS[st] * d, F = (st === 'big' ? '900 ' : '700 ') + f.toFixed(1) + 'px ' + (st === 'big' ? KAI : SERIF), f2 = 10.5 * d, F2 = '600 ' + f2.toFixed(1) + 'px ' + SERIF, w = wid(g, F, L.t), ic = L.kind && st === 'big' ? 12 * d : 0;
+  if (C) { const f = 15.5 * d, n = Math.max(...C.map(s => [...s].length)), w = C.length * f * 1.18 + 11 * d, h = n * f * 1.1 + 21 * d; if (L.lv) { const f2 = LV * d, F2 = '600 ' + f2.toFixed(1) + 'px ' + SERIF; o.push({ flag: C, f, bw: w, w: Math.max(w, wid(g, F2, L.lv) + 6 * d), h: h + 14 * d, h0: h, lv: [L.lv, F2, 14 * d] }); } else o.push({ flag: C, f, bw: w, w, h, h0: h }); }
+  const st = L.st === 'flag' ? 'big' : L.st, f = FS[st] * d, F = (st === 'big' ? '900 ' : '700 ') + f.toFixed(1) + 'px ' + (st === 'big' ? KAI : SERIF), f2 = LV * d, F2 = '600 ' + f2.toFixed(1) + 'px ' + SERIF, w = wid(g, F, L.t), ic = L.kind && st === 'big' ? 12 * d : 0;
   if (L.lv && st === 'big') { const w2 = wid(g, F2, L.lv) + ic; o.push({ rows: [[L.t, F, f, 0], [L.lv, F2, f2, ic]], w: Math.max(w, w2) + 7 * d, h: f * 1.14 + f2 * 1.3 + 2 * d }); }
   o.push({ rows: [[L.t, F, f, L.lv ? 0 : ic]], w: w + (L.lv ? 0 : ic) + 7 * d, h: f * 1.3 });
   if ([...L.t].length > 5 && L.wrap) { const c = [...L.t], cut = L.t.includes('・') ? L.t.indexOf('・') : Math.ceil(c.length / 2), a = c.slice(0, cut).join(''), b = c.slice(cut + (c[cut] === '・' ? 1 : 0)).join(''); o.push({ rows: [[a, F, f, 0], [b, F, f, 0]], w: Math.max(wid(g, F, a), wid(g, F, b)) + 6 * d, h: f * 2.35 }); }
@@ -44,9 +44,10 @@ function shapes(g, L, d) {
 }
 const hit = (B, x, y, w, h, m) => { for (const b of B) if (Math.abs(b[0] - x) < (b[2] + w) / 2 + m && Math.abs(b[1] - y) < (b[3] + h) / 2 + m) return true; return false; };
 // 排字：先後照 p。每個名字試幾個位置（離真的位置最近的先），都放不下就先不寫，放大了自然有位置；must 的一定寫（最先排）
-//   hard：蓋不得的記號與按鈕 [x, y, w, h]；soft：最好別蓋的小記號
-I.place = (g, LS, hard, soft, W, H, d) => {
-  const N = [], out = [], gap = 2 * d, own = LS.filter(L => L.r != null), far = (L, x, y, w, h) => { const o = Math.max(Math.abs(x - L.x) - w / 2, 0), v = Math.max(Math.abs(y - L.y) - h / 2, 0), D = Math.hypot(o, v); if (D > Math.max(L.r * .62, 15 * d)) return true; const q = Math.hypot(x - L.x, y - L.y); for (const K of own) if (K !== L && K.t !== L.t && (Math.hypot(x - K.x, y - K.y) < q * .95 || Math.abs(x - K.x) < w / 2 && Math.abs(y - K.y) < h / 2 && K.r < L.r * 1.4)) return true; return false; };      // 名字不得離自己的地方太遠，也不得靠別處更近 LS.sort((a, b) => a.p - b.p || a.x - b.x || a.y - b.y);
+//   hard：蓋不得的記號與按鈕 [x, y, w, h]；soft：最好別蓋的小記號；roofs：大殿、城樓，名牌盡量讓開
+I.place = (g, LS, hard, soft, W, H, d, roofs) => {
+  const N = [], out = [], gap = 2 * d, own = LS.filter(L => L.r != null), far = (L, x, y, w, h) => { const o = Math.max(Math.abs(x - L.x) - w / 2, 0), v = Math.max(Math.abs(y - L.y) - h / 2, 0), D = Math.hypot(o, v); if (D > Math.max(L.r * .62, 26 * d)) return true; const q = Math.hypot(x - L.x, y - L.y); for (const K of own) if (K !== L && K.t !== L.t && (Math.hypot(x - K.x, y - K.y) < q * .95 || Math.abs(x - K.x) < w / 2 && Math.abs(y - K.y) < h / 2 && K.r < L.r * 1.4)) return true; return false; };      // 名字不得離自己的地方太遠，也不得靠別處更近
+  LS.sort((a, b) => a.p - b.p || a.x - b.x || a.y - b.y);
   for (const L of LS) {
     let done = null; const S = shapes(g, L, d), q = (L.gap || 8) * d, R = (L.r || 0);
     for (const s of S) { for (let ps = 0; ps < 2 && !done; ps++) {
@@ -55,7 +56,7 @@ I.place = (g, LS, hard, soft, W, H, d) => {
       else if (L.r != null) { const o = Math.min(R * .55, 40 * d); for (const v of [-o, 0, o, -o - h, o + h, -o - h * 2]) for (const u of [0, -.45, .45, -.8, .8]) P.push([L.x + u * w, L.y + v]); }
       else for (const v of L.up ? [-up, up] : [up, -up]) P.push([L.x, L.y + v]);
       if (!s.flag && L.r == null) { P.push([L.x + sd, L.y], [L.x - sd, L.y]); for (const v of [up, -up]) for (const u of [-1, 1]) P.push([L.x + u * w * .45, L.y + v]); if (L.must) for (let i = 1; i < 5; i++) P.push([L.x, L.y - up - i * h], [L.x, L.y + up + i * h]); }
-      for (const [x0, y0] of P) { let x = x0, y = y0; if (L.must) { x = Math.max(w / 2 + 2 * d, Math.min(W - w / 2 - 2 * d, x)); y = Math.max(h / 2 + 2 * d, Math.min(H - h / 2 - 2 * d, y)); } else if (x - w / 2 < 0 || x + w / 2 > W || y - h / 2 < 0 || y + h / 2 > H) continue; if (L.r != null && far(L, x, y, w, h) || hit(N, x, y, w, h, gap) || hit(hard, x, y, w, h, 0) || !ps && hit(soft, x, y, w, h, 0)) continue; done = { L, s, x, y, w, h }; break; }
+      for (const [x0, y0] of P) { let x = x0, y = y0; if (L.must) { x = Math.max(w / 2 + 2 * d, Math.min(W - w / 2 - 2 * d, x)); y = Math.max(h / 2 + 2 * d, Math.min(H - h / 2 - 2 * d, y)); } else if (x - w / 2 < 0 || x + w / 2 > W || y - h / 2 < 0 || y + h / 2 > H) continue; if (L.r != null && far(L, x, y, w, h) || hit(N, x, y, w, h, gap) || hit(hard, x, y, w, h, 0) || !ps && (hit(soft, x, y, w, h, 0) || s.flag && roofs && hit(roofs, x, y - (h - s.h0) / 2, s.bw, s.h0, -3 * d))) continue; done = { L, s, x, y, w, h }; break; }
     } if (done) break; }
     if (!done && L.must) { const s = S[S.length - 1], w = s.w, h = s.h, x = Math.max(w / 2, Math.min(W - w / 2, L.x)); for (let i = 0; i < 40 && !done; i++) { const y = L.y + (i & 1 ? 1 : -1) * (q + h * (.5 + (i >> 1) * .6)); if (y > h / 2 && y < H - h / 2 && !hit(N, x, y, w, h, gap)) done = { L, s, x, y, w, h }; } }      // 實在擠：寧可壓著小記號，也不壓名字
     if (done) { N.push([done.x, done.y, done.w, done.h]); out.push(done); }

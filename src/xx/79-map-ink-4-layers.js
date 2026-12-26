@@ -19,11 +19,11 @@ function* build(a, what, V) {
   if (!a.S) { const n0 = performance.now(); a.S = yield* I.scene(id); ST.jobs[id + '.scene'] = Math.round(performance.now() - n0); }
   if (what === 'scene') return;
   let L; if (what === 'mini') { const F = a.S.a, k = SIZE.mini; L = { cv: cvs(Math.round((F.x1 - F.x0) * k), Math.round((F.z1 - F.z0) * k)), x1: F.x1, z1: F.z1, k, mini: true }; } else L = { cv: cvs(V.w, V.h), x1: V.x1, z1: V.z1, k: V.k, ky: V.ky, sig: V.sig };
-  a.wip = L; const g = L.cv.getContext('2d'); blank(g, L.cv.width, L.cv.height); if ((what === 'base' || what === 'region') && !a[what]) a[what] = L;      // 第一次：一邊畫一邊看得到；重畫時好了才換
+  a.wip = L; const g = L.cv.getContext('2d'); blank(g, L.cv.width, L.cv.height); if (what !== 'tile' && !a[what]) a[what] = L;      // 第一次：一邊畫一邊看得到；重畫時好了才換
   const n0 = performance.now(); yield* I.paint(g, a.S, { x1: L.x1, z1: L.z1, k: L.k, ky: L.ky, w: L.cv.width, h: L.cv.height, mini: L.mini }); L.done = true; a.wip = null; if (a[what] !== L) { drop(a[what]); a[what] = L; } ST.jobs[id + '.' + what] = Math.round(performance.now() - n0);
 }
 const area = id => A[id] || (A[id] = { id });
-const stop = () => { const j = JOB; if (!j) return; JOB = null; if (j.it) j.it.return(); const a = A[j.id]; if (a && a.wip) { if (a.base === a.wip) a.base = null; if (a.region === a.wip) a.region = null; drop(a.wip); a.wip = null; } };      // 半途不畫了
+const stop = () => { const j = JOB; if (!j) return; JOB = null; if (j.it) j.it.return(); const a = A[j.id]; if (a && a.wip) { if (a.base === a.wip) a.base = null; if (a.region === a.wip) a.region = null; if (a.mini === a.wip) a.mini = null; drop(a.wip); a.wip = null; } };      // 半途不畫了
 const begin = w => { JOB = w; w.it = build(area(w.id), w.what, w.V); };
 function want(id, what, V, front) {
   const key = id + '.' + what + (V ? V.sig : ''); if (JOB && JOB.key === key || WANT.some(w => w.key === key)) return;
@@ -81,6 +81,6 @@ I.edge = (g, w, h) => {
 // 世界改了（XX.hud.rebuildMap）：重新量地重畫；新的好了才換掉舊的
 I.rebuild = () => { const c = cur || 'sect'; stop(); WANT = []; for (const o in A) { A[o].S = null; drop(A[o].tile); A[o].tile = null; if (o !== c) { drop(A[o].mini); drop(A[o].base); A[o].mini = A[o].base = null; } else if (A[o].base) A[o].base.sig = ''; } cur = c; want(c, 'mini', null, true); want(c, 'base', baseView(c, innerWidth, innerHeight)); if (!TOUCH && XX.qingming) want('region', 'region', REG || regGuess()); };
 I.busy = () => !!(JOB || WANT.length);
-I.finish = () => { ready = true; for (let n = 0; (JOB || WANT.length) && n < 1e7; n++) { if (!JOB) begin(WANT.shift()); if (JOB.it.next().done) { const j = JOB; JOB = null; if (j.id === 'region') area('region').S = null; } } if (cb) cb(); };      // 測試用：一口氣畫完
-I.memory = () => { let n = 0; const L = {}; for (const o in A) for (const w of ['mini', 'base', 'tile', 'region', 'wip']) { const l = A[o][w]; if (l && l.cv && l.cv.width && !(w === 'wip' && (l === A[o].base || l === A[o].region))) { const b = l.cv.width * l.cv.height * 4; n += b; L[o + '.' + w] = l.cv.width + 'x' + l.cv.height; } } return { bytes: n, layers: L }; };
+I.finish = () => { ready = true; for (let n = 0; (JOB || WANT.length) && n < 1e7; n++) { if (!JOB) begin(WANT.shift()); const j = JOB, r = j.it.next(); if (r.done) { JOB = null; if (j.id === 'region') area('region').S = null; } else if (r.value === 1) { const o = WANT.findIndex(w => w.id === 'sect'); if (o < 0) break; JOB = null; j.it.return(); WANT.push(j); WANT.unshift(WANT.splice(o, 1)[0]); } } if (cb) cb(); };      // 測試用：一口氣畫完
+I.memory = () => { let n = 0; const L = {}; for (const o in A) for (const w of ['mini', 'base', 'tile', 'region', 'wip']) { const l = A[o][w]; if (l && l.cv && l.cv.width && !(w === 'wip' && (l === A[o].base || l === A[o].region || l === A[o].mini))) { const b = l.cv.width * l.cv.height * 4; n += b; L[o + '.' + w] = l.cv.width + 'x' + l.cv.height; } } return { bytes: n, layers: L }; };
 I.layers = A;
