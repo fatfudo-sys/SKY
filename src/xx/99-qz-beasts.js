@@ -244,7 +244,7 @@
   const DROPS = { qz_ore_ape: [['oldIron', .5], ['tr_18', .22]], qz_mist_crane: [['craneFeather', .45]], qz_ink_centipede: [['tr_34', .4]], qz_stele_turtle: [['turtlePlate', .8]] };
   XX.on('enemyKilled', e => {
     try {
-      const D = e && DROPS[e.type]; if (!D || e.summon || !TL || !TL.give) return; let up = 1.35;
+      const D = e && DROPS[e.type]; if (!D || e.summon || e.noDrop || !TL || !TL.give) return; let up = 1.35;
       for (const d of D) { if (rnd() >= min(1, d[1] * (e.rank >= 3 && e.type !== 'qz_stele_turtle' ? 1.6 : 1))) continue; if (!TL.give(d[0], 1)) continue; XX.ui.floatText(e.x, e.y + e.h * .6 + up, e.z, TL.iname(d[0]), '#cfe8c0', .85); up += .45; }
     } catch (er) { XX.logErr('qzBeasts.drop', er); }
   });

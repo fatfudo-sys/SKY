@@ -13,7 +13,7 @@ const CFG = {
   other: 300,                                            // 一地剛發生過，另一地至少再等這麼久
   stay: [54, 72], mortal: [40, 52], long: 200,           // 妖物待多久才被趕走；凡人玩家較短；一直在打時的上限
   calm: 4, retry: 20, cap: 3,                            // 時候到了要先安靜幾秒；找不到入口時幾秒後再試；每天幾次有謝禮
-  lowHp: .5, mercy: .38, near: 6.5, idle: 2.6, hp: .62, atk: .6, budget: 44, away: 78
+  lowHp: .5, mercy: .3, near: 6.5, idle: 2.6, hp: .62, atk: .5, budget: 44, away: 78
 };
 
 // =====================================================================================================
@@ -43,7 +43,7 @@ const NOTE = {      // 一行提示：{w} 入口、{m} 妖物、{n} 數量
   sect: ['{w}示警：{n}{m}闖進宗門了。', '不知哪裡逃出來的{n}{m}，從{w}竄了進來。', '{w}有妖氣——{n}{m}溜進宗門了。']
 };
 const SAY = {
-  thankTown: ['多謝大俠！', '虧得有你在，不然可怎麼辦！', '好身手！改日來家裡喝碗茶。', '嚇死人了……多謝，多謝！', '恩人哪！'], thankSect: ['多謝師兄師姐相救！', '有勞道友出手。', '好俊的身手。', '剛才真嚇壞我了，多謝！'],
+  thankTown: ['多謝大俠！', '虧得有你在，不然可怎麼辦！', '好身手！改日來家裡喝碗茶。', '嚇死人了……多謝，多謝！', '恩人哪！'], thankSect: ['多謝師兄師姐相救！', '有勞道友出手。', '好俊的身手。', '剛才真嚇壞我了，多謝！'], thankPeer: ['好身手！', '有勞道友出手。', '乾淨俐落，佩服。', '這一手漂亮，多謝了。'],
   drive: ['妖物，滾出去！', '還敢往裡闖？退！', '鎮上不是你該來的地方！'], driveSect: ['宗門重地，豈容妖物放肆！', '退下！', '念你修行不易，速速離去。'], gong: ['噹！噹！噹！——守鎮的來了！', '拿鋤頭來！大夥兒一起趕！', '敲鑼！快敲鑼！']
 };
 const NUM = ['', '一隻', '兩隻', '三隻'];
@@ -137,7 +137,8 @@ function think(g, e, dt, kb) {
     case 'in': if (follow(g, e, trot, dt) || people(e, 5.5) || g.stuck > 5) { g.mode = 'prowl'; g.wait = .6 + rnd(); g.path = null; } break;
     case 'prowl': {
       if (g.wait > 0) { g.wait -= dt; if (g.wait > .1 && hugging(e)) { g.wait = .1; g.thru = 1.2; } return; } if (g.path) { if (follow(g, e, g.fast ? trot : max(1.1, wander), dt) || g.stuck > 4) { g.path = null; g.wait = 1.2 + rnd() * 2.4; } return; }
-      let b = -1, bs = -1e9; for (let k = 0; k < 7; k++) { const i = near(e, 4, 13); if (i < 0) continue; const x = cX(i), z = cZ(i); let s = -abs(gD[i] - 6) * .12 + rnd() * 2; for (const p of R.list) if (p.cls === 'mortal' && abs(p.y - gY[i]) < 2) { const d = hypot(p.x - x, p.z - z); if (d < 6) s += (6 - d) * .5; if (d < 1.9) s -= d < 1.3 ? 40 : 5; } for (const o of V.mobs) if (o !== e && o.alive && hypot(o.x - x, o.z - z) < 2.5) s -= 3; if (hypot(P.x - x, P.z - z) < 8.5) s -= 6; if (s > bs) { bs = s; b = i; } }
+      const H = V.hub; if (H && hypot(H.x - e.x, H.z - e.z) > 12 && go(g, H.i)) { g.path.length = max(2, g.path.length - 6 - ((rnd() * 4) | 0)); g.fast = true; break; }      // 後半段逛到有守衛的地方去
+      let b = -1, bs = -1e9; for (let k = 0; k < 7; k++) { const i = near(e, 4, 13); if (i < 0) continue; const x = cX(i), z = cZ(i); let s = (H ? -abs(hypot(H.x - x, H.z - z) - 5) * .3 : -abs(gD[i] - 6) * .12) + rnd() * 2; for (const p of R.list) if (p.cls === 'mortal' && abs(p.y - gY[i]) < 2) { const d = hypot(p.x - x, p.z - z); if (d < 6) s += (6 - d) * .5; if (d < 1.9) s -= d < 1.3 ? 40 : 5; } for (const o of V.mobs) if (o !== e && o.alive && hypot(o.x - x, o.z - z) < 2.5) s -= 3; if (hypot(P.x - x, P.z - z) < 8.5) s -= 6; if (s > bs) { bs = s; b = i; } }
       g.fast = b >= 0 && gD[b] > 20 || rnd() < .3; if (b < 0 || !go(g, b)) g.wait = 1; break; }
     case 'guard': if (follow(g, e, trot, dt)) { const p = V.guard; if (p) face(e, (p.rx || p).x, (p.rx || p).z, dt); } break;      // 走到守衛面前，等他出聲
     case 'flee': flee(g, e, dt); break;
@@ -146,7 +147,7 @@ function think(g, e, dt, kb) {
 const face = (e, x, z, dt) => { let d = (atan2(x - e.x, z - e.z) - e.yaw) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; e.yaw += clamp(d, -5 * dt, 5 * dt); };
 const people = (e, r) => { for (const p of R.list) if (p.cls === 'mortal' && abs(p.y - e.y) < 2.5 && hypot(p.x - e.x, p.z - e.z) < r) return true; return false; };
 const hugging = e => { for (const p of R.list) { const q = p.rx || p, dx = q.x - e.x, dz = q.z - e.z; if (dx * dx + dz * dz < .5 && abs(q.y - e.y) < 2) return true; } return false; };      // 停下來時挨著人：馬上走開
-function near(e, r0, r1) { const c = cell(e.x, e.z, 3), far = max(26, c >= 0 ? gD[c] + 3 : 0); for (let k = 0; k < 6; k++) { const a = rnd() * TAU, r = among(r0, r1), i = cell(e.x + sin(a) * r, e.z + cos(a) * r, .8); if (i >= 0 && gD[i] < far) return i; } return -1; }
+function near(e, r0, r1) { const c = cell(e.x, e.z, 3), far = I.ev && I.ev.hub ? 1e9 : max(26, c >= 0 ? gD[c] + 3 : 0); for (let k = 0; k < 6; k++) { const a = rnd() * TAU, r = among(r0, r1), i = cell(e.x + sin(a) * r, e.z + cos(a) * r, .8); if (i >= 0 && gD[i] < far) return i; } return -1; }
 // 逃：挑離玩家遠、鏡頭看不到的入口；一離開視線就淡掉
 function exitFor(e, bad) { const V = I.ev; let b = null, bs = -1e9; for (const q of V.exits) { if (q === bad) continue; const d = hypot(q.x - e.x, q.z - e.z), p = hypot(q.x - P.x, q.z - P.z); const s = min(p, 45) - abs(d - 22) * .5 - (seen(q.x, q.y, q.z) ? 18 : 0) + (cos(atan2(q.x - e.x, q.z - e.z) - atan2(P.x - e.x, P.z - e.z)) > .7 ? -14 : 0) + rnd() * 3; if (s > bs) { bs = s; b = q; } } return b; }
 function scare(e) { const g = e.T.guest; if (!e.alive || g.mode === 'flee') return; if (e.strike || e.cur) N.cancel(e); e.aggro = false; e.state = 'idle'; g.mode = 'flee'; g.t = 0; g.hid = 0; g.tries = 0; g.exit = exitFor(e); g.path = null; if (g.exit) go(g, g.exit.i); }
@@ -154,8 +155,8 @@ function flee(g, e, dt) {
   if (g.fade > 0) { g.fade += dt; e.bornT = XX.time - ES.tune.spawnT * max(.02, 1 - g.fade / .9); if (g.fade > .9) gone(e); return; }
   const end = !g.path || follow(g, e, clamp(e.T.speed * 1.05, 4.4, 7), dt), s = seen(e.x, e.y, e.z), d = hypot(e.x - P.x, e.z - P.z); g.hid = s ? 0 : (g.hid || 0) + dt;
   if (g.t > 2.5 && g.hid > .5 && d > 11) { gone(e); return; }
-  if (end || g.stuck > 5) { if (g.tries++ < 3 && s) { g.exit = exitFor(e, g.exit); if (g.exit && go(g, g.exit.i)) return; } g.fade = .01; }      // 一路都在畫面裡：化作一陣煙散去
-  else if (g.t > 26) g.fade = .01;
+  if (end || g.stuck > 5) { if (g.tries++ < 2 && s && d < 24 && g.t < 12) { g.exit = exitFor(e, g.exit); if (g.exit && go(g, g.exit.i)) return; } g.fade = .01; }      // 一路都在畫面裡：化作一陣煙散去
+  else if (g.t > 16 || g.t > 7 && s && d > 34) g.fade = .01;      // 不在廣場上來回跑給人看
   if (g.fade) tryq(() => XX.fx.burst(e.x, e.y + .5, e.z, 1.3, 'lilac', .6));
 }
 function gone(e) { e.left = true; try { ES.remove(e); } catch (er) { e.alive = false; } }
@@ -166,7 +167,7 @@ function gone(e) { e.left = true; try { ES.remove(e); } catch (er) { e.alive = f
 const say = (p, t) => { const q = p.rx || p; ui('floatText', q.x, q.y + 2.75 * (p.child ? .72 : 1), q.z, t, '#fff1c8', .86); };
 function crowdSpot(skip) {      // 人最多、離玩家十來公尺到四十公尺的地方
   R.treeCache(); R.gather(R.list); let b = null, bs = -1e9; const L = R.list;
-  for (const p of L) { if (p.cls !== 'mortal' || p.boat) continue; const d = hypot(p.x - P.x, p.z - P.z); if (d < 5 || d > 42 || abs(p.y - P.y) > 6 || !PLC.in(p.x, p.z)) continue; let s = -abs(d - 17) * .18 + rnd() * 3; for (const o of L) if (o !== p && abs(o.x - p.x) < 10 && abs(o.z - p.z) < 10) s += o.cls === 'mortal' ? .8 : .5; if (s > bs) { const q = spotBy(p); if (q && !(skip && skip.some(k => hypot(k.x - q.x, k.z - q.z) < 2.5))) { bs = s; b = q; } } }
+  for (const p of L) { if (p.cls !== 'mortal' || p.boat) continue; const d = hypot(p.x - P.x, p.z - P.z); if (d < 5 || d > 42 || abs(p.y - P.y) > 6 || !PLC.in(p.x, p.z)) continue; let s = -abs(d - 17) * .18 + rnd() * 3; for (const o of L) if (o !== p && abs(o.x - p.x) < 10 && abs(o.z - p.z) < 10) s += o.cls === 'mortal' ? .8 : .5; if (L.some(o => o.cls !== 'mortal' && !o.sit && abs(o.y - p.y) < 3 && hypot(o.x - p.x, o.z - p.z) < 20)) s += 2.4; if (s > bs) { const q = spotBy(p); if (q && !(skip && skip.some(k => hypot(k.x - q.x, k.z - q.z) < 2.5))) { bs = s; b = q; } } }
   return b;
 }
 function spotBy(p) { for (const r of [1.8, 2.6, 3.6]) for (let k = 0; k < 8; k++) { const a = k * PI / 4 + p.seed * 6, x = p.x + sin(a) * r, z = p.z + cos(a) * r, y = ok(x, z, p.y, r); if (y === y) return { x, z, y }; } return null; }
@@ -193,7 +194,7 @@ function enter(V) {
   for (const i of used) {
     const e = ES.spawn(type, cX(i), cZ(i), { p, rank: 1, prefix: false, scale: .98 }); if (!e) continue; const T = Object.create(T0); e.T = T; e.y = gY[i] + (T0.hover || 0); const g = T.guest = guest(e, T0); g.y = gY[i]; g.path = route(i, G_.c); g.wait = used.indexOf(i) * .5;
     e.solo = true; e.intrude = 1; e.noDrop = V.cap; e.name = T0.name; e.rankName = ''; e.leash = 60; e.giveUp = 22; e.top = e.y + e.h; e.gx = e.x; e.gz = e.z; e.yaw = atan2(V.c.x - e.x, V.c.z - e.z); e.bornT = XX.time - 9;
-    e.hp = e.hpMax = max(1, Math.round(st.hp * CFG.hp * 1.35 * share)); e.atk = +(st.atk * CFG.atk * (used.length > 1 ? .85 : 1)).toFixed(1); e.def = st.def; e.mdef = st.mdef; e.exp = V.cap ? 0 : Math.round(st.exp * share); e.stones = V.cap ? 0 : Math.round(st.stones * share);
+    e.hp = e.hpMax = max(1, Math.round(st.hp * CFG.hp * 1.35 * (1 + clamp((p - 22) / 16, 0, 1.6)) * share)); e.atk = +(st.atk * CFG.atk * (used.length > 1 ? .85 : 1)).toFixed(1); e.def = st.def; e.mdef = st.mdef; e.exp = V.cap ? 0 : Math.round(st.exp * share); e.stones = V.cap ? 0 : Math.round(st.stones * share);
     const hit = e.onHit; e.onHit = function (d, i) { if (g.mode === 'flee' || V.mortal || V.mercy || i && i.immune) { e.fl = min(1, e.fl + .7); return; } hit.call(e, d, i); }; V.mobs.push(e);
   }
   if (!V.mobs.length) return false; V.n = V.mobs.length; V.lead = V.mobs[0]; V.st = 'run'; V.t = 0; const s = V.mortal ? CFG.mortal : CFG.stay; V.stay = among(s[0], s[1]);
@@ -208,15 +209,21 @@ function finish(kind) {      // kind：win 打退、driven 被趕走、其餘是
 I.stop = () => { TH = null; finish('stopped'); };
 
 // 有人出面：最近的守衛或修仙者；妖物先被引到他面前。附近沒有這樣的人，就是百姓敲鑼
+const steady = (p, e) => !(p.cls === 'mortal' || p.sit && !p.senior || p.boat || abs(p.y - e.y) > 4);
+function hubFor(V) {      // 鎮上的守衛不多：逛到一半，往最近的那一位那邊走，讓他有機會出面；身邊已經有人就不用
+  const e = V.mobs.find(e => e.alive); if (!e) return null; const c0 = cell(e.x, e.z, 3); let b = null, bd = 95;
+  for (const p of R.list) { if (!steady(p, e)) continue; const q = p.rx || p, d = hypot(q.x - e.x, q.z - e.z); if (d < 13) return null; if (d > 70) continue; const i = cell(q.x, q.z, 3.2), L = i >= 0 && route(c0, i); if (!L) continue; const s = L.length * CS + hypot(q.x - P.x, q.z - P.z) * .5; if (s < bd) { bd = s; b = { i, x: cX(i), z: cZ(i) }; } }
+  return b;
+}
 function callGuard(V) {
-  const e = V.mobs.find(e => e.alive); V.st = 'drive'; V.dt = 0; V.said = 0; let b = null, bd = 36; const c0 = cell(e.x, e.z, 3); for (const p of R.list) { if (p.cls === 'mortal' || p.sit && !p.senior || p.boat || abs(p.y - e.y) > 4) continue; const q = p.rx || p, d0 = hypot(q.x - e.x, q.z - e.z); if (d0 > bd) continue; const L = route(c0, cell(q.x, q.z, 3.2)); if (!L) continue; const d = max(d0, L.length * CS) - (p.st === 'guard' ? 6 : 0); if (d < bd) { bd = d; b = p; } }      // 照走得到的路算遠近
+  const e = V.mobs.find(e => e.alive); V.st = 'drive'; V.dt = 0; V.said = 0; let b = null, bd = 36; const c0 = cell(e.x, e.z, 3); for (const p of R.list) { if (!steady(p, e)) continue; const q = p.rx || p, d0 = hypot(q.x - e.x, q.z - e.z); if (d0 > bd) continue; const L = route(c0, cell(q.x, q.z, 3.2)); if (!L) continue; const d = max(d0, L.length * CS) - (p.st === 'guard' ? 6 : 0); if (d < bd) { bd = d; b = p; } }      // 照走得到的路算遠近
   V.guard = b; if (!b) return; const q = b.rx || b;
   for (const m of V.mobs) if (m.alive && !m.aggro) { const g = m.T.guest, c = cell(q.x, q.z, 3.2), L = route(cell(m.x, m.z, 3), c); if (!L) continue; let k = L.length - 1; while (k > 0 && hypot(cX(L[k]) - q.x, cZ(L[k]) - q.z) < 4.7) k--; L.length = k + 1; g.path = L; g.pi = 0; g.mode = 'guard'; g.stuck = 0; }
 }
 function drive(V, dt) {
   V.dt += dt; const p = V.guard, q = p && (p.rx || p); let e = null, d = 99; for (const m of V.mobs) if (m.alive) { const k = q ? hypot(q.x - m.x, q.z - m.z) : 98; if (k < d) { d = k; e = m; } } if (!e) return;
   if (!V.said && (!p && V.dt > .8 || p && (d < 8.5 && p.st === 'guard' && V.dt > 1 || V.dt > 13))) {
-    V.said = V.dt; if (p && d < 20) { say(p, pick(V.place === 'town' ? SAY.drive : SAY.driveSect)); if (p.st === 'guard' && !p.sit && !p.fixed && p.kind !== 'crowd' && !p.boat) { const a = atan2(e.x - q.x, e.z - q.z); R._.march(q.x, q.y, q.z, a, clamp(d - 3.6, 0, 3.6)); if (R._.END.l > .7) { p.goal = true; p.gx = R._.END.x; p.gz = R._.END.z; p.gy = R._.END.y; p.nd = 1e9; p.stuck = 0; p.t = 0; } } }
+    V.said = V.dt; if (p && d < 20) { V.by = p.name || ''; say(p, pick(V.place === 'town' ? SAY.drive : SAY.driveSect)); if (p.st === 'guard' && !p.sit && !p.fixed && p.kind !== 'crowd' && !p.boat) { const a = atan2(e.x - q.x, e.z - q.z); R._.march(q.x, q.y, q.z, a, clamp(d - 3.6, 0, 3.6)); if (R._.END.l > .7) { p.goal = true; p.gx = R._.END.x; p.gz = R._.END.z; p.gy = R._.END.y; p.nd = 1e9; p.stuck = 0; p.t = 0; } } }
     else { let m = null, md = 26; for (const o of R.list) if (o.cls === 'mortal' && !o.child) { const u = o.rx || o, k = hypot(u.x - e.x, u.z - e.z); if (k < md && k > 5) { md = k; m = o; } } if (m) say(m, pick(V.place === 'town' ? SAY.gong : SAY.driveSect)); V.guard = null; }
   }
   if (V.said && V.dt - V.said > (V.guard ? 1.5 : .8)) { if (V.guard) { const u = p.rx || p; tryq(() => XX.fx.ring({ x: u.x, y: u.y + .1, z: u.z, r: 5.5, element: 'holy_zen', dur: .8, a: .7 })); } V.st = 'flee'; V.dt = 0; for (const m of V.mobs) scare(m); }
@@ -230,7 +237,7 @@ function reward(place, n) {
 function thanks(dt) {
   if ((TH.t += dt) > 32) { if (!TH.paid) pay(); TH = null; return; } if (TH.t < 5 || (TH.w -= dt) > 0) return; TH.w = .5; if (I.at() !== TH.place || I.why(true)) { if (!TH.paid) pay(); TH = null; return; } R.gather(R.list);
   let b = null, bd = 17; for (const p of R.list) { if (p.st !== 'idle' && p.st !== 'relax' && p.st !== 'return' && p.st !== 'guard' || TH.who.includes(p) || p.st === 'idle' && TH.t < 9) continue; const q = p.rx || p, d = hypot(q.x - P.x, q.z - P.z) + (p.cls === 'mortal' ? 0 : 5); if (d < bd && abs(q.y - P.y) < 3) { bd = d; b = p; } }
-  if (!b) return; say(b, pick(TH.place === 'town' ? SAY.thankTown : SAY.thankSect)); TH.who.push(b); TH.w = 2.4 + rnd() * 2; if (!TH.paid) pay(); if (TH.who.length >= 2) TH = null;
+  if (!b) return; say(b, pick(b.cls !== 'mortal' ? SAY.thankPeer : TH.place === 'town' ? SAY.thankTown : SAY.thankSect)); TH.who.push(b); TH.w = 2.4 + rnd() * 2; if (!TH.paid) pay(); if (TH.who.length >= 2) TH = null;
 }
 function pay() { TH.paid = true; const g = reward(TH.place, TH.n); if (g) ui('toast', PLACE[TH.place].folk + '湊了謝禮：' + g); }
 XX.on('enemyKilled', e => {
@@ -243,19 +250,21 @@ function run(dt) {
   if (V.st === 'plan') {
     if (I.why(true) || V.t > 40 || I.at() !== V.place) { finish('blocked'); return; } R.treeCache(); if (!G_.done && !flood(CFG.budget)) return;
     if (G_.t < 900) { (V.skip = V.skip || []).push(V.c); const c = V.skip.length < 8 && crowdSpot(V.skip); if (!c) { finish('blocked'); return; } V.c = c; floodBegin(c.x, c.z, c.y); return; }      // 站在櫃檯後、船上：那一小塊出不去，換個人
+    if ((V.far = V.far || 0) < 2) { const k = cell(P.x, P.z, 3); if (k < 0 || gD[k] > 34 || abs(gY[k] - P.y) > 3) { V.far++; (V.skip = V.skip || []).push(V.c); const c = crowdSpot(V.skip); if (c) { V.c = c; floodBegin(c.x, c.z, c.y); return; } } else V.far = 9; }      // 隔著河的地方要繞很遠：先挑玩家走得到的
     if ((V.w = (V.w || 0) - dt) > 0) return; V.w = .6;      // 入口都在眼前時，等玩家轉開再說
     V.exits.length = 0; if (!choose(V)) return; enter(V); return;
   }
   if ((V.chk = (V.chk || 0) - dt) <= 0) {
     V.chk = .4; if (hypot(P.x - V.px, P.z - V.pz) > .6) { V.px = P.x; V.pz = P.z; V.idle = 0; } else V.idle += .4; const w = I.why(true); if (w || !I.enabled()) { finish('blocked'); return; } const d = hypot(P.x - V.c.x, P.z - V.c.z); if (d > CFG.away || I.at() !== V.place && (V.out = (V.out || 0) + .4) > 4 || abs(P.y - V.c.y) > 60) { finish('left'); return; } if (I.at() === V.place) V.out = 0;
     V.lead = V.mobs.find(e => e.alive) || null;
-    if (V.idle > 6) for (const e of V.mobs) if (e.alive && e.aggro && XX.time - e.hitT > 6 && XX.time - (e.aggroT || 0) > 4) { calmDown(e); e.T.guest.shy = 12; }      // 玩家站著不理：咬兩下覺得沒趣，走開
+    for (const e of V.mobs) if (e.alive && e.aggro) { const h = XX.time - max(e.hitT || 0, e.aggroT || 0); if (V.idle > 6 ? XX.time - e.hitT > 6 && XX.time - (e.aggroT || 0) > 4 : h > 11) { calmDown(e); e.T.guest.shy = 18; } }      // 玩家站著不理，或一直走開不還手：追幾步覺得沒趣，走開
   }
-  const n = left(V); if (!n) { if (V.dead >= V.n) { ui('toast', (V.place === 'town' ? '闖進鎮裡的' : '闖入宗門的') + V.mobs[0].name + '已除，' + PLACE[V.place].folk + '鬆了一口氣。'); TH = { place: V.place, n: V.n, t: 0, w: 0, who: [], paid: false }; finish('win'); } else if (V.mobs.some(e => e.left)) { ui('toast', (V.place === 'town' ? '有人出面，' : '同門出手，') + V.mobs[0].name + '被趕走了。'); finish('driven'); } else finish('cleared'); return; }
+  const n = left(V); if (!n) { if (V.dead >= V.n) { ui('toast', (V.place === 'town' ? '闖進鎮裡的' : '闖入宗門的') + V.mobs[0].name + '已除，' + PLACE[V.place].folk + '鬆了一口氣。'); TH = { place: V.place, n: V.n, t: 0, w: 0, who: [], paid: false }; finish('win'); } else if (V.mobs.some(e => e.left)) { ui('toast', V.by ? (V.place === 'town' ? V.by + '出面喝退，' : V.by + '出手，') + V.mobs[0].name + '逃走了。' : V.place === 'town' ? '鑼聲大作，' + V.mobs[0].name + '嚇得逃出鎮去。' : '同門趕來，' + V.mobs[0].name + '逃走了。'); if (V.dead) TH = { place: V.place, n: V.dead, t: 0, w: 0, who: [], paid: false }; finish('driven'); } else finish('cleared'); return; }
   const fighting = V.mobs.some(e => e.alive && (e.aggro || XX.time - e.hitT < 7));
   if (!V.mercy && fighting && PL.hp < PL.hpMax * CFG.mercy) {      // 玩家撐不住了：有人出面，妖物立刻收手，不會真的把人打倒
     V.mercy = true; for (const e of V.mobs) if (e.alive) calmDown(e); callGuard(V); return;
   }
+  if (V.st === 'run' && V.hub === undefined && V.t > V.stay * .42) V.hub = hubFor(V);
   if (V.st === 'run') { if (V.t > V.stay && !fighting || V.t > CFG.long) callGuard(V); }
   else if (V.st === 'drive') { if (fighting && !V.mercy && V.dt < 20 && !V.said) { V.dt += dt; if (V.dt > 16) V.said = V.dt; } else drive(V, dt); }
   else for (const e of V.mobs) if (e.alive && e.T.guest.mode !== 'flee') scare(e);

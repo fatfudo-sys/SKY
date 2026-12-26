@@ -103,7 +103,7 @@
   }
   XX.on('enemyKilled', e => {
     try {
-      const t = tierOf(e); if (t < 0 || rnd() >= CHANCE[t]) return;
+      if (e && e.noDrop) return; const t = tierOf(e); if (t < 0 || rnd() >= CHANCE[t]) return;
       const nm = (e.T && e.T.name) || e.name || '妖物';
       const core = make(e.type, { tier: t, p: e.p || e.lv, prefix: e.prefix, el: e.element, name: nm, human: !e.yao });
       give(core);
