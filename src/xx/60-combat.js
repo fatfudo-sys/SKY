@@ -510,6 +510,7 @@ function computeHit(sk, rank, e, o) {
 const IMM = { t: -99, t2: -99 };
 function damageEnemy(e, amount, o) {
   if (!e || e.alive === false || e.dead) return 0;
+  if (DR() && DR().bars(e)) return 0;
   o = o || NOOPT;
   if (!e.statuses) e.statuses = [];
   if (e.invuln > 0 || e.immune) { floatAt(e.x, (e.y || 0) + (e.h || 1.6) + .2, e.z, '免疫', '#d8d8d8', .9); return 0; }
@@ -600,6 +601,7 @@ function damagePlayer(amount, o) {
   amount = +amount || 0; if (amount <= 0) return 0;
   if (dirty) recalc();
   const from = o.from || null;
+  if (from && DR() && DR().bars(from)) return 0;
   if (!o.dot) {
     if (XX.isDodging() || PL.invuln > 0) { if (XX.isDodging()) { floatAt(P.x, P.y + 2, P.z, '閃', '#e8d8ff', 1); XX.emit('dodged', from); } return 0; }
     if (from && from.blind && rnd() < from.blind) { floatAt(P.x, P.y + 2, P.z, '落空', '#d8d8d8', .9); return 0; }
@@ -742,7 +744,8 @@ function quickPill() {
 }
 
 // ---- queries (return fresh arrays of XX.enemies entries) ----
-function alive(e) { return e && e.alive !== false && !e.dead && e.hp !== 0; }
+const DR = () => XX.duelRing && XX.duelRing.on ? XX.duelRing : null;      // [97-a-duelring] 比試卷幕裡外不相干
+function alive(e) { return e && e.alive !== false && !e.dead && e.hp !== 0 && !(XX.duelRing && XX.duelRing.on && XX.duelRing.bars(e)); }
 function eY(e) { return e.y != null ? e.y : hAt(e.x, e.z); }
 function queryCircle(x, z, r, y, out) {
   out = out || []; const E = XX.enemies;
@@ -1184,6 +1187,7 @@ function projTick(dt) {
     }
     const st = p.speed * dt;
     p.x += p.dx * st; p.y += p.dy * st; p.z += p.dz * st; p.dist += st;
+    if (DR() && DR().stops(p, st)) { p.dead = true; p.fade = .18; continue; }
     const gy = hAt(p.x, p.z);
     if (p.homing && !p.hostile && p.y < gy + .3) { p.y = gy + .3; if (p.dy < 0) p.dy = 0; }
     if (!p.homing && !p.hostile) p.y += (Math.max(gy, 0) + 1.05 - p.y) * Math.min(1, 5 * dt);

@@ -442,7 +442,7 @@ function startDuel(id) {
   const defs = st.foes.map((f, i) => { const n = typeof f === 'string' ? f : f.name, l = typeof f === 'string' ? lookOf(f) : f; return Object.assign({ ch: '請賜教。', yl: '……我輸了。', win: '再練練吧。' }, l, typeof f === 'object' ? f : {}, { name: n, title: l.title || '', kit: l.kit || 'sw', p: lvOf(q) + (f.dp != null ? f.dp : .6), named: st.foes.length === 1 || !!f.named, hpK: (f.hpK || (st.foes.length === 1 ? 2.8 : 2.2)) * TUNE.duelHp, atkK: f.atkK || (st.foes.length === 1 ? .7 : .6), offA: (i - (st.foes.length - 1) / 2) * .8, dist: 7 }); });
   FIGHT = { q: id, st, kind: 'duel', duel: true, x: c.x, y: c.y, z: c.z, foes: [], t: 0, hp: 100 }; ZONE.x = c.x; ZONE.z = c.z; showNodes(true);
   const end = () => { DU = null; if (FIGHT && FIGHT.duel) FIGHT = null; DIRTY = true; };
-  const rs = RL.startCustomDuel(defs, { arena: { x: c.x, y: XX.groundY(c.x, c.z, c.y + 2), z: c.z, r: 24 }, tokens: st.foes.length > 1 ? 2 : 1, banner: [q.name, defs.map(d => d.name).join('・')],
+  const rs = RL.startCustomDuel(defs, { arena: { x: c.x, y: XX.groundY(c.x, c.z, c.y + 2), z: c.z, r: 24 }, curtain: { team: !!st.team, mood: st.curtain }, tokens: st.foes.length > 1 ? 2 : 1, banner: [q.name, defs.map(d => d.name).join('・')],
     onWin: () => { end(); if (stepOf(id) === st) advance(id); }, onLose: () => { end(); toast('敗下陣來，調息後再試。'); } });
   if (!rs) { FIGHT = null; toast('此刻無法對決。'); return false; }
   for (const e of rs) wear(e, e.rd.mask);
@@ -715,7 +715,7 @@ function tags() {
   for (const k in TAG) if (!L_[k]) { TAG[k].el.remove(); delete TAG[k]; }
   for (const k in L_) {
     const l = L_[k], p = l.p && l.p.rx || l.p; let t = TAG[k], vis = false;
-    if (p) {
+    if (p && !(XX.duelRing && XX.duelRing.on && (!l.m || XX.duelRing.bars(p)))) {      // [97-a-duelring] 卷幕外的人不掛名字
       const d = hyp(p.x - P.x, p.z - P.z), far = l.g ? 75 : 26;
       if (d < far && Math.abs(P.y - p.y) < 40) {
         const x = p.x, z = p.z, y = p.y + (l.nm ? 2.05 : 2.75), w = M[3] * x + M[7] * y + M[11] * z + M[15];

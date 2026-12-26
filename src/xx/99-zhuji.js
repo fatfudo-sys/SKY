@@ -93,7 +93,7 @@
     const def = { name: '心魔', title: '心魔劫', p: Math.round(R.P() * 1.05 * 100) / 100, kit: kitCode(), look: (fem ? 'woman' : 'man') + ',young,black,mask,sword', block: true,
       ch: '你築的是什麼基？不過是一場夢罷了。', yl: '……你的道心，比我想的更堅。', win: '道基不穩，終歸塵土。', offA: p.yaw || 0, dist: 4, hpK: 1.8, atkK: 1.05 };
     const rs = RL.startCustomDuel([def], {
-      arena: ar, noExp: true, tokens: 1, banner: ['心魔劫', '道台之上，唯我與我'],
+      arena: ar, curtain: { mood: 'ye', r: 9 }, noExp: true, tokens: 1, banner: ['心魔劫', '道台之上，唯我與我'],
       retreat: { x: p.x, z: p.z, yaw: p.yaw || 0 },
       onWin: () => { SV.demon = 'win'; SV.q = Math.min(4, SV.q + 1); ssave(); recalc(); toast('斬卻心魔！道基升為「' + Q[SV.q].n + '」'); fxGold(); },
       onLose: () => { SV.demon = 'lose'; SV.q = Math.max(0, SV.q - 1); ssave(); recalc(); toast('心魔噬心……道基損為「' + Q[SV.q].n + '」'); }

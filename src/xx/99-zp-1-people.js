@@ -135,7 +135,7 @@ function duelDlg(n) {
     if (typeof b === 'string') ch.push({ label: '賭他的' + iname(b), note: '押 80 ' + M.u, disabled: hot || used('di' + n.id) > 0 || M.have() < 80, reason: hot ? '十分鐘內已比過' : used('di' + n.id) ? '今日已輸給你了' : M.u + '不足', act: () => go(80, b) });
     else ch.push({ label: '賭 ' + b + ' ' + M.u, note: '勝得 ' + b * 2, disabled: hot || M.have() < b, reason: hot ? '十分鐘內已比過' : M.u + '不足', act: () => go(b) });
   }
-  return D(n, '「' + d.ch + '」\n\n' + XX.spar.info(d) + (bets.length ? '\n下注：先交彩頭，勝者全拿；中途離場視同認輸。' : ''), ch.concat([back(n), bye]));
+  return D(n, '「' + d.ch + '」\n\n' + XX.spar.info(d) + (bets.length ? '\n下注：先交彩頭，勝者全拿；中途認輸，彩頭歸對方。' : ''), ch.concat([back(n), bye]));
 }
 
 // ---- 比煉丹、比煉器：看爐象（錘象）下火候，三回合定高下

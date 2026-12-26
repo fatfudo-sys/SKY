@@ -226,7 +226,7 @@
     }
     if (!e) { DU.on = false; DU.prac = false; return false; }
     setup(e);
-    if (prac) { showBtn(true); toast('鎖血練習：雙方都不會倒下，不限時間。按「結束練習」或走出圈外即可結束。'); }
+    if (prac) { showBtn(true); toast('鎖血練習：雙方都不會倒下，不限時間。按「結束練習」，或到快捷選單、暫歇選單裡結束。'); }
     return true;
   }
   function endDu() { DU.on = false; DU.prac = false; DU.e = null; showBtn(false); }
@@ -262,7 +262,7 @@
   function showBtn(on) {
     if (on && !DU.btn) {
       const b = document.createElement('button'); b.type = 'button'; b.id = 'xxBondStop';
-      b.style.cssText = 'position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:40;padding:6px 16px;border-radius:16px;border:1px solid rgba(255,220,235,.6);background:rgba(60,20,40,.72);color:#ffe6f0;font:700 13px/1.2 serif;letter-spacing:.12em;cursor:pointer';
+      b.style.cssText = 'position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:40;min-height:40px;padding:6px 18px;touch-action:manipulation;border-radius:16px;border:1px solid rgba(255,220,235,.6);background:rgba(60,20,40,.72);color:#ffe6f0;font:700 13px/1.2 serif;letter-spacing:.12em;cursor:pointer';
       b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); stopPractice(); });
       b.addEventListener('pointerdown', e => e.stopPropagation());
       document.body.appendChild(b); DU.btn = b;
