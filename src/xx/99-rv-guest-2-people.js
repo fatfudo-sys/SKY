@@ -86,8 +86,9 @@ V.leave = n => { const g = V.here(n); if (g && g.st !== 'go') leave(g); };
 function spotBy(x, z, r) { let b = null, bd = 1e9; const n = 10; for (let i = 0; i < n; i++) { const a = i / n * TAU, sx = x + sin(a) * r, sz = z + cos(a) * r, o = IN.objectAt(sx, sz, [1]); if (o || !IN.reachable(sx, sz)) continue; if (L.some(g => hyp(g.x - sx, g.z - sz) < .8) || H.live && H.live.taken(sx, sz, null)) continue; const p = V.obj(), d = hyp(sx - p.x, sz - p.z); if (d < bd) { bd = d; b = [sx, sz]; } } return b; }
 V.sights = function () {      // 院子裡值得一看的：{ k 種類, x, z, … }
   const R = [], o = V.obj(), near = (x, z) => o && hyp(x - o.x, z - o.z) < 16, F = XX.farm; if (!o) return R;
-  tryq(() => { for (const p of F.plots) { if (!p.home) continue; const c = F.cropOf(p); if (c && c.crop && near(p.x, p.z)) R.push({ k: 'crop', id: c.crop, x: p.x, z: p.z, r: 1.45, w: F.isRipe(p) ? 1 : .5 }); } });
+  tryq(() => { for (const p of F.plots) { if (!p.home) continue; const c = F.cropOf(p); if (c && c.crop && near(p.x, p.z)) R.push({ k: 'crop', id: c.crop, x: p.x, z: p.z, r: 1.45, w: F.isRipe(p) ? 1 : .5, ripe: F.isRipe(p) }); } });
   tryq(() => { for (const a of H.beast.acts || []) if (near(a.x, a.z)) R.push({ k: 'beast', b: a.b, x: a.x, z: a.z, r: 1.2, w: 3 }); });
+  for (const a of H.puppet && H.puppet.acts || []) if (near(a.x, a.z)) R.push({ k: 'puppet', id: 'puppet', a, x: a.x, z: a.z, r: a.seat ? 1.6 : 1.1, w: 2 });
   for (const q of IN.objs) if (q.opt.it && !q.held && !q.kin && near(q.x, q.z) && /^(flower|lotus|h_lotus|maple|pine_yard|plum|c_plum|rock|bamboo|trellis|h_pine|bed_flower|orchid|m_|pond)/.test(q.opt.it) && IN.houseAt(q.x, q.z) < 0) R.push({ k: 'item', id: q.opt.it, x: q.x, z: q.z, r: Math.max(q.w, q.d) / 2 + .55, w: 1 });
   return R;
 };
@@ -114,7 +115,7 @@ function live(g, dt) {
     if (!T && (g.t -= dt) <= 0) { g.t = 26 + rnd() * 40; if (!V.wet() && !L.some(q => q !== g && q.st !== 'sit') && rnd() < .7) stroll(g); }
     if (o && g.st === 'sit' && g.sip < 0 && !T && (g.sipT -= dt) <= 0) g.sip = 0;
     if (g.sip >= 0) { g.sip += dt; if (g.sip > 3.6) { g.sip = -1; g.sipT = 8 + rnd() * 12; } }
-  } else if (g.st === 'look') { g.yaw += wrap(g.ty - g.yaw) * Math.min(1, dt * 5); if (g.poi && g.poi.b) tryq(() => { const a = H.beast.acts.find(q => q.b === g.poi.b); if (a) g.ty = Math.atan2(a.x - g.x, a.z - g.z); }); if ((g.nod -= dt) < 0) { g.pose = g.pose ? '' : rnd() < .5 ? 'nod' : 'talk'; g.nod = g.pose ? 1.6 : 3; } if (!T && (g.t -= dt) <= 0) { g.pose = ''; backTo(g); } }
+  } else if (g.st === 'look') { g.yaw += wrap(g.ty - g.yaw) * Math.min(1, dt * 5); if (g.poi && (g.poi.b || g.poi.a)) tryq(() => { const a = g.poi.a || H.beast.acts.find(q => q.b === g.poi.b); if (a) g.ty = Math.atan2(a.x - g.x, a.z - g.z); }); if ((g.nod -= dt) < 0) { g.pose = g.pose ? '' : rnd() < .5 ? 'nod' : 'talk'; g.nod = g.pose ? 1.6 : 3; } if (!T && (g.t -= dt) <= 0) { g.pose = ''; backTo(g); } }
   if (T && g.st !== 'sit') g.yaw += wrap(g.ty - g.yaw) * Math.min(1, dt * 7);
   // 頭：看主角、看同桌、看院子
   { const a = IN.toRoom(P.x, P.z), d = hyp(a[0] - g.x, a[1] - g.z); if ((g.ht -= dt) <= 0) { g.ht = 2.2 + rnd() * 3.5; const o = L.filter(q => q !== g && hyp(q.x - g.x, q.z - g.z) < 2.6); g.at = d < 4.5 && rnd() < .55 ? 1 : o.length && rnd() < .6 ? o[rnd() * o.length | 0] : rnd() * 1.1 - .55; } let w = typeof g.at === 'number' && g.at !== 1 ? g.at : 0; if (T || g.at === 1) w = Math.atan2(a[0] - g.x, a[1] - g.z) - g.yaw; else if (g.at && g.at.p) w = Math.atan2(g.at.x - g.x, g.at.z - g.z) - g.yaw; w = clamp(wrap(w), -.95, .95); if (g.sip > .3 && g.sip < 3.2 || g.path) w = 0; g.head += (w - g.head) * (1 - Math.exp(-dt * 4)); }

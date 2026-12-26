@@ -217,7 +217,7 @@ function wallRuns(W, H) {      // 一公尺一段的牆併成整面；門是牆�
 // 放好之後逐件再驗一次：放不下的（撞到新房子、格式錯位）收進庫房
 HOME.laid = function () {
   const s = HOME.state(); if (IN.room.id !== HOME.roomId()) { for (const o of IN.objs.slice()) if (o.opt.it) HOME.kin(o); return; } let n = 0; const nm = [];
-  for (const L of [1, 0, 3, 2]) for (const o of IN.objs.slice()) { if (o.gone || !o.opt.it || o.layer !== L) continue; const c = IN.canPlace(o.k, o.x, o.z, o.r, o.opt, o.id), hs = L === 2 && c.host; if (c.ok && Math.abs(c.x - o.x) < .01 && Math.abs(c.z - o.z) < .01 && (L !== 2 || hs)) continue; n++; if (!nm.includes(HOME.items[o.opt.it].name)) nm.push(HOME.items[o.opt.it].name); HOME.stowRaw(o); }
+  for (const L of [1, 0, 3, 2]) for (const o of IN.objs.slice()) { if (o.gone || !o.opt.it || o.layer !== L) continue; const c = IN.canPlace(o.k, o.x, o.z, o.r, o.opt, o.id), hs = L === 2 && c.host; if (c.ok && Math.abs(c.x - o.x) < .01 && Math.abs(c.z - o.z) < .01 && (L !== 2 || hs)) continue; n++; const q = HOME.items[o.opt.it]; if (o.opt.it === 'field' || q.fac && !q.need) { const m = HOME.data('move'); (m.back = m.back || []).push([o.opt.it, o.opt.uid]); } else if (!nm.includes(q.name)) nm.push(q.name); HOME.stowRaw(o); }      // 田與設施：進了門再替它找新位子（99-rv-keep.js）
   if (s.check) n += clash(s);
   for (const id in HOME.items) { const q = HOME.items[id]; if (q.need && q.fac && !facN(q.fac)) n += HOME.regain(id); }      // 少不了的東西：不見了就補一件、找得到地方就擺回去
   if (s.check) delete s.check; if (n) { HOME.sync(); HOME.save(); if (nm.length) HOME.notes.push(nm.slice(0, 4).join('、') + (nm.length > 4 ? '等 ' + nm.length + ' 樣' : '') + '在這裡擺不下，先替你收進庫房了'); } for (const o of IN.objs.slice()) if (o.opt.it && !o.gone) HOME.kin(o); HOME.tell();
