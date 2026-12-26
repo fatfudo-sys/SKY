@@ -9,8 +9,8 @@
   const MC = [750, -100], R0 = 100, R1 = 260, AC0 = Z.W(0, 0);
   // 夜、昏、晝三組：zen 天頂、hor 地平、hs 紅月（日）那一側的地平、amb 環境光、mist 低霧、cl 雲光、fog 霧濃倍率。sun：夜＝紅月的光；昏、晝＝乘在日光上
   const P3 = A.pal = {
-    n: { zen: [.060, .040, .064], hor: [.215, .098, .116], hs: [.70, .185, .125], sun: [1.10, .68, .60], amb: [.35, .31, .375], mist: [.315, .185, .215], cl: [.50, .19, .165], fog: 2.5, sat: 1.0, mk: 2.0 },
-    d: { zen: [.150, .110, .165], hor: [.345, .185, .190], hs: [.98, .42, .19], sun: [1.0, .74, .60], amb: [.36, .315, .375], mist: [.35, .215, .225], cl: [.86, .38, .25], fog: 1.15, sat: 1.02, mk: .55 },
+    n: { zen: [.060, .040, .064], hor: [.215, .098, .116], hs: [.70, .185, .125], sun: [1.10, .68, .60], amb: [.40, .35, .42], mist: [.315, .185, .215], cl: [.50, .19, .165], fog: 2.5, sat: 1.0, mk: 2.0 },
+    d: { zen: [.150, .110, .165], hor: [.335, .160, .135], hs: [.98, .42, .19], sun: [1.0, .74, .60], amb: [.36, .315, .375], mist: [.33, .195, .185], cl: [.80, .33, .19], fog: 1.15, sat: 1.02, mk: .55 },
     y: { zen: [.30, .295, .335], hor: [.60, .53, .52], hs: [.84, .68, .58], sun: [.82, .74, .70], amb: [.44, .425, .455], mist: [.62, .54, .53], cl: [.86, .74, .70], fog: 2.0, sat: .96, mk: 1.2 }
   };
   const T = { zen: [0, 0, 0], hor: [0, 0, 0], hs: [0, 0, 0], sun: [0, 0, 0], amb: [0, 0, 0], mist: [0, 0, 0], cl: [0, 0, 0] }, KEY = Object.keys(T), O = { amb: [0, 0, 0], sun: [0, 0, 0] }, SD = [0, 0, 0], MD = [0, 1, 0];
@@ -50,13 +50,13 @@ float lz(float d){return 800./(5000.08-(d*2.-1.)*4999.92);}
 void main(){float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,r2=dot(vQ,vQ);
  if(xK==1){if(gl_FragCoord.z>sd)discard;float x=abs(vQ.x),y=vQ.y-(x*(.62*vC.x)-.16*x*x*vC.x+.04),w=mix(.20,.05,x)*(1.-smoothstep(.8,1.,x));float a=(1.-smoothstep(w*.6,w,abs(y)));a=max(a,1.-smoothstep(.10,.16,length(vec2(vQ.x*1.25,vQ.y-.02))));a*=vC.a;if(a<.03)discard;o=vec4(fog(vec3(.035,.025,.03),vW)*a,a);return;}
  if(r2>=1.)discard;float z=lz(gl_FragCoord.z),e=lz(sd);
- if(xK==2){float g=1.-r2,q=length(vQ*vec2(2.6,2.2)),m=(g*g*g*.20+exp(-q*q*1.6)*.30)*g*(.86+.28*vnoise(vQ*vec2(5.,9.)+uTime*.02))*vC.a*step(z,e);o=vec4(vec3(.86,.15,.085)*m,m*.1);return;}
+ if(xK==2){float g=1.-r2,q=length(vQ*vec2(2.6,2.2)),m=(g*g*g*.20+exp(-q*q*1.6)*.30)*g*(.86+.28*vnoise(vQ*vec2(5.,9.)+uTime*.02))*vC.a*step(z,e);o=vec4(vec3(.76,.105,.055)*m,m*.1);return;}
  vec2 q=vec2(vQ.x*1.5,vQ.y*1.1)+vC.z*37.;float n=vnoise(q*1.3+uTime*.035)*.6+vnoise(q*3.1-uTime*.05)*.4;
  float a=(1.-r2)*(1.-r2)*smoothstep(.10,.62,n)*clamp((e-z)/(3.+z*.02),0.,1.)*vC.a;if(a<.004)discard;
  vec3 c=mix(uXAMist,uHor,.25)*(1.02+.36*vQ.y)+uHorSun*vC.x*(.6-.4*vQ.y);o=vec4(fog(c,vW)*a,a);}`;
-  // [d, s, h, 半寬, 濃, 高寬比（負：水霧往上冒）, 火光]；前面的先畫，低畫質只取前 10
-  const MIST = [[86, -34, 104, 34, .60, .36, .10], [86, 34, 106, 34, .60, .36, .10], [30, -47, 85, 6.5, .75, -1, .25], [27.5, 37, 82, 5.5, .75, -1, .25], [120, 4, 104, 74, .70, .30, .05], [34, -50, 86, 22, .55, .32, .12], [26, 46, 87, 20, .50, .32, .12], [112, -66, 92, 70, .75, .30, .05], [100, 78, 108, 56, .60, .34, .05], [-32, -26, 80, 26, .40, .20, .08],
-    [30, -48.5, 86, 7.5, .7, -1, .2], [27.5, 38.5, 83, 6.5, .7, -1, .2], [8, -52, 82, 24, .5, .26, .06], [64, 54, 102, 24, .5, .36, .10], [-26, 38, 82, 24, .4, .24, .06], [56, -40, 88, 16, .55, .4, .22], [150, -30, 96, 90, .7, .30, .04], [-6, 58, 92, 24, .45, .3, .06], [38, 34, 92, 9, .5, .7, .2], [36, -34, 90, 9, .5, .7, .2], [76, -14, 124, 20, .32, .34, .22], [78, 20, 126, 20, .32, .34, .22], [160, 60, 104, 90, .7, .30, .04], [-44, 4, 80, 28, .35, .18, .05]];
+  // [d, s, h, 半寬, 濃, 高寬比（負：水霧往上冒）, 火光]；前面的先畫，低畫質只取前 8
+  const MIST = [[86, -34, 104, 34, .60, .36, .10], [86, 34, 106, 34, .60, .36, .10], [120, 4, 104, 74, .70, .30, .05], [34, -50, 86, 22, .55, .32, .12], [26, 46, 87, 20, .50, .32, .12], [112, -66, 92, 70, .75, .30, .05], [100, 78, 108, 56, .60, .34, .05], [-32, -26, 80, 26, .40, .20, .08],
+    [8, -52, 82, 24, .5, .26, .06], [64, 54, 102, 24, .5, .36, .10], [-26, 38, 82, 24, .4, .24, .06], [56, -40, 88, 16, .55, .4, .22], [150, -30, 96, 90, .7, .30, .04], [-6, 58, 92, 24, .45, .3, .06], [38, 34, 92, 9, .5, .7, .2], [36, -34, 90, 9, .5, .7, .2], [76, -14, 124, 20, .32, .34, .22], [78, 20, 126, 20, .32, .34, .22], [160, 60, 104, 90, .7, .30, .04], [-44, 4, 80, 28, .35, .18, .05]];
   const CROW = []; for (let i = 0; i < 11; i++) { const g = i < 5 ? [66, 2, 141, 21] : i < 8 ? [35, -34, 126, 13] : [44, 40, 130, 17], q = g[3] * (.7 + .5 * Z.h2(i, 5)); CROW.push([g[0], g[1], g[2], q, i * 1.37 + (i % 3) * .3, (i & 1 ? 1 : -1) * (5.4 / q), (Z.h2(i, 8) - .5) * 9, .50 + .18 * Z.h2(i, 11)]); }
   const inst = a => { const o = new Float32Array(a.length * 8); a.forEach((q, i) => { const w = Z.W(q[0], q[1]); o.set([w[0], q[2] + Z.OY, w[1], q[3], q[4], q[5], q[6], q[7]], i * 8); }); return o; }, quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
   A.init = () => {
@@ -67,7 +67,7 @@ void main(){float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,r2=dot(vQ,vQ
   A.fx = () => {
     if (!A.pS || !WO.low || XX.interior && XX.interior.active || !(A.dist < 950)) return; const p = A.pS, q = K.tier(), gw = A.night * sst(130, 300, A.dist) * (1 - sst(700, 950, A.dist)); if (A.k < .01 && gw < .01) return; gl.useProgram(p); setCommon(p); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     const go = (kind, v, n, a) => { gl.uniform1i(p.u('xK'), kind); gl.uniform1f(p.u('xA'), a); gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); stats.draws++; };
-    if (gw > .01) go(2, A.vG, 1, gw); if (A.k > .01) { go(1, A.vC, CROW.length, A.k); go(0, A.vF, [10, 17, MIST.length][Math.min(q, 2)], A.k * (.55 + .45 * A.q)); } gl.disable(gl.BLEND); gl.bindVertexArray(null);
+    if (gw > .01) go(2, A.vG, 1, gw); if (A.k > .01) { go(1, A.vC, CROW.length, A.k); go(0, A.vF, [8, 14, MIST.length][Math.min(q, 2)], A.k * (.55 + .45 * A.q)); } gl.disable(gl.BLEND); gl.bindVertexArray(null);
   };
   // 花瓣換成灰，螢火換成火星
   const ASH = A.ash = { a: [.36, .33, .34], b: [.20, .185, .19], ma: [1.0, .36, .12], mb: [1.0, .22, .08], motes: .42, petals: .62 }; A.tint = () => { ASH.motes = .42 * A.q; ASH.petals = .62 * (.4 + .6 * A.q); return A.k > .45 ? ASH : null; };
