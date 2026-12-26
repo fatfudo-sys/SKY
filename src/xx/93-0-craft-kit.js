@@ -218,7 +218,8 @@ const DLG = {
   },
   pity(S) {
     const p = S.pv && S.pv.pity, w = S.def.type === 'alchemy' ? '丹' : '器'; if (!p) return { t: '火候', b: '<p>器材出什麼是定的，不積火候。</p>' };
-    return { t: '火候', b: '<p>每煉一爐，火候就深一分；積滿之後，下一爐<b>必成，且必是完美</b>。出了完美，火候從頭積起。</p><div class="ck-mt" style="--c:#c9862c;--c2:#ffe0a0"><i style="width:' + Math.min(100, p.v / p.need * 100) + '%"></i></div><p>照現在這張方子：<b>' + (p.sure ? '已經積滿，這一爐就是。' : '最多再 ' + p.left + ' 爐。') + '</b></p><p class="ck-nt">品階越高，一爐積得越多（凡 1、黃 2、玄 3、地 4、天 6）。這張方子每爐 ' + p.w + ' 點，要積到 ' + p.need + ' 點，現有 ' + p.v + ' 點。煉' + w + '成敗都算；丹與器各積各的。</p>' };
+    const st = CR.stats(S.def.type).pity, G = GN[p.g];
+    return { t: '火候', b: '<p>每一品的火候<b>各積各的</b>。同一品煉滿 ' + p.need + ' 爐還沒出完美，下一爐<b>必成，且必是完美</b>；出了完美，那一品從頭積起。</p>' + [1, 2, 3, 4, 5].map(g => { const v = st[g] | 0; return '<div style="display:flex;align-items:center;gap:8px;margin:7px 0' + (g === p.g ? ';font-weight:700' : ';opacity:.72') + '"><span style="flex:0 0 3em">' + GN[g] + '</span><div class="ck-mt" style="flex:1;margin:0;--c:#c9862c;--c2:#ffe0a0"><i style="width:' + v / p.need * 100 + '%"></i></div><span style="flex:0 0 4.2em;text-align:right">' + (v >= p.need ? '已滿' : v + '／' + p.need) + '</span></div>'; }).join('') + '<p>這張方子是' + G + '：<b>' + (p.sure ? '已經積滿，這一爐就是。' : '再 ' + p.left + ' 爐積滿，下一爐必完美。') + '</b></p><p class="ck-nt">煉' + w + '成敗都算；丹與器也各積各的。</p>' };
   },
   fire(S) {
     const t = S.def.type, f = CR.fire(t), F = CR.fires[t], P = f.max ? 100 : f.xp / f.need * 100, L = CR.fuels();
@@ -311,7 +312,7 @@ function screen(def) {
     put($.pl, def.place ? def.place(S) : ''); put($.ps, raw('ui_stone', 24) + num(stones()));
     put($.fire, '<span class="o" style="--c:' + f.color + ';--p:' + (f.max ? 100 : f.xp / f.need * 100) + '">' + flame(f, 27) + '</span><b class="n">靈火 ' + f.lv + ' 級</b><span class="q2">' + f.name + '</span>');
     const fi = CR.furnaceInfo(T); put($.furn, '<span class="o" style="--p:' + st.furnaceLv * 20 + '">' + (A ? potSVG(32) : anvilSVG(32)) + '</span>' + (fi.ok ? '<i class="d"></i>' : '') + '<b class="n">' + (A ? '丹爐 ' : '爐 ') + st.furnaceLv + ' 級</b><span class="q2">' + esc(st.furnace.name) + '</span>');
-    const p = v && v.pity; $.pity.style.display = p ? '' : 'none'; if (p) put($.pity, '<span class="o" style="--c:#ffb84a;--p:' + Math.min(100, p.v / p.need * 100) + '"><b>' + (p.sure ? '滿' : p.left) + '</b></span><b class="n">火候</b><span class="q2">' + (p.sure ? '這爐必完美' : '爐內必完美') + '</span>');
+    const p = v && v.pity; $.pity.style.display = p ? '' : 'none'; if (p) put($.pity, '<span class="o" style="--c:#ffb84a;--p:' + Math.min(100, p.v / p.need * 100) + '"><b>' + (p.sure ? '滿' : p.left) + '</b></span><b class="n">' + GN[p.g] + '火候</b><span class="q2">' + (p.sure ? '這爐必完美' : '爐後必完美') + '</span>');
     put($.lh, '<h3>' + (def.leftName || '丹方') + '</h3>' + (def.leftHead ? def.leftHead(S) : '')); put($.lb, def.left(S)); put($.dock, def.dock(S, v)); put($.belly, def.belly ? def.belly(S, v) : '');
     put($.tb, def.panes.map(q => btn('pane', q[0], q[1] + (q[3] && q[3](S) ? '<em>' + q[3](S) + '</em>' : ''), { c: q[0] === S.pane ? 'on' : '' })).join(''));
     { const q = def.panes.find(x => x[0] === S.pane), a = $.pane.querySelector('[data-keep]'), b = $.pane.querySelector('[data-keep2]'), t0 = a ? a.scrollTop : 0, t1 = b ? b.scrollTop : 0, same = S._pk === S.pane + (S._st ? S._st.cat + S._st.star : ''), h = q[2](S); $.pane.classList.toggle('st', h.includes('data-keep2')); if (put($.pane, h)) { S._pk = S.pane + (S._st ? S._st.cat + S._st.star : ''); const c = $.pane.querySelector('[data-keep]'), d = $.pane.querySelector('[data-keep2]'); if (c && same) c.scrollTop = t0; if (d && S._ck === S._st.sel) d.scrollTop = t1; S._ck = S._st && S._st.sel; } }

@@ -17,7 +17,8 @@ let FORGE = null;                                    // 92-d：{ rec(id), prepar
 // =====================================================================================================
 // 1. 存檔
 // =====================================================================================================
-const defProf = () => ({ lv: 1, xp: 0, totalXp: 0, furnaceLv: 1, crafted: 0, failed: 0, fire: { lv: 1, xp: 0 }, pity: 0 });
+const PITY_N = 40, PITY_OLD = [1, 1, 2, 3, 4, 6];                              // 火候：各品階各積各的（[品階] = 爐數），同一品滿 40 爐沒出完美，下一爐必成且完美
+const defProf = () => ({ lv: 1, xp: 0, totalXp: 0, furnaceLv: 1, crafted: 0, failed: 0, fire: { lv: 1, xp: 0 }, pity: [0, 0, 0, 0, 0, 0] });
 const defState = () => ({ v: 2, alchemy: defProf(), forging: defProf(), gearMeta: {}, ins: {}, rec: {}, waste: [], use: 'low' });
 let SC = defState();
 function fixProf(raw, old) {
@@ -26,7 +27,10 @@ function fixProf(raw, old) {
   if (p.lv < MAX_LV) p.xp = Math.min(p.xp, xpNeed(p.lv) - 1); else p.xp = 0;
   if (old) p.fire.lv = p.lv > 1 || p.furnaceLv > 1 ? clamp(Math.ceil(p.lv / 3), 2, 7) : 1;       // 舊存檔：老師傅的火不從頭養，原本開得了的爐一樣開得了
   else { const f = isO(raw.fire) ? raw.fire : {}; p.fire.lv = int(f.lv, 1, 10, 1); p.fire.xp = p.fire.lv >= 10 ? 0 : clamp(+f.xp || 0, 0, FIRE_NEED[p.fire.lv] - .1); }
-  p.pity = int(raw.pity, 0, 9999, 0); return p;
+  // 舊存檔是一個共用的點數：照舊規則換成每一品「已積幾爐」，畫面上還差的爐數不變
+  if (Array.isArray(raw.pity)) for (let g = 1; g <= 5; g++) p.pity[g] = int(raw.pity[g], 0, PITY_N, 0);
+  else { const v = int(raw.pity, 0, 9999, 0); for (let g = 1; g <= 5; g++) p.pity[g] = Math.min(PITY_N, Math.floor(v / PITY_OLD[g])); }
+  return p;
 }
 const KEYRE = /^(?:(?:alc|frg)_\d{2}|g_[a-z]{3,9})$/, RIDRE = /^(?:(?:alc|frg)_\d{2}|frg_g_[a-z]{3,9}_[0-4])$/, IDRE = /^[A-Za-z][A-Za-z0-9_]{1,30}$/;
 function fixWaste(w) {
@@ -60,7 +64,7 @@ const BATCH = [1, 2, 4, 6, 10], EXTRA = [0, .03, .06, .09, .12];             // 
 function stats(type) {
   const t = T0(type), p = SC[t], f = furnace(t), fi = fire(t);
   return { type: t, lv: p.lv, rank: rankTitle(t, p.lv), xp: p.xp, need: xpNeed(p.lv), totalXp: p.totalXp, crafted: p.crafted, failed: p.failed, furnace: f, furnaceLv: p.furnaceLv, nextFurnace: FURNACES[t][p.furnaceLv] || null,
-    batch: BATCH[p.furnaceLv - 1], extra: +extraChance(t).toFixed(3), dblChance: +extraChance(t).toFixed(3), enhBonus: t === 'forging' ? +(p.lv * 1.5).toFixed(1) : 0, fire: fi, pity: p.pity };
+    batch: BATCH[p.furnaceLv - 1], extra: +extraChance(t).toFixed(3), dblChance: +extraChance(t).toFixed(3), enhBonus: t === 'forging' ? +(p.lv * 1.5).toFixed(1) : 0, fire: fi, pity: p.pity.slice() };
 }
 const extraChance = t => Math.min(.4, Math.max(0, (SC[t].lv - 3) * .012) + EXTRA[SC[t].furnaceLv - 1]);
 function addXp(type, amount, quiet) {
@@ -118,7 +122,6 @@ function plan(r, ch) {
   for (const id in need) { const n = need[id], have = has(id), u = ch.use && ch.use[id] != null ? ch.use[id] : ch.auto === 'high' ? 'high' : 'low', mix = VR.pull(have, TL.state.vr[id], n, u); L.push({ id, name: iname(id), need: n, have, starable: SR.able(id), use: u, mix, ok: !!mix, el: els.filter(e => e === id).length, reason: mix ? '' : have < n ? '缺少' + iname(id) + '（' + have + '/' + n + '）' : iname(id) + '：選定的星等不夠 ' + n + ' 份' }); }
   return L;
 }
-const PITY_W = [0, 1, 2, 3, 4, 6], PITY_N = 40;                              // 火候：每爐依品階累積，滿 40 爐份，下一爐必成且完美
 /** 丹紋的機會（成丹之後）：T＝品質分 0–100 → [無紋, 一, 二, 三, 完美]，合計 1 */
 function lineOdds(T) { const t = clamp(T, 0, 100) / 100, a = .24 + .74 * t, b = .06 + .82 * Math.pow(t, 1.3), c = .01 + .59 * Math.pow(t, 1.7), p = c * (.08 + .17 * t); return [1 - a, a - b, b - c, c - p, p]; }
 function preview(id, choice) {
@@ -138,7 +141,7 @@ function preview(id, choice) {
   out.max = maxBatch(r, ch, out); if (r.gear && FORGE) out.gear = FORGE.odds(r, out);
   return out;
 }
-function pityOf(r) { const w = PITY_W[gradeOf(r)], need = PITY_N * w, v = SC[r.type].pity; return r.tool || r.old ? { v, need, w: 0, left: 0, sure: false } : { v, need, w, left: Math.max(0, Math.ceil((need - v) / w)), sure: v >= need }; }
+function pityOf(r) { const g = gradeOf(r), v = SC[r.type].pity[g] | 0, no = !!(r.tool || r.old); return { v, need: PITY_N, w: no ? 0 : 1, g, left: no ? 0 : PITY_N - v, sure: !no && v >= PITY_N }; }
 function maxBatch(r, ch, pv) {
   let n = BATCH[SC[r.type].furnaceLv - 1]; if (pv.stones.total) n = Math.min(n, Math.floor(stones() / pv.stones.total)); if (pv.assist === 'charm') n = Math.min(n, has('it_27'));
   for (const m of pv.mats) { const u = m.use, M = TL.mix(m.id); if (isO(u)) { for (const k in u) if (u[k] > 0) n = Math.min(n, Math.floor((M[k] | 0) / u[k])); } else n = Math.min(n, Math.floor((u === 'low' || u === 'high' ? m.have : M[u] | 0) / m.need)); }
@@ -158,7 +161,7 @@ const LN = ['無紋', '一紋', '二紋', '三紋', '完美'];
 function one(r, ch) {
   const v = preview(r, ch); if (!v.ok) return { ok: false, reason: v.reason, place: v.place }; const t = r.type, p = SC[t], tool = !v.lines;
   addStones(-v.stones.total); if (v.assist === 'charm') TL.take('it_27', 1); const used = {}; for (const m of v.mats) used[m.id] = TL.takeV(m.id, m.need, m.mix);
-  const ok = v.success.sure || (ch.forceRoll != null ? ch.forceRoll : Math.random() * 100) < v.success.rate; if (r.brk) SC.ins[r.id] = ok ? 0 : Math.min(9, (SC.ins[r.id] | 0) + 1); if (!tool) p.pity = Math.min(9999, p.pity + v.pity.w);
+  const ok = v.success.sure || (ch.forceRoll != null ? ch.forceRoll : Math.random() * 100) < v.success.rate; if (r.brk) SC.ins[r.id] = ok ? 0 : Math.min(9, (SC.ins[r.id] | 0) + 1); if (!tool) p.pity[v.grade] = Math.min(PITY_N, p.pity[v.grade] + 1);
   const res = { ok: true, success: ok, recipeId: r.id, type: t, name: r.name, rate: v.success.rate, used, stones: v.stones.total, sure: v.success.sure };
   if (!ok) {
     p.failed++; res.refundStones = Math.floor(r.stones * .25); if (res.refundStones) addStones(res.refundStones); const left = {}, back = [], el = v.gear ? v.gear.add : {};
@@ -166,7 +169,7 @@ function one(r, ch) {
     res.saved = back; res.savedMats = back.map(b => iname(b[0]) + '×' + b[1]); if (!tool) { const w = putWaste({ r: r.id, m: left, t: 0, s: v.avgStar, el }); res.waste = w.id; if (w.auto.length) res.autoRecycled = w.auto; }
     Object.assign(res, xpOf(addXp(t, Math.max(5, r.xp * .35)))); save(); return res;
   }
-  p.crafted++; const k = tool ? 0 : ch.forceLines != null ? ch.forceLines : roll5(v.lines), lines = Math.min(3, k), perfect = k === 4, key = recKey(r); if (perfect) p.pity = Math.max(0, p.pity - v.pity.need);
+  p.crafted++; const k = tool ? 0 : ch.forceLines != null ? ch.forceLines : roll5(v.lines), lines = Math.min(3, k), perfect = k === 4, key = recKey(r); if (perfect && !tool) p.pity[v.grade] = 0;
   { const q = SC.rec[key] || (SC.rec[key] = { s: 0, p: 0 }); q.p++; } const Q = QUALITY_META[lines];
   Object.assign(res, { lines, perfect, quality: Q.id, qualTier: lines, qualLabel: tool ? '' : LN[k], outId: r.out, qty: r.qty, key: '0', doubled: false });
   if (r.gear) Object.assign(res, FORGE.roll(r, v, lines, perfect));
