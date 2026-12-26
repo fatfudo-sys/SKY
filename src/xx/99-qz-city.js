@@ -236,7 +236,7 @@
     return dlg(id, L0[k], ch, n.svc === 'clinic' ? '持有靈石：' + stones() : undefined);
   }
   const SVC = {
-    inn: (id, ch) => ch.push({ label: '住店一晚（20 靈石）', act: () => { if (pay(20)) { PL.hp = PL.hpMax; PL.mp = PL.mpMax; toast('一夜好眠，氣血內力回滿。'); } return null; } }),
+    inn: (id, ch) => { const T = window.XX.home && window.XX.home.cook && window.XX.home.cook.innTeach; if (T && id === 'qin') T(ch, (t, c) => dlg(id, t, c), () => menu(id)); ch.push({ label: '住店一晚（20 靈石）', act: () => { if (pay(20)) { PL.hp = PL.hpMax; PL.mp = PL.mpMax; toast('一夜好眠，氣血內力回滿。'); } return null; } }); },
     clinic: (id, ch) => { for (const [it, p] of [['pill_11', 30], ['pill_12', 70], ['pill_13', 70], ['pill_14', 260]]) ch.push({ label: iname(it) + '（' + p + ' 靈石）', disabled: stones() < p, reason: '靈石不足', act: () => { if (pay(p)) { TL.give(it, 1); toast('購得 ' + iname(it)); } return menu(id); } }); },
     smith: (id, ch) => ch.push({ label: '借爐煉器', act: () => { try { XX.craft && XX.craft.open && XX.craft.open('forging'); } catch (e) { XX.logErr('qzc.smith', e); } return null; } }),
     temple: (id, ch) => ch.push({ label: '上香（回復三成氣血）', act: () => { PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * .3); toast('心神一定。'); return null; } }),

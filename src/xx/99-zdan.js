@@ -120,8 +120,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   const left = (v, id) => { const w = row(v, id), b = obj(SV.buy[v.id])[id] | 0; return w ? Math.max(0, w[1] - b) : 0; };
   const sellable = (v, id) => { const r = OUT[id], g = r ? gr(r) : mats[id]; if (!g || id === 'it_40' || !TL.items[id]) return false; if (v.cur === '文') return r ? g === 1 : !!v.mats.find(w => w[0] === id); return g >= 2 && g <= v.max && !COIN[id] && value(id) >= 5; };
   const SOLDMAX = 12;
-  function sellPrice(v, id) {
-    const sat = Math.max(.4, 1 - .05 * (SV.sold[id] | 0)), f = flux(v, id) * (1 + .04 * SV.b) * sat;
+  function sellPrice(v, id) {      // 每賣一個跌 5%；田裡種得出來的藥材跌 6%（tools/home-econ.mjs：讓洞府賣藥一天約 1,100 靈石）
+    const sat = Math.max(.4, 1 - (OUT[id] || v.cur === '文' || !XX.farm || !XX.farm.crops[id] ? .05 : .06) * (SV.sold[id] | 0)), f = flux(v, id) * (1 + .04 * SV.b) * sat;
     if (v.cur === '文') { const w = row(v, id); return w ? Math.max(1, Math.floor(w[2] * .42 * f)) : 0; }
     return Math.max(1, Math.floor(value(id) * (OUT[id] ? .5 : .45) * f));
   }

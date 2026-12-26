@@ -16,7 +16,7 @@ const PU = H.puppet = { PER, NUM, ROUNDS, NAMES: ['阿榫', '阿鉚', '阿楔', 
 const data = PU.data = () => { const d = H.data('puppet'); for (const k of ['off', 'last', 'sum']) if (!isO(d[k])) d[k] = {}; if (!Array.isArray(d.log)) d.log = []; return d; };
 const seat = PU.seat = () => { for (const q of H.state().objs || []) if (q[1] === 'puppet_home') return { x: q[2] / 4, z: q[3] / 4, r: q[4] | 0 }; return null; };      // 收在庫房裡就都歇著
 // 地階橫道旁、左右兩區田之間（docs/modules/home-earth.md）；放不下再照一般的找法
-{ const WISH = { di: [12.5, 17.5] }, f = H.facSpot; if (f) H.facSpot = function (id) { const w = id === 'puppet' && WISH[H.state().tier]; if (w && H.isHome()) for (const [a, b] of [[0, 0], [-.5, 0], [.5, 0], [0, -.5], [0, .5]]) { const c = IN.canPlace('fc_puppet', w[0] + a, w[1] + b, 0, {}); if (c.ok && IN.allReach({ k: 'fc_puppet', x: c.x, z: c.z, r: 0 })) return { x: c.x, z: c.z, r: 0 }; } return f.apply(this, arguments); }; }
+{ const WISH = { di: [12.5, 17.5], tian: [16, 34.25] }, f = H.facSpot; if (f) H.facSpot = function (id) { const w = id === 'puppet' && WISH[H.state().tier]; if (w && H.isHome()) for (const [a, b] of [[0, 0], [-.5, 0], [.5, 0], [0, -.5], [0, .5]]) { const c = IN.canPlace('fc_puppet', w[0] + a, w[1] + b, 0, {}); if (c.ok && IN.allReach({ k: 'fc_puppet', x: c.x, z: c.z, r: 0 })) return { x: c.x, z: c.z, r: 0 }; } return f.apply(this, arguments); }; }
 PU.lv = () => Math.min(NUM.length - 1, H.level('puppet'));
 PU.n = () => seat() ? NUM[PU.lv()] : 0;
 PU.cap = () => PU.n() * PER[PU.lv()];
@@ -31,9 +31,15 @@ PU.fields = function () {
 };
 PU.of = uid => { PU.fields(); return MAP.get(uid) || null; };
 const grace = new Map();      // 玩家剛收過的田：先留給玩家自己種
-const want = PU.want = p => { const c = F.crops[data().last[p.uid]]; return c && c.tier <= p.tier ? c : null; };
 const seedN = PU.seedN = c => (H.store.count(c.seed, 1) | 0) + (TL() ? TL().has(c.seed) | 0 : 0);
+// 存量目標（傀儡台二級）：「靈芝保持 30」。庫房裡的加上田裡正在長的還不夠，空田就先種它；夠了，各田照種自己的老作物
+PU.GOALS = 6; PU.goalOk = () => PU.lv() >= 2; const goals = PU.goals = () => { const d = data(); if (!isO(d.goal)) d.goal = {}; return d.goal; };
+PU.setGoal = (id, n) => { const g = goals(); n = Math.max(0, Math.min(200, n | 0)); if (!n) delete g[id]; else if (g[id] || Object.keys(g).length < PU.GOALS) g[id] = n; else return false; H.save(true); XX.emit('puppetChange'); return true; };
+PU.stock = id => { const c = F.crops[id]; if (!c) return 0; let n = H.store.count(id, 1) | 0; for (const p of F.plots) { const st = p.home && F.cropOf(p); if (st && st.crop === id) n += (c.qty[0] + c.qty[1]) / 2; } return n; };
+function goalFor(p) { if (!PU.goalOk()) return null; const g = goals(); let B = null, b = 1; for (const id in g) { const c = F.crops[id]; if (!c || c.tier > p.tier || !canSeed(c)) continue; const k = PU.stock(id) / g[id]; if (k < b - 1e-6) { b = k; B = c; } } return B; }
+const usual = PU.usual = p => { const c = F.crops[data().last[p.uid]]; return c && c.tier <= p.tier ? c : null; }, want = PU.want = p => goalFor(p) || usual(p);
 const roomFor = c => H.store.cap() - H.store.used() >= F.mostOf(c) + 1;
+const keep = (p, st) => { const d = data(); if (d.last[p.uid] && PU.goalOk() && goals()[st.crop] && d.last[p.uid] !== st.crop) return; d.last[p.uid] = st.crop; };      // 為了目標種的，不改這塊田的老作物
 function takeSeed(c) {
   if (H.store.count(c.seed, 1) > 0) return !!H.store.takeV(c.seed, 1); const T = TL(); if (T && T.has(c.seed) > 0) return !!T.takeV(c.seed, 1);
   if (data().buy && T && T.coins() >= c.seedCost) { T.addCoins(-c.seedCost, 'seed_buy'); data().paid = (data().paid | 0) + c.seedCost; return true; } return false;
@@ -44,7 +50,7 @@ function give(id, n, v) { const k = v == null ? '0' : XX.vr.keyOf(v), a = H.stor
 // ---- 下一件事：就近，熟的先收，空的接著種，乾的澆水 -----------------------------------------------------------------------------------------------
 const RANK = { sow: 0, reap: 0, water: 1.2 };
 function taskOf(p) {
-  const st = F.cropOf(p); if (st) { data().last[p.uid] = st.crop; if (F.isRipe(p)) return roomFor(F.crops[st.crop]) ? 'reap' : ''; return st.watered ? '' : 'water'; }
+  const st = F.cropOf(p); if (st) { keep(p, st); if (F.isRipe(p)) return roomFor(F.crops[st.crop]) ? 'reap' : ''; return st.watered ? '' : 'water'; }
   const g = grace.get(p.uid); if (g != null) { if (XX.time - g < GRACE && H.isHome()) return ''; grace.delete(p.uid); } const c = want(p); return c && canSeed(c) ? 'sow' : '';
 }
 PU.task = taskOf;
@@ -52,7 +58,7 @@ PU.job = function (w, x, z, busy) { let B = null, b = 1e9; for (const m of PU.fi
 // 真的動手（畫面演到那一下時叫）。q：安靜
 PU.run = function (w, j, q) {
   const p = j.p, st = F.cropOf(p), d = data(), o = { puppet: w + 1, quiet: !!q };
-  if (j.k === 'reap') { if (!st || !F.isRipe(p) || !roomFor(F.crops[st.crop])) return null; d.last[p.uid] = st.crop; const r = F.reap(p, { puppet: w + 1, quiet: !!q, give }); d.sum[r.cropId] = (d.sum[r.cropId] | 0) + r.qty; d.plots = (d.plots | 0) + 1; d.xp = (d.xp | 0) + r.xp; tally(r); H.save(); return r; }
+  if (j.k === 'reap') { if (!st || !F.isRipe(p) || !roomFor(F.crops[st.crop])) return null; keep(p, st); const r = F.reap(p, { puppet: w + 1, quiet: !!q, give }); d.sum[r.cropId] = (d.sum[r.cropId] | 0) + r.qty; d.plots = (d.plots | 0) + 1; d.xp = (d.xp | 0) + r.xp; tally(r); H.save(); return r; }
   if (j.k === 'sow') { const c = want(p); if (st || !c || !takeSeed(c)) return null; return F.sowFor(p, c.id, Object.assign(o, j.at ? { at: j.at } : null)) ? c : null; }
   if (j.k === 'water') { if (!st || st.watered) return null; F.advance(p, st, F.now()); st.watered = true; H.save(); if (!q) { F.changed(); XX.emit('farmWater', { plotId: p.id, auto: 1, puppet: w + 1 }); } return st; } return null;
 };
@@ -63,7 +69,7 @@ function tally(r) { const d = data(), n = XX.day ? XX.day.n | 0 : 0; let e = d.l
 let lastT = 0, bud = 0, wi = 0;
 function catchUp(t0, t) {
   const d = data(), M = PU.fields().map(m => ({ p: m.p, w: m.w, n: 0, at: 1e18 })), busy = []; if (!M.length) return 0; let done = 0;
-  for (const m of M) { const st = F.cropOf(m.p); if (st) { d.last[m.p.uid] = st.crop; const l = F.advance(m.p, st, t); if (F.isRipe(m.p)) m.at = Math.max(t0, t - l * 1000); } else if (want(m.p)) m.at = t0; }
+  for (const m of M) { const st = F.cropOf(m.p); if (st) { keep(m.p, st); const l = F.advance(m.p, st, t); if (F.isRipe(m.p)) m.at = Math.max(t0, t - l * 1000); } else if (want(m.p)) m.at = t0; }
   for (let g = 0; g < 1200; g++) {
     let m = null; for (const q of M) if (q.at < t - 4000 && (!m || q.at < m.at)) m = q; if (!m) break; const at = Math.max(m.at, busy[m.w] || 0); if (at >= t - 4000) { m.at = 1e18; continue; } const st = F.cropOf(m.p);
     if (st) { if (m.n >= ROUNDS || !PU.run(m.w, { p: m.p, k: 'reap' }, 1)) { m.at = 1e18; continue; } m.n++; done++; m.at = at; }
