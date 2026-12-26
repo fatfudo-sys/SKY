@@ -818,5 +818,5 @@ XX.saga = {
   // tests / GM: jump to a chapter; finish the current fight; finish the current step the way playing it would
   debugJump(ch, no) { const z = Z(), i = (ch === 3 ? CH[2].length : 0) + (no || 1) - 1; endFight(); if (RUN) endRun(false); for (const q of MAIN) delete z.on[q.id]; for (let k = 0; k < i; k++) z.done[MAIN[k].id] = 1; z.m = i; const c = MAIN[i]; if (c) { delete z.done[c.id]; z.on[c.id] = fresh(c); } z.track = null; save(); return c && c.name; },
   debugWin() { if (DU) { for (const e of DU.slice()) C.damageEnemy(e, 1e9, {}); return 'duel'; } if (FIGHT) { for (const e of FIGHT.foes) if (e.alive) C.damageEnemy(e, 1e12, { raw: true }); return FIGHT ? FIGHT.kind : 'won'; } return false; },
-  _int: { startFight, startRun, endRun, lookAt, pick, light, rebuild, freeAt, lvOf, winFight, endFight }
+  _int: { marks: () => MARK, startFight, startRun, endRun, lookAt, pick, light, rebuild, freeAt, lvOf, winFight, endFight }
 };
