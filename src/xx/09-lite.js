@@ -161,7 +161,7 @@ void main(){vec3 P=vPw.xyz;if(P.y<uClipY)discard;vec2 p=P.xz;float wy=P.y-uWO.y,
  float mz=max(-vNs.w,0.);c=mix(c,lum3(c)*vec3(1.00,.92,1.08),max(vNs.w,0.)*.55);c=mix(c,lum3(c)*vec3(.50,.48,.515),mz*.95);
  rock*=1.-road;if(rock>.01){vec3 r=mix(vec3(.40,.41,.41),vec3(.60,.585,.545),vnoise(vec2((p.x+p.y)*.21,P.y*.8))*.6+n1*.4);   // creviced near by, as the rocks of the houses above
   float f=1.-smoothstep(70.,230.,d);if(f>0.){vec2 q=vec2(abs(N.x)>abs(N.z)?p.y:p.x,P.y)+n1*.9;q+=(n2-.5)*.5;float a=abs(vnoise(mat2(.8,.6,-.6,.8)*q*vec2(.62,.9))-.5)*2.,b=abs(vnoise(mat2(.55,-.84,.84,.55)*q*1.9+7.)-.5)*2.,h=a*.42+b*.30+vnoise(mat2(.9,.44,-.44,.9)*q*5.3+3.)*.34;r*=1.+f*(h-.46)*.74;ao*=1.-f*.18*(1.-smoothstep(.06,.4,h));}
-  r=mix(r,lum3(r)*vec3(.40,.385,.425),mz);c=mix(c,r,rock);}
+  r=mix(r,lum3(r)*vec3(.46,.44,.49),mz);c=mix(c,r,rock);}
  if(wy<1.6){float wet=1.-smoothstep(.05,.75,wy+(n2-.5)*.35);vec3 b=XM_MEAN[${window.XM_BAKE.NAMES.indexOf('SAND_PEBBLE')}].rgb*mix(vec3(.92,.95,.88),vec3(.62,.68,.58),smoothstep(.2,-.8,wy));c=mix(c,b,wet)*mix(1.,.66,wet*(1.-smoothstep(.15,.5,wy)));}
  ao*=mix(.72,1.,road)*(1.-M.a*.30)*(1.-.75*smoothstep(.42,1.,M.a));float sh=xlSh(P,N,false);if(uNCast>0)sh*=1.-uCast[0].w*(1.-smoothstep(uCast[0].z*.45,uCast[0].z,distance(p,uCast[0].xy)));
  o=vec4(xlFog(xlLit(c,N,ao,sh,vec3(0.))),1.);}`;

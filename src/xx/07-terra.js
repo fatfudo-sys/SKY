@@ -39,7 +39,7 @@ XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
   r.alb*=mix(1.,.66+.46*vnoise(vec2(dot(p.xz,vec2(.8,.6))*.07+hue*3.,p.y*.037)),fm);r.alb=mix(r.alb,turf*vec3(.70,.74,.68)*(.7+.5*fine),le*fm*.60);}
  // living green: moss film in damp hollows, cushions on what faces up, soil and turf on the ledges
  float mn=vnoise(p.xz*.37+p.y*.21+4.)*.6+vnoise(p.xz*1.7-p.y*.9)*.4;
- float zf=xwFoot(p.xz);r.alb*=mix(vec3(1.),mix(vec3(.55,.51,.60),vec3(.73,.685,.755),big),zf);float mz=xwMoz(p.xz);r.alb=mix(r.alb,xtLum3(r.alb)*mix(vec3(.28,.265,.30),vec3(.43,.41,.45),big),mz);
+ float zf=xwFoot(p.xz);r.alb*=mix(vec3(1.),mix(vec3(.55,.51,.60),vec3(.73,.685,.755),big),zf);float mz=xwMoz(p.xz);r.alb=mix(r.alb,xtLum3(r.alb)*mix(vec3(.34,.32,.365),vec3(.50,.475,.525),big),mz);
  float film=(1.-.55*zf)*(1.-.92*mz)*smoothstep(.50,.78,mn*.55+k.x*.45+max(N.y,0.)*.42+(big-.5)*.3)*(1.-ink*.6);
  vec3 gr=mix(vec3(.21,.255,.12),vec3(.33,.36,.17),mn);gr=mix(mix(r.alb*vec3(.72,.76,.62),gr,.35),gr,smoothstep(.05,.45,N.y));r.alb=mix(r.alb,gr*(.60+.95*r.h)*mix(1.,.86,k.x),film*(LOWW?.42:.58)*smoothstep(-.2,.3,N.y+.25));
  float top=smoothstep(.44,.78,N.y-.13*k.w+(mn-.5)*.5+k.y*.25+(r.h-.5)*.22);top*=(1.-.45*zf)*(1.-.80*mz);
