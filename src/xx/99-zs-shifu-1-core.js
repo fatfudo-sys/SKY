@@ -185,9 +185,9 @@ const chc = (label, act, o) => Object.assign({ label, act }, o || {}), dlg = (k,
 let claimed = false; const bye = o => chc('再想想', () => null, Object.assign({ leave: true }, o));
 /** 確認卡：打法（護關、救你要等那兩樣做好才寫上，免得先許願） */
 function card(k, act, yes) {
-  const w = WHO[k], B = C1.branches[w.bid], G = SF.guard; return dlg(k, '師門絕學・' + w.art + '：' + w.way + '\n適合' + w.fit + '。' + (G ? '\n護關：' + w.guard + '。\n救你：' + w.save + '。' : '') + '\n門下：' + B.desc + '。', [chc(yes, act, { pri: true, spar: 1 }), chc('先試試' + w.art, () => { trial.start(k); return null; }), bye()], '拜入' + w.short + '門下');
+  const w = WHO[k], B = C1.branches[w.bid], G = SF.guard; return dlg(k, '師門絕學・' + w.art + '：' + w.way + '\n適合' + w.fit + '。' + (G ? '\n護關：' + w.guard + '。\n救你：' + w.save + '。' : '') + '\n門下：' + B.desc + '。', [chc(yes, act, { pri: true, spar: 1 }), chc('先試試' + w.art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; }), bye()], '拜入' + w.short + '門下');
 }
-function trialDlg(who, back) { return dlg(who, '三門絕學都可以先試。廣場上擺了三個木人，不限次數，試多久都行。', IDS.map(k => chc('試' + WHO[k].art, () => { trial.start(k); return null; }, { note: WHO[k].name })).concat(chc('先不試', back, { leave: true }))); }
+function trialDlg(who, back) { return dlg(who, '三門絕學都可以先試。廣場上擺了三個木人，不限次數，試多久都行。', IDS.map(k => chc('試' + WHO[k].art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; }, { note: WHO[k].name })).concat(chc('先不試', back, { leave: true }))); }
 function pickDlg(who) {
   const o = [who].concat(IDS.filter(k => k !== who)).map((k, i) => chc('拜' + WHO[k].name + '為師', () => card(k, () => { choose(k); return null; }, '跪下，三叩'), { pri: !i, spar: 1 }));
   return dlg(who, L().pick[who], o.concat(chc('先試試三門絕學', () => trialDlg(who, () => pickDlg(who))), bye()), '三峰爭徒');
@@ -205,7 +205,7 @@ function teaDlg(k) {
 /** 自己的師父：先說你剛做過的事，沒有就說平常的話（88 的 PEAK） */
 function talkDlg(k) { const n = NEWS.take(); const t = n && L().news[k][n.k]; const base = C1.peakDlg(k); if (t) base.text = t.replace('{n}', n.n || ''); return tryChc(k, base); }
 /** 平常每位師父都能陪你試他那一門 */
-const tryChc = (k, d) => { d.choices.push(chc('試招・' + WHO[k].art, () => { trial.start(k); return null; })); return d; };
+const tryChc = (k, d) => { d.choices.push(chc('試招・' + WHO[k].art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; })); return d; };
 function dialog(k) {
   const ch = chap(); if (ch < 30 || !joined() || !L()) return null; if (staging) return dlg(k, '……', []);
   if (ch === 30 || !own()) { if (!claimed && ch === 30) return Object.assign(dlg(k, '（你呈上三枚劍印與那紙密令。三位峰主的目光，都落在你身上。）', [chc('（靜候三位峰主開口）', () => { claim(k); return null; }, { pri: true })], '三峰爭徒'), { id: 'shifu' }); return pickDlg(k); }
@@ -255,7 +255,7 @@ const mark = () => { const k = chap() > 30 && joined() && !staging ? need() : ''
 const trial = {
   on: null, yard: YARD, sec: 60,
   start(k, o) {
-    k = idOf(k); if (!k || trial.on || staging || RUN || PL.dead || !/^(|menu)$/.test(busy())) return false; o = o || {}; const T = trial.on = { k, t: 0, live: false, back: hyp(P.x - YARD.x, P.z - YARD.z) > 26 || Math.abs(P.y - 150) > 6 ? { x: P.x, y: P.y, z: P.z, yaw: P.yaw } : null, sec: o.sec || trial.sec };
+    k = idOf(k); if (!k || trial.on || staging || RUN || PL.dead || !/^(|menu|cards)$/.test(busy()) || document.querySelector('#xhCards.on,#xhFade.on')) return false; o = o || {}; const T = trial.on = { k, t: 0, live: false, back: hyp(P.x - YARD.x, P.z - YARD.z) > 26 || Math.abs(P.y - 150) > 6 ? { x: P.x, y: P.y, z: P.z, yaw: P.yaw } : null, sec: o.sec || trial.sec };
     XX.ui.fade(900, () => { if (trial.on !== T) return; tryq(() => {
       if (P.fly) P.fly = false; XX.teleport(YARD.x, YARD.z, YARD.yaw, XX.groundY(YARD.x, YARD.z)); P.yaw = YARD.yaw; if (S.cam) S.cam.yaw = YARD.yaw; const lv = Math.max(1, PL.lv | 0); T.D = C.dummies(3, { at: YARD.dummies.map(q => ({ x: q.x, z: q.z, yaw: PI })), immortal: true, name: '木人樁', lv, hp: 4000 + lv * 900 + ((PL.atk + PL.matk) || 0) * 60 }).slice(); arts.trialId = k; tryq(() => C.recalc()); seal.sync(); T.live = true; T.t = 0;
       if (!T.it) T.it = XX.playerFx.addInteractable({ id: 'shifu_trial', x: YARD.x, y: XX.groundY(YARD.x, YARD.z), z: YARD.z, r: 14, prio: -6, fight: 1, label: '試完了・' + WHO[k].art, onInteract: () => trial.stop('done') }); toast('試招・' + WHO[k].art + '：' + WHO[k].way); XX.emit('shifuTrial', k, true);
