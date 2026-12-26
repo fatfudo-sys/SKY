@@ -2,7 +2,7 @@
 //   look.face = { type: 'f_seed', lids: 'e_fox', brow: 'b_arch', nose: 'n_slim', lips: 'l_smile' }；沒寫的用臉型自己配的那一組。
 //   代號一經發布不再改名。眼、眉以公釐計，原點是瞳孔中心，+x 朝眼尾；鼻、嘴是對底稿的倍率。
 /** 眼裂：內外眼角 (XI, CI)(XO, CO)，上緣最高 H 在比例 p 處，下緣最低 D 在 q 處，e 越小兩端越圓 */
-const lid = (XI, CI, XO, CO, H, p, D, q, e = 0.46) => {
+export const lid = (XI, CI, XO, CO, H, p, D, q, e = 0.46) => {
   const S = [0, 0.02, 0.07, 0.15, 0.28, 0.45, 0.62, 0.77, 0.88, 0.95, 1], arc = (s, k, c) => { const t = s ** (Math.log(0.5) / Math.log(k)); return Math.max(0, 1 - Math.abs(2 * t - 1) ** 2.2) ** c; }, row = (k, h, c) => S.map((s) => [XI + (XO - XI) * s, CI + (CO - CI) * s + h * arc(s, k, c)]);
   return { XI, XO, CI, CO, up: row(p, H, e), lo: row(q, -D, 0.52) };
 };
@@ -81,7 +81,7 @@ export const markList = (v, ok = () => true) => { const a = [...new Set(String(v
 /** 鬍、記號、年紀線寫進規格（head_kit 與 beard_kit 讀）。臉型 T 可以自帶 beard、mark、age */
 export function dress(s, sel = {}, T = {}) {
   const beard = BEARDS[sel.beard || T?.beard], marks = markList(sel.mark || T?.mark || '') || [], ai = Object.keys(AGES).indexOf(sel.age || T?.age), paint = { ...s.paint }, brow = { ...s.brow };
-  if (beard) paint.stubble = beard.paint; if (ai >= 0) { paint.fold = [0, 0.12, 0.26, 0.36][ai]; paint.bag = [0.1, 0.4, 0.8, 1.1][ai]; }
+  if (beard) paint.stubble = (!sel.beard && T.paint?.stubble) || beard.paint; if (ai >= 0) { paint.fold = [0, 0.12, 0.26, 0.36][ai]; paint.bag = [0.1, 0.4, 0.8, 1.1][ai]; }
   if (marks.includes('k_browscar')) brow.notchR = [0.62, 0.030];
-  return { ...s, brow, paint, marks, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
+  return { ...s, brow, paint, marks, one: T?.one, smudge: T?.smudge, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
 }

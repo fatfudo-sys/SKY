@@ -196,13 +196,13 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   });
   // 妝容：唇形、眼影、眼周紅暈皆在 shader 以靜止座標解析繪製（不受貼圖解析度限制，並跟著五官形變）
   const LIPK = SP.paint.lip, LIP0 = SP.paint.lipC || '#dc8f80'; // 原妝唇色（比色票再透亮一點，配合半透明疊色）
-  const makeU = { uLip: { value: new GX.Color(LIP0) }, uLipK: { value: LIPK }, uShadow: { value: new GX.Color('#f3a28e') }, uShadowK: { value: 0 }, uShut: { value: new GX.Vector2() }, uRosy: { value: 0 } }, specU = specUniforms();
+  const makeU = { uLip: { value: new GX.Color(LIP0) }, uLipK: { value: LIPK }, uShadow: { value: new GX.Color('#f3a28e') }, uShadowK: { value: 0 }, uShut: { value: new GX.Vector2() }, uRosy: { value: 0 }, uShy: { value: 0 } }, specU = specUniforms();
   const faceMat = toon({ name: 'head_face', kind: 'skin', color: PAL.skin, map: faceTex, spec: '#000000', rim: 0.12, shade: '#f1cbbf', shade2: '#e3b1a9',
     hook: {
       vpars: 'attribute float aFace; varying float vFace;', vmain: 'vFace = aFace;',
       uniforms: { uScalp: { value: new GX.Color(PAL.hairShade) }, ...makeU, ...specU },
       fpars: /* glsl */`
-varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec3 uBeard;
+varying float vFace; uniform vec3 uScalp, uLip, uShadow, uLidA, uLidB, uLidC, uLidD; uniform float uHDy, uLipK, uShadowK, uRosy, uShy; uniform vec2 uShut; uniform vec4 uFeat, uLipS, uHairK, uPlane, uSide; uniform vec3 uBeard;
 // uFeat：眼 x(mm)、口裂 y、鼻尖高光 y、眼尾 x(mm)；uLipS：嘴半寬、上唇高、下唇高、嘴角彎度(mm)；uHairK：髮際抬高、美人尖、額角後退；uPlane：骨相明暗、唇下影、鼻側影、鼻底影；uHairK.w：鬢角長(m)
 // uSide：鼻翼外緣 x(mm)、鼻翼中心離鼻尖高光(mm)、側面線的濃度、顴下斜面；uBeard：鬍青、口到頦尖(mm)、唇峰
 #define vH (vO - vec3(0., uHDy, 0.))
@@ -259,6 +259,7 @@ float hairline(vec3 p){ // >0 = 頭皮。額頭較高、額角較方，鬢角在
   lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shF; shadow = shF;
   deep = max(smoothstep(uThr2-.07, uThr2+.07, x), fk*.9); x = uThr + (x-uThr)*mix(1., 2.2, fk);
   if (vFace < -.5) deep = 1.; // 頸、耳只用第一階陰影
+  if (uShy > 0. && vFace < 1.5) base *= mix(vec3(1.), vec3(1.,.54,.50), uShy*(vFace < -.5 ? smoothstep(.066,.073,abs(hp.x))*smoothstep(1.478,1.500,hp.y) : .30*gs(abs(hp.x)*1000.-44.,15.)*gs((hp.y-uFeat.z)*1000.-2.,13.))); // 害臊：耳朵先紅
   float sk = smoothstep(.02,.30,abs(lh.x)) , lk = fk * step(vFace, 1.5); vec2 n2 = vec2(fp.x*1000., (hp.y-uFeat.z)*1000.);
   // 鼻：鼻尖小高光、鼻梁一線亮、背光側一道影、鼻底一小塊影
   float hiN = smoothstep(1.15,.55, length(vec2((n2.x-1.0*sk + n2.y*.05)/1.15, n2.y/3.2)));
@@ -424,10 +425,10 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   rig.add(lg, lineMat, { skin: SP.age > 2 ? (p, i) => (LV[i].nk ? anat.bodyWeights(p) : [['head', 1]]) : 'head', name: 'head_line', outline: false, cast: false, morphs: await morphsOf(lposOf, L0) });
 
   /* ═════════ API ═════════ */
-  const names = ['blink', ...Object.keys(EXPR)], state = Object.fromEntries(names.map((n) => [n, 0]));
+  const names = ['blink', 'shy', ...Object.keys(EXPR)], state = Object.fromEntries(names.map((n) => [n, 0]));
   let shared = null;
   const setExpression = (name, w = 1) => {
-    if (!(name in state)) return; state[name] = clamp(w);
+    if (!(name in state)) return; state[name] = clamp(w); if (name === 'shy') { makeU.uShy.value = state.shy; return; }
     if (!shared) { const a = rig.meshes.head_face, b = rig.meshes.head_line; if (!a || !b) return; shared = a.morphTargetInfluences; b.morphTargetInfluences = shared; if (a.userData.outline) a.userData.outline.morphTargetInfluences = shared; }
     const D = rig.meshes.head_face.morphTargetDictionary, open = 1 - state.joy; // 笑眼時抵銷眨眼，避免眼瞼位移疊加過頭
     const lidK = (1 - Math.max(state.blink, state.blinkL, state.blinkR)) * open;
@@ -481,11 +482,12 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
       blob(s * (w + 2.2), my - 0.0016, 3.6, 2.6, '#b9705c', 0.42 * P.fold, -s * 0.5); x.strokeStyle = `rgba(170,102,86,${0.34 * P.fold})`; x.lineWidth = 0.7 * K; x.beginPath(); x.moveTo(X(s * (EYE.x / MM - 14)), Y(bagY - 0.0030)); x.quadraticCurveTo(X(s * (EYE.x / MM - 6)), Y(bagY - 0.0066), X(s * (EYE.x / MM + 5)), Y(bagY - 0.0066)); x.stroke();
     }
     if (P.bag) for (const s of [1, -1]) blob(s * (EYE.x / MM + 1), bagY - 0.0042, 14, 1.9, '#d0907c', 0.34 * P.bag, -s * 0.06); // 下瞼的一道淺影
+    if (SP.smudge) for (const [a, b, l, w, q] of [[4.8, 0.0034, 4.6, 1.6, 0.24], [6.4, 0.0046, 3.4, 1.0, 0.20], [3.4, 0.0016, 2.6, 0.9, 0.15]]) blob(a, TIP + b, l, w, '#5c5860', q, 0.5); // 鼻尖偏左一抹炭灰：指頭蹭過的兩三道
     for (const k of SP.marks || []) { const r = ctx.kit.rng(71), spot = (n, w, hy, c, a0, r0) => { for (let i = 0; i < n; i++) { const X0 = (r() + r() + r() - 1.5) * w, y = TIP + 0.0085 + (r() + r() - 1) * hy - Math.abs(X0) * 0.00004, q = r0 * (0.6 + 0.7 * r()); x.globalAlpha = a0 * (0.5 + 0.5 * r()); x.fillStyle = c; x.beginPath(); x.ellipse(X(X0), Y(y), q * K, q * K * 0.92, 0, 0, 7); x.fill(); } x.globalAlpha = 1; };
       if (k === 'k_freckle') spot(58, 38, 0.0105, '#b9785a', 0.62, 0.62);
       if (k === 'k_sun') { for (const s of [1, -1]) { blob(s * 43, TIP + 0.0070, 30, 13, '#d07e60', 0.26, -s * 0.12); blob(s * 50, TIP + 0.0035, 13, 6, '#c4694f', 0.14); } blob(0, TIP + 0.011, 18, 8, '#d07e60', 0.24); spot(16, 48, 0.012, '#a8664a', 0.34, 1.1); }
       if (k === 'k_tired') for (const s of [1, -1]) { blob(s * (EYE.x / MM + 1), bagY - 0.0028, 17, 4.6, '#8f8fae', 0.44, -s * 0.05); blob(s * (EYE.x / MM - 13), bagY - 0.0005, 7, 4.5, '#8f8fae', 0.28); }
-      if (k === 'k_dimple') for (const s of [1, -1]) blob(s * (SP.mouth.w + 7.4), my + 0.0015, 3.2, 4.4, '#cf8672', 0.30);
+      if (k === 'k_dimple') for (const s of SP.one?.k_dimple ? [SP.one.k_dimple] : [1, -1]) SP.one?.k_dimple ? (blob(s * (SP.mouth.w + 7.0), my + 0.0040, 2.0, 3.6, '#c97e68', 0.30, -s * 0.35), blob(s * (SP.mouth.w + 9.2), my + 0.0046, 2.4, 4.0, '#fff4ea', 0.30, -s * 0.35)) : blob(s * (SP.mouth.w + 7.4), my + 0.0015, 3.2, 4.4, '#cf8672', 0.30);
       if (k === 'k_wavescar') { x.lineCap = 'round'; for (const [c, w, a] of [['#6fa9b4', 2.3, 0.75], ['#d5eef0', 1.0, 0.95]]) for (const [d, l] of [[0, 1], [5.4, 0.84], [10.6, 0.56]]) { x.strokeStyle = c; x.globalAlpha = a; x.beginPath(); for (let i = 0; i <= 30; i++) { const t = i / 30 * l, X0 = -(27 + d * 0.5 + 33 * t), y = TIP + 0.0065 - d * MM - 0.014 * t + 0.0017 * Math.sin(t * 13 + d); x[i ? 'lineTo' : 'moveTo'](X(X0), Y(y)); } x.lineWidth = w * K; x.stroke(); } x.globalAlpha = 1; } }
     blob(0, TIP - 0.002, 8, 4, '#eea28e', 0.22); blob(0, F.chinY + 0.004, 13, 5, '#eda792', 0.18);
   }
@@ -512,8 +514,8 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
         const K = neckP.length - 1, at = (x, y, o) => { const a = x / 180 * Math.PI, i = ((a / (Math.PI * 2) * 40) % 40 + 40) % 40, y0 = neckP[0][0][1], v = clamp((y - y0) / (neckP[K][0][1] - y0)) * K, j = Math.min(K - 1, v | 0), m = i | 0, q = (r) => neckP[r][m].map((e, d) => lerp(e, neckP[r][(m + 1) % 40][d], i - m)), P = q(j).map((e, d) => lerp(e, q(j + 1)[d], v - j)); return [P[0] + Math.sin(a) * o * MM * 2, P[1], P[2] + Math.cos(a) * o * MM * 2]; };
         for (const [y, r, s] of [[-0.030, 58, 3], [-0.044, 50, -3]]) ink([[-r, F.chinY + y + 0.006], [-r * 0.4, F.chinY + y - 0.001 + s * 0.0003], [r * 0.4, F.chinY + y], [r, F.chinY + y + 0.006]], 0.42, lineB, { n: 20, at, nk: 1 }); } }
     const mole = rgb('#5a342c'), scar = rgb('#c98274'), pale = rgb('#f6d6cb');
-    if (has('k_tear')) dot(ex + 8.5, EYE.y + (LO(8) - 6.2) * MM, 0.85, mole); if (has('k_lipmole')) dot(SP.mouth.w * 0.72, MOUTH.y - 0.0092, 0.8, mole);
-    if (has('k_dimple')) two([[WM + 5.4, MOUTH.y + 0.0056], [WM + 7.4, MOUTH.y + 0.0018], [WM + 6.4, MOUTH.y - 0.0026]], 0.30, lineA, { n: 8 });
+    const one = SP.one || {}; /* 記號只在哪一側：1 角色左、-1 右 */ if (has('k_tear')) dot((ex + 8.5) * (one.k_tear || 1), EYE.y + (LO(8) - 6.2) * MM, 0.85, mole); if (has('k_lipmole')) dot(SP.mouth.w * 0.72, MOUTH.y - 0.0092, 0.8, mole);
+    if (has('k_dimple') && !one.k_dimple) for (const s of [1, -1]) ink([[WM + 5.4, MOUTH.y + 0.0056], [WM + 7.4, MOUTH.y + 0.0018], [WM + 6.4, MOUTH.y - 0.0026]].map(([x, y]) => [x * s, y]), 0.30, lineA, { n: 8 });
     const cut = (pts, w = 0.75) => { ink(pts.map(([x, y]) => [x + w * 0.8, y - w * 0.0004]), w * 1.15, scar, { o: 0.42, blunt: 1 }); ink(pts, w * 0.75, pale, { o: 0.60, blunt: 1 }); };
     if (has('k_browscar')) { const c = br(0.62), x = -(ex + c[0]), y = EYE.y + c[1] * MM; cut([[x - 1.6, y + 0.0095], [x - 0.2, y + 0.002], [x + 1.4, y - 0.0055]]); cut([[x + 3.4, EYE.y + (LO(c[0] - 4) - 3.5) * MM], [x + 4.4, EYE.y + (LO(c[0] - 4) - 11) * MM]], 0.55); }
     if (has('k_nosescar')) cut([[-19, TIP + 0.0120], [-9, TIP + 0.0145], [0, TIP + 0.0152], [10, TIP + 0.0132], [18, TIP + 0.0142]], 0.8);

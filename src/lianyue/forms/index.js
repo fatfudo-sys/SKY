@@ -9,6 +9,7 @@ import { PARTS, SKINS, markList } from './features.js';
 import { BUILDS, applyBuild } from './builds.js';
 import { withHairSets } from '../custom/hair_table.js';
 import { withOutfits } from '../custom/outfit_table.js';
+import { PEOPLE, personDef } from './people.js';
 import * as male from './male.js';
 import * as child from './child.js';
 import * as female from './female.js';
@@ -17,6 +18,8 @@ import * as elder from './elder.js';
 export const FORMS = {};
 const DEFS = {}, made = new Map(), own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 for (const d0 of [male.mYouth, male.mAdult, child.mChild, child.fChild, female.fYouth, female.fAdult, elder.mElder, elder.fElder]) { const d = DEFS[d0.id] = { ...d0, hairs: withHairSets(d0), outfits: withOutfits(d0), clips: { ...(d0.stage === 'child' ? MOVES_C : d0.stage === 'elder' ? MOVES_E : d0.sex === 'm' ? MOVES_M : MOVES_W), ...d0.clips } }; let f = null; Object.defineProperty(FORMS, d.id, { enumerable: true, get: () => (f ||= createForm(d)) }); }
+for (const id in PEOPLE) { let f = null; Object.defineProperty(FORMS, 'p_' + id, { enumerable: false, get: () => (f ||= createForm(personDef(id, PEOPLE[id], DEFS[PEOPLE[id].base]))) }); } // 有名有姓的人物：認得，但不列舉
+export { PEOPLE };
 /** 全部臉型（代號不重複）：男 m_、女 f_、幼年 c_、長者 e_ */
 export const FACES = { ...FACES_M, ...FACES_F, ...FACES_C, ...FACES_E };
 export { FACES_M, FACES_F, FACES_C, FACES_E, PARTS, SKINS, BUILDS };
@@ -32,6 +35,6 @@ export const faceChoices = (form) => { const L = (T, k) => Object.entries(T).fil
 export const buildKey = (form, v) => (own(BUILDS, v) && fits(form, BUILDS[v]) ? v : undefined);
 /** 依造型取得體格：指定了臉、五官或身型時，做一份不同的體格（同樣的組合只算一次） */
 export function formOf(look) {
-  const F = own(FORMS, look?.form) ? FORMS[look.form] : null; if (!F) return F; const sel = Object.fromEntries(FACE_KEYS.map((k) => [k, faceKey(F, k, look.face?.[k])]).filter((e) => e[1])), b = buildKey(F, look.build); if (!b && !Object.keys(sel).length) return F;
-  const key = JSON.stringify([F.id, sel, b]), d = DEFS[F.id]; if (!made.has(key)) made.set(key, createForm({ ...(b ? applyBuild(d, BUILDS[b]) : d), face: () => d.face(sel) })); return made.get(key);
+  const F = own(FORMS, look?.form) ? FORMS[look.form] : null; if (!F || F.person) return F; const sel = Object.fromEntries(FACE_KEYS.map((k) => [k, faceKey(F, k, look.face?.[k])]).filter((e) => e[1])), b = buildKey(F, look.build); if (!b && !Object.keys(sel).length) return F;
+  const key = JSON.stringify([F.id, sel, b]), d0 = DEFS[F.id], ir = FACES[sel.type]?.iris, d = ir ? { ...d0, colors: { ...d0.colors, iris: ir } } : d0; /* 臉型自帶瞳色 */ if (!made.has(key)) made.set(key, createForm({ ...(b ? applyBuild(d, BUILDS[b]) : d), face: () => d.face(sel) })); return made.get(key);
 }

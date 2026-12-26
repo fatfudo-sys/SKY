@@ -372,7 +372,7 @@ function murongDlg() {
 // --- Ch 9–10: 陳老獵 ---
 function chenDlg() {
   if (S1.flags.chenDone) {
-    return dlg('陳', '陳老獵', '山林老獵', '多虧少俠斬除暴走的山君，這片林子總算太平些了。往前穿過鷹嘴脊便是溪西林，一路保重！', [chc('保重', () => null, { pri: true })]);
+    return dlg('陳', '陳老獵', '山林老獵', '多虧{少俠}斬除暴走的山君，這片林子總算太平些了。往前穿過鷹嘴脊便是溪西林，一路保重！', [chc('保重', () => null, { pri: true })]);
   }
   if (S1.flags.shanjunKilled) {
     S1.flags.chenDone = 1; S1.flags.chenHelp = 1; save();
@@ -382,7 +382,7 @@ function chenDlg() {
   if (!S1.flags.chenHelp) {
     const hasH = has('treeHeart') > 0;
     return dlg('陳', '陳老獵', '山林老獵',
-      '咳咳……少俠小心，虎嘯岩那頭白額山君前兩日不知受了什麼黑紅煞氣刺激，雙目赤紅、見人就撲！\n老漢被古木精圍困才躲進這棚子。若你有「古木心」，借老漢壓一壓傷勢，我這就告訴你進虎嘯岩的脈門。',
+      '咳咳……{少俠}小心，虎嘯岩那頭白額山君前兩日不知受了什麼黑紅煞氣刺激，雙目赤紅、見人就撲！\n老漢被古木精圍困才躲進這棚子。若你有「古木心」，借老漢壓一壓傷勢，我這就告訴你進虎嘯岩的脈門。',
       [
         chc('遞上古木心', () => {
           if (!take('treeHeart', 1)) return dlg('陳', '陳老獵', '山林老獵', '你身上還沒帶古木心……古林深處或溪西林的「古木精」身上就有。');
@@ -426,17 +426,17 @@ function zhaoDlg() {
   if (ch === 20 && S1.step === 1) {
     S1.step = 2; save(); TL.refreshMarkers && TL.refreshMarkers();
     return dlg('趙', '趙小安', '外門師弟',
-      '沈師兄！我也是寒門出身，方才韓厲帶人來收「孝敬」，幸好看到周執事過來才散開。\n對了，聽說「藏經塔」（西北高台）的墨長老博古通今，你腰間那塊玉佩，或許他認得來歷！',
+      '沈{師兄}！我也是寒門出身，方才韓厲帶人來收「孝敬」，幸好看到周執事過來才散開。\n對了，聽說「藏經塔」（西北高台）的墨長老博古通今，你腰間那塊玉佩，或許他認得來歷！',
       [chc('謝師弟提醒，我去藏經塔看看', () => null, { pri: true })]);
   }
   if (ch === 22 && S1.step === 0) {
     S1.step = 1; save(); TL.refreshMarkers && TL.refreshMarkers();
     return dlg('趙', '趙小安', '外門師弟',
-      '師兄！方才韓厲傳話說周執事命你我一同去「後山」清點靈植。我總覺得他眼神不對，可師命難違，我陪你走一趟！',
+      '{師兄}！方才韓厲傳話說周執事命你我一同去「後山」清點靈植。我總覺得他眼神不對，可師命難違，我陪你走一趟！',
       [chc('小心為上，同行前往後山', () => null, { pri: true })]);
   }
   if (ch >= 24) {
-    return dlg('趙', '趙小安', '外門師弟', '師兄救命之恩，小安沒齒難忘！這屆內門大比，我一定在台下為你吶喊助威！', [chc('一同精進', () => null, { pri: true })]);
+    return dlg('趙', '趙小安', '外門師弟', '{師兄}救命之恩，小安沒齒難忘！這屆內門大比，我一定在台下為你吶喊助威！', [chc('一同精進', () => null, { pri: true })]);
   }
   return dlg('趙', '趙小安', '外門師弟', '外門弟子雖苦，總比在凡塵任人欺凌強百倍。', [chc('說得是', () => null, { pri: true })]);
 }
@@ -479,12 +479,12 @@ function suDlg() {
       '藥引尚未齊全（需御劍潛入「寒潭」取得）：\n・靈泉水：' + Math.min(1, has('lingquan')) + '/1\n・寒蛟冰鱗：' + Math.min(1, has('q_jiao_scale')) + '/1\n・天山千年雪蓮：' + Math.min(1, has('tr_04')) + '/1',
       [chc('我這就去尋', () => null, { pri: true })]);
   }
-  return dlg('蘇', '蘇清荷', '丹房外門師姐', '趙師弟已無大礙，師弟可專心準備內門大比了。', [chc('是', () => null, { pri: true })]);
+  return dlg('蘇', '蘇清荷', '丹房外門師姐', '趙師弟已無大礙，{師弟}可專心準備內門大比了。', [chc('是', () => null, { pri: true })]);
 }
 
 // --- Ch 24–26: 玄松長老 / 林岫 / 玄霜仙子 ---
 const RIVAL_DEFS = {
-  lu: { name: '陸景行', title: '內門大比・種子選手', p: 12.5, kit: 'jn', look: 'man,young,blue,topknot,sword', ch: '沈師弟，能入四強已是難得，且接我排雲掌！', yl: '好底子……這場我輸得心服。', block: true, win: '還要再磨練啊。' },
+  lu: { name: '陸景行', title: '內門大比・種子選手', p: 12.5, kit: 'jn', look: 'man,young,blue,topknot,sword', ch: '沈{師弟}，能入四強已是難得，且接我排雲掌！', yl: '好底子……這場我輸得心服。', block: true, win: '還要再磨練啊。' },
   murong2: { name: '慕容凌霄', title: '慕容世家・煉氣宿敵', p: 13.5, kit: 'sw', look: 'man,young,white,gold,topknot,sword', named: true, ch: '天梯一敗我銘記在心。如今同入煉氣，再分高下！', taunt: '我慕容家絕學，可不止於此！', yl: '……痛快！韓厲勾結外敵絕非我意，他日若遇魔修，我與你並肩！', block: true, win: '這一次，是我贏了。' },
   lin2: { name: '林岫', title: '外門執劍・大比魁首', p: 14.2, kit: 'sw', look: 'woman,young,white,topknot,sword', named: true, ch: '這一次我不留手了——讓玄霜峰主看看你的劍！', taunt: '清霜劍意，凝！', yl: '……好劍！內門魁首，實至名歸。', block: true, win: '再接我一劍試試。' },
   hanli: { name: '韓厲', title: '叛逃外門師兄', p: 14.0, kit: 'mu', look: 'man,black,headband,daggers2', ch: '多管閒事的泥腿子！正好把你的命留在劍冢餵陣！', yl: '饒命……密令在這兒，別殺我……', win: '蠢貨！' },
@@ -551,7 +551,7 @@ function linSectDlg() {
       [chc('請師姐全力賜教！', () => { startMatch('lin2'); return null; }, { pri: true }), chc('稍候再戰', () => null)]);
   }
   if (ch >= 27) {
-    return dlg('岫', '林岫', '雲夢內門師姐', '劍冢古道劍煞甚重，萬劍碑前正好參悟武道真意。師弟務必平安歸來。', [chc('多謝師姐', () => null, { pri: true })]);
+    return dlg('岫', '林岫', '雲夢內門師姐', '劍冢古道劍煞甚重，萬劍碑前正好參悟武道真意。{師弟}務必平安歸來。', [chc('多謝師姐', () => null, { pri: true })]);
   }
   return dlg('岫', '林岫', '雲夢執劍師姐', '勤練劍心，比武台上自然見分曉。', [chc('是', () => null, { pri: true })]);
 }
@@ -738,7 +738,7 @@ function initInteractables() {
 function syncNpcsAndProps(dt) {
   const mkFig = RL._int && RL._int.mkFig, rmFig = RL._int && RL._int.rmFig;
   for (const n of NPCS) {
-    const want = !!n.want();
+    const want = !!n.want() && !(XX.lovers && XX.lovers.taken(n.name));      // 一個人只有一個身體
     if (n.it) n.it.off = !want;
     if (want && !n.fig && mkFig) {
       n.y = gY(n.x, n.z);

@@ -23,7 +23,7 @@
   const diffOf = rel => rel < .95 ? 0 : rel < 1.1 ? 1 : rel < 1.25 ? 2 : rel < 1.45 ? 3 : 4;
   const TOWN = [
     { id: 'cui', name: '阿翠', title: '小師妹', rel: .8, kit: 'jw', look: 'woman,young,pink,topknot,fists', x: -10.6, z: -285.4, yaw: PI,
-      ch: '師兄（姊）手下留情呀——看招！', yl: '哎喲，不打了不打了！', win: '嘻嘻，你再多紮紮馬步吧。',
+      ch: '{師兄}手下留情呀——看招！', yl: '哎喲，不打了不打了！', win: '嘻嘻，你再多紮紮馬步吧。',
       moves: [
         { id: 'jab3', n: '連環掌', shape: 'cone', r: 2.6, angle: 90, mult: .35, hits: 3, gap: .18, wind: .5, act: .55, rec: .4, cd: 2, range: 2.4, anim: 'slash', el: 'physical' },
         { id: 'sweep', n: '掃堂腿', shape: 'circle', r: 2.6, mult: .8, kb: 3, wind: .7, act: .3, rec: .6, cd: 6, range: 2.2, anim: 'spin', el: 'physical' },
@@ -52,7 +52,7 @@
   const AR = { x: -13.8, z: -290.5, r: 6.2 };
   const SECT = [
     { id: 'fang', name: '方遠', title: '外門師兄', rel: 1, kit: 'sw', look: 'man,young,blue,topknot,sword', x: 27, z: -10, yaw: -PI / 2,
-      ch: '久聞師弟（妹）天梯奪魁，今日領教！', yl: '佩服佩服，方某甘拜下風。', win: '承讓了。',
+      ch: '久聞{師弟}天梯奪魁，今日領教！', yl: '佩服佩服，方某甘拜下風。', win: '承讓了。',
       moves: [K.sw && K.sw[0], K.sw && K.sw[1], K.sw && K.sw[2]].filter(Boolean) },
     { id: 'bai', name: '白芷', title: '內門師姐', rel: 1.15, kit: 'mu', look: 'woman,young,lilac,topknot,fan', x: 27, z: -26, yaw: -PI / 2, fan: true,
       ch: '我的蝶粉扇，可不講情面。', yl: '……毒性都奈何不了你？有意思。', win: '回去多讀讀毒經吧。',
@@ -63,15 +63,15 @@
   ];
   // existing 88-ch1 sect NPCs: a 「申請比試」 choice is added to their dialogs
   const SECT_EXT = {
-    '趙小安': { id: 'zhao', name: '趙小安', title: '外門師弟', rel: .85, kit: 'jw', look: 'boy,young,white,headband', ch: '師兄（姊）！我也想試試自己的斤兩！', yl: '我、我還要多練……', moves: K.jw || [] },
-    '蘇清荷': { id: 'su', name: '蘇清荷', title: '丹房師姐', rel: 1.05, kit: 'mo', look: 'woman,young,teal,topknot', ch: '點到為止，傷了我可治不了你。', yl: '師弟（妹）好厲害，回頭給你配副補藥。', moves: K.mo || [] },
+    '趙小安': { id: 'zhao', name: '趙小安', title: '外門師弟', rel: .85, kit: 'jw', look: 'boy,young,white,headband', ch: '{師兄}！我也想試試自己的斤兩！', yl: '我、我還要多練……', moves: K.jw || [] },
+    '蘇清荷': { id: 'su', name: '蘇清荷', title: '丹房師姐', rel: 1.05, kit: 'mo', look: 'woman,young,teal,topknot', ch: '點到為止，傷了我可治不了你。', yl: '{師弟}好厲害，回頭給你配副補藥。', moves: K.mo || [] },
     '周執事': { id: 'zhou', name: '周執事', title: '外門執事', rel: 1.2, kit: 'jn', look: 'man,grey,topknot,robe', ch: '執事也要考校弟子，來吧。', yl: '嗯，根基紮實，記你一功。', moves: K.jn || [] },
     '林岫': { id: 'lin', name: '林岫', title: '雲夢執劍師姐', rel: 1.28, kit: 'sw', look: 'woman,young,white,topknot,sword', block: true, ch: '比試就比試，我可不會讓你。', yl: '……好劍。下回我不會輸。', moves: K.sw ? K.sw.filter(a => !a.ph) : [] },
     '墨長老': { id: 'mo', name: '墨長老', title: '藏經閣長老', rel: 1.5, kit: 'mu', look: 'man,old,black,staff', block: true, ch: '想跟老夫過招？生死自負。', yl: '哼……有點意思。', moves: (K.mu || []).concat(K.jn ? [K.jn[0]] : []) },
     '玄松長老': { id: 'xuansong', name: '玄松長老', title: '外門長老', rel: 1.6, kit: 'jn', look: 'man,old,grey,topknot', block: true, ch: '既是求教，老夫便陪你走幾招。', yl: '善。你的道，已有了雛形。', moves: (K.jn || []).concat(K.mo ? [K.mo[1]] : []) },
-    '雲裳': { id: 'yunshang', name: '雲裳', title: '接引弟子', rel: .9, kit: 'mo', look: 'woman,young,sect', ch: '接引弟子也是練過的，師弟（妹）請！', yl: '果然是天梯魁首……雲裳服了。', moves: K.mo || [] },
+    '雲裳': { id: 'yunshang', name: '雲裳', title: '接引弟子', rel: .9, kit: 'mo', look: 'woman,young,sect', ch: '接引弟子也是練過的，{師弟}請！', yl: '果然是天梯魁首……雲裳服了。', moves: K.mo || [] },
     '玄霜仙子': { id: 'xuanshuang', name: '玄霜仙子', title: '劍峰峰主', rel: 1.75, kit: 'sw', look: 'woman,white,silver,sword', block: true, ch: '劍峰之劍，只問心志。拔劍吧。', yl: '心志堅定，劍意已成……難得。', moves: (K.sw || []).concat(K.jn ? [K.jn[0]] : []) },
-    '赤陽長老': { id: 'chiyang', name: '赤陽長老', title: '丹器峰真傳', rel: 1.7, kit: 'jn', look: 'man,big,red,sword', block: true, ch: '老夫這把赤陽劍，地火裡淬了三百年！', yl: '哈哈哈！好小子，火候夠了！', moves: (K.jn || []).concat(K.sw ? [K.sw[0]] : []) },
+    '赤陽長老': { id: 'chiyang', name: '赤陽長老', title: '丹器峰真傳', rel: 1.7, kit: 'jn', look: 'man,big,red,sword', block: true, ch: '老夫這把赤陽劍，地火裡淬了三百年！', yl: '哈哈哈！好{小子}，火候夠了！', moves: (K.jn || []).concat(K.sw ? [K.sw[0]] : []) },
     '雲嵐真人': { id: 'yunlan', name: '雲嵐真人', title: '雲夢宗主', rel: 1.9, kit: 'sw', look: 'man,old,white,gold,topknot', block: true, ch: '宗主出手，向不留情。你可想清楚了？', yl: '善哉。雲夢後繼有人。', moves: (K.sw || []).concat(K.jn || []) }
   };
 
@@ -286,6 +286,7 @@
     const d = hyp(p.x - n.x, p.z - n.z);
     if (ST.cur === n && busy()) return false;               // the fighting copy is the rival entity
     if (n.kindS === 'town') return d < 45;
+    if (XX.lovers && XX.lovers.taken(n.name)) return false;      // 人已經在別處出場（同行、劇情、切磋）：這裡先不站第二個
     return sectOpen() && d < 110;
   }
   let slow = 0;

@@ -1145,7 +1145,10 @@ once by `XX.hero.dnaToLook(dna)`; `XX.hero.fixLook(l)` sanitises any look. `XX.h
 - 道侶加成（隨羈絆 1–10 級，每級 +10%）：竹馬 雙攻 4%／修為 5%；林岫 暴擊 3%／暴傷 10%；蘇清荷 氣血回復 15%／治療 10%；白芷 異狀機率 8%／傷害 3%；方遠 防禦 8%／減傷 3%；阿蓮 內力回復 15%／冷卻 3%；阿武 外功 5%／移速 4%。
 - 雙修（10 分鐘一次，可於情緣譜傳音）：修為 E(P)×(5+0.5×羈絆)，氣血內力回滿，羈絆經驗 +1（每 3 次升 1 級）。
 - 護道：氣血 <25% 時護盾 30%＋回血 20%（3 分鐘一次）。
-- 事件：`daolvEvent / daolvWed / daolvDual`。API：`open()`、`talk(id)`、`aff(id)`、`addAff(id,n)`、`partner()`、`bondLv()`。
+- 情緣譜（快捷選單「緣」）：七張小像由真正的模型拍（`XX.lovers.face`），點開看近況；快取在 `localStorage.xx_faces`，模型程式一改就自動重拍。
+- 演出（`99-dl-lovers.js`）：雙修相對盤坐、雙掌相抵；結為道侶對拜；護道時人在身邊就由他出手，不在則虛影現身。幼年主角一律沒有。
+- `XX.lovers.taken(名字, 門檻)`：這個人此刻有沒有更要緊的身體在場。放一個有名有姓的人之前先問它，免得同一個人出現兩次。
+- 事件：`daolvEvent / daolvWed / daolvDual / daolvGuard`。API：`open()`、`talk(id)`、`aff(id)`、`addAff(id,n)`、`partner()`、`bondLv()`。
 
 ## 仙武雙修修為分流（62-realm）
 

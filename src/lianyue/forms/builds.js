@@ -2,8 +2,8 @@
 //   s 全身等比（頭不縮）、leg 腿加長（公尺）、sh 肩、ch 胸廓、wa 腰、hp 胯 的寬度倍率，dp 軀幹厚、lm 四肢粗、arm 臂長、nk 頸粗、head 頭、stoop 背彎（弧度，長者）
 export const BUILDS = {
   f_even: { name: '勻稱', who: ['f'] },
-  f_tall: { name: '修長', who: ['f'], s: 1.015, leg: 0.032, sh: 0.985, ch: 0.965, wa: 0.955, hp: 0.965, dp: 0.96, lm: 0.95, arm: 1.02, nk: 0.96, head: 0.975 },
-  f_heroic: { name: '英挺', who: ['f'], s: 1.02, leg: 0.014, sh: 1.13, ch: 1.06, wa: 1.05, hp: 0.985, dp: 1.02, lm: 1.07, arm: 1.02, nk: 1.05 },
+  f_tall: { name: '修長', who: ['f'], s: 1.02, leg: 0.050, sh: 0.94, ch: 0.93, wa: 0.92, hp: 0.935, dp: 0.92, lm: 0.90, arm: 1.03, nk: 0.92, head: 0.955 },
+  f_heroic: { name: '英挺', who: ['f'], s: 1.015, leg: 0.006, sh: 1.17, ch: 1.11, wa: 1.06, hp: 0.97, dp: 1.06, lm: 1.14, arm: 1.02, nk: 1.10, head: 1.0 },
   f_petite: { name: '嬌小', who: ['f'], s: 0.935, leg: -0.012, sh: 0.965, ch: 0.98, wa: 0.985, hp: 0.98, dp: 0.98, lm: 0.98, nk: 0.98, head: 0.985 },
   f_soft: { name: '圓潤', who: ['f'], s: 0.985, leg: -0.010, sh: 1.05, ch: 1.11, wa: 1.19, hp: 1.13, dp: 1.13, lm: 1.18, nk: 1.07, head: 1.015 },
   m_even: { name: '勻稱', who: ['m'] },
