@@ -301,6 +301,7 @@ XX.save = {
   planReload(plan) {
     this.flush(); this.frozen = true;
     try { sessionStorage.setItem(SAVE_PLAN_KEY, JSON.stringify(plan || {})); } catch (e) { /* storage */ }
+    if (XX.fsBack) XX.fsBack.keep();
     location.reload();
   },
   takePlan() { try { const p = _parse(sessionStorage.getItem(SAVE_PLAN_KEY)); sessionStorage.removeItem(SAVE_PLAN_KEY); return p; } catch (e) { return null; } },
