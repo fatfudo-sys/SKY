@@ -123,10 +123,11 @@ B.tend = function (job, p) { if (!needs[job](p)) return false; const d = data();
 B.finish = () => { for (const j of ['water', 'fert']) for (const p of B.todo(j)) B.tend(j, p); };      // 主人出門，剩下的牠們自己做完
 
 // ---- 每個遊戲日：食槽、帶回來的東西；久沒回來最多算三天 --------------------------------------------------------------------------------------------------------------------
-const nm = id => (TL().items[id] || {}).name || id, stash = (id, n, R) => { const k = H.store.add(id, n, 1); if (k < n) TL().give(id, n - k); R[id] = (R[id] | 0) + n; };
+const nm = id => (TL().items[id] || {}).name || id, stash = (id, n, R, s) => { const k = H.store.add(id, n, 1, s ? { [s]: n } : null); if (k < n) TL().give(id, n - k, s); R[id] = (R[id] | 0) + n; };
+const pickStar = b => (XX.stars ? XX.stars.drop({ elite: b.lv >= 12 }) : 0);      // 十二級以上的靈獸，帶回來的常有星
 B.dayTick = function () {
   const d = data(), t = dayN(); list(); if (d.day == null) { d.day = t; return; } const n = clamp(t - d.day, 0, 3); if (t !== d.day) d.day = t; if (!n) return; const R = {}; let ate = 0;
-  for (let i = 0; i < n; i++) { ate += trough(); for (const b of seen) if (b.w) { const j = B.jobOf(b), k = B.share(b); if (j === 'herb') { let c = 2 + (rnd() * 3 | 0); if (rnd() > k) c--; else if (rnd() < k - 1) c++; for (let q = 0; q < c; q++) stash(rnd() < .06 ? 'tr_02' : ['herb', 'mint', 'honeysuckle', 'tr_01'][rnd() * 4 | 0], 1, R); } if (j === 'ore') { let c = 1 + (rnd() < .5 ? 1 : 0); if (rnd() > k) c = Math.max(0, c - 1); if (c) stash('tr_18', c, R); } } }
+  for (let i = 0; i < n; i++) { ate += trough(); for (const b of seen) if (b.w) { const j = B.jobOf(b), k = B.share(b); if (j === 'herb') { let c = 2 + (rnd() * 3 | 0); if (rnd() > k) c--; else if (rnd() < k - 1) c++; for (let q = 0; q < c; q++) stash(rnd() < .06 ? 'tr_02' : ['herb', 'mint', 'honeysuckle', 'tr_01'][rnd() * 4 | 0], 1, R, pickStar(b)); } if (j === 'ore') { let c = 1 + (rnd() < .5 ? 1 : 0); if (rnd() > k) c = Math.max(0, c - 1); if (c) stash('tr_18', c, R, pickStar(b)); } } }
   if (Object.keys(R).length) { d.found = Object.assign(d.found || {}, {}); for (const k in R) d.found[k] = (d.found[k] | 0) + R[k]; } H.save(); XX.emit('beastFound', R, ate); if (H.isHome()) B.tell();
 };
 B.tell = () => { const d = data(), R = d.found; if (!R || !Object.keys(R).length) return; say('靈獸帶回來的，收進庫房了：' + Object.keys(R).map(k => nm(k) + ' ×' + R[k]).join('、')); d.found = {}; H.save(); };

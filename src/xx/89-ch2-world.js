@@ -10,7 +10,7 @@ const toast = m => { try { XX.ui.toast(m); } catch (e) { /* hud */ } };
 const banner = (a, b, k) => { try { XX.ui.banner(a, b, k); } catch (e) { /* hud */ } };
 const gY = (x, z) => { let y = 0; try { y = XX.groundY(x, z); } catch (e) { y = 0; } return isFinite(y) ? y : 0; };
 const has = id => TL.has ? TL.has(id) : 0;
-const give = (id, n) => TL.give ? TL.give(id, n) : 0;
+const give = (id, n, star) => TL.give ? TL.give(id, n, star) : 0;
 const take = (id, n) => TL.take ? TL.take(id, n) : false;
 
 if (Array.isArray(XX.EVENTS)) {
@@ -263,11 +263,11 @@ function harvestNode(nid) {
     const item = n.drops[rareIdx];
     let qty = wg && wg.rollQty ? wg.rollQty(1) : 1;
     if (q && q.tier === 3) qty += 1;
-    give(item, qty);
+    give(item, qty, q ? q.tier : 0);
     got.push((q ? q.prefix : '') + (TL.iname ? TL.iname(item) : item) + ' ×' + qty);
   }
   if (n.rare && Math.random() < Math.min(.09, n.rare[1] * (wg && wg.rarityMult ? wg.rarityMult() : 1))) {      // 上游主脈的稀有礦：一次一枚，採集再熟也不成批
-    give(n.rare[0], 1); got.push('稀有・' + (TL.iname ? TL.iname(n.rare[0]) : n.rare[0]) + ' ×1');
+    give(n.rare[0], 1, XX.stars ? XX.stars.treasure(1) : 0); got.push('稀有・' + (TL.iname ? TL.iname(n.rare[0]) : n.rare[0]) + ' ×1');
   }
   const gInfo = wg && wg.addXp ? wg.addXp(28, 'qz', { quality: q, node: n }) : null;
   if (gInfo) got.push('採集 +' + gInfo.gain);
@@ -318,7 +318,7 @@ function raidNode(nid) {
   const n = NODES[nid || S2.curNode]; if (!n || !n.owner) return false;
   const st = n.tier === 'upstream' ? 280 : n.tier === 'midstream' ? 160 : 90;
   try { C.addStones ? C.addStones(st) : (XX.player.stones += st); } catch (e) { /* */ }
-  if (n.drops && n.drops.length) give(n.drops[0], 1);
+  if (n.drops && n.drops.length) give(n.drops[0], 1, XX.stars ? XX.stars.treasure(n.tier === 'upstream' ? 2 : 1) : 0);
   addRep(n.owner, -35);
   S2.threat = clamp(S2.threat + 20, 0, 100);
   save();

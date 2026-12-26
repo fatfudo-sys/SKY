@@ -9,9 +9,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const isGear = id => { const it = ITEMS[id]; return !it || !!it.gen || !!TL.gearSlotOf(it); };
 const iname = id => (ITEMS[id] ? ITEMS[id].name : id);
 /** Paint the pictures of a small part of the page at once instead of waiting in the queue behind the grid. */
-const paint = n => { for (const c of n.querySelectorAll('canvas.xx-ii:not([data-ok])')) { c.dataset.ok = 1; c.getContext('2d').drawImage(I.canvas(c.dataset.ii, c.width), 0, 0, c.width, c.height); } };
+const paint = n => { for (const c of n.querySelectorAll('canvas.xx-ii:not([data-ok])')) { c.dataset.ok = 1; const i = c.dataset.ii, x = i[1] === ':' && I.engine.ext[i[0]]; if (x) x.draw(c.getContext('2d'), i, c.width); else c.getContext('2d').drawImage(I.canvas(i, c.width), 0, 0, c.width, c.height); } };
 /** Picture html for lists elsewhere (equipment on its slot plate); '' for unknown ids, so callers can use it blindly. */
-const icon = (id, px) => (!ITEMS[id] ? '' : !isGear(id) ? I.tag(id, px || 28) : XX.gearIcons ? XX.gearIcons.tag(id, px || 28, { plate: true }) : '');
+const icon = (id, px, key) => (!ITEMS[id] ? '' : !isGear(id) ? (key && XX.itemVar ? XX.itemVar.tag(id, px || 28, key) : I.tag(id, px || 28)) : XX.gearIcons ? XX.gearIcons.tag(id, px || 28, { plate: true }) : '');
 // ---- equipment in long lists: a dark seat in the markup, the picture once the row comes near the visible part ----
 const ref = s => { if (s[0] !== '@') return s; const a = s.slice(1).split(','); return { cat: a[0], b: +a[1], g: +a[2], q: +a[3], els: a[4] ? a[4].split('-') : [] }; };
 /** r: an item id or { cat, b, g, q, els }. Call gearFill(scroller) after the markup is in the page. */
@@ -51,7 +51,6 @@ function catOf(id) {
   const n = it.name; return /種$/.test(n) ? 'seed' : /草|花|參|芝|果$/.test(n) ? 'herb' : /鐵|礦|銅|石$/.test(n) ? 'ore' : /皮|骨|牙|角|鱗|妖丹|絲$/.test(n) ? 'beast' : 'spirit';
 }
 const GN = ['', '凡品', '靈品', '玄品', '地品', '天品'], grade = id => I.grade(id);
-const stars = n => '★'.repeat(n);
 
 // =====================================================================================================
 // 2. 說明、效果、來源與用途（一律取自遊戲資料；查不到就不寫）
@@ -74,7 +73,7 @@ const nameIdx = {}; let nameN = 0;
 function idOf(name) { const n = Object.keys(ITEMS).length; if (n !== nameN) { nameN = n; for (const k in ITEMS) if (!isGear(k) && !nameIdx[ITEMS[k].name]) nameIdx[ITEMS[k].name] = k; } return Object.prototype.hasOwnProperty.call(nameIdx, name) ? nameIdx[name] : null; }
 
 const few = (a, n) => { a = [...new Set(a)]; return a.slice(0, n || 4).join('、') + (a.length > (n || 4) ? ' 等' : ''); };
-const TOWN = { ye: ['葉郎中', ['pill_11', 'pill_12', 'pill_13', 'pill_01', 'tr_02']], wu: ['吳貨郎', ['ration', 'it_25', 'it_aura_talisman', 'it_compass', 'mt_sand']], zhou: ['周鐵匠', ['it_25', 'it_43']], xubo: ['徐伯', ['it_44']] };
+const TOWN = { ye: ['葉郎中', ['pill_11', 'pill_12', 'pill_13', 'pill_01', 'tr_02']], wu: ['吳貨郎', ['ration', 'harePelt', 'boarHide', 'spiderSilk', 'it_25', 'it_aura_talisman', 'it_compass', 'mt_sand']], zhou: ['周鐵匠', ['it_25', 'it_43']], xubo: ['徐伯', ['it_44']] };
 const mobName = t => { const T = XX.enemySys && XX.enemySys.types && XX.enemySys.types[t]; return T && T.name ? T.name : ''; };
 const inMats = (L, id) => !!L && L.some(m => m[0] === id);
 const JP = /^mt_jp_/;
@@ -85,6 +84,7 @@ const MISC_SRC = {
   mt_sand: ['煉器', '拆解裝備；精英與首領妖物亦有'], mt_spirit: ['煉器', '拆解地品以上裝備；首領、世界首領、修練塔亦有'], mt_soul: ['煉器', '拆解裝備'],
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
+  dan_page: ['機緣', '精英與首領妖物、秘境；丹師考核與丹單亦有'], qi_page: ['機緣', '精英與首領妖物、秘境；煉器坊有售'],
   oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['掉落', '紫霄雷麟（少見）；支線「赤砂內亂」謝禮一枚'],
   lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田面板 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
 };
@@ -119,7 +119,8 @@ function uses(id) {
       for (const t in CR.furnaces) for (const f of CR.furnaces[t]) if (inMats(f.mats, id)) add('爐鼎', '升級「' + f.name + '」');
       const u = CR.upgradeCurve.filter(c => c && c.mat === id); if (u.length) add('淬鍊', '裝備 +' + u[0].lv + (u.length > 1 ? '～+' + u[u.length - 1].lv : ''));
     }
-    const FG = XX.DB.gear && XX.DB.gear.forge; if (FG && (inMats(FG.mats, id) || (FG.by_grade || []).some(g => inMats(g.mats, id)))) add('煉器', '鍛造裝備');
+    const CD = XX.craftData; if (CD) { if (Object.values(CD.GEAR_MATS).some(L => L.some(m => inMats(m, id)))) add('煉器', '鍛造裝備'); if (CD.EL_MAT[id]) add('煉器', '定五行（' + XX.gearGen.ELS[CD.EL_MAT[id][0]].n + '）'); if (CD.FIRE_FUEL[id]) add('靈火', '餵養靈火'); }
+    if (id === 'dan_page') add('丹方', '替丹方升星'); if (id === 'qi_page') add('器譜', '替器譜升星');
     if (id === 'mt_sand') add('煉器', '重鑄詞綴'); if (id === 'mt_spirit') add('煉器', '裝備開光'); if (id === 'mt_soul') add('煉器', '熔煉鍛造、兌換傳世器'); if (JP.test(id)) add('煉器', '裝備注靈'); if (id === 'it_27') add('煉製', '煉丹、煉器、淬鍊時護爐'); if (/^yh_drill/.test(id)) add('妖核', '為裝備開妖核孔');
     if (XX.farm) for (const c of Object.values(XX.farm.crops)) if (c.seed === id) add('靈田', '種出' + iname(c.id)); if (id === 'fert_spirit') add('靈田', '施肥'); if (id === 'spiritFish') add('靈田', '煉成靈土花肥');
     if (XX.boat && XX.boat.uses) for (const t of XX.boat.uses(id)) add('飛舟', t);
@@ -138,9 +139,19 @@ function maxUse(id) {
   if (it.kind === 'pill') return XX.DB.pill && XX.DB.pill[id] ? 1 : Math.min(99, n);
   const f = XX.DB.treasures && XX.DB.treasures[id] && XX.DB.treasures[id].fx; return f && f.medMul ? 1 : Math.min(99, n);
 }
+// 成色（星等、丹紋）：vk＝指定吃哪一種，null 照設定。只在有兩種以上或不是素品時才出現
+let vk = null;
+/** 手上最好的成色（沒有星與丹紋就是 '0'）：格子裡的圖畫這一種 */
+function bestKey(id) { const SR = XX.stars; if (!SR || !XX.vr || !TL.mix || !(SR.able(id) || SR.isPill(id))) return '0'; let b = '0', q = 0; for (const k in TL.mix(id)) { const v = XX.vr.rank(k); if (v > q) { q = v; b = k; } } return b; }
+function mixHTML(id) {
+  const SR = XX.stars, P = XX.pills; if (!SR || !TL.mix || !(SR.able(id) || SR.isPill(id))) return ''; const m = TL.mix(id), L = Object.keys(m); if (vk && !m[vk]) vk = null; if (!L.length || (L.length === 1 && L[0] === '0')) return '';
+  const b = (k, t) => '<button type="button" data-a="vk" data-v="' + k + '" class="' + ((vk || '') === k ? 'on' : '') + '">' + t + '</button>';
+  return '<div class="vr">' + (SR.isPill(id) ? b('', P.use() === 'high' ? '先用好的' : '先用尋常的') : '') + L.map(k => b(k, (SR.isPill(id) ? esc(SR.short(id, k)) : k === '0' ? '零星' : '<i>' + '★'.repeat(+k) + '</i>') + ' ×' + m[k])).join('') + '</div>' + (vk && SR.isPill(id) ? '<p class="lo">' + esc(P.info(id, vk)) + '</p>' : '');
+}
 function useMany(id, n) {
+  if (vk) n = Math.min(n, TL.mix(id)[vk] | 0);
   let r = '', k = 0;
-  for (let i = 0; i < n; i++) { const b = TL.has(id); r = TL.useItem(id); if (TL.has(id) >= b) break; k++; }
+  for (let i = 0; i < n; i++) { const b = TL.has(id); r = TL.useItem(id, vk); if (TL.has(id) >= b) break; k++; }
   r = typeof r === 'string' && r ? r : '已使用。'; return k > 1 ? r + '（共用了 ' + k + ' 份）' : r;
 }
 
@@ -192,13 +203,13 @@ const CSS = `
 #xxBag .t{position:relative;display:flex!important;flex-direction:column;border-radius:3px;background:#120c09!important;box-shadow:0 0 0 1px var(--c1),0 3px 8px rgba(0,0,0,.45);contain:layout style}
 #xxBag .t .p{position:relative;display:block;aspect-ratio:1;border-radius:3px 3px 0 0;background:radial-gradient(62% 58% at 50% 46%,var(--c3),transparent 100%),linear-gradient(160deg,var(--c2),#17100c 130%);box-shadow:inset 0 0 0 1px rgba(255,238,200,.09)}
 #xxBag .t .p canvas{position:absolute;left:6%;top:3%;width:88%!important;height:88%!important}
-#xxBag .t .s{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:10px;line-height:12px;letter-spacing:0;color:#f6d98c;text-shadow:0 0 2px #000,0 1px 2px #000}
+#xxBag .t .s{position:absolute;left:0;top:0;min-width:18px;font:700 12px/18px "Kaiti TC","STKaiti","KaiTi",serif;text-align:center;color:#f8ecd0;background:var(--c1);border-radius:3px 0 4px 0;text-shadow:0 1px 1px rgba(0,0,0,.65)}
 #xxBag .t .n{display:block;height:21px;font:600 13px/21px Georgia,"Noto Serif TC",serif;text-align:center;color:#eadcb8;border-top:1px solid var(--c1)}
 #xxBag .t .w{position:absolute;right:-3px;top:-3px;width:20px;height:20px;font:700 12px/20px "Kaiti TC","STKaiti","KaiTi",serif;text-align:center;color:#fdeed3;background:#b23426;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.5);z-index:1}
 #xxBag .t.on{box-shadow:0 0 0 2px var(--gl),0 0 14px rgba(239,217,162,.45)}
 @media (hover:hover){#xxBag .t:hover{box-shadow:0 0 0 1.5px var(--gl)}#xxBag .t.on:hover{box-shadow:0 0 0 2px var(--gl),0 0 14px rgba(239,217,162,.45)}}
 #xxBag .g1{--c1:#6d6355;--c2:#4d463c;--c3:rgba(190,178,152,.24)}#xxBag .g2{--c1:#a8873c;--c2:#54461f;--c3:rgba(214,184,96,.3)}#xxBag .g3{--c1:#8a6fc4;--c2:#3f3166;--c3:rgba(168,140,226,.34)}
-#xxBag .g4{--c1:#c65a44;--c2:#662a20;--c3:rgba(232,122,90,.34)}#xxBag .g5{--c1:#f0cf7c;--c2:#8a6a24;--c3:rgba(255,238,184,.6)}
+#xxBag .g4{--c1:#c65a44;--c2:#662a20;--c3:rgba(232,122,90,.34)}#xxBag .g5 .s{color:#3a2408!important;text-shadow:none!important}#xxBag .g5{--c1:#f0cf7c;--c2:#8a6a24;--c3:rgba(255,238,184,.6)}
 #xxBag .no{grid-column:1/-1;padding:60px 0;text-align:center;color:#9a8866;letter-spacing:.1em}
 #xxBag .ft{grid-column:1;display:flex;align-items:center;gap:22px;padding:9px 4px 0;font-size:14px;color:#d8c7a0;border-top:1px solid rgba(201,165,92,.22)}
 #xxBag .ft span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#xxBag .ft b{font:600 16px/1 Georgia,serif;color:var(--gl)}#xxBag .ft canvas{width:26px!important;height:26px!important}
@@ -215,6 +226,7 @@ const CSS = `
 #xxBag .cb .r{display:flex;gap:9px;font-size:13.5px;line-height:1.6;margin-top:3px}#xxBag .cb .r b{flex:none;font-weight:600;color:#8c4a2a}#xxBag .cb .r span{min-width:0}
 #xxBag .ca{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 12px;border-top:1px solid rgba(140,100,32,.35)}#xxBag .ca:empty{display:none}
 #xxBag .am{display:flex;align-items:center;gap:2px}#xxBag .am button{width:44px;height:44px;font-size:20px;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5)}#xxBag .am button.mx{font-size:13px}#xxBag .am button:disabled{opacity:.35}
+#xxBag .vr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#xxBag .vr :is(span,button){font:600 13px/1.2 inherit;font-family:inherit;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5);padding:5px 9px}#xxBag .vr i{font-style:normal;color:#b9811f;letter-spacing:-.02em}#xxBag .vr button.on i{color:#ffd980}#xxBag .vr button.on{background:#8a5a2c;color:#fff6dc;border-color:#6a4018}body.touch #xxBag .vr button{min-height:40px}
 #xxBag .am b{min-width:38px;text-align:center;font:600 18px/1 Georgia,serif}
 #xxBag .go{flex:1;height:46px;border-radius:3px!important;font:700 18px/1 "Kaiti TC","STKaiti","KaiTi",serif!important;letter-spacing:.3em;text-indent:.3em;color:#fdeed3!important;background:linear-gradient(#b43f30,#80251b)!important;box-shadow:inset 0 0 0 1px rgba(255,220,170,.35)}
 #xxBag .go:active{filter:brightness(.88)}
@@ -227,7 +239,7 @@ const CSS = `
  #xxBag .xx-sw button{min-width:52px;height:44px;padding:0 6px;font-size:15px;letter-spacing:.1em;text-indent:.1em}
  #xxBag .cats{gap:0}#xxBag .cats button{flex:1 1 44px;min-width:44px;max-width:68px;min-height:44px;gap:0;padding:0 0 3px;font-size:10.5px}#xxBag .cats canvas{width:27px!important;height:27px!important}
  #xxBag .br{padding-bottom:3px;gap:8px;font-size:12px}#xxBag .br b{font-size:16px}#xxBag .so button{height:30px;padding:0 9px;font-size:12px}
- #xxBag .gr{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}#xxBag .t .n{height:17px;font-size:12px;line-height:17px}#xxBag .t .s{font-size:8.5px;line-height:10px}#xxBag .t .w{width:17px;height:17px;font-size:11px;line-height:17px}
+ #xxBag .gr{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}#xxBag .t .n{height:17px;font-size:12px;line-height:17px}#xxBag .t .w{width:17px;height:17px;font-size:11px;line-height:17px}
  #xxBag .ft{padding-top:4px;gap:16px;font-size:12px}#xxBag .ft b{font-size:14px}#xxBag .ft canvas{width:20px!important;height:20px!important}
  #xxBag .ct{height:98px;padding:9px 12px}#xxBag .ct h3{font-size:17px;margin:0 88px 3px 0;line-height:1.2}#xxBag .ct .k{font-size:11.5px;margin-right:88px}#xxBag .ct .s{font-size:13px;margin-top:4px}#xxBag .ct .h{left:12px;bottom:7px;font-size:12px}#xxBag .ct .h b{font-size:14px}
  #xxBag .ct canvas{width:88px!important;height:88px!important;margin-top:-44px;right:4px}
@@ -274,14 +286,14 @@ function ensure() {
     const t = e.target.closest ? e.target.closest('[data-a]') : null; if (!t || t.disabled) return; const a = t.dataset.a, v = t.dataset.v; if (t.blur) t.blur();
     if (a === 'item') pick(v, true); else if (a === 'cat') setCat(v); else if (a === 'close') close(); else if (a === 'page') { if (v === 'gear') toGear(); }
     else if (a === 'sort') { SV.by = v; save(); render(); $.gr.scrollTop = 0; } else if (a === 'down') el.classList.remove('up');
-    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'use') doUse();
+    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'vk') { vk = v || null; card(); } else if (a === 'use') doUse();
   });
   return el;
 }
 function setCat(k) { if (k === cat || (k !== 'all' && !counts[k])) return; cat = k; sel = null; el.classList.remove('up'); render(); $.gr.scrollTop = 0; }
 function seen(id) { if (SV.nw[id]) { delete SV.nw[id]; save(); const t = tiles.get(id), w = t && t.querySelector('.w'); if (w) w.remove(); catBar(); } }
 function pick(id, up) {
-  if (sel !== id) { const o = tiles.get(sel), n = tiles.get(id); if (o) o.classList.remove('on'); if (n) n.classList.add('on'); sel = id; amt = 1; msg = ''; }
+  if (sel !== id) { const o = tiles.get(sel), n = tiles.get(id); if (o) o.classList.remove('on'); if (n) n.classList.add('on'); sel = id; amt = 1; msg = ''; vk = null; }
   seen(id); card(); if (up && portrait()) { el.classList.add('up'); }
   const t = tiles.get(id); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' });
 }
@@ -303,7 +315,8 @@ function collect() {
 function catBar() { const f = {}; for (const id in SV.nw) if (TL.has(id) && ITEMS[id]) f[catOf(id)] = f.all = 1; for (const b of $.cats.children) { const k = b.dataset.v, z = k !== 'all' && !counts[k]; b.className = (k === cat ? 'on' : '') + (z ? ' z' : ''); b.disabled = z; const d = b.querySelector('i'); if (f[k] && !d) b.appendChild(D.createElement('i')); else if (!f[k] && d) d.remove(); } }
 function tile(o) {
   let t = tiles.get(o.id);
-  if (!t) { t = D.createElement('button'); t.type = 'button'; t.className = 't g' + o.g; t.dataset.a = 'item'; t.dataset.v = o.id; t.title = iname(o.id); t.innerHTML = '<span class="p">' + I.tag(o.id, small() ? 64 : 80) + '<span class="s">' + stars(o.g) + '</span></span><span class="n"></span>'; tiles.set(o.id, t); }
+  if (!t) { t = D.createElement('button'); t.type = 'button'; t.className = 't g' + o.g; t.dataset.a = 'item'; t.dataset.v = o.id; t.title = iname(o.id); t.innerHTML = '<span class="p"><span class="s">' + GN[o.g][0] + '</span></span><span class="n"></span>'; tiles.set(o.id, t); }
+  const bk = bestKey(o.id); if (t._k !== bk) { t._k = bk; const c = t.querySelector('canvas'), p = t.firstChild; if (c) c.remove(); p.insertAdjacentHTML('afterbegin', icon(o.id, small() ? 64 : 80, bk)); t.title = iname(o.id) + (bk === '0' ? '' : '（最好的 ' + XX.stars.short(o.id, bk) + '）'); }
   const s = cnt(o.n), n = t.lastElementChild.className === 'n' ? t.lastElementChild : t.querySelector('.n'); if (n.textContent !== s) { n.textContent = s; t.setAttribute('aria-label', iname(o.id) + '，' + o.n); }
   const w = t.querySelector('.w'); if (SV.nw[o.id] && !w) { const x = D.createElement('span'); x.className = 'w'; x.textContent = '新'; t.appendChild(x); } else if (!SV.nw[o.id] && w) w.remove();
   t.classList.toggle('on', o.id === sel); return t;
@@ -329,11 +342,13 @@ function card() {
   if (!it) { cardKey = ''; $.cd.style.visibility = 'hidden'; return; } $.cd.style.visibility = '';
   const n = TL.has(id), g = grade(id);
   if (cardKey !== id) {
-    cardKey = id; const ef = effectOf(id), lo = LORE[id], so = sources(id), us = uses(id), d = it.desc || '';
-    $.ct.className = 'ct g' + g; $.ct.innerHTML = '<h3>' + esc(it.name) + '</h3><div class="k">' + GN[g] + '・' + CAT_N[catOf(id)][0] + '</div><div class="s" aria-label="' + g + ' 星">' + stars(g) + '</div>' + I.tag(id, 160) + '<div class="h">持有<b></b></div>';
-    $.cb.innerHTML = (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(ef && (d.length < 9 || (it.buff && /分鐘/.test(d)))) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
+    cardKey = id; vk = null; const ef = effectOf(id), lo = LORE[id], so = sources(id), us = uses(id), d = it.desc || '';
+    $.ct.className = 'ct g' + g; $.ct.innerHTML = '<h3>' + esc(it.name) + '</h3><div class="k">' + GN[g] + '・' + CAT_N[catOf(id)][0] + '</div><div class="s"></div><span class="pp"></span><div class="h">持有<b></b></div>';
+    $.cb.innerHTML = '<div data-mx></div>' + (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(ef && (d.length < 9 || (it.buff && /分鐘/.test(d)))) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
     $.cb.scrollTop = 0; paint($.ct);
   }
+  { const x = $.cb.querySelector('[data-mx]'), h = mixHTML(id); if (x && x._h !== h) { x._h = h; x.innerHTML = h; }
+    const k = vk || bestKey(id), w = $.ct.querySelector('.pp'), SR = XX.stars; if (w && w._k !== k) { w._k = k; w.innerHTML = icon(id, 160, k); $.ct.querySelector('.s').textContent = k === '0' ? '' : SR.isPill(id) ? SR.short(id, k) : '★'.repeat(+k); paint($.ct); } }
   $.ct.querySelector('.h b').textContent = n.toLocaleString(); $.ms.textContent = msg;
   if (canUse(id) && n > 0) {
     const m = maxUse(id); amt = Math.max(1, Math.min(m, amt)); const b = (v, t, d, c) => '<button type="button" data-a="am" data-v="' + v + '"' + (c ? ' class="' + c + '"' : '') + (d ? ' disabled' : '') + '>' + t + '</button>';
@@ -399,10 +414,15 @@ XX.itemPage = { open: openPage, close, toggle, isOpen: () => open, catOf, icon, 
 // =====================================================================================================
 const talkId = s => { s = s.replace(/^\d/, '').replace(/^(買|賣|送上)/, '').replace(/( ×\d+|（.*）)$/, ''); return idOf(s) || null; };
 function watch(sel0, fn) { const n = D.querySelector(sel0); if (!n) return false; new MutationObserver(L => { try { fn(n, L); } catch (e) { XX.logErr('itemPage.watch', e); } }).observe(n, { childList: true }); return true; }
-const deco = (at, id, px) => { if (at.querySelector('.xx-bi')) return; const s = D.createElement('span'); s.className = 'xx-bi'; s.innerHTML = [].concat(id).slice(0, 3).map(r => typeof r === 'string' && !isGear(r) ? I.tag(r, px) : XX.gearIcons.tag(r, px + 6, { plate: true })).join(''); at.insertBefore(s, at.firstChild); };
+/** 「七葉金創草 ★★」「少林小還丹・二紋」→ [物品, 成色]，讀的是 XX.stars.tag 寫的字 */
+function nameKey(n, rest) {
+  let id = idOf(n), k = '0', m; if (id) { m = /^\s*(★{1,3})/.exec(rest); return [id, m ? String(m[1].length) : '0']; }
+  m = /^(.+)・(?:([一二三])紋|完美(.*))$/.exec(n); id = m && idOf(m[1]); if (!id) return null; if (m[2]) k = String('一二三'.indexOf(m[2]) + 1); else { const b = XX.pills && XX.pills.bonuses(id).find(x => XX.pills.bonusName(x.key) === m[3]); k = b ? b.key : '3'; } return [id, k];
+}
+const deco = (at, id, px, key) => { if (at.querySelector('.xx-bi')) return; const s = D.createElement('span'); s.className = 'xx-bi'; s.innerHTML = [].concat(id).slice(0, 3).map(r => typeof r === 'string' && !isGear(r) ? icon(r, px, key) : XX.gearIcons.tag(r, px + 6, { plate: true })).join(''); at.insertBefore(s, at.firstChild); };
 function hookLists() {
   watch('#xhTalk .tk-ch', n => { for (const l of n.querySelectorAll('.xh-btn .l')) { const tx = l.firstChild && l.firstChild.nodeType === 3 ? l.firstChild.nodeValue : ''; const id = tx && (talkId(tx) || gearIn(tx)[0]); if (id) { deco(l, id, 26); l.style.display = 'flex'; l.style.alignItems = 'center'; } } });
-  watch('#xhToasts', (n, L) => { for (const m of L) for (const t of m.addedNodes) { if (t.nodeType !== 1) continue; const r = /(?:獲得|取得|購得|購入|買下|得到)[\s　「【]*([^\s（×、，。「」【】]+(?:（生）)?)/.exec(t.textContent), id = r && idOf(r[1]); if (id) deco(t, id, 26); else { const g = gearIn(t.textContent); if (g.length) deco(t, g, 26); } } });
+  watch('#xhToasts', (n, L) => { for (const m of L) for (const t of m.addedNodes) { if (t.nodeType !== 1) continue; const r = /(?:獲得|取得|購得|購入|買下|得到)[\s　「【]*([^\s（×、，。「」【】]+(?:（生）)?)/.exec(t.textContent), q = r && nameKey(r[1], t.textContent.slice(r.index + r[0].length)); if (q) deco(t, q[0], 26, q[1]); else { const g = gearIn(t.textContent); if (g.length) deco(t, g, 26); } } });
   // rewards listed in the text of a dialog (tower, sparring, bonds, story): the pieces as a row of pictures above the answers
   const talk = XX.ui && XX.ui.talk; let won = [];
   if (typeof talk === 'function') { XX.ui.talk = function (d) { try { won = d && typeof d.text === 'string' && /獲得|獲賜|裝備：|賜|得到/.test(d.text) ? gearIn(d.text) : []; } catch (e) { won = []; } return talk.apply(this, arguments); };

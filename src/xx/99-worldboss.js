@@ -163,7 +163,7 @@
     if (TL) {
       const give = (id, n) => { if (TL.items && TL.items[id] && TL.give(id, n)) out.push((TL.items[id].name || id) + (n > 1 ? ' ×' + n : '')); };
       give('dt_02', 1); if (rnd() < .25) give('dt_03', 1);
-      give('mt_spirit', 2);
+      give('mt_spirit', 2); give('dan_page', 2); give('qi_page', 2);
       if (XX.gearGen && XX.gearGen.dropFor && TL.giveGear) for (let i = 0; i < 2; i++) {
         try {
           const spec = XX.gearGen.dropFor('boss', { lv: PL.lv | 0, zone: W.reg.zone, realm: PL.tier | 0, owned: TL.state && TL.state.heir, force: true });

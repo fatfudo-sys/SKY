@@ -181,7 +181,7 @@ body.xx-game{--ink:#26221e;--ink2:#5d5448;--ink3:#8c8170;--paper:#f3ebd9;--paper
 body.xx-game #tgCard,body.xx-game #toast,body.xx-game #vzoom{display:none!important}
 body.xx-game #gl{cursor:default}
 body.xx-game #gl:active{cursor:grabbing}
-body.xx-game #xhBtns,body.xx-game #xxCraftBtn,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
+body.xx-game #xhBtns,body.xx-game #xxMpBtn,body.xx-game #xxFarmBtn,body.xx-game #xxSocialBtn{display:none!important}
 body.xx-game #tgRet i{border-color:#ecd391;border-width:2px}body.xx-game #tgRet .dot{background:#e8604a;box-shadow:0 0 6px #b23a2c}
 body.xx-game #tgRet.hard i{border-width:3px;border-color:#ffe9b0}
 body.xx-game #xpPrompt{font-family:${SERIF};bottom:calc(132px + env(safe-area-inset-bottom));z-index:46}
@@ -1271,7 +1271,8 @@ const QM_ITEMS = [
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
   ['map',    '圖', '輿圖',     'M',   () => openModal('map')],
-  ['craft',  '煉', '煉丹煉器', 'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open(); }],
+  ['craft',  '丹', '煉丹',     'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open('alchemy'); }],
+  ['forge',  '器', '煉器',     'U',   () => { if (XX.craft && XX.craft.open) XX.craft.open('forging'); }],
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
@@ -1606,7 +1607,8 @@ function drawMini() {
   // [XX town] quest target + rumour places: pin inside the range, rim pointer outside
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : '#3f8d78';
+    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
+    if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
       const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
       g.beginPath(); g.moveTo(x, y - rr * 1.3); g.lineTo(x + rr, y); g.lineTo(x, y + rr * 1.3); g.lineTo(x - rr, y); g.closePath();
@@ -1665,8 +1667,16 @@ function drawBigMap() {
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
     const m = mk[i], qk = m.kind === 'quest', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
     g.beginPath(); g.moveTo(mx, my - rr * 1.35); g.lineTo(mx + rr, my); g.lineTo(mx, my + rr * 1.35); g.lineTo(mx - rr, my); g.closePath();
-    g.fillStyle = qk ? '#e2b84c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
-    if (m.name) label(m.name, mx, my - rr * 1.35 - 9 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, qk ? '#7a5a1c' : '#2d6a5a', 2.5 * dpr);
+    g.fillStyle = qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
+  }
+  if (mk) {      // 名字最後寫：主線、去處、傳聞依序佔位，擠在一起時傳聞只留菱形
+    const RK = { quest: 0, place: 1 }, fs = Math.round(11 * dpr), F = '700 ' + fs + 'px ' + SERIF, B = []; g.font = F;
+    for (const m of mk.filter(q => q.name).sort((a, b) => (RK[a.kind] ?? 2) - (RK[b.kind] ?? 2))) {
+      const qk = m.kind === 'quest', pl = m.kind === 'place', w = g.measureText(m.name).width / 2 + 2 * dpr, h = fs * .6, mx = X(m.x), my = Y(m.z), up = (qk ? 7 : 5) * dpr * 1.35 + 9 * dpr; let at = null;
+      for (const [dx, dy] of pl ? [[w + 8 * dpr, 0], [-w - 8 * dpr, 0], [0, up], [0, -up]] : [[0, -up], [0, up]]) { const x = mx + dx, y = my + dy; if (!B.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3] + h)) { at = [x, y]; break; } }
+      if (!at) { if (!qk && !pl) continue; at = [mx, my - up]; } B.push([at[0], at[1], w, h]);
+      label(m.name, at[0], at[1], F, qk ? '#7a5a1c' : pl ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
+    }
   }
   const b = XX.enemySys && XX.enemySys.boss; if (b && b.alive) { g.beginPath(); g.arc(X(b.x), Y(b.z), 5 * dpr, 0, 7); g.fillStyle = '#7a1a10'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
   const x = X(P.x), y = Y(P.z);

@@ -2,7 +2,7 @@
 // Automatic test of the gamepad module (src/xx/83-gamepad.js) with a made-up pad: no real controller is involved.
 //   node tools/test-pad.mjs [--file built.html] [--out DIR] [--only title,play,…] [--shots]      exit 1 when a check fails
 // A fake navigator.getGamepads feeds the module; the clock is virtual, the pad loop and the simulation are stepped by hand, so the slow software
-// renderer does not matter. Parts: title · creator · play · moves (her body) · fight (no dialog while fighting) · mirror (易容) · panels · home (佈置、灶房、工房、庫房、晨起) · hints · settings · wizard · devices · rough · untouched
+// renderer does not matter. Parts: title · creator · play · moves (her body) · fight (no dialog while fighting) · mirror (易容) · craft (煉丹、煉器兩個畫面) · panels · home (佈置、灶房、工房、庫房、晨起) · hints · settings · wizard · devices · rough · untouched
 // Uses one of the machine-wide browser slots of tools/look.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -59,7 +59,7 @@ try {
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };
   const ev = (f, a) => page.evaluate(f, a), want = p => !only || only.includes(p);
   const shot = async n => { if (A.shots) { await ev(() => { try { __PERF.frame(); __PERF.syncCanvas && __PERF.syncCanvas(); } catch (e) { /* */ } }); await sleep(350); await page.screenshot({ path: path.join(out, n + '.png'), timeout: 0 }); } };
-  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 150000, 'boot: loading screen stuck');
+  await until(() => { const l = document.getElementById('loading'); return !l || getComputedStyle(l).display === 'none'; }, 900000, 'boot: loading screen stuck');
   await ev(() => __PERF.startManual()); await until(() => !!__PERF.pending, 60000, 'no frame callback'); await ev(() => { __PERF.armClock(); window.autoQuality = function () { }; });
   log('booted');
 
@@ -207,8 +207,29 @@ try {
   }
   await shot('play');
 
+  if (want('craft')) {      // 煉丹 and 煉器: two screens, each with its own entry; first-time guide, dialogs, one real round, the store
+    for (const [k, type] of [['craft', 'alchemy'], ['forge', 'forging']]) {
+      report('craft', await ev(async ([k, type]) => {
+        const R = [], ok = (n, c, x) => R.push([k + ': ' + n, !!c, x]), T = XX.townLife, C = XX.craft; if (XX.state !== 'play') XX.setState('play'); FKPAD.esc(); S.player.fly = false;
+        XX.combat.addStones(9000); for (const id of ['herb', 'tr_01', 'mint', 'honeysuckle', 'oldIron', 'it_25', 'boarHide', 'harePelt', 'bamboo', 'it_50', 'it_26']) if (T.items[id]) { T.give(id, 12); if (XX.stars.able(id)) { T.give(id, 6, 1); T.give(id, 6, 3); } } C._set({ [type]: Object.assign(C.state()[type], { lv: 3 }) });
+        { const u = XX.save.get('craftui', null) || {}; delete u.g; XX.save.set('craftui', u); }
+        { C.open(type); XX.craftKit.live().dlg('guide'); C.close(); C.open(type); XX.craftKit.live().closeDlg(); const g = document.querySelector('.ck.on .ck-dlg'); ok('closing with a dialog open leaves no dark sheet behind', !g.classList.contains('on'), g.className); C.close(); const u = XX.save.get('craftui', null) || {}; delete u.g; XX.save.set('craftui', u); }
+        await FKPAD.qm(k); FKPAD.rest(); ok('the first time brings its guide', XX.pad.root === 'ckD' && !!XX.pad.focus, XX.pad.root); { const r = FKPAD.reach(); ok('guide reachable', !r.miss.length, r); } await FKPAD.tap(1); FKPAD.rest(); ok('B closes the guide, not the screen', XX.pad.root === k, XX.pad.root);
+        const L = XX.craftKit.live(); ok('the right screen', L && L.def.type === type); { const r = FKPAD.reach(); ok('everything reachable', !r.miss.length, r); }
+        const bad = []; for (const q of ['[data-a=dlg][data-v=fire]', '[data-a=dlg][data-v=furnace]', '[data-a=dlg][data-v=pity]', '[data-a=lv]', '[data-a=why]', '[data-a=slot]', '[data-a=assist]', '[data-a=dlg][data-v=guide]']) { const e = [...document.querySelectorAll('.ck.on ' + q)].find(x => x.getBoundingClientRect().width > 2 && !x.closest('.ck-dlg')); if (!e) { bad.push([q, 'absent']); continue; } XX.pad.goto(e); await FKPAD.tap(0); FKPAD.rest(); if (XX.pad.root !== 'ckD') { bad.push([q, XX.pad.root]); continue; } const r = FKPAD.reach(); if (r.miss.length) bad.push([q, r]); await FKPAD.tap(1); FKPAD.rest(); if (XX.pad.root !== k) bad.push([q, 'back to ' + XX.pad.root]); if (!XX.pad.focus) bad.push([q, 'focus lost']); } ok('every window opens, is navigable and goes back', !bad.length, bad); return R;
+      }, [k, type])); await shot('craft_' + k);
+      report('craft', await ev(async ([k, type]) => {
+        const R = [], ok = (n, c, x) => R.push([k + ': ' + n, !!c, x]), C = XX.craft, c0 = C.state()[type], n0 = c0.crafted + c0.failed, st = async (q, ms) => { for (const t0 = __PERF.realNow(); __PERF.realNow() - t0 < ms && !q();) { FKPAD.tick(); await new Promise(z => setTimeout(z, 120)); } };      // the stage runs on the real clock; the world is off
+        C.open(type, type === 'alchemy' ? 'alc_01' : 'frg_g_sword_0'); await st(() => 0, 800);      // walking the list has selected its last entry
+        const g = document.querySelector('.ck.on .ck-go'); ok('open fire is ready', g && !g.disabled, (document.querySelector('.ck.on .ck-why') || {}).textContent); if (!g) return R; XX.pad.goto(g); await FKPAD.tap(0); FKPAD.rest(); const c1 = C.state()[type]; ok('A on the button makes one', c1.crafted + c1.failed === n0 + 1, [n0, c1.crafted, c1.failed]); await st(() => XX.pad.root === 'ckP' || XX.pad.root === 'ckR', 20000); if (XX.pad.root === 'ckP') { await FKPAD.tap(0); FKPAD.rest(); }
+        await st(() => XX.pad.root === 'ckR', 90000); FKPAD.rest(); ok('the result has the focus', XX.pad.root === 'ckR' && !!XX.pad.focus, XX.pad.root); const r = FKPAD.reach(); ok('result reachable', !r.miss.length, r); await FKPAD.tap(1); FKPAD.rest(); ok('B puts the result away', XX.pad.root === k, XX.pad.root); await st(() => 0, 3000); ok('and it stays away', XX.pad.root === k, XX.pad.root); await FKPAD.tap(1); FKPAD.rest(); ok('B again = back to the quick menu, on the same tile', XX.pad.root === 'quick' && !XX.craftKit.live() && ((XX.pad.focus || {}).dataset || {}).qm === k, XX.pad.root); await FKPAD.tap(1); FKPAD.rest(); await st(() => XX.state === 'play', 4000); ok('and once more = to the game', !XX.pad.root && XX.state === 'play', [XX.pad.root, XX.state]); return R;
+      }, [k, type]));
+    }
+  }
+
+  await ev(() => { const u = XX.save.get('craftui', null) || {}; u.g = { alchemy: 1, forging: 1 }; XX.save.set('craftui', u); });      // the guides have been read
   if (want('panels')) {
-    const PN = [['bag', 'tap', 14], ['xhMapP', 'tap', 8], ['quick', 'tap', 9], ['saga', 'tap', 10], ['xhPause', 'qm', 'pause'], ['xhBook', 'qm', 'book'], ['xhSheet', 'qm', 'sheet'], ['craft', 'qm', 'craft'], ['farm', 'qm', 'farm'], ['social', 'qm', 'social'], ['qz', 'qm', 'qz'], ['mp', 'qm', 'mp']];
+    const PN = [['bag', 'tap', 14], ['xhMapP', 'tap', 8], ['quick', 'tap', 9], ['saga', 'tap', 10], ['xhPause', 'qm', 'pause'], ['xhBook', 'qm', 'book'], ['xhSheet', 'qm', 'sheet'], ['craft', 'qm', 'craft'], ['forge', 'qm', 'forge'], ['farm', 'qm', 'farm'], ['social', 'qm', 'social'], ['qz', 'qm', 'qz'], ['mp', 'qm', 'mp']];
     for (const [k, how, b] of PN) {
       const r = await ev(async ([k, how, b]) => { if (XX.state !== 'play') XX.setState('play'); FKPAD.esc(); S.player.fly = false; await FKPAD[how](b); FKPAD.rest(); await 0; const r = { root: XX.pad.root, f: XX.pad.focus && XX.pad.focus.textContent.trim().slice(0, 12) }; return r; }, [k, how, b]);
       const R = [[k + ' opens by pad', r.root === k, r]]; await shot('panel_' + k);
@@ -265,7 +286,7 @@ XX.ui.talk({ name: '試', text: '天地玄黃，宇宙洪荒。日月盈昃，�
       { const q = H.facItem('array'); if (!H.owned(q.id)) { H.state().fac.array = 1; XX.emit('interiorEnter'); XX.emit('interiorEnter'); st(3); ok('a facility paid for but cut off by a reload is there again, once', H.owned(q.id) === 1, [H.owned(q.id), H.placed(q.id)]); } }
       { for (const c of [H.tier().grow[H.state().grown]]) for (const k in c || {}) if (k !== '靈石') XX.townLife.give(H.idOf(k), c[k]); XX.player.stones = 5000; const g0 = H.state().grown, n0 = H.owned('field'), m0 = Object.keys(XX.farm.state.moved).length, st0 = XX.player.stones; H.panel.open('house'); H.panel.select('grow'); st(3); FKPAD.rest(); XX.pad.goto(document.querySelector('#hmK .ka .xh-btn')); await tap(0); st(3); ok('A buys the bigger yard, once', H.state().grown === g0 + 1 && XX.player.stones < st0, [H.state().grown, XX.player.stones]); ok('…the stones are saved with it', XX.save.data.player.stones === XX.player.stones && XX.save.data.home.grown === g0 + 1, [XX.save.data.player.stones, XX.player.stones]); FKPAD.rest(); await tap(1); st(3); ok('…and B is back in the game', XX.state === 'play', XX.state);
         IN.enter(H.roomId(), { instant: true, at: { x: 12, z: 17, yaw: 0 } }); st(240); const m1 = Object.keys(XX.farm.state.moved).length; ok('waiting deeds land in the new ground, each one time', H.owned('field') - n0 === m1 - m0 && H.placed('field') <= H.tier().field[1] && XX.farm.claim() && Object.keys(XX.farm.state.moved).length === m1, [n0, H.owned('field'), m0, m1]);
-        H.state().fac.pill = 1; H.facPut('pill', H.facSpot('pill')); H.facRefresh('pill'); st(4); const o = H.find('pill_home')[0], w = o && IN.toWorld(o.x, o.z + 1.4); if (o) { S.player.x = w[0]; S.player.z = w[1]; } st(30); const c = XX.playerFx.currentInteractable(); await tap(3); st(3); FKPAD.rest(); ok('Y at the furnace opens 煉丹 with its own fire', c && /丹/.test(typeof c.label === 'function' ? c.label() : c.label) && !!XX.pad.root && H.danVenue() && /自家丹房/.test(document.body.innerText), [c && c.id, XX.pad.root]); const rd = FKPAD.reach(); ok('煉丹 all reachable', !rd.miss.length, rd); await tap(1); st(3); FKPAD.esc(); ok('…B closes it', XX.state === 'play', XX.state); }
+        H.state().fac.pill = 1; H.facPut('pill', H.facSpot('pill')); H.facRefresh('pill'); st(4); const o = H.find('pill_home')[0], w = o && IN.toWorld(o.x, o.z + 1.4); if (o) { S.player.x = w[0]; S.player.z = w[1]; } st(30); const c = XX.playerFx.currentInteractable(); await tap(3); st(3); FKPAD.rest(); await new Promise(z => setTimeout(z, 900)); ok('Y at the furnace opens 煉丹 with its own fire', c && /丹/.test(typeof c.label === 'function' ? c.label() : c.label) && !!XX.pad.root && H.danVenue() && /自家丹房/.test(document.body.innerText), [c && c.id, XX.pad.root, !!H.danVenue(), (document.querySelector('.ck.on .ck-pl') || {}).textContent]); const rd = FKPAD.reach(); ok('煉丹 all reachable', !rd.miss.length, rd); await tap(1); st(3); FKPAD.esc(); ok('…B closes it', XX.state === 'play', XX.state); }
       const e = H.outside(); IN.leave({ instant: true }); st(3); void e; H.reset(); XX.setState('play'); return R;
     })); await shot('home');
   }

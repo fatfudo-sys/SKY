@@ -689,16 +689,17 @@ function respawn() {
   saveNow();
   return true;
 }
-function addStones(n) { n = Math.round(+n || 0); if (!n) return PL.stones; PL.stones = Math.max(0, (PL.stones || 0) + n); saveT = Math.min(saveT, 2); XX.emit('stonesChanged', PL.stones, n); return PL.stones; }
+let stQ = false;      // 靈石和換來的東西同一刻存下：面板開著時世界停著、saveT 不走，重新整理不能只退靈石不退貨
+function addStones(n) { n = Math.round(+n || 0); if (!n) return PL.stones; PL.stones = Math.max(0, (PL.stones || 0) + n); saveT = Math.min(saveT, 2); if (!stQ && XX.state !== 'title') { stQ = true; Promise.resolve().then(() => { stQ = false; if (XX.state !== 'title') saveNow(); }); } XX.emit('stonesChanged', PL.stones, n); return PL.stones; }
 // usePill(id) — recovery pills from the data pack (XX.DB.pills); inventory is the HUD/loot module's business
 const pillCd = {};
-function usePill(id, force) {          // force: a carried (bought) pill — no level requirement ([XX town] 行囊)
+function usePill(id, force, mul) {     // mul：丹紋的藥效倍率（92-c-pills.js）；          // force: a carried (bought) pill — no level requirement ([XX town] 行囊)
   const p = DB.pill[id]; if (!p || PL.dead) return false;
   if ((!force && PL.lv < p.lv) || XX.time < (pillCd[id] || 0)) return false;
   pillCd[id] = XX.time + p.cd; const f = p.fx || {};
   let hp = (f.heal_hp || 0); if (f.heal_pct) hp = Math.max(hp, PL.hpMax * f.heal_pct); if (f.heal_hp_pct) hp += PL.hpMax * f.heal_hp_pct;
   let mp = (f.heal_res || 0) + (f.heal_res_pct ? PL.mpMax * f.heal_res_pct : 0);
-  const k = 1 + mod('pill') / 100;
+  const k = (1 + mod('pill') / 100) * (mul > 0 ? mul : 1);
   if (hp) healPlayer(hp * k); if (mp) restoreMp(mp * k);
   if (f.hot_hp || f.hot_res) HOTS.push({ t: p.dur || 5, hp: (f.hot_hp || 0) * k / (p.dur || 5), mp: (f.hot_res || 0) * k / (p.dur || 5) });
   if (f.cure) removeStatus(PL, f.cure); if (f.dispel_count) dispel(PL, f.dispel_count);
@@ -714,7 +715,7 @@ function quickPillInfo() {
   const left = Math.max(0, quickCd - XX.time);
   // [XX town] a pill carried in the 行囊 is used first (no 靈石): C.carriedPill() -> {id, name, n, heal} | null
   let cp = null; if (typeof C.carriedPill === 'function') { try { cp = C.carriedPill(); } catch (e) { cp = null; } }
-  if (cp && DB.pill[cp.id]) { const f = DB.pill[cp.id].fx || {}, v = (f.heal_hp || 0) + (f.hot_hp || 0); return { id: cp.id, name: cp.name || DB.pill[cp.id].name, pill: DB.pill[cp.id], cost: 0, carried: cp.n | 0, flat: v, heal: v, cdLeft: left, cdTotal: T.pillCd, enough: true, ready: left <= 0 && !PL.dead }; }
+  if (cp && DB.pill[cp.id]) { const f = DB.pill[cp.id].fx || {}, v = ((f.heal_hp || 0) + (f.hot_hp || 0)) * (cp.k || 1); return { id: cp.id, name: cp.name || DB.pill[cp.id].name, pill: DB.pill[cp.id], cost: 0, carried: cp.n | 0, flat: v, heal: v, cdLeft: left, cdTotal: T.pillCd, enough: true, ready: left <= 0 && !PL.dead }; }
   if (!best) return null;
   const cost = Math.max(1, Math.round((best.price || 10) * T.pillPriceK));
   return { id: best.id, name: best.name, pill: best, cost, flat: bv, heal: Math.max(bv, PL.hpMax * T.pillMinPct), cdLeft: left, cdTotal: T.pillCd, enough: (PL.stones || 0) >= cost, ready: left <= 0 && !PL.dead };

@@ -2,7 +2,7 @@
 //   四處入口：萬年靈森・紫猿藥圃 / 黑風礦坑・玉髓窟 / 鏡月湖・鐘乳水府 / 丹霞谷・地肺火窟。入口按 F，進入雲海上的獨立石坪（不與他人同處）。
 //   每重三關：清剿守境妖物 → 各秘境自己的試煉（辨藥／聽玉／定水／踏火）→ 守藥之主 → 採得一味主藥。
 //   第一重＝築基丹四味主藥（煉氣可入），第二重＝結金丹（築基可入），第三重＝化神丹（金丹可入）。可無限次重入；首通與每日首次採得雙份。
-//   丹師代煉：赤爐收靈石代煉突破丹，成功率低且固定；自己煉的成功率隨煉丹師等級、爐鼎、火候心得提高（92-craft-alchemy.js）。
+//   丹師代煉：赤爐收靈石代煉突破丹，成功率低且固定；自己煉的成功率隨煉丹師等級、爐鼎、火候心得提高（92-b-craft-core.js）。
 //   API XX.mijing { list, gate(id), open(id), start(id, tier), leave(), busy(), state, why(id, tier), alchemist(pill, tail), rateText(pill), debugWin(), debugSkip() }
 (() => {
   'use strict';
@@ -190,7 +190,7 @@
   function harvest() {
     const R = RUN; if (!R || R.stage !== 3) return; const k = R.id + R.tier, m = dbl(R.id, R.tier) ? 2 : 1, first = !SV.c[k], g = R.s.get[R.tier], got = [];
     dropNodes(); R.stage = 4;
-    for (const i in g) if (TL.give(i, g[i] * m)) got.push(iname(i) + ' ×' + g[i] * m);
+    for (const i in g) { const sr = XX.stars ? XX.stars.treasure(R.tier) : 0; if (TL.give(i, g[i] * m, sr)) got.push(iname(i) + (sr ? ' ' + '★'.repeat(sr) : '') + ' ×' + g[i] * m); }
     SV.c[k] = (SV.c[k] | 0) + 1; SV.d[k] = day(); ssave();
     const st = 20 + R.tier * 40; C.addStones(st); got.push('靈石 ×' + st);
     fx('pillar', { x: R.s.x, y: R.s.y, z: R.s.z, r: 1.4, taper: .7, h: 12, style: 0, element: 'holy_zen', dur: 1.6, a: 1 });

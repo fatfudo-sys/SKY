@@ -163,7 +163,7 @@ const QN = s => s >= 80 ? '極品' : s >= 66 ? '上品' : s >= 50 ? '中品' : '
 function verdict(n, kind, R) {
   const F = FURN[kind], lv = n[kind], M = money(n), me = Math.round(R.me + 12 + clamp((craftLv(F.k) - lv) * 1.5, -12, 20) + rnd() * 4), he = Math.round(44 + lv * .9 + rnd() * 16), win = me >= he, o = [];
   try { const x = XX.craft.addXp(F.k, win ? 18 + lv * 2 : 8 + lv); o.push(F.t + '熟練度 +' + ((x && x.gain) || 0)); } catch (e) { /* craft */ }
-  if (win) { if (R.st) { M.add(R.st * 2); o.push(R.st * 2 + ' ' + M.u); } if (R.item) { TL.give(R.item, 1); use('ka' + n.id); o.push(iname(R.item)); } if (!used('kw' + n.id)) { use('kw' + n.id); TL.give(F.it, 1); o.push(iname(F.it)); } SV.w[n.id + kind] = (SV.w[n.id + kind] | 0) + 1; save(); }
+  if (win) { if (R.st) { M.add(R.st * 2); o.push(R.st * 2 + ' ' + M.u); } if (R.item) { TL.give(R.item, 1); use('ka' + n.id); o.push(iname(R.item)); } if (!used('kw' + n.id)) { use('kw' + n.id); TL.give(F.it, 1); o.push(iname(F.it)); } if (!SV.w[n.id + kind]) { const pg = kind === 'dan' ? 'dan_page' : 'qi_page'; TL.give(pg, 2); o.push(iname(pg) + ' ×2（心得抄本）'); } SV.w[n.id + kind] = (SV.w[n.id + kind] | 0) + 1; save(); }
   G.addBond(n.name, win ? 3 : 2); XX.emit('peopleContest', n.name, kind, win);
   return D(n, R.log + '\n\n你：' + QN(me) + '（' + me + '）　' + n.name + '：' + QN(he) + '（' + he + '）\n' + (win ? (n.conYl || '「……這一爐，是你的好。我服。」') : (n.conWin || '「火候這東西，急不來。再來。」')) + '\n\n獲得：' + o.join('、') + (R.st && !win ? '\n失去彩頭 ' + R.st + ' ' + M.u : ''), [back(n), bye]);
 }
