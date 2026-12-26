@@ -395,9 +395,9 @@ function bHair(M, S, d, Q) {
     }
   }
   if (hr.beard && cs) {        // long white beard + moustache (elder) / short full beard (趙大)
-    const HS2 = S.HS, cz = HS2.cz, len = hr.beard === 'long' ? .3 * k : hr.beard === 'mid' ? .16 * k : .07 * k;
-    for (let i = 0; i < (Q.small ? 5 : 3); i++) {
-      const f = (Q.small ? i / 4 : i / 2) * 2 - 1, r = hp(S, -.82, f * .5, .006);
+    const HS2 = S.HS, cz = HS2.cz, len = hr.beard === 'long' ? .3 * k : hr.beard === 'mid' || hr.beard === 'goat' ? .16 * k : .07 * k, bw = hr.beard === 'goat' ? .22 : 1;      // goat：只在下巴一撮；tash：只有八字鬍
+    if (hr.beard !== 'tash') for (let i = 0; i < (Q.small ? 5 : 3); i++) {
+      const f = ((Q.small ? i / 4 : i / 2) * 2 - 1) * bw, r = hp(S, -.82, f * .5, .006);
       clumpOn(M, S, [r, v3.add(r, [f * .012, -.03 * k, .03 * k]), v3.add(r, [f * .02, -len * .55, .035 * k]), v3.add(r, [f * .01, -len, .02 * k])], .03 * k, cs + 1,
         t => t < .3 ? H4 : [4, 2, 1 - (t - .3) * .9], { th: .35, cl: t => t * .7, nrm: () => [0, 0, 1] });
     }
@@ -716,7 +716,7 @@ function bWeapon(M, S, d, Q) {
   } else if (wp === 'brush') {      // 巨大陣筆：筆頭朝下當杖拄
     xfInto(M, LOC, null, t => { tube(t, [[0, -.62, 0], [0, .86, 0]], [.017, .015], Q.small ? 6 : 4, WP, { slot: SL.dark }); tube(t, [[0, -.68, 0], [0, -.60, 0]], [.030, .022], 6, WP, { slot: SL.accent }); loft(t, [[-.67, .026], [-.76, .044], [-.86, .030], [-.96, .003]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 8 : 5, { slot: SL.dark }); if (!Q.far) blob(t, [0, .88, 0], .022, .026, .022, 6, 4, WP, { slot: SL.accent }); });
   } else if (wp === 'flag') {       // 綁在掃帚上的旗（趙小安）
-    xfInto(M, LOC, null, t => { tube(t, [[0, -.66, 0], [0, 1.02, 0]], [.012, .010], Q.small ? 5 : 3, WP, { slot: SL.wood }); loft(t, [[-.48, .018], [-.66, .036], [-.84, .070]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 6 : 4, { slot: SL.wood }); const pane = (x, y, a, b, z, slot) => loft(t, [y - b, y + b].map(v => ({ c: [x, v, 0], rx: a, rz: z, w: WP })), 4, { slot }); pane(-.25, .80, .25, .18, .005, SL.outer); if (!Q.far) { pane(-.25, .62, .24, .02, .008, SL.trim); pane(-.23, .88, .10, .012, .010, SL.dark); pane(-.23, .80, .08, .012, .010, SL.dark); pane(-.25, .72, .045, .05, .010, SL.dark); } });
+    xfInto(M, LOC, null, t => { tube(t, [[0, -.66, 0], [0, 1.02, 0]], [.012, .010], Q.small ? 5 : 3, WP, { slot: SL.wood }); loft(t, [[-.48, .018], [-.66, .036], [-.84, .070]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 6 : 4, { slot: SL.wood }); const pane = (x, y, a, b, z, slot) => loft(t, [y - b, y + b].map(v => ({ c: [x, v, 0], rx: a, rz: z, w: WP })), 4, { slot }); pane(.25, .80, .25, .18, .005, SL.outer); if (!Q.far) { pane(.25, .62, .24, .02, .008, SL.trim); pane(.23, .88, .10, .012, .010, SL.dark); pane(.23, .80, .08, .012, .010, SL.dark); pane(.25, .72, .045, .05, .010, SL.dark); } });
   } else if (wp === 'fan') {
     xfInto(M, LOC, null, t => {
       tube(t, [[0, -.02, 0], [0, .26, 0]], [.012, .008], 4, WP, { slot: SL.dark, fl: FL.FANC, flat: 1.8 });
