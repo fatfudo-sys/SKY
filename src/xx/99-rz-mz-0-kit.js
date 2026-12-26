@@ -140,13 +140,18 @@
     Z.up(b, iu, -.5, H * .8, .42);
   };
 
+  // 火舌（(x, y, z) 炭面、s 大小）：下寬上尖、各自扭轉，高的在中間。遠級三片
+  Z.flames = function (b, lod, x, y, z, s) {
+    const far = lod >= 2, r = rng(.713), nf = far ? 3 : lod ? 4 : 8; b.mat(M.GLOW, C.fire);
+    for (let i = 0; i < nf; i++) { const q = far ? i * .16 : i / nf, h = (1.95 - 1.05 * q + .35 * r()) * s, w = (far ? .48 : .36 - .16 * q) * s, a = i * 2.4, o = far ? 0 : .34 * Math.sqrt(q) * s, bx = (r() - .5) * .5 * s; b.push(x + cos(a) * o, y, z + sin(a) * o, i * (far ? 1.05 : 1.13)); b.sheet((u, v) => { const g = v < .22 ? .72 + .28 * sin(v / .22 * PI / 2) : Math.pow(Math.max(0, 1 - (v - .22) / .78), .85) + .03; return [(u - .5) * 2 * w * g + bx * v * v + (far ? 0 : .09 * s * sin(v * 6 + i)), v * h, (u - .5) * (u - .5) * .3 * g + .07 * s * sin(v * 5 + i * 2)]; }, far ? 1 : 2, far ? 3 : lod ? 4 : 6, .5, h, (u, v) => Math.min(1, .02 + v * .80 + .5 * v * Math.abs(u - .5))); b.pop(); }
+  };
   // ---- 大火盆：石座 + 鐵盆 + 火；s 尺寸（1 → 盆口約 1.3 公尺寬、全高約 2.6）。燈請另外呼叫 Z.fire() ----
   Z.brazier = function (b, lod, x, y, z, s) {
     if (lod === 3) { b.box(x, y, z, 1.1 * s, 1.9 * s, 1.1 * s, { skip: 4 }); return; } b.mat(M.ASHLAR, C.stone).aux(2); b.tbox(x, y - .3, z, 1.35 * s, 1.35 * s, .95 * s, .95 * s, .9 * s + .3, { a0: .55 }); b.mat(M.STONE, C.pale, .8); b.box(x, y + .86 * s, z, 1.15 * s, .16 * s, 1.15 * s, { ch: .03, skip: 0 });
     b.mat(M.IRON, C.iron, .8); if (lod < 2) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.push(x, y, z, a); b.beam([0, 1.55 * s, .52 * s], [0, 2.15 * s, .84 * s], .07 * s, .10 * s, { w1: .02, h1: .02 }); b.pop(); } const k = b.ck; b.ck = 7;
-    if (lod === 2) { b.tbox(x, y + 1.0 * s, z, .5 * s, .5 * s, 1.3 * s, 1.3 * s, .62 * s, { skip: 12 }); b.mat(M.GLOW, C.fire).aux(0); b.tbox(x, y + 1.55 * s, z, .95 * s, .95 * s, .10 * s, .10 * s, 1.15 * s, { skip: 4 }); b.ck = k; return; }
+    if (lod === 2) { b.tbox(x, y + 1.0 * s, z, .5 * s, .5 * s, 1.3 * s, 1.3 * s, .62 * s, { skip: 12 }); Z.flames(b, 2, x, y + 1.50 * s, z, s); b.ck = k; return; }
     b.lathe(x, y + 1.0 * s, z, [[.16 * s, 0], [.42 * s, .10 * s], [.62 * s, .40 * s], [.68 * s, .62 * s], [.60 * s, .58 * s], [0, .50 * s]], lod ? 8 : 16); const r = rng(.413); for (let i = 0; i < (lod ? 5 : 12); i++) { const a = r() * TAU, q = Math.sqrt(r()) * .46 * s; b.mat(i % 3 ? M.SOIL : M.GLOW, i % 3 ? [.12, .09, .08] : [1, .30, .08], .8).aux(0); b.lump(x + cos(a) * q, y + 1.55 * s, z + sin(a) * q, .12 * s, .09 * s, .11 * s, 5, 3, .2, r); }
-    b.mat(M.GLOW, C.fire); const nf = lod ? 4 : 8; for (let i = 0; i < nf; i++) { const q = i / nf, h = (1.95 - 1.05 * q + .35 * r()) * s, w = (.36 - .16 * q) * s, a = i * 2.4, o = .34 * Math.sqrt(q) * s, bx = (r() - .5) * .5 * s; b.push(x + cos(a) * o, y + 1.50 * s, z + sin(a) * o, i * 1.13); b.sheet((u, v) => { const g = v < .22 ? .72 + .28 * sin(v / .22 * PI / 2) : Math.pow(1 - (v - .22) / .78, .85) + .03; return [(u - .5) * 2 * w * g + bx * v * v + .09 * s * sin(v * 6 + i), v * h, (u - .5) * (u - .5) * .3 * g + .07 * s * sin(v * 5 + i * 2)]; }, 2, lod ? 4 : 6, .5, h, (u, v) => Math.min(1, .02 + v * .80 + .5 * v * Math.abs(u - .5))); b.pop(); } b.ck = k;   /* 火舌：下寬上尖、各自扭轉，高的在中間 */
+    Z.flames(b, lod, x, y + 1.50 * s, z, s); b.ck = k;
   };
   Z.fire = (d, s, h, x, y, z, k, o) => Z.lamp(d, s, h, x, y + 2.3 * k, z, Object.assign({ R: 9 * Math.sqrt(k), k: 1.15, h: .62 * k, c: LC.fire, ck: 7 }, o));
 

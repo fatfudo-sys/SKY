@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const XX = window.XX, Z = XX && XX.mz, K = XX && XX.qzKit; if (!Z || !K) return;
-  const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, PI = Math.PI, sst = Z.sst, lerp = Z.lerp, clamp = Z.clamp, A = Z.air || (Z.air = { k: 0, q: 1, calm: 0 }); A.thin = .72;
+  const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, PI = Math.PI, sst = Z.sst, lerp = Z.lerp, clamp = Z.clamp, A = Z.air || (Z.air = { k: 0, q: 1, calm: 0 }); A.thin = .80;
   const MC = [750, -100], R0 = 100, R1 = 260, AC0 = Z.W(0, 0);
   // 夜、昏、晝三組：zen 天頂、hor 地平、hs 紅月（日）那一側的地平、amb 環境光、mist 低霧、cl 雲光、fog 霧濃倍率。sun：夜＝紅月的光；昏、晝＝乘在日光上
   const P3 = A.pal = {
@@ -13,17 +13,17 @@
     d: { zen: [.150, .110, .165], hor: [.23, .13, .155], hs: [.88, .38, .22], sun: [1.10, 1.05, 1.12], amb: [.40, .40, .58], mist: [.20, .145, .20], cl: [.80, .33, .19], fog: .8, sat: .94, mk: .30 },
     y: { zen: [.30, .295, .335], hor: [.60, .53, .52], hs: [.84, .68, .58], sun: [1.05, .98, .96], amb: [.385, .385, .435], mist: [.62, .54, .53], cl: [.86, .74, .70], fog: 1.1, sat: .96, mk: .6 }
   };
-  const LOW = [.72, .80, .84];   // 低畫質的地面沒有裂紋與影層次，紅月照上去會泛粉：壓暗、少一點紅
+  const LOW = [.88, .97, 1.02];   // 低畫質的地面沒有裂紋與影層次，紅月照上去會泛粉：壓暗、少一點紅
   const T = { zen: [0, 0, 0], hor: [0, 0, 0], hs: [0, 0, 0], sun: [0, 0, 0], amb: [0, 0, 0], mist: [0, 0, 0], cl: [0, 0, 0] }, KEY = Object.keys(T), O = { amb: [0, 0, 0], sun: [0, 0, 0] }, SD = [0, 0, 0], MD = [0, 1, 0];
   const YAW = A.yaw = 195 * PI / 180, LYAW = 118 * PI / 180, LEL = .66, LDIR = [sin(LYAW) * cos(LEL), sin(LEL), cos(LYAW) * cos(LEL)];
   A.light = l => {
     A.k = A.moon = 0; K.poolK = 1; const e = S.cam && S.cam.pos; if (!e || !l.amb || !l.sun || !l.hor || XX.interior && XX.interior.active) return; const d = A.dist = hyp(e[0] - MC[0], e[2] - MC[1]); A.night = 1 - sst(-10, -4, l.alt);
     // 飛舟、御劍從外面來：半空的霧減薄，三、四百公尺外就看得見黑城（只在離地高處，地上的人看到的不變）
-    { const w = sst(-90, -66, e[1]) * (1 - sst(-24, -8, e[1])) * (1 - sst(430, 760, d)) * sst(60, R1, d); if (w > 0) { l.fogK = (l.fogK == null ? 1 : l.fogK) * (1 - A.thin * w); if (l.xa) l.xa[1] *= 1 - A.thin * w; } }
+    { const w = sst(-90, -66, e[1]) * (1 - sst(-24, -8, e[1])) * (1 - sst(430, 760, d)) * sst(60, R1, d); if (w > 0) { l.fogK = (l.fogK == null ? 1 : l.fogK) * (1 - A.thin * w); if (l.xa) l.xa[1] *= 1 - .985 * w; } }
     if (d > R1) return;
     const near = 1 - sst(26, 66, hyp(e[0] - AC0[0], e[2] - AC0[1])), k = A.k = (1 - sst(R0, R1, d)) * (1 - sst(-30, -12, e[1])) * (1 - .15 * A.calm * near); A.q = 1 - .6 * A.calm * near; if (k < .002) return; K.poolK = 1 - .52 * k;   // 光池是按「中灰的面」算的，照在黑石上會變粉：城寨裡減半
     const n = A.night, y = sst(3, 13, l.alt), u = 1 - n - y; let fg = 0, sa = 0, mk = 0; for (const [p, w] of [[P3.n, n], [P3.d, u], [P3.y, y]]) { fg += p.fog * w; sa += p.sat * w; mk += p.mk * w; } for (const q of KEY) for (let i = 0; i < 3; i++) T[q][i] = P3.n[q][i] * n + P3.d[q][i] * u + P3.y[q][i] * y;
-    const mix = (a, b) => { for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k; }, pal = XX.atmo && XX.atmo.palette; for (let i = 0; i < 3; i++) O.amb[i] = l.amb[i]; if (K.tier() === 0) for (let i = 0; i < 3; i++) T.amb[i] = lerp(T.amb[i], T.amb[i] * [.74, .76, .74][i], n); mix(O.amb, T.amb); l.amb = O.amb; mix(l.zen, T.zen); mix(l.hor, T.hor); mix(l.horSun, T.hs); mix(l.mist, T.mist); if (pal) { mix(pal.cl, T.cl); pal.sat = lerp(pal.sat, sa, k); }
+    const mix = (a, b) => { for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k; }, pal = XX.atmo && XX.atmo.palette; for (let i = 0; i < 3; i++) O.amb[i] = l.amb[i]; if (K.tier() === 0) for (let i = 0; i < 3; i++) T.amb[i] = lerp(T.amb[i], T.amb[i] * [.94, .96, .96][i], n); mix(O.amb, T.amb); l.amb = O.amb; mix(l.zen, T.zen); mix(l.hor, T.hor); mix(l.horSun, T.hs); mix(l.mist, T.mist); if (pal) { mix(pal.cl, T.cl); pal.sat = lerp(pal.sat, sa, k); }
     // 夜裡主光換成紅月：換方向的那一刻（k = .5）亮度是 0，不會跳
     const nt = l.keySun ? 0 : 1 - sst(-8.5, -5.2, l.alt); if (nt > 0) { const w = Math.abs(2 * k - 1), r = k > .5; for (let i = 0; i < 3; i++) O.sun[i] = (r ? P3.n.sun[i] * nt * (.6 + .4 * A.q) * (K.tier() ? 1 : LOW[i]) : l.sun[i]) * w; l.sun = O.sun; if (r) l.dir = LDIR; } else { for (let i = 0; i < 3; i++) O.sun[i] = l.sun[i] * lerp(1, l.keySun ? T.sun[i] : 1, k); l.sun = O.sun; for (let i = 0; i < 3; i++) l.disk[i] *= 1 - .45 * k; }
     if (l.cs0) l.cs0[3] *= 1 - k; l.fogK = (l.fogK == null ? 1 : l.fogK) * lerp(1, fg, k); if (l.xa) { l.xa[0] = lerp(l.xa[0], Z.L.altar.h + Z.OY - 9, k); l.xa[1] *= lerp(1, mk * (.5 + .5 * A.q), k); }
