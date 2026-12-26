@@ -62,7 +62,7 @@ export const BEARDS = {
 /** 記號：畫法在 head_kit.js。可以疊兩三樣，用 + 連起來：mark: 'k_tear+k_dimple' */
 export const MARKS = {
   k_tear: { name: '淚痣', who: KID }, k_lipmole: { name: '唇邊痣', who: ALL }, k_dimple: { name: '酒窩', who: KID }, k_freckle: { name: '雀斑', who: KID }, k_sun: { name: '曬斑', who: KID }, k_browscar: { name: '斷眉疤', who: ALL },
-  k_nosescar: { name: '鼻梁橫疤', who: ALL }, k_cheekscar: { name: '頰上舊疤', who: ALL }, k_wavescar: { name: '水紋疤', who: ALL }, k_huadian: { name: '眉心花鈿', who: ALL }, k_tired: { name: '眼下淡青', who: ALL }, k_fang: { name: '虎牙', who: KID }, k_xuewen: { name: '鬢角血紋', who: [] },
+  k_nosescar: { name: '鼻梁橫疤', who: ALL }, k_cheekscar: { name: '頰上舊疤', who: ALL }, k_wavescar: { name: '水紋疤', who: ALL }, k_huadian: { name: '眉心花鈿', who: ALL }, k_tired: { name: '眼下淡青', who: ALL }, k_fang: { name: '虎牙', who: KID },
 };
 /** 年紀線四級；at：哪些階段能用（青年一律沒有） */
 export const AGES = { a_none: { name: '無', who: ALL, at: ['adult'] }, a_light: { name: '淡', who: ALL, at: ['adult'] }, a_mid: { name: '中', who: ALL, at: ['adult', 'elder'] }, a_deep: { name: '深', who: ['e'], at: ['elder'] } };
@@ -83,5 +83,5 @@ export function dress(s, sel = {}, T = {}) {
   const beard = BEARDS[sel.beard || T?.beard], marks = markList(sel.mark || T?.mark || '') || [], ai = Object.keys(AGES).indexOf(sel.age || T?.age), paint = { ...s.paint }, brow = { ...s.brow };
   if (beard) paint.stubble = (!sel.beard && T.paint?.stubble) || beard.paint; if (ai >= 0) { paint.fold = [0, 0.12, 0.26, 0.36][ai]; paint.bag = [0.1, 0.4, 0.8, 1.1][ai]; }
   if (marks.includes('k_browscar')) brow.notchR = [0.62, 0.030];
-  return { ...s, brow, paint, marks, one: T?.one, smudge: T?.smudge, odd: T?.odd, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
+  return { ...s, brow, paint, marks, one: T?.one, smudge: T?.smudge, odd: T?.odd, vein: T?.vein, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
 }
