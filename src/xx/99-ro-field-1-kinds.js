@@ -6,11 +6,12 @@
 const XX = window.XX, IN = XX && XX.interior, Kt = IN && IN.kit; if (!Kt || !Kt.parts || !XX.farm) return;
 const { M, C, parts: Q } = Kt, PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, D = IN.kind, rng = Q.rng;
 const RX = [-.712, -.356, 0, .356, .712], GA = 2.39996;
-let base = 0, SWK = 60;      // base：這一株的根在多高；SWK：軟硬
+let base = 0, SWK = 60, LO = 0;      // base：這一株的根在多高；SWK：軟硬
 const sw = y => clamp(Math.pow(Math.max(0, y - base), 1.5) * SWK + 1, 1, 90), mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k], mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const leafM = (b, c, k) => b.mat(M.LEAF, c, k), solid = (b, c, k) => b.mat(M.CLOTH, c, k);
 // 一條葉：中線 P(t)、寬 W(t)、橫向 (sx, sz)，n 段；cup 中間凹下去多少
 function rib(b, P, W, a, n, cup) {
+  if (LO) { n = Math.min(n, 2); cup = 0; }      // 田很多時：葉片數不變，每片少折一次
   const nx = -sin(a), nz = cos(a), i0 = b.nv, m = cup ? 3 : 2; b.need((n + 1) * m, n * (m - 1) * 6);
   for (let j = 0; j <= n; j++) { const t = j / n, p = P(t), q = P(Math.min(1, t + .02)), o = P(Math.max(0, t - .02)), w = W(t) / 2; let tx = q[0] - o[0], ty = q[1] - o[1], tz = q[2] - o[2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; let ux = ty * nz, uy = tz * nx - tx * nz, uz = -ty * nx; const e = uy < 0 ? -1 : 1; ux *= e; uy *= e; uz *= e;
     b.cw = sw(p[1]); for (let i = 0; i < m; i++) { const s = m === 3 ? i - 1 : i * 2 - 1, k = cup ? cup * w * Math.abs(s) : 0, tl = cup ? -s * .5 : 0; b.V(p[0] + nx * s * w + ux * k, p[1] + uy * k, p[2] + nz * s * w + uz * k, ux + nx * tl, uy, uz + nz * tl, nx, 0, nz, s * w, t * .2, 1); } }
@@ -18,6 +19,7 @@ function rib(b, P, W, a, n, cup) {
 }
 // 沿曲線的管（莖、穗、根、果柄）；R(t) 半徑
 function tube(b, P, R, seg, n, ao) {
+  if (LO) { seg = Math.min(seg, 3); n = Math.ceil(n / 2); }
   const i0 = b.nv; b.need((n + 1) * (seg + 1), n * seg * 6); let v = 0;
   for (let j = 0; j <= n; j++) { const t = j / n, p = P(t), q = P(Math.min(1, t + .02)), o = P(Math.max(0, t - .02)); let ax = q[0] - o[0], ay = q[1] - o[1], az = q[2] - o[2]; const l = Math.hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; let sx = az, sy = 0, sz = -ax, k = Math.hypot(sx, sz); if (k < .2) { sx = 0; sy = -az; sz = ay; k = Math.hypot(sy, sz) || 1; } sx /= k; sy /= k; sz /= k; const ux = ay * sz - az * sy, uy = az * sx - ax * sz, uz = ax * sy - ay * sx, r = R(t);
     b.cw = sw(p[1]); for (let i = 0; i <= seg; i++) { const a = i / seg * TAU, c = cos(a), s = sin(a), nx = sx * c + ux * s, ny = sy * c + uy * s, nz = sz * c + uz * s; b.V(p[0] + nx * r, p[1] + ny * r, p[2] + nz * r, nx, ny, nz, ax, ay, az, i / seg * .1, v, ao || 1); } v += .05; }
@@ -27,7 +29,7 @@ const bent = (A, a, up, l, dr) => t => { const e = up - dr * t; return [A[0] + c
 const LW = w => t => w * Math.pow(sin(PI * clamp(.08 + t * .92, 0, 1)), .8), BW = w => t => w * (1 - Math.pow(t, 2.2)) + .002;
 const lf = (b, A, a, up, l, w, dr, n, cup) => rib(b, bent(A, a, up, l, dr), LW(w), a, n || 3, cup);
 const stem = (b, A, B, r, r1, n) => tube(b, t => [lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)], t => lerp(r, r1 == null ? r * .6 : r1, t), 4, n || 2);
-const ball = (b, x, y, z, r, ry, rz, r0, s, g) => { b.cw = sw(y); b.lump(x, y, z, r, ry || r, rz || r, s || 7, g || 5, 0, r0 || Math.random); };
+const ball = (b, x, y, z, r, ry, rz, r0, s, g) => { b.cw = sw(y); b.lump(x, y, z, r, ry || r, rz || r, LO ? Math.min(s || 7, 4) : s || 7, LO ? 3 : g || 5, 0, r0 || Math.random); };
 const petals = (b, x, y, z, r, n, up, w, a0, sg) => { for (let k = 0; k < n; k++) { const a = (a0 || 0) + k / n * TAU; if (sg) rib(b, bent([x, y, z], a, up, r, up * .5), t => (w || r * .6) * (.35 + .65 * t), a, 1); else lf(b, [x, y, z], a, up, r, w || r * .6, up * .7, 2); } };
 const disc = (b, x, y, z, r, s, a0, gap, wav) => { const i0 = b.nv, g = gap || 0; b.need(s + 2, s * 3); b.V(x, y, z, 0, 1, 0, 1, 0, 0, 0, 0, 1); for (let i = 0; i <= s; i++) { const a = (a0 || 0) + g / 2 + i / s * (TAU - g), k = r * (1 + (wav || 0) * sin(i * 2.4)); b.V(x + cos(a) * k, y + (wav || 0) * r * .5 * (1 + sin(i * 1.7)), z + sin(a) * k, 0, 1, 0, 1, 0, 0, cos(a) * k, sin(a) * k, .8); } for (let i = 0; i < s; i++) b.T(i0, i0 + i + 2, i0 + i + 1); };
 const glow = (b, c, k) => b.mat(M.GLOW, c, k).aux(0).circ(7);
@@ -143,7 +145,7 @@ function crop(b, id, s, L) {
     A.forEach((p, i) => { base = 0; const e = c.at ? 0 : .03; b.push(p[0] + (r() - .5) * e, .088, p[1] + (r() - .5) * e * 1.6, r() * TAU); c.g(b, s, r, L, i); b.pop(); }); }
   base = 0; SWK = S0; b.circ(0).aux(0);
 }
-D('f_crop', { size: [2, 2], h: 1, layer: 'rug', walk: 1, contact: 0, lod: 2, key: o => o.c + '|' + (o.n | 0), build(b, o, lod) { crop(b, o.c, o.n | 0, lod); } });
+D('f_crop', { size: [2, 2], h: 1, layer: 'rug', walk: 1, contact: 0, lod: 2, key: o => o.c + '|' + (o.n | 0), build(b, o, lod) { LO = lod > 1 ? 1 : 0; try { crop(b, o.c, o.n | 0, lod ? 1 : 0); } finally { LO = 0; } } });
 
 // ---- 濕土：壟面變深、溝裡留一線水 ------------------------------------------------------------------------------------------------------------
 D('f_wet', { size: [2, 2], h: .12, layer: 'rug', walk: 1, contact: 0, lod: 2, shadow: false, key: () => '0', build(b, o, lod) {

@@ -47,7 +47,7 @@ XX.onReady(() => {
   H.item('big_table', { name: '林岫的大案', k: 'j_bigtable', cat: 'furn', sz: 'l', el: '木', cost: {}, style: 'jade', one: 1, gift: 1, text: '林岫從山下扛上來的賀禮。門太窄，先擺在銀杏樹下，擺著擺著就不想搬了' }); const R = H.rooms.di; if (R) R.start.push({ item: 'big_table', at: [32, 9.5], r: 0 });
   if (!H.sample) return; const T = H.TIERS, no = T.findIndex(t => t.id === 'di');
   // 書樓臥雲：床與妝台搬進藏雲樓，正堂東間成了琴室
-  const ALT = { bed_farm: [13.75, 1.75, 34.25, 5.25, 0], dresser: [14.75, 3, 29.25, 3, 1], rug_small: [13, 3, 32.5, 5.5], j_desk: [33, 3.75, 17.5, 4, 0], j_chair: [34, 3.75, 17.5, 3.25, 0], j_vase: [33, 4.25, 17.75, 4], j_rug: [31.25, 4, 13, 3.25], j_scroll: [34.75, 6, 13.75, 1.25, 0], cushion_indigo: [31, 3.25, 31, 5.25] };
+  const ALT = { bed_farm: [13.75, 1.75, 34.25, 5.25, 0], dresser: [14.75, 3, 29.25, 3, 1], rug_small: [13, 3, 32.5, 5.5], j_desk: [33, 3.75, 17.5, 4, 0], j_chair: [34, 3.75, 17.5, 3.25, 0], j_vase: [33, 4.25, 17.75, 4], j_rug: [31.25, 4, 13, 3.25], j_scroll: [34.75, 6, 14.75, 4.5, 3], cushion_indigo: [31, 3.25, 31, 5.25] };
   const get = alt => { const o = []; for (let k = 0; k <= no; k++) for (const q of H.rooms[T[k].id].start) { let p = SK.at3(q), r = p[2] != null ? p[2] : q.r | 0; const m = alt && ALT[q.item]; if (m && near(m[0], q.at[0]) && near(m[1], q.at[1])) { p = [m[2], m[3]]; if (m[4] != null) r = m[4]; } o.push([q.item, Math.round(p[0] * 4), Math.round(p[1] * 4), r]); } return { o, f: [], w: [], k: {}, t: [] }; };
   H.sample('di', { n: '剛搬來的樣子', text: '宗門交到你手上時的模樣。', get: () => get(0) }); H.sample('di', { n: '書樓臥雲', text: '床與妝台搬進藏雲樓，枕著書睡；書案挪到正堂東間，正屋鋪上雲毯待客。', get: () => get(1) });
 }, 'sect:earth');
