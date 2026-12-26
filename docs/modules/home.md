@@ -11,19 +11,24 @@
 | `src/xx/99-rp-sect-1-kit.js` | 宗門洞府的零件：山壁、溪澗、瀑、石室、院門、宗門石燈，以及十幾件新家具：`XX.home.sect`（下稱 `SK`） |
 | `src/xx/99-rp-sect-2-huang.js` | 第二階：黃階「雲棲小院」（`home-huang`） |
 | `src/xx/99-rp-sect-3-xuan.js` | 第三階：玄階「聽竹別院」（`home-xuan`） |
+| `src/xx/99-rp-sect-6-di.js`、`-7-earth.js`、`-8-earthgate.js` | 第四階：地階「杏雲山院」（`home-di`），見 [home-earth.md](home-earth.md) |
 | `src/xx/99-rp-sect-4-move.js` | 什麼時候搬家、交鑰匙的一幕、擴地、住處總覽、現成擺法 |
 | `src/xx/99-rp-sect-5-outside.js` | 宗門地圖上的兩座院子、門、小地圖上的「家」 |
 | `src/xx/99-rq-fac-1-looks.js` | 設施每一級的樣子、三座新設施、木人、書房案，與它們的煙、火星、靈光 |
 | `src/xx/99-rq-fac-2-rules.js` | 設施的好處與用處：安眠、住處靈氣、自家丹爐、木人練功、蓋好擺哪裡 |
 | `src/xx/99-rq-fac-3-panel.js` | 「設施」一頁（蓋與升級）與動工的一幕 |
+| `src/xx/99-rv-over.js` | 住處總覽的「今天的院子」 |
+| `src/xx/99-rv-live.js` | 靈獸、傀儡、客人走著互相讓路 |
+| `src/xx/99-rv-keep.js` | 搬家、擴地後被新房子壓到的田與設施，進門時換個位子擺回去 |
+| `tools/test-home.mjs`、`tools/home-saves.json` | 家園流程測試與五份舊存檔 |
 
 自己的模組檔名排在 `99-rn-home-3-ui.js` 之後，或把登記寫在 `XX.onReady` 裡。
 
 ## 現在有什麼
 
-- 住得進去的有三階：小鎮木屋（`shen-home`，16 公尺）、黃階雲棲小院（`home-huang`，20 → 24）、玄階聽竹別院（`home-xuan`，26 → 32）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
-- 地、天兩階只有資料，還沒有房間。內門以上的身分目前住玄階。
-- 設施十四種都有等級、花費與說明。玄階以前能蓋的都有樣子與升級畫面，只有獸欄、會客亭還沒有東西可擺（清單裡不出現）；四、五級目前沿用三級的樣子。
+- 住得進去的有四階（地階見 [home-earth.md](home-earth.md)）：小鎮木屋（`shen-home`，16 公尺）、黃階雲棲小院（`home-huang`，20 → 24）、玄階聽竹別院（`home-xuan`，26 → 32）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
+- 天階只有資料，還沒有房間。第 27 回（內門）起住地階，親傳目前也住地階。
+- 設施十四種都有等級、花費與說明。玄階以前能蓋的都有樣子與升級畫面。
 - 庫房的貨物（收成）有存取函式，還沒有面板；家具在佈置模式的「收納」分類裡看得到。
 
 ## 佈置模式的操作
@@ -80,6 +85,27 @@
 - `HOME.stat()` 多了 `five`（每行 [件數, 坐對的件數]）、`bed`、`door`、`aFrom`、`fFrom`。`HOME.feng.toggle()` 開關九宮，`rows()` 給總覽卡片。角色面板「其他加成」列「洞府靈韻」。
 - 佈置模式畫地面的外掛：`PM.over.push(fn(quad, stand))`，畫在佔地格下面。
 
+## 院子裡的人與獸互相讓路（`99-rv-live.js`）
+
+- `HOME.live.units()`：走動的靈獸、傀儡、客人。`HOME.live.taken(x, z, 自己, 半徑)`：這一點有沒有別人站著，挑落腳處時先問一聲。
+- 每一幀最後跑：兩個走著的快碰上時往自己的右邊讓半步，只在 `IN.clear` 走得直、`IN.reachable` 站得住時才讓。擠了 2.5 秒還過不去就側身穿過 1.6 秒，不會卡住。`stats.hit`、`stats.ghost` 是讓過與穿過的次數。
+- 主角不受影響：靈獸與客人會讓開，但不推人。
+
+## 今天的院子（`99-rv-over.js`）
+
+住處總覽最上面一排：靈田、田傀儡、五行靈渠、靈獸、會客亭、庫房，各說一句現在的樣子，按下去就到那一頁。還沒蓋的不出現。要加一張：`HOME.today.push(() => 卡片或 null)`，卡片格式與 `HOME.panel.reg` 的項目一樣。開著時每五秒更新。
+
+## 不會弄丟東西
+
+- 房間變了以後 `HOME.laid()` 逐件重驗。放不下的家具收進庫房並說一聲；**田與設施**記進 `HOME.data('move').back`，下一次 `interiorEnter` 由 `99-rv-keep.js` 找新位子擺回去，編號、作物、品級照舊，真的沒地方才收著。
+- 改到搬家、擴地、設施位置、田契時，一定要跑 `tools/test-home.mjs`。
+
+## 測試
+
+`node tools/test-home.mjs --file 建好的.html [--only 部分]`，有錯時結束碼 1。部分：`ranks`（小屋、黃、玄、內門、親傳五份舊存檔各讀一次、搬家、存、再讀）、`build`（從空的地階把十四種設施全蓋起來）、`canal`、`crowd`（兩種大小各走幾分鐘：不穿牆、不瞬移、很少重疊）、`place`、`away`（離開八小時、三天、時鐘往回調）、`over`、`deeds`、`samples`、`boot`（真的重開網頁兩次，慢）。讀檔平常走 `saveModeChanged` 重讀，不重開網頁；`--hard 1` 每次都重開。手把的部分在 `tools/test-pad.mjs --only home`。
+
+`tools/home-saves.json` 是用上一版遊戲玩出來的存檔，存檔格式改了也不要重做，要讓它們照樣讀得進來。
+
 ## 給其他模組
 
 `HOME` 就是 `XX.home`，`IN` 是 `XX.interior`。
@@ -133,9 +159,11 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 佈置模式：`HOME.place.open('furn')`、`.close(true)`、`.pick(o)`、`.take('stool')`、`.setCur(x, z)`、`.put()`、`.rotate(1)`、`.stow()`、`.cancel()`、`.undo()`、`.redo()`、`.useBrush('floor' | 'wall', 款)`、`.savePreset(i, 名字)`、`.applyPreset(p)`；加現成的擺法：`HOME.sample('huang', { n, text, get: () => ({ o, f, w, t, k }) })`。
 
+現成的擺法（`HOME.sample(階, { n, text, get })`）只動家具：沒寫到的設施與田留在原地，擋到了先往旁邊挪，沒地方挪就讓擋著的家具收進庫房。玩家自己存的範本照存的樣子還原。
+
 ### 搬家（`99-rp-sect-4-move.js`）
 
-- `SK.due()`：照劇情該住哪一階。入宗 → `huang`；第 22 回起 → `xuan`。舊存檔讀進來也是看這個，直接到位，中間每一階附的家當都會補上。
+- `SK.due()`：照劇情該住哪一階。入宗 → `huang`；第 22 回起 → `xuan`；第 27 回起（受封內門）→ `di`。舊存檔讀進來也是看這個，直接到位，中間每一階附的家當都會補上。
 - 每 1.5 秒看一次；戰鬥、對話、演出、在房間裡時先等著。`SK.move(to?)` 做搬家、出橫幅，並在 `HOME.data('move')` 記下還沒交鑰匙。
 - 第一次走進新家時演交鑰匙：`SK.scene { on, begin(tier), next(), skip() }`，畫面是 `#hmM`。任何鍵、點畫面、A 是下一句；Esc、「略過」、B 直接結束。演出時 `HOME.hush` 為真，收進庫房之類的通知先留著，演完由 `HOME.tell()` 說。兩人站的位置寫在 `AT`，被玩家的東西佔了會自己往旁邊讓。
 - `HOME.promote(to)` 的規則：
@@ -151,7 +179,7 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 `HOME.mapSpot()` 回傳現在的家在宗門地圖上的 `{ x, z, name, town? }`，小地圖與輿圖用它畫屋子記號。外面的院子由 `XX.qzKit` 畫，碰撞、遠近、夜燈都歸它管；院子範圍裡的樹在 `XX.onReady` 時移掉。
 
-測試：網址加 `#huang` 或 `#xuan` 開始遊戲後直接住進去。
+測試：網址加 `#huang`、`#xuan` 或 `#di` 開始遊戲後直接住進去。
 
 ### 蓋下一階的房間
 

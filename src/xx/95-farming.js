@@ -180,14 +180,14 @@ const env = (el, h, n) => (inSeason(el, n) ? 1.1 : 1) * (!!DAYEL[el] !== night(h
 const worldH = ms => { const d = ms / 3600000; return [(d - Math.floor(d)) * 24, Math.floor(d)]; };
 function rateNow(p, st) { if (st.first) return 1; const c = CROPS[st.crop]; return Math.min(CAP, fixedRate(p, c, st) * env(c.el, S.tod, dayN())); }
 const needOf = st => st.first ? cfg.first : CROPS[st.crop].growSec;
-// 從 st.t 走到 t：短的用現在的日夜；離線一大段時，連線照世界時辰一分一分走，單機的鐘離線不走，用一天的平均
+// 傳回用不完的秒數（熟了以後剩下的，傀儡接著種要用）。從 st.t 走到 t：短的用現在的日夜；離線一大段時，連線照世界時辰一分一分走，單機的鐘離線不走，用一天的平均
 function advance(p, st, t) {
-  const need = needOf(st); let dt = (t - st.t) / 1000; st.t = t; if (!(dt > 0) || st.p >= need) return;
-  if (st.first || dt < 90) { st.p = Math.min(need, st.p + dt * rateNow(p, st)); return; }
-  const c = CROPS[st.crop], f = fixedRate(p, c, st);
-  if (online()) { let a = t - dt * 1000; while (dt > 0 && st.p < need) { const q = Math.min(60, dt), w = worldH(a); st.p += q * Math.min(CAP, f * env(c.el, w[0], w[1])); a += q * 1000; dt -= q; } }
-  else { const D = XX.day, d = D ? (D.nightFrom - D.dayFrom) / 24 : .6; st.p += dt * Math.min(CAP, f * (inSeason(c.el, dayN()) ? 1.1 : 1) * (1 + .1 * (DAYEL[c.el] ? d : 1 - d))); }
-  st.p = Math.min(need, st.p);
+  const need = needOf(st); let dt = (t - st.t) / 1000; st.t = t; if (!(dt > 0) || st.p >= need) return Math.max(0, dt) || 0;
+  if (st.first || dt < 90) { const r = rateNow(p, st), v = st.p + dt * r; st.p = Math.min(need, v); return v > need ? (v - need) / r : 0; }
+  const c = CROPS[st.crop], f = fixedRate(p, c, st); let left = 0;
+  if (online()) { let a = t - dt * 1000; while (dt > 0 && st.p < need) { const q = Math.min(60, dt), w = worldH(a), r = Math.min(CAP, f * env(c.el, w[0], w[1])); st.p += q * r; a += q * 1000; dt -= q; if (st.p > need) left = dt + (st.p - need) / r; } }
+  else { const D = XX.day, d = D ? (D.nightFrom - D.dayFrom) / 24 : .6, r = Math.min(CAP, f * (inSeason(c.el, dayN()) ? 1.1 : 1) * (1 + .1 * (DAYEL[c.el] ? d : 1 - d))); st.p += dt * r; if (st.p > need) left = (st.p - need) / r; }
+  st.p = Math.min(need, st.p); return left;
 }
 // 還要多久：往前走著算，日夜會換
 function remain(p, st) {
@@ -274,18 +274,22 @@ function tend(p, k) { const st = cropOf(p); if (!st) return false; advance(p, st
 const QT = [{ id: 'common', label: '凡品', prefix: '', tier: 0, color: '#e6f5e8', mult: 1 }, { id: 'fine', label: '中品', prefix: '良・', tier: 1, color: '#7ee8c4', mult: 1.25 }, { id: 'superior', label: '上品', prefix: '優・', tier: 2, color: '#7ec8ff', mult: 1.6 }, { id: 'perfect', label: '極品', prefix: '極・', tier: 3, color: '#ffd86b', mult: 2.1 }];
 const beastV = (p, job) => { const H = p.home && HM(); return H && H.beast ? H.beast.val(job) : 0; };      // 院裡靈獸的工作（99-rt-beast-1-core.js）
 const seedBack = (p, st) => { const l = p.home && HM().level ? HM().level('nursery') : 0; return Math.min(.5, .25 + .05 * p.tier + (st.fertilized ? .05 : 0) + (l >= 4 ? .1 : l >= 3 ? .05 : 0) + beastV(p, 'weed')); };
-function reap(p, o) {      // 收一塊（不說話）
+function reap(p, o) {      // 收一塊（不說話）。o：{ puppet 傀儡代收（修為一半）, give(編號, 幾份, 星) 收到哪裡, quiet 不冒字 }
   const st = cropOf(p), c = CROPS[st.crop], wg = WG(), rlm = RLM(), rel = relOf(c.el, p.el), X = p.home ? HX : p.x, Z = p.home ? HZ : p.z, D = day();
   const qB = .05 * (p.tier - 1) + (rel.qualBonus || 0) + (st.fertilized ? .12 : 0) + (st.watered ? .04 : 0); let q = QT[0];
   if (wg && wg.rollQuality) { q = wg.rollQuality(undefined, X, Z) || q; if (qB >= .12 && q.tier < 3 && Math.random() < Math.min(.5, qB)) q = QT[Math.min(3, q.tier + 1)]; }
-  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)); TL.give(c.id, qty, q.tier);
-  const seedRet = Math.random() < seedBack(p, st); if (seedRet) TL.give(c.seed, 1);
-  const k = (D.h < cfg.full ? 1 : cfg.over) * (o && o.puppet ? .5 : 1), xp = Math.max(1, Math.round(Math.max(6, c.xp * (.8 + POW[p.tier] * .25) * q.mult) * k)); D.h++;
+  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)), give = o && o.give || TL.give; give(c.id, qty, q.tier);
+  const seedRet = Math.random() < seedBack(p, st); if (seedRet) give(c.seed, 1, 0);
+  const dk = o && o.puppet ? 'ph' : 'h', k = ((D[dk] | 0) < cfg.full ? 1 : cfg.over) * (o && o.puppet ? .5 : 1), xp = Math.max(1, Math.round(Math.max(6, c.xp * (.8 + POW[p.tier] * .25) * q.mult) * k)); D[dk] = (D[dk] | 0) + 1;      // 傀儡收的另外數，不吃掉主人今天的份
   if (rlm && rlm.gain) { const tr = rlm.hasImmortal && rlm.hasImmortal() && rlm.state && rlm.state().focus === 'i' ? 'i' : 'm'; try { rlm.gain(xp, tr); } catch (e) { /* realm */ } }
   let g = 0; if (wg && wg.addXp) { const gr = wg.addXp(Math.max(1, Math.round(c.gxp * k)), 'node', { quality: q, x: X, z: Z }); g = gr ? gr.gain : 0; }
-  dropCrop(p); SF.stats.harvested = (SF.stats.harvested | 0) + 1; fx(p, 'harvest', c.el); say(p, q.prefix + c.name + ' ×' + qty, q.color, 1);
-  const r = { ok: true, plotId: p.id, cropId: c.id, qty, quality: q.id, label: q.label, seedRet, xp, gatherXp: g, over: k < 1 }; XX.emit('farmHarvest', r); return r;
+  dropCrop(p); SF.stats.harvested = (SF.stats.harvested | 0) + 1; fx(p, 'harvest', c.el); if (!(o && o.quiet)) say(p, q.prefix + c.name + ' ×' + qty, q.color, 1);
+  const r = { ok: true, plotId: p.id, cropId: c.id, qty, quality: q.id, label: q.label, seedRet, xp, gatherXp: g, over: k < 1 }; if (o && o.puppet) r.puppet = o.puppet; XX.emit('farmHarvest', r); return r;
 }
+// 傀儡收一塊、種一塊（種子由牠們自己扣）；at：從哪一刻開始長（補算離線的日子用，水也算澆了）
+const mostOf = c => c.qty[1] + 4;      // 一塊最多可能收幾份：庫房放不下這麼多就先不收
+function puppetReap(p, o) { const r = reap(p, o); saveState(); HM().save(); if (!o.quiet) changed(); return r; }
+function puppetSow(p, id, o) { const c = CROPS[id]; if (!c || cropOf(p) || c.tier > p.tier) return false; const t = o && o.at || now(); putCrop(p, { crop: c.id, p: 0, t, watered: !!(o && o.at), fertilized: false }); SF.stats.planted = (SF.stats.planted | 0) + 1; if (!(o && o.at)) autoWater(p); const st = cropOf(p); HM().save(); if (!(o && o.quiet)) { changed(); XX.emit('farmPlant', { plotId: p.id, cropId: c.id, rate: rateNow(p, st), puppet: o && o.puppet || 1 }); } return true; }
 function reapAll(L, o) {
   const R = L.map(p => reap(p, o)); if (!R.length) return R; const G = {}; let xp = 0, sd = 0, ov = 0, hm = 0; for (const r of R) { G[r.cropId] = (G[r.cropId] | 0) + r.qty; xp += r.xp; sd += r.seedRet ? 1 : 0; ov |= r.over ? 1 : 0; }
   for (const p of L) hm |= p.home | 0; saveState(); if (hm) HM().save(); changed();
@@ -332,7 +336,7 @@ function sold(id, n) { if (!CROPS[id]) return; const d = day(); d.sold[id] = (d.
 
 // ---- 每秒一次 ----
 function step(quiet) {
-  syncHome(); const t = now(); if (online() && sync) SF.srv = t; let n = 0, w = '', hm = 0;
+  syncHome(); const t = now(), A = XX.farm.auto; if (online() && sync) SF.srv = t; let n = 0, w = '', hm = 0; if (A) try { A.before(t); } catch (e) { XX.logErr('farm:auto', e); }      // 傀儡先補算離開的日子
   for (let i = 0; i < PLOTS.length; i++) { const p = PLOTS[i], st = cropOf(p); if (!st) continue; if (p.home && !st.watered && HM().isHome() && !(HM().place && HM().place.on)) autoWater(p); advance(p, st, t); if (st.p >= needOf(st) && !st.told) { st.told = 1; n++; w = p.home ? '院子裡' : ZONES[p.zone].name; hm |= p.home ? 1 : 2; XX.emit('farmRipe', { plotId: p.id, cropId: st.crop }); } }
   if (n) { if (hm & 1) HM().save(); if (hm & 2) saveState(); if (!quiet) toast(n > 1 ? '有 ' + n + ' 塊田熟了' : w + '的作物熟了'); XX.emit('farmChange'); } return n;
 }
@@ -368,6 +372,7 @@ XX.farm = {
   canUsePlot, unlockPlot, buySeed, buyFert, plant, plantMany, emptyIn, canSow, dryIn, waterAll, saveState, changed, deliver, water,
   shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, tend, pickSeed, onSite, gardenSite, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
   fmt: fmtSec, elLabel, elColor, elRgb: elColRgb, rel: relOf, isRipe, stageOf, needOf, now, step, sync: () => syncHome(true), rateOf: rateNow,
+  auto: null, advance, reap: puppetReap, sowFor: puppetSow, mostOf, seedN: c => TL.has(c.seed) | 0,
   advanceTimeForTest, open, close, toggle, load: () => { loadState(); syncHome(true); },
   reloadForTest: () => { loadState(); changed(); return SF; },
   resetForTest: () => { SF = DEF_STATE(); const H = HM(); if (H && H.state) { const f = H.state().field; for (const k in f) clearCrop(f[k]); H.save(); } saveState(); changed(); return SF; }

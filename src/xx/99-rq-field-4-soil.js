@@ -47,9 +47,11 @@ F.canSoil = function () { if (H.level('nursery') < 2) return { ok: false, lock: 
 F.soil = function (id, el) { const p = F.plotById(id), q = F.canSoil(); if (!p || !p.home || !ELS.includes(el)) return { ok: false, why: '換不了' }; if (p.el === el) return { ok: false, why: '這塊田本來就屬' + F.elLabel(el) }; if (!q.ok) return q; const e = H.pay(SOILC); if (!e.ok) return e; F.progress(p); recOf(p).el = el; F.sync(); H.save(true); F.changed(); XX.emit('fieldGrade', p.uid, p.tier); return { ok: true, el }; };
 
 // ---- 田契：鎮西、外門藥圃的田搬進院子 -------------------------------------------------------------------------------------------------------------------
-const SPOT = { cabin: [], huang: [[21.5, 11], [21.5, 13.5]], xuan: [[9.5, 26], [12, 26], [24.5, 27], [27, 27], [29.5, 27], [24.5, 29.5], [27, 29.5], [29.5, 29.5], [21.5, 11], [21.5, 13.5]] };
-const DEED = { town: 1, outer: 1 };
-F.deeds = () => F.plots.filter(p => DEED[p.zone] && !F.state.moved[p.id] && F.canUsePlot(p).ok);      // 拿得到、還沒落地的
+const SPOT = { cabin: [], huang: [[21.5, 11], [21.5, 13.5]], xuan: [[9.5, 26], [12, 26], [24.5, 27], [27, 27], [29.5, 27], [24.5, 29.5], [27, 29.5], [29.5, 29.5], [21.5, 11], [21.5, 13.5]],
+  // 地階：先補原定的二十二塊，再右邊那一畦的第三行、左下八塊，擴地以後是門裡與工房南邊
+  di: [[11.5, 11], [14, 11], [11.5, 13.5], [14, 13.5], [18.75, 11], [21.25, 11], [23.75, 11], [18.75, 13.5], [21.25, 13.5], [23.75, 13.5], [9.5, 21], [12, 21], [9.5, 23.5], [12, 23.5], [4.5, 21], [7, 21], [4.5, 23.5], [7, 23.5], [20.25, 24.5], [22.75, 24.5], [20.25, 27], [22.75, 27], [25.25, 24.5], [25.25, 27], [12, 27], [9.5, 27], [7, 27], [4.5, 27], [12, 29.5], [9.5, 29.5], [7, 29.5], [4.5, 29.5], [12, 38], [9.5, 38], [7, 38], [4.5, 38], [12, 40.5], [9.5, 40.5], [7, 40.5], [4.5, 40.5], [38, 31], [40.5, 31], [38, 33.5], [40.5, 33.5]] };
+const DEED = { town: 1, outer: 1, inner: 1 };
+F.deeds = () => F.plots.filter(p => DEED[p.zone] && (p.zone !== 'inner' || tierNo() >= 3) && !F.state.moved[p.id] && F.canUsePlot(p).ok);      // 拿得到、還沒落地的
 F.deedRoom = () => { const t = H.tier(); return t.no ? Math.max(0, t.field[1] - t.fields) : 0; };
 F.deedN = () => Math.min(F.deedRoom(), F.deeds().length);
 const bak = () => { try { const k = (XX.save.key || 'sky') + '_farm_v2'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ t: Date.now(), farm: F.state, field: H.state().field })); } catch (e) { /* storage */ } };
@@ -67,7 +69,7 @@ F.claim = function () {      // 站在自己院子裡時：該有的田補齊，
 // 自己從「佈置 → 靈田」擺的那幾塊：收起佈置時認領田契
 function manual() { const over = H.owned('field') - H.tier().fields, D = F.deeds(); if (over <= 0) return 0; const s = H.state(), U = s.objs.filter(q => q[1] === 'field').map(q => q[0]).concat(s.store.furn.field || []).sort((a, b) => b - a); let n = 0; for (let i = 0; i < over && D.length; i++) { const r = redeem(D.shift()), u = U[i], c = s.field[u] || {}; s.field[u] = Object.assign(c, { el: r.el, g: Math.max(r.g, c.g | 0) }); n++; } if (n) { F.saveState(); H.save(true); F.sync(); F.changed(); } return n; }
 if (H.items.field) { const g0 = H.items.field.grant; H.items.field.grant = () => g0() + F.deedN(); H.items.field.name = '靈田'; H.items.field.text = '四格見方。塊數看洞府幾階；品級到育苗棚升。種著東西時只能搬，不能收'; }
-const ZN = { town: '鎮西園圃', outer: '外門藥圃' };
+const ZN = { town: '鎮西園圃', outer: '外門藥圃', inner: '內門五行靈園' };
 let wait = 0; XX.on('interiorEnter', () => { wait = 2.2; }); XX.on('homeExpanded', () => { wait = 2.2; });
 XX.on('homePlace', on => { if (!on && H.isHome()) { const n = manual(); if (n) say(n + ' 張田契落地，換成院子裡的田了'); wait = .8; } });
 XX.reg('tick', Object.assign(function fieldDeeds(dt) {
@@ -100,7 +102,7 @@ XX.onReady(() => { const q = XX.people && XX.people.of && XX.people.of('田七')
   add('問問外門藥圃的田', () => ({ id: 'ppl', seal: '田', name: '田七', title: n.title, text: t, choices: [{ label: '還有別的事', act: () => XX.people.menu(n) }, { label: '告辭', act: () => null }] })); }; }, 'field:tianqi');
 
 // ---- 舊地：立一塊木牌 -----------------------------------------------------------------------------------------------------------------------------------
-{ const K = XX.qzKit; if (K && K.add) for (const [x, z, t] of [[-58.2, -325.1, '鎮西園圃'], [29.3, -22.3, '外門藥圃']]) { const y = hAt(x, z); K.add({ x, z, k: 'home', fn(b, lod) { b.push(x, y, z, PI); b.mat(M.WOOD, C.dark); for (const s of [-1, 1]) b.box(s * .74, -.35, 0, .09, 1.62, .09, { ch: lod ? 0 : .014 }); b.mat(M.PLANK, [.52, .38, .25]); b.box(0, .62, .012, 1.40, .42, .045, { ch: lod ? 0 : .010, skip: 0 }); if (lod < 3) { b.mat(M.WOOD, C.mid); b.box(0, 1.05, .01, 1.62, .06, .10, { ch: .012, skip: 0 }); b.box(0, .57, .01, 1.46, .045, .075, { ch: .01, skip: 0 }); b.push(0, 1.16, 0); Q.roof(b, Math.max(1, lod), { kind: 'gable', hw: .74, hd: .10, ov: .16, ovx: .10, cy: 0, rh: .16, up: 0, wood: C.dark, sd: 7, noEnd: 1 }); b.pop(); } if (lod < 2 && Kt.text) { b.mat(M.CLOTH, [.95, .88, .68]).aux(1); Kt.text(b, t, 0, .83, .037, .235, { n: lod ? 12 : 22, gap: 1.28 }); }
+{ const K = XX.qzKit; if (K && K.add) for (const [x, z, t] of [[-58.2, -325.1, '鎮西園圃'], [29.3, -22.3, '外門藥圃'], [-27.8, 49.4, '五行靈園']]) { const y = hAt(x, z); K.add({ x, z, k: 'home', fn(b, lod) { b.push(x, y, z, PI); b.mat(M.WOOD, C.dark); for (const s of [-1, 1]) b.box(s * .74, -.35, 0, .09, 1.62, .09, { ch: lod ? 0 : .014 }); b.mat(M.PLANK, [.52, .38, .25]); b.box(0, .62, .012, 1.40, .42, .045, { ch: lod ? 0 : .010, skip: 0 }); if (lod < 3) { b.mat(M.WOOD, C.mid); b.box(0, 1.05, .01, 1.62, .06, .10, { ch: .012, skip: 0 }); b.box(0, .57, .01, 1.46, .045, .075, { ch: .01, skip: 0 }); b.push(0, 1.16, 0); Q.roof(b, Math.max(1, lod), { kind: 'gable', hw: .74, hd: .10, ov: .16, ovx: .10, cy: 0, rh: .16, up: 0, wood: C.dark, sd: 7, noEnd: 1 }); b.pop(); } if (lod < 2 && Kt.text) { b.mat(M.CLOTH, [.95, .88, .68]).aux(1); Kt.text(b, t, 0, .83, .037, .235, { n: lod ? 12 : 22, gap: 1.28 }); }
   if (lod < 2) for (const s of [-1, 1]) for (let i = 0; i < 6; i++) leaf(b, [s * .74 + (i % 3 - 1) * .06, 0, .05 * (i % 2)], i * 2.4, 1.0, .22 + (i % 3) * .05, .022, [.36, .46, .20], 12); b.pop(); } }); } }
 F.soilTest = { SPOT, CAPN, COST, nGrade, manual, redeem };
 })();

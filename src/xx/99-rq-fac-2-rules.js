@@ -26,7 +26,7 @@ XX.on('homeFacility', id => { if (!H.facHold) H.facRefresh(id); });
 H.facBuilt = id => { const q = H.facItem(id); return H.level(id) > 0 && !!q && H.placed(q.id) > 0; };
 
 // ---- 蓋好擺在哪：先看那一階的老位置，再往外找；擋路的不要 ------------------------------------------------------------------------------------------------
-const WISH = { xuan: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [17.25, 21.5], nursery: [18, 9.5], pen: [2.25, 12.5] }, huang: { dummy: [9, 14], nursery: [14, 12], pen: [2.25, 12.5] }, cabin: { pen: [2.25, 12.5] } }, AWAY = { pill: 'h_furnace' };
+const WISH = { di: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [10.5, 33.5], nursery: [6.5, 17.5], pen: [32.5, 33.5], dock: [2.5, 33.5], array: [34.25, 16.75] }, xuan: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [17.25, 21.5], nursery: [18, 9.5], pen: [2.25, 12.5] }, huang: { dummy: [9, 14], nursery: [14, 12], pen: [2.25, 12.5] }, cabin: { pen: [2.25, 12.5] } }, AWAY = { pill: 'h_furnace' };
 H.facSpot = function (id) {
   const q = H.facItem(id); if (!q || !H.isHome()) return null; const k = IN.kinds[q.k], t = H.state().tier; let w = (WISH[t] || {})[id]; const old = AWAY[id] && H.find(AWAY[id]).filter(o => id !== 'pill' || !o.held);
   if (id === 'pill' && old && old.length) { const o = w ? old.slice().sort((a, b) => hyp(a.x - w[0], a.z - w[1]) - hyp(b.x - w[0], b.z - w[1]))[0] : old[0]; return { x: o.x, z: o.z, r: o.r, away: [o] }; }
@@ -38,7 +38,8 @@ H.facSpot = function (id) {
   }
   if (!w) { const L = H.find('field'); w = (id === 'array' || id === 'nursery') && L.length ? [L.reduce((a, o) => a + o.x, 0) / L.length, L.reduce((a, o) => a + o.z, 0) / L.length] : [IN.room.size[0] / 2, IN.room.size[1] * .6]; }
   const FL = H.find('field'), A = IN.toRoom(P.x, P.z), R = [], solid = k.solid !== false && !k.walk; for (let j = 0; j < IN.grid.nz; j++) for (let i = 0; i < IN.grid.nx; i++) { const x = i / 2, z = j / 2, d = hyp(x - w[0], z - w[1]); if (d < 13) R.push([id === 'array' ? d - 40 * FL.filter(f => hyp(f.x - x, f.z - z) <= 5.8).length : d, x, z]); } R.sort((a, b) => a[0] - b[0]);
-  let n = 0; for (const [, x, z] of R) for (const r of k.size[0] === k.size[1] ? [0] : [0, 1, 3]) { const c = IN.canPlace(q.k, x, z, r, q.opt); if (!c.ok || solid && hyp(c.x - A[0], c.z - A[1]) < Math.max(k.size[0], k.size[1]) / 2 + .5) continue; if (solid) { if (++n > 40) return null; if (!IN.allReach({ k: q.k, x: c.x, z: c.z, r })) continue; } return { x: c.x, z: c.z, r }; }
+  const SP = ((XX.farm && XX.farm.soilTest || {}).SPOT || {})[t] || [], hx = k.size[0] / 2 + .95, hz = k.size[1] / 2 + .95;      // 田契要落的空位先讓出來
+  for (const keep of SP.length ? [1, 0] : [0]) { let n = 0; for (const [, x, z] of R) for (const r of k.size[0] === k.size[1] ? [0] : [0, 1, 3]) { const c = IN.canPlace(q.k, x, z, r, q.opt); if (!c.ok || keep && SP.some(p => Math.abs(p[0] - c.x) < hx && Math.abs(p[1] - c.z) < hz && !FL.some(f => hyp(f.x - p[0], f.z - p[1]) < .6)) || solid && hyp(c.x - A[0], c.z - A[1]) < Math.max(k.size[0], k.size[1]) / 2 + .5) continue; if (solid) { if (++n > 40) break; if (!IN.allReach({ k: q.k, x: c.x, z: c.z, r })) continue; } return { x: c.x, z: c.z, r }; } }
   return null;
 };
 H.facPut = function (id, at) {      // 沒有地方就收進庫房
