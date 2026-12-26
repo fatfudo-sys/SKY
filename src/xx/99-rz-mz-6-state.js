@@ -9,12 +9,12 @@
   const MC = [750, -100], R0 = 100, R1 = 260, AC0 = Z.W(0, 0);
   // 夜、昏、晝三組：zen 天頂、hor 地平、hs 紅月（日）那一側的地平、amb 環境光、mist 低霧、cl 雲光、fog 霧濃倍率。sun：夜＝紅月的光；昏、晝＝乘在日光上
   const P3 = A.pal = {
-    n: { zen: [.060, .040, .064], hor: [.215, .098, .116], hs: [.70, .185, .125], sun: [.92, .56, .50], amb: [.35, .31, .375], mist: [.265, .150, .175], cl: [.50, .19, .165], fog: 2.5, sat: 1.0, mk: 1.2 },
-    d: { zen: [.185, .105, .165], hor: [.52, .22, .20], hs: [1.05, .40, .20], sun: [1.0, .70, .58], amb: [.40, .325, .36], mist: [.56, .28, .26], cl: [1.0, .42, .28], fog: 2.6, sat: 1.04, mk: 1.4 },
+    n: { zen: [.060, .040, .064], hor: [.215, .098, .116], hs: [.70, .185, .125], sun: [1.10, .68, .60], amb: [.35, .31, .375], mist: [.315, .185, .215], cl: [.50, .19, .165], fog: 2.5, sat: 1.0, mk: 2.0 },
+    d: { zen: [.150, .110, .165], hor: [.345, .185, .190], hs: [.98, .42, .19], sun: [1.0, .74, .60], amb: [.36, .315, .375], mist: [.35, .215, .225], cl: [.86, .38, .25], fog: 1.15, sat: 1.02, mk: .55 },
     y: { zen: [.30, .295, .335], hor: [.60, .53, .52], hs: [.84, .68, .58], sun: [.82, .74, .70], amb: [.44, .425, .455], mist: [.62, .54, .53], cl: [.86, .74, .70], fog: 2.0, sat: .96, mk: 1.2 }
   };
   const T = { zen: [0, 0, 0], hor: [0, 0, 0], hs: [0, 0, 0], sun: [0, 0, 0], amb: [0, 0, 0], mist: [0, 0, 0], cl: [0, 0, 0] }, KEY = Object.keys(T), O = { amb: [0, 0, 0], sun: [0, 0, 0] }, SD = [0, 0, 0], MD = [0, 1, 0];
-  const YAW = A.yaw = 195 * PI / 180, LYAW = 118 * PI / 180, LEL = .50, LDIR = [sin(LYAW) * cos(LEL), sin(LEL), cos(LYAW) * cos(LEL)];
+  const YAW = A.yaw = 195 * PI / 180, LYAW = 118 * PI / 180, LEL = .66, LDIR = [sin(LYAW) * cos(LEL), sin(LEL), cos(LYAW) * cos(LEL)];
   A.light = l => {
     A.k = A.moon = 0; const e = S.cam && S.cam.pos; if (!e || !l.amb || !l.sun || !l.hor || XX.interior && XX.interior.active) return; const d = A.dist = hyp(e[0] - MC[0], e[2] - MC[1]); A.night = 1 - sst(-10, -4, l.alt); if (d > R1) return;
     const near = 1 - sst(26, 66, hyp(e[0] - AC0[0], e[2] - AC0[1])), k = A.k = (1 - sst(R0, R1, d)) * (1 - sst(-30, -12, e[1])) * (1 - .15 * A.calm * near); A.q = 1 - .6 * A.calm * near; if (k < .002) return;
@@ -36,13 +36,13 @@ void main(){float r=length(vQ),aa=fwidth(vQ.x)*1.2,m=1.-smoothstep(1.-aa,1.+aa*.
  float mar=smoothstep(.40,.62,a*.68+b*.32);vec3 col=mix(vec3(.98,.25,.15),vec3(.52,.085,.06),mar)*(.88+.30*(c-.4))*(1.-.34*r*r*r);
  vec2 q=vQ*vec2(.045,.21)+vec2(uTime*.0011,.13);float s=textureLod(xN,q,1.).g*.62+textureLod(xN,q*vec2(2.7,2.1)+.4,0.).g*.38;s=smoothstep(.47,.66,s);   // 橫過月面的細雲
  float g=exp(-max(r-1.,0.)*1.5)*.34+exp(-max(r-1.,0.)*.55)*.20;g*=(1.-smoothstep(4.,7.,r))*(1.-.45*s);
- vec3 h=vec3(.92,.20,.10)*g*(1.-m);float k=m*xA;col=mix(col,vec3(.17,.045,.05),s*.86);o=vec4(col*k+h*xA,k);}`;
+ vec3 h=vec3(.92,.20,.10)*g*(1.-m);float k=m*xA;col=mix(col,vec3(.17,.045,.05),s*.58);o=vec4(col*k+h*xA,k);}`;
   // ---- 霧片、水霧、烏鴉、遠看的紅光 ----
   const SV = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aJ;uniform int xK;uniform float xA;out vec2 vQ;out vec3 vW;out vec4 vC;
 void main(){vQ=aQ;vec3 c=aI.xyz,p;vec3 f=normalize(uCam-c),r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r);float t=uTime,al=xA;
  if(xK==0){float w=aI.w,h=w*abs(aJ.z);if(aJ.z<0.){float q=fract(t*(.05+.03*aJ.x)+aJ.x*7.);c.y+=q*w*1.3;w*=.55+q;h=w*.8;al*=smoothstep(0.,.2,q)*(1.-q);}else c+=vec3(sin(t*.021+aJ.x*40.)*w*.22,sin(t*.05+aJ.x*20.)*h*.08,cos(t*.017+aJ.x*30.)*w*.22);
   p=c+r*aQ.x*w+vec3(0.,1.,0.)*aQ.y*h;al*=aJ.y*smoothstep(w*.30,w*1.05,distance(uCam,c));vC=vec4(aJ.w,0.,aJ.x,al);}
- else if(xK==1){float a=t*aJ.y+aJ.x;p=c+vec3(cos(a),0.,sin(a)*.8)*aI.w+vec3(0.,sin(t*.31+aJ.x*5.)*2.4+aJ.z,0.);float d=distance(uCam,p),s=aJ.w*max(1.,d/150.);f=normalize(uCam-p);r=normalize(cross(vec3(0.,1.,0.),f));u=cross(f,r);p+=(r*aQ.x+u*aQ.y)*s;float g=sin(t*.23+aJ.x*9.);vC=vec4(sin(t*(7.+aJ.x*.3)+aJ.x*40.)*smoothstep(-.2,.3,g)+.55*(1.-smoothstep(-.2,.3,g)),0.,0.,al*smoothstep(6.,14.,d));}
+ else if(xK==1){float a=t*aJ.y+aJ.x;p=c+vec3(cos(a),0.,sin(a)*.8)*aI.w+vec3(0.,sin(t*.31+aJ.x*5.)*2.4+aJ.z,0.);float d=distance(uCam,p),s=aJ.w*max(1.,d/150.);f=normalize(uCam-p);r=normalize(cross(vec3(0.,1.,0.),f));u=cross(f,r);p+=(r*aQ.x+u*aQ.y)*s;float g=sin(t*.23+aJ.x*9.);vC=vec4(sin(t*(7.+aJ.x*.3)+aJ.x*40.)*smoothstep(-.2,.3,g)+.55*(1.-smoothstep(-.2,.3,g)),0.,0.,al*smoothstep(14.,30.,d));}
  else{p=c+(r*aQ.x+u*aQ.y*aJ.x)*aI.w;vC=vec4(0.,0.,0.,al);}
  vW=p;gl_Position=uVP*vec4(p,1.);}`;
   const SF_ = `in vec2 vQ;in vec3 vW;in vec4 vC;out vec4 o;uniform int xK;uniform highp sampler2D uSceneD;
@@ -50,18 +50,18 @@ float lz(float d){return 800./(5000.08-(d*2.-1.)*4999.92);}
 void main(){float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,r2=dot(vQ,vQ);
  if(xK==1){if(gl_FragCoord.z>sd)discard;float x=abs(vQ.x),y=vQ.y-(x*(.62*vC.x)-.16*x*x*vC.x+.04),w=mix(.20,.05,x)*(1.-smoothstep(.8,1.,x));float a=(1.-smoothstep(w*.6,w,abs(y)));a=max(a,1.-smoothstep(.10,.16,length(vec2(vQ.x*1.25,vQ.y-.02))));a*=vC.a;if(a<.03)discard;o=vec4(fog(vec3(.035,.025,.03),vW)*a,a);return;}
  if(r2>=1.)discard;float z=lz(gl_FragCoord.z),e=lz(sd);
- if(xK==2){float g=(1.-r2);g=g*g*g*vC.a*step(z,e);o=vec4(vec3(.62,.085,.045)*g,g*.05);return;}
+ if(xK==2){float g=1.-r2,q=length(vQ*vec2(2.6,2.2)),m=(g*g*g*.20+exp(-q*q*1.6)*.30)*g*(.86+.28*vnoise(vQ*vec2(5.,9.)+uTime*.02))*vC.a*step(z,e);o=vec4(vec3(.86,.15,.085)*m,m*.1);return;}
  vec2 q=vec2(vQ.x*1.5,vQ.y*1.1)+vC.z*37.;float n=vnoise(q*1.3+uTime*.035)*.6+vnoise(q*3.1-uTime*.05)*.4;
- float a=(1.-r2)*(1.-r2)*smoothstep(.16,.74,n)*clamp((e-z)/(3.+z*.02),0.,1.)*vC.a;if(a<.004)discard;
- vec3 c=mix(uXAMist,uHor,.25)*(.86+.34*vQ.y)+uHorSun*vC.x*(.6-.4*vQ.y);o=vec4(fog(c,vW)*a,a);}`;
+ float a=(1.-r2)*(1.-r2)*smoothstep(.10,.62,n)*clamp((e-z)/(3.+z*.02),0.,1.)*vC.a;if(a<.004)discard;
+ vec3 c=mix(uXAMist,uHor,.25)*(1.02+.36*vQ.y)+uHorSun*vC.x*(.6-.4*vQ.y);o=vec4(fog(c,vW)*a,a);}`;
   // [d, s, h, 半寬, 濃, 高寬比（負：水霧往上冒）, 火光]；前面的先畫，低畫質只取前 10
   const MIST = [[86, -34, 104, 34, .60, .36, .10], [86, 34, 106, 34, .60, .36, .10], [30, -47, 85, 6.5, .75, -1, .25], [27.5, 37, 82, 5.5, .75, -1, .25], [120, 4, 104, 74, .70, .30, .05], [34, -50, 86, 22, .55, .32, .12], [26, 46, 87, 20, .50, .32, .12], [112, -66, 92, 70, .75, .30, .05], [100, 78, 108, 56, .60, .34, .05], [-32, -26, 80, 26, .40, .20, .08],
     [30, -48.5, 86, 7.5, .7, -1, .2], [27.5, 38.5, 83, 6.5, .7, -1, .2], [8, -52, 82, 24, .5, .26, .06], [64, 54, 102, 24, .5, .36, .10], [-26, 38, 82, 24, .4, .24, .06], [56, -40, 88, 16, .55, .4, .22], [150, -30, 96, 90, .7, .30, .04], [-6, 58, 92, 24, .45, .3, .06], [38, 34, 92, 9, .5, .7, .2], [36, -34, 90, 9, .5, .7, .2], [76, -14, 124, 20, .32, .34, .22], [78, 20, 126, 20, .32, .34, .22], [160, 60, 104, 90, .7, .30, .04], [-44, 4, 80, 28, .35, .18, .05]];
-  const CROW = []; for (let i = 0; i < 11; i++) { const g = i < 5 ? [66, 2, 141, 21] : i < 8 ? [35, -34, 126, 13] : [44, 40, 130, 17], q = g[3] * (.7 + .5 * Z.h2(i, 5)); CROW.push([g[0], g[1], g[2], q, i * 1.37 + (i % 3) * .3, (i & 1 ? 1 : -1) * (5.4 / q), (Z.h2(i, 8) - .5) * 9, .62 + .22 * Z.h2(i, 11)]); }
+  const CROW = []; for (let i = 0; i < 11; i++) { const g = i < 5 ? [66, 2, 141, 21] : i < 8 ? [35, -34, 126, 13] : [44, 40, 130, 17], q = g[3] * (.7 + .5 * Z.h2(i, 5)); CROW.push([g[0], g[1], g[2], q, i * 1.37 + (i % 3) * .3, (i & 1 ? 1 : -1) * (5.4 / q), (Z.h2(i, 8) - .5) * 9, .50 + .18 * Z.h2(i, 11)]); }
   const inst = a => { const o = new Float32Array(a.length * 8); a.forEach((q, i) => { const w = Z.W(q[0], q[1]); o.set([w[0], q[2] + Z.OY, w[1], q[3], q[4], q[5], q[6], q[7]], i * 8); }); return o; }, quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
   A.init = () => {
     A.pM = program(MV, MF, 'mzMoon'); A.pS = program(SV, SF_, 'mzAir'); const mk = d => { const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, buf(new Float32Array(quad)), 2, 8, 0); if (d) { const b = buf(d); attr(1, b, 4, 32, 0, 1); attr(2, b, 4, 32, 16, 1); } gl.bindVertexArray(null); return v; };
-    A.vM = mk(); A.vF = mk(inst(MIST.map((q, i) => [q[0], q[1], q[2], q[3], Z.h2(i, 21), q[4], q[5], q[6]]))); A.vC = mk(inst(CROW)); A.vG = mk(inst([[70, 0, 124, 118, .62, 0, 0, 0]]));
+    A.vM = mk(); A.vF = mk(inst(MIST.map((q, i) => [q[0], q[1], q[2], q[3], Z.h2(i, 21), q[4], q[5], q[6]]))); A.vC = mk(inst(CROW)); A.vG = mk(inst([[70, 0, 108, 300, .52, 0, 0, 0]]));
   };
   A.sky = () => { if (!(A.moon > .003) || !A.pM) return; const p = A.pM; gl.useProgram(p); setCommon(p); gl.uniform3fv(p.u('xD'), MD); gl.uniform1f(p.u('xR'), .056); gl.uniform1f(p.u('xA'), A.moon); gl.uniform1i(p.u('xN'), 21); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.bindVertexArray(A.vM); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disable(gl.BLEND); stats.draws++; };
   A.fx = () => {
