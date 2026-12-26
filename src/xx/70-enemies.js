@@ -256,11 +256,12 @@ function statsOf(type, p, elite) {
 // [integration] structures: stand on arch decks (altar dais, bridges, stepped flights) instead of clipping through them
 const archY = (x, z, h) => { const A = XX.arch, g = A && A.groundAt; if (!g) return h; let a = null; try { a = g(x, z, h + 1.6); } catch (err) { a = null; } return a != null && a > h ? a : h; };
 const swimY = (x, z) => (W.lowerAt && W.lowerAt(x, z) && typeof waterH === 'function' ? waterH(x, z) : 0) - .35;   // [青州] the lower world has its own water level
-const feetY = (t, x, z) => { let h = hAt(x, z); const wy = t.swim ? swimY(x, z) : 0; if (t.swim && h < wy) h = wy; else h = archY(x, z, h); return h + (t.hover || 0); };
+const feetY = (t, x, z) => { if (t.guest) return t.guest.foot(x, z); let h = hAt(x, z); const wy = t.swim ? swimY(x, z) : 0; if (t.swim && h < wy) h = wy; else h = archY(x, z, h); return h + (t.hover || 0); };
 // spawn points must stay clear of buildings (XX.arch.buildings: {x,z,r})
 function inBuilding(x, z, pad) { const A = XX.arch, B = A && A.buildings; if (!B) return false; for (let i = 0; i < B.length; i++) { const b = B[i], rr = (b.r || 2) + (pad || 0), dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz < rr * rr) return true; } return false; }
 // can an enemy of type t stand at (x,z)? fromH = current terrain height (slope test), or null
 function canStand(t, x, z, fromH, stepLen) {
+  if (t.guest) return t.guest.stand(x, z, stepLen);                                      // [intrude] 闖進鎮上、宗門的妖物：自己的落腳規則（99-zr-intrude.js）；其他野怪照舊進不了安全區
   const h = hAt(x, z);
   if (!(h > -1e3)) return false;
   const cy = W.cloudSea ? W.cloudSea.y : -12;
@@ -469,7 +470,7 @@ const tgDead = () => FOE === P ? PL.dead || XX.state === 'dead' : !!FOE.dead;
 const tgHid = () => FOE === P && !!PL.stealth;
 function playerValid(e, range) {
   if (tgDead()) return false;
-  if (W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
+  if (!e.T.guest && W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
   if (abs(FOE.y - e.y) > 9) return false;
   return e.dist <= range;
 }
@@ -636,6 +637,7 @@ function think(e, dt) {
     e.mv += (0 - e.mv) * min(1, dt * 8); settle(e); return;
   }
   const kb = !!(e.kvx || e.kvz);
+  if (t.guest && !e.aggro && e.state !== 'windup' && e.state !== 'strike' && e.state !== 'recover') { t.guest.drive(e, dt, kb); e.mv += (e.mvT - e.mv) * min(1, dt * 8); if (e.alive) settle(e); return; }      // [intrude]
   if (t.mundane) { thinkHare(e, dt, kb); e.mv += (e.mvT - e.mv) * min(1, dt * 8); settle(e); return; }
   switch (e.state) {
     case 'idle':
@@ -804,7 +806,7 @@ function enemiesTick(dt) {
       if (e.aggro && e.onMe) nc++;
       continue;
     }
-    FOE = net ? NET.target(e, dt) : P;
+    FOE = net && !e.solo ? NET.target(e, dt) : P;      // solo: this player's own small event, nobody else sees it
     e.dist = hyp(FOE.x - e.x, FOE.z - e.z);
     if (!play) continue;
     let step = dt;
@@ -1472,6 +1474,7 @@ const API = XX.enemySys = {
     attack(e, i, quick, tg) { const a = e.T.attacks[i]; if (!a) return; FOE = tg || P; try { e.dist = hyp(FOE.x - e.x, FOE.z - e.z); startAttack(e, a, quick); } finally { FOE = P; } },
     aimed(e, tg, fn) { const t = FOE; FOE = tg; try { return fn(); } finally { FOE = t; } },
     canStand,      // [beasts]
+    move: moveToward,      // [intrude]
     cancel: cancelAttack, setAggro, settle, bossSetPhase, bossEngage,
     valid(e, tg, range) { const t = FOE, d = e.dist; FOE = tg; e.dist = hyp(tg.x - e.x, tg.z - e.z); const ok = playerValid(e, range); FOE = t; e.dist = d; return ok; }
   },

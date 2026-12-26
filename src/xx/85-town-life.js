@@ -1557,7 +1557,7 @@ XX.on('breakthrough', (id, ok) => {
 // [equip v3] generated gear drops — rates, grade weights and caps come from data/json/gear_bases.json (sources / level_caps)
 XX.on('enemyKilled', e => {
   try {
-    if (!ST || !e || e.dummy || e.mundane || !XX.gearGen) return;
+    if (!ST || !e || e.dummy || e.mundane || e.noDrop || !XX.gearGen) return;
     // [equip v6] caps by enemy level, the zone it lived in and the player's realm; 首領保底玄品; elite pity (sources.elite.pity)
     const src = e.boss ? 'boss' : e.elite ? 'elite' : 'normal', pityN = (XX.DB.gear.sources[src] || {}).pity | 0;
     const force = pityN > 0 && (ST.pity[src] | 0) >= pityN - 1;
