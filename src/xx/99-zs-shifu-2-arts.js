@@ -144,7 +144,7 @@ void main(){vec2 q=vQ;float r=length(q),th=atan(q.x,q.y),t=sfA.x,age=sfA.y,sd=sf
   float n=f3(d*2.3+sd),m=vnoise(vec2(g*46.,sd));float w=(.115-.055*g)*(.62+.75*n)*smoothstep(-.004,.035,g+.012*m),c0=.93+.05*(n-.5);
   float body=smoothstep(w,w*.45,abs(R-c0)-.012*m),str=vnoise(vec2(R*74.,g*9.+sd)),dry=smoothstep(.28,.9,g)*.95;body*=mix(1.,smoothstep(.35,.72,str+.18*n),dry)*on;
   float feather=smoothstep(.17,0.,abs(R-c0))*.24*on*(.5+n);
-  float in0=smoothstep(.95,.62,R)*smoothstep(.15,.8,age),wash=in0*(.40+.22*n)*(sfC.y<.7?.75:1.);
+  float in0=smoothstep(.95,.62,R)*smoothstep(.15,.8,age),wash=in0*(.32+.24*n)*(sfC.y<.7?.75:1.);
   float hill=0.;for(int i=0;i<2;i++){float fi=float(i),h=.86-.06*fi-.24*f3(d*(4.2+2.1*fi)+sd+fi*9.)+.05*abs(vnoise(d*15.+sd)-.5);hill=max(hill,smoothstep(h-.01,h+.01,R)*smoothstep(h+.13,h,R)*(.50-.2*fi));}hill*=in0*smoothstep(.3,1.3,age);
   float bt=sfC.w,wv=bt<1.?ln(R,.15+.8*bt,.035)*(1.-bt)*.55*step(R,.95):0.;
   vec2 ce=floor(q*17.),cf=fract(q*17.)-.5;float h2=hash12(ce+floor(sd)),sp=smoothstep(.30*h2,.12*h2,length(cf+(h2-.5)*.5))*step(.86,h2)*smoothstep(1.2,1.04,R)*smoothstep(.98,1.05,R)*on;
