@@ -41,7 +41,7 @@
   function begin(kind, id0) {
     if (!XX.romance || !XX.romance.ok(id0) || !XX.fine || !HERO.ready || P.fly || P.swim || S.horse || S.boat) return; end(true); const id = sheOf(id0), K = KIND[kind], me = SC = { kind, id, on: false };
     XX.ui.fade(760, () => {
-      if (SC !== me) return; const y = front(K.d); P.yaw = y; me.e = body(id, P.x + Math.sin(y) * K.d, P.z + Math.cos(y) * K.d, y + Math.PI, { pose: K.her }); me.back = hush(id, me.e); me.on = true; me.y = y; me.t = 0; if (kind === 'dual') HERO.play(K.me, { hold: 600 }); if (XX.figBridge) { XX.figBridge.select(); XX.figBridge.sync(); }
+      if (SC !== me) return; if (!XX.romance.ok(id0)) { end(true); return; } const y = front(K.d); P.yaw = y; me.e = body(id, P.x + Math.sin(y) * K.d, P.z + Math.cos(y) * K.d, y + Math.PI, { pose: K.her }); me.back = hush(id, me.e); me.on = true; me.y = y; me.t = 0; if (kind === 'dual') HERO.play(K.me, { hold: 600 }); if (XX.figBridge) { XX.figBridge.select(); XX.figBridge.sync(); }
     });
   }
   function end(now) { const me = SC; if (!me) return; SC = null; const fin = () => { gone(me.e); if (me.back) me.back(); if (me.on) { XX.cam.stage(null); HERO.lookTarget = null; HERO.guests.awake = false; HERO.stop(); } }; if (now || !me.on) fin(); else XX.ui.fade(560, fin); }
@@ -52,6 +52,7 @@
     const nar = innerWidth < innerHeight; XX.cam.stage({ focus: [(P.x + e.x) / 2, P.y + c.h, (P.z + e.z) / 2], yaw: me.y + c.a, pitch: -.08, dist: c.dist * (nar ? 1.35 : 1), fov: 33, sx: 0, sy: nar ? .3 : .26 });
     if (!(XX.ui.talkOpen && XX.ui.talkOpen())) end();
   }, 'loversScene');
+  XX.on('heroCommit', () => { if (!XX.romance.heroOk()) end(true); });      // 換成幼年的存檔：演到一半也立刻停
   XX.on('daolvDual', id => begin('dual', id)); XX.on('daolvWed', id => begin('wed', id));
   // 護道：人在身邊就由他本人出手；不在就是一道虛影（半透明，兩息多便散）
   let GH = null;
@@ -59,6 +60,6 @@
     if (!XX.romance || !XX.romance.ok(id0) || !XX.fine || GH) return; const id = sheOf(id0), s = XX.fine.slots.get(id); if (s && s.live && s.o && hyp(s.o.x - P.x, s.o.z - P.z) < 12) { XX.fine.force(id, 'cast', 1.6); return; }
     const a = P.yaw + 2.3, e = body(id, P.x + Math.sin(a) * 1.25, P.z + Math.cos(a) * 1.25, P.yaw, { pose: 'cast', fade: .05 }); GH = { e, t: 0, back: hush(id, e) };
   });
-  XX.reg('tick', function loversGuard(dt) { if (!GH) return; const g = GH, e = g.e; g.t += dt; e.fade = .72 * Math.min(1, g.t / .35, Math.max(0, (3 - g.t) / .6)); e.yaw = P.yaw; if (g.t >= 3 || P.dead) { gone(e); g.back(); GH = null; } }, 'loversGuard');
+  XX.reg('tick', function loversGuard(dt) { if (!GH) return; const g = GH, e = g.e; g.t += dt; e.fade = .72 * Math.min(1, g.t / .35, Math.max(0, (3 - g.t) / .6)); e.yaw = P.yaw; if (g.t >= 3 || P.dead || !XX.romance.heroOk()) { gone(e); g.back(); GH = null; } }, 'loversGuard');
   XX.lovers = { taken, rank, face, sheOf, begin, end, get scene() { return SC; }, get ghost() { return GH && GH.e; }, pics: PIC };
 })();
