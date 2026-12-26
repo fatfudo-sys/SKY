@@ -85,7 +85,7 @@ function fail(e, l) {              // 有替身頂著，遊戲照玩：不在玩
   if (dead) return; { const q = window.XX_quietErr; window.XX_quietErr = true; try { XX.logErr('heroBody.' + l, e); } finally { window.XX_quietErr = q; } } dead = true; gen = null; if (onGen) { const f = onGen; onGen = null; f([]); } for (const q of queue.splice(0)) q.done([]);
   HERO.ready = false; HERO.kind = 'fallback'; HERO.stage = 'failed'; HERO.tick = HERO.draw = null; HERO.play = () => false; HERO.stop = () => { }; HERO.clipDur = () => 1; HERO.blade = HERO.streak = HERO.hand = HERO.matrix = HERO.cut = null; HERO.trail = HERO.hold = 0; HERO.board.w = 0; HERO.board.tip = null;
   const a = av; av = null; if (a) try { if (scene) scene.remove(a.object); a.dispose(); } catch (x) { XX.logErr('heroBody.dispose', x); } sayReady(false);
-  sayFail = () => { if (XX.ui && XX.ui.toast) XX.ui.toast('這部裝置畫不出主角原本的模樣，先由簡單的人物代替'); }; if (XX.state === 'play') { sayFail(); sayFail = null; }
+  sayFail = () => { if (XX.ui && XX.ui.toast) XX.ui.toast('主角的模型這次沒有建好，先由簡單的人物代替。重新整理網頁可以再試一次'); }; if (XX.state === 'play') { sayFail(); sayFail = null; }
 }
 /** 驅動不接受的程式。身體（臉、衣、髮的本體）畫不出來＝不能用她；描邊、光環、兵器光效少了就算了，只記一筆 */
 function broken(list, root) {

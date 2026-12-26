@@ -673,10 +673,12 @@ if (QZ.paintMap) {
   };
 }
 const MARK = {};                                 // npc string → { g:'！'|'？', name, pos }
+// 記號底下一定要有人：正等著你的人不分日夜都留在原處；還沒接的，等他出門才標
+const STAY = new Set();
 function marks() {
-  for (const k in MARK) delete MARK[k]; if (!live()) return;
-  for (const q of available()) { const w = who(q.giver); if (w.pos) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
-  for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = who(s.npc); if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
+  for (const k in MARK) delete MARK[k]; for (const r of STAY) r.stay = false; STAY.clear(); if (!live()) return;
+  for (const q of available()) { const w = who(q.giver); if (w.pos && !w.pos.hid) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
+  for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = who(s.npc); if (w.pos && w.pos.rec) { w.pos.rec.stay = true; STAY.add(w.pos.rec); } if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
 }
 const css = document.createElement('style');
 css.textContent = '#sagaTags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}#sagaTags div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;color:#fff6e2;font:600 13px/1.25 "Noto Serif TC","Songti TC",serif;text-shadow:0 0 3px #000,0 1px 3px #000}#sagaTags small{display:block;font-size:10.5px;font-weight:500;color:#e2d3ac}#sagaTags b{display:block;font-size:26px;line-height:1;color:#ffd86b}#sagaTags .q b{color:#8ff0c8}#sagaTags .m{color:#bfe8d8}' +
@@ -689,7 +691,7 @@ function tags() {
   if (!box.parentNode) { const hud = document.getElementById('xh'); if (!hud) return; hud.insertBefore(box, hud.firstChild); }
   const M = typeof VP !== 'undefined' ? VP : null, r = M ? XX.canvasRect() : null, L_ = {};
   if (r && XX.state === 'play') {
-    for (const k in MARK) { const p = who(k); L_[k] = { p: p.pos, g: MARK[k].g, nm: p.temp || p.res ? p.name : '' }; }
+    for (const k in MARK) { const p = who(k); L_[k] = { p: p.pos, g: p.pos && p.pos.hid ? '' : MARK[k].g, nm: p.temp || p.res ? p.name : '' }; }
     for (const n of NODES_) if (n.npc && !n.mate && n.fig) { const k = n.key.slice(2); if (!L_[k]) L_[k] = { p: n, g: '', nm: n.npc }; }
     for (const m of MATES) if (!L_[m.name + '@mate']) L_['m' + m.name] = { p: m, g: '', nm: m.name, m: 1 }; else L_[m.name + '@mate'].p = m;
     for (const f of TAGSRC) for (const t of f()) if (!L_[t.nm]) L_['t' + t.nm] = { p: t.p, g: '', nm: t.nm }; else if (!L_[t.nm].nm) { L_[t.nm].nm = t.nm; }

@@ -37,7 +37,7 @@ function add(name, title, look, at, lines, o) {
 }
 const shown = r => { try { const s = XX.town.folkPose ? XX.town.folkPose(r) : null; return !s || s.vis !== false; } catch (e) { return true; } };
 function posOf(n) {
-  if (n.town) { const r = XX.town && XX.town.npc && XX.town.npc(n.town); return r ? { x: r.x, y: r.y, z: r.z, up: true, hid: !!r.hidden || !shown(r) } : null; }
+  if (n.town) { const r = XX.town && XX.town.npc && XX.town.npc(n.town); return r ? { x: r.x, y: r.y, z: r.z, up: true, hid: !!r.hidden || !shown(r), rec: r } : null; }
   if (n.crowd) { const b = XX.route && XX.route.build, f = b && b.fig && b.crowd && b.fig.get(b.crowd[n.crowd]); return f ? { x: f.x, y: f.y, z: f.z, up: true } : null; }
   if (n.where) { const id = n.where(); if (!id) return null; if (n.wid !== id) { n.wid = n.city = id; n.pos = null; } }         // 去處隨劇情變：where() → 地點 id，空值 = 還沒出場
   if (n.pos) return n.pos;

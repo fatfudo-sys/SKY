@@ -422,6 +422,9 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhTitle .sub{position:absolute;left:calc(8.5vw + clamp(56px,14.5vh,136px) * 1.34);top:11.5vh;display:flex;flex-direction:column;align-items:center;gap:.5em;font:600 clamp(14px,2.5vh,20px)/1.1 ${SERIF};color:var(--ink2)}
 #xhTitle .sub .sp{height:.9em}
 #xhTitle .sub .xh-seal{margin-top:10px;font-size:clamp(20px,3.6vh,30px)}
+#xhTitle.waitHero .menu{visibility:hidden}
+#xhHeroWait{position:absolute;left:50%;bottom:max(11vh,calc(20px + env(safe-area-inset-bottom)));transform:translateX(-50%);width:min(320px,84vw);padding:16px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;border-radius:14px;background:rgba(250,244,230,.92);border:1px solid rgba(140,110,50,.45);box-shadow:0 8px 26px rgba(20,14,10,.25);font-size:17px;color:#2b2118}
+#xhHeroWait .br{width:100%;height:6px;border-radius:3px;background:rgba(90,70,40,.18);overflow:hidden}#xhHeroWait .br i{display:block;height:100%;width:0;background:#c79a3c;transition:width .25s}#xhHeroWait button{min-height:44px;min-width:132px}
 #xhTitle .menu{position:absolute;left:calc(8.5vw + clamp(56px,14.5vh,136px) * 1.34 + 64px);bottom:13vh;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .xh-mi{position:relative;display:block;padding:9px 34px 9px 34px;font:700 21px/1.25 ${SERIF};letter-spacing:.38em;color:var(--ink);background:none;border:0;cursor:pointer;text-align:left;transition:color .2s,transform .2s;white-space:nowrap}
 .xh-mi::before{content:'';position:absolute;inset:2px -6px 2px 0;background:${B_INK} center/100% 100% no-repeat;transform:scaleX(0);transform-origin:0 50%;transition:transform .28s cubic-bezier(.3,.8,.2,1);z-index:-1}
@@ -1959,6 +1962,17 @@ async function mmoLogin(isNew) {
   else if (isNew) confirmBox('重入仙途將捨棄「' + name + '」現有的修為、功法與靈石（雲端存檔也會被新角色取代）。確定從頭修行？', '從頭修行', () => setTimeout(guard(() => { XX.save.wipeMmog(); r.reload = true; go('new'); }, 'mmoNew'), 0));
   else go('cont');
 }
+// 重新載入後直接進場：等主角的模型備妥才進去，免得先看到替身。最多等 HERO_WAIT 秒，也可以按鈕先進去；建立失敗就不等
+const HERO_WAIT = 60; let heroWait = null;
+function waitHero(then) {
+  const H = XX.heroBody, idle = () => !H || H.ready || H.stage === 'failed'; if (idle()) { then(); return; }
+  if (heroWait) return; const t0 = performance.now(), box = h('div', null, '<div class="tx"></div><div class="br"><i></i></div><button type="button" class="xh-btn">先進遊戲</button>', tEl), tx = $('.tx', box), bar = $('.br i', box);
+  box.id = 'xhHeroWait'; box.setAttribute('role', 'status'); let up = 0;
+  const end = () => { if (!heroWait) return; clearInterval(heroWait); heroWait = null; box.remove(); tEl.classList.remove('waitHero'); if (XX.state === 'title') then(); };
+  $('button', box).addEventListener('click', e => { e.stopPropagation(); end(); });
+  const step = () => { if (XX.state !== 'title') { clearInterval(heroWait); heroWait = null; box.remove(); tEl.classList.remove('waitHero'); return; } up = Math.max(up, Math.min(.99, H.progress || 0)); tx.textContent = '主角整裝中 ' + Math.round(up * 100) + '%'; bar.style.width = up * 100 + '%'; if (idle() || performance.now() - t0 > HERO_WAIT * 1000) end(); };
+  tEl.classList.add('waitHero'); heroWait = setInterval(guard(step, 'waitHero'), 200); step();
+}
 // after a reload: carry on where mmoLogin / doStart left off
 function runPlan() {
   const p = XX.save && XX.save.takePlan ? XX.save.takePlan() : null; if (!p || !p.act) return;
@@ -1967,7 +1981,7 @@ function runPlan() {
     if (XX.state !== 'title') return;
     if (p.mode === 'mmog' && !(XX.mp && XX.mp.resume && XX.mp.resume(p.sess))) return;
     syncTitleMode();
-    if (p.act === 'cont') doStart(false); else if (p.opt) doStart(true, Object.assign({ noReload: true }, p.opt)); else newGame();
+    if (p.act === 'cont') waitHero(() => doStart(false)); else if (p.opt) doStart(true, Object.assign({ noReload: true }, p.opt)); else newGame();
   }, 'runPlan');
   XX.onReady(() => setTimeout(go, 60), 'hudPlan');
 }
