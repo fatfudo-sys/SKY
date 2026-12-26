@@ -716,7 +716,7 @@ function bWeapon(M, S, d, Q) {
   } else if (wp === 'brush') {      // 巨大陣筆：筆頭朝下當杖拄
     xfInto(M, LOC, null, t => { tube(t, [[0, -.62, 0], [0, .86, 0]], [.017, .015], Q.small ? 6 : 4, WP, { slot: SL.dark }); tube(t, [[0, -.68, 0], [0, -.60, 0]], [.030, .022], 6, WP, { slot: SL.accent }); loft(t, [[-.67, .026], [-.76, .044], [-.86, .030], [-.96, .003]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 8 : 5, { slot: SL.dark }); if (!Q.far) blob(t, [0, .88, 0], .022, .026, .022, 6, 4, WP, { slot: SL.accent }); });
   } else if (wp === 'flag') {       // 綁在掃帚上的旗（趙小安）
-    xfInto(M, LOC, null, t => { tube(t, [[0, -.66, 0], [0, 1.02, 0]], [.012, .010], Q.small ? 5 : 3, WP, { slot: SL.wood }); loft(t, [[-.48, .018], [-.66, .036], [-.84, .070]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 6 : 4, { slot: SL.wood }); const pane = (x, y, a, b, z, slot) => loft(t, [y - b, y + b].map(v => ({ c: [x, v, 0], rx: a, rz: z, w: WP })), 4, { slot }); pane(.25, .80, .25, .18, .005, SL.outer); if (!Q.far) { pane(.25, .62, .24, .02, .008, SL.trim); pane(.23, .88, .10, .012, .010, SL.dark); pane(.23, .80, .08, .012, .010, SL.dark); pane(.25, .72, .045, .05, .010, SL.dark); } });
+    xfInto(M, LOC, null, t => { tube(t, [[0, -.66, 0], [0, 1.02, 0]], [.012, .010], Q.small ? 5 : 3, WP, { slot: SL.wood }); loft(t, [[-.48, .018], [-.66, .036], [-.84, .070]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 6 : 4, { slot: SL.wood }); const pane = (x, y, a, b, z, slot) => loft(t, [y - b, y + b].map(v => ({ c: [x, v, 0], rx: a, rz: z, w: WP })), 4, { slot }); pane(-.25, .80, .25, .18, .005, SL.outer); if (!Q.far) { pane(-.25, .62, .24, .02, .008, SL.trim); pane(-.23, .88, .10, .012, .010, SL.dark); pane(-.23, .80, .08, .012, .010, SL.dark); pane(-.25, .72, .045, .05, .010, SL.dark); } });
   } else if (wp === 'fan') {
     xfInto(M, LOC, null, t => {
       tube(t, [[0, -.02, 0], [0, .26, 0]], [.012, .008], 4, WP, { slot: SL.dark, fl: FL.FANC, flat: 1.8 });
@@ -1660,12 +1660,12 @@ function poseFig(f, L, st, T, dt, springs) {
   } else if (hold === 'rest') {
     // polearm upright, butt on the ground: in the left hand (rest / side-hold IK modes 5–6), or — when both hands are busy at the
     // chest (bowFist / bow / cast seal: IK modes 1–4) — propped beside the left foot instead of running through the face (QA F1 / F2)
-    const h = 7, q = h * 9, gx = DB[0][0] * .045 * S.k, gy = DB[0][1] * .045 * S.k, busy = (st.ikMode >= 1 && st.ikMode <= 4) ? clamp(c[20], 0, 1) : 0;
+    const rt = wp === 'flag' ? 1 : 0, sd = rt ? -1 : 1, h = rt ? 10 : 7, q = h * 9, gx = DB[rt][0] * .045 * S.k, gy = DB[rt][1] * .045 * S.k, busy = (st.ikMode >= 1 && st.ikMode <= 4) ? clamp(c[20], 0, 1) : 0;
     // fig R2-10: hands busy → the butt stands out by the foot and the shaft leans ≈ 9° into the crook of the left shoulder (contact, not balancing)
     const lean = Math.atan2(.2, Math.max(.5, S.ySh));
-    mZ(WR, ow, lerp(-.05, lean, busy));
-    const hx = WT[h * 3] + WR[q] * gx + WR[q + 1] * gy + .02, hz = WT[h * 3 + 2] + WR[q + 6] * gx + WR[q + 7] * gy + .02;
-    WT[otw] = lerp(hx, S.shX + .06 + Math.tan(lean) * (S.ySh - L.butt), busy); WT[otw + 1] = L.butt; WT[otw + 2] = lerp(hz, .03, busy);
+    mZ(WR, ow, sd * lerp(-.05, lean, busy));
+    const hx = WT[h * 3] + WR[q] * gx + WR[q + 1] * gy + .02 * sd, hz = WT[h * 3 + 2] + WR[q + 6] * gx + WR[q + 7] * gy + .02;
+    WT[otw] = lerp(hx, sd * (S.shX + .06 + Math.tan(lean) * (S.ySh - L.butt)), busy); WT[otw + 1] = L.butt; WT[otw + 2] = lerp(hz, .03, busy);
   } else { mY(T1, 0, .35); mX(T2, 0, PI / 2); mMul(T1, 0, T2, 0, WR, ow); WT[otw] = .42; WT[otw + 1] = .03; WT[otw + 2] = -.1; }
   // flying sword (prop): hovers behind the right shoulder, launches along the facing in atk1–atk3 strikes
   const op = 23 * 9, otp = 23 * 3, u = f.animT, stk = sst(.6, .75, u), rc = sst(.75, 1.1, u);
