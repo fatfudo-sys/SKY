@@ -14,7 +14,7 @@
   // 窗帶：每格分上下兩截，燈有亮有暗有熄的；遠級也畫中梃與橫檔
   function win(b, lod, x0, x1, y, z, h, n, o) {
     if (lod === 3) return; o = o || {}; const w = (x1 - x0) / n, hl = h * .68, t = o.t || .24, sd = o.sd || 0, wc = [.26, .22, .22], put = (x, yy, ww, hh, d) => { if (lod === 2) b.face([x - ww / 2, yy, z + d], [x + ww / 2, yy, z + d], [x + ww / 2, yy + hh, z + d], [x - ww / 2, yy + hh, z + d]); else b.box(x, yy, z + d / 2, ww, hh, d, { ch: .02, skip: 16 }); };
-    for (let i = 0; i < n; i++) { const r = h2(i * 3 + sd, 17 + sd), q = h2(i + sd * 5, 3), k = (r < .20 ? .07 : r < .48 ? .30 : .55 + .42 * q) * (o.k || 1), xa = x0 + i * w + t / 2; P.lattice(b, lod, xa, y, z, w - t, hl, o.pat === undefined ? 2 : o.pat, wc, k, { m: M.LACQ }); P.lattice(b, lod, xa, y + hl + .12, z, w - t, h - hl - .12, 0, wc, k * .6, { m: M.LACQ }); }
+    for (let i = 0; i < n; i++) { const r = h2(i * 3 + sd, 17 + sd), q = h2(i + sd * 5, 3), k = (r < .13 ? .07 : r < .36 ? .36 : .66 + .34 * q) * (o.k || 1), xa = x0 + i * w + t / 2; P.lattice(b, lod, xa, y, z, w - t, hl, o.pat === undefined ? 2 : o.pat, wc, k, { m: M.LACQ }); P.lattice(b, lod, xa, y + hl + .12, z, w - t, h - hl - .12, 0, wc, k * .6, { m: M.LACQ }); }
     b.mat(M.LACQ, beam); for (let i = 0; i <= n; i++) put(x0 + i * w, y - .1, t, h + .2, .20); for (let i = 0; i < n; i++) put(x0 + (i + .5) * w, y, .09, hl, .11); put((x0 + x1) / 2, y + hl, x1 - x0, .13, .17); put((x0 + x1) / 2, y - .26, x1 - x0 + .2, .26, .30); put((x0 + x1) / 2, y + h, x1 - x0 + .2, .26, .26);
   }
   // 漆柱：石礎、銅箍；遠級一根方料
@@ -46,7 +46,7 @@
     const rail = (xa, za, xb, zb) => { const L0 = Math.hypot(xb - xa, zb - za), n = Math.max(1, Math.round(L0 / 2.4)), yaw = Math.atan2(-(zb - za), xb - xa); b.push(xa, PL, za, yaw); b.mat(M.ASHLAR, stn, 1.05).aux(0); b.box(L0 / 2, 0, 0, L0, .62, .30, { skip: 4 }); b.mat(M.STONE, pal, .82); b.box(L0 / 2, .62, 0, L0, .16, .44, { ch: .03, skip: 4 }); for (let i = 0; i <= n; i++) { const x = L0 * i / n; b.box(x, 0, 0, .42, 1.0, .46, { ch: .04 }); b.tbox(x, 1.0, 0, .30, .34, .03, .03, .42, { skip: 0 }); } b.pop(); };
     for (const s of [-1, 1]) { rail(s * (SX + 1.0), zF - .25, s * (w / 2 - .3), zF - .25); rail(s * (SX + 1.0), zP - .1, s * (SX + 1.0), zF - .25); rail(s * (w / 2 - .3), zF - .25, s * (w / 2 - .3), -d / 2 + .3); } Z.up(b, iu, -.5, 3.0, .30);
     if (lod < 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b.mat(M.BRONZE, brz, .55); b.push(sx * w / 2, 1.55, sz * d / 2, Math.atan2(sx, sz)); b.tbox(0, -.2, .3, .5, .7, .34, .5, .6, { skip: 0 }); b.beam([0, .05, .5], [0, -.05, 1.15], .36, .30, { w1: .20, h1: .16 }); for (const e of [-1, 1]) Z.horn(b, lod, [e * .16, .3, .3], e * .6, .8, .5, brz); b.pop(); }
-  }); for (const s of [-1, 1]) Z.fire(D0, S0, Y0, s * (SX + .6), 2.8, zP + 2.2, .95, { pri: 1 });
+  }); for (const s of [-1, 1]) Z.fire(D0, S0, Y0, s * (SX + .6), 2.8, zP + 2.2, .95, { pri: 1, k: .62, R: 7 });
 
   // ---- 一層：石牆腳、窗、迴廊柱 ----
   const w1 = W1 - 3.2, d1 = D1 - 3.2, Hc = 8.0;
@@ -86,14 +86,14 @@
   // ---- 二層：平座、窗、柱 ----
   const y2 = 14.7, w2 = 23.6, d2 = 14.6;
   hall(y2, {}, (b, lod) => {
-    if (lod === 3) { b.box(0, -3, 0, w2, 9, d2, { skip: 4 }); b.box(0, -.3, 0, w2 + 2.8, .3, d2 + 2.8, { skip: 0 }); return; } b.mat(M.LACQ, lac); b.box(0, -2, 0, w2, 7.4, d2, { skip: 12 }); deck(b, lod, w2, d2, 1.4);
+    if (lod === 3) { b.box(0, -3, 0, w2, 9, d2, { skip: 4 }); b.box(0, -.3, 0, w2 + 2.8, .3, d2 + 2.8, { skip: 0 }); return; } { const iu = b.nv; b.mat(M.LACQ, lac); b.box(0, -2, 0, w2, 7.4, d2, { skip: 12 }); Z.up(b, iu, -1, 5.4, .5); } deck(b, lod, w2, d2, 1.4);
     Z.four(b, w2, d2, (q, z, i) => { if (i === 2) { if (lod < 2) win(b, lod, -q / 2 + 2, q / 2 - 2, .8, z, 2.6, 6, { k: .5, sd: 31 }); return; } win(b, lod, -q / 2 + .5, q / 2 - .5, .75, z, 2.75, i ? 5 : 9, { sd: 40 + i, k: i ? .8 : 1 }); const n = i ? 3 : 5; for (let k = 0; k <= n; k++) post(b, lod, -q / 2 + q * k / n, 0, z + .28, 4.3, .24); brackets(b, lod, -q / 2 - .2, q / 2 + .2, 4.05, z + .25, i ? 6 : 10, .8, 1); });
   }); roofs(y2, { hw: w2 / 2, hd: d2 / 2, ov: 3.5, up: 2.7, cy: 4.0, rh: 3.7, iw: 8.6, id: 5.9 }, 1.05);
 
   // ---- 三層：十字脊大頂 ----
   const y3 = 22.6, w3 = 15.6, d3 = 10.4;
   hall(y3, {}, (b, lod) => {
-    if (lod === 3) { b.box(0, -3, 0, w3, 8, d3, { skip: 4 }); P.roof(b, 3, { kind: 'xie', hw: w3 / 2, hd: d3 / 2, ov: 2.9, up: 2.4, cy: 4.2, rh: 6.6, rich: true }); return; } b.mat(M.LACQ, lac); b.box(0, -1.6, 0, w3, 6.2, d3, { skip: 12 }); deck(b, lod, w3, d3, .9);
+    if (lod === 3) { b.box(0, -3, 0, w3, 8, d3, { skip: 4 }); P.roof(b, 3, { kind: 'xie', hw: w3 / 2, hd: d3 / 2, ov: 2.9, up: 2.4, cy: 4.2, rh: 6.6, rich: true }); return; } { const iu = b.nv; b.mat(M.LACQ, lac); b.box(0, -1.6, 0, w3, 6.2, d3, { skip: 12 }); Z.up(b, iu, -1, 4.6, .5); } deck(b, lod, w3, d3, .9);
     Z.four(b, w3, d3, (q, z, i) => { if (i !== 2 || lod < 2) win(b, lod, -q / 2 + .5, q / 2 - .5, .7, z, 2.4, i & 1 ? 4 : 6, { sd: 60 + i, k: i ? .8 : 1, pat: 2 }); if (i === 2) return; for (const s of [-1, 1]) post(b, lod, s * q / 2, 0, z, 4, .26); brackets(b, lod, -q / 2 - .2, q / 2 + .2, 3.7, z + .2, i ? 4 : 7, .75, 1); });
   });
   hall(y3, { solid: false }, (b, lod) => { const iu = b.nv; Z.roof(b, lod, 'L', { kind: 'xie', hw: w3 / 2, hd: d3 / 2, ov: 2.9, up: 2.5, cy: 3.95, rh: 6.8, hook: 1.1, wood: raft, raft, gtint: [.30, .24, .24], barge: beam, noSpike: 1 }); soffit(b, iu, lod === 2 ? .26 : .30); });
