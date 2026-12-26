@@ -183,7 +183,7 @@ float d=distance(uCam,vW);
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
  if(vM==16){   // the tile is bent on a scale of ten metres, or the same cracks stand in rows on a large wall
-  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*5.;m=xmTri(L,k?rw*vec3(1.1,.20,1.1):rw,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
+  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;m=xmTri(L,k?rw*vec3(1.1,.20,1.1):rw,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);

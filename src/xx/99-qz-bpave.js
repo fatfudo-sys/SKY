@@ -4,7 +4,7 @@
 'use strict';
 const XX=window.XX,KT=XX&&XX.qzKit,P=KT&&KT.parts;if(!P)return;const M=KT.M,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,hyp=Math.hypot,lerp=(a,b,t)=>a+(b-a)*t;
 // 環：uv 沿圓周與半徑，石板順著圈砌
-const ring=(b,r0,r1,y,n,a0,a1)=>{a0=a0||0;a1=a1===undefined?TAU:a1;const i=b.nv,rm=(r0+r1)/ 2;for(let j=0;j<=n;j++){const a=lerp(a0,a1,j/ n),s=sin(a),c=cos(a);b.V(s*r0,y,c*r0,0,1,0,c,0,-s,a*rm,r0);b.V(s*r1,y,c*r1,0,1,0,c,0,-s,a*rm,r1);}for(let j=0;j<n;j++){const a=i+j*2;b.Q(a,a+1,a+3,a+2);}};
+const ring=(b,r0,r1,y,n,a0,a1)=>{a0=a0||0;a1=a1===undefined?TAU:a1;const i=b.nv,rm=(r0+r1)/ 2,am=(a0+a1)/ 2;for(let j=0;j<=n;j++){const a=lerp(a0,a1,j/ n),s=sin(a),c=cos(a),u=(a-am)*rm;b.V(s*r0,y,c*r0,0,1,0,c,0,-s,u,r0);b.V(s*r1,y,c*r1,0,1,0,c,0,-s,u,r1);}   // 圖座標只存到 ±64 公尺，從中間往兩邊量for(let j=0;j<n;j++){const a=i+j*2;b.Q(a,a+1,a+3,a+2);}};
 // 起線：沿折線 pts=[[x,z]…] 凸起的圓稜，寬 w、高 h
 const line=(b,pts,y,w,h,closed)=>{const n=pts.length,i0=b.nv,m=closed?n:n-1;let u=0;for(let k=0;k<=m;k++){const p=pts[k%n],q=closed||k<n-1?pts[(k+1)%n]:p,o=closed||k?pts[(k-1+n)%n]:p;let dx=q[0]-o[0],dz=q[1]-o[1];const l=hyp(dx,dz)||1;dx/=l;dz/=l;const sx=-dz,sz=dx,e=closed?1:Math.min(1,.35+Math.min(k,m-k)*.5);if(k)u+=hyp(p[0]-o[0],p[1]-o[1])*(closed||k<n-1?.5:1);
     b.V(p[0]-sx*w*e/ 2,y,p[1]-sz*w*e/ 2,-sx*.72,.70,-sz*.72,dx,0,dz,u,0,.62);b.V(p[0],y+h*e,p[1],0,1,0,dx,0,dz,u,w*.5);b.V(p[0]+sx*w*e/ 2,y,p[1]+sz*w*e/ 2,sx*.72,.70,sz*.72,dx,0,dz,u,w,.62);}
