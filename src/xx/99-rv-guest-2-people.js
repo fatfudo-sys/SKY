@@ -7,7 +7,7 @@
 'use strict';
 const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home, V = H && H.guest; if (!V || !V.pav) return;
 const P = S.player, PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(sin(a), cos(a)), sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, tryq = (f, d) => { try { return f(); } catch (e) { return d; } };
-const PV = V.pav, G = () => XX.saga, now = () => performance.now() / 1000, M = IN.kit.M, C = IN.kit.C;
+const PV = V.pav, G = () => XX.saga, now = () => XX.time || 0, M = IN.kit.M, C = IN.kit.C;
 
 // ---- 名冊：hours 會來的時辰（起、迄）；at 第一章第幾回之後認識；npc 鎮上與第一章的編號（任務指到他就不來）---------------------------------------------------------------
 const chap = () => tryq(() => XX.ch1.state.chapter | 0, 0), joined = () => !!tryq(() => XX.townLife.joined(), false), late = () => !!tryq(() => G().state.m >= 0, false);
@@ -54,7 +54,7 @@ const fresh = (p, s) => SEEN[p.name] == null || now() - SEEN[p.name] > s;
 IN.kind('fc_cup', { size: [.5, .5], h: .06, layer: 'rug', walk: 1, solid: false, contact: 0, noFade: 1, nobatch: 1, shadow: false, key: o => '' + (o.lv || 1), build(b, o) { const k = o.lv | 0, c = k > 2 ? [.93, .95, .90] : k > 1 ? IN.kit.parts.CER.green : [.62, .50, .38]; b.mat(M.CERAMIC, c).aux(0); b.lathe(0, 0, 0, [[.017, 0], [.022, .010], [.037, .042], [.033, .042], [.023, .020], [0, .016]], 14); b.mat(M.POND, [.40, .34, .10]); IN.kit.farm.disc(b, 0, .033, 0, .031, 10); } });
 
 // ---- 在場的人 --------------------------------------------------------------------------------------------------------------------------------------------------
-const L = []; let nextT = 0, planT = 0, room = '', first = false, quiet = false, told = 0, steamT = 0, homeT = 0;
+const L = []; let nextT = 0, planT = 0, room = '', first = false, quiet = false, told = -99, steamT = 0, homeT = 0;
 V.now = () => L.map(g => g.p.name); V.here = n => L.find(g => g.p.name === n) || null; V.list = L;
 V.busyIn = () => L.some(g => g.st === 'sit'); V.open = () => L.some(g => g.talk && g.st === 'sit');
 const calm = V.calm = () => XX.state !== 'title' && !IN.busy && !H.hush && !(H.place && H.place.on) && !(H.sect.scene && H.sect.scene.on) && !(H.dawn && H.dawn.state && H.dawn.state.on) && !H.facPlaying && !(H.cook && H.cook.fireState && H.cook.fireState.on) && !tryq(() => G().playing && G().playing(), false) && !XX.player.dead;
