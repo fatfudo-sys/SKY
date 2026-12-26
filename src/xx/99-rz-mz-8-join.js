@@ -15,13 +15,16 @@
   // 舊存檔（或別的原因）站在城牆肚子裡、臺底、大殿與塔裡：這些地方很大，實體網格的「推不動才救」認不出來，直接送回壇心的傳送點
   Z.sealed = (x, z, y) => {
     if (!inR(x, z)) return false; const L = Z.L, u = Z.OX - x, v = z - Z.OZ, d = Z.D(u, v), s = Z.S(u, v), h = y - Z.OY;
-    if (d > 31.6 && d < 45 && s > L.wall.s0 + (d > 41 ? 3 : 1.6) && s < L.wall.s1 && h < (d < 36.8 ? 86.6 : d < 42 ? 94.6 : 102.6)) return true;
+    if (d > 30.8 && d < 31.7 && s > L.wall.s0 && s < L.wall.s1 && h < 81.5) return true;
+    if (d > 31.6 && d < 45 && s > L.wall.s0 + (d > 41 ? 3 : h > 86 || d < 36 ? .6 : 1.6) && s < L.wall.s1 && h < (d < 36.8 ? 86.6 : d < 42 ? 94.6 : 102.6)) return true;
     if (d > 45 && d < L.top.d1 - 3 && s > L.top.s0 + 1.4 && s < L.top.s1 - 1 && h < 102.6) return true;
     { const K = L.keep, a = Math.abs(s - K.s), b = d - K.d, y = h - K.h; if (y > -1 && (y < 9 ? a < 14.4 && b > -8.2 && b < 8 : y < 14 ? a < 12 && Math.abs(b) < 7 : y < 19 ? a < 10.5 && Math.abs(b) < 6 : y < 27 && a < 6 && Math.abs(b) < 4)) return true; }      // 殿身是空殼：三層各自的牆內；迴廊（牆外 .3 起）與各層屋面不算
-    for (const k in L.towers) { const q = L.towers[k]; if (hyp(d - q.d, s - q.s) < q.w * .33 && h < q.top - 8 && h > q.h - 6) return true; } return false;
+    for (const k in L.towers) { const q = L.towers[k]; if (hyp(d - q.d, s - q.s) < q.w * .33 && h < q.top - 8 && h > q.h - 6) return true; }
+    { const q = L.towers.ridge; if (Math.abs(h - q.h) < .6 && hyp(d - q.d, s - q.s) < 4.3 && SOL.sweep(x, y + 1.9, z, x, y + 9, z, .2) < 1) return true; }      // 天臺塔座下的凹處：四面都出不去
+    return false;
   };
   // 剛讀檔的頭兩秒多查一項：人在大殿的佔地裡、又不在迴廊的地面上（舊山坡的高度落在石座或夾層裡）
-  let fresh = 0; XX.on('state', v => { fresh = v === 'title' ? -1 : v === 'play' && fresh < 0 ? 2.5 : fresh; }); const inKeep = () => { const u = Z.OX - P.x, v = P.z - Z.OZ, K = Z.L.keep, h = P.y - Z.OY; return h > 95 && h < 138 && Math.abs(h - K.h - 2.2) > .4 && Z.D(u, v) > K.d - 9.4 && Z.D(u, v) < K.d + K.dp / 2 + 2 && Math.abs(Z.S(u, v) - K.s) < K.w / 2 + 1; };
+  let fresh = 0; XX.on('state', v => { fresh = v === 'title' ? -1 : v === 'play' && fresh < 0 ? 2.5 : fresh; }); const inKeep = () => { const u = Z.OX - P.x, v = P.z - Z.OZ, K = Z.L.keep, h = P.y - Z.OY; return h > 95 && h < 138 && Math.abs(h - K.h - 2.2) > .4 && Z.D(u, v) > K.d - 12.5 && (Z.D(u, v) > K.d - 9.4 || SOL.sweep(P.x, P.y + 1.9, P.z, P.x, P.y + 40, P.z, .2) < 1) && Z.D(u, v) < K.d + K.dp / 2 + 2 && Math.abs(Z.S(u, v) - K.s) < K.w / 2 + 1; };
   let t0 = 0; XX.reg('tick', function mzSealed(dt) { if (fresh > 0) fresh -= dt; if ((t0 -= dt) > 0) return; t0 = .5; if (XX.state !== 'play' || P.fly || P.onRaft || !inR(P.x, P.z) || XX.interior && XX.interior.active || !(Z.sealed(P.x, P.z, P.y) || fresh > 0 && inKeep())) return; const r = XX.qingzhou && XX.qingzhou.region('qz_blood_altar'); if (!r) return; const a = r.arrive; XX.teleport(a.x, a.z, a.yaw, hAt(a.x, a.z) + .1); SOL.resetHero(); try { XX.ui.toast('此處已築起魔宗的城牆，你退回壇前。'); } catch (e) { /* hud */ } }, 'demon:sealed');
   // 被擠進、撞進牆裡的妖怪：挪到旁邊最近的空地（不挪的話四面都算站不得，會一直卡著）
   let t1 = 0; XX.reg('tick', function mzFoes(dt) { if ((t1 -= dt) > 0) return; t1 = .4; if (!inR(P.x, P.z)) return; for (const e of XX.enemies) { if (!e.alive || e.air || !inR(e.x, e.z) || !Z.foeWall(e.x, e.z, hAt(e.x, e.z))) continue; let ok = 0; for (let r = .4; r < 4 && !ok; r += .4) for (let k = 0; k < 12 && !ok; k++) { const a = k * .5236 + r, x = e.x + Math.sin(a) * r, z = e.z + Math.cos(a) * r, h = hAt(x, z); if (Math.abs(h - hAt(e.x, e.z)) < 1 && !Z.foeWall(x, z, h, .3)) { e.x = x; e.z = z; ok = 1; } } } }, 'demon:foes');
