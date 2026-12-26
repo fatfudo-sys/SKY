@@ -50216,7 +50216,7 @@ function legTake(job){
 RV.length=0;for(let r=L_.end;r;r=PAR[r])RV.push(r);
 for(let k=RV.length - 1;k>=0;k--){const r=RV[k],x=cx(iOf(r)),z=cx(jOf(r)),A=job.pts,n=A.length;if(n&&hyp(A[n - 3]- x,A[n - 1]- z)<.1)continue;if(n)job.len +=hyp(A[n - 3]- x,A[n - 1]- z);A.push(x,RY[r],z);}
 }
-const GR=Object.create(null),BAN=new Map();
+const GR=Object.create(null),BAN=new Map(),LONG=new Set();
 function graph(map){
 const g0=GR[map];if(g0)return g0;const N=[],E=[],t0=NAV.now();
 const node=(x,y,z,l)=>{N.push({x,y,z,l});E.push([]);return N.length - 1;},edge=(a,b,d)=>{E[a].push(b,d);E[b].push(a,d);};
@@ -50238,7 +50238,7 @@ const L=H.get(hk(i,j));if(L)L.push(b);else H.set(hk(i,j),[b]);
 mark('graph',t0);return N.length||map !=='up'&&map !=='qz'?GR[map]={N,E}:{N,E};
 }
 NAV.anchors=[];
-NAV.graph=graph;NAV.regraph=()=>{OUT.length=0;BAN.clear();for(const k in GR)delete GR[k];};
+NAV.graph=graph;NAV.regraph=()=>{OUT.length=0;BAN.clear();LONG.clear();for(const k in GR)delete GR[k];};
 const eb=(a,b)=>a<b?a*65536 + b:b*65536 + a;
 const off=(a,b)=>{const d=hyp(a.x - b.x,a.z - b.z),h=a.y==null||b.y==null?0:Math.abs(a.y - b.y);return d*1.35 + h*2.5 + Math.max(0,h - 2 - d*.2)*40 + 4;};
 function plan(job){
@@ -50296,14 +50296,16 @@ if(!job.via){job.why='none';return false;}if(job.inN !=null){if(job.via[0].n===j
 const g=job.via[job.vi],last=job.vi===job.via.length - 1,near=hyp(g.x - job.at.x,g.z - job.at.z);
 if(last&&job.tail){const A=job.tail,n=job.pts.length;for(let k=0;k<A.length;k +=3){const m=job.pts.length;if(m)job.len +=hyp(A[k]- job.pts[m - 3],A[k + 2]- job.pts[m - 1]);job.pts.push(A[k],A[k + 1],A[k + 2]);}void n;job.vi++;return true;}
 const goals=last?job.goals:[{x:g.x,y:g.y,z:g.z,r:1.8,dy:3.2}];
-if(!legStart(job.at,goals,job.r,job.max||(job.final?T.last:last||job.vi===0?T.near:T.road),near>70?1.6:near>30?1.3:1.12,false)){job.why='shut';return false;}
+if(!legStart(job.at,goals,job.r,job.max||(job.final||LONG.size&&LONG.has(legKey(job))?T.last:last||job.vi===0?T.near:T.road),near>70?1.6:near>30?1.3:1.12,false)){job.why='shut';return false;}
 job.leg=true;return true;
 }
 const OUT=[];
 function restart(job){const f=job.live&&!P.air?P:job.from;if(hyp(f.x - job.from.x,f.z - job.from.z)>1.5)job.inN=job.head=null;job.from={x:f.x,y:f.y,z:f.z};job.pts.length=0;job.len=0;job.gen++;job.via=null;job.at=job.from;if(job.head)for(let k=0;k<job.head.length;k++)job.pts.push(job.head[k]);if(job.head)job.at={x:job.head[job.head.length - 3],y:job.head[job.head.length - 2],z:job.head[job.head.length - 1]};}
+const legKey=job=>job.vi>0&&job.vi<job.via.length - 1?eb(job.via[job.vi - 1].n,job.via[job.vi].n)+ job.map:'';
 function failLeg(job,res){
 const V=job.via,last=job.vi===V.length - 1,g=V[job.vi];job.leg=false;
 if(job.max||job.goals.length>1)return 'none';
+{const k=legKey(job);if(res===3&&k&&!LONG.has(k)&&(job.deep|0)<6){job.deep=(job.deep|0)+ 1;LONG.add(k);return '';}}
 if(res===2&&job.vi===0&&L_.n<300)return 'shut';
 if(V.length===1&&res===2)return 'none';
 if(++job.tries>20)return 'none';
@@ -92788,7 +92790,7 @@ const TU={
 R:[28,42,65],
 pill:[.3,.5,0],rest:[.5,.65,.5],restTo:.9,flee:.24,fleeMore:.07,
 hold:2.5,
-up:3,upElite:.5,upChief:-4,
+up:3,upElite:.5,upChief:-4,upLord:-8,
 dodge:.6,react:[.16,.34],
 mp:.08,mpBuff:.25,skip:50,near:13,
 more:60,moreT:[2.5,8]
@@ -92800,7 +92802,7 @@ const W=new NAV.Walker(),GO={x:0,z:0,y:0,dy:2.4},HOME={x:0,z:0,y:0,dy:3};
 const B={on:false,st:'look',e:null,n:null,job:null,map:'',hold:0,moved:false,t:0,th:0,sl:0,idle:0,atkT:0,seeT:0,clear:false,best:0,bestT:0,pillT:0,pillL:0,dT:-1,dE:null,dS:-1,dx:0,dz:0,act:0,node:0,wait:0,fled:0,why:'',calm:0,bad:0,px:0,pz:0,resume:null,camT:0,foes:0,lost:0,mapT:0,rn:0,loss:0,hp0:0,none:'',noneT:0,medOwn:false,awX:0,awZ:0,awT:-999,locT:0,away:false,runs:0,runT:-999,hard:false,row:0,
 dps:[0,0],
 wide:0,dryT:0,told:false,far:0,ox:0,oz:0,
-weak:0,lossL:0};
+weak:0,lossL:0,bay:0,fa:0,fdT:0,mv:0,slip:0,lx:0,lz:0};
 const RDY={melee:-1,ranged:-1,buff:-1},SKIP=new Map(),CAND=[],GOALS=[],TOK=[];
 for(let i=0;i<12;i++)TOK.push({x:0,z:0,y:0,r:2,dy:2.4});
 const ST={kills:0,picks:0,dodges:0,pills:0,fails:0,stuck:0};
@@ -92832,7 +92834,8 @@ if(e.saga)return e.aggro?'':'no';
 if(e.wb||e.boss||e.owner&&e.owner.wb||e.rank>=6)return WHY.boss;
 const d=(e.p||e.lv||1)- MYP;return d>(e.rank>=5?TU.upChief:e.rank>=3||e.elite?TU.upElite:TU.up)?WHY.high:'';
 }
-const stand=e=>{const w=weigh(e);return w==='high'&&!MOR&&(e.p||1)- MYP<=TU.up&&!tough(e)?'':w;};
+const meek=e=>!MOR&&(e.rank>=6||e.boss)&&!e.wb&&!(e.owner&&e.owner.wb)&&(e.p||e.lv||1)- MYP<=TU.upLord&&(B.dps[1]<5||!tough(e));
+const stand=e=>{const w=weigh(e);if(w==='boss'&&meek(e))return '';return w==='high'&&!MOR&&(e.p||1)- MYP<=TU.up&&!tough(e)?'':w;};
 function tough(e){
 if(e.mundane)return false;const el=e.elite||e.rank>=3;if(B.dps[1]<5)return el&&!B.hard;const sec=e.hp / Math.max(1,B.dps[0]/ B.dps[1]);return sec>45||sec*(e.atk||0)/(PL.hpMax||1)*.3>(el?.7:1);
 }
@@ -92862,11 +92865,11 @@ const foeName=e=>e.name||e.T.name;
 const L_=()=>XX.enemies||[],IN=()=>XX.playerFx.interactables;
 function attacker(){
 let b=null,bd=1e9,bad=null;const L=L_();B.foes=0;
-for(let i=0;i<L.length;i++){const e=L[i];if(!e.aggro||!e.alive||e.kind !=='enemy'||!after(e))continue;const d=dist(e);if(d>34||Math.abs(eY(e)- P.y)>14)continue;B.foes++;const w=stand(e);if(w){if(w !=='no'&&d<26)bad=e;continue;}if(skipped(e))continue;const s=d -(e===B.e?3:0)-(e.hp<e.hpMax*.4?1.5:0);if(s<bd){bd=s;b=e;}}
+for(let i=0;i<L.length;i++){const e=L[i];if(!e.aggro||!e.alive||e.kind !=='enemy'||!after(e))continue;const d=dist(e);if(d>34||Math.abs(eY(e)- P.y)>14)continue;B.foes++;const w=stand(e);if(w){if(w !=='no'&&d<26)bad=e;continue;}if(skipped(e)&&d>6)continue;const s=d -(e===B.e?3:0)-(e.hp<e.hpMax*.4?1.5:0);if(s<bd){bd=s;b=e;}}
 B.badFoe=bad;return b;
 }
-function guarded(x,z,y){const L=L_();for(let i=0;i<L.length;i++){const e=L[i];if(!e.alive||e.kind !=='enemy'||e.mundane||e.passive)continue;const w=weigh(e);if((w==='boss'||w==='high'||!w&&e.rank>=4&&tough(e))&&Math.abs(eY(e)- y)<9&&hyp(e.x - x,e.z - z)<(e.wb?40:(e.T.aggro||9)+ 2))return true;}return false;}
-const shun=o=>XX.time<B.awT&&hyp(o.x - B.awX,o.z - B.awZ)<26;
+function guarded(x,z,y){const L=L_();for(let i=0;i<L.length;i++){const e=L[i];if(!e.alive||e.kind !=='enemy'||e.mundane||e.passive)continue;const w=weigh(e);if((w==='boss'&&!meek(e)||w==='high'||!w&&e.rank>=4&&tough(e))&&Math.abs(eY(e)- y)<9&&hyp(e.x - x,e.z - z)<(e.wb?40:(e.T.aggro||9)+ 2))return true;}return false;}
+const shun=o=>XX.time<B.awT&&hyp(o.x - B.awX,o.z - B.awZ)<26 +(B.away?Math.min(4,B.runs)*5:0);
 function crowd(e){let n=0;const L=L_();for(let i=0;i<L.length;i++){const o=L[i];if(o !==e&&o.alive&&o.kind==='enemy'&&!o.mundane&&!o.passive&&hyp(o.x - e.x,o.z - e.z)<8)n++;}return n;}
 const CS=[];let cn=0;
 function put(o,s,g){let c=CS[cn];if(!c)c=CS[cn]={o:null,s:0,g:false};cn++;c.o=o;c.s=s;c.g=g;}
@@ -92912,7 +92915,7 @@ for(let k=0;k<4;k++){const s=k&1?-s0:s0,a=k<2?(side?1.45:.75)*s:k===2?0:2.4*s0,x
 }
 function fight(dt){
 if(P.atk>0||C.isCasting()){B.dps[1]+=dt;if(B.dps[1]>60){B.dps[0]/=2;B.dps[1]/=2;}}
-const e=B.e,w=e&&after(e)?stand(e):weigh(e);if(w||skipped(e)){drop();return;}
+const e=B.e,w=e&&after(e)?stand(e):weigh(e);if(w||skipped(e)&&!(after(e)&&dist(e)<6)){drop();return;}
 if(!e.aggro&&(home(e)>rad()+(TGT.hard&&TGT.cur&&TGT.cur.ref===e?40:12)||e.state==='return'&&e.hp>e.hpMax*.3)){drop();return;}
 const d=dist(e),er=e.r||.5,gap=d - er,dy=Math.abs(eY(e)- P.y),hid=e.noLock||e.invuln>0;
 if(e.hp<B.best - .5){B.best=e.hp;B.bestT=XX.time;}if(gap>14||C.isCasting())B.bestT=Math.max(B.bestT,XX.time - 12);else if(XX.time - B.bestT>16){skip(e,40);ST.fails++;drop();return;}
@@ -92921,7 +92924,7 @@ if((B.seeT -=dt)<=0){B.seeT=.2;B.clear=d<15&&dy<3&&NAV.clearLine(P,e,true);}
 if(B.clear){if(d>stop +(D.m>0?0:.25)&&!busy){push(e.x - P.x,e.z - P.z,d>stop + 1.5?1:.6);if(hyp(P.x - B.px,P.z - B.pz)>.5){B.px=P.x;B.pz=P.z;B.bad=0;}else if(XX.canMove()&&(B.bad +=dt)>1.2){B.bad=0;B.clear=false;B.seeT=1.5;ST.stuck++;}}else halt();}
 else if(d<=stop + .25&&dy<2.6||busy&&gap<3)halt();
 else if(!D.far||W.goal !==e)walk(e,Math.max(1.4,er + 1.6),Math.max(3,er + 3));
-else if(W.state==='fail'){ST.fails++;skip(e);drop();return;}else if(W.state==='arrived'){D.far=false;if(dy>3){skip(e);drop();return;}push(e.x - P.x,e.z - P.z,.6);}
+else if(W.state==='fail'){ST.fails++;skip(e);drop();perch();return;}else if(W.state==='arrived'){D.far=false;if(dy>3){skip(e);drop();return;}push(e.x - P.x,e.z - P.z,.6);}
 if(hid)return;if(gap<TU.near)aim(e);
 if(!busy&&XX.canMove()&&P.air===false&&dy<2.6&&d<=(e.reach||er + 1.5)+ .1&&(B.atkT -=dt)<=0){aim(e);B.atkT=.02 + rnd()*.07;act(()=>C.basicAttack());}
 }
@@ -92938,18 +92941,42 @@ if(XX.time<B.pillL||XX.time<B.pillT)return;B.pillT=XX.time + .8;const q=C.quickP
 const pillK=()=>{if(cfg.p===2)return 0;const q=C.quickPillInfo();return q&&q.carried>0&&q.cdLeft<3?(q.heal||0)/(PL.hpMax||1):0;};
 const RUN={x:0,z:0,y:undefined,dy:6};
 function flee(why,dodgeIt){
-B.away=!!dodgeIt;if(dodgeIt){if(B.badFoe){B.awX=B.badFoe.x;B.awZ=B.badFoe.z;B.awT=XX.time + 60;}if(XX.time - B.runT>180)B.runs=0;B.runs++;B.runT=XX.time;}
+B.away=!!dodgeIt;if(dodgeIt){if(B.badFoe){B.awX=B.badFoe.x;B.awZ=B.badFoe.z;B.awT=XX.time + 45;}if(XX.time - B.runT>180)B.runs=0;B.runs++;B.runT=XX.time;}
 else{B.weak +=PL.hp<PL.hpMax*.4?1:.5;B.fx=P.x;B.fz=P.z;}
-drop();B.st='flee';B.why=why;B.fled=0;B.calm=0;B.far=0;if(home(P)>10){RUN.x=HOME.x;RUN.z=HOME.z;RUN.y=HOME.y;}else away();walk(RUN,2,8);
+drop();B.st='flee';B.why=why;B.fled=0;B.calm=0;B.far=0;B.fa=rnd()*.39;NOGO.fill(-1);away();
 }
-function away(l){l=l||26;let x=0,z=0;const L=L_();for(let i=0;i<L.length;i++){const e=L[i];if(e.alive&&e.aggro&&dist(e)<30){const d=dist(e)||1;x +=(P.x - e.x)/ d / d;z +=(P.z - e.z)/ d / d;}}const a0=Math.atan2(x,z);for(let k=0;k<7;k++){const a=a0 +(k&1?1:-1)*Math.ceil(k / 2)*.5;TO.x=P.x + Math.sin(a)*9;TO.z=P.z + Math.cos(a)*9;TO.y=P.y;if(NAV.clearLine(P,TO)||k===6){RUN.x=P.x + Math.sin(a)*l;RUN.z=P.z + Math.cos(a)*l;RUN.y=undefined;return;}}}
+const WAY=[];for(let i=0;i<48;i++)WAY.push({s:0,x:0,z:0,k:0});const NOGO=new Float32Array(48).fill(-1),RD=[62,46,30];
+function away(){
+if(B.job){NAV.cancel(B.job);B.job=null;}halt();const L=L_(),w=XX.world,sh=shun(P);let n=0;
+for(let d=0;d<3;d++)for(let k=0;k<16;k++){
+const q=WAY[n++],a=k*Math.PI / 8 + B.fa,r=RD[d],ux=Math.sin(a),uz=Math.cos(a);q.x=P.x + ux*r;q.z=P.z + uz*r;q.k=d*16 + k;q.s=(62 - r)*.6 + rnd()*5 +(XX.time<NOGO[d*16 + k]?300:0)-(w&&w.isSafe&&w.isSafe(q.x,q.z)?25:0);
+for(let i=0;i<L.length;i++){const e=L[i];if(!e.alive||e.kind !=='enemy'||e.mundane||e.passive)continue;const X=e.x - P.x,Z=e.z - P.z;if(X*X + Z*Z>8100)continue;const t=clamp01((X*ux + Z*uz)/ r),g=hyp(X - ux*r*t,Z - uz*r*t),f=hyp(X - ux*r,Z - uz*r),v=e.rank>=5?2:1;if(g<10&&t>.06)q.s +=(10 - g)*3*v;if(f<24)q.s +=(24 - f)*1.4*v;}
+if(sh){const f=hyp(q.x - B.awX,q.z - B.awZ);if(f<34)q.s +=(34 - f)*2;}
+}
+WAY.sort((a,b)=>a.s - b.s);GOALS.length=0;for(let i=0;i<8;i++){const c=WAY[i],g=TOK[i];if(i&&c.s>WAY[0].s + 14)break;g.x=c.x;g.z=c.z;g.y=undefined;g.r=3;GOALS.push(g);}
+B.job=NAV.find(GOALS,{max:24000});B.fdT=0;
+}
+const clamp01=v=>v<0?0:v>1?1:v;
+function perch(){
+if(P.air||B.slip>0)return B.slip>0;let b=P.y - .8,f=false;for(let k=0;k<12;k++){const a=k*Math.PI / 6,c=Math.sin(a),d=Math.cos(a);TO.x=P.x + c*2.6;TO.z=P.z + d*2.6;TO.y=P.y;if(NAV.clearLine(P,TO,true))return false;const y=XX.groundY(TO.x,TO.z,P.y);if(y<b){b=y;B.lx=c;B.lz=d;f=true;}}
+if(f)B.slip=.5;return f;
+}
+function dash(dt){
+if((B.fdT -=dt)>0)return;B.fdT=.25;const c=WAY[0],a0=Math.atan2(c.x - P.x,c.z - P.z);
+for(let k=0;k<13;k++){const q=a0 +(k&1?1:-1)*Math.ceil(k / 2)*.5;TO.x=P.x + Math.sin(q)*5;TO.z=P.z + Math.cos(q)*5;TO.y=P.y;if(NAV.clearLine(P,TO)){push(Math.sin(q),Math.cos(q),1);return;}}halt();
+}
 function fleeing(dt){
-B.fled +=dt;if(B.foes)B.calm=0;else B.calm +=dt;const s=W.state;
+const fit=B.away&&!MOR&&PL.hp>PL.hpMax*.5&&B.runs<(PL.hp>PL.hpMax*.75?9:3);
+B.fled +=dt;if(fit?B.badFoe:B.foes)B.calm=0;
+else B.calm +=dt;const s=W.state;
 if(P.dcd<=0&&!(P.dodge>0)&&XX.time>B.rn){let c=0;const L=L_();for(let i=0;i<L.length;i++)if(L[i].alive&&L[i].aggro&&dist(L[i])<5)c++;if(c&&D.m>0){B.dx=D.dx;B.dz=D.dz;D.dodge=true;B.rn=XX.time + .9 + rnd()*.5;}}
-if(B.calm>1&&!MOR&&B.away&&PL.hp>PL.hpMax*.5&&B.runs<(PL.hp>PL.hpMax*.75?9:3)){drop();return;}
-if(B.calm>1&&!MOR&&!B.away&&B.weak<3){drop();B.st='rest';B.wait=.4;B.idle=0;B.awX=B.fx;B.awZ=B.fz;B.awT=XX.time + 60;return;}
-if(B.fled>28&&B.foes&&!B.away&&B.weak<3){drop();return;}
-if(B.calm>1||B.fled>(B.foes?45:28)){stop(B.why);return;}if(B.foes&&(s==='arrived'||s==='fail'||s==='idle')){if(s==='fail'){B.fled +=1;B.far++;}away(B.far?9:26);walk(RUN,B.far?1.5:4,B.far?5:14);}
+if(B.calm>1&&fit){drop();return;}
+if(B.calm>1&&!MOR&&!B.away&&B.weak<3){drop();B.st='rest';B.wait=.4;B.idle=0;B.awX=B.fx;B.awZ=B.fz;B.awT=XX.time + 45;return;}
+if(B.calm>1&&!MOR&&B.away&&!B.foes&&B.runs<9&&B.weak<3){B.weak +=.5;drop();B.st='rest';B.wait=.4;B.idle=0;return;}
+if(B.fled>28&&B.foes&&!B.away){drop();B.bay=XX.time + 20;return;}
+if(B.calm>1||B.fled>(B.foes?45:28)){stop(B.why);return;}const j=B.job;
+if(j){if(j.state==='run'){dash(dt);return;}B.job=null;const g=j.state==='ok'&&GOALS[j.hit];if(g){RUN.x=g.x;RUN.z=g.z;RUN.y=undefined;walk(RUN,3,7);return;}if(perch())return;B.far++;B.fled +=.2;for(let i=0;i<GOALS.length;i++)NOGO[WAY[i].k]=XX.time + 6;if(B.far % 6===0){B.fled +=1;NOGO.fill(-1);B.fa=rnd()*.39;}away();dash(dt);return;}
+if(s==='arrived'||s==='fail'||s==='idle'){if(B.foes){if(s==='fail')B.fled +=1;away();}else halt();}
 }
 function pick(dt){
 const o=B.n,d=dist(o),r=o.r||2.4,busy=!!(XX.townLife&&XX.townLife.gathering&&XX.townLife.gathering());
@@ -92971,7 +92998,7 @@ function foeNear(r){const L=L_();for(let i=0;i<L.length;i++){const e=L[i];if(e.a
 function rest(dt){
 if(PL.meditating){halt();if(PL.hp>=PL.hpMax*TU.restTo&&PL.mp>=PL.mpMax*.6){med(false);drop();}return;}
 if(D.far&&W.state !=='arrived'&&W.state !=='fail'&&W.state !=='idle')return;halt();if((B.wait -=dt)>0)return;B.wait=1;
-if(foeNear(13)&&home(P)>6){walk(HOME,2,6);return;}if(!wantRest()&&PL.hp>=PL.hpMax*TU.restTo){drop();return;}med(true);if(!PL.meditating){B.idle +=1;if(B.idle>4){B.idle=0;B.st='wait';}}
+if(foeNear(13)&&B.mv<4){B.mv++;B.st='flee';B.away=false;B.fled=0;B.calm=0;away();return;}if(!wantRest()&&PL.hp>=PL.hpMax*TU.restTo){drop();return;}med(true);if(!PL.meditating){B.idle +=1;if(B.idle>4){B.idle=0;B.st='wait';}}
 }
 function locked(){
 if(!TGT.hard||!TGT.cur)return;const e=TGT.cur.ref;if(e===B.e&&B.st==='fight')return;const w=!e||!e.alive?'no':after(e)?stand(e):weigh(e);
@@ -92982,24 +93009,26 @@ if(!B.foes||B.dps[1]<2||!(B.lossL>.012)||PL.hp>PL.hpMax*(B.foes>3?.75:.6))return
 for(let i=0;i<L.length;i++){const e=L[i];if(e.aggro&&e.alive&&e.kind==='enemy'&&after(e)&&dist(e)<20)hp +=e.hp;}return hp / d>(PL.hp / PL.hpMax - .1 + pillK())/ B.lossL*1.4&&hp / d>5;
 }
 function think(){
-{const l=B.hp0>PL.hp?(B.hp0 - PL.hp)/(PL.hpMax||1):0;B.loss +=(l*10 - B.loss)*.05;B.lossL +=(l*10 - B.lossL)*.012;B.hp0=PL.hp;if(B.weak&&PL.hp>PL.hpMax*.8)B.weak=0;}pill();const a=attacker();
+{const l=B.hp0>PL.hp?(B.hp0 - PL.hp)/(PL.hpMax||1):0;B.loss +=(l*10 - B.loss)*.05;B.lossL +=(l*10 - B.lossL)*.012;B.hp0=PL.hp;if(PL.hp>PL.hpMax*.8)B.weak=B.mv=0;}pill();const a=attacker();
 if(B.st==='flee')return;locked();
 if(B.badFoe&&!(a&&a.saga)){const wb=XX.worldBoss&&XX.worldBoss.boss&&XX.worldBoss.boss();flee(MOR?'凡人之軀傷不得妖物，先退開了。自動已停':wb&&dist(wb)<80?'世界首領就在附近，先退開了。自動已停':'遇上打不過的妖物，先退開了。自動已停',true);return;}
-if(B.foes&&PL.hp<PL.hpMax*Math.min(.5,Math.max(TU.flee + TU.fleeMore*(B.foes - 1),.1 + B.loss*2.6))&&pillK()<.15&&!(B.foes===1&&B.e&&B.e.hp<B.e.hpMax*.08)){flee('撐不住了，先退回來。自動已停');return;}
-if(losing()){flee('撐不住了，先退回來。自動已停');return;}
+if(B.bay&&(!B.foes||XX.time>B.bay))B.bay=0;
+if(!B.bay&&B.foes&&PL.hp<PL.hpMax*Math.min(.5,Math.max(TU.flee + TU.fleeMore*(B.foes - 1),.1 + B.loss*2.6))&&pillK()<.15&&!(B.foes===1&&B.e&&B.e.hp<B.e.hpMax*.08)){flee('撐不住了，先退回來。自動已停');return;}
+if(!B.bay&&losing()){flee('撐不住了，先退回來。自動已停');return;}
 if(a&&a !==B.e&&!(TGT.hard&&B.e&&TGT.cur&&TGT.cur.ref===B.e)&&(B.st !=='fight'||!B.e||!after(B.e)||dist(B.e)>dist(a)+ 4)){if(PL.meditating)med(false);if(B.job){NAV.cancel(B.job);B.job=null;}take(a);}
 if(B.st==='fight'){dodgeLook();skills();return;}
 if(B.st !=='rest'&&!B.foes&&B.act !==2&&wantRest()){drop();B.st='rest';B.wait=.4;B.idle=0;return;}
 }
 function brain(dt){
 B.t +=dt;if((B.th -=dt)<=0){B.th=.1;think();if(!B.on)return;}
+if(B.slip>0){B.slip -=dt;push(B.lx,B.lz,1);if(B.slip<=0&&B.st==='flee')away();return;}
 switch(B.st){
 case 'fight':fight(dt);break;
 case 'pick':pick(dt);break;
 case 'flee':fleeing(dt);break;
 case 'rest':rest(dt);break;
-case 'wait':B.dryT +=dt;if(B.none&&(B.noneT +=dt)>60){stop(noneText()+ '。自動已停');return;}if(D.far){if(W.state==='arrived'||W.state==='fail')halt();}else if(home(P)>5&&!B.homeT){B.homeT=1;walk(HOME,1.6,5);}if((B.sl -=dt)<=0){B.sl=1.2;if(look()||further())B.st='seek';}break;
-case 'seek':{const j=B.job;if(!j){drop();break;}if(j.state==='run')break;B.job=null;if(j.state==='ok'&&CAND[j.hit]){if(PL.meditating)med(false);B.homeT=0;B.calm=0;if(B.wide&&home(CAND[j.hit])<=TU.R[cfg.r])B.wide=0;take(CAND[j.hit]);B.dryT=0;}else{ST.fails++;for(const o of CAND)skip(o);B.wide=0;B.st='wait';B.sl=.3;}break;}
+case 'wait':B.dryT +=dt;if(B.none&&(B.noneT +=dt)>60){stop(noneText()+ '。自動已停');return;}if(D.far){if(W.state==='arrived'||W.state==='fail')halt();}else if(home(P)>5&&!B.homeT&&!shun(HOME)){B.homeT=1;walk(HOME,1.6,5);}if((B.sl -=dt)<=0){B.sl=1.2;if(look()||further())B.st='seek';}break;
+case 'seek':{const j=B.job;if(!j){drop();break;}if(j.state==='run')break;B.job=null;if(j.state==='ok'&&CAND[j.hit]){if(PL.meditating)med(false);B.homeT=0;B.calm=0;if(B.wide&&home(CAND[j.hit])<=TU.R[cfg.r])B.wide=0;take(CAND[j.hit]);B.dryT=0;}else{ST.fails++;if(!perch())for(const o of CAND)skip(o);B.wide=0;B.st='wait';B.sl=.3;}break;}
 default:if((B.sl -=dt)>0||B.resume)break;if(look())B.st='seek';else{B.st='wait';B.sl=1.2;B.homeT=0;B.hard=true;}
 }
 }
@@ -93018,7 +93047,7 @@ if(P.fly)return '先收劍落地，才能自動';const m=NAV.mapOf(P.x,P.z);retu
 };
 function start(){
 if(B.on)return true;const w=bar();if(w){say(w===' '?'':w);return false;}
-B.on=true;B.act=0;B.none='';B.noneT=0;B.medOwn=false;B.awT=-999;B.runs=0;B.hard=false;B.row=0;B.dps[0]=B.dps[1]=0;B.loss=B.lossL=0;B.weak=0;B.told=false;B.hp0=PL.hp;B.hold=0;B.resume=null;B.moved=false;setHome();facts();SKIP.clear();B.st='look';B.sl=.2;B.e=B.n=B.job=null;B.dE=null;B.mapT=.5;B.homeT=0;for(const k in ST)ST[k]=0;if(PL.meditating&&!wantRest())med(false);
+B.on=true;B.act=0;B.none='';B.noneT=0;B.medOwn=false;B.awT=-999;B.runs=0;B.hard=false;B.row=0;B.dps[0]=B.dps[1]=0;B.loss=B.lossL=0;B.weak=B.bay=B.mv=B.slip=0;B.told=false;B.hp0=PL.hp;B.hold=0;B.resume=null;B.moved=false;setHome();facts();SKIP.clear();B.st='look';B.sl=.2;B.e=B.n=B.job=null;B.dE=null;B.mapT=.5;B.homeT=0;for(const k in ST)ST[k]=0;if(PL.meditating&&!wantRest())med(false);
 XX.emit('auto',true,'');return true;
 }
 function stop(why){

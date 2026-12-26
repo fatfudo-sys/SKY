@@ -146,7 +146,7 @@ function legTake(job) {
 }
 
 // ---- 道路圖 --------------------------------------------------------------------------------------------------------------
-const GR = Object.create(null), BAN = new Map();
+const GR = Object.create(null), BAN = new Map(), LONG = new Set();
 function graph(map) {
   const g0 = GR[map]; if (g0) return g0; const N = [], E = [], t0 = NAV.now();
   const node = (x, y, z, l) => { N.push({ x, y, z, l }); E.push([]); return N.length - 1; }, edge = (a, b, d) => { E[a].push(b, d); E[b].push(a, d); };
@@ -168,7 +168,7 @@ function graph(map) {
   mark('graph', t0); return N.length || map !== 'up' && map !== 'qz' ? GR[map] = { N, E } : { N, E };
 }
 NAV.anchors = [];      // 別的模組要補的路線：{ map: 'up'|'qz', id, pts: [[x,y,z],…] }
-NAV.graph = graph; NAV.regraph = () => { OUT.length = 0; BAN.clear(); for (const k in GR) delete GR[k]; };
+NAV.graph = graph; NAV.regraph = () => { OUT.length = 0; BAN.clear(); LONG.clear(); for (const k in GR) delete GR[k]; };
 const eb = (a, b) => a < b ? a * 65536 + b : b * 65536 + a;
 const off = (a, b) => { const d = hyp(a.x - b.x, a.z - b.z), h = a.y == null || b.y == null ? 0 : Math.abs(a.y - b.y); return d * 1.35 + h * 2.5 + Math.max(0, h - 2 - d * .2) * 40 + 4; };      // 離開道路的一段：比走路貴；高低差大過坡度 0.2 的多半是崖
 // 大略的走法：回傳要依序經過的點 [{x,y,z,n}]，最後一個是目的地；null = 沒有別的走法了
@@ -234,15 +234,17 @@ function beginLeg(job) {      // 下一段；false = 沒有別的走法
   const g = job.via[job.vi], last = job.vi === job.via.length - 1, near = hyp(g.x - job.at.x, g.z - job.at.z);
   if (last && job.tail) { const A = job.tail, n = job.pts.length; for (let k = 0; k < A.length; k += 3) { const m = job.pts.length; if (m) job.len += hyp(A[k] - job.pts[m - 3], A[k + 2] - job.pts[m - 1]); job.pts.push(A[k], A[k + 1], A[k + 2]); } void n; job.vi++; return true; }
   const goals = last ? job.goals : [{ x: g.x, y: g.y, z: g.z, r: 1.8, dy: 3.2 }];
-  if (!legStart(job.at, goals, job.r, job.max || (job.final ? T.last : last || job.vi === 0 ? T.near : T.road), near > 70 ? 1.6 : near > 30 ? 1.3 : 1.12, false)) { job.why = 'shut'; return false; }
+  if (!legStart(job.at, goals, job.r, job.max || (job.final || LONG.size && LONG.has(legKey(job)) ? T.last : last || job.vi === 0 ? T.near : T.road), near > 70 ? 1.6 : near > 30 ? 1.3 : 1.12, false)) { job.why = 'shut'; return false; }
   job.leg = true; return true;
 }
 // 從頭來過（格子都還記著，重走一遍很快）；已經在走的人從腳下算起
 const OUT = [];      // 目的地那一頭怎麼接上路（倒著找很貴）：記幾個，重算時直接用
 function restart(job) { const f = job.live && !P.air ? P : job.from; if (hyp(f.x - job.from.x, f.z - job.from.z) > 1.5) job.inN = job.head = null; job.from = { x: f.x, y: f.y, z: f.z }; job.pts.length = 0; job.len = 0; job.gen++; job.via = null; job.at = job.from; if (job.head) for (let k = 0; k < job.head.length; k++) job.pts.push(job.head[k]); if (job.head) job.at = { x: job.head[job.head.length - 3], y: job.head[job.head.length - 2], z: job.head[job.head.length - 1] }; }
+const legKey = job => job.vi > 0 && job.vi < job.via.length - 1 ? eb(job.via[job.vi - 1].n, job.via[job.vi].n) + job.map : '';      // 圖上哪兩點之間
 function failLeg(job, res) {      // 這一段不通：記下來，換一條。回傳 '' 繼續，否則是原因
   const V = job.via, last = job.vi === V.length - 1, g = V[job.vi]; job.leg = false;
   if (job.max || job.goals.length > 1) return 'none';
+  { const k = legKey(job); if (res === 3 && k && !LONG.has(k) && (job.deep | 0) < 6) { job.deep = (job.deep | 0) + 1; LONG.add(k); return ''; } }      // 圖上相鄰、實際要繞一大圈（楓谷上神道那一段）：放大範圍再找一次，不要馬上當作不通；記住這一段，下次直接用大的
   if (res === 2 && job.vi === 0 && L_.n < 300) return 'shut';                    // 起點這一小塊四面不通
   if (V.length === 1 && res === 2) return 'none';                                // 由起點走遍了
   if (++job.tries > 20) return 'none';
