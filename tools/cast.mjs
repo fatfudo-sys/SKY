@@ -6,6 +6,7 @@
 //   視角：face q34 side up down back half full turn8 game hands lineup（lineup：同一鏡頭、腳底對齊、同比例並列）
 //   選項：--cell 420x520（每格大小） --level low|med|high（預設 med） --clip idle（預設 portrait） --t 1.5（動作播到第幾秒） --v 1.35（移動速度，走跑用）
 //         --expr smile[:1],joy…（一種表情一格） --gaze x,y --look '{"hair":"m_half"}'（套到每一位有 form 的人） --looks '[{…},{…}]'（依 --who 的順序，一人一份） --herlook '{…}'（漣月） --hide hair,outfit,hands,head
+//         --bg '#d9d2c3'（底色）
 //         --mode normal|clay|black --yaw 45（覆寫方位角） --weapon id（持劍；--stance sheathed 揹在身上） --light dx,dy,dz --aim 高,倍率[,前後[,左右]]（公尺；把任何視角改對準這個高度，倍率小於 1 是拉近，看靴、髻、腰用） --dump（印出每格像素的雜湊） --tris（逐件列出面數） --keep（失敗也留圖） --timeout 110
 //   --who 可寫 lianyue 或 forms/ 裡的任何一個 id。一次只開一個瀏覽器（自帶檔案鎖）。頁面有錯誤時結束碼 1。
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { bundle } from './bundle-esm.mjs';
@@ -28,7 +29,7 @@ try {
   const res = await p.evaluate(async (A) => {
     const LY = window.LY_(), GX = LY.GX, G = LY.G, [cw, ch] = A.cell.split('x').map(Number), SS = 2; LY.setDetail(A.level);
     const cv = document.getElementById('c'), R = new GX.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true }); R.setSize(cw * SS, ch * SS, false); R.shadowMap.enabled = true;
-    const S = new GX.Scene(); S.background = new GX.Color(A.mode === 'black' ? '#ffffff' : '#8f979d'); if (A.light) G.uLightDir.value.set(...A.light.split(',').map(Number)).normalize(); if (A.mode === 'clay') G.uMode.value = 1;
+    const S = new GX.Scene(); S.background = new GX.Color(A.bg || (A.mode === 'black' ? '#ffffff' : '#8f979d')); if (A.light) G.uLightDir.value.set(...A.light.split(',').map(Number)).normalize(); if (A.mode === 'clay') G.uMode.value = 1;
     const sun = new GX.DirectionalLight('#ffffff'); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.004; sun.shadow.bias = -0.0006; S.add(sun); S.add(sun.target);
     const L = [], who = A.who.split(','), hide = new Set((A.hide || '').split(',').filter(Boolean)), notes = [];
     const views = A.view.split(','), exprs = (A.expr || '').split(',').filter(Boolean);
