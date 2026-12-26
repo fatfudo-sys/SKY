@@ -88,7 +88,7 @@ const SHIELD=[.55,.82,1],wrap=e=>{e%=TAU;return e>PI?e-TAU:e<-PI?e+TAU:e;};
 // which guard a figure takes: senior people stay calm, polearms and blades are held, bare hands make a palm guard
 function guardF(q,f){const L=FK.baked[f.fk&&f.fk.key];if(!L)return 'palm';const w=(L.d.gear||NOG).weapon,wp=w&&w!=='fan'&&w!=='whisk';if(q.senior||q.senior===undefined&&isOld(L))return wp&&!POLE[w]&&L.sheath&&L.sheath.bone===0&&seedOf(f)>.5?'half':'calm';return wp?'blade':'palm';}
 RX.poseFig=(q,R,sp,now,f)=>{
-  if(!f)return;let s=R.rxs;if(!s)s=R.rxs={x:q.x,z:q.z,yaw:sp.yaw,t:now,an:-1,t0:now,ph:0,gl:[0,0,0,0]};const dt=clamp(now-s.t,0,.2),P=q.pose==='guard'?guardF(q,f):q.pose,an=ID[P]||0,L=f.fk&&FK.baked[f.fk.key];s.t=now;
+  if(!f)return;let s=R.rxs;if(!s)s=R.rxs={x:q.x,z:q.z,yaw:sp.yaw,t:now,an:-1,t0:now,ph:0,gl:[0,0,0,0]};const dt=clamp(now-s.t,0,.2),P=q.pose==='guard'?guardF(q,f):q.pose,an=q.an!=null?q.an:ID[P]||0,L=f.fk&&FK.baked[f.fk.key];s.t=now;
   if(an!==s.an){s.an=an;s.t0=now;if(an===34)s.ph=seedOf(f);}const st=hypot(q.x-s.x,q.z-s.z);s.x=q.x;s.z=q.z;if(L&&st<2)s.ph=fr(s.ph+st/(strideF(L)*L.S.H/1.7*(f.scale||1)));s.yaw+=wrap(q.yaw-s.yaw)*min(1,dt*14);
   sp.x=q.x;sp.y=q.y;sp.z=q.z;sp.yaw=s.yaw;sp.anim=an;sp.animT=an===34?s.ph:now-s.t0;sp.head=q.head||0;sp.cmb=0;
   if(q.glow)sp.glow=q.glow;else if(an===39||an===40){const G=s.gl;G[0]=SHIELD[0];G[1]=SHIELD[1];G[2]=SHIELD[2];G[3]=.20*sst(.1,.6,now-s.t0);sp.glow=G;}
@@ -168,7 +168,7 @@ RX.poseSpeed=a=>{const k=setOf(a),D=ARCH[a.key];return(HEAVY[k]||(!D?3:D.R===K?2
 RX.poseFixed=a=>{const k=setOf(a);return !!a.boat||!k||/^(sit|sitF|wash)$/.test(k);};
 
 // ---- playing the clips: the GPU mixes two rows, the one left and the one entered ----
-const OUT=[0,0,0],ONE={startle:1,relax:1},BL={startle:.11,panic:.18,peek:.30};
+const OUT=[0,0,0],ONE=RX.poseOne={startle:1,relax:1},BL={startle:.11,panic:.18,peek:.30};
 function clipOf(a,P){
   if(P==='walk'||P==='run')return a.cw;const k=setOf(a),S=k&&SETS[k];if(P==='idle'||!S)return a.cs;let n=S[P];
   if(!n)n=P==='panic'?S.huddle:P==='guard'?(SETS[ARCH[a.key].R.id].guard||S.startle):null;if(!n)return a.cs;return CL[!Array.isArray(n)?n:P==='huddle'||P==='peek'?n[n.length>1?brim(a.key):0]:n[floor(fr((a.seed||0)*13.7)*n.length)%n.length]];

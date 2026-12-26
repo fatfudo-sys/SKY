@@ -166,7 +166,7 @@
   const RAND = s => (Math.sin((s.nG = (s.nG || 0) + 1) * 12.9898 + s.id.length * 7.1) * 43758.5453 % 1 + 1) % 1;
   const L1 = n => (lib().CLIPS[n] || lib().CLIPS.idle);
   function lips(s, dt) {
-    const a = s.g.av, t = RT, on = TALK.id === s.id && talking() && t < TALK.until; s.lip = (s.lip || 0) + ((on ? 1 : 0) - (s.lip || 0)) * (1 - Math.exp(-dt * 9)); if (s.lip < .01) { if (s.lipOn) { a.setExpression('A', 0); a.setExpression('O', 0); s.lipOn = false; } return; } s.lipOn = true;
+    const a = s.g.av, t = RT, on = TALK.id === s.id && talking() && t < TALK.until || !!(s.o && s.o.rx && s.o.rx.say); s.lip = (s.lip || 0) + ((on ? 1 : 0) - (s.lip || 0)) * (1 - Math.exp(-dt * 9)); if (s.lip < .01) { if (s.lipOn) { a.setExpression('A', 0); a.setExpression('O', 0); s.lipOn = false; } return; } s.lipOn = true;
     const f = Math.max(0, Math.sin(t * 13.1) * .55 + Math.sin(t * 7.3 + 1) * .45), o = Math.max(0, Math.sin(t * 5.1 + 2)); a.setExpression('A', .46 * f * s.lip); a.setExpression('O', .24 * o * f * s.lip);      // 說話只是輕輕開合
   }
   const AMB = [0, 0, 0], eye = [0, 0, 0], WIND = [0, 0, 0], VEL = [0, 0, 0];
@@ -188,6 +188,7 @@
     const tk = TALK.id === s.id && talking(), ang = Math.atan2(P.x - g.x, P.z - g.z) - s.yaw, rel = Math.abs(ang - Math.round(ang / 6.2831853) * 6.2831853); let look = !still && (tk || d < 4.2 && s.v < .3) && rel < 1.35; if (look) { eye[0] = P.x; eye[1] = P.y + (HERO.height || 1.69) * .925; eye[2] = P.z; }
     if (stage && stage.fig === o && stage.o.cam !== false && !still) { look = true; const c = S.cam.pos; eye[0] = c[0]; eye[1] = c[1]; eye[2] = c[2]; }      // 展示：看鏡頭
     if (o.rx) { look = !/panic|huddle|relax/.test(k); const q = s.yaw + (sp.head || 0); eye[0] = g.x + Math.sin(q) * 6; eye[1] = g.y + g.height * .72; eye[2] = g.z + Math.cos(q) * 6; }      // 遇妖：看妖物，不看主角
+    if (o.rx && o.rx.eye) { look = o.rx.look; eye[0] = o.rx.eye[0]; eye[1] = o.rx.eye[1]; eye[2] = o.rx.eye[2]; }      // 主動招呼（99-zr-greet）：看著主角的臉
     a.lookAt(look ? eye : null); lips(s, dt); const c = S.cam.pos; a.distance(hyp(c[0] - g.x, c[1] - g.y - 1, c[2] - g.z) * (XX.lensK ? 1 / XX.lensK : 1));
     // 6 公尺外或鏡頭外：衣髮每兩（四）幀才算一次
     const away = d > 6.5 && !tk, skip = first ? 1 : seen ? (away ? 2 : 1) : 6; s.acc = (s.acc || 0) + dt; s.fr = (s.fr || 0) + 1; if (s.fr % skip) return; const h = Math.min(s.acc, 1 / 15); s.acc = 0;
