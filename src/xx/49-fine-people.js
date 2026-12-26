@@ -56,6 +56,15 @@
   const pal = (f, hair) => ({ name: '玩伴', match: o => isBond(o) && child(o.look) && f === woman(o.look), stand: { form: f ? 'fChild' : 'mChild', outfit: 'c_duanhe', hair: hair, colors: { hair: f ? '#4a2f24' : '#3e2a22', iris: f ? '#3f7299' : '#4d5a5e', a_teal: '#7f98b4', a_navy: '#4a6484', a_main: '#eef1f4', hairband: '#3e63a0' }, face: { type: f ? 'c_round' : 'c_square', lids: 'e_grape', brow: 'b_sword', lips: 'l_smile' } }, weapon: { id: 'mujian' },
     far: { body: 'b', H: f ? 1.35 : 1.36, face: f ? 'G' : 'B', blob: .45, hair: { style: f ? 'twinLoops' : 'short', orn: ['headband'] }, robe: { sleeve: 'rolled', sash: 1, ribbon: .2, legs: 1, layers: [{ slot: 'outer', hem: 'knee', rHem: .2, amp: .01, pat: 'hem' }] }, col: { outer: '#7F98B4', inner: '#EEF1F4', under: '#FFFFFF', trim: '#4A6484', sash: '#3E63A0', accent: '#3E63A0', hair: f ? '#4A2F24' : '#3E2A22' }, gear: {} } });
   register('pal', pal(false, 'b_tuft.f_messy')); register('palf', pal(true, 'b_buns.f_blunt'));
+  // 雲夢宗的執事與長老。周執事在第二章被畫皮使頂替：從第二章開頭到庶務堂那一戰為止，除了寒潭裡的那一位，見到的都是假的（不眨眼、眼鏡端正、衣領歪一邊）
+  let FAKE_I = -1; const isFake = o => { const G = XX.saga, z = tryq(() => G.state); if (!z || !(z.m >= 0) || o && o.x !== undefined && hyp(o.x + 76, o.z - 156) < 25) return false; if (FAKE_I < 0) FAKE_I = G.main.findIndex(q => q.name === '雲上有人'); if (z.m !== FAKE_I) return z.m < FAKE_I; const q = G.main[FAKE_I], a = z.on[q.id], n = q.steps.findIndex(t => t.k === 'duel'); return !!a && (a.s | 0) <= (n < 0 ? 7 : n); };
+  const ROBE1 = [{ slot: 'outer', hem: 'ankle', rHem: .24, amp: .012, pat: 'hem' }], zhouFar = up => Object.assign(far('m', 1.79, 'M2', { style: 'topknot', beard: 'short', orn: ['fangjin', 'glasses', 'earPen'] }, { ribbon: .5, bracer: 'dark', layers: ROBE1 }, { outer: 'a_main|#B9BCC2', inner: 'a_navy|#2C2D36', under: '#E4E4E2', trim: 'a_navy|#2C2D36', sash: 'a_navy|#2C2D36', accent: 'hairband|#B93A2C', dark: 'a_navy|#2C2D36', gold: 'gold|#C9A45C' }, { extra: ['ledger'] }), { glassesUp: up });
+  register('zhou', { name: '周執事', names: ['周執事'], not: isFake, twin: 'zhoux', stand: { form: 'mAdult', hair: 'b_topknot.f_swept', outfit: 'm_plain' }, far: zhouFar(0) });
+  register('zhoux', { name: '周執事', names: ['周執事'], not: o => !isFake(o), stand: { form: 'mAdult', hair: 'b_topknot.f_swept', outfit: 'm_plain' }, far: zhouFar(1) });
+  register('mo', { name: '墨長老', names: ['墨長老'], stand: { form: 'mElder', hair: 'b_topknot.f_swept', outfit: 'm_plain' }, weapon: { id: 'zhenbi' },
+    far: Object.assign(far('e', 1.72, 'E', { style: 'topknot', beard: 'mid', orn: ['hoodUp'] }, { sash: 1, ribbon: .3, bracer: 'dark' }, { outer: 'a_main|#3C4A75', inner: 'a_navy|#22232C', under: 'a_navy|#22232C', trim: 'a_teal|#4F8F7C', sash: 'a_navy|#22232C', accent: 'a_teal|#4F8F7C', dark: 'a_navy|#22232C', gold: 'gold|#8F9A72' }, { weapon: 'brush', extra: ['cape'] }), { whiteBrows: 1 }) });
+  register('yunlan', { name: '雲嵐真人', names: ['雲嵐真人'], stand: { form: 'mElder', hair: 'b_topknot.f_swept', outfit: 'm_plain' },
+    far: Object.assign(far('e', 1.71, 'E', { style: 'topknot', beard: 'short', orn: ['pinWood'] }, { sleeve: 'wide', cuff: .22, lobe: .36, sash: 1, ribbon: .4 }, { outer: 'a_main|#F1E5CC', inner: 'a_teal|#93BFDB', under: '#FFFDF6', trim: 'a_teal|#93BFDB', sash: 'a_teal|#93BFDB', accent: 'a_navy|#5B7EA3', gold: 'gold|#D8BD80' }, {}), { girth: 1.12 }) });
   const lib = () => HERO.guests && HERO.guests.lib, data = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] || (id === 'bondf' && (P.bondf || P.bondF))) || null; };
   const known = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] ? id : id === 'bondf' && P.bondF ? 'bondF' : null); };
   const lookOf = (id, o) => { const r = REG[id], k = known(id), l = typeof r.look === 'function' ? r.look(o) : r.look || (k ? { form: 'p_' + k } : r.stand), D = data(id), more = D && typeof D.lookOf === 'function' ? D.lookOf(o) : null; return more ? Object.assign({}, l, more) : l; };
@@ -85,7 +94,7 @@
   const inRoom = () => !!(XX.interior && XX.interior.active), distOf = o => hyp(o.x - P.x, (o.y - P.y) * 1.5, o.z - P.z);
   const partner = () => tryq(() => XX.daolv && XX.daolv.partner()) || null, talking = () => !!(TALK.d && XX.ui && XX.ui.talkOpen && XX.ui.talkOpen());
   const cast2 = () => talking() || inRoom();
-  function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
+  function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (!(r.twin && r.not()) && (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town)) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
   function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) a.push(o); return a; }
   function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
   function pick() {
@@ -139,7 +148,9 @@
     // 起手長的招把起手段拉開：從 from 到命中這一段照比例走
     const x = s.from > 0 && e < s.path.hit ? (e - s.from) / (s.path.hit - s.from) * s.path.hit : e; a.fairy.anim.speed = Math.max(1e-4, s.path.at(Math.max(0, x)) - a.fairy.anim.time) / Math.max(1e-4, s.dt);
   }
-  function base(s, c, armed) { const a = s.g.av; if (armed && a.weapon) { if (a.stance !== 'drawn') a.draw(.25); } else if (a.stance !== 'sheathed' && XX.time - (s.fightT || -9) > 4) a.sheathe(); play(s, c); }
+  /** PEOPLE[id].inHand：兵器就是手杖，從不離手 */
+  const kept = s => !!(data(s.id) || {}).inHand;
+  function base(s, c, armed) { const a = s.g.av; if ((armed || kept(s)) && a.weapon) { if (a.stance !== 'drawn') a.draw(.25); } else if (a.stance !== 'sheathed' && XX.time - (s.fightT || -9) > 4) a.sheathe(); play(s, c); }
   /** 遇妖（99-zq-react-* 掛著 o.rx）：姿勢照它的名稱；驚、鬆是單次，逃的步子照真實速度，兵器只在 blade 時出鞘，收勢後一會兒就收 */
   function react(s, o, sp, first) {
     const a = s.g.av, f = a.fairy.anim; let k = NAME[sp.anim] || 'idle'; if (s.one) { a.cancel(); s.one = null; } if (!POSES[k] || k === 'idle') { const go = s.v > .12; s.fightT = Math.min(s.fightT || -9, XX.time - 2.8); base(s, go ? s.v > (s.clip === 'run' ? 2.2 : 2.7) ? 'run' : 'walk' : 'idle'); return go ? 'walk' : 'idle'; }
@@ -158,7 +169,7 @@
     if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
     const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;
     // 自己的小動作：近處、閒站、沒在說話時，隔一陣子做一次（PEOPLE[id].gesture）；收到喜歡的禮物也做
-    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { if (a.holding === 'hand') { if (a.stance !== 'sheathed') a.sheathe(); base(s, 'idle'); return k; } s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; a.play(gs, { fade: .4 }); return k; } }
+    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { if (a.holding === 'hand' && !kept(s)) { if (a.stance !== 'sheathed') a.sheathe(); base(s, 'idle'); return k; } s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; a.play(gs, { fade: .4 }); return k; } }
     if (c.loop) { base(s, p.c, p.armed); return k; }
     if (s.clip !== p.c || p.loop && !a.busy) { if (p.armed && a.weapon && a.holding !== 'hand' && (k === 'hurt' || k === 'dodge')) a.grip(); s.clip = ''; play(s, p.c); if (k === 'hurt' || k === 'dodge') s.one = k; }
     if (p.at && s.clip === p.c && a.fairy.anim.clip === c || p.at && a.busy) a.fairy.anim.speed = a.fairy.anim.time >= p.at ? 1e-4 : 1; return k;
@@ -181,7 +192,7 @@
     ob.position.set(g.x, g.y, g.z); ob.rotation.set(0, s.yaw, 0); ob.updateMatrixWorld(true);
     g.k = sst(0, 1, s.k) * (sp.al0 === undefined || TALK.id === s.id && talking() ? 1 : sp.al0); const hit = sp.hit || 0, gl = sp.glow; g.flash = hit > 0 ? [1, 1, 1, hit * .55] : o.frozen && gl ? [gl[0], gl[1], gl[2], .4] : null;
     if (inRoom() && XX.interior.ambBase) { const l = XX.interior.lampAt ? XX.interior.lampAt(g.x, g.y + 1, g.z) : AMB, b = XX.interior.ambBase; g.amb = [0, 1, 2].map(i => Math.sqrt(b[i] * b[i] + Math.min(.42, l[i] * .42))); } else g.amb = null;
-    if (first) { a.fairy.anim.speed = 1; s.hitT = o.hitT; }
+    if (first) { a.fairy.anim.speed = 1; s.hitT = o.hitT; if (kept(s) && a.weapon && a.holding !== 'hand') a.grip(); }
     const k = posing(s, o, sp, first), p = POSES[k], still = typeof p === 'object' && p.free;
     if (first) { const f = a.fairy.anim; f.started = false; f.snap = true; if (sp.anim === 1 || sp.anim === 19) f.phase = ((sp.animT || 0) * (sp.anim === 1 ? 6.4 : 10.5) / 6.2831853 + .25) % 1; else if (sp.anim === 34) f.phase = sp.animT % 1; a.reset(); }      // 從輕量人偶當下的步伐接手
     // 看主角：說話時一定看；平常走到 4 公尺內、而且在身前才看過來
@@ -257,7 +268,8 @@
   let seenB = new WeakSet();
   /** 87 的人物（宗門中人、切磋對手、青梅竹馬）每幀問：這個人歸這裡管嗎？名字沒變就不重認 */
   function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = f.who || f.name || ''; if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
-  XX.fine = { cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
+  const turned = (o, id) => { const r = REG[id]; return !!(r && r.not && r.not(o)); };
+  XX.fine = { turned, cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
   XX.onReady(() => {
     HERO.guests.tick = tick; const U = XX.ui; if (U && U.talk) { const f = U.talk; U.talk = function (d) { const r = f.apply(this, arguments); try { hear(d); } catch (e) { XX.logErr('finePeople.hear', e); } return r; }; }
     if (HASH && REG[HASH.id]) { const go = () => { if (XX.state !== 'play' || !HERO.ready) return setTimeout(go, 400); const o = Object.assign({}, HASH); if (o.at) { const [x, z] = o.at.split(',').map(Number); if (isFinite(x) && isFinite(z)) { P.x = x; P.z = z - 2.4; P.y = XX.groundY ? XX.groundY(P.x, P.z, 1e3) : hAt(P.x, P.z); o.x = x; o.z = z; } } delete o.at; setStage(o.id, o); }; go(); }

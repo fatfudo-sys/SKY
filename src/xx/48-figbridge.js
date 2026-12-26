@@ -53,6 +53,7 @@
     const now = XX.time || 0, TT = XX.enemySys && XX.enemySys.tune, dieT = TT && TT.dieT || 1.35, spT = TT && TT.spawnT || .7; let nd = 1e9, nk = null;
     for (const [o, R] of REC) {
       if (o.dead && !R.town) { drop(o); continue; }
+      if (R.fine && !R.town && !o.fineId && XX.fine.turned(o, R.fine)) { drop(o); continue; }      // 同一個名字換了個人（冒牌與本尊）：重新登記
       const f = F.get(R.id); if (!f) { REC.delete(o); o._v2 = false; continue; }
       const nm = R.town ? R.look : o.look; if (nm && nm !== R.look) { drop(o); continue; }          // changed clothes: comes back next selection
       const ok = !!(f.fk && K.isBaked(f.fk.key)), sp = R.sp;

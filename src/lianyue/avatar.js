@@ -33,7 +33,7 @@ const CARRY = {
 /** 端坐時兵器連鞘橫放在膝上（根座標）：柄在她右手邊、尖端朝左，刃面平放、刃口朝前。at 是整件兵器中段的位置 */
 const LAP = { at: [0, 0.205, 0.185], q: new Q4().setFromRotationMatrix(new GX.Matrix4().makeBasis(new V3(0, 0, -1), new V3(1, 0, 0), new V3(0, -1, 0))) };
 /** 御劍時能自己當飛劍踏的類別；其餘（棍、杖、大刀、拳套）另召一把飛劍，自己的兵器留在背後或手上 */
-const RIDE = new Set(['sword', 'saber', 'long']), STEED = { jingang: 'gujian', hupo: 'taisu', tiancan: 'xingque', qimei: 'mujian', dinghai: 'gujian', xizhang: 'gujian', longshou: 'panlong', yulian: 'taisu', dadao: 'gujian' };
+const RIDE = new Set(['sword', 'saber', 'long']), STEED = { jingang: 'gujian', hupo: 'taisu', tiancan: 'xingque', qimei: 'mujian', dinghai: 'gujian', xizhang: 'gujian', longshou: 'panlong', yulian: 'taisu', dadao: 'gujian', zhenbi: 'mujian' };
 CARRY.hook = { ...CARRY.hip, a: [0.34, -0.60, -0.72] }; // 彎刀的刃大幅上勾：刀身放陡，尖端才不會橫著伸到身後
 /** 舞袖三式：劍氣沿手的軌跡 [起, 迄, 哪隻手]、揮動的傾斜 */
 export const SWING = { attack1: [0.17, 0.50, 'R'], attack2: [0.18, 0.56, 'L'], attack3: [0.34, 0.60, 'R'] }, SLANT = { attack1: -0.5, attack2: 0.5, attack3: -0.62 };
@@ -106,7 +106,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   const v = new V3(), v2 = new V3(), v3 = new V3(), qa = new Q4(), qb = new Q4(), e = new V3(), hp = pose(), bp = pose(), M = new GX.Matrix4(), M2 = new GX.Matrix4();
   let frame = '', gw = 0, ow = 0, rest = 0, slide = 0, meet = 0, plant = null, amble = 0, held = '', rideT = 0, flat = 1, wide = 1, up = 0, time = 0, spread = 1, power = 0.8; const sway = { a: new V3(), w: new V3(), p: new V3(), v: new V3(), on: false }, sp = { ...pose(), s: 1 }, sw = { ...pose(), s: 1 };
   /** 鞘留在身上：兵器在手、收起、打坐或踏劍時都在；御器浮空、換裝、展示兵器時不出現 */
-  const cased = () => !!W?.sheathInfo && (at !== 'air' || glide?.out) && !show && !bare;
+  const cased = () => !!W?.sheathInfo && (at !== 'air' || glide?.out) && !show && !bare && !(at === 'hand' && G0()?.noStrap); // noStrap：從不離手的（陣筆），身上不繫揹帶
   /** 真的有鞘（不是皮托）：刃要順著鞘出入 */
   const cover = () => { const i = W?.sheathInfo; return i && !i.open ? i : null; };
   let glide = null, stay = '', tuck = 1, caseK = 0, dressKey = null, dressSeen = null, dressT = 0, dressFor = null;
@@ -158,7 +158,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
       if (lean > 0.01) { // 2. 拄地：杖尾定在地上，手跟著杖；放下與提起時握點沿著杖身滑動
         const h = v.copy(tgt.p).add(v2.set(0, wy * S, 0).applyQuaternion(tgt.q)); h.y += ((g.plant - g.lo) * S - h.y) * lean; plant ||= v3.set(h.x + 0.075, 0, h.z + 0.010).clone(); /* 杖尾靠內、杖頭微微向外，頭飾不擋臉 */ if (Math.hypot(h.x - plant.x, h.z - plant.z) > 0.10) { plant.x += (h.x - plant.x) * 0.1; plant.z += (h.z - plant.z) * 0.1; }
         const tip = v3.copy(plant).setY(0), old = rig.form?.stage === 'elder'; if (old) amble += ((anim.clip.gait ? 1 : 0) - amble) * (anim.snap ? 1 : 1 - Math.exp(-dt * 6)); if (old && amble > 0.01) { const st = 0.62, f = (anim.phase + 0.04) % 1, D = anim.ctx.stride * rig.form.legK * st, u = clamp((f - st) / (1 - st), 0, 1), q = u * u * (3 - 2 * u); tip.z += (h.z + 0.03 + D * (f < st ? 0.5 - f / st : q - 0.5) - tip.z) * amble; tip.y = 0.055 * Math.sin(Math.PI * u) * amble; } // 長者拄杖走：杖尾點地後留在原處，再提起往前點
-        const ax = h.clone().sub(tip), len = ax.length(), y = wy + (g.lo + len / S - wy) * lean; ax.multiplyScalar(1 / len); const q0 = tgt.q.clone(), up = v2.set(0, 1, 0).applyQuaternion(q0); tgt.q.premultiply(qa.setFromUnitVectors(up, ax)); tgt.q.copy(q0.slerp(tgt.q, lean)).multiply(qa.setFromAxisAngle(UP, Math.PI / 2 * lean)); const cc = g.c(y); tgt.p.copy(h).sub(v2.set(cc[0], y, cc[1]).multiplyScalar(S).applyQuaternion(tgt.q));
+        (rig.tipAt ||= new V3()).copy(tip); rig.tipDown = lean > 0.8 && tip.y < 0.004; /* 杖尾點地：墨長老的墨點用 */ const ax = h.clone().sub(tip), len = ax.length(), y = wy + (g.lo + len / S - wy) * lean; ax.multiplyScalar(1 / len); const q0 = tgt.q.clone(), up = v2.set(0, 1, 0).applyQuaternion(q0); tgt.q.premultiply(qa.setFromUnitVectors(up, ax)); tgt.q.copy(q0.slerp(tgt.q, lean)).multiply(qa.setFromAxisAngle(UP, Math.PI / 2 * lean)); const cc = g.c(y); tgt.p.copy(h).sub(v2.set(cc[0], y, cc[1]).multiplyScalar(S).applyQuaternion(tgt.q));
         toHand(R, tgt, g, y, S, hp, P[TI]); grasp.reach(anim.solver, R, hp, poleOf(P, MA), 1); hp.q.copy(R.hand.q); grasp.seat(R, tgt, g, y, S, hp); tgt.p.add(R.hand.p).sub(hp.p); } else plant = null; // 手腕彎到極限時手轉不到位，改由杖身貼著手掌
       if (pull && L0.line > 0) { tgt.p.lerp(ln.p, L0.line); tgt.q.slerp(ln.q, L0.line); } // 刃還在鞘裡：只能順著鞘走
     } else plant = null;

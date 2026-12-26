@@ -507,7 +507,7 @@ function bArms(M, S, d, Q) {
       loft(M, rings, Q.arm || 5, { slot: R.sleeveSlot === undefined ? SL.outer : R.sleeveSlot, pat: kind === 'rolled' ? PT.hem : 0 });
       if (kind === 'rolled') { if (Q.small) tube(M, [at(end - .03), at(end + .025)], [ar * fore + .02, ar * fore + .018], 8, wArm(end), { slot: R.sleeveSlot === undefined ? SL.outer : R.sleeveSlot });
         if (Q.arm) loft(M, [end - .02, .82, .99].map(t => ({ c: at(t), rx: ar * (t > .95 ? .62 : .85) * fore, rz: ar * (t > .95 ? .58 : .82) * fore, w: wArm(t) })), Q.arm, { slot: SL.skin }); }
-      if (R.bracer && Q.arm) loft(M, [.74, .82, .97].map(t => ({ c: at(t), rx: ar * .92 * fore + .014, rz: ar * .9 * fore + .012, w: wArm(t) })), Q.arm, { slot: R.bracer === 'metal' ? SL.silver : SL.wood });
+      if (R.bracer && Q.arm) loft(M, [.74, .82, .97].map(t => ({ c: at(t), rx: ar * .92 * fore + .014, rz: ar * .9 * fore + .012, w: wArm(t) })), Q.arm, { slot: R.bracer === 'metal' ? SL.silver : R.bracer === 'dark' ? SL.dark : SL.wood });
     }
     if (Q.small) {      // [XX folk] near level: palm, knuckles, four fingers and a thumb; the weapon hand and a lantern hand close
       const w0 = at(1), hk = k * .93 * (b.big ? 1.2 : 1) * (b.fem ? .9 : 1), H1 = W1(u + 2), g = d.gear || {}, grip = s < 0 ? !!g.weapon && g.weapon !== 'fan' : !!d.hold || g.weapon === 'daggers';
@@ -589,6 +589,13 @@ function bHead2(M, S, d, Q) {
       const tp = [0, 0, 0], y0 = S.yNk - .02, r0 = torsoAt(S, y0, tp)[0];
       loft(M, [{ c: [0, y0 - .02, -.02], rx: r0 + .025, rzf: tp[1] * .9 + .03, rzb: tp[2] + .06, w: [2, 3, .6] }, { c: [0, y0 + .04, -.06], rx: r0 * .9 + .02, rzf: .04, rzb: .1 * k, w: [3, 2, .6] }, { c: [0, y0 + .03, -.1 * k], rx: r0 * .6, rzf: .02, rzb: .06 * k, w: [3, 4, .5] }],
         Q.torN, { slot: SL.inner, th0: .9, th1: TAU - .9 });
+    } else if (o === 'hoodUp' && !Q.far) {      // 戴起來的兜帽：頭頂微尖，後面垂到肩（墨長老）
+      const nj = Q.small ? 5 : 3, ni = Q.small ? 14 : 8;
+      surf(M, nj, ni, false, (j, i, p) => { const t = j / nj, q = lerp(.62 + .22 * t, TAU - .62 - .22 * t, i / ni); if (t < .62) { shellPt(S, lerp(1, -.25, t / .62), q, (.024 + .02 * t) * k, p); p[1] += .03 * k * Math.max(0, 1 - t * 4); } else { const u = (t - .62) / .38; shellPt(S, -.25, q, .036 * k, p); p[0] *= 1 + .12 * u; p[1] = lerp(p[1], S.ySh + .06, u); p[2] -= .03 * k * u; } }, j => ({ w: j / nj < .7 ? H4 : [3, 2, .5], hem: (nj - j) * 5 }), (j, i, p) => [p[0], p[1] - HS.cy, p[2] - HS.cz], { slot: SL.dark, pat: PT.hem });
+    } else if (o === 'glasses' && Q.small) {    // 滑到鼻尖的水晶眼鏡；glassesUp 端端正正（冒牌的周執事）
+      for (const s of [1, -1]) { const c = hp(S, d.glassesUp ? -.10 : -.34, s * .30, .020), r = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU; r.push(v3.add(c, [Math.cos(a) * .019 * k, Math.sin(a) * .018 * k, 0])); } tube(M, r, r.map(() => .0022 * k), 3, H4, { slot: SL.gold, fl: FL.NOOUT }); tube(M, [v3.add(c, [s * .019 * k, 0, 0]), sp(S, .02, s * 1.45, .006)], [.002 * k, .002 * k], 3, H4, { slot: SL.gold, fl: FL.NOOUT }); }
+    } else if (o === 'earPen' && Q.small) {     // 耳後一支硃筆
+      const a = sp(S, .16, -1.75, .012), b = sp(S, .02, -.98, .022); tube(M, [a, b], [.004 * k, .005 * k], 4, H4, { slot: SL.accent }); blob(M, b, .007 * k, .007 * k, .013 * k, 5, 3, H4, { slot: SL.accent });
     } else if (o === 'mask') {      // lower-face mask (cloth) over nose and mouth
       const nj = Q.small ? 4 : 2, ni = Q.small ? 10 : 6;
       surf(M, nj, ni, false, (j, i, out) => { const yn = lerp(-.08, -1.05, j / nj), q = lerp(-1.6, 1.6, i / ni); headPt(HS, Math.max(-1, yn), q, .009 + .01 * (yn < -1 ? 1 : 0), out); if (yn < -.95) out[1] -= .02 * k; },
@@ -706,6 +713,8 @@ function bWeapon(M, S, d, Q) {
       if (wp === 'ironStaff') for (const y of [lo, hi - .14]) tube(t, [[0, y, 0], [0, y + .14, 0]], [.022, .022], 6, WP, { slot: SL.steel });
       if (wp === 'ringStaff') { const pts = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU; pts.push([Math.sin(a) * .07, hi + .08 + Math.cos(a) * .08, 0]); } tube(t, pts, pts.map(() => .008), 4, WP, { slot: SL.gold }); }
     });
+  } else if (wp === 'brush') {      // 巨大陣筆：筆頭朝下當杖拄
+    xfInto(M, LOC, null, t => { tube(t, [[0, -.62, 0], [0, .86, 0]], [.017, .015], Q.small ? 6 : 4, WP, { slot: SL.dark }); tube(t, [[0, -.68, 0], [0, -.60, 0]], [.030, .022], 6, WP, { slot: SL.accent }); loft(t, [[-.67, .026], [-.76, .044], [-.86, .030], [-.96, .003]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 8 : 5, { slot: SL.dark }); if (!Q.far) blob(t, [0, .88, 0], .022, .026, .022, 6, 4, WP, { slot: SL.accent }); });
   } else if (wp === 'fan') {
     xfInto(M, LOC, null, t => {
       tube(t, [[0, -.02, 0], [0, .26, 0]], [.012, .008], 4, WP, { slot: SL.dark, fl: FL.FANC, flat: 1.8 });
@@ -822,6 +831,8 @@ function bExtras(M, S, d, Q) {
     } else if (e === 'strap' && Q.small) {        // book-bag strap across the chest
       const pts = []; for (let i = 0; i <= 5; i++) { const t = i / 5, y = lerp(S.ySh + .01, S.yWaist - .06, t), x = lerp(.11, -.15, t) * S.k; torsoAt(S, y, tp); pts.push([x, y, (Math.abs(x) < tp[0] * .8 ? tp[1] : tp[1] * .6) + .016]); }
       tube(M, pts, pts.map(() => .007), 4, k2 => wTorso(S, pts[k2][0], pts[k2][1]), { slot: SL.wood, flat: 2.6 });
+    } else if (e === 'ledger' && !Q.far) {     // 腋下夾的帳冊
+      const w = torsoAt(S, S.yCh - .04, tp)[0]; loft(M, [-.10, .10].map(z => ({ c: [w + .030 * k, S.yCh - .05, z * k + .02], rx: .017 * k, rz: .075 * k, w: [2, 2, 1], t: [0, 0, 1], s: [1, 0, 0], f: [0, 1, 0] })), 4, { slot: SL.dark });
     } else if (e === 'gourd' && Q.small) {
       const c = [-(torsoAt(S, S.yWaist - .05, tp)[0] + .05), S.yWaist - .12, .03]; blob(M, c, .045 * k, .055 * k, .045 * k, 8, 5, [0, 14, .7], { slot: SL.wood }); blob(M, v3.add(c, [0, .075 * k, 0]), .03 * k, .034 * k, .03 * k, 6, 4, [0, 14, .7], { slot: SL.wood });
     }

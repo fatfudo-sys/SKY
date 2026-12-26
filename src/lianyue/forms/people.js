@@ -97,7 +97,7 @@ export const PEOPLE = {
       lids: { name: '墨長老', ...lid(-19.0, -3.2, 21.6, 2.2, 6.2, 0.56, 7.8, 0.50), iris: [9.8, 10.4], crease: 2.4, close: 5.0, lash: [1.0, 0.4, 0.6, 0.2] },
       brow: { name: '墨長老', path: [[-18.0, 17.2], [-9, 20.2], [1, 24.0], [12, 27.2], [22, 27.6], [32, 23.6]], half: 2.5, soft: 0.3, tufts: [[0.30, 3.0, 2.0], [0.48, 3.8, 3.4], [0.66, 4.2, 5.4], [0.82, 3.4, 6.6]] },
       nose: { name: '墨長老', h: 1.12, wide: 0.98, wing: 1.1, bridge: 1.34 }, lips: { name: '墨長老', w: 0.98, up: 0.78, lo: 0.90, curve: -1.6, bow: 0.4 }, beard: 'h_goat', age: 'a_deep', paint: { blush: 0, plane: 1.3, contour: 0.50, cheek: 0.95, lip: 0.50, lipC: '#a06a5c', fold: 1.5, bag: 2.2, shadow: 0.70, wrinkle: 3.0 } },
-    colors: { skin: '#d9b79a', hair: '#2a2a32', hairTip: '#6d6f7a', brow: '#f0efec', iris: '#3a4a48', a_navy: '#22232c', a_main: '#3c4a75', a_teal: '#4f8f7c', hairband: '#3f7a68', gold: '#8f9a72' },
+    colors: { skin: '#d9b79a', hair: '#2a2a32', hairTip: '#6d6f7a', brow: '#f0efec', iris: '#3a4a48', a_navy: '#22232c', a_main: '#2f3b5e', a_teal: '#4f8f7c', hairband: '#3f7a68', gold: '#8f9a72' },
     hair: ['墨色兜帽', 'p_mo:hair', ['a_navy', 'a_teal']], outfit: ['滴墨斗篷', 'p_mo:outfit', ['a_navy', 'a_main', 'a_teal', 'hairband', 'gold']], stance: 'p_mo_idle', gesture: 'p_mo_tap', clips: { cane_idle: 'p_mo_idle' }, weapon: { id: 'zhenbi', tier: 0 }, inHand: true },
   /* 雲嵐真人：雲嵐宗掌門。圓臉瞇眼、短白鬚、鬆鬆一個髻，額上常有一點沾到的顏料 */
   yunlan: { name: '雲嵐真人', age: 60, base: 'mElder', H: 1.71, build: { sh: 1.10, ch: 1.10, wa: 1.13, hp: 1.06, dp: 1.13, lm: 1.05, nk: 1.03, stoop: 0.12 },
