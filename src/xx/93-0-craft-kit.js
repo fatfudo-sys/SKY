@@ -218,8 +218,8 @@ const DLG = {
   },
   pity(S) {
     const p = S.pv && S.pv.pity, w = S.def.type === 'alchemy' ? '丹' : '器'; if (!p) return { t: '火候', b: '<p>器材出什麼是定的，不積火候。</p>' };
-    const st = CR.stats(S.def.type).pity, G = GN[p.g];
-    return { t: '火候', b: '<p>每一品的火候<b>各積各的</b>。同一品煉滿 ' + p.need + ' 爐還沒出完美，下一爐<b>必成，且必是完美</b>；出了完美，那一品從頭積起。</p>' + [1, 2, 3, 4, 5].map(g => { const v = st[g] | 0; return '<div style="display:flex;align-items:center;gap:8px;margin:7px 0' + (g === p.g ? ';font-weight:700' : ';opacity:.72') + '"><span style="flex:0 0 3em">' + GN[g] + '</span><div class="ck-mt" style="flex:1;margin:0;--c:#c9862c;--c2:#ffe0a0"><i style="width:' + v / p.need * 100 + '%"></i></div><span style="flex:0 0 4.2em;text-align:right">' + (v >= p.need ? '已滿' : v + '／' + p.need) + '</span></div>'; }).join('') + '<p>這張方子是' + G + '：<b>' + (p.sure ? '已經積滿，這一爐就是。' : '再 ' + p.left + ' 爐積滿，下一爐必完美。') + '</b></p><p class="ck-nt">煉' + w + '成敗都算；丹與器也各積各的。</p>' };
+    const Z = CR.stats(S.def.type), st = Z.pity, G = GN[p.g];
+    return { t: '火候', b: '<p>每一品的火候<b>各積各的</b>。同一品積滿（凡品、黃品 ' + Z.pityNeed[1] + ' 爐，玄品以上 ' + Z.pityNeed[3] + ' 爐）還沒出完美，下一爐<b>必成，且必是完美</b>；出了完美，那一品從頭積起。</p>' + [1, 2, 3, 4, 5].map(g => { const v = st[g] | 0, N = Z.pityNeed[g]; return '<div style="display:flex;align-items:center;gap:8px;margin:7px 0' + (g === p.g ? ';font-weight:700' : ';opacity:.72') + '"><span style="flex:0 0 3em">' + GN[g] + '</span><div class="ck-mt" style="flex:1;margin:0;--c:#c9862c;--c2:#ffe0a0"><i style="width:' + v / N * 100 + '%"></i></div><span style="flex:0 0 4.2em;text-align:right">' + (v >= N ? '已滿' : v + '／' + N) + '</span></div>'; }).join('') + '<p>這張方子是' + G + '：<b>' + (p.sure ? '已經積滿，這一爐就是。' : '再 ' + p.left + ' 爐積滿，下一爐必完美。') + '</b></p><p class="ck-nt">煉' + w + '成敗都算；丹與器也各積各的。</p>' };
   },
   fire(S) {
     const t = S.def.type, f = CR.fire(t), F = CR.fires[t], P = f.max ? 100 : f.xp / f.need * 100, L = CR.fuels();
