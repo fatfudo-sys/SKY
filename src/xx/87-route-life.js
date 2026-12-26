@@ -184,6 +184,7 @@ function rmFig(f) {
 }
 // B's anim ids (folkKit.ANIM where present, else the contract numbers)
 const BA = { idle: 0, walk: 1, bow: 3, cheer: 17, guard: 18, run: 19, atk1: 20, atk2: 21, atk3: 22, cast: 23, dodge: 24, hurt: 25, kneel: 26, block: 27, leapSlam: 28, throw: 29, bowFist: 30, sitDefeated: 31, cheer2: 32 };
+const RITEP = { take: 'bowFist', sip: 'bowFist', lift: 'pour', crouch: 'kneel', hoist: 'cheer2' };
 function animId(f) {
   const kit = XX.town && XX.town.folkKit, A = (kit && kit.ANIM) || BA, g = k => A[k] != null ? A[k] : BA[k];
   if (f.pose === 'kneel') return g('kneel'); if (f.pose === 'sit') return g('sitDefeated'); if (f.pose === 'bow') return g('bowFist'); if (f.pose === 'cheer') return g('cheer2');
@@ -191,6 +192,7 @@ function animId(f) {
   if (f.state === 'dodge') return g('dodge'); if (f.blockT > 0) return g('block'); if (f.state === 'hurt') return g('hurt');
   if (f.mv > .6) return g('run'); if (f.mv > .05) return g('walk');
   if (f.pose === 'guard' || f.state === 'duel' || f.state === 'guard') return g('guard');
+  if (f.pin && f.pose) { const q = g(RITEP[f.pose] || f.pose); if (q != null) return q; }      // 拜師大典（99-zs-shifu-1b-rite.js）
   return g('idle');
 }
 let bWas = false;
