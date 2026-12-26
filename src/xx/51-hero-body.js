@@ -7,7 +7,7 @@ const P = S.player, PL = XX.player, CFG = HERO.cfg = {
   outline: { low: 1, med: 1, high: 1, ultra: 1 },     // 描邊；低階機真的不夠快時把 low 設成 0
   settle: 1.5, settleUp: 12, settleLite: 6, settleBack: 45,   // 畫質改變後等幾秒才換一副身體（往上調時等久一點，免得自動畫質來回跳）；顯示卡太弱而改用輕量身體、恢復後換回來各等幾秒
   budget: 5, budgetTitle: 28, share: .22, shareTitle: .6,   // 建立時每一幀最多花幾毫秒（遊戲中／標題畫面，後者不超過 50 毫秒就不覺得卡）；機器很慢時放寬到幀時間的 share
-  face: .57, shade: .54, sunMax: .84, skin: .88, skinShade: .92, hairShade: .80, shadeK: 1.10, cool: .72, rim: .85, rimFar: .22                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限；肌膚受光的最低亮度、肌膚與頭髮的背光至少是受光的幾倍；背光＝天光的幾倍、往灰靠多少（她的陰影色本身已偏藍，再乘藍天光會變成一身藍白）；輪廓光隨日光的比例、遠看時剩多少
+  face: .57, shade: .54, sunMax: .84, skin: .88, skinShade: .92, folkSkin: .92, folkShade: .86, hairShade: .80, shadeK: 1.10, cool: .72, rim: .85, rimFar: .22                 // 夜裡受光面與陰影面的最低亮度（顯示值），白天的上限；肌膚受光的最低亮度、肌膚與頭髮的背光至少是受光的幾倍；背光＝天光的幾倍、往灰靠多少（她的陰影色本身已偏藍，再乘藍天光會變成一身藍白）；輪廓光隨日光的比例、遠看時剩多少
 };
 // 其他人物（開發中，還沒有接上創角）：網址加 #cast=mYouth（或 mAdult、fYouth、fAdult、mChild、fChild、mElder、fElder），可再加 &hair=b_tail.f_mid&outfit=xingbiao&build=m_tall&type=m_refined&lids=…&brow=…&nose=…&lips=…&beard=…&mark=k_tear+k_dimple&age=…。
 // 只在這次開啟時有效：不看也不寫存檔裡的造型。沒有這一段就是漣月，走原本的路
@@ -65,7 +65,7 @@ function feed(o, late) {
     G.uSun.value.setRGB(...sunV.map(lin)); G.uShadeTint.value.setRGB(...shV.map(lin));
     // 肌膚：受光與背光都往自然色靠，背光至少有受光的 CFG.skinShade 倍；頭髮的陰影也收斂一點，銀髮才不會變成藍灰
     const ls = Math.max(lum(sunV), .02), lh = Math.max(lum(shV), .02), Ls = Math.max(ls, CFG.skin), Lh = Math.max(lh, Ls * CFG.skinShade), Lr = Math.max(lh, ls * CFG.hairShade), tone = (c, l, L1, k, w) => c.setRGB(lin((v => v + (w[0] - v) * k)(c0(0, l)) * L1), lin((v => v + (w[1] - v) * k)(c0(1, l)) * L1), lin((v => v + (w[2] - v) * k)(c0(2, l)) * L1)); let src = sunV; const c0 = (i, l) => src[i] / l;
-    tone(G.uSkinSun.value, ls, Ls, .4, WARM); src = shV; tone(G.uSkinShade.value, lh, Lh, .7, WARM); tone(G.uHairShade.value, lh, Lr, .5, COOL);
+    const kF = BX ? CFG.folkSkin : 1, kS = BX ? CFG.folkShade : 1; tone(G.uSkinSun.value, ls, Ls * kF, .4, WARM); src = shV; tone(G.uSkinShade.value, lh, Lh * kS, .7, WARM); tone(G.uHairShade.value, lh, Lr, .5, COOL);
     G.uLightDir.value.set(L.dir[0], L.dir[1], L.dir[2]).normalize(); G.uRimPower.value = .55 * (1 - .45 * (L.night || 0));
     // 輪廓光跟著日光的顏色與亮度；她在畫面上只有幾十個像素高時，髮絲與衣褶處處都是邊緣，整個人會被洗白，所以遠了就收掉
     const c = S.cam.pos, px = (SF.h || 900) * (XX.lensK || 1) / (1.109 * Math.max(.5, Math.hypot(c[0] - W.x, c[1] - W.y - 1, c[2] - W.z))), n = clamp((px - 60) / 160, 0, 1), rk = CFG.rim * (CFG.rimFar + (1 - CFG.rimFar) * n * n * (3 - 2 * n)); G.uRim.value.setRGB(lin(sunV[0]) * rk, lin(sunV[1]) * rk, lin(sunV[2]) * rk);

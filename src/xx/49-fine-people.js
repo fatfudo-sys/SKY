@@ -214,6 +214,7 @@
   function angle(dir, side, o, L, narrow) {
     const mx = (P.x + o.x) / 2, mz = (P.z + o.z) / 2, D = 2.3 + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), H = 1.5, inn = (c, x, z, m) => { const dx = x - c.x, dz = z - c.z; if (c.hw == null) return dx * dx + dz * dz < ((c.r || 0) + m) ** 2; const a = c.yaw || 0, k = Math.cos(a), n = Math.sin(a); return Math.abs(k * dx - n * dz) < c.hw + m && Math.abs(n * dx + k * dz) < c.hd + m; };
     const near = (XX.colliders || []).filter(c => c && !c.off && Math.abs(c.x - mx) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && Math.abs(c.z - mz) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && !inn(c, P.x, P.z, .1) && !inn(c, o.x, o.z, .1));
+    if (XX.figBridge) for (const f of XX.figBridge.recs.keys()) if (f !== o && !f.hide && !f.hidden && !f.dead && Math.abs(f.x - mx) < 5 && Math.abs(f.z - mz) < 5 && Math.abs((f.y || 0) - P.y) < 1.2) near.push({ x: f.x, z: f.z, r: .2, top: (f.y || 0) + 1.8 });      // 旁邊的人也會擋鏡頭
     const hit = (x, y, z) => { if (hAt(x, z) > y - .1) return true; for (const c of near) { const g = c.h != null && c.top == null ? hAt(c.x, c.z) + c.h : c.top; if ((g == null || y < g) && (c.bot == null || y > c.bot) && inn(c, x, z, .16)) return true; } return false; };
     let best = 0, low = 1e9; for (const [i, a] of [.62, .4, .9, 1.2].flatMap(a => [a * side, -a * side]).entries()) {
       const ex = mx - Math.sin(dir + a) * D, ez = mz - Math.cos(dir + a) * D, ey = P.y + H + .1; let n = i * .1;
