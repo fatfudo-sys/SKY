@@ -86573,7 +86573,7 @@ companion(n,min){if(min>0)COMP[n]=now()+ min*60;else delete COMP[n];DIRTY=true;}
 open:openJ,close:closeJ,talkTo,dialog:id=>stepDlg(id),offer:id=>offerDlg(QI[id]),apply,
 debugJump(ch,no){const z=Z(),i=(ch===3?CH[2].length:0)+(no||1)- 1;endFight();if(RUN)endRun(false);for(const q of MAIN)delete z.on[q.id];for(let k=0;k<i;k++)z.done[MAIN[k].id]=1;z.m=i;const c=MAIN[i];if(c){delete z.done[c.id];z.on[c.id]=fresh(c);}z.track=null;save();return c&&c.name;},
 debugWin(){if(DU){for(const e of DU.slice())C.damageEnemy(e,1e9,{});return 'duel';}if(FIGHT){for(const e of FIGHT.foes)if(e.alive)C.damageEnemy(e,1e12,{raw:true});return FIGHT?FIGHT.kind:'won';}return false;},
-_int:{startFight,startRun,endRun,lookAt,pick,light,rebuild,freeAt,lvOf,winFight,endFight}
+_int:{marks:()=>MARK,startFight,startRun,endRun,lookAt,pick,light,rebuild,freeAt,lvOf,winFight,endFight}
 };
 
 })()}catch(e){console.error('[XX load] 99-saga-1-engine.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-saga-1-engine.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-saga-1-engine.js: '+(e&&e.stack||e))}
