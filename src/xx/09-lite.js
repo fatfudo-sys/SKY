@@ -60,7 +60,7 @@ XL.VS = XL.VS.replace('${CLOUD}', '*cloudSh(p)');
 XL.tab = () => { const m = /layout\(std140\) uniform XmTab\{[^}]*\};/.exec(window.XM_GLSL); return m[0]; };
 XL.houseVS = VS => VS.replace(/flat out float vK;.*?int vM;/s, 'out vec4 vPw;out vec4 vNk;out vec4 vUs;out vec4 vCa;out float vG;out float vMt;int vM;float vK;' + '\n' + XL.tab() + XL.VS)
   .replace('vML=ivec2(vM,uLY[vM]);', '')
-  .replace(/vW=p;vN=n;vT=t;.*$/s, `vec3 k=aC.rgb*(255./128.);if(vM!=10&&vM!=12&&vM!=17&&vM!=18&&vM!=19&&vM!=21&&vM!=30&&vM!=31)k*=vM==22?vec3(1.):XM_MEAN[uLY[vM]].rgb;
+  .replace(/vW=p;vN=n;vT=t;.*$/s, `vec3 k=aC.rgb*(255./128.);if(vM!=10&&vM!=12&&vM!=17&&vM!=18&&vM!=19&&vM!=21&&vM!=30&&vM!=31)k*=vM==22?vec3(1.):XM_MEAN[uLY[vM]].rgb;if((vM==14||vM==25)&&p.y<-1.&&length(p.xz-vec2(752.,-146.))<150.)k*=vM==14?.40:.66;
  vPw=vec4(p,aX.w*255.);vNk=vec4(n,vK);vUs=vec4(aU*(32767./512.),aX.z,0.);vCa=vec4(k,aX.x);vG=aX.y;vMt=float(vM);xlFar(p,n);gl_Position=uVP*vec4(p,1.);}`);
 XL.houseFS = () => `${XL.FS}
 in vec4 vPw;in vec4 vNk;in vec4 vUs;in vec4 vCa;in float vG;in float vMt;out vec4 o;uniform sampler2D uTxt;
