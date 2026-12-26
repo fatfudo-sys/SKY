@@ -361,6 +361,8 @@ const RT_ = [
   { k: 'hmFr', q: '#hmF.on .rs.on', back: () => XX.home.cook.back() },
   { k: 'hmF', q: '#hmF.on', none: true, raw: () => XX.home.cook.pad(PADQ), back: () => XX.home.cook.back() },      // 看火候：按住 A 添柴
   { k: 'hmK', q: '#hmK.on', tabs: '.kt button', item: '.kc', go: '.ka .xh-btn.pri:not([disabled])', back: () => XX.home.panel.close() },
+  { k: 'hmC', q: '#hmC.on', x: '.un:not([disabled])', xn: '退一段', y: '.ca .go:not([disabled])', yn: '放水', back: () => XX.home.canal.map.close() },      // 挖渠圖：A 接到這塊田
+  { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.canal.skip(), back: () => XX.home.canal.skip(), hint: [['@ok', '略過']] },      // 開渠放水的那一幕
   { k: 'hmU', q: '#hmU.on', none: true, ok: () => XX.home.facSkip(), back: () => XX.home.facSkip(), hint: [['@ok', '略過']] },      // 設施升級的那一幕
   { k: 'hmM', q: '#hmM.on', none: true, ok: () => XX.home.sect.scene.next(), back: () => XX.home.sect.scene.skip(), hint: [['@ok', '往下聽'], ['@no', '略過']] },
   { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.dawn.skip(), back: () => XX.home.dawn.skip(), hint: [['@ok', '起身']] },
@@ -392,6 +394,8 @@ const MEM = {};
 const isOn = e => /(^| )(on|sel|act)( |$)/.test(e.className && e.className.baseVal == null ? e.className : '') || e.getAttribute('aria-selected') === 'true';
 const isText = e => e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|color|file)$/.test(e.type));
 const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+// the X / Y button of the open panel: its own first, and never one that cannot be seen (a closed bag keeps its 「服用」 in the page)
+const own$ = s => { for (const e of root.el.querySelectorAll(s)) if (vis(e)) return e; for (const e of D.querySelectorAll(s)) if (vis(e)) return e; return null; };
 const CLOSE = /^(✕|×|關閉( ?[（(].*)?)$/;
 const isClose = e => e.classList.contains('xh-x') || e.tagName === 'BUTTON' && CLOSE.test(e.textContent.trim());
 // the dots on her face (82-creator.js): A on one is a tap, which brings up its fine sliders in the panel
@@ -559,9 +563,9 @@ function menu(t) {
     if (root.map) { if (dn(8)) goBack(true); else mapTick(); return; }
     if (dn(4) || dn(5)) { const d = dn(5) ? 1 : -1; if (!(root.tabs && tab(root.tabs, d))) page(d); return; }
     if (dn(6) || dn(7)) { const d = dn(7) ? 1 : -1; if (!(root.sub && tab(root.sub, d))) page(d); return; }
-    if (dn(3) && root.y) { const e = $(root.y); if (e) e.click(); return; }
+    if (dn(3) && root.y) { const e = own$(root.y); if (e) e.click(); return; }
     if (dn(2) && root.go) { const e = goBtn(); if (e) e.click(); return; }
-    if (dn(2) && root.x) { const e = $(root.x); if (e) e.click(); return; }
+    if (dn(2) && root.x) { const e = own$(root.x); if (e) e.click(); return; }
     if (dn(11) && root.r3) { root.r3(); return; }
     if (dn(8)) { if (root.view) root.view(); else goBack(true); return; }
   }
@@ -659,8 +663,8 @@ function ring() {
 const it = (t, l) => '<span class="i">' + (Array.isArray(t) ? t.map(tk).join('') : t === 'map8' ? glyph(8) : tk(t)) + (l ? ' ' + l : '') + '</span>';
 function bar() {
   if (!root || !on || root.raw) { if (br) br.classList.remove('on'); return; }
-  const ye = root.yo ? $(root.y) : null;
-  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (root.yo ? ye ? ye.dataset.yn : '-' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
+  const ye = root.yo ? own$(root.y) : null;
+  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && own$(root.x) ? 'x' : '') + (root.yo ? ye ? ye.dataset.yn : '-' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
   if (!br) { br = D.createElement('div'); br.id = 'xpBar'; body.appendChild(br); }
   let h = tip ? '<em>' + esc(tip) + '</em>' : '';
   if (typing) h += '<span class="i">用鍵盤輸入文字</span>' + it('@no', '完成輸入');
@@ -668,7 +672,7 @@ function bar() {
     const seen = e => root.el.querySelectorAll(e).length > 1;
     if (root.hint) for (const q of root.hint) h += it(q[0], q[1]);
     if (!root.none) { const a = cur && (cur.type === 'range' || cur.type === 'number' || cur.type === 'color' || cur.tagName === 'SELECT'); if (a) h += '<span class="i">' + glyph(14) + glyph(15) + ' 調整</span>'; if (!(cur && cur.type === 'range')) h += it('@ok', isText(cur) ? '輸入' : root.item && cur && cur.matches(root.item) && root.go ? '選定' : '確定'); }
-    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y && (!root.yo || ye)) h += it('@y', ye && ye.dataset.yn || root.yn || ''); if (root.x && $(root.x)) h += it('@x', root.xn);
+    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y && (!root.yo || ye)) h += it('@y', ye && ye.dataset.yn || root.yn || ''); if (root.x && own$(root.x)) h += it('@x', root.xn);
     if (root.tabs && seen(root.tabs)) h += it(['@lb', '@rb'], '分頁'); if (root.sub && seen(root.sub)) h += it(['@lt', '@rt'], '分類');
     if (!root.none && root.k !== 'xc' && mainScroller()) h += it('@rs', '捲動'); if (root.k !== 'title' && root.k !== 'dead' && root.k !== 'cards') h += it('@no', '返回');
   }

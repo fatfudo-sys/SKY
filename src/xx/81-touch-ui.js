@@ -264,6 +264,7 @@ body.touch #xxFarmPanel [data-act=close]{white-space:nowrap}
   #xtMenu #xhQuickMenu.on #xhQMInfo{grid-template-columns:1fr}#xtMenu #xhQuickMenu.on #xhQMInfo .q{grid-row:auto;grid-column:auto}
   #xtMenu #xhQuickMenu>button:not(.xt-x){min-height:66px}
 }
+@media (orientation:portrait) and (max-width:380px){#xtTop{--btn:37px;right:calc(var(--sr) + 8px)}#xtTop .xt-b::before{content:'';position:absolute;inset:-4px;border-radius:50%}}      /* 六顆鈕在 360 寬的手機上不壓到小地圖 */
 @media (orientation:portrait) and (min-width:600px){body.touch{--k:1.3;--map:110px;--btn:48px}#xtMenuB{left:calc(var(--sl) + 136px);top:calc(var(--st) + 66px)}#xtSide{top:calc(var(--st) + 66px)}body.touch #xhTg{top:calc(var(--st) + 178px + var(--bf))}body.touch #xhBoss,body.touch #xhStep{top:calc(var(--st) + 176px + var(--bf))}body.touch{--stk:calc(250px + var(--bf))}body.touch #xt #xhPrompt,body.touch #xpPrompt{bottom:calc(var(--cb) + 336px)}}
 @media (max-height:399px) and (orientation:landscape){#xtMenu #xhQuickMenu>button:not(.xt-x){min-height:52px;gap:2px;padding:4px 2px}#xtMenu #xhQuickMenu>button b{font-size:20px}#xtMenu #xhQuickMenu.on{gap:6px}}
 `;

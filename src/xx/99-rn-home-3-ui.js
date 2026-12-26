@@ -181,7 +181,7 @@ function card(d) { if (!L.length) return; sel = sel < 0 ? d > 0 ? 0 : L.length -
 
 // ---- 現成的擺法 -----------------------------------------------------------------------------------------------------------------------------------------------
 const conv = A => ({ o: A.map(q => [q[0], Math.round(q[1] * 4), Math.round(q[2] * 4), q[3] || 0]), f: [], w: [], k: {} });
-HOME.sample = (tier, s) => { PM.samples.push(Object.assign({ tier }, s)); };
+HOME.sample = (tier, s) => { PM.samples.push(Object.assign({ tier }, s, { get: () => Object.assign({ own: 1 }, s.get()) })); };
 XX.onReady(() => {
   const RM = HOME.rooms.cabin; if (RM) { HOME.sample('cabin', { n: '沈嬸的老樣子', text: '剛搬進來時的模樣：灶邊、飯桌、床與妝台。', get: () => Object.assign(conv(RM.start.map(q => [q.item, q.at[0], q.at[1], q.r])), { t: RM.stones.map((_, i) => i) }) }); if (IN.cottageStudy) HOME.sample('cabin', { n: '耕讀人家', text: '窗下是書案，床挪到東牆；院裡把田排到屋前，花樹下喝茶。', get: () => conv(IN.cottageStudy) }); }
   go = h('button', null, IC.home + '<span>佈置</span>', body); go.id = 'hmGo'; go.type = 'button'; go.setAttribute('aria-label', '佈置家裡'); go.addEventListener('click', e => { e.stopPropagation(); go.blur(); PM.open(); }); if (!R) build();

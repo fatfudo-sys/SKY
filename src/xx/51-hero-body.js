@@ -308,7 +308,7 @@ XX.on('playerHit', (left, o) => {
 const free = () => av && HERO.ready && !PL.dead && !P.air && !P.fly && !P.swim && !(P.dodge > 0) && !(P.atk > 0) && !(PL.castLock > 0), calm = () => free() && Math.hypot(P.vx, P.vz) < 1.2, turnTo = (x, z) => { if (isFinite(x) && isFinite(z) && Math.hypot(x - P.x, z - P.z) > .3) P.yaw = Math.atan2(x - P.x, z - P.z); };
 XX.on('gatherXp', g => { if (!g || !free()) return; const m = g.meta || {}; if (calm()) turnTo(m.x, m.z);      /* 跑著經過時邊跑邊採：只動上半身 */ const pond = isFinite(m.x) && waterH(m.x, m.z) > hAt(m.x, m.z) + .05; play(g.src === 'rock' ? 'mine' : g.src === 'tree' ? 'chop' : g.src === 'node' ? (pond ? 'fish' : 'gather') : 'gather', { hold: .3 }); });
 XX.on('rockProspect', r => { if (r && ONE.k === 'mine') turnTo(r.x, r.z); }); XX.on('treeTrain', r => { if (r && ONE.k === 'chop') turnTo(r.x, r.z); });
-for (const e of ['farmHarvest']) XX.on(e, () => { if (calm() && !ONE.act) play('gather', { hold: .3 }); });
+for (const e of ['farmHarvest']) XX.on(e, r => { if (!(r && r.puppet) && calm() && !ONE.act) play('gather', { hold: .3 }); });
 for (const e of ['townTalk', 'peopleTalk']) XX.on(e, () => { E.talkT = T0() + 600; E.talk0 = T0(); });
 XX.on('levelup', () => { if (calm() && !(ONE.act && !ONE.act.free) && !(XX.enemySys && XX.enemySys.inCombat > 0)) play('triumph', { hold: .6 }); });
 
