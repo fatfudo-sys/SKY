@@ -27,13 +27,16 @@ const white = (b, lod, L, h, sd) => { b.mat(M.ASHLAR, ST, .95).aux(2); b.box(0, 
 const X0 = -11, X1 = 12, o = { h: 1.75, fn: white }; Y.wall(S, X0, gz, gx - 3, gz, o); Y.wall(S, gx + 3, gz, X1, gz, o); Y.wall(S, X0, -8.4, X0, gz, o); Y.wall(S, X1, gz, X1, -8.4, o);
 // 山門：三間牌樓
 { const y = S.g(gx, gz); S.add(gx, gz, 'home', (b, lod) => { b.push(gx, y + .05, gz); b.mat(M.ASHLAR, ST).aux(2); b.box(0, -1.2, 0, 6.4, 1.2, 1.5, { ch: lod < 2 ? .03 : 0 }); if (lod < 2) { b.lt = null; IN.kinds.h_gate3.build(b, {}, lod); } else { b.mat(M.LACQ, [.62, .20, .14]); for (const x of [-2.7, -1.2, 1.2, 2.7]) b.box(x, 0, 0, .28, Math.abs(x) > 2 ? 2.9 : 3.8, .28); for (const [x, h, w] of [[0, 3.8, 1.4], [-2, 2.9, .9], [2, 2.9, .9]]) { b.push(x, h, 0); P.roof(b, lod, { kind: 'gable', hw: w, hd: .36, ov: .5, ovx: .3, cy: 0, rh: .8, up: .2, tint: TILE, wood: W2, sd: 9 }); b.pop(); } } b.pop(); }); S.lamp(gx, y + 2.3, gz + .5, 7, 1.1); }
+// 門前一方石坪：順著坡一塊塊鋪，人回來就落在這上面
+const AY = (x, z) => S.g(x, z) + .07;
+S.add(gx, gz + 2.1, 'home', (b, lod) => { if (lod === 3) return; const r = rng(.61); for (let j = 0; j < 3; j++) { let x = -3.2; while (x < 3.18) { let l = .72 + r() * .4; if (3.2 - x - l < .4) l = 3.2 - x; const X = gx + x + l / 2, Z = gz + 1.1 + j; b.mat(M.STONE, ST, .80 + r() * .24); b.seed(r() * 255); b.box(X, AY(X, Z) - .5, Z, l - .014, .5, .986, { ch: lod ? 0 : .02 }); x += l; } } });
 // 院裡看得見的：石桌、石燈、門外一對銅鶴
 S.add(0, 5, 'home', (b, lod) => { if (lod > 1) return; const t = (k, x, z, r) => { if (!IN.kinds[k]) return; b.push(x, S.g(x, z), z, r || 0); IN.kinds[k].build(b, {}, lod); b.pop(); }; t('h_table', -5.6, 4.2); t('h_stool', -6.6, 4.6); t('h_stool', -4.6, 3.8); t('h_lotusjar', -8.8, 2.4); t('j_lamp', gx - 1.9, 6.6); t('j_lamp', gx + 1.9, 6.6); t('j_crane', gx - 3.7, gz + 1.2); t('j_crane', gx + 3.7, gz + 1.2); });
 // 石徑：山門 → 塔西的坡 → 藏經塔臺下
-Y.path([[S.x - gx, S.z - gz - .8], [-115.5, 78], [-110, 76.6], [-105, 75.2], [-101, 74.6], [-95, 75.2], [-90, 78], [-86.5, 82]], .52, 1.1); Y.path([[S.x - gx, S.z - gz + .8], [S.x - gx, S.z - 3.9]], .8, .9);
+Y.path([[S.x - gx, S.z - gz - .8], [-115.5, 78], [-110, 76.6], [-106.4, 79.4], [-105, 81.6], [-104.9, 84.8], [-101, 82.2], [-98, 81], [-90.5, 81], [-88, 82.4]], .52, 1.1); Y.path([[S.x - gx, S.z - gz + .8], [S.x - gx, S.z - 3.9]], .8, .9);
 
 // ---- 門、回府落腳處、樹 -----------------------------------------------------------------------------------------------------------------------------------
-{ const a = S.w(gx, gz), p = S.w(gx, gz + 2); SK.out.di = { x: p[0], z: p[1], y: hAt(p[0], p[1]), yaw: PI, cy: PI, dx: a[0], dz: a[1] }; IN.door({ id: SK.di, x: a[0], z: a[1], y: hAt(a[0], a[1]), r: 2.4, prio: .5, room: SK.di, at: 'gate', label: '進杏雲山院', when: () => H.state().tier === 'di', outX: p[0], outZ: p[1], yaw: PI, cy: PI }); }
+{ const a = S.w(gx, gz), p = S.w(gx, gz + 2); SK.out.di = { x: p[0], z: p[1], y: S.y + AY(gx, gz + 2) + .04, yaw: PI, cy: PI, dx: a[0], dz: a[1] }; IN.door({ id: SK.di, x: a[0], z: a[1], y: hAt(a[0], a[1]), r: 2.4, prio: .5, room: SK.di, at: 'gate', label: '進杏雲山院', when: () => H.state().tier === 'di', outX: p[0], outZ: p[1], yaw: PI, cy: PI }); }
 if (K.space) K.space(S.x, S.y, S.z);
 XX.onReady(() => { if (typeof trees !== 'undefined') for (let i = trees.length - 1; i >= 0; i--) { const t = trees[i], x = S.x - t.x, z = S.z - t.z; if (x > X0 - 1.5 && x < X1 + 1.5 && z > -10 && z < gz + 3) trees.splice(i, 1); } }, 'sect:earthtrees');
 })();
