@@ -356,6 +356,7 @@ const RT_ = [
   { k: 'hmF', q: '#hmF.on', none: true, raw: () => XX.home.cook.pad(PADQ), back: () => XX.home.cook.back() },      // 看火候：按住 A 添柴
   { k: 'hmK', q: '#hmK.on', tabs: '.kt button', item: '.kc', go: '.ka .xh-btn.pri:not([disabled])', back: () => XX.home.panel.close() },
   { k: 'hmC', q: '#hmC.on', x: '.un:not([disabled])', xn: '退一段', y: '.ca .go:not([disabled])', yn: '放水', back: () => XX.home.canal.map.close() },      // 挖渠圖：A 接到這塊田
+  { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.canal.skip(), back: () => XX.home.canal.skip(), hint: [['@ok', '略過']] },      // 開渠放水的那一幕
   { k: 'hmU', q: '#hmU.on', none: true, ok: () => XX.home.facSkip(), back: () => XX.home.facSkip(), hint: [['@ok', '略過']] },      // 設施升級的那一幕
   { k: 'hmM', q: '#hmM.on', none: true, ok: () => XX.home.sect.scene.next(), back: () => XX.home.sect.scene.skip(), hint: [['@ok', '往下聽'], ['@no', '略過']] },
   { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.dawn.skip(), back: () => XX.home.dawn.skip(), hint: [['@ok', '起身']] },
