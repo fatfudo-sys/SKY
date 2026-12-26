@@ -1,6 +1,6 @@
 // 84-gear-gen.js — 裝備實例生成器 XX.gearGen（docs/EQUIP_EXPANSION.md 第一、二期）
 // Tables live in data/json/gear_bases.json → tools/gen-data.mjs → src/xx/21-gear-data.js (XX.DB.gear).
-// A gear instance is a small spec { cat, b, g, q, els, af, seed, up, src } — everything else (name, stats, mods) is derived
+// A gear instance is a small spec { cat, b, g, q, els, af, seed, up, src, ar?, fz? } — everything else (name, stats, mods) is derived
 // by make(spec), so saves stay tiny and balance changes apply to old instances. 85-town-life registers each instance as
 // ITEMS[uid] (kind 'gear'), so the bag, equip, gearMods and the equipment panel treat it like any other gear item.
 // Naming: ［品階］［屬性］前綴詞＋品質詞＋基底名 — e.g. ［凡品］［冰火］嚐血的傳說青鋒劍
@@ -138,7 +138,7 @@ function roll(opts) {
 // deterministically from their seed, so a refined-up grade gains its new lines too
 function fitAf(spec) {
   const g = Math.max(0, Math.min(NG - 1, spec.g | 0)), want = DBG.affix_count[g][0];
-  const af = (spec.af || []).filter(i => AFFIXES[i]).slice(0, want); if (af.length >= want) return af;
+  const af = (spec.af || []).filter(i => AFFIXES[i]).slice(0, want); if (af.length >= want || spec.raw) return af;      // raw：合煉挑到一半的預覽，不替玩家補滿（不會存進存檔）
   const R = rng(((spec.seed >>> 0) ^ 0xAF1A5EED) >>> 0), key = i => AFFIXES[i][1] + ':' + Object.keys(AFFIXES[i][2])[0];
   const ok = AFFIXES.map((a, i) => i).filter(i => AFFIXES[i][1] !== 'leg' || g >= 3);
   while (af.length < want) { const free = ok.filter(i => !af.includes(i) && !af.some(j => key(j) === key(i))); if (!free.length) break; af.push(free[Math.floor(R() * free.length) % free.length]); }
@@ -152,6 +152,13 @@ function socketsOf(spec) {
   return R() < .3 ? (R() < .25 ? 3 : 2) : 1;
 }
 function rollF(seed, i, m) { let h = ((seed >>> 0) ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0; for (let k = 0; k < m.length; k++) h = Math.imul(h ^ m.charCodeAt(k), 0x01000193) >>> 0; return rng(h)(); }
+// [三合] 合煉所成的裝備把每條詞綴擲出的數值自己帶著：spec.ar = { 詞綴編號: [各效果的 0…1000000] }（93-d-gear-fuse.js）。
+// 沒有這一格的照 seed 推算，所以舊裝備一個數字都不變；重鑄換掉的詞綴也自然回到照 seed 推算。
+const AR_K = 1e6;
+function rollOf(spec, i, m, k) { const r = spec.ar && spec.ar[i], v = Array.isArray(r) ? r[k] : null; return typeof v === 'number' && v >= 0 && v <= AR_K ? v / AR_K : rollF(spec.seed, i, m); }
+/** 一條詞綴擲出的數值，存成整數：[效果一, 效果二…] */
+const rollsOf = (spec, i) => Object.keys(AFFIXES[i][2]).map((m, k) => Math.round(rollOf(spec, i, m, k) * AR_K));
+const affKey = i => AFFIXES[i][1] + ':' + Object.keys(AFFIXES[i][2])[0];
 const LINE_K = .05;
 function fmt(n) { return Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
 // ---- make: derive the ITEMS entry for a spec (pure) -------------------------------------------------------------
@@ -175,8 +182,9 @@ function make(spec) {
   it.lines = [];
   for (let j = 0; j < it.af.length; j++) {
     const i = it.af[j], a = AFFIXES[i]; if (!a) continue;
+    let mk = 0;
     for (const m in a[2]) {
-      const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1) * lk, f = rollF(spec.seed, i, m), v = fmt(base * (.6 + .8 * f));
+      const base = a[2][m] * (1 + G.w * .5) * (Q.w > 0 ? 1 + Q.w * .2 : 1) * lk, f = rollOf(spec, i, m, mk++), v = fmt(base * (.6 + .8 * f));
       add(m, v); it.lines.push({ n: a[0].replace(/的$/, ''), m, v, lo: fmt(base * .6), hi: fmt(base * 1.4), f, leg: a[1] === 'leg' });
     }
   }
@@ -202,7 +210,7 @@ function make(spec) {
   const pn = els.length === 2 ? pairName(els[0], els[1]) : '';
   const affTx = it.af.map(i => AFFIXES[i] && AFFIXES[i][0].replace(/的$/, '')).filter(Boolean).join('・');
   const srcN = spec.src && SOURCES[spec.src] ? SOURCES[spec.src].name : '';
-  it.desc = (it.spirit ? '器靈「' + it.spirit.n + '」' + it.spirit.label + ' Lv' + it.spirit.lv + '・' : '') + G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (it.forged ? (it.perfect ? '・完美' : it.ln ? '・器紋' + '零一二三'[it.ln] + '道' : '') : '') + (srcN ? '・得自' + srcN : '');
+  it.desc = (it.spirit ? '器靈「' + it.spirit.n + '」' + it.spirit.label + ' Lv' + it.spirit.lv + '・' : '') + G.n + Q.n + C.n + (B.heir ? '・傳世器' : '') + (els.length ? '・[' + els.map(e => ELS[e].n).join('/') + ']' + pn + (pk === 'sheng' ? '（相生）' : pk === 'ke' ? '（相剋）' : '') : '') + (affTx ? '・詞綴：' + affTx : '') + (it.forged ? (it.perfect ? '・完美' : it.ln ? '・器紋' + '零一二三'[it.ln] + '道' : '') : '') + (srcN ? '・得自' + srcN : '') + ((spec.fz | 0) > 0 ? '・合煉 ' + (spec.fz | 0) + ' 次' : '');
   it.sell = Math.round((12 + spec.g * spec.g * 40) * Q.mult);
   it.vfx = vfxTier(spec);
   it.color = els.length ? ELS[els[0]].col : '';
@@ -241,7 +249,7 @@ const API = function gearGen(seed, opts) { return roll(Object.assign({}, opts ||
 Object.assign(API, {
   roll, make, dropFor, socketsOf, sets, setMods, SET_LINES, SET_NAME, capsFor, zoneCap, realmCap, UI_CATS, catOf, vfxScore, vfxTier, pairKind, pairName, gradeCapFor, rng,
   GRADES, QUALS, ELS, EL_IDS, AFFIXES, CATS, BASES: BASE_TAB, SOURCES,
-  SPIRITS, SPIRIT_NAMES, SPIRIT_MAX, LINE_K, fitAf, qualOdds, NONE_EL: DBG.no_element_chance, DUAL: DBG.dual_chance, AFFIX_N: DBG.affix_count.map(a => a[0]),
+  SPIRITS, SPIRIT_NAMES, SPIRIT_MAX, LINE_K, fitAf, rollF, rollOf, rollsOf, affKey, AR_K, qualOdds, NONE_EL: DBG.no_element_chance, DUAL: DBG.dual_chance, AFFIX_N: DBG.affix_count.map(a => a[0]),
   counts: () => { const o = {}; for (const c in BASE_TAB) o[c] = BASE_TAB[c].length; return o; }
 });
 XX.gearGen = API;

@@ -71,6 +71,10 @@ PC 手把從標題畫面到所有面板都可單獨操作。這個模組只是�
 
 面板表在 `RT_`（選擇器、分頁、分類、清單項目、主要按鈕）：標題、開局選擇、操作說明、確認框、過場卡、創角與其對話框、對話、暫歇、技能書、角色、輿圖、青州大地圖、行囊、裝備、任務錄、煉丹煉器、丹道總覽、靈田、社交、連線、妖核、GM、死亡、快捷選單、手把設定。**新面板**：開啟時符合某個選擇器即可，加一列；按鈕用 `button` 或 `[data-a]` 就會自動可選。列上寫 `yo: 1` 表示 Y 的那顆鈕是跟著情況換的：畫面上沒有就不提示，有就用它的 `data-yn` 當提示字（靈田：全部收成、空田全種、全部澆水）；`sub` 是 LT／RT 換的第二層（靈田的篩選）。
 
+三合升品（`fuD fuP fuR fuC fuse`，[fuseui.md](fuseui.md)）：LB／RB 換材料、丹藥、裝備，LT／RT 撥「升品｜升階」，A 放入，Y 自動放入，X 合成；整批合時 A 或 B 是停。這五列排在煉丹煉器之前，因為共用 `.ck` 的對話框。
+
+`item` 的焦點一到就會按下那顆鈕（清單「選了就看」用）。按了會有事發生的格子（放入、上鎖）不能用 `item`，改寫 `start`：只決定框從哪裡開始。
+
 遊戲目前**沒有坐騎，也沒有蓄力攻擊**（`S.horse` 在本作恆為 false，引擎的 CHG 不在遊戲模式啟用），所以沒有對應按鍵。
 
 ### 創角與易容（漣月）
@@ -115,4 +119,4 @@ PC 手把從標題畫面到所有面板都可單獨操作。這個模組只是�
 
 ## 測試
 
-`node tools/test-pad.mjs [--file built.html] [--shots --out DIR] [--only creator,play,moves,fight,mirror,panels,hints,settings,wizard,devices,rough,untouched]`：假手把，涵蓋創角每一頁、漣月身上實際播出的動作（`moves`）、易容、動作、戰鬥中不受打擾（`fight`：八個地區的世界首領整場連打、宗門、青冥林、青州）、每個面板每個分頁的可達性、對話、死亡、提示還原、改鍵、精靈、多手把。**只用模擬手把驗證過，尚未接實體手把。**
+`node tools/test-pad.mjs [--file built.html] [--shots --out DIR] [--only creator,play,moves,fight,mirror,craft,fuse,panels,hints,settings,wizard,devices,rough,untouched]`：假手把，涵蓋創角每一頁、漣月身上實際播出的動作（`moves`）、易容、動作、戰鬥中不受打擾（`fight`：八個地區的世界首領整場連打、宗門、青冥林、青州）、每個面板每個分頁的可達性、對話、死亡、提示還原、改鍵、精靈、多手把。**只用模擬手把驗證過，尚未接實體手把。**

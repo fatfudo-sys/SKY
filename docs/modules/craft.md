@@ -12,6 +12,8 @@
 | `92-c-pills.js` | `XX.pills`：丹紋的藥效、完美丹的加乘 |
 | `92-d-forge.js` | `XX.craft.gear`：選類別與品階的鍛造 |
 
+三份合一份（升品、升階）不在這裡：材料與丹藥 fuse.md，裝備 gearfuse.md，畫面 fuseui.md。
+
 測試與試算（都不開瀏覽器）：`node tools/test-craft.mjs [次數]`、`node tools/sim-craft.mjs`、`node tools/names-craft.mjs [個數] [種子]`。
 
 ## 1. 給畫面用的 API

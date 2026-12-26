@@ -21,8 +21,9 @@ set('築基初期', '阮星河 鐵無鋒');
 set('築基中期', '傅雲深');
 // ---- 雲夢宗：長老、峰主、掌門
 set('築基後期', '鍾離火 衛玄');
-set('築基圓滿', '墨長老 玄松長老');
-set('金丹初期', '赤陽長老 玄霜仙子');
+set('築基圓滿', '墨長老');
+set('金丹初期', '赤陽長老 玄松長老');
+set('金丹巔峰', '玄霜仙子');
 set('金丹圓滿', '雲嵐真人');
 set('後天境', '小饅頭 蘇木');                       // 還沒引氣入體
 set('先天境', '木犀');
@@ -60,7 +61,8 @@ set('金丹後期', '沈青冥');
 // ---- 黑煞門、赤砂幫、陰煞谷、血魔殿
 set('煉氣後期', '水寨二當家 骨面人');
 set('煉氣圓滿', '馮岩 黑煞左護法 黑煞右護法 水寨頭目 骨面左使 骨面右使');
-set('築基初期', '黑煞三當家 黑煞四當家 黑煞五當家 黑袍影使（沈墨）');
+set('築基初期', '黑煞三當家 黑煞四當家 黑煞五當家');
+set('半步築基', '黑袍影使（沈墨）');
 set('築基圓滿', '畫皮使 血符使 斬龍使');
 set('金丹初期', '屠烈 沙無忌');
 set('金丹中期', '厲無魂');
@@ -80,7 +82,7 @@ function realmP(name) {
   const r = realmOf(name); if (!r) return 0; if (r === '看不透') return realmPof('金丹後期'); return realmPof(r);
 }
 function realmPof(r) {
-  for (const k in BAND) if (r.indexOf(k) >= 0) { const b = BAND[k], f = /初/.test(r) ? .12 : /中/.test(r) ? .4 : /後期/.test(r) ? .68 : /圓滿/.test(r) ? .95 : .5; return b[0] + (b[1] - b[0]) * f; }
+  for (const k in BAND) if (r.indexOf(k) >= 0) { const b = BAND[k]; if (/半步/.test(r)) return b[0] - .6; const f = /初/.test(r) ? .12 : /中/.test(r) ? .4 : /後期/.test(r) ? .68 : /圓滿|巔峰/.test(r) ? .95 : .5; return b[0] + (b[1] - b[0]) * f; }
   return 1;
 }
 const holdsBack = (name, p) => realmP(name) > p + 2;
