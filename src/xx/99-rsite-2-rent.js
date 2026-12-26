@@ -28,7 +28,7 @@ function take(i) { const B = bays[i]; if (!B || !B.g || B.busy) return false; ro
 function ask(B) {
   if (B.busy) return XX.ui.talk({ id: 'dan_busy', seal: G[B.g].n, name: '「' + G[B.g].n + '」字房', title: '有人', text: '爐裡正燒著別人的丹，不好打擾。\n門邊掛了「有人」牌的，換一間同字號的就是。', choices: [{ label: '退出去', leave: true, act: () => null }] });
   if (cur() === B) return work(); const g = B.g, st = XX.player.stones | 0, p = price(g);
-  return XX.ui.talk({ id: 'dan_room', seal: G[g].n, name: '「' + G[g].n + '」字丹房', title: '空房', text: G[g].say + '\n\n每爐 ' + p + ' 靈石，開爐時才收。可煉至' + GN[g] + '，地火成功率 +' + G[g].fire + '%。' + (g === 5 && badge() < 5 ? '\n沒有天階銘牌，房租加倍。' : ''), choices: [{ label: '租下，開爐', pri: true, note: '每爐 ' + p + ' 靈石', disabled: st < p, reason: '靈石不足（' + st + '／' + p + '）', act: () => { take(B.i); return work(); } }, { label: '看看別間', act: board }, { label: '離開', leave: true, act: () => null }] });
+  return XX.ui.talk({ id: 'dan_room', seal: G[g].n, name: '「' + G[g].n + '」字丹房', title: '空房', text: G[g].say + '\n\n每爐 ' + p + ' 靈石，開爐時才收。可煉至' + GN[g] + '，地火成功率 +' + G[g].fire + '%。' + (g === 5 && badge() < 5 ? '\n沒有天階銘牌，房租加倍。' : '') + (st < p ? '\n你身上只有 ' + st + ' 靈石，付不起這一間。' : ''), choices: [{ label: '租下，開爐', pri: true, note: st < p ? '靈石不足' : '每爐 ' + p + ' 靈石', disabled: st < p, reason: '靈石不足（' + st + '／' + p + '）', act: () => { take(B.i); return work(); } }, { label: '看看別間', act: board }, { label: '離開', leave: true, act: () => null }] });
 }
 XX.onReady(() => {
   const F = XX.playerFx; if (!F || !F.addInteractable) return; const b = D.board; F.addInteractable({ id: 'dan_rent_board', x: CX + b.x + Math.sin(b.yaw) * .9, y: null, z: CZ + b.z + Math.cos(b.yaw) * .9, r: 2.6, prio: .7, label: '看房租牌', onInteract: board });

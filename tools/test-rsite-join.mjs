@@ -58,7 +58,7 @@ for(const id of only){const q=G.quests[id];for(let i=0;i<q.steps.length;i++){con
   for(let g=0;g<400&&XX.fight&&XX.fight.on;g++)XX.debug.step(1,1/10);let l='',good=0,dd=0;acts++;for(const s of SS.slice(0,14)){XX.teleport(s[0],s[1],s[3],s[2]+.05);XX.debug.step(4,1/30);const u=F.currentInteractable();const m=u&&(typeof u.label==='function'?u.label():u.label);if(n.o?u===n.o:m&&m.includes(st.npc.split('@')[0])){good=1;break}l=m||l;dd=hyp(P.x-n.x,P.z-n.z)}
   if(good&&st.k==='seq'){n.act();XX.debug.step(4,1/30)}
   if(!good)say(id,i,st.k,n.key,'cur=',l,'d',dd.toFixed(1),SS.length,(1200-n.x).toFixed(1),(n.z-300).toFixed(1),n.o&&typeof n.o.label==='function'?n.o.label():'')}
- const n=list[0],a=z.on[id];if(!a||a.s!==i){if(st.k!=='seq')say(id,i,'moved');continue}if(['wave','boss','hold','escort','duel'].includes(st.k)){XX.teleport(c.x,c.z,0,c.y+.05);let g=0;const ok=n.act&&n.act();if(!fg())say(id,i,st.k,'nofight');const t0=fg();
+ const n=list[0],a=z.on[id];if(!a||a.s!==i){if(st.k!=='seq'&&st.k!=='go')say(id,i,'moved');continue}if(['wave','boss','hold','escort','duel'].includes(st.k)){XX.teleport(c.x,c.z,0,c.y+.05);let g=0;const ok=n.act&&n.act();if(!fg())say(id,i,st.k,'nofight');const t0=fg();
   while(fg()&&fg()===t0&&g<9000){g++;PL.hp=PL.hpMax;PL.invuln=1e9;const f=fg().fig;if(f&&g%10===0)XX.teleport(f.x+1.5,f.z,0,f.y+.1);if(g%15===0)G.debugWin();XX.debug.step(1,1/15);if(g%60===0)await wait()}
   if(z.on[id]&&z.on[id].s===i)say(id,i,st.k,'not won',g);if(st.k==='escort')esc.push(id+':'+Math.round(g/15)+'s')}
  else if(st.k==='chase'){n.act();XX.debug.step(5,1/15);if(!rn())say(id,i,'no run');I.endRun(true)}
@@ -83,7 +83,7 @@ ES.tune.spawner=c0;for(const e of ES.list.slice())try{ES.remove(e)}catch(x){}for
 // orders + exam at the elder, brewing in a rented room
 const D=XX.dan,V=D.venues.zong,SV=D.state,TL=XX.townLife,CR=XX.craft;for(let g=0;g<400&&XX.fight&&XX.fight.on;g++)XX.debug.step(1,.1);
 XX.teleport(1022,-88,0);step(4);o.here=D.here();const od=D.orders('zong')||[];if(od[0]){TL.give(od[0].p,od[0].n);const r0=SV.rep;o.order=[od[0].p,od[0].n,D.order('zong',0),SV.rep-r0];if(!o.order[2])bad.push('order')}else bad.push('no order');
-D.debugSet({b:4,rep:60});CR.addXp('alchemy',1e6);o.why=D.examWhy(5);o.start=D.startExam(5);for(let i=0;i<3&&D.quiz;i++){const q=D.quiz.list[D.quiz.i];D.answer(q.o.indexOf(q.a))}o.ex=SV.ex&&SV.ex.g;const rec=CR.recipes.find(r=>r.type==='alchemy'&&CR.gradeOf(r.id)===5);PL.stones=5000;for(const[m,n]of rec.mats)TL.give(m,n+n);o.noroom=CR.craft(rec.id,{forceRoll:0}).reason;
+D.debugSet({b:4,rep:60});CR.addXp('alchemy',1e6);if(CR._set)CR._set({alchemy:Object.assign(CR.state().alchemy,{lv:20,fire:{lv:9,xp:0},furnaceLv:5})});o.why=D.examWhy(5);o.start=D.startExam(5);for(let i=0;i<3&&D.quiz;i++){const q=D.quiz.list[D.quiz.i];D.answer(q.o.indexOf(q.a))}o.ex=SV.ex&&SV.ex.g;const rec=CR.recipes.find(r=>r.type==='alchemy'&&CR.gradeOf(r.id)===5);PL.stones=5000;for(const[m,n]of rec.mats)TL.give(m,n+n);o.noroom=CR.craft(rec.id,{forceRoll:0}).reason;
 const B=R.dan.bays.find(b=>b.g===5&&!b.busy),a=R.dan.at(B.a,28.5);XX.teleport(1030+a[0],-95+a[1],0);step(4);R.rent.take(B.i);const cr=CR.craft(rec.id,{forceRoll:0});step(2);o.brew=[cr.success,cr.reason,D.here(),SV.b];if(o.start!==true||o.ex!==5||SV.b!==5)bad.push('exam');if(D.isOpen())D.close();
 return {bad,o};
 }],
@@ -105,9 +105,10 @@ const rec=[];for(let g=1;g<=5;g++)rec[g]=CR.recipes.find(r=>r.type==='alchemy'&&
 const choice=t=>[...document.querySelectorAll('button,[role=button]')].filter(b=>b.offsetParent&&b.textContent.includes(t))[0];
 for(const B of D.bays)if(B.g){shut();const it=spot(B);ck('stand '+B.i,!!it,[XX.state,PL.dead,XX.fight&&XX.fight.on,P.x-1030,P.y+92,P.z+95].join());if(!it)continue;PL.stones=0;it.onInteract();step(1);let b=choice(B.busy?'退出去':'租下');ck('dlg '+B.i,!!b,document.body.innerText.slice(0,0));if(!B.busy){ck('poor '+B.i,b&&(b.disabled||b.getAttribute('aria-disabled')==='true'||/dis|off/.test(b.className)),b&&b.outerHTML.slice(0,160));if(b)b.click();await w();ck('no rent when poor',!RT.room(),B.i);ck('no open',!CR.isOpen());shut();step(3);PL.stones=5000;it.onInteract();step(1);b=choice('租下');if(b)b.click();await w();ck('rented '+B.i,RT.room()===B,RT.room()&&RT.room().i);ck('opened '+B.i,CR.isOpen())}shut()}
 // fee
-CR.resetForTest&&0;const s0=CR.stats('alchemy');o.lv0=s0.lv;CR.addXp('alchemy',1e6);o.lv=CR.stats('alchemy').lv;o.fee=[];
+CR.resetForTest&&0;const s0=CR.stats('alchemy');o.lv0=s0.lv;CR.addXp('alchemy',1e6);if(CR._set)CR._set({alchemy:Object.assign(CR.state().alchemy,{lv:20,fire:{lv:9,xp:0},furnaceLv:5})});o.lv=CR.stats('alchemy').lv;o.fee=[];
 for(const badge of[0,3,5]){XX.dan.debugSet&&XX.dan.debugSet({b:badge});o['badge'+badge]=[XX.dan.badge&&(typeof XX.dan.badge==='function'?XX.dan.badge():XX.dan.badge),[1,2,3,4,5].map(RT.price)];
- for(const [rg,g] of[[0,1],[0,3],[2,2],[2,3],[4,4],[5,5],[5,2]]){shut();if(rg){const B=D.bays.find(b=>b.g===rg&&!b.busy);spot(B);RT.take(B.i)}else{XX.teleport(1030,-79,0);step(3);RT.leave()}const r=rec[g];if(!r)continue;for(const [m,n] of r.mats)TL.give(m,n+1);PL.stones=5000;const q=CR.craft(r.id);const d=5000-PL.stones;PL.stones=RT.price(rg||1)+r.stones-1;for(const [m,n] of r.mats)TL.give(m,n);const q2=rg?CR.craft(r.id):null;o.fee.push([badge,'room',rg,'pill',g,r.stones,'paid',d,q&&(q.reason||q.success),q2&&(q2.reason||q2.success)].join(' '))}}
+ for(const [rg,g] of[[0,1],[0,3],[2,2],[2,3],[4,4],[5,5],[5,2]]){shut();if(rg){const B=D.bays.find(b=>b.g===rg&&!b.busy);spot(B);RT.take(B.i)}else{XX.teleport(1030,-79,0);step(3);RT.leave()}const r=rec[g];if(!r)continue;for(const [m,n] of r.mats)TL.give(m,n+1);PL.stones=5000;const q=CR.craft(r.id,{forceRoll:0});const d=5000-PL.stones;PL.stones=RT.price(rg||1)+r.stones-1;for(const [m,n] of r.mats)TL.give(m,n);const q2=rg?CR.craft(r.id,{forceRoll:0}):null;o.fee.push([badge,'room',rg,'pill',g,r.stones,'paid',d,q&&(q.reason||q.success),q2&&(q2.reason||q2.success)].join(' '))}}
+for(const l of o.fee){const m=/^(\d) room (\d) pill (\d) (\d+) paid (\d+)/.exec(l).slice(1).map(Number),want=m[1]?m[2]<=m[1]:m[2]<=1;ck('fee '+l,want===(m[4]>0)&&(!want||m[4]>=m[3]+(m[1]?o['badge'+m[0]][1][m[1]-1]:0)))}
 shut();const B=D.bays.find(b=>b.g===4&&!b.busy);spot(B);RT.take(B.i);CR.open('alchemy');o.bar=(document.querySelector('#xxCraftBar')||{}).innerText;shut();XX.teleport(1030,-79,0);step(5);ck('leave',!RT.room());o.end=[XX.state,PL.dead,PL.hp];
 o.talk=XX.dan.whereText(rec[4].id);const f=F.interactables.filter(i=>/竹九齡/.test(typeof i.label==='function'?i.label():i.label||''))[0];o.zhu=f?[1200-f.x,f.z-300]:null;
 XX.teleport(1022,-90,0);XX.dan.open('zong','exam');o.exam=(document.querySelector('#xxDan,.dan-panel,#xdDan')||document.body).innerText.slice(0,600);shut();PL.stones=st0;return {bad,o};
@@ -132,7 +133,7 @@ const dev=Object.keys(press);for(const [nm,id,mj] of IT){const c=mj?R.gate(mj):F
 LST[0]=null;{const e=new Event('gamepaddisconnected');e.gamepad=g;dispatchEvent(e)}g.connected=false;return {n,bad,o};
 }],
 ['saves', '舊存檔站在牆裡', async () => {
-const R=XX.rsite,P=S.player,o=[],W=(u,v)=>[1200-u,300+v];if(XX.state!=='play')XX.setState('play');const wait=()=>new Promise(r=>setTimeout(r,0));let bad=0,n=0;
+const R=XX.rsite,P=S.player,o=[],W=(u,v)=>[1200-u,300+v];if(XX.state!=='play')XX.setState('play');const wait=()=>new Promise(r=>setTimeout(r,0));let bad=0,n=0;XX.enemySys.tune.spawner=false;XX.enemySys.clear();
 const L=[];const add=(k,u,v,dy)=>L.push([k,...W(u,v),dy||0]);
 for(let i=0;i<20;i++){const a=i*Math.PI/10;add('wall35',170+Math.sin(a)*35.2,-395+Math.cos(a)*35.2);add('bay29',170+Math.sin(a)*29,-395+Math.cos(a)*29);add('gal24',170+Math.sin(a)*24,-395+Math.cos(a)*24)}
 add('furnace',170,-395);for(let a=0;a<6;a++)add('furn',170+4.5*Math.sin(a),-395+4.5*Math.cos(a));
