@@ -139,3 +139,11 @@ XX.fine.names[33] = 'fear';                           // 新的 figKit 編號
 - 慕容凌霄：`mu4` 走到第二步起換 `mu_plain`＋`mu_tied`，袖口短一寸，蘿蔔虎縫在襟上。
 - 趙小安：從「決戰陸星河」起換 `zhao_fixed`（旗上「夢」字補好的那一橫用紅線）。遇妖時雙手橫握掃帚，不拔劍；切磋時掃帚揹在背後，用木劍。
 - 動作片段與隨身物之間的小紙條寫在頭骨的 `userData`：`lift` 面紗、`sway` 旗竿、`open` 面紗不在臉上。部位檔裡拿到的 `rig` 可能是包過一層的，寫在它上面片段看不到。
+
+## 周執事、墨長老、雲嵐真人
+
+- 周執事有兩筆：`zhou`（本尊）與 `zhoux`（畫皮使）。登記簿的 `not(o)` 決定是哪一位：第二章開頭到「雲上有人」庶務堂那一戰打完之前，除了寒潭邊的那一位，見到的都是 `zhoux`（`noBlink` 不眨眼、眼鏡端正、衣領 `skew`／`tilt` 歪一邊）。`twin` 讓對話認得同名的另一位；48 每幀問 `XX.fine.turned`，身分變了就重新登記。
+- 墨長老 `inHand: true`：陣筆（`people/zhenbi.js`，種類 `cane`）是手杖，閒站、走路、小動作都不收。杖尾每次點地在 `rig.tipAt` 落一點墨，約兩秒多淡掉（`people/ink.js`）。各章的樣子都是同一筆。
+- 雲嵐真人 `clip.carry === 3` 時，右手食指拖出一筆墨。
+- figKit 遠看版新增：`orn` 的 `hoodUp`、`glasses`（`glassesUp` 端正）、`earPen`，`extra` 的 `ledger`，`weapon: 'brush'`，`bracer: 'dark'`。
+- `export const` 的宣告裡不要寫含斜線的註解：打包器會當成正規式，卡住不動。
