@@ -249,7 +249,7 @@ float d=distance(uCam,vW);
   alb=vC*vec3(.53,.475,.365)*(.80+.30*hash12(c+sd*9.)*k+.15*(1.-k))*(.85+.25*n1);rough=.85;tr=alb*vec3(.34,.31,.26);}
  else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),7.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r;t=smoothstep(.35,.62,t);
   float wr=smoothstep(.62,.80,vnoise(vU*vec2(9.,14.)+sd*30.));bool gd=sd>.5;if(t<.25)discard;alb=mix(m.alb*vC,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t*(1.-.55*wr));rough=mix(rough,gd?.42:.75,t);met=gd?t*.6*(1.-wr):0.;}
- else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;}
+ else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;if(vC.b<.2&&vC.g>vC.b*2.&&vC.r<vC.g*1.45&&vC.r>vC.g*1.2){float w=vnoise(vW.xz*3.1+vW.y*4.7);met=.72;alb=vC*mix(1.75,1.25,w);rough=.24+.22*w;}}   // 鎏金：認顏色，亮面會映天光
  else if(vM==22){alb=vC*mix(m.alb/XM_MEAN[SOIL].rgb,vec3(1.),.35)*.6;}
  if(vM==24){                                                   // lattice drawn in the shader (mid distance); ax = pattern, close up it is real joinery
   float a=px*.7;vec2 q=vU;float b=0.;if(ax<.5)b=max(bar(fract(q.x/.115)-.5,.13,a/.115),bar(fract(q.y/.62)-.5,.035,a/.62));else if(ax<1.5)b=max(bar(fract(q.x/.15)-.5,.12,a/.15),bar(fract(q.y/.15)-.5,.12,a/.15));else{vec2 r=vec2(q.x+q.y,q.x-q.y)/.21;b=max(bar(fract(r.x)-.5,.09,a/.21),bar(fract(r.y)-.5,.09,a/.21));}
