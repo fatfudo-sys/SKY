@@ -1,29 +1,71 @@
-// 99-rz-mz-4-sky.js — 城寨的天際線：黑岩峰、兩道暗紅瀑、各座塔、牆外岩針、紅月。
-//   · 岩針在地圖邊外（u 525–640），沒有碰撞也不投影；紅月是畫上去的圓盤，不動遊戲時間。
+// 99-rz-mz-4-sky.js — 城寨的天際線：各座塔與烽火、兩道暗紅瀑與石槽、黑岩峰簇、峰頂小塔、地圖外的岩針。
+//   · 岩峰不是一根圓錐：Z.crag 由一根主柱與幾根斷柱併成，柱身多角、逐層收、每層轉一點，頂端斜斷或留平台（可以立塔）。
+//   · 岩針在地圖邊外，依「由壇心看出去的方位、距離」擺，沒有碰撞也不投影；紅月（方位 195 度）前面留一道缺口。天色、霧在 99-rz-mz-6-state.js。
 (() => {
   'use strict';
   const XX = window.XX, Z = XX && XX.mz, K = XX && XX.qzKit; if (!Z || !Z.wall) return;
-  const L = Z.L, C = Z.C, M = K.M, P = K.parts, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot;
-  const T = L.towers, ground = (d, s) => { const p = Z.uv(d, s); return XX.qingming.hq(p[0], p[1]); };
-  const rock = (d, s, h, o) => Z.add(d, s, h, o.far ? { noSh: true, solid: false } : {}, (b, lod) => Z.rock(b, lod, 0, 0, 0, o));
-  // 塔
+  const L = Z.L, C = Z.C, M = K.M, P = K.parts, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, lerp = Z.lerp, sst = Z.sst, T = L.towers, H2 = Z.h2;
+  const add = (d, s, h, o, fn) => Z.add(d, s, h, Object.assign({ k: 'mzsky' }, o), fn), ground = (d, s) => { const p = Z.uv(d, s); return XX.qingming.hq(p[0], p[1]); };
+
+  // ---- 一根斷柱：r 底半徑、h 高、y0 埋深、top 頂的寬（0 尖 … .7 平台）、K 角數 ----
+  function shaft(b, lod, x, y, z, r, h, y0, top, sd, lx, lz) {
+    const n = [18, 13, 8, 8][lod], m = [15, 11, 7, 5][lod], N = 5 + (H2(sd * 91 | 0, 3) * 3 | 0), ly = Math.max(3, Math.round((h + y0) / (5 + 4 * H2(sd * 77 | 0, 5)))), s1 = .46 + .16 * H2(sd * 53 | 0, 1), s2 = .74 + .10 * H2(sd * 31 | 0, 2), w1 = top > .3 ? .90 : .74, w2 = top > .3 ? .80 : .46, tip = top > .3 ? top : .10;
+    const prof = t => t < s1 ? lerp(1.12, .90, Math.pow(t / s1, .6)) : t < s2 ? lerp(w1, w1 * .92, (t - s1) / (s2 - s1)) : lerp(w2, tip, Math.pow((t - s2) / (1 - s2), top > .3 ? 1 : 1.25));
+    const rad = (a, t) => { const j = Math.floor(t * ly), f = t * ly - j, q = a + (H2(j, sd * 19 | 0) - .5) * 1.1, e = TAU / N, g = ((q % e) + e) % e - e / 2, pl = cos(e / 2) / cos(g); return r * prof(t) * (.92 + .16 * H2(j, sd * 7 | 0)) * lerp(1, pl, .85) * (1.05 - .09 * f) * (1 + .16 * (Z.vn(cos(a) * 1.9 + sd * 9, t * h * .16 + sin(a) * 1.9) - .5)); };
+    if (lod !== 3) { b.mat(M.ROCK, C.rock, .90 + .25 * H2(sd * 13 | 0, 7)).aux(3); b.seed(40); }
+    P.surf(b, (i, j) => { const a = -i * TAU, cap = j > .999, t = Math.min(1, j / (1 - .5 / m)), q = cap ? 0 : rad((i % 1) * TAU, t), Y = -y0 + (h + y0) * t, tl = t > .6 ? (cos(a + sd * 9) * q * .45 * (t - .6) / .4) * (top > .3 ? 0 : 1) : 0; return [x + lx * t * t + cos(a) * q, y + Y + tl, z + lz * t * t + sin(a) * q, i * TAU * r, Y]; }, n, m, false, (i, j) => .50 + .50 * Math.min(1, j * 2.4 + .05));
+  }
+  // ---- 峰簇：o = { r, h, sd, n 斷柱數, top, lean:[x, z], y0, spread } ----
+  Z.crag = function (b, lod, x, y, z, o) {
+    const y0 = o.y0 === undefined ? 3 : o.y0, n = o.n === undefined ? 5 : o.n, ln = o.lean || [0, 0], sp = o.spread || 1; shaft(b, lod, x, y, z, o.r * .80, o.h, y0, o.top || 0, o.sd, ln[0], ln[1]);
+    for (let i = 0; i < n; i++) { const u = H2(i, o.sd * 37 | 0), v = H2(i + 9, o.sd * 59 | 0), a = i * 2.4 + o.sd * 5, q = o.r * (.52 + .42 * u) * sp, r = o.r * (.52 - .18 * u), h = o.h * (.36 + .50 * v) * (i === 0 ? 1.12 : 1); shaft(b, lod, x + cos(a) * q, y, z + sin(a) * q, r, h, y0, 0, o.sd * 1.7 + i * .83, cos(a) * r * -.3, sin(a) * r * -.3); }
+  };
+  const low = (d, s, r) => Math.min(ground(d, s), ground(d + r * .7, s), ground(d - r * .7, s), ground(d, s + r * .7), ground(d, s - r * .7)) - 1;
+  const crag = (d, s, o) => { const h0 = o.h0 === undefined ? low(d, s, o.r) : o.h0; add(d, s, h0, {}, (b, lod) => Z.crag(b, lod, 0, 0, 0, Object.assign({}, o, { h: o.y1 - h0 }))); return h0; };
+
+  // ================= 塔 =================
   const tw = (q, o) => Z.towerAt(q.d, q.s, q.h, Object.assign({ w: q.w }, o));
-  tw(T.west, { base: 24, st: [[6.8, 4.6], [5.6, 4.0]], sd: 5, size: 'M' }); tw(T.east, { base: 27, st: [[7.2, 4.8], [6.0, 4.2]], sd: 9, size: 'M' });
-  tw(T.blood, { base: 16, st: [[6.0, 4.2], [4.8, 3.6]], sd: 13, size: 'M' }); tw(T.bell, { base: 12, st: [[6.4, 5.2]], sd: 17, size: 'M' }); tw(T.ridge, { base: 9, st: [[5.6, 4.0], [4.4, 3.4]], sd: 23, size: 'S' });
-  tw(T.gate, { base: 12, st: [[6.0, 4.2]], sd: 29, size: 'M' });
-  Z.add(T.beacon.d, T.beacon.s, T.beacon.h, {}, (b, lod) => { const w = 7, H = 13; if (lod === 3) { b.tbox(0, -2, 0, w + 1, w + 1, w - 2, w - 2, H + 2, {}); return; } b.mat(M.ASHLAR, C.stone).aux(1); b.tbox(0, -2, 0, w + .9, w + .9, w - 1.8, w - 1.8, H + 2, { skip: 4, a0: .6 }); b.mat(M.STONE, C.pale, .8); b.box(0, H - .5, 0, w - .9, .6, w - .9, { ch: .05, skip: 0 }); Z.four(b, 1, 1, () => Z.crown(b, lod, -w / 2 + .6, w / 2 - .6, H, w / 2 - .85)); Z.brazier(b, lod, 0, H, 0, 2.0); }); Z.fire(T.beacon.d, T.beacon.s, T.beacon.h, 0, 13, 0, 2.0, { pri: 1, h: 1.6 });
-  // 暗紅瀑：岩壁、瀑面、潭
+  // 塔的掛飾：朝壇心與外側各一條長幡、第一層簷角四盞紅燈、頂窗遠光
+  function dress(q, base, st, o) {
+    o = o || {}; const w0 = st[0][0], e = w0 / 2 + .95, y = base + st[0][1] - .9, all = base + st.reduce((a, r) => a + r[1], 0);
+    add(q.d, q.s, q.h, { solid: false }, (b, lod) => { if (lod === 3) return; Z.four(b, 1, 1, (w, g, i) => { if (o.flags !== 0 && i === (o.side || 0)) { const h = Math.min(base * .52, 11); Z.banner(b, lod, 0, base - .9, w0 / 2 + 1.0, w0 * .34, h, { tear: .3, at: .22 }); if (lod < 2) { b.mat(M.IRON, C.iron, .8); for (const s of [-1, 1]) b.beam([s * w0 * .15, base - .7, w0 / 2 - .1], [s * w0 * .15, base - .8, w0 / 2 + 1.05], .09, .12); } } if (lod < 2) b.pole([e, y + .9, e], [e, y + .25, e], .016, .016, 3, 0); Z.redLamp(b, lod, e, y - .1, e, .24, 0); }); });
+    for (const [a, c] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) Z.lamp(q.d, q.s, q.h, a * e, y - .1, c * e, { R: 5, k: .9, h: .34 }); if (o.far !== 0) Z.lamp(q.d, q.s, q.h, 0, all - st[st.length - 1][1] * .5, 0, { R: 0, k: .8, h: .9, pri: 1, far: 900 });
+  }
+  const TW = { west: [24, [[6.8, 4.6], [5.6, 4.0]], 5, 'M'], east: [27, [[7.2, 4.8], [6.0, 4.2]], 9, 'M'], blood: [16, [[6.0, 4.2], [4.8, 3.6]], 13, 'M', 3], bell: [12, [[6.4, 5.2]], 17, 'M'], ridge: [9, [[5.6, 4.0], [4.4, 3.4]], 23, 'S'], gate: [12, [[6.0, 4.2]], 29, 'M'] };
+  for (const k in TW) { const [base, st, sd, size, side] = TW[k]; tw(T[k], { base, st, sd, size }); dress(T[k], base, st, { side }); }
+  // 烽臺：收分石臺、四角石牙、三腳大火盆，火晝夜不熄
+  { const q = T.beacon; add(q.d, q.s, q.h, {}, (b, lod) => { const w = 7, H = 13; if (lod === 3) { b.tbox(0, -2, 0, w + 1, w + 1, w - 2, w - 2, H + 2, {}); return; } b.mat(M.ASHLAR, C.stone).aux(1); const i0 = b.nv; b.tbox(0, -2, 0, w + .9, w + .9, w - 1.8, w - 1.8, H + 2, { skip: 4, a0: .6 }); Z.up(b, i0, H - 7, H, .35); b.mat(M.STONE, C.pale, .8); b.box(0, H * .45, 0, w - .1, .4, w - .1, { ch: .05, skip: 0 }); b.box(0, H - .5, 0, w - .9, .6, w - .9, { ch: .05, skip: 0 }); Z.four(b, 1, 1, () => { Z.crown(b, lod, -w / 2 + .6, w / 2 - .6, H, w / 2 - .85); Z.horn(b, lod, [w / 2 - 1, H + .6, w / 2 - 1], .707, .707, 2.6); }); Z.brazier(b, lod, 0, H, 0, 2.2); });
+    Z.fire(q.d, q.s, q.h, 0, 13, 0, 2.2, { pri: 1, h: 2.6, k: 1.5, far: 900 }); }
+
+  // ================= 暗紅瀑 =================
+  // 黑石水槽由岩壁伸出，水越過槽口散成幾股，半途打在岩坎上再散一次；潭是暗紅的靜水
   L.falls.forEach((F, i) => {
-    const H = F.top - F.h, bk = F.d + F.back; rock(bk + 3.5, F.s + 5.4, F.h, { r: 4.8, h: H + 9, sd: 3.1 + i, top: .30, lean: [1, 1] }); if (i) rock(bk + 1.5, F.s - 4.4, F.h, { r: 3.2, h: H - 9, sd: 5.7 + i, top: .34, lean: [-1, 1] }); else rock(bk + 3.5, F.s - 5.4, F.h, { r: 5.4, h: H + 5, sd: 5.7, top: .34, lean: [-1, 1] });   // 東瀑緊貼東塔：塔那一側的岩要矮，不可吞掉窗
-    rock(bk + (i ? 4.0 : 5.0), F.s + (i ? 1.6 : 0), F.h, { r: i ? 6.0 : 7.4, h: H + 1.5, sd: 8.3 + i, top: i ? .54 : .62, lean: [i ? -1 : 0, 2] });
-    Z.add(F.d, F.s, F.h, { solid: false }, (b, lod) => { // 瀑面三股
-      if (lod === 3) return; b.mat(M.POND, C.water).aux(1); const zb = -F.back + 3.4, zt = -F.back + 1.6, nv = lod === 2 ? 4 : 9; for (const [x, w, y0, z, k] of [[0, 3.0, 0, 0, 1], [-1.9, 1.2, 3, .3, .92], [1.8, 1.5, 5, .35, .95]]) { b.seed(x * 20 + 90); b.sheet((s, t) => [x + (s - .5) * w * (1 + .35 * t) + .2 * sin(t * 6 + x), H * k - (H * k - y0 * 0) * t, z + (t < .08 ? zt - 2 + t * 25 : zt + (zb - zt) * t) + .25 * sin(s * PI)], 3, nv, w, H); }
-      b.mat(M.POND, C.water, .55).aux(0); const n = lod === 2 ? 10 : 24, i0 = b.nv; b.need(n + 1, n * 3); b.V(0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0); for (let q = 0; q < n; q++) { const a = q / n * TAU, r = F.r * (.95 + .14 * sin(q * 2.3 + i)); b.V(cos(a) * r, 0, sin(a) * r, 0, 1, 0, 1, 0, 0, cos(a) * r, sin(a) * r); } for (let q = 0; q < n; q++) b.T(i0, i0 + 1 + q, i0 + 1 + (q + 1) % n);
+    const H = F.top - F.h, zb = -F.back, lip = zb + 4.0, W = i ? 1.35 : 1.6;
+    // 岩壁：中間平頂，兩側高；東瀑緊貼東塔，塔那一側的岩要矮，不可吞掉窗
+    crag(F.d + F.back + 3.6, F.s + (i ? 1.2 : 0), { r: i ? 5.6 : 6.6, y1: F.top + 1.0, h0: F.h - 1, sd: 8.3 + i, top: .72, n: 3, spread: .8 }); crag(F.d + F.back + 4.4, F.s + (i ? 7.2 : 6.6), { r: 4.6, y1: F.top + (i ? 13 : 12), h0: F.h - 1, sd: 3.1 + i, n: 4, spread: .8 });
+    if (i) crag(F.d + F.back + 1.5, F.s - 4.6, { r: 2.9, y1: F.top - 10, h0: F.h - 1, sd: 5.7, n: 3, spread: .7 }); else crag(F.d + F.back + 4.6, F.s - 7.2, { r: 5.2, y1: F.top + 8, h0: F.h - 1, sd: 5.9, n: 4, spread: .8 });
+    add(F.d, F.s, F.h, {}, (b, lod) => {   // 石槽、半途的岩坎
+      if (lod === 3) { b.box(0, H - 1.1, zb + 1, W * 2 + 1.2, 1.0, 6.4, { skip: 0 }); return; }
+      b.mat(M.ASHLAR, C.stone).aux(0); b.box(0, H - 1.15, zb + .8, W * 2 + 1.3, .85, 6.4, { ch: .06, skip: 0 }); for (const s of [-1, 1]) { b.box(s * (W + .36), H - .3, zb + .7, .62, 1.05, 6.6, { ch: .05, skip: 4 }); b.mat(M.STONE, C.pale, .85); b.box(s * (W + .36), H + .74, zb + .7, .82, .20, 6.8, { ch: .04, skip: 0 }); b.mat(M.STONE, C.pale, .8); b.beam([s * W * .8, H - 5.0, zb + .6], [s * W * .8, H - 1.1, lip - .7], .7, .8, { up: [0, 0, 1] }); Z.horn(b, lod, [s * (W + .36), H + .9, lip - .2], s * .5, .86, 1.7); b.mat(M.ASHLAR, C.stone).aux(0); }
+      const y = H * .40; for (let q = 0; q < (lod === 2 ? 2 : 4); q++) { const x = -1.9 + q * (lod === 2 ? 3.6 : 1.25); b.mat(M.ROCK, C.rock).aux(3); b.lump ? b.lump(x, y - .3 - .5 * (q & 1), lip - 1.0, 1.2, .8, 1.5, lod ? 7 : 11, lod ? 4 : 6, .28, P.rng(.13 * q + .21 + i * .3)) : 0; }
     });
-    Z.add(F.d, F.s, F.h, {}, (b, lod) => { const n = 11; for (let q = 0; q < n; q++) { const a = q / n * TAU; if (sin(a) < -.75) continue; const r = F.r + .35; Z.rock(b, lod === 3 ? 3 : Math.min(2, lod + 1), cos(a) * r, 0, sin(a) * r, { r: .75 + .4 * Z.h2(q, i), h: .55 + .7 * Z.h2(q, 3 + i), y0: .8, top: .5, sd: q * 1.7 + i }); } });
+    if (!L.fallsFx) add(F.d, F.s, F.h, { solid: false }, (b, lod) => {   // 水（L.fallsFx：水簾、潭、霧、水聲改由 99-rz-mz-7-falls.js 的著色器畫）
+      if (lod === 3) return; const nv = lod === 2 ? 6 : 12; b.mat(M.POND, C.water, .8).aux(1); b.seed(7); b.sheet((s, t) => [(s - .5) * W * 1.9 * (1 + .45 * t), H + .30 - (t < .12 ? t * 1.2 : .14 + (H + .1) * (t - .12) / .88), t < .12 ? zb - .8 + t / .12 * (lip - zb + .8) : lip + .9 * Math.sqrt((t - .12) / .88) - .35], 2, nv, W * 1.9, H + 5);
+      const st = lod === 2 ? [[-.7, .9, 0, 1], [.75, 1.0, 0, 1.1]] : [[-1.05, .5, 0, 1.1], [-.45, .72, 0, 1.45], [.25, .5, 0, .9], [.85, .7, 0, 1.3], [-1.75, .55, .58, 1], [1.6, .7, .58, 1.2], [0, .8, .58, 1.5], [2.3, .32, .60, .9], [-2.35, .30, .60, .8]];
+      for (const [x, w, t0, k] of st) { b.mat(M.POND, C.water, k).aux(1); b.seed(x * 37 + 120); b.sheet((s, t) => { const q = t0 + (1 - t0) * t, y = H * (1 - q), z = t0 ? lip + .25 + 1.1 * Math.sqrt(t) : lip - .05 + 1.15 * Math.sqrt(q); return [x * (1 + .30 * t) + (s - .5) * w * (.75 + .8 * t) + .16 * sin(t * 9 + x * 5), Math.max(y + (t0 ? .1 : .26), .02), z + .12 * sin(s * PI + x)]; }, 2, nv, w, H * (1 - t0)); }
+      b.mat(M.POND, C.water, .9).aux(2); const n = lod === 2 ? 12 : 26, i0 = b.nv; b.need(n + 1, n * 3); b.V(0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0); for (let q = 0; q < n; q++) { const a = q / n * TAU, r = F.r * (.95 + .14 * sin(q * 2.3 + i)); b.V(cos(a) * r, 0, sin(a) * r, 0, 1, 0, 1, 0, 0, cos(a) * r, sin(a) * r); } for (let q = 0; q < n; q++) b.T(i0, i0 + 1 + q, i0 + 1 + (q + 1) % n);
+    });
+    add(F.d, F.s, F.h, {}, (b, lod) => { const n = 12; for (let q = 0; q < n; q++) { const a = q / n * TAU; if (sin(a) < -.75) continue; const r = F.r + .35; Z.rock(b, lod === 3 ? 3 : Math.min(2, lod + 1), cos(a) * r, 0, sin(a) * r, { r: .7 + .5 * H2(q, i), h: .5 + .8 * H2(q, 3 + i), y0: .8, top: .5, sd: q * 1.7 + i }); } });
   });
-  // 城後與兩翼的黑峰：把大殿襯在暗的岩壁前，兩翼高低錯落
-  for (const [d, s, r, h, sd, lx, lz] of [[88, -16, 9, 44, 1.3, 2, 0], [92, -4, 8, 38, 2.9, 0, 0], [90, 20, 10, 48, 4.7, -2, 0], [84, 37, 9, 40, 6.1, -2, 1], [70, -31, 7, 30, 7.7, 2, 0], [62, 55, 7, 27, 9.1, 0, 0], [26, 73, 8, 22, 10.3, -2, 0], [46, 66, 9, 28, 11.9, 0, 0], [20, -62, 7, 24, 12.7, 2, 0], [4, -58, 5, 14, 14.1, 1, 0]]) rock(d, s, Math.min(ground(d, s), ground(d + r * .6, s), ground(d - r * .6, s), ground(d, s + r * .6), ground(d, s - r * .6)) - 1, { r, h, sd, lean: [lx, lz], top: .14 });
-  // 牆外岩針（地圖外）
-  for (const [u, v, r, y1, sd] of [[528, -545, 15, 152, 1.1], [552, -520, 12, 138, 2.3], [585, -560, 20, 158, 3.7], [548, -590, 17, 146, 4.9], [470, -545, 12, 140, 5.3], [430, -560, 14, 128, 6.7], [392, -548, 11, 117, 7.9], [610, -500, 14, 132, 8.3], [345, -560, 13, 124, 9.7], [640, -590, 22, 157, 10.9]]) rock(Z.D(u, v), Z.S(u, v), -10, { r: r * 1.5, h: y1 + 10, sd, top: .10, far: 1, y0: 20 });
+
+  // ================= 城後與兩翼的黑峰；峰頂小塔 =================
+  for (const [d, s, r, y1, sd, lx, top, n] of [[88, -17, 7.6, 128, 1.3, 0, .62, 5], [93, -2, 7, 146, 2.9, 0, 0, 5], [91, 21, 8.4, 133, 4.7, 0, .62, 5], [85, 38, 7.4, 145, 6.1, -2, 0, 5], [70, -31.5, 5.4, 131, 7.7, 1, 0, 4], [62, 56, 6, 134, 9.1, 0, 0, 4], [26, 74, 7, 122, 10.3, -2, 0, 5], [46, 67, 7.6, 137, 11.9, 0, 0, 5], [20, -62, 6, 112, 12.7, 2, 0, 5], [4, -59, 4.6, 98, 14.1, 1, 0, 4], [52, -56, 7, 124, 15.3, 0, 0, 5], [-14, 70, 7, 116, 16.9, 0, 0, 5]]) crag(d, s, { r, y1, sd, lean: [lx, 0], top, n });
+  const small = (d, s, h, w, base, st, sd) => { const q = { d, s, h, w }; Z.towerAt(d, s, h, { w, base, st, sd, size: 'S', steep: 1.05 }); dress(q, base, st, { flags: 0 }); };
+  small(88, -17, 127.6, 5.2, 4.5, [[4.4, 3.0], [3.4, 2.6]], 31); small(91, 21, 132.6, 5.4, 4.5, [[4.6, 3.0], [3.6, 2.6]], 37);
+  // 大鐵鏈：輔樓頂連到峰頂小塔，中段掛紅燈
+  for (const [A0, B0, sag] of [[[62, -17, 122], [88, -17, 130], 3.2], [[62, 20, 122], [91, 21, 135], 3.6]]) { const m = [(A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2, (A0[2] + B0[2]) / 2], f = q => [-(q[1] - m[1]), q[2] - m[2], -(q[0] - m[0])]; add(m[0], m[1], m[2], { solid: false }, (b, lod) => Z.chain(b, lod, f(A0), f(B0), sag, .10)); }
+
+  // ================= 地圖外的岩針（方位、距離由壇心量；195 度前後留給紅月）=================
+  const NE = [[262, 205, 136, 17], [253, 255, 150, 24], [245, 186, 136, 14], [238, 300, 155, 27], [231, 232, 148, 16], [224, 330, 156, 28], [216, 236, 153, 15], [207, 285, 146, 21], [202.5, 205, 118, 12], [195, 340, 108, 34], [187.5, 232, 122, 13], [183, 305, 146, 24], [175, 196, 130, 13], [167, 262, 150, 22], [159, 214, 134, 14], [151, 322, 151, 30], [142, 246, 136, 17]];
+  NE.forEach(([a, r, y1, w], i) => { a *= PI / 180; const u = Z.OX - (780 + sin(a) * r), v = -100 + cos(a) * r - Z.OZ, sd = 1.1 + i * 1.37; add(Z.D(u, v), Z.S(u, v), -10, { noSh: true, solid: false }, (b, lod) => { if (lod !== 3) Z.crag(b, lod, 0, 0, 0, { r: w, h: y1 + 10, sd, y0: 20, n: 5 }); }); });
 })();
