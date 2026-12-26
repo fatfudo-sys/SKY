@@ -10,6 +10,7 @@ const step = n => { for (let i = 0; i < n; i++) XX.debug.step(1, DT); };
 const T = {
   step, says: [], hits: {}, wrong: [],
   async load(name, lv) {
+    if (XX.worldBoss && XX.worldBoss.boss() && !T.wb) XX.worldBoss.despawn();
     A.stop(''); if (A.walking) A.stopWalk(''); S.keys.clear(); if (PL.dead) { for (let i = 0; i < 20 && PL.dead; i++) { const b = document.querySelector('#xhDeath button'); if (b) b.click(); if (PL.dead) XX.combat.respawn(); step(30); await wait(30); } } XX.setState('play'); const s = spot(START[name] || name); if (lv) XX.debug.setLevel(lv); PL.hp = PL.hpMax; PL.mp = PL.mpMax; PL.invuln = 0; P.fly = false; XX.teleport(s[0], s[1], 0); if (XX.solid.resetHero) XX.solid.resetHero();
     for (let i = 0; i < 700; i++) { XX.debug.step(1, 1 / 30); await wait(i % 10 ? 0 : 12); if (i > 40 && !(XX.qingzhou.loading && XX.qingzhou.loading())) break; } for (const e of XX.enemies) if (e.aggro) { e.aggro = false; e.state = 'idle'; } PL.hp = PL.hpMax; T.says.length = 0;
   },
@@ -60,6 +61,8 @@ const T = {
       // 丹：只吃帶著的，不花靈石；沒丹又撐不住就退
       { await fresh('bamboo', 9); PL.invuln = 0; const TL = XX.townLife; TL.take('pill_12', 999); const IDS = Object.keys(TL.state.bag).filter(k => /^pill/.test(k)); for (const k of IDS) TL.take(k, 999); const st0 = PL.stones; PL.hp = PL.hpMax * .28; step(60); ok('沒帶丹：不買、不吃', A.stats.pills === 0 && PL.stones >= st0, [st0, PL.stones]); TL.give('pill_12', 2); PL.hp = PL.hpMax * .25; step(60); ok('帶了丹：低於三成吃一顆', A.stats.pills === 1, A.stats.pills); TL.take('pill_12', 9); }
       { await fresh('forestW', 6); PL.invuln = 0; let n = 0; while (B.st !== 'fight' && n++ < 60) step(10); const e = B.e; if (e) { e.aggro = true; let k = 0; while (A.on && k++ < 60) { PL.hp = Math.min(PL.hp, PL.hpMax * .15); if (!B.foes && B.st !== 'flee' && B.e) { B.e.aggro = true; } step(15); } } ok('撐不住又沒丹：退開並停下', !A.on, T.says.slice(-2).join('；')); }
+      // 世界首領就在旁邊現世：不打，退開
+      { T.wb = 1; await fresh('forestW', 8); PL.invuln = 0; const n = XX.worldBoss.spawn(0, true), b = XX.worldBoss.boss(); let hit = 0, near = 99; for (let i = 0; i < 900 && A.on; i++) { step(1); if (B.e === b) hit++; if (b) near = Math.min(near, hyp(b.x - P.x, b.z - P.z)); } ok('世界首領現世：不碰', b && !hit && !PL.dead, [n, '最近 ' + near.toFixed(0), A.on, T.says.slice(-1)[0]]); T.wb = 0; XX.worldBoss.despawn(); }
       // 不碰的
       { await fresh('bamboo', 9); const bad = []; for (const e of XX.enemies) if ((e.boss || e.wb || e.rank >= 6) && !A.weigh(e)) bad.push(e.type); ok('首領、王不算目標', !bad.length, bad.join()); const N = XX.playerFx.interactables.filter(i => A.isNode(i)).map(i => { try { return typeof i.label === 'function' ? i.label(i) : i.label; } catch (e) { return '?'; } }), w = N.filter(l => !/^(採集|採摘|探礦|捕捉)/.test(l)); ok('採的都是採集點', !w.length && N.length > 40, N.length + ' ' + w.slice(0, 5).join()); }
       A.set('r', 2); ok('設定記住了', XX.save.get('auto', {}).r === 2, JSON.stringify(XX.save.get('auto'))); A.set('r', 9); A.set('zz', 1); ok('亂給的值不收', A.cfg.r === 2 && !('zz' in A.cfg), '');
@@ -69,6 +72,7 @@ const T = {
 };
 { const f = XX.ui.toast; XX.ui.toast = function (m) { if (m) T.says.push(String(m)); return f.apply(this, arguments); }; }
 XX.on('enemyKilled', e => { if (T.live && e) T.kill(e); });
-XX.on('enemyHit', (e, dmg) => { const r = T.live; if (!r || !e) return; const n = e.name || e.type || e.kind; r.hits[n] = (r.hits[n] | 0) + 1; if (e.kind !== 'enemy' || e.dummy || e.rival || e.wb || e.boss || e.passive || e.mundane && !XX.realm.isMortal()) r.wrong.push('打了 ' + n); });
+// 世界首領現世時會有同門來幫忙，他們打的也算在 enemyHit 裡：那時只看她自己的對象
+XX.on('enemyHit', (e, dmg) => { const r = T.live; if (!r || !e) return; const n = e.name || e.type || e.kind; r.hits[n] = (r.hits[n] | 0) + 1; if (e.kind !== 'enemy' || e.dummy || e.rival || (e.wb || e.boss) && (e === A._.B.e || !(XX.worldBoss && XX.worldBoss.allies().length)) || e.passive || e.mundane && !XX.realm.isMortal()) r.wrong.push('打了 ' + n); });
 window.AUTOT = T;
 })();

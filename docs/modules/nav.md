@@ -37,7 +37,7 @@ XX.nav.userMoves()                    // 玩家自己在推方向嗎。推著的
 
 XX.auto.walkTo(target, { quest?, text? }) → 開始了嗎      // 與任務條同樣的規矩（停下條件、出門、換地圖）
 XX.auto.stopWalk(why)  .questWalk()  .walking  .walkInfo() → { left, state, replans, stucks }
-// 事件：autoWalk(on, why)、autoWalkArrived(target)
+// 事件：autoWalk(on, why, how)（how 'hit'＝挨打而停，自動模式會打完再接著走，見 auto.md）、autoWalkArrived(target)
 ```
 
 why：`none`/`goal` 沒有路、`shut` 起點封死、`far` 超過格子上限、`stuck`/`off` 一直走不過去、`map` 不同地圖、`cancel`。
