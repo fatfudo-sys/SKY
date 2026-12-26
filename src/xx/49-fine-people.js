@@ -232,7 +232,7 @@
     const g = s.g, a = g.av, o = s.o, R = s.R, sp = R.sp, ob = a.object, gone = !XX.figBridge.recs.has(o) || XX.figBridge.recs.get(o) !== R; if (gone) { s.live = false; }
     const on = s.live && !gone && !o.hide && sp.vis0 !== false, d = distOf(sp);
     const seen = (XX.sphereVisible || (() => true))(sp.x, sp.y + .95, sp.z, 1.3); if (cut || !seen || gone) s.k = on ? 1 : 0; else s.k = clamp(s.k + (on ? 1 : -1) * Math.min(.1, XX.rawDt || dt) / CFG.fade, 0, 1);
-    if (s.k <= 0) { g.on = false; if (!on) { s.o = null; s.R = null; s.fresh = true; s.clip = ''; s.path = null; } return; }
+    if (s.k <= 0) { g.on = false; if (!on) { s.live = false; s.o = null; s.R = null; s.fresh = true; s.clip = ''; s.path = null; } return; }
     const first = !g.on || s.fresh; g.on = true; s.fresh = false; s.dt = dt;
     const dx = sp.x - g.x, dz = sp.z - g.z, jump = first || hyp(dx, dz) > 2.5; if (!jump && dt > 0) { const v = hyp(dx, dz) / dt; s.v = (s.v || 0) + (Math.min(v, 12) - (s.v || 0)) * (1 - Math.exp(-dt * 14)); } else if (jump) s.v = 0;
     g.x = sp.x; g.y = sp.y; g.z = sp.z; let yw = sp.yaw; if (jump) s.yaw = yw; else { let q = yw - s.yaw; q -= Math.round(q / 6.2831853) * 6.2831853; s.yaw += q * (1 - Math.exp(-dt * 16)); }
@@ -277,8 +277,10 @@
     if (!ok || !CAM.on && C.staged) return;
     // 越過主角的肩看對方：主角的背影在一邊，對方的臉與上半身在另一邊；對話框在下方，所以人往上放
     const o = w, ax = o.x - P.x, az = o.z - P.z, L = Math.max(.6, hyp(ax, az)), dir = Math.atan2(ax, az), H = s.g ? s.g.height : 1.7, h0 = HERO.height || 1.69, ready = s.g && s.k > .5, narrow = (canvas.clientWidth || 16) < (canvas.clientHeight || 9), sat = /sit|dual|meditate|slump|kneel/.test(o.pose || '') ? .45 : 0;
-    if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.ang = angle(dir, Math.sin(q) >= 0 ? 1 : -1, o, L, narrow); CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; }
-    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .56, top = Math.max(H, h0) * .80 - sat; C.stage({ focus: [P.x + ax * u, (P.y + (o.y - P.y) * u) + top, P.z + az * u], yaw: dir + CAM.ang, pitch: -.05, dist: (ready ? 1.9 : 2.7) + L * (narrow ? .95 : .45) + (narrow ? 1 : 0), fov: CAM.fov, sx: 0, sy: narrow ? .36 : .34 });
+    if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.ang = angle(dir, Math.sin(q) >= 0 ? 1 : -1, o, L, narrow); CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; CAM.e = narrow ? .40 : .50; }
+    // 鏡頭放在兩人眼睛的高度、微微往下看，視平線落在畫面上方（e＝離中心多高，1 是頂端）：兩張臉齊高，胸腰露在對話框上面。矮螢幕（手機橫拿）或選項多時框蓋得高，人再往上放；同一段話裡只升不降
+    const box = document.getElementById('xhTalk'), bt = box && box.getBoundingClientRect ? box.getBoundingClientRect() : null, vh = innerHeight || 720; if (bt && bt.height > 40) CAM.e = Math.max(CAM.e, Math.min(.74, (narrow ? .40 : .50) + ((narrow ? .5 : .6) - bt.top / vh) * 1.1));
+    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .60, E = (P.y + h0 * .93 + o.y + H * .93 - sat) / 2 + .02, D = (ready ? 1.95 : 2.7) + L * (narrow ? .95 : .5) + (narrow ? 1 : 0), dn = Math.atan(CAM.e * .306); C.stage({ focus: [P.x + ax * u, E - Math.sin(dn) * D, P.z + az * u], yaw: dir + CAM.ang, pitch: -dn, dist: D, fov: CAM.fov, sx: 0, sy: 0 });
   }
   /** 開口時挑一次角度：從鏡頭看得到兩個人的臉（柱子、旗桿、牆、坡都算遮擋；一般鏡頭不理細柱）。都擋住就選擋得最少的 */
   function angle(dir, side, o, L, narrow) {
@@ -286,6 +288,7 @@
     const near = (XX.colliders || []).filter(c => c && !c.off && Math.abs(c.x - mx) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && Math.abs(c.z - mz) < 7 + (c.r || hyp(c.hw || 0, c.hd || 0)) && !inn(c, P.x, P.z, .1) && !inn(c, o.x, o.z, .1));
     if (XX.figBridge) for (const f of XX.figBridge.recs.keys()) if (f !== o && !f.hide && !f.hidden && !f.dead && Math.abs(f.x - mx) < 5 && Math.abs(f.z - mz) < 5 && Math.abs((f.y || 0) - P.y) < 1.2) near.push({ x: f.x, z: f.z, r: .2, top: (f.y || 0) + 1.8 });      // 旁邊的人也會擋鏡頭
     const TF = XX.world && XX.world.town && XX.world.town.npcs || XX.town && XX.town.npcs; if (Array.isArray(TF)) for (const f of TF) if (f !== o && f.id !== o.id && !f.hide && !f.hidden && Math.abs(f.x - mx) < 5 && Math.abs(f.z - mz) < 5) near.push({ x: f.x, z: f.z, r: .24, top: P.y + 1.8 });      // 鎮民離得近、還沒換上骨架的也算
+    const LF = XX.qzLife; if (LF && LF.ready && LF.A) for (const f of LF.A) if (f.lt > 0 && Math.abs(f.X - mx) < 5 && Math.abs(f.Z - mz) < 5 && Math.abs(f.Y - P.y) < 1.5) near.push({ x: f.X, z: f.Z, r: .3, top: f.Y + 1.85 });      // 青州街上的行人
     const hit = (x, y, z) => { if (hAt(x, z) > y - .1) return true; for (const c of near) { const g = c.h != null && c.top == null ? hAt(c.x, c.z) + c.h : c.top; if ((g == null || y < g) && (c.bot == null || y > c.bot) && inn(c, x, z, .16)) return true; } return false; };
     const tight = (x, y, z) => near.some(c => { const g = c.h != null && c.top == null ? hAt(c.x, c.z) + c.h : c.top; return (g == null || y < g + .3) && (c.bot == null || y > c.bot - .3) && inn(c, x, z, .75); });
     let best = 0, low = 1e9; for (const [i, a] of [.62, .4, .9, 1.2].flatMap(a => [a * side, -a * side]).entries()) {
