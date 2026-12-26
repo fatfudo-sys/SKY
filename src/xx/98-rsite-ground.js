@@ -98,6 +98,7 @@
     if (G.drop) G.drop((u, v) => v < -200 && v > -262 && u > 311 && u < 365);                      // 舊的窄礦坑、洞前的石堆與絞車
     // 洞：先把山形另存，再把高度表降到洞底。洞壁外兩格也壓低，雙線性內插才不會在牆腳翹起來
     G.hole = HOLE; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = -LH + i * 2, v = -LH + j * 2; if (v > M.mouth.deckV) continue; const o = mine.at(OX - u, OZ + v), k = j * GN + i; if (o.d < 3.2) { G.deck.set(k, Hq[k]); Hq[k] = o.h - OY; } }
+    for (let i = QTREES.length - 1; i >= 0; i--) { const t = QTREES[i]; if (t.z < M.mouth.deckV && t.z > v0 && t.x > u0 && t.x < u1 && mine.at(OX - t.x, OZ + t.z).d < 1.5) QTREES.splice(i, 1); }   // 樹根照高度表往下長，會垂進洞裡
     const H = M.hole; for (let j = (H[2] + LH) / 2; j < (H[3] + LH) / 2; j++) for (let i = (H[0] + LH) / 2; i < (H[1] + LH) / 2; i++) HOLE.add(j * GN + i);
     for (let u = 312; u <= 364; u += 1.5) for (let v = -262; v <= -228; v += 1.5) OCC.add(occKey(u, v));   // 崖皮（31-cliff）不長在洞口上
     for (let u = M.box.u0; u <= M.box.u1; u += 1.5) for (let v = M.box.v0; v <= -237; v += 1.5) if (mine.at(OX - u, OZ + v).d < 2) OCC.add(occKey(u, v));

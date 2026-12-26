@@ -149,7 +149,7 @@ function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);le
 
 // ---- 招牌文字圖集（canvas 2D）：8 欄 × 8 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
 const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗',
-  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步','宮','商','角','徵','羽'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
+  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步','宮','商','角','徵','羽','無牌加倍'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
 function atlas(){
   const S=192,W=S*8,H=S*8,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,k0=S/ 128,f=n===1?104:n===2?60:56;g.font=`900 ${f*S/ 128}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
@@ -182,7 +182,8 @@ float d=distance(uCam,vW);
  vec2 g1=dFdx(vU),g2=dFdy(vU);float px=max(length(g1),length(g2));
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
- if(vM==16){bool k=ax>2.5&&ax<3.5;m=xmTri(L,k?vW*vec3(1.1,.20,1.1):vW,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
+ if(vM==16){   // the tile is bent on a scale of ten metres, or the same cracks stand in rows on a large wall
+  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*5.;m=xmTri(L,k?rw*vec3(1.1,.20,1.1):rw,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);
@@ -216,8 +217,8 @@ float d=distance(uCam,vW);
   float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
  else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,vec3(.27,.28,.17)*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}
  else if(vM==10){                                              // rammed earth: lifts, putlog holes, rain channels
-  {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}float lf=vU.y/.125+.35*vnoise(vec2(vU.x*.6,vU.y*2.)+sd),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
-  float gr=smoothstep(.0,.10,fl)*(1.-smoothstep(.90,1.,fl));n=normalize(n+B*(fl-.5)*.35*k);ao*=mix(.94,.70+.30*gr,k);
+  {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}bool tl=ax>150.;float lf=vU.y/(tl?.42:.125)+(tl?.6:.35)*vnoise(vec2(vU.x*.6,vU.y*(tl?.8:2.))+sd)+(tl?.05*vnoise(vU*11.):0.),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
+  float gr=smoothstep(.0,tl?.05:.10,fl)*(1.-smoothstep(tl?.97:.90,1.,fl));n=normalize(n+B*(fl-.5)*(tl?.14:.35)*k);if(tl){float gt=vnoise(vU*vec2(5.,16.)+sd)*.6+vnoise(vU*vec2(19.,27.))*.4;alb*=1.+(gt-.5)*.42*k;gr=mix(1.,gr,.6+.4*vnoise(vU*1.7));}ao*=mix(.94,.70+.30*gr,k);
   float ch=vnoise(vec2(vU.x*.9+sd*30.,vU.y*.10))*.6+vnoise(vec2(vU.x*3.1,vU.y*.22+sd))*.4;float g=smoothstep(.52,.78,ch);alb*=1.-.22*g;n=normalize(n+T*(vnoise(vec2(vU.x*3.1+.12,vU.y*.22+sd))-vnoise(vec2(vU.x*3.1-.12,vU.y*.22+sd)))*1.1);
   vec2 hq=vec2(vU.x/1.9+.5*mod(floor(vU.y/1.25),2.),vU.y/1.25),hf=(fract(hq)-.5)*vec2(1.9,1.25);hf+=(hash22(floor(hq)+sd*7.)-.5)*.25;float hr=length(hf)+.02*vnoise(vU*30.),hm=1.-smoothstep(.055,.070+px,hr);hm*=step(.25,hash12(floor(hq)+sd*3.))*step(.5,vU.y);alb*=1.-.80*hm;ao*=1.-.6*hm;}
  else if(vM==11||vM==27){float ly=vU.y/.34+.3*vnoise(vU*vec2(2.1,.6)+sd*7.),fl=fract(ly),k=1.-smoothstep(.05,.2,px);if(vM==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}

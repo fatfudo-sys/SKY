@@ -25,8 +25,8 @@ const ridge = (b, lod, a0, a1) => { const n = lod < 2 ? 8 : 3; b.mat(M.RIB, [.52
 function shell(b, lod, B) {
   const T0 = TRI(B.i), T1 = TRI(B.i + 1), uw = (p, q) => [lerp(T0, T1, (p - B.a) / STEP + .5), lerp(T0, T1, (q - B.a) / STEP + .5)];
   const a0 = B.a - HB, a1 = B.a + HB, n = lod < 2 ? 8 : 3, gate = B.k === 'gate', two = gate ? [[a0, B.a - GO], [B.a + GO, a1]] : [[a0, a1]];
-  for (const [p, q] of two) { const m = gate ? Math.ceil(n / 2) : n; b.mat(M.COBBLE, [.92, .84, .76]); b.seed(20); band(b, [[RO + .62, -1.3], [RO + .42, 1.55]], p, q, m, 0, j => (j ? 1 : .6)); b.mat(M.STONE, [.8, .74, .68]); band(b, [[RO + .44, 1.55], [RO + .44, 1.68], [RO + .1, 1.72]], p, q, m); b.mat(M.EARTH, CLAY).aux(0); b.seed(36); band(b, [[RO + .16, 1.7], [RO + .06, 4.95]], p, q, m, 0, j => (j ? 1 : .8), 1.7, uw(p, q)); }
-  b.mat(M.EARTH, CLAY); b.seed(36); band(b, [[RO + .06, 4.95], [RO - .14, 12.35]], a0, a1, n, 0, j => (j ? .55 : 1), 4.95, uw(a0, a1));
+  for (const [p, q] of two) { const m = gate ? Math.ceil(n / 2) : n; b.mat(M.COBBLE, [.92, .84, .76]); b.seed(20); band(b, [[RO + .62, -1.3], [RO + .42, 1.55]], p, q, m, 0, j => (j ? 1 : .6)); b.mat(M.STONE, [.8, .74, .68]); band(b, [[RO + .44, 1.55], [RO + .44, 1.68], [RO + .1, 1.72]], p, q, m); b.mat(M.EARTH, CLAY).aux(200); b.seed(36); band(b, [[RO + .16, 1.7], [RO + .06, 4.95]], p, q, m, 0, j => (j ? 1 : .8), 1.7, uw(p, q)); }
+  b.mat(M.EARTH, CLAY).aux(200); b.seed(36); band(b, [[RO + .06, 4.95], [RO - .14, 12.35]], a0, a1, n, 0, j => (j ? .55 : 1), 4.95, uw(a0, a1));
   if (lod === 3) { slope(b, 3, a0, a1, EO, yO, 50, 9); if (gate) gateFront(b, 3); return; }
   slope(b, lod, a0, a1, EO, yO, 50, 9); ridge(b, lod, a0, a1);
   // 高窗：越高越大
@@ -39,7 +39,7 @@ function shell(b, lod, B) {
 function gateFront(b, lod) {
   const far = lod >= 2, z0 = RO + .1; b.mat(M.ASHLAR, [.95, .88, .80]).aux(2); for (const s of [-1, 1]) b.box(s * 2.86, -.4, z0 - .3, .95, 5.0, 1.75, { ch: .04, v0: -.4 }); b.box(0, 4.42, z0 - .3, 6.67, .95, 1.75, { ch: .05, skip: 0 });
   // 門洞側牆（一直通到迴廊）
-  for (const s of [-1, 1]) { b.mat(M.EARTH, CLAY).aux(0); b.box(s * 2.55, 0, (RW + RO - 1) / 2, .45, C1, RO - 1 - RW, { a1: .55, skip: 12 }); if (!far) { b.mat(M.BRICK, [1, .92, .86]); b.box(s * 2.31, 0, (RW + RO - 1.2) / 2, .06, 1.0, RO - 1.2 - RW, { skip: 4 }); b.mat(M.WOOD, POST); for (let i = 0; i < 4; i++) b.box(s * 2.27, 0, lerp(RW + .15, RO - 1.4, i / 3), .16, C1, .2, { ch: .015, a0: .7, a1: .5 }); } }
+  for (const s of [-1, 1]) { b.mat(M.EARTH, CLAY).aux(200); b.box(s * 2.55, 0, (RW + RO - 1) / 2, .45, C1, RO - 1 - RW, { a1: .55, skip: 12 }); if (!far) { b.mat(M.BRICK, [1, .92, .86]); b.box(s * 2.31, 0, (RW + RO - 1.2) / 2, .06, 1.0, RO - 1.2 - RW, { skip: 4 }); b.mat(M.WOOD, POST); for (let i = 0; i < 4; i++) b.box(s * 2.27, 0, lerp(RW + .15, RO - 1.4, i / 3), .16, C1, .2, { ch: .015, a0: .7, a1: .5 }); } }
   if (lod === 3) { b.box(0, 4.42, (RW + RO) / 2, 4.7, .2, RO - RW, { skip: 0 }); b.box(0, 7.1, RO + .9, 7.6, .25, 1.7, { skip: 0 }); for (const s of [-1, 1]) { b.box(s * 2.18, 0, 33.9, .12, 4.2, 2.1); b.box(s * 3.95, 0, 37.5, .7, 1.5, .9); } return; }
   for (const s of [-1, 1]) {                                          // 兩扇大門向內開，貼著側牆
     b.push(s * 2.20, 0, 33.9, 0); b.mat(M.PLANK, [.62, .48, .40]); b.box(0, .06, 0, .10, 4.2, 2.1, { skip: 0, ch: .01 }); if (!far) { b.mat(M.IRON); for (const y of [.5, 1.6, 2.7, 3.8]) b.box(-s * .06, y, 0, .02, .16, 2.05, { skip: 0 }); if (!lod) { for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) b.pole([-s * .05, .35 + j * .45, -.85 + i * .34], [-s * .09, .35 + j * .45, -.85 + i * .34], .045, .016, 6, 2); b.mat(M.BRONZE, COL.bronze2); b.lathe(-s * .1, 1.55, -.75, [[.1, -.1], [.13, 0], [.1, .1]], 8); } } b.pop();
@@ -57,7 +57,7 @@ function gateFront(b, lod) {
 const FIRE = { 1: 1, 5: 1, 10: 1, 14: 1 }, RF = 28.7;
 function inner(b, lod, B) {
   const a0 = B.a - HB, a1 = B.a + HB; slope(b, lod, a0, a1, EI, yI, 30, 13);
-  if (FIRE[B.i]) { const q = r => { const [x, z] = at(a1, r); return [x, (r > RD ? yO(r) : yI(r)) + .28, z]; }, rs = [EO - .5, 34.4, RD, 26.6, EI + .4]; for (let i = 0; i < 4; i++) { b.mat(M.EARTH, CLAY); b.beam(q(rs[i]), q(rs[i + 1]), .42, .72); if (lod < 3) { b.mat(M.RIB, [.52, .56, .56]); const A = q(rs[i]), C = q(rs[i + 1]); A[1] += .42; C[1] += .42; b.beam(A, C, .62, .16); } } }
+  if (FIRE[B.i]) { const q = r => { const [x, z] = at(a1, r); return [x, (r > RD ? yO(r) : yI(r)) + .28, z]; }, rs = [EO - .5, 34.4, RD, 26.6, EI + .4]; for (let i = 0; i < 4; i++) { b.mat(M.EARTH, CLAY).aux(200); b.beam(q(rs[i]), q(rs[i + 1]), .42, .72); if (lod < 3) { b.mat(M.RIB, [.52, .56, .56]); const A = q(rs[i]), C = q(rs[i + 1]); A[1] += .42; C[1] += .42; b.beam(A, C, .62, .16); } } }
   if (!B.g) return; const g = G[B.g], h = [0, 1.3, 1.7, 2.3, 2.9, 3.6][B.g], y = yI(RF) - .4, c = B.g === 1 ? null : [null, null, COL.iron, COL.bronze, COL.copper, COL.gold][B.g], s = lod === 0 ? 14 : lod === 1 ? 9 : 6, [x, z] = at(B.a, RF), rr = .20 + B.g * .035;
   if (lod === 3) { b.box(x, y, z, rr * 2, h + .4, rr * 2); return; } if (c) b.mat(M.BRONZE, c); else b.mat(M.PLASTER, COL.clay).aux(0); b.push(x, y, z, B.a);
   b.lathe(0, 0, 0, B.g === 4 || B.g === 5 ? [[rr * 1.3, 0], [rr * 1.3, .5], [rr, .6], [rr, h * .45], [rr * 1.7, h * .58], [rr * 1.7, h * .66], [rr * .9, h * .8], [rr, h]] : [[rr * 1.25, 0], [rr * 1.25, .45], [rr, .52], [rr, h]], s); glow(b, g.glow, .9); b.lathe(0, h, 0, [[rr * .8, 0], [rr * .8, .16]], s); cold(b); if (c) b.mat(M.BRONZE, c); else b.mat(M.PLASTER, COL.clay).aux(0); b.lathe(0, h + .16, 0, [[rr * .9, 0], [rr * 1.9, .02], [rr * 1.8, .08], [rr * .7, .30], [.05, .42], [.08, .5], [0, .58]], s); b.mat(M.IRON); b.lathe(0, .56, 0, [[rr * 1.12, 0], [rr * 1.12, .07]], s); b.pop();
