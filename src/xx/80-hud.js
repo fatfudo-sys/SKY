@@ -1614,7 +1614,7 @@ function drawMini() {
   // [XX town] quest target + rumour places: pin inside the range, rim pointer outside
   const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
   if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', col = m.kind === 'yao' ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
+    const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', yk = m.kind === 'yao', col = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
     if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
       const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
