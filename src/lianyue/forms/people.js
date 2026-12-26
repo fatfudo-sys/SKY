@@ -16,6 +16,7 @@ import '../people/clips_zhou.js';
 import '../people/clips_mo.js';
 import '../people/clips_yun.js';
 import '../people/clips_elders.js';
+import '../people/clips_foes.js';
 import { FEAR } from '../people/clips_fear.js';
 
 export const PEOPLE = {
@@ -167,6 +168,37 @@ export const PEOPLE = {
       nose: { name: '白衣', h: 0.98, wide: 0.90, wing: 0.2, bridge: 0.96 }, lips: { name: '白衣', w: 1.10, up: 0.96, lo: 1.14, curve: 2.4, bow: 0.8 }, mark: 'k_tired', paint: { blush: 0.22, plane: 0.7, lip: 0.72, lipC: '#c9626c', shadow: 0.30 } },
     colors: { skin: '#fae3d5', hair: '#4a3530', hairTip: '#7a5a4c', iris: '#7a5a48', a_main: '#ebe4d4', a_teal: '#a8405a', a_navy: '#6b4638', hairband: '#a8405a', gold: '#c9bca4' },
     hair: ['一根筷子', 'p_baiyi:hair', ['hairband']], outfit: ['舊白長衫', 'p_baiyi:outfit', ['a_main', 'a_teal', 'a_navy']], stance: 'p_baiyi_idle', gesture: 'p_baiyi_sip', clips: { sword_guard: 'p_baiyi_guard', walk: 'p_baiyi_walk', talk: 'p_baiyi_talk' }, weapon: { id: 'jiubaijian', tier: 0 } },
+  /* 柳青霜：青嵐劍閣內門，練劍十九年。菱形臉、短眉、曬過的膚色、齊耳短髮；輸給林岫幾次，鞘上就有幾道 */
+  liu: { name: '柳青霜', age: 25, base: 'fAdult', H: 1.67, build: { sh: 1.03, ch: 0.96, wa: 0.985, hp: 0.96, dp: 0.97, lm: 1.02, nk: 0.96, head: 0.98 },
+    face: { shape: { apple: 1.0, inner: 3.0, zygoma: 4.0, socket: 3.2, hollow: 1.8, brow: 2.4, nasion: 2.6, chin: 3.0, chinW: 7, groove: 2.0, jaw: 0.6 }, long: 1.000, chin: 0.94, jaw: 0.950, cheek: 1.045, temple: 0.935, edge: 0.002, gap: 0.0004, low: 0.2,
+      lids: { name: '柳青霜', ...lid(-18.6, -3.2, 21.6, 4.4, 9.2, 0.42, 7.6, 0.54), iris: [11.6, 12.4], crease: 2.8, close: 6.4, lash: [1.15, 0.7, 0.6, 0.6] },
+      brow: { name: '柳青霜', path: [[-13.5, 19.8], [-7.5, 21.8], [-1, 24.0], [6, 26.2], [13, 27.2], [20.0, 25.8]], half: 2.5, soft: 0.15 },
+      nose: { name: '柳青霜', h: 0.96, wide: 0.92, wing: 0.3, bridge: 0.98, up: 0.0012 }, lips: { name: '柳青霜', w: 1.10, up: 0.82, lo: 0.98, curve: 0.2, bow: 0.6 }, paint: { blush: 0.24, plane: 0.95, lip: 0.70, lipC: '#c9705c', shadow: 0.10, contour: 0.14, nose: 0.9 } },
+    colors: { skin: '#eec49e', hair: '#2a2422', hairTip: '#4a3830', iris: '#4f7a70', a_main: '#f3f2ea', a_teal: '#33616e', a_navy: '#22404c', hairband: '#d4552c', gold: '#d8602f' },
+    hair: ['齊耳短髮', 'p_liu:hair', []], outfit: ['青黛短披', 'p_liu:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold']], stance: 'p_liu_idle', gesture: 'p_liu_nick', clips: { sword_guard: 'p_liu_guard', walk: 'p_liu_walk', talk: 'p_liu_talk' }, weapon: { id: 'qingdaijian', tier: 0 } },
+  /* 韓厲：掃了六年地、沒有人記得名字的外門弟子。削瘦高顴、左眼比右眼小一點；短髮散亂，舊藍衣染成黑紅 */
+  hanli: { name: '韓厲', age: 28, base: 'mAdult', H: 1.77, build: { sh: 0.90, ch: 0.90, wa: 0.90, hp: 0.93, dp: 0.90, lm: 0.89, arm: 1.09, nk: 0.93, head: 0.97 },
+    face: { shape: { apple: 0, inner: 4.4, zygoma: 5.4, socket: 6.4, hollow: 5.0, brow: 4.4, nasion: 4.6, chin: 3.0, chinW: 7, groove: 2.6, jaw: 2.0 }, long: 1.085, chin: 0.94, jaw: 0.930, cheek: 1.000, temple: 0.950, edge: -0.002, gap: -0.0008, eyeK: 0.98, low: 1.6, ear: 1.08, odd: 0.26,
+      lids: { name: '韓厲', ...lid(-19.0, -1.2, 22.6, 1.2, 8.8, 0.40, 9.6, 0.60), iris: [9.8, 10.6], crease: 3.4, close: 5.6, lash: [1.2, 0.5, 1.1, 0.3] },
+      brow: { name: '韓厲', path: [[-17.0, 19.4], [-9, 21.0], [0, 24.4], [9, 27.6], [17, 28.0], [25.5, 24.6]], half: 1.45, soft: 0.3, notch: [0.60, 0.040] },
+      nose: { name: '韓厲', h: 1.08, wide: 0.88, wing: 0.7, bridge: 1.14 }, lips: { name: '韓厲', w: 1.06, up: 0.66, lo: 0.80, curve: -0.6, bow: 0.4 }, mark: 'k_tired', beard: 'h_shadow', age: 'a_light', paint: { blush: 0, plane: 1.35, contour: 0.42, cheek: 0.80, lip: 0.50, lipC: '#a8756a', nose: 1.0, stubble: 0.55, bag: 1.1, shadow: 0.20 } },
+    colors: { skin: '#ecd2bd', hair: '#1d1a1d', hairTip: '#3c2a2c', iris: '#8a7a4a', a_main: '#cfc4b0', a_navy: '#54718f', a_teal: '#4a141c', hairband: '#7a1c26', gold: '#77706c' },
+    hair: ['割短的亂髮', 'p_hanli:hair', ['hairband']], outfit: ['染紅的舊藍衣', 'p_hanli:outfit', ['a_navy', 'a_teal', 'a_main', 'hairband', 'gold']], stance: 'p_hanli_idle', gesture: 'p_hanli_plaque', clips: { guard: 'p_hanli_guard', palm: 'p_hanli_guard', walk: 'p_hanli_walk', run: 'p_hanli_run', talk: 'p_hanli_talk' }, weapon: null },
+  /* 血煞真人：壇主。端正、慈和、讓人想喊一聲師父；湊近了才看見鬢角的血紋，和比他慢半拍的影子 */
+  xuesha: { name: '血煞真人', age: 50, base: 'mAdult', H: 1.92, lag: 0.40, build: { leg: 0.014, sh: 1.13, ch: 1.10, wa: 1.06, hp: 1.04, dp: 1.06, lm: 1.05, arm: 1.03, nk: 1.04, head: 1.0 },
+    face: { shape: { apple: 2.0, inner: 3.6, zygoma: 2.4, socket: 4.2, hollow: 1.0, brow: 3.0, nasion: 4.2, chin: 3.6, chinW: 13, groove: 2.6, jaw: 1.6, naso: 1.0 }, long: 1.055, chin: 1.34, jaw: 1.075, cheek: 1.000, temple: 1.035, edge: -0.002, gap: 0.0010, eyeK: 0.98, low: -1.2, ear: 1.16, hair: { up: 0.0060, peak: 0.4 },
+      lids: { name: '血煞', ...lid(-18.8, -1.4, 23.0, -4.4, 7.4, 0.42, 6.2, 0.50), iris: [11.4, 12.0], crease: 4.4, close: 5.4, lash: [1.2, 0.5, 0.6, 0.4] },
+      brow: { name: '血煞', path: [[-17.0, 24.0], [-8.5, 26.8], [1, 28.0], [12, 26.8], [22, 22.8], [32, 16.4]], half: 1.80, soft: 0.6 },
+      nose: { name: '血煞', h: 1.08, wide: 1.06, wing: 0.7, bridge: 1.04 }, lips: { name: '血煞', w: 1.14, up: 0.84, lo: 1.12, curve: 2.6, bow: 0.7 }, mark: 'k_xuewen', age: 'a_mid', paint: { blush: 0.02, plane: 1.05, contour: 0.20, cheek: 0.30, lip: 0.66, lipC: '#a8524e', fold: 0.55, bag: 1.2, wrinkle: 1.5, nose: 0.9 } },
+    colors: { skin: '#f0dcc8', hair: '#6a6c74', hairTip: '#9a9ca4', brow: '#4c4c54', iris: '#7a2c2c', a_main: '#e9dcc0', a_teal: '#6a1622', a_navy: '#1d1719', hairband: '#6a1622', gold: '#b08a55', silver: '#e6d8bc' },
+    hair: ['鐵灰長髮', 'p_xuesha:hair', ['silver', 'hairband']], outfit: ['帷幕大袖', 'p_xuesha:outfit', ['a_teal', 'a_navy', 'a_main', 'gold']], stance: 'p_xuesha_idle', gesture: 'p_xuesha_greet', clips: { guard: 'p_xuesha_guard', palm: 'p_xuesha_guard', walk: 'p_xuesha_walk', talk: 'p_xuesha_talk' }, weapon: null },
+  /* 畫皮使：成人，看不出男女。沒有五官的白面，髮是一筆墨；身子薄得像紙 */
+  huapi: { name: '畫皮使', age: 30, base: 'fAdult', H: 1.74, noBlink: true, build: { leg: 0.020, sh: 1.05, ch: 0.84, wa: 1.02, hp: 0.92, dp: 0.60, lm: 0.86, arm: 1.05, nk: 0.86, head: 0.97 },
+    face: { shape: { apple: 0, inner: 0.4, zygoma: 0.6, socket: 0.4, hollow: 0, brow: 0.2, nasion: 0.2, chin: 1.2, chinW: 9, groove: 0, jaw: 0 }, long: 1.060, chin: 1.06, jaw: 0.980, cheek: 0.985, temple: 0.985, edge: 0.004, gap: 0, low: 0, ear: 0.9,
+      lids: { name: '畫皮', ...lid(-18.0, -1.0, 22.0, -1.0, 6.0, 0.5, 4.0, 0.5), iris: [10, 10.6], crease: 3, close: 4, lash: [0.5, 0.2, 0.2, 0.2] }, brow: { name: '畫皮', path: [[-16, 24], [-8, 25], [0, 26], [10, 25], [20, 23], [29, 20]], half: 0.4, soft: 0.9 },
+      nose: { name: '畫皮', h: 0.30, wide: 0.70, wing: 0, bridge: 0.70 }, lips: { name: '畫皮', w: 0.90, up: 0.50, lo: 0.50, curve: 0, bow: 0.2 }, paint: { blush: 0, plane: 0, lip: 0, shadow: 0 } },
+    colors: { skin: '#f6f2ec', hair: '#17151a', hairTip: '#2c2930', iris: '#2a262c', a_main: '#f3efe6', a_teal: '#8b8a92', a_navy: '#232027', hairband: '#b4303e', gold: '#b4303e' },
+    hair: ['一筆墨', 'p_huapi:hair', []], outfit: ['宣紙衣', 'p_huapi:outfit', ['a_main', 'a_navy', 'a_teal', 'hairband']], stance: 'p_huapi_idle', gesture: 'p_huapi_peel', clips: { guard: 'p_huapi_guard', palm: 'p_huapi_guard', walk: 'p_huapi_walk', talk: 'p_huapi_talk' }, weapon: null },
 };
 { const { zhou } = PEOPLE; PEOPLE.zhoux = { ...zhou, hair: ['墨方巾', 'p_zhou:fhair', zhou.hair[2]], outfit: ['鴿灰長衫', 'p_zhou:fake', zhou.outfit[2]], stance: 'p_zhoux_idle', gesture: 'p_zhoux_turn', clips: { walk: 'p_zhoux_walk' }, noBlink: true }; }
 
@@ -190,11 +222,15 @@ export const PEOPLE_LOAD = {
   p_zhou: () => import('../people/zhou.js'),
   p_mo: () => import('../people/mo.js'),
   p_yunlan: () => import('../people/yunlan.js'),
+  p_liu: () => import('../people/liu.js'),
+  p_hanli: () => import('../people/hanli.js'),
+  p_xuesha: () => import('../people/xuesha.js'),
+  p_huapi: () => import('../people/huapi.js'),
 };
 
 /** 人物 → 完整的體格定義。D：底子體格的定義 */
 export function personDef(id, P, D) {
   const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = Object.assign(own('hair', P.hair, D.hairs), ...Object.entries(P.moreHair || {}).map(([k, v]) => own(k, v))), outfit = Object.assign(own('outfit', P.outfit, D.outfits), ...Object.entries(P.more || {}).map(([k, v]) => own(k, v))), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; }; // spare：底子體格的髮型衣裳也認得（比對臉、換裝用），但不列出來
   let B = applyBuild(D, P.build || {}); if (P.H) B = applyBuild(D, { ...P.build, s: (P.build?.s || 1) * (P.H - (D.H - D.joints.head[1])) / (B.H - (D.H - D.joints.head[1])) }); // 頭不隨身高縮放
-  return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, noBlink: P.noBlink, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips, ...FEAR[id] }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
+  return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, noBlink: P.noBlink, lag: P.lag, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips, ...FEAR[id] }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
 }

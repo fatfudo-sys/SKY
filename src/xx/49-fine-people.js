@@ -74,6 +74,15 @@
     far: Object.assign(far('e', 1.72, 'E', { style: 'topknot', beard: 'goat', orn: ['hoodUp'] }, { sash: 1, ribbon: .3, bracer: 'dark' }, { outer: 'a_main|#3C4A75', inner: 'a_navy|#22232C', under: 'a_navy|#22232C', trim: 'a_teal|#4F8F7C', sash: 'a_navy|#22232C', accent: 'a_teal|#4F8F7C', dark: 'a_navy|#22232C', gold: 'gold|#8F9A72' }, { weapon: 'brush', extra: ['cape'] }), { whiteBrows: 1 }) });
   register('yunlan', { name: '雲嵐真人', names: ['雲嵐真人'], stand: { form: 'mElder', hair: 'b_topknot.f_swept', outfit: 'm_plain' },
     far: Object.assign(far('e', 1.71, 'E', { style: 'topknot', beard: 'short', orn: ['pinWood'] }, { sleeve: 'wide', cuff: .22, lobe: .36, sash: 1, ribbon: .4 }, { outer: 'a_main|#F1E5CC', inner: 'a_teal|#93BFDB', under: '#FFFDF6', trim: 'a_teal|#93BFDB', sash: 'a_teal|#93BFDB', accent: 'a_navy|#5B7EA3', gold: 'gold|#D8BD80' }, {}), { girth: 1.12 }) });
+  // 柳青霜、韓厲、血煞真人、畫皮使（add 的零件寫法見 47-a-second-tier.js）
+  register('liu', { name: '柳青霜', names: ['柳青霜'], weapon: { id: 'qingdaijian' },
+    far: Object.assign(far('f', 1.67, 'F2', { style: 'short', orn: [] }, Object.assign({ ribbon: .2 }, PANTS), { outer: 'a_teal|#33616E', inner: 'a_main|#F3F2EA', under: 'a_main|#F3F2EA', trim: 'gold|#D8602F', sash: 'hairband|#D4552C', accent: 'hairband|#D4552C', dark: 'a_navy|#22404C' }, { weapon: 'jian', sheath: 'hip', sheathSlot: 2 }), { add: [['cape', 'u', { len: .07 }]] }) });
+  register('hanli', { name: '韓厲', names: ['韓厲'], poses: { guard: 'palm' },
+    far: Object.assign(far('m', 1.77, 'M4', { style: 'short', orn: [] }, Object.assign({ ribbon: .3 }, PANTS), { outer: 'a_navy|#54718F', inner: 'a_teal|#4A141C', under: 'a_main|#CFC4B0', trim: 'a_teal|#4A141C', sash: 'a_teal|#4A141C', accent: 'hairband|#7A1C26', dark: 'a_teal|#4A141C', silver: '#E4EEF3' }, { weapon: 'daggers' }), { add: [['band', 'a', .36, .13], ['at', 'belt', 'x v 7 -9 2 3.6 5.2 .6']] }) });
+  register('xuesha', { name: '血煞真人', names: ['血煞真人'],
+    far: Object.assign(far('m', 1.92, 'M1', { style: 'halfUp', orn: ['crownSilver'], end: .7 }, { sleeve: 'wide', cuff: .26, lobe: .56, ribbon: .4, layers: [{ slot: 'inner', hem: 'ankle', rHem: .30, amp: .010 }, { slot: 'dark', hem: 'ankle', open: .30, back: .02, rHem: .34, amp: .012 }] }, { outer: 'a_teal|#6A1622', inner: 'a_teal|#6A1622', under: 'a_main|#E9DCC0', trim: 'a_navy|#1D1719', sash: 'a_navy|#1D1719', accent: '#8E1626', dark: 'a_navy|#1D1719', silver: 'silver|#E6D8BC' }, {}), { add: [['cape', 'd', { len: .10 }], ['scar', 'a', [.02, 1.02, .30, .92, .52, .74], .003], ['scar', 'a', [.02, -1.02, .30, -.92, .52, -.74], .003]] }) });
+  register('huapi', { name: '畫皮使', names: ['畫皮使'],
+    far: Object.assign(far('f', 1.74, 'F3', { style: 'long', orn: [], end: .55 }, { sleeve: 'wide', cuff: .16, lobe: .36, ribbon: .3, layers: [{ slot: 'outer', hem: 'ankle', rHem: .20, amp: .004 }] }, { outer: 'a_main|#F3EFE6', inner: 'a_navy|#232027', under: 'a_main|#FAF7F0', trim: 'a_navy|#232027', sash: 'hairband|#B4303E', accent: 'a_navy|#232027', dark: 'a_navy|#232027' }, {}), { add: [['patch', 'u', [.56, -.99, -1.25, 1.25], .012]] }) });
   // 三位的樣子跟著故事走（鍵是髮型／衣裳的代號）。done(支線)、since(主線名, 哪一步)：0 還沒到、1 那一步剛過、2 整段都過了
   const story = () => tryq(() => XX.saga.state), done = q => !!(story() || { done: {} }).done[q], since = (name, f) => { const G = XX.saga, z = story(); if (!z) return 0; const i = G.main.findIndex(q => q.name === name); if (i < 0 || z.m !== i) return i >= 0 && z.m > i ? 2 : 0; const q = G.main[i], a = z.on[q.id]; return a && (a.s | 0) > (f ? q.steps.findIndex(f) : -1) ? 1 : 0; };
   // 雲裳：鏡湖望月亭那一夜第一次解下面紗，之後平日仍戴著；虹橋上放走面紗（yun3）就不再戴
@@ -204,6 +213,11 @@
     const a = s.g.av, t = RT, on = TALK.id === s.id && talking() && t < TALK.until; s.lip = (s.lip || 0) + ((on ? 1 : 0) - (s.lip || 0)) * (1 - Math.exp(-dt * 9)); if (s.lip < .01) { if (s.lipOn) { a.setExpression('A', 0); a.setExpression('O', 0); s.lipOn = false; } return; } s.lipOn = true;
     const f = Math.max(0, Math.sin(t * 13.1) * .55 + Math.sin(t * 7.3 + 1) * .45), o = Math.max(0, Math.sin(t * 5.1 + 2)); a.setExpression('A', .46 * f * s.lip); a.setExpression('O', .24 * o * f * s.lip);      // 說話只是輕輕開合
   }
+  /** 畫皮使學人：主角的姿勢留一小串，慢 0.7 秒交給他的站姿去疊（people/clips_foes.js 的 mime） */
+  function mime(s, d, rel, k, t) {
+    const A = tryq(() => HERO.guests.hero().fairy.anim.cur), M = s.mime || (s.mime = { q: [], t: 0, w: 0, P: null }), Q = M.q; if (!A) return; if (Q.length && t - Q[Q.length - 1].t > .5) Q.length = 0; if (!Q.length || t - Q[Q.length - 1].t > .04) Q.push({ t, P: A.slice() }); while (Q.length > 2 && Q[1].t < t - .7) Q.shift();
+    const a = Q[0], b = Q[1] || a, f = b === a ? 0 : clamp((t - .7 - a.t) / (b.t - a.t), 0, 1), on = d < 6 && rel < 1.6 && s.v < .2 && (k === 'idle' || k === 'talk') && !s.one; M.P = M.P || A.slice(); for (let i = 0; i < A.length; i++) M.P[i] = a.P[i] + (b.P[i] - a.P[i]) * f; M.w += ((on ? .92 : 0) - M.w) * (1 - Math.exp(-2.5 * clamp(t - M.t, 0, .1))); M.t = t; s.g.av.fairy.rig.map.head.userData.copy = M.w > .01 ? M : null;
+  }
   const AMB = [0, 0, 0], eye = [0, 0, 0], WIND = [0, 0, 0], VEL = [0, 0, 0];
   function show(s, dt) {
     const g = s.g, a = g.av, o = s.o, R = s.R, sp = R.sp, ob = a.object, gone = !XX.figBridge.recs.has(o) || XX.figBridge.recs.get(o) !== R; if (gone) { s.live = false; }
@@ -226,6 +240,7 @@
     a.lookAt(look ? eye : null); lips(s, dt); const c = S.cam.pos; a.distance(hyp(c[0] - g.x, c[1] - g.y - 1, c[2] - g.z) * (XX.lensK ? 1 / XX.lensK : 1));
     // 6 公尺外或鏡頭外：衣髮每兩（四）幀才算一次
     const away = d > 6.5 && !tk, skip = first ? 1 : seen ? (away ? 2 : 1) : 6; s.acc = (s.acc || 0) + dt; s.fr = (s.fr || 0) + 1; if (s.fr % skip) return; const h = Math.min(s.acc, 1 / 15); s.acc = 0;
+    if (s.id === 'huapi') mime(s, d, rel, k, RT);
     if (s.path || s.one) s.dt = h; const wk = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; WIND[0] = Math.cos(wd) * wk; WIND[2] = Math.sin(wd) * wk; if (inRoom()) WIND[0] = WIND[2] = 0; VEL[0] = Math.sin(s.yaw) * s.v; VEL[2] = Math.cos(s.yaw) * s.v; if (s.v < .12) VEL[0] = VEL[2] = 0;
     a.update(h, { velocity: VEL, wind: WIND });
     if (sp.anim === 39 && o.rx && s.k > .5 && XX.react.poseDisc) { const v = s.hv || (s.hv = new (lib().GX.Vector3)()); a.hand(a.fairy.rig.form && a.fairy.rig.form.lefty ? 'L' : 'R', v); XX.react.poseDisc(R.id, v.x + Math.sin(s.yaw) * .1, v.y, v.z + Math.cos(s.yaw) * .1, s.yaw); }      // 掌前清光

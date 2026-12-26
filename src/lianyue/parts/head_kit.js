@@ -30,7 +30,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   const JOY = (x) => cornerLine(x) - 2.0 + SP.eye.close * 0.86 * Math.pow(arch(x), 1.2) - 1.2 * smooth(0.6, 1, Math.abs((x - (XI + XO) / 2) / ((XO - XI) / 2 + 0.4))); // 笑眼 ^^
   /** 給定表情參數 → 上/下瞼高度 */
   function lids(x, p, side) {
-    const s = clamp((x - XI) / (XO - XI)), a = arch(x), b = side > 0 ? p.bL : p.bR;
+    const s = clamp((x - XI) / (XO - XI)), a = arch(x), b = Math.min(1, side > 0 ? p.bL : p.bR);
     let u = UP(x), l = LO(x);
     u += (p.lidU || 0) * a - (p.lidIn || 0) * a * (1 - s) - (p.lidOut || 0) * a * s; l += (p.lidL || 0) * a;
     if (b) { const c = CLOSE(x); u = lerp(u, c, b); l = lerp(l, c, b); }
@@ -46,7 +46,7 @@ export async function buildHead(ctx, faceDef = ctx.form.face) {
   }
   
   /* ───────── 表情參數 ───────── */
-  const eK = (UP(0) - LO(0)) / 21.5, REST = { bL: 0, bR: 0, joy: 0, lidU: 0, lidIn: 0, lidOut: 0, lidL: 0, smile: 0, oU: 0, oL: 0, jaw: 0, narrow: 0, round: 0, browIn: 0, browOut: 0, browUp: 0, browPull: 0, cheek: 0 }; if (SP.mouth.grin) REST.oL = SP.mouth.grin; // 缺牙笑：平時就露一點牙
+  const eK = (UP(0) - LO(0)) / 21.5, REST = { bL: 0, bR: 0, joy: 0, lidU: 0, lidIn: 0, lidOut: 0, lidL: 0, smile: 0, oU: 0, oL: 0, jaw: 0, narrow: 0, round: 0, browIn: 0, browOut: 0, browUp: 0, browPull: 0, cheek: 0 }; if (SP.mouth.grin) REST.oL = SP.mouth.grin; if (SP.odd) REST.bL = SP.odd; /* 兩眼一大一小 */ // 缺牙笑：平時就露一點牙
     const EXPR = { // 每一種表情都要眉、眼、口一起動，遠看也分得出來
       blinkL: { bL: 1 }, blinkR: { bR: 1 },
       smile: { smile: 1.75, lidL: 3.2 * eK, lidU: -0.7 * eK, lidOut: 0.8 * eK, cheek: 1.5, browUp: 1.9, browIn: 2.2, browOut: -0.4, oU: 0.5, oL: 1.7 },
@@ -489,6 +489,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
       if (k === 'k_tired') for (const s of [1, -1]) { blob(s * (EYE.x / MM + 1), bagY - 0.0028, 17, 4.6, '#8f8fae', 0.44, -s * 0.05); blob(s * (EYE.x / MM - 13), bagY - 0.0005, 7, 4.5, '#8f8fae', 0.28); }
       if (k === 'k_dimple') for (const s of SP.one?.k_dimple ? [SP.one.k_dimple] : [1, -1]) SP.one?.k_dimple ? (blob(s * (SP.mouth.w + 7.0), my + 0.0040, 2.0, 3.6, '#c97e68', 0.30, -s * 0.35), blob(s * (SP.mouth.w + 9.2), my + 0.0046, 2.4, 4.0, '#fff4ea', 0.30, -s * 0.35)) : blob(s * (SP.mouth.w + 7.4), my + 0.0015, 3.2, 4.4, '#cf8672', 0.30);
       if (k === 'k_wavescar') { x.lineCap = 'round'; for (const [c, w, a] of [['#6fa9b4', 2.3, 0.75], ['#d5eef0', 1.0, 0.95]]) for (const [d, l] of [[0, 1], [5.4, 0.84], [10.6, 0.56]]) { x.strokeStyle = c; x.globalAlpha = a; x.beginPath(); for (let i = 0; i <= 30; i++) { const t = i / 30 * l, X0 = (SP.one?.k_wavescar || -1) * (27 + d * 0.5 + 33 * t), y = TIP + 0.0065 - d * MM - 0.014 * t + 0.0017 * Math.sin(t * 13 + d); x[i ? 'lineTo' : 'moveTo'](X(X0), Y(y)); } x.lineWidth = w * K; x.stroke(); } x.globalAlpha = 1; } }
+    if ((SP.marks || []).includes('k_xuewen')) { x.lineCap = 'round'; const go = (X0, y, a, l, w, n) => { const X1 = X0 + Math.cos(a) * l, y1 = y + Math.sin(a) * l * MM; x.lineWidth = w * K; x.beginPath(); x.moveTo(X(X0), Y(y)); x.quadraticCurveTo(X((X0 + X1) / 2 - Math.sin(a) * l * 0.14), Y((y + y1) / 2), X(X1), Y(y1)); x.stroke(); if (n) for (const s of [1, -1]) go(X1, y1, a + s * (0.42 + 0.12 * Math.sin(n * 3 + X1)), l * (s > 0 ? 0.78 : 0.64), w * 0.70, n - 1); }; for (const s of [1, -1]) { blob(s * 74, EYE.y + 0.022, 12, 20, '#8a2030', 0.24); for (const [c, k] of [['rgba(150,26,42,.35)', 2.4], ['#8e1626', 1]]) { x.strokeStyle = c; for (const [X0, y, a, l, w, n] of [[80, 0.012, 1.95, 15, 1.4, 3], [80, 0.008, 2.75, 12, 1.0, 2], [80, -0.002, 4.10, 13, 1.0, 2]]) go(s * X0, EYE.y + y, s > 0 ? a : Math.PI - a, l, w * k, n); } } } // 鬢角的血紋
     blob(0, TIP - 0.002, 8, 4, '#eea28e', 0.22); blob(0, F.chinY + 0.004, 13, 5, '#eda792', 0.18);
   }
   /** 眉的毫鋒與垂毫、年紀線、記號：都是貼在臉上的細薄片，跟口形走；規格沒寫就什麼都不做 */
