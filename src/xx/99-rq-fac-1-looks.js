@@ -249,7 +249,7 @@ D('fc_charm', { key: q => q.el || '', size: [1, .5], h: .9, solid: true, nobatch
   b.beam([0, .05, 0], [0, .86, -.02], .035, .035); b.beam([-.17, .84, 0], [.17, .84, 0], .03, .03); b.mat(M.PAPER, [1.0, .84, .36]); b.box(0, .12, .022, .30, .70, .006, { skip: 0 }); paint(b, [.70, .12, .08]); b.box(0, .20, .027, .022, .42, .003, { skip: 0 }); for (const [y, w] of [[.62, .20], [.55, .15], [.45, .18], [.35, .12]]) b.box(0, y, .027, w, .020, .003, { skip: 0 }); line(b, arc(20, t => [cos(t * TAU) * .055, .72 + sin(t * TAU) * .055, .030]), .009, 4); line(b, arc(24, t => [sin(t * TAU * 2) * .08 * (1 - t * .5), .32 - t * .14, .030]), .008, 4);
 } });
 
-XX.home.facLook = { look, EL, ELS };
+XX.home.facLook = { look, EL, ELS, quilt, pillow, mouth, fire, steamer, plane, chisels, hang, shav, studs, curl, cloud, ring, tassel, gold };
 // ===== 會呼吸的小地方：全都從一個 tick 發粒子，物件照樣併批 =====
 const pt = (o, dx, dy, dz, vx, vy, vz, c, s, a, life, k) => { const t = o.r * PI / 2, x = cos(t) * dx + sin(t) * dz, z = -sin(t) * dx + cos(t) * dz; spawnPart(IN.O[0] + o.x + x, IN.O[1] + o.y + dy, IN.O[2] + o.z + z, vx, vy, vz, c, s, a, life, k); const p = parts[parts.length - 1]; if (p) p.g = 0; }, rn = Math.random;
 const LIFE = {
