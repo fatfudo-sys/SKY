@@ -78,24 +78,10 @@
   }
   if (NODES.qz_market && NODES.qz_market.nb.indexOf('qz_city') < 0) NODES.qz_market.nb.push('qz_city');
   function paintMap(g, sx, sy, Wc, Hc) {
-    const L = QM.mapLayer && QM.mapLayer(); if (!L) return false;
-    const a = mp(R0.x1, R0.z1), b = mp(R0.x0, R0.z0), w = (b.x - a.x) * sx, h = (b.y - a.y) * sy;
-    g.save();
-    g.globalAlpha = .9; g.drawImage(L.cv, a.x * sx, a.y * sy, w, h);
-    g.globalAlpha = 1; g.fillStyle = 'rgba(236,226,200,.28)'; g.fillRect(a.x * sx, a.y * sy, w, h);
-    g.strokeStyle = 'rgba(60,48,32,.55)'; g.lineWidth = 2; g.strokeRect(a.x * sx, a.y * sy, w, h);
-    g.font = '12px "Noto Serif TC",serif'; g.fillStyle = 'rgba(60,48,32,.75)'; g.textAlign = 'center';
-    g.fillText('四方山區・各派駐地', (a.x + (b.x - a.x) / 2) * sx, (a.y - 8) * sy);
-    // 雲霧層：平原與仙山之間
-    const cx0 = b.x, m = mp(0, 0);
-    for (let k = 0; k < 26; k++) { const yy = (60 + k * 33) * sy, xx = (cx0 + 22 + 16 * Math.sin(k * 1.7)) * sx, r = (34 + 12 * Math.sin(k * 2.3)) * sx;
-      const gr = g.createRadialGradient(xx, yy, 0, xx, yy, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(xx, yy, r, 0, 7); g.fill(); }
-    g.save(); g.translate((cx0 + 30) * sx, (a.y + 40) * sy); g.rotate(Math.PI / 2); g.font = '700 13px "Noto Serif TC",serif'; g.fillStyle = 'rgba(90,110,120,.8)'; g.fillText('雲　霧　層', 0, 0); g.restore();
-    // 雲夢仙山
-    g.fillStyle = 'rgba(60,72,66,.82)'; g.beginPath(); g.moveTo((m.x - 70) * sx, (m.y + 120) * sy); g.lineTo((m.x - 20) * sx, (m.y - 70) * sy); g.lineTo(m.x * sx, (m.y - 40) * sy);
-    g.lineTo((m.x + 22) * sx, (m.y - 96) * sy); g.lineTo((m.x + 70) * sx, (m.y + 120) * sy); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(m.x * sx, (m.y + 46) * sy, 92 * sx, 16 * sy, 0, 0, 7); g.fill();
-    g.font = '11px "Noto Serif TC",serif'; g.fillStyle = 'rgba(40,40,40,.7)'; g.fillText('仙界・雲上', m.x * sx, (m.y - 104) * sy); g.fillText('凡間・雲下', (a.x + 70) * sx, (b.y + 16) * sy);
+    const K = XX.mapInk; if (!K || !K.region) return false;      // 圖面：79-map-ink-*.js（平原、雲霧、雲夢仙山都在裡面）
+    K.region(g, Wc, Hc, () => { if (W2.redraw) W2.redraw(); });
+    const a = mp(R0.x1, R0.z1), b = mp(R0.x0, R0.z0), m = mp(0, 0); g.save(); g.textAlign = 'center'; g.fillStyle = 'rgba(58,40,24,.82)'; g.lineWidth = 3; g.strokeStyle = 'rgba(232,214,178,.7)'; const say = (t, x, y) => { g.strokeText(t, x, y); g.fillText(t, x, y); };
+    g.font = '700 13px "Noto Serif TC",serif'; [...'雲霧層'].forEach((c, i) => say(c, (b.x + 62) * sx, (a.y + 60 + i * 30) * sy)); g.font = '12px "Noto Serif TC",serif'; say('仙界・雲上', m.x * sx, (m.y - 178) * sy); say('凡間・雲下', (a.x + 70) * sx, (b.y + 34) * sy);
     g.restore();
     return true;
   }

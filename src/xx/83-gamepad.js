@@ -588,7 +588,7 @@ function mapHome() { const g = mapGeo(), P = S0.player; MP.x = clamp(.5 - (P.x -
 function mapTick() {
   const c = $('#xhMapP canvas'); if (!c) return; if (!MP.on) { MP.on = true; MP.z = 1; mapHome(); if (!mc) { mc = D.createElement('div'); mc.id = 'xpCur'; body.appendChild(mc); } mc.classList.add('on'); }
   const zi = V[7] > .2 ? V[7] : 0, zo = V[6] > .2 ? V[6] : 0, rz = Math.abs(SR.y * SR.m) > .3 ? -SR.y * SR.m : 0; MP.z = clamp(MP.z * Math.exp((zi - zo + rz + (B[5] ? 1 : 0) - (B[4] ? 1 : 0)) * dt * 1.8), 1, 4);
-  const dx = ST.m ? ST.x * ST.m : (B[15] ? .6 : 0) - (B[14] ? .6 : 0), dy = ST.m ? ST.y * ST.m : (B[13] ? .6 : 0) - (B[12] ? .6 : 0); MP.x = clamp(MP.x + dx * dt * .6 / MP.z, 0, 1); MP.y = clamp(MP.y + dy * dt * .6 / MP.z, 0, 1); if (dn(3)) { MP.z = Math.max(MP.z, 1.8); mapHome(); }
+  const dx = ST.m ? ST.x * ST.m : (B[15] ? .6 : 0) - (B[14] ? .6 : 0), dy = ST.m ? ST.y * ST.m : (B[13] ? .6 : 0) - (B[12] ? .6 : 0); MP.x = clamp(MP.x + dx * dt * .6 / MP.z, 0, 1); MP.y = clamp(MP.y + dy * dt * .6 / MP.z, 0, 1); if (dn(3)) { MP.z = Math.max(MP.z, 1.8); mapHome(); } if (XX.mapInk && XX.mapInk.setZoom) XX.mapInk.setZoom(MP.z);
   const w = c.offsetWidth, z = MP.z, vx = clamp(MP.x - .5 / z, 0, 1 - 1 / z), vy = clamp(MP.y - .5 / z, 0, 1 - 1 / z);
   c.style.transformOrigin = '0 0'; c.style.transform = z > 1.001 ? 'translate(' + (-vx * w * z).toFixed(1) + 'px,' + (-vy * w * z).toFixed(1) + 'px) scale(' + z.toFixed(3) + ')' : ''; c.style.clipPath = z > 1.001 ? 'inset(' + (vy * 100).toFixed(3) + '% ' + ((1 - vx - 1 / z) * 100).toFixed(3) + '% ' + ((1 - vy - 1 / z) * 100).toFixed(3) + '% ' + (vx * 100).toFixed(3) + '%)' : '';
   const r = c.getBoundingClientRect(); mc.style.left = (r.left + MP.x * r.width).toFixed(1) + 'px'; mc.style.top = (r.top + MP.y * r.height).toFixed(1) + 'px';
@@ -597,7 +597,7 @@ function mapTick() {
   try { for (const m of (XX.townLife && XX.townLife.markers && XX.townLife.markers()) || []) see(m.name, m.x, m.z); const T = XX.world || {}; for (const s of T.sites || []) see(s.name, s.x, s.z); for (const s of (T.town && T.town.sites) || []) see(s.name || s.n, s.x, s.z); if (!nm) { const q = XX.zoneAt(wx, wz); nm = q ? q.name : ''; } } catch (e) { nm = ''; }
   const P = S0.player, tx = (nm || '山野') + '　' + Math.round(Math.hypot(P.x - wx, P.z - wz)) + ' 步'; if (mc.dataset.t !== tx) mc.dataset.t = tx; mc.classList.toggle('l', MP.x > .75);
 }
-function mapOff() { MP.on = false; if (mc) mc.classList.remove('on'); const c = $('#xhMapP canvas'); if (c) { c.style.transform = ''; c.style.clipPath = ''; } }
+function mapOff() { MP.on = false; if (XX.mapInk && XX.mapInk.setZoom) XX.mapInk.setZoom(1); if (mc) mc.classList.remove('on'); const c = $('#xhMapP canvas'); if (c) { c.style.transform = ''; c.style.clipPath = ''; } }
 
 // =====================================================================================================
 // 8. ring, hint bar

@@ -147,7 +147,7 @@ The heroine's 48 programs were measured the same way: see lianyue.md, section 6.
   near the clouds, finishes the rest at once. `XX.qingming.prepared` tells whether it is done, `XX.qingming.prepare()` finishes it.
 - Time never runs backwards: `loop` treats a time stamp older than the previous one as 0. A script that drove frames with its own clock used to
   feed −30 s into the exposure filter, and the scene stayed black (seen as "high → low → high is black").
-- The same slices also prepare what the first frame of 青州 used to build on the spot: overview map (`mapSteps`), wall skin (`XX.cliff.prepare(1)`), river
+- The same slices also prepare what the first frame of 青州 used to build on the spot: wall skin (`XX.cliff.prepare(1)`), river
   current (`XX.water.flow(1)`), house detail round the market gate (`qzKit.stream`). First entry: one frame of about 0.8 s before, ordinary frames now.
 - Long loops in build code are generators with a `yield` every few ms of work: `XX.solid.addSoupG`, `facePix`, `simplify` (71-mobkit). The plain
   functions next to them (`addSoup`, `makeWorld`, `mapLayer`) run the same code to the end at once.

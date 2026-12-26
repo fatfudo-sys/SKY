@@ -1508,87 +1508,13 @@ function showSkillTip(anchor, id) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// minimap + big map (static ink-wash layer built once, +x is drawn to the LEFT so that the map matches the view)
+// minimap + big map (the painted layer comes from 79-map-ink-*.js; +x is drawn to the LEFT so that the map matches the view)
 // ---------------------------------------------------------------------------------------------------------------
-const MAP = { N: 1024, k: 1, layer: null, cv: $('#xhMap'), g: null, acc: 1, big: null };
-const mX = x => MAP.N / 2 - x * MAP.k, mY = z => MAP.N / 2 - z * MAP.k;
+const MAP = { cv: $('#xhMap'), g: null, acc: 1, big: null };
 const ZC = { safe: [63, 141, 120], wild: [150, 110, 50], scenic: [70, 130, 170], boss: [178, 58, 44], town: [176, 124, 62] };   // [XX town] warm ochre
-function siteGlyph(g, s, sc) {
-  const x = mX(s.x), y = mY(s.z);
-  g.save(); g.translate(x, y); g.scale(sc, sc); g.lineWidth = 1.6; g.lineJoin = 'round';
-  const ink = '#2a221a', cin = '#b23a2c';
-  switch (s.kind) {
-    case 'gate': g.strokeStyle = cin; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 6); g.lineTo(-6, -4); g.moveTo(6, 6); g.lineTo(6, -4); g.moveTo(-9, -4); g.lineTo(9, -4); g.moveTo(-7, -1); g.lineTo(7, -1); g.stroke(); break;
-    case 'hall': g.fillStyle = ink; g.beginPath(); g.moveTo(-10, -1); g.lineTo(0, -8); g.lineTo(10, -1); g.closePath(); g.fill(); g.fillStyle = cin; g.fillRect(-7, -1, 14, 7); break;
-    case 'pagoda': g.fillStyle = ink; for (let i = 0; i < 3; i++) { const w = 4 + i * 2.2, yy = -9 + i * 5; g.beginPath(); g.moveTo(-w - 2, yy + 3); g.lineTo(0, yy - 1); g.lineTo(w + 2, yy + 3); g.closePath(); g.fill(); } g.fillRect(-.8, -13, 1.6, 4); break;
-    case 'pavilion': g.fillStyle = ink; g.beginPath(); g.moveTo(-7, -1); g.lineTo(0, -7); g.lineTo(7, -1); g.closePath(); g.fill(); g.strokeStyle = cin; g.beginPath(); g.moveTo(-4, -1); g.lineTo(-4, 5); g.moveTo(4, -1); g.lineTo(4, 5); g.stroke(); break;
-    case 'tower': g.fillStyle = ink; g.fillRect(-3, -7, 6, 13); g.beginPath(); g.moveTo(-6, -7); g.lineTo(0, -13); g.lineTo(6, -7); g.closePath(); g.fill(); break;
-    case 'altar': g.fillStyle = cin; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 0); g.lineTo(0, 8); g.lineTo(-6, 0); g.closePath(); g.fill(); g.strokeStyle = '#fff3cf'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -5); g.lineTo(0, 5); g.stroke(); break;
-    default: break;
-  }
-  g.restore();
-}
 const TOWN_SEAL = { home: '家', hall: '祠', dojo: '武', board: '鏢', inn: '客', smith: '鐵', clinic: '醫', shop: '貨', tea: '茶', pawn: '當', temple: '廟', ferry: '渡', gate: '坊' };
-// [XX town] canals, basins, bridges and building footprints of 煙雨鎮 as vectors (the 4 m terrain raster is too coarse for 7 m canals)
-function drawTownLayer(g) {
-  const T = XX.world && XX.world.town; if (!T) return;
-  const k = MAP.k, wc = 'rgb(118,168,176)';
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = wc; g.fillStyle = wc;
-  for (const c of T.canals || []) { if (!c.pts || c.pts.length < 2) continue; g.lineWidth = Math.max(2, (c.hw || 3) * 2 * k); g.beginPath(); c.pts.forEach((q, i) => { const x = mX(q[0]), y = mY(q.length > 2 ? q[2] : q[1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); }
-  for (const b of T.basins || []) { if (!(b.r > 0)) continue; g.beginPath(); g.arc(mX(b.x), mY(b.z), b.r * k, 0, 7); g.fill(); }
-  for (const L of T.lots || []) {
-    const f = [Math.sin(L.yaw || 0), Math.cos(L.yaw || 0)], rt = [f[1], -f[0]], hw = (L.w || 6) / 2, hd = (L.d || 6) / 2;
-    g.beginPath();
-    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach((q, i) => { const x = L.x + rt[0] * hw * q[0] + f[0] * hd * q[1], z = L.z + rt[1] * hw * q[0] + f[1] * hd * q[1]; if (i) g.lineTo(mX(x), mY(z)); else g.moveTo(mX(x), mY(z)); });
-    g.closePath(); g.fillStyle = 'rgba(64,60,58,.82)'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(246,240,226,.9)'; g.stroke();
-  }
-  for (const b of T.bridges || []) { if (!b.a || !b.b) continue; g.lineCap = 'butt'; g.lineWidth = Math.max(2.5, (b.w || 3) * k); g.strokeStyle = '#8a6a44'; g.beginPath(); g.moveTo(mX(b.a[0]), mY(b.a[1])); g.lineTo(mX(b.b[0]), mY(b.b[1])); g.stroke(); g.lineWidth = 1; g.strokeStyle = '#f4ead2'; g.stroke(); g.lineCap = 'round'; }
-}
-function buildMapLayer() {
-  const W = XX.world || {}, N = MAP.N; MAP.k = N / 1024;
-  const L = D.createElement('canvas'); L.width = L.height = N; const g = L.getContext('2d');
-  // terrain wash
-  if (typeof hAt === 'function') {
-    const n = 256, sm = D.createElement('canvas'); sm.width = sm.height = n; const sg = sm.getContext('2d'), img = sg.createImageData(n, n), d = img.data, st = 1024 / n;
-    const cloudY = (W.cloudSea && W.cloudSea.y != null ? W.cloudSea.y : -12) + 1.5, hasW = typeof waterH === 'function';
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const wx = (n / 2 - i - .5) * st, wz = (n / 2 - j - .5) * st, hh = hAt(wx, wz), o = (j * n + i) * 4;
-      if (!(hh > cloudY)) { d[o + 3] = 0; continue; }
-      let r, gg, b;
-      if (hh < .05 && hasW && waterH(wx, wz) > -5) { r = 118; gg = 168; b = 176; }
-      else {
-        const t = clamp((hh + 10) / 150, 0, 1), sl = clamp((hh - hAt(wx + 5, wz + 5)) * .035, -.3, .3);
-        if (t < .4) { const k = t / .4; r = 206 - 66 * k; gg = 204 - 40 * k; b = 170 - 36 * k; } else { const k = (t - .4) / .6; r = 140 - 50 * k; gg = 164 - 68 * k; b = 134 - 42 * k; }
-        const m = 1 + sl; r *= m; gg *= m; b *= m;
-      }
-      d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 235;
-    }
-    sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, N, N);
-  }
-  // zones
-  for (const z of W.zones || []) {
-    const c = ZC[z.kind] || ZC.wild;
-    g.setLineDash([7, 6]); g.lineWidth = 1.6; g.strokeStyle = rgbs(c, .6); g.fillStyle = rgbs(c, .09);
-    g.beginPath();
-    if (z.r) g.arc(mX(z.x), mY(z.z), z.r * MAP.k, 0, 7); else if (z.x0 != null) g.rect(mX(z.x1), mY(z.z1), (z.x1 - z.x0) * MAP.k, (z.z1 - z.z0) * MAP.k);
-    g.fill(); g.stroke();
-  }
-  g.setLineDash([]);
-  // paths
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const p of W.paths || []) {
-    if (!p.pts || p.pts.length < 2) continue;
-    g.beginPath(); for (let i = 0; i < p.pts.length; i++) { const q = p.pts[i]; if (i) g.lineTo(mX(q[0]), mY(q[2])); else g.moveTo(mX(q[0]), mY(q[2])); }
-    g.lineWidth = Math.max(2.4, (p.w || 4) * .42 * MAP.k); g.strokeStyle = 'rgba(250,244,228,.9)'; g.stroke();
-    g.lineWidth = 1; g.strokeStyle = 'rgba(80,60,34,.75)'; if (p.stairs) g.setLineDash([2, 3]); g.stroke(); g.setLineDash([]);
-  }
-  try { drawTownLayer(g); } catch (e) { XX.logErr('hud.townLayer', e); }
-  for (const s of W.sites || []) {
-    if (s.kind === 'bridge' && s.a && s.b) { g.lineWidth = 4; g.strokeStyle = '#7a5a34'; g.beginPath(); g.moveTo(mX(s.a[0]), mY(s.a[2])); g.lineTo(mX(s.b[0]), mY(s.b[2])); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#f4ead2'; g.stroke(); }
-    else siteGlyph(g, s, 1.15);
-  }
-  MAP.layer = L;
-}
+// 圖面本身由 79-map-ink-*.js 畫（水墨輿圖，docs/modules/inkmap.md）；這裡只管記號與字
+function buildMapLayer() { if (XX.mapInk && XX.mapInk.rebuild) XX.mapInk.rebuild(); }
 const homeMark = (g, x, y, q, d) => { g.beginPath(); g.moveTo(x - q * 1.25, y - q * .1); g.lineTo(x, y - q * 1.2); g.lineTo(x + q * 1.25, y - q * .1); g.lineTo(x + q * .85, y - q * .1); g.lineTo(x + q * .85, y + q); g.lineTo(x - q * .85, y + q); g.lineTo(x - q * .85, y - q * .1); g.closePath(); g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = d; g.strokeStyle = '#fff3da'; g.stroke(); };
 function drawMini() {
   const c = MAP.cv, IR = XX.interior, css = c.clientWidth || 132, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
@@ -1596,9 +1522,7 @@ function drawMini() {
   const g = MAP.g || (MAP.g = c.getContext('2d')), R = TUNE.mapRange, s = px / (2 * R), h2 = px / 2;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, px, px);
   if (IR && IR.active) { IR.drawPlan(g, px, dpr); return; }      // [interior] the plan of the room
-  const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] the lower world has its own layer
-  if (QL) g.drawImage(QL.cv, (QL.x1 - P.x - R) * QL.k, (QL.z1 - P.z - R) * QL.k, 2 * R * QL.k, 2 * R * QL.k, 0, 0, px, px);
-  else if (MAP.layer) g.drawImage(MAP.layer, mX(P.x) - R * MAP.k, mY(P.z) - R * MAP.k, 2 * R * MAP.k, 2 * R * MAP.k, 0, 0, px, px);
+  if (XX.mapInk && XX.mapInk.mini) XX.mapInk.mini(g, P.x, P.z, R, px);
   const list = XX.enemies;
   if (list) for (let i = 0; i < list.length; i++) {
     const e = list[i]; if (!e || !e.alive || e.noMap) continue;
@@ -1642,15 +1566,14 @@ function drawMini() {
 function drawBigMap() {
   const c = MAP.big; if (!c) return;
   const P = XX.interior && XX.interior.active ? XX.interior.outside : S.player;      // inside a room: where its door stands
-  const css = c.clientWidth || 480, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
+  const css = c.clientWidth || 480, dpr = Math.min(window.devicePixelRatio || 1, 2) * (XX.mapInk && XX.mapInk.zoom || 1), px = Math.round(css * dpr);
   if (c.width !== px) c.width = c.height = px;
   // [XX town] centred a little south and widened so the 煙雨鎮 shelf (z −196…−378) fits with the whole mountain
   const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] whole plain while down there
   const g = c.getContext('2d'), E = QL ? (QL.x1 - QL.x0) / 2 : (XX.world && XX.world.town) ? 336 : 292, CX = QL ? (QL.x0 + QL.x1) / 2 : 0, CZ = QL ? (QL.z0 + QL.z1) / 2 : (XX.world && XX.world.town) ? -40 : 0, s = px / (2 * E), W = XX.world || {}, used = [];
   const X = x => px / 2 - (x - CX) * s, Y = z => px / 2 - (z - CZ) * s;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
-  if (QL) g.drawImage(QL.cv, 0, 0, QL.cv.width, QL.cv.height, 0, 0, px, px);
-  else if (MAP.layer) g.drawImage(MAP.layer, mX(E), mY(CZ + E), 2 * E * MAP.k, 2 * E * MAP.k, 0, 0, px, px);
+  if (XX.mapInk && XX.mapInk.big) XX.mapInk.big(g, { id: QL ? 'plain' : 'sect', x1: CX + E, z1: CZ + E, k: s, w: px, h: px }, () => { if (M.cur === 'map') drawBigMap(); });
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const label = (t, x, y, f, col, sw, opt) => {
     g.font = f; const hw = g.measureText(t).width / 2 + 3 * dpr, hh = 8 * dpr; if (x > -hw && x < px + hw) x = Math.max(hw, Math.min(px - hw, x));

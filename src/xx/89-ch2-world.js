@@ -380,7 +380,8 @@ function ensureMapDOM() {
 
 function drawInkMap() {
   if (!MAP_CV) return;
-  const g = MAP_CV.getContext('2d'), W = MAP_CV.width, H = MAP_CV.height;
+  const W = 760, H = 580, q = Math.min(2, Math.max(1, (MAP_CV.clientWidth || W) / W * (window.devicePixelRatio || 1))), g = MAP_CV.getContext('2d');      // 畫布照螢幕像素開，內容仍以 760×580 為單位
+  if (MAP_CV.width !== Math.round(W * q)) { MAP_CV.width = Math.round(W * q); MAP_CV.height = Math.round(H * q); } g.setTransform(q, 0, 0, q, 0, 0);
   const sx = W / 1000, sy = H / 920;
   g.clearRect(0, 0, W, H);
   // 宣紙底色與東海漸層
@@ -405,7 +406,7 @@ function drawInkMap() {
       const ek = k < bk ? k + '|' + bk : bk + '|' + k;
       if (seen.has(ek)) continue; seen.add(ek);
       const b = NODES[bk];
-      g.strokeStyle = 'rgba(110,92,66,.35)';
+      g.strokeStyle = 'rgba(58,40,24,.6)';
       g.setLineDash([5, 5]);
       g.beginPath(); g.moveTo(a.x * sx, a.y * sy); g.lineTo(b.x * sx, b.y * sy); g.stroke();
     }
@@ -427,11 +428,11 @@ function drawInkMap() {
       g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fillStyle = '#fff8c8'; g.fill();
     }
     g.font = (isSel ? '700 ' : '') + '11.5px "Noto Serif TC",serif';
-    g.fillStyle = '#2b2419'; g.textAlign = 'center';
-    g.fillText(n.name, x, y + 21);
+    g.fillStyle = '#2b2419'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3.6; g.strokeStyle = 'rgba(244,232,204,.94)';
+    g.strokeText(n.name, x, y + 21); g.fillText(n.name, x, y + 21);
   }
   // 九州方位角標
-  g.font = '11px serif'; g.fillStyle = 'rgba(70,60,46,.65)'; g.textAlign = 'left';
+  g.font = '11px "Noto Serif TC",serif'; g.fillStyle = '#f0e2c0'; g.textAlign = 'left';
   g.fillText('← 西：上三州・中州 / 北：幽州', 14, 20);
   g.fillText('東：東海歸墟 →', W - 110, 20);
   g.fillText('反撲值：' + S2.threat + '/100　已吞併靈脈：' + S2.annexed.length + '（雲夢靈氣 +' + feedbackBonus().toFixed(1) + '×）', 14, H - 12);
@@ -523,5 +524,5 @@ XX.ch2World = {
   PROVINCES, SECTS, NODES, BEASTS, BOATS, TP_COST, POS_TP, POS_BOAT,
   save, load, getRep, getRelation, addRep, feedbackBonus, effectiveAura, applyAuraToRealm,
   getSectCMF, applySectCMF, hasExitPass, travel, activateArray, upgradeBoat,
-  harvestNode, tameBeast, annexNode, raidNode, openMap, closeMap, toggleMap
+  harvestNode, tameBeast, annexNode, raidNode, openMap, closeMap, toggleMap, redraw: () => { if (MAP_EL && MAP_EL.classList.contains('open')) drawInkMap(); }
 };
