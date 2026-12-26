@@ -5,20 +5,23 @@
 (() => {
   'use strict';
   const XX = window.XX, Z = XX && XX.mz, K = XX && XX.qzKit; if (!Z || !K) return;
-  const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, PI = Math.PI, sst = Z.sst, lerp = Z.lerp, clamp = Z.clamp, A = Z.air || (Z.air = { k: 0, q: 1, calm: 0 });
+  const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, PI = Math.PI, sst = Z.sst, lerp = Z.lerp, clamp = Z.clamp, A = Z.air || (Z.air = { k: 0, q: 1, calm: 0 }); A.thin = .72;
   const MC = [750, -100], R0 = 100, R1 = 260, AC0 = Z.W(0, 0);
   // 夜、昏、晝三組：zen 天頂、hor 地平、hs 紅月（日）那一側的地平、amb 環境光、mist 低霧、cl 雲光、fog 霧濃倍率。sun：夜＝紅月的光；昏、晝＝乘在日光上
   const P3 = A.pal = {
-    n: { zen: [.060, .040, .064], hor: [.215, .098, .116], hs: [.70, .185, .125], sun: [1.10, .68, .60], amb: [.40, .35, .42], mist: [.315, .185, .215], cl: [.50, .19, .165], fog: 2.5, sat: 1.0, mk: 2.0 },
-    d: { zen: [.150, .110, .165], hor: [.27, .125, .115], hs: [.98, .42, .19], sun: [1.15, .84, .68], amb: [.41, .375, .475], mist: [.20, .115, .125], cl: [.80, .33, .19], fog: .55, sat: 1.02, mk: .12 },
-    y: { zen: [.30, .295, .335], hor: [.60, .53, .52], hs: [.84, .68, .58], sun: [.82, .74, .70], amb: [.44, .425, .455], mist: [.62, .54, .53], cl: [.86, .74, .70], fog: 2.0, sat: .96, mk: 1.2 }
+    n: { zen: [.060, .040, .064], hor: [.215, .098, .116], hs: [.70, .185, .125], sun: [1.02, .74, .72], amb: [.38, .36, .46], mist: [.285, .195, .24], cl: [.50, .19, .165], fog: 2.5, sat: 1.0, mk: 2.0 },
+    d: { zen: [.150, .110, .165], hor: [.23, .13, .155], hs: [.88, .38, .22], sun: [1.10, 1.05, 1.12], amb: [.40, .40, .58], mist: [.20, .145, .20], cl: [.80, .33, .19], fog: .8, sat: .94, mk: .30 },
+    y: { zen: [.30, .295, .335], hor: [.60, .53, .52], hs: [.84, .68, .58], sun: [1.05, .98, .96], amb: [.385, .385, .435], mist: [.62, .54, .53], cl: [.86, .74, .70], fog: 1.1, sat: .96, mk: .6 }
   };
   const LOW = [.72, .80, .84];   // 低畫質的地面沒有裂紋與影層次，紅月照上去會泛粉：壓暗、少一點紅
   const T = { zen: [0, 0, 0], hor: [0, 0, 0], hs: [0, 0, 0], sun: [0, 0, 0], amb: [0, 0, 0], mist: [0, 0, 0], cl: [0, 0, 0] }, KEY = Object.keys(T), O = { amb: [0, 0, 0], sun: [0, 0, 0] }, SD = [0, 0, 0], MD = [0, 1, 0];
   const YAW = A.yaw = 195 * PI / 180, LYAW = 118 * PI / 180, LEL = .66, LDIR = [sin(LYAW) * cos(LEL), sin(LEL), cos(LYAW) * cos(LEL)];
   A.light = l => {
-    A.k = A.moon = 0; const e = S.cam && S.cam.pos; if (!e || !l.amb || !l.sun || !l.hor || XX.interior && XX.interior.active) return; const d = A.dist = hyp(e[0] - MC[0], e[2] - MC[1]); A.night = 1 - sst(-10, -4, l.alt); if (d > R1) return;
-    const near = 1 - sst(26, 66, hyp(e[0] - AC0[0], e[2] - AC0[1])), k = A.k = (1 - sst(R0, R1, d)) * (1 - sst(-30, -12, e[1])) * (1 - .15 * A.calm * near); A.q = 1 - .6 * A.calm * near; if (k < .002) return;
+    A.k = A.moon = 0; K.poolK = 1; const e = S.cam && S.cam.pos; if (!e || !l.amb || !l.sun || !l.hor || XX.interior && XX.interior.active) return; const d = A.dist = hyp(e[0] - MC[0], e[2] - MC[1]); A.night = 1 - sst(-10, -4, l.alt);
+    // 飛舟、御劍從外面來：半空的霧減薄，三、四百公尺外就看得見黑城（只在離地高處，地上的人看到的不變）
+    { const w = sst(-90, -66, e[1]) * (1 - sst(-24, -8, e[1])) * (1 - sst(430, 760, d)) * sst(60, R1, d); if (w > 0) { l.fogK = (l.fogK == null ? 1 : l.fogK) * (1 - A.thin * w); if (l.xa) l.xa[1] *= 1 - A.thin * w; } }
+    if (d > R1) return;
+    const near = 1 - sst(26, 66, hyp(e[0] - AC0[0], e[2] - AC0[1])), k = A.k = (1 - sst(R0, R1, d)) * (1 - sst(-30, -12, e[1])) * (1 - .15 * A.calm * near); A.q = 1 - .6 * A.calm * near; if (k < .002) return; K.poolK = 1 - .52 * k;   // 光池是按「中灰的面」算的，照在黑石上會變粉：城寨裡減半
     const n = A.night, y = sst(3, 13, l.alt), u = 1 - n - y; let fg = 0, sa = 0, mk = 0; for (const [p, w] of [[P3.n, n], [P3.d, u], [P3.y, y]]) { fg += p.fog * w; sa += p.sat * w; mk += p.mk * w; } for (const q of KEY) for (let i = 0; i < 3; i++) T[q][i] = P3.n[q][i] * n + P3.d[q][i] * u + P3.y[q][i] * y;
     const mix = (a, b) => { for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k; }, pal = XX.atmo && XX.atmo.palette; for (let i = 0; i < 3; i++) O.amb[i] = l.amb[i]; if (K.tier() === 0) for (let i = 0; i < 3; i++) T.amb[i] = lerp(T.amb[i], T.amb[i] * [.74, .76, .74][i], n); mix(O.amb, T.amb); l.amb = O.amb; mix(l.zen, T.zen); mix(l.hor, T.hor); mix(l.horSun, T.hs); mix(l.mist, T.mist); if (pal) { mix(pal.cl, T.cl); pal.sat = lerp(pal.sat, sa, k); }
     // 夜裡主光換成紅月：換方向的那一刻（k = .5）亮度是 0，不會跳
@@ -30,7 +33,7 @@
   };
 
   // ---- 紅月（天空畫完之後、雲霧之前）----
-  const MV = `layout(location=0) in vec2 aQ;uniform vec3 xD;uniform float xR;out vec2 vQ;void main(){vec3 r=normalize(cross(xD,vec3(0.,1.,0.))),u=cross(r,xD);vQ=aQ*7.;vec4 p=uVP*vec4(uCam+(xD+(r*aQ.x+u*aQ.y)*7.*xR)*900.,1.);gl_Position=vec4(p.xy,p.w*.99999,p.w);}`;
+  const MV = `layout(location=0) in vec2 aQ;uniform vec3 xD;uniform float xR;out vec2 vQ;void main(){vQ=aQ*7.;vec4 p=uVP*vec4(uCam+xD*900.,1.);p.xy+=aQ*7.*xR*1.12*vec2(length(vec3(uVP[0][0],uVP[1][0],uVP[2][0])),length(vec3(uVP[0][1],uVP[1][1],uVP[2][1])))*p.w;gl_Position=vec4(p.xy,p.w*.99999,p.w);}`;
   const MF = `in vec2 vQ;out vec4 o;uniform float xA;uniform sampler2D xN;
 void main(){float r=length(vQ),aa=fwidth(vQ.x)*1.2,m=1.-smoothstep(1.-aa,1.+aa*.5,r);
  vec2 t=vQ/(1.6+.5*sqrt(max(1.-r*r,0.)));float a=textureLod(xN,t*.16+.31,1.).g,b=textureLod(xN,t*.55+.7,0.).g,c=textureLod(xN,t*.42+.2,0.).a;
@@ -57,7 +60,7 @@ void main(){float sd=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,r2=dot(vQ,vQ
  vec3 c=mix(uXAMist,uHor,.25)*(1.02+.36*vQ.y)+uHorSun*vC.x*(.6-.4*vQ.y);o=vec4(fog(c,vW)*a,a);}`;
   // [d, s, h, 半寬, 濃, 高寬比, 火光]；前面的先畫，低畫質只取前 8
   const MIST = [[86, -34, 104, 34, .60, .36, .10], [86, 34, 106, 34, .60, .36, .10], [120, 4, 104, 74, .70, .30, .05], [34, -50, 86, 22, .55, .32, .12], [26, 46, 87, 20, .50, .32, .12], [112, -66, 92, 70, .75, .30, .05], [100, 78, 108, 56, .60, .34, .05], [-32, -26, 80, 26, .40, .20, .08],
-    [8, -52, 82, 24, .5, .26, .06], [64, 54, 102, 24, .5, .36, .10], [-26, 38, 82, 24, .4, .24, .06], [56, -40, 88, 16, .55, .4, .22], [150, -30, 96, 90, .7, .30, .04], [-6, 58, 92, 24, .45, .3, .06], [38, 34, 92, 9, .5, .7, .2], [36, -34, 90, 9, .5, .7, .2], [76, -14, 124, 20, .32, .34, .22], [78, 20, 126, 20, .32, .34, .22], [160, 60, 104, 90, .7, .30, .04], [-44, 4, 80, 28, .35, .18, .05]];
+    [8, -52, 82, 24, .5, .26, .06], [64, 54, 102, 24, .5, .36, .10], [-26, 38, 82, 24, .4, .24, .06], [56, -40, 88, 16, .55, .4, .22], [150, -30, 96, 90, .7, .30, .04], [-6, 58, 92, 24, .45, .3, .06], [38, 34, 92, 9, .5, .7, .2], [36, -34, 90, 9, .5, .7, .2], [76, -14, 124, 20, .32, .34, .22], [78, 20, 126, 20, .32, .34, .22], [24, 58, 98, 18, .55, .40, .08], [4, 60, 106, 20, .45, .34, .06], [44, 58, 112, 20, .5, .36, .06], [160, 60, 104, 90, .7, .30, .04], [-44, 4, 80, 28, .35, .18, .05]];
   const CROW = []; for (let i = 0; i < 11; i++) { const g = i < 5 ? [66, 2, 141, 21] : i < 8 ? [35, -34, 126, 13] : [44, 40, 130, 17], q = g[3] * (.7 + .5 * Z.h2(i, 5)); CROW.push([g[0], g[1], g[2], q, i * 1.37 + (i % 3) * .3, (i & 1 ? 1 : -1) * (5.4 / q), (Z.h2(i, 8) - .5) * 9, .50 + .18 * Z.h2(i, 11)]); }
   const inst = a => { const o = new Float32Array(a.length * 8); a.forEach((q, i) => { const w = Z.W(q[0], q[1]); o.set([w[0], q[2] + Z.OY, w[1], q[3], q[4], q[5], q[6], q[7]], i * 8); }); return o; }, quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
   A.init = () => {

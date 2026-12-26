@@ -263,7 +263,7 @@ float d=distance(uCam,vW);
  float lp=vK;
  vec3 wl=mix(vec3(1.0,.50,.16),vec3(1.35,.17,.055),vW.y<-1.?1.-smoothstep(88.,150.,length(vW.xz-vec2(752.,-146.))):0.);   // lamplight behind the windows of the citadel is red
  if(vM==12||vM==24)c=sqrt(c*c+wl*glow*glow*lp*lp*.62);
- else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
+ else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vC.b<.15?vec3(.95,.20,.03):vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vC.b<.15?vec3(1.2,.66,.17):vec3(1.15,.86,.42),clamp(vC.b<.15?glow*1.35-.85:glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
  else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*(wl*1.2+vec3(0.,.12,.16))*mix(vec3(1.),vec3(1.,1.55,.62),step(1.2,wl.r))*w*w*lp*lp*2.2*m.ao);}
  o=vec4(fog(c,vW),1.);}`;

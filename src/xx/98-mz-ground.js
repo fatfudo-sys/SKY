@@ -25,7 +25,8 @@
     pen: { u: 482, v: -418, r: 11.5, h: 90 }, link: { d: 48, s: 41, r: 6.6, h: 97 },
     yard: { u: 372, v: -452, r: 20, h: 80 }, dorm: { u0: 330, u1: 358, v0: -478, v1: -430, h: 80.6 },
     // 塔：[名, u, v, 腳 h, 頂 h, 寬]
-    towers: { west: { d: 35, s: -30, h: 80, top: 122, w: 8 }, east: { d: 38, s: 33.5, h: 80, top: 126, w: 8.5 }, blood: { u: 391, v: -366, h: 99, top: 130, w: 7 }, bell: { u: 375, v: -503, h: 103, top: 131, w: 7.5 }, ridge: { u: 497, v: -434, h: 119, top: 143, w: 6.5 }, gate: { u: 472, v: -330, h: 106, top: 132, w: 7 }, beacon: { u: 500, v: -314, h: 136, top: 156, w: 7 } },
+    towers: { west: { d: 35, s: -30, h: 80, top: 122, w: 8 }, east: { d: 38, s: 33.5, h: 80, top: 126, w: 8.5 }, blood: { u: 391, v: -366, h: 99, top: 130, w: 7 }, bell: { u: 375, v: -503, h: 103, top: 131, w: 7.5 }, ridge: { u: 497, v: -434, h: 119, top: 143, w: 6.5 }, gate: { u: 472, v: -330, h: 106, top: 132, w: 7 }, beacon: { u: 500, v: -314, h: 136, top: 156, w: 7 },
+      spur: { d: 1, s: 72, h: 119.5, top: 136, w: 6.4 }, crow: { d: 31.5, s: 70, h: 131.5, top: 151, w: 6.4 } },   // 東崖兩座：左手邊的大岩壁原本是空的
     paths: {                                                               // 第二條路：[d, s, h]，w 半寬
       way2: { w: 2.3, p: [[3, 23, 80], [10, 34, 84], [15, 44, 89.6], [18, 48, 90]] },
       way3: { w: 2.2, p: [[25, 50, 90], [32, 48.5, 92.4], [40, 45, 95.6], [45, 42.5, 97]] },
@@ -43,7 +44,7 @@
   const boxD = (x, y, x0, x1, y0, y1) => Math.max(x0 - x, x - x1, y0 - y, y - y1), inTop = (d, s, m) => boxD(d, s, L.top.d0 + 1.6, L.top.d1, L.top.s0 + 1.2, L.top.s1) < m, wallBox = (d, s, m) => d > 25 - m && d < (s < -22 ? 41 : 45) &&   /* 西端 d 41 以後是灶院的地 */ s > L.wall.s0 - 1 - m && s < L.wall.s1 + m;
   const pads = [Object.assign({ f: 5 }, L.pen), Object.assign({ f: 4 }, L.link), Object.assign({ f: 8, soft: 1 }, L.yard), Object.assign({ f: 5, soft: 1 }, L.kitchen)];
   for (const q of L.falls) { const p = uv(q.d, q.s); q.u = p[0]; q.v = p[1]; pads.push({ u: q.u, v: q.v, r: q.r + .8, h: q.h - .35, f: 4 }); } { const q = L.towers.west; pads.push({ u: q.u, v: q.v, r: 5.6, h: 80, f: 4 }); }
-  for (const k of ['blood', 'bell', 'ridge']) { const q = L.towers[k]; pads.push({ u: q.u, v: q.v, r: q.w * .72, h: q.h, f: 4 }); }
+  for (const k of ['blood', 'bell', 'ridge', 'spur', 'crow']) { const q = L.towers[k]; pads.push({ u: q.u, v: q.v, r: q.w * .72, h: q.h, f: 4 }); }
 
   function height(u, v, h0) {
     const m = sst(0, 12, L.rect.v1 - v) * sst(0, 12, u - L.rect.u0); if (m <= 0) return h0;

@@ -1270,7 +1270,7 @@ ${XW?` if(rockW>.001){
   Ncl=carved;
   N=normalize(mix(N,carved,rockW));
  }`:''}
-${XW?' {float zf=xwFoot(p);if(zf>0.){rock=mix(rock,dot(rock,vec3(.36,.36,.28))*vec3(.80,.745,.86),zf*.88);alb=mix(alb,dot(alb,vec3(.36,.44,.20))*vec3(1.02,.92,1.02),zf*.40);}float mz=xwMoz(p);if(mz>0.){rock=mix(rock,dot(rock,vec3(.36,.36,.28))*vec3(.34,.325,.365),mz*.95);alb=mix(alb,dot(alb,vec3(.36,.44,.20))*vec3(.44,.425,.455),mz*.95);}}   // [XX ziyunfoot] [XX demon]\n':''} alb=mix(alb,rock,rockW);
+${XW?' {float zf=xwFoot(p);if(zf>0.){rock=mix(rock,dot(rock,vec3(.36,.36,.28))*vec3(.80,.745,.86),zf*.88);alb=mix(alb,dot(alb,vec3(.36,.44,.20))*vec3(1.02,.92,1.02),zf*.40);}float mz=xwMoz(p);if(mz>0.){rock=mix(rock,dot(rock,vec3(.36,.36,.28))*vec3(.265,.258,.30),mz*.95);alb=mix(alb,dot(alb,vec3(.36,.44,.20))*vec3(.335,.33,.37),mz*.95);}}   // [XX ziyunfoot] [XX demon]\n':''} alb=mix(alb,rock,rockW);
  float ndl=dot(N,uL);
  float toonG=smoothstep(-.02,.22,ndl);
  float toonR=clamp(ndl*1.08+.06,0.,1.);
@@ -2253,7 +2253,7 @@ void main(){if(vPos.y<uClipY)discard;
   float gn=vnoise(vPos.xz*.55+vSeed)*.7+vnoise(vPos.xz*1.9)*.3;
   vec3 grass=mix(vec3(.34,.56,.17),vec3(.47,.66,.21),gn);
   grass*=.92+.16*smoothstep(.55,.8,vnoise(vPos.xz*4.+vSeed*2.));      // tufts
-  ${XW?'grass=mix(grass,dot(grass,vec3(.36,.44,.20))*vec3(.92,.80,.84),xwFoot(vPos.xz)*.85);   // [XX ziyunfoot] low: caps in the colour of the ground there\n  {float mz=xwMoz(vPos.xz);grass=mix(grass,dot(grass,vec3(.36,.44,.20))*vec3(.60,.58,.56),mz*.95);alb*=mix(vec3(1.),vec3(.40,.385,.43),mz);}':''}
+  ${XW?'grass=mix(grass,dot(grass,vec3(.36,.44,.20))*vec3(.92,.80,.84),xwFoot(vPos.xz)*.85);   // [XX ziyunfoot] low: caps in the colour of the ground there\n  {float mz=xwMoz(vPos.xz);grass=mix(grass,dot(grass,vec3(.36,.44,.20))*vec3(.60,.58,.56),mz*.95);alb*=mix(vec3(1.),vec3(.32,.315,.36),mz);}':''}
   alb=mix(alb*(1.-capLip*.30),grass,cap);
  }
  alb=mix(alb,vec3(.38,.58,.19),moss*.85);
