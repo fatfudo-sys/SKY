@@ -6,14 +6,15 @@ const XX = window.XX, H = XX && XX.home, K = H && H.panel, PU = H && H.puppet, F
 const G = ['', '一品', '二品', '三品', '四品'], esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), snd = k => { try { H.place.snd(k); } catch (e) { /* audio */ } }, say = t => { try { XX.ui.toast(t); } catch (e) { /* hud */ } };
 const field = (p, w) => ({ parts: [{ k: 'field', opt: { g: p.tier, el: p.el } }, { k: 'f_sign', x: -.84, z: .84, opt: { el: p.el, g: p.tier, yaw: -Math.PI / 4 } }].concat(w == null ? [] : [{ k: 'pt_puppet', x: .12, z: .10, y: .09, opt: { who: w, fig: 1 } }]), pk: 'pfd' + p.tier + p.el + (w == null ? '' : 'w' + (w & 1)) });
 const nm = p => p.name.replace(/^院中..田・/, '田・').replace(/^院中/, ''), left = s => s < 60 ? '快熟了' : s < 3600 ? Math.ceil(s / 60) + ' 分鐘' : (s / 3600).toFixed(1) + ' 小時';
+const card = (p, w) => { const st = F.cropOf(p); return st ? { icon: st.crop } : field(p, w); };      // 種著東西的看作物，空田看田與照看的傀儡
 const now = p => { const st = F.cropOf(p); return !st ? '空著' : F.isRipe(p) ? F.crops[st.crop].name + '，熟了' : F.crops[st.crop].name; };
 const act = r => { snd('put'); void r; K.refresh(); };
 
 function fields() {
   F.sync(); const A = F.plots.filter(p => p.home), R = [], own = PU.fields(); if (!PU.n()) return [{ empty: '傀儡台收起來了。到「佈置」把它擺回院子裡，兩具傀儡才會出來做事。' }]; if (!A.length) return [{ empty: '院子裡還沒有田' }];
-  for (let w = 0; w < PU.n(); w++) { const L = own.filter(m => m.w === w); R.push({ sec: PU.NAMES[w] + '照看 ' + L.length + ' 塊', note: PU.KIND[w] + '・最多 ' + PU.PER[PU.lv()] + ' 塊' }); for (const m of L) { const p = m.p, k = PU.task(p), st = F.cropOf(p), c = PU.want(p), miss = !st && c && !k && !PU.seedN(c); R.push(Object.assign({ key: p.id, name: nm(p), sub: st ? now(p) : miss ? '缺種子' : c ? '等著種' : '不知道種什麼', cls: miss ? 'no' : st && F.isRipe(p) ? 'ok' : '', badge: st && F.isRipe(p) ? '熟' : '' }, field(p, w))); } }
+  for (let w = 0; w < PU.n(); w++) { const L = own.filter(m => m.w === w); R.push({ sec: PU.NAMES[w] + '照看 ' + L.length + ' 塊', note: PU.KIND[w] + '・最多 ' + PU.PER[PU.lv()] + ' 塊' }); for (const m of L) { const p = m.p, k = PU.task(p), st = F.cropOf(p), c = PU.want(p), miss = !st && c && !k && !PU.seedN(c); R.push(Object.assign({ key: p.id, name: nm(p), sub: st ? F.elLabel(p.el) + '・' + now(p) : miss ? '缺種子' : c ? '等著種' : '不知道種什麼', cls: miss ? 'no' : st && F.isRipe(p) ? 'ok' : '', badge: st && F.isRipe(p) ? '熟' : '' }, card(p, w))); } }
   const rest = A.filter(p => !PU.of(p.uid)), D = PU.data(), me = rest.filter(p => D.off[p.uid]), ex = rest.filter(p => !D.off[p.uid]);
-  if (me.length) R.push({ sec: '自己來 ' + me.length + ' 塊' }, ...me.map(p => Object.assign({ key: p.id, name: nm(p), sub: now(p) }, field(p)))); if (ex.length) R.push({ sec: '顧不到的 ' + ex.length + ' 塊', note: '離傀儡台最近的先顧' }, ...ex.map(p => Object.assign({ key: p.id, name: nm(p), sub: now(p) }, field(p)))); return R;
+  if (me.length) R.push({ sec: '自己來 ' + me.length + ' 塊' }, ...me.map(p => Object.assign({ key: p.id, name: nm(p), sub: now(p) }, card(p)))); if (ex.length) R.push({ sec: '顧不到的 ' + ex.length + ' 塊', note: '離傀儡台最近的先顧' }, ...ex.map(p => Object.assign({ key: p.id, name: nm(p), sub: now(p) }, card(p)))); return R;
 }
 // 下一輪能種的：手上有種子的在前，同一行的在前
 function choices(p) { const w = PU.want(p); return Object.values(F.crops).filter(c => c.tier <= p.tier && c.seed && (PU.seedN(c) > 0 || w && w.id === c.id)).sort((a, b) => (b.el === p.el) - (a.el === p.el) || b.tier - a.tier).slice(0, 9); }

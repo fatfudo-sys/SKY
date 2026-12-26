@@ -6,10 +6,10 @@
 'use strict';
 const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home, CN = H && H.canal, F = XX && XX.farm, Kt = IN && IN.kit; if (!CN || !Kt || !Kt.farm) return;
 const { M, C, parts: Q } = Kt, { leaf, paint } = Kt.farm, rng = Q.rng, PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin, P = S.player, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], sst = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t)), rnd = Math.random;
-const WC = { wood: [.20, .66, .38], fire: [.92, .42, .22], earth: [.86, .66, .24], metal: [.66, .76, .80], water: [.16, .44, .74], balanced: [.52, .68, .54] }, SPR = [.28, .64, .62], DULL = [.34, .44, .44]; CN.W = el => WC[el] || SPR;
+const WC = { wood: [.20, .66, .38], fire: [.92, .42, .22], earth: [.86, .66, .24], metal: [.66, .76, .80], water: [.16, .44, .74], balanced: [.52, .68, .54] }, SPR = [.28, .64, .62], DULL = [.42, .58, .58]; CN.W = el => WC[el] || SPR;
 const ST = [1.10, 1.05, .95], ST2 = [.94, .88, .78], D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], KW = .085, HW = .165, KH = .085, WY = .036; let U = null;      // U：現在的渠 { R, bed, water, chunks, ox, oz }
 const paved = (x, z) => { const m = IN.floorMat(x, z); return !!m && m !== 'grass' && m !== 'dirt'; };
-const legCol = (R, k) => { const own = k ? WC[R.L[k - 1].el] : SPR, ok = k ? CN.fits(R.L[k - 1].el, R.L[k].el) : true; return { a: ok ? own : mix(own, DULL, .55), b: ok ? mix(own, WC[R.L[k].el] || SPR, .5) : DULL, g: ok ? k ? .62 : .34 : 0, ok }; };
+const legCol = (R, k) => { const own = k ? WC[R.L[k - 1].el] : SPR, ok = k ? CN.fits(R.L[k - 1].el, R.L[k].el) : true; return { a: ok ? own : mix(own, DULL, .55), b: ok ? mix(own, WC[R.L[k].el] || SPR, .34) : DULL, g: ok ? k ? .62 : .34 : 0, ok }; };
 
 function side(b, d, y, r, lod, t0, t1) {      // 一側的砌石：兩塊，縫落在不一樣的地方
   const alongX = d > 1, s = D4[d][alongX ? 1 : 0], c = s * (HW + KW / 2), q = lod ? 1 : .35 + r() * .3, L = t1 - t0; for (const [a, e] of q === 1 ? [[t0, t1]] : [[t0, t0 + L * q], [t0 + L * q, t1]]) { const h = KH + (r() - .5) * .022, w = e - a - .006, m = (a + e) / 2; b.mat(M.STONE, r() < .3 ? ST2 : ST, .88 + r() * .2); b.seed(r() * 255); if (alongX) b.box(m, y - .05, c, w, h + .05, KW, { ch: .012, a0: .55 }); else b.box(c, y - .05, m, KW, h + .05, w, { ch: .012, a0: .55 }); }
