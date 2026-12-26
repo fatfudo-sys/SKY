@@ -9,9 +9,13 @@ const FZ = 17, cz = x => FZ + .22 * sin(x * .62 + .6), hw = (x, W) => .82 + .10 
 const TY = .6;      // 坡田高
 
 // ---- 地 -----------------------------------------------------------------------------------------------------------------------------------
-SK.earth = function (b, W, Z, m, B, carve) {      // m：往前往左伸出去幾公尺；B：往山壁那兩邊；carve(x, z) → 往下挖多少
-  const st = LOW() ? .62 : qName === 'med' && W > 30 ? .54 : .42, nx = Math.ceil((W + m + B) / st), nz = Math.ceil((Z + m + B) / st); b.mat(M.SOIL).aux(1);
-  Q.surf(b, (i, j) => { const x = i * (W + m + B) - m, z = j * (Z + m + B) - B, o = Math.max(0, -x, z - Z); return [x, -.022 - .024 * Math.pow(o, 1.4) - .018 * n2(x * 1.3, z * 1.3) - carve(x, z), z, x, z]; }, nx, nz, true);
+SK.earth = function (b, W, Z, m, B, carve, skip) {      // m：往前往左伸出去幾公尺；B：往山壁那兩邊；carve(x, z) → 往下挖多少；skip(x0, z0, x1, z1) 為真的那一格不做（臺地蓋著）
+  // 平的地方一格兩公尺；有水道、池子的格子才細分。細格的高低照粗格內插，兩邊接得起來
+  const st = LOW() ? .62 : qName === 'med' && W > 30 ? .54 : .42, k = Math.max(3, Math.round(1.9 / st)), T = st * k, nx = Math.ceil((W + m + B) / T), nz = Math.ceil((Z + m + B) / T), Y = (x, z) => { const o = Math.max(0, -x, z - Z); return -.022 - .024 * Math.pow(o, 1.4) - .018 * n2(x * 1.3, z * 1.3); }; b.mat(M.SOIL).aux(1);
+  for (let q = 0; q < nz; q++) for (let p = 0; p < nx; p++) {
+    const x0 = p * T - m, z0 = q * T - B, x1 = x0 + T, z1 = z0 + T; if (skip && skip(x0, z0, x1, z1)) continue; let d = 0; for (let e = -1; e <= k + 1 && !d; e++) for (let f = -1; f <= k + 1; f++) if (carve(x0 + f * st, z0 + e * st) > .001) { d = 1; break; }
+    const a = Y(x0, z0), c = Y(x1, z0), e = Y(x0, z1), f = Y(x1, z1), n = d ? k : 1; Q.surf(b, (i, j) => { const x = x0 + i * T, z = z0 + j * T; return [x, (a * (1 - i) + c * i) * (1 - j) + (e * (1 - i) + f * i) * j - (d ? carve(x, z) : 0), z, x, z]; }, n, n, true);
+  }
 };
 const carve = W => (x, z) => { const h = hw(x, W); return .52 * sst(h + .22, h - .30, Math.abs(z - cz(x))); };
 
@@ -44,7 +48,7 @@ const scene = (b, o, lod) => {
     run(X0 + .1, Z0 + .1, X0 + .1, Z1 - .1); run(X0 + .1, Z1 - .1, W + .4, Z1 - .1); run(17, Z0 + .1, X0 + .1, Z0 + .1); run(W + .3, Z0 + .1, 18.5, Z0 + .1); run(17.02, 9.5, 17.02, Z0); run(18.48, Z0, 18.48, 9.5);
     for (let i = 0; i < (low ? 26 : 80); i++) { const x = X0 + .3 + r() * (W - X0 - .3), z = Z0 + .3 + r() * (Z1 - Z0 - .6); if (x > 17.3 && z > 9.7 && z < 14.8 || x > 16.8 && x < 18.7 && z < 9.7) continue; SK.grass(b, x, TY, z, .16, low ? 4 : 7, r); } }
 };
-IN.kind('h_huang', { layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, contact: 0, noFade: 1, lod: 1, key: o => o.W + '', build: scene });
+IN.kind('h_huang', { tile: 8, layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, contact: 0, noFade: 1, lod: 1, key: o => o.W + '', build: scene });
 // 石室的頂：山石蓋著，長了草；用同一個高度函式，兩進接得起來
 const dome = (x, z, W) => { const u = clamp((x - 14.6) / .9, 0, 1), f = clamp((7.95 - z) / 1.5, 0, 1); return 2.55 + (2.1 + 1.5 * n2(x * .7, z * .6)) * sst(0, .55, f) * (.30 + .70 * sst(0, 1, u)) + .9 * (fb(x * 1.1, z * 1.1) - .5) * sst(0, .3, f) + 1.5 * sst(5, -1, z) + .6 * sst(W - 2, W, x); };
 const caveRoof = (x0, x1, W) => (b, h, lod) => {

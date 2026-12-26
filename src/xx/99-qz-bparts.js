@@ -49,7 +49,7 @@ P.roof=function(b,lod,R){
         if(up>.05)low=s=>{let e=0;for(const u of[.15,.3,.45,.6,.75,.88])e=Math.max(e,(lerp(yi,Y(s,0)-thk,u)-(Y(s,iv(lerp(id,D(0),u)))-.055))/ (1-u));return Math.min(e,.6);};}
       for(let i=0;i<m;i++){const s0=i/ m*2-1,s1=(i+1)/ m*2-1,A=Q(s0,0),B=Q(s1,0),lo=p=>[p[0],p[1]-thk,p[2]],C=s=>{const q=s*iw,k=gb?Math.abs(s)*(ew/ hw):1,qq=gb?s*ew:q,yc=yi-low(s);return lr?[sg*id,yc,-sg*qq]:[sg*qq,yc,sg*id];};
         b.face(lo(A),lo(B),B,A,0,0,1,.7,.9);b.cl=0;const f=b.face(C(s0),C(s1),lo(B),lo(A),0,0,1,.42,.72);if(s0+s1>0&&up>.05){b.ni-=6;b.T(f,f+1,f+3);b.T(f+1,f+2,f+3);}}      // 右半邊換一條對角線：不然斜線從裡端直上翹角，會穿出瓦面
-      if(L0&&!th){ // 椽：圓椽一層，官式再加方飛子
+      if(L0&&!th&&!(R.hid&&R.hid.includes(side))){ // 椽：圓椽一層，官式再加方飛子
         const nr=Math.round(2*E/ .31),wi=iw;b.mat(M.WOOD,R.raft||wood);for(let i=0;i<nr;i++){const q=-E+(i+.5)*2*E/ nr,aq=Math.abs(q),lim=gb?1e9:wi-.9,qi=aq<lim?q:Math.sign(q)*(lim+(aq-lim)/ (E-lim)*.9),s=q/ E,e=Q(s,.035);const ya=yi-.02-low(s),ai=lr?[sg*(id-.12),ya,-sg*qi]:[sg*qi,ya,sg*(id-.12)];b.seed(i*7);b.pole(ai,[e[0],e[1]-thk-.035,e[2]],.042,.038,R.slim?3:5,R.slim?0:2,.62);
           if(rich&&!(R.slim&&i&1)){const f=Q(s,-.035);b.beam([lerp(ai[0],e[0],.55),lerp(ai[1],e[1]-thk,.55)-.01,lerp(ai[2],e[2],.55)],[f[0],f[1]-thk-.015,f[2]],.06,.06,{ao:.75});}}
       }else if(L0&&th){b.mat(M.BAMBOO);for(let i=0;i<2*E/ .5;i++){const q=-E+(i+.5)*.5,e=Q(q/ E,.03);b.pole(lr?[sg*id,yi,-sg*q]:[sg*q,yi,sg*id],[e[0],e[1]-thk,e[2]],.03,.026,4,2,.6);}}
@@ -60,7 +60,7 @@ P.roof=function(b,lod,R){
       return;
     }
     // 瓦壟（筒瓦）＋ 瓦當、滴水
-    const NA=SL<1?3:4,r0=sp*.27,r=rng((R.sd||3)/ 257+side*.17);b.mat(M.RIB,tint);b.seed(R.sd||9);
+    const NA=SL<1||R.slim?3:4,r0=sp*.27,r=rng((R.sd||3)/ 257+side*.17);b.mat(M.RIB,tint);b.seed(R.sd||9);
     for(let i=0;i<n;i++){
       const q=-E+(i+.5)*sp,aq=Math.abs(q);let t9=t1;if(!gb){if(lr)t9=sk?Math.min(1,(ed-aq)/ (ed-idz)):1-aq/ ed;else t9=xie?(aq<wg?1:(ew-aq)/ (ew-wg)*tc):aq<=rw?1:(ew-aq)/ (ew-rw);t9=Math.min(t9,t1);}if(t9-t0<.04)continue;
       const nt=Math.max(1,Math.ceil((t9-t0)*Math.min(R.slim?5:8,SL*(R.slim?1.5:2.6)))),i0=b.nv,j0=(r()-.5)*.014,u0=q/ sp+odd;b.need((nt+1)*(NA+1)+40,nt*NA*6+60);let pv=null;
@@ -85,11 +85,13 @@ P.roof=function(b,lod,R){
     const xe=gb?ew:rw,Nb=far?3:7,bw=th?.10:rich?.30:.20;b.mat(M.PLANK,R.barge||wood);
     for(const sz of[-1,1])for(let j=0;j<Nb;j++){const t0=lerp(gb?0:tc,1,j/ Nb),t1=lerp(gb?0:tc,1,(j+1)/ Nb),y0=yE+rh*pf(t0)+lift(1,t0)-.02,y1=yE+rh*pf(t1)+lift(1,t1)-.02,z0=sz*ed*(1-t0),z1=sz*ed*(1-t1),xx=sx*(xe-.02);const A=[xx,y0-thk-bw,z0],B=[xx,y1-thk-bw,z1],C=[xx,y1,z1],D=[xx,y0,z0];if(sx*sz>0)b.face(A,B,C,D,0,0,1,.95,.85);else b.face(B,A,D,C,0,0,1,.95,.85);
       if(!far){const xi=xx-sx*.05,A2=[xi,A[1],z0],B2=[xi,B[1],z1],C2=[xi,C[1]-.04,z1],D2=[xi,D[1]-.04,z0];if(sx*sz>0){b.face(B2,A2,D2,C2,0,0,1,.5,.4);b.face(B,A,A2,B2,0,0,1,.6);}else{b.face(A2,B2,C2,D2,0,0,1,.5,.4);b.face(A,B,B2,A2,0,0,1,.6);}}}
-    if(L0&&!th){b.mat(M.PLANK,R.barge||wood);const y=y9+lift(1,1)-thk-bw+.05,x=sx*(xe+.005),s=rich?1.35:1;const q=[[0,0],[.12,-.03],[.15,-.16],[.07,-.24],[.11,-.34],[0,-.50],[-.11,-.34],[-.07,-.24],[-.15,-.16],[-.12,-.03]].map(p=>[x,y+p[1]*s,p[0]*s*sx*-1]);for(let i=1;i<q.length-1;i++)b.tri(q[0],q[i+1],q[i]); // 懸魚
+    if(R.gorn&&lod<2&&sx<0){b.push(-xw-.02,base,0,-Math.PI/2);R.gorn(b,y9-base-.2,ed*(1-tA),lod);b.pop();} // 山花
+    if(L0&&!th){if(R.gorn)b.mat(M.CERAMIC,[.94,.72,.34]).aux(0);else b.mat(M.PLANK,R.barge||wood);const y=y9+lift(1,1)-thk-bw+.05,x=sx*(xe+.005),s=rich?1.35:1;const q=[[0,0],[.12,-.03],[.15,-.16],[.07,-.24],[.11,-.34],[0,-.50],[-.11,-.34],[-.07,-.24],[-.15,-.16],[-.12,-.03]].map(p=>[x,y+p[1]*s,p[0]*s*sx*-1]);for(let i=1;i<q.length-1;i++)b.tri(q[0],q[i+1],q[i]); // 懸魚
       if(gb){b.mat(M.WOOD,wood);for(const t of[tw,.62,1])for(const sz of t===1?[1]:[-1,1]){const z=sz*ed*(1-t),y=yE+rh*pf(t)-thk-.13;b.pole([sx*(hw-.1),y,z],[sx*(ew-.06),y+.03,z],.085,.085,7,2,.7);}}} // 槫頭
   }
   // 正脊與戧脊、垂脊
   const RC=R.rtint||TC.ridge,rx=rw+(gb?-.05:.12);
+  if(R.fine&&P.fineRidge&&!th&&lod<2){P.fineRidge(b,lod,R,{rx,y9,rw,wid,dep,Y,skirt:sk,hip:R.kind==='hip'||sk?[0,1]:xie?[0,tc]:null,gable:xie?[tc,rw-.12]:gb?[0,ew-.10,.8]:null});return;}   // 洞府的屋脊
   if(!sk)mainRidge();if(lod===3||th||far&&!up)return;
   function mainRidge(){
   if(th){ // 草脊：壓脊草束＋竹夾

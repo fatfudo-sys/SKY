@@ -50,8 +50,8 @@ F.soil = function (id, el) { const p = F.plotById(id), q = F.canSoil(); if (!p |
 const SPOT = { cabin: [], huang: [[21.5, 11], [21.5, 13.5]], xuan: [[9.5, 26], [12, 26], [24.5, 27], [27, 27], [29.5, 27], [24.5, 29.5], [27, 29.5], [29.5, 29.5], [21.5, 11], [21.5, 13.5]],
   // 地階：先補原定的二十二塊，再右邊那一畦的第三行、左下八塊，擴地以後是門裡與工房南邊
   di: [[11.5, 11], [14, 11], [11.5, 13.5], [14, 13.5], [18.75, 11], [21.25, 11], [23.75, 11], [18.75, 13.5], [21.25, 13.5], [23.75, 13.5], [9.5, 21], [12, 21], [9.5, 23.5], [12, 23.5], [4.5, 21], [7, 21], [4.5, 23.5], [7, 23.5], [20.25, 24.5], [22.75, 24.5], [20.25, 27], [22.75, 27], [25.25, 24.5], [25.25, 27], [12, 27], [9.5, 27], [7, 27], [4.5, 27], [12, 29.5], [9.5, 29.5], [7, 29.5], [4.5, 29.5], [12, 38], [9.5, 38], [7, 38], [4.5, 38], [12, 40.5], [9.5, 40.5], [7, 40.5], [4.5, 40.5], [38, 31], [40.5, 31], [38, 33.5], [40.5, 33.5]] };
-const DEED = { town: 1, outer: 1, inner: 1 };
-F.deeds = () => F.plots.filter(p => DEED[p.zone] && (p.zone !== 'inner' || tierNo() >= 3) && !F.state.moved[p.id] && F.canUsePlot(p).ok);      // 拿得到、還沒落地的
+const DEED = { town: 1, outer: 1, inner: 1, heaven: 1 };
+F.deeds = () => F.plots.filter(p => DEED[p.zone] && (p.zone !== 'inner' || tierNo() >= 3) && (p.zone !== 'heaven' || tierNo() >= 4) && !F.state.moved[p.id] && F.canUsePlot(p).ok);      // 拿得到、還沒落地的
 F.deedRoom = () => { const t = H.tier(); return t.no ? Math.max(0, t.field[1] - t.fields) : 0; };
 F.deedN = () => Math.min(F.deedRoom(), F.deeds().length);
 const bak = () => { try { const k = (XX.save.key || 'sky') + '_farm_v2'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ t: Date.now(), farm: F.state, field: H.state().field })); } catch (e) { /* storage */ } };
@@ -69,7 +69,7 @@ F.claim = function () {      // 站在自己院子裡時：該有的田補齊，
 // 自己從「佈置 → 靈田」擺的那幾塊：收起佈置時認領田契
 function manual() { const over = H.owned('field') - H.tier().fields, D = F.deeds(); if (over <= 0) return 0; const s = H.state(), U = s.objs.filter(q => q[1] === 'field').map(q => q[0]).concat(s.store.furn.field || []).sort((a, b) => b - a); let n = 0; for (let i = 0; i < over && D.length; i++) { const r = redeem(D.shift()), u = U[i], c = s.field[u] || {}; s.field[u] = Object.assign(c, { el: r.el, g: Math.max(r.g, c.g | 0) }); n++; } if (n) { F.saveState(); H.save(true); F.sync(); F.changed(); } return n; }
 if (H.items.field) { const g0 = H.items.field.grant; H.items.field.grant = () => g0() + F.deedN(); H.items.field.name = '靈田'; H.items.field.text = '四格見方。塊數看洞府幾階；品級到育苗棚升。種著東西時只能搬，不能收'; }
-const ZN = { town: '鎮西園圃', outer: '外門藥圃', inner: '內門五行靈園' };
+const ZN = { town: '鎮西園圃', outer: '外門藥圃', inner: '內門五行靈園', heaven: '聽濤仙田' };
 let wait = 0; XX.on('interiorEnter', () => { wait = 2.2; }); XX.on('homeExpanded', () => { wait = 2.2; });
 XX.on('homePlace', on => { if (!on && H.isHome()) { const n = manual(); if (n) say(n + ' 張田契落地，換成院子裡的田了'); wait = .8; } });
 XX.reg('tick', Object.assign(function fieldDeeds(dt) {
