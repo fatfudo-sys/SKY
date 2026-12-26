@@ -17,6 +17,7 @@ import '../people/clips_mo.js';
 import '../people/clips_yun.js';
 import '../people/clips_elders.js';
 import '../people/clips_foes.js';
+import '../people/clips_rivals.js';
 import { FEAR } from '../people/clips_fear.js';
 
 export const PEOPLE = {
@@ -199,6 +200,31 @@ export const PEOPLE = {
       nose: { name: '畫皮', h: 0.30, wide: 0.70, wing: 0, bridge: 0.70 }, lips: { name: '畫皮', w: 0.90, up: 0.50, lo: 0.50, curve: 0, bow: 0.2 }, paint: { blush: 0, plane: 0, lip: 0, shadow: 0 } },
     colors: { skin: '#f6f2ec', hair: '#17151a', hairTip: '#2c2930', iris: '#2a262c', a_main: '#fbf9f4', a_teal: '#8b8a92', a_navy: '#232027', hairband: '#b4303e', gold: '#b4303e' },
     hair: ['一筆墨', 'p_huapi:hair', []], outfit: ['宣紙衣', 'p_huapi:outfit', ['a_main', 'a_navy', 'a_teal', 'hairband']], stance: 'p_huapi_idle', gesture: 'p_huapi_peel', clips: { guard: 'p_huapi_guard', palm: 'p_huapi_guard', walk: 'p_huapi_walk', talk: 'p_huapi_talk' }, weapon: null },
+  /* 陸星河：青雲御劍宗首徒。左右一模一樣的臉、淺金的瞳；一條筆直的夜藍，星圖藏在袍子裡面 */
+  lu: { name: '陸星河', age: 22, base: 'mYouth', H: 1.82, build: { leg: 0.018, sh: 1.0, ch: 0.96, wa: 0.94, hp: 0.94, dp: 0.95, lm: 0.95, nk: 0.94, head: 0.975 },
+    face: { shape: { apple: 0.6, inner: 2.6, socket: 3.4, zygoma: 1.6, brow: 2.2, nasion: 2.8, hollow: 0.4, chin: 2.8, chinW: 9, groove: 1.8, jaw: 0.6 }, long: 1.050, chin: 1.06, jaw: 0.965, cheek: 0.980, temple: 0.990, edge: 0.003, gap: 0.0006, low: 0,
+      lids: { name: '陸星河', ...lid(-19.0, -1.6, 22.6, 0.6, 9.4, 0.50, 8.6, 0.50), iris: [12.2, 13.2], crease: 3.4, close: 6.6, lash: [1.0, 0.5, 0.6, 0.5] },
+      brow: { name: '陸星河', path: [[-16.0, 23.4], [-8, 24.6], [1, 25.4], [11, 25.6], [20, 25.0], [28, 23.4]], half: 1.45, soft: 0.2 },
+      nose: { name: '陸星河', h: 1.02, wide: 0.84, wing: 0.1, bridge: 1.10 }, lips: { name: '陸星河', w: 0.92, up: 0.84, lo: 0.96, curve: 0.4, bow: 0.7 }, paint: { blush: 0.03, plane: 0.9, contour: 0.06, lip: 0.56, lipC: '#b9706c', shadow: 0.24 } },
+    colors: { skin: '#f8e6da', hair: '#22305c', hairTip: '#4a63a8', brow: '#1f2844', iris: '#dcbb62', a_navy: '#2c3d7c', a_main: '#eef1f6', a_teal: '#1f2c60', hairband: '#eef1f6', gold: '#c3cddd' },
+    hair: ['墨藍半束', 'p_lu:hair', ['hairband']], outfit: ['夜藍直袍', 'p_lu:outfit', ['a_navy', 'a_main', 'gold']], more: { bare: ['還沒借錢的時候', 'p_lu:bare', ['a_navy', 'a_main', 'gold']] },
+    stance: 'p_lu_idle', gesture: 'p_lu_star', clips: { sword_guard: 'p_lu_guard' }, weapon: { id: 'zhuixing', tier: 0 } },
+  /* 洛清漪：玄水宗聖女。小臉、大而靜的眼；上寬下收像一滴水，腳下一圈水紋，髮上的水珠不落 */
+  luo: { name: '洛清漪', age: 25, base: 'fAdult', H: 1.66, build: { leg: 0.012, sh: 0.97, ch: 0.96, wa: 0.96, hp: 0.96, dp: 0.96, lm: 0.95, nk: 0.92, head: 0.965 },
+    face: { shape: { apple: 1.8, inner: 1.6, zygoma: 0.6, socket: 2.2, hollow: 0, brow: 0.8, nasion: 1.4, chin: 2.6, chinW: 7, groove: 1.6 }, long: 0.990, chin: 0.98, jaw: 0.965, cheek: 1.000, temple: 1.000, edge: 0.004, gap: 0.0014, eyeK: 1.04, low: -1.0,
+      lids: { name: '洛清漪', ...lid(-19.2, -3.0, 22.4, -1.0, 12.0, 0.50, 9.4, 0.50), iris: [14.0, 15.4], crease: 3.6, close: 7.8, lash: [1.35, 0.5, 0.9, 0.8] },
+      brow: { name: '洛清漪', path: [[-14.5, 26.6], [-7, 28.0], [1, 28.8], [10, 28.4], [18, 26.6], [25, 23.8]], half: 1.10, soft: 0.8 },
+      nose: { name: '洛清漪', h: 0.88, wide: 0.82, wing: 0.1, bridge: 0.94, up: 0.0010 }, lips: { name: '洛清漪', w: 0.80, up: 0.98, lo: 1.10, curve: 0.8, bow: 1.1 }, paint: { blush: 0.18, plane: 0.5, lip: 0.72, lipC: '#cf7f90', shadow: 0.22 } },
+    colors: { skin: '#f6e8e6', hair: '#142a32', hairTip: '#2f6a74', brow: '#2a4148', iris: '#4c9aa8', a_teal: '#5fa9ad', a_main: '#e9e9f2', a_navy: '#a99bcd', hairband: '#a99bcd', gold: '#cfd9e4', jade: '#8fd0d6' },
+    hair: ['水珠長髮', 'p_luo:hair', []], outfit: ['水滴衣', 'p_luo:outfit', ['a_teal', 'a_main', 'a_navy', 'gold']], stance: 'p_luo_idle', gesture: 'p_luo_peek', clips: { palm: 'p_luo_palm', guard: 'p_luo_guard' }, weapon: null },
+  /* 葉驚鴻：青嵐劍閣少主，每天掃三百級石階。細長臉、認真的圓眼、單眼皮；掃帚橫揹，劍插在柄裡 */
+  ye: { name: '葉驚鴻', age: 24, base: 'mYouth', H: 1.80, build: { leg: 0.016, sh: 1.0, ch: 0.95, wa: 0.93, hp: 0.95, dp: 0.94, lm: 0.97, arm: 1.02, nk: 0.93, head: 0.97 },
+    face: { shape: { apple: 0.2, inner: 3.0, socket: 3.0, zygoma: 2.6, brow: 1.8, nasion: 2.2, hollow: 2.2, chin: 3.2, chinW: 9, groove: 2.0, jaw: 0.4 }, long: 1.130, chin: 1.02, jaw: 0.910, cheek: 0.935, temple: 0.965, edge: 0, gap: -0.0004, low: 0.4, ear: 1.10,
+      lids: { name: '葉驚鴻', ...lid(-16.4, -1.4, 18.6, -0.6, 10.6, 0.50, 9.6, 0.50, 0.42), iris: [11.4, 12.2], crease: 0.6, close: 6.8, lash: [0.95, 0.1, 0.5, 0.3] },
+      brow: { name: '葉驚鴻', path: [[-15.5, 21.6], [-8.5, 24.4], [0, 26.4], [9, 27.4], [17.5, 26.8], [25, 24.6]], half: 2.05, soft: 0.25 },
+      nose: { name: '葉驚鴻', h: 1.10, wide: 0.92, wing: 0.3, bridge: 1.06 }, lips: { name: '葉驚鴻', w: 0.98, up: 0.78, lo: 0.90, curve: -0.2, bow: 0.6 }, paint: { blush: 0.10, plane: 1.0, contour: 0.20, lip: 0.46, lipC: '#b87a66', shadow: 0.26, nose: 0.2 } },
+    colors: { skin: '#f0d3b8', hair: '#1f1b18', hairTip: '#3d342c', iris: '#5b6a3c', a_teal: '#6f9660', a_main: '#dcdcd2', a_navy: '#3f5a40', hairband: '#d3ac58', gold: '#c9a660' },
+    hair: ['布巾髻', 'p_ye:hair', ['hairband']], outfit: ['掃階的短衫', 'p_ye:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold']], stance: 'p_ye_idle', gesture: 'p_ye_leaf', clips: { sword_guard: 'p_ye_guard' }, weapon: { id: 'saoye', tier: 0 } },
 };
 { const { zhou } = PEOPLE; PEOPLE.zhoux = { ...zhou, hair: ['墨方巾', 'p_zhou:fhair', zhou.hair[2]], outfit: ['鴿灰長衫', 'p_zhou:fake', zhou.outfit[2]], stance: 'p_zhoux_idle', gesture: 'p_zhoux_turn', clips: { walk: 'p_zhoux_walk' }, noBlink: true }; }
 
@@ -222,6 +248,9 @@ export const PEOPLE_LOAD = {
   p_zhou: () => import('../people/zhou.js'),
   p_mo: () => import('../people/mo.js'),
   p_yunlan: () => import('../people/yunlan.js'),
+  p_lu: () => import('../people/lu.js'),
+  p_luo: () => import('../people/luo.js'),
+  p_ye: () => import('../people/ye.js'),
   p_liu: () => import('../people/liu.js'),
   p_hanli: () => import('../people/hanli.js'),
   p_xuesha: () => import('../people/xuesha.js'),

@@ -105,7 +105,7 @@ function scabbard(id, d, T, parts) {
     if (out && !main) { { const F = folds(f.part), k = pin(Math.max(0, nt)); for (const i of q.v) F[i] = k; } } else if (!main) for (let i = 0; i < inside.length; i += 3) if (inside[i] > 0) grow(inside[i], inside[i + 1], inside[i + 2]); }
   // 滑動時每一段刃都要通過它上方的鞘：寬、厚都由尖往口遞增
   for (const a of [L, R, Z]) for (let i = N - 1; i >= 0; i--) a[i] = Math.max(a[i], a[i + 1]); const l = spread(L, 3), r = spread(R, 3), z = spread(Z, 4), get = (a, t) => { const f = clamp(t / len * N, 0, N - 1e-6), i = Math.floor(f); return a[i] + (a[i + 1] - a[i]) * (f - i); }, body = Math.max(.0088, .0072 + .0002 * T);
-  const at = (t) => { const a = get(l, t), b = get(r, t), u = clamp(t / len), q = smooth(1 - .024 / len, 1, u), k = Math.sqrt(Math.max(0, 1 - q * q * .55)); return { c: (b - a) / 2, w: ((a + b) / 2 + GAP + WALL) * k, z: Math.max(body, get(z, t) + GAP + WALL * .9) * (.72 + .28 * k) }; };
+  const at = (t) => { const a = get(l, t), b = get(r, t), u = clamp(t / len), q = smooth(1 - .024 / len, 1, u), k = Math.sqrt(Math.max(0, 1 - q * q * .55)); return { c: (b - a) / 2, w: ((a + b) / 2 + GAP + WALL) * k, z: st.round ? ((a + b) / 2 + GAP + WALL) * k : Math.max(body, get(z, t) + GAP + WALL * .9) * (.72 + .28 * k) }; };
   /** 鞘內的空腔（給測試）：[最小 r, 最大 r, 半厚] */
   const room2 = (t) => { const s = at(clamp(t, 0, len)); return [s.c - s.w + WALL, s.c + s.w - WALL, s.z - WALL * .9]; };
   const geo = build(id, st, d, T, A, at, len, tip); return { raw: geo.raw, mouth, end: A.at(len)[1], len, t: Math.max(at(0).z, at(len * .3).z), arc: A, depth: tip, at, room: room2, mounts: geo.mounts, throat: geo.throat, pivots, open: false };
@@ -152,6 +152,7 @@ function build(id, st, d, T, A, at, len, tip) {
   // 刻痕：朝外那面一道一道並排，五道一組，最新的一道還沒上色（柳青霜）
   if (st.notch) for (const sg of [1, -1]) for (let i = 0; i < st.notch; i++) { const t = t2 + .040 + i * .0092 + Math.floor(i / 5) * .007, w = at(t).w * (.52 + .10 * Math.sin(i * 2.7)), k = .0022 * Math.sin(i * 1.9), on = face(sg); if (t < len - .06) out.push(strip((x, y) => { const p = on(x, y); return [p[0] + p[3] * .0005, p[1] + p[4] * .0005, p[2] + p[5] * .0005, p[3], p[4], p[5]]; }, Array.from({ length: 5 }, (_, j) => [w * (j / 2 - 1), t + k * (1 - j / 2)]), { w: .0024, seg: 4, groove: 0, lift: .0010, fin: fin('wood', { c: i === st.notch - 1 ? '#f6ead0' : '#e8b48a' }), smoothPath: false })); }
   if (T) deco(st.deco, T, { out, face, at, len, a: t2 + .030, b: len - .055 - .010 * T, up: [.045 + .004 * T, t1 - .014], trim, silver });
+  st.extra?.(out, { A, len, at, skin }); // 鞘上另外接的東西（掃帚的帚頭）
   return { raw: join(out), mounts, throat: .055 };
 }
 const wrapOf = (st) => [st.wrap?.[0] || 'hemp', { c: st.wrap?.[1] || '#8d7650' }], lum = (h) => { const c = new GX.Color(h); return c.r * .3 + c.g * .6 + c.b * .1; }, sat = (h) => { const c = new GX.Color(h), a = Math.max(c.r, c.g, c.b); return a ? 1 - Math.min(c.r, c.g, c.b) / a : 0; };

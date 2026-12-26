@@ -161,8 +161,16 @@ XX.fine.names[33] = 'fear';                           // 新的 figKit 編號
 ## 柳青霜、韓厲、血煞真人、畫皮使
 
 - 四人各有自己的檔（`people/liu.js`、`hanli.js`、`xuesha.js`、`huapi.js`），動作都在 `people/clips_foes.js`。
-- 柳青霜的佩劍 `qingdaijian`：鞘的 `notch: 23` 是鞘上刻痕的道數（`sword/sheath.js`），五道一組。小動作 `p_liu_nick` 用拇指甲再刻一道。
+- 柳青霜的佩劍 `qingdaijian`：鞘的 `notch: 23` 是鞘上刻痕的道數（`sword/sheath.js`），五道一組。小動作 `p_liu_nick` 是咬指甲，被人看見就把手藏到背後。
 - 韓厲沒有正式兵器，雙匕首長在衣服上（骨頭 `hl_dagL/R`）：平時交叉插在後腰，片段寫 `carry: 1` 才反握在手。人物表的 `odd` 讓左眼小一點。半塊腰牌掛在骨頭 `hl_pai`。
 - 血煞真人的 `lag: 0.40`：影子慢這麼多秒。`51-hero-body.js` 的 `lagging(g)` 替他的骨架留一小串過去的矩陣，畫投影時換上舊的那一份，畫完換回來。每幀只多傳一次骨骼貼圖，沒有新的著色器；別人都不受影響。鬢角的血紋是臉上標記 `k_xuewen`。
 - 畫皮使的白面是一張貼在臉前的紙（九節骨頭 `hp_peel0`–`8`），`head.userData.peel = { p, hand }` 決定揭到哪裡；底下另有一張畫好的臉。`p_huapi_idle` 會疊上 `head.userData.copy`：49 的 `mime()` 每幀把主角 0.7 秒前的姿勢交給他（六公尺內、主角在他面前、他閒著的時候），左右相反。
 - 單獨畫兩點的 `strip()` 會沉進弧面，看不見；刻痕這類短線至少給五點。
+
+## 陸星河、洛清漪、葉驚鴻
+
+- 陸星河（`people/lu.js`）：`lu_outfit`（胸前有絲帕與一文錢）與 `lu_bare`；`luAlt` 看支線 s16 走過第一步沒有。星圖是下襬的 `lining`（固定色貼圖 `sky`），會閃的十二顆星是貼在裙裡鏈骨上的小片（骨 `lu_g0..11`），走得越快閃得越急，沒有新的著色器。
+- 洛清漪（`people/luo.js`）：水紋是 `ink.js` 的 `ripples(ctx, { name, n, r, mat })`，回傳 `go(世界座標, 大小, 秒)`；走路時每次落腳踩出一圈，站著每 1.5 秒一圈。站在台階上時水紋會被台階擋掉一部分。
+- 葉驚鴻（`people/ye.js`、`people/saozhou.js`）：兵器 `saoye`，竹柄是劍柄、另一截竹竿連帚頭是鞘。鞘的 `style.round`＝圓鞘，`style.extra(out, { A, len, at, skin })`＝在鞘上另外接東西。落葉由頭骨的 `userData.leaf` 控制（0..1 飄下、1..2 停在左掌、0 收起）。
+- 揹法：`CARRY.cross` 橫在背後，`CARRY.plumb` 筆直貼背；`dye` 是揹帶改色。長鬢 `fall` 的 `gap` 是離胸口的距離（披肩厚的人要加）。
+- 站姿、小動作、守勢都在 `people/clips_rivals.js`。遠看的銅錢與掃帚用 `add: [['at', …]]` 拼（見 figures.md「第二級人物」）。

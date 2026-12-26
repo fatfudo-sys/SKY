@@ -34,6 +34,8 @@ const CARRY = {
 const LAP = { at: [0, 0.205, 0.185], q: new Q4().setFromRotationMatrix(new GX.Matrix4().makeBasis(new V3(0, 0, -1), new V3(1, 0, 0), new V3(0, -1, 0))) };
 /** 御劍時能自己當飛劍踏的類別；其餘（棍、杖、大刀、拳套）另召一把飛劍，自己的兵器留在背後或手上 */
 const RIDE = new Set(['sword', 'saber', 'long']), STEED = { jingang: 'gujian', hupo: 'taisu', tiancan: 'xingque', qimei: 'mujian', dinghai: 'gujian', xizhang: 'gujian', longshou: 'panlong', yulian: 'taisu', dadao: 'gujian', zhenbi: 'mujian' };
+CARRY.plumb = { ...CARRY.back, at: [-0.030, 1.330, -0.112], a: [0.0, -0.998, -0.06], x: [1, 0, 0], dye: '#22305f' }; // 陸星河：貼著背脊筆直一條
+CARRY.cross = { ...CARRY.back, at: [-0.390, 1.290, -0.150], a: [0.996, 0.088, 0], x: [-0.088, 0.996, 0] }; // 葉驚鴻：掃帚橫在背後，和身子成十字
 CARRY.hook = { ...CARRY.hip, a: [0.34, -0.60, -0.72] }; // 彎刀的刃大幅上勾：刀身放陡，尖端才不會橫著伸到身後
 /** 舞袖三式：劍氣沿手的軌跡 [起, 迄, 哪隻手]、揮動的傾斜 */
 export const SWING = { attack1: [0.17, 0.50, 'R'], attack2: [0.18, 0.56, 'L'], attack3: [0.34, 0.60, 'R'] }, SLANT = { attack1: -0.5, attack2: 0.5, attack3: -0.62 };
@@ -216,7 +218,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   /** 依目前的服裝、體型重做揹帶。拖動體型滑桿時等停手再做 */
   function strapOn(dt) {
     const k = W.dressed, now = W.state.id + T_(); if (k && dressFor === now && dressKey === fairy.springs) return; if (dressSeen !== fairy.springs) { dressSeen = fairy.springs; dressT = 0; } if (k && dressFor === now && (dressT += dt) < 0.2) return; dressT = 0; dressKey = fairy.springs; dressFor = now;
-    const g = G0(), q = carry(pose(), true); W.dress(makeHarness(rig, W.sheathInfo, { ...q, s: g.S }, { hip: g.carry === 'hip', left: LEFT, T: T_(), pal: W.sheathInfo.pal, light: fairy.look.outfit === 'susha', key: fairy.springs }));
+    const g = G0(), q = carry(pose(), true); W.dress(makeHarness(rig, W.sheathInfo, { ...q, s: g.S }, { hip: g.carry === 'hip', left: LEFT, T: T_(), pal: W.sheathInfo.pal, light: fairy.look.outfit === 'susha', key: fairy.springs, dye: CARRY[g.carry]?.dye }));
   }
   const shown = () => !bare && object.visible && fairy.object.visible;
   function place(dt) {
