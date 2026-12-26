@@ -134,6 +134,8 @@ HOME.find('field'); HOME.byUid(uid);          // 現在房間裡的物件；o.op
 
 佈置模式：`HOME.place.open('furn')`、`.close(true)`、`.pick(o)`、`.take('stool')`、`.setCur(x, z)`、`.put()`、`.rotate(1)`、`.stow()`、`.cancel()`、`.undo()`、`.redo()`、`.useBrush('floor' | 'wall', 款)`、`.savePreset(i, 名字)`、`.applyPreset(p)`；加現成的擺法：`HOME.sample('huang', { n, text, get: () => ({ o, f, w, t, k }) })`。
 
+現成的擺法（`HOME.sample(階, { n, text, get })`）只動家具：沒寫到的設施與田留在原地，擋到了先往旁邊挪，沒地方挪就讓擋著的家具收進庫房。玩家自己存的範本照存的樣子還原。
+
 ### 搬家（`99-rp-sect-4-move.js`）
 
 - `SK.due()`：照劇情該住哪一階。入宗 → `huang`；第 22 回起 → `xuan`；第 27 回起（受封內門）→ `di`。舊存檔讀進來也是看這個，直接到位，中間每一階附的家當都會補上。
