@@ -1300,6 +1300,7 @@ const QM_ITEMS = [
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
   ['go',     '往', '前往任務', 'H',   () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }],      // 自動走到任務地點（78-walk.js）
+  ['auto',   '自', '自動',     '2',   () => { if (XX.auto && XX.auto.toggle) XX.auto.toggle(); }],      // 自動打怪、採集（99-zz-auto-*.js）；設定在暫歇選單
   ['saga',   '務', '任務錄',   'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
@@ -2091,12 +2092,12 @@ function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
   if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('降')) + row('閃避（無敵）', K('閃')) +
     '<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', '選單 → ' + K('坐')) + row('交談・查看', '點右側互動鈕') +
-    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('自動前往任務地點', '點任務列') + row('任務錄', '長按任務列') + row('其餘卷宗・設定', K('選單'));
+    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('自動前往任務地點', '點任務列') + row('自動打怪・採集', K('自動') + ' 長按選項') + row('任務錄', '長按任務列') + row('其餘卷宗・設定', K('選單'));
   const k = a => K(keyName(a));
   return '<h4>行動</h4>' + row('移動', K('W') + K('A') + K('S') + K('D')) + row('奔跑', K('Shift')) + row('跳躍・二段跳', k('jump')) + row('御劍飛行', '空中再按 ' + k('jump')) +
     row('飛行升・降', k('jump') + ' / ' + k('descend')) + row('閃避（無敵）', k('dodge')) + row('轉動視角・縮放', '拖曳滑鼠・滾輪') + row('打坐回復', K(keyName('meditate') || 'Z')) +
     '<h4>戰鬥</h4>' + row('普攻三連', '左鍵 / ' + k('attack')) + row('近戰技', k('melee')) + row('遠程技', k('ranged') + ' / 右鍵') + row('增益技', k('buff')) + row('服丹（耗靈石）', k('pill')) + row('鎖定・切換目標', k('lock') + ' / 中鍵') + row('互動・交談', k('interact')) +
-    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('自動前往任務地點', k('autoWalk') + ' / 點任務列') + row('選單・關閉', K('Esc'));
+    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('自動前往任務地點', k('autoWalk') + ' / 點任務列') + row('自動打怪・採集', k('auto') + '・右鍵選項') + row('選單・關閉', K('Esc'));
 }
 const hpEl = panel('xhHelp', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>', oEl);
 M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML(); } };
@@ -2741,7 +2742,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }

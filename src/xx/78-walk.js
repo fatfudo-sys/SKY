@@ -59,7 +59,7 @@ function begin(q) {
 const blockedNow = () => {
   if (XX.state !== 'play') return ' '; if (XX.player.dead) return ' '; if (XX.duelRing && XX.duelRing.on) return '比試還沒完'; if (P.fly) return '先收劍落地，才能自動前往'; if (XX.boat && XX.boat.aboard || P.onRaft) return '先下船，才能自動前往'; if (P.sit) return ''; return '';
 };
-function stop(why) { if (!A.on) return; A.on = false; A.out = null; W.stop(); if (NAV.driving() === W) NAV.drive(null); say(why); XX.emit('autoWalk', false, why || ''); ui(); }
+function stop(why, hit) { if (!A.on) return; A.on = false; A.out = null; W.stop(); if (NAV.driving() === W) NAV.drive(null); say(why); XX.emit('autoWalk', false, why || '', hit); ui(); }
 NAV.driving = () => DR;
 /** 走去某處。t：{x,z,y?,r?,stop?,room?}（會動的物件也行）；o：{name, text, quest} */
 function walkTo(t, o) {
@@ -111,7 +111,7 @@ function camera(dt) {
   const d = angD(Math.atan2(P.vx, P.vz), c.yaw), a = Math.abs(d); if (!A.turn) { if (a > 2.3 && A.camT > .8) A.turn = true; else return; } if (a < .5) { A.turn = false; return; }
   c.yaw += Math.sign(d) * Math.min(a, 1.5) * dt * 1.1; A.camY = c.yaw;
 }
-XX.on('playerHit', (n, o) => { if (A.on && !(o && o.dot) && (n > 0 || n && n.dmg > 0 || n == null)) stop('遇襲，停下腳步'); });
+XX.on('playerHit', (n, o) => { if (A.on && !(o && o.dot) && (n > 0 || n && n.dmg > 0 || n == null)) stop(XX.auto.on ? '' : '遇襲，停下腳步', 'hit'); });
 for (const e of ['swingStart', 'skillCast', 'dodge']) XX.on(e, () => { if (A.on) stop(''); });
 for (const e of ['playerDead', 'duelStart', 'sparStart']) XX.on(e, () => { if (A.on) stop(''); });
 XX.on('meditate', on => { if (on && A.on) stop(''); });
