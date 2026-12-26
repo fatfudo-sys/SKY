@@ -91,10 +91,10 @@ function sweep(h, kit, { n = 11, span = 0.43, o = 0.0120, end = 0.0135, k = 0, o
     if (i) h.put(h.lens((u, v) => { const t = lerp(0.12 + 0.07 * (i % 3), 0.96, v), W = 0.017 * Math.sin(Math.PI * Math.min(1, v * 0.8 + 0.2)) * (0.7 + 0.4 * (i % 2)); return h.skull(dir(B[i] + (2 * u - 1) * W, t, root, sw), off(o + 0.0030, t)); }, 3, 15, { puff: 0.0040, under: 0.0015, col: 2, nk: 0.35, ao: h.aoRoot(0.8, 0.2, 0.1) }), 'head', { outlineScale: 0.65 }); }
 }
 /** 胸前的長鬢：由太陽穴垂下，下頷處退到顎角後，過了鎖骨才貼著衣服往前 */
-function fall(h, s, { w = 0.0100, y1 = 1.26, curl = 0.004, x = 0, tint = 0.6, subs = [[0.92, w * 0.55, 0.0080, -0.012], [0.68, w * 0.36, -0.0065, 0.008]] }, kit) {
+function fall(h, s, { w = 0.0100, y1 = 1.26, curl = 0.004, x = 0, gap = 0.026, stiff, tint = 0.6, subs = [[0.92, w * 0.55, 0.0080, -0.012], [0.68, w * 0.36, -0.0065, 0.008]] }, kit) {
   const { V } = h, { smooth, lerp } = kit, sy = h.shoulder, P = [V(0.0800 + x, 1.590, 0.022), V(0.0875 + x, 1.558, 0.018), V(0.0845 + x, 1.515, 0.012)]; let z = 0.012;
-  const n = Math.max(2, Math.round((1.468 - y1) / 0.05)); for (let i = 0; i <= n; i++) { const y = lerp(1.468, y1, i / n), X = 0.0790 + x + 0.012 * smooth(1.40, 1.24, y) + curl * Math.sin((1.468 - y) * 24); z = Math.max(z, lerp(0.010, h.bodyZ(X, Math.min(y, sy - 0.02), 0.026), smooth(sy + 0.12, sy - 0.02, y))); P.push(V(X, y, z)); }
-  h.side({ s, w, path: P, subs, tint, from: 1.535, segs: y1 > 1.34 ? 3 : 5 });
+  const n = Math.max(2, Math.round((1.468 - y1) / 0.05)); for (let i = 0; i <= n; i++) { const y = lerp(1.468, y1, i / n), X = 0.0790 + x + 0.012 * smooth(1.40, 1.24, y) + curl * Math.sin((1.468 - y) * 24); z = Math.max(z, lerp(0.010, h.bodyZ(X, Math.min(y, sy - 0.02), gap), smooth(sy + 0.12, sy - 0.02, y))); P.push(V(X, y, z)); }
+  h.side({ s, w, path: P, subs, tint, stiff, from: 1.535, segs: y1 > 1.34 ? 3 : 5 });
 }
 
 async function front(h, ctx, D, short) { // short：短髮，胸前不留長鬢
@@ -232,7 +232,7 @@ function napeFall(h, ctx, y1, up = 1.560) { const y = y1 || 1.450; cape(h, ctx.k
 
 export async function build(ctx0) { const [b, fr] = ctx0.only.split('.'); await compose(ctx0, { id: ctx0.only.replace('.', '_'), back: back[b], front: FRONT[fr], up: FRONTS[fr].hairline }); }
 /** 給人物專屬髮型用的底層與小片：UNDER 底層、napeFall 頸後碎髮、cape 一整片往下疊的短髮 */
-export const UNDER = { high, low, drop }; export { napeFall, cape };
+export const UNDER = { high, low, drop }; export { napeFall, cape, back as BACKS };
 /** 組一款髮型。back 與 front 是同上兩張表的一列，也可以只寫代號；人物專屬的髮型由 people/ 裡的檔案直接呼叫 */
 export async function compose(ctx0, { id, back: D0, front: f0, up = null }) {
   const D = D0.build ? D0 : back[D0], f = f0.L ? f0 : FRONT[f0], loose = Object.create(ctx0.rig); loose.add = (g, m, o = {}) => ctx0.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * ({ metal: 1.2, silk: 1, cloth: 1 }[m.userData.kind] ?? 2.0) });

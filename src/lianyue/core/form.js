@@ -77,6 +77,8 @@ export function createForm(def) {
     stoop: def.stoop || 0,
     /** 左撇子：動作整個左右對調，兵器佩在右側（anim/animator.js、avatar.js 讀） */
     lefty: !!def.lefty,
+    /** 不眨眼（anim/animator.js 讀）；影子慢幾秒（51-hero-body.js 讀） */
+    noBlink: !!def.noBlink, lag: def.lag || 0,
     /** 兵器相對原尺寸的大小（孩子用小一號的） */
     weaponK: def.weaponK || 1,
     /** 漣月身上的一點（靜止座標，公尺）→ 這個體格上相應的位置。揹帶、佩刀的掛點用 */

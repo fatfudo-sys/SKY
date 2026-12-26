@@ -201,7 +201,7 @@ function syncFigs() {
   for (const f of FIGS) {
     try {
       if (XX.fine && XX.fine.owns(f)) { if (f.figB != null) { fig.remove(f.figB); f.figB = null; } f.hide = !!f.gone; continue; }      // 有名有姓的精緻人物：遠看的人偶與近看的模型都交給 48／49
-      if (f.figB == null) { f.figB = fig.add({ who: f.who || f.name || '', look: f.look, x: f.x, y: f.y, z: f.z, yaw: f.yaw, anim: animId(f), animT: 0, scale: f.sc || 1 }); f.hide = f.figB != null; f._an = -1; }
+      if (f.figB == null) { f.figB = fig.add({ who: f.who || f.name || '~' + Math.abs(Math.round(f.x * 7) * 31 + Math.round(f.z * 7) * 17) % 4, look: f.look, x: f.x, y: f.y, z: f.z, yaw: f.yaw, anim: animId(f), animT: 0, scale: f.sc || 1 }); f.hide = f.figB != null; f._an = -1; }
       if (f.figB == null) continue;
       const an = animId(f); if (an !== f._an) { f._an = an; f._anT = now(); }
       const fl = clamp(1 - (now() - (f.hitT || -9)) / .16, 0, 1);

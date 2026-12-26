@@ -18,7 +18,7 @@ export class Animator {
     this.expr = {}; this.user = {}; this.sent = {}; this.blinkT = 1.6; this.blinkP = -1; this.seed = 7; this.look = null; this.gaze = { yaw: 0, pitch: 0, w: 0, ex: 0, ey: 0 }; this.ground = 0; this.slim = 1; this.flair = 0; this.wind = new V3();
     this.arms = ['L', 'R'].flatMap((S) => ['shoulder', 'upperArm', 'forearm', 'hand'].map((n) => ({ b: rig.map[`${S}_${n}`], q: new Q4(), q1: new Q4(), r: new V3(), w: new V3() })));
     this.isArm = new Uint8Array(SIZE); for (const S of ['L', 'R']) for (const k of ['clav', 'u', 'f', 'hq', 'h', 'ik', 't', 'e']) { const [o, d] = SLOTS[`${S}.${k}`]; this.isArm.fill(1, o, o + d); }
-    this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form }; this.lefty = !!rig.form?.lefty;
+    this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form, rig }; this.lefty = !!rig.form?.lefty;
   }
   /** 動作名 → 片段：體格可以有自己的版本（form.clips），對外仍用原來的名字（片段的 as） */
   pick(name) { const m = this.own?.[name] || this.rig.form?.clips[name]; return (m && CLIPS[m]) || CLIPS[name]; }
@@ -134,7 +134,7 @@ export class Animator {
   _face(dt) {
     const H = this.api.head; if (!H?.setExpression) return; const want = { ...(this.clip.expr || {}), ...this.user }, k = this.snap ? 1 : 1 - Math.exp(-dt * 7);
     for (const n of new Set([...Object.keys(this.expr), ...Object.keys(want)])) { const a = this.expr[n] || 0, b = want[n] || 0; this.expr[n] = Math.abs(b - a) < 1e-3 ? b : a + (b - a) * k; }
-    if (this.clip.still) this.blinkT = 1.2; this.blinkT -= dt; if (this.blinkT <= 0 && this.blinkP < 0) { this.blinkP = 0; this.blinkT = this._rnd() < 0.16 ? 0.28 : 2.0 + this._rnd() * 3.4; } let bl = 0;
+    if (this.clip.still || this.rig.form?.noBlink) this.blinkT = 1.2; this.blinkT -= dt; if (this.blinkT <= 0 && this.blinkP < 0) { this.blinkP = 0; this.blinkT = this._rnd() < 0.16 ? 0.28 : 2.0 + this._rnd() * 3.4; } let bl = 0;
     if (this.blinkP >= 0) { this.blinkP += dt; const x = this.blinkP; bl = x < 0.065 ? x / 0.065 : x < 0.095 ? 1 : x < 0.21 ? 1 - sm(0.095, 0.21, x) : 0; if (x >= 0.21) this.blinkP = -1; }
     for (const n in this.expr) if (n !== 'blink') this._send(H, n, this.expr[n]); this._send(H, 'blink', Math.max(bl, this.expr.blink || 0));
   }
