@@ -6,7 +6,9 @@ import { grad, stroke } from '../parts/broider.js';
 import { compose, BACKS } from '../parts/hair_set.js';
 
 const WH = '#f4f4f1', TL = '#4c9196', TLD = '#2f6670', TLL = '#a9cfcd', NV = '#474b6e', NVD = '#343850', G = '#d8b77a', { PI, sin, cos, abs, max } = Math, TAU = 2 * PI;
-export const build = (ctx) => (ctx.only === 'hair' ? hair(ctx) : outfit(ctx));
+/** 束數與布片多：收合時放寬 k 倍，細緻度低的時候才不超過預算 */
+export const thin = (ctx, k) => { const rig = Object.create(ctx.rig); rig.add = (g, m, o = {}) => ctx.rig.add(g, m, { ...o, lod: (o.lod ?? 1) * k }); return { ...ctx, rig }; };
+export const build = (ctx) => (ctx.only === 'hair' ? hair(thin(ctx, 1.55)) : outfit(thin(ctx, 1.32)));
 /** 一直握著東西的手：四指與拇指收攏。S 哪一手；on() 為真時才握 */
 export const fist = (rig, S, on = () => true) => { const s = S === 'R' ? 1 : -1, F = ['index', 'middle', 'ring', 'pinky'].map((f) => [1, 2, 3].map((i) => rig.map[`${S}_${f}${i}`])), T = [1, 2, 3].map((i) => rig.map[`${S}_thumb${i}`]); rig.updaters.push(() => { if (rig.palms || !on()) return; F.forEach((f, i) => { const z = [0.66, 0.92, 1.04, 1.12][i], y = [0.86, 1.05, 1.12, 1.12][i]; f[0].rotation.set(0, 0, s * z); f[1].rotation.set(0, 0, s * y); f[2].rotation.set(0, 0, s * y * 0.7); }); T[0].rotation.set(0.42, -0.20 * s, 0.08 * s); T[1].rotation.set(0.06, -0.20 * s, 0.06 * s); T[2].rotation.set(0.06, -0.22 * s, 0.05 * s); }); };
 /** 一叢松針：由 p 朝 d 張開的 n 根細錐 */

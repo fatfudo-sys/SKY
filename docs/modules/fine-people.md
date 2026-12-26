@@ -147,3 +147,13 @@ XX.fine.names[33] = 'fear';                           // 新的 figKit 編號
 - 雲嵐真人 `clip.carry === 3` 時，右手食指拖出一筆墨。
 - figKit 遠看版新增：`orn` 的 `hoodUp`、`glasses`（`glassesUp` 端正）、`earPen`，`extra` 的 `ledger`，`weapon: 'brush'`，`bracer: 'dark'`。
 - `export const` 的宣告裡不要寫含斜線的註解：打包器會當成正規式，卡住不動。
+
+## 玄松長老、赤陽長老、玄霜仙子、白衣女子
+
+- 四人的動作都在 `people/clips_elders.js`，佩劍在 `people/zongjian.js`（太素的底子換配色與鞘，不進玩家目錄）。玄松沒有劍，右手一直握著松枝拂塵，遇妖時橫在身前（`p_xuansong_palm`）。
+- 拂塵的毛是彈簧鏈 `acc_xswhisk`，`anim/springs.js` 的 `/^acc_whisk/` 讓它跟著柄轉（`hang: 0`）；別的拂塵照用即可。
+- 赤陽的煙是五節骨頭 `cy_smoke*`，每幀拉回世界的正上方，隨頭轉動也不歪。
+- 白衣女子的酒葫蘆：片段寫 `carry: 1` 提在右手（站、走、說話、喝酒），其他片段自動掛回右腰。拿起劍才站直（`p_baiyi_guard`）。
+- `xuansong.js` 另外匯出 `fist`（右手握棍狀物的手指）、`needles`（松針）、`thin`（整件衣裳或頭髮的簡化放寬 k 倍，用來壓低細緻度的面數）。
+- 眉尾的霜、肩上的冰棱很小，`lod` 要小於 1；給大於 1 的值會被簡化成看不見的一點。
+- `M.round` 的 `lining` 與 `M.wide` 的袖裡如果同名（都叫 `in`）會共用同一張材質，裙裡會透出白塊；名字要分開。

@@ -4,9 +4,10 @@
 import { modes, band, mei, DARK } from '../parts/robe_modes.js';
 import { grad, stroke } from '../parts/broider.js';
 import { compose, UNDER, napeFall } from '../parts/hair_set.js';
+import { thin } from './xuansong.js';
 
 const WH = '#f4f4f1', WD = '#d9ddd6', TL = '#4c9196', TLD = '#2f6670', NV = '#474b6e', { PI, sin, cos, abs, max } = Math, TAU = 2 * PI;
-export const build = (ctx) => (ctx.only === 'hair' ? hair(ctx) : outfit(ctx));
+export const build = (ctx) => (ctx.only === 'hair' ? hair(thin(ctx, 1.45)) : outfit(thin(ctx, 1.2)));
 
 async function outfit(ctx) {
   const { kit, form, canvasTex, rest, rig, GX } = ctx, { lerp, ease, smooth } = kit, id = 'by', J = form.joints, xS = J.L_forearm[0] - 0.030, M = await modes(ctx, { id, xEnd: xS + 0.03, ease: 0.0095, sleeveEase: ease([[0, 0.0070], [0.2, 0.0140], [0.42, 0.0180], [1, 0.0180]]) }), { T, R, K } = M, { fy } = R, { fabric, q } = T, wine = { ...DARK, line: '#3a2620' };
@@ -16,9 +17,9 @@ async function outfit(ctx) {
   await M.vest({ ...V1, off: 0.0135, mat: fabric('coat', { map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = WH; x.fillRect(0, 0, w, h);  }, { repeat: true }) }), uv: (p) => [p[0] / 0.3, p[1] / 0.3], w: 0.050, r: [0.0014, 0.0012], edge: fabric('edge', { map: R.panelArt(128, 512, 50, 240, (x, w, h) => { x.fillStyle = WD; x.fillRect(0, 0, w, h); x.fillStyle = TL; x.fillRect(0, 0, 4, h); x.fillStyle = 'rgba(120,100,80,.25)'; x.fillRect(w * 0.55, 0, 2, h); }) }) });
   await M.wide({ xS, drop: 0.62, sq: 0.42, cuffC: TL, cuffG: TLD, back: 0.060, pic: (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.7, WH], [1, WD]]); M.pleats(x, w, h, 5, 0.18, '120,104,90'); mei(x, w * 0.42, h * 0.80, 150, 1, NV, TLD, TL); x.fillStyle = TL; x.fillRect(w - 9, 0, 9, h); }, lin: [[0, TL], [1, TL]], len: 0, inner: TL });
   /* 長衫：一片圍成，左襟長、右襟撩起來掖著，露出梅紅的裡裙 */
-  const rows = M.flare(0.86, 0.006, 0.004), rowsO = M.flare(1.04, 0.012, 0.000), kn = (a) => 0.68 * smooth(1.7, 0.5, a);
-  await M.skirt('skirt_side', { a0: -0.05, a1: 0.95,  y: () => 0.150, rows, amp: 0.012, off: 0.0165, chains: 3, nu: 22, bw: 0, rim: [0, 0, 0], cl: DARK, pleat: 7, pleatA: 0.26, pleatC: '60,16,36', wm: 430, stops: [[0, TL], [0.7, TL], [1, TL]], knee: (u) => kn(u - 0.05), kneeTo: [0.9, 0.7], art: (x, w, h, P) => { band(x, w, h, P, 10, 13, WD, null); } });
-  await M.skirt('skirt_outer', { a0: 0.26, a1: PI + 0.02, y: (u) => 0.150 + 0.050 * smooth(0.25, 0, u) + 0.010 * sin(u * 8), knee: (u) => kn(0.26 + u * 2.9), kneeTo: [0.9, 0.7], rows: rowsO, amp: 0.018, off: 0.0460, chains: 5, nu: 40, segs: 5, bw: 0, rim: [0, 0, 0], pleat: 11, pleatA: 0.20, pleatC: '120,104,90', wm: 700, tw: 1024, lining: fabric('hemin', { color: TL, side: GX.FrontSide }), stops: [[0, WH], [0.6, WH], [1, WD]], art: (x, w, h, P) => { mei(x, w * 0.62, h - 260, 330, -1, NV, TLD, TL); mei(x, w * 0.16, h - 170, 210, 1, NV, TLD, TL); band(x, w, h, P, 0, 8, TL, null); x.fillStyle = 'rgba(122,60,60,.30)'; for (const [u, y, r] of [[0.30, 0.42, 12], [0.325, 0.455, 6], [0.28, 0.47, 4]]) { x.beginPath(); x.ellipse(u * w, y * h, r, r * 1.3, 0, 0, 7); x.fill(); } } });
+  const rows = M.flare(0.74, 0.004, -0.004), rowsO = M.flare(1.04, 0.012, 0.000), kn = (a) => 0.68 * smooth(1.7, 0.5, a);
+  await M.skirt('skirt_side', { a0: -0.05, a1: 0.72,  y: () => 0.150, rows, amp: 0.008, off: 0.0110, chains: 3, nu: 22, bw: 0, rim: [0, 0, 0], cl: DARK, pleat: 7, pleatA: 0.26, pleatC: '60,16,36', wm: 430, stops: [[0, TL], [0.7, TL], [1, TL]], knee: (u) => kn(u - 0.05), kneeTo: [0.9, 0.7], art: (x, w, h, P) => { band(x, w, h, P, 10, 13, WD, null); } });
+  await M.skirt('skirt_outer', { a0: 0.26, a1: PI + 0.02, y: (u) => 0.150 + 0.050 * smooth(0.25, 0, u) + 0.010 * sin(u * 8), knee: (u) => kn(0.26 + u * 2.9), kneeTo: [0.9, 0.7], rows: rowsO, amp: 0.018, off: 0.0500, chains: 5, nu: 40, segs: 5, bw: 0, rim: [0, 0, 0], pleat: 11, pleatA: 0.20, pleatC: '120,104,90', wm: 700, tw: 1024, lining: fabric('hemin', { color: TL, side: GX.FrontSide }), stops: [[0, WH], [0.6, WH], [1, WD]], art: (x, w, h, P) => { mei(x, w * 0.62, h - 260, 330, -1, NV, TLD, TL); mei(x, w * 0.16, h - 170, 210, 1, NV, TLD, TL); band(x, w, h, P, 0, 8, TL, null); x.fillStyle = 'rgba(122,60,60,.30)'; for (const [u, y, r] of [[0.30, 0.42, 12], [0.325, 0.455, 6], [0.28, 0.47, 4]]) { x.beginPath(); x.ellipse(u * w, y * h, r, r * 1.3, 0, 0, 7); x.fill(); } } });
   await M.slacks({ color: WH }, { bottom: 0.150, e1: 0.016 }); await M.shoes({ top: 0.190, base: NV, cl: wine, sole: WD, gold: null });
   /* 腰：酒褐的軟帶隨便繞兩圈，低低繫著，結鬆在左前 */
   await M.waist({ y0: 1.052, y1: 1.128, off: 0.0205, bulge: 0.0060, kick: 0.004, edge: 0, color: NV, cl: wine, paint: (x, w, h) => { for (let i = 0; i < 7; i++) stroke(x, (t) => [t * w, h * (0.10 + i * 0.14) + 13 * sin(t * TAU * 2 + i * 1.3)], 5, i % 2 ? '#343850' : '#5d628c', { n: 50, a: 0.6, b: 0.6, m: 0.1 }); } });

@@ -3,9 +3,10 @@
 import { modes, band, lapel, DARK } from '../parts/robe_modes.js';
 import { grad, stroke } from '../parts/broider.js';
 import { compose, UNDER, cape } from '../parts/hair_set.js';
+import { thin } from './xuansong.js';
 
 const WH = '#f4f4f1', TL = '#4c9196', TLD = '#2f6670', NV = '#474b6e', NVD = '#343850', G = '#d8b77a', { PI, sin, cos, abs, max, min } = Math, TAU = 2 * PI;
-export const build = (ctx) => (ctx.only === 'hair' ? hair(ctx) : outfit(ctx));
+export const build = (ctx) => (ctx.only === 'hair' ? hair(thin(ctx, 2)) : outfit(thin(ctx, 1.8)));
 /** 一朵火苗：三道彎尖 */
 const huo = (x, cx, cy, s, c, c2) => { for (const [d, k, l] of [[-0.34, 0.62, -1], [0.34, 0.70, 1], [0, 1, 1]]) { x.fillStyle = d ? c2 : c; x.beginPath(); x.moveTo(cx + d * s - s * 0.30 * k, cy); x.bezierCurveTo(cx + d * s - s * 0.42 * k, cy - s * 0.5 * k, cx + d * s + l * s * 0.22 * k, cy - s * 0.7 * k, cx + d * s - l * s * 0.06, cy - s * 1.5 * k); x.bezierCurveTo(cx + d * s + l * s * 0.36 * k, cy - s * 0.9 * k, cx + d * s + s * 0.40 * k, cy - s * 0.4 * k, cx + d * s + s * 0.28 * k, cy); x.fill(); } };
 /** 皮革：細皺、燙過的焦痕 */
