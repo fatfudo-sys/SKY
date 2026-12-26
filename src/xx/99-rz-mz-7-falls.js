@@ -28,15 +28,15 @@ void main(){float t=vU.y,v=clamp((uA.y-vPos.y)/uB.x,0.,1.),x=vU.z,e=uTime-t,m=vU
  float dn=vL<.5?.12+.18*br+.40*P+n*.8:vL<1.5?P*.86-.02+n*.8+Q*.4*br+.10*(1.-br)+lg*.25:-.22+.40*P+Q*1.8*br+n*.8+lg*.30;
  float al=smoothstep(.02,.72,dn)*(vL<.5?.70:vL<1.5?.96:.62)*(1.-smoothstep(lim-.30,lim,ax))*(1.-.45*smoothstep(.90,1.,v))*smoothstep(0.,.012,v+.003);if(al<.015)discard;
  float th=clamp(dn+.15,0.,1.),fo=clamp(.10+.85*smoothstep(.10,.55,n+.30*br)*br+lg*.40+.25*smoothstep(.78,1.,v),0.,1.);vec3 V=normalize(uCam-vPos),N=normalize(vN);if(dot(N,V)<0.)N=-N;
- vec3 al0=mix(vec3(.105,.0075,.0095)*(.6+.6*th),vec3(.44,.215,.195),fo*fo*.62);float wr=clamp(dot(N,uL)*.62+.38,0.,1.);
- vec3 col=al0*(wSun()*(wr*.9)+wAmb(N.y)*(.7+.5*fo)*1.15);col+=al0*vec3(1.,.30,.22)*uNt*(.10+.42*smoothstep(.45,1.,v)+.16*smoothstep(.12,.0,v));
+ vec3 al0=mix(vec3(.105,.0075,.0095)*(.6+.6*th),vec3(.33,.165,.155),fo*fo*.60);float wr=clamp(dot(N,uL)*.62+.38,0.,1.);
+ vec3 col=al0*(wSun()*(wr*.9)+wAmb(N.y)*(.7+.5*fo)*1.15);col+=al0*vec3(1.,.30,.22)*uNt*(.05+.24*smoothstep(.55,1.,v)+.10*smoothstep(.12,.0,v));
  col+=wSun()*pow(max(dot(normalize(V+uL),normalize(N+vec3(B*.8,B*.6,0.))),0.),40.)*.16*(1.-fo);o=vec4(fog(sqrt(col),vPos),al);}`;
   const PV = `uniform vec4 uA;uniform vec4 uB;out vec3 vPos;out vec2 vQ;void main(){int i=gl_VertexID/3,k=gl_VertexID%3;float a=(float(i)+(k==2?1.:0.))/28.*6.2831853,r=k==0?0.:uA.w*(1.+.07*sin(a*3.+uB.x)+.05*sin(a*7.));vQ=vec2(cos(a),sin(a))*r;vPos=vec3(uA.x+vQ.x,uA.y,uA.z+vQ.y);gl_Position=uVP*vec4(vPos,1.);}`;
   const PF = `in vec3 vPos;in vec2 vQ;out vec4 o;uniform vec4 uA;uniform vec4 uB;uniform float uNt;
 ${WT ? WT.LIGHT : ''}
 void main(){vec2 p=vPos.xz-uB.yz;float r=length(p),R=length(vQ)/uA.w;vec2 g=p/max(r,.1)*cos(r*7.-uTime*6.+2.*vnoise(p*1.3))*exp(-r*.55)*.35;g+=vec2(vnoise(vPos.xz*2.3+uTime*.5)-.5,vnoise(vPos.zx*2.3-uTime*.4)-.5)*.35;
  vec3 N=normalize(vec3(g.x,1.,g.y)),V=normalize(uCam-vPos);float F=.03+.75*pow(1.-max(dot(N,V),0.),4.),fo=smoothstep(1.7,.2,r+1.2*(vnoise(p*3.+uTime*1.3)-.5))+.30*smoothstep(.55,.9,vnoise(p*2.2-normalize(p+.01)*uTime*.9))*exp(-r*.35);
- vec3 al=mix(vec3(.060,.004,.006),vec3(.36,.16,.15),clamp(fo,0.,1.)*.75),c=al*(wSun()*max(uL.y,0.)*.8+wAmb(1.)*1.1)+al*vec3(1.,.3,.2)*uNt*.42;vec3 q=reflect(-V,N);c+=mix(uHor*uHor,uZen*uZen,clamp(q.y,0.,1.))*F*vec3(.62,.50,.52);
+ vec3 al=mix(vec3(.060,.004,.006),vec3(.27,.13,.125),clamp(fo,0.,1.)*.75),c=al*(wSun()*max(uL.y,0.)*.8+wAmb(1.)*1.1)+al*vec3(1.,.3,.2)*uNt*.42;vec3 q=reflect(-V,N);c+=mix(uHor*uHor,uZen*uZen,clamp(q.y,0.,1.))*F*vec3(.62,.50,.52);
  c+=wSun()*pow(max(dot(normalize(V+uL),N),0.),160.)*.8;o=vec4(fog(sqrt(c),vPos),1.-smoothstep(.93,1.,R));}`;
   const MV = `uniform vec4 uA;uniform vec4 uB;uniform vec4 uM;out vec3 vPos;out vec2 vQ;out vec3 vK;
 void main(){const vec2 Q[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(1,1),vec2(-1,-1),vec2(1,1),vec2(-1,1));vQ=Q[gl_VertexID];float i=float(gl_InstanceID);vec2 h=hash22(vec2(i*1.7+uM.w,i*.37+3.)),h2=hash22(vec2(i*2.9,uM.w+7.));bool sp=i>=uB.x;float k=fract(uTime*(sp?.15:.085)*(.7+.6*h2.x)+h.x);
