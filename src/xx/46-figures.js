@@ -363,7 +363,7 @@ function bHair(M, S, d, Q) {
     }
   }
   // buns / knots
-  if (st === 'topknot' || st === 'looseKnot' || (st === 'halfUp' && !Q.far) || st === 'short') {
+  if (st === 'topknot' || st === 'looseKnot' || (st === 'halfUp' && !Q.far) || st === 'short' && !hr.crop) {      // crop：割短的頭髮，頂上沒有小髻（數字＝垂多長）
     const big = st === 'halfUp' ? 1.25 : st === 'short' ? .7 : 1, c = st === 'halfUp' ? sp(S, .8, PI, .02 * k) : sp(S, .995, 0, .012 * k);
     if (st === 'halfUp') c[1] += .01;
     blob(M, c, .045 * k * big, .04 * k * big, .044 * k * big, Math.max(5, Q.hd[0] - 4), Math.max(3, Q.hd[1] - 6), H4, { slot: SL.hair });
@@ -389,7 +389,7 @@ function bHair(M, S, d, Q) {
     for (let i = 0; i < n; i++) {
       const f = i / (n - 1), q = st === 'short' ? .9 + f * (TAU - 1.8) : PI + (f * 2 - 1) * 1.6, yn = st === 'short' ? .3 - .25 * Math.abs(Math.cos(q)) : -.1;
       const r0 = sp(S, yn + .25, q, 0), r1 = sp(S, yn, q, .012);
-      const ctrl = st === 'short' ? [r0, r1, v3.add(sp(S, yn - .35, q, .035), [0, .0, 0])]
+      const ctrl = st === 'short' ? [r0, r1, v3.add(sp(S, yn - .35 * (hr.crop || 1), q, .035 - .014 * ((hr.crop || 1) - 1)), [0, .0, 0])]
         : [r0, r1, sp(S, -.6, q, .03), [Math.sin(q) * (S.HS.RX * 1.3 + .02), S.yNk - .02 - .03 * hs('lk', i), Math.cos(q) * S.HS.RZ * 1.2 - .03]];
       clumpOn(M, S, ctrl, (st === 'short' ? .04 : .045) * k, cs + 1, t => st === 'short' ? H4 : t < .5 ? H4 : [4, 2, 1 - (t - .5)], { th: .3 });
     }

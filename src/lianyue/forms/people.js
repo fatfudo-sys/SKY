@@ -197,7 +197,7 @@ export const PEOPLE = {
     face: { shape: { apple: 0, inner: 0.4, zygoma: 0.6, socket: 0.4, hollow: 0, brow: 0.2, nasion: 0.2, chin: 1.2, chinW: 9, groove: 0, jaw: 0 }, long: 1.060, chin: 1.06, jaw: 0.980, cheek: 0.985, temple: 0.985, edge: 0.004, gap: 0, low: 0, ear: 0.9,
       lids: { name: '畫皮', ...lid(-18.0, -1.0, 22.0, -1.0, 6.0, 0.5, 4.0, 0.5), iris: [10, 10.6], crease: 3, close: 4, lash: [0.5, 0.2, 0.2, 0.2] }, brow: { name: '畫皮', path: [[-16, 24], [-8, 25], [0, 26], [10, 25], [20, 23], [29, 20]], half: 0.4, soft: 0.9 },
       nose: { name: '畫皮', h: 0.30, wide: 0.70, wing: 0, bridge: 0.70 }, lips: { name: '畫皮', w: 0.90, up: 0.50, lo: 0.50, curve: 0, bow: 0.2 }, paint: { blush: 0, plane: 0, lip: 0, shadow: 0 } },
-    colors: { skin: '#f6f2ec', hair: '#17151a', hairTip: '#2c2930', iris: '#2a262c', a_main: '#f3efe6', a_teal: '#8b8a92', a_navy: '#232027', hairband: '#b4303e', gold: '#b4303e' },
+    colors: { skin: '#f6f2ec', hair: '#17151a', hairTip: '#2c2930', iris: '#2a262c', a_main: '#fbf9f4', a_teal: '#8b8a92', a_navy: '#232027', hairband: '#b4303e', gold: '#b4303e' },
     hair: ['一筆墨', 'p_huapi:hair', []], outfit: ['宣紙衣', 'p_huapi:outfit', ['a_main', 'a_navy', 'a_teal', 'hairband']], stance: 'p_huapi_idle', gesture: 'p_huapi_peel', clips: { guard: 'p_huapi_guard', palm: 'p_huapi_guard', walk: 'p_huapi_walk', talk: 'p_huapi_talk' }, weapon: null },
 };
 { const { zhou } = PEOPLE; PEOPLE.zhoux = { ...zhou, hair: ['墨方巾', 'p_zhou:fhair', zhou.hair[2]], outfit: ['鴿灰長衫', 'p_zhou:fake', zhou.outfit[2]], stance: 'p_zhoux_idle', gesture: 'p_zhoux_turn', clips: { walk: 'p_zhoux_walk' }, noBlink: true }; }
