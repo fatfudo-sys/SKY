@@ -50,7 +50,7 @@
       idle: ['魯大錘：「好鐵要三分火候七分力氣。你那把傢伙，拿來我敲兩下！」'], svc: 'smith' },
     lei:  { name: '雷振', title: '鎮遠鏢局總鏢頭', look: 'man,stocky,ochre,topknot,sabre', at: [-326, 8], to: [-331, 8],
       idle: ['雷振：「我鎮遠鏢局走青州八條道，唯獨不走雲上。沒路啊！」'] },
-    dou:  { name: '阿豆', title: '巷口小乞兒', look: 'man,young,patched,bun', at: [-214, -26], to: [-214, -32], sc: .74,
+    dou:  { name: '阿豆', title: '巷口小乞兒', look: 'boy,patched,bun', at: [-214, -26], to: [-214, -32], sc: .74,
       idle: ['阿豆：「大俠大俠，你會飛嗎？飛一個給我看！」', '阿豆：「這條巷子我最熟，連耗子洞通哪兒我都知道。」'], after: '阿豆：「小石頭他們都回來啦！我跟他們說，是我帶的路！」' },
     miao: { name: '清玄', title: '城隍廟廟祝', look: 'man,grey,topknot,staff', at: [-296, -33], to: [-300, -26],
       idle: ['清玄：「城隍爺管陰司，知州爺管陽間，貧道管掃地。」'], svc: 'temple' },

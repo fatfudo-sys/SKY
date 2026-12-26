@@ -8,7 +8,7 @@
   const hyp = Math.hypot, P = S.player, tryq = f => { try { return f(); } catch (e) { return undefined; } }, ES = () => XX.enemySys, sheOf = id => id === 'bond' && XX.bond && XX.bond.female && XX.bond.female() ? 'bondf' : id;
   // ---- 1. 一個人只有一個身體 ----
   const rank = f => f.dead || f.gone ? 0 : f.lover ? 5 : f.rival ? 4 : f.mate ? 3 : f.sagaFig ? 2 : 0;
-  function taken(name, over) { const m = over || 0; for (const L of [ES() && ES().figures, XX.enemies]) if (L) for (const f of L) if ((f.name === name || f.who === name) && rank(f) > m) return f; return null; }
+  function taken(name, over) { const m = over || 0; for (const L of [ES() && ES().figures, XX.enemies]) if (L) for (const f of L) if ((f.name === name || f.who === name || f.guise && XX.fine && (XX.fine.reg[f.guise] || {}).name === name) && rank(f) > m) return f; return null; }
 
   // ---- 2. 小像 ----
   const KEY = 'xx_faces', PIC = new Map(), WAIT = new Map(), SHOT = { w: 132, h: 168, focus: .872, size: .58, yaw: .26, ss: 2 }; let busy = false, disk = null;

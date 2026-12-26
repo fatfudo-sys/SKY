@@ -42,7 +42,7 @@ the former model-derived**: the former model skeleton, clips, body/head/hair re-
    normalised phases mapped onto L's windup 0–.6 s / strike .6–.75 s / recover .75–1.1 s, plus a **0.15 s pose crossfade**.
 6. **Garment construction method of the engine's `hfGenerate`** (rings measured around the body, hem weights following
    the thighs) — our own engine code, licence-clean.
-7. **雲裳 camp hand-over via the existing `XX.town.setHidden`** (B) — no change in 45.
+7. **雲裳 at the camp** (B) — a town NPC like any other, hidden by `ysCamp()` once she is up the mountain.
 8. B's richer per-character details where better (scar on 柳三刀, 108-bead mala on 靜音, silver shoulder plates on the
    guardians, jade pendant + half cape on 慕容, iris colours, 何 sisters' three distinct hair silhouettes).
 
@@ -430,6 +430,27 @@ Token → descriptor rules (also the fallback for any unknown look, so any look 
 
 ---
 
+### 6.5 第二級人物：一個名字一筆固定資料（`47-a-second-tier.js`）
+
+設計稿 7.5 的五十三位（含沈千帆）各有一筆 `figKit.LOOKS[名字]`。`resolve(who, look)` 先認名字，所以市集、城鎮、
+傳說、突破、船、切磋不論各自寫了什麼 look 字串，都用這一筆；字串只剩備用。精緻人物（`49-fine-people.js`）不在這裡。
+同一人的別名寫在檔尾 `ALIAS`（黑袍影使（沈墨）、屠烈・血煞身）。`figKit.second` 可列出全部名字。
+
+加一個人：`N(名字, 體格, 身高, '眼 嘴', '髮型 飾…', 衣式, '外 裡 襯 邊 帶 飾 暗 木', { … })`。
+
+| 欄位 | 意思 |
+|---|---|
+| `face` / `mouth` | 十六格臉譜各取一格；眼與嘴分開選，`mouth` 含鬍渣與法令紋 |
+| `bone` | 自己的骨相 `jaw chin nose fat brow eye lip age`，疊在臉譜的骨相上 |
+| `brow`、`hair.beardL` | 眉色（色碼）、鬚長倍數 |
+| `bent`、`restGuard: 2`、`gear.tail` | 駝背（弧度）、站著時端正但打鬥照常、拂塵毛的色槽 |
+| `add` | 識別物 `[[零件, 參數…]]`，零件在 `figKit.props`；`['at', 錨點, '形狀串']` 用橢球、方塊、線、圓盤、杯拼小物 |
+
+`silver`、`gold`、`steel` 是金屬質感，不要拿來畫疤或皮膚。頭帶、鬢花用貼著頭的 `band`、`bloom`（寫 `headband`、`flower` 會自動換）。
+
+沒有名字的人：`48-figbridge.js` 的 `crowd()` 給每人一個固定種子（四種長相），九公尺內已有同一種就換下一種；
+`87-route-life.js` 用出現的位置當種子。`girl` 與 `boy`、`kid` 一樣是孩子的身形。
+
 ## 7. Integration with 47 / 87
 
 ### 7.1 47 §6 adapter (binding)
@@ -454,14 +475,11 @@ ys.who = '雲裳';
 
 Nothing else: `animId`, `BA`, states, timings unchanged.
 
-### 7.3 雲裳 at the camp (town NPC hand-over, no change in 45)
+### 7.3 雲裳 at the camp
 
-47 `buildTick`: when `figKit.ok && figKit.isBaked('雲裳') && figRig === 'v2'` and the town NPC exists
-(`XX.town.npc('yunshang')`): `XX.town.setHidden('yunshang', true)` once and `FIGAPI.add({ who: '雲裳', look:
-'woman,young,sect', … })`; every tick copy `r.x, r.y, r.z, r.yaw` and map `r.anim` (town anim string → id via
-`folkKit.ANIM`, unknown → idle); within 6 m of the player turn toward the player (≤ 3 rad/s) unless the town logic turns
-her itself. Interactable, dialogue and quest marker stay the town's. If the kit fails later or `figRig` switches to
-`folk`: remove the figure and `setHidden('yunshang', false)`. 45's ambient villagers are untouched.
+She is an ordinary town NPC (`yunshang`): drawn by 48-figbridge like the other villagers, by 49-fine-people up close.
+`ysCamp()` in 47 hides her while she stands on the plaza, after the 選拔, or when the story needs her elsewhere
+(`XX.lovers.taken('雲裳')`). The earlier mirror figure (YSM) is gone.
 
 ---
 
@@ -666,10 +684,7 @@ Minimum changes from the binding text above, each forced by something that prove
 6. **Bake slice:** `FK.tick` pumps `max(cfg.bakeSliceMs, min(60, 5 % of the frame))` so 38 looks finish within ~20 frames
    on the ~1 fps software host; on a GPU host it stays at 3 ms.
 7. **Far LOD:** 何紫's twin loops use 6 segments × 3 sides at far (was 512 tris > 450; now 424).
-8. **雲裳 at the camp (YSM in 47):** while the v2 rig is on, 47 hides the town NPC (`XX.town.setHidden('yunshang', true)`)
-   and mirrors her position / anim into a v2 figure (`who: '雲裳'`), turning toward the player within 6 m at ≤ 3 rad/s;
-   with `cfg.figRig = 'folk'` or `figKit.ok === false` the figure is removed and the NPC shown again (verified both ways).
-   Any exception restores the NPC and disables the mirror.
+8. **雲裳 at the camp:** no longer mirrored, see §7.3.
 9. **CPU:** `poseMs24` (best of 40, warm) 0.1–0.2 ms on this host — still over the .05 ms target (see STEP 1 item 11).
 10. **Tools:** `FK._pose(key, an, u)`, `FK._skin(key, an, u)` (needs `cfg.keepMesh`) — debugging only.
 
