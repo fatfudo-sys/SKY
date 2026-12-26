@@ -33,7 +33,11 @@ S.add(gx, gz + 2.1, 'home', (b, lod) => { if (lod === 3) return; const r = rng(.
 // 院裡看得見的：石桌、石燈、門外一對銅鶴
 S.add(0, 5, 'home', (b, lod) => { if (lod > 1) return; const t = (k, x, z, r) => { if (!IN.kinds[k]) return; b.push(x, S.g(x, z), z, r || 0); IN.kinds[k].build(b, {}, lod); b.pop(); }; t('h_table', -5.6, 4.2); t('h_stool', -6.6, 4.6); t('h_stool', -4.6, 3.8); t('h_lotusjar', -8.8, 2.4); t('j_lamp', gx - 1.9, 6.6); t('j_lamp', gx + 1.9, 6.6); t('j_crane', gx - 3.7, gz + 1.2); t('j_crane', gx + 3.7, gz + 1.2); });
 // 石徑：山門 → 塔西的坡 → 藏經塔臺下
-Y.path([[S.x - gx, S.z - gz - .8], [-115.5, 78], [-110, 76.6], [-106.4, 79.4], [-105, 81.6], [-104.9, 84.8], [-101, 82.2], [-98, 81], [-90.5, 81], [-88, 82.4]], .52, 1.1); Y.path([[S.x - gx, S.z - gz + .8], [S.x - gx, S.z - 3.9]], .8, .9);
+Y.path([[S.x - gx, S.z - gz - .8], [-115.5, 78], [-110, 76.6], [-107, 79.8], [-106.1, 80.6]], .52, 1.1); Y.path([[-97.2, 81.4], [-90.5, 81], [-88, 82.4]], .33, 1.1); Y.path([[S.x - gx, S.z - gz + .8], [S.x - gx, S.z - 3.9]], .8, .9);
+// 塔西的坡太陡，散鋪的石板會一片片貼在岩壁上：改成鑿進坡裡的石階，每級升 0.27 公尺、踏面是平的
+{ const A = [-105.6, 81], B = [-97.6, 81.4], L = Math.hypot(B[0] - A[0], B[1] - A[1]), yw = Math.atan2(B[0] - A[0], B[1] - A[1]), at = t => [A[0] + (B[0] - A[0]) * t / L, A[1] + (B[1] - A[1]) * t / L], T = []; let last = -1e9;
+  for (let t = 0; t <= L; t += .02) { const q = at(t), y = hAt(q[0], q[1]); if (y - last >= .27) { T.push([t, y]); last = y; } }
+  for (let i = 0; i < T.length; i += 8) { const P = T.slice(i, i + 8), c = at(P[P.length >> 1][0]); K.add({ x: c[0], z: c[1], k: 'home', fn(b, lod) { if (lod === 3) return; P.forEach((q, j) => { const r = rng((i + j) * .031 + .19), n = T[i + j + 1], d = (n ? n[0] - q[0] : .7) + .16, m = at(q[0] + d / 2 - .1), w = 1.5 + r() * .22; b.mat(M.STONE, ST, .74 + r() * .22).aux(0); b.seed(r() * 255); b.push(m[0], q[1] + .09, m[1], yw + (r() - .5) * .05); b.box((r() - .5) * .12, -.62, 0, w, .62, d, { ch: lod ? 0 : .025 }); b.pop(); }); } }); } }
 
 // ---- 門、回府落腳處、樹 -----------------------------------------------------------------------------------------------------------------------------------
 { const a = S.w(gx, gz), p = S.w(gx, gz + 2); SK.out.di = { x: p[0], z: p[1], y: S.y + AY(gx, gz + 2) + .04, yaw: PI, cy: PI, dx: a[0], dz: a[1] }; IN.door({ id: SK.di, x: a[0], z: a[1], y: hAt(a[0], a[1]), r: 2.4, prio: .5, room: SK.di, at: 'gate', label: '進杏雲山院', when: () => H.state().tier === 'di', outX: p[0], outZ: p[1], yaw: PI, cy: PI }); }
