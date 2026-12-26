@@ -11,8 +11,8 @@ const LOW = { clav: [0.00, 0.06], ik: 1, t: [0.120, 1.120, 0.240], e: [0.86, -0.
 const HOLD = { clav: [-0.02, 0.06], ik: 1, t: [0.030, 1.082, 0.200], e: [0.90, -0.40, -0.14], h: [-0.97, 0.12, 0.18], p: [-0.16, 0.10, -0.97], fin: [[0.10, 0.16, 0], [0.16, 0.22, 0.02], [0.22, 0.28, 0], [0.28, 0.32, -0.01], [0.34, 0.36, -0.03]].flat() };
 const L0 = { ...WSTAND.L, ...HOLD, ...FEET.L }, R0 = { ...WSTAND.R, ...VEIL, ...FEET.R };
 const p_bai_idle = { as: 'idle', loop: true, dur: 20, expr: { smile: 0.34 }, breathe: 0.9, look: 0.8, keys: [
-  { t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 10.6, ...BODY, R: { ...VEIL } }, { t: 11.5, head: [0.02, 0.22, 0.07], R: { ...LOW } }, { t: 16.6, head: [0.03, 0.22, 0.06], R: { ...LOW, t: [0.122, 1.114, 0.238] } }, { t: 17.6, ...BODY, R: { ...VEIL } }],
-  extra(P, t) { const w = drift(t * 0.55) * 0.7; add(P, 'hip', w * 0.007, 0, 0); add(P, 'spine', 0, 0, -w * 0.008); add(P, 'neck', 0, 0.02 * drift(t, 2), 0); add(P, 'head', 0.010 * drift(t, 4), 0.02 * drift(t, 5), 0.012 * drift(t, 1)); const k = 1 - sm(10.4, 11.4, t) * (1 - sm(16.8, 17.8, t)); add(P, 'R.h', 0, 0.035 * Math.sin(t * 2.4) * k, 0.02 * Math.sin(t * 2.4 + 0.5) * k); fingers(P, t, 'L', 0.9); } };
+  { t: 0, ...WSTAND, ...BODY, L: L0, R: R0 }, { t: 5.2, ...BODY, R: { ...VEIL } }, { t: 6.1, head: [0.02, 0.22, 0.07], R: { ...LOW } }, { t: 16.6, head: [0.03, 0.22, 0.06], R: { ...LOW, t: [0.122, 1.114, 0.238] } }, { t: 17.6, ...BODY, R: { ...VEIL } }],
+  extra(P, t) { const w = drift(t * 0.55) * 0.7; add(P, 'hip', w * 0.007, 0, 0); add(P, 'spine', 0, 0, -w * 0.008); add(P, 'neck', 0, 0.02 * drift(t, 2), 0); add(P, 'head', 0.010 * drift(t, 4), 0.02 * drift(t, 5), 0.012 * drift(t, 1)); const k = 1 - sm(5.0, 6.0, t) * (1 - sm(16.8, 17.8, t)); add(P, 'R.h', 0, 0.035 * Math.sin(t * 2.4) * k, 0.02 * Math.sin(t * 2.4 + 0.5) * k); fingers(P, t, 'L', 0.9); } };
 
 const CRAWL = { clav: [0.02, 0.10], ik: 1, t: [0.092, 1.300, 0.245], e: [0.82, -0.56, -0.05], h: [-0.70, 0.62, 0.30], p: [-0.30, -0.55, 0.60], fin: 'orchid' };
 const p_bai_pet = { dur: 4.4, out: 0.7, look: 0.15, breathe: 0.7, expr: { smile: 0.62 }, keys: [
