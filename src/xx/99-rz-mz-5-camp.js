@@ -33,7 +33,7 @@
     }); for (const s of [-1, 1]) fire(14.6, SA, s * 5.6, 1.2, .8); for (const s of [-1, 1]) { const q = at(14.6, SA), c = cos(SA), k = sin(SA), x = s * 5.6, z = 1.2; Z.circle(q[0] - (-x * k + z * c), q[1] - (x * c + z * k), Y.h, .7, 1.6); }
     // 旗竿、兵器架、木樁、箭靶、石鎖
     for (let i = 0; i < 9; i++) { const a = SA + PI / 9 + i * TAU / 9; if (Math.abs(Math.atan2(sin(a - EA), cos(a - EA))) < .22) continue; put(18.6, a, (b, lod) => Z.flagpole(b, lod, 0, 0, 0, 8.4 + .8 * h2(i, 3), 1.5, 5.4, { c: i % 3 ? C.clothB : C.cloth })); }
-    for (let i = 0; i < 4; i++) put(15.4, 2.35 + i * .33, (b, lod) => rack(b, lod, i)); for (let i = 0; i < 3; i++) put(16.6, -.75 + i * .22, target); for (let i = 0; i < 6; i++) put(12.2 + (i % 2) * 2.6, -.02 + i * .16, (b, lod) => dummy(b, lod, i)); put(11.2, 2.0, stones); for (const s of [-1, 1]) { const x = s * 3.4, q = [Y.d + cos(EA) * (N + 1.6) - sin(EA) * x, Y.s + sin(EA) * (N + 1.6) + cos(EA) * x]; Z.add(q[0], q[1], Y.h, {}, (b, lod) => Z.brazier(b, lod, 0, 0, 0, .7)); Z.fire(q[0], q[1], Y.h, 0, 0, 0, .7); Z.circle(q[0], q[1], Y.h, .7, 1.5); }
+    for (let i = 0; i < 4; i++) put(15.4, 2.35 + i * .33, (b, lod) => rack(b, lod, i)); for (let i = 0; i < 3; i++) put(16.6, -.75 + i * .22, target); for (let i = 0; i < 6; i++) put(12.2 + (i % 2) * 2.6, -.02 + i * .16, (b, lod) => dummy(b, lod, i)); put(11.2, 2.0, stones); for (const s of [-1, 1]) { const x = s * 3.4, q = [Y.d + cos(EA) * (N + 1.6) - sin(EA) * x, Y.s + sin(EA) * (N + 1.6) + cos(EA) * x]; Z.add(q[0], q[1], Y.h, {}, (b, lod) => Z.brazier(b, lod, 0, 0, 0, .7)); Z.fire(q[0], q[1], Y.h, 0, 0, 0, .7, { k: .75 }); Z.circle(q[0], q[1], Y.h, .7, 1.5); }
     Z.routes = Object.assign(Z.routes || {}, { yard: [[0, 0, 80], [-14, -21, 80], [-24, -36, 80], [Y.d + cos(EA) * 8, Y.s + sin(EA) * 8, 80], [Y.d, Y.s, 80 + T], [Y.d - cos(EA) * 9, Y.s - sin(EA) * 9, 80], [Z.D(355, -461.6), Z.S(355, -461.6), 80.2], [Z.D(334, -461.6), Z.S(334, -461.6), 80.6]] });
   }
   function rack(b, lod, k) {
@@ -70,7 +70,7 @@
   function clampX(x, W) { return Math.max(-W / 2 + .1, Math.min(W / 2 - .1, x)); }
 
   // ---- 灶院：石屋、簷棚下一口灶、一條矮凳；全城唯一暖黃的燈 ----
-  { const Q = L.kitchen, OD = Q.d + 2.4, OS = Q.s - 3.6, W = 7.0, D = 3.8, H = 2.9, yel = [.80, .74, .46], GL = [1, .66, .29];
+  { const Q = L.kitchen, OD = Q.d + 2.4, OS = Q.s - 3.6, W = 7.0, D = 3.8, H = 2.9, yel = [1.02, .76, .36], GL = [1, .66, .29];
     const lampAt = (x, y, z, o) => Z.lamp(OD + x, OS + z, Q.h, 0, y, 0, o);          // 屋門朝鐵門（+s）：區域 +x → +d、+z → +s
     Z.add(OD, OS, Q.h, { yaw: -PI / 2 }, (b, lod) => {
       const zf = D / 2, za = zf + 2.6, stX = -1.7; if (lod === 3) { b.box(0, -.6, 0, W, H + .8, D, { skip: 4 }); P.roof(b, 3, { kind: 'gable', hw: W / 2, hd: D / 2, ov: .8, ovx: .5, cy: H + .3, rh: 2.0 }); b.box(stX, 0, zf + .75, 2.5, 1.0, 1.4, { skip: 4 }); b.box(stX - .85, 0, zf + .3, .8, 6.8, .8, { skip: 4 }); for (const x of [-W / 2 + .2, W / 2 - .2]) b.box(x, 0, za - .2, .26, 2.5, .26, { skip: 12 }); b.box(3.0, 0, zf + .5, .9, 1.0, .9, { skip: 4 }); b.box(-W / 2 - 1.1, 0, -.4, 1.5, 1.3, 2.2, { skip: 4 }); b.face([-W / 2, 2.55, za], [W / 2, 2.55, za], [W / 2, 3.35, zf], [-W / 2, 3.35, zf]); return; }
