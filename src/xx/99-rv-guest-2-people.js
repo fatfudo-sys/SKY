@@ -67,7 +67,7 @@ function make(p, seat, x, z, yaw) {
   const g = { p, seat, st: '', x, z, y: yAt(x, z), yaw, path: null, i: 0, t: 0, sat: 0, head: 0, hw: 0, ht: 0, sip: -1, sipT: 4 + rnd() * 7, fade: 0, fk: 1, cb: null, wait: 0, cup: null, talk: 0, poi: null, mv: 0 };
   const rec = tryq(() => XX.town.npc(p.npc[0]), null), dl = tryq(() => G().dsl.look[p.name], null), look = p.look || rec && rec.look || dl && dl[1];
   g.n = IN.addPerson({ id: 'guest_' + p.id, who: p.name, name: p.name, look, title: p.title, seal: p.seal, x, z, yaw, pose: '', when: () => !g.gone });
-  g.off = IN.interact({ id: 'in_talk', x, z, y: g.y, r: 1.9, prio: 1.1, label: () => '與' + p.name + '說話', off: () => g.gone || quiet || g.fade < .6 || g.st === 'go' || !V.talkTo, fn: () => { face(g); V.talkTo(g); } }); L.push(g); return g;
+  g.off = IN.interact({ id: 'in_talk', x, z, y: g.y, r: 2.4, prio: 1.1, label: () => '與' + p.name + '說話', off: () => g.gone || quiet || g.fade < .6 || g.st === 'go' || !V.talkTo, fn: () => { face(g); V.talkTo(g); } }); L.push(g); return g;
 }
 function kill(g) { g.gone = true; if (g.off) g.off(); g.off = null; dropCup(g); const f = g.n.fig, F = XX.enemySys && XX.enemySys.figures; if (f) { f.dead = f.hide = true; const i = F.indexOf(f); if (i >= 0) F.splice(i, 1); g.n.fig = null; } const k = IN.people.indexOf(g.n); if (k >= 0) IN.people.splice(k, 1); const j = L.indexOf(g); if (j >= 0) L.splice(j, 1); }
 V.clear = () => { for (const g of L.slice()) kill(g); };

@@ -165,6 +165,6 @@ IN._on.push({
 });
 Object.defineProperty(V, 'roof', { get: () => fd });
 // 蓋好先擺在留給它的位子：門朝院門那一側（docs/modules/home-earth.md）
-const WISH = { huang: [[15.5, 15.75, 3], [4.25, 15.75, 0]], xuan: [[20.25, 29.25, 3], [20.25, 22.5, 3]], di: [[23.25, 31.25, 3], [22.5, 32, 3], [22.5, 32.5, 3]] };
+const WISH = { huang: [[18, 20, 3], [19, 20, 3]], xuan: [[20.25, 29.25, 3], [20.25, 22.5, 3]], di: [[24.25, 32.75, 3], [23.25, 32.75, 3], [23.25, 31.25, 3], [22.5, 32, 3], [22.5, 32.5, 3]] };
 { const f = H.facSpot; H.facSpot = function (id) { if (id === 'guest' && H.isHome()) for (const [x, z, r] of WISH[H.state().tier] || []) { const c = IN.canPlace('fc_guest', x, z, r, {}); if (c.ok && IN.allReach({ k: 'fc_guest', x: c.x, z: c.z, r })) return { x: c.x, z: c.z, r }; } return f.apply(this, arguments); }; }
 })();
