@@ -160,6 +160,7 @@
       const cd = Math.max(0, 10 * MIN - (now() - (DV.dual || 0)));
       cs.push(ch('雙修', () => dual(c), true, { disabled: cd > 0, reason: '真氣未復（' + Math.ceil(cd / 60000) + ' 分鐘後）' }));
       cs.push(ch('送禮', () => giftDlg(c)));
+      try { if (XX.home && XX.home.mate && XX.home.mate.menu) cs.push(...XX.home.mate.menu(c, dlg, menu)); } catch (e) { XX.logErr('daolv.home', e); }      // 同住（99-rw-mate-1-rules.js）
       cs.push(ch('和離', () => dlg(c, '真的要與' + nameOf(c) + '解除道侶之約嗎？（情誼 −30，加成消失）', [ch('……還是算了', () => menu(c), true), ch('解除道侶之約', () => { DV.partner = null; DV.bxp = 0; addAff(c, -30); dsave(); recalc(); toast('已與' + nameOf(c) + '和離'); return null; })])));
     }
     cs.push(ch('告辭', () => null));

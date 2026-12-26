@@ -13,6 +13,7 @@ import './anim/clips_men.js';
 import './anim/clips_child.js';
 import './anim/clips_folk.js';
 import './anim/clips_react.js';
+import './anim/clips_home.js';
 import { SLOTS, TILT } from './anim/ik.js';
 import { Grasp, pose, mul, inv } from './anim/grip.js';
 import { createWeapon } from './sword/arsenal.js';

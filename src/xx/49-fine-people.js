@@ -147,7 +147,7 @@
     if (s.clip !== p.c) play(s, p.c, { fade: k === 'startle' ? .13 : .34, t0: first ? Math.min(sp.animT || 0, c.dur * .6) : 0 }); else if (!a.busy && f.loop !== a.fairy.anim.pick('idle')) { a.play('idle', { fade: .5 }); } return k;
   }
   function posing(s, o, sp, first) {
-    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (s.force && RT < s.force.until) k = s.force.pose;
+    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (!o.rx && o.fpose && POSES[o.fpose]) k = o.fpose; if (s.force && RT < s.force.until) k = s.force.pose;      // fpose：精緻模型才有的身段（遠看的人偶另照 o.pose）
     if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
     if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
     if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
