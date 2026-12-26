@@ -39,7 +39,7 @@ XMat xtRock(vec3 p,vec3 N,float d,vec4 k,float hue,vec3 turf){
   r.alb*=mix(1.,.66+.46*vnoise(vec2(dot(p.xz,vec2(.8,.6))*.07+hue*3.,p.y*.037)),fm);r.alb=mix(r.alb,turf*vec3(.70,.74,.68)*(.7+.5*fine),le*fm*.60);}
  // living green: moss film in damp hollows, cushions on what faces up, soil and turf on the ledges
  float mn=vnoise(p.xz*.37+p.y*.21+4.)*.6+vnoise(p.xz*1.7-p.y*.9)*.4;
- float zf=xwFoot(p.xz);r.alb*=mix(vec3(1.),mix(vec3(.55,.51,.60),vec3(.73,.685,.755),big),zf);float mz=xwMoz(p.xz);r.alb=mix(r.alb,xtLum3(r.alb)*mix(vec3(.42,.40,.44),vec3(.60,.575,.62),big),mz);
+ float zf=xwFoot(p.xz);r.alb*=mix(vec3(1.),mix(vec3(.55,.51,.60),vec3(.73,.685,.755),big),zf);float mz=xwMoz(p.xz);r.alb=mix(r.alb,xtLum3(r.alb)*mix(vec3(.28,.265,.30),vec3(.43,.41,.45),big),mz);
  float film=(1.-.55*zf)*(1.-.92*mz)*smoothstep(.50,.78,mn*.55+k.x*.45+max(N.y,0.)*.42+(big-.5)*.3)*(1.-ink*.6);
  vec3 gr=mix(vec3(.21,.255,.12),vec3(.33,.36,.17),mn);gr=mix(mix(r.alb*vec3(.72,.76,.62),gr,.35),gr,smoothstep(.05,.45,N.y));r.alb=mix(r.alb,gr*(.60+.95*r.h)*mix(1.,.86,k.x),film*(LOWW?.42:.58)*smoothstep(-.2,.3,N.y+.25));
  float top=smoothstep(.44,.78,N.y-.13*k.w+(mn-.5)*.5+k.y*.25+(r.h-.5)*.22);top*=(1.-.45*zf)*(1.-.80*mz);
@@ -164,7 +164,7 @@ void main(){${refl ? 'if(vPos.y<uClipY)discard;' : ''}vec3 P=vPos;vec2 p=P.xz;fl
    float dirt=smoothstep(.55,.85,n1*.5+n3*.3+smoothstep(.7,1.7,a)*.35-.1*r.h);r.alb=mix(r.alb,vec3(.36,.315,.25)*(.7+.5*n4),dirt*.38);r.rough=mix(r.rough,.95,dirt*.6);
   }
   if(G)m=xmMix(m,r,road,6.);else m=r;}
- float zf=xwFoot(p);if(zf>0.)m.alb=mix(m.alb,xtLum3(m.alb)*vec3(1.00,.92,1.08),zf*.55);float mz=xwMoz(p);if(mz>0.)m.alb=mix(m.alb,xtLum3(m.alb)*vec3(.80,.775,.80),mz*.85);
+ float zf=xwFoot(p);if(zf>0.)m.alb=mix(m.alb,xtLum3(m.alb)*vec3(1.00,.92,1.08),zf*.55);float mz=xwMoz(p);if(mz>0.)m.alb=mix(m.alb,xtLum3(m.alb)*vec3(.44,.425,.455),mz*.95);
  if(rockW>.015&&road<.985){float w=rockW*(1.-road);
   vec4 k=vec4(clamp((.5-n1)*.5+M.a*.3,0.,1.),clamp(gw+.15,0.,1.)*smoothstep(.45,.25,slope),fract(sin(floor((P.y+n3*9.)*.16)*12.9898)*437.585),1.+2.8*spF);
   XMat r=xtRock(P,N,dC,k,0.,gm);if(spF>.01)r.alb=mix(r.alb,vec3(.545,.52,.475)*(.75+.35*n4),spF*(1.-smoothstep(.45,1.,w+(n2-.5)*.3))*.75);   // stone dust settles on what looks out of the waste

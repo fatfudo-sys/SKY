@@ -7,7 +7,7 @@
   const XX = window.XX, Z = XX && XX.mz, K = XX && XX.qzKit; if (!Z || !K || !K.parts) return;
   const M = K.M, P = K.parts, hyp = Math.hypot, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, lerp = Z.lerp, clamp = Z.clamp, rng = P.rng;
   // 色：乘在材質上的倍率。石色要在月光下讀得出塊面，所以不取純黑
-  const C = Z.C = { stone: [.58, .555, .61], pale: [.76, .73, .78], deep: [.38, .365, .41], floor: [.56, .54, .585], tile: [.44, .445, .52], ridge: [.50, .48, .55], lacq: [.40, 1.0, 1.1], lacqR: [.72, .62, .60], wood: [.40, .36, .36], iron: [.62, .60, .63], bronze: [.80, .66, .50], cloth: [.50, .050, .055], clothB: [.13, .12, .135], sign: [1.55, .30, .10], drop: [1.8, .80, .20], glow: [1, .15, .05], fire: [1, .55, .20], rock: [.52, .495, .555], water: [.42, .03, .035], board: [.20, .165, .165] };
+  const C = Z.C = { stone: [.49, .47, .51], pale: [.64, .615, .66], deep: [.30, .29, .325], floor: [.44, .425, .46], tile: [.29, .29, .345], ridge: [.36, .345, .40], lacq: [.40, 1.0, 1.1], lacqR: [.72, .62, .60], wood: [.40, .36, .36], iron: [.62, .60, .63], bronze: [.80, .66, .50], cloth: [.50, .050, .055], clothB: [.13, .12, .135], sign: [1.55, .30, .10], drop: [1.8, .80, .20], glow: [1, .15, .05], fire: [1, .55, .20], rock: [.44, .42, .47], water: [.30, .018, .022], board: [.20, .165, .165], latt: [.34, .29, .29] };
   const LC = { fire: [1, .46, .17], red: [1, .17, .07], cold: [.55, .62, .9] };
   Z.LC = LC;
   // ---- 擺放 ----
@@ -20,7 +20,7 @@
   Z.flip = b => { b.push(0, 0, 0); const m = b.m; m[0] = -m[0]; m[3] = -m[3]; m[6] = -m[6]; return b; };   // 左右對調（用完 b.pop()）
 
   // 腳燈：把 i0 以後的頂點照高度烘上由下往上的紅光（y0 最亮、y1 為零；區域座標），沒有新的燈，低畫質也看得到
-  Z.up = (b, i0, y0, y1, k) => { const t0 = b.t[1]; for (let i = i0; i < b.nv; i++) { const t = clamp((b.f[i * 7 + 1] - t0 - y0) / (y1 - y0), 0, 1), v = k * (1 - t) * 255, o = i * K.STR + 25; if (v > b.u8[o]) b.u8[o] = Math.min(255, v); } };
+  Z.up = (b, i0, y0, y1, k) => { const t0 = b.t[1]; for (let i = i0; i < b.nv; i++) { const t = clamp((b.f[i * 7 + 1] - t0 - y0) / (y1 - y0), 0, 1), v = k * 1.45 * Math.pow(1 - t, 1.35) * 255, o = i * K.STR + 25; if (v > b.u8[o]) b.u8[o] = Math.min(255, v); } };
 
   // ---- 宗徽：倒懸的油燈，燈口朝下，一滴火 ----
   // map(x, y) → [x, y, z]；高約 2（y −1…1），寬 1.4。只有平面片；two：兩面都看得見的布上用
@@ -71,7 +71,7 @@
   // ---- 鉤簷屋頂：size 'S' | 'M' | 'L' 只決定起翹、鉤角、脊飾大小；其餘同 P.roof 的 R ----
   const SZ = { S: { ov: 1.1, up: .7, hk: .9 }, M: { ov: 1.8, up: 1.3, hk: 1.6 }, L: { ov: 2.6, up: 2.1, hk: 2.6 } };
   Z.roof = function (b, lod, size, R) {
-    const z = SZ[size]; R = Object.assign({ kind: 'xie', ov: z.ov, up: z.up, rich: true, tint: C.tile, rtint: C.ridge, wood: C.wood, gtint: C.lacq, barge: C.wood }, R); P.roof(b, lod, R); if (lod === 3) return R; const hk = (R.hook || 1) * z.hk;
+    const z = SZ[size]; R = Object.assign({ kind: 'xie', ov: z.ov, up: z.up, rich: true, tint: C.tile, rtint: C.ridge, wood: C.wood, gtint: C.wood, barge: C.wood }, R); P.roof(b, lod, R); if (lod === 3) return R; const hk = (R.hook || 1) * z.hk;
     if (hk > 0) for (const sx of [-1, 1]) for (const sz of [-1, 1]) Z.horn(b, lod, [sx * (R.ew - .05), R.yE + R.up + .10, sz * (R.ed - .05)], sx * .707, sz * .707, hk);
     if (R.kind === 'xie' || R.kind === 'hip') { const rx = R.kind === 'xie' ? Math.max(R.ew - R.ed * (R.tc || .42), R.hw * .35) : Math.max(R.hw - R.hd * .6, R.hw * .25); for (const s of [-1, 1]) Z.horn(b, lod, [s * rx, R.top + .2, 0], s, 0, hk * 1.15); if (!R.noSpike) { b.mat(M.IRON, C.iron, .75); const h = hk * 1.7; b.tbox(0, R.top, 0, h * .24, h * .24, h * .10, h * .10, h * .5, { skip: 12 }); b.tbox(0, R.top + h * .5, 0, h * .30, h * .30, .02, .02, h * .8, { skip: 0 }); } }
     return R;
@@ -79,7 +79,7 @@
 
   // ---- 紅窗帶：沿 x 由 x0 到 x1、向 +z；n 格；近級真的窗櫺，遠級一片 ----
   Z.windows = function (b, lod, x0, x1, y, z, h, n, o) {
-    if (lod === 3) return; o = o || {}; const L = x1 - x0, wc = o.wc || C.lacq, lit = o.lit === undefined ? .95 : o.lit, m = M.LACQ, w = L / n;
+    if (lod === 3) return; o = o || {}; const L = x1 - x0, wc = o.wc || (lod ? C.latt : C.lacq), lit = o.lit === undefined ? .95 : o.lit, m = M.LACQ, w = L / n;
     for (let i = 0; i < n; i++) { const off = o.dark && P.hash(i * 7.3 + x0, y + z) < o.dark; P.lattice(b, lod, x0 + i * w + .09, y, z, w - .18, h, o.pat === undefined ? 1 : o.pat, wc, off ? .12 : lit, { m }); }
     if (lod < 2) { b.mat(m, wc); for (let i = 0; i <= n; i++) b.box(x0 + i * w, y - .1, z + .06, .20, h + .2, .22, { ch: .02, skip: 16 }); b.box((x0 + x1) / 2, y - .22, z + .06, L + .2, .2, .30, { ch: .02, skip: 16 }); b.box((x0 + x1) / 2, y + h, z + .06, L + .2, .22, .30, { ch: .02, skip: 16 }); }
   };
@@ -130,7 +130,7 @@
   // ---- 石階一段：由 (0,0) 沿 +x 上到 (L, H)，踏面深 w（z 由 0 往 −w）；外側（+z）有實心護欄；下方填實到 y = −base ----
   Z.stair = function (b, lod, o) {
     const L = o.L, H = o.H, w = o.w, base = o.base || 0, rail = o.rail === undefined ? .95 : o.rail; if (lod === 3) { b.face([0, 0, 0], [L, H, 0], [L, H, -w], [0, 0, -w]); b.face([0, -base - 1, 0], [L, -base - 1, 0], [L, H, 0], [0, 0, 0]); b.face([L, -base - 1, 0], [L, -base - 1, -w], [L, H, -w], [L, H, 0]); if (rail) { const q = (z, f) => f ? b.face([0, 0, z], [L, H, z], [L, H + rail, z], [0, rail, z]) : b.face([L, H, z], [0, 0, z], [0, rail, z], [L, H + rail, z]); q(.42, 1); q(0, 0); b.face([0, rail, .42], [L, H + rail, .42], [L, H + rail, 0], [0, rail, 0]); b.face([0, 0, 0], [0, 0, .42], [0, rail, .42], [0, rail, 0]); } return; }
-    const n = Math.max(2, Math.round(H / .185)), far = lod >= 2, iu = b.nv; b.mat(M.ASHLAR, C.stone).aux(1); b.face([0, -base - .5, .02], [L, -base - .5, .02], [L, H, .02], [0, 0, .02], 0, 0, 0, .6, 1); b.face([L, -base - .5, 0], [L, -base - .5, -w], [L, H, -w], [L, H, 0]);
+    const n = Math.max(2, Math.round(H / .185)), far = lod >= 2, iu = b.nv; b.mat(M.ASHLAR, C.stone).aux(1); { const k = far ? 3 : 8, i0 = b.nv; b.need(k * 3 + 3, k * 12); for (let i = 0; i <= k; i++) { const x = L * i / k, y = H * i / k; for (const [yy, a] of [[-base - .5, .55], [(y - base) / 2, .9], [y, 1]]) b.V(x, yy, .02, 0, 0, 1, 1, 0, 0, x, yy, a); } for (let i = 0; i < k; i++) for (let j = 0; j < 2; j++) { const a = i0 + i * 3 + j; b.Q(a, a + 3, a + 4, a + 1); } if (!far) { b.mat(M.STONE, C.pale, .8); for (let i = 2; i <= k; i++) { const x = L * i / k - .5, y = H * (x / L) - .55; b.tbox(x, -base - .4, .16, .72, .46, .56, .30, y + .4 + base, { skip: 20, a0: .6 }); } b.beam([0, -.34, .14], [L, H - .34, .14], .34, .26, { ch: .03 }); } }   /* 側牆：uv 直接用公尺，三角形的牆面石縫才是平的 */ b.mat(M.ASHLAR, C.stone).aux(1); b.face([L, -base - .5, 0], [L, -base - .5, -w], [L, H, -w], [L, H, 0]);
     if (far) { b.mat(M.FLAG, C.floor, .72).aux(0); b.face([0, 0, 0], [L, H, 0], [L, H, -w], [0, 0, -w], 0, 0, 0, .8); } else for (let i = 0; i < n; i++) { const x = i / n * L, x1 = (i + 1) / n * L, y = i / n * H, y1 = (i + 1) / n * H, k = .86 + .2 * Z.h2(i, 7); b.mat(M.STONE, C.floor, k); b.face([x, y, -w], [x, y, 0], [x, y1, 0], [x, y1, -w], 0, 0, 0, .55, .9); b.face([x, y1, 0], [x1, y1, 0], [x1, y1, -w], [x, y1, -w], 0, 0, 0, 1); }
     if (rail) { const c = Math.max(2, Math.round(L / 2.6)); b.mat(M.ASHLAR, C.stone, 1.08).aux(0); b.beam([0, rail * .5, .21], [L, H + rail * .5, .21], .42, rail, {}); b.mat(M.STONE, C.pale, .85); b.beam([-.1, rail + .06, .21], [L, H + rail + .06, .21], .56, .16, { ch: .03 }); if (!far) for (let i = 0; i <= c; i++) { const x = i / c * L, y = i / c * H; b.box(x, y - .1, .21, .52, rail + .34, .56, { ch: .05 }); b.tbox(x, y + rail + .24, .21, .40, .44, .06, .06, .42, {}); } }
     Z.up(b, iu, -.5, H * .8, .42);

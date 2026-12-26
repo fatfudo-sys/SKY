@@ -257,14 +257,14 @@ float d=distance(uCam,vW);
  float sh=treeSh(vW,G);vec3 c;
  if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
  if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*(.12+.62*a));c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
- else if(vM==31&&ax>.5){float a=vnoise(vec2(vU.x*1.3+sd*9.,(vU.y+uTime*7.)*.21)),e=vnoise(vec2(vU.x*4.7,(vU.y+uTime*8.)*.55)),k=smoothstep(.22,.92,a*.6+e*.4);c=c*.35+(c*.6+vC*(.07+.12*uHor.b))*(.35+1.1*k*k);}   // falling dark water of the citadel (aux 1): v runs down the drop
+ else if(vM==31&&ax>.5){float a=vnoise(vec2(vU.x*1.3+sd*9.,(vU.y+uTime*7.)*.21)),e=vnoise(vec2(vU.x*4.7,(vU.y+uTime*8.)*.55)),k=smoothstep(.22,.92,a*.6+e*.4);c=c*.10+vC*(.04+.34*vK+.75*dot(uHor,vec3(.33)))*(.35+1.1*k*k);}   // falling dark water of the citadel (aux 1): v runs down the drop
  else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
  vec3 wl=mix(vec3(1.0,.50,.16),vec3(1.35,.17,.055),vW.y<-1.?1.-smoothstep(88.,150.,length(vW.xz-vec2(752.,-146.))):0.);   // lamplight behind the windows of the citadel is red
  if(vM==12||vM==24)c=sqrt(c*c+wl*glow*glow*lp*lp*.62);
  else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
- else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*(wl*1.2+vec3(0.,.12,.16))*w*w*lp*lp*2.2*m.ao);}
+ else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*(wl*1.2+vec3(0.,.12,.16))*mix(vec3(1.),vec3(1.,1.55,.62),step(1.2,wl.r))*w*w*lp*lp*2.2*m.ao);}
  o=vec4(fog(c,vW),1.);}`;
 
 // ---- 燈路：每件東西屬於一路，一路一路點上、熄掉（0 公燈整夜，7 火盆；1–3 店，4–6 住家）---------------------------------------------

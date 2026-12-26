@@ -52,7 +52,7 @@ in vec3 vPos;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){vec3 P=vPos,N=normalize(vN),V=normalize(uCam-P);float d=distance(P,uCam),h=fract(vS.x*17.3);
  XMat m=xmTri(ROCK_KARST,P*vec3(1.)+vS.x*31.,N,.8,d);vec3 b=mix(vec3(.40,.405,.40),vec3(.60,.575,.52),fract(vS.x*7.7));b=mix(b,vec3(.50,.40,.30),step(.84,h)*.7);m.alb=b*clamp(m.alb/vec3(.447),.35,1.6);
  float g=1.-smoothstep(-.25,.25,vS.y+(vnoise(P.xz*19.)-.5)*.35);m.alb=mix(m.alb,vec3(.34,.285,.215),g*.7);m.alb=mix(m.alb,vec3(.23,.27,.12)*(.5+m.h),smoothstep(.5,.75,vnoise(P.xz*5.+vS.x*9.))*max(N.y,0.)*step(h,.4)*.8);
- m.ao*=mix(.42,1.,smoothstep(-.35,.45,vS.y));float wy=P.y-uWO.y,wet=1.-smoothstep(.0,.22,wy);m.alb*=1.-.4*wet;m.rough=mix(m.rough,.3,wet*.8);
+ {float mz=xwMoz(P.xz);m.alb=mix(m.alb,vec3(dot(m.alb,vec3(.3,.5,.2)))*vec3(.50,.48,.53),mz);}m.ao*=mix(.42,1.,smoothstep(-.35,.45,vS.y));float wy=P.y-uWO.y,wet=1.-smoothstep(.0,.22,wy);m.alb*=1.-.4*wet;m.rough=mix(m.rough,.3,wet*.8);
  o=vec4(fog(xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,treeSh1(P,N)),P),1.);}`;
 const LS = { far: { med: 20, high: 36, ultra: 48 }, cap: 3000, kinds: null, cells: new Map(), n: [0, 0, 0], cx: 1e9, cz: 1e9, low: null };
 C.stones = LS;
