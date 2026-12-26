@@ -40,7 +40,7 @@
   for (const k in L.towers) { const q = L.towers[k]; if (q.u == null) { const p = uv(q.d, q.s); q.u = p[0]; q.v = p[1]; } else { q.d = D(q.u, q.v); q.s = SS(q.u, q.v); } }
 
   const PO = [0, 0]; function along(p, d, s) { let bd = 1e9, bh = 0; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((d - a[0]) * dx + (s - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), e = hyp(d - a[0] - dx * t, s - a[1] - dz * t); if (e < bd) { bd = e; bh = lerp(a[2], b[2], t); } } PO[0] = bd; PO[1] = bh; return PO; }
-  const boxD = (x, y, x0, x1, y0, y1) => Math.max(x0 - x, x - x1, y0 - y, y - y1), inTop = (d, s, m) => boxD(d, s, L.top.d0 + 1.6, L.top.d1, L.top.s0 + 1.2, L.top.s1) < m, wallBox = (d, s, m) => d > 25 - m && d < 45 && s > L.wall.s0 - 1 - m && s < L.wall.s1 + m;
+  const boxD = (x, y, x0, x1, y0, y1) => Math.max(x0 - x, x - x1, y0 - y, y - y1), inTop = (d, s, m) => boxD(d, s, L.top.d0 + 1.6, L.top.d1, L.top.s0 + 1.2, L.top.s1) < m, wallBox = (d, s, m) => d > 25 - m && d < (s < -22 ? 41 : 45) &&   /* 西端 d 41 以後是灶院的地 */ s > L.wall.s0 - 1 - m && s < L.wall.s1 + m;
   const pads = [Object.assign({ f: 5 }, L.pen), Object.assign({ f: 4 }, L.link), Object.assign({ f: 8, soft: 1 }, L.yard), Object.assign({ f: 5, soft: 1 }, L.kitchen)];
   for (const q of L.falls) { const p = uv(q.d, q.s); q.u = p[0]; q.v = p[1]; pads.push({ u: q.u, v: q.v, r: q.r + .8, h: q.h - .35, f: 4 }); } { const q = L.towers.west; pads.push({ u: q.u, v: q.v, r: 5.6, h: 80, f: 4 }); }
   for (const k of ['blood', 'bell', 'ridge']) { const q = L.towers[k]; pads.push({ u: q.u, v: q.v, r: q.w * .72, h: q.h, f: 4 }); }
@@ -91,7 +91,7 @@
     GO.g = lerp(g, (1 - sst(.4, .75, sl)) * sst(.50, .72, q[2]) * .42 * (1 - bare), m); GO.w = lerp(w, .72 + .25 * q[3], m); GO.r = lerp(r, c[0], m); GO.gr = lerp(gr, c[1], m); GO.b = lerp(b, c[2], m); return GO;
   }
   // 不可生怪的地方：牆身、塔、上殿臺的牆外側
-  const spot = { avoid: (x, z) => { const u = OX - x, v = z - OZ, d = D(u, v), s = SS(u, v); if (wallBox(d, s, 1.5)) return true; for (const k in L.towers) { const q = L.towers[k]; if (hyp(u - q.u, v - q.v) < q.w * .8) return true; } return !!(XX.mz.blocked && XX.mz.blocked(x, z)); } };
+  const spot = { avoid: (x, z) => { const u = OX - x, v = z - OZ, d = D(u, v), s = SS(u, v); if (wallBox(d, s, 1.5)) return true; for (const k in L.towers) { const q = L.towers[k]; if (hyp(u - q.u, v - q.v) < q.w * .8) return true; } return !!(XX.mz.foeWall && XX.mz.foeWall(x, z, hAt(x, z), .5)); } };
   const late = { id: 'qz_blood_altar', spot, x0: L.rect.u0, x1: L.rect.u1, z0: L.rect.v0, z1: L.rect.v1, shape, col, grid };
   XX.mz = { L, D, S: SS, uv, W: (d, s) => { const p = uv(d, s); return [OX - p[0], OZ + p[1]]; }, OX, OY, OZ, yaw: Math.atan2(NX, -NZ), height, mask, clear, thin, pathD, noise: fb, vn, h2, dead, late, sst, lerp, clamp };
   (XX.qmLate = XX.qmLate || []).push(late);

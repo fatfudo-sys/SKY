@@ -471,8 +471,8 @@ function syncMates() {
 const mobHp = () => { try { return ES.stats({ hp: 1, atk: 1, def: 1, mdef: 1 }, pP(), false).hp; } catch (e) { return 100; } };
 function mateTick(f, dt) {
   f.stT += dt; const calm = FIGHT && FIGHT.duel && !FIGHT.st.team;
-  if ((f.retarget -= dt) <= 0 || !f.tgt || !f.tgt.alive) { f.retarget = 1.2; f.tgt = null; if (!calm) { let bd = 24; for (const e of XX.enemies) { if (!e.alive || e.yielded || !(e.aggro || e.rival) || e.kind === 'dummy') continue; const d = hyp(e.x - P.x, e.z - P.z) * .6 + hyp(e.x - f.x, e.z - f.z) * .4; if (d < bd) { bd = d; f.tgt = e; } } } }
-  const t = f.tgt, fly = P.y - gY(P.x, P.z) > 5;
+  if ((f.retarget -= dt) <= 0 || !f.tgt || !f.tgt.alive) { f.retarget = 1.2; f.tgt = null; if (!calm) { let bd = 24; for (const e of XX.enemies) { if (!e.alive || e.yielded || !(e.aggro || e.rival) || e.kind === 'dummy') continue; const q = hyp(e.x - f.x, e.z - f.z), h = Math.abs((e.y || 0) - f.y); if (h > 5 && h > q) continue; /* 隔著一道崖或城牆：不去 */ const d = hyp(e.x - P.x, e.z - P.z) * .6 + q * .4; if (d < bd) { bd = d; f.tgt = e; } } } }
+  const t = f.tgt, fly = P.y - XX.groundY(P.x, P.z, P.y + 1) > 5;      // 站在城牆、石階上不算在飛
   if (hyp(P.x - f.x, P.z - f.z) > 45 || Math.abs(P.y - f.y) > 40) { const a = P.yaw + 2.4 + f.idx; f.x = P.x + Math.sin(a) * 2.5; f.z = P.z + Math.cos(a) * 2.5; f.y = fly ? P.y : XX.groundY(f.x, f.z, P.y + 2); }
   const step = (x, z, sp) => { const dx = x - f.x, dz = z - f.z, d = hyp(dx, dz) || 1, s = Math.min(d, sp * dt); f.x += dx / d * s; f.z += dz / d * s; f.yaw = Math.atan2(dx, dz); f.mv = 1; };
   const ground = () => { const g = XX.groundY(f.x, f.z, f.y + 1.5); f.y = fly && !t ? f.y + (P.y - f.y) * Math.min(1, dt * 3) : f.y + (g - f.y) * Math.min(1, dt * 10); };
@@ -481,6 +481,8 @@ function mateTick(f, dt) {
   if (f.state === 'recover') { if (f.stT >= f.recDur) { f.state = 'guard'; f.stT = 0; f.cd = .7 + rnd() * .7; f.cur = null; } return; }
   const post = !t && !FIGHT && NODES_.find(k => k.npc === f.name && !k.mate && hyp(k.x - P.x, k.z - P.z) < 30);      // 這一步要在某處跟他說話：走近時他自己站過去
   if (post && hyp(post.x - f.x, post.z - f.z) < .5) { f.mv = 0; f.state = 'guard'; f.yaw = Math.atan2(P.x - f.x, P.z - f.z); ground(); return; }
+  const tr = !t && !post && XX.mz && XX.mz.trail && XX.mz.trail(f, 2.4 + f.idx * 1.3);      // 魔宗登天階：沿著主角走過的路跟（99-rz-mz-8-join.js）
+  if (tr) { const d = hyp(tr.x - f.x, tr.z - f.z); if (tr.warp) { f.x = tr.x; f.z = tr.z; f.y = tr.y; } else if (d > .35) step(tr.x, tr.z, clamp(d * 2.4 + 2, 3.2, 12)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
   if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = post ? post.x : P.x + Math.sin(a) * 2.8, z = post ? post.z : P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (post ? .1 : f.mv ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
   const d = hyp(t.x - f.x, t.z - f.z), reach = (t.r || .6) + (f.rng ? 8 : 1.9);
   if (d > reach) step(t.x, t.z, 7.5);

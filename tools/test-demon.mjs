@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // 魔宗城寨的測試：用真的走路程式沿 XX.mz.routes 去回各走一遍、放鏡頭看有沒有鑽牆、對決圈與劇情點是否站得下人、每處量一幀。
 //
-//   node tools/test-demon.mjs [--file built.html] [--only stair,yard] [--patience 5] [--perf 1] [--out result.json]
+//   node tools/test-demon.mjs [--file built.html] [--only stair,yard] [--patience 5] [--perf 1] [--join 1 | reach,quests,story…] [--out result.json]
+//   --join：與遊戲其餘部分的接合（劇情每一步、妖怪站位、同行的人、跳崖、舊存檔、傳送飛舟、連線、三個劇情狀態），各段在 demon-parts.mjs；單挑一段時會先跑 reach。
 //
 // 路線不過 = 同一段 5 秒沒有靠近下一點（卡住、被擋、掉下去）。機器忙的時候把 --patience 調大；載入畫面卡住就重跑一次。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { PARTS } from './demon-parts.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = {}; for (let v = process.argv.slice(2), i = 0; i < v.length; i += 2) A[v[i].replace(/^--/, '')] = v[i + 1];
 
 // ---- 在頁面裡跑的部分（自成一體，可以單獨貼進開著的頁面）----
@@ -39,9 +40,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await until(() => { try { if (XX.creator && XX.creator.isOpen()) XX.creator.debugAccept(); } catch (e) { } return XX.state === 'play' && (HERO.ready || HERO.kind === 'fallback'); }, 120000, 'play'); await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 60000, 'loop');
     await page.evaluate(() => { __PERF.armClock(); window.autoQuality = function () { }; XX.setQuality('low'); XX.setState('play'); XX.debug.setLevel(30); XX.enemySys.tune.spawner = false; XX.enemySys.clear(); XX.qingming.go('qz_blood_altar'); XX.debug.step(5, 1 / 30); __PERF.frame(); }); await sleep(800);
     await page.evaluate(async () => { for (let i = 0; i < 2500 && !(XX.qzKit && XX.qzKit.on); i++) { XX.debug.step(1, 1 / 30); if (i % 10 === 0) await new Promise(r => setTimeout(r, 5)); } XX.debug.step(5, 1 / 30); XX.enemySys.clear(); }); await page.evaluate(`(${pageSide})()`); log('青州已建好');
-    const only = A.only ? A.only.split(',') : null, R = await page.evaluate(() => XX.mz.routes);
+    const only = A.only ? A.only.split(',') : A.join ? [] : null, R = await page.evaluate(() => XX.mz.routes);
     for (const id in R) { if (only && !only.includes(id)) continue; const f = await page.evaluate(p => MT.walk(p), R[id]), b = await page.evaluate(p => MT.walk(p, true), R[id]), c = await page.evaluate(p => MT.cam(p), R[id]); out.routes[id] = { f, b, c }; const ok = f.ok && b.ok && !c.bad.length; if (!ok) bad++; log(`${ok ? '過  ' : '不過'} ${id.padEnd(8)} 去 ${JSON.stringify(f)} 回 ${JSON.stringify(b)} 鏡頭 ${JSON.stringify(c)}`); }
     if (!only || only.includes('ring')) { const r = out.ring = await page.evaluate(() => MT.ring()); if (r.bad.length) bad++; log((r.bad.length ? '不過' : '過  ') + ' 對決圈與劇情點 ' + JSON.stringify(r)); }
+    if (A.join) { const w = A.join === '1' ? null : A.join.split(',').concat('reach'); if (w && w.some(n => n === 'story')) w.push('quests'); for (const [n, t, f] of PARTS) { if (w && !w.includes(n)) continue; let r; try { r = await page.evaluate(f); } catch (e) { r = { bad: ['ERR ' + String(e.stack || e).slice(0, 700)] }; } out[n] = r; const b = r.bad || []; if (b.length) bad++; log((b.length ? '不過 ' : '過   ') + n.padEnd(7) + t + (b.length ? '\n      ' + b.slice(0, 20).map(q => typeof q === 'string' ? q : JSON.stringify(q)).join('\n      ') : '')); } }
     if (A.perf) for (const n of ['mzaltar', 'mzstair', 'mztop', 'mzdown', 'mzyard', 'mzpen', 'mzkitchen']) { const o = out.perf[n] = {}; for (const q of ['low', 'med']) o[q] = await page.evaluate(async ([n, q]) => { XX.setQuality(q); XX.debug.setTod(22.5); XX.rsite.stage(n); for (let i = 0; i < 60; i++) { XX.qzKit.stream(S.cam.pos, 60); if (!XX.qzKit.pending) break; } XX.debug.step(4, 1 / 30); __PERF.countFrames(2); const f = __PERF.countFrames(3, null, true).perFrame.sort((a, b) => a[1] - b[1])[1]; return { draws: f[0], tris: Math.round(f[1] / 1000) + 'k' }; }, [n, q]); log(n + ' ' + JSON.stringify(o)); }
     errs.push(...await page.evaluate(() => (window.XX_loadErrors || []).map(e => e.file + ': ' + e.error).concat(XX.errors.slice(0, 20).map(e => e.label + ': ' + String(e.error && e.error.stack || e.error).slice(0, 400)))));
   } catch (e) { bad++; console.error(String(e.stack || e).slice(0, 1500)); }
