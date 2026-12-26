@@ -41,18 +41,18 @@ function rain(dt) {
 // 收成：真的東西從田裡跳起來，飛進懷裡。物件是一池子，進房間時備好
 const POOL = [], FLY = []; const NP = 10;
 function pool() { POOL.length = FLY.length = 0; for (let i = 0; i < NP; i++) { const o = IN.add('f_item', 1, 1, 0, { free: true, fixed: true, c: 'crop_rice' }, true); if (o) { o.hide = true; POOL.push(o); } } }
-function fly(f, id, n, d) { n = Math.min(n, low() ? 2 : 4); for (let i = 0; i < n; i++) { const o = POOL.find(q => !q.busy); if (!o) return; o.busy = 1; if (o.opt.c !== id) { o.opt = Object.assign({}, o.opt, { c: id }); o.m = null; } FLY.push({ o, t: -(d + i * .09), x: f.o.x + (rnd() - .5) * 1.2, y: f.o.y + .15, z: f.o.z + (rnd() - .5) * 1.2, a: rnd() * 6, last: i === n - 1 }); } }
+function fly(f, id, n, d, to) { n = Math.min(n, low() ? 2 : 4); for (let i = 0; i < n; i++) { const o = POOL.find(q => !q.busy); if (!o) return; o.busy = 1; if (o.opt.c !== id) { o.opt = Object.assign({}, o.opt, { c: id }); o.m = null; } FLY.push({ o, t: -(d + i * .09), x: f.o.x + (rnd() - .5) * 1.2, y: f.o.y + .15, z: f.o.z + (rnd() - .5) * 1.2, a: rnd() * 6, to, last: i === n - 1 }); } }
 function flying(dt) {
-  if (!FLY.length) return; const px = P.x - IN.O[0], pz = P.z - IN.O[2], py = P.y - IN.O[1] + 1.05;
-  for (let i = FLY.length - 1; i >= 0; i--) { const q = FLY[i], o = q.o; q.t += dt; if (q.t < 0) continue; const T = .80, t = q.t / T; if (t >= 1) { o.hide = true; o.busy = 0; FLY.splice(i, 1); snd('pick'); if (room4()) for (let k = 0; k < 4; k++) { spawnPart(P.x, P.y + 1.1, P.z, (rnd() - .5) * .8, .3 + rnd() * .5, (rnd() - .5) * .8, [1, .86, .46], .016, 1, .4 + rnd() * .3, 5); const p = parts[parts.length - 1]; if (p) p.g = 0; } continue; }
+  if (!FLY.length) return; const hx = P.x - IN.O[0], hz = P.z - IN.O[2], hy = P.y - IN.O[1] + 1.05;
+  for (let i = FLY.length - 1; i >= 0; i--) { const q = FLY[i], o = q.o; q.t += dt; if (q.t < 0) continue; const T = .80, t = q.t / T, g = q.to && q.to(), px = g ? g[0] : hx, py = g ? g[1] : hy, pz = g ? g[2] : hz; if (t >= 1) { o.hide = true; o.busy = 0; FLY.splice(i, 1); if (q.to) continue; snd('pick'); if (room4()) for (let k = 0; k < 4; k++) { spawnPart(P.x, P.y + 1.1, P.z, (rnd() - .5) * .8, .3 + rnd() * .5, (rnd() - .5) * .8, [1, .86, .46], .016, 1, .4 + rnd() * .3, 5); const p = parts[parts.length - 1]; if (p) p.g = 0; } continue; }
     o.hide = false; const e = t < .35 ? 0 : sst((t - .35) / .65), up = Math.sin(Math.min(1, t / .35) * PI / 2) * .55; o.x = lerp(q.x, px, e); o.z = lerp(q.z, pz, e); o.y = lerp(q.y + up, py, e) + Math.sin(e * PI) * .35; o.spin = q.a + t * 7; o.opt.s = 1.25 * (t < .12 ? t / .12 : t > .8 ? lerp(1, .35, (t - .8) / .2) : 1); o.sq = 1; }
 }
 const face = f => { P.yaw = Math.atan2(IN.O[0] + f.o.x - P.x, IN.O[2] + f.o.z - P.z); }, clip = (n, o) => { try { XX.playClip(n, 1, o); } catch (e) { /* hero */ } };
 const near = id => { const p = F.plotById(id); return p && p.home && H.isHome() ? BY.get(p.uid) : null; };
-XX.on('farmPlant', e => { const f = near(e.plotId); if (!f) return; f.pop = 0; f.s = -1; f.id = ''; if (!(e.n > 1) || f === target) { face(f); clip('gather', { hold: .2 }); snd('brush'); setTimeout(() => snd('put'), 160); } soil(f); shape(f, 0); cool = .45; });
+XX.on('farmPlant', e => { const f = near(e.plotId); if (!f) return; f.pop = 0; f.s = -1; f.id = ''; if (e.puppet) { shape(f, 0); return; } if (!(e.n > 1) || f === target) { face(f); clip('gather', { hold: .2 }); snd('brush'); setTimeout(() => snd('put'), 160); } soil(f); shape(f, 0); cool = .45; });
 XX.on('farmWater', e => { const f = near(e.plotId); if (!f) return; if (e.auto) { pour(f, rnd() * .4); return; } if (f === target || !target) { face(f); clip('push'); } pour(f, .18); snd('store'); cool = .45; });
 XX.on('farmFert', e => { const f = near(e.plotId); if (!f) return; face(f); clip('gather', { hold: .2 }); soil(f); puff(f, 0); snd('brush'); cool = .45; });
-let hv = 0; XX.on('farmHarvest', e => { const f = near(e.plotId); if (!f) return; if (XX.time - hv > .5) { hv = XX.time; f.dl = 0; if (f === target) face(f); snd('open'); } f.out = .22; puff(f, 1); fly(f, e.cropId, e.qty, .06 + L.indexOf(f) * .05); cool = .7; });
+let hv = 0; XX.on('farmHarvest', e => { const f = near(e.plotId); if (!f) return; if (e.puppet) { f.out = .22; puff(f, 1); return; } if (XX.time - hv > .5) { hv = XX.time; f.dl = 0; if (f === target) face(f); snd('open'); } f.out = .22; puff(f, 1); fly(f, e.cropId, e.qty, .06 + L.indexOf(f) * .05); cool = .7; });
 
 // ---- 頭上的小牌：作物、還要多久、五行與品級、水與肥 ----------------------------------------------------------------------------------------------
 let tag = null; const E = {}, xy = { x: 0, y: 0 };
@@ -86,5 +86,5 @@ function enter() { if (!H.isHome()) return; dirty = 1; BY.clear(); target = null
 XX.on('interiorEnter', enter); XX.on('interiorLeave', () => { shut(); rm = null; L.length = 0; BY.clear(); });
 XX.on('farmChange', () => { tq = 0; if (H.isHome() && F.plots.some(p => p.home && !BY.has(p.uid))) dirty = 1; });
 XX.onReady(() => { H.attach('field', kin); if (H.isHome()) enter(); }, 'field:scene');
-F.scene = { list: L, by: BY, get target() { return target; }, bind, fly, pour };
+F.scene = { list: L, by: BY, get target() { return target; }, bind, fly, pour, soil };
 })();
