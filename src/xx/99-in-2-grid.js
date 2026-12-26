@@ -52,7 +52,8 @@ function build(d) {
   for (const d2 of [1, 2]) for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) { const a = i + (d2 === 1 ? 1 : 0), b = j + (d2 === 2 ? 1 : 0); if (!ok(a, b)) { G.edge[at(i, j)] |= d2; continue; } if (Math.abs(IN.heightAt(i / 2 + .25, j / 2 + .25) - IN.heightAt(a / 2 + .25, b / 2 + .25)) > .48) G.edge[at(i, j)] |= d2; }
   G.ver++;
 }
-const wallCol = (w, a, b, y0, y1) => { const m = (a + b) / 2, x = w.x0 + w.ux * m, z = w.z0 + w.uz * m, c = IN.toWorld(x, z); cols.push({ x: c[0], z: c[1], hw: (b - a) / 2, hd: w.t / 2 + .02, yaw: w.yaw, bot: IN.O[1] + y0, top: IN.O[1] + y1, noCam: 1, interior: 1 }); };
+const rim = w => { const [W, Z] = IN.room.size, e = .8; return Math.max(w.x0, w.x1) < e || Math.max(w.z0, w.z1) < e || Math.min(w.x0, w.x1) > W - e || Math.min(w.z0, w.z1) > Z - e; };      // 最外圈的矮欄跳不過去：欄外只剩半公尺，站上去會一直抖
+const wallCol = (w, a, b, y0, y1) => { const m = (a + b) / 2, x = w.x0 + w.ux * m, z = w.z0 + w.uz * m, c = IN.toWorld(x, z); cols.push({ x: c[0], z: c[1], hw: (b - a) / 2, hd: w.t / 2 + .02, yaw: w.yaw, bot: IN.O[1] + y0, top: IN.O[1] + y1 + (rim(w) ? 6 : 0), noCam: 1, interior: 1 }); };
 function colliders() {
   for (const w of walls) { let a = 0; for (const o of w.open) { if (o.kind !== 'door' || o.style === 'closed') continue; wallCol(w, a, o.a, w.y - .3, w.y + w.h); a = o.b; } wallCol(w, a, w.L, w.y - .3, w.y + w.h); }
   for (const c of cols) XX.colliders.push(c);

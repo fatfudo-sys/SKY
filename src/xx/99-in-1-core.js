@@ -247,4 +247,7 @@ XX.reg('tick', Object.assign(function interiorTick(dt, raw) {
   call('tick', dt, raw);
 }, { label: 'interiorTick' }));
 IN.near = id => call('near', { room: id });
+// 畫面很慢時一幀走半公尺以上（閃避、一秒十幀），推擠會把人推到牆的另一邊：屋裡只要這一幀跨過了牆的中線，就退回原處分段走過來，每段不到牆厚的一半
+const crossed = (px, pz, x, z, y) => { for (const c of XX.colliders) { if (!c.interior || c.hw == null || c.off || c.top != null && y > c.top - .25 || c.bot != null && y + 1.7 < c.bot) continue; const cs = Math.cos(c.yaw || 0), sn = Math.sin(c.yaw || 0), a = px - c.x, b = pz - c.z, e = x - c.x, g = z - c.z, z0 = sn * a + cs * b, z1 = sn * e + cs * g; if (z0 * z1 >= 0) continue; const t = z0 / (z0 - z1), q = (cs * a - sn * b) * (1 - t) + (cs * e - sn * g) * t; if (Math.abs(q) < c.hw + .3) return true; } return false; };
+if (XX.solid && XX.solid.step) { const f = XX.solid.step; XX.solid.step = function (P, px, pz) { if (!IN.active) return f.apply(this, arguments); const dx = P.x - px, dz = P.z - pz, l = hyp(dx, dz); if (l < .16 || l > 4 || !crossed(px, pz, P.x, P.z, P.y)) return; const n = Math.ceil(l / .14); P.x = px; P.z = pz; for (let i = 0; i < n; i++) { P.x += dx / n; P.z += dz / n; XX.collide(P, .32); } }; }
 })();
