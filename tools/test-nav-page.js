@@ -52,6 +52,19 @@ const T = {
      o.n=o.lines.length;o.pts=o.lines.reduce((a,l)=>a+l.length,0)}
     return out
   },
+  // 停下的規矩、換地圖、任務條與按鍵。回傳 [[說明, 過了嗎, 內容], …]
+  stops() {
+    const A = XX.auto, out = [], L = [], st = n => XX.debug.step(n, 1 / 30), T0 = XX.ui.toast; XX.ui.toast = m => { L.push(String(m)); return T0(m); };
+    const reset = () => { A.stopWalk(''); S.keys.clear(); VPAD.act = false; VPAD.m = VPAD.mx = 0; P.fly = false; XX.setState('play'); XX.teleport(0, -14, 0); st(20); L.length = 0; };
+    const chk = (n, want, f, k, say) => { reset(); A.walkTo({ x: 58, z: 86 }); st(10); const a = A.walking; f(); st(k || 3); out.push([n, a && A.walking === want && (!say || L.some(s => say.test(s))), L.slice()]); };
+    try {
+      chk('走著', true, () => { }, 20); chk('推方向鍵', false, () => S.keys.add('KeyA')); chk('推搖桿', false, () => { VPAD.act = true; VPAD.m = 1; VPAD.mx = 1; }); chk('出手', false, () => XX.press('attack'), 6); chk('閃避', false, () => XX.press('dodge'), 6);
+      chk('挨打', false, () => XX.emit('playerHit', 5, { from: null }), 3, /遇襲/); chk('持續傷害不停', true, () => XX.emit('playerHit', 5, { dot: true })); chk('暫停', false, () => XX.setState('paused')); chk('被傳走', false, () => XX.teleport(40, 40, 0)); chk('打坐', false, () => XX.press('meditate'), 6);
+      chk('轉鏡頭不停', true, () => { S.cam.yaw += 1; }); chk('跳不停', true, () => XX.press('jump'), 20); reset(); S.keys.add('KeyW'); A.walkTo({ x: 58, z: 86 }); st(15); { const a = A.walking; st(40); out.push(['開始時還按著方向：等一下才算', a && !A.walking, []]); }
+      reset(); P.fly = true; out.push(['飛行中先說要落地', !A.walkTo({ x: 9, z: 9 }) && L.some(s => /落地/.test(s)), L.slice()]); reset(); A.walkTo({ x: 1458, z: 326 }); st(500); out.push(['隔著雲海：走到渡雲泊台', !A.walking && L.some(s => /到渡雲泊台了/.test(s)) && hyp(P.x - 55, P.z + 31) < 7, L.slice()]);
+      reset(); const q = XX.townLife.quest(), e = document.getElementById('xhQuest'); if (q && q.target) { A.questWalk(); st(6); XX.hud.questWalk(); const a = A.walking && e.classList.contains('going') && /前往中|尋路/.test(e.innerText); A.questWalk(); XX.hud.questWalk(); out.push(['任務條：前往中、再按停下', a && !A.walking && !e.classList.contains('going'), [e.innerText.replace(/\n/g, ' ')]]); XX.debug.key('KeyH'); const b = A.walking; st(2); XX.debug.key('KeyH'); out.push(['H 鍵開、關', b && !A.walking, []]); }
+    } finally { reset(); XX.ui.toast = T0; } return out;
+  },
   // 近處的找路（自動戰鬥、採集用）：一個點、附近 6～60 m 的站得住的地方，量每次花多少
   near(name, n) {
     const N = XX.nav;

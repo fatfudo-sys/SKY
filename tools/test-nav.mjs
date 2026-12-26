@@ -38,6 +38,7 @@ try {
   await page.evaluate(() => __PERF.startManual()); await until(() => !!__PERF.pending, 90000, 'loop');
   await page.evaluate(q => { __PERF.armClock(); window.autoQuality = function () { }; XX.setQuality(q); XX.setState('play'); XX.debug.setLevel(20); }, A.quality || 'low');
   if (A.walls !== '0') await page.addScriptTag({ path: path.join(ROOT, 'tools/test-walls-page.js') }); await page.addScriptTag({ path: path.join(ROOT, 'tools/test-nav-page.js') });
+  for (const [n, ok, m] of await page.evaluate(() => NAVT.stops())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + m.join('；'))); }
   await page.evaluate(() => NAVT.load('city')); const all = await page.evaluate(() => NAVT.list()), areas = (A.areas || 'sect,town,plain,qzCity').split(','), res = []; log(`目標 ${all.length} 個`);
   if (A.near !== '0') for (const s of ['hall', 'town', 'den', 'city', 'market', 'mine']) { await page.evaluate(q => NAVT.load(q), s); log('近處 ' + s + ' ' + JSON.stringify(await page.evaluate(q => NAVT.near(q, 60), s))); }
   for (const a of areas) {

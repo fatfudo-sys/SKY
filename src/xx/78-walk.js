@@ -82,7 +82,7 @@ XX.reg('lateTick', function autoWalkTick(dt) {
   const F = A.face; if (F) { if ((F.t -= dt) <= 0 || NAV.userMoves() || P.atk > 0) A.face = null; else P.yaw += angD(Math.atan2(F.x - P.x, F.z - P.z), P.yaw) * Math.min(1, dt * 12); }
   if (!A.on || !(dt > 0)) return; A.t += dt;
   if (A.out) {      // 剛從門出來，等畫面換好再接著走
-    if ((A.out.t -= dt) > 0 || XX.interior && (XX.interior.active && !A.out.moved || XX.interior.busy)) { if (A.out.t < -6) stop(''); return; } A.out = null; const q = route(fresh(), A.opt.text); if (q.why) { stop(q.why); return; } begin(q); return;
+    if ((A.out.t -= dt) > 0 || XX.interior && (XX.interior.active && !A.out.moved || XX.interior.busy)) { if (A.out.t < -6) stop(''); return; } A.out = null; const T = fresh(); if (!A.on) return; const q = route(T, A.opt.text); if (q.why) { stop(q.why); return; } begin(q); return;
   }
   if (XX.state !== 'play' || XX.player.dead || XX.duelRing && XX.duelRing.on || XX.interior && XX.interior.busy) { stop(''); return; }
   if (P.fly || P.onRaft) { stop(''); return; }
@@ -95,8 +95,9 @@ XX.reg('lateTick', function autoWalkTick(dt) {
     look(); const n = A.note; stop(n); XX.emit('autoWalkArrived', A.want); }
   else if (s === 'fail') stop(WHY[W.why] || WHY.none);
 }, 'autoWalkTick');
-function fresh() {      // 任務的目標會動、會換（走到一半任務推進了就跟著新的走）
-  if (!A.opt || !A.opt.quest) return A.want; const q = quest(); if (!q) { stop(''); return null; } const k = q.stage + '|' + q.title; if (k !== A.stage) { A.stage = k; A.opt.text = q.text; A.want = q.target; if (!A.isDoor && !A.out) { const r = route(q.target, q.text); if (r.why) stop(''); else begin(r); } } return q.target || A.want;
+function fresh() {      // 任務的目標會動
+  if (!A.opt || !A.opt.quest) return A.want; const q = quest(); if (!q) { stop(''); return null; } const k = q.stage + '|' + q.title; if (k !== A.stage) { stop(''); return null; }      // 這一步做完了：停下，下一步由玩家再按
+  if (q.target) A.want = q.target; return q.target || A.want;
 }
 function through() {      // 走到門口：鎖著就說原因，不然推門
   const I = IR(); if (!I) { stop(''); return; } const q = doorOf(I), w = q && q.lock ? q.lock() : ''; if (w) { stop(w); return; }

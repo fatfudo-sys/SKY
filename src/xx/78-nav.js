@@ -141,27 +141,33 @@ function graph(map) {
       for (const s2 of W.sites || []) if (s2.kind === 'bridge' && s2.a && s2.b) line([s2.a, s2.b].map(v => { const x = v.x != null ? v.x : v[0], z = v.z != null ? v.z : v[v.length - 1]; return [x, XX.groundY(x, z), z]; }), 'br_' + s2.id); }
     else if (map === 'qz' && q && q.QM && q.QM.ROADS) { let k = 0; for (const [p] of q.QM.ROADS) { const a = []; let lx = 1e9, lz = 1e9; p.pts.forEach((v, i) => { if (hyp(v[0] - lx, v[1] - lz) < 9 && i < p.pts.length - 1) return; lx = v[0]; lz = v[1]; const x = q.O.x - v[0], z = q.O.z + v[1]; a.push([x, hAt(x, z), z]); }); line(a, 'r' + k++); } }
     for (const o of NAV.anchors) if (o.map === map) { const a = N.length; line(o.pts, o.id); N[a].e = N[N.length - 1].e = true; }
+    for (const n of N) if (n.l.startsWith('way_')) { const h = hAt(n.x, n.z), v = SOL.on ? SOL.ground(n.x, n.z, n.y + 5) : null; n.y = v !== null && Math.abs(v - n.y) < Math.abs(h - n.y) ? v : h; }      // 補充路線的高度是兩點內插的：落到真正的地面
     if (map === 'qz' && SOL.on) for (const n of N) { const h = hAt(n.x, n.z); if (n.l[0] !== 'r') continue; n.y = h; if (waterH(n.x, n.z) < h + .5) continue; const y = SOL.ground(n.x, n.z, h + 9); if (y !== null && y > h) n.y = y; }      // 過河的地方是橋面
-    for (let a = 0; a < N.length; a++) for (let b = a + 1; b < N.length; b++) { const A = N[a], B = N[b]; if (A.l === B.l) continue; const d = hyp(A.x - B.x, A.z - B.z), w = A.e || B.e; if (d < (w ? 17 : 10) && Math.abs(A.y - B.y) < (w ? 5 : 2.5)) edge(a, b, d * 1.2 + .5); }
+    const H = new Map(), hk = (i, j) => (i + 999) * 2048 + j + 999;      // 不同的路靠在一起：接起來（17 m 一格，只比鄰格）
+    for (let b = 0; b < N.length; b++) {
+      const B = N[b], i = Math.floor(B.x / 17), j = Math.floor(B.z / 17); for (let p = i - 1; p <= i + 1; p++) for (let q = j - 1; q <= j + 1; q++) { const L = H.get(hk(p, q)); if (L) for (const a of L) { const A = N[a]; if (A.l === B.l) continue; const d = hyp(A.x - B.x, A.z - B.z), w = A.e || B.e; if (d < (w ? 17 : 10) && Math.abs(A.y - B.y) < (w ? 5 : 2.5)) edge(a, b, d * 1.2 + .5); } }
+      const L = H.get(hk(i, j)); if (L) L.push(b); else H.set(hk(i, j), [b]);
+    }
   } catch (e) { XX.logErr('nav.graph', e); }
   return N.length || map !== 'up' && map !== 'qz' ? GR[map] = { N, E } : { N, E };
 }
 NAV.anchors = [];      // 別的模組要補的路線：{ map: 'up'|'qz', id, pts: [[x,y,z],…] }
-NAV.graph = graph; NAV.regraph = () => { BAN.clear(); for (const k in GR) delete GR[k]; };
+NAV.graph = graph; NAV.regraph = () => { OUT.length = 0; BAN.clear(); for (const k in GR) delete GR[k]; };
 const eb = (a, b) => a < b ? a * 65536 + b : b * 65536 + a;
 const off = (a, b) => { const d = hyp(a.x - b.x, a.z - b.z), h = a.y == null || b.y == null ? 0 : Math.abs(a.y - b.y); return d * 1.35 + h * 2.5 + Math.max(0, h - 2 - d * .2) * 40 + 4; };      // 離開道路的一段：比走路貴；高低差大過坡度 0.2 的多半是崖
 // 大略的走法：回傳要依序經過的點 [{x,y,z,n}]，最後一個是目的地；null = 沒有別的走法了
 // job.inN / outN：已經證實走得到的上路處與下路處（connect 找到的）
 function plan(job) {
-  const F = job.at, D = job.goals[0], g = graph(job.map), N = g.N, n = N.length, B = job.ban, d0 = hyp(F.x - D.x, F.z - D.z), dir = B.has('direct') ? 1e9 : off(F, D);
+  const F = job.at, D = job.goals[0], g = graph(job.map), N = g.N, n = N.length, B = job.ban, d0 = hyp(F.x - D.x, F.z - D.z), dir = B.has('direct') || job.outN != null && !job.final ? 1e9 : off(F, D);
   if (job.goals.length > 1 || d0 < 14 || !n) return B.has('direct') ? null : [D];
   const c = new Float64Array(n).fill(1e9), from = new Int32Array(n).fill(-1), done = new Uint8Array(n); let end = -1, best = dir;
   if (job.inN != null) c[job.inN] = 0; else for (let i = 0; i < n; i++) if (hyp(N[i].x - F.x, N[i].z - F.z) < T.entry) c[i] = off(F, N[i]);
-  for (;;) {
-    let a = -1, m = best; for (let i = 0; i < n; i++) if (!done[i] && c[i] < m) { m = c[i]; a = i; } if (a < 0) break; done[a] = 1;
+  hn = 0; for (let i = 0; i < n; i++) if (c[i] < best) push(i, c[i]);
+  while (hn > 0) {
+    const m = HV[0], a = pop(); if (done[a]) continue; if (m >= best) break; done[a] = 1;
     if (job.outN != null ? a === job.outN : true) { const e = c[a] + (job.outN != null ? 0 : off(N[a], D)); if (e < best) { best = e; end = a; } }
     const E = g.E[a]; for (let k = 0; k < E.length; k += 2) { const b = E[k]; if (done[b]) continue; const q = eb(a, b), t = BAN.size ? BAN.get(q + job.map) : 0, v = m + E[k + 1] + (t && t > XX.time ? 250 : 0) + (job.bad.size ? (job.bad.get(q) || 0) * 400 : 0);      // 走不通過的一段：不是禁止，是很貴（別處都不通時還是要再試）
-      if (v < c[b]) { c[b] = v; from[b] = a; } }
+      if (v < c[b]) { c[b] = v; from[b] = a; push(b, v); } }
   }
   if (end < 0) return dir < 1e9 ? [D] : null;
   const L = []; for (let a = end; a >= 0; a = from[a]) L.push(a); L.reverse();
@@ -198,6 +204,7 @@ function connect(job, back) {
   if (!s) return false; job.leg = true; return true;
 }
 function beginLeg(job) {      // 下一段；false = 沒有別的走法
+  if (!job.via && !job.asked) { job.asked = true; const D = job.goals[0]; if (job.goals.length === 1 && !job.max && hyp(D.x - job.at.x, D.z - job.at.z) > 60) for (const o of OUT) if (o.map === job.map && o.t > XX.time && Math.abs(o.r - job.r) < .01 && hyp(o.x - D.x, o.z - D.z) < .3) { job.outN = o.n; job.tail = o.A; break; } }
   if (!job.via) { job.via = plan(job); job.vi = 0; if (!job.via && !job.final && (job.inN != null || job.outN != null)) { job.final = true; job.ban.clear(); job.bad.clear(); job.inN = job.outN = job.head = job.tail = null; restart(job); job.via = [job.goals[0]]; }      // 圖上接不起來：最後直接找一次
     if (!job.via) { job.why = 'none'; return false; } if (job.inN != null) { if (job.via[0].n === job.inN) job.vi = 1; } }
   const g = job.via[job.vi], last = job.vi === job.via.length - 1, near = hyp(g.x - job.at.x, g.z - job.at.z);
@@ -207,7 +214,8 @@ function beginLeg(job) {      // 下一段；false = 沒有別的走法
   job.leg = true; return true;
 }
 // 從頭來過（格子都還記著，重走一遍很快）；已經在走的人從腳下算起
-function restart(job) { const f = job.live && !P.air ? P : job.from; job.from = { x: f.x, y: f.y, z: f.z }; job.pts.length = 0; job.len = 0; job.gen++; job.via = null; job.at = job.from; if (job.head) for (let k = 0; k < job.head.length; k++) job.pts.push(job.head[k]); if (job.head) job.at = { x: job.head[job.head.length - 3], y: job.head[job.head.length - 2], z: job.head[job.head.length - 1] }; }
+const OUT = [];      // 目的地那一頭怎麼接上路（倒著找很貴）：記幾個，重算時直接用
+function restart(job) { const f = job.live && !P.air ? P : job.from; if (hyp(f.x - job.from.x, f.z - job.from.z) > 1.5) job.inN = job.head = null; job.from = { x: f.x, y: f.y, z: f.z }; job.pts.length = 0; job.len = 0; job.gen++; job.via = null; job.at = job.from; if (job.head) for (let k = 0; k < job.head.length; k++) job.pts.push(job.head[k]); if (job.head) job.at = { x: job.head[job.head.length - 3], y: job.head[job.head.length - 2], z: job.head[job.head.length - 1] }; }
 function failLeg(job, res) {      // 這一段不通：記下來，換一條。回傳 '' 繼續，否則是原因
   const V = job.via, last = job.vi === V.length - 1, g = V[job.vi]; job.leg = false;
   if (job.max || job.goals.length > 1) return 'none';
@@ -222,7 +230,7 @@ function legPts(rev) { RV.length = 0; for (let r = L_.end; r; r = PAR[r]) RV.pus
 function connected(job) {      // connect 的結果
   const back = job.con === 2, g = L_.goals[L_.hit], A = legPts(back); job.con = 0; job.leg = false;
   if (g.n < 0) { job.pts.length = 0; job.gen++; for (const v of A) job.pts.push(v); job.len = 0; for (let k = 3; k < A.length; k += 3) job.len += hyp(A[k] - A[k - 3], A[k + 2] - A[k - 1]); end(job, 'ok'); return; }
-  if (back) { job.outN = g.n; job.tail = A; } else { job.inN = g.n; job.head = A; restart(job); }
+  if (back) { job.outN = g.n; job.tail = A; const D = job.goals[0]; OUT.unshift({ map: job.map, x: D.x, z: D.z, r: job.r, n: g.n, A, t: XX.time + 240 }); OUT.length = Math.min(OUT.length, 6); } else { job.inN = g.n; job.head = A; restart(job); }
   job.via = null;
 }
 function work(job, until) {
@@ -260,7 +268,7 @@ NAV.clearLine = (a, b, tight) => { fns(); return clear2(a.x, a.z, a.y, b.x, b.z,
 // dx、dz 是世界方向（單位長），m 是快慢 0..1（1 = 跑）。goal 可以是會動的物件（每半秒看一次位置）
 NAV.Walker = class {
   constructor() { this.state = 'idle'; this.why = ''; this.dx = 0; this.dz = 0; this.m = 0; this.left = 0; this.replans = 0; this.stucks = 0; this.job = null; this.goal = null; this.cnt = { replans: 0, stucks: 0 }; }
-  go(goal, o) { this.stop(); o = o || {}; this.goal = goal; this.r = o.r || 1.2; this.rMax = o.rMax || 0; this.r0 = this.r; this.tries = 0; this.state = 'plan'; this.why = ''; this.replans = 0; this.stucks = 0; this.arrs = 0; this.ask(); return this; }
+  go(goal, o) { this.stop(); o = o || {}; this.goal = goal; this.r = o.r || 1.2; this.rMax = o.rMax || 0; this.r0 = this.r; this.tries = 0; this.state = 'plan'; this.why = ''; this.replans = 0; this.stucks = 0; this.loops = 0; this.best = 1e9; this.bT = 0; this.ask(); return this; }
   stop() { if (this.job) NAV.cancel(this.job); this.job = null; this.state = 'idle'; this.m = 0; this.pts = null; this.k = 0; this.li = -1; this.st = 0; this.chk = 0; this.sx = P.x; this.sz = P.z; this.sT = 0; this.left = 0; this.side = 0; this.avT = 0; }
   ask() { const g = this.goal; this.gx = g.x; this.gz = g.z; if (this.job) NAV.cancel(this.job); this.job = NAV.find({ x: g.x, z: g.z, y: isFinite(g.y) ? g.y : undefined, r: this.r, dy: g.dy }, { r: this.r, front: true, live: true }); this.pts = this.job.pts; this.gen = 0; this.k = 0; this.li = -1; this.sT = 0; this.sx = P.x; this.sz = P.z; }
   end(s, w) { this.state = s; this.why = w || ''; this.m = 0; if (this.job) NAV.cancel(this.job); this.job = null; return s; }
@@ -278,7 +286,12 @@ NAV.Walker = class {
     // 走到第幾點了。已經走到正要去的那一點：路繞個彎回來時，最近的點會認錯，直接算到那裡
     if (this.li > this.k && hyp(A[this.li * 3] - P.x, A[this.li * 3 + 2] - P.z) < .5) this.k = this.li;
     let b = this.k, bd = 1e9; for (let i = Math.max(0, this.k - 2), e = Math.min(n - 1, this.k + 14); i <= e; i++) { const d = hyp(A[i * 3] - P.x, A[i * 3 + 2] - P.z) + Math.abs(A[i * 3 + 1] - P.y) * .4; if (d < bd) { bd = d; b = i; } }
-    if (b > this.k) this.k = b; if (bd > 3.2 && !P.air) { if (this.tries < 5) this.tries += .34; return this.again('off'); }
+    if (b > this.k) this.k = b; if (bd > 3.2 && !P.air && (this.offT = (this.offT || 0) - dt) <= 0) {      // 離開了算好的路：抄近路是正常的；真的偏了，先看看能不能直接接回去，不行才重算
+      this.offT = .15; const q = this.li * 3; if (!(this.li > this.k && hyp(A[q] - P.x, A[q + 2] - P.z) < 14 && clear2(P.x, P.z, P.y, A[q], A[q + 2], A[q + 1], true))) {
+        let j = Math.min(n - 1, this.k + 50); for (; j >= this.k; j -= 3) if (hyp(A[j * 3] - P.x, A[j * 3 + 2] - P.z) < 12 && clear2(P.x, P.z, P.y, A[j * 3], A[j * 3 + 2], A[j * 3 + 1], true)) break;
+        if (j < this.k) { if (this.tries < 5) this.tries += .34; return this.again('off'); } this.k = this.li = j;
+      }
+    }
     if (this.k >= n - 1 && J.state === 'run') { this.m = 0; this.sT = 0; return this.state; }      // 後面的路還在算
     if (this.k >= n - 1 && bd < .35) return this.again('off');
     // 看得到的最遠一點：每 0.1 秒試著往前推，試過的不重來
@@ -286,6 +299,8 @@ NAV.Walker = class {
     if ((this.st -= dt) <= 0) { this.st = .08; let j = Math.min(n - 1, this.k + 26); for (; j > this.li; j = j - this.li > 4 ? (j + this.li) >> 1 : j - 1) if (hyp(A[j * 3] - P.x, A[j * 3 + 2] - P.z) < 13 && clear2(P.x, P.z, P.y, A[j * 3], A[j * 3 + 2], A[j * 3 + 1])) break; if (j > this.li) this.li = j; else if (this.li > this.k + 3 && !clear2(P.x, P.z, P.y, A[this.li * 3], A[this.li * 3 + 2], A[this.li * 3 + 1], true)) this.li = Math.min(n - 1, this.k + 2); }
     const q = this.li * 3; let dx = A[q] - P.x, dz = A[q + 2] - P.z; const l = hyp(dx, dz) || 1; dx /= l; dz /= l;
     let left = l; for (let i = this.li; i < n - 1; i += 3) { const e = Math.min(n - 1, i + 3); left += hyp(A[e * 3] - A[i * 3], A[e * 3 + 2] - A[i * 3 + 2]); } this.left = left + (J.state === 'run' ? hyp(g.x - J.at.x, g.z - J.at.z) * 1.2 : 0);
+    // 走了十幾秒卻沒有更近：在兜圈子
+    if (J.state === 'ok') { if (this.left < this.best - 2) { this.best = this.left; this.bT = 0; } else if ((this.bT += dt) > 12) { this.best = 1e9; this.bT = 0; if (++this.loops > 2) return this.end('fail', 'stuck'); return this.again('stuck'); } }
     // 有人擋在正前方：從旁邊讓過去
     if ((this.avT -= dt) <= 0) { this.avT = .15; this.side = 0; const E = XX.enemySys, F = E && E.figures, gl = hyp(g.x - P.x, g.z - P.z); if (F && l > 1) for (let i = 0; i < F.length; i++) { const f = F[i], ex = f.x - P.x, ez = f.z - P.z; if (ex > 2.4 || ex < -2.4 || ez > 2.4 || ez < -2.4 || f.hide || f.dead || Math.abs(f.y - P.y) > 1.5 || gl < 3 && hyp(f.x - g.x, f.z - g.z) < 1) continue; const a = ex * dx + ez * dz, c = ex * dz - ez * dx; if (a < .1 || Math.abs(c) > .75) continue; const s = c > 0 ? -1 : 1; for (const v of [s, -s]) { const X = P.x + (dx + dz * v * .8) * 1.3, Z = P.z + (dz - dx * v * .8) * 1.3; if (clear2(P.x, P.z, P.y, X, Z, P.y)) { this.side = v; break; } } break; } }
     if (this.side) { const s = this.side * .7, ux = dx + dz * s, uz = dz - dx * s, ul = hyp(ux, uz); dx = ux / ul; dz = uz / ul; }
@@ -297,5 +312,5 @@ NAV.Walker = class {
     return this.state;
   }
 };
-NAV._ = { reached: (i, j) => { let c = 0; const k = keyOf(i, j); for (let r = HEAD[hash(k)]; r; r = NEXT[r]) if (KEY[r] === k && STP[r] === stamp && DONE[r]) c++; return c; }, cellAt, FL, RY, legStart, legStep, plan, BAD, JOBS, things, fresh, fns, seat, cx, ci, iOf, jOf, PAR, STP, DONE, stamp: () => stamp, recs: (i, j) => { const a = [], k = keyOf(i, j); for (let r = HEAD[hash(k)]; r; r = NEXT[r]) if (KEY[r] === k) a.push(r); return a; } };
+NAV._ = { bins, reached: (i, j) => { let c = 0; const k = keyOf(i, j); for (let r = HEAD[hash(k)]; r; r = NEXT[r]) if (KEY[r] === k && STP[r] === stamp && DONE[r]) c++; return c; }, cellAt, FL, RY, legStart, legStep, plan, BAD, JOBS, things, fresh, fns, seat, cx, ci, iOf, jOf, PAR, STP, DONE, stamp: () => stamp, recs: (i, j) => { const a = [], k = keyOf(i, j); for (let r = HEAD[hash(k)]; r; r = NEXT[r]) if (KEY[r] === k) a.push(r); return a; } };
 })();
