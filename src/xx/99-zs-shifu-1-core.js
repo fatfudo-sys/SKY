@@ -118,7 +118,7 @@ function mkCtx(name, o) {
   /** 茶喝下去的那一刻：給信物、第一式、修為（只會給一次；沒叫也會在結束時補給） */
   c.give = () => giveTea(c.mode === 'new' ? 1 : 2);
   c.abort = why => { if (c.dead) return; c.dead = true; c.why = why || 'abort'; const q = W.splice(0); for (const w of q) w.rej(AB); if (c.rejTalk) { const f = c.rejTalk; c.rejTalk = null; f(); tryq(() => XX.ui.talkOpen() && XX.ui.talkClose()); } };
-  c.tick = dt => { c.t += dt; for (const w of W.slice()) { let ok = c.t >= w.t; if (!ok && w.f) ok = !!tryq(w.f); if (ok) { const i = W.indexOf(w); if (i >= 0) W.splice(i, 1); w.res(w.f ? !!tryq(w.f) : undefined); } } if (c.t > c.max) c.abort('long'); else if (hyp(P.x - c.cx, P.z - c.cz) > c.r) c.abort('left'); };
+  c.tick = dt => { c.t += dt; for (const w of W.slice()) { let ok = c.t >= w.t; if (!ok && w.f) ok = !!tryq(w.f); if (ok) { const i = W.indexOf(w); if (i >= 0) W.splice(i, 1); w.res(w.f ? !!tryq(w.f) : undefined); } } if (c.t > c.max) c.abort('long'); else if (hyp(P.x - c.cx, P.z - c.cz) > c.r || P.onRaft || XX.interior && XX.interior.active) c.abort('left'); };
   c.end = () => { for (const f of clean.splice(0).reverse()) tryq(f); for (const k in HOLD) delete HOLD[k]; XX.lockMove('shifu', false); };
   return c;
 }
@@ -153,7 +153,7 @@ async function flow(mode, first) {
     if (r === 'ok') giveTea(mode === 'new' ? 1 : 2);
   } catch (e) { r = 'error'; XX.logErr('shifu.flow', e); }
   // 收尾：不管怎麼結束，都要放開第二章
-  const free = () => { if (!staging) return; staging = false; tryq(() => XX.ch2.start()); tryq(() => TL.refreshMarkers()); again(); };
+  let freed = false; const free = () => { if (freed) return; freed = true; staging = false; tryq(() => XX.ch2.start()); tryq(() => TL.refreshMarkers()); again(); };
   if (r !== 'ok') CALL.later();
   if (first && r === 'ok' && XX.state !== 'title') { setTimeout(free, 45000); tryq(() => C1.masterCards(bid, free)); } else { free(); if (first && XX.state !== 'title') { XX.emit('ch1Rank', 'core', bid); XX.emit('ch1Done', bid); } }
   return r;

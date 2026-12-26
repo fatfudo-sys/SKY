@@ -102,10 +102,12 @@ const title = (h, s, mid) => { if (h) E.k.classList.toggle('mid', !!mid); E.k.qu
 const DESC = { 玄松長老: 'man,old,grey,topknot', 趙小安: 'boy,young,sect', 林岫: 'woman,young,white,silver,sword', 蘇清荷: 'woman,young,sect' };
 for (const n of XX.ch1._int.NPCS) if (n.look && DESC[n.name]) DESC[n.name] = n.look;
 function begin(c, hour) {
-  C = c; R.on = true; ui(); clipIn(); c.lock(); el.className = 'on'; void el.offsetWidth; el.classList.add('go'); title(''); E.c.classList.remove('on'); D.body.classList.add('sf-rite'); P.vx = P.vz = 0; if (P.fly) P.fly = false; stand();
+  C = c; R.on = true; ui(); clipIn(); c.lock(); el.className = 'on'; void el.offsetWidth; el.classList.add('go'); title(''); E.c.classList.remove('on'); D.body.classList.add('sf-rite'); P.vx = P.vz = 0; if (P.fly) P.fly = false; if (S.horse) { S.horse = false; S.legs = []; } aside(true); stand();
   const d = XX.day, s = d && d.snap && d.snap(); if (s) { d.hold(true); d.set(hour, true); c.hour = h => d.set(h, true); } else c.hour = () => { };
-  c.onEnd(() => { C = null; R.on = false; R.beat = ''; el.className = ''; D.body.classList.remove('sf-rite'); title(''); shotNow = null; MOVES.length = 0; ITEMS.length = 0; for (const k in CAST) delete CAST[k]; stand(); HERO.raise = 0; HERO.lookTarget = null; XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); if (s) d.restore(s); });
+  c.onEnd(() => { C = null; R.on = false; R.beat = ''; el.className = ''; D.body.classList.remove('sf-rite'); title(''); shotNow = null; MOVES.length = 0; ITEMS.length = 0; for (const k in CAST) delete CAST[k]; stand(); HERO.raise = 0; HERO.lookTarget = null; aside(false); XX.cam.stage(null); if (XX.cam.snap) XX.cam.snap(); if (s) d.restore(s); });
 }
+/** 同行的人、隨行的靈獸先退到鏡頭外：典禮上不會有第二個林岫，也沒有人站在鏡頭前面 */
+function aside(on) { for (const f of XX.saga && XX.saga.mates || []) f.hide = on; const b = XX.home && XX.home.beast && XX.home.beast.out; if (on && b && b.o) b.o.hide = true; }
 /** 放一個人；同名的平常身體先收起來。找不到樣貌的就不放 */
 function man(n, x, z, yaw, pose) { const k = SF.ids.find(q => WHO[q].name === n), look = k ? WHO[k].look : DESC[n]; CAST[n] = 1; const e = C.fig({ look, x, z, yaw, who: n, name: n }); e.pose = pose || ''; e.pin = 1; return e; }
 const away = e => XX.route.life._int.rmFig(e), extra = (look, x, z, yaw) => C.fig({ look, x, z, yaw });
@@ -117,7 +119,7 @@ const place = (x, z, yaw) => { P.x = x; P.z = z; P.y = gy(x, z); P.vx = P.vy = P
 function shot(f, yaw, pitch, dist, fov, to, sec) { const k = Object.assign({ f, yaw, pitch, dist, fov: fov || 34 }, null); shotNow = { a: k, b: Object.assign({}, k, to || { dist: dist * .93 }), t: 0, d: sec || 7 }; cam(true); }
 function cam(snap) { const s = shotNow; if (!s) return; const e = clamp(s.t / s.d, 0, 1), q = e * e * (3 - 2 * e), m = (a, b) => a + (b - a) * q, w = innerWidth < innerHeight, A = s.a, B = s.b, g = w ? clamp((A.dist - 2.6) / .8, 0, 1) : 0, fv = m(A.fov, B.fov); XX.cam.stage({ focus: [0, 1, 2].map(i => m(A.f[i], B.f[i])), yaw: m(A.yaw, B.yaw), pitch: m(A.pitch, B.pitch), dist: m(A.dist, B.dist) * (w ? 1.5 + .25 * g : 1), fov: g ? Math.atan(Math.tan(fv * PI / 360) * (1 + .9 * g)) * 360 / PI : fv, sx: 0, sy: w ? .16 : .10, snap }); }
 XX.reg('tick', function riteTick(dt) {
-  if (!C) return; if (shotNow) { shotNow.t += dt; cam(false); } P.vx = P.vz = 0;
+  if (!C) return; aside(true); if (shotNow) { shotNow.t += dt; cam(false); } P.vx = P.vz = 0;
   for (const m of MOVES.slice()) { m.t += dt; const e = clamp(m.t / m.d, 0, 1), k = e * e * (3 - 2 * e), f = (a, b) => a + (b - a) * k, o = m.o, q = m.q; if (o.T) o.mv = e < .95 && hyp(q.x - m.a.x, q.z - m.a.z) > .5 ? .35 : 0; o.x = f(m.a.x, q.x); o.z = f(m.a.z, q.z); o.y = o.T ? gy(o.x, o.z) : f(m.a.y, q.y == null ? m.a.y : q.y) + (q.arc || 0) * Math.sin(e * PI); if (q.yaw != null) o.yaw = m.a.yaw + Math.atan2(Math.sin(q.yaw - m.a.yaw), Math.cos(q.yaw - m.a.yaw)) * k + (q.spin || 0) * PI * 2 * k; if (e >= 1) MOVES.splice(MOVES.indexOf(m), 1); }
   for (const o of ITEMS) { if (o.hold) { const h = o.hold(); if (h) { o.x = h[0]; o.y = h[1]; o.z = h[2]; } } if (o.hot && !o.hide && rnd() < dt * 5) spawnPart(o.x + (rnd() - .5) * .02, o.y + .06 * (o.m === 'cup' ? 1 : 2.4), o.z, .03, .16, .02, [.80, .82, .84], .022 + rnd() * .02, .5, .9 + rnd() * .5, 4); if (o.glow && rnd() < dt * 9) spawnPart(o.x + (rnd() - .5) * .1, o.y + rnd() * .12, o.z + (rnd() - .5) * .1, 0, .12, 0, [o.glow[0] * 1.3, o.glow[1] * 1.3, o.glow[2] * 1.3], .016, 1, .7, 5); }
 }, 'riteTick');
