@@ -55574,21 +55574,21 @@ return Math.max(1, Math.min(5, v));
 };
 const ext = {};
 api.engine = { paint, hash, rgb, ext, wake: () => wake() };
-let micro = false, raf = 0, tries = 0; const MS = 5;
+let micro = false, raf = 0, tries = 0, MS = 5, last = 0;
 const own = { cached: (id, w) => api.cached(id, w), draw: (x, id, w) => x.drawImage(api.canvas(id, w), 0, 0, w, w) };
 function scan(budget) {
-const L = D.querySelectorAll('canvas.xx-ii:not([data-ok])'); let left = 0; const t0 = performance.now(); let made = 0;
+const L = [...D.querySelectorAll('.xx-i1 canvas.xx-ii:not([data-ok])'), ...D.querySelectorAll('canvas.xx-ii:not([data-ok])')]; let left = 0; const t0 = performance.now(); let made = 0;
 for (const e of L) {
-const id = e.dataset.ii, S = (id[1] === ':' && ext[id[0]]) || own, hit = S.cached(id, e.width); if (!hit) { if (!budget || (made && performance.now() - t0 >= MS)) { left++; continue; } made++; }
+if (e.dataset.ok) continue; const id = e.dataset.ii, S = (id[1] === ':' && ext[id[0]]) || own, hit = S.cached(id, e.width); if (!hit) { if (!budget || (made && performance.now() - t0 >= MS)) { left++; continue; } made++; }
 e.dataset.ok = 1; S.draw(e.getContext('2d'), id, e.width);
 }
 return left;
 }
 function wake() {
 tries = 0; if (!micro) { micro = true; Promise.resolve().then(() => { micro = false; scan(false); }); }
-if (!raf) raf = requestAnimationFrame(pump);
+if (!raf) { last = 0; raf = requestAnimationFrame(pump); }
 }
-function pump() { raf = 0; if (scan(true) || ++tries < 3) raf = requestAnimationFrame(pump); }
+function pump(now) { raf = 0; MS = last ? Math.max(5, Math.min(40, (now - last) * .25)) : 5; last = now; if (scan(true) || ++tries < 3) raf = requestAnimationFrame(pump); }
 
 })()}catch(e){console.error('[XX load] 86-a-item-icons.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'86-a-item-icons.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 86-a-item-icons.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/86-a-item-icons.js
@@ -66042,7 +66042,7 @@ const S = { def, ch: { auto: 'low', use: {}, assist: 'none', els: [] }, n: 1, pa
 const T = def.type, K = () => XX.craftStage;
 function ensure() {
 if (el) return el; el = S.el = D.createElement('div'); el.id = def.id; el.className = 'ck ' + def.kind; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', def.name);
-el.innerHTML = '<div class="ck-stage"></div><div class="ck-veil"></div><div class="ck-belly"></div><div class="ck-ui"><header class="ck-top"><div class="ck-id"><h2>' + def.name + '</h2><button type="button" class="ck-lv" data-a="lv" data-v=""></button></div><div class="ck-pl"></div><span class="ck-ps"></span>' + btn('dlg', 'guide', '？', { c: 'ck-x q', l: '說明' }) + btn('close', '', '✕', { c: 'ck-x', l: '關閉' }) + '</header><aside class="ck-pn ck-l"><div class="ck-ph"></div><div class="ck-pb"></div></aside><main class="ck-mid"><div class="ck-rect"></div>' + btn('dlg', 'fire', '', { c: 'ck-md fire' }) + btn('dlg', 'furnace', '', { c: 'ck-md furn' }) + btn('dlg', 'pity', '', { c: 'ck-md pity' }) + '</main><section class="ck-dock"></section><aside class="ck-pn ck-r"><div class="ck-tb" role="tablist"></div><div class="ck-pane st"></div></aside><nav class="ck-nav"></nav></div>' + btn('skip', '', '<em></em><span>略過</span>', { c: 'ck-sk', l: '略過' }) + '<div class="ck-rs"></div><div class="ck-dlg"></div>';
+el.innerHTML = '<div class="ck-stage"></div><div class="ck-veil"></div><div class="ck-belly"></div><div class="ck-ui"><header class="ck-top"><div class="ck-id"><h2>' + def.name + '</h2><button type="button" class="ck-lv" data-a="lv" data-v=""></button></div><div class="ck-pl"></div><span class="ck-ps"></span>' + btn('dlg', 'guide', '？', { c: 'ck-x q', l: '說明' }) + btn('close', '', '✕', { c: 'ck-x', l: '關閉' }) + '</header><aside class="ck-pn ck-l"><div class="ck-ph"></div><div class="ck-pb"></div></aside><main class="ck-mid"><div class="ck-rect"></div>' + btn('dlg', 'fire', '', { c: 'ck-md fire' }) + btn('dlg', 'furnace', '', { c: 'ck-md furn' }) + btn('dlg', 'pity', '', { c: 'ck-md pity' }) + '</main><section class="ck-dock xx-i1"></section><aside class="ck-pn ck-r"><div class="ck-tb" role="tablist"></div><div class="ck-pane st"></div></aside><nav class="ck-nav"></nav></div>' + btn('skip', '', '<em></em><span>略過</span>', { c: 'ck-sk', l: '略過' }) + '<div class="ck-rs xx-i1"></div><div class="ck-dlg"></div>';
 D.body.appendChild(el); for (const [k, q] of Object.entries({ stage: '.ck-stage', belly: '.ck-belly', lv: '.ck-lv', pl: '.ck-pl', ps: '.ck-ps', lh: '.ck-l .ck-ph', lb: '.ck-l .ck-pb', rect: '.ck-rect', mid: '.ck-mid', fire: '.ck-md.fire', furn: '.ck-md.furn', pity: '.ck-md.pity', dock: '.ck-dock', tb: '.ck-tb', pane: '.ck-pane', nav: '.ck-nav', sk: '.ck-sk em', rs: '.ck-rs', dlg: '.ck-dlg', top: '.ck-top' })) $[k] = el.querySelector(q);
 for (const t of ['pointerdown', 'pointerup', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchmove']) el.addEventListener(t, e => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }, { passive: t !== 'contextmenu' });
 el.addEventListener('click', e => { if (e.target === $.dlg) return closeDlg(); const b = e.target.closest && e.target.closest('[data-a]'); if (b && !b.disabled) { try { act(b.dataset.a, b.dataset.v, b); } catch (x) { XX.logErr('craftKit.' + b.dataset.a, x); } } });
