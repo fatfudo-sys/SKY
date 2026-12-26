@@ -284,7 +284,7 @@
     if (!CAM.on) { const cy = S.cam.yaw || 0, q = cy - dir; CAM.ang = angle(dir, Math.sin(q) >= 0 ? 1 : -1, o, L, narrow); CAM.fov = 34.01 + Math.random() * .01; CAM.on = true; CAM.e = narrow ? .40 : .50; }
     // 鏡頭放在兩人眼睛的高度、微微往下看，視平線落在畫面上方（e＝離中心多高，1 是頂端）：兩張臉齊高，胸腰露在對話框上面。矮螢幕（手機橫拿）或選項多時框蓋得高，人再往上放；同一段話裡只升不降
     const box = document.getElementById('xhTalk'), bt = box && box.getBoundingClientRect ? box.getBoundingClientRect() : null, vh = innerHeight || 720; if (bt && bt.height > 40) CAM.e = Math.max(CAM.e, Math.min(.74, (narrow ? .40 : .50) + ((narrow ? .5 : .6) - bt.top / vh) * 1.1));
-    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .5 : .60, E = (P.y + h0 * .93 + o.y + H * .93 - sat) / 2 + .02, D = (ready ? 1.95 : 2.7) + L * (narrow ? .95 : .5) + (narrow ? 1 : 0), dn = Math.atan(CAM.e * .306); C.stage({ focus: [P.x + ax * u, E - Math.sin(dn) * D, P.z + az * u], yaw: dir + CAM.ang, pitch: -dn, dist: D, fov: CAM.fov, sx: 0, sy: 0 });
+    HERO.lookTarget = [o.x, o.y + H * .92 - sat, o.z]; HERO.guests.awake = true; const u = narrow ? .74 : .60, ey = P.y + h0 * .93, en = o.y + H * .93 - sat, E = ey + (en - ey) * (.5 + Math.min(.4, Math.abs(en - ey) * .45)) + .02, D = (ready ? 1.95 : 2.7) + L * (narrow ? .95 : .5) + (narrow ? 1 : 0), dn = Math.atan(CAM.e * .306); C.stage({ focus: [P.x + ax * u, E - Math.sin(dn) * D, P.z + az * u], yaw: dir + CAM.ang, pitch: -dn, dist: D, fov: CAM.fov, sx: 0, sy: 0 });
   }
   /** 開口時挑一次角度：從鏡頭看得到兩個人的臉（柱子、旗桿、牆、坡都算遮擋；一般鏡頭不理細柱）。都擋住就選擋得最少的 */
   function angle(dir, side, o, L, narrow) {
