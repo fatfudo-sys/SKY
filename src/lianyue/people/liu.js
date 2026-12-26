@@ -26,8 +26,8 @@ async function outfit(ctx) {
   await M.waist({ y0: 1.112, y1: 1.162, off: 0.0120, bulge: 0.0016, kick: 0.002, edge: 0, cl: { ...DARK, tint: 'hairband' }, color: '#4c5f9a', paint: (x, w, h) => { x.strokeStyle = 'rgba(20,26,60,.35)'; x.lineWidth = 4; for (const y of [0.16, 0.84]) { x.beginPath(); x.moveTo(0, h * y); x.lineTo(w, h * y); x.stroke(); } } });
   const pale = ctx.toon({ name: 'lq_buckle', kind: 'metal', tint: false, color: '#c9d3d6' }); T.onBelt(kit.plate([[-0.017, -0.019], [0.017, -0.019], [0.017, 0.019], [-0.017, 0.019]], 0.0050, 0.0016), 0, fy(1.137), 0.0165, pale); T.onBelt(kit.plate([[-0.004, -0.013], [0.004, -0.013], [0.004, 0.013], [-0.004, 0.013]], 0.0030, 0.0008), 0, fy(1.137), 0.0215, T.gold); await rest();
   /* 短披肩：只蓋到肩頭，前面斜開；邊上一道橘 */
-  const r = (t) => q * (0.150 + 0.066 * abs(sin(t)) ** 1.3 + 0.020 * max(0, -cos(t))); r.max = 0.24;
-  M.collarPiece(r, fabric('mantle', { map: canvasTex(1024, 256, (x, w, h) => { grad(x, 0, 0, w, h, [[0, '#e6e8e8'], [0.3, WH], [1, WH]]); x.fillStyle = TL; x.fillRect(0, h * 0.86, w, h * 0.055); x.save(); x.scale(1, 0.6); for (let i = 0; i < 5; i++) lan(x, (i + 0.6) * w / 5, h * 1.10, 70, 1, TLL, 1); x.restore(); }) }), { off: 0.0150, open: (y) => 0.004 + 0.20 * max(0, T.yN - 0.012 - y), trim: [0.0028, 0.0020] }); await rest(); void TAU; void LT;
+  const r = (t) => q * (0.122 + 0.094 * abs(sin(t)) ** 1.6 + 0.046 * max(0, -cos(t))); r.max = 0.24;
+  M.collarPiece(r, fabric('mantle', { map: canvasTex(1024, 256, (x, w, h) => { grad(x, 0, 0, w, h, [[0, '#e6e8e8'], [0.3, WH], [1, WH]]); x.fillStyle = TL; x.fillRect(0, h * 0.86, w, h * 0.055); x.save(); x.scale(1, 0.6); for (let i = 0; i < 5; i++) lan(x, (i + 0.6) * w / 5, h * 1.10, 70, 1, TLL, 1); x.restore(); }) }), { off: 0.0165, up: 0.014, open: (y) => 0.004 + 0.20 * max(0, T.yN - 0.012 - y), trim: [0.0028, 0.0020] }); await rest(); void TAU; void LT;
 }
 
 /* 髮：齊耳一刀剪平，後頸推短；右邊一綹短的翹出來，左邊塞在耳後 */

@@ -121,7 +121,7 @@ export const PEOPLE = {
     stance: 'p_yun_idle', gesture: 'p_yun_veil', clips: { palm: 'p_yun_palm', guard: 'p_yun_guard' }, weapon: null },
   /* 慕容凌霄：愛面子的世家少爺。尖下巴、鳳眼、斜飛的眉。後來換了粗布衣，人還是那個人。不是情緣對象 */
   mu: { name: '慕容凌霄', age: 22, base: 'mYouth', H: 1.84, build: { leg: 0.024, sh: 1.03, ch: 0.98, wa: 0.93, hp: 0.95, dp: 0.95, lm: 0.95, arm: 1.01, nk: 0.94, head: 0.98 },
-    face: { shape: { apple: 0.4, inner: 3.0, socket: 4.0, zygoma: 3.0, brow: 3.4, nasion: 3.6, hollow: 1.4, chin: 3.4, chinW: 7, groove: 2.4, jaw: 1.4 }, long: 1.080, chin: 1.03, jaw: 0.935, cheek: 0.970, temple: 0.985, edge: 0.001, gap: -0.0004, eyeK: 1.0, low: 0.2,
+    face: { hair: { up: 0.0010, peak: 1.0 }, shape: { apple: 0.4, inner: 3.0, socket: 4.0, zygoma: 3.0, brow: 3.4, nasion: 3.6, hollow: 1.4, chin: 3.4, chinW: 7, groove: 2.4, jaw: 1.4 }, long: 1.080, chin: 1.03, jaw: 0.935, cheek: 0.970, temple: 0.985, edge: 0.001, gap: -0.0004, eyeK: 1.0, low: 0.2,
       lids: { name: '慕容', ...lid(-19.6, -4.6, 24.0, 6.8, 8.6, 0.62, 7.6, 0.42), iris: [11.0, 11.8], crease: 3.0, close: 6.2, lash: [1.15, 1.6, 0.6, 0.6] },
       brow: { name: '慕容', path: [[-16.5, 19.6], [-8.5, 22.0], [1, 25.4], [12, 29.6], [21, 32.4], [31.5, 32.6]], half: 1.65, soft: 0.2 },
       nose: { name: '慕容', h: 1.05, wide: 0.86, wing: 0.15, bridge: 1.16, up: 0.0006 }, lips: { name: '慕容', w: 0.96, up: 0.86, lo: 0.96, curve: 0.9, bow: 1.2 }, paint: { blush: 0.05, plane: 1.0, contour: 0.10, lip: 0.62, lipC: '#c0675f', shadow: 0.34 } },
@@ -129,8 +129,8 @@ export const PEOPLE = {
     hair: ['金冠高馬尾', 'p_mu:hair', ['gold', 'jade']], moreHair: { tied: ['布條高馬尾', 'p_mu:tied', ['hairband']] }, outfit: ['藏青金線袍', 'p_mu:outfit', ['a_navy', 'a_main', 'a_teal', 'gold', 'jade']], more: { plain: ['粗布衣', 'p_mu:plain', ['a_navy', 'a_main', 'a_teal', 'hairband']] },
     stance: 'p_mu_idle', gesture: 'p_mu_praise', clips: { sword_guard: 'p_mu_guard' }, weapon: { id: 'xingque', tier: 0 } },
   /* 趙小安：外門師弟，十四歲，唯一一位未成年：童身童裝，永遠不進情緣。圓臉、招風耳、門牙有縫、鼻頭曬得發紅 */
-  zhao: { name: '趙小安', age: 14, base: 'mChild', H: 1.50, build: { leg: 0.030, sh: 1.0, wa: 0.96, lm: 0.93, nk: 0.84, head: 0.98 },
-    face: { shape: { apple: 3.4, inner: 1.8, socket: 1.8, zygoma: 0.6, brow: 0.6, chin: 1.8, chinW: 11, jaw: 0.2 }, long: 1.010, chin: 1.34, jaw: 1.09, cheek: 1.050, edge: 0.003, gap: 0.0014, ear: 1.42, eyeK: 0.98, low: -1.2,
+  zhao: { name: '趙小安', age: 14, base: 'mChild', H: 1.50, build: { leg: 0.030, sh: 1.0, wa: 0.96, lm: 0.93, nk: 0.84, head: 0.945 },
+    face: { shape: { apple: 3.4, inner: 1.8, socket: 1.8, zygoma: 0.6, brow: 0.6, chin: 1.8, chinW: 11, jaw: 0.2 }, long: 1.045, chin: 1.28, jaw: 1.05, cheek: 1.025, edge: 0.003, gap: 0.0014, ear: 1.42, eyeK: 0.98, low: -1.2,
       lids: { name: '小安', ...lid(-16.8, -2.4, 19.0, 0.2, 11.6, 0.50, 10.6, 0.52, 0.46), iris: [11.8, 12.8], crease: 3.0, close: 7.8, lash: [0.75, 0.3, 0.5, 0.4] },
       brow: { name: '小安', path: [[-14.0, 24.4], [-7, 26.6], [0, 27.8], [8, 27.6], [15.5, 25.4], [22, 22.0]], half: 1.75, soft: 0.3 },
       nose: { name: '小安', h: 0.92, wide: 1.12, wing: 0.5, bridge: 0.70, up: 0.0022 }, lips: { name: '小安', w: 1.26, up: 0.90, lo: 1.0, curve: 3.8, bow: 0.5, grin: 3.4 }, mark: 'k_sun', paint: { blush: 0.22, nose: 0.6 } },
@@ -143,7 +143,7 @@ export const PEOPLE = {
       lids: { name: '玄松', ...lid(-18.4, -1.2, 21.6, -3.4, 7.2, 0.46, 6.2, 0.54), iris: [10.8, 11.4], crease: 4.2, close: 5.0, lash: [0.8, 0.3, 0.5, 0.3] },
       brow: { name: '玄松', path: [[-16.5, 21.2], [-8, 23.0], [1, 24.0], [11, 23.8], [20, 22.4], [28, 20.6]], half: 1.7, soft: 0.5, tufts: [[0.60, 7.5, 7.5], [0.71, 11.5, 12.0], [0.81, 10.0, 18.0], [0.89, 5.0, 21.0], [0.95, -2.0, 20.0], [0.98, -8.5, 16.0]] },
       nose: { name: '玄松', h: 1.10, wide: 0.92, wing: 0.7, bridge: 1.12 }, lips: { name: '玄松', w: 1.00, up: 0.66, lo: 0.74, curve: 1.4, bow: 0.5 }, beard: 'h_long', age: 'a_deep', paint: { cheek: 0.80, contour: 0.62, blush: 0.03, plane: 1.15, fold: 0.9, bag: 1 } },
-    colors: { skin: '#e2c3a4', hair: '#dcdcd4', hairTip: '#f2f1ea', brow: '#76836f', iris: '#6a6a48', a_main: '#c6c8bf', a_teal: '#4a6353', a_navy: '#57463a', hairband: '#8a7a5c', gold: '#a48f60' },
+    colors: { skin: '#e2c3a4', hair: '#dcdcd4', hairTip: '#f2f1ea', brow: '#83857c', iris: '#6a6a48', a_main: '#c6c8bf', a_teal: '#4a6353', a_navy: '#57463a', hairband: '#8a7a5c', gold: '#a48f60' },
     hair: ['松枝小髻', 'p_xuansong:hair', []], outfit: ['松針蓑披', 'p_xuansong:outfit', ['a_teal', 'a_main', 'a_navy', 'gold']], stance: 'p_xuansong_idle', gesture: 'p_xuansong_ear', clips: { palm: 'p_xuansong_palm', guard: 'p_xuansong_palm', walk: 'p_xuansong_walk', run: 'p_xuansong_run', talk: 'p_xuansong_talk' }, weapon: null },
   /* 赤陽長老：丹器峰的一尊爐。紅膛寬臉、獅鼻、火焰短鬚，鬍尖一撮永遠燒焦冒煙；叉腰大笑 */
   chiyang: { name: '赤陽長老', age: 58, base: 'mElder', H: 1.76, build: { leg: -0.016, sh: 1.12, ch: 1.17, wa: 1.33, hp: 1.15, dp: 1.24, lm: 1.17, arm: 1.0, nk: 1.17, head: 1.03, stoop: -0.09 },
@@ -179,7 +179,7 @@ export const PEOPLE = {
     hair: ['齊耳短髮', 'p_liu:hair', []], outfit: ['青黛短披', 'p_liu:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold']], stance: 'p_liu_idle', gesture: 'p_liu_nick', clips: { sword_guard: 'p_liu_guard', walk: 'p_liu_walk', talk: 'p_liu_talk' }, weapon: { id: 'qingdaijian', tier: 0 } },
   /* 韓厲：掃了六年地、沒有人記得名字的外門弟子。削瘦高顴、左眼比右眼小一點；短髮散亂，舊藍衣染成黑紅 */
   hanli: { name: '韓厲', age: 28, base: 'mAdult', H: 1.77, build: { sh: 0.90, ch: 0.90, wa: 0.90, hp: 0.93, dp: 0.90, lm: 0.89, arm: 1.09, nk: 0.93, head: 0.97 },
-    face: { shape: { apple: 0, inner: 4.4, zygoma: 5.4, socket: 6.4, hollow: 5.0, brow: 4.4, nasion: 4.6, chin: 3.0, chinW: 7, groove: 2.6, jaw: 2.0 }, long: 1.085, chin: 0.94, jaw: 0.930, cheek: 1.000, temple: 0.950, edge: -0.002, gap: -0.0008, eyeK: 0.98, low: 1.6, ear: 1.08, odd: 0.26,
+    face: { shape: { apple: 0, inner: 4.4, zygoma: 5.4, socket: 6.4, hollow: 5.0, brow: 4.4, nasion: 4.6, chin: 3.0, chinW: 7, groove: 2.6, jaw: 2.0 }, long: 1.085, chin: 0.94, jaw: 0.930, cheek: 1.000, temple: 0.950, edge: -0.002, gap: -0.0008, eyeK: 0.98, low: 1.6, ear: 1.08, odd: 0.26, bib: 0.045,
       lids: { name: '韓厲', ...lid(-19.0, -1.2, 22.6, 1.2, 8.8, 0.40, 9.6, 0.60), iris: [9.8, 10.6], crease: 3.4, close: 5.6, lash: [1.2, 0.5, 1.1, 0.3] },
       brow: { name: '韓厲', path: [[-17.0, 19.4], [-9, 21.0], [0, 24.4], [9, 27.6], [17, 28.0], [25.5, 24.6]], half: 1.45, soft: 0.3, notch: [0.60, 0.040] },
       nose: { name: '韓厲', h: 1.08, wide: 0.88, wing: 0.7, bridge: 1.14 }, lips: { name: '韓厲', w: 1.06, up: 0.66, lo: 0.80, curve: -0.6, bow: 0.4 }, mark: 'k_tired', beard: 'h_shadow', age: 'a_light', paint: { blush: 0, plane: 1.35, contour: 0.42, cheek: 0.80, lip: 0.50, lipC: '#a8756a', nose: 1.0, stubble: 0.55, bag: 1.1, shadow: 0.20 } },
@@ -206,7 +206,7 @@ export const PEOPLE = {
       lids: { name: '陸星河', ...lid(-19.0, -1.6, 22.6, 0.6, 9.4, 0.50, 8.6, 0.50), iris: [12.2, 13.2], crease: 3.4, close: 6.6, lash: [1.0, 0.5, 0.6, 0.5] },
       brow: { name: '陸星河', path: [[-16.0, 23.4], [-8, 24.6], [1, 25.4], [11, 25.6], [20, 25.0], [28, 23.4]], half: 1.45, soft: 0.2 },
       nose: { name: '陸星河', h: 1.02, wide: 0.84, wing: 0.1, bridge: 1.10 }, lips: { name: '陸星河', w: 0.92, up: 0.84, lo: 0.96, curve: 0.4, bow: 0.7 }, paint: { blush: 0.03, plane: 0.9, contour: 0.06, lip: 0.56, lipC: '#b9706c', shadow: 0.24 } },
-    colors: { skin: '#f8e6da', hair: '#22305c', hairTip: '#4a63a8', brow: '#1f2844', iris: '#dcbb62', a_navy: '#2c3d7c', a_main: '#eef1f6', a_teal: '#1f2c60', hairband: '#eef1f6', gold: '#c3cddd' },
+    colors: { skin: '#f8e6da', hair: '#18213f', hairTip: '#34497f', brow: '#1f2844', iris: '#dcbb62', a_navy: '#2c3d7c', a_main: '#eef1f6', a_teal: '#1f2c60', hairband: '#eef1f6', gold: '#c3cddd' },
     hair: ['墨藍半束', 'p_lu:hair', ['hairband']], outfit: ['夜藍直袍', 'p_lu:outfit', ['a_navy', 'a_main', 'gold']], more: { bare: ['還沒借錢的時候', 'p_lu:bare', ['a_navy', 'a_main', 'gold']] },
     stance: 'p_lu_idle', gesture: 'p_lu_star', clips: { sword_guard: 'p_lu_guard' }, weapon: { id: 'zhuixing', tier: 0 } },
   /* 洛清漪：玄水宗聖女。小臉、大而靜的眼；上寬下收像一滴水，腳下一圈水紋，髮上的水珠不落 */

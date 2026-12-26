@@ -5,9 +5,10 @@ import { modes, band } from '../parts/robe_modes.js';
 import { grad, stroke, yun } from '../parts/broider.js';
 import { compose, napeFall, UNDER } from '../parts/hair_set.js';
 import { inkTrail } from './ink.js';
+import { thin } from './xuansong.js';
 
 const WH = '#f4f4f1', TL = '#4c9196', TLL = '#a9cfcd', NV = '#474b6e', HB = '#4c5f9a', G = '#d8b77a', { PI, sin, cos, abs, max, min, exp } = Math, TAU = 2 * PI;
-export const build = (ctx) => (ctx.only === 'hair' ? hair(ctx) : outfit(ctx));
+export const build = (ctx) => (ctx.only === 'hair' ? hair(thin(ctx, 1.8)) : outfit(thin(ctx, 1.25)));
 const INK = '#2d2c2b', PAINT = ['#3d4f86', '#4b8a6c', '#a5533c', '#c99a3e'];
 
 /** 沾到的漬：不圓的一灘，邊緣深、中間淡，旁邊幾點飛白 */
@@ -21,9 +22,9 @@ async function outfit(ctx) {
   const { kit, form, canvasTex, rig, rest } = ctx, { ease, lerp, smooth } = kit, id = 'yunlan', J = form.joints, xS = J.L_forearm[0] - 0.050, M = await modes(ctx, { id, xEnd: xS + 0.03, sleeveEase: ease([[0, 0.0080], [0.2, 0.0150], [0.42, 0.0175], [1, 0.0175]]) }), { T, R, K } = M, { fy } = R, { fabric, q } = T;
   await K.upper({ low: fy(1.13), xS, ink: '176,150,110', seam: '#d9cfb8', edge: TL, up: 0.030, wide: 0.056, tuck: 0.42, clip: (p) => max(Math.hypot(p[0], p[2] - T.zN, p[1] - T.yN) - 0.200 * q, p[2] > T.zN ? 0.070 - abs(p[0]) : -1), lapel: (x, w, h) => { x.fillStyle = TLL; x.fillRect(0, 0, w, h); x.fillStyle = G; for (const u of [0.10, 0.88]) x.fillRect(w * u, 0, 1.6, h); for (let i = 0; i < 6; i++) yun(x, w / 2, (i + 0.5) * h / 6, 15, i % 2 ? 1 : -1, WH, G, 1.1, 2); } });
   /* 大圓袖：袖緣天青，靠口的地方濺著墨和顏料；兩隻不一樣髒 */
-  await M.wide({ xS, drop: 0.56, sq: 0.72, body: 0.078, back: 0.085, corner: 0.34, inner: TLL, pic: (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.62, WH], [1, '#e7e6dc']]); M.pleats(x, w, h, 3, 0.16, '176,150,110'); x.fillStyle = TLL; x.fillRect(w - 34, 0, 34, h); x.fillStyle = G; for (const u of [36, 6]) x.fillRect(w - u, 0, 2, h);
-    for (const [u, v, r, c, s, a] of [[0.86, 0.26, 40, '#1c1b1b', 1, 1], [0.70, 0.42, 13, INK, 2, 0.8], [0.90, 0.52, 28, PAINT[2], 3, 0.95], [0.80, 0.66, 24, PAINT[1], 4, 0.7], [0.95, 0.74, 15, PAINT[2], 5, 0.8], [0.62, 0.84, 12, PAINT[3], 6, 0.75], [0.80, 0.86, 44, '#1c1b1b', 7, 1], [0.52, 0.60, 7, PAINT[0], 8, 0.7], [0.72, 0.18, 9, PAINT[3], 9, 0.8]]) stain(x, w * u, h * v, r, c, s, a);
-    x.save(); x.globalAlpha = 0.65; stroke(x, (t) => [w * (0.98 - 0.52 * t), h * (0.36 + 0.10 * sin(t * 3))], 6, INK, { a: 0.9, b: 0.2 }); x.restore(); }, lin: [[0, TL], [1, TLL]], len: 0, cuffC: TLL });
+  await M.wide({ xS, drop: 0.56, sq: 0.72, body: 0.078, back: 0.085, corner: 0.34, linFrom: 0.06, inner: TLL, pic: (x, w, h) => { grad(x, 0, 0, w, h, [[0, WH], [0.62, WH], [1, '#e7e6dc']]); M.pleats(x, w, h, 3, 0.16, '176,150,110'); x.fillStyle = TLL; x.fillRect(w - 34, 0, 34, h); x.fillStyle = G; for (const u of [36, 6]) x.fillRect(w - u, 0, 2, h);
+    for (const [u, v, r, c, s, a] of [[0.86, 0.26, 17, INK, 1, 0.75], [0.70, 0.42, 13, INK, 2, 0.8], [0.90, 0.52, 28, PAINT[2], 3, 0.95], [0.80, 0.66, 24, PAINT[1], 4, 0.7], [0.95, 0.74, 15, PAINT[2], 5, 0.8], [0.62, 0.84, 12, PAINT[3], 6, 0.75], [0.80, 0.86, 20, INK, 7, 0.75], [0.52, 0.60, 7, PAINT[0], 8, 0.7], [0.72, 0.18, 9, PAINT[3], 9, 0.8]]) stain(x, w * u, h * v, r, c, s, a);
+    x.save(); x.globalAlpha = 0.65; stroke(x, (t) => [w * (0.98 - 0.52 * t), h * (0.36 + 0.10 * sin(t * 3))], 6, INK, { a: 0.9, b: 0.2 }); x.restore(); }, lin: [[0, TLL], [1, TLL]], len: 0, cuffC: TLL });
   const rows = M.flare(0.86, 0, -0.004);
   await M.skirt('skirt_side', { a0: -0.10, a1: PI + 0.02, y: (u) => 0.172 - 0.010 * u, rows, amp: 0.012, off: 0.0250, chains: 5, nu: 42, bw: 0, rim: [0, 1, 0], pleat: 7, pleatA: 0.15, pleatC: '176,150,110', wm: 720, tw: 1024, lining: fabric('sl', { side: ctx.GX.FrontSide, color: TLL }), stops: [[0, WH], [0.7, WH], [1, '#ecebe2']], knee: (u) => 0.65 * max(0, 1 - u * 1.8), kneeTo: [0.9, 0.7], art: (x, w, h, P) => { scroll(x, w, h, h - 96); band(x, w, h, P, 0, 40, TLL, G, 2); stain(x, w * 0.80, h - 190, 24, INK, 12, 0.7); stain(x, w * 0.88, h - 330, 12, PAINT[2], 14, 0.7); x.fillStyle = TLL; x.fillRect(0, 0, 40, h - 40); x.fillStyle = G; x.fillRect(40, 0, 2, h - 40); } });
   await M.slacks(null, { bottom: 0.150, e1: 0.013 }); await M.shoes({ top: 0.200, base: WH, sole: NV, paint: (x, w, h, Y) => { x.fillStyle = TLL; x.fillRect(0, Y(0.112), w, h); x.fillStyle = G; x.fillRect(0, Y(0.115), w, 3); for (const s of [1, -1]) yun(x, w / 2 + 34 * s, Y(0.076), 24, s, WH, G, 2, 2.6); stain(x, w * 0.60, Y(0.070), 9, INK, 5, 0.8); } });
@@ -45,6 +46,7 @@ const BUN = { opt: { pole: [0.10, 0.80, -0.60], ring: 0.42, tip: 0.3 }, under: U
   for (const [x, y, z, dx, dy, dz, w] of [[0.030, 1.700, -0.070, 0.040, 0.004, -0.030, 0.0040], [-0.024, 1.706, -0.076, -0.044, 0.010, -0.018, 0.0036], [0.010, 1.722, -0.060, 0.012, 0.022, 0.026, 0.0034], [-0.006, 1.712, -0.100, -0.018, -0.030, -0.030, 0.0040], [0.052, 1.660, -0.030, 0.034, -0.026, 0.004, 0.0034], [-0.056, 1.655, -0.030, -0.030, -0.034, 0.000, 0.0034]]) h.lockF([V(x, y - 0.010, z), V(x + dx * 0.35, y + dy + 0.004, z + dz * 0.4), V(x + dx * 0.8, y + dy, z + dz * 0.8), V(x + dx * 1.1, y + dy - 0.012, z + dz)], w, { ...SZ, out: () => [dx * 20, 1, dz * 10] });
   const a = onAxis(0.040, 0.074, 0.020), b = onAxis(0.010, -0.058, -0.016); T.woodPin(b, a, 0.0032); const d = a.clone().sub(b).normalize(), tip = [0, 0.008, 0.017, 0.028].map((k) => a.clone().addScaledVector(d, k)); h.put(ctx.kit.tube(ctx.kit.curve(tip), (t) => 0.0052 * Math.pow(sin(PI * min(1, 0.34 + 0.68 * t)), 0.9) + 0.0002, { segs: 9, radial: 8 }), 'head', { mat: ctx.toon({ name: 'yunlan_brush', kind: 'cloth', tint: false, color: INK, recv: 0.2 }), outlineScale: 0.5 }); T.wrap(a, d, 0.0044, { n: 2, step: 0.0024, w: 0.0018 });
   T.wrap(onAxis(0.004), A, 0.0220, { n: 2 }); napeFall(h, ctx, 1.430); } };
-const FRONT = { back: true, L: [[0, 0.0058, 2, [0.0740, 1.596, 0.022], [0.0810, 1.570, 0.017], [0.0830, 1.542, 0.014], [0.0850, 1.512, 0.018]]] };
+const FRONT = { back: true, L: [
+  [0, 0.0200, 0, [0.006, 1.612, 0.004], [0.026, 1.640, 0.014], [0.0560, 1.634, 0.0180], [0.0800, 1.606, 0.0160], [0.0950, 1.580, -0.004, 1], [0.0960, 1.566, -0.036, 1]]] };
 const hair = (ctx) => compose(ctx, { id: 'yunlan_hair', back: BUN, front: FRONT });
 void HB; void max;

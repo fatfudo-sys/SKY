@@ -83,5 +83,5 @@ export function dress(s, sel = {}, T = {}) {
   const beard = BEARDS[sel.beard || T?.beard], marks = markList(sel.mark || T?.mark || '') || [], ai = Object.keys(AGES).indexOf(sel.age || T?.age), paint = { ...s.paint }, brow = { ...s.brow };
   if (beard) paint.stubble = (!sel.beard && T.paint?.stubble) || beard.paint; if (ai >= 0) { paint.fold = [0, 0.12, 0.26, 0.36][ai]; paint.bag = [0.1, 0.4, 0.8, 1.1][ai]; }
   if (marks.includes('k_browscar')) brow.notchR = [0.62, 0.030];
-  return { ...s, brow, paint, marks, one: T?.one, smudge: T?.smudge, odd: T?.odd, vein: T?.vein, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
+  return { ...s, brow, paint, marks, one: T?.one, smudge: T?.smudge, odd: T?.odd, vein: T?.vein, bib: T?.bib, age: Math.max(0, ai), beard: beard && !/none|shadow/.test(sel.beard || T.beard) ? sel.beard || T.beard : undefined };
 }

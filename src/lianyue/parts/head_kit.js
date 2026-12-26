@@ -526,7 +526,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   }
   /** 頸到鎖骨：以體格的身體表面為底 */
   function neckMesh() {
-    const soft = form.stage === 'child' ? 0.2 : form.sex === 'f' ? 0.5 : 1 /* 孩子與女性的頸沒有喉結，筋骨不顯 */, J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - 0.075, top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
+    const soft = form.stage === 'child' ? 0.2 : form.sex === 'f' ? 0.5 : 1 /* 孩子與女性的頸沒有喉結，筋骨不顯 */, J = form.joints, chin = F.chinY + DY, bot = J.neck[1] - (SP.bib ?? 0.075), top = chin + 0.050, nu = 40, nv = 26, rows = [], trunk = (p) => { const a = anat.torsoSDF(p), b = anat.neckSDF(p), h = Math.max(0.034 - Math.abs(a - b), 0) / 0.034; return Math.min(a, b) - h * h * 0.0085; }, pit = J.neck[1] - 0.012, q = (J.L_upperArm[1] - J.hips[1]) / 0.398;
     const tuck = new Array(nu).fill(1); // 上緣若露在下顎外（瘦臉），整圈往頸軸收進頭裡
     for (let n = -1; n <= nv; n++) { const probe = n < 0, k = probe ? nv : n, y = lerp(bot, top, k / nv); if (!probe) rows.push([]); for (let i = 0; i < nu; i++) {
       const th = i / nu * Math.PI * 2, up = smooth(chin - 0.004, top, y), h = anat.around(y, th, 0, trunk, 0, lerp(-0.030, -0.012, clamp((y - bot) / (top - bot)))) || { p: [0, y, 0], n: [0, 0, 1] }; let [px, , pz] = h.p; const sx = Math.abs(Math.sin(th)), a = th > Math.PI ? th - Math.PI * 2 : th, ax = Math.abs(px) / MM, fr = Math.cos(th) > 0 ? 1 : 0; let d = 0;
