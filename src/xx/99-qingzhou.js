@@ -205,6 +205,8 @@
       }
     }
   }
+  // 他此刻在別處出場（切磋、同行、劇情這一步）：平常站著的這一位先退下，也不能搭話
+  const TALKS = {}; function oneBody() { const L = XX.lovers; if (!L) return; for (const pid in TALKS) { const pe = PEOPLE[pid], f = FIG[pid], t = !!pe.look && !!L.taken(pe.name); TALKS[pid].off = t; if (f && f.gone !== t) { f.gone = t; f.hide = t; } } }
   let sayN = 0;
   function personDlg(pid) {
     const pe = PEOPLE[pid]; if (pe.dlg) return pe.dlg();
@@ -246,7 +248,7 @@
     }
     for (const pid in PEOPLE) {
       const s = spotOf(pid); if (!s) continue; const pe = PEOPLE[pid];
-      INT.push(FXI.addInteractable({ id: 'qz_p_' + pid, x: s.x, y: null, z: s.z, r: 2.8, prio: .8, label: () => (pe.stele ? '查看・' : '交談・') + pe.name, onInteract: () => talk(personDlg(pid)) }));
+      INT.push(FXI.addInteractable(TALKS[pid] = { id: 'qz_p_' + pid, x: s.x, y: null, z: s.z, r: 2.8, prio: .8, label: () => (pe.stele ? '查看・' : '交談・') + pe.name, onInteract: () => talk(personDlg(pid)) }));
     }
   }
   // stele geometry (太古劍修洞府) — part of the island chunk
@@ -270,6 +272,7 @@
       else if (!QM.inPlain(P.x, P.z) && hyp(P.x, P.z) < 520 && ST().curNode !== 'qz_yunmeng' && REGI[ST().curNode]) setNode('qz_yunmeng');
       const nr = at(P.x, P.z, 110);
       if (nr !== near) { if (near) showPeople(near.id, false); near = nr; if (near) showPeople(near.id, true); }
+      oneBody();
     } catch (e) { XX.logErr('qz.tick', e); }
   }, 'qzTick');
 

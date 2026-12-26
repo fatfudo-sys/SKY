@@ -28,7 +28,7 @@
   const woman = l => /(^|,)woman(,|$)/.test(l || '');
   /** 這個擁有者是哪一位？不是就回傳 null */
   function idOf(o, town) {
-    if (!o) return null; for (const id in REG) { const r = REG[id]; if (r.town ? town && o.id === r.town : false) return id; if (r.match ? r.match(o, town) : false) return id; if (!town && r.names && (r.names.includes(o.who) || r.names.includes(o.name)) && !(r.not && r.not(o))) return id; }
+    if (!o) return null; if (o.guise) return REG[o.guise] ? o.guise : null; for (const id in REG) { const r = REG[id]; if (r.town ? town && o.id === r.town : false) return id; if (r.match ? r.match(o, town) : false) return id; if (!town && r.names && (r.names.includes(o.who) || r.names.includes(o.name)) && !(r.not && r.not(o))) return id; }
     return null;
   }
   const bondName = () => tryq(() => XX.bond && XX.bond.name()) || '青梅竹馬', isBond = o => { const n = bondName(); return o.who === n || o.name === n; };
@@ -88,9 +88,10 @@
   // 雲裳：鏡湖望月亭那一夜第一次解下面紗，之後平日仍戴著；虹橋上放走面紗（yun3）就不再戴
   const yunAlt = () => done('yun3') ? 'bare' : since('鏡湖水祭', t => t.npc === '雲裳@lake_pav') === 1 ? 'open' : '';
   const yunFar = m => far('f', 1.67, 'F1', { style: 'halfUp', orn: m ? ['mask', 'tieRibbon'] : ['tieRibbon'], end: .5 }, { sleeve: 'wide', cuff: .20, lobe: .36, ribbon: .6, sashW: 1.1, silk: ['outer', 'inner', 'under'], layers: [{ slot: 'under', hem: 'ankle', rHem: .27, amp: .014, pat: 'hem' }, { slot: 'inner', hem: 'shin', rHem: .27, amp: .02 }] }, { outer: 'a_main|#E4ECF7', inner: 'a_teal|#A5C3E2', under: 'a_main|#E4ECF7', trim: 'a_navy|#5A78A4', sash: 'a_navy|#5A78A4', accent: 'hairband|#EA8570', silver: 'gold|#CDD7E4', dark: 'a_main|#E4ECF7' });
-  register('yun', { name: '雲裳', names: ['雲裳'], alt: yunAlt, look: () => ({ form: 'p_yun', hair: 'yun_' + (yunAlt() || 'hair') }), gesture: () => !yunAlt() && since('鏡湖水祭') === 2 ? 'p_yun_veil' : 'p_yun_fix', stand: { form: 'fAdult', hair: 'b_half.f_mid', outfit: 'w_subu' }, far: yunFar(1), fars: { open: yunFar(0), bare: yunFar(0) } });
+  register('yun', { name: '雲裳', names: ['雲裳'], town: 'yunshang', alt: yunAlt, look: () => ({ form: 'p_yun', hair: 'yun_' + (yunAlt() || 'hair') }), gesture: () => !yunAlt() && since('鏡湖水祭') === 2 ? 'p_yun_veil' : 'p_yun_fix', stand: { form: 'fAdult', hair: 'b_half.f_mid', outfit: 'w_subu' }, far: yunFar(1), fars: { open: yunFar(0), bare: yunFar(0) } });
+  // 夜宴那一晚他爹要他穿得金光閃閃：不論米換了沒有都穿著金線袍，說到「我爹從來不說為你好」時脫下
   // 慕容凌霄：把金線袍換成米之後（mu4 的第二步起）穿粗布衣，老虎拆下來縫在襟上
-  const PLAIN = { a_navy: '#7e8aa3', a_main: '#e2dac8', a_teal: '#a9b4c6', hairband: '#a8936c' }, muAlt = () => done('mu4') || tryq(() => XX.saga.state.on.mu4.s > 0) ? 'plain' : '';
+  const PLAIN = { a_navy: '#7e8aa3', a_main: '#e2dac8', a_teal: '#a9b4c6', hairband: '#a8936c' }, muAlt = () => since('夜宴青州城') === 1 ? (since('夜宴青州城', t => t.t === '告訴他') ? 'plain' : '') : done('mu4') || tryq(() => XX.saga.state.on.mu4.s > 0) ? 'plain' : '';
   register('mu', { name: '慕容凌霄', names: ['慕容凌霄'], alt: muAlt, look: () => muAlt() ? { form: 'p_mu', outfit: 'mu_plain', hair: 'mu_tied', colors: PLAIN } : { form: 'p_mu' }, stand: { form: 'mYouth', hair: 'b_half.f_mid', outfit: 'm_plain' }, weapon: { id: 'xingque' },
     far: far('m', 1.84, 'M4', { style: 'ponyHigh', orn: ['crownGold'], tie: 'gold', end: .6 }, { ribbon: .3, sashW: 1.15, layers: LONG }, { outer: 'a_navy|#2B3B69', inner: 'a_main|#EFE5CF', under: 'a_main|#EFE5CF', trim: 'gold|#C2994C', sash: 'a_main|#EFE5CF', accent: 'gold|#C2994C', gold: 'gold|#C2994C', dark: 'a_navy|#2B3B69', pibo: 'a_teal|#33467C' }, { weapon: 'jian', sheath: 'back', extra: ['cape'] }),
     fars: { plain: far('m', 1.84, 'M4', { style: 'ponyHigh', orn: [], end: .6 }, Object.assign({ ribbon: .3 }, PANTS), { outer: PLAIN.a_navy, inner: PLAIN.a_main, under: PLAIN.a_main, trim: PLAIN.a_teal, sash: PLAIN.hairband, accent: PLAIN.hairband, dark: '#3A4152' }, { weapon: 'jian', sheath: 'back' }) } });
@@ -136,12 +137,12 @@
   const partner = () => tryq(() => XX.daolv && XX.daolv.partner()) || null, talking = () => !!(TALK.d && XX.ui && XX.ui.talkOpen && XX.ui.talkOpen());
   const cast2 = () => talking() || inRoom();
   function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (!(r.twin && r.not()) && (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town)) return id; } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
-  function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) a.push(o); return a; }
+  function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id && !R.dup) a.push(o); return a; }
   function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
   function pick() {
     const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
     for (const [o, R] of F.recs) {
-      const id = R.fine; if (!id || o.hide || o.dead) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
+      const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
       W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
@@ -314,7 +315,7 @@
   }
   let seenB = new WeakSet();
   /** 87 的人物（宗門中人、切磋對手、青梅竹馬）每幀問：這個人歸這裡管嗎？名字沒變就不重認 */
-  function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = f.who || f.name || ''; if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
+  function owns(f) { if (!CFG.on || !XX.figBridge || !XX.figBridge.cfg.on) return false; const k = (f.guise || '') + '|' + (f.who || f.name || ''); if (f._fineK !== k) { f._fineK = k; f._fine = idOf(f, 0); } return !!f._fine; }
   const turned = (o, id) => { const r = REG[id]; return !!(r && r.not && r.not(o)); };
   XX.fine = { turned, cfg: CFG, reg: REG, register, owns, farKey, idOf: (o, t) => o && o.fineId || idOf(o, t), poses: POSES, names: NAME, cover, slots: SLOT, stats: () => { seenB = new WeakSet(); return stats(); }, stage: setStage, force(id, pose, sec) { const s = SLOT.get(id); if (s) s.force = { pose, until: RT + (sec || 6) }; return !!s; }, gesture(id) { const s = SLOT.get(id); if (s && s.live) s.want = true; return !!(s && s.live); }, get talk() { return TALK; }, off() { CFG.on = false; for (const s of [...SLOT.values()]) drop(s); LIVE.length = 0; }, get live() { return LIVE.map(s => s.id); } };
   XX.onReady(() => {
