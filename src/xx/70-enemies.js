@@ -960,9 +960,9 @@ function spawnerTick(dt) {
   const zones = W.zones; if (!zones || !zones.length) return;
   const tm = now();
   for (let zi = 0; zi < zones.length; zi++) {
-    const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null) continue;
+    const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null && !z.pick) continue;      // 方形區域要自己會挑點（礦洞）
     const zs = ZST[z.id] || (ZST[z.id] = { n: 0, pending: [], filled: false, t: 0 });
-    const d = hyp(P.x - z.x, P.z - z.z) - z.r;
+    const d = z.r == null ? max(z.x0 - P.x, P.x - z.x1, z.z0 - P.z, P.z - z.z1) : hyp(P.x - z.x, P.z - z.z) - z.r;
     if (NET && !NET.zone(z, d, T.activeRange)) { if (d > T.activeRange + 30) zs.filled = false; continue; }   // [XX mp] another player runs this zone
     if (d > T.activeRange) { if (zs.n === 0 && d > T.activeRange + 30) zs.filled = false; continue; }
     if (pop.boss && !(BOSSES[z.id] && BOSSES[z.id].alive) && tm - (BOSS_DEAD[z.id] != null ? BOSS_DEAD[z.id] : -1e9) > (pop.bossRespawn ? T[pop.bossRespawn] : T.respawnBoss)) spawnBoss(z, pop);
