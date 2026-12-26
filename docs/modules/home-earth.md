@@ -8,7 +8,7 @@
 |---|---|
 | `src/xx/99-rp-sect-6-di.js` | 場景（崖、三層臺、泉、白沙庭、銀杏）、六間屋與屋頂、山門 `h_gate3`、房間 `home-di` |
 | `src/xx/99-rp-sect-7-earth.js` | 住進來就有的東西 `SK.start3`、舊家當挪位表 `SK.moved3`、林岫的大案、兩套現成擺法 |
-| `src/xx/99-rp-sect-8-earthgate.js` | 宗門地圖上的樣子（藏經塔西邊的坡）、門、回府落腳處 `SK.out.di`、石徑 |
+| `src/xx/99-rp-sect-8-earthgate.js` | 宗門地圖上的樣子（藏經塔西邊的坡）、門、回府落腳處 `SK.out.di`、石徑、往藏經塔的長石階（坡面的上包線；碰撞級 `lod === 3` 也要畫，不然人會從石階裡穿過去） |
 | `src/xx/99-rp-sect-4-move.js` | 何時搬（受封內門之後）、林岫交鑰匙的一幕、擴地（與前兩階共用） |
 | `src/xx/99-ru-style-6-jade.js` | 玉檀款家具 22 件、玉檀地板與雲紋磚、玉檀格牆與白玉欄、整套擺法 |
 | `src/xx/99-rq-fac-4-earth.js` | 床、灶、工作台、儲物箱、水井四級的樣子（`grow4`） |
