@@ -97,6 +97,7 @@ media rules start with `${NT}` (`:where(body:not(.touch))`, zero specificity).
 | Group | Landscape | Portrait |
 |---|---|---|
 | top left | minimap with 北 (tap = map), time, 選單 button, one quest line (tap = 任務錄) | same; the quest line is full width under the minimap |
+| home mark | a red house on the minimap and the big map (with its name), from `XX.home.mapSpot()`; the 選單 entry 「洞府」 shows only at home | same |
 | top right | 囊 人 技 圖 煉 with red dots; under it 仙／武 (tap = next focus, shown once 仙道 is open) and the active effects | same |
 | top centre | target bar or boss bar, then `#xtStack` | under the quest line |
 | bottom centre | level, 氣血, 內力 / 靈力, two xp hairlines (`#xhPF`) | full width along the bottom |
@@ -202,3 +203,5 @@ Under 畫質: 天色 (`SET.tod`: 自然流轉 `flow` = default, or a fixed hour 
 re-applied in `hudInit`. The `.xh-qinfo` line shows 目前畫質 (+ HDR / WebGPU 粒子 when not upscaling; with 升頻 on it is the short upscale line only).
 
 `#xhClock` under the minimap: 時辰 + clock with a sun / moon-phase icon, written once per in-game minute (`docs/modules/day.md`).
+
+- **靈獸冊**: quick menu entry `beast` (獸), shown once `XX.home.beast.known()` is true; the panel itself is `#hmK` ([beast-life.md](beast-life.md)).

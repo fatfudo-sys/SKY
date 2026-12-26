@@ -615,7 +615,7 @@ const nodeNear = p => { let b = null, bd = 1e9; for (const r of QZ.regions) { co
 function target(id) {                            // the tracker's arrow; across the cloud layer it points at the way there
   const t = rawTarget(id); if (!t) return { t: null, hint: '' };
   const dst = QM.inPlain(t.x, t.z), low = QM.inPlain(P.x, P.z);
-  if (dst && !low) { const n = nodeNear(t); return { t: { id: 'saga_boat', x: W2.POS_BOAT.x, z: W2.POS_BOAT.z, y: W2.POS_BOAT.y, h: 2.8 }, hint: '（按 N 開青州大地圖，前往「' + (W2.NODES[n.id] || {}).name + '」）' }; }
+  if (dst && !low) { const n = nodeNear(t); return { t: { id: 'saga_boat', x: W2.POS_BOAT.x, z: W2.POS_BOAT.z, y: W2.POS_BOAT.y, h: 2.8 }, hint: '（按 N 開青州大地圖，' + (XX.boat && XX.boat.have ? '乘「' + XX.boat.name + '」' : '') + '前往「' + (W2.NODES[n.id] || {}).name + '」）' }; }
   if (!dst && low) return { t: null, hint: '（按 N 開青州大地圖，返回「雲夢仙山」）' };
   if (dst && hyp(t.x - P.x, t.z - P.z) > 260) { const n = nodeNear(t); return { t, hint: '（路遠可按 N 傳送至「' + (W2.NODES[n.id] || {}).name + '」）' }; }
   return { t, hint: '' };
@@ -695,7 +695,7 @@ function tags() {
   }
   for (const k in TAG) if (!L_[k]) { TAG[k].el.remove(); delete TAG[k]; }
   for (const k in L_) {
-    const l = L_[k], p = l.p; let t = TAG[k], vis = false;
+    const l = L_[k], p = l.p && l.p.rx || l.p; let t = TAG[k], vis = false;
     if (p) {
       const d = hyp(p.x - P.x, p.z - P.z), far = l.g ? 75 : 26;
       if (d < far && Math.abs(P.y - p.y) < 40) {

@@ -20,8 +20,8 @@ export function createWeapon(opt) {
   function wear(rig) {
     worn = rig; b.object.visible = true; object.updateWorldMatrix(true, false); U.copy(object.matrixWorld).invert();
     for (const [i, s] of [a, b].entries()) {
-      const S = i ? 'R_' : 'L_', wrist = (rig.rest0?.[S + 'hand'] || rig.rest[S + 'hand']), k = [1, 1, 1]; // k：體型調整對手臂粗細、長短的縮放，手套跟著放大
-      if (rig.warp) { const w0 = wrist.toArray(), p0 = [0, 0, 0], p1 = [0, 0, 0]; rig.warp.arm(...w0, p0); for (let j = 0; j < 3; j++) { const d = w0.slice(); d[j] += 0.002; rig.warp.arm(...d, p1); k[j] = (p1[j] - p0[j]) / 0.002; } }
+      const S = i ? 'R_' : 'L_', wrist = (rig.rest0?.[S + 'hand'] || rig.rest[S + 'hand']), hk = rig.form?.handK || 1, k = [hk, hk, hk]; // k：體型調整對手臂粗細、長短的縮放，手套跟著放大
+      if (rig.warp) { const w0 = wrist.toArray(), p0 = [0, 0, 0], p1 = [0, 0, 0]; rig.warp.arm(...w0, p0); for (let j = 0; j < 3; j++) { const d = w0.slice(); d[j] += 0.002; rig.warp.arm(...d, p1); k[j] = (p1[j] - p0[j]) / 0.002 * hk; } }
       const get = (bone) => { const n = S + bone, rest = rig.rest0?.[n] || rig.rest[n]; rig.map[n].updateWorldMatrix(true, false); return W[i].clone().copy(rig.map[n].matrixWorld).multiply(T.makeScale(...k)).multiply(T.makeTranslation(tmp.copy(wrist).sub(rest).x, tmp.y, tmp.z)).multiply(M[i]); };
       s.object.matrixAutoUpdate = false; s.object.matrix.multiplyMatrices(U, get('hand')); /* 手的姿態是世界座標，要換到掛載節點底下，角色走到哪都戴得住 */ s.object.matrixWorldNeedsUpdate = true; s.bind(get);
     }

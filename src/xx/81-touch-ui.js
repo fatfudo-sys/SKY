@@ -208,10 +208,10 @@ body.touch #xxEq .x{width:44px;height:44px}
   body.touch #xxEq .hd{grid-column:1/-1;grid-row:1;padding:4px 8px 4px 14px;background:linear-gradient(180deg,rgba(246,239,222,.94),rgba(240,231,210,.86))}body.touch #xxEq .seal{width:32px;height:32px;font-size:19px}body.touch #xxEq .ttl{font-size:19px}
   body.touch #xxEq .pw{grid-column:1;grid-row:2;font-size:14px;padding:3px 0 0}body.touch #xxEq .pw b{font-size:17px}body.touch #xxEq .pw .sets{max-height:34px;overflow-y:auto;font-size:10.5px}
   body.touch #xxEq .top{grid-column:1;grid-row:3;min-height:0;height:100%;padding:2px 10px 6px;gap:4px}
-  body.touch #xxEq .col{gap:5px}body.touch #xxEq .sl{width:46px;height:46px}body.touch #xxEq .sl .c{font-size:16px}body.touch #xxEq .sl .n{font-size:9px;margin-top:2px;max-width:42px}
+  body.touch #xxEq .col{gap:4px}
   body.touch #xxEq .fig .nm{font-size:14px;margin:0}body.touch #xxEq .fig .rl{font-size:10.5px}body.touch #xxEq .fig .hint{display:none}body.touch #xxEq .fig svg{height:150px}
   body.touch #xxEq .bot{grid-column:2;grid-row:2/4;min-width:0;min-height:0;border-top:0;border-left:1px solid #8a6a32}
-  body.touch #xxEq .dt{flex:none;margin:4px 10px 0;min-height:44px;max-height:34vh;padding:6px 6px}body.touch #xxEq .tabs{padding:6px 10px 4px}body.touch #xxEq .tab{padding:8px 0}body.touch #xxEq .flt{padding:0 10px 5px}body.touch #xxEq .grid{padding:4px 10px 12px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+  body.touch #xxEq .dt{margin:4px 10px 0;max-height:42vh}body.touch #xxEq .grid{padding:3px 10px 12px}
 }
 
 /* ---- other panels: nothing of them may leave a phone screen ---- */
@@ -332,7 +332,7 @@ XX.on('mpMessage', m => {
 // ---------------------------------------------------------------------------------------------------------------
 // state: hide the controls and let go of every finger whenever something covers the game
 // ---------------------------------------------------------------------------------------------------------------
-const PANELS = '#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
+const PANELS = '#hmP.on,#xxMpPanel.on,#xxSocialPanel.on,#xxFarmPanel.on,#xxCraft.on,#qzMap.open,#xxGm.on,#xxYh.on,#xxDan.on,#xxSaga.on,#xxEq.on,#xxBag.on';
 const body = D.body, free = () => { for (const id of [...downs.keys()]) rel(id); if (VPAD.reset) VPAD.reset(); };
 let covered = false, fly = false, panel = false, fc = null, onl = null, lastT = 0, lastS = 0;
 function place() { const h = !covered && innerWidth > innerHeight ? feed : stack; if (tBox.parentNode !== h) { h === stack ? stack.prepend(tBox) : h.append(tBox); for (const e of tBox.children) e.classList.remove('xt-nofit'); } }

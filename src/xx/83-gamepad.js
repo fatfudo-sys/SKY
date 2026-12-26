@@ -33,10 +33,11 @@ const codeOf = act => { const v = XX.keyMap[act]; return Array.isArray(v) ? v[0]
 function keyDn(code) { if (!code || S0.keys.has(code)) return null; own.add(code); S0.keys.add(code); EV.code = code; xxKeyDown(EV); return code; }      // the same two calls as the engine's keydown listener
 function keyUp(code) { if (!code || !own.delete(code)) return; S0.keys.delete(code); EV.code = code; xxKeyUp(EV); }
 const K = act => ({ dn: () => keyDn(codeOf(act)), up: keyUp });
+const loveOk = () => !XX.romance || XX.romance.heroOk();      // 主角是幼年：沒有情緣譜，按鍵與設定表都不出現
 const qm = id => ({ dn: () => { const b = $('#xhQuickMenu [data-qm=' + id + ']'); if (b) b.click(); } });
 const camBack = () => { cam.yaw = S0.player.yaw; cam.pitch = -.16; };
 const FAR = [['近', 3.6], ['中', 6.2], ['遠', 11.5]];
-function zoomNext() { let i = 0, d = 1e9; FAR.forEach((f, k) => { const q = Math.abs(f[1] - cam.dist); if (q < d) { d = q; i = k; } }); const f = FAR[(i + 1) % 3]; cam.dist = f[1]; if (!(XX.fight && XX.fight.on)) toast('鏡頭：' + f[0]); }      // the follow camera eases towards it
+function zoomNext() { if (XX.interior && XX.interior.active) { XX.interior.zoomNext(); return; } let i = 0, d = 1e9; FAR.forEach((f, k) => { const q = Math.abs(f[1] - cam.dist); if (q < d) { d = q; i = k; } }); const f = FAR[(i + 1) % 3]; cam.dist = f[1]; if (!(XX.fight && XX.fight.on)) toast('鏡頭：' + f[0]); }      // the follow camera eases towards it
 function lockKey() { if (!(XX.isHardLock && XX.isHardLock()) && !tgScan().length) { camBack(); return; } EV.code = 'Mouse1'; XX.input('Mouse1', true, EV); }
 // ctx: g = only on the ground, f = only in flight — the two may share one button
 const ACT = {
@@ -65,7 +66,7 @@ const ACT = {
   social: { n: '社交', d: -1, m: 1, ...qm('social') },
   mp: { n: '連線', d: -1, m: 1, ...qm('mp') },
   qz: { n: '青州大地圖', d: -1, m: 1, ...qm('qz') },
-  love: { n: '情緣譜', d: -1, m: 1, ...qm('love') },
+  love: { n: '情緣譜', d: -1, m: 1, dn: () => { if (loveOk()) qm('love').dn(); } },
   tower: { n: '修練塔', d: -1, m: 1, ...qm('tower') },
   core: { n: '妖核', d: -1, m: 1, ...qm('core') },
   zoom: { n: '鏡頭遠近（近・中・遠輪換）', s: '鏡頭遠近', d: 15, dn: zoomNext },
@@ -266,6 +267,7 @@ let flick = 0, flickT = 0;      // 0 armed, 1 moving out, 2 done until the stick
 function play(t) {
   const T = table(), P = S0.player;
   for (let i = 0; i < N; i++) {
+    if (XX.boat && XX.boat.aboard && B[i] !== B0[i] && !HELD[i] && XX.boat.padKey(i, !!B[i])) continue;      // 在自己的飛舟上：升、降、武裝、加力、停泊
     if (B[i] && !B0[i]) {
       const L = T[i]; let id = null; for (const k of L) { const c = ACT[k].c; if (!c || (c === 'f') === !!P.fly) { id = k; break; } }
       if (id && i > 9 && i < 12 && ACT[id].m && XX.fight && XX.fight.on) id = null;      // a stick is easily pushed in by accident while fighting: no panel then (the quick menu still has it)
@@ -328,8 +330,12 @@ const RT_ = [
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
   { k: 'craft', q: '#xxCraft.on', tabs: '.cr-tabs .cr-tab', sub: '#xxCraftList [data-gr]', item: '.cr-item', go: '#xxCraftDet .cr-btn:not(#xxCraftEquip):not([disabled])' },
   { k: 'social', q: '#xxSocialPanel.on', tabs: '.sc-tabs button', sub: '[data-ch]' },
-  { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', item: '[data-plot]', go: '.fm-side .fm-box:first-child .fm-btn' },
+  { k: 'farm', q: '#xxFarmPanel.on', tabs: '[data-zone]', sub: '.fm-fl button', item: '[data-plot],[data-seed]', go: '.fm-go:not([disabled])', y: '.fm-all:not([disabled])', yn: '全部收成', yo: 1 },
   { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
+  { k: 'btN', q: '#btN.on', item: '.ps button', go: '.ok', back: () => XX.boat.nameBack() },      // 飛舟（99-s-boat-*.js）
+  { k: 'btE', q: '#btE.on', back: () => XX.boat.filmSkip() },
+  { k: 'btS', q: '#btS.on', none: true, ok: () => XX.boat.filmSkip(), back: () => XX.boat.filmSkip(), hint: [['@ok', '略過']] },
+  { k: 'btK', q: '#btK.on', tabs: '.tb button', sub: '.sb button', item: '.it', go: '.dt .go:not([disabled])', back: () => XX.boat.panel.close(), stage: '.stg' },
   { k: 'gm', q: '#xxGm.on', tabs: '.gm-tabs button' },
   { k: 'mp', q: '#xxMpPanel.on' },
   { k: 'yh', q: '#xxYh.on' },
@@ -339,6 +345,14 @@ const RT_ = [
   { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
   { k: 'xcdlg', q: '#xcDlg.on' },
+  { k: 'hmDlg', q: '#hmDlg.on', back: () => XX.home.ui.dlgBack() },
+  { k: 'hmFr', q: '#hmF.on .rs.on', back: () => XX.home.cook.back() },
+  { k: 'hmF', q: '#hmF.on', none: true, raw: () => XX.home.cook.pad(PADQ), back: () => XX.home.cook.back() },      // 看火候：按住 A 添柴
+  { k: 'hmK', q: '#hmK.on', tabs: '.kt button', item: '.kc', go: '.ka .xh-btn.pri:not([disabled])', back: () => XX.home.panel.close() },
+  { k: 'hmU', q: '#hmU.on', none: true, ok: () => XX.home.facSkip(), back: () => XX.home.facSkip(), hint: [['@ok', '略過']] },      // 設施升級的那一幕
+  { k: 'hmM', q: '#hmM.on', none: true, ok: () => XX.home.sect.scene.next(), back: () => XX.home.sect.scene.skip(), hint: [['@ok', '往下聽'], ['@no', '略過']] },
+  { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.dawn.skip(), back: () => XX.home.dawn.skip(), hint: [['@ok', '起身']] },
+  { k: 'hmP', q: '#hmP.on', none: true, raw: () => XX.home.ui.pad(PADQ), back: () => XX.home.ui.back() },      // 佈置：自己讀搖桿與按鈕（一鍵一件事）
   { k: 'xhBook', q: '#xhBook.on', tabs: '.bk-tab', item: '.bk-n', go: '.bk-det .acts button:not([disabled])' },
   { k: 'xhMapP', q: '#xhMapP.on', none: true, map: true, hint: [['@ls', '移動'], ['@lt', ''], ['@rt', '縮放'], ['@y', '回到自己']] },
   { k: 'xhTalk', q: '#xhTalk.on', fresh: true, ok: talkOk },
@@ -451,6 +465,7 @@ function move(dx, dy) {
     const s = Math.max(0, eg) + og * (dx ? 3 : 2.2) + (dx ? oc * .4 : r.left >= a.left - 1 && r.right <= a.right + 1 ? Math.min(oc * .22, 24 + oc * .02) : oc * .22) + al * .05 + (r.off ? 30 + r.off * .1 : 0) + (more > 2 && !sc.contains(e) && (dy > 0 ? r.top >= sw.bottom - 4 : r.bottom <= sw.top + 4) ? more : 0); if (s < bs) { bs = s; best = e; }
   }
   if (best) { const sel = root.item && best.matches(root.item); focus(best); if (!sel) fromItem = null; return; }
+  if (dx > 0 && root.item && root.go && cur.matches(root.item)) { const g = goBtn(); if (g && g.getBoundingClientRect().left >= a.right - 4) { focus(g); fromItem = null; return; } }      // nothing else to the right of the chosen card: its button, however far down it stands
   if (dy) { const s = sc || mainScroller(); if (s) s.scrollTop += dy * 90; }
 }
 const fire = (e, n) => e.dispatchEvent(new Event(n, { bubbles: true }));
@@ -506,7 +521,7 @@ function follow(s) {      // the focus scrolled out of sight: take the nearest t
   const up = c.top < w.top, x = c.left + c.width / 2; let b = null, bd = 1e9; for (const e of cands()) { if (!s.contains(e)) continue; const r = e.getBoundingClientRect(); if (!inn(r)) continue; const d = (up ? r.top - w.top : w.bottom - r.bottom) + Math.abs(r.left + r.width / 2 - x) * .5; if (d < bd) { bd = d; b = e; } } if (b) focus(b);
 }
 const nav = { x: 0, y: 0, t: 0, n: 0, lk: false };
-const dn = i => B[i] && !B0[i];
+const dn = i => B[i] && !B0[i], PADQ = { B, V, ST, SR, dn, up: i => !B[i] && !!B0[i], ok: () => OK(), no: () => NO(), dt: 0 };
 let stageDn = false, stT = 0; const stg = { x: 0, y: 0 };
 function stageDrag(x, y, end) {      // the paper doll and the creator turn by a pointer drag: play one with the right stick, far off the screen so that it never takes hold of a dot on her face
   const e = root && root.stage && ($(root.stage, root.el) || $(root.stage)); if (!e && !stageDn) return; const tgt = e || stg.e; if (!tgt) return;
@@ -523,6 +538,7 @@ function menu(t) {
     if (neu && t - tEnter < 6000) grdT = t; if (any) grd = 1; else if (grd === 1) grd = 2;
     if (grd < 2 || t - grdT < 330) { ensure(); return; } grd = 0;
   }
+  if (root.raw) { if (t - tEnter > 90) { PADQ.dt = dt; QK.back = -1e9; root.raw(); } return; }
   if (late) for (let i = 0; i < 12; i++) if (dn(i)) { settle(); ensure(); break; }
   if (t - tEnter > (root.wait || 90)) {
     if (dn(okB)) { if (root.ok) root.ok(); else if (typing) untype(); else press(); root = root && root.el.isConnected ? root : null; if (!root) return; }
@@ -629,8 +645,9 @@ function ring() {
 }
 const it = (t, l) => '<span class="i">' + (Array.isArray(t) ? t.map(tk).join('') : t === 'map8' ? glyph(8) : tk(t)) + (l ? ' ' + l : '') + '</span>';
 function bar() {
-  if (!root || !on) { if (br) br.classList.remove('on'); return; }
-  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
+  if (!root || !on || root.raw) { if (br) br.classList.remove('on'); return; }
+  const ye = root.yo ? $(root.y) : null;
+  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (root.yo ? ye ? ye.dataset.yn : '-' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
   if (!br) { br = D.createElement('div'); br.id = 'xpBar'; body.appendChild(br); }
   let h = tip ? '<em>' + esc(tip) + '</em>' : '';
   if (typing) h += '<span class="i">用鍵盤輸入文字</span>' + it('@no', '完成輸入');
@@ -638,7 +655,7 @@ function bar() {
     const seen = e => root.el.querySelectorAll(e).length > 1;
     if (root.hint) for (const q of root.hint) h += it(q[0], q[1]);
     if (!root.none) { const a = cur && (cur.type === 'range' || cur.type === 'number' || cur.type === 'color' || cur.tagName === 'SELECT'); if (a) h += '<span class="i">' + glyph(14) + glyph(15) + ' 調整</span>'; if (!(cur && cur.type === 'range')) h += it('@ok', isText(cur) ? '輸入' : root.item && cur && cur.matches(root.item) && root.go ? '選定' : '確定'); }
-    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y) h += it('@y', root.yn || ''); if (root.x && $(root.x)) h += it('@x', root.xn);
+    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y && (!root.yo || ye)) h += it('@y', ye && ye.dataset.yn || root.yn || ''); if (root.x && $(root.x)) h += it('@x', root.xn);
     if (root.tabs && seen(root.tabs)) h += it(['@lb', '@rb'], '分頁'); if (root.sub && seen(root.sub)) h += it(['@lt', '@rt'], '分類');
     if (!root.none && root.k !== 'xc' && mainScroller()) h += it('@rs', '捲動'); if (root.k !== 'title' && root.k !== 'dead' && root.k !== 'cards') h += it('@no', '返回');
   }
@@ -681,7 +698,7 @@ let DEC = [], mo = null;
 function decoEl(e) {
   if (e._xpO != null && (e.querySelector('.xp-g') || !e.textContent)) return; const s = e.textContent.trim(); let id = null;
   if (e.parentElement && e.parentElement.dataset.qm) { const q = e.parentElement.dataset.qm; id = QMA[q] || q; } else if (e.classList.contains('ky')) id = e.parentElement.dataset.s; else id = labels()[s];
-  if (!ACT[id]) return; e._xpO = e.innerHTML; e.innerHTML = bindOf(id) >= 0 ? glyph(bindOf(id)) : ''; e.classList.add('xp-d');      // no single button: no key shown at all
+  if (!ACT[id] && !(e.parentElement && e.parentElement.dataset.qm)) return; e._xpO = e.innerHTML; e.innerHTML = ACT[id] && bindOf(id) >= 0 ? glyph(bindOf(id)) : ''; e.classList.add('xp-d');      // no single button: no key shown at all
   DEC.push(e);
 }
 function decoTx(n) {
@@ -781,7 +798,7 @@ const VIEW = {
   },
   key() {
     const show = id => (CAP && CAP.id === id ? '請按新按鍵…' : bindOf(id) >= 0 ? tk(id) : '<small class="tp">' + (ACT[id].m ? '選單' : ACT[id].u ? fmt(ACT[id].u) : '無') + '</small>');
-    return '<div class="nt">選一項按 ' + tk('@ok') + '，再按想要的按鍵；已被占用時，兩項互換。標「選單」的功能按 ' + tk('quick') + ' 叫出快捷選單使用，也可以自己指定一個按鍵。</div><div class="kg">' + GRP.map(([t, L]) => '<h5>' + t + '</h5>' + L.map(id => '<div class="kr"><button type="button" class="kb' + (CAP && CAP.id === id ? ' cap' : '') + '" data-bind="' + id + '"><span>' + esc(ACT[id].n) + '</span><span>' + show(id) + '</span></button>' + (bindOf(id) >= 0 && id !== 'quick' ? '<button type="button" class="un" data-un="' + id + '" title="' + esc(ACT[id].s || ACT[id].n) + '：不用按鍵">清除</button>' : '') + '</div>').join('')).join('') + '</div><div class="bt"><button type="button" class="xh-btn" data-p="keys">按鍵還原預設</button></div>';
+    return '<div class="nt">選一項按 ' + tk('@ok') + '，再按想要的按鍵；已被占用時，兩項互換。標「選單」的功能按 ' + tk('quick') + ' 叫出快捷選單使用，也可以自己指定一個按鍵。</div><div class="kg">' + GRP.map(([t, L]) => '<h5>' + t + '</h5>' + L.filter(id => id !== 'love' || loveOk()).map(id => '<div class="kr"><button type="button" class="kb' + (CAP && CAP.id === id ? ' cap' : '') + '" data-bind="' + id + '"><span>' + esc(ACT[id].n) + '</span><span>' + show(id) + '</span></button>' + (bindOf(id) >= 0 && id !== 'quick' ? '<button type="button" class="un" data-un="' + id + '" title="' + esc(ACT[id].s || ACT[id].n) + '：不用按鍵">清除</button>' : '') + '</div>').join('')).join('') + '</div><div class="bt"><button type="button" class="xh-btn" data-p="keys">按鍵還原預設</button></div>';
   }
 };
 function render() {

@@ -92,7 +92,7 @@ const ITEMS = {
   // ---- Chapter 2 《青州問道・萬宗爭鋒》 items ----
   q2_exit_pass: { name: '雲夢出山令', kind: 'quest', desc: '宗主特批破開護山大陣、經傳送陣或飛舟出山之玉令' },
   q2_array_stone: { name: '陣眼定位靈石', kind: 'mat', sell: 18, desc: '點亮青州據點傳送陣眼，啟用瞬移通道' },
-  q2_boat_core: { name: '飛舟靈核', kind: 'mat', sell: 60, desc: '驅動雲海飛舟升級至鎏金穿雲舟之核心陣珠' },
+  q2_boat_core: { name: '飛舟靈核', kind: 'mat', sell: 60, desc: '飛舟的心。強化動力晶核、升階時都用得到' },
   q2_annex_flag: { name: '宗門奪脈陣旗', kind: 'quest', desc: '攻破敵對資源點後插旗宣示吞併並導流靈脈' },
   q2_beast_talisman: { name: '御獸靈符', kind: 'mat', sell: 20, desc: '於靈獸氣血低於 25% 時施放以契約收服' },
   q2_vein_map: { name: '青州靈脈輿圖', kind: 'quest', desc: '標註青州上中下游靈脈走向與異常抽靈點' },
@@ -110,12 +110,12 @@ const ITEMS = {
   tr_12: { name: '九轉還陽鳳尾草', kind: 'mat', sell: 90, desc: '結丹聖藥，天品靈草' },
   tr_18: { name: '烏金玄鐵錠', kind: 'mat', sell: 30, desc: '煉器玄鐵礦料' },
   tr_19: { name: '萬載寒鐵母晶', kind: 'mat', sell: 42, desc: '玄品礦材' },
-  tr_20: { name: '青竹靈玉礦', kind: 'mat', sell: 38, desc: '升級雲海飛舟之靈礦' },
+  tr_20: { name: '青竹靈玉礦', kind: 'mat', sell: 38, desc: '竹節一樣的青玉，浮在水上不沉。造飛舟、佈陣的好料' },
   tr_21: { name: '雷擊千年桃木心', kind: 'mat', sell: 44, desc: '玄品木系靈材' },
   tr_22: { name: '赤銅炎晶石', kind: 'mat', sell: 48, desc: '丹霞火峰產出' },
-  tr_23: { name: '空冥空間玄石', kind: 'mat', sell: 85, desc: '升級三階破陣戰舟之稀缺空間礦' },
+  tr_23: { name: '空冥空間玄石', kind: 'mat', sell: 85, desc: '握在手裡，像握著一小塊沒有底的夜。造飛舟的稀罕材料' },
   tr_24: { name: '庚金太白神鐵', kind: 'mat', sell: 80, desc: '太古劍修洞府產出之劍材' },
-  tr_25: { name: '天外星辰隕鐵', kind: 'mat', sell: 120, desc: '升級三階破陣戰舟之天品礦' },
+  tr_25: { name: '天外星辰隕鐵', kind: 'mat', sell: 120, desc: '天上落下的鐵，冷光裡有星星。造飛舟、煉神兵的材料' },
   tr_27: { name: '血海幽冥魔晶', kind: 'mat', sell: 75, desc: '魔道靈脈凝聚之地品魔晶' },
   tr_33: { name: '赤炎火狐妖丹', kind: 'mat', sell: 40, desc: '火系靈獸內丹' },
   tr_34: { name: '劇毒蜈蚣千足囊', kind: 'mat', sell: 35, desc: '靈品毒囊' },
@@ -189,29 +189,29 @@ const ITEMS = {
   eq_rb_14: { name: '星辰玄甲仙袍', kind: 'gear', slot: 'robe', element: 'metal', hp: 1180, pdef: 115, desc: '五階天品仙袍・[金]氣血 +1180、外防 +115' },
   // ---- [Wave B] 靈田種田：食物、靈魚、肥料與 16 種種子 ----
   spiritFish: { name: '錦紋靈鯉', kind: 'use', buff: 'farm_meal', sell: 18, desc: '湖渠捕獲的靈魚，食用回氣血並可作肥田靈料' },
-  fert_spirit: { name: '靈土花肥', kind: 'mat', sell: 14, desc: '施肥後靈田生長速度 +35%、高品質機率提升' },
+  fert_spirit: { name: '靈土花肥', kind: 'mat', sell: 14, desc: '施在田裡，之後生長 +35%，好品相也多一些' },
   crop_rice: { name: '煙雨靈稻', kind: 'use', buff: 'farm_meal', sell: 12, desc: '[土]香甜靈稻，食用 5 分鐘氣血回復 +25%' },
   crop_wheat: { name: '金穗靈麥', kind: 'use', buff: 'farm_meal', sell: 14, desc: '[金]靈麥磨粉，食用 5 分鐘氣血回復 +25%' },
   crop_veg: { name: '翠玉時蔬', kind: 'use', buff: 'ration', sell: 9, desc: '[水]鮮嫩青蔬，食用 5 分鐘氣血回復 +10%' },
   crop_yam: { name: '玉髓靈薯', kind: 'use', buff: 'farm_meal', sell: 18, desc: '[土]滋補靈薯，食用提升氣血回復' },
   crop_peach: { name: '雲夢仙桃', kind: 'use', buff: 'peach_aura', sell: 45, desc: '[木]仙果珍品，食用 10 分鐘內力與氣血回復大幅提升' },
   crop_firefruit: { name: '赤霞火棗', kind: 'use', buff: 'fire_fruit', sell: 52, desc: '[火]火系靈果，食用 5 分鐘外功與法攻 +12%' },
-  seed_rice: { name: '煙雨靈稻種', kind: 'mat', sell: 3, desc: '凡田可種・土行食物種子' },
-  seed_wheat: { name: '金穗靈麥種', kind: 'mat', sell: 3, desc: '凡田可種・金行食物種子' },
-  seed_veg: { name: '翠玉時蔬種', kind: 'mat', sell: 2, desc: '凡田可種・水行食物種子' },
-  seed_yam: { name: '玉髓靈薯種', kind: 'mat', sell: 4, desc: '凡田可種・土行食物種子' },
-  seed_peach: { name: '雲夢仙桃種', kind: 'mat', sell: 12, desc: '黃階以上可種・木行仙果' },
-  seed_firefruit: { name: '赤霞火棗種', kind: 'mat', sell: 14, desc: '黃階以上可種・火行靈果' },
-  seed_herb: { name: '艾草種', kind: 'mat', sell: 2, desc: '凡田可種・木行藥草' },
-  seed_honeysuckle: { name: '金銀花種', kind: 'mat', sell: 3, desc: '凡田可種・水行藥草' },
-  seed_mint: { name: '薄荷種', kind: 'mat', sell: 3, desc: '凡田可種・水行藥草' },
-  seed_tr01: { name: '七葉金創草種', kind: 'mat', sell: 5, desc: '凡田可種・木行靈草' },
-  seed_tr02: { name: '百年野參種', kind: 'mat', sell: 15, desc: '黃階以上可種・土行靈參' },
-  seed_tr06: { name: '紫猴花種', kind: 'mat', sell: 20, desc: '玄階以上可種・木行築基主藥' },
-  seed_tr05: { name: '九葉靈芝種', kind: 'mat', sell: 24, desc: '玄階以上可種・木行地品靈草' },
-  seed_tr11: { name: '青蓮道心草種', kind: 'mat', sell: 30, desc: '地階以上可種・水行悟道靈草' },
-  seed_tr10: { name: '黃龍精芝種', kind: 'mat', sell: 36, desc: '地階以上可種・土行地品靈芝' },
-  seed_tr12: { name: '九轉鳳尾草種', kind: 'mat', sell: 55, desc: '天階仙田可種・火行結丹聖藥' }
+  seed_rice: { name: '煙雨靈稻種', kind: 'mat', sell: 3, desc: '一品田可種・土行食物種子' },
+  seed_wheat: { name: '金穗靈麥種', kind: 'mat', sell: 3, desc: '一品田可種・金行食物種子' },
+  seed_veg: { name: '翠玉時蔬種', kind: 'mat', sell: 2, desc: '一品田可種・水行食物種子' },
+  seed_yam: { name: '玉髓靈薯種', kind: 'mat', sell: 4, desc: '一品田可種・土行食物種子' },
+  seed_peach: { name: '雲夢仙桃種', kind: 'mat', sell: 12, desc: '二品以上可種・木行仙果' },
+  seed_firefruit: { name: '赤霞火棗種', kind: 'mat', sell: 14, desc: '二品以上可種・火行靈果' },
+  seed_herb: { name: '艾草種', kind: 'mat', sell: 2, desc: '一品田可種・木行藥草' },
+  seed_honeysuckle: { name: '金銀花種', kind: 'mat', sell: 3, desc: '一品田可種・水行藥草' },
+  seed_mint: { name: '薄荷種', kind: 'mat', sell: 3, desc: '一品田可種・水行藥草' },
+  seed_tr01: { name: '七葉金創草種', kind: 'mat', sell: 5, desc: '一品田可種・木行靈草' },
+  seed_tr02: { name: '百年野參種', kind: 'mat', sell: 15, desc: '二品以上可種・土行靈參' },
+  seed_tr06: { name: '紫猴花種', kind: 'mat', sell: 20, desc: '三品以上可種・木行築基主藥' },
+  seed_tr05: { name: '九葉靈芝種', kind: 'mat', sell: 24, desc: '三品以上可種・木行地品靈草' },
+  seed_tr11: { name: '青蓮道心草種', kind: 'mat', sell: 30, desc: '三品以上可種・水行悟道靈草' },
+  seed_tr10: { name: '黃龍精芝種', kind: 'mat', sell: 36, desc: '四品以上可種・土行地品靈芝' },
+  seed_tr12: { name: '九轉鳳尾草種', kind: 'mat', sell: 55, desc: '四品以上可種・火行結丹聖藥' }
 };
 // [realms STEP 5] 築基 / 金丹 / 元嬰 pills (T5–T7): data only — no source in this version (debug.give)
 try { const BP = XX.DB && XX.DB.breakPills; if (BP) for (const id of ['pill_05', 'pill_06', 'pill_07', 'pill_08', 'pill_09', 'pill_10']) if (BP[id] && !ITEMS[id]) ITEMS[id] = { name: BP[id].name, kind: 'brk', desc: ({ 5: '衝擊築基期', 6: '衝擊金丹期', 7: '衝擊元嬰期' }[BP[id].T] || '衝關') + '時於角色面板服用' + (BP[id].required ? '（必需）' : '') + '：成功率 +' + BP[id].bonus + '%' }; } catch (e) { /* data */ }
@@ -226,7 +226,7 @@ const BUFFS = {
   peach_aura: { name: '仙桃清韻', ch: '桃', dur: 600, mods: { hpRegen: 35, mpRegen: 35 }, desc: '氣血與內力回復 +35%' },
   fire_fruit: { name: '赤霞燃勁', ch: '霞', dur: 300, mods: { physAtk: 12, spellAtk: 12 }, desc: '外功與法攻 +12%' }
 };
-const PRICE = { mt_sand: 30, eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
+const PRICE = { mt_sand: 30, eq_hd_01: 40, eq_lg_01: 50, eq_ft_01: 25, eq_jw_01: 80, eq_mt_01: 160, refine: 30, pill_01: 150, tr_02: 120, it_44: 15, pill_11: 24, pill_12: 56, pill_13: 60, it_25: 20, it_43: 15, it_compass: 60, it_aura_talisman: 20, ration: 4, eq_rb_01: 90, wood: 5, bamboo: 6, food: 8, tea: 2, rest: 10, incense: 5, ferry: 2, rumor: 3, forge: 30, forgeNoIron: 80, up: [40, 60, 80] };
 const DROPS = { zhuling: 'zlMarrow', qinghu: 'foxPelt', shichan: 'toadVenom', huilang: 'wolfFang', yezhu: 'boarHide', mozhu: 'spiderSilk', gumu: 'treeHeart', shanjun: 'tigerBone' };
 const DROP_SURE = { gumu: 1, shanjun: 1 };                   // [XX route] always drop
 const FOREST_Z = { forestEdge: 1, forestW: 1, forestDeep: 1, shrineWood: 1, den: 1 };
@@ -485,7 +485,7 @@ function equip(slot, id) {
   ST.gear[slot] = { id, up: id === 'eq_wp_01' ? ST.up.eq_wp_01 | 0 : 0 }; save(); recalc(); XX.emit('equipChanged', 'town.' + slot, id);
   return true;
 }
-function addBuff(id) { const b = BUFFS[id]; if (!b) return false; ST.buffs[id] = b.dur; save(); recalc(); return true; }
+function addBuff(id) { const b = BUFFS[id]; if (!b) return false; if (b.meal) for (const k in ST.buffs) if (k !== id && BUFFS[k] && BUFFS[k].meal) delete ST.buffs[k];      /* 一次只吃得下一道（99-rn-home-5-cook.js） */ ST.buffs[id] = b.dur; save(); recalc(); return true; }
 const BUFF_LIST = []; let buffKey = '';
 const LUAN_B = { id: 'luan', name: '內息紊亂', ch: '亂', desc: '氣血上限 −10%、內力回復 −50%，不可衝關', t: 0, debuff: true };
 const NC_B = { id: 'nichong', name: '靈氣逆衝', ch: '逆', desc: '氣血回復 −50%，不可引氣、衝關', t: 0, debuff: true };
@@ -626,7 +626,7 @@ function handTask(id) {             // → {ok, text}
     while (n > 0) { const k2 = has('honeysuckle') >= has('mint') ? 'honeysuckle' : 'mint'; if (!take(k2, 1)) break; n--; }
   }
   delete ST.tasks[id]; ST.taskCd[id] = 60;
-  const r = RLM(), giver = npcRec(T.giver) || P; let xp = 0, capped = false;
+  const r = RLM(), giver = XX.interior && XX.interior.active ? P : npcRec(T.giver) || P; let xp = 0, capped = false;
   if (r) {
     if (payOk(T.giver)) xp = r.taskXp(T.base); else capped = true;      // RC-6 + review: per-giver cap in a play-time window
   }
@@ -1099,7 +1099,8 @@ function sellCols(id, after, filter) {
   for (const k in ST.bag) {
     const it = ITEMS[k]; if (!it || !it.sell || (filter && !filter(k, it))) continue;
     if (ST.gear.blade && ST.gear.blade.id === k && has(k) <= 1) continue;
-    items.push(ch('賣' + it.name, () => { if (!take(k)) return after('沒有了。'); addCoins(it.sell, 'sell'); return after('賣了' + it.name + '，得 ' + it.sell + ' 文。'); }, { note: '+' + pr(it.sell), small: '×' + has(k) }));
+    const FM = XX.farm, q = FM && FM.price ? FM.price(k, it.sell) : { price: it.sell, k: 1 };      // 田裡種得出來的：同一種一天賣多了就跌價（95-farming.js）
+    items.push(ch('賣' + it.name, () => { if (!take(k)) return after('沒有了。'); if (FM && FM.sold) FM.sold(k, 1); addCoins(q.price, 'sell'); return after('賣了' + it.name + '，得 ' + q.price + ' 文。' + (q.k === 1 && q.left === 1 ? '「今天收得夠多了，再來只能算六成。」' : q.left === 1 ? '「堆不下了，再來只能算三成。」' : '')); }, { note: '+' + pr(q.price) + (q.k < 1 ? '（今日' + (q.k > .5 ? '六' : '三') + '成價）' : ''), small: '×' + has(k) }));
   }
   return items;
 }
@@ -1225,6 +1226,10 @@ const D = {
     if (has('hareMeat') >= 3) d.choices.push(ch('三份兔肉換一桌酒菜', () => { if (!take('hareMeat', 3)) return D.xu('兔肉不夠三份。'); addBuff('food'); return D.xu('紅燒野兔，香！這桌算我的。（酒足飯飽：氣血回復 +30%，十分鐘）'); }, { note: '兔肉 ' + has('hareMeat') + '/3' }));
     d.choices.push(restCh(PRICE.rest, t => D.xu(t), '住店歇息'));
     d.choices.push(ch('來一份酒菜', () => { if (!pay(PRICE.food)) return D.xu('銅錢不夠。'); addBuff('food'); return D.xu('熱騰騰的酒菜下肚，渾身都暖了。（酒足飯飽：氣血回復 +30%，十分鐘）'); }, { note: pr(PRICE.food), disabled: coins() < PRICE.food, reason: '銅錢不足' }));
+    {                                                                    // [home] 招牌兔肉包的做法
+      const k = XX.home && XX.home.cook, b = k && k.lessons('許掌櫃')[0], q = b && k.lesson(b);
+      if (b) d.choices.push(ch('學做' + b.name, () => { if (!k.lesson(b).ok) return D.xu(k.lesson(b).why + '，學了也沒地方做。'); k.learn(b.id); toast('學會了菜譜：' + b.name); return D.xu('十八道褶子，少一道都漏湯。我爹教我的時候，我包破了三籠。\n水滾了再上籠，火先小後大。學會了別在我對門開店就成。'); }, { note: b.eff, disabled: !q.ok, reason: q.why }));
+    }
     d.choices.push(saveCh(t => D.xu(t)));
     return d;
   },
@@ -1268,7 +1273,7 @@ const D = {
   wu(msg) {
     const d = base('wu', msg || '乾糧、淬火石都有，也收你從林子裡帶回來的東西。'), dc = deliverCh('wu', t => D.wu(t)); if (dc) d.choices.push(dc);
     const back = t => D.wu(t);
-    d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), buyCh('mt_sand', PRICE.mt_sand, back), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
+    d.cols = [{ head: '買', items: [buyCh('ration', PRICE.ration, back), buyCh('wood', PRICE.wood, back), buyCh('bamboo', PRICE.bamboo, back), buyCh('it_25', PRICE.it_25, back), buyCh('it_aura_talisman', PRICE.it_aura_talisman, back), buyCh('it_compass', PRICE.it_compass, back), buyCh('eq_rb_01', PRICE.eq_rb_01, back, { disabled: coins() < PRICE.eq_rb_01 || has('eq_rb_01') > 0, reason: has('eq_rb_01') ? '已有一套' : '銅錢不足（需 90 文）' }), buyCh('mt_sand', PRICE.mt_sand, back), ...['eq_hd_01', 'eq_lg_01', 'eq_ft_01', 'eq_jw_01', 'eq_mt_01'].map(k => buyCh(k, PRICE[k], back, { disabled: coins() < PRICE[k] || has(k) > 0, reason: has(k) ? '已有' : '銅錢不足（需 ' + PRICE[k] + ' 文）' }))] },
       { head: '賣', items: sellCols('wu', back, (k, it) => it.kind === 'mat' && k !== 'antiqueCoin' && k !== 'oldCoin'), none: '沒有可賣的山貨' }];
     addTaskChoices(d, 'wu', back);
     if (has('eq_rb_01') && !(ST.gear.robe && ST.gear.robe.id === 'eq_rb_01')) d.choices.push(ch('換上粗布勁裝', () => { equip('robe', 'eq_rb_01'); return D.wu('合身！像個走江湖的了。（氣血 +90、外防 +14）'); }, { pri: true }));
@@ -1308,7 +1313,7 @@ const D = {
     if (ST.respawn === 'temple') d.choices.push(ch(ST.sect ? '改回宗門為歸處' : '改回家中為歸處', () => { setRespawn(ST.sect ? 'sect' : 'home'); return D.xubo('好，好。'); }));
     return d;
   },
-  xuDaniang(msg) { const d = base('xuDaniang', msg || (ST.flags.p_vegPlot ? '艾草拿去給葉郎中，他用得上。' : '西郊靈田剛擴建好了，凡人也能種靈稻與藥草。')); const dc = deliverCh('xuDaniang', t => D.xuDaniang(t)); if (dc) d.choices.push(dc); if (XX.farm && XX.farm.open) d.choices.push(ch('種子鋪與靈田總覽', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.farm.open(); return null; }, { pri: true, note: '快捷鍵 G' })); addTaskChoices(d, 'xuDaniang', t => D.xuDaniang(t)); return d; },
+  xuDaniang(msg) { const d = base('xuDaniang', msg || (ST.flags.p_vegPlot ? '艾草拿去給葉郎中，他用得上。' : XX.farm && XX.farm.state && XX.farm.state.moved && XX.farm.state.moved.town_4 ? '你那幾塊地我接手了，菜比人還高！想看隨時來，種子也照舊在我這兒買。' : '種子我這兒都有。拿回院子裡種，澆一次水就好，不必天天守著。')); const dc = deliverCh('xuDaniang', t => D.xuDaniang(t)); if (dc) d.choices.push(dc); if (XX.farm && XX.farm.open) d.choices.push(ch('買種子、看靈田', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.farm.open({ shop: 1 }); return null; }, { pri: true, note: '快捷鍵 G' })); addTaskChoices(d, 'xuDaniang', t => D.xuDaniang(t)); return d; },
   linDaniang(msg) { const d = base('linDaniang', msg || (ST.flags.p_basket ? '路上買點吃的，別餓著。' : '竹籃裡的銅錢，是替你留的。')); const dc = deliverCh('linDaniang', t => D.linDaniang(t)); if (dc) d.choices.push(dc); return d; },
   ashun(msg) { return base('ashun', msg || (ST.flags.p_waterJar ? '朝奉說那是古錢嗎？哇！' : '水缸邊撿到一枚舊錢，你拿去問問朝奉吧！')); },
   zhao(msg) {
@@ -1566,9 +1571,10 @@ XX.townLife = {
   get state() { return ST; },
   items: ITEMS, buffs: BUFFS, jobs: JOBS, rumors: RUMORS, main: MAIN, prices: PRICE, drops: DROPS,
   coins, addCoins, has, give, take, equip, giveGear, gearMods, gearSlotOf, recalc, useItem, addBuff, buffList,
+  rest: (after, label) => restCh(0, after, label),      // [cottage] the free rest of 沈嬸 as a dialog choice; the bed at home offers the same one
   quest, setStage, markers, talk, job: () => ST.job, takeJob, dropJob,
   respawnLabel, setRespawn, joined: () => !!ST.sect, joinSect,
-  showCoins: () => !ST.sect || !!(WT.isTown && WT.isTown(P.x, P.z)) || (XX.zone && XX.zone.id === 'town'),
+  showCoins: () => !ST.sect || !!(WT.isTown && (q => WT.isTown(q.x, q.z))(XX.interior && XX.interior.active && XX.interior.outside || P)) || (XX.zone && XX.zone.id === 'town'),
   begin, openBag, ferry, startDrill, drill: () => ({ on: DR.on, ok: DR.ok, seq: DR.seq, cue: DR.cue ? +DR.cue.t.toFixed(2) : null }),
   crateMobs: () => CM.slice(), board: () => { try { XX.ui.talk(boardDialog()); return true; } catch (e) { return false; } },
   prop: id => { const A = PROPS[id]; if (!A) return false; XX.emit('townTalk', id); A.act(); syncProps(); return true; },

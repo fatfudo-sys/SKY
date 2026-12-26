@@ -17,11 +17,12 @@ for (const le of XX.loadErrors) reportError('[XX load] ' + le.file + ': ' + le.e
 // `after` (draw lists: the engine's xxGLReset) runs after every callback, so each one starts from the documented GL state.
 function run(list, name, a, b, after) {
   const n = list.length; if (!n) return;
-  const snap = n === 1 ? list : list.slice();
+  const snap = n === 1 ? list : list.slice(), gate = XX.gate;      // XX.gate(listName, fn) → false: this callback rests (inside a room, 99-in-1-core.js)
   for (let i = 0; i < n; i++) {
     const fn = snap[i];
     if (typeof fn !== 'function' || fn._off) continue;
     if (list[i] !== fn && list.indexOf(fn) < 0) continue;      // unregistered by an earlier callback of this run
+    if (gate && !gate(name, fn)) continue;
     try { fn(a, b); }
     catch (e) {
       fn._err = (fn._err || 0) + 1;
@@ -133,6 +134,7 @@ XX.groundY = (x, z, fromY) => groundAt(x, z, fromY == null ? 1e9 : fromY);
 // Without y: the terrain, or a surface within one step (0.5 m) above it — never the roof of whatever stands there.
 // With y: the highest standable surface not more than one step above y (upper terraces, bridges, roofs).
 XX.teleport = function (x, z, yaw, y) {
+  if (typeof XB === 'object' && typeof HALF === 'number') { XB.x0 = -HALF; XB.z0 = -HALF; }      // 離開青州平原的那一幀：範圍還鎖在平原裡會把人拉回去，先放寬，下一幀 99-qingming.js 再定
   const y0 = yaw == null ? P.yaw : yaw;
   place(x, z, y0, S.cam.pitch, S.cam.dist);
   P.y = groundAt(x, z, y == null ? hAt(x, z) + MOVE.step : +y); P.vy = 0; P.air = false; P.fly = false; P.swim = false; P.dodge = 0; P.atk = 0; P.jumps = 0;
@@ -486,6 +488,7 @@ XX.boxVisible = (x0, y0, z0, x1, y1, z1) => boxVisible(x0, y0, z0, x1, y1, z1);
 let zoneT = 0;
 XX.zone = null;
 function zoneAt(x, z) {
+  if (XX.interior && XX.interior.active && x === P.x && z === P.z) return XX.interior.zone;
   const Z = XX.world && XX.world.zones; if (!Z) return null;
   let best = null, bp = -1e9;
   for (const q of Z) {

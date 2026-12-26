@@ -27,6 +27,7 @@ const TUNE = [
   [/^hair_[LR]_cheek/, { hang: 0.2, inert: 0.7, limit: 0.6 }],
   [/skirt_outer/, { hang: 0.42, bend: 0.32, inert: 0.60, rBody: 0.034, limit: 1.25, damp: 2.0, breeze: 0.8 }],
   [/skirt_front/, { hang: 0.34, bend: 0.30, inert: 0.80, rBody: 0.085, soft: 1.8, damp: 1.7, limit: 2.0, back: 0.03, flow: 0.35 }],
+  [/^skirt_flap/, { hang: 0.20, bend: 0.40, inert: 0.62, soft: 1.5, damp: 2.0, limit: 0.80, flow: 0.42, breeze: 0.7 }], // 單側長擺（男裝）：整片同一種手感，才不會自己對折
   [/skirt_ribbon/, { hang: 0.55, bend: 0.34, inert: 0.5, soft: 0.8, damp: 1.6, airy: 0.6 }],
   [/skirt_bow/, { hang: 0, inert: 0.7, limit: 0.5 }],
   [/skirt_knotrib/, { hang: 0.4, inert: 0.78, limit: 2.0, back: 0.02, flow: 0.4 }],
@@ -37,7 +38,7 @@ const TUNE = [
 const HITS = [
   [/sleeve/, /^(apron|hips|spine|chest|[LR]_(thigh|calf)|skirtcone|bust|hipprop)/],
   [/^hair_back/, /^(neck|spine|chest|hips|skirtcone|backprop)/], [/^hair_[LR]_cheek/, /^head/], [/^hair/, /^(head|neck|chest|bust|[LR]_upperArm)/],
-  [/skirt_(outer|front)/, /^(hips|[LR]_(thigh|calf))/],
+  [/skirt_(outer|front|flap)/, /^(hips|[LR]_(thigh|calf))/],
   [/skirt_(ribbon|bow|knotrib)/, /^(hips|[LR]_(thigh|calf)|skirtcone)/],
   [/^acc_jade/, /^(hips|[LR]_thigh)/],
   [/^acc_/, /^(head|chest)/],
@@ -101,9 +102,9 @@ export class SpringSystem {
   _buildColliders() {
     const J = this.rig.rest, L = (bone, tag, a, b, ra, rb = ra) => ({ tag, leg: /thigh|calf/.test(tag), arm: /upperArm/.test(tag) ? (tag[0] === 'L' ? 1 : -1) : 0, an: this._anchor(bone), a: a.clone().sub(J[bone]), b: b.clone().sub(J[bone]), ra, rb, A: new V3(), B: new V3() });
     this.cols = this.rig.colliders.map((c) => L(c.bone, c.bone, c.a, c.b, c.r, c.r2 ?? c.r));
-    const v = (...a) => { if (this.rig.warp) { const t = [0, 0, 0]; this.rig.warp.body(...a, t); a = t; } return new V3(...a); }; for (const s of [1, -1]) this.cols.push(L('chest', 'bust', v(0.030 * s, 1.250, 0.052), v(0.058 * s, 1.250, 0.052), 0.050));
+    const v = (...a) => { if (this.rig.warp) { const t = [0, 0, 0]; this.rig.warp.body(...a, t); a = t; } return new V3(...a); }; const form = this.rig.form; if (form) this.cols.push(...form.springExtra(L, v, this.chains)); else { for (const s of [1, -1]) this.cols.push(L('chest', 'bust', v(0.030 * s, 1.250, 0.052), v(0.058 * s, 1.250, 0.052), 0.050));
     if (this.chains.some((c) => /skirt_outer/.test(c.src.like || c.name))) this.cols.push(L('hips', 'skirtcone', v(0, 1.02, 0), v(0, 0.66, -0.095), 0.118, 0.175)); // 裙擺外形：袖子、飄帶、長髮不會陷進裙子
-    this.cols.push(L('hips', 'apron', v(0, 1.06, 0.062), v(0, 0.80, 0.075), 0.058)); // 前片與佩飾的外廓：只擋袖子
+    this.cols.push(L('hips', 'apron', v(0, 1.06, 0.062), v(0, 0.80, 0.075), 0.058)); } // 前片與佩飾的外廓：只擋袖子
     this.props = { back: Object.assign(L('chest', 'backprop', new V3(), new V3(), -1), { prop: new V3(0, 0, -1), wide: 0 }), hip: Object.assign(L('hips', 'hipprop', new V3(), new V3(), -1), { prop: new V3(1, 0, 0), wide: 0 }) }; this.cols.push(this.props.back, this.props.hip); // 揹著、佩著的兵器：平時關閉，由 setProp 開啟
     this.chestA = this._anchor('chest'); this.hits = []; const P = new V3(), r = this.rest;
     for (const c of this.chains) {

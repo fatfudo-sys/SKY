@@ -204,6 +204,8 @@ Windows 的 Chrome 經 ANGLE → FXC 編譯著色器。FXC 會把**每一次函�
 | 青州城 `tkTown` | 108 s 以上（未編完即中止） | 20 s |
 | 採集物 `77-nodes` | 26 s | 17 s |
 | 地形 | 16–18 s | 12 s |
+| 室內 `interiorf` | 18.3 s | 7.5 s |
+| 室內帶影子 `interiorfs` | 18.3 s | 6.9 s |
 
 規則：
 - 材質分支裡**不要**直接呼叫 `xmTri` / `xmUVg` / `rel`。先登記要什麼（`kL`、`kp`…），在一個地方讀一次。

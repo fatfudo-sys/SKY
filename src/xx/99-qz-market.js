@@ -314,7 +314,7 @@
     mk_temple: { lx: -5.9, lz: 21,  yaw: Math.PI / 2, name: '土地廟', title: '香火',
       dlg: () => ({ id: 'mk_temple', seal: '香', name: '土地廟', title: '香火', text: '一爐清香，裊裊上升。', choices: [{ label: '上香（回復三成氣血）', pri: true, act: () => { PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * .3); toast('心神一定。'); return null; } }, { label: '離開', leave: true, act: () => null }] }) },
     mk_ferry:  { lx: 5.9,  lz: -36, yaw: -Math.PI / 2, name: '北渡口', title: '飛舟渡口',
-      dlg: () => ({ id: 'mk_ferry', seal: '渡', name: '北渡口', title: '飛舟渡口', text: '渡口泊著幾艘雲海飛舟，船夫在等客。', choices: [{ label: '開啟青州大地圖', pri: true, act: () => { W2.openMap('qz_market'); return null; } }, { label: '離開', leave: true, act: () => null }] }) }
+      dlg: () => ({ id: 'mk_ferry', seal: '渡', name: '北渡口', title: '飛舟渡口', text: '渡口泊著幾艘雲海飛舟，船夫在等客。', choices: [...(XX.boat && XX.boat.ferry ? XX.boat.ferry() : []), { label: '開啟青州大地圖', pri: true, act: () => { W2.openMap('qz_market'); return null; } }, { label: '離開', leave: true, act: () => null }] }) }
   };
   const mkY = (lx, lz) => { const v = hl(lx, lz); return MY + (v == null ? .26 : v) * SC; };
   for (const id in FOLK) {

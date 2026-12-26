@@ -144,7 +144,7 @@
   function arriveAt(id) {
     const r = REGI[id];
     if (!r) {
-      if (id === 'qz_yunmeng' && (QM.inPlain(P.x, P.z) || hyp(P.x, P.z) > 250)) { const b = W2.POS_BOAT || { x: 32, z: -32 }; tpFx(); XX.teleport(b.x, b.z - 3, Math.PI); tpFx(); }
+      if (id === 'qz_yunmeng' && (QM.inPlain(P.x, P.z) || hyp(P.x, P.z) > 250)) { const b = W2.POS_BOAT || { x: 32, z: -32 }; tpFx(); XX.teleport(b.x, b.z, -Math.PI / 2); tpFx(); }
       return false;
     }
     const a = r.arrive; tpFx();
@@ -154,7 +154,7 @@
   }
   XX.on('ch2Node', (nid, mode) => {
     if (SYNC || mode === 'silent') return;
-    try { W2.closeMap && W2.closeMap(); arriveAt(nid); } catch (e) { XX.logErr('qz.arrive', e); }
+    try { W2.closeMap && W2.closeMap(); if (mode === 'boat' && XX.boat && XX.boat.trip && XX.boat.trip(nid)) return; arriveAt(nid); } catch (e) { XX.logErr('qz.arrive', e); }
   });
   function setNode(id) {
     const s = ST(); if (s.curNode === id) return;

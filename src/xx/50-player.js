@@ -355,7 +355,7 @@ function interTick(dt) {
   const FG = XX.fight && XX.fight.on ? XX.fight : null;      // [79-fight] while fighting, people and menus wait: only shown, not offered
   let best = null, bd = 1e9, dim = null, dd = 1e9;
   if (XX.state === 'play' && !PL.dead) for (const o of INTER.list) {
-    if (!o || o.off) continue;
+    if (!o || o.off || o.rxAway) continue;      // rxAway: [99-zq-react] ran off for the moment
     const d = Math.hypot(o.x - P.x, o.z - P.z), r = o.r || 2.6;
     const sc = d - (o.prio || 0);   // [XX town] prio (m): shopkeepers / quest NPCs win over a bystander standing next to them
     if (d < r && Math.abs((o.y == null ? P.y : o.y) - P.y) < 3) { if (FG && !FG.allows(o)) { if (sc < dd) { dd = sc; dim = o; } } else if (sc < bd) { bd = sc; best = o; } }
@@ -434,6 +434,7 @@ function camTick(dt, raw) {
   const cdt = XX.paused ? 0 : Math.min(raw > 0 ? raw : dt || 0, .1);
   const C = CAMS;
   if (STAGE.on) { stageTick(raw > 0 ? Math.min(raw, .1) : cdt); return; }   // [XX hero] creator stage camera (S.cam untouched)
+  if (XX.interior && XX.interior.active) { XX.interior.camera(cdt, C, T); return; }   // [interior] fixed 45° long lens (99-in-1-core.js)
   // game-mode zoom range (the engine wheel handler allows 2..90 for the demo)
   {
     const zFly = T.zoomMaxFly || 18, zMax = P.fly ? zFly : T.zoomMax || 14, zMin = T.zoomMin || 2.5;
@@ -572,7 +573,7 @@ function stageSet(o) {
   for (const k of ['yaw', 'pitch', 'dist', 'fov', 'sx', 'sy']) if (o[k] != null && isFinite(o[k])) t[k] = +o[k];
   t.dist = clamp(t.dist, .3, 30); t.fov = clamp(t.fov, 10, 80); t.pitch = clamp(t.pitch, -1.2, 1.2);
   if (!STAGE.on || o.snap) { Object.assign(STAGE.c, t); STAGE.init = false; STAGE.k = null; STAGE.side = 0; }
-  STAGE.on = true; return true;
+  STAGE.free = !!o.free; STAGE.on = true; return true;      // free：素景攝影棚（創角頁），場上沒有東西會擋鏡頭
 }
 function stageTick(cdt) {
   const t = STAGE.t, c = STAGE.c, C = CAMS, k = 1 - Math.exp(-cdt * 9);
@@ -586,8 +587,8 @@ function stageTick(cdt) {
   let lx = c.fx + rx * ox, ly = c.fy + oy, lz = c.fz + rz * ox;
   // the sweep starts at the focus (she stands there), not at the shifted look point, which a large sy can push below the ground (review F3), and ends at the wanted place.
   // A wall there: the free side nearest to the wanted one (she is still seen from the front), eased
-  if (SOLQ && SOLQ.camNear) SOLQ.camNear(c.fx, c.fy, c.fz, c.dist + 4);
-  const way = o => { const y = c.yaw + o, a = Math.sin(y) * cp, b = Math.cos(y) * cp; return sweep(c.fx, c.fy, c.fz, c.fx - Math.cos(y) * ox - a * c.dist, c.fy + oy - dy * c.dist, c.fz + Math.sin(y) * ox - b * c.dist, .2); };
+  if (!STAGE.free && SOLQ && SOLQ.camNear) SOLQ.camNear(c.fx, c.fy, c.fz, c.dist + 4);
+  const way = o => { if (STAGE.free) return 1; const y = c.yaw + o, a = Math.sin(y) * cp, b = Math.cos(y) * cp; return sweep(c.fx, c.fy, c.fz, c.fx - Math.cos(y) * ox - a * c.dist, c.fy + oy - dy * c.dist, c.fz + Math.sin(y) * ox - b * c.dist, .2); };
   if (STAGE.k == null || STAGE.k++ >= 12) { STAGE.k = 0; let b = STAGE.side || 0, v = Math.min(1, way(b)) - Math.abs(b) * .22 + .06; if (v < 1) for (const o of SIDES) { const w = way(o) - Math.abs(o) * .22; if (w > v) { v = w; b = o; } } STAGE.side = b; if (!STAGE.init) { STAGE.init = true; STAGE.off = b; } }
   STAGE.off = damp(STAGE.off || 0, STAGE.side || 0, 6, cdt || .016); if (Math.abs(STAGE.off) < .002) STAGE.off = 0;
   if (STAGE.off) { const y = c.yaw + STAGE.off; dx = Math.sin(y) * cp; dz = Math.cos(y) * cp; rx = -Math.cos(y); rz = Math.sin(y); lx = c.fx + rx * ox; lz = c.fz + rz * ox; }
@@ -601,7 +602,8 @@ function stageTick(cdt) {
   }
   const pos = cam.pos;
   pos[0] = lx - dx * free; pos[1] = ly - dy * free; pos[2] = lz - dz * free;
-  if (free < c.dist - .01) { const m = sweep(c.fx, c.fy, c.fz, pos[0], pos[1], pos[2], .16); pos[0] = c.fx + (pos[0] - c.fx) * m; pos[1] = c.fy + (pos[1] - c.fy) * m; pos[2] = c.fz + (pos[2] - c.fz) * m; lx = pos[0] + dx * free; ly = pos[1] + dy * free; lz = pos[2] + dz * free; }   // the wider lens moved the place: free as well?
+  if (STAGE.free) { if (pos[1] < P.y + .06) pos[1] = P.y + .06; }
+  else if (free < c.dist - .01) { const m = sweep(c.fx, c.fy, c.fz, pos[0], pos[1], pos[2], .16); pos[0] = c.fx + (pos[0] - c.fx) * m; pos[1] = c.fy + (pos[1] - c.fy) * m; pos[2] = c.fz + (pos[2] - c.fz) * m; lx = pos[0] + dx * free; ly = pos[1] + dy * free; lz = pos[2] + dz * free; }   // the wider lens moved the place: free as well?
   C.look[0] = lx; C.look[1] = ly; C.look[2] = lz; C.fov = fov; C.init = true; C.blocked = free < c.dist - .01;
 }
 // The engine builds its view with M4.lookAt(S.cam.pos, playerEye) and M4.persp(58°): substitute our look point / FOV there

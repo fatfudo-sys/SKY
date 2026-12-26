@@ -27,7 +27,7 @@
   let selT = 0;
   const human = e => e && e.T && e.T.model === 'human' && !e.figB && !e.noV2;
   function select() {
-    const F = FIG(), ES = XX.enemySys, T = XX.town, cam = S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
+    const F = FIG(), ES = XX.enemySys, T = XX.town, IN = XX.interior && XX.interior.active, cam = IN ? [S.player.x, 0, S.player.z] : S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
     const low = typeof qName === 'string' && qName === 'low', D = low ? CFG.distLow : CFG.dist, DT = low ? CFG.townLow : CFG.town;
     CAND.length = 0;
     const add = (o, d, lim, town) => { const had = REC.has(o); if (d < lim + (had ? CFG.keep : 0)) CAND.push({ o, d: d - (had ? 2 : 0), town }); };
@@ -67,6 +67,7 @@
       sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.alpha = al; sp.vis = vis && ok;
       sp.hit = R.town ? 0 : clamp(1 - (now - (o.hitT || -9)) / .16, 0, 1); sp.cmb = o.state === 'duel' || o.aggro ? 1 : 0;
       sp.glow = o.frozen ? ICE : o.glowCol || (o.boss || o.elite ? RED : null);
+      if (o.rx) XX.react.poseFig(o.rx, R, sp, now, f); else R.rxs = null;      // startled, fleeing, on guard: 99-zq-react-2-pose.js places and poses the body, the owner's fields stay
       F.set(R.id, sp); o._v2 = ok && vis;
     }
     if (nk) K.bake(nk, true);      // the nearest one waiting is baked next
@@ -76,7 +77,7 @@
   function pending(e) {
     const b = XX.route && XX.route.build, K = XX.figKit; if (!CFG.on || !b || !b.fig || !K || !K.ok || !b.cfg.figs || !b.cfg.enabled || b.cfg.figRig !== 'v2' || !human(e)) return false;
     const t = performance.now(), R = REC.get(e); if (!e._v2w) e._v2w = t;
-    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]); if (d > (typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
+    const d = hyp(e.x - S.cam.pos[0], e.z - S.cam.pos[2]) / (XX.lensK || 1); if (d > (typeof qName === 'string' && qName === 'low' ? CFG.distLow : CFG.dist)) { e._v2w = 0; return false; }
     if (R) { const f = b.fig.get(R.id); if (!f || !f.fk || !f.fk.key || (K.badLooks && K.badLooks[f.fk.key])) return false; }
     return t - e._v2w < (R || !b.ready || d < 45 ? 6e4 : 1500);
   }

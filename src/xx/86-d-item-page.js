@@ -10,8 +10,26 @@ const isGear = id => { const it = ITEMS[id]; return !it || !!it.gen || !!TL.gear
 const iname = id => (ITEMS[id] ? ITEMS[id].name : id);
 /** Paint the pictures of a small part of the page at once instead of waiting in the queue behind the grid. */
 const paint = n => { for (const c of n.querySelectorAll('canvas.xx-ii:not([data-ok])')) { c.dataset.ok = 1; c.getContext('2d').drawImage(I.canvas(c.dataset.ii, c.width), 0, 0, c.width, c.height); } };
-/** Picture html for lists elsewhere; '' for equipment and unknown ids, so callers can use it blindly. */
-const icon = (id, px) => (ITEMS[id] && !isGear(id) ? I.tag(id, px || 28) : '');
+/** Picture html for lists elsewhere (equipment on its slot plate); '' for unknown ids, so callers can use it blindly. */
+const icon = (id, px) => (!ITEMS[id] ? '' : !isGear(id) ? I.tag(id, px || 28) : XX.gearIcons ? XX.gearIcons.tag(id, px || 28, { plate: true }) : '');
+// ---- equipment in long lists: a dark seat in the markup, the picture once the row comes near the visible part ----
+const ref = s => { if (s[0] !== '@') return s; const a = s.slice(1).split(','); return { cat: a[0], b: +a[1], g: +a[2], q: +a[3], els: a[4] ? a[4].split('-') : [] }; };
+/** r: an item id or { cat, b, g, q, els }. Call gearFill(scroller) after the markup is in the page. */
+function gearTag(r, px) { const G = XX.gearIcons, k = G ? G.key(r) : ''; return k ? '<span class="xx-gl" data-gl="' + esc(typeof r === 'string' ? r : '@' + [r.cat, r.b, r.g | 0, r.q == null ? 1 : r.q, (r.els || []).join('-')].join()) + '" data-k="' + k + '" data-p="' + px + '" style="width:' + px + 'px;height:' + px + 'px"></span>' : ''; }
+const eyes = new WeakMap(), fillOne = e => { if (!e.firstChild) e.innerHTML = XX.gearIcons.tag(ref(e.dataset.gl), +e.dataset.p, { plate: true }); };
+function gearFill(root) {
+  let io = eyes.get(root); if (io) io.disconnect(); else if (window.IntersectionObserver) eyes.set(root, io = new IntersectionObserver(L => { for (const x of L) if (x.isIntersecting) { io.unobserve(x.target); fillOne(x.target); } }, { root, rootMargin: '140px 0px' }));
+  const k = Math.min(2, window.devicePixelRatio || 1); for (const e of root.querySelectorAll('.xx-gl:empty')) if (!io || XX.gearIcons.cached(ref(e.dataset.gl), Math.round(e.dataset.p * k))) fillOne(e); else io.observe(e);
+}
+/** Pieces named in a text, as things gearIcons understands: 「［地品］［火雷］絕仙劍 +9」 or the name of a fixed piece. Works for pieces that are gone or belong to others. */
+let bases = null;
+function gearIn(t) {
+  const G = XX.gearGen, o = []; if (!G || !XX.gearIcons || !t) return o;
+  if (!bases) { bases = []; for (const c in G.BASES) G.BASES[c].forEach((b, i) => bases.push([b.n, c, i])); bases.sort((a, b) => b[0].length - a[0].length); }
+  for (const m of t.matchAll(/［([^］]+)］(?:［([^］]+)］)?([^\s　、，。：；「」（）［+＋]+)/g)) { const g = G.GRADES.findIndex(q => q.n === m[1]), b = g < 0 ? null : bases.find(q => m[3].endsWith(q[0])); if (b) o.push({ cat: b[1], b: b[2], g, q: 1, els: m[2] ? [...m[2]].map(c => G.EL_IDS.find(e => G.ELS[e].n === c)).filter(Boolean).slice(0, 2) : [] }); }
+  if (!o.length) for (const id of XX.gearIcons.FIX ? Object.keys(XX.gearIcons.FIX) : []) if (ITEMS[id] && ITEMS[id].name && t.includes(ITEMS[id].name)) o.push(id);
+  return o;
+}
 
 // =====================================================================================================
 // 1. 分類
@@ -63,25 +81,27 @@ const JP = /^mt_jp_/;
 // 寫在程式流程裡、沒有資料表可查的來源（各檔 give() 之處）
 const MISC_SRC = {
   tr_02: ['掉落', '古木精（少見）'], tr_04: ['掉落', '冰魄精英（少見）'], pill_04: ['掉落', '寒潭、北嶺的精英妖物（少見）'], q_jiao_scale: ['掉落', '寒蛟（主線）'], q_maple_core: ['掉落', '赤楓狼（主線）'], q_ember_leaf: ['掉落', '楓葉妖（主線）'], q_sword_seal_frag: ['掉落', '劍傀（主線）'],
+  q2_boat_core: ['飛舟', '沈千帆的差事；鐵無鋒打造'],
   mt_sand: ['煉器', '拆解裝備；精英與首領妖物亦有'], mt_spirit: ['煉器', '拆解地品以上裝備；首領、世界首領、修練塔亦有'], mt_soul: ['煉器', '拆解裝備'],
   dt_01: ['機緣', '回春堂有售；修練塔每十層首通'], dt_02: ['機緣', '世界首領；修練塔每二十五層首通'], dt_03: ['機緣', '世界首領（少見）；天梯榜首'],
   yh_drill: ['掉落', '領主與首領妖物；修練塔每十層首通'], yh_drill2: ['機緣', '世界首領（少見）；修練塔每五十層首通'],
-  oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['任務', '青州主線劇情'],
-  lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田總覽 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
+  oldCoin: ['採集', '沈家小院水缸邊'], antiqueCoin: ['鑑定', '舊錢請當鋪錢朝奉過目'], it_18: ['任務', '支線「算錯的人」等劇情'], tr_23: ['掉落', '紫霄雷麟（少見）；支線「赤砂內亂」謝禮一枚'],
+  lingquan: ['採集', '寒潭靈泉，一日一份'], spiritFish: ['採集', '湖邊、渠邊捕捉錦紋靈鯉'], fert_spirit: ['靈田', '靈田面板 15 文一份，或以錦紋靈鯉煉製'], harePelt: ['掉落', '野兔'], hareMeat: ['掉落', '野兔'], tr_03: ['煉製', '先天無漏花（生）請葉郎中煉化']
 };
 function sources(id) {
   const G = {}, add = (k, t) => { if (t) (G[k] = G[k] || []).push(t); }, P = TL.prices || {};
   try {
+    if (XX.home && XX.home.cook) XX.home.cook.src(id, add);
     const CR = XX.craft; if (CR) for (const r of CR.recipes) if (r.out === id) { const w = r.type === 'alchemy' && XX.dan && XX.dan.whereText ? XX.dan.whereText(r.id) : ''; add('煉製', (r.type === 'alchemy' ? '煉丹' : '煉器') + ' ' + r.reqLv + ' 級' + (w ? '，' + w : '')); }
     for (const k in TOWN) if (TOWN[k][1].includes(id) && P[id]) add('購買', TOWN[k][0] + '（' + P[id] + ' 文）');
     if (XX.dan) for (const v of Object.values(XX.dan.venues)) if (inMats(v.mats, id) || inMats(v.pills, id)) add('購買', v.full);
     if (XX.qzMarket) for (const k of ['mk_clinic', 'mk_shop']) { const f = XX.qzMarket.folk[k], d = f && f.dlg(); if (d && d.cols) for (const c of d.cols[0].items) if (idOf(c.label.replace(/ ×\d+$/, '')) === id) add('購買', '青溪坊市・' + f.name + '（' + c.note + '）'); }
     if (XX.people) for (const n of XX.people.list) { if (inMats(n.shop, id)) add('購買', n.name); for (const s of n.swap || []) if (s[2] === id) add('交換', n.name + '（' + iname(s[0]) + ' ×' + s[1] + '）'); }
-    const F = XX.farm; if (F) for (const c of Object.values(F.crops)) { if (c.id === id) add('靈田', '栽種' + iname(c.seed) + '（' + ['', '凡田', '黃階', '玄階', '地階'][c.tier] + '以上）'); if (c.seed === id) add('靈田', '靈田總覽購買（' + c.seedCost + ' 文）'); }
+    const F = XX.farm; if (F) for (const c of Object.values(F.crops)) { if (c.id === id) add('靈田', '栽種' + iname(c.seed) + '（' + ['', '一品', '二品', '三品', '四品'][c.tier] + '以上的田）'); if (c.seed === id) add('靈田', '靈田面板購買（' + c.seedCost + ' 文）'); }
     if (id === 'wood' || id === 'bamboo') add('採集', '鎮外' + (id === 'wood' ? '枯枝' : '竹叢') + '（按 F）'); if (['herb', 'honeysuckle', 'mint', 'tr_01'].includes(id)) add('採集', '鎮外花草');
     if (XX.worldGather) for (const n of XX.worldGather.ecoNodes()) if (n.drop === id) add('採集', n.name);
     if (['q2_array_stone', 'tr_19', 'tr_22', 'tr_18', 'tr_20', 'it_50'].includes(id)) add('採集', '敲擊山石探礦'); if (['tr_21', 'tr_06', 'tr_01', 'herb', 'wood'].includes(id)) add('採集', '對樹木練功');
-    if (XX.ch2World) for (const n of Object.values(XX.ch2World.NODES)) if (n.drops && n.drops.includes(id)) add('採集', '青州・' + n.name);
+    if (XX.ch2World) for (const n of Object.values(XX.ch2World.NODES)) if (n.drops && n.drops.includes(id)) add('採集', '青州・' + n.name); else if (n.rare && n.rare[0] === id) add('採集', '青州・' + n.name + '（稀有）');
     if (TL.drops) for (const t in TL.drops) if (TL.drops[t] === id) add('掉落', mobName(t)); if (id === 'herb') add('掉落', '青冥林妖物');
     if (JP.test(id)) { add('掉落', '各地妖物（少見）'); add('煉器', '拆解同屬性裝備'); }
     if (XX.mijing) for (const m of Object.values(XX.mijing.list)) m.get.forEach((g, t) => { if (g && g[id]) add('秘境', m.name + ' 第' + '一二三'[t - 1] + '重'); });
@@ -93,6 +113,7 @@ function sources(id) {
 function uses(id) {
   const G = {}, add = (k, t) => { if (t) (G[k] = G[k] || []).push(t); }, it = ITEMS[id];
   try {
+    if (XX.home && XX.home.cook) XX.home.cook.uses(id, add);
     const CR = XX.craft; if (CR) {
       for (const r of CR.recipes) if (inMats(r.mats, id)) add(r.type === 'alchemy' ? '煉丹' : '煉器', r.name);
       for (const t in CR.furnaces) for (const f of CR.furnaces[t]) if (inMats(f.mats, id)) add('爐鼎', '升級「' + f.name + '」');
@@ -101,11 +122,11 @@ function uses(id) {
     const FG = XX.DB.gear && XX.DB.gear.forge; if (FG && (inMats(FG.mats, id) || (FG.by_grade || []).some(g => inMats(g.mats, id)))) add('煉器', '鍛造裝備');
     if (id === 'mt_sand') add('煉器', '重鑄詞綴'); if (id === 'mt_spirit') add('煉器', '裝備開光'); if (id === 'mt_soul') add('煉器', '熔煉鍛造、兌換傳世器'); if (JP.test(id)) add('煉器', '裝備注靈'); if (id === 'it_27') add('煉製', '煉丹、煉器、淬鍊時護爐'); if (/^yh_drill/.test(id)) add('妖核', '為裝備開妖核孔');
     if (XX.farm) for (const c of Object.values(XX.farm.crops)) if (c.seed === id) add('靈田', '種出' + iname(c.id)); if (id === 'fert_spirit') add('靈田', '施肥'); if (id === 'spiritFish') add('靈田', '煉成靈土花肥');
-    if (XX.ch2World) for (const b of XX.ch2World.BOATS) if (b && inMats(b.items, id)) add('飛舟', '升級「' + b.name + '」');
+    if (XX.boat && XX.boat.uses) for (const t of XX.boat.uses(id)) add('飛舟', t);
     if (id === 'q2_array_stone') add('青州', '點亮傳送陣眼'); if (id === 'q2_beast_talisman') add('青州', '契約靈獸'); if (id === 'q2_annex_flag') add('青州', '吞併靈脈'); if (id === 'tr_03r') add('煉化', '葉郎中'); if (id === 'oldCoin') add('鑑定', '錢朝奉');
     if (it.kind === 'brk') add('衝關', id === 'lingquan' ? '引氣入體時作為機緣' : '衝關時在角色面板勾選');
     if (XX.people) for (const n of XX.people.list) for (const s of n.swap || []) if (s[0] === id) add('交換', n.name + '（換' + iname(s[2]) + '）');
-    if (it.sell && it.kind !== 'quest') add('出售', '每份 ' + it.sell + ' 文');
+    if (it.sell && it.kind !== 'quest') { const F = XX.farm; add('出售', '每份 ' + it.sell + ' 文' + (F && F.crops[id] ? '（一天賣超過 ' + F.buyLimit() + ' 份就跌價）' : '')); }
   } catch (e) { XX.logErr('itemPage.uses', e); }
   return Object.keys(G).map(k => [k, few(G[k], 4)]);
 }
@@ -226,7 +247,8 @@ const CSS = `
 }
 @media (max-width:1100px) and (min-height:541px) and (min-width:701px){#xxBag .wr{padding-left:calc(18px + var(--sl));padding-right:calc(18px + var(--sr));column-gap:16px}#xxBag .hd{gap:10px}#xxBag .cats button{flex-basis:64px;font-size:12px}#xxBag .gr{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 /* 其他清單裡的小圖 */
-.xx-bi{display:inline-flex;flex:none;vertical-align:middle;margin:-3px 7px -3px 0}#xhTalk .l>.xx-bi{margin:-5px 6px -5px 0}`;
+.xx-bi{display:inline-flex;flex:none;vertical-align:middle;margin:-3px 7px -3px 0}#xhTalk .l>.xx-bi{margin:-5px 6px -5px 0}
+.xx-bi:has(.xx-gi){gap:4px}.xx-gl{display:inline-block;flex:none;border-radius:4px;background:#241a14;vertical-align:middle}.xx-gl canvas{display:block}.xx-won{display:flex;gap:8px;flex:1 0 100%}`;
 
 const swHTML = on => '<div class="xx-sw" role="tablist"><button type="button" role="tab" data-a="page" data-v="item"' + (on === 'item' ? ' class="on" aria-selected="true"' : '') + '>道具</button><button type="button" role="tab" data-a="page" data-v="gear"' + (on === 'gear' ? ' class="on" aria-selected="true"' : '') + '>裝備</button></div>';
 { const st = D.createElement('style'); st.textContent = CSS; D.head.appendChild(st); }
@@ -370,17 +392,21 @@ XX.on('state', s => { if (open && s !== 'play' && s !== 'paused' && s !== 'menu'
 
 TL.openBagDialog = TL.openBag;            // the old dialog-style bag stays reachable
 TL.openBag = openBag;                     // HUD / 囊 button / I key all route here
-XX.itemPage = { open: openPage, close, toggle, isOpen: () => open, catOf, icon, sources, uses, idOf, swHTML, maxUse };
+XX.itemPage = { open: openPage, close, toggle, isOpen: () => open, catOf, icon, gearTag, gearFill, gearIn, sources, uses, idOf, swHTML, maxUse };
 
 // =====================================================================================================
 // 6. 其他介面的小圖：對話中的買賣清單、獲得提示（只看文字裡的物品名，找不到就不動）
 // =====================================================================================================
 const talkId = s => { s = s.replace(/^\d/, '').replace(/^(買|賣|送上)/, '').replace(/( ×\d+|（.*）)$/, ''); return idOf(s) || null; };
 function watch(sel0, fn) { const n = D.querySelector(sel0); if (!n) return false; new MutationObserver(L => { try { fn(n, L); } catch (e) { XX.logErr('itemPage.watch', e); } }).observe(n, { childList: true }); return true; }
-const deco = (at, id, px) => { if (at.querySelector('.xx-bi')) return; const s = D.createElement('span'); s.className = 'xx-bi'; s.innerHTML = I.tag(id, px); at.insertBefore(s, at.firstChild); };
+const deco = (at, id, px) => { if (at.querySelector('.xx-bi')) return; const s = D.createElement('span'); s.className = 'xx-bi'; s.innerHTML = [].concat(id).slice(0, 3).map(r => typeof r === 'string' && !isGear(r) ? I.tag(r, px) : XX.gearIcons.tag(r, px + 6, { plate: true })).join(''); at.insertBefore(s, at.firstChild); };
 function hookLists() {
-  watch('#xhTalk .tk-ch', n => { for (const l of n.querySelectorAll('.xh-btn .l')) { const tx = l.firstChild && l.firstChild.nodeType === 3 ? l.firstChild.nodeValue : ''; const id = tx && talkId(tx); if (id) { deco(l, id, 26); l.style.display = 'flex'; l.style.alignItems = 'center'; } } });
-  watch('#xhToasts', (n, L) => { for (const m of L) for (const t of m.addedNodes) { if (t.nodeType !== 1) continue; const r = /(?:獲得|取得|購得|購入|買下|得到)[\s　「【]*([^\s（×、，。「」【】]+(?:（生）)?)/.exec(t.textContent), id = r && idOf(r[1]); if (id) deco(t, id, 26); } });
+  watch('#xhTalk .tk-ch', n => { for (const l of n.querySelectorAll('.xh-btn .l')) { const tx = l.firstChild && l.firstChild.nodeType === 3 ? l.firstChild.nodeValue : ''; const id = tx && (talkId(tx) || gearIn(tx)[0]); if (id) { deco(l, id, 26); l.style.display = 'flex'; l.style.alignItems = 'center'; } } });
+  watch('#xhToasts', (n, L) => { for (const m of L) for (const t of m.addedNodes) { if (t.nodeType !== 1) continue; const r = /(?:獲得|取得|購得|購入|買下|得到)[\s　「【]*([^\s（×、，。「」【】]+(?:（生）)?)/.exec(t.textContent), id = r && idOf(r[1]); if (id) deco(t, id, 26); else { const g = gearIn(t.textContent); if (g.length) deco(t, g, 26); } } });
+  // rewards listed in the text of a dialog (tower, sparring, bonds, story): the pieces as a row of pictures above the answers
+  const talk = XX.ui && XX.ui.talk; let won = [];
+  if (typeof talk === 'function') { XX.ui.talk = function (d) { try { won = d && typeof d.text === 'string' && /獲得|獲賜|裝備：|賜|得到/.test(d.text) ? gearIn(d.text) : []; } catch (e) { won = []; } return talk.apply(this, arguments); };
+    watch('#xhTalk .tk-ch', n => { if (!won.length || !n.firstChild || n.querySelector('.xx-won')) return; const s = D.createElement('div'); s.className = 'xx-won'; s.innerHTML = won.slice(0, 6).map(r => XX.gearIcons.tag(r, 48, { plate: true })).join(''); n.insertBefore(s, n.firstChild); }); }
 }
 if (XX.onReady) XX.onReady(hookLists, 'itemPageLists'); else setTimeout(hookLists, 500);
 

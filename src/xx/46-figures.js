@@ -1419,7 +1419,7 @@ function upload(M) {
 //    crossfade, IK hands (bow / bowFist / cast / folded), springs, weapon hold states, expressions; CPU FK → UBO
 // ====================================================================================================
 const C_ = { tP: 0, tY: 1, hP: 2, hY: 3, aLp: 4, aRp: 5, aLr: 6, aRr: 7, lLp: 8, lRp: 9, sk: 10, dy: 11, fz: 12, fx: 13, eL: 14, eR: 15, wL: 16, wR: 17, kL: 18, kR: 19, ik: 20, hx: 21 };
-const NCH = 22;
+const NCH = 25;      // 22 trunk roll, 23 / 24 left / right thigh turned out (only the poses of 99-zq-react-2-pose.js use them)
 const POLE = { spear: 1, staff: 1, ironStaff: 1, ringStaff: 1 };
 function poseEval(an, u, t, head, desc, c, ikm, cmb) {
   const old = desc.body === 'e', sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, pole = !!POLE[(desc.gear || NOGEAR).weapon];
@@ -1487,7 +1487,7 @@ function poseEval(an, u, t, head, desc, c, ikm, cmb) {
   if (desc.hold && (an < 2.5 || (an > 15.5 && an < 19.5))) { ik = 1; mode = 5; aLp = .42; aLr = .34; eL = 1.25; wL = .2; }      // umbrella / lantern held up in the left hand
   if (kL < 0) kL = max(0, -lLp) * .6 + .08; if (kR < 0) kR = max(0, -lRp) * .6 + .08;
   c[0] = tP; c[1] = tY; c[2] = hP; c[3] = hY; c[4] = aLp; c[5] = aRp; c[6] = aLr + .1; c[7] = aRr - .1; c[8] = lLp; c[9] = lRp; c[10] = sk; c[11] = dy; c[12] = fz; c[13] = fx;
-  c[14] = eL; c[15] = eR; c[16] = wL; c[17] = wR; c[18] = kL; c[19] = kR; c[20] = ik; c[21] = hx;
+  c[14] = eL; c[15] = eR; c[16] = wL; c[17] = wR; c[18] = kL; c[19] = kR; c[20] = ik; c[21] = hx; c[22] = c[23] = c[24] = 0;
   if (ikm) ikm[0] = mode;
 }
 // ---- 3×3 rotation helpers (row-major) ----
@@ -1536,17 +1536,17 @@ function ik2(side, sx, sy, sz, tx, ty, tz, a, b, px, py, pz) {
   const bend = PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
   mAx(IKF, 0, xb[0], xb[1], xb[2], -bend);
 }
-function newState(seed) { return { c: new Float32Array(NCH), p: new Float32Array(NCH), an: -1, bt: 1, bd: .15, ikm: [0], ikMode: 0, ikModeP: 0, tier: 1, sp: new Float32Array(8), lx: 0, lz: 0, lyaw: 0, lt: -1, blink: 2 + (seed % 7) * .4, seed: seed || 1, d: 0, sqL: 1, sqR: 1, gnd: 0, hold: 'hand', fan: 0, expr: 0 }; }
+function newState(seed) { return { c: new Float32Array(NCH), p: new Float32Array(NCH), an: -1, bt: 1, bd: .15, ikm: [0], ikMode: 0, ikModeP: 0, tier: 1, sp: new Float32Array(8), lx: 0, lz: 0, lyaw: 0, lt: -1, blink: 2 + (seed % 7) * .4, dyn: new Float32Array(13), a0: new Float32Array(54), a1: new Float32Array(54), ak: 1, pull: 0, seed: seed || 1, d: 0, sqL: 1, sqR: 1, gnd: 0, hold: 'hand', fan: 0, expr: 0 }; }
 FK.newState = newState;
-const BLEND = { 25: .06, 26: .3, 31: .3 };
+const BLEND = { 25: .06, 26: .3, 31: .3, 33: .13, 34: .22, 42: .35 };
 // pose one figure into the root-space bone arrays (LR/WR/WT); returns nothing; st carries crossfade / springs
 function poseFig(f, L, st, T, dt, springs) {
-  const d = L.d, S = L.S, J = S.J, c = st.c, an = f.anim | 0;
-  if (an !== st.an) { if (st.an >= 0) { st.p.set(c); st.bt = 0; st.bd = BLEND[an] || .15; st.ikModeP = st.ikMode; } st.an = an; }
+  const d = L.d, S = L.S, J = S.J, c = st.c, X = f.anim >= 33 && FK.poseX, an = X ? FK.poseId(f, L, st) : f.anim | 0;      // ids 33 and up: 99-zq-react-2-pose.js
+  if (an !== st.an) { if (st.an >= 0) { st.p.set(c); st.bt = 0; st.bd = BLEND[an] || (st.an >= 33 || an >= 33 ? .26 : .15); st.ikModeP = st.ikMode; if (an >= 33 || st.an >= 33) { st.a0.set(st.a1); st.ak = 0; } } st.an = an; }
   const t = T + f.x * .37 + f.z * .21;
-  poseEval(an, f.animT, t, f.head || 0, d, c, st.ikm, f.cmb === 1);
+  if (X) X(an, f, T, L, st); else poseEval(an, f.animT, t, f.head || 0, d, c, st.ikm, f.cmb === 1);
   if (st.ikm[0]) st.ikMode = st.ikm[0];
-  if (st.bt < st.bd) { const k = sst(0, 1, st.bt / st.bd); for (let i = 0; i < NCH; i++) c[i] = st.p[i] + (c[i] - st.p[i]) * k; st.bt += dt; }
+  if (st.bt < st.bd) { const k = sst(0, 1, st.bt / st.bd); for (let i = 0; i < NCH; i++) c[i] = st.p[i] + (c[i] - st.p[i]) * k; st.bt += dt; if (st.ak < 1) st.ak = k; } else st.ak = 1;
   if (c[20] < .001) st.ikMode = st.ikm[0] || st.ikMode;
   // fig R2-01: long closed robes clamp the stride (walk / run / guard / strikes) so the front foot stays near the hem
   if (L.longRobe && (an === 1 || (an >= 18 && an <= 24) || an === 27 || an === 29)) { c[8] *= .62; c[9] *= .62; }
@@ -1557,7 +1557,7 @@ function poseFig(f, L, st, T, dt, springs) {
   if (springs && dt > 0) {
     const vx = (f.x - st.lx) / dt, vz = (f.z - st.lz) / dt, cy = Math.cos(f.yaw), sy = Math.sin(f.yaw), vf = clamp(vx * sy + vz * cy, -8, 8), vl = clamp(vx * cy - vz * sy, -8, 8);
     let yr = f.yaw - st.lyaw; while (yr > PI) yr -= TAU; while (yr < -PI) yr += TAU; yr = clamp(yr / dt, -6, 6);
-    const tg = _tg; tg[0] = clamp(-vf * .07, -.55, .2) - (an === 19 ? .2 : 0); tg[1] = clamp(-yr * .06 - vl * .06, -.45, .45); tg[2] = clamp(-vf * .06, -.4, .15); tg[3] = clamp(-vf * .04, -.25, .1);
+    const tg = _tg; tg[0] = clamp(-vf * .07, -.55, .2) - (an === 19 || an === 34 ? .2 : 0); tg[1] = clamp(-yr * .06 - vl * .06, -.45, .45); tg[2] = clamp(-vf * .06, -.4, .15); tg[3] = clamp(-vf * .04, -.25, .1);
     // critically damped spring, closed form (stable at any dt — the software renderer runs at ~1 fps)
     const w = 10, ex = Math.exp(-w * dt);
     for (let i = 0; i < 4; i++) { const x0 = sp[i] - tg[i], v0 = sp[4 + i], j = (v0 + w * x0) * dt; sp[i] = tg[i] + (x0 + j) * ex; sp[4 + i] = (v0 - w * j) * ex; }
@@ -1567,6 +1567,7 @@ function poseFig(f, L, st, T, dt, springs) {
   mI(LR, 0);
   mY(T1, 0, c[1] * .35); mX(T2, 0, c[0] * .35 + (S.b.old ? .06 : 0)); mMul(T1, 0, T2, 0, LR, 9);
   mY(T1, 0, c[1] * .65); mX(T2, 0, c[0] * .65 + Math.sin(t * 1.6) * .012); mMul(T1, 0, T2, 0, LR, 18);
+  if (c[22]) { mZ(T1, 0, c[22] * .5); mMul(LR, 9, T1, 0, LR, 9); mMul(LR, 18, T1, 0, LR, 18); }
   mY(T1, 0, c[3] * .3); mX(T2, 0, c[2] * .3 + (S.b.old ? .05 : 0)); mMul(T1, 0, T2, 0, LR, 27);
   mY(T1, 0, c[3] * .7); mX(T2, 0, c[2] * .7); mMul(T1, 0, T2, 0, LR, 36);
   for (let s = 0; s < 2; s++) {        // arms (FK), elbows / wrists about the bind hinge axis
@@ -1576,7 +1577,7 @@ function poseFig(f, L, st, T, dt, springs) {
   }
   for (let s = 0; s < 2; s++) {        // legs: thigh pitch, knee, foot kept level
     const th = s ? 14 : 11, l = s ? c[9] : c[8], k = s ? c[19] : c[18];
-    mX(T1, 0, -l); mZ(T2, 0, (s ? -1 : 1) * .02); mMul(T1, 0, T2, 0, LR, th * 9); mX(LR, (th + 1) * 9, k); mX(LR, (th + 2) * 9, (l - k) * .8);
+    mX(T1, 0, -l); mZ(T2, 0, (s ? -.02 - c[24] : .02 + c[23])); mMul(T1, 0, T2, 0, LR, th * 9); mX(LR, (th + 1) * 9, k); mX(LR, (th + 2) * 9, (l - k) * .8);
   }
   mX(LR, 19 * 9, -(Math.max(0, c[8], c[9]) * .42 + c[10] * .72 - sp[3] * .6)); mX(LR, 20 * 9, -(Math.min(0, c[8], c[9]) * .42 + c[10] * .18 - sp[3] * .4));
   mX(T1, 0, sp[0] * .6); mZ(T2, 0, sp[1] * .6); mMul(T1, 0, T2, 0, LR, 18 * 9);
@@ -1587,12 +1588,15 @@ function poseFig(f, L, st, T, dt, springs) {
     if (i === 0) { for (let k = 0; k < 9; k++) WR[k] = LR[k]; WT[0] = J[0] + c[13] * dyK + c[21]; WT[1] = J[1] + c[11] * dyK; WT[2] = J[2] + c[12] * dyK; continue; }
     if (p < 0) continue;
     if ((i === 5 || i === 8) && ikw > .001 && mode) {      // IK hands (bow / bowFist / cast seal / folded at the sash)
-      const s = i === 5 ? 0 : 1, P = L.ik[mode - 1], cx = J[6], cy2 = J[7], cz = J[8];
+      const s = i === 5 ? 0 : 1, P = mode === 99 ? st.dyn : L.ik[mode - 1], cx = J[6], cy2 = J[7], cz = J[8];
       if (P[12] & (1 << s)) {
         const q = s * 6;
         ik2(s, J[i * 3] - cx, J[i * 3 + 1] - cy2, J[i * 3 + 2] - cz, P[q], P[q + 1], P[q + 2], S.ua, S.fa, P[q + 3], P[q + 4], P[q + 5]);
         mLerpOrtho(LR, o, IKU, 0, ikw, LR, o); mLerpOrtho(LR, o + 9, IKF, 0, ikw, LR, o + 9);
       }
+    }
+    if (i === 5 || i === 8) {      // into and out of the reaction poses the arms turn over as rotations: the two solutions of the elbow never fight
+      const q = i === 5 ? 0 : 27; for (let j = 0; j < 3; j++) { if (st.ak < 1) mLerpOrtho(st.a0, q + j * 9, LR, o + j * 9, st.ak, LR, o + j * 9); for (let k = 0; k < 9; k++) st.a1[q + j * 9 + k] = LR[o + j * 9 + k]; }
     }
     if (i === 17) { mTMul(WR, 4 * 9, WR, 2 * 9, T1, 0); mX(T2, 0, sp[0]); mZ(T3, 0, sp[1]); mMul(T2, 0, T3, 0, T2, 0); mMul(T1, 0, T2, 0, LR, o); }
     if (i === 21 || i === 22) mAx(LR, o, XB[i - 21][0], XB[i - 21][1], XB[i - 21][2], -sp[2]);      // sleeve lag spring (hinge)
@@ -1621,9 +1625,10 @@ function poseFig(f, L, st, T, dt, springs) {
     WT[ot] = WT[p * 3] + WR[q] * jx + WR[q + 1] * jy + WR[q + 2] * jz; WT[ot + 1] = WT[p * 3 + 1] + WR[q + 3] * jx + WR[q + 4] * jy + WR[q + 5] * jz; WT[ot + 2] = WT[p * 3 + 2] + WR[q + 6] * jx + WR[q + 7] * jy + WR[q + 8] * jz;
   }
   // weapon (bone 24) by hold state; flying sword (bone 23)
-  const g = d.gear || NOGEAR, wp = g.weapon, combat = (an >= 18 && an <= 29) || an === 5 || an === 11 || (f.cmb === 1 && (an === 1 || an === 19 || an === 0));
+  const g = d.gear || NOGEAR, wp = g.weapon, combat = (an >= 18 && an <= 29) || an === 37 || an === 5 || an === 11 || (f.cmb === 1 && (an === 1 || an === 19 || an === 0));
   let hold = 'hand';
   if (wp) { if (an === 26 || an === 31) hold = 'ground'; else if (!combat || (an === 18 && d.restGuard) || (an === 23 && POLE[wp])) hold = POLE[wp] ? 'rest' : L.sheath ? 'sheath' : 'hand'; }
+  if (wp && X) hold = FK.poseHold(an, hold, wp, L);
   st.hold = hold;
   const ow = 24 * 9, otw = 24 * 3;
   if (hold === 'hand') {
@@ -1631,8 +1636,12 @@ function poseFig(f, L, st, T, dt, springs) {
     if (wp === 'whisk') mX(WR, ow, .14 * Math.sin(t * .5));      // fig R2-08: the 拂塵 is held handle-up, the horsehair tail drapes down past the hand
     else { mX(T1, 0, PI / 2); mMul(WR, q, T1, 0, WR, ow); }
     WT[otw] = WT[h * 3] + WR[q] * gx + WR[q + 1] * gy + WR[q + 2] * gz; WT[otw + 1] = WT[h * 3 + 1] + WR[q + 3] * gx + WR[q + 4] * gy + WR[q + 5] * gz; WT[otw + 2] = WT[h * 3 + 2] + WR[q + 6] * gx + WR[q + 7] * gy + WR[q + 8] * gz;
+  } else if (hold === 'two') {      // polearm in both hands: the shaft runs from the rear (right) hand through the front one
+    let x = WT[21] - WT[30], y = WT[22] - WT[31], z = WT[23] - WT[32]; const l = hyp(x, y, z) || 1; x /= l; y /= l; z /= l; const m = hyp(z, x) || 1, a = z / m, b = -x / m;
+    mSet(WR, ow, a, x, -b * y, 0, y, b * x - a * z, b, z, a * y);
+    WT[otw] = WT[30] + x * .42; WT[otw + 1] = WT[31] + y * .42 - .03; WT[otw + 2] = WT[32] + z * .42;
   } else if (hold === 'sheath') {
-    const sx = L.sheath, b = sx.bone, q = b * 9, R = L.sheathR, ox = sx.T.o[0] - J[b * 3], oy = sx.T.o[1] - J[b * 3 + 1], oz = sx.T.o[2] - J[b * 3 + 2];
+    const sx = L.sheath, b = sx.bone, q = b * 9, R = L.sheathR, ox = sx.T.o[0] - J[b * 3] - R[1] * st.pull, oy = sx.T.o[1] - J[b * 3 + 1] - R[4] * st.pull, oz = sx.T.o[2] - J[b * 3 + 2] - R[7] * st.pull;
     mMul(WR, q, R, 0, WR, ow);
     WT[otw] = WT[b * 3] + WR[q] * ox + WR[q + 1] * oy + WR[q + 2] * oz; WT[otw + 1] = WT[b * 3 + 1] + WR[q + 3] * ox + WR[q + 4] * oy + WR[q + 5] * oz; WT[otw + 2] = WT[b * 3 + 2] + WR[q + 6] * ox + WR[q + 7] * oy + WR[q + 8] * oz;
   } else if (hold === 'rest') {
@@ -1651,9 +1660,10 @@ function poseFig(f, L, st, T, dt, springs) {
   else { mZ(T1, 0, -.3); mX(T2, 0, .25); mMul(T1, 0, T2, 0, WR, op); WT[otp] = -(S.shX + .32); WT[otp + 1] = S.ySh + .28 + Math.sin(T * 1.3 * TAU) * .04; WT[otp + 2] = -.3; }
   st.fan = wp === 'fan' && (an === 29 || an === 20 || an === 21 || an === 22) && u > .55 && u < 1.15 ? 1 : 0;
   // expression row: 0 open, 1 closed, 2 pained, 3 smile; blink every 2–5 s for 120 ms
-  let ex = an === 25 ? 2 : (an === 26 || an === 31) ? 1 : (an === 17 || an === 32) ? 3 : 0;
+  let ex = an === 25 ? 2 : (an === 26 || an === 31 || an === 35) ? 1 : (an === 17 || an === 32) ? 3 : 0;
   if (!ex && FK.cfg.blink && springs && !d.restGuard) { st.blink -= dt; if (st.blink < 0) { if (dt < .08) ex = 1; if (st.blink < -.12 || dt >= .08) st.blink = 2 + hs('bl', st.seed + (T * 10 | 0)) * 3; } }
   st.expr = ex;
+  if (an === 39 && FK.poseGlow) FK.poseGlow(f, WT, WR);
 }
 // write one figure's skin matrices (Root · W · T(−J)) and f0..f3 into the UBO staging array
 function writeFig(f, L, st, base) {
@@ -1774,7 +1784,7 @@ function drawImpl(list, n) {
   const st0 = now(), cfg = FK.cfg, cam = S.cam.pos, T = typeof time !== 'undefined' ? time : now() / 1000;
   const dt = lastT < 0 ? 0 : clamp(T - lastT, 0, .2); lastT = T;
   DL.length = 0;
-  for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; L.used = st0; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]); f.fk.L = L; DL.push(f); }
+  for (let i = 0; i < n; i++) { const f = list[i], L = f.fk && BAKED[f.fk.key]; if (!L) continue; L.used = st0; if (!f.fk.st) f.fk.st = newState((hs(f.id || i, 3) * 1e6) | 0); f.fd = hyp(f.x - cam[0], f.y + 1.2 - cam[1], f.z - cam[2]) / (XX.lensK || 1); f.fk.L = L; DL.push(f); }
   if (!DL.length) return 0;
   DL.sort(byD); posed = Math.min(DL.length, G.NF * G.nBatch);
   const qn = typeof qName !== 'undefined' ? qName : 'med', low = qn === 'low', med = qn === 'med';
@@ -1904,7 +1914,7 @@ FK.selfTest = function () {
       R.looks[k] = { tris: L.tris, outline: L.outTris, verts: L.verts, ms: L.ms };
       L.tris.forEach((t, i) => { if (t > BUD[i]) bad(k + ' lod' + i + ' ' + t + ' > ' + BUD[i]); });
       const f = { id: 'st', x: 1, y: 0, z: 2, yaw: .3, scale: 1, anim: 0, animT: 0, head: 0, gl: [0, 0, 0, 0], hit: 0, alpha: 1 }, st = newState(7);
-      for (let an = 0; an <= 32; an++) for (const u of [0, .3, .6, .7, .9, 1.2, 3]) {
+      for (let an = 0; an <= 42; an++) for (const u of [0, .3, .6, .7, .9, 1.2, 3]) {
         f.anim = an; f.animT = u; st.an = -1; st.bt = 1;
         poseFig(f, L, st, 12.3 + u, 1 / 60, true); writeFig(f, L, st, 0);
         for (let i = 0; i < FV * 4; i++) if (!isFinite(STAGE[i])) { bad(k + ' NaN anim ' + an + ' u ' + u); i = 1e9; }
@@ -1919,7 +1929,9 @@ FK.selfTest = function () {
     for (let i = 0; i < 24; i++) sts.push(newState(i));
     let best = 1e9;
     for (let rep = 0; rep < 40; rep++) { const t0 = now(); for (let i = 0; i < 24; i++) { const L = BAKED[keys[i % keys.length]]; f.anim = i % 33; poseFig(f, L, sts[i], 3 + rep * .016, 1 / 60, true); writeFig(f, L, sts[i], 0); } best = Math.min(best, now() - t0); }
-    R.poseMs24 = Math.round(best * 1000) / 1000;
+    R.poseMs24 = Math.round(best * 1000) / 1000; best = 1e9;
+    for (let rep = 0; rep < 40; rep++) { const t0 = now(); for (let i = 0; i < 24; i++) { const L = BAKED[keys[i % keys.length]]; f.anim = 33 + i % 10; poseFig(f, L, sts[i], 3 + rep * .016, 1 / 60, true); writeFig(f, L, sts[i], 0); } best = Math.min(best, now() - t0); }
+    R.reactMs24 = Math.round(best * 1000) / 1000;      // the same for the reactions to monsters (33–42, 99-zq-react-2-pose.js)
     // §10.1 cloth vs body: sleeve verts (bones 21 / 22 or the forearms) inside the torso and hair verts (17 / 18) inside the back,
     // measured in the chest frame against the bind torso section (> 1 cm deep = fail), in bow / cast / bowFist / folded idle
     R.clip = {};

@@ -26,7 +26,7 @@ P.surf=surf;
 
 // ---- 屋頂 ---------------------------------------------------------------------------------------------------------------
 // R = { hw, hd（簷柱線半寬 / 半深）, ov, ovx, cy（柱頭高）, rh, kind: 'gable' 懸山 | 'hip' 四坡 | 'xie' 歇山 | 'skirt' 腰簷（需 iw, id, rh）, up 翼角起翹, thatch, rich 官式, tc }
-const prof=t=>.36*t+.64*Math.pow(t,1.75);
+const prof=t=>.36*t+.64*Math.pow(t>0?t:0,1.75);   // 簷口的第一圈 t 略小於 0
 P.roof=function(b,lod,R){
   const th=!!R.thatch,sk=R.kind==='skirt',gb=R.kind==='gable',xie=R.kind==='xie',rich=!!R.rich,hw=R.hw,hd=R.hd,ov=R.ov,ovx=R.ovx===undefined?ov:R.ovx,ew=hw+ovx,ed=hd+ov,rh=R.rh,up=R.up||0;
   const pf=sk?t=>t*(.8+.2*t):prof,tw=sk?ov/ (ov+.001):ov/ ed,yE=sk?R.cy:R.cy+.16-rh*pf(tw)+(th?.10:0),tc=xie?R.tc||.42:1,wg=xie?Math.max(ew-ed*tc,hw*.35):0,rw=gb?ew:xie?wg+.34:sk?R.iw:Math.max(hw-hd*.6,hw*.25);
@@ -36,18 +36,20 @@ P.roof=function(b,lod,R){
   const wood=R.wood||TC.dark,tint=R.tint||TC.roof,T=th?M.THATCH:L0?M.PAN:M.ROOF,thk=th?.26:.10;
   // 一面坡：side 0 前 1 後 2 右 3 左；q 沿簷、t 沿坡
   const slope=(side,t0,t1)=>{
-    const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,W=lr?dep:wid,D=lr?(xie?t=>lerp(ew,wg,Math.min(1,t/ tc)):wid):dep;   // 歇山側坡收到山牆面（原本停在外緣，留了一道 34 公分的縫，主角會掉進屋裡）
+    const lr=side>1,E=lr?ed:ew,n=Math.max(6,Math.round(2*E/ (rich?.30:.27))),sp=2*E/ n,odd=n&1?.5:0,sg=side===0?1:side===1?-1:side===2?1:-1,wd=xie&&t1===tc?t=>lerp(ew,wg,Math.min(1,t/ tc)):wid,W=lr?dep:wd,D=lr?wd:dep;   // 歇山下段：最後一圈收到山牆板，不留縫
     const Q=(s,t)=>{const q=s*W(t),y=Y(s,t);return lr?[sg*D(t),y,-sg*q]:[sg*q,y,sg*D(t)];};
     const ns=lod===0?12:lod===1?10:up>.2?6:gb?2:4,nt=lod<2?7:3;
     b.mat(T,tint);b.seed(R.sd||9);surf(b,(i,j)=>{const s=i*2-1,t=lerp(t0,t1,j),p=Q(s,t);const q=s*W(t);return[p[0],p[1],p[2],th?q:q/ sp+odd,(t-t0)*SL*1.06];},ns,nt,false,far?null:(i,j)=>th?1:j<.02?.9:1);
     if(t0>.01||lod===3&&!up){ /* 上段或碰撞：不需簷口 */ }
     if(t0<.01){ // 簷口封板與簷底
-      const m=far?(up>.2?4:1):8;b.mat(th?M.STRAW:M.WOOD,th?[1,.95,.85]:wood);const iw=lr?(sk?R.id:hd):(sk?R.iw:hw),id=lr?(sk?R.iw:hw):(sk?R.id:hd),ti=sk?1:clamp(1-(lr?hd:hd)/ ed,0,1),yi=sk?yE+rh-.14:R.cy+.02;
+      const m=far?(up>.2?4:1):8;b.mat(th?M.STRAW:M.WOOD,th?[1,.95,.85]:wood);const iw=lr?(sk?R.id:hd):(sk?R.iw:hw),id=lr?(sk?R.iw:hw):(sk?R.id:hd),ti=sk?1:clamp(1-(lr?hd:hd)/ ed,0,1);let yi=sk?yE+rh-.14:xie&&lr?Math.min(R.cy+.02,yE+rh*pf((ew-hw)/ Math.max(ew-wg,.01)*tc)-.09):R.cy+.02;
+      if(!th){ // 屋面是凹的，椽子是直的：裡端放低，中段才不會戳出瓦面
+        const oy=Y(0,.035)-thk-.035,od=D(.035),iv=d=>{let a=0,c=t1;for(let k=0;k<14;k++){const m=(a+c)/ 2;D(m)>d?a=m:c=m;}return a;};let dy=0;for(const u of[0,.2,.4,.55,.7,.85])dy=Math.max(dy,(lerp(yi-.02,oy,u)-(Y(0,iv(lerp(id-.12,od,u)))-(rich&&u>.5?.13:.07)))/ (1-u));yi-=Math.min(dy,.4);}
       for(let i=0;i<m;i++){const s0=i/ m*2-1,s1=(i+1)/ m*2-1,A=Q(s0,0),B=Q(s1,0),lo=p=>[p[0],p[1]-thk,p[2]],C=s=>{const q=s*iw,k=gb?Math.abs(s)*(ew/ hw):1,qq=gb?s*ew:q;return lr?[sg*id,yi,-sg*qq]:[sg*qq,yi,sg*id];};
         b.face(lo(A),lo(B),B,A,0,0,1,.7,.9);b.cl=0;b.face(C(s0),C(s1),lo(B),lo(A),0,0,1,.42,.72);}
       if(L0&&!th){ // 椽：圓椽一層，官式再加方飛子
         const nr=Math.round(2*E/ .31),wi=iw;b.mat(M.WOOD,R.raft||wood);for(let i=0;i<nr;i++){const q=-E+(i+.5)*2*E/ nr,aq=Math.abs(q),lim=gb?1e9:wi-.9,qi=aq<lim?q:Math.sign(q)*(lim+(aq-lim)/ (E-lim)*.9),s=q/ E,e=Q(s,.035);const ai=lr?[sg*(id-.12),yi-.02,-sg*qi]:[sg*qi,yi-.02,sg*(id-.12)];b.seed(i*7);b.pole(ai,[e[0],e[1]-thk-.035,e[2]],.042,.038,5,2,.62);
-          if(rich){const f=Q(s,-.035);b.beam([lerp(ai[0],e[0],.55),lerp(ai[1],e[1]-thk,.55)+.07,lerp(ai[2],e[2],.55)],[f[0],f[1]-thk+.06,f[2]],.06,.06,{ao:.75});}}
+          if(rich){const f=Q(s,-.035);b.beam([lerp(ai[0],e[0],.55),lerp(ai[1],e[1]-thk,.55)-.01,lerp(ai[2],e[2],.55)],[f[0],f[1]-thk-.015,f[2]],.06,.06,{ao:.75});}}
       }else if(L0&&th){b.mat(M.BAMBOO);for(let i=0;i<2*E/ .5;i++){const q=-E+(i+.5)*.5,e=Q(q/ E,.03);b.pole(lr?[sg*id,yi,-sg*q]:[sg*q,yi,sg*id],[e[0],e[1]-thk,e[2]],.03,.026,4,2,.6);}}
     }
     if(!L0)return;

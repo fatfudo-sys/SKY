@@ -48,7 +48,7 @@
     pillarT: 1.4
   };
 
-  const W = { boss: null, reg: null, t0: 0, next: -1, engaged: false, farT: 0, waveCd: 0, pillarCd: 0, allyT: -1, allies: [], minions: [], hits: 0, kills: 0 };
+  const W = { boss: null, reg: null, t0: 0, next: -1, engaged: false, farT: 0, waveCd: 0, pillarCd: 0, allyT: -1, byeT: -1, allies: [], minions: [], hits: 0, kills: 0 };
 
   function zoneOf(id) { const zs = (XX.world && XX.world.zones) || []; for (const z of zs) if (z.id === id) return z; return null; }
   function zoneTop(z) { const lv = z && z.lv; return lv ? +lv[1] || +lv[0] || 1 : 1; }
@@ -92,7 +92,7 @@
     herald(e, reg, z);
     return e;
   }
-  function setup(reg, z) { W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0; }
+  function setup(reg, z) { if (W.allies.length) alliesLeave(true); W.reg = reg; W.zone = z; W.t0 = now(); W.engaged = false; W.farT = 0; W.waveCd = 2; W.pillarCd = 0; W.allyT = -1; W.hits = 0; W.kills = 0; }
   function herald(e, reg, z) {
     banner('世界首領現世', reg.name + '・' + (z.name || ''));
     toast('【天象異變】' + (z.name || '野外') + ' 光柱沖霄——' + reg.name + ' 現世！' + (sectJoined() ? '宗門將派弟子馳援。' : ''));
@@ -184,7 +184,7 @@
     XX.emit('worldBossDown', e, W.reg.zone);
     W.boss = null; W.engaged = false;
     clearMinions();
-    setTimeout(() => alliesLeave(false), 2500);
+    W.byeT = now() + 2.5;      // game time, and only this party: a timer of the clock could send home the helpers of the next fight
     W.next = now() + TU.gapMin + rnd() * (TU.gapMax - TU.gapMin);
   }
 
@@ -211,6 +211,7 @@
     XX.emit('worldBossAllies', n);
   }
   function alliesLeave(silent) {
+    W.byeT = -1;
     for (const f of W.allies) {
       try { if (!silent && XX.fx && XX.fx.pillar) XX.fx.pillar({ x: f.x, y: f.y, z: f.z, r: .8, taper: .4, h: 16, style: 0, element: 'holy_zen', dur: .8, a: .9 }); } catch (er) { /* fx */ }
       f.dead = true; f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1);
@@ -266,7 +267,7 @@
       const t = now();
       if (!started) { started = true; if (W.next < 0) W.next = t + TU.first; }
       const e = W.boss;
-      if (!e) { if (t >= W.next && canFight() && mine() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy()) && !(XX.mijing && XX.mijing.busy())) spawnBoss(); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
+      if (!e) { if (t >= W.next && canFight() && mine() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy()) && !(XX.mijing && XX.mijing.busy())) spawnBoss(); if (!e && W.byeT > 0 && t >= W.byeT) alliesLeave(false); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
       if (!e.alive || e.hp <= 0) { if (e.deadT > 0) died(e); else despawn(true); return; }   // no deadT: it left (or its owner did), nobody killed it
       const own = !e.rep;
       if ((W.pillarCd -= dt) <= 0) { W.pillarCd = TU.pillarT; pillar(e); }

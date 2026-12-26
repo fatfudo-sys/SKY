@@ -141,7 +141,7 @@ const TABS = {
       [1, 2].map(i => fld('屬性 ' + i, '<select data-f="el' + i + '">' + opt('', i === 1 ? '隨機' : '無') + (i === 1 ? opt('none', '無屬性') : '') + GG.EL_IDS.map(k => opt(k, GG.ELS[k].n)).join('') + '</select>')).join('') +
       fld('強化 +', inp('up', '0')) + fld('妖核孔', '<select data-f="so">' + opt('', '隨機') + [0, 1, 2, 3].map(n => opt(n, n + ' 孔')).join('') + '</select>') +
       [0, 1, 2, 3].map(i => fld('詞條 ' + (i + 1), '<select data-f="af' + i + '">' + opt('', '隨機') + GG.AFFIXES.map((a, k) => opt(k, a[0].replace(/的$/, '') + (a[1] === 'leg' ? '（傳奇）' : ''))).join('') + '</select>')).join('') +
-      '</div><div class="gm-row"><span class="gm-note"></span>' + b('gear', '生成裝備', 'hi') + '</div>' +
+      '</div><div class="gm-row"><span class="gm-pv"></span><span class="gm-note"></span>' + b('gear', '生成裝備', 'hi') + '</div>' +
       '<div class="gm-row"><input data-f="item" list="xxGmItems" placeholder="物品名稱（丹藥・材料・妖核道具）"><input data-f="itemN" value="1" inputmode="numeric" style="width:58px">' + b('item', '給予') + '</div>' +
       '<datalist id="xxGmItems">' + itemList().map(q => '<option value="' + esc(q[1]) + '">').join('') + '</datalist>';
   }],
@@ -163,7 +163,7 @@ function css() {
   st.textContent = '#xxGm{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:89;width:min(430px,94vw);max-height:86vh;overflow:auto;display:none;border-radius:12px;background:rgba(24,22,16,.97);border:1px solid rgba(255,216,107,.42);color:#f4ecd8;font:12.5px/1.5 "Noto Serif TC",serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}' +
     '#xxGm.on{display:block}#xxGm .gm-h{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(255,216,107,.25)}#xxGm .gm-h b{flex:1;font-size:14px;color:#ffe7a6}' +
     '#xxGm .gm-b{padding:10px 12px;display:flex;flex-direction:column;gap:8px}#xxGm .gm-tabs{display:flex;gap:4px}#xxGm .gm-tabs button{flex:1}' +
-    '#xxGm .gm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#xxGm .gm-row input:not([style]),#xxGm .gm-row select{flex:1;min-width:0}#xxGm .gm-row .gm-note{flex:1}' +
+    '#xxGm .gm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#xxGm .gm-row input:not([style]),#xxGm .gm-row select{flex:1;min-width:0}#xxGm .gm-row .gm-note{flex:1}#xxGm .gm-pv{flex:none;width:64px;height:64px;border-radius:4px;background:#1c1510}#xxGm .gm-pv :is(canvas,svg){display:block;width:64px;height:64px}' +
     '#xxGm .gm-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}#xxGm .gm-f{display:flex;align-items:center;gap:6px}#xxGm .gm-f span{flex:0 0 52px;color:#cbbd97}#xxGm .gm-f input,#xxGm .gm-f select{flex:1;min-width:0;width:100%}' +
     '#xxGm input,#xxGm select{box-sizing:border-box;padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:#17150f;color:#f6efdd;font:inherit}' +
     '#xxGm button{padding:5px 10px;border-radius:6px;border:1px solid rgba(255,216,107,.4);background:rgba(255,216,107,.12);color:#fbeecb;font:inherit;cursor:pointer}#xxGm button:hover{background:rgba(255,216,107,.24)}' +
@@ -181,7 +181,7 @@ function build() {
     '<div class="gm-tabs">' + Object.keys(TABS).map(k => '<button type="button" data-t="' + k + '">' + TABS[k][0] + '</button>').join('') + '</div><div class="gm-c"></div><div class="gm-msg" role="status"></div></div>';
   for (const ev of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'wheel', 'touchstart']) el.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') toggle(false); }, { passive: true });
   el.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; e.stopPropagation(); if (t.dataset.t) { tab = t.dataset.t; render(); } else if (t.dataset.a) act(t.dataset.a, t); });
-  el.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'cat' || f === 'grade') bases(); if (f === 'target') look(); });
+  el.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'cat' || f === 'grade') bases(); if (tab === 'gear') preview(); if (f === 'target') look(); });
   document.body.appendChild(el);
 }
 const val = f => { const q = el.querySelector('.gm-c [data-f=' + f + ']'); return q ? q.value.trim() : ''; };
@@ -192,10 +192,16 @@ function bases() {
   const g = +val('grade'); el.querySelectorAll('[data-f^=af]').forEach((x, i) => { x.disabled = i >= g; });      // 詞條數＝品階
   el.querySelector('.gm-note').textContent = g > 0 ? GG.GRADES[g].n + '有 ' + g + ' 條詞條' : GG.GRADES[g].n + '沒有詞條';
 }
+/** 將要生成的那一件；款式隨機時只畫該部位的線圖 */
+function preview() {
+  const n = el.querySelector('.gm-pv'), E = XX.equipUi; if (!n) return; const els = [val('el1'), val('el2')].filter(k => k && k !== 'none');
+  n.innerHTML = val('base') !== '' && XX.gearIcons ? XX.gearIcons.tag({ cat: val('cat'), b: +val('base'), g: +val('grade'), q: +val('qual'), els }, 64, { plate: true }) : E && E.glyph ? E.glyph(SLOT[val('cat')] || 'weapon') : '';
+}
+const SLOT = { head: 'head', body: 'body', legs: 'legs', feet: 'feet', mount: 'mount', jewel: 'jewel', artifact: 'artifact', token: 'token' };
 function render() {
   el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tab));
   el.querySelector('.gm-c').innerHTML = '<div class="gm-b" style="padding:0">' + TABS[tab][1]() + '</div>'; say('');
-  if (tab === 'gear') bases(); if (tab === 'player') showInfo();
+  if (tab === 'gear') { bases(); preview(); } if (tab === 'player') showInfo();
 }
 function showInfo() {
   const q = el.querySelector('.gm-info'); if (!q) return;

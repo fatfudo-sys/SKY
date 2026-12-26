@@ -661,7 +661,8 @@ XX.on('enemyHit', (e, dealt) => {
 // 內力修為 N: 打坐 with 吐納心法 while the martial bar is ≥ 99 % full; cap by realm / level (gains only, RC-2)
 const HALL = { x: -12.1, z: -315 }, TEMPLE = { x: -12.4, z: -220.4 }, SHRINE = { x: -181, z: -86 };
 const nearQ = (b, q) => Math.abs(b.x - q.x) < 10 && Math.abs(b.z - q.z) < 10;     // module level: no closure per call (R2-F7)
-function siteMul() {
+const siteMul = () => siteMul0() * (1 + (XX.home && XX.home.cook ? XX.home.cook.medK() : 0));      // 青蓮羹
+function siteMul0() {
   const b = PB(); if (!b) return 1;
   if (XX.aura && XX.aura.effects) return Math.max(0.75, Math.min(3.5, XX.aura.effects(b.x, b.z).cultMul));
   if (XX.zone && XX.zone.id === 'sect') return 1.2;
@@ -1223,6 +1224,7 @@ function setAuraOverride(mult, name) {
   return AURA_OVR;
 }
 function getAuraInfo() {
+  if (XX.home && XX.home.medMul && XX.home.medMul()) return { mult: +lingConc().toFixed(2), name: XX.interior.room.name + '・洞府靈氣' };
   if (AURA_OVR) return { mult: lingConc(), name: AURA_OVR.name || '靈脈' };
   const b = PB();
   if (XX.aura && XX.aura.at && b) {
@@ -1237,7 +1239,9 @@ function getAuraInfo() {
   if (z === 'town') return { mult: .4, name: '煙雨鎮・靈脈末梢' };
   return { mult: 1, name: '山野靈氣' };
 }
+const homeMul = () => { const h = XX.home; return h && h.medMul ? h.medMul() * h.medPlus() : 0; };      // 在自己的洞府裡：看階級、聚靈陣、靜室（99-rq-fac-2-rules.js）
 function lingConc() {
+  const hm = homeMul(); if (hm) return hm;
   if (AURA_OVR) return Math.max(.2, AURA_OVR.mult);
   const b = PB();
   if (XX.aura && XX.aura.effects && b) return XX.aura.effects(b.x, b.z).cultMul;

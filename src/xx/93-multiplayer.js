@@ -81,14 +81,15 @@ function setTokenFor(id, tok) {
 const WPN = { sword: 'sword', sabre: 'sabre', fist: 'fists', spear: 'spear' };
 const HRGB = { white: [.93, .93, .91], lilac: [.74, .62, .9], teal: [.3, .62, .6], blue: [.3, .43, .68], jade: [.55, .82, .72], pink: [.92, .64, .74], indigo: [.26, .28, .52], cyan: [.42, .72, .82], red: [.72, .2, .18], green: [.38, .58, .38], ochre: [.74, .54, .28], black: [.14, .14, .17] };
 function localLook() {
-  // 朋友看到的是一般的低模人物，不是漣月本人：取女子、衣色取與她主色最近的一種（沒改過就是她的素白）
-  const g = 'woman'; let w = 'sword', hue = 'white';
+  // 朋友看到的是一般的低模人物，不是主角本人：性別與年紀照體格，衣色取與主色最近的一種（沒改過就是素白）
+  let g = 'woman', w = 'sword', hue = 'white';
+  try { const I = XX.hero.formInfo((XX.hero.get() || {}).look); g = I.stage === 'child' ? (I.sex === 'm' ? 'boy' : 'girl') : I.sex === 'm' ? 'man' : 'woman'; } catch (e) { /* hero */ }
   try { const l = HERO.look, c = l && l.colors, v = c && c[l.outfit === 'susha' ? 'b_main' : 'a_main'], m = /^#(..)(..)(..)$/.exec(v || ''); if (m) { const a = m.slice(1).map(x => parseInt(x, 16) / 255); let b = 9; for (const k in HRGB) { const q = HRGB[k], d = (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2; if (d < b) { b = d; hue = k; } } } } catch (e) { /* look */ }
   try { w = WPN[XX.realm.weaponType()] || 'sword'; } catch (e) { /* realm */ }
   return g + ',young,robe,' + hue + ',topknot,' + w;
 }
 // where the player is, as far as others are concerned: '' = the shared world, 'solo:…' = a private space (修練塔)
-function space() { try { if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; } catch (e) { /* tower */ } return ''; }
+function space() { try { if (XX.interior && XX.interior.active) return 'solo:' + MP.id; if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; } catch (e) { /* tower */ } return ''; }
 const busyNow = () => (document.hidden || (XX.state !== 'play' && XX.state !== 'dead')) ? 1 : 0;
 
 function localMeta() {
@@ -111,10 +112,11 @@ function localMeta() {
   try {
     if (XX.social && XX.social.party) partyId = XX.social.party().id || '';
   } catch (e) { /* party */ }
+  const at = XX.interior && XX.interior.active ? XX.interior.outside : W;      // inside a room: to everybody else she stands at its door, unseen
   return {
-    x: +(W.x || 0).toFixed(2), y: +(W.y || 0).toFixed(2), z: +(W.z || 0).toFixed(2), yaw: +(W.yaw || 0).toFixed(3),
+    x: +(at.x || 0).toFixed(2), y: +(at.y || 0).toFixed(2), z: +(at.z || 0).toFixed(2), yaw: +(at.yaw || 0).toFixed(3),
     air: W.air ? 1 : 0, mv: +sp.toFixed(2),
-    state: P.dead ? 'dead' : W.fly ? 'fly' : sp > .3 ? 'move' : 'idle',
+    state: P.dead ? 'dead' : XX.boat && XX.boat.netState && XX.boat.netState() ? XX.boat.netState() : W.fly ? 'fly' : sp > .3 ? 'move' : 'idle',
     realm, lv,
     hp: Math.max(0, Math.round(P.hp || 0)), hpMax: Math.max(1, Math.round(P.hpMax || 100)),
     sect, el, weapon, robe, partyId, sp: space(), look: localLook(), busy: busyNow()
@@ -155,6 +157,7 @@ function pushPos(pr, x, y, z, yaw) {
 }
 function addOrUpdatePeer(data) {
   if (!data || !data.id || data.id === MP.id) return null;
+  if (data.look != null) data.look = XX.hero && XX.hero.fixPeerLook ? XX.hero.fixPeerLook(data.look) : '';      // 別人送來的外觀先過同一道檢查
   let pr = MP.peers.get(data.id);
   const ES = XX.enemySys;
   if (!pr) {
@@ -165,7 +168,7 @@ function addOrUpdatePeer(data) {
         x: +data.x || 0, y: +data.y || 0, z: +data.z || 0,
         yaw: +data.yaw || 0, r: 0.45, h: 1.75, frozen: false, glow: 0.35, look: data.look || 'woman,young,white,topknot,sword'
       });
-      ES.figures.push(fig);
+      fig.peer = 1; ES.figures.push(fig);
     }
     const layer = ensureTagLayer();
     let tag = null;
@@ -253,9 +256,9 @@ function stepPeers(dt) {
     const f = pr.fig;
     if (f) {
       f.x = pr.x; f.y = pr.y; f.z = pr.z; f.yaw = pr.yaw; f.air = 0;        // y already contains jumps and flight
-      const run = pr.state === 'fly' ? 0 : Math.min(1.1, sp / 3.2);
+      const boat = /^bt/.test(pr.state), run = boat || pr.state === 'fly' ? 0 : Math.min(1.1, sp / 3.2);
       f.mv += (run - f.mv) * Math.min(1, dt * 10); f.ph += Math.min(step, 2) * 2.4;
-      f.fl = Math.max(0, f.fl - dt * 4); f.pose = dead ? 'kneel' : pr.state === 'fly' ? 'guard' : ''; f.slump = dead ? .5 : 0;
+      f.fl = Math.max(0, f.fl - dt * 4); f.pose = dead ? 'kneel' : boat || pr.state === 'fly' ? 'guard' : ''; f.slump = dead ? .5 : 0;
       f.hide = !show;
       if (show && far < 90) actStep(pr, f, dt);
       if (show && far < 90 && pr.state === 'fly' && !dead && (pr.bladeT -= dt) <= 0) {   // 御劍: the sword under the feet
