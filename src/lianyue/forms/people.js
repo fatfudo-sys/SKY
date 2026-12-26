@@ -1,8 +1,8 @@
 // 有名有姓的人物（道侶與重要人物）：一人一筆資料，疊在體格（male.js／female.js）上。做法與欄位說明見 docs/modules/figures-form.md「人物表」。
 //   用法：createAvatar({ look: { form: 'p_fang' }, weapon: PEOPLE.fang.weapon })；不會出現在創角清單（FORMS 裡不可列舉）。
-//   欄位：name、age（一律 20 以上）、base 底子體格、H 目標身高（公尺，省略＝身型算出多少就多少）、build 身型倍率（同 builds.js 的一列）、
+//   欄位：name、age（一律 20 以上；唯一的例外是十四歲的趙小安：永遠童身童裝、不進情緣）、base 底子體格、H 目標身高（公尺，省略＝身型算出多少就多少）、build 身型倍率（同 builds.js 的一列）、
 //         face 臉型（同 face_presets.js 的一列；lids／brow／nose／lips 可以寫代號，也可以直接寫一組自己的數值；mark、beard、age 寫代號）、
-//         colors 色槽、hair／outfit 自己的零件 [名稱, 部位, 色槽]（或寫現成代號）、props 隨身物的部位、stance 站姿、gesture 小動作、clips 其他要換的動作、weapon 兵器。
+//         colors 色槽、hair／outfit 自己的零件 [名稱, 部位, 色槽]（或寫現成代號）、moreHair／more 同一人的其他髮型／衣裳、props 隨身物的部位、stance 站姿、gesture 小動作、clips 其他要換的動作、weapon 兵器。
 import { applyBuild } from './builds.js';
 import { lid } from './features.js';
 import { SQUARE } from './face_presets.js';
@@ -133,7 +133,7 @@ export const PEOPLE = {
       nose: { name: '小安', h: 0.92, wide: 1.12, wing: 0.5, bridge: 0.70, up: 0.0022 }, lips: { name: '小安', w: 1.26, up: 0.90, lo: 1.0, curve: 3.8, bow: 0.5, grin: 3.4 }, mark: 'k_sun', paint: { blush: 0.22, nose: 0.6 } },
     colors: { skin: '#f6d3b2', hair: '#3a2a20', hairTip: '#5c4230', iris: '#6a4a2c', a_main: '#ebe6d6', a_teal: '#8aa65a', a_navy: '#b38b4e', hairband: '#c2a064', gold: '#8a5a34' },
     hair: ['沖天小髻', 'p_zhao:hair', ['hairband']], outfit: ['短褐與掃帚旗', 'p_zhao:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']], more: { fixed: ['旗上的字補好了', 'p_zhao:fixed', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']] },
-    stance: 'p_zhao_idle', gesture: 'p_zhao_cheer', clips: { walk: 'p_zhao_walk', run: 'p_zhao_run', talk: 'p_zhao_talk', guard: 'p_zhao_guard', palm: 'p_zhao_palm' }, weapon: null },
+    stance: 'p_zhao_idle', gesture: 'p_zhao_cheer', clips: { walk: 'p_zhao_walk', run: 'p_zhao_run', talk: 'p_zhao_talk', guard: 'p_zhao_guard', palm: 'p_zhao_palm' }, weapon: { id: 'mujian', tier: 0 } },
 };
 { const { zhou } = PEOPLE; PEOPLE.zhoux = { ...zhou, hair: ['墨方巾', 'p_zhou:fhair', zhou.hair[2]], outfit: ['鴿灰長衫', 'p_zhou:fake', zhou.outfit[2]], stance: 'p_zhoux_idle', gesture: 'p_zhoux_turn', clips: { walk: 'p_zhoux_walk' }, noBlink: true }; }
 

@@ -715,6 +715,8 @@ function bWeapon(M, S, d, Q) {
     });
   } else if (wp === 'brush') {      // 巨大陣筆：筆頭朝下當杖拄
     xfInto(M, LOC, null, t => { tube(t, [[0, -.62, 0], [0, .86, 0]], [.017, .015], Q.small ? 6 : 4, WP, { slot: SL.dark }); tube(t, [[0, -.68, 0], [0, -.60, 0]], [.030, .022], 6, WP, { slot: SL.accent }); loft(t, [[-.67, .026], [-.76, .044], [-.86, .030], [-.96, .003]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 8 : 5, { slot: SL.dark }); if (!Q.far) blob(t, [0, .88, 0], .022, .026, .022, 6, 4, WP, { slot: SL.accent }); });
+  } else if (wp === 'flag') {       // 綁在掃帚上的旗（趙小安）
+    xfInto(M, LOC, null, t => { tube(t, [[0, -.66, 0], [0, 1.02, 0]], [.012, .010], Q.small ? 5 : 3, WP, { slot: SL.wood }); loft(t, [[-.48, .018], [-.66, .036], [-.84, .070]].map(([y, r]) => ({ c: [0, y, 0], rx: r, rz: r, w: WP })), Q.small ? 6 : 4, { slot: SL.wood }); const pane = (x, y, a, b, z, slot) => loft(t, [y - b, y + b].map(v => ({ c: [x, v, 0], rx: a, rz: z, w: WP })), 4, { slot }); pane(-.25, .80, .25, .18, .005, SL.outer); if (!Q.far) { pane(-.25, .62, .24, .02, .008, SL.trim); pane(-.23, .88, .10, .012, .010, SL.dark); pane(-.23, .80, .08, .012, .010, SL.dark); pane(-.25, .72, .045, .05, .010, SL.dark); } });
   } else if (wp === 'fan') {
     xfInto(M, LOC, null, t => {
       tube(t, [[0, -.02, 0], [0, .26, 0]], [.012, .008], 4, WP, { slot: SL.dark, fl: FL.FANC, flat: 1.8 });
@@ -1431,7 +1433,7 @@ function upload(M) {
 // ====================================================================================================
 const C_ = { tP: 0, tY: 1, hP: 2, hY: 3, aLp: 4, aRp: 5, aLr: 6, aRr: 7, lLp: 8, lRp: 9, sk: 10, dy: 11, fz: 12, fx: 13, eL: 14, eR: 15, wL: 16, wR: 17, kL: 18, kR: 19, ik: 20, hx: 21 };
 const NCH = 25;      // 22 trunk roll, 23 / 24 left / right thigh turned out (only the poses of 99-zq-react-2-pose.js use them)
-const POLE = { spear: 1, staff: 1, ironStaff: 1, ringStaff: 1 };
+const POLE = { spear: 1, staff: 1, ironStaff: 1, ringStaff: 1, flag: 1 };
 function poseEval(an, u, t, head, desc, c, ikm, cmb) {
   const old = desc.body === 'e', sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, pole = !!POLE[(desc.gear || NOGEAR).weapon];
   let tP = old ? .16 : 0, tY = 0, hP = old ? -.12 : 0, hY = clamp(head, -1.1, 1.1), aLp = .05, aRp = .05, aLr = .06, aRr = -.06, lLp = 0, lRp = 0, sk = 0, dy = 0, fz = 0, fx = 0;

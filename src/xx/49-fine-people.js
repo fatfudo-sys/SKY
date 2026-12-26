@@ -18,12 +18,12 @@
   const FK = () => XX.figKit && XX.figKit.LOOKS;
   function register(id, d) { const r = REG[id] = Object.assign(REG[id] || { id }, d); farMade[id] = 0; return r; }
   const farMade = {};
-  /** 遠看版的 figKit 描述（鍵 'fine:<id>'）：人物表載入後再做一次，身高、膚、髮、眼、衣色都取自精緻版 */
+  /** 遠看版的 figKit 描述（鍵 'fine:<id>'；r.alt() 說現在是另一個樣子時用 r.fars[樣子]，鍵再加 ':<樣子>'）：人物表載入後再做一次，身高、膚、髮、眼、衣色都取自精緻版 */
   function farKey(id) {
-    const T = FK(), r = REG[id], L = lib(), want = L ? 2 : 1, key = 'fine:' + id; if (!T || !r || !r.far) return null; if (farMade[id] === want) return key; farMade[id] = want;
-    const D = data(id) || {}, C = D.colors || {}, F = D.far || {}, pick = v => { const [a, b] = String(v).split('|'); return a[0] === '#' ? a : C[a] || b || '#888888'; }, col = {}, src = Object.assign({}, r.far.col, F.col);
+    const T = FK(), r = REG[id], L = lib(), want = L ? 2 : 1; if (!T || !r || !r.far) return null; const v = r.fars && r.alt && r.alt() || '', far = v && r.fars[v] || r.far, key = 'fine:' + id + (v && ':' + v); if (farMade[key] === want) return key; farMade[key] = want;
+    const D = data(id) || {}, C = D.colors || {}, F = D.far || {}, pick = v => { const [a, b] = String(v).split('|'); return a[0] === '#' ? a : C[a] || b || '#888888'; }, col = {}, src = Object.assign({}, far.col, F.col);
     for (const k in src) col[k] = pick(src[k]); if (C.skin || !col.skin) col.skin = C.skin || '#F3D8C4'; if (C.hair || !col.hair) col.hair = C.hair || '#221A1C';
-    T[key] = Object.assign({}, r.far, F, { H: D.H || r.far.H, iris: C.iris || '#5A4632', col, hair: Object.assign({}, r.far.hair, F.hair), robe: Object.assign({}, r.far.robe, F.robe), gear: Object.assign({}, r.far.gear, F.gear) }); return key;
+    T[key] = Object.assign({}, far, F, { H: D.H || far.H, iris: C.iris || '#5A4632', col, hair: Object.assign({}, far.hair, F.hair), robe: Object.assign({}, far.robe, F.robe), gear: Object.assign({}, far.gear, F.gear) }); return key;
   }
   const woman = l => /(^|,)woman(,|$)/.test(l || '');
   /** 這個擁有者是哪一位？不是就回傳 null */
@@ -65,9 +65,24 @@
     far: Object.assign(far('e', 1.72, 'E', { style: 'topknot', beard: 'mid', orn: ['hoodUp'] }, { sash: 1, ribbon: .3, bracer: 'dark' }, { outer: 'a_main|#3C4A75', inner: 'a_navy|#22232C', under: 'a_navy|#22232C', trim: 'a_teal|#4F8F7C', sash: 'a_navy|#22232C', accent: 'a_teal|#4F8F7C', dark: 'a_navy|#22232C', gold: 'gold|#8F9A72' }, { weapon: 'brush', extra: ['cape'] }), { whiteBrows: 1 }) });
   register('yunlan', { name: '雲嵐真人', names: ['雲嵐真人'], stand: { form: 'mElder', hair: 'b_topknot.f_swept', outfit: 'm_plain' },
     far: Object.assign(far('e', 1.71, 'E', { style: 'topknot', beard: 'short', orn: ['pinWood'] }, { sleeve: 'wide', cuff: .22, lobe: .36, sash: 1, ribbon: .4 }, { outer: 'a_main|#F1E5CC', inner: 'a_teal|#93BFDB', under: '#FFFDF6', trim: 'a_teal|#93BFDB', sash: 'a_teal|#93BFDB', accent: 'a_navy|#5B7EA3', gold: 'gold|#D8BD80' }, {}), { girth: 1.12 }) });
+  // 三位的樣子跟著故事走（鍵是髮型／衣裳的代號）。done(支線)、since(主線名, 哪一步)：0 還沒到、1 那一步剛過、2 整段都過了
+  const story = () => tryq(() => XX.saga.state), done = q => !!(story() || { done: {} }).done[q], since = (name, f) => { const G = XX.saga, z = story(); if (!z) return 0; const i = G.main.findIndex(q => q.name === name); if (i < 0 || z.m !== i) return i >= 0 && z.m > i ? 2 : 0; const q = G.main[i], a = z.on[q.id]; return a && (a.s | 0) > (f ? q.steps.findIndex(f) : -1) ? 1 : 0; };
+  // 雲裳：鏡湖望月亭那一夜第一次解下面紗，之後平日仍戴著；虹橋上放走面紗（yun3）就不再戴
+  const yunAlt = () => done('yun3') ? 'bare' : since('鏡湖水祭', t => t.npc === '雲裳@lake_pav') === 1 ? 'open' : '';
+  const yunFar = m => far('f', 1.67, 'F1', { style: 'halfUp', orn: m ? ['mask', 'tieRibbon'] : ['tieRibbon'], end: .5 }, { sleeve: 'wide', cuff: .20, lobe: .36, ribbon: .6, sashW: 1.1, silk: ['outer', 'inner', 'under'], layers: [{ slot: 'under', hem: 'ankle', rHem: .27, amp: .014, pat: 'hem' }, { slot: 'inner', hem: 'shin', rHem: .27, amp: .02 }] }, { outer: 'a_main|#E4ECF7', inner: 'a_teal|#A5C3E2', under: 'a_main|#E4ECF7', trim: 'a_navy|#5A78A4', sash: 'a_navy|#5A78A4', accent: 'hairband|#EA8570', silver: 'gold|#CDD7E4', dark: 'a_main|#E4ECF7' });
+  register('yun', { name: '雲裳', names: ['雲裳'], alt: yunAlt, look: () => ({ form: 'p_yun', hair: 'yun_' + (yunAlt() || 'hair') }), gesture: () => !yunAlt() && since('鏡湖水祭') === 2 ? 'p_yun_veil' : 'p_yun_fix', stand: { form: 'fAdult', hair: 'b_half.f_mid', outfit: 'w_subu' }, far: yunFar(1), fars: { open: yunFar(0), bare: yunFar(0) } });
+  // 慕容凌霄：把金線袍換成米之後（mu4 的第二步起）穿粗布衣，老虎拆下來縫在襟上
+  const PLAIN = { a_navy: '#56607a', a_main: '#d8cfba', a_teal: '#75809a', hairband: '#8a7656' }, muAlt = () => done('mu4') || tryq(() => XX.saga.state.on.mu4.s > 0) ? 'plain' : '';
+  register('mu', { name: '慕容凌霄', names: ['慕容凌霄'], alt: muAlt, look: () => muAlt() ? { form: 'p_mu', outfit: 'mu_plain', hair: 'mu_tied', colors: PLAIN } : { form: 'p_mu' }, stand: { form: 'mYouth', hair: 'b_half.f_mid', outfit: 'm_plain' }, weapon: { id: 'xingque' },
+    far: far('m', 1.84, 'M4', { style: 'ponyHigh', orn: ['crownGold'], tie: 'gold', end: .6 }, { ribbon: .3, sashW: 1.15, layers: LONG }, { outer: 'a_navy|#1F2A4C', inner: 'a_main|#EFE5CF', under: 'a_main|#EFE5CF', trim: 'gold|#C2994C', sash: 'a_main|#EFE5CF', accent: 'gold|#C2994C', gold: 'gold|#C2994C', dark: 'a_navy|#1F2A4C', pibo: 'a_teal|#33467C' }, { weapon: 'jian', sheath: 'back', extra: ['cape'] }),
+    fars: { plain: far('m', 1.84, 'M4', { style: 'ponyHigh', orn: [], end: .6 }, Object.assign({ ribbon: .3 }, PANTS), { outer: PLAIN.a_navy, inner: PLAIN.a_main, under: PLAIN.a_main, trim: PLAIN.a_teal, sash: PLAIN.hairband, accent: PLAIN.hairband, dark: '#3A4152' }, { weapon: 'jian', sheath: 'back' }) } });
+  // 趙小安（十四歲，永遠童裝，不進情緣）：決賽前把旗上「夢」字少的那一橫補好了。揹著掃帚旗，比劃時才拿木劍
+  register('zhao', { name: '趙小安', names: ['趙小安'], look: () => ({ form: 'p_zhao', outfit: since('決戰陸星河') ? 'zhao_fixed' : 'zhao_outfit' }), stand: { form: 'mChild', outfit: 'c_duanhe', hair: 'b_tuft.f_messy' }, weapon: { id: 'mujian' }, poses: { blade: { c: 'guard', free: 1 } },
+    far: { body: 'b', H: 1.50, face: 'B', blob: .45, hair: { style: 'topknot', orn: [] }, robe: { sleeve: 'rolled', sash: 1, ribbon: .24, legs: 1, layers: [{ slot: 'outer', hem: 'knee', rHem: .2, amp: .01, pat: 'hem' }] }, col: { outer: 'a_main|#EBE6D6', inner: 'a_teal|#8AA65A', under: 'a_navy|#B38B4E', trim: 'a_teal|#8AA65A', sash: 'a_teal|#8AA65A', accent: 'hairband|#C2A064', wood: '#A4814A', dark: '#3C4A2C' }, gear: { weapon: 'flag' } } });
   const lib = () => HERO.guests && HERO.guests.lib, data = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] || (id === 'bondf' && (P.bondf || P.bondF))) || null; };
   const known = id => { const L = lib(), P = L && L.PEOPLE; return P && (P[id] ? id : id === 'bondf' && P.bondF ? 'bondF' : null); };
   const lookOf = (id, o) => { const r = REG[id], k = known(id), l = typeof r.look === 'function' ? r.look(o) : r.look || (k ? { form: 'p_' + k } : r.stand), D = data(id), more = D && typeof D.lookOf === 'function' ? D.lookOf(o) : null; return more ? Object.assign({}, l, more) : l; };
+  const gestOf = id => { const g = REG[id].gesture; return g ? g() : (data(id) || {}).gesture; }, sigOf = (id, o) => JSON.stringify(lookOf(id, o));
   const armsOf = (id, o) => { const D = data(id), w = D && D.weapon !== undefined ? D.weapon : REG[id].weapon; return typeof w === 'function' ? w(o) : w || null; };
 
   // ===================================================================================================
@@ -109,7 +124,7 @@
     const W = pick(), q = Q(), slow = CFG.slowMs && now() < slowUntil && !stage; let left = slow ? (talking() ? 1 : 0) : cast2() ? q.scene : q.n;
     const go = new Set(); for (const w of W) if (left > 0 && w.near && !slowOut(w, slow)) { go.add(w); left--; } for (const w of W) if (left > 0 && !go.has(w) && w.hold) { go.add(w); left--; }
     for (const s of SLOT.values()) if (s.o && ![...go].some(w => w.id === s.id && w.o === s.o)) s.live = false;
-    for (const w of go) { const s = SLOT.get(w.id); if (!s || !s.g) continue; if (s.o && s.o !== w.o && s.k > 0) { s.live = false; continue; } if (!s.live) { s.o = w.o; s.R = w.R; s.live = true; s.since = XX.time; LOG.swaps++; } }
+    for (const w of go) { const s = SLOT.get(w.id); if (!s || !s.g) continue; if (s.sig !== sigOf(w.id, w.o) && !w.tk) { s.live = false; if (s.k <= 0) drop(s); continue; } /* 故事走到這裡，換了一身：淡出、重做 */ if (s.o && s.o !== w.o && s.k > 0) { s.live = false; continue; } if (!s.live) { s.o = w.o; s.R = w.R; s.live = true; s.since = XX.time; LOG.swaps++; } }
     // 先做起來：會用到的最近一位；記憶體滿了先請最久沒用的離開
     const need = W.filter(w => w.d < q.pre || w.tk || w.near || go.has(w)).slice(0, q.cache); for (const w of need) { const s = SLOT.get(w.id); if (s) s.used = now(); }
     if (!building && HERO.ready && !(HERO.studio) && document.visibilityState !== 'hidden') { const w = need.find(w => !(SLOT.get(w.id) && SLOT.get(w.id).g) && !(SLOT.get(w.id) && SLOT.get(w.id).bad > now())); if (w && make1(w.id, w.o, need)) return; }
@@ -120,11 +135,11 @@
   function drop(s) { if (s.g) { HERO.guests.drop(s.g); LOG.evict++; } SLOT.delete(s.id); }
   function make1(id, o, need) {
     const q = Q(), have = [...SLOT.values()].filter(s => s.g); if (have.length >= q.cache) { const old = have.filter(s => !s.live && s.k <= 0 && !need.some(w => w.id === s.id)).sort((a, b) => a.used - b.used)[0]; if (!old) return false; drop(old); }
-    const s = SLOT.get(id) || { id, k: 0, live: false, o: null, bad: 0, tries: 0 }; SLOT.set(id, s); s.used = now(); s.lod = q.lod; building = id;
+    const s = SLOT.get(id) || { id, k: 0, live: false, o: null, bad: 0, tries: 0 }; SLOT.set(id, s); s.used = now(); s.lod = q.lod; building = id; const sig = sigOf(id, o);
     HERO.guests.make({ look: lookOf(id, o), weapon: armsOf(id, o), level: q.lod, progress: k => { s.progress = k; }, stopIf: () => SLOT.get(id) !== s || !CFG.on || now() - s.used > 6000 }).then(g => {
       building = null; if (!g) { s.bad = now() + 1500; selT = 0; return; }      // 換裝讓路，或做到一半人已經走遠：先做別人
       if (SLOT.get(id) !== s) { HERO.guests.drop(g); return; }
-      s.g = g; LOG.built++; LOG.ms.push([id, g.ms]); if (LOG.ms.length > 20) LOG.ms.shift(); const m = REG[id].moves || (data(id) || {}).moves; if (m) g.av.setMoves(m); g.av.fairy.anim.seed = 3 + 11 * Object.keys(REG).indexOf(id); s.head = headY(g); selT = 0;
+      s.g = g; s.sig = sig; LOG.built++; LOG.ms.push([id, g.ms]); if (LOG.ms.length > 20) LOG.ms.shift(); const m = REG[id].moves || (data(id) || {}).moves; if (m) g.av.setMoves(m); g.av.fairy.anim.seed = 3 + 11 * Object.keys(REG).indexOf(id); s.head = headY(g); selT = 0;
     }, e => { building = null; s.bad = now() + (++s.tries < 3 ? 5e3 : 1e9); LOG.fail++; XX.logErr('finePeople.make:' + id, e); });
     return true;
   }
@@ -169,7 +184,7 @@
     if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
     const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;
     // 自己的小動作：近處、閒站、沒在說話時，隔一陣子做一次（PEOPLE[id].gesture）；收到喜歡的禮物也做
-    if (k === 'idle' && !hot) { const gs = (data(s.id) || {}).gesture; if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { if (a.holding === 'hand' && !kept(s)) { if (a.stance !== 'sheathed') a.sheathe(); base(s, 'idle'); return k; } s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; a.play(gs, { fade: .4 }); return k; } }
+    if (k === 'idle' && !hot) { const gs = gestOf(s.id); if (gs && (s.want || !talking() && distOf(o) < 8 && RT > (s.gT || (s.gT = RT + 5 + RAND(s) * 6)))) { if (a.holding === 'hand' && !kept(s)) { if (a.stance !== 'sheathed') a.sheathe(); base(s, 'idle'); return k; } s.want = false; s.gT = RT + 17 + RAND(s) * 15; s.one = 'gesture'; s.clip = 'gesture'; a.play(gs, { fade: .4 }); return k; } }
     if (c.loop) { base(s, p.c, p.armed); return k; }
     if (s.clip !== p.c || p.loop && !a.busy) { if (p.armed && a.weapon && a.holding !== 'hand' && (k === 'hurt' || k === 'dodge')) a.grip(); s.clip = ''; play(s, p.c); if (k === 'hurt' || k === 'dodge') s.one = k; }
     if (p.at && s.clip === p.c && a.fairy.anim.clip === c || p.at && a.busy) a.fairy.anim.speed = a.fairy.anim.time >= p.at ? 1e-4 : 1; return k;
