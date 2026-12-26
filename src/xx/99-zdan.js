@@ -272,8 +272,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   // ---------------------------------------------------------------------------------------------
   const MEN = {
     peak: { n: '青藜長老', title: '雲夢宗・丹峰長老', look: 'man,old,teal,topknot,staff', idle: ['「火是藥的影子。你盯著火，藥就跑不了。」', '「清荷那丫頭，炸了我七口爐子。第八口，她煉成了。」'] },
-    guild: { n: '沈百味', title: '青州城・丹師公會會長', look: 'man,stocky,ochre,bun,fan', idle: ['「凡、黃、玄、地、天，五品五塊牌。青州城裡掛得起地品的，一隻手數得完。」', '「行情一刻三變，手裡有丹，心裡不慌。」'] },
-    zong: { n: '竹九齡', title: '碧竹丹宗・掌爐長老', look: 'man,old,white,topknot,staff', idle: ['「赤爐師弟開爐靠緣分，我開爐靠地脈。都不太可靠。」', '「天階丹成，山會響一聲。我守爐四十年，聽過九次。」'] }
+    guild: { n: '沈百味', title: '青州城・丹師公會分會長', look: 'man,stocky,ochre,bun,fan', idle: ['「凡、黃、玄、地、天，五品五塊牌。青州城裡掛得起地品的，一隻手數得完。」', '「行情一刻三變，手裡有丹，心裡不慌。」'] },
+    zong: { n: '竹九齡', title: '碧竹丹宗宗主', look: 'man,old,white,topknot,staff', idle: ['「赤爐師弟開爐靠緣分，我開爐靠地脈。都不太可靠。」', '「天階丹成，山會響一聲。我守爐四十年，聽過九次。」'] }
   };
   const spot = id => {
     const v = V[id], m = MEN[id]; if (m.p) return m.p;

@@ -92,7 +92,7 @@ const near = (p, i, n, r) => {             // i-th of n points on a ring round p
 const LOOK = {                            // name: [title, look, duel kit]
   林岫: ['雲夢執劍師姐', 'woman,young,white,topknot,sword', 'sw'], 蘇清荷: ['丹房師姐', 'woman,young,teal,topknot', 'mo'], 方遠: ['外門師兄', 'man,young,blue,topknot,sword', 'jw'], 白芷: ['內門師姐', 'woman,young,lilac,topknot,fan', 'mu'],
   趙小安: ['外門師弟', 'boy,young,white,headband', 'jw'], 雲裳: ['接引師姐', 'woman,young,teal,veil,fan', 'jn'], 慕容凌霄: ['慕容世家少主・內門弟子', 'man,young,indigo,gold,topknot,sword', 'sw'],
-  玄松長老: ['雲夢宗長老', 'man,old,grey,topknot', 'jn'], 墨長老: ['藏經塔守閣長老', 'man,old,indigo,topknot', 'jn'], 玄霜仙子: ['玄霜峰主', 'woman,white,silver,sword', 'sw'], 周執事: ['外門庶務執事', 'man,grey,topknot,robe', 'jn']
+  玄松長老: ['雲夢宗長老', 'man,old,grey,topknot', 'jn'], 墨長老: ['藏經塔守閣長老', 'man,old,indigo,topknot', 'jn'], 雲嵐真人: ['雲夢宗主', 'man,old,white,gold,topknot', 'sw'], 赤陽長老: ['丹器峰峰主', 'man,big,red,sword', 'jn'], 玄霜仙子: ['劍峰峰主', 'woman,white,silver,sword', 'sw'], 周執事: ['外門庶務執事', 'man,grey,topknot,robe', 'jn']
 };
 const RES = {};                           // name → { title, look, at, idle:[…], when(S) }
 const FOLK = {};                          // name → pos() of people who already stand somewhere
@@ -330,7 +330,7 @@ if (XX.ui && typeof XX.ui.talk === 'function') {
   const orig = XX.ui.talk;
   XX.ui.talk = function (d) {
     try {
-      if (d && d.id !== 'saga' && FOLK[d.name] && live() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
+      if (d && d.id !== 'saga' && d.id !== 'shifu' && FOLK[d.name] && live() && !/・勝|・敗/.test(String(d.text || '')) && !(XX.ui.talkOpen && XX.ui.talkOpen())) {
         const id = wantTalk(d.name);
         const m = menuFor(d.name).filter(c => !id || c.label !== '？' + QI[id].name), own = d.choices || [];
         let at = 0; while (at < own.length && /^[！？]/.test(own[at].label || '')) at++;                 // the person's own main line stays on top
@@ -685,6 +685,7 @@ function whoNow(npc) {
 function marks() {
   for (const k in MARK) delete MARK[k]; for (const r of STAY) r.stay = false; STAY.clear(); if (!live()) return;
   for (const q of available()) { const w = whoNow(q.giver); if (w.pos && !w.pos.hid && !w.moved) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
+  { const n = XX.shifu && XX.shifu.mark && XX.shifu.mark(); if (n) { const w = whoNow(n); if (w.pos && !w.pos.hid) MARK[n] = { g: '！', name: n, pos: w.pos }; } }      // 師父有事找你（99-zs-shifu）
   for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = whoNow(s.npc); if (w.pos && w.pos.rec) { w.pos.rec.stay = true; STAY.add(w.pos.rec); } if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
 }
 const css = document.createElement('style');

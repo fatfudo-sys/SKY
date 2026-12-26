@@ -61,6 +61,7 @@ let MODS = {};                    // additive percentages gathered from passive 
 const HOOKS = { dmg: [], critCh: [], critDmg: [], hit: [], crit: [], kill: [], hurt: [], cast: [], tick: [] };
 const D = PL.d = {};              // derived stats (XX.player.d)
 C.modSources = C.modSources || [];
+C.hookSources = C.hookSources || [];      // [99-zs-shifu] () => { hit, crit, critCh, dmg, hurt, kill, cast, tick … } | null：recalc 每次清空 HOOKS 之後重新接上
 // [skill prof] 熟練 hook: sk → { mult, cd, cost, range, chance, dur } (fractions); set by 64-skill-prof
 const PF0 = { mult: 0, cd: 0, cost: 0, range: 0, chance: 0, dur: 0 };
 const PFH = sk => { const f = C.profHook; if (!f || !sk) return PF0; try { return f(sk) || PF0; } catch (e) { return PF0; } };   // [XX town] () => mods object, summed into MODS by recalc (gear, town buffs)
@@ -120,6 +121,7 @@ function recalc() {
   for (const b of PL.buffs) { addMods(b.mods, 1); if (b.def) bindHooks(b.def, b.k, 0); }
   // [XX town] extra flat / percentage sources (town gear 佩刀・衣 and town buffs, 85-town-life.js): functions returning a mods object
   for (const f of C.modSources) { try { addMods(f()); } catch (e) { XX.logErr('combat.modSource', e); } }
+  for (const f of C.hookSources) { try { const d = f(); if (d) bindHooks(d, 1, 0); } catch (e) { XX.logErr('combat.hookSource', e); } }
   for (const st of PL.statuses) { const f = P_STATUS_MODS[st.id]; if (f) addMods(f, st.stacks); }
   // synergies (two passes: resonance depends on comprehension)
   const base = RL ? RL.baseStat() : 10 + allBonus(PL.lv);
