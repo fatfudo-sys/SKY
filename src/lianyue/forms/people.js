@@ -12,6 +12,9 @@ import '../people/clips_su.js';
 import '../people/clips_bai.js';
 import '../people/clips_men.js';
 import '../people/clips_mei.js';
+import '../people/clips_zhou.js';
+import '../people/clips_mo.js';
+import '../people/clips_yun.js';
 import { FEAR } from '../people/clips_fear.js';
 
 export const PEOPLE = {
@@ -80,7 +83,59 @@ export const PEOPLE = {
       nose: { name: '青梅', h: 0.88, wide: 0.92, wing: 0.2, bridge: 0.78, up: 0.0016 }, lips: { name: '青梅', w: 1.18, up: 0.90, lo: 1.04, curve: 3.4, bow: 0.8 }, mark: 'k_fang', paint: { blush: 0.26, plane: 0.5, lipC: '#e88878', lip: 0.70 } },
     colors: { skin: '#fbe2cd', hair: '#4a2f24', hairTip: '#6d4634', iris: '#3f7299', a_main: '#eef1f4', a_teal: '#7f98b4', a_navy: '#4a6484', hairband: '#3e63a0', gold: '#8fab62', silver: '#cfd6e2' },
     hair: ['藍帶高馬尾', 'p_bondf:hair', ['hairband']], outfit: ['藍灰短褂', 'p_bondf:outfit', ['a_teal', 'a_main', 'a_navy', 'hairband', 'gold', 'silver']], stance: 'p_bondf_idle', gesture: 'p_bondf_band', weapon: { id: 'tongxing', tier: 0 } },
+  /* 周執事：管了二十年帳。長方臉、兩道深法令紋、八字鬍、細長的眼從鏡框上緣看人 */
+  zhou: { name: '周執事', age: 45, base: 'mAdult', H: 1.79, build: { sh: 0.955, ch: 0.93, wa: 0.96, hp: 0.965, dp: 0.95, lm: 0.92, arm: 1.02, nk: 0.90 },
+    face: { shape: { apple: 0, inner: 3.6, socket: 4.8, zygoma: 3.6, brow: 3.0, nasion: 3.8, hollow: 3.2, chin: 3.2, chinW: 13, groove: 2.6, jaw: 1.6, naso: 1.5, bagz: 1.3, jowl: 1.2 }, long: 1.115, chin: 1.36, jaw: 1.005, cheek: 0.955, temple: 0.985, edge: -0.006, gap: -0.0006, eyeK: 0.87, low: 0.4, hair: { up: 0.0060, peak: 0.4 }, square: SQUARE, ear: 1.08,
+      lids: { name: '周執事', ...lid(-18.6, -1.4, 22.0, -1.0, 7.0, 0.46, 6.8, 0.54), iris: [10.4, 11.0], crease: 3.0, close: 5.0, lash: [1.0, 0.3, 0.6, 0.3] },
+      brow: { name: '周執事', path: [[-16.0, 24.6], [-8, 26.6], [1, 27.6], [11, 26.6], [20, 23.0], [29, 17.4]], half: 1.30, soft: 0.5 },
+      nose: { name: '周執事', h: 1.10, wide: 0.98, wing: 0.7, bridge: 1.16 }, lips: { name: '周執事', w: 1.02, up: 0.70, lo: 0.82, curve: -0.2, bow: 0.5 }, beard: 'h_tash', age: 'a_mid', paint: { blush: 0.03, plane: 1.1, contour: 0.26, cheek: 0.52, lip: 0.56, lipC: '#b87866', nose: 0.95, stubble: 0.10, fold: 1.25, bag: 1.2, wrinkle: 1.6 } },
+    colors: { skin: '#e8c9ab', hair: '#3a393d', hairTip: '#77777d', brow: '#4a484c', iris: '#5b4a3c', a_main: '#b4b8bf', a_navy: '#2e2f3a', a_teal: '#b93a2c', hairband: '#b93a2c', gold: '#b99a5e' },
+    hair: ['墨方巾', 'p_zhou:hair', ['a_navy', 'hairband']], outfit: ['鴿灰長衫', 'p_zhou:outfit', ['a_main', 'a_navy', 'a_teal', 'hairband', 'gold']], stance: 'p_zhou_idle', gesture: 'p_zhou_collar', clips: { walk: 'p_zhou_walk', run: 'p_zhou_run', talk: 'p_zhou_talk' }, weapon: null },
+  /* 墨長老：陣堂長老。深目鷹鼻、白眉黑鬚，眼從眉下抬起來看人 */
+  mo: { name: '墨長老', age: 68, base: 'mElder', H: 1.72, build: { sh: 1.03, ch: 1.02, wa: 0.98, hp: 0.98, dp: 1.02, lm: 0.96, nk: 0.94 },
+    face: { shape: { apple: 0, inner: 6.2, socket: 8.2, brow: 7.4, hollow: 5.4, zygoma: 5.8, nasion: 5.4, chin: 4.4, chinW: 11, groove: 3.0, jaw: 2.4, naso: 2.0, bagz: 2.4, jowl: 1.6 }, long: 1.075, chin: 1.10, jaw: 0.980, cheek: 0.985, temple: 0.965, edge: -0.008, gap: -0.0012, eyeK: 0.86, ear: 1.10,
+      lids: { name: '墨長老', ...lid(-19.0, -3.2, 21.6, 2.2, 6.2, 0.56, 7.8, 0.50), iris: [9.8, 10.4], crease: 2.4, close: 5.0, lash: [1.0, 0.4, 0.6, 0.2] },
+      brow: { name: '墨長老', path: [[-18.0, 17.2], [-9, 20.2], [1, 24.0], [12, 27.2], [22, 27.6], [32, 23.6]], half: 2.5, soft: 0.3, tufts: [[0.30, 3.0, 2.0], [0.48, 3.8, 3.4], [0.66, 4.2, 5.4], [0.82, 3.4, 6.6]] },
+      nose: { name: '墨長老', h: 1.12, wide: 0.98, wing: 1.1, bridge: 1.34 }, lips: { name: '墨長老', w: 0.98, up: 0.78, lo: 0.90, curve: -1.6, bow: 0.4 }, beard: 'h_goat', age: 'a_deep', paint: { blush: 0, plane: 1.3, contour: 0.50, cheek: 0.95, lip: 0.50, lipC: '#a06a5c', fold: 1.5, bag: 2.2, shadow: 0.70, wrinkle: 3.0 } },
+    colors: { skin: '#d9b79a', hair: '#2a2a32', hairTip: '#6d6f7a', brow: '#f0efec', iris: '#3a4a48', a_navy: '#22232c', a_main: '#3c4a75', a_teal: '#4f8f7c', hairband: '#3f7a68', gold: '#8f9a72' },
+    hair: ['墨色兜帽', 'p_mo:hair', ['a_navy', 'a_teal']], outfit: ['滴墨斗篷', 'p_mo:outfit', ['a_navy', 'a_main', 'a_teal', 'hairband', 'gold']], stance: 'p_mo_idle', gesture: 'p_mo_tap', clips: { cane_idle: 'p_mo_idle' }, weapon: { id: 'zhenbi', tier: 0 }, inHand: true },
+  /* 雲嵐真人：雲嵐宗掌門。圓臉瞇眼、短白鬚、鬆鬆一個髻，額上常有一點沾到的顏料 */
+  yunlan: { name: '雲嵐真人', age: 60, base: 'mElder', H: 1.71, build: { sh: 1.10, ch: 1.10, wa: 1.13, hp: 1.06, dp: 1.13, lm: 1.05, nk: 1.03, stoop: 0.12 },
+    face: { shape: { hollow: 0, apple: 4.0, inner: 3.6, zygoma: 1.4, socket: 3.6, brow: 2.8, jowl: 3.0, chinW: 15, chin: 2.6, jaw: 0.4, naso: 1.5, bagz: 2.0 }, long: 0.985, chin: 1.46, jaw: 1.150, cheek: 1.060, temple: 1.005, edge: 0.004, gap: 0.0010, ear: 1.20, eyeK: 0.92, low: -2.0, calm: true,
+      lids: { name: '雲嵐', ...lid(-18.0, -2.6, 21.0, -1.6, 6.0, 0.50, 3.8, 0.52), iris: [10.8, 11.4], crease: 4.0, close: 3.8, lash: [1.05, 0.7, 0.6, 0.4] },
+      brow: { name: '雲嵐', path: [[-15.0, 24.8], [-8, 27.4], [0, 28.8], [9, 27.6], [18, 23.4], [26, 17.0]], half: 1.90, soft: 0.8, hang: [[9, 3.5], [6, 5]] },
+      nose: { name: '雲嵐', h: 0.96, wide: 1.26, wing: 1.8, bridge: 0.92 }, lips: { name: '雲嵐', w: 1.10, up: 0.86, lo: 0.98, curve: 3.0, bow: 0.6 }, beard: 'h_short', age: 'a_mid', paint: { blush: 0.24, plane: 0.8, contour: 0.16, cheek: 0.20, lip: 0.62, lipC: '#cf8a76', fold: 1.15, bag: 1.9, wrinkle: 2.7 } },
+    colors: { skin: '#f2d2b6', hair: '#e2e2df', hairTip: '#f5f4ef', brow: '#bdb9b0', iris: '#6d8193', a_main: '#f1e5cc', a_teal: '#93bfdb', a_navy: '#5b7ea3', hairband: '#d9b56a', gold: '#d8bd80' },
+    hair: ['鬆髻插筆', 'p_yunlan:hair', ['hairband', 'leather']], outfit: ['雲團大袖', 'p_yunlan:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']], stance: 'p_yunlan_idle', gesture: 'p_yunlan_draw', clips: { talk: 'p_yunlan_talk' }, weapon: null },
+  /* 雲裳：接引弟子。柔長的臉、垂著的眼尾；左頰一道水紋似的淡疤，平日罩著面紗。不是情緣對象 */
+  yun: { name: '雲裳', age: 25, base: 'fAdult', H: 1.67, build: { sh: 0.955, ch: 0.96, wa: 0.94, hp: 0.98, dp: 0.95, lm: 0.94, arm: 1.02, nk: 0.92, head: 0.965 },
+    face: { shape: { apple: 1.4, inner: 2.4, zygoma: 1.2, socket: 3.2, hollow: 0.4, chin: 2.2, chinW: 8, groove: 1.8 }, long: 1.075, chin: 1.06, jaw: 0.965, cheek: 0.955, temple: 0.960, edge: 0.002, gap: 0.0006, low: -1.0, one: { k_wavescar: 1 },
+      lids: { name: '雲裳', ...lid(-18.6, -0.6, 23.2, -3.4, 9.0, 0.43, 8.6, 0.58), iris: [11.8, 12.6], crease: 5.0, close: 6.8, lash: [1.05, 0.9, 1.0, 0.8] },
+      brow: { name: '雲裳', path: [[-17.5, 25.6], [-9, 26.6], [1, 27.0], [12, 25.6], [22, 22.4], [32, 17.0]], half: 1.10, soft: 0.9 },
+      nose: { name: '雲裳', h: 0.98, wide: 0.86, wing: 0.15, bridge: 1.02 }, lips: { name: '雲裳', w: 0.92, up: 1.12, lo: 1.24, curve: 1.8, bow: 1.0 }, mark: 'k_wavescar', paint: { blush: 0.12, plane: 0.60, lip: 0.72, lipC: '#dd8a80', shadow: 0.22 } },
+    colors: { skin: '#fff0e6', hair: '#17181f', hairTip: '#2a2d3c', iris: '#5b7896', a_main: '#e4ecf7', a_teal: '#a5c3e2', a_navy: '#5a78a4', hairband: '#ea8570', gold: '#cdd7e4', silver: '#d3dbe8' },
+    hair: ['紙船面紗', 'p_yun:hair', ['hairband', 'silver']], moreHair: { open: ['解開的面紗', 'p_yun:open', ['hairband', 'silver']], bare: ['不戴面紗', 'p_yun:bare', ['hairband', 'silver']] }, outfit: ['紙船帆袖', 'p_yun:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']],
+    stance: 'p_yun_idle', gesture: 'p_yun_veil', clips: { palm: 'p_yun_palm', guard: 'p_yun_guard' }, weapon: null },
+  /* 慕容凌霄：愛面子的世家少爺。尖下巴、鳳眼、斜飛的眉。後來換了粗布衣，人還是那個人。不是情緣對象 */
+  mu: { name: '慕容凌霄', age: 22, base: 'mYouth', H: 1.84, build: { leg: 0.024, sh: 1.03, ch: 0.98, wa: 0.93, hp: 0.95, dp: 0.95, lm: 0.95, arm: 1.01, nk: 0.94, head: 0.98 },
+    face: { shape: { apple: 0.4, inner: 3.0, socket: 4.0, zygoma: 3.0, brow: 3.4, nasion: 3.6, hollow: 1.4, chin: 3.4, chinW: 7, groove: 2.4, jaw: 1.4 }, long: 1.080, chin: 1.03, jaw: 0.935, cheek: 0.970, temple: 0.985, edge: 0.001, gap: -0.0004, eyeK: 1.0, low: 0.2,
+      lids: { name: '慕容', ...lid(-19.6, -4.6, 24.0, 6.8, 8.6, 0.62, 7.6, 0.42), iris: [11.0, 11.8], crease: 3.0, close: 6.2, lash: [1.15, 1.6, 0.6, 0.6] },
+      brow: { name: '慕容', path: [[-16.5, 19.6], [-8.5, 22.0], [1, 25.4], [12, 29.6], [21, 32.4], [31.5, 32.6]], half: 1.65, soft: 0.2 },
+      nose: { name: '慕容', h: 1.05, wide: 0.86, wing: 0.15, bridge: 1.16, up: 0.0006 }, lips: { name: '慕容', w: 0.96, up: 0.86, lo: 0.96, curve: 0.9, bow: 1.2 }, paint: { blush: 0.05, plane: 1.0, contour: 0.10, lip: 0.62, lipC: '#c0675f', shadow: 0.34 } },
+    colors: { skin: '#fbe4d2', hair: '#0f0f14', hairTip: '#1c1d28', iris: '#a9762c', a_navy: '#1f2a4c', a_main: '#efe5cf', a_teal: '#33467c', hairband: '#8a7656', gold: '#c2994c', jade: '#9fc9b4' },
+    hair: ['金冠高馬尾', 'p_mu:hair', ['gold', 'jade']], moreHair: { tied: ['布條高馬尾', 'p_mu:tied', ['hairband']] }, outfit: ['藏青金線袍', 'p_mu:outfit', ['a_navy', 'a_main', 'a_teal', 'gold', 'jade']], more: { plain: ['粗布衣', 'p_mu:plain', ['a_navy', 'a_main', 'a_teal', 'hairband']] },
+    stance: 'p_mu_idle', gesture: 'p_mu_praise', clips: { sword_guard: 'p_mu_guard' }, weapon: { id: 'xingque', tier: 0 } },
+  /* 趙小安：外門師弟，十四歲，唯一一位未成年：童身童裝，永遠不進情緣。圓臉、招風耳、門牙有縫、鼻頭曬得發紅 */
+  zhao: { name: '趙小安', age: 14, base: 'mChild', H: 1.50, build: { leg: 0.030, sh: 1.0, wa: 0.96, lm: 0.93, nk: 0.84, head: 0.98 },
+    face: { shape: { apple: 3.4, inner: 1.8, socket: 1.8, zygoma: 0.6, brow: 0.6, chin: 1.8, chinW: 11, jaw: 0.2 }, long: 1.010, chin: 1.34, jaw: 1.09, cheek: 1.050, edge: 0.003, gap: 0.0014, ear: 1.42, eyeK: 0.98, low: -1.2,
+      lids: { name: '小安', ...lid(-16.8, -2.4, 19.0, 0.2, 11.6, 0.50, 10.6, 0.52, 0.46), iris: [11.8, 12.8], crease: 3.0, close: 7.8, lash: [0.75, 0.3, 0.5, 0.4] },
+      brow: { name: '小安', path: [[-14.0, 24.4], [-7, 26.6], [0, 27.8], [8, 27.6], [15.5, 25.4], [22, 22.0]], half: 1.75, soft: 0.3 },
+      nose: { name: '小安', h: 0.92, wide: 1.12, wing: 0.5, bridge: 0.70, up: 0.0022 }, lips: { name: '小安', w: 1.26, up: 0.90, lo: 1.0, curve: 3.8, bow: 0.5, grin: 3.4 }, mark: 'k_sun', paint: { blush: 0.22, nose: 0.6 } },
+    colors: { skin: '#f6d3b2', hair: '#3a2a20', hairTip: '#5c4230', iris: '#6a4a2c', a_main: '#ebe6d6', a_teal: '#8aa65a', a_navy: '#b38b4e', hairband: '#c2a064', gold: '#8a5a34' },
+    hair: ['沖天小髻', 'p_zhao:hair', ['hairband']], outfit: ['短褐與掃帚旗', 'p_zhao:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']], more: { fixed: ['旗上的字補好了', 'p_zhao:fixed', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']] },
+    stance: 'p_zhao_idle', gesture: 'p_zhao_cheer', clips: { walk: 'p_zhao_walk', run: 'p_zhao_run', talk: 'p_zhao_talk', guard: 'p_zhao_guard', palm: 'p_zhao_palm' }, weapon: null },
 };
+{ const { zhou } = PEOPLE; PEOPLE.zhoux = { ...zhou, hair: ['墨方巾', 'p_zhou:fhair', zhou.hair[2]], outfit: ['鴿灰長衫', 'p_zhou:fake', zhou.outfit[2]], stance: 'p_zhoux_idle', gesture: 'p_zhoux_turn', clips: { walk: 'p_zhoux_walk' }, noBlink: true }; }
 
 /** 人物自己的部位檔（用到才載入；wardrobe.js 併進 LOAD） */
 export const PEOPLE_LOAD = {
@@ -92,11 +147,17 @@ export const PEOPLE_LOAD = {
   p_bond: () => import('../people/bond.js'),
   p_bondf: () => import('../people/bondf.js'),
   p_lian: () => import('../people/lian.js'),
+  p_yun: () => import('../people/yun.js'),
+  p_mu: () => import('../people/mu.js'),
+  p_zhao: () => import('../people/zhao.js'),
+  p_zhou: () => import('../people/zhou.js'),
+  p_mo: () => import('../people/mo.js'),
+  p_yunlan: () => import('../people/yunlan.js'),
 };
 
 /** 人物 → 完整的體格定義。D：底子體格的定義 */
 export function personDef(id, P, D) {
-  const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = own('hair', P.hair, D.hairs), outfit = Object.assign(own('outfit', P.outfit, D.outfits), ...Object.entries(P.more || {}).map(([k, v]) => own(k, v))), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; }; // spare：底子體格的髮型衣裳也認得（比對臉、換裝用），但不列出來
+  const own = (k, v, all) => (Array.isArray(v) ? { [`${id}_${k}`]: { name: v[0], parts: [v[1]].flat(), slots: v[2] || [] } } : { [v]: all[v] }), hair = Object.assign(own('hair', P.hair, D.hairs), ...Object.entries(P.moreHair || {}).map(([k, v]) => own(k, v))), outfit = Object.assign(own('outfit', P.outfit, D.outfits), ...Object.entries(P.more || {}).map(([k, v]) => own(k, v))), first = (o) => Object.keys(o)[0], spare = (o, all) => { for (const k of Object.getOwnPropertyNames(all)) if (!Object.hasOwn(o, k)) Object.defineProperty(o, k, { value: all[k] }); return o; }; // spare：底子體格的髮型衣裳也認得（比對臉、換裝用），但不列出來
   let B = applyBuild(D, P.build || {}); if (P.H) B = applyBuild(D, { ...P.build, s: (P.build?.s || 1) * (P.H - (D.H - D.joints.head[1])) / (B.H - (D.H - D.joints.head[1])) }); // 頭不隨身高縮放
-  return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips, ...FEAR[id] }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
+  return { ...B, id: 'p_' + id, name: P.name, person: id, age: P.age, noBlink: P.noBlink, lefty: P.lefty, sliders: [], hairs: spare(hair, D.hairs), outfits: spare(outfit, D.outfits), parts: [...D.parts, ...(P.props || [])], clips: { ...D.clips, ...(P.stance && { idle: P.stance }), ...P.clips, ...FEAR[id] }, colors: { ...D.colors, ...P.colors }, look: { outfit: first(outfit), hair: first(hair), colors: {}, body: {}, face: { eye: 'apricot', pts: {} } }, face: () => D.face({ type: P.face }) };
 }
