@@ -15,6 +15,7 @@ import '../people/clips_mei.js';
 import '../people/clips_zhou.js';
 import '../people/clips_mo.js';
 import '../people/clips_yun.js';
+import '../people/clips_elders.js';
 import { FEAR } from '../people/clips_fear.js';
 
 export const PEOPLE = {
@@ -134,6 +135,38 @@ export const PEOPLE = {
     colors: { skin: '#f6d3b2', hair: '#3a2a20', hairTip: '#5c4230', iris: '#6a4a2c', a_main: '#ebe6d6', a_teal: '#8aa65a', a_navy: '#b38b4e', hairband: '#c2a064', gold: '#8a5a34' },
     hair: ['沖天小髻', 'p_zhao:hair', ['hairband']], outfit: ['短褐與掃帚旗', 'p_zhao:outfit', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']], more: { fixed: ['旗上的字補好了', 'p_zhao:fixed', ['a_main', 'a_teal', 'a_navy', 'hairband', 'gold']] },
     stance: 'p_zhao_idle', gesture: 'p_zhao_cheer', clips: { walk: 'p_zhao_walk', run: 'p_zhao_run', talk: 'p_zhao_talk', guard: 'p_zhao_guard', palm: 'p_zhao_palm' }, weapon: { id: 'mujian', tier: 0 } },
+  /* 玄松長老：歪向一側的老松。長臉深紋、閉眼聽；眉尾像松針一樣分岔，右手一柄松枝拂塵 */
+  xuansong: { name: '玄松長老', age: 75, base: 'mElder', H: 1.79, build: { leg: 0.020, sh: 0.93, ch: 0.90, wa: 0.84, hp: 0.92, dp: 0.88, lm: 0.88, arm: 1.03, nk: 0.90, head: 0.975, stoop: 0.03 },
+    face: { shape: { apple: 0, inner: 5.0, socket: 7.4, zygoma: 5.6, brow: 4.6, nasion: 3.6, hollow: 6.2, chin: 3.0, chinW: 9, groove: 2.6, jaw: 0.6 }, long: 1.125, chin: 0.96, jaw: 0.90, cheek: 0.945, temple: 0.955, edge: 0.002, gap: -0.0010, low: -1.0, ear: 1.16, calm: true,
+      lids: { name: '玄松', ...lid(-18.4, -1.2, 21.6, -3.4, 7.2, 0.46, 6.2, 0.54), iris: [10.8, 11.4], crease: 4.2, close: 5.0, lash: [0.8, 0.3, 0.5, 0.3] },
+      brow: { name: '玄松', path: [[-16.5, 21.2], [-8, 23.0], [1, 24.0], [11, 23.8], [20, 22.4], [28, 20.6]], half: 1.7, soft: 0.5, tufts: [[0.60, 7.5, 7.5], [0.71, 11.5, 12.0], [0.81, 10.0, 18.0], [0.89, 5.0, 21.0], [0.95, -2.0, 20.0], [0.98, -8.5, 16.0]] },
+      nose: { name: '玄松', h: 1.10, wide: 0.92, wing: 0.7, bridge: 1.12 }, lips: { name: '玄松', w: 1.00, up: 0.66, lo: 0.74, curve: 1.4, bow: 0.5 }, beard: 'h_long', age: 'a_deep', paint: { cheek: 0.80, contour: 0.62, blush: 0.03, plane: 1.15, fold: 0.9, bag: 1 } },
+    colors: { skin: '#e2c3a4', hair: '#dcdcd4', hairTip: '#f2f1ea', brow: '#76836f', iris: '#6a6a48', a_main: '#c6c8bf', a_teal: '#4a6353', a_navy: '#57463a', hairband: '#8a7a5c', gold: '#a48f60' },
+    hair: ['松枝小髻', 'p_xuansong:hair', []], outfit: ['松針蓑披', 'p_xuansong:outfit', ['a_teal', 'a_main', 'a_navy', 'gold']], stance: 'p_xuansong_idle', gesture: 'p_xuansong_ear', clips: { palm: 'p_xuansong_palm', guard: 'p_xuansong_palm', walk: 'p_xuansong_walk', run: 'p_xuansong_run', talk: 'p_xuansong_talk' }, weapon: null },
+  /* 赤陽長老：丹器峰的一尊爐。紅膛寬臉、獅鼻、火焰短鬚，鬍尖一撮永遠燒焦冒煙；叉腰大笑 */
+  chiyang: { name: '赤陽長老', age: 58, base: 'mElder', H: 1.76, build: { leg: -0.016, sh: 1.12, ch: 1.17, wa: 1.33, hp: 1.15, dp: 1.24, lm: 1.17, arm: 1.0, nk: 1.17, head: 1.03, stoop: -0.09 },
+    face: { shape: { apple: 3.0, inner: 3.6, socket: 5.0, zygoma: 3.6, brow: 6.4, nasion: 5.6, hollow: 0.4, chin: 3.4, chinW: 17, groove: 3.0, jaw: 2.6, jowl: 2.8 }, long: 0.985, chin: 1.40, jaw: 1.175, cheek: 1.095, temple: 1.010, edge: -0.006, gap: 0.0010, low: 0.4, ear: 1.16, square: SQUARE, hair: { up: 0.0110, peak: 0.9 },
+      lids: { name: '赤陽', ...lid(-18.0, -1.4, 21.6, 0.4, 8.0, 0.48, 6.2, 0.52), iris: [10.8, 11.4], crease: 3.0, close: 6.0, lash: [1.05, 0.3, 0.6, 0.3] },
+      brow: { name: '赤陽', path: [[-17.0, 21.8], [-8, 24.6], [1, 27.2], [10, 28.6], [19, 27.4], [27, 23.8]], half: 2.6, soft: 0, tufts: [[0.22, 3.6, 2.6], [0.40, 5.0, 3.8], [0.57, 6.2, 5.0], [0.73, 6.4, 6.6], [0.88, 4.6, 8.0]] },
+      nose: { name: '赤陽', h: 0.98, wide: 1.72, wing: 3.4, bridge: 0.90 }, lips: { name: '赤陽', w: 1.28, up: 0.88, lo: 1.10, curve: 3.0, bow: 0.6 }, beard: 'h_flame', age: 'a_deep', paint: { blush: 0.42, plane: 1.2, contour: 0.50, cheek: 0.40, side: 1.2, nose: 1.3, fold: 1.3, bag: 1.4, stubble: 0.8 } },
+    colors: { skin: '#d99a76', hair: '#74473a', hairTip: '#c69c80', brow: '#55261a', iris: '#a2602a', a_main: '#d8c6a8', a_teal: '#8e2f28', a_navy: '#3a3230', hairband: '#6a3a26', gold: '#b87a45' },
+    hair: ['爐火鬃', 'p_chiyang:hair', ['hairband']], outfit: ['耐火皮袍', 'p_chiyang:outfit', ['a_teal', 'a_navy', 'a_main', 'gold']], stance: 'p_chiyang_idle', gesture: 'p_chiyang_laugh', clips: { sword_guard: 'p_chiyang_guard', walk: 'p_chiyang_walk', talk: 'p_chiyang_talk' }, weapon: { id: 'chiyangjian', tier: 0 } },
+  /* 玄霜仙子：劍峰峰主。方正的下顎、低而直的眉、淺灰的眼；左眉尾結著不化的霜 */
+  xuanshuang: { name: '玄霜仙子', age: 38, base: 'fAdult', H: 1.74, build: { leg: 0.018, sh: 1.05, ch: 0.97, wa: 0.95, hp: 0.95, dp: 0.95, lm: 0.95, nk: 0.96, head: 0.97 },
+    face: { shape: { apple: 0.2, inner: 2.8, zygoma: 2.8, socket: 3.6, brow: 3.0, nasion: 2.8, hollow: 1.6, chin: 2.6, chinW: 15, groove: 2.0, jaw: 3.0 }, long: 1.045, chin: 1.52, jaw: 1.170, cheek: 0.985, temple: 0.985, edge: -0.012, gap: -0.0006, low: 1.0, ear: 1.0, square: [[1.445, 2.3], [1.470, 2.8], [1.500, 3.1], [1.5250, 3.1], [1.5450, 2.75], [1.572, 2.25], [1.600, 2.1]],
+      lids: { name: '玄霜', ...lid(-19.4, -1.6, 22.8, 1.4, 7.0, 0.50, 8.4, 0.50), iris: [10.4, 11.0], crease: 2.6, close: 5.8, lash: [1.15, 0.9, 0.4, 0.4] },
+      brow: { name: '玄霜', path: [[-17.5, 17.0], [-9, 18.0], [1, 19.2], [12, 20.6], [20.5, 21.0], [28, 19.8]], half: 1.70, soft: 0.3 },
+      nose: { name: '玄霜', h: 1.06, wide: 0.90, wing: 0.2, bridge: 1.18 }, lips: { name: '玄霜', w: 1.02, up: 0.76, lo: 0.92, curve: -0.6, bow: 0.6 }, paint: { blush: 0, bag: 0.3, plane: 1.15, lip: 0.85, lipC: '#a8647c', side: 0.30, shadow: 0.34, contour: 0.24 } },
+    colors: { skin: '#f3e6e2', hair: '#15171f', hairTip: '#e9f0f6', brow: '#1d2028', iris: '#b4c2cc', a_main: '#e4edf3', a_teal: '#5d7c9b', a_navy: '#1f2736', hairband: '#5d7c9b', gold: '#b9c6d2' },
+    hair: ['一道霜', 'p_xuanshuang:hair', ['hairband']], outfit: ['冰錐長袍', 'p_xuanshuang:outfit', ['a_teal', 'a_navy', 'a_main', 'gold']], stance: 'p_xuanshuang_idle', gesture: 'p_xuanshuang_frost', clips: { sword_guard: 'p_xuanshuang_guard', walk: 'p_xuanshuang_walk', talk: 'p_xuanshuang_talk' }, weapon: { id: 'xuanshuangjian', tier: 0 } },
+  /* 白衣女子：林岫的師父。長圓臉、惺忪的眼、眼下淡青；一根筷子盤住長髮，手裡一只紅梅酒葫蘆 */
+  baiyi: { name: '白衣女子', age: 34, base: 'fAdult', H: 1.70, build: { sh: 0.98, ch: 1.0, wa: 0.99, hp: 1.01, dp: 0.98, lm: 0.98, arm: 1.02, nk: 0.94, head: 0.985 },
+    face: { shape: { apple: 1.6, inner: 2.6, zygoma: 1.4, socket: 3.4, hollow: 0.5, brow: 1.4, nasion: 2.0, chin: 2.0, chinW: 11, groove: 1.8 }, long: 1.090, chin: 1.22, jaw: 1.035, cheek: 0.965, temple: 0.970, edge: 0.006, gap: 0.0008, low: -1.4,
+      lids: { name: '白衣', ...lid(-19.0, -2.4, 23.0, -2.6, 6.2, 0.44, 7.6, 0.52), iris: [11.8, 12.4], crease: 5.0, close: 5.2, lash: [1.35, 0.8, 0.7, 0.8] },
+      brow: { name: '白衣', path: [[-16.5, 24.4], [-8.5, 26.6], [0, 27.6], [10, 27.0], [19, 24.4], [28.5, 19.8]], half: 1.25, soft: 0.9 },
+      nose: { name: '白衣', h: 0.98, wide: 0.90, wing: 0.2, bridge: 0.96 }, lips: { name: '白衣', w: 1.10, up: 0.96, lo: 1.14, curve: 2.4, bow: 0.8 }, mark: 'k_tired', paint: { blush: 0.22, plane: 0.7, lip: 0.72, lipC: '#c9626c', shadow: 0.30 } },
+    colors: { skin: '#fae3d5', hair: '#4a3530', hairTip: '#7a5a4c', iris: '#7a5a48', a_main: '#ebe4d4', a_teal: '#a8405a', a_navy: '#6b4638', hairband: '#a8405a', gold: '#c9bca4' },
+    hair: ['一根筷子', 'p_baiyi:hair', ['hairband']], outfit: ['舊白長衫', 'p_baiyi:outfit', ['a_main', 'a_teal', 'a_navy']], stance: 'p_baiyi_idle', gesture: 'p_baiyi_sip', clips: { sword_guard: 'p_baiyi_guard', walk: 'p_baiyi_walk', talk: 'p_baiyi_talk' }, weapon: { id: 'jiubaijian', tier: 0 } },
 };
 { const { zhou } = PEOPLE; PEOPLE.zhoux = { ...zhou, hair: ['墨方巾', 'p_zhou:fhair', zhou.hair[2]], outfit: ['鴿灰長衫', 'p_zhou:fake', zhou.outfit[2]], stance: 'p_zhoux_idle', gesture: 'p_zhoux_turn', clips: { walk: 'p_zhoux_walk' }, noBlink: true }; }
 
@@ -147,6 +180,10 @@ export const PEOPLE_LOAD = {
   p_bond: () => import('../people/bond.js'),
   p_bondf: () => import('../people/bondf.js'),
   p_lian: () => import('../people/lian.js'),
+  p_baiyi: () => import('../people/baiyi.js'),
+  p_xuanshuang: () => import('../people/xuanshuang.js'),
+  p_chiyang: () => import('../people/chiyang.js'),
+  p_xuansong: () => import('../people/xuansong.js'),
   p_yun: () => import('../people/yun.js'),
   p_mu: () => import('../people/mu.js'),
   p_zhao: () => import('../people/zhao.js'),
