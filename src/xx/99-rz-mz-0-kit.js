@@ -71,7 +71,7 @@
   // ---- 鉤簷屋頂：size 'S' | 'M' | 'L' 只決定起翹、鉤角、脊飾大小；其餘同 P.roof 的 R ----
   const SZ = { S: { ov: 1.1, up: .7, hk: .9 }, M: { ov: 1.8, up: 1.3, hk: 1.6 }, L: { ov: 2.6, up: 2.1, hk: 2.6 } };
   Z.roof = function (b, lod, size, R) {
-    const z = SZ[size]; R = Object.assign({ kind: 'xie', ov: z.ov, up: z.up, rich: true, tint: C.tile, rtint: C.ridge, wood: C.wood, gtint: C.wood, barge: C.wood }, R); P.roof(b, lod, R); if (lod === 3) return R; const hk = (R.hook === undefined ? 1 : R.hook) * z.hk;
+    const z = SZ[size]; R = Object.assign({ kind: 'xie', ov: z.ov, up: z.up, rich: true, bend: 1, tint: C.tile, rtint: C.ridge, wood: C.wood, gtint: C.wood, barge: C.wood }, R); P.roof(b, lod, R); if (lod === 3) return R; const hk = (R.hook === undefined ? 1 : R.hook) * z.hk;
     if (hk > 0) for (const sx of [-1, 1]) for (const sz of [-1, 1]) Z.horn(b, lod, [sx * (R.ew - .05), R.yE + R.up + .10, sz * (R.ed - .05)], sx * .707, sz * .707, hk);
     if (R.kind === 'xie' || R.kind === 'hip') { const rx = R.kind === 'xie' ? Math.max(R.ew - R.ed * (R.tc || .42), R.hw * .35) : Math.max(R.hw - R.hd * .6, R.hw * .25); for (const s of [-1, 1]) Z.horn(b, lod, [s * rx, R.top + .2, 0], s, 0, hk * 1.15); if (!R.noSpike) { b.mat(M.IRON, C.iron, .75); const h = hk * 1.7; b.tbox(0, R.top, 0, h * .24, h * .24, h * .10, h * .10, h * .5, { skip: 12 }); b.tbox(0, R.top + h * .5, 0, h * .30, h * .30, .02, .02, h * .8, { skip: 0 }); } }
     return R;
