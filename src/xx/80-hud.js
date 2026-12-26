@@ -237,6 +237,7 @@ body.xh-modal #xh{opacity:0}
 #xhQuickMenu.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #xhQuickMenu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border-radius:7px;background:rgba(255,244,218,.07);border:1px solid rgba(201,163,82,.35);color:#f6efe0;font:600 12px/1.2 ${SERIF};cursor:pointer;transition:background .15s,border-color .15s}
 #xhQuickMenu button:hover{background:rgba(178,58,44,.75);border-color:#ecd391}
+#xhQuickMenu button[data-qm=yield]:not(#_):not(#_){grid-column:1/-1;flex-direction:row;min-height:44px;padding:4px;background:linear-gradient(180deg,rgba(150,48,36,.72),rgba(108,30,24,.72));box-shadow:inset 0 0 0 1px rgba(240,200,160,.6)}#xhQuickMenu button[data-qm=yield]:not(#_) :is(b,i){display:none}#xhQuickMenu button[data-qm=yield]:not(#_):not(#_) span{font-size:14.5px;letter-spacing:.14em;color:#fff1dc}
 #xhQuickMenu button b{font:700 17px/1 ${KAI};color:var(--gold2)}
 #xhQuickMenu button span{font-size:10.5px;letter-spacing:.06em;opacity:.92;white-space:nowrap}
 #xhQuickMenu button i{font-style:normal;font-size:9px;color:#c9b898;opacity:.85}
@@ -701,8 +702,24 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhCoin.on{display:flex}#xhCoin.pop span{display:inline-block;animation:xhPop .4s}
 #xhCoin::before{content:'';width:12px;height:12px;border-radius:50%;background:linear-gradient(#3a2a12,#3a2a12) center/4px 4px no-repeat,radial-gradient(circle,#f6e2a0,#c8963a 70%,#8a6020);box-shadow:0 0 5px rgba(240,200,110,.55),inset 0 0 0 1px rgba(90,60,20,.6)}
 #xhCoin em{font-style:normal;font-size:11px;opacity:.85;letter-spacing:.1em}
-#xhQuest{display:none;align-self:flex-end;max-width:230px;margin-top:14px;padding:8px 14px 9px 10px;gap:9px;align-items:flex-start;background:${B_DARK} center/100% 100% no-repeat;color:#fff6e2;text-shadow:0 1px 2px #000;pointer-events:none}
+#xhQuest{display:none;align-self:flex-end;max-width:230px;margin-top:14px;padding:8px 14px 9px 10px;gap:9px;align-items:flex-start;background:${B_DARK} center/100% 100% no-repeat;color:#fff6e2;text-shadow:0 1px 2px #000}
 #xhQuest.on{display:flex}#xhQuest.pop{animation:xhQpop .9s}
+/* 任務條可以按：自動前往（78-walk.js）。右邊的小箭頭／「點此前往」；走的時候金邊、三個腳步輪流亮 */
+#xhQuest{pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#xhQuest:hover{filter:brightness(1.12)}#xhQuest:active{filter:brightness(1.25)}#xhQuest:focus-visible{outline:2px solid #f0d790;outline-offset:2px}
+#xhQuest .go{flex:none;align-self:center;display:flex;align-items:center;gap:5px;font:600 11.5px/1 ${SERIF};letter-spacing:.06em;color:#ecd391;white-space:nowrap}
+body.touch #xhQuest .go .k,body.xp-pad #xhQuest .go .k{display:none}
+#xhQuest .go .ar{width:0;height:0;border:5px solid transparent;border-left:7px solid #ecd391;border-right:0}
+#xhQuest .go .st{display:none;gap:3px}#xhQuest .go .st s{width:5px;height:5px;border-radius:50%;background:#f3dd9c;opacity:.25;animation:xhStep 1.2s linear infinite}
+#xhQuest .go .st s:nth-child(2){animation-delay:.2s}#xhQuest .go .st s:nth-child(3){animation-delay:.4s}
+@keyframes xhStep{0%,60%,100%{opacity:.25;transform:none}20%{opacity:1;transform:scale(1.35)}}
+#xhQuest.going{opacity:1!important}#xhQuest.going .go .st{display:flex}body:not(.touch) #xhQuest.going .go .st{order:-1;margin-right:auto}#xhQuest.going .go .ar{display:none}#xhQuest.going i{color:#f3dd9c}
+#xhQuest.nogo .go{display:none}
+body:not(.touch) #xhQuest{flex-wrap:wrap;row-gap:4px}body:not(.touch) #xhQuest>div{flex:1 1 0;min-width:0}body:not(.touch) #xhQuest .go{flex:1 0 100%;justify-content:flex-end;padding:5px 2px 0 0;border-top:1px solid rgba(236,211,145,.28)}
+#xhQuest .go .xh-kbd{min-width:16px;height:16px;line-height:15px;padding:0 3px;font-size:10.5px;margin:0}
+body:not(.touch) #xhQuest.going{filter:drop-shadow(0 0 5px rgba(236,200,110,.75))}body:not(.touch) #xhQuest.going .go{border-top-color:#ecd391}
+body.touch #xhQuest.going{border-radius:15px!important;box-shadow:inset 0 0 0 1px #d9b660,0 0 10px rgba(232,196,110,.5)}
+@media (prefers-reduced-motion:reduce){#xhQuest .go .st s{animation:none;opacity:.9}}
 @keyframes xhQpop{0%{transform:translateX(16px);opacity:0}40%{transform:none;opacity:1;filter:brightness(1.5)}}
 #xhQuest .xh-seal{font-size:13px;margin-top:1px}
 #xhQuest b{display:block;font:700 14px/1.3 ${KAI};letter-spacing:.18em;color:#ecd391}
@@ -817,7 +834,7 @@ const root = h('div', null,
   '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
   '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div><div class="xp xp2" style="display:none"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
   '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhClock"></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
-  '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
+  '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div><span class="go"><span class="xh-kbd k">H</span><span class="tx"></span><span class="ar"></span><span class="st"><s></s><s></s><s></s></span></span></div></div>' +
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
   '<div id="xhTg"><div class="t"><span class="el"></span><span class="nm"></span><span class="xh-chip lv"></span><span class="xh-chip eli">精英</span><span class="lk"></span></div>' +
   '<div class="xh-bar"><u></u><i></i><span></span></div><div class="st"></div></div>' +
@@ -1051,7 +1068,7 @@ function qkAt(x, y, key, a, paint) {
 }
 // [XX town] quest world marker: gold ◆ with a soft halo over the target's head; edge-of-screen arrow when off screen
 function drawQuestMark() {
-  const t = XX.townLife; if (!t || !t.quest) return 0;
+  const t = XX.townLife; if (!t || !t.quest || XX.duelRing && XX.duelRing.on) return 0;      // 卷幕裡看不見外頭的記號
   const q = t.quest(); if (!q || q.hidden || !q.target || !isFinite(q.target.x)) return 0;
   const M = typeof VP !== 'undefined' ? VP : null; if (!M) return 0;
   const IR = XX.interior, tg = IR && IR.active ? IR.wayTo(q.target) : q.target, x = tg.x, z = tg.z, y = (isFinite(tg.y) ? tg.y : P.y) + (tg.h || 2.45);
@@ -1276,7 +1293,11 @@ shield(btBox); shield($('#xhMapW')); onTap($('#xhMapW'), () => openModal('map'),
 // Consolidated top-left quick menu (hidden until clicking #xhPF)
 const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF');
 const QM_BTNS = {};
+// 比試中途不打了。練習＝直接結束；正式比試＝認輸（按兩下才算，免得誤觸）
+const duelLive = () => { const L = XX.route && XX.route.life; return !!(L && L.duelNow && L.duelNow()); }, practising = () => !!(XX.bond && XX.bond.practicing && XX.bond.practicing());
+function duelQuit() { if (practising()) XX.bond.stopPractice(); else if (duelLive()) XX.route.life.giveUp(); }
 const QM_ITEMS = [
+  ['yield',  '認', '認輸',     '',    () => duelQuit()],      // 比試中才出現：卷幕圍著走不出去（97-a-duelring），要停就在這裡
   ['book',   '技', '技能書',   'K',   () => openModal('book')],
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
@@ -1286,6 +1307,8 @@ const QM_ITEMS = [
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
+  ['go',     '往', '前往任務', 'H',   () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }],      // 自動走到任務地點（78-walk.js）
+  ['auto',   '自', '自動',     '2',   () => { if (XX.auto && XX.auto.toggle) XX.auto.toggle(); }],      // 自動打怪、採集（99-zz-auto-*.js）；設定在暫歇選單
   ['saga',   '務', '任務錄',   'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
@@ -1327,6 +1350,7 @@ function setQuickMenu(on) {
   const show = !!on && (XX.state === 'play' || XX.state === 'paused');
   clearInterval(qmInfoTimer);
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+  { const b = QM_BTNS.yield, on = duelLive(), p = on && practising(); b.style.display = on ? '' : 'none'; if (on && !p) b.dataset.arm = '1'; else delete b.dataset.arm; $('span', b).textContent = p ? '結束練習' : '認輸'; }
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
   if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
@@ -1341,7 +1365,7 @@ function setQuickMenu(on) {
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
   const b = h('button', null, '<b>' + esc(ch) + '</b><span>' + esc(lbl) + '</span>' + (key ? '<i>' + esc(key) + '</i>' : ''), qmEl);
   b.type = 'button'; b.dataset.qm = id;
-  onTap(b, () => { setQuickMenu(false); fn(); }, 'qm.' + id);
+  onTap(b, () => { if (b.dataset.arm) { delete b.dataset.arm; $('span', b).textContent = '確定認輸？'; return; } setQuickMenu(false); fn(); }, 'qm.' + id);
   QM_BTNS[id] = b;
 }
 shield(pfCard); shield(qmEl);
@@ -1391,8 +1415,14 @@ function updTown() {
   let d = '';
   if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
   else if (q.target && isFinite(q.target.x)) { const t = XX.interior && XX.interior.active ? XX.interior.wayTo(q.target) : q.target, m = Math.hypot(t.x - P.x, t.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
+  const A = XX.auto, w = !!(A && A.walking), go = w ? (TOUCH ? '停' : '停下') : A && A.seen && A.seen() < 3 && q.target ? (TOUCH ? '前往' : '點此前往') : TOUCH ? '' : '前往', no = !(A && A.questWalk) || !q.target && !/按 N/.test(q.text);
+  if (w) { const f = A.walkInfo(), z = f.left / 3.3; d = f.state === 'plan' && !(z > 0) ? '尋路中…' : '前往中' + (z > 8 ? (TOUCH ? '・' : '・約 ') + Math.round(z) + ' 丈' : ''); } else if (TOUCH && d) d = d.replace('約 ', '');
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
+  if (w !== qt.w) { qt.w = w; qtEl.classList.toggle('going', w); qtEl.setAttribute('aria-pressed', w); } if (no !== qt.no) { qt.no = no; qtEl.classList.toggle('nogo', no); }
+  if (go !== qt.g) { qt.g = go; $('.go .tx', qtEl).textContent = go; }
 }
+const questBar = $('#xhQuest'); questBar.setAttribute('role', 'button'); questBar.setAttribute('aria-label', '自動前往任務地點'); questBar.title = '自動前往（H），再按一次停下';
+if (!TOUCH) { shield(questBar); onTap(questBar, () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }, 'questWalk'); }      // 觸控的點按在 81-touch-ui.js
 // [XX route] 千級天梯 step counter (route.md §6.2): top-centre scroll, Chinese numerals, 0-1000 bar with 10 landing ticks
 const zhNum = n => {
   n = n | 0; if (n <= 0) return '零'; const dg = '零一二三四五六七八九', th = (n / 1000) | 0, hu = ((n % 1000) / 100) | 0, te = ((n % 100) / 10) | 0, on = n % 10;
@@ -2018,7 +2048,7 @@ XX.tick.push(function hudTitleCam(dt, raw) {
 // pause menu, help, map panel, death screen
 // ---------------------------------------------------------------------------------------------------------------
 const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">歇</span>暫歇</div></div><div class="xh-hr"></div><div class="ls">' +
-  '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
+  '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="yield" style="display:none">認輸</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
@@ -2071,9 +2101,10 @@ for(const [key,items,def] of [['film',ONOFF,true],['dof',[[0,'關'],[1,'自然']
   });
 }
 mkSeg($('[data-r=pp]', paEl), ONOFF, () => { const a = atmoGet(); return a ? !!a.post : SET.post !== false; }, v => { try { XX.atmo && XX.atmo.set({ post: !!v }); SET.post = !!v; saveSet(); } catch (e) { XX.logErr('hud.post', e); } });
-M.panels.pause = { el: paEl, open() { syncSegs(); updQInfo(); } };
+M.panels.pause = { el: paEl, open() { const y = $('[data-a=yield]', paEl), on = duelLive(); y.style.display = on ? '' : 'none'; y.textContent = on && practising() ? '結束練習' : '認輸'; syncSegs(); updQInfo(); } };
 paEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; const a = b.dataset.a;
+  if (a === 'yield') { if (practising()) { closeModal(); duelQuit(); } else confirmBox('這一場就算輸了。', '認輸', () => { closeModal(); duelQuit(); }); return; }
   if (a === 'resume') closeModal(); else if (a === 'book' || a === 'sheet') openModal(a); else if (a === 'help') openOver('help');
   else if (a === 'mirror' && XX.creator) { if (!XX.creator.canMirror()) uiToast('此刻不宜易容'); else { closeModal(true); XX.creator.open({ mode: 'mirror' }); } }   // [XX hero] 易容
   else if (a === 'unstuck' && XX.solid) { const r = XX.solid.unstuck(true); if (!r.ok) uiToast(r.msg); else { closeModal(); XX.solid.unstuck(); } }   // [solid] 脫困：先問可不可以，關了選單再送走
@@ -2083,12 +2114,12 @@ function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
   if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('降')) + row('閃避（無敵）', K('閃')) +
     '<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', '選單 → ' + K('坐')) + row('交談・查看', '點右側互動鈕') +
-    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('任務錄', '點任務列') + row('其餘卷宗・設定', K('選單'));
+    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('自動前往任務地點', '點任務列') + row('自動打怪・採集', K('自動') + ' 長按選項') + row('任務錄', '長按任務列') + row('其餘卷宗・設定', K('選單'));
   const k = a => K(keyName(a));
   return '<h4>行動</h4>' + row('移動', K('W') + K('A') + K('S') + K('D')) + row('奔跑', K('Shift')) + row('跳躍・二段跳', k('jump')) + row('御劍飛行', '空中再按 ' + k('jump')) +
     row('飛行升・降', k('jump') + ' / ' + k('descend')) + row('閃避（無敵）', k('dodge')) + row('轉動視角・縮放', '拖曳滑鼠・滾輪') + row('打坐回復', K(keyName('meditate') || 'Z')) +
     '<h4>戰鬥</h4>' + row('普攻三連', '左鍵 / ' + k('attack')) + row('近戰技', k('melee')) + row('遠程技', k('ranged') + ' / 右鍵') + row('增益技', k('buff')) + row('服丹（耗靈石）', k('pill')) + row('鎖定・切換目標', k('lock') + ' / 中鍵') + row('互動・交談', k('interact')) +
-    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('選單・關閉', K('Esc'));
+    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('自動前往任務地點', k('autoWalk') + ' / 點任務列') + row('自動打怪・採集', k('auto') + '・右鍵選項') + row('選單・關閉', K('Esc'));
 }
 const hpEl = panel('xhHelp', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>', oEl);
 M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML(); } };
@@ -2733,7 +2764,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }

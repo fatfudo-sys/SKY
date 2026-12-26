@@ -114,7 +114,7 @@
     const f = RUN.f;
     if (RUN.kind === 'team') {
       const rs = RL.startCustomDuel(teamDefs(f), {
-        arena: { x: AR.x, y: arenaY(), z: AR.z, r: AR.r + 6 }, noExp: true, tokens: f >= 30 ? 3 : 2,
+        arena: { x: AR.x, y: arenaY(), z: AR.z, r: AR.r + 6 }, noExp: true, tokens: f >= 30 ? 3 : 2, curtain: false,      // 塔層本來就是封閉的浮台，不再張卷幕
         banner: f % 5 === 0 ? ['第' + NUM(f) + '層', '守塔使'] : null,
         onWin: () => floorWon(), onLose: () => floorLost('敗於塔中修士之手')
       });

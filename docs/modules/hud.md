@@ -96,7 +96,7 @@ media rules start with `${NT}` (`:where(body:not(.touch))`, zero specificity).
 
 | Group | Landscape | Portrait |
 |---|---|---|
-| top left | minimap with 北 (tap = map), time, 選單 button, one quest line (tap = 任務錄) | same; the quest line is full width under the minimap |
+| top left | minimap with 北 (tap = map), time, 選單 button, one quest line (tap = 自動前往, hold = 任務錄; nav.md) | same; the quest line is full width under the minimap |
 | home mark | a red house on the minimap and the big map (with its name), from `XX.home.mapSpot()`; the 選單 entry 「洞府」 shows only at home | same |
 | top right | 囊 人 技 圖 煉 with red dots; under it 仙／武 (tap = next focus, shown once 仙道 is open) and the active effects | same |
 | top centre | target bar or boss bar, then `#xtStack` | under the quest line |

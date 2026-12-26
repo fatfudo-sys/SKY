@@ -58,6 +58,8 @@ const ACT = {
   map: { n: '輿圖', d: 8, m: 1, ...K('map') },
   bag: { n: '行囊', d: 14, m: 1, ...K('bag') },
   saga: { n: '任務錄・追蹤', s: '任務錄', d: 10, m: 1, ...qm('saga') },
+  go: { n: '自動前往任務地點', s: '前往任務', d: -1, m: 1, ...qm('go') },
+  auto: { n: '自動打怪・採集（開關）', s: '自動', d: -1, m: 1, ...qm('auto') },
   pause: { n: '暫歇・設定', d: -1, m: 1, ...K('pause') },
   skillBook: { n: '技能書', d: -1, m: 1, ...K('skillBook') },
   sheet: { n: '角色與加點', s: '角色', d: -1, m: 1, ...K('sheet') },
@@ -502,7 +504,7 @@ function press() {
   if (e.type === 'range') return; if (isDot(e)) { dotTap(e); return; }
   if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); e.value = hex(c[0], c[1], c[2] > .72 ? .25 : c[2] + .12); fire(e, 'input'); fire(e, 'change'); return; }
   if (root.item && e.matches(root.item) && root.go) { const g = goBtn(); if (g) { const s = sig; focus(g); fromItem = s; } return; }
-  if (root.k === 'quick' && e.dataset.qm) { QK.from = 1; QK.t = now(); MEM.quick = sig; quickFree(); }      // the tile acts as it does from play
+  if (root.k === 'quick' && e.dataset.qm && !e.dataset.arm) { QK.from = 1; QK.t = now(); MEM.quick = sig; quickFree(); }      // the tile acts as it does from play
   e.click(); if (cur && cur.isConnected && isText(cur)) return; keepLater();
 }
 const keepLater = () => { if (cur && cur.isConnected) keep(); };
@@ -736,7 +738,7 @@ function helpBlock() {
   const g = $('#xhHelp .gr'); if (!g) return; for (const e of g.querySelectorAll('.xp-h')) e.remove(); const row = (n, k) => '<div class="xp-h"><span>' + esc(n) + '</span><span>' + fmt(k) + '</span></div>', hd = t => '<h4 class="xp-h">' + t + '</h4>';
   g.insertAdjacentHTML('beforeend', hd('行動') + row('移動（輕推慢走・到底奔跑）', '{@ls}') + row('鏡頭・遠近', '{@rs} · {zoom}') + row('跳躍・二段跳・御劍', '{jump} 連按') + row('飛行升・降', '{jump} / {descend}') + row('閃避（無敵）', '{dodge}') + row('互動・交談', '{interact}') + row('打坐回復', '{meditate}') +
     hd('戰鬥') + row('普攻三連', '{attack}') + row('近戰・遠程・增益技', '{melee}{ranged}{buff}') + row('服丹（耗靈石）', '{pill}') + row('鎖定・切換目標', '{lock} · 彈 {@rs}') + row('鏡頭回正（附近無敵人）', '{lock}') +
-    hd('卷宗') + row('快捷選單（所有卷宗・暫歇設定）', '{quick}') + row('輿圖', '{map}') + row('行囊', '{bag}') + row('任務錄', '{saga}') + row('探靈術', '{scan}'));
+    hd('卷宗') + row('快捷選單（所有卷宗・暫歇設定）', '{quick}') + row('輿圖', '{map}') + row('行囊', '{bag}') + row('任務錄', '{saga}') + row('自動前往任務地點', '{go}') + row('自動打怪・採集', '{auto}') + row('探靈術', '{scan}'));
 }
 function setOn(v) {
   if (v === on) return; on = v; body.classList.toggle('xp-pad', v); hintAgain(); mx = my = 0;
