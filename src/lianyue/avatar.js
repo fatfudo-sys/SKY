@@ -272,7 +272,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
   /* ── 對外 ── */
   function mountWeapon(state) {
     const s = weaponState(state); if (!s) { if (W) { W.dispose(); W = null; } if (mount) { mount.dispose(); mount = null; } grasp.side.R.key = grasp.side.L.key = ''; gw = ow = 0; if (anim.over) anim.unlayer(); finish(false); relax(); return; }
-    if (!W) { W = createWeapon({ ...s, castShadow, carried: true }); own.add(W.object, W.sheath); cur.live = false; if (at === 'hand' || at === 'body') shift(0.01); } else W.set(s);
+    if (!W) { W = createWeapon({ ...s, castShadow, carried: true, plain: !!rig.form?.person }); /* plain：場上的人物在低、中畫質不描兵器的邊，省一萬多面與兩次繪製 */ own.add(W.object, W.sheath); cur.live = false; if (at === 'hand' || at === 'body') shift(0.01); } else W.set(s);
     relax();
   }
   let last = '', near = true, seenLod = -1;
