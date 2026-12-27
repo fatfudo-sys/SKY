@@ -69,7 +69,7 @@ function tell(a, phase) { const s = STA[a.id]; if (online()) try { XX.mp.sendRaw
 XX.on('mpMessage', m => { if (!m || m.t !== 'en' || !Array.isArray(m.v)) return; for (const v of m.v) if (Array.isArray(v) && v[0] === 'fp' && AREAS[v[1]]) heard(AREAS[v[1]], v[2], +v[3] || 0, +v[4] || 0); });
 function heard(a, phase, n, total) { if (hostOf(a)) return; const s = STA[a.id]; if (phase === 'on') { if (s.phase !== 'on') open(a); s.n = max(s.n, min(n, 99)); s.total = min(max(1, total || s.total), 99); s.beat = now(); } else if (s.phase === 'on') { s.n = n; close(a, phase === 'done'); } }
 
-function open(a) { const s = STA[a.id]; s.phase = 'on'; s.n = 0; s.mine = 0; s.total = a.total; s.wave = 0; s.waveT = 0; s.t0 = now(); s.farT = 0; s.beat = now(); if (dist(a, P) < TU.far) { ui('banner', '蟲害・' + a.name, '變異的蟲獸湧進田裡，除掉牠們'); XX.emit('pestStart', a.id); } }
+function open(a) { const s = STA[a.id]; s.phase = 'on'; s.had = {}; s.n = 0; s.mine = 0; s.total = a.total; s.wave = 0; s.waveT = 0; s.t0 = now(); s.farT = 0; s.beat = now(); if (dist(a, P) < TU.far) { ui('banner', '蟲害・' + a.name, '變異的蟲獸湧進田裡，除掉牠們'); XX.emit('pestStart', a.id); } }
 function close(a, done) {
   const s = STA[a.id]; if (s.phase !== 'on') return; s.phase = 'idle'; s.next = now() + (done ? TU.again[0] + rnd() * (TU.again[1] - TU.again[0]) : 60); s.calm = done ? now() + TU.calm : 0; a.pop.cap = a.cap;
   if (s.host || hostOf(a)) { tell(a, done ? 'done' : 'end'); if (done) for (const e of PT.list.slice()) if (e.zone === a.id) PT.flee(e); }
@@ -89,8 +89,9 @@ PT.onFall = e => { const a = AREAS[e.zone], s = a && STA[a.id]; if (!s || s.phas
 // ---- 每半秒 ----
 const RING = { x: 0, z: 0, y: 0 }; let tT = 0;
 function burst(a, s) {      // 這一陣還沒來齊：一次補一群，從看不見的地方
-  const want = min(low() ? a.wave[1] : a.wave[0], Math.ceil(s.total / TU.waves) + 1, s.total - s.n), zs = N.zst[a.id]; if (!zs || !zs.filled) return; let live = 0; for (const e of PT.list) if (e.alive && e.zone === a.id && !e.fleeT) live++;
-  if (live >= want || s.sent >= want + 3 || XX.dense && ES.list.length >= XX.dense.limit) return; const o = s.who || P; RING.x = o.x; RING.z = o.z; RING.y = o.y; const m = N.spawnGroup(a.zone, a.pop, 0, null, XX.dense && XX.dense.on ? RING : null); s.sent += m || 0;
+  const want = min(low() ? a.wave[1] : a.wave[0], Math.ceil(s.total / TU.waves) + 1, s.total - s.n), zs = N.zst[a.id]; if (!zs || !zs.filled) return; let live = 0; for (const e of PT.list) if (e.alive && e.zone === a.id && !e.fleeT) { live++; s.had[e.type] = 1; }
+  const miss = s.wave > 1 ? a.pop.mix.map(m => m[0]).find(t => !s.had[t]) : null;      // 第二陣起，還沒露過面的種類先來一隻
+  if (live >= want || s.sent >= want + 3 || XX.dense && ES.list.length >= XX.dense.limit) return; const o = s.who || P; RING.x = o.x; RING.z = o.z; RING.y = o.y; const m = N.spawnGroup(a.zone, a.pop, 0, miss || null, XX.dense && XX.dense.on ? RING : null); s.sent += m || 0;
 }
 XX.reg('tick', function infestTick(dt) {
   if (XX.state !== 'play' && XX.state !== 'dead' || !(dt > 0)) return; if ((tT -= dt) > 0) return; tT = .5; const tm = now(), EY = [P]; if (online()) for (const o of XX.mp.live().values()) if (o.placed && XX.mp.samePlace(o)) EY.push(o);
@@ -98,7 +99,7 @@ XX.reg('tick', function infestTick(dt) {
     const a = AREAS[id], s = STA[id]; let d = 1e9; for (const o of EY) { const q = dist(a, o); if (q < d) { d = q; s.who = o; } } if (d > 200 && s.phase === 'idle') continue; const host = s.host = hostOf(a);
     if (a.pop.power) { const p = rP(); a.pop.mix = a.mix.filter(m => !(m[2] && m[2].from > p)); }      // 泥豬等主角站穩了才來
     // 靈藥園：聞到人才動，最多幾隻一起追
-    if (a.aggro) { let c = 0; for (const e of PT.list) if (e.zone === id && e.aggro) c++; for (const e of PT.list) if (e.zone === id && !e.aggro && !e.fleeT) { const no = c >= (a.chase || 3) || hyp(e.x - P.x, e.z - P.z) > a.aggro * (e.r > .7 ? 1.3 : 1); e.noJoin = c >= (a.chase || 3); if (no) e.noAggroT = max(e.noAggroT, .7); } }
+    if (a.aggro) { let c = 0; for (const e of PT.list) if (e.zone === id && e.aggro) c++; for (const e of PT.list) if (e.zone === id && !e.aggro && !e.fleeT) { const no = c >= (a.chase || 3) || hyp(e.x - P.x, e.z - P.z) > a.aggro * (e.r > .7 ? 1.3 : 1); e.noJoin = true; if (!no) c++; if (no) e.noAggroT = max(e.noAggroT, .7); } }
     if (!host) { if (s.phase === 'on' && tm - s.beat > 45) close(a, false); continue; }
     if (s.phase === 'on') {
       a.pop.cap = low() ? a.wave[1] : a.wave[0]; s.farT = d > TU.far ? s.farT + .5 : 0; if (s.farT > TU.farT || tm - s.t0 > TU.last || a.pop.suppress && a.pop.suppress()) { close(a, false); continue; } if (tm - (s.told || 0) > 5) { s.told = tm; tell(a, 'on'); }
