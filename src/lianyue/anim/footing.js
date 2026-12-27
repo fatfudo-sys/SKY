@@ -21,7 +21,7 @@ const _E = new GX.Euler(), _q = new GX.Quaternion(), _h = new V3(), _f = new V3(
 const spring = (s, t, w, dt) => { const x = s[0] - t, e = Math.exp(-w * dt), c = s[1] + w * x; s[0] = t + (x + c * dt) * e; s[1] = (s[1] - w * c * dt) * e; return s[0]; };
 
 export class Footing {
-  constructor(anim) { this.an = anim; this.w = 0; this.f = [0, 1].map((i) => ({ i, sg: i ? -1 : 1, on: false, X: 0, Z: 0, yaw: 0, x0: 0, z0: 0, y0: 0, e: 1, T: 0.16, arc: 0, bx: 0, bz: 0, by: 0, raw: NaN, bias: 0, pitch: 0, roll: 0, tp: 0, tr: 0, cx: NaN, cz: NaN, yl: 0, dy: 0, up: 0, join: false })); this.pel = [0, 0]; this.rb = this.rv = this.climb = 0; this.yb = [0, 0]; this.lean = [0, 0]; this.bank = [0, 0]; this.lead = [0, 0]; this.acc = 0; this.spin = 0; this.v0 = 0; this.yaw = NaN; this.oy = NaN; this.T = new Float64Array(SIZE); this.calls = 0; }
+  constructor(anim) { this.an = anim; this.w = 0; this.f = [0, 1].map((i) => ({ i, sg: i ? -1 : 1, on: false, X: 0, Z: 0, yaw: 0, x0: 0, z0: 0, y0: 0, e: 1, T: 0.16, arc: 0, bx: 0, bz: 0, by: 0, raw: NaN, bias: 0, pitch: 0, roll: 0, tp: 0, tr: 0, cx: NaN, cz: NaN, yl: 0, dy: 0, up: 0, join: false, rel: false })); this.pel = [0, 0]; this.rb = this.rv = this.climb = this.gt = this.n = 0; this.yb = [0, 0]; this.lean = [0, 0]; this.bank = [0, 0]; this.lead = [0, 0]; this.acc = 0; this.spin = 0; this.v0 = 0; this.yaw = NaN; this.oy = NaN; this.T = new Float64Array(SIZE); this.calls = 0; }
   /** 傳送、重擺：忘掉所有踩過的點 */
   reset() { this.w = 0; this.yaw = this.oy = NaN; for (const f of this.f) { f.on = false; f.e = 1; f.raw = f.cx = NaN; f.bias = f.pitch = f.roll = f.dy = f.up = f.yl = 0; f.join = false; } for (const s of [this.pel, this.yb, this.lean, this.bank, this.lead]) s[0] = s[1] = 0; this.acc = this.spin = this.rb = this.rv = this.climb = 0; }
   /** 踝的平地基準點（扣掉腳跟、前掌的轉動），角色座標；不含整體轉向 */
@@ -40,7 +40,7 @@ export class Footing {
   _plant(i, y) { const p = this.an.ctx.plant[i]; return p >= 0 ? p : 1 - sm(0.004, 0.018, y); }
   /** 動作切換：在空中的腳從現在的位置接過去 */
   switched(kind, fade) { for (const f of this.f) if (!f.on) this._go(f, clamp(fade * 0.8, 0.1, 0.26), kind === 'idle' || kind === 'stop' ? 0.035 : 0); }
-  _go(f, T, arc) { f.x0 = f.X; f.z0 = f.Z; f.y0 = f.yaw; f.on = false; f.e = 0; f.T = T; f.arc = arc; f.join = true; }
+  _go(f, T, arc) { f.x0 = f.X; f.z0 = f.Z; f.y0 = f.yaw; f.on = f.rel = false; f.e = 0; f.T = T; f.arc = arc; f.join = true; }
 
   _look(env, x, z) { this.calls++; const g = env.groundAt(this.ox + this.S * (x * this.c + z * this.s), this.oz + this.S * (z * this.c - x * this.s)), h = (g - this.oyw) / this.S; const k = 0.4 * min(0.6, abs(this.climb)); return h > REACH_DN - k && h < REACH_UP + k ? h * this.S + this.oyw : NaN; }
   /** 腳下的地面：世界高度 f.raw＋過渡 f.bias，前後、左右斜度。踩著不動時不重查 */
@@ -71,26 +71,26 @@ export class Footing {
     const tau = P[0] + this.yb[0], ct = cos(tau), st = sin(tau), cd = cos(dpsi), sd = sin(dpsi), mx = lx * dt, mz = lz * dt, turning = abs(this.spin) > 0.5 || abs(this.yb[1]) > 0.5; an.ctx.acc = this.acc; an.ctx.turn = this.spin;
 
     // ── 鎖腳與跨步 ──
-    const L = this.f; let busy = L.some((f) => !f.on && f.arc > 0 && f.e < 0.8);
+    this.gt = gait ? this.gt + dt : 0; const L = this.f; let busy = L.some((f) => !f.on && f.arc > 0 && f.e < 0.8);
     for (const f of L) { // 上一幀的世界位置 → 這一幀的角色座標
-      const carry = (x, z) => { x -= mx; z -= mz; Z2[0] = x * cd - z * sd; Z2[1] = x * sd + z * cd; }; if (f.on) { carry(f.X, f.Z); f.X = Z2[0]; f.Z = Z2[1]; f.yaw -= dpsi; } else if (f.e < 1) { carry(f.x0, f.z0); f.x0 = Z2[0]; f.z0 = Z2[1]; f.y0 -= dpsi; }
-      const b = this._base(A, f.i), pl = this._plant(f.i, b[1]); f.tx = b[0] * ct + b[2] * st; f.tz = b[2] * ct - b[0] * st; f.ty = tau + f.sg * A[FR[f.i] + 1]; f.pl = pl; f.y = this._base(P, f.i)[1]; f.cy = b[1]; f.err = hypot(f.tx - f.X, f.tz - f.Z); f.ey = wrap(f.ty - f.yaw);
+      const carry = (x, z) => { x -= mx; z -= mz; Z2[0] = x * cd - z * sd; Z2[1] = x * sd + z * cd; }; if (f.on) { carry(f.X, f.Z); f.X = Z2[0]; f.Z = Z2[1]; f.yaw -= dpsi; } else if (f.e < 1 && f.rel) f.y0 -= dpsi; else if (f.e < 1) { carry(f.x0, f.z0); f.x0 = Z2[0]; f.z0 = Z2[1]; f.y0 -= dpsi; }
+      const b = this._base(A, f.i), pl = this._plant(f.i, b[1]), wx = f.tx, wz = f.tz; f.tx = b[0] * ct + b[2] * st; f.tz = b[2] * ct - b[0] * st; f.ty = tau + f.sg * A[FR[f.i] + 1]; f.vr = dt > 0 ? hypot((f.tx - wx) / dt + lx, (f.tz - wz) / dt + lz) : 0; f.pl = pl; f.y = this._base(P, f.i)[1]; f.cy = b[1]; f.err = hypot(f.tx - f.X, f.tz - f.Z); f.ey = wrap(f.ty - f.yaw);
       if (snap || fresh) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; f.on = pl > 0.5 && f.y < 0.02; f.e = 1; f.arc = 0; f.err = f.ey = 0; f.join = false; f.dy = f.up = 0; }
     }
     const hot = L[0].err / 0.09 + abs(L[0].ey) / 0.5 >= L[1].err / 0.09 + abs(L[1].ey) / 0.5 ? 0 : 1, first = turning && L[0].on && L[1].on && abs(this.spin) > 0.8 && min(abs(L[0].ey), abs(L[1].ey)) > 0.3 ? (this.spin > 0 ? 0 : 1) : hot;
     for (const i of [first, 1 - first]) { const f = L[i];
       if (f.on) {
-        if (f.pl < 0.5) this._go(f, 0.16, 0);
+        if (f.pl < 0.5) { const free = gait && this.gt > 0.5; this._go(f, free ? 0.12 : 0.16, 0); if (free) { f.rel = true; f.x0 -= f.tx; f.z0 -= f.tz; } } // 正常離地：跟著片段走，只把鎖腳時差的那一點慢慢還回去
         else if (gait) { const o = L[1 - i].on ? 1 : 1.6; if (f.err > (kind === 'run' ? 0.20 : 0.14) * o * K || abs(f.ey) > 0.65 * o || f.far) this._go(f, 0.15, clamp(0.03 + f.err * 0.2, 0, 0.07) * K); }
         else if (kind) { const slow = sp < 0.45, lim = !slow ? 0.17 : turning ? 0.09 : 0.03, ly = turning || !slow ? 0.44 : 0.14, n = max(f.err / (lim * K), abs(f.ey) / ly), far = f.err > 0.30 * K; if (n > 1 && (!busy || far)) { this._go(f, clamp(0.30 - 0.05 * (n - 1), n > 2 ? 0.17 : 0.2, 0.30), clamp(0.022 + f.err * 0.22 + abs(f.ey) * 0.03, 0, 0.075) * K); busy = true; } }
-      } else { f.e = min(1, f.e + dt / f.T); if (f.pl > 0.5 && f.y < 0.014 && (f.e >= 1 || f.e > 0.6 && !f.arc && f.up < 0.004 && f.err < 0.05 * K)) { if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; } f.on = f.join = true; f.arc = 0; f.cx = NaN; } }
-      if (f.on) f.up *= Math.exp(-dt * 24); else { const q = f.e * f.e * (3 - 2 * f.e), ox = f.X - mx, oz = f.Z - mz; f.X = f.x0 + (f.tx - f.x0) * q; f.Z = f.z0 + (f.tz - f.z0) * q; f.yaw = f.y0 + wrap(f.ty - f.y0) * q; if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; }
-        const v = dt > 0 ? hypot(f.X - (ox * cd - oz * sd), f.Z - (ox * sd + oz * cd)) / dt : 0; f.up += (clamp((v - 0.3) * 0.05, 0, 0.045) * K * (1 - sm(0.01, 0.06, f.y)) * (f.arc ? 0 : f.pl > 0.5 || f.e < 1 ? 1 - sm(0.6, 1, f.e) : 0) - f.up) * damp(dt, 28); } // 貼著地平移就略抬
+      } else { f.e = min(1, f.e + dt / f.T); if (f.pl > 0.5 && f.y < 0.014 && (!gait || abs(this.spin) > 1 || f.vr < 0.12 + 0.3 * sp / SC) && (f.e >= 1 || f.e > 0.6 && !f.arc && f.up < 0.004 && f.err < 0.05 * K)) { if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; } f.on = f.join = true; f.arc = 0; f.cx = NaN; } }
+      if (f.on) f.up *= Math.exp(-dt * 24); else { const q = f.e * f.e * (3 - 2 * f.e), ox = f.X - mx, oz = f.Z - mz; const r0 = f.rel; f.X = r0 ? f.tx + f.x0 * (1 - q) : f.x0 + (f.tx - f.x0) * q; f.Z = r0 ? f.tz + f.z0 * (1 - q) : f.z0 + (f.tz - f.z0) * q; f.yaw = f.y0 + wrap(f.ty - f.y0) * q; if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; }
+        const v = dt > 0 ? hypot(f.X - (ox * cd - oz * sd), f.Z - (ox * sd + oz * cd)) / dt : 0; f.up += (clamp((v - 0.3) * 0.05, 0, 0.045) * K * (1 - sm(0.01, 0.06, f.y)) * (f.arc ? 0 : f.rel && f.e < 1 ? sm(0.03, 0.09, hypot(f.x0, f.z0)) * (1 - sm(0.6, 1, f.e)) : f.pl > 0.5 || f.e < 1 ? 1 - sm(0.6, 1, f.e) : 0) - f.up) * damp(dt, 28); } // 貼著地平移就略抬
     }
 
     // ── 地形 ──
     const G = env.groundAt; let grade = 0;
-    this.n = (this.n || 0) + 1 & 1023; if (G) {
+    this.n = this.n + 1 & 1023; if (G) {
       if (!fresh && this.oy === this.oy) { const pred = Math.tan((L[0].pitch + L[1].pitch) / 2) * lz * SC * dt, j = this.oyw - this.oy - pred; const ds = sp * dt; this.climb *= Math.exp(-ds / 0.3); if (abs(j) > 0.022 * SC && abs(j) < 0.6) { this.rb = clamp(this.rb - j / SC, -0.34, 0.34); this.climb = clamp(this.climb + j / 0.3, -0.7, 0.7); } const vf = 0.7 * this.climb * sp / SC, h = dt / 2; for (let n = 0; n < 2; n++) { this.rv = (this.rv + h * (24 * vf - 144 * this.rb)) / (1 + h * 24); this.rb += this.rv * h; } if (abs(this.rb) < 1e-4 && abs(this.rv) < 1e-3) this.rb = this.rv = 0; } this.oy = this.oyw; // 石階是一格一格跳的：把跳的那一下攤到走過的路上（climb＝每公尺平均升多少）
       for (const f of L) this._terrain(f, env, dt, f.on ? 0 : lz * 1.9, f.on ? 0 : lx * 1.9); grade = (L[0].pitch + L[1].pitch) / 2;
     } else this.rb = this.rv = 0;
