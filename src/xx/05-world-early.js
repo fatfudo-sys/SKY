@@ -752,7 +752,7 @@ function height(x, z) {
   if (bd > 496) h = lerp(h, FLOOR, ss(496, 508, bd));
   return h;
 }
-window.XX_heightFn = function (x, z) { return height(x, z); };
+window.XX_heightFn = function (x, z) { const h = height(x, z); return XX.fields ? XX.fields.shape(x, z, h) : h; };      // [XX fields] 東畈與靈藥園整地（05-fields-early.js）；heightPre 不變
 // [XX town] the terrain without the town (blobs, anchors, pads, paths, flatten, canals) — used by 30-world so that every
 // tree / rock decision outside the town is made exactly as before (the scatter RNG sequences stay identical).
 function heightPre(x, z) { PRE_ON(); try { return height(x, z); } finally { PRE_OFF(); } }
