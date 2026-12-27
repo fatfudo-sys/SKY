@@ -329,6 +329,27 @@ void main(){vec2 uv=vNdc*.5+.5;
  c+=(hash12(gl_FragCoord.xy+xI.z)+hash12(gl_FragCoord.xy+xI.z+17.31)-1.)/255.;                       // triangular dither: no banding in dusk skies
  o=vec4(clamp(c,0.,1.),1.);}`;
 
+// ---- 極 chosen by hand (XX.ultra()): the same passes with more samples and finer targets. Separate programs, made from the texts above when they are first
+// wanted (the driver compiles them in the background, the old ones draw until then), so the shaders of the other levels stay as they are.
+const alt = (src, L) => { for (const [a, b] of L) { if (src.split(a).length !== 2) throw new Error('post alt: ' + a); src = src.replace(a, () => b); } return src; };
+const HI_SRC = () => ({
+  ao: [VS, alt(P_AO, [['p=ip*2;', 'p=ip;'], ['for(int s=0;s<3;s++){', 'for(int s=0;s<4;s++){'], ['for(int k=0;k<6;k++){', 'for(int k=0;k<10;k++){'], ['for(int k=0;k<14;k++){', 'for(int k=0;k<24;k++){'],
+    ['&&z<70.){', '&&z<130.){'], ['len=min(.10+z*.035,.65)', 'len=min(.10+z*.035,.85)'], ['smoothstep(45.,70.,z)', 'smoothstep(90.,130.,z)']])],
+  sh: [VS, alt(P_SHAFT, [['for(int i=0;i<24;i++){if(i>=n)break;', 'for(int i=0;i<n;i++){'], ['for(int i=0;i<16;i++){float f=(float(i)+j)/16.;', 'for(int i=0;i<40;i++){float f=(float(i)+j)/40.;']])],
+  dof: [VS, alt(P_DOF, [['for(int i=0;i<36;i++){if(i>=n)break;', 'for(int i=0;i<n;i++){']])],
+  gHdr: [VSE, alt(P_GRADE, [['jb(xAO,fp,2.,z,true,w4)', 'jb(xAO,fp,1.,z,true,w4)'], ['floor((fp-.5)*.5)', 'floor(fp-.5)'], ['jb(xSh,fp,4.,z,false,w4)', 'jb(xSh,fp,2.,z,false,w4)'],
+    ['vec3 b=texture(xBl,u).rgb;', 'vec2 bt=.75/vec2(textureSize(xBl,0));vec3 b=.25*(texture(xBl,u+bt).rgb+texture(xBl,u-bt).rgb+texture(xBl,u+vec2(bt.x,-bt.y)).rgb+texture(xBl,u+vec2(-bt.x,bt.y)).rgb);']])]   // glow without the squares of its quarter-size map
+});
+const HI = { late: null, bad: false, on: false };
+function hiReady() {   // all four at once: their targets differ in size from the old ones
+  if (!XX.ultra() || !SF.hdr || HI.bad) return HI.on = false; if (HI.ao) return HI.on = true;
+  try {
+    if (!HI.late) { HI.src = HI_SRC(); HI.late = Object.values(HI.src).map(([v, f]) => progLate(v, f)); }
+    let ok = true; for (const f of HI.late) if (!f()) ok = false; if (!ok) return HI.on = false;
+    const P = {}; for (const k in HI.src) { P[k] = program(...HI.src[k], 'pHi_' + k); sampler(P[k], U); } Object.assign(HI, P); gl.useProgram(null); return HI.on = true;
+  } catch (e) { HI.bad = true; XX.logErr('post hi', e); return HI.on = false; }
+}
+
 // ================================================================== programs and targets
 const PG = { ok: false, bad: false };
 function mk(vs, fs, name) { try { return program(vs, fs, name); } catch (e) { XX.logErr('post ' + name, e); return null; } }
@@ -456,13 +477,13 @@ function basis(p) {   // camera axes and tan(half fov) from the rows of the view
 }
 // slices, steps, contact-shadow steps, bounce   (med / high / ultra)
 const AO_LO = [1, 5, 6, 1];      // governor rung ≥ 1 (AQ.ao)
-const AO_T = [null, [1, 4, 0, 0], [2, 4, 8, 1], [2, 5, 10, 1]];
+const AO_T = [null, [1, 4, 0, 0], [2, 4, 8, 1], [2, 5, 10, 1]], AO_HI = [3, 8, 20, 1];   // AO_HI: at full resolution
 function passAO(w, h, q) {
   if (q < 1 || !(cfg.contact > 0) || !PG.ao || !PG.aob || !SF.dt || !SF.ct) return null;
-  const w2 = (w + 1) >> 1, h2 = (h + 1) >> 1, t = AQ.on && AQ.ao && q > 1 ? AO_LO : AO_T[q], gi = t[3] && cfg.bounce > 0, n = gi ? 2 : 1;
+  const hi = HI.on, w2 = hi ? w : (w + 1) >> 1, h2 = hi ? h : (h + 1) >> 1, t = hi ? AO_HI : AQ.on && AQ.ao && q > 1 ? AO_LO : AO_T[q], gi = t[3] && cfg.bounce > 0, n = gi ? 2 : 1;
   if (RT.ao && (RT.ao.w !== w2 || !!RT.ao.tex2 !== (n > 1))) { RT.ao = delRT(RT.ao); RT.ao2 = delRT(RT.ao2); }
   const a = lazy('ao', w2, h2, false, n), b = lazy('ao2', w2, h2, false, n); if (!a.ok || !b.ok) return null;
-  to(a); let p = use(PG.ao); setCommon(p); const foc = basis(p) * h * .5;
+  to(a); let p = use(hi ? HI.ao : PG.ao); setCommon(p); const foc = basis(p) * h * .5;
   XX.bindTex(SF.dt, U.xD); XX.bindTex(gi ? SF.ct : null, U.xC);
   gl.uniform4f(p.u('xA'), cfg.aoRadius, clamp(cfg.contact, 0, 1.5), h * .24, foc);
   gl.uniform4f(p.u('xN'), t[0], t[1], cfg.contactShadow > 0 ? t[2] : 0, gi ? 1 : 0); tri();
@@ -483,9 +504,10 @@ function passShafts(w, h, q) {
   vol *= sst(.00055, .0013, vol); rad *= sst(.005, .04, rad);      // both fade in from nothing: a plain threshold made the haze of the whole valley appear in one frame after sunrise
   let on = false; try { on = !!SM.on; } catch (e) { /* no shadow map */ }
   if (!(rad > 0) && !(on && vol > 0)) return null;
-  const a = lazy('sh', Math.max(8, w >> 2), Math.max(8, h >> 2), RT.hdr, 1), b = lazy('sh2', a.w, a.h, RT.hdr, 1); if (!a.ok || !b.ok) return null;
-  to(a); let p = use(PG.sh); setCommon(p); basis(p); XX.bindTex(SF.dt, U.xD);
-  gl.uniform4f(p.u('xS'), s[0], s[1], w / h, rad); gl.uniform4f(p.u('xQ'), on ? vol : 0, AQ.on && AQ.ao ? 10 : q > 2 ? 18 : 14, 85, S.cam.pos[1] + 2);
+  const hi = HI.on, sw = Math.max(8, w >> (hi ? 1 : 2)); if (RT.sh && RT.sh.w !== sw) { RT.sh = delRT(RT.sh); RT.sh2 = delRT(RT.sh2); }
+  const a = lazy('sh', sw, Math.max(8, h >> (hi ? 1 : 2)), RT.hdr, 1), b = lazy('sh2', a.w, a.h, RT.hdr, 1); if (!a.ok || !b.ok) return null;
+  to(a); let p = use(hi ? HI.sh : PG.sh); setCommon(p); basis(p); XX.bindTex(SF.dt, U.xD);
+  gl.uniform4f(p.u('xS'), s[0], s[1], w / h, rad); gl.uniform4f(p.u('xQ'), on ? vol : 0, hi ? 40 : AQ.on && AQ.ao ? 10 : q > 2 ? 18 : 14, 85, S.cam.pos[1] + 2);
   gl.uniform3fv(p.u('xSun'), L.horSun); tri();
   to(b); p = use(PG.shb); XX.bindTex(a.tex, U.xT); tri();
   return b;
@@ -499,8 +521,8 @@ function passDof(w, h, q, scr) {
   const k = q >= 2 && PG.dof && SF.dt ? lens() : 0; if (k < .04) return null;
   const a = lazy('df', w >> 1, h >> 1, RT.hdr, 1); if (!a.ok) return null;
   const P = S.player, c = S.cam.pos, f = Math.hypot(c[0] - P.x, c[1] - P.y - eyeH(), c[2] - P.z);
-  to(a); const p = use(PG.dof); XX.bindTex(scr, U.xT); XX.bindTex(SF.dt, U.xD);
-  gl.uniform4f(p.u('xP'), Math.max(.5, f), h / 1080 * 15, k, q > 2 ? 36 : 22); tri();
+  to(a); const p = use(HI.on ? HI.dof : PG.dof); XX.bindTex(scr, U.xT); XX.bindTex(SF.dt, U.xD);
+  gl.uniform4f(p.u('xP'), Math.max(.5, f), h / 1080 * 15, k, HI.on ? 90 : q > 2 ? 36 : 22); tri();
   return a;
 }
 function passBloom(scr, w, h, q) {   // always runs its down half: it carries the metering
@@ -527,9 +549,9 @@ XX.post.push(function atmoPost(w, h) {
   // a cut (teleport, preset, loading) meters at once; normal play glides
   const c = S.cam.pos, jump = Math.hypot(c[0] - EX.cx, c[1] - EX.cy, c[2] - EX.cz), dh = Math.abs(S.tod - EX.tod);
   if (jump > 25 || (dh > .2 && dh < 23.8)) EX.snap = true; EX.cx = c[0]; EX.cy = c[1]; EX.cz = c[2]; EX.tod = S.tod;
-  const hdr = !!SF.hdr, ao = passAO(w, h, q), sh = hdr ? passShafts(w, h, q) : null, df = passDof(w, h, q, scr), bl = passBloom(scr, w, h, q);
+  hiReady(); const hdr = !!SF.hdr, ao = passAO(w, h, q), sh = hdr ? passShafts(w, h, q) : null, df = passDof(w, h, q, scr), bl = passBloom(scr, w, h, q);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
-  const p = use(hdr ? PG.gHdr : q >= 1 ? PG.gLdr : PG.gLite); setCommon(p);
+  const p = use(HI.on ? HI.gHdr : hdr ? PG.gHdr : q >= 1 ? PG.gLdr : PG.gLite); setCommon(p);
   XX.bindTex(scr, U.xT); XX.bindTex(RT.ex[RT.exI].tex, U.xE); XX.bindTex(bl ? RT.py[0].tex : null, U.xBl); XX.bindTex(ao ? ao.tex : null, U.xAO); XX.bindTex(ao && ao.tex2 ? ao.tex2 : null, U.xBn);
   XX.bindTex(sh ? sh.tex : null, U.xSh); XX.bindTex(df ? df.tex : null, U.xDf); XX.bindTex(SF.dt || null, U.xD); XX.bindTex(ao ? SF.ct : null, U.xOp);
   const night = A.night || 0, sy = L.sunDir[1], pal = A.palette || {}; let fsr = false; try { fsr = !!FSR.on; } catch (e) { /* */ }
@@ -544,5 +566,5 @@ XX.post.push(function atmoPost(w, h) {
   if (typeof stats === 'object' && stats) stats.draws += draws;
   gl.bindVertexArray(null); EX.dt = 0; EX.snap = false;
 });
-A.post = { get ok() { return PG.ok; }, meter() { EX.snap = true; }, state: () => ({ tier: A.quality(), hdr: !!SF.hdr, levels: RT.py.length, ao: LAST.ao, shafts: LAST.shafts, dof: LAST.dof, bloom: LAST.bloom, lens: EX.lens, draws }) };
+A.post = { get ok() { return PG.ok; }, meter() { EX.snap = true; }, state: () => ({ tier: A.quality(), hi: HI.on, hdr: !!SF.hdr, levels: RT.py.length, ao: LAST.ao, shafts: LAST.shafts, dof: LAST.dof, bloom: LAST.bloom, lens: EX.lens, draws }) };
 XX.onReady(function postInit() { try { initPost(); } catch (e) { XX.logErr('post init', e); } }, 'postInit');

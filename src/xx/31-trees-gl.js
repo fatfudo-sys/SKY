@@ -269,9 +269,9 @@ drawTrees = function drawTreesXX(refl) {
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(null);
 };
 // shadow maps: fewer, a little larger cards than the picture has, so that the sun finds its way through a crown
-const SH = [[0, .50], [1, .28], [2, .15]];
+const SH = [[0, .50], [1, .28], [2, .15]], SHU = [[0, .64], [0, .36], [1, .22]];   // SHU: 極
 smTrees = function smTreesXX(c) {
-  if (!st.ready) return; const lo = c.low ? 1 : c.i, [lod, f0] = SH[lo], f = AQ.on && AQ.rung > 2 || c.low ? f0 * .7 : f0; for (const b of bins) b.n = 0;
+  if (!st.ready) return; const lo = c.low ? 1 : c.i, [lod, f0] = (XX.ultra() ? SHU : SH)[lo], f = AQ.on && AQ.rung > 2 || c.low ? f0 * .7 : f0; for (const b of bins) b.n = 0;
   for (let i = 0, n = trees.length, N = n + extra.length; i < N; i++) { const t = i < n ? trees[i] : extra[i - n]; if (WO.low ? t.y > WO.cy : t.low) continue; const k = t._kt === t.type && t._k != null ? t._k : kindOf(t), m = st.M[k], h = m.top * t.s * .5; if (c.vis(t.x, t.y + h, t.z, Math.max(h, m.rad * t.s) * 1.15)) put(bins[k], t, k, f, 1); }
   const p = progs.treeDepth; useP(p); for (let k = 0; k < NK; k++) if (bins[k].n) { drawBin(k, lod, bins[k], f); SM.casters += bins[k].n; } gl.bindVertexArray(null);
 };
