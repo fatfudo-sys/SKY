@@ -73,7 +73,7 @@ XMat gnd(int L,vec2 p,vec2 g1,vec2 g2,vec3 N){float s=1./XM_SD[L].x;return xmUVg
 XMat stone(int L,vec2 m,vec2 g1,vec2 g2,float k,vec2 sd,vec3 id,float jw,float wear,float pl,vec3 base,vec3 N,vec3 gm){
  float S=1./XM_SD[L].x,px=max(length(g1),length(g2));XMat r;
  float wob=dC<24.?((vnoise(m*7.+id.xy*37.)-.5)*.026+(vnoise(m*27.)-.5)*.010)*(1.-smoothstep(12.,24.,dC)):0.;
- if(uXmQ<.5)r=xmFlat(L,N,m);else{vec4 a,n;vec2 vt=vec2(0.);float ds=dC*S;bool nn=ds<60.;
+ if(uXmQ<.5)r=xmFlat(L,N,m);else{vec4 a,n;vec2 vt=vec2(0.);float ds=dC*S/XM_FAR;bool nn=ds<60.;
   if(uXmQ>1.5&&ds<7.)vt=vec2(dot(xmEye,Tx),dot(xmEye,Bz))/max(abs(dot(xmEye,N)),.5)*min(XM_SD[L].y,.12)*S*(1.-smoothstep(4.,7.,ds));
   xmOne(L,m*S+id.xy*7.,g1*S,g2*S,floor(id.z*8.),vt,nn,a,n);n.rg*=mix(1.,.62,wear);r=XMat(a.rgb,xmBump(N,Tx*n.x+Bz*n.y),n.b,n.a,a.a);}
  r.alb=xmTint(r,L,base*(.86+.26*id.x)*vec3(1.+.06*(id.y-.35),1.,1.-.09*(id.y-.35)));

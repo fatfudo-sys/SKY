@@ -85,7 +85,7 @@ BE.clear = () => { LIST.length = 0; };
 const F = { d: 0, main: true, flash: 0, dis: 0, rim: 0, frozen: false, cmf: null }, A = { t: 0, br: 0, pull: 0, hit: 0, wp: 0, ak: '', fl: 0, hi: true, die: 0, ph: 0, mv: 0 };
 const Q0 = () => (typeof qName === 'string' ? qName : 'med');
 function level(lq, px, q) {      // 帶一點遲滯，站在交界也不閃
-  const k = q === 'low' ? .55 : q === 'med' ? .8 : 1, p = px * k, was = lq.b, B = [230, 120, 62, 34]; let i = 0; while (i < 4 && p < B[i]) i++; if (was != null && i !== was && abs(i - was) === 1) { const b = B[min(i, was)]; if (p > b * .93 && p < b * 1.07) i = was; } lq.b = i; lq.px = px;
+  const k = q === 'low' ? .55 : q === 'med' ? .8 : XX.ultra() ? 2.2 : 1, p = px * k, was = lq.b, B = [230, 120, 62, 34]; let i = 0; while (i < 4 && p < B[i]) i++; if (was != null && i !== was && abs(i - was) === 1) { const b = B[min(i, was)]; if (p > b * .93 && p < b * 1.07) i = was; } lq.b = i; lq.px = px;
   lq.lod = i < 2 ? 0 : i < 4 ? 1 : 2; lq.sm = i < 1 ? 0 : 1; const hi = q === 'high' || q === 'ultra'; lq.sh = q === 'low' ? 0 : hi ? [16, 9, 4, 0, 0][i] : [8, 6, 0, 0, 0][i]; if (i === 1) lq.lod = hi ? 0 : 1;
 }
 const cast = () => KIT.hasShadow();

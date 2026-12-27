@@ -446,7 +446,7 @@ KIT.register('rabbit', as({}, LAGO, { relief: .28, resK: 1.16, tris: [10000, 260
 // the engine keeps its rabbits in RB.list (behaviour, petting and hits stay in src/engine.html); the kit draws them
 const RBF = { d: 0, main: true, flash: 0, dis: 0, rim: 0, frozen: false, cmf: null }, RBA = { t: 0, ph: 0, mv: 0, br: 0, pull: 0, hit: 0, wp: 0, ak: '', fl: 0, hi: true, die: 0 }, RBS = [];
 function rabbits() {
-  if (typeof RB === 'undefined' || !RB.list || !KIT.gl.ok) return; const c = S.cam.pos, L = RB.list, q = typeof qName === 'string' ? qName : 'med', far = q === 'low' ? 45 : 75, cap = q === 'low' ? 8 : 16; RBS.length = 0;
+  if (typeof RB === 'undefined' || !RB.list || !KIT.gl.ok) return; const c = S.cam.pos, L = RB.list, q = typeof qName === 'string' ? qName : 'med', ul = XX.ultra(), far = q === 'low' ? 45 : ul ? 130 : 75, cap = q === 'low' ? 8 : ul ? 30 : 16; RBS.length = 0;
   for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.dead) continue; const d = hyp(r.x - c[0], r.z - c[2]); r._d = d; if (d > far) continue; r._v = !XX.sphereVisible || XX.sphereVisible(r.x, r.y + .2, r.z, .5); if (r._v || d < 14 && KIT.hasShadow()) RBS.push(r); }
   if (!RBS.length) return; if (!KIT.ready('rabbit')) { KIT.want('rabbit'); return; }
   if (RBS.length > cap) { RBS.sort((a, b) => a._d - b._d); RBS.length = cap; }

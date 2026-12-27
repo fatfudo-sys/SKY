@@ -335,7 +335,7 @@ function* initGL(){
   const b=KIT.far;REG.m=upload(b);KIT.stats.mb+=REG.m.bytes/ 1048576;KIT.far=null;KIT.on=true;
 }
 const tier=()=>qName==='low'?0:qName==='med'?1:qName==='high'?2:3;
-const R0=[0,18,27,33],R1=[22,76,106,126];
+const R0=[0,18,27,75],R1=[22,76,106,240];
 let BW=[null,null],lastC=[1e9,0],tDraw=0;
 const cellD=(c,e)=>hyp(Math.max(c.x0-e[0],0,e[0]-c.x1),Math.max(c.y0-e[1],0,e[1]-c.y1)*.8,Math.max(c.z0-e[2],0,e[2]-c.z1));
 // 依距離挑要建的格，在時間預算內逐件建立
@@ -353,7 +353,7 @@ function stream(e,budget){
   }
   KIT.pending=best.length;
   // 淘汰：超出上限時丟掉最久未用的
-  const cap=q>=3?260:q===2?180:100;if(mem>cap){const L=[];for(const c of cells)for(const k of[0,1])if(c.m[k]&&c.m[k].use<now-60)L.push([c.m[k].use,c,k]);L.sort((a,b)=>a[0]-b[0]);for(const[,c,k]of L){freeMesh(c.m[k]);c.m[k]=null;if(KIT.stats.mb<cap*.85)break;}}
+  const cap=q>=3?(XX.ultraBig()?520:260):q===2?180:100;if(mem>cap){const L=[];for(const c of cells)for(const k of[0,1])if(c.m[k]&&c.m[k].use<now-60)L.push([c.m[k].use,c,k]);L.sort((a,b)=>a[0]-b[0]);for(const[,c,k]of L){freeMesh(c.m[k]);c.m[k]=null;if(KIT.stats.mb<cap*.85)break;}}
 }
 let ft=0;
 function tick(e){const now=performance.now(),dt=ft?now-ft:16;ft=now;const jump=hyp(e[0]-lastC[0],e[2]-lastC[1])>30;lastC=[e[0],e[2]];stream(e,jump?900:clamp(dt*.16,2.5,220));}
@@ -383,8 +383,8 @@ function draw(e,far,refl){
   gl.bindVertexArray(null);flatFirst(false);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
 }
 function shadow(c){
-  if(!KIT.on)return;const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;const sl=KIT.sealed&&KIT.sealed(S.cam.pos);   // sealed：在洞的深處，外頭一律看不見
-  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||sl&&!q.g||!seen(q,S.cam.pos))continue;if(q.ns===undefined)q.ns=q.items.some(i=>i.noSh);const m=c.i<2&&!c.low&&!q.ns&&q.d<64?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(q.ns){flushRun();const A=[];for(const i of q.items)if(!i.noSh&&i.R&&i.R[2])A.push([i.R[2][0],i.R[2][1]],[i.R[2][2],i.R[2][3]]);runs(REG.m,A);n++;}   // noSh：祕境的洞壁不投影，月光才照得進來
+  if(!KIT.on)return;const q0=tier();const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;const sl=KIT.sealed&&KIT.sealed(S.cam.pos);   // sealed：在洞的深處，外頭一律看不見
+  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||sl&&!q.g||!seen(q,S.cam.pos))continue;if(q.ns===undefined)q.ns=q.items.some(i=>i.noSh);const m=c.i<2&&!c.low&&!q.ns&&q.d<(q0>2?130:64)?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(q.ns){flushRun();const A=[];for(const i of q.items)if(!i.noSh&&i.R&&i.R[2])A.push([i.R[2][0],i.R[2][1]],[i.R[2][2],i.R[2][3]]);runs(REG.m,A);n++;}   // noSh：祕境的洞壁不投影，月光才照得進來
     else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }

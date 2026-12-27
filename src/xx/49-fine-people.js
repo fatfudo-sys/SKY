@@ -7,7 +7,7 @@
   const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, now = () => performance.now(), tryq = f => { try { return f(); } catch (e) { return undefined; } };
   const CFG = { on: true, up: 6, down: 9, keep: 14, stay: 4, fade: .3, talkCam: true, slowMs: 0,
     //         同時幾位（演出中幾位）、留在記憶體幾位、多遠開始準備、細緻度
-    q: { low: { n: 1, scene: 2, cache: 2, pre: 20, lod: 'low' }, med: { n: 1, scene: 2, cache: 3, pre: 30, lod: 'low' }, high: { n: 2, scene: 3, cache: 4, pre: 34, lod: 'low' }, ultra: { n: 3, scene: 4, cache: 5, pre: 38, lod: 'med' } } };
+    q: { low: { n: 1, scene: 2, cache: 2, pre: 20, lod: 'low' }, med: { n: 1, scene: 2, cache: 3, pre: 30, lod: 'low' }, high: { n: 2, scene: 3, cache: 4, pre: 34, lod: 'low' }, ultra: { n: 5, scene: 6, cache: 8, pre: 55, lod: 'high', up: 15, down: 19, keep: 26 } } };
   const Q = () => CFG.q[typeof qName === 'string' && CFG.q[qName] ? qName : 'med'];
 
   // ===================================================================================================
@@ -146,7 +146,7 @@
     const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
     for (const [o, R] of F.recs) {
       const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
-      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
+      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? q.down || CFG.down : q.up || CFG.up) || room && d < 12, hold: mine && (d < (q.keep || CFG.keep) || XX.time - s.since < CFG.stay && d < (q.keep || 24)) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
   }

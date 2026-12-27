@@ -557,14 +557,18 @@ const QUALITY={
   low:  {s:.20, R:[10,22,42,70],  seg:[4,3,2,2],bw:.08, dpr:.75,label:'Low'},
   med:  {s:.13, R:[14,30,58,100], seg:[5,4,3,2],bw:.063,dpr:1,  label:'Medium'},
   high: {s:.10, R:[18,40,75,130], seg:[6,4,3,2],bw:.055,dpr:1.25,label:'High'},
-  ultra:{s:.075,R:[22,48,90,160], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
+  ultra:{s:.075,R:[22,48,90,235], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
 };
 let qName='med',Q=QUALITY.med;
 // [XX ultra] 極 chosen by hand (never by 自動): nothing lowers the picture at run time. The one question every module asks is XX.ultra() (docs/modules/perf.md, 極：解鎖).
 // dpr: highest device pixel ratio that counts · ss: supersampling below 2 pixels per CSS pixel · px: ceiling of the supersampled scene in pixels (about 4K) · pxHand: ceiling of the plain screen grid (5K) and of a 算繪解析度 above 100 % · ms: memory for 8 samples · msaa: what the device really gave · heavy: frames so long that the driver gets them in pieces
 const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,auto:true,was:false};
 function ultra(){return qName==='ultra'&&XXG()&&XX.qualityAuto!==true}
-if(typeof window.XX==='object'&&window.XX)XX.ultra=ultra;
+if(typeof window.XX==='object'&&window.XX){XX.ultra=ultra;
+  // [XX ultra] ultraBig: room for the big textures and meshes of 極 (a desktop or laptop, not a phone or tablet) · aniso(n): texture filtering, n at every other level, what the device offers (16) at 極
+  const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+  XX.ultraBig=()=>ultra()&&!mobile&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192;
+  XX.aniso=n=>{const e=gl.getExtension('EXT_texture_filter_anisotropic');return e?Math.min(ultra()?16:n,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1}}
 // [XX 青州] the ground grids (height / mask / road, units 0-2) belong to one of two worlds: the mountain world, or the plain under the clouds
 // (99-qingming.js fills WO.h … when it is built). The camera decides which one the frame shows; COMMON's hgt / mask / road read through uWO.
 const WO={o:new Float32Array(3),low:false,ready:false,h:null,m:null,r:null,paint:null,H:null,M:null,x:0,y:0,z:0,cy:-1e9,set(){const c=S.cam&&S.cam.pos,l=!!(WO.ready&&c&&c[1]<WO.cy);if(l!==WO.low){WO.low=l;GMX.dirty=true;GH.h=null}WO.o[0]=l?WO.x:0;WO.o[1]=l?WO.y:0;WO.o[2]=l?WO.z:0;return l}};

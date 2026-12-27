@@ -78,7 +78,7 @@ function feed(o, late) {
 // =====================================================================================================
 const tier = t => t[qName] != null ? t[qName] : t.high;
 // 自動畫質退到 R7 以下（顯示卡很弱）：不論選了哪一級都用最輕的身體；回到 R4 以上才換回來。近看她的畫面（創角、裝備頁）不換
-let weak = false, weakQ = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weakQ && AQ.rung > 4); return weak ? 'low' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+let weak = false, weakQ = false; const level = () => { if (!HERO.light) weak = AQ.on && (AQ.rung >= 7 || weakQ && AQ.rung > 4); return weak ? 'low' : XX.ultraBig() ? 'max' : LY.LEVELS[qName] ? qName : 'high'; }, soon = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 // 放棄她、換替身：每幀的更新與繪製都停掉，等在暖機隊伍裡的人放行，資源只釋放一次
 let sayFail = null; XX.on('state', s => { if (s === 'play' && sayFail) { sayFail(); sayFail = null; } });      // 進到遊戲才說
 function fail(e, l) {              // 有替身頂著，遊戲照玩：不在玩家畫面上攤開錯誤訊息（XX.errors 與主控台仍有）
@@ -140,7 +140,7 @@ const serial = f => { const p = chain.then(f, f); chain = p.catch(() => { }); re
 let wantQ = '';           // weakQ：這副身體是不是因為顯示卡太弱才換的（只在 R7 以下閃一下、還沒換就回到 R5～R6 的不算）。wantQ：最近一次要求的級別（建失敗也記著，不會一直重試）；HERO.level 是畫面上這副身體的級別
 function watchLevel() {
   const q = level(); if (q === (wantQ || HERO.level) || swapping) { swapQ = ''; if (!swapping) weakQ = weak; return; }
-  if (swapQ !== q) { swapQ = q; const wasWeak = weakQ; const O = ['low', 'med', 'high', 'ultra']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); if (weak !== wasWeak) swapT = now() + 1000 * (weak ? CFG.settleLite : CFG.settleBack); }
+  if (swapQ !== q) { swapQ = q; const wasWeak = weakQ; const O = ['low', 'med', 'high', 'ultra', 'max']; swapT = now() + 1000 * (O.indexOf(q) > O.indexOf(HERO.level) && typeof AQ !== 'undefined' && AQ.on && XX.qualityAuto !== false ? CFG.settleUp : CFG.settle); if (weak !== wasWeak) swapT = now() + 1000 * (weak ? CFG.settleLite : CFG.settleBack); }
   if (now() > swapT) { swapping = true; weakQ = weak; serial(() => rebuild(q)).catch(e => XX.logErr('heroBody.level', e)).then(() => { swapping = false; swapQ = ''; }); }
 }
 async function rebuild(q) {

@@ -212,14 +212,14 @@ const DEF = [
 ];
 const NS = DEF.length, SPX = {}, SPEC = DEF.map((d, i) => { SPX[d[0]] = i; return Object.assign({ id: d[0], layer: d[1], build: d[2], m: [[0, 0], [0, 0]] }, d[3]); });
 let vao = null, ib = null, prog = null, progSh = null, STAGE = null, ready = false;
-const MAXI = 9000, FI = 12;
+const MAXI = 9000, FI = 12, MAXU = 26000, room = () => XX.ultra() ? MAXU : MAXI;      // instances per pass: 極 has its own limit
 function buildMeshes() {
   const t0 = performance.now(); V = []; I = [];
   SPEC.forEach((s, i) => { for (let f = 0; f < 2; f++) { R = XX.rng(9001 + i * 131); const a = I.length; s.build(!!f); s.m[f] = [a, I.length - a]; } });
   U.stats.verts = V.length / 16; U.stats.meshTris = SPEC.map(s => s.id + ' ' + s.m[0][1] / 3 + '/' + s.m[1][1] / 3).join(', ');
   vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = buf(new Float32Array(V)); for (let k = 0; k < 4; k++) attr(k, vb, 4, 64, k * 16);
   buf(U.stats.verts > 65535 ? new Uint32Array(I) : new Uint16Array(I), gl.ELEMENT_ARRAY_BUFFER); U.itype = U.stats.verts > 65535 ? [gl.UNSIGNED_INT, 4] : [gl.UNSIGNED_SHORT, 2];
-  STAGE = new Float32Array(MAXI * FI); ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, STAGE.byteLength, gl.DYNAMIC_DRAW);
+  STAGE = new Float32Array(MAXU * FI); ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, STAGE.byteLength, gl.DYNAMIC_DRAW);
   for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(4 + k); gl.vertexAttribDivisor(4 + k, 1); gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, FI * 4, k * 16); }
   gl.bindVertexArray(null); V = I = null; U.stats.buildMs = Math.round(performance.now() - t0);
 }
@@ -343,7 +343,7 @@ function watch() {
   if (--itT < 0) { itT = 40; const L = interList(); INTER = L; let ch = false; if (L.length !== seenIt.size || !L.every(o => seenIt.has(o) && seenIt.get(o) === o.x + o.z)) ch = true; if (ch) { const old = seenIt; seenIt = new Map(); for (const o of L) { if (!isFinite(o.x)) continue; seenIt.set(o, o.x + o.z); if (old.get(o) !== o.x + o.z) for (const [k, c] of cells) if (abs(c.x - o.x) < c.r + 1.4 && abs(c.z - o.z) < c.r + 1.4) cells.delete(k); } } }
 }
 const tier = () => { const q = qName === 'low' ? 0 : qName === 'med' ? 1 : qName === 'high' ? 2 : 3; return AQ.on && AQ.lvl >= 3 ? 0 : AQ.on && AQ.lvl >= 2 ? mn(q, 1) : q; };
-const DIST = [0, .62, 1, 1.12], DENS = [0, .55, 1, 1];
+const DIST = [0, .62, 1, 1.9], DENS = [0, .55, 1, 1];
 // make sure the cells round (cx,cz) exist; a few per frame, near ones first
 function fill(cx, cz, k, ms) {
   let worst = null, n = 0; const t0 = performance.now(), todo = [];
@@ -351,7 +351,7 @@ function fill(cx, cz, k, ms) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = hyp(i * sz + sz / 2 - cx, j * sz + sz / 2 - cz); if (d > R0) continue; const key = (i + 4096) * 16384 + (j + 4096) * 2 + layer; if (!cells.has(key)) todo.push([d, layer, i, j, key]); } }
   if (!todo.length) return 0; todo.sort((a, b) => a[0] - b[0]);
   for (const t of todo) { cells.set(t[4], genCell(t[1], t[2], t[3])); n++; if (performance.now() - t0 > ms) break; }
-  if (cells.size > 3600) for (const [key, c] of cells) if (hyp(c.x - cx, c.z - cz) > 170) cells.delete(key);
+  if (cells.size > 3600) for (const [key, c] of cells) if (hyp(c.x - cx, c.z - cz) > Math.max(170, 115 * k)) cells.delete(key);
   U.stats.genMs = +(performance.now() - t0).toFixed(2); U.stats.cells = cells.size; return todo.length - n;
 }
 
@@ -434,24 +434,25 @@ const SFS = `in vec3 vPos;in vec3 vN;flat in float vPt;in vec4 vU;in vec3 vC;in 
 // ====================================================================================================
 const LIST = Array.from({ length: NS * 2 }, () => []);
 function occupy(on) { const b = XX.route && XX.route.build; if (b && b.cfg) { if (on && b.cfg.under && !U._r) { U._r = true; b.cfg.under = false; } else if (!on && U._r) { U._r = false; b.cfg.under = true; } } }   // the plain ferns of 47-route-build stand in at quality low
+const nearK = k => (XX.ultra() ? 1.5 : mn(k, 1)) * .84;                       // 極: the fine mesh of a plant half as far again (its thin leaves drown in the lawn beyond that)
 function stage(vis, k, dens, cx, cz, only) {                             // copies the visible cells to STAGE; LIST[s*2+lod] = [first, count]
-  const nk = mn(k, 1) * .84; for (const L of LIST) L.length = 0;
+  const nk = nearK(k), lim = room(); for (const L of LIST) L.length = 0;
   for (const src of [cells.values(), extra]) for (const c of src) { if (!c.n) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.sqrt(dx * dx + dz * dz) - c.r; if (d > (c.layer ? 24 : 95) * k || (only && (c.layer || d > only))) continue; if (!vis(c)) continue; for (const e of c.sp) { const s = SPEC[e[0]]; if (d > s.far * k || (only && !s.sh)) continue; const nr = s.near * nk; if (only || d > nr) LIST[e[0] * 2 + 1].push(c, e); else { LIST[e[0] * 2].push(c, e); if (d + c.r * 2 > nr * .86) LIST[e[0] * 2 + 1].push(c, e); } } }
   let n = 0;
   for (let q = 0; q < LIST.length; q++) {
     const L = LIST[q], n0 = n, nr = SPEC[q >> 1].near * nk, n1 = nr * nr * .74, n2 = nr * nr, far = q & 1;
     for (let i = 0; i < L.length; i += 2) {                             // cells that straddle the level border appear in both lists; each plant picks its side, between .86 and 1 of the border it is drawn in both and dissolves (uUL)
-      const c = L[i], e = L[i + 1], D = c.D, m = mn(Math.ceil(e[2] * dens), MAXI - n), cut = !only && hyp(c.x - cx, c.z - cz) - c.r <= nr; if (m <= 0) break;
+      const c = L[i], e = L[i + 1], D = c.D, m = mn(Math.ceil(e[2] * dens), lim - n), cut = !only && hyp(c.x - cx, c.z - cz) - c.r <= nr; if (m <= 0) break;
       for (let w = 0, a = e[1]; w < m; w++, a += FI) { if (cut) { const x = D[a] - cx, z = D[a + 2] - cz; const q2 = x * x + z * z; if (far ? q2 < n1 : q2 > n2) continue; } for (let t = 0, b = n * FI; t < FI; t++) STAGE[b + t] = D[a + t]; n++; }
     }
     L.first = n0; L.cnt = n - n0;
   }
-  if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, STAGE.byteLength, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, STAGE, 0, n * FI); }
+  if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, room() * FI * 4, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, STAGE, 0, n * FI); }
   return n;
 }
 function drawAll(p, k, st) {
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); let tris = 0, dr = 0; const lU = p.u('uUD'), lP = p.u('uUP'), P = S.player, third = S.cam.dist > 0 && !window.LOOK;
-  for (let i = 0; i < LIST.length; i++) { const L = LIST[i]; if (!L.cnt) continue; const s = SPEC[i >> 1], m = s.m[i & 1]; if (lU) gl.uniform4f(lU, s.far * k * .72, s.far * k, s.gnd ? 1 : 0, s.wrap ? 1 : 0); gl.uniform2f(p.u('uUL'), st ? s.near * mn(k, 1) * .84 : 0, i & 1); if (lP) gl.uniform4f(lP, P.x, P.y + 1, P.z, third && s.tall ? 1 : s.wrap && S.cam.dist > 0 ? 2 : 0);
+  for (let i = 0; i < LIST.length; i++) { const L = LIST[i]; if (!L.cnt) continue; const s = SPEC[i >> 1], m = s.m[i & 1]; if (lU) gl.uniform4f(lU, s.far * k * .72, s.far * k, s.gnd ? 1 : 0, s.wrap ? 1 : 0); gl.uniform2f(p.u('uUL'), st ? s.near * nearK(k) : 0, i & 1); if (lP) gl.uniform4f(lP, P.x, P.y + 1, P.z, third && s.tall ? 1 : s.wrap && S.cam.dist > 0 ? 2 : 0);
     for (let a = 0; a < 3; a++) gl.vertexAttribPointer(4 + a, 4, gl.FLOAT, false, FI * 4, L.first * FI * 4 + a * 16); gl.drawElementsInstanced(gl.TRIANGLES, m[1], U.itype[0], m[0] * U.itype[1], L.cnt); tris += m[1] / 3 * L.cnt; dr++; }
   gl.bindVertexArray(null); if (st) stats.draws += dr; return [tris, dr];
 }

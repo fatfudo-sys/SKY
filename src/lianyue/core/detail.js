@@ -7,6 +7,8 @@ export const LEVELS = {
   high: { tol: .0013, far: .0018, farK: 1.4, low: .010, face: .28, hand: .45, nrm: .40, len: .10, skin: .12, sh: .12, col: .10, uv: .4, turn: .15, trimLine: true, sheerLine: true, tex: .7, layer: 896, mask: 384, tap: 5, hz: 120, iter: 2, weapon: .0005, weaponLine: true },
 };
 LEVELS.ultra = { ...LEVELS.high, tol: .0007, far: .0011, farK: 1.4, low: .008, face: .32, nrm: .24, len: .06, skin: .18, sh: .08, col: .06, uv: .5, turn: .25, tex: 1, layer: 1024, mask: 512, tap: 9, weapon: .0002 };
+/** 桌機上手動選的極（XX.ultraBig）：幾乎不簡化，布料與遮罩貼圖更細 */
+LEVELS.max = { ...LEVELS.ultra, tol: .00025, far: .0004, farK: 1.2, low: .005, face: .3, nrm: .10, len: .035, skin: .4, sh: .04, col: .03, uv: .8, turn: .4, tex: 1.25, layer: 1536, mask: 768, weapon: .0001 };
 /** 目前的分級（null 為原始精細度，不簡化也不合併；給測試頁對照用） */
 export const DETAIL = { ...LEVELS.high, name: 'high', on: true };
 export function setDetail(name) { if (name === null) DETAIL.on = false; else Object.assign(DETAIL, LEVELS[name] || LEVELS.high, { name, on: true }); return DETAIL; }

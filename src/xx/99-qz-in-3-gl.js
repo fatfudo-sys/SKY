@@ -208,7 +208,7 @@ IN.reshell = function () {
   wallShell(); for (const w of IN.walls()) { const k = ck.get(w.x0 + ',' + w.z0 + ',' + w.x1 + ',' + w.z1); if (k != null) w.ck = k; else if (IN.cutaway === 'all') w.ck = 1; } SH = rest.slice(0, 1).concat(SH, rest.slice(1));
 };
 function tufts(d) {      // 草地上的草叢：避開鋪面、物件；靠牆腳與邊緣密一些
-  TF = []; if (d.ground === null || (d.ground && d.ground.mat && d.ground.mat !== 'grass') || d.ground && d.ground.tufts === 0) return; const W = d.size[0], Z = d.size[1], r = K.parts.rng(.37), n = Math.round((W + 5) * (Z + 5) * (qName === 'low' ? 1.6 : qName === 'med' ? 3.4 : 5) * (d.ground && d.ground.tufts || 1));
+  TF = []; if (d.ground === null || (d.ground && d.ground.mat && d.ground.mat !== 'grass') || d.ground && d.ground.tufts === 0) return; const W = d.size[0], Z = d.size[1], r = K.parts.rng(.37), n = Math.round((W + 5) * (Z + 5) * (qName === 'low' ? 1.6 : qName === 'med' ? 3.4 : XX.ultra() ? 9 : 5) * (d.ground && d.ground.tufts || 1));
   for (let i = 0; i < n; i++) { const x = r() * (W + 5) - 2.5, z = r() * (Z + 5) - 2.5, q = r(), t = r(), hy = IN.heightAt(x, z); if (hy > 0 && !(d.ground && d.ground.tiers) || !(IN.floorMat(x, z) === 'grass')) continue; let c = q < .30 + .75 * sst(.35, .65, Math.sin(x * .9 + 1.3 * Math.sin(z * .55)) * .25 + .5 + .25 * Math.sin(z * 1.1 + x * .3)); const o = IN.objectAt(x, z); if (!c || o && o.layer < 2) continue; TF.push([x, hy - .024 * Math.pow(Math.max(0, -x, x - W, -z, z - Z), 1.4), z, r() * 6.28, t < .55 ? 0 : t < .86 ? 1 : 2, .65 + r() * .7, r()]); }
 }
 const TM = []; let shQ = '';

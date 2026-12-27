@@ -1183,7 +1183,7 @@ function buildInstances() {
   NO.fill(0); NG.fill(0); nSh = 0; R.nearWater = false; R.drawn = 0;
   const kit = XX.mobKit && XX.mobKit.gl && XX.mobKit.gl.ok && !XX.mobKit.off ? XX.mobKit : null; if (kit) kit.begin();
   const cx = S.cam.pos[0], cz = S.cam.pos[2], tm = XX.time;
-  const q = typeof qName === 'string' ? qName : 'med', hiD = q === 'low' ? 26 : q === 'med' ? 40 : 58;
+  const q = typeof qName === 'string' ? qName : 'med', hiD = q === 'low' ? 26 : q === 'med' ? 40 : XX.ultra() ? 130 : 58;
   DL.length = 0;
   for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.onDeath === onDeath) DL.push(e); }
   const ND = XX.nodes; if (ND) ND.begin();

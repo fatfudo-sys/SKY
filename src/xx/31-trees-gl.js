@@ -141,7 +141,7 @@ void main(){if(vPos.y<uClipY)discard;if(vI.w<.999&&SM_IGN<vI.w)discard;int k=int
 // ------------------------------------------------------------------ state
 const st = { ready: false, res: 0, ires: 0, tL: null, tI: null, M: [], ms: 0, bakes: 0, drawn: new Int32Array(4) };
 const RES = { low: [384, 64], med: [512, 96], high: [1024, 128], ultra: [1024, 160] };
-const wantRes = () => RES[qName] || RES.med;
+const BIG = [1536, 192], wantRes = () => XX.ultraBig() ? BIG : RES[qName] || RES.med;
 function meshVAO(m) {
   const vao = gl.createVertexArray(), stride = VB; gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.vb, gl.STATIC_DRAW);
   const at = (l, n, ty, nz, off) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, ty, nz, stride, off); };
@@ -155,7 +155,7 @@ function initMeshes() { const t = performance.now(); st.M = KN.map((n, k) => mes
 const keepGL = fn => { const fb = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), rf = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT), pr = gl.getParameter(gl.CURRENT_PROGRAM), on = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE].map(c => [c, gl.isEnabled(c)]), cc = gl.getParameter(gl.COLOR_CLEAR_VALUE);
   try { fn(); } finally { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rf); gl.viewport(vp[0], vp[1], vp[2], vp[3]); gl.useProgram(pr); for (const [c, v] of on) v ? gl.enable(c) : gl.disable(c); gl.clearColor(cc[0], cc[1], cc[2], cc[3]); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); } };
 function array(unit, old, w, h, n) { gl.activeTexture(gl.TEXTURE0 + unit); if (old) gl.deleteTexture(old); const t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY; gl.bindTexture(T, t); gl.texStorage3D(T, Math.floor(Math.log2(Math.min(w, h))) - 1, gl.RGBA8, w, h, n); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(T, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); return t; }
+  const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(T, e.TEXTURE_MAX_ANISOTROPY_EXT, XX.aniso(4)); return t; }
 // draws layers through a multisampled target into an array texture; draw(layer) fills the target
 function layers(tex, unit, w, h, n, draw) {
   const smp = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), a = gl.createFramebuffer(), b = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer(), rs = gl.createRenderbuffer();
@@ -226,10 +226,10 @@ function drawPart(k, lod, cards) {
   const b = bins[k * 3 + lod]; if (!b.n) return; const m = st.M[k], B = m.blocks[lod], n = cards ? Math.min(m.cardIdx, Math.ceil(m.cards * fmax[k * 3 + lod]) * 6) : B.wood; if (!n) return;
   gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); from(m, b.o); gl.drawElementsInstanced(gl.TRIANGLES, n, m.ty, (B.off + (cards ? B.wood : 0)) * (m.big ? 4 : 2), b.n); stats.draws++;
 }
-const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 1.25 } };
+const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 2.8 } };
 const fmax = new Float32Array(NK * 3); let vis = new Float64Array(4096);
 function gather(refl) {
-  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), 1440) * .902 * (XX.lensK || 1) * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
+  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[qName] || 1) * (refl ? .5 : 1) * (AQ.on ? AQ.lod : 1), ppu = Math.min(rndH(), XX.ultra() ? 2160 : 1440) * .902 * (XX.lensK || 1) * (refl ? 1 / Math.max(1, AQ.reflDiv) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
   if (vis.length < trees.length + extra.length) vis = new Float64Array(trees.length + extra.length + 256);
   const own = XX.interior && XX.interior.active;      // inside a room (99-in-1-core.js): only the trees of its yard
   for (let i = own ? trees.length : 0, n = trees.length, N = n + extra.length; i < N; i++) {

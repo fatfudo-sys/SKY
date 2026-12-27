@@ -4,7 +4,7 @@
 const XX = window.XX, XT = window.XT_SRC;
 if (!XX || !XT || !window.XT_CLIFF || !XX.mat) return;
 const Cfg = XX.cliff = { on: true, skin: true, plants: true, stats: { chunks: 0, tris: 0, drawn: 0, built: 0, ms: 0, queue: 0 }, worlds: [] };
-const TIER = { med: { split: [0, 25, 72], cap: 260 }, high: { split: [18, 45, 114], cap: 420 }, ultra: { split: [31, 86, 215], cap: 700 } };   // distance below which lod 1 → 0, 2 → 1, 3 → 2
+const TIER = { med: { split: [0, 25, 72], cap: 260 }, high: { split: [18, 45, 114], cap: 420 }, ultra: { split: [62, 160, 380], cap: 1800 } };   // distance below which lod 1 → 0, 2 → 1, 3 → 2
 const active = () => Cfg.on && XX.game && qName !== 'low' && !XX.mat.stats.bad;
 
 // ------------------------------------------------------------------ programs

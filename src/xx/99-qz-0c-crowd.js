@@ -127,7 +127,7 @@ function*setup(){
   G.ti=gl.createTexture();bind(UI,gl.TEXTURE_2D,G.ti);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,IW*5,IH);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
   G.tf=gl.createTexture();bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,TS,TS,FACE_ID.length);gl.activeTexture(gl.TEXTURE0);
   for(let i=0;i<FACE_ID.length;i++){const D=new Uint8Array(TS*TS*4);if(i!==6)yield*facePix(FACE_ID[i],FIG.FACES[FACE_ID[i]],D);else yield*creasePix(D);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.activeTexture(gl.TEXTURE0);yield;}
-  bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);
+  bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,XX.aniso(4));gl.activeTexture(gl.TEXTURE0);
 }
 function upload(key,L,m){ // m = {buf, n, idx}
   // [perf] Direct3D reads flat values from the first vertex: the same triangles, started one corner earlier, keep the colours of GL's last-vertex rule and need no geometry shader
@@ -213,7 +213,7 @@ function crew(b,i){
 // =====================================================================================================
 // 5. 每幀：移動、避讓、挑選精度、寫入資料
 // =====================================================================================================
-const CFG=LIFE.cfg={on:true,far:{low:120,med:190,high:280,ultra:360},farU:{low:60,med:90,high:110,ultra:130},L:{low:[0,8,24],med:[6,18,48],high:[7,20,56],ultra:[14,38,95]},U:{low:[0,7,22],med:[5,16,42],high:[6,18,46],ultra:[8,24,60]}};
+const CFG=LIFE.cfg={on:true,far:{low:120,med:190,high:280,ultra:480},farU:{low:60,med:90,high:110,ultra:170},L:{low:[0,8,24],med:[6,18,48],high:[7,20,56],ultra:[42,100,210]},U:{low:[0,7,22],med:[5,16,42],high:[6,18,46],ultra:[26,60,110]}};
 LIFE.stats={agents:0,drawn:0,tris:0,draws:0,js:0,buildMs:0};
 const QMG=XX.qingming,QM=QMG.QM,OX=QMG.O.x,OY=QMG.O.y,OZ=QMG.O.z,QG=3.0,hL=(x,z)=>QMG.h(x,z);
 const tmp=[0,0,0,0];
