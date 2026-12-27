@@ -14,14 +14,15 @@
     const m = far ? 2 : Math.max(3, Math.round(W / 2.2)); for (let i = 0; i < m; i++) { const x = (i / (m - 1) - .5) * (W - .5); b.mat(M.WOOD, C.wood, .75); b.beam([x, -.5, D - .2], [x, -5.2, -1.6], .34, .40, {}); if (!far) { b.beam([x, -.6, D + .35], [x, -.6, -2], .30, .36, { ch: .03 }); b.beam([x, -.5, D * .45], [x, -2.9, -1.4], .22, .26); b.mat(M.IRON, C.iron, .7); b.box(x, -.78, D - .1, .44, .30, .44, { skip: 0 }); } }
     Z.gallery(b, lod, W, D, H, 7);
     for (const s of [-1, 1]) { b.push(s * W / 2, 0, D * .5 - .4, s * PI / 2); Z.windows(b, lod, -D * .42, D * .42, .95, .16, H - 1.5, 2, { pat: 1 }); b.pop(); }
-    if (H2) { const w = W * .66, d = D - .6; b.push(0, H + .55, -.9); b.mat(M.LACQ, C.lacq); b.box(0, 0, d / 2 - .4, w, H2 - .3, d, { skip: 12 }); Z.windows(b, lod, -w / 2 + .3, w / 2 - .3, .8, d - .38, H2 - 1.6, Math.max(2, Math.round(w / 1.6)), { pat: 0, dark: .25 }); b.push(0, 0, d / 2 - .4); Z.roof(b, lod, 'S', { kind: 'xie', hw: w / 2, hd: d / 2, cy: H2 - .45, rh: 2.0 }); b.pop(); b.pop(); }
     if (!far) Z.redLamp(b, lod, -W / 2 - .3, -1.15, D + .3, .24, .5); else Z.redLamp(b, lod, -W / 2 - .3, -1.15, D + .3, .26, 0); Z.redLamp(b, lod, W / 2 + .3, -1.15, D + .3, .24, far ? 0 : .5);
     Z.up(b, i0, -5, 1.2, .30);
   }
+  // 上層另成一件：一件一口氣寫完，兩層寫在一起要二十毫秒
+  function upper(b, lod, W, D, H, H2) { if (lod === 3) return; const w = W * .66, d = D - .6; b.push(0, H + .55, -.9); b.mat(M.LACQ, C.lacq); b.box(0, 0, d / 2 - .4, w, H2 - .3, d, { skip: 12 }); Z.windows(b, lod, -w / 2 + .3, w / 2 - .3, .8, d - .38, H2 - 1.6, Math.max(2, Math.round(w / 1.6)), { pat: 0, dark: .25 }); b.push(0, 0, d / 2 - .4); Z.roof(b, lod, 'S', { kind: 'xie', hw: w / 2, hd: d / 2, cy: H2 - .45, rh: 2.0 }); b.pop(); b.pop(); }
   // [d, s, h, 寬, 出挑, 樓高, 上層, 偏轉]；朝 −s（觀者右手、壇心那一側）
   const HO = [[21, 66.6, 108.5, 8.4, 3.4, 3.5, 3.4, 0], [29.5, 63.6, 117.5, 6.2, 2.9, 3.3, 0, .1], [12, 65.8, 103, 5.8, 2.8, 3.3, 0, -.25]];
   for (const [d, s, h, W, D, H, H2, a] of HO) {
-    Z.add(d, s, h, { yaw: PI / 2 + a, noSh: false }, (b, lod) => hang(b, lod, W, D, H, H2));
+    Z.add(d, s, h, { yaw: PI / 2 + a, noSh: false }, (b, lod) => hang(b, lod, W, D, H, H2)); if (H2) Z.add(d, s, h, { yaw: PI / 2 + a, solid: false }, (b, lod) => upper(b, lod, W, D, H, H2));
     for (const e of [-1, 1]) Z.lamp(d + e * (W / 2 + .3), s - D - .3, h, 0, -1.15, 0, { R: 5, k: .9, h: .34 });
   }
   // 塔與塔、塔與樓之間的鐵鏈：中段掛三盞燈
