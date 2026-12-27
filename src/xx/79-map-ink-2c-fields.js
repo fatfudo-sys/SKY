@@ -5,6 +5,7 @@ const { OX, OZ, terr: T } = F, box = p => { let b = [1e9, -1e9, 1e9, -1e9]; for 
 I.fieldPlots = (a, w) => {
   const up = w === 'up', add = (P, q, qz) => { const b = box(P), hw = (b[1] - b[0]) / 2, hd = (b[3] - b[2]) / 2; a.plots.push([qz ? OX - (b[0] + b[1]) / 2 : (b[0] + b[1]) / 2, (qz ? OZ : 0) + (b[2] + b[3]) / 2, hw * .94, hd * .9, q]); }; a.plots = a.plots || [];
   for (const id in F.sites) { const s = F.sites[id]; if (!!s.qz === up) continue; for (const B of s.B) for (const c of B.C) add(c.p, up ? .9 : c.k === 'open' ? .9 : .5, s.qz); }
+  if (!up) a.noField = () => true;      // 青州只畫真的田，不再隨手撒幾塊
   if (up) for (const e of F.garden.beds) a.plots.push([e.x, e.z, (e.r ? e.L : e.W) / 2, (e.r ? e.W : e.L) / 2, .2]);
   else for (let k = 0; k <= T.K; k++) for (const c of T.cells[k]) { const m = (c.a + c.b) / 2, s0 = T.S(k, m), s1 = k < T.K ? T.S(k + 1, m) : s0 + 6; a.plots.push([OX - m, OZ - (s0 + s1) / 2, (c.b - c.a) / 2 * .96, (s1 - s0) / 2 * .84, c.t === 'dry' ? .2 : .5]); }
 };
