@@ -349,11 +349,11 @@ function ensureMapDOM() {
   st.textContent = `
 #qzMap{position:fixed;inset:0;z-index:90;background:rgba(16,20,22,.82);display:none;align-items:center;justify-content:center;font-family:"Noto Serif TC","Songti TC",serif;color:#2b2620}
 #qzMap.open{display:flex}
-#qzBox{width:min(1040px,95vw);height:min(640px,90vh);background:linear-gradient(155deg,#f4ede0,#e4dac4);border:2px solid #8c7a5b;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 290px;overflow:hidden}
+#qzBox{width:min(1360px,96vw);height:min(860px,94vh);background:linear-gradient(155deg,#f4ede0,#e4dac4);border:2px solid #8c7a5b;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 290px;overflow:hidden}
 #qzLeft{position:relative;display:flex;flex-direction:column;min-height:0}
 #qzHdr{padding:10px 16px;background:rgba(43,40,34,.08);border-bottom:1px solid rgba(140,122,91,.35);display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.12em}
 #qzHdr b{font-size:17px;color:#2d251b}
-#qzCv{width:100%;flex:1;min-height:0;display:block;cursor:pointer}
+#qzCv{width:100%;flex:1;min-height:0;height:0;display:block;cursor:pointer}
 #qzSide{background:rgba(250,245,232,.92);border-left:1px solid rgba(140,122,91,.35);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
 #qzSide h3{margin:0;font-size:17px;color:#2b2419;border-bottom:1px solid rgba(140,122,91,.3);padding-bottom:6px}
 .qz-tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:11px;color:#fff;margin-right:4px}
@@ -371,6 +371,7 @@ function ensureMapDOM() {
   MAP_CV.addEventListener('click', e => {
     const r = MAP_CV.getBoundingClientRect();
     const mx = (e.clientX - r.left) * (1000 / r.width), my = (e.clientY - r.top) * (920 / r.height);
+    const lb = (MAP_CV.labels || []).find(q => Math.abs(q.x - (e.clientX - r.left)) < q.w / 2 && Math.abs(q.y - (e.clientY - r.top)) < q.h / 2), nd = lb && Object.keys(NODES).find(k => NODES[k].name === lb.L.t); if (nd) { SEL_NODE = nd; renderMap(); return; }      // 點名字也算
     let best = null, bd = 48;
     for (const k in NODES) { const n = NODES[k], d = hyp(n.x - mx, n.y - my); if (d < bd) { bd = d; best = k; } }
     if (best) { SEL_NODE = best; renderMap(); }
@@ -380,7 +381,8 @@ function ensureMapDOM() {
 
 function drawInkMap() {
   if (!MAP_CV) return;
-  const g = MAP_CV.getContext('2d'), W = MAP_CV.width, H = MAP_CV.height;
+  const W = MAP_CV.clientWidth || 760, H = MAP_CV.clientHeight || 580, q = Math.min(2, window.devicePixelRatio || 1), g = MAP_CV.getContext('2d'), K = XX.mapInk, NT = K && K.notes || []; NT.length = 0;      // 畫布照螢幕像素開，單位＝CSS 像素；NT：別的模組要寫的字（I.note）
+  if (MAP_CV.width !== Math.round(W * q) || MAP_CV.height !== Math.round(H * q)) { MAP_CV.width = Math.round(W * q); MAP_CV.height = Math.round(H * q); } g.setTransform(q, 0, 0, q, 0, 0);
   const sx = W / 1000, sy = H / 920;
   g.clearRect(0, 0, W, H);
   // 宣紙底色與東海漸層
@@ -405,36 +407,37 @@ function drawInkMap() {
       const ek = k < bk ? k + '|' + bk : bk + '|' + k;
       if (seen.has(ek)) continue; seen.add(ek);
       const b = NODES[bk];
-      g.strokeStyle = 'rgba(110,92,66,.35)';
+      g.strokeStyle = 'rgba(58,40,24,.6)';
       g.setLineDash([5, 5]);
       g.beginPath(); g.moveTo(a.x * sx, a.y * sy); g.lineTo(b.x * sx, b.y * sy); g.stroke();
     }
   }
   g.setLineDash([]);
-  // 各節點
+  // 各節點：形狀分關係（不靠顏色），紅圈＝人在這裡，金圈＝正看著的；名字交給 I.place 排，一個都不疊
+  const LS = [], hard = [], u = W < 480 ? .82 : 1, flag = { qz_yunmeng: 1, qz_city: 1, qz_qinglan: 1, qz_ziyun: 1, qz_talisman_peak: 1 };
   for (const k in NODES) {
-    const n = NODES[k], x = n.x * sx, y = n.y * sy;
-    const isSel = k === SEL_NODE, isCur = k === S2.curNode, isAn = S2.annexed.indexOf(k) >= 0;
-    const col = isAn ? '#3f8d78' : (n.owner ? relColor(getRelation(n.owner)) : '#7c7668');
-    if (isCur || isSel) {
-      g.beginPath(); g.arc(x, y, isSel ? 18 : 15, 0, Math.PI * 2);
-      g.fillStyle = isSel ? 'rgba(242,217,138,.55)' : 'rgba(63,141,120,.3)'; g.fill();
-    }
-    g.beginPath(); g.arc(x, y, n.biome === 'sect' ? 10 : 8, 0, Math.PI * 2);
-    g.fillStyle = col; g.fill();
-    g.lineWidth = 2; g.strokeStyle = isCur ? '#fff' : '#2b2419'; g.stroke();
-    if (n.tp && S2.arrays.indexOf(k) >= 0) {
-      g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fillStyle = '#fff8c8'; g.fill();
-    }
-    g.font = (isSel ? '700 ' : '') + '11.5px "Noto Serif TC",serif';
-    g.fillStyle = '#2b2419'; g.textAlign = 'center';
-    g.fillText(n.name, x, y + 21);
+    const n = NODES[k], x = n.x * sx, y = n.y * sy, isSel = k === SEL_NODE, isCur = k === S2.curNode, isAn = S2.annexed.indexOf(k) >= 0, rel = isAn ? 'self' : n.owner ? getRelation(n.owner) : 'none', s = (n.biome === 'sect' ? 10 : 8.4) * u;
+    if (isSel) { g.beginPath(); g.arc(x, y, s * 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,226,140,.72)'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#7a5410'; g.stroke(); }
+    if (isCur) { g.beginPath(); g.arc(x, y, s * 1.6, 0, Math.PI * 2); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.moveTo(x + Math.cos(a) * s * 1.6, y + Math.sin(a) * s * 1.6); g.lineTo(x + Math.cos(a) * s * 2.1, y + Math.sin(a) * s * 2.1); } g.lineWidth = 4.4; g.strokeStyle = 'rgba(251,241,217,.9)'; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = '#a8301f'; g.stroke(); }
+    nodeShape(g, rel, x, y, s); if (n.tp && S2.arrays.indexOf(k) >= 0) { g.beginPath(); g.arc(x, y, 3 * u, 0, Math.PI * 2); g.fillStyle = '#fff8c8'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#2b2419'; g.stroke(); }
+    hard.push([x, y, s * 2.1, s * 2.1]); LS.push({ t: n.name, x, y, p: isSel ? 0 : isCur ? .5 : 1, st: flag[k] && W > 560 && H > 420 ? 'flag' : 'mid', kind: flag[k] && W > 560 && H > 420 ? (k === 'qz_city' ? 'town' : 'safe') : null, col: isSel ? '#7d2517' : '#2b2119', gap: s * 1.15 + 1, r: flag[k] && W > 560 && H > 420 ? s * 2 : null, must: true, wrap: W < 620 });
   }
-  // 九州方位角標
-  g.font = '11px serif'; g.fillStyle = 'rgba(70,60,46,.65)'; g.textAlign = 'left';
-  g.fillText('← 西：上三州・中州 / 北：幽州', 14, 20);
-  g.fillText('東：東海歸墟 →', W - 110, 20);
-  g.fillText('反撲值：' + S2.threat + '/100　已吞併靈脈：' + S2.annexed.length + '（雲夢靈氣 +' + feedbackBonus().toFixed(1) + '×）', 14, H - 12);
+  if (K && K.place) {
+    const at = {}; for (const m of NT) { if (m.k) { let x = m.x, y = m.y; const b = hard.find(b => hyp(b[0] - x, b[1] - y) < 17 * u); if (b) { const i = at[b] = (at[b] || 0) + 1; if (i > 3) continue; x = b[0] + (i & 1 ? 13 : -13) * u; y = b[1] - (i > 2 ? 2 : 13) * u; } K.mark(g, m.k, x, y, (m.k === 'quest' ? 5.4 : 4.6) * u, 1); } else LS.push(m); }
+    const note = [[W / 2, 14, W, 30], [W / 2, H - 12, W, 30]]; K.write(g, MAP_CV.labels = K.place(g, LS, hard.concat(note), [], W, H, 1), 1);
+  }
+  // 九州方位、關係圖例
+  g.font = '600 11.5px "Noto Serif TC",serif'; g.fillStyle = 'rgba(40,29,19,.82)'; g.fillRect(0, 0, W, 25); g.fillRect(0, H - 25, W, 25); g.fillStyle = '#f6e9c9'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillText(W < 480 ? '← 西：中州／北：幽州' : '← 西：上三州・中州／北：幽州', 12, 13); g.textAlign = 'right'; g.fillText('東：東海歸墟 →', W - 12, 13); g.textAlign = 'left';
+  let lx = W - 12; g.textAlign = 'right'; for (const [k, t] of [['none', '無主'], ['hostile', '對立'], ['neutral', '中立'], ['friendly', '友好'], ['self', '己方']]) { g.fillStyle = '#f6e9c9'; g.fillText(t, lx, H - 12); lx -= g.measureText(t).width + 9; nodeShape(g, k, lx, H - 12.5, 5); lx -= 14; }
+  g.textAlign = 'left'; const st = '反撲值 ' + S2.threat + '/100　已吞併靈脈 ' + S2.annexed.length + '（雲夢靈氣 +' + feedbackBonus().toFixed(1) + '×）', s2 = '反撲 ' + S2.threat + '　吞併 ' + S2.annexed.length; for (const t of [st, s2]) if (12 + g.measureText(t).width < lx - 6) { g.fillStyle = '#f6e9c9'; g.fillText(t, 12, H - 12); break; }
+  g.textBaseline = 'alphabetic';
+}
+// 己方＝圓中有心、友好＝圓、中立＝方、對立＝尖角、無主＝空圈
+function nodeShape(g, rel, x, y, s) {
+  g.beginPath(); if (rel === 'hostile') { g.moveTo(x, y - s * 1.2); g.lineTo(x + s * 1.12, y + s * .8); g.lineTo(x - s * 1.12, y + s * .8); g.closePath(); } else if (rel === 'neutral') g.rect(x - s * .85, y - s * .85, s * 1.7, s * 1.7); else g.arc(x, y, s, 0, Math.PI * 2);
+  g.lineJoin = 'round'; g.lineWidth = 4.2; g.strokeStyle = 'rgba(251,241,217,.92)'; g.stroke(); g.fillStyle = rel === 'none' ? '#ddcfa8' : relColor(rel); g.fill(); g.lineWidth = 1.9; g.strokeStyle = '#241c15'; g.stroke();
+  if (rel === 'self') { g.beginPath(); g.arc(x, y, s * .45, 0, Math.PI * 2); g.fillStyle = '#f6ead0'; g.fill(); }
 }
 
 function renderMap() {
@@ -481,7 +484,8 @@ function openMap(nodeId) {
   MAP_EL.classList.add('open');
   renderMap();
 }
-function closeMap() { if (MAP_EL) MAP_EL.classList.remove('open'); }
+function closeMap() { if (!MAP_EL) return; MAP_EL.classList.remove('open'); if (XX.mapInk && XX.mapInk.shut) XX.mapInk.shut(); }
+addEventListener('resize', () => { if (MAP_EL && MAP_EL.classList.contains('open')) drawInkMap(); });
 function toggleMap() { if (MAP_EL && MAP_EL.classList.contains('open')) closeMap(); else openMap(); }
 
 // 雲夢廣場互動點：西側「雲夢傳送陣」與南崖「雲海飛舟台」
@@ -523,5 +527,5 @@ XX.ch2World = {
   PROVINCES, SECTS, NODES, BEASTS, BOATS, TP_COST, POS_TP, POS_BOAT,
   save, load, getRep, getRelation, addRep, feedbackBonus, effectiveAura, applyAuraToRealm,
   getSectCMF, applySectCMF, hasExitPass, travel, activateArray, upgradeBoat,
-  harvestNode, tameBeast, annexNode, raidNode, openMap, closeMap, toggleMap
+  harvestNode, tameBeast, annexNode, raidNode, openMap, closeMap, toggleMap, redraw: () => { if (MAP_EL && MAP_EL.classList.contains('open')) drawInkMap(); }
 };

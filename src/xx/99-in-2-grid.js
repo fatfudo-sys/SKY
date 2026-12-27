@@ -192,9 +192,9 @@ IN._on.push({
 // 地、牆、家具這一層擺設沒變就不重畫，貼上去就好
 function planBase(g, d, W, Z, X, Y, dpr) {
   const rect = (x, z, w, h) => { g.beginPath(); g.moveTo(X(x, z), Y(x, z)); g.lineTo(X(x + w, z), Y(x + w, z)); g.lineTo(X(x + w, z + h), Y(x + w, z + h)); g.lineTo(X(x, z + h), Y(x, z + h)); g.closePath(); };
-  if (d.ground !== null) { g.fillStyle = '#cfcdb0'; rect(0, 0, W, Z); g.fill(); } for (const f of floors) { g.fillStyle = f.walk === false ? '#a8bcc0' : f.house != null ? '#c9a878' : f.mat === 'soil' ? '#b0906a' : '#d8d0bd'; rect(f.x, f.z, f.w, f.d); g.fill(); }
+  if (d.ground !== null) { g.fillStyle = '#d3a95c'; rect(0, 0, W, Z); g.fill(); } for (const f of floors) { g.fillStyle = f.walk === false ? '#6fa797' : f.house != null ? '#c48f55' : f.mat === 'soil' ? '#a98250' : '#dcc89c'; rect(f.x, f.z, f.w, f.d); g.fill(); }
   g.fillStyle = 'rgba(70,52,38,.42)'; for (const o of objs) if (o.layer === 1) { rect(o.x - o.w / 2 + .05, o.z - o.d / 2 + .05, o.w - .1, o.d - .1); g.fill(); }
-  g.strokeStyle = '#2c2622'; g.lineCap = 'butt'; for (const w of walls) { let a = 0; const seg = (a, b, k) => { if (b - a < .02) return; g.lineWidth = k * dpr; g.beginPath(); g.moveTo(X(w.x0 + w.ux * a, w.z0 + w.uz * a), Y(w.x0 + w.ux * a, w.z0 + w.uz * a)); g.lineTo(X(w.x0 + w.ux * b, w.z0 + w.uz * b), Y(w.x0 + w.ux * b, w.z0 + w.uz * b)); g.stroke(); }; for (const o of w.open) { seg(a, o.a, 2.4); if (o.kind === 'win') seg(o.a, o.b, .9); a = o.b; } seg(a, w.L, 2.4); }
+  g.strokeStyle = '#2a1f17'; g.lineCap = 'butt'; for (const w of walls) { let a = 0; const seg = (a, b, k) => { if (b - a < .02) return; g.lineWidth = k * dpr; g.beginPath(); g.moveTo(X(w.x0 + w.ux * a, w.z0 + w.uz * a), Y(w.x0 + w.ux * a, w.z0 + w.uz * a)); g.lineTo(X(w.x0 + w.ux * b, w.z0 + w.uz * b), Y(w.x0 + w.ux * b, w.z0 + w.uz * b)); g.stroke(); }; for (const o of w.open) { seg(a, o.a, 2.4); if (o.kind === 'win') seg(o.a, o.b, .9); a = o.b; } seg(a, w.L, 2.4); }
 }
 let PC = null; const PK = { v: -1, px: 0, f: null, w: null, n: 0 };
 IN.drawPlan = function (g, px, dpr) {

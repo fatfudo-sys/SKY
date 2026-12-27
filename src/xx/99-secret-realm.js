@@ -266,7 +266,7 @@
     for (const id in LIST) { const g = gate(id); const E = RS && RS.entrances[id]; F.addInteractable({ id: 'mj_' + id, x: g.x, y: null, z: g.z, r: E && E.r || 3.4, prio: .5, label: E && E.label || '秘境・' + LIST[id].name, onInteract: () => open(id) }); }
   }, 'mijingInit');
   if (QZ && QZ.paintMap) { const p0 = QZ.paintMap; QZ.paintMap = function (g, sx, sy) { const r = p0.apply(this, arguments);
-    try { if (opened()) for (const id in LIST) { const p = gate(id), m = QZ.mapXY(p.x, p.z); g.font = '700 12px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; const t = '◎' + LIST[id].name; g.strokeText(t, m.x * sx, m.y * sy + 13); g.fillStyle = '#5b3a86'; g.fillText(t, m.x * sx, m.y * sy + 13); } } catch (e) { XX.logErr('mijing.paint', e); } return r; }; }
+    try { if (opened()) for (const id in LIST) { const p = gate(id), m = QZ.mapXY(p.x, p.z), K = XX.mapInk; if (K && K.note) K.note('秘境・' + LIST[id].name, m.x * sx, m.y * sy, '#5b3a86', { p: 7 }); } } catch (e) { XX.logErr('mijing.paint', e); } return r; }; }
 
   // ---------------------------------------------------------------------------------------------
   // 丹師代煉
