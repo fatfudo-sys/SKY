@@ -81,7 +81,7 @@ function simplify(P, I0, attrs, levels, { code = null, lock = null, face = null 
       }
       if (!hit) break; let o = 0; const J = new Uint32Array(nt); for (let t = 0; t < nt; t += 3) { const a = to[I[t]], b = to[I[t + 1]], c = to[I[t + 2]]; if (rep[a] !== rep[b] && rep[b] !== rep[c] && rep[a] !== rep[c]) { J[o++] = a; J[o++] = b; J[o++] = c; } } I = J.slice(0, o); if (hit < 4 && pass > 3) break;
     }
-    out.push(I);
+    out.push(out.includes(I) ? I.slice() : I); // 這一層一個頂點都沒併掉時 I 還是上一層那個陣列：給一份新的，不然 run() 重新編號會改到它兩次，三角形全接錯
   }
   return out;
 }
