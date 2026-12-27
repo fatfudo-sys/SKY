@@ -15,13 +15,13 @@ export function locoOf(c) { let k = KIND.get(c); if (k === undefined) { const n 
 
 const S = SLOTS, FT = [S['L.foot'][0], S['R.foot'][0]], FR = [S['L.fr'][0], S['R.fr'][0]], KN = [S['L.knee'][0], S['R.knee'][0]], HIP = S.hip[0], HR = S.hipR[0], SP = S.spine[0], CH = S.chest[0], NK = S.neck[0], HD = S.head[0];
 /** 腳踝在靜止時到鞋跟、前掌的前後距離（公尺） */
-const HEEL = -0.055, BALL = 0.080, SPAN = BALL - HEEL, EDGE = 0.085, REACH_UP = 0.36, REACH_DN = -0.42;
+const HEEL = -0.055, BALL = 0.095, EDGE = 0.085, LA = 0.26, REACH_UP = 0.36, REACH_DN = -0.42;
 const _E = new GX.Euler(), _q = new GX.Quaternion(), _h = new V3(), _f = new V3(), Z2 = [0, 0];
 /** 臨界阻尼彈簧：s = [值, 速度]，往 t 靠 */
 const spring = (s, t, w, dt) => { const x = s[0] - t, e = Math.exp(-w * dt), c = s[1] + w * x; s[0] = t + (x + c * dt) * e; s[1] = (s[1] - w * c * dt) * e; return s[0]; };
 
 export class Footing {
-  constructor(anim) { this.an = anim; this.w = 0; this.f = [0, 1].map((i) => ({ i, sg: i ? -1 : 1, on: false, X: 0, Z: 0, yaw: 0, x0: 0, z0: 0, y0: 0, e: 1, T: 0.16, arc: 0, bx: 0, bz: 0, by: 0, raw: NaN, bias: 0, pitch: 0, roll: 0, tp: 0, tr: 0, cx: NaN, cz: NaN, yl: 0, dy: 0, up: 0, join: false, rel: false })); this.pel = [0, 0]; this.rb = this.rv = this.climb = this.gt = this.n = 0; this.yb = [0, 0]; this.lean = [0, 0]; this.bank = [0, 0]; this.lead = [0, 0]; this.acc = 0; this.spin = 0; this.v0 = 0; this.yaw = NaN; this.oy = NaN; this.T = new Float64Array(SIZE); this.calls = 0; }
+  constructor(anim) { this.an = anim; const o = anim.rig.form?.foot; this.hl = o ? o.heelZ - o.ankleZ + 0.007 : HEEL; this.bl = o ? o.ballZ - o.ankleZ + 0.010 : BALL; this.w = 0; this.f = [0, 1].map((i) => ({ i, sg: i ? -1 : 1, on: false, X: 0, Z: 0, yaw: 0, x0: 0, z0: 0, y0: 0, e: 1, T: 0.16, arc: 0, bx: 0, bz: 0, by: 0, raw: NaN, bias: 0, pitch: 0, roll: 0, tp: 0, tr: 0, cx: NaN, cz: NaN, yl: 0, gnd: NaN, ts: 0, dy: 0, up: 0, join: false, rel: false })); this.pel = [0, 0]; this.rb = this.rv = this.climb = this.gt = this.n = 0; this.yb = [0, 0]; this.lean = [0, 0]; this.bank = [0, 0]; this.lead = [0, 0]; this.acc = 0; this.spin = 0; this.v0 = 0; this.yaw = NaN; this.oy = NaN; this.T = new Float64Array(SIZE); this.calls = 0; }
   /** 傳送、重擺：忘掉所有踩過的點 */
   reset() { this.w = 0; this.yaw = this.oy = NaN; for (const f of this.f) { f.on = false; f.e = 1; f.raw = f.cx = NaN; f.bias = f.pitch = f.roll = f.dy = f.up = f.yl = 0; f.join = false; } for (const s of [this.pel, this.yb, this.lean, this.bank, this.lead]) s[0] = s[1] = 0; this.acc = this.spin = this.rb = this.rv = this.climb = 0; }
   /** 踝的平地基準點（扣掉腳跟、前掌的轉動），角色座標；不含整體轉向 */
@@ -47,11 +47,11 @@ export class Footing {
   _terrain(f, env, dt, vz, vx) {
     const X = f.X, Z = f.Z, wx = this.ox + this.S * (X * this.c + Z * this.s), wz = this.oz + this.S * (Z * this.c - X * this.s), still = f.on && hypot(wx - f.cx, wz - f.cz) < 0.012, first = !(f.raw === f.raw), old = f.raw, S = this.S;
     const ps = sin(f.yaw), pc = cos(f.yaw), go = first || !(f.cx === f.cx) ? 0 : Math.tan(f.tp) * ((wx - f.cx) * (this.s * pc + this.c * ps) + (wz - f.cz) * (this.c * pc - this.s * ps));
-    if (!still && !f.on && !first && f.cx === f.cx && dt < 0.024 && ((this.n ^ f.i) & 1)) { f.raw += go; f.cx = wx; f.cz = wz; } // 擺動中的腳兩隻輪流查，沒輪到的順著坡推算
+    if (!still && !f.on && !first && f.cx === f.cx && dt < 0.024 && abs(this.climb) < 0.05 && ((this.n ^ f.i) & 1)) { f.raw += go; f.gnd += f.ts * ((wx - f.cx) * (this.s * pc + this.c * ps) + (wz - f.cz) * (this.c * pc - this.s * ps)); f.cx = wx; f.cz = wz; } // 擺動中的腳兩隻輪流查，沒輪到的順著坡推算
     else if (!still) { let h, p = 0, r = 0;
-      if (f.on) { const a = this._look(env, X + ps * HEEL, Z + pc * HEEL), b = this._look(env, X + ps * BALL, Z + pc * BALL), d = b - a;
-        if (abs(d) < EDGE * S) { h = a - d * HEEL / SPAN; p = atan(d / (SPAN * S)); const e = this._look(env, X + pc * 0.07, Z - ps * 0.07), q = e - h; if (abs(q) < 0.045 * S) r = atan(q / (0.07 * S)); } else h = a !== a ? b : b !== b ? a : max(a, b); } // 一半踩在階外：平放在高的那一邊
-      else { const a = this._look(env, X, Z), n = this._look(env, X + ps * 0.12, Z + pc * 0.12), d = n - a, v = hypot(vx, vz); h = a !== a ? n : a; if (abs(d) < 0.075 * S) p = atan(d / (0.12 * S)); r = f.tr; if (v > 0.5) { const l = v * 0.09, b = this._look(env, X + vx / v * l, Z + vz / v * l); if (b - h > max(0.10 * S, 0.6 * l * S) || b - h - Math.tan(p) * l * S > 0.08 * S) h = b; } } // 前面有階：先抬到那麼高
+      if (f.on) { const A = this.hl, B = this.bl, a = this._look(env, X + ps * A, Z + pc * A), b = this._look(env, X + ps * B, Z + pc * B), d = b - a;
+        if (abs(d) < EDGE * S) { h = a - d * A / (B - A); p = atan(d / ((B - A) * S)); const e = this._look(env, X + pc * 0.07, Z - ps * 0.07), q = e - h; if (abs(q) < 0.045 * S) r = atan(q / (0.07 * S)); } else h = a !== a ? b : b !== b ? a : max(a, b); } // 一半踩在階外：平放在高的那一邊
+      else { const a = this._look(env, X, Z), n = this._look(env, X + ps * 0.12, Z + pc * 0.12), d = n - a, v = hypot(vx, vz); h = a !== a ? n : a; f.gnd = d >= 0.075 * S && d < 0.4 * S ? n : h; f.ts = abs(d) < 0.16 * S ? d / (0.12 * S) : 0; if (abs(d) < 0.075 * S) p = atan(d / (0.12 * S)); r = f.tr; if (v > 0.5) { const l = min(v * 0.09, LA), b = this._look(env, X + vx / v * l, Z + vz / v * l); if (b - h > max(0.10 * S, 0.6 * l * S) || b - h - Math.tan(p) * l * S > 0.08 * S) h = b; } } // 前面有階：先抬到那麼高
       if (h !== h) h = this.oyw; f.tp = clamp(p, -0.44, 0.44); f.tr = clamp(r, -0.21, 0.21); f.raw = h;
       if (first) { f.bias = 0; f.pitch = f.tp; f.roll = f.tr; } else { const j = h - old - go; if (abs(j) > 0.012) f.bias = clamp(f.bias - j, -0.3, 0.3); }
       f.cx = wx; f.cz = wz;
@@ -105,7 +105,7 @@ export class Footing {
 
     // ── 骨盆：腿搆不到才往下讓；兩腳都墊高時跟著上來 ──
     const l = an.solver.l, Lm = (l.t + l.c) * 0.9992; let need = 0, low = 1; _q.setFromEuler(_E.set(P[HR], P[HR + 1], P[HR + 2], 'YXZ')); const tt = P[0], ctt = cos(tt), stt = sin(tt);
-    for (const f of L) { const i = f.i, o = FT[i], a = P[FR[i]], pv = piv(a), g = f.sg, h = G ? (f.raw + f.bias - this.oyw) / SC : 0, ya = R.L_foot.y, y1 = f.on ? f.y * (1 - W * sm(0, 1, (f.set = min(1, (f.set || 0) + dt / 0.1)))) : (f.set = 0, max(f.y, f.cy * sm(0, 0.45, f.e))), y2 = y1 + (f.on ? 0 : f.arc * sin(PI * f.e)) + f.up; if (f.join) { f.join = false; f.dy = f.yl - y2; } else f.dy *= Math.exp(-dt * 17); f.yl = y2 + f.dy; const H = f.yl + pv[0] + ya;
+    for (const f of L) { const i = f.i, o = FT[i], a = P[FR[i]], pv = piv(a), g = f.sg; let h = G ? (f.raw + f.bias - this.oyw) / SC : 0; const ya = R.L_foot.y, y1 = f.on ? f.y * (1 - W * sm(0, 1, (f.set = min(1, (f.set || 0) + dt / 0.1)))) : (f.set = 0, max(f.y, f.cy * sm(0, 0.45, f.e))), y2 = y1 + (f.on ? 0 : f.arc * sin(PI * f.e)) + f.up; if (f.join) { f.join = false; f.dy = f.yl - y2; } else f.dy *= Math.exp(-dt * 17); f.yl = y2 + f.dy; if (G && !f.on && f.gnd === f.gnd) h = max(h, (f.gnd - this.oyw) / SC - max(0, f.yl) - 0.015 * K); const H = f.yl + pv[0] + ya;
       const sy = sin(f.yaw), cy = cos(f.yaw), tp = sin(f.pitch), tr = sin(f.roll), back = pv[1] - H * tp, side = -H * tr, wx = f.X + sy * back + cy * side, wz = f.Z + cy * back - sy * side; f.ax = wx * ctt - wz * stt; f.az = wx * stt + wz * ctt; f.ay = H * sqrt(max(0.2, 1 - tp * tp - tr * tr)) + h; f.h = h; f.a = a; low = min(low, h);
       const hj = _h.set(g * R.L_thigh.x - R.hips.x, R.L_thigh.y - R.hips.y, R.L_thigh.z - R.hips.z).applyQuaternion(_q); f.hx = hj.x + R.hips.x + K * P[HIP]; f.hy = hj.y + R.hips.y + K * P[HIP + 1]; f.hz = hj.z + R.hips.z + K * P[HIP + 2];
       if (f.on || f.pl > 0.5) { const ox = g * (R.L_foot.x + K * P[o]), ob = this._base(P, i), l0 = hypot(ox - f.hx, ob[1] + ya + pv[0] - f.hy, ob[2] + pv[1] - f.hz), mL = clamp(l0, Lm * 0.982, Lm), r2 = (f.ax - f.hx) ** 2 + (f.az - f.hz) ** 2; f.far = r2 > mL * mL * 0.96; if (!f.far) need = max(need, f.hy + this.rb - f.ay - sqrt(mL * mL - r2)); } else f.far = false; }
