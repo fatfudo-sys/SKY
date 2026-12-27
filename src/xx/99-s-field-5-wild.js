@@ -16,8 +16,8 @@ const AREAS = {
 };
 const SPARE = 2, GROW = 1.5;      // SPARE：除蟲之後多長的那幾株的座
 const KIND = {
-  herb: { T: 'gherb', nm: '艾草', sc: 1.15 }, honeysuckle: { T: 'bush', col: [.80, .70, .36], sc: .95 }, mint: { T: 'leafy', v: [.62, .56, .74], sc: 1.35 },
-  tr_01: { T: 'spiritherb', v: [.42, .95, .62], sc: 1 }, tr_05: { T: 'lingzhi', v: [.85, .34, .24], sc: 1 }, tr_06: { T: 'bloom', col: [.52, .34, .66], sc: 1.35 }, tr_10: { T: 'lingzhi', v: [.95, .72, .30], sc: 1.15 }
+  herb: { T: 'gherb', nm: '艾草', sc: 1.15 }, honeysuckle: { T: 'bush', col: [.80, .70, .36], sc: 1.55 }, mint: { T: 'leafy', v: [.62, .56, .74], sc: 1.6 },
+  tr_01: { T: 'spiritherb', v: [.42, .95, .62], sc: 1 }, tr_05: { T: 'lingzhi', v: [.85, .34, .24], sc: 1 }, tr_06: { T: 'bloom', col: [.52, .34, .66], sc: 1.65 }, tr_10: { T: 'lingzhi', v: [.95, .72, .30], sc: 1.15 }
 };
 const season = () => { try { return XX.farm.season().i; } catch (e) { return 1; } }, night = () => !!(XX.day && XX.day.isNight && XX.day.isNight());
 const wet = () => { const w = XX.atmo && XX.atmo.wx; return !!w && (w.mode === 'rain' || w.mode === 'storm'); };
