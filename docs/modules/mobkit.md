@@ -199,6 +199,8 @@ Triangles: LOD 0 is only reduced when it is > 1.3 × over `tris[0]`; that step c
 | `thunderstag` | 75-h-mob-thunderstag | qz_thunder_stag 雷角鹿; `KIT.hoofed` = parts and animation for other hoofed beasts |
 | `moth` | 75-i-mob-moth | qz_spirit_moth 噬靈蛾 |
 | `qilin` | 75-j-mob-qilin | qz_thunder_qilin 紫霄雷麟 (zone boss), variant qz_thunder_cub 紫霄幼麟 |
+| `pestlocust` `pestmoth` | 75-p-mob-pest-1 | fd_huang 銅翅稻蝗, fd_e 蝕月螟蛾. `KIT.sheet(b, {pt, bone, paint, n})` = one painted sheet over a u,v grid (wings, wing cases) |
+| `pestfinch` `pestmole` `pestboar` | 75-p-mob-pest-2 | fd_que 赤目禾雀 (`KIT.bigBird` with its own table), fd_shu 掘根田鼠, fd_zhu 裂畦泥豬 (skeleton and gait of `KIT.defs.boar`, own coat, `slab()` = dried mud that follows the skin) |
 
 `KIT.bodyOf` (75) maps a type to another body than its base type. qz_heisha_thug, qz_sea_pirate and qz_blood_cultist are people: `T.model = 'human'` + `T.look` (48-figbridge.js).
 世界妖王 (99-worldboss), the tower and the secret realms reuse the same types at larger scale.

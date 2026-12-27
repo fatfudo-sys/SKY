@@ -752,7 +752,7 @@ function height(x, z) {
   if (bd > 496) h = lerp(h, FLOOR, ss(496, 508, bd));
   return h;
 }
-window.XX_heightFn = function (x, z) { return height(x, z); };
+window.XX_heightFn = function (x, z) { const h = height(x, z); return XX.fields ? XX.fields.shape(x, z, h) : h; };      // [XX fields] 東畈與靈藥園整地（05-fields-early.js）；heightPre 不變
 // [XX town] the terrain without the town (blobs, anchors, pads, paths, flatten, canals) — used by 30-world so that every
 // tree / rock decision outside the town is made exactly as before (the scatter RNG sequences stay identical).
 function heightPre(x, z) { PRE_ON(); try { return height(x, z); } finally { PRE_OFF(); } }
@@ -971,7 +971,7 @@ let XX_TOWN = null;
   // §3.3 props with gameplay
   const props = [
     { id: 'woodshed', name: '柴房', kind: 'pickup', site: 'home', x: -47, z: -301.5, r: 1.8 },
-    { id: 'vegPlot', name: '菜畦', kind: 'pickup', site: 'farm1', x: -58, z: -322, r: 3 },
+    { id: 'vegPlot', name: '野艾叢', kind: 'pickup', site: 'farm1', x: -58, z: -322, r: 3 },
     { id: 'basket', name: '竹籃', kind: 'pickup', site: 'farm2', x: -41.8, z: -288.5, r: 1.8 },
     { id: 'waterJar', name: '水缸', kind: 'pickup', site: 'farm3', x: -34.9, z: -346.3, r: 1.8 },
     { id: 'noticeboard', name: '鏢局告示', kind: 'board', site: 'board', x: -12, z: -250.5, r: 1.8 },
@@ -985,9 +985,9 @@ let XX_TOWN = null;
   ];
   // [realms] §3.2 gather nodes (木材 枯枝堆 ×8 / 青竹 竹叢 ×7 / 花草 野花草 ×9): probed open ground (dry, slope < .45, ≥ 1.5 m from
   // lots and buildings, off the paved paths), ≥ 6.5 m apart. Drawn by 70's primitive batch (XX.enemySys.figures), used by 85.
-  [['wood', [[64, -246], [80, -252], [62, -320], [80, -326], [-84, -316], [-72, -346], [-50.9, -292.4], [-56.7, -283.3]]],
-    ['bamboo', [[79, -276], [60, -272], [84, -302], [-86, -328], [-68, -312], [58, -338], [-82, -304]]],
-    ['herb', [[70, -262], [66, -298], [76, -312], [72, -236], [-78, -340], [-74, -322], [-58, -316], [-20, -212], [-52, -332]]]
+  [['wood', [[64, -246], [80, -252], [82, -312], [80, -326], [-84, -316], [-72, -346], [-50.9, -292.4], [-56.7, -283.3]]],
+    ['bamboo', [[79, -276], [60, -272], [84, -302], [-86, -328], [-68, -312], [35, -344], [-82, -304]]],
+    ['herb', [[70, -262], [66, -298], [62, -302], [72, -236], [-78, -340], [-74, -322], [-58, -316], [-20, -212], [-52, -332]]]
   ].forEach(([res, L]) => L.forEach((q, i) => props.push({ id: 'g_' + res + (i + 1), name: res === 'wood' ? '枯枝堆' : res === 'bamboo' ? '竹叢' : '野花草', kind: 'gather', res, site: null, x: q[0], z: q[1], r: 1.6 })));
   const willows = [[15.5, -236], [12.8, -248], [6.1, -280], [4.1, -292], [.6, -316], [5.3, -242], [2.7, -254], [-3.1, -282], [-7.4, -310], [-9.2, -324],
     [-4, -267.8], [-18, -268.3], [-16, -276.4], [-2, -275], [-31.2, -292], [-32, -322], [-39.4, -290], [-39.6, -318], [-20, -340], [4, -341], [-12, -365.5]];

@@ -104,7 +104,7 @@ function setup(e) {
   return r;
 }
 const AL = { bamboo: 'bush' };                                  // the saplings of 倒木坪 asked for a model that never existed
-const MODEL = { bamboo: 1, ore: 1, gwood: 1, gbamboo: 1, gherb: 1, lingzhi: 1, lotus: 1, spiritherb: 1, berry: 1, koi: 1, cropPlot: 1, chest: 1, note: 1, flag: 1, bloom: 1, bush: 1 };
+const MODEL = { bamboo: 1, ore: 1, gwood: 1, gbamboo: 1, gherb: 1, lingzhi: 1, lotus: 1, spiritherb: 1, berry: 1, koi: 1, cropPlot: 1, chest: 1, note: 1, flag: 1, bloom: 1, bush: 1, leafy: 1 };
 N.has = m => N.on && !!MODEL[m];
 const L = []; let nL = 0, frame = 0;                              // this frame's figures: {k, l, d, x, y, z, r, a:[floats of all its instances], n}
 const put = (k, l, d, x, y, z, r) => { const e = L[nL] || (L[nL] = { a: new Float32Array(FL * 15), n: 0 }); nL++; e.k = k; e.l = l; e.d = d; e.x = x; e.y = y; e.z = z; e.r = r; e.n = 0; return e; };

@@ -1,4 +1,4 @@
-// 99-ro-field-3-ui.js — 靈田面板（G）：各處的田、種子鋪。人在田邊可以動手，在遠處只能看熟了沒、還要多久。
+// 99-ro-field-3-ui.js — 靈田面板（G）：院子裡的田、種子鋪。人在田邊可以動手，在遠處只能看熟了沒、還要多久。
 //   田多於八塊改排小卡，上面一列篩選（全部、熟了、空著、要澆、長著）；.fm-all 是整園的一顆鈕：有熟的就全部收成，否則空田全種，再否則全部澆水。
 //   外框 #xxFarmPanel；手把的對應在 83-gamepad.js 的 RT_「farm」：LB/RB 換園子、LT/RT 換篩選、選田或種子、X 或 A 按 .fm-go、Y 按 .fm-all。
 (() => {
@@ -60,7 +60,7 @@ const seedFor = p => { const c = F.crops[seed]; return c && p && c.tier <= p.tie
 
 const DROP = '<svg class="wt" viewBox="0 0 16 16" aria-label="澆過水"><path d="M8 1.500C5 6 3.500 8 3.500 10.300a4.500 4.500 0 0 0 9 0C12.500 8 11 6 8 1.500Z" fill="#4f93bd"/></svg>';
 function small(p) {      // 田多的時候：一塊一張小卡
-  const chk = F.canUsePlot(p), pr = chk.ok && F.progress(p), g = '<span class="gd">' + F.GRADE[p.tier] + '</span>'; return '<button type="button" class="pl' + (p.id === sel ? ' sel' : '') + (chk.ok ? '' : ' lock') + (pr && pr.ready ? ' rp' : '') + '" data-plot="' + p.id + '" aria-label="' + esc(p.name) + '">' + chip(p.el) + g + (pr && pr.watered ? DROP : '') + '<span class="pic">' + (!chk.ok ? LOCK : pr ? icon(pr.crop, 44) : BED) + '</span><span><b>' + esc(pr ? F.crops[pr.crop].name : nm(p).replace('院中', '')) + '</b>' + (pr ? '<small class="t" data-t="' + p.id + '"></small><span class="fm-bar"><u data-b="' + p.id + '"></u></span>' : '<small>' + (chk.ok ? '空著' : '未開墾') + '</small>') + '</span></button>';
+  const chk = F.canUsePlot(p), pr = chk.ok && F.progress(p), g = '<span class="gd">' + F.GRADE[p.tier] + '</span>'; return '<button type="button" class="pl' + (p.id === sel ? ' sel' : '') + (chk.ok ? '' : ' lock') + (pr && pr.ready ? ' rp' : '') + '" data-plot="' + p.id + '" aria-label="' + esc(p.name) + '">' + chip(p.el) + g + (pr && pr.watered ? DROP : '') + '<span class="pic">' + (!chk.ok ? LOCK : pr ? icon(pr.crop, 44) : BED) + '</span><span><b>' + esc(pr ? F.crops[pr.crop].name : nm(p).replace('院中', '')) + '</b>' + (pr ? '<small class="t" data-t="' + p.id + '"></small><span class="fm-bar"><u data-b="' + p.id + '"></u></span>' : '<small>' + (chk.ok ? '空著' : '不開放') + '</small>') + '</span></button>';
 }
 function bulk(z, p) {      // 整園的那一顆鈕：收成 → 播種 → 澆水
   if (!here(z)) return ''; const r = F.ripeIn(z).length, b = (n, a, t, yn, off) => '<button type="button" class="fm-btn fm-all" data-yn="' + yn + '" data-act="' + a + '"' + (off ? ' disabled' : '') + '>' + t + '</button>'; if (r) return p && r === 1 && F.isRipe(p) ? '' : b(r, 'all', '全部收成 ×' + r, '全部收成');
@@ -84,8 +84,8 @@ function side(p) {
   if (zone === 'seed') { const c = F.crops[seed] || F.list[0], b = canShop(); seed = c.id; bx = '<div class="tt"><span class="pic">' + icon(c.id, 72) + '</span><div><h4>' + esc(c.name) + '</h4><p>' + chip(c.el) + ' ' + F.GRADE[c.tier] + '以上的田・手邊 ' + has(c) + ' 粒</p></div></div><ul class="ml"><li><span>生長（素土）</span><b>' + F.fmt(c.growSec) + '</b></li><li><span>一次收成</span><b>' + c.qty[0] + '～' + c.qty[1] + '</b></li><li><span>每塊修為</span><b>約 ' + Math.round(c.xp * 1.1) + '</b></li></ul>' + (b ? '' : '<p class="nt">到田邊，或向煙雨鎮的許大娘買。</p>');
     const u = [1, 5].map(k => '<button type="button" class="fm-btn' + (k === 1 ? ' fm-go' : '') + '" data-act="buy' + k + '"' + (b && TL.coins() >= c.seedCost * k ? '' : ' disabled') + '>買 ' + k + ' 粒・' + c.seedCost * k + ' 文</button>').join(''); ac = u + '<button type="button" class="fm-btn" data-act="fert"' + (b && TL.coins() >= 15 ? '' : ' disabled') + '>花肥 15 文</button>' + (TL.has('spiritFish') ? '<button type="button" class="fm-btn" data-act="fish">靈鯉煉肥（' + TL.has('spiritFish') + '）</button>' : ''); return [bx, ac]; }
   if (!p) return ['<p class="nt">這裡還沒有田。</p>', '']; const chk = F.canUsePlot(p), pr = F.progress(p), Z = F.zones[p.zone];
-  const go = Z.tp || XX.home && XX.home.goHome && p.home ? '<button type="button" class="fm-btn fm-go" data-act="tp">前往' + esc(Z.name) + '</button>' : '';
-  if (!chk.ok) { bx = '<div class="tt"><span class="pic">' + LOCK + '</span><div><h4>' + esc(p.name) + '</h4><p>' + chip(p.el) + ' ' + F.GRADE[p.tier] + '・還沒開墾</p></div></div><p class="nt">' + esc(chk.reason) + '。</p>'; ac = chk.canBuy ? site ? '<button type="button" class="fm-btn fm-go" data-act="unlock">開墾・' + chk.cost + ' 文</button>' : go : ''; return [bx, ac]; }
+  const go = XX.home && XX.home.goHome && p.home ? '<button type="button" class="fm-btn fm-go" data-act="tp">前往' + esc(Z.name) + '</button>' : '';
+  if (!chk.ok) { bx = '<div class="tt"><span class="pic">' + LOCK + '</span><div><h4>' + esc(p.name) + '</h4><p>' + chip(p.el) + ' ' + F.GRADE[p.tier] + '</p></div></div><p class="nt">' + esc(chk.reason) + '。</p>'; return [bx, '']; }
   if (pr) {
     const c = F.crops[pr.crop], r = REL[pr.wxRel] || REL.neutral, s = F.season(); want = bigOf(p); bx = '<div class="bg"></div><div class="tt"><span class="pic">' + icon(pr.crop, 72) + '</span><div style="flex:1;min-width:0"><h4>' + esc(c.name) + '</h4><p data-t="' + p.id + '" data-long="1"></p><span class="fm-bar"><u data-b="' + p.id + '"></u></span></div></div>';
     if (pr.first) bx += '<p class="nt">第一次種，沈嬸在旁邊看著，長得特別快。</p>';
@@ -116,9 +116,9 @@ const next = (p, fn) => { const L = plotsOf(zone), i = L.indexOf(p), q = L.slice
 function act(a) {
   const p = zone === 'seed' ? null : cur();
   if (a === 'close') { close(); return; } if (a === 'buy1' || a === 'buy5') { if (canShop()) F.buySeed(seed, a === 'buy5' ? 5 : 1); } else if (a === 'fert') F.buyFert('coin'); else if (a === 'fish') F.buyFert('fish'); else if (a === 'all') F.harvestAll(zone); else if (a === 'many') { const c = p && !F.cropOf(p) ? seedFor(p) : F.crops[seed] || F.crops[F.state.seed]; if (c) { F.plantMany(F.emptyIn(zone, c), c.id); seed = c.id; } } else if (a === 'wetall') F.waterAll(zone); else if (a === 'up') { const id = p.id; close(); XX.home.panel.open('nursery'); XX.home.panel.select(id); return; }
-  else if (p && a === 'reap') F.harvest(p.id); else if (p && a === 'water') { if (F.water(p.id).ok && !TL.has('fert_spirit')) next(p, q => FL[3][2](q)); } else if (p && a === 'usefert') { if (F.fertilize(p.id).ok) next(p, q => { const s = F.cropOf(q); return s && !F.isRipe(q) && (!s.watered || !s.fertilized && !s.first); }); } else if (p && a === 'unlock') F.unlockPlot(p.id);
+  else if (p && a === 'reap') F.harvest(p.id); else if (p && a === 'water') { if (F.water(p.id).ok && !TL.has('fert_spirit')) next(p, q => FL[3][2](q)); } else if (p && a === 'usefert') { if (F.fertilize(p.id).ok) next(p, q => { const s = F.cropOf(q); return s && !F.isRipe(q) && (!s.watered || !s.fertilized && !s.first); }); }
   else if (p && a === 'plant') { const c = seedFor(p); if (c && (has(c) || F.buySeed(c.id, 1).ok)) { const L = plotsOf(zone), r = F.plant(p.id, c.id); if (r.ok) { seed = c.id; const i = L.indexOf(p), nx = L.slice(i + 1).concat(L.slice(0, i)).find(q => F.canUsePlot(q).ok && !F.cropOf(q)); if (nx) sel = nx.id; } } }
-  else if (p && a === 'tp') { const Z = F.zones[p.zone]; if (p.home) { close(); XX.home.goHome(); return; } if (!plotsOf(p.zone).some(q => F.canUsePlot(q).ok) && p.zone !== 'town') { XX.ui.toast(Z.name + '：' + Z.reqText); return; } try { if (XX.interior && XX.interior.active) XX.interior.leave({ instant: true }); XX.teleport(Z.tp[0], Z.tp[1], 0); close(); XX.ui.toast('已到「' + Z.name + '」'); } catch (er) { XX.logErr('farm:tp', er); } return; }
+  else if (p && a === 'tp') { close(); XX.home.goHome(); return; }
   render();
 }
 function open(o) {

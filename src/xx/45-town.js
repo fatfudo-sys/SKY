@@ -1159,6 +1159,14 @@ function buildWell(x, z) {
     });
   });
 }
+// 舊菜地荒了：一片野艾，中間幾塊臥石（可採兩株，見 85-town-life.js 的 vegPlot）
+function wildPatch(cx, cz) {
+  const y = H(cx, cz); sub(cx, y, cz, 0, () => detail(() => {
+    for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = .35 + Math.sqrt(i / 26) * 2.5, x = Math.sin(a) * r * 1.15, z = Math.cos(a) * r * .9, s = .7 + hs('wild' + i, 1) * .6, c = i % 4 === 0 ? [.44, .50, .34] : [.33, .42, .26];
+      K.coarse(() => { st(c, M.LEAF, .12); K.latheN(x, 0, z, [[.05, 0], [.24 * s, .22 * s], [.18 * s, .52 * s], [0, .68 * s]], 5); }, x, z);
+      K.fine(() => { for (let q = 0; q < 15; q++) { const b = q * 2.39996 + i, el = .35 + q * .055, L = .30 * s * (1.1 - q * .035), h = .07 * s + q * .042 * s, W = L * .26; st(c, M.LEAF, .16); sub(x, h, z, b, () => K.sheet((u, v) => { const ww = W * Math.sin(Math.min(1, v * 1.1 + .1) * PI) * (1 + .5 * Math.sin(v * 18)); return [(u - .5) * 2 * ww, Math.sin(el) * L * v - .3 * L * v * v * v, Math.cos(el) * L * v]; }, 2, 4)); } }, x, z); }
+  })); 
+}
 function vegPlot(cx, cz, w, d) {
   const y = H(cx, cz);
   sub(cx, y, cz, 0, () => {
@@ -1341,7 +1349,7 @@ function buildTown(kit) {
   for (const b of TD.boats) if (b.moored && b.id !== 'b3') add(cellOf(b.x, b.z), 'boat:' + b.id, () => detail(() => emitBoat(b.kind, b.x, b.z, b.yaw)));
   const well = byProp.well; if (well) add(cellOf(well.x, well.z), 'well', () => buildWell(well.x, well.z));
   for (const n of TD.npcs) if (n.stall) add(cellOf(n.x, n.z), 'stall:' + n.id, () => stall(n));
-  const veg = byProp.vegPlot; if (veg) add('west', 'veg', () => vegPlot(veg.x, veg.z, 6, 5.5));
+  const veg = byProp.vegPlot; if (veg) add('west', 'veg', () => (XX.fields ? wildPatch : vegPlot)(veg.x, veg.z, 6, 5.5));
   add('harbour', 'seawall', () => shell(seaWall));
   add('harbour', 'reeds', () => detail(reeds));
   boundaryRuns();
