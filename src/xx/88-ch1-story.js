@@ -994,6 +994,6 @@ XX.ch1 = {
   },
   debugComplete() { return chooseMaster('branch_yunlan', true); },
   peakDlg: (who, other) => { const K = PEAK[who]; if (other) return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other.concat(dayOf(who, 'other'))), [chc('多謝指點', () => null, { pri: true })]); return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own.concat(dayOf(who, 'own'))), [chc('弟子記下了', () => null, { pri: true })]); },
-  takeMaster, masterCards, setMaster(bid) { if (!BRANCHES[bid]) return false; S1.master = bid; save(); try { C.recalc && C.recalc(); } catch (e) { /* */ } return true; },
+  sync: () => syncNpcsAndProps(0), takeMaster, masterCards, setMaster(bid) { if (!BRANCHES[bid]) return false; S1.master = bid; save(); try { C.recalc && C.recalc(); } catch (e) { /* */ } return true; },
   _int: { NPCS, RIVAL_DEFS, triggerCh22Ambush, triggerCh28Duel, ensureCanjian, startMatch, talk }
 };

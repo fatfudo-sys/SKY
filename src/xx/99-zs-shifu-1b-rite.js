@@ -117,7 +117,7 @@ const move = (o, q, sec) => { if (C.skipped) { Object.assign(o, { x: q.x, z: q.z
 const place = (x, z, yaw) => { P.x = x; P.z = z; P.y = gy(x, z); P.vx = P.vy = P.vz = 0; P.yaw = yaw; };
 /** 鏡頭：從 a 慢慢推到 b。看著 f=[x,y,z]，yaw 是鏡頭朝哪裡看；直立的手機退遠一點（人多的鏡頭再放寬視角，兩邊的人才進得來）、把人往上挪，讓開字幕 */
 function shot(f, yaw, pitch, dist, fov, to, sec) { const k = Object.assign({ f, yaw, pitch, dist, fov: fov || 34 }, null); shotNow = { a: k, b: Object.assign({}, k, to || { dist: dist * .93 }), t: 0, d: sec || 7 }; cam(true); }
-function cam(snap) { const s = shotNow; if (!s) return; const e = clamp(s.t / s.d, 0, 1), q = e * e * (3 - 2 * e), m = (a, b) => a + (b - a) * q, w = innerWidth < innerHeight, A = s.a, B = s.b, g = w ? clamp((A.dist - 2.6) / .8, 0, 1) : 0, fv = m(A.fov, B.fov); XX.cam.stage({ focus: [0, 1, 2].map(i => m(A.f[i], B.f[i])), yaw: m(A.yaw, B.yaw), pitch: m(A.pitch, B.pitch), dist: m(A.dist, B.dist) * (w ? 1.5 + .25 * g : 1), fov: g ? Math.atan(Math.tan(fv * PI / 360) * (1 + .9 * g)) * 360 / PI : fv, sx: 0, sy: w ? .16 : .10, snap }); }
+function cam(snap) { const s = shotNow; if (!s) return; const e = clamp(s.t / s.d, 0, 1), q = e * e * (3 - 2 * e), m = (a, b) => a + (b - a) * q, w = innerWidth < innerHeight, A = s.a, B = s.b, g = w ? clamp((A.dist - 2.6) / .8, 0, 1) : 0, G = A.dist > 5.5 ? 1 : 0, fv = m(A.fov, B.fov); XX.cam.stage({ focus: [0, 1, 2].map(i => m(A.f[i], B.f[i])), yaw: m(A.yaw, B.yaw), pitch: m(A.pitch, B.pitch), dist: m(A.dist, B.dist) * (w ? 1.35 + .4 * G : 1), fov: g ? Math.atan(Math.tan(fv * PI / 360) * (1 + .5 * g + .4 * G)) * 360 / PI : fv, sx: 0, sy: w ? .16 : .10, snap }); }
 XX.reg('tick', function riteTick(dt) {
   if (!C) return; aside(true); if (shotNow) { shotNow.t += dt; cam(false); } P.vx = P.vz = 0;
   for (const m of MOVES.slice()) { m.t += dt; const e = clamp(m.t / m.d, 0, 1), k = e * e * (3 - 2 * e), f = (a, b) => a + (b - a) * k, o = m.o, q = m.q; if (o.T) o.mv = e < .95 && hyp(q.x - m.a.x, q.z - m.a.z) > .5 ? .35 : 0; o.x = f(m.a.x, q.x); o.z = f(m.a.z, q.z); o.y = o.T ? gy(o.x, o.z) : f(m.a.y, q.y == null ? m.a.y : q.y) + (q.arc || 0) * Math.sin(e * PI); if (q.yaw != null) o.yaw = m.a.yaw + Math.atan2(Math.sin(q.yaw - m.a.yaw), Math.cos(q.yaw - m.a.yaw)) * k + (q.spin || 0) * PI * 2 * k; if (e >= 1) MOVES.splice(MOVES.indexOf(m), 1); }
@@ -136,7 +136,7 @@ async function give(m, e, sec, o) { const a = front(e, .36, 1.12), it = thing(m,
 // =====================================================================================================
 const TW = SF.spots.TOWER, W0 = -PI / 2;
 SF.scene('claim', async c => {
-  begin(c, 9.2); const me = { x: -212.7, z: -24 }; place(me.x, me.z, W0); const O = {}; for (const k of SF.ids) O[k] = man(WHO[k].name, TW[k].x, TW[k].z, at(TW[k], me)); O.old = man('玄松長老', -213.5, -20.4, at({ x: -213.5, z: -20.4 }, { x: -216, z: -25 }));
+  begin(c, 9.2); const me = { x: -212.7, z: -24 }; place(me.x, me.z, W0); const O = {}; for (const k of SF.ids) O[k] = man(WHO[k].name, TW[k].x, TW[k].z, at(TW[k], me)); O.old = man('玄松長老', -212.7, -20.4, at({ x: -212.7, z: -20.4 }, { x: -216, z: -25 }));
   const T = thing('table', -215.55, gy(-215.55, -26.95), -26.95, { yaw: at(TW.chiyang, me) }), ty = T.y + .717, pot = thing('pot', T.x - .1, ty, T.z + .1, { yaw: 1, hot: 1 }), cups = [[.18, .18], [.02, -.16], [-.18, -.10]].map(([a, b]) => thing('cup', T.x + a, ty, T.z + b));
   R.beat = 'claim'; shot([-215, 229.15, -24], W0 + .34, -.10, 6.2, 40, { dist: 5.5, yaw: W0 + .24 }, 5); await c.wait(1.6);
   const by = n => n === '玄松長老' ? O.old : O[SF.ids.find(k => WHO[k].name === n)]; let i = 0;
@@ -178,7 +178,7 @@ SF.scene('bow', async c => {
 // 7. 敬茶（廣場）。mode：new 剛拜師・late 補茶（短）
 // =====================================================================================================
 SF.scene('tea', async c => {
-  const k = c.id, w = c.who, neu = c.mode === 'new', A = { x: -1, z: -10.0 }, B = { x: -1, z: -11.12 }, O = {}, l = LN(), rest = SF.ids.filter(q => q !== k), h = tall() / 1.69, kid = c.kid, gone = [];
+  const k = c.id, w = c.who, neu = c.mode === 'new', A = { x: -1, z: -10.0 }, B = { x: -1, z: -11.12 }, O = {}, l = LN(), rest = SF.ids.filter(q => q !== k), h = tall() / 1.69, kid = c.kid;
   const set = () => {
     begin(c, 10.2); place(B.x, B.z, 0); const live = n => { const q = XX.ch1._int.NPCS.find(e => e.name === n && e.want()); return !!q; }, to = (n, x, z, p) => (O[n] = man(n, x, z, at({ x, z }, { x: -1, z: -10.8 }), p));
     O.m = man(w.name, A.x, A.z, PI); O[rest[0]] = man(WHO[rest[0]].name, -3.5, -9.5, at({ x: -3.5, z: -9.5 }, B)); O[rest[1]] = man(WHO[rest[1]].name, 1.6, -9.5, at({ x: 1.6, z: -9.5 }, B)); to('趙小安', -3.3, -13.1); if (live('林岫')) to('林岫', 1.7, -12.0); else O.d = extra('woman,young,sect', 1.7, -12.0, at({ x: 1.7, z: -12 }, B));
@@ -199,5 +199,5 @@ SF.scene('tea', async c => {
   // 沒選上的兩位（補茶才補給玉簡），林岫的符
   if (!neu) for (const q of ['yunlan', 'chiyang']) { if (c.skipped) break; const own = q === k, e = own ? m : O[q], y = at(e, P) + PI; R.beat = 'late_' + q; HERO.lookTarget = face(e); if (!own) P.yaw = at(P, e); shot([(e.x + P.x) / 2, 151.1, (e.z + P.z) / 2], y + (e.x < -1 ? .7 : -.7), -.07, 3.7, 36, { dist: 3.4 }, 7); hero('give'); e.pose = q === 'chiyang' && !own ? 'wave' : 'take'; const g = await give('slip', e, q === 'chiyang' && !own ? .8 : 1, q === 'chiyang' ? { arc: own ? .1 : .8, spin: own ? 0 : 2, glow: [1, .35, .12, .5] } : { arc: .15, glow: [.45, .95, .62, .6] }); e.pose = 'talk'; await say(WHO[q].name, own ? l.giftOwn[q] : l.giftLate[q]); e.pose = ''; drop(g); stand(); }
   const X = O.林岫; if (X && !c.skipped) { R.beat = 'lin'; const n = { x: -.15, z: -12.0 }; HERO.lookTarget = null; await Promise.all([move(X, { x: n.x, z: n.z, yaw: at(n, P) }, 1), (async () => { shot([-.5, 151.2, -11.6], -2.0, -.05, 3.0, 34, { dist: 2.6 }, 8); })()]); P.yaw = at(P, X); HERO.lookTarget = face(X); if (k === 'xuanshuang') await pages('林岫', l.linOwn); else { hero('give'); X.pose = 'take'; const g = await give('charm', X, .7, { arc: .06 }); X.pose = ''; await pages('林岫', l.lin); drop(g); stand(); } }
-  R.beat = 'end'; HERO.lookTarget = null; P.yaw = 0; for (const q in O) if (q !== 'm') O[q].pose = q === 'xuanshuang' ? '' : /yunlan/.test(q) ? 'nod' : 'cheer'; petals(-1, 150, -11, 70); chime(523, .05); shot([-1, 151.2, -10.8], .34, -.14, 6.4, 40, { dist: 7.4, pitch: -.2 }, 5); await c.wait(2.6); void gone;
+  R.beat = 'end'; HERO.lookTarget = null; P.yaw = 0; for (const q in O) if (q !== 'm') O[q].pose = q === 'xuanshuang' ? '' : /yunlan/.test(q) ? 'nod' : 'cheer'; petals(-1, 150, -11, 70); chime(523, .05); shot([-1, 151.2, -10.8], .34, -.14, 6.4, 40, { dist: 7.4, pitch: -.2 }, 5); await c.wait(2.6); 
 });

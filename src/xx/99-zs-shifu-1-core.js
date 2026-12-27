@@ -13,16 +13,16 @@ for (const e of ['shifuState', 'shifuCall', 'shifuChange', 'shifuTea', 'shifuArt
 // =====================================================================================================
 const IDS = ['yunlan', 'xuanshuang', 'chiyang'];
 const WHO = {
-  yunlan: { id: 'yunlan', bid: 'branch_yunlan', ch: '嵐', name: '雲嵐真人', title: '雲夢宗主', short: '掌門', art: '留白', look: 'man,old,white,gold,topknot', col: '#cfe0ea', way: '招式落墨，三滴成圈。圈裡的敵人變慢，你少受傷。', fit: '穩紮穩打的人', guard: '最穩，失敗找回最多', save: '一道墨牆擋在你前面', token: ['sf_yan', '缺角的硯'] },
+  yunlan: { id: 'yunlan', bid: 'branch_yunlan', ch: '嵐', name: '雲嵐真人', title: '雲夢宗主', short: '主峰', art: '留白', look: 'man,old,white,gold,topknot', col: '#cfe0ea', way: '招式落墨，三滴成圈。圈裡的敵人變慢，你少受傷。', fit: '穩紮穩打的人', guard: '最穩，失敗找回最多', save: '一道墨牆擋在你前面', token: ['sf_yan', '缺角的硯'] },
   xuanshuang: { id: 'xuanshuang', bid: 'branch_xuanshuang', ch: '霜', name: '玄霜仙子', title: '劍峰峰主', short: '劍峰', art: '聽劍', look: 'woman,white,silver,sword', col: '#a9dcff', way: '閃過攻擊，下一擊必定暴擊，帶出霜劍。', fit: '喜歡抓時機的人', guard: '做得好，加成最高', save: '一劍凍住全場，換你還手', token: ['sf_sui', '無字劍穗'] },
   chiyang: { id: 'chiyang', bid: 'branch_chiyang', ch: '陽', name: '赤陽長老', title: '丹器峰峰主', short: '丹器峰', art: '不滅爐', look: 'man,big,red,sword', col: '#ff9a4a', way: '越打越熱，火旺時更痛，滿了就炸開。', fit: '喜歡一直進攻的人', guard: '敢拖到最後，有額外修為', save: '炸開敵人，替你補血', token: ['sf_shan', '燒焦的蒲扇'] }
 };
 const idOf = b => { for (const k of IDS) if (b === k || WHO[k].bid === b || WHO[k].name === b) return k; return null; };
-const TOWER = { yunlan: { x: -215, z: -24, yaw: PI / 2 }, xuanshuang: { x: -216.5, z: -20.5, yaw: PI * .65 }, chiyang: { x: -216.5, z: -27.5, yaw: PI * .35 } };
+const TOWER = { yunlan: { x: -215, z: -24, yaw: PI / 2 }, xuanshuang: { x: -215.1, z: -20.7, yaw: PI * .75 }, chiyang: { x: -216.5, z: -27.5, yaw: PI * .35 } };
 const POST = { yunlan: { x: -10, z: 3, yaw: 2.55 }, xuanshuang: { x: 118, z: 28, yaw: -.59 }, chiyang: { x: -21, z: -17, yaw: 1.34 } };      // 大殿前、萬劍碑旁、丹房外
 const TEA = { x: -1, z: -9.5, yaw: PI, hero: { x: -1, z: -12.2, yaw: 0 }, c: { x: -1, z: -12 }, r: 7 };      // 敬茶的地方：背後是香爐與大殿；等你敬茶的師父也站在這裡
 const YARD = { x: -2, z: -25, yaw: 0, r: 9, dummies: [{ x: -5.2, z: -20.6 }, { x: -2, z: -19.4 }, { x: 1.2, z: -20.6 }] };      // 試招：廣場南半邊
-const HOLD = {};                          // 演出中借去別處站的師父
+const HOLD = {}, SIDE = [{ x: -3.5, z: -9.6 }, { x: 1.7, z: -9.6 }];                          // 演出中借去別處站的師父
 const joined = () => !!tryq(() => TL.joined()), chap = () => C1.state.chapter | 0, own = () => idOf(C1.state.master);
 const where = k => { if (chap() <= 30 || !own()) return 'tower'; return k === own() && !Z().tea ? 'tea' : 'post'; };
 const post = k => HOLD[k] || (where(k) === 'tower' ? TOWER[k] : where(k) === 'tea' ? TEA : POST[k]);
@@ -108,9 +108,6 @@ function mkCtx(name, o) {
   /** 臨時人物；結束自動收走。o 同 enemySys.figure */
   c.fig = f => { const R = XX.route.life._int, e = R.mkFig(Object.assign({ y: XX.groundY(f.x, f.z), yaw: 0 }, f)); c.onEnd(() => R.rmFig(e)); return e; };
   c.fade = (ms, f) => c.dead ? gone() : new Promise((res, rej) => { XX.ui.fade(ms || 900, () => { if (c.dead) return rej(AB); try { if (f) f(); } finally { res(); } }); });
-  c.go = q => { XX.teleport(q.x, q.z, q.yaw || 0, XX.groundY(q.x, q.z)); P.yaw = q.yaw || 0; if (S.cam) S.cam.yaw = P.yaw; };
-  /** 一張對話；回傳選了第幾個，關掉是 −1。演出中的對話不會被插進支線或比試 */
-  c.talk = d => c.dead ? gone() : new Promise((res, rej) => { let done = false; const end = i => { if (!done) { done = true; c.rejTalk = null; c.dead ? rej(AB) : res(i); } }; c.rejTalk = () => { if (!done) { done = true; rej(AB); } }; const w = WHO[idOf(d.name)]; XX.ui.talk(Object.assign({ seal: w ? w.ch : d.name[0], title: w ? w.title : '' }, d, { id: 'shifu', choices: (d.choices || [{ label: '……', pri: true }]).map((q, i) => Object.assign({}, q, { act: () => { end(i); return null; } })), onClose: () => end(-1) })); });
   /** 連續幾頁話：全部看完回 true；中途關掉回 false（當作略過這一段） */
   c.say = (n, t, last) => c.dead ? gone() : new Promise((res, rej) => { const T = Array.isArray(t) ? t : [t], w = WHO[idOf(n)]; let done = false; const end = v => { if (!done) { done = true; c.rejTalk = null; res(v); } }; c.rejTalk = () => { if (!done) { done = true; rej(AB); } };
     const at = i => ({ id: 'shifu', seal: w ? w.ch : n[0], name: n, title: w ? w.title : tryq(() => XX.people.titleOf(n)) || '', text: T[i], choices: [{ label: i < T.length - 1 ? '……' : last || '……', pri: true, act: () => { if (i < T.length - 1) return at(i + 1); end(true); return null; } }], onClose: () => end(false) }); XX.ui.talk(at(0)); });
@@ -130,19 +127,12 @@ async function run(name, o) {
 }
 const wait0 = ms => new Promise(r => setTimeout(r, ms)), plain = async (name, o, f) => { const c = RUN = mkCtx(name, o); try { await f(c); return 'ok'; } catch (e) { if (e !== AB) { XX.logErr('shifu.' + name, e); return 'error'; } return c.why || 'abort'; } finally { c.dead = true; c.end(); RUN = null; } };
 
-// ---- 沒有演出時的樸素版：只用對話，內容一樣（動作檔還沒載入、或壞掉時用） ----
+// ---- 演出檔沒載入或壞掉時的樸素版：只留要緊的幾句對話，禮照給 ----
 const PLAIN = {
-  async claim(c) { for (const [n, t] of L().claim) if (!await c.say(n, t)) return; },
-  async bow(c) {
-    const l = L(), k = c.id, w = c.who; await c.say(w.name, '（你跪下，三叩。）\n' + l.lift[k], '謝師父'); await c.say(w.name, '（親傳玉令與師尊賜禮玉簡，放進你手裡。）' + (l.giftOwn[k] ? '\n' + l.giftOwn[k] : ''));
-    for (const q of IDS) if (q !== k) await c.say(WHO[q].name, l.gift[q]); if (await c.say(WHO.yunlan.name, l.parents, '（把茶喝完）') && k === 'xuanshuang') await c.say(w.name, l.parentsX);
-  },
-  async tea(c) {
-    const l = L(), k = c.id, w = c.who; await c.say('趙小安', l.zhao, '（雙手奉茶）'); if (c.kid) await c.say(w.name, l.teaKid[k]); await c.say(w.name, c.mode === 'new' && l.teaNew[k] || l.tea[k]); c.give();
-    await c.say(w.name, l.token[k]); await c.say(w.name, l.art[k], '弟子記住了'); if (c.mode !== 'new') { if (k !== 'yunlan') await c.say(WHO.yunlan.name, l.giftLate.yunlan); else await c.say(w.name, l.giftOwn.yunlan); if (k !== 'chiyang') await c.say(WHO.chiyang.name, l.giftLate.chiyang); else await c.say(w.name, l.giftOwn.chiyang); }
-  }
+  async bow(c) { await c.say(c.who.name, '（你跪下，三叩。）\n' + L().lift[c.id], '謝師父'); },
+  async tea(c) { const l = L(), k = c.id, n = c.who.name; await c.say('趙小安', l.zhao, '（雙手奉茶）'); await c.say(n, c.mode === 'new' && l.teaNew[k] || l.tea[k]); c.give(); await c.say(n, l.token[k]); await c.say(n, l.art[k], '弟子記住了'); }
 };
-const play = async (name, o) => { let r = await run(name, o); if ((r === 'none' || r === 'error') && PLAIN[name]) r = await plain(name, o, PLAIN[name]); return r; };
+const play = async (name, o) => { const r = await run(name, o); return r !== 'none' && r !== 'error' ? r : PLAIN[name] ? plain(name, o, PLAIN[name]) : 'ok'; };
 
 /** 從選定師父到喝完茶。mode：new 剛拜師（摘星樓 → 廣場）・late 補茶 */
 async function flow(mode, first) {
@@ -182,25 +172,29 @@ function change(b) {
 // 5. 對話
 // =====================================================================================================
 const chc = (label, act, o) => Object.assign({ label, act }, o || {}), dlg = (k, text, choices, title) => ({ id: 'ch1', seal: WHO[k].ch, name: WHO[k].name, title: title || WHO[k].title, text, choices });
+/** 對話開著時遊戲是停的：先把人叫到位，再把鏡頭轉向現在說話的那一位（49-fine-people 的對話鏡頭只認 XX.ui.talk 直接開的那一頁） */
+const look = d => { tryq(() => { C1.sync(); const B = XX.figBridge; if (B) { B.select(); B.sync(); } const F = XX.fine; if (F && F.cfg.talkCam && F.talk.d) { F.talk.d = d; F.talk.id = F.speaker(d); XX.cam.stage(null); } }); return d; };
 let claimed = false; const bye = o => chc('再想想', () => null, Object.assign({ leave: true }, o));
 /** 確認卡：打法（護關、救你要等那兩樣做好才寫上，免得先許願） */
 function card(k, act, yes) {
-  const w = WHO[k], B = C1.branches[w.bid], G = SF.guard; return dlg(k, '師門絕學・' + w.art + '：' + w.way + '\n適合' + w.fit + '。' + (G ? '\n護關：' + w.guard + '。\n救你：' + w.save + '。' : '') + '\n門下：' + B.desc + '。', [chc(yes, act, { pri: true, spar: 1 }), chc('先試試' + w.art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; }), bye()], '拜入' + w.short + '門下');
+  const w = WHO[k], B = C1.branches[w.bid], G = SF.guard; return look(dlg(k, '師門絕學・' + w.art + '：' + w.way + '\n適合' + w.fit + '。' + (G ? '\n護關：' + w.guard + '。\n救你：' + w.save + '。' : '') + '\n門下：' + B.desc + '。', [chc(yes, act, { pri: true, spar: 1 }), chc('先試試' + w.art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; }), bye()], '拜入' + w.short + '門下'));
 }
-function trialDlg(who, back) { return dlg(who, '三門絕學都可以先試。廣場上擺了三個木人，不限次數，試多久都行。', IDS.map(k => chc('試' + WHO[k].art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; }, { note: WHO[k].name })).concat(chc('先不試', back, { leave: true }))); }
+function trialDlg(who, back) { return dlg(who, L().try[who], IDS.map(k => chc('試' + WHO[k].art, () => { if (!trial.start(k)) toast('先歇口氣，再來試招。'); return null; }, { note: WHO[k].name })).concat(chc('先不試', back, { leave: true }))); }
 function pickDlg(who) {
+  if (hyp(P.x - TOWER.yunlan.x, P.z - TOWER.yunlan.z) < 8) { P.x = -213.1; P.z = -24; P.yaw = -PI / 2; }      // 站在三位面前，說到誰就看得見誰
   const o = [who].concat(IDS.filter(k => k !== who)).map((k, i) => chc('拜' + WHO[k].name + '為師', () => card(k, () => { choose(k); return null; }, '跪下，三叩'), { pri: !i, spar: 1 }));
-  return dlg(who, L().pick[who], o.concat(chc('先試試三門絕學', () => trialDlg(who, () => pickDlg(who))), bye()), '三峰爭徒');
+  return look(dlg(who, L().pick[who], o.concat(chc('先試試三門絕學', () => trialDlg(who, () => pickDlg(who))), bye()), '三峰爭徒'));
 }
-async function claim(who) { claimed = true; await wait0(30); if (staging) return; staging = true; let r = 'ok'; try { r = await play('claim', { id: who, cx: P.x, cz: P.z, r: 30 }); } finally { staging = false; } if (r === 'ok' && !PL.dead && XX.state !== 'title' && (chap() === 30 || !own())) XX.ui.talk(pickDlg(who)); else if (r !== 'ok') claimed = false; }
+async function claim(who) { claimed = true; await wait0(30); if (staging) return; staging = true; let r = 'ok'; try { r = await play('claim', { id: who, cx: P.x, cz: P.z, r: 30 }); } finally { staging = false; } if (r === 'ok') await wait0(250); if (r === 'ok' && !PL.dead && XX.state !== 'title' && (chap() === 30 || !own())) XX.ui.talk(pickDlg(who)); else if (r !== 'ok') claimed = false; }
 function changeDlg(k) {
+  IDS.filter(q => q !== k).forEach((q, i) => { HOLD[q] = Object.assign({ yaw: Math.atan2(P.x - SIDE[i].x, P.z - SIDE[i].z) }, SIDE[i]); });      // 另外兩位也走過來：要改拜誰，就看得見誰
   const l = L().change, back = () => teaDlg(k);
-  return dlg(k, k === 'xuanshuang' ? l.askX : k === 'chiyang' ? l.askC : l.ask, IDS.filter(q => q !== k).map(q => chc('改拜' + WHO[q].name, () => card(q, () => {
-    if (!change(q)) return null; const a = l.from[k]; XX.ui.fade(1100, () => setTimeout(() => { if (!PL.dead && XX.state === 'play' && own() === q && !(XX.fight && XX.fight.on)) XX.ui.talk(Object.assign(teaDlg(q), { text: l.to[q] })); }, 500)); toast(WHO[k].name + '：「' + a.replace(/（[^）]*）\n?/g, '') + '」'); return null;
-  }, '改拜（只有這一次）'), { note: WHO[q].art })).concat(chc('還是不改了', back, { pri: true })));
+  return look(dlg(k, k === 'xuanshuang' ? l.askX : k === 'chiyang' ? l.askC : l.ask, IDS.filter(q => q !== k).map(q => chc('改拜' + WHO[q].name, () => card(q, () => {
+    HOLD[k] = TEA; if (!change(q)) return null; const a = l.from[k]; XX.ui.fade(1100, () => { HOLD[k] = HOLD[q]; delete HOLD[q]; C1.sync(); setTimeout(() => { if (!PL.dead && XX.state === 'play' && own() === q && !(XX.fight && XX.fight.on)) XX.ui.talk(Object.assign(teaDlg(q), { text: l.to[q] })); }, 500); }); toast(WHO[k].name + '：「' + a.replace(/（[^）]*）\n?/g, '') + '」'); return null;
+  }, '改拜（只有這一次）'), { note: WHO[q].art })).concat(chc('還是不改了', back, { pri: true }))));
 }
 function teaDlg(k) {
-  return dlg(k, L().wait[k], [chc('敬茶', () => { drink(); return null; }, { pri: true, spar: 1 })].concat(Z().redo ? [] : [chc('先試試三門絕學', () => trialDlg(k, () => teaDlg(k))), chc('改拜別位師父', () => changeDlg(k), { note: '只有一次' })], chc('先說別的', () => talkDlg(k)), chc('等一下再來', () => null, { leave: true })));
+  return look(dlg(k, L().wait[k], [chc('敬茶', () => { drink(); return null; }, { pri: true, spar: 1 })].concat(Z().redo ? [] : [chc('先試試三門絕學', () => trialDlg(k, () => teaDlg(k))), chc('改拜別位', () => changeDlg(k), { note: '只有一次' })], chc('先說別的', () => talkDlg(k)), chc('等一下再來', () => null, { leave: true }))));
 }
 /** 自己的師父：先說你剛做過的事，沒有就說平常的話（88 的 PEAK） */
 function talkDlg(k) { const n = NEWS.take(); const t = n && L().news[k][n.k]; const base = C1.peakDlg(k); if (t) base.text = t.replace('{n}', n.n || ''); return tryChc(k, base); }
@@ -296,7 +290,7 @@ if (XX.greet && XX.greet.COND) {
 let slow = 0;
 XX.reg('tick', function shifuTick(dt) {
   if (XX.state === 'title') return; NEWS.t += dt; if (LATER.length) { const q = LATER.splice(0); for (const f of q) { try { f(); } catch (e) { XX.logErr('shifu.later', e); } } }
-  if (RUN) { if (PL.dead) RUN.abort('dead'); else RUN.tick(dt); } if (trial.on) trial.tick(dt); if ((slow += dt) < .25) return; const d = slow; slow = 0; CALL.tick(d);
+  if (RUN) { if (PL.dead) RUN.abort('dead'); else RUN.tick(dt); } if (trial.on) trial.tick(dt); if ((slow += dt) < .25) return; const d = slow; slow = 0; CALL.tick(d); if (!RUN && !XX.ui.talkOpen() && hyp(P.x - TEA.x, P.z - TEA.z) > 24) for (const k in HOLD) delete HOLD[k];
 }, 'shifuTick');
 XX.onReady(() => { again(); }, 'shifuInit');
 
