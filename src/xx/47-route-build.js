@@ -1601,7 +1601,7 @@ function figV2Init() {
 const FIG_V2 = [];
 function figDraw(refl) {
   if (refl || !figProg || !BLD.cfg.figs || !BLD.cfg.enabled) { if (!refl) FX_BLOB.length = 0; return; }
-  const cam = S.cam.pos, fd = qTier() === 0 ? BLD.cfg.figDistLow : BLD.cfg.figDist, max = Math.min(BLD.cfg.figMax, BLD.cfg.figMaxQ[qTier()] || 48);
+  const cam = S.cam.pos, fd = qTier() === 0 ? BLD.cfg.figDistLow : XX.ultra() ? 140 : BLD.cfg.figDist, max = Math.min(BLD.cfg.figMax, BLD.cfg.figMaxQ[qTier()] || 48);
   FIG_SORT.length = 0; FX_BLOB.length = 0;
   for (const f of FIGS) {
     if (!f || !f.vis || f.alpha <= .01) continue;

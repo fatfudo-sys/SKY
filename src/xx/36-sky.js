@@ -80,7 +80,7 @@ void main(){vec2 p=vNdc/.97;float r2=dot(p,p);if(r2>1.09){o=vec4(0.);return;}
  t1=min(t1,t0+11000.);int N=int(xsQ.x);float st=(t1-t0)/float(N);float lod=log2(max(st*.40,t0*xsQ.z)/9.7);lod=clamp(lod,0.,5.);vec2 jq=mod(floor(gl_FragCoord.xy),2.);float t=t0+st*(.125+.5*jq.x+.25*abs(jq.x-jq.y));   // four offsets per 2 x 2 texels; the lookup averages exactly those
 
  vec3 sum=vec3(0.);float T=1.;const float K=.022;
- for(int i=0;i<128;i++){if(i>=N||t>t1||T<.02)break;float ss=T<.4?st*2.:st;vec3 q=rd*t;float u;float d=dens(q,true,lod,u);
+ for(int i=0;i<N;i++){if(t>t1||T<.02)break;float ss=T<.4?st*2.:st;vec3 q=rd*t;float u;float d=dens(q,true,lod,u);
   if(d>.004){float od=0.,ls=70.;float s=0.;for(int k=0;k<6;k++){if(k>=int(xsQ.y))break;s+=ls*.5;float uu;od+=dens(q+xsKey*s,k<2&&T>.4,lod+float(k)*.6,uu)*ls;s+=ls*.5;ls*=1.75;}
    od*=K*.62;float E=.54*exp(-od*.85)+.30*exp(-od*.24)+.20*exp(-od*.05);E*=1.-.42*exp(-d*st*K*1.4-od*2.);
    float amb=(.38+.62*smoothstep(0.,.75,u))*(1.-.35*clamp(d,0.,1.));
@@ -177,9 +177,10 @@ function bake() {
 }
 // dome maps: prev → cur are shown, work is being marched
 const TIERS = [[640, 36, 3], [1024, 60, 4], [1408, 96, 5], [1664, 120, 6], [640, 48, 4]];           // size, steps, light steps for low / med / high / ultra
+const FREE = [2048, 144, 6];   // 極 chosen by hand
 const DM = { prev: null, cur: null, work: null, row: 0, done: -99, force: true, T: 7 };
 let soft = false;   // a software rasteriser gets a small map: a full march there takes seconds
-const tier = () => SKY.tier || (soft ? TIERS[4] : TIERS[A.quality()]);   // SKY.tier = [size, steps, light steps] overrides (tests)
+const tier = () => SKY.tier || (soft ? TIERS[4] : XX.ultra() ? FREE : TIERS[A.quality()]);   // SKY.tier = [size, steps, light steps] overrides (tests)
 const newMap = n => { const t = tex2(n, n, gl.RGBA8, gl.RGBA, null, false, false); return { t, wx: 0, wz: 0, cover: 0, key: [0, 1, 0] }; };
 function ensureMaps() {
   const n = tier()[0]; if (G.size === n) return;
@@ -200,7 +201,8 @@ function rotate() { const o = DM.prev; DM.prev = DM.cur; DM.cur = DM.work; DM.wo
 function domeStep(dt) {
   ensureMaps(); const n = G.size;
   if (!DM.force && Math.abs(DM.cur.cover - coverNow()) > .30) DM.force = true;
-  if (DM.force) { DM.force = false; stamp(DM.work); march(DM.work, 0, n); rotate(); DM.done = -99; SKY.stats.full++; return; }
+  if (DM.force) { DM.force = false; stamp(DM.work); if (XX.ultra()) for (let i = 0; i < 16; i++) { march(DM.work, n * i >> 4, n * (i + 1) >> 4); gl.flush(); } else march(DM.work, 0, n);   // 極: in 16 pieces, each far below the 2 s of the Windows driver
+    rotate(); DM.done = -99; SKY.stats.full++; return; }
   if (!(dt > 0)) return;
   if (DM.row === 0) stamp(DM.work);
   const r1 = Math.min(n, DM.row + Math.max(1, Math.ceil(n * Math.min(dt, .1) / DM.T))); march(DM.work, DM.row, r1); DM.row = r1; if (r1 >= n) rotate();

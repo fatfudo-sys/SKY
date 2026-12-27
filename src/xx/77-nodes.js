@@ -4,7 +4,7 @@
 const XX = window.XX, NG = XX && XX.nodeGeo; if (!NG || !XX.enemySys || !window.XM_GLSL || typeof PLANT_GLSL === 'undefined') return;
 const TAU = Math.PI * 2, hyp = Math.hypot, mx = Math.max, mn = Math.min, FL = 16, CAP = 640;
 const PK = NG.P_, NM = NG.names, ID = {}; NM.forEach((n, i) => { ID[n] = i; });
-const N = XX.nodes = { on: true, cfg: { near: { low: 4, med: 9, high: 14, ultra: 17 }, shadow: 34, glint: 1 }, stats: { inst: 0, draws: 0, tris: 0, shDraws: 0, buildMs: 0, built: 0 } };
+const N = XX.nodes = { on: true, cfg: { near: { low: 4, med: 9, high: 14, ultra: 48 }, shadow: 34, glint: 1 }, stats: { inst: 0, draws: 0, tris: 0, shDraws: 0, buildMs: 0, built: 0 } };
 // ---------------------------------------------------------------- shaders
 const VS = `layout(location=0) in vec4 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aN;layout(location=3) in vec4 aC;layout(location=4) in vec4 aK;
 layout(location=5) in vec4 iA;layout(location=6) in vec4 iB;layout(location=7) in vec4 iC;layout(location=8) in vec4 iD; // xyz yaw | scale seed grown open | tint glint | slope xz, sort, flag

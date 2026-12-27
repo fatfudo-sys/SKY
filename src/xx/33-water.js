@@ -136,7 +136,7 @@ vec2 wakeAt(vec2 p,float grain,float warp){vec2 w=vec2(0.);warp=(warp-.5)*.24;
  return w;}
 // near reflections that the mirror pass leaves out (grass, reeds, props): march the resolved opaque scene
 vec4 waterTrace(vec3 a,vec3 ray,float range,float jit){vec4 s=uVP*vec4(a,1.),dl=uVP*vec4(ray,0.);float last=0.;
- for(int i=1;i<=12;i++){if(i>uSSRSteps)break;float f=(float(i)-jit)/float(uSSRSteps),t=.05+range*f*f;vec4 c=s+dl*t;if(c.w<=uNF.x)break;vec2 uv=.5+.5*c.xy/c.w;
+ int n=uSSRSteps>30?uSSRSteps:min(uSSRSteps,12);for(int i=1;i<=n;i++){float f=(float(i)-jit)/float(uSSRSteps),t=.05+range*f*f;vec4 c=s+dl*t;if(c.w<=uNF.x)break;vec2 uv=.5+.5*c.xy/c.w;
   if(any(lessThanEqual(uv,vec2(.001)))||any(greaterThanEqual(uv,vec2(.999))))break;
   float gap=c.w-linZ(textureLod(uSceneD,uv,0.).r);if(gap<0.){last=t;continue;}if(last==0.)break;
   float lo=last,hi=t;for(int j=0;j<4;j++){float m=.5*(lo+hi);vec4 q=s+dl*m;vec2 v=.5+.5*q.xy/q.w;float d=linZ(textureLod(uSceneD,v,0.).r);if(q.w<d)lo=m;else{hi=m;uv=v;gap=q.w-d;}}
@@ -226,7 +226,7 @@ void main(){vec2 p=vBase,dx=dFdx(p),dy=dFdy(p);ivec2 ip=ivec2(gl_FragCoord.xy);v
  vec3 R=reflect(rd,N);R.y=abs(R.y)+.004;R=normalize(R);vec3 Rs=normalize(R+vec3(0.,sg*.9*(1.-R.y),0.));vec3 sky=skyR(Rs);sky=mix(sky,vec3(wL(sky)),.32);float rfA=0.;
  if(uReflOn>.5){float t=clamp(dist*.55,2.5,34.);vec4 c=uVP*vec4(vPos+vec3(R.x,-R.y,R.z)*t,1.);vec2 uv=clamp(.5+.5*c.xy/max(c.w,.05),vec2(.002),vec2(.998));
   float px=sg*2.2*t/(dist+t)*uRfI.x;vec4 rf=textureLod(uRefl,uv,clamp(log2(max(px,1.))-.2,.6,5.));if(rf.a>.004){vec3 r=rf.rgb/max(rf.a,.6);rfA=smoothstep(.03,.6,rf.a);sky=mix(sky,r*r,rfA);}}
- if(uSSRSteps>0&&dist<48.&&Fr>.05&&plant<.01){vec4 h=waterTrace(vPos+vec3(0.,.03,0.),R,uSSRSteps>10?22.:15.,SM_IGN*.6);float w=h.a*(1.-smoothstep(26.,48.,dist))*smoothstep(.05,.11,Fr)*.9;sky=mix(sky,h.rgb*h.rgb,w);rfA=max(rfA,w);}
+ float sd=uSSRSteps>30?96.:48.;if(uSSRSteps>0&&dist<sd&&Fr>.05&&plant<.01){vec4 h=waterTrace(vPos+vec3(0.,.03,0.),R,uSSRSteps>30?34.:uSSRSteps>10?22.:15.,SM_IGN*.6);float w=h.a*(1.-smoothstep(sd*.542,sd,dist))*smoothstep(.05,.11,Fr)*.9;sky=mix(sky,h.rgb*h.rgb,w);rfA=max(rfA,w);}
  vec3 col=mix(body,sky,Fr);
  // ---- sun / moon: glitter from the slope distribution (Cox–Munk), each footprint-sized cell carries one facet of the unresolved waves
  if(uGlint>.5){vec3 H=normalize(V+uL);if(H.y>.05){vec2 hs=-H.xz/H.y,d=hs-grad;float cs=exp2(floor(log2(max(fp*1.6,.012))));vec2 ce=floor(p/cs);vec2 rn=hash22(ce+13.7);float tw=uTime*(1.3+2.*rn.x)+rn.y*6.283;

@@ -105,11 +105,11 @@ const H = { on: false };
 const put = (L, d, near, a, b, c, e, f, g, h, i) => { let M = L[d < near ? 0 : 1]; if (M.n >= M.max) M = L[1]; if (M.n >= M.max) return; const o = M.n++ * 8, A = M.a; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = e; A[o + 4] = f; A[o + 5] = g; A[o + 6] = h; A[o + 7] = i; };
 const each = fn => { for (const L of [H.lily, H.round, H.flo]) for (const M of L) fn(M); };
 packPads = function (mask) {
-  each(M => { M.n = 0; }); const cx = mask ? PM.cx : S.cam.pos[0], cz = mask ? PM.cz : S.cam.pos[2], cy = S.cam.pos[1], lim = S.surfD, q = qName === 'low' ? .4 : qName === 'med' ? .7 : 1, nr = mask ? 0 : 13 * q;
+  each(M => { M.n = 0; }); const cx = mask ? PM.cx : S.cam.pos[0], cz = mask ? PM.cz : S.cam.pos[2], cy = S.cam.pos[1], lim = S.surfD, q = qName === 'low' ? .4 : qName === 'med' ? .7 : XX.ultra() ? 2.6 : 1, nr = mask ? 0 : 13 * q;
   if (!WO.low) for (const p of AQP.pads) {
     if (p.dens > lim) continue; let d = 0; if (mask) { if (Math.abs(p.x - cx) > PM.E + 1 || Math.abs(p.z - cz) > PM.E + 1) continue; }
-    else { d = Math.hypot(p.x - cx, p.z - cz, cy); if (d > (p.typ ? 45 : 90) || !boxVisible(p.x - p.rad, -.5, p.z - p.rad, p.x + p.rad, .6, p.z + p.rad)) continue;
-      if (p.flower && d < 80) { const a = p.fa + p.rot; put(H.flo, d, 12 * q, p.x + Math.cos(a) * p.rad * .35, p.z + Math.sin(a) * p.rad * .35, p.rot * 1.7 + p.seed * 6, .075 + .03 * p.seed, p.fcol, p.seed, p.open, 0); } }
+    else { d = Math.hypot(p.x - cx, p.z - cz, cy); if (d > (p.typ ? 45 : 90) * (q > 1 ? 1.8 : 1) || !boxVisible(p.x - p.rad, -.5, p.z - p.rad, p.x + p.rad, .6, p.z + p.rad)) continue;
+      if (p.flower && d < (q > 1 ? 150 : 80)) { const a = p.fa + p.rot; put(H.flo, d, 12 * q, p.x + Math.cos(a) * p.rad * .35, p.z + Math.sin(a) * p.rad * .35, p.rot * 1.7 + p.seed * 6, .075 + .03 * p.seed, p.fcol, p.seed, p.open, 0); } }
     put(p.typ === 0 ? H.lily : H.round, d, p.typ ? nr * .5 : nr, p.x, p.z, p.rot, p.rad, p.typ, p.seed, p.age, 0);
   }
   each(M => { if (M.n) { gl.bindBuffer(gl.ARRAY_BUFFER, M.inst); gl.bufferSubData(gl.ARRAY_BUFFER, 0, M.a, 0, M.n * 8); } });

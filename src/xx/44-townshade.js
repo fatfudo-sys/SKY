@@ -234,13 +234,14 @@ let ready = null;
 function prog(lite) { if (lite) return pLite || (pLite = program(VS, FS(true), 'tkLite')); if (!pFull && !bad) { if (!(ready || (ready = progLate(VS, FS(false))))()) return prog(true); try { pFull = program(VS, FS(false), 'tkTown'); } catch (e) { bad = true; XX.logErr('townkit:shader', e); } } return pFull || prog(true); }
 const _c = { id: null, t: [0, 0, 0, 0], v: [0, 0, 0, 0] }, hex = h => { const v = parseInt(String(h || '#888888').slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255, .85]; };
 function cmf() { const q = XX.ch2Cmf, id = q && q.id && q.id !== 'sect_yunmeng' ? q.id : ''; if (_c.id !== id) { _c.id = id; _c.t = id ? hex(q.tile) : [0, 0, 0, 0]; _c.v = id ? hex(q.verm) : [0, 0, 0, 0]; } return _c; }
+const nearR = () => XX.ultra() ? TK.cfg.near * 2.6 : TK.cfg.near;
 // is a chunk in range (its own range only)
-function inR(c, cam, t, k) { if (c.par) c = c.par; if (c.near) { if (t < 1) return false; return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (t < 2 ? TK.cfg.nearMed : TK.cfg.near) * k; } return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (c.farLow && t < 1 ? c.farLow : c.far) * k; }
+function inR(c, cam, t, k) { if (c.par) c = c.par; if (c.near) { if (t < 1) return false; return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (t < 2 ? TK.cfg.nearMed : nearR()) * k; } return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (c.farLow && t < 1 ? c.farLow : c.far) * k; }
 function pick(c, cam, t, k) { return !c.hidden && inR(c, cam, t, k) && !(c.farOf && c.farOf.ready && inR(c.farOf, cam, t, A.cfg.drawDist)) && !(c.near && !c.ready); }
 const M4 = [0, 0, 0, 0];
 // neighbours in the index buffer go out as one call
 let rA = 0, rN = 0, rP = null; const put = () => { if (rN) { gl.drawElements(gl.TRIANGLES, rN, gl.UNSIGNED_INT, rA * 4); rN = 0; TK.stats.calls++; } }, add = (g, own) => { if (rN && (g.i0 === rA + rN || own && own === rP && g.i0 > rA)) rN = g.i0 + g.n - rA; else { put(); rA = g.i0; rN = g.n; } rP = own; };   // own: hidden bins between two visible ones of the same owner go along
-const lod = (c, cam, low) => c.lo && (low || hyp(c.x - cam[0], c.z - cam[2]) > 45) ? c.lo : c;
+const lod = (c, cam, low) => c.lo && (low || hyp(c.x - cam[0], c.z - cam[2]) > (XX.ultra() ? 130 : 45)) ? c.lo : c;
 function place(p, c) { const u = p.u('tkMo'); if (!c.xf) { gl.uniform1f(u, 0); return true; } const q = c.xf(M4); gl.uniform1f(u, 1); gl.uniform4f(p.u('tkM'), q[0], q[1], q[2], q[3]); return true; }
 const follow = () => { for (const c of TK.chunks) if (c.xf) { const q = c.xf(M4); c.x = q[0]; c.z = q[2]; } };
 const LAY = [[3, 5126, false, 0], [2, 5126, false, 12], [4, 5120, true, 20], [4, 5121, true, 24], [4, 5121, true, 28], [2, 5123, false, 32]];
@@ -250,7 +251,7 @@ function upload(o, f, nv, ix) {   // -> o.vao, o.vb, o.ib
 }
 let tl = 0;
 function stream(cam, t, k) {   // relief bins come and go with the camera; a quarter of the frame time at most
-  const n0 = performance.now(), dt = n0 - tl; tl = n0; if (t < 1) return; const R = (t < 2 ? TK.cfg.nearMed : TK.cfg.near) * k, end = n0 + Math.min(Math.max(dt * .25, 5), 500);
+  const n0 = performance.now(), dt = n0 - tl; tl = n0; if (t < 1) return; const R = (t < 2 ? TK.cfg.nearMed : nearR()) * k, end = n0 + Math.min(Math.max(dt * .25, 5), 500);
   for (let g = 0; g < 40; g++) { const left = end - performance.now(); if (left <= 0) break; const c = TK._step(cam[0], cam[2], R + 8, left); if (!c) break; const b = TK._buf(); upload(c, b.F, b.nv, b.IX.subarray(0, b.ni)); c.ready = true; TK.stats.near = (TK.stats.near || 0) + c.n / 3; }
   for (const c of TK.chunks) if (c.near && c.ready && hyp(c.x - cam[0], c.z - cam[2]) - c.r > R + 70) { gl.deleteVertexArray(c.vao); gl.deleteBuffer(c.vb); gl.deleteBuffer(c.ib); c.ready = false; TK.stats.near -= c.n / 3; }
 }

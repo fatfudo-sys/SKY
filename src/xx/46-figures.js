@@ -1807,15 +1807,15 @@ function drawImpl(list, n) {
   if (!DL.length) return 0;
   DL.sort(byD); posed = Math.min(DL.length, G.NF * G.nBatch);
   const qn = typeof qName !== 'undefined' ? qName : 'med', low = qn === 'low', med = qn === 'med';
-  const lodNear = low ? Math.min(8, cfg.lodNear) : med ? Math.min(10, cfg.lodNear) : cfg.lodNear, nearMax = low ? Math.min(3, cfg.nearMax) : med ? Math.min(4, cfg.nearMax) : cfg.nearMax, hf = cfg.hystFar || 4;
+  const ul = XX.ultra(), lodNear = ul ? 42 : low ? Math.min(8, cfg.lodNear) : med ? Math.min(10, cfg.lodNear) : cfg.lodNear, nearMax = ul ? MAXFIG : low ? Math.min(3, cfg.nearMax) : med ? Math.min(4, cfg.nearMax) : cfg.nearMax, hf = cfg.hystFar || 4, lodMid = ul ? 90 : cfg.lodMid;
   let nNear = 0, nMid = 0, nFar = 0;
   for (const f of DL) {      // tiers with hysteresis; at most nearMax at the near LOD
     const st = f.fk.st, h = cfg.hyst, d = f.fd;
     let t = st.tier;
-    if (!st.d) t = d < lodNear ? 0 : d < cfg.lodMid ? 1 : 2;
-    else if (t === 0) { if (d > lodNear + h) t = d > cfg.lodMid + hf ? 2 : 1; }
-    else if (t === 1) { if (d < lodNear - h) t = 0; else if (d > cfg.lodMid + hf) t = 2; }
-    else if (d < cfg.lodMid - hf) t = d < lodNear - h ? 0 : 1;
+    if (!st.d) t = d < lodNear ? 0 : d < lodMid ? 1 : 2;
+    else if (t === 0) { if (d > lodNear + h) t = d > lodMid + hf ? 2 : 1; }
+    else if (t === 1) { if (d < lodNear - h) t = 0; else if (d > lodMid + hf) t = 2; }
+    else if (d < lodMid - hf) t = d < lodNear - h ? 0 : 1;
     if (t === 0 && nNear >= nearMax) t = 1;
     st.tier = t; st.d = 1;
     if (t === 0) nNear++; else if (t === 1) nMid++; else nFar++;

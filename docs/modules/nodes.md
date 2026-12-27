@@ -27,7 +27,7 @@ Add a function to `K` in `76` (argument `f` = far level, aim for 5–15 % of the
 
 ## Cost
 One instanced draw per kind and level in the main pass and in shadow cascades 0–1 (far level in cascade 1, nothing beyond 24 / 34 m), none in the mirror.
-Near level below 17 / 14 / 9 / 4 m (ultra / high / medium / low). Meshes are built one by one after boot, or when first needed.
+Near level below 48 / 14 / 9 / 4 m (ultra / high / medium / low). Meshes are built one by one after boot, or when first needed.
 `XX.nodes.stats {inst draws tris shDraws buildMs built}`.
 Measured on ultra at 1920x1080 against the primitive version (`tools/perf.mjs`, views `farm` / `oreGrove` / `hall`): draws 276 → 268, 408 → 403, 467 → 467; triangles 7.74 → 7.75 M, 8.53 → 8.54 M, 7.85 M unchanged; JS per frame the same.
 
