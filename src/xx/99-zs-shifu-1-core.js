@@ -303,7 +303,7 @@ XX.onReady(() => { again(); }, 'shifuInit');
 const SF = XX.shifu = {
   get state() { return Z(); }, save, fix, blank, ids: IDS, who: WHO, idOf, id: own, name: () => own() ? WHO[own()].name : '', get tea() { return !!own() && Z().tea > 0; }, get staging() { return staging; }, get running() { return RUN; },
   need, post, prio, where, mark, dialog, choose, change, drink, spots: { TOWER, POST, TEA, YARD },
-  scene(n, f) { SC[n] = f; delete BADSC[n]; }, run, plain: PLAIN, arts, trial, seal, call: CALL, news: NEWS, busy, guard: null,
+  scene(n, f) { const o = SC[n]; if (f) { SC[n] = f; delete BADSC[n]; } return o; }, run, plain: PLAIN, arts, trial, seal, call: CALL, news: NEWS, busy, guard: null,
   /** 直接跳到某個狀態：ch30 第三十回・call 舊檔剛進遊戲・tea 站在等茶的師父面前・redo 已改選・null 沒有師父・done 喝過茶；who：哪一位 */
   debug(s, who) {
     const k = idOf(who) || 'yunlan', w = WHO[k]; if (RUN) RUN.abort('debug'); trial.stop('debug'); CALL.reset(); claimed = false; staging = false; NEWS.L.length = 0; const c = C1.state; C1.debugJump(s === 'ch30' ? 30 : 31, 0); c.master = null; XX.save.set('ch1', c); st = blank(); XX.save.set(KEY, st); seen = XX.save.get(KEY);
