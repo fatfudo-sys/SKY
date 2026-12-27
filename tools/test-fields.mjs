@@ -17,7 +17,7 @@ const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i]
 const only = A.only ? A.only.split(',') : null, want = n => !only || only.includes(n), SAVES = JSON.parse(fs.readFileSync(path.join(HERE, 'home-saves.json'), 'utf8')), KEY = 'yunmeng.save.v1';
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] }), page = await br.newPage({ viewport: { width: 640, height: 360 } }); page.setDefaultTimeout(600000);
 const errs = []; page.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 500))); page.on('dialog', d => d.accept());
-await page.addInitScript(() => { const R = window.requestAnimationFrame.bind(window), Q = []; window.__pause = false; window.requestAnimationFrame = f => R(t => window.__pause ? Q.push(f) : f(t)); });
+await page.addInitScript(() => { const R = window.requestAnimationFrame.bind(window), Q = []; window.__pause = false; window.__one = () => { for (const f of Q.splice(0)) f(performance.now()); }; window.requestAnimationFrame = f => R(t => window.__pause ? Q.push(f) : f(t)); });
 const lib = () => {
   window.__pause = true; window.autoQuality = () => {}; const F = XX.farm, TL = XX.townLife;
   const T = window.FT = { R: [], ok(n, c, x) { T.R.push([n, !!c, c || x === undefined ? undefined : x]); }, out() { const r = T.R; T.R = []; for (const e of XX.errors.splice(0)) r.push(['沒有錯誤：' + e.label, false, String(e.error && e.error.stack || e.error).slice(0, 400)]); return r; },
@@ -98,5 +98,14 @@ if (want('herbs')) for (const id of ['town', 'sect', 'qzP', 'qzT', 'qzN']) await
     const Au = XX.auto, cf = Object.assign({}, Au.cfg); Object.assign(Au.cfg, { k: 1, r: 1 }); const n1 = W.alive(id), ok = Au.start(); let t = 0; while (t < 60 && Au.on && W.alive(id) >= n1) { XX.player.hp = XX.player.hpMax; XX.debug.step(1, 1 / 30); t += 1 / 30; if ((t * 30 | 0) % 20 === 0) await wait(2); } T.ok('自動修煉會去採', ok !== false && W.alive(id) < n1, [ok, Au.on, t, W.alive(id), n1]); try { Au.stop(''); } catch (e) { T.ok('停得下來', false, String(e)); } Object.assign(Au.cfg, cf); T.step(3); }
   return T.out();
 }, [id, SAVES.xuan]);
+
+if (want('input')) await run('手把與觸控採草', async s => {
+  const T = FT, W = XX.wildHerbs, F = XX.fields, P = S.player, TL = XX.townLife; T.load(s); XX.setState('play'); XX.debug.setTod(10); XX.player.invuln = 99; const c = F.areas.town.c; XX.teleport(c[0], c[1], 0); T.step(200);
+  const go = q => { XX.teleport(q.n.x + .6, q.n.z, -Math.PI / 2); P.y = q.n.y + .05; T.step(10); return XX.playerFx.currentInteractable() === q.n.it; }, next = () => W.seats.find(q => q.a === 'town' && q.st === 'on');
+  let q = next(), d = q.n.drop, b = TL.has(d); T.ok('觸控：站到草邊', go(q)); for (let i = 0; i < 3; i++) window.__one(); const e = document.getElementById('xpPrompt'); T.ok('提示畫出來了', e.classList.contains('on') && /採集・/.test(e.textContent), e.textContent); for (const t of ['pointerdown', 'pointerup']) e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 7, isPrimary: true })); e.click(); T.step(10); T.ok('點提示就採到', TL.has(d) > b && q.n.it.off, [d, b, TL.has(d)]);
+  const g = { index: 0, id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), axes: [0, 0, 0, 0] }; navigator.getGamepads = () => [g, null, null, null]; const ev = new Event('gamepadconnected'); ev.gamepad = g; dispatchEvent(ev); let ck = performance.now(); const tick = n => { for (let i = 0; i < n; i++) { XX.pad.step(ck += 16); T.step(1, .016); } }, btn = (i, v) => { g.buttons[i] = { pressed: !!v, touched: !!v, value: v }; };
+  tick(20); btn(0, 1); tick(2); btn(0, 0); tick(40); q = next(); d = q.n.drop; b = TL.has(d); T.ok('手把：站到草邊', go(q)); btn(3, 1); tick(3); btn(3, 0); tick(20); T.ok('按 Y 就採到', TL.has(d) > b && q.n.it.off, [d, b, TL.has(d)]);
+  return T.out();
+}, SAVES.xuan);
 
 for (const e of errs) { bad++; console.log('  FAIL 頁面錯誤：' + e); } console.log('\n' + good + ' ok, ' + bad + ' failed'); await br.close(); process.exit(bad ? 1 : 0);
