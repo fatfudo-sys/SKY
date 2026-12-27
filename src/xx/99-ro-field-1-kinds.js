@@ -146,7 +146,7 @@ function crop(b, id, s, L) {
     A.forEach((p, i) => { if (sk && i % sk === 1) return; base = 0; const e = c.at ? 0 : .03; b.push(p[0] + (r() - .5) * e, .088, p[1] + (r() - .5) * e * 1.6, r() * TAU); if (sk) b.m = b.m.map(v => v * ks); c.g(b, s, r, L, i); b.pop(); }); }
   base = 0; SWK = S0; b.circ(0).aux(0);
 }
-D('f_crop', { size: [2, 2], h: 1, layer: 'rug', walk: 1, contact: 0, lod: 2, lodx: 1, farl: 5, key: o => o.c + '|' + (o.n | 0), build(b, o, lod) { LO = lod > 1 ? lod - 1 : 0; try { crop(b, o.c, o.n | 0, lod ? 1 : 0); } finally { LO = 0; } } });
+D('f_crop', { size: [2, 2], h: 1, layer: 'rug', walk: 1, contact: 0, lod: 2, lodx: 1, farl: 5, farl2: 3.5, cap: { low: 900, med: 1500 }, key: o => o.c + '|' + (o.n | 0), build(b, o, lod) { LO = lod > 1 ? lod - 1 : 0; try { crop(b, o.c, o.n | 0, lod ? 1 : 0); } finally { LO = 0; } } });
 
 // ---- 濕土：壟面變深、溝裡留一線水 ------------------------------------------------------------------------------------------------------------
 D('f_wet', { size: [2, 2], h: .12, layer: 'rug', walk: 1, contact: 0, lod: 2, shadow: false, key: () => '0', build(b, o, lod) {
