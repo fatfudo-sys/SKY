@@ -561,13 +561,13 @@ const QUALITY={
 };
 let qName='med',Q=QUALITY.med;
 // [XX ultra] 極 chosen by hand (never by 自動): nothing lowers the picture at run time. The one question every module asks is XX.ultra() (docs/modules/perf.md, 極：解鎖).
-// dpr: highest device pixel ratio that counts · ss: supersampling below 2 pixels per CSS pixel · px: ceiling of the supersampled scene in pixels (about 4K) · pxHand: ceiling of the plain screen grid (5K) and of a 算繪解析度 above 100 % · ms: memory for 8 samples · msaa: what the device really gave · heavy: frames so long that the driver gets them in pieces
-const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,auto:true,was:false};
+// dpr: highest device pixel ratio that counts · ss: supersampling below 2 pixels per CSS pixel · px: ceiling of the supersampled scene in pixels (about 4K) · pxHand: ceiling of the plain screen grid (5K) and of a 算繪解析度 above 100 % · ms: memory for 8 samples · msaa: what the device really gave · heavy: the driver gets the frame in pieces, for `hot` more quick frames after a slow one, a change of level or a teleport
+const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,hot:0,auto:true,was:false};
 function ultra(){return qName==='ultra'&&XXG()&&XX.qualityAuto!==true}
 if(typeof window.XX==='object'&&window.XX){XX.ultra=ultra;
   // [XX ultra] ultraBig: room for the big textures and meshes of 極 (a desktop or laptop, not a phone or tablet) · aniso(n): texture filtering, n at every other level, what the device offers (16) at 極
   const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
-  XX.ultraBig=()=>ultra()&&!mobile&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192;
+  XX.ultraBig=()=>ultra()&&!mobile&&(navigator.deviceMemory||8)>=8&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192;   // under 8 GB of memory (where the browser says so) the big ones would not fit: about 3 GB in all
   XX.aniso=n=>{const e=gl.getExtension('EXT_texture_filter_anisotropic');return e?Math.min(ultra()?16:n,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1}}
 // [XX 青州] the ground grids (height / mask / road, units 0-2) belong to one of two worlds: the mountain world, or the plain under the clouds
 // (99-qingming.js fills WO.h … when it is built). The camera decides which one the frame shows; COMMON's hgt / mask / road read through uWO.
@@ -4953,7 +4953,7 @@ function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}if(ultra()!==SM
       const mx=FI?FI[0]:P.x+fx*c1.r*.4,mz=FI?FI[1]:P.z+fz*c1.r*.4,ul=ultra(),mev=ul?1:(SM.q.mid||3)+(AQ.sm|0);let mid=false;
       if(jump||c1.age>=mev||c1.ver!==HIT.ver||Math.abs(mx-c1.x)+Math.abs(mz-c1.z)>c1.r*.12){smAim(c1,mx,my,mz);smAll(c1);mid=true}
       const ox=P.x+fx*cf.r*.25,oz=P.z+fz*cf.r*.25,own=c=>{c.px=P.x;c.pz=P.z;c.py=gy};
-      if(jump){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur]);for(let g=0;g<300&&!smFarStage();g++);SMF.k=1;SMF.ok=true}
+      if(jump){if(ul){ULT.hot=90;ULT.heavy=true;gl.flush()}smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur]);for(let g=0;g<300&&!smFarStage();g++);SMF.k=1;SMF.ok=true}
       else{ // idle → start (light moved .07° or the view centre 6 % of the extent) → one stage a frame → fade over ~⅓ s → idle
         if(SMF.k<1)SMF.k=Math.min(1,SMF.k+Math.max(1/60,Math.min(.1,SM.dt||.016))*(3+Math.min(6,Math.hypot(P.vx,P.vz)*.2)));
         else if(!SMF.st&&(smTurn(cf,D)<.9999993||cf.ver!==HIT.ver||Math.hypot(ox-cf.x,oz-cf.z)>cf.r*.06)){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur])}
@@ -6215,7 +6215,7 @@ const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:n
 // [perf] The player's fixed 算繪解析度 is an upper limit while the governor works (it used to replace the rung's scale: the last rungs then saved next to nothing); with the governor off it is exact.
 const aqScale=r=>{let o=AQ.scaleOverride;const s=AQ_RUNGS[r].scale;if(o==null)return s;if(o>1&&!ultra())o=1;return AQ.on?Math.min(o,s):o};
 // [XX ultra] ULT.auto = the governor the player asked for; AQ.on = whether it works. At 極 chosen by hand it never does: rung 0 for good, everything that follows AQ.on / AQ.rung / AQ.lvl stays full.
-function ultSync(){const u=ultra();if(!u&&!ULT.was||u&&ULT.was&&!AQ.on)return;ULT.was=u;ULT.heavy=false;AQ.on=ULT.auto&&!u;AQ.mode=AQ.on?'auto':'off';AQ.probe=null;AQ.run=null;AQ.slow=0;AQ.tierRun=0;aqRung(0,'ultra');aqResetWindow(2);const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}}
+function ultSync(){const u=ultra();if(!u&&!ULT.was||u&&ULT.was&&!AQ.on)return;ULT.was=u;ULT.hot=90;ULT.heavy=u;AQ.on=ULT.auto&&!u;AQ.mode=AQ.on?'auto':'off';AQ.probe=null;AQ.run=null;AQ.slow=0;AQ.tierRun=0;aqRung(0,'ultra');aqResetWindow(2);const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}}
 function aqRung(r,why){r=ultra()?0:clamp(r|0,0,AQ_RUNGS.length-1);const R=AQ_RUNGS[r],prevScale=AQ.scale;
   AQ.rung=r;AQ.lvl=R.lvl;AQ.reflDiv=ultra()?1:R.refl;AQ.msaa=R.msaa;AQ.ao=R.ao;AQ.grass=R.gd;AQ.lod=R.lod;AQ.lite=R.lite||0;AQ.sm=R.sm;SM.every=R.sm||(XW?2:1);AQ.lastChange=time;AQ.stable=0;AQ.bad=0;
   AQ.hist.push([+time.toFixed(1),r,why||'']);if(AQ.hist.length>40)AQ.hist.shift();
@@ -6229,7 +6229,7 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // rungs as the measured GPU time asks for. Comfortable for a while → one rung up on probation; a failed probation doubles the wait before the next try.
 // Frames that are late although the GPU is idle (a 50 Hz screen, a busy CPU) are no reason to go down: known from the GPU timer, or, where the browser
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
-function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();ULT.heavy=ultra()&&ms>(ULT.heavy?50:80);
+function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();if(ms>80)ULT.hot=90;else if(ms<50&&ULT.hot>0)ULT.hot--;ULT.heavy=ULT.hot>0&&ultra();
   /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
   if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&(XX.paused||XX.worldOff))&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
     if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;

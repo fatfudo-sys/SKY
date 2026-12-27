@@ -45,7 +45,8 @@ What the engine does with it (`ULT`, `ultra`, `ultSync`, `ultD`, `ultMsaa` in `s
 - **MSAA 8** where the device offers it and colour + depth stay within `ULT.ms` (560 MB: up to 5.8 M pixels in HDR), else 4. If the driver refuses the memory, it falls back to 4 once (`ULT.msaa`).
 - **Mirror** at one pixel per real screen pixel (`AQ.reflDiv` 1; before: half of the CSS size). The mirror of the realm lakes likewise.
 - **Shadows**: near and mid map every frame; a new far copy takes a third of the frames.
-- **Driver watchdog**: Windows resets a driver when one packet of work takes about 2 s. While frames take longer than 80 ms, `gpm()` flushes at every pass boundary (`ULT.heavy`): the frame reaches the driver in about 20 pieces. No picture change.
+- **Driver watchdog**: Windows resets a driver when one packet of work takes about 2 s. `gpm()` flushes at every pass boundary (`ULT.heavy`), so the frame reaches the driver in about 20 pieces: after 極 is chosen, after a teleport (all shadow maps
+  at once) and after any frame above 80 ms, until 90 frames below 50 ms have passed (`ULT.hot`). No picture change.
   A lost context at 極 offers 高 at the first loss (84-ctxlost.js), the other levels from the second on.
 - Settings: at 極 the row 動態解析度 is replaced by a line that says 極 does not lower itself. The first time 極 is chosen (or an old save enters play with it) one line says what it needs (`SET.ultraNote`).
 
@@ -96,7 +97,7 @@ Stills: `tools/look.mjs --quality ultra` draws exactly this level (nothing sets 
 
 Helpers (`src/engine.html`, all three false / unchanged at 自動, 低, 中, 高):
 
-- `XX.ultraBig()`: 極 on a desktop or laptop (no phone or tablet in the user agent, textures of 8192 px or more). Only this allows the 1024 px tiles, the 1536 px leaf atlas, `LEVELS.max` and the 520 MB of city meshes. A phone at 極 gets the distances, not the memory.
+- `XX.ultraBig()`: 極 on a desktop or laptop (no phone or tablet in the user agent, textures of 8192 px or more, not less than 8 GB of memory where the browser tells `navigator.deviceMemory`). Only this allows the 1024 px tiles, the 1536 px leaf atlas, `LEVELS.max` and the 520 MB of city meshes. A phone at 極 gets the distances, not the memory.
 - `XX.aniso(n)`: anisotropy n, at 極 16 or what the device offers.
 - `XM_FAR` (06-matlib): 2 at `uXmQ` 3, else 1.
 
@@ -119,6 +120,9 @@ Counted, not timed (software renderer; 2880×1620, MSAA 4), 極 before → after
 
 With the light of 極 on top (shadow maps of 18 / 80 / 340 m, all post passes): 大殿 648 · 5.3 M, 雲夢鎮 403 · 4.9 M. At 2880×1620 the full-size occlusion and half-size shafts add about 70 MB of targets, the shadow maps 252 MB (335 instead of 84).
 Flicker (bamboo, frozen state, camera moved by a fraction of a pixel, share of pixels that jump by > 24 levels and back): .02 %, before .01–.02 %.
+
+GPU memory in all, added up from every texture, buffer and render target the game asks for (1920×1080 window, 2880×1620 scene, after three rounds through twelve places): textures 1.8 GB, buffers .75 GB, multisampled targets .24 GB, with 8 samples
+.45 GB: **about 3 GB**. 高 in the same session: about 1.2 GB. It does not grow from round to round, and leaving 極 gives it back.
 
 GPU memory this adds on a desktop: material tiles 91 → 363 MB; city meshes 207 MB in 青州 (limit 520); the leaf atlas 2.25 times its former size.
 
