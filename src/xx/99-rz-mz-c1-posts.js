@@ -6,7 +6,7 @@
 const XX = window.XX, Z = XX && XX.mz, F = Z && Z.folk, B = F && F.beasts, ES = XX && XX.enemySys; if (!Z || !Z.L || !Z.W || !Z.L.yard || !F || !F.cast || !B || !B.pack || !ES || !ES.net || !ES.zonePop) return;
 const N = ES.net, P = S.player, L = Z.L, A = Z.air, rnd = Math.random, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, now = N.now, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, angd = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; else if (d < -PI) d += TAU; return d; };
 const tryq = f => { try { return f(); } catch (e) { return null; } };
-const TU = { cap: 38, room: 40, near: 18, far: 42, drop: 34, respawn: [48, 80], leash: 30, giveUp: 30, range: 78, calmCap: 3, altarCap: 9 };
+const TU = { cap: 38, room: 40, near: 18, far: 42, drop: 34, respawn: [48, 80], leash: 30, giveUp: 30, range: 78, calmCap: 0, altarCap: 9 };
 const V = Z.posts = { on: true, tune: TU, list: [], live: [], busy: false };
 
 // ---- 三個區 ----
@@ -55,14 +55,15 @@ const zname = {}; for (const id in ZONES) zname[id] = 1;
 function match() {
   for (const q of V.list) q.e = null; const lo = []; V.live.length = 0;
   for (const e of ES.list) { if (!e.alive || !zname[e.zone] || e.summon) continue; V.live.push(e); const q = V.list[e.postI]; if (q && q.zone === e.zone && q.kind === e.type && !q.e) q.e = e; else { e.postI = -1; lo.push(e); } }
-  for (const e of lo) { let b = null, bd = 9; for (const q of V.list) { if (q.e || q.zone !== e.zone || q.kind !== e.type) continue; const d = hyp(e.hx - q.x, e.hz - q.z); if (d < bd) { bd = d; b = q; } } if (b) { b.e = e; e.postI = b.i; } }
+  for (const e of lo) { let b = null, bd = 70; for (const q of V.list) { if (q.e || q.zone !== e.zone || q.kind !== e.type) continue; const d = hyp(e.hx - q.x, e.hz - q.z); if (d < bd) { bd = d; b = q; } } if (b) { b.e = e; e.postI = b.i; } }
+  for (const q of V.list) { const e = q.e; if (e && !e.rep && !(e.master && e.master.alive) && hyp(e.hx - q.x, e.hz - q.z) > 9) { e.hx = q.x; e.hz = q.z; } }
 }
 const story = () => !!(XX.duelRing && XX.duelRing.on || tryq(() => XX.saga.fight || XX.saga.run)); V.story = story;
 const power = () => +tryq(() => XX.realm.ready ? XX.realm.P() : XX.player.lv) || 1;
 const seen = (x, z) => XX.sphereVisible ? XX.sphereVisible(x, hAt(x, z) + 1, z, 1.4) : true;
 function put(q, z) {
-  const p = clamp(power() + rnd(), z.lv[0], 90), e = ES.spawn(q.kind, q.x, q.z, { p: max(z.lv[0], p), zone: q.zone, yaw: q.yaw, rank: q.kind === 'mz_guard' || q.kind === 'mz_houndlord' ? 3 : rnd() < .2 ? 2 : 1, prefix: 'none' }); if (!e) return null;
-  e.nk = q.zone; e.postI = q.i; e.idleDur = 1e9; e.leash = q.pts || q.lead != null ? 44 : TU.leash; q.e = e; q.ip = 0; q.wait = now() + 1 + rnd() * 2; return e;
+  const p = clamp(power() + rnd(), z.lv[0], 90), e = ES.spawn(q.kind, q.x, q.z, { p: max(z.lv[0], p), zone: q.zone, yaw: q.yaw, rank: q.kind === 'mz_guard' || q.kind === 'mz_houndlord' ? 3 : rnd() < .2 ? 2 : 1, prefix: 'none', net: { nk: q.zone, postI: q.i } }); if (!e) return null;
+  e.idleDur = 1e9; e.leash = q.pts || q.lead != null ? 44 : TU.leash; q.e = e; q.ip = 0; q.wait = now() + 1 + rnd() * 2; return e;
 }
 let scan = 0, wasOn = {};
 function spawner() {
@@ -106,7 +107,7 @@ function habits(dt) {
 }
 
 // ===============================================================================================================
-// 壇心：第三章之後清靜，只在外圈剩三隻；有任務、懸賞要在這裡打，或開著自動時照舊
+// 壇心：第三章之後清靜，由雲夢弟子守著（99-rz-mz-c3-voice.js）；有任務、懸賞要在這裡打，或開著自動時照舊
 // ===============================================================================================================
 const pop = ES.zonePop.qz_blood_altar; let need = false;
 V.need = () => { if (tryq(() => XX.auto && XX.auto.on)) return true; const S_ = tryq(() => XX.saga); if (S_ && S_.actives) for (const id of tryq(() => S_.actives()) || []) { const s = tryq(() => S_.step(id)); if (!s) continue; if (s.at === 'qz_blood_altar' && /kill|boss|wave|hold|duel/.test(s.k) || s.types && s.types.some(k => /^qz_(blood|corpse)_/.test(k))) return true; } return (tryq(() => XX.qzCity.active()) || []).indexOf('b_qz_blood_altar') >= 0; };

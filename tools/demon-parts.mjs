@@ -100,4 +100,31 @@ for(const[k,m]of[['前',c319-2],['中',c319],['後',c319+1]]){for(const q in z.o
 if(!(o.前[1]>.95&&o.中[1]>.95))bad.push(['還沒打下就平靜了',o]);if(!(o.後[1]<.9))bad.push(['打下以後沒有平靜',o]);for(const k in z)delete z[k];Object.assign(z,JSON.parse(KEEP));G._int.rebuild();
 const far=[1200-350,300+90];XX.teleport(...far,0);for(let i=0;i<12;i++)XX.debug.step(20,1/30);sky();o.遠=+A.k.toFixed(2);if(A.k>.02)bad.push(['遠處天色還是紅的',A.k]);return {bad,o};
 }],
+['life', '駐守：各崗位在白天、夜裡、第三章前後都有人，不在牆裡、不下平台、總數不過四十；劇情開打時不補人', async () => {
+const J=DJ,Z=XX.mz,V=Z.posts,F=Z.folk,ES=XX.enemySys,A=Z.air,P=S.player,hyp=Math.hypot,bad=[],o={};J.shut();J.heal();const D0=XX.combat.damagePlayer;for(const e of ES.list.slice())ES.remove(e);
+const gt=XX.saga.state,KEEP=JSON.stringify(gt);for(const k in gt.on)delete gt.on[k];const HY={mz_yard:80,mz_kennel:90,mz_top:104};let maxN=0;
+const go=(d,s,h)=>{const w=Z.W(d,s);P.fly=P.air=false;XX.teleport(w[0],w[1],0,h+Z.OY+.1);XX.solid.resetHero()},run=async sec=>{for(let i=0;i<sec*30;i++){J.heal();XX.debug.step(1,1/30);if(i%15===0){maxN=Math.max(maxN,F.count());await J.wait()}}};
+V.force=1;ES.tune.spawner=true;if(!V.settle())bad.push('階面還沒好');for(const q of V.list)if(q.bad)bad.push(['崗位站不了人',q.i,q.kind]);
+const view=[['mz_yard',-6,-14,80],['mz_kennel',22,18,80],['mz_top',52,2,104]];
+for(const [k,tod,c]of[['晝・前',11,0],['夜・前',23,0],['晝・後',11,1],['夜・後',23,1]]){A.force=c;XX.debug.setTod(tod);for(const e of ES.list.slice())ES.remove(e);for(const q of V.list){q.dead=-1e9;q.had=false}const R=o[k]={};
+ for(const [z,d,s,h]of view){go(200,0,80);await run(1);go(d,s,h);ES.list.forEach(e=>e.passive=true);await run(3);const want=V.list.filter(q=>q.zone===z&&V.wants(q,V.night(),A.calm>.5)),have=want.filter(q=>q.e);R[z]=have.length+'/'+want.length;const far=q=>hyp(P.x-q.x,P.z-q.z)>30;for(const q of want)if(!q.e&&far(q))bad.push([k,'沒有人',q.i,q.kind]);for(const q of V.list)if(q.zone===z&&q.e&&!want.includes(q))bad.push([k,'不該在的人',q.i,q.kind]);}
+ for(const e of ES.list)e.passive=true;let wall=0,off=0,n=0;const ex=[];for(let t=0;t<14;t++){await run(1);for(const e of V.live){if(!e.alive)continue;n++;const h=HY[e.zone]+Z.OY;if(XX.solid.blocked(e.x,e.z,e.y+.1,.12)){wall++;ex.length<5&&ex.push([k,'牆裡',e.type,e.postI])}if(Math.abs(e.y-h)>1.6){off++;ex.length<5&&ex.push([k,'下了平台',e.type,e.postI,+(e.y-h).toFixed(1)])}}}if(wall>n*.01||off)bad.push(...ex);
+ R.live=V.live.length;R.pop=ES.zonePop.qz_blood_altar.cap;R.watch=Z.voice.guards.filter(a=>a.fk>.9).length;if((R.pop===0)!==!!c)bad.push([k,'壇心的上限',R.pop]);if(!!R.watch!==!!c)bad.push([k,'雲夢弟子',R.watch]);if(!c&&tod===11&&!V.drilling())bad.push([k,'沒有人操練'])}
+if(maxN>40)bad.push(['超過四十人',maxN]);o.max=maxN;
+/* 劇情開打、比武：不補人 */for(const e of ES.list.slice())ES.remove(e);A.force=0;go(200,0,80);await run(1);const f0=XX.saga.fight;let F1={};try{Object.defineProperty(XX.duelRing,'on',{value:true,configurable:true,writable:true})}catch(e){bad.push(String(e))}go(52,2,104);await run(3);if(V.live.length)bad.push(['劇情中仍補人',V.live.length]);try{XX.duelRing.on=false}catch(e){}
+/* 平時在上殿：打倒一個，過一會兒才補回來 */for(const q of V.list)q.dead=-1e9;go(200,0,80);await run(1);go(52,2,104);await run(3);const e1=V.live[0];if(!e1)bad.push('比武之後沒有恢復');else{const i=e1.postI;XX.combat.damageEnemy(e1,1e12,{raw:true});await run(4);if(V.list[i].e)bad.push(['倒下立刻又站起來',i])}
+/* 自動模式、任務在壇心：妖物回來 */A.force=1;const Q0=V.need;await run(3);o.calm=ES.zonePop.qz_blood_altar.cap;const au=XX.auto,on=au.on;try{au.on=true;await run(.1);for(let i=0;i<80&&ES.zonePop.qz_blood_altar.cap===0;i++)XX.debug.step(1,1/30);o.need=V.need()}finally{au.on=on}if(!o.need)bad.push('自動時壇心沒有開');void Q0;void F1;void f0;void D0;
+for(const e of ES.list.slice())ES.remove(e);A.force=undefined;V.force=0;ES.tune.spawner=false;for(const k in gt)delete gt[k];Object.assign(gt,JSON.parse(KEEP));return {bad:bad.slice(0,24),o};
+}],
+['crowd', '牆上、階上的人影：碰不到、打不到、不上網路，走近就退，人數照畫質；句子與聲音接得上', async () => {
+const J=DJ,Z=XX.mz,V=Z.posts,C=Z.crowd,O=Z.voice,ES=XX.enemySys,A=Z.air,P=S.player,hyp=Math.hypot,bad=[],o={};J.shut();J.heal();ES.clear();const q0=qName;const run=async sec=>{for(let i=0;i<sec*30;i++){J.heal();XX.debug.step(1,1/30);if(i%20===0)await J.wait()}},go=(d,s,h)=>{const w=Z.W(d,s);P.fly=P.air=false;XX.teleport(w[0],w[1],0,h+Z.OY+.1);XX.solid.resetHero()};
+A.force=0;XX.debug.setTod(23);if(C.list.length<150)bad.push(['人影太少',C.list.length]);for(const [q,n]of[['low',60],['med',120],['high',220]]){XX.setQuality(q);go(0,0,80);await run(1);o[q]=C.lim;if(C.lim>n)bad.push([q,'超過上限',C.lim,n])}
+/* 走近就退：階上、弟子寮、牆腳；動畫由畫面推進，這裡自己叫 */const T=()=>{for(let i=0;i<40;i++)for(const a of C.list)a.fn(a,XX.time+i*.05,.05,true)};for(const [d,s,h]of[[28,0,84],[33.4,0,92],[33,14.6,88],[Z.D(344,-456),Z.S(344,-456),80]]){go(d,s,h);await run(.6);T();const L=C.list.filter(a=>a.fk>.05&&a.q.r&&hyp(a.X-P.x,a.Z-P.z)<a.q.r-3&&Math.abs(a.Y-P.y)<12);if(L.length)bad.push(['走近了還在',d,s,L.length,L[0].q.g])}
+if(C.list.some(a=>ES.list.includes(a)||(XX.colliders||[]).includes(a)))bad.push('人影有碰撞');
+/* 第三章後只剩殿上的人 */A.force=1;go(-10,0,80);await run(3);T();{const g={};for(const a of C.list)if(a.fk>.5)g[a.q.g]=(g[a.q.g]||0)+1;o.after=g;if(g.wall||g.stair||g.beat||!g.keep)bad.push(['第三章後的人影',g])}
+/* 句子：沒有不該有的字，每種敵手都有 */const all=JSON.stringify(O.lines);if(/雲守拙|天魔神教|逆天|[a-z]{4,}\s[a-z]/.test(all.replace(/"\w+":/g,'')))bad.push('句子裡有不該有的字');for(const q of V.list)if(!/hound/.test(q.kind)&&!(O.lines.idle[q.kind]&&O.lines.after[q.kind]&&O.lines.spot[q.kind]))bad.push(['沒有句子',q.kind]);
+/* 操練的喝聲跟著拍子；敵手發現人會喊 */A.force=0;XX.debug.setTod(11);V.force=1;ES.tune.spawner=true;for(const q of V.list)q.dead=-1e9;go(200,0,80);await run(1);go(-8,-28,80);for(const e of ES.list)e.passive=true;const s0=O.plays.shout||0;for(let i=0;i<14;i++){await run(1);for(const e of ES.list)e.passive=true}o.shout=(O.plays.shout||0)-s0;if(o.shout<3||o.shout>7)bad.push(['喝聲次數',o.shout]);const n0=O.said;for(const e of ES.list)e.passive=false;go(-20,-46,80);await run(7);o.said=O.said-n0;o.last=O.last;if(!o.said)bad.push('沒有人出聲');
+/* 換了主持者：鏡像沒有崗位號碼也認得回來，不會多生 */const before=V.live.length;for(const e of V.live)e.postI=-1;await run(1.2);if(V.live.some(e=>e.postI<0)||V.live.length>before)bad.push(['認不回崗位',before,V.live.length]);
+ES.clear();V.force=0;ES.tune.spawner=false;A.force=undefined;XX.setQuality(q0);return {bad:bad.slice(0,20),o};
+}],
 ];
