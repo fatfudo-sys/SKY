@@ -89,10 +89,10 @@
   function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id) a.push(o); return a; }
   function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
   function pick() {
-    const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
+    const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const yard = inRoom() && q === CFG.q.low && XX.interior.room && Math.max(...XX.interior.room.size) > 30, room = inRoom() && !yard, up = yard ? 4.5 : CFG.up, down = yard ? 7 : CFG.down, keep = yard ? 7 : CFG.keep;      // 低畫質的大院子：走到身邊才換細緻的模型
     for (const [o, R] of F.recs) {
       const id = R.fine; if (!id || o.hide || o.dead) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
-      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
+      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? down : up) || room && d < 12, hold: mine && (d < keep || XX.time - s.since < CFG.stay && d < 24) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
   }
