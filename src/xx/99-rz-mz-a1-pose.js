@@ -131,6 +131,7 @@ F.ik = { reach, grip, plumb, armRig, Q3, rotV };
 F.pose = function (name, P) {
   const S = STY[name]; const gx = P.G[0] - P.J.hand[0], gy = P.G[1] - P.J.hand[1], gz = P.G[2] - P.J.hand[2], old = P.old || 0, heavy = P.heavy || 0, sway = P.sway == null ? 1 : P.sway;
   return function (r, A, e) {
+    if (e.mime && !(A.die > 0)) { const m = e.mime; A.ak = m.ak || ''; A.pull = m.pull || 0; A.hit = m.hit || 0; A.wp = m.wp != null ? m.wp : A.pull; }      // 操練、念咒：不是真的出手，借同一套動作（99-rz-mz-c1-posts.js）
     const B = r.B, t = A.t, d = A.die, fl = A.fl || 0; if (!r.aL) { r.aL = armRig(r, 'L'); r.aR = armRig(r, 'R'); r.cs = {}; for (const n of ['kl', 'kr', 'kc', 'kd', 'kb', 'hr', 'cp', 'ss', 'lm', 'fl']) r.cs[n] = chain(r, n); }
     const s = AN.biped(r, A, e, { stride: .90 - .12 * old, lift: .115 }), p = s.ph * TAU, run = s.run, w = s.arm, v = s.v, fast = sst(2.0, 3.6, v), k = S.k[A.ak] || S.any, pl = d > 0 ? 0 : A.pull, ht = d > 0 ? 0 : A.hit, act = min(1, pl + ht);
     const al = r.spring(e.aggro || e.state === 'windup' || act > .3 ? 1 : 0, 1.6, .85) * (1 - sst(0, .12, d)), rn = fast * (1 - act);
