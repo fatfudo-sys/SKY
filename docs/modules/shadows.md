@@ -10,7 +10,9 @@ One depth `sampler2DArrayShadow` on texture unit 3. The GLSL names did not chang
 | 2, 3 | far, two copies | – / 170 / 200 / 220 m | when the light turned .07° or the view moved 6 %; one caster group per frame, then a ⅓ s cross-fade |
 | 4 | terrain shade (two tiles) | whole map | with the far copy it belongs to |
 
-Map size 1024 / 1536 / 2048 / 2048. `low` has layer 0 only and looks and costs like the old single tree map (plus hero and buildings;
+極 chosen by hand (`XX.ultra()`): 18 / 80 / 340 m at 4096 px (`SMU`; texels 9 mm, 4 cm, 17 cm), 32 more taps where a pixel lies in a penumbra; phones keep the old extents (`SMU0`). `initTreeSM` runs again by itself when `ultra()` changes.
+
+Map size 1024 / 1536 / 2048 / 2048 (自動). `low` has layer 0 only and looks and costs like the old single tree map (plus hero and buildings;
 people and creatures keep their blobs there, `c.low`).
 
 - **Terrain shade**: layer 4 stores for each map cell the height below which the land towards the light hides it (a height-field

@@ -35,6 +35,7 @@ changed the frame after the opaque resolve, AO is suppressed.
 | med (RGBA8) | 1 × 4, 1 blur | – | – | – | – | 4 | yes |
 | high | 2 × 4, 2 blurs | 8 | yes | 14 | 22 taps | 5 | yes |
 | ultra | 2 × 5, 2 blurs | 10 | yes | 18 | 36 taps | 6 | yes |
+| ultra chosen by hand (`HI`) | 3 × 8 at full size, 2 blurs | 20, to 130 m | yes | 40 at ½ size | 90 taps | 6, smooth enlargement | yes |
 | governor rung ≥ 1 on high / ultra (`AQ.ao`) | 1 × 5, 2 blurs | 6 | yes | 10 | – | – | – |
 
 All tiers share the curve, adaptation and grade, so changing quality does not change the mood. Without float targets (`SF.hdr` false on high/ultra, or `film:false`) everything
