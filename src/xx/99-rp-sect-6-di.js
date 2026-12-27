@@ -23,7 +23,7 @@ const rail = (b, L, Hh, r, lod) => {
 IN.wallStyles.jrail = (b, w, lod) => { const r = rng(.13 + w.id * .07); for (const [a, c] of Kt.spans(w, .1, .5)) { b.push(a, 0, 0); rail(b, c - a, w.h, r, qName === 'med' && !lod ? .5 : lod); b.pop(); } };
 IN.wallStyles.mute = IN.wallStyles.muterail = () => {};
 // 院子原有的石欄一百多公尺：擋人的照樣是牆（muterail），畫的併成一件，少十幾次繪製
-D('h_rails', { layer: 'rug', size: [1, 1], h: 1, walk: 1, solid: false, contact: 0, noFade: 1, noslim: 1, tile: 8, lod: 3, key: o => o.W + '', build(b, o, lod) { for (const w of o.L) { const r = rng(.13 + w.x0 * .07 + w.z0 * .03); b.push(w.x0, w.y, w.z0, Math.atan2(-(w.z1 - w.z0), w.x1 - w.x0)); rail(b, hyp(w.x1 - w.x0, w.z1 - w.z0), w.h, r, lod); b.pop(); } } });
+D('h_rails', { layer: 'rug', size: [1, 1], h: 1, walk: 1, solid: false, contact: 0, noFade: 1, noslim: 1, tile: 8, lod: 3, far: 1, nobatch: 1, key: o => o.W + '', build(b, o, lod) { for (const w of o.L) { const r = rng(.13 + w.x0 * .07 + w.z0 * .03); b.push(w.x0, w.y, w.z0, Math.atan2(-(w.z1 - w.z0), w.x1 - w.x0)); rail(b, hyp(w.x1 - w.x0, w.z1 - w.z0), w.h, r, lod); b.pop(); } } });
 // 臺壁：條石一層層砌，縫裡有青苔，上緣壓一道厚石
 const bank = (b, r, x0, z0, x1, z1, y0, y1, lod) => {
   const md = lod > 0 && lod < 1; if (md) lod = 0; const L = hyp(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0), rows = Math.max(1, Math.round((y1 - y0) / .29)), h = (y1 - y0 - .11) / rows; b.push(x0, 0, z0, yaw); b.mat(M.DARK, [.5, .45, .38]); b.box(L / 2, y0 - .2, -.24, L, y1 - y0 + .1, .16, { skip: 23 });
@@ -80,7 +80,7 @@ const scene = (b, o, lod) => {
   // 灌木、花與石：臺邊、牆腳
   { const at = [[1.2, 16.7], [3.2, 16.4], [14.2, 16.3], [18.2, 16.2], [.9, 25.2], [2, 25.3], [13.9, 25.2], [18.1, 28.9], [19.2, 28.6], [26.6, 23.4], [29, 23.1], [28.6, 27.9], [.9, W - 1], [2.2, W - .95], [12.8, W - 1], [19.6, W - 1], [26.5, W - 1], [W - 1.1, 21.6], [W - 1, 28.1], [14.4, 32.6], [18.2, 34], [28.7, 8.4], [35.2, 8.2], [28.6, 17.8]].concat(big ? [[37, 21], [43, 28.6], [37, 29.2], [43, 35.4], [36.4, 36.6], [30, 37], [22, 37.2], [14.2, 37], [2.4, 36.6], [40, 42.8], [32, 42.8], [24, 42.8]] : []); for (const [x, z] of at) { const y = x > 28 && z < 18.5 ? UY : 0; for (let k = 0; k < 3; k++) { const X = x + (r() - .5) * .9, Z = z + (r() - .5) * .5; if (r() < .6) { const q = .20 + r() * .2, c = [[.94, .74, .34], [.95, .92, .84], [.80, .38, .26], [.66, .60, .82]][(x * 3 + z) % 4 | 0]; SK.bush(b, low, X, y, Z, q); for (let e = 0; e < (low ? 3 : 8); e++) { const a = r() * TAU, w = .3 + r() * .7; flower(b, X + cos(a) * q * w, y + q * (.62 + .72 * Math.sqrt(1 - w * w * .8)), Z + sin(a) * q * w, .034 + r() * .018, c); } } else SK.fern(b, X, y, Z, .28 + r() * .16, r, low); } if (r() < .5) SK.stone(b, x - .4, y - .02, z + .2, .16 + r() * .22, r, low, ST2); } }
 };
-D('h_di', { layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, contact: 0, noFade: 1, lod: 3, tile: 8, key: o => o.W + '', build: scene });
+D('h_di', { layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, contact: 0, noFade: 1, lod: 3, far: .5, nobatch: 1, tile: 8, key: o => o.W + '', build: scene });
 
 // ---- 千年銀杏：一樹金葉，枝上掛著暖玉燈 ---------------------------------------------------------------------------------------------------------------------
 const lampBud = (b, x, y, z, s, cord, low) => { b.mat(M.CLOTH, [.62, .20, .13]).aux(1); b.pole([x, y + .30 * s, z], [x, y + .30 * s + cord, z], .008, .008, 4); b.mat(M.BRONZE); b.lathe(x, y + .235 * s, z, [[.09 * s, 0], [.06 * s, .05 * s], [.02 * s, .08 * s]], low ? 6 : 9); b.mat(M.GLOW, JADE, .95); b.lathe(x, y, z, [[0, 0], [.075 * s, .03 * s], [.115 * s, .10 * s], [.105 * s, .18 * s], [.07 * s, .235 * s]], low ? 7 : 11); b.mat(M.CLOTH, [.72, .24, .14]).aux(1); b.pole([x, y - .17 * s, z], [x, y, z], .016 * s, .006, 5); };
@@ -98,7 +98,7 @@ const ginkgo = (b, lod, k, sd) => {
     for (let i = 0; i < N; i++) { const a = r() * TAU, w = r() * 1.5 - .5, sq = Math.sqrt(Math.max(0, 1 - w * w * .9)), in_ = i < N * .3, d = R * (in_ ? .10 + .45 * r() : .50 + .64 * r()), x = p[0] + cos(a) * sq * d, y = p[1] + w * d * .52, zz = p[2] + sin(a) * sq * d, s = (.105 + r() * .070) * S1 * (old ? 1 : .72), t = a + (r() - .5) * 1.6, v = -.55 + r() * .75, c = r() < .65 ? c0 : GOLD[r() * 4 | 0]; b.mat(M.LEAF, c, lit * (in_ ? .50 : .74 + .30 * (w * .5 + .5)) * (.86 + r() * .28)).aux(16); const P = (e, u) => [x + cos(t + e) * s * u, y + v * s * u * .8, zz + sin(t + e) * s * u]; b.tri([x, y, zz], P(.85, .95), P(.12, 1.04), 0, 0); b.tri([x, y, zz], P(-.12, 1.04), P(-.85, .95), 0, 0); } }
   return tw;
 };
-D('h_ginkgo', { size: [2, 2], h: 8.6, round: 1, contact: .35, lod: 3, nobatch: 1, lamp: { y: 2.7, z: .9, r: 9.5, k: 1.25, col: [1, .70, .36], halo: .5 }, build(b, o, lod) { const low = lod >= 1; ginkgo(b, lod, 1, .77);
+D('h_ginkgo', { size: [2, 2], h: 8.6, round: 1, contact: .35, lod: 3, far: .5, nobatch: 1, lamp: { y: 2.7, z: .9, r: 9.5, k: 1.25, col: [1, .70, .36], halo: .5 }, build(b, o, lod) { const low = lod >= 1; ginkgo(b, lod, 1, .77);
   for (let i = 0; i < (low ? 5 : 13); i++) { const a = i * 2.4 + .4, q = 1.5 + (i % 4) * .52, y = 2.15 + (i * .37 % 1) * .9; lampBud(b, cos(a) * q, y, sin(a) * q, 1.25 + (i % 3) * .2, .9 + (i % 2) * .4, low); } paint(b, [.70, .16, .11]); for (const y of [.98, 1.06]) b.lathe(0, y, 0, [[.415, 0], [.43, .02], [.415, .045]], low ? 8 : 16);
 }, young: (b, lod) => ginkgo(b, lod, .45, .29) });
 

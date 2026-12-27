@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 洞府的整套規則與地階院子合起來的測試：真的瀏覽器、真的模組，時間由測試自己推（畫面停著，所以慢機器也快）。
 //
-//   node tools/test-home.mjs --file built.html [--only boot,ranks,build,canal,crowd,place,away,over,deeds,samples] [--hard 1 每次都真的重開網頁]
+//   node tools/test-home.mjs --file built.html [--only boot,ranks,build,canal,crowd,place,away,over,deeds,samples,tian] [--hard 1 每次都真的重開網頁]
 //
 // boot     真的關掉網頁再開兩次（內門那一份），比較慢
 // ranks    第三、四批玩家的存檔（tools/home-saves.json：木屋、黃階、玄階、內門、親傳各一份）讀進來，自己搬到該住的那一階：
@@ -14,6 +14,7 @@
 // over     住處總覽每張卡都開得了、說的與實際一樣
 // deeds    內門田契落地（兩種大小），擴地前後東西不動
 // samples  現成的擺法套上去：設施、田、渠都還在
+// tian     從地階搬上攬月雲庭：東西、作物不少，三種大小都走得到，兩間側室、四具傀儡、五份擺法、兩套現成擺法
 // Exit 1 when anything fails.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url), { chromium } = require('playwright');

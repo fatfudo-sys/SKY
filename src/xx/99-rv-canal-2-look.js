@@ -84,7 +84,7 @@ const legHue = b => [b.cr / 128, b.cg / 128, b.cb / 128];
 
 // ---- 放進院子 -------------------------------------------------------------------------------------------------------------------------------------------
 let cur = null; const big = { layer: 'rug', walk: 1, contact: 0, nobatch: 1, noFade: 1, size: [.5, .5], h: .8 };
-IN.kind('canal_bed', Object.assign({}, big, { lod: 1, key: o => o.k, build(b, o, lod) { bed(b, o.R, lod); } }));
+IN.kind('canal_bed', Object.assign({}, big, { lod: 1, far: 1, key: o => o.k, build(b, o, lod) { bed(b, o.R, lod); } }));
 IN.kind('canal_water', Object.assign({}, big, { lod: 1, key: o => o.k, build(b, o, lod) { water(b, o.R, o.list || o.R.cells, lod); } }));
 // 漂在水上的小蓮燈
 IN.kind('canal_boat', Object.assign({}, big, { key: () => '1', build(b) { for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) { const a = (i + k * .5) / 6 * TAU, c = k ? [1, .86, .80] : [.98, .62, .60], w = .026, R0 = .012, R1 = k ? .042 : .062, h = k ? .044 : .024; b.mat(M.LEAF, c); const x = cos(a), z = sin(a); b.tri([x * R0 - z * w, .006, z * R0 + x * w], [x * R0 + z * w, .006, z * R0 - x * w], [x * R1, h, z * R1], 0, 0, 1); b.tri([x * R0 + z * w, .006, z * R0 - x * w], [x * R0 - z * w, .006, z * R0 + x * w], [x * R1, h, z * R1], 0, 0, 1); } b.mat(M.GLOW, [1, .82, .46]).lamp(1); b.lathe(0, .010, 0, [[.010, 0], [.013, .012], [.006, .028], [0, .036]], 6); } }));

@@ -1,5 +1,5 @@
 // 99-rq-fac-4-earth.js — 設施（四）：床、灶、工作台、儲物箱、水井升到四級（地階）的樣子。紫檀、白玉、赤銅；佔地與檯面高度跟前三級一樣，換級不必重擺。
-//   前三級在 99-rq-fac-1-looks.js；育苗棚、獸欄、會客亭的三級各在自己的檔案裡。五級（天階）還沒有自己的樣子，先用四級的。
+//   前三級在 99-rq-fac-1-looks.js；育苗棚、獸欄、會客亭的三級各在自己的檔案裡。五級（天階）與其他設施的頂級樣子在 99-rx-top.js。
 (() => {
 'use strict';
 const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home, L = H && H.facLook, Kt = IN && IN.kit; if (!L || !L.quilt) return;

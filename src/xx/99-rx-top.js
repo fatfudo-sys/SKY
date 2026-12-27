@@ -82,7 +82,7 @@ const pale = (id, c) => id === M.WOOD ? [M.LACQ, WL] : id === M.PLANK ? [M.LACQ,
 
 // ===== 育苗棚四級・琉璃暖房：白漆架、天青琉璃簷，苗架上浮著一層光 =====
 top('fc_nursery', 4, (b, o, lod, base) => {
-  const roof = [.20, .40, .56]; tint(b, (id, c) => id === M.CERAMIC && c && Math.abs(c[0] - .36) < .07 && c[2] < .5 && c[1] < .52 ? [M.CERAMIC, roof] : id === M.PAPER ? [M.CERAMIC, [.44, .66, .70]] : pale(id, c), base); const X = 1.16, r = rng(.5), n = lod ? 8 : 16; gd(b); b.box(0, .045, -.06, 2.48, .012, 1.38, { ch: .003, skip: 0 }); for (const s of [-1, 1]) for (const [z, h] of [[-.66, 1.84], [.52, 1.56]]) { gd(b); for (const y of [.10, h * .5, h - .16]) b.box(s * X, y, z, .092, .016, .092, { ch: .003, skip: 0 }); jd(b); b.lathe(s * X, h, z, [[.05, 0], [.06, .02], [.03, .05], [0, .05]], n); glow(b, MOON, .95); b.lump(s * X, h + .095, z, .050, .050, .050, lod ? 7 : 12, lod ? 5 : 8, 0, r); }
+  const roof = [.15, .31, .46]; tint(b, (id, c) => id === M.CERAMIC && c && Math.abs(c[0] - .36) < .07 && c[2] < .5 && c[1] < .52 ? [M.CERAMIC, roof] : id === M.PAPER ? [M.CERAMIC, [.24, .42, .47]] : pale(id, c), base); const X = 1.16, r = rng(.5), n = lod ? 8 : 16; gd(b); b.box(0, .045, -.06, 2.48, .012, 1.38, { ch: .003, skip: 0 }); for (const s of [-1, 1]) for (const [z, h] of [[-.66, 1.84], [.52, 1.56]]) { gd(b); for (const y of [.10, h * .5, h - .16]) b.box(s * X, y, z, .092, .016, .092, { ch: .003, skip: 0 }); jd(b); b.lathe(s * X, h, z, [[.05, 0], [.06, .02], [.03, .05], [0, .05]], n); glow(b, MOON, .95); b.lump(s * X, h + .095, z, .050, .050, .050, lod ? 7 : 12, lod ? 5 : 8, 0, r); }
   // 正中月門：半圓花罩
   b.push(0, 0, .565); lq(b); { const N = lod ? 10 : 24, P = arc(N, t => [-1.08 * cos(t * PI), 1.02 + .52 * sin(t * PI), 0]); for (let i = 0; i < P.length - 1; i++) b.beam(P[i], P[i + 1], .040, .040, { noCap: 1 }); gd(b); line(b, P.map(p => [p[0] * .975, p[1] - .02, .024]), .005, 4); } jd(b); for (const s of [-1, 1]) { cl(b, s * .92, 1.42, .024, .10, 1.1); cl(b, s * .74, 1.50, .024, .06, 1.1); } moon(b, 0, 1.55, .020, .085, lod, .8); b.pop();
   // 光：每一層架底一線，苗尖上幾粒
@@ -142,4 +142,13 @@ const gk = IN.kinds.fc_guest, gt = IN.kinds.fc_guest_top; if (gk && gt) {
   };
   if (H.items.puppet_home) H.items.puppet_home.text = '田傀儡歇腳、上油、充靈氣的地方。離它最近的田歸牠們照看';
 } }
+
+// 攬月雲庭的屋子：柱枋、門窗、裙板一律絳漆，柱腳包金；木地板換成白檀
+{ const at = () => IN.room && IN.room.id === 'home-tian', w0 = Kt.wall, c0 = Kt.cap, f0 = Kt.floor, REDL = [.47, .145, .115], RED2 = [.36, .115, .10], swap = (id, c) => id === M.WOOD ? [M.LACQ, REDL] : id === M.PLANK ? [M.LACQ, RED2] : null;
+  Kt.wall = (b, w, lod) => { if (w.house == null || !at()) return w0(b, w, lod); tint(b, swap, () => w0(b, w, lod)); if (lod || w.style !== 'plaster') return; b.mat(M.CERAMIC, GD).aux(0); for (const x of Kt.posts(w)) { const X = Math.min(w.L, Math.max(0, x)); b.box(X, 0, 0, .184, .10, w.t + .114, { ch: .02, skip: 32 }); b.box(X, w.h - .29, 0, .182, .035, w.t + .112, { ch: .008, skip: 32 }); } };
+  Kt.cap = (b, w, y) => w.house == null || !at() ? c0(b, w, y) : tint(b, swap, () => c0(b, w, y));
+  Kt.floor = (b, f, d) => f.mat !== 'plank' || f.house == null || !at() ? f0(b, f, d) : tint(b, (id, c) => id === M.PLANK ? [M.PLANK, [1.12, 1.06, .98]] : null, () => f0(b, f, d)); }
+
+// 屋裡、院裡不放野外的兔子：進門時收起來，出了門再從附近跑出來（牠們照地面高度走，會走到雲上）
+if (typeof rbUpdate === 'function' && typeof RB !== 'undefined') { const u0 = rbUpdate; rbUpdate = function (dt) { if (!IN.active) return u0(dt); const c = IN.O; if (c && RB.list) for (const r of RB.list) if (!r.dead && Math.abs(r.x - c[0]) < 80 && Math.abs(r.z - c[2]) < 80) { r.dead = true; r.respawn = 0; } }; }
 })();
