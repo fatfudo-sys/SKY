@@ -5,7 +5,7 @@
 'use strict';
 const XX = window.XX, H = XX && XX.home, B = H && H.beast; if (!B || !B.body) return;
 const P = S.player, PL = XX.player, PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, rnd = Math.random, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => v < a ? a : v > b ? b : v, say = t => { try { XX.ui.toast(t); } catch (e) { /* hud */ } }, wrap = a => a - TAU * Math.round(a / TAU), hour = () => S.tod == null ? 12 : S.tod;
-const inside = () => !!(XX.interior && XX.interior.active), zone = () => XX.zone && XX.zone.id || '', qz = () => { const q = XX.qingzhou, r = q && q.at && q.at(P.x, P.z); return r ? r.id || r.node || '' : ''; }, gy = (x, z, y) => XX.groundY(x, z, y), nm = id => ((XX.townLife.items || {})[id] || {}).name || id, has = id => H.have(id);
+const inside = () => !!(XX.interior && XX.interior.active), zone = () => XX.zone && XX.zone.id || '', qz = () => { const q = XX.qingzhou, r = q && q.at && q.at(P.x, P.z); return r ? r.id || r.node || '' : ''; }, gy = (x, z, y) => XX.mz && XX.solid && x > 590 && x < 910 && z > -220 && z < 20 ? XX.solid.heroGround(x, z, y) : XX.groundY(x, z, y),   /* 魔宗城寨的階與臺只在實體網格裡，靈獸也要踩得到 */ nm = id => ((XX.townLife.items || {})[id] || {}).name || id, has = id => H.have(id);
 const wet = (x, z, y) => { try { return waterH(x, z) > y - .12; } catch (e) { return false; } };
 
 // ---- 在哪裡遇得到 ----------------------------------------------------------------------------------------------------------------------------------------------------

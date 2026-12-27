@@ -15,6 +15,12 @@ const T = {
     if (XX.people && XX.people.list) for (const n of XX.people.list) { const p = XX.people.posOf(n); if (p) add('人 ' + n.name, p.x, p.z, p.y, 'p'); }
     return out;
   },
+  // 魔宗城寨：由坊市、城裡、礦洞走到壇、上殿臺、校場、獸欄坪、灶院，彼此之間，再走回坊市。[起點, 目標]
+  demon() {
+    const Z = XX.mz; if (!Z || !Z.routes) return []; const pt = (id, k) => { const L = Z.routes[k], q = typeof L[0] === 'number' ? L : L[L.length - 1], w = Z.W(q[0], q[1]); return { id: '城寨·' + id, x: w[0], z: w[1], y: q[2] + Z.OY, area: 'demon' }; };
+    const O = Object.assign({ 壇: [9, 9, 80], 臺: [46, 14, 104] }, {}), at = q => { const w = Z.W(q[0], q[1]); return { x: w[0], z: w[1], y: q[2] + Z.OY }; }, G = { 壇: { id: '城寨·壇', area: 'demon', ...at(O.壇) }, 臺: { id: '城寨·上殿臺', area: 'demon', ...at(O.臺) }, 門: pt('殿門', 'stair'), 場: pt('校場', 'yard'), 欄: pt('獸欄坪', 'pen'), 灶: pt('灶院', 'kitchen') }, S = spot('qz_market'), m = { id: '城寨·回坊市', area: 'demon', x: S[0], z: S[1] };
+    const f = k => typeof G[k] === 'object' ? [G[k].x, G[k].z] : k; return [['market', G.壇], ['city', G.臺], ['lake', G.場], ['mine', G.欄], ['market', G.灶], [f('壇'), G.門], [f('臺'), G.場], [f('場'), G.灶], [f('灶'), G.欄], [f('欄'), G.臺], [f('臺'), G.壇], [f('臺'), m], [f('灶'), m]];
+  },
   start(name, area) { const L = area === 'sect' ? ['gate', 'hall', 'town', 'maple'] : area === 'town' ? ['town', 'quay', 'gate', 'den'] : area === 'qzCity' ? ['city', 'market', 'village'] : ['city', 'lake', 'market', 'mine']; return name || L; },
   async load(name) { const N = XX.nav; const s = spot(START[name] || name); XX.teleport(s[0], s[1], 0); if (XX.solid.resetHero) XX.solid.resetHero(); for (let i = 0; i < 700; i++) { XX.debug.step(1, 1 / 30); if (i % 12 === 0) await wait(4); if (i > 40 && (N.mapOf(P.x, P.z) !== 'qz' || XX.qzKit && XX.qzKit.on)) break; } P.vx = P.vz = 0; },
   async go(t, from, o) {
@@ -37,7 +43,7 @@ const T = {
   },
   // 離開道路的走法：由城、鎮往外把走得到的地方全部走一遍，取到每個目標的最短路，留下道路圖上沒有的那幾段（78-navways.js 的資料；格子要開大，見 test-nav.mjs --ways）
   async ways() {
-    const N = XX.nav, _ = N._; N.anchors.length = 0;const out={};
+    const N = XX.nav, _ = N._; N.anchors = N.anchors.filter(a => !/^way_/.test(a.id));      /* 別的模組自己接的路留著 */ const out={};
     for(const [map,sx,sz,load] of [['up',0,-226,'town'],['qz',1458,326,'city']]){
      await T.load(load);XX.teleport(sx,sz,0);XX.debug.step(10,1/30);N.regraph();_.fns();_.fresh();N.clear();
      const TG=map==='up'?T.list().filter(t=>t.area==='sect'||t.area==='town'):T.list().filter(t=>t.area==='plain'||t.area==='qzCity');

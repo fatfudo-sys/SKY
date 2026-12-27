@@ -5,12 +5,12 @@
 (()=>{
 'use strict';
 const XX=window.XX,K=XX&&XX.qzKit;if(!K)return;const hyp=Math.hypot;
-const L=K.lamps=[],MAX=360,HA=new Float32Array(MAX*8),PA=new Float32Array(MAX*8),FAR=420,PF=88;let pH=null,pP=null,vH=null,vP=null,bH=null,bP=null,nH=0,nP=0;const REL=new Float32Array(16);
+const L=K.lamps=[],MAX=360,HA=new Float32Array(MAX*8),PA=new Float32Array(MAX*8),FAR=420,PF=88;let pH=null,pP=null,vH=null,vP=null,bH=null,bP=null,nH=0,nP=0;const REL=new Float32Array(16),DB=new Int32Array(42);
 K.lamp=o=>{o.c=o.c||[1,.60,.28];o.k=o.k===undefined?1:o.k;o.h=o.h===undefined?.2:o.h;o.ck|=0;L.push(o);return o;};
 K.boatLamps=null;   // fn(emit) — 船燈隨船走
 const NOISE='(.90+.10*sin(uTime*6.+aI.x*3.1+aI.z*1.7))';
 const HV=`layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aC;uniform vec4 xaH;out vec2 vQ;out vec3 vL;out float vD;
-void main(){vec3 c=aI.xyz,t=uCam-c;float d=length(t);c+=t/d*min(.5,d*.4);vec4 p=uVP*vec4(c,1.);float s0=aI.w*5.5,s=max(s0,p.w*.0036);p.xy+=aQ*s*vec2(xaH.y,1.)*1.804;vQ=aQ;vL=aC.rgb*${NOISE}*min(1.,s0/s*1.4+.2)*xaH.x;vD=p.z/p.w*.5+.5;gl_Position=p.w>.1?p:vec4(2.,2.,2.,1.);}`;
+void main(){vec3 c=aI.xyz,t=uCam-c;float d=length(t);c+=t/d*min(.5,d*.4);vec4 p=uVP*vec4(c,1.);float s0=aI.w*5.5,s=max(s0,p.w*(aC.w>0.?.0085:.0036));p.xy+=aQ*s*vec2(xaH.y,1.)*1.804;vQ=aQ;vL=aC.rgb*${NOISE}*min(1.,s0/s*1.4+.2+aC.w)*xaH.x*(aC.w>0.?max(1.,.42*exp(min(p.w*uFogD*1.2,8.))):1.);vD=p.z/p.w*.5+.5;gl_Position=p.w>.1?p:vec4(2.,2.,2.,1.);}`;
 const HF=`in vec2 vQ;in vec3 vL;in float vD;out vec4 o;uniform highp sampler2D uSceneD;
 void main(){float d=length(vQ);if(d>1.)discard;float z=texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r,n=.08,f=5000.,a=2.*n*f/(f+n-(z*2.-1.)*(f-n)),b=2.*n*f/(f+n-(vD*2.-1.)*(f-n));
  float v=clamp((a-b)/.5+1.,0.,1.),g=pow(1.-d,2.6)*.26+pow(1.-d,8.)*.34;o=vec4(vL*g*v*exp(-b*uFogD*1.2),1.);}`;
@@ -29,11 +29,16 @@ function init(){
   const v=[-1,-1,0,0,1,1,0,0,1,-1,0,0,-1,-1,0,0,-1,1,0,0,1,1,0,0];for(let x=0;x<3;x++)for(const g of[1,-1]){const n=[0,0,0],u=[0,0,0],w=[0,0,0];n[x]=g;u[(x+1)%3]=g;w[(x+2)%3]=1;const P=(a,b)=>[n[0]+a*u[0]+b*w[0],n[1]+a*u[1]+b*w[1],n[2]+a*u[2]+b*w[2],1];for(const q of[P(-1,-1),P(1,-1),P(1,1),P(-1,-1),P(1,1),P(-1,1)])v.push(...q);}vP=mk(v,4,bP);
 }
 function gather(){
-  nH=nP=0;const C=K.sched(),e=S.cam.pos,la=Math.max(XX.atmo?XX.atmo.lamp:1,K.dark||0),dk=.10+.90*la*la,med=K.tier()>0&&!(AQ.on&&AQ.lvl>=3);
-  const put=(x,y,z,R,k,h,c,on)=>{const dx=x-e[0],dy=y-e[1],dz=z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR)return;const v=on*k;if(v<.02)return;
-    if(h>0&&nH<MAX&&XX.sphereVisible(x,y,z,h*3)){const o=nH++*8,q=v*.62*(1-Math.max(0,d-FAR*.7)/ (FAR*.3));HA[o]=x;HA[o+1]=y;HA[o+2]=z;HA[o+3]=h;HA[o+4]=c[0]*q;HA[o+5]=c[1]*q;HA[o+6]=c[2]*q;HA[o+7]=0;}
+  nH=nP=0;const C=K.sched(),e=S.cam.pos,la=Math.max(XX.atmo?XX.atmo.lamp:1,K.dark||0),dk=(.10+.90*la*la)*(K.poolK===undefined?1:K.poolK),med=K.tier()>0&&!(AQ.on&&AQ.lvl>=3);
+  const put=(x,y,z,R,k,h,c,on,far)=>{const F=far||FAR;const dx=x-e[0],dy=y-e[1],dz=z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>F)return;const v=on*k;if(v<.02)return;
+    if(h>0&&nH<MAX&&XX.sphereVisible(x,y,z,h*3)){const o=nH++*8,q=v*.62*(1-Math.max(0,d-F*.7)/ (F*.3))*(far?1+2.5*Math.min(1,Math.max(0,d-80)/ 180):1);HA[o]=x;HA[o+1]=y;HA[o+2]=z;HA[o+3]=h;HA[o+4]=c[0]*q;HA[o+5]=c[1]*q;HA[o+6]=c[2]*q;HA[o+7]=far?1:0;}
     if(med&&R>0&&d<PF+R*.5&&nP<MAX&&XX.sphereVisible(x,y,z,R*1.3)){const o=nP++*8;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=R*1.3;PA[o+4]=c[0]*v*dk;PA[o+5]=c[1]*v*dk;PA[o+6]=c[2]*v*dk;PA[o+7]=0;}};
-  for(let i=0;i<L.length;i++){const l=L[i],on=C[l.ck];if(on>.01&&(l.ck!==7||C[0]>.05))put(l.x,l.y,l.z,l.R,l.k,l.h,l.c,l.ck===7?C[0]:on);}
+  // [demon] more lamps in reach than the table holds: count them by distance first and keep the near ones (l.pri: a landmark counts as if it stood at 40 % of its distance).
+  // Before, the table was filled in the order of building, and whatever was built last stayed dark.
+  let cut=FAR;if(L.length>MAX){DB.fill(0);let n=0;for(let i=0;i<L.length;i++){const l=L[i];if(C[l.ck]<=.01||!(l.h>0))continue;const dx=l.x-e[0],dy=l.y-e[1],dz=l.z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR||!XX.sphereVisible(l.x,l.y,l.z,l.h*3))continue;DB[Math.min(41,(l.pri?d*.4:d)/ 10|0)]++;n++;}
+    if(n>MAX-20){let s=0,i=0;for(;i<42&&s+DB[i]<=MAX-20;i++)s+=DB[i];cut=i*10;}}
+  K.lampCut=cut;
+  for(let i=0;i<L.length;i++){const l=L[i],on=C[l.ck];if(cut<FAR&&l.h>0){const d=hyp(l.x-e[0],l.y-e[1],l.z-e[2]);if((l.pri?d*.4:d)>=cut)continue;}if(on>.01&&(l.ck!==7||C[0]>.05))put(l.x,l.y,l.z,l.R,l.k,l.h,l.c,l.ck===7?C[0]:on,l.far);}
   if(K.boatLamps)K.boatLamps(put,C);
 }
 function pools(){

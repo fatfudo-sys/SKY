@@ -478,6 +478,7 @@ function passShafts(w, h, q) {
   const low = 1 - sst(.12, .62, sy), up = sst(-.03, .10, sy), fo = A.forest || 0;
   // beams belong to low sun and to the gaps of a canopy; a trace remains for the moon
   let vol = cfg.shafts * clear * (up * (.05 + .95 * Math.max(low, fo * .38)) + .14 * n * (1 - sst(0, .06, up))) * .0080 * (1 + .6 * wx.haze + 1.1 * fo);
+  if (XX.mz && XX.mz.air && XX.mz.air.k > 0) vol *= 1 - .85 * XX.mz.air.k;   // the demon citadel: a low sun through its walls laid an even brown veil over the whole court
   const s = sunScreen(); let rad = s[2] * clear * cfg.shafts * up * (1 - n);
   vol *= sst(.00055, .0013, vol); rad *= sst(.005, .04, rad);      // both fade in from nothing: a plain threshold made the haze of the whole valley appear in one frame after sunrise
   let on = false; try { on = !!SM.on; } catch (e) { /* no shadow map */ }

@@ -53,7 +53,7 @@ why：`none`/`goal` 沒有路、`shut` 起點封死、`far` 超過格子上限�
 5. 路要是先到大路入口又折回身邊（出門多半這樣），直接切過去，不走回頭路。
 6. 到了：進了 `r` 就停；路走完而離目標不到 `r + 0.5`（或 `rMax`）、高度也對，同樣算到，不再說「過不去」。
 
-`78-navways.js` 是算出來的：`node tools/test-nav.mjs --ways src/xx/78-navways.js` 把兩張地圖走遍，留下道路圖上沒有的路段。改了地形、加了新地點再跑一次（只重算：加 `--rules 0 --near 0 --areas none`）。舊資料不會帶人撞牆：每段走之前都重新證實。
+`78-navways.js` 是算出來的：`node tools/test-nav.mjs --ways src/xx/78-navways.js` 把兩張地圖走遍，留下道路圖上沒有的路段。改了地形、加了新地點再跑一次（只重算：加 `--rules 0 --near 0 --areas none`）。舊資料不會帶人撞牆：每段走之前都重新證實。別的模組自己接進 `XX.nav.anchors` 的路（id 不是 `way_` 開頭，接完叫 `regraph()`）重算時照樣留著；城寨的 `mz_…` 由 `99-rz-mz-8-join.js` 接，幾條都由壇心出發，圖上才連得起來。
 
 會動的障礙（NPC、妖獸）不算進格子；NPC 本來就推不動主角，讓開只是好看。
 
@@ -67,7 +67,7 @@ why：`none`/`goal` 沒有路、`shut` 起點封死、`far` 超過格子上限�
 
 ## 測試與數字
 
-`node tools/test-nav.mjs [--areas sect,town,plain,qzCity] [--n 22] [--only 字]`：真的整套遊戲在跑（`XX.debug.step`），每區挑互動點與人物，從幾個常用起點出發；穿牆用 `test-walls-page.js` 自己的線段判定。說「走路到不了」的，最後把整張地圖走遍一次核對。手把那一格在 `test-pad.mjs`。`--rules 0` 不跑停下的規矩，`--from` 指定起點。核對時站的地方要在互動範圍內才算走得到。
+`node tools/test-nav.mjs [--areas sect,town,plain,qzCity,demon] [--n 22] [--only 字]`：真的整套遊戲在跑（`XX.debug.step`），每區挑互動點與人物，從幾個常用起點出發；`demon` 是魔宗城寨固定的十三趟（坊市、城裡、湖邊、礦洞 → 壇、上殿臺、校場、獸欄坪、灶院，彼此之間，再走回坊市）；穿牆用 `test-walls-page.js` 自己的線段判定。說「走路到不了」的，最後把整張地圖走遍一次核對。手把那一格在 `test-pad.mjs`。`--rules 0` 不跑停下的規矩，`--from` 指定起點。核對時站的地方要在互動範圍內才算走得到。
 
 最近一次（2026-12，60 幀，軟體繪圖的 4 核機器，旁邊有別的程式在跑，主角設成不受傷）：
 
