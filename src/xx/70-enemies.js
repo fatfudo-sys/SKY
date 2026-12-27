@@ -516,6 +516,7 @@ function moveToward(e, gx, gz, speed, dt, noTurn) {
 
 const CAND = new Float32Array(8);
 function pickAttack(e) {
+  if (DN && !DN.turn(e, FOE, now())) return null;      // [dense] 輪到牠才出手
   const A = e.T.attacks, tm = now(); let tot = 0;
   for (let i = 0; i < A.length; i++) {
     const a = A[i]; CAND[i] = 0;
@@ -663,7 +664,7 @@ function think(e, dt) {
       e.stT += dt;
       if (e.boss) { if (!playerValid(e, 70) || hyp(FOE.x - e.cx, FOE.z - e.cz) > (e.arenaR || 24) + 16) { startReturn(e); break; } }
       else if (!playerValid(e, e.giveUp || T.giveUp) || hyp(e.x - e.hx, e.z - e.hz) > (e.leash || T.leash)) { startReturn(e); break; }
-      if (!kb && tm >= e.cdG && (!DN || DN.turn(e, FOE, tm))) { const a = pickAttack(e); if (a) { startAttack(e, a); break; } }
+      if (!kb && tm >= e.cdG) { const a = pickAttack(e); if (a) { startAttack(e, a); break; } }
       const face = Math.atan2(FOE.x - e.x, FOE.z - e.z);
       if (!kb && !e.rooted) {
         const dx = (FOE.x - e.x) / max(e.dist, .01), dz = (FOE.z - e.z) / max(e.dist, .01);

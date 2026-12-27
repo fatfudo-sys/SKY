@@ -71,9 +71,9 @@ function locustBody(b) {
       const [H, K, F] = L, hind = i === 2, m = t => [lerp(K[0], F[0], t), lerp(K[1], F[1], t), lerp(K[2], F[2], t)], n = t => [lerp(H[0], K[0], t), lerp(H[1], K[1], t), lerp(H[2], K[2], t)];
       b.with({ res: hind ? .0105 : .0085, k: .010, tag: 'leg' }, () => {
         b.ell('body', [H[0] * .92, H[1] + .004, H[2]], hind ? [.036, .046, .048] : [.028, .034, .032], { tag: 'cox', k: .014 });
-        if (hind) { b.cap(['lf2', 'lf2'], n(.02), n(.62), .058, .038, { bulge: .010, flat: [[1, 0, 0], .62], tag: 'fem' }); b.cap('lf2', n(.55), n(.97), .037, .021, { flat: [[1, 0, 0], .75], tag: 'fem' }); b.ell(['lf2', 'lt2'], K, [.021, .030, .030], { tag: 'knee', k: .008 }); b.cap('lt2', K, m(.96), .0175, .0110, { tag: 'tib' }); }
-        else { b.cap('lf' + i, H, n(.96), .0230, .0155, { bulge: .004 }); b.ell(['lf' + i, 'lt' + i], K, [.0165, .0185, .0175], { tag: 'knee', k: .006 }); b.cap('lt' + i, K, m(.97), .0135, .0080, { tag: 'tib' }); }
-        b.cap('lp' + i, F, [F[0] + .012, .011, F[2] + (hind ? -.062 : .040)], .0095, .0065, { tag: 'tib', k: .006 });
+        if (hind) { b.cap(['lf2', 'lf2'], n(.02), n(.62), .058, .038, { bulge: .010, flat: [[1, 0, 0], .62], tag: 'fem' }); b.cap('lf2', n(.55), n(.97), .037, .021, { flat: [[1, 0, 0], .75], tag: 'fem' }); b.ell(['lf2', 'lt2'], K, [.021, .030, .030], { tag: 'knee', k: .008 }); b.cap('lt2', K, m(1), .0175, .0105, { tag: 'tib' }); }
+        else { b.cap('lf' + i, H, n(.96), .0230, .0155, { bulge: .004 }); b.ell(['lf' + i, 'lt' + i], K, [.0165, .0185, .0175], { tag: 'knee', k: .006 }); b.cap('lt' + i, K, m(1), .0135, .0080, { tag: 'tib' }); }
+        b.ell(['lt' + i, 'lp' + i], F, hind ? [.0135, .0150, .0135] : [.0105, .0115, .0105], { tag: 'tib', k: .006 }); b.cap('lp' + i, F, [F[0] + .012, .011, F[2] + (hind ? -.062 : .040)], .0095, .0065, { tag: 'tib', k: .006 });
       });
       const fz = hind ? -1 : 1; for (const e of [-1, 1]) b.spike('lp' + i, [F[0] + .012 + e * .004, .012, F[2] + fz * .040], [F[0] + .014 + e * .016, .001, F[2] + fz * .075], .0048, { mode: 'chitin', col: DARK, col2: [.32, .17, .08], bend: [0, .008, 0], seg: 4, sides: 5, lod: 0 });
       if (hind) {      // two rows of spines down the shin, chevrons are painted by the coat

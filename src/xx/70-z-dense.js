@@ -3,7 +3,7 @@
 //     · 上限：人在區內或離邊界 TU.reach 公尺以內時，cap × TU.more（低畫質、手機 × TU.lite）；離開了就回到原來的數量。
 //     · 回來：一般 32～60 秒縮成四分之一（TU.back 秒之間）；精英以上仍要等原來那麼久，不會因此變多。
 //     · 身邊：每半秒看一次，主角三十幾公尺內不夠 TU.near 隻，就在 20～34 公尺外、看不見的地方補一群。滿了就把遠處閒著、看不見的收掉一隻。
-//     · 不欺負人：同時追著人的上限照舊（aggroCap 8），同時出手的最多 TU.turn 隻；打坐、對話、安全處、剛倒下或剛傳送，身邊都不補。
+//     · 不欺負人：同時追著人的上限照舊（aggroCap 8），同時出手的最多 TU.turn 隻（圍著的超過 TU.crowd 隻時兩隻）；打坐、對話、安全處、剛倒下或剛傳送，身邊都不補。
 //     · 凡人，和比當地弱太多的人（TU.weak）：照原來的數量。
 //   不受影響：野兔草坡、只有首領的地方、首領的重生時間、cap 0 的區域（魔宗城寨自己排崗哨）、任務壓住的區域（pop.suppress）。
 //   個別調整寫在 zonePop[id].dense：false = 不用這條規則；{ more, lite, back, near, turn, ring, seenD, gap } = 蓋掉這一處的數字。
@@ -19,7 +19,7 @@ const TU = {
   near: { ultra: 7, high: 7, med: 6, low: 5 }, nearR: 36, ring: [20, 34], seenD: 30, eyes: 3,
   live: { ultra: 54, high: 54, med: 44, low: 32, phone: 30 },   // 全部活著的妖怪；mobKit 一次最多畫 64 隻，留給野獸、野兔、首領
   guarded: 40, room: 36,                                        // 靠近城寨時的總數上限（它的崗哨數到 40 就不再站人），和清到剩幾隻
-  retireD: 48, over: 4, grace: 4, busy: 5, turn: 3, weak: 4,
+  retireD: 48, over: 4, grace: 4, busy: 5, turn: 3, crowd: 4, weak: 4,
   stones: .6, bare: .4                                          // 補在身邊的：靈石打折；四成不掉裝備與妖核
 };
 // 兩處窄洞和血祭壇：少加一點；祭壇的數量不變，只是回得快
@@ -72,7 +72,8 @@ function near(z, pop, zs, tm) {
   for (const o of EYES) {
     if (m >= TU.eyes) break; if (zd(z, o.x, o.z) > TU.reach) continue; m++; if (o === P && (PL.meditating || PL.stealth) || o.dead || sf && sf(o.x, o.z)) continue;
     const n = count(o); if (n >= want) continue; if (n >= 4 && tm - (zs.kt || -9) < 2.5) continue;      // 剛打倒一隻、身邊還有：先讓他打
-    if (zs.n >= cap(z, pop) && !retire(z.id) && zs.n >= cap(z, pop) + TU.over) continue;      // 都散在遠處又收不掉（看得見）：多容幾隻 if (ES.list.length >= limit && !retire(null)) continue;
+    if (zs.n >= cap(z, pop) && !retire(z.id) && zs.n >= cap(z, pop) + TU.over) continue;      // 都散在遠處又收不掉（看得見）：多容幾隻
+    if (ES.list.length >= limit && !retire(null)) continue;
     RING.x = o.x; RING.z = o.z; RING.y = o.y; const made = N.spawnGroup(z, pop, 0, zs.next, RING); if (!made) continue;
     zs.next = null; for (let k = 0; k < made && zs.pending.length; k++) zs.pending.shift(); zs.nt = tm + .6; zs.t = max(zs.t, tm + .6); D.stat.near += made; return true;
   }
@@ -108,7 +109,8 @@ function made(m, zs, ring) { if (!ring) return; m.extra = 1; m.stones = Math.rou
 const every = z => DIST[z.id] <= TU.reach ? 1.1 : T.spawnEvery;
 // 輪到誰出手：圍著同一個人的，最多幾隻同時在出招
 function turn(e, foe, tm) {
-  if (!D.on || e.boss || e.wb || !e.zone || e.rank >= 5) return true; const p = ES.zonePop[e.zone], lim = p && p.dense && p.dense.turn || TU.turn; let n = 0; const L = ES.list, t = foe === P ? null : foe;
+  if (!D.on || e.boss || e.wb || !e.zone || e.rank >= 5) return true; const p = ES.zonePop[e.zone]; let lim = p && p.dense && p.dense.turn || TU.turn, n = 0; const L = ES.list, t = foe === P ? null : foe;
+  if (lim > 2) { let m = 0; for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.alive && o.aggro && (o.tg && o.tg !== P ? o.tg : null) === t && hyp(o.x - foe.x, o.z - foe.z) < 14) m++; } if (m > TU.crowd) lim = 2; }      // 圍上來的多了，反而一次少出手一隻
   for (let i = 0; i < L.length; i++) { const o = L[i]; if (o !== e && (o.state === 'windup' || o.state === 'strike') && o.alive && (o.tg && o.tg !== P ? o.tg : null) === t && ++n >= lim) { e.cdG = tm + .15 + rnd() * .3; return false; } } return true;
 }
 const D = XX.dense = { on: true, tune: TU, own: OWN, limit, stat: { near: 0 }, cap, near, begin, back, grade, made, every, turn, ringPoint, count: () => count(P), guard: id => GUARD.add(id),
