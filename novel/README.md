@@ -32,9 +32,13 @@
 | [01_outlines/book2_vol4_sanqian_denghuo.md](01_outlines/book2_vol4_sanqian_denghuo.md) | **第二部・第四卷《三千燈火》52 章總細綱**（Ch.157–208｜萬骨洞・西嶺東門・虹橋老蛟・十七年信） | 已完稿 |
 | [01_outlines/book3_qingzhou_fengyun.md](01_outlines/book3_qingzhou_fengyun.md) | **第三部《青州風雲》全四卷總綱（208 章・整合遊戲最新魔宗／師傳／天階洞府與魔門圍山三戰定勝負）** | 已規劃定稿 |
 | [01_outlines/book3_vol1_baishan_limeng.md](01_outlines/book3_vol1_baishan_limeng.md) | **第三部・第一卷《拜山立盟》52 章總細綱**（Ch.01–52｜攬月雲庭・聽劍・拜山四宗・滅黑煞・赤砂變天） | 已規劃定稿 |
+| [01_outlines/book3_vol1_detailed.md](01_outlines/book3_vol1_detailed.md) | **第三部・第一卷《拜山立盟》精細分場大綱**（Ch.01–52 逐章分場、對白錨點與伏筆） | 已規劃定稿 |
 | [01_outlines/book3_vol2_anchao_shengzong.md](01_outlines/book3_vol2_anchao_shengzong.md) | **第三部・第二卷《暗潮升宗》52 章總細綱**（Ch.53–104｜御靈門・陰煞谷・二等上宗・天驕預選・夜宴望虹） | 已規劃定稿 |
+| [01_outlines/book3_vol2_detailed.md](01_outlines/book3_vol2_detailed.md) | **第三部・第二卷《暗潮升宗》精細分場大綱**（Ch.53–104 逐章分場、五層暗樁伏筆與連貫細節） | 已規劃定稿 |
 | [01_outlines/book3_vol3_xueyue_famo.md](01_outlines/book3_vol3_xueyue_famo.md) | **第三部・第三卷《血月伐魔》52 章總細綱**（Ch.105–156｜決戰陸星河・雲夢星槎・魔宗血瀑九只碗・蘇小滿・十年血書） | 已規劃定稿 |
+| [01_outlines/book3_vol3_detailed.md](01_outlines/book3_vol3_detailed.md) | **第三部・第三卷《血月伐魔》精細分場大綱**（Ch.105–156 逐章分場、魔宗外觀奇觀與九只碗伏筆） | 已規劃定稿 |
 | [01_outlines/book3_vol4_qianti_wendao.md](01_outlines/book3_vol4_qianti_wendao.md) | **第三部・第四卷《千梯問道》52 章總細綱**（Ch.157–208｜圍山封音・諸友馳援・重攻千梯・三戰定局與太上叛宗・丹田碎裂） | 已規劃定稿 |
+| [01_outlines/book3_vol4_detailed.md](01_outlines/book3_vol4_detailed.md) | **第三部・第四卷《千梯問道》精細分場大綱**（Ch.157–208 逐章分場、三戰定局與武道遠行大結局） | 已規劃定稿 |
 | [01_outlines/book2_vol1_ch01_06_detailed.md](01_outlines/book2_vol1_ch01_06_detailed.md) | 第二部・早期預留分場草稿（Ch.01–06，舊稿已封存於 `book2/_legacy_drafts/`） | 預留素材 |
 | [02_manuscript/book1/_chapter_template.md](02_manuscript/book1/_chapter_template.md) | 第一部正文章節標準範本（含場景卡與伏筆核對欄） | 已建置 |
 | [02_manuscript/book1/第一卷_煙雨凡塵_全本整合.md](02_manuscript/book1/第一卷_煙雨凡塵_全本整合.md) | **第一部・第一卷《煙雨凡塵》校對精修・全本整合版**（Ch.00–52，99,294 字） | 已校對精修 |
