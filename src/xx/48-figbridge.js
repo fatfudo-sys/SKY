@@ -10,7 +10,7 @@
   const REC = new Map();                 // owner → { id, sp, an, anT, town, on }
   const CAND = [];
   const A = { idle: 0, walk: 1, talk: 2, bow: 3, sit: 13, cheer: 17, guard: 18, run: 19, atk1: 20, atk2: 21, atk3: 22, cast: 23, dodge: 24, hurt: 25, kneel: 26, block: 27, throw: 29, bowFist: 30, sitDef: 31, cheer2: 32 };
-  const NUM = { wave: 4, swing: 5, wash: 6, pour: 8, hammer: 9, sweep: 10, spar: 11, work: 14, abacus: 15, nod: 16 };
+  const NUM = { wave: 4, swing: 5, wash: 6, pour: 8, hammer: 9, sweep: 10, spar: 11, work: 14, abacus: 15, nod: 16, take: 30, sip: 0, lift: 8, crouch: 26, hoist: 17 };      // 後五個：拜師大典
   const FIG = () => { const b = XX.route && XX.route.build; return b && b.ready && b.fig && b.cfg.figs && b.cfg.enabled && b.cfg.figRig === 'v2' ? b.fig : null; };
   function anim(e) {
     const p = e.pose;

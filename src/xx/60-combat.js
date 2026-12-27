@@ -61,6 +61,7 @@ let MODS = {};                    // additive percentages gathered from passive 
 const HOOKS = { dmg: [], critCh: [], critDmg: [], hit: [], crit: [], kill: [], hurt: [], cast: [], tick: [] };
 const D = PL.d = {};              // derived stats (XX.player.d)
 C.modSources = C.modSources || [];
+C.hookSources = C.hookSources || [];      // [99-zs-shifu] () => { hit, crit, critCh, dmg, hurt, kill, cast, tick … } | null：recalc 每次清空 HOOKS 之後重新接上
 // [skill prof] 熟練 hook: sk → { mult, cd, cost, range, chance, dur } (fractions); set by 64-skill-prof
 const PF0 = { mult: 0, cd: 0, cost: 0, range: 0, chance: 0, dur: 0 };
 const PFH = sk => { const f = C.profHook; if (!f || !sk) return PF0; try { return f(sk) || PF0; } catch (e) { return PF0; } };   // [XX town] () => mods object, summed into MODS by recalc (gear, town buffs)
@@ -120,6 +121,7 @@ function recalc() {
   for (const b of PL.buffs) { addMods(b.mods, 1); if (b.def) bindHooks(b.def, b.k, 0); }
   // [XX town] extra flat / percentage sources (town gear 佩刀・衣 and town buffs, 85-town-life.js): functions returning a mods object
   for (const f of C.modSources) { try { addMods(f()); } catch (e) { XX.logErr('combat.modSource', e); } }
+  for (const f of C.hookSources) { try { const d = f(); if (d) bindHooks(d, 1, 0); } catch (e) { XX.logErr('combat.hookSource', e); } }
   for (const st of PL.statuses) { const f = P_STATUS_MODS[st.id]; if (f) addMods(f, st.stacks); }
   // synergies (two passes: resonance depends on comprehension)
   const base = RL ? RL.baseStat() : 10 + allBonus(PL.lv);
@@ -1253,15 +1255,16 @@ function enemyStrike(s) {
   after(delay, strikeNow, h, 0);
   return h;
 }
+const DG = { x: 0, z: 0 }; XX.on('dodge', () => { DG.x = P.x; DG.z = P.z; }); if (XX.EVENTS && !XX.EVENTS.includes('slipped')) XX.EVENTS.push('slipped');
 function strikeNow(h) {
   if (h.dead) return; const s = h.s, sh = s.shape || 'circle';
   const y = s.y != null ? s.y : hAt(s.x, s.z);
-  let inside = false; const dx = P.x - s.x, dz = P.z - s.z, d = hyp(dx, dz);
-  if (Math.abs(P.y - y) < 3.5) {
+  const at = (X, Z) => { let inside = false; const dx = X - s.x, dz = Z - s.z, d = hyp(dx, dz);
     if (sh === 'circle') inside = d <= (s.r || 3) + .3;
     else if (sh === 'cone') { inside = d <= (s.r || 3) + .3 && (d < .6 || Math.acos(clamp((dx * Math.sin(s.yaw || 0) + dz * Math.cos(s.yaw || 0)) / d, -1, 1)) <= (s.angle || 90) * PI / 360 + .12); }
     else { const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), t = clamp(dx * fx + dz * fz, 0, s.len || 6), px = dx - fx * t, pz = dz - fz * t; inside = hyp(px, pz) <= (s.w || 1.5) * .5 + .3; }
-  }
+    return inside; }, near = Math.abs(P.y - y) < 3.5, inside = near && at(P.x, P.z);
+  if (!inside && near && s.dmg && P.dodge > 0 && at(DG.x, DG.z)) XX.emit('slipped', s.from || s);      // 翻滾滾出了範圍（聽劍：99-zs-shifu-2-arts.js）
   if (!s.quiet) { if (sh === 'circle') fxBurst(s.x, y + .4, s.z, s.r || 3, s.element || 'danger', 1); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: s.r || 3, angle: s.angle || 90, element: s.element || 'danger', dur: .4 }); else FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * 1.4, element: s.element || 'danger', dur: .35 }); }
   if (inside && s.dmg) damagePlayer(s.dmg, { element: s.element, kb: s.kb, from: s.from || s, status: s.status });
   if (typeof s.onStrike === 'function') { try { s.onStrike(inside); } catch (e) { XX.logErr('enemyStrike.onStrike', e); } }
