@@ -92,7 +92,7 @@ export class Footing {
     // ── 地形 ──
     const G = env.groundAt; let grade = 0;
     this.n = this.n + 1 & 1023; if (G) {
-      if (!fresh && this.oy === this.oy) { const pred = Math.tan((L[0].pitch + L[1].pitch) / 2) * lz * SC * dt, j = this.oyw - this.oy - pred; const ds = sp * dt; this.climb *= Math.exp(-ds / 0.3); if (abs(j) > 0.022 * SC && abs(j) < 0.6) { this.rb = clamp(this.rb - j / SC, -0.34, 0.34); this.climb = clamp(this.climb + j / 0.3, -0.7, 0.7); } const vf = 0.7 * this.climb * sp / SC, h = dt / 2; for (let n = 0; n < 2; n++) { this.rv = (this.rv + h * (24 * vf - 144 * this.rb)) / (1 + h * 24); this.rb += this.rv * h; } if (abs(this.rb) < 1e-4 && abs(this.rv) < 1e-3) this.rb = this.rv = 0; } this.oy = this.oyw; // 石階是一格一格跳的：把跳的那一下攤到走過的路上（climb＝每公尺平均升多少）
+      if (!fresh && this.oy === this.oy) { const pred = Math.tan((L[0].pitch + L[1].pitch) / 2) * lz * SC * dt, j = this.oyw - this.oy - pred; const ds = sp * dt; this.climb *= Math.exp(-ds / 0.3); if (abs(j) > 0.022 * SC && abs(j) < 0.6) { this.rb = clamp(this.rb - j / SC, -0.34, 0.34); this.climb = clamp(this.climb + j / 0.3, -0.85, 0.85); } const vf = this.climb * sp / SC, h = dt / 2; for (let n = 0; n < 2; n++) { this.rv = (this.rv + h * (32 * vf - 256 * this.rb)) / (1 + h * 32); this.rb += this.rv * h; } if (abs(this.rb) < 1e-4 && abs(this.rv) < 1e-3) this.rb = this.rv = 0; } this.oy = this.oyw; // 石階是一格一格跳的：把跳的那一下攤到走過的路上（climb＝每公尺平均升多少）
       for (const f of L) this._terrain(f, env, dt, f.on ? 0 : lz * 1.9, f.on ? 0 : lx * 1.9); grade = (L[0].pitch + L[1].pitch) / 2;
     } else this.rb = this.rv = 0;
 
