@@ -1,7 +1,7 @@
 # 魔宗的人（幽冥血魔殿・青州分壇）
 
 `src/xx/99-rz-mz-a0-kit.js` 零件、`a1-pose.js` 動作、`a2-bodies.js` 人物表、`a3-foes.js` 當敵手。
-全部畫在 mobKit（`mats`）上，不用貼圖檔；世界裡**還沒有放人**，放人是進場模組的事。測試：`node tools/test-mzfolk.mjs --patience 5`。
+全部畫在 mobKit（`mats`）上，不用貼圖檔；放人在 `99-rz-mz-c1-posts.js`（見 `demon.md`「住在裡面的人」）。測試：`node tools/test-mzfolk.mjs --patience 5`。
 
 看人：網址加 `#mzcast`（全員站一排，不動手）、`#mzcast=mz_seal,mz_guard`、`#mzfight=mz_seal,mz_novice`（真的打）。
 

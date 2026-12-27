@@ -1,20 +1,22 @@
 // 99-rz-mz-c2-crowd.js — 城牆、懸廊、平座、登天階、弟子寮前的人影：碰不到、打不到、不走網路，只讓這座城看起來住滿了人。
 //   · 造型與繪製借 99-qz-0c-crowd.js（一種衣著一種精度畫一次）；衣著四種：罩袍、持槍、提燈、短褐。
-//   · 主角走近就散：牆上的退進影裡（漸隱），階上的燈一盞盞讓開。人多人少看畫質（60／120／220）、時辰（夜裡多）、第三章之後（只剩殿上的人）。
+//   · 主角走近就散：牆上的退進影裡（漸隱），階上的燈一盞盞讓開。人多人少看畫質（60／120／240，名冊一共約 170 人）、時辰（夜裡多）、第三章之後（只剩殿上的人）。
 //   · 有人在壇心打起來，牆上的人全轉過來看。提燈與遠處的燈共用一次繪製（光暈）。說明：docs/modules/demon.md「住在裡面的人」
 const XX = window.XX, Z = XX && XX.mz, LIFE = XX && XX.qzLife, FIG = LIFE && LIFE.fig; if (!Z || !Z.L || !Z.W || !LIFE || !LIFE.person || !FIG || !FIG.ARCH || !FIG.CARRY.lantern) return;
 const { SL, BN, RIGS, grid, ell, lathe, rod, ribbon, tube, lin, ring, HEAD, CARRY, WEAR, ARCH, hang, head } = FIG, { clamp, mix, sst, h1, sin, cos, abs, min, max, hypot, PI, TAU } = LIFE.U, P = S.player, L = Z.L, A = Z.air, V = Z.posts;
 void hang; void ell; void rod; void tube;
 
 // ---- 頭面：深兜帽，帽簷壓過眉，口鼻蒙黑布 ----
+// 口鼻的布：從鼻樑蓋到喉頭，中間鼓一點讓開鼻與唇；最遠一級也畫，不然一片白臉
+const mask = (B, hs, C, Q, sl) => grid(B, lin([11, 8, 5, 4][Q], -1.3, 1.3), Q > 1 ? [0, .5, 1] : [0, .3, .65, 1], false, (a, t, q) => { q.p = [sin(a) * mix(.090, .080, t) * hs, C + mix(-.022, -.150, t) * hs, (cos(a) * mix(.112, .092, t) + .014 * sin(min(1, t * 1.4) * PI) * cos(a) ** 3 + .004) * hs]; q.b = [BN.head]; q.w = [1]; q.u = a * .08; q.v = t * .1; q.s = sl; q.ao = .8; });
 HEAD.mzCowl = (B, R, Q, f) => {
   head(B, R, f, Q); const hs = R.hs, C = R.headC, n = [28, 16, 9, 6][Q], m = [12, 8, 5, 4][Q], s = R.top / 1.7;
   grid(B, lin(n, .56, TAU - .56), lin(m), false, (a, t, q) => { const c = cos(a), S1 = sin(a), k = t / .62, e = t < .62 ? mix(1.5, -.30, k) : 0, open = sst(.95, .5, min(a, TAU - a)); let x, y, z;
     if (t < .62) { const r = (.122 + .014 * sin(k * PI)) * hs; x = S1 * cos(e) * r * .94; y = C + (.004 + sin(e) * .142 + .012 * sst(.4, -.4, c) * (1 - k)) * hs; z = (c * cos(e) * .125 + .028 * open * sst(.05, .5, k) - .012) * hs; } else { const u = (t - .62) / .38, r = mix(.112, .205, Math.pow(u, .75)); x = S1 * r * 1.12 * s; y = C - .040 * hs - u * .165 * s; z = (c * (c > 0 ? .62 : .82) * r - .006) * s; }
     const w = t < .62 ? 0 : sst(.62, .85, t); q.p = [x, y, z]; q.b = [BN.head, BN.chest]; q.w = [1 - w, w]; q.u = a * .10; q.v = t * .42; q.s = SL.CC; q.ao = t < .62 ? .85 : .75 + .2 * t; });
-  if (Q < 3) grid(B, lin([9, 7, 4][Q], -1.15, 1.15), [0, .5, 1], false, (a, t, q) => { q.p = [sin(a) * .083 * hs, C + mix(-.030, -.118, t) * hs, (cos(a) * mix(.108, .070, t) - .004) * hs]; q.b = [BN.head]; q.w = [1]; q.u = a * .08; q.v = t * .1; q.s = SL.CB; q.ao = .8; });
+  mask(B, hs, C, Q, SL.CB); grid(B, lin([9, 7, 4, 3][Q], -1.25, 1.25), [0, 1], false, (a, t, q) => { q.p = [sin(a) * .094 * hs, C + mix(.036, .108, t) * hs, (cos(a) * mix(.112, .102, t) + .002) * hs]; q.b = [BN.head]; q.w = [1]; q.u = a * .08; q.v = t * .1; q.s = SL.CB; q.ao = .7; });
 };
-HEAD.mzHelm = (B, R, Q, f) => { HEAD.helm(B, R, Q, f); const hs = R.hs, C = R.headC; if (Q < 3) grid(B, lin([9, 7, 4][Q], -1.2, 1.2), [0, .5, 1], false, (a, t, q) => { q.p = [sin(a) * .084 * hs, C + mix(-.026, -.120, t) * hs, (cos(a) * mix(.109, .072, t) - .004) * hs]; q.b = [BN.head]; q.w = [1]; q.u = a * .08; q.v = t * .1; q.s = SL.CC; q.ao = .8; }); };
+HEAD.mzHelm = (B, R, Q, f) => { HEAD.helm(B, R, Q, f); mask(B, R.hs, R.headC, Q, SL.CC); };
 // ---- 手裡：倒懸燈（六角鐵籠，火在下；掛在比人高的鉤桿上，欄杆擋不住），長戈 ----
 CARRY.mzLamp = (B, R, Q) => { const b = BN.prop, x = -.30, z = .13, n = Q > 2 ? 4 : 6, iron = { c: [.35, .28, .28] }; rod(B, [x, .01, z], [x, 2.34, z], .0135, b, SL.WOOD, [7, 5, 4, 3][Q], { c: [.36, .26, .24] }); rod(B, [x, 2.32, z], [x, 2.50, z + .20], .011, b, SL.WOOD, Q > 1 ? 3 : 5, { c: [.36, .26, .24] }); rod(B, [x, 2.50, z + .20], [x, 2.44, z + .37], .010, b, SL.WOOD, Q > 1 ? 3 : 5, { c: [.36, .26, .24] }); if (Q < 2) rod(B, [x, 2.45, z + .36], [x, 2.36, z + .36], .004, b, SL.METAL, 3);
   const c = [x, 2.10, z + .36]; lathe(B, c, [[.034, 0], [.098, .17], [.040, .215]], n, b, SL.GLOW, { c: [1.6, .34, .16], ao: () => 1 }); if (Q < 3) { lathe(B, [c[0], c[1] + .165, c[2]], [[.108, 0], [.112, .018], [.05, .060], [.004, .085]], n, b, SL.METAL, iron); lathe(B, [c[0], c[1] - .03, c[2]], [[.002, -.05], [.030, 0], [.044, .035]], n, b, SL.METAL, iron); } };
@@ -32,12 +34,12 @@ add('mzHand', { wear: ['work', { seed: 2.2, roll: 1, legs: 'wrap', len: .18 }], 
 // ===============================================================================================================
 // 名冊：{ d, s, h 站的位置，f 面向（朝壇心為 0），g 群，n 只在夜裡，r 走近多少公尺就退 }。順序打散，前面的低畫質也有
 // ===============================================================================================================
-const TU = { n: { low: 60, med: 120, high: 220, ultra: 240 }, r: 15, day: .55 }, C = Z.crowd = { tune: TU, list: [], shown: 0, stir: 0 };
+const TU = { n: { low: 60, med: 120, high: 240, ultra: 240 }, r: 15, day: .55 }, C = Z.crowd = { tune: TU, list: [], shown: 0, stir: 0 };
 const R_ = k => h1(k * 13.37 + 2.1), PL = [];
 const yawF = Math.atan2(Z.W(0, 0)[0] - Z.W(10, 0)[0], Z.W(0, 0)[1] - Z.W(10, 0)[1]);      // 由城牆望向壇心
 const stand = (k, d, s, h, f, o) => { const w = Z.W(d, s); PL.push(Object.assign({ k, X: w[0], Z: w[1], Y: h + Z.OY, W: yawF + (f || 0), r: TU.r, g: 'wall' }, o || null)); };
 // 兩層牆頂的懸廊：槍兵隔幾步一個，袍子擠在中間
-{ let j = 0; for (const [d, h] of [[32.05, 88], [37.25, 96]]) for (const [s0, s1] of [[-25, -14.6], [14.6, 29]]) for (let s = s0 + .4; s < s1; s += .86 + .3 * R_(j)) { const g = j % 5 === 2; stand(g ? 'mzSpear' : R_(j + 9) < .10 ? 'mzLampman' : 'mzRobe', d + (g ? 0 : .15 + .3 * R_(j + 3)), s, h, (R_(j + 5) - .5) * (g ? .2 : .9)); if (!g && h < 90 && R_(j + 40) < .62) stand('mzRobe', d + 1.15 + .3 * R_(j + 2), s + .4, h, (R_(j + 7) - .5) * 1.1); j++; } }
+{ let j = 0; for (const [d, h] of [[32.05, 88], [37.25, 96]]) for (const [s0, s1] of [[-25, -14.6], [14.6, 29]]) for (let s = s0 + .4; s < s1; s += .68 + .26 * R_(j)) { const g = j % 5 === 2; stand(g ? 'mzSpear' : R_(j + 9) < .10 ? 'mzLampman' : 'mzRobe', d + (g ? 0 : .15 + .3 * R_(j + 3)), s, h, (R_(j + 5) - .5) * (g ? .2 : .9)); if (!g && h < 90 && R_(j + 40) < .8) stand('mzRobe', d + 1.15 + .3 * R_(j + 2), s + .4, h, (R_(j + 7) - .5) * 1.1); j++; } }
 // 牆上的巡燈：上層懸廊裡三盞一隊，來回走
 for (const [s0, s1] of [[-24.4, -15.2], [15.2, 28.4]]) for (let i = 0; i < 3; i++) PL.push({ k: 'mzLampman', g: 'beat', d: 38.45, h: 96, s0: s0 + i * 1.5, s1: s1 - 3 + i * 1.5, r: TU.r, X: 0, Z: 0, Y: 0, W: 0 });
 // 幽冥殿的平座與三層廊：誰也上不去
@@ -68,7 +70,7 @@ XX.onReady(() => { if (!LIFE.agents.length && LIFE.err) return; PL.forEach((q, i
 
 let tt = 0; C.lim = 0;
 XX.reg('tick', function mzCrowd(dt) {
-  if ((tt -= dt) > 0) return; tt = .5; const q = typeof qName === 'string' ? qName : 'high', n = min(PL.length, TU.n[q] || 220), c = A.calm > .5, D = hypot(P.x - Z.W(20, 0)[0], P.z - Z.W(20, 0)[1]);
+  if ((tt -= dt) > 0) return; tt = .5; const q = typeof qName === 'string' ? qName : 'high', n = min(PL.length, TU.n[q] || 240), c = A.calm > .5, D = hypot(P.x - Z.W(20, 0)[0], P.z - Z.W(20, 0)[1]);
   C.calm = c; C.lim = C.off || D > 330 ? 0 : Math.round(n * (night() ? 1 : TU.day)); C.shown = c ? C.list.filter(a => a.fk > .5).length : C.lim;
   E.on = 0; if (D < 90) for (const e of XX.enemies) if (e.alive && e.aggro) { E.on = 1; E.x = P.x; E.z = P.z; break; } if (XX.duelRing && XX.duelRing.on && D < 90) { E.on = 1; E.x = P.x; E.z = P.z; } C.stir = E.on;
 }, 'mzCrowd');
