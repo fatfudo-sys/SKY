@@ -560,6 +560,11 @@ const QUALITY={
   ultra:{s:.075,R:[22,48,90,160], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
 };
 let qName='med',Q=QUALITY.med;
+// [XX ultra] 極 chosen by hand (never by 自動): nothing lowers the picture at run time. The one question every module asks is XX.ultra() (docs/modules/perf.md, 極：解鎖).
+// dpr: highest device pixel ratio that counts · ss: supersampling below 2 pixels per CSS pixel · px: ceiling of the supersampled scene in pixels (about 4K) · pxHand: ceiling of the plain screen grid (5K) and of a 算繪解析度 above 100 % · ms: memory for 8 samples · msaa: what the device really gave · heavy: frames so long that the driver gets them in pieces
+const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,auto:true,was:false};
+function ultra(){return qName==='ultra'&&XXG()&&XX.qualityAuto!==true}
+if(typeof window.XX==='object'&&window.XX)XX.ultra=ultra;
 // [XX 青州] the ground grids (height / mask / road, units 0-2) belong to one of two worlds: the mountain world, or the plain under the clouds
 // (99-qingming.js fills WO.h … when it is built). The camera decides which one the frame shows; COMMON's hgt / mask / road read through uWO.
 const WO={o:new Float32Array(3),low:false,ready:false,h:null,m:null,r:null,paint:null,H:null,M:null,x:0,y:0,z:0,cy:-1e9,set(){const c=S.cam&&S.cam.pos,l=!!(WO.ready&&c&&c[1]<WO.cy);if(l!==WO.low){WO.low=l;GMX.dirty=true;GH.h=null}WO.o[0]=l?WO.x:0;WO.o[1]=l?WO.y:0;WO.o[2]=l?WO.z:0;return l}};
@@ -4934,14 +4939,14 @@ function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}
     SM.mats.set(c0.mat,0);SM.mat=c0.mat;
     if(!low){const c1=SM.c[1],cf=SM.c[2+SMF.cur],hi=Math.max(0,P.y-gy),my=hi>30?gy:P.y;c1.age++;cf.age++;
       const jump=SM.dirty||!SMF.ok||smTurn(cf,D)<.99985||Math.hypot(P.x-cf.px,P.z-cf.pz)>cf.r*.45||Math.abs(gy-cf.py)>90;   // teleport, clock set by hand: redo everything now
-      const mx=FI?FI[0]:P.x+fx*c1.r*.4,mz=FI?FI[1]:P.z+fz*c1.r*.4,mev=(SM.q.mid||3)+(AQ.sm|0);let mid=false;
+      const mx=FI?FI[0]:P.x+fx*c1.r*.4,mz=FI?FI[1]:P.z+fz*c1.r*.4,ul=ultra(),mev=ul?1:(SM.q.mid||3)+(AQ.sm|0);let mid=false;
       if(jump||c1.age>=mev||c1.ver!==HIT.ver||Math.abs(mx-c1.x)+Math.abs(mz-c1.z)>c1.r*.12){smAim(c1,mx,my,mz);smAll(c1);mid=true}
       const ox=P.x+fx*cf.r*.25,oz=P.z+fz*cf.r*.25,own=c=>{c.px=P.x;c.pz=P.z;c.py=gy};
       if(jump){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur]);for(let g=0;g<300&&!smFarStage();g++);SMF.k=1;SMF.ok=true}
       else{ // idle → start (light moved .07° or the view centre 6 % of the extent) → one stage a frame → fade over ~⅓ s → idle
         if(SMF.k<1)SMF.k=Math.min(1,SMF.k+Math.max(1/60,Math.min(.1,SM.dt||.016))*(3+Math.min(6,Math.hypot(P.vx,P.vz)*.2)));
         else if(!SMF.st&&(smTurn(cf,D)<.9999993||cf.ver!==HIT.ver||Math.hypot(ox-cf.x,oz-cf.z)>cf.r*.06)){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur])}
-        if(SMF.st&&!mid)smFarStage()}
+        if(ul){for(let g=0;g<3&&SMF.st;g++)smFarStage()}else if(SMF.st&&!mid)smFarStage()}
       SM.mats.set(c1.mat,16);const a=SM.c[2].ok?SM.c[2]:SM.c[3],b=SM.c[3].ok?SM.c[3]:a;SM.mats.set(a.mat,32);SM.mats.set(b.mat,48);
       const kk=SMF.k*SMF.k*(3-2*SMF.k);SM.uP[0]=SMF.cur?kk:1-kk;
       const s=SMF.shown;if(s){const R=s.rect,H2=SM.uH2;SM.uH[0]=R[0];SM.uH[1]=R[1];SM.uH[2]=1/R[2];SM.uH[3]=1/R[3];H2[0]=s.y0-2;H2[1]=1/(s.y1-s.y0+4);H2[2]=SM.q.hor/SM.size;H2[3]=S.noHor?0:1}}
@@ -5214,18 +5219,20 @@ function setSlider(id,v){const el=$(id);el.value=v;el.dispatchEvent(new Event('i
 const SF={w:0,h:0,samples:0,frame:null,color:null};
 // HDR composite is separate from the opaque resolve: water and late FX read
 // SF.ct while writing SF.frame. The final grade targets the canvas or FSR.
+// 8 samples at 極 while colour + depth stay within ULT.ms (a 1.5 × 1080p scene in HDR: 448 MB), else 4
+function ultMsaa(w,h,hdr){return ULT.msaa>4&&w*h*8*(hdr?12:8)<=ULT.ms?8:4}
 function ensureSceneFB(w,h){
   const wanted=XXG()&&window.XX.atmo?.wantHDR?.()&&!SF.failedHDR;
   if(wanted&&SF.floatOK==null)SF.floatOK=!!gl.getExtension('EXT_color_buffer_float');
-  const hdr=!!(wanted&&SF.floatOK);
-  if(SF.w===w&&SF.h===h&&SF.want===AQ.msaa&&SF.hdr===hdr)return;
+  const hdr=!!(wanted&&SF.floatOK),want=ultra()?ultMsaa(w,h,hdr):AQ.msaa;
+  if(SF.w===w&&SF.h===h&&SF.want===want&&SF.hdr===hdr)return;
   if(SF.frame){gl.deleteFramebuffer(SF.frame);gl.deleteTexture(SF.color);SF.frame=SF.color=null}
   SF.hdr=hdr;
   const fmt=hdr?gl.RGBA16F:gl.RGBA8,type=hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE;
-  SF.w=w;SF.h=h;SF.want=AQ.msaa;
+  SF.w=w;SF.h=h;SF.want=want;if(want>4)for(let i=0;i<8&&gl.getError();i++);
   if(SF.ms){gl.deleteFramebuffer(SF.ms);gl.deleteFramebuffer(SF.res);gl.deleteRenderbuffer(SF.rbC);gl.deleteRenderbuffer(SF.rbD);gl.deleteTexture(SF.ct);gl.deleteTexture(SF.dt)}
-  let smp=AQ.msaa===1?0:Math.min(AQ.msaa||4,gl.getParameter(gl.MAX_SAMPLES)||0);
-  if(smp&&(hdr||smp===2)){
+  let smp=want===1?0:Math.min(want||4,gl.getParameter(gl.MAX_SAMPLES)||0);
+  if(smp&&(hdr||smp===2||smp>4)){
     const counts=f=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,f,gl.SAMPLES)||[]);
     const depth=counts(gl.DEPTH_COMPONENT24);
     const both=counts(fmt).filter(n=>depth.includes(n)),lo=Math.max(0,...both.filter(n=>n<=smp)),up=both.filter(n=>n>1&&n<=4);smp=lo>1?lo:up.length?Math.min(...up):lo;   /*a device without 2 samples takes the next count it has, never none*/
@@ -5236,6 +5243,7 @@ function ensureSceneFB(w,h){
   SF.ms=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,SF.ms);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,SF.rbC);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,SF.rbD);
   const ok1=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  if(want>4&&smp>4&&(!ok1||gl.getError())){ULT.msaa=4;SF.w=0;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);gl.deleteFramebuffer(SF.ms);gl.deleteRenderbuffer(SF.rbC);gl.deleteRenderbuffer(SF.rbD);SF.ms=SF.res=SF.ct=SF.dt=null;return ensureSceneFB(w,h)}   /*8 samples do not fit: 4, as before*/
   gl.activeTexture(gl.TEXTURE8);SF.ct=makeTex(w,h,fmt,gl.RGBA,type,null,gl.LINEAR);
   gl.activeTexture(gl.TEXTURE9);SF.dt=makeTex(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,gl.NEAREST);gl.activeTexture(gl.TEXTURE0);
   SF.res=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,SF.res);
@@ -5950,7 +5958,7 @@ function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!
 // [perf] reflection-lite: trees use at least the 42 % card LOD, rocks beyond 60 m and the small props are skipped (sub-pixel in the
 // half-resolution, wave-distorted mirror image).
 function renderReflection(w,h,rect){S.reflDone=false;const rd=AQ.reflDiv,wl=WO.o[1];if(!S.refl||!rd||S.cam.pos[1]-wl<.05)return;   /*wl: level of the mirror plane*/
-  const rq=rd*Math.max(1,Q.dpr);   /*[perf] reflection size from CSS pixels: high/ultra (tier dpr 1.25/1.5) no longer pay 1.56×/2.25× mirror fill; med/low unchanged*/
+  const rq=ultra()?rd*Math.max(1,AQ.px/Math.min(devicePixelRatio||1,ULT.dpr)):rd*Math.max(1,Q.dpr);   /*[perf] reflection size from CSS pixels: high/ultra (tier dpr 1.25/1.5) no longer pay 1.56×/2.25× mirror fill; med/low unchanged*/
   ensureReflFB(Math.max(2,Math.floor(w/rq)),Math.max(2,Math.floor(h/rq)));if(!RFL.ok)return;
   const saveVP=VP,savePos=S.cam.pos,M=RFL.M||(RFL.M=new Float32Array(16));M.set(VP);for(let k=4;k<8;k++){M[k+8]+=2*wl*M[k];M[k]=-M[k]}
   VP=M;S.cam.pos=[savePos[0],2*wl-savePos[1],savePos[2]];CLIPY=wl;extractPlanes(VP);
@@ -6077,7 +6085,7 @@ function invert(m){const o=new Float32Array(16);const a00=m[0],a01=m[1],a02=m[2]
 // GPU timing. A context allows ONE running TIME_ELAPSED query: either the whole-frame query below (always on, feeds the governor), or — while the
 // profiler of src/xx/37-gpuprof.js is on (GPM.on) — its chain of segments, where gpm(id) closes the running one and opens the next. Never both.
 // gpm ids: 0 shadow · 1 reflection · 2 opaque · 3 trees · 4 grass · 5 sky · 6 water · 7 effects · 8 post · -1 end of the frame
-const GPM={on:false,mark:null},gpm=i=>{if(GPM.on)GPM.mark(i)};
+const GPM={on:false,mark:null},gpm=i=>{if(GPM.on)GPM.mark(i);if(ULT.heavy)gl.flush()};   /*[XX ultra] a slow GPU gets the frame pass by pass: Windows resets a driver whose single packet takes about 2 s*/
 const gq={pending:[],last:null,run:false};
 function gpuBegin(){if(!timerExt||GPM.on||gq.pending.length>3)return null;const q=gl.createQuery();gl.beginQuery(timerExt.TIME_ELAPSED_EXT,q);gq.run=true;return q}
 function gpuEnd(q){gq.run=false;if(q){gl.endQuery(timerExt.TIME_ELAPSED_EXT);gq.pending.push(q)}}
@@ -6194,9 +6202,11 @@ const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:n
   ring:new Float32Array(150),rn:0,ri:0,win:0,hold:0,p50:16.7,p90:16.7,mean:16.7,miss:0,bad:0,stable:0,vsync:0,
   probe:null,fail:[],run:null,block:0,t:0,lastChange:0,hist:[],why:''};
 // [perf] The player's fixed 算繪解析度 is an upper limit while the governor works (it used to replace the rung's scale: the last rungs then saved next to nothing); with the governor off it is exact.
-const aqScale=r=>{const o=AQ.scaleOverride,s=AQ_RUNGS[r].scale;return o==null?s:AQ.on?Math.min(o,s):o};
-function aqRung(r,why){r=clamp(r|0,0,AQ_RUNGS.length-1);const R=AQ_RUNGS[r],prevScale=AQ.scale;
-  AQ.rung=r;AQ.lvl=R.lvl;AQ.reflDiv=R.refl;AQ.msaa=R.msaa;AQ.ao=R.ao;AQ.grass=R.gd;AQ.lod=R.lod;AQ.lite=R.lite||0;AQ.sm=R.sm;SM.every=R.sm||(XW?2:1);AQ.lastChange=time;AQ.stable=0;AQ.bad=0;
+const aqScale=r=>{let o=AQ.scaleOverride;const s=AQ_RUNGS[r].scale;if(o==null)return s;if(o>1&&!ultra())o=1;return AQ.on?Math.min(o,s):o};
+// [XX ultra] ULT.auto = the governor the player asked for; AQ.on = whether it works. At 極 chosen by hand it never does: rung 0 for good, everything that follows AQ.on / AQ.rung / AQ.lvl stays full.
+function ultSync(){const u=ultra();if(!u&&!ULT.was||u&&ULT.was&&!AQ.on)return;ULT.was=u;ULT.heavy=false;AQ.on=ULT.auto&&!u;AQ.mode=AQ.on?'auto':'off';AQ.probe=null;AQ.run=null;AQ.slow=0;AQ.tierRun=0;aqRung(0,'ultra');aqResetWindow(2);const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}}
+function aqRung(r,why){r=ultra()?0:clamp(r|0,0,AQ_RUNGS.length-1);const R=AQ_RUNGS[r],prevScale=AQ.scale;
+  AQ.rung=r;AQ.lvl=R.lvl;AQ.reflDiv=ultra()?1:R.refl;AQ.msaa=R.msaa;AQ.ao=R.ao;AQ.grass=R.gd;AQ.lod=R.lod;AQ.lite=R.lite||0;AQ.sm=R.sm;SM.every=R.sm||(XW?2:1);AQ.lastChange=time;AQ.stable=0;AQ.bad=0;
   AQ.hist.push([+time.toFixed(1),r,why||'']);if(AQ.hist.length>40)AQ.hist.shift();
   AQ.rn=0;AQ.ri=0;AQ.win=0;AQ.hold=.35;   /*fresh window after every change; the first frames after it pay for new render targets*/
   const sc=aqScale(r);if(sc!==prevScale){AQ.scale=sc;resize()}}   /*the MSAA count is picked up by ensureSceneFB*/
@@ -6208,7 +6218,7 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // rungs as the measured GPU time asks for. Comfortable for a while → one rung up on probation; a failed probation doubles the wait before the next try.
 // Frames that are late although the GPU is idle (a 50 Hz screen, a busy CPU) are no reason to go down: known from the GPU timer, or, where the browser
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
-function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;
+function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();ULT.heavy=ultra()&&ms>(ULT.heavy?50:80);
   /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
   if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&(XX.paused||XX.worldOff))&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
     if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;
@@ -6241,7 +6251,7 @@ function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;
   AQ.stable+=.5;const to=AQ.rung-1,want=g!=null?g*cost(to)/cost(AQ.rung):null,F=AQ.fail[to]||0;
   // the timer says there is room → soon; it says there is none → still try now and then (an idle GPU runs at a low clock and looks busier than it is)
   if(AQ.stable>=(want==null?Math.max(6,F):want<T*.72?3:want<T*.88?Math.max(4,F):Math.max(25,F*2))){const from=AQ.rung;aqRung(to,'probe');AQ.probe={from,to,t:AQ.t}}}
-$('cAuto').addEventListener('change',e=>{AQ.on=e.target.checked;AQ.mode=AQ.on?'auto':'off';if(!AQ.on)aqRung(0,'off')});
+$('cAuto').addEventListener('change',e=>{ULT.auto=AQ.on=e.target.checked;AQ.mode=AQ.on?'auto':'off';if(!AQ.on)aqRung(0,'off');ultSync()});
 $('aqT').addEventListener('change',e=>{AQ.target=1000/+e.target.value;aqResetWindow(1)});
 // Render pixels: device-pixel ratio × tier dpr × governor scale. [perf] pixel budget per tier: on HiDPI screens the DPR supersampling is
 // capped (never below one pixel per CSS pixel × tier dpr, so DPR-1 screens are unchanged); scale quantised to 1/32, so resizes do not jitter.
@@ -6381,13 +6391,18 @@ function fsrPresent(){
 // canvas / internal size. Output = native (dpr-capped, ≤ ~4K px); internal = output × mode ratio, capped by the tier's PX_BUDGET (the budget
 // limits the INTERNAL pixel count — the real cost — so on a tight budget FSR just upscales more instead of fighting the tier), then × the
 // governor's AQ.scale (the user's manual 算繪解析度 too), never above the chosen ratio, floored at FSR_FLOOR of the output.
+// [XX ultra] render pixels per CSS pixel at 極: every real pixel of the screen (device pixel ratio up to 2.25: phones had that before), half as many again on screens below that (as 極 always had), at most
+// ULT.px. No PX_BUDGET. A rest that is nearly the screen's own grid is snapped to it: an odd 1.03 would only blur.
+function ultD(css,dpr,k){const real=Math.min(dpr,ULT.dpr),V=gl.getParameter(gl.MAX_VIEWPORT_DIMS),lim=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)),
+    top=Math.min(Math.max(Math.sqrt((k>1?ULT.pxHand:ULT.px)/css),Math.min(real,Math.sqrt(ULT.pxHand/css))),Math.min(lim,V[0])/innerWidth,Math.min(lim,V[1])/innerHeight),q=x=>Math.floor(x*32)/32,snap=d=>d>=real&&d<real*1.12?real:q(d);
+  return snap(Math.min(snap(Math.min(Math.max(real,Math.min(real*ULT.ss,2)),top))*k,top))}
 function fsrResize(css){
   FSR.on=false;if(!(FSR.k<1)||FSR.bad||!XXG())return false;
-  const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);
+  const ul=ultra(),dpr=Math.min(devicePixelRatio||1,IS_TOUCH&&!ul?1.5:2);
   let dO=Math.min(dpr,Math.sqrt(FSR_OUT_MAX/css)),di=dO*FSR.k;const B=(PX_BUDGET[qName]||2.6)*1e6;
-  if(css*di*di>B)di=Math.sqrt(B/css);
-  {let d0=dpr*Q.dpr;if(css*d0*d0>B)d0=Math.max(Math.min(d0,Q.dpr),Math.sqrt(B/css));di=Math.min(di,d0)}   // never render more internal pixels than 關 would at this tier
-  dO=Math.min(dO,di/FSR_MIN);dO=Math.round(dO*32)/32;di=Math.min(di,dO*FSR.k);const d1=di;di*=AQ.scale;di=Math.max(di,dO*Math.min(FSR_FLOOR,FSR.k*.7));di=Math.round(di*64)/64;
+  if(!ul&&css*di*di>B)di=Math.sqrt(B/css);
+  if(!ul){let d0=dpr*Q.dpr;if(css*d0*d0>B)d0=Math.max(Math.min(d0,Q.dpr),Math.sqrt(B/css));di=Math.min(di,d0)}   // never render more internal pixels than 關 would at this tier
+  dO=Math.min(dO,di/FSR_MIN);dO=Math.round(dO*32)/32;di=Math.min(di,dO*FSR.k);const d1=di;di*=Math.min(1,AQ.scale);di=Math.max(di,dO*Math.min(FSR_FLOOR,FSR.k*.7));di=Math.round(di*64)/64;
   const ow=Math.max(320,Math.floor(innerWidth*dO)),oh=Math.max(200,Math.floor(innerHeight*dO));
   if(canvas.width!==ow)canvas.width=ow;if(canvas.height!==oh)canvas.height=oh;
   FSR.ow=ow;FSR.oh=oh;FSR.w=Math.min(ow,Math.max(256,Math.floor(innerWidth*di)));FSR.h=Math.min(oh,Math.max(1,Math.round(FSR.w*oh/ow)));AQ.px=di;AQ.real=di/d1;FSR.on=true;return true}
@@ -6399,7 +6414,9 @@ if(typeof window.XX==='object'&&window.XX){
   // XX.fsr.set('off'|'quality'|'balanced'|'perf') · .get() · .state() → {mode,k,on,bad,why,w,h,ow,oh,sharp}
   XX.fsr={set:fsrSet,get:()=>FSR.mode,modes:()=>Object.keys(FSR_MODES),ratio:m=>FSR_MODES[m],setSharp:v=>{FSR.sharp=clamp(+v||0,0,2)},
     state:()=>({mode:FSR.mode,k:FSR.k,on:FSR.on,bad:FSR.bad,why:FSR.why,w:rndW(),h:rndH(),ow:canvas.width,oh:canvas.height,sharp:FSR.sharp})}}
-function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css))return;const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);let d=dpr*Q.dpr;
+function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css))return;
+  if(ultra()){const D=devicePixelRatio||1,d1=ultD(css,D,1),d=Math.max(ultD(css,D,AQ.scale),Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;AQ.real=d/d1;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d));return}
+  const dpr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);let d=dpr*Q.dpr;
   const B=(PX_BUDGET[qName]||2.6)*1e6;if(css*d*d>B)d=Math.max(Math.min(d,Q.dpr),Math.sqrt(B/css));d=Math.round(d*32)/32;
   const d1=d;d=Math.max(d*AQ.scale,Math.min(1,256/innerWidth),Math.min(1,160/innerHeight));AQ.px=d;AQ.real=d/d1;   /*what the floors left of AQ.scale: readouts show this*/canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d))}   // the floor keeps the aspect: a width clamped alone squeezed the picture on upright phones
 // [XX] governor / render-scale API (the HUD settings show and override it)
@@ -6407,18 +6424,18 @@ function resize(){const css=Math.max(1,innerWidth*innerHeight);if(fsrResize(css)
 //  XX.autoState() → {on,mode,rung,rungs,lvl,label,quality,scale,px,refl,smEvery,msaa,p50,p90,miss,vsyncHz,budgetMs,gpuMs,probing,override}
 //  XX.setRenderScale(s|null) manual render scale .5…1 (null = governor/rung decides; an upper limit while the governor is on); XX.autoRungs() → rung labels
 if(typeof window.XX==='object'&&window.XX){
-  XX.setAuto=(mode,rung)=>{mode=mode==='off'||mode===false?'off':mode==='fixed'?'fixed':'auto';AQ.mode=mode;AQ.on=mode==='auto';
+  XX.setAuto=(mode,rung)=>{mode=mode==='off'||mode===false?'off':mode==='fixed'?'fixed':'auto';ULT.auto=mode==='auto';if(ultra())mode='off';AQ.mode=mode;AQ.on=mode==='auto';
     if(mode==='off')aqRung(0,'off');else if(mode==='fixed')aqRung(rung==null?AQ.rung:rung,'fixed');else aqResetWindow(1);aqRescale();
     try{const cb=$('cAuto');if(cb)cb.checked=AQ.on}catch(e){}return AQ.mode};
-  XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,label:R.label+' · 解析度 '+Math.round(AQ.real*100)+'%',quality:qName,
+  XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,ultra:ultra(),want:ULT.auto,label:(ultra()?'極 · 不自動降低':R.label)+' · 解析度 '+Math.round(AQ.real*100)+'%',quality:qName,
     scale:AQ.scale,real:AQ.real,px:AQ.px,refl:AQ.reflDiv,smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
     mean:+AQ.mean.toFixed(2),jsMs:AQ.js==null?null:+AQ.js.toFixed(2),late:AQ.why,grass:AQ.grass,lod:AQ.lod,ao:AQ.ao,vsyncHz:null,budgetMs:+AQ.target.toFixed(2),gpuMs:gq.last,probing:!!AQ.probe,override:AQ.scaleOverride}};
   const aqRescale=()=>{const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}return AQ.scale};
-  XX.setRenderScale=s=>{AQ.scaleOverride=s==null||!isFinite(s)?null:clamp(Math.round(+s*20)/20,.5,1);return aqRescale()};
+  XX.setRenderScale=s=>{AQ.scaleOverride=s==null||!isFinite(s)?null:clamp(Math.round(+s*20)/20,.5,1.5);   /*above 1 only counts at 極 (aqScale)*/return aqRescale()};
   XX.autoRungs=()=>AQ_RUNGS.map(r=>r.label);
 }
 addEventListener('resize',resize);
-function setQuality(n){qName=n;Q=QUALITY[n];if(SM.fb)initTreeSM();document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===n));resize()}
+function setQuality(n){qName=n;Q=QUALITY[n];ultSync();if(SM.fb)initTreeSM();document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===n));resize()}
 document.querySelectorAll('#qSeg button').forEach(b=>b.addEventListener('click',()=>setQuality(b.dataset.q)));
 const bindR=(id,fn,fmt)=>$(id).addEventListener('input',e=>{const v=+e.target.value;fn(v);$(id+'V').textContent=fmt(v)});
 bindR('gH',v=>S.gH=v,v=>v.toFixed(2)+' m');bindR('gD',v=>S.gD=v,v=>Math.round(v*100)+'%');bindR('gW',v=>S.gW=v,v=>v.toFixed(2)+'×');
