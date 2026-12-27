@@ -73,7 +73,7 @@ function marks() {
 }
 function zones() {
   const L = [], seen = [], up = V.id === 'sect'; for (const z of (XX.world && XX.world.zones) || []) {
-    if (/_gate$/.test(z.id) || z.id === 'qz_plain' || !z.name) continue; const x = z.r ? z.x : (z.x0 + z.x1) / 2, zz = z.r ? z.z : (z.z0 + z.z1) / 2, q = XX.qingming; if (up === !!(q && q.inPlain(x, zz))) continue;
+    if (/_gate$/.test(z.id) || z.field || z.id === 'qz_plain' || !z.name) continue; const x = z.r ? z.x : (z.x0 + z.x1) / 2, zz = z.r ? z.z : (z.z0 + z.z1) / 2, q = XX.qingming; if (up === !!(q && q.inPlain(x, zz))) continue;
     if (seen.some(s => s.name === z.name && hyp(s.x - x, s.z - zz) < 260)) continue; seen.push({ name: z.name, x, z: zz });
     L.push({ z, name: z.name, x, zz, r: z.r || Math.min(z.x1 - z.x0, z.z1 - z.z0) / 2, kind: z.kind, lv: !z.safe && z.lv ? lv(z) : '', flag: HEAD.has(z.id) });
   } return L;
