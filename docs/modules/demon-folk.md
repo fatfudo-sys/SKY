@@ -67,3 +67,5 @@ F.cast[kind]        // 身子的 model 名；F.bodies[model] = { P, style, scale
 `F.styles[style]`：`i` 站、`a` 戒備、`r` 跑、`k[招式 anim]` = [蓄, 途中, 出]。寫的是「手在哪、兵器指哪」（站直時的公尺座標，跟著胸口轉），手臂由兩節 IK 解。
 胸口轉了 θ，要兵器指正前方，方向就得寫 (sin θ, …, cos θ)。`g` = 左手握在桿上離右手多遠；離左肩超過 .5 公尺就搆不到。
 招式的進度只看 `A.pull / A.hit`，改姿勢不會改預警時間。燈、幡、流蘇用 `F.ik.plumb`，不管人怎麼動都直垂。
+
+血獒、頭獒、赤鱗貙、血鬃彘，飼獸使帶獸、獸欄坪開欄：見 `docs/modules/demon-beasts.md`。

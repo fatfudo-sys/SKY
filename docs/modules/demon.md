@@ -119,3 +119,5 @@
 ## 人
 
 教眾、提燈、執幡、血符師、血衛等人物在 `99-rz-mz-a*.js`，另有一頁：[demon-folk.md](demon-folk.md)。
+
+獸欄坪石籠的鐵柵與籠裡的獸在 `99-rz-mz-b4-pens.js`，見 `docs/modules/demon-beasts.md`。
