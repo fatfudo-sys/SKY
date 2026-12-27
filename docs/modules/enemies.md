@@ -213,3 +213,66 @@ API: `XX.qzBeasts { tune, types, drops, behind(e, x, z), breakGuard(e), under(e)
 Hooks marked `[remnant]`: 70 `attack.lay(e, base, foe, strikes)` (push extra strikes; they are cancelled with the attack), `T.phases` with two thresholds, `T.phaseEl` (such a boss keeps its own rim colour in the last phase, no red), one `phaseBanner` pair per phase, `zonePop.bossP`; 60 `e.beforeDeath(o)` (and `tickStatusList` stops when a tick wiped the list). `spawnGroup` cuts a pack to what `zonePop.maxOf` still allows. 99-qz-beasts exports `rock` (the ape's boulder).
 Drops: 古劍殘片 .4 / 噬靈鱗粉 .45 / 血河令 .38 / 雷紋鹿角 .4 / 青竹靈玉礦 .5 and 雷擊千年桃木心 .35 / the boss: 紫霄麟甲 always, 雷紋鹿角 .6, 紫霄神雷精魄 .35, one of `tr_10` `tr_12`, and .35 for one of `mj_moonice` `mj_corefire`. Recipes `alc_27`, `alc_28` (pill_07 without the two secret-realm herbs), `frg_29`, `frg_30`. Pictures in 86-f, 妖核 innates in 99-yaohe.
 API: `XX.qzRemnant { tune, types, drops, pillars(e), breakGuard(e), isHeap(e), night(), zones() }`.
+
+## [dense] How many, how fast: `src/xx/70-z-dense.js`
+
+One rule for every monster area, also those added later: it applies to any zone with `zonePop[id].cap > 0`. Nothing has to be registered.
+
+| while a player is inside or within 25 m | value (`XX.dense.tune`) |
+|---|---|
+| places | cap × 1.8 (low quality, phone, automatic quality step ≥ 3: × 1.35), at least 9 (8) |
+| return | a quarter of the old time, 10–20 s |
+| round the player | every .5 s; fewer than 7 / 7 / 6 / 5 (ultra / high / med / low) within 36 m → a group appears 20–40 m away, out of view (in view only from 30 m). Area full: an idle monster more than 48 m away that nobody sees is taken back; if there is none, up to 4 (low: 1) over the cap |
+| all together | 54 high, 44 med, 32 low, 30 phone; 40 near the demon citadel (`mz_*`, `guard(id)`) |
+| elites | not more than before: each elite that falls starts its old return time, and until that is over the area is refilled with ranks 0–2 |
+| fairness | at most 3 monsters of an area wind up or strike at the same player at once (`turn`; 2 when more than 4 stand round the player); `aggroCap` 8 now also holds for pack assistance; no group appears during 4 s after a respawn or leaving a room (2.5 s after a teleport), while meditating, hidden, in a safe place, or with 5 already in the fight |
+| extra monsters | stones × .6, 40 % drop no equipment or cores |
+
+Not touched: hare meadows, bosses and their timing, `cap: 0` zones (the citadel posts its own guards), zones held empty by a quest (`pop.suppress`), mortals, players more than 4 levels (P) too weak.
+Per zone: `zonePop[id].dense = false` or `{more, lite, back, near, turn, ring: [min, max], seenD, gap}`. `pop.power(p, type)` sets the level of each spawn, `pop.maxRank` limits ranks.
+Online: only the host of a zone spawns (93-netmob unchanged); it looks round up to three players in the zone.
+API `XX.dense {on, tune, limit, cap(zone, pop), count(), guard(id), info()}`. `XX.dense.on = false` = the old behaviour.
+
+Measured with the real spawner (`tools/test-spawn.mjs --measure 1` on the old and the new build, low quality, one dummy that walks 6.5 m/s and needs 2.4 s per monster):
+
+| area | alive within 40 m, average (fewest): before → after | kills per minute | seconds of 90 with nothing to fight |
+|---|---|---|---|
+| 林口 | 1.4 (0) → 6.3 (4) | 5.3 → 14.7 | 31 → 0 |
+| 青冥林 | 3.5 (0) → 7 (4) | 12 → 14.7 | 0 → 0 |
+| 古林深處 | 2.8 (0) → 7.8 (4) | 4.7 → 12.7 | 20.7 → 0 |
+| 靈竹林 | 2.8 (0) → 6 (4) | 9.3 → 12 | 0 → 0 |
+| 碧玉湖 | 1.5 (0) → 5.6 (2) | 4 → 13.3 | 32.8 → 0 |
+| 落霞楓谷 | 0.7 (0) → 5.5 (3) | 4 → 17.3 | 53.4 → 0 |
+| 寒潭 | 1.8 (0) → 5.8 (3) | 6.7 → 14.7 | 33.3 → 0 |
+| 劍冢古道 | 1.8 (0) → 5 (3) | 4.7 → 13.3 | 4.7 → 0 |
+| qz_forest | 2 (0) → 5.9 (4) | 5.3 → 15.3 | 42.8 → 0 |
+| qz_mine | 1.8 (0) → 6 (4) | 4 → 12.7 | 60.2 → 0 |
+| qz_danxia | 0.5 (0) → 5 (1) | 1.3 → 12.7 | 62 → 0 |
+| qz_beast_valley | 1.1 (0) → 5.2 (3) | 5.3 → 15.3 | 31.5 → 0 |
+| all twelve | 1.8 → 5.9 | 5.5 → 14.1 | |
+
+Ten monsters killed at once: five are back within 40 m after 3 / 4.5 / 1.5 s (青冥林 / 靈竹林 / qz_forest); before, not within 40 s.
+
+## [pest] Mutated field pests: `99-s-pest-1-kinds.js`, `99-s-pest-2-infest.js`, bodies `75-p-mob-pest-*.js`
+
+| type | name | fights |
+|---|---|---|
+| `fd_huang` | 銅翅稻蝗 | packs of 3–4; crouches with lifted wing cases (.75 s), then leaps 6 m; snip |
+| `fd_e` | 蝕月螟蛾 | hovers 1.2 m, keeps 5–8.5 m away; slow dust shot, dust circle when approached |
+| `fd_que` | 赤目禾雀 | pecks on the ground until it is roused; climbs to 3 m (.95 s), dives along a 7.5 m line |
+| `fd_shu` | 掘根田鼠 | digs in, mound runs to the target (never more than 2 s below), circle r 1.7 for .85 s, comes up |
+| `fd_zhu` | 裂畦泥豬 | charge line 9 m (1.05 s), mud slam circle r 2.9, slow; at most 2 |
+
+Extra state on the entity: `lift`, `burrow`, `arrive` (1 → 0: flies down, hops or digs itself out instead of appearing), `fleeT`, `noJoin` (does not answer a call for help).
+
+Areas (`XX.pest.areas`): `f_sect` 雲夢靈藥園, `f_qzp` 青州平疇, `f_qzt` 雲階梯田. Points come from `XX.fields.spawnPts(field)`; feet stand on `XX.fields.ground`. Without that file stand-in outlines are used. Another area:
+
+```js
+XX.pest.addArea({ id, name, spots: () => [[x, z], …], x, z, r, lv: [a, b], cap, wave: [high, low], total, back, mix: [[type, weight, {night, minP}]], maxOf, gift: { stones, items: [[id, n]] }, thanks });
+```
+
+`f_sect` is entered early, so: nothing before joining or as a mortal, level = the player's − .6 (1–9), damage × .68 (`atk`), no 泥豬 below P 4 (`{from: 4}` in `mix`), ranks 0–2, notices at 5 m, at most 2 strike and about 3 chase, leash 16 m.
+除害: 20 s after a player arrives, then 150–240 s after the last one; three waves, 12 / 18 / 22 kills. At the count the rest flee and everyone with 2 kills is paid (three times a day in full, later 30 % and no items). Left alone it ends by itself. `start(id)`, `stop(id)`, `state(id)`; events `pestStart(id)`, `pestEnd(id, done)`; save key `fieldPest`.
+Online: the zone host counts and sends `['fp', area, phase, n, total]` inside `en.v` (old clients skip it).
+
+Test: `node tools/test-spawn.mjs [--parts areas,refill,rules,pest]`.

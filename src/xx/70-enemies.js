@@ -256,7 +256,7 @@ function statsOf(type, p, elite) {
 // [integration] structures: stand on arch decks (altar dais, bridges, stepped flights) instead of clipping through them
 const archY = (x, z, h) => { const A = XX.arch, g = A && A.groundAt; if (!g) return h; let a = null; try { a = g(x, z, h + 1.6); } catch (err) { a = null; } return a != null && a > h ? a : h; };
 const swimY = (x, z) => (W.lowerAt && W.lowerAt(x, z) && typeof waterH === 'function' ? waterH(x, z) : 0) - .35;   // [青州] the lower world has its own water level
-const feetY = (t, x, z) => { if (t.guest) return t.guest.foot(x, z); let h = hAt(x, z); const wy = t.swim ? swimY(x, z) : 0; if (t.swim && h < wy) h = wy; else h = archY(x, z, h); return h + (t.hover || 0); };
+const feetY = (t, x, z) => { if (t.guest) return t.guest.foot(x, z); if (XX.fields && XX.fields.ground) { const g = XX.fields.ground(x, z); if (g != null) return g + (t.hover || 0); } let h = hAt(x, z);      /* [pest] 田裡踩的是泥面與田埂，不是地形方格 */ const wy = t.swim ? swimY(x, z) : 0; if (t.swim && h < wy) h = wy; else h = archY(x, z, h); return h + (t.hover || 0); };
 // spawn points must stay clear of buildings (XX.arch.buildings: {x,z,r})
 function inBuilding(x, z, pad) { const A = XX.arch, B = A && A.buildings; if (!B) return false; for (let i = 0; i < B.length; i++) { const b = B[i], rr = (b.r || 2) + (pad || 0), dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz < rr * rr) return true; } return false; }
 // can an enemy of type t stand at (x,z)? fromH = current terrain height (slope test), or null
@@ -447,7 +447,7 @@ function onDeath(o) {
   e.expGiven = ex; e.stonesGiven = stn;
   let exS = ex; try { if (ex > 0) { const g = RL ? RL.gain(ex, e.boss ? 'boss' : 'kill', RL.styleOf ? RL.styleOf(e.hitSk) : null) : C.gainExp(ex); if (!(g > 0)) exS = 0; else if (RL) exS = g; } if (stn > 0 && C.addStones) C.addStones(stn); else if (stn > 0) PL.stones = (PL.stones || 0) + stn; } catch (err) { XX.logErr('enemies.reward', err); }
   try { if (stn > 0) XX.ui.floatText(e.x, e.y + e.h * .6, e.z, '靈石 +' + stn, '#ffe9a0', .85); if (exS > 0) XX.ui.floatText(e.x, e.y + e.h * .6 + .45, e.z, '修為 +' + exS, '#d9c8ff', .85); } catch (err) { /* hud missing */ }
-  const zs = e.zone && ZST[e.zone]; if (zs && !e.summon && !e.boss) zs.pending.push(now() + (e.elite ? max(T.respawnElite, e.respawnT || 0) : (e.respawnT || T.respawn)) * (.8 + rnd() * .4));
+  const zs = e.zone && ZST[e.zone]; if (zs && !e.summon && !e.boss) zs.pending.push(now() + (DN ? DN.back(e, zs) : e.elite ? max(T.respawnElite, e.respawnT || 0) : (e.respawnT || T.respawn)) * (.8 + rnd() * .4));      // [dense] 70-z-dense.js
   if (e.boss) bossDied(e);
   if (typeof spawnPart === 'function') deathMotes(e, 10);
 }
@@ -468,7 +468,7 @@ function deathMotes(e, n) {
 // ===============================================================================================================
 // [XX mp] FOE = whom the monster being updated is after: the local player (P) or, online, another player (93-netmob picks).
 // NET = XX.netmob once it is loaded (hooks: on, target, attack, cancel, gone, died, zone, own, back).
-let FOE = P, NET = null;
+let FOE = P, NET = null, DN = null;      // DN = XX.dense (70-z-dense.js): how many monsters a place holds, how fast they return, who may strike now
 const tgDead = () => FOE === P ? PL.dead || XX.state === 'dead' : !!FOE.dead;
 const tgHid = () => FOE === P && !!PL.stealth;
 function playerValid(e, range) {
@@ -485,8 +485,8 @@ function setAggro(e, assist) {
   XX.emit('enemyAggro', e);
   if (e.boss) bossEngage(e);
   if (assist) for (let i = 0; i < LIVE.length; i++) {
-    const o = LIVE[i];
-    if (o !== e && o.alive && !o.aggro && !o.passive && o.state !== 'return' && (o.type === e.type || o.T.assist || o.owner === e || e.owner === o) && hyp(o.x - e.x, o.z - e.z) < T.assistR) setAggro(o, false);
+    const o = LIVE[i]; if (DN && inCombat >= T.aggroCap && o.owner !== e && e.owner !== o) continue;      // [dense] a crowded place: no more than aggroCap join in
+    if (o !== e && o.alive && !o.aggro && !o.passive && !o.noJoin && o.state !== 'return' && (o.type === e.type || o.T.assist || o.owner === e || e.owner === o) && hyp(o.x - e.x, o.z - e.z) < T.assistR) setAggro(o, false);
   }
 }
 function cancelAttack(e) {
@@ -516,6 +516,7 @@ function moveToward(e, gx, gz, speed, dt, noTurn) {
 
 const CAND = new Float32Array(8);
 function pickAttack(e) {
+  if (DN && !DN.turn(e, FOE, now())) return null;      // [dense] 輪到牠才出手
   const A = e.T.attacks, tm = now(); let tot = 0;
   for (let i = 0; i < A.length; i++) {
     const a = A[i]; CAND[i] = 0;
@@ -914,8 +915,8 @@ function pickType(pop, zid) {
   let r = rnd() * tot; for (const m of mix) if (okT(m)) { r -= m[1]; if (r <= 0) return m[0]; }
   return null;
 }
-function zonePoint(z, minD) {
-  let best = null;
+function zonePoint(z, minD, ring) {
+  let best = null; if (ring) return DN.ringPoint(z, ring);
   for (let k = 0; k < 8; k++) {
     let p = null;
     if (z.kind === 'meadow') { const a = rnd() * TAU, d = Math.sqrt(rnd()) * z.r, x = z.x + cos(a) * d, zz = z.z + sin(a) * d; p = canStand(TYPES.yetu, x, zz, null) && !(W.isWater && W.isWater(x, zz)) && !(W.town && W.town.isTown && W.town.isTown(x, zz)) ? { x, z: zz } : null; if (!p) continue; const dd = hyp(p.x - P.x, p.z - P.z); if (dd < minD) continue; return p; }
@@ -924,24 +925,25 @@ function zonePoint(z, minD) {
     if (!p || !canStand(TYPES.qinghu, p.x, p.z, null) || inBuilding(p.x, p.z, 1.5)) continue;
     const d = hyp(p.x - P.x, p.z - P.z); if (d < minD) continue;
     if (d > 48 || !XX.sphereVisible || !XX.sphereVisible(p.x, hAt(p.x, p.z) + 1, p.z, 1.6)) return p;       // out of sight
-    best = p;
+    if (!DN || !ZPOP[z.id] || !DN.close(p.x, p.z, z, ZPOP[z.id])) best = p;      // [dense] in view: only from afar
   }
   return best;
 }
-function spawnGroup(z, pop, minD, want) {
+function spawnGroup(z, pop, minD, want, ring) {      // ring: [dense] a group for one player, somewhere round them
   const type = want || pickType(pop, z.id); if (!type) return 0;
-  const p = zonePoint(z, minD); if (!p) return 0;
+  const p = zonePoint(z, minD, ring); if (!p) return 0; const capN = DN ? DN.cap(z, pop) : pop.cap, lim = DN ? DN.limit : T.maxActive;
   const t = TYPES[type], zs = ZST[z.id], p0 = z.lv ? z.lv[0] : 1, p1 = z.lv ? z.lv[1] : p0;
   let room = 9; if (pop.maxOf && pop.maxOf[type] != null) { room = pop.maxOf[type]; for (let i = 0; i < LIVE.length; i++) if (LIVE[i].zone === z.id && LIVE[i].type === type) room--; }      // [remnant] a pack stays within maxOf too
-  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, room, pop.cap - zs.pending.length - zs.n, T.maxActive - LIVE.length) : 1;
+  const cnt = want ? 1 : t.pack > 1 ? min(t.pack - (rnd() < .3 ? 1 : 0), pop.packMax || 9, room, ring ? 3 : capN - zs.pending.length - zs.n, lim - LIVE.length) : 1;
   const mo = (pop.mix.find(m => m[0] === type) || [])[2] || null, nl = NIGHT && pop.nightLv ? pop.nightLv : 0;
   const minP = max(1, mo && mo.minP || 1), baseP = max(minP, p0 + rnd() * (p1 - p0) + nl); let made = 0;     // [realms STEP 4] P uniform in the zone range
   for (let i = 0; i < max(1, cnt); i++) {
     let x = p.x, zz = p.z;
-    if (i > 0) { const a = rnd() * TAU, d = 2 + rnd() * 2.5; x += cos(a) * d; zz += sin(a) * d; if (!canStand(t, x, zz, hAt(p.x, p.z), 5)) continue; }
+    if (i > 0) { const a = rnd() * TAU, d = 2 + rnd() * 2.5; x += cos(a) * d; zz += sin(a) * d; if (DN && DN.close(x, zz, z, pop)) { x = p.x - cos(a) * d; zz = p.z - sin(a) * d; if (DN.close(x, zz, z, pop)) continue; } if (!canStand(t, x, zz, hAt(p.x, p.z), 5)) continue; }
     const pp = clamp(baseP + (i > 0 ? (rnd() < .5 ? 0 : -.3) : 0) + (t.elite ? .5 : 0), minP, p1 + nl + (t.elite ? .5 : 0));
-    const m = spawn(type, x, zz, { p: pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) });
-    if (m) { m.nk = z.id; made++; }
+    const o = { p: pop.power ? pop.power(pp, t) : pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) }; if (DN) DN.grade(o, t, z, pop, zs, ring);
+    const m = spawn(type, x, zz, o);
+    if (m) { m.nk = z.id; if (DN) DN.made(m, zs, ring); made++; }
   }
   return made;
 }
@@ -964,7 +966,7 @@ function spawnerTick(dt) {
   if (!T.spawner) return;
   spT -= dt; if (spT > 0) return; spT = .5;
   const zones = W.zones; if (!zones || !zones.length) return;
-  const tm = now();
+  const tm = now(), lim = DN ? DN.begin(zones, tm) : T.maxActive;
   for (let zi = 0; zi < zones.length; zi++) {
     const z = zones[zi], pop = ZPOP[z.id]; if (!pop || z.r == null && !z.pick) continue;      // 方形區域要自己會挑點（礦洞）
     const zs = ZST[z.id] || (ZST[z.id] = { n: 0, pending: [], filled: false, t: 0 });
@@ -973,15 +975,16 @@ function spawnerTick(dt) {
     if (d > T.activeRange) { if (zs.n === 0 && d > T.activeRange + 30) zs.filled = false; continue; }
     if (pop.boss && !(BOSSES[z.id] && BOSSES[z.id].alive) && tm - (BOSS_DEAD[z.id] != null ? BOSS_DEAD[z.id] : -1e9) > (pop.bossRespawn ? T[pop.bossRespawn] : T.respawnBoss)) spawnBoss(z, pop);
     for (let i = zs.pending.length - 1; i >= 0; i--) if (zs.pending[i] <= tm) zs.pending.splice(i, 1);
-    if (zs.filled && pop.cap && tm >= (zs.qt || 0) && LIVE.length < T.maxActive) {        // [saga] a quest asks for a kind that is rare here
+    if (zs.filled && pop.cap && tm >= (zs.qt || 0) && LIVE.length < lim) {        // [saga] a quest asks for a kind that is rare here
       zs.qt = tm + 3; let q = null; try { q = XX.enemySys.wanted ? XX.enemySys.wanted() : null; } catch (err) { XX.logErr('enemies.wanted', err); }
       if (q) for (const m of pop.mix) if (q.indexOf(m[0]) >= 0 && !(m[2] && m[2].night && !NIGHT)) { let c = 0; for (const e of LIVE) if (e.type === m[0] && e.zone === z.id && e.alive) c++; if (c < 2) { spawnGroup(z, pop, T.minSpawnDist, m[0]); break; } }
     }
-    const want = pop.cap - zs.pending.length;
+    const want = (DN ? DN.cap(z, pop) : pop.cap) - zs.pending.length;
     if (!pop.cap) continue;
     if (pop.suppress) { let sup = false; try { sup = !!pop.suppress(); } catch (err) { sup = false; } if (sup) continue; }   // [realms] RC-4 (85: 林口 while a mortal fetches the crate)
-    if (!zs.filled) { let guard = 0; while (zs.n < want && LIVE.length < T.maxActive && guard++ < pop.cap * 2) spawnGroup(z, pop, pop.meadow ? pop.tune.minSpawnDist : 18); zs.filled = true; }
-    else if (zs.n < want && LIVE.length < T.maxActive && tm >= zs.t) { const made = spawnGroup(z, pop, (pop.tune && pop.tune.minSpawnDist) || T.minSpawnDist, zs.next); if (made) zs.next = null; zs.t = tm + (made ? T.spawnEvery : .6); }      // [remnant] zs.next: the kind that takes the next free place
+    if (!zs.filled) { let guard = 0; while (zs.n < min(want, pop.cap) && LIVE.length < lim && guard++ < pop.cap * 2) spawnGroup(z, pop, pop.meadow ? pop.tune.minSpawnDist : 18); zs.filled = true; }
+    else if (DN && DN.near(z, pop, zs, tm)) continue;                       // [dense] too little round the player: a group comes there first
+    else if (zs.n < want && LIVE.length < lim && tm >= zs.t) { const made = spawnGroup(z, pop, DN ? DN.minD(z, pop) : (pop.tune && pop.tune.minSpawnDist) || T.minSpawnDist, zs.next); if (made) zs.next = null; zs.t = tm + (made ? (DN ? DN.every(z) : T.spawnEvery) : .6); }      // [remnant] zs.next: the kind that takes the next free place
   }
 }
 
@@ -1477,6 +1480,7 @@ const API = XX.enemySys = {
     act(e, dt, tg) { FOE = tg || P; try { think(e, dt); } finally { FOE = P; } },
     attack(e, i, quick, tg) { const a = e.T.attacks[i]; if (!a) return; FOE = tg || P; try { e.dist = hyp(FOE.x - e.x, FOE.z - e.z); startAttack(e, a, quick); } finally { FOE = P; } },
     aimed(e, tg, fn) { const t = FOE; FOE = tg; try { return fn(); } finally { FOE = t; } },
+    set dense(d) { DN = d; }, spawnGroup, inBuilding,      // [dense]
     canStand,      // [beasts]
     move: moveToward,      // [intrude]
     cancel: cancelAttack, setAggro, settle, bossSetPhase, bossEngage,
