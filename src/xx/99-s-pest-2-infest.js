@@ -30,17 +30,19 @@ function spots(a) {
   if (!L || !L.length) { const poly = STAND[a.field]; if (!poly) return a.pts = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of poly) { x0 = min(x0, p[0]); x1 = max(x1, p[0]); z0 = min(z0, p[1]); z1 = max(z1, p[1]); } L = []; const s = max(4, Math.sqrt((x1 - x0) * (z1 - z0) / 160)); for (let x = x0 + 2; x < x1 - 1; x += s) for (let z = z0 + 2; z < z1 - 1; z += s) if (inside(poly, x, z)) L.push([x + (rnd() - .5) * s * .6, z + (rnd() - .5) * s * .6]); }
   return a.pts = L;
 }
+// 腳邊長著靈草的點先不要：採草的人不必老在蟲獸腳下伸手
+const herbNear = (a, x, z, m) => { const W = XX.wildHerbs; if (!W) return false; for (const q of W.seats) if (q.a === a.field && (q.st === 'on' || q.st === 'grow') && hyp(q.n.x - x, q.n.z - z) < m) return true; return false; };
 function addArea(o) {
   const a = AREAS[o.id] = Object.assign({ lv: [2, 4], cap: 8, wave: [12, 9], total: 18, back: 10, near: 7, ring: [13, 36], seenD: 17, gap: 3, leash: 20 }, o);
   a.zone = { id: a.id, name: a.name, kind: 'wild', x: a.x, z: a.z, r: a.r, lv: a.lv, prio: 3, pest: true, qz: !!a.qz,
-    pick(rr, tries) { const L = spots(a), R = rr || rnd; for (let i = 0; i < (tries || 6) && L.length; i++) { const p = L[Math.floor(R() * L.length) % L.length], x = p[0] + (R() - .5), z = p[1] + (R() - .5); if (N.canStand(ES.types.fd_huang, x, z, null)) return { x, y: hAt(x, z), z }; } return null; } };
+    pick(rr, tries) { const L = spots(a), R = rr || rnd; const T = tries || 6, hg = a.herbGap || 5; for (let i = 0; i < T && L.length; i++) { const p = L[Math.floor(R() * L.length) % L.length], x = p[0] + (R() - .5), z = p[1] + (R() - .5); if (i < T - 2 && herbNear(a, x, z, hg)) continue; if (N.canStand(ES.types.fd_huang, x, z, null)) return { x, y: hAt(x, z), z }; } return null; } };
   if (!ZW.some(z => z.id === a.id)) ZW.push(a.zone);
   a.pop = ZP[a.id] = Object.assign({ cap: a.cap, mix: a.mix, maxOf: a.maxOf, packMax: a.packMax || 4, tune: { leash: a.leash, giveUp: a.leash + 5, respawn: a.back * 3, minSpawnDist: 10 }, dense: { more: a.more || 1.2, lite: 1, back: a.back, near: a.near, turn: a.turn || 3, ring: a.ring, seenD: a.seenD, gap: a.gap } }, a.popX);
   STA[a.id] = { phase: 'idle', n: 0, total: a.total, wave: 0, waveT: 0, t0: 0, next: 0, nearT: 0, farT: 0, mine: 0, host: true };
   return a;
 }
 XX.on('enemySpawn', e => { const a = e.zone && AREAS[e.zone]; if (a && a.atk) e.atk *= a.atk; });      // 藥園裡的下手輕一些
-addArea({ id: 'f_sect', field: 'sect', name: '雲夢靈藥園', x: 31, z: 94, r: 25, lv: [2.2, 3.4], cap: 5, wave: [7, 5], total: 12, back: 14, near: 4, turn: 2, more: 1, aggro: 5, chase: 3, leash: 16, packMax: 3, ring: [11, 34], seenD: 14, atk: .68,
+addArea({ id: 'f_sect', field: 'sect', name: '雲夢靈藥園', x: 31, z: 94, r: 25, lv: [2.2, 3.4], cap: 5, wave: [7, 5], total: 12, back: 14, near: 4, turn: 2, more: 1, herbGap: 3, aggro: 5, chase: 3, leash: 16, packMax: 3, ring: [11, 34], seenD: 14, atk: .68,
   mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', .7, { from: 4 }]], maxOf: { fd_zhu: 1, fd_e: 2 },
   popX: { maxRank: 2, suppress: () => !joined() || mortal(), power: () => min(9, max(1, rP() - .6)) },
   gift: { stones: 30, items: [['tr_01', 3], ['herb', 2]] }, thanks: '藥園的田七師兄鬆了口氣：「多虧你，這幾畦藥保住了。」' });
@@ -56,12 +58,15 @@ const keep = v => { try { XX.save.set('fieldPest', v); } catch (e) { /* storage 
 
 // ---- 畫面上的一行 ----
 const el = document.createElement('div'); el.id = 'xhPest'; el.innerHTML = '<b></b><em></em><i><u></u></i>';
-{ const s = document.createElement('style'); s.textContent = `#xhPest{position:absolute;left:50%;top:max(112px,calc(env(safe-area-inset-top) + 104px));transform:translate(-50%,-6px);padding:5px 18px 7px;min-width:190px;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;background:linear-gradient(90deg,rgba(22,26,14,0),rgba(22,26,14,.52) 22%,rgba(22,26,14,.52) 78%,rgba(22,26,14,0));color:#f4efd8;text-shadow:0 1px 3px #000;font-family:'Kaiti TC','STKaiti','KaiTi',serif}
+{ const s = document.createElement('style'); s.textContent = `#xhPest{position:absolute;left:50%;top:max(112px,calc(env(safe-area-inset-top) + 104px));transform:translate(-50%,-6px);padding:5px 18px 7px;min-width:190px;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;background:linear-gradient(90deg,rgba(22,26,14,0),rgba(22,26,14,.68) 22%,rgba(22,26,14,.68) 78%,rgba(22,26,14,0));color:#f4efd8;text-shadow:0 1px 3px #000;font-family:'Kaiti TC','STKaiti','KaiTi',serif}
 #xhPest.on{opacity:.95;transform:translate(-50%,0)}#xhPest b{font-size:14px;letter-spacing:.14em;color:#d8e08e;font-weight:700}#xhPest em{font-style:normal;font-size:14px;margin-left:10px;letter-spacing:.06em}#xhPest i{display:block;height:3px;margin:5px 14px 0;background:rgba(244,239,216,.2);border-radius:2px;overflow:hidden}#xhPest u{display:block;height:100%;width:0;background:linear-gradient(90deg,#a8b85a,#e4d684);transition:width .3s}
 @media (max-height:520px){#xhPest{top:66px;transform:translate(-50%,-6px) scale(.9)}#xhPest.on{transform:translate(-50%,0) scale(.9)}}`; document.head.appendChild(s); }
 let key = ''; const hud = () => { if (!el.parentNode) { const r = document.getElementById('xh'); if (!r) return; r.appendChild(el); } const a = at(TU.near), s = a && STA[a.id], on = !!s && s.phase === 'on'; const k = on ? a.id + s.n + '/' + s.total : ''; if (k === key) return; key = k; el.classList.toggle('on', on); if (!on) return; el.querySelector('b').textContent = '除害'; el.querySelector('em').textContent = '消滅變異蟲獸 ' + min(s.n, s.total) + '/' + s.total; el.querySelector('u').style.width = min(100, s.n / s.total * 100) + '%'; };
 const dist = (a, o) => hyp(o.x - a.x, o.z - a.z) - a.r, at = m => { let b = null, bd = m; for (const id in AREAS) { const d = dist(AREAS[id], P); if (d < bd) { bd = d; b = AREAS[id]; } } return b; };
 const ui = (f, ...v) => { try { XX.ui[f](...v); } catch (e) { /* hud */ } };
+
+// ---- 輿圖與小地圖：鬧著蟲害的田插一個紅記號（和妖物來犯同一種）；人已經在田裡，小地圖上就不插 ----
+if (TL && TL.markers) { const m0 = TL.markers, MK = []; TL.markers = function () { const b = m0.apply(this, arguments); let n = 0; const big = XX.mapInk && XX.mapInk.view && XX.mapInk.view.on; for (const id in AREAS) { if (STA[id].phase !== 'on') continue; const a = AREAS[id]; if (!big && dist(a, P) < 0) continue; if (!n++) { MK.length = 0; for (const q of b) MK.push(q); } MK.push(a.mark || (a.mark = { kind: 'yao', note: '蟲害', x: a.x, z: a.z, name: '蟲害・' + a.name })); } return n ? MK : b; }; }
 
 // ---- 誰在算數 ----
 const online = () => !!(XX.netmob && XX.netmob.on && XX.netmob.on()), hostOf = a => { if (!online()) return true; const h = XX.netmob.hosts[a.id]; return !!h && h === XX.mp.id(); };
@@ -97,7 +102,7 @@ XX.reg('tick', function infestTick(dt) {
   if (XX.state !== 'play' && XX.state !== 'dead' || !(dt > 0)) return; if ((tT -= dt) > 0) return; tT = .5; const tm = now(), EY = [P]; if (online()) for (const o of XX.mp.live().values()) if (o.placed && XX.mp.samePlace(o)) EY.push(o);
   for (const id in AREAS) {
     const a = AREAS[id], s = STA[id]; let d = 1e9; for (const o of EY) { const q = dist(a, o); if (q < d) { d = q; s.who = o; } } if (d > 200 && s.phase === 'idle') continue; const host = s.host = hostOf(a);
-    if (a.pop.power) { const p = rP(); a.pop.mix = a.mix.filter(m => !(m[2] && m[2].from > p)); }      // 泥豬等主角站穩了才來
+    if (a.pop.power) { const p = rP(), q = a.pop.power(); a.pop.mix = a.mix.filter(m => !(m[2] && m[2].from > p)); a.zone.lv[0] = q; a.zone.lv[1] = min(9.4, q + .4); }      // 輿圖上寫的也是眼前真正的強弱      // 泥豬等主角站穩了才來
     // 靈藥園：聞到人才動，最多幾隻一起追
     if (a.aggro) { let c = 0; for (const e of PT.list) if (e.zone === id && e.aggro) c++; for (const e of PT.list) if (e.zone === id && !e.aggro && !e.fleeT) { const no = c >= (a.chase || 3) || hyp(e.x - P.x, e.z - P.z) > a.aggro * (e.r > .7 ? 1.3 : 1); e.noJoin = true; if (!no) c++; if (no) e.noAggroT = max(e.noAggroT, .7); } }
     if (!host) { if (s.phase === 'on' && tm - s.beat > 45) close(a, false); continue; }

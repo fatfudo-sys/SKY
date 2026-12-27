@@ -102,7 +102,7 @@ function back(e, zs) {
   if (el) (zs.hold || (zs.hold = [])).push(now() + max(T.respawnElite, base) * TU.hold); const b = of(z, pop).back; return typeof b === 'number' ? b : min(TU.back[1], max(TU.back[0], base * TU.backK));
 }
 function grade(o, t, z, pop, zs, ring) {      // 出生前定階位
-  const h = zs.hold; if (h) for (let i = h.length - 1; i >= 0; i--) if (h[i] <= now()) h.splice(i, 1); if (t.elite || t.boss || !applies(z, pop) || DIST[z.id] > TU.reach) return;
+  const h = zs.hold; if (h) for (let i = h.length - 1; i >= 0; i--) if (h[i] <= now()) h.splice(i, 1); if (t.elite || t.boss) return; if (!applies(z, pop) || DIST[z.id] > TU.reach) { if (pop.maxRank != null) { o.elite = false; o.rank = min(pop.maxRank, (rnd() * 3) | 0); } return; }      // maxRank：人還沒走到、先鋪好的那一批也算
   if (ring || h && h.length || pop.maxRank != null) { const r = rnd(); o.elite = false; o.rank = min(pop.maxRank == null ? 3 : pop.maxRank, r < .2 ? 0 : r < .66 ? 1 : ring && r > .94 && !(h && h.length) ? 3 : 2); }
 }
 function made(m, zs, ring) { if (!ring) return; m.extra = 1; m.stones = Math.round(m.stones * TU.stones); if (rnd() < TU.bare) m.noDrop = true; }

@@ -272,7 +272,7 @@ XX.pest.addArea({ id, name, spots: () => [[x, z], …], x, z, r, lv: [a, b], cap
 ```
 
 `f_sect` is entered early, so: nothing before joining or as a mortal, level = the player's − .6 (1–9), damage × .68 (`atk`), no 泥豬 below P 4 (`{from: 4}` in `mix`), ranks 0–2, notices at 5 m, at most 2 strike and about 3 chase, leash 16 m.
-除害: 20 s after a player arrives, then 150–240 s after the last one; three waves, 12 / 18 / 22 kills. At the count the rest flee and everyone with 2 kills is paid (three times a day in full, later 30 % and no items). Left alone it ends by itself. `start(id)`, `stop(id)`, `state(id)`; events `pestStart(id)`, `pestEnd(id, done)`; save key `fieldPest`.
+除害: 20 s after a player arrives, then 150–240 s after the last one; three waves, 12 / 18 / 22 kills. At the count the rest flee and everyone with 2 kills is paid (three times a day in full, later 30 % and no items). Left alone it ends by itself. While it lasts the ink map shows a red mark 蟲害・<area> (the corner map too, until the player is inside). On terrace risers the body jumps the step (`stepY`) instead of snapping. `start(id)`, `stop(id)`, `state(id)`; events `pestStart(id)`, `pestEnd(id, done)`; save key `fieldPest`.
 Online: the zone host counts and sends `['fp', area, phase, n, total]` inside `en.v` (old clients skip it).
 
 Test: `node tools/test-spawn.mjs [--parts areas,refill,rules,pest]`.

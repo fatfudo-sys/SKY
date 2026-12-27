@@ -39,6 +39,7 @@ function init() {
 }
 function sprout(q, close) {      // close：剛開場，人還沒進來，不管離人多遠
   const A = AREAS[q.a], av = []; for (const e of seats) if (e !== q && live(e)) av.push(e.n);
+  if (XX.pest) for (const e of XX.pest.list) if (e.alive && Math.abs(e.x - F.areas[q.a].c[0]) < 90 && Math.abs(e.z - F.areas[q.a].c[1]) < 60) av.push(e);      // 不長在蟲獸腳邊
   const o = { gap: 6, avoid: av, from: P, min: close ? 0 : 14 }; let p = F.free(q.a, 'herb', o); if (!p) { o.gap = 3.5; p = F.free(q.a, 'herb', o); } if (!p) return false;      // 藥園小，人站中間時放寬一點
   const id = kind(A.w), K = KIND[id], n = q.n, f = n.fig;
   n.drop = id; n.name = iname(id); n.x = n.it.x = f.x = p.x; n.y = n.it.y = f.y = p.y; n.z = n.it.z = f.z = p.z; n.cd = (A.wait[0] + rnd() * (A.wait[1] - A.wait[0])) * 1000 * (wet() ? .8 : 1);

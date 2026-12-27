@@ -20,6 +20,7 @@ float cropH(float k,float t){return k<.5?uSs.x*(.86+.24*t):k<1.5?mix(.62,.82,cla
 const VS = lite => `${PLANT_GLSL}${CROP}
 layout(location=0) in vec4 aV;layout(location=1) in vec4 aW;layout(location=2) in vec4 iA;layout(location=3) in vec4 iB;
 uniform vec4 uLd;uniform vec3 uPlayer;                       // uLd R0、R1、R2、級
+${lite ? '' : 'uniform vec4 uPst[6];uniform float uPn;                    // 近處的蟲獸：位置、推開多寬'}
 out vec3 vPos;out vec3 vN;out vec3 vCol;out vec2 vK;
 void main(){vec3 b=iA.xyz;float d=distance(b.xz,uCam.xz),h=iA.w,k=iB.x,t=iB.y;bool gr=k>1.5&&k<2.5;float R2=gr?uLd.z*.62:uLd.z,dn=clamp(pow(uLd.y/max(d,.1),1.25),.05,1.),fd=1.-smoothstep(R2*.72,R2,d+h*6.),cut=uLd.x+(h-.5)*4.;
  float sc=clamp((dn-h)/.05,0.,1.)*fd;if(sc<=0.||(uLd.w<.5?d>=cut:d<cut)){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vN=vec3(0,1,0);vCol=vec3(0);vK=vec2(0);return;}
@@ -31,6 +32,7 @@ void main(){vec3 b=iA.xyz;float d=distance(b.xz,uCam.xz),h=iA.w,k=iB.x,t=iB.y;bo
  vec3 p=b+vec3(aV.x*(gr?.9:1.)+(hs.x-.5)*.06,0.,aV.y+(hs.y-.5)*.06);p.xz+=dir*o;p.y+=up-.05;vec2 root=p.xz;
  float g=gust(p.xz),wv=(.05+.26*g)*(.4+uWind.z)*y*y*H;p.xz+=uWind.xy*(wv*(1.+.35*sin(uTime*3.1+b.x*.7+b.z*.5+hs.x*3.)))+dir*sin(uTime*5.+hs.y*20.)*.012*y;p.y-=wv*.35;
  vec2 q=p.xz-uPlayer.xz;float r=length(q),pk=(1.-smoothstep(.15,.85,r))*step(abs(uPlayer.y-b.y),1.6);p.xz+=q/max(r,.05)*pk*.42*y;p.y-=pk*.30*y*H;
+ ${lite ? '' : 'for(int i=0;i<6;i++){if(float(i)>=uPn)break;vec4 e=uPst[i];vec2 s=p.xz-e.xz;float l=length(s),m=(1.-smoothstep(e.w*.35,e.w,l))*step(abs(e.y-b.y),1.);p.xz+=s/max(l,.05)*m*e.w*.45*y;p.y-=m*.13*y*H;}'}
  vec3 V=normalize(uCam-p);vec2 fs=normalize(vec2(-V.z,V.x)+1e-4);sd=normalize(mix(sd,fs*(dot(sd,fs)<0.?-1.:1.),far>.5?.75:.35)+1e-4);p.xz+=sd*w*aV.w;
  vPos=p;vN=normalize(vec3(dir.x*.55+sd.x*aV.w*.35,.75,dir.y*.55+sd.y*aV.w*.35));vCol=cropC(k,t,y)*(.84+.32*hs.x);if(ear>.5)vCol=mix(vCol,k>.5?vec3(.52,.51,.27):vec3(.53,.42,.19),.7*smoothstep(.4,.6,y));
  vK=vec2(mix(.30,1.,smoothstep(0.,.75,y)),(k>.5&&k<1.5)?ear*smoothstep(.68,1.,y)*uS2.x:0.);
@@ -124,12 +126,17 @@ function gather(L, e, q) {      // 看得見的格子抄進動態緩衝：鏡頭
   for (const [d, s, c, dm] of A) { const dn = clamp(Math.pow(LD[1] / Math.max(d, .1), 1.25), .05, 1); let m = c.n; if (dn < 1) { let lo = 0, hi = c.n; while (lo < hi) { const k = lo + hi >> 1; c.H[k] < dn ? lo = k + 1 : hi = k; } m = lo; } if (!m) continue; const D = s.D.subarray(c.o * 8, (c.o + m) * 8); if (LD[0] > 0 && d < LD[0] + 2 && n0 + m <= q.cap[0]) { N.set(D, n0 * 8); n0 += m; } if (dm > LD[0] - 2 && n1 + m <= q.cap[1]) { Q.set(D, n1 * 8); n1 += m; } }
   G.ld[0].cnt = n0; G.ld[1].cnt = n1; for (const l of G.ld) if (l.cnt) { gl.bindBuffer(gl.ARRAY_BUFFER, l.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.A.subarray(0, l.cnt * 8)); } C.stats.near = n0; C.stats.far = n1;
 }
+// 蟲獸走過，稻子也分開：離鏡頭最近的六隻；飛得高的、鑽在土裡的不算
+const PV = new Float32Array(24), PB = []; function pests(p, e) {
+  const l = p.u('uPst[0]') || p.u('uPst'), c = p.u('uPn'); if (!c) return; PB.length = 0; const M = XX.pest && XX.pest.list; if (M && l) for (const q of M) { if (!q.alive || (q.airUp || 0) > .9 || q.burrow > .5) continue; const d = hyp(q.x - e[0], q.z - e[2]); if (d < 40) PB.push([d, q]); }
+  if (PB.length > 6) { PB.sort((a, b) => a[0] - b[0]); PB.length = 6; } PB.forEach(([, q], i) => { PV[i * 4] = q.x; PV[i * 4 + 1] = q.y; PV[i * 4 + 2] = q.z; PV[i * 4 + 3] = .25 + q.r * 1.15; }); if (PB.length) gl.uniform4fv(l, PV); gl.uniform1f(c, PB.length);
+}
 const low = () => { const Q = XX.qingming; return Q && Q.inPlain ? Q.inPlain(S.cam.pos[0], S.cam.pos[2]) && S.cam.pos[1] < (Q.cloudY || -40) : S.cam.pos[1] < -40 && S.cam.pos[0] > 600; };
 XX.onReady(() => { build(); }, 'fields:crop');
 XX.draw.push(Object.assign(function fieldCrop(refl) {
   if (refl || !C.on || !ST.length || XX.interior && XX.interior.active) return; const e = S.cam.pos, qz = low(), L = []; for (const s of ST) { if (s.qz !== qz) continue; const b = s.b, d = hyp(Math.max(b[0] - e[0], 0, e[0] - b[3]), Math.max(b[2] - e[2], 0, e[2] - b[5])); if (d < 900 && XX.boxVisible(b[0], b[1], b[2], b[3], b[4], b[5])) { s.d = d; L.push(s); } }
   C.stats.draws = C.stats.tris = 0; if (!L.length) { last = ''; C.stats.near = C.stats.far = 0; return; } if (!G) init(); const t0 = performance.now(), qn = typeof qName === 'string' ? qName : 'high', q = C.cfg[qn] || C.cfg.high, k = XL.k(), P = S.player; season(); LD[0] = q.R0 * k; LD[1] = q.R1 * k; LD[2] = q.R2 * k;
-  const near = L.filter(s => s.d < LD[2]); gl.disable(gl.CULL_FACE); if (near.length) { gather(near, e, q); const p = G.rice(); gl.useProgram(p); setCommon(p); u4(p, 'uSs', SS); u4(p, 'uS2', S2); u3(p, 'uPlayer', P); for (let i = 0; i < 2; i++) { const l = G.ld[i]; if (!l.cnt) continue; LD[3] = i; u4(p, 'uLd', LD); gl.bindVertexArray(l.vao); gl.drawElementsInstanced(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0, l.cnt); C.stats.draws++; C.stats.tris += l.n / 3 * l.cnt; } } else last = '';
+  const near = L.filter(s => s.d < LD[2]); gl.disable(gl.CULL_FACE); if (near.length) { gather(near, e, q); const p = G.rice(); gl.useProgram(p); setCommon(p); u4(p, 'uSs', SS); u4(p, 'uS2', S2); u3(p, 'uPlayer', P); pests(p, e); for (let i = 0; i < 2; i++) { const l = G.ld[i]; if (!l.cnt) continue; LD[3] = i; u4(p, 'uLd', LD); gl.bindVertexArray(l.vao); gl.drawElementsInstanced(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0, l.cnt); C.stats.draws++; C.stats.tris += l.n / 3 * l.cnt; } } else last = '';
   { const p = G.water(); gl.useProgram(p); setCommon(p); u4(p, 'uSs', SS); u4(p, 'uS2', S2); u4(p, 'uLd', LD); u3(p, 'uPlayer', P); for (const s of L) { gl.bindVertexArray(s.vao); gl.drawArrays(gl.TRIANGLES, 0, s.wn); C.stats.draws++; C.stats.tris += s.wn / 3; } }
   if (XX.fields.birds) { const n = XX.fields.birds(G.bird.A, e, qz); if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, G.bird.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, G.bird.A.subarray(0, n * 8)); gl.useProgram(G.bp); setCommon(G.bp); gl.bindVertexArray(G.bird.vao); gl.drawElementsInstanced(gl.TRIANGLES, G.bird.n, gl.UNSIGNED_SHORT, 0, n); C.stats.draws++; C.stats.tris += G.bird.n / 3 * n; } }
   gl.bindVertexArray(null); stats.draws += C.stats.draws; C.stats.ms = +(performance.now() - t0).toFixed(2);

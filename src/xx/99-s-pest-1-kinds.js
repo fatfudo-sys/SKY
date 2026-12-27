@@ -86,7 +86,7 @@ const TICK = { fd_huang: hopTick, fd_e: flyTick, fd_que: flyTick, fd_shu: digTic
 // 潰散：會飛的飛走，會鑽的鑽走，其餘的跑開，一會兒就不見了；沒有獎勵
 function flee(e) { if (!e || !e.alive || e.rep || e.fleeT) return; N.cancel(e); const dx = e.x - P.x, dz = e.z - P.z, d = hyp(dx, dz) || 1; e.fleeT = .001; e.passive = true; e.aggro = false; e.noAggroT = 99; e.invuln = 1; e.noDrop = true; e.noLock = true; e.hx = e.x + dx / d * 30; e.hz = e.z + dz / d * 30; e.state = 'return'; e.stT = 0; }
 XX.on('enemySpawn', e => {
-  if (!e || !e.T || !e.T.pest) return; e.lift = 0; e.burrow = 0; e.underT = 0; e.isUnder = false; e.noLock = false; e.airUp = 0; e.puffT = 0; e.landed = false; e.fleeT = 0; e.noJoin = false; e.arrive = 1; if (e.T.fly) e.lift = 6.5; if (e.type === 'fd_shu') e.burrow = 1;
+  if (!e || !e.T || !e.T.pest) return; e.lift = 0; e.burrow = 0; e.underT = 0; e.isUnder = false; e.noLock = false; e.airUp = 0; e.puffT = 0; e.landed = false; e.fleeT = 0; e.noJoin = false; e.y0 = null; e.stepY = 0; e.arrive = 1; if (e.T.fly) e.lift = 6.5; if (e.type === 'fd_shu') e.burrow = 1;
   if (!XX.pest.arrive) { e.arrive = 0; e.burrow = 0; e.lift = e.type === 'fd_e' ? e.T.fly : 0; }
   MY.push(e);
 });
@@ -96,7 +96,9 @@ XX.reg('tick', function pestTick(dt) {
     const e = MY[i]; if (!e.alive) { MY.splice(i, 1); if (e.state === 'dead' && e.deadT != null) { if (near(e, 60)) dust(e); if (XX.pest.onFall) XX.pest.onFall(e); } continue; } if (e.state === 'dead') continue;
     if (e.arrive > 0) { e.arrive = max(0, e.arrive - dt / (e.T.fly ? 1.6 : .75)); if (e.type === 'fd_zhu') e.arrive = 0; }
     if (e.fleeT) { e.fleeT += dt; if (e.T.fly) e.lift = min(9, e.lift + dt * 4.5); else if (e.type !== 'fd_shu') e.lift = max(0, e.lift); if (e.fleeT > 2.4 || e.state !== 'return') { dust(e); ES.remove(e); continue; } if (e.T.fly) { e.airUp = e.lift; continue; } }
-    TICK[e.type](e, dt); if (e.T.own) e.airUp = e.lift; else e.air = e.lift - e.burrow * (e.h + .3);
+    if (e.y0 != null) { const d = e.y0 - e.y; if (Math.abs(d) > .22 && Math.abs(d) < 5) e.stepY = clamp(e.stepY + d, -3.2, 3.2); }      // 田坎一階一公尺半：腳下忽然高低，身子跳過去，不是瞬間換位置
+    e.y0 = e.y; if (e.stepY) { const k = Math.exp(-dt * 9); e.stepY = Math.abs(e.stepY) < .02 ? 0 : e.stepY * k; }
+    TICK[e.type](e, dt); if (e.T.own) e.airUp = e.lift + e.stepY * (e.stepY < 0 ? .75 : 1); else e.air = e.lift - e.burrow * (e.h + .3);
     if (e.noLock && !e.fleeT && XX.target && XX.target() === e) XX.lockOff();
   }
 }, 'pestTick');
