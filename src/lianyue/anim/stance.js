@@ -3,7 +3,7 @@
 import { CLIPS, addClips, sway, add } from './clips.js';
 import { hilt } from './ik.js';
 const { sin, cos, PI } = Math, TAU = PI * 2;
-const { walk, run, jump, spin } = CLIPS;
+const { walk_held: walk, run_held: run, jump, spin } = CLIPS; // 腳步用持械專用的那一份
 
 /** 走、跑：腳步沿用原動作，只換上半身。B（左右相同）先攤開，同一欄位在同一時刻才不會出現兩個關鍵值 */
 const gait = (base, keys, extra) => ({ ...base, keys: [(({ B = {}, L = {}, R = {}, ...body }) => ({ ...body, ...keys, L: { ...B, ...L, ...keys.L }, R: { ...B, ...R, ...keys.R } }))(base.keys[0])], extra(P, t, c) { base.extra(P, t, c); extra?.(P, t, c); } });

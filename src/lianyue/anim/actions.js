@@ -227,8 +227,8 @@ C.brake = { dur: 0.52, cancel: 0.08, fade: 0.10, out: 0.30, flair: 0.4, look: 0.
   K(0.32, body([0, -0.060, 0.010], [0.06, 0.08, 0], [0.04, 0, 0], [0, 0, 0], [0, 0, 0], [0.02, 0, 0]), REST_L, REST_R, F(0.012, 0, 0.180, 0, 0.12), F(0.015, 0.045, -0.060, 0.30, 0.30, [0.25, 0, 1])),
   S0(0.52)] };
 /** 涉水：抬膝跨出水面，雙手提袖平展 */
-C.wade = { ...CLIPS.walk, name: undefined, tracks: undefined, gait: { speed: 1.9, step: 0.66, pow: 0.75 }, keys: [{ ...CLIPS.walk.keys[0], L: { ...CLIPS.walk.keys[0].L, ...A([0.80, -0.44, 0.24], [0.74, 0.00, 0.62], [0.82, -0.06, 0.50], [0.05, -0.96, 0.2], 'open') }, R: { ...CLIPS.walk.keys[0].R, ...A([0.80, -0.44, 0.24], [0.74, 0.00, 0.62], [0.82, -0.06, 0.50], [0.05, -0.96, 0.2], 'open') } }],
-  extra(P, t, c) { CLIPS.walk.extra(P, t, c); const u = c.phase * TAU; for (const [S, f] of [['L', c.phase], ['R', (c.phase + 0.5) % 1]]) if (f > 0.62) { const s = sin(PI * (f - 0.62) / 0.38); add(P, S + '.foot', 0, 0.150 * s, 0.03 * s); add(P, S + '.fr', 0.25 * s); } lift3(P, 'hipR', 0, 0.06); lift3(P, 'L.u', 1, 0.08 * sin(u)); lift3(P, 'R.u', 1, -0.08 * sin(u)); lift3(P, 'L.f', 1, 0.10 * sin(u - 0.5)); lift3(P, 'R.f', 1, -0.10 * sin(u - 0.5)); } };
+C.wade = { ...CLIPS.walk_held, name: undefined, tracks: undefined, gait: { speed: 1.9, step: 0.66, pow: 0.75 }, keys: [{ ...CLIPS.walk_held.keys[0], L: { ...CLIPS.walk_held.keys[0].L, ...A([0.80, -0.44, 0.24], [0.74, 0.00, 0.62], [0.82, -0.06, 0.50], [0.05, -0.96, 0.2], 'open') }, R: { ...CLIPS.walk_held.keys[0].R, ...A([0.80, -0.44, 0.24], [0.74, 0.00, 0.62], [0.82, -0.06, 0.50], [0.05, -0.96, 0.2], 'open') } }],
+  extra(P, t, c) { CLIPS.walk_held.extra(P, t, c); const u = c.phase * TAU; for (const [S, f] of [['L', c.phase], ['R', (c.phase + 0.5) % 1]]) if (f > 0.62) { const s = sin(PI * (f - 0.62) / 0.38); add(P, S + '.foot', 0, 0.150 * s, 0.03 * s); add(P, S + '.fr', 0.25 * s); } lift3(P, 'hipR', 0, 0.06); lift3(P, 'L.u', 1, 0.08 * sin(u)); lift3(P, 'R.u', 1, -0.08 * sin(u)); lift3(P, 'L.f', 1, 0.10 * sin(u - 0.5)); lift3(P, 'R.f', 1, -0.10 * sin(u - 0.5)); } };
 
 export { C, A, F, body, K, S0, STAND, REST_L, REST_R, SL, SR, WING, WING_R, tumble, mirror };
 addClips(C);

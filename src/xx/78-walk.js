@@ -16,11 +16,11 @@ NAV.userMoves = () => { const k = S.keys; for (let i = 0; i < 8; i++) if (k.has(
 {
   const up0 = update;
   update = function navDrive(dt) {
-    const W = DR; if (!W || !(dt > 0) || XX.state !== 'play') return up0(dt);
+    NAV.wish = 0; const W = DR; if (!W || !(dt > 0) || XX.state !== 'play') return up0(dt);
     let ok = false; try { if (XX.canMove() && !P.fly && !P.onRaft) { W.tick(dt); ok = W.state === 'walk' && W.m > 0 && !NAV.userMoves(); } } catch (e) { DR = null; XX.logErr('nav.drive', e); }
     if (!ok) return up0(dt);
     const a = VPAD.act, x = VPAD.mx, z = VPAD.mz, m = VPAD.m, s = Math.sin(S.cam.yaw), c = Math.cos(S.cam.yaw), v = W.m * MOVE.run, run = W.m > .93, sh = !run && v > MOVE.walk && !S.keys.has('ShiftLeft');
-    const n = run ? 1 : v > MOVE.walk ? .85 * W.m : .85 * v / MOVE.walk; inj = true; VPAD.act = true; VPAD.mx = (W.dz * s - W.dx * c) * n; VPAD.mz = (W.dx * s + W.dz * c) * n; VPAD.m = n; if (sh) S.keys.add('ShiftLeft');
+    const n = run ? 1 : v > MOVE.walk ? .85 * W.m : .85 * v / MOVE.walk; inj = true; NAV.wish = v; VPAD.act = true; VPAD.mx = (W.dz * s - W.dx * c) * n; VPAD.mz = (W.dx * s + W.dz * c) * n; VPAD.m = n; if (sh) S.keys.add('ShiftLeft');
     try { up0(dt); } finally { inj = false; VPAD.act = a; VPAD.mx = x; VPAD.mz = z; VPAD.m = m; if (sh) S.keys.delete('ShiftLeft'); }
   };
 }
