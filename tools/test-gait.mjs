@@ -121,7 +121,7 @@ function slope(id) {
 
 // ───────────────────────── 不該變的動作 ─────────────────────────
 /** 這次可以改的：空手的站、走、跑（含長者）。以它們為底的人物片段（p_…）只列出，不判失敗 */
-const FREE = /^(idle|walk|run|brake|[mwce]_(idle|walk|run)|m_idle_lord|w_idle_lady|e_idle_f|e_walk_f)$/, SOFT = /^p_/, GF = path.join(ROOT, 'tools/gait-guard.json');
+const FREE = /^(idle|walk|run|brake|[mwce]_(idle|walk|run|brake)|m_idle_lord|w_idle_lady|e_idle_f|e_walk_f)$/, SOFT = /^p_/, GF = path.join(ROOT, 'tools/gait-guard.json');
 function guard() {
   const rigs = new Map(), out = {}, get = (n) => { const m = /^p_([a-z]+)_/.exec(n), id = m && FORMS['p_' + m[1]] ? 'p_' + m[1] : { m: 'mYouth', w: 'fYouth', c: 'mChild', e: 'mElder' }[/^([mwce])_/.exec(n)?.[1]] || ''; if (!rigs.has(id)) rigs.set(id, new Rig(id ? FORMS[id] : null)); return rigs.get(id); };
   for (const n of Object.keys(CLIPS).sort()) { if (FREE.test(n)) continue; const rig = get(n), a = new Animator(rig); a._switch(CLIPS[n], 0); rig.root.position.set(0, 0, 0); let h = 0x811c9dc5; for (let i = 0; i < 72; i++) { rig.root.position.z += 2 / 60; rig.root.updateMatrixWorld(true); a.update(1 / 60, { velocity: [0, 0, 2], wind: [0, 0, 0], wish: 2, groundAt: () => 0 }); if (i % 10 === 5) for (const m of [...MAIN, 'L_toe', 'R_toe']) { const q = rig.map[m].quaternion, s = q.w < 0 ? -1 : 1; for (const v of [q.x * s, q.y * s, q.z * s]) h = Math.imul(h ^ (Math.round(v * 2000) & 0xffff), 16777619) >>> 0; } } out[n] = h.toString(36); }

@@ -30,4 +30,4 @@ const gait = (sex, as) => { const run = as === 'run', W = { ...SIDE, u: [0.29, -
     } }; };
 /** 拄杖：右手扶杖立在身側前方，左手負後；走時杖尾點地後留在原處（avatar.js），手只跟著前後移一半 */
 export const CANE = { hold: [0, 0, 0, 1], L: HANDS.m.L, R: { clav: [0, 0.03], ik: 1, t: [0.270, 1.090, 0.170], e: [0.80, -0.60, -0.10] } };
-addClips({ e_idle: idle('m', 'idle'), e_idle_f: idle('f', 'idle'), e_portrait: portrait, e_walk: gait('m', 'walk'), e_walk_f: gait('f', 'walk'), e_run: gait('m', 'run') });
+addClips({ e_idle: idle('m', 'idle'), e_idle_f: idle('f', 'idle'), e_portrait: portrait, e_walk: gait('m', 'walk'), e_walk_f: gait('f', 'walk'), e_run: gait('m', 'run'), e_walk_held: gait('m', 'walk'), e_run_held: gait('m', 'run') });

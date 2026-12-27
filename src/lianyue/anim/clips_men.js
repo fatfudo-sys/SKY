@@ -45,7 +45,7 @@ const WALKARM = { ...SIDE, u: [0.330, -0.930, -0.08], f: [0.190, -0.900, 0.390],
 const arms = (u, f, h) => { const A = { ...SIDE, clav: [0, 0], u, f, h }, L = { ...A, foot: [0.008, 0, 0] }; return { loop: true, dur: 8, expr: {}, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...MSTAND, L, R: L }] }; };
 addClips({ m_apose: { as: 'm_apose', ...arms([0.52, -0.85, -0.02], [0.50, -0.86, 0.08], [0.42, -0.90, 0.08]) }, m_tpose: { as: 'm_tpose', ...arms([1, 0.03, 0], [1, 0.02, 0.02], [1, 0, 0]) } });
 /** 走：腳步落在身體兩側而非一直線，髖幾乎不擺，肩臂自然反擺 */
-const m_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50, pow: 0.72 }, expr: { smile: 0.10 }, breathe: 0.5, look: 0.8, keys: [{ t: 0, ...MSTAND, L: WALKARM, R: WALKARM }],
+const m_walk_held = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50, pow: 0.72 }, expr: { smile: 0.10 }, breathe: 0.5, look: 0.8, keys: [{ t: 0, ...MSTAND, L: WALKARM, R: WALKARM }],
   extra(P, t, { phase: f, stride: D, k, form }) {
     const st = 0.62, c = f * TAU, m = calm({ form }), o = { D: D * st, st, lift: 0.045, heel: 0.70, strike: 0.24, yaw: 0.13, x: 0.004, z0: 0.012 }; foot(P, 'L', f, o); foot(P, 'R', wrap1(f + 0.5), o); const s = sin(c), n = cos(c);
     set(P, 'hip', s * 0.011, -0.020 - 0.014 * cos(c * 2 - 0.35), 0.016); set(P, 'hipR', 0.03, -n * 0.09 * k, s * 0.028 * k); add(P, 'spine', 0.01, n * 0.05 * k, -s * 0.020 * k);
@@ -54,7 +54,7 @@ const m_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.50
   } };
 const RUNARM = { ...SIDE, u: [0.24, -0.90, -0.22], f: [-0.10, -0.02, 0.98], h: [-0.14, 0.06, 0.98], p: [-0.98, -0.10, -0.12], fin: [[0.35, 0.4, 0], [0.7, 0.8, 0], [0.75, 0.85, 0], [0.8, 0.85, 0], [0.8, 0.85, 0]].flat() };
 /** 跑：上身前傾，手肘約成直角前後擺動 */
-const m_run = { as: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.45, pow: 0.84 }, expr: {}, breathe: 0.3, look: 0.5,
+const m_run_held = { as: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.45, pow: 0.84 }, expr: {}, breathe: 0.3, look: 0.5,
   keys: [{ t: 0, ...MSTAND, spine: [0.10, 0, 0], chest: [0.02, 0, 0], neck: [-0.10, 0, 0], head: [-0.12, 0, 0], L: RUNARM, R: RUNARM }],
   extra(P, t, { phase: f, stride: D, k, r = 1 }) {
     const g = sm(0.75, 1.75, r), st = min(0.30, max(0.115, lerp(0.76, 0.80, g) / D)), c = f * TAU, o = { D: D * st, st, lift: lerp(0.10, 0.17, g), kick: lerp(0.12, 0.20, g), heel: lerp(0.75, 0.90, g), strike: lerp(-0.02, -0.14, g), yaw: 0.06, x: -0.012, z0: lerp(-0.03, -0.08, g) }; foot(P, 'L', f, o); foot(P, 'R', wrap1(f + 0.5), o);
@@ -62,4 +62,5 @@ const m_run = { as: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.45, p
     add(P, 'spine', 0.02 * b, n * 0.08 * k, 0); add(P, 'chest', 0.02 * cos(2 * p - 0.6), n * 0.17 * k, 0); add(P, 'neck', -lerp(0, 0.05, g) - 0.02 * b, -n * 0.06, 0); add(P, 'head', -lerp(0, 0.05, g) - 0.02 * cos(2 * p - 0.8), -n * 0.06, 0);
     for (const [S, e] of [['L', 1], ['R', -1]]) { const a = e * sin(c - 1.7), q = e * sin(c - 2.0); add(P, `${S}.u`, 0, 0.12 * a * a, 0.62 * a); add(P, `${S}.f`, -0.10 * max(0, q), 0.42 * q, 0); add(P, `${S}.h`, -0.10 * max(0, q), 0.46 * q, 0); set(P, `${S}.knee`, 0.04, 0, 1); }
   } };
-addClips({ m_idle, m_idle_lord, m_portrait, m_walk, m_run });
+const m_walk = { ...m_walk_held }, m_run = { ...m_run_held };
+addClips({ m_idle, m_idle_lord, m_portrait, m_walk, m_walk_held, m_run, m_run_held });

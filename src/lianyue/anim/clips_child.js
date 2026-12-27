@@ -33,17 +33,18 @@ const c_idle = { as: 'idle', loop: true, dur: 24, expr: { smile: 0.22 }, breathe
     for (const S of ['L', 'R']) add(P, `${S}.t`, 0.003 * drift(t, 3), 0.005 * sin(t * 2.1), 0.003 * drift(t, 5)); overlay(P, F.pose, fw); if (fw > 0) F.live(P, fx - 0.4, fw);
   } };
 const c_portrait = { as: 'portrait', loop: true, dur: 8, expr: { smile: 0.20 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, ...CSTAND }] };
-const c_walk = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.43, pow: 0.62 }, expr: { smile: 0.25 }, breathe: 0.4, look: 0.9, keys: [{ t: 0, ...CSTAND }],
+const c_walk_held = { as: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.43, pow: 0.62 }, expr: { smile: 0.25 }, breathe: 0.4, look: 0.9, keys: [{ t: 0, ...CSTAND }],
   extra(P, t, { phase: f, stride: D, k }) {
     const st = 0.60, c = f * TAU, o = { D: D * st, st, lift: 0.070, heel: 0.80, strike: 0.26, yaw: 0.06, x: 0.002, z0: 0.012 }; foot(P, 'L', f, o); foot(P, 'R', wrap1(f + 0.5), o); const s = sin(c), n = cos(c);
     set(P, 'hip', s * 0.013, -0.018 - 0.020 * cos(c * 2 - 0.35), 0.012); set(P, 'hipR', 0.02, -n * 0.11 * k, s * 0.030 * k); add(P, 'spine', 0.01, n * 0.05 * k, -s * 0.030 * k); add(P, 'chest', 0.012 * cos(c * 2 + 0.5), n * 0.17 * k, -s * 0.020 * k); add(P, 'neck', 0, -n * 0.05 * k, 0); add(P, 'head', 0.020 * cos(c * 2 - 0.6), -n * 0.05 * k, s * 0.030);
     for (const [S, e] of [['L', 1], ['R', -1]]) { const a = e * sin(c - 1.72) * k, b = e * sin(c - 2.10) * k, d = e * sin(c - 2.5) * k; add(P, `${S}.u`, 0.07, 0.02 * a * a, 0.58 * a); add(P, `${S}.f`, 0.05 - 0.06 * max(0, b), 0.10 * max(0, b), 0.10 + 0.60 * b); add(P, `${S}.h`, 0.02, 0.05, 0.05 + 0.60 * d); fingers(P, t * 4, S, 0.6); set(P, `${S}.knee`, 0.05, 0, 1); }
   } };
 const RUNARM = { ...SIDE, u: [0.36, -0.86, -0.22], f: [0.06, 0.08, 0.98], h: [0, 0.16, 0.98], p: [-0.98, -0.06, -0.06], fin: [[0.40, 0.4, 0], [0.80, 0.9, 0], [0.85, 0.95, 0], [0.9, 0.95, 0], [0.9, 0.95, 0]].flat() };
-const c_run = { as: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.30, pow: 0.82 }, expr: { smile: 0.30 }, breathe: 0.3, look: 0.6, keys: [{ t: 0, ...CSTAND, spine: [0.08, 0, 0], chest: [0.02, 0, 0], neck: [-0.08, 0, 0], head: [-0.10, 0, 0], L: RUNARM, R: RUNARM }],
+const c_run_held = { as: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.30, pow: 0.82 }, expr: { smile: 0.30 }, breathe: 0.3, look: 0.6, keys: [{ t: 0, ...CSTAND, spine: [0.08, 0, 0], chest: [0.02, 0, 0], neck: [-0.08, 0, 0], head: [-0.10, 0, 0], L: RUNARM, R: RUNARM }],
   extra(P, t, { phase: f, stride: D, k, r = 1 }) {
     const g = sm(0.75, 1.75, r), st = min(0.32, max(0.120, lerp(0.74, 0.80, g) / D)), c = f * TAU, o = { D: D * st, st, lift: lerp(0.13, 0.20, g), kick: lerp(0.13, 0.20, g), heel: lerp(0.75, 0.90, g), strike: lerp(-0.02, -0.12, g), yaw: 0.05, x: -0.006, z0: lerp(-0.03, -0.07, g) }; foot(P, 'L', f, o); foot(P, 'R', wrap1(f + 0.5), o);
     const p = c - st * PI, s = cos(p), n = cos(c), b = cos(2 * p); set(P, 'hip', s * 0.010, lerp(-0.030, -0.026, g) - lerp(0.036, 0.060, g) * b, 0.03); set(P, 'hipR', lerp(0.08, 0.17, g), -n * 0.15 * k, s * 0.03); add(P, 'spine', 0.02 * b, n * 0.08 * k, 0); add(P, 'chest', 0.03 * cos(2 * p - 0.6), n * 0.20 * k, 0); add(P, 'neck', -0.02 * b, -n * 0.07, 0); add(P, 'head', -0.035 * cos(2 * p - 0.8), -n * 0.07, s * 0.03);
     for (const [S, e] of [['L', 1], ['R', -1]]) { const a = e * sin(c - 1.7), q = e * sin(c - 2.0); add(P, `${S}.u`, 0.04, 0.12 * a * a, 0.70 * a); add(P, `${S}.f`, -0.12 * max(0, q), 0.45 * q, 0); add(P, `${S}.h`, -0.12 * max(0, q), 0.50 * q, 0); set(P, `${S}.knee`, 0.04, 0, 1); }
   } };
-void SLOTS; addClips({ c_idle, c_portrait, c_walk, c_run });
+void SLOTS; const c_walk = { ...c_walk_held }, c_run = { ...c_run_held };
+addClips({ c_idle, c_portrait, c_walk, c_walk_held, c_run, c_run_held });

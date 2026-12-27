@@ -97,7 +97,8 @@ export function sway(P, t, { free = true, heel = true } = {}) { // 每 8 秒左�
 }
 const idle = { loop: true, dur: 12, expr: { smile: 0.35 }, breathe: 1, look: 1, keys: [{ t: 0 }], extra: (P, t) => sway(P, t) };
 
-const walk = {
+/** *_held：持械與涉水沿用的腳步（stance.js、clips_forms.js、actions.js 以它為底）。空手的走、跑另寫，改那邊不會動到兵器 */
+const walk_held = {
   loop: true, dur: 1, gait: { speed: 1.15, step: 0.46, pow: 0.72 }, expr: { smile: 0.4 }, breathe: 0.6, look: 0.8,
   keys: [{ t: 0, spine: [0, 0, 0], chest: [-0.03, 0, 0], neck: [0.02, 0, 0], head: [0.02, 0, 0],
     L: { u: [0.52, -0.84, -0.06], f: [0.56, -0.70, 0.40], h: [0.66, -0.56, 0.46], p: [-0.50, -0.84, -0.1], fin: 'soft' },
@@ -114,7 +115,7 @@ const walk = {
   },
 };
 
-const run = {
+const run_held = {
   loop: true, dur: 1, gait: { speed: 4.4, step: 1.45, pow: 0.84 }, expr: { smile: 0.25 }, breathe: 0.3, look: 0.5, // 4.4 公尺／秒約每秒 3 步、8.2 公尺／秒約 3.4 步：越快步幅越大，步頻幾乎不變
   keys: [{ t: 0, spine: [0.13, 0, 0], chest: [0.05, 0, 0], neck: [-0.22, 0, 0], head: [-0.27, 0, 0],
     B: { clav: [0.03, -0.22], u: [0.62, -0.36, -0.68], f: [0.60, -0.16, -0.78], h: [0.66, 0.06, -0.74], p: [0.06, -0.98, 0.0], ik: 0, fin: 'open' } }],
@@ -297,7 +298,8 @@ const wave = { // 揮手致意
 
 /** 捏臉用：正面、靜止、不眨眼 */
 const portrait = { loop: true, dur: 8, expr: { smile: 0.12 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, hip: [0, 0, 0], hipR: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0] }] };
-export const CLIPS = { portrait, idle, walk, run, float, swordfly, meditate, bow, cast, attack1, attack2, attack3, spin, jump, wave };
+const walk = { ...walk_held }, run = { ...run_held };
+export const CLIPS = { portrait, idle, walk, run, walk_held, run_held, float, swordfly, meditate, bow, cast, attack1, attack2, attack3, spin, jump, wave };
 /** 登記動作（持械架勢、招式等由各自的檔案提供） */
 export function addClips(list) { for (const k in list) { list[k].name = k; CLIPS[k] = compile(list[k]); } }
 addClips(CLIPS);
