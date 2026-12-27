@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 const P = S.player, PL = XX.player, A = XX.auto, hyp = Math.hypot, wait = ms => new Promise(r => setTimeout(r, ms)), DT = 1 / 30;
-const START = { herbs: [-125, -112], forest: [-112, -262], forestW: [-176, -270], maple: [140, -96], bamboo: [-118, -122], lake: [-116, 0], town: [66, -266], street: [-4, -262], meadow: [72, -296], gate: [0, -50], den: [-262, -240], qzforest: 'qz_forest', paddy: 'f_qzp', terrace: 'f_qzt', mine: 'qz_mine', qzlake: 'qz_lake', city: 'qz_city', danxia: 'qz_danxia', valley: 'qz_beast_valley', altar: 'qz_blood_altar' };
+const START = { herbs: [-125, -112], forest: [-112, -262], forestW: [-176, -270], maple: [140, -96], bamboo: [-118, -122], lake: [-116, 0], town: [66, -266], street: [-4, -262], meadow: [72, -296], gate: [0, -50], den: [-262, -240], qzforest: 'qz_forest', paddy: [1171, 431], terrace: [1156, 150], mine: 'qz_mine', qzlake: 'qz_lake', city: 'qz_city', danxia: 'qz_danxia', valley: 'qz_beast_valley', altar: 'qz_blood_altar' };
 const spot = v => { if (Array.isArray(v)) return v; const r = XX.qingzhou.region(v); return [r.x, r.z]; };
 if (!Date._real) { const real = Date.now.bind(Date), t0 = real() - XX.time * 1000; Date._real = real; Date.now = () => t0 + XX.time * 1000; }      // 礦、靈花用日曆時間長回來：跟著遊戲的時間走
 const step = n => { for (let i = 0; i < n; i++) XX.debug.step(1, DT); };

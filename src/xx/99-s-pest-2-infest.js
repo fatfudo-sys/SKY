@@ -42,7 +42,7 @@ function addArea(o) {
   return a;
 }
 XX.on('enemySpawn', e => { const a = e.zone && AREAS[e.zone]; if (a && a.atk) e.atk *= a.atk; });      // 藥園裡的下手輕一些
-addArea({ id: 'f_sect', field: 'sect', name: '雲夢靈藥園', x: 31, z: 94, r: 25, lv: [2.2, 3.4], cap: 5, wave: [7, 5], total: 12, back: 14, near: 4, turn: 2, more: 1, herbGap: 3, aggro: 5, chase: 3, leash: 16, packMax: 3, ring: [11, 34], seenD: 14, atk: .68,
+addArea({ id: 'f_sect', field: 'sect', name: '雲夢靈藥園', x: 31, z: 94, r: 25, lv: [2.2, 3.4], cap: 5, wave: [7, 5], total: 12, back: 14, near: 4, turn: 2, more: 1, herbGap: 3, aggro: 5, chase: 3, leash: 16, packMax: 3, ring: [11, 34], seenD: 14, atk: .5,
   mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', .7, { from: 4 }]], maxOf: { fd_zhu: 1, fd_e: 2 },
   popX: { maxRank: 2, suppress: () => !joined() || mortal(), power: () => min(9, max(1, rP() - .6)) },
   gift: { stones: 30, items: [['tr_01', 3], ['herb', 2]] }, thanks: '藥園的田七師兄鬆了口氣：「多虧你，這幾畦藥保住了。」' });
