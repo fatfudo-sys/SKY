@@ -257,6 +257,19 @@ function dodge() {
 }
 const inputs = () => S.keys.has('KeyW') || S.keys.has('KeyA') || S.keys.has('KeyS') || S.keys.has('KeyD') || S.keys.has('ArrowUp') || S.keys.has('ArrowDown') || S.keys.has('ArrowLeft') || S.keys.has('ArrowRight') || typeof VPAD !== 'undefined' && VPAD.act && VPAD.m > 0;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// 想走多快（公尺／秒，0＝放開）：要慢跑的人起步、急轉彎時速度會經過「走」的範圍一兩幀，動作不必跟著換來換去
+const wish = () => { if (!inputs() || P.lock || !XX.canMove()) return 0; const pad = typeof VPAD !== 'undefined' && VPAD.act && VPAD.m > 0, run = S.keys.has('ShiftLeft') || S.keys.has('ShiftRight') || pad && VPAD.m > .92; return (run ? MOVE.run : MOVE.walk) * (typeof window.XX_speedMul === 'function' ? +window.XX_speedMul() || 1 : 1) * (pad ? Math.max(.35, Math.min(1, VPAD.m / .85)) : 1); };
+// 腳下的地面：跟主角站的是同一個（地形、石階、橋面、屋裡的地板），動畫每幀只問幾次
+const footGround = (x, z) => XX.solid && XX.solid.heroGround ? XX.solid.heroGround(x, z, P.y) : XX.groundY(x, z, P.y);
+// 閒站著：偶爾看看身邊的人。鎖定對手、劇情、對話時不插手
+const GL = { t: 3, o: null, p: [0, 0, 0] };
+function glance(dt) {
+  if (loopK !== 'idle' || ONE.act || av.layered || T0() - fightT < tune().combatHold || inputs()) { GL.o = null; GL.t = 2.2; return null; }
+  const at = o => { const dx = o.x - P.x, dz = o.z - P.z, d = Math.hypot(dx, dz); return !o.hide && !o.dead && !o.hidden && isFinite(d) && d > .9 && d < 7 && Math.abs((o.y || 0) - P.y) < 2.5 && Math.abs(wrap(Math.atan2(dx, dz) - P.yaw)) < 1.25 ? d : 0; };
+  if ((GL.t -= dt) <= 0) {
+    if (GL.o) { GL.o = null; GL.t = 4 + Math.random() * 6; } else { const L = []; for (const A of [XX.enemySys && XX.enemySys.figures, XX.town && XX.town.npcs]) if (A) for (const o of A) if (at(o)) L.push(o); GL.o = L.length ? L[Math.random() * L.length | 0] : null; GL.t = GL.o ? 1.6 + Math.random() * 1.8 : 2.5; } }
+  const o = GL.o; if (!o || !at(o)) { GL.o = null; return null; } GL.p[0] = o.x; GL.p[1] = o.y + 1.5 * (o.scale || o.sc || 1); GL.p[2] = o.z; return GL.p;
+}
 function drive() {
   const t = T0(), sp = Math.hypot(P.vx, P.vz), Tn = tune(), swim = P.swim && !P.onRaft;
   // ---- 邊緣觸發 ----
@@ -290,7 +303,7 @@ function drive() {
   // 急停：跑著放開方向鍵。減速只有約 0.2 秒，等到完全停住就太晚，所以掉到走路的速度就開始（腳只剩十公分左右的滑行）
   if (loopK === 'run' && sp > 2.5) { E.runT = t; } const brk = t - E.runT < .3 && sp < Tn.walkMax && !inputs();
   if (!ONE.act && brk && (loopK === 'run' || loopK === 'walk') && !P.air && !P.fly && !swim && !PL.dead && !PL.meditating && !P.onRaft && !S.horse && !av.layered) { E.runT = -9; play('stop', { hold: .26 }); }
-  if (!ONE.act) loop(P.fly ? 'fly' : swim ? (sp > .4 ? 'swim' : 'swimIdle') : P.air ? 'fall' : S.horse ? 'ride' : P.onRaft ? 'raft' : PL.meditating ? 'meditate' : sp > Tn.moveMin ? (wading() ? 'wade' : sp < Tn.walkMax * (loopK === 'walk' ? 1.1 : .9) ? 'walk' : 'run') : tk ? 'talk' : 'idle');
+  if (!ONE.act) loop(P.fly ? 'fly' : swim ? (sp > .4 ? 'swim' : 'swimIdle') : P.air ? 'fall' : S.horse ? 'ride' : P.onRaft ? 'raft' : PL.meditating ? 'meditate' : sp > Tn.moveMin ? (wading() ? 'wade' : wish() < Tn.walkMax && sp < Tn.walkMax * (loopK === 'walk' ? 1.1 : .9) ? 'walk' : 'run') : tk ? 'talk' : 'idle');
   else if (P.fly !== av.riding && !swim && !PL.dead) av.ride(!!P.fly);
   // ---- 兵器：戰鬥中握在手上，平時收在背後 ----
   let fight = false; try { fight = !!(XX.enemySys && XX.enemySys.inCombat > 0); } catch (e) { /* optional */ } if (fight) fightT = t;
@@ -346,9 +359,9 @@ function tick(dt) {
     // 表情、視線
     const x = HERO.expr, k = x.kiri > .15 ? 1 : 0; av.setExpression('smile', Math.min(1, x.smile)); av.setExpression('angry', k ? .45 * x.kiri : 0); av.setExpression('blink', HERO.blink > 0 ? 1 : 0);
     const st = XX.cam && XX.cam.staged, tg = !st && XX.target ? XX.target() : null, c = S.cam.pos;
-    av.lookAt(HERO.lookTarget || (st ? [c[0], c[1], c[2]] : tg ? [tg.x, (tg.y || P.y) + (tg.h || 1.6) * .8, tg.z] : null));
+    av.lookAt(HERO.lookTarget || (st ? [c[0], c[1], c[2]] : tg ? [tg.x, (tg.y || P.y) + (tg.h || 1.6) * .8, tg.z] : glance(dt)));
     vel[0] = P.vx; vel[1] = P.vy || 0; vel[2] = P.vz; const w = S.wind ? S.wind.s * 1.3 : .2, wd = S.wind ? S.wind.d : 0; wnd[0] = Math.cos(wd) * w; wnd[2] = Math.sin(wd) * w;
-    av.update(dt, { velocity: vel, wind: wnd }); av.distance(Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z) / (XX.lensK || 1)); R.frameToken = FRAME_N;
+    av.update(dt, { velocity: vel, wind: wnd, wish: wish(), groundAt: P.onRaft || S.horse ? null : footGround }); av.distance(Math.hypot(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z) / (XX.lensK || 1)); R.frameToken = FRAME_N;
     // 對外的量測點
     mat.set(av.object.matrixWorld.elements); HERO.matrix = mat; av.hand('R', va); hnd[0] = va.x; hnd[1] = va.y; hnd[2] = va.z; HERO.hand = hnd;
     const ok = av.edge(va, vb), held = ok && !av.riding && av.weapon && !av.weapon.worn && av.holding === 'hand'; if (ok) { base[0] = va.x; base[1] = va.y; base[2] = va.z; tip[0] = vb.x; tip[1] = vb.y; tip[2] = vb.z; }

@@ -2,6 +2,7 @@
 import * as GX from '../gl/index.js';
 import { PoseSolver, SLOTS, SIZE, ANGLE } from './ik.js';
 import { CLIPS, evaluate, sample, sm } from './clips.js';
+import { Footing, locoOf } from './footing.js';
 const V3 = GX.Vector3, Q4 = GX.Quaternion, clamp = GX.MathUtils.clamp, TAU = Math.PI * 2, wrapA = (a) => a - TAU * Math.round(a / TAU);
 
 /**
@@ -18,7 +19,7 @@ export class Animator {
     this.expr = {}; this.user = {}; this.sent = {}; this.blinkT = 1.6; this.blinkP = -1; this.seed = 7; this.look = null; this.gaze = { yaw: 0, pitch: 0, w: 0, ex: 0, ey: 0 }; this.ground = 0; this.slim = 1; this.flair = 0; this.wind = new V3();
     this.arms = ['L', 'R'].flatMap((S) => ['shoulder', 'upperArm', 'forearm', 'hand'].map((n) => ({ b: rig.map[`${S}_${n}`], q: new Q4(), q1: new Q4(), r: new V3(), w: new V3() })));
     this.isArm = new Uint8Array(SIZE); for (const S of ['L', 'R']) for (const k of ['clav', 'u', 'f', 'hq', 'h', 'ik', 't', 'e']) { const [o, d] = SLOTS[`${S}.${k}`]; this.isArm.fill(1, o, o + d); }
-    this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form, rig }; this.lefty = !!rig.form?.lefty;
+    this.ctx = { phase: 0, stride: 1, k: 1, solver: this.solver, form: rig.form, rig, speed: 0, sprint: 0, seed: 0, gaze: 0, acc: 0, turn: 0, plant: new Float64Array(2) }; this.lefty = !!rig.form?.lefty; this.foot = new Footing(this); this.env = null; this.idles = 0; this.gaitT = 9; this.idHash = [...(rig.form?.id || 'lianyue')].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 0x811c9dc5) % 9973;
   }
   /** 動作名 → 片段：體格可以有自己的版本（form.clips），對外仍用原來的名字（片段的 as） */
   pick(name) { const m = this.own?.[name] || this.rig.form?.clips[name]; return (m && CLIPS[m]) || CLIPS[name]; }
@@ -32,7 +33,9 @@ export class Animator {
     this._switch(c, fade); return true;
   }
   _switch(c, fade) {
-    const from = this.clip; if (c.gait && !from.gait) this.phase = 0.10; // 起步時由左腳承重開始
+    const from = this.clip, kind = locoOf(c); if (kind === 'idle') this.ctx.seed = this.idHash + 37 * this.idles++; // 每次停下來，站的節奏都不同（可重現）
+    if (c.gait && (!from.gait || kind && this.gaitT < 0.2 && this.started)) { if (!from.gait) this.gaitT = 0; this.phase = kind && this.started && fade > 0 ? this.foot.phase(c, this.env) : 0.10; } // 起步：承重的腳留著，另一隻先跨（剛起步就換成跑，再對一次）；其他動作由左腳承重開始
+    if (kind && fade > 0 && this.started) this.foot.switched(kind, fade);
     this.clip = c; this.time = 0; this.fired = -1; if (c.loop) this.loop = c; if (!c.loop || !c.gait) this.time = 0;
     if (fade <= 0 || !this.started) { this.fade = 0; this.snap = true; return; } this.fade = Math.max(fade, c.minFade || 0, from.minFade || 0); this.fadeT = 0; this.capture = true;
   }
@@ -58,19 +61,19 @@ export class Animator {
     for (const [t, n] of c.events || []) if (t0 <= t && o.t > t) o.onEvent?.(n); if (this.over === o && o.t >= c.dur) { this.over = null; o.onDone?.(true); }
   }
   /** 姿勢壞掉（NaN）時：丟掉疊加層與過場，下一幀直接擺成動作本身的姿勢 */
-  heal() { this.over = null; this.snap = true; this.capture = this.capArms = false; this.late = this.fade = this.fadeT = 0; if (!Number.isFinite(this.time)) this.time = 0; if (!(this.speed >= 0)) this.speed = 1; if (!Number.isFinite(this.phase)) this.phase = 0; Object.assign(this.gaze, { yaw: 0, pitch: 0, w: 0, ex: 0, ey: 0 }); this.look = null; this.lift = null; this.ground = this.flair = this.lay = 0; this.slim = 1; this.lastTurn = undefined; this.br = undefined; this.wind.set(0, 0, 0); this.solver.soft = 0.003; }
+  heal() { this.over = null; this.snap = true; this.capture = this.capArms = false; this.late = this.fade = this.fadeT = 0; if (!Number.isFinite(this.time)) this.time = 0; if (!(this.speed >= 0)) this.speed = 1; if (!Number.isFinite(this.phase)) this.phase = 0; Object.assign(this.gaze, { yaw: 0, pitch: 0, w: 0, ex: 0, ey: 0 }); this.look = null; this.lift = null; this.ground = this.flair = this.lay = 0; this.slim = 1; this.lastTurn = undefined; this.br = undefined; this.wind.set(0, 0, 0); this.solver.soft = 0.003; this.foot.reset(); this.ctx.sprint = 0; }
   setExpression(name, w = 1) { if (w > 0) this.user[name] = w; else delete this.user[name]; }
   /** 看向世界座標（頭、頸、眼一起分擔），null 取消 */
   lookAt(p) { const q = Array.isArray(p) ? p : p && [p.x, p.y, p.z]; this.look = q && [0, 1, 2].every((i) => Number.isFinite(q[i])) ? (this.look || new V3()).fromArray(q) : null; }
 
   update(dt, env = {}) {
-    dt = clamp(+dt || 0, 0, 0.1); const h = dt * this.speed; this.clock += dt; const t0 = this.time; this.time += h;
-    this._gait(dt, env); let c = this.clip;
+    dt = clamp(+dt || 0, 0, 0.1); this.env = env; this.gaitT += dt; const h = dt * this.speed; this.clock += dt; const t0 = this.time; this.time += h;
+    this._gait(dt, env); this._pace(dt, env); let c = this.clip;
     if (c.events) for (const [t, n] of c.events) if (t0 <= t && this.time > t) this._emit(n, t);
     if (!c.loop && this.time >= c.dur) { const cb = this.onDone; this.onDone = null; this._switch(this.loop, c.out ?? 0.45); this.speed = 1; cb?.(c.as || c.name); c = this.clip; }
-    this.rig.carry = (this.over || { c }).c.carry || 0; this.rig.fan = (this.over || { c }).c.fan; this.rig.palms = !!(this.over || { c }).c.palms; /* 兩掌要空出來（對掌）：手上的東西先收起 */ /* 手上的隨身物（阿蓮的壺與傘）：片段寫 carry 才拿著（2：只拿壺，傘留在背後）；fan：白芷的扇子開合（不寫就看手的高低） */ this.ctx.solver = this.solver; const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
+    this.rig.carry = (this.over || { c }).c.carry || 0; this.rig.fan = (this.over || { c }).c.fan; this.rig.palms = !!(this.over || { c }).c.palms; /* 兩掌要空出來（對掌）：手上的東西先收起 */ /* 手上的隨身物（阿蓮的壺與傘）：片段寫 carry 才拿著（2：只拿壺，傘留在背後）；fan：白芷的扇子開合（不寫就看手的高低） */ this.ctx.solver = this.solver; this.foot._clear(); const P = evaluate(c, this.time, this.ctx, this.P); if (c.air) this._ballistic(c, P); if (this.late) { this.fade = this.late; this.fadeT = 0; this.capture = true; this.late = 0; }
     if (this.over) { const cap = this.capture; this._layer(P, dt); if (this.capture && !cap && !this.snap) { this.late = this.fade; this.capture = false; this.fade = 0; } } // 疊加層的事件（換手）換了底下的動作：這一幀的姿勢仍是舊的，過場留到下一幀才記差距，否則手臂會跳一下
-    if (this.lefty) mirror(P); this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
+    if (this.lefty) { mirror(P); const p = this.ctx.plant, q = p[0]; p[0] = p[1]; p[1] = q; } this._blend(P, dt); this.prev.set(this.cur); this.out ||= new Float64Array(SIZE); this.out.set(this.cur); this._unskate(this.out, dt); this.foot.update(this.out, P, dt, env); this._additive(this.out, dt); this.solver.apply(this.out); this._blendArms(dt); this.hands?.(this.out, dt); this._face(dt);
     if (this.springs) { // 與物理系統的橋接：地面高度、動作自帶氣流
       const y = this.out[0]; this.springs.whirl = c.whirl && !this.snap ? clamp(wrapA(y - (this.lastTurn ?? y)), -1.5, 1.5) : 0; this.lastTurn = y;
       const k = 1 - Math.exp(-dt * 5); this.ground += ((c.ground || 0) - this.ground) * (this.snap ? 1 : k); this.springs.groundOffset = this.ground; this.slim += ((c.slim ?? 1) - this.slim) * (this.snap ? 1 : k); this.springs.slim = this.slim; this.lay = (this.lay || 0) + ((c.lay && this.time > (c.lay[0] || 0) && this.time < c.lay[1] ? 1 : 0) - (this.lay || 0)) * (this.snap ? 1 : 1 - Math.exp(-dt * 7)); this.springs.lay = this.lay < 0.002 ? 0 : this.lay; this.springs.seat = clamp((1 - this.slim) / 0.75, 0, 1); this.flair += ((c.flair || 0) - this.flair) * (this.snap ? 1 : 1 - Math.exp(-dt * (c.flair && !(c.events?.[0]?.[1] === 'attack:hit' && this.time > c.events[0][0] + 0.12) ? 12 : 6))); this.springs.flair = this.flair; this.solver.soft += ((c.gait ? 0.045 : 0.003) - this.solver.soft) * (this.snap ? 1 : k);
@@ -80,8 +83,10 @@ export class Animator {
   }
   /** 非步行動作中，腳若貼著地面快速平移就略微抬起 → 看起來是跨步而不是滑行 */
   _unskate(P, dt) {
-    const k = this.lift ||= { L: [0, 0, 0], R: [0, 0, 0] }; for (const S of ['L', 'R']) { const o = SLOTS[S + '.foot'][0], a = k[S], v = dt > 0 && !this.snap ? Math.hypot(P[o] - a[1], P[o + 2] - a[2]) / dt : 0; a[1] = P[o]; a[2] = P[o + 2]; const want = this.clip.gait || this.clip.air || this.clip.ground ? 0 : clamp((v - 0.25) * 0.05, 0, 0.055) * (1 - sm(0.0, 0.06, P[o + 1])); a[0] += (want - a[0]) * (1 - Math.exp(-dt * 22)); P[o + 1] += a[0]; }
+    const k = this.lift ||= { L: [0, 0, 0], R: [0, 0, 0] }; for (const S of ['L', 'R']) { const o = SLOTS[S + '.foot'][0], a = k[S], v = dt > 0 && !this.snap ? Math.hypot(P[o] - a[1], P[o + 2] - a[2]) / dt : 0; a[1] = P[o]; a[2] = P[o + 2]; const want = locoOf(this.clip) || this.clip.gait || this.clip.air || this.clip.ground ? 0 : clamp((v - 0.25) * 0.05, 0, 0.055) * (1 - sm(0.0, 0.06, P[o + 1])); a[0] += (want - a[0]) * (1 - Math.exp(-dt * 22)); P[o + 1] += a[0]; }
   }
+  /** 給片段看的情況：真實速度、疾跑的程度、正在看人的程度 */
+  _pace(dt, env) { const x = this.ctx, v = env.velocity; x.speed = v ? Math.hypot(v[0] ?? v.x ?? 0, v[2] ?? v.z ?? 0) : this.clip.gait?.speed || 0; const t = sm(5.2, 7.6, x.speed); x.sprint += (t - x.sprint) * (this.snap ? 1 : 1 - Math.exp(-dt * 9)); if (t === 0 && x.sprint < 0.004) x.sprint = 0; x.gaze = this.look ? this.gaze.w : this.gaze.w > 0.01 ? this.gaze.w : 0; }
   _emit(n, t, side) { if (side && this.lefty) side = side === 'L' ? 'R' : 'L'; for (const f of this.events) if (typeof f === 'function') f(n, t, side); }
   /** 步態相位：由實際速度決定步頻與步幅，腳掌與地面同速 */
   _gait(dt, env) {
