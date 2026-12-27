@@ -63,7 +63,7 @@ function paintAtlas() {
     g.restore();
   });
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const ex = gl.getExtension('EXT_texture_filter_anisotropic'); if (ex) gl.texParameterf(gl.TEXTURE_2D, ex.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0); return t;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const ex = gl.getExtension('EXT_texture_filter_anisotropic'); if (ex) gl.texParameterf(gl.TEXTURE_2D, ex.TEXTURE_MAX_ANISOTROPY_EXT, XX.aniso(4)); gl.activeTexture(gl.TEXTURE0); return t;
 }
 
 // ================================================================ shader =========================================================================
@@ -269,10 +269,10 @@ D.on = tier => { if (tier < 1 || failed || D.cfg.off || !D.gl) return false; if 
 // ================================================================ draw ============================================================================
 // Everything here chooses by size on screen: FPX = pixels per metre at 1 m in the picture that is really drawn (FSR: the internal one).
 let FPX = 700, TIER = 2; const PLN = new Float64Array(24);
-const nearOf = tier => Math.min(D.cfg.near, Math.max(FPX * .10, 55)) * (tier > 1 ? 1 : .55);
+const nearOf = tier => XX.ultra() ? 135 : Math.min(D.cfg.near, Math.max(FPX * .10, 55)) * (tier > 1 ? 1 : .55);
 const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z), dist = (c, cam) => Math.max(len3(c.x - cam[0], c.y - cam[1], c.z - cam[2]) - c.r, 0);
 function measure(tier) {   // once per frame and tier: switch distances per part, for scale 1
-  let h = 900; try { h = rndH(); } catch (e) { h = canvas.height; } FPX = h * .902; TIER = tier; const k = D.cfg.lod * (tier > 1 ? 1 : .62), f = FPX * k * Math.sqrt(.5 / D.cfg.triPx);
+  let h = 900; try { h = rndH(); } catch (e) { h = canvas.height; } FPX = h * .902; TIER = tier; const k = D.cfg.lod * (XX.ultra() ? 2.2 : tier > 1 ? 1 : .62), f = FPX * k * Math.sqrt(.5 / D.cfg.triPx);
   for (const p of D.partList) { const n = p.L.length, q = p.q || (p.q = new Float64Array(n + 1)); for (let i = 0; i < n; i++) q[i] = p.L[i][2] * f; q[n] = 0; }
   D.kd = k;
 }

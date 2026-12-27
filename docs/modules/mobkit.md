@@ -146,7 +146,7 @@ KIT.register('piglet', {
 
 ## Rendering notes
 - Per model and LOD one instanced draw (two with fur); bone rows (3 texels per bone, ≤ 64 bones, ≤ 64 creatures) in an RGBA32F texture on unit 26, a 64³ RGBA8 detail volume (strands, strand id, fbm, cell borders) on unit 25. Both are bound before every draw.
-- LOD by distance / height: < 6.5 / < 26 (×.75 on medium, ×.5 on low). Shells: high 16 / 10 / 5 / 3, ultra 20 near, medium 8 / 5, low none; at most 600 k shell triangles per frame, nearest creatures first. Alpha-to-coverage, no blending, no sorting.
+- LOD by distance / height: < 6.5 / < 26 (×2.5 on ultra, ×.75 on medium, ×.5 on low). Shells: high 16 / 10 / 5 / 3, ultra 20 near, medium 8 / 5, low none; at most 600 k shell triangles per frame (2.4 M on ultra), nearest creatures first. Alpha-to-coverage, no blending, no sorting.
 - Lighting is `window.XM_GLSL` (`xmLight`, `xmLightT`) when that library is loaded, else a built-in fallback with the same signatures. Shadows are cast through `XX.drawShadow` when it exists (also by near creatures just off screen); the blob shadow is weakened then.
 - Creatures farther than 30 m are posed every second frame; frozen ones keep their pose.
 

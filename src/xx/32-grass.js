@@ -2,7 +2,7 @@
 // (frustum, ridge, slope, empty mask), nearest patches first. Low keeps the engine's blade shader. docs/modules/undergrowth.md
 const XX = window.XX; if (!XX || typeof PLANT_GLSL === 'undefined' || typeof drawGrass !== 'function') return;
 // d0: blades per m2 near the camera, r0: distance where thinning starts, R: reach (m), w: blade width near the camera (m)
-const TIER = { med: { d0: 420, r0: 4.0, R: 100, w: .0170 }, high: { d0: 760, r0: 4.5, R: 135, w: .0140 }, ultra: { d0: 1200, r0: 5.0, R: 165, w: .0125 } }, POW = 1.5;
+const TIER = { med: { d0: 420, r0: 4.0, R: 100, w: .0170 }, high: { d0: 760, r0: 4.5, R: 135, w: .0140 }, ultra: { d0: 1950, r0: 6.5, R: 240, w: .0105 } }, POW = 1.5;
 // XX.grass.k: density and distance scale for the quality governor, .5 … 1 (blades get wider as they get fewer, so the lawn keeps its cover)
 const GR = XX.grass = { k: 1, on: true, stats: { tris: 0, draws: 0, patches: 0, blades: 0, flowers: 0, occluded: 0 } };
 const MAXB = 8192, SEGS = [3, 2, 1];
@@ -114,7 +114,7 @@ function hidden(x, y, z) {
   for (let i = 1; i < m; i++) { const t = i / m, u = (c[0] + dx * t + ox) / 8 | 0, v = (c[2] + dz * t + oz) / 8 | 0; if (u < 0 || v < 0 || u >= n || v >= n) continue; if (a[v * n + u] > c[1] + dy * t + .1) return true; }
   return false;
 }
-const pool = []; let np = 0, T = null, KK = 1, RR = 0, pxH = 0;
+const pool = []; let np = 0, T = null, KK = 1, RR = 0, pxH = 0, SH = [34, 15];   // SH: height of a blade in pixels above which it gets 3 / 2 segments
 const list = [];
 function visit(l, i, j) {
   const P = W.L[l], n = P.n; if (i < 0 || j < 0 || i >= n || j >= n) return; const o = j * n + i, r = P.r[o]; if (r < 5) return;
@@ -126,7 +126,7 @@ function visit(l, i, j) {
   if (k < .05) return;
   if (d > 18) { const y = y1 + 1, e = s * .5; if (hidden(x0 + e, y, z0 + e) && hidden(x0, y, z0) && hidden(x0 + s, y, z0 + s) && hidden(x0 + s, y, z0) && hidden(x0, y, z0 + s)) { GR.stats.occluded++; return; } }
   let m = 1; while (m < k) m = Math.max(m + 1, Math.floor(m * 1.16)); m = Math.min(m, MAXB / (q * q) | 0);      // few distinct counts: few draw calls
-  const h = pxH / Math.max(d, .5), g = h > 34 ? 0 : h > 15 ? 1 : 2, e = np < pool.length ? pool[np] : (pool[np] = {}); np++; e.d = d; e.i = i << l; e.j = j << l; e.q = q; e.b = m * q * q; e.g = g; e.key = g * 65536 + e.b; list.push(e);
+  const h = pxH / Math.max(d, .5), g = h > SH[0] ? 0 : h > SH[1] ? 1 : 2, e = np < pool.length ? pool[np] : (pool[np] = {}); np++; e.d = d; e.i = i << l; e.j = j << l; e.q = q; e.b = m * q * q; e.g = g; e.key = g * 65536 + e.b; list.push(e);
 }
 let vao = null, ib = null, data = new Float32Array(4096 * 4), tb = null, idx = [], fl = null, fdat = new Float32Array(1024 * 2), prog = null;
 function buffers() {
@@ -137,10 +137,10 @@ function buffers() {
 }
 const bins = new Map();
 function blades(pxA) {
-  T = TIER[qName] || TIER.ultra; KK = Math.max(.5, Math.min(1, GR.k * (AQ.on ? AQ.grass : 1))); RR = T.R * (.55 + .45 * KK); pxH = .902 * rndH() * .62 * S.gH; np = 0; list.length = 0; GR.stats.occluded = 0;
+  T = TIER[qName] || TIER.ultra; KK = Math.max(.5, Math.min(1, GR.k * (AQ.on ? AQ.grass : 1))); RR = T.R * (.55 + .45 * KK); pxH = .902 * rndH() * .62 * S.gH; np = 0; list.length = 0; GR.stats.occluded = 0; const ul = XX.ultra(), cap = ul ? 14000 : 4096; SH = ul ? [18, 8] : [34, 15]; if (ul && data.length < cap * 4) data = new Float32Array(cap * 4);
   const l = W.L.length - 1, s = 2 << l, c = S.cam.pos, ci = (c[0] - WO.o[0] + HALF) / s, cj = (c[2] - WO.o[2] + HALF) / s, r = RR / s;
   for (let j = Math.floor(cj - r); j <= cj + r; j++) for (let i = Math.floor(ci - r); i <= ci + r; i++) visit(l, i, j);
-  GR.stats.patches = np; if (!np) return; list.sort((a, b) => a.d - b.d); if (np > 4096) list.length = 4096;
+  GR.stats.patches = np; if (!np) return; list.sort((a, b) => a.d - b.d); if (np > cap) list.length = cap;
   bins.clear(); for (const e of list) { let b = bins.get(e.key); if (!b) bins.set(e.key, b = []); b.push(e); }
   let o = 0; for (const b of bins.values()) for (const e of b) { data[o] = e.i; data[o + 1] = e.j; data[o + 2] = e.q; data[o + 3] = 0; o += 4; }
   if (!prog) prog = program(VS, SRC.bladeFS, 'lawn'); gl.useProgram(prog); setCommon(prog); gl.uniform4f(prog.u('uGD'), T.d0 * KK, T.r0, RR, T.w * S.gW); gl.uniform4f(prog.u('uGE'), pxA, Math.pow(KK, -.6), 0, 0);
@@ -151,7 +151,7 @@ function blades(pxA) {
 // ------------------------------------------------------------------ flowers: the engine's shader, only the 5 m squares that are in view and can carry any
 const FC = 12, FS = .42;
 function flowers(pxA) {
-  const FR = Math.min(26, Q.R[1]) * (.6 + .4 * KK), s = FC * FS, c = S.cam.pos, L1 = W.L[1], n = L1.n, i0 = Math.floor((c[0] + HALF - FR) / s), i1 = Math.floor((c[0] + HALF + FR) / s), j0 = Math.floor((c[2] + HALF - FR) / s), j1 = Math.floor((c[2] + HALF + FR) / s), ox = HALF - WO.o[0], oz = HALF - WO.o[2]; let m = 0; const at = [];
+  const FR = (XX.ultra() ? 46 : Math.min(26, Q.R[1])) * (.6 + .4 * KK), s = FC * FS, c = S.cam.pos, L1 = W.L[1], n = L1.n, i0 = Math.floor((c[0] + HALF - FR) / s), i1 = Math.floor((c[0] + HALF + FR) / s), j0 = Math.floor((c[2] + HALF - FR) / s), j1 = Math.floor((c[2] + HALF + FR) / s), ox = HALF - WO.o[0], oz = HALF - WO.o[2]; let m = 0; const at = [];
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const x0 = i * s - HALF, z0 = j * s - HALF, dx = Math.max(x0 - c[0], 0, c[0] - x0 - s), dz = Math.max(z0 - c[2], 0, c[2] - z0 - s), d = Math.hypot(dx, dz); if (d > FR) continue;
     let y0 = 1e9, y1 = -1e9, f = 0, r = 0; for (let b = Math.floor((z0 + oz) / 4); b <= (z0 + s + oz) / 4; b++) for (let a = Math.floor((x0 + ox) / 4); a <= (x0 + s + ox) / 4; a++) { if (a < 0 || b < 0 || a >= n || b >= n) continue; const k = b * n + a; y0 = Math.min(y0, L1.a[k]); y1 = Math.max(y1, L1.b[k]); f = Math.max(f, L1.f[k]); r = Math.max(r, L1.r[k]); }

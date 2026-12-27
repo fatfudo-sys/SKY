@@ -9,12 +9,12 @@ if (units < 18 || layersMax < NL) st.bad = true;
 const software = (() => { try { return /swiftshader|llvmpipe|software/i.test(gpuName); } catch (e) { return false; } })();
 const par = gl.getExtension('KHR_parallel_shader_compile'), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 
-const wantRes = () => (qName === 'low' ? 0 : qName === 'med' ? 256 : 512);
+const wantRes = () => (qName === 'low' ? 0 : qName === 'med' ? 256 : XX.ultraBig() ? 1024 : 512);
 function level() {   // the value of uXmQ
   if (!st.ok || !XX.game) return 0;
   let q = qName === 'low' ? 0 : qName === 'med' ? 1 : 2;
   if (AQ.on && AQ.lvl >= 2) q = AQ.lite ? 0 : Math.min(q, 1);
-  return q;
+  return XX.ultra() ? 3 : q;                    // 3 = 2 with relief and normals out to twice the distance (XM_FAR)
 }
 
 // ------------------------------------------------------------------ bake
@@ -37,7 +37,7 @@ function tex2(n, levels) {
 function texArr(n, levels) {
   const t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY; gl.bindTexture(T, t); gl.texStorage3D(T, levels, gl.RGBA8, n, n, NL);
   gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT);
-  if (aniso) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(software ? 2 : n >= 512 ? 8 : 4, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t;
+  if (aniso) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(XX.ultra() ? 16 : software ? 2 : n >= 512 ? 8 : 4, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t;
 }
 // the bake can run in the middle of a pass (first use), so it leaves the GL state exactly as it was
 function guarded(fn) {
@@ -92,7 +92,7 @@ function step(J, all) {   // one layer (or everything); true when finished
     J.cpu += performance.now() - t; return !st.job;
   } catch (e) { st.bad = true; try { guarded(() => release(J, false)); } catch (e2) { st.job = null; } XX.logErr('matlib bake', e); return true; }
 }
-function need() { const r = wantRes(); return !st.bad && XX.game && r > 0 && (!st.ok || st.res < r); }
+function need() { const r = wantRes(); return !st.bad && XX.game && r > 0 && (!st.ok || st.res < r || st.res > 512 && r <= 512); }
 function bakeNow() { if (!need()) return false; const J = st.job || begin(wantRes()); step(J, true); return true; }
 
 // ------------------------------------------------------------------ engine hooks
@@ -120,8 +120,8 @@ window.XM_boot = async function (msg) {
   while (st.job) { const i = J.i; step(J, false); if (J.i === i || performance.now() - t > 24) { msg(1, '研磨材質 ' + J.i + ' / ' + NL); await new Promise(r => setTimeout(r, J.i === i ? 8 : 0)); t = performance.now(); } }
 };
 XX.tick.push(function matlibTick() { if (st.job) step(st.job, false); else if (st.used && !st.sync && need()) begin(wantRes()); });
-// an explicit quality change bakes at the next use, in one go; so does a software renderer (tests, screenshots)
-st.sync = software; { const sq = XX.setQuality; XX.setQuality = function (n) { sq(n); if (need()) st.sync = true; }; }
+// an explicit quality change bakes at the next use, in one go (1024: a layer per frame, the old tiles stay meanwhile: all at once could be seconds of work for the driver); so does a software renderer (tests, screenshots)
+st.sync = software; { const sq = XX.setQuality; XX.setQuality = function (n) { sq(n); if (need()) st.sync = software || wantRes() <= 512; }; }
 
 // mean albedo / roughness of every baked layer (last mip level), for the table in 06-matlib.js
 function measure() {

@@ -43,9 +43,10 @@ What the engine does with it (`ULT`, `ultra`, `ultSync`, `ultD`, `ultMsaa` in `s
 
 - **Set by hand still counts**: 算繪解析度 is exact at 極 (100 % = the table, 150 % only exists here), 升頻 works as at other levels, without the budget.
 - **MSAA 8** where the device offers it and colour + depth stay within `ULT.ms` (560 MB: up to 5.8 M pixels in HDR), else 4. If the driver refuses the memory, it falls back to 4 once (`ULT.msaa`).
-- **Mirror** at one pixel per real screen pixel (`AQ.reflDiv` 1; before: half of the CSS size). The mirror of the realm lakes likewise.
+- **Mirror** at one pixel per real screen pixel (`AQ.reflDiv` 1; before: half of the CSS size). The mirror of the realm lakes likewise. It is drawn whenever water lies in the picture's cone: the other levels wait for an occlusion query, whose answer comes several frames late on a slow GPU.
 - **Shadows**: near and mid map every frame; a new far copy takes a third of the frames.
-- **Driver watchdog**: Windows resets a driver when one packet of work takes about 2 s. While frames take longer than 80 ms, `gpm()` flushes at every pass boundary (`ULT.heavy`): the frame reaches the driver in about 20 pieces. No picture change.
+- **Driver watchdog**: Windows resets a driver when one packet of work takes about 2 s. `gpm()` flushes at every pass boundary (`ULT.heavy`), so the frame reaches the driver in about 20 pieces: after 極 is chosen, after a teleport (all shadow maps
+  at once) and after any frame above 80 ms, until 90 frames below 50 ms have passed (`ULT.hot`). No picture change.
   A lost context at 極 offers 高 at the first loss (84-ctxlost.js), the other levels from the second on.
 - Settings: at 極 the row 動態解析度 is replaced by a line that says 極 does not lower itself. The first time 極 is chosen (or an old save enters play with it) one line says what it needs (`SET.ultraNote`).
 
@@ -57,42 +58,73 @@ Stills: `tools/look.mjs --quality ultra` draws exactly this level (nothing sets 
 
 | place | what | 低 / 中 / 高 / 極 |
 |-|-|-|
-| `QUALITY` engine | grass spacing m · rings m · blade width | .20/.13/.10/.075 · to 70/100/130/160 · .08/.063/.055/.048 |
-| `SMQ` engine | shadow map size · half extents · terrain shade | 1024/1536/2048/**2048 =** · 38 / 15-48-170 / 14-50-200 / 14-54-220 · –/256/512/1024 |
-| `SM.uP.y` (`q`) engine | filter kind | 0/1/2/**2 =** (6 blocker + 16 taps) |
-| `uSSRSteps` engine | water screen-space steps | 0/0/10/18 |
+| `QUALITY` engine | grass spacing m · rings m · blade width | .20/.13/.10/.075 · to 70/100/130/**235** · .08/.063/.055/.048 |
+| `SMQ`, at 極 `SMU` / `SMU0` engine | shadow map size · half extents · terrain shade | 1024/1536/2048/**4096** (`XX.ultraBig`, 335 MB; else, or when the driver has no room, 2048) · 38 / 15-48-170 / 14-50-200 / **18-80-340** · –/256/512/1024 |
+| `SM.uP.y` (`q`), `SM.uC[3]`, `[7]`, `[11]` engine | filter | 0/1/2/2 (6 blocker + 16 taps), at 極 **+ 10 blocker taps and + 32 taps, in penumbrae only**; the cheap filter `treeSh1` keeps its width in metres |
+| `uSSRSteps` engine | water screen-space steps · to m | 0/0/10/**40** (before 12 of 18: only the first 10 m of a ray were looked at) · 48/48/48/**96** |
 | `RQ` engine | ripple grid, caustic taps | **all the same at R0** (256, 5 taps, 2 layers) |
 | `AQ_LV` engine | falls' mist, water weeds, ripples | **=** (one full value) |
-| `renderReflection` engine | rocks to 60 m, small trees' bias × .5, no MSAA | **=** apart from the size |
-| 11-matlib-rt `wantRes`, `q` | material tiles px · detail | 0/256/512/**512 =** · 0/1/2/**2 =** ; anisotropy 8 |
-| 06-matlib | parallax to 2.8–4.8 tiles, normals to 34–52 tiles | **=** |
-| 31-cliff `TIER` | split distances · cells | – / 0-25-72 / 18-45-114 / 31-86-215 · 260/420/700 |
-| 31-trees-gl `RES`, `LOD.bias`, `SH` | leaf atlas / impostor px · distance · shadow cards | 384-64/512-96/1024-128/**1024**-160 · .78/.9/1/1.25 · **=**; leaf anisotropy 4 |
-| 31-trees-gl `gather`, `drawGrass` | level choice counts at most 1440 lines of the picture | **=** |
-| 32-grass `TIER` | density · near ring · reach · width | – / 420-4-100 / 760-4.5-135 / 1200-5-165 |
-| 32-stones `LS.far`, plants `k` | small stones m · cliff plants | –/20/36/48 (cap 3000) · –/.6/1/1.2; shadow near level only |
-| 32-undergrowth `DIST`, `DENS` | reach · density | 0/.62/1/1.12 · 0/.55/1/**1 =** |
-| 33-waterplants `q` · 33-water fish | density · fish within 16 m | .4/.7/1/**1 =** · none/=/=/**=** |
-| 35-atmo `A.quality` | cloud sea, sprites | 0/1/2/3 (little uses 3) |
-| 36-post `AO_T`, shafts, `LEVELS`, waves | AO slices-steps-contact at ½ size · shaft steps at ¼ size · bloom levels | – / 1-4-0 / 2-4-8 / 2-5-10 · –/–/14/18 · 3/4/5/6 |
-| 36-sky `TIERS` | sky map px, steps, light steps | 640-36-3 / 1024-60-4 / 1408-96-5 / 1664-120-6; star map **=** |
-| 40-arch, 44-townshade, 45-town, 47-route-build `qTier` / `tier` / `qTierT` | halls, town, road: detail distances, pools, folk | 0/1/2/**2 =**: no fourth step anywhere; folk 90 m, road figures 48 within the same distance |
-| 46-figures `lodNear`, `lodMid`, `nearMax` | townsfolk | 8/10/12/**12 =** · 35 · 3/4/6/**6 =** |
-| 48-figbridge `CFG` | folk drawn to m | 55/88/88/**88 =** |
-| 49-fine-people `q` | fine people at once · cache · level | 1/1/2/3 · 2/3/4/5 · low/low/low/med |
-| lianyue `LEVELS` (51-hero-body `level`) | heroine: error m · textures · fringe taps · mask | .0036/.0024/.0013/.0007 · .5/.5/.7/1 · 1/4/5/9 · 256/384/384/512; `outline`, `hz` 120, `iter` 2 **=** |
+| `renderReflection` engine | mirror: rocks to m; small trees' bias × .5, no MSAA (=) | 60/60/60/**180** |
+| 11-matlib-rt `wantRes`, `q` | material tiles px · detail | 0/256/512/**1024** (`XX.ultraBig`, else 512) · 0/1/2/**3** ; anisotropy –/4/8/**16** |
+| 06-matlib | parallax to 2.8–4.8 tiles, normals to 34–52 tiles | same / same / same / **twice the distance** (`XM_FAR`, `uXmQ` 3) |
+| 31-cliff `TIER` | split distances · cells | – / 0-25-72 / 18-45-114 / **62-160-380** · 260/420/**1800** |
+| 31-trees-gl `RES`, `LOD.bias`, `SH` | leaf atlas / impostor px · distance · shadow cards | 384-64/512-96/1024-128/**1536-192** (`XX.ultraBig`, else 1024-160) · .78/.9/1/**2.8** · shadow cards of the three maps .50/.28/.15, at 極 **.64/.36/.22** and finer meshes; leaf anisotropy 4/4/4/**16** |
+| 31-trees-gl `gather`, `drawGrass` | level choice counts at most this many lines of the picture | 1440, trees at 極 **2160** |
+| 32-grass `TIER` | density · near ring · reach · width | – / 420-4-100 / 760-4.5-135 / **1950-6.5-240**; 3 / 2 segments above 34 / 15 px, at 極 18 / 8 px; at most 4096 patches, at 極 14000; flowers to 26 m, at 極 46 m |
+| 32-stones `LS.far`, plants `k` | small stones m · cliff plants | –/20/36/**84** (cap 3000, at 極 9000) · –/.6/1/**2.6**; shadow near level only |
+| 32-undergrowth `DIST`, `DENS` | reach · density | 0/.62/1/**1.9** (instances 9000, at 極 26000; fine mesh 1.5 × as far) · 0/.55/1/**1 =** |
+| 33-waterplants `q` · 33-water fish | density · fish within 16 m | .4/.7/1/**2.6** (a distance factor) · none/=/=/**=** |
+| 35-atmo `A.quality` | cloud sea relief steps · mist slab steps | 5/9/14/**40** · –/–/8/**32**, and its grain stands still (elsewhere new noise every frame) |
+| 36-post `AO_T`, shafts, lens, `LEVELS` | AO slices-steps-contact at ½ size, at 極 **3-8-20 at full size** · shaft steps at ¼ size, at 極 **40 at ½** · lens taps · bloom levels | – / 1-4-0 / 2-4-8 / … · –/–/14/… · –/–/22/**90** · 3/4/5/6 |
+| 36-sky `TIERS`, `FREE` | sky map px, steps, light steps | 640-36-3 / 1024-60-4 / 1408-96-5 / **2048-144-6**; star map **=** |
+| 40-arch, 44-townshade, 45-town, 47-route-build `qTier` / `tier` / `qTierT` | halls, town, road: detail distances, pools, folk | 0/1/2/2 for the shared steps; at 極: town relief to **140 m** (54), coarse houses only beyond **130 m** (45), halls near level to **135 m** and levels × **2.2**, road figures to **140 m** |
+| 46-figures `lodNear`, `lodMid`, `nearMax` | townsfolk | 8/10/12/**42** · 35/35/35/**90** · 3/4/6/**48** |
+| 48-figbridge `CFG` | folk drawn to m | 55/88/88/**130** |
+| 49-fine-people `q` | fine people at once · cache · level | 1/1/2/**5** · 2/3/4/**8** · low/low/low/**guest** (= high); from 15 m on (kept to 26 m) |
+| lianyue `LEVELS` (51-hero-body `level`) | heroine: error m · textures · fringe taps · mask | .0036/.0024/.0013/.0007, **`max` .00025** (`XX.ultraBig`: textures × 1.25, layers 1536, masks 768) · .5/.5/.7/1 · 1/4/5/9 · 256/384/384/512; `outline`, `hz` 120, `iter` 2 **=** |
 | 50-player `qScale` · 60-combat `pq` · 70-enemies `q` | particles | .55/.8/1/**1 =** · .5/.8/1/1.2 · .5/1/1/**1 =** |
-| 70-enemies `hiD` · 73-mob-beasts | close level m · rabbits to m, number | 26/40/58/**58 =** · 45/75/75/**75 =**, 8/16/16/**16 =** |
-| 72-mobkit-gl `Q` | creatures: distance · fur shells | .5/.75/1/**1 =** · 0/8/16/20 |
-| 77-nodes `near` | herbs, ore: close level m | 4/9/14/17 |
-| 99-qz-0c-crowd | city people to m · level steps | 120/190/280/360 · 0-8-24 / 6-18-48 / 7-20-56 / 14-38-95 |
-| 99-qz-bkit `R0`, `R1` | city houses: full · middle level m | 0/18/27/33 · 22/76/106/126 |
-| 99-s-boat-4-gl `NEAR` | boats | 10-60/26-85/40-110/52-140 |
-| 99-qz-in-3-gl | rooms and home: `LIM` slimming · lamps · tufts · crowded fields | yes/yes/yes/never · 5/12/12/**12 =** · 1.6/3.4/5/**5 =** · 極 always the full plants (it used to get the thin ones of 中) |
-| 99-rs-beast-1-core | home beasts | 0/1/2/**2 =** |
+| 70-enemies `hiD` · 73-mob-beasts | close level m · rabbits to m, number | 26/40/58/**130** · 45/75/75/**130**, 8/16/16/**30** |
+| 72-mobkit-gl `Q` | creatures: distance · fur shells | .5/.75/1/**2.5** · 0/8/16/20 (shell budget × 4 at 極) |
+| 77-nodes `near` | herbs, ore: close level m | 4/9/14/**48** |
+| 99-qz-0c-crowd | city people to m · level steps | 120/190/280/**480** · 0-8-24 / 6-18-48 / 7-20-56 / **42-100-210** |
+| 99-qz-bkit `R0`, `R1` | city houses: full · middle level m | 0/18/27/**75** · 22/76/106/**240**; mesh memory at most 100/180/180/260 MB, `XX.ultraBig` **520** |
+| 99-s-boat-4-gl `NEAR` | boats | 10-60/26-85/40-110/**130-330** |
+| 99-qz-in-3-gl | rooms and home: `LIM` slimming · lamps · tufts · crowded fields | yes/yes/yes/never · 5/12/12/**12 =** · 1.6/3.4/5/**9** · 極 always the full plants (it used to get the thin ones of 中) |
+| 99-rs-beast-1-core | home beasts | 0/1/2/2, distances × **2.2** at 極 |
 | 99-rsite-4-lake | realm lake mirror divisor | 3.4/2.6/2/1 |
 | 92-s6-stage `QN` | crafting stage | 0/1/2/**2 =** |
 | 97-a-duelring-2-gl, 99-rn-…, 99-rv-…, 99-rt-…, 99-rp-sect-… | only `low` (some `med`) are thinner | **=** |
+
+Helpers (`src/engine.html`, all three false / unchanged at 自動, 低, 中, 高):
+
+- `XX.ultraBig()`: 極 on a desktop or laptop (no phone or tablet in the user agent, textures of 8192 px or more, not less than 8 GB of memory where the browser tells `navigator.deviceMemory`). Only this allows the 1024 px tiles, the 1536 px leaf atlas, `LEVELS.max` and the 520 MB of city meshes. A phone at 極 gets the distances, not the memory.
+- `XX.aniso(n)`: anisotropy n, at 極 16 or what the device offers.
+- `XM_FAR` (06-matlib): 2 at `uXmQ` 3, else 1.
+
+The post passes of 極 are programs of their own (`HI_SRC` in 36-post: the texts of the other levels with other sizes and counts put in, `alt`). They are handed to the driver when 極 is first drawn and the old passes work until all four are ready; `XX.atmo.post.state().hi`.
+A whole sky map (after a clock jump) is marched in 16 pieces with a flush between them.
+
+Safety: the 1024 px tiles bake one layer per frame while the old ones stay in use; leaving 極 bakes 512 px again and frees them. Cliff cells, town relief, city cells and people are still built by the same per-frame budgets, so finer levels arrive one by one.
+
+Counted, not timed (software renderer; 2880×1620, MSAA 4), 極 before → after, draws and triangles of all passes. Taken before the near distance of halls went from 240 to 135 m and that of undergrowth from 2.2 to 1.5, so the sect views are now a little below these:
+
+| view | before | after |
+|-|-|-|
+| 大殿 | 459 · 2.21 M | 604 · 4.75 M |
+| 湖 | 443 · 3.83 M | 569 · 7.07 M |
+| 竹林 | 389 · 3.49 M | 521 · 8.02 M |
+| 雲夢鎮 | 339 · 2.44 M | 374 · 4.35 M |
+| 宗門遠景 | 302 · 1.39 M | 561 · 3.57 M |
+| 夜 | 355 · 2.63 M | 391 · 3.89 M |
+| 青州街市 | 611 · 2.94 M | 717 · 7.41 M |
+
+With the light of 極 on top (shadow maps of 18 / 80 / 340 m, all post passes): 大殿 648 · 5.3 M, 雲夢鎮 403 · 4.9 M. At 2880×1620 the full-size occlusion and half-size shafts add about 70 MB of targets, the shadow maps 252 MB (335 instead of 84).
+Flicker (bamboo, frozen state, camera moved by a fraction of a pixel, share of pixels that jump by > 24 levels and back): .02 %, before .01–.02 %.
+
+GPU memory in all, added up from every texture, buffer and render target the game asks for (1920×1080 window, 2880×1620 scene, after three rounds through twelve places): textures 1.8 GB, buffers .75 GB, multisampled targets .24 GB, with 8 samples
+.45 GB: **about 3 GB**. 高 in the same session: about 1.2 GB. It does not grow from round to round, and leaving 極 gives it back.
+
+GPU memory this adds on a desktop: material tiles 91 → 363 MB; city meshes 207 MB in 青州 (limit 520); the leaf atlas 2.25 times its former size.
 
 ## 動態解析度 (`autoQuality`, `AQ_RUNGS` in `src/engine.html`)
 

@@ -52,7 +52,8 @@ Per-layer numbers come from the uniform block `XmTab` (binding 3): `XM_SD[L]` ti
 |---|---|---|---|
 | low, software boot, unsupported (< 18 units) | none | 0 | flat measured mean colour + macro drift, no texture read |
 | med; governor level ≥ 2 | 256² (governor keeps 512²) | 1 | one read pair per plane, hard triplanar weights, no parallax |
-| high / ultra | 512² | 2 | anti-tile cross-fade, parallax within 2.8–4.8 tiles |
+| high | 512² | 2 | anti-tile cross-fade, parallax within 2.8–4.8 tiles |
+| ultra | 1024² (`XX.ultraBig`, else 512²) | 3 | as high, parallax and normals to twice the distance; anisotropy 16; 363 MB instead of 91 |
 
 Normals fade into roughness: the mip chain widens roughness by the lost normal variance, and beyond 34–52 tile sizes the normal read is skipped.
 

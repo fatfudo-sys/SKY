@@ -234,10 +234,10 @@ float xaBankD(vec3 q,float cover,float lod){float u=q.y;float prof=smoothstep(0.
 vec4 xaBank(vec3 rd,float ts,float base,float height,vec3 hz){
  float reach=640.,sl=abs(rd.y)<1e-5?1e-5:rd.y;vec2 cut=(vec2(base,base+height)-uCam.y)/sl;
  float lo=max(min(cut.x,cut.y),14.),hi=min(max(cut.x,cut.y),min(ts,reach));if(hi<=lo)return vec4(0.);
- int count=xaC.w>2.5?12:8;float st=(hi-lo)/float(count),j=hash12(gl_FragCoord.xy+fract(uTime)*61.),lod=log2(max(st*.24,1.));   // level from the step length: an implicit one is always 0 in this loop on D3D and the grain would flicker
+ int count=xaC.w>3.5?32:xaC.w>2.5?12:8;float st=(hi-lo)/float(count),j=xaC.w>3.5?SM_IGN:hash12(gl_FragCoord.xy+fract(uTime)*61.),lod=log2(max(st*.24,1.));   // level from the step length: an implicit one is always 0 in this loop on D3D and the grain would flicker
  vec3 sc=vec3(.0062,1./height,.0062),dr=vec3(uWind.x,.012,uWind.y)*xaD.z*.010;float cover=clamp(.30+.22*xaWeather.y,0.,1.),k=.0062*xaD.y*xaWeather.y;
  float mu=max(dot(rd,uL),0.),fw=.42+.75*pow(mu,6.);vec4 sum=vec4(0.);
- for(int i=0;i<12;i++){if(i>=count||sum.a>.97)break;float t=lo+(float(i)+j)*st;vec3 q=(uCam+rd*t-vec3(0.,base,0.))*sc;q.xz-=dr.xz;
+ for(int i=0;i<count;i++){if(sum.a>.97)break;float t=lo+(float(i)+j)*st;vec3 q=(uCam+rd*t-vec3(0.,base,0.))*sc;q.xz-=dr.xz;
   float d=xaBankD(q,cover,lod)*smoothstep(14.,70.,t)*(1.-smoothstep(.55*reach,reach,t));if(d<.003)continue;
   float sh=exp(-xaBankD(q+uL*sc*height*.30,cover,lod)*1.7);vec3 col=mix(uAmb*(.86+.42*q.y)+uSunC*sh*fw,mix(uXAMist,hz,.4),.45);
   float a=(1.-exp(-k*d*st))*(1.-sum.a);sum+=vec4(col,1.)*a;}
@@ -250,9 +250,9 @@ void main(){vec4 pf=uInvVP*vec4(vNdc,1.,1.);vec3 rd=normalize(pf.xyz/pf.w-uCam);
   if(rd.y<-1e-4){float t0=(top-uCam.y)/rd.y;
    if(t0<ts){
     float inv=1./max(-rd.y,1e-4),t=t0,lod=max(0.,log2(t0*xaG.x*inv*.32+1e-4));lod=min(lod,6.5);
-    int N=xaC.w<.5?5:xaC.w<1.5?9:14;float ds=min(th*inv/float(N),max(9.,t0*.055)),pd=0.,h=0.;
+    int N=xaC.w<.5?5:xaC.w<1.5?9:xaC.w>3.5?40:14;float ds=min(th*inv/float(N),max(9.,t0*.055)),pd=0.,h=0.;
     // march the relief, then one secant step between the last two samples
-    for(int i=0;i<14;i++){if(i>=N)break;vec3 p=uCam+rd*t;float hr=1.-(top-p.y)/th;h=xaH(p.xz,lod);float d=h-hr;if(d>0.){t-=ds*d/max(d+pd,1e-3)*step(1.,float(i));break;}pd=-d;t+=ds;}
+    for(int i=0;i<N;i++){vec3 p=uCam+rd*t;float hr=1.-(top-p.y)/th;h=xaH(p.xz,lod);float d=h-hr;if(d>0.){t-=ds*d/max(d+pd,1e-3)*step(1.,float(i));break;}pd=-d;t+=ds;}
     vec3 p=uCam+rd*t;h=xaH(p.xz,lod);
     float e=max(3.,t*.008),rf=1./(1.+t*.00022);
     float hx=xaH(p.xz+vec2(e,0.),lod),hq=xaH(p.xz+vec2(0.,e),lod);float ht=th*1.25*rf;
@@ -483,7 +483,8 @@ XX.drawFxLate.push(function atmoSky(dt) {
       const fl = Math.hypot(fx, fy, fz) || 1; FWD[0] = fx / fl; FWD[1] = fy / fl; FWD[2] = fz / fl;
     }
     gl.uniformMatrix4fv(p.u('uInvVP'), false, invVP);
-    gl.uniform4f(p.u('xaC'), CS.y, (CS.thickness || 14) * 2.6, clamp(cfg.cloudSea, 0, 1), q);
+    gl.uniform4f(p.u('xaC'), CS.y, (CS.thickness || 14) * 2.6, clamp(cfg.cloudSea, 0, 1), XX.ultra() ? 4 : q);   // 4 = 極 chosen by hand: more steps and no moving grain in the mist
+   
     gl.uniform4f(p.u('xaD'), CS.y + cfg.wispY, cfg.wisps * (q ? 1 : .8) * (q < 2 ? 1 + .42*wx.haze : 1) * PAL.mistK, time, 66);   // [XX route] wisp layers 66 m apart (the lower layer no longer cuts through the stairway)
     gl.uniform2f(p.u('xaWeather'), S.cloud, 1 + wx.haze);
     gl.uniform3fv(p.u('xaFwd'), FWD);

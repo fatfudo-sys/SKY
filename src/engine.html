@@ -557,14 +557,18 @@ const QUALITY={
   low:  {s:.20, R:[10,22,42,70],  seg:[4,3,2,2],bw:.08, dpr:.75,label:'Low'},
   med:  {s:.13, R:[14,30,58,100], seg:[5,4,3,2],bw:.063,dpr:1,  label:'Medium'},
   high: {s:.10, R:[18,40,75,130], seg:[6,4,3,2],bw:.055,dpr:1.25,label:'High'},
-  ultra:{s:.075,R:[22,48,90,160], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
+  ultra:{s:.075,R:[22,48,90,235], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
 };
 let qName='med',Q=QUALITY.med;
 // [XX ultra] 極 chosen by hand (never by 自動): nothing lowers the picture at run time. The one question every module asks is XX.ultra() (docs/modules/perf.md, 極：解鎖).
-// dpr: highest device pixel ratio that counts · ss: supersampling below 2 pixels per CSS pixel · px: ceiling of the supersampled scene in pixels (about 4K) · pxHand: ceiling of the plain screen grid (5K) and of a 算繪解析度 above 100 % · ms: memory for 8 samples · msaa: what the device really gave · heavy: frames so long that the driver gets them in pieces
-const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,auto:true,was:false};
+// dpr: highest device pixel ratio that counts · ss: supersampling below 2 pixels per CSS pixel · px: ceiling of the supersampled scene in pixels (about 4K) · pxHand: ceiling of the plain screen grid (5K) and of a 算繪解析度 above 100 % · ms: memory for 8 samples · msaa: what the device really gave · heavy: the driver gets the frame in pieces, for `hot` more quick frames after a slow one, a change of level or a teleport
+const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,hot:0,auto:true,was:false};
 function ultra(){return qName==='ultra'&&XXG()&&XX.qualityAuto!==true}
-if(typeof window.XX==='object'&&window.XX)XX.ultra=ultra;
+if(typeof window.XX==='object'&&window.XX){XX.ultra=ultra;
+  // [XX ultra] ultraBig: room for the big textures and meshes of 極 (a desktop or laptop, not a phone or tablet) · aniso(n): texture filtering, n at every other level, what the device offers (16) at 極
+  const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+  XX.ultraBig=()=>ultra()&&!mobile&&(navigator.deviceMemory||8)>=8&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192;   // under 8 GB of memory (where the browser says so) the big ones would not fit: about 3 GB in all
+  XX.aniso=n=>{const e=gl.getExtension('EXT_texture_filter_anisotropic');return e?Math.min(ultra()?16:n,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1}}
 // [XX 青州] the ground grids (height / mask / road, units 0-2) belong to one of two worlds: the mountain world, or the plain under the clouds
 // (99-qingming.js fills WO.h … when it is built). The camera decides which one the frame shows; COMMON's hgt / mask / road read through uWO.
 const WO={o:new Float32Array(3),low:false,ready:false,h:null,m:null,r:null,paint:null,H:null,M:null,x:0,y:0,z:0,cy:-1e9,set(){const c=S.cam&&S.cam.pos,l=!!(WO.ready&&c&&c[1]<WO.cy);if(l!==WO.low){WO.low=l;GMX.dirty=true;GH.h=null}WO.o[0]=l?WO.x:0;WO.o[1]=l?WO.y:0;WO.o[2]=l?WO.z:0;return l}};
@@ -691,7 +695,7 @@ uniform sampler2D uH;uniform sampler2D uMask;uniform sampler2D uRoad;uniform vec
 uniform vec4 uCast[16];uniform int uNCast;uniform float uGrassFar;
 // cascaded shadow maps (renderTreeSM): layers 0 near, 1 mid, 2/3 far (cross-faded), 4 terrain horizon. Single layer 0 on the low tier.
 uniform highp sampler2DArrayShadow uTSM;uniform mat4 uSMat[4];uniform float uSMOn;uniform vec2 uSMTex; // uSMOn: 0 off, else number of cascades
-uniform vec4 uSMC[3];uniform vec4 uSMP;uniform vec4 uSMH;uniform vec4 uSMH2; // C: half extent, depth range, texel (m), – · P: far fade 2→3, quality, tan(penumbra), max penumbra (m) · H: terrain rect · H2: y0, 1/range, tile scale, on
+uniform vec4 uSMC[3];uniform vec4 uSMP;uniform vec4 uSMH;uniform vec4 uSMH2; // C: half extent, depth range, texel (m), – · – = 極 only: extra taps, extra blocker taps · P: far fade 2→3, quality, tan(penumbra), max penumbra (m) · H: terrain rect · H2: y0, 1/range, tile scale, on
 const float HALF=${HALF.toFixed(1)};const float CELL=${CELL.toFixed(1)};const int NN=${N};const float RHW=${RHW.toFixed(2)};
 float sq(float x){return x*x;}
 float hgt(vec2 p){p-=uWO.xz;vec2 t=clamp((p+HALF)/CELL,vec2(0),vec2(float(NN)-1.001));vec2 f=fract(t);ivec2 i=ivec2(floor(t));
@@ -753,13 +757,17 @@ float treeSh(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),it=uSMTex.
  if(uSMP.y>1.5){
   {float f=0.,iE=.5/uSMC[1].x,iR=1./uSMC[1].y;vec2 d=v;   // blocker estimate on the mid map: a tap at radius r only counts casters at least r/tan(sun) away
    for(int i=0;i<6;i++){if(e1<=0.)break;float r=uSMP.w*sqrt((float(i)+.6)/6.);vec2 o=d*r;f+=1.-SM_T(vec4(s1.xy+o*iE,1.,s1.z+(dot(g,o)-r/uSMP.z)*iR));d=GA*d;}
-   pen=uSMP.w*sqrt(f/6.)*e1;}
+   float m=6.;int B=int(uSMC[1].w);if(e1>0.)for(int i=0;i<B;i++){m+=1.;float r=uSMP.w*sqrt((float(i)+.5)/uSMC[1].w);vec2 o=d*r;f+=1.-SM_T(vec4(s1.xy+o*iE,1.,s1.z+(dot(g,o)-r/uSMP.z)*iR));d=GA*d;}   // [XX ultra] uSMC[i].w = 0 at every other level: no turn
+   pen=uSMP.w*sqrt(f/m)*e1;}
   float r0=max(pen,uSMC[c0].z*1.15),r1=max(pen,uSMC[c1].z*1.15);
   // [perf] 16 taps in three interleaved rounds (0,3,…15 · 1,4,…13 · 2,5,…14): when the six of the first round agree the pixel is plain sun or plain shade
   const mat2 GA3=mat2(.60844,.79360,-.79360,.60844);vec2 v0=v;float cnt=16.;int i=0;
-  for(int j=0;j<16;j++){if(j==6){if(acc<.01||acc>5.99){cnt=6.;break;}i=1;v=GA*v0;}else if(j==11){i=2;v=GA*(GA*v0);}float fi=float(i),k=sqrt((fi+.5)/16.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
+  for(int j=0;j<16;j++){if(j==6){if((acc<.01||acc>5.99)&&(uSMC[0].w<.5||pen<.001||pen>uSMP.w*.999)){cnt=6.;break;}i=1;v=GA*v0;}else if(j==11){i=2;v=GA*(GA*v0);}float fi=float(i),k=sqrt((fi+.5)/16.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
    if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
    vec2 o=v*k*(f?r0:r1);acc+=SM_T(vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA3*v;i+=3;}
+  int J=int(uSMC[0].w);if(J>0&&cnt>15.){v=vec2(-v0.y,v0.x);cnt+=uSMC[0].w;   // [XX ultra] a second disc of taps in the penumbra only: smooth instead of grainy
+   for(int j=0;j<J;j++){float fi=float(j),k=sqrt((fi+.5)/uSMC[0].w);bool f=fract(fi*.618034+rnd*.5+.31)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
+    vec2 o=v*k*(f?r0:r1);acc+=SM_T(vec4(a.xy+o*.5/uSMC[c].x,L,a.z+dot(g,o)/uSMC[c].y));v=GA*v;}}
   acc/=cnt;}
  else{for(int i=0;i<8;i++){float fi=float(i),k=sqrt((fi+.5)/8.);bool f=fract(fi*.618034+rnd*.5)<w;int c=f?c0:c1;vec3 a=f?a0:a1;float L=float(c);
    if(c==2&&fract(fi*.7548777+.31)<uSMP.x){a=s3;L=3.;}
@@ -768,11 +776,11 @@ float treeSh(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),it=uSMTex.
  if(!nr&&!md)acc=mix(1.,acc,e2);
  if(acc<=0.)return 0.;return acc*mix(SM_GLOW,1.,smHor(p,n,rnd));}   // mountain shade keeps a part of the light: with the sun behind a ridge most of the sky glow still comes from that side
 // cheap version (4 taps + 1 horizon tap; also used per vertex by the grass): one level per call, picked by dither at the borders
-float treeSh1(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),rnd=SM_IGN,h=1.,t0=uSMTex.x*(uSMOn<1.5?1.5:2.4),b=uSMOn<1.5?.0004:.00003,acc=0.;vec3 s0=smAt(0,0,p,n,ndl),s1=s0,s2=s0,s3=s0;float e=smEdge(s0.xy),e1=1.,e2=1.;
+float treeSh1(vec3 p,vec3 n){if(uSMOn<.5)return 1.;float ndl=dot(n,uL),rnd=SM_IGN,h=1.,wk=uSMOn<1.5?1.:1.+uSMC[2].w,t0=uSMTex.x*(uSMOn<1.5?1.5:2.4)*wk,b=uSMOn<1.5?.0004:.00003,acc=0.;vec3 s0=smAt(0,0,p,n,ndl),s1=s0,s2=s0,s3=s0;float e=smEdge(s0.xy),e1=1.,e2=1.;
  if(uSMOn>1.5){s1=smAt(1,1,p,n,ndl);s2=smAt(2,2,p,n,ndl);s3=smAt(3,2,p,n,ndl);e1=smEdge(s1.xy);e2=smEdge(s2.xy)*smEdge(s3.xy);h=smHor1(p,n);}
  vec2 d=vec2(1.,.4);
  for(int i=0;i<4;i++){float k=(float(i)+rnd)*.25;bool f=uSMOn<1.5||e>k,m=e1>k,B=fract(k*2.+rnd)<uSMP.x;   // each tap picks its level: borders blend in fine steps
-  vec3 a=f?s0:m?s1:B?s3:s2;float L=f?0.:m?1.:B?3.:2.,t=f?t0:uSMTex.x*1.3;acc+=mix(1.,SM_T(vec4(a.xy+d*t,L,a.z-b)),f?1.:m?1.:e2);d=vec2(-d.y,d.x);}
+  vec3 a=f?s0:m?s1:B?s3:s2;float L=f?0.:m?1.:B?3.:2.,t=f?t0:uSMTex.x*1.3*wk;acc+=mix(1.,SM_T(vec4(a.xy+d*t,L,a.z-b)),f?1.:m?1.:e2);d=vec2(-d.y,d.x);}
  return (uSMOn<1.5?mix(1.,acc*.25,e):acc*.25)*mix(SM_GLOW,1.,h);}
 vec3 shTint(float sh){return mix(${XA?'(uSMOn>1.5?vec3(.93,.96,.99):vec3(.74,.90,1.05))':'vec3(.80,.86,1.06)'},vec3(1.),sh);}   // with cascades whole streets lie in shade: the blue of uAmb is enough there
 
@@ -4841,8 +4849,10 @@ function drawTrees(refl){const p=progs.tree;gl.useProgram(p);setCommon(p);if(XW)
 const SM={size:0,n:0,E:48,tex:null,fb:null,fbs:[],mat:new Float32Array(16),mats:new Float32Array(64),uC:new Float32Array(12),uP:new Float32Array(4),uH:new Float32Array(4),uH2:new Float32Array(4),
   on:false,casters:0,texel:0,c:[],ci:0,st:{draws:0,near:0,mid:0,far:0}};
 const SMQ={low:{size:1024,E:[38],q:0},med:{size:1536,E:[15,48,170],q:1,mid:4,hor:256},high:{size:2048,E:[14,50,200],q:2,mid:3,hor:512},ultra:{size:2048,E:[14,54,220],q:2,mid:3,hor:1024}};
+// 極 chosen by hand (ultra()): wider levels with finer texels; extra = taps added in a penumbra, xb = blocker taps added. 4096 px on a desktop (335 MB), else the old size
+const SMU={size:4096,E:[18,80,340],q:2,mid:1,hor:1024,extra:32,xb:10,wide:.95},SMU0={size:2048,E:[14,54,220],q:2,mid:1,hor:1024,extra:16,xb:6};
 const SM_TAN=.0115,SM_PEN=.24;   // tan of the penumbra half angle (real sun ≈ .0047, a little hazier here) and its widest radius in metres
-function initTreeSM(){const q=SMQ[qName]||SMQ.med;SM.dirty=true;const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);SM.size=Math.min(q.size,max);SM.n=q.E.length;SM.E=q.E[q.E.length-1];SM.q=q;
+function initTreeSM(){const ul=SM.ul=ultra(),q=ul?XX.ultraBig()&&!ULT.smLow?SMU:SMU0:SMQ[qName]||SMQ.med,big=q===SMU;SM.dirty=true;if(big)for(let i=0;i<8&&gl.getError();i++);const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);SM.size=Math.min(q.size,max);SM.n=q.E.length;SM.E=q.E[q.E.length-1];SM.q=q;
   if(SM.tex)gl.deleteTexture(SM.tex);for(const f of SM.fbs)gl.deleteFramebuffer(f);SM.fbs=[];
   const layers=SM.n>1?5:1,T2=gl.TEXTURE_2D_ARRAY;gl.activeTexture(gl.TEXTURE3);SM.tex=gl.createTexture();gl.bindTexture(T2,SM.tex);
   gl.texStorage3D(T2,1,gl.DEPTH_COMPONENT24,SM.size,SM.size,layers);
@@ -4853,11 +4863,12 @@ function initTreeSM(){const q=SMQ[qName]||SMQ.med;SM.dirty=true;const max=gl.get
   for(let i=0;i<layers;i++){const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,SM.tex,0,i);
     gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);ok=ok&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;if(ok)gl.clear(gl.DEPTH_BUFFER_BIT);SM.fbs.push(fb)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);SM.fb=SM.fbs[0];
+  if(big&&(!ok||gl.getError())){ULT.smLow=true;return initTreeSM()}   /*[XX ultra] the driver has no room for 4096: once back to 2048*/
   if(!ok){reportError('[shadow] depth framebuffer incomplete – shadows disabled');S.treeSM=false}
   // c.i: 0 near, 1 mid, 2 far — what casters see; slot: matrix index / layer
   SM.c=[0,1,2,3].map(k=>{const i=Math.min(k,2),E=q.E[Math.min(i,SM.n-1)];return{i,slot:k,mat:new Float32Array(16),x:0,y:0,z:0,r:E,texel:2*E/SM.size,range:1,ld:[0,0,0],age:1e9,ok:false,
     front:i===0?340:i===1?460:760,back:i===0?70:i===1?130:340,low:SM.n===1,vis:smVis}});
-  for(let i=0;i<3;i++){const c=SM.c[i];SM.uC[i*4]=c.r;SM.uC[i*4+1]=c.range=c.front+c.back;SM.uC[i*4+2]=c.texel}
+  for(let i=0;i<3;i++){const c=SM.c[i];SM.uC[i*4]=c.r;SM.uC[i*4+1]=c.range=c.front+c.back;SM.uC[i*4+2]=c.texel}SM.uC[3]=q.extra||0;SM.uC[7]=q.xb||0;SM.uC[11]=q.wide||0;   /*wide: the cheap filter keeps its width in metres although the texels are finer (else leaves sparkle with pin holes of sun)*/
   SM.texel=SM.c[0].texel;SM.uP[0]=0;SM.uP[1]=q.q;SM.uP[2]=SM_TAN;SM.uP[3]=SM_PEN;SM.uH2[3]=0;SMF.st=0;SMF.cur=0;SMF.ok=false;SMF.k=1;
   gl.activeTexture(gl.TEXTURE0)}
 function ortho(l,r,b,t,n,f){return new Float32Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1])}
@@ -4894,7 +4905,7 @@ function smHero(c){if(!heroOn())return;const P=S.player,main=c.i===0;if(!main&&!
 // registered casters: XX.drawShadow.push(function(c){…}) — depth only, VP is the light matrix, c = {i 0 near|1 mid|2 far, mat, x,y,z,r, texel, vis(x,y,z,r), low}
 if(window.XX){XX.drawShadow=XX.drawShadow||[];XX.shadowFS='out vec4 o;void main(){o=vec4(1.);}';XX.depthProg=(VS,name)=>program(VS,XX.shadowFS,name||'depth');
   // true when a sphere is on screen or could throw a shadow onto it: use it instead of sphereVisible to cull things that cast (planes = main camera)
-  XX.shadowSees=function(x,y,z,r){if(sphereVis(x,y,z,r))return true;if(!SM.on||!S.treeSM)return false;const c=S.cam.pos,dx=x-c[0],dz=z-c[2],lk=XX.lensK||1;if(dx*dx+dz*dz>3600*lk*lk)return false;
+  XX.shadowSees=function(x,y,z,r){if(sphereVis(x,y,z,r))return true;if(!SM.on||!S.treeSM)return false;const c=S.cam.pos,dx=x-c[0],dz=z-c[2],lk=(XX.lensK||1)*(SM.ul?1.8:1);if(dx*dx+dz*dz>3600*lk*lk)return false;
     const D=L.dir,T=Math.min(24,2.2*r/Math.max(D[1],.09));for(let i=1;i<=4;i++){const t=T*i*.25;if(sphereVis(x-D[0]*t,y-D[1]*t,z-D[2]*t,r*1.15))return true}return false};
   XX.shadowTerrain=XX.shadowTerrain||[]}   // extra height fields for the horizon term: {in(x,y,z), tex (R32F), n, x0, z0, sx, sz (metres per texel, signed), rect:[x0,z0,w,d], y0, y1}
 const sphereVis=(x,y,z,r)=>{const p=planes;for(let i=0;i<24;i+=4)if(p[i]*x+p[i+1]*y+p[i+2]*z+p[i+3]<-r*Math.hypot(p[i],p[i+1],p[i+2]))return false;return true};
@@ -4927,7 +4938,7 @@ function smFarStage(){const slot=3-SMF.cur,c=SM.c[slot],k=SMF.st-1,hs=SMF.hs,Q=S
   else{smBind(c,k===hs);const j=k-hs,IN=XXG()&&XX.interior&&XX.interior.active;if(j===0){if(!IN||XX.interior.trees)smTrees(c)}else if(j===1){if(!IN)smProps(c)}else smCall(c,j-2)}
   SMF.st++;const n=hs+2+(window.XX&&XX.drawShadow?XX.drawShadow.length:0);if(SMF.st>n){SMF.st=0;SMF.cur=1-SMF.cur;SMF.k=0;c.ok=true;SMF.shown=SMF.src;return true}return false}
 const smTurn=(c,D)=>D[0]*c.ld[0]+D[1]*c.ld[1]+D[2]*c.ld[2];
-function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}
+function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}if(ultra()!==SM.ul)initTreeSM();
   const P=S.player,D=L.dir,sv=VP,d0=stats.draws,low=SM.n===1,yaw=S.cam.yaw,fx=Math.sin(yaw),fz=Math.cos(yaw),gy=hAt(P.x,P.z);SM.casters=0;
   // main-camera planes for this frame: casters that keep one list for the main and the shadow pass cull with XX.shadowSees
   {const w=FSR.on?FSR.w:canvas.width,h=FSR.on?FSR.h:canvas.height;extractPlanes(M4.mul(M4.persp(58*Math.PI/180,w/h,.08,5000),M4.lookAt(S.cam.pos,[P.x,P.y+eyeH(),P.z],[0,1,0])))}
@@ -4942,7 +4953,7 @@ function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}
       const mx=FI?FI[0]:P.x+fx*c1.r*.4,mz=FI?FI[1]:P.z+fz*c1.r*.4,ul=ultra(),mev=ul?1:(SM.q.mid||3)+(AQ.sm|0);let mid=false;
       if(jump||c1.age>=mev||c1.ver!==HIT.ver||Math.abs(mx-c1.x)+Math.abs(mz-c1.z)>c1.r*.12){smAim(c1,mx,my,mz);smAll(c1);mid=true}
       const ox=P.x+fx*cf.r*.25,oz=P.z+fz*cf.r*.25,own=c=>{c.px=P.x;c.pz=P.z;c.py=gy};
-      if(jump){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur]);for(let g=0;g<300&&!smFarStage();g++);SMF.k=1;SMF.ok=true}
+      if(jump){if(ul){ULT.hot=90;ULT.heavy=true;gl.flush()}smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur]);for(let g=0;g<300&&!smFarStage();g++);SMF.k=1;SMF.ok=true}
       else{ // idle → start (light moved .07° or the view centre 6 % of the extent) → one stage a frame → fade over ~⅓ s → idle
         if(SMF.k<1)SMF.k=Math.min(1,SMF.k+Math.max(1/60,Math.min(.1,SM.dt||.016))*(3+Math.min(6,Math.hypot(P.vx,P.vz)*.2)));
         else if(!SMF.st&&(smTurn(cf,D)<.9999993||cf.ver!==HIT.ver||Math.hypot(ox-cf.x,oz-cf.z)>cf.r*.06)){smFarStart(ox,gy,oz);own(SM.c[3-SMF.cur])}
@@ -5941,7 +5952,7 @@ const WVIS={any:true,rect:null,r:[0,0,0,0]};
 // [perf] Is any of it seen past walls, banks and trees? 33-water.js wraps the water draw itself in an occlusion query and writes the answer into WQ.any.
 // Not one sample for .6 s → the mirror image is not rendered (青州 streets, plazas behind a wall). WQ.pin: tools/perf-inject.js holds the answer.
 const WQ={any:true,pin:false,seen:-9,x:0,z:0};
-function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin)WQ.seen=time;
+function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin||ultra())WQ.seen=time;   /*[XX ultra] 極 never waits for the answer (several frames late on a slow GPU: water without its mirror for a moment after a turn)*/
   return Math.abs(time-WQ.seen)<.6}
 function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!XW.WATER||!XW.WATER.length)return WVIS;
   let any=false,full=false,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const m=VP;
@@ -5972,7 +5983,7 @@ function renderReflection(w,h,rect){S.reflDone=false;const rd=AQ.reflDiv,wl=WO.o
     if(!lowW&&!xt){gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++}
     drawTrees(!!XW);
     if(!XW){p=progs.prop;gl.useProgram(p);setCommon(p);gl.bindVertexArray(prop.vao);gl.drawElementsInstanced(gl.TRIANGLES,prop.count,gl.UNSIGNED_SHORT,0,lastPropN);stats.draws++}
-    drawRocks(progs.rock,true,null,XW?60:0);if(MD.inst.length)mdDraw(progs.mdl,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);drawRaft(progs.mesh);if(AQ.lvl<2){heroDraw('reflection');drawKid(true);drawRabbits(true)}
+    drawRocks(progs.rock,true,null,XW?ultra()?180:60:0);if(MD.inst.length)mdDraw(progs.mdl,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);drawRaft(progs.mesh);if(AQ.lvl<2){heroDraw('reflection');drawKid(true);drawRabbits(true)}
     /*[XX] hook 4 (reflection pass: VP mirrored about y=0, CLIPY=0, frontFace CW, target RFL.fb)*/xxDraw('XX_drawOpaque',RFL.fb,RFL.w,RFL.h,true);
     if(rect){gl.enable(gl.SCISSOR_TEST)}   /*xxGLReset disables the scissor*/
     drawWaterfall();S.reflDone=true;
@@ -6047,7 +6058,7 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;const IN=/*[X
   const nr=packRock(), b=rockLab.b;gl.uniform1i(p.u('uNRock'),nr);
   if(nr){gl.uniform3f(p.u('uRockInfo'),b.x,b.z,b.r);gl.uniform4fv(p.u('uRockFoam'),rockData);}
   {const q=rqCur();gl.uniform1i(p.u('uCaustTaps'),q.taps);gl.uniform1i(p.u('uCaustLayers'),q.layers);gl.uniform1f(p.u('uCaustR'),S.caustR);gl.uniform1f(p.u('uCDep'),S.caustDepth);}
-  gl.uniform1i(p.u('uSSRSteps'),waterDetail()&&S.refl&&S.cam.pos[1]-WO.o[1]>.05?(qName==='ultra'?18:10):0);
+  gl.uniform1i(p.u('uSSRSteps'),waterDetail()&&S.refl&&S.cam.pos[1]-WO.o[1]>.05?(ultra()?40:qName==='ultra'?18:10):0);
   gl.uniform1f(p.u('uReflOn'),S.reflDone?1:0);gl.uniform1f(p.u('uGlint'),S.glint?1:0);
   {const Pl=S.player,sw=Pl.swim&&!Pl.onRaft;/*wading: the same foam ring, close round the legs*/const wd=sw||Pl.onRaft||Pl.fly?0:Math.min(1,Math.max(0,(Math.min(waterH(Pl.x,Pl.z)-Pl.y,waterH(Pl.x,Pl.z)-hAt(Pl.x,Pl.z))-.1)*6));gl.uniform4f(p.u('uSwim'),Pl.x,Pl.z,sw?.62+.07*Math.sin(time*3.2):(HERO.look&&HERO.look.outfit==='susha'?.46:.27)+.03*Math.sin(time*2.6),sw?1:wd);
    gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
@@ -6204,7 +6215,7 @@ const AQ={on:true,mode:'auto',target:1000/60,lvl:0,rung:0,ema:16.7,gpu:null,js:n
 // [perf] The player's fixed 算繪解析度 is an upper limit while the governor works (it used to replace the rung's scale: the last rungs then saved next to nothing); with the governor off it is exact.
 const aqScale=r=>{let o=AQ.scaleOverride;const s=AQ_RUNGS[r].scale;if(o==null)return s;if(o>1&&!ultra())o=1;return AQ.on?Math.min(o,s):o};
 // [XX ultra] ULT.auto = the governor the player asked for; AQ.on = whether it works. At 極 chosen by hand it never does: rung 0 for good, everything that follows AQ.on / AQ.rung / AQ.lvl stays full.
-function ultSync(){const u=ultra();if(!u&&!ULT.was||u&&ULT.was&&!AQ.on)return;ULT.was=u;ULT.heavy=false;AQ.on=ULT.auto&&!u;AQ.mode=AQ.on?'auto':'off';AQ.probe=null;AQ.run=null;AQ.slow=0;AQ.tierRun=0;aqRung(0,'ultra');aqResetWindow(2);const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}}
+function ultSync(){const u=ultra();if(!u&&!ULT.was||u&&ULT.was&&!AQ.on)return;ULT.was=u;ULT.hot=90;ULT.heavy=u;AQ.on=ULT.auto&&!u;AQ.mode=AQ.on?'auto':'off';AQ.probe=null;AQ.run=null;AQ.slow=0;AQ.tierRun=0;aqRung(0,'ultra');aqResetWindow(2);const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}}
 function aqRung(r,why){r=ultra()?0:clamp(r|0,0,AQ_RUNGS.length-1);const R=AQ_RUNGS[r],prevScale=AQ.scale;
   AQ.rung=r;AQ.lvl=R.lvl;AQ.reflDiv=ultra()?1:R.refl;AQ.msaa=R.msaa;AQ.ao=R.ao;AQ.grass=R.gd;AQ.lod=R.lod;AQ.lite=R.lite||0;AQ.sm=R.sm;SM.every=R.sm||(XW?2:1);AQ.lastChange=time;AQ.stable=0;AQ.bad=0;
   AQ.hist.push([+time.toFixed(1),r,why||'']);if(AQ.hist.length>40)AQ.hist.shift();
@@ -6218,7 +6229,7 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // rungs as the measured GPU time asks for. Comfortable for a while → one rung up on probation; a failed probation doubles the wait before the next try.
 // Frames that are late although the GPU is idle (a 50 Hz screen, a busy CPU) are no reason to go down: known from the GPU timer, or, where the browser
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
-function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();ULT.heavy=ultra()&&ms>(ULT.heavy?50:80);
+function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();if(ms>80)ULT.hot=90;else if(ms<50&&ULT.hot>0)ULT.hot--;ULT.heavy=ULT.hot>0&&ultra();
   /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
   if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&(XX.paused||XX.worldOff))&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
     if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;

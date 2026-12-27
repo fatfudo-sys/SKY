@@ -238,7 +238,7 @@ function cols(b, on) { if (b.cs) { for (const c of b.cs) { const i = XX.collider
 
 // ---- 每幀 ------------------------------------------------------------------------------------------------------------------
 let uT = 0, last = 0; const lampK = () => { try { return XX.atmo && XX.atmo.lamp != null ? XX.atmo.lamp : L.night; } catch (e) { return 0; } };
-const NEAR = { low: [10, 60], med: [26, 85], high: [40, 110], ultra: [52, 140] };
+const NEAR = { low: [10, 60], med: [26, 85], high: [40, 110], ultra: [130, 330] };
 function lodOf(b, d) { const n = NEAR[qName] || NEAR.high, k = XL.k() * (.8 + b.spec.grade * .12), h = b.lodN; let l = d < n[0] * k * (h === 0 ? 1.12 : 1) ? 0 : d < n[1] * k * (h !== undefined && h < 2 ? 1.1 : 1) ? 1 : 2; if (b.lite) l = Math.max(1, l); b.lodN = l; const e = b.e; b.want = l; if (e.m[l]) return e.m[l]; return e.m[l + 1] || e.m[l - 1] || e.m[2] || e.m[1] || e.m[0]; }
 function work(ms) { const t0 = performance.now(); for (const b of G.list) { const e = b.e; if (!b.vis || !e || b.want === undefined || e.m[b.want]) continue; if (!e.job || e.job.lod !== b.want) { if (e.job) continue; e.job = { lod: b.want, it: builder(e, b.want) }; } while (performance.now() - t0 < ms) if (e.job.it.next().done) { e.job = null; break; } if (performance.now() - t0 >= ms) return; } for (const e of MC.values()) if (!e.ref && XX.frame - e.use > 900) { freeE(e); break; } }
 G.flush = () => { for (const b of G.list) { finish(b.e, 0); finish(b.e, 1); } };
