@@ -120,6 +120,7 @@ function menu(g, text) {
   const m = mem(), t = TL(), c = [], q = V.orderOf ? V.orderOf(g.p.name) : null; if (q) c.push({ label: '看看託你的事', act: () => V.orderTalk(g, q, menu) });
   c.push({ label: '再聊聊', act: () => menu(g, V.line(g)) }); if (!g.tea) c.push({ label: '奉一杯清茶', disabled: !t.has('qingcha'), reason: '沒有清茶', note: t.has('qingcha') ? '餘 ' + t.has('qingcha') : '沒有清茶', act: () => tea(g) });
   const T = TEACH[g.p.name], K = H.cook; if (T && K && K.get(T[0]) && !K.taught(T[0]) && bond(g) >= 5) { const d = K.get(T[0]), w = !H.owned('stove_farm') ? '家裡要先有灶' : H.level('stove') < d.lv ? '灶房要 ' + d.lv + ' 級' : ''; c.push({ label: '請教' + d.name, disabled: !!w, reason: w, note: w, act: () => { K.learn(d.id); H.place && tryq(() => H.place.snd('done')); XX.ui.toast('學會了菜譜：' + d.name); return menu(g, T[1]); } }); }
+  if (V.extra) V.extra(g, c, menu);
   if (g.st === 'sit') c.push({ label: '送客', act: () => { if (V.done) V.done(g); V.leave(g.p.name); return dlg(g, BYE[g.p.name] || '「告辭。」', [{ label: '慢走', leave: true, act: () => null }]); } }); c.push({ label: '你坐，我去忙', leave: true, act: () => null }); void m; return dlg(g, text, c);
 }
 function tea(g) {

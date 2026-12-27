@@ -754,7 +754,7 @@ function initInteractables() {
 function syncNpcsAndProps(dt) {
   const mkFig = RL._int && RL._int.mkFig, rmFig = RL._int && RL._int.rmFig;
   for (const n of NPCS) {
-    const want = !!n.want() && !(XX.lovers && XX.lovers.taken(n.name));      // 一個人只有一個身體
+    const want = !!n.want() && !(XX.lovers && (XX.lovers.taken(n.name) || XX.lovers.home && XX.lovers.home(n.name)));      // 一個人只有一個身體
     if (n.it) n.it.off = !want;
     if (want && !n.fig && mkFig) {
       n.y = gY(n.x, n.z);

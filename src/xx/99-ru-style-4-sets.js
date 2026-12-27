@@ -25,13 +25,16 @@ const SETS = {
 const HAS = { cabin: ['farm'], huang: ['tile', 'farm'], xuan: ['bamboo', 'tile', 'farm'] }, NO = Object.keys(H.STYLES), lvOf = id => NO.indexOf(items[id].style) + 1;
 const houseAt = (x, z) => H.inHouse(x, z);
 
+// 地階的正廳是黃、玄兩階正屋加東間；天階的正廳更大，臥房另在攬月樓：把地階的擺法各自平移過去（天階自己的款直接寫 S.tian）
+const earth = S => S.di || { 0: S.rooms[0].concat(S.rooms[1]), 3: S.rooms[4] }, heaven = S => { const E = earth(S), R = {}, put = (i, e) => (R[i] = R[i] || []).push(e), B = [, [15.25, 13.5], [12.5, 13], [-19.5, 23.5]]; for (const i in E) for (const e of E[i]) { if (+i) { put(+i, [e[0], e[1] + B[i][0], e[2] + B[i][1], e[3] | 0]); continue; } const t = e[1] >= 15; put(t ? 7 : 0, [e[0], e[1] + (t ? 24.75 : 13.5), e[2] + (e[2] > 6 ? 1 : 0), e[3] | 0]); } return R; };
+
 // 這一套在現在的院子裡要擺哪些；承載不夠時從最後面的減起
 function plan(k) {
-  const S = SETS[k], s = H.state(), W = IN.room.size[0], n = IN.room.houses.length, di = s.tier === 'di', RM = !di ? S.rooms : S.di || { 0: S.rooms[0].concat(S.rooms[1]), 3: S.rooms[4] }, rooms = di ? Object.keys(RM).map(Number) : Object.keys(S.rooms).map(Number).filter(i => i < n && (i < 4 || s.tier === 'xuan')).filter(i => s.tier !== 'huang' || i < 2), keep = [], want = []; H.sync();
+  const S = SETS[k], s = H.state(), W = IN.room.size[0], n = IN.room.houses.length, di = s.tier === 'di' || s.tier === 'tian', RM = !di ? S.rooms : s.tier === 'tian' ? S.tian || heaven(S) : earth(S), rooms = di ? Object.keys(RM).map(Number) : Object.keys(S.rooms).map(Number).filter(i => i < n && (i < 4 || s.tier === 'xuan')).filter(i => s.tier !== 'huang' || i < 2), keep = [], want = []; H.sync();
   const old = []; for (const j in SETS) if (j !== k) old.push(...SETS[j].out(W));      // 換款時，上一套添在院子裡的一起換下來
   for (const q of s.objs) { const it = items[q[1]]; if (!it) continue; if (it.cat === 'out' && !it.gift && old.some(e => e[0] === q[1] && Math.hypot(e[1] - q[2] / 4, e[2] - q[3] / 4) < 1.6)) continue; const h = houseAt(q[2] / 4, q[3] / 4), swap = rooms.includes(h) && ['furn', 'wall', 'floor'].includes(it.cat) && !it.fac && !it.gift && !it.one; if (!swap) keep.push(q); }
   const G = H.gifts(), C = {}; for (const q of keep) C[q[1]] = (C[q[1]] | 0) + 1; let load = 0; for (const id in C) load += Math.max(0, C[id] - (G[id] | 0)) * items[id].load; const max = H.tier().load, add = (e, out) => { const it = items[e[0]]; if (!it) return; const c = (C[e[0]] | 0) + 1, l = c > (G[e[0]] | 0) ? it.load : 0; if (load + l > max) return; if (out && keep.filter(q => q[1] === e[0]).length >= S.out(W).filter(q => q[0] === e[0]).length) return; C[e[0]] = c; load += l; want.push(e); };
-  for (const i of rooms) for (const e of RM[i]) add(e); for (const e of S.out(W)) add(e, 1);
+  for (const i of rooms) for (const e of RM[i]) add(e); if (s.tier !== 'tian' || S.tian) for (const e of S.out(W)) add(e, 1);
   // 缺幾件、要多少材料、工房夠不夠
   const own = {}, miss = [], cost = {}; let lock = 0; for (const id in H.items) own[id] = H.owned(id) - keep.filter(q => q[1] === id).length; for (const e of want) { if (own[e[0]] > 0) { own[e[0]]--; continue; } miss.push(e[0]); const it = items[e[0]]; for (const c in it.cost) if (it.cost[c]) cost[c] = (cost[c] || 0) + it.cost[c]; lock = Math.max(lock, H.level('bench') < lvOf(e[0]) ? lvOf(e[0]) : 0); }
   return { S, k, rooms, keep, want, miss, cost, lock, short: H.short(cost) };
@@ -39,7 +42,7 @@ function plan(k) {
 function apply(p, make) {
   const s = H.state(); if (make && p.miss.length) { const m = H.short(p.cost); if (m.length) { PM.snd('no'); PM.say('還差' + m.map(e => e[0] + '×' + e[1]).join('、')); return false; } }
   const f = [], HS = IN.room.houses, inR = q => p.rooms.includes(houseAt(q[0] + .5, q[1] + .5)); for (const q of s.floors) for (let i = 0; i < q[2]; i++) { const c = [q[0] + i, q[1], 1, q[3]]; if (!inR(c)) { const l = f[f.length - 1]; if (l && l[1] === c[1] && l[3] === c[3] && l[0] + l[2] === c[0]) l[2]++; else f.push(c); } }
-  const lk = (t, id) => id && !(H.finishLock && H.finishLock(t, id)); if (lk('floor', p.S.floor)) for (const i of p.rooms) { if (i > (s.tier === 'di' ? 2 : 1)) continue; const h = HS[i]; for (let z = Math.ceil(h.z); z < h.z + h.d - .01; z++) f.push([Math.ceil(h.x), z, Math.floor(h.w), p.S.floor]); }
+  const lk = (t, id) => id && !(H.finishLock && H.finishLock(t, id)); if (lk('floor', p.S.floor)) for (const i of p.rooms) { if (s.tier !== 'tian' && i > (s.tier === 'di' ? 2 : 1)) continue; const h = HS[i]; for (let z = Math.ceil(h.z); z < h.z + h.d - .01; z++) f.push([Math.ceil(h.x), z, Math.floor(h.w), p.S.floor]); }
   const q4 = v => Math.round(v * 4), r = PM.applyPreset({ near: 1, buy: make ? p.miss : [], o: p.keep.map(q => q.slice(1, 5)).concat(p.want.map(e => [e[0], q4(e[1]), q4(e[2]), e[3] | 0])), f, w: s.walls, k: lk('look', p.S.look) && p.S.look !== 'mud' ? { wall: p.S.look } : {}, t: s.stones }); if (r) PM.say(p.miss.length && !make ? p.S.name + '款擺好了，還缺 ' + p.miss.length + ' 件' : p.S.name + '款擺好了', true); return r;
 }
 const costs = c => Object.keys(c).map(k => k + ' ' + c[k]).join('、');

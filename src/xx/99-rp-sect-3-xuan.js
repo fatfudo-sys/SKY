@@ -53,7 +53,7 @@ const scene = (b, o, lod) => {
   // 籬內角落的幾竿竹
   { const L = []; for (const [x, z, n] of [[1.6, W - 1.6, 7], [W - 1.4, W - 1.7, 9]]) for (let i = 0; i < (low ? Math.ceil(n * .6) : n); i++) L.push([x + (r() - .5) * 1.4, 0, z + (r() - .5) * 1.4, 2.6 + r() * 1.1, .2, -.2]); grove(b, r, L, lod); }
 };
-IN.kind('h_xuan', { layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, contact: 0, noFade: 1, lod: 1, key: o => o.W + '', build: scene });
+IN.kind('h_xuan', { tile: 8, layer: 'rug', size: [1, 1], h: 5, walk: 1, solid: false, contact: 0, noFade: 1, lod: 1, key: o => o.W + '', build: scene });
 
 // 屋頂：連著柱、匾、風鈴
 const board = (b, t, x, y, z, s, low) => { b.mat(M.PLANK, [.24, .32, .28]); b.box(x, y, z, t.length * s * 1.25 + .3, s * 1.55, .05, { ch: .015, skip: 0 }); b.mat(M.WOOD, C.mid); for (const q of [y - .02, y + s * 1.55 - .03]) b.box(x, q, z + .015, t.length * s * 1.25 + .38, .05, .07, { ch: .01, skip: 0 }); if (Kt.text) { b.mat(M.CLOTH, [.92, .78, .42]).aux(1); Kt.text(b, t, x, y + s * .78, z + .034, s, { n: low ? 12 : 22, gap: 1.2 }); } };

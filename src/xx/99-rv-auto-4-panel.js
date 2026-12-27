@@ -37,7 +37,18 @@ function seedOne(q) {
 const dayN = d => { const n = (XX.day ? XX.day.n | 0 : 0) - d; return n <= 0 ? '今天' : n === 1 ? '昨天' : n + ' 天前'; };
 function book() { const L = PU.data().log; if (!L.length) return [{ empty: '簿子還是空的。等第一批作物熟了，牠們會一筆一筆記下來。' }]; return L.map((e, i) => { const id = Object.keys(e.c).sort((a, b) => e.c[b] - e.c[a])[0]; return { key: 'd' + i, name: dayN(e.d), sub: '收 ' + e.n + ' 塊', icon: F.crops[id] ? F.crops[id].item || id : id }; }); }
 function bookOne(q) { const e = PU.data().log[+q.key.slice(1)]; if (!e) return { title: '' }; return { title: dayN(e.d) + '的收成', tag: '共 ' + e.n + ' 塊田', icon: q.icon, rows: Object.keys(e.c).sort((a, b) => e.c[b] - e.c[a]).map(id => [F.crops[id] ? F.elLabel(F.crops[id].el) + '行' : '', '<b>' + esc(F.crops[id] ? F.crops[id].name : id) + '</b>　×' + e.c[id]]), text: '傀儡收的都放進庫房。牠們代勞，修為只得一半。' }; }
-K.reg('puppet', { seal: '傀', title: '傀儡台', fac: 'puppet', cols: 3, tabs: () => [['field', '田地'], ['seed', '種子'], ['log', '簿子']], list: t => t === 'seed' ? seeds() : t === 'log' ? book() : fields(),
-  detail: q => (K.tabNow() === 'seed' ? seedOne : K.tabNow() === 'log' ? bookOne : fieldOne)(q) });
+// 存量（二級）：想讓庫房常備幾份，傀儡遇到空田就先種不夠的
+const maxT = () => F.plots.reduce((m, p) => p.home ? Math.max(m, p.tier) : m, 1);
+function goalList() {
+  const g = PU.goals(), A = Object.values(F.crops).filter(c => c.seed && c.tier <= maxT()), on = A.filter(c => g[c.id]), off = A.filter(c => !g[c.id]), one = c => { const n = H.store.count(c.id, 1) | 0, t = g[c.id]; return { key: c.id, name: c.name, icon: c.id, sub: t ? '庫房 ' + n + '／' + t : '庫房 ' + n, cls: t ? n >= t ? 'ok' : PU.seedN(c) ? '' : 'no' : '', badge: t && n >= t ? '足' : '' }; };
+  return (on.length ? [{ sec: '常備 ' + on.length + ' 種', note: '不夠時空田先種這些' }, ...on.map(one)] : [{ sec: '還沒有定常備的作物', note: '最多 ' + PU.GOALS + ' 種' }]).concat(off.length ? [{ sec: '其他作物' }, ...off.map(one)] : []);
+}
+function goalOne(q) {
+  const c = F.crops[q.key]; if (!c) return { title: '' }; const t = PU.goals()[c.id] | 0, full = !t && Object.keys(PU.goals()).length >= PU.GOALS, n = H.store.count(c.id, 1) | 0, gr = Math.round(PU.stock(c.id) - n);
+  return { title: c.name, tag: F.elLabel(c.el) + '行・' + G[c.tier] + '田起', icon: c.id, rows: [['庫房', '<b>' + n + '</b>' + (t ? '　目標 ' + t : '')], ['田裡', gr ? '約 ' + gr + ' 份' : '沒有'], ['種子', PU.seedN(c) + ' 包']], note: full ? '已經有 ' + PU.GOALS + ' 種了，先取消一種' : t ? '夠了以後，各塊田照種自己的老作物' : '庫房裡想常備幾份？',
+    chips: full ? [] : [10, 20, 30, 50, 100].map(k => ({ t: '' + k, off: t === k, fn() { PU.setGoal(c.id, k); snd('put'); say('常備' + c.name + ' ' + k + ' 份'); K.refresh(); } })), btns: t ? [{ t: '取消常備', fn() { PU.setGoal(c.id, 0); act(); } }] : [] };
+}
+K.reg('puppet', { seal: '傀', title: '傀儡台', fac: 'puppet', cols: 3, tabs: () => [['field', '田地'], ['seed', '種子']].concat(PU.goalOk() ? [['goal', '常備']] : [], [['log', '簿子']]), list: t => t === 'seed' ? seeds() : t === 'goal' ? goalList() : t === 'log' ? book() : fields(),
+  detail: q => (K.tabNow() === 'seed' ? seedOne : K.tabNow() === 'goal' ? goalOne : K.tabNow() === 'log' ? bookOne : fieldOne)(q) });
 XX.on('puppetChange', K.refresh); XX.on('farmChange', () => { if (K.kind === 'puppet') K.refresh(); });
 })();

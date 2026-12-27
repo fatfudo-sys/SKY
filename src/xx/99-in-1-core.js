@@ -145,7 +145,7 @@ const AMB = [0, 0, 0]; IN.ambBase = [0, 0, 0]; IN.lampAt = null;
 const V = { init: false, h: 0, fx: 0, fy: 0, fz: 0, want: 0, asp: 1 }, pan = [0, 0]; let pitchFix = 0;
 function lens(on) { XX.lensK = on ? Math.tan(29 * PI / 180) / Math.tan(IN.tune.fov * PI / 360) : 1; }
 function fixCam() { cam.yaw = YAW; cam.pitch = pitchFix = -IN.tune.pitch * PI / 180; }
-const maxH = R => R.cam && R.cam.max || clamp(Math.max(R.size[0], R.size[1]) * 1.3 + 2, IN.tune.min + 3, IN.tune.max) * (document.body.classList.contains('touch') ? .78 : 1);      // 小房間不必拉到很遠
+const maxH = R => R.cam && R.cam.max && R.cam.max * (R.size[0] > 40 && (qName === 'low' || document.body.classList.contains('touch')) ? .8 : 1) || clamp(Math.max(R.size[0], R.size[1]) * 1.3 + 2, IN.tune.min + 3, IN.tune.max) * (document.body.classList.contains('touch') ? .78 : 1);      // 小房間不必拉到很遠
 IN.zoomNext = function () { const d = IN.room.cam || {}, t = IN.tune, a = d.min || t.min, b = maxH(IN.room), L = [a + (b - a) * .08, d.h || t.h, a + (b - a) * .72]; let i = 0, m = 1e9; L.forEach((v, k) => { const q = Math.abs(v - cam.dist); if (q < m) { m = q; i = k; } }); i = (i + 1) % 3; cam.dist = L[i]; XX.ui && XX.ui.toast && XX.ui.toast('鏡頭：' + ['近', '中', '遠'][i]); };
 IN.cutaway = undefined;      // 佈置模式用：'all' 全部切開、null 全部蓋上、undefined 自動
 // S.cam.dist 在房間裡 = 畫面高幾公尺（滾輪、雙指、手把都改它）；拖曳與右搖桿 = 挪動畫面，走動就回到主角身上

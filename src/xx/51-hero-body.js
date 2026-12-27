@@ -324,6 +324,7 @@ function cutDir(p, dt) {
 }
 let va, vb, dtN = 0, warp = true, lx = 0, ly = 0, lz = 0, swimK = 0;
 function place(dt) {
+  const pn = HERO.pin; if (pn) { P.x = pn[0]; P.z = pn[1]; P.y = pn[2]; P.yaw = pn[3]; P.vx = P.vz = 0; }      // 坐在椅子上的場面：位置定住，碰撞不把人推開
   const o = av.object, swim = P.swim && !P.onRaft, sp = Math.hypot(P.vx, P.vz); swimK += ((swim ? 1 : 0) - swimK) * (1 - Math.exp(-dt * 5)); if (swimK < .003) swimK = 0;
   let y = P.y + (HERO.lift || 0) + (P.fly ? Math.sin(time * 2.2) * .06 : 0) + (S.horse ? 1.18 : 0), pitch = P.fly ? HERO.pitch : 0, pv = .9;
   if (E.keepT > 0 && E.back && !(P.dodge > 0)) { if (inputs() || P.atk > 0 || PL.castLock > 0 || CHG.on) face0(); else P.yaw = E.keep; }      // 後閃收步時不轉身
@@ -392,6 +393,8 @@ function waterBehind(b) {
 }
 const whole1 = (o, f) => { const keep = scene; BX = o; scene = o ? o.scene : keep; try { f(o); } finally { BX = null; scene = keep; } };
 const seen = b => (XX.sphereVisible || sphereVis)(b.x, b.y + .95, b.z, 1.5);
+// 畫面上只有幾十個像素高時（洞府鏡頭拉遠）：改畫第 3 層那副輕網格，不描邊——看不出差別，繪製次數與面數都剩四分之一左右。門檻留一點寬度，來回縮放不會閃
+const tiny = b => { const o = b || HERO, q = b || P, c = S.cam.pos, px = (b ? 1.7 : HERO.height || 1.7) * (SF.h || 720) * (XX.lensK || 1) / (1.109 * Math.max(.5, Math.hypot(c[0] - q.x, c[1] - q.y - 1, c[2] - q.z))); return o.tiny = !HERO.studio && !HERO.light && px < (o.tiny ? 60 : 54); };
 function draw(pass, target) {
   if (!SM.tex && pass !== 'opaque') return;
   const w = SF.w, h = SF.h, mask = tier(CFG.outline) && !(AQ.lite && !HERO.light) ? 3 : 1;     // 第 0 層本體、第 1 層描邊（R8 輕量不畫）；第 2、3 層是投影與倒影專用的輕網格
@@ -401,7 +404,7 @@ function draw(pass, target) {
   const pr = proj(), view = M4.mul(invert(pr), VP); ink(h);
   // 由遠到近，主角也排在裡面（薄紗要從遠的先疊）。others 通常 0～2 位
   const L0 = GL.tmp; L0.length = 0; if (me) L0.push(null); for (const g of others) L0.push(g); if (L0.length > 1) { const c = S.cam.pos, d = b => { const q = b || P; return (q.x - c[0]) ** 2 + (q.z - c[2]) ** 2; }; L0.sort((a, b) => d(b) - d(a)); }
-  const each = (p, fb, W, H, m, st, lt) => { for (const b of L0) { if (b && p !== 'late' && !b.vis) continue; whole1(b, () => { feed(HERO.studio ? HERO.light : null, lt); const c0 = R.info.render.calls, t1 = R.info.render.triangles; into(p, fb, W, H, m, view, pr, st); if (b) { b.draws[pass] = R.info.render.calls - c0; b.tris[pass] = R.info.render.triangles - t1; } }); } };
+  const each = (p, fb, W, H, m, st, lt) => { for (const b of L0) { if (b && p !== 'late' && !b.vis) continue; whole1(b, () => { feed(HERO.studio ? HERO.light : null, lt); const c0 = R.info.render.calls, t1 = R.info.render.triangles; into(p, fb, W, H, m !== 8 && (p === 'opaque' && !lt ? tiny(b) : (b || HERO).tiny) ? 8 : m, view, pr, st); if (b) { b.draws[pass] = R.info.render.calls - c0; b.tris[pass] = R.info.render.triangles - t1; } }); } };
   if (pass === 'reflection') { if (qName === 'low' || qName === 'med') { L0.length = 0; if (me) L0.push(null); }      // 中低畫質：倒影裡只有主角，和輕量人偶相同
     each('opaque', RFL.fb, RFL.w, RFL.h, 8, HS.reflection, 0); return; }
   if (pass === 'opaque') { for (const g of others) g.vis = seen(g); each('opaque', SF.ms, w, h, mask, undefined, 0); return; }

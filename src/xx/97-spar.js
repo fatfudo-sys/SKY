@@ -286,7 +286,7 @@
     const d = hyp(p.x - n.x, p.z - n.z);
     if (ST.cur === n && busy()) return false;               // the fighting copy is the rival entity
     if (n.kindS === 'town') return d < 45;
-    if (XX.lovers && XX.lovers.taken(n.name)) return false;      // 人已經在別處出場（同行、劇情、切磋）：這裡先不站第二個
+    if (XX.lovers && (XX.lovers.taken(n.name) || XX.lovers.home && XX.lovers.home(n.name))) return false;      // 人已經在別處出場（同行、劇情、切磋）：這裡先不站第二個
     return sectOpen() && d < 110;
   }
   let slow = 0;

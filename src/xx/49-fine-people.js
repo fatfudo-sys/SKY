@@ -142,11 +142,13 @@
   function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (!(r.twin && r.not()) && (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town)) { const t = r.twin || Object.keys(REG).find(k => REG[k].twin === id); return t ? nearTwin(id, t) : id; } } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
   function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id && !R.dup) a.push(o); return a; }
   function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
+  // 屋裡鏡頭拉遠，人在畫面上只剩幾十個像素高：輕量人偶就夠了（正在說話、展示的除外）
+  const pxOf = o => { const c = S.cam.pos; return 1.7 * (SF.h || 720) * (XX.lensK || 1) / (1.109 * Math.max(.5, hyp(c[0] - o.x, c[1] - o.y - 1, c[2] - o.z))); };
   function pick() {
-    const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
+    const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const yard = inRoom() && q === CFG.q.low && XX.interior.room && Math.max(...XX.interior.room.size) > 30, room = inRoom() && !yard, up = yard ? 4.5 : CFG.up, down = yard ? 7 : CFG.down, keep = yard ? 7 : CFG.keep;      // 低畫質的大院子：走到身邊才換細緻的模型
     for (const [o, R] of F.recs) {
-      const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
-      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
+      const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12, far = inRoom() && !tk && !(stage && stage.fig === o) && pxOf(o) < (mine ? 54 : 60);
+      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: !far && (tk || stage && stage.fig === o || d < (mine ? down : up) || room && d < 12), hold: mine && !far && (d < keep || XX.time - s.since < CFG.stay && d < 24) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
   }
@@ -204,7 +206,7 @@
   }
   const PAIR = new Set(['lin', 'su', 'bai', 'fang', 'lian', 'awu', 'bond', 'bondf']), atEase = (id, o) => !PAIR.has(id) && !o.rival && !o.aggro && !o.rx && !(stage && stage.fig === o);      // 道侶人選照原來的樣子站崗
   function posing(s, o, sp, first) {
-    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (k === 'guard' && atEase(s.id, o)) k = 'idle'; if (s.force && RT < s.force.until) k = s.force.pose;      /* 太平時站崗的人（青州各島、情節裡佩劍的人）：劍收著，用自己的站姿與小動作；動手了才拔 */
+    const g = s.g, a = g.av, an = sp.anim; let k = o.pose && !NAME[an] ? o.pose : NAME[an] || 'idle'; if (!o.rx && o.pose && POSES[o.pose] && (o.lover || k === 'idle' || k === 'guard')) k = o.pose; if (k === 'guard' && atEase(s.id, o)) k = 'idle'; if (!o.rx && o.fpose && POSES[o.fpose]) k = o.fpose; if (s.force && RT < s.force.until) k = s.force.pose;      /* 太平時站崗的人（青州各島、情節裡佩劍的人）：劍收著，用自己的站姿與小動作；動手了才拔 */
     if (o.dieT > 0) k = 'slump'; const hot = o.aggro || o.state === 'duel'; if (hot) s.fightT = XX.time;
     if ((o.state === 'windup' || o.state === 'strike' || o.state === 'recover') && o.windDur > 0) { strike(s, o, k); s.fightT = XX.time; return k; }
     if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
