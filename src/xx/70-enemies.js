@@ -346,18 +346,18 @@ function spawn(type, x, z, o) {
   if (mutate) {
     if (o.prefix === false || o.prefix === 'none') pref = null;
     else if (o.prefix != null) pref = resolvePrefix(o.prefix);
-    else if (rankIdx >= 3 || rnd() < 0.55) pref = PREFIXES[PREFIX_KEYS[Math.floor(rnd() * PREFIX_KEYS.length)]];
+    else if (!t.human && (rankIdx >= 3 || rnd() < 0.55)) pref = PREFIXES[PREFIX_KEYS[Math.floor(rnd() * PREFIX_KEYS.length)]];
   }
   const elite = !t.mundane && (!!o.elite || !!t.elite || rankIdx >= 3);
   const st = statsOf(t, p, false); // 基線數值再疊加階位、詞綴與靈氣倍率，避免重複套用舊 elite 4x
   const powM = auraFx.mobPowMul || 1;
-  const sc = (o.scale || 1) * (t.mundane || (t.boss && o.rank == null) ? 1 : rk.sc);
+  const sc = (o.scale || 1) * (t.mundane || (t.boss && o.rank == null) ? 1 : t.human ? clamp(rk.sc, .97, 1.06) : rk.sc);      // [demon-folk] t.human：人不分幼年成年，也沒有妖物的詞綴
   const hpMul = mutate ? rk.hp * (pref ? pref.hp : 1) * powM : (t.boss ? 1 : 1);
   const atkMul = mutate ? rk.atk * (pref ? pref.atk : 1) * powM : (t.boss ? 1 : 1);
   const defMul = mutate ? rk.def * (pref ? pref.def : 1) * (1 + (powM - 1) * 0.5) : 1;
   const mdefMul = mutate ? rk.def * (pref ? pref.mdef : 1) * (1 + (powM - 1) * 0.5) : 1;
   const el = (pref && pref.el) || t.element;
-  const dispName = t.mundane ? t.name : (t.boss && o.rank == null && !pref ? t.name : ((pref ? pref.label : '') + rk.name + t.name));
+  const dispName = t.mundane ? t.name : t.human && !t.boss ? (rankIdx >= 3 && !t.elite ? '精銳' : '') + t.name : (t.boss && o.rank == null && !pref ? t.name : ((pref ? pref.label : '') + rk.name + t.name));
   const cmf = mutate ? {
     tint: pref ? pref.tint : null,
     sat: rk.sat,
@@ -389,7 +389,7 @@ function spawn(type, x, z, o) {
     // anim
     ph: rnd() * 10, mv: 0, air: 0, fl: 0, seed: rnd(), bornT: now(), dieT: -1, kvx: 0, kvz: 0, hitT: -9, dist: 999, vis: false,
     onHit: onHit, onDeath: onDeath,
-    yao: !t.mundane, mundane: !!t.mundane,
+    yao: !t.mundane && !t.human, mundane: !!t.mundane,
     p, rl: null
   };
   try { const RL = XX.realm; if (RL && RL.ready && RL.label && !t.mundane) e.rl = RL.label(p).text; } catch (err) { /* realm */ }
@@ -541,7 +541,7 @@ function startAttack(e, a, quick) {
   if (i >= 0) e.cds[i] = tm + a.cd * haste * (.9 + rnd() * .25);
   e.cur = a; e.state = 'windup'; e.stT = 0; e.windDur = a.wind * haste * (quick ? .62 : 1); e.actDur = a.act; e.recDur = a.rec * haste;
   const yaw = Math.atan2(FOE.x - e.x, FOE.z - e.z); e.ayaw = yaw; e.sx = e.x; e.sz = e.z; e.ax = e.x; e.az = e.z;
-  const dmg = e.atk * a.mult * (tm < e.enrage ? 1.2 : 1), el = a.element || e.element, fx = sin(yaw), fz = cos(yaw);
+  const dmg = e.atk * a.mult * (tm < e.enrage ? e.rageK || 1.2 : 1), el = a.element || e.element, fx = sin(yaw), fz = cos(yaw);
   const base = { from: e, dmg, element: el, kb: a.kb || 0, status: a.status || e.prefixStatus || undefined, delay: e.windDur };
   try {
     switch (a.shape) {
@@ -597,7 +597,7 @@ function doStrike(e, a) {
   try {
     if (a.shape === 'shot' && F && F.enemyShot) {
       const n = a.n || 1, ox = e.x + sin(yaw) * e.r * .8, oz = e.z + cos(yaw) * e.r * .8, oy = e.y + e.h * (e.T.hover ? .5 : .68);
-      const y0 = Math.atan2(FOE.x - ox, FOE.z - oz), D = max(4, hyp(FOE.x - ox, FOE.z - oz)), dmg = e.atk * a.mult * (now() < e.enrage ? 1.2 : 1);
+      const y0 = Math.atan2(FOE.x - ox, FOE.z - oz), D = max(4, hyp(FOE.x - ox, FOE.z - oz)), dmg = e.atk * a.mult * (now() < e.enrage ? e.rageK || 1.2 : 1);
       for (let i = 0; i < n; i++) {
         const ang = y0 + (i - (n - 1) / 2) * (a.spread || 0);
         F.enemyShot({ x: ox, y: oy, z: oz, tx: ox + sin(ang) * D, ty: FOE.y + 1, tz: oz + cos(ang) * D, speed: a.speed || 12, dmg, element: a.element || e.element, r: .45, homing: !!a.homing && FOE === P, range: a.max + 10, kb: a.kb || 0, status: a.status || undefined, from: e, style: a.style || 'orb' });
@@ -663,6 +663,7 @@ function think(e, dt) {
       e.stT += dt;
       if (e.boss) { if (!playerValid(e, 70) || hyp(FOE.x - e.cx, FOE.z - e.cz) > (e.arenaR || 24) + 16) { startReturn(e); break; } }
       else if (!playerValid(e, e.giveUp || T.giveUp) || hyp(e.x - e.hx, e.z - e.hz) > (e.leash || T.leash)) { startReturn(e); break; }
+      if (t.drive && t.drive(e, dt, FOE, kb)) break;      // [demon-folk] 自己走的一段（潰逃）
       if (!kb && tm >= e.cdG) { const a = pickAttack(e); if (a) { startAttack(e, a); break; } }
       const face = Math.atan2(FOE.x - e.x, FOE.z - e.z);
       if (!kb && !e.rooted) {
