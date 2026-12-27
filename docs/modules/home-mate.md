@@ -37,3 +37,10 @@ MT.SAY.su.hi                   // 用 | 分開的短句
 事件：`mateMove(id, 住進來了嗎)`、`mateMeal(id)`、`homeFeast(幾位客人)`。
 
 `o.fpose`：人物物件上的精緻模型專用姿勢名（49-fine-people.js 的 `XX.fine.poses`）；`o.pose` 仍給遠處的簡單模型用。
+
+## 天階與鏡頭
+
+- 天階院子裡固定的好位子寫在 `MT.NOOK`（座標見 home-heaven.md）：憑欄、看田、花臺、演武坪、白沙庭；六成機會用這裡，走不到或有人就照平常找。固定的石棋桌、石凳、琴臺沒有物品代號，由 `MT.it(o)` 認出來；琴臺前第一次彈琴時會擺一張石凳。
+- 兩個人的場面用 `HERO.pin = [x, z, y, yaw]` 定住主角（椅子的碰撞不會把人推開），散場一定要清掉；`IN.cutaway` 散場時還原成 `undefined`（`null` 是「屋頂全部蓋上」）。
+- 看月亮先在附近找空地，再挑一個沒有欄杆、石頭擋在前面的方向；直的手機畫面會退遠、斜一點看。
+- 測試：`node tools/test-mate.mjs --file 建好的檔`。
