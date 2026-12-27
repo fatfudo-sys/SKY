@@ -19,7 +19,7 @@ const TU = {
   near: { ultra: 7, high: 7, med: 6, low: 5 }, nearR: 36, ring: [20, 34], seenD: 30, eyes: 3,
   live: { ultra: 54, high: 54, med: 44, low: 32, phone: 30 },   // 全部活著的妖怪；mobKit 一次最多畫 64 隻，留給野獸、野兔、首領
   guarded: 40, room: 36,                                        // 靠近城寨時的總數上限（它的崗哨數到 40 就不再站人），和清到剩幾隻
-  retireD: 48, over: 4, grace: 4, busy: 5, turn: 3, crowd: 4, weak: 4,
+  retireD: 48, over: 4, grace: 4, busy: 5, turn: 3, crowd: 4, far: 20, weak: 4,
   stones: .6, bare: .4                                          // 補在身邊的：靈石打折；四成不掉裝備與妖核
 };
 // 兩處窄洞和血祭壇：少加一點；祭壇的數量不變，只是回得快
@@ -74,7 +74,7 @@ function near(z, pop, zs, tm) {
     const n = count(o); if (n >= want) continue; if (n >= 4 && tm - (zs.kt || -9) < 2.5) continue;      // 剛打倒一隻、身邊還有：先讓他打
     if (zs.n >= cap(z, pop) && !retire(z.id) && zs.n >= cap(z, pop) + TU.over) continue;      // 都散在遠處又收不掉（看得見）：多容幾隻
     if (ES.list.length >= limit && !retire(null)) continue;
-    RING.x = o.x; RING.z = o.z; RING.y = o.y; const made = N.spawnGroup(z, pop, 0, zs.next, RING); if (!made) continue;
+    RING.x = o.x; RING.z = o.z; RING.y = o.y; const made = N.spawnGroup(z, pop, 0, zs.next, RING); if (!made) { D.stat.miss++; continue; }
     zs.next = null; for (let k = 0; k < made && zs.pending.length; k++) zs.pending.shift(); zs.nt = tm + .6; zs.t = max(zs.t, tm + .6); D.stat.near += made; return true;
   }
   return false;
@@ -84,7 +84,7 @@ let fa = 0, fb = 0, fk = 0; const feed = () => fk++ & 1 ? fb : fa;
 function ringPoint(z, o) {
   const w = W(), dz = ES.zonePop[z.id].dense || {}, RG = dz.ring || TU.ring, r0 = RG[0], r1 = RG[1], sd = dz.seenD || TU.seenD; let far = null;
   const ok = p => { const d = hyp(p.x - o.x, p.z - o.z); if (d < r0 || d > TU.nearR) return false; if (Math.abs(hAt(p.x, p.z) - (o.y == null ? hAt(o.x, o.z) : o.y)) > 14 || N.inBuilding(p.x, p.z, 1.5) || !N.canStand(ES.types.qinghu, p.x, p.z, null)) return false; for (const e of EYES) if (e !== o && hyp(p.x - e.x, p.z - e.z) < 26) return false; const L = ES.list; for (let i = 0; i < L.length; i++) if (hyp(L[i].x - p.x, L[i].z - p.z) < (dz.gap || 5)) return false; return true; };
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 22; k++) {
     let p = null;
     if (z.pick || z.r == null) p = z.pick ? z.pick(rnd, 6) : w.randomPoint(z, rnd, 4);
     else {
@@ -106,6 +106,9 @@ function grade(o, t, z, pop, zs, ring) {      // 出生前定階位
   if (ring || h && h.length || pop.maxRank != null) { const r = rnd(); o.elite = false; o.rank = min(pop.maxRank == null ? 3 : pop.maxRank, r < .2 ? 0 : r < .66 ? 1 : ring && r > .94 && !(h && h.length) ? 3 : 2); }
 }
 function made(m, zs, ring) { if (!ring) return; m.extra = 1; m.stones = Math.round(m.stones * TU.stones); if (rnd() < TU.bare) m.noDrop = true; }
+// 一般的補怪離人多遠：青州各區原來是 14 公尺，回得快了就顯得近，拉到 TU.far；洞裡（自己挑點）和另外寫了 dense 的照舊
+const minD = (z, pop) => { const d = pop.tune && pop.tune.minSpawnDist || T.minSpawnDist; return D.on && !z.pick && !pop.meadow && !pop.dense ? max(d, TU.far) : d; };
+const close = (x, z, zn, pop) => D.on && !zn.pick && !pop.meadow && !pop.dense && (eyeD(x, z) < TU.far - 1 || eyeD(x, z) < TU.seenD && seen(x, z, hAt(x, z)));      // 一群裡的同伴：太靠近、或近處看得見，就換到另一側
 const every = z => DIST[z.id] <= TU.reach ? 1.1 : T.spawnEvery;
 // 輪到誰出手：圍著同一個人的，最多幾隻同時在出招
 function turn(e, foe, tm) {
@@ -113,7 +116,7 @@ function turn(e, foe, tm) {
   if (lim > 2) { let m = 0; for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.alive && o.aggro && (o.tg && o.tg !== P ? o.tg : null) === t && hyp(o.x - foe.x, o.z - foe.z) < 14) m++; } if (m > TU.crowd) lim = 2; }      // 圍上來的多了，反而一次少出手一隻
   for (let i = 0; i < L.length; i++) { const o = L[i]; if (o !== e && (o.state === 'windup' || o.state === 'strike') && o.alive && (o.tg && o.tg !== P ? o.tg : null) === t && ++n >= lim) { e.cdG = tm + .15 + rnd() * .3; return false; } } return true;
 }
-const D = XX.dense = { on: true, tune: TU, own: OWN, limit, stat: { near: 0 }, cap, near, begin, back, grade, made, every, turn, ringPoint, count: () => count(P), guard: id => GUARD.add(id),
+const D = XX.dense = { on: true, tune: TU, own: OWN, limit, stat: { near: 0, miss: 0 }, cap, near, begin, back, grade, made, every, minD, close, turn, ringPoint, count: () => count(P), guard: id => GUARD.add(id),
   info: () => ({ limit, guarded, live: ES.list.length, near: count(P), want: slim() ? TU.near.low : TU.near[Q()] || 6, grace: max(0, graceT - now()), zones: Object.keys(DIST).filter(k => DIST[k] <= TU.reach && ES.zonePop[k]).map(k => { const z = (W().zones || []).find(q => q.id === k), s = N.zst[k]; return [k, s ? s.n : 0, cap(z, ES.zonePop[k]), Math.round(DIST[k])]; }) }) };
 N.dense = D;
 for (const k of ['respawn', 'playerDead', 'interiorLeave']) XX.on(k, () => { graceT = now() + TU.grace; });

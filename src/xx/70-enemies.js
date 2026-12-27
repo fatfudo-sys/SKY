@@ -925,7 +925,7 @@ function zonePoint(z, minD, ring) {
     if (!p || !canStand(TYPES.qinghu, p.x, p.z, null) || inBuilding(p.x, p.z, 1.5)) continue;
     const d = hyp(p.x - P.x, p.z - P.z); if (d < minD) continue;
     if (d > 48 || !XX.sphereVisible || !XX.sphereVisible(p.x, hAt(p.x, p.z) + 1, p.z, 1.6)) return p;       // out of sight
-    best = p;
+    if (!DN || !ZPOP[z.id] || !DN.close(p.x, p.z, z, ZPOP[z.id])) best = p;      // [dense] in view: only from afar
   }
   return best;
 }
@@ -939,7 +939,7 @@ function spawnGroup(z, pop, minD, want, ring) {      // ring: [dense] a group fo
   const minP = max(1, mo && mo.minP || 1), baseP = max(minP, p0 + rnd() * (p1 - p0) + nl); let made = 0;     // [realms STEP 4] P uniform in the zone range
   for (let i = 0; i < max(1, cnt); i++) {
     let x = p.x, zz = p.z;
-    if (i > 0) { const a = rnd() * TAU, d = 2 + rnd() * 2.5; x += cos(a) * d; zz += sin(a) * d; if (!canStand(t, x, zz, hAt(p.x, p.z), 5)) continue; }
+    if (i > 0) { const a = rnd() * TAU, d = 2 + rnd() * 2.5; x += cos(a) * d; zz += sin(a) * d; if (DN && DN.close(x, zz, z, pop)) { x = p.x - cos(a) * d; zz = p.z - sin(a) * d; if (DN.close(x, zz, z, pop)) continue; } if (!canStand(t, x, zz, hAt(p.x, p.z), 5)) continue; }
     const pp = clamp(baseP + (i > 0 ? (rnd() < .5 ? 0 : -.3) : 0) + (t.elite ? .5 : 0), minP, p1 + nl + (t.elite ? .5 : 0));
     const o = { p: pop.power ? pop.power(pp, t) : pp, zone: z.id, elite: !t.elite && rnd() < (pop.tune && NIGHT ? T.eliteNight : T.eliteChance) }; if (DN) DN.grade(o, t, z, pop, zs, ring);
     const m = spawn(type, x, zz, o);
@@ -984,7 +984,7 @@ function spawnerTick(dt) {
     if (pop.suppress) { let sup = false; try { sup = !!pop.suppress(); } catch (err) { sup = false; } if (sup) continue; }   // [realms] RC-4 (85: 林口 while a mortal fetches the crate)
     if (!zs.filled) { let guard = 0; while (zs.n < min(want, pop.cap) && LIVE.length < lim && guard++ < pop.cap * 2) spawnGroup(z, pop, pop.meadow ? pop.tune.minSpawnDist : 18); zs.filled = true; }
     else if (DN && DN.near(z, pop, zs, tm)) continue;                       // [dense] too little round the player: a group comes there first
-    else if (zs.n < want && LIVE.length < lim && tm >= zs.t) { const made = spawnGroup(z, pop, (pop.tune && pop.tune.minSpawnDist) || T.minSpawnDist, zs.next); if (made) zs.next = null; zs.t = tm + (made ? (DN ? DN.every(z) : T.spawnEvery) : .6); }      // [remnant] zs.next: the kind that takes the next free place
+    else if (zs.n < want && LIVE.length < lim && tm >= zs.t) { const made = spawnGroup(z, pop, DN ? DN.minD(z, pop) : (pop.tune && pop.tune.minSpawnDist) || T.minSpawnDist, zs.next); if (made) zs.next = null; zs.t = tm + (made ? (DN ? DN.every(z) : T.spawnEvery) : .6); }      // [remnant] zs.next: the kind that takes the next free place
   }
 }
 
