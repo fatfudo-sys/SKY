@@ -149,7 +149,7 @@ function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);le
 
 // ---- 招牌文字圖集（canvas 2D）：8 欄 × 8 列方格，直書兩字；另一半為單字招幌 -----------------------------------------------------
 const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗',
-  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步','宮','商','角','徵','羽','無牌加倍'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
+  '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步','宮','商','角','徵','羽','無牌加倍','血霧關','血魔分壇','幽冥殿','來者不拒','外門'];   // 圖集 8 × 8 格，後面還有空位：只可往後加
 function atlas(){
   const S=192,W=S*8,H=S*8,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,k0=S/ 128,f=n===1?104:n===2?60:56;g.font=`900 ${f*S/ 128}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
@@ -203,7 +203,7 @@ float d=distance(uCam,vW);
   float lip=1.-smoothstep(.0,.16,fc);n=normalize(n-B*(lip*.55-.10)*kv);ao*=1.-.50*kv*smoothstep(.80,1.,fc);
   if(vM==5)alb=mix(alb,XM_MEAN[L].rgb*vC,.6);alb*=mix(1.,.74+.44*h,(vM==5?.22:.35)+(vM==5?.2:.5)*k*kv);alb=mix(alb,alb*vec3(1.16,1.0,.86),step(.90,h2)*.8*k*kv);alb*=1.+.12*lip*kv;
   float ms=smoothstep(.50,.80,vnoise(vW.xz*.55+sd*20.)*.62+vnoise(vW.xz*2.3)*.30+(on>.5?0.:.10)+.12*(1.-fc)*kv+.10*(1.-smoothstep(0.,2.4,vU.y)));
-  alb=mix(alb,vec3(.235,.255,.125)*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
+  alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.235,.255,.125))*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
   float li=smoothstep(.66,.74,vnoise(vW.xz*7.3+31.)*.7+vnoise(vW.xz*19.)*.3)*(1.-ms);alb=mix(alb,vec3(.52,.53,.47),li*.35*smoothstep(.05,.01,px*.27));}
  else if(vM==6){                                                // lime plaster: rain streaks, splash, spalls down to the mud and straw
   float H=ax/16.,dn=max(H-vU.y,0.),st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+vnoise(vec2(vU.x*13.,vU.y*.5+sd*9.))*.4;
@@ -215,7 +215,7 @@ float d=distance(uCam,vW);
   alb*=1.+.05*ed;}
  else if(vM==7){float H=vU.y;float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4)*exp(-max(H-.2,0.)*.5);alb=mix(alb,vec3(.66,.65,.60)*(.8+.4*m.h),eff*.35);float ms=exp(-max(H,0.)*1.5)*smoothstep(.35,.75,n1*.5+n2*.5);alb=mix(alb,vec3(.20,.22,.12),ms*.55);
   float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
- else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,vec3(.27,.28,.17)*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}
+ else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.15,.14,.16):vec3(.27,.28,.17))*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}   // the citadel has soot, not moss
  else if(vM==10){                                              // rammed earth: lifts, putlog holes, rain channels
   {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}bool tl=ax>150.;float lf=vU.y/(tl?.42:.125)+(tl?.6:.35)*vnoise(vec2(vU.x*.6,vU.y*(tl?.8:2.))+sd)+(tl?.05*vnoise(vU*11.):0.),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
   float gr=smoothstep(.0,tl?.05:.10,fl)*(1.-smoothstep(tl?.97:.90,1.,fl));n=normalize(n+B*(fl-.5)*(tl?.14:.35)*k);if(tl){float gt=vnoise(vU*vec2(5.,16.)+sd)*.6+vnoise(vU*vec2(19.,27.))*.4;alb*=1.+(gt-.5)*.42*k;gr=mix(1.,gr,.6+.4*vnoise(vU*1.7));}ao*=mix(.94,.70+.30*gr,k);
@@ -257,12 +257,15 @@ float d=distance(uCam,vW);
  float sh=treeSh(vW,G);vec3 c;
  if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
  if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*(.12+.62*a));c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
+ else if(vM==31&&ax>.5&&ax<1.5){vec2 q=vec2(vU.x+sd*9.,vU.y+uTime*7.);float a=vnoise(q*vec2(1.9,.19)),e=vnoise(q*vec2(6.7,.55)),s=vnoise(q*vec2(19.,1.7)),k=smoothstep(.24,.86,a*.45+e*.35+s*.20),f=max(e*.45+s*.55-.42,0.)*1.7*(.4+.6*a);c=c*.03+vC*(.05+.36*vK+.75*dot(uHor,vec3(.33)))*(.22+1.0*k)+(uHor+uSunC*.4)*vec3(.62,.36,.35)*f*f;}   // falling dark water of the citadel (aux 1): v runs down the drop
+ else if(vM==31&&ax>1.5&&length(vW.xz-vec2(752.,-146.))<150.){float ry=max(reflect(-V,n).y,0.),F=.04+.8*pow(1.-max(dot(n,V),0.),4.);c=sqrt(vC*vC*(.05+.5*dot(uAmb,vec3(.33)))+pow(mix(uHor,uZen,min(ry*1.6,1.)),vec3(2.))*F*.42*mix(vec3(1.),vC/max(max(vC.r,vC.g),.02),.85));}   // aux 2: still dark red pool
  else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
- if(vM==12||vM==24)c=sqrt(c*c+vec3(1.0,.50,.16)*glow*glow*lp*lp*.62);
- else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vec3(1.15,.86,.42),clamp(glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
+ vec3 wl=mix(vec3(1.0,.50,.16),vec3(1.35,.17,.055),vW.y<-1.?1.-smoothstep(88.,150.,length(vW.xz-vec2(752.,-146.))):0.);   // lamplight behind the windows of the citadel is red
+ if(vM==12||vM==24)c=sqrt(c*c+wl*glow*glow*lp*lp*.62);
+ else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vC.b<.15?vec3(.95,.20,.03):vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vC.b<.15?vec3(1.2,.66,.17):vec3(1.15,.86,.42),clamp(vC.b<.15?glow*1.35-.85:glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
- else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*vec3(1.20,.72,.35)*w*w*lp*lp*2.2*m.ao);}
+ else if(vX.y>0.){float w=vX.y;c=sqrt(c*c+alb*alb*(wl*1.2+vec3(0.,.12,.16))*mix(vec3(1.),vec3(1.,1.55,.62),step(1.2,wl.r))*w*w*lp*lp*2.2*m.ao);}
  o=vec4(fog(c,vW),1.);}`;
 
 // ---- 燈路：每件東西屬於一路，一路一路點上、熄掉（0 公燈整夜，7 火盆；1–3 店，4–6 住家）---------------------------------------------

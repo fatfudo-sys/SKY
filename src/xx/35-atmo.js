@@ -413,7 +413,7 @@ const TINT = {
 };
 const CUR = { a: [1, .7, .82], b: [1, .95, .97], ma: [1, .9, .58], mb: [.7, 1, .92], motes: .55, petals: .7 };
 function tintTick(dt) {
-  const z = XX.zone; const t = (z && (TINT[z.id] || TINT[z.kind])) || TINT.def, k = Math.min(1, dt * .8);
+  const z = XX.zone; const t = A.tintAt && A.tintAt() || (z && (TINT[z.id] || TINT[z.kind])) || TINT.def, k = Math.min(1, dt * .8);
   for (let i = 0; i < 3; i++) {
     CUR.a[i] += (t.a[i] - CUR.a[i]) * k; CUR.b[i] += (t.b[i] - CUR.b[i]) * k;
     CUR.ma[i] += (t.ma[i] - CUR.ma[i]) * k; CUR.mb[i] += (t.mb[i] - CUR.mb[i]) * k;

@@ -71,7 +71,7 @@ function finger(g, x, y, w, h, sh, top, bot, R, o) {
 // 一座山：主峰一根，左右肩、前面的矮石依次疊上。tone 0…1＝石綠…赭墨，az＝偏石青
 function peak(g, x, y, w, h, seed, o) {
   const R = rng(seed), px = Math.max(w, h), pl = o.pale || 0, al = (o.a == null ? .88 : o.a) * (1 - pl * .5), S = { fine: px > 26, lw: o.lw, ink: rgb(mix(C.ink, C.inkB, pl), al), ink2: rgb(mix(C.ink, C.inkB, .5), al * .6), fade: o.fade, wash: pl < .4 };
-  const hue = mix(mix(C.jade, C.jade2, R() * .8), C.azur, clamp(o.az + (R() - .5) * .3, 0, 1)), top = mix(mix(hue, C.slate, clamp(o.tone * .9 + (R() - .5) * .3, 0, 1)), C.paper, pl * .5), bot = mix(mix(mix(C.slate, C.umber, .62 + R() * .25), C.earth, o.tone * .6), C.paper, pl * .6), sh = o.sh;
+  const hue = mix(mix(C.jade, C.jade2, R() * .8), C.azur, clamp(o.az + (R() - .5) * .3, 0, 1)), D = o.dark || 0, top = mix(mix(mix(hue, C.slate, clamp(o.tone * .9 + (R() - .5) * .3, 0, 1)), C.paper, pl * .5), [58, 50, 56], D * .9), bot = mix(mix(mix(mix(C.slate, C.umber, .62 + R() * .25), C.earth, o.tone * .6), C.paper, pl * .6), [104, 90, 90], D * .85), sh = o.sh;
   if (o.one || px < 9) { S.folds = px < 9 ? 1 : 2; finger(g, x, y, w, h, sh, top, bot, R, S); return; }
   const c = [], n = sh === 4 ? 2 : 1 + (R() * 2.6 | 0); finger(g, x + (R() - .5) * w * .16, y - h * .05, w * (sh === 2 ? .8 : .56 + R() * .14), h * .96, sh, top, bot, R, S);
   let d = R() < .5 ? 1 : -1; for (let i = 0; i < n; i++) { const q = .2 + R() * .2 + (i > 1 ? .08 : 0); c.push([x + d * q * w, y - h * .03 * R(), w * (.36 + R() * .2), h * clamp(.92 - q * 1.1 + (R() - .5) * .36, .3, .9), sh === 2 ? (R() < .6 ? 2 : 0) : R() < .82 ? 0 : 1]); d = -d; }

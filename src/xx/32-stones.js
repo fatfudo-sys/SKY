@@ -52,7 +52,7 @@ in vec3 vPos;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){vec3 P=vPos,N=normalize(vN),V=normalize(uCam-P);float d=distance(P,uCam),h=fract(vS.x*17.3);
  XMat m=xmTri(ROCK_KARST,P*vec3(1.)+vS.x*31.,N,.8,d);vec3 b=mix(vec3(.40,.405,.40),vec3(.60,.575,.52),fract(vS.x*7.7));b=mix(b,vec3(.50,.40,.30),step(.84,h)*.7);m.alb=b*clamp(m.alb/vec3(.447),.35,1.6);
  float g=1.-smoothstep(-.25,.25,vS.y+(vnoise(P.xz*19.)-.5)*.35);m.alb=mix(m.alb,vec3(.34,.285,.215),g*.7);m.alb=mix(m.alb,vec3(.23,.27,.12)*(.5+m.h),smoothstep(.5,.75,vnoise(P.xz*5.+vS.x*9.))*max(N.y,0.)*step(h,.4)*.8);
- m.ao*=mix(.42,1.,smoothstep(-.35,.45,vS.y));float wy=P.y-uWO.y,wet=1.-smoothstep(.0,.22,wy);m.alb*=1.-.4*wet;m.rough=mix(m.rough,.3,wet*.8);
+ {float mz=xwMoz(P.xz);m.alb=mix(m.alb,vec3(dot(m.alb,vec3(.3,.5,.2)))*vec3(.50,.48,.53),mz);}m.ao*=mix(.42,1.,smoothstep(-.35,.45,vS.y));float wy=P.y-uWO.y,wet=1.-smoothstep(.0,.22,wy);m.alb*=1.-.4*wet;m.rough=mix(m.rough,.3,wet*.8);
  o=vec4(fog(xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,treeSh1(P,N)),P),1.);}`;
 const LS = { far: { med: 20, high: 36, ultra: 48 }, cap: 3000, kinds: null, cells: new Map(), n: [0, 0, 0], cx: 1e9, cz: 1e9, low: null };
 C.stones = LS;
@@ -67,6 +67,7 @@ function cell(i, j, low) {
   const out = [], x0 = i * 2, z0 = j * 2, Q = XX.qingming, W = XX.world, x = x0 + 1, z = z0 + 1; const y = hAt(x, z), wy = low ? WO.y : 0; if (!isFinite(y) || y < wy - 1.2 || (!low && y < XW_CY + 6)) return out;
   let waste = false; if (low) { const k = (Math.max(0, Math.min(N - 1, Math.round((z - WO.z + HALF) / 2))) * N + Math.max(0, Math.min(N - 1, Math.round((x - WO.x + HALF) / 2)))) * 4, P = WO.P; waste = !!P && WO.M[k + 3] < 107 && P[k + 3] > 150 && Math.max(P[k], P[k + 1], P[k + 2]) - Math.min(P[k], P[k + 1], P[k + 2]) < P[k + 3] * .11; }   // grey paint: the quarry
   if (!low && (x < -366 || x > 366) && XX.rsite && XX.rsite.realmAt) { const D = XX.rsite.realmAt(x, z); if (D && D.bare) return out; }   // 祕境裡鋪了石板的場地
+  if (low && XX.mz && XX.mz.paved && XX.mz.paved(x, z)) return out;   // 魔宗城寨鋪了石板的路與場地：階上不散石子
   if (low && !waste && Q.occupied(x, z)) return out; const inT = !low && W.town && W.town.isTown && W.town.isTown(x, z);
   const sl = (a, b) => { const gx = (hAt(a + 1, b) - hAt(a - 1, b)) / 2, gz = (hAt(a, b + 1) - hAt(a, b - 1)) / 2; return Math.hypot(gx, gz); }, g = sl(x, z);
   const zf = low && XX.ziyunFoot && XX.ziyunFoot.mask(WO.x - x, z - WO.z) > .1; if (zf && g > .95) return out;   // [ziyunfoot] cut walls without a skin: nothing may cling to them
@@ -125,7 +126,7 @@ function plants(refl) {
   if (refl || !on() || !C.plants || !C.skin) return; const w = C.worlds[WO.low ? 1 : 0]; if (!w) return; if (!plant) plant = plantMesh(); const k = qName === 'med' ? .6 : qName === 'ultra' ? 1.2 : 1, D = [17 * k, 44 * k, 190 * k]; let p = null; C.stats.plants = 0;
   for (const c of w.map.values()) {
     if (c.l !== 2 || c.st !== 3 || !c.pl) continue; const cp = S.cam.pos, dx = Math.max(c.x0 - cp[0], 0, cp[0] - c.x0 - c.s), dz = Math.max(c.z0 - cp[2], 0, cp[2] - c.z0 - c.s), dy = Math.max(c.y0 - cp[1], 0, cp[1] - c.y1), d = Math.hypot(dx, dy, dz); if (d > D[2] || !boxVisible(c.x0 - 1, c.y0 - 1, c.z0 - 1, c.x0 + c.s + 1, c.y1 + 1, c.z0 + c.s + 1)) continue;
-    if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) plantVao(c); const f = d < D[0] ? 1 : d < D[1] ? .24 : .06; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.85 : 3.6); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;
+    if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) { if (WO.low && XX.mz) XX.mz.thin(c); plantVao(c); } const f = d < D[0] ? 1 : d < D[1] ? .24 : .06; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.85 : 3.6); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;
   }
 }
 plants.label = 'terra:plants';

@@ -73,7 +73,7 @@ XX.arch.addBuilder('sagaSects', function sagaBuild(K) {
     }
   };
   for (const id in DEF) {
-    const r = QZ.region(id), d = DEF[id]; if (!r) continue; const yaw = (r.spot || r).yaw || 0, y = hAt(r.x, r.z); at = { x: r.x, y, z: r.z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) };
+    const r = QZ.region(id), d = DEF[id]; if (!r || id === 'qz_blood_altar' && XX.mz) continue; /* 血祭壇改由 99-rz-mz-*.js 蓋；FOOT 留著，劇情點照舊避開 */ const yaw = (r.spot || r).yaw || 0, y = hAt(r.x, r.z); at = { x: r.x, y, z: r.z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) };
     K.beginChunk('saga:' + id, { far: 620 });
     K.sub(r.x, y, r.z, yaw, () => {
       if (d.back) { K.sub(0, 0, d.back, 0, () => hall(d)); for (const s of [-1, 1]) K.banner(s * (d.w + 3.4), 0, d.back + 7, 0, { col: d.flag, h: 6.4 }); }
