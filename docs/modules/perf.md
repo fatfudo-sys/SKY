@@ -117,7 +117,7 @@ Counted, not timed (software renderer; 2880×1620, MSAA 4), 極 before → after
 | 夜 | 355 · 2.63 M | 391 · 3.89 M |
 | 青州街市 | 611 · 2.94 M | 717 · 7.41 M |
 
-With the light of 極 on top (shadow maps of 18 / 80 / 340 m, all post passes): 大殿 648 · 5.3 M, 雲夢鎮 403 · 4.9 M. At 2880×1620 the full-size occlusion and half-size shafts add about 60 MB of targets, the shadow maps 252 MB (335 instead of 84).
+With the light of 極 on top (shadow maps of 18 / 80 / 340 m, all post passes): 大殿 648 · 5.3 M, 雲夢鎮 403 · 4.9 M. At 2880×1620 the full-size occlusion and half-size shafts add about 70 MB of targets, the shadow maps 252 MB (335 instead of 84).
 Flicker (bamboo, frozen state, camera moved by a fraction of a pixel, share of pixels that jump by > 24 levels and back): .02 %, before .01–.02 %.
 
 GPU memory this adds on a desktop: material tiles 91 → 363 MB; city meshes 207 MB in 青州 (limit 520); the leaf atlas 2.25 times its former size.
