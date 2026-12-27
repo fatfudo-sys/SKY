@@ -11,6 +11,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), {
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].slice(2)] = process.argv[i + 1];
 let file = A.file && path.resolve(A.file); if (!file) { file = path.join(os.tmpdir(), `sky-ultra-${process.pid}.html`); execFileSync(process.execPath, [path.join(ROOT, 'build.mjs'), file, '--quiet'], { stdio: 'inherit' }); }
 const sleep = ms => new Promise(r => setTimeout(r, ms)), PT = +(process.env.LOOK_PATIENCE || 3); let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + t + (c ? '' : '  ' + JSON.stringify(x))); };
+{ // 簡化一個頂點都沒併掉時，三層索引仍要各自正確（以前重新編號會改到同一份兩次，袖口內裡變成一片金色）。每個三角形都寫在同一列格子裡，接錯就會跨列
+  const { reduce } = await import(pathToFileURL(path.join(ROOT, 'src/lianyue/core/simplify.js')).href), P = [], I = [], N = []; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { P.push(x, y, Math.sin(x * 2 + y * 3)); N.push(0, 0, 1); } for (let y = 3; y >= 0; y--) for (let x = 0; x < 4; x++) { const i = y * 5 + x; I.push(i, i + 1, i + 5, i + 1, i + 6, i + 5); }
+  const r = await reduce({ P: new Float32Array(P), I: Uint32Array.from(I), N: new Float32Array(N), attrs: [], code: null, own: true, smooth: false, levels: [{ tol: 1e-6 }, { tol: 1e-6 }, { tol: 1e-6 }] }); ok(r.lists.every(l => l.length === I.length && l.every((v, i) => r.keep[v] === I[i])), '人物網格：沒有併掉頂點的各層，三角形都接對', r.lists.map(l => l.length)); }
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] }), errs = [];
 try {
   const page = await br.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
