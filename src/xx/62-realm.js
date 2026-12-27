@@ -222,7 +222,7 @@ function afterLevels(ups, t) {
   if (ups > 0) {
     PL.hp = PL.hpMax; PL.mp = PL.mpMax; if (PL.spMax > 0) PL.sp = PL.spMax;
     const tr = S[t], R = RT[tr.r], b = bandOf(tr.r, tr.lv), txt = R.name + ' ' + tr.lv + ' 級';
-    try { if (C.fxLevelUp && !(XX.shifu && XX.shifu.staging)) C.fxLevelUp(b.from === tr.lv); } catch (e) { XX.logErr('realm.fx', e); }
+    try { if (C.fxLevelUp && !(XX.shifu && XX.shifu.rite && XX.shifu.rite.on)) C.fxLevelUp(b.from === tr.lv); } catch (e) { XX.logErr('realm.fx', e); }
     if (b.from === tr.lv && tr.lv > 1) banner(b.name, txt); else toast('修為精進・' + txt);
     lifeFloat();
   }
