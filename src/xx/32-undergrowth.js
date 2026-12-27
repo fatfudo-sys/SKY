@@ -263,7 +263,7 @@ let OUT = null;
 const LIT = new Set(['litter', 'maple', 'ginkgo', 'petals', 'blades'].map(k => SPX[k]));
 const put = (sp, x, z, y, yaw, sc, seed, tint, ex) => { (OUT[sp] || (OUT[sp] = [])).push(x, y, z, yaw, sc, seed, tint || 0, ex || 0, E.nx, E.nz, E.sh, LIT.has(sp) ? E.g * .24 : 0); };
 function choose(u, L) { let s = 0; for (let i = 0; i < L.length; i += 2) { s += mx(0, L[i + 1]); if (u < s) return SPX[L[i]]; } return -1; }
-const bare = (x, z) => { const D = x < -366 || x > 366 ? XX.rsite && XX.rsite.realmAt && XX.rsite.realmAt(x, z) : null; return !!D && !!D.bare; };   // 祕境裡鋪了石板的場地不長草、不散石子
+const bare = (x, z) => { const D = x < -366 || x > 366 ? XX.rsite && XX.rsite.realmAt && XX.rsite.realmAt(x, z) : null; if (D) return !!D.bare; const Z = XX.mz; return !!Z && x > 590 && x < 910 && z > -220 && z < 20 && WO.low && Z.mask(1200 - x, z - 300) > .5; };   // 魔宗城寨：黑礫地，不長花草   // 祕境裡鋪了石板的場地不長草、不散石子
 function genTall(ci, cj) {
   if (bare(ci * 8 + 4, cj * 8 + 4)) return;
   const x0 = ci * 8, z0 = cj * 8, K = 6, st = 8 / K;
