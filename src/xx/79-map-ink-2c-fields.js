@@ -9,4 +9,4 @@ I.fieldPlots = (a, w) => {
   if (up) for (const e of F.garden.beds) a.plots.push([e.x, e.z, (e.r ? e.L : e.W) / 2, (e.r ? e.W : e.L) / 2, .2]);
   else for (let k = 0; k <= T.K; k++) for (const c of T.cells[k]) { const m = (c.a + c.b) / 2, s0 = T.S(k, m), s1 = k < T.K ? T.S(k + 1, m) : s0 + 6; a.plots.push([OX - m, OZ - (s0 + s1) / 2, (c.b - c.a) / 2 * .96, (s1 - s0) / 2 * .84, c.t === 'dry' ? .2 : .5]); }
 };
-I.fieldNames = up => Object.values(F.areas).filter(q => (q.world === 'up') === up && !((XX.world && XX.world.zones) || []).some(z => !z.field && z.name === q.name)).map(q => ({ k: '', x: q.c[0], z: q.c[1], name: q.name, s: 0, p: 2, note: '', col: '#4c5a1e', from: up ? 1.6 : 1.4 }));
+I.fieldNames = up => Object.values(F.areas).filter(q => (q.world === 'up') === up && !((XX.world && XX.world.zones) || []).some(z => z.name === q.name)).map(q => ({ k: '', x: q.c[0], z: q.c[1], name: q.name, s: 0, p: 2, note: '', col: '#4c5a1e', from: up ? 1.6 : 1.4 }));

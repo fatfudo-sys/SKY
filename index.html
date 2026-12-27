@@ -53248,7 +53248,7 @@ if(!up)a.noField=()=>true;
 if(up)for(const e of F.garden.beds)a.plots.push([e.x,e.z,(e.r?e.L:e.W)/ 2,(e.r?e.W:e.L)/ 2,.2]);
 else for(let k=0;k<=T.K;k++)for(const c of T.cells[k]){const m=(c.a + c.b)/ 2,s0=T.S(k,m),s1=k<T.K?T.S(k + 1,m):s0 + 6;a.plots.push([OX - m,OZ -(s0 + s1)/ 2,(c.b - c.a)/ 2*.96,(s1 - s0)/ 2*.84,c.t==='dry'?.2:.5]);}
 };
-I.fieldNames=up=>Object.values(F.areas).filter(q=>(q.world==='up')===up&&!((XX.world&&XX.world.zones)||[]).some(z=>!z.field&&z.name===q.name)).map(q=>({k:'',x:q.c[0],z:q.c[1],name:q.name,s:0,p:2,note:'',col:'#4c5a1e',from:up?1.6:1.4}));
+I.fieldNames=up=>Object.values(F.areas).filter(q=>(q.world==='up')===up&&!((XX.world&&XX.world.zones)||[]).some(z=>z.name===q.name)).map(q=>({k:'',x:q.c[0],z:q.c[1],name:q.name,s:0,p:2,note:'',col:'#4c5a1e',from:up?1.6:1.4}));
 
 })()}catch(e){console.error('[XX load] 79-map-ink-2c-fields.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'79-map-ink-2c-fields.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 79-map-ink-2c-fields.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/79-map-ink-2c-fields.js
@@ -53568,7 +53568,7 @@ return L;
 }
 function zones(){
 const L=[],seen=[],up=V.id==='sect';for(const z of(XX.world&&XX.world.zones)||[]){
-if(/_gate$/.test(z.id)||z.field||z.id==='qz_plain'||!z.name)continue;const x=z.r?z.x:(z.x0 + z.x1)/ 2,zz=z.r?z.z:(z.z0 + z.z1)/ 2,q=XX.qingming;if(up===!!(q&&q.inPlain(x,zz)))continue;
+if(/_gate$/.test(z.id)||z.id==='qz_plain'||!z.name)continue;const x=z.r?z.x:(z.x0 + z.x1)/ 2,zz=z.r?z.z:(z.z0 + z.z1)/ 2,q=XX.qingming;if(up===!!(q&&q.inPlain(x,zz)))continue;
 if(seen.some(s=>s.name===z.name&&hyp(s.x - x,s.z - zz)<260))continue;seen.push({name:z.name,x,z:zz});
 L.push({z,name:z.name,x,zz,r:z.r||Math.min(z.x1 - z.x0,z.z1 - z.z0)/ 2,kind:z.kind,lv:!z.safe&&z.lv?lv(z):'',flag:HEAD.has(z.id)});
 }return L;
