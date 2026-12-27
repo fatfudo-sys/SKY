@@ -2,7 +2,7 @@
 //   *paint(g, S, V)：V = { x1, z1（左上角世界座標）, k（每公尺像素）, w, h, mini }，分小步；任何一塊、任何倍率都能單獨畫，線條接得起來。
 const XX = window.XX, I = XX.mapInk; if (!I || !I.Field) return;
 const B = I.B, { C, TAU, clamp, lerp, step, rng, noise, fbm, h2, mix, rgb, brush, path, poly } = B, hyp = Math.hypot;
-const ROOF = { jade: C.roof, grey: [118, 130, 120], red: [140, 74, 48] }, WALL = { red: [178, 100, 66], brick: [176, 160, 132] };
+const ROOF = { jade: C.roof, grey: [118, 130, 120], red: [140, 74, 48], black: I.demon ? I.demon.ROOF : [70, 60, 63] }, WALL = { black: I.demon ? I.demon.WALL : [88, 50, 44], red: [178, 100, 66], brick: [176, 160, 132] };
 
 // 世界座標的折線 → 路徑；線段中點當端點，輪廓就圓
 function curve(g, L, X, Y, close) {
@@ -22,7 +22,7 @@ function* washes(g, S, V) {
     const x = V.x1 - (i + .5) * cell / V.k, L = !V.mini && isles(S).length && outer(S, x, z) ? -90 : S.dL.at(x, z) - I.over_(S.a, x, z), n = fbm(x * .011 * s + 5, z * .02 * s), n2 = fbm(x * .035 * s, z * .075 * s + 30), o = (j * w + i) * 4;
     let c1 = mix(C.paper, C.paperL, step(.35, .62, n)); c1 = mix(c1, C.paperD, step(.52, .56, fbm(x * .006 * s + 11, z * .015 * s + 2)) * .13 + step(.62, .64, n2) * .06);
     const t = L + (n2 - .5) * 46; if (L < 26) c1 = mix(c1, [150, 118, 84], .3 * step(-24, -20, t) + .2 * step(-9, -6, t) + .1 * step(-52, -46, L + (n - .5) * 90));      // 山外的水漬，一層一層
-    if (L > -5) { const dg = -S.dG.at(x, z), ms = dg > 0 ? step(.49, .57, S.mist(x, z, L, dg)) : 0, e = clamp((S.H.at(x, z) - (S.a.y0 || 0)) / (plain ? 100 : 180), 0, 1), m = mix(mix(C.earth, C.umber, .5), mix(C.slate, C.jade, .2 + n2 * .3), .2 + e * .3); c1 = mix(c1, m, step(-5, 14, L + (n2 - .5) * 14) * .86 * (1 - ms * .92)); }
+    if (L > -5) { const dg = -S.dG.at(x, z), ms = dg > 0 ? step(.49, .57, S.mist(x, z, L, dg)) : 0, e = clamp((S.H.at(x, z) - (S.a.y0 || 0)) / (plain ? 100 : 180), 0, 1), m0 = mix(mix(C.earth, C.umber, .5), mix(C.slate, C.jade, .2 + n2 * .3), .2 + e * .3), dk = S.a.mz ? I.demon.dark(S.a, x, z) : 0, m = dk ? mix(m0, [78, 66, 70], dk * .85) : m0; c1 = mix(c1, m, step(-5, 14, L + (n2 - .5) * 14) * .86 * (1 - ms * .92)); }
     d[o] = c1[0]; d[o + 1] = c1[1]; d[o + 2] = c1[2]; d[o + 3] = 255; } if (j & 1) yield; }
   q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w * cell, h * cell); c.width = c.height = 0; yield;
 }
@@ -43,7 +43,7 @@ function* paint(g, S, V) {
     all(G); g.lineWidth = lw * 1.7; g.strokeStyle = rgb(C.ink, .85); g.stroke(); yield;
   }
   if (W.length) yield* water(g, S, V, W, X, Y, lw, mini);
-  for (const o of S.obj) { if (!see(o, 50)) continue; if (mini && (o.k === 'tuft' || o.k === 'peak' && o.h < 5)) continue; if (draw(g, o, X, Y, k, lw, a, mini)) yield; }
+  for (const o of S.obj) { if (!see(o, o.m || 50)) continue; if (mini && (o.k === 'tuft' || o.k === 'peak' && o.h < 5)) continue; if (draw(g, o, X, Y, k, lw, a, mini)) yield; }
   if (!mini) for (const c of S.cloud) if (see(c, 40)) { B.cloud(g, X(c.x), Y(c.z), c.w * k, c.h * k, c.s, lw, .93); yield; }
   if (mini) { g.fillStyle = rgb(C.paper, .15); g.fillRect(0, 0, V.w, V.h); }      // 小地圖罩一層薄紙，記號才跳得出來
   silkOver(g, V.w, V.h, Math.max(1, k * .45), .8); yield;
@@ -52,7 +52,8 @@ function* paint(g, S, V) {
 function* ground(g, S, V, X, Y, lw, mini) {
   const k = V.k, a = S.a;
   if (!mini) for (const [x0, z0, w, h, q] of S.plots) { if (x0 < V.x0 - 40 || x0 > V.x1 + 40 || z0 < V.z0 - 40 || z0 > V.z1 + 40) continue; g.lineWidth = lw * .55; const sk = h * .5, P = (u, v) => [X(x0 + u * w + v * sk), Y(z0 + v * h)], c = q < .35 ? [150, 156, 92] : q < .7 ? [200, 172, 96] : [120, 148, 104]; g.beginPath(); path(g, [...P(-1, -1), ...P(1, -1), ...P(1, 1), ...P(-1, 1)], true); g.fillStyle = rgb(c, .55); g.fill(); g.strokeStyle = rgb(C.inkB, .6); g.stroke(); g.beginPath(); const n = Math.max(3, Math.min(8, Math.round(h * V.k / 2.4))); for (let i = 1; i < n; i++) { const v = i / n * 2 - 1; path(g, [...P(-.96, v), ...P(.96, v)]); } g.strokeStyle = rgb(mix(c, C.ink, .55), .5); g.stroke(); yield; }
-  for (const r of a.roads) { if (r.br) continue; const L = [].concat(...r.p); if (!near(L, V)) continue; const pt = () => { g.beginPath(); curve(g, L, X, Y); };
+  if (a.mz && !mini) { const c = a.mz.c, x = X(c[0]), y = Y(c[1]), q = g.createRadialGradient(x, y, 30 * k, x, y, 118 * k); q.addColorStop(0, 'rgba(58,40,44,.46)'); q.addColorStop(.6, 'rgba(58,40,44,.36)'); q.addColorStop(1, 'rgba(70,52,52,0)'); g.fillStyle = q; g.fillRect(x - 118 * k, y - 118 * k, 236 * k, 236 * k); }      // 黑礫地：金色壓暗一點，仍是平地
+  for (const r of a.roads) { if (r.br || r.hide) continue; const L = [].concat(...r.p); if (!near(L, V)) continue; const pt = () => { g.beginPath(); curve(g, L, X, Y); };
     if (r.st && !mini) { let acc = 0; const P = r.p, hw = r.w * .5, gap = Math.max(2.2, 2.4 / k); pt(); g.lineWidth = (r.w + 1) * k; g.strokeStyle = rgb([234, 206, 146], .85); g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round'; g.beginPath(); for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], l = hyp(dx, dz) || 1; for (; acc < l; acc += gap) { const x = P[i - 1][0] + dx * acc / l, z = P[i - 1][1] + dz * acc / l; g.moveTo(X(x - dz / l * hw), Y(z + dx / l * hw)); g.lineTo(X(x + dz / l * hw), Y(z - dx / l * hw)); } acc -= l; } g.lineWidth = lw * .75; g.strokeStyle = rgb(C.ink, .62); g.stroke(); }
     else if (a.id !== 'sect') { pt(); g.lineWidth = (r.w + 2.4) * k + lw * 1.6; g.strokeStyle = rgb(C.inkB, .5); g.stroke(); g.lineWidth = (r.w + 2.4) * k; g.strokeStyle = rgb([236, 204, 136]); g.stroke(); }
     else { pt(); g.lineWidth = r.w * k * .8; g.strokeStyle = rgb([236, 204, 136], .6); g.stroke(); } yield; }
@@ -70,7 +71,7 @@ let cost = 0;      // 小東西攢幾件才讓一步
 function draw(g, o, X, Y, k, lw, a, mini) {
   const x = X(o.x || 0), y = Y(o.z);
   switch (o.k) {
-    case 'peak': B.peak(g, x, y, o.w * k, o.h * k, o.s, { lw: mini ? lw * .8 : lw * clamp(.55 + o.h * k / 52, .62, 1.15), sh: o.sh, tone: o.tone, az: o.az, fade: o.fade, pale: o.pale, a: mini ? .55 : .9, one: mini || o.h * k < 6 }); cost += 3; break;
+    case 'peak': B.peak(g, x, y, o.w * k, o.h * k, o.s, { lw: mini ? lw * .8 : lw * clamp(.55 + o.h * k / 52, .62, 1.15), sh: o.sh, tone: o.tone, az: o.az, fade: o.fade, pale: o.pale, dark: o.dark, a: mini ? .55 : .9, one: mini || o.h * k < 6 }); cost += 3; break;
     case 'flats': if (!mini) B.flats(g, x, y, o.w * k, o.s, lw, 1); cost++; break;
     case 'far': B.farHill(g, x, y, o.w * k, o.h * k, o.s, lw, o.a || .9); cost += 3; break;
     case 'tree': B.tree(g, x, y, o.s * k, o.t, o.s0, lw * .85); cost++; break;
@@ -96,6 +97,7 @@ function draw(g, o, X, Y, k, lw, a, mini) {
       g.beginPath(); const n = Math.max(2, Math.min(8, Math.round(w / 2.6))); for (let i = 1; i < n; i++) { const u = i / n - .5 + (R() - .5) * .05, a = R() * .3, e = .72 + R() * .28; for (let j = 0; j <= 6; j++) { const p = Q(u, lerp(a, e, j / 6)); if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); } } g.lineWidth = lw * .65; g.strokeStyle = rgb(C.waterD, .7); g.stroke();
       if (!mini && w > 5) { g.lineWidth = lw * .8; for (let i = 0; i < 5; i++) { const u = (i - 2) / 4, r = w * (.17 + R() * .1), p = Q(u * 1.5, 1); g.beginPath(); g.arc(p[0], p[1] + r * .5 - Math.abs(u) * r * .5, r, Math.PI * .95, TAU + .2); g.fillStyle = rgb([228, 232, 212]); g.fill(); g.strokeStyle = rgb(C.waterD, .9); g.stroke(); g.beginPath(); g.arc(p[0] + r * .2, p[1] + r * .5 - Math.abs(u) * r * .5, r * .45, Math.PI, TAU); g.stroke(); } }
       cost += 3; break; }
+    default: if (I.demon) cost += I.demon.draw(g, o, X, Y, k, lw, a, mini);      // 'mz…'
   }
   if (cost >= 8) { cost = 0; return true; } return false;
 }
