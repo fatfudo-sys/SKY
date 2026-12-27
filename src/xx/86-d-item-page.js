@@ -106,6 +106,7 @@ function sources(id) {
     if (JP.test(id)) { add('掉落', '各地妖物（少見）'); add('煉器', '拆解同屬性裝備'); }
     if (XX.mijing) for (const m of Object.values(XX.mijing.list)) m.get.forEach((g, t) => { if (g && g[id]) add('秘境', m.name + ' 第' + '一二三'[t - 1] + '重'); });
     if (XX.realm && XX.realm.jiyuan) for (const j of XX.realm.jiyuan) if (j.item === id) add('機緣', '雲夢山中，僅此一回');
+    if (XX.fuse && XX.fuseUi) fuseT(XX.fuse.sourcesOf(id).map(r => [r, add]));
     const m = MISC_SRC[id]; if (m) add(m[0], m[1]); if (ITEMS[id].kind === 'quest' && !Object.keys(G).length) add('任務', '劇情與差事所得');
   } catch (e) { XX.logErr('itemPage.sources', e); }
   return Object.keys(G).map(k => [k, few(G[k], 3)]);
@@ -125,6 +126,7 @@ function uses(id) {
     if (XX.farm) for (const c of Object.values(XX.farm.crops)) if (c.seed === id) add('靈田', '種出' + iname(c.id)); if (id === 'fert_spirit') add('靈田', '施肥'); if (id === 'spiritFish') add('靈田', '煉成靈土花肥');
     if (XX.boat && XX.boat.uses) for (const t of XX.boat.uses(id)) add('飛舟', t);
     if (id === 'q2_array_stone') add('青州', '點亮傳送陣眼'); if (id === 'q2_beast_talisman') add('青州', '契約靈獸'); if (id === 'q2_annex_flag') add('青州', '吞併靈脈'); if (id === 'tr_03r') add('煉化', '葉郎中'); if (id === 'oldCoin') add('鑑定', '錢朝奉');
+    if (XX.fuse && XX.fuseUi) fuseT(XX.fuse.usesOf(id).map(r => [r, add]));
     if (it.kind === 'brk') add('衝關', id === 'lingquan' ? '引氣入體時作為機緣' : '衝關時在角色面板勾選');
     if (XX.people) for (const n of XX.people.list) for (const s of n.swap || []) if (s[0] === id) add('交換', n.name + '（換' + iname(s[2]) + '）');
     if (it.sell && it.kind !== 'quest') { const F = XX.farm; add('出售', '每份 ' + it.sell + ' 文' + (F && F.crops[id] ? '（一天賣超過 ' + F.buyLimit() + ' 份就跌價）' : '')); }
@@ -148,6 +150,11 @@ function mixHTML(id) {
   const b = (k, t) => '<button type="button" data-a="vk" data-v="' + k + '" class="' + ((vk || '') === k ? 'on' : '') + '">' + t + '</button>';
   return '<div class="vr">' + (SR.isPill(id) ? b('', P.use() === 'high' ? '先用好的' : '先用尋常的') : '') + L.map(k => b(k, (SR.isPill(id) ? esc(SR.short(id, k)) : k === '0' ? '零星' : '<i>' + '★'.repeat(+k) + '</i>') + ' ×' + m[k])).join('') + '</div>' + (vk && SR.isPill(id) ? '<p class="lo">' + esc(P.info(id, vk)) + '</p>' : '');
 }
+/** 三合升品的入口（93-f-fuse-ui.js）：這樣東西能升品、能升階才有鈕 */
+function fuseHTML(id) {
+  const U = XX.fuse; if (!U || !XX.fuseUi || !U.kindOf(id)) return ''; const b = (a, t) => (U.isKept(id) || !U.barred(id, a) ? '<button type="button" data-a="fuse" data-v="' + a + '">' + t + '</button>' : ''), h = b('q', '三合升品') + b('g', '三合升階'); return h ? '<div class="vr fz">' + h + '</div>' : '';
+}
+const fuseT = L => { for (const [f, add] of L) { const R = XX.fuse.rec(f); if (R) add('三合', '「' + R.name + '」'); } };
 function useMany(id, n) {
   if (vk) n = Math.min(n, TL.mix(id)[vk] | 0);
   let r = '', k = 0;
@@ -226,7 +233,7 @@ const CSS = `
 #xxBag .cb .r{display:flex;gap:9px;font-size:13.5px;line-height:1.6;margin-top:3px}#xxBag .cb .r b{flex:none;font-weight:600;color:#8c4a2a}#xxBag .cb .r span{min-width:0}
 #xxBag .ca{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 12px;border-top:1px solid rgba(140,100,32,.35)}#xxBag .ca:empty{display:none}
 #xxBag .am{display:flex;align-items:center;gap:2px}#xxBag .am button{width:44px;height:44px;font-size:20px;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5)}#xxBag .am button.mx{font-size:13px}#xxBag .am button:disabled{opacity:.35}
-#xxBag .vr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#xxBag .vr :is(span,button){font:600 13px/1.2 inherit;font-family:inherit;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5);padding:5px 9px}#xxBag .vr i{font-style:normal;color:#b9811f;letter-spacing:-.02em}#xxBag .vr button.on i{color:#ffd980}#xxBag .vr button.on{background:#8a5a2c;color:#fff6dc;border-color:#6a4018}body.touch #xxBag .vr button{min-height:40px}
+#xxBag .vr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#xxBag .vr :is(span,button){font:600 13px/1.2 inherit;font-family:inherit;color:#5a4128;border:1px solid #b7965a;border-radius:3px;background:rgba(255,252,240,.5);padding:5px 9px}#xxBag .vr i{font-style:normal;color:#b9811f;letter-spacing:-.02em}#xxBag .vr button.on i{color:#ffd980}#xxBag .vr button.on{background:#8a5a2c;color:#fff6dc;border-color:#6a4018}#xxBag .fz button{min-height:36px;padding:5px 14px;font:700 15px/1.2 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.06em;color:#7c241b;border-color:#a8542f}body.touch #xxBag .vr button{min-height:44px}
 #xxBag .am b{min-width:38px;text-align:center;font:600 18px/1 Georgia,serif}
 #xxBag .go{flex:1;height:46px;border-radius:3px!important;font:700 18px/1 "Kaiti TC","STKaiti","KaiTi",serif!important;letter-spacing:.3em;text-indent:.3em;color:#fdeed3!important;background:linear-gradient(#b43f30,#80251b)!important;box-shadow:inset 0 0 0 1px rgba(255,220,170,.35)}
 #xxBag .go:active{filter:brightness(.88)}
@@ -286,7 +293,7 @@ function ensure() {
     const t = e.target.closest ? e.target.closest('[data-a]') : null; if (!t || t.disabled) return; const a = t.dataset.a, v = t.dataset.v; if (t.blur) t.blur();
     if (a === 'item') pick(v, true); else if (a === 'cat') setCat(v); else if (a === 'close') close(); else if (a === 'page') { if (v === 'gear') toGear(); }
     else if (a === 'sort') { SV.by = v; save(); render(); $.gr.scrollTop = 0; } else if (a === 'down') el.classList.remove('up');
-    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'vk') { vk = v || null; card(); } else if (a === 'use') doUse();
+    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'vk') { vk = v || null; card(); } else if (a === 'fuse') { const id = sel, k = vk; close(); XX.fuseUi.open({ id, k, act: v, back: () => openPage(TL.has(id) ? id : null) }); } else if (a === 'use') doUse();
   });
   return el;
 }
@@ -347,7 +354,7 @@ function card() {
     $.cb.innerHTML = '<div data-mx></div>' + (ef ? '<p class="ef">' + esc(ef) + '</p>' : '') + (d && d !== ef && !(ef && (d.length < 9 || (it.buff && /分鐘/.test(d)))) ? '<p>' + esc(d) + '</p>' : '') + (lo ? '<p class="lo">' + esc(lo) + '</p>' : '') + (so.length ? '<h4>來源</h4>' + rows(so) : '') + (us.length ? '<h4>用途</h4>' + rows(us) : '');
     $.cb.scrollTop = 0; paint($.ct);
   }
-  { const x = $.cb.querySelector('[data-mx]'), h = mixHTML(id); if (x && x._h !== h) { x._h = h; x.innerHTML = h; }
+  { const x = $.cb.querySelector('[data-mx]'), h = mixHTML(id) + fuseHTML(id); if (x && x._h !== h) { x._h = h; x.innerHTML = h; }
     const k = vk || bestKey(id), w = $.ct.querySelector('.pp'), SR = XX.stars; if (w && w._k !== k) { w._k = k; w.innerHTML = icon(id, 160, k); $.ct.querySelector('.s').textContent = k === '0' ? '' : SR.isPill(id) ? SR.short(id, k) : '★'.repeat(+k); paint($.ct); } }
   $.ct.querySelector('.h b').textContent = n.toLocaleString(); $.ms.textContent = msg;
   if (canUse(id) && n > 0) {

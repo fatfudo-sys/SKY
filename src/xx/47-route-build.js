@@ -1534,7 +1534,7 @@ function figKey(f) {
   if (!f.fk || f.fk.key !== key) f.fk = { key, st: null, L: null };
   if (key && BLD.cfg.figRig === 'v2' && K.ready) { try { K.bake(key); } catch (e) { } }
 }
-const FKEYS = ['x', 'y', 'z', 'yaw', 'scale', 'hit', 'alpha', 'head', 'cmb'];      // hoisted: no per-call array (fig QA F4); cmb = 1: duelling (guard arms while moving)
+const FKEYS = ['x', 'y', 'z', 'yaw', 'scale', 'hit', 'alpha', 'head', 'cmb', 'sip'];      // hoisted: no per-call array (fig QA F4); cmb = 1: duelling (guard arms while moving)
 function figApply(f, s) {
   if (!s) return;
   let rk = false;
@@ -1822,27 +1822,18 @@ function crowdInit() {
     for (const k of ['guardL', 'guardR']) FIGAPI.set(BLD.crowd[k], { anim: open ? 'bowFist' : 'guard', animT: 0 });
   });
 }
-// figures.md §7.3: 雲裳 at the camp is handed from the town rig to the v2 figure batch (45 unchanged: setHidden + a mirror)
-const YSM = { id: null, hid: false, yaw: 0, an: '', dead: false, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: undefined } };
-function ysMirror(dt) {
-  const K = XX.figKit, T = XX.town, r = T && T.npc ? T.npc('yunshang') : null;
-  const on = !!(r && K && K.ok && K.ready && BLD.cfg.figRig === 'v2' && XX.game && K.isBaked('雲裳'));
-  if (!on) { if (YSM.id) { FIGAPI.remove(YSM.id); YSM.id = null; } if (YSM.hid && T && T.setHidden) { T.setHidden('yunshang', false); YSM.hid = false; } return; }
-  if (!YSM.hid) { T.setHidden('yunshang', true); YSM.hid = true; }
-  if (!YSM.id) { YSM.yaw = r.yaw || 0; YSM.an = ''; YSM.id = FIGAPI.add({ who: '雲裳', look: 'woman,young,sect', x: r.x, y: r.y, z: r.z, yaw: YSM.yaw, anim: 'idle', scale: r.scale || 1 }); }
-  const P = S.player, d = Math.hypot(P.x - r.x, P.z - r.z), want = d < 6 ? Math.atan2(P.x - r.x, P.z - r.z) : (r.yaw || 0);
-  let dy = want - YSM.yaw; while (dy > PI) dy -= 2 * PI; while (dy < -PI) dy += 2 * PI; YSM.yaw += clamp(dy, -3 * dt, 3 * dt);
-  const an = typeof r.anim === 'string' && FANIM[r.anim] !== undefined ? r.anim : 'idle', sp = YSM.sp;     // one pooled spec object (fig QA F4)
-  sp.x = r.x; sp.y = r.y; sp.z = r.z; sp.yaw = YSM.yaw; sp.anim = undefined;
-  if (an !== YSM.an) { YSM.an = an; sp.anim = an; }
-  FIGAPI.set(YSM.id, sp);
+// 問道坪的雲裳是鎮民名單裡的一位，與別的鎮民一樣由 48／49 畫；她上了山（選拔、入宗之後）或正在別處出場時，坡下就不留第二個
+let ysT = 0;
+function ysCamp(dt) {
+  if ((ysT -= dt) > 0) return; ysT = .5; const T = XX.town, RL = XX.route && XX.route.life; if (!T || !T.setHidden) return;
+  const st = RL && RL.stage ? RL.stage() : ''; T.setHidden('yunshang', st === 'plaza' || st === 'done' || !!(XX.lovers && XX.lovers.taken('雲裳')));
 }
 let fallbackT = -1;
 function buildTick(dt) {
   if (!BLD.ready) return;
   dt = Math.min(dt || 0, .1);
   try { fxTick(dt); figTick(dt); } catch (e) { XX.logErr('route:tick', e); }
-  if (!YSM.dead) try { ysMirror(dt); } catch (e) { XX.logErr('route:ysMirror', e); YSM.dead = true; try { if (YSM.id) FIGAPI.remove(YSM.id); if (YSM.hid) XX.town.setHidden('yunshang', false); } catch (e2) { } YSM.id = null; YSM.hid = false; }
+  try { ysCamp(dt); } catch (e) { XX.logErr('route:ysCamp', e); }
   // fallback: no progression lane (XX.route.life) shortly after boot → open every barrier so the climb is never blocked
   if (fallbackT >= 0) { fallbackT += dt; if (fallbackT > 2.5) { fallbackT = -1; if (!(XX.route && XX.route.life)) { for (const b of BAR_LIST) setBarrier(b.id, true, true); BLD.fallbackOpen = true; } } }
 }

@@ -157,7 +157,7 @@ const CSS = `
 #xxEq .ic .tl{position:absolute;left:3px;top:3px;display:flex;flex-direction:column;gap:2px;pointer-events:none}
 #xxEq .ic .tl b{display:block;width:15px;height:15px;border-radius:3px;font:700 10px/15px "Noto Serif TC","Songti TC",serif;text-align:center;color:#fff3e0;box-shadow:0 0 0 1px rgba(18,10,6,.75)}
 #xxEq .ic .eqd{background:#a8322a}#xxEq .ic .sp{background:#2f6a4a}
-#xxEq .ic .tl .be{height:13px;background:none;box-shadow:none}#xxEq .be svg{display:block;width:15px;height:13px}
+#xxEq .ic .tl .lk{background:#8a6420}#xxEq .ic .tl .be{height:13px;background:none;box-shadow:none}#xxEq .be svg{display:block;width:15px;height:13px}
 #xxEq .ic .up{right:4px;bottom:3px;font:700 12px/1 Georgia,serif;color:#ffe9a8;text-shadow:0 0 2px #140b06,0 0 2px #140b06,0 1px 2px #140b06,0 0 4px #140b06}
 #xxEq .ic .so{left:4px;bottom:4px;display:flex;gap:3px;padding:3px;border-radius:4px;background:rgba(16,10,7,.7)}
 #xxEq .ic .so i{width:5px;height:5px;transform:rotate(45deg);box-shadow:0 0 0 1px #c9a878}#xxEq .so .t0{background:#9ccb6a}#xxEq .so .t1{background:#c48af0}#xxEq .so .t2{background:#ffa25c}#xxEq .so .t3{background:#ff6a58}
@@ -230,7 +230,7 @@ const CSS = `
   #xxEq .col{gap:4px}#xxEq .sl .n{font-size:10px;padding:1px 2px}
   #xxEq .fig{min-height:0}#xxEq .fig svg{height:150px}#xxEq .fig .nm{font-size:14px}#xxEq .fig .rl{font-size:11px;letter-spacing:0}#xxEq .fig .lab{padding:3px 10px}
   #xxEq .bot{grid-column:2;grid-row:2/4;min-width:0;border-top:0;border-left:1px solid #8a6a32;padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-  #xxEq .dt{min-height:56px;max-height:42vh;margin:4px 10px 0;padding:5px 4px;gap:8px}#xxEq .dt .tx{font-size:12px;line-height:1.45}#xxEq .dt .ic{--p:48px}#xxEq .dt .ac{gap:3px}#xxEq .dt .bt{padding:0 12px;height:44px;letter-spacing:.1em}
+  #xxEq .dt{min-height:56px;max-height:42vh;margin:4px 10px 0;padding:5px 4px;gap:8px}#xxEq .dt .tx{font-size:12px;line-height:1.45}#xxEq .dt .ic{--p:48px}#xxEq .dt .ac{gap:3px}#xxEq .dt .bt{padding:0 12px;height:44px;letter-spacing:.1em}#xxEq .dt .ac:has(.bt:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;align-content:start}
   #xxEq .flt{flex:none;padding:0 10px}#xxEq .flt .so{order:-1;margin-left:0;right:auto;left:0}#xxEq .grid{padding:3px 10px 10px}
 }
 `;
@@ -314,7 +314,7 @@ function emptyPlate(px) { const n = Math.round(px * Math.min(2, window.devicePix
 const ARROW = '<svg viewBox="0 0 15 13" aria-hidden="true"><path d="M7.5 1 14 7.6h-3.6V12H4.6V7.6H1z" fill="#6fdc8c" stroke="#0f2a18" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 /** Marks on a cell. worn: 1 / 0; the arrow only when every line of the existing comparison is a gain. */
 function marks(id, worn, up) {
-  const it = ITEMS[id], m = meta(id), tl = (worn ? '<b class="eqd">裝</b>' : up ? '<b class="be">' + ARROW + '</b>' : '') + (it.spirit ? '<b class="sp">靈</b>' : '');
+  const it = ITEMS[id], m = meta(id), tl = (worn ? '<b class="eqd">裝</b>' : up ? '<b class="be">' + ARROW + '</b>' : '') + (it.spirit ? '<b class="sp">靈</b>' : '') + (XX.gearFuse && XX.gearFuse.locked(id) ? '<b class="lk">鎖</b>' : '');
   return (tl ? '<span class="tl">' + tl + '</span>' : '') + (it.sockets > 0 ? '<span class="so">' + it.cores.map(c => '<i' + (c ? ' class="t' + (c.tier | 0) + '"' : '') + '></i>').join('') + '</span>' : '') + (m && m.up > 0 ? '<span class="up">+' + m.up + '</span>' : '');
 }
 const better = id => { const c = compareLines(id); return c.length > 0 && c.every(x => x.good); };
@@ -346,6 +346,7 @@ function detailHTML() {
     const eq = gs && gear[gs] && gear[gs].id === id;
     h = '<b' + (it.gen ? ' style="color:' + GRADE_TX[it.grade] + '"' : '') + '>' + esc(nameOf(id)) + '</b>' + (it.gen ? '' : '　×' + TL.has(id)) + '<br>' + statLines(it).map(s => '<i>' + esc(s) + '</i>').join('') + (statLines(it).length ? '<br>' : '') + (it.gen ? afxHTML(it) : '') + esc(it.desc || '') + (eq ? '' : cmpHTML(id));
     if (gs && it.gen && XX.craft) btn = '<button class="bt" type="button" data-a="act" data-v="refine">煉器</button>';
+    if (gs && it.gen && XX.fuseUi) btn += '<button class="bt" type="button" data-a="act" data-v="fuse">三合</button>' + (eq ? '' : '<button class="bt" type="button" data-a="act" data-v="lock" title="上了鎖，就不會被合掉、拆掉、賣掉">' + (XX.gearFuse.locked(id) ? '解鎖' : '上鎖') + '</button>');
     if (it.sockets > 0 && XX.yaohe) btn += '<button class="bt" type="button" data-a="act" data-v="core">妖核</button>';
     if (gs) btn += eq ? '<button class="bt" type="button" data-a="act" data-v="unequip">卸下</button>' : '<button class="bt pri" type="button" data-a="act" data-v="use">裝備</button>';
   } else h = '點選裝備欄或物品查看詳情。';
@@ -364,6 +365,8 @@ function act(v) {
       if (id && XX.yaohe) { close(); XX.yaohe.open(id); }
       return;
     }
+    if (v === 'fuse') { const id = sel && sel.id; if (id && XX.fuseUi) { close(); XX.fuseUi.open({ id, back: () => { openEq(); if (TL.has(id)) { sel = { id }; render(); } } }); } return; }
+    if (v === 'lock') { if (sel && sel.id) msg = XX.gearFuse.setLock(sel.id) ? '已上鎖：不會被合掉、拆掉、賣掉。' : '已解鎖。'; render(); return; }
     if (v === 'unequip') {
       let gs = sel && sel.slot ? GEAR_OF[sel.slot] : null;
       if (!gs && sel && sel.id) gs = TL.gearSlotOf(ITEMS[sel.id]);
@@ -464,4 +467,4 @@ if (typeof XX.on === 'function') { XX.on('bagChanged', render); XX.on('equipChan
 
 // (the weapon in her hand follows the equipped blade's class: 51-hero-body.js, wantWeapon)
 if (!XX.itemPage) TL.openBag = toggle;    // normally the 道具 page owns the 囊 button and the I key
-XX.equipUi = { glyph, open: openEq, close, toggle, power, isOpen: () => open, compare: compareLines, stats: statLines, afx: afxHTML, mods: MOD_N, unit: pctU };
+XX.equipUi = { glyph, open: openEq, close, toggle, power, isOpen: () => open, compare: compareLines, stats: statLines, vec: statVec, afx: afxHTML, mods: MOD_N, unit: pctU };

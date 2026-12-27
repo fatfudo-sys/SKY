@@ -10,7 +10,7 @@ const TY = .6;      // 坡田高
 
 // ---- 地 -----------------------------------------------------------------------------------------------------------------------------------
 SK.earth = function (b, W, Z, m, B, carve) {      // m：往前往左伸出去幾公尺；B：往山壁那兩邊；carve(x, z) → 往下挖多少
-  const st = LOW() ? .62 : .42, nx = Math.ceil((W + m + B) / st), nz = Math.ceil((Z + m + B) / st); b.mat(M.SOIL).aux(1);
+  const st = LOW() ? .62 : qName === 'med' && W > 30 ? .54 : .42, nx = Math.ceil((W + m + B) / st), nz = Math.ceil((Z + m + B) / st); b.mat(M.SOIL).aux(1);
   Q.surf(b, (i, j) => { const x = i * (W + m + B) - m, z = j * (Z + m + B) - B, o = Math.max(0, -x, z - Z); return [x, -.022 - .024 * Math.pow(o, 1.4) - .018 * n2(x * 1.3, z * 1.3) - carve(x, z), z, x, z]; }, nx, nz, true);
 };
 const carve = W => (x, z) => { const h = hw(x, W); return .52 * sst(h + .22, h - .30, Math.abs(z - cz(x))); };

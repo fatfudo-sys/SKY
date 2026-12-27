@@ -99,7 +99,7 @@ const ITEMS = {
   q2_bixia_key: { name: '碧霞遺府玉鑰', kind: 'quest', desc: '開啟碧霞散人遺府內殿封印之鑰' },
   q2_t2_invite: { name: '青州附屬大比請帖', kind: 'quest', desc: '突破築基後參加三等升二等宗門大比之憑證' },
   q2_t2_badge: { name: '二等上宗真傳令牌', kind: 'quest', desc: '正式晉升二等上宗真傳弟子之身份玉牌' },
-  q2_parents_diary: { name: '鎮劍夫婦血書殘卷', kind: 'quest', desc: '記載父母追蹤幽冥血魔殿總壇至「幽州」之遺書' },
+  q2_parents_diary: { name: '鎮劍夫婦血書殘卷', kind: 'quest', desc: '記載父母深入青州、追查幽冥血魔殿的血書殘卷，下落只寫到一半' },
   q2_t1_invite: { name: '仙門論劍大比玉牒', kind: 'quest', desc: '參與青州天道演武島一等大宗晉升大比之資格' },
   q2_t1_seal: { name: '一等大宗親傳道印', kind: 'quest', desc: '第二章終極憑證，開啟第三章進軍中州與幽州尋親' },
   // referenced datapack treasures / items / pills / gear
@@ -1117,7 +1117,7 @@ function sellCols(id, after, filter) {
   const items = [];
   for (const k in ST.bag) {
     const it = ITEMS[k]; if (!it || !it.sell || (filter && !filter(k, it))) continue;
-    if (ST.gear.blade && ST.gear.blade.id === k && has(k) <= 1) continue;
+    if (has(k) <= 1 && GEAR_SLOTS.some(sl => ST.gear[sl] && ST.gear[sl].id === k) || ST.gx[k] && ST.gx[k].lk) continue;      // 穿在身上的（哪一格都算）不賣；lk：玩家鎖住的裝備（93-d-gear-fuse.js）
     const FM = XX.farm, q = FM && FM.price ? FM.price(k, it.sell) : { price: it.sell, k: 1 };      // 田裡種得出來的：同一種一天賣多了就跌價（95-farming.js）
     const low = XX.stars && XX.townLife.mix ? XX.stars.tag(k, Object.keys(XX.townLife.mix(k)).sort(XX.vr.byRank)[0]) : '';      // 先賣成色低的，寫明是哪一種
     items.push(ch('賣' + it.name + low, () => { if (!take(k)) return after('沒有了。'); if (FM && FM.sold) FM.sold(k, 1); addCoins(q.price, 'sell'); return after('賣了' + it.name + '，得 ' + q.price + ' 文。' + (q.k === 1 && q.left === 1 ? '「今天收得夠多了，再來只能算六成。」' : q.left === 1 ? '「堆不下了，再來只能算三成。」' : '')); }, { note: '+' + pr(q.price) + (q.k < 1 ? '（今日' + (q.k > .5 ? '六' : '三') + '成價）' : ''), small: '×' + has(k) }));
@@ -1517,7 +1517,7 @@ function syncProps() {
   for (const p of WT.props) { if (!PROPS[p.id]) continue; const r = propRec(p.id); if (!r) continue; const off = propOff(p); r.off = off; if (PIT[p.id]) PIT[p.id].off = off; if (/^(woodshed|vegPlot|basket|waterJar)$/.test(p.id)) r.glint = !off && !ST.flags['p_' + p.id]; else if (p.id === 'crate') r.glint = ST.main === 5 && !ST.flags.crate; }
   // ambient NPCs off-roster (day-only at night, night-only by day) have no prompt; the boatman during a crossing neither
   const nt = isNightT();
-  for (const n of WT.npcs) { const r = npcRec(n.id); if (!r) continue; r.off = (!r.stay && ((n.day && nt) || (n.night && !nt))) || (n.id === 'boatman' && RIDE.on) || false; }
+  for (const n of WT.npcs) { const r = npcRec(n.id); if (!r) continue; r.off = (!r.stay && ((n.day && nt) || (n.night && !nt))) || (n.id === 'boatman' && RIDE.on) || !!(XX.town && XX.town.npc && (XX.town.npc(n.id) || {}).hidden); }
 }
 function isNightT() { if (XX.day) return XX.day.isNight(); const t = (typeof S !== 'undefined' && S && isFinite(S.tod)) ? S.tod : 12; return t >= 19.5 || t < 5.5; }
 XX.on('townReady', () => { try { bindAll(); syncProps(); } catch (e) { XX.logErr('townLife.rebind', e); } });

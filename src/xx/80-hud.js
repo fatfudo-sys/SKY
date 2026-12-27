@@ -237,6 +237,7 @@ body.xh-modal #xh{opacity:0}
 #xhQuickMenu.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #xhQuickMenu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border-radius:7px;background:rgba(255,244,218,.07);border:1px solid rgba(201,163,82,.35);color:#f6efe0;font:600 12px/1.2 ${SERIF};cursor:pointer;transition:background .15s,border-color .15s}
 #xhQuickMenu button:hover{background:rgba(178,58,44,.75);border-color:#ecd391}
+#xhQuickMenu button[data-qm=yield]:not(#_):not(#_){grid-column:1/-1;flex-direction:row;min-height:44px;padding:4px;background:linear-gradient(180deg,rgba(150,48,36,.72),rgba(108,30,24,.72));box-shadow:inset 0 0 0 1px rgba(240,200,160,.6)}#xhQuickMenu button[data-qm=yield]:not(#_) :is(b,i){display:none}#xhQuickMenu button[data-qm=yield]:not(#_):not(#_) span{font-size:14.5px;letter-spacing:.14em;color:#fff1dc}
 #xhQuickMenu button b{font:700 17px/1 ${KAI};color:var(--gold2)}
 #xhQuickMenu button span{font-size:10.5px;letter-spacing:.06em;opacity:.92;white-space:nowrap}
 #xhQuickMenu button i{font-style:normal;font-size:9px;color:#c9b898;opacity:.85}
@@ -628,11 +629,6 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhHelp .gr div span:last-child{white-space:nowrap;text-align:right}
 #xhHelp .gr h4{grid-column:1/-1;margin:10px 0 2px;font:900 15px/1.4 ${KAI};letter-spacing:.34em;color:var(--cin)}
 #xhHelp .ok{align-self:center;margin-top:12px}
-#xhMapP{padding-bottom:16px;align-items:center}
-#xhMapP canvas{width:min(74vh,88vw);height:min(74vh,88vw);display:block;margin:0 22px;border:1px solid rgba(90,70,40,.5);box-shadow:inset 0 0 30px rgba(120,90,40,.25);background:#ece2cb}
-#xhMapP .lg{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:10px;padding:0 20px;font:500 12px/1.4 ${SERIF};color:var(--ink2)}
-#xhMapP .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-#xhMapP .xh-ph{align-self:stretch}
 #xhConfirm{width:min(400px,90vw);padding:26px 28px 22px;text-align:center}
 #xhConfirm .msg{font:600 16px/1.8 ${SERIF};letter-spacing:.1em;color:var(--ink)}
 #xhConfirm .bt{display:flex;gap:12px;justify-content:center;margin-top:18px}
@@ -701,8 +697,24 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhCoin.on{display:flex}#xhCoin.pop span{display:inline-block;animation:xhPop .4s}
 #xhCoin::before{content:'';width:12px;height:12px;border-radius:50%;background:linear-gradient(#3a2a12,#3a2a12) center/4px 4px no-repeat,radial-gradient(circle,#f6e2a0,#c8963a 70%,#8a6020);box-shadow:0 0 5px rgba(240,200,110,.55),inset 0 0 0 1px rgba(90,60,20,.6)}
 #xhCoin em{font-style:normal;font-size:11px;opacity:.85;letter-spacing:.1em}
-#xhQuest{display:none;align-self:flex-end;max-width:230px;margin-top:14px;padding:8px 14px 9px 10px;gap:9px;align-items:flex-start;background:${B_DARK} center/100% 100% no-repeat;color:#fff6e2;text-shadow:0 1px 2px #000;pointer-events:none}
+#xhQuest{display:none;align-self:flex-end;max-width:230px;margin-top:14px;padding:8px 14px 9px 10px;gap:9px;align-items:flex-start;background:${B_DARK} center/100% 100% no-repeat;color:#fff6e2;text-shadow:0 1px 2px #000}
 #xhQuest.on{display:flex}#xhQuest.pop{animation:xhQpop .9s}
+/* 任務條可以按：自動前往（78-walk.js）。右邊的小箭頭／「點此前往」；走的時候金邊、三個腳步輪流亮 */
+#xhQuest{pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#xhQuest:hover{filter:brightness(1.12)}#xhQuest:active{filter:brightness(1.25)}#xhQuest:focus-visible{outline:2px solid #f0d790;outline-offset:2px}
+#xhQuest .go{flex:none;align-self:center;display:flex;align-items:center;gap:5px;font:600 11.5px/1 ${SERIF};letter-spacing:.06em;color:#ecd391;white-space:nowrap}
+body.touch #xhQuest .go .k,body.xp-pad #xhQuest .go .k{display:none}
+#xhQuest .go .ar{width:0;height:0;border:5px solid transparent;border-left:7px solid #ecd391;border-right:0}
+#xhQuest .go .st{display:none;gap:3px}#xhQuest .go .st s{width:5px;height:5px;border-radius:50%;background:#f3dd9c;opacity:.25;animation:xhStep 1.2s linear infinite}
+#xhQuest .go .st s:nth-child(2){animation-delay:.2s}#xhQuest .go .st s:nth-child(3){animation-delay:.4s}
+@keyframes xhStep{0%,60%,100%{opacity:.25;transform:none}20%{opacity:1;transform:scale(1.35)}}
+#xhQuest.going{opacity:1!important}#xhQuest.going .go .st{display:flex}body:not(.touch) #xhQuest.going .go .st{order:-1;margin-right:auto}#xhQuest.going .go .ar{display:none}#xhQuest.going i{color:#f3dd9c}
+#xhQuest.nogo .go{display:none}
+body:not(.touch) #xhQuest{flex-wrap:wrap;row-gap:4px}body:not(.touch) #xhQuest>div{flex:1 1 0;min-width:0}body:not(.touch) #xhQuest .go{flex:1 0 100%;justify-content:flex-end;padding:5px 2px 0 0;border-top:1px solid rgba(236,211,145,.28)}
+#xhQuest .go .xh-kbd{min-width:16px;height:16px;line-height:15px;padding:0 3px;font-size:10.5px;margin:0}
+body:not(.touch) #xhQuest.going{filter:drop-shadow(0 0 5px rgba(236,200,110,.75))}body:not(.touch) #xhQuest.going .go{border-top-color:#ecd391}
+body.touch #xhQuest.going{border-radius:15px!important;box-shadow:inset 0 0 0 1px #d9b660,0 0 10px rgba(232,196,110,.5)}
+@media (prefers-reduced-motion:reduce){#xhQuest .go .st s{animation:none;opacity:.9}}
 @keyframes xhQpop{0%{transform:translateX(16px);opacity:0}40%{transform:none;opacity:1;filter:brightness(1.5)}}
 #xhQuest .xh-seal{font-size:13px;margin-top:1px}
 #xhQuest b{display:block;font:700 14px/1.3 ${KAI};letter-spacing:.18em;color:#ecd391}
@@ -817,7 +829,7 @@ const root = h('div', null,
   '<div class="xh-bar mp"><i></i><b>內力</b><span></span></div><div class="xh-bar sp" style="display:none"><i></i><b>靈力</b><span></span></div>' +
   '<div class="xp"><div class="xh-bar"><i></i></div><em></em></div><div class="xp xp2" style="display:none"><div class="xh-bar"><i></i></div><em></em></div></div><span id="xhMenuBadge">選單 ▾</span></div><div id="xhQuickMenu"><div id="xhQMInfo"></div></div><div id="xhBuffs"></div></div>' +
   '<div id="xhTR"><div id="xhMapW" title="輿圖"><canvas id="xhMap"></canvas></div><div id="xhClock"></div><div id="xhZone"></div><div id="xhStone" title="靈石"><span>0</span></div><div id="xhCoin" title="銅錢"><span>0</span><em>文</em></div><div id="xhBtns"></div>' +
-  '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div></div></div>' +
+  '<div id="xhQuest"><span class="xh-seal">主</span><div><b></b><em></em><i></i></div><span class="go"><span class="xh-kbd k">H</span><span class="tx"></span><span class="ar"></span><span class="st"><s></s><s></s><s></s></span></span></div></div>' +
   '<div id="xhBoss"><div class="ti"></div><div class="nm"></div><div class="bw"><div class="xh-bar"><u></u><i></i><em style="left:33%"></em><em style="left:66%"></em><span></span></div></div><div class="st"></div></div>' +
   '<div id="xhTg"><div class="t"><span class="el"></span><span class="nm"></span><span class="xh-chip lv"></span><span class="xh-chip eli">精英</span><span class="lk"></span></div>' +
   '<div class="xh-bar"><u></u><i></i><span></span></div><div class="st"></div></div>' +
@@ -1051,7 +1063,7 @@ function qkAt(x, y, key, a, paint) {
 }
 // [XX town] quest world marker: gold ◆ with a soft halo over the target's head; edge-of-screen arrow when off screen
 function drawQuestMark() {
-  const t = XX.townLife; if (!t || !t.quest) return 0;
+  const t = XX.townLife; if (!t || !t.quest || XX.duelRing && XX.duelRing.on) return 0;      // 卷幕裡看不見外頭的記號
   const q = t.quest(); if (!q || q.hidden || !q.target || !isFinite(q.target.x)) return 0;
   const M = typeof VP !== 'undefined' ? VP : null; if (!M) return 0;
   const IR = XX.interior, tg = IR && IR.active ? IR.wayTo(q.target) : q.target, x = tg.x, z = tg.z, y = (isFinite(tg.y) ? tg.y : P.y) + (tg.h || 2.45);
@@ -1276,16 +1288,23 @@ shield(btBox); shield($('#xhMapW')); onTap($('#xhMapW'), () => openModal('map'),
 // Consolidated top-left quick menu (hidden until clicking #xhPF)
 const qmEl = $('#xhQuickMenu'), qmBadge = $('#xhMenuBadge'), pfCard = $('#xhPF');
 const QM_BTNS = {};
+// 比試中途不打了。練習＝直接結束；正式比試＝認輸（按兩下才算，免得誤觸）
+const duelLive = () => { const L = XX.route && XX.route.life; return !!(L && L.duelNow && L.duelNow()); }, practising = () => !!(XX.bond && XX.bond.practicing && XX.bond.practicing());
+function duelQuit() { if (practising()) XX.bond.stopPractice(); else if (duelLive()) XX.route.life.giveUp(); }
 const QM_ITEMS = [
+  ['yield',  '認', '認輸',     '',    () => duelQuit()],      // 比試中才出現：卷幕圍著走不出去（97-a-duelring），要停就在這裡
   ['book',   '技', '技能書',   'K',   () => openModal('book')],
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
   ['map',    '圖', '輿圖',     'M',   () => openModal('map')],
   ['craft',  '丹', '煉丹',     'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open('alchemy'); }],
   ['forge',  '器', '煉器',     'U',   () => { if (XX.craft && XX.craft.open) XX.craft.open('forging'); }],
+  ['fuse',   '合', '三合升品', '',    () => { if (XX.fuseUi) XX.fuseUi.open(); }],      // 93-f-fuse-ui.js
   ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
+  ['go',     '往', '前往任務', 'H',   () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }],      // 自動走到任務地點（78-walk.js）
+  ['auto',   '自', '自動',     '2',   () => { if (XX.auto && XX.auto.toggle) XX.auto.toggle(); }],      // 自動打怪、採集（99-zz-auto-*.js）；設定在暫歇選單
   ['saga',   '務', '任務錄',   'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
@@ -1327,6 +1346,7 @@ function setQuickMenu(on) {
   const show = !!on && (XX.state === 'play' || XX.state === 'paused');
   clearInterval(qmInfoTimer);
   if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+  { const b = QM_BTNS.yield, on = duelLive(), p = on && practising(); b.style.display = on ? '' : 'none'; if (on && !p) b.dataset.arm = '1'; else delete b.dataset.arm; $('span', b).textContent = p ? '結束練習' : '認輸'; }
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
   if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
@@ -1341,7 +1361,7 @@ function setQuickMenu(on) {
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
   const b = h('button', null, '<b>' + esc(ch) + '</b><span>' + esc(lbl) + '</span>' + (key ? '<i>' + esc(key) + '</i>' : ''), qmEl);
   b.type = 'button'; b.dataset.qm = id;
-  onTap(b, () => { setQuickMenu(false); fn(); }, 'qm.' + id);
+  onTap(b, () => { if (b.dataset.arm) { delete b.dataset.arm; $('span', b).textContent = '確定認輸？'; return; } setQuickMenu(false); fn(); }, 'qm.' + id);
   QM_BTNS[id] = b;
 }
 shield(pfCard); shield(qmEl);
@@ -1370,7 +1390,8 @@ function updSlow() {
     const sp = $('span', QM_BTNS.mp);
     if (sp && ms) sp.textContent = ms.status === 'online' ? ('在線 ' + (ms.peerCount + 1)) : '連線';
   }
-  if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial);
+  const dotFuse = !!(XX.fuseUi && XX.fuseUi.dot()); if (QM_BTNS.fuse) QM_BTNS.fuse.classList.toggle('dot', dotFuse);      // 只有還沒挑完的那件才亮，能升品不亮
+  if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial || dotFuse);
   try { updTown(); } catch (e) { XX.logErr('hud.town', e); }
 }
 // [XX town] coin chip (銅錢) + main-quest tracker, both driven by XX.townLife (absent = hidden)
@@ -1391,8 +1412,14 @@ function updTown() {
   let d = '';
   if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
   else if (q.target && isFinite(q.target.x)) { const t = XX.interior && XX.interior.active ? XX.interior.wayTo(q.target) : q.target, m = Math.hypot(t.x - P.x, t.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
+  const A = XX.auto, w = !!(A && A.walking), go = w ? (TOUCH ? '停' : '停下') : A && A.seen && A.seen() < 3 && q.target ? (TOUCH ? '前往' : '點此前往') : TOUCH ? '' : '前往', no = !(A && A.questWalk) || !q.target && !/按 N/.test(q.text);
+  if (w) { const f = A.walkInfo(), z = f.left / 3.3; d = f.state === 'plan' && !(z > 0) ? '尋路中…' : '前往中' + (z > 8 ? (TOUCH ? '・' : '・約 ') + Math.round(z) + ' 丈' : ''); } else if (TOUCH && d) d = d.replace('約 ', '');
   if (d !== qt.d) { qt.d = d; qt.i.textContent = d; }
+  if (w !== qt.w) { qt.w = w; qtEl.classList.toggle('going', w); qtEl.setAttribute('aria-pressed', w); } if (no !== qt.no) { qt.no = no; qtEl.classList.toggle('nogo', no); }
+  if (go !== qt.g) { qt.g = go; $('.go .tx', qtEl).textContent = go; }
 }
+const questBar = $('#xhQuest'); questBar.setAttribute('role', 'button'); questBar.setAttribute('aria-label', '自動前往任務地點'); questBar.title = '自動前往（H），再按一次停下';
+if (!TOUCH) { shield(questBar); onTap(questBar, () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }, 'questWalk'); }      // 觸控的點按在 81-touch-ui.js
 // [XX route] 千級天梯 step counter (route.md §6.2): top-centre scroll, Chinese numerals, 0-1000 bar with 10 landing ticks
 const zhNum = n => {
   n = n | 0; if (n <= 0) return '零'; const dg = '零一二三四五六七八九', th = (n / 1000) | 0, hu = ((n % 1000) / 100) | 0, te = ((n % 100) / 10) | 0, on = n % 10;
@@ -1508,104 +1535,26 @@ function showSkillTip(anchor, id) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// minimap + big map (static ink-wash layer built once, +x is drawn to the LEFT so that the map matches the view)
+// minimap + big map (the painted layer comes from 79-map-ink-*.js; +x is drawn to the LEFT so that the map matches the view)
 // ---------------------------------------------------------------------------------------------------------------
-const MAP = { N: 1024, k: 1, layer: null, cv: $('#xhMap'), g: null, acc: 1, big: null };
-const mX = x => MAP.N / 2 - x * MAP.k, mY = z => MAP.N / 2 - z * MAP.k;
-const ZC = { safe: [63, 141, 120], wild: [150, 110, 50], scenic: [70, 130, 170], boss: [178, 58, 44], town: [176, 124, 62] };   // [XX town] warm ochre
-function siteGlyph(g, s, sc) {
-  const x = mX(s.x), y = mY(s.z);
-  g.save(); g.translate(x, y); g.scale(sc, sc); g.lineWidth = 1.6; g.lineJoin = 'round';
-  const ink = '#2a221a', cin = '#b23a2c';
-  switch (s.kind) {
-    case 'gate': g.strokeStyle = cin; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 6); g.lineTo(-6, -4); g.moveTo(6, 6); g.lineTo(6, -4); g.moveTo(-9, -4); g.lineTo(9, -4); g.moveTo(-7, -1); g.lineTo(7, -1); g.stroke(); break;
-    case 'hall': g.fillStyle = ink; g.beginPath(); g.moveTo(-10, -1); g.lineTo(0, -8); g.lineTo(10, -1); g.closePath(); g.fill(); g.fillStyle = cin; g.fillRect(-7, -1, 14, 7); break;
-    case 'pagoda': g.fillStyle = ink; for (let i = 0; i < 3; i++) { const w = 4 + i * 2.2, yy = -9 + i * 5; g.beginPath(); g.moveTo(-w - 2, yy + 3); g.lineTo(0, yy - 1); g.lineTo(w + 2, yy + 3); g.closePath(); g.fill(); } g.fillRect(-.8, -13, 1.6, 4); break;
-    case 'pavilion': g.fillStyle = ink; g.beginPath(); g.moveTo(-7, -1); g.lineTo(0, -7); g.lineTo(7, -1); g.closePath(); g.fill(); g.strokeStyle = cin; g.beginPath(); g.moveTo(-4, -1); g.lineTo(-4, 5); g.moveTo(4, -1); g.lineTo(4, 5); g.stroke(); break;
-    case 'tower': g.fillStyle = ink; g.fillRect(-3, -7, 6, 13); g.beginPath(); g.moveTo(-6, -7); g.lineTo(0, -13); g.lineTo(6, -7); g.closePath(); g.fill(); break;
-    case 'altar': g.fillStyle = cin; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 0); g.lineTo(0, 8); g.lineTo(-6, 0); g.closePath(); g.fill(); g.strokeStyle = '#fff3cf'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -5); g.lineTo(0, 5); g.stroke(); break;
-    default: break;
-  }
-  g.restore();
-}
-const TOWN_SEAL = { home: '家', hall: '祠', dojo: '武', board: '鏢', inn: '客', smith: '鐵', clinic: '醫', shop: '貨', tea: '茶', pawn: '當', temple: '廟', ferry: '渡', gate: '坊' };
-// [XX town] canals, basins, bridges and building footprints of 煙雨鎮 as vectors (the 4 m terrain raster is too coarse for 7 m canals)
-function drawTownLayer(g) {
-  const T = XX.world && XX.world.town; if (!T) return;
-  const k = MAP.k, wc = 'rgb(118,168,176)';
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = wc; g.fillStyle = wc;
-  for (const c of T.canals || []) { if (!c.pts || c.pts.length < 2) continue; g.lineWidth = Math.max(2, (c.hw || 3) * 2 * k); g.beginPath(); c.pts.forEach((q, i) => { const x = mX(q[0]), y = mY(q.length > 2 ? q[2] : q[1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); }
-  for (const b of T.basins || []) { if (!(b.r > 0)) continue; g.beginPath(); g.arc(mX(b.x), mY(b.z), b.r * k, 0, 7); g.fill(); }
-  for (const L of T.lots || []) {
-    const f = [Math.sin(L.yaw || 0), Math.cos(L.yaw || 0)], rt = [f[1], -f[0]], hw = (L.w || 6) / 2, hd = (L.d || 6) / 2;
-    g.beginPath();
-    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach((q, i) => { const x = L.x + rt[0] * hw * q[0] + f[0] * hd * q[1], z = L.z + rt[1] * hw * q[0] + f[1] * hd * q[1]; if (i) g.lineTo(mX(x), mY(z)); else g.moveTo(mX(x), mY(z)); });
-    g.closePath(); g.fillStyle = 'rgba(64,60,58,.82)'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(246,240,226,.9)'; g.stroke();
-  }
-  for (const b of T.bridges || []) { if (!b.a || !b.b) continue; g.lineCap = 'butt'; g.lineWidth = Math.max(2.5, (b.w || 3) * k); g.strokeStyle = '#8a6a44'; g.beginPath(); g.moveTo(mX(b.a[0]), mY(b.a[1])); g.lineTo(mX(b.b[0]), mY(b.b[1])); g.stroke(); g.lineWidth = 1; g.strokeStyle = '#f4ead2'; g.stroke(); g.lineCap = 'round'; }
-}
-function buildMapLayer() {
-  const W = XX.world || {}, N = MAP.N; MAP.k = N / 1024;
-  const L = D.createElement('canvas'); L.width = L.height = N; const g = L.getContext('2d');
-  // terrain wash
-  if (typeof hAt === 'function') {
-    const n = 256, sm = D.createElement('canvas'); sm.width = sm.height = n; const sg = sm.getContext('2d'), img = sg.createImageData(n, n), d = img.data, st = 1024 / n;
-    const cloudY = (W.cloudSea && W.cloudSea.y != null ? W.cloudSea.y : -12) + 1.5, hasW = typeof waterH === 'function';
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const wx = (n / 2 - i - .5) * st, wz = (n / 2 - j - .5) * st, hh = hAt(wx, wz), o = (j * n + i) * 4;
-      if (!(hh > cloudY)) { d[o + 3] = 0; continue; }
-      let r, gg, b;
-      if (hh < .05 && hasW && waterH(wx, wz) > -5) { r = 118; gg = 168; b = 176; }
-      else {
-        const t = clamp((hh + 10) / 150, 0, 1), sl = clamp((hh - hAt(wx + 5, wz + 5)) * .035, -.3, .3);
-        if (t < .4) { const k = t / .4; r = 206 - 66 * k; gg = 204 - 40 * k; b = 170 - 36 * k; } else { const k = (t - .4) / .6; r = 140 - 50 * k; gg = 164 - 68 * k; b = 134 - 42 * k; }
-        const m = 1 + sl; r *= m; gg *= m; b *= m;
-      }
-      d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 235;
-    }
-    sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, N, N);
-  }
-  // zones
-  for (const z of W.zones || []) {
-    const c = ZC[z.kind] || ZC.wild;
-    g.setLineDash([7, 6]); g.lineWidth = 1.6; g.strokeStyle = rgbs(c, .6); g.fillStyle = rgbs(c, .09);
-    g.beginPath();
-    if (z.r) g.arc(mX(z.x), mY(z.z), z.r * MAP.k, 0, 7); else if (z.x0 != null) g.rect(mX(z.x1), mY(z.z1), (z.x1 - z.x0) * MAP.k, (z.z1 - z.z0) * MAP.k);
-    g.fill(); g.stroke();
-  }
-  g.setLineDash([]);
-  // paths
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const p of W.paths || []) {
-    if (!p.pts || p.pts.length < 2) continue;
-    g.beginPath(); for (let i = 0; i < p.pts.length; i++) { const q = p.pts[i]; if (i) g.lineTo(mX(q[0]), mY(q[2])); else g.moveTo(mX(q[0]), mY(q[2])); }
-    g.lineWidth = Math.max(2.4, (p.w || 4) * .42 * MAP.k); g.strokeStyle = 'rgba(250,244,228,.9)'; g.stroke();
-    g.lineWidth = 1; g.strokeStyle = 'rgba(80,60,34,.75)'; if (p.stairs) g.setLineDash([2, 3]); g.stroke(); g.setLineDash([]);
-  }
-  try { drawTownLayer(g); } catch (e) { XX.logErr('hud.townLayer', e); }
-  for (const s of W.sites || []) {
-    if (s.kind === 'bridge' && s.a && s.b) { g.lineWidth = 4; g.strokeStyle = '#7a5a34'; g.beginPath(); g.moveTo(mX(s.a[0]), mY(s.a[2])); g.lineTo(mX(s.b[0]), mY(s.b[2])); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#f4ead2'; g.stroke(); }
-    else siteGlyph(g, s, 1.15);
-  }
-  MAP.layer = L;
-}
-const homeMark = (g, x, y, q, d) => { g.beginPath(); g.moveTo(x - q * 1.25, y - q * .1); g.lineTo(x, y - q * 1.2); g.lineTo(x + q * 1.25, y - q * .1); g.lineTo(x + q * .85, y - q * .1); g.lineTo(x + q * .85, y + q); g.lineTo(x - q * .85, y + q); g.lineTo(x - q * .85, y - q * .1); g.closePath(); g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = d; g.strokeStyle = '#fff3da'; g.stroke(); };
+const MAP = { cv: $('#xhMap'), g: null, acc: 1 };
+// 圖面本身由 79-map-ink-*.js 畫（水墨輿圖，docs/modules/inkmap.md）；這裡只管小地圖的記號；大地圖那一頁在 79-map-ink-6-view.js
+function buildMapLayer() { if (XX.mapInk && XX.mapInk.rebuild) XX.mapInk.rebuild(); }
 function drawMini() {
   const c = MAP.cv, IR = XX.interior, css = c.clientWidth || 132, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
   if (c.width !== px) { c.width = c.height = px; }
   const g = MAP.g || (MAP.g = c.getContext('2d')), R = TUNE.mapRange, s = px / (2 * R), h2 = px / 2;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, px, px);
   if (IR && IR.active) { IR.drawPlan(g, px, dpr); return; }      // [interior] the plan of the room
-  const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] the lower world has its own layer
-  if (QL) g.drawImage(QL.cv, (QL.x1 - P.x - R) * QL.k, (QL.z1 - P.z - R) * QL.k, 2 * R * QL.k, 2 * R * QL.k, 0, 0, px, px);
-  else if (MAP.layer) g.drawImage(MAP.layer, mX(P.x) - R * MAP.k, mY(P.z) - R * MAP.k, 2 * R * MAP.k, 2 * R * MAP.k, 0, 0, px, px);
+  if (XX.mapInk && XX.mapInk.mini) XX.mapInk.mini(g, P.x, P.z, R, px);
+  if (XX.mapInk && XX.mapInk.over) for (const f of XX.mapInk.over) { g.save(); try { f(g, { X: x => h2 - (x - P.x) * s, Y: z => h2 - (z - P.z) * s, d: dpr, k: s, mini: true }); } catch (e) { XX.logErr('mapInk.over', e); } g.restore(); }
   const list = XX.enemies;
   if (list) for (let i = 0; i < list.length; i++) {
     const e = list[i]; if (!e || !e.alive || e.noMap) continue;
     const dx = e.x - P.x, dz = e.z - P.z; if (dx * dx + dz * dz > R * R) continue;
     const x = h2 - dx * s, y = h2 - dz * s, r = (e.boss ? 4.6 : e.elite ? 3.3 : 2.4) * dpr;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = e.boss ? '#7a1a10' : e.elite ? '#c9962c' : e.aggro ? '#d43a2a' : 'rgba(150,60,46,.8)'; g.fill();
-    if (e.boss || e.elite) { g.lineWidth = dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = e.boss ? '#7a1a10' : e.elite ? '#c9962c' : e.aggro ? '#d43a2a' : '#8e2c1e'; g.fill();
+    g.lineWidth = dpr * (e.boss || e.elite ? 1.4 : .9); g.strokeStyle = '#fff3cf'; g.stroke();
   }
   // rim pointers to the sect and the boss arena
   const W = XX.world || {}, pts = MAP.pts || (MAP.pts = [{ x: 0, z: 0, c: '#3f8d78' }].concat((W.zones || []).filter(z => z.kind === 'boss').map(z => ({ x: z.x, z: z.z, c: '#b23a2c' }))));
@@ -1620,16 +1569,15 @@ function drawMini() {
     const m = mk[i], dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz), qk = m.kind === 'quest', yk = m.kind === 'yao', col = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78';
     if (m.kind === 'place' && d >= R * .9) continue;      // 固定的去處（丹房、煉器坊）：遠了不在邊上指
     if (d < R * .9) {
-      const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : 3.6) * dpr;
-      g.beginPath(); g.moveTo(x, y - rr * 1.3); g.lineTo(x + rr, y); g.lineTo(x, y + rr * 1.3); g.lineTo(x - rr, y); g.closePath();
-      g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
+      const x = h2 - dx * s, y = h2 - dz * s, rr = (qk ? 5.2 : yk ? 5 : 4) * dpr * (css < 110 ? .8 : 1);
+      XX.mapInk.mark(g, qk || yk || m.kind === 'place' ? m.kind : 'rumor', x, y, rr, dpr * .8);
     } else {
       const ux = -dx / d, uy = -dz / d, x = h2 + ux * (h2 - 7 * dpr), y = h2 + uy * (h2 - 7 * dpr), k2 = qk || yk ? 1.25 : .9;
       g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.beginPath(); g.moveTo(5 * dpr * k2, 0); g.lineTo(-3 * dpr * k2, -4 * dpr * k2); g.lineTo(-3 * dpr * k2, 4 * dpr * k2); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
     }
   }
   const hs = XX.home && XX.home.mapSpot ? XX.home.mapSpot() : null;      // [home] the house the player lives in
-  if (hs) { const dx = hs.x - P.x, dz = hs.z - P.z; if (dx * dx + dz * dz < R * R * .78) homeMark(g, h2 - dx * s, h2 - dz * s, 5.2 * dpr, dpr); }
+  if (hs) { const dx = hs.x - P.x, dz = hs.z - P.z; if (dx * dx + dz * dz < R * R * .78) XX.mapInk.mark(g, 'home', h2 - dx * s, h2 - dz * s, 5 * dpr * (css < 110 ? .8 : 1), dpr * .8); }
   // camera cone + player arrow
   const cy = S.cam.yaw;
   g.save(); g.translate(h2, h2); g.rotate(-cy);
@@ -1639,63 +1587,6 @@ function drawMini() {
   g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
   const vg = g.createRadialGradient(h2, h2, h2 * .72, h2, h2, h2); vg.addColorStop(0, 'rgba(60,40,16,0)'); vg.addColorStop(1, 'rgba(60,40,16,.42)'); g.fillStyle = vg; g.fillRect(0, 0, px, px);
 }
-function drawBigMap() {
-  const c = MAP.big; if (!c) return;
-  const P = XX.interior && XX.interior.active ? XX.interior.outside : S.player;      // inside a room: where its door stands
-  const css = c.clientWidth || 480, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
-  if (c.width !== px) c.width = c.height = px;
-  // [XX town] centred a little south and widened so the 煙雨鎮 shelf (z −196…−378) fits with the whole mountain
-  const QL = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null;   // [青州] whole plain while down there
-  const g = c.getContext('2d'), E = QL ? (QL.x1 - QL.x0) / 2 : (XX.world && XX.world.town) ? 336 : 292, CX = QL ? (QL.x0 + QL.x1) / 2 : 0, CZ = QL ? (QL.z0 + QL.z1) / 2 : (XX.world && XX.world.town) ? -40 : 0, s = px / (2 * E), W = XX.world || {}, used = [];
-  const X = x => px / 2 - (x - CX) * s, Y = z => px / 2 - (z - CZ) * s;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
-  if (QL) g.drawImage(QL.cv, 0, 0, QL.cv.width, QL.cv.height, 0, 0, px, px);
-  else if (MAP.layer) g.drawImage(MAP.layer, mX(E), mY(CZ + E), 2 * E * MAP.k, 2 * E * MAP.k, 0, 0, px, px);
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const label = (t, x, y, f, col, sw, opt) => {
-    g.font = f; const hw = g.measureText(t).width / 2 + 3 * dpr, hh = 8 * dpr; if (x > -hw && x < px + hw) x = Math.max(hw, Math.min(px - hw, x));
-    if (opt) for (const u of used) if (Math.abs(u[0] - x) < u[2] + hw && Math.abs(u[1] - y) < u[3] + hh) return false;
-    used.push([x, y, hw, hh]); g.lineWidth = sw || 3 * dpr; g.strokeStyle = 'rgba(246,239,222,.92)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); return true;
-  };
-  for (const z of W.zones || []) {
-    const zx = z.r ? z.x : (z.x0 + z.x1) / 2, zz = z.r ? z.z : (z.z0 + z.z1) / 2, c3 = ZC[z.kind] || ZC.wild, off = z.r ? -Math.min(z.r * .55, 30) * s : 0;
-    label(z.name, X(zx), Y(zz) + off, '900 ' + Math.round(15 * dpr) + 'px ' + KAI, rgbs(mix(c3, [20, 14, 10], .45)));
-    if (!z.safe && z.lv) label(zLv(z), X(zx), Y(zz) + off + 15 * dpr, '600 ' + Math.round(10 * dpr) + 'px ' + SERIF, '#7a5a34', 2.5 * dpr);
-  }
-  for (const st of W.sites || []) { if (!st.name || /stairs|lanternPath/.test(st.kind)) continue; label(st.name, X(st.x), Y(st.z) + 13 * dpr, '600 ' + Math.round(10.5 * dpr) + 'px ' + SERIF, '#4a3f33', 2.5 * dpr, true); }
-  // [XX town] site seals (家 祠 武 鏢 客 鐵 醫 貨 茶 當 廟 渡 坊), rumour pins, quest pin
-  const WT = W.town;
-  if (WT && WT.sites) for (const st of WT.sites) {
-    const ch = TOWN_SEAL[st.id]; if (!ch) continue;
-    const sx = X(st.x), sy = Y(st.z), q = 6.5 * dpr;
-    g.fillStyle = '#b23a2c'; g.fillRect(sx - q, sy - q, q * 2, q * 2); g.lineWidth = dpr; g.strokeStyle = 'rgba(255,240,210,.85)'; g.strokeRect(sx - q + 1.5 * dpr, sy - q + 1.5 * dpr, q * 2 - 3 * dpr, q * 2 - 3 * dpr);
-    g.font = '900 ' + Math.round(9.5 * dpr) + 'px ' + KAI; g.fillStyle = '#fff3da'; g.fillText(ch, sx, sy + .5 * dpr);
-  }
-  const hs = !QL && XX.home && XX.home.mapSpot ? XX.home.mapSpot() : null;
-  if (hs && !hs.town) { homeMark(g, X(hs.x), Y(hs.z), 6.5 * dpr, dpr); label(hs.name, X(hs.x), Y(hs.z) + 15 * dpr, '700 ' + Math.round(11 * dpr) + 'px ' + SERIF, '#8a2c1e', 2.5 * dpr); }
-  const tl = XX.townLife, mk = tl && tl.markers ? tl.markers() : null;
-  if (mk) for (let i = mk.length - 1; i >= 0; i--) {
-    const m = mk[i], qk = m.kind === 'quest', yk = m.kind === 'yao', mx = X(m.x), my = Y(m.z), rr = (qk ? 7 : 5) * dpr;
-    g.beginPath(); g.moveTo(mx, my - rr * 1.35); g.lineTo(mx + rr, my); g.lineTo(mx, my + rr * 1.35); g.lineTo(mx - rr, my); g.closePath();
-    g.fillStyle = yk ? '#d43a2a' : qk ? '#e2b84c' : m.kind === 'place' ? '#b0762c' : '#3f8d78'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#2a1d08'; g.stroke();
-  }
-  if (mk) {      // 名字最後寫：主線、去處、傳聞依序佔位，擠在一起時傳聞只留菱形
-    const RK = { yao: 0, quest: 0, place: 1 }, fs = Math.round(11 * dpr), F = '700 ' + fs + 'px ' + SERIF, B = []; g.font = F;
-    for (const m of mk.filter(q => q.name).sort((a, b) => (RK[a.kind] ?? 2) - (RK[b.kind] ?? 2))) {
-      const qk = m.kind === 'quest', pl = m.kind === 'place', w = g.measureText(m.name).width / 2 + 2 * dpr, h = fs * .6, mx = X(m.x), my = Y(m.z), up = (qk ? 7 : 5) * dpr * 1.35 + 9 * dpr; let at = null;
-      for (const [dx, dy] of pl ? [[w + 8 * dpr, 0], [-w - 8 * dpr, 0], [0, up], [0, -up]] : [[0, -up], [0, up]]) { const x = mx + dx, y = my + dy; if (!B.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3] + h)) { at = [x, y]; break; } }
-      if (!at) { if (!qk && !pl && m.kind !== 'yao') continue; at = [mx, my - up]; } B.push([at[0], at[1], w, h]);
-      label(m.name, at[0], at[1], F, m.kind === 'yao' ? '#8a2015' : qk ? '#7a5a1c' : pl ? '#6e4312' : '#2d6a5a', 2.5 * dpr);
-    }
-  }
-  const b = XX.enemySys && XX.enemySys.boss; if (b && b.alive) { g.beginPath(); g.arc(X(b.x), Y(b.z), 5 * dpr, 0, 7); g.fillStyle = '#7a1a10'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff3cf'; g.stroke(); }
-  const x = X(P.x), y = Y(P.z);
-  g.beginPath(); g.arc(x, y, 13 * dpr, 0, 7); g.strokeStyle = 'rgba(178,58,44,.55)'; g.lineWidth = 2 * dpr; g.stroke();
-  g.save(); g.translate(x, y); g.rotate(-P.yaw); g.beginPath(); g.moveTo(0, -9 * dpr); g.lineTo(6 * dpr, 6.5 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-6 * dpr, 6.5 * dpr); g.closePath(); g.fillStyle = '#b23a2c'; g.fill(); g.lineWidth = 1.6 * dpr; g.strokeStyle = '#fff6e2'; g.stroke(); g.restore();
-  g.save(); g.translate(px - 34 * dpr, 40 * dpr); g.fillStyle = '#b23a2c'; g.beginPath(); g.moveTo(0, -20 * dpr); g.lineTo(6 * dpr, 0); g.lineTo(-6 * dpr, 0); g.closePath(); g.fill(); g.fillStyle = '#4a3f33'; g.beginPath(); g.moveTo(0, 18 * dpr); g.lineTo(6 * dpr, 0); g.lineTo(-6 * dpr, 0); g.closePath(); g.fill(); g.restore();
-  label('北', px - 34 * dpr, 12 * dpr, '900 ' + Math.round(13 * dpr) + 'px ' + KAI, '#b23a2c');
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // modal manager, confirm box, quality / sound controls
 // ---------------------------------------------------------------------------------------------------------------
@@ -2018,7 +1909,7 @@ XX.tick.push(function hudTitleCam(dt, raw) {
 // pause menu, help, map panel, death screen
 // ---------------------------------------------------------------------------------------------------------------
 const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">歇</span>暫歇</div></div><div class="xh-hr"></div><div class="ls">' +
-  '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
+  '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="yield" style="display:none">認輸</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
@@ -2071,9 +1962,10 @@ for(const [key,items,def] of [['film',ONOFF,true],['dof',[[0,'關'],[1,'自然']
   });
 }
 mkSeg($('[data-r=pp]', paEl), ONOFF, () => { const a = atmoGet(); return a ? !!a.post : SET.post !== false; }, v => { try { XX.atmo && XX.atmo.set({ post: !!v }); SET.post = !!v; saveSet(); } catch (e) { XX.logErr('hud.post', e); } });
-M.panels.pause = { el: paEl, open() { syncSegs(); updQInfo(); } };
+M.panels.pause = { el: paEl, open() { const y = $('[data-a=yield]', paEl), on = duelLive(); y.style.display = on ? '' : 'none'; y.textContent = on && practising() ? '結束練習' : '認輸'; syncSegs(); updQInfo(); } };
 paEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; const a = b.dataset.a;
+  if (a === 'yield') { if (practising()) { closeModal(); duelQuit(); } else confirmBox('這一場就算輸了。', '認輸', () => { closeModal(); duelQuit(); }); return; }
   if (a === 'resume') closeModal(); else if (a === 'book' || a === 'sheet') openModal(a); else if (a === 'help') openOver('help');
   else if (a === 'mirror' && XX.creator) { if (!XX.creator.canMirror()) uiToast('此刻不宜易容'); else { closeModal(true); XX.creator.open({ mode: 'mirror' }); } }   // [XX hero] 易容
   else if (a === 'unstuck' && XX.solid) { const r = XX.solid.unstuck(true); if (!r.ok) uiToast(r.msg); else { closeModal(); XX.solid.unstuck(); } }   // [solid] 脫困：先問可不可以，關了選單再送走
@@ -2083,19 +1975,18 @@ function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';
   if (TOUCH) return '<h4>行動</h4>' + row('移動（推到底奔跑）', '左下搖桿') + row('轉動視角', '右側拖曳') + row('縮放', '雙指開合') + row('跳躍・二段跳・御劍', K('跳') + ' 連按') + row('御劍下降', K('降')) + row('閃避（無敵）', K('閃')) +
     '<h4>戰鬥</h4>' + row('普攻三連', K('攻')) + row('近戰・遠程・增益技', '圓形技能鈕') + row('服丹（耗靈石）', K('丹')) + row('鎖定・切換目標', K('鎖')) + row('打坐回復', '選單 → ' + K('坐')) + row('交談・查看', '點右側互動鈕') +
-    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('任務錄', '點任務列') + row('其餘卷宗・設定', K('選單'));
+    '<h4>卷宗</h4>' + row('技能書', K('技')) + row('行囊', K('囊')) + row('角色與加點', K('人')) + row('輿圖', K('圖') + ' 或小地圖') + row('自動前往任務地點', '點任務列') + row('自動打怪・採集', K('自動') + ' 長按選項') + row('任務錄', '長按任務列') + row('其餘卷宗・設定', K('選單'));
   const k = a => K(keyName(a));
   return '<h4>行動</h4>' + row('移動', K('W') + K('A') + K('S') + K('D')) + row('奔跑', K('Shift')) + row('跳躍・二段跳', k('jump')) + row('御劍飛行', '空中再按 ' + k('jump')) +
     row('飛行升・降', k('jump') + ' / ' + k('descend')) + row('閃避（無敵）', k('dodge')) + row('轉動視角・縮放', '拖曳滑鼠・滾輪') + row('打坐回復', K(keyName('meditate') || 'Z')) +
     '<h4>戰鬥</h4>' + row('普攻三連', '左鍵 / ' + k('attack')) + row('近戰技', k('melee')) + row('遠程技', k('ranged') + ' / 右鍵') + row('增益技', k('buff')) + row('服丹（耗靈石）', k('pill')) + row('鎖定・切換目標', k('lock') + ' / 中鍵') + row('互動・交談', k('interact')) +
-    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('選單・關閉', K('Esc'));
+    '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('自動前往任務地點', k('autoWalk') + ' / 點任務列') + row('自動打怪・採集', k('auto') + '・右鍵選項') + row('選單・關閉', K('Esc'));
 }
 const hpEl = panel('xhHelp', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>', oEl);
 M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML(); } };
 onTap($('.xh-x', hpEl), closeOver); onTap($('.ok', hpEl), closeOver);
-const mpEl = panel('xhMapP', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">圖</span>雲夢仙山</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><canvas></canvas>' +
-  '<div class="lg"><span><i style="background:#3f8d78"></i>淨地</span><span><i style="background:#966e32"></i>妖獸野地</span><span><i style="background:#4682aa"></i>勝境</span><span><i style="background:#b23a2c"></i>首領凶地</span><span><i style="background:#b07c3e"></i>凡塵水鄉</span><span><i style="background:#e2b84c"></i>主線</span></div>');
-MAP.big = $('canvas', mpEl); M.panels.map = { el: mpEl, open() { setTimeout(guard(drawBigMap, 'bigmap'), 0); } };
+const MV = XX.mapInk && XX.mapInk.view, mpEl = panel('xhMapP', MV ? MV.html : '<button type="button" class="xh-x" aria-label="關閉">✕</button>'); if (MV) MV.init(mpEl, { lv: zLv });
+M.panels.map = { el: mpEl, open() { mpEl.classList.add('on'); if (MV) MV.open(); }, close() { if (MV) MV.close(); } };
 onTap($('.xh-x', mpEl), () => closeModal());
 const dEl = h('div', null, '<div class="big">道消</div><div class="ln"></div><div class="sb">氣血歸零，一縷殘魂飄回雲夢宗……<br>大道漫漫，重整旗鼓再戰。</div><button type="button" class="xh-btn">回宗門復活</button>', D.body);
 dEl.id = 'xhDead'; shield(dEl);
@@ -2734,7 +2625,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }

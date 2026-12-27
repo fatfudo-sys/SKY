@@ -32,7 +32,7 @@ const TUNE = [
   [/skirt_bow/, { hang: 0, inert: 0.7, limit: 0.5 }],
   [/skirt_knotrib/, { hang: 0.4, inert: 0.78, limit: 2.0, back: 0.02, flow: 0.4 }],
   [/^acc_jade/, { rBody: 0.03, damp: 1.8, soft: 1.3, limit: 0.9, drape: true }],
-  [/^acc_/, { hang: 0.85, inert: 0.78, limit: 1.1, damp: 1.8 }],
+  [/^acc_/, { hang: 0.85, inert: 0.78, limit: 1.1, damp: 1.8 }], [/^acc_whisk/, { hang: 0, limit: 1.9 }], // 拂塵的毛：跟著柄轉，再往下垂
 ];
 /** 部位只跟碰得到的骨骼做碰撞，省時間也避免誤判 */
 const HITS = [

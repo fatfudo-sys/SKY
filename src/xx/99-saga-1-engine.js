@@ -442,9 +442,10 @@ function startDuel(id) {
   const defs = st.foes.map((f, i) => { const n = typeof f === 'string' ? f : f.name, l = typeof f === 'string' ? lookOf(f) : f; return Object.assign({ ch: '請賜教。', yl: '……我輸了。', win: '再練練吧。' }, l, typeof f === 'object' ? f : {}, { name: n, title: l.title || '', kit: l.kit || 'sw', p: lvOf(q) + (f.dp != null ? f.dp : .6), named: st.foes.length === 1 || !!f.named, hpK: (f.hpK || (st.foes.length === 1 ? 2.8 : 2.2)) * TUNE.duelHp, atkK: f.atkK || (st.foes.length === 1 ? .7 : .6), offA: (i - (st.foes.length - 1) / 2) * .8, dist: 7 }); });
   FIGHT = { q: id, st, kind: 'duel', duel: true, x: c.x, y: c.y, z: c.z, foes: [], t: 0, hp: 100 }; ZONE.x = c.x; ZONE.z = c.z; showNodes(true);
   const end = () => { DU = null; if (FIGHT && FIGHT.duel) FIGHT = null; DIRTY = true; };
-  const rs = RL.startCustomDuel(defs, { arena: { x: c.x, y: XX.groundY(c.x, c.z, c.y + 2), z: c.z, r: 24 }, tokens: st.foes.length > 1 ? 2 : 1, banner: [q.name, defs.map(d => d.name).join('・')],
+  const rs = RL.startCustomDuel(defs, { arena: { x: c.x, y: XX.groundY(c.x, c.z, c.y + 2), z: c.z, r: 24 }, curtain: { team: !!st.team, mood: st.curtain }, tokens: st.foes.length > 1 ? 2 : 1, banner: [q.name, defs.map(d => d.name).join('・')],
     onWin: () => { end(); if (stepOf(id) === st) advance(id); }, onLose: () => { end(); toast('敗下陣來，調息後再試。'); } });
   if (!rs) { FIGHT = null; toast('此刻無法對決。'); return false; }
+  for (const e of rs) wear(e, e.rd.mask);
   DU = rs; FIGHT.foes = rs; return true;
 }
 
@@ -455,6 +456,13 @@ const MATES = [], COMP = {};                    // COMP: name → until (s) — 
 function mkFig(name, p, o) {
   const l = lookOf(name), f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 130 }, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, r: .42, h: 1.75, look: l.look, glow: 0, pose: 'idle', sc: l.sc || 1 }, o));
   f.name = name; f.title = l.title || ''; f.sagaFig = 1; ES.figures.push(f); return f;
+}
+/** 披著別人的皮：as＝看起來是誰（49 的代號，或只有遠看模型的名字），底下是 under。揭下來時碎紙四散，露出本來的樣子 */
+function wear(f, m) { if (!f || !m || !m.as) return f; f.guise = m.as; f.under = m.under || 'huapi'; f.look0 = f.look; if (LOOK[m.as]) f.look = LOOK[m.as][1]; return f; }
+function shed(f, to) {
+  if (!f || !f.guise) return; f.guise = to || null; f.under = null; f.look = f.look0 || f.look;
+  for (let i = 0; i < 34; i++) { const a = rnd() * 6.28, s = .5 + rnd() * 1.6; spawnPart(f.x + Math.sin(a) * .2, f.y + .5 + rnd() * 1.2, f.z + Math.cos(a) * .2, Math.sin(a) * s, .8 + rnd() * 1.4, Math.cos(a) * s, i % 3 ? [.93, .89, .80] : [.82, .72, .62], .05, .8 + rnd() * .5, 1.4 + rnd(), 1); }
+  try { XX.fx.burst(f.x, f.y + 1.2, f.z, 1.8, 'poison_yin', .8); } catch (e) { /* fx */ }
 }
 function rmFig(f) { f.dead = true; f.hide = true; const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); }
 function wantMates() {
@@ -501,16 +509,16 @@ const NODES_ = [];                               // { q, key, x, y, z, fig, int,
 let RUN = null;                                  // 御劍穿環 / 追逐 in progress
 function nodeList() {                            // what the active steps need right now
   const out = [], seen = {};
-  const person = (npc, label, act) => { if (seen[npc]) return; const w = who(npc); if (!w.temp && !w.mate) return; seen[npc] = 1; out.push({ key: 'p:' + npc, npc: w.name, mate: w.mate, p: w.pos, face: w.face, r: 3, label, act }); };
+  const person = (npc, label, act, pose) => { if (seen[npc]) return; const w = who(npc); if (!w.temp && !w.mate) return; seen[npc] = 1; out.push({ key: 'p:' + npc, npc: w.name, mate: w.mate, p: w.pos, face: w.face, pose, r: 3, label, act }); };
   for (const id of actives()) {
     const a = Z().on[id], st = stepOf(id), T0 = QI[id].name; if (!st) continue;
-    if (talks(st.k)) person(st.npc, () => '交談・' + who(st.npc).name, () => talkTo(st.npc));
+    if (talks(st.k)) person(st.npc, () => '交談・' + who(st.npc).name, () => talkTo(st.npc), st.pose);
     else if (st.k === 'look') st.spots.forEach((s, i) => { if (a.v.indexOf(i) >= 0 || (st.seq && i !== a.v.length)) return; out.push({ key: 'l:' + id + i, p: place(s[0]), r: 3.6, glow: 1, model: /箱|匣/.test(s[1]) ? 'chest' : null, label: () => '查看・' + s[1], act: () => lookAt(id, i) }); });
     else if (st.k === 'gather') { const c = place(st.at); for (let i = 0; i < st.n; i++) if (a.v.indexOf(i) < 0) out.push({ key: 'g:' + id + i, p: near(c, i * 3 + 1, st.n * 3 + 1, 7 + (i * 5) % 13), r: 2.6, model: st.model, label: () => (st.verb || '採集') + '・' + st.name, act: () => pick(id, i) }); }
     else if (st.k === 'seq') { const c = place(st.at); st.order.forEach((n, i) => { const j = hash(id + n) % 97 + i * 100, pos = near(c, (i * 3 + (hash(id) % 5)) % st.order.length, st.order.length, 6.5); out.push({ key: 's:' + id + i, p: pos, r: 2.4, glow: a.v.indexOf(i) >= 0 ? 2 : 1, j, label: () => (st.verb || '點亮') + '・' + n, act: () => light(id, i) }); }); }
     else if (st.k === 'fly') { const f = st.path[0]; if (!RUN) out.push({ key: 'f:' + id, p: place(f[0]), r: 4, glow: 1, label: () => '御劍・' + T0, act: () => startRun(id) }); }
-    else if (st.k === 'chase') { if (!RUN) out.push({ key: 'c:' + id, npc: st.npc, p: place(st.path[0]), r: 7, label: () => '追上・' + st.npc, act: () => startRun(id) }); }
-    else if (st.k === 'duel') { const c = place(st.at); st.foes.forEach((f, i) => { const n = typeof f === 'string' ? f : f.name; if (!FIGHT) out.push({ key: 'd:' + id + i, npc: n, p: near(c, i, Math.max(3, st.foes.length), st.foes.length > 1 ? 2.4 : .1), r: 4, label: () => '對決・' + n, act: () => startFight(id) }); }); }
+    else if (st.k === 'chase') { if (!RUN) out.push({ key: 'c:' + id, npc: st.npc, mask: st.mask, p: place(st.path[0]), r: 7, label: () => '追上・' + st.npc, act: () => startRun(id) }); }
+    else if (st.k === 'duel') { const c = place(st.at); st.foes.forEach((f, i) => { const n = typeof f === 'string' ? f : f.name; if (!FIGHT) out.push({ key: 'd:' + id + i, npc: n, mask: f.mask, p: near(c, i, Math.max(3, st.foes.length), st.foes.length > 1 ? 2.4 : .1), r: 4, label: () => '對決・' + n, act: () => startFight(id) }); }); }
     else if (st.k === 'wave' || st.k === 'boss' || st.k === 'hold') { if (!FIGHT || FIGHT.q !== id) out.push({ key: 'w:' + id, p: place(st.at), r: 5, glow: 1, label: () => (st.go || (st.k === 'hold' ? '入陣引氣' : st.k === 'boss' ? '迎戰・' + st.name : '備戰')) + '・' + T0, act: () => startFight(id) }); }
     else if (st.k === 'escort') { if (!FIGHT || FIGHT.q !== id) out.push({ key: 'e:' + id, npc: st.npc, p: who(st.npc + '@' + st.path[0]).pos, r: 3.4, label: () => '護送・' + st.npc, act: () => startFight(id) }); }
   }
@@ -526,7 +534,7 @@ function rebuild() {
   for (let i = NODES_.length - 1; i >= 0; i--) { const n = NODES_[i], w = keep[n.key]; if (!w || hyp(w.p.x - n.x, w.p.z - n.z) > .5 && !w.mate) { n.off(); if (n.fig && !(XX.nodes && XX.nodes.keep(n.fig))) rmFig(n.fig); NODES_.splice(i, 1); } else { n.glow = w.glow; n.o.off = w.glow === 2; delete keep[n.key]; } }
   for (const k in keep) {
     const w = keep[k], o = { id: 'saga_' + k, x: w.p.x, y: null, z: w.p.z, r: w.r, prio: w.npc ? 1.3 : 1.5, label: w.label, onInteract: () => { try { w.act(); } catch (e) { XX.logErr('saga.act', e); } } };
-    NODES_.push({ key: k, x: w.p.x, y: w.p.y, z: w.p.z, npc: w.npc, mate: w.mate, model: w.model, face: w.face, glow: w.glow, o, off: F.addInteractable(o), act: w.act });
+    NODES_.push({ key: k, x: w.p.x, y: w.p.y, z: w.p.z, npc: w.npc, mate: w.mate, mask: w.mask, pose: w.pose, model: w.model, face: w.face, glow: w.glow, o, off: F.addInteractable(o), act: w.act });
   }
   showNodes();
 }
@@ -538,7 +546,7 @@ function showNodes(hide) {                       // figures only while the playe
     const on = !two && !(hide && n.key[0] === 'd') && hyp(n.x - P.x, n.z - P.z) < 105 && Math.abs(n.y - P.y) < 120;
     if (on && !n.fig) {
       if (n.model) { n.fig = ES.figure({ T: { model: n.model, hover: 0, far: 110 }, x: n.x, y: n.y, z: n.z, yaw: hash(n.key) % 6, r: .4, h: .9, sc: 1.25, glow: .5, nm: String(n.o.label()) }); n.fig.sagaFig = 1; ES.figures.push(n.fig); }
-      else n.fig = mkFig(n.npc, { x: n.x, y: n.y, z: n.z, yaw: n.face ? Math.atan2(n.face.x - n.x, n.face.z - n.z) : Math.atan2(P.x - n.x, P.z - n.z) }, { pose: /sword|spear|sabre|daggers/.test(lookOf(n.npc).look) ? 'guard' : 'idle' });
+      else n.fig = wear(mkFig(n.npc, { x: n.x, y: n.y, z: n.z, yaw: n.face ? Math.atan2(n.face.x - n.x, n.face.z - n.z) : Math.atan2(P.x - n.x, P.z - n.z) }, { pose: n.pose || (/sword|spear|sabre|daggers/.test(lookOf(n.npc).look) ? 'guard' : 'idle') }), n.mask);
     } else if (!on && n.fig) { rmFig(n.fig); n.fig = null; }
   }
 }
@@ -567,7 +575,7 @@ function light(id, i) {
 function startRun(id) {
   const st = stepOf(id); if (RUN || !st) return false;
   if (st.k === 'fly') { const pts = st.path.map(p => { const q = place(p[0]); return { x: q.x, z: q.z, y: q.y + p[1], n: q.n }; }); RUN = { q: id, st, k: 'fly', pts, i: 1, t: st.sec || 40 + pts.length * 16 }; toast('穿過光環，' + Math.round(RUN.t) + ' 息之內抵達終點！（空中連按 Space 御劍）'); }
-  else { const c = place(st.path[0]); RUN = { q: id, st, k: 'chase', i: 1, t: 0, fig: mkFig(st.npc, c) }; toast(st.npc + ' 轉身就跑——追！'); }
+  else { const c = place(st.path[0]); RUN = { q: id, st, k: 'chase', i: 1, t: 0, fig: wear(mkFig(st.npc, c), st.mask) }; toast(st.npc + ' 轉身就跑——追！'); }
   DIRTY = true; return true;
 }
 function endRun(ok, msg) { const r = RUN; RUN = null; if (!r) return; if (r.fig) rmFig(r.fig); if (msg) toast(msg); DIRTY = true; if (ok && stepOf(r.q) === r.st) advance(r.q); }
@@ -667,7 +675,7 @@ if (QZ.paintMap) {
   const p0 = QZ.paintMap;
   QZ.paintMap = function (g, sx, sy) {
     const r = p0.apply(this, arguments);
-    try { if (live()) { const dot = (p, t, c) => { if (!p || !QM.inPlain(p.x, p.z)) return; const m = QZ.mapXY(p.x, p.z); g.font = '700 15px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(t, m.x * sx, m.y * sy); g.fillStyle = c; g.fillText(t, m.x * sx, m.y * sy); };
+    try { if (live()) { const dot = (p, t, c) => { if (!p || !QM.inPlain(p.x, p.z)) return; const m = QZ.mapXY(p.x, p.z), K = XX.mapInk; if (K && K.note) K.note('', m.x * sx, m.y * sy, c, { k: t === '◆' ? 'quest' : 'rumor' }); };
       for (const k in MARK) dot(MARK[k].pos, MARK[k].g, '#2d6a5a'); const c = cur(); if (c) dot(rawTarget(c), '◆', '#b23a2c'); } } catch (e) { XX.logErr('saga.paint', e); }
     return r;
   };
@@ -708,7 +716,7 @@ function tags() {
   for (const k in TAG) if (!L_[k]) { TAG[k].el.remove(); delete TAG[k]; }
   for (const k in L_) {
     const l = L_[k], p = l.p && l.p.rx || l.p; let t = TAG[k], vis = false;
-    if (p) {
+    if (p && !(XX.duelRing && XX.duelRing.on && (!l.m || XX.duelRing.bars(p)))) {      // [97-a-duelring] 卷幕外的人不掛名字
       const d = hyp(p.x - P.x, p.z - P.z), far = l.g ? 75 : 26;
       if (d < far && Math.abs(P.y - p.y) < 40) {
         const x = p.x, z = p.z, y = p.y + (l.nm ? 2.05 : 2.75), w = M[3] * x + M[7] * y + M[11] * z + M[15];
@@ -786,7 +794,7 @@ let tT = 0, fxT = 0;
 XX.reg('tick', function sagaTick(dt) {
   if (XX.state !== 'play' || !live()) { if (box.parentNode && box.childElementCount) tags(); return; }
   try {
-    if (FIGHT) fightTick(dt); if (RUN) runTick(dt); for (const f of MATES) mateTick(f, dt);
+    if (FIGHT) fightTick(dt); if (DU) for (const e of DU) if (e.guise && e.rd.mask && e.guise === e.rd.mask.as && (e.rd.mask.at ? e.hp < e.hpMax * e.rd.mask.at : e.state === 'duel')) shed(e, e.rd.mask.to); if (RUN) runTick(dt); for (const f of MATES) mateTick(f, dt);
     if ((tT -= dt) <= 0 || DIRTY) {
       tT = .5; const d = DIRTY; DIRTY = false; syncMates(); marks(); rebuild(); if (d && isOpen()) renderJ();
       for (const id of actives()) {

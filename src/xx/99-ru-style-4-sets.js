@@ -27,11 +27,11 @@ const houseAt = (x, z) => H.inHouse(x, z);
 
 // 這一套在現在的院子裡要擺哪些；承載不夠時從最後面的減起
 function plan(k) {
-  const S = SETS[k], s = H.state(), W = IN.room.size[0], n = IN.room.houses.length, rooms = Object.keys(S.rooms).map(Number).filter(i => i < n && (i < 4 || s.tier === 'xuan')).filter(i => s.tier !== 'huang' || i < 2), keep = [], want = []; H.sync();
+  const S = SETS[k], s = H.state(), W = IN.room.size[0], n = IN.room.houses.length, di = s.tier === 'di', RM = !di ? S.rooms : S.di || { 0: S.rooms[0].concat(S.rooms[1]), 3: S.rooms[4] }, rooms = di ? Object.keys(RM).map(Number) : Object.keys(S.rooms).map(Number).filter(i => i < n && (i < 4 || s.tier === 'xuan')).filter(i => s.tier !== 'huang' || i < 2), keep = [], want = []; H.sync();
   const old = []; for (const j in SETS) if (j !== k) old.push(...SETS[j].out(W));      // 換款時，上一套添在院子裡的一起換下來
   for (const q of s.objs) { const it = items[q[1]]; if (!it) continue; if (it.cat === 'out' && !it.gift && old.some(e => e[0] === q[1] && Math.hypot(e[1] - q[2] / 4, e[2] - q[3] / 4) < 1.6)) continue; const h = houseAt(q[2] / 4, q[3] / 4), swap = rooms.includes(h) && ['furn', 'wall', 'floor'].includes(it.cat) && !it.fac && !it.gift && !it.one; if (!swap) keep.push(q); }
   const G = H.gifts(), C = {}; for (const q of keep) C[q[1]] = (C[q[1]] | 0) + 1; let load = 0; for (const id in C) load += Math.max(0, C[id] - (G[id] | 0)) * items[id].load; const max = H.tier().load, add = (e, out) => { const it = items[e[0]]; if (!it) return; const c = (C[e[0]] | 0) + 1, l = c > (G[e[0]] | 0) ? it.load : 0; if (load + l > max) return; if (out && keep.filter(q => q[1] === e[0]).length >= S.out(W).filter(q => q[0] === e[0]).length) return; C[e[0]] = c; load += l; want.push(e); };
-  for (const i of rooms) for (const e of S.rooms[i]) add(e); for (const e of S.out(W)) add(e, 1);
+  for (const i of rooms) for (const e of RM[i]) add(e); for (const e of S.out(W)) add(e, 1);
   // 缺幾件、要多少材料、工房夠不夠
   const own = {}, miss = [], cost = {}; let lock = 0; for (const id in H.items) own[id] = H.owned(id) - keep.filter(q => q[1] === id).length; for (const e of want) { if (own[e[0]] > 0) { own[e[0]]--; continue; } miss.push(e[0]); const it = items[e[0]]; for (const c in it.cost) if (it.cost[c]) cost[c] = (cost[c] || 0) + it.cost[c]; lock = Math.max(lock, H.level('bench') < lvOf(e[0]) ? lvOf(e[0]) : 0); }
   return { S, k, rooms, keep, want, miss, cost, lock, short: H.short(cost) };
@@ -39,11 +39,11 @@ function plan(k) {
 function apply(p, make) {
   const s = H.state(); if (make && p.miss.length) { const m = H.short(p.cost); if (m.length) { PM.snd('no'); PM.say('還差' + m.map(e => e[0] + '×' + e[1]).join('、')); return false; } }
   const f = [], HS = IN.room.houses, inR = q => p.rooms.includes(houseAt(q[0] + .5, q[1] + .5)); for (const q of s.floors) for (let i = 0; i < q[2]; i++) { const c = [q[0] + i, q[1], 1, q[3]]; if (!inR(c)) { const l = f[f.length - 1]; if (l && l[1] === c[1] && l[3] === c[3] && l[0] + l[2] === c[0]) l[2]++; else f.push(c); } }
-  const lk = (t, id) => id && !(H.finishLock && H.finishLock(t, id)); if (lk('floor', p.S.floor)) for (const i of p.rooms) { if (i > 1) continue; const h = HS[i]; for (let z = Math.ceil(h.z); z < h.z + h.d - .01; z++) f.push([Math.ceil(h.x), z, Math.floor(h.w), p.S.floor]); }
+  const lk = (t, id) => id && !(H.finishLock && H.finishLock(t, id)); if (lk('floor', p.S.floor)) for (const i of p.rooms) { if (i > (s.tier === 'di' ? 2 : 1)) continue; const h = HS[i]; for (let z = Math.ceil(h.z); z < h.z + h.d - .01; z++) f.push([Math.ceil(h.x), z, Math.floor(h.w), p.S.floor]); }
   const q4 = v => Math.round(v * 4), r = PM.applyPreset({ near: 1, buy: make ? p.miss : [], o: p.keep.map(q => q.slice(1, 5)).concat(p.want.map(e => [e[0], q4(e[1]), q4(e[2]), e[3] | 0])), f, w: s.walls, k: lk('look', p.S.look) && p.S.look !== 'mud' ? { wall: p.S.look } : {}, t: s.stones }); if (r) PM.say(p.miss.length && !make ? p.S.name + '款擺好了，還缺 ' + p.miss.length + ' 件' : p.S.name + '款擺好了', true); return r;
 }
 const costs = c => Object.keys(c).map(k => k + ' ' + c[k]).join('、');
-H.sets = { SETS, plan, apply, rows(b, h, close) {
+H.sets = { SETS, HAS, plan, apply, rows(b, h, close) {
   const L = HAS[H.state().tier] || ['farm']; h('div', 'sec', '成套擺好', b); for (const k of L) { const p = plan(k), S = p.S, n = p.miss.length, e = h('div', 'pr', '<div><b>' + S.name + '一式</b><small>' + S.text + '<br>' + (n ? '現有 ' + (p.want.length - n) + ' / ' + p.want.length + ' 件' + (p.lock ? '；其餘要工房 ' + p.lock + ' 級' : '；其餘要 ' + costs(p.cost)) : '共 ' + p.want.length + ' 件，都齊了') + '</small></div>', b), bt = (t, fn, off, pri) => { const q = h('button', 'xh-btn' + (pri ? ' pri' : ''), t, e); q.type = 'button'; if (off) q.disabled = true; q.addEventListener('click', () => { close(); fn(); }); }; if (n && !p.lock) bt('補齊擺好', () => apply(p, true), p.short.length); if (!n || p.want.length - n > 5) bt(n ? '擺現有的' : '套用', () => apply(p, false)); }
 } };
 })();

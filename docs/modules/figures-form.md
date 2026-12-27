@@ -233,6 +233,7 @@ node tools/cast.mjs OUT.png --who mYouth,mAdult,lianyue --view face,q34,side,hal
 node tools/cast.mjs OUT.png --who mYouth --view face --expr smile,joy,angry,blink:0.5
 node tools/cast.mjs OUT.png --who mYouth --weapon taisu --clips idle,walk@1.35,run@4.4 --times 0.5,0.7,0.9 --view fullq   # 動作連續圖
 node tools/cast.mjs OUT.png --who mYouth --clip m_apose --view full,fullq --aim 1.5,0.3,0,0.2 --tris   # 局部放大：高度,倍率,前後,左右；--tris 列出每個網格的面數
+node tools/test-people.mjs      # 二十五位人物：三種畫質、遠近同色、只有一個身體、情緣總閘、換過的樣子、遇妖姿勢（--quick 不建身體，--who zhao,mu 只建這幾位）
 node tools/test-cast.mjs        # 漣月逐位元不變＋各體格的幾何、權重、動作、腳滑、滑桿、存檔
 ```
 

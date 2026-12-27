@@ -108,6 +108,6 @@ R.gather = L => {
   for (let i = 0; i < F.length; i++) { const o = F[i]; if (figOk(o) && near(o.x, o.y, o.z)) put(L, figOf(o), o.x, o.y, o.z); }
   if (low) { if (LIFE && LIFE.ready && LIFE.pathAt) { const A = LIFE.A, AR = LIFE.fig.ARCH; for (let i = 0; i < A.length && L.length < 360; i++) { const a = A[i]; if (!a.fn && !a.show && a.lt > 0 && near(a.X, a.Y, a.Z) && AR[a.key]) put(L, lifeOf(a), a.X, a.Y, a.Z); } } return; }
   const b = FA(); if (b && b.crowd) for (const k in b.crowd) { const f = b.fig.get(b.crowd[k]); if (f && f.vis && near(f.x, f.y, f.z)) put(L, crowdOf(k, f), f.x, f.y, f.z); }
-  const T = XX.town; if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) if (!r.hidden && r.id !== 'yunshang' && near(r.x, r.y, r.z)) { const p = townOf(r); if (p) put(L, p, r.x, r.y, r.z); }
+  const T = XX.town; if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) if (!r.hidden && near(r.x, r.y, r.z)) { const p = townOf(r); if (p) put(L, p, r.x, r.y, r.z); }
 };
 function put(L, p, x, y, z) { if (p.st === 'idle') { p.x = x; p.y = y; p.z = z; } else { p.x = p.rx.x; p.y = p.rx.y; p.z = p.rx.z; } L.push(p); }

@@ -58,6 +58,8 @@ const ACT = {
   map: { n: '輿圖', d: 8, m: 1, ...K('map') },
   bag: { n: '行囊', d: 14, m: 1, ...K('bag') },
   saga: { n: '任務錄・追蹤', s: '任務錄', d: 10, m: 1, ...qm('saga') },
+  go: { n: '自動前往任務地點', s: '前往任務', d: -1, m: 1, ...qm('go') },
+  auto: { n: '自動打怪・採集（開關）', s: '自動', d: -1, m: 1, ...qm('auto') },
   pause: { n: '暫歇・設定', d: -1, m: 1, ...K('pause') },
   skillBook: { n: '技能書', d: -1, m: 1, ...K('skillBook') },
   sheet: { n: '角色與加點', s: '角色', d: -1, m: 1, ...K('sheet') },
@@ -321,7 +323,7 @@ XX.drawUI.push(function padShake() { if (!on || typeof HIT === 'undefined') retu
 // 7. menus: which panel is on top, and what can be focused in it
 // =====================================================================================================
 const CS = 'button,a[href],input:not([type=hidden]):not([type=file]),select,textarea,summary,[role=button],[data-a],[data-sel],[data-plot],[data-ins],.xp-nd';
-// k id · q selector (it exists only while open) · ex further elements · tabs LB/RB · sub LT/RT · item focus = select · go the main button of the selected item · x / y extra buttons · back what B does (default: the panel's own close button)
+// k id · q selector (it exists only while open) · ex further elements · tabs LB/RB · sub LT/RT · item focus = select · start where the ring begins, without a press · go the main button of the selected item · x / y extra buttons · back what B does (default: the panel's own close button)
 const esc_ = () => { EV.code = 'Escape'; XX.input('Escape', true, EV); XX.keys.delete('Escape'); };
 const skip = () => { const s = XX.state; esc_(); if (s === 'play' && XX.state === 'paused') XX.ui.close(); };      // Esc on a story card also opens the pause menu
 const RT_ = [
@@ -330,6 +332,12 @@ const RT_ = [
   { k: 'pad', q: '#xpPad.on', tabs: '.pt button', back: () => padClose() },
   { k: 'dan', q: '#xxDan.on', tabs: '.d-t button' },
   // 煉丹、煉器（93-0-craft-kit.js）：對話框、演出、結果各自接手，再來才是整個畫面
+  // 三合升品（93-f-fuse-ui.js）：對話框、演出、照方自動合、挑詞綴、整個畫面
+  { k: 'fuD', q: '#xxFuse.on .ck-dlg.on', back: () => XX.fuseUi.back() },
+  { k: 'fuP', q: '#xxFuse.anim .fu-sk', none: true, ok: () => XX.fuseUi.act('skip', ''), back: () => XX.fuseUi.act('skip', ''), hint: [['@ok', '略過']] },
+  { k: 'fuR', q: '#xxFuse.on .fu-stop', none: true, ok: () => XX.fuseUi.act('stop', ''), back: () => XX.fuseUi.act('stop', ''), hint: [['@ok', '停']] },
+  { k: 'fuC', q: '#xxFuse.pick', tabs: '.fu-part button', start: '.fu-af', x: '.fu-pick .ck-go:not([disabled])', xn: '就這樣', back: () => XX.fuseUi.back() },
+  { k: 'fuse', q: '#xxFuse.on', tabs: '.fu-part button', sub: '.fu-act button', start: '.fu-it', x: '.fu-dk .ck-go:not([disabled])', xn: '合成', y: '.fu-dk [data-a=fill]', yn: '自動放入', yo: 1, back: () => XX.fuseUi.back() },
   { k: 'ckD', q: '.ck.on .ck-dlg.on', back: () => XX.craftKit.live().back() },
   { k: 'ckP', q: '.ck.play .ck-sk', none: true, ok: () => XX.craftKit.live().act('skip', ''), back: () => XX.craftKit.live().act('skip', ''), hint: [['@ok', '略過']] },
   { k: 'ckR', q: '.ck.res .ck-rs', back: () => XX.craftKit.live().back() },
@@ -346,7 +354,7 @@ const RT_ = [
   { k: 'mp', q: '#xxMpPanel.on' },
   { k: 'yh', q: '#xxYh.on' },
   { k: 'eq', q: '#xxEq.on', tabs: '.flt [data-a=flt]', sub: '.xx-sw button', item: '[data-a=item],[data-a=slot]', go: '.dt [data-a=act]:not([disabled])', stage: '.fig' },
-  { k: 'bag', q: '#xxBag.on', tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
+  { k: 'bag', q: '#xxBag.on', own: 1, tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
   { k: 'saga', q: '#xxSaga.on', tabs: 'nav button' },
   { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
@@ -355,6 +363,8 @@ const RT_ = [
   { k: 'hmFr', q: '#hmF.on .rs.on', back: () => XX.home.cook.back() },
   { k: 'hmF', q: '#hmF.on', none: true, raw: () => XX.home.cook.pad(PADQ), back: () => XX.home.cook.back() },      // 看火候：按住 A 添柴
   { k: 'hmK', q: '#hmK.on', tabs: '.kt button', item: '.kc', go: '.ka .xh-btn.pri:not([disabled])', back: () => XX.home.panel.close() },
+  { k: 'hmC', q: '#hmC.on', x: '.un:not([disabled])', xn: '退一段', y: '.ca .go:not([disabled])', yn: '放水', back: () => XX.home.canal.map.close() },      // 挖渠圖：A 接到這塊田
+  { k: 'hmW', q: '#hmW.on', none: true, ok: () => XX.home.canal.skip(), back: () => XX.home.canal.skip(), hint: [['@ok', '略過']] },      // 開渠放水的那一幕
   { k: 'hmU', q: '#hmU.on', none: true, ok: () => XX.home.facSkip(), back: () => XX.home.facSkip(), hint: [['@ok', '略過']] },      // 設施升級的那一幕
   { k: 'hmM', q: '#hmM.on', none: true, ok: () => XX.home.sect.scene.next(), back: () => XX.home.sect.scene.skip(), hint: [['@ok', '往下聽'], ['@no', '略過']] },
   { k: 'sfR', q: '#sfR.on', none: true, ok: () => XX.shifu.rite.next(), back: () => XX.shifu.rite.skip(), hint: [['@ok', '往下聽'], ['@no', '略過']] },      // 拜師大典
@@ -387,6 +397,8 @@ const MEM = {};
 const isOn = e => /(^| )(on|sel|act)( |$)/.test(e.className && e.className.baseVal == null ? e.className : '') || e.getAttribute('aria-selected') === 'true';
 const isText = e => e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|color|file)$/.test(e.type));
 const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+// the X / Y button of the open panel: its own first, and never one that cannot be seen (a closed bag keeps its 「服用」 in the page)
+const own$ = s => { for (const e of root.el.querySelectorAll(s)) if (vis(e)) return e; for (const e of D.querySelectorAll(s)) if (vis(e)) return e; return null; };
 const CLOSE = /^(✕|×|關閉( ?[（(].*)?)$/;
 const isClose = e => e.classList.contains('xh-x') || e.tagName === 'BUTTON' && CLOSE.test(e.textContent.trim());
 // the dots on her face (82-creator.js): A on one is a tap, which brings up its fine sliders in the panel
@@ -412,6 +424,7 @@ function near(L) { if (!box) return L[0] || null; let b = null, bd = 1e9; for (c
 function first(L) {
   if (!L.length) return null; const g = s => L.find(e => e.matches(s));
   if (root.item) { const I = L.filter(e => e.matches(root.item)); if (I.length) return I.find(isOn) || I[0]; }
+  if (root.start && g(root.start)) return g(root.start);      // where the ring begins when a press does something (item would press it at once)
   if (root.k === 'over') return g('[data-a=n]') || g('.pri') || L[0];      // a question that costs something starts on 再想想
   if (root.k === 'xcdlg' && g('[data-a=n]')) return g('[data-a=n]');
   if (root.k === 'title') return g('.first') || g('.xh-mi') || L[0];
@@ -430,7 +443,8 @@ function enter(r, t) {
   if (r.k === 'over' && r.el.id === 'xhHelp') helpBlock();
   if (r.open) try { r.open(); } catch (e) { err('open', e); }
   if (r.map) MP.on = false;
-  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { const e = find(back, L); if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
+  // own: the page was opened for one item, and the remembered tile must not select another
+  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { let e = find(back, L); if (e && r.own && e.matches(r.item)) e = L.find(x => x.matches(r.item) && isOn(x)) || e; if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
 }
 function ensure() {      // the focus survives a redraw: same element, else its twin, else the nearest one
   if (!root || root.none) return; if (cur && cur.isConnected && !cur.disabled && vis(cur)) return;
@@ -503,7 +517,7 @@ function press() {
   if (e.type === 'range') return; if (isDot(e)) { dotTap(e); return; }
   if (e.type === 'color') { const n = parseInt(e.value.slice(1), 16), c = hsl(n >> 16 & 255, n >> 8 & 255, n & 255); e.value = hex(c[0], c[1], c[2] > .72 ? .25 : c[2] + .12); fire(e, 'input'); fire(e, 'change'); return; }
   if (root.item && e.matches(root.item) && root.go) { const g = goBtn(); if (g) { const s = sig; focus(g); fromItem = s; } return; }
-  if (root.k === 'quick' && e.dataset.qm) { QK.from = 1; QK.t = now(); MEM.quick = sig; quickFree(); }      // the tile acts as it does from play
+  if (root.k === 'quick' && e.dataset.qm && !e.dataset.arm) { QK.from = 1; QK.t = now(); MEM.quick = sig; quickFree(); }      // the tile acts as it does from play
   e.click(); if (cur && cur.isConnected && isText(cur)) return; keepLater();
 }
 const keepLater = () => { if (cur && cur.isConnected) keep(); };
@@ -552,9 +566,9 @@ function menu(t) {
     if (root.map) { if (dn(8)) goBack(true); else mapTick(); return; }
     if (dn(4) || dn(5)) { const d = dn(5) ? 1 : -1; if (!(root.tabs && tab(root.tabs, d))) page(d); return; }
     if (dn(6) || dn(7)) { const d = dn(7) ? 1 : -1; if (!(root.sub && tab(root.sub, d))) page(d); return; }
-    if (dn(3) && root.y) { const e = $(root.y); if (e) e.click(); return; }
+    if (dn(3) && root.y) { const e = own$(root.y); if (e) e.click(); return; }
     if (dn(2) && root.go) { const e = goBtn(); if (e) e.click(); return; }
-    if (dn(2) && root.x) { const e = $(root.x); if (e) e.click(); return; }
+    if (dn(2) && root.x) { const e = own$(root.x); if (e) e.click(); return; }
     if (dn(11) && root.r3) { root.r3(); return; }
     if (dn(8)) { if (root.view) root.view(); else goBack(true); return; }
   }
@@ -581,24 +595,22 @@ function qzNodes() {
     i.addEventListener('click', e => { e.stopPropagation(); for (const q of L.children) q.classList.toggle('on', q === i); const r = i.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }); L.appendChild(i); }
   box.appendChild(L);
 }
-// ---- 輿圖: cursor and zoom, by a CSS transform of the finished drawing ----
-const MP = { on: false, z: 1, x: .5, y: .5 };
+// ---- 輿圖: a cursor over the map; view, zoom and names come from XX.mapInk.view (79-map-ink-6-view.js) ----
+const MP = { on: false, x: 0, y: 0 };      // CSS pixels inside the map canvas
 let mc = null;
-function mapGeo() { const W = XX.world || {}, P = S0.player, q = XX.qingming && XX.qingming.inPlain(P.x, P.z) && XX.qingming.mapLayer ? XX.qingming.mapLayer() : null; return q ? { E: (q.x1 - q.x0) / 2, x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 } : { E: W.town ? 336 : 292, x: 0, z: W.town ? -40 : 0 }; }      // the same frame as drawBigMap in 80-hud.js
-function mapHome() { const g = mapGeo(), P = S0.player; MP.x = clamp(.5 - (P.x - g.x) / (2 * g.E), 0, 1); MP.y = clamp(.5 - (P.z - g.z) / (2 * g.E), 0, 1); }
+function mapHome(v, z) { v.home(z); MP.x = v.X(v.me0().x); MP.y = v.Y(v.me0().z); }
 function mapTick() {
-  const c = $('#xhMapP canvas'); if (!c) return; if (!MP.on) { MP.on = true; MP.z = 1; mapHome(); if (!mc) { mc = D.createElement('div'); mc.id = 'xpCur'; body.appendChild(mc); } mc.classList.add('on'); }
-  const zi = V[7] > .2 ? V[7] : 0, zo = V[6] > .2 ? V[6] : 0, rz = Math.abs(SR.y * SR.m) > .3 ? -SR.y * SR.m : 0; MP.z = clamp(MP.z * Math.exp((zi - zo + rz + (B[5] ? 1 : 0) - (B[4] ? 1 : 0)) * dt * 1.8), 1, 4);
-  const dx = ST.m ? ST.x * ST.m : (B[15] ? .6 : 0) - (B[14] ? .6 : 0), dy = ST.m ? ST.y * ST.m : (B[13] ? .6 : 0) - (B[12] ? .6 : 0); MP.x = clamp(MP.x + dx * dt * .6 / MP.z, 0, 1); MP.y = clamp(MP.y + dy * dt * .6 / MP.z, 0, 1); if (dn(3)) { MP.z = Math.max(MP.z, 1.8); mapHome(); }
-  const w = c.offsetWidth, z = MP.z, vx = clamp(MP.x - .5 / z, 0, 1 - 1 / z), vy = clamp(MP.y - .5 / z, 0, 1 - 1 / z);
-  c.style.transformOrigin = '0 0'; c.style.transform = z > 1.001 ? 'translate(' + (-vx * w * z).toFixed(1) + 'px,' + (-vy * w * z).toFixed(1) + 'px) scale(' + z.toFixed(3) + ')' : ''; c.style.clipPath = z > 1.001 ? 'inset(' + (vy * 100).toFixed(3) + '% ' + ((1 - vx - 1 / z) * 100).toFixed(3) + '% ' + ((1 - vy - 1 / z) * 100).toFixed(3) + '% ' + (vx * 100).toFixed(3) + '%)' : '';
-  const r = c.getBoundingClientRect(); mc.style.left = (r.left + MP.x * r.width).toFixed(1) + 'px'; mc.style.top = (r.top + MP.y * r.height).toFixed(1) + 'px';
-  const g = mapGeo(), wx = g.x + (.5 - MP.x) * 2 * g.E, wz = g.z + (.5 - MP.y) * 2 * g.E; let nm = '', bd = 18 / z + 4;
-  const see = (a, x, zz) => { if (!a) return; const d = Math.hypot(x - wx, zz - wz); if (d < bd) { bd = d; nm = a; } };
-  try { for (const m of (XX.townLife && XX.townLife.markers && XX.townLife.markers()) || []) see(m.name, m.x, m.z); const T = XX.world || {}; for (const s of T.sites || []) see(s.name, s.x, s.z); for (const s of (T.town && T.town.sites) || []) see(s.name || s.n, s.x, s.z); if (!nm) { const q = XX.zoneAt(wx, wz); nm = q ? q.name : ''; } } catch (e) { nm = ''; }
-  const P = S0.player, tx = (nm || '山野') + '　' + Math.round(Math.hypot(P.x - wx, P.z - wz)) + ' 步'; if (mc.dataset.t !== tx) mc.dataset.t = tx; mc.classList.toggle('l', MP.x > .75);
+  const c = $('#xhMapP canvas'), v = XX.mapInk && XX.mapInk.view; if (!c || !v || !v.on || !v.f) return; const w = v.W, h = v.H, m = Math.min(w, h) * .2;
+  if (!MP.on) { MP.on = true; v.tip(null); MP.x = clamp(v.X(v.me0().x), 0, w); MP.y = clamp(v.Y(v.me0().z), 0, h); if (!mc) { mc = D.createElement('div'); mc.id = 'xpCur'; body.appendChild(mc); } mc.classList.add('on'); }
+  const zi = V[7] > .2 ? V[7] : 0, zo = V[6] > .2 ? V[6] : 0, rz = Math.abs(SR.y * SR.m) > .3 ? -SR.y * SR.m : 0, q = (zi - zo + rz + (B[5] ? 1 : 0) - (B[4] ? 1 : 0)) * dt * 1.8;
+  if (q) { const wx = v.wx(MP.x), wz = v.wz(MP.y); v.zoomAt(MP.x, MP.y, Math.exp(q)); MP.x = v.X(wx); MP.y = v.Y(wz); }
+  const dx = ST.m ? ST.x * ST.m : (B[15] ? .6 : 0) - (B[14] ? .6 : 0), dy = ST.m ? ST.y * ST.m : (B[13] ? .6 : 0) - (B[12] ? .6 : 0), sp = Math.max(420, Math.min(w, h) * .75) * dt; MP.x += dx * sp; MP.y += dy * sp;
+  const px = MP.x < m && dx < 0 ? m - MP.x : MP.x > w - m && dx > 0 ? w - m - MP.x : 0, py = MP.y < m && dy < 0 ? m - MP.y : MP.y > h - m && dy > 0 ? h - m - MP.y : 0; if (px || py) { const wx = v.wx(MP.x), wz = v.wz(MP.y); v.pan(px, py); MP.x = v.X(wx); MP.y = v.Y(wz); }      // near the edge the paper moves instead of the cursor
+  if (dn(3)) mapHome(v); MP.x = clamp(MP.x, 4, w - 4); MP.y = clamp(MP.y, 4, h - 4);
+  const r = c.getBoundingClientRect(); mc.style.left = (r.left + MP.x).toFixed(1) + 'px'; mc.style.top = (r.top + MP.y).toFixed(1) + 'px';
+  const at = v.at(MP.x, MP.y, 16), P = v.me0(), tx = (at ? at.name + (at.lv ? '　' + at.lv : '') : '山野') + '　' + Math.round(Math.hypot(P.x - v.wx(MP.x), P.z - v.wz(MP.y))) + ' 步'; if (mc.dataset.t !== tx) mc.dataset.t = tx; mc.classList.toggle('l', MP.x > w * .7);
 }
-function mapOff() { MP.on = false; if (mc) mc.classList.remove('on'); const c = $('#xhMapP canvas'); if (c) { c.style.transform = ''; c.style.clipPath = ''; } }
+function mapOff() { MP.on = false; if (mc) mc.classList.remove('on'); }
 
 // =====================================================================================================
 // 8. ring, hint bar
@@ -652,8 +664,8 @@ function ring() {
 const it = (t, l) => '<span class="i">' + (Array.isArray(t) ? t.map(tk).join('') : t === 'map8' ? glyph(8) : tk(t)) + (l ? ' ' + l : '') + '</span>';
 function bar() {
   if (!root || !on || root.raw) { if (br) br.classList.remove('on'); return; }
-  const ye = root.yo ? $(root.y) : null;
-  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && $(root.x) ? 'x' : '') + (root.yo ? ye ? ye.dataset.yn : '-' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
+  const ye = root.yo ? own$(root.y) : null;
+  const tip = cur && cur.title && !/（[A-Z]）|\([A-Z]\)/.test(cur.title) ? cur.title : '', k = root.k + (typing ? 'T' : '') + (cur ? cur.tagName + cur.type : '') + tip + styleOf() + C.swap + !!fromItem + (root.x && own$(root.x) ? 'x' : '') + (root.yo ? ye ? ye.dataset.yn : '-' : '') + (CAP ? 'c' : ''); if (k === barK && br && br.classList.contains('on')) return; barK = k;
   if (!br) { br = D.createElement('div'); br.id = 'xpBar'; body.appendChild(br); }
   let h = tip ? '<em>' + esc(tip) + '</em>' : '';
   if (typing) h += '<span class="i">用鍵盤輸入文字</span>' + it('@no', '完成輸入');
@@ -661,7 +673,7 @@ function bar() {
     const seen = e => root.el.querySelectorAll(e).length > 1;
     if (root.hint) for (const q of root.hint) h += it(q[0], q[1]);
     if (!root.none) { const a = cur && (cur.type === 'range' || cur.type === 'number' || cur.type === 'color' || cur.tagName === 'SELECT'); if (a) h += '<span class="i">' + glyph(14) + glyph(15) + ' 調整</span>'; if (!(cur && cur.type === 'range')) h += it('@ok', isText(cur) ? '輸入' : root.item && cur && cur.matches(root.item) && root.go ? '選定' : '確定'); }
-    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y && (!root.yo || ye)) h += it('@y', ye && ye.dataset.yn || root.yn || ''); if (root.x && $(root.x)) h += it('@x', root.xn);
+    if (root.go && !root.none) h += it('@x', '直接執行'); if (root.y && (!root.yo || ye)) h += it('@y', ye && ye.dataset.yn || root.yn || ''); if (root.x && own$(root.x)) h += it('@x', root.xn);
     if (root.tabs && seen(root.tabs)) h += it(['@lb', '@rb'], '分頁'); if (root.sub && seen(root.sub)) h += it(['@lt', '@rt'], '分類');
     if (!root.none && root.k !== 'xc' && mainScroller()) h += it('@rs', '捲動'); if (root.k !== 'title' && root.k !== 'dead' && root.k !== 'cards') h += it('@no', '返回');
   }
@@ -737,7 +749,7 @@ function helpBlock() {
   const g = $('#xhHelp .gr'); if (!g) return; for (const e of g.querySelectorAll('.xp-h')) e.remove(); const row = (n, k) => '<div class="xp-h"><span>' + esc(n) + '</span><span>' + fmt(k) + '</span></div>', hd = t => '<h4 class="xp-h">' + t + '</h4>';
   g.insertAdjacentHTML('beforeend', hd('行動') + row('移動（輕推慢走・到底奔跑）', '{@ls}') + row('鏡頭・遠近', '{@rs} · {zoom}') + row('跳躍・二段跳・御劍', '{jump} 連按') + row('飛行升・降', '{jump} / {descend}') + row('閃避（無敵）', '{dodge}') + row('互動・交談', '{interact}') + row('打坐回復', '{meditate}') +
     hd('戰鬥') + row('普攻三連', '{attack}') + row('近戰・遠程・增益技', '{melee}{ranged}{buff}') + row('服丹（耗靈石）', '{pill}') + row('鎖定・切換目標', '{lock} · 彈 {@rs}') + row('鏡頭回正（附近無敵人）', '{lock}') +
-    hd('卷宗') + row('快捷選單（所有卷宗・暫歇設定）', '{quick}') + row('輿圖', '{map}') + row('行囊', '{bag}') + row('任務錄', '{saga}') + row('探靈術', '{scan}'));
+    hd('卷宗') + row('快捷選單（所有卷宗・暫歇設定）', '{quick}') + row('輿圖', '{map}') + row('行囊', '{bag}') + row('任務錄', '{saga}') + row('自動前往任務地點', '{go}') + row('自動打怪・採集', '{auto}') + row('探靈術', '{scan}'));
 }
 function setOn(v) {
   if (v === on) return; on = v; body.classList.toggle('xp-pad', v); hintAgain(); mx = my = 0;

@@ -15,11 +15,6 @@
   - 在 `cloudflare/` 執行 `npx wrangler secret put GM_PASSWORD`，再輸入密碼。
 - 權限由伺服器認定：WebSocket 建立時依登入結果標記，之後每個 `gm` 指令都檢查這個標記，客戶端無法自稱 GM。
 
-## 遊戲網頁也由這個 Worker 提供
-- 開 `https://sky.<你的帳號>.workers.dev/` 就是遊戲；`/api/*`、`/ws` 仍是連線後端。
-- 部署時 `copy-site.mjs` 會把倉庫根目錄的 `index.html` 複製進 `public/`（不進版本庫）。只有 `public/` 裡的檔案會公開。
-- 單檔上限 25 MiB。
-
 ## 一鍵部署步驟
 ```bash
 cd cloudflare

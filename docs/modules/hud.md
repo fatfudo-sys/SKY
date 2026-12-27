@@ -13,7 +13,7 @@ other modules is guarded (`XX.combat`, `XX.DB`, `XX.world`, `XX.enemySys` may be
 | Skill bar | `#xhSB` | dodge + melee/ranged/buff + passive; procedural jade-seal icons, conic cooldown sweep, cost, insufficient state, key labels, press flash, tooltips. On touch the slots become the arc round 攻 (see Touch layout). |
 | Target card / boss bar | `#xhTg`, `#xhBoss` | Replace the engine `#tgCard` (hidden). Boss bar from `bossStart/bossPhase/bossEnd` or `XX.enemySys.boss`. |
 | World bars + damage numbers | `#xhCv` canvas | One 2D canvas, pooled floats, no DOM per enemy. |
-| Minimap / big map | `#xhMap`, map panel (M) | 1024² ink-wash layer baked once from `hAt`/`waterH`/`XX.world`. |
+| Minimap / big map | `#xhMap`, map panel (M) | `drawMini` draws the corner map's marks here; the full-screen map page (view, names, legend, gestures) is `XX.mapInk.view` in `79-map-ink-6-view.js`. Painting, marks and label rules: see `inkmap.md`. |
 | Zone banner, level-up, realm cinematic | `#xhMid` | Ink wipe banner (queue); gold variant for level-up; full cinematic for realm breakthrough. |
 | Toasts, prompt, onboarding hints | `#xhTop`, `#xhPrompt`, `#xhHint` | Hints are skippable (「不再提示」) and persisted. |
 | Death screen | `#xhDead` | 「道消」, button 回宗門復活 → `XX.combat.respawn()`. HUD sets `XX.combat.autoRespawn=false`. |
@@ -96,7 +96,7 @@ media rules start with `${NT}` (`:where(body:not(.touch))`, zero specificity).
 
 | Group | Landscape | Portrait |
 |---|---|---|
-| top left | minimap with 北 (tap = map), time, 選單 button, one quest line (tap = 任務錄) | same; the quest line is full width under the minimap |
+| top left | minimap with 北 (tap = map), time, 選單 button, one quest line (tap = 自動前往, hold = 任務錄; nav.md) | same; the quest line is full width under the minimap |
 | home mark | a red house on the minimap and the big map (with its name), from `XX.home.mapSpot()`; the 選單 entry 「洞府」 shows only at home | same |
 | top right | 囊 人 技 圖 煉 with red dots; under it 仙／武 (tap = next focus, shown once 仙道 is open) and the active effects | same |
 | top centre | target bar or boss bar, then `#xtStack` | under the quest line |

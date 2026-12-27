@@ -323,7 +323,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     }
   });
   if (QZ && QZ.paintMap) { const p0 = QZ.paintMap; QZ.paintMap = function (g, sx, sy) { const r = p0.apply(this, arguments);
-    try { for (const id of ['guild', 'zong']) { const v = V[id], m = QZ.mapXY(v.x, v.z), t = '丹・' + v.n; g.font = '700 12px serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(t, m.x * sx, m.y * sy - 14); g.fillStyle = '#9a4a12'; g.fillText(t, m.x * sx, m.y * sy - 14); } } catch (e) { XX.logErr('dan.map', e); }
+    try { for (const id of ['guild', 'zong']) { const v = V[id], m = QZ.mapXY(v.x, v.z), K = XX.mapInk; if (K && K.note) K.note('丹・' + v.n, m.x * sx, m.y * sy, '#8a3f0c', { p: 6, up: true }); } } catch (e) { XX.logErr('dan.map', e); }
     return r; }; }
 
   XX.dan = {

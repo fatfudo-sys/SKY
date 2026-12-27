@@ -1113,9 +1113,9 @@ function* laterWork() {
   try { yield* buildTerrain(); } catch (e) { XX.logErr('qingming:terrain', e); return; } yield;
   try { yield* initGL(); } catch (e) { XX.logErr('qingming:gl', e); return; } yield;
   try { shadowHills(); } catch (e) { XX.logErr('qingming:hills', e); } yield;
-  // what its first frame asks for: overview map, wall skin, river current, the houses round the gate most people arrive at
+  // what its first frame asks for: wall skin, river current, the houses round the gate most people arrive at
   try {
-    yield* mapSteps(); yield; if (XX.cliff && XX.cliff.prepare) yield* XX.cliff.prepare(1); yield; if (XX.water && XX.water.flow) XX.water.flow(1); yield;
+    if (XX.cliff && XX.cliff.prepare) yield* XX.cliff.prepare(1); yield; if (XX.water && XX.water.flow) XX.water.flow(1); yield;
     const K = XX.qzKit, a = spot('qz_market'); if (K && K.on && a) for (let k = 0; k < 400; k++) { K.stream([a.x, a.y + 3, a.z], 3); if (!K.pending) break; yield; }
   } catch (e) { XX.logErr('qingming:warm', e); }
 }
@@ -1123,29 +1123,8 @@ function prepare(ms) { const t0 = performance.now(); let d = false; while (later
 { const tp = XX.teleport; XX.teleport = function (x, z) { if (later && inPlain(x, z)) prepare(); return tp.apply(this, arguments); }; }
 XX.tick.push(function qmPrepare() { if (later && ((S.player && S.player.y < CYW + 10) || S.cam.pos[1] < CYW + 10)) prepare(); });
 
-// 俯瞰圖（小地圖／大地圖用）：方向與遊戲小地圖一致（世界 +x 在左、+z 在上），像素 (i,j) ↔ 世界 (PX1 − i/k, PZ1 − j/k)
-let MAPL = null;
-function mapLayer() { if (!MAPL) for (const g = mapSteps(); !g.next().done;); return MAPL; }
-function* mapSteps() {
-  if (MAPL) return;
-  const n = 512, k = n / (2 * LH), cv = document.createElement('canvas'); cv.width = cv.height = n;
-  const g = cv.getContext('2d'), img = g.createImageData(n, n), d = img.data;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (!i && !(j & 15)) yield;
-    const x = PX1 - (i + .5) / k, z = PZ1 - (j + .5) / k, u = OX - x, v = z - OZ, h = hv(u, v), o = (j * n + i) * 4;
-    const gi = clamp(Math.round((u + LH) / 2), 0, GN - 1), gj = clamp(Math.round((v + LH) / 2), 0, GN - 1);
-    let c;
-    if (h < -.05 && qmDeck(u, v) < -1e8) c = [.46, .66, .69];
-    else {
-      const e = 2, sx = hv(u + e, v) - hv(u - e, v), sz = hv(u, v + e) - hv(u, v - e), ny = 1 / Math.hypot(sx / (2 * e), 1, sz / (2 * e));
-      c = groundCol(u, v, h, ny, gj * GN + gi);
-      const shade = clamp(1 + (sx - sz) * .06, .72, 1.18); c = [c[0] * shade, c[1] * shade, c[2] * shade];
-      if (QM.OCC.has(QM.occKey(u, v)) && Math.abs(u) < 480 && Math.abs(v) < 400 && h < QG + 6) c = mixc(c, [.45, .38, .32], .45);
-    }
-    d[o] = clamp(c[0] * 255, 0, 255); d[o + 1] = clamp(c[1] * 255, 0, 255); d[o + 2] = clamp(c[2] * 255, 0, 255); d[o + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  MAPL = { cv, k, x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 };
-}
+// 大地圖的範圍（圖面由 79-map-ink-*.js 畫）：世界 +x 在左、+z 在上
+const MAPL = { x0: PX0, x1: PX1, z0: PZ0, z1: PZ1 }, mapLayer = () => MAPL;
 // spot → world placement (for travel / objectives)
 function spot(id) { const s = SPOTS_Q[id]; if (!s) return null; const y = qHAt(s.x, s.z) + OY; return { id, name: s.name, x: OX - s.x, z: s.z + OZ, y, yaw: -(s.yaw || 0), r: s.r || 40, safe: !!s.safe, pad: s.padRef || null, arrive: s.arrive || null, arena: s.arena || null, avoid: s.avoid || null, local: { x: s.x, z: s.z } }; }
 XX.qingming = {
@@ -1154,7 +1133,7 @@ XX.qingming = {
   occupied: (x, z) => QM.OCC.has(QM.occKey(OX - x, z - OZ)), road: (x, z) => { const u = OX - x, v = z - OZ, i = clamp(Math.round((u + LH) / 2), 0, GN - 1), j = clamp(Math.round((v + LH) / 2), 0, GN - 1); return RD[j * GN + i]; },
   blocked: (x, z, y, r) => QM.blocked(OX - x, z - OZ, (y == null ? hAt(x, z) : y) - OY, r || .4),
   city: () => { const c = QM.CITY(); return { x0: OX - c.x1, x1: OX - c.x0, z0: c.z0 + OZ, z1: c.z1 + OZ }; },
-  mapLayer, prepare: () => prepare(), get prepared() { return !later; },
+  mapLayer, trees: QTREES, prepare: () => prepare(), get prepared() { return !later; },
   treeNear: (x, z, r) => { const u = OX - x, v = z - OZ, r2 = r * r; for (const t of QTREES) if ((t.x - u) ** 2 + (t.z - v) ** 2 < r2) return true; return false; },
   stats: () => ({ built, cpuMs: CPU_MS, glMs: G.buildMs, tris: TER ? TER.n / 3 : 0, scene: QM.STAT() ? QM.STAT().data.length / 10 : 0, trees: QTREES.length, agents: QM.AG().length, drawn: G.stats }),
   go(id) { const s = spot(id); if (!s) return false; const a = s.arrive || s; XX.teleport(a.x, a.z, s.yaw, qHAt(OX - a.x, a.z - OZ) + OY + .2); return true; }

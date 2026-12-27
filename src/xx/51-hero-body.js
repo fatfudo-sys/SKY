@@ -308,7 +308,7 @@ XX.on('playerHit', (left, o) => {
 const free = () => av && HERO.ready && !PL.dead && !P.air && !P.fly && !P.swim && !(P.dodge > 0) && !(P.atk > 0) && !(PL.castLock > 0), calm = () => free() && Math.hypot(P.vx, P.vz) < 1.2, turnTo = (x, z) => { if (isFinite(x) && isFinite(z) && Math.hypot(x - P.x, z - P.z) > .3) P.yaw = Math.atan2(x - P.x, z - P.z); };
 XX.on('gatherXp', g => { if (!g || !free()) return; const m = g.meta || {}; if (calm()) turnTo(m.x, m.z);      /* 跑著經過時邊跑邊採：只動上半身 */ const pond = isFinite(m.x) && waterH(m.x, m.z) > hAt(m.x, m.z) + .05; play(g.src === 'rock' ? 'mine' : g.src === 'tree' ? 'chop' : g.src === 'node' ? (pond ? 'fish' : 'gather') : 'gather', { hold: .3 }); });
 XX.on('rockProspect', r => { if (r && ONE.k === 'mine') turnTo(r.x, r.z); }); XX.on('treeTrain', r => { if (r && ONE.k === 'chop') turnTo(r.x, r.z); });
-for (const e of ['farmHarvest']) XX.on(e, () => { if (calm() && !ONE.act) play('gather', { hold: .3 }); });
+for (const e of ['farmHarvest']) XX.on(e, r => { if (!(r && r.puppet) && calm() && !ONE.act) play('gather', { hold: .3 }); });
 for (const e of ['townTalk', 'peopleTalk']) XX.on(e, () => { E.talkT = T0() + 600; E.talk0 = T0(); });
 XX.on('levelup', () => { if (calm() && !(ONE.act && !ONE.act.free) && !(XX.enemySys && XX.enemySys.inCombat > 0)) play('triumph', { hold: .6 }); });
 
@@ -596,7 +596,7 @@ XX.hasClips = () => HERO.ready;
 // 9. 場上其他精緻人物。這裡只管「做一副、畫一副、收一副」；誰在什麼時候出現由 49-fine-people.js 決定
 //    一位 g：{ av, scene, x, y, z（腳底）, on, k 0..1（網點淡入）, amb（室內燈光下的天光，可省）, flash [r,g,b,強度], vis, studio }
 // =====================================================================================================
-const GS = HERO.guests = { list: [], tmp: [], budget: 3, busy: false, awake: false, tick: null,
+const GS = HERO.guests = { hero: () => av, list: [], tmp: [], budget: 3, busy: false, awake: false, tick: null,
   /** 另做一位。o：{ look, weapon（省略＝空手）, level, stopIf, progress }；主角要換裝時會讓路，回傳 null（之後再試） */
   make: o => serial(async () => {
     const off = () => dead || !!lookQ || swapping || mdlWant > 0 || !!(o.stopIf && o.stopIf()); if (!HERO.ready || off()) return null; GS.busy = true; const t0 = now(), n0 = FRAME_N, f0 = LY.setSlice(GS.budget); let a = null;
@@ -615,5 +615,13 @@ async function rehearse(g) {
   a.object.traverse(o => { if (o.material && o.geometry) L.push([o, o.layers.mask]); }); g.k = 1e-5; await frame();
   try { for (let i = 0; i < L.length && !dead; i += 3) { L.forEach(([o, m], j) => { o.layers.mask = j >= i && j < i + 3 ? m : 0; }); put(); g.on = true; await drawn(); } } finally { g.on = false; g.k = 1; for (const [o, m] of L) o.layers.mask = m; }
 }
-function guestShadow(c) { if (!HERO.ready || dead || HERO.studio || c.i !== 0 && !(XX.interior && XX.interior.active)) return; for (const g of GS.list) if (g.on && g.k > .65 && c.vis(g.x, g.y + .9, g.z, 1.3)) whole1(g, () => { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); }); }
+function guestShadow(c) { if (!HERO.ready || dead || HERO.studio || c.i !== 0 && !(XX.interior && XX.interior.active)) return; for (const g of GS.list) if (g.on && g.k > .65 && c.vis(g.x, g.y + .9, g.z, 1.3)) { const late = lagging(g); try { whole1(g, () => { feed(null, 0); into('shadow', SM.fbs[SM.cur.slot], SM.size, SM.size, 4, I4, VP, HS.shadow); }); } finally { if (late) { g.lagOn = false; R.frameToken = FRAME_N; } } } }
+/** 慢半拍的影子（體格寫了 lag 秒數的人：血煞真人）：骨架留一小串過去的矩陣，畫投影時換上 lag 秒前的那一份，畫完再換回來。一個人、每幀多傳一次骨骼貼圖 */
+function lagging(g) {
+  const rig = g.av.fairy.rig, sec = rig.form && rig.form.lag, sk = rig.skeleton; if (!sec || !sk) return false;
+  if (g.lagOf !== sk) { g.lagOf = sk; const Q = g.lagQ = [], up = sk.update; sk.update = function () {
+    if (g.lagOn) { const t = now() / 1e3 - sec, M = this.boneMatrices; let i = 0; while (i < Q.length - 2 && Q[i + 1].t < t) i++; const a = Q[i], b = Q[i + 1] || a, f = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1); for (let j = 0; j < M.length; j++) M[j] = a.m[j] + (b.m[j] - a.m[j]) * f; return; }
+    up.call(this); const t = now() / 1e3, z = Q[Q.length - 1]; if (z && (t < z.t || t - z.t > 1.2)) Q.length = 0; else if (z && t - z.t < .03) return; Q.push({ t, m: Q.length > 2 && Q[1].t < t - sec - .1 ? (r => (r.set(this.boneMatrices), r))(Q.shift().m) : this.boneMatrices.slice() }); }; }
+  if (g.lagQ.length < 2 || now() / 1e3 - g.lagQ[g.lagQ.length - 1].t > 1.2) return false; R.frameToken = FRAME_N + .5; return g.lagOn = true;
+}
 guestShadow.interior = true; XX.reg('drawShadow', guestShadow, 'fine:shadow');

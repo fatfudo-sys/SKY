@@ -203,7 +203,7 @@ function syncFigs() {
   for (const f of FIGS) {
     try {
       if (XX.fine && XX.fine.owns(f)) { if (f.figB != null) { fig.remove(f.figB); f.figB = null; } f.hide = !!f.gone; continue; }      // 有名有姓的精緻人物：遠看的人偶與近看的模型都交給 48／49
-      if (f.figB == null) { f.figB = fig.add({ who: f.who || f.name || '', look: f.look, x: f.x, y: f.y, z: f.z, yaw: f.yaw, anim: animId(f), animT: 0, scale: f.sc || 1 }); f.hide = f.figB != null; f._an = -1; }
+      if (f.figB == null) { f.figB = fig.add({ who: f.who || f.name || '~' + Math.abs(Math.round(f.x * 7) * 31 + Math.round(f.z * 7) * 17) % 4, look: f.look, x: f.x, y: f.y, z: f.z, yaw: f.yaw, anim: animId(f), animT: 0, scale: f.sc || 1 }); f.hide = f.figB != null; f._an = -1; }
       if (f.figB == null) continue;
       const an = animId(f); if (an !== f._an) { f._an = an; f._anT = now(); }
       const fl = clamp(1 - (now() - (f.hitT || -9)) / .16, 0, 1);
@@ -466,6 +466,8 @@ function lose() {
   try { if (XX.ui && XX.ui.fade) XX.ui.fade(1100, mid); else mid(); } catch (e) { mid(); }
   return true;
 }
+// giving up: the same path as being beaten. 卷幕張著走不出去，所以選單裡要有這一條路
+function giveUp() { if (!DUEL || DUEL.losing || PL.dead || DUEL.rivals.every(r => r.yielded)) return false; DUEL.losing = true; toast('你收劍認輸。'); return lose(); }
 // the death guard (60-combat §6.4): a lethal hit inside a rival duel knocks the player back instead
 C.deathGuard = function (o) {
   if (!DUEL || PL.dead) return false;
@@ -939,7 +941,7 @@ function startCustomRing(def, opts) {
   e.ring = true; e.noExp = !!opts.noExp; e.elite = true;
   if (opts.extraKit) e.kit = e.kit.concat(opts.extraKit);
   XX.teleport(rg.x, rg.z - 3.5, 0);
-  DUEL = { kind: 'ring', land: null, rivals: [e], t0: now(), tokens: 1, custom: true, onWin: opts.onWin, onLose: opts.onLose, outT: 0 };
+  DUEL = { kind: 'ring', land: null, rivals: [e], t0: now(), tokens: 1, custom: true, onWin: opts.onWin, onLose: opts.onLose, outT: 0, curtain: opts.curtain };
   e.state = 'challenge'; e.stT = 0; e.pose = 'bow';
   const b = B(); try { b && b.ring && b.ring.active && b.ring.active(true); } catch (er) { /* B */ }
   banner(opts.banner || '內門大比', (def.title ? def.title + '　' : '') + def.name, 'gold');
@@ -960,7 +962,7 @@ function startCustomDuel(defs, opts) {
     e.state = 'challenge'; e.stT = 0; e.pose = 'bow';
     return e;
   });
-  DUEL = { kind: 'ch1', land: null, arena: ar, rivals: rs, t0: now(), tokens: opts.tokens || (rs.length > 1 ? 2 : 1), custom: true, retreat: opts.retreat || null, onWin: opts.onWin, onLose: opts.onLose };
+  DUEL = { kind: 'ch1', land: null, arena: ar, rivals: rs, t0: now(), tokens: opts.tokens || (rs.length > 1 ? 2 : 1), custom: true, retreat: opts.retreat || null, onWin: opts.onWin, onLose: opts.onLose, curtain: opts.curtain };
   if (opts.banner) banner(opts.banner[0], opts.banner[1], 'gold');
   if (rs[0] && rs[0].rd.ch) bark(rs[0], rs[0].rd.ch);
   if (rs[0] && rs[0].named) { rs[0].bossOn = true; XX.emit('bossStart', rs[0]); }
@@ -1021,6 +1023,7 @@ const API = XX.route.life = {
   get state() { return RS; },
   stage: () => RS.stage, cleared: id => !!RS.cleared[id], clearedCount, duel: () => DUEL ? { kind: DUEL.kind, land: DUEL.land ? DUEL.land.id : null, rivals: DUEL.rivals.map(e => ({ name: e.name, hp: Math.round(e.hp), hpMax: e.hpMax, state: e.state, yielded: e.yielded })) } : null,
   trial: () => ({ next: RS.stage === 'plaza' ? trialNext() : null, root: RS.root, heart: RS.heart, trials: Object.assign({}, RS.trials) }),
+  giveUp, duelNow: () => DUEL,      // [97-a-duelring] the live duel itself, no copy: read only
   quest, register, begin, hud, rivals: () => RIV, roster: ROSTER, kits: KITS, tune: RT, setStage, joined, trail: TRAIL, fixPos, validAt,
   startCustomRing, startCustomDuel, endCustomDuel,
   respawnSpots: { camp: { x: CAMP.x + 2, z: CAMP.z - 2, yaw: Math.atan2(FOOT.x - CAMP.x, FOOT.z - CAMP.z) }, shrine: { x: -176, z: -92, yaw: -2.2 } },

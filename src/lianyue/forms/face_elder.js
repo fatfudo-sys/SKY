@@ -24,6 +24,6 @@ export const FACES_E = {
 /** 眼瞼鬆：上緣往下蓋、眼尾垂一點 */
 const hood = (e, w) => { const sg = (x) => Math.max(0, (x - 4) / 18), d = (r, k) => r.map(([x, y]) => [x, y - k * sg(x) * w]); return { ...e, CO: e.CO - 1.5 * sg(e.XO) * w, up: d(e.up, 1.5), lo: d(e.lo, 1.5) }; };
 export const elderFace = (sex, sel = {}) => {
-  const T = FACES_E[sel.type] || FACES_E[sex === 'm' ? 'e_kind' : 'e_fortune'], w = sex === 'm' ? 1 : 0.7, t = sex === 'm' ? T : { ...T, beard: 'h_none', brow: { b_flame: 'b_flying', b_heavy: 'b_sword', b_long: 'b_worry' }[T.brow] || T.brow, mark: undefined, chin: Math.max(1.10, 1 + (T.chin - 1) * 0.65), jaw: 1 + (T.jaw - 1) * 0.65, nose: { n_lion: 'n_broad', n_broad: 'n_straight' }[T.nose] || T.nose };
+  const T = (sel.type?.shape ? sel.type : FACES_E[sel.type]) || FACES_E[sex === 'm' ? 'e_kind' : 'e_fortune'], w = sex === 'm' ? 1 : 0.7, t = sex === 'm' ? T : { ...T, beard: 'h_none', brow: { b_flame: 'b_flying', b_heavy: 'b_sword', b_long: 'b_worry' }[T.brow] || T.brow, mark: undefined, chin: Math.max(1.10, 1 + (T.chin - 1) * 0.65), jaw: 1 + (T.jaw - 1) * 0.65, nose: { n_lion: 'n_broad', n_broad: 'n_straight' }[T.nose] || T.nose };
   const s = faceSpec(BASE[sex], t, { ...sel, ...(sex === 'f' && { beard: undefined }) }, sex, sex === 'm' ? 0.80 : 0.82, sex === 'm' ? 2.4 : 0); return pack({ ...s, calm: T.calm, eye: hood(s.eye, w) });
 };

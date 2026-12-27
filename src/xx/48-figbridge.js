@@ -22,11 +22,18 @@
     return A[p] !== undefined ? A[p] : NUM[p] !== undefined ? NUM[p] : A.idle;
   }
   const lim = (e, D) => XX.fine && XX.fine.owns(e) ? 130 : D;      // 有名有姓的人物從遠到近都由這裡畫（87 不再替他們另做人偶）
-  const kidK = l => /(^|,)(kid|boy)(,|$)/.test(l || '') ? 1.22 : 1;
+  const kidK = l => /(^|,)(kid|boy|girl)(,|$)/.test(l || '') ? 1.22 : 1;
   const lookOf = r => { let l = r.look || ''; if (r.anim === 'fish' && !/rod/.test(l)) l += ',rod'; return l; };
   function drop(o) { const R = REC.get(o); if (!R) return; const f = FIG(); if (f) f.remove(R.id); REC.delete(o); o._v2 = false; }
   let selT = 0;
   const human = e => e && e.T && e.T.model === 'human' && !e.figB && !e.noV2;
+  // 沒有名字的路人與敵眾：每人一個固定的種子（敵人用自己的 seed，站著的人用第一次出現的位置），四種長相；九公尺內已經有同一張臉就換下一種。選定後跟著這個人不變。
+  const CW = new WeakMap();
+  function crowd(o, look) {
+    let w = CW.get(o); if (w) return w; const b = o.kind || '~'; let v = o.kind ? (o.seed * 4) | 0 : Math.abs(Math.round(o.x * 7) * 31 + Math.round(o.z * 7) * 17) % 4;
+    for (let i = 0; i < 4; i++, v++) { w = b + v % 4; let hit = false; for (const [q, R] of REC) if (R.cw === w && R.look === look && hyp(q.x - o.x, q.z - o.z) < 9) { hit = true; break; } if (!hit) break; }
+    CW.set(o, w); return w;
+  }
   function select() {
     const F = FIG(), ES = XX.enemySys, T = XX.town, IN = XX.interior && XX.interior.active, cam = IN ? [S.player.x, 0, S.player.z] : S.cam.pos; if (!F) { for (const o of [...REC.keys()]) drop(o); return; }
     const low = typeof qName === 'string' && qName === 'low', D = low ? CFG.distLow : CFG.dist, DT = low ? CFG.townLow : CFG.town;
@@ -36,23 +43,33 @@
       for (const e of ES.figures) if (human(e) && !e.hide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
       for (const e of XX.enemies || []) if (human(e) && !e.hide) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
     }
-    if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.up !== undefined || r.id === 'yunshang') continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
+    if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.up !== undefined) continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
     CAND.sort((a, b) => a.d - b.d);
     const n = Math.max(6, XX.route.build.cfg.figMax || 48);      // only a list of candidates, the same length on every quality: 47 figDraw draws the nearest F.max() of all figures in view, so the budget holds; a shorter list left people nearby as block figures
     CAND.length = Math.min(CAND.length, n);
     const keep = new Set(); for (const c of CAND) keep.add(c.o);
     for (const o of [...REC.keys()]) if (!keep.has(o)) drop(o);
     for (const c of CAND) {
-      if (REC.has(c.o)) continue; const o = c.o, fid = XX.fine ? XX.fine.idOf(o, c.town) : null, fw = fid && XX.fine.farKey(fid), isF = !!fw, look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = isF ? 1 : (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
-      const who = isF ? fw : c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || (o.kind ? o.kind + ((o.seed * 4) | 0) : '');
-      REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, fine: fid, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
+      if (REC.has(c.o)) continue; const o = c.o, gz = o.guise && !(XX.fine && XX.fine.reg[o.guise]) ? o.guise : null, fid = XX.fine ? XX.fine.idOf(o, c.town) : null, fw = fid && XX.fine.farKey(fid), isF = !!fw, look = c.town ? lookOf(o) : (o.look || (o.T && o.T.look) || 'man,grey'), sc = isF ? 1 : (c.town ? o.scale || 1 : o.sc || 1) * (kidK(look) > 1 && (o.scale || o.sc || 1) < .95 ? 1.22 : 1);
+      const who = isF ? fw : gz ? gz : c.town && /^(孩童|洗衣婦|武館弟子|下棋老者|茶客|艄公)$/.test(o.name) ? o.id : o.who || o.name || crowd(o, look);
+      REC.set(o, { id: F.add({ who, look, x: o.x, y: o.y, z: o.z, yaw: o.yaw, scale: sc, v2only: true, vis: false }), town: c.town, fine: fid, guise: o.guise, dup: false, look, an: -1, anT: 0, sc, name: o.name, sp: { x: 0, y: 0, z: 0, yaw: 0, anim: 0, animT: 0, hit: 0, alpha: 1, head: 0, vis: true, cmb: 0, glow: null } });
+      if (!isF && !o.who && !o.name) REC.get(o).cw = who;
     }
+    one();
+  }
+  // 一個人只有一個身體（最後一道）：同名的精緻人物同時有兩位在場，留最要緊的（切磋對手＞同行＞劇情＞平常，再比遠近），其餘先不畫
+  const TOP = new Map(), far2 = o => (o.x - S.player.x) ** 2 + (o.z - S.player.z) ** 2 + 4 * (o.y - S.player.y) ** 2;
+  function one() {
+    TOP.clear(); const rank = XX.lovers && XX.lovers.rank || (() => 0);
+    for (const [o, R] of REC) { R.dup = false; if (!R.fine || o.hide || o.dead) continue; const n = XX.fine.reg[R.fine].name, v = rank(o) * 1e6 - far2(o) - (R.dup0 ? 9 : 0), t = TOP.get(n); if (!t) TOP.set(n, { R, v }); else if (v > t.v) { t.R.dup = true; t.R = R; t.v = v; } else R.dup = true; }
+    for (const R of REC.values()) R.dup0 = R.dup;
   }
   function sync() {
     const F = FIG(), K = XX.figKit; if (!F || !K || !K.ok || !K.ready) { if (REC.size) for (const [o] of REC) o._v2 = false; return; }
     const now = XX.time || 0, TT = XX.enemySys && XX.enemySys.tune, dieT = TT && TT.dieT || 1.35, spT = TT && TT.spawnT || .7; let nd = 1e9, nk = null;
     for (const [o, R] of REC) {
       if (o.dead && !R.town) { drop(o); continue; }
+      if (o.guise !== R.guise || R.fine && !R.town && !o.fineId && !o.guise && XX.fine.turned(o, R.fine)) { drop(o); continue; }      // 同一個名字換了個人（冒牌與本尊）：重新登記
       const f = F.get(R.id); if (!f) { REC.delete(o); o._v2 = false; continue; }
       const nm = R.town ? R.look : o.look; if (nm && nm !== R.look) { drop(o); continue; }          // changed clothes: comes back next selection
       const ok = !!(f.fk && K.isBaked(f.fk.key)), sp = R.sp;
@@ -60,17 +77,18 @@
       let an, yaw = o.yaw, head = 0, al = 1, y = o.y, vis = !o.hide;
       if (R.town) { const s = XX.town.folkPose(o); an = s.an; yaw = s.yaw; head = s.head; vis = s.vis && !o.hidden; }
       else {
-        an = anim(o); y += o.air || 0; head = o.head || 0;
+        an = anim(o); if (an === A.guard && R.fine && XX.fine.atEase(R.fine, o)) an = A.idle; y += o.air || 0; head = o.head || 0;
         if (o.dieT > 0) { al = 1 - clamp(o.dieT / dieT, 0, 1); an = A.sitDef; } else if (now - o.bornT < spT) al = clamp((now - o.bornT) / spT, .05, 1);
       }
+      if (R.dup) vis = false;
       if (o.fade !== undefined) al = clamp(o.fade, 0, 1);      // the caller fades the figure itself (the hero's stand-in)
       if (an !== R.an) { R.an = an; R.anT = now; }
-      sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.alpha = al; sp.vis = vis && ok;
+      sp.x = o.x; sp.y = y; sp.z = o.z; sp.yaw = yaw; sp.anim = an; sp.animT = now - R.anT; sp.head = head; sp.sip = o.sip || 0; sp.alpha = al; sp.vis = vis && ok;
       sp.hit = R.town ? 0 : clamp(1 - (now - (o.hitT || -9)) / .16, 0, 1); sp.cmb = o.state === 'duel' || o.aggro ? 1 : 0;
       sp.glow = o.frozen ? ICE : o.glowCol || (!R.fine && (o.boss || o.elite) ? RED : null);
       if (o.rx) XX.react.poseFig(o.rx, R, sp, now, f); else R.rxs = null;      // startled, fleeing, on guard: 99-zq-react-2-pose.js places and poses the body, the owner's fields stay
       let full = false; if (R.fine) { const k = XX.fine.cover(o); sp.vis0 = vis; sp.al0 = al; full = k >= 1; if (full) sp.vis = false; else if (k > 0) sp.alpha = al * (1 - k); }      // 精緻模型（49）正蓋在上面：人偶照網點退場，全蓋住就不畫
-      F.set(R.id, sp); o._v2 = (ok || full) && vis;
+      F.set(R.id, sp); o._v2 = R.dup || (ok || full) && vis;
     }
     if (nk) K.bake(nk, true);      // the nearest one waiting is baked next
   }
