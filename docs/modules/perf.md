@@ -16,6 +16,84 @@ really rendered → the output size, MSAA, HDR, quality, governor rung, GPU name
 - Place: bottom left; with touch controls small, in the middle under the prompts (`place()`). Below 900 px of height the small form is used.
 - `XX.gpuProf.set(true|false)`, `.on()`, `.supported`, `.read()` (last second as an object).
 
+## 極：解鎖 (`XX.ultra()`, 2026-12)
+
+When the player **chose 極 by hand**, frame rate does not matter: nothing lowers the picture at run time. `XX.ultra()` is that switch and the only question a module has to ask:
+true = quality `ultra` and `XX.qualityAuto` is not true. 自動 never reaches it (it starts at the boot level, 中 or 低). A stored choice 極 from an old save gets it too.
+低, 中 and 高 must not change: a new value goes behind `XX.ultra()` or into the `ultra` column of a table, never into a shared constant.
+
+What the engine does with it (`ULT`, `ultra`, `ultSync`, `ultD`, `ultMsaa` in `src/engine.html`):
+
+- **Governor off for good**: `ultSync` keeps `AQ.on` false and rung 0, so all of `AQ.on && …`, `AQ.lvl`, `AQ.lod`, `AQ.grass`, `XL.on()`, `XL.k()` read "full" without a test of their own. `XX.setAuto`, `aqApply` and `aqRung`
+  cannot move it either. The player's own 動態解析度 is remembered (`ULT.auto`, `autoState().want`) and works again as soon as another level is chosen. The hint that offers 低 cannot appear.
+- **Size** (`ultD`, no `PX_BUDGET`): every real pixel of the screen (device pixel ratio up to 2.25, phones too), 1.5 × as many per side where that stays below 2 per CSS pixel and `ULT.px` (8.9 M, about 4K). `ULT.pxHand` (14.8 M, 5K) is the
+  ceiling of the plain screen grid and of 算繪解析度 above 100 %. Always within `MAX_TEXTURE_SIZE`, `MAX_RENDERBUFFER_SIZE`, `MAX_VIEWPORT_DIMS`.
+
+  | screen (CSS × ratio) | before (R0) | now |
+  |-|-|-|
+  | 1920×1080 × 1 | 2880×1620 | 2880×1620 |
+  | 2560×1440 × 1 | 3840×2160 | 3840×2160 |
+  | 1536×864 × 1.25 | 2880×1620 | 2880×1620 |
+  | 2048×1152 × 1.25 | 3072×1728 | 3840×2160 |
+  | 1920×1080 × 2 (4K) | 3000×1687 | 3840×2160 |
+  | 2560×1440 × 1.5 (4K) | 3840×2160 | 3840×2160 |
+  | 2560×1440 × 2 (5K) | 3840×2160 | 5120×2880, MSAA 4 |
+  | 3840×2160 × 1 | 5760×3240 (18.7 M pixels: nothing limited it) | 3840×2160 |
+  | 915×412 × 3.5 (phone) | 2058×927 | 2058×927 |
+
+- **Set by hand still counts**: 算繪解析度 is exact at 極 (100 % = the table, 150 % only exists here), 升頻 works as at other levels, without the budget.
+- **MSAA 8** where the device offers it and colour + depth stay within `ULT.ms` (560 MB: up to 5.8 M pixels in HDR), else 4. If the driver refuses the memory, it falls back to 4 once (`ULT.msaa`).
+- **Mirror** at one pixel per real screen pixel (`AQ.reflDiv` 1; before: half of the CSS size). The mirror of the realm lakes likewise.
+- **Shadows**: near and mid map every frame; a new far copy takes a third of the frames.
+- **Driver watchdog**: Windows resets a driver when one packet of work takes about 2 s. While frames take longer than 80 ms, `gpm()` flushes at every pass boundary (`ULT.heavy`): the frame reaches the driver in about 20 pieces. No picture change.
+  A lost context at 極 offers 高 at the first loss (84-ctxlost.js), the other levels from the second on.
+- Settings: at 極 the row 動態解析度 is replaced by a line that says 極 does not lower itself. The first time 極 is chosen (or an old save enters play with it) one line says what it needs (`SET.ultraNote`).
+
+Stills: `tools/look.mjs --quality ultra` draws exactly this level (nothing sets `XX.qualityAuto` there).
+
+### Where the levels branch, and what 極 has
+
+"=" means 極 is no better than 高. Values: 低 / 中 / 高 / 極. Everything that only tests `AQ.*` is full at 極 and is not listed.
+
+| place | what | 低 / 中 / 高 / 極 |
+|-|-|-|
+| `QUALITY` engine | grass spacing m · rings m · blade width | .20/.13/.10/.075 · to 70/100/130/160 · .08/.063/.055/.048 |
+| `SMQ` engine | shadow map size · half extents · terrain shade | 1024/1536/2048/**2048 =** · 38 / 15-48-170 / 14-50-200 / 14-54-220 · –/256/512/1024 |
+| `SM.uP.y` (`q`) engine | filter kind | 0/1/2/**2 =** (6 blocker + 16 taps) |
+| `uSSRSteps` engine | water screen-space steps | 0/0/10/18 |
+| `RQ` engine | ripple grid, caustic taps | **all the same at R0** (256, 5 taps, 2 layers) |
+| `AQ_LV` engine | falls' mist, water weeds, ripples | **=** (one full value) |
+| `renderReflection` engine | rocks to 60 m, small trees' bias × .5, no MSAA | **=** apart from the size |
+| 11-matlib-rt `wantRes`, `q` | material tiles px · detail | 0/256/512/**512 =** · 0/1/2/**2 =** ; anisotropy 8 |
+| 06-matlib | parallax to 2.8–4.8 tiles, normals to 34–52 tiles | **=** |
+| 31-cliff `TIER` | split distances · cells | – / 0-25-72 / 18-45-114 / 31-86-215 · 260/420/700 |
+| 31-trees-gl `RES`, `LOD.bias`, `SH` | leaf atlas / impostor px · distance · shadow cards | 384-64/512-96/1024-128/**1024**-160 · .78/.9/1/1.25 · **=**; leaf anisotropy 4 |
+| 31-trees-gl `gather`, `drawGrass` | level choice counts at most 1440 lines of the picture | **=** |
+| 32-grass `TIER` | density · near ring · reach · width | – / 420-4-100 / 760-4.5-135 / 1200-5-165 |
+| 32-stones `LS.far`, plants `k` | small stones m · cliff plants | –/20/36/48 (cap 3000) · –/.6/1/1.2; shadow near level only |
+| 32-undergrowth `DIST`, `DENS` | reach · density | 0/.62/1/1.12 · 0/.55/1/**1 =** |
+| 33-waterplants `q` · 33-water fish | density · fish within 16 m | .4/.7/1/**1 =** · none/=/=/**=** |
+| 35-atmo `A.quality` | cloud sea, sprites | 0/1/2/3 (little uses 3) |
+| 36-post `AO_T`, shafts, `LEVELS`, waves | AO slices-steps-contact at ½ size · shaft steps at ¼ size · bloom levels | – / 1-4-0 / 2-4-8 / 2-5-10 · –/–/14/18 · 3/4/5/6 |
+| 36-sky `TIERS` | sky map px, steps, light steps | 640-36-3 / 1024-60-4 / 1408-96-5 / 1664-120-6; star map **=** |
+| 40-arch, 44-townshade, 45-town, 47-route-build `qTier` / `tier` / `qTierT` | halls, town, road: detail distances, pools, folk | 0/1/2/**2 =**: no fourth step anywhere; folk 90 m, road figures 48 within the same distance |
+| 46-figures `lodNear`, `lodMid`, `nearMax` | townsfolk | 8/10/12/**12 =** · 35 · 3/4/6/**6 =** |
+| 48-figbridge `CFG` | folk drawn to m | 55/88/88/**88 =** |
+| 49-fine-people `q` | fine people at once · cache · level | 1/1/2/3 · 2/3/4/5 · low/low/low/med |
+| lianyue `LEVELS` (51-hero-body `level`) | heroine: error m · textures · fringe taps · mask | .0036/.0024/.0013/.0007 · .5/.5/.7/1 · 1/4/5/9 · 256/384/384/512; `outline`, `hz` 120, `iter` 2 **=** |
+| 50-player `qScale` · 60-combat `pq` · 70-enemies `q` | particles | .55/.8/1/**1 =** · .5/.8/1/1.2 · .5/1/1/**1 =** |
+| 70-enemies `hiD` · 73-mob-beasts | close level m · rabbits to m, number | 26/40/58/**58 =** · 45/75/75/**75 =**, 8/16/16/**16 =** |
+| 72-mobkit-gl `Q` | creatures: distance · fur shells | .5/.75/1/**1 =** · 0/8/16/20 |
+| 77-nodes `near` | herbs, ore: close level m | 4/9/14/17 |
+| 99-qz-0c-crowd | city people to m · level steps | 120/190/280/360 · 0-8-24 / 6-18-48 / 7-20-56 / 14-38-95 |
+| 99-qz-bkit `R0`, `R1` | city houses: full · middle level m | 0/18/27/33 · 22/76/106/126 |
+| 99-s-boat-4-gl `NEAR` | boats | 10-60/26-85/40-110/52-140 |
+| 99-qz-in-3-gl | rooms and home: `LIM` slimming · lamps · tufts · crowded fields | yes/yes/yes/never · 5/12/12/**12 =** · 1.6/3.4/5/**5 =** · 極 always the full plants (it used to get the thin ones of 中) |
+| 99-rs-beast-1-core | home beasts | 0/1/2/**2 =** |
+| 99-rsite-4-lake | realm lake mirror divisor | 3.4/2.6/2/1 |
+| 92-s6-stage `QN` | crafting stage | 0/1/2/**2 =** |
+| 97-a-duelring-2-gl, 99-rn-…, 99-rv-…, 99-rt-…, 99-rp-sect-… | only `low` (some `med`) are thinner | **=** |
+
 ## 動態解析度 (`autoQuality`, `AQ_RUNGS` in `src/engine.html`)
 
 | rung | mid shadow | mirror | AO / shafts | grass `AQ.grass` | detail `AQ.lod` | MSAA | render scale | `AQ.lvl` |

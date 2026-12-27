@@ -86,7 +86,7 @@ try {
       else { XX.debug.tp(v.x, v.z, v.yaw); XX.debug.step(30, 1 / 30); XX.debug.tp(v.x, v.z, v.yaw); if (v.fly) { S.player.fly = true; S.player.air = true; S.player.y = hAt(v.x, v.z) + v.fly; S.player.vy = 0; } XX.debug.cam(v.cam[0], v.cam[1], v.cam[2]); }
       window.LOOK_NOHERO = !!v.eye && !v.hero; if (v.pre) await (0, eval)('(async()=>{' + v.pre + '\n})()');
       XX.debug.step(v.steps || 6, 1 / 60); if (v.cam) XX.debug.cam(v.cam[0], v.cam[1], v.cam[2]);
-      __PERF.frame(); __PERF.frame(); __PERF.frame(); __PERF.syncCanvas(); return [S.tod, S.cam.pos.map(n => +n.toFixed(1)).join()];
+      __PERF.frame(); __PERF.frame(); __PERF.frame(); __PERF.syncCanvas(); return [S.tod, S.cam.pos.map(n => +n.toFixed(1)).join(), window.LOOKNOTE || ''];
     };
     // creatures: on a flat meadow by the plaza, frozen in idle, three-quarter view
     window.LOOKMOB = async (types, dist, yaw, tod, solo, o) => {
@@ -109,7 +109,7 @@ try {
   }, { hud: !!A.hud, q: Q });
   const MO = { state: A.state, attack: A.attack, p: A.p == null ? undefined : +A.p, speed: A.speed == null ? undefined : +A.speed, plain: !!A.plain, elite: !!A.elite, prefix: A.prefix, rank: A.rank == null ? undefined : +A.rank, pit: A.pit == null ? undefined : +A.pit };
   const snap = async id => { await page.screenshot({ path: path.join(out, id + '.png'), timeout: 0 }); };
-  for (const v of list) { if (A.tod && v.tod == null) v.tod = +A.tod; if (A.hero) v.hero = true; const r = await page.evaluate(v => LOOKGO(v), v); await snap(v.id); log(`${v.id} tod ${r[0].toFixed(2)} cam ${r[1]}`); if (A.stats) for (const q of A.stats.split(',')) log(`  ${v.id} ${q} ` + await page.evaluate(([q, q0]) => { XX.setQuality(q); __PERF.countFrames(2); __PERF.countFrames(40, null, true); const f = __PERF.countFrames(3, null, true).perFrame.sort((a, b) => a[1] - b[1])[1]; XX.setQuality(q0); __PERF.frame(); return f[0] + ' draws ' + Math.round(f[1] / 1000) + 'k tris'; }, [q, Q])); }
+  for (const v of list) { if (A.tod && v.tod == null) v.tod = +A.tod; if (A.hero) v.hero = true; const r = await page.evaluate(v => LOOKGO(v), v); await snap(v.id); log(`${v.id} tod ${r[0].toFixed(2)} cam ${r[1]} ${r[2]}`); if (A.stats) for (const q of A.stats.split(',')) log(`  ${v.id} ${q} ` + await page.evaluate(([q, q0]) => { XX.setQuality(q); __PERF.countFrames(2); __PERF.countFrames(40, null, true); const f = __PERF.countFrames(3, null, true).perFrame.sort((a, b) => a[1] - b[1])[1]; XX.setQuality(q0); __PERF.frame(); return f[0] + ' draws ' + Math.round(f[1] / 1000) + 'k tris'; }, [q, Q])); }
   const states = String(A.state || 'idle').split(',').map(s => { const [st, at, p] = s.split(':'); return { id: s === 'idle' ? '' : '_' + s.replace(/[:.]+/g, '-'), o: Object.assign({}, MO, { state: st }, at ? { attack: at } : {}, p ? { p: +p } : {}) }; });
   if (mobs.length) { for (const m of mobs) for (const st of states) { const r = await page.evaluate(a => LOOKMOB([a[0]], a[1], a[2], a[3], true, a[4]), [m, +A.dist || 0, A.yaw == null ? .7 : +A.yaw, +A.tod || 10, st.o]); await snap('mob_' + m + st.id); log('mob ' + r + ' ' + st.id); }
     if (mobs.length > 1) { for (let i = 0; i < mobs.length; i += 6) { await page.evaluate(a => LOOKMOB(a[0], 0, a[1], a[2], false, a[3]), [mobs.slice(i, i + 6), A.yaw == null ? .7 : +A.yaw, +A.tod || 10, states[0].o]); await snap('mobs_line' + (i / 6)); } } }
