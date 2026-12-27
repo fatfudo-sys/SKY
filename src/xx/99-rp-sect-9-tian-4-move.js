@@ -35,7 +35,7 @@ const K = 'stove_farm', m = SK.moved4 = [
   // 書閣
   ['j_shelf', 32, 1.25, 44.5, 14.25, 0], ['j_rug', 31.25, 4, 43.75, 17],
   // 丹房
-  ['h_furnace', 23.75, 3.25, 38.75, 17.25], ['h_drugs', 23.25, 1.25, 38.75, 14.75, 0], ['w_herbs', 24.75, 1.25, 40.25, 14.75, 0], ['jar_green', 25.25, 4.75, 40.75, 18.25], ['jar_brown', 25.25, 5.25, 40.75, 18.75], ['jar_red', 24.75, 5.75, 40.25, 19.25], ['cushion_red', 23.25, 4.75, 37.25, 18.75], ['h_jarset', 21.75, 2.75, 36.75, 16.25],
+  ['h_furnace', 23.75, 3.25, 38.75, 17.25], ['h_drugs', 23.25, 1.25, 38.75, 14.75, 0], ['w_herbs', 24.75, 1.25, 40.25, 14.75, 0], ['jar_green', 25.25, 4.75, 40.75, 18.25], ['jar_brown', 25.25, 5.25, 40.75, 18.75], ['jar_red', 24.75, 5.75, 40.25, 19.25], ['cushion_red', 23.25, 4.75, 37.25, 18.75], ['h_desk', 21.75, 3, 37, 16.5], ['h_jarset', 21.75, 2.75, 36.75, 16.25],
   // 靜室：門改開在前面
   ['mat_2', 23.5, 19, 4, 42.5], ['h_qin', 23.75, 20.75, 2.25, 43.25, 1], ['cushion_indigo', 23.75, 20.25, 2.75, 43.25], ['h_censer', 25.25, 17.25, 5.75, 40.75], ['lampstand', 21.75, 20.75, 5.75, 44.25], ['lowtable', 25, 19, 5.5, 42.5], ['teaset', 24.75, 18.75, 5.25, 42.25], ['cushion_sage', 24.25, 19.25, 4.75, 42.75], ['w_scroll', 23.5, 17.25, 4, 40.75, 0], ['h_pinepot', 21.75, 17.25, 2.25, 40.75],
   // 獸舍、湖臺後園
@@ -55,13 +55,15 @@ const FL = [[31.75, 14.5], [31.75, 22], [26.75, 14.75], [21.25, 15.25], [21.25, 
 // 舊屋 → 新屋（自己挪過、換過的東西照這個平移）
 const OLD = [[7, 1, 13, 6, 10.5, .5], [21, 1, 4.5, 5, 15.25, 13.5], [29, 1, 6, 6, 12.5, 13], [21.5, 17, 4, 4, -19.5, 23.5], [29.5, 22.5, 5.5, 5, 12.5, 9], [29.5, 28.5, 5.5, 3, 12.5, 9.5]], houseOf = (x, z) => OLD.findIndex(h => x > h[0] && x < h[0] + h[2] && z > h[1] && z < h[1] + h[3]);
 const FAC = { fc_puppet: [16, 34.25, 0], fc_guest: [34.5, 34, 3], fc_nursery: [19.5, 35, 0], fc_pen: [44.5, 44.5, 0], fc_dock: [3.5, 5, 0], fc_array: [24, 18.5, 0], fc_dummy: [29.5, 45.5, 0] };
+// 住過的家，東西都貼齊過格子（差半格以內）：認最近的那一筆，不能要求分毫不差
+const hit = (d, used) => { let B = -1, bd = .4; m.forEach((e, j) => { if (used.has(j) || e[0] !== d.q[0]) return; const c = Math.max(Math.abs(e[1] - d.x), Math.abs(e[2] - d.z)); if (c < bd - 1e-6) { bd = c; B = j; } }); return B; };
 // 一份擺法 [[物品, x4, z4, r], …] 整份換到新家。桌上的東西跟著桌子走
 const remap = SK.toTian = function (L) {
   let fl = 0, fd = 0; const used = new Set(), D = L.map(q => { const x = q[1] / 4, z = q[2] / 4; return { q, x, z, k: (H.items[q[0]] || {}).k, r: q[3] | 0 }; }), top = d => { const k = IN.kinds[d.k]; return k && k.layer === 'top'; };
   for (const d of D) {
     if (d.q[0] === 'field') { const p = FIELDS[fd++]; if (p) { d.nx = p[0]; d.nz = p[1]; } else { d.nx = d.x; d.nz = d.z; } continue; }
     const f = FAC[d.k]; if (f) { d.nx = f[0]; d.nz = f[1]; d.nr = f[2]; continue; }
-    const i = m.findIndex((e, j) => !used.has(j) && e[0] === d.q[0] && near(e[1], d.x) && near(e[2], d.z)); if (i >= 0) { used.add(i); d.nx = m[i][3]; d.nz = m[i][4]; if (m[i][5] != null) d.nr = m[i][5]; d.hit = 1; continue; }
+    const i = hit(d, used); if (i >= 0) { used.add(i); d.nx = m[i][3]; d.nz = m[i][4]; if (m[i][5] != null) d.nr = m[i][5]; d.hit = 1; continue; }
     if (/^flower_/.test(d.q[0]) && houseOf(d.x, d.z) < 0 && fl < FL.length) { const p = FL[fl++]; d.nx = p[0]; d.nz = p[1]; continue; }
     const h = houseOf(d.x, d.z); if (h >= 0) { if (h === 0 && d.q[0] === 'bed_farm') { d.nx = 43.75; d.nz = 1.75; d.nr = 3; } else if (h === 0 && d.q[0] === 'stove_farm') { d.nx = 12; d.nz = 2; d.nr = 0; } else { d.nx = d.x + OLD[h][4]; d.nz = d.z + OLD[h][5]; if (h === 0 && d.r === 0 && d.z < 1.6) d.nz = d.z; } continue; }
     d.nx = 12.5 + d.x / 44 * 34; d.nz = 13 + d.z / 44 * 33;
@@ -91,7 +93,7 @@ SK.settle = function () {
   const top = o => IN.objs.filter(t => t !== o && t.layer === 2 && !t.gone && Math.abs(t.x - o.x) < o.w / 2 && Math.abs(t.z - o.z) < o.d / 2), good = (o, x, z, r) => { const c = IN.canPlace(o.k, x, z, r, o.opt, o.id); return c.ok ? c : null; }, bad = []; let n = 0;
   for (const Lr of [1, 0, 3]) for (const o of IN.objs.slice()) if (!o.gone && o.opt.it && !o.opt.fixed && o.layer === Lr) { const c = good(o, o.x, o.z, o.r); if (!c || !near(c.x, o.x) || !near(c.z, o.z)) bad.push(o); }
   for (const o of bad) { o.held = 1; const h = IN.houseAt(o.x, o.z), T = top(o), C = []; for (let a = -24; a <= 24; a++) for (let c = -24; c <= 24; c++) { const x = o.x + a / 2, z = o.z + c / 2, d = hyp(a, c) / 2; if (d < 12) C.push([d + (IN.houseAt(x, z) === h ? 0 : 30), x, z]); } C.sort((a, b) => a[0] - b[0]); let at = null; for (const [, x, z] of C) { for (const r of o.layer === 3 || o.kind.back ? [o.r, 0, 3, 1, 2] : [o.r]) { const c = good(o, x, z, r); if (c && (o.layer !== 1 || o.kind.walk || o.kind.solid === false || IN.allReach({ k: o.k, x: c.x, z: c.z, r }))) { at = [c.x, c.z, r]; break; } } if (at) break; }
-    o.held = 0; if (!at) continue; const dx = at[0] - o.x, dz = at[1] - o.z, e = H.state().objs.find(q => q[0] === o.opt.uid); if (!e) continue; const mv = (t, x, z, r) => { const q = H.state().objs.find(k => k[0] === t.opt.uid); if (!q) return; IN.move ? IN.move(t, x, z, r) : (IN.remove(t), IN.add(t.k, x, z, r, t.opt, true)); q[2] = R4(x); q[3] = R4(z); q[4] = r; }; mv(o, at[0], at[1], at[2]); for (const t of T) mv(t, t.x + dx, t.z + dz, t.r); n++; }
+    o.held = 0; if (!at) continue; const e = H.state().objs.find(q => q[0] === o.opt.uid); if (!e) continue; const mv = (t, x, z, r) => { const q = H.state().objs.find(k => k[0] === t.opt.uid); if (!q) return; IN.move(t, x, z, r); q[2] = R4(x); q[3] = R4(z); q[4] = r; }; mv(o, at[0], at[1], at[2]); for (const t of T) { const q = H.state().objs.find(k => k[0] === t.opt.uid); if (q) { q[2] = R4(t.x); q[3] = R4(t.z); q[4] = t.r; } } n++; /* 桌上的東西 IN.move 已經一起帶走了，只補記位置 */ }
   return n;
 };
 { const f = H.laid; H.laid = function () { const v = H.isHome() || IN.room && IN.room.id === H.roomId() ? H.data('move') : null; if (v && v.settle && H.state().tier === 'tian') { delete v.settle; try { SK.settle(); } catch (e) { XX.logErr('home:settle', e); } } return f.apply(this, arguments); }; }
