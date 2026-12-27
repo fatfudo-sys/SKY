@@ -331,10 +331,12 @@ void main(){vec2 uv=vNdc*.5+.5;
 
 // ---- 極 chosen by hand (XX.ultra()): the same passes with more samples and finer targets. Separate programs, made from the texts above when they are first
 // wanted (the driver compiles them in the background, the old ones draw until then), so the shaders of the other levels stay as they are.
+// Grass and leaves take less of it: at full size every blade would carry its own dark edge and flicker when the camera moves.
 const alt = (src, L) => { for (const [a, b] of L) { if (src.split(a).length !== 2) throw new Error('post alt: ' + a); src = src.replace(a, () => b); } return src; };
 const HI_SRC = () => ({
   ao: [VS, alt(P_AO, [['p=ip*2;', 'p=ip;'], ['for(int s=0;s<3;s++){', 'for(int s=0;s<4;s++){'], ['for(int k=0;k<6;k++){', 'for(int k=0;k<10;k++){'], ['for(int k=0;k<14;k++){', 'for(int k=0;k<24;k++){'],
-    ['&&z<70.){', '&&z<130.){'], ['len=min(.10+z*.035,.65)', 'len=min(.10+z*.035,.85)'], ['smoothstep(45.,70.,z)', 'smoothstep(90.,130.,z)']])],
+    ['&&z<70.){', '&&z<130.){'], ['len=min(.10+z*.035,.65)', 'len=min(.10+z*.035,.85)'], ['smoothstep(45.,70.,z)', 'smoothstep(90.,130.,z)'],
+    ['ao=mix(ao,1.,veg*.62);', 'ao=mix(ao,1.,veg*.74);'], ['mix(1.,.55,veg)', 'mix(1.,.3,veg)']])],
   sh: [VS, alt(P_SHAFT, [['for(int i=0;i<24;i++){if(i>=n)break;', 'for(int i=0;i<n;i++){'], ['for(int i=0;i<16;i++){float f=(float(i)+j)/16.;', 'for(int i=0;i<40;i++){float f=(float(i)+j)/40.;']])],
   dof: [VS, alt(P_DOF, [['for(int i=0;i<36;i++){if(i>=n)break;', 'for(int i=0;i<n;i++){']])],
   gHdr: [VSE, alt(P_GRADE, [['jb(xAO,fp,2.,z,true,w4)', 'jb(xAO,fp,1.,z,true,w4)'], ['floor((fp-.5)*.5)', 'floor(fp-.5)'], ['jb(xSh,fp,4.,z,false,w4)', 'jb(xSh,fp,2.,z,false,w4)'],
