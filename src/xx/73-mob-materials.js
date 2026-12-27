@@ -226,7 +226,7 @@ BP.surf = function (nu, nv, fn, o) {
       h.P.push(p[0], p[1], p[2]); h.N.push(N[0], N[1], N[2]); h.T.push(...norm3(dv)); h.C.push(clamp(tt(u, v), 0, 1)); h.U.push(...uv(u, v)); const w = bw(u, v); h.B.push(bi(b, w[0]), bi(b, w[1]), clamp(w[2] || 0, 0, 1));
     }
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = base + i * (nv + 1) + j, c = a + nv + 1; I.push(a, a + 1, c + 1, a, c + 1, c); }
-  }; mk(nu, nv, h.I); h.I1 = []; mk(max(2, nu >> 1), max(1, nv >> 1), h.I1); return this;
+  }; mk(nu, nv, h.I); h.I1 = []; mk(max(2, nu >> 1), max(1, nv >> 1), h.I1); if (this.far2 && h.o.lod > 1 && nu * nv > 20) { h.I2 = []; mk(nu > 7 ? max(4, Math.round(nu * .34)) : max(1, nu >> 2), max(2, Math.round(nv * .3)), h.I2); } return this;      // [demon-folk] b.far2：遠景再粗一級
 };
 // tube with uv in metres and any cross-section: pts, radii (number or [rx, rz] along the spline), bones along the length — staffs, twigs, ropes, vines, horns
 BP.pole = function (bones, pts, radii, o) {

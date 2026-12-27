@@ -54,9 +54,9 @@ const T = F.types = {
     { id: 'cross', anim: 'sweep', shape: 'cone', min: 0, max: 2.5, cd: 2.6, wind: .62, act: .16, rec: .6, mult: .85, r: 2.9, angle: 110, lunge: 1, status: st('bleed', .4) },
     { id: 'pierce', anim: 'dash', shape: 'dash', min: 3, max: 10, cd: 5, wind: .95, act: .2, rec: 1.1, mult: 1.35, len: 10, w: 1.2, w8: 2 },
     { id: 'dust', anim: 'cast', shape: 'circle', at: SELF, min: 0, max: 3, cd: 12, wind: .8, act: .2, rec: .5, mult: .3, r: 3.2, status: st('blind', .7), w8: .7 }] },
-  mz_keeper: { name: '飼獸使', element: 'physical', hp: .9, atk: 1.4, speed: 4.2, h: 1.80, aggro: 15, reach: 3, keep: [3.5, 7], stride: 2.1, attacks: [
+  mz_keeper: { name: '飼獸使', element: 'physical', hp: .9, atk: 1.4, speed: 4.2, h: 1.80, aggro: 15, reach: 3, keep: [3, 6], stride: 2.1, attacks: [
     { id: 'fork', anim: 'bite', shape: 'line', min: 0, max: 4.2, cd: 3, wind: .8, act: .18, rec: .6, mult: .9, len: 4.8, w: 1.2, kb: 3, status: st('bleed', .3) },
-    { id: 'snare', anim: 'slam', shape: 'circle', at: 'player', min: 2, max: 7, cd: 7, wind: 1.05, act: .2, rec: .7, mult: .6, r: 2, status: st('slow', 1, 1, 2.5) },
+    { id: 'snare', anim: 'slam', shape: 'circle', at: 'player', min: 2, max: 9, cd: 5, wind: 1.05, act: .2, rec: .7, mult: .6, r: 2, status: st('slow', 1, 1, 2.5) },
     { id: 'goad', anim: 'roar', shape: SELF, min: 0, max: 14, cd: 14, wind: 1.6, act: .3, rec: .6, mult: 0, cast: true, w8: 2, when: e => mates(e, 14, o => o.T.mzBeast || o.T.beast || o.type === 'greywolf').length > 0 }] },
   mz_refiner: { name: '煉血師', element: 'fire', hp: .85, atk: 1.45, mdef: 1.2, speed: 3.8, h: 1.80, aggro: 14, keep: [6, 10], stride: 1.9, attacks: [
     { id: 'ladle', anim: 'sweep', shape: 'cone', min: 0, max: 3, cd: 3, wind: .8, act: .2, rec: .7, mult: .8, r: 3.4, angle: 110, status: st('burn', .5) },

@@ -23,7 +23,7 @@ const gourd = function* (b, P, a) { const p = H.torso(P)(a, .975, .055); b.lathe
 const std = o => function* (b, P) { yield* H.legs(b, P, o.legs || {}); H.hands(b, P, o.hands || {}); };
 
 // ===============================================================================================================
-// 血衣教眾：四人。同一塊染坏了的血色布，各穿各的
+// 血衣教眾：八人。同一塊染壞了的血色布，各穿各的
 // ===============================================================================================================
 // 甲：精瘦青年，短打、蒙面布、束髻、彎刀
 def('mz_novice', 'mzNovA', { P: { sex: 'm', face: 'm3', skin: 'tan', skirt: .48, seed: 1, stub: 1, brow: C.hair, tip: [.62], eye: { open: .82 } }, style: 'dao', scale: 1, make: function* (b, P) {
@@ -34,7 +34,7 @@ def('mz_novice', 'mzNovA', { P: { sex: 'm', face: 'm3', skin: 'tan', skirt: .48,
 // 乙：粗壯漢子，兜帽、鐵面、無袖、長槍
 def('mz_novice', 'mzNovB', { P: { sex: 'm', face: 'm2', skin: 'skin', sh: 1.13, wd: 1.14, skirt: .56, seed: 2, noEar: 1, tip: [1.10, -.75], neckK: 1.15, eye: { open: .8 } }, style: 'spear', scale: 1.04, make: function* (b, P) {
   H.bones(b, P, {}); yield* H.legs(b, P, { c: C.black, cuff: C.linen2 }); H.hands(b, P, { glove: 1 }); yield* H.head(b, P); yield* H.hair(b, P, { k: [0, .8, -.6], lock: 0, side: .8 }); yield* H.mask(b, P, 'iron', { c: [.27, .26, .265] }); yield* H.hood(b, P, { c: C.wine, c2: C.red2, trim: C.black, deep: .034, cape: .17 });
-  yield* H.robe(b, P, { c: C.red, c2: C.red2, trim: C.black, inner: C.linen2, tw: .05 }); yield* H.sleeve(b, P, 'roll', { c: C.red, c2: C.red2, k: 1.14, trim: C.black }); yield* H.both(b, function* () { const A = H.ARM(P), a = A(.74), c = A(.97); b.pole('fore', [a, c], [.060, .046], M.leather({ sides: 11, seg: 4, lod: 2 })); for (let i = 0; i < 3; i++) { const q = A(.77 + i * .08); b.pole('fore', arc(12, t => [q[0] + sin(t * TAU) * (.0615 - i * .004), q[1], q[2] + cos(t * TAU) * (.0615 - i * .004)]), [.005, .005], M.iron({ sides: 5, seg: 14, lod: 1 })); } yield; });
+  yield* H.robe(b, P, { c: C.red, c2: C.red2, trim: C.black, inner: C.linen2, tw: .05 }); yield* H.sleeve(b, P, 'roll', { c: C.red, c2: C.red2, k: 1.14, trim: C.black }); yield* H.both(b, function* () { const A = H.ARM(P), a = A(.74), c = A(.97); b.pole('fore', [a, c], [.060, .046], M.leather({ sides: 11, seg: 4, lod: 2 })); for (let i = 0; i < 3; i++) { const q = A(.77 + i * .08); b.pole('fore', arc(12, t => [q[0] + sin(t * TAU) * (.0615 - i * .004), q[1], q[2] + cos(t * TAU) * (.0615 - i * .004)]), [.005, .005], M.iron({ sides: 4, seg: 11, lod: 1 })); } yield; });
   yield* H.skirt(b, P, { c: C.red, c2: C.red2, trim: C.black, len: .56, tear: .13 }); yield* H.belt(b, P, { c: C.leather, m: M.leather(), trim: C.iron, rope: 0, sash: 0 }); yield* gourd(b, P, -1.25); yield* H.spearHead(b, P, 1.02, {});
 } });
 // 丙：女弟子，高馬尾、面紗、雙短刃
@@ -156,7 +156,7 @@ const helm = function* (b, P) { const c = P.HC, k = 1.02, S = (a, v, o) => { con
   const NG = (u, v, o) => { const a = PI + (u - .5) * 2 * 2.05, r = lerp(.112, .175, v) + (o || 0); return [sin(a) * r, c[1] + .010 - .150 * v, c[2] + cos(a) * r * 1.10 - .012 * v]; }, bw = (u, v) => ['head', 'neck', .5 * v]; b.surf(14, 4, (u, v) => NG(u, v, -.004), M.leather({ lod: 2, tip: 0, bw })); yield* lamellae(b, 14, 4, NG, { mats: [M.iron({ share: .9 }), M.bronze({ share: 1 })], bw, out: p => [p[0], 0, p[2]], cord: C.red, seed: 31, tilt: .14 });
   // 兩側的火焰翅與盔纓
   yield* H.both(b, function* () { for (let k = 0; k < 3; k++) b.surf(3, 8, (u, v) => { const w = (.030 - .004 * k) * Math.pow(max(0, sin(PI * Math.pow(clamp(v * .96 + .04, 0, 1), .55))), .8), z = .045 - .036 * k - .060 * v * v - .012 * k * v, y = .030 + (.150 - .030 * k) * v; return [.112 + .020 * sin(v * 2.4) + .010 * k * v + .006 * (1 - 4 * (u - .5) * (u - .5)), c[1] + y - (u - .5) * w * .5 * v, c[2] + z + (u - .5) * 2 * w]; }, M.bronze({ bone: 'head', tip: 0, t: (u, v) => .9 * sst(.7, 1, abs(u - .5) * 2) })); b.ball('head', [.112, c[1] + .034, c[2] + .020], [.012, .020, .020], M.bronze({ seg: 6 })); yield; }); b.lathe('head', [0, c[1] + .155, c[2]], [[.026, -.01], [.022, .012], [.012, .022], [.012, .055], [.018, .06], [.006, .10], [0, .11]], M.bronze({ sides: 10, lod: 2 })); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; b.surf(1, 7, (u, v) => [sin(a) * .02 * (1 + v) + (u - .5) * .022 * cos(a), c[1] + .225 + .03 * sin(v * 3.2) - .30 * v * v, c[2] - .02 - .16 * Math.pow(v, .8) + cos(a) * .02 - (u - .5) * .022 * sin(a)], M.silk(C.red, null, { lod: i % 2 ? 1 : 2, bw: (u, v) => v < .5 ? ['head', 'hr0', v * 1.8] : ['hr0', 'hr1', v], t: (u, v) => v * .93, uv: (u, v) => [u * .02, v * .4] })); } yield; };
-def('mz_guard', 'mzGuardA', { P: { sex: 'm', face: 'm2', skin: 'pale', sh: 1.18, wd: 1.14, skirt: .66, seed: 13, heavy: 1, shield: 1, noEar: 1, tip: [1.2, -.6], neckK: 1.2, noEye: 1 }, style: 'guard', scale: 1.15, tris: [15000, 4200, 1300], make: function* (b, P) {
+def('mz_guard', 'mzGuardA', { P: { sex: 'm', face: 'm2', skin: 'pale', sh: 1.18, wd: 1.14, skirt: .66, seed: 13, heavy: 1, shield: 1, noEar: 1, tip: [1.2, -.6], neckK: 1.2, noEye: 1 }, style: 'guard', scale: 1.15, tris: [5000, 1100, 200], make: function* (b, P) {
   H.bones(b, P, { hair: 1, cape: 1 }); b.bone('sh', 'handL', P.G, { flow: [0, -1, 0] }); yield* H.legs(b, P, { c: C.black, greave: 1, boot: [.08, .065, .065] }); H.hands(b, P, { glove: 1 }); yield* H.head(b, P); yield* H.mask(b, P, 'full', { c: [.15, .035, .035], c2: [.46, .36, .22] }); yield* helm(b, P);
   yield* H.robe(b, P, { c: C.wine, c2: C.black2, trim: C.black, inner: C.black }); yield* H.sleeve(b, P, 'tight', { c: C.wine, c2: C.black2, brace: 'iron', k: 1.14 }); yield* cuirass(b, P, { w: 1.42, nu: 13, nv: 7, top: 1.385 }); yield* mirror(b, P, .070, .038); yield* pauldron(b, P, { k: 1.26, len: .25, n: 5, w: 1.3 }); yield* H.skirt(b, P, { c: C.wine, c2: C.black2, trim: C.black, len: .66, clean: 1, tear: .04 }); yield* tassets(b, P); yield* H.belt(b, P, { m: M.leather(), trim: C.bronze, plate: -1 }); yield* mantle(b, P); yield* shield(b, P); yield* halberd(b, P);
 } });
@@ -194,8 +194,8 @@ def('mz_refiner', 'mzRefineA', { P: { sex: 'f', face: 'of', skin: 'pale', skirt:
 } });
 
 // ===============================================================================================================
-// 登記到 mobKit。lazy：第一次有人要才做，每影格只做幾毫秒
+// 登記到 mobKit。lazy：第一次有人要才做，每影格只做幾毫秒；onCall：不在背景自動烘（走近分壇才由 a3 的 warm 排）。tris 只管手和靴（體積場），衣物是另外的片
 // ===============================================================================================================
 const PF = H.plan;
-F.register = n => { const o = D[n], P = PF(Object.assign({}, o.P)); reg(n, { ...sliced(function* (b) { P.pan = null; yield* o.make(b, P); }), scale: o.scale || 1, resK: 1.15, tris: o.tris || [12000, 3300, 1000], lodK: 1.15, mode: 'flesh', aoR: .05, thinR: .012, glow: [1, .20, .08, .9], coat: H.coat(P), pose: F.pose(o.style, P), rig: KIT.sp.biRig, folk: 1 }); };
+F.register = n => { const o = D[n], P = PF(Object.assign({}, o.P)); reg(n, { ...sliced(function* (b) { P.pan = null; b.far2 = true; yield* o.make(b, P); }), scale: o.scale || 1, resK: 1.15, tris: o.tris || [2600, 760, 110], lodK: 1.15, onCall: true, mode: 'flesh', aoR: .05, thinR: .012, glow: [1, .20, .08, .9], coat: H.coat(P), pose: F.pose(o.style, P), rig: KIT.sp.biRig, folk: 1 }); };
 for (const n in D) F.register(n);
