@@ -1563,7 +1563,7 @@ function poseFig(f, L, st, T, dt, springs) {
   if (an !== st.an) { if (st.an >= 0) { st.p.set(c); st.bt = 0; st.bd = BLEND[an] || (st.an >= 33 || an >= 33 ? .26 : .15); st.ikModeP = st.ikMode; if (an >= 33 || st.an >= 33) { st.a0.set(st.a1); st.ak = 0; } } st.an = an; }
   const t = T + f.x * .37 + f.z * .21;
   if (X) X(an, f, T, L, st); else poseEval(an, f.animT, t, f.head || 0, d, c, st.ikm, f.cmb === 1);
-  if (an === 13 && f.sip > 0) { const k = f.sip; c[5] += (1.02 - c[5]) * k; c[7] += (.36 - c[7]) * k; c[15] += (2.26 - c[15]) * k; c[17] += (.35 - c[17]) * k; c[2] -= .10 * k; }      // seated, drinking tea: the right hand to the mouth (99-rv-guest-2-people.js)
+  if ((an === 13 || !an) && f.sip > 0) { const k = f.sip; c[5] += (1.02 - c[5]) * k; c[7] += (.36 - c[7]) * k; c[15] += (2.26 - c[15]) * k; c[17] += (.35 - c[17]) * k; c[2] -= .10 * k; }      // seated, drinking tea: the right hand to the mouth (99-rv-guest-2-people.js)
   if (st.ikm[0]) st.ikMode = st.ikm[0];
   if (st.bt < st.bd) { const k = sst(0, 1, st.bt / st.bd); for (let i = 0; i < NCH; i++) c[i] = st.p[i] + (c[i] - st.p[i]) * k; st.bt += dt; if (st.ak < 1) st.ak = k; } else st.ak = 1;
   if (c[20] < .001) st.ikMode = st.ikm[0] || st.ikMode;

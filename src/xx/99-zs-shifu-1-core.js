@@ -22,7 +22,7 @@ const TOWER = { yunlan: { x: -215, z: -24, yaw: PI / 2 }, xuanshuang: { x: -215.
 const POST = { yunlan: { x: -10, z: 3, yaw: 2.55 }, xuanshuang: { x: 118, z: 28, yaw: -.59 }, chiyang: { x: -21, z: -17, yaw: 1.34 } };      // 大殿前、萬劍碑旁、丹房外
 const TEA = { x: -1, z: -9.5, yaw: PI, hero: { x: -1, z: -12.2, yaw: 0 }, c: { x: -1, z: -12 }, r: 7 };      // 敬茶的地方：背後是香爐與大殿；等你敬茶的師父也站在這裡
 const YARD = { x: -2, z: -25, yaw: 0, r: 9, dummies: [{ x: -5.2, z: -20.6 }, { x: -2, z: -19.4 }, { x: 1.2, z: -20.6 }] };      // 試招：廣場南半邊
-const HOLD = {}, SIDE = [{ x: -3.5, z: -9.6 }, { x: 1.7, z: -9.6 }];                          // 演出中借去別處站的師父
+const HOLD = {}, SIDE = [{ x: -3.7, z: -11.1 }, { x: 1.7, z: -11.1 }];                          // 演出中借去別處站的師父
 const joined = () => !!tryq(() => TL.joined()), chap = () => C1.state.chapter | 0, own = () => idOf(C1.state.master);
 const where = k => { if (chap() <= 30 || !own()) return 'tower'; return k === own() && !Z().tea ? 'tea' : 'post'; };
 const post = k => HOLD[k] || (where(k) === 'tower' ? TOWER[k] : where(k) === 'tea' ? TEA : POST[k]);

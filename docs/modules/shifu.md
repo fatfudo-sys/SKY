@@ -34,7 +34,7 @@
 | `tea` | 敬茶；`ctx.mode` 是 `'new'` 或 `'late'` | `spots.TEA`，玩家已在 `TEA.hero`、面向師父 | `new` 接三張舊卡片與第二章 |
 | `trial` | 試招開始後 | `spots.YARD` | 停止時自動打斷；不要自己結束試招 |
 
-沒有掛、或丟出例外：自動改用 `shifu.plain[名稱]`（只有對話，內容相同），例外記進 `XX.errors`。
+沒有掛、或丟出例外：自動改用 `shifu.plain[名稱]`（只有對話，長話短說：`bow` 一頁、`tea` 四頁；給的東西一樣），例外記進 `XX.errors`。
 
 `ctx`：
 
@@ -54,6 +54,8 @@
 
 - 說話用自己的字幕 `#sfR`，不用對話框：遊戲時間照走，人會呼吸、茶會冒煙。點一下（任何鍵、手把 A）往下，右上角「略過」（Esc、手把 B）只略過這一段；時間到自己往下。手把那一行在 `83-gamepad.js` 的 `RT_`。
 - `XX.shifu.taken(名字)` 為真時，`88-ch1-story.js` 把那個人平常的身體收起來，演出另放一個，所以不會有兩個同樣的人。演完就還。
+- 對話開著時遊戲停著，人不會重新出現，`act()` 換頁鏡頭也不知道。所以選師、確認卡、改拜、補茶這幾頁都經過 `look(d)`：先 `XX.ch1.sync()` 與 `figBridge.select()/sync()`，再告訴 `XX.fine.talk` 現在是誰在說話，鏡頭才會轉到那一位。改拜時另外兩位走到 `SIDE` 兩點，走遠了就還。
+- 喝茶的樣子：細做的人用 `rite_sip`；還沒做好的遠看人偶站著喝，用 `o.sip`（0–1，右手到嘴邊，`46-figures.js`）。
 - 人的高度、樣貌都不假設：師父由名字認領細做的身體（`49-fine-people.js`），姿勢用 `take sip lift hoist crouch talk`，figKit 與細做的人各有對應（`48-figbridge.js` 的 `NUM`；`XX.fine.poses`）。
 - 主角的跪、叩、奉茶是 `rite_kneel rite_kow rite_offer rite_give rite_sit rite_cheer`（`XX.heroActs`），片段在執行時用 `HERO.addClips` 加進去。循環片段的最後一個關鍵格不可以剛好落在 `dur`，會除以 0。
 - 光線只在自己這台暫停：`XX.day.snap/hold/restore`，在黑幕裡換。
