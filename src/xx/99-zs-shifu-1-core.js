@@ -187,7 +187,7 @@ function pickDlg(who) {
 }
 async function claim(who) { claimed = true; await wait0(30); if (staging) return; staging = true; let r = 'ok'; try { r = await play('claim', { id: who, cx: P.x, cz: P.z, r: 30 }); } finally { staging = false; } if (r === 'ok') await wait0(250); if (r === 'ok' && !PL.dead && XX.state !== 'title' && (chap() === 30 || !own())) XX.ui.talk(pickDlg(who)); else if (r !== 'ok') claimed = false; }
 function changeDlg(k) {
-  IDS.filter(q => q !== k).forEach((q, i) => { HOLD[q] = Object.assign({ yaw: Math.atan2(P.x - SIDE[i].x, P.z - SIDE[i].z) }, SIDE[i]); });      // 另外兩位也走過來：要改拜誰，就看得見誰
+  delete HOLD[k]; IDS.filter(q => q !== k).forEach((q, i) => { HOLD[q] = Object.assign({ yaw: Math.atan2(P.x - SIDE[i].x, P.z - SIDE[i].z) }, SIDE[i]); });      // 另外兩位也走過來：要改拜誰，就看得見誰
   const l = L().change, back = () => teaDlg(k);
   return look(dlg(k, k === 'xuanshuang' ? l.askX : k === 'chiyang' ? l.askC : l.ask, IDS.filter(q => q !== k).map(q => chc('改拜' + WHO[q].name, () => card(q, () => {
     HOLD[k] = TEA; if (!change(q)) return null; const a = l.from[k]; XX.ui.fade(1100, () => { HOLD[k] = HOLD[q]; delete HOLD[q]; C1.sync(); setTimeout(() => { if (!PL.dead && XX.state === 'play' && own() === q && !(XX.fight && XX.fight.on)) XX.ui.talk(Object.assign(teaDlg(q), { text: l.to[q] })); }, 500); }); toast(WHO[k].name + '：「' + a.replace(/（[^）]*）\n?/g, '') + '」'); return null;

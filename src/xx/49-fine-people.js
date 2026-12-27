@@ -136,17 +136,17 @@
   const TALK = { d: null, id: null, t0: 0, until: 0 };
   const inRoom = () => !!(XX.interior && XX.interior.active), distOf = o => hyp(o.x - P.x, (o.y - P.y) * 1.5, o.z - P.z);
   const partner = () => tryq(() => XX.daolv && XX.daolv.partner()) || null, talking = () => !!(TALK.d && XX.ui && XX.ui.talkOpen && XX.ui.talkOpen());
-  const cast2 = () => talking() || inRoom();
+  const spk = o => o.spk && Q().cache > 2, cast2 = () => talking() || inRoom() || !!(XX.shifu && XX.shifu.rite && XX.shifu.rite.on);      // o.spk：演出裡正在說話的那一位（99-zs-shifu-1b-rite.js）
   /** 同名的兩張臉（真假周執事）：站在面前的是哪一位，說話的就是哪一位；都不在就照故事 */
   const nearTwin = (a, b) => { const f = id => Math.min(99, ...owners(id).map(distOf)); return f(b) < Math.min(6, f(a)) ? b : a; };
   function speakerOf(d) { if (!d) return null; for (const id in REG) { const r = REG[id]; if (!(r.twin && r.not()) && (d.name && ((r.names && r.names.includes(d.name)) || r.name === d.name && r.town === d.id) || r.town && d.id === r.town)) { const t = r.twin || Object.keys(REG).find(k => REG[k].twin === id); return t ? nearTwin(id, t) : id; } } if (d.id === 'bond' || d.name && d.name === bondName()) return ['bondf', 'pal', 'palf'].find(k => SLOT.has(k) && SLOT.get(k).live || owners(k).length) || 'bond'; return null; }
   function owners(id) { const a = []; if (XX.figBridge) for (const [o, R] of XX.figBridge.recs) if (R.fine === id && !R.dup) a.push(o); return a; }
-  function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o ? 150 : 0); }
+  function rate(id, o, had) { const t = TALK.id === id && talking() ? -200 : 0; return distOf(o) + t + (partner() === id || o.ally || o.follow ? -20 : 0) - (had ? 2 : 0) - (stage && stage.fig === o || spk(o) ? 150 : 0); }
   function pick() {
     const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const room = inRoom();
     for (const [o, R] of F.recs) {
       const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12;
-      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
+      W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: tk || stage && stage.fig === o || spk(o) || d < (mine ? CFG.down : CFG.up) || room && d < 12, hold: mine && (d < CFG.keep || XX.time - s.since < CFG.stay && d < 24) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
   }
@@ -210,7 +210,7 @@
     if (s.path) { s.path = s.cur = null; s.clip = ''; a.cancel(); a.fairy.anim.speed = 1; }
     if (o.hitT !== s.hitT) { if (s.hitT !== undefined && XX.time - o.hitT < .2) { k = 'hurt'; s.clip = ''; } s.hitT = o.hitT; }
     if (o.rx) return react(s, o, sp, first);
-    if (s.one && a.busy) { if (s.v < .6 && k !== 'dodge') return k; if (k === s.one) return k; a.cancel(); } s.one = null;
+    if (s.one && a.busy) { if (s.v < .6 && k !== 'dodge' && !(o.pin && o.pose && s.one === 'gesture')) return k; if (k === s.one) return k; a.cancel(); }      /* 演出點了姿勢：自己的小動作讓路 */ s.one = null;
     if (s.v > .12 && k !== 'dodge') { const run = s.v > (s.clip === 'run' ? 2.2 : 2.7); base(s, run ? 'run' : 'walk', hot); return run ? 'run' : 'walk'; }
     if (k === 'walk' || k === 'run') k = 'idle'; if (TALK.id === s.id && talking() && (k === 'idle' || k === 'nod' || k === 'pour')) { k = RT < TALK.until || a.fairy.anim.time % 7 > .4 && s.clip === 'talk' ? 'talk' : 'idle'; }
     const p = poseOf(s.id, k, o), c = L1(p.c); if (p.armed) s.fightT = XX.time;

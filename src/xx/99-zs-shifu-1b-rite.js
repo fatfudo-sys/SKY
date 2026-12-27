@@ -90,7 +90,7 @@ addEventListener('keydown', e => { if (!C || /^F\d+$/.test(e.code) || XX.ui.talk
 const esc = s => s.replace(/[&<>]/g, q => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[q]));
 /** 一句話：（ ）裡是動作，小一號。時間到自己往下 */
 async function say(n, t, o) {
-  if (C.skipped) return; o = o || {}; t = /\{/.test(t) && XX.hero && XX.hero.fmt ? XX.hero.fmt(t) : t; E.b.textContent = n || ''; const s = t.replace(/（[^）]*）/g, '').replace(/\s/g, ''); E.p.innerHTML = t.split('\n').map(q => { const m = /^（([^）]*)）$/.exec(q.trim()); return m ? '<span>' + esc(m[1]) + '</span>' : esc(q).replace(/（([^）]*)）/g, '<span>$1</span>'); }).join('').replace(/<\/span>(?=[^<])/g, '</span>'); E.c.classList.add('on'); R.text = (n ? n + '：' : '') + t; XX.emit('shifuSay', n, t);
+  if (C.skipped) return; o = o || {}; t = /\{/.test(t) && XX.hero && XX.hero.fmt ? XX.hero.fmt(t) : t; E.b.textContent = n || ''; for (const q in CAST) CAST[q].spk = q === n; const s = t.replace(/（[^）]*）/g, '').replace(/\s/g, ''); E.p.innerHTML = t.split('\n').map(q => { const m = /^（([^）]*)）$/.exec(q.trim()); return m ? '<span>' + esc(m[1]) + '</span>' : esc(q).replace(/（([^）]*)）/g, '<span>$1</span>'); }).join('').replace(/<\/span>(?=[^<])/g, '</span>'); E.c.classList.add('on'); R.text = (n ? n + '：' : '') + t; XX.emit('shifuSay', n, t);
   go = 0; capT = C.t; const end = C.t + (o.sec || clamp(1.5 + s.length * .135 + (t.length - s.length) * .06, 2.2, 9) * (o.slow || 1)); await C.until(() => go || C.skipped || C.t > end, 20); E.c.classList.remove('on'); if (!C.skipped) await C.wait(o.gap == null ? .3 : o.gap);
 }
 async function pages(n, a, f, slow) { let i = 0; for (const t of Array.isArray(a) ? a : [a]) { if (f) f(i); i++; await say(n, t, { slow }); } }
@@ -109,7 +109,7 @@ function begin(c, hour) {
 /** 同行的人、隨行的靈獸先退到鏡頭外：典禮上不會有第二個林岫，也沒有人站在鏡頭前面 */
 function aside(on) { for (const f of XX.saga && XX.saga.mates || []) f.hide = on; const b = XX.home && XX.home.beast && XX.home.beast.out; if (on && b && b.o) b.o.hide = true; }
 /** 放一個人；同名的平常身體先收起來。找不到樣貌的就不放 */
-function man(n, x, z, yaw, pose) { const k = SF.ids.find(q => WHO[q].name === n), look = k ? WHO[k].look : DESC[n]; CAST[n] = 1; const e = C.fig({ look, x, z, yaw, who: n, name: n }); e.pose = pose || ''; e.pin = 1; return e; }
+function man(n, x, z, yaw, pose) { const k = SF.ids.find(q => WHO[q].name === n), look = k ? WHO[k].look : DESC[n]; CAST[n] = 1; const e = C.fig({ look, x, z, yaw, who: n, name: n }); e.pose = pose || ''; e.pin = 1; return CAST[n] = e; }
 const away = e => XX.route.life._int.rmFig(e), extra = (look, x, z, yaw) => C.fig({ look, x, z, yaw });
 const thing = (m, x, y, z, o) => { const q = Object.assign({ m, x, y, z, yaw: 0, s: 1 }, o || {}); ITEMS.push(q); return q; }, drop = o => { const i = ITEMS.indexOf(o); if (i >= 0) ITEMS.splice(i, 1); };
 /** 在 sec 秒內把 o 搬到 q（人會走路；東西可以劃一道弧 q.arc） */
