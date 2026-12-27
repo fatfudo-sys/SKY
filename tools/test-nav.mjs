@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 找路與自動前往的測試：主角由幾個常見的起點，請 XX.auto 走去真正的人、攤位、門、傳送陣，用 XX.debug.step 跑整個遊戲直到停下。
 //
-//   node tools/test-nav.mjs [--file built.html] [--areas sect,town,plain,qzCity] [--n 14] [--only 字] [--near 1] [--walls 1]
+//   node tools/test-nav.mjs [--file built.html] [--areas sect,town,plain,qzCity,demon] [--n 14] [--only 字] [--near 1] [--walls 1]
 //                           [--rules 0] [--from 起點] [--quality low] [--out result.json] [--ways src/xx/78-navways.js]
 //
 // 每區 n 個目標（均勻挑），起點輪流換。印出：到了沒有、走了幾秒、重算、卡住、穿牆、落水、每幀找路最多幾毫秒。
@@ -41,15 +41,16 @@ try {
   if (A.walls !== '0') await page.addScriptTag({ path: path.join(ROOT, 'tools/test-walls-page.js') }); await page.addScriptTag({ path: path.join(ROOT, 'tools/test-nav-page.js') });
   if (A.rules !== '0') for (const [n, ok, m] of await page.evaluate(() => NAVT.stops())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + m.join('；'))); }
   if (A.rules !== '0') for (const [n, ok, m] of await page.evaluate(() => NAVT.outs())) { if (!ok) code = 1; log((ok ? '過 ' : '不過 ') + n + (ok ? '' : '：' + JSON.stringify(m))); }
-  await page.evaluate(() => NAVT.load('city')); const all = await page.evaluate(() => NAVT.list()), areas = (A.areas || 'sect,town,plain,qzCity').split(','), res = []; log(`目標 ${all.length} 個`);
+  await page.evaluate(() => NAVT.load('city')); const all = await page.evaluate(() => NAVT.list()), areas = (A.areas || 'sect,town,plain,qzCity,demon').split(','), res = []; log(`目標 ${all.length} 個`);
   if (A.near !== '0') for (const s of ['hall', 'town', 'den', 'city', 'market', 'mine']) { await page.evaluate(q => NAVT.load(q), s); log('近處 ' + s + ' ' + JSON.stringify(await page.evaluate(q => NAVT.near(q, 60), s))); }
   for (const a of areas) {
-    let L = all.filter(t => t.area === a); if (A.only) L = L.filter(t => new RegExp(A.only).test(t.id)); const n = Math.min(L.length, +(A.n || 14)), st = await page.evaluate(q => NAVT.start('', q), a);
-    for (let k = 0; k < n; k++) { const t = L[Math.floor((k + .5) * L.length / n)]; let r; try { r = await page.evaluate(([t, s]) => NAVT.go(t, s), [t, A.from || st[k % st.length]]); } catch (e) { r = { id: t.id, area: a, state: 'error', say: String(e).slice(0, 200) }; } res.push(r);
+    const trips = a === 'demon' ? await page.evaluate(() => NAVT.demon()) : null;      // 城寨：起點與目標是一對一對的，全部都走
+    let L = trips ? trips.map((t, i) => Object.assign({ trip: i }, t[1])) : all.filter(t => t.area === a); if (A.only) L = L.filter(t => new RegExp(A.only).test(t.id)); const n = trips ? L.length : Math.min(L.length, +(A.n || 14)), st = await page.evaluate(q => NAVT.start('', q), a);
+    for (let k = 0; k < n; k++) { const t = L[Math.floor((k + .5) * L.length / n)]; let r; try { r = await page.evaluate(([t, s]) => NAVT.go(t, s), [t, A.from || (trips ? trips[t.trip][0] : st[k % st.length])]); } catch (e) { r = { id: t.id, area: a, state: 'error', say: String(e).slice(0, 200) }; } res.push(r);
       log(`${r.state === 'stop' && /御劍/.test(r.say) ? '說走不到' : r.state === 'ok' || r.state === 'near' ? '到 ' : '不到'} ${a} ${r.from}→${r.id} 直線 ${r.straight} 走 ${r.dist} m ${r.sec}s 起步 ${r.first}s 距 ${r.d}${r.prompt ? '' : ' 無提示'} 面向 ${r.face} 重算 ${r.replans} 卡 ${r.stucks} 遇襲 ${r.hits}${r.walls && r.walls.length ? ' 穿牆 ' + r.walls.slice(0, 3).join(' ') : ''}${r.wet ? ' 落水 ' + r.wet + 's' : ''}${r.resc ? ' 被救 ' + r.resc : ''}${r.jump ? ' 跳移 ' + r.jump : ''} 找路 最多 ${r.max} 共 ${r.ms} ms/${r.frames} 幀${r.state === 'ok' ? '' : ' 停在 ' + r.at + '｜' + r.say}`); }
   }
   // 說「走路到不了」的，把整張地圖走遍一次來對：真的走不到就不算失敗
-  const big = async () => { await page.evaluate(() => { for (const L of [XX.tick, XX.lateTick]) for (let i = L.length - 1; i >= 0; i--) if (/^(nav|auto)/.test(L[i].label || '')) L.splice(i, 1); window.XX_navCap = 7e6; }); await page.addScriptTag({ path: path.join(ROOT, 'src/xx/78-nav.js') }); return page.evaluate(() => NAVT.ways()); };
+  const big = async () => { await page.evaluate(() => { for (const L of [XX.tick, XX.lateTick]) for (let i = L.length - 1; i >= 0; i--) if (/^(nav|auto)/.test(L[i].label || '')) L.splice(i, 1); window.XX_navCap = 7e6; window.XX_navAnch = XX.nav.anchors.filter(a => !/^way_/.test(a.id)); }); await page.addScriptTag({ path: path.join(ROOT, 'src/xx/78-nav.js') }); await page.evaluate(() => { XX.nav.anchors.push(...window.XX_navAnch); }); return page.evaluate(() => NAVT.ways()); };
   if (A.ways || res.some(r => r.state === 'stop' && /御劍|路斷/.test(r.say))) { const w = await big(), un = new Set(Object.values(w).flatMap(m => m.none.map(s => s.replace(/@.*/, '')))); for (const r of res) if (r.state === 'stop' && /御劍|路斷/.test(r.say) && un.has(r.id)) r.state = 'fly'; log('走遍地圖：走不到的 ' + [...un].join('、')); if (A.ways) fs.writeFileSync(path.resolve(A.ways), waysFile(w)); }
   const v = res.filter(r => r.state !== 'near' && r.state !== 'fly'), ok = v.filter(r => r.state === 'ok'), sum = k => v.reduce((a, r) => a + (r[k] || 0), 0), mx = Math.max(...v.map(r => r.max || 0));
   log(`走得到的 ${v.length} 趟（另 ${res.filter(r => r.state === 'fly').length} 趟目標只能飛到，已說明）`); log(`合計 ${v.length} 趟，到達 ${ok.length}（${(ok.length / v.length * 100).toFixed(1)}%），有互動提示 ${ok.filter(r => r.prompt).length}，重算 ${sum('replans')}，卡住 ${sum('stucks')}，穿牆 ${v.reduce((a, r) => a + (r.walls ? r.walls.length : 0), 0)}，落水 ${sum('wet').toFixed(1)}s，被救 ${sum('resc')}，單幀找路最多 ${mx} ms，超過 3 ms 的幀 ${sum('slow')}/${sum('frames')}`);

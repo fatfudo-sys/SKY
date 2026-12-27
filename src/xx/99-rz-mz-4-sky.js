@@ -23,7 +23,7 @@
     for (let i = 0; i < n; i++) { const u = H2(i, o.sd * 37 | 0), v = H2(i + 9, o.sd * 59 | 0), a = i * 2.4 + o.sd * 5, q = o.r * (.52 + .42 * u) * sp, r = o.r * (.52 - .18 * u), h = o.h * (.36 + .50 * v) * (i === 0 ? 1.12 : 1); shaft(b, lod, x + cos(a) * q, y, z + sin(a) * q, r, h, y0, 0, o.sd * 1.7 + i * .83, cos(a) * r * -.3, sin(a) * r * -.3); }
   };
   const low = (d, s, r) => Math.min(ground(d, s), ground(d + r * .7, s), ground(d - r * .7, s), ground(d, s + r * .7), ground(d, s - r * .7)) - 1;
-  const crag = (d, s, o) => { const h0 = o.h0 === undefined ? low(d, s, o.r) : o.h0; add(d, s, h0, {}, (b, lod) => Z.crag(b, lod, 0, 0, 0, Object.assign({}, o, { h: o.y1 - h0 }))); return h0; };
+  const crag = (d, s, o) => { (Z.crags = Z.crags || []).push([d, s, o.r, o.y1]);   /* 輿圖照這張表畫黑峰 */ const h0 = o.h0 === undefined ? low(d, s, o.r) : o.h0; add(d, s, h0, {}, (b, lod) => Z.crag(b, lod, 0, 0, 0, Object.assign({}, o, { h: o.y1 - h0 }))); return h0; };
 
   // ================= 塔 =================
   const tw = (q, o) => Z.towerAt(q.d, q.s, q.h, Object.assign({ w: q.w }, o));

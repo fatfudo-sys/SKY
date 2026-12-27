@@ -43,7 +43,8 @@
   const PO = [0, 0]; function along(p, d, s) { let bd = 1e9, bh = 0; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((d - a[0]) * dx + (s - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), e = hyp(d - a[0] - dx * t, s - a[1] - dz * t); if (e < bd) { bd = e; bh = lerp(a[2], b[2], t); } } PO[0] = bd; PO[1] = bh; return PO; }
   const boxD = (x, y, x0, x1, y0, y1) => Math.max(x0 - x, x - x1, y0 - y, y - y1), inTop = (d, s, m) => boxD(d, s, L.top.d0 + 1.6, L.top.d1, L.top.s0 + 1.2, L.top.s1) < m, wallBox = (d, s, m) => d > 25 - m && d < (s < -22 ? 41 : 45) &&   /* 西端 d 41 以後是灶院的地 */ s > L.wall.s0 - 1 - m && s < L.wall.s1 + m;
   const pads = [Object.assign({ f: 5 }, L.pen), Object.assign({ f: 4 }, L.link), Object.assign({ f: 8, soft: 1 }, L.yard), Object.assign({ f: 5, soft: 1 }, L.kitchen)];
-  for (const q of L.falls) { const p = uv(q.d, q.s); q.u = p[0]; q.v = p[1]; pads.push({ u: q.u, v: q.v, r: q.r + .8, h: q.h - .35, f: 4 }); } { const q = L.towers.west; pads.push({ u: q.u, v: q.v, r: 5.6, h: 80, f: 4 }); }
+  for (const q of L.falls) { const p = uv(q.d, q.s); q.u = p[0]; q.v = p[1]; pads.push({ u: q.u, v: q.v, r: q.r + 2.2, h: q.h - .35, f: 4, bowl: q.r }); }   // bowl：潭底由中間緩緩升到岸上，水邊才是一條順的線
+  { const q = L.towers.west; pads.push({ u: q.u, v: q.v, r: 5.6, h: 80, f: 4 }); }
   for (const k of ['blood', 'bell', 'ridge', 'spur', 'crow']) { const q = L.towers[k]; pads.push({ u: q.u, v: q.v, r: q.w * .72, h: q.h, f: 4 }); }
 
   function height(u, v, h0) {
@@ -56,7 +57,7 @@
     if (h > 84) { const S = 11, q = (h + n1 * 9 + n2 * 2.6) / S, qi = Math.floor(q), f = q - qi, st = S * (qi + f * .22 + .78 * sst(.60, .86, f)) - n1 * 3.2; h = lerp(h, st, .88 * sst(84, 88, h)); }
     const w = n2 * 3.4, cut = (e, f, hh, soft) => { e += e > 0 ? w * sst(0, 2.5, e) : 0; if (e < f) h = e <= 0 ? hh : lerp(hh, h, soft ? sst(0, f, e) : Math.pow(clamp(e / f, 0, 1), .7)); };
     cut(boxD(u, v, L.dorm.u0, L.dorm.u1, L.dorm.v0, L.dorm.v1), 6, L.dorm.h, 1);
-    for (const p of pads) cut(hyp(u - p.u, v - p.v) - p.r, p.f, p.h, p.soft);
+    for (const p of pads) { const e = hyp(u - p.u, v - p.v); cut(e - p.r, p.f, p.bowl ? p.h + .55 * sst(p.bowl - 1.2, p.bowl + 1.4, e) : p.h, p.soft); }
     // 壇心與牆基（牆身自己蓋住後面的土坎）
     cut(hyp(d, s) - L.altar.r, 7, 80, 1); if (wallBox(d, s, 0)) h = 80;
     if (inTop(d, s, 0)) h = L.top.h; else { const e = boxD(d, s, L.top.d0 + 1.6, L.top.d1, L.top.s0 + 1.2, L.top.s1); if (e < 3.5 && (s > L.top.s1 - 1 || d > L.top.d1 - 1) && h > L.top.h - 40) h = lerp(L.top.h, h, sst(0, 3.5, e)); }
@@ -74,6 +75,9 @@
     const { Hq, GN, LH, QTREES, QROCKS, hq } = G, R = L.rect, old = new Map(); for (const a of [QTREES, QROCKS]) for (const t of a) if (inR(t.x, t.z)) old.set(t, hq(t.x, t.z));
     const i0 = Math.ceil((R.u0 + LH) / 2), i1 = Math.min(GN - 1, Math.floor((R.u1 + LH) / 2)), j0 = Math.max(0, Math.ceil((R.v0 + LH) / 2)), j1 = Math.floor((R.v1 + LH) / 2);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = -LH + i * 2, v = -LH + j * 2, k = j * GN + i; Hq[k] = height(u, v, Hq[k]); }
+    // 兩座潭的外圍：挖出來的邊會留下尖角，尖角的陡面貼圖會拉花。把凸的、凹的抹順（潭、步道、牆、塔腳不動）
+    const near = []; for (let j = j0 + 1; j < j1; j++) for (let i = i0 + 1; i < i1; i++) { const u = -LH + i * 2, v = -LH + j * 2, d = D(u, v), s = SS(u, v); let w = 0; for (const q of L.falls) { const e = hyp(d - q.d, s - q.s); if (e > q.r + 2.6) w = Math.max(w, 1 - sst(15, 24, e)); else { w = 0; break; } } if (w > 0 && pathD(d, s) > 2 && !wallBox(d, s, 2.5) && !inTop(d, s, 2.5) && hyp(d, s) > L.altar.r + 2 && pads.every(p => p.bowl || hyp(u - p.u, v - p.v) > p.r + 5)) near.push([j * GN + i, w]); }
+    for (let n = 0; n < 6; n++) { const H = near.map(([k]) => (Hq[k - 1] + Hq[k + 1] + Hq[k - GN] + Hq[k + GN]) / 4 - Hq[k]); near.forEach(([k, w], i) => { const e = H[i]; Hq[k] += w * .8 * Math.sign(e) * Math.max(0, Math.abs(e) - .16); }); }
     const slope = (x, z) => hyp(hq(x + 1.4, z) - hq(x - 1.4, z), hq(x, z + 1.4) - hq(x, z - 1.4)) / 2.8;
     for (let i = QTREES.length - 1; i >= 0; i--) { const t = QTREES[i], h = old.get(t); if (h === undefined) { continue; } const g = hq(t.x, t.z), ok = clear(t.x, t.z, 5) && slope(t.x, t.z) < .9 && t.type === 2 && h2(t.x * 3, t.z * 3) < .22 && hyp(t.x - 440, t.z + 450) > 50; if (!ok) { if (dead.length < 34 && h2(t.x * 5, t.z * 7) < .5 && clear(t.x, t.z, 3.4) && slope(t.x, t.z) < .8 && !dead.some(q => hyp(q.u - t.x, q.v - t.z) < 6)) dead.push({ u: t.x, v: t.z, h: g, s: .8 + .5 * h2(t.x, 9), seed: h2(t.z, t.x) }); QTREES.splice(i, 1); } else t.y += g - h; }
     for (let i = QROCKS.length - 1; i >= 0; i--) { const t = QROCKS[i], h = old.get(t); if (h === undefined) continue; if (!clear(t.x, t.z, t.r + 1.5) || slope(t.x, t.z) > 1) QROCKS.splice(i, 1); else t.y += hq(t.x, t.z) - h; }

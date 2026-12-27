@@ -14,6 +14,7 @@
 | `src/xx/99-rz-mz-4-sky.js` | 各座塔與掛飾、烽臺、瀑布的岩與石槽、黑峰 `Z.crag`、峰頂小塔、圖外岩針 |
 | `src/xx/99-rz-mz-4-cliff.js` | 東崖三座懸樓、塔與塔之間掛燈的鐵鏈（兩座崖上的塔 `spur` `crow` 在 4-sky） |
 | `src/xx/99-rz-mz-6-state.js` | `XX.mz.air`：紅黑夜、紅月、低霧、烏鴉、遠看的紅光、灰燼、風與遠鼓、第三章後的平靜 |
+| `src/xx/79-map-ink-2b-demon.js` | 輿圖上的城寨（見 `inkmap.md`）。改了版面圖會跟著改；黑峰的位置由 `Z.crag` 登記在 `Z.crags` |
 | `tools/test-demon.mjs` | 走路、鏡頭、對決圈、劇情點 |
 
 檔名用 `99-rz-mz-*`：零件要排在 `99-qz-bparts.js`、`99-rsite-1-core.js` 之後。
@@ -87,14 +88,16 @@
 
 `#site=mz38`、`#site=mz39`（擁有者兩張截圖的位置）、`mzaltar`、`mzstair`、`mztop`、`mzdown`、`mzyard`、`mzpen`、`mzkitchen`、`mzlink`。
 
-`node tools/test-demon.mjs --patience 5 [--perf 1]`。新步道加進 `XX.mz.routes`，每點 `[d, s, h]`。
+`node tools/test-demon.mjs --patience 5 [--perf 1]`。新步道加進 `XX.mz.routes`，每點 `[d, s, h]`；要給找路用，再把名字加進 `99-rz-mz-8-join.js` 的 `demon:nav`，重算 `78-navways.js`（見 `nav.md`），跑 `node tools/test-nav.mjs --rules 0 --near 0 --areas demon`。
 
 ## 圓場與水
 
 - 圓場全是薄片，`solid: false`，行走高度仍是 h 80；石板 .045、環帶 .052、符文 .068，層與層差不到 .01 會閃。半徑 24 內只有舊殿與鏈柱（r 25.2）擋人。
 - 靜水（水槽、水窪、潭邊）用 `M.POND` `aux(2)`（只在城寨中心 150 m 內有效，別派的水池也用 aux 2）：顏色先平方再乘環境光，值要給得比看起來高；太暗會像地上的洞，太亮黃昏時會發白。
 - 符文與倒懸燈是 `M.GLOW` `aux(0)`，紅約 .27；再高就變粉紅。
-- 瀑：水沫偏灰，暗紅只在厚的地方；不要再提高 `uNt` 那一項，會像血。
+- 瀑：濃稠的暗血色，幾乎不透；亮的只有濕光與碎浪，不可再變成看得穿的粉紅布。往下加速（自由落體算出的時間當流動座標），下半段裂成縷，兩側是破邊；台口與潭面各有碎沫與飛珠（低畫質 9 顆、70 m 外不畫）。覺得太亮先壓反照率，不要加白；夜裡靠 `uNt`，調高會像霓虹燈；瀑腳那盞 `Z.lamp` 也要很弱（.035），光池把水身當灰石來照。
+- 夕照直接照上去，血瀑會變成熔岩的橘色：水身與潭用 `bSun()` 代替 `wSun()`，光越暖收得越多。
+- 潭：水面的邊由著色器照地面高度收，所以潭底要緩（`98-mz-ground.js` 的 `bowl`），陡的話水邊會是鋸齒。潭外圍 24 m 內的尖角由 `shape()` 最後抹順（潭、步道、牆、塔腳不動），不然陡面的貼圖會拉花，壇心也看不到潭。
 
 ## 幽冥殿與各院（2-hall、5-camp）
 

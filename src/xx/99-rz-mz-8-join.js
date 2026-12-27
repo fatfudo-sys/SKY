@@ -24,6 +24,8 @@
     { const q = L.towers.ridge; if (Math.abs(h - q.h) < .6 && hyp(d - q.d, s - q.s) < 4.3 && SOL.sweep(x, y + 1.9, z, x, y + 9, z, .2) < 1) return true; }      // 天臺塔座下的凹處：四面都出不去
     return false;
   };
+  // 找路的道路圖（78-nav.js）：登天階、第二條路、灶院、獸欄坪、校場各接一條，都由壇心出發，彼此才接得起來。沒有它，由平原走上殿臺得把整片山坡的格子找完
+  XX.onReady(() => { const N = XX.nav; if (!N || !N.anchors) return; const R = Z.routes || {}, cut = ['stair', 'second', 'pen', 'kitchen', 'yard']; for (const k of cut) if (R[k]) N.anchors.push({ map: 'qz', id: 'mz_' + k, pts: R[k].map(q => { const w = Z.W(q[0], q[1]); return [w[0], q[2] + Z.OY, w[1]]; }) }); N.regraph(); }, 'demon:nav');
   // 剛讀檔的頭兩秒多查一項：人在大殿的佔地裡、又不在迴廊的地面上（舊山坡的高度落在石座或夾層裡）
   let fresh = 0; XX.on('state', v => { fresh = v === 'title' ? -1 : v === 'play' && fresh < 0 ? 2.5 : fresh; }); const inKeep = () => { const u = Z.OX - P.x, v = P.z - Z.OZ, K = Z.L.keep, h = P.y - Z.OY; return h > 95 && h < 138 && Math.abs(h - K.h - 2.2) > .4 && Z.D(u, v) > K.d - 12.5 && (Z.D(u, v) > K.d - 9.4 || SOL.sweep(P.x, P.y + 1.9, P.z, P.x, P.y + 40, P.z, .2) < 1) && Z.D(u, v) < K.d + K.dp / 2 + 2 && Math.abs(Z.S(u, v) - K.s) < K.w / 2 + 1; };
   const inLip = () => { const d = Z.D(Z.OX - P.x, P.z - Z.OZ); return fresh < 1.6 && d > 29 && d < 43 && SOL.blocked(P.x, P.z, P.y + .05, .2); };      // 夾在城牆頂緣與鉤齒之間（引擎當成一直在空中，不能看 P.air）
