@@ -1461,7 +1461,7 @@ const PROPS = {
       if (ST.main <= 1) { setStage(2); qxp(10); }        // [realms] §3.5 quest 修為: s1 10
     }
   },
-  vegPlot: { label: () => '查看菜畦', act() { if (ST.flags.p_vegPlot) return; give('herb', 2); takeProp('vegPlot'); toast('採了兩株艾草'); } },
+  vegPlot: { label: () => '查看野艾叢', act() { if (ST.flags.p_vegPlot) return; give('herb', 2); takeProp('vegPlot'); toast('採了兩株艾草'); } },
   basket: { label: () => '查看竹籃', act() { if (ST.flags.p_basket) return; addCoins(8, 'basket'); takeProp('basket'); toast('竹籃裡有 8 文銅錢'); } },
   waterJar: { label: () => '查看水缸', act() { if (ST.flags.p_waterJar) return; give('oldCoin'); takeProp('waterJar'); toast('水缸邊撿到一枚舊錢'); } },
   noticeboard: { label: () => '查看鏢局告示', act() { XX.emit('townTalk', 'noticeboard'); try { XX.ui.talk(boardDialog()); } catch (e) { XX.logErr('townLife.board', e); } } },

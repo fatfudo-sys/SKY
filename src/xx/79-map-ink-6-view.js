@@ -66,6 +66,7 @@ function marks() {
   if (up && W.town) for (const s of W.town.sites || []) if (SEAL[s.id] && !(hs && hyp(hs.x - s.x, hs.z - s.z) < 9)) L.push({ k: 'seal', ch: SEAL[s.id], x: s.x, z: s.z, name: s.name, s: 6.6, p: 6, note: (W.town.name || '煙雨鎮'), from: 2.1, show: 1.05 });
   if (up) for (const s of W.sites || []) if (s.name && !/stairs|lanternPath/.test(s.kind)) L.push({ k: '', x: s.x, z: s.z, name: s.name, s: 0, p: 6.5, note: '', from: .95 });
   if (!up && I.demon) for (const n of I.demon.names()) L.push({ k: '', x: n.x, z: n.z, name: n.t, s: 0, p: n.p, note: '', col: '#4a1610', from: n.from });      // 城寨裡的小地名
+  if (I.fieldNames) L.push(...I.fieldNames(up));      // 田與藥園
   if (!up) for (const z of W.zones || []) if (/_gate$/.test(z.id) && inA(z)) L.push({ k: 'array', x: z.x, z: z.z, name: '傳送陣', full: z.name, s: 5, p: 8, note: '傳送陣', from: 2.6, show: 1.2 });
   try { if (XX.mp && XX.mp.peers) for (const q of XX.mp.peers()) if (inA(q) && (q.x || q.z)) L.push({ k: 'peer', x: q.x, z: q.z, name: q.name || '', s: 5.4, p: 7.5, note: '同道', col: '#28436f', from: 1.1 }); } catch (e) { /* 連線 */ }
   return L;

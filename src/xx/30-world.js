@@ -123,6 +123,7 @@ window.XX_mask = function worldMask(m) {
         tn = 1;
         if (vegPlot && Math.abs(x - vegPlot.x) < 5.5 && Math.abs(z - vegPlot.z) < 4) { g = 0; tn = 2; }
       }
+      if (XX.fields) { const f = XX.fields.areaAt(x, z, 1.6); if (f && f.world === 'up') { const e = XX.fields.edgeDist(f.id, x, z); g *= f.id === 'sect' ? XX.fields.kindAt(x, z) ? 0 : .34 : ss(-1, 1.6, e); tn = 1; } }      // [XX fields] 田裡不長草皮，藥園的草短
       // paved pads stay bare
       for (const p of PADS_L) { const r = PAVE[p.id]; if (!r) continue; const d = hyp(x - p.x, z - p.z); if (d < r + 2) g *= ss(r - 1.5, r + 1.5, d); }
       for (const q of [[45.8, -15, 4.4, 5], [41, -31.5, 9.2, 2.9], [30.6, -31, 2.2, 1.3], [27, -29, 1.6, 1.6], [24.6, -26.6, 1.4, 1.5], [22.6, -24.7, 1.2, 1.2]]) { const e = Math.max(Math.abs(x - q[0]) - q[2], Math.abs(z - q[1]) - q[3]); if (e < 1.6) g *= ss(.2, 1.6, e); }   // 鑄舟爐、渡雲泊台的石面與橋下

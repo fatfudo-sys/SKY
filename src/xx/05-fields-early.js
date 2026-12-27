@@ -52,7 +52,7 @@ const gardenY = (x, z) => lerp(G.y0, G.y1, ss(90.5, 95.5, z + (x < 33 ? -9 : 0))
 const T = F.terr = { u0: -36, u1: 124, s0: 106.6, s1: 173.9, K: 10, H: 1.5, y0: 3.05, stairs: [8, 52, 96], sw: 1.15, cells: [] };
 let TOP = null;                                                                        // 最上一道田坎順著原來的等高線（shape 時量好、抹平）
 const topS = u => { if (!TOP) return 158; const x = clamp((u - T.u0) / 2, 0, TOP.length - 1.001), i = x | 0; return lerp(TOP[i], TOP[i + 1], x - i); };
-const S = T.S = (k, u) => { if (k < 1) return 109.6; const w = 3.0 * sin(u * .041 + .7) + 1.5 * sin(u * .097 + 2.1), a = 117 + .4 * w, t = (k - 1) / (T.K - 1); return k > T.K ? topS(u) + 5 : a + (topS(u) - a) * Math.pow(t, .94) + w * .6 * sin(t * PI) + .5 * sin(u * .23 + k * 1.7) * Math.min(1, k * .5); };
+const S = T.S = (k, u) => { if (k < 1) return 109.6; const w = 3.0 * sin(u * .041 + .7) + 1.5 * sin(u * .097 + 2.1), a = 117.4 + .72 * w, t = (k - 1) / (T.K - 1); return k > T.K ? topS(u) + 5 : a + (topS(u) - a) * Math.pow(t, .94) + w * .6 * sin(t * PI) + (.75 * sin(u * .23 + k * 1.7) + .28 * sin(u * .61 + k * 3.1)) * Math.min(1, .5 + k * .5); };
 const lvK = T.lv = k => T.y0 + T.H * k;
 for (let k = 0; k <= T.K; k++) { const L = []; let u = T.u0 + 9.5, i = 0; while (u < T.u1 - 9.5) { let v = u + 12 + 9 * h2(k * 31 + i, 5); if (v > T.u1 - 18) v = T.u1 - 9.5; const r = h2(k * 17 + i, 91), dry = r < (k > 6 ? .34 : k ? .13 : 0); L.push({ k, a: u, b: v, t: dry ? 'dry' : r > .90 ? 'open' : 'rice', tone: h2(k + 5, i + 21) }); u = v; i++; } T.cells[k] = L; }
 const cellK = T.cellAt = (k, u) => { const L = T.cells[k]; if (L) for (const c of L) if (u >= c.a && u < c.b) return c; return null; };

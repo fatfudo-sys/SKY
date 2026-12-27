@@ -356,6 +356,7 @@ function syncFigures() {
 function initPlots() {
   if (inited) return; const ES = XX.enemySys, pfx = XX.playerFx; if (!ES || !ES.figure || !Array.isArray(ES.figures)) return; inited = true;
   const fig = (p, o) => { const f = ES.figure(Object.assign({ T: { model: 'cropPlot', hover: 0, far: 72 }, x: p.x, y: safeY(p.x, p.z), z: p.z, yaw: 0, sc: 1, r: 1.1, h: 1, unlocked: false, elCol: elColRgb(p.el), watered: false, stage: 0, cropCol: [.45, .88, .48] }, o)); ES.figures.push(f); return f; };
+  if (XX.fields) return;      // 鎮上、宗門的零散田地都撤了（05-fields-early.js），只剩洞府的田
   for (let i = 0; i < OUT_N; i++) { const p = PLOTS[i]; FIGS[p.id] = fig(p); if (pfx && pfx.addInteractable) pfx.addInteractable(INTS[p.id] = { id: 'farm_' + p.id, x: p.x, y: safeY(p.x, p.z), z: p.z, r: 2.3, off: false, label: () => hint(p).label, onInteract: () => act(p.id) }); }
   // 搬走的四塊：許大娘家自己種著，只是景物
   OLD.forEach((p, i) => { const c = ['crop_veg', 'crop_wheat', 'crop_rice', 'mint'][i]; fig(p, { unlocked: true, stage: 2 + (i & 1), crop: c, watered: i > 1, cropCol: elColRgb(CROPS[c].el) }); });

@@ -971,7 +971,7 @@ let XX_TOWN = null;
   // §3.3 props with gameplay
   const props = [
     { id: 'woodshed', name: '柴房', kind: 'pickup', site: 'home', x: -47, z: -301.5, r: 1.8 },
-    { id: 'vegPlot', name: '菜畦', kind: 'pickup', site: 'farm1', x: -58, z: -322, r: 3 },
+    { id: 'vegPlot', name: '野艾叢', kind: 'pickup', site: 'farm1', x: -58, z: -322, r: 3 },
     { id: 'basket', name: '竹籃', kind: 'pickup', site: 'farm2', x: -41.8, z: -288.5, r: 1.8 },
     { id: 'waterJar', name: '水缸', kind: 'pickup', site: 'farm3', x: -34.9, z: -346.3, r: 1.8 },
     { id: 'noticeboard', name: '鏢局告示', kind: 'board', site: 'board', x: -12, z: -250.5, r: 1.8 },
