@@ -6,7 +6,7 @@ One depth `sampler2DArrayShadow` on texture unit 3. The GLSL names did not chang
 | layer | content | half extent low / med / high / ultra | redrawn |
 |---|---|---|---|
 | 0 | near | 38 / 15 / 14 / 14 m | every frame (`low`: every 2nd, `SM.every`) |
-| 1 | mid | – / 48 / 50 / 54 m | every 4 / 3 / 3 frames, plus `AQ.sm` (governor) |
+| 1 | mid | – / 48 / 50 / 54 m | every 4 / 3 / 3 frames, plus `AQ.sm` (governor); at 極 (`XX.ultra()`) every frame |
 | 2, 3 | far, two copies | – / 170 / 200 / 220 m | when the light turned .07° or the view moved 6 %; one caster group per frame, then a ⅓ s cross-fade |
 | 4 | terrain shade (two tiles) | whole map | with the far copy it belongs to |
 

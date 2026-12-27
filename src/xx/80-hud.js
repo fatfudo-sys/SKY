@@ -621,7 +621,8 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhPause{width:min(390px,92vw);padding:0 0 22px}
 #xhPause .xh-ph{justify-content:center;padding:22px 24px 10px}
 #xhPause .ls{display:flex;flex-direction:column;gap:8px;padding:14px 34px 4px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-#xhPause .ls>.xh-qinfo{margin-top:-6px}
+#xhPause .ls>.xh-qinfo{margin-top:-6px}#xhPause .ls>.xh-uinfo{display:none}.xh-ultra #xhPause .ls>.xh-uinfo{display:block;flex:none}.xh-ultra #xhPause [data-r=dr]{display:none}body:not(.xh-ultra) #xhPause [data-r=rs] .xh-seg button:nth-child(2){display:none}.xh-ultra .xh-row[data-r=rs] .xh-seg button{padding:0 4px}
+.xh-un{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;pointer-events:none}
 .xh-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 14px/1 ${SERIF};letter-spacing:.24em;color:var(--ink2);padding:2px 2px}
 #xhHelp{width:min(760px,94vw);padding-bottom:20px}
 #xhHelp .gr{display:grid;grid-template-columns:1fr 1fr;gap:2px 30px;padding:10px 30px 6px;overflow-y:auto}
@@ -1646,7 +1647,9 @@ function applyDynRes(on) {
   } catch (e) { XX.logErr('hud.dynRes', e); }
 }
 // 算繪解析度: 自動 = the governor / rung decides; a fixed value pins the render scale (engine XX.setRenderScale, if present)
-const RSN = [['auto', '自動'], [1, '100%'], [.85, '85%'], [.7, '70%'], [.5, '50%']];
+const RSN = [['auto', '自動'], [1.5, '150%'], [1, '100%'], [.85, '85%'], [.7, '70%'], [.5, '50%']];      // 150%：只在「極」出現（更密的超取樣），其他畫質當 100%
+const isUltra = () => { try { return !!(XX.ultra && XX.ultra()); } catch (e) { return false; } };
+const curRS = () => (SET.rscale == null ? 'auto' : SET.rscale > 1 && !isUltra() ? 1 : SET.rscale);
 function applyRScale(v) { try { if (typeof XX.setRenderScale === 'function') XX.setRenderScale(v === 'auto' || v == null ? null : +v); } catch (e) { XX.logErr('hud.rscale', e); } }
 function setRScale(v) { SET.rscale = v === 'auto' ? null : +v; applyRScale(SET.rscale); saveSet(); updQInfo(); }
 // 升頻 (FSR 1.0 spatial upscaling, engine XX.fsr): 關 / 品質 77% / 平衡 67% / 效能 50% of the output resolution; persisted in SET.fsr
@@ -1677,9 +1680,10 @@ function qInfoText() {
       const lv = AQ_LV[AQ.on ? AQ.lvl : 0] || {}; scale = lv.scale; refl = lv.reflDiv;
     }
   } catch (e) { /* api */ }
-  let t = '目前：' + (QLBL[tier] || tier);
+  let t = '目前：' + (QLBL[tier] || tier); const U = isUltra();
   try { const f = XX.fsr && XX.fsr.state(); if (f && f.on) return t + ' · 升頻 ' + (FSL[f.mode] || f.mode) + ' ' + f.w + '×' + f.h + '→' + f.ow + '×' + f.oh; else if (f && f.bad) t += ' · 升頻不可用'; } catch (e) { /* api */ }   // one short line while upscaling (the 解析度/倒影 tail wrapped over the next row)
-  try { if (XX.atmo?.isHDR?.()) t += ' · HDR'; if (XX.gpuFx && XX.gpuFx.status().backend === 'WebGPU') t += ' · WebGPU 粒子'; } catch (e) { /* api */ }   // only on the non-upscaled line (one row high)
+  try { if (XX.atmo?.isHDR?.()) t += ' · HDR'; if (!U && XX.gpuFx && XX.gpuFx.status().backend === 'WebGPU') t += ' · WebGPU 粒子'; } catch (e) { /* api */ }   // only on the non-upscaled line (one row high)
+  if (U) return t + ' · ' + rndW() + '×' + rndH() + ' · 反鋸齒 ×' + (SF.samples || 1);
   if (scale != null) t += ' · 解析度 ' + Math.round(scale * 100) + '%';
   if (refl != null) t += ' · 倒影 ' + (typeof refl === 'number' ? (refl > 0 ? '1/' + refl : '關') : refl);
   return t;
@@ -1691,8 +1695,13 @@ function mkSeg(parent, items, get, set) {
   for (const [v, n] of items) { const b = h('button', null, esc(n), el); b.type = 'button'; onTap(b, () => { set(v); syncSegs(); }, 'seg'); bs2.push([b, v]); }
   const o = { sync() { const c = get(); for (const [b, v] of bs2) b.classList.toggle('on', v === c); } }; segs.push(o); o.sync(); return el;
 }
-function syncSegs() { for (const s of segs) s.sync(); }
-function setQ(v) { try { applyQ(v); SET.quality = v; saveSet(); updQInfo(); } catch (e) { XX.logErr('hud.quality', e); } }
+function syncSegs() { for (const s of segs) s.sync(); D.body.classList.toggle('xh-ultra', isUltra()); }
+function setQ(v) { try { applyQ(v); SET.quality = v; saveSet(); updQInfo(); ultraNote(); } catch (e) { XX.logErr('hud.quality', e); } }
+// 「極」：選了就說一次（標題、暫停選單、或帶著舊設定進遊戲時），之後不再提
+function ultraNote() {
+  if (!isUltra() || SET.ultraNote) return; SET.ultraNote = 1; saveSet();
+  const e = h('div', 'xh-toast xh-paper xh-un', '極畫質：需要獨立顯示卡，畫面會變慢，不會自動降低。', D.body); e.setAttribute('role', 'status'); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 450); }, 8000);
+}
 function setSfx(on) { SET.sfx = !!on; try { S.sfx = !!on; } catch (e) { /* engine */ } saveSet(); }
 const pfSet = k => { try { return !!(XX.playerFx && XX.playerFx.settings && XX.playerFx.settings[k]); } catch (e) { return false; } };
 const pfPut = (k, v) => { try { if (XX.playerFx && XX.playerFx.setSetting) XX.playerFx.setSetting(k, v); } catch (e) { XX.logErr('hud.pset', e); } };
@@ -1912,7 +1921,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="yield" style="display:none">認輸</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
-  '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div>' +
+  '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div><div class="xh-qinfo xh-uinfo">「極」不會自動降低；升頻選「關」最清晰</div>' +
   '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
   '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
   '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
@@ -1922,11 +1931,11 @@ mkSeg($('[data-r=q]', paEl), QN, curQ, setQ);
 mkSeg($('[data-r=fsr]', paEl), FSN, curF, setF);
 if (fsOk()) mkSeg($('[data-r=fs]', paEl), ONOFF, isFs, setFsPref); else $('[data-r=fs]', paEl).style.display = 'none';   // [fullscreen] shows the real state (Esc leaves it)
 mkSeg($('[data-r=dr]', paEl), ONOFF, dynResOn, setDynRes);
-mkSeg($('[data-r=rs]', paEl), RSN, () => (SET.rscale == null ? 'auto' : SET.rscale), setRScale);
+mkSeg($('[data-r=rs]', paEl), RSN, curRS, setRScale);
 mkSeg($('[data-r=fps]', paEl), ONOFF, () => !!SET.fps, v => { SET.fps = !!v; saveSet(); fpsEl.classList.toggle('on', !!v); });
 // [perf] GPU ms per pass (37-gpuprof.js); not kept across a reload
 mkSeg($('[data-r=gpu]', paEl), ONOFF, () => !!(XX.gpuProf && XX.gpuProf.on()), v => { try { if (XX.gpuProf) XX.gpuProf.set(v); } catch (e) { XX.logErr('hud.gpuProf', e); } });
-qInfos.push($('.xh-qinfo', paEl));
+qInfos.push($('.xh-qinfo:not(.xh-uinfo)', paEl));
 setInterval(() => { try { if (M.cur === 'pause') updQInfo(); } catch (e) { /* never throw */ } }, 1000);
 // optional FPS readout (top-left): own frame counter from the tick's raw dt, DOM written twice a second at most
 const fpsEl = h('div', null, '', D.body); fpsEl.id = 'xhFps';
@@ -2527,6 +2536,7 @@ XX.onReady(function hudInit() {
     XX.atmo.timeMode(SET.tod); if (SET.post === false) XX.atmo.set({ post: false }); } } catch (e) { XX.logErr('hud.atmo', e); }
   try { if ('autoRespawn' in C) C.autoRespawn = false; } catch (e) { /* combat missing */ }
   syncSegs(); updSlow();
+  XX.on('state', st => { if (st === 'play') ultraNote(); });
 }, 'hudInit');
 try { toast = function (m) { m = String(m == null ? '' : m); if (/glTF|鎖定|手機操作|☰|介面/.test(m)) return; uiToast(m); }; } catch (e) { /* engine toast not rebindable */ }
 
