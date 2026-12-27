@@ -1,10 +1,11 @@
 // 動作庫。每個動作：{loop, dur, keys:[{t, ...姿勢}], extra(P, t, ctx) 程序層, events, expr, wind, ground, lay:[起, 迄]（這段時間伏在地上，裙袖順著身體鋪開）, look, breathe, minFade, out}
 // 姿勢寫法見 ik.js；手臂方向一律以「該側向外 = +X」撰寫。
 import { SLOTS, SIZE, TILT, flatten, footPivot } from './ik.js';
+import { clamp01, lerp, sm, wrap1, add, set, drift, hash, overlay, step, walkSpec, runSpec, walkBody, runBody, sprintOf, strideOf } from './gait.js';
+import { stand } from './stand.js';
 
 const { sin, cos, PI, abs, max, min } = Math, TAU = PI * 2;
-export const clamp01 = (x) => min(1, max(0, x)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-const wrap1 = (x) => x - Math.floor(x);
+export { clamp01, lerp, sm, add, set, drift, hash };
 
 // ───────────────────────── 基準站姿 ─────────────────────────
 /** 踮起腳跟 a 弧度、前掌留在地上 */
@@ -45,11 +46,6 @@ const BASEP = new Float64Array(SIZE); for (const [, o, v] of flatten(BASE)) BASE
 /** 求出動作在 t 的完整參數 */
 export function evaluate(clip, t, ctx, P) { P.set(BASEP); for (const tr of clip.tracks) sample(tr, clip.loop ? wrap1(t / clip.dur) * clip.dur : t, P); clip.extra?.(P, t, ctx); return P; }
 
-// 程序層用的寫入器
-export const add = (P, k, ...v) => { const o = SLOTS[k][0]; for (let i = 0; i < v.length; i++) P[o + i] += v[i]; }, set = (P, k, ...v) => { const o = SLOTS[k][0]; for (let i = 0; i < v.length; i++) P[o + i] = v[i]; };
-/** 緩慢、不重複的有機擺動 */
-export const drift = (t, s = 0) => 0.6 * sin(t * 0.61 + s) + 0.4 * sin(t * 1.07 + s * 2.3);
-
 /** 步態：φ 0..1（0 = 腳跟著地）。D 站立期腳往後走的距離、st 站立期比例、lift 抬腳高、heel 離地時踮腳角 */
 function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw = 0.1, z0 = 0 }) {
   let y = 0, z, a = 0;
@@ -64,10 +60,6 @@ function foot(P, S, ph, { D, st, lift, heel, strike, kick = 0, x = 0, yaw = 0.1,
 }
 
 // ───────────────────────── 循環動作 ─────────────────────────
-/** 可重現的亂數 0..1 */
-export const hash = (n) => wrap1(sin(n * 127.1 + 11.7) * 43758.5453);
-/** 把一個姿勢以權重 w 疊到 P 上（四元數取最短路徑） */
-const overlay = (P, flat, w) => { if (w <= 0) return; for (const [k, o, v] of flat) { let g = 1; if (k.endsWith('.hq')) { let d = 0; for (let i = 0; i < 4; i++) d += P[o + i] * v[i]; g = d < 0 ? -1 : 1; } for (let i = 0; i < v.length; i++) P[o + i] += (v[i] * g - P[o + i]) * w; } };
 /** 待機小動作：撫髮、賞袖、接落花、攏手望天、托腮 */
 const FIDGET = [
   { hold: 3.4, arc: ['R.t', 0.02, 0, 0.055], pose: flatten({ hipR: [0.00, 0.10, -0.085], chest: [-0.02, -0.10, 0.070], neck: [0.05, -0.06, 0.03], head: [0.10, -0.16, 0.10],
@@ -95,7 +87,26 @@ export function sway(P, t, { free = true, heel = true } = {}) { // 每 8 秒左�
     for (const s of ['L', 'R']) for (let i = 1; i < 5; i++) add(P, `${s}.fin`, ...Array(i * 3).fill(0), sin(t * 0.9 - i * 0.45) * 0.035, sin(t * 0.9 - i * 0.45 - 0.3) * 0.03);
     if (fw > 0) { overlay(P, F.pose, fw); const [k, ...d] = F.arc, h = fw < 1 ? sin(PI * fw) : 0; add(P, k, ...d.map((q) => q * h)); F.live(P, (fx - 1.2) * fw); }
 }
-const idle = { loop: true, dur: 12, expr: { smile: 0.35 }, breathe: 1, look: 1, keys: [{ t: 0 }], extra: (P, t) => sway(P, t) };
+// ── 空手站、走、跑 ──（持械的站姿仍用 sway 與 *_held）
+const HANG = { ik: 0, clav: [-0.06, -0.02], u: [0.400, -0.905, -0.080], f: [0.330, -0.905, 0.200], h: [0.30, -0.930, 0.190], p: [-0.88, -0.24, -0.34], t: [0.2, 1.0, 0.05], e: [0.9, -0.3, -0.2], fin: 'soft' }, GATHER = { ...BASE.R, clav: [-0.02, 0.05], t: [0.088, 1.120, 0.235], e: [0.92, -0.38, -0.10], h: [-0.86, 0.02, 0.44], p: [-0.24, -0.42, -0.86], fin: 'soft' };
+const arms = (L, R) => flatten({ L, R }), HER = { x: -0.012, z: [0.000, 0.095], yaw: [0.16, 0.42], heel: [0.45, 0.34], step: 0.030, shift: 0.62, roll: 0.068, turn: 0.050, ks: 0.075, kf: 0.20, hz: 0.004, T: [11, 7.5], tilt: 0.32, look: 0.62, first: -1, fidT: 38, poseT: 29, fid: FIDGET, poses: [null, arms(HANG, HANG), arms({ ...GATHER, t: [0.070, 1.085, 0.225] }, HANG), arms({ ...GATHER, t: [0.045, 1.066, 0.222], h: [-0.94, -0.12, 0.30], p: [-0.22, -0.30, -0.93] }, { ...GATHER, t: [0.045, 1.045, 0.198], h: [-0.95, -0.04, 0.30], p: [-0.24, -0.30, -0.92] })] };
+/** 站：重心在一腿、換腿不等距；右手輕收腰前、左手自然垂，過一陣子換個擺法；偶爾撫髮、賞袖、接落花 */
+const idle = { loco: 'idle', loop: true, dur: 12, expr: { smile: 0.35 }, breathe: 1, look: 1, keys: [{ t: 0, spine: [0, 0, 0], chest: [-0.040, 0, 0], neck: [0.03, 0, 0], head: [0.045, 0, 0], L: HANG, R: GATHER }], extra: (P, t, c) => stand(P, t, c, HER) };
+const GO = { x: -0.030, yaw: 0.08, sway: 0.019, roll: 0.046, yawP: 0.080, a: 0.235, e: 0.13 };
+/** 走：步子不快不碎，骨盆只微微轉；兩手自肩垂下、隨步輕擺 */
+const walk = { loco: 'walk', loop: true, dur: 1, gait: { speed: 1.35, step: 0.65, pow: 0.58 }, expr: { smile: 0.4 }, breathe: 0.6, look: 0.8,
+  keys: [{ t: 0, spine: [0, 0, 0], chest: [-0.035, 0, 0], neck: [0.03, 0, 0], head: [0.03, 0, 0], L: { ...HANG, f: [0.300, -0.900, 0.250] }, R: { ...HANG, f: [0.220, -0.880, 0.360], h: [0.12, -0.900, 0.38] } }],
+  extra(P, t, c) { step(P, c, walkSpec(strideOf(c, 0.62), GO)); walkBody(P, t, c, GO); } };
+/** 後掠的手（輕功）：只在接近疾跑時混進來 */
+const SWEPT = flatten({ B: { clav: [0.03, -0.22], u: [0.62, -0.36, -0.68], f: [0.60, -0.16, -0.78], h: [0.66, 0.06, -0.74], p: [0.06, -0.98, 0.0], ik: 0, fin: 'open' } });
+const JOG = { x: -0.034, yaw: 0.04, sway: 0.010, roll: 0.034, yawP: 0.115, pitch: 0.075, lean: 0.24, a: 0.42, e: 0.13 }, JOGARM = { clav: [-0.02, -0.02], u: [0.300, -0.920, -0.190], f: [0.090, -0.260, 0.960], h: [-0.02, -0.10, 0.99], p: [-0.95, -0.22, -0.10], ik: 0, fin: [[0.30, 0.30, 0], [0.42, 0.50, 0], [0.50, 0.58, 0], [0.56, 0.62, 0.01], [0.60, 0.64, 0.02]].flat() };
+/** 跑：4.4 公尺／秒是放鬆的慢跑，屈肘前後擺；越接近疾跑（真實速度 5.2 → 7.6）越像輕功：前傾、雙袖後掠 */
+const run = { loco: 'run', loop: true, dur: 1, gait: { speed: 4.4, step: 1.36, pow: 0.86 }, expr: { smile: 0.25 }, breathe: 0.3, look: 0.5,
+  keys: [{ t: 0, spine: [0.055, 0, 0], chest: [0.010, 0, 0], neck: [-0.04, 0, 0], head: [-0.035, 0, 0], B: JOGARM }],
+  extra(P, t, c) {
+    const g = sprintOf(c), G = runSpec(strideOf(c, 1.36), JOG); G.pitch += 0.17 * g; step(P, c, G); runBody(P, t, c, { ...JOG, low: G.low }, g);
+    if (g > 0) { const u = c.phase * TAU, p = u - G.st * PI, n = cos(u), y = sin(u); overlay(P, SWEPT, g); { const q = 4 * g * (1 - g); for (const S of ['L', 'R']) { add(P, `${S}.f`, 0.12 * q, -0.95 * q, 0); add(P, `${S}.h`, 0.12 * q, -0.80 * q, 0); } } /* 前臂由前往後要從下面繞，直線內插會翻過去 */ for (const [S, e] of [['L', 1], ['R', -1]]) { add(P, `${S}.u`, 0.03 * cos(2 * p - 1) * g, (0.075 * cos(2 * p - 1) + e * 0.05 * n) * g, e * 0.08 * n * g); add(P, `${S}.f`, 0, 0.13 * cos(2 * p - 1.6) * g, e * 0.05 * y * g); add(P, `${S}.h`, 0, 0.20 * cos(2 * p - 2.3) * g, 0); } }
+  } };
 
 /** *_held：持械與涉水沿用的腳步（stance.js、clips_forms.js、actions.js 以它為底）。空手的走、跑另寫，改那邊不會動到兵器 */
 const walk_held = {
@@ -298,8 +309,7 @@ const wave = { // 揮手致意
 
 /** 捏臉用：正面、靜止、不眨眼 */
 const portrait = { loop: true, dur: 8, expr: { smile: 0.12 }, breathe: 0, look: 0, still: true, keys: [{ t: 0, hip: [0, 0, 0], hipR: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0] }] };
-const walk = { ...walk_held }, run = { ...run_held };
 export const CLIPS = { portrait, idle, walk, run, walk_held, run_held, float, swordfly, meditate, bow, cast, attack1, attack2, attack3, spin, jump, wave };
 /** 登記動作（持械架勢、招式等由各自的檔案提供） */
-export function addClips(list) { for (const k in list) { list[k].name = k; CLIPS[k] = compile(list[k]); } }
+export function addClips(list) { for (const k in list) { list[k].name = k; if (k.startsWith('p_')) delete list[k].loco; /* 人物自己的走法借用主角的腳步，但不算「空手走跑」 */ CLIPS[k] = compile(list[k]); } }
 addClips(CLIPS);

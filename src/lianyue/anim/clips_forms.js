@@ -10,7 +10,7 @@ import { WSTAND } from './clips_women.js';
 import { ESTAND, CANE, bend } from './clips_elder.js';
 import './stance.js';
 const { sin, cos, PI, abs, floor } = Math, TAU = PI * 2, KINDS = ['sword', 'saber', 'long', 'glaive', 'staff', 'cane', 'fist'], ARM = ['clav', 'u', 'f', 'h', 'p', 'ik', 't', 'e', 'fin'], out = {};
-export const MOVES_M = { idle: 'm_idle', walk: 'm_walk', run: 'm_run', portrait: 'm_portrait' }, MOVES_C = { idle: 'c_idle', walk: 'c_walk', run: 'c_run', portrait: 'c_portrait' }, MOVES_W = { idle: 'w_idle', walk: 'w_walk', run: 'w_run', portrait: 'w_portrait' }, MOVES_E = { idle: 'e_idle', walk: 'e_walk', run: 'e_run', portrait: 'e_portrait' };
+export const MOVES_M = { idle: 'm_idle', walk: 'm_walk', run: 'm_run', brake: 'm_brake', portrait: 'm_portrait' }, MOVES_C = { idle: 'c_idle', walk: 'c_walk', run: 'c_run', brake: 'c_brake', portrait: 'c_portrait' }, MOVES_W = { idle: 'w_idle', walk: 'w_walk', run: 'w_run', brake: 'w_brake', portrait: 'w_portrait' }, MOVES_E = { idle: 'e_idle', walk: 'e_walk', run: 'e_run', portrait: 'e_portrait' };
 const arm = (s = {}) => Object.fromEntries(ARM.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
 const calm = (c) => (c?.form?.stage === 'adult' ? 0.8 : 1);
 
