@@ -240,6 +240,7 @@ const paintAt = (x, z) => { if (!WO.low || !WO.P) return 0; const i = clamp(Math
 let INTER = NONE;
 // a clear spot of natural ground: no floor above the soil, no wall within r, no rock, trunk, collider or interactable
 function clear(x, z, y, r, E) {
+  if (XX.fields && XX.fields.areaAt(x, z, 2)) return false;      // 田裡與藥園不散野花草
   for (const t of E.trees) { const q = trunkR(t) * .9 + r * .5, dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < q * q) return false; }
   for (const k of E.rocks) { const q = k.r * .82 + r * .3, dx = k.x - x, dz = k.z - z; if (dx * dx + dz * dz < q * q) return false; }
   for (const c of E.cols) { if (c.off) continue; const dx = x - c.x, dz = z - c.z; if (c.hw == null) { if (hyp(dx, dz) < (c.r || 0) + r) return false; } else { const w = c.yaw || 0, a = cos(w), b = sin(w), lx = dx * a - dz * b, lz = dx * b + dz * a; if (abs(lx) < c.hw + r && abs(lz) < c.hd + r) return false; } }

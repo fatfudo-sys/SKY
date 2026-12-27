@@ -299,7 +299,7 @@ const BARKS = {
   stroll: ['好一條玉帶河。', '聽說山上的仙人能踏雲而行。'], stroll2: ['過了橋就是娘家，走慣了。', '這雨細得像針，不撐傘也罷。'],
   teaGuest: ['阿蓮的茶，泡得比城裡還好。', '聽說竹林那邊鬧妖？'], storyteller: ['話說那雲夢宗開山祖師，一劍斷雲……', '欲知後事如何，且聽下回分解。'],
   wellKid: ['井裡有月亮！', '我們在比誰丟的石子響！'], porter: ['借過——擔子重！', '這一擔是送去客棧的米。'],
-  farmer: ['春雨貴如油，田裡的秧該插了。', '出了西柵門就是青冥林，少往深處走。'], oldman: ['老了，走兩步歇三步。', '這鎮子，我看了七十年，越看越好看。'],
+  farmer: ['春雨貴如油，田裡的秧該插了。', '東畈連成一片了，走田埂上，兩邊都是靈米香。', '出了西柵門就是青冥林，少往深處走。'], oldman: ['老了，走兩步歇三步。', '這鎮子，我看了七十年，越看越好看。'],
   nightGuest: ['客棧的黃酒，暖身子。', '夜裡的河，比白天還好看。'], waiter: ['客官裡邊請——', '灶上還溫著一壺酒。'],
   scholar2: ['夜雨剪春韭……', '燈下讀書，聽雨最宜。'], lamp: ['夜路黑，跟著燈走。', '橋頭石階滑，當心。'], lamp2: ['給爹送燈去。', '燈籠是我自己糊的，好看麼？']
 };
@@ -1333,7 +1333,7 @@ const D = {
     if (ST.respawn === 'temple') d.choices.push(ch(ST.sect ? '改回宗門為歸處' : '改回家中為歸處', () => { setRespawn(ST.sect ? 'sect' : 'home'); return D.xubo('好，好。'); }));
     return d;
   },
-  xuDaniang(msg) { const d = base('xuDaniang', msg || (ST.flags.p_vegPlot ? '艾草拿去給葉郎中，他用得上。' : XX.farm && XX.farm.state && XX.farm.state.moved && XX.farm.state.moved.town_4 ? '你那幾塊地我接手了，菜比人還高！想看隨時來，種子也照舊在我這兒買。' : '種子我這兒都有。拿回院子裡種，澆一次水就好，不必天天守著。')); const dc = deliverCh('xuDaniang', t => D.xuDaniang(t)); if (dc) d.choices.push(dc); if (XX.farm && XX.farm.open) d.choices.push(ch('買種子、看靈田', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.farm.open({ shop: 1 }); return null; }, { pri: true, note: '快捷鍵 G' })); addTaskChoices(d, 'xuDaniang', t => D.xuDaniang(t)); return d; },
+  xuDaniang(msg) { const d = base('xuDaniang', msg || (ST.flags.p_vegPlot ? '艾草拿去給葉郎中，他用得上。' : XX.farm && XX.farm.state && XX.farm.state.moved && XX.farm.state.moved.town_4 ? '你的田在自己院子裡，誰也動不了。種子照舊在我這兒買，缺什麼儘管說。' : '種子我這兒都有。拿回院子裡種，澆一次水就好，不必天天守著。')); const dc = deliverCh('xuDaniang', t => D.xuDaniang(t)); if (dc) d.choices.push(dc); d.choices.push(ch('問問鎮西的田', () => { const F = XX.farm, n = F && F.deeds ? F.plots.filter(p => p.zone === 'town' && F.deedOk(p)).length : 0; return D.xuDaniang('鎮西那些零碎田，都併到東畈去了。一大片靈米，風一吹全是浪！' + (n ? '你那 ' + n + ' 張田契還是你的，等你換了大院子，連土搬回去。' : '') + '稻子是鎮上大夥兒的，動不得；田埂邊冒出來的艾草、薄荷，你看見就採，省得我們拔。自己要種，就種自己院子裡那幾塊。'); })); if (XX.farm && XX.farm.open) d.choices.push(ch('買種子、看靈田', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.farm.open({ shop: 1 }); return null; }, { pri: true, note: '快捷鍵 G' })); addTaskChoices(d, 'xuDaniang', t => D.xuDaniang(t)); return d; },
   linDaniang(msg) { const d = base('linDaniang', msg || (ST.flags.p_basket ? '路上買點吃的，別餓著。' : '竹籃裡的銅錢，是替你留的。')); const dc = deliverCh('linDaniang', t => D.linDaniang(t)); if (dc) d.choices.push(dc); return d; },
   ashun(msg) { return base('ashun', msg || (ST.flags.p_waterJar ? '朝奉說那是古錢嗎？哇！' : '水缸邊撿到一枚舊錢，你拿去問問朝奉吧！')); },
   zhao(msg) {
@@ -1461,7 +1461,7 @@ const PROPS = {
       if (ST.main <= 1) { setStage(2); qxp(10); }        // [realms] §3.5 quest 修為: s1 10
     }
   },
-  vegPlot: { label: () => '查看菜畦', act() { if (ST.flags.p_vegPlot) return; give('herb', 2); takeProp('vegPlot'); toast('採了兩株艾草'); } },
+  vegPlot: { label: () => '查看野艾叢', act() { if (ST.flags.p_vegPlot) return; give('herb', 2); takeProp('vegPlot'); toast('採了兩株艾草'); } },
   basket: { label: () => '查看竹籃', act() { if (ST.flags.p_basket) return; addCoins(8, 'basket'); takeProp('basket'); toast('竹籃裡有 8 文銅錢'); } },
   waterJar: { label: () => '查看水缸', act() { if (ST.flags.p_waterJar) return; give('oldCoin'); takeProp('waterJar'); toast('水缸邊撿到一枚舊錢'); } },
   noticeboard: { label: () => '查看鏢局告示', act() { XX.emit('townTalk', 'noticeboard'); try { XX.ui.talk(boardDialog()); } catch (e) { XX.logErr('townLife.board', e); } } },

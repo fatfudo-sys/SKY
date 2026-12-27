@@ -14,7 +14,8 @@
 | `cropPlot` | bed 2.2 m + nine plants of the crop's own kind (table `CROP`): sprouts, half grown, ripe | `unlocked elCol watered stage crop` |
 | `koi` | swims just under the surface whatever `y` says (the lake bed is its floor) | `cmf.vfxCol` (green ≥ .6 = 黃金, else 紅白) |
 | `chest` | boards, iron straps, bronze lock; lid turns up when `open` | `open`. Used at the saga's look spots whose name has 箱 / 匣 |
-| `note` `flag` `bloom` `bush` | quest things that had only a prompt (table `QO`: interactable id → model) | `col` |
+| `note` `flag` `bloom` `bush` | quest things that had only a prompt (table `QO`: interactable id → model); `bloom` and `bush` also wild herbs (99-s-field-5-wild) | `col` |
+| `leafy` | low leafy clump (wild mint) | `cmf.vfxCol` |
 
 `hide = true` means *gathered*: parts marked `g 1` shrink away and stone, stump, roots and cut canes (`g 2`) stay; when it is cleared they grow back.
 A figure with `dead` is not drawn. A short four-pointed glint and a soft gleam running over the object say "can be picked" (`XX.nodes.cfg.glint`, 0 = off); no glow, no light.

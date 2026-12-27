@@ -4,12 +4,24 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `src/xx/95-farming.js` | 規則、存檔、搬遷、野外田地的外觀與互動：`XX.farm` |
+| `src/xx/95-farming.js` | 規則、存檔、舊田收場：`XX.farm` |
 | `src/xx/99-ro-field-1-kinds.js` | 十六種作物各四個樣子、濕土、田牌：物件種類 `f_crop f_wet f_sign f_item` |
 | `src/xx/99-ro-field-2-scene.js` | 院子裡的動靜：長高、冒芽、澆水、收成飛進手裡、頭上小牌、一顆鍵：`XX.farm.scene` |
 | `src/xx/99-ro-field-3-ui.js` | 靈田面板（G、快速選單「靈田」）：`XX.farm.ui` |
-| `src/xx/99-rq-field-4-soil.js` | 一到四品田的模型 `field { g, el }`、升品、換土、田契、舊地木牌、育苗棚的面板 |
+| `src/xx/99-rq-field-4-soil.js` | 一到四品田的模型 `field { g, el }`、升品、換土、田契、育苗棚的面板 |
 | `tools/home-econ.mjs` | 各階田地一個遊戲日的收入對照：`node tools/home-econ.mjs [幾分鐘回家一趟]` |
+
+## 能種的只有洞府
+
+鎮西園圃、外門藥圃、五行靈園、聽濤仙田都收掉了，原地換成景，大片的田與藥園見 [fields.md](fields.md)。`canUsePlot` 對外頭的編號一律回 `{ ok: false, closed: 1 }`，`unlockPlot` 不收錢，面板的分頁只剩院子與種子。
+每一個新開的局都從木屋開始，院裡有四塊田，一開始就進得去；遊戲裡沒有「非種不可」的任務步驟，差事要的作物都是一品田種得出來、或買得到採得到的（`tools/test-fields.mjs --only quests` 會查）。
+
+舊存檔第一次讀進來時收場（`close3`，每次讀檔都掃，掃過就沒有東西可掃）：
+
+- 原檔備份到 `<存檔名>_farm_v3`，已經有備份就不蓋掉。
+- 外頭長著的作物當作熟的，進 `pend` 給一次（數量取中間、有零頭進一，施過肥多一份），同時從 `plots` 拿掉。
+- 花 30 文開墾過的，錢進 `pend` 退一次，同時從 `unlocked` 拿掉；那塊的田契資格記在 `deedOk`。
+- 這幾件寫在同一筆存檔裡，中途關掉網頁也不會少給或多給。
 
 ## 規則
 
@@ -34,13 +46,13 @@
 
 ## 田契
 
-鎮西另外四塊與外門藥圃六塊：已經能種的，升到黃階以後搬進院子。內門五行靈園六塊（三品）：住進地階以後跟著搬。
+外頭的田雖然收了，田契照舊值錢：從前種得了的（`F.deedOk(p)`，就是原本 `canUsePlot` 的條件），升到黃階以後搬進院子。鎮西四塊、外門六塊從黃階起，內門六塊（三品）住進地階以後，聽濤四塊（四品）住進天階以後。
 
 - 站在自己院子裡、沒有開面板時，`F.claim()` 先補齊這一階該有的田，再把田契放到 `SPOT` 列的空位，先鎮西、後藥圃。位子被佔住就等下次，不會硬塞。多數位子要擴地後才有。
 - 也可以自己到「佈置」拿一塊靈田擺：收起佈置時認領一張田契。
-- 每落地一張：品級、五行照舊；長著的算熟，直接進背包；花 30 文開墾的退 30 文；`HOME.state().extra` 加一；原地的編號記進 `farm.moved`。第一次搬之前備份到 `<存檔名>_farm_v2`。
-- 超過這一階上限的留在原地照種，升階後再搬。面板不列已搬走的田，也不列搬空的園子。還有田契時「洞府 → 添田」不收靈石，只說還有幾張在等（`F.deedNote()`）。
-- 舊地：許大娘、田七照看，作物是景物；三處各立一塊木牌。聽濤仙田還沒併。
+- 每落地一張：品級、五行照舊；`HOME.state().extra` 加一；原地的編號記進 `farm.moved`。第一次搬之前備份到 `<存檔名>_farm_v2`。
+- 超過這一階上限的先收著契，升階後再落地。還有田契時「洞府 → 添田」不收靈石，只說還有幾張在等（`F.deedNote()`）。
+- 許大娘「問問鎮西的田」、田七「問問外門藥圃的田」會說明田去了哪裡、還有幾張契。
 
 ## 一顆鍵
 
@@ -65,7 +77,7 @@ XX.on('farmPlant' | 'farmWater' | 'farmFert' | 'farmRipe' | 'farmHarvest' | 'far
 
 ## 存檔
 
-`farm`（v2）：`{ v: 2, plots 野外田, unlocked, stats, day: { n, h, sold }, pend 等著給的收成, srv, gift, moved 田契已落地的編號 }`。院子的田存在 `home.field[uid]`：`{ el, g, crop, p, t, watered, fertilized, first, told }`。
+`farm`（v3）：`{ v: 3, plots 與 unlocked 收場後都是空的, stats, day: { n, h, sold }, pend 等著給的收成 { crop, f, t } 或錢 { k: 'coin', n, t }, srv, gift, moved 田契已落地的編號, deedOk 花錢開過的 }`。院子的田存在 `home.field[uid]`：`{ el, g, crop, p, t, watered, fertilized, first, told }`。
 
 舊檔（v1）自動搬：鎮上頭四塊（`town_0..3`）搬進木屋，上面種著的當作熟了，收成直接放進背包；其他田照長了幾成換算。搬之前的原檔留在 `<存檔名>_farm_v1`。田的物件不見時，作物會移到別的空田，沒有空田就當收成給。
 

@@ -60,7 +60,7 @@ function sectFacts(E) {
     for (const b of T.bridges || []) a.build.push({ k: 'bridge', a: b.a, b: b.b, w: Math.max(3.4, b.w), arch: (b.rise || 1) * 1.1 });
     for (const w of T.willows || []) a.trees = a.trees.concat([[w[0], w[1], 9, .8]]); for (const t of T.trees || []) a.trees = a.trees.concat([[t.x, t.z, t.tint === 3 ? 5 : 0, .8]]);
   }
-  a.plots = []; for (const z of W.zones || []) if (z.kind === 'meadow') a.plots.push([z.x, z.z, z.r * .95, z.r * .62, .2]); if (T) for (const p of T.props || []) if (p.id === 'vegPlot') a.plots.push([p.x - 2, p.z, 7, 4.5, .9]);
+  a.plots = []; for (const z of W.zones || []) if (z.kind === 'meadow') a.plots.push([z.x, z.z, z.r * .95, z.r * .62, .2]); if (I.fieldPlots) I.fieldPlots(a, 'up');
   for (const s of W.sites || []) {
     if (s.kind === 'bridge') { a.build.push({ k: 'bridge', a: [s.a[0], s.a[2]], b: [s.b[0], s.b[2]], w: Math.max(4, s.w), arch: 2.4 }); a.roads.push({ p: [[s.a[0], s.a[2]], [s.b[0], s.b[2]]], w: s.w, br: 1, m: 0 }); }
     else if (s.kind === 'hall') a.build.push({ k: 'house', x: s.x, z: s.z, w: 30, d: 17, yaw: s.yaw, h: 19, tiers: 2, hip: 2, base: 2.6, roof: 'jade', wall: 'red' });
@@ -93,6 +93,7 @@ function plainFacts(E, region) {
     else if (r.k === 'tavern') a.build.push({ k: 'house', x: X(-232), z: Z(36.5), w: 17, d: 13, yaw: Math.PI, h: 17, tiers: 2, hip: 2, roof: 'jade', wall: 'red', big: 1 });
   }
   const M = q.spots.find(s => s.id === 'qz_market'); if (M && M.pad && M.pad.rect) { const p = M.pad.rect, cx = (p[0] + p[2]) / 2; a.water.push([X(cx), Z(p[1] + 6), X(cx), Z(p[3] - 6), 4.4]); for (const s of [-1, 1]) for (let i = 0; i < 8; i++) a.build.push({ k: 'house', x: X(cx + s * 16), z: Z(p[1] + 10 + i * 12.4), w: 9.5, d: 9, yaw: s * Math.PI / 2, h: i % 3 ? 7 : 10, tiers: i % 3 ? 1 : 2, roof: i % 4 === 1 ? 'jade' : 'grey', city: 1, keep: 1 }); for (const t of [.25, .7]) a.build.push({ k: 'bridge', a: [X(cx - 7), Z(lerp(p[1], p[3], t))], b: [X(cx + 7), Z(lerp(p[1], p[3], t))], w: 5, arch: 2.6 }); }
+  if (!region && I.fieldPlots) I.fieldPlots(a, 'qz');      // 青州的稻田與梯田（79-map-ink-2c-fields.js）
   if (q.mz && I.demon) I.demon.facts(a, q.mz, region);      // 魔宗城寨（79-map-ink-2b-demon.js）
   if (region) {      // 青州大地圖：只留大件，圖上的雲夢仙山（宗門、天梯、鎮）是示意，位置照 mapXY
     a.build = a.build.filter(b => b.big || b.k === 'wall' || (b.keep || b.city) && h2(b.x | 0, b.z | 0) < .55).map(b => b.k === 'house' && b.big && b.w < 22 && b.d === b.w ? b : b.s || b.k === 'house' && b.wall !== 'brick' ? Object.assign({}, b, { z: b.z + 14 }) : b);

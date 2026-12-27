@@ -1,7 +1,8 @@
-// 95-farming.js — 靈田：規則、存檔、戶外的田（畫面與面板在 99-ro-field-*.js，說明見 docs/modules/farming.md）
-//   · 田有兩種：洞府院子裡的（zone 'home'，編號 home_<家具編號>，作物存在 XX.home 的 field）與戶外藥圃（存在 farm）。
+// 95-farming.js — 靈田：規則、存檔、戶外舊田的收場（畫面與面板在 99-ro-field-*.js，說明見 docs/modules/farming.md）
+//   · 能種的只有洞府院子裡的田（zone 'home'，編號 home_<家具編號>，作物存在 XX.home 的 field）。
+//   · 鎮上、宗門散落的田都收掉了，換成場景（05-fields-early.js）：PLOTS 裡留著它們的編號，只給田契用（deedOk）。舊存檔由 close3 收場：長著的當熟的給、開墾的錢退回。
 //   · 生長是累積的：每一秒把「經過的時間 × 當時的倍率」加進 st.p，澆水、施肥、日夜、時令都只管之後，倍率合起來最多 4 倍。
-//   · 鎮西另外四塊與外門藥圃的六塊會隨著升階搬進院子（田契，99-rq-field-4-soil.js）：搬走的記在 farm.moved，原地只剩景物，由許大娘與田七照看。
+//   · 田契照舊值錢：鎮西四塊、外門六塊、內門六塊、聽濤四塊隨著升階搬進院子（99-rq-field-4-soil.js），搬走的記在 farm.moved。
 //   · 離線照長，熟了就等人來收；連線用伺服器時間，單機把時鐘往回撥只算 0。
 const XX = window.XX; if (!XX) return;
 const TL = XX.townLife;
@@ -10,8 +11,8 @@ const floatAt = (x, y, z, t, c, s) => { try { XX.ui.floatText(x, y, z, t, c || '
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 if (Array.isArray(XX.EVENTS)) for (const ev of ['farmPlant', 'farmHarvest', 'farmUnlock', 'farmWater', 'farmFert', 'farmRipe', 'farmChange']) if (XX.EVENTS.indexOf(ev) < 0) XX.EVENTS.push(ev);
 
-const SAVE_KEY = 'farm', VER = 2, CAP = 4;
-const cfg = { near: 14, full: 40, over: .3, first: 60 };      // near：離田多近才能動手；full：每個遊戲日前幾塊給足修為
+const SAVE_KEY = 'farm', VER = 3, CAP = 4;
+const cfg = { full: 40, over: .3, first: 60 };      // full：每個遊戲日前幾塊給足修為
 const WX = () => XX.wuxing || null, WG = () => XX.worldGather || null, RLM = () => XX.realm || null, HM = () => XX.home || null;
 const iname = id => (TL && TL.iname ? TL.iname(id) : id);
 const safeY = (x, z) => { try { return typeof hAt === 'function' ? Math.max(0, hAt(x, z)) : 0; } catch (e) { return 0; } };
@@ -44,12 +45,13 @@ const CROPS = {
 };
 const CROP_LIST = Object.values(CROPS);
 
+const CLOSED = '外頭的田如今由鎮民與同門照看，要種就種自己院子裡的';
 const ZONES = {
   home:   { id: 'home',   name: '院中靈田',     tierName: '一品', tier: 1, tp: null,        place: 1,    reqText: '自家院子裡的田，佈置時可以搬動' },
-  town:   { id: 'town',   name: '煙雨鎮西園',   tierName: '一品', tier: 1, tp: [-58, -327], place: 1,    reqText: '凡人 5 級或每塊 30 文開墾' },
-  outer:  { id: 'outer',  name: '雲夢外門藥圃', tierName: '二品', tier: 2, tp: [34, -24],   place: 1.05, reqText: '需拜入雲夢宗且武道達後天境' },
-  inner:  { id: 'inner',  name: '內門五行靈園', tierName: '三品', tier: 3, tp: [-28, 48],   place: 1.10, reqText: '需引氣入體（煉氣期）或完成第一章' },
-  heaven: { id: 'heaven', name: '聽濤仙田',     tierName: '四品', tier: 4, tp: [106, 14],   place: 1.15, reqText: '需築基期或第二章晉升二等上宗' }
+  town:   { id: 'town',   name: '煙雨鎮西園',   tierName: '一品', tier: 1, tp: null,        place: 1,    reqText: CLOSED },
+  outer:  { id: 'outer',  name: '雲夢外門藥圃', tierName: '二品', tier: 2, tp: null,        place: 1.05, reqText: CLOSED },
+  inner:  { id: 'inner',  name: '內門五行靈園', tierName: '三品', tier: 3, tp: null,        place: 1.10, reqText: CLOSED },
+  heaven: { id: 'heaven', name: '聽濤仙田',     tierName: '四品', tier: 4, tp: null,        place: 1.15, reqText: CLOSED }
 };
 const ZONE_ORDER = ['home', 'town', 'outer', 'inner', 'heaven'];
 const SOIL = [1, 1, 1.25, 1.5, 1.8];            // 田的品級 → 生長
@@ -57,9 +59,9 @@ const POW = [1, 1.15, 2.1, 3.2, 5.2];           // 田的品級 → 修為
 const HOME_ELS = ['earth', 'earth', 'water', 'water', 'wood', 'fire', 'metal'];
 const HX = -63, HZ = -323;                       // 屋裡的座標不在大地圖上：採集與靈氣用煙雨鎮西邊的
 
-const PLOTS = [], OLD = [];                      // OLD：搬進木屋院子的頭四塊，戶外只剩景物
+const PLOTS = [], OLD = [];                      // OLD：早先搬進木屋院子的頭四塊
 {
-  const add = (zone, i, n, x, z, dx, el, L) => { const col = i % n, row = (i / n) | 0, Z = ZONES[zone]; (L || PLOTS).push({ id: zone + '_' + i, idx: i, zone, name: '', x: x + col * dx, z: z + row * dx, tier: Z.tier, el, spiritPower: SOIL[Z.tier], free: false, unlockCoins: zone === 'town' ? 30 : 0 }); };
+  const add = (zone, i, n, x, z, dx, el, L) => { const col = i % n, row = (i / n) | 0, Z = ZONES[zone]; (L || PLOTS).push({ id: zone + '_' + i, idx: i, zone, name: '', x: x + col * dx, z: z + row * dx, tier: Z.tier, el, spiritPower: SOIL[Z.tier], free: false, unlockCoins: 0 }); };
   ['earth', 'earth', 'water', 'water', 'earth', 'water', 'earth', 'water'].forEach((e, i) => add('town', i, 4, -63, -323, 3.2, e, i < 4 ? OLD : null));
   ['wood', 'earth', 'water', 'wood', 'earth', 'water'].forEach((e, i) => add('outer', i, 3, 31, -20, 3.2, e));
   ['metal', 'wood', 'water', 'fire', 'earth', 'balanced'].forEach((e, i) => add('inner', i, 3, -31, 52, 3.2, e));
@@ -109,8 +111,7 @@ XX.on('mpMessage', m => { if (m && m.t === 'welcome' && isFinite(m.serverTs)) sy
 // 現在（毫秒）。連線：伺服器報的時間加上經過的時間；還沒連上之前從上次知道的時間接著走，不看電腦的鐘
 function now() { if (!online()) return Date.now(); if (sync) return sync.ts + pnow() - sync.p; return SF && SF.srv ? SF.srv + pnow() - perf0 : Date.now(); }
 
-const DEF_STATE = () => ({ v: VER, plots: {}, unlocked: {}, stats: { planted: 0, harvested: 0 }, seed: '', day: { n: -1, h: 0, sold: {} }, pend: [], srv: 0, gift: 0, moved: {} });
-const FIGS = {}, INTS = {}; let inited = false;
+const DEF_STATE = () => ({ v: VER, plots: {}, unlocked: {}, stats: { planted: 0, harvested: 0 }, seed: '', day: { n: -1, h: 0, sold: {} }, pend: [], srv: 0, gift: 0, moved: {}, deedOk: {} });
 
 function migrate(raw) {       // 第 1 版：一個 plantedAt 乘上現在的倍率
   try { localStorage.setItem((XX.save.key || 'sky') + '_farm_v1', JSON.stringify(raw)); } catch (e) { /* storage */ }
@@ -128,36 +129,47 @@ function migrate(raw) {       // 第 1 版：一個 plantedAt 乘上現在的倍
 function loadState() {
   let raw = null; try { raw = XX.save && XX.save.get ? XX.save.get(SAVE_KEY, null) : null; } catch (e) { raw = null; } perf0 = pnow(); hSeen = null;
   if (!isO(raw)) { SF = DEF_STATE(); return; }
-  if ((raw.v | 0) < VER) { SF = migrate(raw); saveState(); return; }
-  SF = Object.assign(DEF_STATE(), raw); for (const k of ['plots', 'unlocked', 'stats', 'day', 'moved']) if (!isO(SF[k])) SF[k] = DEF_STATE()[k]; if (!isO(SF.day.sold)) SF.day.sold = {}; if (!Array.isArray(SF.pend)) SF.pend = [];
+  if ((raw.v | 0) < 3) { try { const k = (XX.save.key || 'sky') + '_farm_v3'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ t: Date.now(), farm: raw })); } catch (e) { /* storage */ } }      // 收場之前的原檔
+  if ((raw.v | 0) < 2) { SF = migrate(raw); close3(SF); saveState(); return; }
+  SF = Object.assign(DEF_STATE(), raw); for (const k of ['plots', 'unlocked', 'stats', 'day', 'moved', 'deedOk']) if (!isO(SF[k])) SF[k] = DEF_STATE()[k]; if (!isO(SF.day.sold)) SF.day.sold = {}; if (!Array.isArray(SF.pend)) SF.pend = [];
   for (const id in SF.plots) { const q = SF.plots[id]; if (!isO(q) || !CROPS[q.crop] || !PLOTS.some(p => p.id === id)) delete SF.plots[id]; else if (SF.moved[id]) { SF.pend.push({ crop: q.crop, f: q.fertilized ? 1 : 0 }); delete SF.plots[id]; } else { q.p = Math.max(0, +q.p || 0); q.t = +q.t || now(); } }
+  if (close3(SF) || (raw.v | 0) < VER) saveState();
+}
+// 外頭的田收場：地裡長著的當熟的給一次，花錢開墾的退 30 文一次，田契資格記下來。給過的當場從 plots、unlocked 拿掉，同一筆存檔裡一起寫，所以重讀幾次都不會再給。
+// 每次讀檔都掃一遍：舊網頁開著的另一個分頁可能又往外頭種了一塊
+function close3(s) {
+  let ch = 0; for (const id in s.unlocked) { if (s.unlocked[id] && !s.moved[id] && /^town_\d$/.test(id)) { s.pend.push({ k: 'coin', n: 30, t: 4 }); s.deedOk[id] = 1; } delete s.unlocked[id]; ch = 1; }
+  for (const id in s.plots) { const q = s.plots[id]; s.pend.push({ crop: q.crop, f: q.fertilized ? 1 : 0, t: 4 }); delete s.plots[id]; ch = 1; } s.v = VER; return ch;
 }
 function saveState() { try { if (XX.save && XX.save.set) XX.save.set(SAVE_KEY, SF); } catch (e) { /* save */ } }
 loadState();
 // 搬家時長在地裡的：當作熟了，收進行囊
 function deliver() {
-  if (!SF.pend.length || !TL || !TL.give) return; const G = {}; let t = 0; for (const q of SF.pend) { const c = CROPS[q.crop]; if (!c) continue; t |= q.t; G[c.id] = (G[c.id] | 0) + Math.ceil((c.qty[0] + c.qty[1]) / 2) + (q.f ? 1 : 0); }
-  SF.pend = []; saveState(); const T = []; for (const id in G) { TL.give(id, G[id]); T.push(CROPS[id].name + ' ×' + G[id]); }
-  if (T.length) toast((t === 2 ? '搬田時地裡長著的，都替你收好了：' : t ? '鎮西的頭四塊田搬進木屋院子了，地裡的先替你收好：' : '田裡的收成先替你收好：') + T.join('、'));
+  if (!SF.pend.length || !TL || !TL.give) return; const G = {}; let t = 0, mo = 0; for (const q of SF.pend) { if (q.k === 'coin') { mo += Math.max(0, q.n | 0); t |= q.t; continue; } const c = CROPS[q.crop]; if (!c) continue; t |= q.t; G[c.id] = (G[c.id] | 0) + Math.ceil((c.qty[0] + c.qty[1]) / 2) + (q.f ? 1 : 0); }
+  SF.pend = []; saveState(); const T = []; for (const id in G) { TL.give(id, G[id]); T.push(CROPS[id].name + ' ×' + G[id]); } if (mo) TL.addCoins(mo, 'farm_close');
+  if (t & 4) toast('外頭的田都收回去，歸鎮民與同門照看了。' + (T.length ? '地裡長著的替你收好：' + T.join('、') + '。' : '') + (mo ? '開墾的 ' + mo + ' 文退還給你。' : '') + '田契仍是你的。');
+  else if (T.length) toast((t === 2 ? '搬田時地裡長著的，都替你收好了：' : t ? '鎮西的頭四塊田搬進木屋院子了，地裡的先替你收好：' : '田裡的收成先替你收好：') + T.join('、'));
 }
 const dayN = () => (XX.day ? XX.day.n | 0 : 0), day = () => { const n = dayN(); if (SF.day.n !== n) SF.day = { n, h: 0, sold: {} }; return SF.day; };
 
 function realmInfo() { const r = RLM(), s = r && r.state ? r.state() : null; return { mR: (s && s.m && s.m.r) | 0, mLv: (s && s.m && s.m.lv) | 0, hasI: !!(s && s.i), iR: (s && s.i && s.i.r) | 0 }; }
 const OK = { ok: true };
-function canUsePlot(p) {
+function canUsePlot(p) {      // 能種的只有自家院子
   if (typeof p === 'string') p = plotById(p);
   if (!p) return { ok: false, reason: '找不到靈田' };
-  if (p.home) return OK; if (SF.moved[p.id]) return { ok: false, moved: 1, reason: '這塊田的田契已經落在你院子裡' }; const ri = realmInfo();
-  if (p.zone === 'town') return p.free || SF.unlocked[p.id] || ri.mR > 0 || ri.mLv >= 5 || ri.hasI ? OK : { ok: false, reason: '需凡人 5 級，或花 ' + p.unlockCoins + ' 文開墾', canBuy: true, cost: p.unlockCoins };
-  if (p.zone === 'outer') return TL && TL.joined && TL.joined() && (ri.mR >= 1 || ri.hasI) ? OK : { ok: false, reason: '需拜入雲夢宗且達後天境' };
-  if (p.zone === 'inner') return ri.hasI || XX.ch1 && XX.ch1.state && XX.ch1.state.chapter >= 31 ? OK : { ok: false, reason: '需引氣入體或完成第一章' };
-  if (p.zone === 'heaven') return ri.hasI && ri.iR >= 5 || XX.ch2 && XX.ch2.state && XX.ch2.state.sectTier <= 2 ? OK : { ok: false, reason: '需築基期或晉升二等上宗' };
-  return { ok: false, reason: '尚未開放' };
+  if (p.home) return OK; if (SF.moved[p.id]) return { ok: false, moved: 1, reason: '這塊田的田契已經落在你院子裡' }; return { ok: false, closed: 1, reason: CLOSED };
 }
-function unlockPlot(id) {
-  const p = plotById(id); if (!p) return { ok: false, reason: 'not_found' }; const chk = canUsePlot(p); if (chk.ok) return { ok: true, already: true }; if (!chk.canBuy) return { ok: false, reason: chk.reason };
-  if (!onSite(p)) return away(); const cost = chk.cost || 30; if (!TL || TL.coins() < cost) { toast('銅錢不足（需 ' + cost + ' 文）'); return { ok: false, reason: 'coins' }; }
-  TL.addCoins(-cost, 'farm_unlock'); SF.unlocked[p.id] = 1; saveState(); changed(); toast('已開墾「' + p.name + '」'); XX.emit('farmUnlock', { plotId: p.id, cost }); return { ok: true, plotId: p.id, cost };
+// 這張田契是不是玩家的：從前種得了哪塊，就拿得到哪塊的田契（鎮西花錢開過的記在 farm.deedOk）
+function deedOk(p) {
+  if (typeof p === 'string') p = plotById(p); if (!p || p.home || SF.moved[p.id]) return false; const ri = realmInfo();
+  if (p.zone === 'town') return !!SF.deedOk[p.id] || ri.mR > 0 || ri.mLv >= 5 || ri.hasI;
+  if (p.zone === 'outer') return !!(TL && TL.joined && TL.joined()) && (ri.mR >= 1 || ri.hasI);
+  if (p.zone === 'inner') return ri.hasI || !!(XX.ch1 && XX.ch1.state && XX.ch1.state.chapter >= 31);
+  if (p.zone === 'heaven') return ri.hasI && ri.iR >= 5 || !!(XX.ch2 && XX.ch2.state && XX.ch2.state.sectTier <= 2);
+  return false;
+}
+function unlockPlot(id) {      // 外頭不再開墾，也不收錢
+  const p = plotById(id); if (!p) return { ok: false, reason: 'not_found' }; const chk = canUsePlot(p); return chk.ok ? { ok: true, already: true } : { ok: false, closed: 1, reason: chk.reason };
 }
 
 // =====================================================================================================
@@ -211,13 +223,13 @@ function estimate(p, cropId, watered) { const c = CROPS[cropId]; if (!p || !c) r
 const atHome = () => { const H = HM(); return !!(H && H.isHome && H.isHome()); }, farOk = () => { const H = HM(); return !!(H && H.tier && H.tier().no >= 4) && !(XX.player && XX.player.dead); }, remote = z => z === 'home' && !atHome() && farOk();
 function toStore(id, n, v) { const S_ = HM().store, k = v ? XX.vr.keyOf(v) : '0', a = S_.add(id, n, 1, k !== '0' && (!XX.vr.allow || XX.vr.allow(id, k)) ? { [k]: n } : undefined); if (a < n) TL.give(id, n - a, v); }
 function onSite(p) {
-  const IN = XX.interior; if (p.home) return atHome() || farOk(); if (IN && IN.active) return false; const P = S.player; return Math.hypot(p.x - P.x, p.z - P.z) < cfg.near;
+  return !!p.home && (atHome() || farOk());
 }
 const away = () => { toast('人不在田邊，只能看看'); return { ok: false, reason: 'away' }; };
 const gardenSite = z => PLOTS.some(p => p.zone === z && onSite(p));
 // 田在世界裡的位置
 function posOf(p) { if (!p.home) return { x: p.x, y: safeY(p.x, p.z), z: p.z }; const IN = XX.interior, o = HM().byUid(p.uid); if (!o) return null; const w = IN.toWorld(o.x, o.z); return { x: w[0], y: IN.O[1] + o.y, z: w[1] }; }
-const changed = () => { syncFigures(); XX.emit('farmChange'); };
+const changed = () => XX.emit('farmChange');
 const fx = (p, act, el) => { if (p.home) return; try { if (XX.xvfx && XX.xvfx.farmFx) XX.xvfx.farmFx(p, act, el); } catch (e) { /* fx */ } };
 const say = (p, t, col, s) => { if (p.home && !atHome()) return; const q = posOf(p); if (q) floatAt(q.x, q.y + 1.1, q.z, t, col, s || .9); };
 
@@ -318,14 +330,14 @@ function pickSeed(p) {      // 上次種的優先；沒有就挑行囊裡五行�
 }
 const giftDue = p => p.home && !SF.gift;
 function hint(id) {
-  const p = typeof id === 'string' ? plotById(id) : id, chk = canUsePlot(p); if (!chk.ok) return { k: 'lock', label: p.name + '（未開墾）' }; const st = cropOf(p);
+  const p = typeof id === 'string' ? plotById(id) : id, chk = canUsePlot(p); if (!chk.ok) return { k: 'lock', label: p.name + '（鎮民與同門照看）' }; const st = cropOf(p);
   if (!st) { if (giftDue(p)) return { k: 'plant', c: CROPS.crop_rice, label: '播種・煙雨靈稻（沈嬸給的）' }; const c = pickSeed(p), n = c ? canSow(c, patch(p, c).length) : null; return c ? { k: 'plant', c, n: n.n, label: (n.n > 1 ? '整片播種・' + c.name + ' ×' + n.n : '播種・' + c.name) + (n.cost ? '（' + n.cost + ' 文）' : TL.has(c.seed) ? '' : '（' + c.seedCost + ' 文）') } : { k: 'open', label: '看看種子' }; }
   const c = CROPS[st.crop]; if (st.p >= needOf(st)) { let n = 0; for (const q of PLOTS) if (q.zone === p.zone && isRipe(q)) n++; return { k: 'reap', c, n, label: n > 1 ? '全部收成 ×' + n : '收成・' + c.name }; }
   if (!st.watered) { const n = patch(p).length; return { k: 'water', c, n, label: n > 1 ? '整片澆水 ×' + n : '澆水・' + c.name }; } if (!st.fertilized && !st.first && TL.has('fert_spirit') > 0) return { k: 'fert', c, label: '施肥・' + c.name }; return { k: 'grow', c, label: '看看' + c.name };
 }
 function act(id) {
   const p = plotById(id); if (!p) return null; const h = hint(p); XX.farm.sel = p.id;
-  if (h.k === 'lock') { const q = canUsePlot(p); if (q.canBuy) return open({ plot: p.id }); toast(p.name + '：' + q.reason); return null; }
+  if (h.k === 'lock') { toast(canUsePlot(p).reason); return null; }
   if (h.k === 'reap') return harvestAll(p.zone); if (h.k === 'water') return h.n > 1 ? waterAll(patch(p)) : water(p.id); if (h.k === 'fert') return fertilize(p.id); if (h.k !== 'plant') return open({ plot: p.id });
   if (giftDue(p)) { SF.gift = 1; TL.give(h.c.seed, 4); saveState(); toast('沈嬸：「院裡的田空著可惜，這幾粒稻種拿去試試。」'); }
   if (h.n > 1) return plantMany(patch(p, h.c), h.c.id);
@@ -346,34 +358,18 @@ function step(quiet) {
 function advanceTimeForTest(sec) { const ms = Math.max(0, +sec || 0) * 1000; for (const p of PLOTS) { const st = cropOf(p); if (st) st.t -= ms; } step(true); saveState(); changed(); return true; }
 
 // =====================================================================================================
-// 5. 戶外的田：立體模型（77-nodes.js 畫）與互動點
+// 5. 開面板、每秒一次
 // =====================================================================================================
-const TEND = ['crop_rice', 'crop_veg', 'crop_wheat', 'mint', 'honeysuckle', 'tr_01', 'herb', 'tr_02', 'tr_06'];      // 田契搬走以後，許大娘與田七接手種的
-function syncFigures() {
-  if (INTS.old2) INTS.old2.off = !PLOTS.some(p => p.zone === 'outer' && SF.moved[p.id]);
-  for (let i = 0; i < OUT_N; i++) { const p = PLOTS[i], f = FIGS[p.id]; if (!f) continue; if (SF.moved[p.id]) { const c = CROPS[TEND[(p.idx + (p.zone === 'outer' ? 3 : 0)) % TEND.length]]; f.unlocked = true; f.watered = !!(p.idx & 1); f.stage = (p.idx + dayN()) % 3 ? 3 : 2; f.crop = c.id; f.cropCol = elColRgb(c.el); if (INTS[p.id]) INTS[p.id].off = true; continue; } const st = cropOf(p), k = st ? st.p / needOf(st) : 0; f.unlocked = canUsePlot(p).ok; f.watered = !!(st && st.watered); f.stage = !st ? 0 : k >= 1 ? 3 : k >= .5 ? 2 : 1; f.crop = st ? st.crop : ''; f.cropCol = elColRgb(st ? CROPS[st.crop].el : 'wood'); }
-}
-function initPlots() {
-  if (inited) return; const ES = XX.enemySys, pfx = XX.playerFx; if (!ES || !ES.figure || !Array.isArray(ES.figures)) return; inited = true;
-  const fig = (p, o) => { const f = ES.figure(Object.assign({ T: { model: 'cropPlot', hover: 0, far: 72 }, x: p.x, y: safeY(p.x, p.z), z: p.z, yaw: 0, sc: 1, r: 1.1, h: 1, unlocked: false, elCol: elColRgb(p.el), watered: false, stage: 0, cropCol: [.45, .88, .48] }, o)); ES.figures.push(f); return f; };
-  for (let i = 0; i < OUT_N; i++) { const p = PLOTS[i]; FIGS[p.id] = fig(p); if (pfx && pfx.addInteractable) pfx.addInteractable(INTS[p.id] = { id: 'farm_' + p.id, x: p.x, y: safeY(p.x, p.z), z: p.z, r: 2.3, off: false, label: () => hint(p).label, onInteract: () => act(p.id) }); }
-  // 搬走的四塊：許大娘家自己種著，只是景物
-  OLD.forEach((p, i) => { const c = ['crop_veg', 'crop_wheat', 'crop_rice', 'mint'][i]; fig(p, { unlocked: true, stage: 2 + (i & 1), crop: c, watered: i > 1, cropCol: elColRgb(CROPS[c].el) }); });
-  if (pfx && pfx.addInteractable) pfx.addInteractable({ id: 'farm_old', x: -58.2, y: safeY(-58.2, -323), z: -323, r: 3.4, prio: -2, label: '看看園圃', onInteract: () => toast(PLOTS.some(p => p.zone === 'town' && SF.moved[p.id]) ? '鎮西園圃如今都歸許大娘照看，長得比誰家都好。你的田契落在自家院子裡。' : '裡頭四塊是許大娘家的菜地。你的田在自家院子裡。') });
-  if (pfx && pfx.addInteractable) pfx.addInteractable(INTS.old2 = { id: 'farm_old2', x: 34.2, y: safeY(34.2, -18.4), z: -18.4, r: 4.2, prio: -2, off: true, label: '看看藥圃', onInteract: () => toast('外門藥圃由田七帶著師弟們照看，收成歸庶務堂。' + (PLOTS.some(p => p.zone === 'outer' && !SF.moved[p.id]) ? '插著你名字的那幾塊還是你的，院子騰得出地方就搬過去。' : '你那幾塊的田契，已經落在院子裡了。')) });
-  syncFigures();
-}
-
 const open = o => XX.farm.ui ? XX.farm.ui.open(o) : false, close = () => XX.farm.ui ? XX.farm.ui.close() : true, toggle = () => XX.farm.ui && XX.farm.ui.isOpen() ? close() : open();
-if (typeof XX.onReady === 'function') XX.onReady(() => { initPlots(); syncHome(true); syncFigures(); }, 'farmInit');
-{ let t = 0; XX.reg('tick', function farmTick(dt, raw) { if ((t += raw || dt || 0) < 1) return; t = 0; if (XX.state !== 'play' && XX.state !== 'paused') return; if (SF.pend.length) deliver(); step(); syncFigures(); }); }
+if (typeof XX.onReady === 'function') XX.onReady(() => syncHome(true), 'farmInit');
+{ let t = 0; XX.reg('tick', function farmTick(dt, raw) { if ((t += raw || dt || 0) < 1) return; t = 0; if (XX.state !== 'play' && XX.state !== 'paused') return; if (SF.pend.length) deliver(); step(); }); }
 if (typeof XX.on === 'function') XX.on('saveModeChanged', () => { loadState(); syncHome(true); changed(); });
 
 XX.farm = {
   plots: PLOTS, POW, CROPS, OUT_N, crops: CROPS, list: CROP_LIST, zones: ZONES, order: ZONE_ORDER, GRADE, cfg, sel: '',
   get state() { return SF; },
-  canUsePlot, unlockPlot, buySeed, buyFert, plant, plantMany, emptyIn, canSow, dryIn, waterAll, saveState, changed, deliver, water,
-  shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, tend, pickSeed, onSite, gardenSite, remote, atHome, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
+  canUsePlot, deedOk, unlockPlot, buySeed, buyFert, plant, plantMany, emptyIn, canSow, dryIn, waterAll, saveState, changed, deliver, water,
+  shown: () => ['home'], fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, tend, pickSeed, onSite, gardenSite, remote, atHome, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
   fmt: fmtSec, elLabel, elColor, elRgb: elColRgb, rel: relOf, isRipe, stageOf, needOf, now, step, sync: () => syncHome(true), rateOf: rateNow,
   auto: null, advance, reap: puppetReap, sowFor: puppetSow, mostOf, seedN: c => TL.has(c.seed) | 0,
   advanceTimeForTest, open, close, toggle, load: () => { loadState(); syncHome(true); },
