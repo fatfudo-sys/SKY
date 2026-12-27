@@ -7,7 +7,7 @@
   const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, now = () => performance.now(), tryq = f => { try { return f(); } catch (e) { return undefined; } };
   const CFG = { on: true, up: 6, down: 9, keep: 14, stay: 4, fade: .3, talkCam: true, slowMs: 0,
     //         同時幾位（演出中幾位）、留在記憶體幾位、多遠開始準備、細緻度
-    q: { low: { n: 1, scene: 2, cache: 2, pre: 20, lod: 'low' }, med: { n: 1, scene: 2, cache: 3, pre: 30, lod: 'low' }, high: { n: 2, scene: 3, cache: 4, pre: 34, lod: 'low' }, ultra: { n: 5, scene: 6, cache: 8, pre: 55, lod: 'high', up: 15, down: 19, keep: 26 } } };
+    q: { low: { n: 1, scene: 2, cache: 2, pre: 20, lod: 'low' }, med: { n: 1, scene: 2, cache: 3, pre: 30, lod: 'low' }, high: { n: 2, scene: 3, cache: 4, pre: 34, lod: 'low' }, ultra: { n: 5, scene: 6, cache: 8, pre: 55, lod: 'guest', up: 15, down: 19, keep: 26 } } };
   const Q = () => CFG.q[typeof qName === 'string' && CFG.q[qName] ? qName : 'med'];
 
   // ===================================================================================================

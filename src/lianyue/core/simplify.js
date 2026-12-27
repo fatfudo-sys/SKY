@@ -27,7 +27,7 @@ function smoothNormals(P, I, N, W = weld(P)) {
 /** P 位置；I 索引；attrs：[{ a:陣列, n:分量數, s:一單位折合幾公尺 ｜ 'n:0.3'（以這一層的 tol 對應容許偏差 0.3）, to:只管到第幾層（預設全部） }]
  *  levels：[{ tol 公尺, k 屬性容許偏差的倍率, len 邊長上限, turn 三角形最多轉多少（餘弦）, bare:true 只看形狀 }]，由細到粗，後一層接著前一層做。
  *  code：值不同的頂點不可合併；lock：不動的頂點；face：原本的頂點法線，給了就不准三角形逐步轉到背面。回傳各層的索引 */
-function simplify(P, I0, attrs, levels, { code = null, lock = null, face = null } = {}) {
+function simplify(P, I0, attrs, levels, { code = null, lock = null, face = null, own = false } = {}) {
   const n = P.length / 3, { rep, ring } = weld(P, n), all = []; let use = all, I = new Uint32Array(I0.length), o0 = 0;
   for (const { a, n: k, s, to: until = 9 } of attrs) for (let c = 0; c < k; c++) { let lo = Infinity, hi = -Infinity; for (let i = c; i < a.length; i += k) { const v = a[i]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > 1e-6) all.push([a, k, c, s, until]); }
   for (let t = 0; t < I0.length; t += 3) { const a = rep[I0[t]], b = rep[I0[t + 1]], c = rep[I0[t + 2]]; if (a !== b && b !== c && a !== c) { I[o0++] = I0[t]; I[o0++] = I0[t + 1]; I[o0++] = I0[t + 2]; } } I = I.slice(0, o0);
@@ -81,7 +81,7 @@ function simplify(P, I0, attrs, levels, { code = null, lock = null, face = null 
       }
       if (!hit) break; let o = 0; const J = new Uint32Array(nt); for (let t = 0; t < nt; t += 3) { const a = to[I[t]], b = to[I[t + 1]], c = to[I[t + 2]]; if (rep[a] !== rep[b] && rep[b] !== rep[c] && rep[a] !== rep[c]) { J[o++] = a; J[o++] = b; J[o++] = c; } } I = J.slice(0, o); if (hit < 4 && pass > 3) break;
     }
-    out.push(out.includes(I) ? I.slice() : I); // 這一層一個頂點都沒併掉時 I 還是上一層那個陣列：給一份新的，不然 run() 重新編號會改到它兩次，三角形全接錯
+    out.push(own && out.includes(I) ? I.slice() : I); // own：這一層一個頂點都沒併掉時 I 還是上一層那個陣列，給一份新的，不然 run() 重新編號會改到它兩次，三角形接錯
   }
   return out;
 }

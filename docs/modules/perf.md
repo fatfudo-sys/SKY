@@ -79,7 +79,7 @@ Stills: `tools/look.mjs --quality ultra` draws exactly this level (nothing sets 
 | 40-arch, 44-townshade, 45-town, 47-route-build `qTier` / `tier` / `qTierT` | halls, town, road: detail distances, pools, folk | 0/1/2/2 for the shared steps; at 極: town relief to **140 m** (54), coarse houses only beyond **130 m** (45), halls near level to **135 m** and levels × **2.2**, road figures to **140 m** |
 | 46-figures `lodNear`, `lodMid`, `nearMax` | townsfolk | 8/10/12/**42** · 35/35/35/**90** · 3/4/6/**48** |
 | 48-figbridge `CFG` | folk drawn to m | 55/88/88/**130** |
-| 49-fine-people `q` | fine people at once · cache · level | 1/1/2/**5** · 2/3/4/**8** · low/low/low/**high**; from 15 m on (kept to 26 m) |
+| 49-fine-people `q` | fine people at once · cache · level | 1/1/2/**5** · 2/3/4/**8** · low/low/low/**guest** (= high); from 15 m on (kept to 26 m) |
 | lianyue `LEVELS` (51-hero-body `level`) | heroine: error m · textures · fringe taps · mask | .0036/.0024/.0013/.0007, **`max` .00025** (`XX.ultraBig`: textures × 1.25, layers 1536, masks 768) · .5/.5/.7/1 · 1/4/5/9 · 256/384/384/512; `outline`, `hz` 120, `iter` 2 **=** |
 | 50-player `qScale` · 60-combat `pq` · 70-enemies `q` | particles | .55/.8/1/**1 =** · .5/.8/1/1.2 · .5/1/1/**1 =** |
 | 70-enemies `hiD` · 73-mob-beasts | close level m · rabbits to m, number | 26/40/58/**130** · 45/75/75/**130**, 8/16/16/**30** |
