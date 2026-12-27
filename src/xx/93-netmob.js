@@ -122,6 +122,7 @@ function info(e) {
   };
   if (e.cmf || !e.T.boss) d.rk = e.rank;
   if (e.summon) d.su = 1;
+  if (e.body != null) d.bd = e.body;                    // [demon-folk] 哪一副身子：兩邊看見同一個人
   if (e.risen) d.rs = 1;                                // 血河鬼卒: it has already stood up once
   if (e.owner && e.owner.nid) d.ow = e.owner.nid;
   if (e.wb && XX.worldBoss) d.wb = XX.worldBoss.index();
@@ -230,7 +231,7 @@ function make(from, d) {
   if (e && !e.alive) return null;
   if (e && !e.rep) { if (hosts[e.nk] === from) demote(e, from); else return e; }
   if (!e) {
-    e = ES.spawn(d.t, +d.x, +d.z, { p: d.p, rank: d.rk, prefix: d.px, elite: !!d.el, zone: d.z0 || null, yaw: +d.w || 0, summon: !!d.su, net: { rep: true, src: from, nid: d.n, nk: d.k } });
+    e = ES.spawn(d.t, +d.x, +d.z, { p: d.p, rank: d.rk, prefix: d.px, elite: !!d.el, zone: d.z0 || null, yaw: +d.w || 0, summon: !!d.su, net: { rep: true, src: from, nid: d.n, nk: d.k, body: d.bd } });
     if (!e) return null;
     reg.set(d.n, e);
   }

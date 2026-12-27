@@ -311,3 +311,7 @@ a hard part may carry its own paint per vertex in `h.K` (8 floats: colour, secon
 - Scale rows follow one axis from the tail over the back to the head (`uvOf`); fur takes over at chest, throat, elbows, hocks and lower legs in the coat.
 
 Build in node on the shared machine, JS only: thunderstag 1.0 s, moth 0.6 s, qilin 1.2 s, against 0.9 s for the tiger. Longest slice 31 / 45 / 50 ms on a cold start (tiger 35 to 56).
+
+## 材質 54 `flesh` 與人形身子
+
+皮膚、眼、唇：`col` 與 `col2` 由花樣值 t 混，`rough < .3` 有濕亮的高光，`em` 發光但保留原色（`ember` 會泛白）。整個人怎麼組、手臂 IK、垂掛物見 [demon-folk.md](demon-folk.md)。

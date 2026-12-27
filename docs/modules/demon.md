@@ -115,3 +115,7 @@
 - 城牆西端（s −26）有一座扶壁封住二、三層牆後的空隙；`98-mz-ground.js` 的 `wallBox` 在 s < −22 只挖到 d 41，灶院的地才不會塌下去。
 
 `node tools/test-demon.mjs --join 1`（或 `--join quests,mates`）跑 `tools/demon-parts.mjs` 的各段：到得了的地方、任務點、逐步打完劇情、妖怪站位、同行的人、跳崖、舊存檔、傳送與飛舟、連線、輸入、三個劇情狀態。測試裡用 `XX.debug.step` 走路前先清掉受制狀態，否則主角不會動。
+
+## 人
+
+教眾、提燈、執幡、血符師、血衛等人物在 `99-rz-mz-a*.js`，另有一頁：[demon-folk.md](demon-folk.md)。

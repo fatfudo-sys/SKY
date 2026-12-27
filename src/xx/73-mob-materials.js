@@ -8,7 +8,7 @@ const rng = seed => { let s = (seed * 7919 + 13) >>> 0; return () => { s = Math.
 KIT.vec = { add3, dot3, sub3, len3, rng };
 
 // surface modes ≥ 32 (the paint buffer keeps one byte per vertex)
-const MM = { bark: 32, timber: 33, cane: 34, rock: 35, iron: 36, bronze: 37, gold: 38, weave: 39, silk: 40, blatt: 41, maple: 42, ice: 43, oldbone: 44, straw: 45, talisman: 46, lamellar: 47, ember: 48, rope: 49, lacquer: 50, sword: 51, charred: 52, pine: 53, volume: 60, energy: 61 };
+const MM = { bark: 32, timber: 33, cane: 34, rock: 35, iron: 36, bronze: 37, gold: 38, weave: 39, silk: 40, blatt: 41, maple: 42, ice: 43, oldbone: 44, straw: 45, talisman: 46, lamellar: 47, ember: 48, rope: 49, lacquer: 50, sword: 51, charred: 52, pine: 53, flesh: 54, volume: 60, energy: 61 };
 Object.assign(KIT.MODE, MM);
 
 // ===============================================================================================================
@@ -117,6 +117,7 @@ Sf surf(float sh){
   Mt a=mt(IRON,1.9,rn);float rust=smoothstep(.45,.7,dt(vP*2.7).b*.6+rn*.35+(1.-f)*.18);vec3 c=mix(vA.rgb*a.k*(.75+.5*rn),vec3(.30,.17,.11)*(.7+.6*a.h),rust*.34);
   float cd=max(1.-smoothstep(.05,.075+w,abs(abs(x)-.16)),0.)*smoothstep(.60,.64,f)*(1.-smoothstep(.93,.97,f));s.alb=mix(vA.rgb*.12,c,pl);s.alb=mix(s.alb,vB.rgb*(.7+.5*dt(vP*20.).b),cd);s.alb=mix(vA.rgb*.72,s.alb,fd);
   vec3 sl=(Bw*sign(x)*step(b.y,b.x)+Tw*sign(f-.5)*step(b.x,b.y))*rim*1.1+Tw*(-.30)+Bw*(rn-.5)*.12;s.N=bmp(N0,sl*fd+a.s*.7);s.metal=.85*pl*(1.-rust)*(1.-cd);s.rough=mix(.95,mix(.36+.3*rn,.88,rust),pl*(1.-cd));s.ao*=mix(.8,mix(.35,mix(.62,1.,smoothstep(1.,.55,f)),pl),fd);s.em+=dec(inner())*gw*(1.-pl)*2.;}
+ else if(m==54){vec4 d=dt(vP*9.),e=dt(vP*2.3);s.alb=mix(vA.rgb,vB.rgb,vB.a)*(.93+.14*e.b);s.alb*=mix(vec3(1.),vec3(1.05,.95,.93),smoothstep(.45,.7,d.b));s.N=bmp(N0,nz(vP,26.,.0011)*fdt(.006));s.rough=clamp(vM.w+(d.b-.5)*.18,.08,.9);s.trans=s.alb*vX.x*vec3(.42,.16,.10);s.coat=vM.w<.3?.9:.10;s.coatR=vM.w<.3?.06:.38;s.em+=dec(vA.rgb)*vM.z*(1.3+.5*gkOf())*(.8+.4*d.b);}      // ---- skin, eyes, lips: colour from the paint, ramp t = second colour
  else if(m==48){float n=dt(vP*3.-vec3(0.,uTime*.12,0.)).b;s.alb=vec3(.02);s.em+=dec(mix(vA.rgb,vec3(1.),.18+.35*pow(abs(dot(N0,V)),2.)))*(.5+gw)*(.7+.7*n)*1.7;s.rough=.4;}
  else if(m==50){Mt a=mt(LACQUER,2.,0.);vec4 d=dt(vP*3.3+.4);float wr=smoothstep(.45,.62,vB.a+(d.b-.5)*.8);s.alb=mix(vA.rgb*(.7+.3*a.k),vB.rgb*(.6+.6*d.b),wr);s.N=bmp(N0,a.s*.8);s.rough=mix(.36,.8,wr);s.ao*=a.ao;s.coat=.35*(1.-wr);s.coatR=.18;}
  return s;}
