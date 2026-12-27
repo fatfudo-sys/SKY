@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 站、走、慢跑、疾跑的動作量測。不開瀏覽器：直接用 src/lianyue 的骨架與動畫控制器，量「最後寫進骨頭」的姿勢。約十幾秒。
 //
-//   node tools/test-gait.mjs                      全部主角體格（漣月、男女青年與成年、孩童）的報告；只報數字，不判定對錯
+//   node tools/test-gait.mjs                      全部主角體格（漣月、男女青年與成年、孩童）的報告，並核對下面 LIMIT 的上下限；超出＝結束碼 1
 //   node tools/test-gait.mjs --who lianyue,mYouth  只看這幾位（可寫 forms/ 的任何 id，含 mElder、p_zhou）
 //   node tools/test-gait.mjs --only cycle,idle     cycle 走跑一個週期｜idle 站立 90 秒｜trans 起步、換速、停、轉彎｜slope 斜坡與石階｜guard 不該變的動作｜feet 腳下功夫
 //   node tools/test-gait.mjs --curve               另外印出膝、髖、踝、臂在一個週期裡的曲線（每 5% 一個值）
@@ -150,6 +150,32 @@ async function apart() {
 
 // ───────────────────────── 輸出 ─────────────────────────
 const WHO = (A.who || 'lianyue,fYouth,fAdult,mYouth,mAdult,mChild').split(','), ONLY = new Set((A.only || 'cycle,idle,trans,slope,guard,feet').split(',')), RES = {}, t0 = Date.now(); let bad = 0;
+// ───────────────────────── 上下限 ─────────────────────────
+// 目標範圍是改動作前就定好的（舊版在這些項目多半不合格）；括號是舊版的數字。還沒達到目標的另外標「守」：限在現在的數字稍外面，只防再退步，不代表已經夠好。
+const LIMIT = {
+  cycle: {
+    'walk@0.8': { flight: [0, 0], cad: [0.92, 1.2], slip: [0, 2], skim: [0, 2], under: [-1, 1], swing: [54, 66], sym: [0, 3], symArm: [0, 4] },
+    'walk@1.35': { flight: [0, 0], cad: [0.92, 1.2], slip: [0, 2], skim: [0, 2], under: [-1, 1], hs: [2, 16], load: [12, 26], toKnee: [24, 42], swing: [54, 66], bob: [2.5, 4.5], arm: [24, 50], armR: [24, 50], pelYaw: [4, 11], pelRoll: [2, 6], sym: [0, 3], symArm: [0, 4] }, // 舊：步頻 1.38～1.53 倍、刮地 5～11、漣月右臂擺幅 6
+    'walk@1.8': { flight: [0, 0], cad: [0.92, 1.2], slip: [0, 2], skim: [0, 2], under: [-1, 1], load: [12, 38], swing: [54, 66], sym: [0, 3] },
+    'run@3': { flight: [10, 36], slip: [0, 2], under: [-1, 1], toKnee: [8, 28], swing: [80, 105], sym: [0, 3] },
+    'run@4.4': { flight: [24, 43], slip: [0, 2], under: [-1, 1], hs: [12, 28], load: [35, 57], toKnee: [8, 28], swing: [80, 105], arm: [38, 66], armR: [38, 66], armMid: [-25, -5], elbow: [70, 95], abd: [0, 22], sym: [0, 3], symArm: [0, 4] }, // 舊：騰空 54、離地前後膝鎖在 3 度。守：騰空（目標 36，孩子 41）、承重（目標 45）
+    'run@8.2': { flight: [40, 78], slip: [0, 2], under: [-1, 1], swing: [90, 120], sym: [0, 4] },
+  },
+  trans: { '站→走': 4, '走→慢跑': 4, '慢跑→疾跑': 4, '疾跑→慢跑': 4, '慢跑→停': 10, '站→慢跑': 5, '慢跑轉 90°': 10, '慢跑轉 180°': 6, '慢跑→走': 5, '走轉 90°': 5, '走→停': 4, '原地轉 90° 起步': 9, '站著轉身 90°': 3 }, // 0.7 秒內腳滑，公分。舊：22～82
+  pop: 62, // 關節最大跳動，守：孩子由慢跑進疾跑約 55
+  slope: { '站・面朝上坡 15°': [1.2, 3.5, 1], '站・側對坡 15°': [1.2, 3.5, 1], '站・左腳高一階 16': [1.2, 3.5, 1], '走上坡 15°': [1.5, 5, 2.5], '走下坡 15°': [1.5, 5, 2.5], '慢跑上坡 15°': [2, 99, 4], '走上石階 16/32': [13, 20, 4.5], '慢跑下石階 16/32': [15, 99, 7] }, // [陷入, 懸空, 骨盆一格升降]。守：石階兩項（只在 2～3% 的時間陷入）；舊：陷 16～24、升降 16～17
+  digT: 5, // 陷入超過 1 公分的時間 %（舊：49～61）
+  idle: { shifts: [4, 15], shiftMm: [60, 170], repeatX: [-1, 0.8], pop: [0, 12], still: [0, 9] }, // 舊：90 秒內骨盆只動 13～25 公釐
+};
+const JUDGED = new Set(['lianyue', 'fYouth', 'fAdult', 'mYouth', 'mAdult', 'mChild', 'fChild']); // 長者與人物沿用舊片段，只報數字
+function judge(id, r) {
+  const out = [], ck = (n, v, a, b) => { if (typeof v === 'number' && !(v >= a && v <= b)) out.push(`${n} ${v}（${a}～${b}）`); };
+  for (const [k, m] of Object.entries(r.cycle || {})) for (const [n, [a, b]] of Object.entries(LIMIT.cycle[k] || {})) ck(`${k} ${NAMES[n] || n}`, m[n], a, b);
+  for (const [k, q] of Object.entries(r.trans || {})) { ck(`${k} 滑`, q.slip, 0, LIMIT.trans[k] ?? 0); ck(`${k} 跳`, q.pop, 0, LIMIT.pop); }
+  for (const [k, q] of Object.entries(r.slope || {})) { const l = LIMIT.slope[k] || [0, 0, 0]; ck(`${k} 陷`, q.dig, -l[0], 99); ck(`${k} 陷的時間`, q.digT, 0, LIMIT.digT); ck(`${k} 懸`, q.gap, -99, l[1]); ck(`${k} 升降`, q.hop, 0, l[2]); }
+  for (const [n, [a, b]] of Object.entries(LIMIT.idle)) if (r.idle) ck(`站立 ${n}`, r.idle[n], a, b);
+  return out;
+}
 const pad = (s, n) => { s = String(s); let w = 0; for (const c of s) w += /[^\x00-\xff]/.test(c) && !/[°・…]/.test(c) ? 2 : 1; return s + ' '.repeat(max(0, n - w)); };
 if (A['write-guard']) { fs.writeFileSync(GF, JSON.stringify(guard(), null, 0).replace(/,/g, ',\n') + '\n'); console.log('已寫', GF); process.exit(0); }
 const CASES = [['walk', 0.8], ['walk', 1.35], ['walk', 1.8], ['run', 3], ['run', 4.4], ['run', 8.2]];
@@ -164,6 +190,7 @@ for (const id of WHO) {
   if (ONLY.has('trans')) { r.trans = trans(id); console.log('— 切換後 0.7 秒：腳滑總計／單次最長，關節最大跳動（弧度/秒）與位置、秒'); for (const n in r.trans) { const q = r.trans[n]; console.log('  ' + pad(n, 18) + (q.pop === undefined ? `滑 ${q.slip}` : `滑 ${q.slip} / ${q.once}　跳 ${q.pop} ${q.at} ${q.t}s　鞋底最低 ${q.low}`)); } }
   if (ONLY.has('slope')) { r.slope = slope(id); console.log('— 斜坡石階：鞋底陷入最深（與時間 %），支撐腳懸空最多，骨盆一格最大升降'); for (const n in r.slope) { const q = r.slope[n]; console.log('  ' + pad(n, 20) + `陷 ${q.dig}（${q.digT}%）　懸 ${q.gap ?? '—'}　升降 ${q.hop}`); } }
 }
+for (const id of WHO) if (JUDGED.has(id)) { const q = judge(id, RES[id]); if (q.length) { bad = 1; console.log(`\n✗ ${id} 超出上下限：\n  ` + q.join('\n  ')); } }
 if (ONLY.has('guard')) { const now = guard(), old = fs.existsSync(GF) ? JSON.parse(fs.readFileSync(GF, 'utf8')) : {}, diff = Object.keys({ ...now, ...old }).filter((n) => now[n] !== old[n]), soft = diff.filter((n) => SOFT.test(n)), hard = diff.filter((n) => !SOFT.test(n)); console.log(`\n不該變的動作：${Object.keys(now).length} 個片段，變了 ${hard.length} 個${hard.length ? '：' + hard.slice(0, 40).join(' ') : ''}${soft.length ? `\n跟著改的人物片段（要看圖）：${soft.join(' ')}` : ''}`); if (hard.length) bad = 1; }
 if (A.base) { const B = JSON.parse(fs.readFileSync(A.base, 'utf8')); console.log('\n與舊檔比較（舊 → 新）'); for (const id of WHO) for (const s of ['cycle', 'idle', 'trans', 'slope']) { const flat = (o, p = '') => Object.entries(o || {}).flatMap(([k, v]) => (k === 'series' ? [] : v && typeof v === 'object' && !Array.isArray(v) ? flat(v, p + k + ' ') : [[p + k, JSON.stringify(v)]])), o = Object.fromEntries(flat(B[id]?.[s])); for (const [k, v] of flat(RES[id]?.[s])) if (o[k] !== v) console.log(`  ${id} ${k}: ${o[k]} → ${v}`); } }
 if (ONLY.has('feet')) { console.log('\n腳下功夫（公分；cpu 毫秒／幀，取中位數）'); for (const id of WHO) { const q = (RES[id] ||= {}).feet = feet(id); console.log('  ' + pad(id, 10) + `釘住漂移 ${q.drift}　站著滑 ${q.still}　起步滑 ${q.start}　煞停滑 ${q.stop}（十個時刻最差，平均 ${q.stopAvg}）　轉身滑 ${q.turn}（左右踏步 ${q.tap}）　側坡陷 ${q.sink}　cpu ${q.cpu}${q.bad.length ? '　✗ ' + q.bad.join(' ') : ''}`); if (q.bad.length) bad = 1; } const q = await apart(); console.log(`  不走不站的片段 ${q.n} 個，播完前受影響 ${q.bad.length} 個${q.bad.length ? '：' + q.bad.slice(0, 20).join(' ') : ''}`); if (q.bad.length) bad = 1; }

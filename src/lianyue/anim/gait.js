@@ -77,8 +77,8 @@ export function swing(P, S, u, f, h) {
 export const walkSpec = (step, W) => { const q = min(0.16, max(-0.22, step - 0.62)), st = 0.535; return { st, D: 2 * step * st, z0: -0.040 - 0.074 * q, x: W.x, yaw: W.yaw, strike: 0.24, flat: 0.144, rise: 0.624, heel: 0.733 + 0.63 * q, pow: 3, k0: 0.140, kp: 1.04 + 0.09 * q + (W.kp || 0), tp: 0.275, amid: 0.21, clear: 0.024, sway: W.sway, roll: W.roll, yawP: W.yawP, pitch: W.pitch ?? 0.03, bob: max(0.024, 0.035 + 0.08 * q), low: -0.003, hz: -0.022 }; };
 /** 跑。慢跑與疾跑兩組，依步幅混合：慢跑著地久、騰空短；疾跑步幅大、縱躍 */
 export const runSpec = (step, W) => {
-  const q = min(0.3, max(-0.75, step - 1.36)), g = sm(1.55, 2.25, step), m = (a, b) => lerp(a, b, g), D = m(0.712 + 0.38 * q, 0.716), st = D / (2 * step);
-  return { st, D, z0: m(-0.046 + 0.046 * q, -0.042), x: W.x, yaw: W.yaw, strike: 0.20, flat: 0.118, rise: m(0.40 - 0.09 * q, 0.53), heel: m(0.947 + 0.61 * q, 0.97), pow: 1.28, k0: m(0.26, 0.284), kp: m(1.46 + 0.03 * q, 1.68) + (W.kp || 0), tp: m(0.548, 0.621), amid: m(0, 0.05), clear: 0.03, sway: W.sway, roll: W.roll, yawP: W.yawP, pitch: W.pitch, bob: 0.057, low: st / 2 + 0.031, hz: m(0.019, 0.009) };
+  const q = min(0.3, max(-0.75, step - 1.36)), g = sm(1.55, 2.25, step), m = (a, b) => lerp(a, b, g), D = m(0.778 + 0.26 * q, 0.735), st = D / (2 * step);
+  return { st, D, z0: m(-0.038 + 0.02 * q, -0.036), x: W.x, yaw: W.yaw, strike: 0.22, flat: 0.095, rise: m(0.46 - 0.05 * q, 0.50), heel: m(1.07 + 0.35 * q, 1.02), pow: 1.24, k0: 0.280, kp: m(1.72 + 0.12 * q, 1.96) + (W.kp || 0), tp: m(0.535, 0.56), amid: 0.06, clear: 0.03, sway: W.sway, roll: W.roll, yawP: W.yawP, pitch: W.pitch, bob: m(0.044, 0.052), low: st / 2 + 0.031, hz: m(0.021, 0.012) };
 };
 /** 走路的上半身：肩線與骨盆反向、頭穩；手臂由肩垂下，前臂、手逐節慢半拍。a：半幅（弧度）、e：肘多彎多少。步與步之間的強弱緩緩變，只動上身與手，不動腳 */
 export function walkBody(P, t, c, W) {

@@ -258,7 +258,7 @@ function dodge() {
 const inputs = () => S.keys.has('KeyW') || S.keys.has('KeyA') || S.keys.has('KeyS') || S.keys.has('KeyD') || S.keys.has('ArrowUp') || S.keys.has('ArrowDown') || S.keys.has('ArrowLeft') || S.keys.has('ArrowRight') || typeof VPAD !== 'undefined' && VPAD.act && VPAD.m > 0;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // 想走多快（公尺／秒，0＝放開）：要慢跑的人起步、急轉彎時速度會經過「走」的範圍一兩幀，動作不必跟著換來換去
-const wish = () => { if (!inputs() || P.lock || !XX.canMove()) return 0; const pad = typeof VPAD !== 'undefined' && VPAD.act && VPAD.m > 0, run = S.keys.has('ShiftLeft') || S.keys.has('ShiftRight') || pad && VPAD.m > .92; return (run ? MOVE.run : MOVE.walk) * (typeof window.XX_speedMul === 'function' ? +window.XX_speedMul() || 1 : 1) * (pad ? Math.max(.35, Math.min(1, VPAD.m / .85)) : 1); };
+const wish = () => { if (P.lock || !XX.canMove()) return 0; if (!inputs()) return XX.nav && XX.nav.wish || 0; /* 自動走路：搖桿是借來的，這時已經還回去了 */ const pad = typeof VPAD !== 'undefined' && VPAD.act && VPAD.m > 0, run = S.keys.has('ShiftLeft') || S.keys.has('ShiftRight') || pad && VPAD.m > .92; return (run ? MOVE.run : MOVE.walk) * (typeof window.XX_speedMul === 'function' ? +window.XX_speedMul() || 1 : 1) * (pad ? Math.max(.35, Math.min(1, VPAD.m / .85)) : 1); };
 // 腳下的地面：跟主角站的是同一個（地形、石階、橋面、屋裡的地板），動畫每幀只問幾次
 const footGround = (x, z) => XX.solid && XX.solid.heroGround ? XX.solid.heroGround(x, z, P.y) : XX.groundY(x, z, P.y);
 // 閒站著：偶爾看看身邊的人。鎖定對手、劇情、對話時不插手
