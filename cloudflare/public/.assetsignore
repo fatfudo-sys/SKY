@@ -1,0 +1,2 @@
+# 這個檔案不會被公開；index.html 由部署時的 [build] 從倉庫根目錄複製進來
+.assetsignore
