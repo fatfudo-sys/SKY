@@ -45,7 +45,7 @@ function goalList() {
 }
 function goalOne(q) {
   const c = F.crops[q.key]; if (!c) return { title: '' }; const t = PU.goals()[c.id] | 0, full = !t && Object.keys(PU.goals()).length >= PU.GOALS, n = H.store.count(c.id, 1) | 0, gr = Math.round(PU.stock(c.id) - n);
-  return { title: c.name, tag: F.elLabel(c.el) + '行・' + G[c.tier] + '田起', icon: c.id, rows: [['庫房', '<b>' + n + '</b>' + (t ? '　目標 ' + t : '')], ['田裡在長', gr ? '約 ' + gr + ' 份' : '沒有'], ['種子', PU.seedN(c) + ' 包']], note: full ? '已經有 ' + PU.GOALS + ' 種了，先取消一種' : t ? '夠了以後，各塊田照種自己的老作物' : '庫房裡想常備幾份？',
+  return { title: c.name, tag: F.elLabel(c.el) + '行・' + G[c.tier] + '田起', icon: c.id, rows: [['庫房', '<b>' + n + '</b>' + (t ? '　目標 ' + t : '')], ['田裡', gr ? '約 ' + gr + ' 份' : '沒有'], ['種子', PU.seedN(c) + ' 包']], note: full ? '已經有 ' + PU.GOALS + ' 種了，先取消一種' : t ? '夠了以後，各塊田照種自己的老作物' : '庫房裡想常備幾份？',
     chips: full ? [] : [10, 20, 30, 50, 100].map(k => ({ t: '' + k, off: t === k, fn() { PU.setGoal(c.id, k); snd('put'); say('常備' + c.name + ' ' + k + ' 份'); K.refresh(); } })), btns: t ? [{ t: '取消常備', fn() { PU.setGoal(c.id, 0); act(); } }] : [] };
 }
 K.reg('puppet', { seal: '傀', title: '傀儡台', fac: 'puppet', cols: 3, tabs: () => [['field', '田地'], ['seed', '種子']].concat(PU.goalOk() ? [['goal', '常備']] : [], [['log', '簿子']]), list: t => t === 'seed' ? seeds() : t === 'goal' ? goalList() : t === 'log' ? book() : fields(),
