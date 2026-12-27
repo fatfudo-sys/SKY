@@ -19,7 +19,7 @@ const TU = {
   near: { ultra: 7, high: 7, med: 6, low: 5 }, nearR: 36, ring: [20, 34], seenD: 30, eyes: 3,
   live: { ultra: 54, high: 54, med: 44, low: 32, phone: 30 },   // 全部活著的妖怪；mobKit 一次最多畫 64 隻，留給野獸、野兔、首領
   guarded: 40, room: 36,                                        // 靠近城寨時的總數上限（它的崗哨數到 40 就不再站人），和清到剩幾隻
-  retireD: 48, over: 4, grace: 4, jump: 2.5, busy: 5, turn: 3, crowd: 4, far: 20, weak: 4,
+  retireD: 48, over: [4, 1], grace: 4, jump: 2.5, busy: 5, turn: 3, crowd: 4, far: 20, weak: 4,
   stones: .6, bare: .4                                          // 補在身邊的：靈石打折；四成不掉裝備與妖核
 };
 // 兩處窄洞和血祭壇：少加一點；祭壇的數量不變，只是回得快
@@ -72,7 +72,7 @@ function near(z, pop, zs, tm) {
   for (const o of EYES) {
     if (m >= TU.eyes) break; if (zd(z, o.x, o.z) > TU.reach) continue; m++; if (o === P && (PL.meditating || PL.stealth) || o.dead || sf && sf(o.x, o.z)) continue;
     const n = count(o); if (n >= want) continue; if (n >= 4 && tm - (zs.kt || -9) < 2.5) continue;      // 剛打倒一隻、身邊還有：先讓他打
-    if (zs.n >= cap(z, pop) && !retire(z.id) && zs.n >= cap(z, pop) + TU.over) continue;      // 都散在遠處又收不掉（看得見）：多容幾隻
+    if (zs.n >= cap(z, pop) && !retire(z.id) && zs.n >= cap(z, pop) + TU.over[slim() ? 1 : 0]) continue;      // 都散在遠處又收不掉（看得見）：多容幾隻
     if (ES.list.length >= limit && !retire(null)) continue;
     RING.x = o.x; RING.z = o.z; RING.y = o.y; const made = N.spawnGroup(z, pop, 0, zs.next, RING); if (!made) { D.stat.miss++; continue; }
     zs.next = null; for (let k = 0; k < made && zs.pending.length; k++) zs.pending.shift(); zs.nt = tm + .6; zs.t = max(zs.t, tm + .6); D.stat.near += made; return true;
@@ -112,7 +112,7 @@ const close = (x, z, zn, pop) => D.on && !zn.pick && !pop.meadow && !pop.dense &
 const every = z => DIST[z.id] <= TU.reach ? 1.1 : T.spawnEvery;
 // 輪到誰出手：圍著同一個人的，最多幾隻同時在出招
 function turn(e, foe, tm) {
-  if (!D.on || e.boss || e.wb || !e.zone || e.rank >= 5) return true; const p = ES.zonePop[e.zone]; let lim = p && p.dense && p.dense.turn || TU.turn, n = 0; const L = ES.list, t = foe === P ? null : foe;
+  if (!D.on || e.boss || e.wb || !e.zone) return true; const p = ES.zonePop[e.zone]; let lim = p && p.dense && p.dense.turn || TU.turn, n = 0; const L = ES.list, t = foe === P ? null : foe;
   if (lim > 2) { let m = 0; for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.alive && o.aggro && (o.tg && o.tg !== P ? o.tg : null) === t && hyp(o.x - foe.x, o.z - foe.z) < 14) m++; } if (m > TU.crowd) lim = 2; }      // 圍上來的多了，反而一次少出手一隻
   for (let i = 0; i < L.length; i++) { const o = L[i]; if (o !== e && (o.state === 'windup' || o.state === 'strike' || o.isUnder) && o.alive && (o.tg && o.tg !== P ? o.tg : null) === t && ++n >= lim) { e.cdG = tm + .15 + rnd() * .3; return false; } } return true;
 }

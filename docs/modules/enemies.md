@@ -222,7 +222,7 @@ One rule for every monster area, also those added later: it applies to any zone 
 |---|---|
 | places | cap × 1.8 (low quality, phone, automatic quality step ≥ 3: × 1.35), at least 9 (8) |
 | return | a quarter of the old time, 10–20 s |
-| round the player | every .5 s; fewer than 7 / 7 / 6 / 5 (ultra / high / med / low) within 36 m → a group appears 20–34 m away, out of view (in view only from 30 m). Area full: an idle monster more than 48 m away that nobody sees is taken back; if there is none, up to 4 over the cap |
+| round the player | every .5 s; fewer than 7 / 7 / 6 / 5 (ultra / high / med / low) within 36 m → a group appears 20–40 m away, out of view (in view only from 30 m). Area full: an idle monster more than 48 m away that nobody sees is taken back; if there is none, up to 4 (low: 1) over the cap |
 | all together | 54 high, 44 med, 32 low, 30 phone; 40 near the demon citadel (`mz_*`, `guard(id)`) |
 | elites | not more than before: each elite that falls starts its old return time, and until that is over the area is refilled with ranks 0–2 |
 | fairness | at most 3 monsters of an area wind up or strike at the same player at once (`turn`; 2 when more than 4 stand round the player); `aggroCap` 8 now also holds for pack assistance; no group appears during 4 s after a respawn or leaving a room (2.5 s after a teleport), while meditating, hidden, in a safe place, or with 5 already in the fight |
