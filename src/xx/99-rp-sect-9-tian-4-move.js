@@ -4,8 +4,8 @@
 'use strict';
 const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home, SK = H && H.sect; if (!SK || !SK.tian) return;
 const near = (a, b) => Math.abs(a - b) < .13, hyp = Math.hypot, R4 = v => Math.round(v * 4), tryq = f => { try { return f(); } catch (e) { return undefined; } };
-// 田的位子：雲臺右手邊十二塊、左手邊六塊、湖臺十六塊（前三十二塊先開）；擴地以後南邊兩排
-const FIELDS = SK.tianFields = []; { const g = (X, Z) => { for (const z of Z) for (const x of X) FIELDS.push([x, z]); }; g([12.25, 14.75, 17.25, 19.75], [16, 18.5, 21]); g([28.25, 30.75], [16, 18.5, 21]); g([13.75, 16.25, 18.75, 21.25], [37.5, 40, 42.5, 45]); g([13.75, 16.25, 18.75, 21.25], [49, 51.5]); g([13.75, 16.25, 18.75, 21.25], [54, 56.5]); }
+// 田的位子（2×2，中心要落在半公尺上，不然田契放不進去）：雲臺右手邊十二塊、左手邊六塊、湖臺十六塊（前三十二塊先開）；擴地以後南邊兩排
+const FIELDS = SK.tianFields = []; { const g = (X, Z) => { for (const z of Z) for (const x of X) FIELDS.push([x, z]); }; g([12.5, 15, 17.5, 20], [16, 18.5, 21]); g([28.5, 31], [16, 18.5, 21]); g([14, 16.5, 19, 21.5], [37.5, 40, 42.5, 45]); g([14, 16.5, 19, 21.5], [49, 51.5]); g([14, 16.5, 19, 21.5], [54, 56.5]); }
 XX.onReady(() => { const S = XX.farm && XX.farm.soilTest && XX.farm.soilTest.SPOT; if (S) S.tian = FIELDS; }, 'sect:tianFields');      // 田契的檔案排在後面，等都載入了再填
 
 // ---- 新添的（雲宮款）------------------------------------------------------------------------------------------------------------------------------------
