@@ -43,7 +43,7 @@ What the engine does with it (`ULT`, `ultra`, `ultSync`, `ultD`, `ultMsaa` in `s
 
 - **Set by hand still counts**: 算繪解析度 is exact at 極 (100 % = the table, 150 % only exists here), 升頻 works as at other levels, without the budget.
 - **MSAA 8** where the device offers it and colour + depth stay within `ULT.ms` (560 MB: up to 5.8 M pixels in HDR), else 4. If the driver refuses the memory, it falls back to 4 once (`ULT.msaa`).
-- **Mirror** at one pixel per real screen pixel (`AQ.reflDiv` 1; before: half of the CSS size). The mirror of the realm lakes likewise.
+- **Mirror** at one pixel per real screen pixel (`AQ.reflDiv` 1; before: half of the CSS size). The mirror of the realm lakes likewise. It is drawn whenever water lies in the picture's cone: the other levels wait for an occlusion query, whose answer comes several frames late on a slow GPU.
 - **Shadows**: near and mid map every frame; a new far copy takes a third of the frames.
 - **Driver watchdog**: Windows resets a driver when one packet of work takes about 2 s. `gpm()` flushes at every pass boundary (`ULT.heavy`), so the frame reaches the driver in about 20 pieces: after 極 is chosen, after a teleport (all shadow maps
   at once) and after any frame above 80 ms, until 90 frames below 50 ms have passed (`ULT.hot`). No picture change.

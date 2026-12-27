@@ -5952,7 +5952,7 @@ const WVIS={any:true,rect:null,r:[0,0,0,0]};
 // [perf] Is any of it seen past walls, banks and trees? 33-water.js wraps the water draw itself in an occlusion query and writes the answer into WQ.any.
 // Not one sample for .6 s → the mirror image is not rendered (青州 streets, plazas behind a wall). WQ.pin: tools/perf-inject.js holds the answer.
 const WQ={any:true,pin:false,seen:-9,x:0,z:0};
-function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin)WQ.seen=time;
+function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin||ultra())WQ.seen=time;   /*[XX ultra] 極 never waits for the answer (several frames late on a slow GPU: water without its mirror for a moment after a turn)*/
   return Math.abs(time-WQ.seen)<.6}
 function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!XW.WATER||!XW.WATER.length)return WVIS;
   let any=false,full=false,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const m=VP;
