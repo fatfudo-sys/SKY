@@ -83,12 +83,12 @@ function near(z, pop, zs, tm) {
 let fa = 0, fb = 0, fk = 0; const feed = () => fk++ & 1 ? fb : fa;
 function ringPoint(z, o) {
   const w = W(), dz = ES.zonePop[z.id].dense || {}, RG = dz.ring || TU.ring, r0 = RG[0], r1 = RG[1], sd = dz.seenD || TU.seenD; let far = null;
-  const ok = p => { const d = hyp(p.x - o.x, p.z - o.z); if (d < r0 || d > TU.nearR) return false; if (Math.abs(hAt(p.x, p.z) - (o.y == null ? hAt(o.x, o.z) : o.y)) > 14 || N.inBuilding(p.x, p.z, 1.5) || !N.canStand(ES.types.qinghu, p.x, p.z, null)) return false; for (const e of EYES) if (e !== o && hyp(p.x - e.x, p.z - e.z) < 26) return false; const L = ES.list; for (let i = 0; i < L.length; i++) if (hyp(L[i].x - p.x, L[i].z - p.z) < (dz.gap || 5)) return false; return true; };
-  for (let k = 0; k < 22; k++) {
+  const ok = p => { const d = hyp(p.x - o.x, p.z - o.z); if (d < r0 || d > max(r1, TU.nearR) + 4) return false; if (Math.abs(hAt(p.x, p.z) - (o.y == null ? hAt(o.x, o.z) : o.y)) > 14 || N.inBuilding(p.x, p.z, 1.5) || !N.canStand(ES.types.qinghu, p.x, p.z, null)) return false; for (const e of EYES) if (e !== o && hyp(p.x - e.x, p.z - e.z) < 26) return false; const L = ES.list; for (let i = 0; i < L.length; i++) if (hyp(L[i].x - p.x, L[i].z - p.z) < (dz.gap || 5)) return false; return true; };
+  for (let k = 0; k < 30; k++) {      // 山谷、水邊好站的地方少：後面幾次找遠一點
     let p = null;
     if (z.pick || z.r == null) p = z.pick ? z.pick(rnd, 6) : w.randomPoint(z, rnd, 4);
     else {
-      const a = rnd() * TAU, d = r0 + rnd() * (r1 - r0), x = o.x + Math.cos(a) * d - z.x, y = o.z + Math.sin(a) * d - z.z, R = hyp(x, y), i0 = z.qz ? 8 : 0; if (R > z.r || R < i0 + .1) continue;
+      const a = rnd() * TAU, d = r0 + rnd() * (r1 + (k > 11 ? 6 : 0) - r0), x = o.x + Math.cos(a) * d - z.x, y = o.z + Math.sin(a) * d - z.z, R = hyp(x, y), i0 = z.qz ? 8 : 0; if (R > z.r || R < i0 + .1) continue;
       fa = Math.atan2(y, x) / TAU; if (fa < 0) fa += 1; fb = ((R - i0) / (z.r - i0)) ** 2; fk = 0; p = w.randomPoint(z, feed, 1);
     }
     if (!p || !ok(p)) continue; if (!seen(p.x, p.z, hAt(p.x, p.z))) return p; if (!far && hyp(p.x - o.x, p.z - o.z) >= sd) far = p;

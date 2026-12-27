@@ -13,9 +13,10 @@ process.on('exit', () => { if (tmp) try { fs.unlinkSync(tmp); } catch (e) { /* *
 let bad = 0; const res = {}, ok = (n, c, x) => { if (!c) bad++; console.log((c ? '  過   ' : '  不過 ') + n + (x === undefined ? '' : '  ' + JSON.stringify(x))); };
 function page() {
   const T = window.SPT = {}, P = S.player, PL = XX.player, ES = XX.enemySys, hyp = Math.hypot, wait = ms => new Promise(r => setTimeout(r, ms)), DT = 1 / 30;
-  T.step = n => { if (XX.figKit) XX.figKit.stats.wait = 0; for (let i = 0; i < n; i++) XX.debug.step(1, DT); }; T.draw = () => { S.cam.pitch += 1e-6; __PERF.frame(16); };
+  { const ds = XX.debug.step; XX.debug.step = function () { if (XX.figKit) XX.figKit.stats.wait = 0; return ds.apply(this, arguments); }; }      // 見下
+  T.step = n => { for (let i = 0; i < n; i++) XX.debug.step(1, DT); }; T.draw = () => { S.cam.pitch += 1e-6; __PERF.frame(16); };
   const zone = T.zone = id => XX.world.zones.find(z => z.id === id), cen = z => z.r == null ? [(z.x0 + z.x1) / 2, (z.z0 + z.z1) / 2] : [z.x, z.z];
-  // 上面那個 wait：只走邏輯不畫圖時，路人的樣子等不到空位；那個計數整場累加，到一萬就報錯，和刷怪無關
+  // 上面那個 wait：這裡的時鐘只在畫圖時走，路人的樣子永遠等不到騰出空位，那個計數整場累加到一萬就報「palette full」；和刷怪無關，每步歸零
   T.near = r => ES.list.filter(e => e.alive && !e.boss && !e.mundane && hyp(e.x - P.x, e.z - P.z) < r).length;
   T.go = async (id, o) => {      // 站到區域裡離中心最近、站得住的地方
     o = o || {}; const z = zone(id), c = o.at || cen(z); PL.hp = PL.hpMax; if (PL.dead) XX.combat.respawn(); XX.setState('play'); ES.clear(); if (XX.worldBoss && XX.worldBoss.boss()) XX.worldBoss.despawn();
@@ -24,7 +25,7 @@ function page() {
   };
   T.watch = () => { const w = { tooNear: 0, popped: 0, spawns: 0, live: 0, strikers: 0, hurt: 0, worst: 1e9 }, f = e => { if (e.rep || e.summon || !e.zone || e.mundane) return; w.spawns++; const d = hyp(e.x - P.x, e.z - P.z); if (!w.fill) { w.worst = Math.min(w.worst, d); if (d < 17.9) w.tooNear++; if (d < 29 && e.nk == null && XX.sphereVisible(e.x, e.y + 1, e.z, .2)) w.popped++; } }; XX.on('enemySpawn', f); w.end = () => { XX.off && XX.off('enemySpawn', f); }; return w; };
   T.run = async (id, sec, o) => {      // 假人不會繞路：量的時候穿過石頭，才不會把卡住算成沒怪
-    if (XX.solid) XX.solid.on = false; if (XX.figKit) XX.figKit.stats.wait = 0; const at = await T.go(id, o), w = T.watch(), r = { id, ...at, kills: 0, near: [], elites: 0, exp: 0, stones: 0 }, k = e => { if (e.boss || e.mundane) return; r.kills++; if (e.rank >= 3) r.elites++; r.exp += e.expGiven || 0; r.stones += e.stonesGiven || 0; }; w.fill = true; T.step(30 * 2); w.fill = false; T.draw(); r.at2 = T.near(40); T.step(240); T.draw(); r.at10 = T.near(40); r.inf = XX.dense ? JSON.stringify([XX.dense.stat, XX.dense.info(), ES.inCombat]) : 0; XX.on('enemyKilled', k); let tg = null, tgT = 0, stuck = 0, hitT = 0, walk = 0, sum = 0, n = 0, dry = 0; const js0 = __PERF.realNow();
+    if (XX.solid) XX.solid.on = false; const at = await T.go(id, o), w = T.watch(), r = { id, ...at, kills: 0, near: [], elites: 0, exp: 0, stones: 0 }, k = e => { if (e.boss || e.mundane) return; r.kills++; if (e.rank >= 3) r.elites++; r.exp += e.expGiven || 0; r.stones += e.stonesGiven || 0; }; w.fill = true; T.step(30 * 2); w.fill = false; T.draw(); r.at2 = T.near(40); T.step(240); T.draw(); r.at10 = T.near(40); r.inf = XX.dense ? JSON.stringify([XX.dense.stat, XX.dense.info(), ES.inCombat]) : 0; XX.on('enemyKilled', k); let tg = null, tgT = 0, stuck = 0, hitT = 0, walk = 0, sum = 0, n = 0, dry = 0; const js0 = __PERF.realNow();
     for (let i = 0; i < sec * 30; i++) {
       PL.hp = PL.hpMax; if (tg && (tgT += DT) > 9) { tg._no = 1; stuck++; tg = null; P.x = T.pos[0]; P.z = T.pos[1]; P.y = XX.groundY(P.x, P.z); }      // 卡在石頭後面走不到：換一隻
       if (!tg || !tg.alive || tg.state === 'return') { tgT = 0; tg = null; let b = 70; for (const e of ES.list) { if (!e.alive || e._no || e.boss || e.mundane || e.state === 'return' || e.invuln > 0) continue; const d = hyp(e.x - P.x, e.z - P.z) - (e.aggro ? 6 : 0); if (d < b && Math.abs(e.y - P.y) < 16) { b = d; tg = e; } } hitT = 0; }
