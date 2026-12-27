@@ -324,6 +324,7 @@ function cutDir(p, dt) {
 }
 let va, vb, dtN = 0, warp = true, lx = 0, ly = 0, lz = 0, swimK = 0;
 function place(dt) {
+  const pn = HERO.pin; if (pn) { P.x = pn[0]; P.z = pn[1]; P.y = pn[2]; P.yaw = pn[3]; P.vx = P.vz = 0; }      // 坐在椅子上的場面：位置定住，碰撞不把人推開
   const o = av.object, swim = P.swim && !P.onRaft, sp = Math.hypot(P.vx, P.vz); swimK += ((swim ? 1 : 0) - swimK) * (1 - Math.exp(-dt * 5)); if (swimK < .003) swimK = 0;
   let y = P.y + (HERO.lift || 0) + (P.fly ? Math.sin(time * 2.2) * .06 : 0) + (S.horse ? 1.18 : 0), pitch = P.fly ? HERO.pitch : 0, pv = .9;
   if (E.keepT > 0 && E.back && !(P.dodge > 0)) { if (inputs() || P.atk > 0 || PL.castLock > 0 || CHG.on) face0(); else P.yaw = E.keep; }      // 後閃收步時不轉身
