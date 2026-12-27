@@ -34,15 +34,15 @@ add('mz_yard', 'mz_seal', at(9.4, -1.42), at(4, -2.4), { c: 0 });
 add('mz_yard', 'mz_blade', at(11, -2.3), at(0, 0), { role: 'roam', c: 2 }); add('mz_yard', 'mz_novice', at(9.5, 1.7), at(20, 1.25), { role: 'roam', c: 2 }); add('mz_yard', 'mz_novice', at(12.5, -2.6), at(0, 0), { role: 'roam', c: 2 });
 // 獸欄坪：飼獸使帶兩隻血獒。之後主人不在了，獸還在
 { const k = add('mz_kennel', 'mz_keeper', [G.d - 2.5, G.s - 1], [G.d + 6, G.s + 6], { role: 'roam', c: 0 }); for (const i of [0, 1]) add('mz_kennel', 'mz_hound', [G.d - 3.4 + i * 2.4, G.s + 1.6 - i * 1.2], [G.d - 9, G.s - 4], { role: 'heel', lead: k.i, k: i }); }
-// 上殿臺：兩名血衛守階，提燈的帶兩把刀繞東側，執幡、血符師在前庭，西側是頭獒與牠的主人。壇心靜了以後，殘部都退守在這裡
-for (const s of [-5.4, 9.4]) add('mz_top', 'mz_guard', [48.4, s], [30, s]);
-add('mz_top', 'mz_banner', [46.6, 14.5], [30, 8]); add('mz_top', 'mz_seal', [48.6, 22], [36, 14]); add('mz_top', 'mz_novice', [58, -18.4], [40, -18]);
-{ const R = [[46.4, 18], [46.6, 26.4], [58, 26], [70, 25.4], [58, 26], [46.6, 26.4]], h = add('mz_top', 'mz_lantern', R[2], R[3], { role: 'patrol', pts: R }); for (const k of [1, 2]) add('mz_top', 'mz_blade', [R[2][0] - 1.7 * k, R[2][1] + (k - 1.5)], R[3], { role: 'file', lead: h.i, k });
+// 上殿臺：兩名血衛守階，提燈的帶兩把刀繞東側，執幡、血符師在前庭，西側是頭獒與牠的主人。殿基是實心的（臺面 104、殿基 106），d 45.5 以後、s −18…22 之間不能放人。壇心靜了以後，殘部都退守在這裡
+for (const s of [-7.6, 11.6]) add('mz_top', 'mz_guard', [46.6, s], [30, s]);
+add('mz_top', 'mz_banner', [46.6, 14.5], [30, 8]); add('mz_top', 'mz_seal', [48.6, 22], [36, 14]); add('mz_top', 'mz_novice', [58, -20.4], [44, -18]);
+{ const R = [[46.4, 18], [46.6, 26.4], [56, 25.6], [64.4, 25.4], [56, 25.6], [46.6, 26.4]], h = add('mz_top', 'mz_lantern', R[2], R[3], { role: 'patrol', pts: R }); for (const k of [1, 2]) add('mz_top', 'mz_blade', [R[2][0] - 1.7 * k, R[2][1] + (k - 1.5)], R[3], { role: 'file', lead: h.i, k });
   const m = add('mz_top', 'mz_keeper', [47.6, -14.5], [36, -10], { role: 'roam' }); add('mz_top', 'mz_houndlord', [47, -11.6], [36, -8], { role: 'heel', lead: m.i, k: 0 }); add('mz_top', 'mz_hound', [47.4, -17.4], [36, -14], { role: 'heel', lead: m.i, k: 1 }); }
 
 // 落在石頭、木樁裡的崗位挪到旁邊；階面還沒進實體網格之前先不挪
 let settled = false;
-function settle() { const SOL = XX.solid; if (!SOL || !SOL.on || !Z.foeWall) return false; const free = (x, z, h0) => { const h = hAt(x, z); return abs(h - h0) < .9 && !Z.foeWall(x, z, h, .5) && N.canStand(ES.types.mz_novice, x, z, null); }; for (const q of V.list) { const h0 = (q.zone === 'mz_top' ? 104 : q.zone === 'mz_kennel' ? 90 : 80) + Z.OY; const fix = (x, z) => { if (free(x, z, h0)) return [x, z]; for (let r = .5; r < 4; r += .5) for (let k = 0; k < 12; k++) { const a = k * .5236 + r, X = x + sin(a) * r, W = z + cos(a) * r; if (free(X, W, h0)) return [X, W]; } return null; }; const p = fix(q.x, q.z); q.bad = !p; if (p) { q.moved = hyp(p[0] - q.x, p[1] - q.z); q.x = p[0]; q.z = p[1]; } if (q.pts) q.pts = q.pts.map(a => fix(a[0], a[1])).filter(Boolean); } return settled = true; }
+function settle() { const SOL = XX.solid; if (!SOL || !SOL.on || !Z.foeWall) return false; const free = (x, z, h0) => { const h = hAt(x, z); return abs(h - h0) < .9 && SOL.heroGround(x, z, h + 3) - h < .45 && !Z.foeWall(x, z, h, .5) && N.canStand(ES.types.mz_novice, x, z, null); }; for (const q of V.list) { const h0 = (q.zone === 'mz_top' ? 104 : q.zone === 'mz_kennel' ? 90 : 80) + Z.OY; const fix = (x, z) => { if (free(x, z, h0)) return [x, z]; for (let r = .5; r < 4; r += .5) for (let k = 0; k < 12; k++) { const a = k * .5236 + r, X = x + sin(a) * r, W = z + cos(a) * r; if (free(X, W, h0)) return [X, W]; } return null; }; const p = fix(q.x, q.z); q.bad = !p; if (p) { q.moved = hyp(p[0] - q.x, p[1] - q.z); q.x = p[0]; q.z = p[1]; } if (q.pts) q.pts = q.pts.map(a => fix(a[0], a[1])).filter(Boolean); } return settled = true; }
 V.settle = settle;
 
 // ===============================================================================================================

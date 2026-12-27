@@ -11,7 +11,9 @@
   { const Q = XX.qingzhou, ZW = XX.world && XX.world.zones, w = Z.W(58, 4), R = 42; if (Q && Q.at) { const at0 = Q.at; Q.at = (x, z, m) => at0(x, z, m) || (hyp(x - w[0], z - w[1]) < R + (m || 0) ? Q.region('qz_blood_altar') : null); }
     const b = ZW && ZW.find(q => q.id === 'qz_blood_altar'); if (b) ZW.push({ id: 'qz_blood_altar_keep', name: b.name, kind: 'scenic', x: w[0], z: w[1], r: R, lv: b.lv, element: b.element, noSpawn: true, prio: 2, qz: true }); }
   // 妖怪只看高度格：落腳點再查一次實體網格，才不會走進石籠、石樁、舊殿的牆裡（70-enemies.js canStand、生怪與劇情挑點）
-  Z.foeWall = (x, z, h, r) => inR(x, z) && SOL.on && SOL.blocked(x, z, h + .12, r || .14);
+  // 上殿臺另外兩件：殿基與石階是實心的（妖怪只看地形，會走進裡面），臺口外沿的斜坡（會滑下去）
+  const topOut = (x, z, h) => { const y = h - Z.OY; if (y < 100 || y > 106) return false; const T = Z.L.top, u = Z.OX - x, v = z - Z.OZ, d = Z.D(u, v), s = Z.S(u, v); if (d < T.d0 || d > T.d1 || s < T.s0 || s > T.s1) return false; return y < T.h - .8 || SOL.heroGround(x, z, h + 3) - h > .6; };
+  Z.foeWall = (x, z, h, r) => inR(x, z) && SOL.on && (SOL.blocked(x, z, h + .12, r || .14) || topOut(x, z, h));
   // 舊存檔（或別的原因）站在城牆肚子裡、臺底、大殿與塔裡：這些地方很大，實體網格的「推不動才救」認不出來，直接送回壇心的傳送點
   Z.sealed = (x, z, y) => {
     if (!inR(x, z)) return false; const L = Z.L, u = Z.OX - x, v = z - Z.OZ, d = Z.D(u, v), s = Z.S(u, v), h = y - Z.OY;

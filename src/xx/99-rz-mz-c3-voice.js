@@ -95,7 +95,7 @@ if (FIG && LIFE.person && FIG.ARCH.mzRobe) {
 let idleT = 6, slow = 0, beat = -1, hit = false, hall = 0, far = 20, spotT = -99, wallT = 0, watchT = 5; const ALT = Z.W(0, 0);
 const seen = new WeakMap(), was = new WeakMap(), mate = e => hyp(e.x - P.x, e.z - P.z);
 XX.reg('tick', function mzVoice(dt) {
-  if (XX.state !== 'play' || !(dt > 0) || XX.interior && XX.interior.active) { if (CH) chant(); return; } if (!(A.dist < 330)) { if (CH) chant(); return; }
+  if (XX.state !== 'play' || !(dt > 0) || XX.interior && XX.interior.active) { if (CH) chant(); return; } if (hyp(P.x - KEEP[0], P.z - KEEP[1]) > 330) { if (CH) chant(); return; }
   const t = now(), c = calm();
   // 操練：喝聲與踏步落在刀到位的那一刻
   if (V.drilling()) { const b = V.beat(), y = V.list[0]; if (b.i !== beat) { beat = b.i; hit = false; } if (!hit && b.u > 1.04) { hit = true; if (!b.rest) { let n = 0; for (const q of V.list) if (q.role === 'drill' && q.e && q.e.mime) n++; if (n) O.shout(y.x, y.z, n); } if (b.i % 3 === 2 && y.e && mate(y.e) < TU.hear + 9 && rnd() < .75) speak(y.e, 'chief', b.rest ? SAY.chief.slice(4) : SAY.chief.slice(0, 4), '#ffc79a', .9); } }
