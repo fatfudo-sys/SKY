@@ -14,7 +14,7 @@
 const XX = window.XX, ES = XX && XX.enemySys; if (!ES || !ES.net || !ES.net.spawnGroup) return;
 const N = ES.net, T = ES.tune, P = S.player, PL = XX.player, hyp = Math.hypot, min = Math.min, max = Math.max, rnd = Math.random, TAU = Math.PI * 2, now = N.now;
 const TU = {
-  reach: 25, more: 1.8, lite: 1.35, floor: [8, 6],              // floor：原來很少的地方（鏡湖 4 隻），人在的時候至少到這個數
+  reach: 25, more: 1.8, lite: 1.35, floor: [9, 8],              // floor：原來很少的地方（鏡湖 4 隻），人在的時候至少到這個數
   back: [10, 20], backK: .25, hold: 1,                          // 秒；原來重生時間的幾成；精英照原來時間的幾倍
   near: { ultra: 7, high: 7, med: 6, low: 5 }, nearR: 36, ring: [20, 34], seenD: 30, eyes: 3,
   live: { ultra: 54, high: 54, med: 44, low: 32, phone: 30 },   // 全部活著的妖怪；mobKit 一次最多畫 64 隻，留給野獸、野兔、首領

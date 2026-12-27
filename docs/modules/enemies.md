@@ -220,12 +220,12 @@ One rule for every monster area, also those added later: it applies to any zone 
 
 | while a player is inside or within 25 m | value (`XX.dense.tune`) |
 |---|---|
-| places | cap × 1.8 (low quality, phone, automatic quality step ≥ 3: × 1.35), at least 8 (6) |
+| places | cap × 1.8 (low quality, phone, automatic quality step ≥ 3: × 1.35), at least 9 (8) |
 | return | a quarter of the old time, 10–20 s |
 | round the player | every .5 s; fewer than 7 / 7 / 6 / 5 (ultra / high / med / low) within 36 m → a group appears 20–34 m away, out of view (in view only from 30 m). Area full: an idle monster more than 48 m away that nobody sees is taken back; if there is none, up to 4 over the cap |
 | all together | 54 high, 44 med, 32 low, 30 phone; 40 near the demon citadel (`mz_*`, `guard(id)`) |
 | elites | not more than before: each elite that falls starts its old return time, and until that is over the area is refilled with ranks 0–2 |
-| fairness | at most 3 monsters of an area wind up or strike at the same player at once (`turn`); `aggroCap` 8 now also holds for pack assistance; no group appears during 4 s after a teleport, respawn or leaving a room, while meditating, hidden, in a safe place, or with 5 already in the fight |
+| fairness | at most 3 monsters of an area wind up or strike at the same player at once (`turn`; 2 when more than 4 stand round the player); `aggroCap` 8 now also holds for pack assistance; no group appears during 4 s after a teleport, respawn or leaving a room, while meditating, hidden, in a safe place, or with 5 already in the fight |
 | extra monsters | stones × .6, 40 % drop no equipment or cores |
 
 Not touched: hare meadows, bosses and their timing, `cap: 0` zones (the citadel posts its own guards), zones held empty by a quest (`pop.suppress`), mortals, players more than 4 levels (P) too weak.
@@ -255,7 +255,7 @@ Areas (`XX.pest.areas`): `f_sect` 雲夢靈藥園, `f_qzp` 青州平疇, `f_qzt`
 XX.pest.addArea({ id, name, spots: () => [[x, z], …], x, z, r, lv: [a, b], cap, wave: [high, low], total, back, mix: [[type, weight, {night, minP}]], maxOf, gift: { stones, items: [[id, n]] }, thanks });
 ```
 
-`f_sect` is entered early, so: nothing before joining or as a mortal, level = the player's − .6 (2.2–9), ranks 0–2, notices at 5 m, at most 2 strike and about 3 chase, leash 16 m.
+`f_sect` is entered early, so: nothing before joining or as a mortal, level = the player's − .6 (1–9), damage × .68 (`atk`), no 泥豬 below P 4 (`{from: 4}` in `mix`), ranks 0–2, notices at 5 m, at most 2 strike and about 3 chase, leash 16 m.
 除害: 20 s after a player arrives, then 150–240 s after the last one; three waves, 12 / 18 / 22 kills. At the count the rest flee and everyone with 2 kills is paid (three times a day in full, later 30 % and no items). Left alone it ends by itself. `start(id)`, `stop(id)`, `state(id)`; events `pestStart(id)`, `pestEnd(id, done)`; save key `fieldPest`.
 Online: the zone host counts and sends `['fp', area, phase, n, total]` inside `en.v` (old clients skip it).
 

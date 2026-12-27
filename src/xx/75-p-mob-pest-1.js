@@ -155,7 +155,7 @@ function wPaint(W) {
     const k = .88 + .22 * n2; return [c.map(q => q * k), c.map(q => q * k * lerp(1, .85, v)), g, .10 + .50 * sst(.5, 1, v) * (1 - g)];
   };
 }
-const TL = [[.320, Y0 + .036, -.425], [.350, Y0 + .030, -.540], [.335, Y0 + .022, -.670], [.365, Y0 + .018, -.800], [.350, Y0 + .014, -.900]];
+const TL = [[.250, Y0 + .030, -.365], [.332, Y0 + .018, -.520], [.335, Y0 + .018, -.670], [.365, Y0 + .018, -.800], [.350, Y0 + .014, -.900]];
 const ML = [[.038, .140, .070, .175, .190], [.044, .135, .000, .215, .020], [.038, .140, -.070, .200, -.175]];
 function mothBody(b) {
   b.bone('body', null, [0, Y0, 0], { flow: [0, -.15, -1] }); b.bone('ab0', 'body', [0, Y0 - .004, -.100], { flow: [0, -.1, -1] }); b.bone('ab1', 'ab0', [0, Y0 - .016, -.205], { flow: [0, -.15, -1] }); b.bone('ab2', 'ab1', [0, Y0 - .036, -.310], { flow: [0, -.2, -1] }); b.bone('head', 'body', [0, Y0 + .014, .108], { flow: [0, .2, -1] });
@@ -176,7 +176,7 @@ function mothBody(b) {
     const wt = (B, c0, c1) => (u, v) => v < c0 ? ['body', B[0], sst(0, .10, v) * .5 + .5] : v < c1 ? [B[0], B[1], sst(c0 - .02, c0 + .16, v)] : [B[1], B[2], sst(c1 - .02, c1 + .18, v)];
     sheet(b, { mode: 'fin', rough: .75, n: [40, 24], ribs: 8, ch: 1, pt: hPt, paint: wPaint(HW), bone: wt(['hw0', 'hw1', 'hw1'], .42, .9) }); sheet(b, { mode: 'fin', rough: .75, n: [44, 30], ribs: 8, ch: 1, pt: fPt, paint: wPaint(FW), bone: wt(['fw0', 'fw1', 'fw2'], .34, .66) });
     // streamers: a twisted ribbon that widens into a spoon at the end
-    b.strip(['tl0', 'tl1', 'tl2', 'tl3'], TL, [.036, .017, .013, .024, .004], [1, 0, 0], { mode: 'fin', col: mix(PEARL, SAGE, .4), col2: ROSE, trans: .4, rough: .7, cup: .25, seg: 16, lod: 2, ao: false });
+    b.strip(['tl0', 'tl1', 'tl2', 'tl3'], TL, [.050, .024, .016, .028, .004], [1, 0, 0], { mode: 'fin', col: mix(PEARL, SAGE, .4), col2: ROSE, trans: .4, rough: .7, cup: .25, seg: 16, lod: 2, ao: false });
     for (let i = 0; i < 9; i++) { const u = .015 + .97 * i / 8, P = []; for (let j = 0; j < 6; j++) { const p = fPt(u, .03 + .92 * j / 5); P.push([p[0], p[1] + .0015, p[2]]); } const th = i ? .0034 : .0075; b.rod(['fw0', 'fw1', 'fw2'], P, [th, th * .7, th * .3], { mode: 'chitin', col: i ? [.30, .35, .29] : ROSE, col2: SAGE, rough: .6, sides: 4, seg: 9, lod: i ? 0 : 1, ao: false }); }
   });
   const hit = b.toSkin(); for (let i = 0; i < 22; i++) { const a = (i % 2 ? 1 : -1) * (.2 + 1.0 * hash(i)), z = .085 - .17 * fr(i * .618), h = hit([0, Y0, z], [sin(a), cos(a), .15]), p = h.p, n = h.n, L = .062 + .028 * hash(i + 5), D = [sin(a) * .3, -.1, -.92], at = (x, y) => [p[0] + n[0] * L * x + D[0] * L * y, p[1] + n[1] * L * x + D[1] * L * y, p[2] + n[2] * L * x + D[2] * L * y]; b.strip('body', [at(-.1, 0), at(.42, .3), at(.5, 1)], [.009, .011, .001], cross3(n, D), { mode: 'hair', col: hash(i) < .5 ? SAGE : [.60, .61, .54], col2: MOON, cup: .3, seg: 4, lod: 1, ao: false }); }

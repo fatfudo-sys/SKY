@@ -41,13 +41,13 @@ function addArea(o) {
 }
 XX.on('enemySpawn', e => { const a = e.zone && AREAS[e.zone]; if (a && a.atk) e.atk *= a.atk; });      // 藥園裡的下手輕一些
 addArea({ id: 'f_sect', field: 'sect', name: '雲夢靈藥園', x: 31, z: 94, r: 25, lv: [2.2, 3.4], cap: 5, wave: [7, 5], total: 12, back: 14, near: 4, turn: 2, more: 1, aggro: 5, chase: 3, leash: 16, packMax: 3, ring: [11, 34], seenD: 14, atk: .68,
-  mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', .7, { minP: 4 }]], maxOf: { fd_zhu: 1, fd_e: 2 },
-  popX: { maxRank: 2, suppress: () => !joined() || mortal(), power: (pp, t) => min(9, max(t.id === 'fd_zhu' ? 3.4 : 2.2, rP() - .6)) },
+  mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', .7, { from: 4 }]], maxOf: { fd_zhu: 1, fd_e: 2 },
+  popX: { maxRank: 2, suppress: () => !joined() || mortal(), power: () => min(9, max(1, rP() - .6)) },
   gift: { stones: 30, items: [['tr_01', 3], ['herb', 2]] }, thanks: '藥園的田七師兄鬆了口氣：「多虧你，這幾畦藥保住了。」' });
 addArea({ id: 'f_qzp', field: 'qzP', name: '青州平疇', qz: true, x: 1171, z: 431, r: 46, lv: [12, 16], cap: 8, wave: [12, 9], total: 18, back: 10,
-  mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', 1]], maxOf: { fd_zhu: 2, fd_e: 4 }, gift: { stones: 120, items: [['tr_01', 4], ['crop_rice', 4]] }, thanks: '田埂上的田老漢作了個揖：「這一季的飯碗，是道友替咱們保下來的。」' });
+  mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', 1]], maxOf: { fd_zhu: 2, fd_e: 4 }, popX: { maxRank: 3 }, gift: { stones: 120, items: [['tr_01', 4], ['crop_rice', 4]] }, thanks: '田埂上的田老漢作了個揖：「這一季的飯碗，是道友替咱們保下來的。」' });
 addArea({ id: 'f_qzt', field: 'qzT', name: '雲階梯田', qz: true, x: 1156, z: 160, r: 74, lv: [14, 19], cap: 10, wave: [14, 10], total: 22, back: 10,
-  mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', 1]], maxOf: { fd_zhu: 2, fd_e: 4 }, gift: { stones: 160, items: [['tr_05', 1], ['tr_01', 4]] }, thanks: '山上傳來農人的歌聲，一階一階地接下來。' });
+  mix: [['fd_huang', 5], ['fd_e', 2], ['fd_e', 2, { night: true }], ['fd_que', 3], ['fd_shu', 3], ['fd_zhu', 1]], maxOf: { fd_zhu: 2, fd_e: 4 }, popX: { maxRank: 3 }, gift: { stones: 160, items: [['tr_05', 1], ['tr_01', 4]] }, thanks: '山上傳來農人的歌聲，一階一階地接下來。' });
 
 // ---- 存檔：今天領了幾次、頭一回 ----
 const today = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
@@ -96,6 +96,7 @@ XX.reg('tick', function infestTick(dt) {
   if (XX.state !== 'play' && XX.state !== 'dead' || !(dt > 0)) return; if ((tT -= dt) > 0) return; tT = .5; const tm = now(), EY = [P]; if (online()) for (const o of XX.mp.live().values()) if (o.placed && XX.mp.samePlace(o)) EY.push(o);
   for (const id in AREAS) {
     const a = AREAS[id], s = STA[id]; let d = 1e9; for (const o of EY) { const q = dist(a, o); if (q < d) { d = q; s.who = o; } } if (d > 200 && s.phase === 'idle') continue; const host = s.host = hostOf(a);
+    if (a.pop.power) { const p = rP(); a.pop.mix = a.mix.filter(m => !(m[2] && m[2].from > p)); }      // 泥豬等主角站穩了才來
     // 靈藥園：聞到人才動，最多幾隻一起追
     if (a.aggro) { let c = 0; for (const e of PT.list) if (e.zone === id && e.aggro) c++; for (const e of PT.list) if (e.zone === id && !e.aggro && !e.fleeT) { const no = c >= (a.chase || 3) || hyp(e.x - P.x, e.z - P.z) > a.aggro * (e.r > .7 ? 1.3 : 1); e.noJoin = c >= (a.chase || 3); if (no) e.noAggroT = max(e.noAggroT, .7); } }
     if (!host) { if (s.phase === 'on' && tm - s.beat > 45) close(a, false); continue; }

@@ -113,7 +113,7 @@ function bigPose(r, A, e, P) {
   const B = r.B, s = r.st, t = A.t + (e.seed || 0) * 7, k = A.ak, pl = A.pull, ht = A.hit, d = A.die, dt = r.dt, fl = A.fl || 0, sd = s.side || 1, sc = s.fs || 1, v = s.v, G = P.leg, H = G.hip[1], NP = P.neck.pose, still = 1 - sst(0, .2, d);
   const cast = k === 'cast' || k === 'breath' || k === 'roar' || k === 'summon' || k === 'rain', sweep = k === 'sweep' || k === 'slam', dash = k === 'dash' || k === 'leap', stab = !cast && !sweep && !dash;
   // ---- flying or standing ----
-  const up = max(0, (e.lift || 0)), fall = 1 - sst(0, .26, d), y0 = max(0, up - (e.air || 0)) / sc * fall, air = r.spring(up > .3 && d <= 0 ? 1 : 0, 1.7, .95), f = clamp(air, 0, 1), dq = sst(.01, .33, d);
+  const up = max(0, (e.lift || 0)), fall = 1 - sst(0, .26, d), y0 = max(0, up - (e.air || 0)) / sc * fall, air = r.spring(up > .3 && d <= 0 ? 1 : 0, P.airHz || 1.7, .95), f = clamp(air, 0, 1), dq = sst(.01, .33, d);
   const run = sst(.05, .4, v) * (1 - f) * still, hurry = sst(P.walk || 1.1, (P.walk || 1.1) * 2.2, v), ppl = r.spring(pl, 3.2, .8), hh = r.spring(ht, 5, .8);
   const open = r.spring(d > 0 ? .30 * (1 - sst(.5, 1, d) * .4) : clamp(max(f * (dash ? 1 - .10 * pl - .62 * ht : 1), sweep ? max(pl, ht) : 0, cast ? max(pl, ht) : 0, dash ? (P.folded ? 0 : .35 * pl) + .55 * ht : 0, P.folded ? 0 : max(hurry * run * .25, fl * .35)), 0, 1), 2.6, .78), w = clamp(open, 0, 1);
   // ---- wing beat: strokes in bursts, gliding between them; slow and deep, faster while rising or hovering ----
