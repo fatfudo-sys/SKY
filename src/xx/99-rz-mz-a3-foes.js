@@ -9,6 +9,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TU = F.tune = {
   cap: 40,                                          // 同時在場的人（含燈召來的）；進場模組也看這個數
   fleeR: 15, fleeShare: .5, fleeT: 5.5,               // 教眾：這麼近的同伴算一夥；倒下這麼多就逃；逃幾秒
+  turn: 3,                                          // 同一個人面前最多幾個同時蓄招（菁英不受限）：圍上來再多，也看得清是誰要出手
   auraR: 10, auraMul: 1.25,                         // 幡：公尺內的同伴攻擊倍率
   callN: 3, callR: [12, 16], callAt: 6,             // 燈：叫來幾個、從多遠處來、敵人在這個距離外才舉
   front: .22, frontArc: 62, dot: .6, backMul: 1.35, // 血衛的盾：正面吃到的傷害、半角（度）、毒與灼燒、背後
@@ -77,6 +78,10 @@ XX.on('enemySpawn', e => { if (!e || !F.cast[e.type]) return; F.dress(e, e.body)
 // ===============================================================================================================
 // 打法
 // ===============================================================================================================
+// 輪流出手：魔宗的人與獸蓄招前先看同一個目標面前已經有幾個在蓄。出手由主持者決定，鏡像不必算
+const turn = e => { if (e.rank >= 3 || e.boss) return true; let n = 0; const f = e.tg || P; for (const o of ES.list) if (o !== e && o.alive && o.T.mz && o.state === 'windup' && (o.tg || P) === f && ++n >= TU.turn) return false; return true; };
+F.takeTurns = t => { for (const a of t.attacks) { if (a.turned) continue; const w = a.when; a.turned = 1; a.when = w ? e => w(e) && turn(e) : turn; } };
+XX.reg('ready', () => { for (const id in ES.types) if (ES.types[id].mz) F.takeTurns(ES.types[id]); }, 'mzTurns');
 const count = F.count = () => { let n = 0; for (const e of ES.list) if (e.alive && e.T.mz) n++; return n; };
 const mates = (e, r, ok) => { const L = []; for (const o of ES.list) if (o !== e && o.alive && hyp(o.x - e.x, o.z - e.z) < r && (ok ? ok(o) : o.T.mz)) L.push(o); return L; };
 // 教眾：一夥倒了一半，剩下的掉頭就跑；跑完一段還被追著就回頭再打，一輩子只逃一次

@@ -30,6 +30,8 @@ add('mz_yard', 'mz_seal', at(9.4, -1.42), at(4, -2.4), { c: 0 });
 // 巡哨：執燈的領頭，兩個教眾跟著，在校場口與步道之間來回；夜裡多一盞
 { const R = [at(15.5, 1.25), [-25, -36.5], [-20, -29.5], [-25, -36.5]], h = add('mz_yard', 'mz_lantern', R[0], R[1], { role: 'patrol', pts: R, c: 0 }); for (const k of [1, 2]) add('mz_yard', 'mz_novice', [R[0][0] + (k - 1.5) * 1.4, R[0][1] - 1.6], R[1], { role: 'file', lead: h.i, k, c: 0 });
   const R2 = [at(16.4, -2.62), at(9.2, -2.9), at(9.4, 2.6)]; add('mz_yard', 'mz_lantern', R2[0], R2[1], { role: 'patrol', pts: [R2[0], R2[1], R2[2], R2[1]], w: 'night', c: 0 }); }
+// 夜裡繞著壇心走的一隊：一盞燈、兩個教眾。劇情開打時不理人（altar）
+{ const ring = [[19, 12], [20.5, -4], [8, -15.5], [-10, -17], [-19, -4], [-15, 13], [2, 20]], h = add('mz_yard', 'mz_lantern', ring[0], ring[1], { role: 'patrol', pts: ring, w: 'night', c: 0, altar: 1 }); for (const k of [1, 2]) add('mz_yard', 'mz_novice', [ring[0][0] + (k - 1.5) * 1.4, ring[0][1] + 1.8], ring[1], { role: 'file', lead: h.i, k, w: 'night', c: 0, altar: 1 }); }
 // 第三章之後：校場只剩幾個不肯走的
 add('mz_yard', 'mz_blade', at(11, -2.3), at(0, 0), { role: 'roam', c: 2 }); add('mz_yard', 'mz_novice', at(9.5, 1.7), at(20, 1.25), { role: 'roam', c: 2 }); add('mz_yard', 'mz_novice', at(12.5, -2.6), at(0, 0), { role: 'roam', c: 2 });
 // 獸欄坪：飼獸使帶兩隻血獒。之後主人不在了，獸還在
@@ -97,6 +99,7 @@ function habits(dt) {
     if (still && (q.role === 'drill' || q.role === 'chief')) { if (dr && !b.rest) { m = e.mime || {}; const u = b.u - (q.role === 'chief' ? -.10 : q.lag); if (q.role === 'chief' && b.i % 3 !== 2) { m.ak = 'cast'; m.pull = .45 * sst(.2, .8, u) * (1 - sst(1.2, 1.7, u)); m.hit = 0; m.wp = m.pull; } else strike(m, b.k, u); } else if (n && q.role === 'drill') { m = e.mime || {}; m.ak = 'cast'; m.pull = .52 + .08 * sin(XX.time * .8); m.hit = 0; m.wp = 0; } }
     else if (still && q.role === 'dummy') { m = e.mime || {}; const u = (XX.time + q.lag) % 7.8, i = Math.floor(u / 2.1); if (i < 3) strike(m, MOVES[(i + q.i) % 2], u - i * 2.1); else { m.pull = m.hit = 0; m.ak = ''; } }
     e.mime = m && (m.pull > .001 || m.hit > .001) ? m : m ? m : null;
+    if (q.altar && !e.rep) { if (V.busy && !e.aggro) e.passive = q.hush = true; else if (q.hush && !V.busy) e.passive = q.hush = false; }
     if (e.rep || !quiet) continue;
     if (q.role === 'patrol') { if (e.state === 'wander') { if (e.stT > 7) e.stT = 1; continue; } e.idleDur = 1e9; if (q.pts && q.pts.length > 1 && t > q.wait) { const a = q.pts[q.ip % q.pts.length]; if (hyp(a[0] - e.x, a[1] - e.z) < 1.4 || q.try > 3) { q.ip = (q.ip + 1) % q.pts.length; q.try = 0; if (q.ip % 2 && !(e.stT < 2)) { q.wait = t; } if (rnd() < .5) { q.wait = t + 1.5 + rnd() * 3; continue; } } const g = q.pts[q.ip]; q.try = (q.try || 0) + 1; q.wait = t + .3; walk(e, g[0], g[1]); } }
     else if (q.role === 'file') { const l = V.list[q.lead].e; e.idleDur = 1e9; if (!l) { if (hyp(e.x - q.x, e.z - q.z) > 1 && e.state === 'idle') walk(e, q.x, q.z); continue; } const x = l.x - sin(l.yaw) * 1.7 * q.k + cos(l.yaw) * (q.k - 1.5) * .9, z = l.z - cos(l.yaw) * 1.7 * q.k - sin(l.yaw) * (q.k - 1.5) * .9, D = hyp(x - e.x, z - e.z); if (D > .9 || e.state === 'wander' && D > .45) walk(e, x, z); else face(e, l.yaw, dt); if (l.aggro) N.setAggro(e, false); }

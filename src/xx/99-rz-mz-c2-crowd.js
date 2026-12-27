@@ -1,6 +1,6 @@
 // 99-rz-mz-c2-crowd.js — 城牆、懸廊、平座、登天階、弟子寮前的人影：碰不到、打不到、不走網路，只讓這座城看起來住滿了人。
 //   · 造型與繪製借 99-qz-0c-crowd.js（一種衣著一種精度畫一次）；衣著四種：罩袍、持槍、提燈、短褐。
-//   · 主角走近就散：牆上的退進影裡（漸隱），階上的燈一盞盞讓開。人多人少看畫質（60／120／240，名冊一共約 170 人）、時辰（夜裡多）、第三章之後（只剩殿上的人）。
+//   · 主角走近就散：牆上的退進影裡（漸隱），階上的燈一盞盞讓開。人多人少看畫質（60／120／240，名冊一共約 190 人）、時辰（夜裡多）、第三章之後（只剩殿上的人）。
 //   · 有人在壇心打起來，牆上的人全轉過來看。提燈與遠處的燈共用一次繪製（光暈）。說明：docs/modules/demon.md「住在裡面的人」
 const XX = window.XX, Z = XX && XX.mz, LIFE = XX && XX.qzLife, FIG = LIFE && LIFE.fig; if (!Z || !Z.L || !Z.W || !LIFE || !LIFE.person || !FIG || !FIG.ARCH || !FIG.CARRY.lantern) return;
 const { SL, BN, RIGS, grid, ell, lathe, rod, ribbon, tube, lin, ring, HEAD, CARRY, WEAR, ARCH, hang, head } = FIG, { clamp, mix, sst, h1, sin, cos, abs, min, max, hypot, PI, TAU } = LIFE.U, P = S.player, L = Z.L, A = Z.air, V = Z.posts;
@@ -40,6 +40,8 @@ const yawF = Math.atan2(Z.W(0, 0)[0] - Z.W(10, 0)[0], Z.W(0, 0)[1] - Z.W(10, 0)[
 const stand = (k, d, s, h, f, o) => { const w = Z.W(d, s); PL.push(Object.assign({ k, X: w[0], Z: w[1], Y: h + Z.OY, W: yawF + (f || 0), r: TU.r, g: 'wall' }, o || null)); };
 // 兩層牆頂的懸廊：槍兵隔幾步一個，袍子擠在中間
 { let j = 0; for (const [d, h] of [[32.05, 88], [37.25, 96]]) for (const [s0, s1] of [[-25, -14.6], [14.6, 29]]) for (let s = s0 + .4; s < s1; s += .68 + .26 * R_(j)) { const g = j % 5 === 2; stand(g ? 'mzSpear' : R_(j + 9) < .10 ? 'mzLampman' : 'mzRobe', d + (g ? 0 : .15 + .3 * R_(j + 3)), s, h, (R_(j + 5) - .5) * (g ? .2 : .9)); if (!g && h < 90 && R_(j + 40) < .8) stand('mzRobe', d + 1.15 + .3 * R_(j + 2), s + .4, h, (R_(j + 7) - .5) * 1.1); j++; } }
+// 壇前：登天階腳下兩排人朝壇心立著，日夜都在；走近就一個個讓開
+for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const k = i + r * 9; stand(r && i % 4 === 0 ? 'mzLampman' : !r && i % 4 === 2 ? 'mzSpear' : 'mzRobe', 23.4 + r * 1.5 + (R_(k + 120) - .5) * .3, -11.6 + i * 2.15 + r * 1.05 + (R_(k + 140) - .5) * .4, 80, (R_(k + 160) - .5) * .25, { r: 13, g: 'court' }); }
 // 牆上的巡燈：上層懸廊裡三盞一隊，來回走
 for (const [s0, s1] of [[-24.4, -15.2], [15.2, 28.4]]) for (let i = 0; i < 3; i++) PL.push({ k: 'mzLampman', g: 'beat', d: 38.45, h: 96, s0: s0 + i * 1.5, s1: s1 - 3 + i * 1.5, r: TU.r, X: 0, Z: 0, Y: 0, W: 0 });
 // 幽冥殿的平座與三層廊：誰也上不去
@@ -51,7 +53,7 @@ const ST = (() => { const p = Z.routes && Z.routes.stair ? [[27.6, 12.4, 80], [2
 const T4 = [0, 0, 0, 0], onStair = (s, side) => { const { p, c } = ST; s = clamp(s, 0, ST.len); let i = 0; while (i < p.length - 2 && c[i + 1] < s) i++; const a = p[i], b = p[i + 1], t = (s - c[i]) / (c[i + 1] - c[i] || 1), dd = b[0] - a[0], ds = b[1] - a[1], l = hypot(dd, ds) || 1; T4[0] = mix(a[0], b[0], t) - ds / l * side; T4[1] = mix(a[1], b[1], t) + dd / l * side; T4[2] = mix(a[2], b[2], t); T4[3] = Math.atan2(dd, ds); return T4; };
 if (ST.len) { const n = 26, loop = ST.len * 2 + 6; for (let i = 0; i < n; i++) PL.push({ k: i % 5 === 3 ? 'mzRobe' : 'mzLampman', g: 'stair', s0: i / n * loop + R_(i + 60) * 1.6, loop, r: 14, X: 0, Z: 0, Y: 0, W: 0 }); }
 // 打散次序：畫質低時從前面取，每一處都還有人
-PL.forEach((q, i) => { q.o = q.g === 'stair' ? (i * .618) % 1 * .62 : q.g === 'beat' ? .05 + i % 3 * .01 : q.g === 'keep' ? (i * .618) % 1 * .5 : (i * .618034) % 1; }); PL.sort((a, b) => a.o - b.o);
+PL.forEach((q, i) => { q.o = q.g === 'stair' ? (i * .618) % 1 * .62 : q.g === 'beat' ? .05 + i % 3 * .01 : q.g === 'keep' ? (i * .618) % 1 * .5 : q.g === 'court' ? (i * .618) % 1 * .55 : (i * .618034) % 1; }); PL.sort((a, b) => a.o - b.o);
 
 const night = () => V && V.night ? V.night() : A.night > .5, E = { x: 0, z: 0, on: 0 };
 // 一個人的一幀：該不該在、退不退、轉不轉過來看
@@ -85,8 +87,11 @@ const MAXH = 160, HD = new Float32Array(MAXH * 5), H = C.halo = { n: 0 }; let va
 XX.onReady(() => { try { pr = program(HV, HF, 'mzHalo'); vao = gl.createVertexArray(); gl.bindVertexArray(vao); attr(0, buf(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1])), 2, 8, 0); vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, HD.byteLength, gl.DYNAMIC_DRAW); attr(1, vb, 4, 20, 0, 1); attr(2, vb, 1, 20, 16, 1); gl.bindVertexArray(null); } catch (e) { XX.logErr('demon:halo', e); pr = null; }
   const f = () => { if (!pr || !(A.k > .02) || XX.interior && XX.interior.active) return; let n = 0; const nk = .35 + .65 * A.night, put = (x, y, z, s, k) => { if (n >= MAXH || k < .02) return; const o = n++ * 5; HD[o] = x; HD[o + 1] = y; HD[o + 2] = z; HD[o + 3] = s; HD[o + 4] = k; };
     if (LIFE.G.ok) for (const a of C.list) if (a.key === 'mzLampman' && a.fk > .05 && a.vis) { const s = sin(a.W), c = cos(a.W), x = -.30 * a.sc, z = .49 * a.sc; put(a.X + x * c + z * s, a.Y + 2.20 * a.sc, a.Z - x * s + z * c, 1.05, a.fk * nk); }
-    if (C.lampAt) for (const e of XX.enemies) if (e.alive && e.type === 'mz_lantern' && !(e.dieT > 0)) { const q = C.lampAt(e); if (q) put(q[0], q[1], q[2], 1.15, nk); }
+    if (C.lampAt) for (const e of XX.enemies) if (e.alive && e.type === 'mz_lantern' && !(e.dieT > 0)) { const q = C.lampAt(e); if (q) put(q[0], q[1], q[2], min(1.15, .35 + hypot(q[0] - S.cam.pos[0], q[2] - S.cam.pos[2]) * .07), nk); }
     if (A.night > .3 && !(A.calm > .5)) { const t = XX.time; for (let i = 0; i < FAR.length; i++) for (let j = 0; j < 4; j++) { const p = FAR[i], u = Math.abs(((t * .012 + j * .035 + i * .37) % 2) - 1) * 1.999, k = Math.floor(u), g = u - k, x = mix(p[k][0], p[k + 1][0], g), z = mix(p[k][1], p[k + 1][1], g); put(x, hAt(x, z) + 1.4 + .12 * sin(t * 3 + j * 2), z, 1.0, A.night * .9); } }
     H.n = n; if (!n) return; gl.useProgram(pr); setCommon(pr); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, HD, 0, n * 5); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.depthMask(false); gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); stats.draws++; gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); }; f.label = 'demon:halo'; XX.drawFxLate.push(f);
 }, 'demon:halo');
-C.lampAt = e => { const s = sin(e.yaw), c = cos(e.yaw), k = e.sc || 1; return [e.x + (-.28 * c + .62 * s) * k, e.y + 1.62 * k, e.z + (.28 * s + .62 * c) * k]; };
+C.lampAt = e => {      // 光暈跟著燈芯的骨頭走；還沒擺過姿勢（遠、剛生成）時用站姿的位置估
+  const s = sin(e.yaw), c = cos(e.yaw), m = e._mk, M = XX.mobKit.models[e.T.model], i = m && m.posed && m.M === M && M ? M.b.bi.lm1 : null, k = i != null ? m.fs || e.sc || 1 : e.sc || 1, x = i != null ? m.P[i * 3] : -.48, y = i != null ? m.P[i * 3 + 1] - .33 : 1.50, z = i != null ? m.P[i * 3 + 2] : .50;
+  return [e.x + (x * c + z * s) * k, e.y + y * k, e.z + (z * c - x * s) * k];
+};
