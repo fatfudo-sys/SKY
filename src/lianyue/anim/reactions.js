@@ -22,6 +22,6 @@ const make = (stand, spread, guard) => {
   };
 };
 const arms = (n) => { const { L, R, hold } = CLIPS[n].keys[0]; return { L, R, hold }; };
-const list = make(arms('walk'), OPEN, GUARD);
+const list = make(arms('walk_held'), OPEN, GUARD);
 for (const k of ['sword', 'saber', 'long', 'glaive', 'staff', 'cane', 'fist']) { const a = arms(`${k}_walk`); for (const [n, c] of Object.entries(make(a, a, a))) list[`${k}_${n}`] = c; }
 addClips(list);

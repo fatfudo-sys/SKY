@@ -9,7 +9,7 @@ const hand = (k, fat, palm) => ({ k, fat, palm, rad: Object.fromEntries(Object.e
 
 const KID = { stage: 'child', parts: ['head_men', 'hands_kit'], sliders: ['height'], headK: 1.06, weaponK: 0.78, // 頭相對身體再大一點（以頭關節為中心放大），約 5.4 頭身
   hand: hand(0.84, 1.10, 1.05), foot: { ankleY: 0.072, ankleZ: -0.022, ballZ: 0.040, heelZ: -0.056 },
-  clips: { idle: 'c_idle', walk: 'c_walk', run: 'c_run', portrait: 'c_portrait' },
+  clips: { idle: 'c_idle', walk: 'c_walk', run: 'c_run', brake: 'c_brake', portrait: 'c_portrait' },
   joints: { hips: [0, 0.725, 0], spine: [0, 0.812, 0.004], chest: [0, 0.905, 0.004], neck: [0, 1.082, -0.014], head: [0, 1.138, -0.010], headTop: [0, 1.360, -0.012],
     L_shoulder: [0.028, 1.054, -0.016], L_upperArm: [0.098, 1.040, -0.018], L_forearm: [0.273, 1.033, -0.018], L_hand: [0.418, 1.027, -0.016], L_handEnd: [0.532, 1.021, -0.011],
     L_thigh: [0.056, 0.675, 0], L_calf: [0.056, 0.375, -0.006], L_foot: [0.054, 0.072, -0.022], L_toe: [0.055, 0.020, 0.050], L_toeEnd: [0.055, 0.014, 0.104] },
