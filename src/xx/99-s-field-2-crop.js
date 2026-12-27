@@ -8,11 +8,11 @@ const XX = window.XX, F = XX && XX.fields; if (!F || !F.look || typeof PLANT_GLS
 const PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, h2 = F.h2, T = F.terr, { OX, OY, OZ, MUD, WAT } = F;
 const C = F.crop = { on: true, stats: { tiles: 0, near: 0, far: 0, tris: 0, draws: 0, ms: 0, build: 0 },
   // R0 細葉到幾公尺、R1 開始抽疏、R2 稻子畫到幾公尺、cap 每級最多幾塊
-  cfg: { low: { R0: 0, R1: 9, R2: 58, cap: [0, 2200] }, med: { R0: 7, R1: 13, R2: 95, cap: [900, 4200] }, high: { R0: 11, R1: 18, R2: 135, cap: [1800, 7000] }, ultra: { R0: 15, R1: 26, R2: 180, cap: [3200, 12000] } } };
+  cfg: { low: { R0: 0, R1: 9, R2: 58, cap: [0, 2200] }, med: { R0: 7, R1: 13, R2: 95, cap: [900, 4200] }, high: { R0: 11, R1: 15, R2: 135, cap: [1800, 7000] }, ultra: { R0: 15, R1: 26, R2: 180, cap: [3200, 12000] } } };
 const KIND = { rice: 0, spirit: 1, grass: 2, dry: 3, open: 4 };
 // ---------------------------------------------------------------- 共用：作物的顏色與覆蓋（k 種類、t 田塊的深淺）
 const CROP = `uniform vec4 uSs;uniform vec4 uS2;                       // uSs 高度、黃熟、穗、覆蓋 · uS2 夜、冬茬、嫩綠、水的多少
-vec3 cropC(float k,float t,float y){vec3 g=mix(vec3(.22,.34,.12),vec3(.33,.47,.16),uS2.z);g=mix(g,vec3(.60,.46,.18),clamp(uSs.y+(t-.5)*.5*step(.02,uSs.y),0.,1.));g=mix(g,vec3(.50,.43,.28),uS2.y);
+vec3 cropC(float k,float t,float y){vec3 g=mix(vec3(.22,.34,.12),vec3(.33,.47,.16),uS2.z);g=mix(g,mix(vec3(.37,.38,.14),vec3(.53,.41,.17),smoothstep(.1,.8,y)),clamp(uSs.y+(t-.5)*.5*step(.02,uSs.y),0.,1.));g=mix(g,vec3(.50,.43,.28),uS2.y);
  if(k>.5&&k<1.5)g=mix(vec3(.20,.35,.18),vec3(.43,.47,.22),smoothstep(.30,1.,y)*.5+uSs.y*.35);else if(k>1.5&&k<2.5)g=mix(vec3(.23,.32,.12),vec3(.40,.40,.19),t*.55+uS2.y*.35+uSs.y*.25);else if(k>2.5&&k<3.5)g=mix(vec3(.18,.31,.12),vec3(.26,.38,.16),t);else if(k>3.5)g=mix(vec3(.33,.47,.16),vec3(.50,.43,.28),uS2.y);
  return g*(.90+.20*t)*mix(vec3(.74,.80,.72),vec3(1.06,1.05,1.),y);}
 float cropH(float k,float t){return k<.5?uSs.x*(.86+.24*t):k<1.5?mix(.62,.82,clamp(uSs.x,0.,1.))*(.92+.14*t):k<2.5?.30+.22*t:k<3.5?.34+.10*t:.24;}`;
@@ -25,19 +25,19 @@ void main(){vec3 b=iA.xyz;float d=distance(b.xz,uCam.xz),h=iA.w,k=iB.x,t=iB.y;bo
  float sc=clamp((dn-h)/.05,0.,1.)*fd;if(sc<=0.||(uLd.w<.5?d>=cut:d<cut)){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vN=vec3(0,1,0);vCol=vec3(0);vK=vec2(0);return;}
  vec2 hs=hash22(b.xz*3.7+aW.w*5.3+floor(aV.xy*4.)*1.9);float ear=step(1.5,aW.z),H=cropH(k,t)*(.86+.28*hs.x)*iB.w*(.45+.55*sc),y=aV.z,a=aW.x+hs.y*6.2832+iB.z,L=aW.y*(gr?1.35:k>2.5&&k<3.5?1.7:1.);
  if(ear>.5)H*=clamp(k>.5&&k<1.5?1.:uSs.z,0.,1.)*1.06*step(k,1.5);
- vec2 dir=vec2(sin(a),cos(a)),sd=vec2(dir.y,-dir.x);float far=uLd.w,w=(ear>.5?.020:gr?.012:k>2.5&&k<3.5?.045:.013)*(far>.5?1.7:1.)/sqrt(dn);
- float o=L*y*y*H*.62,up=H*(y-.30*L*y*y*y);if(ear>.5){o=H*(.10*y+.34*smoothstep(.55,1.,y));up=H*(y-.34*pow(max(y-.55,0.)/.45,2.)*.45);w*=smoothstep(.45,.62,y)*1.2+.18;}
+ vec2 dir=vec2(sin(a),cos(a)),sd=vec2(dir.y,-dir.x);float far=uLd.w,w=(ear>.5?.013:gr?.012:k>2.5&&k<3.5?.045:.0105)*(far>.5?1.45:1.)/pow(dn,.62);
+ float o=L*y*y*H*.62,up=H*(y-.30*L*y*y*y);if(ear>.5){o=H*(.10*y+.34*smoothstep(.55,1.,y));up=H*(y-.34*pow(max(y-.55,0.)/.45,2.)*.45);w*=smoothstep(.45,.62,y)*1.15+.16;}
  else w*=(1.-y*y*.92);
  vec3 p=b+vec3(aV.x*(gr?.9:1.)+(hs.x-.5)*.06,0.,aV.y+(hs.y-.5)*.06);p.xz+=dir*o;p.y+=up-.05;vec2 root=p.xz;
  float g=gust(p.xz),wv=(.05+.26*g)*(.4+uWind.z)*y*y*H;p.xz+=uWind.xy*(wv*(1.+.35*sin(uTime*3.1+b.x*.7+b.z*.5+hs.x*3.)))+dir*sin(uTime*5.+hs.y*20.)*.012*y;p.y-=wv*.35;
  vec2 q=p.xz-uPlayer.xz;float r=length(q),pk=(1.-smoothstep(.15,.85,r))*step(abs(uPlayer.y-b.y),1.6);p.xz+=q/max(r,.05)*pk*.42*y;p.y-=pk*.30*y*H;
  vec3 V=normalize(uCam-p);vec2 fs=normalize(vec2(-V.z,V.x)+1e-4);sd=normalize(mix(sd,fs*(dot(sd,fs)<0.?-1.:1.),far>.5?.75:.35)+1e-4);p.xz+=sd*w*aV.w;
- vPos=p;vN=normalize(vec3(dir.x*.55+sd.x*aV.w*.35,.75,dir.y*.55+sd.y*aV.w*.35));vCol=cropC(k,t,y);if(ear>.5)vCol=mix(vCol,k>.5?vec3(.62,.62,.34):vec3(.66,.51,.21),.7*smoothstep(.4,.6,y));
- vK=vec2(mix(.30,1.,smoothstep(0.,.75,y)),(k>.5&&k<1.5)?ear*smoothstep(.5,.9,y)*uS2.x:0.);
- ${lite ? `vec3 S=uSunC*uSunC*PL_SUN,a2=vCol*vCol;float nl=max(dot(vN,uL),0.)*.5+.34;vCol=a2*(S*nl+plAmb(vN)*.95)*vK.x+vec3(.30,.62,.42)*vK.y*.35;` : ''}
+ vPos=p;vN=normalize(vec3(dir.x*.55+sd.x*aV.w*.35,.75,dir.y*.55+sd.y*aV.w*.35));vCol=cropC(k,t,y)*(.84+.32*hs.x);if(ear>.5)vCol=mix(vCol,k>.5?vec3(.52,.51,.27):vec3(.56,.41,.17),.7*smoothstep(.4,.6,y));
+ vK=vec2(mix(.30,1.,smoothstep(0.,.75,y)),(k>.5&&k<1.5)?ear*smoothstep(.68,1.,y)*uS2.x:0.);
+ ${lite ? `vec3 S=uSunC*uSunC*PL_SUN,a2=vCol*vCol;float nl=max(dot(vN,uL),0.)*.5+.34;vCol=a2*(S*nl+plAmb(vN)*.95)*vK.x+vec3(.34,.62,.40)*vK.y*.12;` : ''}
  gl_Position=uVP*vec4(p,1.);}`;
 const FS = lite => lite ? `in vec3 vPos;in vec3 vN;in vec3 vCol;in vec2 vK;out vec4 o;void main(){o=vec4(fog(sqrt(vCol),vPos),1.);}` : `${PLANT_GLSL}in vec3 vPos;in vec3 vN;in vec3 vCol;in vec2 vK;out vec4 o;
-void main(){vec3 N=normalize(vN),V=normalize(uCam-vPos);float sh=castShadow(vPos.xz)*treeSh1(vPos,vec3(0.,1.,0.));vec3 c=plLeaf(vCol,vCol*vec3(1.08,1.12,.62),N,V,vK.x,sh*mix(.55,1.,vK.x),.35);c+=vec3(.30,.62,.42)*vK.y*.35;o=vec4(fog(sqrt(c),vPos),1.);}`;
+void main(){vec3 N=normalize(vN),V=normalize(uCam-vPos);float sh=castShadow(vPos.xz)*treeSh1(vPos,vec3(0.,1.,0.));vec3 c=plLeaf(vCol,vCol*vec3(1.08,1.12,.62),N,V,vK.x,sh*mix(.55,1.,vK.x),.35);c+=vec3(.34,.62,.40)*vK.y*.12;o=vec4(fog(sqrt(c),vPos),1.);}`;
 // ---------------------------------------------------------------- 水
 const WV = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aK;out vec3 vP;flat out vec3 vK;void main(){vP=aP;vK=aK;gl_Position=uVP*vec4(aP,1.);}`;
 const WF = lite => `${PLANT_GLSL}${CROP}in vec3 vP;flat in vec3 vK;out vec4 o;uniform vec4 uLd;uniform vec3 uPlayer;
@@ -49,11 +49,11 @@ void main(){vec2 p=vP.xz;float D=distance(uCam,vP),k=vK.x,t=vK.y;vec3 V=(uCam-vP
  vec3 N=normalize(vec3(-n.x,1.,-n.y)),R=reflect(-V,N);R.y=abs(R.y);vec3 S=uSunC*uSunC*PL_SUN,up=vec3(0.,1.,0.);float sh=${lite ? '1.' : 'castShadow(p)*treeSh1(vP,up)'};
  vec3 A=plAmb(up),sky=skyBase(R);sky*=sky;float tr=(1.-smoothstep(.05,.17+.10*vnoise(R.xz*7.),R.y))*.62;sky=mix(sky,vec3(.045,.065,.035)*(A+S*.35)+uHor*uHor*.10,tr);
  float under=1.-.42*cv*(1.-smoothstep(uLd.z*.5,uLd.z,D));
- vec3 ml=mud*(S*max(uL.y,0.)*sh*.85+A*.9),wl=mix(ml*vec3(.50,.52,.46),vec3(.10,.115,.07)*(A+S*sh*.3),.45);float nv=clamp(dot(N,V),0.,1.),Fr=.045+.90*pow(1.-nv,4.2);
+ vec3 ml=mud*(S*max(uL.y,0.)*sh*.85+A*.9),wl=mix(ml*vec3(.62,.62,.52),vec3(.10,.115,.07)*(A+S*sh*.3),.25);float nv=clamp(dot(N,V),0.,1.),Fr=.035+.90*pow(1.-nv,4.6);
  vec3 c=mix(ml,mix(wl*under,sky*mix(1.,under,.55),Fr),w);
  ${lite ? '' : 'vec3 H=normalize(V+uL);c+=S*pow(max(dot(N,H),0.),420.)*2.4*w*sh*under;'}
  float hR=max(cropH(k,t),.05),gz=clamp(hR*1.5/max(abs(uCam.y-vP.y)/D,.04)*.55,0.,1.),far2=smoothstep(uLd.y*.8,uLd.z*.8,D),q=cv*mix(.0,mix(.72,1.,gz),far2);
- vec3 rc=cropC(k,t,.72)*(.90+.16*n1);rc=plLeaf(rc,rc*vec3(1.05,1.08,.6),normalize(vec3(uWind.x*g*.4,1.,uWind.y*g*.4)),V,.74,sh,.12)*(1.+.14*g);if(k>.5&&k<1.5)rc+=vec3(.30,.62,.42)*uS2.x*.05;
+ vec3 rc=cropC(k,t,.72)*(.90+.16*n1);rc=plLeaf(rc,rc*vec3(1.05,1.08,.6),normalize(vec3(uWind.x*g*.4,1.,uWind.y*g*.4)),V,.74,sh,.12)*(1.+.14*g);if(k>.5&&k<1.5)rc+=vec3(.30,.62,.42)*uS2.x*.018;
  c=mix(c,rc,q);o=vec4(fog(sqrt(max(c,0.)),vP),1.);}`;
 // ---------------------------------------------------------------- 白鷺
 const BV = `layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 iA;layout(location=3) in vec4 iB;out vec3 vP;out vec3 vN;out float vC;   // aP.w 部位 aN.w 沿翼長／顏色 · iA 位置與朝向 · iB 振翅相位、飛、低頭、大小
@@ -67,9 +67,9 @@ const RICE = XL.duo('fieldRice', () => [VS(0), FS(0)], () => [VS(1), FS(1)]), WA
 // ================= 網格 =================
 function mesh(lv) {
   const V = [], I = [], hills = [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]]; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let h = 0; h < 4; h++) { const n = lv ? 3 : 9, sg = lv ? 1 : 3; for (let i = 0; i < n + (lv ? 1 : 3); i++) { const ear = i >= n, a = i * 2.4 + h * 1.3, l = ear ? .5 : i < 2 ? .25 : .45 + r() * .75, k = V.length / 8, S = ear ? lv ? 2 : 4 : sg, bx = hills[h][0] + sin(a) * .03, bz = hills[h][1] + cos(a) * .03, hs = .78 + r() * .22;
-    for (let j = 0; j <= S; j++) { const t = (ear && lv ? [.35, .72, 1][j] : j / S) * (ear ? 1 : hs); if (!ear && j === S) V.push(bx, bz, t, 0, a, l, 0, h); else for (const q of [-1, 1]) V.push(bx, bz, t, q, a, l, ear ? 2 : 0, h); }
-    for (let j = 0; j < S; j++) { const b = k + j * 2; if (!ear && j === S - 1) I.push(b, b + 1, b + 2); else I.push(b, b + 1, b + 3, b, b + 3, b + 2); } } }
+  for (let h = 0; h < 4; h++) { const n = lv ? 4 : 10, sg = lv ? 1 : 3; for (let i = 0; i < n + (lv ? 2 : 3); i++) { const ear = i >= n, a = i * 2.4 + h * 1.3, l = ear ? .5 : i < 2 ? .25 : .45 + r() * .75, k = V.length / 8, S = ear ? lv ? 2 : 4 : sg, bx = hills[h][0] + sin(a) * .03, bz = hills[h][1] + cos(a) * .03, hs = .78 + r() * .22;
+    for (let j = 0; j <= S; j++) { const t = (ear && lv ? [.42, .80, 1][j] : j / S) * (ear ? 1 : hs); if (j === S) V.push(bx, bz, t, 0, a, l, 0, h); else for (const q of [-1, 1]) V.push(bx, bz, t, q, a, l, ear ? 2 : 0, h); }
+    for (let j = 0; j < S; j++) { const b = k + j * 2; if (j === S - 1) I.push(b, b + 1, b + 2); else I.push(b, b + 1, b + 3, b, b + 3, b + 2); } } }
   return { V: new Float32Array(V), I: new Uint16Array(I) };
 }
 function birdMesh() {
@@ -89,12 +89,12 @@ function build() {
     if (s) {
       const dy = qz ? OY : 0;
       for (const B of s.B) { for (const c of B.C) { const k = id === 'town' ? 1 : c.k === 'open' ? 4 : 0, y = c.y - MUD; let bb = [1e9, -1e9, 1e9, -1e9]; for (const p of c.w) bb = [Math.min(bb[0], p[0]), Math.max(bb[1], p[0]), Math.min(bb[2], p[1]), Math.max(bb[3], p[1])];
-        const open = k === 4 || id === 'town' && c.k === 'open'; if (!open || k === 4) for (let z = Math.ceil(bb[2] / .6) * .6; z < bb[3]; z += .6) for (let x = Math.ceil(bb[0] / .6) * .6; x < bb[1]; x += .6) { if (!F.inPoly(c.w, x, z)) continue; let ok = 1; for (const [a, b] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) { const g = F.ground(x + a, z + b); if (g == null || g > y + .03) { ok = 0; break; } } if (ok) put(x, y, z, k, c.tone, 1); }
+        const open = k === 4 || id === 'town' && c.k === 'open'; if (!open || k === 4) for (let z = Math.ceil(bb[2] / .6) * .6; z < bb[3]; z += .6) for (let x = Math.ceil(bb[0] / .6) * .6; x < bb[1]; x += .6) { if (!F.inPoly(c.w, x, z)) continue; let ok = 1; for (const [a, b] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) { const g = F.ground(x + a, z + b); if (g == null || g > y + .15) { ok = 0; break; } } if (ok) put(x, y, z, k, c.tone, 1); }
         const kw = open && id === 'town' ? 4 : k; for (let i = 0; i < c.w.length; i++) { const p = c.w[i], q = c.w[(i + 1) % c.w.length]; W3.push(c.c[0], c.y - WAT, c.c[1], kw, c.tone, 0, p[0], c.y - WAT, p[1], kw, c.tone, 0, q[0], c.y - WAT, q[1], kw, c.tone, 0); } }
         for (const [ei, e] of B.E.entries()) { if (!e) continue; for (let i = 1; i < e.p.length; i++) { const a = e.p[i - 1], b = e.p[i], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; for (let q = 0; q < l; q += .40) for (const sd of [-1, 1]) { const r = h2(ei * 97 + i * 7 + q * 5, sd * 3 + q * 11), o = sd * (e.w / 2 - .06 - (e.path ? .24 * r : .16 * r)), px = a[0] + (b[0] - a[0]) * q / l + nx * o, pz = a[1] + (b[1] - a[1]) * q / l + nz * o; if (r > .86) continue; const g = F.ground(qz ? OX - px : px, qz ? OZ + pz : pz); if (g != null && g < e.top + dy - .12) continue; put(qz ? OX - px : px, e.top + dy - .03, qz ? OZ + pz : pz, 2, r, .55 + .6 * h2(q * 31, ei + i), r * 6); } } } }
     } else for (let k = 0; k <= T.K; k++) for (const c of T.cells[k]) {
       const hi = T.lv(k) + OY, kd = c.t === 'dry' ? 3 : c.t === 'open' ? 4 : 0, y = hi - (kd === 3 ? .10 : MUD), e1 = u => k < T.K ? T.S(k + 1, u) : T.S(k, u) + 8;
-      for (let u = c.a + .7; u < c.b - .5; u += .6) { if (T.stairs.some(w => Math.abs(u - w) < T.sw + .42)) continue; for (let s0 = Math.ceil((T.S(k, u) + (k ? 1.62 : 1.7)) / .6) * .6; s0 < e1(u) - .82; s0 += kd === 3 ? .9 : .6) { const r = T.at(u, s0); if (r.a < .985 || (kd === 3 ? r.k !== 'dry' : r.k !== 'paddy') || r.y + OY > y + .06) continue; put(OX - u, y + (kd === 3 ? .02 : 0), OZ - s0, kd, c.tone, 1); } }
+      for (let u = c.a + .7; u < c.b - .5; u += .6) { if (T.stairs.some(w => Math.abs(u - w) < T.sw + .42)) continue; for (let s0 = Math.ceil((T.S(k, u) + (k ? 1.48 : 1.6)) / .6) * .6; s0 < e1(u) - .70; s0 += kd === 3 ? .9 : .6) { const r = T.at(u, s0); if (r.a < .985 || (kd === 3 ? r.k !== 'dry' : r.k !== 'paddy') || r.y + OY > y + .06) continue; put(OX - u, y + (kd === 3 ? .02 : 0), OZ - s0, kd, c.tone, 1); } }
       if (kd !== 3) { const n = Math.max(2, Math.ceil((c.b - c.a) / 1.6)), p = (u, d) => [OX - u, hi - WAT, OZ - (d ? e1(u) - .16 : T.S(k, u) + (k ? .8 : .9))]; for (let i = 0; i < n; i++) { const u0 = lerp(c.a, c.b, i / n), u1 = lerp(c.a, c.b, (i + 1) / n); for (const q of [p(u0, 0), p(u1, 0), p(u1, 1), p(u0, 0), p(u1, 1), p(u0, 1)]) W3.push(q[0], q[1], q[2], kd, c.tone, 0); } }
     }
     if (!s) for (let k = 0; k <= T.K; k++) for (let u = T.u0 + .4; u < T.u1; u += .42) { if (T.stairs.some(w => Math.abs(u - w) < T.sw + .15)) continue; const st = F.look.stone(k, u); for (const d of k ? [.62, .92, st ? 9 : -.12, st ? 9 : .20] : [-1, 1]) { if (d > 8) continue; const r = h2(u * 53, k * 19 + d * 7), q = T.at(u, T.S(k, u) + d + r * .1); if (r > .82 || q.a < .1 && r > .4) continue; put(OX - u, q.y + OY - .04, OZ - T.S(k, u) - d - r * .1, 2, r, (d < .5 && k ? .8 : .6) + .5 * h2(k + u * 9, 4), r * 6); } }
@@ -108,7 +108,7 @@ function build() {
 let G = null; const SS = [1, 0, 0, 1], S2 = [0, 0, 0, 1], LD = [0, 0, 0, 0], u4 = (p, n, v) => { const l = p.u(n); if (l) gl.uniform4f(l, v[0], v[1], v[2], v[3]); }, u3 = (p, n, P) => { const l = p.u(n); if (l) gl.uniform3f(l, P.x, P.y, P.z); };
 function season() {
   const s = XX.farm && XX.farm.season ? XX.farm.season() : { i: 1, day: 4 }, i = F.seasonTest == null ? s.i : F.seasonTest, t = ((s.day || 4) - 1) / 6;
-  const q = [[lerp(.26, .46, t), 0, 0, lerp(.38, .62, t), 1, 1], [lerp(.55, .80, t), 0, lerp(0, .5, t), lerp(.74, .92, t), .25, .92], [.82, lerp(.35, 1, t), 1, .92, 0, .55], [.15, 0, 0, .34, 0, 1]][i]; SS[0] = q[0]; SS[1] = q[1]; SS[2] = q[2]; SS[3] = q[3]; S2[0] = XX.atmo && XX.atmo.lamp != null ? XX.atmo.lamp : 0; S2[1] = i === 3 ? 1 : 0; S2[2] = q[4]; S2[3] = q[5];
+  const q = [[lerp(.34, .54, t), 0, 0, lerp(.42, .66, t), 1, 1], [lerp(.55, .80, t), 0, lerp(0, .5, t), lerp(.74, .92, t), .25, .92], [.82, lerp(.35, 1, t), 1, .92, 0, .55], [.15, 0, 0, .34, 0, 1]][i]; SS[0] = q[0]; SS[1] = q[1]; SS[2] = q[2]; SS[3] = q[3]; S2[0] = XX.atmo && XX.atmo.lamp != null ? XX.atmo.lamp : 0; S2[1] = i === 3 ? 1 : 0; S2[2] = q[4]; S2[3] = q[5];
 }
 function init() {
   G = { ld: [], dyn: [], w: [] }; const mk = (m, cap, sI) => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf(m.V)); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); } const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, cap * 32, gl.DYNAMIC_DRAW); for (const i of [2, 3]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 2) * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null); return { vao, vb, n: m.I.length, cnt: 0, A: new Float32Array(cap * 8) }; };
