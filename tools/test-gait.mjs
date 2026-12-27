@@ -3,7 +3,7 @@
 //
 //   node tools/test-gait.mjs                      全部主角體格（漣月、男女青年與成年、孩童）的報告；只報數字，不判定對錯
 //   node tools/test-gait.mjs --who lianyue,mYouth  只看這幾位（可寫 forms/ 的任何 id，含 mElder、p_zhou）
-//   node tools/test-gait.mjs --only cycle,idle     cycle 走跑一個週期｜idle 站立 90 秒｜trans 起步、換速、停、轉彎｜slope 斜坡與石階｜guard 不該變的動作
+//   node tools/test-gait.mjs --only cycle,idle     cycle 走跑一個週期｜idle 站立 90 秒｜trans 起步、換速、停、轉彎｜slope 斜坡與石階｜guard 不該變的動作｜feet 腳下功夫
 //   node tools/test-gait.mjs --curve               另外印出膝、髖、踝、臂在一個週期裡的曲線（每 5% 一個值）
 //   node tools/test-gait.mjs --json OUT.json       全部數字存檔；--base OLD.json 與舊檔比較，只印有變的
 //   node tools/test-gait.mjs --only guard          持械、招式、騎乘、游泳、起居等片段逐一算姿勢，與 tools/gait-guard.json 比；有差＝結束碼 1
@@ -128,8 +128,28 @@ function guard() {
   return out;
 }
 
+// ───────────────────────── 腳下功夫（footing.js） ─────────────────────────
+// 釘住的腳不動、站著時不抖、轉身有踏步、急停不滑；沒有 loco 的片段在播完前與關掉腳下功夫逐位元相同；每幀多花的時間
+const FEET = { drift: 0.3, still: 0.05, turn: 3, start: 6, stop: 10, sink: 2.5, cpu: 0.1 }; // stop：慢跑時身體一幀走 7.3 公分，落地那一幀免不了
+function feet(id) {
+  const dt = 1 / 60, b = new Body(id), out = {}, lock = b.an.foot.f; let drift = 0, slip = 0, tap = [0, 0]; const stand = (n) => { go(n, 0, 0); };
+  const where = () => lock.map((q) => [q.on, b.x + q.X * cos(b.yaw) + q.Z * sin(b.yaw), b.z + q.Z * cos(b.yaw) - q.X * sin(b.yaw)]); let was = null; // 上一幀結束時的位置：腳的座標是用那一刻的朝向記的
+  const go = (n, d, v) => { for (let i = 0; i < n; i++) { const o = b.drive(dt, d, v), now = where(); slip += o.L.slip + o.R.slip; if (was) now.forEach((q, j) => { if (was[j][0] && q[0]) drift = max(drift, hypot(q[1] - was[j][1], q[2] - was[j][2])); if (was[j][0] && !q[0]) tap[j]++; }); was = now; } };
+  stand(90); slip = 0; go(120, 0, 0); out.still = +(slip * 100).toFixed(2); slip = 0; go(45, 0, 4.4); out.start = +(slip * 100).toFixed(1); go(60, 0, 4.4); go(12, Math.PI / 2, 4.4); go(40, 0, 4.4); let worst = 0, sum = 0; for (let k = 0; k < 10; k++) { slip = 0; go(60, 0, 0); worst = max(worst, slip); sum += slip; go(70 + k * 4, 0, 4.4); } out.stop = +(worst * 100).toFixed(1); out.stopAvg = +(sum * 10).toFixed(1); stand(120);
+  tap = [0, 0]; slip = 0; for (let i = 0; i < 60; i++) { b.yaw += wrap(Math.PI / 2 - b.yaw) * (1 - Math.exp(-dt * 12)); go(1, 0, 0); } out.turn = +(slip * 100).toFixed(1); out.tap = tap.join('＋'); out.drift = +(drift * 100).toFixed(2);
+  const c = new Body(id, (x, z) => x * 0.27); let sink = 0; for (let i = 0; i < 150; i++) { const o = c.drive(dt, 0, 0); if (i > 60) sink = min(sink, o.L.low, o.R.low); } out.sink = +(sink * 100).toFixed(1);
+  const h = new Body(id, (x, z) => z * 0.1), F = h.an.foot, u = F.update, T = []; F.update = function (...a) { const t = performance.now(); u.apply(F, a); T.push(performance.now() - t); }; for (let i = 0; i < 1500; i++) h.drive(dt, 0, i % 500 < 250 ? 1.35 : 4.4); T.splice(0, 500); T.sort((x, y) => x - y); out.cpu = +T[T.length >> 1].toFixed(4);
+  out.bad = Object.entries({ drift: out.drift > FEET.drift, still: out.still > FEET.still, turn: out.turn > FEET.turn || tap[0] < 1 || tap[1] < 1, start: out.start > FEET.start, stop: out.stop > FEET.stop, sink: out.sink < -FEET.sink, cpu: out.cpu > FEET.cpu }).filter((q) => q[1]).map((q) => q[0]); return out;
+}
+/** 沒有 loco 的片段：腳下功夫開著、關著，播完之前每根骨頭都要一樣 */
+async function apart() {
+  const { locoOf } = await at('anim/footing.js'), bad = []; let n = 0; for (const k of Object.keys(CLIPS)) { if (locoOf(CLIPS[k])) continue; n++; const m = /^p_([a-z]+)_/.exec(k), id = m && FORMS['p_' + m[1]] ? 'p_' + m[1] : { m: 'mYouth', w: 'fYouth', c: 'mChild', e: 'mElder' }[/^([mwce])_/.exec(k)?.[1]];
+    const [a, b] = [0, 1].map((off) => { const r = new Rig(id ? FORMS[id] : null), an = new Animator(r); if (off) an.foot.update = () => {}; an._switch(CLIPS[k], 0); return an; }); let d = false;
+    for (let i = 0; i < 90 && !d; i++) { for (const x of [a, b]) { x.rig.root.position.z = i / 30; x.rig.root.rotation.y = i * 0.01; x.rig.root.updateMatrixWorld(true); x.update(1 / 60, { velocity: [0, 0, 2], wish: 2, groundAt: (x, z) => z * 0.2 }); } if (a.clip.name !== k && a.clip !== CLIPS[k]) break; for (const q in a.rig.map) { const u = a.rig.map[q].quaternion, v = b.rig.map[q].quaternion; if (u.x !== v.x || u.y !== v.y || u.z !== v.z || u.w !== v.w) { d = true; break; } } } if (d) bad.push(k); } return { n, bad };
+}
+
 // ───────────────────────── 輸出 ─────────────────────────
-const WHO = (A.who || 'lianyue,fYouth,fAdult,mYouth,mAdult,mChild').split(','), ONLY = new Set((A.only || 'cycle,idle,trans,slope,guard').split(',')), RES = {}, t0 = Date.now(); let bad = 0;
+const WHO = (A.who || 'lianyue,fYouth,fAdult,mYouth,mAdult,mChild').split(','), ONLY = new Set((A.only || 'cycle,idle,trans,slope,guard,feet').split(',')), RES = {}, t0 = Date.now(); let bad = 0;
 const pad = (s, n) => { s = String(s); let w = 0; for (const c of s) w += /[^\x00-\xff]/.test(c) && !/[°・…]/.test(c) ? 2 : 1; return s + ' '.repeat(max(0, n - w)); };
 if (A['write-guard']) { fs.writeFileSync(GF, JSON.stringify(guard(), null, 0).replace(/,/g, ',\n') + '\n'); console.log('已寫', GF); process.exit(0); }
 const CASES = [['walk', 0.8], ['walk', 1.35], ['walk', 1.8], ['run', 3], ['run', 4.4], ['run', 8.2]];
@@ -146,5 +166,6 @@ for (const id of WHO) {
 }
 if (ONLY.has('guard')) { const now = guard(), old = fs.existsSync(GF) ? JSON.parse(fs.readFileSync(GF, 'utf8')) : {}, diff = Object.keys({ ...now, ...old }).filter((n) => now[n] !== old[n]), soft = diff.filter((n) => SOFT.test(n)), hard = diff.filter((n) => !SOFT.test(n)); console.log(`\n不該變的動作：${Object.keys(now).length} 個片段，變了 ${hard.length} 個${hard.length ? '：' + hard.slice(0, 40).join(' ') : ''}${soft.length ? `\n跟著改的人物片段（要看圖）：${soft.join(' ')}` : ''}`); if (hard.length) bad = 1; }
 if (A.base) { const B = JSON.parse(fs.readFileSync(A.base, 'utf8')); console.log('\n與舊檔比較（舊 → 新）'); for (const id of WHO) for (const s of ['cycle', 'idle', 'trans', 'slope']) { const flat = (o, p = '') => Object.entries(o || {}).flatMap(([k, v]) => (k === 'series' ? [] : v && typeof v === 'object' && !Array.isArray(v) ? flat(v, p + k + ' ') : [[p + k, JSON.stringify(v)]])), o = Object.fromEntries(flat(B[id]?.[s])); for (const [k, v] of flat(RES[id]?.[s])) if (o[k] !== v) console.log(`  ${id} ${k}: ${o[k]} → ${v}`); } }
+if (ONLY.has('feet')) { console.log('\n腳下功夫（公分；cpu 毫秒／幀，取中位數）'); for (const id of WHO) { const q = (RES[id] ||= {}).feet = feet(id); console.log('  ' + pad(id, 10) + `釘住漂移 ${q.drift}　站著滑 ${q.still}　起步滑 ${q.start}　煞停滑 ${q.stop}（十個時刻最差，平均 ${q.stopAvg}）　轉身滑 ${q.turn}（左右踏步 ${q.tap}）　側坡陷 ${q.sink}　cpu ${q.cpu}${q.bad.length ? '　✗ ' + q.bad.join(' ') : ''}`); if (q.bad.length) bad = 1; } const q = await apart(); console.log(`  不走不站的片段 ${q.n} 個，播完前受影響 ${q.bad.length} 個${q.bad.length ? '：' + q.bad.slice(0, 20).join(' ') : ''}`); if (q.bad.length) bad = 1; }
 if (A.json) fs.writeFileSync(path.resolve(A.json), JSON.stringify(RES));
 console.log(`\n用時 ${((Date.now() - t0) / 1000).toFixed(1)} 秒`); process.exit(bad);

@@ -73,19 +73,20 @@ export class Footing {
     // ── 鎖腳與跨步 ──
     this.gt = gait ? this.gt + dt : 0; const L = this.f; let busy = L.some((f) => !f.on && f.arc > 0 && f.e < 0.8);
     for (const f of L) { // 上一幀的世界位置 → 這一幀的角色座標
-      const carry = (x, z) => { x -= mx; z -= mz; Z2[0] = x * cd - z * sd; Z2[1] = x * sd + z * cd; }; if (f.on) { carry(f.X, f.Z); f.X = Z2[0]; f.Z = Z2[1]; f.yaw -= dpsi; } else if (f.e < 1 && f.rel) f.y0 -= dpsi; else if (f.e < 1) { carry(f.x0, f.z0); f.x0 = Z2[0]; f.z0 = Z2[1]; f.y0 -= dpsi; }
+      const carry = (x, z) => { Z2[0] = x * cd - z * sd - mx; Z2[1] = x * sd + z * cd - mz; }; if (f.rel && env.wish === 0) { if (f.e < 1) this._go(f, 0.16, 0); f.rel = false; } // 剛離地就放開按鍵：改從現在的位置收腳
+      if (f.on) { carry(f.X, f.Z); f.X = Z2[0]; f.Z = Z2[1]; f.yaw -= dpsi; } else if (f.e < 1 && f.rel) f.y0 -= dpsi; else if (f.e < 1) { carry(f.x0, f.z0); f.x0 = Z2[0]; f.z0 = Z2[1]; f.y0 -= dpsi; }
       const b = this._base(A, f.i), pl = this._plant(f.i, b[1]), wx = f.tx, wz = f.tz; f.tx = b[0] * ct + b[2] * st; f.tz = b[2] * ct - b[0] * st; f.ty = tau + f.sg * A[FR[f.i] + 1]; f.vr = dt > 0 ? hypot((f.tx - wx) / dt + lx, (f.tz - wz) / dt + lz) : 0; f.pl = pl; f.y = this._base(P, f.i)[1]; f.cy = b[1]; f.err = hypot(f.tx - f.X, f.tz - f.Z); f.ey = wrap(f.ty - f.yaw);
       if (snap || fresh) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; f.on = pl > 0.5 && f.y < 0.02; f.e = 1; f.arc = 0; f.err = f.ey = 0; f.join = false; f.dy = f.up = 0; }
     }
     const hot = L[0].err / 0.09 + abs(L[0].ey) / 0.5 >= L[1].err / 0.09 + abs(L[1].ey) / 0.5 ? 0 : 1, first = turning && L[0].on && L[1].on && abs(this.spin) > 0.8 && min(abs(L[0].ey), abs(L[1].ey)) > 0.3 ? (this.spin > 0 ? 0 : 1) : hot;
     for (const i of [first, 1 - first]) { const f = L[i];
       if (f.on) {
-        if (f.pl < 0.5) { const free = gait && this.gt > 0.5; this._go(f, free ? 0.12 : 0.16, 0); if (free) { f.rel = true; f.x0 -= f.tx; f.z0 -= f.tz; } } // 正常離地：跟著片段走，只把鎖腳時差的那一點慢慢還回去
+        if (f.pl < 0.5) { const free = gait && this.gt > 0.5 && env.wish !== 0; this._go(f, free ? 0.12 : 0.16, 0); if (free) { f.rel = true; f.x0 -= f.tx; f.z0 -= f.tz; } } // 正常離地：跟著片段走，只把鎖腳時差的那一點慢慢還回去
         else if (gait) { const o = L[1 - i].on ? 1 : 1.6; if (f.err > (kind === 'run' ? 0.20 : 0.14) * o * K || abs(f.ey) > 0.65 * o || f.far) this._go(f, 0.15, clamp(0.03 + f.err * 0.2, 0, 0.07) * K); }
         else if (kind) { const slow = sp < 0.45, lim = !slow ? 0.17 : turning ? 0.09 : 0.03, ly = turning || !slow ? 0.44 : 0.14, n = max(f.err / (lim * K), abs(f.ey) / ly), far = f.err > 0.30 * K; if (n > 1 && (!busy || far)) { this._go(f, clamp(0.30 - 0.05 * (n - 1), n > 2 ? 0.17 : 0.2, 0.30), clamp(0.022 + f.err * 0.22 + abs(f.ey) * 0.03, 0, 0.075) * K); busy = true; } }
-      } else { f.e = min(1, f.e + dt / f.T); if (f.pl > 0.5 && f.y < 0.014 && (!gait || abs(this.spin) > 1 || f.vr < 0.12 + 0.3 * sp / SC) && (f.e >= 1 || f.e > 0.6 && !f.arc && f.up < 0.004 && f.err < 0.05 * K)) { if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; } f.on = f.join = true; f.arc = 0; f.cx = NaN; } }
-      if (f.on) f.up *= Math.exp(-dt * 24); else { const q = f.e * f.e * (3 - 2 * f.e), ox = f.X - mx, oz = f.Z - mz; const r0 = f.rel; f.X = r0 ? f.tx + f.x0 * (1 - q) : f.x0 + (f.tx - f.x0) * q; f.Z = r0 ? f.tz + f.z0 * (1 - q) : f.z0 + (f.tz - f.z0) * q; f.yaw = f.y0 + wrap(f.ty - f.y0) * q; if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; }
-        const v = dt > 0 ? hypot(f.X - (ox * cd - oz * sd), f.Z - (ox * sd + oz * cd)) / dt : 0; f.up += (clamp((v - 0.3) * 0.05, 0, 0.045) * K * (1 - sm(0.01, 0.06, f.y)) * (f.arc ? 0 : f.rel && f.e < 1 ? sm(0.03, 0.09, hypot(f.x0, f.z0)) * (1 - sm(0.6, 1, f.e)) : f.pl > 0.5 || f.e < 1 ? 1 - sm(0.6, 1, f.e) : 0) - f.up) * damp(dt, 28); } // 貼著地平移就略抬
+      } else { f.e = min(1, f.e + dt / f.T); if (f.pl > 0.5 && f.y < 0.014 && (!gait || an.ctx.plant[i] >= 0 || env.wish === 0 || this.acc < -3 || abs(this.spin) > 1 || f.vr < 0.12 + 0.3 * sp / SC) && (f.e >= 1 || f.e > 0.6 && !f.arc && f.up < 0.004 && f.err < 0.05 * K)) { if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; } f.on = f.join = true; f.arc = 0; f.cx = NaN; } }
+      if (f.on) f.up *= Math.exp(-dt * 24); else { const q = f.e * f.e * (3 - 2 * f.e), ox = f.X, oz = f.Z; const r0 = f.rel; f.X = r0 ? f.tx + f.x0 * (1 - q) : f.x0 + (f.tx - f.x0) * q; f.Z = r0 ? f.tz + f.z0 * (1 - q) : f.z0 + (f.tz - f.z0) * q; f.yaw = f.y0 + wrap(f.ty - f.y0) * q; if (f.e >= 1) { f.X = f.tx; f.Z = f.tz; f.yaw = f.ty; }
+        const v = dt > 0 ? hypot(f.X - (ox * cd - oz * sd - mx), f.Z - (ox * sd + oz * cd - mz)) / dt : 0; f.up += (clamp((v - 0.3) * 0.05, 0, 0.045) * K * (1 - sm(0.01, 0.06, f.y)) * (f.arc ? 0 : f.rel && f.e < 1 ? sm(0.03, 0.09, hypot(f.x0, f.z0)) * (1 - sm(0.6, 1, f.e)) : f.pl > 0.5 || f.e < 1 ? 1 - sm(0.6, 1, f.e) : 0) - f.up) * damp(dt, 28); } // 貼著地平移就略抬
     }
 
     // ── 地形 ──
