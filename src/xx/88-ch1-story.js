@@ -572,14 +572,24 @@ function xuanshuangRingDlg() {
 }
 
 // --- Ch 30: 摘星樓親傳拜師 ---
-function chooseMaster(bid) {
-  const B = BRANCHES[bid]; if (!B) return null;
+// 只記資料：拜入哪一位門下、收劍印、給禮、進第 31 回。給過的（玉令或玉簡還在身上）不再給
+function takeMaster(bid) {
+  if (!BRANCHES[bid]) return false; const paid = has('q_core_token') || has('q_master_scroll');
   S1.master = bid; S1.rank = 'core';
   if (has('q_sword_seal')) take('q_sword_seal', has('q_sword_seal'));
   if (has('q_secret_order')) take('q_secret_order', has('q_secret_order'));
-  reward({ exp: 12000, stones: 300, items: ['q_core_token', 'q_master_scroll'] });
+  if (!paid) reward({ exp: 12000, stones: 300, items: ['q_core_token', 'q_master_scroll'] });
   advance(31, 0, { quiet: true });
   try { C.recalc && C.recalc(); } catch (e) { /* */ }
+  return true;
+}
+function chooseMaster(bid, plain) {
+  const B = BRANCHES[bid]; if (!B) return null;
+  if (!plain && XX.shifu && XX.shifu.choose) return XX.shifu.choose(bid);      // 99-zs-shifu-1-core.js 接手演出
+  takeMaster(bid); return masterCards(bid);
+}
+function masterCards(bid, done) {
+  const B = BRANCHES[bid]; if (!B) return null;
   const nm = (PL && PL.name) || '沈家子';
   const cards = ['劍冢定印　魔影退散', nm + '　拜入' + B.name + '門下', '自今日起　為雲夢內門親傳弟子', '第一章《雲夢問道》・完'];
   const doneFx = () => {
@@ -587,6 +597,7 @@ function chooseMaster(bid) {
     banner(B.title, B.desc, 'gold');
     XX.emit('ch1Rank', 'core', bid);
     XX.emit('ch1Done', bid);
+    if (done) done();
     setTimeout(() => toast('第二章線索：欲追查幽冥血魔殿與父母下落，須突破至「築基期」'), 3200);
   };
   try { if (XX.ui.cards) XX.ui.cards(cards, doneFx); else doneFx(); } catch (e) { doneFx(); }
@@ -608,19 +619,21 @@ const PEAK = {
     other: ['你師父教你的那套太斯文！哪天想聽個響，來我爐房！', '兵器鈍了沒有？拿來，老夫替你瞧一眼，不收你錢！', '哈哈！你身上有藥味，自己開過爐了吧？好，好！'],
     pre: ['哈哈，摘星樓的風夠涼快吧！取齊劍印再上來，老夫給你留個位子！', '劍冢裡冷得很，帶夠丹藥再去！'] }
 };
+const dayOf = (k, t) => { const d = XX.shifuLines && XX.shifuLines.day; return d && d[k][t] || []; };      // 後來添的平常話（99-zs-shifu-5-lines.js）
 const peakSay = {}, nextOf = (k, L) => L[(peakSay[k] = (peakSay[k] == null ? Math.floor(Math.random() * L.length) : peakSay[k] + 1)) % L.length];
 const peakLabel = who => () => { const k = PEAK[who]; return (S1.chapter === 30 ? '呈印拜師・' : S1.chapter > 30 && S1.master === k.b ? '拜見師父・' : '拜見・') + k.name; };
 function towerMasterDlg(who) {
+  { const q = XX.shifu && XX.shifu.dialog && XX.shifu.dialog(who); if (q) return q; }      // 師父系統的話優先（99-zs-shifu-1-core.js）
   const K = PEAK[who] || PEAK.yunlan;
   if (S1.chapter > 30) {
-    if (S1.master === K.b) return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own), [chc('弟子記下了', () => null, { pri: true })]);
-    return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other), [chc('多謝指點', () => null, { pri: true })]);
+    if (S1.master === K.b) return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own.concat(dayOf(who, 'own'))), [chc('弟子記下了', () => null, { pri: true })]);
+    return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other.concat(dayOf(who, 'other'))), [chc('多謝指點', () => null, { pri: true })]);
   }
   if (S1.chapter !== 30) return dlg(K.ch, K.name, K.title, nextOf(who + 'pre', K.pre), [chc('是', () => null, { pri: true })]);
   const intro = who === 'chiyang'
-    ? '哈哈！好小子，三枚鎮魂古劍印竟全數帶回，還揪出了韓厲與血魔殿密令！來我丹器峰吧！'
+    ? '哈哈！好{小子}，三枚鎮魂古劍印竟全數帶回，還揪出了韓厲與血魔殿密令！來我丹器峰吧！'
     : who === 'xuanshuang'
-      ? '三枚古劍印與青冥劍心佩……你竟能淨化殘劍靈尊。入我劍峰，我親自傳你無上劍道。'
+      ? '三枚古劍印與青冥劍心佩……你竟能淨化殘劍靈尊。來劍峰，我不改你的路，只幫你磨鋒。'
       : '三枚鎮魂古劍印、血魔密令，還有淨化後的青冥劍心佩……這對鎮劍夫婦果然留了一個好傳人。\n三位峰主難得同時動念收徒。你可願擇一拜入座下，受封「雲夢內門親傳弟子」？';
   return dlg(K.ch, K.name, '三峰競徒', intro, [
     chc('拜師「雲嵐真人」（雲夢首座親傳）', () => chooseMaster('branch_yunlan'), { pri: true, note: BRANCHES.branch_yunlan.desc }),
@@ -633,6 +646,7 @@ function towerMasterDlg(who) {
 // =====================================================================================================
 // 6. 靜態劇情 NPC 與互動點管理
 // =====================================================================================================
+const nearSf = k => { const n = NPCS.find(q => q.sf === k); return !!n && hyp(P.x - n.x, P.z - n.z) < 95; };
 const NPCS = [
   { id: 'murongSteward', name: '慕容管家', label: '交談・慕容管家', x: POS.murong.x, z: POS.murong.z, yaw: POS.murong.yaw, look: 'man,old,indigo,cap',
     want: () => !(TL.joined && TL.joined()) && hyp(P.x - POS.murong.x, P.z - POS.murong.z) < 90,
@@ -664,14 +678,14 @@ const NPCS = [
   { id: 'ringXuanshuang', name: '玄霜仙子', label: '拜見・玄霜仙子', x: POS.linSect.x - 1.5, z: POS.linSect.z + 3.2, yaw: -PI / 2, look: 'woman,white,silver,sword',
     want: () => S1.chapter === 26 && hyp(P.x - POS.linSect.x, P.z - POS.linSect.z) < 110,
     act: () => talk(xuanshuangRingDlg()) },
-  { id: 'masterYunlan', name: '雲嵐真人', label: peakLabel('yunlan'), x: POS.yunlan.x, z: POS.yunlan.z, yaw: POS.yunlan.yaw, look: 'man,old,white,gold,topknot',
-    want: () => !!(TL.joined && TL.joined()) && hyp(P.x - POS.tower.x, P.z - POS.tower.z) < 95,
+  { id: 'masterYunlan', sf: 'yunlan', name: '雲嵐真人', label: peakLabel('yunlan'), x: POS.yunlan.x, z: POS.yunlan.z, yaw: POS.yunlan.yaw, look: 'man,old,white,gold,topknot',
+    want: () => !!(TL.joined && TL.joined()) && nearSf('yunlan'),
     act: () => talk(towerMasterDlg('yunlan')) },
-  { id: 'masterXuanshuang', name: '玄霜仙子', label: peakLabel('xuanshuang'), x: POS.xuanshuang.x, z: POS.xuanshuang.z, yaw: POS.xuanshuang.yaw, look: 'woman,white,silver,sword',
-    want: () => !!(TL.joined && TL.joined()) && hyp(P.x - POS.tower.x, P.z - POS.tower.z) < 95,
+  { id: 'masterXuanshuang', sf: 'xuanshuang', name: '玄霜仙子', label: peakLabel('xuanshuang'), x: POS.xuanshuang.x, z: POS.xuanshuang.z, yaw: POS.xuanshuang.yaw, look: 'woman,white,silver,sword',
+    want: () => !!(TL.joined && TL.joined()) && nearSf('xuanshuang'),
     act: () => talk(towerMasterDlg('xuanshuang')) },
-  { id: 'masterChiyang', name: '赤陽長老', label: peakLabel('chiyang'), x: POS.chiyang.x, z: POS.chiyang.z, yaw: POS.chiyang.yaw, look: 'man,big,red,sword',
-    want: () => !!(TL.joined && TL.joined()) && hyp(P.x - POS.tower.x, P.z - POS.tower.z) < 95,
+  { id: 'masterChiyang', sf: 'chiyang', name: '赤陽長老', label: peakLabel('chiyang'), x: POS.chiyang.x, z: POS.chiyang.z, yaw: POS.chiyang.yaw, look: 'man,big,red,sword',
+    want: () => !!(TL.joined && TL.joined()) && nearSf('chiyang'),
     act: () => talk(towerMasterDlg('chiyang')) }
 ];
 
@@ -680,7 +694,7 @@ function initInteractables() {
   const pfx = XX.playerFx; if (!pfx || !pfx.addInteractable || INTS.length) return;
   for (const n of NPCS) {
     n.y = gY(n.x, n.z);
-    n.it = { id: 'ch1_' + n.id, x: n.x, y: n.y, z: n.z, r: 3.0, get prio() { return /^master/.test(n.id) && S1.chapter !== 30 ? .2 : 1.4; }, off: true, label: n.label, onInteract: n.act };      // 峰主身邊站著許多人：誰近就跟誰說話
+    n.it = { id: 'ch1_' + n.id, x: n.x, y: n.y, z: n.z, r: 3.0, get prio() { return !n.sf ? 1.4 : XX.shifu && XX.shifu.prio ? XX.shifu.prio(n.sf) : S1.chapter !== 30 ? .2 : 1.4; }, off: true, label: n.label, onInteract: n.act };      // 峰主身邊站著許多人：誰近就跟誰說話
     INTS.push(pfx.addInteractable(n.it));
   }
   // 1) Ch 8: 破損的散修手札（墨潭岸邊）
@@ -754,8 +768,11 @@ function initInteractables() {
 function syncNpcsAndProps(dt) {
   const mkFig = RL._int && RL._int.mkFig, rmFig = RL._int && RL._int.rmFig;
   for (const n of NPCS) {
-    const want = !!n.want() && !(XX.lovers && XX.lovers.taken(n.name));      // 一個人只有一個身體
-    if (n.it) n.it.off = !want;
+    if (n.sf && XX.shifu && XX.shifu.post) {      // 三位峰主站在哪裡由師父系統決定；標記、箭頭讀的就是 n.x／n.z
+      const q = XX.shifu.post(n.sf); if (q && (q.x !== n.x || q.z !== n.z)) { n.x = q.x; n.z = q.z; n.y = gY(q.x, q.z); if (n.it) { n.it.x = n.x; n.it.y = n.y; n.it.z = n.z; } if (n.fig && rmFig) { rmFig(n.fig); n.fig = null; } } if (q) n.yaw = q.yaw;
+    }
+    const want = !!n.want() && !(XX.lovers && (XX.lovers.taken(n.name) || XX.lovers.home && XX.lovers.home(n.name))) && !(XX.shifu && XX.shifu.taken && XX.shifu.taken(n.name));      // 一個人只有一個身體
+    if (n.it) n.it.off = !want || !!(n.sf && XX.shifu && XX.shifu.staging);
     if (want && !n.fig && mkFig) {
       n.y = gY(n.x, n.z);
       n.fig = mkFig({ look: n.look, x: n.x, y: n.y, z: n.z, yaw: n.yaw, who: n.name, name: n.name });
@@ -975,6 +992,8 @@ XX.ch1 = {
     try { C.recalc && C.recalc(); } catch (e) { /* */ }
     return S1;
   },
-  debugComplete() { return chooseMaster('branch_yunlan'); },
+  debugComplete() { return chooseMaster('branch_yunlan', true); },
+  peakDlg: (who, other) => { const K = PEAK[who]; if (other) return dlg(K.ch, K.name, K.title, nextOf(who + 'other', K.other.concat(dayOf(who, 'other'))), [chc('多謝指點', () => null, { pri: true })]); return dlg(K.ch, K.name, BRANCHES[K.b].title + '之師', nextOf(who + 'own', K.own.concat(dayOf(who, 'own'))), [chc('弟子記下了', () => null, { pri: true })]); },
+  sync: () => syncNpcsAndProps(0), takeMaster, masterCards, setMaster(bid) { if (!BRANCHES[bid]) return false; S1.master = bid; save(); try { C.recalc && C.recalc(); } catch (e) { /* */ } return true; },
   _int: { NPCS, RIVAL_DEFS, triggerCh22Ambush, triggerCh28Duel, ensureCanjian, startMatch, talk }
 };

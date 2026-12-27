@@ -30,7 +30,7 @@ SK.moved3 = [
   ['lamp_sect', 14.75, 15.25, 35, 17.5], ['lamp_sect', 7, 23.75, 2.75, 25.25], ['maple_yard', 2.5, 22.25, 1.75, 22.5], ['pine_yard', 14.75, 23.75, 14, 29], ['h_lotusjar', 7, 19.25, 14.25, 23.5], ['rock_a', 14.5, 19, 30.25, 33.25], ['rock_b', 20.5, 24.25, 1.25, 28.75],
   ['h_table', 17.25, 24, 2.25, 27.25], ['teaset', 17, 24, 2, 27.25], ['h_stool', 16.25, 24.25, 1.25, 27.5], ['h_stool', 18.25, 23.75, 3.25, 27], ['h_stool', 17.25, 24.95, 2.25, 28.25], ['flower_1', 21.25, 24.75, 18.75, 23.75], ['flower_2', 15.75, 22.75, 14.25, 24.75], ['flower_2', 13.75, 18.75, 14.25, 27.25]
 ];
-const go = (id, x, z) => SK.moved3.find(m => m[0] === id && near(m[1], x) && near(m[2], z));
+const go = (id, x, z) => { let B, bd = .4; for (const m of SK.moved3) if (m[0] === id) { const c = Math.max(Math.abs(m[1] - x), Math.abs(m[2] - z)); if (c < bd - 1e-6) { bd = c; B = m; } } return B; };      // 住過的家貼齊過格子，差半格以內都認得，取最近的一筆
 XX.on('homePromoted', to => { if (to !== 'di') return; const s = H.state(); let n = 0; for (const q of s.objs) { const m = go(q[1], q[2] / 4, q[3] / 4); if (m) { q[2] = Math.round(m[3] * 4); q[3] = Math.round(m[4] * 4); if (m[5] != null) q[4] = m[5]; n++; } } if (n) H.save(true); });
 // 給現成擺法用：某一階起始的位置，到了這裡該在哪
 SK.at3 = q => { const m = go(q.item, q.at[0], q.at[1]); return m ? [m[3], m[4], m[5]] : q.at; };

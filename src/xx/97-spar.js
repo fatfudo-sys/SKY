@@ -71,7 +71,7 @@
     '玄松長老': { id: 'xuansong', name: '玄松長老', title: '外門長老', rel: 1.6, kit: 'jn', look: 'man,old,grey,topknot', block: true, ch: '既是求教，老夫便陪你走幾招。', yl: '善。你的道，已有了雛形。', moves: (K.jn || []).concat(K.mo ? [K.mo[1]] : []) },
     '雲裳': { id: 'yunshang', name: '雲裳', title: '接引弟子', rel: .9, kit: 'mo', look: 'woman,young,sect', ch: '接引弟子也是練過的，{師弟}請！', yl: '果然是天梯魁首……雲裳服了。', moves: K.mo || [] },
     '玄霜仙子': { id: 'xuanshuang', name: '玄霜仙子', title: '劍峰峰主', rel: 1.75, kit: 'sw', look: 'woman,white,silver,sword', block: true, ch: '劍峰之劍，只問心志。拔劍吧。', yl: '心志堅定，劍意已成……難得。', moves: (K.sw || []).concat(K.jn ? [K.jn[0]] : []) },
-    '赤陽長老': { id: 'chiyang', name: '赤陽長老', title: '丹器峰真傳', rel: 1.7, kit: 'jn', look: 'man,big,red,sword', block: true, ch: '老夫這把赤陽劍，地火裡淬了三百年！', yl: '哈哈哈！好{小子}，火候夠了！', moves: (K.jn || []).concat(K.sw ? [K.sw[0]] : []) },
+    '赤陽長老': { id: 'chiyang', name: '赤陽長老', title: '丹器峰峰主', rel: 1.7, kit: 'jn', look: 'man,big,red,sword', block: true, ch: '老夫這把赤陽劍，地火裡淬了三百年！', yl: '哈哈哈！好{小子}，火候夠了！', moves: (K.jn || []).concat(K.sw ? [K.sw[0]] : []) },
     '雲嵐真人': { id: 'yunlan', name: '雲嵐真人', title: '雲夢宗主', rel: 1.9, kit: 'sw', look: 'man,old,white,gold,topknot', block: true, ch: '宗主出手，向不留情。你可想清楚了？', yl: '善哉。雲夢後繼有人。', moves: (K.sw || []).concat(K.jn || []) }
   };
 
@@ -286,7 +286,7 @@
     const d = hyp(p.x - n.x, p.z - n.z);
     if (ST.cur === n && busy()) return false;               // the fighting copy is the rival entity
     if (n.kindS === 'town') return d < 45;
-    if (XX.lovers && XX.lovers.taken(n.name)) return false;      // 人已經在別處出場（同行、劇情、切磋）：這裡先不站第二個
+    if (XX.lovers && (XX.lovers.taken(n.name) || XX.lovers.home && XX.lovers.home(n.name))) return false;      // 人已經在別處出場（同行、劇情、切磋）：這裡先不站第二個
     return sectOpen() && d < 110;
   }
   let slow = 0;

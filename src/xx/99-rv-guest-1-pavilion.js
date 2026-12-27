@@ -1,4 +1,4 @@
-// 99-rv-guest-1-pavilion.js — 會客亭（一）：亭子。三種樣子（茅頂草亭 → 青瓦竹亭 → 碧瓦玉亭），佔地都是 3.5 × 3.5 公尺，升級不必重擺；天階沿用第三種。
+// 99-rv-guest-1-pavilion.js — 會客亭（一）：亭子。三種樣子（茅頂草亭 → 青瓦竹亭 → 碧瓦玉亭），佔地都是 3.5 × 3.5 公尺，升級不必重擺；第四種（天階・圓頂雲亭）在 99-ru-style-8-top.js。
 //   零件原點在佔地中心的地面，亭口朝 z+。亭頂是另一件（fc_guest_top，附屬品）：主角走近、有人說話、佈置的時候散開，走遠就蓋上。
 //   座位、亭口、臺高在 XX.home.guest.pav，來客（2-people）照著它走。說明：docs/modules/guests.md。
 (() => {
@@ -7,8 +7,8 @@ const XX = window.XX, IN = XX && XX.interior, H = XX && XX.home, Kt = IN && IN.k
 const { M, C, parts: Q } = Kt, { paint, line, arc, disc, leaf, flower } = Kt.farm, CER = Q.CER, rng = Q.rng, P = S.player, PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot;
 const V = H.guest = H.guest || {}, W = 1.42, TIN = [.74, .96, .90], GOLD = [.80, .62, .31], JADE = [.30, .50, .42];
 // 座位 [x, z]：都面向桌子；door 亭口裡一步、out 亭口外一步；top：各級的臺面高、椅面高
-V.pav = { size: [3.5, 3.5], seats: [[-.92, -.62], [.92, -.62], [-.94, .52], [.94, .52]], table: [0, -.10], door: [0, 1.15], out: [0, 2.15], y: [0, .05, .16, .22], cup: .46 };
-const PV = V.pav, lvl = o => Math.max(1, Math.min(3, (o && o.lv) | 0 || 1));
+V.pav = { size: [3.5, 3.5], seats: [[-.92, -.62], [.92, -.62], [-.94, .52], [.94, .52]], table: [0, -.10], door: [0, 1.15], out: [0, 2.15], y: [0, .05, .16, .22, .22], cup: .46 };
+const PV = V.pav, lvl = o => Math.max(1, Math.min(4, (o && o.lv) | 0 || 1));
 
 // ---- 小零件 ---------------------------------------------------------------------------------------------------------------------------------------------
 const gold = b => b.mat(M.CERAMIC, GOLD).aux(0);
@@ -130,8 +130,8 @@ function jadeTop(b, lod, r) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const E = W + .62; b.mat(M.CERAMIC, GOLD).aux(0); b.lathe(sx * E, 2.52, sz * E, [[.040, 0], [.036, .008], [.026, .045], [.013, .065], [0, .072]], lod ? 6 : 10); b.pole([sx * E, 2.59, sz * E], [sx * E, 2.74, sz * E], .003, .003, 3); paint(b, [.70, .18, .14]); b.lathe(sx * E, 2.42, sz * E, [[.006, 0], [.013, .03], [0, .10]], 5); } void r;
 }
 
-const GLIM = [null, { x: .9, y: 1.6, z: 1.3, r: 4.6, k: .85, col: [1, .70, .40], halo: .3 }, { y: 1.72, z: 1.1, r: 5.6, k: 1.4, col: [1, .70, .40], halo: 0 }, { y: 1.78, z: 1.0, r: 6.8, k: 1.75, col: [1, .66, .40], halo: 0 }];
-IN.kind('fc_guest', { looks: 3, lamp: o => GLIM[lvl(o.opt)], key: o => String(lvl(o)), size: PV.size, h: 2.4, contact: .4, inset: .2, lod: 2, noFade: 1, on: 'outdoor', onWhy: '要蓋在院子裡', placed(o) { if (o.col) { const i = XX.colliders.indexOf(o.col); if (i >= 0) XX.colliders.splice(i, 1); o.col = null; } }, build(b, o, lod) { const l = lvl(o), r = rng(.53 + l * .13); (l === 1 ? strawBase : l === 2 ? tileBase : jadeBase)(b, lod, r); } });
+const GLIM = [null, { x: .9, y: 1.6, z: 1.3, r: 4.6, k: .85, col: [1, .70, .40], halo: .3 }, { y: 1.72, z: 1.1, r: 5.6, k: 1.4, col: [1, .70, .40], halo: 0 }, { y: 1.78, z: 1.0, r: 6.8, k: 1.75, col: [1, .66, .40], halo: 0 }, { y: 2.0, z: .9, r: 7.6, k: 1.9, col: [1, .80, .58], halo: 0 }];
+IN.kind('fc_guest', { looks: 4, lamp: o => GLIM[lvl(o.opt)], key: o => String(lvl(o)), size: PV.size, h: 2.4, contact: .4, inset: .2, lod: 2, noFade: 1, on: 'outdoor', onWhy: '要蓋在院子裡', placed(o) { if (o.col) { const i = XX.colliders.indexOf(o.col); if (i >= 0) XX.colliders.splice(i, 1); o.col = null; } }, build(b, o, lod) { const l = lvl(o), r = rng(.53 + l * .13); (l === 1 ? strawBase : l === 2 ? tileBase : jadeBase)(b, lod, r); } });
 IN.kind('fc_guest_top', { size: PV.size, h: 4, layer: 'rug', walk: 1, solid: false, contact: 0, lod: 2, noFade: 1, nobatch: 1, key: o => String(lvl(o)), build(b, o, lod) { const l = lvl(o), r = rng(.21 + l * .17); (l === 1 ? strawTop : l === 2 ? tileTop : jadeTop)(b, lod, r); } });
 H.facility('guest', { item: 'guest_home' });
 H.item('guest_home', { name: '會客亭', k: 'fc_guest', cat: 'fac', sz: 0, style: 'farm', cost: {}, el: '木', fac: 'guest', one: 1, text: '客人來了有地方坐，桌上永遠有一壺熱茶' });
@@ -165,6 +165,6 @@ IN._on.push({
 });
 Object.defineProperty(V, 'roof', { get: () => fd });
 // 蓋好先擺在留給它的位子：門朝院門那一側（docs/modules/home-earth.md）
-const WISH = { huang: [[18, 20, 3], [19, 20, 3]], xuan: [[20.25, 29.25, 3], [20.25, 22.5, 3]], di: [[24.25, 32.75, 3], [23.25, 32.75, 3], [23.25, 31.25, 3], [22.5, 32, 3], [22.5, 32.5, 3]] };
+const WISH = { tian: [[34.5, 34, 3], [34.5, 34, 0]], huang: [[18, 20, 3], [19, 20, 3]], xuan: [[20.25, 29.25, 3], [20.25, 22.5, 3]], di: [[24.25, 32.75, 3], [23.25, 32.75, 3], [23.25, 31.25, 3], [22.5, 32, 3], [22.5, 32.5, 3]] };
 { const f = H.facSpot; H.facSpot = function (id) { if (id === 'guest' && H.isHome()) for (const [x, z, r] of WISH[H.state().tier] || []) { const c = IN.canPlace('fc_guest', x, z, r, {}); if (c.ok && IN.allReach({ k: 'fc_guest', x: c.x, z: c.z, r })) return { x: c.x, z: c.z, r }; } return f.apply(this, arguments); }; }
 })();

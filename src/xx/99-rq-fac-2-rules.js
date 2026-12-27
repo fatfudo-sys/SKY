@@ -26,7 +26,7 @@ XX.on('homeFacility', id => { if (!H.facHold) H.facRefresh(id); });
 H.facBuilt = id => { const q = H.facItem(id); return H.level(id) > 0 && !!q && H.placed(q.id) > 0; };
 
 // ---- 蓋好擺在哪：先看那一階的老位置，再往外找；擋路的不要 ------------------------------------------------------------------------------------------------
-const WISH = { di: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [10.5, 33.5], nursery: [6.5, 17.5], pen: [32.5, 33.5], dock: [2.5, 33.5], array: [34.25, 16.75] }, xuan: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [17.25, 21.5], nursery: [18, 9.5], pen: [2.25, 12.5] }, huang: { dummy: [9, 14], nursery: [14, 12], pen: [2.25, 12.5] }, cabin: { pen: [2.25, 12.5] } }, AWAY = { pill: 'h_furnace' };
+const WISH = { tian: { pill: [38.75, 17.25], calm: [4, 42.5], dummy: [29.5, 45.5], nursery: [19.5, 35], pen: [44.5, 44.5], dock: [3.5, 5], array: [24, 18.5] }, di: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [10.5, 33.5], nursery: [6.5, 17.5], pen: [32.5, 33.5], dock: [2.5, 33.5], array: [34.25, 16.75] }, xuan: { pill: [23.75, 3.25], calm: [23.5, 19], dummy: [17.25, 21.5], nursery: [18, 9.5], pen: [2.25, 12.5] }, huang: { dummy: [9, 14], nursery: [14, 12], pen: [2.25, 12.5] }, cabin: { pen: [2.25, 12.5] } }, AWAY = { pill: 'h_furnace' };
 H.facSpot = function (id) {
   const q = H.facItem(id); if (!q || !H.isHome()) return null; const k = IN.kinds[q.k], t = H.state().tier; let w = (WISH[t] || {})[id]; const old = AWAY[id] && H.find(AWAY[id]).filter(o => id !== 'pill' || !o.held);
   if (id === 'pill' && old && old.length) { const o = w ? old.slice().sort((a, b) => hyp(a.x - w[0], a.z - w[1]) - hyp(b.x - w[0], b.z - w[1]))[0] : old[0]; return { x: o.x, z: o.z, r: o.r, away: [o] }; }

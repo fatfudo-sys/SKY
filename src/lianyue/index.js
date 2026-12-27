@@ -15,5 +15,5 @@ export { OUTFIT_TABLE, OUTFIT_SCHEMES, outfitChoices } from './custom/outfit_tab
 export { FRONTS as HAIR_FRONTS, BACKS as HAIR_BACKS, hairChoices, hairId, hairParts } from './custom/hair_table.js';
 export { IDLES } from './anim/clips_forms.js';
 export { DETAIL, LEVELS, setDetail } from './core/detail.js';
-export { CLIPS } from './anim/clips.js';
+export { CLIPS, addClips } from './anim/clips.js';
 export { MOVES } from './anim/moves.js';

@@ -12,7 +12,8 @@ const units = LV.units = function () {      // way：正在走的路（沒有就
   if (B && B.acts) for (const a of B.acts) if (a.bed == null && a.st !== 'in' && !a.o.hide) unit(a, a.x, a.z, a.o.r || .25, a.st === 'go' && !a.pre && a.path, a.i).goal = a.goal;
   if (PU && PU.acts) for (const a of PU.acts) if (!a.seat && !a.o.hide) unit(a, a.x, a.z, .27, a.st === 'go' && a.path, a.i).goal = a.goal;
   if (V && V.list) for (const g of V.list) if (g.st !== 'sit') unit(g, g.x, g.z, .24, g.path && !(o && hyp(g.x - o.x, g.z - o.z) < 2.6) && g.path, g.i);      // 亭子裡的幾步照座位走，不擠
-  for (const q of IN.people) if (q.fig && !/^guest_/.test(q.q.id || '')) unit(q, q.x, q.z, .26, null, 0);
+  const mt = H.mate && H.mate.act; if (mt && !mt.hid && !mt.seat) unit(mt, mt.x, mt.z, .24, mt.free ? null : mt.path, mt.i);      // 同住的人（99-rw-mate-2-body）
+  for (const q of IN.people) if (q.fig && !/^(guest|mate)_/.test(q.q.id || '')) unit(q, q.x, q.z, .26, null, 0);
   U.length = n; return U;
 };
 LV.taken = (x, z, me, r) => { for (const u of units()) if (u.a !== me && hyp((u.goal ? u.goal[0] : u.x) - x, (u.goal ? u.goal[1] : u.z) - z) < u.r + (r || .3)) return true; return false; };

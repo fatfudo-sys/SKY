@@ -34,6 +34,7 @@ const NEW_ENEMIES = [
 ];
 
 function start() {
+  if (XX.shifu && XX.shifu.staging) return st();      // 拜師大典還在演：演完（或中斷）由 99-zs-shifu 叫起
   const s = st(), f = s.flags || (s.flags = {});
   if ((s.chapter | 0) > 1 && f.oldCh == null) { f.oldCh = s.chapter | 0; s.chapter = 1; W2.save(); }      // a save from the old 20-chapter version
   if ((s.chapter | 0) < 1) { s.chapter = 1; s.step = 0; W2.save(); }

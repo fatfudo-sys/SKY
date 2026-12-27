@@ -97,6 +97,6 @@
 
 `99-rq-fac-2-rules.js` 的 `WISH.di`。沒有指定位子的，會先避開田契還沒落地的空位（`SPOT.di`），真的沒地方才用。
 
-## 給天階留的
+## 天階
 
-`WHO`、`AT`、`LINES`、`SK.out`、`HAS`、`SPOT` 都是一階一筆，照地階加一筆即可。地階的門在 `AT.di.gate`。
+照地階每張表加一筆做成，見 [home-heaven.md](home-heaven.md)。大院子的草地上會自己長出成片的小花（`Kt.bloom`，邊長超過 34 公尺、避開鋪面與物件），兩階共用。

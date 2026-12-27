@@ -120,8 +120,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   const left = (v, id) => { const w = row(v, id), b = obj(SV.buy[v.id])[id] | 0; return w ? Math.max(0, w[1] - b) : 0; };
   const sellable = (v, id) => { const r = OUT[id], g = r ? gr(r) : mats[id]; if (!g || id === 'it_40' || !TL.items[id]) return false; if (v.cur === '文') return r ? g === 1 : !!v.mats.find(w => w[0] === id); return g >= 2 && g <= v.max && !COIN[id] && value(id) >= 5; };
   const SOLDMAX = 12;
-  function sellPrice(v, id) {
-    const sat = Math.max(.4, 1 - .05 * (SV.sold[id] | 0)), f = flux(v, id) * (1 + .04 * SV.b) * sat;
+  function sellPrice(v, id) {      // 每賣一個跌 5%；田裡種得出來的藥材跌 6%（tools/home-econ.mjs：讓洞府賣藥一天約 1,100 靈石）
+    const sat = Math.max(.4, 1 - (OUT[id] || v.cur === '文' || !XX.farm || !XX.farm.crops[id] ? .05 : .06) * (SV.sold[id] | 0)), f = flux(v, id) * (1 + .04 * SV.b) * sat;
     if (v.cur === '文') { const w = row(v, id); return w ? Math.max(1, Math.floor(w[2] * .42 * f)) : 0; }
     return Math.max(1, Math.floor(value(id) * (OUT[id] ? .5 : .45) * f));
   }
@@ -272,8 +272,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
   // ---------------------------------------------------------------------------------------------
   const MEN = {
     peak: { n: '青藜長老', title: '雲夢宗・丹峰長老', look: 'man,old,teal,topknot,staff', idle: ['「火是藥的影子。你盯著火，藥就跑不了。」', '「清荷那丫頭，炸了我七口爐子。第八口，她煉成了。」'] },
-    guild: { n: '沈百味', title: '青州城・丹師公會會長', look: 'man,stocky,ochre,bun,fan', idle: ['「凡、黃、玄、地、天，五品五塊牌。青州城裡掛得起地品的，一隻手數得完。」', '「行情一刻三變，手裡有丹，心裡不慌。」'] },
-    zong: { n: '竹九齡', title: '碧竹丹宗・掌爐長老', look: 'man,old,white,topknot,staff', idle: ['「赤爐師弟開爐靠緣分，我開爐靠地脈。都不太可靠。」', '「天階丹成，山會響一聲。我守爐四十年，聽過九次。」'] }
+    guild: { n: '沈百味', title: '青州城・丹師公會分會長', look: 'man,stocky,ochre,bun,fan', idle: ['「凡、黃、玄、地、天，五品五塊牌。青州城裡掛得起地品的，一隻手數得完。」', '「行情一刻三變，手裡有丹，心裡不慌。」'] },
+    zong: { n: '竹九齡', title: '碧竹丹宗宗主', look: 'man,old,white,topknot,staff', idle: ['「赤爐師弟開爐靠緣分，我開爐靠地脈。都不太可靠。」', '「天階丹成，山會響一聲。我守爐四十年，聽過九次。」'] }
   };
   const spot = id => {
     const v = V[id], m = MEN[id]; if (m.p) return m.p;

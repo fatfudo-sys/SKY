@@ -398,7 +398,7 @@
     if (!NPC.it && pf && pf.addInteractable) NPC.it = pf.addInteractable({ id: 'bond', x: 0, y: 0, z: 0, r: 2.8, prio: 1.5, off: true, label: '交談', onInteract: () => talk(home()) });
     const want = place(), key = want.x + ',' + want.z + '|' + look();
     if (key !== NPC.key) { const s = spot(want.x, want.z); NPC.x = s.x; NPC.z = s.z; NPC.y = gY(s.x, s.z); NPC.key = key; if (NPC.fig) { rm(NPC.fig); NPC.fig = null; } }
-    const near = hyp(p.x - NPC.x, p.z - NPC.z) < 110, show = near && !(DU.on && busy());
+    const near = hyp(p.x - NPC.x, p.z - NPC.z) < 110, show = near && !(DU.on && busy()) && !(XX.lovers && XX.lovers.home && XX.lovers.home(NAME()));
     if (show && !NPC.fig) NPC.fig = mk({ look: look(), x: NPC.x, y: NPC.y, z: NPC.z, yaw: 0, who: NAME(), name: NAME() });
     else if (!show && NPC.fig) { rm(NPC.fig); NPC.fig = null; }
     if (NPC.fig) { const d = hyp(p.x - NPC.x, p.z - NPC.z); if (d < 8) NPC.fig.yaw = Math.atan2(p.x - NPC.x, p.z - NPC.z); }

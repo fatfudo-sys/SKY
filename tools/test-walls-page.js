@@ -47,6 +47,7 @@ AREAS.tower = [400, -20, 440, 20]; for (const [n, x, z] of [['mjMu', 430, 430], 
 AREAS.rest = [688, -212, 1712, 812];   // 平原其餘（村落、道路、橋）
 AREAS.route = [-300, -300, 230, 260];
 AREAS.homeDi = [-138, 74, -100, 104];   // 藏經塔西邊的杏雲山院
+AREAS.homeTian = [42, 30, 98, 78];      // 攬月雲庭：三座小峰、石橋與月門
 function roofs(area, n) {   // 屋頂上的起點（御劍落得到的地方）
   const [x0, z0, x1, z1] = AREAS[area], out = [];
   for (let t = 0; t < n * 80 && out.length < n; t++) { const x = U(x0, x1), z = U(z0, z1), h = hAt(x, z), g = SOL.ground(x, z, h + 60); if (g == null || g < h + 2.2 || SOL.blocked(x, z, g, .3) || !sky(x, g + .6, z)) continue; out.push({ x, z, y: g, yaw: U(0, PI * 2) }); }

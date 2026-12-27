@@ -20,14 +20,14 @@
 | `src/xx/99-rv-over.js` | 住處總覽的「今天的院子」 |
 | `src/xx/99-rv-live.js` | 靈獸、傀儡、客人走著互相讓路 |
 | `src/xx/99-rv-keep.js` | 搬家、擴地後被新房子壓到的田與設施，進門時換個位子擺回去 |
-| `tools/test-home.mjs`、`tools/home-saves.json` | 家園流程測試與五份舊存檔 |
+| `tools/test-home.mjs`、`tools/home-saves.json` | 家園流程測試與九份舊存檔 |
 
 自己的模組檔名排在 `99-rn-home-3-ui.js` 之後，或把登記寫在 `XX.onReady` 裡。
 
 ## 現在有什麼
 
-- 住得進去的有四階（地階見 [home-earth.md](home-earth.md)）：小鎮木屋（`shen-home`，16 公尺）、黃階雲棲小院（`home-huang`，20 → 24）、玄階聽竹別院（`home-xuan`，26 → 32）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
-- 天階只有資料，還沒有房間。第 27 回（內門）起住地階，親傳目前也住地階。
+- 住得進去的有五階（地階見 [home-earth.md](home-earth.md)）：小鎮木屋（`shen-home`，16 公尺）、黃階雲棲小院（`home-huang`，20 → 24）、玄階聽竹別院（`home-xuan`，26 → 32）。木屋裡外 77 件東西都是玩家的，可以搬、轉、收；門、柵門、藤蔓、動物屬於房間。
+- 天階「攬月雲庭」（`home-tian`，48 → 54 → 60，見 [home-heaven.md](home-heaven.md)）：第 27 回（內門）起住地階，完成第一章、拜入師門（第 31 回起）住天階。
 - 設施十四種都有等級、花費與說明。玄階以前能蓋的都有樣子與升級畫面。
 - 庫房的貨物（收成）有存取函式，還沒有面板；家具在佈置模式的「收納」分類裡看得到。
 
@@ -102,7 +102,7 @@
 
 ## 測試
 
-`node tools/test-home.mjs --file 建好的.html [--only 部分]`，有錯時結束碼 1。部分：`ranks`（小屋、黃、玄、內門、親傳五份舊存檔各讀一次、搬家、存、再讀）、`build`（從空的地階把十四種設施全蓋起來）、`canal`、`crowd`（兩種大小各走幾分鐘：不穿牆、不瞬移、很少重疊）、`place`、`away`（離開八小時、三天、時鐘往回調）、`over`、`deeds`、`samples`、`boot`（真的重開網頁兩次，慢）。讀檔平常走 `saveModeChanged` 重讀，不重開網頁；`--hard 1` 每次都重開。手把的部分在 `tools/test-pad.mjs --only home`。
+`node tools/test-home.mjs --file 建好的.html [--only 部分]`，有錯時結束碼 1。部分：`ranks`（九份舊存檔各讀一次、搬家、存、再讀：小屋、黃、玄、內門、親傳，加上 `a5_*` 四份——玄階、地階、住在地階已是親傳、等著擴地——都有道侶、傀儡、靈獸）、`build`（從空的地階把十四種設施全蓋起來）、`canal`、`crowd`（兩種大小各走幾分鐘：不穿牆、不瞬移、很少重疊）、`place`、`away`（離開八小時、三天、時鐘往回調）、`over`、`deeds`、`samples`、`house`（天階整座院子：四具傀儡、八隻靈獸、四位客人、道侶一起走動，佈置、夜裡、總覽、離開八小時與三天、遠端收成、重開網頁）、`tian`、`boot`（真的重開網頁兩次，慢）。讀檔平常走 `saveModeChanged` 重讀，不重開網頁；`--hard 1` 每次都重開。手把的部分在 `tools/test-pad.mjs --only home`。
 
 `tools/home-saves.json` 是用上一版遊戲玩出來的存檔，存檔格式改了也不要重做，要讓它們照樣讀得進來。
 

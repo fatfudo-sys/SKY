@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), PI = Math.PI;
 // 種子：x, z（世界）或 spot（青州地點）；y 給浮空場地。從種子沿著走得到的格子擴散。
 const AREAS = {
   hall: { n: '雲夢宗大殿', seeds: [[0, -14], [0, 26], [30, -20], [-30, 0]], r: 60 }, sect: { n: '雲夢宗各處', seeds: [[106, 10], [-37, -3], [31, -31], [-82, 24], [60, 60]], r: 40 },
-  homeDi: { n: '杏雲山院門外', seeds: [[-117.5, 80], [-104, 75.2], [-90, 78]], r: 24 }, tianti: { n: '登仙階', seeds: [[-66, -158], [-19, -113], [0, -58]], r: 45 }, town: { n: '青溪鎮', seeds: [[0, -226], [13, -256], [22, -262], [-20, -250]], r: 60 },
+  homeTian: { n: '攬月雲庭門外', seeds: [[88, 53], [87, 60], [90, 46]], r: 24 }, homeDi: { n: '杏雲山院門外', seeds: [[-117.5, 80], [-104, 75.2], [-90, 78]], r: 24 }, tianti: { n: '登仙階', seeds: [[-66, -158], [-19, -113], [0, -58]], r: 45 }, town: { n: '青溪鎮', seeds: [[0, -226], [13, -256], [22, -262], [-20, -250]], r: 60 },
   qz_city: { n: '青州城', spot: 'qz_city', off: [[0, 0], [40, 0], [-40, 20], [90, 20], [0, 60], [0, -60]], r: 75 }, qz_market: { n: '青溪坊市', spot: 'qz_market', off: [[0, 0], [0, 30], [0, -30]], r: 45 },
   qz_ziyun: { n: '紫雲主脈', spot: 'qz_ziyun', r: 40 }, qz_ziyun_foot: { n: '紫雲外麓', spot: 'qz_ziyun_foot', r: 45 },
   qz_grotto_bixia: { n: '碧霞洞', spot: 'qz_grotto_bixia', cave: 1 }, qz_bone_cave: { n: '白骨洞', spot: 'qz_bone_cave', cave: 1 }, qz_mine: { n: '黑風礦場', spot: 'qz_mine', r: 50, mine: 1 }, qz_grotto_sword: { n: '劍廬洞府', spot: 'qz_grotto_sword', r: 32 },

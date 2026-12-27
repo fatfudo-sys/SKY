@@ -222,7 +222,7 @@ function afterLevels(ups, t) {
   if (ups > 0) {
     PL.hp = PL.hpMax; PL.mp = PL.mpMax; if (PL.spMax > 0) PL.sp = PL.spMax;
     const tr = S[t], R = RT[tr.r], b = bandOf(tr.r, tr.lv), txt = R.name + ' ' + tr.lv + ' 級';
-    try { if (C.fxLevelUp) C.fxLevelUp(b.from === tr.lv); } catch (e) { XX.logErr('realm.fx', e); }
+    try { if (C.fxLevelUp && !(XX.shifu && XX.shifu.rite && XX.shifu.rite.on)) C.fxLevelUp(b.from === tr.lv); } catch (e) { XX.logErr('realm.fx', e); }
     if (b.from === tr.lv && tr.lv > 1) banner(b.name, txt); else toast('修為精進・' + txt);
     lifeFloat();
   }
@@ -384,7 +384,7 @@ function lifespan() { const L = lifeParts(); return L.m + L.i; }
 let lifeShown = 0;
 function lifeFloat() {                             // float 「壽元 +N」 when the immortal track added years (T4, 煉氣 level-ups)
   const n = lifespan(), d = n - lifeShown; lifeShown = n;
-  if (d > 0 && S.i) { const b = PB(); if (b) { try { XX.ui.floatText(b.x, b.y + 2.7, b.z, '壽元 +' + d, '#bfe8c8', .95); } catch (e) { /* hud */ } } }
+  if (d >= .5 && S.i) { const b = PB(); if (b) { try { XX.ui.floatText(b.x, b.y + 2.7, b.z, '壽元 +' + Math.round(d), '#bfe8c8', .95); } catch (e) { /* hud */ } } }
 }
 // [STEP 3] the 境界 panel's 修持 meters (§8.2); UI only (allocates; never per frame)
 function meters() {

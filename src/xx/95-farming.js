@@ -207,8 +207,11 @@ function estimate(p, cropId, watered) { const c = CROPS[cropId]; if (!p || !c) r
 // =====================================================================================================
 // 4. 農事：都要人在田邊
 // =====================================================================================================
+// 天階：人在外頭也能收、種、澆自家的田（遠端）。收成直接進庫房，放不下的才進行囊
+const atHome = () => { const H = HM(); return !!(H && H.isHome && H.isHome()); }, farOk = () => { const H = HM(); return !!(H && H.tier && H.tier().no >= 4) && !(XX.player && XX.player.dead); }, remote = z => z === 'home' && !atHome() && farOk();
+function toStore(id, n, v) { const S_ = HM().store, k = v ? XX.vr.keyOf(v) : '0', a = S_.add(id, n, 1, k !== '0' && (!XX.vr.allow || XX.vr.allow(id, k)) ? { [k]: n } : undefined); if (a < n) TL.give(id, n - a, v); }
 function onSite(p) {
-  const H = HM(), IN = XX.interior; if (p.home) return !!(H && H.isHome && H.isHome()); if (IN && IN.active) return false; const P = S.player; return Math.hypot(p.x - P.x, p.z - P.z) < cfg.near;
+  const IN = XX.interior; if (p.home) return atHome() || farOk(); if (IN && IN.active) return false; const P = S.player; return Math.hypot(p.x - P.x, p.z - P.z) < cfg.near;
 }
 const away = () => { toast('人不在田邊，只能看看'); return { ok: false, reason: 'away' }; };
 const gardenSite = z => PLOTS.some(p => p.zone === z && onSite(p));
@@ -216,7 +219,7 @@ const gardenSite = z => PLOTS.some(p => p.zone === z && onSite(p));
 function posOf(p) { if (!p.home) return { x: p.x, y: safeY(p.x, p.z), z: p.z }; const IN = XX.interior, o = HM().byUid(p.uid); if (!o) return null; const w = IN.toWorld(o.x, o.z); return { x: w[0], y: IN.O[1] + o.y, z: w[1] }; }
 const changed = () => { syncFigures(); XX.emit('farmChange'); };
 const fx = (p, act, el) => { if (p.home) return; try { if (XX.xvfx && XX.xvfx.farmFx) XX.xvfx.farmFx(p, act, el); } catch (e) { /* fx */ } };
-const say = (p, t, col, s) => { const q = posOf(p); if (q) floatAt(q.x, q.y + 1.1, q.z, t, col, s || .9); };
+const say = (p, t, col, s) => { if (p.home && !atHome()) return; const q = posOf(p); if (q) floatAt(q.x, q.y + 1.1, q.z, t, col, s || .9); };
 
 function buySeed(cropId, qty) {
   qty = Math.max(1, qty | 0 || 1); const c = CROPS[cropId]; if (!c) return { ok: false, reason: 'not_found' }; const cost = c.seedCost * qty;
@@ -278,7 +281,7 @@ function reap(p, o) {      // 收一塊（不說話）。o：{ puppet 傀儡代�
   const st = cropOf(p), c = CROPS[st.crop], wg = WG(), rlm = RLM(), rel = relOf(c.el, p.el), X = p.home ? HX : p.x, Z = p.home ? HZ : p.z, D = day();
   const qB = .05 * (p.tier - 1) + (rel.qualBonus || 0) + (st.fertilized ? .12 : 0) + (st.watered ? .04 : 0); let q = QT[0];
   if (wg && wg.rollQuality) { q = wg.rollQuality(undefined, X, Z) || q; if (qB >= .12 && q.tier < 3 && Math.random() < Math.min(.5, qB)) q = QT[Math.min(3, q.tier + 1)]; }
-  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)), give = o && o.give || TL.give; give(c.id, qty, q.tier);
+  const qty = Math.max(1, c.qty[0] + Math.floor(Math.random() * (c.qty[1] - c.qty[0] + 1)) + (rel.qtyBonus || 0) + (p.tier >= 3 || p.tier === 2 && Math.random() < .45 ? 1 : 0) + (q.tier === 3 ? 1 : 0) + (Math.random() < beastV(p, 'peck') ? 1 : 0)), give = o && o.give || (p.home && !atHome() ? toStore : TL.give); give(c.id, qty, q.tier);
   const seedRet = Math.random() < seedBack(p, st); if (seedRet) give(c.seed, 1, 0);
   const dk = o && o.puppet ? 'ph' : 'h', k = ((D[dk] | 0) < cfg.full ? 1 : cfg.over) * (o && o.puppet ? .5 : 1), xp = Math.max(1, Math.round(Math.max(6, c.xp * (.8 + POW[p.tier] * .25) * q.mult) * k)); D[dk] = (D[dk] | 0) + 1;      // 傀儡收的另外數，不吃掉主人今天的份
   if (rlm && rlm.gain) { const tr = rlm.hasImmortal && rlm.hasImmortal() && rlm.state && rlm.state().focus === 'i' ? 'i' : 'm'; try { rlm.gain(xp, tr); } catch (e) { /* realm */ } }
@@ -293,7 +296,7 @@ function puppetSow(p, id, o) { const c = CROPS[id]; if (!c || cropOf(p) || c.tie
 function reapAll(L, o) {
   const R = L.map(p => reap(p, o)); if (!R.length) return R; const G = {}; let xp = 0, sd = 0, ov = 0, hm = 0; for (const r of R) { G[r.cropId] = (G[r.cropId] | 0) + r.qty; xp += r.xp; sd += r.seedRet ? 1 : 0; ov |= r.over ? 1 : 0; }
   for (const p of L) hm |= p.home | 0; saveState(); if (hm) HM().save(); changed();
-  toast((R.length > 1 ? '收成 ' + R.length + ' 塊：' : '收成：') + Object.keys(G).map(id => CROPS[id].name + ' ×' + G[id]).join('、') + (R.length === 1 && R[0].quality !== 'common' ? '（' + R[0].label + '）' : '') + (sd ? '・留種 ×' + sd : '') + '・修為 +' + xp + (ov ? '（今日採收已多，修為三成）' : '')); return R;
+  toast((R.length > 1 ? '收成 ' + R.length + ' 塊：' : '收成：') + Object.keys(G).map(id => CROPS[id].name + ' ×' + G[id]).join('、') + (R.length === 1 && R[0].quality !== 'common' ? '（' + R[0].label + '）' : '') + (sd ? '・留種 ×' + sd : '') + '・修為 +' + xp + (ov ? '（今日採收已多，修為三成）' : '') + (hm && !atHome() ? '・送進庫房' : '')); return R;
 }
 function harvest(plotId) {
   const p = plotById(plotId), pr = p && progress(p); if (!pr) return { ok: false, reason: 'empty' }; if (!onSite(p)) return away();
@@ -370,7 +373,7 @@ XX.farm = {
   plots: PLOTS, POW, CROPS, OUT_N, crops: CROPS, list: CROP_LIST, zones: ZONES, order: ZONE_ORDER, GRADE, cfg, sel: '',
   get state() { return SF; },
   canUsePlot, unlockPlot, buySeed, buyFert, plant, plantMany, emptyIn, canSow, dryIn, waterAll, saveState, changed, deliver, water,
-  shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, tend, pickSeed, onSite, gardenSite, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
+  shown: () => ZONE_ORDER.filter(z => z === 'home' || PLOTS.some(p => p.zone === z && !SF.moved[p.id])), fertilize, progress, estimate, harvest, harvestAll, ripe, ripeIn, hint, act, tend, pickSeed, onSite, gardenSite, remote, atHome, posOf, plotById, cropOf, season, price, sold, buyLimit, dayHarvests: () => day().h, seedBack: p => seedBack(p, {}),
   fmt: fmtSec, elLabel, elColor, elRgb: elColRgb, rel: relOf, isRipe, stageOf, needOf, now, step, sync: () => syncHome(true), rateOf: rateNow,
   auto: null, advance, reap: puppetReap, sowFor: puppetSow, mostOf, seedN: c => TL.has(c.seed) | 0,
   advanceTimeForTest, open, close, toggle, load: () => { loadState(); syncHome(true); },
