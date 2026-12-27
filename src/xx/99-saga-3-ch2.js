@@ -12,7 +12,7 @@ Object.assign(look, {
   畫皮使: ['幽冥血魔殿・四使之一', 'man,young,black,red,mask,fan', 'mu'], 馮岩: ['黑煞門・護礦使', 'man,stocky,black,headband,sabre', 'jw'], 骨面人: ['陰煞谷・巡洞', 'man,black,mask,staff', 'mu'], 守閣老僕: ['藏經塔雜役', 'man,old,grey,robe']
 });
 Object.assign(res, {
-  田老漢: { title: '東郊佃農', look: look.田老漢[1], at: 'farm1', idle: ['「道長，喝碗水再走。井水甜著呢。」', '「地是不騙人的。你給它幾分力，它還你幾分糧。」'], when: (f, z) => z.m >= 1 },
+  田老漢: { title: '東郊佃農', look: look.田老漢[1], at: 'farm1', idle: ['「道長，喝碗水再走。井水甜著呢。」', '「地是不騙人的。你給它幾分力，它還你幾分糧。」', '「南邊那一大片稻、北坡那幾層梯田，都是老輩人一鋤一鋤開的。田埂上的靈草，道長看得上就採去。」'], when: (f, z) => z.m >= 1 },
   孟獵戶: { title: '林口獵戶', look: look.孟獵戶[1], at: 'forest_edge', idle: ['「林子裡的規矩：不打帶崽的，不砍帶紅繩的。」', '「夜裡聽見有人喊你名字，別應。」'], when: (f, z) => z.m >= 2 },
   礦頭老耿: { title: '黑風礦工頭', look: look.礦頭老耿[1], at: 'sheds', idle: ['「下井一盞燈，出井一條命。燈滅了就往回跑，別回頭。」'], when: (f, z) => z.m >= 4 },
   漁婆: { title: '鏡湖漁家', look: look.漁婆[1], at: 'lake_south', idle: ['「湖面平的時候才要小心，浪都在底下呢。」', '「今早打了三條魚，放了兩條。留一條夠吃了。」'], when: (f, z) => z.m >= 5 },
