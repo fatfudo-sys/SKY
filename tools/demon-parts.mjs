@@ -124,7 +124,7 @@ if(C.list.some(a=>ES.list.includes(a)||(XX.colliders||[]).includes(a)))bad.push(
 /* 第三章後只剩殿上的人 */A.force=1;go(-10,0,80);await run(3);T();{const g={};for(const a of C.list)if(a.fk>.5)g[a.q.g]=(g[a.q.g]||0)+1;o.after=g;if(g.wall||g.stair||g.beat||!g.keep)bad.push(['第三章後的人影',g])}
 /* 句子：沒有不該有的字，每種敵手都有 */const all=JSON.stringify(O.lines);if(/雲守拙|天魔神教|逆天|[a-z]{4,}\s[a-z]/.test(all.replace(/"\w+":/g,'')))bad.push('句子裡有不該有的字');for(const q of V.list)if(!/hound/.test(q.kind)&&!(O.lines.idle[q.kind]&&O.lines.after[q.kind]&&O.lines.spot[q.kind]))bad.push(['沒有句子',q.kind]);
 /* 操練的喝聲跟著拍子；敵手發現人會喊 */A.force=0;XX.debug.setTod(11);V.force=1;ES.tune.spawner=true;for(const q of V.list)q.dead=-1e9;go(200,0,80);await run(1);go(-8,-28,80);for(const e of ES.list)e.passive=true;const s0=O.plays.shout||0;for(let i=0;i<14;i++){await run(1);for(const e of ES.list)e.passive=true}o.shout=(O.plays.shout||0)-s0;if(o.shout<3||o.shout>7)bad.push(['喝聲次數',o.shout]);const n0=O.said;for(const e of ES.list)e.passive=false;go(-20,-46,80);await run(7);o.said=O.said-n0;o.last=O.last;if(!o.said)bad.push('沒有人出聲');
-/* 換了主持者：鏡像沒有崗位號碼也認得回來，不會多生 */const before=V.live.length;for(const e of V.live)e.postI=-1;await run(1.2);if(V.live.some(e=>e.postI<0)||V.live.length>before)bad.push(['認不回崗位',before,V.live.length]);
+/* 換了主持者：鏡像沒有崗位號碼也認得回來，不會多生 */const before=V.live.length;for(const e of V.live)e.postI=-1;for(const q of V.list)q.ip=undefined;const E0=XX.debug.errors().length;await run(3);if(XX.debug.errors().length>E0)bad.push(['接手後出錯',XX.debug.errors().slice(E0)]);if(V.live.some(e=>e.postI<0)||V.live.length>before)bad.push(['認不回崗位',before,V.live.length]);
 ES.clear();V.force=0;ES.tune.spawner=false;A.force=undefined;XX.setQuality(q0);return {bad:bad.slice(0,20),o};
 }],
 ];
