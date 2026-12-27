@@ -8,7 +8,7 @@
   const FL = L.falls.map((F, i) => {
     const H = F.top - F.h, lz = -F.back + 4.0, yL = H + .12, W = i ? 2.5 : 3.0;
     const w = (z, y) => { const p = Z.W(F.d - z, F.s); return [p[0], F.h + Z.OY + y, p[1]]; }, lip = w(lz + .1, yL), foot = w(lz + 2.6, 0), a = Z.W(F.d, F.s), e = Z.W(F.d - 1, F.s);
-    Z.lamp(F.d, F.s, F.h, 0, 1.6, lz + 4.2, { R: 7, k: .16, h: 0, c: [1, .16, .08] });
+    Z.lamp(F.d, F.s, F.h, 0, 1.6, lz + 4.2, { R: 7, k: .035, h: 0, c: [1, .16, .08] });      // 要很弱：光池把水身當灰石來照，稍強瀑腳就像霓虹燈
     return { lip, foot, dir: [e[0] - a[0], e[1] - a[1]], W, H: yL, pool: [a[0], F.h + Z.OY + .02, a[1], F.r + 1.1], sd: i * 3.7 + 1.3, reach: 2.5 };
   });
   if (!WT || !WT.LIGHT) return;
@@ -30,13 +30,13 @@ void main(){float t=vU.y,v=clamp((uA.y-vPos.y)/uB.x,0.,1.),x=vU.z,e=uTime-t,m=vU
  float h=(A.z-.5)*.90+(B.z-.5)*.85*(.35+.65*br)+(D.z-.5)*.50*br;
  float ax=abs(x)+.10*br+((A.z-.5)*.40+(B.z-.5)*.34+(D.z-.5)*.20)*br,bk=vL<.5?.62+h*.55*br:vL<1.5?.16+h*1.35*br+(1.-br)*.34+.22*(1.-ax):-.34+h*1.8*br+lg*.40+ft*.26;
  float cv=min(bk,(.93-ax)*2.4),al=smoothstep(.0,vL<.5?.30:.18,cv)*(1.-smoothstep(.90,1.,abs(x)))*smoothstep(0.,.012,v+.004)*(1.-.75*smoothstep(.965,1.,v));if(al<.12)discard;
- float th=clamp(bk*.8+(1.-ax)*.45,0.,1.),fo=clamp(smoothstep(.18,.62,h+(D.z-.5)*.35+(B.z-.5)*.2+lg*.36+ft*.24+(vL>1.5?.10:0.))*br,0.,1.)*(vL<.5?.5:1.);
+ float th=clamp(bk*.8+(1.-ax)*.45,0.,1.),fo=clamp(smoothstep(.18,.62,h+(D.z-.5)*.35+(B.z-.5)*.2+lg*.36+ft*.13+(vL>1.5?.10:0.))*br,0.,1.)*(vL<.5?.5:1.);
  vec3 r=vec3(-uB.w,0.,uB.z),V=normalize(uCam-vPos),N=normalize(vN);if(dot(N,V)<0.)N=-N;
- vec3 n=normalize(N-r*(A.x*1.0+B.x*2.6+D.x*3.4*br)*.17+vec3(0.,1.,0.)*(A.y*.5+B.y*.8+D.y*.7*br)*.32);
- vec3 al0=mix(mix(vec3(.0265,.0010,.0012),vec3(.0085,.0004,.0006),th),vec3(.078,.0088,.0075),fo*fo*.9)*clamp(.70+h*1.25+(D.z-.5)*.75*br,.18,1.45);
+ vec3 n=normalize(N-r*(A.x*1.0+B.x*2.8+D.x*5.2*br)*.17+vec3(0.,1.,0.)*(A.y*.5+B.y*.9+D.y*1.2*br)*.32);
+ vec3 al0=mix(mix(vec3(.0205,.0008,.0010),vec3(.0075,.0004,.0006),th),vec3(.064,.0076,.0066),fo*fo*.9)*clamp(.66+h*1.15+(D.z-.5)*1.5*br+(B.z-.5)*.5*br,.16,1.5);
  float wr=clamp(dot(n,uL)*.62+.38,0.,1.),F=.03+.20*pow(1.-clamp(dot(n,V),0.,1.),4.);
- vec3 col=al0*(wSun()*wr+wAmb(n.y)*1.05);col+=al0*vec3(1.,.14,.09)*uNt*(.060+.060*ft+.035*lg);
- vec3 q=reflect(-V,n);float gl=pow(max(dot(normalize(V+uL),n),0.),90.);col+=(wSun()*gl*.20+mix(uHor*uHor,uZen*uZen,clamp(q.y,0.,1.))*F*.38)*vec3(1.,.34,.30)*(1.-fo*.7);o=vec4(fog(sqrt(col),vPos),al);}`;
+ vec3 col=al0*(wSun()*wr+wAmb(n.y)*1.05)*(1.-.45*uNt);col+=al0*vec3(1.,.14,.09)*uNt*(.042+.008*ft+.014*lg);
+ vec3 q=reflect(-V,n);float gl=pow(max(dot(normalize(V+uL),n),0.),90.);col+=(wSun()*gl*.30+mix(uHor*uHor,uZen*uZen,clamp(q.y,0.,1.))*F*.38)*vec3(1.,.34,.30)*(1.-fo*.7);o=vec4(fog(sqrt(col),vPos),al);}`;
   const PV = `uniform vec4 uA;uniform vec4 uB;out vec3 vPos;out vec2 vQ;void main(){int i=gl_VertexID/3,k=gl_VertexID%3;float a=(float(i)+(k==2?1.:0.))/28.*6.2831853,r=k==0?0.:uA.w*1.1;vQ=vec2(cos(a),sin(a))*r;vPos=vec3(uA.x+vQ.x,uA.y,uA.z+vQ.y);gl_Position=uVP*vec4(vPos,1.);}`;
   const PF = `in vec3 vPos;in vec2 vQ;out vec4 o;uniform vec4 uA;uniform vec4 uB;uniform float uNt;
 ${WT ? WT.LIGHT : ''}
