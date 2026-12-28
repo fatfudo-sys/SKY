@@ -29,6 +29,7 @@ function tools() {
   T.step = (sec, f) => { const n = Math.round(sec * 30); for (let i = 0; i < n; i++) { T.pin(); XX.debug.step(1, 1 / 30); if (f && f(i / 30) === false) return i / 30; } return sec; };
   T.rest = () => new Promise(r => setTimeout(r, 5));
   T.go = async (x, z, y, n) => { I.stop(); XX.debug.clearEnemies(); XX.enemySys.tune.spawner = false; if (y != null) XX.teleport(x, z, 0, y); else XX.debug.tp(x, z, 0); XX.debug.setTod(10); PL.hp = PL.hpMax; for (let i = 0; i < (n || 14); i++) { T.step(.5); T.draw(1); await T.rest(); } I.stop(); I._.reset(); };
+  if (XX.hdTiger) XX.hdTiger.on = false;      // 山君尋子有自己的測試；這裡只看小妖物
   T.home = p => p === 'town' ? T.go(1, -262) : T.go(-12, -14);
   // start and wait for the monsters to be there: '' or the reason
   T.begin = (p, o) => { I.stop(); I._.reset(); const r = I.start(p, o); if (r) return r; T.toast = 0; T.step(41, () => I.ev && I.ev.st === 'plan'); return I.ev ? '' : 'no way in'; };
