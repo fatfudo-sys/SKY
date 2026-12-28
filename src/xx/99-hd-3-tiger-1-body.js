@@ -15,7 +15,7 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
 // 霜脊山君 — 灰褐的底、焦褐的紋，背脊一路霜白；右肩三道舊爪疤，左耳缺一角，頸毛又厚又亂
 // ===============================================================================================================
 {
-  const COL = { base: [.625, .425, .245], deep: [.430, .285, .170], pale: [.760, .625, .455], white: [.880, .855, .805], black: [.070, .046, .038], wild: 1.15 };
+  const COL = { base: [.625, .425, .245], deep: [.430, .285, .170], pale: [.760, .625, .455], white: [.880, .855, .805], black: [.115, .076, .056], wild: 1.15 };
   const body = b => {
     TG.body(b); b.xf(T0, TS, null, () => {
       b.with({ res: .017, k: .06, tag: 'neck' }, () => { b.ell('neck', [0, .79, .545], [.195, .190, .135], { rot: [-.35, 0, 0], tag: 'ruff' }); b.ell('chest', [0, .985, .30], [.070, .050, .17], { tag: 'mane' }); });
@@ -35,8 +35,8 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
     if (hd > .3) { v.mix([.80, .80, .79], sst(1.0, 1.04, y) * n * .35 * hd); v.mix([.80, .79, .77], v.w('cheek') * sst(.10, .14, x) * .4); }
     // 舊疤：右肩三道，右眼下一道，都不長毛
     if (s < 0) {
-      let k = 0; if (v.w('shoulder') + v.w('ribs') + v.w('neck') > .2 && x > .10) for (let i = 0; i < 3; i++) k = max(k, slash(y, z, [.90 - i * .030, .46 - i * .085], [.615 - i * .010, .33 - i * .080], .0175)); if (hd > .4 && z > .86) k = max(k, slash(y, x, [.990, .078], [.905, .034], .0055) * .9);
-      if (k > .02) { v.mix([.72, .49, .42], k * .95); v.pat *= 1 - k; v.fur *= 1 - k * .97; v.tip *= 1 - k; v.rough = lerp(v.rough || .7, .45, k); }
+      let k = 0; if (v.w('shoulder') + v.w('ribs') + v.w('neck') > .2 && x > .10) for (let i = 0; i < 3; i++) k = max(k, slash(y, z, [.90 - i * .030, .46 - i * .085], [.615 - i * .010, .33 - i * .080], .0115)); if (hd > .4 && z > .86) k = max(k, slash(y, x, [.990, .078], [.905, .034], .0055) * .9);
+      if (k > .02) { v.mix([.56, .41, .33], k * .85); v.pat *= 1 - k; v.fur *= 1 - k * .97; v.tip *= 1 - k; v.rough = lerp(v.rough || .7, .45, k); }
     }
   };
   // 平和的姿勢
@@ -45,7 +45,7 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
     tris: [24000, 7200, 1400], furMax: .13, body, coat, tipCol: [.92, .93, .94], tipAmt: .34, sheen: .75, strand: 1.25, wet: .25, aoR: .12, thinR: .03, resK: 1.5, keep: TG.keep,
     pose(r, A, e) { if (e.be) { r.rot(r.B.neck, .16, 0, 0); r.rot(r.B.head, -.10, 0, 0); K.quad(r, A, e, G); } else TG.pose(r, A, e); }
   }),
-  act: { nuzzle: { fn(b, g, t) { g.hd = 1.0; g.hy = .22 * sin(t * 1.3); g.hr = .30 * sin(t * 1.05); g.eye = .6; g.ear = .3; g.reach = .5 + .4 * sin(t * 1.3); g.tu = .25; } }, watch: { fn(b, g, t) { g.sit = 1; g.hy = .25 * sin(t * .5); g.ear = .4; } }, recline: { fn(b, g, t) { g.lie = 1; g.hy = .3 * sin(t * .4); g.ear = .2; g.tw = .15; } }, call: { fn(b, g, t) { const u = sst(0, .7, t) * sst(3.4, 2.6, t); g.hp = -.45 * u; g.jaw = .75 * u; g.ear = -.4 * u; } }, fall: { fn(b, g, t) { g.lie = 1; g.hp = .25; g.ear = -.5; g.hy = .1 * sin(t); g.puff = .5 + .5 * sin(t * 4); } } },
+  act: { nuzzle: { fn(b, g, t) { g.bow = .40; g.hd = 1.0; g.hy = .22 * sin(t * 1.3); g.hr = .30 * sin(t * 1.05); g.eye = .6; g.ear = .3; g.reach = .5 + .4 * sin(t * 1.3); g.tu = .25; } }, watch: { fn(b, g, t) { g.sit = 1; g.hy = .25 * sin(t * .5); g.ear = .4; } }, recline: { fn(b, g, t) { g.lie = 1; g.hy = .3 * sin(t * .4); g.ear = .2; g.tw = .15; } }, call: { fn(b, g, t) { const u = sst(0, .7, t) * sst(3.4, 2.6, t); g.hp = -.45 * u; g.jaw = .75 * u; g.ear = -.4 * u; } }, fall: { fn(b, g, t) { g.lie = 1; g.hp = .25; g.ear = -.5; g.hy = .1 * sin(t); g.puff = .5 + .5 * sin(t * 4); } } },
   idle: [['glance', 3, 3], ['sniff', 2, 3], ['yawn', .6, 1.8]], frame: { size: 3, y: .9 } });
   off('hd_frost_tiger');
 }
@@ -106,7 +106,7 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
       shy: { fn(b, g, t) { g.lie = .8; g.sq = .5; g.ear = -.9; g.hp = .1; g.hy = .12 * sin(t * 1.1); g.tw = .1; g.neck = -.6; } },
       mew: { once: true, dur: 1.3, fn(b, g, t) { const u = sst(0, .2, t) * sst(1.2, .8, t); g.hp = -.35 * u; g.jaw = .9 * u; g.ear = .4; g.sit = b.rest === 'shy' ? 0 : .0; } },
       stumble: { once: true, dur: .9, fn(b, g, t) { const u = sst(0, .15, t) * sst(.9, .5, t); g.bow = u; g.lean = .22 * u; g.ear = -.3; g.eye = .7 * u; } },
-      cling: { fn(b, g, t) { g.lie = .35; g.eye = .55 + .3 * sin(t * .7); g.ear = -.1; g.smile = .7; g.hy = .15 * sin(t * .8); g.tw = .2; } },
+      cling: { fn(b, g, t) { g.lie = .95; g.curl = 0; g.eye = .55 + .3 * sin(t * .7); g.ear = -.1; g.smile = .7; g.hy = .15 * sin(t * .8); g.tw = .2; } },
       rub: { fn(b, g, t) { g.hr = .35 * sin(t * 2.1); g.hp = -.30; g.lean = .16 * sin(t * 2.1); g.eye = .85; g.smile = 1; g.tu = .7; g.tw = .4; g.neck = .5; } }
     }, idle: [['glance', 2, 2.2], ['tilt', 2, 1.6], ['sniff', 2, 2.4], ['play', 1.4, 5], ['groom', 1, 3], ['rest', 2, 5], ['yawn', 1, 1.7], ['shake', .8, 1.2]], frame: { size: 1.2, y: .3 } });
   off('hd_tiger_cub');
