@@ -59,7 +59,9 @@ function jobTick(dt) {
 }
 
 // ================= 進出 =================
-MD.why = (dun, f, door) => { const F = MD.has(dun, f) ? MD.floor(dun, f) : null; if (!F) return '下面還沒有路'; const c = Math.floor(pow()); if (c < (F.minP || TU.minP)) return '修為還不夠：要 ' + (F.minP || TU.minP) + ' 級，你現在 ' + c + ' 級'; if (PL().dead) return '此刻動不了'; if (!K.on) return '四周還沒看清楚，稍等一下'; if (XX.enemySys.inCombat > 0 && !RUN) return '先把眼前的敵人打退'; if (S.horse && !RUN) return '先下馬'; return ''; };
+// 功力在畫面上的說法（和敵人頭上的一樣：築基 89 級）
+MD.rank = p => { try { return XX.realm.label(p).text || Math.floor(p) + ' 級'; } catch (e) { return Math.floor(p) + ' 級'; } };
+MD.why = (dun, f, door) => { const F = MD.has(dun, f) ? MD.floor(dun, f) : null; if (!F) return '下面還沒有路'; const need = F.minP || TU.minP; if (pow() < need) return '修為還不夠：要到' + MD.rank(need) + '，你現在是' + MD.rank(pow()); if (PL().dead) return '此刻動不了'; if (!K.on) return '四周還沒看清楚，稍等一下'; if (XX.enemySys.inCombat > 0 && !RUN) return '先把眼前的敵人打退'; if (S.horse && !RUN) return '先下馬'; return ''; };
 MD.enter = function (dun, f, o) {
   o = o || {}; if (job || MD.busy() && !RUN) return false; const w = o.force ? '' : MD.why(dun, f, o.door); if (w) { ui('toast', w); return false; }
   const F = MD.floor(dun, f), v = SV(F.dun), D = o.dif == null ? clamp(v.dif | 0, 0, DIF.length - 1) : o.dif; v.dif = D; put(v, F.dun); let s = null;
