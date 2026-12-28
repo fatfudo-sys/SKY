@@ -7,7 +7,7 @@ const LEAVE = t => ({ label: t || '離開', leave: true, act: () => null });
 // 實力提示：三句話以內。強很多的人也要知道裡面會跟著變硬
 UI.hint = (F, dif) => { const g = MD.gauge(), p = MD.power(F, 0), d = p - g.p; return '你是' + MD.rank(g.p) + '，下面的敵人約' + MD.rank(p) + '。' + (g.r > 2.5 ? '你的底子比同級的人厚得多，牠們也會跟著變硬、變重。' : d > 3 ? '他們比你強一截，先備好丹藥。' : '實力相當，看清地上的圈再動。') + (F.later && g.p < 34 ? '宜結丹後再來。' : ''); };
 UI.door = function (dun, f, door) {
-  const F = MD.floor(dun, f), D = F.dun, w = MD.why(dun, f, door), v = MD.save(D), at = v.at && v.at.out && !v.at.w && v.at.d === dun && v.at.f === f && v.at.door === door ? v.at : null, best = v.h[f], ch = [];
+  const F = MD.floor(dun, f), D = F.dun, w = MD.why(dun, f, door), v = MD.save(D), at = MD.sane(v.at) && v.at.out && !v.at.w && v.at.d === dun && v.at.f === f && v.at.door === door ? v.at : null, best = v.h[f], ch = [];
   if (at && !w) ch.push({ label: '接著上次走（' + DIF[at.dif].name + '）', pri: true, act: () => { MD.enter(dun, f, { dif: at.dif, deep: at.deep, door, resume: true }); return null; } });
   DIF.forEach((q, i) => ch.push({ label: q.name + (best != null && best >= i ? '（已過）' : ''), pri: !w && !at && i === Math.min(v.dif | 0, 2), disabled: !!w, reason: w || q.note, act: () => { MD.enter(dun, f, { dif: i, door }); return null; } }));
   if (!F.trial && !w && (!D.liftOk || D.liftOk(v))) for (const n of v.lamp) if (n !== f && MD.has(dun, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => UI.liftTo(dun, n, door) });
@@ -17,12 +17,12 @@ UI.liftTo = (dun, n, door) => { const F = MD.floor(dun, n), l = F.lamps.find(q =
 
 // ================= 裡面 =================
 UI.rest = function (l) {
-  if (!MD.restAt(l)) return; const T = MD.run, D = T.F.dun, v = MD.save(D), ch = [{ label: '繼續走', pri: true, leave: true, act: () => null }]; if (!T.F.trial && l.lift !== false && (!D.liftOk || D.liftOk(v))) for (const n of v.lamp) if (n !== T.F.f && MD.has(D.id, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => { MD.lift(n); return null; } });
-  ch.push({ label: '上去', act: () => { MD.leave('你回到了地面。'); return null; } }); talk({ id: 'modi', seal: '燈', name: l.name || '休息燈', title: T.F.name, instant: true, text: l.text || '燈火很小，但是暖的。氣力都回來了。\n倒下的話，會從這裡再站起來。', choices: ch });
+  if (!MD.restAt(l)) return; const T = MD.run, D = T.F.dun, v = MD.save(D), ch = [{ label: '繼續走', pri: true, leave: true, act: () => null }]; if (!T.F.trial && l.lift !== false && D.lift !== false && (!D.liftOk || D.liftOk(v))) for (const n of v.lamp) if (n !== T.F.f && MD.has(D.id, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => { MD.lift(n); return null; } });
+  ch.push({ label: MD.word('up', '上去'), act: () => { MD.leave(MD.word('left', '你回到了地面。')); return null; } }); talk({ id: 'modi', seal: MD.word('restSeal', '燈'), name: l.name || '休息燈', title: T.F.name, instant: true, text: l.text || '燈火很小，但是暖的。氣力都回來了。\n倒下的話，會從這裡再站起來。', choices: ch });
 };
-UI.exit = () => talk({ id: 'modi', seal: '井', name: '往上的路', title: MD.run.F.name, instant: true, text: MD.run.won ? '這一層已經走完了。要上去嗎？' : '要上去嗎？走過的路記著，下次可以接著走。', choices: [{ label: '上去', pri: true, act: () => { MD.leave('你回到了地面。'); return null; } }, LEAVE('再待一會')] });
+UI.exit = () => talk({ id: 'modi', seal: MD.word('seal', '井'), name: MD.word('exit', '往上的路'), title: MD.run.F.name, instant: true, text: MD.run.won ? MD.word('exitWon', '這一層已經走完了。要上去嗎？') : MD.word('exitText', '要上去嗎？走過的路記著，下次可以接著走。'), choices: [{ label: MD.word('up', '上去'), pri: true, act: () => { MD.leave(MD.word('left', '你回到了地面。')); return null; } }, LEAVE('再待一會')] });
 UI.down = function () {
-  const T = MD.run, D = T.F.dun, n = T.F.f + 1, has = MD.has(D.id, n) && !MD.floor(D.id, n).trial; if (!T.won) return XX.ui.toast('門還關著。');
+  const T = MD.run, D = T.F.dun, n = T.F.f + 1, has = MD.has(D.id, n) && !MD.floor(D.id, n).trial; if (!MD.canDown()) return XX.ui.toast('門還關著。'); if (D.words && has) return MD.enter(D.id, n, { dif: T.dif, deep: T.deep, door: T.door, force: true, sub: MD.word('downSub', '') });      // 有自己說法的地城：直接往下走，不問
   talk({ id: 'modi', seal: '井', name: '往下的樓梯', title: T.F.name, instant: true, text: has ? UI.hint(MD.floor(D.id, n)) : '樓梯只通到一半，再下去全是水聲。\n今天就走到這裡。', choices: (has ? [{ label: '往下走', pri: true, act: () => { MD.enter(D.id, n, { dif: T.dif, deep: T.deep, door: T.door, force: true }); return null; } }] : []).concat([{ label: '上去', pri: !has, act: () => { MD.leave('你回到了地面。'); return null; } }, LEAVE('再待一會')]) });
 };
 
@@ -32,7 +32,7 @@ const label = () => { const T = MD.run, F = T.F, G = T.G.filter(g => g.st === 'l
 XX.reg('tick', function modiBar(dt) {
   if ((bT -= dt) > 0) return; bT = .25; bar = bar || document.getElementById('mjBar'); if (!bar) return; const T = MD.run, k = T ? T.F.name + '・' + DIF[T.dif].name + '|' + label() : ''; if (k === bk) return;
   if (!bar.mdOn) { bar.mdOn = true; bar.querySelector('button').addEventListener('click', e => { if (!MD.run) return; e.stopImmediatePropagation(); e.preventDefault(); UI.exit(); }, true); }
-  if (!T) { if (bk) { bar.classList.remove('on'); bar.children[2].textContent = '離境'; } bk = k; return; } bk = k; const q = k.split('|'); bar.classList.add('on'); bar.children[0].textContent = q[0]; bar.children[1].textContent = q[1]; bar.children[2].textContent = '上去';
+  if (!T) { if (bk) { bar.classList.remove('on'); bar.children[2].textContent = '離境'; } bk = k; return; } bk = k; const q = k.split('|'); bar.classList.add('on'); bar.children[0].textContent = q[0]; bar.children[1].textContent = q[1]; bar.children[2].textContent = MD.word('up', '上去');
 });
 XX.on('state', s => { if (s === 'title' && bar && bk) { bar.classList.remove('on'); bar.children[2].textContent = '離境'; bk = ''; } });
 

@@ -22,7 +22,7 @@ const HOOKS = MD.HOOKS = ['build', 'enter', 'leave', 'tick', 'draw', 'drawFx', '
 MD.dungeon = (id, d) => { const D = MD.duns[id] || (MD.duns[id] = { id, floors: [], name: id }); if (d) { if (d.save && D.save) d = Object.assign({}, d); Object.assign(D, d); } return D; };
 MD.floor = (dun, f, part) => {
   const D = MD.dungeon(dun); let F = D.floors[f]; if (!F) { F = D.floors[f] = { dun: D, f, name: '第' + f + '層', H: {}, groups: [], doors: [], lamps: [], marks: {} }; for (const h of HOOKS) F.H[h] = []; }
-  if (part) for (const k in part) { const v = part[k]; if (HOOKS.includes(k)) F.H[k].push(v); else if (k === 'groups' || k === 'doors' || k === 'lamps') for (const g of v) { const i = F[k].findIndex(q => q.id === g.id); if (i >= 0) F[k][i] = Object.assign({}, F[k][i], g); else F[k].push(g); } else if (k === 'warm') F.warm = [...new Set([...(F.warm || []), ...v])]; else if (k === 'marks' || k === 'mood' || k === 'shell') F[k] = Object.assign({}, F[k], v); else F[k] = v; }      // 同一個 id 的組、門、燈：後寫的欄位蓋掉先寫的
+  if (part) for (const k in part) { const v = part[k]; if (HOOKS.includes(k)) F.H[k].push(v); else if (k === 'groups' || k === 'doors' || k === 'lamps' || k === 'fires') for (const g of v) { const i = (F[k] = F[k] || []).findIndex(q => q.id === g.id); if (i >= 0) F[k][i] = Object.assign({}, F[k][i], g); else F[k].push(g); } else if (k === 'warm') F.warm = [...new Set([...(F.warm || []), ...v])]; else if (k === 'marks' || k === 'mood' || k === 'shell') F[k] = Object.assign({}, F[k], v); else F[k] = v; }      // 同一個 id 的組、門、燈：後寫的欄位蓋掉先寫的
   return F;
 };
 MD.has = (dun, f) => { const D = MD.duns[dun], F = D && D.floors[f]; return !!(F && F.halls); };
@@ -72,7 +72,7 @@ function* build(s) {
   const o = s.o = handle(s); let L = null;
   K.lampGroup(s.grp, () => { L = K.collect(s.grp, () => { if (MD.shell && s.fl.shell && s.fl.shell.kind) MD.shell[s.fl.shell.kind](o, s.fl.shell); MD.run_(s.fl, 'build', o); }); }); K.lampOn(s.grp, false); yield;
   const G = yield* K.buildGroup(s.grp, L), D = yield* K.soupOf(G.col); G.col = null; s.mesh = G; if (D.length) s.set = yield* SOL.addSoupG(D, 6, null, 'modi:' + s.i, true);
-  if (MD.path) s.grid = yield* MD.path.build(s); s.ready = true;
+  if (MD.fires) yield* MD.fires.build(s); if (MD.path) s.grid = yield* MD.path.build(s); s.ready = true;
 }
 MD.pump = function (ms) {      // 回傳還有沒有沒做完的
   const t0 = performance.now(); let left = false;
@@ -87,13 +87,16 @@ MD.free = function (s) {
   K.freeGroup(s.grp); K.dropLamps(s.grp); if (s.set) SOL.removeSet(s.set); for (const m of s.movers) R.moverOff(m);
   Object.assign(s, { fl: null, ready: false, set: null, mesh: null, grid: null, cv: null, o: null, lamps: [], movers: [], blocks: [] }); return true;
 };
+const hideOf = F => F.hide !== undefined ? !!F.hide : F.dun.hide !== undefined ? !!F.dun.hide : MD.hide;      // 外面的世界要不要收起來：樓層、地城、總開關，先寫的先算
 // 換到這一格（null = 回地面）。只換「現在在哪一層」；人由 n4-run 搬
 MD.use = function (s) {
   if (s === MD.live) return; const a = MD.live; if (a) { MD.run_(a.fl, 'leave', a); K.lampOn(a.grp, false); }
-  MD.live = s && s.ready ? s : null; XX.hideOut = !!MD.live && MD.hide; K.light = MD.live ? MD.live.fl.lampLight || MD.light : null; XX.outGate = MD.live ? gate : null;
+  MD.live = s && s.ready ? s : null; XX.hideOut = !!MD.live && hideOf(MD.live.fl); K.light = MD.live ? MD.live.fl.lampLight || MD.light : null; XX.outGate = MD.live ? gate : null;
   if (MD.live) { K.lampOn(s.grp, true); const F = s.fl; MD.zone = { id: 'modi_' + F.dun.id + F.f, name: F.dun.name + '・' + F.name, kind: 'modi', interior: true, sub: F.line || F.sub || F.dun.name, x: s.x, z: s.z, r: RAD, safe: false, lv: null }; } else MD.zone = null;
   if (typeof SM !== 'undefined') SM.dirty = true;
 };
+// 別的系統要知道「主角現在不在外面的世界」：回傳在哪一種地方，空字串 = 在外面。單人的空間以後都在這裡加一行，不必每個模組各問一次
+XX.away = () => { try { return MD.busy && MD.busy() ? 'modi' : XX.tower && XX.tower.busy && XX.tower.busy() ? 'tower' : XX.mijing && XX.mijing.busy && XX.mijing.busy() ? 'mijing' : XX.interior && XX.interior.active ? 'interior' : ''; } catch (e) { return ''; } };
 MD.name = () => MD.live ? MD.live.fl.dun.name : '';
 MD.within = t => !!(t && isFinite(t.x) && MD.owns(t.x, t.z) && !(t.y < Y0 - 60));
 // 目前的量（測試用）：十進十出之後要回到原值

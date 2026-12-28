@@ -863,7 +863,7 @@ function onTap(el, fn, label) { el.addEventListener('click', guard(e => { e.stop
 const toastBox = $('#xhToasts'), toasts = [];
 function toastOut(t) { if (t.out) return; t.out = true; t.el.classList.add('out'); setTimeout(() => { t.el.remove(); const i = toasts.indexOf(t); if (i >= 0) toasts.splice(i, 1); }, 420); }
 function uiToast(msg) {
-  msg = noKeys(msg == null ? '' : msg).trim(); if (!msg) return;
+  msg = noKeys(msg == null ? '' : msg).trim(); if (!msg || XX.ui.sift && XX.ui.sift('toast', msg)) return;      // sift：地城裡先擋下外面的消息（99-sx-fb-0-core）
   const lv = /^修為精進[\s　]*(.*)$/.exec(msg);
   if (lv) { banner('修為精進', lv[1], 'gold'); return; }
   if (XX.state === 'title') return;
@@ -877,7 +877,7 @@ const BRK_RES = /^(衝關失敗|引氣未成|引氣入體)$/;
 let bBusy = false;
 function banner(title, sub, kind) {
   title = String(title == null ? '' : title); sub = sub == null ? '' : String(sub);
-  if (!title || XX.state === 'title') return;
+  if (!title || XX.state === 'title' || XX.ui.sift && XX.ui.sift('banner', title, sub)) return;
   if (XX.state === 'dead' || /^氣血歸零/.test(title)) return;                 // the death screen says it
   const rm = /^突破[・·]\s*(.+)$/.exec(title);
   if (rm) { for (let i = BQ.length - 1; i >= 0; i--) if (BRK_RES.test(BQ[i].title) || BQ[i].title === '修為精進') BQ.splice(i, 1); realmBanner(rm[1], sub); return; }
@@ -969,7 +969,7 @@ const ST_COL = { dot: '#e8604a', deb: '#a58be0', cc: '#7cc4ff', buf: '#ecd391' }
 function drawBars(dt) {
   const list = XX.enemies; if (!list || !list.length) return 0;
   const R2 = TUNE.barRange * TUNE.barRange, tgt = XX.target ? XX.target() : null, UG = XX.modi && XX.modi.live && XX.modi.sees ? XX.modi : null;      // [modi] 地底：牆後的不畫，名字只給近的和鎖定的
-  let n = 0;
+  const BX = UG && XX.modi.run && XX.modi.run.F.dun.fb ? [] : null; let n = 0; if (BX && tgt && tgt.alive) { XX.project(tgt.x, (tgt.y || 0) + (tgt.h || 1.6) + (tgt.air || 0) + (tgt.airUp || 0) + .38, tgt.z, PRJ); if (PRJ.on) BX.push([PRJ.x, PRJ.y, 95]); }      // 大型副本：名字不互相蓋住，蓋到的那一個先不寫（鎖定的一定寫）
   for (let i = 0; i < list.length && n < TUNE.barMax; i++) {
     const e = list[i];
     if (!e || !e.alive || e.boss || !(e.hpMax > 0)) continue;
@@ -988,11 +988,12 @@ function drawBars(dt) {
     g2.fillStyle = rk >= 7 ? '#ff4e42' : rk >= 6 ? '#e26cc4' : rk >= 5 ? '#b37dff' : e.elite ? '#e2b84c' : '#d9503a'; g2.fillRect(x, y, Math.round(w * k), hh);
     g2.fillStyle = 'rgba(255,255,255,.28)'; g2.fillRect(x, y, Math.round(w * k), 1);
     if (e.elite || isT || rk >= 3) { g2.fillStyle = isT ? '#fff3cf' : (e.rankCol || '#c9a352'); g2.fillRect(x - 2, y - 2, w + 4, 1); g2.fillRect(x - 2, y + hh + 1, w + 4, 1); }
-    if (isT || e.elite || rk >= 3 || d2 < (UG ? 30 : 400)) {
+    if (isT || e.elite || rk >= 3 || d2 < (UG ? BX && XX.wangu && XX.wangu.saying ? 9 : 30 : 400)) {
       const px = Math.round(clamp((rk >= 6 ? 13.5 : 12.5) * sc, 10, 14));
       const nmCol = hardE(e) ? '#ff9c88' : (e.rankCol || (e.elite ? '#ffe7a6' : '#fff6e2'));
       const sp = textSprite(lvLabel(e), 13, nmCol, 'rgba(16,10,6,.85)', 3, null), k2 = px / 13;
-      g2.drawImage(sp.c, Math.round(PRJ.x - sp.w * k2 / 2), Math.round(y - 5 - px * .36 - sp.h * k2 / 2), sp.w * k2, sp.h * k2);
+      const bw = sp.w * k2 / 2, over = BX && !isT && BX.some(q => Math.abs(q[0] - PRJ.x) < q[2] + bw && Math.abs(q[1] - y) < 17); if (BX && !over) BX.push([PRJ.x, y, bw]);
+      if (!over) g2.drawImage(sp.c, Math.round(PRJ.x - sp.w * k2 / 2), Math.round(y - 5 - px * .36 - sp.h * k2 / 2), sp.w * k2, sp.h * k2);
     }
     const sts = e.statuses;
     if (sts && sts.length) {
@@ -1283,10 +1284,10 @@ for (const [k, ch, act, ttl] of [['book', '技', 'skillBook', '技能書'], ['sh
 {
   const ck = $('#xhClock'); let key = '';
   XX.tick.push(function hudClock() {
-    const D0 = XX.day; if (!D0) return; const t = D0.hhmm(), dn = S.tod >= D0.rise && S.tod < D0.set_, k = t + (dn ? 'd' : 'n') + (D0.held ? 'h' : ''); if (k === key) return; key = k;
+    const D0 = XX.day; if (!D0) return; const t = D0.hhmm(), ng = !!(XX.modi && XX.modi.run && XX.modi.run.F.dun.night), dn = !ng && S.tod >= D0.rise && S.tod < D0.set_, k = t + (ng ? 'g' : dn ? 'd' : 'n') + (D0.held ? 'h' : ''); if (k === key) return; key = k;
     let ic; if (dn) { const low = D0.sunAlt() < 8, c = low ? '#ffb45e' : '#ffe08a'; ic = '<g stroke="' + c + '" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="3.4" fill="' + c + '" stroke="none"/><path d="M8 .9v1.9M8 13.200v1.9M.9 8h1.9M13.2 8h1.9M3 3l1.300 1.300M11.700 11.700L13 13M13 3l-1.300 1.300M4.300 11.700L3 13"/></g>'; }
     else { const p = D0.moonPhase(), f = Math.cos(p), r = 5.6, s = p < 0 ? 1 : 0; ic = '<circle cx="8" cy="8" r="' + r + '" fill="rgba(190,205,235,.2)"/><path fill="#dfe8fb" d="M8 ' + (8 - r) + 'A' + r + ' ' + r + ' 0 0 ' + s + ' 8 ' + (8 + r) + 'A' + (Math.abs(f) * r).toFixed(2) + ' ' + r + ' 0 0 ' + (f > 0 ? s : 1 - s) + ' 8 ' + (8 - r) + 'Z"/>'; }
-    ck.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ic + '</svg><span>' + D0.shi() + ' ' + t + '</span>'; ck.classList.toggle('held', D0.held);
+    ck.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ic + '</svg><span>' + (ng ? '夜' : D0.shi() + ' ' + t) + '</span>';      /* 大型副本是那一夜的事：不寫外面的時刻 */ ck.classList.toggle('held', D0.held);
     ck.title = (D0.held ? '天色已定格（選單・天色 → 自然流轉）' : '一日夜＝現實 60 分鐘') + '・日出 ' + D0.hhmm(D0.rise) + '・日落 ' + D0.hhmm(D0.set_);
   });
 }
