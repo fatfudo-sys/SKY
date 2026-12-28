@@ -653,6 +653,12 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy)*2;vec4 a=vec4(0.);vec3 n=vec3(0.);flo
 // writes the whole table into indexable temporaries at the start of EVERY pixel. Too big for the registers of older GPUs, it went through main memory (perf.md).
 const TAB = new Float32Array(NL * 12);
 T.forEach((t, i) => { TAB.set([t[1], t[2]], i * 4); TAB.set([t[3], 1 / t[4], 1 / t[5], t[6]], (NL + i) * 4); TAB.set([...t[7], t[8] || .8], (NL * 2 + i) * 4); });
+// Lamps that are lit while playing (99-rz-n2b-modi-fires.js). A texture in plan, one texel per metre: rg = horizontal direction to the light h/(|h|+1), b = intensity, a = height of the
+// light, all weighted by the intensity; so any number of lamps costs one fetch. uLmH: the fire the hero carries. A program that wants it writes #define XM_LAMP 1 before XM_GLSL.
+window.XM_LAMP_GLSL = `uniform highp sampler2D uLmF;uniform vec4 uLmO;uniform vec4 uLmH;uniform vec4 uLmC;
+float lmpE(vec3 P,vec3 N,out vec3 D){float E=0.;vec3 S=vec3(0.,1e-4,0.);vec4 t=textureLod(uLmF,(P.xz-uLmO.xy)*uLmO.z,0.);
+ if(t.b>1e-4){vec2 u=t.rg/t.b;u/=max(1.-length(u),.05);float dy=t.a/t.b+uLmO.w-P.y,h=dot(u,u),q=(26.+h)/(26.+h+dy*dy),w=t.b*q;vec3 l=vec3(u.x,dy,u.y)/sqrt(h+dy*dy+.01);E+=w*(.22+.78*max(dot(N,l),0.));S+=l*w;}
+ vec3 v=uLmH.xyz-P;float d2=dot(v,v),g=max(1.-d2/72.,0.),w=uLmH.w*g*g/(1.+d2/7.);v/=sqrt(d2+.01);E+=w*(.22+.78*max(dot(N,v),0.));S+=v*w;D=normalize(S);return E;}`;
 const GLSL_LIB = `
 struct XMat{vec3 alb;vec3 n;float rough;float ao;float h;};
 vec3 xmEye=vec3(0.);                                                                                 // optional: set to normalize(uCam-P) before xmUV/xmBlocks to get parallax there
@@ -737,6 +743,9 @@ vec3 xmSkyRefl(vec3 r,float rough){                                             
  float b=rough*rough,y=r.y;float t=pow(clamp(1.-max(y,0.),0.,1.),mix(3.4,1.6,b));vec3 z=uZen*uZen,hz=mix(uHor*uHor,uHorSun*uHorSun,pow(clamp(dot(normalize(r.xz+1e-4),normalize(uSunDir.xz+1e-4))*.5+.5,0.,1.),3.)*.7);
  vec3 am=uAmb*uAmb;vec3 s=mix(z,hz*.82,mix(t,.5,b*.6));s=sqrt(s*s+am*am*1.7);vec3 g=xmGround()*1.25+am*.42;                         // hills and trees stand in the low sky: darker band just above the horizon
  s*=mix(.62,1.,smoothstep(-.05,.34+.3*b,y));return mix(g,s,smoothstep(-.10-.75*b,.10+.75*b,y));}
+#ifdef XM_LAMP
+${window.XM_LAMP_GLSL}
+#endif
 vec3 xmCore(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao,float sh,vec3 trans){
  vec3 a=alb*alb,sun=uSunC*uSunC*XM_SUN;a=min(a,vec3(.92));
  vec3 dx=dFdx(N),dy=dFdy(N);float kv=min(.35*(dot(dx,dx)+dot(dy,dy)),.22);                        // geometric specular anti-aliasing
@@ -754,9 +763,17 @@ vec3 xmCore(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao,float
  vec4 k=rg*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float ka=min(k.x*k.x,exp2(-9.28*nv))*k.x+k.y;vec2 AB=vec2(-1.04,1.04)*ka+k.zw;
  float so=clamp(pow(nv+ao,exp2(-16.*al-1.))-1.+ao,0.,1.);vec3 R=reflect(-V,N);
  vec3 env=xmSkyRefl(mix(R,N,al*.5),rg)*(f0*AB.x+AB.y)*so*mix(1.,.55+.45*sh,.6);
+
+#ifdef XM_LAMP
+ vec3 lD;float lE=0.;if(uLmC.w>0.){lE=lmpE(P,N,lD);env=vec3(xmLum(env))*mix(vec3(.40,.46,.58),vec3(.55,.45,.33),smoothstep(.02,.25,uAmb.r-uAmb.b))+uLmC.rgb*lE*.42*(f0*AB.x+AB.y)*so;}                 // inside a hill there is no sky to mirror; the lit rock around is what a wet floor shows
+#endif
  vec3 c=dif+amb+spec+env;
  if(trans.r+trans.g+trans.b>0.){vec3 T2=trans*trans;float bk=max(-ndl,0.),wr=max((ndl+.4)/1.4,0.)-nl,fw=pow(clamp(dot(V,-uL),0.,1.),5.);
   c+=T2*sun*sh*(bk*.62+max(wr,0.)*.22+fw*.55*(.35+.65*bk))*mix(.6,1.,ao)+T2*xmSkyAmb(-N)*.30*ao;}
+#ifdef XM_LAMP
+ if(uLmC.w>0.){float l1=max(dot(N,lD),0.);c+=dc*uLmC.rgb*lE*mix(ao,1.,.2);
+  vec3 h2=normalize(V+lD);float n2=clamp(dot(N,h2),0.,1.),t2=n2*n2*(a2-1.)+1.;c+=uLmC.rgb*lE*min(f0*(1.+4.*pow(1.-nv,5.))*a2/(t2*t2)*.35/max(mix(l1*nv,1.,al),.1),vec3(3.))*l1*so;}
+#endif
  return sqrt(max(c,vec3(0.)));}
 vec3 xmLight(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao,float sh){return xmCore(alb,N,V,P,rough,metal,ao,sh,vec3(0.));}
 vec3 xmLightT(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float ao,float sh,vec3 trans){return xmCore(alb,N,V,P,rough,0.,ao,sh,trans);}

@@ -1265,7 +1265,7 @@ function strikeNow(h) {
     else { const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), t = clamp(dx * fx + dz * fz, 0, s.len || 6), px = dx - fx * t, pz = dz - fz * t; inside = hyp(px, pz) <= (s.w || 1.5) * .5 + .3; }
     return inside; }, near = Math.abs(P.y - y) < 3.5, inside = near && at(P.x, P.z);
   if (!inside && near && s.dmg && P.dodge > 0 && at(DG.x, DG.z)) XX.emit('slipped', s.from || s);      // 翻滾滾出了範圍（聽劍：99-zs-shifu-2-arts.js）
-  if (!s.quiet) { if (sh === 'circle') fxBurst(s.x, y + .4, s.z, s.r || 3, s.element || 'danger', 1); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: s.r || 3, angle: s.angle || 90, element: s.element || 'danger', dur: .4 }); else FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * 1.4, element: s.element || 'danger', dur: .35 }); }
+  if (!s.quiet) { if (sh === 'circle') fxBurst(s.x, y + .4, s.z, s.r || 3, s.element || 'danger', 1); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: s.r || 3, angle: s.angle || 90, element: s.element || 'danger', dur: .4 }); else { const k = XX.modi && XX.modi.live ? .45 : 1; FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * 1.4 * k, a: k < 1 ? .38 : 1, element: s.element || 'danger', dur: .35 * (k < 1 ? .7 : 1) }); } }
   if (inside && s.dmg) damagePlayer(s.dmg, { element: s.element, kb: s.kb, from: s.from || s, status: s.status });
   if (typeof s.onStrike === 'function') { try { s.onStrike(inside); } catch (e) { XX.logErr('enemyStrike.onStrike', e); } }
 }
