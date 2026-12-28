@@ -1255,6 +1255,7 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
 - 地點寫法：`PL_` 的鍵、平原座標 `[u, v]`、或 `'qz_據點:右,前'`。
 - 進度：`XX.ch2World.state.flags.saga`＝`{v, m, on:{id:{s,k,v}}, done, fl, bond, track}`，隨第二章存檔與雲端同步。
 - `XX.saga`：`accept(id)`、`abandon(id)`、`track(id)`、`talkTo(名字)`、`open()`（任務錄，按鍵 Y）、`available()`、`actives()`、`bond(名字)`。事件：`sagaStep`、`sagaDone`、`sagaChapter`、`sagaBond`。
+- 第四章與外掛步驟 `Z`（`XX.saga.kind`）、舊檔的補法、`pts` `pad` `keep`：見 `docs/modules/wei.md`。
 - 除錯：`XX.saga.debugJump(章, 回)`、`debugWin()`；時長估算 `node tools/saga_time.mjs`。
 - 戰鬥難度：`TUNE`（引擎檔）與 `lvOf(q)`；敵人威力跟隨玩家，並限制在該回的上下限內。
 
