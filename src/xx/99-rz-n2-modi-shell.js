@@ -69,8 +69,44 @@ function masonry(o, spec, base) {
 }
 SH.stone = (o, spec) => masonry(o, spec, 'stone');
 SH.iron = (o, spec) => masonry(o, spec, 'iron');
-// 活岩：同礦洞與祕境的洞壁；選項照 R.cavern（wall, ground, bump, floorMat …）
-SH.rock = (o, spec) => R.cavern(Object.assign({ wall: [.42, .37, .40], ground: [.40, .35, .37], noSh: true, seed: 60 }, spec, { cave: o.cv, lamps: o.slot.lamps }));
+// 活岩：石灰岩的天然洞。壁上有一層一層的岩層、往下淌的流石，頂是不平的穹，牆腳有一圈碎坡；地面是濕的石頭。畫面與碰撞是同一份網格。
+// spec：wall 岩色, ground 地色, cell 網格（預設 .8；越小越細）, bump 起伏（公尺）, strata 岩層凸出, flow 流石, drip { stal 鐘乳密度, mite 石筍密度, col 石柱數, clear(x, z) → true 不長石筍 }, floorMat, floorAux, seed
+// 蓋完之後 o.ceil(x, z) 給頂高（樓層座標），o.wallAt(x, z, y, 方向) 從廳裡往外找到真的壁面
+SH.rock = function (o, spec) {
+  const q = Object.assign({ wall: [.50, .47, .455], ground: [.64, .62, .59], cell: .8, bump: 1, strata: .42, flow: .75, floorMat: M.ROCK, floorAux: 5, aux: 4, solidH: 8.5, seed: 60 }, spec), c = o.cv, s = o.slot, n3 = R.n3, X0 = s.x, Y0 = s.y, Z0 = s.z, vn = (x, z) => n3(x, 0, z) + .5;
+  let y0 = 1e9, y1 = -1e9; const see = (h, H) => { y0 = Math.min(y0, h); y1 = Math.max(y1, h + H); }; for (const a of c.spec.halls || []) see(a.h, a.H); for (const b of c.spec.ways || []) for (const p of b.p) see(p[2], b.H); y0 -= 1.6; y1 += 1.8; const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const f = o.rockAt = (x, y, z, k) => {
+    x -= X0; z -= Z0; const h = k.hc == null ? k.h : k.hc, yy = y - h, Rb = Math.min(5, k.H * .5), a = Math.max(k.d + Rb, 0) / Rb, up = yy - k.w, dome = Math.max(k.H - k.w, .5), b = Math.max(up, 0) / dome, r = a > 0 || b > 0 ? (hyp(a, b) - 1) * Math.min(Rb, dome) : -Math.min(Rb, dome);
+    const foot = k.h - y + .05 * n3(x * .9, 0, z * .9) + .55 * sm(-1.15, .5, k.d) * (.7 + .6 * n3(x * .5 + 7, 0, z * .5)); if (r < -3.2) return foot;      // 離壁遠：只有地
+    const low = 1 - .72 * sm(2.4, .4, yy), n = n3(x * .21, y * .24, z * .21) * 1.7 + n3(x * .62 + 9, y * .70, z * .62) * .75;
+    const L = y * .52 + n3(x * .05, 0, z * .05) * 4 + n3(x * .4, y * .1, z * .4) * .35, l = L - Math.floor(L), ledge = (l < .78 ? l / .78 : (1 - l) / .22) - .5, side = 1 - .75 * sm(.3, .9, b);      // 岩層：慢慢凸出來，再一下收回去
+    const m = sm(.02, .22, n3(x * .075 + 40, y * .02, z * .075)), fl = m > 0 ? (.5 - Math.abs(n3(x * .85, y * .07, z * .85)) * 3.2) * m : 0;      // 流石：幾片地方，直的褶
+    const G = clamp(k.H / 9, 1, 1.9); return Math.max(r + (n * q.bump * G - ledge * q.strata * G * (1 - m * .8) * side + fl * q.flow * G * side) * low, foot);
+  };
+  const W = q.wall, G = q.ground, col = (x, z) => { if (x < c.x0 - 2 || x > c.x1 + 2 || z < c.z0 - 2 || z > c.z1 + 2) return null; const k = c.at(x, z); return k.d > 3.6 ? null : k; };
+  R.skin({ name: 'cavern', cell: q.cell, x0: c.x0 - 2, x1: c.x1 + 2, z0: c.z0 - 2, z1: c.z1 + 2, y0, y1, noSh: true, lamps: s.lamps, seed: q.seed, aux: q.aux, noSolid: (x, y, z) => { const k = c.at(x, z); return y - k.h > q.solidH; }, floorMat: q.floorMat, floorAux: q.floorAux, col, f, clip: q.clip,
+    tint: (x, y, z, nx, ny, nz, k) => { x -= X0; z -= Z0; const h = k ? y - k.h : 3, d = k ? k.d : 0, up = ny > .5 && h < 1.4 ? sm(.5, .85, ny) : 0, big = n3(x * .10, y * .10, z * .10), L = y * .62 + n3(x * .07, 0, z * .07) * 3, band = Math.sin(L * 6.283) * .5 + Math.sin(L * 17 + big * 6) * .3, m = sm(.02, .22, n3(x * .075 + 40, y * .02, z * .075)), rust = sm(.10, .3, n3(x * .16 + 90, y * .05, z * .16)) * .5;
+      let r = W[0] * (1 + .13 * band + .5 * big), g = W[1] * (1 + .13 * band + .46 * big), b = W[2] * (1 + .11 * band + .42 * big); r = lerp(r, .74, m * .55); g = lerp(g, .68, m * .55); b = lerp(b, .58, m * .55); r *= 1 + rust * .30; b *= 1 - rust * .30;      // 流石偏乳黃，鐵鏽的水痕偏赭
+      const ft = 1 - .42 * sm(1.1, .15, h) * (1 - up); r *= ft; g *= ft; b *= ft; const e = 1 - .30 * sm(-1.6, -.1, d), t = (1 + .36 * big) * e; return [lerp(r, G[0] * t, up), lerp(g, G[1] * t, up), lerp(b, G[2] * t, up)]; },      // 牆腳壓暗、地面淺：地的邊緣一眼看得出來
+    ao: (x, y, z, nx, ny, nz, k) => { if (!k) return .5; x -= X0; z -= Z0; const e = sm(.3, -2.6, k.d), h = y - k.h, w = n3(x * .5, y * .5, z * .5) + n3(x * 1.3, y * 1.3, z * 1.3) * .5; return clamp(ny > .5 && h < 1.4 ? .50 + .5 * e : (.62 + .22 * sm(0, 3, h)) * (1 + .75 * w) * (ny < -.4 ? .8 : 1), .14, 1); } });
+  // 頂與壁：沿著一條線找第一塊石頭
+  o.ceil = (x, z) => { const k = Object.assign({}, c.at(x + X0, z + Z0)); if (k.d > -.2) return null; let y = k.h + 2, st = .5; for (; y < y1 + 2 && f(x + X0, y, z + Z0, k) < 0; y += st); for (let i = 0; i < 4; i++) { st /= 2; y += f(x + X0, y, z + Z0, k) < 0 ? st : -st; } return y - Y0; };
+  o.wallAt = (x, z, y, a) => { const sx = Math.sin(a), sz = Math.cos(a), Y = y + Y0; let t = 0, st = .4; const g = t => { const X = x + sx * t + X0, Z = z + sz * t + Z0; return f(X, Y, Z, c.at(X, Z)) < 0; }; for (; t < 40 && g(t); t += st); for (let i = 0; i < 4; i++) { st /= 2; t += g(t) ? st : -st; } return [x + sx * t, z + sz * t, t]; };
+  if (q.drip !== false) drips(o, q, vn);
+};
+// 鐘乳石、石筍、連到頂的石柱：成群，大小差很多；石柱有碰撞、擋路也擋光
+function drips(o, q, vn) {
+  const D = Object.assign({ stal: 1, mite: 1, col: 0, clear: null }, q.drip), rnd = o.rng((q.seed || 60) * .0137 % 1), c = o.cv, s = o.slot, tone = k => [.66 * k, .61 * k, .53 * k], A = []; let x0 = c.x0 - s.x, x1 = c.x1 - s.x, z0 = c.z0 - s.z, z1 = c.z1 - s.z;
+  const cone = (b, lod, x, y, z, h, r, up, k, sd) => { const n = lod === 2 ? 4 : lod ? 5 : 7, w = 1 + .25 * Math.sin(sd * 40), P = up ? [[r * 1.5, -.25], [r * 1.02, h * .10], [r * .72 * w, h * .42], [r * .40, h * .76], [r * .12, h]] : [[r * .06, -h], [r * .30, -h * .72], [r * .58 * w, -h * .36], [r * .95, -h * .10], [r * 1.7, .35]]; b.mat(M.ROCK, tone(k), 1).aux(3); b.seed(sd); if (lod === 2) P.splice(3, 1); b.lathe(x, y, z, P, n, j => up ? .55 + .1 * j : .95 - .12 * j, .8 + .35 * (sd * 7 % 1)); };
+  // 頂上的：先挑群的中心，中間長、邊上短
+  const nS = Math.round((x1 - x0) * (z1 - z0) * .030 * D.stal); for (let i = 0; i < nS; i++) { const X = lerp(x0, x1, rnd()), Z = lerp(z0, z1, rnd()); if (!o.inside(X, Z, .5)) continue; const n = 3 + (rnd() * 6 | 0), L = [], big = .5 + rnd() * rnd() * 1.6; for (let j = 0; j < n; j++) { const a = rnd() * 6.283, d = j ? .4 + rnd() * 1.7 : 0, x = X + Math.sin(a) * d, z = Z + Math.cos(a) * d; if (!o.inside(x, z, .1)) continue; const y = o.ceil(x, z); if (y == null) continue; const gap = y - o.h(x, z), h = Math.min((j ? .35 + rnd() * .8 : 1.1 + rnd() * .9) * big * Math.max(1, gap / 7.5), gap - 3.6); if (h > .25) L.push([x, y, z, h, .07 + h * .10 + rnd() * .04, .8 + rnd() * .35, rnd()]); }
+    if (L.length) o.add({ x: X, z: Z, r: 2.5, noSh: true, solid: false, fn(b, lod) { if (lod === 3) return; for (const p of lod === 2 ? L.filter((_, i) => !(i & 1) || L.length < 4) : L) cone(b, lod, p[0], p[1], p[2], p[3], p[4], false, p[5], p[6]); } }); }
+  // 石筍：貼著牆長，留出走道
+  const nM = Math.round((x1 - x0) * (z1 - z0) * .022 * D.mite); for (let i = 0; i < nM; i++) { const X = lerp(x0, x1, rnd()), Z = lerp(z0, z1, rnd()), d = o.d(X, Z); if (d > -.25 || d < -2.1 || D.clear && D.clear(X, Z)) continue; const n = 1 + (rnd() * 4 | 0), L = [], big = .5 + rnd() * rnd() * 2.4; for (let j = 0; j < n; j++) { const a = rnd() * 6.283, e = j ? .3 + rnd() * .8 : 0, x = X + Math.sin(a) * e, z = Z + Math.cos(a) * e, k = o.d(x, z); if (k > .3 || k < -2.4) continue; const h = (j ? .25 + rnd() * .4 : .6 + rnd() * .7) * big; L.push([x, o.h(x, z) + .5 * Math.max(0, k + 1.15), z, h, .11 + h * .16, .85 + rnd() * .3, rnd()]); }
+    if (L.length) { o.add({ x: X, z: Z, r: 2, fn(b, lod) { for (const p of L) if (lod === 3) { if (p[3] > .7) b.box(p[0], p[1] - .2, p[2], p[4] * 1.3, p[3] * .8, p[4] * 1.3, { skip: 4 }); } else cone(b, lod, p[0], p[1], p[2], p[3], p[4], true, p[5], p[6]); } }); if (L[0][3] > .7) o.block(L[0][0], L[0][2], L[0][4]); } }
+  // 石柱：位置由樓層指定 [[x, z, 半徑], …]
+  for (const [x, z, r] of Array.isArray(D.col) ? D.col : []) { const y = o.h(x, z), top = o.ceil(x, z) || y + 8, h = top - y, sd = rnd(); o.block(x, z, r * 1.15); o.add({ x, z, r: Math.max(h / 2, r * 2), y0: y, fn(b, lod) { if (lod === 3) { b.box(x, y - .4, z, r * 1.7, h + .8, r * 1.7, { skip: 12 }); return; } const n = lod === 2 ? 7 : lod ? 10 : 16; b.mat(M.ROCK, tone(1), 1).aux(3); b.seed(sd); const P = []; for (let i = 0; i <= 9; i++) { const t = i / 9, w = .62 + 1.1 * Math.pow(Math.abs(t - .52) * 2, 2.2) + .16 * Math.sin(t * 17 + sd * 30); P.push([r * w, -.4 + (h + 1) * t]); } b.lathe(x, y, z, P, n, j => .55 + .4 * Math.sin(j / 9 * 3.14), .86); for (let i = 0; i < (lod === 2 ? 0 : 7); i++) { const a = i / 7 * 6.283 + sd * 9, e = r * (.75 + .2 * Math.sin(i * 5)); b.lathe(x + Math.cos(a) * e, y, z + Math.sin(a) * e, [[r * .42, -.3], [r * .26, h * .16], [r * .16, h * .5], [r * .24, h * .86], [r * .4, h + .4]], 6, .75, .9); } } }); }
+}
 
 // ================= 閘門：黑石門框兩扇鐵片（原點在門檻中央，+z 為正面） =================
 SH.frame = (b, lod, w, h) => { const c = [.52, .49, .55]; b.mat(M.STONE, c, .95); for (const s of [-1, 1]) b.tbox(s * (w / 2 + .45), -.6, 0, 1.1, 1.5, .9, 1.25, h + .6, { a0: .55 }); b.box(0, h, 0, w + 2.2, .9, 1.4, { ch: .07, skip: 0 }); if (lod < 2) { b.mat(M.ASHLAR, [.40, .385, .43]); b.box(0, h + .9, 0, w + 1.5, .5, 1.1, { ch: .05, skip: 4 }); } };

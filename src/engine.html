@@ -2667,7 +2667,7 @@ function program(vs,fs,name){const k=vs+'\u0001'+fs,W=PWARM.size?PWARM.get(k):nu
   gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs,name+'.fs'));
   gl.linkProgram(p)}if(!gl.getProgramParameter(p,gl.LINK_STATUS)){reportError('[link '+name+'] '+gl.getProgramInfoLog(p));throw new Error('link')}
   p.c={};p.name=name;p.u=n=>(n in p.c)?p.c[n]:(p.c[n]=gl.getUniformLocation(p,n));if(window.XM_tab)XM_tab(p);
-  gl.useProgram(p);const a=p.u('uH'),b=p.u('uMask'),c=p.u('uRoad'),d=p.u('uTSM');if(a)gl.uniform1i(a,0);if(b)gl.uniform1i(b,1);if(c)gl.uniform1i(c,2);if(d)gl.uniform1i(d,3);[['uField',4],['uTrample',5],['uCut',6],['uSceneC',8],['uSceneD',9],['uRefl',10],['uPM',11],['uDW',12],['uRW',13],['uXmA',16],['uXmN',17],['uPaint',18]].forEach(([n,u])=>{const l=p.u(n);if(l){gl.uniform1i(l,u);if(u===16)window.XM_WANTED=true}});return p}
+  gl.useProgram(p);const a=p.u('uH'),b=p.u('uMask'),c=p.u('uRoad'),d=p.u('uTSM');if(a)gl.uniform1i(a,0);if(b)gl.uniform1i(b,1);if(c)gl.uniform1i(c,2);if(d)gl.uniform1i(d,3);[['uField',4],['uTrample',5],['uCut',6],['uSceneC',8],['uSceneD',9],['uRefl',10],['uPM',11],['uDW',12],['uRW',13],['uXmA',16],['uXmN',17],['uPaint',18],['uLmF',19]].forEach(([n,u])=>{const l=p.u(n);if(l){gl.uniform1i(l,u);if(u===16)window.XM_WANTED=true}});return p}
 function buf(d,t=gl.ARRAY_BUFFER,u=gl.STATIC_DRAW){const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u);return b}
 function attr(loc,b,size,stride=0,off=0,div=0){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,off);gl.vertexAttribDivisor(loc,div)}
 function makeTex(w,h,ifmt,fmt,type,data,filter){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,data);
@@ -5442,6 +5442,7 @@ function setCommon(p){let l;const u=n=>p.u(n);if(!p._xt&&window.XM_tab)XM_tab(p)
   if(l=u('uWO'))cUv(l,3,WO.o);if(l=u('uWind'))cU4f(l,Math.cos(S.wind.d),Math.sin(S.wind.d),S.wind.s,0);if(l=u('uContrast'))cU1f(l,S.gC);
   if(l=u('uRoadDepth'))cU1f(l,S.roadDepth);if(l=u('uRoadDetail'))cU1f(l,S.roadDetail);
   if(l=u('uCast'))cUv(l,4,casters);if(l=u('uNCast'))cU1i(l,S.shadow?nCast:0);
+  if((l=u('uLmC'))&&window.XX_lamp){cUv(l,4,XX_lamp.c);if(l=u('uLmO'))cUv(l,4,XX_lamp.o);if(l=u('uLmH'))cUv(l,4,XX_lamp.h)}/*[modi] 99-rz-n2b*/
   if(l=u('uGrassFar'))cU1f(l,S.grass?Q.R[3]:.01);if(l=u('uPlayer'))cU3f(l,S.player.x,S.player.y,S.player.z);
   if(l=u('uSMat'))cUv(l,0,SM.mats);if(l=u('uSMOn'))cU1f(l,SM.on?SM.n:0);if(l=u('uSMTex'))cU2f(l,1/Math.max(SM.size,1),SM.texel||.05);
   if(l=u('uSMC'))cUv(l,4,SM.uC);if(l=u('uSMP'))cUv(l,4,SM.uP);if(l=u('uSMH'))cUv(l,4,SM.uH);if(l=u('uSMH2'))cUv(l,4,SM.uH2);

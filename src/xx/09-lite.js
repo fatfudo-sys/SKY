@@ -63,6 +63,7 @@ XL.houseVS = VS => VS.replace(/flat out float vK;.*?int vM;/s, 'out vec4 vPw;out
   .replace(/vW=p;vN=n;vT=t;.*$/s, `vec3 k=aC.rgb*(255./128.);if(vM!=10&&vM!=12&&vM!=17&&vM!=18&&vM!=19&&vM!=21&&vM!=30&&vM!=31)k*=vM==22?vec3(1.):XM_MEAN[uLY[vM]].rgb;if((vM==14||vM==25)&&p.y<-1.&&length(p.xz-vec2(752.,-146.))<150.)k*=vM==14?.40:.66;
  vPw=vec4(p,aX.w*255.);vNk=vec4(n,vK);vUs=vec4(aU*(32767./512.),aX.z,0.);vCa=vec4(k,aX.x);vG=aX.y;vMt=float(vM);xlFar(p,n);gl_Position=uVP*vec4(p,1.);}`);
 XL.houseFS = () => `${XL.FS}
+${window.XM_LAMP_GLSL}
 in vec4 vPw;in vec4 vNk;in vec4 vUs;in vec4 vCa;in float vG;in float vMt;out vec4 o;uniform sampler2D uTxt;uniform vec4 uMD;
 float bar(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
 void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normalize(vNk.xyz),X=dFdx(W),Y=dFdy(W),Q=cross(X,Y),E=uCam-W;float rh=0.,rk=0.;if(dot(n,Q)*dot(Q,E)<0.)n=-n;
@@ -98,11 +99,13 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==19){alb*=vec3(.53,.475,.365)*.90*(.85+.25*n1);tr=alb*vec3(.34,.31,.26);}
  else if(M==20){int w=int(ax+.5);float t=smoothstep(.35,.62,textureGrad(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(U,.02,.98))/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r);if(t<.25)discard;alb=mix(alb,sd>.5?vec3(.80,.60,.24):vec3(.07,.06,.055),t*.9);}
  else if(M==16||M==28){   // rock and cobble: no texture here. Folded noise in the plane the face looks along gives creviced lumps at three sizes; their slope also bends the light
-  bool st=M==16&&ax>2.5&&ax<3.5;float d2=dot(E,E),f=1.-(st?smoothstep(3e3,2.4e4,d2):smoothstep(500.,4200.,d2));alb*=.9+.2*n1;if(f>0.){vec3 a3=abs(n);vec2 p=M==28||a3.y>.66?W.xz:a3.x>a3.z?W.zy:W.xy;p=(p+(n1-.5)*.9)*(M==28?2.3:.8);if(st)p.y*=.22;
-   float a=abs(vnoise(st?p:mat2(.8,.6,-.6,.8)*p)-.5)*2.,b=abs(vnoise(st?p*2.7+7.:mat2(1.5,-2.25,2.25,1.5)*p+7.)-.5)*2.,c2=vnoise(p*7.9+3.),h=a*.50+b*.30+c2*.24,g=1.-smoothstep(.0,.085,a);alb*=1.+f*((h-.44)*.78-.20*g*c2);ao*=1.-f*.36*(1.-smoothstep(.06,.40,h));rh=h;rk=(M==28?.10:.26)*f;}}
+  bool st=M==16&&ax>2.5&&ax<3.5;float d2=dot(E,E),f=1.-(st?smoothstep(3e3,2.4e4,d2):smoothstep(500.,4200.,d2));alb*=.9+.2*n1;if(f>0.){vec3 a3=abs(n);vec2 p=M==28||a3.y>.66?W.xz:a3.x>a3.z?W.zy:W.xy;bool wf=M==16&&ax>4.5&&ax<6.5;p=(p+(n1-.5)*(wf?.35:.9))*(M==28?2.3:wf?1.55:.8);if(st)p.y*=.22;if(M==16&&ax>3.5&&ax<4.5&&a3.y<.66)p.y*=1.9;
+   float a=abs(vnoise(st?p:mat2(.8,.6,-.6,.8)*p)-.5)*2.,b=abs(vnoise(st?p*2.7+7.:mat2(1.5,-2.25,2.25,1.5)*p+7.)-.5)*2.,c2=vnoise(p*7.9+3.),h=a*.50+b*.30+c2*.24,g=1.-smoothstep(.0,.085,a);alb*=1.+f*((h-.44)*(wf?.50:.78)-(wf?.10:.20)*g*c2);ao*=1.-f*(wf?.20:.36)*(1.-smoothstep(.06,.40,h));rh=h;rk=(M==28?.10:.26)*f;}}
  else if(M==21)alb*=.92;else if(M==22){float d2=dot(E,E),f=1.-smoothstep(150.,1600.,d2);alb*=.6;if(f>0.)alb*=1.+f*((vnoise(W.xz*7.3)-.5)*.32+(n1-.5)*.24-.14*smoothstep(.66,.90,vnoise(W.xz*15.)));}else alb*=.9+.2*n1;
  {float hx=dFdx(rh),hy=dFdy(rh);if(rk>0.){vec3 r1=cross(Y,n),r2=cross(n,X);float D=dot(X,r1);if(abs(D)>1e-9)n=normalize(abs(D)*n-sign(D)*rk*(hx*r1+hy*r2));}}   // slope of the crevices; the derivatives stand outside every branch (Direct3D)
+ float wt=0.;if(M==16&&ax>4.5&&ax<6.5){wt=smoothstep(.50,.66,vnoise(W.xz*.21+3.)*.58+vnoise(W.xz*.77+7.)*.30+vnoise(W.xz*2.9)*.12)*smoothstep(.75,.97,vNk.y);if(ax>5.5)wt=max(wt,.5);alb*=mix(.97,.60,wt);n=normalize(mix(n,normalize(vNk.xyz),wt*.9));}   // wet floor of a cave
  bool T=tr.g>0.;vec3 c=xlLit(alb,n,ao,xlSh(W,n,T),tr);
+ if(uLmC.w>0.){vec3 lD;float lE=lmpE(W,n,lD);vec3 a2=min(alb*alb,vec3(.92));c*=c;c+=uLmC.rgb*lE*(a2*mix(ao,1.,.2)+tr*tr*.25);if(wt>0.){float gz=max(dot(reflect(-normalize(E),n),lD),0.);gz*=gz;gz*=gz;gz*=gz;c+=uLmC.rgb*lE*wt*gz*gz*.55;}c=sqrt(c);}
  if(M==31&&ax>9.5){vec3 l=vCa.rgb;vec2 q=U-vec2(0.,uTime*ax*.01);float w=vnoise(q*.45+uTime*.05),cr=abs(vnoise(q*vec2(.9,.55)+w*2.6)-.5)*1.5+abs(vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07)-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*.42);c=mix(l*vec3(.055,.045,.05)+.02,l*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(0.,.55,h))+l*l*.16*h*h*h;}
  else if(M==31&&ax>.5&&ax<1.5){vec3 l=vCa.rgb;vec2 q=vec2(U.x+sd*9.,U.y+uTime*7.);float e=vnoise(q*vec2(3.7,.36)),s=vnoise(q*vec2(17.,1.5)),k=smoothstep(.24,.86,e*.68+s*.32),f=max(e*.4+s*.6-.42,0.)*1.5;c=c*.03+l*(.05+.36*lp+.75*dot(uHor,vec3(.33)))*(.22+1.0*k)+(uHor+uSunC*.4)*vec3(.62,.36,.35)*f*f;}
  else if(M==31&&ax>1.5&&(uMD.w>.5||length(W.xz-vec2(752.,-146.))<150.)){vec3 V=normalize(E),l=vCa.rgb;float ry=max(reflect(-V,n).y,0.),F=.04+.8*pow(1.-clamp(dot(n,V),0.,1.),4.);c=sqrt(l*l*(.05+.5*dot(uAmb,vec3(.33)))+pow(mix(uHor,uZen,min(ry*1.6,1.)),vec3(2.))*F*.42*mix(vec3(1.),l/max(max(l.r,l.g),.02),.85));}

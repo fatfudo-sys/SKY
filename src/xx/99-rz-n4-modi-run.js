@@ -32,15 +32,20 @@ const M = { sec: -1, by: new Map(), sum: 0, n: 0 };
 const flushSec = () => { let m = 0; for (const v of M.by.values()) if (v > m) m = v; M.by.clear(); if (m > 0) { M.sum += m; M.n++; } };
 XX.on('enemyHit', (e, dealt) => { if (!e || !(dealt > 0) || e.dummy || e.hitSlot === 'ally') return; const s = Math.floor(XX.time || 0); if (s !== M.sec) { flushSec(); M.sec = s; } const raw = dealt + Math.max(0, -e.hp || 0); M.by.set(e, (M.by.get(e) || 0) + raw); if (RUN && e === RUN.bossOn) { const B = RUN.bm = RUN.bm || { t: 0, d: 0, n: 0 }; B.d += raw; } });      // 一下打死的也要算足：溢出的那一段加回來，不然強的人會被估得太弱
 let five = [];
-MD.sample = min => { flushSec(); if (M.n < (min || 4)) return false; const v = M.sum / M.n; M.sum = M.n = 0; five.push(v); if (five.length > 5) five.shift(); const s = five.slice().sort((a, b) => a - b), m = s[s.length >> 1], sv = SV(); sv.dps = Math.round(sv.dps > 0 ? Math.max(m, sv.dps * TU.dpsDrop) : m); return true; };      // 存下來的只會慢慢往下掉
-MD.dps = () => { const s = SV().dps; return s > 0 ? s : M.n >= 5 ? M.sum / M.n : 0; };
+MD.sample = min => { flushSec(); if (M.n < (min || 4)) return false; const v = M.sum / M.n; M.sum = M.n = 0; five.push(v); if (five.length > 5) five.shift(); const s = five.slice().sort((a, b) => a - b), m = s[s.length >> 1], sv = SV(BOOK); sv.dps = Math.round(sv.dps > 0 ? Math.max(m, sv.dps * TU.dpsDrop) : m); put(sv, BOOK); return true; };      // 存下來的只會慢慢往下掉
+const BOOK = { save: 'modi' };      // 打得多快只有一本帳，所有地城共用（存在 modi 這個鍵裡）
+MD.dps = () => { const s = SV(BOOK).dps; return s > 0 ? s : M.n >= 5 ? M.sum / M.n : 0; };
 MD._meter = M;
 
 // ================= 存檔 =================
 let RUN = null; Object.defineProperty(MD, 'run', { get: () => RUN });
 const key = D => D && D.save || 'modi', SV = MD.save = D => { D = D || RUN && RUN.F.dun || MD.duns.well; const k = key(D); let v = XX.save.get(k, null); if (!v || typeof v !== 'object') { v = { v: 1 }; } for (const q of ['c', 'd', 'h', 't', 'fl']) if (!v[q] || typeof v[q] !== 'object') v[q] = {}; if (!Array.isArray(v.lamp)) v.lamp = []; v.best = v.best | 0; if (!(v.dps > 0)) v.dps = 0; return v; };
 const put = (v, D) => XX.save.set(key(D || RUN && RUN.F.dun || MD.duns.well), v);
-const note = MD.note = o => { const v = SV(); if (o) Object.assign(v, o); if (RUN) { const T = RUN; v.at = { d: T.F.dun.id, f: T.F.f, dif: T.dif, deep: T.deep || 0, cp: T.cp.id, door: T.door, cl: [...T.done], op: [...T.opened], k: T.keep, w: T.won ? 1 : 0, t: Date.now() }; } put(v); };
+const note = MD.note = o => { const v = SV(); if (o) Object.assign(v, o); if (RUN) { const T = RUN; v.at = { d: T.F.dun.id, f: T.F.f, dif: T.dif, deep: T.deep || 0, cp: T.cp.id, door: T.door, cl: [...T.done], op: [...T.opened], k: T.keep, w: T.won ? 1 : 0, t: Date.now() }; if (T.F.dun.whole) v.at.b = T.bag; } put(v); };
+// 走到一半的那一趟（沒有、過期、壞掉都回 null）。地城的 keepDays：存到第幾個隔天為止（1 = 明天結束前）
+const dayNo = t => { const d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+MD.resumable = D => { try { const a = SV(D).at; if (!a || typeof a !== 'object' || a.d !== D.id || !MD.has(a.d, a.f) || a.w) return null; return D.keepDays != null && !(dayNo(Date.now()) - dayNo(a.t || 0) <= D.keepDays) ? null : a; } catch (e) { return null; } };
+MD.word = (k, d, D) => { D = D || RUN && RUN.F.dun; const w = D && D.words; return w && w[k] !== undefined ? w[k] : d; };      // 各地城自己的說法（燈井用預設的字）
 const day = () => { const d = new Date(); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
 // ================= 黑幕：載入都在它後面 =================
@@ -72,15 +77,18 @@ MD.enter = function (dun, f, o) {
   const F = MD.floor(dun, f), v = SV(F.dun), D = o.dif == null ? clamp(v.dif | 0, 0, DIF.length - 1) : o.dif; v.dif = D; put(v, F.dun); let s = null;
   if (XX.interior && XX.interior.active) try { XX.interior.drop(true); } catch (e) { /* room */ }
   return go({ title: F.name, sub: o.sub || F.dun.name, max: 90, ready() { if (!K.on) return false; s = s && s.fl === F ? s : MD.load(dun, f); if (!s) return '沒有空位'; if (s.job) { MD.pump(o.ms || 45); return false; } if (!s.ready) return s.why || '沒蓋好'; return bodies(F, o); },
-    act() { if (RUN) shut(false); start(F, s, D, o); },      // 地名的橫幅由 80-hud.js 照 MD.zone 顯示
-    fail(r) { err('enter', r); ui('toast', '井裡的霧太重，今天下不去。'); if (o.failed) o.failed(r); } });
+    act() { if (RUN) { if (F.dun.whole && RUN.F.dun === F.dun) o.carry = stash(); shut(false); } start(F, s, D, o); },      // 地名的橫幅由 80-hud.js 照 MD.zone 顯示
+    fail(r) { err('enter', r); ui('toast', MD.word('fail', '井裡的霧太重，今天下不去。', F.dun)); if (o.failed) o.failed(r); } });
 };
+// whole：整座地城是一趟。換層時把這一層的樣子收進 bag.fl，走回來還是原樣；bag 裡也放整趟都要記的東西（點亮的燈）
+function stash() { const T = RUN, B = T.bag; B.fl[T.F.f] = { cl: [...T.done], op: [...T.opened], k: T.keep, w: T.won ? 1 : 0 }; return B; }
+const bagOf = b => { b = b && typeof b === 'object' ? b : {}; if (!b.fl || typeof b.fl !== 'object') b.fl = {}; if (!b.fires || typeof b.fires !== 'object') b.fires = {}; return b; };
 function start(F, s, dif, o) {
-  const v = SV(F.dun), at = o.resume && v.at && v.at.d === F.dun.id && v.at.f === F.f ? v.at : null; endTrance(); S.horse = false; try { P.fly = false; P.swim = false; } catch (e) { /* movement */ }
-  MD.use(s); RUN = { F, s, dif, deep: o.deep | 0, door: at ? at.door : o.door || (RUN && RUN.door) || Object.keys(F.dun.doors || {})[0], G: [], done: new Set(at ? at.cl : []), opened: new Set(at ? at.op : []), keep: at && at.k || {}, won: !!(at && at.w), t: 0, falls: 0, off: [], hall: -1, seen: new Set(), kills: 0, safe: null };
+  const v = SV(F.dun), at0 = o.resume && v.at && v.at.d === F.dun.id && v.at.f === F.f ? v.at : null, bag = bagOf(at0 ? at0.b : o.carry), old = !at0 && F.dun.whole && bag.fl[F.f], at = at0 || (old ? { cp: o.lamp || 'in', door: RUN && RUN.door || o.door, cl: old.cl, op: old.op, k: old.k, w: old.w } : null); endTrance(); S.horse = false; try { P.fly = false; P.swim = false; } catch (e) { /* movement */ }
+  MD.use(s); RUN = { F, s, dif, deep: o.deep | 0, door: at ? at.door : o.door || (RUN && RUN.door) || Object.keys(F.dun.doors || {})[0], G: [], done: new Set(at && at.cl || []), opened: new Set(at && at.op || []), keep: at && at.k || {}, bag, won: !!(at && at.w), t: 0, falls: 0, off: [], hall: -1, seen: new Set(), kills: 0, safe: null };
   RUN.cp = spotOf(at ? at.cp : o.lamp || 'in'); F.G = {}; hush = XX.mz && XX.mz.folk && XX.mz.folk.tune ? [XX.mz.folk.tune, XX.mz.folk.tune.turn] : null; if (hush) hush[0].turn = 99;       // 出手的人數由 MD.turn 管
   for (const g of F.groups) { const G = { def: g, id: g.id, st: RUN.done.has(g.id) ? 'done' : 'wait', foes: [], left: [], wave: 0, t: 0, lost: 0 }; RUN.G.push(G); F.G[g.id] = G; }
-  for (const d of F.doors) doorUp(d, RUN.opened.has(d.id)); for (const l of F.lamps) if (l.rest) restUp(l); exitsUp(); place(RUN.cp); if (F.warm && XX.mz && XX.mz.folk) try { XX.mz.folk.warm(F.warm); } catch (e) { err('warm', e); }
+  for (const d of F.doors) doorUp(d, RUN.opened.has(d.id)); for (const l of F.lamps) if (l.rest) restUp(l); exitsUp(); if (MD.fires) MD.fires.begin(RUN); place(RUN.cp); if (F.warm && XX.mz && XX.mz.folk) try { XX.mz.folk.warm(F.warm); } catch (e) { err('warm', e); }
   MD.run_(F, 'enter', RUN); if (RUN.won) MD.run_(F, 'bossDown', null, RUN); XX.emit('modiEnter', F.dun.id, F.f, RUN); note();
 }
 let hush = null;
@@ -90,13 +98,13 @@ function place(c) { const s = RUN.s, x = c.x + s.x, z = c.z + s.z, y = c.y != nu
 // 收掉這一趟（不搬人）。free：連那一層的東西一起放掉
 function shut(free) {
   const T = RUN; if (!T) return; for (const G of T.G) for (const e of G.foes) if (e.alive) ES.remove(e); for (const e of XX.enemies.slice()) if (e.md) ES.remove(e); for (const f of T.off) try { f(); } catch (e) { err('off', e); } if (T.bossOn) { XX.emit('bossEnd', T.bossOn, false); T.bossOn = null; }
-  if (hush) { hush[0].turn = hush[1]; hush = null; } const s = T.s; MD.use(null); RUN = null; T.F.G = {}; if (free) MD.free(s); XX.emit('modiLeave', T.F.dun.id, T.F.f, T);
+  if (MD.fires) MD.fires.end(T); if (hush) { hush[0].turn = hush[1]; hush = null; } const s = T.s; MD.use(null); RUN = null; T.F.G = {}; if (free) MD.free(s); XX.emit('modiLeave', T.F.dun.id, T.F.f, T);
 }
 const gate = () => { const D = RUN ? RUN.F.dun : MD.duns.well, id = RUN ? RUN.door : null, d = D && D.doors, q = d && (d[id] || d[Object.keys(d)[0]]); try { return typeof q === 'function' ? q() : q; } catch (e) { err('door', e); return null; } };
 MD.outside = () => gate() || XX.world.spawn;
 MD.space = id => 'solo:' + id;
 MD.leave = function (say, o) {
-  if (!RUN || job || PL().dead) return false; o = o || {}; const g = gate(); return go({ title: '上去', sub: '', act() { note(); const v = SV(); if (v.at) { v.at.out = 1; if (RUN.won) delete v.at; put(v); } shut(true); for (const s of MD.slots) if (s.fl) MD.free(s); if (g) { XX.teleport(g.x, g.z, g.yaw || 0, g.y); S.cam.yaw = g.yaw || 0; if (XX.cam && XX.cam.snap) XX.cam.snap(); } }, after() { if (say) ui('toast', say); if (o.then) o.then(); } });
+  if (!RUN || job || PL().dead) return false; o = o || {}; const g = gate(); return go({ title: MD.word('up', '上去'), sub: '', act() { note(); const v = SV(); if (v.at) { v.at.out = 1; if (RUN.won) delete v.at; put(v); } shut(true); for (const s of MD.slots) if (s.fl) MD.free(s); if (g) { XX.teleport(g.x, g.z, g.yaw || 0, g.y); S.cam.yaw = g.yaw || 0; if (XX.cam && XX.cam.snap) XX.cam.snap(); } }, after() { if (say) ui('toast', say); if (o.then) o.then(); } });
 };
 // 別的地方已經把人搬走（GM 傳送、劇情）：只收攤
 MD.drop = () => { if (job) { job = null; vGoal = 0; lock(false); } if (RUN) { const v = SV(); note(); if (v.at) { v.at.out = 1; put(v); } shut(true); } for (const s of MD.slots) if (s.fl) MD.free(s); };
@@ -106,7 +114,7 @@ MD.rest = () => { if (job) { job = null; vGoal = 0; vk = 0; lock(false); if (vei
 let inner = false;
 { const t0 = XX.teleport; XX.teleport = function (x, z) { if (!inner && MD.live && !MD.owns(x, z)) MD.drop(); const r = t0.apply(this, arguments); if (inner || MD.live && MD.owns(x, z)) P.y = Math.max(P.y, MD.ground(P.x, P.z)); return r; }; }
 { const r0 = XX.respawn; XX.respawn = function () { if (!RUN) return r0.apply(this, arguments); again(); XX.emit('respawn'); }; }
-{ const T = XX.townLife; if (T) { const f = T.respawnLabel; T.respawnLabel = function () { return RUN ? { sb: '回到最近的燈旁。\n身上的東西一樣不少。', btn: '再站起來' } : f ? f.apply(this, arguments) : null; }; } }
+{ const T = XX.townLife; if (T) { const f = T.respawnLabel; T.respawnLabel = function () { return RUN ? { sb: MD.word('again', '回到最近的燈旁。\n身上的東西一樣不少。'), btn: '再站起來' } : f ? f.apply(this, arguments) : null; }; } }
 { const s0 = XX.save.set; XX.save.set = function (k, v) { if (k === 'pos' && v && MD.live) { const g = gate(); if (g) v = { x: +g.x.toFixed(2), z: +g.z.toFixed(2), y: +g.y.toFixed(2), yaw: g.yaw || 0, cy: g.yaw || 0 }; } return s0.call(this, k, v); }; }      // 位置記在門口：讀不回來也不會卡在半空
 { let v = XX.flags.flight; const d = Object.getOwnPropertyDescriptor(XX.flags, 'flight'), g0 = d && d.get, s0 = d && d.set; Object.defineProperty(XX.flags, 'flight', { enumerable: true, configurable: true, get: () => MD.live ? false : g0 ? g0() : v, set: x => { if (MD.live) return; if (s0) s0(x); else v = x; } }); }
 // 倒下：回最近的存點。還在打的組收回去重來，打完的不再來
@@ -118,13 +126,15 @@ function again() { const T = RUN; for (const G of T.G) if (G.st !== 'done') { fo
 // 選項：{ rank 1 一般（預設）/ 3 精英, dp 功力加減, scale, hpK, atkK, yaw, still 不巡走 }
 const unitsOf = L => { const a = []; for (const [t, n, q] of L || []) for (let i = 0; i < (n || 1); i++) a.push([t, q || {}]); return a; };
 // 中畫質（手機預設）人少一點：有影子又有細節，二十四個會超過繪製次數的預算。總數不變，後面的晚一點補上
-const liveMax = () => Math.min(RUN.F.live || TU.live, XX.qzKit.tier() === 1 ? TU.liveMid : 99);
+// live 可以寫成 [低, 手機, 中, 高以上]；大型副本用這個
+const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900; } catch (e) { return false; } })();
+const liveMax = () => Array.isArray(RUN.F.live) ? RUN.F.live[[0, PHONE ? 1 : 2, 3, 3][XX.qzKit.tier()]] : Math.min(RUN.F.live || TU.live, XX.qzKit.tier() === 1 ? TU.liveMid : 99);
 const roomFor = () => liveMax() - XX.enemies.reduce((n, e) => n + (e.alive && e.md ? 1 : 0), 0);
 const centre = g => { const F = RUN.F, h = g.hall != null ? F.halls[g.hall] : null; return { x: (g.x != null ? g.x : h ? h.x : 0) + RUN.s.x, z: (g.z != null ? g.z : h ? h.z : 0) + RUN.s.z, r: g.r || (h ? h.r * .72 : 6) }; };
 MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
   q = q || {}; const T = RUN, F = T.F; if (!ES.types[type]) { err('spawn', '沒有這種敵人 ' + type); return null; } const boss = !!q.boss, el = boss || (q.rank | 0) >= 3 || q.elite, p = MD.power(F, T.deep) + (q.dp || 0);
   const e = ES.spawn(type, x, z, { p, rank: boss ? 3 : q.rank || (ES.types[type].elite ? 3 : 1), elite: el, prefix: false, scale: q.scale || 1, yaw: q.yaw != null ? q.yaw : Math.atan2(P.x - x, P.z - z) }); if (!e) return null;
-  e.md = 1; e.mdG0 = G ? G.id : ''; e.leash = e.giveUp = 999; e.passive = false; const kind = boss ? 2 : el ? 1 : 0, hk = MD.hpK(T.dif, kind, e.hpMax) * (q.hpK || 1); e.hpMax = e.hp = Math.round(e.hpMax * hk); e.atkMul = MD.atkK(T.dif, null, e.atk) * (q.atkK || 1) * (e.atkMul || 1); e.mdH = hk;
+  e.md = 1; e.mdG0 = G ? G.id : ''; e.leash = e.giveUp = 999; e.passive = false; const kind = boss ? 2 : el ? 1 : 0, hk = MD.hpK(T.dif, kind, e.hpMax) * (q.hpK || 1) * (boss && G && G.def.sec ? G.def.sec / DIF[0].boss : 1); e.hpMax = e.hp = Math.round(e.hpMax * hk); e.atkMul = MD.atkK(T.dif, null, e.atk) * (q.atkK || 1) * (e.atkMul || 1); e.mdH = hk;
   { const KT = XX.mobKit, FK = XX.mz && XX.mz.folk, L = FK && FK.cast && FK.cast[type]; if (L && KT && KT.models && !KT.models[e.T.model]) { const i = L.findIndex((n, j) => KT.models[L[(j + (e.body | 0)) % L.length]]); if (i >= 0) FK.dress(e, i + (e.body | 0)); } }      // 這一副還沒烘好就先穿同一種裡已經好的
   if (q.name) e.name = q.name; if (boss) { e.mdBoss = true; e.name = q.name || e.name; } if (q.asleep) e.wake = false; if (q.still) e.still = true; if (G) G.foes.push(e); MD.run_(F, 'spawn', e, G, T); return e;
 };
@@ -144,14 +154,14 @@ MD.group = id => RUN && RUN.F.G[id]; MD.alive = id => { const G = MD.group(id); 
 // 首領的血照實打的秒數再校一次：開打 3 到 45 秒之間看七次，離目標太遠就把血量與上限一起縮放（血條的長度不變）；第一次太早掉太多就馬上看，照真正打掉的扣
 // 之後每十五秒看一次會不會拖太久：照平均秒傷估，超過目標一倍半才縮
 function bossFit(dt) {
-  const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; const D = DIF[T.dif], dps = B.d / Math.max(B.t, 1.5); let k = 1, first = false;
+  const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; const D0 = DIF[T.dif], gs = MD.group(e.mdG0), sk = gs && gs.def.sec ? gs.def.sec / DIF[0].boss : 1, D = sk === 1 ? D0 : { boss: D0.boss * sk, lo: D0.lo }, dps = B.d / Math.max(B.t, 1.5); let k = 1, first = false;
   if (B.n > 6) { if (B.t < (B.x || 60)) return; B.x = B.t + 15; const rem = e.hp / dps; if (B.t + rem < D.boss * 1.5) return; k = clamp((D.boss * 1.25 - B.t) / rem, .5, 1); }
   else { if (B.t < [3, 6, 10, 15, 22, 32, 45][B.n] && !(B.n < 1 && e.hp < e.hpMax * .88)) return; first = !B.n++; k = clamp(D.boss * dps / e.hpMax, B.n > 5 ? .45 : .7, 60); }
   if (k > .78 && k < 1.3) return; const m = Math.max(D.lo * e.hpMax / (e.mdH || 1), e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q), first ? Math.round(m - B.d) : 0); e.mdH *= q;
 }
 function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
-  if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } win(e); } note();
+  if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } if (!G.def.mid) win(e); } note();
 }
 function groupTick(dt) {
   const T = RUN; for (const G of T.G) { if (G.st === 'done') continue; const g = G.def; G.t -= dt;
@@ -185,17 +195,23 @@ const act = o => { const F = XX.playerFx, s = RUN.s; if (!F || !F.addInteractabl
 MD.act = act;      // 樓層自己的可互動物也走這裡：離開時自動收掉。{ id, x, z, r, label, onInteract, when() 傳回 false 就先收起來 }
 function restUp(l) { act({ id: 'md_rest_' + l.id, x: l.x, z: l.z, r: l.r || 2.8, label: l.label || '歇一歇', onInteract: () => MD.ui ? MD.ui.rest(l) : MD.restAt(l) }); }
 function exitsUp() { const F = RUN.F, a = F.exit || F.start, d = F.down; act({ id: 'md_up', x: a.x, z: a.z, r: 2.4, prio: .3, label: a.label || '上去', onInteract: () => MD.ui ? MD.ui.exit() : MD.leave() }); if (d) act({ id: 'md_down', x: d.x, z: d.z, r: d.r || 2.8, label: d.label || '往下走', onInteract: () => MD.ui ? MD.ui.down() : null }); }
-MD.restAt = function (l) { if (!RUN) return false; if (ES.inCombat > 0 && XX.enemies.some(e => e.md && e.alive && e.aggro)) { ui('toast', '敵人還在，歇不下來。'); return false; } const p = PL(); p.hp = p.hpMax; p.mp = p.mpMax; if (p.spMax) p.sp = p.spMax; RUN.cp = spotOf(l.id); const v = SV(); if (l.lift !== false && !RUN.F.trial && !v.lamp.includes(RUN.F.f)) v.lamp.push(RUN.F.f); put(v); note(); MD.run_(RUN.F, 'rest', l, RUN); XX.emit('modiRest', l.id, RUN); try { if (C.save) C.save(); } catch (e) { /* storage */ } return true; };
+MD.restAt = function (l) { if (!RUN) return false; if (ES.inCombat > 0 && XX.enemies.some(e => e.md && e.alive && e.aggro)) { ui('toast', '敵人還在，歇不下來。'); return false; } const p = PL(); p.hp = p.hpMax; p.mp = p.mpMax; if (p.spMax) p.sp = p.spMax; RUN.cp = spotOf(l.id); const v = SV(); if (l.lift !== false && RUN.F.dun.lift !== false && !RUN.F.trial && !v.lamp.includes(RUN.F.f)) v.lamp.push(RUN.F.f); put(v); note(); MD.run_(RUN.F, 'rest', l, RUN); XX.emit('modiRest', l.id, RUN); try { if (C.save) C.save(); } catch (e) { /* storage */ } return true; };
 // 吊籠：從一盞休息燈到另一層的休息燈
 MD.lift = f => { if (!RUN) return false; const F = MD.floor(RUN.F.dun.id, f), l = F.lamps.find(q => q.rest); note(); return MD.enter(RUN.F.dun.id, f, { dif: RUN.dif, deep: RUN.deep, door: RUN.door, lamp: l && l.id, force: true, sub: '吊籠慢慢往' + (f > RUN.F.f ? '下' : '上') }); };
 
 // ================= 打完這一層 =================
+// 首領組寫 mid: true = 打完還沒走完（同一層有好幾位首領）；沒有首領可殺的結局自己叫 MD.finish()
+MD.finish = e => win(e || null);
+// 樓層或地城的 reward(run, { first, today, dif, f, e }) → 給了什麼的字串陣列；有寫就不再付固定的那一份
 function win(e) {
   const T = RUN, F = T.F, v = SV(), first = !v.c[F.f], today = v.d[F.f] !== day(), f = F.pay || F.f; if (T.won) return; T.won = true; let st = Math.round((first ? 500 : 120) * f * DIF[T.dif].st) * (today ? 2 : 1); const got = [];
-  v.c[F.f] = (v.c[F.f] | 0) + 1; v.d[F.f] = day(); v.h[F.f] = Math.max(v.h[F.f] == null ? -1 : v.h[F.f], T.dif); if (!F.trial) v.best = Math.max(v.best, F.f); const s = Math.round(T.t); if (!v.t[F.f] || s < v.t[F.f]) v.t[F.f] = s; put(v); C.addStones(st); got.push('靈石 ' + st);
-  if (F.gear) try { const G = XX.gearGen, TL = XX.townLife, q = G && G.dropFor && G.dropFor('boss', { lv: PL().lv | 0, zone: null, realm: PL().tier | 0, owned: TL && TL.state && TL.state.heir, force: true }); if (q && TL.giveGear) { TL.giveGear(q); got.push(q.name || '一件裝備'); } } catch (er) { err('gear', er); }
-  T.got = got; MD.run_(F, 'bossDown', e, T); ui('banner', F.name + '・過', (first ? '第一次走完這一層。' : '') + got.join('、')); XX.emit('modiClear', F.dun.id, F.f, { first, dif: T.dif, run: T }); note(); try { if (C.save) C.save(); } catch (er) { /* storage */ }
+  v.c[F.f] = (v.c[F.f] | 0) + 1; v.d[F.f] = day(); v.h[F.f] = Math.max(v.h[F.f] == null ? -1 : v.h[F.f], T.dif); if (!F.trial) v.best = Math.max(v.best, F.f); const s = Math.round(T.t); if (!v.t[F.f] || s < v.t[F.f]) v.t[F.f] = s; put(v); const RW = F.reward || F.dun.reward; if (RW) try { got.push(...(RW(T, { first, today, dif: T.dif, f: F.f, e }) || [])); } catch (er) { err('reward', er); } else { C.addStones(st); got.push('靈石 ' + st); }
+  if (F.gear && !RW) try { const G = XX.gearGen, TL = XX.townLife, q = G && G.dropFor && G.dropFor('boss', { lv: PL().lv | 0, zone: null, realm: PL().tier | 0, owned: TL && TL.state && TL.state.heir, force: true }); if (q && TL.giveGear) { TL.giveGear(q); got.push(q.name || '一件裝備'); } } catch (er) { err('gear', er); }
+  T.got = got; MD.run_(F, 'bossDown', e, T); const say = F.dun.clearText ? F.dun.clearText(T, first, got) : [F.name + '・過', (first ? '第一次走完這一層。' : '') + got.join('、')]; if (say) ui('banner', say[0], say[1]); XX.emit('modiClear', F.dun.id, F.f, { first, dif: T.dif, run: T }); note(); try { if (C.save) C.save(); } catch (er) { /* storage */ }
 }
+
+// 往下的路開了沒：預設是這一層走完；沒有首領的樓層寫 down: { when(run) }
+MD.canDown = () => { const T = RUN, d = T && T.F.down; return !!d && !!(d.when ? d.when(T) : T.won); };
 
 // ================= 每幀 =================
 const D8 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -209,11 +225,14 @@ function safeTick(dt) {
 const hallOf = () => { const F = RUN.F, x = P.x - RUN.s.x, z = P.z - RUN.s.z; let b = -1, bd = 1e9; F.halls.forEach((h, i) => { const d = hyp(x - h.x, z - h.z) - h.r; if (d < bd) { bd = d; b = i; } }); return bd < 1 ? b : -1; };
 function runTick(dt) {
   const T = RUN; if (!T || job && job.ph < 2) return; T.t += dt; if (S.horse) S.horse = false; if (T.dead = !!PL().dead) return; safeTick(dt); if (!RUN) return; const h = hallOf(); if (h >= 0) { if (h !== T.hall) T.hall = h; T.seen.add(h); }
-  groupTick(dt); bossFit(dt); doorTick(dt); const mA = T.F.moodAt; T.F.moodNow = mA ? mA(S.cam.pos, T) : null; MD.run_(T.F, 'tick', dt, T);
+  groupTick(dt); bossFit(dt); doorTick(dt); const mA = T.F.moodAt; T.F.moodNow = mA ? mA(S.cam.pos, T) : null; if (MD.fires) { MD.fires.tick(dt); MD.fires.mood(T); } MD.run_(T.F, 'tick', dt, T);
   // 下一層先在背後慢慢蓋：站在休息燈旁或首領倒下後
-  if ((T.pT = (T.pT || 0) - dt) < 0) { T.pT = 1; const n = T.F.f + 1; if (T.won && T.F.down && MD.has(T.F.dun.id, n) && !MD.slotFor(T.F.dun.id, n)) MD.load(T.F.dun.id, n); }
+  if ((T.pT = (T.pT || 0) - dt) < 0) { T.pT = 1; const n = T.F.f + 1; if (MD.canDown() && MD.has(T.F.dun.id, n) && !MD.slotFor(T.F.dun.id, n)) MD.load(T.F.dun.id, n); }
 }
 { const f = dt => { jobTick(XX.rawDt || dt); runTick(dt); if (!job && MD.slots.some(s => s.job)) MD.pump(5); }; f.label = 'modi:tick'; XX.onReady(() => XX.tick.push(f), 'modi:run'); }
 
 // 重新整理時人在地底：先站在門口，等城寨與材質好了再接下去
-let want = 0; XX.on('state', s => { if (s !== 'play' || RUN || job) return; const v = SV(MD.duns.well), a = v.at; if (!a || a.out || want || !MD.has(a.d, a.f)) return; want = 1; veil = null; mkVeil(); const F = MD.floor(a.d, a.f), stay = () => { const w = SV(F.dun); if (w.at) { w.at.out = 1; put(w, F.dun); } }; setTimeout(() => { want = 0; if (RUN || job || XX.state !== 'play') return; if (!MD.enter(a.d, a.f, { dif: a.dif, deep: a.deep, door: a.door, resume: true, force: true, sub: '回到剛才的地方', failed: stay })) stay(); }, 60); });
+// 每一座地城都看，接最近的那一趟；其餘的當作已經出來了
+let want = 0; XX.on('state', s => { if (s !== 'play' || RUN || job || want) return; const L = []; for (const id in MD.duns) { const D = MD.duns[id]; if (L.some(q => key(q.D) === key(D))) continue; const a = MD.resumable(D) || (SV(D).at && SV(D).at.w && MD.has(SV(D).at.d, SV(D).at.f) ? SV(D).at : null); if (a && !a.out) L.push({ D: MD.duns[a.d] || D, a }); }
+  if (!L.length) return; L.sort((p, q) => (q.a.t || 0) - (p.a.t || 0)); const { D, a } = L[0], out = D => { const w = SV(D); if (w.at) { w.at.out = 1; put(w, D); } }; for (const q of L.slice(1)) out(q.D);
+  want = 1; veil = null; mkVeil(); const stay = () => out(D); setTimeout(() => { want = 0; if (RUN || job || XX.state !== 'play') return; if (!MD.enter(a.d, a.f, { dif: a.dif, deep: a.deep, door: a.door, resume: true, force: true, sub: MD.word('back', '回到剛才的地方', D), failed: stay })) stay(); }, 60); });

@@ -502,7 +502,7 @@ function angd(a, b) { let d = (b - a) % TAU; if (d > PI) d -= TAU; else if (d < 
 function moveToward(e, gx, gz, speed, dt, noTurn) {
   if (e.md && XX.modi.live) { const q = XX.modi.steer(e, gx, gz); if (q) { gx = q[0]; gz = q[1]; } }      // [modi] 直走不到就照流場繞
   let dx = gx - e.x, dz = gz - e.z; const d = hyp(dx, dz); if (d < .06) return false; dx /= d; dz /= d;
-  const sp = speed * (e.speedMul || 1) * (e.slowMul != null ? e.slowMul : 1) * (now() < e.enrage ? 1.15 : 1), st = min(d, sp * dt); if (!(st > 0)) return false;
+  const sp = speed * (e.speedMul || 1) * (e.slowMul != null ? e.slowMul : 1) * (e.mdSlow || 1) * (now() < e.enrage ? 1.15 : 1), st = min(d, sp * dt); if (!(st > 0)) return false;
   const t = e.T, h0 = hAt(e.x, e.z), probe = max(st, .4);
   let ok = false, nx = 0, nz = 0;
   for (let k = 0; k < 5; k++) {

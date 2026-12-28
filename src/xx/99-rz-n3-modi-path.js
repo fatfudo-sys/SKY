@@ -54,6 +54,7 @@ MD.steer = function (e, gx, gz) {
 MD.sees = e => { const t = XX.time || 0; if (!(e.mdS > t) || e.mdS > t + 1) { e.mdS = t + .3 + (e.seed || 0) % 1 * .08; e.mdV = MD.clear(S.player.x, S.player.y + 1.6, S.player.z, e.x, e.y + (e.h || 1.6) * .85, e.z); } return e.mdV; };
 MD.clear = function (ax, ay, az, bx, by, bz) { const s = MD.live; if (!s) return true; if (s.set && !SOL.segClear([s.set], ax, ay, az, bx, by, bz)) return false; const g = s.grid; if (g && g.ver) { const l = hyp(bx - ax, bz - az), m = Math.ceil(l * 2); for (let i = 1; i < m; i++) { const k = idx(g, ax + (bx - ax) * i / m, az + (bz - az) * i / m); if (k >= 0 && g.shut[k]) return false; } } return true; };
 MD.sight = function (e, foe) { const f = foe || e.tg || P, t = XX.time; if (e.seeT > t && !foe) return e.see; const v = MD.clear(e.x, e.y + Math.min(e.h * .8, 3.2), e.z, f.x, f.y + 1.1, f.z); if (!foe) { e.seeT = t + .2; e.see = v; } return v; };
-MD.notice = e => e.wake !== false && (e.dist < 3 || MD.sight(e));
+// 樓層可用 seeK(e) 改變看得多遠（暗的地方 .55）
+MD.notice = e => { if (e.wake === false) return false; if (e.dist < 3) return true; const F = MD.live && MD.live.fl, k = F && F.seeK ? F.seeK(e) : 1; return !(k < 1 && e.dist > e.T.aggro * (e.elite ? 1.1 : 1) * k) && MD.sight(e); };
 // 飛的東西（雙方都算）撞上牆或關著的門
 MD.stops = function (p, st) { if (!MD.owns(p.x, p.z)) return false; return !MD.clear(p.x - p.dx * st * 1.05, p.y - p.dy * st * 1.05, p.z - p.dz * st * 1.05, p.x, p.y, p.z) || MD.live.cv.at(p.x, p.z).h > p.y + .05 && p.hostile; };

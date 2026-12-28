@@ -830,7 +830,7 @@ const VIEW = {
   },
   bond() { const z = Z(); return Object.keys(PERK).map(n => { const v = z.bond[n] | 0; return sect({ name: n + '　' + bondName(v) }, '<em>' + esc(lookOf(n).title + '・情誼 ' + v + '/100') + (v >= 45 ? '・共鳴加成 ×' + (v >= 75 ? 2 : 1) : '（45 起有共鳴加成）') + '</em><div class="bar"><i style="width:' + v + '%"></i></div>'); }).join(''); },
   folk() { return XX.people ? XX.people.journal(sect, esc) : ''; },
-  done() { const z = Z(), L_ = SIDE.filter(q => z.done[q.id]); return '<p>支線 ' + L_.length + '/' + SIDE.length + '</p>' + L_.map(q => sect(q, '<em>' + esc(q.line) + '</em>')).join(''); }
+  done() { const z = Z(), L_ = SIDE.filter(q => z.done[q.id]); return '<p>支線 ' + L_.length + '/' + SIDE.length + '</p>' + L_.map(q => sect(q, '<em>' + esc(q.line) + '</em>')).join('') + (XX.fuben ? XX.fuben.journal(sect, esc) : ''); }
 };
 function renderJ() { JE.querySelector('nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + (t[0] === 'on' ? ' ' + actives().filter(i => QI[i].side).length : t[0] === 'open' ? ' ' + available().length : '') + '</button>').join(''); JE.querySelector('main').innerHTML = VIEW[tab](); }
 function openJ(t) {

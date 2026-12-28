@@ -25,6 +25,7 @@ const FS = () => `precision highp sampler3D;
 in vec3 vW;in vec3 vN;in vec3 vT;in vec3 vP;in vec3 vR;in vec3 vC;in vec4 vA;in vec4 vB;in vec4 vM;in vec4 vX;
 flat in vec4 fA;flat in vec4 fB;flat in vec4 fC;flat in vec4 fD;flat in vec4 fG;out vec4 o;
 uniform highp sampler3D mkD;uniform vec4 mkU;uniform vec4 mkGl;   // mkGl: colour of the inner light, strength
+#define XM_LAMP 1
 ${window.XM_GLSL}
 vec4 dt(vec3 p){return texture(mkD,p);}
 vec3 dec(vec3 c){return c*c;} vec3 enc(vec3 c){return sqrt(max(c,0.));}

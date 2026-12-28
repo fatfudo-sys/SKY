@@ -74,6 +74,7 @@ uniform highp sampler3D mkD;uniform vec4 mkU;uniform vec4 mkTip;uniform vec4 mkP
 #ifdef GHOST
 uniform highp sampler2D uSceneD;
 #endif
+#define XM_LAMP 1
 ${typeof window.XM_GLSL === 'string' && window.XM_GLSL ? window.XM_GLSL : XM_FALLBACK}
 float gPx;                                                       // pixel size on the surface, metres in rest space
 vec4 dt(vec3 p){return texture(mkD,p);}

@@ -1222,7 +1222,8 @@ void main(){
   vec4 cp=uVP*vec4(wp,1.); if(ol) cp.z+=.00025*cp.w;
   gl_Position=hide?vec4(2.,2.,2.,1.):cp;
 }`;
-const FSRC = `${window.XM_GLSL || ''}
+const FSRC = `#define XM_LAMP 1
+${window.XM_GLSL || ''}
 in vec3 vW; in vec3 vN; in vec3 vR; in vec2 vU; in float vHem; in float vAO;
 flat in vec4 vCol; flat in vec4 vGl; flat in vec4 vHA; flat in vec4 vIris; flat in vec4 vHair; flat in uint vFl;
 layout(std140) uniform XfPal { vec4 xfp[1024]; };

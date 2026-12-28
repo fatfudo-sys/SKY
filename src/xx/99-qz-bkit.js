@@ -170,7 +170,8 @@ void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>
  if(vM==17&&aX.w>0.){float f=aX.w,on=ev?1.:uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
  if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
  vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
-const FS=()=>`${window.XM_GLSL}
+const FS=()=>`#define XM_LAMP 1
+${window.XM_GLSL}
 in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in ivec2 vML;out vec4 o;flat in float vK;uniform sampler2D uTxt;uniform vec4 uMD;
 #define vM vML.x
 #define WG (.42+.75*vnoise(vW.xz*.55+vW.y*.33+3.))
@@ -183,13 +184,15 @@ float d=distance(uCam,vW);
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
  if(vM==16){   // the tile is bent on a scale of ten metres, or the same cracks stand in rows on a large wall
-  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;m=xmTri(L,k?rw*vec3(1.1,.20,1.1):rw,N,0.,d);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半
+  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;int RL=ax>4.5&&ax<6.5?SAND_PEBBLE:ax>3.5&&ax<4.5?ROCK_STRATA:L;m=xmTri(RL,k?rw*vec3(1.1,.20,1.1):RL==SAND_PEBBLE?rw*.62:rw,N,0.,d);if(RL!=L)m.alb*=XM_MEAN[L].rgb/XM_MEAN[RL].rgb;if(RL!=L)m.alb=mix(m.alb,XM_MEAN[L].rgb*(.72+.56*m.h),RL==SAND_PEBBLE?.45:.52);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半；4：層狀的石灰岩壁；5、6：洞裡的地
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);
   m=xmUVg(L,vU*k+(vM==7?vec2(0.):vM==1?floor(sd*64.)*vec2(.125,.37):sd*vec2(7.13,3.71)),g1*k,g2*k,N,T,B,d);}
  vec3 alb=m.alb*vC;float rough=m.rough;vec3 n=m.n;ao*=m.ao;
  float n1=vnoise(vW.xz*.7+vW.y*.5+sd*9.),n2=vnoise(vU*vec2(5.,1.1)+sd*37.);
+ if(vM==16&&ax>4.5&&ax<6.5){float up=smoothstep(.80,.97,G.y),w=smoothstep(.50,.66,vnoise(vW.xz*.21+3.)*.58+vnoise(vW.xz*.77+7.)*.30+vnoise(vW.xz*2.9)*.12)*up*(1.-smoothstep(.45,.85,m.h)*.55);if(ax>5.5)w=max(w,.55*up);   // aux 5：洞裡的濕地面，低處積一層薄水；6：全濕
+  rough=mix(rough*.80,.12,w);alb*=mix(.96,.50,w);n=normalize(mix(n,G+.03*vec3(vnoise(vW.xz*5.+uTime*.5)-.5,0.,vnoise(vW.zx*5.-uTime*.4)-.5),w*.93));ao=mix(ao,1.,w*.3);}
  if(vM==0||vM==1||vM==24){                                    // timber: silvered where the rain reaches, dark and greasy low down
   float w=smoothstep(.35,.95,ao)*smoothstep(.35,.8,n1);alb=mix(alb,vec3(dot(alb,vec3(.33)))*vec3(1.06,1.04,.98),.45*w);rough=min(rough+.05,1.);}
  else if(vM==2){float wr=smoothstep(.58,.86,n1*.55+m.h*.2+n2*.35);vec3 un=vec3(.36,.29,.22)*(.7+.6*m.h);alb=mix(alb*(.80+.30*n1),un,wr*.55);rough=mix(rough,.85,wr);}
