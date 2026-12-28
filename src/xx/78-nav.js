@@ -83,7 +83,7 @@ function evalCell(i, j, y) {      // 從高度 y 走到這一格：站在哪個�
     if (g < CY + 2) f = 0;                                                         // 雲海
     else if (RT && x > RT.face.x0 && x < RT.face.x1 && z > RT.face.z0 && z < RT.face.z1 && !XX.world.padAt(x, z, .2)) { const q2 = RT.stair.stepAt(x, z), d = q2.d; if (d > 3.5 || g > RT.stair.posAt(q2.step).y + .95) f = 0; }      // 天梯兩旁的山壁攀不上去
   }
-  if (f) { if (dep > T.wade) f |= 8; else if (dep > .1) f |= 4; }
+  if (f) { if (dep > T.wade || dep > .1 && NAV.shun && NAV.shun(x, z)) f |= 8; else if (dep > .1) f |= 4; }      // NAV.shun(x, z)：這一片淺水也不走進去（旁邊有橋；已經站在裡面的人走得出來）
   if (f && SOL.on) { const S_ = SOL._.SETS, sc = SOL._.setCeil; for (let n = 0; n < S_.length; n++) if (sc(S_[n], x, z, g + .5, g + 1.5) < 1e8) { f = 0; break; } }
   if (f) { if (things(x, z, g, .3) || SOL.on && SOL.blocked(x, z, g, .3)) f = 0; else if (things(x, z, g, .5) || SOL.on && SOL.blocked(x, z, g, .5)) f = f & 12 | 1; }
   if (f && BAD.length) for (const b of BAD) if (b.t > XX.time && Math.abs(b.y - g) < 1.5 && hyp(b.x - x, b.z - z) < b.r) { f = 0; break; }

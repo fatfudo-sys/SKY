@@ -237,7 +237,7 @@ function move(a,now,close){
   if(a.rx||a.rec&&a.rec.rx){XX.react.poseLife(a,a.rx||a.rec.rx,now,dt);return;}if(a.xq)a.xq.out=1; // startled, fleeing: 99-zq-react-2-pose.js
   if(a.P){
   if(a.lead){const l=a.lead;if(l.lt!==now)move(l,now,close);a.s=l.s+a.ds*a.d0;a.dir=l.dir;a.mv=l.mv;}else{let n=a.s+a.dir*a.spd*a.mv*dt;const L=a.P.len;for(const[u,v]of wetOf(a.P)){const m=((n%L)+L)%L;if(m>u&&m<v){if(dt<1){a.dir=-a.dir;n=a.s;}else n=m<(u+v)/2?u-1-a.seed*30:v+1+a.seed*30;}}a.s=n;}
-  const q=pathAt(a.P,a.s,a),lat=a.lat+a.dl;let x=q[0]+q[3]*lat,z=q[1]-q[2]*lat,yaw=atan2(q[2]*a.dir,q[3]*a.dir);
+  const q=pathAt(a.P,a.s,a),lat=(a.lat+a.dl)*(a.P.nar?a.P.nar(a.s):1);let x=q[0]+q[3]*lat,z=q[1]-q[2]*lat,yaw=atan2(q[2]*a.dir,q[3]*a.dir);
   if(close){a.ph=(a.ph+a.spd*a.mv*dt/a.stride)%1;if(dt<.2)yaw+=clamp(a.vl*a.dir/max(a.spd*a.mv,.35),-.55,.55);}else a.ph=(a.s*a.dir/a.stride+a.seed*9)%1;if(a.ph<0)a.ph+=1;
   const y=a.wet?a.wet:hL(x,z);if(close){const sx=sin(yaw)*.4,sz=cos(yaw)*.4;a.sl=clamp((hL(x+sx,z+sz)-hL(x-sx,z-sz))/.8,-.8,.8);}else a.sl=0;
   a.x=x;a.z=z;a.y0=y-QG;a.X=OX-x;a.Y=y+OY;a.Z=z+OZ;if(close&&dt<.2&&a.vis){let e=(-yaw-a.W)%TAU;if(e>PI)e-=TAU;if(e<-PI)e+=TAU;a.W+=clamp(e,-3.2*dt,3.2*dt);}else a.W=-yaw;
