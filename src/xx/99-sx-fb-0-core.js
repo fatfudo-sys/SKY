@@ -65,7 +65,7 @@ FB.open = function (id) {
   const L = D.lore || {}, tag = D.tag || {}, mats = Q.mats.map(m => itemName(m[0]) + ' ×' + m[1]).join('、');
   const rw = (Q.first ? '第一次走完：靈石 ' + D.rw.first + '、自己挑一件裝備' + (D.rw.furn ? '、一件家飾' : '') + '\n' : '') + (Q.fresh ? '今天還沒走過：靈石 ' + Q.stones + '、裝備 ' + Q.gear + ' 件' + (mats ? '、' + mats : '') : '今天走過了，再走一次只有一半：靈石 ' + Q.stones + '、裝備 ' + Q.gear + ' 件');
   const wk = '這一週走過 ' + Math.min(v.w.done.length, D.rw.weekN) + '／' + D.rw.weekN + ' 座' + (v.w.got ? '（週箱已領）' : FB.list().length < D.rw.weekN ? '（別的洞還沒有開）' : '，走滿有週箱'); FB.sure = 0;
-  return talk({ seal: D.seal || '洞', name: D.name, title: past ? tag.past || '舊影' : tag.now || '', text: ((past ? L.past : L.now) || '') + '\n\n' + FB.hint(F) + '\n\n' + rw + '\n' + wk + '\n尋常看得清，凶險打得重，絕境不留情。倒下只會回到最近的燈旁，東西一樣不少。' + (w ? '\n\n※ ' + w : ''), choices: ch.concat([LEAVE()]) });
+  return talk({ seal: D.seal || '洞', name: D.name, title: past ? tag.past || '舊影' : tag.now || '', text: ((past ? L.past : L.now) || '') + '\n\n' + FB.hint(F) + '\n\n' + rw + '\n' + wk + '\n尋常看得清，凶險打得重，絕境不留情。倒下只會回到最近的燈旁，東西一樣不少。' + (w ? '\n\n※ ' + w : ''), choices: ch.concat(D.extra ? D.extra() : [], [LEAVE()]) });      // extra()：這座自己的設定
 };
 const again = (D, i, door) => ({ id: 'fuben', instant: true, seal: D.seal || '洞', name: D.name, title: '重新開始', text: '上次走到一半的路會從頭來過，點過的燈也會暗下來。\n已經拿到的東西不會少。', choices: [{ label: '從頭走・' + DIF[i].name, pri: true, act: () => { MD.enter(D.id, D.floor || 1, { dif: i, door }); return null; } }, { label: '回去看看', act: () => { FB.open(D.id); return null; } }, LEAVE()] });
 
