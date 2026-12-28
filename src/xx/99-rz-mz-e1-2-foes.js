@@ -16,7 +16,7 @@ XX.onReady(function mzE1Foes() {
   let old = null, T = null, lit = null, slow = 0;
 
   E.reg('foes', {
-    warm: ['mz_novice', 'mz_lantern', 'mz_blade', 'qz_blood_cultist'],
+    warm: ['mz_novice', 'mz_lantern', 'mz_blade', 'qz_blood_cultist', 'mz_hound', 'mz_houndlord'],
     groups: [
       { id: 'h1', hall: 1, list: [['mz_novice', 4], ['mz_lantern', 1], ['qz_blood_cultist', 1]], at: [[-20.2, -25.2, PI], [-22.6, -24.2, PI], [-29.4, -34.6, .8], [-20.6, -34.4, -.6], [-25.2, -22.6, PI], [-17.4, -26.4, -1.6]] },
       { id: 'h2', hall: 2, r: 10, list: [['mz_novice', 4], ['mz_blade', 2], ['mz_lantern', 1], ['qz_blood_cultist', 1]], at: [[-6.2, -9.6, -2], [-6.8, -3.4, -1.6], [5.8, -10.4, -1.6], [1.2, -14.2, -1.6], [-1.6, 2.6, -2.4], [6.6, -2.2, -1.9], [8.6, 3.2, -2.2], [3.8, 7.0, -2.4]] },

@@ -8,22 +8,22 @@ E.C = { lacq: [.27, .24, .26], black: [.12, .40, .50], rail: [.52, .52, .52], st
 // 一圈一圈往上疊：R = [[半寬, 半長, 前後偏移, 高（c = 朝鞋頭的程度）, 法線外, 法線上, 遮蔽], …]
 const loft = (b, n, R) => { const i0 = b.nv; b.need((n + 1) * R.length, n * (R.length - 1) * 6); for (const q of R) for (let i = 0; i <= n; i++) { const a = i / n * TAU, s = sin(a), c = cos(a); b.V(s * q[0] * (1 + .13 * c), typeof q[3] === 'function' ? q[3](c) : q[3], c * q[1] + q[2], s * q[4], q[5], c * q[4], c, 0, -s, a * .06, q[1] + (typeof q[3] === 'number' ? q[3] : 0), q[6]); } for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n; i++) { const a = i0 + j * (n + 1) + i; b.Q(a, a + 1, a + n + 2, a + n + 1); } };
 const cap = (b, n, w, l, z, y, ao) => { const i0 = b.nv; b.need(n, n * 3); for (let i = 0; i < n; i++) { const a = i / n * TAU, s = sin(a), c = cos(a); b.V(s * w * (1 + .13 * c), y, c * l + z, 0, 1, 0, 1, 0, 0, s * w, c * l, ao); } for (let i = 1; i < n - 1; i++) b.T(i0, i0 + i, i0 + i + 1); };
-const SOLE = [.74, .70, .62], NS = [12, 8, 4];
+const SOLE = [.74, .70, .62], NS = [8, 6, 4];
 // k：0 布鞋 1 繡鞋 2 草鞋 3 靴 4 木屐；鞋頭朝 +z，原點在鞋底中央
 E.shoe = function (b, lod, k, c) {
   if (lod === 3) return; const n = NS[lod], far = lod === 2;
   if (k === 2) { b.mat(M.STRAW, [.92, .82, .62]).aux(0); loft(b, n, [[.046, .130, 0, 0, 1, .1, .5], [.047, .131, 0, .020, .8, .6, .9]]); cap(b, n, .047, .131, 0, .020, .9); if (far) { b.box(0, .02, .03, .085, .022, .05, { skip: 12 }); return; } b.mat(M.STRAW, [.70, .60, .44]); b.beam([-.045, .018, -.01], [0, .046, .062], .016, .010); b.beam([.045, .018, -.01], [0, .046, .062], .016, .010); b.beam([-.044, .018, -.07], [0, .052, -.100], .014, .010); b.beam([.044, .018, -.07], [0, .052, -.100], .014, .010); if (!lod) b.beam([0, .046, .060], [0, .020, .096], .012, .010); return; }
   if (k === 4) { b.mat(M.WOOD, [.62, .46, .34]).aux(0); b.box(0, .045, 0, .092, .020, .245, { ch: .006, skip: 0 }); b.box(0, 0, .055, .086, .046, .022, { skip: 12 }); b.box(0, 0, -.065, .086, .046, .022, { skip: 12 }); b.mat(M.CLOTH, c); b.beam([-.040, .062, -.02], [0, .082, .055], .018, .012); b.beam([.040, .062, -.02], [0, .082, .055], .018, .012); return; }
   const boot = k === 3, tip = k === 1 ? .030 : .004, up = q => .042 + tip * Math.pow(Math.max(0, q), 4), z1 = -.032;
-  if (!far) { b.mat(M.CLOTH, SOLE).aux(0); loft(b, n, [[.045, .130, 0, 0, 1, 0, .45], [.047, .133, 0, .017, 1, .2, .8]]); }
-  b.mat(M.CLOTH, c).aux(0); const lo = far ? 0 : .017;
+  if (!lod) { b.mat(M.CLOTH, SOLE).aux(0); loft(b, n, [[.045, .130, 0, 0, 1, 0, .45], [.047, .133, 0, .017, 1, .2, .8]]); }
+  b.mat(M.CLOTH, c).aux(0); const lo = lod ? 0 : .017;
   if (boot) { loft(b, n, far ? [[.047, .132, 0, lo, 1, .1, .6], [.040, .105, -.020, .060, .7, .7, .9], [.046, .054, -.066, .27, 1, .1, 1]] : [[.046, .131, 0, lo, 1, .1, .6], [.045, .124, -.004, .050, .8, .5, .9], [.040, .062, -.052, .105, .9, .4, .95], [.043, .055, -.064, .19, 1, .1, 1], [.047, .057, -.066, .285, 1, .1, 1]]); b.mat(M.DARK, [1, 1, 1]); cap(b, n, .044, .052, -.066, far ? .262 : .272, .3); return; }
   loft(b, n, far ? [[.047, .132, 0, lo, 1, .1, .6], [.032, .078, z1, .058, .4, .9, 1]] : [[.046, .131, 0, lo, 1, .1, .6], [.043, .122, -.002, up, .75, .65, .92], [.033, .076, z1, q => .062 - .010 * q, .4, .9, 1]].concat(lod ? [] : [[.029, .071, z1, q => .060 - .010 * q, -.4, .8, .7]])); b.mat(M.DARK, [1, 1, 1]); cap(b, n, .030, .072, z1, far ? .0585 : .030, .3);
   if (!lod && k === 1) { b.mat(M.CLOTH, [.80, .60, .28]); b.lathe(0, .040, .100, [[0, .016], [.010, .012], [.014, 0]], 6); }
 };
 // 布色：洗舊的深色居多，偶爾一雙亮的
 const DY = [[.15, .16, .20], [.20, .17, .16], [.12, .12, .13], [.26, .22, .18], [.17, .21, .19], [.23, .15, .15], [.32, .29, .25], [.14, .18, .25]], FI = [[.50, .16, .15], [.24, .34, .42], [.46, .36, .16], [.30, .20, .36]];
-E.pair = function (b, lod, r, o) { const q = r(), k = o && o.k != null ? o.k : q < .46 ? 0 : q < .56 ? 1 : q < .76 ? 2 : q < .92 ? 3 : 4, c = o && o.c || (k === 1 ? FI[r() * 4 | 0] : DY[r() * 8 | 0]), g = .058 + r() * .008, s = (o && o.s || 1) * (.94 + r() * .12); b.seed(r() * 250 | 0); for (const e of [-1, 1]) { const m = (r() - .5); b.push(e * g * s, 0, m * .012, e * .03 + (r() - .5) * .06); if (s !== 1) { b.m = b.m.map(v => v * s); } E.shoe(b, lod, k, c); b.pop(); } };
+E.pair = function (b, lod, r, o) { const q = r(), k = o && o.k != null ? o.k : q < .46 ? 0 : q < .56 ? 1 : q < .76 ? 2 : q < .92 ? 3 : 4, c = o && o.c || (k === 1 ? FI[r() * 4 | 0] : DY[r() * 8 | 0]), g = .058 + r() * .008, s = (o && o.s || 1) * (.94 + r() * .12); b.seed(r() * 250 | 0); for (const e of [-1, 1]) { const m = (r() - .5); b.push(e * g * s, 0, m * .012, e * .03 + (r() - .5) * .06); if (s !== 1) { b.m = b.m.map(v => v * s); } E.shoe(b, lod ? 2 : o && o.lo ? 1 : 0, k, c); b.pop(); } };
 
 // ================= 弧形零件 =================
 const V2 = (r, a, y) => [sin(a) * r, y, cos(a) * r];
@@ -66,7 +66,7 @@ E.rack = function (b, lod, nx, ny, sd) {
   const cw = .40, ch = .33, d = .36, W = nx * cw + .06, H = ny * ch + .30, y0 = .18, r = P.rng((sd * .137 + .211) % 1); if (lod === 3) { b.box(0, 0, d / 2, W + .1, H + .12, d + .06, { skip: 4 }); return; }
   b.mat(M.LACQ, E.C.black, .8).aux(0); b.box(0, 0, .03, W, H, .05, { skip: 28, a0: .35, a1: .5 }); b.mat(M.LACQ, E.C.lacq, .9); b.box(0, 0, d / 2, W + .08, y0 - .03, d + .02, { skip: 20 }); for (let j = 0; j <= ny; j++) b.box(0, y0 + j * ch - .015, d / 2 + .01, W, .03, d - .02, { skip: 16 | (lod === 2 ? 4 : 0) }); for (let i = 0; i <= nx; i++) if (lod < 2 || i % 2 === 0) b.box(-W / 2 + .03 + i * cw, y0, d / 2 + .005, lod === 2 ? .05 : .028, ny * ch, d - .03, { skip: 28 });
   for (const s of [-1, 1]) b.box(s * (W / 2 + .02), 0, d / 2 + .01, .07, H, d + .04, { ch: .01, skip: 20 }); b.box(0, H - .10, d / 2 + .02, W + .22, .12, d + .14, { ch: .02, skip: 16 }); if (lod < 2) { b.mat(M.BRONZE, E.C.bronze); for (const s of [-1, 1]) b.box(s * (W / 2 + .02), y0, d + .03, .085, .10, .02, { skip: 16 }); }
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = r(); if (e < .05) { r(); continue; } b.push(-W / 2 + .03 + (i + .5) * cw, y0 + j * ch + .016, d * .52, PI + (r() - .5) * .05); E.pair(b, lod, r); b.pop(); }      // 鞋頭朝裡
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = r(); if (e < .05) { r(); continue; } b.push(-W / 2 + .03 + (i + .5) * cw, y0 + j * ch + .016, d * .52, PI + (r() - .5) * .05); E.pair(b, lod, r, { lo: 1 }); b.pop(); }      // 鞋頭朝裡
 };
 
 // ================= 收鞋的櫃檯（+z 朝來客） =================
