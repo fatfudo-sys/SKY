@@ -1758,8 +1758,8 @@ function ugGather(cx, cz, dist) {
   BLD.stats.underMs = +(now() - t0).toFixed(3);
 }
 function underDraw(refl) {
-  if (refl || !uProg || !BLD.cfg.under || !BLD.cfg.enabled) return;
-  const cam = S.cam.pos, q = qTier(), dist = q === 0 ? BLD.cfg.underDistLow : BLD.cfg.underDist;
+  if (refl || !uProg || !BLD.cfg.under || !BLD.cfg.enabled) return; if (GQ.own('grass') && GQ.q('grass') === 'low') { BLD.stats.underDrawn = 0; return; }   // 草地 低 set by the player: none; these plain dark ones only fit the picture of 畫質 低
+  const cam = S.cam.pos, q = GQ.t('grass'), dist = q === 0 ? BLD.cfg.underDistLow : BLD.cfg.underDist;
   if (cam[0] - dist > UG.x1 || cam[0] + dist < UG.x0 || cam[2] - dist > UG.z1 || cam[2] + dist < UG.z0) { BLD.stats.underDrawn = 0; return; }
   if (hyp(cam[0] - UG.lx, cam[2] - UG.lz) > 8 || UG.lq !== q) { UG.lq = q; ugGather(cam[0], cam[2], dist); }
   BLD.stats.underDrawn = UG.n; if (!UG.n) return;

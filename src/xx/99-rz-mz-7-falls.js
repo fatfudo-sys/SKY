@@ -78,7 +78,7 @@ void main(){float r=dot(vQ,vQ);if(r>1.)discard;if(vK.x<0.){vec3 c=vec3(.050,.002
   }
   function mist() {
     if (!pM || !WO.low) return; let on = false; for (const f of FL) { const D = near(f); if (D > 210 || !vis(f)) continue; if (!on) { on = true; gl.useProgram(pM); setCommon(pM); night(pM); gl.bindVertexArray(emptyVAO); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); }
-      const lo = AQ.lvl >= 2 || qName === 'low', a = lo ? 5 : 9, e = lo ? 3 : 6; gl.uniform4f(pM.u('uA'), f.foot[0], f.foot[1], f.foot[2], f.W * .7); gl.uniform4f(pM.u('uB'), a, f.H, f.dir[0], f.dir[1]); gl.uniform4f(pM.u('uM'), 2.4, 5, .26, f.sd); const n = D > 70 ? 0 : lo ? 9 : 22; gl.uniform1f(pM.u('uDr'), a + e); gl.uniform1f(pM.u('uDk'), n); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, a + e + n * 2); stats.draws++; }
+      const lo = GQ.l('water') >= 2 || GQ.q('water') === 'low', a = lo ? 5 : 9, e = lo ? 3 : 6; gl.uniform4f(pM.u('uA'), f.foot[0], f.foot[1], f.foot[2], f.W * .7); gl.uniform4f(pM.u('uB'), a, f.H, f.dir[0], f.dir[1]); gl.uniform4f(pM.u('uM'), 2.4, 5, .26, f.sd); const n = D > 70 ? 0 : lo ? 9 : 22; gl.uniform1f(pM.u('uDr'), a + e); gl.uniform1f(pM.u('uDk'), n); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, a + e + n * 2); stats.draws++; }
     if (on) { gl.disable(gl.BLEND); gl.bindVertexArray(null); }
   }
   drawFalls.label = 'demon:falls'; mist.label = 'demon:mist';

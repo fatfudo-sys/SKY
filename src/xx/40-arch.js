@@ -1499,7 +1499,7 @@ vec3 xaMat(int m,float p1,float p2,vec3 c,vec3 N,vec3 V,float vao){
 `;
 let progStd = null, progXM = null;
 function pickProg() {
-  if (!A.cfg.matDemo || !window.XM_GLSL || qTier() < 1) { prog = progStd; return; }
+  if (!A.cfg.matDemo || !window.XM_GLSL || GQ.t('mat') < 1) { prog = progStd; return; }
   if (!progXM) {
     progXM = progStd; try {
       const f = FS.replace('void main(){', () => window.XM_GLSL + XM_DEMO + 'void main(){')
@@ -1739,7 +1739,7 @@ function uploadCmf(p) {
 function archDraw(refl) {
   if (!A.ready || !A.cfg.enabled || !prog) return;
   pickProg();
-  const cam = S.cam.pos, dd = A.cfg.drawDist * (refl ? .5 : 1), k = lampK(), lowQ = qTier() === 0, sect = !refl && A.sect && A.sect.on(qTier()) ? A.sect : null;   // [XX sect] med and better: sect chunks go to 41-sect-3-gl.js
+  const cam = S.cam.pos, dd = A.cfg.drawDist * (refl ? .5 : 1), k = lampK(), lowQ = qTier() === 0, sect = !refl && A.sect && A.sect.on(GQ.t('mat')) ? A.sect : null;   // [XX sect] med and better: sect chunks go to 41-sect-3-gl.js
   let drawn = 0; if (sect) sect.begin();
   for (let i = 0; i < A.chunks.length; i++) {
     const c = A.chunks[i];
@@ -1776,7 +1776,7 @@ const shList = [];   // [XX sect] reused every cascade
 function archShadow(c) {
   if (!A.ready || !A.cfg.enabled || !prog) return;
   if (!shProg) shProg = program(VS, SFS, 'xaShadow');
-  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false; const sect = A.sect && A.sect.on(qTier()) ? A.sect : null, sl = shList; sl.length = 0;
+  const cam = S.cam.pos, dd = A.cfg.drawDist, lowQ = qTier() === 0, minR = c.i === 2 ? 2.5 : c.low ? 2 : 0; let bound = false; const sect = A.sect && A.sect.on(GQ.t('mat')) ? A.sect : null, sl = shList; sl.length = 0;
   for (let i = 0; i < A.chunks.length; i++) {
     const k = A.chunks[i]; if (k.hidden || k.noShadow || k.r < minR || !c.vis(k.x, k.y, k.z, k.r)) continue;
     const d = hyp(k.x - cam[0], k.z - cam[2]) - k.r; if (d > (k.farLow && lowQ ? k.farLow : k.far) * dd) continue;

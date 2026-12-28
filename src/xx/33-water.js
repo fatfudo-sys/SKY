@@ -269,6 +269,13 @@ void main(){vec2 uv=gl_FragCoord.xy/uScr;float zs=linZ(texture(uSceneD,uv).r),zw
  c+=uSunC*pow(max(dot(R,uL),0.),220.)*.6;c=mix(c,fog(c,vPos),k);
  o=vec4(mix(texture(uSceneC,uv).rgb,c,smoothstep(0.,.08,th)),1.);}`;
 
+// 水面 低 of 畫質細項 (04-gq.js, engine waterP): the plain water with the outlines of the full one — where it ends, plants standing in it — and a thin line of foam at the edge
+SRC.waterLowFS = SRC.waterLiteFS.replace('if(zs<zw)discard;', `vec4 sc0=texelFetch(uSceneC,ivec2(gl_FragCoord.xy),0);float plant=1.-sc0.a,terrH=hgt(vBase)-uWO.y;if(plant>.985||zs<zw-.02)discard;
+ if(LOWW){vec2 q=abs(vBase-uWO.xz);if(max(q.x,q.y)>HALF)discard;}else if(terrH< -8.||xwWetD(vBase)>0.)discard;`)
+  .replace('vec3 deep=vec3(.10,.24,.23)', 'vec3 deep=vec3(.10,.19,.17)').replace('c=mix(c,skyBase(R),clamp(F,0.,.8));', 'vec3 sk=skyBase(R);sk=mix(sk,vec3(dot(sk,vec3(.33))),.55)*.66;c=mix(c,sk,clamp(F,0.,.72));')   // nothing is mirrored: a muted sky stands for the banks, trees and houses that would be
+  .replace('o=vec4(mix(texture(uSceneC,uv).rgb,c,smoothstep(0.,.08,th)),1.);', `float fw=.05+.02*sin(uTime*1.1+p.x*1.7+p.y*1.3),fm=(1.-smoothstep(fw*.5,fw*2.2,abs(th*max(V.y,.05)-fw)))*(1.-smoothstep(25.,70.,dist));c=mix(c,vec3(.80,.84,.82)*sqrt(clamp(dot(uAmb+uSunC*.5,vec3(.4)),.02,1.)),fm*.35);
+ o=vec4(mix(mix(sc0.rgb,c,smoothstep(0.,.08,th)),sc0.rgb,plant),1.);`);
+
 // ------------------------------------------------------------------ per-frame binding (engine: right before the water draw)
 const FI = [], fiU = new Float32Array(24), boU = new Float32Array(16), boD = new Float32Array(16), flU = new Float32Array(12), flD = new Float32Array(12); let nFi = 0, nBo = 0, nFl = 0, fiT = 0;
 let rflTex = null;
@@ -302,7 +309,7 @@ function near() {
 }
 // a few carp near the camera: they idle, turn away from shallows and scatter from the swimmer
 XX.tick.push(function waterFish(dt) {
-  nFi = 0; if (!W.cfg.fish || qName === 'low' || AQ.lvl >= 2) return; const c = S.cam.pos, wy = WO.o[1]; if (c[1] - wy > 16) return;
+  nFi = 0; if (!W.cfg.fish || GQ.q('water') === 'low' || GQ.l('water') >= 2) return; const c = S.cam.pos, wy = WO.o[1]; if (c[1] - wy > 16) return;
   const dep = (x, z) => wy - hAt(x, z); fiT += dt;
   for (let i = 0; i < 6; i++) {
     let f = FI[i]; if (!f || Math.hypot(f.x - c[0], f.z - c[2]) > 34) {

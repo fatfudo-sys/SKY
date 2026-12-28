@@ -66,7 +66,7 @@ void main(){vec3 p=aP.xyz,n=aN.xyz;float m=aP.w,f=iB.y;vC=aN.w;if(m>.5&&m<1.5){f
  p*=iB.w;float c=cos(iA.w),s=sin(iA.w);p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);n=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);vP=p+iA.xyz;vN=n;gl_Position=uVP*vec4(vP,1.);}`;
 const BF = `${PLANT_GLSL}in vec3 vP;in vec3 vN;in float vC;out vec4 o;void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;vec3 a=vC<.5?vec3(.90,.90,.86):vC<1.5?vec3(.80,.58,.20):vec3(.16,.15,.14);vec3 c=plLeaf(a,a*.35,N,V,.6+.4*clamp(N.y+.6,0.,1.),1.,.05);o=vec4(fog(sqrt(c),vP),1.);}`;
 
-const RICE = XL.duo('fieldRice', () => [VS(0), FS(0)], () => [VS(1), FS(1)]), WATER = XL.duo('fieldWater', () => [WV, WF(0)], () => [WV, WF(1)]);
+const RICE = XL.duo('fieldRice', () => [VS(0), FS(0)], () => [VS(1), FS(1)], null, false, 'grass'), WATER = XL.duo('fieldWater', () => [WV, WF(0)], () => [WV, WF(1)], null, false, 'water');
 // ================= 網格 =================
 function mesh(lv) {
   const V = [], I = [], hills = [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]]; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -121,7 +121,7 @@ function init() {
 }
 let last = '';
 function gather(L, e, q) {      // 看得見的格子抄進動態緩衝：鏡頭沒動就沿用
-  const key = [e[0].toFixed(2), e[1].toFixed(2), e[2].toFixed(2), S.cam.yaw.toFixed(3), (S.cam.pitch || 0).toFixed(3), LD[0], LD[1], LD[2], rndW()].join(); if (key === last) return; last = key; const A = []; let n0 = 0, n1 = 0;
+  const key = [e[0].toFixed(2), e[1].toFixed(2), e[2].toFixed(2), S.cam.yaw.toFixed(3), (S.cam.pitch || 0).toFixed(3), LD[0], LD[1], LD[2], q.cap[1], rndW()].join(); if (key === last) return; last = key; const A = []; let n0 = 0, n1 = 0;
   for (const s of L) for (const c of s.chunks) { const dx = Math.max(c.b[0] - e[0], 0, e[0] - c.b[3]), dz = Math.max(c.b[2] - e[2], 0, e[2] - c.b[5]), d = hyp(dx, dz); if (d > LD[2] || !XX.boxVisible(c.b[0] - .5, c.b[1] - .1, c.b[2] - .5, c.b[3] + .5, c.b[4] + 1.1, c.b[5] + .5)) continue; A.push([d, s, c, hyp(c.x - e[0], c.z - e[2]) + 5.2]); }
   A.sort((a, b) => a[0] - b[0]); const N = G.ld[0].A, Q = G.ld[1].A;
   for (const [d, s, c, dm] of A) { const dn = clamp(Math.pow(LD[1] / Math.max(d, .1), 1.25), .05, 1); let m = c.n; if (dn < 1) { let lo = 0, hi = c.n; while (lo < hi) { const k = lo + hi >> 1; c.H[k] < dn ? lo = k + 1 : hi = k; } m = lo; } if (!m) continue; const D = s.D.subarray(c.o * 8, (c.o + m) * 8); if (LD[0] > 0 && d < LD[0] + 2 && n0 + m <= q.cap[0]) { N.set(D, n0 * 8); n0 += m; } if (dm > LD[0] - 2 && n1 + m <= q.cap[1]) { Q.set(D, n1 * 8); n1 += m; } }
@@ -136,7 +136,7 @@ const low = () => { const Q = XX.qingming; return Q && Q.inPlain ? Q.inPlain(S.c
 XX.onReady(() => { build(); }, 'fields:crop');
 XX.draw.push(Object.assign(function fieldCrop(refl) {
   if (refl || !C.on || !ST.length || XX.interior && XX.interior.active) return; const e = S.cam.pos, qz = low(), L = []; for (const s of ST) { if (s.qz !== qz) continue; const b = s.b, d = hyp(Math.max(b[0] - e[0], 0, e[0] - b[3]), Math.max(b[2] - e[2], 0, e[2] - b[5])); if (d < 900 && XX.boxVisible(b[0], b[1], b[2], b[3], b[4], b[5])) { s.d = d; L.push(s); } }
-  C.stats.draws = C.stats.tris = 0; if (!L.length) { last = ''; C.stats.near = C.stats.far = 0; return; } if (!G) init(); const t0 = performance.now(), qn = typeof qName === 'string' ? qName : 'high', q = C.cfg[qn] || C.cfg.high, k = XL.k(), P = S.player; season(); LD[0] = q.R0 * k; LD[1] = q.R1 * k; LD[2] = q.R2 * k;
+  C.stats.draws = C.stats.tris = 0; if (!L.length) { last = ''; C.stats.near = C.stats.far = 0; return; } if (!G) init(); const t0 = performance.now(), qn = GQ.q('grass'), q = C.cfg[qn] || C.cfg.high, k = XL.k('grass'), P = S.player; season(); LD[0] = q.R0 * k; LD[1] = q.R1 * k; LD[2] = q.R2 * k;
   const near = L.filter(s => s.d < LD[2]); gl.disable(gl.CULL_FACE); if (near.length) { gather(near, e, q); const p = G.rice(); gl.useProgram(p); setCommon(p); u4(p, 'uSs', SS); u4(p, 'uS2', S2); u3(p, 'uPlayer', P); pests(p, e); for (let i = 0; i < 2; i++) { const l = G.ld[i]; if (!l.cnt) continue; LD[3] = i; u4(p, 'uLd', LD); gl.bindVertexArray(l.vao); gl.drawElementsInstanced(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0, l.cnt); C.stats.draws++; C.stats.tris += l.n / 3 * l.cnt; } } else last = '';
   { const p = G.water(); gl.useProgram(p); setCommon(p); u4(p, 'uSs', SS); u4(p, 'uS2', S2); u4(p, 'uLd', LD); u3(p, 'uPlayer', P); for (const s of L) { gl.bindVertexArray(s.vao); gl.drawArrays(gl.TRIANGLES, 0, s.wn); C.stats.draws++; C.stats.tris += s.wn / 3; } }
   if (XX.fields.birds) { const n = XX.fields.birds(G.bird.A, e, qz); if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, G.bird.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, G.bird.A.subarray(0, n * 8)); gl.useProgram(G.bp); setCommon(G.bp); gl.bindVertexArray(G.bird.vao); gl.drawElementsInstanced(gl.TRIANGLES, G.bird.n, gl.UNSIGNED_SHORT, 0, n); C.stats.draws++; C.stats.tris += G.bird.n / 3 * n; } }

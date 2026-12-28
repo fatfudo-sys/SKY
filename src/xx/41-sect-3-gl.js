@@ -237,7 +237,7 @@ function levels(FB) {
   }
   FB.IX = out; FB.ni = w; D.stats.lodMs = Math.round(performance.now() - t0);
 }
-(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, FS(), true]]);   // [boot] late: the coarse version of 40-arch.js stands in until it is ready
+(XX.warm = XX.warm || []).push(low => GQ.bootLow('mat', low) ? [] : [[VS, FS(), true]]);   // [boot] late: the coarse version of 40-arch.js stands in until it is ready
 let ready = null;
 // after buildAll(): order the instances by part and grid cell, keep compact CPU copies until the GPU needs them
 D.pack = function () {

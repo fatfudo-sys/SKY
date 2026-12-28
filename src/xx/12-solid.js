@@ -500,7 +500,7 @@ function sweepRound(ax, ay, az, dx, dy, dz, r) {   // 大石＝橢球，粗樹�
 // 地形、水面、岩壁
 const hNear = (x, z, e) => { return Math.max(hAt(x + e, z), hAt(x - e, z), hAt(x, z + e), hAt(x, z - e)); };
 function sweepLand(ax, ay, az, dx, dy, dz, l) {
-  const h0 = ay - hAt(ax, az), wet = typeof waterH === 'function' && ay > waterH(ax, az), rock = typeof qName !== 'undefined' && qName !== 'low' && XX.cliff && XX.cliff.skin && XX.cliff.air; if (h0 < 0) return;
+  const h0 = ay - hAt(ax, az), wet = typeof waterH === 'function' && ay > waterH(ax, az), rock = XX.cliff && XX.cliff.live() && XX.cliff.skin && XX.cliff.air; if (h0 < 0) return;
   const e0 = ay > hNear(ax, az, .22) ? .22 : ay > hNear(ax, az, .1) ? .1 : ay > hNear(ax, az, .02) + .06 ? .02 : 0;
   const f = (k) => { const x = ax + dx * k, y = ay + dy * k, z = az + dz * k; let g = y - hAt(x, z); if (g < 3) g = y - hNear(x, z, Math.min(.22, e0 + k * .1)); if (wet && g < 9) { const w = waterH(x, z); if (w > -900 && y - w < g) g = y - w; } return g - Math.min(.3, h0 * .8, .05 + k * .4); };
   let k = 0, p = 0; while (k < Q.t) { const g = f(k); if (g < 0) { let a = p, b = k; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (f(m) < 0) b = m; else a = m; } Q.t = Math.min(Q.t, a); break; } p = k; k += Math.max(.14, Math.min(1.2, g * .55)); if (k > Q.t && p < Q.t - .02) k = Q.t - 1e-3; else if (k >= Q.t) break; }
