@@ -765,7 +765,7 @@ vec3 xmCore(vec3 alb,vec3 N,vec3 V,vec3 P,float rough,float metal,float ao,float
  vec3 env=xmSkyRefl(mix(R,N,al*.5),rg)*(f0*AB.x+AB.y)*so*mix(1.,.55+.45*sh,.6);
 
 #ifdef XM_LAMP
- vec3 lD;float lE=0.;if(uLmC.w>0.){lE=lmpE(P,N,lD);env=vec3(xmLum(env))*mix(vec3(.40,.46,.58),vec3(.55,.45,.33),smoothstep(-.10,.20,uAmb.r-uAmb.b))+uLmC.rgb*lE*.42*(f0*AB.x+AB.y)*so;}                 // inside a hill there is no sky to mirror; the lit rock around is what a wet floor shows
+ vec3 lD;float lE=0.;if(uLmC.w>0.){lE=lmpE(P,N,lD);env=vec3(xmLum(env))*mix(vec3(.40,.46,.58),vec3(.55,.45,.33),smoothstep(.02,.25,uAmb.r-uAmb.b))+uLmC.rgb*lE*.42*(f0*AB.x+AB.y)*so;}                 // inside a hill there is no sky to mirror; the lit rock around is what a wet floor shows
 #endif
  vec3 c=dif+amb+spec+env;
  if(trans.r+trans.g+trans.b>0.){vec3 T2=trans*trans;float bk=max(-ndl,0.),wr=max((ndl+.4)/1.4,0.)-nl,fw=pow(clamp(dot(V,-uL),0.,1.),5.);
