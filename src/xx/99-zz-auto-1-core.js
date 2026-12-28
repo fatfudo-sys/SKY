@@ -288,7 +288,7 @@ function pause(s) { if (!B.on) return; if (!(B.hold > 0)) { if (B.st === 'flee')
 
 const bar = () => {      // 為什麼現在不能開（空字串 = 可以）
   if (XX.state !== 'play' || PL.dead) return ' '; if (XX.duelRing && XX.duelRing.on) return '比試中不能自動'; if (XX.boat && XX.boat.aboard || P.onRaft) return '下了船才能自動'; if (XX.interior && (XX.interior.active || XX.interior.busy)) return '屋裡沒有怪，也沒有可採的東西';
-  if (P.fly) return '先收劍落地，才能自動'; const m = NAV.mapOf(P.x, P.z); return m === 'up' || m === 'qz' ? '' : '這個地方得自己來';
+  if (P.fly) return '先收劍落地，才能自動'; const m = NAV.mapOf(P.x, P.z); return m === 'up' || m === 'qz' || m === 'md' ? '' : '這個地方得自己來';
 };
 function start() {
   if (B.on) return true; const w = bar(); if (w) { say(w === ' ' ? '' : w); return false; }
