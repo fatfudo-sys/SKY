@@ -22,7 +22,7 @@ FB.first = key => { const v = SV(); if (v.seen[key]) return false; v.seen[key] =
 const RW = { first: 3000, daily: 1200, perP: 60, E: 16, E2: 6, gear: 2, gear2: 1, mats: [], furn: null, week: 2000, weekN: 3 };
 FB.def = function (id, d) {
   const D = MD.dungeon(id, Object.assign({ save: 'fb_' + id, doors: {}, whole: true, keepDays: 1, lift: false }, d)); D.fb = true; D.rw = Object.assign({}, RW, d.rw); FB.defs[id] = D;
-  D.reward = D.reward || (T => pay(D, T)); D.clearText = D.clearText || ((T, first, got) => { const q = D.clear && (T.past ? D.clear.past : D.clear.now) || [D.name + '・歸', '']; return [q[0], (q[1] ? q[1] + '\n' : '') + got.join('、')]; }); return D;
+  D.reward = D.reward || (T => pay(D, T)); D.clearText = D.clearText || ((T, first, got) => { const q = D.clear && (T.past ? D.clear.past : D.clear.now) || [D.name + '・歸', '']; return [q[0], q[1] || '']; }); return D;      // 結尾那句話只說故事；帶回來的東西另外一張小單子（FB.spoils）
 };
 FB.list = () => Object.values(FB.defs);
 // 今夜，還是舊影：主線走過那一夜、或自己走完過一次，之後都是陣靈照出來的影子。走完的當下還算今夜，離開後才變
@@ -54,7 +54,30 @@ FB.claim = function () {
  
 };
 // 裡面的箱子：樓層寫 chest: { x, z }，走完之後才打得開
-XX.on('modiClear', () => { const T = MD.run, q = T && T.F.dun.fb && T.F.chest; if (q && MD.act) MD.act({ id: 'fb_chest', x: q.x, z: q.z, r: 2.6, prio: .6, label: '打開箱子', when: () => FB.pending() > 0, onInteract: () => FB.claim() }); });
+// 重新整理之後再進來，箱子也還在。chest.when(run)：還不到時候就先不給開
+FB.chestOn = run => { const c = run && run.F.chest; if (!run || !run.won || !c || !FB.pending()) return false; try { return !c.when || !!c.when(run); } catch (e) { err('chest', e); return true; } };
+const chest = () => { const T = MD.run, q = T && T.F.dun.fb && T.F.chest; if (!q || !MD.act || T.fbChest) return; T.fbChest = 1; MD.act({ id: 'fb_chest', x: q.x, z: q.z, r: 2.6, prio: .6, label: '打開箱子', when: () => FB.chestOn(T), onInteract: () => FB.claim() }); };
+XX.on('modiClear', chest); XX.on('modiEnter', () => { if (MD.run && MD.run.won) chest(); });
+
+// ================= 帶回來的東西：一張小單子，慢六秒才出來，不壓在結尾那句話上 =================
+let spE = null, spT = null; const spOff = () => { clearTimeout(spT); if (spE) spE.classList.remove('on'); };
+FB.spoils = got => { if (!got || !got.length) return false; if (!spE) { document.head.insertAdjacentHTML('beforeend', '<style>#fbGot{position:fixed;left:50%;bottom:max(19%,128px);transform:translate(-50%,8px);max-width:min(520px,64vw);padding:10px 22px 12px;border-radius:4px;background:rgba(18,15,13,.72);border-top:1px solid rgba(214,170,98,.5);color:#eadfc6;font:500 clamp(12px,1.9vh,15px)/1.75 "Noto Serif TC","Songti TC",serif;text-align:center;opacity:0;transition:opacity .6s,transform .6s;pointer-events:none;z-index:11}#fbGot.on{opacity:1;transform:translate(-50%,0)}#fbGot b{display:block;font-weight:500;font-size:.86em;color:#d6aa62;letter-spacing:.22em}#fbGot span{display:inline-block;margin:0 .55em;white-space:nowrap}</style>'); spE = document.createElement('div'); spE.id = 'fbGot'; document.body.appendChild(spE); }
+  spE.textContent = ''; const b = document.createElement('b'); b.textContent = '帶回來的'; spE.appendChild(b); for (const g of got) { const s = document.createElement('span'); s.textContent = g; spE.appendChild(s); } FB.lastSpoils = got.slice(); requestAnimationFrame(() => spE.classList.add('on')); clearTimeout(spT); spT = setTimeout(spOff, 9000); return true; };
+let spW = null; XX.on('modiSaid', () => { const T = MD.run; if (T && T.F.dun.fb && T.got && T.got.length) spW = { T, t: FB.spoilWait }; }); FB.spoilWait = 6; XX.on('modiLeave', () => { spW = null; spOff(); });
+XX.reg('tick', function fbSpoils(dt) { if (spW && (spW.t -= dt) <= 0) { const T = spW.T; spW = null; if (MD.run === T) FB.spoils(T.got); } });
+
+// ================= 在地底的時候，外面的消息先不說 =================
+// 靈脈潮汐、世界首領、招式熟練：進了地底就收著，出來以後最多說一句。樓層的 quiet(run) 傳回 true 時，其餘的小字也先收著，過了再說（最多三句）
+const HOLD = FB.hold = { news: 0, skill: 0, q: [], pass: false }; const NEWS = /靈脈潮汐|天象異變|世界首領|現世！|宗門將派|馳援/, SKILL = /熟練 Lv\.|總熟練/;
+const still = () => { const T = MD.run; if (!T || !T.F.quiet) return false; try { return !!T.F.quiet(T); } catch (e) { err('quiet', e); return false; } };
+XX.ui.sift = (kind, a, b) => { if (HOLD.pass || !MD.run) return false; const s = a + ' ' + (b || ''); if (NEWS.test(s)) { HOLD.news++; return true; } if (SKILL.test(s)) { HOLD.skill++; return true; } if (kind === 'toast' && still()) { if (HOLD.q.length < 12 && !HOLD.q.includes(a)) HOLD.q.push(a); return true; } return false; };
+/** 規則的提示：安靜的時候也照說 */
+FB.tell = t => { HOLD.pass = true; try { XX.ui.toast(t); } catch (e) { /* hud */ } HOLD.pass = false; };
+let hT = 0, outT = -1; XX.on('modiLeave', () => { outT = 2.5; HOLD.q.length = 0; });
+XX.reg('tick', function fbHold(dt) {
+  if (MD.run) { outT = -1; if (HOLD.q.length && (hT -= dt) <= 0) { hT = 1.6; if (!still()) { if (HOLD.q.length > 3) HOLD.q.splice(0, HOLD.q.length - 3); FB.tell(HOLD.q.shift()); } } return; }
+  if (outT > 0 && !(MD.busy && MD.busy()) && (outT -= dt) <= 0) { const n = HOLD.news, k = HOLD.skill; HOLD.news = HOLD.skill = 0; const s = (k ? '這一趟，你的招式又熟了一些。' : '') + (n ? '你在裡面的時候，外面的靈氣換過了。' : ''); if (s) FB.tell(s); }
+});
 
 // ================= 門前的面板 =================
 FB.hint = F => { const g = MD.gauge(), p = MD.power(F, 0), d = p - g.p; return '你是' + MD.rank(g.p) + '，裡面約' + MD.rank(p) + '。' + (g.r > 2.5 ? '你的底子很厚，他們也會跟著變硬、變重。' : d > 3 ? '他們比你強一截，先備好丹藥。' : '實力相當。看清地上的圈再動。'); };
@@ -64,9 +87,9 @@ FB.open = function (id) {
   if (at) { const G = MD.floor(id, at.f); ch.push({ label: '接著走（' + G.name + '・' + DIF[at.dif].name + '）', small: '燈和走過的路都記著，留到明天結束', pri: true, disabled: !!w, reason: w, act: () => { MD.enter(id, at.f, { dif: at.dif, deep: at.deep, door, resume: true }); return null; } }); }
   DIF.forEach((q, i) => ch.push({ label: (at ? '重新開始・' : '') + q.name + (sv.h[D.last || 2] >= i ? '（走完過）' : ''), pri: !w && !at && i === Math.min(sv.dif | 0, DIF.length - 1), disabled: !!w, reason: w || q.note, act: () => { if (at && !FB.sure) { FB.sure = 1; return again(D, i, door); } FB.sure = 0; MD.enter(id, f0, { dif: i, door }); return null; } }));
   const L = D.lore || {}, tag = D.tag || {}, mats = Q.mats.map(m => itemName(m[0]) + ' ×' + m[1]).join('、');
-  const rw = (Q.first ? '第一次走完：靈石 ' + D.rw.first + '、自己挑一件裝備' + (D.rw.furn ? '、一件家飾' : '') + '\n' : '') + (Q.fresh ? '今天還沒走過：靈石 ' + Q.stones + '、裝備 ' + Q.gear + ' 件' + (mats ? '、' + mats : '') : '今天走過了，再走一次只有一半：靈石 ' + Q.stones + '、裝備 ' + Q.gear + ' 件');
-  const wk = '這一週走過 ' + Math.min(v.w.done.length, D.rw.weekN) + '／' + D.rw.weekN + ' 座' + (v.w.got ? '（週箱已領）' : FB.list().length < D.rw.weekN ? '（別的洞還沒有開）' : '，走滿有週箱'); FB.sure = 0;
-  return talk({ seal: D.seal || '洞', name: D.name, title: past ? tag.past || '舊影' : tag.now || '', text: ((past ? L.past : L.now) || '') + '\n\n' + FB.hint(F) + '\n\n' + rw + '\n' + wk + '\n尋常看得清，凶險打得重，絕境不留情。倒下只會回到最近的燈旁，東西一樣不少。' + (w ? '\n\n※ ' + w : ''), choices: ch.concat(D.extra ? D.extra() : [], [LEAVE()]) });      // extra()：這座自己的設定
+  const rw = (Q.first ? '第一次走完，還能自己挑一件裝備' + (D.rw.furn ? '，帶回一件家飾' : '') + '。\n' : '') + (Q.fresh ? '今天走完：' : '今天走過了，再走是一半：') + '靈石 ' + (Q.stones + (Q.first ? D.rw.first : 0)) + '、裝備 ' + Q.gear + ' 件' + (mats && Q.fresh ? '、' + mats : '');
+  const wk = FB.list().length < D.rw.weekN ? '' : '\n這一週走過 ' + Math.min(v.w.done.length, D.rw.weekN) + '／' + D.rw.weekN + ' 座' + (v.w.got ? '（週箱已領）' : '，走滿有週箱'); FB.sure = 0;
+  return talk({ seal: D.seal || '洞', name: D.name, title: past ? tag.past || '舊影' : tag.now || '', text: ((past ? L.past : L.now) || '') + '\n倒下只會回到最近的燈旁，東西一樣不少。\n\n' + FB.hint(F) + '\n' + rw + wk + (w ? '\n\n※ ' + w : ''), choices: ch.concat(D.extra ? D.extra() : [], [LEAVE()]) });      // extra()：這座自己的設定
 };
 const again = (D, i, door) => ({ id: 'fuben', instant: true, seal: D.seal || '洞', name: D.name, title: '重新開始', text: '上次走到一半的路會從頭來過，點過的燈也會暗下來。\n已經拿到的東西不會少。', choices: [{ label: '從頭走・' + DIF[i].name, pri: true, act: () => { MD.enter(D.id, D.floor || 1, { dif: i, door }); return null; } }, { label: '回去看看', act: () => { FB.open(D.id); return null; } }, LEAVE()] });
 

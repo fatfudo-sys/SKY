@@ -490,7 +490,7 @@ function camTick(dt, raw) {
   // ---- distance: user zoom × speed pull-back, lock framing ----
   const flyK = P.fly ? clamp((Math.hypot(P.vx, P.vz) - 4) / (MOVE.flyRun - 4), 0, 1) : 0, sprK = !P.fly && !P.air ? clamp((sp - MOVE.walk * 1.25) / Math.max(.5, MOVE.run - MOVE.walk * 1.25), 0, 1) : LOCO.sprint;
   LOCO.sprint = damp(LOCO.sprint, sprK, 4, cdt);
-  let want = cam.dist * (1 + T.flyPull * flyK + T.sprintPull * LOCO.sprint);
+  let want = cam.dist * (1 + T.flyPull * flyK + T.sprintPull * LOCO.sprint); if (XX.cam && XX.cam.least > want && cam.dist > 0) want = XX.cam.least;      // 很大的敵人在面前：至少退這麼遠
   if (C.lockD > .1) want = Math.max(want, C.lockD);
   // ---- composition: parallel shift (view direction stays camDir()) ----
   const zs = XX.smooth(1.6, 4.5, want), lockW = clamp(C.lockD / 3, 0, 1);
@@ -555,6 +555,8 @@ function camTick(dt, raw) {
   pos[0] = OUT[0] + ax; pos[1] = OUT[1] + ay; pos[2] = OUT[2] + az;
   const vcp = Math.cos(vp), vl = Math.max(.6, C.dist);
   C.look[0] = OUT[0] + Math.sin(vy) * vcp * vl + ax * .55; C.look[1] = OUT[1] + Math.sin(vp) * vl + ay * .55 + aw; C.look[2] = OUT[2] + Math.cos(vy) * vcp * vl + az * .55;
+  // 一段不搶操作的鏡頭（99-sx-fb-w3-3-spirit）：{ pos, look, k 0…1 }，從平常的鏡頭慢慢移過去、再移回來
+  const fm = XX.cam && XX.cam.film; if (fm && fm.k > 0) for (let i = 0; i < 3; i++) { pos[i] += (fm.pos[i] - pos[i]) * fm.k; C.look[i] += (fm.look[i] - C.look[i]) * fm.k; }
   // no room: she turns see-through (51-hero-body.js reads HERO.near) and the lens widens
   const hd = Math.hypot(pos[0] - P.x, Math.max(0, pos[1] - P.y - 1.62, P.y - pos[1]), pos[2] - P.z); AIM.tight = damp(AIM.tight, 1 - XX.smooth(1.1, 2.2, C.dist), snapped ? 1e3 : 5, cdt || .016);
   HERO.near = P.fly ? 1 : XX.smooth(T.fadeNear, T.fadeFar, hd);
@@ -865,7 +867,7 @@ XX.onReady(function playerInit() {
 XX.cam = {
   state: CAMS, settings: SET, aim: AIM,
   get enabled() { return CAMS.on; }, set enabled(v) { CAMS.on = !!v; },
-  snap() { CAMS.init = false; },
+  film: null, least: 0, snap() { CAMS.init = false; },
   shake(a) { CAMS.trauma = Math.min(1, CAMS.trauma + (+a || .3)); },
   kick(deg) { CAMS.fovKick = Math.max(CAMS.fovKick, +deg || 4); },
   get fov() { return CAMS.fov; },

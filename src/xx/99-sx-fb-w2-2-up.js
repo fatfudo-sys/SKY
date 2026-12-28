@@ -11,8 +11,8 @@ W.loops.a3a = [[25.4, 8.6], [27.2, 4.2, 1.2, PI], [33.6, 5.0], [36.0, 9.2], [31.
 MD.floor('wangu', 1, {
   groups: [
     { id: 'a1', list: [['wg_flute', 2, { hpK: .40 }]] },
-    { id: 'a1x', hall: 0, when: 'call', list: [['qz_bone_puppet', 4]], at: [[-6.0, -45.2, .8], [6.0, -45.4, -.8], [-3.0, -40.6, 3], [3.2, -40.8, 3]] },
-    { id: 'a2x', hall: 1, r: 9, when: 'call', list: [['qz_bone_puppet', 4]] },
+    { id: 'a1x', hall: 0, when: 'call', up: 1.5, list: [['qz_bone_puppet', 4]], at: [[-6.0, -45.2, .8], [6.0, -45.4, -.8], [-3.0, -40.6, 3], [3.2, -40.8, 3]] },
+    { id: 'a2x', hall: 1, r: 11, when: 'call', up: 1.5, away: 7, list: [['qz_bone_puppet', 4]] },
     { id: 'a3a', asleep: true, list: [['wg_watch', 1, { hpK: 1.1 }], ['qz_bone_puppet', 4]], at: [[25.4, 8.6, 0], [36.2, 6.4, -1.6], [35.4, 11.8, -2.2], [26.0, 12.4, 2.2], [24.4, 5.6, 1.4]] },
     { id: 'a3s', x: 7, z: 33.4, r: 3, near: 20, asleep: true, list: [['wg_watch', 1, { hpK: 1.1 }], ['qz_bone_puppet', 2]], at: [[7.2, 33.2, 1.6], [4.2, 33.0, 1.2], [5.0, 36.9, 1.8]] }
   ],
@@ -21,7 +21,7 @@ MD.floor('wangu', 1, {
     { id: 'a3bg', x: GUARD.a3bg[0], z: GUARD.a3bg[1], y: 1.15, kind: 'bowl', R: 13, k: 1.35, temp: true, label: '再點起來' }
   ],
   doors: [{ id: 'veil', x: 17.3, z: -3.3, yaw: Math.atan2(8, 9), w: 8.2, h: 6.6, up: true, open: 'call', frame: false, build: (b, d) => (W.look.curtain || curtain)(b, d) }],
-  build, enter, tick, unload() { FM = HM = null; }, clear(G) { if (G.id === 'a1') W.say('', W.bag().a1 ? '笛聲停了。' : '笛聲停了。沒有人聽見你來。'); if (G.id === 'a3c') lead(); }
+  build, enter, tick, unload() { FM = HM = null; }, clear(G) { if (G.id === 'a1') W.say('', W.bag().a1 ? '笛聲停了。' : '笛聲停了。沒有人聽見你來。'); if (G.id === 'a3c') W.bag().lead = 1; }
 });
 
 // ================= 樣子 =================
@@ -46,8 +46,13 @@ function flag(b, q) {
   b.pop();
 }
 function stone(b, lod) {
-  if (lod === 3) { b.box(0, -.3, 0, 2.5, 1.75, .55, { skip: 4 }); return; } b.mat(M.ROCK, [.62, .60, .60], .9).aux(0); b.tbox(0, -.4, -.02, 2.75, .95, 2.55, .74, .62, {}); b.tbox(0, .2, 0, 2.4, .46, 2.15, .36, 1.32, {});
-  const X = [-.80, -.28, .28, .80], Y = [.78, 1.12, 1.12, .78]; b.mat(M.GLOW, [.42, .16, .07], 1).aux(0); ORDER.forEach((q, i) => { b.push(X[i], Y[i], .20, 0, -.03); SIGN[q](b, .44, .035); b.pop(); }); b.mat(M.GLOW, [.20, .30, .46], 1); for (let i = 0; i < 3; i++) for (let j = 1; j < 4; j++) { const u = j / 4, x = lerp(X[i] + .19, X[i + 1] - .19, u), y = lerp(Y[i], Y[i + 1], u) + .05 * sin(u * PI); b.face([x - .016, y - .016, .236], [x + .016, y - .016, .236], [x + .016, y + .016, .236], [x - .016, y + .016, .236]); }
+  if (lod === 3) { b.box(0, -.3, 0, 2.5, 1.75, .55, { skip: 4 }); return; } b.mat(M.ROCK, [.62, .60, .60], .9).aux(0); 
+  // 一塊立著的大石：正面磨平了，邊緣是崩過的，底下塞著幾塊扶石
+  const N = lod === 2 ? 10 : 22, pt = (i, k, zf) => { const a = i / N * TAU + .13, c = cos(a), s = sin(a), e = Math.pow(Math.abs(c), .42) * Math.sign(c), g = Math.pow(Math.abs(s), .42) * Math.sign(s), j = 1 + .035 * sin(i * 5.1) + .03 * sin(i * 2.3 + 1), y = .66 + g * .92 * (g > 0 ? j * (1 - .05 * e) : 1) * k; return [e * (1.24 - .07 * y) * j * k, y, zf - .038 * (y - .2)]; }, ring = (k, z) => Array.from({ length: N }, (_, i) => pt(i, k, z)), F = [ring(.93, .23), ring(1.0, .15), ring(1.03, -.10), ring(.95, -.24)];
+  for (let i = 1; i < N - 1; i++) { b.tri(F[0][0], F[0][i], F[0][i + 1], F[0][0][0], F[0][0][1], .95); b.tri(F[3][0], F[3][i + 1], F[3][i], F[3][0][0], F[3][0][1], .7); } for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) { const q = (i + 1) % N; b.face(F[k + 1][i], F[k + 1][q], F[k][q], F[k][i], i * .3, k, 0, .7, .95); }
+  { let r = .37; const rn = () => (r = (r * 7.31 + .17) % 1); for (let i = 0; i < 7; i++) { b.seed(i * 31); const x = -1.25 + i * .42; b.lump(x, .02, (i & 1 ? .34 : -.30), .24 + .08 * sin(i * 3), .16 + .07 * sin(i * 2.1), .22, lod === 2 ? 5 : 9, lod === 2 ? 3 : 6, .14, rn); } }
+ 
+  const X = [-.80, -.28, .28, .80], Y = [.78, 1.12, 1.12, .78]; b.mat(M.GLOW, [.34, .13, .07], 1).aux(0); ORDER.forEach((q, i) => { b.push(X[i], Y[i], .205, 0, -.038); SIGN[q](b, .44, .035); b.pop(); }); b.mat(M.GLOW, [.16, .24, .36], 1); for (let i = 0; i < 3; i++) for (let j = 1; j < 4; j++) { const u = j / 4, x = lerp(X[i] + .19, X[i + 1] - .19, u), y = lerp(Y[i], Y[i + 1], u) + .05 * sin(u * PI); const D = Array.from({ length: 6 }, (_, k) => [x + cos(k / 6 * TAU) * .021, y + sin(k / 6 * TAU) * .021, .24 - .038 * (y - .2)]); for (let k = 1; k < 5; k++) b.tri(D[0], D[k], D[k + 1], 0, 0, 1); }
 }
 // 骨簾：紅線串著一節一節的長骨，從一根橫木垂下來
 function curtain(b, d) {
@@ -90,8 +95,8 @@ function pull(id) {
     g.wrong = (g.wrong | 0) + 1; g.flag.length = 0; MD.note(); W.sfx.bones(); W.shake = .9; wispT = .6; stoneT = 99; W.say('', '順序不對。旗又站了起來。\n看看石頭上的日頭。'); W.call('a2x');
   } });
 }
-function lead() {      // 清了第三道石廊：遠處有個小小的影子，先一步往下走
-  const L = MD.run.F.down, a = W.L(-6.4, 43.4), b = W.L(L.x, L.z + 3.4), k = { x: a[0], z: a[1], y: MD.ground(a[0], a[1]), h: 1, pose: 1, a: .95, hair: 1 }, p = W.path(a[0], a[1], b[0], b[1], 99, 1); if (p.length < 3) return; W.walk(k, p.concat([b]), { look: Math.max(1, Math.round(p.length * .55)), wait: 1.2, wave: true, sp: 1.3 }); W.sfx.steps(); W.say('', '有個小小的影子，往下走了。\n他回頭看了你一眼。');
+function lead() {      // 清了第三道石廊：等你走近、看得見、也沒有人追著，才有個小小的影子先一步往下走
+  const L = MD.run.F.down, a = W.L(-6.4, 43.4); if (hyp(a[0] - P.x, a[1] - P.z) > 14 || W.chased(26) || !MD.sight({ x: a[0], y: MD.ground(a[0], a[1]), z: a[1], h: 1 }, P)) return; W.bag().lead = 2; MD.note(); const b = W.L(L.x, L.z + 3.4), k = { x: a[0], z: a[1], y: MD.ground(a[0], a[1]), h: 1, pose: 1, a: .95, hair: 1, seed: .3 }, p = W.path(a[0], a[1], b[0], b[1], 99, 1); if (p.length < 3) return; W.walk(k, p.concat([b]), { look: Math.max(1, Math.round(p.length * .55)), wait: .6, wave: true, sp: 1.2, seen: () => W.say('', '有個小小的影子，往下走了。\n他回頭看了你一眼。') }); W.sfx.steps();
 }
 
 // ================= 每幀 =================
@@ -106,6 +111,6 @@ function tick(dt, run) {
     const n = W.flagTold() && W.nextFlag(); if (n) { const q = W.L(AT[n][0], AT[n][1]), k = (XX.time * .5) % 1; W.fx.ring(q[0], q[1], .5 + k * 1.5, .22, [1.1, .62, .24], .8 * (1 - k)); } } else wisp = null;
   if (W.shake > 0) { W.shake -= dt; for (const id of ORDER) { const q = W.L(AT[id][0], AT[id][1]), k = 1 - W.shake / .9; W.fx.ring(q[0], q[1], .4 + 4 * k, .4, [1.15, .26, .12], 1 - k); } }
   // 第一次走近：一句話，其餘用眼睛看
-  if ((hintT += dt) > .5) { hintT = 0; if (lz > -52.5 && lz < -38 && MD.alive('a1') && !g.a1) W.once('a1', '', run.past ? '笛聲。響的時候別動，歇了再走。' : '笛聲響的時候，他們在聽。\n歇了，再走。'); if (hyp(lx, lz + 31) < 5) W.once('a2', '', run.past ? '四面旗。跟著日頭走。' : '四面旗插在骨頭堆裡。\n旗上染著不一樣的日頭。'); if (hyp(lx - 23.5, lz - 2) < 4) W.once('a3a', '', '他看的地方，地上有藍光。\n燈下太亮，他看得更遠。'); if (hyp(lx - 18, lz - 32) < 6 && (run.done.has('a3b') || hyp(lx - 18, lz - 32) < 3)) W.once('fork', '', '一條近，有燈，有人守著。\n一條遠，什麼也看不見。'); }
+  if ((hintT += dt) > .5) { hintT = 0; if (run.done.has('a3c') && g.lead !== 2) lead(); if (run.done.has('a3c') && hyp(lx + 11.5, lz - 49) < 5) { const n = FI.list().filter(f => !f.d.temp && !FI.is(f.id)).length; if (n && g.lead === 2) W.once('left', '', '上面還有' + '零一二三四五六七八九十'[Math.min(n, 10)] + '盞沒亮。\n點完再下去，路會更亮。'); } if (lz > -52.5 && lz < -38 && MD.alive('a1') && !g.a1) W.once('a1', '', run.past ? '笛聲。響的時候別動，歇了再走。' : '笛聲響的時候，他們在聽。\n歇了，再走。'); if (hyp(lx, lz + 31) < 5) W.once('a2', '', run.past ? '四面旗。跟著日頭走。' : '四面旗插在骨頭堆裡。\n旗上染著不一樣的日頭。'); if (hyp(lx - 23.5, lz - 2) < 4) W.once('a3a', '', '他看的地方，地上有藍光。\n燈下太亮，他看得更遠。'); if (hyp(lx - 18, lz - 32) < 6 && (run.done.has('a3b') || hyp(lx - 18, lz - 32) < 3)) W.once('fork', '', '一條近，有燈，有人守著。\n一條遠，什麼也看不見。'); }
 }
 W.up = { ORDER, FK, HK, get wisp() { return !!wisp; } };

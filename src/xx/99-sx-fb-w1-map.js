@@ -4,7 +4,7 @@ const XX = window.XX, MD = XX && XX.modi, K = XX && XX.qzKit; if (!MD || !MD.fir
 const M = K.M, hyp = Math.hypot, PI = Math.PI;
 
 const D = XX.fuben.def('wangu', {
-  name: '萬骨洞', seal: '燈', door: 'cave', last: 2, past: z => !!(z.done && z.done.c3_10),
+  name: '萬骨洞', seal: '燈', door: 'cave', last: 2, night: true, past: z => !!(z.done && z.done.c3_10),
   tag: { now: '今夜的洞', past: '舊影' },
   lore: { now: '洞的盡頭掛著一道墨色的幕。\n風從裡面吹出來，帶著很輕的哭聲。\n你手裡的燈，是現在唯一的光。', past: '陣靈把那一夜的影子留在這裡。\n「不是要你再打一次。」牠說，「是燈還可以再點一次。」' },
   rw: { mats: [['tr_27', 2], ['tr_39', 2]], furn: 'guideng' }, page: '四十一個人，都回家了。',
@@ -28,7 +28,7 @@ MD.floor('wangu', 1, {
   lore: '洞壁上有許多小小的手印，高度都只到你的腰。\n往裡走，風裡有兩個音的笛聲。',
   halls: [{ x: 0, z: -47, r: 9, h: -1, H: 9, w: 5 }, { x: 0, z: -16, r: 19, h: -2, H: 18, w: 8 }, { x: 30, z: 8, r: 9, h: -3, H: 8, w: 4.6 }, { x: 20, z: 32, r: 10, h: -4, H: 8, w: 4.6 }, { x: -8, z: 40, r: 12, h: -5, H: 9, w: 5 }, { x: -34, z: 12, r: 11, h: -3, H: 10, w: 5.4 }],
   ways: [
-    { p: [[0, -53, -1], [0, -57.6, -.8]], w: 1.7, H: 4.2, w1: 2 }, { p: [[-11.5, 49, -5], [-11.8, 55.4, -5.9]], w: 1.8, H: 4.2, w1: 2.2 },      // 洞口、往下的裂口：短短一截，盡頭是黑的
+    { p: [[0, -53, -1], [0, -57.6, -.8]], w: 1.7, H: 4.2, w1: 2 }, { p: [[-11.5, 49, -5], [-11.5, 55.6, -6.9]], w: 1.8, H: 4.2, w1: 2.2 },      // 洞口、往下的裂口：短短一截，盡頭是黑的
     { p: [[0, -40, -1], [0, -31, -2]], w: 3.8, H: 7.4, w1: 4.6 },                                   // 霧口 → 四旗坪
     { p: [[13, -8, -2], [21, 1, -2.7], [27, 5, -3]], w: 3.6, H: 7.2, w1: 4.4 },                     // → 石廊一
     { p: [[29, 14, -3], [25, 21, -3.6], [22, 26, -4]], w: 3.5, H: 7, w1: 4.2 },                     // → 石廊二
@@ -47,10 +47,11 @@ MD.floor('wangu', 1, {
   fire: { hand: .85 },
   groups: [
     { id: 'a1', hall: 0, list: [['qz_blood_cultist', 2]], at: [[-4.6, -42.5, 2.6], [4.8, -43, -2.6]] },
-    { id: 'a2', hall: 1, live: 10, near: 30, list: [['qz_bone_puppet', 10], ['qz_corpse_spider', 4]], from: [[-13, -8], [13, -10], [0, -1]] },
+    // 四旗坪：石頭邊先睡著五個，人真的走進來才醒；其餘三個一批從裡面出來
+    { id: 'a2', hall: 1, live: 5, pack: 3, gap: .5, near: 30, asleep: true, away: 7, list: [['qz_bone_puppet', 4], ['qz_corpse_spider', 1], ['qz_bone_puppet', 6], ['qz_corpse_spider', 3]], at: [[-5, -17.6, 2.6], [5, -17.4, -2.6], [-3.6, -11, 3], [4.6, -11.4, -3], [0, -8.8, 3.1]], from: [[-13, -8], [13, -10], [0, -1]] },
     { id: 'a3a', hall: 2, near: 26, list: [['qz_bone_puppet', 4]] },
-    { id: 'a3b', hall: 3, near: 26, list: [['qz_bone_puppet', 4], ['qz_corpse_spider', 2]] },
-    { id: 'a3c', hall: 4, near: 26, list: [['qz_bone_puppet', 5], ['qz_blood_cultist', 1]] }
+    { id: 'a3b', hall: 3, near: 26, asleep: true, list: [['qz_bone_puppet', 4], ['qz_corpse_spider', 2]] },
+    { id: 'a3c', hall: 4, near: 26, asleep: true, list: [['qz_bone_puppet', 5], ['qz_blood_cultist', 1]] }
   ],
   warm: ['qz_blood_cultist', 'qz_bone_puppet', 'qz_corpse_spider'],
   route: [[0, -47], [0, -16], [-34, 12], [0, -16], [30, 8], [20, 32], [5, 51], [-8, 40], [20, 32], [-8, 40], [-11, 47]],
@@ -59,11 +60,11 @@ MD.floor('wangu', 1, {
 
 // ================= 深處 =================
 MD.floor('wangu', 2, {
-  name: '深處', sub: '萬骨洞・深處', seal: '燈', line: '哭聲近了。', minP: 20, base: 20, off: .4, live: LIVE,
+  name: '深處', sub: '萬骨洞・深處', seal: '燈', line: '這裡更冷。', minP: 20, base: 20, off: .4, live: LIVE,
   lore: '石階很小，像是照著小孩的步子鑿的。',
   halls: [{ x: 0, z: -48, r: 8, h: 0, H: 7, w: 4.2 }, { x: -27, z: -26, r: 14, h: -3.5, H: 8, w: 4.8 }, { x: 24, z: -28, r: 10, h: -3, H: 7, w: 4.2 }, { x: 0, z: 2, r: 20, h: -5, H: 18, w: 8.5 }, { x: 0, z: 40, r: 16, h: -5.6, H: 20, w: 9 }],
   ways: [
-    { p: [[0, -53, 0], [0, -57.6, .2]], w: 1.7, H: 4.2, w1: 2 },
+    { p: [[0, -53, 0], [0, -57.8, 1.5]], w: 1.7, H: 4.2, w1: 2 },
     { p: [[-6, -45, 0], [-12, -40, -1.4], [-18, -35, -3.0], [-20, -32, -3.5]], w: 3.6, H: 7, w1: 4.2 },     // 渠口 → 地牢
     { p: [[6, -45, 0], [12, -40, -1.5], [17, -35, -3]], w: 3.5, H: 7, w1: 4 },                              // 渠口 → 水室
     { p: [[-19, -16, -3.5], [-12, -10, -5]], w: 3.8, H: 7.4, w1: 4.6 }, { p: [[20, -20, -3], [16, -13, -4.4], [13, -9, -5]], w: 3.5, H: 7, w1: 4.2 },
@@ -105,15 +106,33 @@ function boneDoor(b, d) {
 const DARKC = [.10, .11, .14];
 function common(o) {
   MD.fires.bodies(o); const F = o.F;
-  for (const l of F.lamps) if (l.rest) { o.at(l.x, l.z, l.yaw || 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, 1.2, .9, .8, { skip: 4 }); return; } const n = lod === 2 ? 6 : 12; b.mat(M.ROCK, [.74, .69, .62], .9).aux(0); b.lathe(0, 0, 0, [[.85, -.3], [.78, .18], [.62, .52], [.50, .70], [0, .72]], n, undefined, .72); b.mat(M.CERAMIC, [.50, .36, .26]); b.lathe(0, .70, 0, [[.10, 0], [.20, .05], [.22, .12], [.19, .12], [0, .07]], n); if (lod < 2) { b.mat(M.CLOTH, [.46, .40, .36]); b.box(.0, .02, .95, 1.2, .07, .70, { ch: .03, skip: 4 }); } }, { r: 2 }); }
-  // 出去的裂口盡頭是夜色，往下的裂口盡頭是黑的
-  const hole = (x, z, glow) => o.at(x, z, 0, (b, lod) => { const w = 3.2, h = 5.2; if (lod === 3) { b.box(0, -.5, 0, w * 2, h, .3, { skip: 4 }); return; } const two = (x0, y0, x1, y1, z) => { b.face([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z]); b.face([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]); };
-    if (!glow) { b.mat(M.DARK, DARKC, 1).aux(0); two(-w, -.5, w, h, 0); return; }
-    // 夜裡的山口：天色一層一層亮下來，兩層遠山，幾顆星
-    const n = lod ? 5 : 9; for (let i = 0; i < n; i++) { const u = i / (n - 1), k = 1.75 - 1.35 * u; b.mat(M.GLOW, [glow[0] * k * (1 + .5 * (1 - u)), glow[1] * k * (1 + .25 * (1 - u)), glow[2] * k], 1).aux(0); two(-w, .4 + (h - .4) * i / n, w, .4 + (h - .4) * (i + 1) / n, 0); }
-    const hill = (z, y, a, s, c) => { b.mat(M.GLOW, c, 1).aux(0); for (let i = 0; i < 12; i++) { const X = q => -w + 2 * w * q / 12, Y = q => y + a * Math.sin(q * .8 + s) + a * .4 * Math.sin(q * 2.3 + s * 3); for (const d of [z, -z]) { const A = [X(i), -.5, d], B = [X(i + 1), -.5, d], C = [X(i + 1), Y(i + 1), d], E = [X(i), Y(i), d]; if (d > 0) b.face(A, B, C, E); else b.face(B, A, E, C); } } }; hill(.03, 1.75, .30, 1, [.052, .080, .135]); hill(.06, 1.15, .22, 4, [.026, .040, .066]);
-    b.mat(M.GLOW, [.62, .72, .92], 1); for (let i = 0; i < 11; i++) { const x = -1.6 + 3.2 * (i * .618 % 1), y = 2.4 + 1.9 * (i * .377 % 1), r = .012 + .010 * (i % 3 === 0); for (const d of [.02, -.02]) two(x - r, y - r, x + r, y + r, d); } }, { r: 4, dark: true, noSh: true });
-  hole(F.exit.x, F.exit.z - 3.0, [.07, .115, .21]); if (F.down) hole(F.down.x, F.down.z + 5.6);
+  for (const l of F.lamps) if (l.rest) { o.at(l.x, l.z, l.yaw || 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, 1.2, .9, .8, { skip: 4 }); return; } const n = lod === 2 ? 6 : 20; b.mat(M.ROCK, [.74, .69, .62], .9).aux(0); b.lathe(0, 0, 0, [[.85, -.3], [.78, .18], [.62, .52], [.50, .70], [0, .72]], n, undefined, .72); b.mat(M.CERAMIC, [.50, .36, .26]); b.lathe(0, .70, 0, [[.10, 0], [.20, .05], [.22, .12], [.19, .12], [0, .07]], n); if (lod < 2) { b.mat(M.CLOTH, [.46, .40, .36]); b.box(.0, .02, .95, 1.2, .07, .70, { ch: .03, skip: 4 }); } }, { r: 2 }); }
+  // 裂口的盡頭：上洞往外是夜裡的山口；往下的、和深處往上的，是照著小孩步子鑿的石階
+  sky(o, F); if (F.down) stair(o, F.down.x, F.down.z + .7, F.down.z + 5.4, 0); else stair(o, F.exit.x, F.exit.z + .2, F.exit.z - 3.3, 1);
+}
+// 一道格子面，顏色寫在頂點上，所以天色是慢慢變的，不是一條一條。at(u, v) → [x, y, z]，col(u, v) → [r, g, b]
+function wash(b, nu, nv, at, col) { const i0 = b.nv; b.need((nu + 1) * (nv + 1), nu * nv * 12); for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = at(u, v); b.mat(M.GLOW, col(u, v), 1).aux(0); b.V(p[0], p[1], p[2], 0, 0, 1, 1, 0, 0, p[0], p[1], 1); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i0 + j * (nu + 1) + i, c = a + nu + 1; b.Q(a, a + 1, c + 1, c); b.Q(a + 1, a, c, c + 1); } }
+const mixc = (a, b, t) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t), st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, n1 = x => .5 * Math.sin(x * 2.1 + 1) + .3 * Math.sin(x * 5.3 + 4) + .2 * Math.sin(x * 11.9 + 2);
+function sky(o, F) {
+  if (!F.down) return; const x = F.exit.x, z = F.exit.z - 3.0; o.at(x, z, 0, (b, lod) => { const w = 3.2, h = 5.2; if (lod === 3) { b.box(0, -.5, 0, w * 2, h, .3, { skip: 4 }); return; }
+    const TOP = [.034, .046, .078], MID = [.080, .108, .160], LOW = [.165, .185, .205], sk = v => v < .42 ? mixc(LOW, MID, st(0, .42, v)) : mixc(MID, TOP, st(.42, 1, v)), nu = lod === 2 ? 4 : 8, q = lod === 2 ? 10 : lod ? 26 : 44, moon = (u, v) => { const d = hyp((u - .70) * 6.4, (v - .72) * 5); return .20 * Math.exp(-d * d * 1.4); };
+    wash(b, nu, lod === 2 ? 5 : 12, (u, v) => [-w + 2 * w * u, .2 + (h - .2) * v, -.05], (u, v) => sk(v).map((c, i) => c + moon(u, v) * [.55, .62, .70][i]));
+    // 三層遠山：山頭壓得最深，山腳浮著霧，一層比一層近、比一層暗
+    [[1.95, .34, 1.3, .62, 0], [1.42, .30, 5.1, .40, .03], [.86, .20, 9.7, .20, .06]].forEach(([y, a, s0, k, dz]) => wash(b, q, 4, (u, v) => [-w + 2 * w * u, -.5 + (y + a * n1(u * 5 + s0) + .5) * v, dz], (u, v) => { const t = sk(.12).map(c => c * k * .55); return v >= 1 ? sk((y + a * n1(u * 5 + s0) - .2) / h).map((c, i) => c * .55 + t[i] * .45) : mixc(LOW.map(c => c * (.35 + .5 * k)), t, st(0, .75, v)); }));
+    b.mat(M.GLOW, [.70, .78, .95], 1).aux(0); if (lod < 2) for (let i = 0; i < 17; i++) { const X = -2.0 + 4.0 * (i * .618 % 1), y = 2.75 + 1.9 * (i * .377 % 1), r = .006 + .008 * (i % 4 === 0); b.face([X - r, y, .0], [X, y - r, .0], [X + r, y, .0], [X, y + r, .0]); b.face([X + r, y, .0], [X, y - r, .0], [X - r, y, .0], [X, y + r, .0]); }
+    // 洞口外的石緣與蘆葦：黑黑的一排，貼著天
+    b.mat(M.ROCK, [.16, .17, .20], .8).aux(0); for (let i = 0; i < 9; i++) { b.seed(i * 29); b.lump(-2.2 + i * .55, .12 + .10 * Math.sin(i * 2.7), .42 + .12 * Math.sin(i * 5), .42, .26 + .10 * Math.sin(i * 4.1), .30, lod === 2 ? 5 : 9, lod === 2 ? 3 : 6, .16, (() => { let r = i * .37; return () => (r = (r * 7.13 + .31) % 1); })()); }
+    if (lod < 2) { b.mat(M.GLOW, [.018, .026, .040], 1).aux(0); for (let i = 0; i < 26; i++) { const X = -1.9 + 3.8 * (i * .618 % 1), H = .55 + .75 * (i * .443 % 1), l = .16 * Math.sin(i * 2.3), Z = .30 + .10 * (i % 3); for (const s of [1, -1]) { const P = [X - .014 * s, .15, Z], Q = [X + .014 * s, .15, Z], R = [X + l * .4 + .010 * s, .15 + H * .6, Z], T = [X + l * .4 - .010 * s, .15 + H * .6, Z], E = [X + l, .15 + H, Z]; b.face(P, Q, R, T); b.tri(T, R, E, 0, 0, 1); } if (i % 3 === 0) for (const s of [1, -1]) b.face([X + l - .022 * s, .15 + H * .92, Z], [X + l + .022 * s, .15 + H * .92, Z], [X + l * 1.3 + .010 * s, .15 + H * 1.16, Z], [X + l * 1.3 - .010 * s, .15 + H * 1.16, Z]); } }
+  }, { r: 4, dark: true, noSh: true });
+}
+// 石階：十級，中間被踩得凹下去。z0 → z1，warm 盡頭有一點暖光（往上，通到點過燈的那一層）
+function stair(o, x, z0, z1, warm) {
+  const n = 10, d = (z1 - z0) / n; o.add({ x, z: (z0 + z1) / 2, r: 4, fn(b, lod) { if (lod === 3) return; for (let i = 0; i < n; i++) { const z = z0 + d * (i + .5), g = o.h(x, z), w = 1.02 + .10 * Math.sin(i * 2.7), k = .92 + .12 * Math.sin(i * 1.9), D = Math.abs(d) * .60, nu = lod === 2 ? 2 : 6, y = g + .045 + (warm ? .035 : .02), dip = .038;
+      const T = u => y - dip * (1 - Math.pow(Math.abs(u * 2 - 1), 2.2)) + .012 * Math.sin(u * 9 + i), X = u => x + (u * 2 - 1) * w + .05 * Math.sin(i * 3.3); b.mat(M.ROCK, [.74 * k, .71 * k, .66 * k], 1).aux(0); b.seed(i * 41 % 251);
+      for (let j = 0; j < nu; j++) { const u = j / nu, v = (j + 1) / nu, za = z + D, zb = z - D; b.face([X(u), T(u), za], [X(v), T(v), za], [X(v), T(v) + .004, zb], [X(u), T(u) + .004, zb], 0, 0, 0, .95, 1); for (const [zz, s] of [[za, 1], [zb, -1]]) { const A = [X(u), T(u) - .30, zz], B = [X(v), T(v) - .30, zz], C = [X(v), T(v), zz], E = [X(u), T(u), zz]; if (s > 0) b.face(A, B, C, E, 0, 0, 0, .42, .85); else b.face(B, A, E, C, 0, 0, 0, .42, .85); } }
+      if (lod < 2) for (const s of [-1, 1]) { b.mat(M.ROCK, [.66, .63, .60], .92).aux(0); b.seed(i * 17 + s + 3); let r = (i * .29 + s * .4 + 1) % 1; b.lump(x + s * (w + .16), g + .07, z, .22, .15 + .05 * Math.sin(i * 4 + s), .27, 7, 5, .18, () => (r = (r * 7.31 + .17) % 1)); } } } });
+  const zz = z1 + Math.sign(d) * .35; o.at(x, zz, 0, (b, lod) => { const w = 3.2, h = 5.2; if (lod === 3) { b.box(0, -.5, 0, w * 2, h, .3, { skip: 4 }); return; } if (!warm) { b.mat(M.DARK, DARKC, 1).aux(0); b.face([w, -.5, 0], [-w, -.5, 0], [-w, h, 0], [w, h, 0]); b.face([-w, -.5, 0], [w, -.5, 0], [w, h, 0], [-w, h, 0]); return; }
+    wash(b, lod === 2 ? 6 : 14, lod === 2 ? 5 : 14, (u, v) => [-w + 2 * w * u, -.5 + (h + .5) * v, 0], (u, v) => { const e = Math.exp(-Math.pow((u - .5) * 5.4, 2) - Math.pow((v - .36) * 3.4, 2)); return [.012 + .30 * e, .012 + .155 * e, .016 + .062 * e]; }); }, { r: 4, dark: true, noSh: true });
 }
 
 // ================= 門：白骨洞的盡頭 =================

@@ -7,7 +7,7 @@ const LEAVE = t => ({ label: t || '離開', leave: true, act: () => null });
 // 實力提示：三句話以內。強很多的人也要知道裡面會跟著變硬
 UI.hint = (F, dif) => { const g = MD.gauge(), p = MD.power(F, 0), d = p - g.p; return '你是' + MD.rank(g.p) + '，下面的敵人約' + MD.rank(p) + '。' + (g.r > 2.5 ? '你的底子比同級的人厚得多，牠們也會跟著變硬、變重。' : d > 3 ? '他們比你強一截，先備好丹藥。' : '實力相當，看清地上的圈再動。') + (F.later && g.p < 34 ? '宜結丹後再來。' : ''); };
 UI.door = function (dun, f, door) {
-  const F = MD.floor(dun, f), D = F.dun, w = MD.why(dun, f, door), v = MD.save(D), at = v.at && v.at.out && !v.at.w && v.at.d === dun && v.at.f === f && v.at.door === door ? v.at : null, best = v.h[f], ch = [];
+  const F = MD.floor(dun, f), D = F.dun, w = MD.why(dun, f, door), v = MD.save(D), at = MD.sane(v.at) && v.at.out && !v.at.w && v.at.d === dun && v.at.f === f && v.at.door === door ? v.at : null, best = v.h[f], ch = [];
   if (at && !w) ch.push({ label: '接著上次走（' + DIF[at.dif].name + '）', pri: true, act: () => { MD.enter(dun, f, { dif: at.dif, deep: at.deep, door, resume: true }); return null; } });
   DIF.forEach((q, i) => ch.push({ label: q.name + (best != null && best >= i ? '（已過）' : ''), pri: !w && !at && i === Math.min(v.dif | 0, 2), disabled: !!w, reason: w || q.note, act: () => { MD.enter(dun, f, { dif: i, door }); return null; } }));
   if (!F.trial && !w && (!D.liftOk || D.liftOk(v))) for (const n of v.lamp) if (n !== f && MD.has(dun, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => UI.liftTo(dun, n, door) });

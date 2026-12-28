@@ -4,7 +4,7 @@
 const XX = window.XX, MD = XX && XX.modi, K = XX && XX.qzKit, R = XX && XX.rsite; if (!MD || !MD.path) return;
 const P = S.player, ES = XX.enemySys, C = XX.combat, SOL = XX.solid, N = MD.path, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, PL = () => XX.player;
 const ui = (f, ...a) => { try { return XX.ui && XX.ui[f] && XX.ui[f](...a); } catch (e) { return null; } }, err = (w, e) => XX.logErr && XX.logErr('modi:' + w, e), pow = () => XX.realm && XX.realm.ready ? XX.realm.P() : PL().lv || 1;
-for (const e of ['modiEnter', 'modiLeave', 'modiHall', 'modiClear', 'modiRest', 'modiFall', 'modiWake']) if (XX.EVENTS && !XX.EVENTS.includes(e)) XX.EVENTS.push(e);
+for (const e of ['modiEnter', 'modiLeave', 'modiHall', 'modiClear', 'modiRest', 'modiFall', 'modiWake', 'modiSaid']) if (XX.EVENTS && !XX.EVENTS.includes(e)) XX.EVENTS.push(e);
 
 // ================= 難度 =================
 // e 攻擊與血量的指數、T 一般／精英／首領要打幾秒、big 三級大招占最大氣血、warn 大招預警、turn 同時出手的人數、st 靈石倍率、boss 首領要打幾秒、a 攻擊底數、hit 普通一下的上限（占最大氣血）、lo 血量倍率的下限
@@ -44,7 +44,10 @@ const put = (v, D) => XX.save.set(key(D || RUN && RUN.F.dun || MD.duns.well), v)
 const note = MD.note = o => { const v = SV(); if (o) Object.assign(v, o); if (RUN) { const T = RUN; v.at = { d: T.F.dun.id, f: T.F.f, dif: T.dif, deep: T.deep || 0, cp: T.cp.id, door: T.door, cl: [...T.done], op: [...T.opened], k: T.keep, w: T.won ? 1 : 0, t: Date.now() }; if (T.F.dun.whole) v.at.b = T.bag; } put(v); };
 // 走到一半的那一趟（沒有、過期、壞掉都回 null）。地城的 keepDays：存到第幾個隔天為止（1 = 明天結束前）
 const dayNo = t => { const d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-MD.resumable = D => { try { const a = SV(D).at; if (!a || typeof a !== 'object' || a.d !== D.id || !MD.has(a.d, a.f) || a.w) return null; return D.keepDays != null && !(dayNo(Date.now()) - dayNo(a.t || 0) <= D.keepDays) ? null : a; } catch (e) { return null; } };
+// 存點先洗一遍再用：難度不認得就當尋常，名單不是名單就當空的。洗不好的（層不存在）回 null
+const isO = v => !!v && typeof v === 'object' && !Array.isArray(v), listOf = v => Array.isArray(v) ? v.filter(q => typeof q === 'string') : [];
+MD.sane = a => { if (!isO(a) || typeof a.d !== 'string' || !MD.duns[a.d] || !MD.has(a.d, a.f)) return null; const D = MD.duns[a.d], n = v => typeof v === 'number' && isFinite(v) ? v : 0; a.f = +a.f; a.dif = DIF[a.dif] ? +a.dif : 0; a.deep = clamp(n(a.deep) | 0, 0, 99); a.cl = listOf(a.cl); a.op = listOf(a.op); if (!isO(a.k)) a.k = {}; if (a.b != null && !isO(a.b)) a.b = {}; if (typeof a.cp !== 'string') a.cp = 'in'; if (!(D.doors && D.doors[a.door])) a.door = Object.keys(D.doors || {})[0]; a.t = n(a.t); return a; };
+MD.resumable = D => { try { const a = MD.sane(SV(D).at); if (!a || a.d !== D.id || a.w) return null; return D.keepDays != null && !(dayNo(Date.now()) - dayNo(a.t || 0) <= D.keepDays) ? null : a; } catch (e) { return null; } };
 MD.word = (k, d, D) => { D = D || RUN && RUN.F.dun; const w = D && D.words; return w && w[k] !== undefined ? w[k] : d; };      // 各地城自己的說法（燈井用預設的字）
 const day = () => { const d = new Date(); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
@@ -74,15 +77,17 @@ const wantBodies = F => { const KT = XX.mobKit, C = XX.mz && XX.mz.folk && XX.mz
 function bodies(F, o) { const KT = XX.mobKit, n = performance.now(); if (!KT || !KT.want) return true; o.b0 = o.b0 || n; const L = wantBodies(F); if (!L.length || n - o.b0 > TU.bodyMax * 1000) return true; const r = KT.rush; KT.want(L[0]); KT.rush = r; KT.work(o.ms || 45); return false; }
 MD.enter = function (dun, f, o) {
   o = o || {}; if (job || MD.busy() && !RUN) return false; const w = o.force ? '' : MD.why(dun, f, o.door); if (w) { ui('toast', w); return false; }
-  const F = MD.floor(dun, f), v = SV(F.dun), D = o.dif == null ? clamp(v.dif | 0, 0, DIF.length - 1) : o.dif; v.dif = D; put(v, F.dun); let s = null;
+  const F = MD.floor(dun, f), v = SV(F.dun), D = clamp((o.dif == null ? v.dif : o.dif) | 0, 0, DIF.length - 1); v.dif = D; put(v, F.dun); let s = null;
   if (XX.interior && XX.interior.active) try { XX.interior.drop(true); } catch (e) { /* room */ }
   return go({ title: F.name, sub: o.sub || F.dun.name, max: 90, ready() { if (!K.on) return false; s = s && s.fl === F ? s : MD.load(dun, f); if (!s) return '沒有空位'; if (s.job) { MD.pump(o.ms || 45); return false; } if (!s.ready) return s.why || '沒蓋好'; return bodies(F, o); },
-    act() { if (RUN) { if (F.dun.whole && RUN.F.dun === F.dun) o.carry = stash(); shut(false); } start(F, s, D, o); },      // 地名的橫幅由 80-hud.js 照 MD.zone 顯示
+    act() { if (RUN) { if (F.dun.whole && RUN.F.dun === F.dun) o.carry = stash(); shut(false); } try { start(F, s, D, o); } catch (e) { err('start', e); bail(F.dun, o.door); if (o.failed) o.failed('壞掉的存點'); } },      // 地名的橫幅由 80-hud.js 照 MD.zone 顯示
     fail(r) { err('enter', r); ui('toast', MD.word('fail', '井裡的霧太重，今天下不去。', F.dun)); if (o.failed) o.failed(r); } });
 };
 // whole：整座地城是一趟。換層時把這一層的樣子收進 bag.fl，走回來還是原樣；bag 裡也放整趟都要記的東西（點亮的燈）
+// 進到一半出錯：收乾淨，人站回門口。這一趟記成「出來了」，門前還能重新開始
+function bail(D, door) { try { if (RUN) shut(true); } catch (e) { err('bail', e); RUN = null; MD.use(null); } for (const s of MD.slots) if (s.fl) MD.free(s); const v = SV(D); if (v.at) { v.at.out = 1; put(v, D); } const q = D.doors && (D.doors[door] || D.doors[Object.keys(D.doors)[0]]); let g = null; try { g = typeof q === 'function' ? q() : q; } catch (e) { err('door', e); } g = g || XX.world.spawn; if (g) { inner = true; try { XX.teleport(g.x, g.z, g.yaw || 0, g.y); } finally { inner = false; } } ui('toast', MD.word('fail', '井裡的霧太重，今天下不去。', D)); }
 function stash() { const T = RUN, B = T.bag; B.fl[T.F.f] = { cl: [...T.done], op: [...T.opened], k: T.keep, w: T.won ? 1 : 0 }; return B; }
-const bagOf = b => { b = b && typeof b === 'object' ? b : {}; if (!b.fl || typeof b.fl !== 'object') b.fl = {}; if (!b.fires || typeof b.fires !== 'object') b.fires = {}; return b; };
+const bagOf = b => { b = isO(b) ? b : {}; if (!isO(b.fl)) b.fl = {}; if (!isO(b.fires)) b.fires = {}; for (const f in b.fl) { const q = b.fl[f]; if (!isO(q)) { delete b.fl[f]; continue; } q.cl = listOf(q.cl); q.op = listOf(q.op); if (!isO(q.k)) q.k = {}; } for (const f in b.fires) b.fires[f] = listOf(b.fires[f]); if (b.warm != null && !(b.warm >= 0 && b.warm <= 1)) delete b.warm; return b; };
 function start(F, s, dif, o) {
   const v = SV(F.dun), at0 = o.resume && v.at && v.at.d === F.dun.id && v.at.f === F.f ? v.at : null, bag = bagOf(at0 ? at0.b : o.carry), old = !at0 && F.dun.whole && bag.fl[F.f], at = at0 || (old ? { cp: o.lamp || 'in', door: RUN && RUN.door || o.door, cl: old.cl, op: old.op, k: old.k, w: old.w } : null); endTrance(); S.horse = false; try { P.fly = false; P.swim = false; } catch (e) { /* movement */ }
   MD.use(s); RUN = { F, s, dif, deep: o.deep | 0, door: at ? at.door : o.door || (RUN && RUN.door) || Object.keys(F.dun.doors || {})[0], G: [], done: new Set(at && at.cl || []), opened: new Set(at && at.op || []), keep: at && at.k || {}, bag, won: !!(at && at.w), t: 0, falls: 0, off: [], hall: -1, seen: new Set(), kills: 0, safe: null };
@@ -122,6 +127,7 @@ function again() { const T = RUN; for (const G of T.G) if (G.st !== 'done') { fo
 
 // ================= 敵人 =================
 // 組：{ id, hall 第幾廳（或 x, z）, r, list: [[種類, 數量, 選項]], at: [[x, z, yaw], …] 站位, near 走到多近才出現, when: 'near' | 'call' 等人叫 | 'start', after: 組 清完才算數,
+//       pack 剩的人少了 pack 個才一起補（不是一個一個冒出來）, up 秒：叫出來的先跪在地上這麼久才站起來, away 離主角至少幾公尺才冒出來,
 //       asleep 睡著（被打、被叫才醒）, live 同時最多幾個（其餘補位）, from: [[x, z]…] 補位的入口, waves: [[…list], …] 後續幾波, boss: true, name }
 // 選項：{ rank 1 一般（預設）/ 3 精英, dp 功力加減, scale, hpK, atkK, yaw, still 不巡走 }
 const unitsOf = L => { const a = []; for (const [t, n, q] of L || []) for (let i = 0; i < (n || 1); i++) a.push([t, q || {}]); return a; };
@@ -140,10 +146,12 @@ MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
 };
 function fill(G, first) {
   const g = G.def, c = centre(g), cap = Math.min(g.live || 99, liveMax()); let live = 0; for (const e of G.foes) if (e.alive) live++; let n = 0;
+  if (g.pack && !G.fresh) { if (live <= cap - g.pack) G.pk = 1; if (!G.pk) return; }
+  const near = (a, b) => g.away && hyp(a - P.x, b - P.z) < g.away;
   while (G.left.length && live < cap && roomFor() > 0 && n < (first ? 3 : 1)) { const [t, q] = G.left.shift(), i = G.k = (G.k | 0) + 1, a = g.at && g.at[i - 1]; let x, z, yaw;
-    if (a) { x = a[0] + RUN.s.x; z = a[1] + RUN.s.z; yaw = a[2]; } else if (g.from && !G.fresh) { const f = g.from[i % g.from.length]; [x, z] = N.spot(f[0] + RUN.s.x, f[1] + RUN.s.z, 1.6); } else [x, z] = N.spot(c.x, c.z, c.r);
-    const e = MD.spawn(t, x, z, Object.assign({ yaw, asleep: g.asleep && G.st !== 'live' }, g.boss ? { boss: true, name: g.name } : null, q), G); live++; n++; if (e && G.st === 'live' && !g.boss) ES.aggro(e); }
-  if (!G.left.length || live >= cap) G.fresh = false;
+    if (a) { x = a[0] + RUN.s.x; z = a[1] + RUN.s.z; yaw = a[2]; } else if (g.from && !G.fresh) { let f = g.from[i % g.from.length]; for (let j = 1; j < g.from.length && near(f[0] + RUN.s.x, f[1] + RUN.s.z); j++) f = g.from[(i + j) % g.from.length]; [x, z] = N.spot(f[0] + RUN.s.x, f[1] + RUN.s.z, 1.6); } else for (let j = 0; j < 12; j++) { [x, z] = N.spot(c.x, c.z, c.r); if (!near(x, z)) break; }
+    const e = MD.spawn(t, x, z, Object.assign({ yaw, asleep: g.up || g.asleep && G.st !== 'live' }, g.boss ? { boss: true, name: g.name } : null, q), G); live++; n++; if (e && g.up) e.upT = g.up; else if (e && G.st === 'live' && !g.boss) ES.aggro(e); }
+  if (!G.left.length || live >= cap) { G.fresh = false; G.pk = 0; }
 }
 function rise(G) { if (G.st !== 'wait') return; G.st = 'up'; G.fresh = true; G.k = 0; G.left = unitsOf(G.def.list); G.wave = 0; }                                                                 // 站出來，還沒發現人
 // 醒：看見人、被打、或別人叫
@@ -163,10 +171,13 @@ function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
   if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } if (!G.def.mid) win(e); } note();
 }
+// 組可以寫 hold(run) → true：還不到時候，先別站出來（前一組還沒清、人還沒進這一廳）
+const holdOff = (g, T) => { if (!g.hold) return false; try { return !!g.hold(T); } catch (e) { err('hold', e); return false; } };
 function groupTick(dt) {
   const T = RUN; for (const G of T.G) { if (G.st === 'done') continue; const g = G.def; G.t -= dt;
-    if (G.st === 'wait') { if (g.when === 'call' || g.after && !T.done.has(g.after)) continue; const c = centre(g); if (g.when === 'start' || hyp(P.x - c.x, P.z - c.z) < (g.near || TU.near)) rise(G); else continue; }
+    if (G.st === 'wait') { if (g.when === 'call' || g.after && !T.done.has(g.after) || holdOff(g, T)) continue; const c = centre(g); if (g.when === 'start' || hyp(P.x - c.x, P.z - c.z) < (g.near || TU.near)) rise(G); else continue; }
     if (G.left.length && G.t <= 0) { fill(G, G.fresh); G.t = G.fresh ? .05 : g.gap || TU.gap; }
+    if (g.up) for (const e of G.foes) if (e.upT > 0 && ((e.upT -= dt) <= 0 || e.hp < e.hpMax || e.aggro)) { e.upT = 0; e.wake = true; if (e.alive && !e.aggro && G.st === 'live') ES.aggro(e); }
     if (G.st === 'up' && G.foes.some(e => e.alive && e.aggro || !e.alive)) MD.wake(G);
     if (G.st === 'up' && g.asleep && G.foes.some(e => e.hp < e.hpMax)) MD.wake(G);
     if (G.st === 'live' && g.boss && !T.bossOn && G.foes[0] && G.foes[0].alive) bossUp(G, G.foes[0]);
@@ -201,13 +212,15 @@ MD.lift = f => { if (!RUN) return false; const F = MD.floor(RUN.F.dun.id, f), l 
 
 // ================= 打完這一層 =================
 // 首領組寫 mid: true = 打完還沒走完（同一層有好幾位首領）；沒有首領可殺的結局自己叫 MD.finish()
-MD.finish = e => win(e || null);
+// o.quiet：先記帳、先給，不報喜（有自己結局的樓層：一開始演就先記，演到一半關掉也不會白走）；演完再叫 MD.announce()
+MD.finish = (e, o) => win(e || null, o);
+MD.announce = () => { const T = RUN, F = T && T.F; if (!T || !T.won) return; const g = T.got || [], say = F.dun.clearText ? F.dun.clearText(T, T.first, g) : [F.name + '・過', (T.first ? '第一次走完這一層。' : '') + g.join('、')]; if (say) ui('banner', say[0], say[1]); XX.emit('modiSaid', F.dun.id, F.f, T); };
 // 樓層或地城的 reward(run, { first, today, dif, f, e }) → 給了什麼的字串陣列；有寫就不再付固定的那一份
-function win(e) {
+function win(e, o) {
   const T = RUN, F = T.F, v = SV(), first = !v.c[F.f], today = v.d[F.f] !== day(), f = F.pay || F.f; if (T.won) return; T.won = true; let st = Math.round((first ? 500 : 120) * f * DIF[T.dif].st) * (today ? 2 : 1); const got = [];
   v.c[F.f] = (v.c[F.f] | 0) + 1; v.d[F.f] = day(); v.h[F.f] = Math.max(v.h[F.f] == null ? -1 : v.h[F.f], T.dif); if (!F.trial) v.best = Math.max(v.best, F.f); const s = Math.round(T.t); if (!v.t[F.f] || s < v.t[F.f]) v.t[F.f] = s; put(v); const RW = F.reward || F.dun.reward; if (RW) try { got.push(...(RW(T, { first, today, dif: T.dif, f: F.f, e }) || [])); } catch (er) { err('reward', er); } else { C.addStones(st); got.push('靈石 ' + st); }
   if (F.gear && !RW) try { const G = XX.gearGen, TL = XX.townLife, q = G && G.dropFor && G.dropFor('boss', { lv: PL().lv | 0, zone: null, realm: PL().tier | 0, owned: TL && TL.state && TL.state.heir, force: true }); if (q && TL.giveGear) { TL.giveGear(q); got.push(q.name || '一件裝備'); } } catch (er) { err('gear', er); }
-  T.got = got; MD.run_(F, 'bossDown', e, T); const say = F.dun.clearText ? F.dun.clearText(T, first, got) : [F.name + '・過', (first ? '第一次走完這一層。' : '') + got.join('、')]; if (say) ui('banner', say[0], say[1]); XX.emit('modiClear', F.dun.id, F.f, { first, dif: T.dif, run: T }); note(); try { if (C.save) C.save(); } catch (er) { /* storage */ }
+  T.got = got; T.first = first; note(); MD.run_(F, 'bossDown', e, T); if (!(o && o.quiet)) MD.announce(); XX.emit('modiClear', F.dun.id, F.f, { first, dif: T.dif, run: T }); note(); try { if (C.save) C.save(); } catch (er) { /* storage */ }
 }
 
 // 往下的路開了沒：預設是這一層走完；沒有首領的樓層寫 down: { when(run) }
@@ -233,6 +246,6 @@ function runTick(dt) {
 
 // 重新整理時人在地底：先站在門口，等城寨與材質好了再接下去
 // 每一座地城都看，接最近的那一趟；其餘的當作已經出來了
-let want = 0; XX.on('state', s => { if (s !== 'play' || RUN || job || want) return; const L = []; for (const id in MD.duns) { const D = MD.duns[id]; if (L.some(q => key(q.D) === key(D))) continue; const a = MD.resumable(D) || (SV(D).at && SV(D).at.w && MD.has(SV(D).at.d, SV(D).at.f) ? SV(D).at : null); if (a && !a.out) L.push({ D: MD.duns[a.d] || D, a }); }
+let want = 0; XX.on('state', s => { if (s !== 'play' || RUN || job || want) return; const L = []; for (const id in MD.duns) { const D = MD.duns[id]; if (L.some(q => key(q.D) === key(D))) continue; const w0 = MD.sane(SV(D).at), a = MD.resumable(D) || (w0 && w0.w ? w0 : null); if (a && !a.out) L.push({ D: MD.duns[a.d] || D, a }); }
   if (!L.length) return; L.sort((p, q) => (q.a.t || 0) - (p.a.t || 0)); const { D, a } = L[0], out = D => { const w = SV(D); if (w.at) { w.at.out = 1; put(w, D); } }; for (const q of L.slice(1)) out(q.D);
   want = 1; veil = null; mkVeil(); const stay = () => out(D); setTimeout(() => { want = 0; if (RUN || job || XX.state !== 'play') return; if (!MD.enter(a.d, a.f, { dif: a.dif, deep: a.deep, door: a.door, resume: true, force: true, sub: MD.word('back', '回到剛才的地方', D), failed: stay })) stay(); }, 60); });

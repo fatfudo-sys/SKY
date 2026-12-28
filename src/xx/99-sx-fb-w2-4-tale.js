@@ -34,7 +34,7 @@ W.goals = [run => {
     if (done('a3c')) return { text: '往更深的地方走', x: F.down.x, z: F.down.z, h: 2 };
     if (lz < -37 && !g.flag.length) return { text: MD.alive('a1') && !g.a1 ? '穿過霧口。笛聲歇了再走' : '穿過霧口，往裡走', x: 0, z: -30, h: 2 };
     if (g.flag.length < 4) { const n = W.nextFlag(), t = W.flagTold(); return t ? { text: '收四面旗（' + g.flag.length + '／4）', x: W.flags[n][0], z: W.flags[n][1], h: 3, hand: 'wg_flag_' + n } : { text: g.read.includes('stone') ? '照石頭上的日頭收旗（' + g.flag.length + '／4）' : '看看中間的石頭', x: 0, z: -17.4, h: 2.6, hand: 'wg_stone', dim: g.read.includes('stone') }; }
-    const w = q => W.L(q[0], q[1]), e = w(GP[4]), my = MD.path.dist(m[0], m[1], e[0], e[1]); for (const q of GP.slice(1, 4)) { const v = w(q); if (MD.path.dist(v[0], v[1], e[0], e[1]) < my - 3) return { text: '穿過石廊，往裡走', x: q[0], z: q[1], h: 2 }; } return { text: '清出往下的路', x: GP[4][0], z: GP[4][1], h: 2 };
+    const w = q => W.L(q[0], q[1]), e = w(GP[4]), my = MD.path.dist(m[0], m[1], e[0], e[1]); let i = 1; for (; i < 4; i++) { const v = w(GP[i]); if (MD.path.dist(v[0], v[1], e[0], e[1]) < my - 3) break; } i = run.wgGP = Math.max(i, run.wgGP | 0); if (i < 4) return { text: '穿過石廊，往裡走', x: GP[i][0], z: GP[i][1], h: 2 }; return      /* 走過的路口不再指回去 */ { text: '清出往下的路', x: GP[4][0], z: GP[4][1], h: 2 };
   }
   if (run.won) return { text: '四十一個人，都回家了', x: F.exit.x, z: F.exit.z, h: 2 };
   if (done('b4')) return { text: '進骨門，到祭壇去', x: 0, z: 32, h: 2 };
@@ -44,7 +44,7 @@ W.goals = [run => {
 let GC = null, gcT = -1; W.goal = () => { if (!on()) return null; if (XX.time - gcT < .25 && XX.time >= gcT && GC && GC.run === MD.run) return GC.g; let g = null; for (const f of W.goals) { try { g = f(MD.run); } catch (e) { W.err('goal', e); } if (g) break; } gcT = XX.time; GC = { run: MD.run, g }; return g; };
 { const TL = XX.townLife, q0 = TL && TL.quest, Q = {}; if (q0) TL.quest = function () { if (!on()) return q0.apply(this, arguments); const g = W.goal(); if (!g) return q0.apply(this, arguments); const run = MD.run, t = run.won || g.bare ? '' : '　燈 ' + FI.count() + '／' + FI.total(); Q.stage = 'wangu' + run.F.f; Q.title = '萬骨洞・' + run.F.name; Q.text = g.text + t; Q.hidden = false; if (g.x == null || g.dim) Q.target = null; else { const w = W.L(g.x, g.z); Q.target = { x: w[0], z: w[1], y: MD.ground(w[0], w[1]), h: g.h || 2.2, r: 2 }; } return Q; }; }
 // 狀態列：一眼看得到還差多少
-const status = run => { if (run.won || run.bossOn) return ''; const g = W.bag(), a = '燈 ' + FI.count() + '／' + FI.total(); return run.F.f === 1 ? (g.flag.length < 4 ? a + '　旗 ' + g.flag.length + '／4' : a) : a + '　出來 ' + W.freed() + '／' + W.KIDS + ' 人'; };
+const status = run => { if (run.won) return '天亮了'; if (run.bossOn) return ''; const g = W.bag(), a = '燈 ' + FI.count() + '／' + FI.total(); return run.F.f === 1 ? (g.flag.length < 4 ? a + '　旗 ' + g.flag.length + '／4' : a) : a + '　出來 ' + W.freed() + '／' + W.KIDS + ' 人'; };
 
 // ================= 自動模式：會走、會打、會點燈；旗與籠子留給玩家 =================
 { const N = XX.nav; if (N && N.mapOf) { const m0 = N.mapOf; N.mapOf = (x, z) => MD.live && MD.owns(x, z) ? 'md' : m0(x, z); } }

@@ -18,9 +18,9 @@ void main(){vec3 V=uCam-vW;float d=length(V);V/=d;vec2 q=vW.xz;float fl=1.-vL.w,
  #endif
  float ph=fract(t/${PER.toFixed(1)}+vL.z),r=length(vL.xy),w=ph*2.6;float rg=vL.w*(1.-smoothstep(.0,.55,ph))*smoothstep(.20,0.,abs(r-w));g+=normalize(vL.xy+1e-4)*rg*cos((r-w)*26.)*.42;
  vec3 N=normalize(vec3(-g.x,1.,-g.y));float f=.05+.95*pow(1.-max(dot(N,V),0.),4.);vec3 R=reflect(-V,N);
- vec3 c=mix(vec3(.022,.048,.052),vec3(.075,.070,.058),uWk.x)+f*mix(vec3(.10,.15,.21),vec3(.52,.42,.28),uWk.x)*(.6+.4*R.y);
+ float rp=vnoise(q*3.4+vec2(t*.22,-t*.17)),rl=smoothstep(.60,.78,rp)*(1.-smoothstep(.78,.92,rp));vec3 c=mix(vec3(.050,.086,.104),vec3(.092,.086,.072),uWk.x)*(.82+.36*rp)+f*mix(vec3(.20,.28,.37),vec3(.52,.42,.28),uWk.x)*(.6+.4*R.y)+mix(vec3(.050,.080,.105),vec3(.10,.075,.04),uWk.x)*rl*(.4+.9*f);
  for(int i=0;i<8;i++){if(uWl[i].w<=0.)continue;vec3 l=uWl[i].xyz-vW;float e=length(l);l/=e;vec3 h=normalize(vec3(R.x,max(R.y,.02)*.55,R.z)),k=normalize(vec3(l.x,l.y*.55,l.z));float s=max(dot(h,k),0.);c+=vec3(1.,.60,.25)*uWl[i].w*(pow(s,90.)*1.5+pow(s,14.)*.12)/(1.+e*e*.012)+vec3(.34,.20,.09)*uWl[i].w*.35/(1.+e*e*.25);}
- float ed=smoothstep(0.,.16,vE);c+=vec3(.16,.17,.16)*(1.-smoothstep(.03,.12,abs(vE-.07)))*(.35+.5*uWk.x)*(.6+.8*vnoise(q*5.+t*.3));
+ float ed=smoothstep(0.,.16,vE);c+=mix(vec3(.17,.21,.24),vec3(.16,.17,.16),uWk.x)*(1.-smoothstep(.02,.15,abs(vE-.07)))*(.62+.3*uWk.x)*(.6+.8*vnoise(q*5.+t*.3));
  float a=mix(.12,mix(.62,.86,f),ed);float fg=exp(-d*uFogD*.8);o=vec4(c*a*mix(.55,1.,fg),a);}`;
 let wp = null, wm = null, wOf = null, bad = {};
 const freeW = () => { if (wm) { gl.deleteBuffer(wm.vb); gl.deleteVertexArray(wm.va); wm = null; } wOf = null; };

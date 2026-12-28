@@ -65,9 +65,17 @@ function propTick() {
   props.fl.forEach((m, i) => { const e = F[i]; m.hide = !(e && e.wgM && e.wgF > .5); if (m.hide) return; const s = (e.sc || 1) * 1.03, c = cos(e.yaw), n = sin(e.yaw), q = e.wgM; m.x = e.x + (q[0] * c + q[2] * n) * s; m.z = e.z + (-q[0] * n + q[2] * c) * s; m.y = e.y + q[1] * s; m.yaw = e.yaw; });
   props.fire.forEach((l, i) => { const e = Q[i]; if (!e) { l.k = 0; l.R = 0; return; } const c = cos(e.yaw), n = sin(e.yaw); l.x = e.x + n * .62 - c * .30; l.z = e.z + c * .62 + n * .30; l.y = e.y + 1.25 + .06 * sin(XX.time * 2.3 + i); l.k = .95 + .12 * sin(XX.time * 8.1); l.R = 5.5; if (!e.aggro && Math.random() < .006) W.sfx.wisp(e.x, e.z); });
 }
-const tick = dt => { fluteTick(dt); propTick(); };
+// 一廳一廳來：人真的走進這一廳，而且身後追著的只剩一個，睡著的那一組才醒。四旗坪另外要走過簾口（z > -27），叫來的人還在的時候也不醒
+const HALL = { a2: 1, a3b: 3, a3c: 4 };
+function hallTick(run) {
+  const lx = P.x - run.s.x, lz = P.z - run.s.z; for (const id in HALL) { const G = run.F.G[id]; if (!G || G.st !== 'up' || !G.foes.length) continue; const h = run.F.halls[HALL[id]]; if (id === 'a2' ? lz < -27 || lz > 4 || Math.abs(lx) > 18 : hyp(lx - h.x, lz - h.z) > h.r - .6) continue;
+    let n = 0; for (const e of XX.enemies) if (e.alive && e.md && e.mdG0 !== id && (e.aggro || e.upT > 0) && hyp(e.x - P.x, e.z - P.z) < 40) n++; if (n <= (id === 'a2' ? 0 : 1)) MD.wake(id); }
+}
+// 低畫質：身邊擠了四個以上，就全部用中等的身體（近看差不多，面數少八成）
+let lodOn = false; function lodTick() { let n = 0; for (const e of XX.enemies) if (e.alive && e.md && !e.mdBoss && hyp(e.x - P.x, e.z - P.z) < 12) n++; lodOn = K0.tier() === 0 && (n > 3 || lodOn && n > 2); for (const e of XX.enemies) if (e.md && !e.mdBoss) e.lodMin = lodOn ? 1 : 0; }
+const tick = (dt, run) => { fluteTick(dt); propTick(); hallTick(run); lodTick(); };
 MD.floor('wangu', 1, { build(o) { W.warm(); build(o); }, unload() { props = null; }, enter() { FL.t = 3.2; FL.sus = 0; FL.rings.length = 0; px = P.x; pz = P.z; }, tick, wake(G, run) { if (G.id === 'a1') sound(run, FL.by); FL.by = null; } });
-MD.floor('wangu', 2, { build() { W.warm(); } });
+MD.floor('wangu', 2, { build() { W.warm(); }, tick: lodTick });
 
 // ================= 叫來的一小組：用過可以再叫 =================
 W.call = id => { const G = MD.group(id); if (!G) return false; if (G.foes.some(e => e.alive) || G.left.length) return false; if (G.st === 'done') { G.st = 'wait'; MD.run.done.delete(id); } G.foes = []; return MD.wake(id); };
@@ -76,7 +84,7 @@ W.angd = angd; W.err = err;
 // ================= 睡著的骨傀：跪坐著垂下頭，醒了才站起來 =================
 if (KIT && KIT.defs && KIT.defs.bonepuppet && !KIT.defs.bonepuppet.pose.wg) {
   const D = KIT.defs.bonepuppet, p0 = D.pose, w = (r, A, e) => {
-    p0(r, A, e); if (!e || !e.md) return; const to = e.wake === false && !e.aggro && !(A.die > 0) ? 1 : 0; e.wgZ = e.wgZ == null ? to : e.wgZ + clamp(to - e.wgZ, -.045, .02); const g = e.wgZ; if (g <= .001) return; const k = g * g * (3 - 2 * g), B = r.B, q = sin((XX.time || 0) * .9 + (e.seed || 0) * 9) * .02;
+    p0(r, A, e); if (!e || !e.md) return; const to = e.wake === false && !e.aggro && !(e.upT < 1.1) && !(A.die > 0) ? 1 : 0; e.wgZ = e.wgZ == null ? to : e.wgZ + clamp(to - e.wgZ, -.045, .02); const g = e.wgZ; if (g <= .001) return; const k = g * g * (3 - 2 * g), B = r.B, q = sin((XX.time || 0) * .9 + (e.seed || 0) * 9) * .02;
     for (const L of r.legs) { L.tx += L.side * .07 * k; L.tz += .20 * k; } r.mov(B.hips, 0, -.46 * k, -.12 * k); r.rot(B.waist, .34 * k + q, 0, .06 * k); r.rot(B.chest, .40 * k + q, .08 * k, .08 * k); r.rot(B.head, .62 * k, 0, .20 * k); r.rot(B.armL, -.62 * k, 0, .10 * k); r.rot(B.armR, -.52 * k, 0, -.12 * k);
   }; w.wg = 1; w.base = p0; D.pose = w;
 }

@@ -39,6 +39,8 @@ F.bodies.wbHammer = { P: { sex: 'm', face: 'm2', skin: 'tan', sh: 1.34, wd: 1.30
 } };
 for (const n of ['wbWhip', 'wbHammer']) { F.register(n); KIT.defs[n].glow = [...COLD, .9]; }
 
+// 鎚子卡在地裡：身子壓著鎚柄，一下一下往上拔
+{ const base = KIT.defs.wbHammer.pose; KIT.defs.wbHammer.pose = function (r, A, e) { const s = e && e.stuckT > .45; if (!s) return base(r, A, e); const h = A.hit, B = r.B, u = max(0, sin(A.t * 7.85)) ** 2; A.hit = .97 - .10 * u; base(r, A, e); A.hit = h; r.mov(B.hips, 0, -.05 + .05 * u, -.05 * u); r.rot(B.waist, .10 - .12 * u, 0, .03 * sin(A.t * 7.85)); r.rot(B.head, -.10 * u, 0, 0); }; }
 // ================= 鞭子的走法 =================
 const Q = []; for (let i = 0; i < 40; i++) Q.push([0, 0, 0]); let nq = 0; const put = (x, y, z) => { const p = Q[nq++]; p[0] = x; p[1] = y; p[2] = z; };
 { const base = KIT.defs.wbWhip.pose; KIT.defs.wbWhip.pose = function (r, A, e) {
@@ -87,14 +89,20 @@ function titanBody(b) {
     R('thigh', [.44, .92, .04], [.225, .215, .245], 42 + q, [0, .1, 0]); R('shin', [.545, .44, .08], [.235, .17, .25], 43 + q, [0, .2, 0]); R('foot', [.57, .19, .10], [.29, .165, .38], 44 + q, [0, .10, 0]); R('foot', [.46, .10, .45], [.115, .09, .14], 45 + q); R('foot', [.68, .10, .43], [.115, .09, .14], 46 + q);
   }); });
   for (let i = 0; i < NF; i++) R('f' + i, [2 + i, .5, 2], [.30 - .02 * i, .24, .27], 70 + i, [.3, .5 + i, .2], { res: .07 });
-  // 背後七片石碑，站成半圈；碑上刻著淺淺的橫紋
-  const slab = (x, y, a, w, h, i) => { const c = cos(a), s = sin(a), at = (u, v) => [x + u * c + v * s, y - u * s + v * c, -.60 - .02 * abs(i)]; b.block('halo', at(0, h * .5), [w, h * .5, .055], .022, { mode: 'rock', col: BONE.map(k => k * (.90 + .07 * (i & 1))), col2: BONE2, rough: .9, rot: [0, 0, -a], lod: 2 }); for (let k = 0; k < 3; k++) b.block('halo', add3(at(0, h * (.34 + .18 * k)), [0, 0, .062]), [w * .62, .016, .010], .004, { mode: 'ember', col: [1, .58, .26], em: .20, ao: false, rot: [0, 0, -a], lod: 1 }); };
-  for (let i = -3; i <= 3; i++) { const a = i * .37; slab(sin(a) * .62, 2.22 + cos(a) * .52, a, .165 - .012 * abs(i), .92 - .10 * abs(i), i); }
+  // 骨：胸側一根一根的長肋、前臂與小腿的長骨、關節上的圓頭。石頭是舊的，骨頭是人的
+  const old = o => bone(Object.assign({ col: [.60, .545, .44], col2: [.33, .28, .215], sides: 7 }, o)), kn = (bn, p, r) => { b.ball(bn, add3(p, [r * .42, 0, 0]), [r * .72, r * .8, r * .74], old({ seg: 6 })); b.ball(bn, add3(p, [-r * .42, 0, 0]), [r * .72, r * .8, r * .74], old({ seg: 6 })); };
+  b.mirror(s => { for (let i = 0; i < 5; i++) { const y = 2.40 - i * .20, w = .74 - .035 * i, d = .60 - .05 * i, drop = .10 + .035 * i + (s > 0 ? .02 : 0); b.pole('chest', [[.16, y + .06, -.62], [w * .86, y + .03, -.42], [w, y - drop * .5, .02], [w * .82, y - drop, d * .72], [.30 + .02 * i, y - drop * 1.25, d]], [.036, .046, .050, .044, .024], old({ seg: 14, lod: i % 2 ? 1 : 2 })); }
+    for (const [x, z, r] of [[1.10, .30, .062], [1.52, .34, .054]]) { b.pole('fore', [[x, 1.74, z - .06], [x + .02, 1.30, z + .10], [x - .01, .92, z + .16]], [r * 1.15, r * .82, r * 1.1], old({ seg: 7 })); kn('fore', [x, 1.76, z - .06], r * 1.5); kn('fore', [x - .01, .90, z + .16], r * 1.45); }
+    b.pole('arm', [[1.34, 2.26, .24], [1.42, 1.98, .20], [1.40, 1.74, .16]], [.070, .052, .066], old({ seg: 6 })); kn('arm', [1.33, 2.30, .24], .10); b.pole('thigh', [[.36, 1.10, .30], [.46, .92, .34], [.54, .78, .32]], [.066, .050, .064], old({ seg: 6 })); b.pole('shin', [[.40, .56, .30], [.42, .38, .34], [.44, .20, .34]], [.056, .044, .056], old({ seg: 6 })); });
+  for (let i = 0; i < 6; i++) b.ball('chest', [.02 * sin(i * 3), 1.50 + i * .17, -.70], [.105 - .006 * i, .070, .085], old({ seg: 6, lod: i % 2 ? 1 : 2 }));
+  // 背後的石碑：斷的斷、歪的歪，高矮不一
+  const slab = (x, y, a, w, h, i) => { const c = cos(a), s = sin(a), at = (u, v) => [x + u * c + v * s, y - u * s + v * c, -.60 - .02 * abs(i)]; const t0 = .5 + .5 * sin(i * 5.3 + 1), g = { mode: 'rock', col: BONE.map(k => k * (.50 + .12 * t0)), col2: BONE2.map(k => k * .7), rough: .95 }; b.block('halo', at(0, h * .34), [w, h * .34, .070], .022, Object.assign({ rot: [.05 * sin(i * 7), 0, -a], lod: 2 }, g)); b.block('halo', at(w * (t0 - .5) * .7, h * .80), [w * (.42 + .25 * t0), h * .20, .050], .03, Object.assign({ rot: [.10 * sin(i * 3), 0, -a + .30 * (t0 - .5)], lod: 2 }, g)); b.spike('halo', at(-w * .45, h * .62), at(-w * (.2 + .5 * t0), h * (1.0 + .16 * t0)), .055, old({ seg: 3, sides: 5 })); };
+  const SL = [[-1.22, .13, .50], [-.86, .19, .92], [-.50, .12, .58], [-.13, .20, 1.12], [.30, .14, .74], [.62, .18, .44], [1.05, .15, .82]]; SL.forEach(([a, w, h], i) => slab(sin(a) * .62, 2.16 + cos(a) * .48, a, w, h, i - 3));
   b.pole('halo', arc(16, u => { const a = lerp(-1.45, 1.45, u); return [sin(a) * .93, 2.20 + cos(a) * .88, -.52]; }), [.045, .055, .045], iron({ sides: 6, seg: 16 }));
   // 眼：兩道細細的光
   b.mirror(() => { b.ell('head', [.105, 2.60, .725], [.076, .032, .055], { rot: [0, .1, .16], cut: true, k: .006, res: .018, tag: 'eye' }); b.ball('head', [.105, 2.597, .690], [.064, .024, .032], { mode: 'ember', col: [1, .74, .42], em: .95, ao: false, lod: 2, seg: 5 }); });
   // 胸口的光，與繞著它的六根鐵釘
-  b.ball('chest', [0, 1.90, .06], [.235, .30, .20], { mode: 'ember', col: [1, .60, .28], em: .55, ao: false, lod: 2, seg: 8 });
+  b.ball('chest', [0, 1.90, .06], [.235, .30, .20], { mode: 'ember', col: [1, .60, .28], em: .75, ao: false, lod: 2, seg: 8 });
   for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * TAU, d = [sin(a), cos(a), 0], p = add3([0, 1.90, .44], [d[0] * .50, d[1] * .56, -.05 * abs(d[0])]), q = add3(p, [d[0] * .20, d[1] * .20, .30]); b.pole('chest', [add3(p, [-d[0] * .10, -d[1] * .10, -.18]), p, q], [.030, .040, .046], iron({ sides: 6, seg: 3 })); b.lathe('chest', q, [[0, .035], [.070, .030], [.098, .010], [.092, -.012], [.045, -.020]], iron({ rot: [PI / 2 - d[1] * .55, d[0] * .55, 0], sides: 8, col: [.20, .19, .20] })); }
   // 膝上的石盤：淺色，刻一圈，中間一點光
   b.mirror(() => { const k = [.545, .66, .385], o = { rot: [PI / 2 - .10, 0, 0], sides: 16 }; b.lathe('knee', k, [[.225, -.070], [.245, -.020], [.235, .035], [.190, .055], [.175, .040], [.120, .040], [.105, .060], [0, .066]], Object.assign({ mode: 'rock', col: [.90, .84, .71], col2: BONE2, rough: .85, lod: 2 }, o)); b.lathe('knee', add3(k, [0, .004, .043]), [[.172, .002], [.146, .010], [.122, .002]], Object.assign({ mode: 'ember', col: [1, .70, .36], em: .62, ao: false, lod: 2 }, o)); });
@@ -104,7 +112,7 @@ function titanBody(b) {
 }
 function titanCoat(v) {
   const n = v.fbm(.9, 3), c = v.w('core'), a = v.ao; v.rough = .9; v.mode = 'rock';
-  v.base([.775, .715, .590]).mix([.655, .590, .475], v.w('rb')).mix([.860, .815, .705], v.w('rc')).mix([.52, .455, .36], sst(.52, .76, n) * .45).mul(.66 + .38 * a); v.mark([.30, .27, .22], .30 * sst(.62, .80, v.fbm(2.1, 5)) + .20 * sst(.9, .2, v.y));
+  v.base([.500, .455, .375]).mix([.400, .358, .290], v.w('rb')).mix([.565, .525, .445], v.w('rc')).mix([.300, .262, .210], sst(.48, .74, n) * .6).mul((.50 + .54 * a) * (.72 + .28 * sst(.2, 2.6, v.y))); v.mark([.30, .27, .22], .30 * sst(.62, .80, v.fbm(2.1, 5)) + .20 * sst(.9, .2, v.y));
   v.em = clamp(max(c * .46 * sst(.50, .16, a), sst(.26, .10, a) * .30 * (1 - c)), 0, 1); if (c > .6) v.base([.13, .10, .09]);
 }
 const ATK = {
