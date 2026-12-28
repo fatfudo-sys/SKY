@@ -48,7 +48,8 @@ const chestLid = b => { b.mat(M.WOOD || M.STONE, [.68, .30, .22]).aux(0); b.box(
 
 function items(run) {      // 內容當下就定下來：首領裝備一件、傷藥幾顆；第一層首通多一把鑰匙
   const L = [], pl = XX.player, GG = XX.gearGen; try { const q = GG && GG.dropFor && GG.dropFor('boss', { lv: pl.lv | 0, zone: null, realm: pl.tier | 0, owned: TL && TL.state && TL.state.heir, force: true }); if (q) L.push({ g: q, n: q.name || '' }); } catch (e) { XX.logErr('mzBoss.gear', e); }
-  try { const q = C.quickPillInfo && C.quickPillInfo(), id = q && q.id; if (id && TL && TL.items && TL.items[id]) L.push({ i: id, k: 2 + (run.dif | 0) }); } catch (e) { /* pills */ } if (TL && TL.items && TL.items.mzToken) L.push({ i: 'mzToken', k: 2 + (run.dif | 0) });
+  if (TL && TL.items && TL.items.pill_14) L.push({ i: 'pill_14', k: 2 + (run.dif | 0) });      // 大還丹：不給九轉還魂，那個還會加修為
+  if (TL && TL.items && TL.items.mzToken) L.push({ i: 'mzToken', k: 2 + (run.dif | 0) });
   if (run.F.f === 1 && TL && TL.items && !(TL.has && TL.has('mzKey'))) L.push({ i: 'mzKey', k: 1 }); return L;
 }
 if (TL && TL.items && !TL.items.mzKey) TL.items.mzKey = { name: '吊籠的鑰匙', kind: 'quest', sell: 0, desc: '一把很沉的鐵鑰匙，柄上刻著「迎客」。握久了，手心是涼的' };
