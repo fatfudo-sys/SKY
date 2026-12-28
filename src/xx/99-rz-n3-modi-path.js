@@ -9,6 +9,9 @@ N.build = function* (s) {
   const n = N.n, g = { n, x0: s.x - n / 2, z0: s.z - n / 2, W: new Uint8Array(n * n), H: new Float32Array(n * n), C: new Uint8Array(n * n), shut: new Uint8Array(n * n), F: new Map(), ver: 0 }, { W, H, C } = g, cv = s.cv, hz = s.fl.hazard;
   for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { const x = g.x0 + i + .5, z = g.z0 + j + .5, q = cv.at(x, z), k = j * n + i; H[k] = q.h; if (q.d > -.6 || hz && hz(x - s.x, z - s.z)) continue; let ok = 1; for (const b of s.blocks) if (hit(b, x, z, .45)) { ok = 0; break; } if (ok && s.set && SOL.blocked(x, z, q.h + .12, .4)) ok = 0; W[k] = ok; } if (!(j & 3)) yield; }
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (!W[k]) continue; let c = 4; for (let r = 1; r < 4 && c === 4; r++) for (let q = 0; q < 8; q++) { const a = i + DI[q] * r, b = j + DJ[q] * r; if (a < 0 || b < 0 || a >= n || b >= n || !W[b * n + a]) { c = r; break; } } C[k] = c; }
+  yield;
+  // 石頭縫裡不相通的小角落（不到十二格）不算可走：不然敵人會生在裡面、或走進去出不來
+  const seen = new Uint8Array(n * n), Q = []; g.pocket = 0; for (let k0 = 0; k0 < n * n; k0++) { if (!W[k0] || seen[k0]) continue; Q.length = 0; Q.push(k0); seen[k0] = 1; for (let h = 0; h < Q.length; h++) { const k = Q[h], i = k % n, j = k / n | 0; for (let v = 0; v < 8; v++) { const a = i + DI[v], b = j + DJ[v]; if (a < 0 || b < 0 || a >= n || b >= n) continue; const m = b * n + a, dg = v > 3; if (!W[m] || seen[m] || Math.abs(H[k] - H[m]) > STEP * (dg ? SQ : 1) || dg && (!W[j * n + a] || !W[b * n + i])) continue; seen[m] = 1; Q.push(m); } } if (Q.length < 12) { g.pocket += Q.length; for (const k of Q) W[k] = 0; } }
   yield; return g;
 };
 function hit(b, x, z, m) { const r = b[2]; if (typeof r === 'number') return hyp(x - b[0], z - b[1]) < r + m; const c = Math.cos(r[2] || 0), s = Math.sin(r[2] || 0), dx = x - b[0], dz = z - b[1]; return Math.abs(dx * c - dz * s) < r[0] / 2 + m && Math.abs(dx * s + dz * c) < r[1] / 2 + m; }
