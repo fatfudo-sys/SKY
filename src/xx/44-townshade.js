@@ -228,8 +228,8 @@ const SFS = `in vec2 vUV;flat in vec4 vM;out vec4 o;void main(){int m=int(vM.x+.
  if(m==15){float v=vUV.y/.085,q=fract(v),s=mod(floor(v),2.)*2.-1.;if(abs(vUV.x-.5-s*(.1+.26*q))>.15*sin(q*3.1416)*(1.-.3*q)&&abs(vUV.x-.5)>.035)discard;}o=vec4(1.);}`;
 
 let vao = null, pFull = null, pLite = null, pSh = null, bad = false;
-const tier = () => { try { const t = qName === 'low' ? 0 : qName === 'med' ? 1 : 2; return AQ.on && AQ.lvl >= 3 ? 0 : t; } catch (e) { return 1; } };
-(XX.warm = XX.warm || []).push(low => low ? [[VS, FS(true)]] : [[VS, FS(true)], [VS, FS(false), true]]);   // [boot] late: the light version stands in until the full one is ready
+const tier = () => { try { const t = qName === 'low' ? 0 : qName === 'med' ? 1 : 2; return AQ.on && AQ.lvl >= 3 ? 0 : t; } catch (e) { return 1; } }, lite = () => GQ.t('mat') < 1;      // which program: 物件材質 (04-gq.js); the reliefs and distances stay with 畫質
+(XX.warm = XX.warm || []).push(low => GQ.bootLow('mat', low) ? [[VS, FS(true)]] : [[VS, FS(true)], [VS, FS(false), true]]);   // [boot] late: the light version stands in until the full one is ready
 let ready = null;
 function prog(lite) { if (lite) return pLite || (pLite = program(VS, FS(true), 'tkLite')); if (!pFull && !bad) { if (!(ready || (ready = progLate(VS, FS(false))))()) return prog(true); try { pFull = program(VS, FS(false), 'tkTown'); } catch (e) { bad = true; XX.logErr('townkit:shader', e); } } return pFull || prog(true); }
 const _c = { id: null, t: [0, 0, 0, 0], v: [0, 0, 0, 0] }, hex = h => { const v = parseInt(String(h || '#888888').slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255, .85]; };
@@ -260,7 +260,7 @@ function draw(refl) {
   for (const c of TK.chunks) {
     if (refl && !c.refl || !pick(c, cam, t, k) || !XX.sphereVisible(c.x, c.y, c.z, c.r)) continue;
     if (!p) {
-      p = prog(t < 1); gl.useProgram(p); setCommon(p); gl.uniform4f(p.u('tkL'), A.lamp(), A.cfg.lampGain, XX.game && XX.world.town ? 1 : 0, 0); const q = cmf(); gl.uniform4f(p.u('tkCT'), ...q.t); gl.uniform4f(p.u('tkCV'), ...q.v);
+      p = prog(refl || lite()); gl.useProgram(p); setCommon(p); gl.uniform4f(p.u('tkL'), A.lamp(), A.cfg.lampGain, XX.game && XX.world.town ? 1 : 0, 0); const q = cmf(); gl.uniform4f(p.u('tkCT'), ...q.t); gl.uniform4f(p.u('tkCV'), ...q.v);
       let on = 0, a = 0, b = 0, e = 0; try { const W = XX.world.town, P = S.player; if (!refl && XX.game && W && P && A.cfg.seeThrough !== false && W.isTown(P.x, P.z)) { on = .95; a = P.x; b = P.y + 1.15; e = P.z; } } catch (err) { on = 0; } gl.uniform4f(p.u('tkP'), a, b, e, on);
       XX.bindTex(TK.tex(), 7); gl.uniform1i(p.u('tkTex'), 7); gl.bindVertexArray(vao); gl.uniform1f(p.u('tkMo'), 0);
     }
@@ -282,7 +282,7 @@ XX.onReady(function townKitInit() {
   const t0 = performance.now(); try { TK.kit.flush(); } catch (e) { XX.logErr('townkit:flush', e); }
   const { F, B8, I8, IX, SI, nv, ni, ns } = TK._buf(), Z = TK.VSZ; if (!ni) return;
   try {
-    const o = {}; upload(o, F, nv, IX.subarray(0, ni)); vao = o.vao; TK.atlas(); prog(tier() < 1);
+    const o = {}; upload(o, F, nv, IX.subarray(0, ni)); vao = o.vao; TK.atlas(); prog(lite());
   } catch (e) { XX.logErr('townkit:gl', e); return; }
   if (XX.solid) try { const N = [0, 0, 0]; XX.solid.addMesh({ label: 'town', two: true, F, fs: Z / 4, IX: SI, ni: ns, soft: v => TK.SOFT[B8[v * Z + 28]], nrm: v => { const b = v * Z + 20; N[0] = I8[b]; N[1] = I8[b + 1]; N[2] = I8[b + 2]; return N; } }); } catch (e) { XX.logErr('townkit:solid', e); }
   TK._free(); Object.assign(TK.stats, { tris: ni / 3, verts: nv, solid: ns / 3, chunks: TK.chunks.length });

@@ -2,7 +2,7 @@
 // the ledges of the cliff skin (31-cliff.js). Shapes only: position, size and collision of every engine rock stay as they are. docs/modules/terra.md
 const XX = window.XX, XT = window.XT_SRC;
 if (!XX || !XT || !XX.cliff) return;
-const C = XX.cliff, on = () => C.on && XX.game && qName !== 'low' && !XX.mat.stats.bad;
+const C = XX.cliff, on = () => C.live(), qs = () => qName === 'low' ? 'med' : qName;      // 物件材質 decides whether (31-cliff.js), 畫質 how far
 const prg = {}; const prog = (k, v, f) => prg[k] || (prg[k] = program(v, f, 'xt-' + k));
 
 // ------------------------------------------------------------------ boulders (engine drawRocks asks XT_rocks once per call)
@@ -83,7 +83,7 @@ function cell(i, j, low) {
   } return out;
 }
 function stones(refl) {
-  if (refl || !on()) return; const far = LS.far[qName] || 36, low = WO.low, c = S.cam.pos; if (!low && c[1] < XW_CY) return;
+  if (refl || !on()) return; const far = LS.far[qs()] || 36, low = WO.low, c = S.cam.pos; if (!low && c[1] < XW_CY) return;
   if (!LS.kinds) LS.kinds = [stoneMesh(71, 0, .5), stoneMesh(913, 1, .8), stoneMesh(4401, 2, .9)];   // far or tiny, middle, near and large
   if (LS.low !== low) { LS.cells.clear(); LS.low = low; LS.cx = 1e9; }
   if (Math.hypot(c[0] - LS.cx, c[2] - LS.cz) > 2.5) {
@@ -100,7 +100,7 @@ function stones(refl) {
 }
 stones.label = 'terra:stones';
 let sdp = null;
-XX.drawShadow.push(function stoneShadow(c) { if (c.low || c.i > 0 || !on() || qName === 'med' || !LS.kinds) return; sdp = sdp || XX.depthProg(ST_VS, 'stoneShadow'); gl.useProgram(sdp); setCommon(sdp); gl.uniform1f(sdp.u('uFar'), LS.far[qName] || 36); for (const v of [2]) if (LS.n[v]) { gl.bindVertexArray(LS.kinds[v].vao); gl.drawElementsInstanced(gl.TRIANGLES, LS.kinds[v].count, gl.UNSIGNED_SHORT, 0, LS.n[v]); stats.draws++; } });
+XX.drawShadow.push(function stoneShadow(c) { if (c.low || c.i > 0 || !on() || qs() === 'med' || !LS.kinds) return; sdp = sdp || XX.depthProg(ST_VS, 'stoneShadow'); gl.useProgram(sdp); setCommon(sdp); gl.uniform1f(sdp.u('uFar'), LS.far[qs()] || 36); for (const v of [2]) if (LS.n[v]) { gl.bindVertexArray(LS.kinds[v].vao); gl.drawElementsInstanced(gl.TRIANGLES, LS.kinds[v].count, gl.UNSIGNED_SHORT, 0, LS.n[v]); stats.draws++; } });
 
 // ------------------------------------------------------------------ plants on the ledges
 // Real leaves, no alpha: one mesh of clumps ordered so that a prefix of the index buffer is a sparser plant. The instances of a chunk are static.
@@ -123,7 +123,7 @@ function plantMesh() {   // low shrub with arching grass round its foot
 }
 function plantVao(c) { const v = gl.createVertexArray(); gl.bindVertexArray(v); attr(0, plant.vb, 3, 36, 0); attr(1, plant.vb, 3, 36, 12); attr(2, plant.vb, 3, 36, 24); const n = c.pl.length / 7, d = new Float32Array(n * 8); for (let i = 0; i < n; i++) { const o = i * 8, q = i * 7; d[o] = c.pl[q]; d[o + 1] = c.pl[q + 1]; d[o + 2] = c.pl[q + 2]; d[o + 4] = c.pl[q + 3]; d[o + 5] = c.pl[q + 4]; d[o + 6] = c.pl[q + 5]; d[o + 7] = Math.min(c.pl[q + 6], .999); } c.pb = buf(d); attr(3, c.pb, 4, 32, 0, 1); attr(4, c.pb, 4, 32, 16, 1); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, plant.ib); gl.bindVertexArray(null); c.pv = v; c.pn = n; }
 function plants(refl) {
-  if (refl || !on() || !C.plants || !C.skin) return; const w = C.worlds[WO.low ? 1 : 0]; if (!w) return; if (!plant) plant = plantMesh(); const k = qName === 'med' ? .6 : qName === 'ultra' ? 2.6 : 1, D = [17 * k, 44 * k, 190 * k]; let p = null; C.stats.plants = 0;
+  if (refl || !on() || !C.plants || !C.skin) return; const w = C.worlds[WO.low ? 1 : 0]; if (!w) return; if (!plant) plant = plantMesh(); const gq = GQ.q('grass'); if (gq === 'low') return; const k = gq === 'med' ? .6 : gq === 'ultra' ? 2.6 : 1, D = [17 * k, 44 * k, 190 * k]; let p = null; C.stats.plants = 0;
   for (const c of w.map.values()) {
     if (c.l !== 2 || c.st !== 3 || !c.pl) continue; const cp = S.cam.pos, dx = Math.max(c.x0 - cp[0], 0, cp[0] - c.x0 - c.s), dz = Math.max(c.z0 - cp[2], 0, cp[2] - c.z0 - c.s), dy = Math.max(c.y0 - cp[1], 0, cp[1] - c.y1), d = Math.hypot(dx, dy, dz); if (d > D[2] || !boxVisible(c.x0 - 1, c.y0 - 1, c.z0 - 1, c.x0 + c.s + 1, c.y1 + 1, c.z0 + c.s + 1)) continue;
     if (!p) { p = prog('plant', PL_VS, PL_FS); gl.useProgram(p); setCommon(p); } if (!c.pv) { if (WO.low && XX.mz) XX.mz.thin(c); plantVao(c); } const f = d < D[0] ? 1 : d < D[1] ? .24 : .06; gl.uniform1f(p.u('uK'), f === 1 ? 1 : f > .2 ? 1.85 : 3.6); gl.bindVertexArray(c.pv); gl.drawElementsInstanced(gl.TRIANGLES, Math.floor(plant.n * f / 6) * 6, gl.UNSIGNED_SHORT, 0, c.pn); stats.draws++; C.stats.plants += c.pn;

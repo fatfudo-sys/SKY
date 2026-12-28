@@ -4,7 +4,7 @@ const XX = window.XX; if (!XX || typeof PLANT_GLSL === 'undefined' || typeof dra
 // d0: blades per m2 near the camera, r0: distance where thinning starts, R: reach (m), w: blade width near the camera (m)
 const TIER = { med: { d0: 420, r0: 4.0, R: 100, w: .0170 }, high: { d0: 760, r0: 4.5, R: 135, w: .0140 }, ultra: { d0: 1950, r0: 6.5, R: 240, w: .0105 } }, POW = 1.5;
 // XX.grass.k: density and distance scale for the quality governor, .5 … 1 (blades get wider as they get fewer, so the lawn keeps its cover)
-const GR = XX.grass = { k: 1, on: true, stats: { tris: 0, draws: 0, patches: 0, blades: 0, flowers: 0, occluded: 0 } };
+const GR = XX.grass = { k: 1, on: true, ready: () => !!prog, stats: { tris: 0, draws: 0, patches: 0, blades: 0, flowers: 0, occluded: 0 } };
 const MAXB = 8192, SEGS = [3, 2, 1];
 
 const VS = `${PLANT_GLSL}
@@ -137,7 +137,7 @@ function buffers() {
 }
 const bins = new Map();
 function blades(pxA) {
-  T = TIER[qName] || TIER.ultra; KK = Math.max(.5, Math.min(1, GR.k * (AQ.on ? AQ.grass : 1))); RR = T.R * (.55 + .45 * KK); pxH = .902 * rndH() * .62 * S.gH; np = 0; list.length = 0; GR.stats.occluded = 0; const ul = XX.ultra(), cap = ul ? 14000 : 4096; SH = ul ? [18, 8] : [34, 15]; if (ul && data.length < cap * 4) data = new Float32Array(cap * 4);
+  T = TIER[GQ.q('grass')] || TIER.ultra; KK = Math.max(.5, Math.min(1, GR.k * (AQ.on ? GQ.k('grass', AQ.grass) : 1))); RR = T.R * (.55 + .45 * KK); pxH = .902 * rndH() * .62 * S.gH; np = 0; list.length = 0; GR.stats.occluded = 0; const ul = GQ.u('grass'), cap = ul ? 14000 : 4096; SH = ul ? [18, 8] : [34, 15]; if (ul && data.length < cap * 4) data = new Float32Array(cap * 4);
   const l = W.L.length - 1, s = 2 << l, c = S.cam.pos, ci = (c[0] - WO.o[0] + HALF) / s, cj = (c[2] - WO.o[2] + HALF) / s, r = RR / s;
   for (let j = Math.floor(cj - r); j <= cj + r; j++) for (let i = Math.floor(ci - r); i <= ci + r; i++) visit(l, i, j);
   GR.stats.patches = np; if (!np) return; list.sort((a, b) => a.d - b.d); if (np > cap) list.length = cap;
@@ -151,7 +151,7 @@ function blades(pxA) {
 // ------------------------------------------------------------------ flowers: the engine's shader, only the 5 m squares that are in view and can carry any
 const FC = 12, FS = .42;
 function flowers(pxA) {
-  const FR = (XX.ultra() ? 46 : Math.min(26, Q.R[1])) * (.6 + .4 * KK), s = FC * FS, c = S.cam.pos, L1 = W.L[1], n = L1.n, i0 = Math.floor((c[0] + HALF - FR) / s), i1 = Math.floor((c[0] + HALF + FR) / s), j0 = Math.floor((c[2] + HALF - FR) / s), j1 = Math.floor((c[2] + HALF + FR) / s), ox = HALF - WO.o[0], oz = HALF - WO.o[2]; let m = 0; const at = [];
+  const FR = (GQ.u('grass') ? 46 : Math.min(26, QUALITY[GQ.q('grass')].R[1])) * (.6 + .4 * KK), s = FC * FS, c = S.cam.pos, L1 = W.L[1], n = L1.n, i0 = Math.floor((c[0] + HALF - FR) / s), i1 = Math.floor((c[0] + HALF + FR) / s), j0 = Math.floor((c[2] + HALF - FR) / s), j1 = Math.floor((c[2] + HALF + FR) / s), ox = HALF - WO.o[0], oz = HALF - WO.o[2]; let m = 0; const at = [];
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const x0 = i * s - HALF, z0 = j * s - HALF, dx = Math.max(x0 - c[0], 0, c[0] - x0 - s), dz = Math.max(z0 - c[2], 0, c[2] - z0 - s), d = Math.hypot(dx, dz); if (d > FR) continue;
     let y0 = 1e9, y1 = -1e9, f = 0, r = 0; for (let b = Math.floor((z0 + oz) / 4); b <= (z0 + s + oz) / 4; b++) for (let a = Math.floor((x0 + ox) / 4); a <= (x0 + s + ox) / 4; a++) { if (a < 0 || b < 0 || a >= n || b >= n) continue; const k = b * n + a; y0 = Math.min(y0, L1.a[k]); y1 = Math.max(y1, L1.b[k]); f = Math.max(f, L1.f[k]); r = Math.max(r, L1.r[k]); }
@@ -161,12 +161,12 @@ function flowers(pxA) {
   const f = progs.flower; gl.useProgram(f); setCommon(f); gl.uniform2f(f.u('uOrig'), 0, 0); gl.uniform1i(f.u('uFN'), FC); gl.uniform1f(f.u('uFS'), FS); gl.uniform1f(f.u('uFR'), FR); gl.uniform1f(f.u('uPxA'), pxA);
   gl.bindVertexArray(fl.v); gl.bindBuffer(gl.ARRAY_BUFFER, fl.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fdat, 0, m); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, at.length * FC * FC); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); stats.draws++;
 }
-const engineGrass = drawGrass;
+const engineGrass = drawGrass; let late = null;
 drawGrass = function drawLawn() {
   if (XX.rsite && XX.rsite.deep && S.cam.pos[1] < 0 && XX.rsite.deep(S.cam.pos)) return;   // 礦洞深處看不見外頭的草
-  if (!XX.game || qName === 'low' || !GR.on) return engineGrass(); if (!S.grass) return;
+  if (!XX.game || GQ.q('grass') === 'low' || !GR.on || !prog && GQ.own('grass') && !(late = late || progLate(VS, SRC.bladeFS))()) return engineGrass(); if (!S.grass) return;   // 草地 raised by its own row: the engine's lawn stands in until the program is compiled
   if (!W || W.low !== WO.low) { W = pyramid(); if (!W) return engineGrass(); } if (!vao) buffers();
   GR.stats.draws = 0; GR.stats.tris = 0; const pxA = grassPxA(); blades(pxA); if (S.flowers) flowers(pxA); gl.bindVertexArray(null);
 };
-(XX.warm = XX.warm || []).push(low => low ? [] : [[VS, SRC.bladeFS]]);   // [boot]
-XX.onReady(() => { if (XX.game && qName !== 'low' && !prog) prog = program(VS, SRC.bladeFS, 'lawn'); }, 'grass');
+(XX.warm = XX.warm || []).push(low => GQ.bootLow('grass', low) ? [] : [[VS, SRC.bladeFS]]);   // [boot]
+XX.onReady(() => { if (XX.game && GQ.q('grass') !== 'low' && !prog) prog = program(VS, SRC.bladeFS, 'lawn'); }, 'grass');

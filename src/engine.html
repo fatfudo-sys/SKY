@@ -566,8 +566,7 @@ const ULT={dpr:2.25,ss:1.5,px:8.9e6,pxHand:14.8e6,ms:5.6e8,msaa:8,heavy:false,ho
 function ultra(){return qName==='ultra'&&XXG()&&XX.qualityAuto!==true}
 if(typeof window.XX==='object'&&window.XX){XX.ultra=ultra;
   // [XX ultra] ultraBig: room for the big textures and meshes of 極 (a desktop or laptop, not a phone or tablet) · aniso(n): texture filtering, n at every other level, what the device offers (16) at 極
-  const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
-  XX.ultraBig=()=>ultra()&&!mobile&&(navigator.deviceMemory||8)>=8&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192;   // under 8 GB of memory (where the browser says so) the big ones would not fit: about 3 GB in all
+  XX.ultraBig=()=>ultra()&&GQ.bigHW();   // under 8 GB of memory (where the browser says so) the big ones would not fit: about 3 GB in all
   XX.aniso=n=>{const e=gl.getExtension('EXT_texture_filter_anisotropic');return e?Math.min(ultra()?16:n,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1}}
 // [XX 青州] the ground grids (height / mask / road, units 0-2) belong to one of two worlds: the mountain world, or the plain under the clouds
 // (99-qingming.js fills WO.h … when it is built). The camera decides which one the frame shows; COMMON's hgt / mask / road read through uWO.
@@ -2648,7 +2647,7 @@ function compile(type,src,name){const s=gl.createShader(type);gl.shaderSource(s,
 const PWARM=new Map();let warmed=false,warmProgs=null;
 function programWarm(vs,fs,late){const k=vs+'\u0001'+fs;if(PWARM.has(k))return;const p=gl.createProgram(),sh=[[gl.VERTEX_SHADER,'#version 300 es\n'+COMMON+vs],[gl.FRAGMENT_SHADER,'#version 300 es\n#define XX_FS 1\n'+COMMON+fs]].map(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);PWARM.set(k,{p,sh,late:!!late})}
 const terrainMainFS=()=>SRC.terrainFS.replace('void main(){if(vPos.y<uClipY)discard;','void main(){');
-function bootWarm(){warmed=true;if(!XXG())return;try{let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s,l]of f(low))programWarm(v,s,l);if(!low&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
+function bootWarm(){warmed=true;if(!XXG())return;try{GQ.load();let q=null;try{q=XX.save.get('settings',{}).quality}catch(e){}const low=qName==='low'||q==='low';warmProgs(programWarm);programWarm(SRC.terrainVS,terrainMainFS());for(const f of XX.warm||[])for(const[v,s,l]of f(low))programWarm(v,s,l);if(!GQ.bootLow('mat',low)&&window.XM_warm)XM_warm()}catch(e){xxErr('warm',e)}}
 /*[boot] wait for the prepared programs without blocking: asking for LINK_STATUS too early makes the browser's GPU thread stand still until the driver is done; with a cold
   shader cache that can last long enough for the browser to restart the GPU process (lost context). COMPLETION_STATUS never blocks.*/
 async function warmWait(p){const par=gl.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),all=PWARM.size;XX_LOAD.programs(PWARM.keys(),gpuName);if(!par||!all)return;
@@ -4966,7 +4965,7 @@ function renderTreeSM(){if(!S.treeSM||!SM.fb){SM.on=false;return}if(ultra()!==SM
 // ===================== M2 RUNTIME: water / river / interaction / bodies / raft =====================
 const WV=[[0,7.5,.16],[.5,4.6,.09],[-.62,3.1,.05],[1.15,1.9,.025]];
 function waterDetail(){
-  return XXG()&&(qName==='high'||qName==='ultra')&&(!AQ.on||AQ.lvl<2);
+  const q=GQ.q('water');return XXG()&&(q==='high'||q==='ultra')&&(!AQ.on||GQ.l('water')<2);
 }
 function waveA(){return(.2+1.5*S.wind.s)*S.waveK}
 function waterH(x,z){const dep=-hBase(x,z);/*[XX world] dry abyss outside the real-water regions*/if(XW&&(dep>8||!xwWet(x,z)))return -1e3;if(dep<=0)return 0;const aF=sstep(0,2.2,dep)*lerp(.45,1,sstep(2.6,4.5,dep));const A=waveA()*aF;if(A<=0)return 0;
@@ -5431,9 +5430,9 @@ function cUv(l,k,v){if(!l)return;const n=v.length;let c=l._c,same=!!c&&c.length=
 function setCommon(p){let l;const u=n=>p.u(n);if(!p._xt&&window.XM_tab)XM_tab(p);
   if(l=u('uMineral')){
     // [XX perf] stone relief is tiered: low (or governor rung>=3) = neutral and the 512 field is never baked; med = coarse layer
-    const sl=!XXG()?2:(qName==='low'||(AQ.on&&AQ.lvl>=3))?0:(qName==='med'||(AQ.on&&AQ.lvl>=2))?1:2;
+    const mq=GQ.q('mat'),ml=GQ.l('mat'),sl=!XXG()?2:(mq==='low'||(AQ.on&&ml>=3))?0:(mq==='med'||(AQ.on&&ml>=2))?1:2;
     cU1f(u('uStone'),sl);if(sl>0)bindStoneField(l);cU1f(u('uTexelScale'),568/Math.max(1,rndH()))}
-  if(l=u('uSurface'))cU1f(l,XXG()&&(qName==='high'||qName==='ultra')&&(!AQ.on||AQ.lvl<2)?1:0);
+  if(l=u('uSurface'))cU1f(l,XXG()&&(GQ.q('mat')==='high'||GQ.q('mat')==='ultra')&&(!AQ.on||GQ.l('mat')<2)?1:0);
   if(l=u('uVP'))cUv(l,0,VP);if(l=u('uBrush')){const hv=ED.hover;cU4f(l,hv?hv[0]:0,hv?hv[2]:0,ED.size,ED.on&&hv&&CLIPY<-1e8&&ED.tool!=='obj'?1:0);
     cU1f(u('uBrushIn'),ED.size*(1-Math.min(ED.soft,.97)));const hc=ED_TOOLS[ED.tool][1];cU3f(u('uBrushC'),parseInt(hc.slice(1,3),16)/255,parseInt(hc.slice(3,5),16)/255,parseInt(hc.slice(5,7),16)/255)}if(l=u('uClipY'))cU1f(l,CLIPY);if(l=u('uCam'))cUv(l,3,S.cam.pos);if(l=u('uTime'))cU1f(l,time);
   if((l=u('uXL'))&&window.XL)cUv(l,3,XL.uni(L,FRAME_N));/*[perf] 09-lite.js*/if(l=u('uL'))cUv(l,3,L.dir);if(l=u('uSunC'))cUv(l,3,L.sun);if(l=u('uAmb'))cUv(l,3,L.amb);
@@ -5442,7 +5441,7 @@ function setCommon(p){let l;const u=n=>p.u(n);if(!p._xt&&window.XM_tab)XM_tab(p)
   if(l=u('uWO'))cUv(l,3,WO.o);if(l=u('uWind'))cU4f(l,Math.cos(S.wind.d),Math.sin(S.wind.d),S.wind.s,0);if(l=u('uContrast'))cU1f(l,S.gC);
   if(l=u('uRoadDepth'))cU1f(l,S.roadDepth);if(l=u('uRoadDetail'))cU1f(l,S.roadDetail);
   if(l=u('uCast'))cUv(l,4,casters);if(l=u('uNCast'))cU1i(l,S.shadow?nCast:0);
-  if(l=u('uGrassFar'))cU1f(l,S.grass?Q.R[3]:.01);if(l=u('uPlayer'))cU3f(l,S.player.x,S.player.y,S.player.z);
+  if(l=u('uGrassFar'))cU1f(l,S.grass?QUALITY[GQ.q('grass')].R[3]:.01);if(l=u('uPlayer'))cU3f(l,S.player.x,S.player.y,S.player.z);
   if(l=u('uSMat'))cUv(l,0,SM.mats);if(l=u('uSMOn'))cU1f(l,SM.on?SM.n:0);if(l=u('uSMTex'))cU2f(l,1/Math.max(SM.size,1),SM.texel||.05);
   if(l=u('uSMC'))cUv(l,4,SM.uC);if(l=u('uSMP'))cUv(l,4,SM.uP);if(l=u('uSMH'))cUv(l,4,SM.uH);if(l=u('uSMH2'))cUv(l,4,SM.uH2);
   if(l=u('uField0'))cU4f(l,field.origin[0],field.origin[1],FIELD_SIZE,FIELD_RES);if(l=u('uWaveA'))cU1f(l,waveA());
@@ -5537,7 +5536,7 @@ function drawWeeds(){WEED.n=0;if(!S.weed||S.weedD<=0)return;
 // ===================== R1 interactive ripple simulation =====================
 const RQ={high:{rip:256,dt:1/120,taps:5,layers:2,label:'高'},med:{rip:192,dt:1/90,taps:3,layers:2,label:'中'},
   low:{rip:128,dt:1/60,taps:1,layers:1,label:'低'},off:{rip:0,dt:1/60,taps:1,layers:1,label:'關'}};
-function rqKey(){return S.rq==='auto'?['high','high','med','low','off'][AQ.lvl]:S.rq}
+function rqKey(){return S.rq==='auto'?['high','high','med','low','off'][Math.max(GQ.l('water'),GQ.own('water')&&GQ.q('water')==='low'?3:0)]:S.rq}
 function rqCur(){return RQ[rqKey()]}
 const RTQ={pending:[],last:null};
 const RW={steps:0,ok:false,on:false,res:0,size:16,tex:[],fb:[],cur:0,ox:0,oz:0,acc:0,t:0,src:new Float32Array(64),nSrc:0,bursts:[],
@@ -5792,9 +5791,9 @@ function grassSegments(base,px){
 }
 // metres covered by one pixel at 1 m distance (from the projection of the frame): blades never get thinner than about half a pixel
 function grassPxA(){const v=VP;return 2/(Math.hypot(v[1],v[5],v[9])*Math.max(1,rndH()))}
-function drawGrass(){if(!S.grass)return;const p=progs.blade;gl.useProgram(p);setCommon(p);
-  const QR=AQ.on&&AQ.grass<1?Q.R.map(r=>r*AQ.grass):Q.R;/*[perf] governor hook: AQ.grass 1 … .5 pulls all detail rings in*/gl.uniform1f(p.u('uS'),Q.s);{const dk=p.u('uDK');if(dk)gl.uniform1f(dk,qName==='low'?1.12:1.46)}gl.uniform4f(p.u('uR'),...QR);gl.uniform1f(p.u('uBW'),Q.bw*S.gW);const pxA=grassPxA();{const l=p.u('uPxA');if(l)gl.uniform1f(l,pxA)}gl.bindVertexArray(emptyVAO);
-  const bladePx=.902*rndH()*.68*S.gH*(AQ.on&&AQ.lvl>=2?.78:1);
+function drawGrass(){if(!S.grass)return;const gq=GQ.q('grass'),gk=GQ.k('grass',AQ.grass),Q=QUALITY[gq],p=progs.blade;gl.useProgram(p);setCommon(p);
+  const QR=AQ.on&&gk<1?Q.R.map(r=>r*gk):Q.R;/*[perf] governor hook: AQ.grass 1 … .5 pulls all detail rings in*/gl.uniform1f(p.u('uS'),Q.s);{const dk=p.u('uDK');if(dk)gl.uniform1f(dk,gq==='low'?1.12:1.46)}gl.uniform4f(p.u('uR'),...QR);gl.uniform1f(p.u('uBW'),Q.bw*S.gW);const pxA=grassPxA();{const l=p.u('uPxA');if(l)gl.uniform1f(l,pxA)}gl.bindVertexArray(emptyVAO);
+  const bladePx=.902*rndH()*.68*S.gH*(AQ.on&&GQ.l('grass')>=2?.78:1);
   const segU=p.u('uSeg');
   const cx=S.cam.pos[0],cz=S.cam.pos[2],snap=Q.s*8;stats.inst=0;stats.tiles=0;
   for(let Lv=0;Lv<4;Lv++){const R=QR[Lv],rin=Lv?QR[Lv-1]:0,sp=Q.s*(1<<Lv);
@@ -5952,7 +5951,7 @@ const WVIS={any:true,rect:null,r:[0,0,0,0]};
 // [perf] Is any of it seen past walls, banks and trees? 33-water.js wraps the water draw itself in an occlusion query and writes the answer into WQ.any.
 // Not one sample for .6 s → the mirror image is not rendered (青州 streets, plazas behind a wall). WQ.pin: tools/perf-inject.js holds the answer.
 const WQ={any:true,pin:false,seen:-9,x:0,z:0};
-function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin||ultra())WQ.seen=time;   /*[XX ultra] 極 never waits for the answer (several frames late on a slow GPU: water without its mirror for a moment after a turn)*/
+function waterSeen(){const c=S.cam.pos;if(Math.abs(c[0]-WQ.x)+Math.abs(c[2]-WQ.z)>12)WQ.seen=time;WQ.x=c[0];WQ.z=c[2];if(WQ.any||WQ.pin||GQ.u('water'))WQ.seen=time;   /*[XX ultra] 極 never waits for the answer (several frames late on a slow GPU: water without its mirror for a moment after a turn)*/
   return Math.abs(time-WQ.seen)<.6}
 function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!XW.WATER||!XW.WATER.length)return WVIS;
   let any=false,full=false,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const m=VP;
@@ -5968,8 +5967,14 @@ function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!
 // the draws are scissored to it and the side frustum planes tightened to it so objects outside are not submitted.
 // [perf] reflection-lite: trees use at least the 42 % card LOD, rocks beyond 60 m and the small props are skipped (sub-pixel in the
 // half-resolution, wave-distorted mirror image).
-function renderReflection(w,h,rect){S.reflDone=false;const rd=AQ.reflDiv,wl=WO.o[1];if(!S.refl||!rd||S.cam.pos[1]-wl<.05)return;   /*wl: level of the mirror plane*/
-  const rq=ultra()?rd*Math.max(1,AQ.px/Math.min(devicePixelRatio||1,ULT.dpr)):rd*Math.max(1,Q.dpr);   /*[perf] reflection size from CSS pixels: high/ultra (tier dpr 1.25/1.5) no longer pay 1.56×/2.25× mirror fill; med/low unchanged*/
+// Mirror divisor. 水面 set by the player: 低 has no mirror, 中 and 高 half size, 極 one pixel per pixel, whatever the governor's rung (its last two rungs turn every mirror off)
+function reflDiv(){return !GQ.own('water')?AQ.reflDiv:AQ.rung>=7||GQ.q('water')==='low'?0:GQ.u('water')?1:2}
+function reflFree(){if(!RFL.fb)return;gl.deleteFramebuffer(RFL.fb);gl.deleteTexture(RFL.ct);gl.deleteRenderbuffer(RFL.db);RFL.fb=RFL.ct=RFL.db=null;RFL.w=RFL.h=0}
+let wLow=null,wLowT=null;   /*水面 低: the short water program, compiled when it is first asked for; the full one draws meanwhile*/
+function waterP(){if(!GQ.own('water')||GQ.q('water')!=='low'||!SRC.waterLowFS||window.XX_waterLite||wLow===false)return progs.water;if(wLow)return wLow;
+  wLowT=wLowT||progLate(SRC.waterVS,SRC.waterLowFS);if(!wLowT())return progs.water;try{return wLow=program(SRC.waterVS,SRC.waterLowFS,'waterLow')}catch(e){wLow=false;xxErr('waterLow',e);return progs.water}}
+function renderReflection(w,h,rect){S.reflDone=false;const rd=reflDiv(),wl=WO.o[1];if(!rd&&GQ.own('water'))reflFree();if(!S.refl||!rd||S.cam.pos[1]-wl<.05)return;   /*wl: level of the mirror plane*/
+  const rq=GQ.u('water')?rd*Math.max(1,AQ.px/Math.min(devicePixelRatio||1,ULT.dpr)):rd*Math.max(1,Q.dpr);   /*[perf] reflection size from CSS pixels: high/ultra (tier dpr 1.25/1.5) no longer pay 1.56×/2.25× mirror fill; med/low unchanged*/
   ensureReflFB(Math.max(2,Math.floor(w/rq)),Math.max(2,Math.floor(h/rq)));if(!RFL.ok)return;
   const saveVP=VP,savePos=S.cam.pos,M=RFL.M||(RFL.M=new Float32Array(16));M.set(VP);for(let k=4;k<8;k++){M[k+8]+=2*wl*M[k];M[k]=-M[k]}
   VP=M;S.cam.pos=[savePos[0],2*wl-savePos[1],savePos[2]];CLIPY=wl;extractPlanes(VP);
@@ -5983,7 +5988,7 @@ function renderReflection(w,h,rect){S.reflDone=false;const rd=AQ.reflDiv,wl=WO.o
     if(!lowW&&!xt){gl.bindVertexArray(terrainVAO);gl.drawElements(gl.TRIANGLES,terrainCount,gl.UNSIGNED_INT,0);stats.draws++}
     drawTrees(!!XW);
     if(!XW){p=progs.prop;gl.useProgram(p);setCommon(p);gl.bindVertexArray(prop.vao);gl.drawElementsInstanced(gl.TRIANGLES,prop.count,gl.UNSIGNED_SHORT,0,lastPropN);stats.draws++}
-    drawRocks(progs.rock,true,null,XW?ultra()?180:60:0);if(MD.inst.length)mdDraw(progs.mdl,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);drawRaft(progs.mesh);if(AQ.lvl<2){heroDraw('reflection');drawKid(true);drawRabbits(true)}
+    drawRocks(progs.rock,true,null,XW?GQ.u('water')?180:60:0);if(MD.inst.length)mdDraw(progs.mdl,false,true);if(BD.set.size||(BD.curves&&BD.curves.length)||BD.cvPrev)bDraw(progs.bld,progs.bldG);drawRaft(progs.mesh);if(GQ.l('water')<2){heroDraw('reflection');drawKid(true);drawRabbits(true)}
     /*[XX] hook 4 (reflection pass: VP mirrored about y=0, CLIPY=0, frontFace CW, target RFL.fb)*/xxDraw('XX_drawOpaque',RFL.fb,RFL.w,RFL.h,true);
     if(rect){gl.enable(gl.SCISSOR_TEST)}   /*xxGLReset disables the scissor*/
     drawWaterfall();S.reflDone=true;
@@ -6001,8 +6006,8 @@ function xxDraw(name,fb,vw,vh,a,b,nd){if(!XXG()||typeof window[name]!=='function
 // drawn by the XX drawUI hooks, which still run). Forced redraw every .5 s and on any change of the signature.
 const PZ={sig:'',t:0};
 function pausedSkip(){if(XXG()&&/*[XX craftStage] 92-s6：煉丹煉器的舞台自己有一張畫布，世界停畫*/XX.worldOff){PZ.sig='';return true}if(!XXG()||!XX.paused){PZ.sig='';return false}const c=S.cam.pos,P=S.player;
-  const sig=canvas.width+','+canvas.height+','+rndW()+','+rndH()+','+qName+','+AQ.rung+','+S.tod+','+c[0]+','+c[1]+','+c[2]+','+P.x+','+P.y+','+P.z+','+S.cam.yaw+','+S.cam.pitch+','+XX.state+','+time;
-  const now=performance.now();if(sig!==PZ.sig||now-PZ.t>500){PZ.sig=sig;PZ.t=now;return false}return true}
+  const sig=canvas.width+','+canvas.height+','+rndW()+','+rndH()+','+qName+GQ.ver+','+AQ.rung+','+S.tod+','+c[0]+','+c[1]+','+c[2]+','+P.x+','+P.y+','+P.z+','+S.cam.yaw+','+S.cam.pitch+','+XX.state+','+time;
+  const now=performance.now();if(sig!==PZ.sig||now-PZ.t>500||now-GQ.at<2500){PZ.sig=sig;PZ.t=now;return false}return true}
 let FRAME_N=0;
 function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;const IN=/*[XX interior] a room in its own place: nothing of the outdoor world is drawn (docs/modules/interior.md)*/XXG()&&!!XX.interior&&XX.interior.active,ST=/*創角的素景攝影棚（51-hero-body.js）：只畫主角與背景*/!!HERO.studio&&HERO.ready;/*[XX fsr] targets + framebuffer-0 redirect; nothing when upscaling is off*/if(FSR.on||FSR.hooked)fsrBegin();const w=FSR.on?FSR.w:canvas.width,h=FSR.on?FSR.h:canvas.height;const P=S.player;/*[XX] heal units 0-2 once per frame*/if(XXG()){WO.set();xxTex012()}
   const q=gpuBegin();gpm(0);updateLight();updateCasters();/*pose first: the hero casts into the shadow maps*/heroUpdate(dt||0);if(!ST)renderTreeSM();gpm(6);if(!IN&&!ST){fieldStep(dt||0);rippleStep(dt||0);renderPadMask()}gpm(2);ensureSceneFB(w,h);
@@ -6053,12 +6058,12 @@ function render(dt){if(pausedSkip())return;FRAME_N++;stats.draws=0;const IN=/*[X
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
   /*plant-marked pixels: alpha back to 1 (rgb unchanged); the water FS reads the mark from the resolved copy SF.ct*/gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
   if(wv.any){
-  p=progs.water;gl.useProgram(p);setCommon(p);const ws=waterGrid.snap;gl.uniform2f(p.u('uWC'),Math.round(S.cam.pos[0]/ws)*ws,Math.round(S.cam.pos[2]/ws)*ws);
+  p=waterP();gl.useProgram(p);setCommon(p);const ws=waterGrid.snap;gl.uniform2f(p.u('uWC'),Math.round(S.cam.pos[0]/ws)*ws,Math.round(S.cam.pos[2]/ws)*ws);
   gl.uniform2f(p.u('uNF'),.08,5000);gl.uniform2f(p.u('uScr'),w,h);gl.uniform1f(p.u('uMurk'),S.murk);gl.uniform1f(p.u('uRefrK'),S.refrK);gl.uniform4fv(p.u('uFS'),FS);gl.uniform1i(p.u('uNFS'),nFS);
   const nr=packRock(), b=rockLab.b;gl.uniform1i(p.u('uNRock'),nr);
   if(nr){gl.uniform3f(p.u('uRockInfo'),b.x,b.z,b.r);gl.uniform4fv(p.u('uRockFoam'),rockData);}
   {const q=rqCur();gl.uniform1i(p.u('uCaustTaps'),q.taps);gl.uniform1i(p.u('uCaustLayers'),q.layers);gl.uniform1f(p.u('uCaustR'),S.caustR);gl.uniform1f(p.u('uCDep'),S.caustDepth);}
-  gl.uniform1i(p.u('uSSRSteps'),waterDetail()&&S.refl&&S.cam.pos[1]-WO.o[1]>.05?(ultra()?40:qName==='ultra'?18:10):0);
+  gl.uniform1i(p.u('uSSRSteps'),waterDetail()&&S.refl&&S.cam.pos[1]-WO.o[1]>.05?(GQ.u('water')?40:GQ.q('water')==='ultra'?18:10):0);
   gl.uniform1f(p.u('uReflOn'),S.reflDone?1:0);gl.uniform1f(p.u('uGlint'),S.glint?1:0);
   {const Pl=S.player,sw=Pl.swim&&!Pl.onRaft;/*wading: the same foam ring, close round the legs*/const wd=sw||Pl.onRaft||Pl.fly?0:Math.min(1,Math.max(0,(Math.min(waterH(Pl.x,Pl.z)-Pl.y,waterH(Pl.x,Pl.z)-hAt(Pl.x,Pl.z))-.1)*6));gl.uniform4f(p.u('uSwim'),Pl.x,Pl.z,sw?.62+.07*Math.sin(time*3.2):(HERO.look&&HERO.look.outfit==='susha'?.46:.27)+.03*Math.sin(time*2.6),sw?1:wd);
    gl.uniform1f(p.u('uSurf'),S.surf?1:0);gl.uniform1f(p.u('uSurfD'),S.surfD);gl.uniform1f(p.u('uZoneDbg'),S.zoneDbg?1:0);gl.uniform1f(p.u('uPadSh'),PM.on?1:0);gl.uniform3f(p.u('uPM0'),PM.cx,PM.cz,PM.E);gl.uniform4f(p.u('uDW0'),DW.x0,DW.z0,DW.w,DW.h);gl.uniform1f(p.u('uDuckR'),Math.max(duckR(),1));
@@ -6229,7 +6234,7 @@ function aqBusy(){try{if(!XXG())return false;if(XX.state==='boss'||XX.boss)retur
 // rungs as the measured GPU time asks for. Comfortable for a while → one rung up on probation; a failed probation doubles the wait before the next try.
 // Frames that are late although the GPU is idle (a 50 Hz screen, a busy CPU) are no reason to go down: known from the GPU timer, or, where the browser
 // has none, from the fact that going down did not help. A slow frame rate is never mistaken for a slow display.
-function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();if(ms>80)ULT.hot=90;else if(ms<50&&ULT.hot>0)ULT.hot--;ULT.heavy=ULT.hot>0&&ultra();
+function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync();if(ms>80)ULT.hot=90;else if(ms<50&&ULT.hot>0)ULT.hot--;ULT.heavy=ULT.hot>0&&(ultra()||GQ.heavy());
   /* One long frame is a tab switch or a loading stall. Several in a row are a GPU that is far too slow (it used to be left alone for ever above 250 ms): straight to the last rung */
   if(!(ms>0)||ms>250){AQ.hold=Math.max(AQ.hold,.5);AQ.slow=ms>0&&ms<4000&&!(XXG()&&(XX.paused||XX.worldOff))&&!document.hidden&&!(AQ.gpu==null&&AQ.jsF>ms*.5)?AQ.slow+1:0;   // no timer: frames spent in script are loading, not a slow GPU
     if(AQ.slow<(AQ.gpu!=null?4:8)||!AQ.on||AQ.gpu!=null&&AQ.gpu<100)return;
@@ -6439,7 +6444,7 @@ if(typeof window.XX==='object'&&window.XX){
     if(mode==='off')aqRung(0,'off');else if(mode==='fixed')aqRung(rung==null?AQ.rung:rung,'fixed');else aqResetWindow(1);aqRescale();
     try{const cb=$('cAuto');if(cb)cb.checked=AQ.on}catch(e){}return AQ.mode};
   XX.autoState=()=>{const R=AQ_RUNGS[AQ.rung];return{on:AQ.on,mode:AQ.mode,rung:AQ.rung,rungs:AQ_RUNGS.length,lvl:AQ.lvl,ultra:ultra(),want:ULT.auto,label:(ultra()?'極 · 不自動降低':R.label)+' · 解析度 '+Math.round(AQ.real*100)+'%',quality:qName,
-    scale:AQ.scale,real:AQ.real,px:AQ.px,refl:AQ.reflDiv,smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
+    scale:AQ.scale,real:AQ.real,px:AQ.px,refl:reflDiv(),rows:GQ.get(),smEvery:SM.every||(XW?2:1),msaa:SF.samples||AQ.msaa,p50:+AQ.p50.toFixed(2),p90:+AQ.p90.toFixed(2),miss:+AQ.miss.toFixed(3),
     mean:+AQ.mean.toFixed(2),jsMs:AQ.js==null?null:+AQ.js.toFixed(2),late:AQ.why,grass:AQ.grass,lod:AQ.lod,ao:AQ.ao,vsyncHz:null,budgetMs:+AQ.target.toFixed(2),gpuMs:gq.last,probing:!!AQ.probe,override:AQ.scaleOverride}};
   const aqRescale=()=>{const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}return AQ.scale};
   XX.setRenderScale=s=>{AQ.scaleOverride=s==null||!isFinite(s)?null:clamp(Math.round(+s*20)/20,.5,1.5);   /*above 1 only counts at 極 (aqScale)*/return aqRescale()};

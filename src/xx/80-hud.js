@@ -624,6 +624,11 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhPause .ls>.xh-qinfo{margin-top:-6px}#xhPause .ls>.xh-uinfo{display:none}.xh-ultra #xhPause .ls>.xh-uinfo{display:block;flex:none}.xh-ultra #xhPause [data-r=dr]{display:none}body:not(.xh-ultra) #xhPause [data-r=rs] .xh-seg button:nth-child(2){display:none}.xh-ultra .xh-row[data-r=rs] .xh-seg button{padding:0 4px}
 .xh-un{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;pointer-events:none}
 .xh-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 14px/1 ${SERIF};letter-spacing:.24em;color:var(--ink2);padding:2px 2px}
+.xh-gq{letter-spacing:.12em}.xh-gq>span{white-space:nowrap;flex:none}.xh-gq .xh-seg button{min-width:0;padding:0 9px;letter-spacing:0;white-space:nowrap}.xh-gqd{font:500 12px/1.35 ${SERIF};color:rgba(60,50,40,.7);margin:-3px 0 3px;padding:0 2px}
+.xh-gqt{display:flex;justify-content:space-between;align-items:center;flex:none;min-height:32px;margin-top:-4px;padding:0 2px 0 12px;font:600 13px/1 ${SERIF};letter-spacing:.18em;color:var(--ink2);background:none;border:0;cursor:pointer}.xh-gqt::before{content:'▸';margin:0 6px 0 -10px;letter-spacing:0}.xh-gqt[aria-expanded=true]::before{content:'▾'}.xh-gqt i{flex:1;text-align:right;font:500 12px/1 ${SERIF};letter-spacing:.06em;color:rgba(60,50,40,.7)}.xh-gqt:hover{color:var(--cin)}
+.xh-gqf{display:none;flex:none;flex-direction:column;gap:7px;padding:2px 0 8px 10px;border-left:2px solid rgba(178,58,44,.4)}.xh-gqf.on{display:flex}.xh-gqall{flex:none}.xh-gqall[disabled]{opacity:.4}
+.xh-gqb{min-height:30px;padding:0 9px;font:600 13px/1 ${SERIF};letter-spacing:.08em;white-space:nowrap;color:var(--ink2);background:rgba(255,255,255,.25);border:1px solid rgba(60,45,25,.55);border-radius:2px;cursor:pointer}.xh-gqb:hover{background:rgba(38,34,30,.12)}.xh-gqb.on{color:var(--cin);border-color:var(--cin)}
+#xhGq{width:min(400px,94vw);padding-bottom:16px}#xhGq .gl{display:flex;flex-direction:column;gap:9px;padding:12px 26px 6px;min-height:0;overflow-y:auto;overscroll-behavior:contain}#xhGq .xh-gqall{margin-top:4px}@media (max-height:520px){#xhGq{max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px);padding-bottom:8px}#xhGq .gl{gap:5px;padding-top:8px}}
 #xhHelp{width:min(760px,94vw);padding-bottom:20px}
 #xhHelp .gr{display:grid;grid-template-columns:1fr 1fr;gap:2px 30px;padding:10px 30px 6px;overflow-y:auto}
 #xhHelp .gr div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(90,70,40,.28);font:500 13.5px/1.5 ${SERIF};color:var(--ink)}
@@ -1680,7 +1685,7 @@ function qInfoText() {
       const lv = AQ_LV[AQ.on ? AQ.lvl : 0] || {}; scale = lv.scale; refl = lv.reflDiv;
     }
   } catch (e) { /* api */ }
-  let t = '目前：' + (QLBL[tier] || tier); const U = isUltra();
+  let t = '目前：' + (QLBL[tier] || tier) + (gqAny() ? '（細項自訂）' : ''); const U = isUltra();
   try { const f = XX.fsr && XX.fsr.state(); if (f && f.on) return t + ' · 升頻 ' + (FSL[f.mode] || f.mode) + ' ' + f.w + '×' + f.h + '→' + f.ow + '×' + f.oh; else if (f && f.bad) t += ' · 升頻不可用'; } catch (e) { /* api */ }   // one short line while upscaling (the 解析度/倒影 tail wrapped over the next row)
   try { if (XX.atmo?.isHDR?.()) t += ' · HDR'; if (!U && XX.gpuFx && XX.gpuFx.status().backend === 'WebGPU') t += ' · WebGPU 粒子'; } catch (e) { /* api */ }   // only on the non-upscaled line (one row high)
   if (U) return t + ' · ' + rndW() + '×' + rndH() + ' · 反鋸齒 ×' + (SF.samples || 1);
@@ -1701,6 +1706,16 @@ function setQ(v) { try { applyQ(v); SET.quality = v; saveSet(); updQInfo(); ultr
 function ultraNote() {
   if (!isUltra() || SET.ultraNote) return; SET.ultraNote = 1; saveSet();
   const e = h('div', 'xh-toast xh-paper xh-un', '極畫質：需要獨立顯示卡，畫面會變慢，不會自動降低。', D.body); e.setAttribute('role', 'status'); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 450); }, 8000);
+}
+// [gq] 畫質細項：草地、樹葉、水面、物件材質各自跟隨畫質，或自己定一級（04-gq.js、docs/modules/graphics-rows.md）。暫停選單裡摺在「畫質」下面，標題畫面開成小面板；存在 settings.gq，沒動過就沒有這一項
+const GQN = [[null, '跟隨'], ['low', '低'], ['med', '中'], ['high', '高'], ['ultra', '極']];
+const GQR = [['grass', '草地', '草的疏密與看得多遠，連花草、稻田。很吃效能'], ['leaf', '樹葉', '葉子的細緻、遠處的樹、落葉。在林子裡最吃效能'], ['water', '水面', '倒影、波紋與魚。「低」不算倒影，水邊會快一些'], ['mat', '物件材質', '地面、岩石、房屋的紋理與凹凸。很吃效能與記憶體']];
+const gqAny = () => { try { return GQ.any(); } catch (e) { return false; } };
+function setGq(g, v) { try { if (g) GQ.set(g, v); else for (const k of GQ.KEYS) GQ.set(k, null); if (GQ.any()) SET.gq = GQ.get(); else delete SET.gq; saveSet(); updQInfo(); } catch (e) { XX.logErr('hud.gq', e); } }
+function gqRows(parent) {
+  for (const [g, n, d] of GQR) { const r = h('div', 'xh-row xh-gq', '<span>' + n + '</span>', parent); r.dataset.gq = g; const s = mkSeg(r, GQN, () => GQ.R[g], v => setGq(g, v)); s.setAttribute('role', 'group'); s.setAttribute('aria-label', n); h('div', 'xh-gqd', d, parent); }
+  h('div', 'xh-gqd', TOUCH ? '手機建議選低或中；材質選「極」會自動改用較小的貼圖' : '「極」需要獨立顯示卡，單項選「極」也不會自動降低', parent);
+  const b = h('button', 'xh-btn wide xh-gqall', '全部跟隨畫質', parent); b.type = 'button'; onTap(b, () => { setGq(null); syncSegs(); }, 'gqAll'); segs.push({ sync() { b.disabled = !gqAny(); } }); b.disabled = !gqAny();
 }
 function setSfx(on) { SET.sfx = !!on; try { S.sfx = !!on; } catch (e) { /* engine */ } saveSet(); }
 const pfSet = k => { try { return !!(XX.playerFx && XX.playerFx.settings && XX.playerFx.settings[k]); } catch (e) { return false; } };
@@ -1741,6 +1756,8 @@ for (const inp of [mmoNameEl, mmoRoomEl, mmoPwEl]) if (inp) {
   inp.addEventListener('keyup', e => e.stopPropagation());
 }
 mkSeg($('.q', tEl), QN, curQ, setQ);
+{ const gp = panel('xhGq', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">畫</span>畫質細項</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gl"></div>', oEl); gqRows($('.gl', gp)); M.panels.gq = { el: gp, open: syncSegs }; onTap($('.xh-x', gp), closeOver, 'gqX');
+  const b = h('button', 'xh-gqb', '細項', $('.q', tEl)); b.type = 'button'; b.setAttribute('aria-label', '畫質細項'); onTap(b, () => { if (XX.state === 'title') openOver('gq'); }, 'gqOpen'); segs.push({ sync() { b.classList.toggle('on', gqAny()); } }); b.classList.toggle('on', gqAny()); }
 mkSeg($('.q2', tEl), FSN, curF, setF);
 if (fsOk()) mkSeg($('.q3', tEl), ONOFF, () => !!SET.fullscreen, setFsPref); else $('.q3', tEl).style.display = 'none';
 // [ink] 標題畫面水墨濾鏡：只作用於 3D 背景（#gl），選單文字與印章保持原色；SVG 濾鏡僅逐像素調色（灰階 → 墨分五色的色階 → 宣紙暖白），不做鄰域取樣
@@ -1921,13 +1938,14 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<button type="button" class="xh-btn wide pri" data-a="resume">繼續修行</button><button type="button" class="xh-btn wide" data-a="yield" style="display:none">認輸</button><button type="button" class="xh-btn wide" data-a="book">技能書</button><button type="button" class="xh-btn wide" data-a="sheet">角色</button>' +
   '<button type="button" class="xh-btn wide" data-a="help">操作說明</button>' + '<button type="button" class="xh-btn wide" data-a="mirror">易容</button>' +   // [XX hero]
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
-  '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div><div class="xh-qinfo xh-uinfo">「極」不會自動降低；升頻選「關」最清晰</div>' +
+  '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><button type="button" class="xh-gqt" aria-expanded="false">畫質細項<i></i></button><div class="xh-gqf"></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div><div class="xh-qinfo xh-uinfo">「極」不會自動降低；升頻選「關」最清晰</div>' +
   '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
   '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
   '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
   '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
 mkSeg($('[data-r=q]', paEl), QN, curQ, setQ);
+{ const t = $('.xh-gqt', paEl), f = $('.xh-gqf', paEl), show = on => { f.classList.toggle('on', on); t.setAttribute('aria-expanded', String(on)); }; gqRows(f); show(gqAny()); onTap(t, () => show(!f.classList.contains('on')), 'gqFold'); segs.push({ sync() { t.lastChild.textContent = gqAny() ? '已自訂' : '跟隨畫質'; } }); segs[segs.length - 1].sync(); }
 mkSeg($('[data-r=fsr]', paEl), FSN, curF, setF);
 if (fsOk()) mkSeg($('[data-r=fs]', paEl), ONOFF, isFs, setFsPref); else $('[data-r=fs]', paEl).style.display = 'none';   // [fullscreen] shows the real state (Esc leaves it)
 mkSeg($('[data-r=dr]', paEl), ONOFF, dynResOn, setDynRes);
@@ -2438,7 +2456,7 @@ const HINTS = [
 const LOWQ = { id: 'lowq', low: true, t: '畫面流暢', ok: () => false, d: () => '這裡的景物對顯示卡較吃力。改用「低」畫質會順暢許多，之後仍可在設定改回。', b: '<div><button type="button" class="sk lo">改用低畫質</button><button type="button" class="sk no">維持現狀</button></div>' };
 function hintShow(hn) { hint.cur = hn; hint.t0 = performance.now(); hEl.innerHTML = '<span class="xh-seal">引</span><div class="bd"><b>' + esc(hn.t) + '</b>' + hn.d() + (hn.b || '<br><button type="button" class="sk">不再提示</button>') + '</div>'; hEl.classList.add('on'); }
 function hintHide() { hEl.classList.remove('on'); hint.cur = null; }
-hEl.addEventListener('click', guard(e => { const bc = e.target.classList; if (bc && bc.contains('lo')) { hintHide(); setQ('low'); syncSegs(); return; } if (bc && bc.contains('no')) { hintHide(); return; } if (bc && bc.contains('sk')) { SET.hints = false; saveSet(); hintHide(); uiToast('已關閉新手指引（可於選單重新開啟）'); syncSegs(); } }, 'hintSkip'));
+hEl.addEventListener('click', guard(e => { const bc = e.target.classList; if (bc && bc.contains('lo')) { hintHide(); setQ('low'); if (gqAny()) setGq(null); syncSegs(); return; } if (bc && bc.contains('no')) { hintHide(); return; } if (bc && bc.contains('sk')) { SET.hints = false; saveSet(); hintHide(); uiToast('已關閉新手指引（可於選單重新開啟）'); syncSegs(); } }, 'hintSkip'));
 function hintTick(raw) {
   if (hintFlag.lx != null) { const d = Math.hypot(P.x - hintFlag.lx, P.z - hintFlag.lz); if (d < 5) hintFlag.moved += d; }
   hintFlag.lx = P.x; hintFlag.lz = P.z;

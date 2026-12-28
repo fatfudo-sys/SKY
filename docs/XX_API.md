@@ -759,6 +759,7 @@ user-visible text in Traditional Chinese; run `node tools/shot.mjs --out … --e
     hold `rung`, default the current one). `true` / `false` are accepted.
   - `XX.autoState()` → `{on, mode, rung, rungs, lvl, label, quality, scale, px, refl, smEvery, msaa, p50, p90, miss,
     vsyncHz, budgetMs, gpuMs, probing, override}`.
+  - `GQ` (04-gq.js, `docs/modules/graphics-rows.md`) — 畫質細項: grass, leaves, water and materials on a level of their own; `GQ.q(g)` instead of `qName` in what belongs to one.
   - `XX.setRenderScale(s|null)` — pin the render scale (.5…1, step .05); `null` hands it back to the rung.
   - `XX.autoRungs()` → the rung labels.
   - `XX.qualityAuto === true` (HUD 畫質「自動」): when the governor is already on the last rung and still missing frames

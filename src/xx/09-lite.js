@@ -5,22 +5,22 @@
 if (!window.XX || window.XX.game === false) return;
 const XL = window.XL = {};
 // true = this frame uses the short programs
-XL.on = () => qName === 'low' || AQ.lvl >= 4;
+XL.on = g => (g ? GQ.q(g) : qName) === 'low' || (g ? GQ.l(g) : AQ.lvl) >= 4;      // g: a group of 畫質細項 (04-gq.js) with its own level
 // detail distances of this frame: the rung's factor, and never more than the picture has lines for (from the first rung on)
-XL.k = () => { const r = AQ.rung > 0 ? Math.min(AQ.lod, Math.max(.5, rndH() / 720)) : 1; return r < 1 ? r : 1; };
+XL.k = g => { const r = (g ? GQ.r(g) : AQ.rung) > 0 ? Math.min(AQ.lod, Math.max(.5, rndH() / 720)) : 1; return r < 1 ? r : 1; };
 // The same source without its discards. A program that can discard is tested against the depth buffer late, or gives its depth late, on many chips; one that cannot
 // is rejected before it runs. Used where the discards have nothing to do: solid walls, and leaves whose holes an earlier depth pass has cut.
 XL.solid = fs => fs.replace(/\bdiscard\b/g, '{}');
 // A family of programs; full() and lite() give [vertex, fragment] source. get(solid) = the program to draw with now; solid = the caller draws nothing that needs a discard.
 // While the wanted one is still being compiled another one stands in: they draw the same picture, only slower.
-XL.duo = (name, full, lite, init, split) => {
+XL.duo = (name, full, lite, init, split, g = 'mat') => {   // g: the group whose level chooses
   const P = {}, W = {}, S = {}, src = k => S[k] || (S[k] = k === 'F' || k === 'L' ? [src(k.toLowerCase())[0], XL.solid(src(k.toLowerCase())[1])] : k === 'f' ? full() : lite()); let bad = 0;
   const get = solid => {
-    const b = XL.on() && !bad ? 'l' : 'f', k = solid && split ? b.toUpperCase() : b; if (P[k]) return P[k];
+    const b = XL.on(g) && !bad ? 'l' : 'f', k = solid && split ? b.toUpperCase() : b; if (P[k]) return P[k];
     const o = k !== b ? P[b] || P[b === 'l' ? 'f' : 'l'] || get(false) : P[b === 'l' ? 'f' : 'l']; if (o) { const r = W[k] || (W[k] = progLate(...src(k))); if (!r()) return o; }
     try { P[k] = program(...src(k), name + ({ l: 'Lite', L: 'LiteS', F: 'S' }[k] || '')); if (init) init(P[k]); return P[k]; } catch (e) { if (k === 'f') throw e; window.XX.logErr('lite:' + name, e); if (k === 'F') return P.F = P.f; bad = 1; return get(false); }
   };
-  (window.XX.warm = window.XX.warm || []).push(low => (low ? 'lL' : 'flLF').split('').filter(k => split || k === 'l' || k === 'f').map((k, i) => i ? [...src(k), true] : src(k)));   // [boot]
+  (window.XX.warm = window.XX.warm || []).push(low => (GQ.bootLow(g, low) ? 'lL' : 'flLF').split('').filter(k => split || k === 'l' || k === 'f').map((k, i) => i ? [...src(k), true] : src(k)));   // [boot]
   return get;
 };
 

@@ -105,7 +105,7 @@ const H = { on: false };
 const put = (L, d, near, a, b, c, e, f, g, h, i) => { let M = L[d < near ? 0 : 1]; if (M.n >= M.max) M = L[1]; if (M.n >= M.max) return; const o = M.n++ * 8, A = M.a; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = e; A[o + 4] = f; A[o + 5] = g; A[o + 6] = h; A[o + 7] = i; };
 const each = fn => { for (const L of [H.lily, H.round, H.flo]) for (const M of L) fn(M); };
 packPads = function (mask) {
-  each(M => { M.n = 0; }); const cx = mask ? PM.cx : S.cam.pos[0], cz = mask ? PM.cz : S.cam.pos[2], cy = S.cam.pos[1], lim = S.surfD, q = qName === 'low' ? .4 : qName === 'med' ? .7 : XX.ultra() ? 2.6 : 1, nr = mask ? 0 : 13 * q;
+  each(M => { M.n = 0; }); const cx = mask ? PM.cx : S.cam.pos[0], cz = mask ? PM.cz : S.cam.pos[2], cy = S.cam.pos[1], lim = S.surfD, wq = GQ.q('water'), q = wq === 'low' ? .4 : wq === 'med' ? .7 : GQ.u('water') ? 2.6 : 1, nr = mask ? 0 : 13 * q;
   if (!WO.low) for (const p of AQP.pads) {
     if (p.dens > lim) continue; let d = 0; if (mask) { if (Math.abs(p.x - cx) > PM.E + 1 || Math.abs(p.z - cz) > PM.E + 1) continue; }
     else { d = Math.hypot(p.x - cx, p.z - cz, cy); if (d > (p.typ ? 45 : 90) * (q > 1 ? 1.8 : 1) || !boxVisible(p.x - p.rad, -.5, p.z - p.rad, p.x + p.rad, .6, p.z + p.rad)) continue;

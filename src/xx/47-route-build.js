@@ -1759,7 +1759,7 @@ function ugGather(cx, cz, dist) {
 }
 function underDraw(refl) {
   if (refl || !uProg || !BLD.cfg.under || !BLD.cfg.enabled) return;
-  const cam = S.cam.pos, q = qTier(), dist = q === 0 ? BLD.cfg.underDistLow : BLD.cfg.underDist;
+  const cam = S.cam.pos, q = GQ.t('grass'), dist = q === 0 ? BLD.cfg.underDistLow : BLD.cfg.underDist;
   if (cam[0] - dist > UG.x1 || cam[0] + dist < UG.x0 || cam[2] - dist > UG.z1 || cam[2] + dist < UG.z0) { BLD.stats.underDrawn = 0; return; }
   if (hyp(cam[0] - UG.lx, cam[2] - UG.lz) > 8 || UG.lq !== q) { UG.lq = q; ugGather(cam[0], cam[2], dist); }
   BLD.stats.underDrawn = UG.n; if (!UG.n) return;
@@ -1772,7 +1772,7 @@ underDraw.label = 'route:under';
 // ferns and bushes in the near shadow level, high / ultra (28 tris each)
 let uShProg = null;
 function underShadow(c) {
-  if (c.i || !uProg || !UG.n || !BLD.stats.underDrawn || SM.uP[1] < 2 || !BLD.cfg.under || !BLD.cfg.enabled) return;
+  if (c.i || !uProg || !UG.n || !BLD.stats.underDrawn || SM.uP[1] < 2 || GQ.own('grass') && GQ.q('grass') === 'low' || !BLD.cfg.under || !BLD.cfg.enabled) return;
   if (!uShProg) uShProg = XX.depthProg(UVS, 'xrUnderSh');
   gl.useProgram(uShProg); setCommon(uShProg); gl.bindVertexArray(uVAO); gl.drawElementsInstanced(gl.TRIANGLES, uIdxN, gl.UNSIGNED_SHORT, 0, UG.n);
 }

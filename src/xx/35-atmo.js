@@ -204,7 +204,8 @@ A.timeMode = function (name) {
 };
 // [integration] the engine auto-quality (AQ.lvl 0..4, frame-time driven) lowers the effective tier too:
 // lvl >= 2 drops one tier (no shafts), lvl >= 4 drops to the 'low' tier (single cloud step, one bloom level, 50 % sprites).
-A.quality = () => { const q = typeof qName === 'string' ? qName : 'med'; let t = q === 'low' ? 0 : q === 'med' ? 1 : q === 'high' ? 2 : 3; try { const l = AQ.on ? AQ.lvl : 0; if (l >= 4) t = 0; else if (l >= 2) t = Math.max(0, Math.min(t, 2) - 1); } catch (e) { /* no AQ */ } return t; };
+A.quality = g => { const q = g ? GQ.q(g) : typeof qName === 'string' ? qName : 'med';      // g: a group of 畫質細項 (04-gq.js)
+  let t = q === 'low' ? 0 : q === 'med' ? 1 : q === 'high' ? 2 : 3; try { const l = AQ.on ? g ? GQ.l(g) : AQ.lvl : 0; if (l >= 4) t = 0; else if (l >= 2) t = Math.max(0, Math.min(t, 2) - 1); } catch (e) { /* no AQ */ } return t; };
 function setTod(h) { if (DAY) { DAY.set(h); return; } S.tod = ((h % 24) + 24) % 24; }
 function applyCfg() {
   S.cloud = clamp(cfg.cloud + wx.cover, 0, 1);
@@ -439,7 +440,7 @@ function leafTick(dt) {
   }
   LEAF.live = Math.max(0, LEAF.live - dt * LEAF.live / 7);
   if (!LEAF.list.length || parts.length > 2300 || LEAF.live > 110) return;
-  LEAF.acc += dt * Math.min(LEAF.list.length, 8) * .55 * cfg.leaves * (A.quality() ? 1 : .5);
+  LEAF.acc += dt * Math.min(LEAF.list.length, 8) * .55 * cfg.leaves * (A.quality('leaf') ? 1 : .5);
   let guard = 0;
   while (LEAF.acc >= 1 && guard++ < 4) {
     LEAF.acc -= 1;

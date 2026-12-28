@@ -212,7 +212,7 @@ const DEF = [
 ];
 const NS = DEF.length, SPX = {}, SPEC = DEF.map((d, i) => { SPX[d[0]] = i; return Object.assign({ id: d[0], layer: d[1], build: d[2], m: [[0, 0], [0, 0]] }, d[3]); });
 let vao = null, ib = null, prog = null, progSh = null, STAGE = null, ready = false;
-const MAXI = 9000, FI = 12, MAXU = 26000, room = () => XX.ultra() ? MAXU : MAXI;      // instances per pass: 極 has its own limit
+const MAXI = 9000, FI = 12, MAXU = 26000, room = () => GQ.u('grass') || !GQ.own('grass') && XX.ultra() ? MAXU : MAXI;      // instances per pass: 極 has its own limit
 function buildMeshes() {
   const t0 = performance.now(); V = []; I = [];
   SPEC.forEach((s, i) => { for (let f = 0; f < 2; f++) { R = XX.rng(9001 + i * 131); const a = I.length; s.build(!!f); s.m[f] = [a, I.length - a]; } });
@@ -343,7 +343,8 @@ function watch() {
   if (sigT !== trees.length || sigR !== rocks.length) { sigT = trees.length; sigR = rocks.length; tGrid = gridOf(trees, t => canopyR(t) * 1.7 + 1); rGrid = gridOf(rockList(), r => r.r + 1.5); flush(); }
   if (--itT < 0) { itT = 40; const L = interList(); INTER = L; let ch = false; if (L.length !== seenIt.size || !L.every(o => seenIt.has(o) && seenIt.get(o) === o.x + o.z)) ch = true; if (ch) { const old = seenIt; seenIt = new Map(); for (const o of L) { if (!isFinite(o.x)) continue; seenIt.set(o, o.x + o.z); if (old.get(o) !== o.x + o.z) for (const [k, c] of cells) if (abs(c.x - o.x) < c.r + 1.4 && abs(c.z - o.z) < c.r + 1.4) cells.delete(k); } } }
 }
-const tier = () => { const q = qName === 'low' ? 0 : qName === 'med' ? 1 : qName === 'high' ? 2 : 3; return AQ.on && AQ.lvl >= 3 ? 0 : AQ.on && AQ.lvl >= 2 ? mn(q, 1) : q; };
+const lvT = (n, l) => { const q = n === 'low' ? 0 : n === 'med' ? 1 : n === 'high' ? 2 : 3; return AQ.on && l >= 3 ? 0 : AQ.on && l >= 2 ? mn(q, 1) : q; };
+const tier = () => lvT(GQ.q('grass'), GQ.l('grass')), tierC = () => GQ.own('grass') ? lvT(qName, AQ.lvl) : tier();      // 草地 (04-gq.js); tierC: the shrubs other modules handed in (XX.under.add) follow 畫質, because the city's meshes leave theirs out at that level (99-qz-build.js)
 const DIST = [0, .62, 1, 1.9], DENS = [0, .55, 1, 1];
 // make sure the cells round (cx,cz) exist; a few per frame, near ones first
 function fill(cx, cz, k, ms) {
@@ -435,10 +436,10 @@ const SFS = `in vec3 vPos;in vec3 vN;flat in float vPt;in vec4 vU;in vec3 vC;in 
 // ====================================================================================================
 const LIST = Array.from({ length: NS * 2 }, () => []);
 function occupy(on) { const b = XX.route && XX.route.build; if (b && b.cfg) { if (on && b.cfg.under && !U._r) { U._r = true; b.cfg.under = false; } else if (!on && U._r) { U._r = false; b.cfg.under = true; } } }   // the plain ferns of 47-route-build stand in at quality low
-const nearK = k => (XX.ultra() ? 1.5 : mn(k, 1)) * .84;                       // 極: the fine mesh of a plant half as far again (its thin leaves drown in the lawn beyond that)
+const nearK = k => (GQ.u('grass') ? 1.5 : mn(k, 1)) * .84;                       // 極: the fine mesh of a plant half as far again (its thin leaves drown in the lawn beyond that)
 function stage(vis, k, dens, cx, cz, only) {                             // copies the visible cells to STAGE; LIST[s*2+lod] = [first, count]
   const nk = nearK(k), lim = room(); for (const L of LIST) L.length = 0;
-  for (const src of [cells.values(), extra]) for (const c of src) { if (!c.n) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.sqrt(dx * dx + dz * dz) - c.r; if (d > (c.layer ? 24 : 95) * k || (only && (c.layer || d > only))) continue; if (!vis(c)) continue; for (const e of c.sp) { const s = SPEC[e[0]]; if (d > s.far * k || (only && !s.sh)) continue; const nr = s.near * nk; if (only || d > nr) LIST[e[0] * 2 + 1].push(c, e); else { LIST[e[0] * 2].push(c, e); if (d + c.r * 2 > nr * .86) LIST[e[0] * 2 + 1].push(c, e); } } }
+  for (const src of [gOn ? cells.values() : NONE, cOn ? extra : NONE]) for (const c of src) { if (!c.n) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.sqrt(dx * dx + dz * dz) - c.r; if (d > (c.layer ? 24 : 95) * k || (only && (c.layer || d > only))) continue; if (!vis(c)) continue; for (const e of c.sp) { const s = SPEC[e[0]]; if (d > s.far * k || (only && !s.sh)) continue; const nr = s.near * nk; if (only || d > nr) LIST[e[0] * 2 + 1].push(c, e); else { LIST[e[0] * 2].push(c, e); if (d + c.r * 2 > nr * .86) LIST[e[0] * 2 + 1].push(c, e); } } }
   let n = 0;
   for (let q = 0; q < LIST.length; q++) {
     const L = LIST[q], n0 = n, nr = SPEC[q >> 1].near * nk, n1 = nr * nr * .74, n2 = nr * nr, far = q & 1;
@@ -457,10 +458,11 @@ function drawAll(p, k, st) {
     for (let a = 0; a < 3; a++) gl.vertexAttribPointer(4 + a, 4, gl.FLOAT, false, FI * 4, L.first * FI * 4 + a * 16); gl.drawElementsInstanced(gl.TRIANGLES, m[1], U.itype[0], m[0] * U.itype[1], L.cnt); tris += m[1] / 3 * L.cnt; dr++; }
   gl.bindVertexArray(null); if (st) stats.draws += dr; return [tris, dr];
 }
-function active() { const t = ready && U.cfg.on && XX.game && S.grass !== false ? tier() : 0; return t; }
+let gOn = true, cOn = true, lateU = null, lateS = null;
+function active() { if (!ready || !U.cfg.on || !XX.game || S.grass === false) return 0; const g = tier(), c = tierC(); gOn = g > 0; cOn = c > 0; return g || (c && extra.length ? 1 : 0); }
 function draw(refl) {
-  if (refl) return; const t = active(); occupy(t > 0); if (XX.game && S.grass !== false) floors(U.sync ? 1e4 : 1); if (!t) { U.stats.inst = 0; return; }
-  const c = S.cam.pos, k = DIST[t]; watch(); U.stats.left = fill(c[0], c[2], k, U.sync ? 4000 : U.cfg.ms); U.k = k;
+  if (refl) return; const t = active(); occupy(t > 0 && gOn); if (XX.game && S.grass !== false) floors(U.sync ? 1e4 : 1); if (!t) { U.stats.inst = 0; return; }
+  const c = S.cam.pos, k = DIST[t]; watch(); U.stats.left = gOn ? fill(c[0], c[2], k, U.sync ? 4000 : U.cfg.ms) : 0; U.k = k;
   const n = stage(q => boxVisible(q.x - q.r - .8, q.y0, q.z - q.r - .8, q.x + q.r + .8, q.y1, q.z + q.r + .8), k, DENS[t] * U.cfg.dens * (XX.grass ? XX.grass.k : 1), c[0], c[2], 0); U.stats.inst = n; if (!n) return;
   if (!prog) prog = program(VS, FS, 'under');
   gl.useProgram(prog); setCommon(prog); gl.disable(gl.CULL_FACE); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); const r = drawAll(prog, k, true); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); U.stats.tris = r[0]; U.stats.draws = r[1];
@@ -474,5 +476,5 @@ shadow.label = 'under:shadow';
 U.flush = flush; U.near = (x, z, r) => { const o = []; for (const c of cells.values()) for (const e of c.sp) for (let i = 0; i < e[2]; i++) { const q = e[1] + i * FI; if (hyp(c.D[q] - x, c.D[q + 2] - z) < r) o.push({ id: SPEC[e[0]].id, x: c.D[q], y: c.D[q + 1], z: c.D[q + 2], s: c.D[q + 4] }); } return o; };
 U.sync = /swiftshader|llvmpipe|software/i.test(typeof gpuName === 'string' ? gpuName : '');     // screenshots: complete at once
 function init() { buildMeshes(); prog = program(VS, FS, 'under'); progSh = program(VS, SFS, 'underSh'); ready = true; }
-XX.onReady(() => { if (tier() > 0) init(); else XX.tick.push(function underInit() { if (!ready && tier() > 0) init(); }); });
+XX.onReady(() => { if (tier() > 0 || tierC() > 0) init(); else XX.tick.push(function underInit() { if (ready || !(tier() > 0 || tierC() > 0)) return; if (GQ.own('grass') && !U.sync) { lateU = lateU || progLate(VS, FS); lateS = lateS || progLate(VS, SFS); const a = lateU(), b = lateS(); if (!a || !b) return; } init(); }); });
 XX.draw.push(draw); XX.drawShadow.push(shadow);
