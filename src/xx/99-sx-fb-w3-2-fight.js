@@ -7,7 +7,7 @@ const XX = window.XX, ES = XX && XX.enemySys, C = XX && XX.combat, KIT = XX && X
 const P = S.player, FX = XX.fx || {}, N = ES.net, now = N.now, rnd = Math.random, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs, PI = Math.PI, TAU = PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const O = XX.wbBoss = { v: 1, show: { decals: [] }, tune: {
-  near: 5.2, heal: .0032, apart: 9, apartMul: 1.4, tired: 7, r0: 3.5, r1: 8.6,          // 雙使：多近會補血、每秒補多少、拉開多遠、多受幾倍、分開幾秒後鞭使會走回去、鞭圈的內外
+  near: 5.2, heal: .0026, apart: 9, apartMul: 1.4, tired: 7, r0: 3.5, r1: 8.6,          // 雙使：多近會補血、每秒補多少、拉開多遠、多受幾倍、分開幾秒後鞭使會走回去、鞭圈的內外
   knee: .062, kneel: 6, prop: 2, chest: 1.6,                                               // 血傀：一面膝盤的耐打（占血量）、跪幾秒、先右後左時撐幾秒、跪下時受的傷
   rise: 3.6
 } }, TU = O.tune;
@@ -120,8 +120,8 @@ XX.onReady(() => {
   MD.floor('wangu', 1, { clear: G => { if (G.id === 'a2') O.bake(); } });
   MD.floor('wangu', 2, {
     groups: [
-      { id: 'b4', when: 'call', boss: true, mid: true, name: '骨面雙使', title: '守骨壇的兩個人', at: [[3.4, 9.6, PI], [-3.4, 9.6, PI]], list: [['wb_whip', 1, {}], ['wb_hammer', 1, { name: '扛鎚的骨面使' }]] },
-      { id: 'b5', when: 'call', after: 'b4', boss: true, mid: true, name: '萬骨血傀', title: '骨壇自己站了起來', at: [[0, 43, PI]], list: [['wb_titan', 1, { scale: 1.48 }]] }],
+      { id: 'b4', when: 'call', sec: 64, boss: true, mid: true, name: '骨面雙使', title: '守骨壇的兩個人', at: [[3.4, 9.6, PI], [-3.4, 9.6, PI]], list: [['wb_whip', 1, {}], ['wb_hammer', 1, { name: '扛鎚的骨面使' }]] },
+      { id: 'b5', when: 'call', sec: 66, after: 'b4', boss: true, mid: true, name: '萬骨血傀', title: '骨壇自己站了起來', at: [[0, 43, PI]], list: [['wb_titan', 1, { scale: 1.22 }]] }],
     enter: () => { reset(); O.bake(); }, tick, leave: reset, fall: (T, why) => { if (why === 'dead') reset(); },
     bossUp: (e, G) => { if (G.id === 'b4') { snd('flute', e.x, e.z); toast('「燈放下。」拿鞭子的人說，「放下就讓你走。」'); } },
     clear: (G, T) => {      // 打過一位就記住位置：倒下、重開都從骨門旁邊再來

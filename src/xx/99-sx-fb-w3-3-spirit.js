@@ -1,20 +1,21 @@
 // 99-sx-fb-w3-3-spirit.js — 萬魂幡靈：打不死，也不用打。血傀散開之後，洞頂垂下一面破幡，幡上全是人臉。
 //   · 沒有血條。黑的地方會有手伸下來抓（先亮圈，1.2 秒）；站在點著的燈旁邊 TU.safe 公尺內抓不到。
 //   · 每隔一陣哭一聲，冷風先纏住一盞燈，2.6 秒後把它吹熄；站在那盞燈旁邊護著，它就不會滅。
-//   · 祭壇一圈八盞燈同時亮著就結束：哭聲停了，「……天亮了嗎？」，整個洞變暖，臉一張一張散成螢火，往洞頂的縫飄上去。
+//   · 八盞燈都亮了，還有最後幾聲：風挑離你近的燈吹，護住了就算過一聲；滅了就再點起來，過了的不用重來。
+//   · 最後一聲過去，八盞燈還一起亮著就結束：哭聲停了，「……天亮了嗎？」，整個洞變暖，臉一張一張散成螢火，往洞頂的縫飄上去。
 //   · 前面兩層點過的燈每三盞先替你亮一盞（最多六盞）；在這裡倒下三次以後，兩聲哭之間隔得更久。
 //   另外負責：三位首領的聲音（全部現算，沒有音檔）、地上的鞭圈／拳影／落石記號、螢火。說明：docs/modules/fuben-boss.md
 const XX = window.XX, MD = XX && XX.modi, O = XX && XX.wbBoss, FI = MD && MD.fires; if (!O || !FI) return;
 const P = S.player, C = XX.combat, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, PI = Math.PI, TAU = PI * 2, rnd = Math.random, { fx, burst, toast, snd, shake, mote, hint, clamp, lerp, COLD } = O.kit, sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const TU = Object.assign(O.tune, { safe: 5.2, guard: 3.4, cry: [13, 11, 9.5], cryWind: 2.6, grab: [3.8, 3.2, 2.8], grabWind: 1.2, grabR: 1.9, ease: 1.6, easeAt: 3, gather: 4.2, dawn: 8.6 });
-const IDS = [...'abcdefgh'].map(c => 'b5' + c), FIRST = [0, 4, 2, 6, 1, 5], AX = 0, AZ = 40, TOP = 13.6;
+const TU = Object.assign(O.tune, { safe: 5.2, last: [2, 3, 3], lastGap: 1.1, lastR: 10.5, guard: 3.4, cry: [13, 11, 9.5], cryWind: 2.6, grab: [3.8, 3.2, 2.8], grabWind: 1.2, grabR: 1.9, ease: 1.6, easeAt: 3, gather: 4.2, dawn: 8.6 });
+const IDS = [...'abcdefgh'].map(c => 'b5' + c), FIRST = [0, 4, 2, 6, 1, 5], AX = 0, AZ = 40, TOP = 11;
 const lampsOn = () => IDS.reduce((n, id) => n + (FI.is(id) ? 1 : 0), 0); O.lampsOn = lampsOn; O.gift = () => min(6, FI.count() / 3 | 0);
 const CRY = ['「好冷……」', '「有人嗎……」', '「我想回家。」', '「娘，這裡好黑啊。」', '「我想回家看看，門口的桃花。」'], CALM = ['「……是燈嗎？」', '「看得見了。」', '「原來你也在這裡。」', '「我記得我叫什麼了。」', '「灶上還溫著粥吧。」', '「桃花……該開了。」', '「不冷了。」', '「……」'];
 
 // ================= 這一段的進行 =================
 let Q = null; O.spirit = () => Q; const wantStage = T => T && T.F.dun.id === 'wangu' && T.F.f === 2 && T.done.has('b5') && !T.won;
 const K = T => T.keep.wb = T.keep.wb && typeof T.keep.wb === 'object' ? T.keep.wb : { n: 0 };
-function start(T) { const n = O.gift(); Q = { st: 'gather', t: 0, cry: null, cT: 7, gT: 4, hands: [], n0: n, was: 0, m: 0, line: 0, fade: 0, seen: false }; snd('wail', T.s.x, T.s.z + AZ, 1); XX.ui.banner && XX.ui.banner('萬魂幡靈', '牠們不是來打你的，只是太黑了'); }
+function start(T) { const n = O.gift(); Q = { st: 'gather', t: 0, cry: null, cT: 3.2, gT: 4, last: -1, hands: [], n0: n, was: 0, m: 0, line: 0, fade: 0, seen: false }; snd('wail', T.s.x, T.s.z + AZ, 1); XX.ui.banner && XX.ui.banner('萬魂幡靈', '牠們不是來打你的，只是太黑了'); }
 const lampAt = id => FI.get(id), near = (x, z, r) => IDS.some(id => { const f = lampAt(id); return f && FI.is(id) && hyp(f.x - x, f.z - z) < r; });
 function stop() { if (Q) for (const h of Q.hands) h.dead = true; Q = null; }
 function tick(dt, T) {
@@ -23,11 +24,12 @@ function tick(dt, T) {
   const cx = T.s.x + AX, cz = T.s.z + AZ, dif = T.dif, n = lampsOn(); Q.t += dt; Q.m += (n / 8 * .75 - Q.m) * min(1, dt * .8);
   if (Q.st === 'gather') { Q.fade = sst(0, 3.4, Q.t); Q.gifts = Q.gifts || 0; if (Q.gifts < Q.n0 && Q.t > 1.4 + Q.gifts * .38) { FI.set(IDS[FIRST[Q.gifts++]], true); if (Q.gifts === 1) toast('一路上點的燈，照到這裡來了。'); } if (Q.t > TU.gather && Q.gifts >= Q.n0) { Q.st = 'cry'; Q.t = 0; hint('spirit', '別打。把祭壇一圈的八盞燈都點起來。'); } return; }
   if (Q.st === 'cry') {
-    if (n !== Q.was) { if (n > Q.was && Q.seen) { toast(CALM[clamp(n - 1, 0, 7)]); snd('calm', cx, cz, .5 + n * .06); } Q.was = n; } Q.seen = true;
-    if (n >= 8) { Q.st = 'dawn'; Q.t = 0; if (Q.cry) Q.cry = null; for (const h of Q.hands) h.back = .001; FI.warmTo(1, 7); snd('dawn', cx, cz); shake(.12, cx, cz); return; }
+    if (n !== Q.was) { if (n >= 8) Q.cT = min(Q.cT, 1.6); if (n > Q.was && Q.seen) { toast(CALM[clamp(n - 1, 0, 7)]); snd('calm', cx, cz, .5 + n * .06); } Q.was = n; } Q.seen = true;
+    if (n >= 8 && Q.last < 0) { Q.last = K(T).n >= TU.easeAt ? 1 : TU.last[dif]; Q.cT = min(Q.cT, 1.6); toast('八盞都亮了。牠們還要再哭幾聲，別讓燈滅。'); }
+    if (n >= 8 && Q.last === 0 && !Q.cry) { Q.st = 'dawn'; Q.t = 0; if (Q.cry) Q.cry = null; for (const h of Q.hands) h.back = .001; FI.warmTo(1, 7); snd('dawn', cx, cz); shake(.12, cx, cz); return; }
     // 一聲哭，滅一盞燈
-    const ease = K(T).n >= TU.easeAt ? TU.ease : 1; if (!Q.cry) { if ((Q.cT -= dt) <= 0 && n > 0) { const L = IDS.filter(id => FI.is(id)), far = L.filter(id => { const f = lampAt(id); return hyp(f.x - P.x, f.z - P.z) > TU.guard; }), id = (far.length ? far : L)[rnd() * (far.length || L.length) | 0], f = lampAt(id); Q.cry = { id, f, t: 0 }; toast(CRY[Q.line++ % CRY.length]); snd('wail', f.x, f.z, 1.05 - n * .09); hint('cry', '冷風纏住了一盞燈。站到它旁邊，就護得住。'); } else if (Q.cT <= 0) Q.cT = 1; }
-    else { const c = Q.cry; c.t += dt; if (rnd() < dt * 24) mote(c.f.x + (rnd() - .5) * 1.4, c.f.y + rnd() * 1.2, c.f.z + (rnd() - .5) * 1.4, 0, .9, 0, [.45, .82, 1], .05, 5, .8); if (!FI.is(c.id)) { Q.cry = null; Q.cT = 4; } else if (c.t >= TU.cryWind) { if (hyp(c.f.x - P.x, c.f.z - P.z) <= TU.guard && Math.abs(P.y - T.s.y) < 40) { toast('你擋在風前面。燈晃了一下，沒有滅。'); burst(c.f.x, c.f.y, c.f.z, .9, 'fire', .7); snd('hold', c.f.x, c.f.z); O.stat.held++; } else { FI.set(c.id, false); snd('puff', c.f.x, c.f.z); O.stat.out++; } Q.cry = null; Q.cT = TU.cry[dif] * ease * (.9 + rnd() * .2); } }
+    const ease = K(T).n >= TU.easeAt ? TU.ease : 1; if (!Q.cry) { if ((Q.cT -= dt) <= 0 && n > 0) { const L = IDS.filter(id => FI.is(id)), far = L.filter(id => { const f = lampAt(id), d = hyp(f.x - P.x, f.z - P.z); return d > TU.guard && (n < 8 || d < TU.lastR); }), id = (far.length ? far : L)[rnd() * (far.length || L.length) | 0], f = lampAt(id); Q.cry = { id, f, t: 0 }; toast(CRY[Q.line++ % CRY.length]); snd('wail', f.x, f.z, 1.05 - n * .09); hint('cry', '冷風纏住了一盞燈。站到它旁邊，就護得住。'); } else if (Q.cT <= 0) Q.cT = 1; }
+    else { const c = Q.cry; c.t += dt; if (rnd() < dt * 24) mote(c.f.x + (rnd() - .5) * 1.4, c.f.y + rnd() * 1.2, c.f.z + (rnd() - .5) * 1.4, 0, .9, 0, [.45, .82, 1], .05, 5, .8); if (!FI.is(c.id)) { Q.cry = null; Q.cT = 4; } else if (c.t >= TU.cryWind) { if (hyp(c.f.x - P.x, c.f.z - P.z) <= TU.guard && Math.abs(P.y - T.s.y) < 40) { toast('你擋在風前面。燈晃了一下，沒有滅。'); burst(c.f.x, c.f.y, c.f.z, .9, 'fire', .7); snd('hold', c.f.x, c.f.z); O.stat.held++; if (n >= 8 && Q.last > 0) Q.last--; } else { FI.set(c.id, false); snd('puff', c.f.x, c.f.z); O.stat.out++; } Q.cry = null; Q.cT = Q.last > 0 && lampsOn() >= 8 ? TU.lastGap : TU.cry[dif] * ease * (.9 + rnd() * .2); } }
     // 黑的地方伸手來抓
     if ((Q.gT -= dt) <= 0) { Q.gT = TU.grab[dif] * (K(T).n >= TU.easeAt ? 1.25 : 1) * (.9 + rnd() * .25); if (!near(P.x, P.z, TU.safe)) { const N = 1 + (dif > 0 && n > 3 ? 1 : 0); for (let i = 0; i < N; i++) { const a = rnd() * TAU, r = i ? 3 + rnd() * 1.5 : 0; reach(T, P.x + sin(a) * r, P.z + cos(a) * r); } } }
   }
@@ -46,17 +48,17 @@ void main(){vec3 c=aI.xyz,p;vQ=aQ;vK=aK;vS=aI.w;if(aK.x>1.5&&aK.x<6.5){p=c+vec3(
 const SFS = COM + `in vec2 vQ;flat in vec4 vK;in vec3 vW;flat in float vS;out vec4 o;
 float el(vec2 p,vec2 r){return (length(p/r)-1.)*min(r.x,r.y);}
 vec4 face(vec2 q,float a,float m,float s){q.y*=1.32;float k=h1(s),old=step(.62,k),kid=step(k,.22),w=mix(.60,.70,kid)+.05*h1(s+3.),aa=fwidth(q.x)*1.5+.004;vec2 p=q;p.x*=1.+.16*smoothstep(0.,-1.,p.y)*(1.-kid);
- float hd=el(p-vec2(0.,.02),vec2(w,mix(.92,.80,kid))),hair=el(q-vec2(0.,.20),vec2(w+.13,mix(.92,.78,kid)));float bun=min(el(q-vec2(0.,1.12),vec2(.20,.17)),1.);if(k>.40&&k<.62)hair=min(hair,bun);if(kid>.5)hair=min(hair,min(el(q-vec2(.42,.92),vec2(.17)),el(q-vec2(-.42,.92),vec2(.17))));
+ float hd=el(p-vec2(0.,.02),vec2(w,mix(.92,.80,kid))),hair=el(q-vec2(0.,.20),vec2(w+.17,mix(.98,.84,kid))-.02*sin(q.x*30.)*step(.3,q.y));float bun=min(el(q-vec2(0.,1.12),vec2(.20,.17)),1.);if(k>.40&&k<.62)hair=min(hair,bun);if(kid>.5)hair=min(hair,min(el(q-vec2(.42,.92),vec2(.17)),el(q-vec2(-.42,.92),vec2(.17))));
  float line=smoothstep(.0,.10,-hd+.0)*smoothstep(-.05,.35,p.y-.44-.10*cos(p.x*4.));float fc=1.-smoothstep(-aa,aa,hd),hr=1.-smoothstep(-aa,aa+.05,hair);
  float ay=abs(q.x),es=mix(.255,.265,kid),lid=.09+(1.-m)*(.05-.16*(ay-es));vec2 e=vec2(ay-es,q.y-lid);float open=mix(.062,.012,smoothstep(.15,.75,m)),eye=1.-smoothstep(0.,aa*1.4,el(e+vec2(0.,mix(0.,-.05,m)*(e.x*e.x*30.-.3)),vec2(.135,open)));
  float sock=exp(-dot(e/vec2(.23,.20),e/vec2(.23,.20))*1.6),brow=1.-smoothstep(.018,.018+aa*1.5,abs(q.y-.30-(1.-m)*(.10-.42*(ay-.16))+.9*(ay-.26)*(ay-.26))+.10*step(.40,ay)+.10*step(ay,.12));
- float mo=el(q-vec2(0.,-.42),vec2(mix(.115,.15,m),mix(.125,.012,smoothstep(.1,.7,m)))-0.),mb=q.x*q.x*mix(-1.2,1.1,m);float mouth=1.-smoothstep(0.,aa*1.4,m>.55?abs(q.y+.42-mb)-.012+step(.16,ay):mo);
+ float mo=el(q-vec2(0.,-.43-1.6*q.x*q.x*(1.-m)),vec2(mix(.10,.15,m),mix(.050,.012,smoothstep(.1,.7,m))+.022*sin(uTime*1.3+s*40.)*(1.-m))),mb=q.x*q.x*mix(-1.2,1.1,m);float mouth=1.-smoothstep(0.,aa*1.4,m>.55?abs(q.y+.42-mb)-.012+step(.16,ay):mo);
  float nose=exp(-pow((q.x-.05)*13.,2.))*smoothstep(-.20,-.10,q.y)*smoothstep(.18,-.10,q.y),chk=exp(-pow((ay-.36)*5.,2.)-pow((q.y+.18)*4.,2.));
- float beard=old*(1.-smoothstep(-aa,.06,el(q-vec2(0.,-.92),vec2(.26,.42))))*smoothstep(-.44,-.60,q.y+.05*sin(q.x*34.+s*9.));
+ float beard=old*(1.-smoothstep(-aa,.06,el(q-vec2(0.,-.74),vec2(.42-.30*smoothstep(-.62,-1.2,q.y),.46))))*smoothstep(-.40,-.56,q.y-.9*q.x*q.x+.03*sin(q.x*40.+s*9.));
  vec3 cold=vec3(.40,.50,.56),warm=vec3(1.02,.74,.47),sk=mix(cold,warm,m);float sh=.62+.38*smoothstep(-.9,.7,q.y+q.x*.45)-.42*sock*(1.-.6*m)+.12*chk*m;vec3 c=sk*sh;c*=1.-.40*nose;c=mix(c,sk*.10,max(eye*(1.-.35*m),mouth*.9));c=mix(c,sk*.28,brow*.8);
  float tear=(1.-m)*exp(-pow((ay-es-.03)*26.,2.))*smoothstep(-.45,.02,q.y)*step(q.y,.04)*(.5+.5*sin(q.y*22.+uTime*3.+s*20.));c+=cold*tear*.7;
- c=mix(c,mix(vec3(.10,.12,.15),vec3(.22,.13,.08),m),line*fc);c=mix(c,mix(vec3(.62,.70,.74),vec3(1.,.86,.66),m),beard);float al=max(fc,beard);c=mix(mix(vec3(.055,.068,.085),vec3(.16,.095,.06),m)+.05*sk*smoothstep(.1,-.02,abs(hair)),c,al);al=max(al,hr*.92);
- float dn=vnoise(q*2.3+vec2(s*17.,-uTime*.25));al*=smoothstep(-1.05,-.62+.4*dn,q.y+.25*(1.-abs(q.x)));return vec4(c,al*a);}
+ c=mix(c,mix(vec3(.10,.12,.15),vec3(.22,.13,.08),m),line*fc);c=mix(c,mix(vec3(.30,.37,.41),vec3(.80,.63,.44),m)*(.78+.22*sin(q.x*70.+q.y*9.)*smoothstep(-.5,-.7,q.y)),beard*.9);float al=max(fc,beard);c=mix(mix(vec3(.055,.068,.085),vec3(.16,.095,.06),m)*(1.+.9*sin(q.x*38.+q.y*6.)*.5)+.42*sk*smoothstep(.075,.0,abs(hair)),c,al);al=max(al,hr*.92);
+ float dn=vnoise(q*2.3+vec2(s*17.,-uTime*.25));al*=smoothstep(-1.12,-.80+.3*dn,q.y+.12*(1.-abs(q.x)));return vec4(c,al*a);}
 void main(){vec2 q=vQ;float k=vK.x,a=vK.y,b=vK.z,s=vK.w,r=length(q);o=vec4(0.);
  if(k<.5){vec4 f=face(q,1.,b,s);float d=smoothstep(a*1.25-.25,a*1.25,vnoise(q*3.1+s*11.)*.7+.3*(q.y*.5+.5));f.a*=1.-d;vec3 g=mix(vec3(.10,.17,.21),vec3(.42,.24,.10),b)*exp(-r*r*2.4)*.55*a;o=vec4(f.rgb*f.a*1.15+g*(1.-f.a),f.a);}
  else if(k<1.5){float g=exp(-r*r*7.)*(1.-smoothstep(.8,1.,r)),c=1.-smoothstep(.05,.16,r);vec3 h=mix(vec3(.75,1.,.52),vec3(1.,.72,.34),b);o=vec4(h*(g*.75+c*2.4)*a,0.);}
@@ -92,7 +94,7 @@ function init() { ps = program(SVS, SFS, 'wbSoul'); pr = program(RVS, RFS, 'wbCl
   vs = gl.createVertexArray(); gl.bindVertexArray(vs); attr(0, q, 2, 8, 0); attr(1, bs, 4, 32, 0, 1); attr(2, bs, 4, 32, 16, 1); vr = gl.createVertexArray(); gl.bindVertexArray(vr); attr(0, g, 2, 8, 0); for (let i = 0; i < 3; i++) attr(1 + i, br, 4, 48, i * 16, 1); gl.bindVertexArray(null); }
 function decals(now) { const D = O.show.decals; for (let i = D.length - 1; i >= 0; i--) { const d = D[i], u = clamp((now - d.t0) / (d.t1 - d.t0), 0, 1); if (d.dead || now > d.t1 + .06) { D.splice(i, 1); continue; }
   if (d.kind === 'ring') sp(d.x, d.y + .08, d.z, d.r1, 2, max(.02, u), d.r0 / d.r1, 0); else if (d.kind === 'shadow') { const k = u * u * (3 - 2 * u); sp(lerp(d.x, d.x1, k), d.y + .07, lerp(d.z, d.z1, k), d.r * (.55 + .45 * u), 3, .35 + .65 * u, u, 0); } else sp(d.x, d.y + .07, d.z, d.r, 4, .25 + .75 * u, 0, i); } }
-function flies(s, k, now, q) { const n = q ? 46 : 110; for (let i = 0; i < n; i++) { const a = H(i) * TAU + now * (.03 + .05 * H(i + 7)), R = 1.5 + 13 * Math.sqrt(H(i + 40)), u = (H(i + 80) + now * (.018 + .02 * H(i + 90))) % 1, y = .4 + u * 17, w = R * (1 - .65 * sst(.55, 1, u)); sp(s.x + AX + sin(a) * w + sin(now * .7 + i) * .4, s.y - 5.6 + y, s.z + AZ + cos(a) * w + cos(now * .6 + i * 2) * .4, .085 + .05 * H(i + 5), 1, k * sst(0, .08, u) * (1 - sst(.85, 1, u)) * (.45 + .55 * sin(now * (1.2 + H(i)) + i * 9) ** 2), .25 + .75 * H(i + 60), 0); } }
+function flies(s, k, now, q) { const n = q ? 70 : 180; for (let i = 0; i < n; i++) { const a = H(i) * TAU + now * (.03 + .05 * H(i + 7)), R = 1.5 + 13 * Math.sqrt(H(i + 40)), u = (H(i + 80) + now * (.018 + .02 * H(i + 90))) % 1, y = .4 + u * 17, w = R * (1 - .65 * sst(.55, 1, u)); sp(s.x + AX + sin(a) * w + sin(now * .7 + i) * .4, s.y - 5.6 + y, s.z + AZ + cos(a) * w + cos(now * .6 + i * 2) * .4, .15 + .13 * H(i + 5), 1, 1.5 * k * sst(0, .08, u) * (1 - sst(.85, 1, u)) * (.45 + .55 * sin(now * (1.2 + H(i)) + i * 9) ** 2), .25 + .75 * H(i + 60), 0); } }
 function fill() {
   ns = nr = 0; const s = MD.live, T = MD.run; if (!s || !T || T.s !== s) return; const now = XX.enemySys.net.now(), q = S.q === 'low'; decals(now); if (!Q) return; const gx = s.x + AX, gz = s.z + AZ, gy = s.y - 5.6, cam = S.cam.pos, dawn = Q.st === 'dawn' ? sst(3.6, TU.dawn + .4, Q.t) : Q.st === 'gone' ? 1 : 0, m = Q.st === 'dawn' ? max(Q.m, sst(0, 2.6, Q.t)) : Q.m, A = Q.fade * (1 - dawn), t = now;
   if (dawn > 0) flies(s, dawn, now, q);
@@ -100,13 +102,13 @@ function fill() {
   if (Q.st === 'cry' || Q.st === 'gather') for (const id of IDS) { const f = lampAt(id); if (f && f.k > .05) sp(f.x, MD.ground(f.x, f.z) + .06, f.z, TU.safe, 5, f.k, 0, 0); } if (Q.cry) { const f = Q.cry.f; sp(f.x, MD.ground(f.x, f.z) + .07, f.z, TU.guard, 6, 1, 0, 0); }
   if (A > .004) {
     const ax = gx, az = gz + 1.5, ty = gy + TOP, dx = cam[0] - ax, dz = cam[2] - az, l = hyp(dx, dz) || 1, rx = dz / l, rz = -dx / l, fx0 = dx / l, fz0 = dz / l;
-    rb(ax, ty, az, 3.5, ax, ty - 11.2, az, 0, .3, A, m);      // 幡面
-    for (let i = 0; i < (q ? 6 : 12); i++) { const k = (i % 2 ? 1 : -1), u = H(i + 3), w = 3.3 + u * .4; rb(ax + rx * k * w * (i < 4 ? 1 : u), ty - (i < 4 ? 0 : .1), az + rz * k * w * (i < 4 ? 1 : u), .22 + .22 * H(i), ax + rx * k * (4 + 5.5 * H(i + 20)) + fx0 * (H(i + 9) - .5) * 6, ty - 5 - 6.5 * H(i + 30), az + rz * k * (4 + 5.5 * H(i + 20)) + fz0 * (H(i + 9) - .5) * 6, 2, H(i + 50), A, m); }
+    rb(ax, ty, az, 3.5, ax, ty - 9.4, az, 0, .3, A, m);      // 幡面
+    for (let i = 0; i < (q ? 6 : 12); i++) { const k = (i % 2 ? 1 : -1), u = H(i + 3), w = 3.3 + u * .4; rb(ax + rx * k * w * (i < 4 ? 1 : u), ty - (i < 4 ? 0 : .1), az + rz * k * w * (i < 4 ? 1 : u), .22 + .22 * H(i), ax + rx * k * (4 + 5.5 * H(i + 20)) + fx0 * (H(i + 9) - .5) * 6, ty - 3.6 - 5.4 * H(i + 30), az + rz * k * (4 + 5.5 * H(i + 20)) + fz0 * (H(i + 9) - .5) * 6, 2, H(i + 50), A, m); }
     // 洞頂垂下來的手：平時只是伸著，不碰人
-    const nh = q ? 5 : 10; for (let i = 0; i < nh; i++) { const a = i / nh * TAU + .4 + t * .015, R = 6.5 + 5.5 * H(i + 13), ln = (3.4 + 3.2 * H(i + 21)) * (.86 + .14 * sin(t * .5 + i * 2)) * (1 - .75 * m); rb(gx + sin(a) * R * .8, gy + 17.5, gz + cos(a) * R * .8, .62, gx + sin(a) * R, gy + 14.6 - ln, gz + cos(a) * R, 1, H(i + 31), A * .9 * (1 - m * .6), m); }
+    const nh = q ? 5 : 10; for (let i = 0; i < nh; i++) { const a = i / nh * TAU + .4 + t * .015, R = 6.5 + 5.5 * H(i + 13), ln = (3.4 + 3.2 * H(i + 21)) * (.86 + .14 * sin(t * .5 + i * 2)) * (1 - .75 * m); rb(gx + sin(a) * R * .8, gy + 16.5, gz + cos(a) * R * .8, .62, gx + sin(a) * R, gy + 13.2 - ln, gz + cos(a) * R, 1, H(i + 31), A * .9 * (1 - m * .6), m); }
     // 幡上的臉，與繞著幡飄的臉
-    const big = 1.30 + .03 * sin(t * .6); sp(ax + fx0 * .35, ty - 3.1 + .1 * sin(t * .5), az + fz0 * .35, big, 0, A, m, .81); for (let i = 0; i < (q ? 12 : 22); i++) { const col = i % 4 - 1.5, row = i / 4 | 0, u = H(i + 200), x = col * 1.62 + (u - .5) * .7, y = 5.15 + row * 1.12 + (H(i + 210) - .5) * .5; sp(ax + rx * x + fx0 * .45, ty - y + .08 * sin(t * .8 + i), az + rz * x + fz0 * .45, .40 + .16 * H(i + 220), 0, A * sst(0, 1, (Q.fade * 2.2 - H(i + 230))) * (.80 + .2 * sin(t * .4 + i * 1.7)), clamp(m * 1.3 - .3 * H(i + 240), 0, 1), H(i + 250)); }
-    const no = q ? 22 : 64; for (let i = 0; i < no; i++) { const a = H(i + 300) * TAU + t * (.05 + .05 * H(i + 310)) * (i % 2 ? 1 : -1), R = 5.2 + 6.6 * H(i + 320), y = 6.6 + 8.8 * H(i + 330) + .35 * sin(t * .4 + i); sp(gx + sin(a) * R, gy + y, gz + cos(a) * R, .32 + .34 * H(i + 340) ** 2, 0, A * sst(0, 1, Q.fade * 2 - H(i + 350)) * .85, clamp(m * 1.35 - .35 * H(i + 360), 0, 1), H(i + 370)); }
+    const big = 1.30 + .03 * sin(t * .6); sp(ax + fx0 * .35, ty - 2.75 + .1 * sin(t * .5), az + fz0 * .35, big, 0, A, m, .92); for (let i = 0; i < (q ? 12 : 22); i++) { const col = i % 4 - 1.5, row = i / 4 | 0, u = H(i + 200), x = col * 1.62 + (u - .5) * .7, y = 4.75 + row * .88 + (H(i + 210) - .5) * .5; sp(ax + rx * x + fx0 * .45, ty - y + .08 * sin(t * .8 + i), az + rz * x + fz0 * .45, .40 + .16 * H(i + 220), 0, A * sst(0, 1, (Q.fade * 2.2 - H(i + 230))) * (.80 + .2 * sin(t * .4 + i * 1.7)), clamp(m * 1.3 - .3 * H(i + 240), 0, 1), H(i + 250)); }
+    const no = q ? 22 : 64; for (let i = 0; i < no; i++) { const a = H(i + 300) * TAU + t * (.05 + .05 * H(i + 310)) * (i % 2 ? 1 : -1), R = 5.2 + 6.6 * H(i + 320), y = 4.9 + 8.2 * H(i + 330) + .35 * sin(t * .4 + i); sp(gx + sin(a) * R, gy + y, gz + cos(a) * R, .32 + .34 * H(i + 340) ** 2, 0, A * sst(0, 1, Q.fade * 2 - H(i + 350)) * .85, clamp(m * 1.35 - .35 * H(i + 360), 0, 1), H(i + 370)); }
     if (Q.cry) { const f = Q.cry.f, k = min(1, Q.cry.t * 1.6); for (let i = 0; i < 3; i++) rb(ax, ty - 3.6, az, .7 + .4 * i, lerp(ax, f.x, k), lerp(ty - 3.6, f.y + .2, k), lerp(az, f.z, k), 3, .2 + i * .27, 1.1, 0); }
   }
   for (const h of Q.hands) { const u = h.back ? 1 - h.back : sst(0, h.w, h.t) * .82 + .18 * sst(h.w * .86, h.w, h.t), y0 = gy + 17, y1 = lerp(y0 - 2, h.y + .55, u); rb(h.x + sin(h.a) * 3.4, y0, h.z + cos(h.a) * 3.4, .92, h.x, y1, h.z, 1, h.s, min(1, h.t * 4) * (h.back ? 1 - h.back : 1), 0); }
@@ -118,7 +120,7 @@ function draw() {
   if (ns) { gl.bindBuffer(gl.ARRAY_BUFFER, bs); gl.bufferSubData(gl.ARRAY_BUFFER, 0, IS, 0, ns * 8); gl.useProgram(ps); setCommon(ps); gl.bindVertexArray(vs); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, ns); stats.draws++; if (stats.tris != null) stats.tris += ns * 2; }
   gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
 }
-draw.label = 'wbBoss:draw';
+draw.label = 'wbBoss:draw'; draw.modi = true;
 
 // ================= 聲音 =================
 const NB = {}, noise = sec => { const k = sec + '@' + AC.sampleRate; if (NB[k]) return NB[k]; const b = AC.createBuffer(1, AC.sampleRate * sec | 0, AC.sampleRate), c = b.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = rnd() * 2 - 1; return NB[k] = b; };
@@ -148,7 +150,7 @@ XX.onReady(() => {
   XX.drawFx.push(draw); const F = MD.floor('wangu', 2), F0 = F.fire || {}, can0 = F0.can, st0 = F.status; let lastDeath = 0;
   MD.floor('wangu', 2, {
     fire: Object.assign({}, F0, { can: (f, T) => IDS.includes(f.id) ? !!(Q && Q.st === 'cry') : !can0 || can0(f, T) }),
-    status: T => Q && (Q.st === 'cry' || Q.st === 'gather') ? '八盞燈・亮著 ' + lampsOn() + ' 盞' + (Q.cry ? '（有一盞快熄了）' : '') : Q && Q.st === 'dawn' ? '天亮了' : wantStage(T) ? '回到祭壇去' : T.bossOn && T.bossOn.type === 'wb_titan' ? T.bossOn.knT > 0 ? '他跪下了，打胸口' : '打碎兩邊的膝盤' : T.bossOn && T.bossOn.type === 'wb_whip' ? '把兩個人拉開來打' : st0 ? st0(T) : '',
+    status: T => Q && (Q.st === 'cry' || Q.st === 'gather') ? lampsOn() >= 8 ? Q.cry ? '風來了，去護那盞燈' : '守住八盞燈' : '點起八盞燈・亮著 ' + lampsOn() + ' 盞' + (Q.cry ? '，有一盞快熄了' : '') : Q && Q.st === 'dawn' ? '天亮了' : wantStage(T) ? '回到祭壇去' : T.bossOn && T.bossOn.type === 'wb_titan' ? T.bossOn.knT > 0 ? '他跪下了，打胸口' : '打碎兩邊的膝盤' : T.bossOn && T.bossOn.type === 'wb_whip' ? '把兩個人拉開來打' : st0 ? st0(T) : '',
     tick: (dt, T) => { hands(dt, T); tick(dt, T); ambient(dt, T); }, enter: () => { stop(); O.stat = { grabs: 0, caught: 0, out: 0, held: 0 }; }, leave: stop, bossDown: (e, T) => { if (T.won && !Q) T.wbLit = 0; },
     fall: (T, why) => { if (why !== 'dead') return; if (Q && Q.st !== 'gone' && T.t !== lastDeath) { lastDeath = T.t; const k = K(T); k.n = Math.min(99, (k.n | 0) + 1); if (k.n === TU.easeAt) toast('哭聲好像也累了，隔得久了一些。'); } stop(); for (const id of IDS) if (FI.is(id)) FI.set(id, false, { quick: true }); T.wbWait = 0; }
   });
