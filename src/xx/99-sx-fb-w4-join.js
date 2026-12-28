@@ -25,14 +25,3 @@ function tick(dt, run) {
 }
 XX.onReady(() => MD.floor('wangu', 2, { tick, leave() { L = null; } }), 'wangu:join');
 W.join = { get waiting() { return L ? L.length : 0; } };
-
-// ================= 落在後面的人 =================
-// 追你的人卡在別的廳、五秒走不動、你又看不見他：沿著他要走的路往前帶，停在離你約十四公尺、你看不見的地方。不然那一廳永遠清不完
-{ const ST = new WeakMap(); let t = 0; W.join = Object.assign(W.join || {}, { brought: 0 });
-  const bring = e => { const g = MD.live.grid, D = MD.path.field(P.x, P.z, P); if (!g || !D) return false; const n = g.n; let i = Math.floor(e.x - g.x0), j = Math.floor(e.z - g.z0), k = j * n + i;
-    if (!(D[k] < 65535)) { let b = -1, bd = 1e9; for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) { const x = i + a, z = j + c, m = z * n + x; if (x < 0 || z < 0 || x >= n || z >= n || D[m] === 65535) continue; const d = a * a + c * c; if (d < bd) { bd = d; b = m; } } if (b < 0) return false; k = b; }
-    let last = k; for (let s = 0; s < 400 && D[k] > 140; s++) { i = k % n; j = k / n | 0; let b = -1, bd = D[k]; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const m = (j + c) * n + i + a; if (D[m] < bd) { bd = D[m]; b = m; } } if (b < 0) break; k = b; const x = g.x0 + k % n + .5, z = g.z0 + (k / n | 0) + .5, y = MD.ground(x, z); if (g.C[k] > 1 && !MD.clear(P.x, P.y + 1.6, P.z, x, y + 1.2, z)) last = k; }
-    const x = g.x0 + last % n + .5, z = g.z0 + (last / n | 0) + .5; if (Math.hypot(x - e.x, z - e.z) < 1.5) return false; e.x = e.gx = x; e.z = e.gz = z; e.y = MD.ground(x, z); e.mdT = 0; e.mdG = null; W.join.brought++; return true; };
-  const late = dt => { if (!MD.live || (t -= dt) > 0) return; t = 1; for (const e of XX.enemies) { if (!e.alive || !e.md || !e.aggro || e.state !== 'chase') continue; const q = ST.get(e) || { x: e.x, z: e.z, n: 0 }; ST.set(e, q); if (Math.hypot(e.x - q.x, e.z - q.z) > 1.5 || Math.hypot(e.x - P.x, e.z - P.z) < 12 || MD.clear(P.x, P.y + 1.6, P.z, e.x, e.y + 1.4, e.z)) { q.x = e.x; q.z = e.z; q.n = 0; } else if (++q.n >= 5) { q.n = 0; bring(e); } } };
-  XX.onReady(() => { for (const f of [1, 2]) MD.floor('wangu', f, { tick: late }); }, 'wangu:late');
-}
