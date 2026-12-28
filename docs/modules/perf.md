@@ -97,6 +97,7 @@ Stills: `tools/look.mjs --quality ultra` draws exactly this level (nothing sets 
 
 Helpers (`src/engine.html`, all three false / unchanged at 自動, 低, 中, 高):
 
+- `GQ` (04-gq.js, [graphics-rows.md](graphics-rows.md)): grass, leaves, water and materials may have a level of their own. In those modules `GQ.q(g)`, `GQ.u(g)`, `GQ.l(g)`, `GQ.k(g, v)` stand for the `qName`, `ultra()`, `AQ.lvl` and factors named on this page.
 - `XX.ultraBig()`: 極 on a desktop or laptop (no phone or tablet in the user agent, textures of 8192 px or more, not less than 8 GB of memory where the browser tells `navigator.deviceMemory`). Only this allows the 1024 px tiles, the 1536 px leaf atlas, `LEVELS.max` and the 520 MB of city meshes. A phone at 極 gets the distances, not the memory.
 - `XX.aniso(n)`: anisotropy n, at 極 16 or what the device offers.
 - `XM_FAR` (06-matlib): 2 at `uXmQ` 3, else 1.

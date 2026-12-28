@@ -5,7 +5,16 @@ const XX = window.XX, XT = window.XT_SRC;
 if (!XX || !XT || !window.XT_CLIFF || !XX.mat) return;
 const Cfg = XX.cliff = { on: true, skin: true, plants: true, stats: { chunks: 0, tris: 0, drawn: 0, built: 0, ms: 0, queue: 0 }, worlds: [] };
 const TIER = { med: { split: [0, 25, 72], cap: 260 }, high: { split: [18, 45, 114], cap: 420 }, ultra: { split: [62, 160, 380], cap: 1800 } };   // distance below which lod 1 → 0, 2 → 1, 3 → 2
-const active = () => Cfg.on && XX.game && qName !== 'low' && !XX.mat.stats.bad;
+const wanted = () => Cfg.on && XX.game && GQ.q('mat') !== 'low' && !XX.mat.stats.bad, tq = () => qName === 'low' ? 'med' : qName;      // 物件材質 (04-gq.js) decides whether; how far the fine rock reaches stays with 畫質
+// 物件材質 raised in play by its own row: the ground stays as it was until the programs are compiled and the rock of this world is prepared, a few ms per frame. (A change of 畫質 goes straight there, as before.)
+let hot = false; const L8 = []; Cfg.late = [];   // late: more [vertex, fragment] sources to wait for (32-stones.js)
+let prep = null;
+function soon() {
+  if (!L8.length) L8.push(progLate(XT.TER_VS, XT.TER_FS(false)), progLate(SK_VS, SK_FS), progLate(XT.TER_VS, XT.TER_FS(true)), ...Cfg.late.map(f => progLate(...f()))); let ok = true; for (const f of L8) if (!f()) ok = false; const id = WO.low ? 1 : 0; if (id && !WO.ready) return false;
+  if (!worlds[id]) { if (software) return hot = ok; startWorker(); if (!prep || prep.id !== id) prep = { id, g: makeWorldG(id), f: -1 }; if (prep.f !== XX.frame) { prep.f = XX.frame; const t = performance.now(); while (performance.now() - t < 5) if (prep.g.next().done) { prep = null; break; } } return false; }
+  return hot = ok;
+}
+const active = () => wanted() && (hot || !GQ.soft('mat') || soon()); Cfg.live = active;
 
 // ------------------------------------------------------------------ programs
 const SK_VS = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aK;out vec3 vPos;out vec4 vN;out vec4 vK;void main(){vPos=aP;vN=aN;vK=aK;gl_Position=uVP*vec4(aP,1.);}`;
@@ -21,8 +30,8 @@ void main(){vec3 P=vPos,N=normalize(vN.xyz),V=normalize(uCam-P);float d=distance
  c=fog(c,P);if(!LOWW)c=mix(c,uXAMist,smoothstep(XW_CY+7.,XW_CY-10.,P.y+3.*vnoise(P.xz*.03)));o=vec4(c,1.);}`;
 const PR = {};
 const prog = (k, v, f) => PR[k] || (PR[k] = program(v, f, 'xt-' + k));
-(XX.warm = XX.warm || []).push(low => !low && active() ? [[XT.TER_VS, XT.TER_FS(false)], [SK_VS, SK_FS]] : []);   // [boot] compiled while the terrain is computed
-function warm() { if (!active()) return; prog('ter', XT.TER_VS, XT.TER_FS(false)); prog('skin', SK_VS, SK_FS); }
+(XX.warm = XX.warm || []).push(low => !GQ.bootLow('mat', low) && Cfg.on && XX.game ? [[XT.TER_VS, XT.TER_FS(false)], [SK_VS, SK_FS]] : []);   // [boot] compiled while the terrain is computed
+function warm() { if (!wanted()) return; hot = true; prog('ter', XT.TER_VS, XT.TER_FS(false)); prog('skin', SK_VS, SK_FS); }
 
 // ------------------------------------------------------------------ worlds
 const worlds = [null, null]; let worker = null, wBusy = 0, wFail = false;
@@ -93,7 +102,7 @@ function select() {   // once a frame: choose, request, upload
   if (cur && cur.f === XX.frame && cur.w === (WO.low ? 1 : 0) && !software) return cur.wo; frame++; const id = WO.low ? 1 : 0; let w = worlds[id];
   if (!w) { startWorker(); w = makeWorld(id); if (!w) return null; }
   for (let k = 0; k < 6 && ready.length; k++) { const [a, b, r, ms] = ready.shift(), c = a.map.get(b); if (c && c.st === 1) upload(c, r, ms); }
-  const T = TIER[qName] || TIER.high, sp = T.split, p = S.cam.pos, sync = !worker, t0 = performance.now();
+  const T = TIER[tq()] || TIER.high, sp = T.split, p = S.cam.pos, sync = !worker, t0 = performance.now();
   for (let pass = 0; pass < (sync ? 6 : 1); pass++) {
     w.list.length = 0; wants.length = 0; w.full = true; for (let z = 0; z < w.roots; z++) for (let x = 0; x < w.roots; x++) visit(w, 3, x, z, p, sp);
     if (!wants.length) break; wants.sort((a, b) => (b.l - a.l) || (a.d - b.d)); if (!sync) break;
@@ -137,7 +146,7 @@ window.XT_ground = function (lowW, refl) {
 };
 let dp = null;
 XX.drawShadow.push(function cliffShadow(c) {
-  if (c.low || !active() || !Cfg.skin || !cur || (qName === 'med' && c.i === 0)) return; const w = worlds[WO.low ? 1 : 0]; if (!w) return;
+  if (c.low || !active() || !Cfg.skin || !cur || (tq() === 'med' && c.i === 0)) return; const w = worlds[WO.low ? 1 : 0]; if (!w) return;
   dp = dp || XX.depthProg('layout(location=0) in vec3 aP;void main(){gl_Position=uVP*vec4(aP,1.);}', 'cliffShadow'); gl.useProgram(dp); setCommon(dp);
   for (const k of w.list) { const r = Math.hypot(k.s * .72, (k.y1 - k.y0) * .5); if (c.i < 2 && k.d > c.r * 1.6) continue; if (!c.vis(k.x0 + k.s / 2, (k.y0 + k.y1) / 2, k.z0 + k.s / 2, r)) continue; gl.bindVertexArray(k.vao); gl.drawElements(gl.TRIANGLES, k.n, k.ty, 0); stats.draws++; }
 });
@@ -155,8 +164,8 @@ XX.lateTick.push(function cliffCam() {
   if (!active() || !Cfg.skin) return; const c = S.cam.pos, P = S.player; if (!c || !P || air(c[0], c[1], c[2]) > .22) return;
   const tx = P.x, ty = P.y + 1.4, tz = P.z; for (let k = 1; k <= 12; k++) { const t = k / 12, x = c[0] + (tx - c[0]) * t, y = c[1] + (ty - c[1]) * t, z = c[2] + (tz - c[2]) * t; if (air(x, y, z) > .25) { c[0] = x; c[1] = y; c[2] = z; return; } }
 });
-XX.onReady(() => { if (!active()) return; const t = performance.now(); startWorker(); warm(); Cfg.stats.boot = [Math.round(performance.now() - t), 0]; }, 'cliff');
+XX.onReady(() => { if (!wanted()) return; const t = performance.now(); startWorker(); warm(); Cfg.stats.boot = [Math.round(performance.now() - t), 0]; }, 'cliff');
 // after every onReady callback: 40-arch.js and 44-townshade.js hand their triangles to XX.solid in theirs, and maskWorld() keeps the skin off them
 XX.on('ready', () => { if (!active()) return; const t = performance.now(), c = S.cam.pos, c0 = [c[0], c[1], c[2]]; makeWorld(0); if (worker) { c[0] = S.player.x; c[1] = S.player.y + 3; c[2] = S.player.z; select(); c[0] = c0[0]; c[1] = c0[1]; c[2] = c0[2]; }   /* the worker starts behind the loading screen */ if (Cfg.stats.boot) Cfg.stats.boot[1] = Math.round(performance.now() - t); });
-Cfg.flush = () => { const w = worlds[WO.low ? 1 : 0]; if (!w) return 0; for (let k = 0; k < 8; k++) { w.list.length = 0; wants.length = 0; frame++; const sp = (TIER[qName] || TIER.high).split; for (let z = 0; z < w.roots; z++) for (let x = 0; x < w.roots; x++) visit(w, 3, x, z, S.cam.pos, sp); const l = wants.filter(c => c.st === 0); if (!l.length) break; for (const c of l) build(w, c); } return w.list.length; };
+Cfg.flush = () => { const w = worlds[WO.low ? 1 : 0]; if (!w) return 0; for (let k = 0; k < 8; k++) { w.list.length = 0; wants.length = 0; frame++; const sp = (TIER[tq()] || TIER.high).split; for (let z = 0; z < w.roots; z++) for (let x = 0; x < w.roots; x++) visit(w, 3, x, z, S.cam.pos, sp); const l = wants.filter(c => c.st === 0); if (!l.length) break; for (const c of l) build(w, c); } return w.list.length; };
 Cfg.debug = () => Object.assign({}, Cfg.stats, { list: cur ? cur.wo.list.length : 0, map: cur ? cur.wo.map.size : 0, worker: !!worker });
