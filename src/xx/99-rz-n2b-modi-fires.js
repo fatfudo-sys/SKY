@@ -17,7 +17,7 @@ XX.onReady(() => { try { gpu(); } catch (e) { err('gpu', e); } }, 'modi:fires');
 // ================= 蓋的時候：每盞燈照得到哪裡 =================
 // 先把離壁距離抄成一張表，再從每一格往燈走過去；中間碰到石頭就暗下來（牆面自己那兩公尺不算，牆才照得亮）
 FI.build = function* (s) {
-  const L = s.fl.fires; if (!L || !L.length) return; const t0 = performance.now(), x0 = s.x - N / 2, z0 = s.z - N / 2, D = new Float32Array(N * N), H = new Float32Array(N * N);
+  s.fires = null; s.hand = null; const L = s.fl.fires; if (!L || !L.length) return; const t0 = performance.now(), x0 = s.x - N / 2, z0 = s.z - N / 2, D = new Float32Array(N * N), H = new Float32Array(N * N);
   for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const q = s.cv.at(x0 + i + .5, z0 + j + .5); D[j * N + i] = q.d; H[j * N + i] = q.h; } if (!(j & 7)) yield; }
   for (const b of s.blocks) if (typeof b[2] === 'number' && b[2] > .7) { const r = b[2] * .85; for (let j = Math.floor(b[1] - r - z0); j <= b[1] + r - z0; j++) for (let i = Math.floor(b[0] - r - x0); i <= b[0] + r - x0; i++) if (i >= 0 && j >= 0 && i < N && j < N && hyp(i + .5 + x0 - b[0], j + .5 + z0 - b[1]) < r) D[j * N + i] = Math.max(D[j * N + i], .7); }
   const dAt = (x, z) => { x = clamp(x - .5, 0, N - 1.001); z = clamp(z - .5, 0, N - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i; return lerp(lerp(D[k], D[k + 1], u), lerp(D[k + N], D[k + N + 1], u), v); };
@@ -62,11 +62,11 @@ FI.begin = function (run) {
 };
 FI.end = () => { if (busy) stop(); cur = null; FI.on = false; U.c.fill(0); U.h.fill(0); FI.warm = goalW = 0; };
 
-// 點燈的動作：站著 .8 秒。走開或挨打就斷
+// 點燈的動作：站著 .8 秒。走開或挨打就斷（身上的毒慢慢掉的那一點不算）
 FI.hold = .8;
 FI.kindle = function (id) { const f = find(id); if (!f || f.goal || busy) return false; busy = { f, t: 0, x: P.x, z: P.z, hp: XX.player.hp }; P.yaw = Math.atan2(f.x - P.x, f.z - P.z); try { XX.playClip && XX.playClip('interact', 1, { force: true }); } catch (e) { /* pose */ } return true; };
 const stop = () => { busy = null; };
-function act(dt) { const b = busy; if (!b) return; if (hyp(P.x - b.x, P.z - b.z) > .9 || XX.player.dead || XX.player.hp < b.hp - .5) { stop(); return; } b.t += dt; if (b.t >= FI.hold) { stop(); FI.set(b.f.id, true); const F = cur && cur.F; if (F && F.fire && F.fire.onLit) try { F.fire.onLit(b.f, cur); } catch (e) { err('onLit', e); } } }
+function act(dt) { const b = busy; if (!b) return; if (hyp(P.x - b.x, P.z - b.z) > .9 || XX.player.dead || XX.player.hp < b.hp - XX.player.hpMax * .04) { stop(); return; } b.t += dt; if (b.t >= FI.hold) { stop(); FI.set(b.f.id, true); const F = cur && cur.F; if (F && F.fire && F.fire.onLit) try { F.fire.onLit(b.f, cur); } catch (e) { err('onLit', e); } } }
 
 // ================= 每幀 =================
 const C0 = [2.25, 1.12, .40], C1 = [1.95, 1.44, .96]; const hp = [0, 0, 0];
