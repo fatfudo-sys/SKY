@@ -18,30 +18,28 @@ XX.onReady(function mzE1Foes() {
   E.reg('foes', {
     warm: ['mz_novice', 'mz_lantern', 'mz_blade', 'qz_blood_cultist', 'mz_hound', 'mz_houndlord'],
     groups: [
-      { id: 'h1', hall: 1, list: [['mz_novice', 4], ['mz_lantern', 1], ['qz_blood_cultist', 1]], at: [[-20.2, -25.2, PI], [-22.6, -24.2, PI], [-29.4, -34.6, .8], [-20.6, -34.4, -.6], [-25.2, -22.6, PI], [-17.4, -26.4, -1.6]] },
-      { id: 'h2', hall: 2, r: 10, list: [['mz_novice', 4], ['mz_blade', 2], ['mz_lantern', 1], ['qz_blood_cultist', 1]], at: [[-6.2, -9.6, -2], [-6.8, -3.4, -1.6], [5.8, -10.4, -1.6], [1.2, -14.2, -1.6], [-1.6, 2.6, -2.4], [6.6, -2.2, -1.9], [8.6, 3.2, -2.2], [3.8, 7.0, -2.4]] },
+      { id: 'h1', hall: 1, list: [['mz_novice', 4], ['mz_lantern', 1], ['qz_blood_cultist', 1]], at: [[-20.2, -25.2, PI], [-22.6, -24.2, PI], [-29.4, -34.6, .8], [-20.6, -34.4, -.6], [-25.2, -22.6, PI], [-17.4, -26.4, -1.6]], gap: .7, from: [[-10.5, -15.5], [-12, -16.5]], waves: [[['mz_novice', 5]]] },      // 聽見動靜，中庭那頭又跑來幾個
+      { id: 'h2', hall: 2, r: 10, list: [['mz_novice', 4], ['mz_blade', 2], ['mz_lantern', 1], ['qz_blood_cultist', 1]], at: [[-6.2, -9.6, -2], [-6.8, -3.4, -1.6], [5.8, -10.4, -1.6], [1.2, -14.2, -1.6], [-1.6, 2.6, -2.4], [6.6, -2.2, -1.9], [8.6, 3.2, -2.2], [3.8, 7.0, -2.4]], gap: .6, live: 12, from: [[21, -11], [-13, -17]], waves: [[['mz_novice', 4], ['mz_blade', 2]], [['mz_blade', 3], ['mz_seal', 1], ['mz_novice', 3]]] },
       { id: 'h3', hall: 3, asleep: true, near: 26, list: [['mz_hound', 4], ['mz_houndlord', 1]], at: [[36.6, -16.6, -PI / 2], [35.4, -9.6, -2.0], [30.2, -21.2, -.6], [31.8, -6.6, -2.6], [35.6, -13.2, -PI / 2]] }
     ],
     // ---- 進出：這一層借走召人的數目，離開還回去 ----
-    enter(run) { T = run; if (!old) old = { n: FK.tune.callN, c: FK.tune.cap }; FK.tune.callN = 0; FK.tune.cap = 99; lit = { 1: 1, 2: TU.dim, 3: TU.dim, 4: TU.dim }; for (const [i, g] of [[2, 'h2'], [3, 'h3'], [4, 'boss']]) if (run.done.has(g)) lit[i] = 1; glow(9); key(run); acts(); crowd(run); },
+    enter(run) { T = run; if (!old) old = { n: FK.tune.callN, c: FK.tune.cap }; FK.tune.callN = 0; FK.tune.cap = 99; lit = { 1: 1, 2: TU.dim, 3: TU.dim, 4: TU.dim }; for (const [i, g] of [[2, 'h2'], [3, 'h3'], [4, 'boss']]) if (run.done.has(g)) lit[i] = 1; glow(9); acts(); crowd(run); },
     leave() { if (old) { FK.tune.callN = old.n; FK.tune.cap = old.c; old = null; } T = null; if (LIFE) LIFE.deep = null; },
     tick(dt, run) {
       T = run; for (const e of XX.enemies) if (e.md && e.alive && e.type === 'mz_lantern' && e.called && !e.e1c) { e.e1c = 1; const n = TU.next[e.mdG0]; if (n && MD.wake(n)) { toast('燈亮了三下，下一廳的人都醒了。'); E.woke = n; } }
       const g = MD.group('h3'); if (g && g.st === 'up' && g.foes.some(e => e.alive && hyp(e.x - P.x, e.z - P.z) < TU.near)) MD.wake('h3');
       if (g) for (const e of g.foes) if (e.alive && e.T.mzBeast) { const w = e.wake === false && !e.aggro ? 1 : 0; if (e.e1lie == null) e.e1lie = w; e.e1lie += clamp(w - e.e1lie, -dt * 2.2, dt); }
-      glow(dt); if (E.keyM && !E.keyM.hide) { E.keyM.yaw = (XX.time || 0) * 1.1; E.keyM.y = E.keyY + sin((XX.time || 0) * 2) * .05; } if ((slow -= dt) < 0) { slow = .4; crowdTick(run); }
+      glow(dt); if ((slow -= dt) < 0) { slow = .4; crowdTick(run); }
     },
     wake(G) { if (lit) { const i = { h1: 1, h2: 2, h3: 3, boss: 4 }[G.id]; if (i) lit[i] = 1; } },
-    bossDown(e, run) { key(run); },
-    build(o) { E.keyM = o.mover({ x: 0, y: o.h(0, 29) + .95, z: 29, r: 1, far: 40, build(b) { const K = o.K, M = K.M; b.mat(M.BRONZE, [1.2, .92, .5], 1.2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = (i + 1) / 12 * TAU; b.beam([sin(a) * .13, .22 + cos(a) * .13, 0], [sin(c) * .13, .22 + cos(c) * .13, 0], .045, .045, { up: [0, 0, 1] }); } b.box(0, -.34, 0, .05, .44, .05, { skip: 0 }); b.box(.07, -.33, 0, .12, .05, .04, { skip: 0 }); b.box(.06, -.22, 0, .10, .05, .04, { skip: 0 }); } }); E.keyM.hide = true; E.keyY = E.keyM.y; }
   });
 
   // ---- 燈：沒醒的廳暗一半 ----
   function glow(dt) { if (!lit || !E.lamps) return; for (const i of [2, 3, 4]) for (const l of E.lamps[i] || []) { const k = l.k0 * lit[i]; if (l.k !== k) l.k += clamp(k - l.k, -dt * .7, dt * .7); } }
 
   // ================= 鑰匙、吊籠、八雙靴 =================
-  const has = () => !!MD.save(T && T.F.dun).key;
-  function key(run) { if (!E.keyM) return; const show = run.won && !has(); E.keyM.hide = !show; if (show && !run.e1k) { run.e1k = 1; MD.act({ id: 'e1_key', x: 0, z: 29, r: 2.4, prio: .9, label: '拾起鑰匙', can: () => !has(), onInteract() { if (has()) return; MD.note({ key: 1 }); E.keyM.hide = true; toast('是吊籠的鑰匙。井底的籠子可以開了。'); } }); } }
+  // 鑰匙放在首領的寶箱裡（e9-4）；舊的寫法記在 modi.key，也認
+  const has = v => !!(v || MD.save(T && T.F.dun)).key || !!(XX.townLife && XX.townLife.has && XX.townLife.has('mzKey')); MD.dungeon('well').liftOk = has;
   function acts() {
     const c = E.cagePos; MD.act({ id: 'e1_cage', x: c[0], z: c[1], r: 2.3, prio: .5, label: '吊籠', onInteract() {
       if (!has()) { talk('吊籠', '籠門鎖著，鎖孔磨得發亮。\n鑰匙應該在守門的人身上。'); return; } const v = MD.save(T.F.dun), D = T.F.dun, ch = []; for (const n of v.lamp) if (n !== T.F.f && MD.has(D.id, n)) ch.push({ label: '到第' + '〇一二三四五六七八九十'[n] + '層', act: () => { MD.lift(n); return null; } }); ch.push({ label: '升到井口', act: () => { MD.leave('吊籠把你送回了地面。'); return null; } }); talk('吊籠', ch.length > 1 ? '鎖開了。粗鍊繃得很直，等你說往哪裡去。' : '鎖開了。底下還沒有別的燈，它只認得上去的路。', ch);

@@ -22,7 +22,7 @@ const HOOKS = MD.HOOKS = ['build', 'enter', 'leave', 'tick', 'draw', 'drawFx', '
 MD.dungeon = (id, d) => { const D = MD.duns[id] || (MD.duns[id] = { id, floors: [], name: id }); if (d) { if (d.save && D.save) d = Object.assign({}, d); Object.assign(D, d); } return D; };
 MD.floor = (dun, f, part) => {
   const D = MD.dungeon(dun); let F = D.floors[f]; if (!F) { F = D.floors[f] = { dun: D, f, name: '第' + f + '層', H: {}, groups: [], doors: [], lamps: [], marks: {} }; for (const h of HOOKS) F.H[h] = []; }
-  if (part) for (const k in part) { const v = part[k]; if (HOOKS.includes(k)) F.H[k].push(v); else if (k === 'groups' || k === 'doors' || k === 'lamps') for (const g of v) { const i = F[k].findIndex(q => q.id === g.id); if (i >= 0) F[k][i] = Object.assign({}, F[k][i], g); else F[k].push(g); } else if (k === 'marks' || k === 'mood' || k === 'shell') F[k] = Object.assign({}, F[k], v); else F[k] = v; }      // 同一個 id 的組、門、燈：後寫的欄位蓋掉先寫的
+  if (part) for (const k in part) { const v = part[k]; if (HOOKS.includes(k)) F.H[k].push(v); else if (k === 'groups' || k === 'doors' || k === 'lamps') for (const g of v) { const i = F[k].findIndex(q => q.id === g.id); if (i >= 0) F[k][i] = Object.assign({}, F[k][i], g); else F[k].push(g); } else if (k === 'warm') F.warm = [...new Set([...(F.warm || []), ...v])]; else if (k === 'marks' || k === 'mood' || k === 'shell') F[k] = Object.assign({}, F[k], v); else F[k] = v; }      // 同一個 id 的組、門、燈：後寫的欄位蓋掉先寫的
   return F;
 };
 MD.has = (dun, f) => { const D = MD.duns[dun], F = D && D.floors[f]; return !!(F && F.halls); };

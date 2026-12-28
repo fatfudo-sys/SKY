@@ -26,7 +26,9 @@ function hum(on, k) {
 // ---- 潮 ----
 function phase(p) { if (T.phase === p) return; T.phase = p; if (p === 'bell') { T.n++; T.dry = false; E.ring(.16); say(T.n === 1 ? '鐘響了。池水要漲上來，往高處走。' : '鐘響了。往高處走。'); } XX.emit('e8Tide', p, T); }
 function tide(dt, run) {
-  const s = run.s, off = T.hold || run.won; if (off && T.phase === 'calm') { T.t = 0; T.level += (LOW - T.level) * Math.min(1, dt * 1.5); } else T.t += dt;
+  const s = run.s, O = XX.mzBoss, B = run.bossOn && O && O.tide; T.guide = !!(B && B.on && B.kind === 'low' && B.mode !== 'out');
+  if (B && (B.on || T.phase === 'calm')) { phase('calm'); T.t = 0; const to = LOW + (O.tune.low - LOW) * B.lo; T.level = B.on || T.level < to ? to : T.level + (to - T.level) * Math.min(1, dt * 3); T.k = clamp((T.level - LOW) / (TI.top - LOW), 0, 1); return; }      // 首領起身之後，鐘由她敲：水面跟著她的潮走，傷害也由她那邊算
+  const off = T.hold || run.won; if (off && T.phase === 'calm') { T.t = 0; T.level += (LOW - T.level) * Math.min(1, dt * 1.5); } else T.t += dt;
   const a = TI.every - TI.high - TI.bell, b = TI.every - TI.high; if (T.t >= TI.every) { T.t = 0; } const t = T.t; phase(t < a ? 'calm' : t < b ? 'bell' : 'high'); T.left = (t < a ? a : t < b ? b : TI.every) - t;
   if (T.phase === 'bell') T.level = LOW + (-.22 - LOW) * ss(a + .2, b, t); else if (T.phase === 'high') T.level = t < TI.every - 2.2 ? -.22 + (TI.top + .22) * ss(b, b + 1.3, t) : TI.top + (-.9 - TI.top) * ss(TI.every - 2.2, TI.every, t); else if (!off) T.level += (LOW - T.level) * (1 - Math.exp(-dt * 1.3));
   T.k = clamp((T.level - LOW) / (TI.top - LOW), 0, 1); const wy = s.y + T.level, me = P(), pl = XX.player; T.ht = (T.ht || 0) - dt;
@@ -37,7 +39,7 @@ function tide(dt, run) {
 E.tick = (dt, run) => {
   tide(dt, run); const f = 1 - Math.exp(-dt * 1.4), n = [1, 2, 3].filter(i => run.done.has('rite' + i)).length; W.level = T.level; W.tide = T.k; W.calm += ((run.won ? 1 : 0) - W.calm) * f * .5; for (let i = 0; i < 3; i++) W.rite[i] += ((run.done.has('rite' + (i + 1)) ? 0 : 1) - W.rite[i]) * f;
   const want = run.won ? .42 : [1, .90, .80, .72][n] + .25 * T.k; W.lamp += (want - W.lamp) * f; const fl = .95 + .05 * Math.sin(run.t * 5.1) * Math.sin(run.t * 3.3); if (E.fire) E.fire.bk = (.42 + .58 * W.lamp) * fl; if (E.slit) E.slit.bk = (.25 + .75 * W.lamp) * fl; if (E.bigLamp) { E.bigLamp.k = 1.1 * W.lamp * fl; E.bigLamp.h = 2.4 * (.5 + .5 * W.lamp); }
-  const g = T.phase === 'bell' || T.phase === 'high' ? 1 : 0, C = E.crowd; if (C) { C.glow += (g - C.glow) * f * 1.6; C.bow += (g - C.bow) * f; C.gone += ((run.won ? .7 : 0) - C.gone) * f * .3; const q = C.glow; for (const l of E.beacons || []) { l.k = l.isle ? .55 * q : .9; l.c = [1, .32 + .42 * q, .12 + .28 * q]; } }
+  const g = T.phase === 'bell' || T.phase === 'high' || T.guide ? 1 : 0, C = E.crowd; if (C) { C.glow += (g - C.glow) * f * 1.6; C.bow += (g - C.bow) * f; C.gone += ((run.won ? .7 : 0) - C.gone) * f * .3; const q = C.glow; for (const l of E.beacons || []) { l.k = l.isle ? .55 * q : .9; l.c = [1, .32 + .42 * q, .12 + .28 * q]; } }
   for (let i = 0; i < 3; i++) { const l = (E.altarL || [])[i]; if (l) l.k = .5 * (.25 + .75 * W.rite[i]); }
   T.hT = (T.hT || 0) - dt; if (T.hT <= 0) { T.hT = .5; hum(XX.state === 'play', T.k); }
 };
@@ -45,7 +47,7 @@ E.status = run => { if (run.won || run.bossOn) return ''; const n = [1, 2, 3].fi
 
 const at = i => { const [x, z] = E.p(E.altars[i], E.altR - 3); return { x: +x.toFixed(2), z: +z.toFixed(2), r: 6.4 }; }, q = { hpK: .62, atkK: .85 }, g = (k, n, o) => [k, n, Object.assign({}, q, o)], el = { rank: 3, hpK: .6, atkK: .85 };
 XX.onReady(() => {
-  const MD = XX.modi; if (!MD || !MD.has('well', 8)) return; const F = MD.floor('well', 8); MD.pool.tide = T; MD.pool.top = top; F.groups = F.groups.filter(G => G.id === 'boss');
+  const MD = XX.modi; if (!MD || !MD.has('well', 8)) return; const F = MD.floor('well', 8); MD.pool.tide = T; MD.pool.top = top; if (XX.mzBoss) XX.mzBoss.drawLow = false; F.groups = F.groups.filter(G => G.id === 'boss');
   MD.floor('well', 8, { status: E.status, warm: ['mz_blade', 'mz_seal', 'mz_refiner', 'mz_guard', 'mz_novice', 'mz_lantern', 'mz_banner', 'mz_shadow', 'mz_keeper', 'mz_hound'], groups: [
     { id: 'rite1', ...at(0), near: 14, live: 14, gap: .5, from: [[-26, -26], [26, -26]], list: [g('mz_blade', 5), g('mz_novice', 5), g('mz_seal', 2), g('mz_lantern', 2)], waves: [[g('mz_novice', 4), g('mz_blade', 4), g('mz_seal', 2), g('mz_refiner', 1), g('mz_banner', 1)]] },
     { id: 'rite2', ...at(1), near: 17, live: 18, gap: .45, after: 'rite1', from: [[26, 26], [26, -26]], list: [g('mz_blade', 6), g('mz_seal', 3), g('mz_refiner', 2), g('mz_keeper', 1), g('mz_hound', 4), g('mz_guard', 1, el), g('mz_novice', 1)], waves: [[g('mz_shadow', 4), g('mz_blade', 4), g('mz_seal', 2), g('mz_guard', 1, el), g('mz_banner', 1)]] },

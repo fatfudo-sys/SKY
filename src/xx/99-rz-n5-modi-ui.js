@@ -10,14 +10,14 @@ UI.door = function (dun, f, door) {
   const F = MD.floor(dun, f), D = F.dun, w = MD.why(dun, f, door), v = MD.save(D), at = v.at && v.at.out && !v.at.w && v.at.d === dun && v.at.f === f && v.at.door === door ? v.at : null, best = v.h[f], ch = [];
   if (at && !w) ch.push({ label: '接著上次走（' + DIF[at.dif].name + '）', pri: true, act: () => { MD.enter(dun, f, { dif: at.dif, deep: at.deep, door, resume: true }); return null; } });
   DIF.forEach((q, i) => ch.push({ label: q.name + (best != null && best >= i ? '（已過）' : ''), pri: !w && !at && i === Math.min(v.dif | 0, 2), disabled: !!w, reason: w || q.note, act: () => { MD.enter(dun, f, { dif: i, door }); return null; } }));
-  if (!F.trial && !w) for (const n of v.lamp) if (n !== f && MD.has(dun, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => UI.liftTo(dun, n, door) });
+  if (!F.trial && !w && (!D.liftOk || D.liftOk(v))) for (const n of v.lamp) if (n !== f && MD.has(dun, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => UI.liftTo(dun, n, door) });
   return talk({ id: 'modi', seal: F.seal || '井', name: F.name, title: D.name + (F.trial ? '・試煉' : '・第' + NUM[f] + '層'), instant: true, text: (F.lore || '') + '\n\n' + UI.hint(F) + '\n尋常看得清，凶險打得重，絕境不留情。倒下只會回到最近的燈旁，東西一樣不少。' + (w ? '\n\n※ ' + w : ''), choices: ch.concat([LEAVE()]) });
 };
 UI.liftTo = (dun, n, door) => { const F = MD.floor(dun, n), l = F.lamps.find(q => q.rest); return { id: 'modi', seal: '井', name: F.name, title: '第' + NUM[n] + '層', instant: true, text: UI.hint(F), choices: DIF.map((q, i) => ({ label: q.name, act: () => { MD.enter(dun, n, { dif: i, door, lamp: l && l.id }); return null; } })).concat([LEAVE()]) }; };
 
 // ================= 裡面 =================
 UI.rest = function (l) {
-  if (!MD.restAt(l)) return; const T = MD.run, D = T.F.dun, v = MD.save(D), ch = [{ label: '繼續走', pri: true, leave: true, act: () => null }]; if (!T.F.trial && l.lift !== false) for (const n of v.lamp) if (n !== T.F.f && MD.has(D.id, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => { MD.lift(n); return null; } });
+  if (!MD.restAt(l)) return; const T = MD.run, D = T.F.dun, v = MD.save(D), ch = [{ label: '繼續走', pri: true, leave: true, act: () => null }]; if (!T.F.trial && l.lift !== false && (!D.liftOk || D.liftOk(v))) for (const n of v.lamp) if (n !== T.F.f && MD.has(D.id, n)) ch.push({ label: '坐吊籠到第' + NUM[n] + '層', act: () => { MD.lift(n); return null; } });
   ch.push({ label: '上去', act: () => { MD.leave('你回到了地面。'); return null; } }); talk({ id: 'modi', seal: '燈', name: l.name || '休息燈', title: T.F.name, instant: true, text: l.text || '燈火很小，但是暖的。氣力都回來了。\n倒下的話，會從這裡再站起來。', choices: ch });
 };
 UI.exit = () => talk({ id: 'modi', seal: '井', name: '往上的路', title: MD.run.F.name, instant: true, text: MD.run.won ? '這一層已經走完了。要上去嗎？' : '要上去嗎？走過的路記著，下次可以接著走。', choices: [{ label: '上去', pri: true, act: () => { MD.leave('你回到了地面。'); return null; } }, LEAVE('再待一會')] });

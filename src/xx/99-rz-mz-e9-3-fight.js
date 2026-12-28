@@ -16,7 +16,7 @@ const float = (e, t, c, s) => { try { XX.ui.floatText(e.x, e.y + e.h + .5, e.z, 
 const busy = () => typeof parts !== 'undefined' && parts.length > 1800, mote = (x, y, z, vx, vy, vz, c, s, k, life) => { if (typeof spawnPart === 'function' && !busy()) spawnPart(x, y, z, vx, vy, vz, c, s, 1, life || 1, k || 3); };
 const hinted = new Set(), hint = (k, t) => { if (hinted.has(k)) return; hinted.add(k); toast(t); };
 const PIL = []; for (let k = 0; k < 6; k++) { const a = (k + .5) / 6 * TAU; PIL.push([sin(a) * 12.5, 34 + cos(a) * 12.5, 1]); }
-O.pillars = () => { const M = MD(), T = M && M.run; return T && T.F.pillars || PIL; };
+O.pillars = () => { const M = MD(), T = M && M.run; const L = T && T.F.pillars; return L ? L.map(p => Array.isArray(p) ? p : [p.x, p.z, p.r]) : PIL; };
 // from 不帶五行：不然土的首領站在土地上會多打一成，12／18／25 就不準了
 const big = (e, S0, o) => { const h = MD().big(Object.assign({ from: { x: e.x, z: e.z }, element: 'holy_zen', wind: e.windDur }, o)); S0.push(h); return h; };
 
@@ -57,7 +57,7 @@ O.start = (e, i) => { if (e.rep || !e.alive) return; N.cancel && N.cancel(e); e.
 // ===============================================================================================================
 const G = () => MD().pool, TD = O.tide = { on: false, mode: '', kind: 'low', t: 0, lo: 0, hi: 0, n: 0, next: 0 };      // lo、hi 0…1：下臺、上臺的水位。畫水的人讀這幾個數；mode bell in hold out
 const loc = o => { const s = MD().live; return [o.x - s.x, o.y - s.y, o.z - s.z]; }, gy = (x, z) => { const s = MD().live; return s.y + (hyp(x, z) > G().isle && hyp(x, z) < G().pool ? .1 : G().h(x, z)); };
-const lowSafe = p => { const q = loc(p); return q[1] > 2.3; }, highSafe = p => { const q = loc(p); return q[1] < 3.2; };
+const lowSafe = p => { const q = loc(p); return q[1] > TU.low + .1; }, highSafe = p => { const q = loc(p); return q[1] < 3.2; };
 const pool = (e, S0, o) => big(e, S0, Object.assign({ element: 'holy_zen' }, o));
 function layFan(e, base, f, S0) { const n = 6, off = e.ayaw, y = e.gy0; const set = (o, w) => { for (let i = 0; i < n; i++) pool(e, S0, { k: 0, shape: 'line', x: e.x, z: e.z, y, yaw: o + i * TAU / n, len: 16, w: 2.1, wind: w, kb: 3, onStrike: () => { fx('beam', { x0: e.x, y0: y + 1.2, z0: e.z, x1: e.x + sin(o + i * TAU / n) * 15, y1: y + .5, z1: e.z + cos(o + i * TAU / n) * 15, w: 1.5, style: 1, dur: .4, a: .8, c1: [1, .93, .86], c2: [.95, .34, .30], c3: [1, .72, .6] }); if (!i) snd('sleeve', e.x, e.z); } }); }; set(off, e.windDur); if ((e.stage | 0) > 1) set(off + PI / n, e.windDur + 1.15); }      // 六道水袖，中間留著空；第二段起再轉半格補一次
 function layPearl(e, base, f, S0) { const n = 3 + (e.stage | 0), y = f.y; for (let i = 0; i < n; i++) { const q = i * .5, a = seed(f, i) * TAU, r = i ? 1.6 + 1.5 * (i % 2) : 0, x = f.x + (f.vx || 0) * q * .8 + sin(a) * r, z = f.z + (f.vz || 0) * q * .8 + cos(a) * r; pool(e, S0, { k: 0, x, z, y, r: 2.6, wind: e.windDur + i * .42, kb: 2, onStrike: () => { fx('pillar', { x, y, z, r: 1.1, taper: .3, h: 5, style: 1, dur: .6, a: .8, c1: [1, .92, .86], c2: [.9, .30, .28], c3: [1, .7, .6] }); drops(x, y, z, 1.6, 10); snd('drop2', x, z); } }); } }
@@ -87,7 +87,7 @@ function shadeDrive(e, dt, f, kb) {
   const face = Math.atan2(f.x - e.x, f.z - e.z); let q = (face - e.yaw) % TAU; if (q > PI) q -= TAU; else if (q < -PI) q += TAU; e.yaw += q * min(1, dt * 5);
   return d > 12;      // 還遠就先趕路，近了才出手
 }
-const tideAt = (y, r) => { const g = G(); return r < g.wall ? lerp(g.water, TU.low, TD.lo) : TD.hi > .01 ? g.up + TU.high * TD.hi : -99; };
+const tideAt = (y, r) => { const g = G(); return r < g.wall ? max(lerp(g.water, TU.low, TD.lo), g.tide && !TD.on ? g.tide.level : -99) : TD.hi > .01 ? g.up + TU.high * TD.hi : -99; };
 O.waterAt = r => G() ? tideAt(0, r) : -99;
 function tideStart(e, kind) { TD.on = true; TD.mode = 'bell'; TD.kind = kind; TD.t = 0; TD.n++; TD.hitT = 0; e.belled = true; snd(kind === 'low' ? 'bellLow' : 'bellHigh', e.x, e.z, 1); toast(kind === 'low' ? '鐘聲很低。水要上來了，往高處走。' : '鐘聲很亮。水往高處倒流，下來。'); XX.emit('mzTide', 'bell', kind); TD.sent = false; }
 function flood(e, half) { const lo = TD.kind === 'low', ok = lo ? lowSafe(P) : highSafe(P), m = MD(); if (ok || XX.state !== 'play') return; C.enemyStrike({ shape: 'circle', x: P.x, z: P.z, y: P.y, r: 3, delay: .02, quiet: true, element: 'water', dmg: m.bigDmg(half ? 0 : 1, 'water') * (half ? .5 : 1), kb: 0, from: null }); drops(P.x, P.y, P.z, 1.4, 12); snd('crush', P.x, P.z); }

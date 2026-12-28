@@ -12,7 +12,7 @@ const DIF = MD.DIF = [
   { id: 'nor', name: '尋常', note: '看得清，躲得開。', e: .55, T: [3, 12, 150], big: [.12, .18, .25], warn: 1.2, turn: 5, st: 1, boss: 80, a: .60, hit: .07, lo: .5 },
   { id: 'hard', name: '凶險', note: '打得更重，也更耐打。', e: .75, T: [3, 12, 150], big: [.12, .18, .25], warn: 1, turn: 7, st: 1.3, boss: 115, a: .65, hit: .09, lo: 1 },
   { id: 'top', name: '絕境', note: '不留情面。先備好丹藥。', e: .90, T: [3, 12, 150], big: [.12, .18, .25], warn: .9, turn: 8, st: 1.6, boss: 150, a: .70, hit: .12, lo: 1 }];
-const TU = MD.tune = { minP: 26, warn: .9, near: 42, live: 24, cap: 30, bossCap: 400, atkCap: 40, dpsDrop: .92, room: 1, gap: 1.6 };
+const TU = MD.tune = { minP: 26, warn: .9, near: 42, live: 24, cap: 30, bossCap: 400, bodyMax: 7, atkCap: 40, dpsDrop: .92, room: 1, gap: 1.6 };
 
 // 主角有多耐打、打得多快。ref 同功力的標準耐打程度（enemySys 的參考玩家）；r = 實際 ÷ 標準
 const refT = p => { const f = v => { const q = ES.refPlayer(v); return q.hp * (1 + q.def / 100); }, a = Math.floor(p), k = p - a; return f(a) + (k > 0 ? (f(a + 1) - f(a)) * k : 0); };
@@ -30,7 +30,7 @@ MD.big = o => C.enemyStrike(Object.assign({ shape: 'circle', element: 'fire' }, 
 // 秒傷：每一秒內打在同一個敵人身上的最多那份（範圍招不重複算）；一廳打完取一次樣，近五廳取中位數
 const M = { sec: -1, by: new Map(), sum: 0, n: 0 };
 const flushSec = () => { let m = 0; for (const v of M.by.values()) if (v > m) m = v; M.by.clear(); if (m > 0) { M.sum += m; M.n++; } };
-XX.on('enemyHit', (e, dealt) => { if (!e || !(dealt > 0) || e.dummy || e.hitSlot === 'ally') return; const s = Math.floor(XX.time || 0); if (s !== M.sec) { flushSec(); M.sec = s; } M.by.set(e, (M.by.get(e) || 0) + Math.min(dealt, e.hpMax || dealt)); });
+XX.on('enemyHit', (e, dealt) => { if (!e || !(dealt > 0) || e.dummy || e.hitSlot === 'ally') return; const s = Math.floor(XX.time || 0); if (s !== M.sec) { flushSec(); M.sec = s; } const raw = dealt + Math.max(0, -e.hp || 0); M.by.set(e, (M.by.get(e) || 0) + raw); if (RUN && e === RUN.bossOn) { const B = RUN.bm = RUN.bm || { t: 0, d: 0, n: 0 }; B.d += raw; } });      // 一下打死的也要算足：溢出的那一段加回來，不然強的人會被估得太弱
 let five = [];
 MD.sample = min => { flushSec(); if (M.n < (min || 4)) return false; const v = M.sum / M.n; M.sum = M.n = 0; five.push(v); if (five.length > 5) five.shift(); const s = five.slice().sort((a, b) => a - b), m = s[s.length >> 1], sv = SV(); sv.dps = Math.round(sv.dps > 0 ? Math.max(m, sv.dps * TU.dpsDrop) : m); return true; };      // 存下來的只會慢慢往下掉
 MD.dps = () => { const s = SV().dps; return s > 0 ? s : M.n >= 5 ? M.sum / M.n : 0; };
@@ -64,11 +64,14 @@ function jobTick(dt) {
 // 功力在畫面上的說法（和敵人頭上的一樣：築基 89 級）
 MD.rank = p => { try { return XX.realm.label(p).text || Math.floor(p) + ' 級'; } catch (e) { return Math.floor(p) + ' 級'; } };
 MD.why = (dun, f, door) => { const F = MD.has(dun, f) ? MD.floor(dun, f) : null; if (!F) return '下面還沒有路'; const need = F.minP || TU.minP; if (pow() < need) return '修為還不夠：要到' + MD.rank(need) + '，你現在是' + MD.rank(pow()); if (PL().dead) return '此刻動不了'; if (!K.on) return '四周還沒看清楚，稍等一下'; if (XX.enemySys.inCombat > 0 && !RUN) return '先把眼前的敵人打退'; if (S.horse && !RUN) return '先下馬'; return ''; };
+// 身子也在黑幕後面烘：每一種先烘一副、再第二副，進去時不會看到一團光。最多等 bodyMax 秒，其餘照舊在背後做
+const wantBodies = F => { const KT = XX.mobKit, C = XX.mz && XX.mz.folk && XX.mz.folk.cast || {}, L = []; if (!KT || KT.off) return L; for (let i = 0; i < 2; i++) for (const k of F.warm || []) { const t = ES.types[k], n = C[k] ? C[k][i] : i ? null : KT.defs[k] ? k : t && t.model; if (n && KT.defs[n] && !KT.models[n] && !KT.errors[n] && !L.includes(n)) L.push(n); } return L; };
+function bodies(F, o) { const KT = XX.mobKit, n = performance.now(); if (!KT || !KT.want) return true; o.b0 = o.b0 || n; const L = wantBodies(F); if (!L.length || n - o.b0 > TU.bodyMax * 1000) return true; const r = KT.rush; KT.want(L[0]); KT.rush = r; KT.work(o.ms || 45); return false; }
 MD.enter = function (dun, f, o) {
   o = o || {}; if (job || MD.busy() && !RUN) return false; const w = o.force ? '' : MD.why(dun, f, o.door); if (w) { ui('toast', w); return false; }
   const F = MD.floor(dun, f), v = SV(F.dun), D = o.dif == null ? clamp(v.dif | 0, 0, DIF.length - 1) : o.dif; v.dif = D; put(v, F.dun); let s = null;
   if (XX.interior && XX.interior.active) try { XX.interior.drop(true); } catch (e) { /* room */ }
-  return go({ title: F.name, sub: o.sub || F.dun.name, max: 90, ready() { if (!K.on) return false; s = s && s.fl === F ? s : MD.load(dun, f); if (!s) return '沒有空位'; if (s.job) { MD.pump(o.ms || 45); return false; } return s.ready || (s.why || '沒蓋好'); },
+  return go({ title: F.name, sub: o.sub || F.dun.name, max: 90, ready() { if (!K.on) return false; s = s && s.fl === F ? s : MD.load(dun, f); if (!s) return '沒有空位'; if (s.job) { MD.pump(o.ms || 45); return false; } if (!s.ready) return s.why || '沒蓋好'; return bodies(F, o); },
     act() { if (RUN) shut(false); start(F, s, D, o); },      // 地名的橫幅由 80-hud.js 照 MD.zone 顯示
     fail(r) { err('enter', r); ui('toast', '井裡的霧太重，今天下不去。'); if (o.failed) o.failed(r); } });
 };
@@ -120,6 +123,7 @@ MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
   q = q || {}; const T = RUN, F = T.F; if (!ES.types[type]) { err('spawn', '沒有這種敵人 ' + type); return null; } const boss = !!q.boss, el = boss || (q.rank | 0) >= 3 || q.elite, p = MD.power(F, T.deep) + (q.dp || 0);
   const e = ES.spawn(type, x, z, { p, rank: boss ? 3 : q.rank || 0, elite: el, prefix: false, scale: q.scale || 1, yaw: q.yaw != null ? q.yaw : Math.atan2(P.x - x, P.z - z) }); if (!e) return null;
   e.md = 1; e.mdG0 = G ? G.id : ''; e.leash = e.giveUp = 999; e.passive = false; const kind = boss ? 2 : el ? 1 : 0, hk = MD.hpK(T.dif, kind, e.hpMax) * (q.hpK || 1); e.hpMax = e.hp = Math.round(e.hpMax * hk); e.atkMul = MD.atkK(T.dif, null, e.atk) * (q.atkK || 1) * (e.atkMul || 1); e.mdH = hk;
+  { const KT = XX.mobKit, FK = XX.mz && XX.mz.folk, L = FK && FK.cast && FK.cast[type]; if (L && KT && KT.models && !KT.models[e.T.model]) { const i = L.findIndex((n, j) => KT.models[L[(j + (e.body | 0)) % L.length]]); if (i >= 0) FK.dress(e, i + (e.body | 0)); } }      // 這一副還沒烘好就先穿同一種裡已經好的
   if (q.name) e.name = q.name; if (boss) { e.mdBoss = true; e.name = q.name || e.name; } if (q.asleep) e.wake = false; if (q.still) e.still = true; if (G) G.foes.push(e); MD.run_(F, 'spawn', e, G, T); return e;
 };
 function fill(G, first) {
@@ -133,8 +137,10 @@ function rise(G) { if (G.st !== 'wait') return; G.st = 'up'; G.fresh = true; G.k
 // 醒：看見人、被打、或別人叫
 MD.wake = id => { const G = typeof id === 'object' ? id : RUN && RUN.F.G[id]; if (!G || G.st === 'done' || G.st === 'live') return false; rise(G); G.st = 'live'; G.t0 = RUN.t; for (const e of G.foes) if (e.alive) { e.wake = true; if (!e.aggro) ES.aggro(e); } for (const d of RUN.F.doors) if (d.lock === G.id) setDoor(d, false);
   if (G.def.boss) { const e = G.foes[0]; if (e && !RUN.bossOn) bossUp(G, e); } MD.run_(RUN.F, 'wake', G, RUN); XX.emit('modiWake', G.id, RUN); return true; };
-function bossUp(G, e) { RUN.bossOn = e; e.engaged = true; ui('banner', e.name, G.def.title || RUN.F.name); XX.emit('bossStart', e); MD.run_(RUN.F, 'bossUp', e, G, RUN); }
+function bossUp(G, e) { RUN.bossOn = e; RUN.bm = null; e.engaged = true; ui('banner', e.name, G.def.title || RUN.F.name); XX.emit('bossStart', e); MD.run_(RUN.F, 'bossUp', e, G, RUN); }
 MD.group = id => RUN && RUN.F.G[id]; MD.alive = id => { const G = MD.group(id); return G ? G.foes.filter(e => e.alive).length + G.left.length : 0; };
+// 首領的血照實打的秒數再校一次：開打 3、10、28 秒各看一眼，離目標太遠就把血量與上限一起縮放（血條的長度不變）
+function bossFit(dt) { const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; if (B.n > 2 || B.t < [3, 10, 28][B.n]) return; B.n++; const D = DIF[T.dif], sec = e.hpMax / (B.d / B.t), k = clamp(D.boss / sec, B.n > 1 ? .4 : .7, 60), lo = D.lo * e.hpMax / (e.mdH || 1); if (k > .78 && k < 1.3) return; const m = Math.max(lo, e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q)); e.mdH *= q; }
 function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
   if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } win(e); } note();
@@ -167,8 +173,8 @@ MD.doorOpen = id => { const m = DOORS.get(id); return !!(m && m.goal); };
 function doorTick(dt) { for (const m of DOORS.values()) { if (m.k === m.goal) continue; const v = dt / 1.6; m.k = m.goal > m.k ? Math.min(1, m.k + v) : Math.max(0, m.k - v * 1.6); m.m.y = m.y0 + (m.d.up ? 1 : -1) * m.k * (m.h + .2); m.m.open = m.k > .55; m.m.hide = m.k >= 1; } }
 
 // ================= 休息燈、出口 =================
-const act = o => { const F = XX.playerFx, s = RUN.s; if (F && F.addInteractable) RUN.off.push(F.addInteractable(Object.assign({ r: 2.6, prio: .6 }, o, { x: o.x + s.x, z: o.z + s.z, y: o.y == null ? s.o.h(o.x, o.z) + s.y : o.y + s.y }))); };
-MD.act = act;      // 樓層自己的可互動物也走這裡：離開時自動收掉。{ id, x, z, r, label, onInteract }
+const act = o => { const F = XX.playerFx, s = RUN.s; if (!F || !F.addInteractable) return; const q = Object.assign({ r: 2.6, prio: .6 }, o, { x: o.x + s.x, z: o.z + s.z, y: o.y == null ? s.o.h(o.x, o.z) + s.y : o.y + s.y }); if (o.when) Object.defineProperty(q, 'off', { get: () => !o.when() }); RUN.off.push(F.addInteractable(q)); };
+MD.act = act;      // 樓層自己的可互動物也走這裡：離開時自動收掉。{ id, x, z, r, label, onInteract, when() 傳回 false 就先收起來 }
 function restUp(l) { act({ id: 'md_rest_' + l.id, x: l.x, z: l.z, r: l.r || 2.8, label: l.label || '歇一歇', onInteract: () => MD.ui ? MD.ui.rest(l) : MD.restAt(l) }); }
 function exitsUp() { const F = RUN.F, a = F.exit || F.start, d = F.down; act({ id: 'md_up', x: a.x, z: a.z, r: 2.4, prio: .3, label: a.label || '上去', onInteract: () => MD.ui ? MD.ui.exit() : MD.leave() }); if (d) act({ id: 'md_down', x: d.x, z: d.z, r: d.r || 2.8, label: d.label || '往下走', onInteract: () => MD.ui ? MD.ui.down() : null }); }
 MD.restAt = function (l) { if (!RUN) return false; if (ES.inCombat > 0 && XX.enemies.some(e => e.md && e.alive && e.aggro)) { ui('toast', '敵人還在，歇不下來。'); return false; } const p = PL(); p.hp = p.hpMax; p.mp = p.mpMax; if (p.spMax) p.sp = p.spMax; RUN.cp = spotOf(l.id); const v = SV(); if (l.lift !== false && !RUN.F.trial && !v.lamp.includes(RUN.F.f)) v.lamp.push(RUN.F.f); put(v); note(); MD.run_(RUN.F, 'rest', l, RUN); XX.emit('modiRest', l.id, RUN); try { if (C.save) C.save(); } catch (e) { /* storage */ } return true; };
@@ -195,7 +201,7 @@ function safeTick(dt) {
 const hallOf = () => { const F = RUN.F, x = P.x - RUN.s.x, z = P.z - RUN.s.z; let b = -1, bd = 1e9; F.halls.forEach((h, i) => { const d = hyp(x - h.x, z - h.z) - h.r; if (d < bd) { bd = d; b = i; } }); return bd < 1 ? b : -1; };
 function runTick(dt) {
   const T = RUN; if (!T || job && job.ph < 2) return; T.t += dt; if (S.horse) S.horse = false; if (T.dead = !!PL().dead) return; safeTick(dt); if (!RUN) return; const h = hallOf(); if (h >= 0) { if (h !== T.hall) T.hall = h; T.seen.add(h); }
-  groupTick(dt); doorTick(dt); const mA = T.F.moodAt; T.F.moodNow = mA ? mA(S.cam.pos, T) : null; MD.run_(T.F, 'tick', dt, T);
+  groupTick(dt); bossFit(dt); doorTick(dt); const mA = T.F.moodAt; T.F.moodNow = mA ? mA(S.cam.pos, T) : null; MD.run_(T.F, 'tick', dt, T);
   // 下一層先在背後慢慢蓋：站在休息燈旁或首領倒下後
   if ((T.pT = (T.pT || 0) - dt) < 0) { T.pT = 1; const n = T.F.f + 1; if (T.won && T.F.down && MD.has(T.F.dun.id, n) && !MD.slotFor(T.F.dun.id, n)) MD.load(T.F.dun.id, n); }
 }

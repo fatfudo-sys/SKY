@@ -6,7 +6,8 @@ const P = S.player, FX = XX.fx || {}, TU = O.tune, TD = O.tide, rnd = Math.rando
 const fx = (k, o) => { try { return FX[k] ? FX[k](o) : null; } catch (e) { return null; } };
 
 // ================= 潮水：下臺一片、上臺一片、擋土牆上往上爬的水 =================
-O.drawTide = true; let pr = null, va = null, bad = false; const RNG = [];
+O.drawTide = true;      // 低潮的水面由血池自己的水畫（e8-4，O.drawLow = false），這裡只畫高臺那圈、牆上的水幕、腳下的一灘
+ let pr = null, va = null, bad = false; const RNG = [];
 const VS = `layout(location=0) in vec4 aQ;uniform vec4 mzC;uniform vec4 mzL;uniform vec4 mzM;out vec3 vP;out vec4 vQ;
 void main(){float a=aQ.x,r=aQ.y,k=aQ.z;float s=sin(a),c=cos(a);float R=mzM.y>0.?r*mzM.y:r;vec3 p=vec3(mzC.x+s*R,0.,mzC.z+c*R);float w=sin(r*.55-uTime*1.4+a*3.)*.035+sin(a*17.+uTime*1.1)*.025;
  if(k<.5)p.y=mzC.y+mzL.x+(mzM.y>0.?0.:w*step(r,37.6));else if(k<1.5)p.y=mzC.y+mzL.y+w*step(38.6,r);else p.y=mzC.y+aQ.w*mzL.w;vP=p;vQ=vec4(a,r,k,aQ.w);gl_Position=uVP*vec4(p,1.);}`;
@@ -36,7 +37,7 @@ function drawTide() {
   if (!s || !MD().pool || !(wet || pud)) return; if (!pr) try { init(); } catch (er) { bad = true; XX.logErr('mzTide', er); return; }
   const g = MD().pool; gl.useProgram(pr); setCommon(pr); gl.uniform4f(pr.u('mzC'), s.x, s.y, s.z, 0); gl.uniform4f(pr.u('mzL'), O.waterAt(0), TD.hi > .004 ? g.up + TU.high * TD.hi : -50, TD.up || 0, g.up + .25); gl.uniform4f(pr.u('mzM'), TD.mode === 'bell' ? .6 + .4 * sin(XX.time * 5) : TD.mode === 'in' ? 1 : .25, 0, 0, 0);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(va); const D = i => { gl.drawArrays(gl.TRIANGLES, RNG[i][0], RNG[i][1]); stats.draws++; stats.tris += RNG[i][1] / 3; };
-  if (TD.lo > .004) D(0); if (TD.hi > .004) D(1); if (TD.up > .01) D(2);
+  if (TD.lo > .004 && O.drawLow !== false) D(0); if (TD.hi > .004) D(1); if (TD.up > .01) D(2);
   if (pud) { const a = e.alive === false ? 1 - max(0, ((e.dieT || 0) - 3.2) / 1.8) : 1; gl.uniform4f(pr.u('mzC'), e.x, (e.gy0 || s.y) + .06, e.z, 0); gl.uniform4f(pr.u('mzL'), 0, 0, 0, 1); gl.uniform4f(pr.u('mzM'), .5, 2.7 * up / 37.95, max(0, a), 0); if (a > .01) D(0); }      // 她站的地方總有一小灘水：起身時漫開，倒下時又漫開再退
   gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
 }
