@@ -115,13 +115,13 @@ function again() { const T = RUN; for (const G of T.G) if (G.st !== 'done') { fo
 // ================= 敵人 =================
 // 組：{ id, hall 第幾廳（或 x, z）, r, list: [[種類, 數量, 選項]], at: [[x, z, yaw], …] 站位, near 走到多近才出現, when: 'near' | 'call' 等人叫 | 'start', after: 組 清完才算數,
 //       asleep 睡著（被打、被叫才醒）, live 同時最多幾個（其餘補位）, from: [[x, z]…] 補位的入口, waves: [[…list], …] 後續幾波, boss: true, name }
-// 選項：{ rank 0 一般 / 3 精英, dp 功力加減, scale, hpK, atkK, yaw, still 不巡走 }
+// 選項：{ rank 1 一般（預設）/ 3 精英, dp 功力加減, scale, hpK, atkK, yaw, still 不巡走 }
 const unitsOf = L => { const a = []; for (const [t, n, q] of L || []) for (let i = 0; i < (n || 1); i++) a.push([t, q || {}]); return a; };
 const roomFor = () => (RUN.F.live || TU.live) - XX.enemies.reduce((n, e) => n + (e.alive && e.md ? 1 : 0), 0);
 const centre = g => { const F = RUN.F, h = g.hall != null ? F.halls[g.hall] : null; return { x: (g.x != null ? g.x : h ? h.x : 0) + RUN.s.x, z: (g.z != null ? g.z : h ? h.z : 0) + RUN.s.z, r: g.r || (h ? h.r * .72 : 6) }; };
 MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
   q = q || {}; const T = RUN, F = T.F; if (!ES.types[type]) { err('spawn', '沒有這種敵人 ' + type); return null; } const boss = !!q.boss, el = boss || (q.rank | 0) >= 3 || q.elite, p = MD.power(F, T.deep) + (q.dp || 0);
-  const e = ES.spawn(type, x, z, { p, rank: boss ? 3 : q.rank || 0, elite: el, prefix: false, scale: q.scale || 1, yaw: q.yaw != null ? q.yaw : Math.atan2(P.x - x, P.z - z) }); if (!e) return null;
+  const e = ES.spawn(type, x, z, { p, rank: boss ? 3 : q.rank || (ES.types[type].elite ? 3 : 1), elite: el, prefix: false, scale: q.scale || 1, yaw: q.yaw != null ? q.yaw : Math.atan2(P.x - x, P.z - z) }); if (!e) return null;
   e.md = 1; e.mdG0 = G ? G.id : ''; e.leash = e.giveUp = 999; e.passive = false; const kind = boss ? 2 : el ? 1 : 0, hk = MD.hpK(T.dif, kind, e.hpMax) * (q.hpK || 1); e.hpMax = e.hp = Math.round(e.hpMax * hk); e.atkMul = MD.atkK(T.dif, null, e.atk) * (q.atkK || 1) * (e.atkMul || 1); e.mdH = hk;
   { const KT = XX.mobKit, FK = XX.mz && XX.mz.folk, L = FK && FK.cast && FK.cast[type]; if (L && KT && KT.models && !KT.models[e.T.model]) { const i = L.findIndex((n, j) => KT.models[L[(j + (e.body | 0)) % L.length]]); if (i >= 0) FK.dress(e, i + (e.body | 0)); } }      // 這一副還沒烘好就先穿同一種裡已經好的
   if (q.name) e.name = q.name; if (boss) { e.mdBoss = true; e.name = q.name || e.name; } if (q.asleep) e.wake = false; if (q.still) e.still = true; if (G) G.foes.push(e); MD.run_(F, 'spawn', e, G, T); return e;

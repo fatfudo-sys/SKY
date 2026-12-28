@@ -24,7 +24,7 @@ E8.reg = (tag, part) => XX.onReady(() => {
 // 白牆版的地、牆、燈全部收掉，由 e8-1…3 重做；光線：冷灰的底光，紅只從燈與池來
 XX.onReady(() => {
   const MD = XX.modi; if (!MD || !MD.has('well', 8)) return; const F = MD.floor('well', 8); F.H.build = []; F.shell = null; F.plain = false; E8.F = F;
-  Object.assign(F, { lampLight: [1.18, .34, .15] });
+  Object.assign(F, { lampLight: [1.16, .43, .21] });
   MD.floor('well', 8, { mood: { amb: [.35, .365, .47], hor: [.115, .040, .046], fog: .34, dark: 1, sun: [.62, .33, .25], dir: [.35, .86, .36] } });
 }, 'e8:base');
 E8.toRoom = (x, z) => hyp(x - 47, z);

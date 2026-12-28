@@ -24,9 +24,9 @@ const wins = (b, lod, z, y, h, n, id, on) => { const w = hw(z), s = w * 2 / n; f
 E.reg('wall', { build(o) {
   // 格架裡的燈、廊上的燈：一間一盞，烘在石頭上，低畫質也看得出一間一間
   for (let i = 0; i < E.N; i++) { const a = E.a(i), k = kind(i), at = (r, x) => [sin(a) * r + cos(a) * (x || 0), cos(a) * r - sin(a) * (x || 0)];
-    if (k === 'bay') { const [x, z] = at(E.R + 1.1); o.lamp({ x, z, y: 8.4, R: 4.6, k: i % 3 ? .34 : .62, h: 0, c: [1, .36, .15] }); }
-    { const [x, z] = at(E.R + .2, 0); o.lamp({ x, z, y: 13.6, R: 6.5, k: i % 2 ? .55 : .8, h: k === 'fall' || k === 'door' ? 0 : .26, c: [1, .28, .10] }); }
-    if (i % 2 === 0) { const [x, z] = at(E.R + 2.0, 0); o.lamp({ x, z, y: 19.6, R: 6, k: .5, h: .16, c: [1, .28, .10] }); } }
+    if (k === 'bay') { const [x, z] = at(E.R + 1.1); o.lamp({ x, z, y: 8.4, R: 4.6, k: i % 3 ? .34 : .62, h: 0, c: [1, .46, .22] }); }
+    { const [x, z] = at(E.R + .2, 0); o.lamp({ x, z, y: 13.6, R: 6.5, k: i % 2 ? .55 : .8, h: k === 'fall' || k === 'door' ? 0 : .26, c: [1, .36, .15] }); }
+    if (i % 2 === 0) { const [x, z] = at(E.R + 2.0, 0); o.lamp({ x, z, y: 19.6, R: 6, k: .5, h: .16, c: [1, .36, .15] }); } }
   for (let i = 0; i < E.N; i++) { const a = E.a(i), k = kind(i), [ix, iz] = E.p(a, E.R + .5), put = (fn, q) => o.add(Object.assign({ x: ix, z: iz, y0: 4, r: 7, fn(b, lod) { b.push(0, 0, 0, a); b.push(0, E.up, E.R, PI); fn(b, lod); b.pop(); b.pop(); } }, q));
     // ---- 下層 ----
     put((b, lod) => { if (lod === 3) { const y1 = E.spring - E.up; b.face([-hw(0), -1.4, 0], [hw(0), -1.4, 0], [hw(0), y1, 0], [-hw(0), y1, 0]); return; } const D = -2.5, w0 = hw(-.05);
@@ -76,5 +76,5 @@ E.reg('wall', { build(o) {
       if (lod < 2) { b.mat(M.LACQ, LAC, .42); for (let i = 0; i < 16; i++) for (const [t0, t1] of [[.05, .27], [.34, .58], [.66, .92]]) { const A = a0 + PI / 4 * (i + .16) / 16, B = a0 + PI / 4 * (i + .84) / 16, [r0, y0] = E.domeAt(t0), [r1, y1] = E.domeAt(t1), e = .10; b.face([sin(B) * (r0 - e), y0 - e, cos(B) * (r0 - e)], [sin(A) * (r0 - e), y0 - e, cos(A) * (r0 - e)], [sin(A) * (r1 - e), y1 - e, cos(A) * (r1 - e)], [sin(B) * (r1 - e), y1 - e, cos(B) * (r1 - e)], 0, 0, 0, .9, .8); } }
       // 肋上的小燈：給這座圓頂一個尺度
       b.mat(M.GLOW, [1, .22, .07]); for (let i = 0; i < 4; i++) for (const t of i % 2 ? [.30] : [.30, .62]) { const a = a0 + PI / 16 * i, [r, y] = E.domeAt(t); b.lathe(sin(a) * (r - .9), y - 1.15, cos(a) * (r - .9), [[.10, 0], [.17, .12], [.17, .36], [.08, .48]], lod === 2 ? 4 : 6); } } }); }
-  for (let i = 0; i < 32; i++) { const a = E.a(i) - PI / 32, [r, y] = E.domeAt(.30); o.lamp({ x: sin(a) * (r - .9), z: cos(a) * (r - .9), y: y - .9, R: 5, k: .55, h: .15, c: [1, .30, .11] }); if (i % 2 === 0) { const [r2, y2] = E.domeAt(.62); o.lamp({ x: sin(a) * (r2 - .9), z: cos(a) * (r2 - .9), y: y2 - .9, R: 5, k: .5, h: .15, c: [1, .30, .11] }); } }
+  for (let i = 0; i < 32; i++) { const a = E.a(i) - PI / 32, [r, y] = E.domeAt(.30); o.lamp({ x: sin(a) * (r - .9), z: cos(a) * (r - .9), y: y - .9, R: 5, k: .55, h: .15, c: [1, .36, .15] }); if (i % 2 === 0) { const [r2, y2] = E.domeAt(.62); o.lamp({ x: sin(a) * (r2 - .9), z: cos(a) * (r2 - .9), y: y2 - .9, R: 5, k: .5, h: .15, c: [1, .36, .15] }); } }
 } });

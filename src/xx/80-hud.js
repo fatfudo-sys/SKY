@@ -963,7 +963,7 @@ const ghost = new WeakMap();
 const ST_COL = { dot: '#e8604a', deb: '#a58be0', cc: '#7cc4ff', buf: '#ecd391' };
 function drawBars(dt) {
   const list = XX.enemies; if (!list || !list.length) return 0;
-  const R2 = TUNE.barRange * TUNE.barRange, tgt = XX.target ? XX.target() : null;
+  const R2 = TUNE.barRange * TUNE.barRange, tgt = XX.target ? XX.target() : null, UG = XX.modi && XX.modi.live && XX.modi.sees ? XX.modi : null;      // [modi] 地底：牆後的不畫，名字只給近的和鎖定的
   let n = 0;
   for (let i = 0; i < list.length && n < TUNE.barMax; i++) {
     const e = list[i];
@@ -973,7 +973,7 @@ function drawBars(dt) {
     const isT = e === tgt, hurt = e.hp < e.hpMax;
     if (!(isT || hurt || e.aggro || e.elite || d2 < 196)) continue;
     XX.project(e.x, (e.y || 0) + (e.h || 1.6) + (e.air || 0) + (e.airUp || 0) + .38, e.z, PRJ);
-    if (!PRJ.on || PRJ.w <= .1) continue;
+    if (!PRJ.on || PRJ.w <= .1 || UG && !UG.sees(e)) continue;
     const rk = e.rank | 0, sc = clamp(15 / PRJ.w, .55, 1.08), w = Math.round((rk >= 6 ? 92 : rk >= 3 || e.elite ? 76 : 54) * sc), hh = Math.max(3, Math.round((rk >= 5 ? 8 : e.elite ? 7 : 5) * sc));
     const x = Math.round(PRJ.x - w / 2), y = Math.round(PRJ.y - hh);
     const k = clamp(e.hp / e.hpMax, 0, 1);
@@ -983,7 +983,7 @@ function drawBars(dt) {
     g2.fillStyle = rk >= 7 ? '#ff4e42' : rk >= 6 ? '#e26cc4' : rk >= 5 ? '#b37dff' : e.elite ? '#e2b84c' : '#d9503a'; g2.fillRect(x, y, Math.round(w * k), hh);
     g2.fillStyle = 'rgba(255,255,255,.28)'; g2.fillRect(x, y, Math.round(w * k), 1);
     if (e.elite || isT || rk >= 3) { g2.fillStyle = isT ? '#fff3cf' : (e.rankCol || '#c9a352'); g2.fillRect(x - 2, y - 2, w + 4, 1); g2.fillRect(x - 2, y + hh + 1, w + 4, 1); }
-    if (isT || e.elite || rk >= 3 || d2 < 400) {
+    if (isT || e.elite || rk >= 3 || d2 < (UG ? 30 : 400)) {
       const px = Math.round(clamp((rk >= 6 ? 13.5 : 12.5) * sc, 10, 14));
       const nmCol = hardE(e) ? '#ff9c88' : (e.rankCol || (e.elite ? '#ffe7a6' : '#fff6e2'));
       const sp = textSprite(lvLabel(e), 13, nmCol, 'rgba(16,10,6,.85)', 3, null), k2 = px / 13;

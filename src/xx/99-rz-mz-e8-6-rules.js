@@ -39,7 +39,7 @@ function tide(dt, run) {
 E.tick = (dt, run) => {
   tide(dt, run); const f = 1 - Math.exp(-dt * 1.4), n = [1, 2, 3].filter(i => run.done.has('rite' + i)).length; W.level = T.level; W.tide = T.k; W.calm += ((run.won ? 1 : 0) - W.calm) * f * .5; for (let i = 0; i < 3; i++) W.rite[i] += ((run.done.has('rite' + (i + 1)) ? 0 : 1) - W.rite[i]) * f;
   const want = run.won ? .42 : [1, .90, .80, .72][n] + .25 * T.k; W.lamp += (want - W.lamp) * f; const fl = .95 + .05 * Math.sin(run.t * 5.1) * Math.sin(run.t * 3.3); if (E.fire) E.fire.bk = (.42 + .58 * W.lamp) * fl; if (E.slit) E.slit.bk = (.25 + .75 * W.lamp) * fl; if (E.bigLamp) { E.bigLamp.k = 1.1 * W.lamp * fl; E.bigLamp.h = 2.4 * (.5 + .5 * W.lamp); }
-  const g = T.phase === 'bell' || T.phase === 'high' || T.guide ? 1 : 0, C = E.crowd; if (C) { C.glow += (g - C.glow) * f * 1.6; C.bow += (g - C.bow) * f; C.gone += ((run.won ? .7 : 0) - C.gone) * f * .3; const q = C.glow; for (const l of E.beacons || []) { l.k = l.isle ? .55 * q : .9; l.c = [1, .32 + .42 * q, .12 + .28 * q]; } }
+  const g = T.phase === 'bell' || T.phase === 'high' || T.guide ? 1 : 0, C = E.crowd; if (C) { C.glow += (g - C.glow) * f * 1.6; C.bow += (g - C.bow) * f; C.gone += ((run.won ? .7 : 0) - C.gone) * f * .3; const q = C.glow; for (const l of E.beacons || []) { l.k = l.isle ? .55 * q : .9; l.c = [1, .43 + .35 * q, .19 + .27 * q]; } }
   for (let i = 0; i < 3; i++) { const l = (E.altarL || [])[i]; if (l) l.k = .5 * (.25 + .75 * W.rite[i]); }
   T.hT = (T.hT || 0) - dt; if (T.hT <= 0) { T.hT = .5; hum(XX.state === 'play', T.k); }
 };

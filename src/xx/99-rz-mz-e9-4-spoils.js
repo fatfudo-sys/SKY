@@ -16,11 +16,11 @@ float h2(vec2 p){return vnoise(p)*.55+vnoise(p*2.13+7.)*.3+vnoise(p*4.4+3.)*.15;
 void main(){vec2 q=vP.xz-mzC.xz;float r=vQ.y,k=vQ.z,T=uTime;vec3 V=normalize(uCam-vP);
  if(k>1.5){float y=vQ.w*mzL.w,x=vQ.x*37.85,b=vnoise(vec2(x*.42,T*.16)),e=mzL.z*(4.6+1.6*b)-y,f=vnoise(vec2(x*.9+(vnoise(vec2(x*.3,y*.5-T*.7))-.5)*1.4,y*.22-T*.55)),g=vnoise(vec2(x*2.6+f*2.,y*.16-T*.95));
   float al=smoothstep(.0,.5,e)*.94,hi=pow(max(1.-abs(g-.5)*5.,0.),3.);if(al<.03)discard;      // 一整片水幕平平地往上滑：長的、直的光，不是斑點
-  vec3 c=mix(vec3(.12,.013,.034),vec3(.36,.040,.062),smoothstep(.2,.8,f))+vec3(1.,.66,.42)*(hi*.14+smoothstep(.42,.0,e)*.42);o=vec4(fog(c,vP),al*.90);return;}
+  vec3 c=mix(vec3(.060,.007,.014),vec3(.22,.022,.032),smoothstep(.2,.8,f))+vec3(1.,.66,.42)*(hi*.14+smoothstep(.42,.0,e)*.42);o=vec4(fog(c,vP),al*.90);return;}
  vec2 e=vec2(.16,0.),m=q*.34+vec2(T*.13,-T*.10),b=q*.13-vec2(T*.05,T*.06);float fd=1./(1.+length(uCam-vP)*.045),a0=vnoise(m)+vnoise(b)*2.2;vec2 g=vec2(vnoise(m+e)+vnoise(b+e*.4)*2.2-a0,vnoise(m+e.yx)+vnoise(b+e.yx*.4)*2.2-a0)/.16;vec3 N=normalize(vec3(-g.x*.10*fd,1.,-g.y*.10*fd));
  float F=.03+.82*pow(1.-clamp(dot(N,V),0.,1.),4.);vec3 R=reflect(-V,N);
  float dep=mzM.y>0.?.45:k<.5?mzL.x-(r<14.?.3:r<26.?-3.:0.):mzL.y-4.;
- vec3 c=mix(vec3(.33,.036,.050),vec3(.150,.013,.026),clamp(dep*.55+.25,0.,1.))*(.75+.5*h2(q*.22));
+ vec3 c=mix(vec3(.19,.016,.022),vec3(.075,.006,.012),clamp(dep*.55+.25,0.,1.))*(.75+.5*h2(q*.22));
  float rip=0.;for(int i=0;i<3;i++){vec2 id=floor(q*.21)+float(i)*vec2(3.7,1.9),cp=(id+hash22(id))/.21;float ph=fract(T*.34+hash12(id*1.7)),d=length(q-cp);rip+=smoothstep(.10,.0,abs(d-ph*2.8))*(1.-ph)*.6;}      // 有東西從水裡往上滴，留下一圈一圈
  vec3 lamp=vec3(1.,.62,.44);c+=lamp*(pow(max(R.y,0.),3.)*F*.95+pow(max(1.-abs(R.y-.42)*3.,0.),4.)*.07)+lamp*rip*.13;
  float lace=pow(max(1.-abs(vnoise(q*.55+vnoise(q*.3+T*.07)*2.+T*.05)-.5)*14.,0.),2.)*fd;c+=vec3(.95,.60,.40)*lace*.24;
