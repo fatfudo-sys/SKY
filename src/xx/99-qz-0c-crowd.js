@@ -272,7 +272,7 @@ function record(a,o,now){
 const hides=(a,x,y,z)=>{const c=S.cam.pos,P=S.player;if(!P)return false;const vx=P.x-c[0],vy=P.y+1.2-c[1],vz=P.z-c[2],l=hypot(vx,vy,vz);if(l<1.2||l>9)return false;const t=(x*vx+z*vz)/(vx*vx+vz*vz+.01);if(t<.02||t*l>l-.7)return false;const h=vy*t-y;return h>-.3&&h<2.1*a.sc&&hypot(x-vx*t,z-vz*t)<.30+a.rad*.5;};
 function frame(){
   const now=XX.time||0,cam=S.cam.pos,ck=cam[0].toFixed(3)+cam[1].toFixed(3)+cam[2].toFixed(3)+S.cam.yaw.toFixed(4)+(S.cam.pitch||0).toFixed(4);if(now===lastT&&ck===lastCam)return;const t0=performance.now(),dt=lastT<0?0:clamp(now-lastT,0,.1),moved=now!==lastT;lastT=now;lastCam=ck;tick++;
-  const DR=XX.duelRing,A=upNow?UPA:LIFE.agents;if(moved&&!upNow&&QM.step)QM.step();const q=typeof qName==='string'?qName:'high',far=farOf((upNow?CFG.farU:CFG.far)[q]||110),LD=lods((upNow?CFG.U:CFG.L)[q]||CFG.L.high),low=q==='low',cz=cam[2],cx=cam[0];nNear=0;for(const s of SETS)for(const l of s.b.values()){l.n=0;l.d=1e9;}
+  const DR=XX.duelRing,A=LIFE.deep||(upNow?UPA:LIFE.agents);if(moved&&!upNow&&QM.step)QM.step();const q=typeof qName==='string'?qName:'high',far=farOf((upNow?CFG.farU:CFG.far)[q]||110),LD=lods((upNow?CFG.U:CFG.L)[q]||CFG.L.high),low=q==='low',cz=cam[2],cx=cam[0];nNear=0;for(const s of SETS)for(const l of s.b.values()){l.n=0;l.d=1e9;}
   const N=A.length,F2=(far*1.25+6)**2;for(let i=0;i<N;i++){
   const a=A[i],ex=a.X-cx,ez=a.Z-cz,d2=ex*ex+ez*ez;if(!(d2<F2)&&a.lt>0){if(((i+tick)&31)===0)move(a,now,false);continue;}
   const close=d2<2116;if(moved||a.lt===0){if(close||a.vis||((i+tick)&3)===0||a.lt===0)move(a,now,close);}if(DR&&DR._k>0&&close)DR.shove(a);const gx=a.X-cx,gy=a.Y-cam[1],gz=a.Z-cz,d=Math.sqrt(gx*gx+gy*gy+gz*gz);a.vis=0;a.d=d;if(d>far*(a.r>2?1.25:1)||a.fk<.02)continue;
@@ -292,7 +292,7 @@ function drawSet(k,p){
   gl.disable(gl.CULL_FACE);let t=0,d=0,n=0;const ub=p.u('uBase'),G3=[...SETS[k].b.values()];if(k===0)G3.sort((a,b)=>a.d-b.d);flatFirst(true);for(const l of G3){if(!l.n)continue;gl.uniform1i(ub,l.base);gl.bindVertexArray(l.m.vao);gl.drawElementsInstanced(gl.TRIANGLES,l.m.cnt,gl.UNSIGNED_SHORT,0,l.n);t+=l.m.cnt/3*l.n;d++;n+=l.n;}flatFirst(false);gl.bindVertexArray(null);
   if(typeof stats==='object'&&stats){stats.draws+=d;}return[n,d,t];
 }
-const here=()=>{if(!CFG.on||!S.cam)return false;const lw=QMG.stats&&S.cam.pos[1]<QMG.cloudY&&QMG.inPlain(S.cam.pos[0],S.cam.pos[2]);if(lw){upNow=false;return G.ok;}upNow=true;return !!(G.okUp&&UPA.length&&LIFE.upHere&&LIFE.upHere());};
+const here=()=>{if(!CFG.on||!S.cam)return false;if(LIFE.deep){upNow=true;return !!G.okUp;}const lw=QMG.stats&&S.cam.pos[1]<QMG.cloudY&&QMG.inPlain(S.cam.pos[0],S.cam.pos[2]);if(lw){upNow=false;return G.ok;}upNow=true;return !!(G.okUp&&UPA.length&&LIFE.upHere&&LIFE.upHere());};
 const drawLife=LIFE.draw=refl=>{if(!here())return;frame();const r=drawSet(refl?3:0,G.p=prog());if(!refl){LIFE.stats.drawn=r[0];LIFE.stats.draws=r[1];LIFE.stats.tris=r[2];}};drawLife.label='qzLife:draw';
 const shadowLife=LIFE.shadow=c=>{if(c.i>1||!here())return;frame();drawSet(c.i+1,G.pd);};shadowLife.label='qzLife:shadow';
 Object.assign(LIFE,{person,avoidUp:NEAR});LIFE.near=()=>nNear;LIFE.pk=pk;LIFE.hx=hx;LIFE.hL=hL;LIFE.pathAt=pathAt;LIFE.A=A;

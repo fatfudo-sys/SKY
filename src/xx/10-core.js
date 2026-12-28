@@ -494,6 +494,7 @@ let zoneT = 0;
 XX.zone = null;
 function zoneAt(x, z) {
   if (XX.interior && XX.interior.active && x === P.x && z === P.z) return XX.interior.zone;
+  if (XX.modi && XX.modi.live && XX.modi.owns(x, z)) return XX.modi.zone;      // [modi] 地底樓層
   const Z = XX.world && XX.world.zones; if (!Z) return null;
   let best = null, bp = -1e9;
   for (const q of Z) {

@@ -69,7 +69,12 @@ function* soupG(data, stride, soft) {
 }
 // two：法線朝向不可靠的網格，兩面都擋、兩面都能站
 SOL.addSoup = function (data, stride, soft, label, two) { const t0 = performance.now(), [T, n] = soup(data, stride, soft), s = makeSet(T, n, label); if (s) { s.two = !!two; SETS.push(s); } SOL.stats.tris += n; SOL.stats.buildMs += Math.round(performance.now() - t0); };
-SOL.addSoupG = function* (data, stride, soft, label, two) { const [T, n] = yield* soupG(data, stride, soft), s = yield* makeSetG(T, n, label); if (s) { s.two = !!two; SETS.push(s); } SOL.stats.tris += n; };
+SOL.addSoupG = function* (data, stride, soft, label, two) { const [T, n] = yield* soupG(data, stride, soft), s = yield* makeSetG(T, n, label); if (s) { s.two = !!two; SETS.push(s); } SOL.stats.tris += n; return s; };
+// [modi] 拿掉一份碰撞：給 addSoupG 的回傳值，或給名字（同名的全拿掉）。回傳拿掉幾份；stats.tris 跟著減
+SOL.removeSet = q => { let k = 0; for (let i = SETS.length - 1; i >= 0; i--) { const s = SETS[i]; if (s !== q && !(typeof q === 'string' && s.label === q)) continue; SETS.splice(i, 1); SOL.stats.tris -= s.n; k++; } return k; };
+SOL.removeBody = b => { const i = BODIES.indexOf(b); if (i < 0) return false; BODIES.splice(i, 1); for (let k = NEAR.length - 1; k >= 0; k--) if (NEAR[k] === b) NEAR.splice(k, 1); SOL.stats.bodies = BODIES.length; return true; };
+// 線段 a→b 有沒有被這幾份碰撞擋住（遠程出手前看一眼牆；會動的門由叫的人自己加）
+SOL.segClear = (sets, ax, ay, az, bx, by, bz) => { for (const s of sets) if (setSeg(s, ax, ay, az, bx, by, bz, false) <= 1) return false; return true; };
 SOL.sets = () => SETS;   // 31-cliff.js 讀取：建築貼著的岩壁不長凸岩
 SOL.shape = (data, stride, soft, label, two) => { const [T, n] = soup(data, stride, soft), s = makeSet(T, n, label); if (s) s.two = !!two; return s; };
 // 會動的物體：shape 為區域座標（+Z 向前），at(out) 填 out.x/y/z/yaw，回傳 false = 這一幀不存在

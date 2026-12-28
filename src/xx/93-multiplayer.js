@@ -89,7 +89,7 @@ function localLook() {
   return g + ',young,robe,' + hue + ',topknot,' + w;
 }
 // where the player is, as far as others are concerned: '' = the shared world, 'solo:…' = a private space (修練塔)
-function space() { try { if (XX.interior && XX.interior.active) return 'solo:' + MP.id; if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; } catch (e) { /* tower */ } return ''; }
+function space() { try { if (XX.interior && XX.interior.active) return 'solo:' + MP.id; if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; if (XX.modi && XX.modi.busy()) return XX.modi.space(MP.id); } catch (e) { /* tower */ } return ''; }
 const busyNow = () => (document.hidden || (XX.state !== 'play' && XX.state !== 'dead')) ? 1 : 0;
 
 function localMeta() {
@@ -112,7 +112,7 @@ function localMeta() {
   try {
     if (XX.social && XX.social.party) partyId = XX.social.party().id || '';
   } catch (e) { /* party */ }
-  const at = XX.interior && XX.interior.active ? XX.interior.outside : W;      // inside a room: to everybody else she stands at its door, unseen
+  const at = XX.interior && XX.interior.active ? XX.interior.outside : XX.modi && XX.modi.live ? XX.modi.outside() : W;      // inside a room: to everybody else she stands at its door, unseen
   return {
     x: +(at.x || 0).toFixed(2), y: +(at.y || 0).toFixed(2), z: +(at.z || 0).toFixed(2), yaw: +(at.yaw || 0).toFixed(3),
     air: W.air ? 1 : 0, mv: +sp.toFixed(2),

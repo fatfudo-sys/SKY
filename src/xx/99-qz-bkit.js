@@ -171,7 +171,7 @@ void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>
  if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
  vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
 const FS=()=>`${window.XM_GLSL}
-in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in ivec2 vML;out vec4 o;flat in float vK;uniform sampler2D uTxt;
+in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in ivec2 vML;out vec4 o;flat in float vK;uniform sampler2D uTxt;uniform vec4 uMD;
 #define vM vML.x
 #define WG (.42+.75*vnoise(vW.xz*.55+vW.y*.33+3.))
 float bar(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
@@ -203,7 +203,7 @@ float d=distance(uCam,vW);
   float lip=1.-smoothstep(.0,.16,fc);n=normalize(n-B*(lip*.55-.10)*kv);ao*=1.-.50*kv*smoothstep(.80,1.,fc);
   if(vM==5)alb=mix(alb,XM_MEAN[L].rgb*vC,.6);alb*=mix(1.,.74+.44*h,(vM==5?.22:.35)+(vM==5?.2:.5)*k*kv);alb=mix(alb,alb*vec3(1.16,1.0,.86),step(.90,h2)*.8*k*kv);alb*=1.+.12*lip*kv;
   float ms=smoothstep(.50,.80,vnoise(vW.xz*.55+sd*20.)*.62+vnoise(vW.xz*2.3)*.30+(on>.5?0.:.10)+.12*(1.-fc)*kv+.10*(1.-smoothstep(0.,2.4,vU.y)));
-  alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.235,.255,.125))*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
+  alb=mix(alb,(uMD.w>.5||vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.235,.255,.125))*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
   float li=smoothstep(.66,.74,vnoise(vW.xz*7.3+31.)*.7+vnoise(vW.xz*19.)*.3)*(1.-ms);alb=mix(alb,vec3(.52,.53,.47),li*.35*smoothstep(.05,.01,px*.27));}
  else if(vM==6){                                                // lime plaster: rain streaks, splash, spalls down to the mud and straw
   float H=ax/16.,dn=max(H-vU.y,0.),st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+vnoise(vec2(vU.x*13.,vU.y*.5+sd*9.))*.4;
@@ -215,7 +215,7 @@ float d=distance(uCam,vW);
   alb*=1.+.05*ed;}
  else if(vM==7){float H=vU.y;float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4)*exp(-max(H-.2,0.)*.5);alb=mix(alb,vec3(.66,.65,.60)*(.8+.4*m.h),eff*.35);float ms=exp(-max(H,0.)*1.5)*smoothstep(.35,.75,n1*.5+n2*.5);alb=mix(alb,vec3(.20,.22,.12),ms*.55);
   float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
- else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.15,.14,.16):vec3(.27,.28,.17))*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}   // the citadel has soot, not moss
+ else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,(uMD.w>.5?mix(alb*.72,vec3(.15,.14,.16),.4):vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.15,.14,.16):vec3(.27,.28,.17))*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}   // the citadel has soot, not moss; underground it is damp
  else if(vM==10){                                              // rammed earth: lifts, putlog holes, rain channels
   {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}bool tl=ax>150.;float lf=vU.y/(tl?.42:.125)+(tl?.6:.35)*vnoise(vec2(vU.x*.6,vU.y*(tl?.8:2.))+sd)+(tl?.05*vnoise(vU*11.):0.),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
   float gr=smoothstep(.0,tl?.05:.10,fl)*(1.-smoothstep(tl?.97:.90,1.,fl));n=normalize(n+B*(fl-.5)*(tl?.14:.35)*k);if(tl){float gt=vnoise(vU*vec2(5.,16.)+sd)*.6+vnoise(vU*vec2(19.,27.))*.4;alb*=1.+(gt-.5)*.42*k;gr=mix(1.,gr,.6+.4*vnoise(vU*1.7));}ao*=mix(.94,.70+.30*gr,k);
@@ -258,10 +258,10 @@ float d=distance(uCam,vW);
  if(tr.r>0.)c=xmLightT(alb,n,V,vW,rough,ao,sh,tr);else c=xmLight(alb,n,V,vW,rough,met,ao,sh);
  if(vM==31&&ax>9.5){vec2 q=vU-vec2(0.,uTime*ax*.01),w=vec2(vnoise(q*.45+uTime*.05),vnoise(q*.45+9.-uTime*.04));float a=vnoise(q*vec2(.9,.55)+w*2.6),e=vnoise(q*vec2(2.7,1.5)+w*1.7+uTime*.07),cr=abs(a-.5)*1.5+abs(e-.5)*.62,h=mix(1.-smoothstep(.05,.44,cr),1.,smoothstep(90.,170.,ax)*(.12+.62*a));c=mix(vC*vec3(.055,.045,.05)+vec3(.02),vC*vec3(.56,.44,.4)*(.55+.45*h),smoothstep(.0,.55,h));c+=vC*vC*.16*h*h*h;}   // 熔岩（aux = 流速，公分／秒；uv = 橫、順流公尺）
  else if(vM==31&&ax>.5&&ax<1.5){vec2 q=vec2(vU.x+sd*9.,vU.y+uTime*7.);float a=vnoise(q*vec2(1.9,.19)),e=vnoise(q*vec2(6.7,.55)),s=vnoise(q*vec2(19.,1.7)),k=smoothstep(.24,.86,a*.45+e*.35+s*.20),f=max(e*.45+s*.55-.42,0.)*1.7*(.4+.6*a);c=c*.03+vC*(.05+.36*vK+.75*dot(uHor,vec3(.33)))*(.22+1.0*k)+(uHor+uSunC*.4)*vec3(.62,.36,.35)*f*f;}   // falling dark water of the citadel (aux 1): v runs down the drop
- else if(vM==31&&ax>1.5&&length(vW.xz-vec2(752.,-146.))<150.){float ry=max(reflect(-V,n).y,0.),F=.04+.8*pow(1.-max(dot(n,V),0.),4.);c=sqrt(vC*vC*(.05+.5*dot(uAmb,vec3(.33)))+pow(mix(uHor,uZen,min(ry*1.6,1.)),vec3(2.))*F*.42*mix(vec3(1.),vC/max(max(vC.r,vC.g),.02),.85));}   // aux 2: still dark red pool
+ else if(vM==31&&ax>1.5&&(uMD.w>.5||length(vW.xz-vec2(752.,-146.))<150.)){float ry=max(reflect(-V,n).y,0.),F=.04+.8*pow(1.-max(dot(n,V),0.),4.);c=sqrt(vC*vC*(.05+.5*dot(uAmb,vec3(.33)))+pow(mix(uHor,uZen,min(ry*1.6,1.)),vec3(2.))*F*.42*mix(vec3(1.),vC/max(max(vC.r,vC.g),.02),.85));}   // aux 2: still dark red pool
  else if(vM==31){float ry=reflect(-V,n).y;c*=mix(vec3(.34,.50,.40),vec3(.86,.96,.94),smoothstep(.10,.62,ry));}   // banks, eaves and willows stand in the low reflections
  float lp=vK;
- vec3 wl=mix(vec3(1.0,.50,.16),vec3(1.35,.17,.055),vW.y<-1.?1.-smoothstep(88.,150.,length(vW.xz-vec2(752.,-146.))):0.);   // lamplight behind the windows of the citadel is red
+ vec3 wl=mix(mix(vec3(1.0,.50,.16),vec3(1.35,.17,.055),vW.y<-1.?1.-smoothstep(88.,150.,length(vW.xz-vec2(752.,-146.))):0.),uMD.rgb,uMD.w);   // lamplight behind the windows of the citadel is red
  if(vM==12||vM==24)c=sqrt(c*c+wl*glow*glow*lp*lp*.62);
  else if(vM==17)c=ax>.5?mix(vC.b>.85?vC*.5:vC.b<.15?vec3(.95,.20,.03):vec3(1.05,.36,.07),vC.b>.85?min(vC*.4+.55,vec3(1.2)):vC.b<.15?vec3(1.2,.66,.17):vec3(1.15,.86,.42),clamp(vC.b<.15?glow*1.35-.85:glow*1.1-.45,0.,1.))*(.2+.9*lp):sqrt(c*c+vC*vC*(vC.b>vC.r?vec3(1.):vec3(1.,.62,.25))*(.10+1.75*lp*lp)*(.72+.28*clamp(dot(N,V),0.,1.)));
  else if(vM==18)c=sqrt(c*c+vec3(1.,.53,.20)*vX.y*vX.y*lp*lp*(.10+.10*vnoise(vW.xz*1.7+vW.y*2.3)));   // open shop fronts far away
@@ -283,7 +283,9 @@ const CS=32,KIT={M,Bld,WORDS,items:[],cells:new Map(),on:false,stats:{l2:0,l1:0,
 // it.grp：洞穴、祕境這類「在裡面才看得見」的物件自成一組，KIT.gate[grp](鏡頭) 為假時不串流也不畫；it.one：三級共用遠級的網格（洞壁）
 const GATE={},seen=(c,e)=>(!c.g||!GATE[c.g]||GATE[c.g](e))&&!(c.d>60&&KIT.veil&&KIT.veil(c,e));      // KIT.veil(盒, 鏡頭) → 真：遠處這一格被近處的圍牆整個擋住（圓樓中庭），平原地塊也用它
 const cells=[],REG={vao:null,vb:null,ib:null};
-function add(it){KIT.items.push(it);return it;}
+let SINK=null;function add(it){(SINK||KIT.items).push(it);return it;}
+// [modi] 要的時候才建、走了就放掉的一組物件（地底樓層）：collect(組名, fn) 收下 fn 裡所有 K.add 的東西而不進常駐名單；buildGroup / freeGroup 建與放
+function collect(grp,fn){const a=SINK,L=SINK=[];try{fn();}finally{SINK=a;}for(const it of L)it.grp=grp;return L;}
 function vaoOf(vb,ib){
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,STR,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,STR,12);
@@ -308,24 +310,38 @@ function split(c,b,L,i0){
   return c.sN;
 }
 // L2：整張圖一個緩衝，每格一段；同時把碰撞級（3）收成三角面交給 XX.solid
-function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分幀執行
-  const t0=performance.now();KIT.cells.clear();cells.length=0;
-  for(const it of KIT.items){const n=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS),k=it.grp?it.grp+n:n;let c=KIT.cells.get(k);if(!c){KIT.cells.set(k,c={g:it.grp,items:[],m:[null,null],job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});cells.push(c);}c.items.push(it);}
-  const b=new Bld(1<<17),C=new Bld(1<<16);
-  for(const c of cells){
+function* layOut(items,map,list,b,C){
+  for(const it of items){const n=Math.floor(it.x/ CS)*65536+Math.floor(it.z/ CS),k=it.grp?it.grp+n:n;let c=map.get(k);if(!c){map.set(k,c={g:it.grp,items:[],m:[null,null],M:null,job:null,use:0,x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9});list.push(c);}c.items.push(it);}
+  for(const c of list){
     c.i0=b.ni;const v0=b.nv;let t1=performance.now();for(const it of c.items){part(it,b,2);if(it.solid!==false)guard(it,C,3);if(performance.now()-t1>8){yield;t1=performance.now();}}   // 大件（岩體）多的格子中途也讓出一幀
    c.n2=b.ni-c.i0;c.s2=split(c,b,2,c.i0);
     for(let i=v0;i<b.nv;i++){const o=i*7,x=b.f[o],y=b.f[o+1],z=b.f[o+2];if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
     c.x0-=.6;c.y0-=.6;c.z0-=.6;c.x1+=.6;c.y1+=1.2;c.z1+=.6;c.cx=(c.x0+c.x1)/ 2;c.cy=(c.y0+c.y1)/ 2;c.cz=(c.z0+c.z1)/ 2;c.r=hyp(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/ 2;yield;
   }
+}
+function* buildStatic(){   // 一格一步：由 99-qingming.js 的 later() 分幀執行
+  const t0=performance.now();KIT.cells.clear();cells.length=0;const b=new Bld(1<<17),C=new Bld(1<<16);yield* layOut(KIT.items,KIT.cells,cells,b,C);
   KIT.solid=C;KIT.far=b;KIT.stats.l2=b.ni/ 3;KIT.stats.cells=cells.length;KIT.stats.col=C.ni/ 3;KIT.stats.ms=Math.round(performance.now()-t0);return b.ni>0;
 }
+// ---- 一組物件：建好才放進場景（中途停下來不留痕跡）。格子帶自己的遠級網格 c.M；放掉時緩衝、格子、建到一半的近級都還回去，KIT.stats 回到原值 ----
+const GROUPS=new Map();
+function* buildGroup(grp,items){
+  const b=new Bld(1<<15),C=new Bld(1<<14),L=[];yield* layOut(items,new Map(),L,b,C);for(const it of items)it.l=undefined;if(GROUPS.has(grp))freeGroup(grp);
+  const G={grp,cells:L,m:b.ni?upload(b):null,col:C,l2:b.ni/ 3,ncol:C.ni/ 3};for(const c of L){c.M=G.m;cells.push(c);}yield;
+  if(G.m)KIT.stats.mb+=G.m.bytes/ 1048576;KIT.stats.l2+=G.l2;KIT.stats.col+=G.ncol;KIT.stats.cells=cells.length;KIT.stats.groups=(KIT.stats.groups|0)+1;GROUPS.set(grp,G);return G;
+}
+function freeGroup(grp){
+  const G=GROUPS.get(grp);if(!G)return false;GROUPS.delete(grp);const S=new Set(G.cells);for(let i=cells.length-1;i>=0;i--)if(S.has(cells[i]))cells.splice(i,1);
+  for(const c of G.cells){if(c.job&&c.job.b)c.job.b.busy=false;c.job=null;for(const k of[0,1])if(c.m[k]){freeMesh(c.m[k]);c.m[k]=null;}c.items.length=0;}
+  if(G.m)freeMesh(G.m);KIT.stats.l2-=G.l2;KIT.stats.col-=G.ncol;KIT.stats.cells=cells.length;KIT.stats.groups--;if(Math.abs(KIT.stats.mb)<1e-9)KIT.stats.mb=0;return true;
+}
 // 碰撞級 → 12-solid 用的三角湯（位置＋法線，6 個浮點）
-function* solidSoup(){
-  const C=KIT.solid,n=C.ni,D=new Float32Array(n*6),f=C.f;for(let i=0;i<n;i+=3){if(!(i%12288))yield;
+function* solidSoup(){const D=yield* soupOf(KIT.solid);KIT.solid=null;return D;}
+function* soupOf(C){
+  const n=C.ni,D=new Float32Array(n*6),f=C.f;for(let i=0;i<n;i+=3){if(!(i%12288))yield;
     const a=C.ix[i]*7,b=C.ix[i+1]*7,c=C.ix[i+2]*7,ux=f[b]-f[a],uy=f[b+1]-f[a+1],uz=f[b+2]-f[a+2],vx=f[c]-f[a],vy=f[c+1]-f[a+1],vz=f[c+2]-f[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=hyp(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
     let o=i*6;for(const p of[a,b,c]){D[o]=f[p];D[o+1]=f[p+1];D[o+2]=f[p+2];D[o+3]=nx;D[o+4]=ny;D[o+5]=nz;o+=6;}}
-  KIT.solid=null;return D;
+  return D;
 }
 // 低 and the governor's last rungs draw with a short program (09-lite.js)
 const prog=XL.duo('qzBld',()=>[VS,FS()],()=>[XL.houseVS(VS),XL.houseFS()],p=>{gl.useProgram(p);gl.uniform1iv(p.u('uLY'),LY.map(n=>XM_BAKE.L[n]));const l=p.u('uTxt');if(l)gl.uniform1i(l,7);},true);
@@ -363,31 +379,33 @@ function runs(m,A){
   if(!A.length)return;let n=0;for(const[o,c]of A){if(!c)continue;if(n&&MO[n-1]+MC[n-1]*m.sz===o*m.sz)MC[n-1]+=c;else if(n<8192){MO[n]=o*m.sz;MC[n++]=c;}}if(!n)return;
   gl.bindVertexArray(m.vao);if(mdx&&n>1)mdx.multiDrawElementsWEBGL(gl.TRIANGLES,MC,0,m.ty,MO,0,n);else for(let i=0;i<n;i++)gl.drawElements(gl.TRIANGLES,MC[i],m.ty,MO[i]);KIT.stats.drawn++;
 }
+// 遠級的清單照網格分開：常駐的一份，每一組（地底樓層）各一份
+const farOf=(F,c)=>{const m=c.M||REG.m;let a=F.get(m);if(!a)F.set(m,a=[[],[]]);return a;};
 // one cell near the camera, item by item; what is far enough for the coarse level goes to the far list L2, everything with holes to H
-function drawCell(c,q,e,L2,H){
-  const k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),S=[[],[]],h2=H[2],by=(a,b)=>a[0]-b[0];let tr=0;
+function drawCell(c,q,e,F,H){
+  const k=XL.k(),r0=R0[q]*k,r1=Math.max(R1[q]*k,14),S=[[],[]],[L2,h2]=farOf(F,c),by=(a,b)=>a[0]-b[0];let tr=0;
   for(const it of c.items){const b=it.b;if(!b||b[0]>b[3]||!boxVisible(b[0]-.4,b[1]-.2,b[2]-.4,b[3]+.4,b[4]+1.2,b[5]+.4))continue;
     const d=hyp(Math.max(b[0]-e[0],0,e[0]-b[3]),Math.max(b[1]-e[1],0,e[1]-b[4])*.8,Math.max(b[2]-e[2],0,e[2]-b[5])),h=it.l;let L=d<r0*(h===0?1.1:1)?0:d<r1*(h===1||h===0?1.06:1)?1:2;it.l=L;   // the level in use holds on a little longer
     if(it.one)L=2;if(L===0&&!c.m[0])L=1;if(L===1&&!c.m[1])L=c.m[0]&&d<r0*1.6?0:2;const R=it.R[L];if(!R)continue;tr+=R[1]+R[3];if(L===2){L2.push([R[0],R[1]]);h2.push([R[2],R[3]]);}else S[L].push([d,R]);}
   for(const L of[0,1]){const A=S[L];if(!A.length)continue;A.sort(by);runs(c.m[L],A.map(a=>[a[1][0],a[1][1]]));H[0].push([c.m[L],A.map(a=>[a[1][2],a[1][3]])]);}
   return tr;
 }
-function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform2f(p.u('uTilt'),0,0);gl.uniform1f(p.u('uBk'),1);}
-let run0=-1,run1=0;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(REG.m.vao);gl.drawElements(gl.TRIANGLES,run1-run0,REG.m.ty,run0*REG.m.sz);KIT.stats.drawn++;run0=-1;}};
+function bind(p){gl.useProgram(p);setCommon(p);gl.uniform4f(p.u('uAt'),0,0,0,0);gl.uniform2f(p.u('uTilt'),0,0);gl.uniform1f(p.u('uBk'),1);const m=KIT.light,l=p.u('uMD');if(l)gl.uniform4f(l,m?m[0]:0,m?m[1]:0,m?m[2]:0,m?1:0);}   // KIT.light：地底樓層的燈色（null = 照地面的規矩）
+let run0=-1,run1=0,runM=null;const flushRun=()=>{if(run0>=0){gl.bindVertexArray(runM.vao);gl.drawElements(gl.TRIANGLES,run1-run0,runM.ty,run0*runM.sz);KIT.stats.drawn++;run0=-1;}};
 function draw(e,far,refl){
   if(!KIT.on)return 0;if(!refl)tick(e);const q=tier(),p=prog(!refl),ph=prog(),use=p=>{bind(p);gl.uniform1fv(p.u('uCk'),sched());XX.bindTex(KIT.txt,7);};use(p);gl.disable(gl.CULL_FACE);KIT.stats.drawn=0;let tr=0;flatFirst(true);
-  const sl=KIT.sealed&&KIT.sealed(e),near=[],farL=[],H=[[],null,[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far||sl&&!c.g||!seen(c,e))continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
-    if(refl)farL.push([c.i0,c.n2]);else if(!c.m[0]&&!c.m[1]||c.d>lim){tr+=c.n2;farL.push([c.i0,c.s2]);H[2].push([c.i0+c.s2,c.n2-c.s2]);}else near.push(c);}
-  near.sort((a,b)=>a.d-b.d);for(const c of near)tr+=drawCell(c,q,e,farL,H);   // [perf] near walls first: they hide most of the far ones
-  runs(REG.m,farL);if(!refl){if(ph!==p)use(ph);for(const[m,A]of H[0])runs(m,A);runs(REG.m,H[2]);}KIT.p=ph;
+  const sl=KIT.sealed&&KIT.sealed(e),near=[],F=new Map(),H=[[]],lim=Math.max(R1[q]*XL.k(),14)*1.06;for(const c of cells){if(c.d===undefined)c.d=cellD(c,e);if(c.d>far||sl&&!c.g||!seen(c,e))continue;if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
+    if(refl)farOf(F,c)[0].push([c.i0,c.n2]);else if(!c.m[0]&&!c.m[1]||c.d>lim){const A=farOf(F,c);tr+=c.n2;A[0].push([c.i0,c.s2]);A[1].push([c.i0+c.s2,c.n2-c.s2]);}else near.push(c);}
+  near.sort((a,b)=>a.d-b.d);for(const c of near)tr+=drawCell(c,q,e,F,H);   // [perf] near walls first: they hide most of the far ones
+  for(const[m,A]of F)runs(m,A[0]);if(!refl){if(ph!==p)use(ph);for(const[m,A]of H[0])runs(m,A);for(const[m,A]of F)runs(m,A[1]);}KIT.p=ph;
   gl.bindVertexArray(null);flatFirst(false);if(!refl)KIT.stats.tris=tr/ 3;return KIT.stats.drawn;
 }
 function shadow(c){
   if(!KIT.on)return;const q0=tier();const p=KIT.pD||(KIT.pD=XX.depthProg(VS,'qzBldSh'));bind(p);let n=0;const sl=KIT.sealed&&KIT.sealed(S.cam.pos);   // sealed：在洞的深處，外頭一律看不見
-  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||sl&&!q.g||!seen(q,S.cam.pos))continue;if(q.ns===undefined)q.ns=q.items.some(i=>i.noSh);const m=c.i<2&&!c.low&&!q.ns&&q.d<(q0>2?130:64)?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(q.ns){flushRun();const A=[];for(const i of q.items)if(!i.noSh&&i.R&&i.R[2])A.push([i.R[2][0],i.R[2][1]],[i.R[2][2],i.R[2][3]]);runs(REG.m,A);n++;}   // noSh：祕境的洞壁不投影，月光才照得進來
-    else if(run0>=0&&run1===q.i0)run1=q.i0+q.n2;else{flushRun();run0=q.i0;run1=q.i0+q.n2;n++;}}
+  for(const q of cells){if(!c.vis(q.cx,q.cy,q.cz,q.r)||sl&&!q.g||!seen(q,S.cam.pos))continue;if(q.ns===undefined)q.ns=q.items.some(i=>i.noSh);const m=c.i<2&&!c.low&&!q.ns&&q.d<(q0>2?130:64)?q.m[1]:null;if(m){flushRun();gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.ty,0);n++;}else if(q.ns){flushRun();const A=[];for(const i of q.items)if(!i.noSh&&i.R&&i.R[2])A.push([i.R[2][0],i.R[2][1]],[i.R[2][2],i.R[2][3]]);runs(q.M||REG.m,A);n++;}   // noSh：祕境的洞壁不投影，月光才照得進來
+    else if(run0>=0&&run1===q.i0&&runM===(q.M||REG.m))run1=q.i0+q.n2;else{flushRun();runM=q.M||REG.m;run0=q.i0;run1=q.i0+q.n2;n++;}}
   flushRun();gl.bindVertexArray(null);stats.draws+=n;
 }
-Object.assign(KIT,{gate:GATE,dark:0,prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,buildStatic,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
+Object.assign(KIT,{gate:GATE,dark:0,prog,early,LY,STR,space(x,y,z){SPC.push([x,y,z]);},nearSpace(e){for(const p of SPC)if(hyp(p[0]-e[0],p[1]-e[1],p[2]-e[2])<420)return true;return false;},add,sched,collect,buildStatic,buildGroup,freeGroup,groups:GROUPS,soupOf,solidSoup,initGL,draw,shadow,stream,upload,VS,bind,tier,cellList:cells});
 XX.qzKit=KIT;
 })();
