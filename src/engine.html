@@ -510,8 +510,11 @@ window.XX_LOAD=(()=>{const d=document,$=i=>d.getElementById(i),el=$('loading'),B
 const $=id=>document.getElementById(id);
 const errBox=$('err');const errs=[];
 function reportError(m){if(window.XX_quietErr||(typeof gl!=='undefined'&&gl.isContextLost())){console.warn(...arguments);return}errs.push(m);errBox.textContent=errs.slice(-6).join('\n\n');errBox.style.display='block';console.error(m)}
-addEventListener('error',e=>reportError('[error] '+e.message));
-addEventListener('unhandledrejection',e=>reportError('[promise] '+(e.reason&&e.reason.stack||e.reason)));
+// Scripts that a browser or an extension puts into the page (Brave and Firefox on iPhone: __firefox__; Chrome on iPhone: __gCrWeb; WeChat) fail on their own: console only, not in front of the player.
+const foreignErr=(m,file)=>/__firefox__|__gCrWeb|__gChrome|webkit\.messageHandlers|WeixinJSBridge|_AutofillCallbackHandler|(chrome|moz|safari|safari-web)-extension:|ResizeObserver loop/.test(m)||/^(user-script|webkit-masked-url|(chrome|moz|safari|safari-web)-extension):/.test(file||'')||(m==='Script error.'&&!file);
+addEventListener('error',e=>{const m=String(e.message);if(foreignErr(m,e.filename)){console.warn('[not the game] '+m);return}reportError('[error] '+m)});
+addEventListener('unhandledrejection',e=>{const m=String(e.reason&&e.reason.stack||e.reason);if(foreignErr(m)){console.warn('[not the game] '+m);return}reportError('[promise] '+m)});
+errBox.title='點一下收起';errBox.addEventListener('click',()=>{const l=$('loading');if(!(l&&l.classList.contains('fail')))errBox.style.display='none'});   // a tap puts the box away; the next error opens it again
 
 // ===================== [XX] game-layer gate (see docs/XX_API.md) =====================
 // Every hook below is a no-op unless window.XX.game===true (set by src/xx/00-core-early.js; '#dev' in the URL hash turns it off).

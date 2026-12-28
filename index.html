@@ -3136,8 +3136,10 @@ void main(){vec3 P=vPw.xyz;if(P.y<uClipY)discard;vec2 p=P.xz;float wy=P.y-uWO.y,
 const $=id=>document.getElementById(id);
 const errBox=$('err');const errs=[];
 function reportError(m){if(window.XX_quietErr||(typeof gl!=='undefined'&&gl.isContextLost())){console.warn(...arguments);return}errs.push(m);errBox.textContent=errs.slice(-6).join('\n\n');errBox.style.display='block';console.error(m)}
-addEventListener('error',e=>reportError('[error] '+e.message));
-addEventListener('unhandledrejection',e=>reportError('[promise] '+(e.reason&&e.reason.stack||e.reason)));
+const foreignErr=(m,file)=>/__firefox__|__gCrWeb|__gChrome|webkit\.messageHandlers|WeixinJSBridge|_AutofillCallbackHandler|(chrome|moz|safari|safari-web)-extension:|ResizeObserver loop/.test(m)||/^(user-script|webkit-masked-url|(chrome|moz|safari|safari-web)-extension):/.test(file||'')||(m==='Script error.'&&!file);
+addEventListener('error',e=>{const m=String(e.message);if(foreignErr(m,e.filename)){console.warn('[not the game] '+m);return}reportError('[error] '+m)});
+addEventListener('unhandledrejection',e=>{const m=String(e.reason&&e.reason.stack||e.reason);if(foreignErr(m)){console.warn('[not the game] '+m);return}reportError('[promise] '+m)});
+errBox.title='點一下收起';errBox.addEventListener('click',()=>{const l=$('loading');if(!(l&&l.classList.contains('fail')))errBox.style.display='none'});
 const XXG=()=>{const x=window.XX;return!!x&&x.game===true},XXF=k=>{const x=window.XX;return!!x&&x.game===true&&!!x.flags&&!!x.flags[k]},XXWD=()=>{const x=window.XX;return(x&&x.game===true&&x.worldData)||{}};
 const xxBad={};
 function xxErr(label,e){const n=xxBad[label]=(xxBad[label]||0)+1;try{const x=window.XX,m=String(e&&e.stack||e);if(x){const E=x.errors||(x.errors=[]);E.push({label,error:m,n});if(E.length>200)E.splice(0,50)}
