@@ -14,14 +14,14 @@ if (tiger) {
 const I = XX.intrude; if (I && I.why) { const w0 = I.why; I.why = function () { return on() ? '鎮上比試' : w0.apply(this, arguments); }; }
 
 // ---- 告示：說完差事，底下另有幾張紙條；只在剛翻開的時候唸 ----
-const BEAST = { hunt: '青冥林有山君下山，在鎮外徘徊尋物。見著了莫慌，也莫逼近。', seek: '山君守在林口不走，想是丟了幼崽。見到小腳印、軟毛的，請告訴{少俠}。', bring: '小虎找著了。請各家讓開路，叫牠平安回林口去。' };
+const BEAST = { hunt: '青冥林有山君下山，在鎮外徘徊，見著了莫慌，也莫逼近。', seek: '山君守在林口，想是丟了幼崽。見到小腳印的，請告訴{少俠}。', bring: '小虎找著了。請各家讓開路，叫牠平安回林口去。' };
 const notes = HD.notes = () => {
-  const L = []; if (HD.open()) { if (HD.mole && HD.mole.ripe()) L.push('何老爹：東畈靈米熟了，田鼠鬧得兇。誰來幫手趕一陣，送米送錢。'); L.push('東郊草坡比獵兔，九十息見高下。'); }
+  const L = []; if (HD.open()) { if (HD.mole && HD.mole.ripe()) L.push('東畈靈米熟了，田鼠鬧得兇，誰來幫手趕一陣？'); L.push('東郊草坡比獵兔，九十息見高下。'); }
   const t = tiger && BEAST[HT.D().ph]; if (t) L.push(t); return L;
 };
 const U = XX.ui, t0 = U && U.talk; if (t0 && TL) {
   let shut = true; U.talk = function (d) {
-    try { const b = d && d.id === 'noticeboard'; if (b && (shut || !(U.talkOpen && U.talkOpen()))) { const L = notes(); if (L.length) d.text += '\n\n旁邊另貼著紙條：\n' + L.map(s => '「' + s + '」').join('\n'); } shut = !b; } catch (e) { XX.logErr('hd.board', e); } return t0.apply(this, arguments);
+    try { const b = d && d.id === 'noticeboard'; if (b && (shut || !(U.talkOpen && U.talkOpen()))) { const L = notes(); if (L.length) d.text += '\n旁邊另貼著紙條：' + L.map(s => '「' + s + '」').join(''); } shut = !b; } catch (e) { XX.logErr('hd.board', e); } return t0.apply(this, arguments);
   }; for (const k in t0) U.talk[k] = t0[k];
 }
 HD.town = { CALM, on };
