@@ -8,10 +8,11 @@ let cryT = 3, thr = null, thrA = 0;
 const quiet = run => run.won || run.bossOn || FI.warm > .35 || W.lampK() >= 1;
 W.sob = function () {      // 哭一次：聲音一下、冷絲一條。回傳音量（測試用）
   const run = MD.run, F = run.F, k = W.lampK(), to = F.f === 1 ? [F.down.x, F.down.z - 1.5] : [0, 38], w = W.L(to[0], to[1]), set = W.cry(), g = W.tune.cry * (1 - .88 * k) * (F.f === 2 ? 1.35 : 1) * [0, .4, 1][set]; W.sfx.sob(g);
-  const L = W.path(P.x, P.z, w[0], w[1], 17, 1); if (L.length > 6) { thr = L.slice(2).reverse(); thrA = 0; } return g;
+  let L = W.path(P.x, P.z, w[0], w[1], 17, 1); if (L.length < 7 && F.f === 1) { const v = W.L(15.6, -5.4); L = W.path(P.x, P.z, v[0], v[1], 17, 1); }      // 骨簾還關著：聲音從簾子後面來
+  if (L.length > 6) { thr = L.slice(2).reverse(); thrA = 0; } return g;
 };
 function cryTick(dt, run) {
-  if (thr) { thrA += dt * .42; const a = .62 * (1 - .85 * W.lampK()); W.fx.thread(thr, thrA, .40, .42, [.40, .50, .92], a); W.fx.thread(thr, thrA, .16, .14, [.75, .85, 1.15], a, .02); if (thrA > 1.42) thr = null; }
+  if (thr) { thrA += dt * .42; const a = .42 * (1 - .80 * W.lampK()); W.fx.thread(thr, thrA, .50, .55, [.40, .50, .92], a); W.fx.thread(thr, thrA, .16, .14, [.75, .85, 1.15], a, .02); if (thrA > 1.42) thr = null; }
   if (quiet(run)) return; if ((cryT -= dt) > 0) return; const e = W.tune.cryEvery, k = W.lampK(); cryT = (e[0] + Math.random() * (e[1] - e[0])) * (1 + 1.2 * k); W.sob();
 }
 

@@ -44,7 +44,7 @@ MD.floor('wangu', 2, {
 // ================= 進來 =================
 function kidsOf(c) { const n = many(c.i), L = []; for (let j = 0; j < n; j++) { const u = n === 2 ? (j - .5) * .78 : (j - 1) * .56, v = -.12 + (h1(c.i * 7 + j) - .5) * .34 - (n === 3 && j === 1 ? .16 : 0), s = sin(c.yaw), q = cos(c.yaw), x = c.x + u * q + v * s, z = c.z - u * s + v * q, w = W.L(x, z); L.push({ x: w[0], z: w[1], y: MD.live.y + c.y + .07, h: .84 + .20 * h1(c.i * 13 + j * 5), pose: 0, a: .96, hair: Math.floor(h1(c.i * 3 + j * 11) * 4), ph: h1(j + c.i) * 6, cage: c.i, home: true }); } return L; }
 function enter(run) {
-  const g = W.bag(); HB = null; W.kids.length = 0; KD = []; if (run.won) for (let i = 0; i < N; i++) if (!g.cage.includes(i)) g.cage.push(i);
+  const g = W.bag(); HB = null; freeQ.length = 0; W.kids.length = 0; KD = []; if (run.won) for (let i = 0; i < N; i++) if (!g.cage.includes(i)) g.cage.push(i);
   for (const c of POS) { const o = g.cage.includes(c.i); DK[c.i] = o ? 1 : 0; BL[c.i].s = 0; if (!o) { const L = kidsOf(c); KD[c.i] = L; W.kids.push(...L); }
     MD.act({ id: 'wg_cage' + c.i, x: c.fx, z: c.fz, r: 1.75, prio: .66, label: () => HB && HB.i === c.i ? '開鎖' : mute() ? '開籠子' : '按住鈴', when: () => DK[c.i] === 0 && !W.busy() && !W.has('cage', c.i), onInteract: () => HB && HB.i === c.i || mute() ? unlock(c) : grab(c) }); }
   if (DM) DM.redo(); if (RB) RB.hide = !!g.rabbit; MD.act({ id: 'wg_rabbit', x: -4.9, z: -49.3, r: 1.9, prio: .6, label: '撿起破布兔', when: () => !W.bag().rabbit, onInteract() { W.bag().rabbit = 1; RB.hide = true; MD.note(); W.say('', '一隻破布兔，耳朵縫過兩次。\n你把牠帶在身上。'); } });
@@ -79,7 +79,7 @@ function tick(dt, run) {
   for (let i = freeQ.length - 1; i >= 0; i--) if ((freeQ[i][1] -= dt) <= 0) open(freeQ.splice(i, 1)[0][0], false);
   if ((slow -= dt) > 0) return; slow = .25;
   const g3 = MD.group('b3'); if (g3 && g3.st === 'up') for (const e of g3.foes) if (e.alive && hyp(e.x - P.x, e.z - P.z) < 3.4) { MD.wake('b3'); break; }      // 水聲蓋過腳步：走到眼前才會醒
-  if ((FI.warm > .5 || run.won) && !W.has('read', 'free')) { W.put('read', 'free'); W.freeAll(); }
+  if ((FI.warm > .5 || run.won) && !freeQ.length && W.bag().cage.length < N) W.freeAll();
   if (hyp(lx - 17, lz + 34) < 4 && !run.done.has('b3')) W.once('b3', '', '水聲很大，蓋過了腳步。\n牠們睡著，離遠一點走。'); if (near && hyp(lx - C[0], lz - C[1]) < 14) W.once('b2', '', run.past ? '籠子還在。影子也還在。' : '籠子。左邊九個，右邊八個。\n每扇門上都有一只鈴。');
 }
 W.deep = { DK, BL, get held() { return HB; }, grab: i => grab(POS[i]), unlock: i => unlock(POS[i]) };

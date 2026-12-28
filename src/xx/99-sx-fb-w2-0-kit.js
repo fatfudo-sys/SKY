@@ -71,7 +71,7 @@ if (XX.fight && XX.fight.allows) { const a0 = XX.fight.allows; XX.fight.allows =
 W.path = function (x0, z0, x1, z1, len, step) {
   const N = MD.path, g = MD.live && MD.live.grid, D = N.field(x1, z1); if (!g || !D) return []; const n = g.n; let k = Math.floor(z0 - g.z0) * n + Math.floor(x0 - g.x0), out = [], l = 0, lx = x0, lz = z0; if (!(k >= 0 && k < n * n)) return []; if (D[k] === 65535) { const q = N.spot(x0, z0, 1); k = Math.floor(q[1] - g.z0) * n + Math.floor(q[0] - g.x0); }
   for (let s = 0; s < 220 && l < (len || 999); s++) { const i = k % n, j = k / n | 0; let b = -1, bd = D[k]; for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) { const a = i + v, c = j + w; if (a < 0 || c < 0 || a >= n || c >= n) continue; const m = c * n + a; if (D[m] < bd) { bd = D[m]; b = m; } } if (b < 0) break; k = b; const x = g.x0 + b % n + .5, z = g.z0 + (b / n | 0) + .5; l += hyp(x - lx, z - lz); lx = x; lz = z; if (!(s % (step || 2))) out.push([x, z]); }
-  return out.map((q, i) => { let x = 0, z = 0, m = 0; for (let j = Math.max(0, i - 3); j <= Math.min(out.length - 1, i + 3); j++) { x += out[j][0]; z += out[j][1]; m++; } return i && i < out.length - 1 ? [x / m, z / m] : q; });      // 格子路有折角，抹圓一點
+  return out.map((q, i) => { let x = 0, z = 0, m = 0; for (let j = Math.max(0, i - Math.min(5, i, out.length - 1 - i)); j <= i + Math.min(5, i, out.length - 1 - i); j++) { x += out[j][0]; z += out[j][1]; m++; } return i && i < out.length - 1 ? [x / m, z / m] : q; });      // 格子路有折角，抹圓一點
 };
 
 // ================= 貼在地上的光：一次畫完 =================
