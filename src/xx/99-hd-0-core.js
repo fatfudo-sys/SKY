@@ -69,8 +69,10 @@ const WHY = { left: '離開了場地，這一場不算。', dead: '你倒下了�
 const elsewhere = () => !!(XX.interior && XX.interior.active) || !!(XX.qingming && XX.qingming.inPlain && XX.qingming.inPlain(P.x, P.z)) || P.y < -40;
 const duel = () => { try { const L = XX.route && XX.route.life; return !!(L && L.duelNow && L.duelNow()) || !!(XX.spar && XX.spar.busy && XX.spar.busy()) || !!(XX.bond && XX.bond.practicing && XX.bond.practicing()); } catch (e) { return false; } };
 function no() {      // 現在不能開始的理由；可以就回空字串
-  if (cur) return '眼下正忙著另一件事。'; if (XX.player.dead || XX.state === 'title') return '現在不行。'; if (duel()) return '比試還沒完。'; if (elsewhere()) return '不在鎮上。'; if (XX.fight && XX.fight.on) return '附近還有妖物，先料理了再說。'; return '';
+  if (cur) return '眼下正忙著另一件事。'; if (XX.player.dead || XX.state === 'title') return '現在不行。'; if (duel()) return '比試還沒完。'; if (elsewhere()) return '不在鎮上。'; if (XX.fight && XX.fight.on) return '附近還有妖物，先料理了再說。'; return held();
 }
+// 別的事佔著場子（山君在鎮外、小虎跟在身邊…）：由 99-hd-4-town.js 登記，回一句理由
+const HOLD = [], held = () => { for (const f of HOLD) { try { const w = f(); if (w) return w; } catch (e) { /* 沒有那個模組 */ } } return ''; };
 function start(def) {
   const w = no(); if (w) { toast(w); return false; } hideCard();
   cur = { def, id: def.id, ph: 'wait', t: 0, T: def.T, w: 0, n: 4, out: 0, idle: 0, tm: -1 };
@@ -123,14 +125,14 @@ const SPOTS = [], MK = [];
 XX.onReady(() => { const TL = XX.townLife; if (!TL || !TL.markers) return; const m0 = TL.markers; TL.markers = function () { const b = m0.apply(this, arguments); let n = 0; for (const s of SPOTS) if (s.vis) n++; if (!n) return b; MK.length = 0; for (const q of b) MK.push(q); for (const s of SPOTS) if (s.vis) MK.push(s.mk); return MK; }; }, 'hd:map');
 let sT = 0; const PRJ = {};
 function spot(o) { o.mk = { kind: 'rumor', x: o.x, z: o.z, name: o.name }; o.vis = false; o.el = null; SPOTS.push(o); return o; }
-XX.reg('tick', function hdSpots(dt) { if ((sT -= dt) > 0) return; sT = .5; for (const s of SPOTS) { let v = false; try { v = XX.state !== 'title' && !cur && !!s.on(); } catch (e) { v = false; } s.vis = v; s.near = v && hyp(P.x - s.x, P.z - s.z) < 60 && Math.abs(P.y - s.y) < 20; if (!v && s.el) s.el.style.display = 'none'; } }, 'hdSpots');
+XX.reg('tick', function hdSpots(dt) { if ((sT -= dt) > 0) return; sT = .5; const free = XX.state !== 'title' && !cur && !held(); for (const s of SPOTS) { let v = false; try { v = free && !!s.on(); } catch (e) { v = false; } s.vis = v; s.near = v && hyp(P.x - s.x, P.z - s.z) < 60 && Math.abs(P.y - s.y) < 20; if (!v && s.el) s.el.style.display = 'none'; } }, 'hdSpots');
 XX.reg('drawUI', function hdMarks() {
   for (const s of SPOTS) { if (!s.near || !s.vis) { if (s.el) s.el.style.display = 'none'; continue; } XX.project(s.x, s.y + (s.h || 2.5), s.z, PRJ); const on = PRJ.on && XX.state === 'play'; if (!s.el) { const box = document.getElementById('sagaTags'); if (!box) continue; s.el = document.createElement('div'); s.el.innerHTML = '<b>！</b>'; s.el.dataset.hd = s.id; box.appendChild(s.el); }
     s.el.style.display = on ? '' : 'none'; if (on) s.el.style.transform = 'translate(' + PRJ.x.toFixed(1) + 'px,' + PRJ.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
 }, 'hdMarks');
 
 const HD = XX.hd = {
-  CAP, get cur() { return cur; }, start, abort, stop: () => abort('quit'), no, talk, spot, spots: SPOTS, reward, big, snd, put, kick, H, load, save,
+  CAP, get cur() { return cur; }, start, abort, hold: HOLD, held, stop: () => abort('quit'), no, talk, spot, spots: SPOTS, reward, big, snd, put, kick, H, load, save,
   get carding() { return cardT > 0; }, left: id => Math.max(0, CAP - (today()[id] | 0)), rec: id => SV.r[id], get state() { return SV; },
   low: () => typeof qName === 'string' && qName === 'low', open: () => { try { return ((XX.townLife.state && XX.townLife.state.main) | 0) >= 1; } catch (e) { return false; } }
 };

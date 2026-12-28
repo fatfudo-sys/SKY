@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // 鎮上限時活動（田鼠鬧秋、比獵兔）的規矩：真的瀏覽器、真的模組，時間由測試自己推。
 //
-//   node tools/test-hd.mjs --file built.html [--only mole,hares,save,abort]
+//   node tools/test-hd.mjs --file built.html [--only mole,hares,save,abort,town]
 //
 // mole   熟的日子、老農、洞都站得到、七種打法的分數、刺蝟、連中、機器人打一整場、結算、謝禮、場地復原、輕點
 // hares  對話裡的選項、木牌、對方真的在跑在獵、比數、差事照算、讓法、情誼、收場乾淨
 // save   空的、壞的、舊的存檔都讀得進來；每天三份，隔天重來；自己的東西一樣不少
 // abort  走遠、倒下、進屋、別的對話、收手、回標題：都停得乾淨、不給東西
+// town   與山君尋子同在一個鎮上：不同時發生、記號一致、告示上的紙條
 // Exit 1 when anything fails.
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url), { chromium } = require('playwright');
@@ -82,6 +83,21 @@ if (want('abort')) await run('中止', ([s, k]) => {
   home(); H.start(M.def); T.begin(); const t = H.cur.t; XX.setState('menu'); T.step(60); T.ok('翻選單時停錶', H.cur && Math.abs(H.cur.t - t) < .05, H.cur && H.cur.t); XX.setState('play'); T.ok('進行中不能再開一場', !H.start(M.def)); H.abort('quit'); XX.teleport(R.CX, R.CZ, 0); T.step(20); const nb = XX.enemies.length; R.go(true); T.begin(); T.step(60); XX.teleport(R.CX - 120, R.CZ, 0); T.step(12); T.ok('獵兔走遠也收乾淨', T.clean()); XX.teleport(R.CX, R.CZ, 0); T.step(20);
   let n = 0; const on = XX.enemySys.spawn; for (let i = 0; i < 60; i++) XX.debug.step(1); T.ok('沒開場時什麼都不留', !H.cur && T.clean()); M.force = null; return T.out();
 }, [SAVES.huang]);
+
+if (want('town')) await run('同在鎮上', s => {
+  const T = FT, H = HD, M = H.mole, R = H.hare, HT = XX.hdTiger, TL = XX.townLife, P = S.player, mk = re => TL.markers().filter(q => re.test(q.name)), home = () => { XX.player.dead = false; XX.player.hp = XX.player.hpMax; XX.debug.clearEnemies(); XX.setState('play'); XX.teleport(M._.CX, M._.CZ, 0); T.step(40); };
+  T.load(s); TL.state.main = 9; XX.save.set('hd_v1', null); H.load(); XX.debug.setLevel(20); XX.enemySys.tune.spawner = false; M.force = 1; XX.save.set('hdtiger_v1', null); HT.D().left = 900; home();
+  T.ok('兩個記號都是傳聞', mk(/田鼠鬧秋|比獵兔/).length === 2 && mk(/田鼠鬧秋|比獵兔/).every(q => q.kind === 'rumor'), mk(/./).map(q => q.name + q.kind)); T.ok('平時山君來得了', HT.why() === '' && HT.able(), [HT.why(), HT.able()]);
+  // 比試中：山君與小妖物都不來，時候到了也等著；比完隔一陣子
+  T.ok('開場', H.start(M.def)); T.begin(); HT.D().ph = 'hunt'; HT.D().left = 0; T.step(120); T.ok('比試中山君不來', H.cur && !HT.ev && HT.why() === '鎮上比試' && HT.start({ force: true }) === '鎮上比試' && !HT.ev); T.ok('比試中小妖物也不來', XX.intrude.why() === '鎮上比試' && XX.intrude.why(true) === '鎮上比試'); H.abort('quit'); T.ok('比完隔一陣子才來', HT.D().left >= 40 && HT.why() !== '鎮上比試', HT.D().left); T.step(60); T.ok('還沒到時候', !HT.ev);
+  home(); HT.D().ph = 'hunt'; HT.D().left = 0; T.step(60); T.ok('時候到了照樣來', !!HT.ev, HT.why());
+  // 山君在：兩個活動都不開，記號與「！」收起，對話有交代
+  if (HT.ev) { T.ok('記號換成山君', mk(/田鼠鬧秋|比獵兔/).length === 0 && mk(/霜脊山君/).length === 1 && mk(/霜脊山君/)[0].kind === 'yao', mk(/./).map(q => q.name)); T.ok('山君在就不開場', !H.start(M.def) && !R.go(true) && !H.cur && /山君/.test(H.no())); const d = M.home().choices[0].act(); T.ok('老農說得出緣由', /山君/.test(d && d.text || ''), d); const a = R.ask(); T.ok('青梅也說得出緣由', a.choices.length === 1 && /山君/.test(a.text), a.text); HT.stop(300); }
+  T.step(30); T.ok('走了以後記號回來', mk(/田鼠鬧秋|比獵兔/).length === 2 && !H.no(), H.no()); HT.D().ph = 'bring'; T.step(30); T.ok('帶著小虎時不開場', /小虎/.test(H.no()) && mk(/比獵兔/).length === 0); HT.D().ph = 'seek'; T.step(30); T.ok('找線索時可以比試', !H.no(), H.no()); const h0 = HT.D().ht; H.start(M.def); T.begin(); T.step(60); T.ok('比試中不催線索', HT.D().ht - h0 < 1, HT.D().ht - h0); H.abort('quit');
+  // 告示：剛翻開時唸，選了差事不重複；各階段都有話
+  const board = () => { const d = { id: 'noticeboard', seal: '鏢', name: '順水鏢局・告示', text: '差事。', choices: [{ label: '告辭', leave: true }] }; XX.ui.talk(d); return d.text; }; XX.ui.talk(null); XX.setState('play'); const t1 = board(), t2 = board(); XX.ui.talk(null); XX.setState('play'); T.ok('告示貼著三張紙條', /田鼠/.test(t1) && /比獵兔/.test(t1) && /林口/.test(t1) && !/—/.test(t1), t1); T.ok('不重複唸', t2 === '差事。', t2);
+  HT.D().ph = 'rest'; M.force = 0; T.ok('沒事時只剩一張', H.notes().length === 1, H.notes()); TL.state.main = 0; T.ok('還沒開放時不提', H.notes().length === 0); TL.state.main = 9; M.force = null; HT.D().ph = 'wait'; HT.D().left = 900; HT.q.clear(); T.step(10); return T.out();
+}, SAVES.huang);
 
 if (errs.length) { bad++; console.log('  FAIL 頁面錯誤：' + errs.slice(0, 4).join('\n')); }
 await br.close(); console.log(bad ? '\n' + bad + ' 項不對' : '\n全部通過 ' + good); process.exit(bad ? 1 : 0);

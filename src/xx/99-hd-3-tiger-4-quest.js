@@ -35,7 +35,7 @@ const flat = (x, z, R, dirt) => { let b = null, bs = 1e9; for (let i = 0; i < R 
 const ground = o => { const y = XX.groundY(o.x, o.z, (o.y == null ? hAt(o.x, o.z) : o.y) + 1.2); return y > -1e4 ? y : hAt(o.x, o.z); };
 const inter = o => { const f = XX.playerFx && XX.playerFx.addInteractable ? XX.playerFx.addInteractable(o) : () => { }; off.push(f); return f; };
 function clear() { if (CUB && CUB.aim) aimOff(CUB); for (const f of cuts.splice(0)) tryq(f); for (const f of off.splice(0)) tryq(f); if (LIVE) for (const c of LIVE) c.b.dispose(); LIVE = null; if (CUB) { CUB.b.dispose(); if (CUB.rope) CUB.rope.dispose(); if (CUB.den) CUB.den.dispose(); } CUB = null; if (DAD) DAD.b.dispose(); DAD = null; }
-const cubSpot = () => CUBS[D().cub] || CUBS[0], busy = () => !!(XX.fight && XX.fight.on) || !!HT.film || XX.interior && XX.interior.active;
+const cubSpot = () => CUBS[D().cub] || CUBS[0], busy = () => !!(XX.fight && XX.fight.on) || !!HT.film || !!(XX.hd && XX.hd.cur) || XX.interior && XX.interior.active;
 
 function setup() {      // 依存檔擺出該有的東西；換存檔、換階段時重擺
   clear(); const d = D(); HT._key = d.ph + d.run + ':' + d.cub; if (d.ph !== 'seek' && d.ph !== 'bring') return;
@@ -174,7 +174,7 @@ XX.reg('tick', function hdTigerQuestTick(dt, raw) {
   if ((sT -= dt) <= 0) {
     sT = .4; const key = d.ph + d.run + ':' + d.cub; if (HT._key !== key && !HT.ev) setup(); const on = !inn && P.x > -330 && P.x < 130 && P.z < -120 && P.z > -430;
     if (LIVE) for (const o of LIVE) o.b.hide = !on || dist(o) > 60; if (DAD) DAD.b.hide = !on || dist(DAD) > 130; if (CUB) { CUB.away = !on || PL.dead; CUB.b.hide = CUB.away || CUB.st === 'hide' && dist(CUB) > 70; if (CUB.rope) CUB.rope.hide = CUB.b.hide; if (CUB.den) CUB.den.hide = CUB.b.hide; }
-    if ((d.ph === 'seek' || d.ph === 'bring') && on) { d.ht += .4; if ((gT += .4) > 15) { gT = 0; keep(); } if (d.ph === 'seek' && (abs(d.ht - 75) < .21 || abs(d.ht - 240) < .21)) toast(HT.hint()); } if (d.ph === 'bring' && on) truce();
+    if ((d.ph === 'seek' || d.ph === 'bring') && on && !(XX.hd && XX.hd.cur)) { d.ht += .4; if ((gT += .4) > 15) { gT = 0; keep(); } if (d.ph === 'seek' && (abs(d.ht - 75) < .21 || abs(d.ht - 240) < .21)) toast(HT.hint()); } if (d.ph === 'bring' && on) truce();
     if (d.ph === 'rest' && d.days <= 0 && !PAIR) { d.ph = 'wait'; d.n = 0; keep(); } if (d.run && !PAIR && (d.ph === 'rest' || d.ph === 'wait') && on && !HT.ev && (pairT -= .4) <= 0) { if (!HT.why(true) && d.ph === 'rest' && !busy()) { if (!pair()) pairT = 12; } else pairT = 30; }
   }
   if (PAIR) { if (inn || HT.ev || D().ph !== 'rest') pairEnd(); else pairTick(dt); }
