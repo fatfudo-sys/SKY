@@ -42,11 +42,11 @@ W.sfx = {
 };
 
 // ================= 一句話 =================
-let sayE = null, sayQ = [], sayT = 0, now_ = null;
-function sayUi() { if (sayE) return sayE; document.head.insertAdjacentHTML('beforeend', '<style>#wgSay{position:fixed;left:50%;bottom:26.5%;transform:translateX(-50%);max-width:min(560px,58vw);text-align:center;font:500 clamp(15px,2.35vh,20px)/1.65 "Noto Serif TC","Songti TC",serif;color:#f4ead2;letter-spacing:.06em;text-shadow:0 0 2px #0b0d14,0 1px 3px #0b0d14,0 0 12px #0b0d14;opacity:0;transition:opacity .45s;pointer-events:none;z-index:12;white-space:pre-line}#wgSay.on{opacity:1}#wgSay b{display:block;font-weight:500;font-size:.8em;color:#e9b878;letter-spacing:.2em}#wgRing{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:none;z-index:13;display:none}#wgRing circle{fill:none;stroke-width:4.5}#wgRing .b{stroke:rgba(12,14,22,.62)}#wgRing .f{stroke:#ffca78;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}</style>'); document.body.insertAdjacentHTML('beforeend', '<div id="wgSay" aria-live="polite"></div><svg id="wgRing" viewBox="0 0 58 58"><circle class="b" cx="29" cy="29" r="23"/><circle class="f" cx="29" cy="29" r="23" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>'); return sayE = document.getElementById('wgSay'); }
+let floor_ = null, sayE = null, sayQ = [], sayT = 0, now_ = null;
+function sayUi() { if (sayE) return sayE; document.head.insertAdjacentHTML('beforeend', '<style>#wgSay{padding:.3em 2.2em;background:radial-gradient(closest-side,rgba(8,10,18,.62),rgba(8,10,18,.38) 55%,rgba(8,10,18,0));position:fixed;left:50%;bottom:26.5%;transform:translateX(-50%);max-width:min(560px,58vw);text-align:center;font:500 clamp(15px,2.35vh,20px)/1.65 "Noto Serif TC","Songti TC",serif;color:#f4ead2;letter-spacing:.06em;text-shadow:0 0 2px #0b0d14,0 1px 3px #0b0d14,0 0 12px #0b0d14;opacity:0;transition:opacity .45s;pointer-events:none;z-index:12;white-space:pre-line}#wgSay.on{opacity:1}#wgSay b{display:block;font-weight:500;font-size:.8em;color:#e9b878;letter-spacing:.2em}#wgRing{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:none;z-index:13;display:none}#wgRing circle{fill:none;stroke-width:4.5}#wgRing .b{stroke:rgba(12,14,22,.62)}#wgRing .f{stroke:#ffca78;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}</style>'); document.body.insertAdjacentHTML('beforeend', '<div id="wgSay" aria-live="polite"></div><svg id="wgRing" viewBox="0 0 58 58"><circle class="b" cx="29" cy="29" r="23"/><circle class="f" cx="29" cy="29" r="23" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>'); return sayE = document.getElementById('wgSay'); }
 /** 一句話：name 可以是空的。一次一句，排隊；同一句不重複。sec 停多久 */
-W.say = (name, text, sec) => { if (!text || now_ && now_.text === text || sayQ.some(q => q.text === text)) return false; if (sayQ.length > 3) sayQ.shift(); sayQ.push({ name: name || '', text, sec: sec || Math.max(W.tune.say, text.length * .19) }); W.stat.said.push(text); if (W.stat.said.length > 40) W.stat.said.shift(); return true; };
-function sayTick(dt) { if (now_) { if ((sayT -= dt) > 0) return; if (!now_.off) { now_.off = 1; sayT = .5; sayE.classList.remove('on'); return; } now_ = null; } const q = sayQ.shift(); if (!q) return; sayUi(); sayE.textContent = ''; if (q.name) { const b = document.createElement('b'); b.textContent = q.name; sayE.appendChild(b); } sayE.appendChild(document.createTextNode(q.text)); sayE.classList.add('on'); now_ = q; sayT = q.sec; }
+W.say = (name, text, sec) => { if (!text || now_ && now_.text === text || sayQ.some(q => q.text === text)) return false; if (sayQ.length > 3) sayQ.shift(); sayQ.push({ F: MD.run && MD.run.F, name: name || '', text, sec: sec || Math.max(W.tune.say, text.length * .19) }); W.stat.said.push(text); if (W.stat.said.length > 40) W.stat.said.shift(); return true; };
+function sayTick(dt) { if (now_) { if ((sayT -= dt) > 0) return; if (!now_.off) { now_.off = 1; sayT = .5; sayE.classList.remove('on'); return; } now_ = null; } const q = sayQ.shift(); if (!q || q.F && MD.run && q.F !== MD.run.F) return; sayUi(); sayE.textContent = ''; if (q.name) { const b = document.createElement('b'); b.textContent = q.name; sayE.appendChild(b); } sayE.appendChild(document.createTextNode(q.text)); sayE.classList.add('on'); now_ = q; sayT = q.sec; }
 /** 這一趟只說一次 */
 W.once = (key, name, text, sec) => { if (!on() || W.has('read', key)) return false; W.put('read', key); return W.say(name, text, sec); };
 W.toast = t => { try { XX.ui.toast(t); } catch (e) { /* hud */ } };
@@ -114,16 +114,18 @@ void main(){vec2 p=vQ;float s=vK.x,w=vK.y,ph=vK.z,a=vK.w,lit=vM.x,lk=vM.y;int hr
  if(hr==0){H=min(H,length(p-hd-vec2(-.105,.105))-.052);H=min(H,length(p-hd-vec2(.105,.105))-.052);}else if(hr==1)H=min(H,length((p-hd-vec2(0.,.150))*vec2(1.,1.1))-.056);else if(hr==2)H=sm(H,cap(p,hd+vec2(-.10,-.02),hd+vec2(-.13,-.15),.045,.030),.03);
  float B,L;
  // 站著、走著：上窄下寬的粗布衣，兩條細腿
- float t=clamp((p.y-.30)/.46,0.,1.);B=max(abs(p.x)-mix(.170,.088,t)-.010*sin(p.x*38.)*(1.-t),max(.30-p.y,p.y-.785));B=min(B,length((p-vec2(0.,.745))*vec2(1.,1.5))-.105);
- L=min(cap(p,vec2(-.066+sw*.02,.34),vec2(-.072+sw*.13,.03+max(-sw,0.)*.07),.047,.034),cap(p,vec2(.066-sw*.02,.34),vec2(.072-sw*.13,.03+max(sw,0.)*.07),.047,.034));
- float arm=min(cap(p,vec2(-.105,.72),vec2(-.168-sw*.09,.44+.05*lk*step(0.,lk)),.038,.026),cap(p,vec2(.105,.72),mix(vec2(.168-sw*.09,.44),vec2(.215,.98),smoothstep(.55,1.,vM.w)),.038,.026));
- float up=min(min(B,L),arm);
+ float t=clamp((p.y-.20)/.56,0.,1.);B=max(abs(p.x+.02*sw*(1.-t))-mix(.178,.082,smoothstep(0.,1.,t)),max(.20+.012*sin(p.x*44.+ph)-p.y,p.y-.775))-.012;B=sm(B,length((p-vec2(0.,.735))*vec2(1.,1.35))-.100,.05);
+ L=min(cap(p,vec2(-.066+sw*.02,.34),vec2(-.072+sw*.13,.03+max(-sw,0.)*.07),.050,.042),cap(p,vec2(.066-sw*.02,.34),vec2(.072-sw*.13,.03+max(sw,0.)*.07),.050,.042));
+ float arm=min(cap(p,vec2(-.105,.72),vec2(-.175-sw*.09,.47+.05*lk*step(0.,lk)),.034,.060),cap(p,vec2(.105,.72),mix(vec2(.168-sw*.09,.44),vec2(.235,.96),smoothstep(.55,1.,vM.w)),.034,.056));
+ float up=sm(min(B,L),arm,.035);
  // 抱著膝蓋坐
  float sit=min(length((p-vec2(-.045,.205))*vec2(1.,.92))-.185,cap(p,vec2(.05,.06),vec2(.150,.335),.062,.058));sit=min(sit,cap(p,vec2(.150,.335),vec2(.185,.045),.056,.044));sit=min(sit,cap(p,vec2(-.02,.36),vec2(.175,.235),.040,.032));
- float d=min(mix(sit,up,smoothstep(.35,.65,s)),H);
+ float d=sm(mix(sit,up,smoothstep(.35,.65,s)),H,.045);
  float px=fwidth(d)+1e-4,f=1.-smoothstep(-px,px,d);if(f<.01||a<.01)discard;
- float rim=smoothstep(-.055,-.004,d),tp=.55+.45*smoothstep(0.,1.,p.y);vec3 cold=vec3(.12,.20,.34),wm=vec3(1.20,.62,.26);
- vec3 c=mix(vec3(.012,.016,.028),vec3(.050,.030,.020),lit)+mix(cold*.75,wm*.95,lit)*rim*tp*(.55+.45*vnoise(p*9.+3.));
+ // 光從一邊來：只有朝光的邊亮，另一邊化在暗裡；腳下淡一點，像影子不像剪紙
+ vec2 n=vec2(dFdx(d),dFdy(d));n/=length(n)+1e-5;float key=pow(clamp(dot(n,normalize(vec2(.55,.84)))*.62+.40,0.,1.),1.8),rim=smoothstep(-.050,0.,d)*key,glow=smoothstep(-.17,0.,d)*(.25+.75*key);
+ vec3 cold=vec3(.15,.24,.42),wm=vec3(1.05,.56,.25);
+ vec3 c=mix(vec3(.020,.028,.048),vec3(.060,.036,.026),lit)+mix(cold,wm,lit)*(rim*.85+glow*glow*.22)*(.7+.3*vnoise(p*7.+3.));f*=mix(.62,1.,smoothstep(0.,.35,p.y+(1.-s)));
  float g=exp(-distance(uCam,vW)*uFogD*.55);c=mix(uHor*.6,c,g);o=vec4(c*f*a,f*a*.96);}`;
 function kidUp() { if (!kp && !bad) try { kp = program(KV, KS, 'wgKid'); kb = buf(KD, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); kv = gl.createVertexArray(); gl.bindVertexArray(kv); attr(0, buf(new Float32Array([-1, 0, 1, 0, 1, 1, -1, 0, 1, 1, -1, 1])), 2, 8, 0); for (let i = 0; i < 3; i++) attr(i + 1, kb, 4, KF * 4, i * 16, 1); gl.bindVertexArray(null); } catch (e) { bad = true; err('kid', e); } }
 W.warm = () => { fxUp(); kidUp(); };      // 兩支小程式在黑幕後面先編好
@@ -144,7 +146,7 @@ W.batch = function (o, q) {
 };
 
 // ================= 每幀 =================
-XX.reg('tick', function wanguKit(dt) { if (!on()) { if (now_ || sayQ.length) { sayQ = []; if (sayE) sayE.classList.remove('on'); now_ = null; } if (H) H = null; if (ringT) ringT = null; if (ringP) ringDraw(); if (W.kids.length) W.kids.length = 0; nv = 0; return; } sayTick(dt); holdTick(dt); });
+XX.reg('tick', function wanguKit(dt) { if (!on()) { if (now_ || sayQ.length) { sayQ = []; if (sayE) sayE.classList.remove('on'); now_ = null; } if (H) H = null; if (ringT) ringT = null; if (ringP) ringDraw(); if (W.kids.length) W.kids.length = 0; nv = 0; return; } if (MD.run.F !== floor_) { floor_ = MD.run.F; if (now_ && !now_.off) sayT = 0; } sayTick(dt); holdTick(dt); });      // 換了一層：上一層的話不帶過來
 XX.reg('lateTick', function wanguRing() { if (on()) ringDraw(); });
 
 // ================= 走路的小孩：站起來、走一段、在亮的地方回頭看一眼、再走，走到頭就淡掉 =================

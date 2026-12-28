@@ -72,3 +72,11 @@ MD.floor('wangu', 2, { build() { W.warm(); } });
 // ================= 叫來的一小組：用過可以再叫 =================
 W.call = id => { const G = MD.group(id); if (!G) return false; if (G.foes.some(e => e.alive) || G.left.length) return false; if (G.st === 'done') { G.st = 'wait'; MD.run.done.delete(id); } G.foes = []; return MD.wake(id); };
 W.angd = angd; W.err = err;
+
+// ================= 睡著的骨傀：跪坐著垂下頭，醒了才站起來 =================
+if (KIT && KIT.defs && KIT.defs.bonepuppet && !KIT.defs.bonepuppet.pose.wg) {
+  const D = KIT.defs.bonepuppet, p0 = D.pose, w = (r, A, e) => {
+    p0(r, A, e); if (!e || !e.md) return; const to = e.wake === false && !e.aggro && !(A.die > 0) ? 1 : 0; e.wgZ = e.wgZ == null ? to : e.wgZ + clamp(to - e.wgZ, -.045, .02); const g = e.wgZ; if (g <= .001) return; const k = g * g * (3 - 2 * g), B = r.B, q = sin((XX.time || 0) * .9 + (e.seed || 0) * 9) * .02;
+    for (const L of r.legs) { L.tx += L.side * .07 * k; L.tz += .20 * k; } r.mov(B.hips, 0, -.46 * k, -.12 * k); r.rot(B.waist, .34 * k + q, 0, .06 * k); r.rot(B.chest, .40 * k + q, .08 * k, .08 * k); r.rot(B.head, .62 * k, 0, .20 * k); r.rot(B.armL, -.62 * k, 0, .10 * k); r.rot(B.armR, -.52 * k, 0, -.12 * k);
+  }; w.wg = 1; w.base = p0; D.pose = w;
+}
