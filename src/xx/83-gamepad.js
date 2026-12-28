@@ -356,6 +356,9 @@ const RT_ = [
   { k: 'eq', q: '#xxEq.on', tabs: '.flt [data-a=flt]', sub: '.xx-sw button', item: '[data-a=item],[data-a=slot]', go: '.dt [data-a=act]:not([disabled])', stage: '.fig' },
   { k: 'bag', q: '#xxBag.on', own: 1, tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
   { k: 'saga', q: '#xxSaga.on', tabs: 'nav button' },
+  { k: 'weiN', q: '#weiNail.on', none: true, raw: () => XX.weiNail.pad(PADQ), back: () => XX.weiNail.back() },      // 拔釘：按住 A
+  { k: 'weiV', q: '#weiBook.on .vw.on', back: () => XX.weiBook.back() },      // 案卷：單獨看一件、兩件對照
+  { k: 'weiB', q: '#weiBook.on', back: () => XX.weiBook.back() },
   { k: 'cards', q: '#xhCards.on', none: true, ok: skip, back: skip, hint: [['@ok', '略過']] },
   { k: 'over', q: '#xhOver.on .xh-panel.on' },
   { k: 'xcdlg', q: '#xcDlg.on' },
