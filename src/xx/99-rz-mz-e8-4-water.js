@@ -51,11 +51,11 @@ void main(){vec2 p=vL.xz;float r=length(p),D=distance(uCam,vPos);vec3 V=(uCam-vP
  if(uQ.y>.5&&vM.w>.1){vec2 uv=vM.xy/vM.w*.5+.5;vec2 f=normalize(-V.xz+1e-5),rt=vec2(-f.y,f.x);uv+=vec2(dot(n,rt)*.10,dot(n,f)*.22)*(.35+.65/(1.+D*.05));if(uv.x>.0&&uv.x<1.&&uv.y>.0&&uv.y<1.){vec4 m=texture(uRefl,uv);vec3 mc=m.rgb*m.rgb*1.15;float g=smoothstep(.1,.9,m.a)*min(1.,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))*16.);vec3 l=vec3(0.,uKL.y,0.)-vL;float kk=max(dot(normalize(l),R),0.);rf=mix(rf,mc+uKL.w*vec3(7.,2.4,.6)*pow(kk,900.),g);}}
  // 水身：近黑的紅；燈光透進浪頭才亮，朝燈那一側多一些
  vec3 L=vec3(0.,uKL.y,0.)-vL;float ld=length(L);L/=ld;float ir=uKL.w*120./(60.+ld*ld),wrap=clamp(dot(N,L)*.6+.4,0.,1.),th=clamp(.45+hgt0*1.25,0.,1.);
- vec3 am=wAmb(1.),body=vec3(.044,.0016,.0021)*(.40+1.0*th*th)*dot(am,vec3(.4))*2.2+vec3(.135,.0062,.0044)*ir*(.05+.85*th*th*th)*wrap+vec3(.10,.004,.003)*drop*ir;
+ vec3 am=wAmb(1.),body=vec3(.030,.0011,.0016)*(.40+1.0*th*th)*dot(am,vec3(.4))*2.2+vec3(.078,.0034,.0026)*ir*(.04+.95*th*th*th)*wrap+vec3(.10,.004,.003)*drop*ir;
  body+=vec3(.09,.007,.004)*wet*(.25+ir*.7);
  float sp=pow(max(dot(normalize(V+L),N),0.),340.);
  // 岸燈在水邊的碎光
- float ba=(fract(atan(p.x,p.y)*5.0929582*.5)-.5)*9.8175,bl=exp(-ba*ba*.35)*exp(-max(26.-r,0.)*.55)*step(r,26.2);body+=vec3(.11,.010,.005)*bl*(.35+.9*th);
+ float ba=(fract(atan(p.x,p.y)*5.0929582*.5)-.5)*9.8175,bl=exp(-ba*ba*.35)*exp(-max(26.-r,0.)*.55)*step(r,26.2);body+=vec3(.075,.007,.004)*bl*(.35+.9*th);
  vec3 c=mix(body,rf,F)+uKL.w*vec3(3.6,1.35,.42)*sp*.55;
  float lace=smoothstep(.78,.97,1.-abs(B.z*2.-1.))*smoothstep(.45,.75,A.z)*(.30*uW.z+.55*men);c+=vec3(.12,.012,.008)*lace*(.4+ir);
  o=vec4(fog(sqrt(max(c,0.)),vPos),1.);}`;
@@ -71,7 +71,7 @@ void main(){float t=vU.y,x=vU.z,e=uTime-t,m=vU.x+vU.w*5.3,lay=step(.5,fract(vU.w
  float h=(A.z-.5)*.9+(B.z-.5)*.7+(C.z-.5)*.4,ax=abs(x)+((A.z-.5)*.35+(B.z-.5)*.3)*smoothstep(0.,.25,t),al=smoothstep(1.,.80,ax)*smoothstep(-.42,-.12,h+.62-t*.35);if(al<.05)discard;
  vec3 N=normalize(vN),V=normalize(uCam-vPos);if(dot(N,V)<0.)N=-N;vec2 r=vec2(-vN.z,vN.x);vec3 n=normalize(N-vec3(r.x,0.,r.y)*(A.x*.16+B.x*.42+C.x*.5)+vec3(0.,1.,0.)*(A.y*.12+B.y*.26+C.y*.25));
  vec3 lp=vPos-uC.xyz,L=vec3(0.,uKL.y,0.)-lp;float ld=length(L);L/=ld;float ir=.30+uKL.w*120./(60.+ld*ld),wr=clamp(dot(n,L)*.55+.45,0.,1.),th=clamp(.5+h,0.,1.);
- vec3 c=vec3(.055,.0022,.0026)*wAmb(n.y)*(.4+1.1*th)+vec3(.125,.0060,.0045)*ir*wr*(.15+1.0*th*th);float F=.03+.5*pow(1.-max(dot(n,V),0.),4.);c+=env(lp,reflect(-V,n),.09)*F*vec3(1.,.55,.5)*1.2;c+=uKL.w*vec3(1.4,.36,.13)*pow(max(dot(normalize(V+L),n),0.),70.)*.35;c+=vec3(.16,.018,.012)*smoothstep(.72,.98,C.z*.5+B.z*.5)*(.3+ir)*smoothstep(.1,.5,t);
+ vec3 c=vec3(.055,.0022,.0026)*wAmb(n.y)*(.4+1.1*th)+vec3(.125,.0060,.0045)*ir*wr*(.15+1.0*th*th);float F=.03+.5*pow(1.-max(dot(n,V),0.),4.);c+=env(lp,reflect(-V,n),.09)*F*vec3(1.,.45,.40)*.55;c+=uKL.w*vec3(1.3,.26,.09)*pow(max(dot(normalize(V+L),n),0.),90.)*.13;c+=vec3(.16,.018,.012)*smoothstep(.72,.98,C.z*.5+B.z*.5)*(.3+ir)*smoothstep(.1,.5,t);
  o=vec4(fog(sqrt(max(c,0.)),vPos),al);}`;
 // ---- 水滴與水流：一次畫完。uN = 池滴格數起點、每格幾滴、水流每道幾滴、整體量；uG 祭鼎 xyz、開關；uT 平靜、水位 ----
 const DV = `uniform vec4 uC;uniform vec4 uN;uniform vec4 uG[3];uniform vec4 uT;uniform vec4 uKL;out vec2 vQ;out vec3 vPos;out vec4 vK;
@@ -116,7 +116,7 @@ function falls(s) {
 // 濕石：下臺、島、上臺
 function film(s) {
   if (!pW || !W.tune.film) return; const e = S.cam.pos, ex = e[0] - s.x, ez = e[2] - s.z, r = hyp(ex, ez), h = e[1] - s.y; gl.useProgram(pW); setCommon(pW); key(pW); gl.uniform4f(pW.u('uC'), s.x, s.y, s.z, 0); gl.uniform4f(pW.u('uQ'), q4(), 0, 0, 0); gl.uniformMatrix4fv(pW.u('uMV'), false, MV); gl.bindVertexArray(vao); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
-  const put = (y, a, b, k) => { gl.uniform4f(pW.u('uW'), y, 1, 0, k); rings(RI(a), RI(b)); }; if (W.level < .2) put(.010, 28, 36, 1); if (W.level < .35) put(E.isleH + .012, 0, 12, .95); if (h > E.up + .1 && r > 20) put(E.up + .010, 41, 52.4, .80);
+  const put = (y, a, b, k) => { gl.uniform4f(pW.u('uW'), y, 1, 0, k); rings(RI(a), RI(b)); }; const lo = q4() === 0, hi = h > E.up + .1; if (W.level < .2 && !(lo && (hi && r > 41 || r < 13))) put(.010, 28, 36, 1); if (W.level < .35 && !(lo && r > 20)) put(E.isleH + .012, 0, 12, .95); if (hi && r > (lo ? 38 : 20)) put(E.up + .010, 41, 52.4, .80);
   gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
 }
 const GA = new Float32Array(12);
