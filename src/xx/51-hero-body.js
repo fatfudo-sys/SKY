@@ -43,7 +43,7 @@ vec3 hostLight(vec3 c,vec3 wp){if(wp.y<hk_uClipY)discard;
  else if(hk_uShow.x<1.){float q=(wp.y-hk_uShow.y)/hk_uShow.z,n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),e=hk_uShow.x*1.35-q-.28*n;if(e<0.)discard;c+=vec3(.62,.78,1.)*smoothstep(.16,0.,e)*.8;} // 從腳往上凝成，邊緣一圈靈光
  return hk_fog(hk_enc(c),wp);}`;
 }
-const lin = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4), CS0 = new Float32Array(64), Z4 = [0, 0, 0, 0], sunV = [0, 0, 0], shV = [0, 0, 0], smTex = [0, 0];
+const lin = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4), CS0 = new Float32Array(64), Z4 = [0, 0, 0, 0], sunV = [0, 0, 0], shV = [0, 0, 0], smTex = [0, 0], LMP = [0, 0, 0];
 const showV = [1, 0, 1]; let tsm = null, sdt = null, showK = 1;
 const WARM = [1.0, 1, 1.0], COOL = [1.02, 1, .97], WARMS = [1.05, 1, .93], lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
 // o（可省略）：快照用的打光 { dir, sun:[r,g,b], shade:[r,g,b] }，同時關掉陰影、霧與剪裁
@@ -63,6 +63,7 @@ function feed(o, late) {
     const a = lum(sunV), b = lum(shV), ka = Math.max(1, CFG.face / Math.max(a, .02)) * Math.min(1, CFG.sunMax / Math.max(a, .02)), kb = Math.max(1, CFG.shade / Math.max(b, .02));
     const soft = (v, k, l, t) => { const x = v * k; return k > 1.01 ? x + (l * k - x) * t : x; };                 // 墊亮時略往灰靠，月光才不會變成藍臉
     for (let i = 0; i < 3; i++) { sunV[i] = Math.min(1.35, soft(sunV[i], ka, a, .35)); shV[i] = Math.min(1.02, soft(shV[i] + (b * WARMS[i] - shV[i]) * CFG.cool, kb, b, .30)); }
+    { const FI = XX.modi && XX.modi.fires; if (FI && FI.on && FI.on3(W.x, W.y + 1.1, W.z, LMP)) { const m = LMP[0] * .3 + LMP[1] * .5 + LMP[2] * .2 + 1e-4, q = Math.min(1, m * 1.6), l = Math.min(1, .55 + m); for (let i = 0; i < 3; i++) { const c = Math.sqrt(Math.min(2.2, LMP[i] / m)); sunV[i] = Math.min(1.3, sunV[i] * (1 - q) + q * l * (.55 + .45 * c)); shV[i] = Math.min(1, shV[i] * (1 - .5 * q) + .5 * q * l * .72 * (.6 + .4 * c)); } } }      // [modi] 洞裡的燈照在身上
     G.uSun.value.setRGB(...sunV.map(lin)); G.uShadeTint.value.setRGB(...shV.map(lin));
     // 肌膚：受光與背光都往自然色靠，背光至少有受光的 CFG.skinShade 倍；頭髮的陰影也收斂一點，銀髮才不會變成藍灰
     const ls = Math.max(lum(sunV), .02), lh = Math.max(lum(shV), .02), Ls = Math.max(ls, CFG.skin), Lh = Math.max(lh, Ls * CFG.skinShade), Lr = Math.max(lh, ls * CFG.hairShade), tone = (c, l, L1, k, w) => c.setRGB(lin((v => v + (w[0] - v) * k)(c0(0, l)) * L1), lin((v => v + (w[1] - v) * k)(c0(1, l)) * L1), lin((v => v + (w[2] - v) * k)(c0(2, l)) * L1)); let src = sunV; const c0 = (i, l) => src[i] / l;

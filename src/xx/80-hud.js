@@ -964,7 +964,7 @@ const ST_COL = { dot: '#e8604a', deb: '#a58be0', cc: '#7cc4ff', buf: '#ecd391' }
 function drawBars(dt) {
   const list = XX.enemies; if (!list || !list.length) return 0;
   const R2 = TUNE.barRange * TUNE.barRange, tgt = XX.target ? XX.target() : null, UG = XX.modi && XX.modi.live && XX.modi.sees ? XX.modi : null;      // [modi] 地底：牆後的不畫，名字只給近的和鎖定的
-  let n = 0;
+  const BX = UG && XX.modi.run && XX.modi.run.F.dun.fb ? [] : null; let n = 0; if (BX && tgt && tgt.alive) { XX.project(tgt.x, (tgt.y || 0) + (tgt.h || 1.6) + (tgt.air || 0) + (tgt.airUp || 0) + .38, tgt.z, PRJ); if (PRJ.on) BX.push([PRJ.x, PRJ.y, 95]); }      // 大型副本：名字不互相蓋住，蓋到的那一個先不寫（鎖定的一定寫）
   for (let i = 0; i < list.length && n < TUNE.barMax; i++) {
     const e = list[i];
     if (!e || !e.alive || e.boss || !(e.hpMax > 0)) continue;
@@ -987,7 +987,8 @@ function drawBars(dt) {
       const px = Math.round(clamp((rk >= 6 ? 13.5 : 12.5) * sc, 10, 14));
       const nmCol = hardE(e) ? '#ff9c88' : (e.rankCol || (e.elite ? '#ffe7a6' : '#fff6e2'));
       const sp = textSprite(lvLabel(e), 13, nmCol, 'rgba(16,10,6,.85)', 3, null), k2 = px / 13;
-      g2.drawImage(sp.c, Math.round(PRJ.x - sp.w * k2 / 2), Math.round(y - 5 - px * .36 - sp.h * k2 / 2), sp.w * k2, sp.h * k2);
+      const bw = sp.w * k2 / 2, over = BX && !isT && BX.some(q => Math.abs(q[0] - PRJ.x) < q[2] + bw && Math.abs(q[1] - y) < 17); if (BX && !over) BX.push([PRJ.x, y, bw]);
+      if (!over) g2.drawImage(sp.c, Math.round(PRJ.x - sp.w * k2 / 2), Math.round(y - 5 - px * .36 - sp.h * k2 / 2), sp.w * k2, sp.h * k2);
     }
     const sts = e.statuses;
     if (sts && sts.length) {
