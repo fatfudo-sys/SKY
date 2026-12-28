@@ -11,6 +11,7 @@
 | `99-rz-n4-modi-run.js` | 進出、黑幕、存點、跌落、倒下、敵人組、門、難度、獎勵、存檔 |
 | `99-rz-n5-modi-ui.js` | 門前選單、休息燈、吊籠、狀態列、小地圖、灶院的兩道門 |
 | `99-rz-n6-modi-f1.js`、`…-f8.js` | 兩層的版面與白牆 |
+| `99-rz-mz-e1-*.js` | 第一層的造景與規矩，見 `demon-f1.md` |
 | `99-rz-n7-f1-*.js`、`99-rz-n7-f8-*.js` | **留給各層的造景、敵人、首領**（還沒有這些檔案） |
 | `tools/test-modi.mjs` | 測試（檔頭有段落說明） |
 
@@ -60,6 +61,7 @@ MD.floor('well', 1, { groups: [{ id: 'boss', list: [['mz_warden', 1]] }], bossUp
 | `base` `off` | 敵人功力 = `max(base, 主角 + off)`；`minP` 另定門檻（預設 26）；`later: true` 顯示「宜結丹後」 |
 | `halls` | `{ x, z, r, h 地高, H 廳高, w 牆高, sx, sz }`；廳高至少 7 |
 | `ways` | `{ p: [[x, z, 地高], …], w 半寬, H, w1 牆高 }`；半寬至少 3.4 |
+| `hole(x, z)` | 地上的洞：回傳洞底的高，或 null；頂照原來的高 |
 | `floor(x, z, h)` | 自己定地高；`rough` 平面起伏、`blend` 廳與通道相接的圓滑 |
 | `hazard(x, z)` `hazardH` `fallHurt` | 踩到會被接回最後站穩的地方；多深才算；扣多少氣血（預設不扣） |
 | `shell` | `{ kind: 'stone' / 'rock' / 'iron', … }`；省略 = 自己在 `build` 做。選項見 `n2` |
