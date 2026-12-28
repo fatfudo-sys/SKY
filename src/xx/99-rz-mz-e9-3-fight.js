@@ -17,7 +17,7 @@ const busy = () => typeof parts !== 'undefined' && parts.length > 1800, mote = (
 const hinted = new Set(), hint = (k, t) => { if (hinted.has(k)) return; hinted.add(k); toast(t); };
 const PIL = []; for (let k = 0; k < 6; k++) { const a = (k + .5) / 6 * TAU; PIL.push([sin(a) * 12.5, 34 + cos(a) * 12.5, 1]); }
 O.pillars = () => { const M = MD(), T = M && M.run; return T && T.F.pillars || PIL; };
-const big = (e, S0, o) => { const h = MD().big(Object.assign({ from: e, element: 'metal', wind: e.windDur }, o)); S0.push(h); return h; };
+const big = (e, S0, o) => { const h = MD().big(Object.assign({ from: e, element: 'holy_zen', wind: e.windDur }, o)); S0.push(h); return h; };
 
 // ===============================================================================================================
 // 鎮獄力士：拳（一般）、砸地、橫掃、擲鍊。擲鍊碰到柱子就纏住，四秒動不了
