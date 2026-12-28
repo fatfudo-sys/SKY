@@ -203,7 +203,7 @@ float d=distance(uCam,vW);
   float lip=1.-smoothstep(.0,.16,fc);n=normalize(n-B*(lip*.55-.10)*kv);ao*=1.-.50*kv*smoothstep(.80,1.,fc);
   if(vM==5)alb=mix(alb,XM_MEAN[L].rgb*vC,.6);alb*=mix(1.,.74+.44*h,(vM==5?.22:.35)+(vM==5?.2:.5)*k*kv);alb=mix(alb,alb*vec3(1.16,1.0,.86),step(.90,h2)*.8*k*kv);alb*=1.+.12*lip*kv;
   float ms=smoothstep(.50,.80,vnoise(vW.xz*.55+sd*20.)*.62+vnoise(vW.xz*2.3)*.30+(on>.5?0.:.10)+.12*(1.-fc)*kv+.10*(1.-smoothstep(0.,2.4,vU.y)));
-  alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.235,.255,.125))*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
+  alb=mix(alb,(uMD.w>.5||vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.14,.135,.155):vec3(.235,.255,.125))*(.75+.6*m.h),ms*.62);rough=mix(rough,.97,ms);
   float li=smoothstep(.66,.74,vnoise(vW.xz*7.3+31.)*.7+vnoise(vW.xz*19.)*.3)*(1.-ms);alb=mix(alb,vec3(.52,.53,.47),li*.35*smoothstep(.05,.01,px*.27));}
  else if(vM==6){                                                // lime plaster: rain streaks, splash, spalls down to the mud and straw
   float H=ax/16.,dn=max(H-vU.y,0.),st=vnoise(vec2(vU.x*3.7+sd*50.,vU.y*.16))*.6+vnoise(vec2(vU.x*13.,vU.y*.5+sd*9.))*.4;
@@ -215,7 +215,7 @@ float d=distance(uCam,vW);
   alb*=1.+.05*ed;}
  else if(vM==7){float H=vU.y;float eff=smoothstep(.55,.8,n1*.6+vnoise(vU*vec2(1.3,3.)+sd*9.)*.4)*exp(-max(H-.2,0.)*.5);alb=mix(alb,vec3(.66,.65,.60)*(.8+.4*m.h),eff*.35);float ms=exp(-max(H,0.)*1.5)*smoothstep(.35,.75,n1*.5+n2*.5);alb=mix(alb,vec3(.20,.22,.12),ms*.55);
   float st=smoothstep(.52,.9,vnoise(vec2(vU.x*1.3+sd*40.+.5*vnoise(vU*.7),vU.y*.13))*.65+vnoise(vec2(vU.x*7.,vU.y*.35))*.35);alb*=1.-.24*st;alb*=.90+.22*vnoise(vU*.33+sd*3.);}
- else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,(vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.15,.14,.16):vec3(.27,.28,.17))*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}   // the citadel has soot, not moss
+ else if(vM==8||vM==9||vM==26){float ms=smoothstep(.50,.80,n1*.6+vnoise(vW.xz*4.+vW.y*3.)*.4+(vM==9?-.10:.0)+xmJ*.25);alb=mix(alb,(uMD.w>.5||vW.y<-1.&&length(vW.xz-vec2(752.,-146.))<120.?vec3(.15,.14,.16):vec3(.27,.28,.17))*(.7+.6*m.h),ms*.45);rough=mix(rough,.96,ms);}   // the citadel has soot, not moss
  else if(vM==10){                                              // rammed earth: lifts, putlog holes, rain channels
   {float q=dot(m.alb,vec3(.33))/max(dot(XM_MEAN[L].rgb,vec3(.33)),.02);alb=vC*vec3(.46,.385,.285)*(.72+.28*clamp(q,.3,1.7))*(.88+.24*n1);n=normalize(mix(G,n,.45));}bool tl=ax>150.;float lf=vU.y/(tl?.42:.125)+(tl?.6:.35)*vnoise(vec2(vU.x*.6,vU.y*(tl?.8:2.))+sd)+(tl?.05*vnoise(vU*11.):0.),l0=floor(lf),fl=lf-l0,k=1.-smoothstep(.02,.07,px),hl=hash12(vec2(l0,sd*91.));alb*=mix(1.,.86+.24*hl,.35+.65*k);
   float gr=smoothstep(.0,tl?.05:.10,fl)*(1.-smoothstep(tl?.97:.90,1.,fl));n=normalize(n+B*(fl-.5)*(tl?.14:.35)*k);if(tl){float gt=vnoise(vU*vec2(5.,16.)+sd)*.6+vnoise(vU*vec2(19.,27.))*.4;alb*=1.+(gt-.5)*.42*k;gr=mix(1.,gr,.6+.4*vnoise(vU*1.7));}ao*=mix(.94,.70+.30*gr,k);

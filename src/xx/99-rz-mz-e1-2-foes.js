@@ -3,7 +3,7 @@
 //   · 下一廳的燈平常壓得暗，人醒了才亮起來。站在通道這頭就看得出來。
 //   · 樓上的人只看，不下來；首領倒下以後散去。
 const XX = window.XX, Z = XX && XX.mz, E = Z && Z.e1, FK = Z && Z.folk; if (!E || !FK) return;
-const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, atan2 = Math.atan2, clamp = Z.clamp, P = S.player, TU = E.tune = { next: { h1: 'h2', h2: 'h3' }, near: 6, dim: .42, crowd: { low: 40, med: 80, high: 140, ultra: 140 } };
+const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, atan2 = Math.atan2, clamp = Z.clamp, P = S.player, TU = E.tune = { next: { h1: 'h2', h2: 'h3' }, near: 6, dim: .5, crowd: { low: 40, med: 80, high: 140, ultra: 140 } };
 const h1 = i => { const v = sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }, toast = s => { try { XX.ui.toast(s); } catch (e) { /* hud */ } };
 const near = (a, w, r) => { a = (w - a) % TAU; if (a > PI) a -= TAU; if (a < -PI) a += TAU; return clamp(a, -r, r); };
 
@@ -53,7 +53,7 @@ XX.onReady(function mzE1Foes() {
   let L = null, mood = { on: 0, n: 0, won: 0 };
   function crowd(run) {
     if (!LIFE || !LIFE.person || !E.gallery) return; const s = run.s; if (!L) { L = []; const R = []; let j = 0; for (const g of E.gallery) { const len = (g.a1 - g.a0) * (g.r0 + .8), n = Math.floor(len / .74); for (let i = 0; i < n; i++) { j++; if (h1(j) < .16) continue; const back = i % 3 === 2, r = g.r0 + (back ? 1.55 : .72) + h1(j + 40) * .22, a = g.a0 + (g.a1 - g.a0) * (i + .5 + (h1(j + 80) - .5) * .5) / n; R.push({ g, x: g.x + sin(a) * r, z: g.z + cos(a) * r, y: g.y, W: a + PI + (h1(j + 7) - .5) * .7, h: g.h, o: h1(j * 3 + 11), k: h1(j + 21) < .72 ? 'mzRobe' : h1(j + 22) < .5 ? 'mzHand' : 'mzSpear', r: h1(j + 5) }); } } R.sort((a, b) => a.o - b.o); R.slice(0, 140).forEach((q, i) => { q.i = i; LIFE.person(q.k, { fn: one, q, X: 0, Y: 0, Z: 0, W: q.W, fk: 0 }, { list: L }); }); }
-    for (const a of L) { const q = a.q; a.X = q.x + s.x; a.Y = q.y + s.y; a.Z = q.z + s.z; a.W = q.W; a.fk = 0; a.lt = 0; a.slot = s; } LIFE.deep = L; MD.keep('qzLife:draw'); MD.keep('qzLife:shadow'); crowdTick(run);
+    for (const a of L) { const q = a.q; a.X = q.x + s.x; a.Y = q.y + s.y; a.Z = q.z + s.z; a.W = q.W; a.fk = 0; a.lt = 0; a.slot = s; } LIFE.deep = L; MD.keep('qzLife:build'); MD.keep('qzLife:draw'); MD.keep('qzLife:shadow'); crowdTick(run);
   }
   function crowdTick(run) { if (!L || !run) return; const q = typeof qName === 'string' ? qName : 'high'; mood.n = TU.crowd[XX.ultra && XX.ultra() ? 'ultra' : q] || 140; mood.on = XX.enemies.some(e => e.md && e.alive && e.aggro) ? 1 : 0; mood.won = run.won; mood.z = P.z - run.s.z; mood.open = MD.doorOpen('g2'); if (LIFE.deep !== L) LIFE.deep = L; }
   E.crowd = () => ({ all: L ? L.length : 0, on: L ? L.filter(a => a.fk > .5).length : 0, okUp: LIFE.G && LIFE.G.okUp });

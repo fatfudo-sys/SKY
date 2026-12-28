@@ -2,7 +2,7 @@
 //   座標：fn(b, lod) 裡的區域座標；弧形零件用 (r, a)：x = sin a·r、z = cos a·r。lod 0 近、1 中、2 遠、3 碰撞
 const XX = window.XX, Z = XX && XX.mz, K = XX && XX.qzKit; if (!Z || !Z.C || !K || !K.parts) return;
 const M = K.M, P = K.parts, C = Z.C, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, lerp = (a, b, t) => a + (b - a) * t, E = Z.e1 = {};
-E.C = { lacq: [.40, .34, .34], black: [.16, .50, .58], rail: [.52, .52, .52], stone: [.30, .30, .35], pale: [.42, .415, .475], dark: [.22, .22, .255], iron: [.62, .60, .63], bronze: [.86, .66, .44], flame: [1, .60, .22] };
+E.C = { lacq: [.27, .24, .26], black: [.12, .40, .50], rail: [.52, .52, .52], stone: [.275, .285, .35], pale: [.38, .39, .465], dark: [.20, .205, .25], iron: [.62, .60, .63], bronze: [.62, .50, .36], flame: [1, .60, .22] };
 
 // ================= 鞋 =================
 // 一圈一圈往上疊：R = [[半寬, 半長, 前後偏移, 高（c = 朝鞋頭的程度）, 法線外, 法線上, 遮蔽], …]
@@ -48,7 +48,7 @@ E.sconce = function (b, lod, s) { if (lod === 3) return; b.mat(M.IRON, C.iron, .
 // ================= 漆柱 =================
 // h 高、r 半徑；石礎、朱黑兩截漆身、鐵箍、柱頭往外挑。hoop：在這些高度加鐵環扣（鍊子纏的地方）
 E.pillar = function (b, lod, h, r, o) {
-  o = o || {}; if (lod === 3) { b.box(0, -.6, 0, r * 1.86, h + .6, r * 1.86, { skip: 12 }); b.box(0, -.6, 0, r * 2.7, 1.0, r * 2.7, { skip: 4 }); return; } const n = lod === 0 ? 24 : lod ? 14 : 8, i0 = b.nv, bh = o.base || .9;
+  o = o || {}; if (lod === 3) { b.lathe(0, 0, 0, [[r * 1.58, -.6], [r * 1.58, .30], [r * 1.44, .5], [r * 1.10, (o.base || .9) + .05], [r * 1.10, h]], 8); return; } const n = lod === 0 ? 24 : lod ? 14 : 8, i0 = b.nv, bh = o.base || .9;
   b.mat(M.STONE, E.C.pale, .92).aux(0); b.lathe(0, 0, 0, [[r * 1.62, -.5], [r * 1.62, .16], [r * 1.52, .22], [r * 1.36, .26], [r * 1.42, bh * .52], [r * 1.30, bh * .84], [r * 1.12, bh], [r * .98, bh + .02]], lod === 2 ? 8 : n);
   const g = h - bh, lo = bh + g * (o.split || .30); b.mat(M.LACQ, E.C.black); b.lathe(0, 0, 0, [[r * 1.0, bh], [r * 1.01, lo]], n); b.mat(M.LACQ, o.c || E.C.lacq); b.lathe(0, 0, 0, [[r * 1.0, lo], [r * .98, h * .7], [r * .92, h - .9]], n);
   b.mat(M.BRONZE, E.C.bronze, .8); const band = (y, w, k) => b.lathe(0, y, 0, lod === 2 ? [[r * k, 0], [r * k, w]] : [[r * .98, -.02], [r * k, .02], [r * k * 1.02, w * .5], [r * k, w - .02], [r * .98, w + .02]], n); band(lo - .14, .28, 1.07); band(h - 1.05, .20, 1.03); if (lod < 2) { b.mat(M.IRON, C.iron, .75); band(bh + .10, .16, 1.06); band(lerp(lo, h, .42), .14, 1.05); band(lerp(lo, h, .72), .14, 1.04); }
