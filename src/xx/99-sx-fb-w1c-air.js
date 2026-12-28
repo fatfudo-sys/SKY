@@ -48,18 +48,18 @@ void main(){int k=int(aK.x+.5);float t=uTime,sd=aK.y;vec3 c=aI.xyz;float r=aI.w,
  vec3 w=c+X*aQ.x*s.x+Y*aQ.y*s.y;float D=distance(uCam,w);if(k<2)col*=smoothstep(1.5,7.,distance(uCam.xz,c.xz)-r*.35)*.85+.15*float(k);col*=exp(-D*uFogD*(k==1?.35:.7));vQ=aQ;vT=k;vC=vec4(col,sd);gl_Position=uVP*vec4(w,1.);}`;
 const AF = `in vec2 vQ;in vec4 vC;flat in int vT;out vec4 o;void main(){float r=length(vQ),a;
  if(vT==0){a=max(1.-r,0.);a*=a*(.45+.9*vnoise(vQ*vec2(2.6,1.3)+vec2(uTime*.05+vC.w*30.,vC.w*9.)));}
- else if(vT==1){float y=vQ.y*.5+.5,w=mix(1.,.45,y);a=max(1.-abs(vQ.x)/w,0.);a*=a*(.7+.5*vnoise(vec2(vQ.x*5.+vC.w*20.,uTime*.06)))*smoothstep(0.,.25,y)*(.45+.55*y);}
+ else if(vT==1){float y=vQ.y*.5+.5,w=mix(1.,.45,y);a=smoothstep(1.,0.,abs(vQ.x)/w);a*=a*(.7+.5*vnoise(vec2(vQ.x*5.+vC.w*20.,uTime*.06)))*smoothstep(0.,.25,y)*(.45+.55*y);}
  else if(vT==4){a=pow(max(1.-r,0.),2.6)+.9*smoothstep(.22,.05,r);}else a=smoothstep(1.,.1,r);
  o=vec4(vC.rgb*a,0.);}`;
-const MAX = 260, IA = new Float32Array(MAX * 8); let ap = null, av = null, ab = null, aOf = null, aN = 0, aQ = '';
+const MAX = 320, IA = new Float32Array(MAX * 8); let ap = null, av = null, ab = null, aOf = null, aN = 0, aQ = '';
 const H1 = i => { const v = sin(i * 91.7 + 1.3) * 43758.5453; return v - Math.floor(v); };
 function fill(s) {      // 只在換層或換畫質時重填；每幀的動作全在著色器裡
   aOf = s; aQ = qName; aN = 0; const k = qName === 'low' ? .45 : qName === 'med' ? .75 : 1, F = s.fl, add = (x, y, z, r, t, sd, a, h) => { if (aN < MAX) IA.set([x, y, z, r, t, sd, a, h || 0], aN++ * 8); }, gy = (x, z) => MD.ground(s.x + x, s.z + z);
   F.halls.forEach((h, j) => { const n = Math.max(1, Math.round(h.r / 4.2 * k)); for (let i = 0; i < n; i++) { const a = (i + H1(i + j * 9)) / n * TAU, d = h.r * (.55 + .3 * H1(i * 3 + j)), x = h.x + sin(a) * d, z = h.z + cos(a) * d; add(s.x + x, gy(x, z) + .45, s.z + z, 4.4 + 2.2 * H1(i + 5), 0, H1(i * 7 + j * 3), .30); } });
-  for (const [x, z, r, h, a] of F.f === 2 ? [[0, 40, 3.6, 15, .30], [-.9, 40.8, 1.6, 15, .26], [-13, -4, 1.4, 11, .16]] : [[-35, 11.4, 2.6, 8.5, .42], [-33.4, 13.4, 1.3, 8.5, .34], [-1.2, -52, 2.8, 7, .34], [5, -20, 1.5, 14, .20]]) add(s.x + x, gy(x, z), s.z + z, r, 1, H1(x * 3 + z), a, h);
+  for (const [x, z, r, h, a] of F.f === 2 ? [[0, 40, 3.6, 15, .30], [-.9, 40.8, 1.6, 15, .26], [-13, -4, 1.4, 11, .16]] : [[-35, 11.4, 3.6, 8.5, .30], [-34.2, 12.6, 1.9, 8.5, .20], [-1.2, -52, 2.8, 7, .34], [5, -20, 1.5, 14, .20]]) add(s.x + x, gy(x, z), s.z + z, r, 1, H1(x * 3 + z), a, h);
   for (const w of s.wat || []) if (w.k.still && w.top != null) add(s.x + w.x, s.y + w.y, s.z + w.z, .035, 3, phase(w), 1, Math.max(1, w.top - w.y));
   for (let i = 0; i < 46 * k; i++) add(0, 0, 0, .012 + .012 * H1(i), 2, (i + .5) / 46, .8);
-  F.halls.forEach((h, j) => { const heart = F.f === 2 && j === F.halls.length - 1, n = Math.round((heart ? 64 : h.r * .8) * k); for (let i = 0; i < n; i++) { const a = H1(i * 2 + j * 31) * TAU, d = h.r * .9 * Math.sqrt(H1(i * 5 + j)), x = h.x + sin(a) * d, z = h.z + cos(a) * d; add(s.x + x, gy(x, z) + .3, s.z + z, .055 + .045 * H1(i + 77), 4, H1(i * 13 + j * 7), 1, h.H * (heart ? .75 : .45)); } });
+  F.halls.forEach((h, j) => { const heart = F.f === 2 && j === F.halls.length - 1, n = Math.round((heart ? 100 : h.r * .9) * k); for (let i = 0; i < n; i++) { const a = H1(i * 2 + j * 31) * TAU, d = h.r * .9 * Math.sqrt(H1(i * 5 + j)), x = h.x + sin(a) * d, z = h.z + cos(a) * d; add(s.x + x, gy(x, z) + .3, s.z + z, (heart ? .085 : .06) + .06 * H1(i + 77), 4, H1(i * 13 + j * 7), 1, h.H * (heart ? .75 : .45)); } });
   gl.bindBuffer(gl.ARRAY_BUFFER, ab); gl.bufferSubData(gl.ARRAY_BUFFER, 0, IA, 0, aN * 8); AIR.n = aN;
 }
 function air(s) {
