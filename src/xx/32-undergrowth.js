@@ -476,5 +476,5 @@ shadow.label = 'under:shadow';
 U.flush = flush; U.near = (x, z, r) => { const o = []; for (const c of cells.values()) for (const e of c.sp) for (let i = 0; i < e[2]; i++) { const q = e[1] + i * FI; if (hyp(c.D[q] - x, c.D[q + 2] - z) < r) o.push({ id: SPEC[e[0]].id, x: c.D[q], y: c.D[q + 1], z: c.D[q + 2], s: c.D[q + 4] }); } return o; };
 U.sync = /swiftshader|llvmpipe|software/i.test(typeof gpuName === 'string' ? gpuName : '');     // screenshots: complete at once
 function init() { buildMeshes(); prog = program(VS, FS, 'under'); progSh = program(VS, SFS, 'underSh'); ready = true; }
-XX.onReady(() => { if (tier() > 0 || tierC() > 0) init(); else XX.tick.push(function underInit() { if (ready || !(tier() > 0 || tierC() > 0)) return; if (GQ.own('grass') && !U.sync) { lateU = lateU || progLate(VS, FS); lateS = lateS || progLate(VS, SFS); const a = lateU(), b = lateS(); if (!a || !b) return; } init(); }); });
+XX.onReady(() => { if (tier() > 0 || tierC() > 0) init(); else XX.tick.push(function underInit() { if (ready || !(tier() > 0 || tierC() > 0)) return; if (GQ.soft('grass') && !U.sync) { lateU = lateU || progLate(VS, FS); lateS = lateS || progLate(VS, SFS); const a = lateU(), b = lateS(); if (!a || !b) return; } init(); }); });
 XX.draw.push(draw); XX.drawShadow.push(shadow);

@@ -1,7 +1,7 @@
 # graphics-rows — 畫質細項：草地、樹葉、水面、物件材質
 
 Settings → 畫質 → **畫質細項** (pause panel: folded under 畫質; title screen: the 細項 button beside 畫質). Four rows, each 跟隨 (default) / 低 / 中 / 高 / 極, and 全部跟隨畫質.
-A row at 跟隨 is exactly what 畫質 gives. A row at X is what 畫質 X gives for that group, whatever 畫質 is; everything else stays with 畫質. One exception: 水面 低 is lighter than the water of 畫質 低 (no mirror, short shader).
+A row at 跟隨 is exactly what 畫質 gives. A row at X is what 畫質 X gives for that group, whatever 畫質 is; everything else stays with 畫質. Where the levels of 畫質 lie close together a row the player set goes further: 水面 低 (no mirror, short shader) and 中 (mirror 1/3), 樹葉 低 and 中 (`LOD.own`: fewer leaf cards, far trees as pictures sooner), 草地 低 (no plain ferns of 47-route-build).
 
 ## `GQ` (`src/xx/04-gq.js`)
 
@@ -14,11 +14,13 @@ Every module asks here, never `qName` / `ultra()` / `AQ` directly, for what belo
 | `GQ.tex(g)`, `texU(g)`, `big(g)` | the same for textures (not touched by the emergency floor) | `qName`, `ultra()`, `XX.ultraBig()` |
 | `GQ.l(g)`, `r(g)`, `k(g, v)` | governor level, rung, one of its factors | `AQ.lvl`, `AQ.rung`, `v` |
 | `GQ.t(g)` | 0 … 2 of the building modules | their `qTier()` |
+| `GQ.soft(g)` | own now, or changed by its row since the start: what is missing is prepared in the background | false |
+| `GQ.sos()` | the governor's emergency floor (R7, R8) | |
 | `GQ.own(g)`, `any()`, `get()`, `ver` | set by the player? · the saved object · counts changes | |
 | `GQ.bootLow(g, low)` | which programs `XX.warm` prepares | `low` |
 | `GQ.set(g, v)` | v = a level, anything else = follow; emits `gq` (g, new, old). Does not save: 80-hud `setGq` does | |
 
-Saved as `settings.gq`, for instance `{"water":"high"}`; no key = all follow, so old saves are untouched. `GQ.load()` runs in the engine's `bootWarm`, before the first program or texture. Unknown rows and levels are skipped. A software renderer ignores the saved rows, as it ignores a saved 畫質 (`window.GQ_SOFT = 1` before start: tests).
+Saved as `settings.gq`, for instance `{"water":"high"}`; no key = all follow, so old saves are untouched. `GQ.load()` runs in the engine's `bootWarm`, before the first program or texture. Unknown rows and levels are skipped (a level must be one of the four strings, not merely something `in` finds). A software renderer ignores the saved rows, as it ignores a saved 畫質 (`window.GQ_SOFT = 1` before start: tests).
 
 ## Governor (動態解析度 / 自動)
 
@@ -28,16 +30,16 @@ A row the player set is neither raised nor lowered at rungs R0–R6; the governo
 
 | | 低 | 中 | 高 | 極 |
 |---|---|---|---|---|
-| **草地** 32-grass, 32-undergrowth, 47 ferns, field crops, tufts of rooms, plants on ledges | engine lawn, no undergrowth | meadow, undergrowth near | denser, further, undergrowth casts shadows | widest lawn, ×2.6 plants |
-| **樹葉** 31-trees-gl (atlas/card px, distance, shadow cards), falling leaves | 384-64, ×.78, half the leaves in the air | 512-96, ×.9 | 1024-128 | 1024-160, desktop 1536-192 |
-| **水面** engine mirror and SSR, 33-water, plants, falls, canals, sect lake | no mirror, `SRC.waterLowFS`, no fish, half mist | mirror 1/2 | + `waterDetail` (rings, caustics, fish), SSR | mirror 1:1, SSR 40 steps, rocks to 180 m |
-| **物件材質** 11-matlib tiles, 31-cliff / 32-stones relief, the short programs of 09-lite, 40-arch, 44-townshade, terrain | no tiles (freed), short programs | 256 px | 512 px, relief | 512 px, desktop 1024 px, anisotropy 16 |
+| **草地** 32-grass, 32-undergrowth, 47 ferns, field crops, tufts of rooms, plants on ledges | engine lawn, no undergrowth, no ferns | meadow, undergrowth near | denser, further, undergrowth casts shadows | widest lawn, ×2.6 plants |
+| **樹葉** 31-trees-gl (atlas/card px, distance, shadow cards), falling leaves | 384-96, ×.42, half the leaves in the air (畫質 低: 384-64, ×.78) | 512-96, ×.7 (畫質 中: ×.9) | 1024-128 | 1024-160, desktop 1536-192 |
+| **水面** engine mirror and SSR, 33-water, plants, falls, canals, sect lake | no mirror, `SRC.waterLowFS`, no fish, half mist | mirror 1/3 (畫質 中: 1/2), fish | mirror 1/2, `waterDetail` (rings, caustics), SSR | mirror 1:1, SSR 40 steps, rocks to 180 m |
+| **物件材質** 11-matlib tiles, 31-cliff / 32-stones relief, the short programs of 09-lite, 40-arch, 44-townshade, terrain | no tiles (freed), short programs, plain streets in 煙雨鎮 instead of the stone-by-stone relief (`nearT` in 44-townshade: the relief is made for the full program) | 256 px | 512 px, relief | 512 px, desktop 1024 px, anisotropy 16 |
 
 Not in any row (they follow 畫質): resolution, shadows, post effects, people, house geometry and distances, how far fine rock reaches, bushes that city meshes hand over (`XX.under.add`: the meshes leave theirs out at the main quality's level, so a different answer would drop or double them).
 
 ## Switching while playing
 
-Everything changes in place, no row needs a restart. 水面 低, 草地 and 物件材質 raised from a 低 start need programs that were not prepared: `progLate` compiles them in the background and the old look stays until they are ready; the rock of the world is prepared 5 ms per frame (`XX.cliff.live()` says when). Material tiles are baked a layer per frame while the old ones stay in use, then replaced; 低 frees them. Leaves are baked once, 350 ms after the last tap. While paused the picture is redrawn for 2.5 s after a change, so it can be judged behind the panel.
+Everything changes in place, no row needs a restart. 水面 低, 草地 and 物件材質 raised from a 低 start need programs that were not prepared: `progLate` compiles them in the background and the old look stays until they are ready (`GQ.soft`: this also holds for a row that goes back to 跟隨); the rock of the world is prepared 5 ms per frame (`XX.cliff.live()` says when). Material tiles are baked a layer per frame while the old ones stay in use, then replaced; 低 frees them. Leaves are baked once, 350 ms after the last tap. While paused the picture is redrawn for 2.5 s after a change, so it can be judged behind the panel.
 
 ## Phones
 
@@ -45,20 +47,17 @@ Everything changes in place, no row needs a restart. 水面 低, 草地 and 物�
 
 ## Measured
 
-Main quality 高, 480 × 270 on the software renderer; draws / thousand triangles / texture MB of the whole frame / CPU seconds the renderer spent on one frame (all threads; it says how much pixel work there is, not what a graphics card needs).
+Main quality 高, 640 × 360 on the software renderer; draws / thousand triangles / texture MB of the whole frame / CPU seconds the renderer spent on one frame (all threads; it says how much pixel work there is, not what a graphics card needs; the machine was shared, differences under 15 % are noise).
 
 | | 跟隨 | 低 | 中 | 高 | 極 |
 |---|---|---|---|---|---|
-| 草地, tiger forest | 305 / 1835 / 435 / 3.81 | 280 / 1083 / 435 / 3.96 | 294 / 1286 / 435 / 3.47 | 306 / 1827 / 435 / 3.66 | 307 / 3229 / 435 / 4.15 |
-| 草地, meadow of the sect | 399 / 1775 / 416 | 399 / 1417 / 416 | 387 / 1513 / 416 | 398 / 1775 / 435 | 419 / 3298 / 435 |
-| 樹葉, tiger forest | 304 / 1834 / 435 / 3.78 | 298 / 1668 / 371 / 3.21 | 303 / 1827 / 385 / 3.35 | 303 / 1840 / 435 / 3.63 | 315 / 2232 / 559 / 4.05 |
-| 水面, lake of the sect | 328 / 2074 / 462 / 3.37 | 308 / 1968 / 461 / 2.95 | 332 / 2078 / 462 / 3.20 | 332 / 2078 / 462 / 3.21 | 348 / 2238 / 463 / 3.88 |
-| 物件材質, 煙雨鎮 | 291 / 2039 / 487 / 1.74 | 260 / 2355 / 396 / 1.30 | 294 / 2073 / 419 / 1.52 | 291 / 2072 / 487 / 1.77 | 292 / 2072 / 759 / 2.65 |
-| 物件材質, 青州城 | 374 / 1648 / 487 | 369 / 1613 / 396 | 375 / 1651 / 419 | 376 / 1644 / 487 | 372 / 1630 / 759 |
+| 草地, tiger forest | 299 / 1869 / 423 / 4.7 | 271 / 1046 / 423 / 5.0 | 282 / 1280 / 423 / 4.8 | 295 / 1850 / 423 / 4.8 | 298 / 3320 / 423 / 5.3 |
+| 樹葉, tiger forest | 294 / 1843 / 399 / 4.6 | 282 / 1624 / 342 / 3.5 | 292 / 1800 / 348 / 4.4 | 294 / 1843 / 399 / 4.8 | 303 / 2018 / 495 / 5.4 |
+| 水面, lake of the sect | 315 / 2174 / 398 / 4.4 | 293 / 2080 / 397 / 4.2 | 313 / 2173 / 398 / 4.1 | 315 / 2176 / 398 / 4.4 | 329 / 2336 / 399 / 5.1 |
+| 物件材質, 煙雨鎮 | 271 / 1807 / 423 / 2.7 | 228 / 1555 / 333 / 1.4 | 274 / 1816 / 355 / 2.0 | 273 / 1816 / 423 / 2.4 | 272 / 1816 / 695 / 3.6 |
 
-- 草地 低 saves triangles, not pixels: what the grass no longer covers is ground, and the ground of 高 is the dearest shader of the frame (no grass at all: 3.85). On a card short of pixel power lower 物件材質 with it.
-- 物件材質 低 shows the plain ground mesh of 畫質 低 instead of the relief one: more triangles, a quarter less pixel work.
-- Pipeline states in one frame at 極 (limit 96): 73 at the start, 92 煙雨鎮, 95 sect lake, 84 forest with all rows following; 極 with 物件材質 低: 66 – 87, 青州 77; 極 with only 物件材質 極: 64 – 71. A mix swaps programs, it does not add any.
+- 草地 低 saves triangles, not pixels: what the grass no longer covers is ground, and the ground of 高 is the dearest shader of the frame. On a card short of pixel power lower 物件材質 with it (the hint in the panel says so).
+- Pipeline states in one frame at 極 (limit 96), all rows following: about 73 at the start, 92 – 93 煙雨鎮, 84 forest, but **95 – 103 at the sect lake, depending on the way there: over the limit**. The version before the rows counts 100 there too. 水面 低 brings the lake to 81, 物件材質 低 to 94; the other single rows stay at 98 – 103 (one frame of a four-row mix 106). No row clearly adds states, none but these two brings the lake under the limit.
 
 ## Test
 

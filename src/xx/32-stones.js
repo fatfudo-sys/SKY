@@ -39,8 +39,10 @@ window.XT_rocks = function () {
       return { vao, inst: v.inst, count: m.count, kind: v.kind, lo: v.lo, own };
     }); bigFor = ROCK.vars;
   }
-  return { vars: big, prog: prog('rock', SRC.rockVS, RK_FS.replace('@CRACK@', () => SRC.rockFS.slice(SRC.rockFS.indexOf('uniform vec4 uHits'), SRC.rockFS.indexOf('uniform float uRkG4')))) };
+  return { vars: big, prog: prog('rock', SRC.rockVS, rockFS()) };
 };
+const rockFS = () => RK_FS.replace('@CRACK@', () => SRC.rockFS.slice(SRC.rockFS.indexOf('uniform vec4 uHits'), SRC.rockFS.indexOf('uniform float uRkG4')));
+C.late.push(() => [SRC.rockVS, rockFS()], () => [ST_VS, ST_FS], () => [PL_VS, PL_FS]);
 
 // ------------------------------------------------------------------ loose stones
 // One unit mesh per kind, instanced. Cells of 2 m decide once what lies in them (seeded by position), so nothing moves when the camera returns.

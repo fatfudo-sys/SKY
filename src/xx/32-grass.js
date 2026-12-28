@@ -164,7 +164,7 @@ function flowers(pxA) {
 const engineGrass = drawGrass; let late = null;
 drawGrass = function drawLawn() {
   if (XX.rsite && XX.rsite.deep && S.cam.pos[1] < 0 && XX.rsite.deep(S.cam.pos)) return;   // 礦洞深處看不見外頭的草
-  if (!XX.game || GQ.q('grass') === 'low' || !GR.on || !prog && GQ.own('grass') && !(late = late || progLate(VS, SRC.bladeFS))()) return engineGrass(); if (!S.grass) return;   // 草地 raised by its own row: the engine's lawn stands in until the program is compiled
+  if (!XX.game || GQ.q('grass') === 'low' || !GR.on || !prog && GQ.soft('grass') && !(late = late || progLate(VS, SRC.bladeFS))()) return engineGrass(); if (!S.grass) return;   // 草地 raised by its own row: the engine's lawn stands in until the program is compiled
   if (!W || W.low !== WO.low) { W = pyramid(); if (!W) return engineGrass(); } if (!vao) buffers();
   GR.stats.draws = 0; GR.stats.tris = 0; const pxA = grassPxA(); blades(pxA); if (S.flowers) flowers(pxA); gl.bindVertexArray(null);
 };

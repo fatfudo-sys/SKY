@@ -1019,7 +1019,7 @@ function* initGL() {
 let pOld = null, pLite = null, wLite = null; const LT = [XL.groundVS(TER_VS), XL.groundFS()];
 (XX.warm = XX.warm || []).push(low => [GQ.bootLow('mat', low) ? LT : [...LT, true]]);
 const terProg = () => pOld || (pOld = program(TER_VS, SRC.terrainFS, 'qmTer'));
-function terLite(refl) { if (pLite === 0 || !XL.on('mat') && !(pLite && GQ.own('mat') && XX.cliff && !XX.cliff.live())) return null; if (pLite) return pLite; if (qName !== 'low' && !GQ.own('mat')) { wLite = wLite || progLate(LT[0], LT[1]); if (!wLite()) return null; } try { return pLite = program(LT[0], LT[1], 'qmLite'); } catch (e) { pLite = 0; XX.logErr('qingming:lite', e); return null; } }
+function terLite(refl) { if (pLite === 0 || !XL.on('mat') && !(pLite && GQ.soft('mat') && XX.cliff && !XX.cliff.live())) return null; if (pLite) return pLite; if (qName !== 'low' && !GQ.own('mat')) { wLite = wLite || progLate(LT[0], LT[1]); if (!wLite()) return null; } try { return pLite = program(LT[0], LT[1], 'qmLite'); } catch (e) { pLite = 0; XX.logErr('qingming:lite', e); return null; } }
 const camLow = () => S.cam && S.cam.pos && S.cam.pos[1] < CYW + 6;
 function drawLower(refl) {
   if (!G.ok || !camLow() || !WO.low) return;

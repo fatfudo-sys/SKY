@@ -228,7 +228,8 @@ const SFS = `in vec2 vUV;flat in vec4 vM;out vec4 o;void main(){int m=int(vM.x+.
  if(m==15){float v=vUV.y/.085,q=fract(v),s=mod(floor(v),2.)*2.-1.;if(abs(vUV.x-.5-s*(.1+.26*q))>.15*sin(q*3.1416)*(1.-.3*q)&&abs(vUV.x-.5)>.035)discard;}o=vec4(1.);}`;
 
 let vao = null, pFull = null, pLite = null, pSh = null, bad = false;
-const tier = () => { try { const t = qName === 'low' ? 0 : qName === 'med' ? 1 : 2; return AQ.on && AQ.lvl >= 3 ? 0 : t; } catch (e) { return 1; } }, lite = () => GQ.t('mat') < 1;      // which program: 物件材質 (04-gq.js); the reliefs and distances stay with 畫質
+const tier = () => { try { const t = qName === 'low' ? 0 : qName === 'med' ? 1 : 2; return AQ.on && AQ.lvl >= 3 ? 0 : t; } catch (e) { return 1; } }, lite = () => GQ.t('mat') < 1;      // which program: 物件材質 (04-gq.js); the distances stay with 畫質
+const nearT = t => lite() ? 0 : t;      // the relief near the camera (streets stone by stone, …) is made for the full program: 物件材質 低 has the plain street, as 畫質 低
 (XX.warm = XX.warm || []).push(low => GQ.bootLow('mat', low) ? [[VS, FS(true)]] : [[VS, FS(true)], [VS, FS(false), true]]);   // [boot] late: the light version stands in until the full one is ready
 let ready = null;
 function prog(lite) { if (lite) return pLite || (pLite = program(VS, FS(true), 'tkLite')); if (!pFull && !bad) { if (!(ready || (ready = progLate(VS, FS(false))))()) return prog(true); try { pFull = program(VS, FS(false), 'tkTown'); } catch (e) { bad = true; XX.logErr('townkit:shader', e); } } return pFull || prog(true); }
@@ -236,7 +237,7 @@ const _c = { id: null, t: [0, 0, 0, 0], v: [0, 0, 0, 0] }, hex = h => { const v 
 function cmf() { const q = XX.ch2Cmf, id = q && q.id && q.id !== 'sect_yunmeng' ? q.id : ''; if (_c.id !== id) { _c.id = id; _c.t = id ? hex(q.tile) : [0, 0, 0, 0]; _c.v = id ? hex(q.verm) : [0, 0, 0, 0]; } return _c; }
 const nearR = () => XX.ultra() ? TK.cfg.near * 2.6 : TK.cfg.near;
 // is a chunk in range (its own range only)
-function inR(c, cam, t, k) { if (c.par) c = c.par; if (c.near) { if (t < 1) return false; return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (t < 2 ? TK.cfg.nearMed : nearR()) * k; } return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (c.farLow && t < 1 ? c.farLow : c.far) * k; }
+function inR(c, cam, t, k) { if (c.par) c = c.par; if (c.near) { t = nearT(t); if (t < 1) return false; return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (t < 2 ? TK.cfg.nearMed : nearR()) * k; } return hyp(c.x - cam[0], c.z - cam[2]) - c.r <= (c.farLow && t < 1 ? c.farLow : c.far) * k; }
 function pick(c, cam, t, k) { return !c.hidden && inR(c, cam, t, k) && !(c.farOf && c.farOf.ready && inR(c.farOf, cam, t, A.cfg.drawDist)) && !(c.near && !c.ready); }
 const M4 = [0, 0, 0, 0];
 // neighbours in the index buffer go out as one call
@@ -251,7 +252,7 @@ function upload(o, f, nv, ix) {   // -> o.vao, o.vb, o.ib
 }
 let tl = 0;
 function stream(cam, t, k) {   // relief bins come and go with the camera; a quarter of the frame time at most
-  const n0 = performance.now(), dt = n0 - tl; tl = n0; if (t < 1) return; const R = (t < 2 ? TK.cfg.nearMed : nearR()) * k, end = n0 + Math.min(Math.max(dt * .25, 5), 500);
+  const n0 = performance.now(), dt = n0 - tl; tl = n0; t = nearT(t); if (t < 1) return; const R = (t < 2 ? TK.cfg.nearMed : nearR()) * k, end = n0 + Math.min(Math.max(dt * .25, 5), 500);
   for (let g = 0; g < 40; g++) { const left = end - performance.now(); if (left <= 0) break; const c = TK._step(cam[0], cam[2], R + 8, left); if (!c) break; const b = TK._buf(); upload(c, b.F, b.nv, b.IX.subarray(0, b.ni)); c.ready = true; TK.stats.near = (TK.stats.near || 0) + c.n / 3; }
   for (const c of TK.chunks) if (c.near && c.ready && hyp(c.x - cam[0], c.z - cam[2]) - c.r > R + 70) { gl.deleteVertexArray(c.vao); gl.deleteBuffer(c.vb); gl.deleteBuffer(c.ib); c.ready = false; TK.stats.near -= c.n / 3; }
 }
@@ -264,7 +265,7 @@ function draw(refl) {
       let on = 0, a = 0, b = 0, e = 0; try { const W = XX.world.town, P = S.player; if (!refl && XX.game && W && P && A.cfg.seeThrough !== false && W.isTown(P.x, P.z)) { on = .95; a = P.x; b = P.y + 1.15; e = P.z; } } catch (err) { on = 0; } gl.uniform4f(p.u('tkP'), a, b, e, on);
       XX.bindTex(TK.tex(), 7); gl.uniform1i(p.u('tkTex'), 7); gl.bindVertexArray(vao); gl.uniform1f(p.u('tkMo'), 0);
     }
-    if (c.xf || moved) { put(); moved = !!c.xf; place(p, c); } if ((c.vao || vao) !== va) { put(); gl.bindVertexArray(va = c.vao || vao); } const g = lod(c, cam, t < 1); add(g, t < 1 && !c.near && !c.xf && c.par); n++; tr += g.n / 3;
+    if (c.xf || moved) { put(); moved = !!c.xf; place(p, c); } if ((c.vao || vao) !== va) { put(); gl.bindVertexArray(va = c.vao || vao); } const g = lod(c, cam, t < 1); add(g, nearT(t) < 1 && !c.near && !c.xf && c.par); n++; tr += g.n / 3;
   }
   put();
   if (!refl) { TK.stats.drawn = n; TK.stats.drawnTris = tr; }

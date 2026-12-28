@@ -141,7 +141,7 @@ void main(){if(vPos.y<uClipY)discard;if(vI.w<.999&&SM_IGN<vI.w)discard;int k=int
 // ------------------------------------------------------------------ state
 const st = { ready: false, res: 0, ires: 0, tL: null, tI: null, M: [], ms: 0, bakes: 0, drawn: new Int32Array(4) };
 const RES = { low: [384, 64], med: [512, 96], high: [1024, 128], ultra: [1024, 160] };
-const BIG = [1536, 192], wantRes = () => GQ.big('leaf') ? BIG : RES[GQ.tex('leaf')] || RES.med;      // 樹葉 (04-gq.js)
+const BIG = [1536, 192], OWNLOW = [384, 96], wantRes = () => GQ.big('leaf') ? BIG : GQ.own('leaf') && GQ.tex('leaf') === 'low' ? OWNLOW : RES[GQ.tex('leaf')] || RES.med;      // 樹葉 (04-gq.js)
 function meshVAO(m) {
   const vao = gl.createVertexArray(), stride = VB; gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.vb, gl.STATIC_DRAW);
   const at = (l, n, ty, nz, off) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, ty, nz, stride, off); };
@@ -227,10 +227,10 @@ function drawPart(k, lod, cards) {
   const b = bins[k * 3 + lod]; if (!b.n) return; const m = st.M[k], B = m.blocks[lod], n = cards ? Math.min(m.cardIdx, Math.ceil(m.cards * fmax[k * 3 + lod]) * 6) : B.wood; if (!n) return;
   gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); from(m, b.o); gl.drawElementsInstanced(gl.TRIANGLES, n, m.ty, (B.off + (cards ? B.wood : 0)) * (m.big ? 4 : 2), b.n); stats.draws++;
 }
-const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 2.8 } };
+const LOD = { p0: 330, p1: 130, imp: 54, full: 520, bias: { low: .78, med: .9, high: 1, ultra: 2.8 }, own: { low: .42, med: .7 } };      // own: 樹葉 set by the player, wider steps than 畫質 has
 const fmax = new Float32Array(NK * 3); let vis = new Float64Array(4096);
 function gather(refl) {
-  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], bias = (LOD.bias[GQ.q('leaf')] || 1) * (refl ? .5 : 1) * (AQ.on ? GQ.k('leaf', AQ.lod) : 1), ppu = Math.min(rndH(), GQ.u('leaf') ? 2160 : 1440) * .902 * (XX.lensK || 1) * (refl ? 1 / Math.max(1, reflDiv()) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
+  for (const b of bins) b.n = 0; fmax.fill(0); const cx = S.cam.pos[0], cy = S.cam.pos[1], cz = S.cam.pos[2], lq = GQ.q('leaf'), bias = (GQ.own('leaf') && !GQ.sos() && LOD.own[lq] || LOD.bias[lq] || 1) * (refl ? .5 : 1) * (AQ.on ? GQ.k('leaf', AQ.lod) : 1), ppu = Math.min(rndH(), GQ.u('leaf') ? 2160 : 1440) * .902 * (XX.lensK || 1) * (refl ? 1 / Math.max(1, reflDiv()) : 1), I = bins[NK * 3]; let near = 0, far = 0, cards = 0, nv = 0;
   if (vis.length < trees.length + extra.length) vis = new Float64Array(trees.length + extra.length + 256);
   const own = XX.interior && XX.interior.active;      // inside a room (99-in-1-core.js): only the trees of its yard
   for (let i = own ? trees.length : 0, n = trees.length, N = n + extra.length; i < N; i++) {

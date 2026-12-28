@@ -65,8 +65,8 @@ try {
       const up = a => a.every((v, i) => !i || v > a[i - 1]);
       ok(up(R.grass.map(c => c.k)), '草地：每級的三角形都比前一級多', R.grass);
       ok(R.water[0][2] === 0 && R.water[0][3] === 0 && !R.water[0][4], '水面 低：沒有倒影、倒影貼圖已釋放、短著色器', R.water[0]);
-      ok(R.water[1][2] === 2 && R.water[3][2] === 1 && R.water[3][3] > R.water[2][3] && R.water[0][0] < R.water[1][0] && !R.water[1][5] && R.water[2][5], '水面：中高倒影 1/2、極 1:1，高起有細節', R.water);
-      ok(up(R.leaf.map(c => c[1])), '樹葉：每級的三角形都比前一級多', R.leaf);
+      ok(R.water[1][2] === 3 && R.water[2][2] === 2 && R.water[3][2] === 1 && R.water[3][3] > R.water[2][3] && R.water[2][3] > R.water[1][3] && R.water[0][0] < R.water[1][0] && !R.water[1][5] && R.water[2][5], '水面：倒影中 1/3、高 1/2、極 1:1，高起有細節', R.water);
+      ok(up(R.leaf.map(c => c[1])) && R.leaf[0][1] < R.leaf[2][1] * .95, '樹葉：每級的三角形都比前一級多，低明顯比高少', R.leaf);
       ok(R.mat[0][0] && !R.mat[0][1] && !R.mat[0][2] && R.mat[0][3] === 0, '物件材質 低：短著色器、沒有岩石細節、材質貼圖已釋放', R.mat[0]);
       ok(R.mat[1][1] && R.mat[1][3] === 256 && R.mat[2][3] === 512 && R.mat[3][3] >= 512 && !R.mat[1][0], '物件材質：256、512、極（桌機 8 GB 為 1024）', R.mat);
       ok(!R.err.length, '各級：沒有錯誤', R.err);
@@ -91,14 +91,14 @@ try {
       const R = await page.evaluate(async () => { const o = { tex: [] }, zz = ms => new Promise(r => setTimeout(r, ms)), LV = [null, 'low', 'med', 'high']; XX.setQuality('med'); T.go(-82, 24, -1.75);
         const full = async () => { for (const l of ['high', 'low', null]) { T.set(l ? { grass: l, leaf: l, water: l, mat: l } : null); for (let i = 0; i < 40; i++) { T.run(1); await zz(30); } } };
         await full(); o.a = [__tex, T.cost(20)]; for (let i = 0; i < 10; i++) { const t = {}; GQ.KEYS.forEach((g, j) => { const l = LV[(i * 3 + j) % 4]; if (l) t[g] = l; }); T.set(t); T.run(3); await zz(20); } await full(); o.b = [__tex, T.cost(20)];
-        GQ.set('leaf', 'high'); GQ.set('leaf', 'low'); GQ.set('leaf', null); o.v = [GQ.set('leaf', 'nonsense'), GQ.set('sky', 'low'), GQ.any()]; o.err = T.errs(); return o; });
+        GQ.set('leaf', 'high'); GQ.set('leaf', 'low'); GQ.set('leaf', null); o.v = [GQ.set('leaf', 'nonsense'), GQ.set('sky', 'low') || GQ.set('constructor', 'low') || GQ.set('leaf', 'constructor') || GQ.set('leaf', ['low']), GQ.any()]; o.soft = GQ.soft('leaf'); o.err = T.errs(); return o; });
       ok(Math.abs(R.b[0] - R.a[0]) <= 1, '來回切換十次，貼圖數不增加', [R.a, R.b]); ok(Math.abs(R.b[1].k - R.a[1].k) <= R.a[1].k * .03, '切回跟隨，畫面的量回到原來', [R.a, R.b]);
-      ok(!R.v[0] && !R.v[1] && !R.v[2], '不認得的項目或級別不生效', R.v); ok(!R.err.length, '切換：沒有錯誤', R.err);
+      ok(R.soft, '動過的項目改回跟隨，缺的程式仍在背景準備'); ok(!R.v[0] && !R.v[1] && !R.v[2], '不認得的項目或級別不生效', R.v); ok(!R.err.length, '切換：沒有錯誤', R.err);
     }
     await page.context().close();
   }
   if (has('save')) {
-    const page = await open({ hw: true, settings: { quality: 'med', dynRes: true, sfx: false, hints: true, tut: {}, gq: { water: 'high', grass: 'low', leaf: 'best', sky: 'low' } } });
+    const page = await open({ hw: true, settings: { quality: 'med', dynRes: true, sfx: false, hints: true, tut: {}, gq: { water: 'high', grass: 'low', leaf: 'constructor', mat: ['low'], sky: 'low' } } });
     let r = await page.evaluate(() => ({ g: GQ.get(), q: qName, s: XX.save.get('settings', {}).quality })); ok(JSON.stringify(r.g) === '{"grass":"low","water":"high"}' && r.q === 'med', '存檔讀回來：有效的用上，不認得的略過', r);
     r = await page.evaluate(() => { const f = document.querySelector('#xhGq'), row = g => f.querySelector('[data-gq=' + g + '] .xh-seg').children; row('leaf')[1].click(); row('water')[0].click(); XX.save.flush(); return [GQ.get(), JSON.parse(localStorage['yunmeng.save.v1']).settings]; }); ok(JSON.stringify(r[0]) === '{"grass":"low","leaf":"low"}' && JSON.stringify(r[1].gq) === JSON.stringify(r[0]) && r[1].quality === 'med', '按一下就存，畫質不變', r);
     await page.reload({ waitUntil: 'load', timeout: 0 }); await loaded(page); r = await page.evaluate(() => GQ.get()); ok(JSON.stringify(r) === '{"grass":"low","leaf":"low"}', '重新載入仍在', r);
@@ -114,7 +114,7 @@ try {
       await tap('#xhTitle .xh-gqb'); let r = await fit(page, '#xhGq'); ok(!r.bad.length && r.n === 20 && r.on.every(t => t === '跟隨'), name + ' 標題的細項面板：四項五格都按得到，預設跟隨', r); if (A.shots) await page.screenshot({ path: path.join(A.shots, 'panel-title-' + (o.touch ? o.w : 'pc') + '.png'), timeout: 0 });
       await tap('#xhGq .xh-x'); await play(page); await page.evaluate(() => { XX.ui.open('pause'); __PERF.frame(); }); r = await page.evaluate(() => getComputedStyle(document.querySelector('.xh-gqf')).display); ok(r === 'none', name + ' 暫停選單：沒動過就收著', r);
       await tap('#xhPause .xh-gqt'); r = await fit(page, '#xhPause'); ok(!r.bad.length && r.n === 20, name + ' 暫停選單：四項五格都按得到', r);
-      await tap('#xhPause [data-gq=water] button:nth-child(2)'); await tap('#xhPause [data-gq=grass] button:nth-child(4)'); r = await page.evaluate(() => [GQ.get(), XX.save.get('settings', {}).gq, document.querySelector('#xhPause .xh-gqt i').textContent, [...document.querySelectorAll('#xhPause .xh-qinfo')].some(e => /細項自訂/.test(e.textContent)), document.querySelector('#xhGq [data-gq=water] .on').textContent]); ok(r[0].water === 'low' && r[0].grass === 'high' && r[1].water === 'low' && r[2] === '已自訂' && r[3] && r[4] === '低', name + ' 按了就生效、就存，兩處面板一致', r);
+      await tap('#xhPause [data-gq=water] button:nth-child(2)'); await tap('#xhPause [data-gq=grass] button:nth-child(4)'); r = await page.evaluate(() => [GQ.get(), XX.save.get('settings', {}).gq, document.querySelector('#xhPause .xh-gqt i').textContent, [...document.querySelectorAll('#xhPause .xh-qinfo')].some(e => /＋自訂/.test(e.textContent)), document.querySelector('#xhGq [data-gq=water] .on').textContent]); ok(r[0].water === 'low' && r[0].grass === 'high' && r[1].water === 'low' && r[2] === '已自訂' && r[3] && r[4] === '低', name + ' 按了就生效、就存，兩處面板一致', r);
       if (A.shots) { await page.evaluate(() => { for (let i = 0; i < 20; i++) __PERF.frame(); document.querySelector('#xhPause [data-r=q]').scrollIntoView({ block: 'start' }); }); await page.screenshot({ path: path.join(A.shots, 'panel-pause-' + (o.touch ? o.w : 'pc') + '.png'), timeout: 0 }); }
       await tap('#xhPause .xh-gqall'); r = await page.evaluate(() => [GQ.get(), 'gq' in XX.save.get('settings', {}), XX.errors.map(e => e.label)]); ok(!Object.keys(r[0]).length && !r[1] && !r[2].length, name + ' 全部跟隨畫質', r); await page.context().close();
     }

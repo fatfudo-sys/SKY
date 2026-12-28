@@ -5967,8 +5967,8 @@ function waterVis(){WVIS.any=true;WVIS.rect=null;if(WO.low)return WVIS;if(!XW||!
 // the draws are scissored to it and the side frustum planes tightened to it so objects outside are not submitted.
 // [perf] reflection-lite: trees use at least the 42 % card LOD, rocks beyond 60 m and the small props are skipped (sub-pixel in the
 // half-resolution, wave-distorted mirror image).
-// Mirror divisor. 水面 set by the player: 低 has no mirror, 中 and 高 half size, 極 one pixel per pixel, whatever the governor's rung (its last two rungs turn every mirror off)
-function reflDiv(){return !GQ.own('water')?AQ.reflDiv:AQ.rung>=7||GQ.q('water')==='low'?0:GQ.u('water')?1:2}
+// Mirror divisor. 水面 set by the player: 低 has no mirror, 中 a third, 高 half size, 極 one pixel per pixel, whatever the governor's rung (its last two rungs turn every mirror off)
+function reflDiv(){return !GQ.own('water')?AQ.reflDiv:AQ.rung>=7||GQ.q('water')==='low'?0:GQ.u('water')?1:GQ.q('water')==='med'?3:2}
 function reflFree(){if(!RFL.fb)return;gl.deleteFramebuffer(RFL.fb);gl.deleteTexture(RFL.ct);gl.deleteRenderbuffer(RFL.db);RFL.fb=RFL.ct=RFL.db=null;RFL.w=RFL.h=0}
 let wLow=null,wLowT=null;   /*水面 低: the short water program, compiled when it is first asked for; the full one draws meanwhile*/
 function waterP(){if(!GQ.own('water')||GQ.q('water')!=='low'||!SRC.waterLowFS||window.XX_waterLite||wLow===false)return progs.water;if(wLow)return wLow;

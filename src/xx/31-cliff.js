@@ -7,13 +7,14 @@ const Cfg = XX.cliff = { on: true, skin: true, plants: true, stats: { chunks: 0,
 const TIER = { med: { split: [0, 25, 72], cap: 260 }, high: { split: [18, 45, 114], cap: 420 }, ultra: { split: [62, 160, 380], cap: 1800 } };   // distance below which lod 1 → 0, 2 → 1, 3 → 2
 const wanted = () => Cfg.on && XX.game && GQ.q('mat') !== 'low' && !XX.mat.stats.bad, tq = () => qName === 'low' ? 'med' : qName;      // 物件材質 (04-gq.js) decides whether; how far the fine rock reaches stays with 畫質
 // 物件材質 raised in play by its own row: the ground stays as it was until the programs are compiled and the rock of this world is prepared, a few ms per frame. (A change of 畫質 goes straight there, as before.)
-let hot = false; const L8 = []; let prep = null;
+let hot = false; const L8 = []; Cfg.late = [];   // late: more [vertex, fragment] sources to wait for (32-stones.js)
+let prep = null;
 function soon() {
-  if (!L8.length) L8.push(progLate(XT.TER_VS, XT.TER_FS(false)), progLate(SK_VS, SK_FS), progLate(XT.TER_VS, XT.TER_FS(true))); let ok = true; for (const f of L8) if (!f()) ok = false; const id = WO.low ? 1 : 0; if (id && !WO.ready) return false;
+  if (!L8.length) L8.push(progLate(XT.TER_VS, XT.TER_FS(false)), progLate(SK_VS, SK_FS), progLate(XT.TER_VS, XT.TER_FS(true)), ...Cfg.late.map(f => progLate(...f()))); let ok = true; for (const f of L8) if (!f()) ok = false; const id = WO.low ? 1 : 0; if (id && !WO.ready) return false;
   if (!worlds[id]) { if (software) return hot = ok; startWorker(); if (!prep || prep.id !== id) prep = { id, g: makeWorldG(id), f: -1 }; if (prep.f !== XX.frame) { prep.f = XX.frame; const t = performance.now(); while (performance.now() - t < 5) if (prep.g.next().done) { prep = null; break; } } return false; }
   return hot = ok;
 }
-const active = () => wanted() && (hot || !GQ.own('mat') || soon()); Cfg.live = active;
+const active = () => wanted() && (hot || !GQ.soft('mat') || soon()); Cfg.live = active;
 
 // ------------------------------------------------------------------ programs
 const SK_VS = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aK;out vec3 vPos;out vec4 vN;out vec4 vK;void main(){vPos=aP;vN=aN;vK=aK;gl_Position=uVP*vec4(aP,1.);}`;

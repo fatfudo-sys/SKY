@@ -1685,7 +1685,7 @@ function qInfoText() {
       const lv = AQ_LV[AQ.on ? AQ.lvl : 0] || {}; scale = lv.scale; refl = lv.reflDiv;
     }
   } catch (e) { /* api */ }
-  let t = '目前：' + (QLBL[tier] || tier) + (gqAny() ? '（細項自訂）' : ''); const U = isUltra();
+  let t = '目前：' + (QLBL[tier] || tier) + (gqAny() ? '＋自訂' : ''); const U = isUltra();
   try { const f = XX.fsr && XX.fsr.state(); if (f && f.on) return t + ' · 升頻 ' + (FSL[f.mode] || f.mode) + ' ' + f.w + '×' + f.h + '→' + f.ow + '×' + f.oh; else if (f && f.bad) t += ' · 升頻不可用'; } catch (e) { /* api */ }   // one short line while upscaling (the 解析度/倒影 tail wrapped over the next row)
   try { if (XX.atmo?.isHDR?.()) t += ' · HDR'; if (!U && XX.gpuFx && XX.gpuFx.status().backend === 'WebGPU') t += ' · WebGPU 粒子'; } catch (e) { /* api */ }   // only on the non-upscaled line (one row high)
   if (U) return t + ' · ' + rndW() + '×' + rndH() + ' · 反鋸齒 ×' + (SF.samples || 1);
@@ -1709,7 +1709,8 @@ function ultraNote() {
 }
 // [gq] 畫質細項：草地、樹葉、水面、物件材質各自跟隨畫質，或自己定一級（04-gq.js、docs/modules/graphics-rows.md）。暫停選單裡摺在「畫質」下面，標題畫面開成小面板；存在 settings.gq，沒動過就沒有這一項
 const GQN = [[null, '跟隨'], ['low', '低'], ['med', '中'], ['high', '高'], ['ultra', '極']];
-const GQR = [['grass', '草地', '草的疏密與看得多遠，連花草、稻田。很吃效能'], ['leaf', '樹葉', '葉子的細緻、遠處的樹、落葉。在林子裡最吃效能'], ['water', '水面', '倒影、波紋與魚。「低」不算倒影，水邊會快一些'], ['mat', '物件材質', '地面、岩石、房屋的紋理與凹凸。很吃效能與記憶體']];
+const GQR = [['grass', '草地', '草的疏密與看得多遠，連花草、稻田。想更順，物件材質也一起調低'], ['leaf', '樹葉', '葉子的疏密與細緻、遠處的樹、落葉。林子裡選「低」會順一些'], ['water', '水面', '「低」不算倒影，水邊會快一些；「中」倒影較糊；「高」多水紋細節；「極」倒影最清楚'], ['mat', '物件材質', '地面、岩石、房屋的紋理與凹凸。最吃效能與記憶體']];
+let gqFold = null;      // unfolds the rows in the pause panel when one is set; from the player's first own tap on it he decides
 const gqAny = () => { try { return GQ.any(); } catch (e) { return false; } };
 function setGq(g, v) { try { if (g) GQ.set(g, v); else for (const k of GQ.KEYS) GQ.set(k, null); if (GQ.any()) SET.gq = GQ.get(); else delete SET.gq; saveSet(); updQInfo(); } catch (e) { XX.logErr('hud.gq', e); } }
 function gqRows(parent) {
@@ -1945,7 +1946,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
   '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
 mkSeg($('[data-r=q]', paEl), QN, curQ, setQ);
-{ const t = $('.xh-gqt', paEl), f = $('.xh-gqf', paEl), show = on => { f.classList.toggle('on', on); t.setAttribute('aria-expanded', String(on)); }; gqRows(f); show(gqAny()); onTap(t, () => show(!f.classList.contains('on')), 'gqFold'); segs.push({ sync() { t.lastChild.textContent = gqAny() ? '已自訂' : '跟隨畫質'; } }); segs[segs.length - 1].sync(); }
+{ const t = $('.xh-gqt', paEl), f = $('.xh-gqf', paEl), show = on => { f.classList.toggle('on', on); t.setAttribute('aria-expanded', String(on)); }; let hand = false; gqRows(f); gqFold = () => { if (!hand) show(gqAny()); }; gqFold(); onTap(t, () => { hand = true; show(!f.classList.contains('on')); }, 'gqFold'); segs.push({ sync() { t.lastChild.textContent = gqAny() ? '已自訂' : '跟隨畫質'; } }); segs[segs.length - 1].sync(); }
 mkSeg($('[data-r=fsr]', paEl), FSN, curF, setF);
 if (fsOk()) mkSeg($('[data-r=fs]', paEl), ONOFF, isFs, setFsPref); else $('[data-r=fs]', paEl).style.display = 'none';   // [fullscreen] shows the real state (Esc leaves it)
 mkSeg($('[data-r=dr]', paEl), ONOFF, dynResOn, setDynRes);
@@ -1989,7 +1990,7 @@ for(const [key,items,def] of [['film',ONOFF,true],['dof',[[0,'關'],[1,'自然']
   });
 }
 mkSeg($('[data-r=pp]', paEl), ONOFF, () => { const a = atmoGet(); return a ? !!a.post : SET.post !== false; }, v => { try { XX.atmo && XX.atmo.set({ post: !!v }); SET.post = !!v; saveSet(); } catch (e) { XX.logErr('hud.post', e); } });
-M.panels.pause = { el: paEl, open() { const y = $('[data-a=yield]', paEl), on = duelLive(); y.style.display = on ? '' : 'none'; y.textContent = on && practising() ? '結束練習' : '認輸'; syncSegs(); updQInfo(); } };
+M.panels.pause = { el: paEl, open() { const y = $('[data-a=yield]', paEl), on = duelLive(); y.style.display = on ? '' : 'none'; y.textContent = on && practising() ? '結束練習' : '認輸'; if (gqFold) gqFold(); syncSegs(); updQInfo(); } };
 paEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; const a = b.dataset.a;
   if (a === 'yield') { if (practising()) { closeModal(); duelQuit(); } else confirmBox('這一場就算輸了。', '認輸', () => { closeModal(); duelQuit(); }); return; }

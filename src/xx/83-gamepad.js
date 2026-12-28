@@ -444,7 +444,7 @@ function enter(r, t) {
   if (r.open) try { r.open(); } catch (e) { err('open', e); }
   if (r.map) MP.on = false;
   // own: the page was opened for one item, and the remembered tile must not select another
-  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && r.k !== 'title') { let e = find(back, L); if (e && r.own && e.matches(r.item)) e = L.find(x => x.matches(r.item) && isOn(x)) || e; if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
+  if (on && !r.none) { const L = cands(); if (back && !r.fresh && r.k !== 'over' && (r.k !== 'title' || was && was.k === 'over')) { let e = find(back, L); if (e && r.own && e.matches(r.item)) e = L.find(x => x.matches(r.item) && isOn(x)) || e; if (e) { focus(e, true); return; } } focus(first(L), was != null || true); }
 }
 function ensure() {      // the focus survives a redraw: same element, else its twin, else the nearest one
   if (!root || root.none) return; if (cur && cur.isConnected && !cur.disabled && vis(cur)) return;
