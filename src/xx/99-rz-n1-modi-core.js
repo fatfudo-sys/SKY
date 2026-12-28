@@ -90,7 +90,7 @@ MD.free = function (s) {
 MD.use = function (s) {
   if (s === MD.live) return; const a = MD.live; if (a) { MD.run_(a.fl, 'leave', a); K.lampOn(a.grp, false); }
   MD.live = s && s.ready ? s : null; XX.hideOut = !!MD.live && MD.hide; K.light = MD.live ? MD.live.fl.lampLight || MD.light : null; XX.outGate = MD.live ? gate : null;
-  if (MD.live) { K.lampOn(s.grp, true); const F = s.fl; MD.zone = { id: 'modi_' + F.dun.id + F.f, name: F.dun.name + '・' + F.name, kind: 'modi', interior: true, sub: F.sub || '', x: s.x, z: s.z, r: RAD, safe: false, lv: null }; } else MD.zone = null;
+  if (MD.live) { K.lampOn(s.grp, true); const F = s.fl; MD.zone = { id: 'modi_' + F.dun.id + F.f, name: F.dun.name + '・' + F.name, kind: 'modi', interior: true, sub: F.line || F.sub || F.dun.name, x: s.x, z: s.z, r: RAD, safe: false, lv: null }; } else MD.zone = null;
   if (typeof SM !== 'undefined') SM.dirty = true;
 };
 MD.name = () => MD.live ? MD.live.fl.dun.name : '';

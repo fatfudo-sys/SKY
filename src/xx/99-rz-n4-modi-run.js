@@ -67,7 +67,7 @@ MD.enter = function (dun, f, o) {
   const F = MD.floor(dun, f), v = SV(F.dun), D = o.dif == null ? clamp(v.dif | 0, 0, DIF.length - 1) : o.dif; v.dif = D; put(v, F.dun); let s = null;
   if (XX.interior && XX.interior.active) try { XX.interior.drop(true); } catch (e) { /* room */ }
   return go({ title: F.name, sub: o.sub || F.dun.name, max: 90, ready() { if (!K.on) return false; s = s && s.fl === F ? s : MD.load(dun, f); if (!s) return '沒有空位'; if (s.job) { MD.pump(o.ms || 45); return false; } return s.ready || (s.why || '沒蓋好'); },
-    act() { if (RUN) shut(false); start(F, s, D, o); }, after() { ui('banner', F.name, F.line || F.dun.name + '・' + DIF[D].name); },
+    act() { if (RUN) shut(false); start(F, s, D, o); },      // 地名的橫幅由 80-hud.js 照 MD.zone 顯示
     fail(r) { err('enter', r); ui('toast', '井裡的霧太重，今天下不去。'); if (o.failed) o.failed(r); } });
 };
 function start(F, s, dif, o) {

@@ -23,7 +23,7 @@ MD.floor('well', 8, {
   ]
 });
 // 臺、池、堤、斜階的石頭（這是結構，不是造景；要換材質改 G.look）
-const LK = G.look = { deck: [.29, .265, .30], edge: [.50, .43, .42], wall: [.25, .22, .245], isle: [.34, .30, .33], water: [.40, .024, .024] };
+const LK = G.look = { deck: [.29, .265, .30], edge: [.50, .43, .42], wall: [.25, .22, .245], isle: [.34, .30, .33], water: [.21, .014, .016] };
 MD.floor('well', 8, { build(o) {
   const F = o.F; for (const l of F.lamps) if (l.rest) MD.shell.restLamp(o, l);
   const P = (b, r, a, h, n) => b.V(sin(a) * r, h, cos(a) * r, 0, n || 1, 0, 1, 0, 0, sin(a) * r, -cos(a) * r, 1);
