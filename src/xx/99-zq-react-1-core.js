@@ -110,7 +110,7 @@ const CRY = {
   woman: ['呀——！', '妖怪！有妖怪！', '快走，別回頭！', '救命啊！', '天爺，是妖！', '快躲起來！'],
   child: ['哇——！', '娘——！', '有怪物！', '嗚……好可怕！', '等等我！'],
   elder: ['哎喲，我這把老骨頭……', '造孽喲，是妖！', '快、快扶我一把！', '別管老漢，快走！', '活到這歲數，還遇上這個！'],
-  stay: ['別、別過來！', '我蹲下，我蹲下還不成！', '要命的東西又來了！', '客官小心！', '大俠，靠你了！'],
+  stay: ['別、別過來！', '我蹲下，我蹲下還不成！', '要命的東西又來了！', '客官小心！', '{大俠}，靠你了！'],
   load: ['我的貨！', '不要了不要了，保命要緊！', '這擔子……哎！'],
   martial: ['退後！我來擋！', '都躲到我後頭！', '妖物休得猖狂！', '鄉親們快走！'],
   cultivator: ['有妖氣。', '諸位小心，退到我身後。', '妖物，止步。', '結陣，莫慌。', '看好了，別眨眼。'],
@@ -123,7 +123,7 @@ let cryT = 0, markT = 0, backT = 0, clock = 0; const lastLine = {};
 function flt(p, dy, text, col, size) { const x = p.rx ? p.rx : p, f = XX.ui && XX.ui.floatText; if (!f) return; try { f(x.x, x.y + dy * (p.child ? .72 : 1), x.z, text, col, size); } catch (e) { /* hud */ } }
 function cry(p, key, chance) {
   if (clock < cryT || clock < (p.cryT || 0) || rnd() > chance || hypot(p.rx.x - P.x, p.rx.z - P.z) > 28) return; const L = CRY[key]; let i = (rnd() * L.length) | 0; if (lastLine[key] === i) i = (i + 1) % L.length; lastLine[key] = i;
-  cryT = clock + 2.6 + rnd() * 1.6; p.cryT = clock + 14; R.stats.cries++; flt(p, 2.75, L[i], '#fff1c8', .82);
+  cryT = clock + 2.6 + rnd() * 1.6; p.cryT = clock + 14; R.stats.cries++; flt(p, 2.75, XX.hero && XX.hero.fmt ? XX.hero.fmt(L[i]) : L[i], '#fff1c8', .82);
 }
 R.cries = CRY;
 const person = e => !!e && MEN.test(e.type || '');      // 對手是人：強盜、海寇、血魔殿的人

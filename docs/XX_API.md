@@ -1249,12 +1249,13 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
 - 傷害由各玩家的電腦計算，伺服器只轉送，沒有防作弊。
 
 ## 第二、三章任務引擎（99-saga-1-engine.js … 99-saga-6-tales.js）
-- 內容：`-3-ch2`／`-4-ch3` 主線、`-5-side`／`-6-tales` 支線、`-2-build` 宗門建築。故事與任務表見 `docs/STORY_CH2.md`、`docs/STORY_CH3.md`。
+- 內容：`-3-ch2`／`-4-ch3` 主線、`-5-side`／`-6-tales` 支線、`-2-build` 宗門建築。故事與任務表見 `docs/STORY_CH2.md`、`docs/STORY_CH3.md`、`docs/STORY_CH4.md`。
 - 一條任務由步驟組成：`T` 交談、`L` 勘查、`K` 討伐、`G` 採集、`W` 守禦、`B` 首領、`D` 對決、`E` 護送、`X` 追逐、`F` 御劍、`Q` 依序點陣、`H` 入定守心、`R` 問答、`I` 交付、`M` 境界、`P` 抵達、`Y` 通過秘境某一重、`C` 開爐煉丹 n 次、`O` 得到突破丹（託人代煉或自己煉）。語法見引擎檔第 3 節。
 - 人物寫法：`'名字'` 用既有人物；`'名字@地點'` 只在該步驟出現；`'名字@mate'` 為同行者。
 - 地點寫法：`PL_` 的鍵、平原座標 `[u, v]`、或 `'qz_據點:右,前'`。
 - 進度：`XX.ch2World.state.flags.saga`＝`{v, m, on:{id:{s,k,v}}, done, fl, bond, track}`，隨第二章存檔與雲端同步。
 - `XX.saga`：`accept(id)`、`abandon(id)`、`track(id)`、`talkTo(名字)`、`open()`（任務錄，按鍵 Y）、`available()`、`actives()`、`bond(名字)`。事件：`sagaStep`、`sagaDone`、`sagaChapter`、`sagaBond`。
+- 第四章與外掛步驟 `Z`（`XX.saga.kind`）、舊檔的補法、`pts` `pad` `keep`：見 `docs/modules/wei.md`。
 - 除錯：`XX.saga.debugJump(章, 回)`、`debugWin()`；時長估算 `node tools/saga_time.mjs`。
 - 戰鬥難度：`TUNE`（引擎檔）與 `lvOf(q)`；敵人威力跟隨玩家，並限制在該回的上下限內。
 

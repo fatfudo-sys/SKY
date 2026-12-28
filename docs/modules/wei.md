@@ -1,0 +1,143 @@
+# 第四章《千梯問道》與外掛步驟（`XX.saga.kind`）
+
+故事與答案：`docs/STORY_CH4.md`。
+
+測試：`node tools/test-wei.mjs [--file built.html] [--only number,old,chain,ext,fight,ember,words,reload] [--shots --out DIR]`。慢的機器加 `LOOK_PATIENCE=6`。
+
+- `node tools/sim-spy.mjs`：不開瀏覽器，兩三秒。證明「誰的手」只有一種答案、沒有死路。**改了證物、答案或規則就要跑。**
+- `node tools/play-wei.mjs --by mouse|touch|pad [--hero man] [--from 4]`：從 4.1 玩到 4.4，只用真的點擊、觸控、假手把。三種玩法不同：滑鼠先冤枉一個人，手指一次就對，手把錯三次。
+
+| 檔案 | 內容 |
+|---|---|
+| `99-saga-1-engine.js` | 任務引擎：章次、舊檔、`ext` 步驟、`pts` `pad` `keep` |
+| `99-saga-1b-ext.js` | `tail`；`nail` `clue` 的簡單版（下面兩個檔會換掉它們） |
+| `99-saga-4b-ch4.js` | 4.1–4.4 的字句與查案的資料 |
+| `99-sw-wei-1-rooms.js` | 庶務院、外門寢舍、藏經外樓、塔頂密室；山上的西門抄本、火簿、地火口、暗渠、玉階、貓。`XX.weiSite` |
+| `99-sw-wei-2-clue.js` | 案卷：規則 `XX.weiRule`、畫面 `XX.weiBook`、步驟 `clue` `room`、六個人的對話 |
+| `99-sw-wei-3-nail.js` | 拔釘：步驟 `nail`、畫面 `XX.weiNail` |
+| `99-sw-wei-4-night.js` | 這幾回的時辰 `XX.weiHour`、步驟 `sit` |
+| `47-a-second-tier.js` | 孫執事、錢副執事、吳執事、丁松、何嬸的臉 |
+| `99-zp-6-foundation.js` 的 `gate` | 〈餘燼〉的門檻 |
+
+## 寫一回
+
+```js
+const { T, L, P, W, Z, chapter } = XX.saga.dsl;
+chapter(4, '卷一・山上少了人', '回名', { sum, intro, mate, rw, steps: [ … ] });   // 代號依順序自動給：c4_1、c4_2 …
+```
+
+- 人名、同行 `mate`、任何文字都可以寫 `{T}`（童伴的名字）、`{T他}`（他／她）。例：`T('{T}@summit', …)`、`mate: ['{T}']`。稱呼主角照舊用 `{師兄}` 等記號。主角是孩子時 `XX.romance.heroOk()` 為 false，同伴叫「玩伴」。
+- `T(npc, t, say, go, ch)`：`say` 與 `ch` 都可以是函式 `(fl, z) => …`（`fl` = 旗標，`z` = 進度）。`ch` 每次要給同樣的次序，選了第幾個是存檔的。
+- 地點除了 `PL_` 的名字，還有兩種寫法：
+  - `'steward:4,-3'`：離那個地點幾公尺。仙山是世界座標的 x、z；平原是 u（西為負）、v（北為負）。
+  - `'w:x,z'`、`'w:x,z,y'`：世界座標。給了 `y` 就取那個高度附近的地面（樓上、簷下用這個）。
+- 第四章在山上也會有同行的人；第二、三章只有那一步自己寫了 `mate` 才會。
+- 第四章的敵人強度是 `clamp(P+.2, 25, 60)`，支線 `need: '4.x'` 也一樣。
+
+**上線以後改步驟**：增減步數要升這一回的 `rev`，並給 `mig: 舊的第幾步 => 新的第幾步`。新的一回只能加在最後。
+
+## 外掛步驟
+
+資料：`Z(名字, at, t, o)` → `{ k:'ext', ext:名字, at, t, o }`。`o` 隨意；`o.mate` 會當成這一步的同行。
+
+```js
+XX.saga.kind('名字', {
+  nodes(id, st, a) → [{ key, label, act, p?, npc?, r?, glow?, model?, pose?, mask?, face?, quiet? }],
+  start(id, st, a), tick(dt, id, st, a), stop(why, id, st, a),
+  target(id, st, a) → {x,y,z,up?} | '地點' | null | undefined,
+  line(id, st, a) → 接在 t 後面的字, busy(id, st, a) → bool, fig(id, st, a) → 被帶著走的人偶 | null, win(id, st, a)
+});
+XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）就什麼也不做，給晚到的回呼用
+```
+
+全部可以省略。同一個名字登記第二次，換掉前一份：`99-sw-wei-2-clue.js`、`99-sw-wei-3-nail.js` 就是這樣換掉簡單版的。
+
+**nodes**（每半秒問一次，也畫頭上的記號，所以要便宜、不可有副作用）
+- `key` 在這一步裡不重複。`label` 可以是函式。
+- `p` 是 `{x,z,y}` 或地點名；沒寫用 `st.at`。
+- `npc: '名字@地點'` 會安置一個人。`npc: '名字'` 而那個人本來就站在世界裡（師父、鐵無鋒……），不會再站一個，改在**他自己的對話裡**多一個「？」的選項。
+- `act()` 可以回傳一個對話（`XX.saga.dlg(名字, 文字, 選項)` 或 `XX.saga.pages(名字, [頁…], 最後的選項)`），引擎替你打開。選項的 `act` 回傳下一個對話，回傳 null 就關上。
+- `quiet: true` 不畫記號、不當目標，但按得到。`glow`：東西預設 1，人預設 0；2 = 已完成、不能再按。
+
+**target**：`undefined` = 用最近的一個 node；`null` = 沒有箭頭（讓人自己找）。
+
+**什麼時候叫 start / stop**
+
+| 情形 | 叫什麼 |
+|---|---|
+| 這一步開始、進遊戲、復活、從標題回來 | `start` |
+| 做完 | `stop('done')` |
+| 倒下 | `stop('dead')`，復活後再 `start` |
+| 放棄、回標題、換了存檔、定義被換掉 | `stop('leave')` |
+| 關掉網頁 | `stop('reload')`（不能指望它，要存的早點存） |
+
+`start` 會叫很多次，**不要在裡面把進度清掉**。`stop` 要把自己放的人偶、聲音、鏡頭、鎖都收走。
+
+**進度放哪裡**：`a.k`（數字）、`a.v`（陣列）、`a.x`（自己的物件）都隨任務存檔，換步時清掉；改完叫 `XX.saga.save()`。跨步的放 `XX.saga.wei()`。
+
+**busy** 為 true 時 `XX.saga.run` 有值，魔修襲擊、世界首領、秘境、師父傳音都不會插進來。自動戰鬥不替人做 `ext` 步驟。
+
+**出錯**：沒有登記、或同一份定義連錯七次，這一步改成「看過了，往下走」一個點，不會卡死；錯誤照記。
+
+工具：`XX.saga._int` 的 `mkFig(名字, {x,y,z,yaw})`、`rmFig(f)`；`XX.saga.place(地點)`、`who(人)`、`t(文字)`。
+
+## 三種現成的步驟
+
+### `tail` 跟蹤
+`o { npc, path:[地點…], near 5, far 24, speed 2.6, t, seen, lost }`。太近 1.6 秒會被發現、超過 `far` 五秒會跟丟，都從頭再來。人走直線，**路要自己挑，不避牆**（`clue` 裡的跟蹤會先找路）。別的步驟要借用：`XX.saga.tail.start(spec, 完成時)`，自己的 `tick` 裡叫 `tail.tick(dt)`，`stop` 裡叫 `tail.stop()`。
+
+### `nail` 聽聲找釘
+`o { spot:'w:x,z' 或 p:[dx,dz], name, name2, hear, touch, say:[三句] }`。`at` 是大概的地方，離它 13 公尺內沒有箭頭；離 `spot` 18 公尺內開始有聲音，越近越沉，腳邊的光圈越小越亮，任務列也換字（關了聲音也找得到）。
+
+伸手以後開畫面 `#weiNail`：握緊、往左轉半圈、拔起，每一下都要**按住不放**。按鈕、整個畫面、F／空白鍵、手把 A 都可以；放手就慢慢沉回去，不扣東西。右上角「鬆手」離開。`a.k` 記做到第幾下，重新載入接著做。別的地方要拔釘：`XX.weiNail.open(id, st, a)`。
+
+### `room` 屋裡的一步
+`o { room, label?, spots:[{ name, text, x, z, r? }…], who, x, z, say:[頁…]|(fl,z)=>…, go }`。人在外面就指到門，進去才看得到裡面的點。`spots` 看完才輪到說話；沒有 `say` 就看完即過。座標是房間裡的公尺。
+
+### `sit` 坐一會兒
+`o { who:(fl)=>名字, say:(名字, fl)=>[句…], hour }`。兩個人坐在玉階上，話一句一句慢慢出來。隨時可以起身。坐下時兩人中間多一盞紙燈（`lantern(on)`），起身就收走；從那裡看得到山上的燈，看不到鎮上，字句要照這個寫。
+
+### `clue` 案卷
+`mode: 'book'`：`o { mode, text, label? }`，翻一次就過。其他是真的查案：
+
+```js
+{ id:'spy', who:[六個人], n:3, need:2, flag:'spy',
+  clues:[{ id, name, art, text, more, at:'地點' | { room, x, z } }, { …, npc:'鐵無鋒', label }, { …, tail:{ npc, path, … } }],
+  talk:{ 人:{ at:'*'（本來就站在山上）|'地點'|{ room, x, z }, duty, hi, ask, say:[頁…], note } },
+  answer:{ 人:[撐得住的證據…] }, lie:[說謊的紙…], link:{ AB:'放在一起看的一句' },
+  judge:'雲嵐真人', judgeAt:{ room, x, z }, desk, doorLabel, sorryAt,
+  ask, ask2, owe, tell:(人)=>句, once, right, wrong:{ 證據或人或'人+證據':一句 }, hint:[第二次, 第三次], sorry:{ 人:[…] } }
+```
+
+- `art`：證物畫成什麼樣子（`99-sw-wei-2-clue.js` 第 3 節的 `ART`）。`more`：按「再看一眼」才出現的那一句。`fact` 只給 `sim-spy` 讀。
+- 看到的當下攤開在眼前，記進 `wei.clue.seen`；口供記在 `heard`；對照過的記在 `cmp`，說得出關係的那一句之後留在案卷底下。對照只說看得見的差別，不說是誰。
+- 案卷隨時翻得開：任務列底下的「案卷」鈕、六個人的對話、密室的桌子（手把走後面兩個）。選證物，再選人；再點一次就拿下來。
+- 交給 `judge` 才判。錯了只問一件；冤枉了人，那個人在 `sorryAt` 等，道歉之後才能再交。第二次有提示，第三次標出 `lie`。不扣任何東西。
+- 旗標 `spy`：1 一次對、2 錯過一次、3 看過提示；冤枉過誰記 `wrong_名字`。
+- 跟蹤（`tail`）：天色先暗下來，`XX.nav` 找出走得到的路，找不到才照 `path`；看完或沒跟成都把天色還回去。
+
+### 屋子與時辰
+- `XX.weiSite.enter('wei-dorm' | 'wei-office' | 'wei-library' | 'wei-secret')`；`inside(id)`、`at(id, x, z)`（人不在裡面就給門口）。前三間第四章開始後一直進得去；密室沒有平常的門，只有步驟指到它的時候上得去。
+- 站在屋裡的人寫在房間的 `people`（孫執事、吳執事從 4.2 起；密室的三個人只在 4.4）。
+- `XX.weiHour`：4.2 天沒亮、4.3 與 4.4 最後是夜裡。只在人在山上、手邊追的是這一回的時候，離開就還回去。加一回要夜裡，改 `want()` 那一行。
+
+## 戰鬥步驟的三個選項（`W` 等）
+- `pts: [[x,z],…]`：固定的生怪點，世界座標，離主角三公尺內的會跳過。
+- `pad: 'L5'`（天梯的台、`W.pads` 的代號）或 `{x,z,y,r}`、`{x,z,y,hw,hl,ux,uz}`：走到邊上的敵人夾回來，被打出 2.5 公尺外的算「滾下去了」（`fight.rolled`）；主角掉到台下 6 公尺超過 8 秒算離開。**注意**：現在的野怪站不到台外（`70-enemies.js` 的 `canStand` 會把牠放回原處），所以「滾下去」平常不會發生；千梯那一批要另給牠們落腳規則。
+- `keep: n`：場上最多 n 個，倒一個補一個（只有 `W`）。
+
+## 存檔與章次
+
+- `z.m` 是主線第幾回，四章連著數：第二章 0–15、第三章 16–35、第四章 36 起。
+- `z.cv`：版本章。沒有 = 第四章以前的舊檔。載入時補一次：做完第三章的給 `fl.ember0`，〈餘燼〉也做完的再給 `fl.weiL`。
+- 每次載入：主線停在還沒開的一回，就替他打開並報一次橫幅。所以**以後每一批只要在最後加新的一回**，上次做到底的人會自動接上。
+- `flags.wei`（`XX.saga.wei()`）：`{ v, aid, land, nail, res, clue:{ id, seen, put, bad, sorry, heard, cmp } }`。舊版遊戲不認得，會原樣留著。
+- 〈餘燼〉：`CH4_FULL`（引擎檔第 3 節）是 false，所以照舊。**4.22 上線那一批改成 true**：`CV` 跟著變 5，之前做完第三章的人都補 `ember0`，之後的新檔要先走完 4.22。
+- 章末：`CH4_FULL` 是 false 時任務列寫「未完待續」，沒有箭頭；`stage` 仍是 `saga_end`（師父的指引靠它）。
+
+## 除錯
+`XX.saga.debugJump(4, 回)`、`debugStep(代號?, 選項?)`（做完目前一步；戰鬥要自己讓時間走）、`debugWin()`。
+
+## 還沒做的
+- 做完第三章、還沒敬茶的人：4.1 進行中，任務列不會再指向師父（地圖上的「！」還在）。計畫排在第 3 批，要改 `99-zs-shifu-1-core.js`。
+- `catch` `stealth` `run` `voyage` `land` `rescue` `watch` 尚未登記。

@@ -164,7 +164,7 @@
     cangming:  { node: 'qz_east_sea', name: '滄溟散人', title: '東海散修', look: 'man,grey,topknot,sword', at: [7, 5], idle: ['「東海歸墟，潮起潮落，皆是靈氣。」', '「散修沒有師門，只有朋友。所以朋友一個都不能少。」'] },
     stele:     { node: 'qz_grotto_sword', name: '同源古劍碑', title: '太古遺刻', stele: true, at: [0, -17], idle: ['古劍碑上劍痕縱橫，隱隱有劍鳴。'] },
     shen:      { node: 'qz_ziyun', name: '沈青冥', title: '青雲御劍宗・長老', look: 'man,grey,topknot,sword', at: [4, 9], idle: ['「紫雲主脈看得見整座青州城。看久了，就不敢隨便出劍了。」'] },
-    zhishi:    { node: 'qz_arena_island', name: '鍾離衡', title: '試劍台・執事', look: 'man,grey,topknot,sword', at: [6, 2], idle: ['「試劍台只認拳頭，不認門第。」'] },
+    zhishi:    { node: 'qz_arena_island', name: '鍾離衡', title: '試劍台・鎮台長老', look: 'man,grey,topknot,sword', at: [6, 2], idle: ['「試劍台只認拳頭，不認門第。」'] },
     lu:        { node: 'qz_arena_island', name: '陸星河', kit: 'sw', title: '青雲御劍宗・首徒', look: 'man,young,white,gold,topknot,sword', at: [-7, 12], idle: ['「……你也來看星星？白天看不見，但它們都在。」'] }
   };
   function spotOf(pid) {
