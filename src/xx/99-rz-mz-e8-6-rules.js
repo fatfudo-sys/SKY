@@ -43,7 +43,7 @@ E.tick = (dt, run) => {
 };
 E.status = run => { if (run.won || run.bossOn) return ''; const n = [1, 2, 3].filter(i => run.done.has('rite' + i)).length, G = XX.modi.group('rite' + (n + 1)), t = T.phase === 'calm' ? '潮 ' + Math.ceil(T.left) + ' 秒' : T.phase === 'bell' ? '潮要來了' : '漲潮'; if (n === 3) return '三鼎都熄了・往石島走・' + t; const live = G && G.st === 'live', m = live ? XX.modi.alive('rite' + (n + 1)) + ((G.def.waves || [])[G.wave] || []).reduce((a, q) => a + (q[1] || 1), 0) : 0; return '血祭 ' + (n + 1) + '／3・' + (live ? '還有 ' + m + ' 個' : ['往前面的鼎走', '往東南的鼎走', '往西南的鼎走'][n]) + '・' + t; };
 
-const at = i => { const [x, z] = E.p(E.altars[i], E.altR); return { x: +x.toFixed(2), z: +z.toFixed(2), r: 6.4 }; }, q = { hpK: .62, atkK: .85 }, g = (k, n, o) => [k, n, Object.assign({}, q, o)], el = { rank: 3, hpK: .6, atkK: .85 };
+const at = i => { const [x, z] = E.p(E.altars[i], E.altR - 3); return { x: +x.toFixed(2), z: +z.toFixed(2), r: 6.4 }; }, q = { hpK: .62, atkK: .85 }, g = (k, n, o) => [k, n, Object.assign({}, q, o)], el = { rank: 3, hpK: .6, atkK: .85 };
 XX.onReady(() => {
   const MD = XX.modi; if (!MD || !MD.has('well', 8)) return; const F = MD.floor('well', 8); MD.pool.tide = T; MD.pool.top = top; F.groups = F.groups.filter(G => G.id === 'boss');
   MD.floor('well', 8, { status: E.status, warm: ['mz_blade', 'mz_seal', 'mz_refiner', 'mz_guard', 'mz_novice', 'mz_lantern', 'mz_banner', 'mz_shadow', 'mz_keeper', 'mz_hound'], groups: [
