@@ -41,12 +41,12 @@ function laySplit(e, base, f, S0) { const go = (yaw, w) => { const x = e.x, z = 
   go(e.ayaw, e.windDur); hint('split', '鎚子只劈一條線。往旁邊走一步。'); if ((e.phase | 0) > 1) later(e, S0, e.windDur + .06, () => { if (e.alive) go(Math.atan2(P.x - e.x, P.z - e.z), 1.2); }); }
 const HUM = { mz: true, human: true, element: 'poison_yin', aggro: 30, sa: 3, dieT: 3.2, dieDis: .16, noKnock: true };
 ES.types.wb_whip = Object.assign({ id: 'wb_whip', name: '骨面使・鞭', hp: 2.2, atk: 1.35, def: 1.2, mdef: 1.2, speed: 4.9, r: .5, h: 2.02, reach: 6, keep: [5.6, 8.2], stride: 2.2, model: 'wbWhip', drive: whipDrive, attacks: [
-  { id: 'lash', anim: 'slam', shape: 'line', min: 0, max: 9, cd: 2.3, wind: 1, act: .22, rec: .7, mult: 1, len: 9.6, w: 1.3, kb: 2, w8: 1.5 },
+  { id: 'lash', anim: 'slam', shape: 'line', min: 0, max: 9, cd: 2.3, wind: 1, act: .22, rec: .7, mult: .85, len: 9.6, w: 1.3, kb: 2, w8: 1.5 },
   { id: 'ring', anim: 'sweep', shape: 'none', at: 'self', min: 0, max: 9, cd: 9, wind: 1.65, act: .55, rec: 1.3, mult: 2, w8: 2, lay: layRing, when: heavy }] }, HUM);
 ES.types.wb_hammer = Object.assign({ id: 'wb_hammer', name: '骨面使・鎚', hp: 2.2, atk: 1.45, def: 1.4, mdef: 1.1, speed: 3.0, r: .66, h: 2.24, reach: 2.7, stride: 1.8, model: 'wbHammer', attacks: [
-  { id: 'swing', anim: 'sweep', shape: 'cone', min: 0, max: 3.3, cd: 2.8, wind: 1.05, act: .24, rec: .9, mult: 1.1, r: 3.9, angle: 125, lunge: .6, kb: 4, w8: 1.3 },
+  { id: 'swing', anim: 'sweep', shape: 'cone', min: 0, max: 3.3, cd: 2.8, wind: 1.05, act: .24, rec: .9, mult: .9, r: 3.9, angle: 125, lunge: .6, kb: 4, w8: 1.3 },
   { id: 'split', anim: 'slam', shape: 'none', min: 0, max: 10, cd: 12.5, wind: 1.6, act: .22, rec: 5, mult: 2, w8: 2.2, lay: laySplit, when: heavy },
-  { id: 'whirl', anim: 'whirl', shape: 'circle', at: 'self', min: 0, max: 3.6, cd: 12, wind: 1.35, act: .6, rec: 1.4, mult: 1.1, r: 4.3, kb: 6, w8: .8 }] }, HUM);
+  { id: 'whirl', anim: 'whirl', shape: 'circle', at: 'self', min: 0, max: 3.6, cd: 12, wind: 1.35, act: .6, rec: 1.4, mult: .9, r: 4.3, kb: 6, w8: .8 }] }, HUM);
 // 鞭使：平常站在四到六公尺外；和同伴分開太久，會先走回去
 function whipDrive(e, dt, f, kb) {
   const m = e.mate; if (!m || !m.alive || !(e.apT > TU.tired) || kb || m.stuckT > 0) return false; const dx = m.x - e.x, dz = m.z - e.z, d = hyp(dx, dz); if (d < 3.4) { e.apT = 0; return false; }

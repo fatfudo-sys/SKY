@@ -133,6 +133,18 @@ MD.floor('well', 1, { groups: [{ id: 'boss', list: [['mz_warden', 1]] }], bossUp
 | 組的敵人 `e.mdSlow` | 走路速度的倍率（骨傀在燈下 .8） |
 | `fires` `fire` `warmMood` | 走到了才點亮的燈 |
 
+| 地城 `night: true` | 那是夜裡的事：右上的時刻寫「夜」，不寫外面的時辰 |
+| 樓層 `quiet` | `quiet(run)` 傳回 true 時（演出中），小提示先收著，演完再出。外面的消息在洞裡一律收著（`XX.ui.sift`），出洞再說 |
+| 樓層 `chest { x, z, when(run) }` | 箱子什麼時候看得到、打得開 |
+| 組 `hold(run)` | 傳回 true 就先不醒 |
+| 組 `pack: n` | 醒來時一次只來 n 個，倒了再補 |
+| 組 `up` `away` | 站起來要幾秒（這段不出手）；離主角至少幾公尺才起來 |
+| 敵人 `e.lodMin` | 至少用哪一級的模型（低畫質身邊擠著四個以上時設 1） |
+| `MD.finish(e, { quiet: true })` → `MD.announce()` | 先記帳、存檔，之後才出橫幅與賞；中間重新整理也不會再發一次 |
+| `MD.sane(存點)` | 壞掉的存點：修得好就修，修不好傳回 null（從門口開始） |
+| `MD.sight(e, 目標)` | 兩點之間沒有牆 |
+| `XX.cam.film = { pos, look, k }` `XX.cam.least` | 演出用的鏡頭（k 0…1 混進去）；鏡頭至少退多遠（0 = 不管） |
+
 - 重新整理後看**所有**地城的存點，接回最近的那一趟；別座的留著。
 - 秒傷 `MD.dps` 全部地城共用一本（`modi` 鍵）。
 - `XX.away()`：主角不在地面上時傳回 `'modi'`、`'tower'`、`'mijing'`、`'interior'`，否則空字串。

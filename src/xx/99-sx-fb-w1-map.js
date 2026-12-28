@@ -85,7 +85,7 @@ MD.floor('wangu', 2, {
   ],
   fire: { hand: .85 },
   groups: [
-    { id: 'b2', hall: 1, live: 8, near: 30, list: [['qz_bone_puppet', 7], ['qz_blood_cultist', 3]] },
+    { id: 'b2', hall: 1, live: 5, pack: 3, near: 30, list: [['qz_bone_puppet', 4], ['qz_blood_cultist', 1], ['qz_bone_puppet', 3], ['qz_blood_cultist', 2]] },
     { id: 'b3', hall: 2, near: 26, list: [['qz_corpse_spider', 6]] },
     { id: 'b4', hall: 3, near: 22, boss: true, mid: true, name: '骨面使', title: '守骨壇的人', at: [[0, 8, PI]], list: [['qz_blood_cultist', 1, { scale: 1.15 }]] },
     { id: 'b5', hall: 4, near: 14, after: 'b4', boss: true, name: '骨壇', title: '自己站了起來', at: [[0, 44, PI]], list: [['qz_bone_puppet', 1, { scale: 2.2 }]] }
@@ -132,7 +132,7 @@ function stair(o, x, z0, z1, warm) {
       for (let j = 0; j < nu; j++) { const u = j / nu, v = (j + 1) / nu, za = z + D, zb = z - D; b.face([X(u), T(u), za], [X(v), T(v), za], [X(v), T(v) + .004, zb], [X(u), T(u) + .004, zb], 0, 0, 0, .95, 1); for (const [zz, s] of [[za, 1], [zb, -1]]) { const A = [X(u), T(u) - .30, zz], B = [X(v), T(v) - .30, zz], C = [X(v), T(v), zz], E = [X(u), T(u), zz]; if (s > 0) b.face(A, B, C, E, 0, 0, 0, .42, .85); else b.face(B, A, E, C, 0, 0, 0, .42, .85); } }
       if (lod < 2) for (const s of [-1, 1]) { b.mat(M.ROCK, [.66, .63, .60], .92).aux(0); b.seed(i * 17 + s + 3); let r = (i * .29 + s * .4 + 1) % 1; b.lump(x + s * (w + .16), g + .07, z, .22, .15 + .05 * Math.sin(i * 4 + s), .27, 7, 5, .18, () => (r = (r * 7.31 + .17) % 1)); } } } });
   const zz = z1 + Math.sign(d) * .35; o.at(x, zz, 0, (b, lod) => { const w = 3.2, h = 5.2; if (lod === 3) { b.box(0, -.5, 0, w * 2, h, .3, { skip: 4 }); return; } if (!warm) { b.mat(M.DARK, DARKC, 1).aux(0); b.face([w, -.5, 0], [-w, -.5, 0], [-w, h, 0], [w, h, 0]); b.face([-w, -.5, 0], [w, -.5, 0], [w, h, 0], [-w, h, 0]); return; }
-    wash(b, lod === 2 ? 6 : 14, lod === 2 ? 5 : 14, (u, v) => [-w + 2 * w * u, -.5 + (h + .5) * v, 0], (u, v) => { const e = Math.exp(-Math.pow((u - .5) * 5.4, 2) - Math.pow((v - .36) * 3.4, 2)); return [.012 + .30 * e, .012 + .155 * e, .016 + .062 * e]; }); }, { r: 4, dark: true, noSh: true });
+    wash(b, lod === 2 ? 6 : 14, lod === 2 ? 5 : 14, (u, v) => [-w + 2 * w * u, -.5 + (h + .5) * v, 0], (u, v) => { const e = Math.exp(-Math.pow((u - .5) * 5.4, 2) - Math.pow((v - .36) * 3.4, 2)); return [.014 + .125 * e, .013 + .078 * e, .016 + .044 * e]; }); }, { r: 4, dark: true, noSh: true });
 }
 
 // ================= 門：白骨洞的盡頭 =================
