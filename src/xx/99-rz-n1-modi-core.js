@@ -116,7 +116,7 @@ function gate(list, fn) { const l = fn.label || fn.name; if (LISTS[list]) return
 { const now = { amb: [.20, .17, .20], sun: [0, 0, 0], hor: [.05, .02, .025], fog: .5, dark: 1 }, get = k => { const F = MD.live && MD.live.fl, a = F && F.moodNow, m = F && F.mood; return a && a[k] !== undefined ? a[k] : m && m[k] !== undefined ? m[k] : now[k]; };
   const md = { k: e => MD.eyeIn(e) ? 1 : 0 }; for (const k of ['amb', 'sun', 'dir', 'hor', 'fog', 'dark']) Object.defineProperty(md, k, { get: () => get(k) }); R.mood(md);
   // 地面上是中午還是半夜，底下都一樣：霧色、日夜的調色固定（mood.mist 可換霧色）
-  const L0 = window.XX_light; window.XX_light = function modiLight(l) { if (typeof L0 === 'function') L0(l); const e = S.cam && S.cam.pos; if (!e || !MD.eyeIn(e)) return; const h = get('hor'); l.mist = get('mist') || [h[0] * 1.7 + .02, h[1] * 1.7 + .02, h[2] * 1.7 + .02]; l.night = 1; l.moonUp = 0; l.morn = 0; l.keySun = false; if (l.disk) l.disk = [0, 0, 0]; }; }
+  const DOWN = [0, -.6, .8], L0 = window.XX_light; window.XX_light = function modiLight(l) { if (typeof L0 === 'function') L0(l); const e = S.cam && S.cam.pos; if (!e || !MD.eyeIn(e)) return; const h = get('hor'); l.mist = get('mist') || [h[0] * 1.7 + .02, h[1] * 1.7 + .02, h[2] * 1.7 + .02]; l.night = 1; l.moonUp = 0; l.morn = 0; l.keySun = false; l.sunDir = DOWN; if (l.disk) l.disk = [0, 0, 0]; const A = XX.atmo; if (A) { A.night = 1; A.lamp = 1; } }; }
 
 // ================= 每幀 =================
 const passes = (list, hook, label) => { const f = c => { const s = MD.live; if (s && s.fl.H[hook].length) MD.run_(s.fl, hook, c, s); }; f.label = label; f.modi = true; if (XX[list]) XX[list].push(f); };
