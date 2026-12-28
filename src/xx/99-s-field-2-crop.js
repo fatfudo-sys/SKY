@@ -105,7 +105,7 @@ function build() {
     const chunks = []; let n = 0; for (const L of cel.values()) n += L.length; const D = new Float32Array(n * 8); let o = 0; for (const L of cel.values()) { L.sort((a, b) => a[3] - b[3]); const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of L) for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], q[i]); b[i + 3] = Math.max(b[i + 3], q[i]); } chunks.push({ o, n: L.length, b, x: (b[0] + b[3]) / 2, z: (b[2] + b[5]) / 2, H: L.map(q => q[3]) }); for (const q of L) { D.set(q, o * 8); o++; } }
     const bb = F.areas[id].bbox; ST.push({ id, qz, D, chunks, W: new Float32Array(W3), n, b: [bb[0], qz ? OY : 0, bb[2], bb[1], (qz ? OY + 22 : 4), bb[3]] }); C.stats.tiles += n;
   }
-  C.stats.build = Math.round(performance.now() - t0);
+  C.stats.build = Math.round(performance.now() - t0); C.tiles = ST; C.redo = () => { last = ''; };      // 田鼠鬧秋要讓出洞口、讓靈米轉黃（99-hd-2-mole.js）
 }
 // ================= 畫 =================
 let G = null; const SS = [1, 0, 0, 1], S2 = [0, 0, 0, 1], LD = [0, 0, 0, 0], u4 = (p, n, v) => { const l = p.u(n); if (l) gl.uniform4f(l, v[0], v[1], v[2], v[3]); }, u3 = (p, n, P) => { const l = p.u(n); if (l) gl.uniform3f(l, P.x, P.y, P.z); };
