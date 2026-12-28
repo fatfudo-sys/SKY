@@ -15,7 +15,7 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
 // 霜脊山君 — 灰褐的底、焦褐的紋，背脊一路霜白；右肩三道舊爪疤，左耳缺一角，頸毛又厚又亂
 // ===============================================================================================================
 {
-  const COL = { base: [.625, .425, .245], deep: [.430, .285, .170], pale: [.760, .625, .455], white: [.880, .855, .805], black: [.115, .076, .056], wild: 1.15 };
+  const COL = { base: [.625, .425, .245], deep: [.430, .285, .170], pale: [.720, .575, .400], white: [.820, .785, .725], black: [.115, .076, .056], wild: 1.15 };
   const body = b => {
     TG.body(b); b.xf(T0, TS, null, () => {
       b.with({ res: .017, k: .06, tag: 'neck' }, () => { b.ell('neck', [0, .79, .545], [.195, .190, .135], { rot: [-.35, 0, 0], tag: 'ruff' }); b.ell('chest', [0, .985, .30], [.070, .050, .17], { tag: 'mane' }); });
@@ -29,21 +29,25 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
     if (v.w('nose') > .35 || v.mouth() > .3 || v.w('nostril') > .3) { if (v.w('nose') > .35) v.base([.36, .22, .20]); return; }
     // 霜：背脊一條，往兩脅散成一根一根的白尖
     const sp = .965 + (z > .45 ? (z - .45) * .25 : 0), up = y - sp, fr = sst(-.20, .02, up + (n - .5) * .16 + (n1 - .5) * .06) * (1 - leg) * (1 - hd), tl = tail > .3 ? sst(.2, .9, v.ny) * .7 : 0;
-    v.mix([.800, .805, .800], max(fr * .62, tl * .55)); v.pat *= 1 - .5 * fr; v.tip = max(v.tip, fr * .9);
+    v.mix([.760, .765, .760], max(fr * .50, tl * .50)); v.pat *= 1 - .38 * fr; v.tip = max(v.tip, fr * .66);
     v.mix([.70, .69, .67], (v.w('ruff') * .30 + v.w('mane') * .45) * (.4 + n)); v.fur += v.w('ruff') * .034 + v.w('mane') * .030 + fr * .010; v.lean = lerp(v.lean, .55, max(v.w('ruff'), v.w('mane')) * .7);
     v.mul(lerp(1, .82, sst(.60, .30, y) * (1 - hd) * n));      // 肚腹和腿上一路的泥塵
     if (hd > .3) { v.mix([.80, .80, .79], sst(1.0, 1.04, y) * n * .35 * hd); v.mix([.80, .79, .77], v.w('cheek') * sst(.10, .14, x) * .4); }
+    // 後幾回添的新傷：左脅兩道、後腿一道，痂還沒掉
+    if (V && V.wound && s > 0) { let k = 0; if (v.w('ribs') + v.w('trunk') + v.w('belly') + v.w('shoulder') > .2 && x > .09) for (let i = 0; i < 2; i++) k = max(k, slash(y, z, [.90 - i * .05, .10 - i * .11], [.70 - i * .03, -.06 - i * .11], .0125)); if (leg > .2 && z < -.2) k = max(k, slash(y, z, [.62, -.42], [.50, -.36], .010)); if (k > .02) { v.mix([.40, .075, .050], k * .9); v.pat *= 1 - k; v.fur *= 1 - k * .8; v.tip *= 1 - k; v.rough = lerp(v.rough || .7, .4, k); } }
     // 舊疤：右肩三道，右眼下一道，都不長毛
     if (s < 0) {
       let k = 0; if (v.w('shoulder') + v.w('ribs') + v.w('neck') > .2 && x > .10) for (let i = 0; i < 3; i++) k = max(k, slash(y, z, [.90 - i * .030, .46 - i * .085], [.615 - i * .010, .33 - i * .080], .0115)); if (hd > .4 && z > .86) k = max(k, slash(y, x, [.990, .078], [.905, .034], .0055) * .9);
       if (k > .02) { v.mix([.56, .41, .33], k * .85); v.pat *= 1 - k; v.fur *= 1 - k * .97; v.tip *= 1 - k; v.rough = lerp(v.rough || .7, .45, k); }
     }
   };
+  // 跛：左前腳一著地，肩就往下一沉，頭跟著點一下；越後面的場次越明顯
+  const limp = (r, e) => { const q = e.hdLimp || 0, u = r.st.run || 0; if (!q || u < .02) return; const w = max(0, sin(r.st.ph * PI * 2)), d = w * w * q * u; r.mov(r.B.body, 0, -.055 * d, 0); r.rot(r.B.body, .055 * d, 0, .06 * d); r.rot(r.B.neck, -.16 * d, 0, 0); r.rot(r.B.head, -.10 * d, 0, 0); };
   // 平和的姿勢
   const G = { gait: 'walk', walk: 1.5, trot: 3.6, stride: .98, lift: .62, bounce: .7, sway: 1.4, hd: [.10, .34, .30, .12], drop: .70, rump: .40, sitZ: .30, sitX: .10, sideR: .30, tails: ['tail#'], tailUp: -.05, look: .8, ear: { x: .5, z: .2, y: .15 }, lieF: .55, lieF1: .7, lieH: .25, curl: .7, curlTail: .8, sitTail: 1.05, lieTail: -.38, lieTail1: -.02, wagK: .7, chin: .6, jaw: .75 };
   BE.define('hd_frost_tiger', { name: '霜脊山君', el: '木', food: '', works: '', r: .62, h: 1.45, len: 2.6, walk: 1.5, run: 5, scale: { young: 1, grown: 1, spirit: 1 }, build: () => ({
-    tris: [24000, 7200, 1400], furMax: .13, body, coat, tipCol: [.92, .93, .94], tipAmt: .34, sheen: .75, strand: 1.25, wet: .25, aoR: .12, thinR: .03, resK: 1.5, keep: TG.keep,
-    pose(r, A, e) { if (e.be) { r.rot(r.B.neck, .16, 0, 0); r.rot(r.B.head, -.10, 0, 0); K.quad(r, A, e, G); } else TG.pose(r, A, e); }
+    tris: [24000, 9000, 1400], near: 16, furMax: .13, body, coat, tipCol: [.92, .93, .94], tipAmt: .34, b: { wound: 1 }, variantOf: e => e.hdHurt ? 'b' : '', sheen: .75, strand: 1.25, wet: .25, aoR: .12, thinR: .03, resK: 1.5, keep: TG.keep,
+    pose(r, A, e) { if (e.be) { r.rot(r.B.neck, .16, 0, 0); r.rot(r.B.head, -.10, 0, 0); K.quad(r, A, e, G); } else TG.pose(r, A, e); limp(r, e); }
   }),
   act: { nuzzle: { fn(b, g, t) { g.bow = .40; g.hd = 1.0; g.hy = .22 * sin(t * 1.3); g.hr = .30 * sin(t * 1.05); g.eye = .6; g.ear = .3; g.reach = .5 + .4 * sin(t * 1.3); g.tu = .25; } }, watch: { fn(b, g, t) { g.sit = 1; g.hy = .25 * sin(t * .5); g.ear = .4; } }, recline: { fn(b, g, t) { g.lie = 1; g.hy = .3 * sin(t * .4); g.ear = .2; g.tw = .15; } }, call: { fn(b, g, t) { const u = sst(0, .7, t) * sst(3.4, 2.6, t); g.hp = -.45 * u; g.jaw = .75 * u; g.ear = -.4 * u; } }, fall: { fn(b, g, t) { g.lie = 1; g.hp = .25; g.ear = -.5; g.hy = .1 * sin(t); g.puff = .5 + .5 * sin(t * 4); } } },
   idle: [['glance', 3, 3], ['sniff', 2, 3], ['yawn', .6, 1.8]], frame: { size: 3, y: .9 } });
@@ -57,7 +61,7 @@ const slash = (y, z, a, b, w) => { const dy = b[0] - a[0], dz = b[1] - a[1], l =
   const h = { p: [0, .372, .232], s: .108 }, J = K.joints({ f: [.066, .235, .115], h: [.068, .235, -.135], by: .252, hock: .85, neck: [.292, .140], neck1: [.318, .166], head: [.340, .188], jaw: [.330, .262], pf: .028 });
   const T = [[0, .285, -.200], [0, .290, -.265], [0, .315, -.330], [0, .365, -.375], [0, .425, -.385]], er = .168, cy = J.body[1];
   const mk = () => ({
-    furMax: .042, tris: [18000, 4600, 1100], resK: 1, relief: .20, tipCol: [.98, .90, .76], tipAmt: .36, sheen: .7, strand: .9, furFreq: 30, wet: .25, aoR: .05, thinR: .012, keep: (x, y, z) => (y > h.p[1] - h.s && z > .16 ? 2.2 : 0),
+    furMax: .042, tris: [18000, 6000, 1100], near: 8, resK: 1, relief: .20, tipCol: [.98, .90, .76], tipAmt: .36, sheen: .7, strand: .9, furFreq: 30, wet: .25, aoR: .05, thinR: .012, keep: (x, y, z) => (y > h.p[1] - h.s && z > .16 ? 2.2 : 0),
     body(b) {
       KIT.quadBones(b, J); K.chain(b, 'tl', 'hips', T, 4); b.mirror(() => K.head(b, h, () => b.bone('ear', 'head', [.60, .60, -.05], { flow: [.35, 1, 0] })));
       b.with({ res: .0145, k: .045 }, () => {

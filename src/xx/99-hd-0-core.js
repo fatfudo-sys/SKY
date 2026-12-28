@@ -65,6 +65,8 @@ function snd(k, v) { if (!S.sfx) return; try { AC2 = AC2 || (typeof AC !== 'unde
 
 // ---- 開始、進行、收場 ----
 let cur = null, say = false, cardT = 0, after = null;
+// 進行中：場上的野草不搶互動鍵（同一套互動點，只是先走開一下）
+const HERB = []; function herbs(on) { for (const o of HERB.splice(0)) o.rxAway = false; if (on && XX.playerFx && XX.playerFx.interactables) for (const o of XX.playerFx.interactables) if (o && !o.rxAway && String(o.id || '').indexOf('eco_') === 0) { o.rxAway = true; HERB.push(o); } }
 const WHY = { left: '離開了場地，這一場不算。', dead: '你倒下了，這一場不算。', story: '有正事要談，這一場先擱下。', travel: '人已經走遠，這一場不算。', duel: '另有比試，這一場先擱下。', quit: '收手了，這一場不算。', wait: '等得太久，這一場先擱下。', load: '', title: '' };
 const elsewhere = () => !!(XX.interior && XX.interior.active) || !!(XX.qingming && XX.qingming.inPlain && XX.qingming.inPlain(P.x, P.z)) || P.y < -40;
 const duel = () => { try { const L = XX.route && XX.route.life; return !!(L && L.duelNow && L.duelNow()) || !!(XX.spar && XX.spar.busy && XX.spar.busy()) || !!(XX.bond && XX.bond.practicing && XX.bond.practicing()); } catch (e) { return false; } };
@@ -77,12 +79,13 @@ function start(def) {
   const w = no(); if (w) { toast(w); return false; } hideCard();
   cur = { def, id: def.id, ph: 'wait', t: 0, T: def.T, w: 0, n: 4, out: 0, idle: 0, tm: -1 };
   try { def.begin(cur); } catch (e) { XX.logErr('hd.begin', e); return kill('load'), false; }
-  bar(true); time(); stopBtn(true); document.body.classList.add('hd-on'); XX.emit('hdStart', def.id); return true;
+  bar(true); time(); stopBtn(true); document.body.classList.add('hd-on'); herbs(true); XX.emit('hdStart', def.id); return true;
 }
-function kill(why) { const c = cur; if (!c) return; cur = null; try { c.def.clean(c, why); } catch (e) { XX.logErr('hd.clean', e); } bar(false); stopBtn(false); document.body.classList.remove('hd-on'); if (H.big) H.big.style.display = 'none'; bigT = 0; XX.emit('hdEnd', c.id, why, c); }
+function kill(why) { const c = cur; if (!c) return; cur = null; herbs(false); try { c.def.clean(c, why); } catch (e) { XX.logErr('hd.clean', e); } bar(false); stopBtn(false); document.body.classList.remove('hd-on'); if (H.big) H.big.style.display = 'none'; bigT = 0; XX.emit('hdEnd', c.id, why, c); }
 function abort(why) { if (!cur) return false; kill(why); if (WHY[why]) toast(WHY[why]); return true; }
 function done() {      // 時辰到：先算好、先給，再把卡片拿出來
-  const c = cur; let r = null; try { r = c.def.finish(c); } catch (e) { XX.logErr('hd.finish', e); } kill('done'); if (!r) return; showCard(r); after = r.talk || null; cardT = 3.6;
+  const c = cur; let r = null; try { r = c.def.finish(c); } catch (e) { XX.logErr('hd.finish', e); } kill('done'); if (!r) return; showCard(r); after = r.talk ? () => c.def.area(P) < 6 && !elsewhere() && !duel() && !(XX.fight && XX.fight.on) ? r.talk() : null : null;      // 人已經走遠就不追著說話
+  cardT = 3.6;
 }
 function hideCard() { cardT = 0; after = null; if (H.card) H.card.classList.remove('on'); }
 function showCard(r) {
@@ -132,7 +135,7 @@ XX.reg('drawUI', function hdMarks() {
 }, 'hdMarks');
 
 const HD = XX.hd = {
-  CAP, get cur() { return cur; }, start, abort, hold: HOLD, held, stop: () => abort('quit'), no, talk, spot, spots: SPOTS, reward, big, snd, put, kick, H, load, save,
+  CAP, get cur() { return cur; }, start, abort, elsewhere, hold: HOLD, held, stop: () => abort('quit'), no, talk, spot, spots: SPOTS, reward, big, snd, put, kick, H, load, save,
   get carding() { return cardT > 0; }, left: id => Math.max(0, CAP - (today()[id] | 0)), rec: id => SV.r[id], get state() { return SV; },
   low: () => typeof qName === 'string' && qName === 'low', open: () => { try { return ((XX.townLife.state && XX.townLife.state.main) | 0) >= 1; } catch (e) { return false; } }
 };

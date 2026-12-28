@@ -348,6 +348,7 @@ const RT_ = [
   { k: 'qz', q: '#qzMap.open', item: '.xp-nd', go: '#qzSide .qz-btn:not(#qzBoat):not([disabled])', open: qzNodes },
   { k: 'btN', q: '#btN.on', item: '.ps button', go: '.ok', back: () => XX.boat.nameBack() },      // 飛舟（99-s-boat-*.js）
   { k: 'btE', q: '#btE.on', back: () => XX.boat.filmSkip() },
+  { k: 'hdT', q: '#hdT.on', none: true, ok: () => XX.hdTiger.skip(), back: () => XX.hdTiger.skip(), hint: [['@ok', '略過']] },      // 山君與小虎重逢
   { k: 'btS', q: '#btS.on', none: true, ok: () => XX.boat.filmSkip(), back: () => XX.boat.filmSkip(), hint: [['@ok', '略過']] },
   { k: 'btK', q: '#btK.on', tabs: '.tb button', sub: '.sb button', item: '.it', go: '.dt .go:not([disabled])', back: () => XX.boat.panel.close(), stage: '.stg' },
   { k: 'gm', q: '#xxGm.on', tabs: '.gm-tabs button' },

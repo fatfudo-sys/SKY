@@ -12,7 +12,8 @@ const CFG = HT.cfg = {
   need: 2.6, full: 6, short: 3, stay: 420, far: 130,                             // 修為門檻（青冥林可走動的時候）；一輪幾場；沒人理時待多久；玩家離多遠算走開
   hp: [2.4, 2.7, 3.1, 3.5, 4.0, 4.5], atk: [.66, .74, .82, .91, 1.00, 1.10], out: .20,      // 每一場的氣血、攻擊；剩幾成時退走
   burst: .11, rate: [.034, .030, .026, .023, .020, .018], tire: 130, tired: 1.35,                                // 一口氣最多打掉幾成、每秒幾成；打太久後牠漸漸力竭；喘息時多受的傷害
-  help: [2, 2, 2, 3, 3, 3], total: [3, 4, 5, 6, 7, 8], every: [15, 10],          // 助陣的同時幾隻、一場總共幾隻、隔多久
+  help: [2, 2, 2, 3, 3, 3], every: [14, 9],          // 助陣的同時幾隻、隔多久來一隻；一場從頭到尾一直有
+  ease: .09, easeN: 3,                                                           // 同一場敗過幾次，牠的氣血、攻擊各少幾成（累了），最多幾次；打贏就歸零
   rest: 5, week: 2, share: .25                                                   // 一輪之後隔幾天再來；每七天幾輪有整份謝禮；之後給幾成
 };
 HT.on = HT.on !== false; HT.ev = null; HT.film = null;
@@ -101,7 +102,8 @@ const T0 = ES.types.hd_shuangji = {
 for (const a of T0.attacks) { a.act = a.act || .2; a.w8 = a.w8 || 1; } void big;
 HT.newMove = ['', '霜脊山君逼近時會先伏低身子，再撲出去', '牠學會了旋身甩尾：別一直貼著', '回身連撲：撲過去之後，還會再撲一次', '裂地爪：三道爪痕之間有空隙', '騰躍重踏：先出圈，等落地再往裡站', '喚子長嘯：聲浪一重一重往外走'];
 // 每一場牠做的事：讓人慢慢看出來，牠在找什麼
-HT.sign = ['', '牠把鼻子埋進路邊一只空竹簍，聞了很久，又輕輕推回原處。', '有個孩子跌在路中央，牠從旁邊繞了過去，連頭也沒有偏。', '牠朝著巷子裡低低喚了一聲，豎著耳朵等，像在等誰應牠。', '牠舔了舔一件晾著的小衣裳，又放下了。牠的身上添了新傷，走得有些跛。', '牠叼著一根枯藤，藤上纏著幾根淺黃的細毛。撲過來的時候，牠先把那根藤放在一旁。', '牠瘦了一圈。長嘯的聲音已經啞了，聽起來不像是怒。'];
+HT.sign = ['', '牠把鼻子埋進一只空竹簍，聞了很久。裡頭什麼也沒有。', '地上有一雙孩子的小草鞋。牠低頭嗅了嗅，沒有碰，繞了過去。', '牠朝著巷子裡低低喚了一聲，豎著耳朵等，像在等誰應牠。', '牠守著一件被風吹落的小衣裳，聞了又聞。牠身上添了新傷，走得有些跛。', '一截枯藤，藤上纏著幾根淺黃的細毛。牠聞著那幾根毛，半天沒有動。', '牠的步子又慢又跛，喚聲已經啞了，聽起來不像是怒。'];
+const SIG = ['', 'hd_sig_basket', 'hd_sig_shoes', '', 'hd_sig_cloth', 'hd_sig_vine', ''];      // 牠聞的東西真的擺在那裡；沒有的那兩回只是喚
 
 // =====================================================================================================
 // 5. 山君的身體：不打的時候自己走動（e.be 平和的姿勢），打起來才交給 70-enemies.js
@@ -132,8 +134,10 @@ function drive(g, e, dt, kb) {
   // 閒走：聞一聞、喚一聲、坐著張望
   if (g.path) { g.pt += dt; if (!N.move(e, g.path[0], g.path[1], g.fast ? 3 : 1.45, dt) || hypot(g.path[0] - e.x, g.path[1] - e.z) < .5 || g.pt > 9) { g.path = null; g.act = ''; } return tickBe(e, dt); }
   if (g.actT > 0) { g.actT -= dt; if (g.actT <= 0) b.set('idle'); return tickBe(e, dt); }
+  // 頭一件事：走到那樣東西跟前，低頭聞（喚的那兩回就喚）
+  if (!V.signed && g.t > 1.2 && d < 40) { const q = V.sig; if (!q) { V.signed = 1; g.act = 'call'; g.actT = 3.6; b.set('call'); HT.voiceAt('call', e.x, e.z, .9, 110); ui('toast', HT.sign[V.n] || HT.sign[3]); return tickBe(e, dt); } const l = hypot(q.x - e.x, q.z - e.z); if (l > 1.75 && (g.st = (g.st || 0) + dt) < 7) { N.move(e, q.x, q.z, 1.7, dt); return tickBe(e, dt); } if (face(e, q.x, q.z, dt, 2.4) < .12 || g.st > 8) { V.signed = 1; g.act = 'sniff'; g.actT = 4.6; b.set('sniff'); if (d < 34) ui('toast', HT.sign[V.n] || HT.sign[1]); } else g.st = (g.st || 0) + dt; return tickBe(e, dt); }
   const r = rnd(); if (r < .5) { for (let k = 0; k < 8; k++) { const a = rnd() * TAU, l = among(3, 8), x = V.pl.x + sin(a) * l, z = V.pl.z + cos(a) * l; if (hypot(x - P.x, z - P.z) > 5 && g.stand(x, z, .6)) { g.path = [x, z]; g.pt = 0; g.fast = rnd() < .2; g.act = 'walk'; b.set('idle'); break; } } }
-  else if (r < .76) { g.act = 'sniff'; g.actT = 3.4; b.set('sniff'); if (!V.signed && d < 34) { V.signed = 1; ui('toast', HT.sign[V.n] || HT.sign[1]); } } else if (r < .9) { g.act = 'call'; g.actT = 3.6; b.set('call'); HT.voiceAt('call', e.x, e.z, .9, 110); } else { g.act = 'watch'; g.actT = 4.5; b.set('watch'); }
+  else if (r < .76) { g.act = 'sniff'; g.actT = 3.4; b.set('sniff'); } else if (r < .9) { g.act = 'call'; g.actT = 3.6; b.set('call'); HT.voiceAt('call', e.x, e.z, .9, 110); } else { g.act = 'watch'; g.actT = 4.5; b.set('watch'); }
   tickBe(e, dt);
 }
 function tickBe(e, dt) { const b = e.be; if (!b) return; b.x = e.x; b.y = e.y; b.z = e.z; b.yaw = e.yaw; b.tick(dt); e.be = b; }
@@ -172,17 +176,18 @@ function help(V) {
 /** 立刻開始（測試、GM）。o { place: id, n: 第幾場, now } → '' 成功，否則原因 */
 HT.start = function (o) {
   o = o || {}; if (HT.ev) return '已經在場'; const w = o.force ? HT.why(true) : HT.why(); if (w) return w; const d = D(); if (d.ph !== 'wait' && d.ph !== 'hunt' && !o.n) return '不是時候'; const q = o.place ? spot(PLACES.find(q => q.id === o.place) || {}) : choose(d); if (!q) return '沒有合適的地方';
-  const n = o.n || min(d.n + 1, goal()), run = d.run, k = o.k || (run ? min(6, 2 + n + (run + n) % 2) : n), p = power() + (run ? .2 : 0), st = ES.stats(T0, p, false);
+  const n = o.n || min(d.n + 1, goal()), run = d.run, k = o.k || (run ? min(6, 2 + n + (run + n) % 2) : n), tired = min(CFG.easeN, d.lose | 0), ez = 1 - CFG.ease * tired, p = power() + (run ? .2 : 0), st = ES.stats(T0, p, false);
   const e = ES.spawn('hd_shuangji', q.x, q.z, { p, rank: 1, prefix: false, scale: 1, yaw: rnd() * TAU }); if (!e) return '沒能現身'; e.T = Object.create(T0); const g = e.T.guest = guest(e, drive); g.y = e.y = q.y; g.mode = 'prowl'; g.n = 0; const i = k - 1, s0 = ES.stats(Object.assign(Object.create(T0), { hp: 1 }), p, false); void st;
-  e.T.speed = T0.speed * (1 + i * .03); e.hdK = k; e.solo = true; e.intrude = 1; e.noDrop = true; e.noKill = true; e.hd = 1; e.noKb = true; e.ccImmune = true; e.sa = 2; e.name = NAME; e.title = run ? '又來尋子的山君' : '第' + NUM[n] + '回・' + q.n; e.rankName = ''; e.leash = 46; e.giveUp = 32; e.gx = e.x; e.gz = e.z; e.cx = q.x; e.cz = q.z; e.top = e.y + e.h; e.bornT = XX.time - 9; e.phase = 1;
-  e.hp = e.hpMax = max(10, Math.round(s0.hp * CFG.hp[i] * (1 + 1.2 * clamp((8 - p) / 5, 0, 1)))); e.atk = +(s0.atk * CFG.atk[i]).toFixed(1); e.exp = 0; e.stones = 0; e.speedMul = 1;
-  const V = HT.ev = { st: 'on', n, k, run, p, pl: q, e, t: 0, ft: 0, mobs: [], sent: 0, nextH: 3, bk: 0, pay: HT.fullPay() ? 1 : CFG.share, warn: 0, hits: 0, farT: 0, base: s0 }; V.bk = e.hpMax * CFG.burst; body(e);
+  e.T.speed = T0.speed * (1 + i * .03) * (1 - .04 * tired); e.hdHurt = !run && k >= 4; e.hdLimp = run ? 0 : [0, 0, 0, 0, .55, .8, 1][k]; e.hdK = k; e.solo = true; e.intrude = 1; e.noDrop = true; e.noKill = true; e.hd = 1; e.noKb = true; e.ccImmune = true; e.sa = 2; e.name = NAME; e.title = run ? '又來尋子的山君' : '第' + NUM[n] + '回・' + q.n; e.rankName = ''; e.leash = 46; e.giveUp = 32; e.gx = e.x; e.gz = e.z; e.cx = q.x; e.cz = q.z; e.top = e.y + e.h; e.bornT = XX.time - 9; e.phase = 1;
+  e.hp = e.hpMax = max(10, Math.round(s0.hp * CFG.hp[i] * (1 + 1.2 * clamp((8 - p) / 5, 0, 1)) * ez)); e.atk = +(s0.atk * CFG.atk[i] * ez).toFixed(1); e.exp = 0; e.stones = 0; e.speedMul = 1;
+  const V = HT.ev = { st: 'on', n, k, run, p, pl: q, e, t: 0, ft: 0, mobs: [], sent: 0, nextH: 3, bk: 0, pay: HT.fullPay() ? 1 : CFG.share, warn: 0, hits: 0, farT: 0, base: s0 }; V.bk = e.hpMax * CFG.burst; body(e); e._be.fig.hdHurt = e.hdHurt; e._be.fig.hdLimp = e.hdLimp;
+  if (SIG[n] && HT.prop) for (let j = 0; j < 14; j++) { const a = atan2(P.x - q.x, P.z - q.z) + (j & 1 ? 1 : -1) * (.7 + j * .25), l = 2.6 + (j % 3) * .4, x = q.x + sin(a) * l, z = q.z + cos(a) * l, y = clear(x, z, q.y, .4); if (y === y && abs(y - q.y) < .7) { V.sig = { x, z, b: HT.prop(SIG[n], x, y, z, rnd() * TAU), cut: HT.bare(x, z, .95) }; break; } }
   e.takeHit = function (dmg) { const m = this.hpMax, tire = 1 + clamp((V.ft - CFG.tire) / 60, 0, 1.6), gasp = this.state === 'recover' && this.cur && this.cur.long || V.pant > 0; dmg *= tire * (gasp ? CFG.tired : 1); dmg = min(dmg, V.bk, max(1, this.hp - m * (CFG.out - .01))); V.bk = max(0, V.bk - dmg); V.hits++; return max(1, dmg); };
   e.beforeDeath = () => { e.hp = max(1, e.hp); return true; };
   // 從鎮外一躍而入
   { const a = atan2(q.x + 6, q.z + 286); let x = q.x + sin(a) * 13, z = q.z + cos(a) * 13, y = clear(x, z, q.y, .4); if (y !== y) y = q.y; if (hypot(x - P.x, z - P.z) > 9) { e.x = x; e.z = z; g.y = y; e.yaw = a + PI; arcTo(g, q.x, q.z, q.y, 4.5, 11); } }
   d.ph = 'hunt'; if (!o.n) { d.last.push(q.id); while (d.last.length > 3) d.last.shift(); } keep(); XX.on && tryq(() => R().treeCache());
-  HT.voiceAt('roar', e.x, e.z, 1, 190); HIT.shake = max(HIT.shake || 0, .18); ui('banner', NAME, (run ? '又下了山' : '第' + NUM[n] + '回') + '・現身' + q.n); setTimeout(() => { if (HT.ev === V) ui('toast', run ? '長嘯從' + q.n + '傳來。這聲音你認得：又是牠在找孩子。' : n === 1 ? '一聲虎嘯震得瓦片作響。鎮上的人都往屋裡跑：「山君下山了！」' : '虎嘯又起，這回在' + q.n + '。' + (n > 3 ? '仔細聽，那聲音拖得很長。' : '')); }, 1500);
+  HT.voiceAt('roar', e.x, e.z, 1, 190); HIT.shake = max(HIT.shake || 0, .18); ui('banner', NAME, (run ? '又下了山' : '第' + NUM[n] + '回') + '・現身' + q.n); setTimeout(() => { if (HT.ev === V) ui('toast', run ? '長嘯從' + q.n + '傳來。這聲音你認得：又是牠在找孩子。' : n === 1 ? '一聲虎嘯震得瓦片作響。鎮上的人都往屋裡跑：「山君下山了！」' : '虎嘯又起，這回在' + q.n + '。' + (tired ? '牠也累了，腳步慢了些。' : n > 3 ? '仔細聽，那聲音拖得很長。' : '')); }, 1500);
   XX.emit('hdTiger', 'come', n); return '';
 };
 function engage(V) { const e = V.e; V.st = 'fight'; V.bk = e.hpMax * CFG.burst; calm(e, false); e.hx = V.pl.x; e.hz = V.pl.z; e.cdG = max(e.cdG || 0, N.now() + .9); HT.voiceAt('roar', e.x, e.z, .9); HIT.shake = max(HIT.shake || 0, .3); tryq(() => rings.push({ x: e.x, z: e.z, R: 0, str: 1, speed: 18, max: 12 })); XX.emit('bossStart', e); if (!V.tip) { V.tip = 1; if (HT.newMove[V.k]) setTimeout(() => { if (HT.ev === V) ui('toast', HT.newMove[V.k] + '。'); }, 1200); } }
@@ -198,8 +203,11 @@ function lost(V) {
   const e = V.e, d = D(); quit(V); XX.emit('bossEnd', e, false); PL.hp = max(PL.hp, Math.round(PL.hpMax * .35)); PL.invuln = max(PL.invuln || 0, 3); calm(e, true); e._be.set('sniff'); e._be.look({ x: P.x, y: P.y + .8, z: P.z }); HT.voiceAt('chuff', e.x, e.z, .8);
   d.lose++; d.left = among(...CFG.lost); keep(); ui('banner', '爪停在半空', '牠沒有再撲上來'); setTimeout(() => ui('toast', '山君低頭在你身上聞了聞，不是牠要找的氣味。牠轉身走了。歇一歇，牠還會再來。'), 1400); XX.emit('hdTiger', 'lost', V.n);
 }
-function quit(V) { const e = V.e, g = e.T.guest; V.st = 'leave'; if (e.strike || e.cur || e.strikes) N.cancel(e); e.aggro = false; e.passive = true; e.yielded = true; e.invuln = 30; e.state = 'idle'; g.mode = 'leave'; g.t = 0; g.n = 0; g.path = null; g.arc = null; e.air = 0; for (const m of V.mobs) scatter(m); }
-function finish(V) { if (V.e.alive) try { ES.remove(V.e); } catch (er) { V.e.alive = false; } if (HT.ev === V) HT.ev = null; if (V.won && V.n >= (V.run ? CFG.short : CFG.full)) XX.emit('hdTiger', 'seek', V.pl); }
+function quit(V) { const e = V.e, g = e.T.guest; V.st = 'leave';
+  // 牠要走了：不再鎖著牠、打不到牠，名條與血條一起收
+  e.noLock = true; if (XX.target && XX.target() === e || XX.lockTarget === e) tryq(() => XX.lockOff()); e.dead = true;
+  if (e.strike || e.cur || e.strikes) N.cancel(e); e.aggro = false; e.passive = true; e.yielded = true; e.invuln = 30; e.state = 'idle'; g.mode = 'leave'; g.t = 0; g.n = 0; g.path = null; g.arc = null; e.air = 0; for (const m of V.mobs) scatter(m); }
+function finish(V) { if (V.sig) { V.sig.cut(); V.sig.b.dispose(); V.sig = null; } if (V.e.alive) try { ES.remove(V.e); } catch (er) { V.e.alive = false; } if (HT.ev === V) HT.ev = null; if (V.won && V.n >= (V.run ? CFG.short : CFG.full)) XX.emit('hdTiger', 'seek', V.pl); }
 /** 收掉（換場景、劇情、測試）。left：多久之後再來 */
 const stop = HT.stop = function (left) { const V = HT.ev; for (const e of GX.slice()) drop(e); if (!V) return; for (const m of V.mobs) if (m.alive) drop(m); if (V.st === 'fight') XX.emit('bossEnd', V.e, false); if (V.e.strike || V.e.cur || V.e.strikes) tryq(() => N.cancel(V.e)); const w = V.won; finish(V); if (!w && left != null) { D().left = max(D().left || 0, left); keep(); } };
 
@@ -220,7 +228,7 @@ let tT = 0;
 XX.reg('tick', function hdTigerTick(dt) {
   if (!(dt > 0) || XX.state !== 'play') return; const V = HT.ev;
   if (V) {
-    const e = V.e; V.t += dt; if (!e.alive) { HT.ev = null; for (const m of V.mobs) scatter(m); return; }
+    const e = V.e; V.t += dt; if (!e.alive) { finish(V); for (const m of V.mobs) scatter(m); return; }
     V.bk = min(e.hpMax * CFG.burst, V.bk + e.hpMax * CFG.rate[V.k - 1] * dt);
     if (V.st === 'on' && e.aggro) engage(V);
     else if (V.st === 'fight') {
@@ -230,7 +238,7 @@ XX.reg('tick', function hdTigerTick(dt) {
         if (e.state === 'recover' && e.cur && e.cur.again && !V.twin) { V.twin = 1; const i = T0.attacks.indexOf(e.cur); e.cur = null; e.strike = null; N.attack(e, i, true); } else if (V.twin && e.state === 'recover') { if (V.twin === 1) { V.twin = 2; e.recDur = 1.6; V.pant = 1.6; } } else if (V.twin === 2 && e.state === 'chase') V.twin = 0;
         const gasp = e.state === 'recover' && e.cur && e.cur.long || V.pant > 0; if (gasp && !V.gasp) say(e, '喘息', '#ffe9a0'); V.gasp = gasp; if (e.state === 'windup' && e.cur && V.wu !== e.cur) { V.wu = e.cur; if (e.cur.id === 'wail') HT.voiceAt('call', e.x, e.z, 1); else if (e.cur.id !== 'claw') HT.voiceAt('growl', e.x, e.z, .6); } else if (e.state === 'chase') V.wu = null;
         V.farT = e.dist > 30 ? V.farT + dt : 0; let live = 0; for (const m of V.mobs) if (m.alive) live++;
-        if ((V.nextH -= dt) < 0) { V.nextH = lerp(CFG.every[0], CFG.every[1], (V.k - 1) / 5) * (live ? 1 : .6); if (live < CFG.help[V.k - 1] - (low() ? 1 : 0) && V.sent < CFG.total[V.k - 1]) { const h = help(V); if (h && V.sent === 1) ui('toast', V.n === 1 ? '林中的獸類聞聲而來，替山君助陣！' : h.name + '從林子那頭趕來了。'); } }
+        if ((V.nextH -= dt) < 0) { V.nextH = lerp(CFG.every[0], CFG.every[1], (V.k - 1) / 5) * (live ? 1 : .6); if (live < CFG.help[V.k - 1] - (low() ? 1 : 0) && V.sent < 40) { const h = help(V); if (h && V.sent === 1) ui('toast', V.n === 1 ? '林中的獸類聞聲而來，替山君助陣！' : h.name + '從林子那頭趕來了。'); } }
       }
     }
     if (tT <= 0) { tT = .5; if (V.st !== 'leave' && HT.why(true)) { stop(CFG.retry * 2); return; } if (V.st === 'on') { V.away = e.dist > CFG.far ? (V.away || 0) + .5 : 0; if (V.away > 20 || V.t > CFG.stay) { V.gone = 1; quit(V); D().left = among(CFG.away, CFG.away * 1.5); keep(); if (e.dist < 90) ui('toast', '山君在' + V.pl.n + '轉了許久，什麼也沒有找到，走了。'); } } } else tT -= dt; return;
