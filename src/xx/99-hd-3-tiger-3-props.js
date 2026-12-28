@@ -19,7 +19,7 @@ prop('hd_clue_fur', .34, .42, b => {
 {
   const PR = [[-.15, -.62, .1], [.12, -.38, -.05], [-.12, -.13, .14], [.13, .12, -.10], [-.13, .37, .05], [.11, .62, -.16]], K = 1.45;
   const pads = (x, z, a) => { const L = [[0, -.012, .031, .025]]; for (const [u, w] of [[-.037, .024], [-.0135, .046], [.0135, .046], [.037, .024]]) L.push([u, w, .0112, .0140]); return L.map(([u, w, p, q]) => [x + (u * cos(a) + w * sin(a)) * K, z + (w * cos(a) - u * sin(a)) * K, p * K, q * K]); };
-  prop('hd_clue_print', .95, .05, b => {
+  prop('hd_clue_print', .95, 1.1, b => {
     const r = rs(11); b.with({ res: .02, k: .01, tag: 'mud' }, () => b.ell('body', [0, -.05, 0], [.03, .012, .03]));
     const st = { mode: 'stone', sides: 11, seg: 6, lod: 2 };
     for (const [x, z, a] of PR) {
@@ -29,7 +29,7 @@ prop('hd_clue_fur', .34, .42, b => {
     }
     for (let i = 0; i < 26; i++) { const e = PR[i % 6], t = r() * TAU, l = .085 + r() * .06, x = e[0] + sin(t) * l, z = e[1] + cos(t) * l, h = .02 + r() * .05, d = .05 + r() * .05; b.rod('body', [[x, -.01, z], [x + sin(t) * d * .5, h, z + cos(t) * d * .5], [x + sin(t) * d, h * .4, z + cos(t) * d]], [.0034, .0028, .0003], { mode: 'hair', col: i % 3 ? [.085, .125, .030] : [.22, .16, .065], col2: i % 3 ? [.15, .20, .055] : [.34, .26, .12], sides: 3, seg: 4, lod: 1, ao: false }); }
     // 啃剩的兩截魚骨
-    for (const [x, z, a] of [[.34, .16, .7], [-.38, -.20, 2.4]]) { const c = cos(a), n = sin(a), at = (u, w) => [x + u * c + w * n, .012, z - u * n + w * c], bo = { mode: 'bone', col: [.40, .37, .30], col2: [.52, .49, .41], rough: .6, sides: 6, lod: 1 }; b.rod('body', [at(-.075, 0), at(0, .008), at(.06, 0)], [.0032, .0030, .0018], bo); for (let i = 0; i < 6; i++) { const u = -.055 + i * .018, l = .022 - abs(i - 2) * .003; for (const s of [-1, 1]) b.rod('body', [at(u, 0), at(u + .008, s * l)], [.0016, .0005], { ...bo, sides: 4, seg: 2 }); } const h = at(-.098, -.002); b.ball('body', [h[0], .014, h[2]], [.026, .013, .019], { mode: 'stone', col: [.20, .215, .205], col2: [.33, .34, .31], rough: .35, sides: 10, seg: 6, lod: 1 }); for (const s of [-1, 1]) b.rod('body', [at(.06, 0), at(.088, s * .018)], [.0040, .0010], { ...bo, sides: 5, seg: 2 }); }
+    for (const [x, z, a] of [[.30, -.16, .7], [-.33, .10, 2.4]]) { const c = cos(a), n = sin(a), at = (u, w) => [x + u * c + w * n, .034, z - u * n + w * c], bo = { mode: 'bone', col: [.40, .37, .30], col2: [.52, .49, .41], rough: .6, sides: 6, lod: 2 }; b.rod('body', [at(-.075, 0), at(0, .008), at(.06, 0)], [.0032, .0030, .0018], bo); for (let i = 0; i < 6; i++) { const u = -.055 + i * .018, l = .022 - abs(i - 2) * .003; for (const s of [-1, 1]) b.rod('body', [at(u, 0), at(u + .008, s * l)], [.0016, .0005], { ...bo, sides: 4, seg: 2 }); } const h = at(-.098, -.002); b.ball('body', [h[0], .034, h[2]], [.026, .013, .019], { mode: 'stone', col: [.20, .215, .205], col2: [.33, .34, .31], rough: .35, sides: 10, seg: 6, lod: 2 }); for (const s of [-1, 1]) b.rod('body', [at(.06, 0), at(.088, s * .018)], [.0040, .0010], { ...bo, sides: 5, seg: 2 }); }
   }, v => { v.base([.105, .066, .033]); v.fur = 0; v.rough = .8; });
 }
 // 藤球：三條一股的藤交錯編成，一邊被啃得毛毛的，繫著一截紅線
