@@ -130,4 +130,4 @@ function titanPose(r, A, e) {
   // 落石：由招式的計時擺在世界座標上（e.fs = [[x, z, 落地時刻], …]）
   const L = e.fs, k = s.fs || e.sc || 1, c = cos(e.yaw), n = sin(e.yaw), now = XX.time; for (let i = 0; i < NF; i++) { const b = B['f' + i], p = L && L[i], u = p ? p[2] - now : 99; if (!p || u > .55 || u < -1.6 || d0 > 0) { r.place(b, 0, -4, 0, 0, 0, 0); r.scl(b, .0001); continue; } const x = p[0] - e.x, z = p[1] - e.z, h = u > 0 ? 28 * u * u + 6 * u : -.0, sh = u > 0 ? 1 : 1 - sst(.9, 1.6, -u); r.place(b, (x * c - z * n) / k, (p[3] - e.y + h) / k + .16 * sh, (x * n + z * c) / k, now * (u > 0 ? 5 : 0) + i, i * 2 + (u > 0 ? now * 3 : 0), 0); r.scl(b, max(.0001, sh)); }
 }
-reg('wbTitan', { tris: [11500, 4000, 1300], lodK: 2.1, mode: 'rock', aoR: .26, resK: 1.25, lazy: true, onCall: true, noFur: true, glow: [1, .60, .28, 1.15], rig: GOL.rig, body: titanBody, coat: titanCoat, pose: titanPose });
+reg('wbTitan', { tris: [8000, 2100, 700], lodK: 2.1, mode: 'rock', aoR: .26, resK: 1.25, lazy: true, onCall: true, noFur: true, glow: [1, .60, .28, 1.15], rig: GOL.rig, body: titanBody, coat: titanCoat, pose: titanPose });
