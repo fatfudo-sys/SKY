@@ -171,6 +171,7 @@ Paint outputs that change meaning here: `v.pat` = wear / patina / rust / moss / 
 |---|---|
 | `lazy: true` | not built during boot. Built when an enemy of the type spawns, or one by one in the background of a running game (not on low). Until then `mShade` (70-enemies.js), a plain dark shape, is drawn |
 | `prep` | optional generator run before `body`: fills lookup tables in slices (負碑老龜: shell seams). `body` itself is one step and should stay under ~30 ms |
+| `near` | within this many metres keep LOD 0, and at 低 use the 中 base-fur shading (coats whose stripes are painted per vertex; use it only for one or two creatures on screen) |
 | `lodK` | multiplies the distance used for the LOD choice (> 1 = coarser sooner; for heavy or tall models) |
 | `sculpt: KIT.sculptBy(fn)` | moves the finished surface vertices once (cracks, strata, bark ridges) |
 | `vol: {kind, c, r, dens, freq, speed, c0, c1, c2}` + `b.volume(bone, V)` | ray-marched ellipsoid: 1 flame, 2 frost, 3 smoke; 5 / 9 / 14 / 18 steps by quality, drawn late, no shadow |
