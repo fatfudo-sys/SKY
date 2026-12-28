@@ -102,7 +102,7 @@ function tick(dt, run) {
   for (let i = 0; i < 3; i++) if (HK[i] > 0 && HK[i] < 1) { HK[i] = Math.max(0, HK[i] - dt * 2); HM.redo(); }
   // 冷絲：從石頭出發，照順序流過還站著的旗
   if (hall && g.flag.length < 4) { if (!wisp && (wispT -= dt) <= 0) { const L = []; let a = W.L(STONE[0], STONE[1] - 1.4); for (const id of ORDER.slice(g.flag.length)) { const q = W.L(AT[id][0], AT[id][1]); L.push(...W.path(a[0], a[1], q[0], q[1], 60, 1)); a = q; } if (L.length > 6) { wisp = L; wispA = 0; W.sfx.wisp(P.x, P.z); } wispT = 6; }
-    if (wisp) { wispA += dt * 13 / wisp.length; W.fx.thread(wisp, wispA, .34, .48, [.24, .44, .82], .45); W.fx.thread(wisp, wispA, .10, .16, [.5, .64, .95], .45, .02); if (wispA > 1.36) { wisp = null; wispT = 5; } }
+    if (wisp) { wispA += dt * 13 / wisp.length; W.fx.thread(wisp, wispA, .34, .48, [.24, .44, .82], .22); W.fx.thread(wisp, wispA, .10, .16, [.5, .64, .95], .16, .02); if (wispA > 1.36) { wisp = null; wispT = 5; } }
     const n = W.flagTold() && W.nextFlag(); if (n) { const q = W.L(AT[n][0], AT[n][1]), k = (XX.time * .5) % 1; W.fx.ring(q[0], q[1], .5 + k * 1.5, .22, [1.1, .62, .24], .8 * (1 - k)); } } else wisp = null;
   if (W.shake > 0) { W.shake -= dt; for (const id of ORDER) { const q = W.L(AT[id][0], AT[id][1]), k = 1 - W.shake / .9; W.fx.ring(q[0], q[1], .4 + 4 * k, .4, [1.15, .26, .12], 1 - k); } }
   // 第一次走近：一句話，其餘用眼睛看

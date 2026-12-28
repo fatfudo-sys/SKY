@@ -12,7 +12,7 @@ W.sob = function () {      // 哭一次：聲音一下、冷絲一條。回傳�
   if (L.length > 6) { thr = L.slice(2).reverse(); thrA = 0; } return g;
 };
 function cryTick(dt, run) {
-  if (thr) { thrA += dt * .42; const a = .42 * (1 - .80 * W.lampK()); W.fx.thread(thr, thrA, .50, .55, [.40, .50, .92], a); W.fx.thread(thr, thrA, .16, .14, [.75, .85, 1.15], a, .02); if (thrA > 1.42) thr = null; }
+  if (thr) { thrA += dt * .42; const a = .16 * (1 - .80 * W.lampK()); W.fx.thread(thr, thrA, .50, .55, [.40, .50, .92], a); W.fx.thread(thr, thrA, .16, .14, [.75, .85, 1.15], a, .02); if (thrA > 1.42) thr = null; }
   if (quiet(run)) return; if ((cryT -= dt) > 0) return; const e = W.tune.cryEvery, k = W.lampK(); cryT = (e[0] + Math.random() * (e[1] - e[0])) * (1 + 1.2 * k); W.sob();
 }
 
