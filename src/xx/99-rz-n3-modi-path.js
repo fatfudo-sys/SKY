@@ -28,7 +28,8 @@ function flood(g, k0) {
 }
 function nearest(g, k) { if (k < 0) return -1; const n = g.n, i = k % n, j = k / n | 0; for (let r = 1; r < 7; r++) { let b = -1, bd = 1e9; for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) { if (Math.max(Math.abs(a), Math.abs(c)) !== r) continue; const x = i + a, z = j + c; if (x < 0 || z < 0 || x >= n || z >= n || !free(g, z * n + x)) continue; const d = a * a + c * c; if (d < bd) { bd = d; b = z * n + x; } } if (b >= 0) return b; } return -1; }
 // 目標在 (x, z) 的方向場；who 讓同一個目標（主角、隊友）沿用舊的一張，隔 every 秒才重算
-N.field = function (x, z, who) { const g = G(); if (!g) return null; const k = idx(g, x, z), key = who || k, t = performance.now() / 1000; let f = g.F.get(key); if (f && (f.k === k || t - f.t < N.every)) return f.D; if (k < 0) return null; const D = flood(g, k); if (!D) return f ? f.D : null; f = { k, t, D }; g.F.set(key, f); if (g.F.size > 4) for (const q of g.F.keys()) { if (q !== key && q !== P) { g.F.delete(q); break; } } return D; };
+N.field = function (x, z, who) { const g = G(); if (!g) return null; const k = idx(g, x, z), key = who || k, t = XX.time || 0;      // 用遊戲的時間：快轉測試時也跟得上
+  let f = g.F.get(key); if (f && (f.k === k || Math.abs(t - f.t) < N.every)) return f.D; if (k < 0) return null; const D = flood(g, k); if (!D) return f ? f.D : null; f = { k, t, D }; g.F.set(key, f); if (g.F.size > 4) for (const q of g.F.keys()) { if (q !== key && q !== P) { g.F.delete(q); break; } } return D; };
 // 格上的直線走得過去嗎
 N.line = function (x0, z0, x1, z1) { const g = G(); if (!g) return true; const l = hyp(x1 - x0, z1 - z0), m = Math.ceil(l / .6); let a = idx(g, x0, z0); for (let i = 1; i <= m; i++) { const k = idx(g, x0 + (x1 - x0) * i / m, z0 + (z1 - z0) * i / m); if (k === a) continue; if (k < 0 || !free(g, k)) return false; if (a >= 0 && Math.abs(g.H[k] - g.H[a]) > STEP * SQ) return false; a = k; } return true; };
 N.dist = function (x, z, x1, z1) { const g = G(); if (!g) return 1e9; const D = N.field(x1, z1), k = idx(g, x, z); return !D || k < 0 || D[k] === 65535 ? 1e9 : D[k] / 10; };      // 走路要多遠（公尺，略估）
@@ -41,12 +42,19 @@ N.spot = function (x, z, r, rnd) { for (let i = 0; i < 40; i++) { const a = (rnd
 MD.stand = function (t, x, z, fromH, st) { const g = G(); if (!g) return false; const k = idx(g, x, z); if (k < 0 || g.shut[k]) return false; const q = MD.live.cv.at(x, z); if (q.d > -.35) return false; if (!g.W[k]) { const kk = nearestSoft(g, x, z); if (!kk) return false; } if (fromH != null) { const dh = q.h - fromH, lim = (t && t.hover ? 2.2 : 1.35) * (st || .3) + .12; if (dh > lim || dh < -lim * 1.4) return false; } return true; };
 // 格子太粗：這格算走不得、但人只踏進邊上一點，隔壁是可走的就放過（離那一格中心 .85 以內）
 function nearestSoft(g, x, z) { for (let v = 0; v < 8; v++) { const X = Math.floor(x - g.x0) + DI[v], Z = Math.floor(z - g.z0) + DJ[v]; if (X < 0 || Z < 0 || X >= g.n || Z >= g.n) continue; if (g.W[Z * g.n + X] && Math.abs(x - g.x0 - X - .5) < .85 && Math.abs(z - g.z0 - Z - .5) < .85) return true; } return false; }
-const OUT = [0, 0];
+// 站在算走不得的格上、或那一小塊和目標不相通：找旁邊走得到目標的那一格（十二格以內最近的）
+function toward(g, D, x, z) { const n = g.n, i = Math.floor(x - g.x0), j = Math.floor(z - g.z0); let b = -1, bd = 1e9; for (let a = -12; a <= 12; a++) for (let c = -12; c <= 12; c++) { const p = i + a, q = j + c; if (p < 0 || q < 0 || p >= n || q >= n) continue; const m = q * n + p; if (D[m] === 65535 || g.shut[m]) continue; const d = (g.x0 + p + .5 - x) ** 2 + (g.z0 + q + .5 - z) ** 2; if (d < bd) { bd = d; b = m; } } return b; }
+// 追人的敵人兩秒走不到半公尺（卡在石頭邊、門角）：滑到路上的下一格。不然他會站死，或是走回去把血補滿，那一廳就清不完
+function shake(e, x, z) { const d = hyp(x - e.x, z - e.z), k = d > 9 ? 9 / d : 1, X = e.x + (x - e.x) * k, Z = e.z + (z - e.z) * k; e.x = X; e.z = Z; e.stuck = 0; N.stat.shook = (N.stat.shook | 0) + 1; }
 MD.steer = function (e, gx, gz) {
-  const g = G(); if (!g) return null; const t = XX.time; if (e.mdT > t && e.mdG) { if (hyp(e.mdG[0] - e.x, e.mdG[1] - e.z) > .5) return e.mdG; } else if (e.mdT > t && e.mdG === null) return null;
-  e.mdT = t + .12 + Math.random() * .08; e.mdG = null; if (hyp(gx - e.x, gz - e.z) < 1.2 || N.line(e.x, e.z, gx, gz)) return null;
-  const foe = e.tg || P, D = hyp(gx - foe.x, gz - foe.z) < 7 ? N.field(foe.x, foe.z, foe) : N.field(gx, gz); if (!D) return null; let k = idx(g, e.x, e.z); if (k < 0) return null; if (D[k] === 65535) { k = nearest(g, k); if (k < 0 || D[k] === 65535) return null; }
+  const g = G(); if (!g) return null; const t = XX.time; if (e.mdT > t && e.mdG) { if (hyp(e.mdG[0] - e.x, e.mdG[1] - e.z) > .3) return e.mdG; } else if (e.mdT > t && e.mdG === null) return null;
+  e.mdT = t + .12 + Math.random() * .08; e.mdG = null; if (hyp(gx - e.x, gz - e.z) < 1.2) return null;
+  const w = e.mdW || (e.mdW = { x: e.x, z: e.z, t }); if (t - w.t > 5 || t < w.t || hyp(e.x - w.x, e.z - w.z) > (e.dist > 8 ? 1.3 : .5)) { w.x = e.x; w.z = e.z; w.t = t; } const still = e.state === 'chase' && !e.cc && !e.rooted && t - w.t > 2;
+  if (!still && N.line(e.x, e.z, gx, gz)) return null;
+  const foe = e.tg || P, D = hyp(gx - foe.x, gz - foe.z) < 7 ? N.field(foe.x, foe.z, foe) : N.field(gx, gz); if (!D) return null; let k = idx(g, e.x, e.z); if (k < 0) return null; 
+  if (D[k] === 65535) { k = toward(g, D, e.x, e.z); if (k < 0) return null; const x = g.x0 + k % g.n + .5, z = g.z0 + (k / g.n | 0) + .5; if (still) { shake(e, x, z); w.t = t; } return e.mdG = [x, z]; }
   const n = g.n; let bx = 0, bz = 0, got = false; for (let s = 0; s < 7; s++) { const i = k % n, j = k / n | 0; let b = -1, bd = D[k]; for (let v = 0; v < 8; v++) { const a = i + DI[v], c = j + DJ[v]; if (a < 0 || c < 0 || a >= n || c >= n) continue; const m = c * n + a; if (D[m] < bd && open(g, m, k, v > 3 ? SQ : 1) && !(v > 3 && (!free(g, j * n + a) || !free(g, c * n + i)))) { bd = D[m]; b = m; } } if (b < 0) break; const x = g.x0 + b % n + .5, z = g.z0 + (b / n | 0) + .5; if (s > 0 && !N.line(e.x, e.z, x, z)) break; bx = x; bz = z; got = true; k = b; }
+  if (still && got) { shake(e, bx, bz); w.t = t; }
   return got ? e.mdG = [bx, bz] : null;
 };
 // 視線：眼高到胸口的一條線，過不過得了這一層的牆與關著的門。每隻每 .2 秒看一次

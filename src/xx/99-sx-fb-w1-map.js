@@ -76,7 +76,7 @@ MD.floor('wangu', 2, {
     { id: 'cp2', rest: true, own: true, x: 4.6, z: -50, yaw: -1.2, stand: { x: 3, z: -48.6, yaw: 0 }, name: '渠口的油盞', text: '渠水從石縫裡慢慢流過去。\n燈火很小，但是暖的。' },
     { id: 'cp3', rest: true, own: true, x: 7.5, z: 18, yaw: 3.6, stand: { x: 5.6, z: 16.8, yaw: 0 }, name: '骨門旁的油盞', text: '門後面，有人在哭。\n聲音很小，像是哭了很久很久。', label: '歇一歇' }
   ],
-  doors: [{ id: 'bone', x: 0, z: 22.6, w: 8.6, h: 7, open: 'b4', frame: false, build: boneDoor }],
+  doors: [{ id: 'bone', x: 0, z: 22.6, w: 12.8, h: 7, open: 'b4', frame: false, build: boneDoor }],
   fires: [
     lamp('b2a', -33.5, -34, 'bowl'), lamp('b2b', -37, -21, 'boat'), lamp('b2c', -26, -17, 'flower'), lamp('b2d', -17.5, -28.5, 'bowl'), lamp('b3a', 28.5, -34, 'boat'), lamp('b3b', 29.5, -23, 'flower'),
     lamp('b4a', -12, -5, 'bowl', { R: 20, k: 1.8 }), lamp('b4b', 12, -4.5, 'bowl', { R: 20, k: 1.8 }), lamp('b4c', -11, 13.5, 'flower', { R: 20, k: 1.8 }), lamp('b4d', 11.5, 13, 'flower', { R: 20, k: 1.8 }),
@@ -96,7 +96,7 @@ MD.floor('wangu', 2, {
 
 // 骨門：一排舊木樁，綁著很老的長骨，中間一輪淺色的骨環。清了正廳就沉下去
 function boneDoor(b, d) {
-  const w = d.w, h = d.h, n = 13; b.box(0, 0, 0, .01, .01, .01); for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .5) * w / n, t = Math.abs(i - 6) / 6, H = h * (1 - .34 * t * t) - .3 * (i & 1), q = Math.sin(i * 7.3) * .5 + .5; if (i & 1) { b.mat(M.WOOD, [.50 + q * .06, .42 + q * .05, .34], .9).aux(0); b.lathe(x, 0, .02, [[.31, -.4], [.30, H * .5], [.27, H - .5], [.05, H]], 8, undefined, .8); } else { b.mat(M.STONE, [.86 + q * .06, .80 + q * .05, .68], .95).aux(0); b.lathe(x, 0, .06, [[.30, -.3], [.33, .15], [.20, .55], [.17, H * .5], [.20, H - .8], [.32, H - .35], [.24, H - .05], [0, H]], 9, undefined, .8); } }
+  const w = d.w, h = d.h, n = 19, mid = (n - 1) / 2; b.box(0, 0, 0, .01, .01, .01); for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .5) * w / n, t = Math.abs(i - mid) / mid, H = h * (1 - .34 * t * t) - .3 * (i & 1), q = Math.sin(i * 7.3) * .5 + .5; if (i & 1) { b.mat(M.WOOD, [.50 + q * .06, .42 + q * .05, .34], .9).aux(0); b.lathe(x, 0, .02, [[.31, -.4], [.30, H * .5], [.27, H - .5], [.05, H]], 8, undefined, .8); } else { b.mat(M.STONE, [.86 + q * .06, .80 + q * .05, .68], .95).aux(0); b.lathe(x, 0, .06, [[.30, -.3], [.33, .15], [.20, .55], [.17, H * .5], [.20, H - .8], [.32, H - .35], [.24, H - .05], [0, H]], 9, undefined, .8); } }
   b.mat(M.CLOTH, [.52, .42, .31], .9).aux(0); for (const y of [1.0, h * .45, h * .70]) for (let i = 0; i < 3; i++) b.beam([-w / 2 + .1, y + i * .10, .30], [w / 2 - .1, y + i * .10 + .08 * Math.sin(y * 9 + i), .30], .075, .075);
   b.mat(M.STONE, [.90, .84, .71], 1).aux(0); for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, c = (i + 1) / 16 * PI * 2, y = h * .46; b.beam([Math.cos(a) * 1.05, y + Math.sin(a) * 1.05, .42], [Math.cos(c) * 1.05, y + Math.sin(c) * 1.05, .42], .20, .16); }
 }
@@ -107,7 +107,12 @@ function common(o) {
   MD.fires.bodies(o); const F = o.F;
   for (const l of F.lamps) if (l.rest) { o.at(l.x, l.z, l.yaw || 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, 1.2, .9, .8, { skip: 4 }); return; } const n = lod === 2 ? 6 : 12; b.mat(M.ROCK, [.74, .69, .62], .9).aux(0); b.lathe(0, 0, 0, [[.85, -.3], [.78, .18], [.62, .52], [.50, .70], [0, .72]], n, undefined, .72); b.mat(M.CERAMIC, [.50, .36, .26]); b.lathe(0, .70, 0, [[.10, 0], [.20, .05], [.22, .12], [.19, .12], [0, .07]], n); if (lod < 2) { b.mat(M.CLOTH, [.46, .40, .36]); b.box(.0, .02, .95, 1.2, .07, .70, { ch: .03, skip: 4 }); } }, { r: 2 }); }
   // 出去的裂口盡頭是夜色，往下的裂口盡頭是黑的
-  const hole = (x, z, glow) => o.at(x, z, 0, (b, lod) => { const w = 3.2, h = 5.2; if (lod === 3) { b.box(0, -.5, 0, w * 2, h, .3, { skip: 4 }); return; } b.mat(glow ? M.GLOW : M.DARK, glow || DARKC, 1).aux(0); b.face([w, -.5, 0], [-w, -.5, 0], [-w, h, 0], [w, h, 0]); b.face([-w, -.5, 0], [w, -.5, 0], [w, h, 0], [-w, h, 0]); }, { r: 4, dark: true, noSh: true });
+  const hole = (x, z, glow) => o.at(x, z, 0, (b, lod) => { const w = 3.2, h = 5.2; if (lod === 3) { b.box(0, -.5, 0, w * 2, h, .3, { skip: 4 }); return; } const two = (x0, y0, x1, y1, z) => { b.face([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z]); b.face([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]); };
+    if (!glow) { b.mat(M.DARK, DARKC, 1).aux(0); two(-w, -.5, w, h, 0); return; }
+    // 夜裡的山口：天色一層一層亮下來，兩層遠山，幾顆星
+    const n = lod ? 5 : 9; for (let i = 0; i < n; i++) { const u = i / (n - 1), k = 1.75 - 1.35 * u; b.mat(M.GLOW, [glow[0] * k * (1 + .5 * (1 - u)), glow[1] * k * (1 + .25 * (1 - u)), glow[2] * k], 1).aux(0); two(-w, .4 + (h - .4) * i / n, w, .4 + (h - .4) * (i + 1) / n, 0); }
+    const hill = (z, y, a, s, c) => { b.mat(M.GLOW, c, 1).aux(0); for (let i = 0; i < 12; i++) { const X = q => -w + 2 * w * q / 12, Y = q => y + a * Math.sin(q * .8 + s) + a * .4 * Math.sin(q * 2.3 + s * 3); for (const d of [z, -z]) { const A = [X(i), -.5, d], B = [X(i + 1), -.5, d], C = [X(i + 1), Y(i + 1), d], E = [X(i), Y(i), d]; if (d > 0) b.face(A, B, C, E); else b.face(B, A, E, C); } } }; hill(.03, 1.75, .30, 1, [.052, .080, .135]); hill(.06, 1.15, .22, 4, [.026, .040, .066]);
+    b.mat(M.GLOW, [.62, .72, .92], 1); for (let i = 0; i < 11; i++) { const x = -1.6 + 3.2 * (i * .618 % 1), y = 2.4 + 1.9 * (i * .377 % 1), r = .012 + .010 * (i % 3 === 0); for (const d of [.02, -.02]) two(x - r, y - r, x + r, y + r, d); } }, { r: 4, dark: true, noSh: true });
   hole(F.exit.x, F.exit.z - 3.0, [.07, .115, .21]); if (F.down) hole(F.down.x, F.down.z + 5.6);
 }
 

@@ -116,7 +116,8 @@ let wT = 0, lt = 0;
 function tick(dt, T) {
   laterTick(); for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (!ES.list.includes(e) && !XX.enemies.includes(e)) { live.splice(i, 1); continue; } if (e.type === 'wb_titan') titanTick(e, dt); else twinTick(e, dt); }
   if ((lt -= dt) > 0) return; const q = .15; lt = q; const x = P.x - T.s.x, z = P.z - T.s.z;
-  for (const [id, cx, cz, r] of [['b4', 0, 2, 17], ['b5', 0, 40, 13.4]]) { const G = MD.group(id); if (!G || G.st !== 'wait' || G.def.after && !T.done.has(G.def.after) || T.dead || hyp(x - cx, z - cz) > r) continue; if (!ready(O.need[id])) { want(O.need[id]); KIT.rush = 2; if ((wT += q) < 12) break; } wT = 0; MD.wake(id); break; }
+  for (const [id, cx, cz, r] of [['b4', 0, 2, 17], ['b5', 0, 40, 13.4]]) { const G = MD.group(id); if (!G || G.st !== 'wait' || G.def.after && !T.done.has(G.def.after) || T.dead || hyp(x - cx, z - cz) > r || T.G.some(g => g !== G && g.st === 'live' && g.foes.some(e => e.alive && hyp(e.x - P.x, e.z - P.z) < 26))) continue;      // 後面還有人追著，就等那一架打完
+    if (!ready(O.need[id])) { want(O.need[id]); KIT.rush = 2; if ((wT += q) < 12) break; } wT = 0; MD.wake(id); break; }
 }
 XX.onReady(() => {
   MD.floor('wangu', 1, { clear: G => { if (G.id === 'a2') O.bake(); } });

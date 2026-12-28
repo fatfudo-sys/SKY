@@ -184,9 +184,9 @@ float d=distance(uCam,vW);
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
  if(vM==16){   // the tile is bent on a scale of ten metres, or the same cracks stand in rows on a large wall
-  bool k=ax>2.5&&ax<3.5,cv=ax>3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;m=xmTri(L,k?rw*vec3(.8,.42,.8):cv?rw*(ax>4.5?.92:.62):rw,N,0.,d);
+  bool k=ax>2.5&&ax<3.5,cv=ax>3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;m=xmTri(L,k?rw*vec3(.8,.42,.8):cv?rw*(ax>4.5?1.30:.92):rw,N,0.,d);
   if(k){float y=vW.y*31.+vnoise(vec2(vW.x+vW.z,vW.y)*3.1)*7.+vnoise(vW.xz*9.)*3.,f=1.-smoothstep(3.,11.,d);m.alb=mix(XM_MEAN[L].rgb,m.alb,.38);m.alb*=1.+.05*f*sin(y);m.n=normalize(mix(N,m.n,.45)+vec3(0.,.14*f*cos(y),0.));m.ao=mix(m.ao,1.,.6);m.rough=.42;}   // aux 3：滴石，乳色的皮、一圈一圈的細紋、濕
-  else if(cv)m.alb=mix(XM_MEAN[L].rgb,m.alb,ax>4.5?.58:.44);}   // aux 4：洞壁；5、6：洞裡的地（下面再加水痕、層理、積水）
+  else if(cv){bool fl=ax>4.5;m.alb=mix(XM_MEAN[L].rgb,m.alb,fl?.34:.28);m.ao=mix(1.,m.ao,.42);m.n=normalize(mix(N,m.n,fl?.62:.70));}}   // aux 4：洞壁；5、6：洞裡的地（下面再加水痕、層理、積水）
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);

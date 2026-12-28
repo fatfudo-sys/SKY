@@ -5,11 +5,11 @@ const P = S.player, FI = MD.fires, FB = XX.fuben, { clamp, hyp } = W.math, on = 
 
 // ================= 哭聲 =================
 let cryT = 3, thr = null, thrA = 0;
-const quiet = run => run.won || run.bossOn || FI.warm > .35 || W.lampK() >= 1;
+const quiet = run => run.won || run.bossOn || run.done.has('b5') || FI.warm > .35 || W.lampK() >= 1;
 W.sob = function () {      // 哭一次：聲音一下、冷絲一條。回傳音量（測試用）
   const run = MD.run, F = run.F, k = W.lampK(), to = F.f === 1 ? [F.down.x, F.down.z - 1.5] : [0, 38], w = W.L(to[0], to[1]), set = W.cry(), g = W.tune.cry * (1 - .88 * k) * (F.f === 2 ? 1.35 : 1) * [0, .4, 1][set]; W.sfx.sob(g);
   let L = W.path(P.x, P.z, w[0], w[1], 17, 1); if (L.length < 7 && F.f === 1) { const v = W.L(15.6, -5.4); L = W.path(P.x, P.z, v[0], v[1], 17, 1); }      // 骨簾還關著：聲音從簾子後面來
-  if (L.length > 6) { thr = L.slice(2).reverse(); thrA = 0; } return g;
+  if (L.length > 6 && !(F.f === 1 && W.bag().flag.length < 4 && hyp(P.x - run.s.x, P.z - run.s.z + 16) < 21)) { thr = L.slice(2).reverse(); thrA = 0; } return g;      // 四旗坪裡地上已經有一條指旗的冷絲，不再疊一條
 };
 function cryTick(dt, run) {
   if (thr) { thrA += dt * .42; const a = .16 * (1 - .80 * W.lampK()); W.fx.thread(thr, thrA, .50, .55, [.40, .50, .92], a); W.fx.thread(thr, thrA, .16, .14, [.75, .85, 1.15], a, .02); if (thrA > 1.42) thr = null; }
@@ -42,7 +42,7 @@ W.goals = [run => {
   return { text: '守骨壇的人在正廳', x: 0, z: 1, h: 2.4 };
 }];
 let GC = null, gcT = -1; W.goal = () => { if (!on()) return null; if (XX.time - gcT < .25 && XX.time >= gcT && GC && GC.run === MD.run) return GC.g; let g = null; for (const f of W.goals) { try { g = f(MD.run); } catch (e) { W.err('goal', e); } if (g) break; } gcT = XX.time; GC = { run: MD.run, g }; return g; };
-{ const TL = XX.townLife, q0 = TL && TL.quest, Q = {}; if (q0) TL.quest = function () { if (!on()) return q0.apply(this, arguments); const g = W.goal(); if (!g) return q0.apply(this, arguments); const run = MD.run, t = run.won ? '' : '　燈 ' + FI.count() + '／' + FI.total(); Q.stage = 'wangu' + run.F.f; Q.title = '萬骨洞・' + run.F.name; Q.text = g.text + t; Q.hidden = false; if (g.x == null || g.dim) Q.target = null; else { const w = W.L(g.x, g.z); Q.target = { x: w[0], z: w[1], y: MD.ground(w[0], w[1]), h: g.h || 2.2, r: 2 }; } return Q; }; }
+{ const TL = XX.townLife, q0 = TL && TL.quest, Q = {}; if (q0) TL.quest = function () { if (!on()) return q0.apply(this, arguments); const g = W.goal(); if (!g) return q0.apply(this, arguments); const run = MD.run, t = run.won || g.bare ? '' : '　燈 ' + FI.count() + '／' + FI.total(); Q.stage = 'wangu' + run.F.f; Q.title = '萬骨洞・' + run.F.name; Q.text = g.text + t; Q.hidden = false; if (g.x == null || g.dim) Q.target = null; else { const w = W.L(g.x, g.z); Q.target = { x: w[0], z: w[1], y: MD.ground(w[0], w[1]), h: g.h || 2.2, r: 2 }; } return Q; }; }
 // 狀態列：一眼看得到還差多少
 const status = run => { if (run.won || run.bossOn) return ''; const g = W.bag(), a = '燈 ' + FI.count() + '／' + FI.total(); return run.F.f === 1 ? (g.flag.length < 4 ? a + '　旗 ' + g.flag.length + '／4' : a) : a + '　出來 ' + W.freed() + '／' + W.KIDS + ' 人'; };
 
@@ -55,7 +55,8 @@ function autoTick(dt, run) {
   let b = null, bd = 24; for (const f of FI.list()) { if (f.goal || f.d.temp || f.d.act === false || (AU.skip.get(f.id) || 0) > XX.time || run.F.fire && run.F.fire.can && !run.F.fire.can(f, run)) continue; const d = MD.path.dist(P.x, P.z, f.x, f.z), e = hyp(f.x - P.x, f.z - P.z), q = e < 2.3 ? e : d; if (q < bd) { bd = q; b = f; } }
   if (b) { const d = hyp(b.x - P.x, b.z - P.z); if (d < 2.3) { if (hyp(P.vx, P.vz) < .5) { AU.n++; FI.kindle(b.id); auT = FI.hold + .5; } return; } const c = AU.tr === b.id ? ++AU.trN : (AU.tr = b.id, AU.trN = 0); if (c > 3) { AU.skip.set(b.id, XX.time + 60); return; } A.walkTo({ x: b.x, z: b.z, r: 1.7 }, { name: '燈' }); return; }
   const g = W.goal(); if (!g || g.x == null) return; const w = W.L(g.x, g.z), d = hyp(w[0] - P.x, w[1] - P.z);
-  if (d < 3) { if (g.hand) say(g.hand === 'wg_stone' ? '石頭上有畫，自己看一看。自動已停' : g.hand === 'wg_cage' ? '籠子要輕輕開，自己來。自動已停' : '旗要自己收。自動已停'); else if (run.F.f === 1 && run.done.has('a3c')) say('再往下就是深處，自己走吧。自動已停'); return; }
+  if (g.stop) { if (g.now || d < 3) { say(g.stop); return; } }
+  else if (d < 3) { if (g.hand) say(g.hand === 'wg_stone' ? '石頭上有畫，自己看一看。自動已停' : g.hand === 'wg_cage' ? '籠子要輕輕開，自己來。自動已停' : '旗要自己收。自動已停'); else if (run.F.f === 1 && run.done.has('a3c')) say('再往下就是深處，自己走吧。自動已停'); return; }
   if (g.dim) { say('照石頭上的日頭收旗，自己來。自動已停'); return; } A.walkTo({ x: w[0], z: w[1], r: 1.6 }, { name: '' });
 }
 
