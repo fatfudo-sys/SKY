@@ -31,10 +31,10 @@ SH.vault = (cv, rb) => (x, z) => { const q = cv.at(x, z), b = Math.min(rb || 7, 
 
 // ================= 砌成的殼（黑石、黑鐵漆共用） =================
 // { wall, trim, floor, ceil 色；mWall, mTrim, mFloor, mCeil 材質；pier 壁柱間距（0 = 不要）, pierW, rib 頂肋, plinth 踢腳高, cornice 簷線, dome 起拱半徑,
-//   floorOf(x, z, h) → { m, c, aux } 換地面材質；null = 這裡沒有地（水池，自己蓋）；wallOf(p) → { m, c } 或 null = 這一段不砌牆 }  座標以樓層中心為原點
+//   floorOf(x, z, h) → { m, c, aux } 換地面材質；null = 這裡沒有地（水池，自己蓋）；fine 有 floorOf 時的格子大小（預設 2 或 1）；wallOf(p) → { m, c } 或 null = 這一段不砌牆 }  座標以樓層中心為原點
 const LOOK = {
-  stone: { wall: [.40, .385, .43], trim: [.50, .475, .53], floor: [.36, .345, .39], ceil: [.30, .29, .33], mWall: M.ASHLAR, mTrim: M.STONE, mFloor: M.FLAG, mCeil: M.ASHLAR, pier: 5.2, pierW: .95, rib: true, plinth: .7, cornice: true },
-  iron: { wall: [.20, .17, .19], trim: [.55, .47, .43], floor: [.27, .25, .28], ceil: [.17, .15, .17], mWall: M.LACQ, mTrim: M.IRON, mFloor: M.FLAG, mCeil: M.PLANK, pier: 4.2, pierW: .7, rib: true, plinth: .5, cornice: true }
+  stone: { wall: [.43, .43, .50], trim: [.56, .55, .63], floor: [.38, .38, .45], ceil: [.36, .36, .43], mWall: M.ASHLAR, mTrim: M.STONE, mFloor: M.FLAG, mCeil: M.ASHLAR, pier: 5.2, pierW: .95, rib: true, plinth: .7, cornice: true },
+  iron: { wall: [.46, .50, .54], trim: [.66, .56, .54], floor: [.27, .25, .28], ceil: [.42, .36, .40], mWall: M.LACQ, mTrim: M.IRON, mFloor: M.FLAG, mCeil: M.PLANK, pier: 4.2, pierW: .7, rib: true, plinth: .5, cornice: true }
 };
 function masonry(o, spec, base) {
   const q = Object.assign({}, LOOK[base], spec), cv = o.cv, s = o.slot, V = SH.vault(cv, q.dome), OX = s.x, OY = s.y, OZ = s.z, loops = o.walls = SH.trace(cv, 1.2);
@@ -54,15 +54,15 @@ function masonry(o, spec, base) {
         b.pop();
         if (q.rib && lod < 2) { b.mat(q.mTrim, q.trim, .82); let px = x, pz = z, py = h + T; for (let r = 1.1; r <= 9.9; r += 1.1) { const X = x + A.nx * r, Z = z + A.nz * r, d = cv.at(X + OX, Z + OZ).d; if (d > -r * .82 && r > 2) break; const y = V(X + OX, Z + OZ) - OY - .06; b.beam([px, py, pz], [X, y, Z], .42, .42, { ao: .8 }); px = X; pz = Z; py = y; } } } }
     } }); } }
-  // 地與頂：2 公尺一格，不平的地方細分
+  // 地與頂
   const T = 16, tile = (ti, tj, top) => {
     const f = top ? (x, z) => V(x, z) - OY : (x, z) => cv.at(x, z).h - OY, C = (x, z) => cv.at(x, z).d;
     o.add({ x: (ti + .5) * T - OX, z: (tj + .5) * T - OZ, r: 12, noSh: top, fn(b, lod) {
       const vert = (x, z, h) => { const e = .3, hx = (f(x + e, z) - f(x - e, z)) / (2 * e), hz = (f(x, z + e) - f(x, z - e)) / (2 * e), l = hyp(hx, 1, hz), k = top ? -1 : 1, d = C(x, z), ao = top ? clamp(.62 - d * .05, .5, .9) : clamp(.5 - d * .22, .42, 1), t = hyp(1, hx); return b.V(x - OX, h, z - OZ, -hx / l * k, k / l, -hz / l * k, 1 / t, hx / t, 0, x - OX, top ? z - OZ : OZ - z, ao); };
       const quad = (x, z, w, H) => { const m = !top && q.floorOf ? q.floorOf(x + w / 2 - OX, z + w / 2 - OZ, H[0]) : undefined; if (m === null) return; b.mat(m && m.m != null ? m.m : top ? q.mCeil : q.mFloor, m && m.c || (top ? q.ceil : q.floor)).aux(m && m.aux || 0); b.seed(23); const A = vert(x, z, H[0]), B = vert(x + w, z, H[1]), Cc = vert(x + w, z + w, H[2]), D = vert(x, z + w, H[3]); if (top) b.Q(A, B, Cc, D); else b.Q(D, Cc, B, A); };
-      const cell = (x, z, w) => { const m = (x + w / 2), n = (z + w / 2), d = C(m, n); if (d > .75 + w * .8) return; const H = [f(x, z), f(x + w, z), f(x + w, z + w), f(x, z + w)]; const tol = top ? (lod === 3 ? .5 : lod === 2 ? .3 : .12) : (lod === 2 ? .10 : .035); let sub = w > (lod === 2 || lod === 3 ? .9 : .45) && (Math.abs(f(m, n) - (H[0] + H[2]) / 2) > tol || Math.abs(H[0] + H[2] - H[1] - H[3]) > tol * 2 || Math.abs(f(m, z) - (H[0] + H[1]) / 2) > tol || Math.abs(f(x, n) - (H[0] + H[3]) / 2) > tol); if (!sub && !top && q.floorOf && w > .9) { const g = p => { const a = q.floorOf(p[0] - OX, p[1] - OZ, 0); return a === null ? 'x' : a ? '' + a.m + a.c : ''; }, a = g([x + .01, z + .01]); sub = a !== g([x + w, z]) || a !== g([x + w, z + w]) || a !== g([x, z + w]) || a !== g([m, n]); }
-        if (sub) { const h = w / 2; cell(x, z, h); cell(x + h, z, h); cell(x, z + h, h); cell(x + h, z + h, h); } else quad(x, z, w, H); };
-      for (let i = 0; i < T; i += 2) for (let j = 0; j < T; j += 2) cell(ti * T + i, tj * T + j, 2);
+      // 整塊平就 2 公尺一格，有一點起伏就整塊 1 公尺一格：同一塊裡大小一致，格與格之間才不會裂出黑線
+      const tol = top ? .10 : .03; let g = 2; if (lod !== 2) for (let i = 0; i <= T && g === 2; i++) for (let j = 0; j <= T; j++) { const x = ti * T + i, z = tj * T + j; if (C(x, z) < 1.6 && Math.abs(f(x, z) - (f(x - 1, z) + f(x + 1, z) + f(x, z - 1) + f(x, z + 1)) / 4) > tol / 3) { g = 1; break; } } if (!top && q.floorOf && q.fine) g = q.fine;
+      for (let i = 0; i < T; i += g) for (let j = 0; j < T; j += g) { const x = ti * T + i, z = tj * T + j; if (C(x + g / 2, z + g / 2) > .75 + g * .8) continue; quad(x, z, g, [f(x, z), f(x + g, z), f(x + g, z + g), f(x, z + g)]); }
     } });
   };
   for (let tj = Math.floor((cv.z0 - 1) / T); tj * T < cv.z1 + 1; tj++) for (let ti = Math.floor((cv.x0 - 1) / T); ti * T < cv.x1 + 1; ti++) { let hit = false; for (let a = 0; a <= 8 && !hit; a++) for (let c = 0; c <= 8 && !hit; c++) hit = cv.at((ti + a / 8) * T, (tj + c / 8) * T).d < 1.5; if (hit) { tile(ti, tj, false); if (q.top !== false) tile(ti, tj, true); } }
@@ -75,3 +75,15 @@ SH.rock = (o, spec) => R.cavern(Object.assign({ wall: [.42, .37, .40], ground: [
 // ================= 閘門：黑石門框兩扇鐵片（原點在門檻中央，+z 為正面） =================
 SH.frame = (b, lod, w, h) => { const c = [.52, .49, .55]; b.mat(M.STONE, c, .95); for (const s of [-1, 1]) b.tbox(s * (w / 2 + .45), -.6, 0, 1.1, 1.5, .9, 1.25, h + .6, { a0: .55 }); b.box(0, h, 0, w + 2.2, .9, 1.4, { ch: .07, skip: 0 }); if (lod < 2) { b.mat(M.ASHLAR, [.40, .385, .43]); b.box(0, h + .9, 0, w + 1.5, .5, 1.1, { ch: .05, skip: 4 }); } };
 SH.leaf = (b, lod, w, h) => { b.mat(M.IRON, [.60, .55, .56], .9); b.box(0, .03, 0, w, h - .05, .22, { ch: .02, skip: 0 }); b.mat(M.IRON, [.60, .55, .56], 1.35); for (const y of [.35, h * .5, h - .5]) b.box(0, y, 0, w - .1, .24, .36, { ch: .02, skip: 0 }); for (const x of [-w / 2 + .15, -.12, .12, w / 2 - .15]) b.box(x, .1, 0, .16, h - .2, .32, { ch: .02, skip: 0 }); b.mat(M.GLOW, [.55, .08, .04]).aux(0); b.box(0, h * .5 - .1, 0, .3, .42, .40, { skip: 12 }); };
+
+// ================= 共用的小件 =================
+const RED = [1, .30, .10], IRON = [.62, .60, .63];
+// 石柱（原點在地面，h 高, r 半徑）
+SH.column = (b, lod, h, r) => { if (lod === 3) { b.box(0, -.5, 0, r * 1.9, h + .5, r * 1.9, { skip: 12 }); return; } const n = lod === 2 ? 6 : lod ? 10 : 18; b.mat(M.STONE, [.50, .475, .53]).aux(0); b.lathe(0, 0, 0, [[r * 1.55, -.3], [r * 1.55, .34], [r * 1.35, .52], [r * 1.12, .72]], n); b.mat(M.ASHLAR, [.42, .40, .45]); b.lathe(0, 0, 0, [[r * 1.02, .70], [r, h * .5], [r * .9, h - 1.1]], n); b.mat(M.STONE, [.50, .475, .53]); b.lathe(0, 0, 0, [[r * .92, h - 1.15], [r * 1.2, h - .8], [r * 1.6, h - .3], [r * 1.7, h + .3]], n); };
+// 吊燈：y 離地；鏈一路到頂
+SH.hang = (o, x, z, y, q) => { const v = SH.vault(o.cv, o.F.shell && o.F.shell.dome), gy = o.h(x, z), top = v(x + o.x, z + o.z) - o.y; o.at(x, z, 0, (b, lod) => { if (lod === 3) return; const r = q.r || .30, h = r * 1.6; b.mat(M.GLOW, [1, .20, .06]).aux(0); b.lathe(0, 0, 0, [[r * .55, -h], [r, -h * .4], [r, h * .4], [r * .5, h]], lod === 2 ? 5 : 10); b.mat(M.IRON, IRON, .8); b.box(0, h, 0, .05, top - gy - y - h, .05, { skip: 12 }); if (lod < 2) { b.lathe(0, h - .04, 0, [[0, .30], [r * .5, .16], [r * 1.35, 0], [r * 1.3, -.05]], 10); b.lathe(0, -h - .02, 0, [[r * .7, .05], [r * .4, -.06], [0, -.2]], 8); for (let k = 0; k < 4; k++) { const a = k * 1.5708 + .78, X = Math.sin(a) * r * 1.04, Z = Math.cos(a) * r * 1.04; b.box(X, -h, Z, .035, h * 2, .035, { skip: 12 }); } } }, { y: gy + y, r: 3, dark: true, noSh: true }); return o.lamp(Object.assign({ x, z, y: gy + y, h: .5, c: RED }, q)); };
+// 休息燈：石座上一盞小油燈，旁邊吊籠的鐵框。樓層要自己做就在 lamps 裡寫 own: true
+SH.restLamp = (o, l) => { if (l.own) return; o.at(l.x, l.z, l.yaw || 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, .9, 1.1, .9, { skip: 4 }); return; } const n = lod === 2 ? 6 : 16; b.mat(M.STONE, [.56, .52, .54]).aux(0); b.lathe(0, 0, 0, [[.52, -.1], [.52, .14], [.40, .22], [.26, .34], [.22, .74], [.40, .92], [.44, 1.02], [.0, 1.02]], n); b.mat(M.BRONZE, [.80, .62, .42]); b.lathe(0, 1.02, 0, [[.10, 0], [.07, .10], [.24, .22], [.26, .27], [.0, .24]], n); b.mat(M.GLOW, [1, .62, .22]).aux(0); b.lathe(0, 1.27, 0, [[.0, 0], [.07, .05], [.055, .15], [0, .30]], lod === 2 ? 4 : 8);
+  if (lod < 2) { b.mat(M.CLOTH, [.55, .42, .34]); b.box(.0, .02, .95, 1.1, .07, .62, { ch: .03, skip: 4 }); } }, { r: 2 }); o.lamp({ x: l.x, z: l.z, y: 1.45, up: true, R: 8, k: 1.05, h: .42, c: [1, .62, .26], id: l.id }); };
+// 每道門的石框
+SH.doorFrames = o => { for (const d of o.F.doors) if (d.frame !== false) o.at(d.x, d.z, d.yaw || 0, (b, lod) => SH.frame(b, lod, d.w || 5, d.h || 5), { r: Math.max(d.w || 5, d.h || 5) }); };

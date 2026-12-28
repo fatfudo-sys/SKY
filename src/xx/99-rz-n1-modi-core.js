@@ -8,7 +8,9 @@ const P = S.player, SOL = XX.solid, hyp = Math.hypot, err = (w, e) => XX.logErr 
 const CX = 430, CZ = 215, Y0 = 300, RAD = 58;                         // 格位中心 (430, 300, ±215)；y 300 上下都沒有別的東西：秘境與塔在 y 150，山頭最高 200 出頭
 
 const MD = XX.modi = {
-  live: null, hide: true, R: RAD, Y: Y0, light: [1.3, .24, .085],
+  live: null, hide: true, R: RAD, Y: Y0,
+  // light：燈烘在石頭上的顏色（紅不要超過 1.19：再高會走城寨窗光的黃綠分支）；樓層可用 lampLight 換
+  light: [1.16, .30, .13],
   slots: [0, 1].map(i => ({ i, x: CX, y: Y0, z: i ? -CZ : CZ, grp: 'md' + i, fl: null, ready: false })),
   duns: Object.create(null), stat: { loads: 0, ms: 0, max: 0 }
 };
@@ -36,6 +38,8 @@ MD.eyeIn = e => { const s = MD.live; return !!s && Math.abs(e[0] - s.x) < RAD + 
 MD.toWorld = (x, z) => [x + MD.live.x, z + MD.live.z]; MD.toLocal = (x, z) => [x - MD.live.x, z - MD.live.z];
 MD.ground = (x, z) => MD.live.cv.at(x, z).h;                          // 世界座標；只有地形（箱子、臺子上面用 XX.solid.heroGround）
 if (typeof hAt === 'function') { const h0 = hAt, h1 = function (x, z) { const s = MD.live; if (s && x > CX - RAD - 6 && x < CX + RAD + 6 && Math.abs(z - s.z) < RAD + 6) { const q = s.cv.at(x, z); return q.d < 2.5 ? q.h : s.y - 60; } return h0(x, z); }; for (const k in h0) h1[k] = h0[k]; h1.modi = true; hAt = h1; }   // eslint-disable-line no-global-assign -- 只有人在地底時才換掉
+
+if (typeof rbUpdate === 'function') { const u0 = rbUpdate; rbUpdate = function () { if (!MD.live) return u0.apply(this, arguments); }; }      // eslint-disable-line no-global-assign -- 草地上的兔子不跟著人搬到地底
 
 // ================= 建造時給掛鉤用的把手 =================
 // o = { F 這一層, run, x, y, z 格位中心, add(件), at(x, z, yaw, fn, 選項), lamp(燈), mover(機關), block(x, z, r 或 [寬, 深, yaw]), h(x, z) 地高（相對 y）, inside(x, z, 離壁), rng(種子) }
