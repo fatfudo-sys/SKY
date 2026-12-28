@@ -12,8 +12,9 @@ const knock = k => { tone(k ? 190 : 150, 62, .16, .16, 'triangle'); tone(900, 42
 
 // ═══════════════ 換場：天色一暗一亮，過了三天。只畫在自己的畫面上，時辰不動 ═══════════════
 let CUT = null; const curtain = document.createElement('div'); curtain.className = 'lu-cut'; curtain.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#0b0d10;color:#f1e6c8;font:600 30px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC",serif;letter-spacing:.35em;opacity:0;pointer-events:none;text-align:center'; document.body.appendChild(curtain);
-function cut(text, fn) { if (CUT) { const c = CUT; CUT = null; if (!c.did) c.fn(); } curtain.textContent = text; CUT = { t: 0, fn, did: false }; }
-XX.reg('tick', dt => { if (!CUT) { if (curtain.style.display !== 'none') curtain.style.display = 'none'; return; } const c = CUT; c.t += dt; if (c.t > .55 && !c.did) { c.did = true; try { c.fn(); } catch (e) { XX.logErr('lu.cut', e); } } const a = c.t < .5 ? c.t / .5 : c.t < 1.9 ? 1 : 1 - (c.t - 1.9) / .6; curtain.style.display = 'flex'; curtain.style.opacity = clamp(a, 0, 1).toFixed(3); if (c.t > 2.5) CUT = null; }, 'lu:cut');
+// 事情在全黑的那一刻才做。中途存檔、重開也不會漏：清單滿了而這一步還在，各步驟的 tick 會再叫一次；換了存檔，舊的那一幕就作廢
+function cut(text, fn) { if (CUT && CUT.z === G.state) return; curtain.textContent = text; CUT = { t: 0, fn, did: false, z: G.state }; }
+XX.reg('tick', dt => { if (!CUT) { if (curtain.style.display !== 'none') curtain.style.display = 'none'; return; } const c = CUT; if (c.z !== G.state) { CUT = null; return; } c.t += dt; if (c.t > .55 && !c.did) { c.did = true; try { c.fn(); } catch (e) { XX.logErr('lu.cut', e); } } const a = c.t < .5 ? c.t / .5 : c.t < 1.9 ? 1 : 1 - (c.t - 1.9) / .6; curtain.style.display = 'flex'; curtain.style.opacity = clamp(a, 0, 1).toFixed(3); if (c.t > 2.5) CUT = null; }, 'lu:cut');
 const stage = n => { fl().luSt = Math.max(fl().luSt | 0, n); G.save(); B.sync(); };
 const walkTo = (u, l) => { const p = B.at(u, l); try { XX.teleport(p.x, p.z, P.yaw || 0, p.y + .1); } catch (e) { P.x = p.x; P.z = p.z; P.y = p.y; } };
 
@@ -24,7 +25,7 @@ const stoneM = b => { b.mat(M.STONE, [.90, .95, .97], .98); b.push(0, 0, 0, .3, 
 const MATS = [['木', 299.5, 14.6], ['石', 329.0, -5.6], ['木', 315.5, 15.6], ['石', 325.6, 11.4], ['木', 327.5, 17.0], ['石', 336.5, -7.6]].map(q => MV(q[1], q[2], B.ground(q[1], q[2]), { build: q[0] === '木' ? logM : stoneM, kd: q[0] }));
 const pileM = b => { b.mat(M.BARK, [1.22, 1.06, .84]); b.pole([0, -3.2, 0], [0, 0, 0], .14, .15, 12, 0); b.mat(M.WOOD, [1.5, 1.3, 1.0]); b.pole([0, 0, 0], [0, .03, 0], .15, .11, 12, 2); b.mat(M.IRON); b.pole([0, -.17, 0], [0, -.09, 0], .162, .162, 12, 0); };
 const PILES = [[318.6, 4.5], [312.9, 4.6], [304.9, 4.6]].map(q => MV(q[0], q[1], 1.9, { build: pileM, r: 2.4 }));
-const voussoir = b => { b.mat(M.STONE, [1.0, 1.02, .99], 1.02); b.tbox(0, 0, 0, .46, .40, .52, .60, .40, { ch: .025, skip: 0 }); }, CARRY = MV(300, 5, 0, { build: voussoir, r: .8 });
+const voussoir = b => { b.mat(M.STONE, [1.0, 1.02, .99], 1.02); b.tbox(0, 0, 0, .34, .30, .34, .44, .31, { ch: .025, skip: 0 }); }, CARRY = MV(300, 5, 0, { build: voussoir, r: .8 });
 const turtleM = b => { const r = KP.rng(.52), L = 20, R = 12; b.mat(M.STONE, [.50, .56, .40], .86); b.lump(0, .20, 0, .88, .44, 1.08, L, R, .02, r); b.mat(M.STONE, [.42, .52, .32], .80); for (let k = 0; k < 13; k++) { const a = k * 2.4, d = k ? .22 * Math.sqrt(k) : 0, x = sin(a) * d, z = cos(a) * d * 1.18, y = .20 + .44 * Math.sqrt(Math.max(0, 1 - (x / .88) ** 2 - (z / 1.08) ** 2)); b.lump(x, y - .02, z, .185, .055, .20, 7, 4, .02, r); } b.mat(M.STONE, [.58, .62, .44], .84); b.lathe(0, .02, 0, [[.86, .02], [.96, .08], [.92, .15], [.84, .18]], 22, 1, 1.2); b.pole([0, .10, .92], [0, .34, 1.32], .17, .14, 12, 0); b.lump(0, .42, 1.40, .17, .145, .24, 14, 9, .02, r); b.lump(0, .37, 1.58, .11, .085, .11, 12, 7, .01, r); b.mat(M.DARK, [.12, .12, .10]); for (const e of [-1, 1]) b.lump(e * .135, .47, 1.47, .028, .032, .034, 8, 6, 0, r); b.mat(M.STONE, [.58, .62, .44], .80); for (const e of [-1, 1]) for (const z of [-.62, .66]) b.lump(e * .82, .00, z, .30, .10, .21, 10, 6, .05, r); b.mat(M.LEAF, [.55, .75, .35]); for (let k = 0; k < 9; k++) { const a = r() * TAU, d = r() * .6; b.lump(cos(a) * d, .60 - d * .25, sin(a) * d, .09 + r() * .06, .035, .09, 7, 4, .2, r); } };
 const TU = MV(309.2, 1.2, -.34, { build: turtleM, r: 2, solid: false }), TUR = { mode: 0, t: 0 }; TU.yaw += Math.PI;
 const REST = (() => { for (let l = 9; l < 15; l += .25) if (B.ground(305, l) > .10) return [305, l]; return [305, 11.5]; })();
@@ -41,7 +42,7 @@ function gotMat(id, st, a, is, msg) { for (const i of is) if (a.v.indexOf(i) < 0
 function mats(a) { MATS.forEach((m, i) => { m.hide = !a || a.v.indexOf(i) >= 0; }); }
 G.kind('lu_mat', {
   nodes: (id, st, a) => left(a).map(i => { const m = MATS[i]; return { key: 'm' + i, p: { x: m.x, z: m.z, y: m.y }, r: 2.6, label: m.kd === '木' ? '扛起一捆木頭' : '撬起舊橋的石頭', act: () => { if (a.v.indexOf(i) >= 0) return null; puff(m); m.kd === '木' ? knock() : clink(); flt(m, (a.v.length + 1) + '/' + MATS.length); return gotMat(id, st, a, [i]); } }; }).concat([{ key: 'lu', npc: '魯大娘', quiet: true, label: '說說木石的事', act: () => matTalk(id, st, a) }]),
-  start: (id, st, a) => mats(a), stop: () => mats(null), line: (id, st, a) => '（' + a.v.length + '/' + MATS.length + '）'
+  start: (id, st, a) => { mats(a); if (fl().luSt) { fl().luSt = 0; B.sync(); } }, stop: () => mats(null), tick: (dt, id, st, a) => { if (a.v.length >= MATS.length) G.finish(id, st); }, line: (id, st, a) => '（' + a.v.length + '/' + MATS.length + '）'
 });
 function matTalk(id, st, a) {
   const l = left(a), wood = l.filter(i => MATS[i].kd === '木'), has = TL.has('wood') | 0, n = Math.min(has, wood.length), c = town(), cost = l.length * (c ? 12 : 2), cash = c ? TL.coins() : XX.player.stones | 0, ch = [];
@@ -54,14 +55,14 @@ function matTalk(id, st, a) {
 const BEAT = 1.15, WK = { t: 0, n: -1, p: {} };
 G.kind('lu_work', {
   nodes: (id, st, a) => { const q = st.o.jobs[a.v.length]; if (!q) return []; const p = B.at(q.u, q.l); return [{ key: 'j' + a.v.length, p, r: 2.7, label: () => q.verb + '（' + (WK.p[a.v.length] | 0) + '/' + q.n + '）', act: () => {
-    const i = a.v.length, d = WK.t % BEAT, good = Math.min(d, BEAT - d) < .24, k = WK.p[i] | 0; knock(good); if (good) { ring(p, 1.5, .9); flt(p, '踩準了！', '#ffe08a'); } else flt(p, '嘿！', '#d8d2c0'); puff(p); WK.p[i] = k + (good ? 2 : 1); jobs(st, a);
+    const i = a.v.length; if (CUT || i >= st.o.jobs.length) return null; strike(q.u, st.o.pile ? 4.5 : q.l); const d = WK.t % BEAT, good = Math.min(d, BEAT - d) < .24, k = WK.p[i] | 0; knock(good); if (good) { ring(p, 1.5, .9); flt(p, '踩準了！', '#ffe08a'); } else flt(p, '嘿！', '#d8d2c0'); puff(p); WK.p[i] = k + (good ? 2 : 1); jobs(st, a);
     if (WK.p[i] >= q.n) { a.v.push(i); WK.p[i] = 0; if (q.done) toast(q.done); if (a.v.length >= st.o.jobs.length) endWork(id, st); else { G.save(); jobs(st, a); } } return null; } }]; },
   start: (id, st, a) => { WK.p = {}; jobs(st, a); }, stop: () => { PILES.forEach(m => { m.hide = true; }); },
-  tick: (dt, id, st, a) => { const q = st.o.jobs[a.v.length]; if (!q || CUT) return; const p = B.at(q.u, q.l), on = near(p, 6); WK.t += dt; const n = Math.floor(WK.t / BEAT); if (n !== WK.n) { WK.n = n; if (on) { ho(n & 1); ring(p, .9, .4); } } },
+  tick: (dt, id, st, a) => { if (CUT) return; const q = st.o.jobs[a.v.length]; if (!q) { endWork(id, st); return; } const p = B.at(q.u, q.l), on = near(p, 6); WK.t += dt; const n = Math.floor(WK.t / BEAT); if (n !== WK.n) { WK.n = n; if (on) { ho(n & 1); ring(p, .9, .4); } } },
   line: (id, st, a) => '（' + a.v.length + '/' + st.o.jobs.length + '）'
 });
 function jobs(st, a) { PILES.forEach((m, i) => { const pile = st.o.pile, k = i < a.v.length ? 1 : i === a.v.length ? clamp((WK.p[i] | 0) / st.o.jobs[i % st.o.jobs.length].n, 0, 1) : 0; m.hide = !pile; m.y = -175 + 2.35 - 1.35 * k; }); }
-function endWork(id, st) { const o = st.o; if (!o.stage) { G.finish(id, st); return; } cut(o.cut || '三天後', () => { if (o.stage === 3) walkTo(329.6, .4); G.finish(id, st); stage(o.stage); if (o.after) toast(o.after); }); }
+function endWork(id, st) { const o = st.o; if (!o.stage) { G.finish(id, st); return; } cut(o.cut || '三天後', () => { if (G.step(id) !== st) return; G.finish(id, st); stage(o.stage); if (o.after) toast(o.after); }); }
 
 // ═══════════════ 三、塘底的老住戶 ═══════════════
 const calm = (id, st) => { TUR.mode = 2; TUR.t = 0; fl().luTurtle = 1; cut0(id, st); return null; }, cut0 = (id, st) => { toast('老龜慢慢挪開，水面盪出三圈紋。走到塘心，牠回頭看了一眼。'); G.finish(id, st); };
@@ -78,38 +79,57 @@ const ask = (id, st, t) => G.pages('魯大娘', [t, '「成了，牠肯了。」
 const SPOTS = [[316.1, 5.9, '東邊的小拱'], [301.9, 5.9, '西邊的小拱'], [309.0, 5.9, '正中的大拱']], YARD = [334.6, 11.9];
 G.kind('lu_stone', {
   nodes: (id, st, a) => { const n = a.v.length; if (n > 2) return []; if (!a.k) return [{ key: 'y' + n, p: B.at(YARD[0], YARD[1]), r: 2.8, label: n === 2 ? '抱起龍門石' : '抱起一塊券石', act: () => { a.k = 1; clink(); toast(n === 2 ? '龍門石比別的都沉。魯大娘在上面敲了兩下：「就是它。」' : '石頭壓在手上，沉甸甸的。慢慢走。'); G.save(); return null; } }];
-    const q = SPOTS[n]; return [{ key: 'p' + n, p: B.at(q[0], q[1]), r: 2.8, label: '嵌進' + q[2], act: () => { a.k = 0; a.v.push(n); CARRY.hide = true; const p = B.at(q[0], q[1]); knock(1); clink(); puff(p); ring(p, 1.8, .9); toast(['「左一點……好！」石頭咬住石頭，一點縫也沒有。', '「你看，」魯大娘拍拍拱圈，「每一塊都想往下掉，結果誰也掉不下去。」', '最後一塊落下去，全場靜了一下。然後，拱自己站住了。'][n]); if (a.v.length > 2) cut('又過了三天', () => { G.finish(id, st); stage(2); }); else G.save(); return null; } }]; },
-  stop: () => { CARRY.hide = true; }, line: (id, st, a) => '（' + a.v.length + '/3）' + (a.k ? '・手上有石頭' : ''),
-  tick: (dt, id, st, a) => { CARRY.hide = !a.k || a.v.length > 2; if (CARRY.hide) return; const y = P.yaw || 0; CARRY.x = P.x + sin(y) * .42; CARRY.z = P.z + cos(y) * .42; CARRY.y = P.y + .86; CARRY.yaw = y; }
+    const q = SPOTS[n]; return [{ key: 'p' + n, p: B.at(q[0], q[1]), r: 2.8, label: '嵌進' + q[2], act: () => { a.k = 0; a.v.push(n); CARRY.hide = true; const p = B.at(q[0], q[1]); knock(1); clink(); puff(p); ring(p, 1.8, .9); toast(['「左一點……好！」石頭咬住石頭，一點縫也沒有。', '「你看，」魯大娘拍拍拱圈，「每一塊都想往下掉，結果誰也掉不下去。」', '最後一塊落下去，全場靜了一下。然後，拱自己站住了。'][n]); if (a.v.length > 2) arch(id, st); else G.save(); return null; } }]; },
+  stop: () => { CARRY.hide = true; arms(false); }, line: (id, st, a) => '（' + a.v.length + '/3）' + (a.k ? '・手上有石頭' : ''),
+  tick: (dt, id, st, a) => { if (a.v.length > 2) { CARRY.hide = true; arms(false); if (!CUT) arch(id, st); return; } CARRY.hide = !a.k; arms(!!a.k); if (CARRY.hide) return; const y = P.yaw || 0; CARRY.x = P.x + sin(y) * .42; CARRY.z = P.z + cos(y) * .42; CARRY.y = P.y + .90; CARRY.yaw = y; }
 });
+
+const arch = (id, st) => cut('又過了三天', () => { if (G.step(id) !== st) return; G.finish(id, st); stage(2); });
+// 主角的手：抱石頭用現成的「雙手托著」，走路時只動上半身；打樁用現成的揮砍
+let armed = false; function arms(on) {
+  try {
+    const h = window.HERO || HERO; if (!h || !h.ready || !h.play || !h.debug) return; const d = h.debug(), up = d.indexOf('+rite_lift') >= 0, full = d.indexOf('rite_lift') === 0;
+    if (!on) { if (armed && (up || full) && h.stop) h.stop(); armed = false; return; } armed = true; if (P.air || P.fly || P.swim || S.horse || P.dodge > 0) return;
+    const R = XX.shifu && XX.shifu.rite; if (!R || !R.clipIn || !R.clipIn()) return; const A = XX.heroActs; if (!A.luCarry) A.luCarry = { clip: 'rite_lift', loop: 1, once: 1, sheathe: 1, layer: 'luCarry' };
+    const v = hyp(P.vx || 0, P.vz || 0); if (v > 3.05) { if (!up) h.play('luCarry', { hold: 1e5 }); } else if (v > .4) { if (full) h.stop(); } else if (!up && !full) h.play('luCarry', { hold: 1e5 });
+  } catch (e) { /* 替身沒有這個動作 */ }
+}
+function strike(u, l) { try { const p = B.at(u, l); if (hyp(p.x - P.x, p.z - P.z) > .3) P.yaw = Math.atan2(p.x - P.x, p.z - P.z); HERO.play('mine', { hold: .3 }); } catch (e) { /* 替身 */ } }
 
 // ═══════════════ 五、橋上的收尾：一隻獅子、一盞燈 ═══════════════
 G.kind('lu_trim', {
   nodes: (id, st, a) => { const L = []; if (a.v.indexOf(0) < 0) L.push({ key: 'lion', p: B.at(322.6, -2.9), r: 2.8, label: '最後一隻石獅子', act: () => G.dlg('石匠', '石匠把鑿子遞給你：「欄杆上的獅子，每一隻看的地方都不一樣。就剩這一隻，臉還沒開。你說，讓牠看哪裡？」', [['看水', '「看水好。水漲了，牠先知道。」'], ['看路的盡頭', '「行。有人回家，牠第一個看見。」'], ['看橋上跑來跑去的孩子', '石匠笑了：「那牠可忙了，脖子要刻活一點。」']].map((c, i) => ({ label: c[0], pri: true, act: () => { fl().luLion = i + 1; clink(); return G.dlg('石匠', c[1] + '\n\n你落下第一鑿，他接著刻完。小小的一張臉，慢慢有了神氣。', [{ label: '吹掉石粉', pri: true, act: () => { did(id, st, a, 0); return null; } }]); } })).concat([bye('讓我想想')])) });
     if (a.v.indexOf(1) < 0) L.push({ key: 'lamp', p: B.at(315.0, 2.9), r: 2.8, label: '掛上第一盞燈', act: () => { ring(B.at(315, 2.9), 1.6, .8); tone(520, 780, .04, .5); toast('燈掛上去，晃了兩下，穩住了。魯大娘說：「夜裡走路的人，看見燈，心就不慌。」'); did(id, st, a, 1); return null; } }); return L; },
-  line: (id, st, a) => '（' + a.v.length + '/2）'
+  tick: (dt, id, st, a) => { if (a.v.length >= 2 && !CUT) opened(id, st); }, line: (id, st, a) => '（' + a.v.length + '/2）'
 });
-function did(id, st, a, i) { if (a.v.indexOf(i) < 0) a.v.push(i); if (a.v.length < 2) { G.save(); return; } cut('又過了三天', () => { walkTo(334.0, .4); G.finish(id, st); stage(3); toast('石板鋪完了，欄杆也立好了。橋頭已經站滿了人。'); }); }
+function did(id, st, a, i) { if (a.v.indexOf(i) < 0) a.v.push(i); if (a.v.length < 2) { G.save(); return; } opened(id, st); }
+const opened = (id, st) => cut('又過了三天', () => { if (G.step(id) !== st) return; G.finish(id, st); fl().luOp = 0; stage(3); walkTo(333.4, -1.6); toast('石板鋪完了，欄杆也立好了。橋頭已經站滿了人，就等你解開紅布。'); });
 
 // ═══════════════ 六、開橋：第一輛牛車、全村的人、一個孩子 ═══════════════
-const LIFE = XX.qzLife, CE = { on: 0, t: 0, A: [], said: 0 }, KID = [332, 300, 4.0], set = (a, u, l) => { const p = B.at(u, l); a.X = p.x; a.Y = p.y; a.Z = p.z; };
-const stand = (a, now) => { a.fk = CE.on && CE.t < 60 ? 1 : 0; void now; };
+const LIFE = XX.qzLife, CE = { on: 0, t: 0, A: [], said: 0 }, set = (a, u, l) => { const p = B.at(u, l); a.X = p.x; a.Y = p.y; a.Z = p.z; };
+const wait = () => B.shut() && !CE.on, stand = a => { a.fk = CE.on && CE.t < 60 || wait() ? 1 : 0; };      // 紅布還在：牛車、孩子、鄉親都等在橋頭
 const walk = (a, dt, u, l, dir, v) => { set(a, u, l); a.W = B.yawAt(u) + (dir < 0 ? -Math.PI / 2 : Math.PI / 2); a.mv = v > 0 ? 1 : 0; a.ph = (a.ph + v * dt / a.stride) % 1; };
-const CART = (a, now, dt) => { stand(a); if (!CE.on) return; const v = 1.55, t = Math.max(0, CE.t - 1.5), u = 331 - v * t; a.fk = u < 286 ? 0 : a.fk; walk(a, dt, u + a.q.du, .2 + a.q.dl, -1, CE.t > 1.5 ? v : 0); };
-const CHILD = (a, now, dt) => { stand(a); if (!CE.on) return; const t = Math.max(0, CE.t - 4), v = 2.6, u = Math.max(309, 333 - v * t); walk(a, dt, u, 2.35, -1, u > 309 && t > 0 ? v : 0); a.go = u > 309 && t > 0 ? 1 : 0; if (u <= 309) a.W += 1.2; };
+const CART = (a, now, dt) => { stand(a); if (!CE.on) { walk(a, dt, 337.4 + a.q.du, .2 + a.q.dl, -1, 0); return; } const v = 1.7, t = Math.max(0, CE.t - 1.5), u = 337.4 - v * t; a.fk = u < 286 ? 0 : a.fk; walk(a, dt, u + a.q.du, .2 + a.q.dl, -1, CE.t > 1.5 ? v : 0); };
+const CHILD = (a, now, dt) => { stand(a); if (!CE.on) { walk(a, dt, 333, 2.9, -1, 0); a.go = 0; return; } const t = Math.max(0, CE.t - 4), v = 2.6, u = Math.max(309, 333 - v * t); walk(a, dt, u, 2.35, -1, u > 309 && t > 0 ? v : 0); a.go = u > 309 && t > 0 ? 1 : 0; if (u <= 309) a.W += 1.2; };
 if (LIFE && LIFE.person && LIFE.fig) XX.onReady(() => {
   if (LIFE.err) return; const mk = (k, fn, q, o) => { const p = B.at(330, 0), a = LIFE.person(k, { fn, q, X: p.x, Y: p.y, Z: p.z, W: 0, fk: 0 }, o || {}); CE.A.push(a); return a; };
   { const a = mk('oxcart', CART, { du: 0, dl: 0 }); a.go = 1; const f = mk('farmer', CART, { du: -.6, dl: 1.35 }); f.go = 1; } mk('boy', CHILD, {}, { stand: ['kidjump'] });
   [['granny', 334.6, 4.6], ['wife2', 333.4, 5.0], ['farmer', 335.8, 4.4], ['lass', 332.4, 4.9], ['elder', 334.4, -4.7], ['labour', 333.2, -5.0], ['wife2', 335.6, -4.5], ['youth', 332.2, -4.9], ['boy', 336.6, 4.0], ['girl', 285.6, 3.4], ['merchant', 285.0, -3.4], ['farmer', 284.4, 2.8]].forEach(q => mk(q[0], stand, q)); for (const a of CE.A) if (a.q && a.q.length) { set(a, a.q[1], a.q[2]); a.W = Math.atan2(B.at(a.q[1] > 310 ? 326 : 292, 0).x - a.X, B.at(a.q[1] > 310 ? 326 : 292, 0).z - a.Z); }
 }, 'lu:folk');
+// 橋頭的紅布：一條紅綢橫在橋口，正中一個大花結；解開以後滑到地上
+const RIBM = B.at3(B.RIB.u, 0, B.deck(B.RIB.u)), RB = { t: -1, m: XX.rsite.mover({ x: RIBM[0], y: RIBM[1], z: RIBM[2], yaw: B.yawAt(B.RIB.u), r: 4.4, far: 90, solid: false, hide: true, build(b) {
+  const r = KP.rng(.41), red = [.86, .13, .10], Y = z => 1.12 - .30 * (1 - (z / 3.6) ** 2); for (const e of [-1, 1]) { b.mat(M.BARK, [1.05, .92, .78]); b.pole([0, -.3, e * 3.62], [0, 1.52, e * 3.62], .055, .045, 9, 2); b.mat(M.CLOTH, red).aux(0); b.lump(0, 1.16, e * 3.62, .11, .13, .11, 10, 7, .08, r); b.sheet((s, t) => [.07 + .03 * sin(t * 5 + s * 3), 1.12 - t * .62, e * 3.62 + (s - .5) * .20], 4, 7, .2, .6, (s, t) => t * .5); }
+  b.mat(M.CLOTH, red).aux(0); b.sheet((s, t) => { const z = -3.6 + 7.2 * s; return [.03 * sin(z * 5) * t + .02 * sin(z * 11 + t * 3), Y(z) - t * (.26 + .03 * sin(z * 3)), z]; }, 46, 4, 7.2, .3, 0);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; b.lump(.10, .80 + cos(a) * .17, sin(a) * .17, .07, .12, .12, 9, 6, .10, r); } b.lump(.15, .80, 0, .10, .11, .11, 10, 7, .06, r); for (const e of [-1, 1]) b.sheet((s, t) => [.10 + .03 * sin(t * 6 + e), .72 - t * .62, e * (.08 + t * .10) + (s - .5) * .16], 4, 8, .16, .62, (s, t) => t * .5); } }) };
+function ribbon(dt) { const m = RB.m; if (B.shut()) { RB.t = 0; m.hide = false; m.y = RIBM[1]; m.pit = 0; return; } if (RB.t < 0 || CE.on !== 1) { m.hide = true; RB.t = -1; return; } RB.t += dt; const k = clamp(RB.t / .9, 0, 1); m.y = RIBM[1] - 1.55 * k * k; m.roll = 0; if (k >= 1) { m.hide = true; RB.t = -1; } }
 const place = () => { for (const a of CE.A) if (a.q && a.q.length) { set(a, a.q[1], a.q[2]); } };
 const SAY = [[.4, '魯大娘清了清嗓子，半天只說出一句：「走吧，都走走看。」'], [3.2, '老黃牛在橋頭停了一下，低頭聞聞石板，然後穩穩地踏了上去。'], [8.5, '車輪壓過石板，咯噔、咯噔。車上的雞蛋，一個也沒破。'], [14, '一個孩子跑到橋中央，低頭看看自己的腳，忽然大叫：「奶奶！我的鞋子是乾的！」'], [18, '他奶奶站在橋頭，一邊笑，一邊拿袖子擦眼睛。']];
 G.kind('lu_open', {
-  nodes: (id, st, a) => CE.on ? [] : [{ key: 'o', p: B.at(332.2, 1.6), r: 3.6, label: '解開橋頭的紅布', act: () => { CE.on = 1; CE.t = 0; CE.said = 0; place(); tone(523, 523, .05, .3); tone(784, 784, .04, .5); try { XX.ui.banner('開橋', '官道又通了', 'gold'); } catch (e) { /* hud */ } return null; } }],
+  start: () => { CE.on = 0; if (fl().luOp) { fl().luOp = 0; B.sync(); } }, nodes: (id, st, a) => CE.on ? [] : [{ key: 'o', p: B.at(332.2, -.6), r: 3.6, label: '解開橋頭的紅布', act: () => { CE.on = 1; fl().luOp = 1; G.save(); B.sync(); CE.t = 0; CE.said = 0; place(); tone(523, 523, .05, .3); tone(784, 784, .04, .5); try { XX.ui.banner('開橋', '官道又通了', 'gold'); } catch (e) { /* hud */ } return null; } }],
   busy: () => CE.on === 1, stop: () => { if (CE.t < 20) CE.on = 0; }, target: () => (CE.on ? null : undefined),
   tick: (dt, id, st) => { if (!CE.on) return; while (CE.said < SAY.length && CE.t > SAY[CE.said][0]) toast(SAY[CE.said++][1]); if (CE.t > 20.5) G.finish(id, st); }
 });
-XX.reg('tick', dt => { turtle(dt); if (CE.on) { CE.t += dt; if (CE.t > 60) CE.on = 0; } if ((poll -= dt) > 0) return; poll = .7; const d = G.state.done.lu1, o = G.state.on.lu1; if (d && TUR.mode !== 3 && B.stage() >= 3) { TUR.mode = 3; TUR.t = 0; } else if (!d && (TUR.mode === 3 || TUR.mode === 1 && !o)) TUR.mode = 0; }, 'lu:tale'); let poll = 0;
+XX.reg('tick', dt => { turtle(dt); ribbon(dt); if (CE.on) { CE.t += dt; if (CE.t > 60) CE.on = 0; } if ((poll -= dt) > 0) return; poll = .7; const d = G.state.done.lu1, o = G.state.on.lu1; if (d && TUR.mode !== 3 && B.stage() >= 3) { TUR.mode = 3; TUR.t = 0; } else if (!d && (TUR.mode === 3 || TUR.mode === 1 && !o)) TUR.mode = 0; }, 'lu:tale'); let poll = 0;
 
 // ═══════════════ 七、人與支線 ═══════════════
 G.places.lubank = ['官道水塘', 338.6, 23.7]; G.places.lubridge = ['官道石橋', 336.0, 22.6];
@@ -133,4 +153,4 @@ side('lu1', '修橋鋪路', '青州人情', '2.1', '魯大娘', ['「慢點、�
   T('魯大娘', '給新橋起個名字', () => ['人群散了，魯大娘還站在橋上，一塊石板一塊石板地走過去，又走回來。', '「四十年前，我爹也想修這座橋。圖紙畫好了，人沒等到。」她把一張發黃的紙摺好，收進懷裡，「今天走上去，跟他圖上畫的一樣高。」', '「石碑我請人刻了，出過力的，一個不漏。」她指指橋頭那隻馱碑的石龜，「你的名字也在上面。就剩橋名空著。你來起。」'], '……', [
     ['「叫同渡橋吧。大家一起過去。」', '「同渡橋。」魯大娘念了兩遍，「好，有人味。」\n\n石匠當場開鑿。最後一筆落下的時候，塘心冒了一串泡泡，好像也有誰同意了。', { flag: { luName: '同渡橋' } }], ['「叫平安橋。走過去的人，都平平安安。」', '「平安橋。」魯大娘點點頭，「老人家最愛聽這兩個字。」\n\n石匠當場開鑿。最後一筆落下的時候，塘心冒了一串泡泡，好像也有誰同意了。', { flag: { luName: '平安橋' } }], ['「叫大娘橋。誰修的，就叫誰。」', '「不行不行！我臉皮薄！」魯大娘擺了半天手，回頭一看，石匠已經刻完「大」字了。\n\n她背過身去，用袖子抹了抹臉：「……風大。」', { flag: { luName: '大娘橋' } }]])
 ], { st: 180, exp: 20, coin: 60 }, { early: 't' });
-XX.luTale = { CE, TUR, WK, MATS, PILES, CARRY, cut: () => CUT, REST, BEAT };
+XX.luTale = { CE, TUR, WK, MATS, PILES, CARRY, RB, cut: () => CUT, REST, BEAT };

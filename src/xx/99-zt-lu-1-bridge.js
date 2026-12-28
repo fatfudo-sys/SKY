@@ -2,7 +2,8 @@
 //   水塘在官道上，u 296–322（平原座標 u 往西變小；世界 x = 1200 − u，z = 300 + v，y = −175 + h）。水面 h = 0，兩岸 h ≈ 3。
 //   階段 stage()：0 木板道　1 打樁　2 砌石　3 完工。只存在本機的存檔裡（state.fl.luSt、luName），不送網路：同一座世界裡，每個人走的是自己修到的那一座。
 //   高度：木板道與橋面都是 hAt 的一層（人群、導航、鏡頭、地圖都讀它）；欄杆、樁、石料堆另有碰撞（XX.solid 的可開關物體）。
-//   0–2 階段官道的折線暫時繞到木板道上（ROAD_MAIN.pts 就地改），行人、尋路、輿圖自然跟著走；完工後改回原線。
+//   0–2 階段官道的折線暫時繞到木板道上（ROAD_MAIN.pts 就地改），行人、尋路、輿圖自然跟著走；完工、開了橋才改回原線。
+//   完工但還沒開橋（SH）：橋頭攔著紅布，大家仍走木板道。開橋以後，已經在板子上的人走完那一段才換到石橋上（ease()），板子等玩家走遠才收。
 //   API XX.luBridge = { stage(), set(n), names, setText(), at(u, l) → {x, z, y}, deck(u), off(u), masons, lamps, sync() }；說明見 docs/modules/lu.md
 const XX = window.XX, K = XX && XX.qzKit, QG = XX && XX.qingming, G = XX && XX.saga; if (!K || !K.add || !K.parts || !QG || !QG.QM || !G) return;
 const { M, parts: P } = K, TC = P.TC, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -12,28 +13,31 @@ const O = QG.O, OX = O.x, OY = O.y, OZ = O.z, ROAD = QG.QM.ROADS[0][0], UA = 286
 const vr = u => 26 + 8 * sin((u - 70) / 45);
 const ax = u => { const d = 8 / 45 * cos((u - 70) / 45), n = 1 / hyp(1, d); return [n, d * n]; };
 const W = (u, l) => { const a = ax(u); return [OX - (u - a[1] * l), OZ + vr(u) + a[0] * l]; };
+const RIB = { u: 331.2 };      // 橋頭的紅布（模型與落下在 lu-2）
 const V3 = (u, l, y) => { const w = W(u, l); return [w[0], OY + y, w[1]]; };
 const yawAt = u => { const a = ax(u); return Math.atan2(-a[1], -a[0]); };          // 區域 +x 沿 u（往坊市），+z 朝南（l 負）
 const at = (b, u, l, y, fn, turn) => { const p = V3(u, l, y); b.push(p[0], p[1], p[2], yawAt(u) + (turn || 0)); fn(b); b.pop(); };
 const h0 = QG.h, gnd = (u, l) => { const w = W(u, l); return h0(OX - w[0], w[1] - OZ); };      // 原來的地面
 const deckY = u => { const t = (u - UA) / (UB - UA); return lerp(3.03, 3.22, t) + .86 * 4 * t * (1 - t); };
-const offAt = u => 7.2 * sst(337, 324, u) * sst(279, 291.5, u);                     // 木板道在官道北邊 7.2 公尺
+let ST = 0, SH = false, LG = false, ready = false;                                // 階段、橋好了還沒開、開了但板子上還有人
+const wood = () => ST < 3 || SH;
+const offM = u => 7.2 * sst(337, 324, u) * sst(279, 291.5, u), offAt = u => ST < 3 ? offM(u) : 7.2 * sst(343.5, 334.5, u) * sst(274, 282.5, u);      // 木板道在官道北邊 7.2 公尺；石橋蓋好以後，要繞過欄杆頭才轉過去
 const PLK = .42;                                                                   // 木板面高出水面
 
 // ═══════════════ 2. 高度：木板道、橋面 ═══════════════
-let ST = 0, ready = false;
+const LIP = 1.15, ramp = d => d < WLK ? PLK : PLK - (d - WLK) * LIP;                  // 板子兩側有護木與踏腳石：由水裡一步一步踩得上來
 const lift = (u, v, h) => {
   if (u < 278 || u > 338 || v < 4 || v > 40) return h; const a = ax(u), l = (v - vr(u)) * a[0];
   if (ST >= 2 && u > UA && u < UB && abs(l) < HO) h = max(h, deckY(u) - (ST < 3 ? .26 : 0));
-  if (ST < 3 && h < PLK && abs(l - offAt(u)) < WLK) h = PLK; return h;
+  if ((wood() || LG) && h < PLK) { const d = abs(l - offAt(u)); if (d < WLK + 1.1) h = max(h, ramp(d)); } return h;
 };
-const over = (x, z) => { const u = OX - x, v = z - OZ; if (u < 278 || u > 338 || v < 4 || v > 40) return false; const h = h0(u, v); return lift(u, v, h) > h + .001; };
+const over = (x, z) => { const u = OX - x, v = z - OZ; if (u < 278 || u > 338 || v < 4 || v > 40) return false; const h = h0(u, v); const y = lift(u, v, h); return y > h + .001 && y > -.02; };
 QG.h = (u, v) => lift(u, v, h0(u, v));
 { const g0 = hAt, g1 = function (x, z) { const h = g0(x, z); if (x < OX - 338 || x > OX - 278 || z < OZ + 4 || z > OZ + 40) return h; return lift(OX - x, z - OZ, h - OY) + OY; }; for (const k in g0) g1[k] = g0[k]; hAt = g1; }   // eslint-disable-line no-global-assign
 { const w0 = waterH; waterH = function (x, z) { return over(x, z) ? -1e3 : w0(x, z); }; for (const k in w0) waterH[k] = w0[k]; }   // eslint-disable-line no-global-assign
 
 // ═══════════════ 3. 模型 ═══════════════
-const g = { lu0: () => ST < 1, luD: () => ST < 3, luP: () => ST === 1 || ST === 2, lu1: () => ST === 1, luW: () => ST >= 2, lu2: () => ST === 2, lu3: () => ST >= 3 }; Object.assign(K.gate, g);
+const g = { lu0: () => ST < 1, luD: () => wood() || LG, luG: () => ST < 3, luC: () => ST < 2, luP: () => ST === 1 || ST === 2, lu1: () => ST === 1, luW: () => ST >= 2, lu2: () => ST === 2, lu3: () => ST >= 3 }; Object.assign(K.gate, g);
 const add = (u, l, grp, fn, o) => { const w = W(u, l); K.add(Object.assign({ x: w[0], z: w[1], k: 'lu', grp, solid: false, fn(b, lod) { if (lod < 3) fn(b, lod); } }, o)); };
 const LAMPS = [], lamp = (u, l, y, o) => { const p = V3(u, l, y); LAMPS.push(K.lamp(Object.assign({ x: p[0], y: p[1], z: p[2], R: 7.6, k: 0, h: .24, ck: 0, k1: 1.25 }, o))); };
 const BLU = [.78, .83, .84], WORN = [.90, .89, .83], WET = [.46, .52, .47], OLD = [.70, .73, .65];
@@ -141,28 +145,32 @@ add(NAMEROCK.u, NAMEROCK.l, 'lu3', (b, lod) => at(b, NAMEROCK.u, NAMEROCK.l, gnd
   for (let i = 0; i < L.length; i += 10) { const T = L.slice(i, i + 10), m = T[T.length >> 1]; K.add({ x: OX - m[0], z: OZ + m[1], k: 'lu', grp: 'lu3', solid: false, noSh: 1, fn(b, lod) { if (lod > 1) return; T.forEach((p, j) => { const r = P.rng(((i + j) * .173 + .05) % 1); for (const s of r() < .4 ? [-.42, .40] : [(r() - .5) * .3]) { const R = s ? .34 + r() * .1 : .46 + r() * .14, X = OX - p[0] + s * .8, Z = OZ + p[1] + s * .5 + (r() - .5) * .2, n = 8, a0 = r() * TAU, c = [], y = h0(OX - X, Z - OZ) + OY; b.mat(M.STONE, OLD, 1.02 + r() * .2).seed((r() * 255) | 0); for (let k = 0; k < n; k++) { const a = a0 + k / n * TAU, q = R * (.8 + r() * .35); c.push([X + cos(a) * q, Z + sin(a) * q]); } const Y = (q, d) => [q[0], h0(OX - q[0], q[1] - OZ) + OY + d, q[1]]; for (let k = 0; k < n; k++) { const a = c[k], e = c[(k + 1) % n], q = (w, f) => [lerp(X, w[0], f), lerp(Z, w[1], f)]; b.tri([X, y + .055, Z], Y(q(e, .86), .05), Y(q(a, .86), .05), 0, 0); b.face(Y(a, -.03), Y(e, -.03), Y(q(e, .86), .05), Y(q(a, .86), .05), 0, 0, 0, .7, 1); } } }); } }); } }
 
 // ---- 3e. 木板道（完工以前）----
-const pA = u => [u, offAt(u)];
 for (let q = 0; q < 4; q++) { const ua = 289 + q * 9.25, ub = ua + 9.25; add((ua + ub) / 2, 7.2, 'luD', (b, lod) => {
-  const r = P.rng(.17 + q * .19), G0 = (u, l) => gnd(u, l), wl = u => G0(u, offAt(u)) < .36;
+  const r = P.rng(.17 + q * .19), G0 = (u, l) => gnd(u, l), wl = u => G0(u, offM(u)) < .36;
   // 樁、橫木、縱木
-  for (let u = Math.ceil(ua / 2.3) * 2.3; u < ub; u += 2.3) { if (!wl(u)) continue; const o = offAt(u); for (const e of [-1, 1]) { const l = o + e * (1.38 + r() * .16), t = .30 + r() * .55, a = V3(u + (r() - .5) * .2, l + e * .12, -1.2), c = V3(u, l, t); b.mat(M.BARK, [1.05, .98, .88], .9 + r() * .2).seed((r() * 255) | 0); if (lod === 2) b.beam(a, c, .16, .16); else b.pole(a, c, .085, .07, lod ? 5 : 8, 2); if (!lod) { b.mat(M.STRAW, [.85, .74, .52]); b.pole(V3(u, l, .20), V3(u, l, .30), .10, .10, 7, 0); } } b.mat(M.BARK, [.92, .86, .78]); b.pole(V3(u, o - 1.75, .21), V3(u, o + 1.75, .23), .075, .06, lod ? 5 : 8, 3); }
-  if (lod < 2) for (const e of [-1.05, 0, 1.05]) for (let u = ua; u < ub; u += 2.3) if (wl(u) || wl(u + 2.3)) { b.mat(M.BARK, [.90, .82, .72]); b.pole(V3(u - .15, offAt(u) + e, .30), V3(u + 2.45, offAt(u + 2.3) + e + (r() - .5) * .1, .30), .065, .055, lod ? 4 : 7, 3); }
+  for (let u = Math.ceil(ua / 2.3) * 2.3; u < ub; u += 2.3) { if (!wl(u)) continue; const o = offM(u); for (const e of [-1, 1]) { const l = o + e * (1.38 + r() * .16), t = .30 + r() * .55, a = V3(u + (r() - .5) * .2, l + e * .12, -1.2), c = V3(u, l, t); b.mat(M.BARK, [1.05, .98, .88], .9 + r() * .2).seed((r() * 255) | 0); if (lod === 2) b.beam(a, c, .16, .16); else b.pole(a, c, .085, .07, lod ? 5 : 8, 2); if (!lod) { b.mat(M.STRAW, [.85, .74, .52]); b.pole(V3(u, l, .20), V3(u, l, .30), .10, .10, 7, 0); } } b.mat(M.BARK, [.92, .86, .78]); b.pole(V3(u, o - 1.75, .21), V3(u, o + 1.75, .23), .075, .06, lod ? 5 : 8, 3); }
+  if (lod < 2) for (const e of [-1.05, 0, 1.05]) for (let u = ua; u < ub; u += 2.3) if (wl(u) || wl(u + 2.3)) { b.mat(M.BARK, [.90, .82, .72]); b.pole(V3(u - .15, offM(u) + e, .30), V3(u + 2.45, offM(u + 2.3) + e + (r() - .5) * .1, .30), .065, .055, lod ? 4 : 7, 3); }
   // 板：長短、顏色都不齊；有兩處補過
-  let u = ua; while (u < ub) { const w = .24 + r() * .12, m = u + w / 2, o = offAt(m), g1 = G0(m, o), k = r(); u += w + .015 + (r() < .12 ? .05 : 0); if (g1 > 1.15) continue; const bank = g1 > .34, fresh = r() < .10, len = (bank ? 1.5 : 1.62) + r() * .24, sh = (r() - .5) * .22, sk = (r() - .5) * .10, y = l => bank ? max(G0(m, l) + .045, PLK) : PLK + (k - .5) * .02;
+  let u = ua; while (u < ub) { const w = .24 + r() * .12, m = u + w / 2, o = offM(m), g1 = G0(m, o), k = r(); u += w + .015 + (r() < .12 ? .05 : 0); if (g1 > 1.15) continue; const bank = g1 > .34, fresh = r() < .10, len = (bank ? 1.5 : 1.62) + r() * .24, sh = (r() - .5) * .22, sk = (r() - .5) * .10, y = l => bank ? max(G0(m, l) + .045, PLK) : PLK + (k - .5) * .02;
     if (bank && r() < .22) continue; b.mat(bank ? M.BARK : M.PLANK, fresh ? [1.35, 1.18, .92] : [.92, .86, .78], .80 + r() * .34).seed((r() * 255) | 0); const A = V3(m - sk, o - len + sh, y(o - len) - .035), B = V3(m + sk, o + len + sh, y(o + len) - .035); if (bank && lod < 2) b.pole(A, B, .10, .085, lod ? 5 : 8, 3); else b.beam(A, B, w, .06, { ch: .008 }); }
+  // 兩側的護木與踏腳石：掉進水裡的人踩得上來
+  if (lod < 2) for (const e of [-1, 1]) { for (let u = ua; u < ub - .1; u += 3.1) { const v = min(u + 3.0, ub); if (!wl(u) || !wl(v)) continue; const d = WLK + .26; b.mat(M.BARK, [1.0, .92, .80], .85 + r() * .2); b.pole(V3(u, offM(u) + e * d, .10), V3(v, offM(v) + e * (d + (r() - .5) * .06), .08), .12, .10, lod ? 5 : 9, 3); }
+    for (let k = 0; k < 3; k++) { const u = ua + 1.4 + k * 3.1 + r() * .7; if (!wl(u) || u > ub) continue; const p = V3(u, offM(u) + e * (WLK + .62), -.24); b.mat(M.STONE, [.80, .84, .74], .92 + r() * .16).seed((r() * 255) | 0); b.lump(p[0], p[1], p[2], .42 + r() * .10, .30, .30 + r() * .06, lod ? 7 : 12, lod ? 4 : 7, .10, r); } }
   // 一邊有繩：繫著破布，提醒夜裡過路的人
-  let pv = null; for (let v = Math.ceil(ua / 4.6) * 4.6 - 4.6; v < ub + 4.6; v += 4.6) { const q1 = v > 292 && v < 322, o = offAt(v) + 1.72, h = .42 + .95 + P.hash(v * 3, 7) * .2; if (q1 && v >= ua && v < ub) { b.mat(M.BARK, [1, .92, .8]); b.pole(V3(v, o + .06, -1.0), V3(v, o, h + .08), .05, .04, lod ? 4 : 7, 2); } if (q1 && pv && lod < 2 && v > ua - .1 && v < ub + 4.5 && pv[0] >= ua - .1) { b.mat(M.STRAW, [.92, .80, .58]); let a = V3(pv[0], pv[1], pv[2]); for (let j = 1; j <= 6; j++) { const t = j / 6, c = V3(lerp(pv[0], v, t), lerp(pv[1], o, t), lerp(pv[2], h, t) - .22 * 4 * t * (1 - t)); b.pole(a, c, .013, .013, 4, 0); a = c; } if (!lod) { const c = V3((pv[0] + v) / 2, (pv[1] + o) / 2, (pv[2] + h) / 2 - .22); b.mat(M.CLOTH, [.70, .30, .22]).aux(0); b.sheet((s, t) => [c[0] + (s - .5) * .10 + .02 * sin(t * 5), c[1] - t * .34, c[2] + .02 * sin(s * 4)], 2, 4, .1, .34, (s, t) => t * .6); } } pv = q1 ? [v, o, h] : null; }
+  let pv = null; for (let v = Math.ceil(ua / 4.6) * 4.6 - 4.6; v < ub + 4.6; v += 4.6) { const q1 = v > 292 && v < 322, o = offM(v) + 1.72, h = .42 + .95 + P.hash(v * 3, 7) * .2; if (q1 && v >= ua && v < ub) { b.mat(M.BARK, [1, .92, .8]); b.pole(V3(v, o + .06, -1.0), V3(v, o, h + .08), .05, .04, lod ? 4 : 7, 2); } if (q1 && pv && lod < 2 && v > ua - .1 && v < ub + 4.5 && pv[0] >= ua - .1) { b.mat(M.STRAW, [.92, .80, .58]); let a = V3(pv[0], pv[1], pv[2]); for (let j = 1; j <= 6; j++) { const t = j / 6, c = V3(lerp(pv[0], v, t), lerp(pv[1], o, t), lerp(pv[2], h, t) - .22 * 4 * t * (1 - t)); b.pole(a, c, .013, .013, 4, 0); a = c; } if (!lod) { const c = V3((pv[0] + v) / 2, (pv[1] + o) / 2, (pv[2] + h) / 2 - .22); b.mat(M.CLOTH, [.70, .30, .22]).aux(0); b.sheet((s, t) => [c[0] + (s - .5) * .10 + .02 * sin(t * 5), c[1] - t * .34, c[2] + .02 * sin(s * 4)], 2, 4, .1, .34, (s, t) => t * .6); } } pv = q1 ? [v, o, h] : null; }
 }); }
 
 // ---- 3f. 修橋以前：陷在泥裡的車、水裡的舊橋石、攔路的繩 ----
 add(292.6, -1.0, 'lu0', (b, lod) => { const r = P.rng(.41), s = (u, l, w, h, d, y, ro, k) => at(b, u, l, y, b => { b.push(0, 0, 0, 0, ro * .5, ro); b.mat(M.ASHLAR, OLD, k || .92).aux(1); b.box(0, 0, 0, w, h, d, { ch: .05, skip: 0 }); b.pop(); }, r() * 1.2 - .6);
   s(303.2, -1.6, 1.5, .8, .9, -.5, .16); s(305.0, .6, 1.2, .7, .8, -.45, -.22); s(304.4, 2.0, .9, .6, .7, -.42, .3, .8); s(313.4, -2.2, 1.6, .9, .9, -.55, -.12); s(314.6, .3, 1.1, .7, .8, -.42, .2); s(312.6, 1.7, 1.3, .5, .8, -.40, -.3, .8); s(309.4, -.4, 2.1, .32, .7, -.36, .10, .84); for (let k = 0; k < 5; k++) s(301 + k * 3.4, -3.4 + r() * 1.5, .5 + r() * .4, .4, .5, -.45, r() - .5, .8); }, {});
 add(294.4, -1.6, 'lu0', (b, lod) => at(b, 294.6, -1.5, gnd(294.6, -1.5) + .10, b => { b.push(0, .30, 0, .5, .10, .30); b.mat(M.PLANK, TC.mid, .9); b.box(0, 0, 0, 1.9, .07, 1.15, { ch: .01, skip: 0 }); for (const e of [-1, 1]) { b.box(0, .05, e * .56, 1.9, .32, .05, { ch: .01, skip: 0 }); b.mat(M.WOOD, TC.mid); b.beam([-.9, -.02, e * .48], [2.5, -.05, e * .42], .08, .09, { ch: .01 }); b.mat(M.PLANK, TC.mid, .9); } const wh = (x, y, z, t) => { b.push(x, y, z, 0, t); const n = lod ? 10 : 20; b.mat(M.WOOD, TC.dark); let p = null; for (let k = 0; k <= n; k++) { const a = k / n * TAU, c = [cos(a) * .52, sin(a) * .52, 0]; if (p) b.beam(p, c, .07, .08, { noCap: 1, up: [0, 0, 1] }); p = c; } b.pole([0, 0, -.12], [0, 0, .12], .085, .085, lod ? 6 : 10, 3); for (let k = 0; k < 10; k++) { if (k === 3) continue; const a = k / 10 * TAU; b.pole([cos(a) * .08, sin(a) * .08, 0], [cos(a) * .50, sin(a) * .50, 0], .022, .02, 4, 0); } b.pop(); }; wh(-.2, -.02, .70, 0); wh(.5, -.10, -1.35, 1.35); b.pop(); b.mat(M.CLOTH, [.80, .74, .58]).aux(0); for (const [x, z] of [[.9, 1.2], [1.35, .75]]) b.lump(x, .12, z, .36, .20, .26, lod ? 7 : 12, lod ? 5 : 8, .06, P.rng(x % 1)); }));
-for (const u of [290.4, 327.6]) add(u, 0, u > 300 ? 'luD' : 'lu0', (b, lod) => { const n = 5, h = i => gnd(u, -3.2 + i * 1.6); for (let i = 0; i < n; i++) { const l = -3.2 + i * 1.6, y = h(i); b.mat(M.BARK, [1.05, .95, .82]); b.pole(V3(u, l, y - .4), V3(u + .05, l, y + .92 + (i % 2) * .08), .05, .042, lod ? 5 : 8, 2); if (i && lod < 2) { const l0 = l - 1.6, y0 = h(i - 1); b.mat(M.STRAW, [.95, .82, .6]); let p = V3(u, l0, y0 + .82); for (let k = 1; k <= 5; k++) { const t = k / 5, c = V3(u, lerp(l0, l, t), lerp(y0, y, t) + .82 - .5 * t * (1 - t)); b.pole(p, c, .014, .014, 4, 0); p = c; } b.mat(M.CLOTH, [.74, .30, .20]).aux(0); const c = V3(u, l - .8, (y0 + y) / 2 + .69); b.sheet((s, t) => [c[0] + .01, c[1] - t * .28, c[2] + (s - .5) * .11], 2, 3, .1, .3, (s, t) => t * .5); } } });
+// 路口的攔繩：西岸擋滿，東岸南邊留一個口（從水裡爬上來的人走得出去）。鋪石板的時候要上橋，就拆了
+const SHUT = [[290.4, -3.2], [327.6, -1.0]];
+for (const [u, lo] of SHUT) add(u, 0, 'luC', (b, lod) => { const n = lo < -2 ? 5 : 4, dl = (3.3 - lo) / (n - 1), h = i => gnd(u, lo + i * dl); for (let i = 0; i < n; i++) { const l = lo + i * dl, y = h(i); b.mat(M.BARK, [1.05, .95, .82]); b.pole(V3(u, l, y - .4), V3(u + .05, l, y + .92 + (i % 2) * .08), .05, .042, lod ? 5 : 8, 2); if (i && lod < 2) { const l0 = l - dl, y0 = h(i - 1); b.mat(M.STRAW, [.95, .82, .6]); let p = V3(u, l0, y0 + .82); for (let k = 1; k <= 5; k++) { const t = k / 5, c = V3(u, lerp(l0, l, t), lerp(y0, y, t) + .82 - .5 * t * (1 - t)); b.pole(p, c, .014, .014, 4, 0); p = c; } b.mat(M.CLOTH, [.74, .30, .20]).aux(0); const c = V3(u, l - .8, (y0 + y) / 2 + .69); b.sheet((s, t) => [c[0] + .01, c[1] - t * .28, c[2] + (s - .5) * .11], 2, 3, .1, .3, (s, t) => t * .5); } } });
 
 // 東岸的繩欄：從路口的攔繩一路接到木板道的南緣，把人引上板子（也擋著人與尋路，不往淺水裡抄近路）
-const GUARD = [[327.6, 3.3]]; for (let u = 325.4; u > 312; u -= 2.2) GUARD.push([u, offAt(u) - 1.95]);
-add(320, 4.5, 'luD', (b, lod) => { let q = null; GUARD.forEach(([u, l], i) => { const y = max(gnd(u, l), -.3), t = max(y, .1) + .95 + (i % 2) * .06; b.mat(M.BARK, [1.05, .95, .82]); b.pole(V3(u, l, y - .5), V3(u + .04, l, t), .05, .04, lod ? 5 : 8, 2); if (q && lod < 2) { let p = q; for (let k = 1; k <= 5; k++) { const f = k / 5, c = V3(lerp(q.u, u, f), lerp(q.l, l, f), lerp(q.t, t, f) - .10 - .4 * f * (1 - f)); if (k > 1) { b.mat(M.STRAW, [.95, .82, .6]); b.pole(p, c, .014, .014, 4, 0); } else { b.mat(M.STRAW, [.95, .82, .6]); b.pole(V3(q.u, q.l, q.t - .10), c, .014, .014, 4, 0); } p = c; } if (i % 2) { const c = V3((q.u + u) / 2, (q.l + l) / 2, (q.t + t) / 2 - .2); b.mat(M.CLOTH, [.70, .30, .22]).aux(0); b.sheet((s, t) => [c[0] + (s - .5) * .11, c[1] - t * .3, c[2] + .02 * sin(t * 5)], 2, 3, .1, .3, (s, t) => t * .5); } } q = { u, l, t }; }); });
+const GUARD = [[327.6, 3.3]], GUARDW = [[290.4, 3.3]]; for (let u = 325.4; u > 312; u -= 2.2) GUARD.push([u, offM(u) - 1.95]); for (let u = 292.2; u < 301; u += 2.2) GUARDW.push([u, offM(u) - 1.95]);      // 西岸也有一道，城裡來的人一樣看得到該往哪裡走
+for (const [gu, GUARD_] of [[320, GUARD], [296, GUARDW]]) add(gu, 4.5, 'luG', (b, lod) => { let q = null; GUARD_.forEach(([u, l], i) => { const y = max(gnd(u, l), -.3), t = max(y, .1) + .95 + (i % 2) * .06; b.mat(M.BARK, [1.05, .95, .82]); b.pole(V3(u, l, y - .5), V3(u + .04, l, t), .05, .04, lod ? 5 : 8, 2); if (q && lod < 2) { let p = q; for (let k = 1; k <= 5; k++) { const f = k / 5, c = V3(lerp(q.u, u, f), lerp(q.l, l, f), lerp(q.t, t, f) - .10 - .4 * f * (1 - f)); if (k > 1) { b.mat(M.STRAW, [.95, .82, .6]); b.pole(p, c, .014, .014, 4, 0); } else { b.mat(M.STRAW, [.95, .82, .6]); b.pole(V3(q.u, q.l, q.t - .10), c, .014, .014, 4, 0); } p = c; } if (i % 2) { const c = V3((q.u + u) / 2, (q.l + l) / 2, (q.t + t) / 2 - .2); b.mat(M.CLOTH, [.70, .30, .22]).aux(0); b.sheet((s, t) => [c[0] + (s - .5) * .11, c[1] - t * .3, c[2] + .02 * sin(t * 5)], 2, 3, .1, .3, (s, t) => t * .5); } } q = { u, l, t }; }); });
 
 // ---- 3g. 第一階段：木樁、基石、打樁架、施工的走道 ----
 const PROW = [ABUT[0], PIER[0], PIER[1], ABUT[1]];
@@ -205,7 +213,8 @@ function bodies() {
   mk(g.lu1, 'lu:piles', b => { for (const p of PROW) at(b, p, 0, -1.4, b => b.box(0, 0, 0, 1.6, 2.6, 8.6, {})); at(b, 309, 3.9, .2, b => b.box(0, 0, 0, 22, .85, 1.7, { skip: 0 })); });
   mk(g.lu2, 'lu:slabs', b => { for (const [u, l, k] of [[320.8, 2.7, .7], [298.4, -2.7, .7]]) bx(b, u, l, u > 310 ? 2.2 : 1.0, k, 1.25, deckY(u) - .26); });
   mk(g.luP, 'lu:yard', b => { bx(b, 335.8, 13.2, 2.5, .95, 1.3); bx(b, 332.6, 13.8, 2.5, .65, 1.3); bx(b, 343.6, 7.4, 4.2, .75, 1.6, null, .1); for (const [u, l] of BENCH) bx(b, u, l, .95, .58, .62); at(b, YARD.u, YARD.l + 3.4, gnd(YARD.u, YARD.l + 3.4) - .3, b => { b.box(1.0, 0, .5, 1.7, 1.06, .8, {}); for (const x of [-2.1, 2.1]) for (const z of [-1.3, 1.3]) b.box(x, 0, z, .12, 2.6, .12, {}); }); });
-  mk(g.luD, 'lu:guard', b => { const seg = (a, c) => { const n = Math.ceil(hyp(a[0] - c[0], a[1] - c[1]) / .8); for (let i = 0; i <= n; i++) { const u = lerp(a[0], c[0], i / n), l = lerp(a[1], c[1], i / n), y = max(gnd(u, l), -.3); at(b, u, l, y - .4, b => b.box(0, 0, 0, .85, 1.5, .16, {}), a[0] === c[0] ? PI / 2 : 0); } }; for (let i = 1; i < GUARD.length; i++) seg(GUARD[i - 1], GUARD[i]); seg([327.6, -3.2], [327.6, 3.3]); });
+  for (const [on, k] of [[g.luG, 0], [g.luC, 1]]) mk(on, 'lu:guard' + k, b => { const seg = (a, c) => { const n = Math.ceil(hyp(a[0] - c[0], a[1] - c[1]) / .8); for (let i = 0; i <= n; i++) { const u = lerp(a[0], c[0], i / n), l = lerp(a[1], c[1], i / n), y = max(gnd(u, l), -.3); at(b, u, l, y - .4, b => b.box(0, 0, 0, .85, 1.5, .16, {}), a[0] === c[0] ? PI / 2 : 0); } }; if (k) for (const [u, lo] of SHUT) seg([u, lo], [u, 3.3]); else for (const L of [GUARD, GUARDW]) for (let i = 1; i < L.length; i++) seg(L[i - 1], L[i]); });
+  mk(() => SH, 'lu:ribbon', b => bx(b, RIB.u, 0, .16, 1.1, 7.5));
   mk(g.lu0, 'lu:wreck', b => { bx(b, 294.6, -1.5, 2.0, .9, 1.4, null, .5); bx(b, 340.4, 5.6, 2.4, .32, 1.3); });
 }
 
@@ -238,24 +247,40 @@ function setText() {
 
 // ═══════════════ 7. 換階段：路線、導航、地圖、燈 ═══════════════
 const PTS0 = ROAD.pts.map(p => p.slice()), relen = () => { const p = ROAD.pts, c = ROAD.cum; let s = 0; for (let i = 0; i < p.length; i++) { if (i) s += hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); c[i] = s; } ROAD.len = s; };
+const AG = () => LIFE && LIFE.agents || [], idx = u => { let b = 0, d = 1e9; PTS0.forEach((q, i) => { const e = abs(q[0] - u); if (e < d) { d = e; b = i; } }); return ROAD.cum[b]; };
+const CARTR = Object.create(ROAD); CARTR.wet = [];      // 牛車走的官道：同一條折線，橋開以前到水塘就掉頭（板子窄，載了貨過不去）
+let WOODR = null, CARTS = null;                         // 開橋時還在板子上的人，沿原來的線走完
 function route() {
-  const wood = ST < 3; ROAD.pts.forEach((p, i) => { const q = PTS0[i]; if (q[0] < 276 || q[0] > 340) return; const l = wood ? offAt(q[0]) : 0, a = ax(q[0]); p[0] = q[0] - a[1] * l; p[1] = q[1] + a[0] * l; }); relen(); ROAD.wet = [];
+  const w = wood(); ROAD.pts.forEach((p, i) => { const q = PTS0[i]; if (q[0] < 270 || q[0] > 346) return; const l = w ? offAt(q[0]) : 0, a = ax(q[0]); p[0] = q[0] - a[1] * l; p[1] = q[1] + a[0] * l; }); relen(); ROAD.wet = []; { const a = idx(350), c = idx(276); const s0 = min(a, c), s1 = max(a, c); CARTR.wet = w ? [[s0, s1]] : []; if (w) for (const o of CARTS || []) if (!o.lead) { const s = ((o.s % ROAD.len) + ROAD.len) % ROAD.len; if (s > s0 - 1 && s < s1 + 1) o.s = s - s0 < s1 - s ? s0 - 2 - o.seed * 20 : s1 + 2 + o.seed * 20; } }
   // 木板道只有三公尺寬：走到那裡，並排的人靠攏
-  if (wood) { const s = u => { let b = 0, d = 1e9; PTS0.forEach((q, i) => { const e = abs(q[0] - u); if (e < d) { d = e; b = i; } }); return ROAD.cum[b]; }, s0 = s(326), s1 = s(289); ROAD.nar = x => { x = ((x % ROAD.len) + ROAD.len) % ROAD.len; return 1 - .62 * sst(s0 - 9, s0, x) * sst(s1 + 9, s1, x); }; } else ROAD.nar = null;
+  if (w) { const s0 = idx(326), s1 = idx(289), a = min(s0, s1), c = max(s0, s1); ROAD.nar = x => { x = ((x % ROAD.len) + ROAD.len) % ROAD.len; return 1 - .62 * sst(a - 9, a, x) * sst(c + 9, c, x); }; } else ROAD.nar = null;
 }
+function carts() { if (!CARTS) { CARTS = AG().filter(a => a.P === ROAD && (a.key === 'oxcart' || a.lead && a.lead.key === 'oxcart')); for (const a of CARTS) { a.P = CARTR; a.lat0 = a.lat * a.dir; } } return CARTS; }
+// 開橋：不在水塘這一段的人直接換到原線；還在板子上的人留在舊線，走出去才換
+function open() { const W0 = WOODR = Object.create(ROAD); W0.pts = ROAD.pts.map(p => p.slice()); W0.cum = ROAD.cum.slice(); W0.len = ROAD.len; W0.nar = ROAD.nar; W0.wet = []; for (const a of AG()) if (a.P === ROAD) a.P = W0; LG = true; SH = false; }
+function ease() {
+  let n = 0; if (WOODR) { const c = WOODR.cum, m = ROAD.cum; for (const a of AG()) { if (a.P !== WOODR) continue; const s = ((a.s % WOODR.len) + WOODR.len) % WOODR.len; let k = 0; while (k < c.length - 2 && c[k + 1] <= s) k++; const u = WOODR.pts[k][0]; if (u > 268 && u < 348) { n++; continue; } a.s = m[k] + (s - c[k]) / (c[k + 1] - c[k] || 1) * (m[k + 1] - m[k]); a.P = ROAD; } if (!n) WOODR = null; }
+  if (LG && !WOODR) { const p = S.player, q = W(309, 0); if (hyp(p.x - q[0], p.z - q[1]) > 75) { LG = false; regraph(); } }
+}
+const regraph = () => { try { XX.nav && XX.nav.clear && XX.nav.clear(); XX.nav && XX.nav.regraph && XX.nav.regraph(); } catch (e) { /* 尋路還沒起來 */ } };
 function apply(n, quiet) {
-  const old = ST; ST = n; route(); for (const o of LAMPS) o.k = n >= 3 ? o.k1 : 0; setText();
-  try { XX.nav && XX.nav.clear && XX.nav.clear(); XX.nav && XX.nav.regraph && XX.nav.regraph(); } catch (e) { /* 尋路還沒起來 */ }
-  if (!quiet || old !== n) try { if (XX.hud && XX.hud.rebuildMap) XX.hud.rebuildMap(); } catch (e) { /* 地圖還沒畫過 */ }
+  const old = ST, sh = shutNow(n), op = SH && !sh && n >= 3; if (!op && WOODR) { for (const a of AG()) if (a.P === WOODR) a.P = ROAD; WOODR = null; } LG = false; ST = n; if (op) open(); else SH = sh; route(); for (const o of LAMPS) o.k = n >= 3 ? o.k1 : 0; setText();
+  regraph();
+  if (!quiet || old !== n || op) try { if (XX.hud && XX.hud.rebuildMap) XX.hud.rebuildMap(); } catch (e) { /* 地圖還沒畫過 */ }
   const p = S.player; if (p && QG.inPlain(p.x, p.z) && p.y < OY + 60) { const h = hAt(p.x, p.z); if (over(p.x, p.z) && p.y < h && p.y > h - 6) { p.y = h; p.vy = 0; } }
   for (const o of MAS) o.lt = 0; if (old !== n) { if (XX.EVENTS && XX.EVENTS.indexOf('luStage') < 0) XX.EVENTS.push('luStage'); XX.emit('luStage', n, old); };
 }
 const want = () => { const z = G.state; return z && z.fl ? clamp((z.done && z.done.lu1 ? 3 : z.fl.luSt) | 0, 0, 3) : 0; };
+// 〈修橋鋪路〉走到「開橋」那一步、紅布還沒解開
+const shutNow = n => { const z = G.state, a = z && z.on && z.on.lu1; return n >= 3 && !!a && a.s === 7 && !(z.fl && z.fl.luOp) && !(z.done && z.done.lu1); };
 let chk = 0; const settled = () => QG.prepared && K.on && (!LIFE || LIFE.err || LIFE.agents.length > 40);
-function sync() { if (!settled()) return false; const n = want(); if (!ready) { ready = true; bodies(); apply(n, n === 0); return true; } if (n !== ST) apply(n); else if (n >= 3) setText(); return true; }
-XX.reg('tick', dt => { if ((chk -= dt) > 0) return; chk = .5; sync(); }, 'luBridge');
+function sync() { if (!settled()) return false; const n = want(); if (!ready) { ready = true; carts(); bodies(); apply(n, n === 0); return true; } if (n !== ST || SH !== shutNow(n)) apply(n); else if (n >= 3) setText(); return true; }
+XX.reg('tick', dt => { if ((chk -= dt) > 0) return; chk = .5; sync(); ease(); }, 'luBridge');
+XX.reg('tick', dt => { if (CARTS) for (const a of CARTS) a.lat += (a.lat0 * a.dir - a.lat) * min(1, dt * .8); }, 'lu:carts');      // 掉頭以後換到另一邊走
+// 自動尋路不走進水塘：板道、石橋都在旁邊
+if (XX.nav) XX.nav.shun = (x, z) => { const u = OX - x, v = z - OZ; return ready && u > 284 && u < 332 && v > 2 && v < 44; };
 
 // 輿圖：板道是細細一道木橋，完工後是一座石拱橋
-{ const I = XX.mapInk; if (I && I.facts) { const f0 = I.facts; I.facts = function (id, E) { const a = f0.apply(this, arguments); if (a && a.build && (id === 'plain' || id === 'region')) { const c = ST >= 3 ? [W(UA + 6, 0), W(UB - 8, 0), 7.6, 2.6] : [W(296.5, offAt(296.5)), W(316, offAt(316)), 3.4, .5]; a.build.push({ k: 'bridge', a: c[0], b: c[1], w: c[2], arch: c[3] }); const L = []; for (let u = 338; u >= 278; u -= 4) L.push(W(u, ST >= 3 ? 0 : offAt(u))); a.roads.push({ p: L, w: ST >= 3 ? 7 : 3.6, m: 0, br: 1 }); } return a; }; } }
+{ const I = XX.mapInk; if (I && I.facts) { const f0 = I.facts; I.facts = function (id, E) { const a = f0.apply(this, arguments); if (a && a.build && (id === 'plain' || id === 'region')) { const c = !wood() ? [W(UA + 6, 0), W(UB - 8, 0), 7.6, 2.6] : [W(296.5, offAt(296.5)), W(316, offAt(316)), 3.4, .5]; a.build.push({ k: 'bridge', a: c[0], b: c[1], w: c[2], arch: c[3] }); const L = []; for (let u = 338; u >= 278; u -= 4) L.push(W(u, wood() ? offAt(u) : 0)); a.roads.push({ p: L, w: wood() ? 3.6 : 7, m: 0, br: 1 }); } return a; }; } }
 
-XX.luBridge = { stage: () => ST, set(n) { G.state.fl.luSt = n; if (!settled()) return; if (!ready) sync(); else apply(clamp(n | 0, 0, 3)); }, names: () => me(), setText, at: (u, l, y) => { const w = W(u, l || 0); return { x: w[0], z: w[1], y: y == null ? hAt(w[0], w[1]) : OY + y }; }, local: (x, z) => { const u = OX - x, v = z - OZ, a = ax(u), l = (v - vr(u)) * a[0]; return [u + a[1] * l, l]; }, deck: deckY, off: offAt, ground: gnd, yawAt, masons: MAS, lamps: LAMPS, sync, ready: () => ready, at3: V3, UA, UB, STELE };
+XX.luBridge = { stage: () => ST, shut: () => SH, linger: () => LG, carts, RIB, set(n) { G.state.fl.luSt = n; if (!settled()) return; if (!ready) sync(); else apply(clamp(n | 0, 0, 3)); }, names: () => me(), setText, at: (u, l, y) => { const w = W(u, l || 0); return { x: w[0], z: w[1], y: y == null ? hAt(w[0], w[1]) : OY + y }; }, local: (x, z) => { const u = OX - x, v = z - OZ, a = ax(u), l = (v - vr(u)) * a[0]; return [u + a[1] * l, l]; }, deck: deckY, off: offAt, ground: gnd, yawAt, masons: MAS, lamps: LAMPS, sync, ready: () => ready, at3: V3, UA, UB, STELE };
