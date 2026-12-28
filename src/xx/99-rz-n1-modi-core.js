@@ -17,8 +17,8 @@ const MD = XX.modi = {
 
 // ================= 登記 =================
 // 掛鉤：build 蓋東西（整層載入時一次）、enter 進到這層、leave、tick(dt, run)、draw / drawFx / shadow 自己畫的東西、wake(組) 一組醒了、clear(組) 一組清空、
-//       wave(組, 第幾波)、spawn(e, 組) 每隻敵人生出來、bossUp(e)、bossDown(e)、rest(燈)、fall(run) 掉下去、dif(難度)、unload。同一個掛鉤可以有好幾個，照登記的先後叫
-const HOOKS = MD.HOOKS = ['build', 'enter', 'leave', 'tick', 'draw', 'drawFx', 'shadow', 'wake', 'clear', 'wave', 'spawn', 'bossUp', 'bossDown', 'rest', 'fall', 'dif', 'unload'];
+//       wave(組, 第幾波)、spawn(e, 組) 每隻敵人生出來、bossUp(e)、bossDown(e)、rest(燈)、fall(run, 原因)、unload。同一個掛鉤可以有好幾個，照登記的先後叫
+const HOOKS = MD.HOOKS = ['build', 'enter', 'leave', 'tick', 'draw', 'drawFx', 'shadow', 'wake', 'clear', 'wave', 'spawn', 'bossUp', 'bossDown', 'rest', 'fall', 'unload'];
 MD.dungeon = (id, d) => { const D = MD.duns[id] || (MD.duns[id] = { id, floors: [], name: id }); if (d) { if (d.save && D.save) d = Object.assign({}, d); Object.assign(D, d); } return D; };
 MD.floor = (dun, f, part) => {
   const D = MD.dungeon(dun); let F = D.floors[f]; if (!F) { F = D.floors[f] = { dun: D, f, name: '第' + f + '層', H: {}, groups: [], doors: [], lamps: [], marks: {} }; for (const h of HOOKS) F.H[h] = []; }
