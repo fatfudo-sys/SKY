@@ -1,5 +1,7 @@
 # 第四章《千梯問道》與外掛步驟（`XX.saga.kind`）
 
+故事與答案：`docs/STORY_CH4.md`。
+
 測試：`node tools/test-wei.mjs [--file built.html] [--only number,old,chain,ext,fight,ember,words,reload] [--shots --out DIR]`。慢的機器加 `LOOK_PATIENCE=6`。
 
 - `node tools/sim-spy.mjs`：不開瀏覽器，兩三秒。證明「誰的手」只有一種答案、沒有死路。**改了證物、答案或規則就要跑。**
@@ -93,7 +95,7 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 `o { room, label?, spots:[{ name, text, x, z, r? }…], who, x, z, say:[頁…]|(fl,z)=>…, go }`。人在外面就指到門，進去才看得到裡面的點。`spots` 看完才輪到說話；沒有 `say` 就看完即過。座標是房間裡的公尺。
 
 ### `sit` 坐一會兒
-`o { who:(fl)=>名字, say:(名字, fl)=>[句…], hour }`。兩個人坐在玉階上，話一句一句慢慢出來。隨時可以起身。
+`o { who:(fl)=>名字, say:(名字, fl)=>[句…], hour }`。兩個人坐在玉階上，話一句一句慢慢出來。隨時可以起身。坐下時兩人中間多一盞紙燈（`lantern(on)`），起身就收走；從那裡看得到山上的燈，看不到鎮上，字句要照這個寫。
 
 ### `clue` 案卷
 `mode: 'book'`：`o { mode, text, label? }`，翻一次就過。其他是真的查案：
