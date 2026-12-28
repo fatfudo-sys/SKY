@@ -51,7 +51,7 @@ E.reg('props', { build(o) {
       b.mat(M.WOOD, WOOD, 1.2); if (lod < 2) b.pole([.2, 1.42, 1.0], [.2, 1.46, 2.3], .10, .10, 8, 3); }, { r: 3 }); }
   for (const [x, z] of [[-9.3, -46.0], [-10.9, -44.9]]) o.at(x, z, 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, 1.0, 1.1, 1.0, { skip: 4 }); return; } b.mat(M.CERAMIC, [.20, .145, .13]); b.lathe(0, 0, 0, [[.42, 0], [.60, .22], [.66, .60], [.58, .92], [.62, 1.0], [.60, 1.06], [.50, 1.04], [.48, .86]], lod === 2 ? 8 : 20); b.mat(M.DARK, [.7, .4, .4]); b.lathe(0, .88, 0, [[.52, 0], [0, .01]], 12); }, { r: 1 });
   // 進來那道門的右邊門柱
-  o.add({ x: 0, z: -51.4, y0: 4, r: 1, solid: false, fn(b, lod) { if (lod >= 2) return; b.push(0, 0, 0, PI); b.push(0, E.up, E.R, PI); b.push(-3.30, 0, 1.118, 0, -.03); for (let i = 0; i < 8; i++) { const x = -.24 + i * .062 + (h2(i, 4) - .5) * .02, y = .985 + (h2(i, 6) - .5) * .03; b.mat(M.STONE, C.edge, 1.16 - i * .035); b.push(x, y, 0, 0, 0, (h2(i, 8) - .5) * .35); b.box(0, 0, 0, .007, .062 + .02 * h2(i, 1), .004, { skip: 20 }); b.pop(); } b.pop(); b.pop(); b.pop(); } });
+  o.add({ x: -3.3, z: -51.4, y0: 4, r: 1, solid: false, fn(b, lod) { if (lod >= 2) return; b.push(0, 0, 0, PI); b.push(0, E.up, E.R, PI); b.push(-3.30, 0, 1.1045); for (let i = 0; i < 8; i++) { const x = -.24 + i * .062 + (h2(i, 4) - .5) * .02, y = .985 + (h2(i, 6) - .5) * .03; b.mat(M.STONE, C.edge, 1.16 - i * .035); b.push(x, y, 0, 0, 0, (h2(i, 8) - .5) * .35); b.box(0, 0, 0, .007, .062 + .02 * h2(i, 1), .004, { skip: 20 }); b.pop(); } b.pop(); b.pop(); b.pop(); } });
 }, enter(run) {
   const act = XX.modi.act, ui = XX.ui, say = t => ui && ui.toast && ui.toast(t); void run;
   act({ id: 'e8_room', x: 49.9, z: -1.6, r: 2.1, label: '看一看', onInteract: () => say('一張床，一張矮桌。床鋪得很平。') });
