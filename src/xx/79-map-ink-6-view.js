@@ -6,7 +6,7 @@ const D = document, { SERIF, KAI } = I.fonts, clamp = (v, a, b) => v < a ? a : v
 const V = I.view = { on: false, z: 1, cx: 0, cz: 0, W: 0, H: 0, k: 1, r: 1, zMax: 8, f: null, id: 'sect', stats: { draws: 0, ms: 0, max: 0 } };
 I.over = I.over || []; I.picks = I.picks || [];
 let el = null, cv = null, g = null, tip = null, leg = null, knob = null, sub = null, lv = () => '', still = true, stT = 0, raf = 0, box = [], sel = null, peerT = 0;
-const $ = (s, r) => (r || D).querySelector(s), S0 = () => (typeof S !== 'undefined' ? S : window.S), me = () => XX.interior && XX.interior.active ? XX.interior.outside : S0().player;
+const $ = (s, r) => (r || D).querySelector(s), S0 = () => (typeof S !== 'undefined' ? S : window.S), me = () => XX.interior && XX.interior.active ? XX.interior.outside : XX.modi && XX.modi.live ? XX.modi.outside() : S0().player;
 const TOUCH = !!(D.body && D.body.classList.contains('touch'));
 const HEAD = new Set(['sect', 'town', 'swordTomb', 'maple', 'lake', 'bamboo', 'qz_cityzone', 'qz_market', 'qz_lake', 'qz_ziyun', 'qz_qinglan', 'qz_talisman_peak', 'qz_danxia', 'qz_blood_altar', 'qz_beast_valley']);      // 立名牌的大地方
 const SEAL = { home: '家', hall: '祠', dojo: '武', board: '鏢', inn: '客', smith: '鐵', clinic: '醫', shop: '貨', tea: '茶', pawn: '當', temple: '廟', ferry: '渡', gate: '坊' };

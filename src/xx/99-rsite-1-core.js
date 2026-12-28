@@ -105,6 +105,9 @@ R.dark = () => cur.k;
 // mover({ x, y, z, yaw, build(b) 以自身原點寫幾何（+z 向前）, r 半徑, far 70, solid 預設 true, grp, tick(o, dt) }) → 把手；改 x / y / z / yaw / hide 即時生效
 const MV = []; let mvOn = false;
 R.mover = function (o) { o.yaw = o.yaw || 0; o.r = o.r || 6; MV.push(o); if (mvOn) prep(o); return o; };
+// [modi] 拿掉一件機關（連同網格與碰撞）
+R.moverOff = o => { const i = MV.indexOf(o); if (i < 0) return false; MV.splice(i, 1); if (o.mesh) { gl.deleteBuffer(o.mesh.vb); gl.deleteBuffer(o.mesh.ib); gl.deleteVertexArray(o.mesh.vao); o.mesh = null; } if (o.body && XX.solid) { XX.solid.removeBody(o.body); o.body = null; } return true; };
+R.movers = MV;
 function prep(o) {
   const b = new K.Bld(1 << 12); b.reset(); b.ck = o.ck | 0; b.lod = 0; try { o.build(b); } catch (e) { err('mover', e); return; } o.mesh = K.upload(b);
   if (o.solid === false || !XX.solid || !XX.solid.shape) return; const D = new Float32Array(b.ni * 6), f = b.f; for (let i = 0; i < b.ni; i++) { const v = b.ix[i] * 7; D[i * 6] = f[v]; D[i * 6 + 1] = f[v + 1]; D[i * 6 + 2] = f[v + 2]; D[i * 6 + 4] = 1; }

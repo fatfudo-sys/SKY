@@ -8,7 +8,7 @@ const rng = seed => { let s = (seed * 7919 + 13) >>> 0; return () => { s = Math.
 KIT.vec = { add3, dot3, sub3, len3, rng };
 
 // surface modes ≥ 32 (the paint buffer keeps one byte per vertex)
-const MM = { bark: 32, timber: 33, cane: 34, rock: 35, iron: 36, bronze: 37, gold: 38, weave: 39, silk: 40, blatt: 41, maple: 42, ice: 43, oldbone: 44, straw: 45, talisman: 46, lamellar: 47, ember: 48, rope: 49, lacquer: 50, sword: 51, charred: 52, pine: 53, flesh: 54, volume: 60, energy: 61 };
+const MM = { bark: 32, timber: 33, cane: 34, rock: 35, iron: 36, bronze: 37, gold: 38, weave: 39, silk: 40, blatt: 41, maple: 42, ice: 43, oldbone: 44, straw: 45, talisman: 46, lamellar: 47, ember: 48, rope: 49, lacquer: 50, sword: 51, charred: 52, pine: 53, flesh: 54, poolcloth: 55, volume: 60, energy: 61 };
 Object.assign(KIT.MODE, MM);
 
 // ===============================================================================================================
@@ -118,13 +118,22 @@ Sf surf(float sh){
   float cd=max(1.-smoothstep(.05,.075+w,abs(abs(x)-.16)),0.)*smoothstep(.60,.64,f)*(1.-smoothstep(.93,.97,f));s.alb=mix(vA.rgb*.12,c,pl);s.alb=mix(s.alb,vB.rgb*(.7+.5*dt(vP*20.).b),cd);s.alb=mix(vA.rgb*.72,s.alb,fd);
   vec3 sl=(Bw*sign(x)*step(b.y,b.x)+Tw*sign(f-.5)*step(b.x,b.y))*rim*1.1+Tw*(-.30)+Bw*(rn-.5)*.12;s.N=bmp(N0,sl*fd+a.s*.7);s.metal=.85*pl*(1.-rust)*(1.-cd);s.rough=mix(.95,mix(.36+.3*rn,.88,rust),pl*(1.-cd));s.ao*=mix(.8,mix(.35,mix(.62,1.,smoothstep(1.,.55,f)),pl),fd);s.em+=dec(inner())*gw*(1.-pl)*2.;}
  else if(m==54){vec4 d=dt(vP*9.),e=dt(vP*2.3);s.alb=mix(vA.rgb,vB.rgb,vB.a)*(.93+.14*e.b);s.alb*=mix(vec3(1.),vec3(1.05,.95,.93),smoothstep(.45,.7,d.b));s.N=bmp(N0,nz(vP,26.,.0011)*fdt(.006));s.rough=clamp(vM.w+(d.b-.5)*.18,.08,.9);s.trans=s.alb*vX.x*vec3(.42,.16,.10);s.coat=vM.w<.3?.9:.10;s.coatR=vM.w<.3?.06:.38;s.em+=dec(vA.rgb)*vM.z*(1.3+.5*gkOf())*(.8+.4*d.b);}      // ---- skin, eyes, lips: colour from the paint, ramp t = second colour
+ else if(m==55){                                                   // ---- [modi] pool water that has taken the shape of cloth (血相): u, v in metres (u around, v down the fall), t = 1 at the hem. Long smooth folds only, no blotches: light runs UP them; the hem breaks into drops
+  float T=uTime,t=vB.a;vec2 u=vX.yz;float sd=fA.y*9.,w1=(vnoise(vec2(u.x*1.1+sd,u.y*.5-T*.10))-.5)*.5;vec2 k1=vec2(3.4,.20),k2=vec2(8.5,.34),o1=vec2(sd,T*.12),o2=vec2(sd+4.,T*.24);float ux=u.x+w1*.35,e=.03;
+  float f0=vnoise(vec2(ux,u.y)*k1+o1)*.7+vnoise(vec2(ux,u.y)*k2+o2)*.3,f1=vnoise(vec2(ux+e,u.y)*k1+o1)*.7+vnoise(vec2(ux+e,u.y)*k2+o2)*.3;
+  s.N=bmp(N0,-normalize(cross(N0,vec3(0.,1.,0.))+1e-4)*(f1-f0)/e*.24*fdt(.12));float nv=min(abs(dot(s.N,V)),1.),fr=pow(1.-nv,3.);
+  float dp=smoothstep(.30,.68,f0);s.alb=mix(vA.rgb,vB.rgb,clamp(t*t*.75+dp*.16,0.,1.))*mix(.42,1.12,dp);s.rough=.20;s.trans=s.alb*vX.x*.8*vec3(1.,.55,.58);s.coat=.9;s.coatR=.07;s.ao*=mix(.62,1.,dp);
+  vec3 li=dec(inner()),rv=reflect(-V,s.N);float wet=pow(max(rv.y,0.),9.)*.16+pow(max(1.-abs(rv.y-.28)*5.,0.),3.)*.07,g2=vnoise(vec2(u.x*2.1+sd,u.y*.42+T*.45)),
+   ln=pow(max(1.-abs(fract(ux*2.6+g2*.5)-.5)*9.,0.),2.)*smoothstep(.52,.86,g2)*fdt(.06);      // wet: lamps seen in the folds; ln: a few threads of light that climb
+  s.em+=li*(wet+fr*(.10+.16*t)+ln*(.16+.5*gw))*(.7+.4*gkOf())+li*gw*(fr*.75+.10*dp);
+  float q=(1.-t)*2.7+(vnoise(vec2(u.x*5.+sd,u.y*1.1+T*.35))-.5)*1.5-.05,aa=max(fwidth(q),.04);s.al=t<.45?1.:smoothstep(-aa,aa,q);float ho=smoothstep(.34,.0,q)*step(.45,t);s.em+=li*ho*.16*(.7+.4*gkOf());}
  else if(m==48){float n=dt(vP*3.-vec3(0.,uTime*.12,0.)).b;s.alb=vec3(.02);s.em+=dec(mix(vA.rgb,vec3(1.),.18+.35*pow(abs(dot(N0,V)),2.)))*(.5+gw)*(.7+.7*n)*1.7;s.rough=.4;}
  else if(m==50){Mt a=mt(LACQUER,2.,0.);vec4 d=dt(vP*3.3+.4);float wr=smoothstep(.45,.62,vB.a+(d.b-.5)*.8);s.alb=mix(vA.rgb*(.7+.3*a.k),vB.rgb*(.6+.6*d.b),wr);s.N=bmp(N0,a.s*.8);s.rough=mix(.36,.8,wr);s.ao*=a.ao;s.coat=.35*(1.-wr);s.coatR=.18;}
  return s;}
 #ifndef GHOST
 void main(){
  if(vW.y<uClipY)discard;float ed=0.;if(fA.w>0.){float n=dt(vP*2.1/max(1.,mkU.y)+fA.y).b*.7+dt(vP*6.3/max(1.,mkU.y)).r*.3,t=fA.w*1.12-.06;if(n<t)discard;ed=1.-smoothstep(t,t+.045,n);}
- V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR+1e-6);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
+ V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR+1e-6);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46||m==55;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
  Tr=vC-R0*dot(vC,R0)+vec3(1e-4,2e-4,0.);Tr=normalize(Tr-R0*dot(Tr,R0));Br=cross(R0,Tr);Tw=vT-N0*dot(vT,N0)+vec3(1e-4,2e-4,0.);Tw=normalize(Tw-N0*dot(Tw,N0));Bw=cross(N0,Tw);gPx=length(fwidth(vP))*.7;
  float sh=treeSh1(vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<.04)discard;
  vec3 alb=s.alb*(.93+.14*fract(fA.y*7.13));vec3 tc=fB.rgb/max(dot(fB.rgb,vec3(.33)),.2);float lum=dot(alb,vec3(.3,.55,.15));alb=lum+(alb-lum)*fC.x;alb*=mix(vec3(1.),tc,max(fB.w,0.)*.34);float fz=frOf();if(fz>0.)alb=mix(alb,vec3(.62,.78,.88),fz*.75);

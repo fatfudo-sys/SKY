@@ -65,6 +65,7 @@ const HANDLERS = {
   tp(c) {
     if (!num(c.x) || !num(c.z)) return '';
     if ((XX.tower && XX.tower.busy && XX.tower.busy()) || (XX.mijing && XX.mijing.busy())) return '';
+    if (XX.modi && XX.modi.busy()) XX.modi.drop();      // 地底：先收掉那一層再送出去
     XX.teleport(+c.x, +c.z, P.yaw, num(c.y) ? +c.y : undefined); return '傳送';
   },
   mob(c) {

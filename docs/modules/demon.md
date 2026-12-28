@@ -174,3 +174,8 @@
 教眾、提燈、執幡、血符師、血衛等人物在 `99-rz-mz-a*.js`，另有一頁：[demon-folk.md](demon-folk.md)。
 
 獸欄坪石籠的鐵柵與籠裡的獸在 `99-rz-mz-b4-pens.js`，見 `docs/modules/demon-beasts.md`。
+
+## 往下：燈井
+
+灶院有兩道門通到地底：一道下第一層〈迎客廊〉，一道先試第八層〈血池〉。門在 `99-rz-n5-modi-ui.js`，門檻是功力 26，不看劇情。人在地底時，城寨不畫也不走動，出來後照舊。
+底座 [modi.md](modi.md)、第一層 [demon-f1.md](demon-f1.md)、第八層 [modi-pool.md](modi-pool.md)、首領 [modi-boss.md](modi-boss.md)。

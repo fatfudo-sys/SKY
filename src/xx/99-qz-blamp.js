@@ -6,7 +6,10 @@
 'use strict';
 const XX=window.XX,K=XX&&XX.qzKit;if(!K)return;const hyp=Math.hypot;
 const L=K.lamps=[],MAX=360,HA=new Float32Array(MAX*8),PA=new Float32Array(MAX*8),FAR=420,PF=88;let pH=null,pP=null,vH=null,vP=null,bH=null,bP=null,nH=0,nP=0;const REL=new Float32Array(16),DB=new Int32Array(42);
-K.lamp=o=>{o.c=o.c||[1,.60,.28];o.k=o.k===undefined?1:o.k;o.h=o.h===undefined?.2:o.h;o.ck|=0;L.push(o);return o;};
+K.lamp=o=>{o.c=o.c||[1,.60,.28];o.k=o.k===undefined?1:o.k;o.h=o.h===undefined?.2:o.h;o.ck|=0;if(CUR)o.grp=CUR;L.push(o);return o;};
+// [modi] 一組燈：lampGroup(組名, fn) 裡登記的燈都算這一組；lampOn(組名, 開) 整組開關；dropLamps(組名) 整組拿掉。單盞 l.off = true 也可以關
+let CUR=null;K.lampGroup=(g,fn)=>{const a=CUR;CUR=g;try{fn();}finally{CUR=a;}};K.lampOn=(g,on)=>{let n=0;for(const l of L)if(l.grp===g){l.off=!on;n++;}return n;};
+K.dropLamps=g=>{let j=0;for(let i=0;i<L.length;i++)if(L[i].grp!==g)L[j++]=L[i];const n=L.length-j;L.length=j;return n;};
 K.boatLamps=null;   // fn(emit) — 船燈隨船走
 const NOISE='(.90+.10*sin(uTime*6.+aI.x*3.1+aI.z*1.7))';
 const HV=`layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aC;uniform vec4 xaH;out vec2 vQ;out vec3 vL;out float vD;
@@ -35,10 +38,10 @@ function gather(){
     if(med&&R>0&&d<PF+R*.5&&nP<MAX&&XX.sphereVisible(x,y,z,R*1.3)){const o=nP++*8;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=R*1.3;PA[o+4]=c[0]*v*dk;PA[o+5]=c[1]*v*dk;PA[o+6]=c[2]*v*dk;PA[o+7]=0;}};
   // [demon] more lamps in reach than the table holds: count them by distance first and keep the near ones (l.pri: a landmark counts as if it stood at 40 % of its distance).
   // Before, the table was filled in the order of building, and whatever was built last stayed dark.
-  let cut=FAR;if(L.length>MAX){DB.fill(0);let n=0;for(let i=0;i<L.length;i++){const l=L[i];if(C[l.ck]<=.01||!(l.h>0))continue;const dx=l.x-e[0],dy=l.y-e[1],dz=l.z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR||!XX.sphereVisible(l.x,l.y,l.z,l.h*3))continue;DB[Math.min(41,(l.pri?d*.4:d)/ 10|0)]++;n++;}
+  let cut=FAR;if(L.length>MAX){DB.fill(0);let n=0;for(let i=0;i<L.length;i++){const l=L[i];if(l.off||C[l.ck]<=.01||!(l.h>0))continue;const dx=l.x-e[0],dy=l.y-e[1],dz=l.z-e[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>FAR||!XX.sphereVisible(l.x,l.y,l.z,l.h*3))continue;DB[Math.min(41,(l.pri?d*.4:d)/ 10|0)]++;n++;}
     if(n>MAX-20){let s=0,i=0;for(;i<42&&s+DB[i]<=MAX-20;i++)s+=DB[i];cut=i*10;}}
   K.lampCut=cut;
-  for(let i=0;i<L.length;i++){const l=L[i],on=C[l.ck];if(cut<FAR&&l.h>0){const d=hyp(l.x-e[0],l.y-e[1],l.z-e[2]);if((l.pri?d*.4:d)>=cut)continue;}if(on>.01&&(l.ck!==7||C[0]>.05))put(l.x,l.y,l.z,l.R,l.k,l.h,l.c,l.ck===7?C[0]:on,l.far);}
+  for(let i=0;i<L.length;i++){const l=L[i],on=C[l.ck];if(l.off)continue;if(cut<FAR&&l.h>0){const d=hyp(l.x-e[0],l.y-e[1],l.z-e[2]);if((l.pri?d*.4:d)>=cut)continue;}if(on>.01&&(l.ck!==7||C[0]>.05))put(l.x,l.y,l.z,l.R,l.k,l.h,l.c,l.ck===7?C[0]:on,l.far);}
   if(K.boatLamps)K.boatLamps(put,C);
 }
 function pools(){

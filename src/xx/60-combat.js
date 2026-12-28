@@ -1189,7 +1189,7 @@ function projTick(dt) {
     }
     const st = p.speed * dt;
     p.x += p.dx * st; p.y += p.dy * st; p.z += p.dz * st; p.dist += st;
-    if (DR() && DR().stops(p, st)) { p.dead = true; p.fade = .18; continue; }
+    if (DR() && DR().stops(p, st) || XX.modi && XX.modi.live && XX.modi.stops(p, st)) { p.dead = true; p.fade = .18; continue; }      // [modi] 飛的東西穿不過牆
     const gy = hAt(p.x, p.z);
     if (p.homing && !p.hostile && p.y < gy + .3) { p.y = gy + .3; if (p.dy < 0) p.dy = 0; }
     if (!p.homing && !p.hostile) p.y += (Math.max(gy, 0) + 1.05 - p.y) * Math.min(1, 5 * dt);
