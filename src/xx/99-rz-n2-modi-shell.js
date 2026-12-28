@@ -27,7 +27,7 @@ SH.trace = function (cv, step) {
   }
   return out;
 };
-SH.vault = (cv, rb) => (x, z) => { const q = cv.at(x, z), b = Math.min(rb || 7, Math.max(q.H - q.w, 1.2) * 1.8), t = clamp(-q.d / b, 0, 1); return q.h + q.w + Math.max(q.H - q.w, 0) * Math.sqrt(1 - (1 - t) * (1 - t)); };
+SH.vault = (cv, rb) => (x, z) => { const q = cv.at(x, z), b = Math.min(rb || 7, Math.max(q.H - q.w, 1.2) * 1.8), t = clamp(-q.d / b, 0, 1); return (q.hc == null ? q.h : q.hc) + q.w + Math.max(q.H - q.w, 0) * Math.sqrt(1 - (1 - t) * (1 - t)); };
 
 // ================= 砌成的殼（黑石、黑鐵漆共用） =================
 // { wall, trim, floor, ceil 色；mWall, mTrim, mFloor, mCeil 材質；pier 壁柱間距（0 = 不要）, pierW, rib 頂肋, plinth 踢腳高, cornice 簷線, dome 起拱半徑,

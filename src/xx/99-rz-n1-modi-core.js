@@ -29,9 +29,10 @@ MD.has = (dun, f) => { const D = MD.duns[dun], F = D && D.floors[f]; return !!(F
 MD.run_ = (F, hook, ...a) => { let r; if (F) for (const fn of F.H[hook]) try { const v = fn(...a); if (v !== undefined) r = v; } catch (e) { fn.bad = (fn.bad | 0) + 1; err(F.dun.id + F.f + '.' + hook, e); if (fn.bad > 2) F.H[hook] = F.H[hook].filter(q => q !== fn); } return r; };      // 連錯三次就不再叫它
 
 // ================= 一層的地形：R.cave 的定義搬到格位上 =================
-const caveOf = (F, s) => R.cave({ rough: F.rough == null ? 0 : F.rough, blend: F.blend,
+const caveOf = (F, s) => { const C = R.cave({ rough: F.rough == null ? 0 : F.rough, blend: F.blend,
   halls: F.halls.map(a => Object.assign({}, a, { x: a.x + s.x, z: a.z + s.z, h: a.h + s.y })), ways: (F.ways || []).map(a => Object.assign({}, a, { p: a.p.map(q => [q[0] + s.x, q[1] + s.z, q[2] + s.y]) })),
   floor: F.floor && ((x, z, h) => F.floor(x - s.x, z - s.z, h - s.y) + s.y) });
+  if (F.hole) { const at = C.at; C.at = (x, z) => { const q = at(x, z), h = F.hole(x - s.x, z - s.z); q.hc = q.h; if (h != null) q.h = h + s.y; return q; }; } return C; };      // hole(x, z) → 洞底的高（或 null）：地上開洞，頂照原來的高
 MD.slotAt = (x, z) => x > CX - RAD - 6 && x < CX + RAD + 6 ? z > CZ - RAD - 6 && z < CZ + RAD + 6 ? MD.slots[0] : z < -CZ + RAD + 6 && z > -CZ - RAD - 6 ? MD.slots[1] : null : null;
 MD.owns = (x, z) => !!MD.live && MD.slotAt(x, z) === MD.live;
 MD.eyeIn = e => { const s = MD.live; return !!s && Math.abs(e[0] - s.x) < RAD + 30 && Math.abs(e[2] - s.z) < RAD + 30 && Math.abs(e[1] - s.y) < 90; };
