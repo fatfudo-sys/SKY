@@ -419,7 +419,7 @@ function draw(pass, target) {
   // 由遠到近，主角也排在裡面（薄紗要從遠的先疊）。others 通常 0～2 位
   const L0 = GL.tmp; L0.length = 0; if (me) L0.push(null); for (const g of others) L0.push(g); if (L0.length > 1) { const c = S.cam.pos, d = b => { const q = b || P; return (q.x - c[0]) ** 2 + (q.z - c[2]) ** 2; }; L0.sort((a, b) => d(b) - d(a)); }
   const each = (p, fb, W, H, m, st, lt) => { for (const b of L0) { if (b && p !== 'late' && !b.vis) continue; whole1(b, () => { feed(HERO.studio ? HERO.light : null, lt); const c0 = R.info.render.calls, t1 = R.info.render.triangles; into(p, fb, W, H, m !== 8 && (p === 'opaque' && !lt ? tiny(b) : (b || HERO).tiny) ? 8 : m, view, pr, st); if (b) { b.draws[pass] = R.info.render.calls - c0; b.tris[pass] = R.info.render.triangles - t1; } }); } };
-  if (pass === 'reflection') { if (qName === 'low' || qName === 'med') { L0.length = 0; if (me) L0.push(null); }      // 中低畫質：倒影裡只有主角，和輕量人偶相同
+  if (pass === 'reflection') { if (GQ.q('water') === 'low' || GQ.q('water') === 'med') { L0.length = 0; if (me) L0.push(null); }      // 中低畫質：倒影裡只有主角，和輕量人偶相同
     each('opaque', RFL.fb, RFL.w, RFL.h, 8, HS.reflection, 0); return; }
   if (pass === 'opaque') { for (const g of others) g.vis = seen(g); each('opaque', SF.ms, w, h, mask, undefined, 0); return; }
   if (pass === 'sheer') { late = !HERO.studio && L0.some(b => (!b || b.vis) && waterBehind(b)); if (late) return; each('transparent', SF.ms, w, h, mask, undefined, 0); return; }

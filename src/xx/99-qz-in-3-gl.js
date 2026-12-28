@@ -161,7 +161,7 @@ const HV = `layout(location=0) in vec2 aP;uniform vec4 uLp[12];uniform vec4 uLc[
 // 程式：要用的才編譯；還沒好就用已經有的那支頂著
 const src = { f: () => [VS(false), FS(false)], l: () => [VS(true), FS(true)] }, PR = {}, WT = {}, SC = {};
 const code = k => SC[k] || (SC[k] = k.length > 1 ? [code(k[0])[0], XL.solid(code(k[0])[1])] : src[k]());
-const want = () => XL.on() ? 'l' : 'f';
+const want = () => XL.on('mat') ? 'l' : 'f';
 function init(p) { gl.useProgram(p); gl.uniform1iv(p.u('uLY'), K.LY.map(n => XM_BAKE.L[n])); gl.uniform1i(p.u('uTxt'), 7); gl.uniform1i(p.u('uLmp'), 18); gl.uniform1i(p.u('uLg'), XM_BAKE.L.GRASS_GROUND); return p; }
 const got = k => { if (PR[k]) return PR[k]; const w = WT[k] || (WT[k] = progLate(...code(k))); if (!w()) return null; try { PR[k] = init(program(...code(k), 'interior' + k)); } catch (e) { XX.logErr('interior:gl', e); if (k !== 'f') PR[k] = PR.f || null; } return PR[k]; };
 function prog(solid) { const b = want(), k = b + (solid ? 's' : ''); return got(k) || PR[b] || got(b) || PR[b === 'l' ? 'f' : 'l'] || (PR[b] = init(program(...code(b), 'interior' + b))); }
@@ -222,15 +222,15 @@ IN.reshell = function () {
   wallShell(); for (const w of IN.walls()) { const k = ck.get(w.x0 + ',' + w.z0 + ',' + w.x1 + ',' + w.z1); if (k != null) w.ck = k; else if (IN.cutaway === 'all') w.ck = 1; } SH = rest.slice(0, 1).concat(SH, rest.slice(1));
 };
 function tufts(d) {      // 草地上的草叢：避開鋪面、物件；靠牆腳與邊緣密一些
-  TF = []; if (d.ground === null || (d.ground && d.ground.mat && d.ground.mat !== 'grass') || d.ground && d.ground.tufts === 0) return; const W = d.size[0], Z = d.size[1], r = K.parts.rng(.37), n = Math.round((W + 5) * (Z + 5) * (qName === 'low' ? 1.6 : qName === 'med' ? 3.4 : XX.ultra() ? 9 : 5) * (d.ground && d.ground.tufts || 1));
+  TF = []; tfQ = GQ.q('grass'); if (d.ground === null || (d.ground && d.ground.mat && d.ground.mat !== 'grass') || d.ground && d.ground.tufts === 0) return; const W = d.size[0], Z = d.size[1], r = K.parts.rng(.37), n = Math.round((W + 5) * (Z + 5) * (tfQ === 'low' ? 1.6 : tfQ === 'med' ? 3.4 : GQ.u('grass') ? 9 : 5) * (d.ground && d.ground.tufts || 1));
   for (let i = 0; i < n; i++) { const x = r() * (W + 5) - 2.5, z = r() * (Z + 5) - 2.5, q = r(), t = r(), hy = IN.heightAt(x, z); if (d.ground && d.ground.edge && (x < .3 || z < .3 || x > W - .3 || z > Z - .3) || hy > 0 && !(d.ground && d.ground.tiers) || !(IN.floorMat(x, z) === 'grass')) continue; let c = q < .30 + .75 * sst(.35, .65, Math.sin(x * .9 + 1.3 * Math.sin(z * .55)) * .25 + .5 + .25 * Math.sin(z * 1.1 + x * .3)); const o = IN.objectAt(x, z); if (!c || o && o.layer < 2) continue; TF.push([x, hy - .024 * Math.pow(Math.max(0, -x, x - W, -z, z - Z), 1.4), z, r() * 6.28, W > 34 && r() < .62 * sst(.60, .82, Math.sin(x * .62 + 2 * Math.sin(z * .31)) * .28 + .5 + .3 * Math.sin(z * .57 - x * .23)) ? 3 + (Math.sin(x * .21 + z * .17) > .1 ? 0 : 1) : t < .55 ? 0 : t < .86 ? 1 : 2, .65 + r() * .7, r()]); }
 }
-const TM = []; let shQ = '';
+const TM = []; let shQ = '', tfQ = '';
 IN._on.push({
   kind(id) { if (KM.size) IN.freshKind(id); },
   open(d) { bDirty = 1; bWait = 0; K.early(); shQ = qName; IN.far = false; shell(d); lightMap(); GL.on = true; frame = -1; for (const o of IN.objs) meshOf(o); },
   close() { GL.on = false; freeBT(); for (const s of SH) freeS(s); SH = []; HS = []; TF = []; LP.length = 0; GR.length = 0; VS_.length = 0; GN = NI = VN = 0; IQ.length = 0; TS = TA = TK = null; },
-  tick(dt) { if (GL.on && shQ !== qName) { shQ = qName; const H0 = HS.map(q => q.k); for (const e of SH) freeS(e); SH = []; shell(IN.room); HS.forEach((q, i) => { q.k = H0[i] || 0; }); } fades(dt); }      // 在屋裡換了畫質：地、牆、頂、草也跟著換
+  tick(dt) { if (GL.on && shQ !== qName) { shQ = qName; const H0 = HS.map(q => q.k); for (const e of SH) freeS(e); SH = []; shell(IN.room); HS.forEach((q, i) => { q.k = H0[i] || 0; }); } if (GL.on && tfQ !== GQ.q('grass')) tufts(IN.room); fades(dt); }      // 在屋裡換了畫質：地、牆、頂、草也跟著換
 });
 let lmT = 0; IN.dirty = () => { lmT = 1; };
 
@@ -369,7 +369,7 @@ function prep() {
   for (let i = 0; i < objs.length; i++) { const o = objs[i], m = meshOf(o); if (!m || o.hide || LF && TINY[o.k] || hid(o) || o.stk && o.f > .97) continue; const e = o.bt; if (e) { if (!same(e, o, m) || o.held) { o.bt = null; e.f = -1; if (e.sub) for (const t of e.sub) t.f = -1; bDirty = Math.max(bDirty, 1); o.nb = (o.nbt = (o.nbt || 0) + 1) > 3 && !(o.opt.it) ? 1 : 0; bWait = 45; } else { e.f = frame; if (e.sub) { for (let j = 0; j < e.sub.length; j++) { const t = e.sub[j], q = t.tc; t.f = frame; RD[0] = IN.O[0] + q[0]; RD[1] = IN.O[1] + q[1]; RD[2] = IN.O[2] + q[2]; RD[3] = q[3]; t.on = inView() ? 3 : 6; } continue; } if (nearC(o)) { e.on = 2; objRow(o, m, 1); } else if ((o.f || 0) > 0 || (o.ghost || 0) > 0 || o.hl || (o.clip || 1e9) < 1e8 || o.spin || o.sq && o.sq !== 1) { e.on = 2; objRow(o, thinOf(m, o), 1); } else { RD[0] = IN.O[0] + o.x; RD[1] = IN.O[1] + o.y + m.top / 2; RD[2] = IN.O[2] + o.z; RD[3] = Math.max(m.r, m.top / 2) + .1; e.on = inView() ? 3 : 6; } continue; } } else if (m.cv && calm(o)) nw++, loose++; objRow(o, nearC(o) ? m : thinOf(m, o)); }
   if ((nw > 2 || BT.length && bQ !== qName) && !bDirty) { bDirty = 1; bWait = 45; } if (nw > 30 && bWait > 12) bWait = 12;      // 一口氣很多件散著：早點併
   if (!TM.length) { for (const q of [0, 1]) for (let i = 0; i < 5; i++) TM.push(mesh(b => i < 3 ? IN.kit.tuft(b, i, q) : IN.kit.bloom(b, i - 3, q))); } if (TS !== TF) tuftRows();
-  const thin = XL.k() < 1, far = qName !== 'high' && qName !== 'ultra' && IN.view && IN.view.h > 18, big = far && IN.room.size[0] > 40, some = qName === 'high' && IN.view && IN.view.h > 18 && IN.room.size[0] > 30;      // 拉到最遠時草叢只有幾個像素：隔一叢畫一叢；院子擴到最大時三叢畫一叢；高畫質的大院子三叢少畫一叢
+  const tq = GQ.q('grass'), thin = XL.k('grass') < 1, far = tq !== 'high' && tq !== 'ultra' && IN.view && IN.view.h > 18, big = far && IN.room.size[0] > 40, some = tq === 'high' && IN.view && IN.view.h > 18 && IN.room.size[0] > 30;      // 拉到最遠時草叢只有幾個像素：隔一叢畫一叢；院子擴到最大時三叢畫一叢；高畫質的大院子三叢少畫一叢
   const ft = IN.view && IN.view.h > 18 ? 5 : 0;      // 遠看的草叢：葉子少一半、寬一些
   RD[1] = IN.O[1]; RD[3] = .5; for (let i = 0, n = TK.length; i < n; i++) { if ((thin || some) && i % 3 === 0 || far && (big ? i % 3 : i & 1)) continue; const a = i * 12; RD[0] = TA[a]; RD[2] = TA[a + 2]; if (!inView()) continue; const b = row(); for (let k = 0; k < 12; k++) IS[b + k] = TA[a + k]; push(TM[(LF ? TK[i] < 3 ? 1 : 3 : TK[i]) + ft], 1, false); }
   let n = 0; for (let i = 0; i < GN; i++) { const g = GR[i]; g.a = g.i = n; n += g.n; g.ha = g.j = n; n += g.hn; g.ca = g.k = n; n += g.cn; }

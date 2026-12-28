@@ -86,7 +86,7 @@ XX.drawFxLate.push(function waterMist() {
   for (const f of falls) {
     if (f.misty) continue; const d = Math.hypot(c[0] - f.ix, c[1] - f.base - 6, c[2] - f.iz), big = f.width > 8; if (d > (big ? 420 : 170)) continue; const R = big ? 34 : 9; if (!XX.sphereVisible(f.ix, f.base + R * .6, f.iz, R * 1.3)) continue;
     if (!on) { on = true; gl.useProgram(p); setCommon(p); W.bind(p); gl.uniform2f(p.u('uNF'), .08, 5000); gl.bindVertexArray(emptyVAO); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); }
-    const lv = AQ.lvl >= 2 || qName === 'low' ? .5 : 1; for (let k = 0; k < 3; k++) { lt[k] = L.sun[k] * L.sun[k] * 1.72 * .42 * .8; la[k] = (L.amb[k] * L.amb[k] * .62 + .38 * (.2126 * L.amb[0] * L.amb[0] + .7152 * L.amb[1] * L.amb[1] + .0722 * L.amb[2] * L.amb[2])) * 1.7 * .60; }
+    const lv = GQ.l('water') >= 2 || GQ.q('water') === 'low' ? .5 : 1; for (let k = 0; k < 3; k++) { lt[k] = L.sun[k] * L.sun[k] * 1.72 * .42 * .8; la[k] = (L.amb[k] * L.amb[k] * .62 + .38 * (.2126 * L.amb[0] * L.amb[0] + .7152 * L.amb[1] * L.amb[1] + .0722 * L.amb[2] * L.amb[2])) * 1.7 * .60; }
     gl.uniform3fv(p.u('uLt'), lt); gl.uniform3fv(p.u('uLa'), la);
     const nf = Math.round((big ? 13 : 5) * lv), ns = Math.round((big ? 9 : 2) * lv);
     gl.uniform4f(p.u('uA'), f.ix, f.base, f.iz, f.width * .55); gl.uniform4f(p.u('uB'), nf, Math.min(f.top - f.base, 80), f.dx, f.dz); gl.uniform4f(p.u('uM'), big ? 7.5 : .9 + f.width * .42, big ? 15 : 2.2 + f.width * .5, big ? .26 : .26, f.sd);
@@ -99,7 +99,7 @@ let acc = 0, rip = 0;
 waterfallFX = function (dt) {
   if (!S.mist || WO.low) return; const c = S.cam.pos;
   for (const f of falls) {
-    if (!f.wet || Math.hypot(c[0] - f.ix, c[2] - f.iz) > 70) continue; acc += dt * Math.min(16, 3 + f.width) * AQ_LV[AQ.lvl].mist;
+    if (!f.wet || Math.hypot(c[0] - f.ix, c[2] - f.iz) > 70) continue; acc += dt * Math.min(16, 3 + f.width) * AQ_LV[GQ.l('water')].mist;
     while (acc >= 1) { acc--; const s = (Math.random() - .5) * f.width * 1.1, a = Math.random() * 6.283, v = .6 + Math.random() * 1.9; spawnPart(f.ix - f.dz * s, f.base + .1, f.iz + f.dx * s, Math.cos(a) * v + f.dx * .8, 1.6 + Math.random() * 2.8, Math.sin(a) * v + f.dz * .8, [.62, .68, .70], .012 + Math.random() * .02, .7, .9, 2); }
     rip += dt; if (rip > .35) { rip = 0; addRipple(f.ix + f.dx * (1 + Math.random() * 3) + (Math.random() - .5) * f.width, f.iz + f.dz * (1 + Math.random() * 3) + (Math.random() - .5) * f.width, .05); }
   }
