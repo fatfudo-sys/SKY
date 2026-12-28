@@ -17,7 +17,8 @@ const busy = () => typeof parts !== 'undefined' && parts.length > 1800, mote = (
 const hinted = new Set(), hint = (k, t) => { if (hinted.has(k)) return; hinted.add(k); toast(t); };
 const PIL = []; for (let k = 0; k < 6; k++) { const a = (k + .5) / 6 * TAU; PIL.push([sin(a) * 12.5, 34 + cos(a) * 12.5, 1]); }
 O.pillars = () => { const M = MD(), T = M && M.run; return T && T.F.pillars || PIL; };
-const big = (e, S0, o) => { const h = MD().big(Object.assign({ from: e, element: 'holy_zen', wind: e.windDur }, o)); S0.push(h); return h; };
+// from 不帶五行：不然土的首領站在土地上會多打一成，12／18／25 就不準了
+const big = (e, S0, o) => { const h = MD().big(Object.assign({ from: { x: e.x, z: e.z }, element: 'holy_zen', wind: e.windDur }, o)); S0.push(h); return h; };
 
 // ===============================================================================================================
 // 鎮獄力士：拳（一般）、砸地、橫掃、擲鍊。擲鍊碰到柱子就纏住，四秒動不了
@@ -101,7 +102,7 @@ function tideTick(e, dt) {
 }
 function shadeTick(e, dt) {
   const s = MD().live; if (!s) return;
-  if (e.wake === false && !e.aggro) { e.rise = 0; e.riseT = 0; }
+  if (e.wake === false && !e.aggro) { e.rise = 0; e.riseT = 0; e.invuln = 1; }
   else if (e.rise == null || e.rise < 1) { if (!(e.riseT > 0) && !(e.rise > 0)) { e.riseT = TU.rise; e.rise = .001; snd('rise', e.x, e.z); } e.riseT = max(0, e.riseT - dt); e.rise = 1 - e.riseT / TU.rise; e.invuln = e.rise < .9 ? 1 : 0; if (rnd() < dt * 40) { const a = rnd() * TAU, r = 1.2 + rnd() * 3.4 * (1 - e.rise) + .5; mote(e.x + sin(a) * r, s.y + .35, e.z + cos(a) * r, -cos(a) * 1.6, 1.4 + rnd() * 2.4, sin(a) * 1.6, [.66, .12, .12], .06 + rnd() * .07, 3, 1.6); } if (e.riseT <= 0) { e.rise = 1; e.invuln = 0; TD.next = 9e9; fx('ring', { x: e.x, y: s.y + .4, z: e.z, r: 13, element: 'danger', dur: 1.1 }); } }
   e.ebbT = max(0, (e.ebbT || 0) - dt); const eb = e.ebbT > .5 ? 1 : 0; e.ebb = clamp((e.ebb || 0) + (eb ? dt * 1.6 : -dt * 1.8), 0, 1);
   // 站在水上或地上，取高的
