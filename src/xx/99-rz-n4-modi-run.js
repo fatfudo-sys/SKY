@@ -12,7 +12,7 @@ const DIF = MD.DIF = [
   { id: 'nor', name: '尋常', note: '看得清，躲得開。', e: .55, T: [3, 12, 150], big: [.12, .18, .25], warn: 1.2, turn: 5, st: 1, boss: 80, a: .60, hit: .07, lo: .5 },
   { id: 'hard', name: '凶險', note: '打得更重，也更耐打。', e: .75, T: [3, 12, 150], big: [.12, .18, .25], warn: 1, turn: 7, st: 1.3, boss: 115, a: .65, hit: .09, lo: 1 },
   { id: 'top', name: '絕境', note: '不留情面。先備好丹藥。', e: .90, T: [3, 12, 150], big: [.12, .18, .25], warn: .9, turn: 8, st: 1.6, boss: 150, a: .70, hit: .12, lo: 1 }];
-const TU = MD.tune = { minP: 26, warn: .9, near: 42, live: 24, cap: 30, bossCap: 400, bodyMax: 7, atkCap: 40, dpsDrop: .92, room: 1, gap: 1.6 };
+const TU = MD.tune = { minP: 26, warn: .9, near: 42, live: 24, liveMid: 18, cap: 30, bossCap: 400, bodyMax: 7, atkCap: 40, dpsDrop: .92, room: 1, gap: 1.6 };
 
 // 主角有多耐打、打得多快。ref 同功力的標準耐打程度（enemySys 的參考玩家）；r = 實際 ÷ 標準
 const refT = p => { const f = v => { const q = ES.refPlayer(v); return q.hp * (1 + q.def / 100); }, a = Math.floor(p), k = p - a; return f(a) + (k > 0 ? (f(a + 1) - f(a)) * k : 0); };
@@ -117,7 +117,9 @@ function again() { const T = RUN; for (const G of T.G) if (G.st !== 'done') { fo
 //       asleep 睡著（被打、被叫才醒）, live 同時最多幾個（其餘補位）, from: [[x, z]…] 補位的入口, waves: [[…list], …] 後續幾波, boss: true, name }
 // 選項：{ rank 1 一般（預設）/ 3 精英, dp 功力加減, scale, hpK, atkK, yaw, still 不巡走 }
 const unitsOf = L => { const a = []; for (const [t, n, q] of L || []) for (let i = 0; i < (n || 1); i++) a.push([t, q || {}]); return a; };
-const roomFor = () => (RUN.F.live || TU.live) - XX.enemies.reduce((n, e) => n + (e.alive && e.md ? 1 : 0), 0);
+// 中畫質（手機預設）人少一點：有影子又有細節，二十四個會超過繪製次數的預算。總數不變，後面的晚一點補上
+const liveMax = () => Math.min(RUN.F.live || TU.live, XX.qzKit.tier() === 1 ? TU.liveMid : 99);
+const roomFor = () => liveMax() - XX.enemies.reduce((n, e) => n + (e.alive && e.md ? 1 : 0), 0);
 const centre = g => { const F = RUN.F, h = g.hall != null ? F.halls[g.hall] : null; return { x: (g.x != null ? g.x : h ? h.x : 0) + RUN.s.x, z: (g.z != null ? g.z : h ? h.z : 0) + RUN.s.z, r: g.r || (h ? h.r * .72 : 6) }; };
 MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
   q = q || {}; const T = RUN, F = T.F; if (!ES.types[type]) { err('spawn', '沒有這種敵人 ' + type); return null; } const boss = !!q.boss, el = boss || (q.rank | 0) >= 3 || q.elite, p = MD.power(F, T.deep) + (q.dp || 0);
@@ -127,7 +129,7 @@ MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
   if (q.name) e.name = q.name; if (boss) { e.mdBoss = true; e.name = q.name || e.name; } if (q.asleep) e.wake = false; if (q.still) e.still = true; if (G) G.foes.push(e); MD.run_(F, 'spawn', e, G, T); return e;
 };
 function fill(G, first) {
-  const g = G.def, c = centre(g), cap = Math.min(g.live || 99, RUN.F.live || TU.live); let live = 0; for (const e of G.foes) if (e.alive) live++; let n = 0;
+  const g = G.def, c = centre(g), cap = Math.min(g.live || 99, liveMax()); let live = 0; for (const e of G.foes) if (e.alive) live++; let n = 0;
   while (G.left.length && live < cap && roomFor() > 0 && n < (first ? 3 : 1)) { const [t, q] = G.left.shift(), i = G.k = (G.k | 0) + 1, a = g.at && g.at[i - 1]; let x, z, yaw;
     if (a) { x = a[0] + RUN.s.x; z = a[1] + RUN.s.z; yaw = a[2]; } else if (g.from && !G.fresh) { const f = g.from[i % g.from.length]; [x, z] = N.spot(f[0] + RUN.s.x, f[1] + RUN.s.z, 1.6); } else [x, z] = N.spot(c.x, c.z, c.r);
     const e = MD.spawn(t, x, z, Object.assign({ yaw, asleep: g.asleep && G.st !== 'live' }, g.boss ? { boss: true, name: g.name } : null, q), G); live++; n++; if (e && G.st === 'live' && !g.boss) ES.aggro(e); }
@@ -139,8 +141,14 @@ MD.wake = id => { const G = typeof id === 'object' ? id : RUN && RUN.F.G[id]; if
   if (G.def.boss) { const e = G.foes[0]; if (e && !RUN.bossOn) bossUp(G, e); } MD.run_(RUN.F, 'wake', G, RUN); XX.emit('modiWake', G.id, RUN); return true; };
 function bossUp(G, e) { RUN.bossOn = e; RUN.bm = null; e.engaged = true; ui('banner', e.name, G.def.title || RUN.F.name); XX.emit('bossStart', e); MD.run_(RUN.F, 'bossUp', e, G, RUN); }
 MD.group = id => RUN && RUN.F.G[id]; MD.alive = id => { const G = MD.group(id); return G ? G.foes.filter(e => e.alive).length + G.left.length : 0; };
-// 首領的血照實打的秒數再校一次：開打 3 到 45 秒之間看七次，離目標太遠就把血量與上限一起縮放（血條的長度不變）
-function bossFit(dt) { const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; if (B.n > 6 || B.t < [3, 6, 10, 15, 22, 32, 45][B.n]) return; B.n++; const D = DIF[T.dif], sec = e.hpMax / (B.d / B.t), k = clamp(D.boss / sec, B.n > 5 ? .45 : .7, 60), lo = D.lo * e.hpMax / (e.mdH || 1); if (k > .78 && k < 1.3) return; const m = Math.max(lo, e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q)); e.mdH *= q; }
+// 首領的血照實打的秒數再校一次：開打 3 到 45 秒之間看七次，離目標太遠就把血量與上限一起縮放（血條的長度不變）；第一次太早掉太多就馬上看，照真正打掉的扣
+// 之後每十五秒看一次會不會拖太久：照平均秒傷估，超過目標一倍半才縮
+function bossFit(dt) {
+  const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; const D = DIF[T.dif], dps = B.d / Math.max(B.t, 1.5); let k = 1, first = false;
+  if (B.n > 6) { if (B.t < (B.x || 60)) return; B.x = B.t + 15; const rem = e.hp / dps; if (B.t + rem < D.boss * 1.5) return; k = clamp((D.boss * 1.25 - B.t) / rem, .5, 1); }
+  else { if (B.t < [3, 6, 10, 15, 22, 32, 45][B.n] && !(B.n < 1 && e.hp < e.hpMax * .88)) return; first = !B.n++; k = clamp(D.boss * dps / e.hpMax, B.n > 5 ? .45 : .7, 60); }
+  if (k > .78 && k < 1.3) return; const m = Math.max(D.lo * e.hpMax / (e.mdH || 1), e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q), first ? Math.round(m - B.d) : 0); e.mdH *= q;
+}
 function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
   if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } win(e); } note();
