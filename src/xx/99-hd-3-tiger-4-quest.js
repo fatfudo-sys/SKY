@@ -182,7 +182,7 @@ XX.reg('tick', function hdTigerQuestTick(dt, raw) {
   if (DAD && !DAD.b.hide) { const b = DAD.b, l = dist(b); b.y = DAD.y; if ((DAD.call -= dt) < 0) { DAD.call = among(13, 22); b.set('call', { dur: 3.6 }); HT.voiceAt('call', b.x, b.z, 1, 150); } b.look(l < 16 ? { x: P.x, y: P.y + 1.3, z: P.z } : null); b.tick(dt); }
   if (CUB && CUB.aim && !(XX.ui.talkOpen && XX.ui.talkOpen())) aimOff(CUB);
   if (CUB && !CUB.away) {
-    if (CUB.st === 'follow') { follow(CUB, dt); if (DAD && !busy() && (dist(CUB.b, DAD.x, DAD.z) < 9.5 || CUB.carry && dist(DAD) < 9.5) && !P.fly && !P.air && !(XX.ui.talkOpen && XX.ui.talkOpen())) reunite(); }
+    if (CUB.st === 'follow') { follow(CUB, dt); if (DAD && !busy() && (dist(CUB.b, DAD.x, DAD.z) < 11 || dist(DAD) < (CUB.carry ? 9.5 : 5)) && !P.fly && !P.air && !(XX.ui.talkOpen && XX.ui.talkOpen())) reunite(); }
     else { const c = CUB, b = c.b, l = dist(b); if (c.shy > 0) c.shy -= dt; if ((c.mew -= dt) < 0) { c.mew = l < 40 ? among(5, 9) : 6; if (l < 60) { b.set('mew'); HT.voiceAt('mew', b.x, b.z, 1.1, 60); } } b.look(l < 9 ? { x: P.x, y: P.y + 1.2, z: P.z } : null); if (!b.hide) b.tick(dt); if (l < 14 && !c.told) { c.told = 1; toast(!all() ? '樹根底下傳來細細的叫聲。' : '是牠。慢一點，別嚇著牠。'); } }
   }
 }, 'hdTigerQuestTick');
