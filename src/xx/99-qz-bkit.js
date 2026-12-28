@@ -184,14 +184,20 @@ float d=distance(uCam,vW);
  if(vM==7||vM==16||vM==28||vM==11)xmEye=V;
  XMat m;
  if(vM==16){   // the tile is bent on a scale of ten metres, or the same cracks stand in rows on a large wall
-  bool k=ax>2.5&&ax<3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;int RL=ax>4.5&&ax<6.5?SAND_PEBBLE:ax>3.5&&ax<4.5?ROCK_STRATA:L;m=xmTri(RL,k?rw*vec3(1.1,.20,1.1):RL==SAND_PEBBLE?rw*.62:rw,N,0.,d);if(RL!=L)m.alb*=XM_MEAN[L].rgb/XM_MEAN[RL].rgb;if(RL!=L)m.alb=mix(m.alb,XM_MEAN[L].rgb*(.72+.56*m.h),RL==SAND_PEBBLE?.45:.52);if(k){m.alb=mix(m.alb,XM_MEAN[L].rgb*(.8+.4*m.h),.55);m.ao=mix(m.ao,1.,.5);}}   // aux 3：鐘乳石，裂紋拉成直溝、淡一半；4：層狀的石灰岩壁；5、6：洞裡的地
+  bool k=ax>2.5&&ax<3.5,cv=ax>3.5;vec3 rw=vW+(vec3(vnoise(vW.xz*.11+vW.y*.09),vnoise(vW.zy*.13+vW.x*.05),vnoise(vW.xy*.10+vW.z*.08))-.5)*2.4;m=xmTri(L,k?rw*vec3(.8,.42,.8):cv?rw*(ax>4.5?.92:.62):rw,N,0.,d);
+  if(k){float y=vW.y*31.+vnoise(vec2(vW.x+vW.z,vW.y)*3.1)*7.+vnoise(vW.xz*9.)*3.,f=1.-smoothstep(3.,11.,d);m.alb=mix(XM_MEAN[L].rgb,m.alb,.38);m.alb*=1.+.05*f*sin(y);m.n=normalize(mix(N,m.n,.45)+vec3(0.,.14*f*cos(y),0.));m.ao=mix(m.ao,1.,.6);m.rough=.42;}   // aux 3：滴石，乳色的皮、一圈一圈的細紋、濕
+  else if(cv)m.alb=mix(XM_MEAN[L].rgb,m.alb,ax>4.5?.58:.44);}   // aux 4：洞壁；5、6：洞裡的地（下面再加水痕、層理、積水）
  else if(vM==8)m=xmBlocks(L,vU+sd*vec2(7.,0.),ax<.5?vec2(.92,.34):ax<1.5?vec2(1.5,.62):vec2(.62,.24),.5,.010,N,T,B,d);
  else if(vM==9)m=xmBlocks(L,vU+sd*vec2(3.,5.),ax<.5?vec2(.84,.52):vec2(.40,.40),.5,.012,N,T,B,d);
  else{vec2 k=vec2(1./sz);if(vM>=3&&vM<=5)k*=vec2(.27,1.);if(vM==13)k*=.8;if(vM==11||vM==27)k*=vec2(1.,.9);
   m=xmUVg(L,vU*k+(vM==7?vec2(0.):vM==1?floor(sd*64.)*vec2(.125,.37):sd*vec2(7.13,3.71)),g1*k,g2*k,N,T,B,d);}
  vec3 alb=m.alb*vC;float rough=m.rough;vec3 n=m.n;ao*=m.ao;
  float n1=vnoise(vW.xz*.7+vW.y*.5+sd*9.),n2=vnoise(vU*vec2(5.,1.1)+sd*37.);
- if(vM==16&&ax>4.5&&ax<6.5){float up=smoothstep(.80,.97,G.y),w=smoothstep(.50,.66,vnoise(vW.xz*.21+3.)*.58+vnoise(vW.xz*.77+7.)*.30+vnoise(vW.xz*2.9)*.12)*up*(1.-smoothstep(.45,.85,m.h)*.55);if(ax>5.5)w=max(w,.55*up);   // aux 5：洞裡的濕地面，低處積一層薄水；6：全濕
+ if(vM==16&&ax>3.5&&ax<4.5){   // aux 4：石灰岩壁。水從縫裡下來：深的水痕、白的鈣華；幾道不連續的層理縫
+  float sy=smoothstep(.85,.5,abs(G.y)),wb=vnoise(vW.xz*.4+vW.y*.5)*.5,s1=vnoise(vec2((vW.x+vW.z*.6)*.8+wb,vW.y*.10+3.)),s2=vnoise(vec2((vW.z-vW.x*.6)*2.9+wb*2.,vW.y*.17+9.)),st=s1*.6+s2*.4,dk=smoothstep(.55,.82,st)*sy,ca=smoothstep(.44,.20,st)*sy;   // 用斜著的座標，不看法線挑平面，才不會有接縫
+  float by=vW.y*.46+vnoise(vW.xz*.09+5.)*3.2+vnoise(vW.xz*.55+vW.y*.2)*.42,fb=.5-abs(fract(by)-.5),bd=(1.-smoothstep(.0,.030+px*.4,fb))*smoothstep(.46,.70,vnoise(vW.xz*.31+vW.y*.43+7.))*sy;
+  alb*=1.-.34*dk;alb=mix(alb,XM_MEAN[L].rgb*vC*vec3(1.42,1.34,1.18)*(.8+.4*m.h),ca*.42);alb*=1.-.30*bd;ao*=1.-.35*bd;rough=mix(rough,.34,max(dk,ca*.6)*.8);n=normalize(mix(n,G,ca*.30));}
+ if(vM==16&&ax>4.5&&ax<6.5){float up=smoothstep(.80,.97,G.y),w=smoothstep(.50,.66,vnoise(vW.xz*.21+3.)*.58+vnoise(vW.xz*.77+7.)*.30+vnoise(vW.xz*2.9)*.12)*up*(1.-smoothstep(.45,.85,m.h)*.35);if(ax>5.5)w=max(w,.55*up);{float c=vnoise(vW.xz*.55+n1*.4)*6.+vnoise(vW.xz*2.1)*.9,f=1.-smoothstep(9.,26.,d),e=abs(fract(c)-.5)*2.,rg=smoothstep(.80,.97,e)*f*up*(1.-w)*smoothstep(.55,.72,vnoise(vW.xz*.16+11.));alb*=1.+.12*rg;ao*=1.-.14*smoothstep(.55,.80,e)*(1.-smoothstep(.80,.92,e))*f*(1.-w);}   // 細的石梗，一道一道；aux 5：洞裡的濕地面，低處積一層薄水；6：全濕
   rough=mix(rough*.80,.12,w);alb*=mix(.96,.50,w);n=normalize(mix(n,G+.03*vec3(vnoise(vW.xz*5.+uTime*.5)-.5,0.,vnoise(vW.zx*5.-uTime*.4)-.5),w*.93));ao=mix(ao,1.,w*.3);}
  if(vM==0||vM==1||vM==24){                                    // timber: silvered where the rain reaches, dark and greasy low down
   float w=smoothstep(.35,.95,ao)*smoothstep(.35,.8,n1);alb=mix(alb,vec3(dot(alb,vec3(.33)))*vec3(1.06,1.04,.98),.45*w);rough=min(rough+.05,1.);}
