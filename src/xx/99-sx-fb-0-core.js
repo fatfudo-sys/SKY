@@ -50,7 +50,8 @@ function pay(D, T) {
 FB.pending = () => SV().pick.length;
 FB.claim = function () {
   const q = SV().pick[0]; if (!q) return null; const TL = XX.townLife;
-  const d = { id: 'fuben', instant: true, seal: '箱', name: '挑一件', title: q.why || '', text: '箱子裡放著三件東西。你只能帶走一件。\n不急的話，先放著也行。', choices: q.L.map(g => { let it = {}; try { it = XX.gearGen.make(g) || {}; } catch (e) { err('pick', e); } return { label: it.name || '裝備', small: String(it.desc || it.text || '').slice(0, 60), act: () => { const w = SV(), k = w.pick.findIndex(o => o.why === q.why && o.L && o.L.some(p => p.seed === g.seed)); if (k < 0 || !TL || !TL.giveGear(g)) return null; w.pick.splice(k, 1); put(w); flush(); XX.ui.toast('帶走了「' + (it.name || '裝備') + '」'); return FB.pending() ? FB.claim() : null; } }; }).concat([LEAVE('先放著')]) }; talk(d); return d;
+  const d = { id: 'fuben', instant: true, seal: '箱', name: '挑一件', title: q.why || '', text: '箱子裡放著三件東西。你只能帶走一件。\n不急的話，先放著也行。', choices: q.L.map(g => { let it = {}; try { it = XX.gearGen.make(g) || {}; } catch (e) { err('pick', e); } return { label: it.name || '裝備', small: String(it.desc || it.text || '').slice(0, 60), act: () => { const w = SV(), k = w.pick.findIndex(o => o.why === q.why && o.L && o.L.some(p => p.seed === g.seed)); if (k < 0 || !TL || !TL.giveGear(g)) return null; w.pick.splice(k, 1); put(w); flush(); XX.ui.toast('帶走了「' + (it.name || '裝備') + '」'); return FB.pending() ? FB.claim() : null; } }; }).concat([LEAVE('先放著')]) }; talk(d); try { for (const b of document.querySelectorAll('#xhTalk .tk-ch .xh-btn:not(.leave)')) b.style.flexBasis = '100%'; } catch (e) { err('pick', e); } return d;      // 一件一行，名字才讀得完
+ 
 };
 // 裡面的箱子：樓層寫 chest: { x, z }，走完之後才打得開
 XX.on('modiClear', () => { const T = MD.run, q = T && T.F.dun.fb && T.F.chest; if (q && MD.act) MD.act({ id: 'fb_chest', x: q.x, z: q.z, r: 2.6, prio: .6, label: '打開箱子', when: () => FB.pending() > 0, onInteract: () => FB.claim() }); });
