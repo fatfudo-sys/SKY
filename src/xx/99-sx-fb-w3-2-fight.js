@@ -21,6 +21,8 @@ O.kit = { fx, burst, toast, float, snd, shake, mote, hint, clamp, lerp, COLD };
 
 // 地上的記號：w3-3 每幀畫 O.show.decals。{ kind 'ring' | 'shadow', x, y, z, r0, r1, t0, t1, … }
 const decal = d => { O.show.decals.push(d); return { cancel() { d.dead = true; } }; };
+// 三段：剩三分之二、三分之一時各換一次；最後一段各招的間隔短三成
+const phaseOf = e => e.hp > e.hpMax * .66 ? 1 : e.hp > e.hpMax * .33 ? 2 : 3, hurry = (e, dt) => { for (const k in e.cds) e.cds[k] -= dt * .4; };
 // 時間到了才算的事（跟著招式取消）
 const LATER = []; const later = (e, S0, sec, fn) => { const q = { t: now() + sec, fn, dead: false, cancel() { this.dead = true; } }; LATER.push(q); if (S0) S0.push(q); return q; };
 const laterTick = () => { const t = now(); for (let i = LATER.length - 1; i >= 0; i--) { const q = LATER[i]; if (q.dead) LATER.splice(i, 1); else if (t >= q.t) { LATER.splice(i, 1); try { q.fn(); } catch (er) { XX.logErr && XX.logErr('wbBoss.later', er); } } } };
@@ -44,7 +46,7 @@ ES.types.wb_whip = Object.assign({ id: 'wb_whip', name: '骨面使・鞭', hp: 2
 ES.types.wb_hammer = Object.assign({ id: 'wb_hammer', name: '骨面使・鎚', hp: 2.2, atk: 1.45, def: 1.4, mdef: 1.1, speed: 3.0, r: .66, h: 2.24, reach: 2.7, stride: 1.8, model: 'wbHammer', attacks: [
   { id: 'swing', anim: 'sweep', shape: 'cone', min: 0, max: 3.3, cd: 2.8, wind: 1.05, act: .24, rec: .9, mult: 1.1, r: 3.9, angle: 125, lunge: .6, kb: 4, w8: 1.3 },
   { id: 'split', anim: 'slam', shape: 'none', min: 2, max: 10, cd: 7.5, wind: 1.6, act: .22, rec: 1.7, mult: 2, w8: 2.2, lay: laySplit, when: heavy },
-  { id: 'whirl', anim: 'whirl', shape: 'circle', at: 'self', min: 0, max: 3.6, cd: 12, wind: 1.35, act: .6, rec: 1.4, mult: 1.3, r: 4.3, kb: 6, w8: .8 }] }, HUM);
+  { id: 'whirl', anim: 'whirl', shape: 'circle', at: 'self', min: 0, max: 3.6, cd: 12, wind: 1.35, act: .6, rec: 1.4, mult: 1.1, r: 4.3, kb: 6, w8: .8 }] }, HUM);
 // 鞭使：平常站在四到六公尺外；和同伴分開太久，會先走回去
 function whipDrive(e, dt, f, kb) {
   const m = e.mate; if (!m || !m.alive || !(e.apT > TU.tired) || kb) return false; const dx = m.x - e.x, dz = m.z - e.z, d = hyp(dx, dz); if (d < 3.4) { e.apT = 0; return false; }
@@ -59,7 +61,7 @@ function twinTick(e, dt) {
   if (!m || !m.alive) return; const d = hyp(e.x - m.x, e.z - m.z), was = e.apart; e.apart = m.apart = d >= TU.apart - (was ? .8 : 0); e.apT = e.apart ? (e.apT || 0) + dt : max(0, (e.apT || 0) - dt * 2);
   if (e.apart && !was) { float(e, '分開了', '#ffe2a4', 1.25); float(m, '分開了', '#ffe2a4', 1.25); hint('apart', '兩個人離得遠，就護不住對方。趁現在。'); snd('snap', e.x, e.z); }
   const c = e.state !== 'idle' && d < TU.near && e.hp < e.hpMax; e.linkT = (e.linkT || 0) - dt; if (c) { e.hp = min(e.hpMax, e.hp + e.hpMax * TU.heal * dt); if (e.linkT <= 0) { e.linkT = .34; fx('beam', { x0: e.x, y0: e.y + 1.25, z0: e.z, x1: m.x, y1: m.y + 1.4, z1: m.z, w: .55, style: 1, dur: .42, a: .9, ...COLD }); for (const q of [e, m]) mote(q.x + (rnd() - .5) * .8, q.y + .5 + rnd(), q.z + (rnd() - .5) * .8, 0, 1 + rnd(), 0, [.45, 1, .8], .05, 5, .9); } hint('heal', '他們靠在一起，傷口就會合起來。把兩個人拉開。'); }
-  if ((e.phase | 0) < 2 && e.hp < e.hpMax * .5 && e.state === 'chase') { e.phase = m.phase = 2; XX.emit('bossPhase', e, 2); snd('flute', e.x, e.z); toast('「一起上。」扛鎚的人終於開口了。'); }
+  const ph = phaseOf(e); if (ph > (e.phase | 0) && e.state === 'chase') { e.phase = m.phase = ph; XX.emit('bossPhase', e, ph); snd('flute', e.x, e.z); toast(ph < 3 ? '「一起上。」扛鎚的人終於開口了。' : '兩個人都在喘。鞭子越揮越急。'); } if (ph > 2) { hurry(e, dt); hurry(m, dt); }
   for (const q of [e, m]) { const a = q.cur; if (a && q.state === 'windup' && q.did !== a.id) { q.did = a.id; snd(a.id === 'ring' ? 'whirl' : a.id === 'split' ? 'lift' : 'creak', q.x, q.z, .8); } else if (a && q.state === 'strike' && q.did !== a.id + '!') { q.did = a.id + '!'; snd(q === e ? 'crack' : 'heavy', q.x, q.z); } else if (!a) q.did = ''; }
 }
 
@@ -95,7 +97,7 @@ function titanTick(e, dt) {
   if (e.prT > 0) { e.prT -= dt; if (rnd() < dt * 14) dust(e.x, e.y + .4, e.z, 1.6, 1); if (e.prT <= 0) { e.prT = 0; e.knT = TU.kneel; down(e); } }
   if (e.knT > 0) { e.knT -= dt; e.kn = min(1, (e.kn || 0) + dt * 2.4); if (rnd() < dt * 26) mote(e.x + sin(e.yaw) * 1.3 + (rnd() - .5) * 1.4, e.y + 1.7 + rnd() * 1.2, e.z + cos(e.yaw) * 1.3 + (rnd() - .5) * 1.4, sin(e.yaw) * .8, .8, cos(e.yaw) * .8, [1, .68, .34], .06, 5, 1); if (e.knT <= 0) { e.knT = 0; e.kL = e.kR = 0; e.hL = e.hR = 0; e.kF = ''; snd('rise', e.x, e.z, .6); e.cdG = now() + 1.1; } }
   else e.kn = max(0, (e.kn || 0) - dt * 1.4);
-  if ((e.phase | 0) < 2 && e.hp < e.hpMax * .5 && !(e.knT > 0) && !(e.prT > 0) && e.state === 'chase') { e.phase = 2; XX.emit('bossPhase', e, 2); snd('roar', e.x, e.z); toast('胸口那圈鐵釘在發燙。他變快了。'); }
+  const ph = phaseOf(e); if (ph > (e.phase | 0) && !(e.knT > 0) && !(e.prT > 0) && e.state === 'chase') { e.phase = ph; XX.emit('bossPhase', e, ph); snd('roar', e.x, e.z); toast(ph < 3 ? '胸口那圈鐵釘在發燙。他多揮了一拳。' : '他胸口的光跳得很急。就快撐不住了。'); } if (ph > 2) hurry(e, dt);
   const a = e.cur; if (a && e.state === 'windup') { if (e.did !== a.id) { e.did = a.id; snd('creak', e.x, e.z); } if (a.id === 'quake' && e.fs && rnd() < dt * 60) { const q = e.fs[rnd() * e.fs.length | 0]; mote(q[0] + (rnd() - .5) * 3, q[3] + 7 + rnd() * 4, q[1] + (rnd() - .5) * 3, 0, -5 - rnd() * 3, 0, [.72, .66, .54], .06 + rnd() * .07, 3, 1.4); } } else if (a && e.state === 'strike' && e.did !== a.id + '!') { e.did = a.id + '!'; if (a.id === 'quake') { snd('slam', e.x, e.z); shake(.55, e.x, e.z); } else if (a.id !== 'punch') snd('heavy', e.x, e.z); } else if (!a) e.did = '';
   if (e.fs && e.fs.every(q => q[2] < now() - 1.7)) e.fs = null;
 }

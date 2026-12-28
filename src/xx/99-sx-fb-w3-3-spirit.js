@@ -40,14 +40,14 @@ function hands(dt, T) { if (!Q) return; for (let i = Q.hands.length - 1; i >= 0;
 O.stat = { grabs: 0, caught: 0, out: 0, held: 0 };
 
 // ================= 畫 =================
-const COM = `float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+const COM = `float h1(float n){return fract(n*43.37+fract(n*7.13));}
 `;
 const SVS = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aK;out vec2 vQ;flat out vec4 vK;out vec3 vW;flat out float vS;
 void main(){vec3 c=aI.xyz,p;vQ=aQ;vK=aK;vS=aI.w;if(aK.x>1.5&&aK.x<6.5){p=c+vec3(aQ.x,0.,aQ.y)*aI.w;p+=normalize(uCam-p)*.03;}else{vec3 d=normalize(uCam-c);vec3 r=normalize(vec3(d.z,0.,-d.x)+1e-5),u=cross(d,r);p=c+(r*aQ.x-0.*u)*aI.w+u*aQ.y*aI.w*(aK.x<.5?1.32:1.);}vW=p;gl_Position=uVP*vec4(p,1.);}`;
 // 臉：只有輪廓、眉眼與嘴。b 從 0（哭著）到 1（睡著一樣平靜）
 const SFS = COM + `in vec2 vQ;flat in vec4 vK;in vec3 vW;flat in float vS;out vec4 o;
 float el(vec2 p,vec2 r){return (length(p/r)-1.)*min(r.x,r.y);}
-vec4 face(vec2 q,float a,float m,float s){q.y*=1.32;float k=h1(s),old=step(.62,k),kid=step(k,.22),w=mix(.60,.70,kid)+.05*h1(s+3.),aa=fwidth(q.x)*1.5+.004;vec2 p=q;p.x*=1.+.16*smoothstep(0.,-1.,p.y)*(1.-kid);
+vec4 face(vec2 q,float a,float m,float s){q.y*=1.32;float k=h1(s),old=step(.62,k),kid=0.,w=mix(.60,.70,kid)+.05*h1(s+3.),aa=fwidth(q.x)*1.5+.004;vec2 p=q;p.x*=1.+.16*smoothstep(0.,-1.,p.y)*(1.-kid);
  float hd=el(p-vec2(0.,.02),vec2(w,mix(.92,.80,kid))),hair=el(q-vec2(0.,.20),vec2(w+.17,mix(.98,.84,kid))-.02*sin(q.x*30.)*step(.3,q.y));float bun=min(el(q-vec2(0.,1.12),vec2(.20,.17)),1.);if(k>.40&&k<.62)hair=min(hair,bun);if(kid>.5)hair=min(hair,min(el(q-vec2(.42,.92),vec2(.17)),el(q-vec2(-.42,.92),vec2(.17))));
  float line=smoothstep(.0,.10,-hd+.0)*smoothstep(-.05,.35,p.y-.44-.10*cos(p.x*4.));float fc=1.-smoothstep(-aa,aa,hd),hr=1.-smoothstep(-aa,aa+.05,hair);
  float ay=abs(q.x),es=mix(.255,.265,kid),lid=.09+(1.-m)*(.05-.16*(ay-es));vec2 e=vec2(ay-es,q.y-lid);float open=mix(.062,.012,smoothstep(.15,.75,m)),eye=1.-smoothstep(0.,aa*1.4,el(e+vec2(0.,mix(0.,-.05,m)*(e.x*e.x*30.-.3)),vec2(.135,open)));
@@ -57,7 +57,7 @@ vec4 face(vec2 q,float a,float m,float s){q.y*=1.32;float k=h1(s),old=step(.62,k
  float beard=old*(1.-smoothstep(-aa,.06,el(q-vec2(0.,-.74),vec2(.42-.30*smoothstep(-.62,-1.2,q.y),.46))))*smoothstep(-.40,-.56,q.y-.9*q.x*q.x+.03*sin(q.x*40.+s*9.));
  vec3 cold=vec3(.40,.50,.56),warm=vec3(1.02,.74,.47),sk=mix(cold,warm,m);float sh=.62+.38*smoothstep(-.9,.7,q.y+q.x*.45)-.42*sock*(1.-.6*m)+.12*chk*m;vec3 c=sk*sh;c*=1.-.40*nose;c=mix(c,sk*.10,max(eye*(1.-.35*m),mouth*.9));c=mix(c,sk*.28,brow*.8);
  float tear=(1.-m)*exp(-pow((ay-es-.03)*26.,2.))*smoothstep(-.45,.02,q.y)*step(q.y,.04)*(.5+.5*sin(q.y*22.+uTime*3.+s*20.));c+=cold*tear*.7;
- c=mix(c,mix(vec3(.10,.12,.15),vec3(.22,.13,.08),m),line*fc);c=mix(c,mix(vec3(.30,.37,.41),vec3(.80,.63,.44),m)*(.78+.22*sin(q.x*70.+q.y*9.)*smoothstep(-.5,-.7,q.y)),beard*.9);float al=max(fc,beard);c=mix(mix(vec3(.055,.068,.085),vec3(.16,.095,.06),m)*(1.+.9*sin(q.x*38.+q.y*6.)*.5)+.42*sk*smoothstep(.075,.0,abs(hair)),c,al);al=max(al,hr*.92);
+ c=mix(c,mix(vec3(.10,.12,.15),vec3(.22,.13,.08),m),line*fc);c=mix(c,mix(vec3(.30,.37,.41),vec3(.80,.63,.44),m)*(0.90+.10*sin(q.x*70.+q.y*9.)*smoothstep(-.5,-.7,q.y)),beard*.9);float al=max(fc,beard);c=mix(mix(vec3(.055,.068,.085),vec3(.16,.095,.06),m)*(1.+.9*sin(q.x*38.+q.y*6.)*.5)+.42*sk*smoothstep(.075,.0,abs(hair)),c,al);al=max(al,hr*.92);
  float dn=vnoise(q*2.3+vec2(s*17.,-uTime*.25));al*=smoothstep(-1.12,-.80+.3*dn,q.y+.12*(1.-abs(q.x)));return vec4(c,al*a);}
 void main(){vec2 q=vQ;float k=vK.x,a=vK.y,b=vK.z,s=vK.w,r=length(q);o=vec4(0.);
  if(k<.5){vec4 f=face(q,1.,b,s);float d=smoothstep(a*1.25-.25,a*1.25,vnoise(q*3.1+s*11.)*.7+.3*(q.y*.5+.5));f.a*=1.-d;vec3 g=mix(vec3(.10,.17,.21),vec3(.42,.24,.10),b)*exp(-r*r*2.4)*.55*a;o=vec4(f.rgb*f.a*1.15+g*(1.-f.a),f.a);}
@@ -83,7 +83,7 @@ void main(){float k=vK.x,s=vK.y,a=vK.z,m=vK.w;vec2 q=vQ;o=vec4(0.);
  else if(k<1.5){float y=(1.-q.y)*vL;vec2 p=vec2(q.x,y);float hv=2.35,ar=(abs(q.x)-mix(.17,.26,smoothstep(hv,vL,y)))*1.;ar=max(ar,1.15-y);float d=min(ar,sg(p,vec2(0.,1.75),vec2(0.,1.12),.27,.33));float cu=.10*sin(uTime*2.+s*30.);for(int i=0;i<4;i++){float f=float(i)-1.5;vec2 b=vec2(f*.20,1.10-.03*f*f),j=b+vec2(f*.10,-.46),t=j+vec2(f*.02-cu*f*.4,-.46+.06*abs(f));d=min(d,min(sg(p,b,j,.088,.072),sg(p,j,t,.070,.030)));}vec2 tb=vec2(.26,1.42),tj=vec2(.60,1.08);d=min(d,min(sg(p,tb,tj,.10,.075),sg(p,tj,vec2(.66,.72),.072,.03)));
   float aa=fwidth(d)+.01,al=1.-smoothstep(-aa,aa,d),fd=smoothstep(0.,.42,q.y);vec3 c=mix(vec3(.030,.042,.056),vec3(.20,.12,.07),m),rm=mix(vec3(.30,.55,.62),vec3(1.,.62,.28),m);c+=rm*smoothstep(-.10,-.01,d)*.85*(.35+.65*smoothstep(4.5,1.,y));float gl0=exp(-max(d,0.)*9.)*(1.-al)*.16;al*=fd*a;o=vec4(c*al+rm*gl0*fd*a,al*.95);}
  else if(k<2.5){float w=mix(.95,.35+.5*vnoise(vec2(q.y*5.,s*9.)),q.y),al=(1.-smoothstep(w-.12,w,abs(q.x)))*(1.-smoothstep(.86,1.,q.y))*smoothstep(0.,.06,q.y),fo=.5+.5*sin(q.x*5.+q.y*9.+uTime*.7+s*20.);vec3 c=mix(vec3(.075,.100,.120),vec3(.42,.26,.13),m)*(.5+fo)+mix(vec3(.10,.19,.22),vec3(.5,.3,.12),m)*smoothstep(w-.35,w-.08,abs(q.x))*.7;al*=a*.82;o=vec4(c*al,al);}
- else{float n=vnoise(vec2(q.x*2.+s*9.,q.y*7.-uTime*3.6)),e=exp(-q.x*q.x*4.5)*smoothstep(.25,.85,n)*smoothstep(0.,.1,q.y);o=vec4(vec3(.26,.62,.82)*e*a*1.1,e*a*.15);}
+ else{float n=vnoise(vec2(q.x*2.+s*9.,q.y*7.-uTime*3.6)),e=exp(-q.x*q.x*4.5)*smoothstep(.25,.85,n)*smoothstep(0.,.1,q.y);o=vec4(vec3(.24,.55,.72)*e*a*.75,e*a*.12);}
  if(max(o.a,max(o.r,max(o.g,o.b)))<.003)discard;}`;
 (XX.warm = XX.warm || []).push(() => [[SVS, SFS], [RVS, RFS]]);
 const NS = 260, NR = 48, IS = new Float32Array(NS * 8), IR = new Float32Array(NR * 12), SEGS = 18; let ps = null, pr = null, bs, br, vs, vr, bad = false, ns = 0, nr = 0;
@@ -109,7 +109,7 @@ function fill() {
     // 幡上的臉，與繞著幡飄的臉
     const big = 1.30 + .03 * sin(t * .6); sp(ax + fx0 * .35, ty - 2.75 + .1 * sin(t * .5), az + fz0 * .35, big, 0, A, m, .92); for (let i = 0; i < (q ? 12 : 22); i++) { const col = i % 4 - 1.5, row = i / 4 | 0, u = H(i + 200), x = col * 1.62 + (u - .5) * .7, y = 4.75 + row * .88 + (H(i + 210) - .5) * .5; sp(ax + rx * x + fx0 * .45, ty - y + .08 * sin(t * .8 + i), az + rz * x + fz0 * .45, .40 + .16 * H(i + 220), 0, A * sst(0, 1, (Q.fade * 2.2 - H(i + 230))) * (.80 + .2 * sin(t * .4 + i * 1.7)), clamp(m * 1.3 - .3 * H(i + 240), 0, 1), H(i + 250)); }
     const no = q ? 22 : 64; for (let i = 0; i < no; i++) { const a = H(i + 300) * TAU + t * (.05 + .05 * H(i + 310)) * (i % 2 ? 1 : -1), R = 5.2 + 6.6 * H(i + 320), y = 4.9 + 8.2 * H(i + 330) + .35 * sin(t * .4 + i); sp(gx + sin(a) * R, gy + y, gz + cos(a) * R, .32 + .34 * H(i + 340) ** 2, 0, A * sst(0, 1, Q.fade * 2 - H(i + 350)) * .85, clamp(m * 1.35 - .35 * H(i + 360), 0, 1), H(i + 370)); }
-    if (Q.cry) { const f = Q.cry.f, k = min(1, Q.cry.t * 1.6); for (let i = 0; i < 3; i++) rb(ax, ty - 3.6, az, .7 + .4 * i, lerp(ax, f.x, k), lerp(ty - 3.6, f.y + .2, k), lerp(az, f.z, k), 3, .2 + i * .27, 1.1, 0); }
+    if (Q.cry) { const f = Q.cry.f, k = min(1, Q.cry.t * 1.6); for (let i = 0; i < 3; i++) rb(ax, ty - 3.6, az, 0.5 + .3 * i, lerp(ax, f.x, k), lerp(ty - 3.6, f.y + .2, k), lerp(az, f.z, k), 3, .2 + i * .27, 1.1, 0); }
   }
   for (const h of Q.hands) { const u = h.back ? 1 - h.back : sst(0, h.w, h.t) * .82 + .18 * sst(h.w * .86, h.w, h.t), y0 = gy + 17, y1 = lerp(y0 - 2, h.y + .55, u); rb(h.x + sin(h.a) * 3.4, y0, h.z + cos(h.a) * 3.4, .92, h.x, y1, h.z, 1, h.s, min(1, h.t * 4) * (h.back ? 1 - h.back : 1), 0); }
 }
