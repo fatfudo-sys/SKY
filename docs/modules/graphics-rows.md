@@ -58,6 +58,7 @@ Main quality 高, 480 × 270 on the software renderer; draws / thousand triangle
 
 - 草地 低 saves triangles, not pixels: what the grass no longer covers is ground, and the ground of 高 is the dearest shader of the frame (no grass at all: 3.85). On a card short of pixel power lower 物件材質 with it.
 - 物件材質 低 shows the plain ground mesh of 畫質 低 instead of the relief one: more triangles, a quarter less pixel work.
+- Pipeline states in one frame at 極 (limit 96): 73 at the start, 92 煙雨鎮, 95 sect lake, 84 forest with all rows following; 極 with 物件材質 低: 66 – 87, 青州 77; 極 with only 物件材質 極: 64 – 71. A mix swaps programs, it does not add any.
 
 ## Test
 
