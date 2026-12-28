@@ -221,7 +221,7 @@ const need = () => chap() > 30 && joined() && !staging && (!own() ? 'none' : Z()
 /** 此刻有沒有不能打擾的事；'' ＝ 可以說話 */
 function busy() {
   if (PL.dead || XX.state === 'title' || XX.state === 'dead') return 'state'; const F = XX.fight; if (F && (F.on || F.scan && tryq(() => F.scan()))) return 'fight'; const U = XX.ui; if (U.isOpen && U.isOpen()) return 'menu'; if (XX.state !== 'play') return 'state'; if (document.querySelector('#xhCards.on,#xhBanner.on,#xhFade.on')) return 'cards'; if (staging || RUN || arts.trialId) return 'scene';
-  if (tryq(() => XX.route.life.duel()) || tryq(() => XX.spar.busy()) || tryq(() => XX.tower.busy())) return 'duel'; const g = XX.saga; if (g && (g.fight || g.run)) return 'quest'; if (XX.lovers && XX.lovers.scene || XX.cam && XX.cam.staged) return 'scene'; if (tryq(() => XX.playerFx.isMeditating())) return 'meditate'; if (XX.boat && XX.boat.film) return 'boat'; if (P.dodge > 0 || P.atk > 0 || PL.hp < PL.hpMax * .35) return 'busy'; return '';
+  if (tryq(() => XX.route.life.duel()) || tryq(() => XX.spar.busy()) || tryq(() => XX.tower.busy()) || tryq(() => XX.modi.busy())) return 'duel'; const g = XX.saga; if (g && (g.fight || g.run)) return 'quest'; if (XX.lovers && XX.lovers.scene || XX.cam && XX.cam.staged) return 'scene'; if (tryq(() => XX.playerFx.isMeditating())) return 'meditate'; if (XX.boat && XX.boat.film) return 'boat'; if (P.dodge > 0 || P.atk > 0 || PL.hp < PL.hpMax * .35) return 'busy'; return '';
 }
 const CALL = {
   q: null, el: null, calm: 0, t: 0, on: false, told: false, first: 14, busy,

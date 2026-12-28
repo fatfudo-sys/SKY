@@ -1066,6 +1066,7 @@ function qkAt(x, y, key, a, paint) {
 function drawQuestMark() {
   const t = XX.townLife; if (!t || !t.quest || XX.duelRing && XX.duelRing.on) return 0;      // 卷幕裡看不見外頭的記號
   const q = t.quest(); if (!q || q.hidden || !q.target || !isFinite(q.target.x)) return 0;
+  if (XX.modi && XX.modi.live && !XX.modi.within(q.target)) return 0;      // [modi] 人在地底，目標在上面
   const M = typeof VP !== 'undefined' ? VP : null; if (!M) return 0;
   const IR = XX.interior, tg = IR && IR.active ? IR.wayTo(q.target) : q.target, x = tg.x, z = tg.z, y = (isFinite(tg.y) ? tg.y : P.y) + (tg.h || 2.45);
   const dist = Math.hypot(x - P.x, z - P.z); if (dist < 2.2) return 0;
@@ -1412,6 +1413,7 @@ function updTown() {
   if (key !== qt.key) { const first = !!qt.key; qt.key = key; qt.b.textContent = q.title; qt.em.textContent = noKeys(q.text); if (first) pulse(qtEl, 'pop'); }
   let d = '';
   if (XX.interior && XX.interior.active && q.target && !q.target.room && !XX.interior.within(q.target)) d = '先離開' + XX.interior.room.name;
+  else if (XX.modi && XX.modi.live && q.target && !XX.modi.within(q.target)) d = '先離開' + XX.modi.name();
   else if (q.target && isFinite(q.target.x)) { const t = XX.interior && XX.interior.active ? XX.interior.wayTo(q.target) : q.target, m = Math.hypot(t.x - P.x, t.z - P.z), zh = m / 3.3; if (zh > 8) d = '約 ' + Math.round(zh) + ' 丈'; }
   const A = XX.auto, w = !!(A && A.walking), go = w ? (TOUCH ? '停' : '停下') : A && A.seen && A.seen() < 3 && q.target ? (TOUCH ? '前往' : '點此前往') : TOUCH ? '' : '前往', no = !(A && A.questWalk) || !q.target && !/按 N/.test(q.text);
   if (w) { const f = A.walkInfo(), z = f.left / 3.3; d = f.state === 'plan' && !(z > 0) ? '尋路中…' : '前往中' + (z > 8 ? (TOUCH ? '・' : '・約 ') + Math.round(z) + ' 丈' : ''); } else if (TOUCH && d) d = d.replace('約 ', '');
@@ -1547,6 +1549,7 @@ function drawMini() {
   const g = MAP.g || (MAP.g = c.getContext('2d')), R = TUNE.mapRange, s = px / (2 * R), h2 = px / 2;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, px, px);
   if (IR && IR.active) { IR.drawPlan(g, px, dpr); return; }      // [interior] the plan of the room
+  if (XX.modi && XX.modi.live) { XX.modi.drawPlan(g, px, dpr); return; }      // [modi] 這一層的平面圖
   if (XX.mapInk && XX.mapInk.mini) XX.mapInk.mini(g, P.x, P.z, R, px);
   if (XX.mapInk && XX.mapInk.over) for (const f of XX.mapInk.over) { g.save(); try { f(g, { X: x => h2 - (x - P.x) * s, Y: z => h2 - (z - P.z) * s, d: dpr, k: s, mini: true }); } catch (e) { XX.logErr('mapInk.over', e); } g.restore(); }
   const list = XX.enemies;
@@ -1978,7 +1981,7 @@ paEl.addEventListener('click', guard(e => {
   if (a === 'resume') closeModal(); else if (a === 'book' || a === 'sheet') openModal(a); else if (a === 'help') openOver('help');
   else if (a === 'mirror' && XX.creator) { if (!XX.creator.canMirror()) uiToast('此刻不宜易容'); else { closeModal(true); XX.creator.open({ mode: 'mirror' }); } }   // [XX hero] 易容
   else if (a === 'unstuck' && XX.solid) { const r = XX.solid.unstuck(true); if (!r.ok) uiToast(r.msg); else { closeModal(); XX.solid.unstuck(); } }   // [solid] 脫困：先問可不可以，關了選單再送走
-  else if (a === 'title') confirmBox('返回標題畫面？修為進度已自動存檔。', '回標題', () => { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } if (XX.interior) XX.interior.drop(true); camSave = { yaw: S.cam.yaw, pitch: S.cam.pitch, dist: S.cam.dist }; closeModal(true); XX.setState('title'); });
+  else if (a === 'title') confirmBox('返回標題畫面？修為進度已自動存檔。', '回標題', () => { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } if (XX.interior) XX.interior.drop(true); if (XX.modi) XX.modi.rest(); camSave = { yaw: S.cam.yaw, pitch: S.cam.pitch, dist: S.cam.dist }; closeModal(true); XX.setState('title'); });
 }, 'pause'));
 function helpHTML() {
   const K = a => '<span class="xh-kbd">' + esc(a) + '</span>', row = (d, k) => '<div><span>' + d + '</span><span>' + k + '</span></div>';

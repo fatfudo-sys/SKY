@@ -127,7 +127,7 @@ const DRAW = new Set(['enemiesDraw', 'route:fig', 'enemiesShadow', 'route:figSha
 IN.keep = (label, on) => { (on === false ? DRAW.delete(label) : DRAW.add(label)); REST[on === false ? 'add' : 'delete'](label); };
 const LISTS = { draw: 1, drawOcc: 1, drawFx: 1, drawFxLate: 1, drawShadow: 1 };
 XX.gate = function (list, fn) {
-  if (!IN.active) return true; const l = fn.label || fn.name;
+  if (!IN.active) return XX.outGate ? XX.outGate(list, fn) : true; const l = fn.label || fn.name;
   if (LISTS[list]) return fn.interior === true || DRAW.has(l);
   if (list === 'tick' || list === 'lateTick') return !REST.has(l) || !!(IN.room.allow.combat && l === 'enemiesTick');
   return true;

@@ -262,6 +262,7 @@ function inBuilding(x, z, pad) { const A = XX.arch, B = A && A.buildings; if (!B
 // can an enemy of type t stand at (x,z)? fromH = current terrain height (slope test), or null
 function canStand(t, x, z, fromH, stepLen) {
   if (t.guest) return t.guest.stand(x, z, stepLen);                                      // [intrude] 闖進鎮上、宗門的妖物：自己的落腳規則（99-zr-intrude.js）；其他野怪照舊進不了安全區
+  if (XX.modi && XX.modi.live && XX.modi.owns(x, z)) return XX.modi.stand(t, x, z, fromH, stepLen);      // [modi] 地底樓層：洞的定義與 1 公尺格
   const h = hAt(x, z);
   if (!(h > -1e3)) return false;
   const cy = W.cloudSea ? W.cloudSea.y : -12;
@@ -474,7 +475,7 @@ const tgHid = () => FOE === P && !!PL.stealth;
 function playerValid(e, range) {
   if (tgDead()) return false;
   if (XX.duelRing && XX.duelRing.on && XX.duelRing.inside(FOE.x, FOE.z, 0)) return false;      // [97-a-duelring] 卷幕裡的人，外頭的妖物看不見
-  if (!e.T.guest && W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
+  if (!e.T.guest && !e.md && W.isSafe && W.isSafe(FOE.x, FOE.z)) return false;
   if (abs(FOE.y - e.y) > 9) return false;
   return e.dist <= range;
 }
@@ -499,6 +500,7 @@ function turnTo(e, yaw, dt, rate) { const d = angd(e.yaw, yaw); e.yaw += clamp(d
 function angd(a, b) { let d = (b - a) % TAU; if (d > PI) d -= TAU; else if (d < -PI) d += TAU; return d; }
 
 function moveToward(e, gx, gz, speed, dt, noTurn) {
+  if (e.md && XX.modi.live) { const q = XX.modi.steer(e, gx, gz); if (q) { gx = q[0]; gz = q[1]; } }      // [modi] 直走不到就照流場繞
   let dx = gx - e.x, dz = gz - e.z; const d = hyp(dx, dz); if (d < .06) return false; dx /= d; dz /= d;
   const sp = speed * (e.speedMul || 1) * (e.slowMul != null ? e.slowMul : 1) * (now() < e.enrage ? 1.15 : 1), st = min(d, sp * dt); if (!(st > 0)) return false;
   const t = e.T, h0 = hAt(e.x, e.z), probe = max(st, .4);
@@ -517,6 +519,7 @@ function moveToward(e, gx, gz, speed, dt, noTurn) {
 const CAND = new Float32Array(8);
 function pickAttack(e) {
   if (DN && !DN.turn(e, FOE, now())) return null;      // [dense] 輪到牠才出手
+  const md = e.md && XX.modi.live ? XX.modi : null; if (md && !md.turn(e)) return null; let sees = md ? null : true;
   const A = e.T.attacks, tm = now(); let tot = 0;
   for (let i = 0; i < A.length; i++) {
     const a = A[i]; CAND[i] = 0;
@@ -525,6 +528,7 @@ function pickAttack(e) {
     if ((a.shape === 'dash' || a.shape === 'leap') && e.rooted) continue;
     if (a.shape === 'summon' && countSummons(e) >= 3) continue;
     if (a.howl && !packNear(e)) continue;
+    if (md && a.max > 4.5 && a.at !== 'self') { if (sees === null) sees = md.sight(e); if (!sees) continue; }      // [modi] 隔著牆不出手
     if (a.when && !a.when(e)) continue;      // [beasts] 99-qz-beasts: an art with its own condition
     CAND[i] = a.w8; tot += a.w8;
   }
@@ -540,7 +544,7 @@ const HASTE = [1, 1, .88, .76];
 function startAttack(e, a, quick) {
   const tm = now(), t = e.T, i = t.attacks.indexOf(a), s = e.sc, haste = (e.boss ? HASTE[e.phase] || 1 : 1) / (e.atkSpdMul || 1);
   if (i >= 0) e.cds[i] = tm + a.cd * haste * (.9 + rnd() * .25);
-  e.cur = a; e.state = 'windup'; e.stT = 0; e.windDur = a.wind * haste * (quick ? .62 : 1); e.actDur = a.act; e.recDur = a.rec * haste;
+  e.cur = a; e.state = 'windup'; e.stT = 0; e.windDur = a.wind * haste * (quick ? .62 : 1); if (e.md) e.windDur = max(e.windDur, XX.modi.warn(e, a)); e.actDur = a.act; e.recDur = a.rec * haste;
   const yaw = Math.atan2(FOE.x - e.x, FOE.z - e.z); e.ayaw = yaw; e.sx = e.x; e.sz = e.z; e.ax = e.x; e.az = e.z;
   const dmg = e.atk * a.mult * (tm < e.enrage ? e.rageK || 1.2 : 1), el = a.element || e.element, fx = sin(yaw), fz = cos(yaw);
   const base = { from: e, dmg, element: el, kb: a.kb || 0, status: a.status || e.prefixStatus || undefined, delay: e.windDur };
@@ -647,7 +651,7 @@ function think(e, dt) {
   switch (e.state) {
     case 'idle':
       e.stT += dt;
-      if (e.dist > T.despawnDist && !e.boss && !e.wb) { remove(e); return; }
+      if (e.dist > T.despawnDist && !e.boss && !e.wb && !e.md) { remove(e); return; }
       if (lookForPlayer(e)) break;
       if (e.stT > e.idleDur && !e.boss && !kb) {
         const a = rnd() * TAU, d = 2 + rnd() * 6, x = e.hx + cos(a) * d, z = e.hz + sin(a) * d;
@@ -761,7 +765,7 @@ function lookForPlayer(e) {
   let r = e.T.aggro * (e.elite ? 1.1 : 1) * (e.forest && NIGHT ? 1.3 : 1); if (tgHid()) r *= .35;
   // [XX route AD13] the 虎嘯岩 tiger engages only once the player is inside its arena (the den is seen before the boss bar shows)
   if (e.T.inArena && e.arenaR && hyp(FOE.x - e.cx, FOE.z - e.cz) > e.arenaR - 1.5) return false;
-  if (e.dist < r && playerValid(e, r)) { setAggro(e, true); return true; }
+  if (e.dist < r && playerValid(e, r) && (!e.md || XX.modi.notice(e))) { setAggro(e, true); return true; }
   return false;
 }
 function settle(e) {
@@ -964,7 +968,7 @@ function spawnBoss(z, pop) {
   return e;
 }
 function spawnerTick(dt) {
-  if (!T.spawner) return;
+  if (!T.spawner || XX.modi && XX.modi.live) return;      // [modi] 人在地底：地面上不補怪
   spT -= dt; if (spT > 0) return; spT = .5;
   const zones = W.zones; if (!zones || !zones.length) return;
   const tm = now(), lim = DN ? DN.begin(zones, tm) : T.maxActive;
