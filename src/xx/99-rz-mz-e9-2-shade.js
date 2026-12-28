@@ -4,7 +4,7 @@
 const XX = window.XX, KIT = XX && XX.mobKit; if (!KIT || !KIT.arm || !KIT.MODE || !KIT.MODE.poolcloth) return;
 const { sst, clamp, norm3, cross3, spl, noise3 } = KIT.math, { add3, sub3 } = KIT.vec, { reg, lerp } = KIT.sp, { arc } = KIT.arm;
 const sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, PI = Math.PI, TAU = PI * 2;
-const DEEP = [.335, .040, .085], ROSE = [.640, .205, .230], INK = [.135, .024, .056], PALE = [.86, .66, .58], GOLD = [.62, .47, .24];
+const DEEP = [.36, .035, .085], ROSE = [.60, .075, .105], INK = [.150, .030, .085], PALE = [.80, .50, .36], GOLD = [.62, .47, .24];
 const NS = 8, SK = [[.30, 1.95], [.52, 1.15], [.92, .42]];                // 裙：八束，各兩節骨頭；[半徑, 高]
 // 六隻袖：肩、肘、袖口、垂下的水袖。side 由 mirror 給
 const SL = [
@@ -36,7 +36,7 @@ function shadeBody(b) {
   const hood = (g, k) => (u, v) => { const a = (u - .5) * TAU * .80, open = Math.pow(abs(u - .5) * 2, 6), q = v, r = (.30 + .055 * sin(q * PI)) * g * (1 - .80 * Math.pow(q, 3.0)), y = 3.56 + .98 * q - .10 * open * (1 - q), back = -.02 - .32 * Math.pow(q, 2.2), dir = PI + a; return [sin(dir) * r * 1.02, y, cos(dir) * r * 1.22 + back + (.06 * open + .13 * sin(q * PI) * open) * k]; };
   b.surf(20, 14, hood(1, 1), Object.assign({}, W, { col: DEEP, col2: ROSE, uv: (u, v) => [u * 1.8, v * 1.2], t: (u, v) => .10 + .28 * Math.pow(abs(u - .5) * 2, 5), bw: (u, v) => ['neck', 'head', sst(0, .3, v)] }));
   b.surf(16, 10, hood(.90, .8), Object.assign({}, W, { flip: true, col: [.022, .008, .012], col2: [.05, .012, .018], uv: (u, v) => [u * 1.8, v * 1.2], t: () => .1, lod: 1, bw: () => ['head', 'head', 0] }));
-  b.surf(16, 3, (u, v) => { const a = (u - .5) * TAU, r = v; return [sin(a) * r * .185, 4.03 + cos(a) * r * .27 - .02, .085 + .035 * (1 - r * r)]; }, { mode: 'poolcloth', flip: true, col: [.50, .33, .31], col2: [.90, .74, .62], trans: .3, ao: false, em: .34, lod: 2, uv: (u, v) => [u, v], t: () => .15, bone: 'head' });      // 沒有臉：一面水
+  b.surf(16, 3, (u, v) => { const a = (u - .5) * TAU, r = v; return [sin(a) * r * .185, 4.03 + cos(a) * r * .27 - .02, .085 + .035 * (1 - r * r)]; }, { mode: 'ember', flip: true, col: [.34, .24, .22], col2: [.95, .80, .66], trans: 0, ao: false, em: .04, lod: 2, uv: (u, v) => [3.1 + u * .02, v * .1], t: () => .10, bone: 'head' });      // 沒有臉：一面水
   b.surf(24, 1, (u, v) => { const a = u * TAU, r = 1 + v * .10; return [sin(a) * r * .185, 4.01 + cos(a) * r * .27, .083]; }, { mode: 'gold', flip: true, col: GOLD, rough: .3, metal: .85, trans: 0, ao: false, lod: 1, uv: (u, v) => [u, v], t: () => 0, bone: 'head' });
   // 頸後兩條水帶
   b.mirror(() => { b.surf(3, 16, (u, v) => { const P = [[.26, 3.50, -.20], [.52, 3.20, -.62], [.66, 2.50, -1.00], [.72, 1.60, -1.22], [.80, .85, -1.42]], p = spl(P, v * 4), w = (u - .5) * (.18 + .16 * sin(v * PI)); return [p[0] + w, p[1] + .05 * sin(v * 9), p[2] + w * .4]; }, Object.assign({}, W, { col: ROSE, col2: PALE, uv: (u, v) => [u * .3, v * 3.2], t: (u, v) => Math.pow(v, 1.6), bw: (u, v) => v < .3 ? ['chest', 'r0', v / .3] : v < .62 ? ['r0', 'r1', (v - .3) / .32] : ['r1', 'r2', (v - .62) / .38] }));
@@ -44,7 +44,7 @@ function shadeBody(b) {
     SL.forEach((q, k) => { const P = q.p, wd = q.w.map(x => [x, 0, 0]);
       const at = g => (u, v) => { const t = v * 4, c = spl(P, t), d = norm3(sub3(spl(P, min(4, t + .06)), spl(P, max(0, t - .06)))), sd = norm3(cross3(d, [0, .35, 1])), nn = cross3(sd, d), w = spl(wd, t)[0] * g, a = u * TAU, fl = .50 - .30 * sst(.45, .95, v), f = 1 + .16 * sst(.35, .9, v) * sin(a * 5 + v * 7 + k); return add3(add3(c, sd, cos(a) * w * f), nn, sin(a) * w * fl * (2 - f)); };
       const bw = (u, v) => { const x = clamp(v * 4 - .12, 0, 3.99), i = Math.floor(x); return i < 1 ? ['chest', q.n + 0, clamp(.35 + x * 1.3, 0, 1)] : [q.n + (i - 1), q.n + min(3, i), sst(.2, .9, x - i)]; };
-      b.surf(14, 20, at(1), Object.assign({}, W, { col: k === 1 ? [.27, .030, .075] : DEEP, uv: (u, v) => [u * 1.6, v * 3.4 + k], t: (u, v) => Math.pow(v, 2.4), bw }));
+      b.surf(14, 20, at(1), Object.assign({}, W, { col: k === 1 ? [.27, .028, .085] : DEEP, uv: (u, v) => [u * 3.4 + k * 5, v * 3.4 + k], t: (u, v) => Math.pow(v, 2.4), bw }));
     }); });
 }
 const ATK = {   // 每隻袖的 [蓄 x y z, 打 x y z]；a 上、b 中、c 下（右邊自動鏡像 y、z）

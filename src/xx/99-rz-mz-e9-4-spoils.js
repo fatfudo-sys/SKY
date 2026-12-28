@@ -7,33 +7,38 @@ const fx = (k, o) => { try { return FX[k] ? FX[k](o) : null; } catch (e) { retur
 
 // ================= 潮水：下臺一片、上臺一片、擋土牆上往上爬的水 =================
 O.drawTide = true; let pr = null, va = null, bad = false; const RNG = [];
-const VS = `layout(location=0) in vec4 aQ;uniform vec4 uC;uniform vec4 uL;out vec3 vP;out vec4 vQ;
-void main(){float a=aQ.x,r=aQ.y,k=aQ.z;float s=sin(a),c=cos(a);vec3 p=vec3(uC.x+s*r,0.,uC.z+c*r);float w=sin(r*.55-uTime*1.4+a*3.)*.035+sin(a*17.+uTime*1.1)*.025;
- if(k<.5)p.y=uC.y+uL.x+w*step(r,37.6);else if(k<1.5)p.y=uC.y+uL.y+w*step(38.6,r);else p.y=uC.y+aQ.w*uL.w;vP=p;vQ=vec4(a,r,k,aQ.w);gl_Position=uVP*vec4(p,1.);}`;
-const FS = `in vec3 vP;in vec4 vQ;out vec4 o;uniform vec4 uC;uniform vec4 uL;uniform vec4 uM;
+const VS = `layout(location=0) in vec4 aQ;uniform vec4 mzC;uniform vec4 mzL;uniform vec4 mzM;out vec3 vP;out vec4 vQ;
+void main(){float a=aQ.x,r=aQ.y,k=aQ.z;float s=sin(a),c=cos(a);float R=mzM.y>0.?r*mzM.y:r;vec3 p=vec3(mzC.x+s*R,0.,mzC.z+c*R);float w=sin(r*.55-uTime*1.4+a*3.)*.035+sin(a*17.+uTime*1.1)*.025;
+ if(k<.5)p.y=mzC.y+mzL.x+(mzM.y>0.?0.:w*step(r,37.6));else if(k<1.5)p.y=mzC.y+mzL.y+w*step(38.6,r);else p.y=mzC.y+aQ.w*mzL.w;vP=p;vQ=vec4(a,r,k,aQ.w);gl_Position=uVP*vec4(p,1.);}`;
+const FS = `in vec3 vP;in vec4 vQ;out vec4 o;uniform vec4 mzC;uniform vec4 mzL;uniform vec4 mzM;
 float h2(vec2 p){return vnoise(p)*.55+vnoise(p*2.13+7.)*.3+vnoise(p*4.4+3.)*.15;}
-void main(){vec2 q=vP.xz-uC.xz;float r=vQ.y,k=vQ.z,T=uTime;vec3 V=normalize(uCam-vP);
- if(k>1.5){float y=vQ.w*uL.w,u=vQ.x*38.,f=h2(vec2(u*1.3,y*.55-T*1.5)),g=h2(vec2(u*3.1+9.,y*1.1-T*2.6)),e=uL.z*5.2-y+(f-.5)*2.6;float al=smoothstep(0.,.9,e)*smoothstep(.36,.60,f*.6+g*.4+.10*uL.z);if(al<.03)discard;
-  vec3 c=mix(vec3(.15,.014,.020),vec3(.40,.070,.066),g)+vec3(1.,.70,.56)*(smoothstep(.62,.72,g)*.30+smoothstep(.7,.0,e)*.35);o=vec4(fog(c,vP),al*.86);return;}
- vec2 e=vec2(.09,0.),m=q*.75+vec2(T*.23,-T*.17),b=q*.31-vec2(T*.08,T*.11);float a0=h2(m)+h2(b)*1.6;vec2 g=vec2(h2(m+e)+h2(b+e*.6)*1.6-a0,h2(m+e.yx)+h2(b+e.yx*.6)*1.6-a0)/.09;vec3 N=normalize(vec3(-g.x*.16,1.,-g.y*.16));
+void main(){vec2 q=vP.xz-mzC.xz;float r=vQ.y,k=vQ.z,T=uTime;vec3 V=normalize(uCam-vP);
+ if(k>1.5){float y=vQ.w*mzL.w,x=vQ.x*37.85,b=vnoise(vec2(x*.42,T*.16)),e=mzL.z*(4.6+1.6*b)-y,f=vnoise(vec2(x*.9+(vnoise(vec2(x*.3,y*.5-T*.7))-.5)*1.4,y*.22-T*.55)),g=vnoise(vec2(x*2.6+f*2.,y*.16-T*.95));
+  float al=smoothstep(.0,.5,e)*.94,hi=pow(max(1.-abs(g-.5)*5.,0.),3.);if(al<.03)discard;      // 一整片水幕平平地往上滑：長的、直的光，不是斑點
+  vec3 c=mix(vec3(.12,.013,.034),vec3(.36,.040,.062),smoothstep(.2,.8,f))+vec3(1.,.66,.42)*(hi*.14+smoothstep(.42,.0,e)*.42);o=vec4(fog(c,vP),al*.90);return;}
+ vec2 e=vec2(.16,0.),m=q*.34+vec2(T*.13,-T*.10),b=q*.13-vec2(T*.05,T*.06);float fd=1./(1.+length(uCam-vP)*.045),a0=vnoise(m)+vnoise(b)*2.2;vec2 g=vec2(vnoise(m+e)+vnoise(b+e*.4)*2.2-a0,vnoise(m+e.yx)+vnoise(b+e.yx*.4)*2.2-a0)/.16;vec3 N=normalize(vec3(-g.x*.10*fd,1.,-g.y*.10*fd));
  float F=.03+.82*pow(1.-clamp(dot(N,V),0.,1.),4.);vec3 R=reflect(-V,N);
- float dep=k<.5?uL.x-(r<14.?.3:r<26.?-3.:0.):uL.y-4.;
- vec3 c=mix(vec3(.24,.028,.034),vec3(.095,.008,.014),clamp(dep*.55+.25,0.,1.))*(.75+.5*h2(q*.22));
+ float dep=mzM.y>0.?.45:k<.5?mzL.x-(r<14.?.3:r<26.?-3.:0.):mzL.y-4.;
+ vec3 c=mix(vec3(.33,.036,.050),vec3(.150,.013,.026),clamp(dep*.55+.25,0.,1.))*(.75+.5*h2(q*.22));
  float rip=0.;for(int i=0;i<3;i++){vec2 id=floor(q*.21)+float(i)*vec2(3.7,1.9),cp=(id+hash22(id))/.21;float ph=fract(T*.34+hash12(id*1.7)),d=length(q-cp);rip+=smoothstep(.10,.0,abs(d-ph*2.8))*(1.-ph)*.6;}      // 有東西從水裡往上滴，留下一圈一圈
- vec3 lamp=vec3(1.,.62,.44);c+=lamp*(pow(max(R.y,0.),3.)*F*.55+pow(max(1.-abs(R.y-.42)*3.,0.),4.)*.10)+lamp*rip*.13;
- float lace=smoothstep(.90,1.,1.-abs(h2(q*1.7+T*.12)*2.-1.));c+=vec3(.95,.55,.44)*lace*.14;
- float sh=1.-smoothstep(.0,.42,dep),edge=k<.5?smoothstep(36.7,37.9,r):1.-smoothstep(38.0,39.6,r);c+=vec3(1.,.72,.58)*max(sh*.30*step(0.,dep),edge*.26)*(.55+.9*h2(q*2.6-T*.3));      // 水邊一道淺金的沫線
- c+=lamp*uM.x*(.05+.10*smoothstep(.55,.75,h2(q*.5+vec2(0.,T*.4))));o=vec4(fog(c,vP),clamp(.90*smoothstep(-.02,.10,dep+.02+.05*h2(q*1.3)),0.,.93));}`;
+ vec3 lamp=vec3(1.,.62,.44);c+=lamp*(pow(max(R.y,0.),3.)*F*.95+pow(max(1.-abs(R.y-.42)*3.,0.),4.)*.07)+lamp*rip*.13;
+ float lace=pow(max(1.-abs(vnoise(q*.55+vnoise(q*.3+T*.07)*2.+T*.05)-.5)*14.,0.),2.)*fd;c+=vec3(.95,.60,.40)*lace*.24;
+ float sh=1.-smoothstep(.0,.42,dep),edge=k<.5?smoothstep(36.7,37.9,r):1.-smoothstep(38.0,39.6,r);c+=vec3(1.,.72,.58)*max(sh*.30*step(0.,dep),edge*.26)*(.7+.5*vnoise(q*1.1-T*.3));      // 水邊一道淺金的沫線
+ c+=lamp*mzM.x*(.05+.10*vnoise(q*.3+vec2(0.,T*.3)));if(mzM.y>0.){float ed=smoothstep(33.5,30.,r+3.*vnoise(q*2.2+T*.3));c=c*vec3(.18,.45,.8)+vec3(.034,.016,.036)+vec3(1.,.70,.44)*(1.-ed)*.22;}      // 腳下這一灘是暗的鏡子，帶一道金邊，不是紅的
+ o=vec4(fog(c,vP),clamp(.90*smoothstep(-.02,.10,dep+.02+.05*h2(q*1.3))*(mzM.y>0.?mzM.z*smoothstep(38.,31.+5.*vnoise(q*2.2+T*.3),r):1.),0.,.93));}`;
 function init() {
   pr = program(VS, FS, 'mzTide'); const D = [], ring = (r0, r1, n, m, k) => { const i0 = D.length / 24; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i / n * TAU, b = (i + 1) / n * TAU, p = r0 + (r1 - r0) * j / m, q = r0 + (r1 - r0) * (j + 1) / m; for (const [x, y] of [[a, p], [a, q], [b, q], [a, p], [b, q], [b, p]]) D.push(x, y, k, 0); } RNG.push([i0 * 6, D.length / 4 - i0 * 6]); };
   ring(.01, 37.95, 72, 10, 0); ring(38, 52.6, 72, 5, 1); const i0 = D.length / 4; for (let i = 0; i < 96; i++) for (let j = 0; j < 4; j++) { const a = i / 96 * TAU, b = (i + 1) / 96 * TAU, y = j / 4, z = (j + 1) / 4; for (const [x, v] of [[a, y], [b, y], [b, z], [a, y], [b, z], [a, z]]) D.push(x, 37.85, 2, v); } RNG.push([i0, D.length / 4 - i0]);
   va = gl.createVertexArray(); gl.bindVertexArray(va); const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
 }
 function drawTide() {
-  if (!O.drawTide || bad || !(TD.lo > .004 || TD.hi > .004 || TD.up > .01)) return; const s = MD().live; if (!s || !MD().pool) return; if (!pr) try { init(); } catch (e) { bad = true; XX.logErr('mzTide', e); return; }
-  const g = MD().pool; gl.useProgram(pr); setCommon(pr); gl.uniform4f(pr.u('uC'), s.x, s.y, s.z, 0); gl.uniform4f(pr.u('uL'), O.waterAt(0), TD.hi > .004 ? g.up + TU.high * TD.hi : -50, TD.up || 0, g.up + .25); gl.uniform4f(pr.u('uM'), TD.mode === 'bell' ? .6 + .4 * sin(XX.time * 5) : TD.mode === 'in' ? 1 : .25, 0, 0, 0);
+  if (!O.drawTide || bad) return; const s = MD().live, wet = TD.lo > .004 || TD.hi > .004 || TD.up > .01, e = O.live.find(q => q.type === 'mz_shade'), up = e ? e.alive === false ? 1 + 1.2 * min(1, max(0, e.dieT || 0) / 2.5) : e.rise > 0 ? min(1, e.rise * 5) * (1 + .9 * sin(min(1, e.rise) * PI)) : 0 : 0, pud = up > 0 && !(O.waterAt(Math.hypot(e.x - (s ? s.x : 0), e.z - (s ? s.z : 0))) > (e.gy0 || 0) - (s ? s.y : 0) - .1);
+  if (!s || !MD().pool || !(wet || pud)) return; if (!pr) try { init(); } catch (er) { bad = true; XX.logErr('mzTide', er); return; }
+  const g = MD().pool; gl.useProgram(pr); setCommon(pr); gl.uniform4f(pr.u('mzC'), s.x, s.y, s.z, 0); gl.uniform4f(pr.u('mzL'), O.waterAt(0), TD.hi > .004 ? g.up + TU.high * TD.hi : -50, TD.up || 0, g.up + .25); gl.uniform4f(pr.u('mzM'), TD.mode === 'bell' ? .6 + .4 * sin(XX.time * 5) : TD.mode === 'in' ? 1 : .25, 0, 0, 0);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(va); const D = i => { gl.drawArrays(gl.TRIANGLES, RNG[i][0], RNG[i][1]); stats.draws++; stats.tris += RNG[i][1] / 3; };
-  if (TD.lo > .004) D(0); if (TD.hi > .004) D(1); if (TD.up > .01) D(2); gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
+  if (TD.lo > .004) D(0); if (TD.hi > .004) D(1); if (TD.up > .01) D(2);
+  if (pud) { const a = e.alive === false ? 1 - max(0, ((e.dieT || 0) - 3.2) / 1.8) : 1; gl.uniform4f(pr.u('mzC'), e.x, (e.gy0 || s.y) + .06, e.z, 0); gl.uniform4f(pr.u('mzL'), 0, 0, 0, 1); gl.uniform4f(pr.u('mzM'), .5, 2.7 * up / 37.95, max(0, a), 0); if (a > .01) D(0); }      // 她站的地方總有一小灘水：起身時漫開，倒下時又漫開再退
+  gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
 }
 
 // ================= 寶箱 =================
@@ -60,7 +65,7 @@ function chestOff() { if (!box) return; for (const m of [box.a, box.b]) { const 
 function openBox() {
   if (!box || box.done) return; const k = box.run.keep, L = k.box; if (!L) return; box.done = true; k.box = 0; MD().note(); box.open = .001; O.sound('open', box.a.x, box.a.z); try { FX.burst(box.a.x, box.y + 1, box.a.z, 1.8, 'holy_zen', 1); } catch (e) { /* fx */ } for (let i = 0; i < 22; i++) if (typeof spawnPart === 'function') { const a = rnd() * TAU; spawnPart(box.a.x + cos(a) * .4, box.y + .8, box.a.z + sin(a) * .3, cos(a) * .7, 1.6 + rnd() * 2, sin(a) * .7, [1, .82, .5], .06, 1, 1.4, 5); } setTimeout(() => pay(L), 650);
 }
-O.openBox = openBox; Object.defineProperty(O, 'box', { get: () => box });
+O.openBox = openBox; try { Object.defineProperty(O, 'box', { get: () => box, configurable: true }); } catch (e) { /* 已經有了 */ }
 const SPOT = { 1: [0, 34, PI], 8: [0, 0, PI] };
 function won(e, run) {
   if (!run) return; const k = run.keep, f = run.F.f, sp = SPOT[f]; if (!sp) return; if (e && k.box == null) { k.box = items(run); MD().note(); } if (!k.box) return;

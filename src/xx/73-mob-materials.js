@@ -118,14 +118,15 @@ Sf surf(float sh){
   float cd=max(1.-smoothstep(.05,.075+w,abs(abs(x)-.16)),0.)*smoothstep(.60,.64,f)*(1.-smoothstep(.93,.97,f));s.alb=mix(vA.rgb*.12,c,pl);s.alb=mix(s.alb,vB.rgb*(.7+.5*dt(vP*20.).b),cd);s.alb=mix(vA.rgb*.72,s.alb,fd);
   vec3 sl=(Bw*sign(x)*step(b.y,b.x)+Tw*sign(f-.5)*step(b.x,b.y))*rim*1.1+Tw*(-.30)+Bw*(rn-.5)*.12;s.N=bmp(N0,sl*fd+a.s*.7);s.metal=.85*pl*(1.-rust)*(1.-cd);s.rough=mix(.95,mix(.36+.3*rn,.88,rust),pl*(1.-cd));s.ao*=mix(.8,mix(.35,mix(.62,1.,smoothstep(1.,.55,f)),pl),fd);s.em+=dec(inner())*gw*(1.-pl)*2.;}
  else if(m==54){vec4 d=dt(vP*9.),e=dt(vP*2.3);s.alb=mix(vA.rgb,vB.rgb,vB.a)*(.93+.14*e.b);s.alb*=mix(vec3(1.),vec3(1.05,.95,.93),smoothstep(.45,.7,d.b));s.N=bmp(N0,nz(vP,26.,.0011)*fdt(.006));s.rough=clamp(vM.w+(d.b-.5)*.18,.08,.9);s.trans=s.alb*vX.x*vec3(.42,.16,.10);s.coat=vM.w<.3?.9:.10;s.coatR=vM.w<.3?.06:.38;s.em+=dec(vA.rgb)*vM.z*(1.3+.5*gkOf())*(.8+.4*d.b);}      // ---- skin, eyes, lips: colour from the paint, ramp t = second colour
- else if(m==55){                                                   // ---- [modi] pool water that has taken the shape of cloth (血相): u, v in metres (u around, v down the fall), t = 1 at the hem. Light runs UP the folds; the hem breaks into drops
-  float T=uTime,t=vB.a;vec2 u=vX.yz;vec3 p=vP;float up=T*.16;vec4 a=dt(p*vec3(.95,.30,.95)-vec3(0.,up*.5,0.)+fA.y),b=dt(p*vec3(3.1,.62,3.1)-vec3(.1,up*1.2,.2));
-  float h0=a.b*.75+b.b*.25;vec3 k=vec3(1.5,.26,1.5),of=vec3(0.,up*.6,0.);float n0=dt(p*k-of).b,nx=dt((p+Br*.07)*k-of).b,ny=dt((p+Tr*.07)*k-of).b;vec3 sl=-(Bw*(nx-n0)+Tw*(ny-n0)*.4)*3.6;
-  s.N=bmp(N0,sl+(Bw*(b.b-.5)*.16)*fdt(.09));float nv=min(abs(dot(s.N,V)),1.),fr=pow(1.-nv,2.4);
-  s.alb=mix(vA.rgb,vB.rgb,clamp(smoothstep(.38,.72,n0)*.22+.70*t*t,0.,1.))*(.80+.34*n0);s.rough=.16+.12*b.b;s.trans=s.alb*vX.x*vec3(1.,.50,.52);s.coat=1.;s.coatR=.06;s.ao*=mix(1.,.55+.75*n0,.7);
-  vec3 li=dec(inner()),rv=reflect(-V,s.N);float wet=pow(max(rv.y,0.),7.)*.30+pow(max(1.-abs(rv.y-.30)*4.5,0.),3.)*.10,ln=smoothstep(.040+gPx*1.2,.0,abs(b.b-.52))*smoothstep(.46,.60,a.b)*fdt(.09);      // wet: the hanging lamps and the lit dome seen in the folds; ln: threads of light that climb
-  s.em+=li*(wet*(.75+.35*gkOf())+fr*(.10+.26*t)+ln*.10*(.4+gw))*(.60+.40*gkOf())+li*gw*(.30+.9*h0);
-  float q=(1.-t)*2.7+(vnoise(vec2(u.x*5.+fA.y*9.,u.y*1.3+T*.35))-.5)*1.3+(b.b-.5)*1.1-.16,aa=max(fwidth(q),.04);s.al=t<.45?1.:smoothstep(-aa,aa,q);float ho=smoothstep(.30,.0,q)*step(.45,t);s.em+=li*ho*.20*(.6+.4*gkOf());s.alb=mix(s.alb,vB.rgb*1.25,ho*.5);}
+ else if(m==55){                                                   // ---- [modi] pool water that has taken the shape of cloth (血相): u, v in metres (u around, v down the fall), t = 1 at the hem. Long smooth folds only, no blotches: light runs UP them; the hem breaks into drops
+  float T=uTime,t=vB.a;vec2 u=vX.yz;float sd=fA.y*9.,w1=(vnoise(vec2(u.x*1.1+sd,u.y*.5-T*.10))-.5)*.5;vec2 k1=vec2(3.4,.20),k2=vec2(8.5,.34),o1=vec2(sd,T*.12),o2=vec2(sd+4.,T*.24);float ux=u.x+w1*.35,e=.03;
+  float f0=vnoise(vec2(ux,u.y)*k1+o1)*.7+vnoise(vec2(ux,u.y)*k2+o2)*.3,f1=vnoise(vec2(ux+e,u.y)*k1+o1)*.7+vnoise(vec2(ux+e,u.y)*k2+o2)*.3;
+  s.N=bmp(N0,-normalize(cross(N0,vec3(0.,1.,0.))+1e-4)*(f1-f0)/e*.24*fdt(.12));float nv=min(abs(dot(s.N,V)),1.),fr=pow(1.-nv,3.);
+  float dp=smoothstep(.30,.68,f0);s.alb=mix(vA.rgb,vB.rgb,clamp(t*t*.75+dp*.16,0.,1.))*mix(.42,1.12,dp);s.rough=.20;s.trans=s.alb*vX.x*.8*vec3(1.,.55,.58);s.coat=.9;s.coatR=.07;s.ao*=mix(.62,1.,dp);
+  vec3 li=dec(inner()),rv=reflect(-V,s.N);float wet=pow(max(rv.y,0.),9.)*.16+pow(max(1.-abs(rv.y-.28)*5.,0.),3.)*.07,g2=vnoise(vec2(u.x*2.1+sd,u.y*.42+T*.45)),
+   ln=pow(max(1.-abs(fract(ux*2.6+g2*.5)-.5)*9.,0.),2.)*smoothstep(.52,.86,g2)*fdt(.06);      // wet: lamps seen in the folds; ln: a few threads of light that climb
+  s.em+=li*(wet+fr*(.10+.16*t)+ln*(.16+.5*gw))*(.7+.4*gkOf())+li*gw*(fr*.75+.10*dp);
+  float q=(1.-t)*2.7+(vnoise(vec2(u.x*5.+sd,u.y*1.1+T*.35))-.5)*1.5-.05,aa=max(fwidth(q),.04);s.al=t<.45?1.:smoothstep(-aa,aa,q);float ho=smoothstep(.34,.0,q)*step(.45,t);s.em+=li*ho*.16*(.7+.4*gkOf());}
  else if(m==48){float n=dt(vP*3.-vec3(0.,uTime*.12,0.)).b;s.alb=vec3(.02);s.em+=dec(mix(vA.rgb,vec3(1.),.18+.35*pow(abs(dot(N0,V)),2.)))*(.5+gw)*(.7+.7*n)*1.7;s.rough=.4;}
  else if(m==50){Mt a=mt(LACQUER,2.,0.);vec4 d=dt(vP*3.3+.4);float wr=smoothstep(.45,.62,vB.a+(d.b-.5)*.8);s.alb=mix(vA.rgb*(.7+.3*a.k),vB.rgb*(.6+.6*d.b),wr);s.N=bmp(N0,a.s*.8);s.rough=mix(.36,.8,wr);s.ao*=a.ao;s.coat=.35*(1.-wr);s.coatR=.18;}
  return s;}
