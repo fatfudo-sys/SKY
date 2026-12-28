@@ -139,8 +139,8 @@ MD.wake = id => { const G = typeof id === 'object' ? id : RUN && RUN.F.G[id]; if
   if (G.def.boss) { const e = G.foes[0]; if (e && !RUN.bossOn) bossUp(G, e); } MD.run_(RUN.F, 'wake', G, RUN); XX.emit('modiWake', G.id, RUN); return true; };
 function bossUp(G, e) { RUN.bossOn = e; RUN.bm = null; e.engaged = true; ui('banner', e.name, G.def.title || RUN.F.name); XX.emit('bossStart', e); MD.run_(RUN.F, 'bossUp', e, G, RUN); }
 MD.group = id => RUN && RUN.F.G[id]; MD.alive = id => { const G = MD.group(id); return G ? G.foes.filter(e => e.alive).length + G.left.length : 0; };
-// 首領的血照實打的秒數再校一次：開打 3、10、28 秒各看一眼，離目標太遠就把血量與上限一起縮放（血條的長度不變）
-function bossFit(dt) { const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; if (B.n > 2 || B.t < [3, 10, 28][B.n]) return; B.n++; const D = DIF[T.dif], sec = e.hpMax / (B.d / B.t), k = clamp(D.boss / sec, B.n > 1 ? .4 : .7, 60), lo = D.lo * e.hpMax / (e.mdH || 1); if (k > .78 && k < 1.3) return; const m = Math.max(lo, e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q)); e.mdH *= q; }
+// 首領的血照實打的秒數再校一次：開打 3 到 45 秒之間看七次，離目標太遠就把血量與上限一起縮放（血條的長度不變）
+function bossFit(dt) { const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; if (B.n > 6 || B.t < [3, 6, 10, 15, 22, 32, 45][B.n]) return; B.n++; const D = DIF[T.dif], sec = e.hpMax / (B.d / B.t), k = clamp(D.boss / sec, B.n > 5 ? .45 : .7, 60), lo = D.lo * e.hpMax / (e.mdH || 1); if (k > .78 && k < 1.3) return; const m = Math.max(lo, e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q)); e.mdH *= q; }
 function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
   if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } win(e); } note();
