@@ -7,18 +7,20 @@ const ui = (f, ...a) => { try { return XX.ui && XX.ui[f] && XX.ui[f](...a); } ca
 for (const e of ['modiEnter', 'modiLeave', 'modiHall', 'modiClear', 'modiRest', 'modiFall', 'modiWake']) if (XX.EVENTS && !XX.EVENTS.includes(e)) XX.EVENTS.push(e);
 
 // ================= 難度 =================
-// e 攻擊與血量的指數、T 一般／精英／首領要打幾秒、big 三級大招占最大氣血、warn 大招預警、turn 同時出手的人數、st 靈石倍率
+// e 攻擊與血量的指數、T 一般／精英／首領要打幾秒、big 三級大招占最大氣血、warn 大招預警、turn 同時出手的人數、st 靈石倍率、boss 首領要打幾秒、a 攻擊底數、hit 普通一下的上限（占最大氣血）、lo 血量倍率的下限
 const DIF = MD.DIF = [
-  { id: 'nor', name: '尋常', note: '看得清，躲得開。', e: .55, T: [3, 12, 150], big: [.12, .18, .25], warn: 1.2, turn: 5, st: 1 },
-  { id: 'hard', name: '凶險', note: '打得更重，也更耐打。', e: .75, T: [3, 12, 150], big: [.12, .18, .25], warn: 1, turn: 7, st: 1.3 },
-  { id: 'top', name: '絕境', note: '不留情面。先備好丹藥。', e: .90, T: [3, 12, 150], big: [.12, .18, .25], warn: .9, turn: 8, st: 1.6 }];
-const TU = MD.tune = { minP: 26, warn: .9, near: 42, live: 24, cap: 30, atkCap: 40, dpsDrop: .92, room: 1, gap: 1.6 };
+  { id: 'nor', name: '尋常', note: '看得清，躲得開。', e: .55, T: [3, 12, 150], big: [.12, .18, .25], warn: 1.2, turn: 5, st: 1, boss: 80, a: .60, hit: .07, lo: .5 },
+  { id: 'hard', name: '凶險', note: '打得更重，也更耐打。', e: .75, T: [3, 12, 150], big: [.12, .18, .25], warn: 1, turn: 7, st: 1.3, boss: 115, a: .65, hit: .09, lo: 1 },
+  { id: 'top', name: '絕境', note: '不留情面。先備好丹藥。', e: .90, T: [3, 12, 150], big: [.12, .18, .25], warn: .9, turn: 8, st: 1.6, boss: 150, a: .70, hit: .12, lo: 1 }];
+const TU = MD.tune = { minP: 26, warn: .9, near: 42, live: 24, cap: 30, bossCap: 400, atkCap: 40, dpsDrop: .92, room: 1, gap: 1.6 };
 
 // 主角有多耐打、打得多快。ref 同功力的標準耐打程度（enemySys 的參考玩家）；r = 實際 ÷ 標準
 const refT = p => { const f = v => { const q = ES.refPlayer(v); return q.hp * (1 + q.def / 100); }, a = Math.floor(p), k = p - a; return f(a) + (k > 0 ? (f(a + 1) - f(a)) * k : 0); };
 MD.gauge = () => { const D = C.derived ? C.derived() : {}, hp = PL().hpMax || D.hpMax || 1, def = ((+D.pdef || 0) + (+D.mdef || 0)) / 2, dr = Math.min(85, +D.dr || 0) / 100, p = pow(); return { p, hp, def, dr, tough: hp * (1 + def / 100), ref: refT(p), r: Math.max(1, hp * (1 + def / 100) / refT(p)), dps: MD.dps() }; };
-MD.atkK = (dif, g) => { g = g || MD.gauge(); return clamp(Math.pow(g.r, DIF[dif].e) / Math.sqrt(1 - g.dr), 1, TU.atkCap); };                 // 減傷補一半：高減傷仍然有用，但不會讓整層變成不痛不癢
-MD.hpK = (dif, kind, base, dps) => { dps = dps == null ? MD.dps() : dps; return dps > 0 ? clamp(Math.pow(dps * DIF[dif].T[kind] / Math.max(1, base), DIF[dif].e), 1, TU.cap) : 1; };
+MD.atkK = (dif, g, atk) => { g = g || MD.gauge(); const D = DIF[dif], k = clamp(Math.pow(g.r, D.e) / Math.sqrt(1 - g.dr), 1, TU.atkCap) * D.a; return atk > 0 && g.tough > 0 ? Math.min(k, D.hit * g.tough / (1 - g.dr) / atk) : k; };      // 給了 atk：普通一下最多打掉 hit 這麼多，功力差得遠也不會兩下就倒
+//                 // 減傷補一半：高減傷仍然有用，但不會讓整層變成不痛不癢
+MD.hpK = (dif, kind, base, dps) => { dps = dps == null ? MD.dps() : dps; if (kind === 2) return dps > 0 ? clamp(dps * DIF[dif].boss / Math.max(1, base), 1, TU.bossCap) : 1;      // 首領照秒數算，不套指數：指數會把強的人的那一場壓到二三十秒
+  return dps > 0 ? clamp(Math.pow(dps * DIF[dif].T[kind] / Math.max(1, base), DIF[dif].e), DIF[dif].lo, TU.cap) : 1; };
 MD.power = (F, deep) => Math.max(F.base || 26, pow() + (F.off || 0)) + 1.5 * (deep || 0);
 // 大招（k 0…2 → 12／18／25%）經過防禦與減傷之後，實際落在身上的量 = 占比 × √(1 − 減傷)。回傳給 damagePlayer / enemyStrike 用的原始傷害
 MD.bigDmg = (k, el) => { const D = C.derived ? C.derived() : {}, dr = Math.min(85, +D.dr || 0) / 100, def = Math.max(0, el && el !== 'physical' ? D.mdef : D.pdef) || 0, s = DIF[RUN ? RUN.dif : 0].big[k | 0] || k; return (PL().hpMax || 1) * s * (1 + def / 100) / Math.sqrt(1 - dr); };
@@ -117,7 +119,7 @@ const centre = g => { const F = RUN.F, h = g.hall != null ? F.halls[g.hall] : nu
 MD.spawn = function (type, x, z, q, G) {      // 世界座標；回傳敵人
   q = q || {}; const T = RUN, F = T.F; if (!ES.types[type]) { err('spawn', '沒有這種敵人 ' + type); return null; } const boss = !!q.boss, el = boss || (q.rank | 0) >= 3 || q.elite, p = MD.power(F, T.deep) + (q.dp || 0);
   const e = ES.spawn(type, x, z, { p, rank: boss ? 3 : q.rank || 0, elite: el, prefix: false, scale: q.scale || 1, yaw: q.yaw != null ? q.yaw : Math.atan2(P.x - x, P.z - z) }); if (!e) return null;
-  e.md = 1; e.mdG0 = G ? G.id : ''; e.leash = e.giveUp = 999; e.passive = false; const kind = boss ? 2 : el ? 1 : 0, hk = MD.hpK(T.dif, kind, e.hpMax) * (q.hpK || 1); e.hpMax = e.hp = Math.round(e.hpMax * hk); e.atkMul = MD.atkK(T.dif) * (q.atkK || 1) * (e.atkMul || 1); e.mdH = hk;
+  e.md = 1; e.mdG0 = G ? G.id : ''; e.leash = e.giveUp = 999; e.passive = false; const kind = boss ? 2 : el ? 1 : 0, hk = MD.hpK(T.dif, kind, e.hpMax) * (q.hpK || 1); e.hpMax = e.hp = Math.round(e.hpMax * hk); e.atkMul = MD.atkK(T.dif, null, e.atk) * (q.atkK || 1) * (e.atkMul || 1); e.mdH = hk;
   if (q.name) e.name = q.name; if (boss) { e.mdBoss = true; e.name = q.name || e.name; } if (q.asleep) e.wake = false; if (q.still) e.still = true; if (G) G.foes.push(e); MD.run_(F, 'spawn', e, G, T); return e;
 };
 function fill(G, first) {
