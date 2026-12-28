@@ -264,7 +264,7 @@ const { T, L, K, G: GA, W, B, D: DU, H, I, side } = G.dsl, bd = (n, v) => ({ bon
 const Q = (id, name, line, giver, offer, steps, rw, o) => { const q = side('p_' + id, name, line, null, giver, offer, steps, rw, Object.assign({ early: 1 }, o)); if (PE.tales) PE.tales.push(q.id); return q; };
 const typed = (want, alt, n, near, name, altName, o) => { const st = Object.assign(K('*', n, ''), { near }, o); live(st, 'types', () => [has(want) ? want : alt]); live(st, 't', () => '擊敗' + (has(want) ? name : (ES.types[alt] && ES.types[alt].name) || altName) + ' ' + n + ' 隻'); return st; };
 const mob = (want, a, b) => (has(want) ? a : b), lv = (o, m) => { for (const k in m) live(o, k, m[k]); return o; };
-const ch3 = z => !!(z && (z.done.c3_20 || z.m >= 40)), gate = p => (f, z) => ch3(z) && PW() >= p, EM = '餘燼';
+const ch3 = z => !!(z && (z.done.c3_20 || z.m >= 40)), gate = p => (f, z) => ch3(z) && PW() >= p && (!G.CH4_FULL || !!(z.done.c4_22 || z.fl.ember0 || z.done.p_e1)), EM = '餘燼';
 const at = (r, u, v) => r + ':' + u + ',' + v;
 
 Q('e1', '守夜費', EM, '周執事', ['「你回來得正好。」周執事把帳本往桌上一放，「血祭壇，上個月撥了二十個人去看守。這個月，他們要加錢。」', '「我問為什麼加錢。他們說，守的東西自己站起來了。」他拿筆敲了敲桌子，「我當差三十年，沒有這一條名目。你去看看。是真的，我就加錢；是假的，我扣錢。」'], [
