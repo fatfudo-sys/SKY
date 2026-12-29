@@ -87,7 +87,7 @@ MD.floor('shuizhai', 2, {
     G('b3w', 2, 5, [['sz_bow', 3], ['sz_knife', 3]], { at: [[-32, -3, 1.6], [-28, -10, .9], [-30, 4, 2]], more: { hard: [['sz_knife', 2]], top: [['sz_knife', 2], ['sz_big', 1]] } }),
     G('b3e', 3, 5, [['sz_knife', 4], ['sz_watch', 1]], { at: [[24, -6, -1.6], [28, -1, -1.6], [31, -6, -2], [25, 2, -1]], more: { hard: [['sz_hook', 1]], top: [['sz_hook', 1], ['sz_big', 1]] } }),
     { id: 'er', hall: 3, near: 40, hold: holdAt(3), after: 'b3e', boss: true, mid: true, sec: 100, name: '二當家', title: '水裡是他的路', at: [[31, -4, -PI / 2]], list: [['sz_er', 1, { scale: 1.05 }]] },
-    { id: 'tou', hall: 4, near: 40, hold: holdAt(4), boss: true, mid: true, sec: 130, name: '水寨頭目', title: '黑熊皮，砍山刀', at: [[0, 15, PI]], list: [['sz_tou', 1, { scale: 1.3 }]] },
+    { id: 'tou', hall: 4, near: 40, hold: run => !MD.doorOpen('gate2') || holdAt(4)(run),      /* 水柵沒升起來以前，台上的人不出來 */ boss: true, mid: true, sec: 130, name: '水寨頭目', title: '黑熊皮，砍山刀', at: [[0, 15, PI]], list: [['sz_tou', 1, { scale: 1.3 }]] },
     { id: 'jiao', hall: 5, near: 14, after: 'tou', boss: true, sec: 150, name: '黑蛟', title: '水底的東西上來了', at: [[0, 46, PI]], list: [['sz_jiao', 1, { scale: 2.4 }]] }
   ],
   route: [[0, -46], [0, -24], [-28, -4], [0, -24], [28, -4], [0, -24], [0, 10], [0, 40], [0, 10], [0, -46]],
