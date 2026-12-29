@@ -164,13 +164,15 @@ MD.group = id => RUN && RUN.F.G[id]; MD.alive = id => { const G = MD.group(id); 
 function bossFit(dt) {
   const T = RUN, e = T.bossOn, B = T.bm; if (!e || !e.alive || !B || !(e.invuln <= 0 || !e.invuln)) return; B.t += dt; const D0 = DIF[T.dif], gs = MD.group(e.mdG0), sk = gs && gs.def.sec ? gs.def.sec / DIF[0].boss : 1, D = sk === 1 ? D0 : { boss: D0.boss * sk, lo: D0.lo }, dps = B.d / Math.max(B.t, 1.5); let k = 1, first = false;
   if (B.n > 6) { if (B.t < (B.x || 60)) return; B.x = B.t + 15; const rem = e.hp / dps; if (B.t + rem < D.boss * 1.5) return; k = clamp((D.boss * 1.25 - B.t) / rem, .5, 1); }
-  else { if (B.t < [3, 6, 10, 15, 22, 32, 45][B.n] && !(B.n < 1 && e.hp < e.hpMax * .88)) return; first = !B.n++; k = clamp(D.boss * dps / e.hpMax, B.n > 5 ? .45 : .7, 60); }
+  else { if (B.t < [3, 6, 10, 15, 22, 32, 45][B.n] && !(B.n < 1 && e.hp < e.hpMax * .88)) return; first = !B.n++ && !e.mdPart; k = clamp(D.boss * dps / e.hpMax, B.n > 5 ? .45 : .7, 60); }
   if (k > .78 && k < 1.3) return; const m = Math.max(D.lo * e.hpMax / (e.mdH || 1), e.hpMax * k), q = m / e.hpMax; e.hpMax = Math.round(m); e.hp = Math.max(1, Math.round(e.hp * q), first ? Math.round(m - B.d) : 0); e.mdH *= q;
 }
 function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
   if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } if (!G.def.mid) win(e); } note();
 }
+// 走過去就算過了：收掉那一組還站著的人，照清完記（開門、存起來；不掉東西、不算打倒）。首領組不行
+MD.pass = id => { const G = RUN && RUN.F.G[id]; if (!G || G.st === 'done' || G.def.boss) return false; for (const e of G.foes) if (e.alive) ES.remove(e); G.left = []; clearOf(G); return true; };
 // 組可以寫 hold(run) → true：還不到時候，先別站出來（前一組還沒清、人還沒進這一廳）
 const holdOff = (g, T) => { if (!g.hold) return false; try { return !!g.hold(T); } catch (e) { err('hold', e); return false; } };
 function groupTick(dt) {
@@ -181,12 +183,12 @@ function groupTick(dt) {
     if (G.st === 'up' && G.foes.some(e => e.alive && e.aggro || !e.alive)) MD.wake(G);
     if (G.st === 'up' && g.asleep && G.foes.some(e => e.hp < e.hpMax)) MD.wake(G);
     if (G.st === 'live' && g.boss && !T.bossOn && G.foes[0] && G.foes[0].alive) bossUp(G, G.foes[0]);
-    if (!G.left.length && G.foes.length && !G.foes.some(e => e.alive)) { const w = g.waves && g.waves[G.wave]; if (w) { G.wave++; G.left = unitsOf(w); G.foes = []; G.t = g.gap || 1.2; G.k = 0; if (G.st !== 'live') G.st = 'live'; MD.run_(T.F, 'wave', G, G.wave, T); } else clearOf(G); } }
+    if (!G.left.length && G.foes.length && !G.foes.some(e => e.alive)) { const w = g.waves && g.waves[G.wave]; if (w) { G.wave++; G.left = unitsOf(w); G.foes = []; G.t = g.gap || 1.2; G.k = g.waveFar && g.at ? g.at.length : 0;      /* waveFar：後面幾波不站回原來的位子（那裡可能就是主角腳邊） */ if (G.st !== 'live') G.st = 'live'; MD.run_(T.F, 'wave', G, G.wave, T); } else clearOf(G); } }
 }
 XX.on('enemyKilled', e => {      // 修為圓滿的那一脈不再長，照〈餘燼〉的規矩折成靈石
   if (!RUN || !e || !e.md) return; RUN.kills++; try { const r = XX.realm; if (!r || !r.full) return; const lost = (r.full('i') ? .5 : 0) + (r.full('m') ? .5 : 0), E = r.E(e.p) || 1; if (lost && e.exp > 0) { RUN.owe = (RUN.owe || 0) + e.exp / E / .3 * 3 * lost; const n = Math.floor(RUN.owe); if (n > 0) { RUN.owe -= n; C.addStones(n); } } } catch (er) { err('owe', er); }
 });
-MD.turn = e => { if (e.mdBoss || e.rank >= 3) return true; let n = 0; const f = e.tg || P, m = DIF[RUN ? RUN.dif : 0].turn; for (const o of XX.enemies) if (o !== e && o.alive && o.md && (o.state === 'windup' || o.state === 'strike') && (o.tg || P) === f && ++n >= m) return false; return true; };
+MD.turn = e => { if (e.mdBoss) return true; const own = RUN && RUN.F.turn; if (!own && e.rank >= 3) return true; let n = 0; const f = e.tg || P, m = own ? own[RUN.dif] : DIF[RUN ? RUN.dif : 0].turn;      /* floor.turn = [尋常, 凶險, 絕境]：這一層同時出手的人數（精英也算） */ for (const o of XX.enemies) if (o !== e && o.alive && o.md && (o.state === 'windup' || o.state === 'strike') && (o.tg || P) === f && ++n >= m) return false; return true; };
 MD.warn = (e, a) => { const big = e.mdBoss || e.rank >= 3 || (a.mult || 1) >= 1.6; return Math.max(TU.warn, big && RUN && RUN.dif === 0 ? DIF[0].warn : 0); };
 
 // ================= 門 =================

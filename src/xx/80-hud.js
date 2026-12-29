@@ -972,7 +972,7 @@ function drawBars(dt) {
   const BX = UG && XX.modi.run && XX.modi.run.F.dun.fb ? [] : null; let n = 0; if (BX && tgt && tgt.alive) { XX.project(tgt.x, (tgt.y || 0) + (tgt.h || 1.6) + (tgt.air || 0) + (tgt.airUp || 0) + .38, tgt.z, PRJ); if (PRJ.on) BX.push([PRJ.x, PRJ.y, 95]); }      // 大型副本：名字不互相蓋住，蓋到的那一個先不寫（鎖定的一定寫）
   for (let i = 0; i < list.length && n < TUNE.barMax; i++) {
     const e = list[i];
-    if (!e || !e.alive || e.boss || !(e.hpMax > 0)) continue;
+    if (!e || !e.alive || e.boss || !(e.hpMax > 0) || e.noTag && e !== tgt) continue;
     const dx = e.x - P.x, dz = e.z - P.z, d2 = dx * dx + dz * dz;
     if (d2 > R2) continue;
     const isT = e === tgt, hurt = e.hp < e.hpMax;
