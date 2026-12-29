@@ -20,7 +20,7 @@ export function bossSide() {
   const melee = e => { const d = walk(e.x, e.z, (e.r || .5) + 1.2); if (d < (e.r || .5) + 2.4) { P.yaw = Math.atan2(e.x - P.x, e.z - P.z); swing(); } };
   Z.stop = () => { S.keys.delete('KeyW'); key('KeyJ', true); key('KeyF', true); };
   Z.realm = p => { let b = null, d = 1e9; const go = q => q[0] ? XX.debug.setRealm('i', q[1], q[2]) : XX.debug.setLevel(q[1]); for (const q of [...Array.from({ length: 50 }, (_, i) => [0, i + 1]), ...[6, 7, 8, 9, 10].flatMap(r => Array.from({ length: 10 }, (_, i) => [1, r, 1 + i * 6]))]) { let ok = false; try { ok = go(q); } catch (e) { ok = false; } if (ok === false) continue; const v = Math.abs(XX.realm.P() - p); if (v < d) { d = v; b = q; } } go(b); return +XX.realm.P().toFixed(1); };
-  Z.enter = async o => { const r = await T.enter(2, Object.assign({ force: true }, o)); if (r) return r; full(); XX.setAuto('off'); return ''; };
+  Z.enter = async o => { await run(2000, () => !MD.busy() && !XX.move.locks.modi && !MD.run); const r = await T.enter(2, Object.assign({ force: true }, o)); if (r) return r; full(); XX.setAuto('off'); return ''; };
   Z.only = id => { skip(['b2', 'b3w', 'b3e']); if (id !== 'er') skip(['er']); if (id === 'jiao') skip(['tou']); for (const e of ES.list.slice()) ES.remove(e); };
   const foe = t => XX.enemies.find(e => e.type === t && e.alive); Z.foe = foe;
   // 叫出首領並走到打得到的地方
