@@ -43,7 +43,8 @@ ES.types.sz_tail = { id: 'sz_tail', name: '尾巴', element: 'water', hp: 1, atk
 
 // ================= 打在牠身上 =================
 const floorF = J => J.chain >= 3 ? (J.tot >= Q.total ? 0 : .01) : Q.floors[J.chain];
-function jiaoHit(dmg) { const J = this.J; if (!J) return dmg; let d = dmg * (J.bound > 0 ? Q.mulBound : J.lie > .5 ? Q.mulLie : Q.mulHome); const f = floorF(J) * this.hpMax; return f > 0 ? min(d, max(1, this.hp - f)) : d; }
+function jiaoHit(dmg) { const J = this.J; if (!J) return dmg; let d = dmg * (J.bound > 0 ? Q.mulBound : J.lie > .5 ? Q.mulLie : Q.mulHome); const f = floorF(J) * this.hpMax; if (f > 0) return min(d, max(1, this.hp - f)); if (d >= this.hp) this.elite = false;      // 最後一下：不讓別處的掉寶小條壓在收尾的話上
+  return d; }
 
 // ================= 每一幀 =================
 let JE = null, TL = null, FL = null, tailSide = 1; B.jiao = () => JE; B.tailFoe = () => TL && TL.e; B.floating = () => FL;
