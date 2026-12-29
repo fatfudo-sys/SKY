@@ -681,11 +681,12 @@ function render() {
   }
 
   panelEl.innerHTML =
-    '<div class="sc-hdr"><b>社交與道友系統（' + modeTxt + '・' + netTxt + '）</b><button class="sc-btn" id="scClose">關閉</button></div>' +
+    '<div class="sc-hdr"><b>社交與道友系統（' + modeTxt + '・' + netTxt + '）</b><span><button class="sc-btn" id="scMp">連線</button> <button class="sc-btn" id="scClose">關閉</button></span></div>' +
     '<div class="sc-tabs">' + tabs.map(([k, lb]) => '<button class="sc-tab' + (activeTab === k ? ' act' : '') + '" data-tab="' + k + '">' + lb + '</button>').join('') + '</div>' +
     '<div class="sc-body">' + bodyHtml + '</div>';
 
   panelEl.querySelector('#scClose').addEventListener('click', close);
+  panelEl.querySelector('#scMp').addEventListener('click', () => { close(); if (XX.mp && XX.mp.open) XX.mp.open(); });
   panelEl.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { activeTab = el.getAttribute('data-tab'); render(); }));
   panelEl.querySelectorAll('[data-ins]').forEach(el => el.addEventListener('click', () => { inspectId = el.getAttribute('data-ins'); activeTab = 'nearby'; render(); }));
   panelEl.querySelectorAll('[data-add]').forEach(el => el.addEventListener('click', () => addFriend(el.getAttribute('data-add'))));

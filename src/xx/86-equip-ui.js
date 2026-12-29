@@ -357,15 +357,15 @@ function act(v) {
   try {
     if (v === 'refine') {   // [equip v4] jump to the 煉器閣 with this item selected
       const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
-      if (id && XX.craft && XX.craft.open) { close(); XX.craft.open('enhance', id); }
+      if (id && XX.craft && XX.craft.open) XX.hud.stove(() => { close(); XX.craft.open('enhance', id); });
       return;
     }
     if (v === 'core') {
       const id = sel && sel.slot ? equippedId(sel.slot) : sel && sel.id;
-      if (id && XX.yaohe) { close(); XX.yaohe.open(id); }
+      if (id && XX.yaohe) XX.hud.stove(() => { close(); XX.yaohe.open(id); });
       return;
     }
-    if (v === 'fuse') { const id = sel && sel.id; if (id && XX.fuseUi) { close(); XX.fuseUi.open({ id, back: () => { openEq(); if (TL.has(id)) { sel = { id }; render(); } } }); } return; }
+    if (v === 'fuse') { const id = sel && sel.id; if (id && XX.fuseUi) XX.hud.stove(() => { close(); XX.fuseUi.open({ id, back: () => { openEq(); if (TL.has(id)) { sel = { id }; render(); } } }); }); return; }
     if (v === 'lock') { if (sel && sel.id) msg = XX.gearFuse.setLock(sel.id) ? '已上鎖：不會被合掉、拆掉、賣掉。' : '已解鎖。'; render(); return; }
     if (v === 'unequip') {
       let gs = sel && sel.slot ? GEAR_OF[sel.slot] : null;

@@ -316,7 +316,7 @@ function screen(def) {
     put($.lh, '<h3>' + (def.leftName || '丹方') + '</h3>' + (def.leftHead ? def.leftHead(S) : '')); put($.lb, def.left(S)); put($.dock, def.dock(S, v)); put($.belly, def.belly ? def.belly(S, v) : '');
     put($.tb, def.panes.map(q => btn('pane', q[0], q[1] + (q[3] && q[3](S) ? '<em>' + q[3](S) + '</em>' : ''), { c: q[0] === S.pane ? 'on' : '' })).join(''));
     { const q = def.panes.find(x => x[0] === S.pane), a = $.pane.querySelector('[data-keep]'), b = $.pane.querySelector('[data-keep2]'), t0 = a ? a.scrollTop : 0, t1 = b ? b.scrollTop : 0, same = S._pk === S.pane + (S._st ? S._st.cat + S._st.star : ''), h = q[2](S); $.pane.classList.toggle('st', h.includes('data-keep2')); if (put($.pane, h)) { S._pk = S.pane + (S._st ? S._st.cat + S._st.star : ''); const c = $.pane.querySelector('[data-keep]'), d = $.pane.querySelector('[data-keep2]'); if (c && same) c.scrollTop = t0; if (d && S._ck === S._st.sel) d.scrollTop = t1; S._ck = S._st && S._st.sel; } }
-    const w = CR.waste(T).length; put($.nav, btn('drawer', 'l', def.leftName || '丹方', { c: S.dw === 'l' ? 'on' : '' }) + def.panes.map(q => { const n = q[3] ? q[3](S) : 0; return btn('drawer', 'r~' + q[0], q[1] + (n ? '<em>' + n + '</em>' : ''), { c: S.dw === 'r' && S.pane === q[0] ? 'on' : '' }); }).join('') + btn('fuse', '', '三合', { c: 'fz' })); void w;
+    const w = CR.waste(T).length; put($.nav, btn('drawer', 'l', def.leftName || '丹方', { c: S.dw === 'l' ? 'on' : '' }) + def.panes.map(q => { const n = q[3] ? q[3](S) : 0; return btn('drawer', 'r~' + q[0], q[1] + (n ? '<em>' + n + '</em>' : ''), { c: S.dw === 'r' && S.pane === q[0] ? 'on' : '' }); }).join('') + btn('fuse', '', '三合', { c: 'fz' }) + (XX.yaohe && XX.yaohe.open ? btn('core', '', '妖核', { c: 'fz' }) : '')); void w;
     if (S.res) { put($.rs, resultHTML(S)); more(); } if (S.dl) drawDlg(); if (def.after) def.after(S, v);
   }
 
@@ -331,7 +331,7 @@ function screen(def) {
   // ---- 動作 ----
   function act(a, v, b) {
     if (def.act && def.act(a, v, b, S)) return refresh(); const p = String(v).split('~'), say = r => { if (r && !r.ok && r.reason) toast(r.reason); return r && r.ok; };
-    if (a === 'close') return close(); if (a === 'fuse') { if (!XX.fuseUi) return; const q = p[0] ? { id: p[0], k: p[1], act: p[2] } : { part: T === 'alchemy' ? 'pill' : 'gear' }; close(); XX.fuseUi.open(Object.assign(q, { back: () => S.open() })); return; } if (a === 'skip') { if (flat) S._flatEnd && S._flatEnd(); else K().skip(); return; }
+    if (a === 'close') return close(); if (a === 'core') { close(); XX.yaohe.open(); return; } if (a === 'fuse') { if (!XX.fuseUi) return; const q = p[0] ? { id: p[0], k: p[1], act: p[2] } : { part: T === 'alchemy' ? 'pill' : 'gear' }; close(); XX.fuseUi.open(Object.assign(q, { back: () => S.open() })); return; } if (a === 'skip') { if (flat) S._flatEnd && S._flatEnd(); else K().skip(); return; }
     if (a === 'dlg') return dlg(v); if (a === 'why') return dlg('why'); if (a === 'assist') return dlg('assist'); if (a === 'lv') return dlg('lv'); if (a === 'dlgx') { closeDlg(); return; }
     if (a === 'drawer') { const k = p[0]; if (k === 'r') { const same = S.dw === 'r' && S.pane === p[1]; setPane(p[1]); drawer(same ? '' : 'r'); } else drawer(S.dw === 'l' ? '' : 'l'); } else if (a === 'pane') setPane(v);
     else if (a === 'am') S.n = v === 'min' ? 1 : v === 'max' ? 99 : S.n + +v; else if (a === 'auto') { S.ch.auto = v; S.ch.use = {}; } else if (a === 'asset') { S.ch.assist = v; closeDlg(); }
@@ -422,6 +422,6 @@ Object.assign(CR, {
   close() { for (const k in REG) REG[k].close(); if (was.close) was.close(); }, toggle(t) { const R = REG[typeOf(t)]; if (!R) return was.toggle ? was.toggle(t) : false; return R.on ? (R.close(), false) : R.open(t && typeOf(t) === 'forging' ? [t] : null); },
   isOpen: () => Object.values(REG).some(r => r.on) || !!(was.isOpen && was.isOpen()), refresh() { for (const k in REG) REG[k].refresh(); if (was.refresh) was.refresh(); }
 });
-if (!XX._ckKey) { XX._ckKey = 1; addEventListener('keydown', e => { if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) || XX.state !== 'play') return; for (const t in KEYS) if (e.code === KEYS[t]) { e.preventDefault(); XX.craft.toggle(t); } }); }
+if (!XX._ckKey) { XX._ckKey = 1; addEventListener('keydown', e => { if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) || XX.state !== 'play') return; for (const t in KEYS) if (e.code === KEYS[t]) { e.preventDefault(); if (XX.craft.isOpen()) XX.craft.toggle(t); else XX.hud.stove(() => XX.craft.toggle(t)); } }); }
 
 XX.craftKit = { screen, register, keys: KEYS, reg: REG, live: () => live, pic, raw, stars, pct, esc, num, btn, put, flame, slots, amount, assist, chance, bar, store, itemCard, wasteHTML, wpic, resCard, mixT, useT, DLG, snd, GN, GC, IGN, LC, small };

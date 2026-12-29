@@ -235,6 +235,7 @@ body.xh-modal #xh{opacity:0}
 #xhMenuBadge.dot::after{content:'';position:absolute;right:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e8604a;box-shadow:0 0 6px #ff9a80}
 #xhQuickMenu{display:none;pointer-events:auto;margin-top:6px;width:274px;padding:10px;border-radius:10px;background:rgba(18,14,10,.94);border:1px solid rgba(201,163,82,.65);box-shadow:0 14px 36px rgba(0,0,0,.62);backdrop-filter:blur(6px)}
 #xhQuickMenu.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#xhQuickMenu button.qm-hide,#xtMenu #xhQuickMenu>button.qm-hide:not(.xt-x){display:none!important}
 #xhQuickMenu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border-radius:7px;background:rgba(255,244,218,.07);border:1px solid rgba(201,163,82,.35);color:#f6efe0;font:600 12px/1.2 ${SERIF};cursor:pointer;transition:background .15s,border-color .15s}
 #xhQuickMenu button:hover{background:rgba(178,58,44,.75);border-color:#ecd391}
 #xhQuickMenu button[data-qm=yield]:not(#_):not(#_){grid-column:1/-1;flex-direction:row;min-height:44px;padding:4px;background:linear-gradient(180deg,rgba(150,48,36,.72),rgba(108,30,24,.72));box-shadow:inset 0 0 0 1px rgba(240,200,160,.6)}#xhQuickMenu button[data-qm=yield]:not(#_) :is(b,i){display:none}#xhQuickMenu button[data-qm=yield]:not(#_):not(#_) span{font-size:14.5px;letter-spacing:.14em;color:#fff1dc}
@@ -1305,21 +1306,21 @@ const QM_ITEMS = [
   ['sheet',  '人', '角色',     'B',   () => openModal('sheet')],
   ['bag',    '囊', '行囊',     'I',   () => openBag()],
   ['map',    '圖', '輿圖',     'M',   () => openModal('map')],
-  ['craft',  '丹', '煉丹',     'L',   () => { if (XX.craft && XX.craft.open) XX.craft.open('alchemy'); }],
-  ['forge',  '器', '煉器',     'U',   () => { if (XX.craft && XX.craft.open) XX.craft.open('forging'); }],
-  ['fuse',   '合', '三合升品', '',    () => { if (XX.fuseUi) XX.fuseUi.open(); }],      // 93-f-fuse-ui.js
-  ['farm',   '田', '靈田',     'G',   () => { if (XX.farm && XX.farm.open) XX.farm.open(); }],
+  ['craft',  '丹', '煉丹',     'L',   () => { stove(() => XX.craft && XX.craft.open && XX.craft.open('alchemy')); }],
+  ['forge',  '器', '煉器',     'U',   () => { stove(() => XX.craft && XX.craft.open && XX.craft.open('forging')); }],
+  ['fuse',   '合', '三合升品', '',    () => { stove(() => XX.fuseUi && XX.fuseUi.open()); }],      // 93-f-fuse-ui.js
+  ['farm',   '田', '靈田',     'G',   () => { if (XX.home && XX.home.isHome()) { if (XX.farm && XX.farm.open) XX.farm.open(); } else uiToast('靈田在洞府裡打理。'); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
   ['go',     '往', '前往任務', 'H',   () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }],      // 自動走到任務地點（78-walk.js）
   ['auto',   '自', '自動',     '2',   () => { if (XX.auto && XX.auto.toggle) XX.auto.toggle(); }],      // 自動打怪、採集（99-zz-auto-*.js）；設定在暫歇選單
-  ['saga',   '務', '任務錄',   'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
+  ['saga',   '務', '任務',     'Y',   () => { if (XX.saga && XX.saga.open) XX.saga.open(); }],
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
   ['callBoat', '召', '召舟',   'T',   () => { if (XX.boat) XX.boat.call(); }],
   ['love',   '緣', '情緣譜',   '',    () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
   ['tower',  '塔', '修練塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
-  ['core',   '核', '妖核',     '',    () => { if (XX.yaohe && XX.yaohe.open) XX.yaohe.open(); }],
+  ['core',   '核', '妖核',     '',    () => { stove(() => XX.yaohe && XX.yaohe.open && XX.yaohe.open()); }],
   ['home',   '家', '佈置',     '',    () => { if (XX.home) XX.home.place.open(); }],      // 在自己家裡才出現（99-rn-home-3-ui.js）
   ['house',  '府', '洞府',     '',    () => { if (XX.home) XX.home.panel.open('house'); }],     // 住處總覽：擴地、添田、靈韻（99-rp-sect-4-move.js）
   ['beast',  '獸', '靈獸冊',   '',    () => { if (XX.home && XX.home.beast && XX.home.beast.open) XX.home.beast.open(); }],      // 99-rt-beast-5-book.js
@@ -1350,11 +1351,7 @@ function qmInfoRefresh() {   // [mobile UI] mirror the hidden corner widgets int
       g;
   } catch (e) { /* info is best-effort */ }
 }
-function setQuickMenu(on) {
-  const show = !!on && (XX.state === 'play' || XX.state === 'paused');
-  clearInterval(qmInfoTimer);
-  if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
-  { const b = QM_BTNS.yield, on = duelLive(), p = on && practising(); b.style.display = on ? '' : 'none'; if (on && !p) b.dataset.arm = '1'; else delete b.dataset.arm; $('span', b).textContent = p ? '結束練習' : '認輸'; }
+function qmVis() {
   if (QM_BTNS.home) QM_BTNS.home.style.display = XX.home && XX.home.isHome() ? '' : 'none';
   if (QM_BTNS.house) QM_BTNS.house.style.display = XX.home && XX.home.isHome() && XX.home.panel && XX.home.panel.get('house') ? '' : 'none';
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
@@ -1362,18 +1359,33 @@ function setQuickMenu(on) {
   if (QM_BTNS.beast) QM_BTNS.beast.style.display = XX.home && XX.home.beast && XX.home.beast.known && XX.home.beast.known() ? '' : 'none';
   if (QM_BTNS.love) QM_BTNS.love.style.display = !XX.romance || XX.romance.heroOk() ? '' : 'none';      // 主角是幼年時沒有情緣譜
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
+}
+// 收進別的面板裡的磚：還在（快捷鍵與手把照舊按得到），只是不在選單上。XX.hud.qm(id) 給那些面板的按鈕用
+const QM_HIDE = ['book', 'craft', 'forge', 'fuse', 'farm', 'mp', 'go', 'auto', 'qz', 'boat', 'callBoat', 'love', 'tower', 'core', 'house', 'goHome'];
+// 丹、器、合成、妖核：要在丹房、煉器坊、丹爐前，或在自己家裡
+const atStove = () => { try { if (XX.home && XX.home.isHome()) return true; if (XX.craft && XX.craft.isOpen && XX.craft.isOpen()) return true; if (XX.craftPlaces && XX.craftPlaces.at()) return true; const g = XX.dan && XX.dan.venues && XX.dan.venues.guild; if (g && !(XX.interior && XX.interior.active) && Math.hypot(PL.x - g.x, PL.z - g.z) < 12) return true; const c = XX.playerFx && XX.playerFx.currentInteractable && XX.playerFx.currentInteractable(); return !!(c && /爐|鍛|煉器|煉丹/.test(c.label || '')); } catch (e) { return false; } };
+function stove(fn) { if (atStove()) fn(); else uiToast('要到丹房、煉器坊的爐前，或回洞府才能做。'); }
+// 卡片太高（手提機、電視、放大字）就在卡片裡捲，不掉出畫面
+function qmFit(on) { qmEl.style.maxHeight = ''; qmEl.style.overflowY = ''; if (!on || D.body.classList.contains('touch')) return; const r = qmEl.getBoundingClientRect(), k = r.height / (qmEl.offsetHeight || 1) || 1, room = (innerHeight - r.top - 10) / k; if (qmEl.offsetHeight > room) { qmEl.style.maxHeight = Math.max(160, room) + 'px'; qmEl.style.overflowY = 'auto'; } }
+function setQuickMenu(on) {
+  const show = !!on && (XX.state === 'play' || XX.state === 'paused');
+  clearInterval(qmInfoTimer);
+  if (show) { qmEl.classList.add('on'); qmInfoRefresh(); qmInfoTimer = setInterval(qmInfoRefresh, 1000); }
+  { const b = QM_BTNS.yield, on = duelLive(), p = on && practising(); b.style.display = on ? '' : 'none'; if (on && !p) b.dataset.arm = '1'; else delete b.dataset.arm; $('span', b).textContent = p ? '結束練習' : '認輸'; }
+  qmVis();
   if (show) { try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ } }
-  qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show);
+  qmEl.classList.toggle('on', show); D.body.classList.toggle('xh-menu', show); qmFit(show);
   if (qmBadge) qmBadge.textContent = show ? '收合 ▴' : '選單 ▾';
 }
 for (const [id, ch, lbl, key, fn] of QM_ITEMS) {
   const b = h('button', null, '<b>' + esc(ch) + '</b><span>' + esc(lbl) + '</span>' + (key ? '<i>' + esc(key) + '</i>' : ''), qmEl);
-  b.type = 'button'; b.dataset.qm = id;
+  b.type = 'button'; b.dataset.qm = id; if (QM_HIDE.includes(id)) b.classList.add('qm-hide');
   onTap(b, () => { if (b.dataset.arm) { delete b.dataset.arm; $('span', b).textContent = '確定認輸？'; return; } setQuickMenu(false); fn(); }, 'qm.' + id);
   QM_BTNS[id] = b;
 }
 shield(pfCard); shield(qmEl);
-onTap(pfCard, () => setQuickMenu(!qmEl.classList.contains('on')), 'pfToggle');
+onTap(pfCard, e => { if (e && e.target && pf.nm && pf.nm.contains(e.target) && !D.body.classList.contains('touch')) { setQuickMenu(false); openModal('sheet'); return; } setQuickMenu(!qmEl.classList.contains('on')); }, 'pfToggle');
+if (pf.nm) { pf.nm.classList.add('nm-go'); pf.nm.title = '角色'; }
 pfCard.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setQuickMenu(!qmEl.classList.contains('on')); } });
 D.addEventListener('pointerdown', e => {
   if (!qmEl.classList.contains('on')) return;
@@ -1391,12 +1403,13 @@ function updSlow() {
   BTN.book.classList.toggle('dot', dotBook);
   BTN.sheet.classList.toggle('dot', dotSheet);
   if (QM_BTNS.book) QM_BTNS.book.classList.toggle('dot', dotBook);
-  if (QM_BTNS.sheet) QM_BTNS.sheet.classList.toggle('dot', dotSheet);
+  if (QM_BTNS.sheet) QM_BTNS.sheet.classList.toggle('dot', dotSheet || dotBook);
   if (QM_BTNS.social) QM_BTNS.social.classList.toggle('dot', dotSocial);
   if (QM_BTNS.mp) {
     const ms = XX.mp && XX.mp.state ? XX.mp.state() : null;
     const sp = $('span', QM_BTNS.mp);
     if (sp && ms) sp.textContent = ms.status === 'online' ? ('在線 ' + (ms.peerCount + 1)) : '連線';
+    if (QM_BTNS.social && ms) $('span', QM_BTNS.social).textContent = ms.status === 'online' ? ('社交・' + (ms.peerCount + 1)) : '社交';
   }
   const dotFuse = !!(XX.fuseUi && XX.fuseUi.dot()); if (QM_BTNS.fuse) QM_BTNS.fuse.classList.toggle('dot', dotFuse);      // 只有還沒挑完的那件才亮，能升品不亮
   if (qmBadge) qmBadge.classList.toggle('dot', dotBook || dotSheet || dotSocial || dotFuse);
@@ -1618,6 +1631,7 @@ function openModal(name) {
   p.el.classList.add('on'); mEl.classList.add('on'); D.body.classList.add('xh-modal');
   if (XX.state === 'play') XX.setState('paused');
   if (name === 'book' || name === 'sheet') hintFlag.book = true;
+  XX.emit('hudModal', name);
   return true;
 }
 function closeModal(keepState) {
@@ -2659,6 +2673,12 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
 XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+// 面板裡的按鈕：先收掉面板，再做原本那一塊磚做的事
+XX.hud.stove = stove; XX.hud.atStove = atStove;
+XX.hud.qm = id => { const b = QM_BTNS[id]; if (b) b.click(); };
+XX.hud.qmVis = () => { try { qmVis(); } catch (e) { /* 模組還沒好 */ } };
+XX.hud.qmShown = id => !!QM_BTNS[id] && QM_BTNS[id].style.display !== 'none' && (id !== 'qz' || !!(XX.ch2World && XX.ch2World.openMap)) && (id !== 'tower' || !!XX.tower);
+XX.hud.go = id => { if (id === 'equip') { closeModal(); if (XX.equipUi) XX.equipUi.open(); else openBag(); return; } closeModal(); XX.hud.qm(id); };
 D.body.dataset.xs = 'title';
 XX.setState('title');
 if (XX.state === 'title') { showTitle(); runPlan(); }

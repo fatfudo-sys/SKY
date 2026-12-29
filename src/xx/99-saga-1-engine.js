@@ -835,12 +835,13 @@ const VIEW = {
 function renderJ() { JE.querySelector('nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + (t[0] === 'on' ? ' ' + actives().filter(i => QI[i].side).length : t[0] === 'open' ? ' ' + available().length : '') + '</button>').join(''); JE.querySelector('main').innerHTML = VIEW[tab](); }
 function openJ(t) {
   if (!JE) {
-    JE = document.createElement('div'); JE.id = 'xxSaga'; JE.setAttribute('role', 'dialog'); JE.setAttribute('aria-label', '任務錄'); JE.innerHTML = '<header><b>任務錄</b><button data-a="close">關閉</button></header><nav></nav><main></main>'; document.body.appendChild(JE);
+    JE = document.createElement('div'); JE.id = 'xxSaga'; JE.setAttribute('role', 'dialog'); JE.setAttribute('aria-label', '任務錄'); JE.innerHTML = '<header><b>任務錄</b><button data-a="walk">前往任務</button><button data-a="close">關閉</button></header><nav></nav><main></main>'; document.body.appendChild(JE);
     for (const ev of ['pointerdown', 'mousedown', 'wheel', 'touchstart']) JE.addEventListener(ev, e => e.stopPropagation(), { passive: true });
     JE.addEventListener('click', e => {
       e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
       if (b.dataset.t) { tab = b.dataset.t; renderJ(); return; }
       if (a === 'close') { closeJ(); return; }
+      if (a === 'walk') { closeJ(); XX.hud.go('go'); return; }
       if (a && a.indexOf('ppl') === 0 && XX.people) { if (XX.people.click(a, i)) closeJ(); else renderJ(); return; }
       if (a === 'track') { setTrack(i || null); if (XX.qzCity) XX.qzCity.state().track = null; save(); }
       else if (a === 'drop') { if (b.dataset.sure) abandon(i); else { b.dataset.sure = 1; b.textContent = '確定放棄？'; return; } }
