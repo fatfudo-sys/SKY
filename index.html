@@ -26556,7 +26556,7 @@ if(vegPlot&&Math.abs(x - vegPlot.x)<5.5&&Math.abs(z - vegPlot.z)<4){g=0;tn=2;}
 }
 if(XX.fields){const f=XX.fields.areaAt(x,z,1.6);if(f&&f.world==='up'){const e=XX.fields.edgeDist(f.id,x,z);g*=f.id==='sect'?XX.fields.kindAt(x,z)?0:.34:ss(-1,1.6,e);tn=1;}}
 for(const p of PADS_L){const r=PAVE[p.id];if(!r)continue;const d=hyp(x - p.x,z - p.z);if(d<r + 2)g*=ss(r - 1.5,r + 1.5,d);}
-for(const q of[[45.8,-15,4.4,5],[41,-31.5,9.2,2.9],[30.6,-31,2.2,1.3],[27,-29,1.6,1.6],[24.6,-26.6,1.4,1.5],[22.6,-24.7,1.2,1.2]]){const e=Math.max(Math.abs(x - q[0])- q[2],Math.abs(z - q[1])- q[3]);if(e<1.6)g*=ss(.2,1.6,e);}
+for(const q of[[45.8,-15,4.4,5],[41,-31.5,9.2,2.9],[30.6,-31,2.2,1.3],[27,-29,1.6,1.6],[24.6,-26.6,1.4,1.5],[22.6,-24.7,1.2,1.2],[35.2,20.5,4.9,5.1]]){const e=Math.max(Math.abs(x - q[0])- q[2],Math.abs(z - q[1])- q[3]);if(e<1.6)g*=ss(.2,1.6,e);}
 if(RT&&x>-70&&x<70&&z>-178&&z<-36){
 const sd0=RT.stair.stepAt(x,z).d;
 if(sd0<5.2)g=0;
@@ -38322,17 +38322,36 @@ K.colBox(sx,sz,.95,.5,yaw,y - 1,y + 3);
 K.endChunk();
 K.beginChunk('route:xiling',{far:500,farLow:300});
 {
-const px=22,pz=14,y=H(px,pz)- .02;
-K.style([.62,.62,.6],M.STONE,.05,5);
-K.lathe(px,y,pz,[[2.75,-.3],[2.75,.42],[2.62,.52],[2.3,.52],[2.22,.44],[2.22,.2]],28);
-K.style([.30,.56,.62],M.PLAIN,.02);
-K.lathe(px,y,pz,[[2.24,.3],[1.2,.3],[0,.3]],28);
-K.style([.42,.44,.44],M.STONE,.05,5);
-for(let k=0;k<8;k++){const a=k / 8*TAU + .2,cx=px + Math.sin(a)*2.95,cz=pz + Math.cos(a)*2.95;K.sub(cx,y,cz,a,()=>K.box(0,-.15,0,.55,.42,.32,{ao0:.7}));}
-const sx=px - 3.6,sz=pz + 2.6,sy=H(sx,sz),yaw=Math.PI*.8;
-K.sub(sx,sy,sz,yaw,()=>{K.style([.36,.37,.36],M.STONE,.05,5);K.box(0,-.3,0,1.1,.5,.6,{ao0:.7});K.style([.42,.43,.42],M.STONE,.04,5);K.box(0,.55,0,.8,1.3,.2);});
+const px=35,pz=20.5,yaw=-1.92,y=H(px,pz)- .02,cs=Math.cos(yaw),sn=Math.sin(yaw);
+const W=(lx,lz)=>[px + lx*cs + lz*sn,pz - lx*sn + lz*cs];
+const col=(lx,lz,hw,hd,h)=>{const w=W(lx,lz);K.colBox(w[0],w[1],hw,hd,yaw,y - 1,y + h);};
+const stone=(c,n)=>K.style(c,M.STONE,n==null?.05:n,5);
+K.sub(px,y,pz,yaw,()=>{
+stone([.60,.61,.58]);K.box(0,-.12,2.05,6.6,.34,2.6);
+stone([.70,.72,.68],.03);K.lathe(0,.05,2.1,[[.85,0],[.85,.07],[.7,.11],[0,.11]],24);
+K.style([.20,.38,.42],M.PLAIN,.02);K.box(0,-.1,-1.45,6.2,.3,4.0);
+K.style([.34,.66,.72],M.PLAIN,.015);K.box(0,.24,-1.45,6.2,.06,4.0);
+stone([.66,.66,.62]);for(const x of[-3.3,3.3])K.box(x,.18,-1.45,.46,.62,4.5);K.box(0,.18,.72,7.06,.62,.4);K.box(0,.18,-3.62,7.06,.62,.4);
+stone([.76,.76,.72],.03);for(const x of[-3.3,3.3])K.box(x,.53,-1.45,.58,.1,4.6);K.box(0,.53,.72,7.16,.1,.52);
+const post=(x,z,h)=>{stone([.72,.72,.69],.04);K.box(x,.2 + h / 2,z,.22,h + .4,.22);K.box(x,.45 + h,z,.3,.1,.3);K.lathe(x,.5 + h,z,[[.12,0],[.15,.1],[.06,.24],[0,.28]],10);};
+const rail=(x,z,w,d)=>{stone([.68,.68,.64],.04);K.box(x,.92,z,w,.11,d);K.box(x,.7,z,w*(w>d?1:.6),.08,d*(d>w?1:.6));};
+for(const x of[-3.3,3.3]){for(const z of[-3.62,-2.2,-.74,.72,2.0,3.25])post(x,z,.75);rail(x,-.18,.16,6.9);}
+for(const x of[-1.65,0,1.65])post(x,-3.62,.75);rail(0,-3.62,6.6,.16);
+for(const x of[-1.6,1.6])post(x,3.35,1.25);
+stone([.58,.59,.56]);K.box(0,-.08,3.62,2.9,.2,.5);K.box(0,-.14,4.05,3.3,.16,.42);
+stone([.36,.40,.38],.1);K.box(-.9,.8,-4.05,1.5,2.2,.7);K.box(.35,1.15,-4.15,1.4,2.9,.75);K.box(1.45,.65,-4.0,1.1,1.8,.65);
+K.style([.17,.30,.16],M.PLAIN,.1);K.box(.35,2.63,-4.15,1.2,.14,.7);K.box(-.9,1.93,-4.05,1.3,.12,.66);
+stone([.54,.55,.52]);K.box(.3,1.98,-3.62,.8,.16,.55);
+K.style([.70,.88,.92],M.PLAIN,.06);
+for(const[x,w,h]of[[.12,.22,1.72],[.40,.16,1.68],[.60,.08,1.6]])K.box(x,.26 + h / 2,-3.36,w,h,.05);
+K.style([.86,.95,.96],M.PLAIN,.05);K.box(.33,.3,-3.2,.85,.09,.45);
+for(const[x,z,r]of[[-2.2,-.6,.34],[-1.6,-.2,.24],[2.1,-2.3,.38],[2.4,-1.6,.22],[-2.4,-2.7,.28]]){K.style([.22,.42,.20],M.PLAIN,.06);K.lathe(x,.28,z,[[r,0],[r,.025],[0,.03]],14);}
+});
+const s0=W(-2.7,4.1),sx=s0[0],sz=s0[1],sy=H(sx,sz);
+K.sub(sx,sy,sz,yaw,()=>{stone([.36,.37,.36]);K.box(0,-.3,0,1.1,.5,.6,{ao0:.7});stone([.42,.43,.42],.04);K.box(0,.55,0,.8,1.3,.2);});
 markerFace(atlasItem('洗靈池',{v:true}),sx + Math.sin(yaw)*.11,sy + .62,sz + Math.cos(yaw)*.11,yaw,.3,.9,[.86,.74,.4],60);
-K.colCircle(px,pz,2.75,y - 1,y + .55);
+col(-3.3,-.2,.25,3.5,1.2);col(3.3,-.2,.25,3.5,1.2);col(0,.72,3.3,.22,.6);col(0,-3.85,3.3,.55,2.2);
+for(const x of[-1.6,1.6])col(x,3.35,.14,.14,1.6);
 K.colBox(sx,sz,.5,.32,yaw,sy - 1,sy + 1.3);
 }
 K.endChunk();
@@ -44657,8 +44676,10 @@ const nearQ=(b,q)=>Math.abs(b.x - q.x)<10&&Math.abs(b.z - q.z)<10;
 const siteMul=()=>siteMul0()*(1 +(XX.home&&XX.home.cook?XX.home.cook.medK():0));
 function siteMul0(){
 const b=PB();if(!b)return 1;
+if(nearPool(b)&&!homeMul())return POOL_MUL;
 if(XX.aura&&XX.aura.effects)return Math.max(0.75,Math.min(3.5,XX.aura.effects(b.x,b.z).cultMul));
 if(XX.zone&&XX.zone.id==='sect')return 1.2;
+if(nearPool(b))return POOL_MUL;
 return nearQ(b,HALL)||nearQ(b,TEMPLE)||nearQ(b,SHRINE)?1.2:1;
 }
 function rateN(){
@@ -44871,7 +44892,7 @@ const m=S.m;
 if(m.r>=1||S.i)return{sub:'e',title:'薦書',text:'內力已成，回沈氏祠堂見族長',progress:null};
 if(m.lv<10)return{sub:'a',title:'凡人修行',text:'族長：「林中妖物，凡人刀劍傷它不得。」做鎮上差事、採集、獵野兔（凡人境 ' + m.lv + '/10 級）',progress:[m.lv,10]};
 if(S.N<10&&!S.xf.tuna)return{sub:'b',title:'內功心法',text:'集齊武林秘籍殘頁，交給青竹武館秦師父（或以天材地寶得內力）',progress:null};
-if(S.N<10)return{sub:'c',title:'練出內力',text:'按 Z 打坐，練出第一口內力（內力 ' + Math.floor(S.N)+ '/10）',progress:[Math.floor(S.N),10]};
+if(S.N<10)return{sub:'c',title:'練出內力',text:'回洞府（或到洗靈池）按 Z 打坐，練出第一口內力（內力 ' + Math.floor(S.N)+ '/10）',progress:[Math.floor(S.N),10]};
 return{sub:'d',title:'衝擊後天',text:'打開角色面板（B）・境界，衝擊後天境',progress:null};
 }
 let hT=0,hareNote=false;
@@ -44889,7 +44910,7 @@ function step2Tick(dt){
 seqTick(dt);
 if(S.cd.luan>0){S.cd.luan=Math.max(0,S.cd.luan - dt);if(!(S.cd.luan>0)){try{C.recalc();}catch(e){}toast('內息已平');}}
 if(S.flags.medMulT>0)S.flags.medMulT=Math.max(0,S.flags.medMulT - dt);
-if(MED.on&&PL.meditating&&XX.state==='play'){MED.t +=dt;if(MED.t>.8&&PL.mp>=PL.mpMax*.99 - .01){cultivateN(dt);cultivateZq(dt);cultivateQh(dt);}}
+if(MED.on&&PL.meditating&&XX.state==='play'){MED.t +=dt;if(MED.t>.8)payTick(dt);if(MED.t>.8&&PL.mp>=PL.mpMax*.99 - .01&&canTrain()){cultivateN(dt);cultivateZq(dt);cultivateQh(dt);}}
 step4Tick(dt);
 }
 const statOf=k=>(PL.stats&&PL.stats[k])||10;
@@ -45089,7 +45110,32 @@ if(S.cd.wuyi)for(const k in S.cd.wuyi){const v=S.cd.wuyi[k]- dt;if(v>0)S.cd.wuyi
 }
 XX.on('realmLevel',()=>refreshYi(false));
 XX.on('breakthrough',(id,ok)=>{if(ok){refreshYi(true);if(id==='T3')toast(YI.full?YI_NAME[YI.type]+ '貫通：普攻與招式盡帶「意」':'宗師之境：持已悟真意的兵器，招式方帶「意」');}});
-const POOL={x:22,z:14,r:2.3};
+const POOL={x:35,z:20.5,r:4};
+const POOL_MUL=3,POOL_FEE=1,POOL_EVERY=10,VEIN_R=16;
+const VEINS=[['寒潭古洞',-84,166,2.7],['劍冢劍脈',150,182,2.9],['落霞火脈',146,-112,2.3],['後山靈洞',-6,150,2.4],['聽濤峰',112,14,2.5],['虎嘯岩靈脈',-284,-246,2.1],['古林靈木源',-248,-196,2.0]];
+const PAY={t:0,warned:false,told:false};
+function medSite(){
+const b=PB();if(!b)return null;
+const hm=homeMul();if(hm)return{kind:'home',name:'洞府',mul:hm};
+if(XX.interior&&XX.interior.active)return null;
+const W2=XX.ch2World,cur=W2&&W2.state&&W2.state.curNode;
+if(cur&&cur !=='qz_yunmeng'){const a=W2.effectiveAura(cur);return a>=2.5?{kind:'vein',name:(W2.NODES[cur]||{}).name||'靈脈',mul:a}:null;}
+if(nearPool(b))return{kind:'pool',name:'洗靈池',mul:POOL_MUL};
+for(const v of VEINS)if(Math.hypot(b.x - v[1],b.z - v[2])<VEIN_R)return{kind:'vein',name:v[0],mul:v[3]};
+return null;
+}
+const canTrain=()=>{const s=medSite();return !!s&&(s.kind !=='pool'||PAY.t>0);};
+function payTick(dt){
+const s=medSite();
+if(!s){if(!PAY.told){PAY.told=true;toast('此地靈氣稀薄，打坐只能調息回復。要修練、擴脈：回洞府、到洗靈池，或靈氣濃厚之處（寒潭、劍冢、落霞、後山靈洞、聽濤峰、虎嘯岩、古林）。');}return;}
+if(s.kind !=='pool'||!(S.i||PL.mp>=PL.mpMax*.99 - .01))return;
+if((PAY.t -=dt)>0)return;
+PAY.t=0;
+if((PL.stones|0)<POOL_FEE){if(!PAY.warned){PAY.warned=true;toast('靈石不足，洗靈池的靈氣引不上來（每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）。洞府打坐不收費。');}return;}
+try{if(C.addStones)C.addStones(-POOL_FEE);else PL.stones -=POOL_FEE;}catch(e){PL.stones=Math.max(0,(PL.stones|0)- POOL_FEE);}
+PAY.t=POOL_EVERY;
+}
+XX.on('meditate',on=>{if(on){PAY.warned=false;PAY.told=false;}});
 const SPRING={x:-31.6,z:102.6,r:2.2};
 const REQ_PILL={T5:'pill_05',T6:'pill_07',T7:'pill_10'},AUX_OF={T5:'pill_06',T6:'pill_08',T7:'pill_09'};
 const IMM_GATE={T5:[4,nl(4,30),10,40],T6:[5,nl(5,40),8,38],T7:[6,nl(6,50),6,50]};
@@ -45104,7 +45150,7 @@ try{const H=XX.hero&&XX.hero.get?XX.hero.get():null,f=H&&H.rpg&&H.rpg.fates;if(A
 return Math.min(10,n);
 }
 function martialT4(){const m=S.m;return Math.min(18,m.r===1?.2*m.lv:m.r===2?6 + .2*ol(2,m.lv):m.r===3?12 + .15*ol(3,m.lv):0);}
-function nearPool(b){return !!b&&Math.abs(b.x - POOL.x)<6&&Math.abs(b.z - POOL.z)<6&&Math.hypot(b.x - POOL.x,b.z - POOL.z)<5.5;}
+function nearPool(b){return !!b&&!(XX.interior&&XX.interior.active)&&Math.abs(b.x - POOL.x)<6&&Math.abs(b.z - POOL.z)<6&&Math.hypot(b.x - POOL.x,b.z - POOL.z)<6;}
 const JYK={za:.45,zhen:.8,di:.95,yi:1.05,tian:1.15};
 const jyK=g=>(g&&JYK[g.kind])||.8;
 function jyList(o,k){
@@ -45180,6 +45226,7 @@ return AURA_OVR;
 }
 function getAuraInfo(){
 if(XX.home&&XX.home.medMul&&XX.home.medMul())return{mult:+lingConc().toFixed(2),name:XX.interior.room.name + '・洞府靈氣'};
+if(nearPool(PB()))return{mult:POOL_MUL,name:'洗靈池・聚靈陣眼'};
 if(AURA_OVR)return{mult:lingConc(),name:AURA_OVR.name||'靈脈'};
 const b=PB();
 if(XX.aura&&XX.aura.at&&b){
@@ -45187,7 +45234,6 @@ const a=XX.aura.at(b.x,b.z);
 const elL=(XX.wuxing&&XX.wuxing.label)?XX.wuxing.label(a.terrainEl):'';
 return{mult:Math.max(0.5,Math.min(5.0,a.aura)),name:a.hotspotName +(elL?'・' + elL + '行':'')+ '（×' + a.tide.toFixed(1)+ '）',tide:a.tide,terrainEl:a.terrainEl};
 }
-if(nearPool(b))return{mult:2,name:'洗靈池・聚靈陣眼'};
 const z=XX.zone&&XX.zone.id;
 if(z==='pagodaE'||z==='coldPool')return{mult:1.5,name:z==='pagodaE'?'聽濤峰・清靈':'寒潭・靈脈'};
 if(z==='sect')return{mult:1.2,name:'雲夢宗・下游靈脈'};
@@ -45197,10 +45243,10 @@ return{mult:1,name:'山野靈氣'};
 const homeMul=()=>{const h=XX.home;return h&&h.medMul?h.medMul()*h.medPlus():0;};
 function lingConc(){
 const hm=homeMul();if(hm)return hm;
-if(AURA_OVR)return Math.max(.2,AURA_OVR.mult);
 const b=PB();
+if(nearPool(b))return POOL_MUL;
+if(AURA_OVR)return Math.max(.2,AURA_OVR.mult);
 if(XX.aura&&XX.aura.effects&&b)return XX.aura.effects(b.x,b.z).cultMul;
-if(nearPool(b))return 2;
 const z=XX.zone&&XX.zone.id;
 return z==='pagodaE'||z==='coldPool'?1.5:z==='sect'?1.2:z==='town'?.4:1;
 }
@@ -45246,7 +45292,7 @@ channel(2,'汲取靈泉',()=>{if(!(t&&t.give&&t.give('lingquan',1)))return;S.fla
 const INT5={pool:null,spring:null};
 function step5Init(){
 const pfx=XX.playerFx;if(!pfx||!pfx.addInteractable||INT5.pool)return;
-INT5.pool=pfx.addInteractable({id:'rl_pool',x:POOL.x,y:null,z:POOL.z,r:4.6,prio:.4,label:()=>S.i?'洗靈池・池畔打坐（靈氣倍增）':'洗靈池・引氣入體',onInteract:poolAct});
+INT5.pool=pfx.addInteractable({id:'rl_pool',x:33,y:null,z:19.8,r:3.6,prio:.4,label:()=>S.i?'洗靈池・打坐（靈氣 ×' + POOL_MUL + '，每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）':'洗靈池・引氣入體',onInteract:poolAct});
 INT5.spring=pfx.addInteractable({id:'rl_spring',x:SPRING.x,y:null,z:SPRING.z,r:SPRING.r,prio:.3,label:'汲取・靈泉水',onInteract:springAct});
 }
 let pgT=0;
@@ -45265,7 +45311,7 @@ function step5Tick(dt){
 if(S.cd.wash>0)S.cd.wash=Math.max(0,S.cd.wash - dt);
 if(S.cd.nichong>0){S.cd.nichong=Math.max(0,S.cd.nichong - dt);if(!(S.cd.nichong>0)){try{C.recalc();}catch(e){}toast('逆衝的靈氣已平');}}
 if(S.i&&MED.on&&PL.meditating&&XX.state==='play'&&MED.t>.8){
-cultivateLing(dt);
+if(canTrain())cultivateLing(dt);
 if(PL.sp>0&&PL.hp<PL.hpMax){
 const k=(XX.playerFx&&XX.playerFx.tune&&XX.playerFx.tune.medHpPct)||.03;
 PL.hp=Math.min(PL.hpMax,PL.hp + PL.hpMax*k*.5*dt);PL.sp=Math.max(0,PL.sp - dt);
@@ -45290,7 +45336,7 @@ setDantian(k){DT_K=Math.max(0,+k||0);sync();try{C.recalc();}catch(e){}},dantianK
 learnXinfa,hasXinfa:k=>!!(S.xf&&S.xf[k]),N:()=>S.N,useTreasure,questStep,hareXp,taskXp,luan:()=>S.cd.luan||0,clearLuan,rateN,
 yi:YI,yiHit,refreshYi,statFlat,wuyiChance,wuyiSites:WUYI,jiyuan:JIYUAN,channel,channeling:()=>CHN.on,liquefy,
 absorbStones,nichong:()=>S.cd.nichong||0,washCd:()=>S.cd.wash||0,nearPool:()=>nearPool(PB()),pool:POOL,spring:SPRING,
-lingRate,lingConc,setAuraOverride,getAuraInfo,rootInfo:rootG,physique,jyNames:{wash:'洗靈池',quan:'靈泉水',fruit:'龍血朱果'}
+medSite,canTrain,lingRate,lingConc,setAuraOverride,getAuraInfo,rootInfo:rootG,physique,jyNames:{wash:'洗靈池',quan:'靈泉水',fruit:'龍血朱果'}
 });
 XX.realm=R;
 XX.EVENTS&&['realmLevel','breakthrough','breakAttempt','cultivate','xinfa','yiGained','immune','immortal'].forEach(n=>{if(XX.EVENTS.indexOf(n)<0)XX.EVENTS.push(n);});
@@ -67840,7 +67886,7 @@ const POS={
 murong:{x:19,z:-236,yaw:-PI / 2},
 note:{x:-186,z:-298},
 chen:{x:-226,z:-258,yaw:PI / 2},
-pool:{x:22,z:14},
+pool:{x:33,z:19.8},
 pagodaE:{x:112,z:14},
 zhou:{x:22,z:-4,yaw:-PI / 2},
 zhao:{x:-22,z:-8,yaw:PI / 2},
@@ -68870,7 +68916,7 @@ const r=RLM();if(!r||!r.setAuraOverride)return;
 const n=NODES[S2.curNode]||NODES.qz_yunmeng;
 if(n.id==='qz_yunmeng'){
 const z=XX.zone&&XX.zone.id;
-if(r.nearPool&&r.nearPool())r.setAuraOverride(1.5 + feedbackBonus()*.5,'洗靈池・聚靈陣眼');
+if(r.nearPool&&r.nearPool())r.setAuraOverride(3 + feedbackBonus()*.5,'洗靈池・聚靈陣眼');
 else if(z==='town')r.setAuraOverride(0.4,'煙雨鎮・靈脈末梢');
 else r.setAuraOverride(effectiveAura('qz_yunmeng'),'雲夢宗・下游靈脈' +(S2.annexed.length?'（反哺+' + feedbackBonus().toFixed(1)+ '×）':''));
 }else{
@@ -73982,7 +74028,7 @@ playerEquipElement,defenseMod,cropMod
 const TIDE_MS=300000;
 const SAVE_KEY='aura';
 const HOTSPOTS=[
-{id:'sect_core',name:'雲夢主殿・洗靈池',x:0,z:0,r:38,base:2.8,el:'balanced'},
+{id:'sect_core',name:'雲夢主殿',x:0,z:0,r:38,base:2.8,el:'balanced'},
 {id:'sect_plaza',name:'雲夢宗廣場',x:0,z:-25,r:48,base:2.0,el:'balanced'},
 {id:'pagoda_e',name:'聽濤峰・修練塔',x:112,z:14,r:36,base:2.5,el:'wood'},
 {id:'cold_cave',name:'寒潭古洞',x:-84,z:166,r:48,base:2.7,el:'water'},
@@ -76673,7 +76719,7 @@ XX.reg('tick',dt=>{
 if(XX.state !=='play')return;
 saveT +=dt;if(dirty&&saveT>5){saveT=0;ssave(true);}
 const mpK=PL.mpMax>0?PL.mp / PL.mpMax:0,spK=PL.spMax>0?PL.sp / PL.spMax:0;
-if(PL.meditating&&(mpK>=.99||spK>=.99)){
+const R_=RLM();if(PL.meditating&&(mpK>=.99||spK>=.99)&&(!R_||!R_.canTrain||R_.canTrain())){
 let k=1;try{if(XX.aura&&XX.aura.effects)k=Math.max(.75,Math.min(3.5,XX.aura.effects(S.player.x,S.player.z).cultMul));}catch(e){k=1;}
 MED.acc +=dt*.6*k*(mpK>=.99&&spK>=.99?1.5:1);
 if(MED.acc>=3){add(MED.acc,'打坐衝脈',full());MED.acc=0;}
@@ -99197,7 +99243,7 @@ redshrine:['林中紅廟',372,227],forest_edge:['林口',256,108],forest_deep:['
 furnace:['礦場熔爐',332,-166],sheds:['工寮',306,-178],pit:['採掘坑底',338,-222],mine_hall:['黑風礦洞・大採場',338,-262],mine_crystal:['黑風礦洞・晶洞',371,-282],mine_rift:['黑風礦洞・地裂',303,-282],mine_deep:['黑風礦洞・玉門殿',340,-311],mine_gate:['玉髓石門',340,-322.4],dan_furnace:['碧竹丹宗・地火大爐',170,-386.4],dan_gate:['碧竹丹宗・樓門',170,-353],minegate:['礦場木柵',296,-152],mineroad:['運礦路',220,-92],
 ridge_n:['北嶺山道',60,-330],ridge_w:['西嶺古道',-462,188],ridge_s:['南嶺松徑',-20,392],ridge_e:['東嶺雲徑',470,-250],
 plaza:{n:'宗門廣場',w:[0,-16]},steward:{n:'庶務堂',w:[30,-2]},library:{n:'藏經塔',w:[-64.5,75.9]},coldpool:{n:'寒潭',w:[-76,156]},swordfield:{n:'萬劍碑',w:[114,34]},maple:{n:'落霞楓谷',w:[146,-112]},
-gate:{n:'山門',w:[0,-40]},backhill:{n:'後山',w:[-2.3,144.3]},summit:{n:'摘星樓前',w:[-204.5,-25]},spiritpool:{n:'洗靈池',w:[24.1,16.8]},
+gate:{n:'山門',w:[0,-40]},backhill:{n:'後山',w:[-2.3,144.3]},summit:{n:'摘星樓前',w:[-204.5,-25]},spiritpool:{n:'洗靈池',w:[30.4,18.2]},
 ring:{n:'比武台',w:[17,-31]},lake_yu:{n:'碧玉湖畔',w:[-80.4,16.5]},bamboo_:{n:'靈竹林',w:[-118,-122]},qingming_:{n:'青冥林',w:[-190,-278]},tomb:{n:'劍冢',w:[151.5,181]},tombroad:{n:'劍冢古道',w:[122,96]},tingtao:{n:'聽濤峰',w:[105.1,27.7]},
 forestlip:{n:'林口',w:[-112,-262]},creek:{n:'溪西林',w:[-212.9,-120.3]},camp_:{n:'問道坪',w:[-68,-160]},towngate:{n:'鎮北口',w:[0,-221]},townbridge:{n:'鎮中石橋',w:[-6,-280]},townpier:{n:'南渡口',w:[6.8,-341.5]},townfarm:{n:'西園荒地',w:[-76,-332]},eastslope:{n:'東郊草坡',w:[72,-292]}
 };
@@ -100887,7 +100933,7 @@ sum:'七個地方，有一處的聲音不對。',intro:'墨長老提著燈，在
 steps:[
 T('墨長老@gate','夜裡，跟墨長老走一圈',['墨長老一手提燈，一手拄著烏木杖。','「護山的陣，有七個接頭。」他用杖頭敲了敲地，「一個一個看。看不出來，就用聽的。」'],'「從哪裡開始？」'),
 L('看過七處陣樞',[['gate','山門','玉簡亮著，很穩。烏木杖敲下去，回聲是滿的。'],['lake_yu','碧玉湖畔','水面沒有風，光也沒有動。'],['coldpool','寒潭','冷氣把字都凍白了。擦一擦，還是亮的。'],['backhill','後山','草長得比別處高。陣石沒有人碰過。'],['swordfield','萬劍碑','劍都安安靜靜。墨長老走過去的時候，腳步放輕了。'],['tingtao','聽濤峰','玉簡暗了一下，半口氣的工夫，又亮了。\n\n墨長老站了一會兒，沒有說話。'],['spiritpool','洗靈池','水裡的月亮碎了，又合起來。\n\n底下有一點聲音，很細，不像水聲。']],{seq:1}),
-Z('nail','spiritpool','洗靈池邊，用聽的找',{name:'石板底下',name2:'絕音釘',spot:'w:28.3,11.1',hear:'越靠近，那個聲音越沉。',touch:'石板底下有一根東西。冰的，在往下鑽。',say:['它停住了。','半圈。它鬆了。','一根暗金色的釘，七寸長，尾巴上刻著倒過來的羽毛。']}),
+Z('nail','spiritpool','洗靈池邊，用聽的找',{name:'石板底下',name2:'絕音釘',spot:'w:31,15',hear:'越靠近，那個聲音越沉。',touch:'石板底下有一根東西。冰的，在往下鑽。',say:['它停住了。','半圈。它鬆了。','一根暗金色的釘，七寸長，尾巴上刻著倒過來的羽毛。']}),
 T('墨長老@spiritpool','墨長老看那根釘',['水聲回來了。剛才沒有水聲，你到現在才發覺。','「絕音釘。」墨長老用布把它包起來，「一根，是吵。再兩根，就是啞。」','「跟我爹娘那七枚一樣嗎？」','「不一樣。你爹娘那七枚，是拴住東西。這一根，是掐住喉嚨。」','他把布結打緊。「陳松跟李阿牛，那天晚上大概就走到這附近。」','「是誰放的？」\n「看這裡。」他沾了一點銀粉，抹在釘尾。羽毛底下，浮出三枚很小的暗記。「三枚，就是三個人。」','「初三那一夜，摸過輪值、鑰匙、火簿和鐵的，還有半夜不在屋裡的，一共六個。」他把六個名字寫進你的案卷，「一枚暗記，要兩件站得住的東西。找齊了，拿到塔頂來。」'],'「我去查。」')
 ]
 });
@@ -102059,7 +102105,7 @@ const OUT={
 gate:outside(8.6,-34.6,-.25,1.4,(b,lod)=>stand(b,lod,['初三　西渠','陳松　李阿牛','初四　東坡',''],'夜巡抄本',[.30,.34,.30])),
 fire:outside(-29.2,-.6 - 2.2,PI / 2,1.4,(b,lod)=>stand(b,lod,['夜查七號火口','李阿牛','夜查五號火口','錢'],'丹房火簿',[.46,.24,.16])),
 port:outside(-38.35,3,-PI / 2,3.6,ports),
-drain:outside(27.4,11.6,.5,2.2,drain)
+drain:outside(30.2,15.6,.5,2.2,drain)
 };
 BK.lamp&&BK.lamp({x:8.6,y:OUT.gate.y + 1.6,z:-34.6,R:4,k:.7,ck:0});
 const yard=SK.yard,S1=yard.place(43.6,14.2,150),S2=yard.place(-25,34.6,150),WOOD=[.36,.25,.17];
@@ -107421,7 +107467,7 @@ try{XX.fx.pillar({x:P.x,y:P.y,z:P.z,r:1.2,taper:.6,h:5,style:0,element:'water',d
 toast('聚氣：十分鐘內打坐，修為進境 ×1.5');
 return D(n,'她舀起一瓢池水，往你頭頂輕輕一傾。水沒有落下來，化成一圈薄霧，繞著你轉。\n\n「十分鐘。趕快找個地方坐下，別拿去跑步。」\n\n聚氣：十分鐘內打坐所得的內力與仙道修為 ×1.5。每日一次。');
 }
-const sang=PE.add('桑榆','引氣師姐','woman,young,sect,palegreen',[18.7,10.8,2.6],[
+const sang=PE.add('桑榆','引氣師姐','woman,young,sect,palegreen',[30.3,22.6,-1.6],[
 '「水往低處流，氣往靜處走。你先別動。……好，現在它不怕你了。」',
 '「有人問我，靈氣是什麼味道。像剛下過雨，又像忘了關的灶。」',
 '「我引氣那年，在池邊坐了四十九天。第五十天，掉進去了。就成了。」',

@@ -40,7 +40,7 @@ const POS = {
   murong: { x: 19, z: -236, yaw: -PI / 2 },
   note: { x: -186, z: -298 },
   chen: { x: -226, z: -258, yaw: PI / 2 },
-  pool: { x: 22, z: 14 },
+  pool: { x: 33, z: 19.8 },
   pagodaE: { x: 112, z: 14 },
   zhou: { x: 22, z: -4, yaw: -PI / 2 },
   zhao: { x: -22, z: -8, yaw: PI / 2 },

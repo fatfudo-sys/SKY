@@ -1,7 +1,7 @@
 // [dantian] 丹田擴容 — ways to widen the 丹田 (vessel of 內力 / 靈力).
 //   丹田 Lv L (0…cap): 內力上限 +4 %/Lv (62 capN × (1 + K)), 內力 +2 %/Lv (mod mp), 靈力上限 +5 %/Lv (mod sp), 內力回復 +2 %/Lv.
 //   擴脈值 x fills toward need(L) = 100 · (1 + 0.6 L); cap by realm: 3 + 3 · 武道境 + 4 · (仙道境 − 3) + 紫府蓮心 (≤ 3).
-//   Sources: 打坐衝脈 (meditating with a full bar; × 靈脈), 竭而後盈 (drain the bar from ≥ 90 % to ≤ 5 % in a fight),
+//   Sources: 打坐衝脈 (meditating with a full bar at 洞府 / 洗靈池 / 靈穴; × 靈脈), 竭而後盈 (drain the bar from ≥ 90 % to ≤ 5 % in a fight),
 //   突破 (+60 % of need), 擊殺精英 / 首領, 比試勝, 雙修, and three 天材地寶: 拓脈丹 (回春堂), 玄元靈乳 (drops), 紫府蓮心 (cap +1).
 //   Save key 'dantian' { L, x, cap, t }. API XX.dantian.
 (function () {
@@ -60,7 +60,7 @@
     if (XX.state !== 'play') return;
     saveT += dt; if (dirty && saveT > 5) { saveT = 0; ssave(true); }
     const mpK = PL.mpMax > 0 ? PL.mp / PL.mpMax : 0, spK = PL.spMax > 0 ? PL.sp / PL.spMax : 0;
-    if (PL.meditating && (mpK >= .99 || spK >= .99)) {
+    const R_ = RLM(); if (PL.meditating && (mpK >= .99 || spK >= .99) && (!R_ || !R_.canTrain || R_.canTrain())) {
       let k = 1; try { if (XX.aura && XX.aura.effects) k = Math.max(.75, Math.min(3.5, XX.aura.effects(S.player.x, S.player.z).cultMul)); } catch (e) { k = 1; }
       MED.acc += dt * .6 * k * (mpK >= .99 && spK >= .99 ? 1.5 : 1);
       if (MED.acc >= 3) { add(MED.acc, '打坐衝脈', full()); MED.acc = 0; }
