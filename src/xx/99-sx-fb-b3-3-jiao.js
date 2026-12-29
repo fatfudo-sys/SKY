@@ -167,9 +167,10 @@ XX.onReady(() => {
   MD.floor('shuizhai', 2, {
     warm: ['sz_jiao', 'sz_tail'], chest: { x: 4.5, z: 47, when: run => !!run.keep.said },
     groups: [{ id: 'jiao', mid: true }],      // 不讓底座在牠倒下時自己結算：收尾由這裡記帳、演完才報
-    enter: run => { floorEnter(run); try { KIT.want('szJiao'); KIT.want('szTail'); KIT.want('szLad'); } catch (e) { /* kit */ } },
+    enter: run => { floorEnter(run); if (run.won && !run.keep.said && Array.isArray(run.keep.got)) run.got = run.keep.got;      // 演到一半重新整理：帶回來的那張單子照樣拿得出來
+       try { KIT.want('szJiao'); KIT.want('szTail'); KIT.want('szLad'); } catch (e) { /* kit */ } },
     tick, fall: (T, why) => { if (why === 'dead') { reset(); floorEnter(T); } },
-    clear: G => { if (G.id === 'jiao') MD.finish(null, { quiet: true }); }
+    clear: (G, T) => { if (G.id !== 'jiao') return; MD.finish(null, { quiet: true }); if (T.got) { T.keep.got = T.got; MD.note(); } }
   });
   // 收尾演著的時候，別的小字先收著（規矩那一份也可能寫了 quiet：兩個都算）
   XX.on('modiEnter', (id, f, run) => { if (id !== 'shuizhai' || f !== 2) return; const F = run.F; if (F.szQuiet) return; F.szQuiet = 1; const q = F.quiet; F.quiet = r => r.won && !r.keep.said || B.film.on || !!(q && q(r)); });

@@ -65,8 +65,8 @@ function launch(big) {
   return true;
 }
 function board(boat) {
-  const s = MD.live, e = BERTH[boat.i], room = capNow() - liveFoes(); const L = boat.big ? ['sz_big', 'sz_knife', 'sz_hook', 'sz_carry'] : R.n <= 2 ? ['sz_knife', 'sz_knife'] : R.n % 3 === 0 ? ['sz_knife', 'sz_carry', 'sz_hook'] : R.n % 2 ? ['sz_knife', 'sz_knife', 'sz_carry'] : ['sz_knife', 'sz_hook'];
-  L.slice(0, max(0, room)).forEach((t, k) => { const off = (k - (L.length - 1) / 2) * .13, a = e.a + off, x = s.x + sin(a) * (R0 - 1.3), z = s.z + cos(a) * (R0 - 1.3); const f = MD.spawn(t, x, z, {}); if (!f) return; f.exp = 0; f.stones = 0; f.noDrop = true; f.szHop = .55 + k * .12; f.szFrom = [s.x + sin(a) * (R0 + 2.2), s.z + cos(a) * (R0 + 2.2)]; f.szTo = [x, z]; f.takeHit = rimHit; f.x = f.gx = f.szFrom[0]; f.z = f.gz = f.szFrom[1]; ES.aggro(f); });
+  const s = MD.live, e = BERTH[boat.i], room = capNow() - liveFoes(); const L = boat.big ? ['sz_big', 'sz_knife', 'sz_hook', 'sz_carry'] : R.n <= 3 ? ['sz_knife', 'sz_knife'] : R.n % 3 === 0 ? ['sz_knife', 'sz_carry', 'sz_hook'] : R.n % 2 ? ['sz_knife', 'sz_knife', 'sz_carry'] : ['sz_knife', 'sz_hook'];
+  L.slice(0, max(0, room)).forEach((t, k) => { const off = (k - (L.length - 1) / 2) * .13, a = e.a + off, x = s.x + sin(a) * (R0 - 1.3), z = s.z + cos(a) * (R0 - 1.3); const f = MD.spawn(t, x, z, { hpK: Q.hpK }); if (!f) return; f.exp = 0; f.stones = 0; f.noDrop = true; f.szHop = .55 + k * .12; f.szFrom = [s.x + sin(a) * (R0 + 2.2), s.z + cos(a) * (R0 + 2.2)]; f.szTo = [x, z]; f.takeHit = rimHit; f.x = f.gx = f.szFrom[0]; f.z = f.gz = f.szFrom[1]; ES.aggro(f); });
   B.splash(s.x + e.px * 1.08, s.y - 1.2, s.z + e.pz * 1.08, .9);
 }
 // 在台邊挨了重的一下：整個人翻下水，也算趕走
