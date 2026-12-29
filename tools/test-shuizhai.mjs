@@ -2,6 +2,7 @@
 //   node tools/test-shuizhai.mjs [--file built.html] [--only door,panel,…] [--floors 1,2] [--shots DIR] [--q low,high] [--patience 6]
 //   door 汴河渡口的小舢板：走得到、自動尋路走得到  panel 面板  data 資料與可達  edge 棧台邊走不下去、鏡頭不被看不見的牆擋
 //   walk 用真的走路程式走完各廳  win 兩層打到底：水柵依序開、首領依序出、待領的箱、家飾  die 倒下回到燈旁  reload 重新整理接回
+//   sneak 三十秒不挨打、扇形、打暈、蘆葦、點燈、敲鑼、追丟、悄悄走完  works 弩、冬衣掉水
 //   after 走完的那一刻重新整理  loop 十進十出，數量回到原值  old 舊存檔與壞掉的存檔  look 各廳的畫面與預算
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pageSide } from './test-modi.mjs';
@@ -32,9 +33,64 @@ export function shuizhaiSide() {
     while (guard++ < 14) { const G = MD.run.G.find(g => g.st !== 'done' && (!g.def.after || MD.run.done.has(g.def.after))); if (!G) break; const g = G.def, h = F.halls[g.hall]; const q = L(h.x, h.z - Math.min(5, h.r - 2)), p = MD.path.spot(q[0], q[1], 1.2); XX.teleport(p[0], p[1], 0); await run(60 * 12, () => G.st === 'live' || G.st === 'up'); say(G.st === 'live' || G.st === 'up', g.id + ' 沒有站出來 ' + G.st); if (G.st === 'wait') { MD.wake(g.id); await run(60); } await run(60 * 3);
       const n = G.foes.length + G.left.length; let m = 0; for (const e of ES.list) if (e.md && e.alive) m++; r.groups[g.id] = [n, m]; say(m <= (g.boss ? 8 : 12), g.id + ' 同時太多 ' + m); for (const e of G.foes) if (e.alive && MD.live.cv.at(e.x, e.z).d > .1) r.bad.push(g.id + ' 有人在棧台外');
       for (let i = 0; i < 2400 && G.st !== 'done'; i++) { for (const e of ES.list.slice()) if (e.md && e.alive && !(e.invuln > 0) && i % 12 === 0) C.damageEnemy(e, e.hpMax * .4, { raw: true }); XX.debug.step(1, DT); PL.hp = PL.hpMax; if (i % 60 === 0) await sleep(1); } if (G.st !== 'done') { r.bad.push(g.id + ' 清不掉 ' + G.st + ' ' + G.foes.filter(e => e.alive).length + '/' + G.left.length); break; } await run(150); }
+    // 絞盤：第一道隨時轉得動；第二道要兩架弩廢掉、二當家倒下
+    if (f === 2) for (const q of SZ.bows[2]) if (!SZ.bag().bow.includes(q.id)) SZ.bag().bow.push(q.id);
+    for (const w of SZ.winch[f]) if (!MD.doorOpen(w.door)) { const p = L(w.x - 1.4, w.z - 1); XX.teleport(p[0], p[1], 0); await run(30); say(SZ.turnWinch(w), '絞盤轉不動 ' + w.id); await run(60 * 4); say(MD.doorOpen(w.door), '絞盤轉完柵沒有開 ' + w.id); }
     r.gates = gates(); say(!/:0/.test(r.gates), '清完了水柵沒有開'); r.done = [...MD.run.done]; if (f === 2) { await run(60 * 6); say(MD.run.won, '走不完'); } return r; };
   T.win = async () => { const [r, say] = mk(), v0 = JSON.parse(JSON.stringify(FB.save())), st = PL.stones; say(MD.run.F.f === 2, '不在最後一層'); clear(); MD.finish(null); await run(10); const v = FB.save(); r.got = MD.run.got; r.stones = PL.stones - st; say(v.c.shuizhai === (v0.c.shuizhai | 0) + 1, '沒有記次數'); if (!v0.c.shuizhai) { say(r.stones >= 3000, '首通靈石 ' + r.stones); say(FB.pending() >= 1, '沒有待領的箱'); const d = FB.claim(); say(d && d.choices.length === 4, '沒有挑選的畫面'); if (d) d.choices[0].act(); XX.ui.talkClose(); r.furn = !!XX.home.items.yudeng; } return r; };
   T.die_ = async () => { const [r, say] = mk(), st = PL.stones, l = MD.run.F.lamps.find(q => q.rest); clear(); at(l.x + 1.5, l.z - 1.5); await run(20); say(MD.restAt(l), '歇不下來'); await run(10); at(0, MD.run.F.halls[1].z); await run(30); let n = 0; while (!PL.dead && n++ < 30) { PL.invuln = 0; C.damagePlayer(PL.hpMax * 9, { raw: true, noDodge: true }); XX.debug.step(2, DT); } say(PL.dead, '倒不下'); XX.debug.step(30, DT); say(document.body.innerText.includes('回到最近的燈旁'), '倒下的字不對'); C.respawn(); XX.debug.step(30, DT); r.at = [+(P.x - MD.live.x).toFixed(1), +(P.z - MD.live.z).toFixed(1)]; say(hyp(r.at[0] - l.x, r.at[1] - l.z) < 3.5, '沒有回到燈旁 ' + r.at); say(PL.stones === st, '少了靈石'); return r; };
+  // ---- 規矩與潛行 ----
+  T.sneak1 = async () => { const [r, say] = mk(), R = SZ.rule, run0 = MD.run, s = MD.live, L = (x, z) => MD.toWorld(x, z), go = (x, z, yaw) => { const w = L(x, z); XX.teleport(w[0], w[1], yaw || 0); };
+    const G = id => MD.group(id), alive = id => G(id).foes.filter(e => e.alive), aggro = () => ES.list.filter(e => e.md && e.alive && e.aggro).length, lives = () => run0.G.filter(g => g.st === 'live').map(g => g.id);
+    let heal = false; const tick = async (n, stop) => { for (let i = 0; i < n; i++) { XX.debug.step(1, DT); if (heal) PL.hp = PL.hpMax; if (i % 60 === 0) await sleep(1); if (stop && stop()) return i; } return -1; };
+    // 新手：站在起點三十秒
+    const hp = PL.hp = PL.hpMax; await tick(60 * 30); r.idle = { aggro: aggro(), hp: +(PL.hp / hp).toFixed(2), up: ES.list.filter(e => e.md).length }; say(!r.idle.aggro && PL.hp >= hp, '站著也被打 ' + JSON.stringify(r.idle));
+    heal = true;
+    // 走到淺灘口：兩組站出來，沒有人發現
+    go(0, -36); await tick(60 * 8); r.groups = [alive('a2a').length, alive('a2b').length]; say(r.groups[0] === 2 && r.groups[1] === 2, '淺灘的人不對 ' + r.groups); say(!aggro(), '一到淺灘口就被發現'); r.other = run0.G.filter(g => g.id[1] !== '2' && g.st !== 'wait').map(g => g.id); say(!r.other.length, '別區也站出來了 ' + r.other);
+    const dozer = alive('a2a').find(e => e.type === 'sz_watch'); say(dozer && dozer.szg.mode === 'doze', '抱棉襖的哨兵沒有在打瞌睡'); __PERF.countFrames(2); r.fx = XX.wangu.stat.fx; say(r.fx > 0, '地上沒有扇形');
+    // 背後打暈
+    if (dozer) { XX.teleport(dozer.x, dozer.z - 1.7, 0); await tick(20); say(R.target === dozer, '走到背後沒有「打暈」'); const it = XX.playerFx.currentInteractable(); r.koLabel = it && it.label; say(it && it.id === 'sz_ko', '提示不是打暈 ' + r.koLabel); if (it && it.id === 'sz_ko') { it.onInteract(); await tick(90); say(!dozer.alive, '沒有打暈'); say(!aggro() && G('a2a').st === 'up', '打暈吵醒了別人 ' + G('a2a').st); } }
+    // 高蘆葦：站在裡面，就在扇形前面也看不見
+    const k = alive('a2b')[0]; { const q = SZ.reeds[1][1], w = L(q[0], q[1]); XX.teleport(w[0], w[1], 0); k.szg.mode = 'post'; k.x = w[0]; k.z = w[1] - 5; k.yaw = k.szg.yaw = 0; k.szg.s = 0; await tick(90); r.reed = +k.szg.s.toFixed(2); say(R.inReeds(w[0], w[1]), '蘆葦裡沒有算藏著'); say(k.szg.s === 0, '蘆葦裡被看見'); r.leaf = +document.getElementById('szLeaf').style.opacity; say(r.leaf > .5, '沒有葦葉'); }
+    // 捏熄燈籠：有人走過去點
+    R.see = R.seeWatch = 0; { const f = FI.get('l1b'); go(f.d ? 8.8 : 8.8, -21, Math.PI / 2); for (const e of alive('a2b')) { e.szg.mode = 'post'; e.szg.loop = null; } await tick(30); const it = XX.playerFx.currentInteractable(); say(it && it.id === 'sz_out_l1b', '燈邊沒有「捏熄」 ' + (it && it.id)); if (it && it.id === 'sz_out_l1b') { it.onInteract(); await tick(90); say(!FI.is('l1b'), '燈沒熄'); go(-4, -44); const n = await tick(60 * 40, () => FI.is('l1b')); r.relit = n < 0 ? null : +(n / 60).toFixed(1); say(n >= 0, '沒有人走去點燈 ' + JSON.stringify(ES.list.filter(e => e.md && e.szg).map(e => [e.mdG0, e.szg.mode, e.aggro, +(e.x - s.x).toFixed(0), +(e.z - s.z).toFixed(0)])) + ' dead ' + !!PL.dead); say(!SZ.bag().out.includes('l1b'), '點回來了小抄還記著熄'); } }
+    // 被看見：喊、跑去敲鑼。路上挨一下就倒，不吵醒別人
+    go(-26, -9); await tick(60 * 8); R.see = 9; R.seeWatch = 11; r.a3w = alive('a3w').length; say(r.a3w >= 3, '蘆葦深處的人沒有站出來 ' + r.a3w);
+    const stage = e => { const w = L(-26, 3); e.x = w[0]; e.z = w[1]; e.szg.mode = 'post'; e.szg.loop = null; e.szg.s = 0; e.szg.yaw = e.yaw = Math.PI; const p = L(-26, -.5); XX.teleport(p[0], p[1], 0); };
+    const a = alive('a3w')[0]; stage(a); let n = await tick(60 * 6, () => a.szg.mode === 'run'); say(n >= 0, '看見了沒有跑去敲鑼 ' + JSON.stringify([a.szg.mode, a.szg.s, a.aggro, a.alive, R.sees(a), R.inReeds(P.x, P.z), +(a.x - s.x).toFixed(1), +(a.z - s.z).toFixed(1), +(P.x - s.x).toFixed(1), +(P.z - s.z).toFixed(1), +a.yaw.toFixed(2), +(a.y - P.y).toFixed(2), a.state, XX.modi.sight(a, P), G('a3w').st])); r.shout = n < 0 ? null : +(n / 60).toFixed(1);
+    if (n >= 0) { C.damageEnemy(a, 1, { raw: true }); await tick(10); say(!a.alive, '打中正在跑的人沒有倒'); say(G('a3w').st === 'up' && !aggro(), '攔下了還是吵醒 ' + G('a3w').st); }
+    const b = alive('a3w')[0]; stage(b); n = await tick(60 * 6, () => b.szg.mode === 'run'); go(-30, -11); n = await tick(60 * 12, () => G('a3w').st === 'live'); await tick(60 * 3); r.gong = { sec: n < 0 ? null : +(n / 60).toFixed(1), bag: SZ.bag().gong.slice(), live: lives(), count: alive('a3w').length + G('a3w').left.length }; say(SZ.bag().gong.includes('g_a3w') && G('a3w').st === 'live', '鑼沒有響'); say(!SZ.quiet(), '響過還算安靜'); say(String(lives()) === 'a3w', '鑼叫到別區 ' + lives()); say(r.gong.count <= 8, '敲鑼補太多 ' + r.gong.count);
+    // 追丟了就回崗位，人數不加不減
+    const before = alive('a3w').length + G('a3w').left.length; go(0, -47); n = await tick(60 * 30, () => G('a3w').st === 'up'); await tick(60 * 4); r.lost = { sec: n < 0 ? null : +(n / 60).toFixed(1), before, after: alive('a3w').length + G('a3w').left.length, aggro: aggro() }; say(n >= 0 && !aggro(), '追丟了沒有回去'); say(r.lost.after === before, '回去以後人數不對 ' + JSON.stringify(r.lost));
+    const c0 = before; MD.wake('a3w'); await tick(60 * 4); r.rewake = alive('a3w').length + G('a3w').left.length; say(r.rewake === c0, '再醒一次多出人 ' + r.rewake);
+    return r; };
+  // 悄悄走完兩層該走的地方：不打任何一組（首領用扣血代打）
+  T.quiet = async f => { const [r, say] = mk(), L = (x, z) => MD.toWorld(x, z), R = SZ.rule, run0 = MD.run; const tick = async n => { for (let i = 0; i < n; i++) { XX.debug.step(1, DT); PL.hp = PL.hpMax; if (i % 60 === 0) await sleep(1); } };
+    const go = async (x, z, n) => { const w = L(x, z); XX.teleport(w[0], w[1], 0); for (const e of ES.list) if (e.szg) e.szg.s = 0; await tick(n || 45); }, st = () => run0.G.map(g => g.id + ':' + g.st).join(' '), use = async (id, n) => { await tick(12); const it = XX.playerFx.currentInteractable(); say(it && it.id === id, '按不到 ' + id + '（' + (it && it.id) + '）'); if (it && it.id === id) { it.onInteract(); await tick(n); } };
+    const sneakPast = async () => { for (const e of XX.enemies.slice()) if (e.alive && e.md && e.szg && !e.aggro && hyp(e.x - P.x, e.z - P.z) < 4) R.knock(e); for (const e of ES.list) if (e.md && e.szg && !e.aggro) { e.szg.mode = 'post'; e.szg.loop = null; e.yaw = e.szg.yaw = Math.atan2(e.x - P.x, e.z - P.z); e.szg.s = 0; } };
+    const gl = () => (SZ.goal() || {}).text; r.goals = []; const see0 = [R.see, R.seeWatch]; R.see = R.seeWatch = 0;      // 這一段只看路通不通；看得見看不見在上一段量
+    if (f === 1) {
+      await go(0, -37, 60); r.goals.push(gl()); await sneakPast(); await go(-24, -6, 30); await sneakPast(); r.goals.push(gl()); await go(-32, 26, 30); await use('sz_soup', 100); await go(0, 24, 60); r.goals.push(gl()); await sneakPast();
+      const w = SZ.winch[1][0]; await go(w.x - 1.5, w.z - .5, 2); await sneakPast(); await use('sz_winch_w_a4', 50); r.half = MD.doorOpen('gate1'); say(!r.half, '絞盤一下就開了'); { const q = L(w.x - 4, w.z); XX.teleport(q[0], q[1], 0); } await tick(20); await go(w.x - 1.5, w.z - .5, 2); await sneakPast(); await use('sz_winch_w_a4', 100); say(MD.doorOpen('gate1'), '柵沒有開（進度應該留著）'); await tick(60); r.goals.push(gl());
+      say(run0.done.has('a4') && MD.canDown(), '下不去 ' + st()); say(SZ.quiet(), '鑼沒響卻不算安靜'); r.st = st(); r.kept = R.sleepers.length;
+    } else {
+      await go(0, -30, 200); r.goals.push(gl()); await sneakPast(); await go(-21, -10, 240); await sneakPast(); r.goals.push(gl());
+      for (const q of SZ.bows[2]) { await go(q.x + 2.2, q.z, 4); await sneakPast(); await use('sz_bow_' + q.id, 130); } say(SZ.bag().bow.length === 2, '弩沒廢掉 ' + SZ.bag().bow); await go(0, -18, 40); say(run0.done.has('b3w') && run0.done.has('b2'), '西邊沒有算過 ' + st());
+      const w = SZ.winch[2][0]; await go(w.x - 1.5, w.z - .5, 4); r.why = SZ.turnWinch(w); say(!r.why && !MD.doorOpen('gate2'), '二當家還在柵就轉得動');
+      await go(21, -9, 200); r.goals.push(gl()); await sneakPast(); const c = SZ.crew[2][0]; await go(c.x - 1.4, c.z, 4); await sneakPast(); await use('sz_crew_c0', 60); say(run0.done.has('b3e'), '貨倉沒有算過 ' + st()); await tick(200); const G = MD.group('er'); say(G.st !== 'wait', '二當家沒出來'); for (let i = 0; i < 2400 && G.st !== 'done'; i++) { for (const e of ES.list.slice()) if (e.md && e.alive && !(e.invuln > 0) && i % 10 === 0) C.damageEnemy(e, e.hpMax * .4, { raw: true }); XX.debug.step(1, DT); PL.hp = PL.hpMax; if (i % 60 === 0) await sleep(1); } say(G.st === 'done', '二當家打不倒'); await tick(60); r.goals.push(gl());
+      for (const c2 of SZ.crew[2].slice(1)) { await go(c2.x - 1.4, c2.z, 4); await use('sz_crew_' + c2.id, 60); } say(SZ.freed() === 6, '船工 ' + SZ.freed());
+      await go(26.5, 3.2, 4); await use('sz_shoe', 30);
+      await go(w.x - 1.5, w.z - .5, 4); await use('sz_winch_w_b2', 140); say(MD.doorOpen('gate2'), '第二道柵沒有開'); await tick(60); r.goals.push(gl()); say(SZ.quiet(), '不算安靜'); r.st = st();
+    }
+    [R.see, R.seeWatch] = see0;
+    return r; };
+  // 打進去的那一側：弩會射、紅線看得到、冬衣掉水撈得回來
+  T.works = async () => { const [r, say] = mk(), L = (x, z) => MD.toWorld(x, z); const tick = async (n, stop) => { for (let i = 0; i < n; i++) { XX.debug.step(1, DT); PL.hp = PL.hpMax; if (i % 60 === 0) await sleep(1); if (stop && stop()) return i; } return -1; };
+    { const w = L(-22, -4); XX.teleport(w[0], w[1], -Math.PI / 2); await tick(60 * 3); MD.wake('b3w'); const s0 = SZ.rule.shot | 0; await tick(60 * 9); r.shots = (SZ.rule.shot | 0) - s0; say(r.shots >= 3 && r.shots <= 5, '九秒射了 ' + r.shots + ' 次'); }
+    clear(); { const w = L(0, 50); XX.teleport(w[0], w[1], 0); await tick(20); const f = SZ.cargo.drop(1.5, 53.5); say(f, '掉不下去'); say(!SZ.cargo.drop(0, 53), '一次掉了兩包'); await tick(30); const q = L(1.5, 51.5); XX.teleport(q[0], q[1], 0); await tick(20); const it = XX.playerFx.currentInteractable(); say(it && it.id === 'sz_bale', '台邊撈不到 ' + (it && it.id)); if (it && it.id === 'sz_bale') it.onInteract(); say(SZ.cargo.wet() === 0 && !SZ.cargo.floats.length, '撈起來不算乾');
+      SZ.cargo.drop(-1.5, 53.5); XX.teleport(w[0], w[1] - 8, 0); const n = await tick(60 * 24, () => !SZ.cargo.floats.length); r.hook = n < 0 ? null : +(n / 60).toFixed(1); say(SZ.cargo.wet() === 1 && n >= 0, '長鉤沒有勾回來'); }
+    return r; };
   T.mark = () => ({ f: MD.run.F.f, dif: MD.run.dif, done: [...MD.run.done], cp: MD.run.cp.id, bag: JSON.stringify(MD.run.bag) });
   T.hush = () => { if (MD.run) clear(); };
 }
@@ -55,6 +111,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const cont = async () => { await page.reload({ waitUntil: 'load', timeout: 0 }); await boot(); await click('[data-a=cont]'); await play(); await prep(); }, waitRun = () => page.evaluate(async () => { for (let i = 0; i < 9000 && !XX.modi.run; i++) { XX.debug.step(1, 1 / 60); if (i % 20 === 0) await new Promise(r => setTimeout(r, 2)); } XX.debug.step(60, 1 / 60); return !!XX.modi.run; });
     await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 0 }); await boot(); await click('[data-a=new]'); await sleep(600); await click('[data-a=skip]'); await play(); await prep(); await page.evaluate(() => XX.debug.setLevel(40)); log('就緒');
     if (want('door')) say('door', await T('door_')); if (want('panel')) say('panel', await T('panel'));
+    if (want('sneak')) { await enter(1); say('潛行的規矩', await T('sneak1')); await leave(); await enter(1); say('悄悄走・蘆葦灣', await T('quiet', 1)); await leave(); await enter(2); say('悄悄走・水寨', await T('quiet', 2)); await leave(); }
+    if (want('works')) { await enter(2); say('弩與冬衣', await T('works')); await leave(); }
     for (const f of floors) {
       if (['data', 'edge', 'walk', 'die'].some(want)) { await enter(f); if (want('data')) { const r = await T('data', f); if (r.bad) r.bad = r.bad.filter(s => !/走不到/.test(s) || f !== 0); say('data' + f, r); } if (want('edge')) say('edge' + f, await T('edge')); if (want('walk')) say('walk' + f, await T('walk', f)); if (want('die')) say('die' + f, await T('die_')); await leave(); }
       if (want('look') || A.shots) { await enter(f); if (A.shots) { fs.mkdirSync(A.shots, { recursive: true }); await page.evaluate(() => { if (!document.getElementById('mdHide')) document.body.insertAdjacentHTML('beforeend', '<style id=mdHide>#xh,#xhMid,#mjBar,#xhHint,#xhBanner,#xhToasts,#xpPrompt{opacity:0!important}</style>'); }); }
