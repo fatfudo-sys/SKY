@@ -5,7 +5,7 @@
 //   另開一座小地城 'bianhe'（不是副本，不佔週箱，也不動水寨的存點）。
 const XX = window.XX, MD = XX && XX.modi, FB = XX && XX.fuben, ES = XX && XX.enemySys, C = XX && XX.combat, B = XX && XX.szBoss, K = XX && XX.qzKit; if (!MD || !MD.floor || !FB || !FB.def || !ES || !C || !B || !K) return;
 const P = S.player, M = K.M, rnd = Math.random, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, atan2 = Math.atan2, min = Math.min, max = Math.max, PI = Math.PI, TAU = PI * 2, { clamp, lerp, sst } = B;
-const RV = B.river = { tune: { sec: 180, medals: [15, 28, 40], steal: 2, cut: 3, warn: 2, first: 5, every: [11.5, 7.5], cap: { low: 10, med: 12, high: 12 }, lastAt: 30, walk: 4 } };
+const RV = B.river = { tune: { sec: 180, medals: [15, 28, 40], steal: 2, cut: 3, warn: 2, first: 5, every: [11.5, 7.5], cap: { low: 8, med: 9, high: 9 }, lastAt: 30, walk: 4 } };
 const Q = RV.tune, NAMES = ['', '銅', '銀', '金'];
 const R0 = 16, BERTH = [PI * .25, PI * .75, -PI * .75, -PI * .25].map(a => ({ a, sx: sin(a), sz: cos(a), px: sin(a) * (R0 - .7), pz: cos(a) * (R0 - .7) }));
 const PILE = [[0, 1.6], [-2.6, -1.2], [2.6, -1.2]];
@@ -41,8 +41,13 @@ function hull(b, lod, L, W, H) {      // +z 是船頭
         b.mat(M.WOOD, DK, 1); b.beam([s * a[2], a[1], a[0]], [s * c[2], c[1], c[0]], .09, .07); }
     b.mat(M.PLANK, [.31, .24, .17], 1); b.face([-a[2] * .66, .04, a[0]], [-c[2] * .66, .04, c[0]], [c[2] * .66, .04, c[0]], [a[2] * .66, .04, a[0]]); }
 }
-const smallBoat = (b, lod) => { if (XX.shuizhai && XX.shuizhai.look.boat) return XX.shuizhai.look.boat(b, lod, null); hull(b, lod, 5.0, 1.7, .62); b.mat(M.WOOD, DK, 1).aux(0); for (const z of [-.9, .5]) b.box(0, .34, z, 1.3, .07, .24, {}); if (lod < 2) { b.mat(M.BAMBOO, [.45, .36, .20], 1); b.pole([.72, .55, -2.0], [-.5, .75, 1.2], .035, .03, 6); b.mat(M.CLOTH, ROPE, 1); b.lathe(0, .1, 1.5, [[.20, 0], [.26, .07], [.19, .13]], 10); b.mat(M.PAPER, [.74, .34, .12], 1); b.lathe(0, .95, -2.1, [[.04, 0], [.11, .07], [.12, .18], [.04, .27]], 8); b.mat(M.GLOW, [.8, .36, .10]).aux(0); b.lathe(0, 1.0, -2.1, [[0, 0], [.05, .05], [0, .14]], 6); b.mat(M.WOOD, DK, 1); b.pole([0, .3, -2.3], [0, 1.32, -2.2], .04, .03, 6); } };
-const bigBoat = (b, lod) => { hull(b, lod, 9.5, 3.0, 1.0); b.mat(M.BARK, DK, 1).aux(0); b.pole([0, 0, -.6], [0, 5.4, -.6], .11, .07, 8, 2); if (lod === 3) return; b.beam([-1.5, 4.9, -.6], [1.5, 5.1, -.6], .07, .07); b.mat(M.MATTING, [.20, .14, .11], 1); for (let i = 0; i < 5; i++) { const y = 2.0 + i * .57, w = 1.35 - i * .03, s = .05 * sin(i * 2.1); const A = [-w, y, -.52 + s], Bp = [w, y + .06, -.52 - s], Cp = [w - .06, y + .55, -.52], E = [-w + .06, y + .5, -.52]; b.face(A, Bp, Cp, E); b.face(Bp, A, E, Cp); b.mat(M.BAMBOO, [.42, .32, .18], 1); b.beam([-w, y, -.55], [w, y + .06, -.55], .05, .05); b.mat(M.MATTING, [.20, .14, .11], 1); }
+// 水賊的船：舷高過浮台、桅上一面補丁帆、船尾一盞大紙燈籠、舷邊一道淺色的壓條（夜裡看得出船形）
+const sailOn = (b, lod, z, y0, w, h) => { b.mat(M.CLOTH, [.56, .36, .24], 1).aux(0); const A_ = [-w, y0, z], B_ = [w, y0 + .1, z], C_ = [w * .85, y0 + h, z - .06], D_ = [-w * .85, y0 + h - .12, z - .06]; b.face(A_, B_, C_, D_); b.face(B_, A_, D_, C_); b.mat(M.CLOTH, [.70, .15, .10], 1); b.box(w * .1, y0 + h * .35, z + .02, w * .9, h * .22, .02, {}); b.mat(M.BAMBOO, [.62, .48, .26], 1); for (let i = 0; i <= 3; i++) { const y = y0 + i * h / 3 - (i === 3 ? .06 : 0); b.beam([-w * 1.05, y, z + .03], [w * 1.05, y + .08, z + .03], .06, .06); } };
+const smallBoat = (b, lod) => { hull(b, lod, 5.4, 2.0, 1.3); b.mat(M.PLANK, [.70, .56, .34], 1).aux(0); for (const x of [-.92, .92]) b.beam([x, .84, -1.7], [x, .84, 1.7], .12, .09); b.mat(M.PLANK, [.34, .26, .18], 1); b.box(0, .52, 0, 1.7, .09, 3.2, {});
+  b.mat(M.BARK, DK, 1); b.pole([0, .2, -.7], [0, 3.9, -.7], .085, .06, 7, 2); if (lod === 3) return; sailOn(b, lod, -.66, 1.75, .92, 1.85);
+  b.mat(M.BAMBOO, [.45, .36, .20], 1); b.pole([0, .6, -2.3], [0, 2.3, -2.15], .045, .035, 6); b.mat(M.GLOW, [1.0, .55, .16], .95).aux(0); b.lathe(0, 1.85, -2.0, [[.06, 0], [.2, .1], [.22, .28], [.07, .44]], 9); b.mat(M.GLOW, [.9, .2, .08], .9); b.lathe(0, 1.0, 2.55, [[.04, 0], [.11, .07], [.04, .22]], 8); };
+B.smallBoat = smallBoat;
+const bigBoat = (b, lod) => { hull(b, lod, 9.5, 3.0, 1.55); b.mat(M.PLANK, [.70, .56, .34], 1).aux(0); for (const x of [-1.38, 1.38]) b.beam([x, 1.0, -2.9], [x, 1.0, 2.9], .14, .1); b.mat(M.PLANK, [.34, .26, .18], 1); b.box(0, .62, 0, 2.6, .09, 5.6, {}); b.mat(M.BARK, DK, 1).aux(0); b.pole([0, 0, -.6], [0, 5.4, -.6], .11, .07, 8, 2); if (lod === 3) return; b.beam([-1.5, 4.9, -.6], [1.5, 5.1, -.6], .07, .07); b.mat(M.MATTING, [.20, .14, .11], 1); for (let i = 0; i < 5; i++) { const y = 2.0 + i * .57, w = 1.35 - i * .03, s = .05 * sin(i * 2.1); const A = [-w, y, -.52 + s], Bp = [w, y + .06, -.52 - s], Cp = [w - .06, y + .55, -.52], E = [-w + .06, y + .5, -.52]; b.face(A, Bp, Cp, E); b.face(Bp, A, E, Cp); b.mat(M.BAMBOO, [.42, .32, .18], 1); b.beam([-w, y, -.55], [w, y + .06, -.55], .05, .05); b.mat(M.MATTING, [.20, .14, .11], 1); }
   b.mat(M.CLOTH, [.42, .09, .07], 1); b.face([0, 5.4, -.6], [1.0, 5.2, -.62], [.85, 4.75, -.62], [0, 4.8, -.6]); b.face([1.0, 5.2, -.6], [0, 5.4, -.58], [0, 4.8, -.58], [.85, 4.75, -.6]); b.mat(M.PAPER, [.76, .34, .12], 1); for (const s of [1, -1]) b.lathe(s * .9, .95, -3.6, [[.05, 0], [.15, .09], [.16, .24], [.05, .36]], 10); };
 const ropeCoil = (b, lod) => { b.mat(M.BARK, [.25, .19, .13], 1).aux(0); b.pole([0, -1.7, 0], [0, 1.05, 0], .2, .16, lod ? 8 : 12, 2); b.mat(M.CLOTH, ROPE, 1); for (let i = 0; i < 4; i++) b.lathe(0, .52 + i * .08, 0, [[.18, 0], [.23, .04], [.18, .08]], lod ? 8 : 14); if (lod < 2) b.lathe(.34, 0, .1, [[.16, 0], [.24, .05], [.16, .1]], 12); };
 
@@ -66,7 +71,7 @@ function launch(big) {
 }
 function board(boat) {
   const s = MD.live, e = BERTH[boat.i], room = capNow() - liveFoes(); const L = boat.big ? ['sz_big', 'sz_knife', 'sz_hook', 'sz_carry'] : R.n <= 3 ? ['sz_knife', 'sz_knife'] : R.n % 3 === 0 ? ['sz_knife', 'sz_carry', 'sz_hook'] : R.n % 2 ? ['sz_knife', 'sz_knife', 'sz_carry'] : ['sz_knife', 'sz_hook'];
-  L.slice(0, max(0, room)).forEach((t, k) => { const off = (k - (L.length - 1) / 2) * .13, a = e.a + off, x = s.x + sin(a) * (R0 - 1.3), z = s.z + cos(a) * (R0 - 1.3); const f = MD.spawn(t, x, z, { hpK: Q.hpK }); if (!f) return; f.exp = 0; f.stones = 0; f.noDrop = true; f.szHop = .55 + k * .12; f.szFrom = [s.x + sin(a) * (R0 + 2.2), s.z + cos(a) * (R0 + 2.2)]; f.szTo = [x, z]; f.takeHit = rimHit; f.x = f.gx = f.szFrom[0]; f.z = f.gz = f.szFrom[1]; ES.aggro(f); });
+  L.slice(0, max(0, room)).forEach((t, k) => { const off = (k - (L.length - 1) / 2) * .2, a = e.a + off, x = s.x + sin(a) * (R0 - 1.3), z = s.z + cos(a) * (R0 - 1.3); const f = MD.spawn(t, x, z, { hpK: Q.hpK }); if (!f) return; f.exp = 0; f.stones = 0; f.noDrop = true; f.szHop = .55 + k * .12; f.szFrom = [s.x + sin(a) * (R0 + 2.2), s.z + cos(a) * (R0 + 2.2)]; f.szTo = [x, z]; f.takeHit = rimHit; f.x = f.gx = f.szFrom[0]; f.z = f.gz = f.szFrom[1]; ES.aggro(f); });
   B.splash(s.x + e.px * 1.08, s.y - 1.2, s.z + e.pz * 1.08, .9);
 }
 // 在台邊挨了重的一下：整個人翻下水，也算趕走
@@ -96,10 +101,12 @@ function boatsTick(dt, T) {
   const s = MD.live;
   for (let j = R.boats.length - 1; j >= 0; j--) { const q = R.boats[j], e = BERTH[q.i], stop = R0 + (q.big ? 2.0 : 1.3); q.t += dt;
     if (q.st === 'come') { const u = clamp(q.t / (Q.warn + 1.2), 0, 1); q.d = lerp(26, stop, sst(0, 1, u)); if (rnd() < dt * 20) B.bubble(s.x + e.sx * (q.d + 2.4), s.y - 1.15, s.z + e.sz * (q.d + 2.4), .7); B.ring(s.x + e.sx * (R0 - 1.3), s.z + e.sz * (R0 - 1.3), 1.9, .12, [1, .5, .25], .35 + .25 * sin(q.t * 9)); B.line([[s.x + e.sx * (q.d + 2.6), s.z + e.sz * (q.d + 2.6)], [s.x + e.sx * (q.d + 5.5), s.z + e.sz * (q.d + 5.5)], [s.x + e.sx * (q.d + 9), s.z + e.sz * (q.d + 9)]], .5, [.6, .75, .9], .35 * (1 - u), s.y + .05 - MD.ground(P.x, P.z) - 1.2);
+      for (const sd of [-1, 1]) B.line([[s.x + e.sx * (q.d + 2.4) + e.sz * sd * .8, s.z + e.sz * (q.d + 2.4) - e.sx * sd * .8], [s.x + e.sx * (q.d + 5) + e.sz * sd * 1.6, s.z + e.sz * (q.d + 5) - e.sx * sd * 1.6], [s.x + e.sx * (q.d + 8.5) + e.sz * sd * 2.8, s.z + e.sz * (q.d + 8.5) - e.sx * sd * 2.8]], .22, [.75, .86, .95], .7 * (1 - u * .6), s.y - 1.1 - MD.ground(s.x, s.z));
+      B.arrow('boat' + q.i, s.x + e.sx * (R0 - .7), s.y + 1.2, s.z + e.sz * (R0 - .7), q.big ? '大船' : '有船');
       if (u >= 1) { q.st = R.boats.filter(o => o.st === 'moor').length >= 3 ? 'leave' : 'moor'; q.t = 0; B.sfx('thud', s.x + e.px, s.z + e.pz, .7); board(q); } }
-    else if (q.st === 'moor') { q.d = stop + .08 * sin(XX.time * 1.6 + q.i); const rx = s.x + e.sx * (R0 - .7), rz = s.z + e.sz * (R0 - .7); B.line([[rx, rz], [(rx + s.x + e.sx * (q.d + .2)) / 2, (rz + s.z + e.sz * (q.d + .2)) / 2], [s.x + e.sx * (q.d - .1), s.z + e.sz * (q.d - .1)]], .09, [.86, .66, .34], .85, .5); B.ring(rx, rz, .55, .1, [1, .8, .4], .35 + .15 * sin(XX.time * 4)); }
+    else if (q.st === 'moor') { q.d = stop + .08 * sin(XX.time * 1.6 + q.i); const rx = s.x + e.sx * (R0 - .7), rz = s.z + e.sz * (R0 - .7); B.line([[rx, rz], [(rx + s.x + e.sx * (q.d + .2)) / 2, (rz + s.z + e.sz * (q.d + .2)) / 2], [s.x + e.sx * (q.d - .1), s.z + e.sz * (q.d - .1)]], .17, [1, .80, .42], .95, .62); B.ring(rx, rz, .75 + .1 * sin(XX.time * 4), .14, [1, .82, .42], .8); if (hyp(P.x - rx, P.z - rz) > 3) B.arrow('boat' + q.i, rx, s.y + 1.2, rz, '纜繩'); if (rnd() < dt * 8) B.part(rx + rnd() * .3 - .15, s.y + 1.3 + rnd() * .3, rz + rnd() * .3 - .15, 0, .35, 0, [1, .82, .4], .05, .7, 1); }
     else { q.d += dt * (q.st === 'cut' ? 3.4 : 2.2); if (q.d > 30) { q.mesh.hide = true; R.boats.splice(j, 1); continue; } }
-    const side = q.st === 'cut' ? (q.d - stop) * .25 : 0; q.mesh.x = s.x + e.sx * q.d + e.sz * side; q.mesh.z = s.z + e.sz * q.d - e.sx * side; q.mesh.y = s.y - 1.16 + .06 * sin(XX.time * 1.9 + q.i * 2); q.mesh.yaw = e.a + PI + (q.st === 'come' ? 0 : PI / 2 * sst(0, 1.2, q.st === 'moor' ? q.t : 9)) + side * .1;      // 靠好了打橫
+    const side = q.st === 'cut' ? (q.d - stop) * .25 : 0; q.mesh.x = s.x + e.sx * q.d + e.sz * side; q.mesh.z = s.z + e.sz * q.d - e.sx * side; q.mesh.y = s.y - .98 + .06 * sin(XX.time * 1.9 + q.i * 2); q.mesh.yaw = e.a + PI + (q.st === 'come' ? 0 : PI / 2 * sst(0, 1.2, q.st === 'moor' ? q.t : 9)) + side * .1;      // 靠好了打橫
   }
 }
 function cut(i) {
@@ -117,7 +124,7 @@ function finish(T) {
 RV.stop = () => { const T = T0(); if (!T || !R) return; const over = R.over; R.over = true; for (const e of XX.enemies.slice()) if (e.md) ES.remove(e); T.won = true; MD.note(); showHud(false); MD.leave(over ? '' : '收手了。這一回不算。'); };
 
 function tick(dt, T) {
-  const s = MD.live; if (!s || !s.szRiver) return; if (!R) return; R.m = s.szRiver;
+  const s = MD.live; if (!s || !s.szRiver) return; if (!R) { if (T.won && !XX.player.dead) MD.leave('河上的事已經了了。'); return; } R.m = s.szRiver;
   boatsTick(dt, T);
   for (const e of XX.enemies.slice()) {
     if (!e.md) continue; e.stuck = 0;
@@ -146,10 +153,10 @@ function build(o) {
   for (let i = 0; i < 4; i++) { const b = mv([BERTH[i].sx * 24, -1.16, BERTH[i].sz * 24], 4, smallBoat); b.hide = true; m.boats.push(b); }
   m.big = mv([24, -1.16, 24], 7, bigBoat); m.big.hide = true;
   const L = XX.shuizhai && XX.shuizhai.look.bale;
-  const bale = (b, lod) => { if (L) return L(b, lod, null); b.mat(M.CLOTH, [.17, .24, .42], 1).aux(0); b.box(0, 0, 0, .92, .56, .72, { ch: .17 }); b.mat(M.CLOTH, [.52, .46, .32], 1); b.box(.36, .38, .2, .26, .24, .34, { ch: .07 }); b.mat(M.CLOTH, ROPE, 1); b.box(-.18, -.01, 0, .06, .60, .76, {}); b.box(.2, -.01, 0, .06, .60, .76, {}); b.box(0, -.01, 0, .96, .60, .06, {}); };
+  const bale = i => (b, lod) => { if (L) return L(b, lod, { s: .84 + .09 * (i % 3), k: [.15, .7, .45, .9, .25, .6, .8, .35, .55][i % 9] }); b.mat(M.CLOTH, [.17, .24, .42], 1).aux(0); b.box(0, 0, 0, .92, .56, .72, { ch: .17 }); b.mat(M.CLOTH, [.52, .46, .32], 1); b.box(.36, .38, .2, .26, .24, .34, { ch: .07 }); b.mat(M.CLOTH, ROPE, 1); b.box(-.18, -.01, 0, .06, .60, .76, {}); b.box(.2, -.01, 0, .06, .60, .76, {}); b.box(0, -.01, 0, .96, .60, .06, {}); };
   // 三堆，一堆三包：兩包並排、一包壓在上面
   const at = []; for (const [px, pz] of PILE) at.push([px - .48, 0, pz], [px + .48, 0, pz + .08]); for (const [px, pz] of PILE) at.push([px, .55, pz]);
-  at.forEach((p, i) => { const b = mv(p, 1.2, bale); b.yaw = (i * 2.4 % 1 - .5) * .7; m.bales.push(b); }); const c = mv([0, -9, 0], 1.2, bale); c.hide = true; m.bales.push(c);
+  at.forEach((p, i) => { const b = mv(p, 1.2, bale(i)); b.yaw = (i * 2.4 % 1 - .5) * .7; m.bales.push(b); }); const c = mv([0, -9, 0], 1.2, bale(3)); c.hide = true; m.bales.push(c);
   for (const e of BERTH) o.at(e.sx * (R0 - .55), e.sz * (R0 - .55), e.a, ropeCoil, { r: 2 });
   for (const l of o.F.fires) { const gy = o.h(l.x, l.z); o.at(l.x, l.z, 0, (b, lod) => { if (lod === 3) return b.box(0, -.2, 0, .18, 1.8, .18, { skip: 4 }); b.mat(M.WOOD, DK, 1).aux(0); b.pole([0, -1.6, 0], [0, l.y + .42, 0], .09, .07, lod === 2 ? 5 : 8, 2); b.beam([0, l.y + .36, 0], [.42, l.y + .36, 0], .06, .07); b.mat(M.PAPER, [.86, .46, .20], 1); b.lathe(.42, l.y - .24, 0, [[.05, 0], [.16, .08], [.19, .22], [.15, .38], [.05, .45]], lod === 2 ? 6 : 10); if (lod < 2) { b.mat(M.GLOW, [.8, .36, .10]).aux(0); b.lathe(.42, l.y - .1, 0, [[0, 0], [.06, .05], [0, .17]], 6); b.mat(M.DARK, DK); b.lathe(.42, l.y + .2, 0, [[.09, 0], [.03, .06]], 8); } }, { r: 2 }); void gy; }
   o.at(o.F.exit.x + 2.4, o.F.exit.z - .6, PI / 2 - .4, smallBoat, { r: 3, y: -1.16 });
@@ -167,15 +174,20 @@ RV.open = () => FB.count('shuizhai') > 0;
 RV.enter = dif => { const D = MD.duns.bianhe, S0 = FB.defs.shuizhai; if (!D || !S0) return false; D.doors = S0.doors; const door = S0.door || Object.keys(S0.doors)[0], v = MD.save(D); if (v.at) { delete v.at; XX.save.set(D.save, v); } return MD.enter('bianhe', 1, { dif: dif | 0, door }); };
 XX.onReady(() => {
   const S2 = MD.floor('shuizhai', 2); if (!S2 || !S2.shell) return;
-  MD.dungeon('bianhe', { save: 'fb_bianhe', keepDays: 0, whole: false, lift: false, doors: {}, name: '河上趕水賊', seal: '河' });
+  MD.dungeon('bianhe', { save: 'fb_bianhe', keepDays: 0, whole: false, lift: false, doors: FB.defs.shuizhai.doors, name: '河上趕水賊', seal: '河', words: { up: '回岸上', exit: '回去的船', exitText: '要收手回岸上嗎？這一回不算成績。', exitWon: '要回岸上了嗎？', seal: '河', left: '小舢板把你送回了渡口。' } });
+  // 水賊不是一個模子：每個人換一身
+  const LOOK = { sz_knife: ['man,patched,brown,headband,sabre', 'man,stocky,patched,red,headband,sabre', 'man,young,blue,headband,sabre', 'man,patched,black,cap,sabre', 'man,thin,patched,grey,douli,sabre', 'man,old,patched,green,short,sabre'], sz_hook: ['man,patched,grey,headband,spear', 'man,stocky,brown,douli,spear', 'man,suoyi,patched,spear'], sz_carry: ['man,patched,ochre,short,basket', 'man,young,grey,headband,short', 'man,thin,brown,cap,short,basket'], sz_big: ['man,big,black,brown,headband,sabre', 'man,big,patched,red,sabre'] };
+  let looks = 0; const dress = e => { const L = LOOK[e.type]; if (!L) return; e.look = L[looks++ % L.length]; e.lk = null; };
   MD.floor('bianhe', 1, {
-    name: '河上', sub: '汴河・趕水賊', seal: '河', line: '蘆葦裡有槳聲。', minP: 20, base: 20, live: [10, 12, 12, 12], lore: '幾塊浮台拴在一起，冬衣堆在中間。',
+    name: '河上', turn: [2, 3, 4], softTele: true, spawn: dress, status: () => '趕走水賊　割纜繩　護住冬衣', sub: '汴河・趕水賊', seal: '河', line: '蘆葦裡有槳聲。', minP: 20, base: 20, live: [10, 12, 12, 12], lore: '幾塊浮台拴在一起，冬衣堆在中間。',
     halls: [{ x: 0, z: 0, r: R0, h: 0, H: 12, w: 5 }, { x: -24.5, z: 0, r: 6, h: 0, H: 10, w: 4 }, { x: 24.5, z: 0, r: 6, h: 0, H: 10, w: 4 }],
     ways: [{ p: [[-15, 0, 0], [-19, 0, 0]], w: 3.4, H: 10 }, { p: [[15, 0, 0], [19, 0, 0]], w: 3.4, H: 10 }],
     rough: 0, blend: 1, shell: Object.assign({}, S2.shell), mood: S2.mood, fire: S2.fire, start: { x: 0, z: -10, yaw: 0 }, exit: { x: 0, z: -15, label: '回去的船' }, lamps: [], doors: [], groups: [], route: [[0, 0]],
     fires: [[-10, 10], [10, 10], [-11, -10], [11, -10], [-24.5, 4.6], [24.5, 4.6]].map(([x, z], i) => ({ id: 'rv' + i, x, z, kind: 'post', y: 2.3, R: 14, k: 1.3, size: .17, body: false, act: false, temp: true })),
     warm: ['sz_knife', 'sz_hook', 'sz_big'], build, enter, tick, fall: (T, why) => { if (why === 'dead') { clearFoes(); swim.length = 0; if (R) { R.bales = 9; T.keep.b = 9; showBales(); R.next = 4; } } }
   });
+  // 任務列：寫這一回要做的事
+  { const TL = XX.townLife, q0 = TL && TL.quest, Qr = {}; if (q0) TL.quest = function () { if (!T0()) return q0.apply(this, arguments); Qr.stage = 'bianhe'; Qr.title = '河上趕水賊'; Qr.text = '趕走水賊，割斷停船的纜，護住冬衣'; Qr.hidden = false; Qr.target = null; return Qr; }; }
   // 水寨門前多一個選項；任務錄記最好的分數
   const open0 = FB.open; FB.open = function (id) { const D = id === 'shuizhai' && FB.defs.shuizhai; if (!D || !RV.open()) return open0.apply(this, arguments); const ex = D.extra; D.extra = () => { const v = sv(), dif = min((MD.save(D).dif | 0), MD.DIF.length - 1); return (ex ? ex() : []).concat([{ label: '河上趕水賊（' + MD.DIF[dif].name + '）', small: v.paid >= 3 ? '今天的賞領完了，可以再玩' : '三分鐘；賞每天算最好的一回' + (v.best[dif] ? '・最好 ' + v.best[dif] + ' 分' : ''), act: () => { RV.enter(dif); return null; } }]); }; try { return open0.apply(this, arguments); } finally { D.extra = ex; } };
   const j0 = FB.journal; FB.journal = function (sect, esc) { const h = j0.apply(this, arguments), v = sv(), L = Object.keys(v.best); return L.length ? h + sect({ name: '河上趕水賊' }, L.map(d => esc((MD.DIF[d] || MD.DIF[0]).name + '：最好 ' + (v.best[d] | 0) + ' 分')).join('<br>')) : h; };

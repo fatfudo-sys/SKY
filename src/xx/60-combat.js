@@ -1246,12 +1246,14 @@ function zoneTick(dt) {
 }
 const inOwnZone = () => { for (const z of ZONES) if (hyp(P.x - z.x, P.z - z.z) <= z.r) return true; for (const b of PL.buffs) if (b.r > 0) return true; return false; };
 
+// 樓層寫了 softTele（夜裡的水寨）：預警只留細邊與很淡的填色，打下去的那一下光也收小
+const softTele = () => !!(XX.modi && XX.modi.run && XX.modi.run.F.softTele);
 // ---- enemy strikes: telegraph on the ground, then damage the player if still inside ----
 // enemyStrike({shape:'circle'|'cone'|'line', x, z, y?, r, yaw, angle, len, w, delay, dmg, element, kb, from, status, quiet}) -> handle {cancel()}
 function enemyStrike(s) {
   const h = { s, dead: false, fx: null, cancel() { this.dead = true; if (this.fx) this.fx.cancel(); } };
   const delay = s.delay == null ? .8 : s.delay;
-  if (!s.quiet) h.fx = FX.telegraph({ shape: s.shape || 'circle', x: s.x, z: s.z, y: s.y, r: s.r || 3, yaw: s.yaw || 0, angle: s.angle || 90, len: s.len || 6, w: s.w || 1.5, dur: delay, element: s.element });
+  if (!s.quiet) h.fx = FX.telegraph({ shape: s.shape || 'circle', x: s.x, z: s.z, y: s.y, r: s.r || 3, yaw: s.yaw || 0, angle: s.angle || 90, len: s.len || 6, w: s.w || 1.5, dur: delay, element: s.element, soft: softTele() });
   after(delay, strikeNow, h, 0);
   return h;
 }
@@ -1265,7 +1267,8 @@ function strikeNow(h) {
     else { const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), t = clamp(dx * fx + dz * fz, 0, s.len || 6), px = dx - fx * t, pz = dz - fz * t; inside = hyp(px, pz) <= (s.w || 1.5) * .5 + .3; }
     return inside; }, near = Math.abs(P.y - y) < 3.5, inside = near && at(P.x, P.z);
   if (!inside && near && s.dmg && P.dodge > 0 && at(DG.x, DG.z)) XX.emit('slipped', s.from || s);      // 翻滾滾出了範圍（聽劍：99-zs-shifu-2-arts.js）
-  if (!s.quiet) { if (sh === 'circle') fxBurst(s.x, y + .4, s.z, s.r || 3, s.element || 'danger', 1); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: s.r || 3, angle: s.angle || 90, element: s.element || 'danger', dur: .4 }); else { const k = XX.modi && XX.modi.live ? .45 : 1; FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * 1.4 * k, a: k < 1 ? .38 : 1, element: s.element || 'danger', dur: .35 * (k < 1 ? .7 : 1) }); } }
+  if (!s.quiet && softTele()) { if (sh === 'circle') fxBurst(s.x, y + .3, s.z, (s.r || 3) * .45, s.element || 'danger', .6); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: (s.r || 3) * .8, angle: (s.angle || 90) * .8, element: s.element || 'danger', dur: .22, a: .35 }); else FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * .5, a: .3, element: s.element || 'danger', dur: .22 }); }
+  else if (!s.quiet) { if (sh === 'circle') fxBurst(s.x, y + .4, s.z, s.r || 3, s.element || 'danger', 1); else if (sh === 'cone') FX.arc({ x: s.x, y: y + .9, z: s.z, yaw: s.yaw || 0, r: s.r || 3, angle: s.angle || 90, element: s.element || 'danger', dur: .4 }); else { const k = XX.modi && XX.modi.live ? .45 : 1; FX.beam({ x0: s.x, y0: y + 1, z0: s.z, x1: s.x + Math.sin(s.yaw || 0) * (s.len || 6), y1: y + 1, z1: s.z + Math.cos(s.yaw || 0) * (s.len || 6), w: (s.w || 1.5) * 1.4 * k, a: k < 1 ? .38 : 1, element: s.element || 'danger', dur: .35 * (k < 1 ? .7 : 1) }); } }
   if (inside && s.dmg) damagePlayer(s.dmg, { element: s.element, kb: s.kb, from: s.from || s, status: s.status });
   if (typeof s.onStrike === 'function') { try { s.onStrike(inside); } catch (e) { XX.logErr('enemyStrike.onStrike', e); } }
 }
@@ -1666,8 +1669,8 @@ void main(){
       float m=1.; float bl=0.;
       if(xfStyle==2){float hf=xfB.x; float d=abs(th); m=step(d,hf); bl=xfLine(d,hf,.035/max(r,.15))*step(r,1.);}
       if(xfStyle==5){float hw=xfB.x; m=step(abs(q.x),hw)*step(0.,q.y); bl=xfLine(abs(q.x),hw,lw*2.)*step(0.,q.y); r=q.y; }
-      float prog=clamp(t*1.02,0.,1.);
-      a=(xfLine(r,.975,lw*2.5)+step(r,prog)*(.20+.08*sin(age*14.))+xfLine(r,prog,lw*3.)*.9+smoothstep(1.,0.,r)*.06)*m+bl*.9;
+      float prog=clamp(t*1.02,0.,1.); float soft=step(.5,xfB.y);   // soft: thin rim, almost no fill, so overlapping warnings on a dark deck don't pile into one sheet
+      a=(xfLine(r,.975,lw*mix(2.5,2.,soft))+step(r,prog)*(.20+.08*sin(age*14.))*mix(1.,.2,soft)+xfLine(r,prog,lw*3.)*mix(.9,.3,soft)+smoothstep(1.,0.,r)*.06*(1.-soft))*m+bl*mix(.9,.55,soft);
       a*=smoothstep(0.,.06,t)*(1.-smoothstep(.96,1.,t)); col=mix(xfC2,xfC1,xfLine(r,prog,lw*3.)*.6);
     }else if(xfStyle==3){                 // pool fill (zones): slow swirl
       float n=fbm(q*2.6+vec2(age*.25,-age*.18)+seed); float n2=fbm(q*5.-vec2(age*.3,age*.22)+seed*2.);
@@ -1985,7 +1988,7 @@ FX.telegraph = o => {
   if (sh === 'cone') p = prim(colsOf({ mode: 1, style: 2, x: o.x, y, z: o.z, r1: o.r || 3, yaw: o.yaw || 0, b0: (o.angle || 90) * PI / 360, dur: o.dur || .8, a: o.a || 1.1, follow: o.follow }, el));
   else if (sh === 'line') p = prim(colsOf({ mode: 1, style: 5, x: o.x, y, z: o.z, r1: o.len || 6, yaw: o.yaw || 0, b0: (o.w || 1.5) * .5 / (o.len || 6), dur: o.dur || .8, a: o.a || 1.1, follow: o.follow }, el));
   else p = prim(colsOf({ mode: 1, style: 1, x: o.x, y, z: o.z, r1: o.r || 3, dur: o.dur || .8, a: o.a || 1.1, follow: o.follow }, el));
-  const c1 = PAL.danger; if (el !== 'danger') { p.c2 = [(p.c2[0] + c1.c2[0]) * .5, (p.c2[1] + c1.c2[1]) * .5, (p.c2[2] + c1.c2[2]) * .5]; }
+  p.b1 = o.soft ? 1 : 0; const c1 = PAL.danger; if (el !== 'danger') { p.c2 = [(p.c2[0] + c1.c2[0]) * .5, (p.c2[1] + c1.c2[1]) * .5, (p.c2[2] + c1.c2[2]) * .5]; }
   return { prim: p, cancel() { p.dead = true; } };
 };
 // enemyShot({x,y,z, tx,ty,tz | dx,dy,dz, speed=12, dmg, element, r=.5, homing=false, range=30, kb, status, from, style}) -> projectile (set .dead=true to cancel)

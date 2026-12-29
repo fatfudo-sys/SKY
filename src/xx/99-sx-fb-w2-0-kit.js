@@ -57,11 +57,11 @@ W.toast = t => { try { XX.ui.toast(t); } catch (e) { /* hud */ } };
 // ================= 站著做一件事：按一下就開始，走開或挨打就斷；畫一圈進度，看得見還要多久 =================
 let H = null, ringT = null, ringP = null; W.stat.brk = 0;
 W.busy = () => !!H || !!(ringT && ringT.fire);
-/** o { x, z（世界）, y, sec, done(), cancel(), keep 斷了還留著多少（0…1） } */
+/** o { grace 開頭這幾秒還在滑步不算走開, x, z（世界）, y, sec, done(), cancel(), keep 斷了還留著多少（0…1） } */
 W.hold = o => { if (H || P.air || XX.player.dead) return false; H = Object.assign({ t: 0, px: P.x, pz: P.z, hp: XX.player.hp }, o); P.yaw = Math.atan2(o.x - P.x, o.z - P.z); try { XX.playClip && XX.playClip('interact', 1, { force: true }); } catch (e) { /* pose */ } ring(H, o.sec); return true; };
 W.drop = () => { if (!H) return; const h = H; H = null; ringT = null; W.stat.brk++; if (h.cancel) try { h.cancel(); } catch (e) { err('cancel', e); } };
 function holdTick(dt) {
-  if (H) { if (hyp(P.x - H.px, P.z - H.pz) > .9 || XX.player.dead || XX.player.hp < H.hp - XX.player.hpMax * .04) { W.drop(); return; } H.t += dt; if (ringT) ringT.k = H.t / H.sec; if (H.t >= H.sec) { const h = H; H = null; ringT = null; try { h.done(); } catch (e) { err('hold', e); } } }
+  if (H) { if (H.t < (H.grace || 0)) { H.px = P.x; H.pz = P.z; } if (hyp(P.x - H.px, P.z - H.pz) > .9 || XX.player.dead || XX.player.hp < H.hp - XX.player.hpMax * .04) { W.drop(); return; } H.t += dt; if (ringT) ringT.k = H.t / H.sec; if (H.t >= H.sec) { const h = H; H = null; ringT = null; try { h.done(); } catch (e) { err('hold', e); } } }
   else if (ringT && ringT.fire) { const r = ringT; r.t += dt; r.k = r.t / FI.hold; if (hyp(P.x - r.px, P.z - r.pz) > .9 || XX.player.dead || XX.player.hp < r.hp - XX.player.hpMax * .04 || r.t > FI.hold + .1) ringT = null; }
 }
 const ring = (o, sec) => { ringT = { x: o.x, z: o.z, y: o.y != null ? o.y : MD.ground(o.x, o.z) + 1.5, k: 0, sec, t: 0, px: P.x, pz: P.z, hp: XX.player.hp }; };

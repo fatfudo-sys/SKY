@@ -34,7 +34,7 @@ function sync() {
     for (let i = 0; i < 3; i++) b.lathe(0, ROPE_Y + i * .07, -.02, [[.185, 0], [.215, .022], [.185, .044]], 12, 1, .8);
     A.rope(b, 0, [0, ROPE_Y + .08, -.19], [.05, .02, -.55], .04, .025); A.coil(b, 1, .1, 0, -.62, .17); b.pop(); } }, { x: 33, y: 0, z: -2 });
   const sh = SZ.ship && SZ.ship[run.F.f]; if (sh) { const ids = (SZ.bales[run.F.f] || []).map(q => q.id), k = ids.filter(id => !F.off.has(id)).join(',');
-    remake(s, 'bales', k, b => { ids.forEach((id, i) => { if (F.off.has(id)) return; const d = A.DECK[i % A.DECK.length]; b.push(d[0], A.DY, d[1], (i * 37 % 10 - 5) * .06); A.bale(b, 0, .98 + (i % 3) * .06, (i * 53 % 10) / 10); b.pop(); }); A.shoes(b, 0, -5.8, A.DY + .01, -.75, .5); }, { x: sh.x, y: WY, z: sh.z }); }
+    remake(s, 'bales', k, b => { ids.forEach((id, i) => { if (F.off.has(id)) return; const d = A.DECK[i % A.DECK.length]; b.push(d[0], A.DY, d[1], (i * 37 % 10 - 5) * .06); A.bale(b, 0, .98 + (i % 3) * .06, (i * 53 % 10) / 10); b.pop(); }); A.shoes(b, 0, -5.8, A.DY + .01, -.75, .5); for (const [dx, dz, yaw, c] of [[-2.9, -1.55, -.3, null], [-.2, -1.6, .8, [.2, .3, .55]], [2.0, -1.5, -.9, null]]) { b.push(dx, A.DY + .01, dz, 0); A.shoes(b, 0, 0, 0, 0, yaw, c); b.pop(); } }, { x: sh.x, y: WY, z: sh.z }); }
 }
 
 XX.onReady(function szFolk() {

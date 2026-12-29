@@ -74,9 +74,10 @@ A.sack = function (b, lod, x, y, z, s, k) { const n = seg(lod, 12, 8, 6); set(b,
 A.bale = function (b, lod, s, k) {
   s = s || 1; k = k == null ? .5 : k; const w = 1.02 * s, h = (.60 + .14 * k) * s, d = .76 * s, nu = seg(lod, 20, 14, 8), nv = seg(lod, 10, 7, 4), sp = (v, e) => Math.sign(v) * Math.pow(abs(v), e);
   // 軟的一大包：圓角、中間鼓、頂上被繩子勒出凹痕
-  const P = (u, v, o) => { const a = u * TAU, e = (v - .5) * PI, c = sp(cos(e), .42), y = h / 2 + h / 2 * sp(sin(e), .55), bulge = 1 + .05 * sin(a * 3 + k * 9) * sin(v * PI) - .07 * Math.exp(-Math.pow((sp(cos(a), .5) * c - .34) / .09, 2)); o = o || 1; return [w / 2 * c * sp(cos(a), .5) * bulge * o, y * (1 - .05 * Math.exp(-Math.pow(cos(a) * c / .2, 2))) , d / 2 * c * sp(sin(a), .5) * bulge * o]; };
-  set(b, M.CLOTH, C.indigo, .7 + .4 * k); b.sheet((u, v) => P(u, v), nu, nv, w * 2.6, h * 1.6);
-  if (lod < 2) { set(b, M.CLOTH, C.burlap, .85); for (const u0 of [.07, .32, .57, .82]) b.sheet((u, v) => P(u0 + u * .11, .56 + v * .3, 1.025), 3, 3, .3, .3); }
+  const P = (u, v, o) => { const a = u * TAU, e = (v - .5) * PI, c = sp(cos(e), .55), y = h / 2 + h / 2 * sp(sin(e), .66), bulge = 1 + .07 * sin(a * 3 + k * 9) * sin(v * PI) - .07 * Math.exp(-Math.pow((sp(cos(a), .5) * c - .34) / .09, 2)); o = o || 1; return [w / 2 * c * sp(cos(a), .68) * bulge * o, y * (1 - .09 * Math.exp(-Math.pow(cos(a) * c / .2, 2))) , d / 2 * c * sp(sin(a), .68) * bulge * o]; };
+  const plain = k * 7 % 1 > .62; set(b, M.CLOTH, plain ? [.50, .42, .27] : [.13, .22, .44], .75 + .4 * k);      /* 有的是靛青布裹著，有的外頭套了麻袋 */
+  b.sheet((u, v) => P(u, v), nu, nv, w * 2.6, h * 1.6);
+  if (lod < 2) { set(b, M.CLOTH, plain ? [.14, .24, .48] : [.80, .70, .50], .95); for (const u0 of [.07, .32, .57, .82]) b.sheet((u, v) => P(u0 + u * .11, .56 + v * .3, 1.025), 3, 3, .3, .3); }
   const n = seg(lod, 16, 10, 6); set(b, M.CLOTH, C.rope, 1.2);
   const ring = f => { let p = f(0); for (let i = 1; i <= n; i++) { const q = f(i / n * TAU); b.beam(p, q, .032, .032, { noCap: true }); p = q; } };
   for (const x of [-.34, .34]) { const c = Math.pow(1 - Math.pow(abs(x), 2.2), .42); ring(a => [x * w / 2 * 1.02, h / 2 + h / 2 * sp(sin(a), .55) * .99, d / 2 * sp(cos(a), .5) * c * 1.02]); }
@@ -227,9 +228,15 @@ A.willow = function (b, lod, sd, lean) {
   const R = rnd(sd), n = seg(lod, 10, 7, 5), L = lean || 1.1;
   set(b, M.BARK, [.24, .20, .15]); const trunk = [[0, -2, 0], [.15, .2, .05], [L * .5, 1.8, .25], [L * .75, 3.1, .15], [L * 1.25, 4.0, .4]]; for (let i = 0; i < trunk.length - 1; i++) b.pole(trunk[i], trunk[i + 1], .44 - i * .085, .36 - i * .08, n);
   const crown = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + R(), from = trunk[2 + (i % 3)], r = 1.2 + R() * 1.3, q = [from[0] + cos(a) * r, 3.7 + R() * 1.5, from[2] + sin(a) * r]; set(b, M.BARK, [.24, .20, .15]); b.pole(from, q, .12, .04, seg(lod, 6, 5, 4)); crown.push(q); }
-  const strands = seg(lod, 40, 20, 8), segs = seg(lod, 6, 4, 2);
-  for (const q of crown) for (let i = 0; i < strands; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 1.15, x = q[0] + cos(a) * d, z = q[2] + sin(a) * d, y = q[1] + .25 - d * .3, len = 1.3 + R() * 2.2, w = seg(lod, .022, .045, .11), c = cos(a * 3), s = sin(a * 3); b.mat(M.LEAF, [.13, .19, .11], .6 + R() * .6).aux(0); let p = [x, y, z];
-    for (let k = 1; k <= segs; k++) { const t = k / segs, p2 = [x + cos(a) * t * t * .35 + sin(k * 2 + i) * .04, y - len * t + (1 - t) * .12 * sin(t * PI), z + sin(a) * t * t * .35], w0 = w * (1 - (t - 1 / segs) * .6), w1 = w * (1 - t * .7); b.face([p[0] - c * w0, p[1], p[2] - s * w0], [p[0] + c * w0, p[1], p[2] + s * w0], [p2[0] + c * w1, p2[1], p2[2] + s * w1], [p2[0] - c * w1, p2[1], p2[2] - s * w1]); p = p2; } }
+  // 一條條細枝垂下來，枝上左右交錯的窄葉（不是一條一條的緞帶）
+  const strands = seg(lod, 26, 14, 7), segs = seg(lod, 9, 5, 2);
+  for (const q of crown) for (let i = 0; i < strands; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 1.15, x = q[0] + cos(a) * d, z = q[2] + sin(a) * d, y = q[1] + .25 - d * .3, len = 1.3 + R() * 2.2, c = cos(i * 2.4), s = sin(i * 2.4), tone = .55 + R() * .75; let p = [x, y, z];
+    for (let k = 1; k <= segs; k++) { const t = k / segs, p2 = [x + cos(a) * t * t * .45 + sin(k * 2 + i) * .05, y - len * t + (1 - t) * .12 * sin(t * PI), z + sin(a) * t * t * .45];
+      if (lod === 0) { set(b, M.BARK, [.20, .19, .11]); b.face([p[0] - c * .006, p[1], p[2] - s * .006], [p[0] + c * .006, p[1], p[2] + s * .006], [p2[0] + c * .006, p2[1], p2[2] + s * .006], [p2[0] - c * .006, p2[1], p2[2] - s * .006]); }
+      const L = seg(lod, .17, .26, .5), w = seg(lod, .020, .032, .09), m = [(p[0] + p2[0]) / 2, (p[1] + p2[1]) / 2, (p[2] + p2[2]) / 2];
+      for (const side of lod === 2 ? [k & 1 ? 1 : -1] : [1, -1]) { const o = side * .72, tip = [m[0] + c * L * o, m[1] - L * (.72 + R() * .4), m[2] + s * L * o], mid = [(m[0] + tip[0]) / 2, (m[1] + tip[1]) / 2 + .01, (m[2] + tip[2]) / 2]; b.mat(M.LEAF, [.17, .26, .12], tone * (.8 + R() * .5)).aux(0);
+        const A0 = [mid[0] - s * w, mid[1], mid[2] + c * w], B0 = [mid[0] + s * w, mid[1], mid[2] - c * w]; b.tri(m, A0, tip); b.tri(m, tip, B0); b.tri(m, tip, A0); b.tri(m, B0, tip); }
+      p = p2; } }
 };
 // 蒼鷺：單腳站著
 A.heron = function (b, lod) {

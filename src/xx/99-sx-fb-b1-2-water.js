@@ -23,7 +23,7 @@ function lamps(s) {
 
 // ================= 水 =================
 const WVS = `layout(location=0) in vec2 aQ;uniform vec3 uAt;out vec3 vW;void main(){vW=vec3(uAt.x+aQ.x*600.,uAt.y,uAt.z+aQ.y*600.);gl_Position=uVP*vec4(vW,1.);}`;
-const WFS = `in vec3 vW;uniform vec3 uMoon;uniform vec4 uSh[8];uniform int uN;uniform vec4 uWl[16];uniform int uNl;uniform vec4 uFx[10];uniform vec3 uRed;out vec4 o;
+const WFS = `in vec3 vW;uniform vec3 uMoon;uniform vec4 uSh[8];uniform vec4 uSg[6];uniform int uN;uniform vec4 uWl[16];uniform int uNl;uniform vec4 uFx[10];uniform vec3 uRed;out vec4 o;
 ${SKY}
 float rvH(vec2 p){float h=vnoise(p*.55+vec2(uTime*.11,uTime*.23));if(uN>0)h+=vnoise(p*1.5+vec2(-uTime*.31,uTime*.17))*.45;if(uN>1)h+=vnoise(p*4.1+vec2(uTime*.5,-uTime*.4))*.16;return h;}
 void main(){vec3 v=uCam-vW;float D=length(v);v/=D;vec2 p=vW.xz;float e=.18,h=rvH(p),fade=1./(1.+D*.05);
@@ -45,10 +45,14 @@ void main(){vec3 v=uCam-vW;float D=length(v);v/=D;vec2 p=vW.xz;float e=.18,h=rvH
  c+=vec3(.20,.25,.30)*fo;
  // 靠寨那邊偏暗紅的浮沫
  if(uRed.z>0.){float d=distance(p,uRed.xy),q=vnoise(p*.7+uTime*.05)*.65+vnoise(p*2.6-uTime*.12)*.35;float k=smoothstep(uRed.z,uRed.z*.4,d)*smoothstep(.56,.74,q);c=mix(c,vec3(.090,.022,.020)+vec3(.05,.02,.02)*smoothstep(.72,.9,vnoise(p*7.)),k*.8);}
- float a=.95;for(int i=0;i<8;i++){vec4 s=uSh[i];if(s.z>0.)a=min(a,mix(.50,.95,smoothstep(s.z*.7,s.z+2.5,distance(p,s.xy))));}
+ // 淺灘：水薄、透得出沙石底，帶青；邊上一道碎白沫，外面就是深水
+ float sh=0.;for(int i=0;i<8;i++){vec4 s=uSh[i];if(s.z>0.)sh=max(sh,1.-smoothstep(s.z-.3,s.z+1.5,distance(p,s.xy)));}
+ for(int i=0;i<6;i++){vec4 g=uSg[i];if(g.x==0.&&g.z==0.)continue;vec2 ab=g.zw-g.xy,ap=p-g.xy;float t=clamp(dot(ap,ab)/max(dot(ab,ab),.01),0.,1.);sh=max(sh,1.-smoothstep(1.6,3.3,length(ap-ab*t)));}
+ float a=mix(.95,.30,sh);c=mix(c,c*.7+vec3(.040,.105,.098),sh*.85);
+ if(sh>.02&&sh<.75){float q=vnoise(p*2.4+vec2(sin(uTime*.7),uTime*.4));float k=smoothstep(.04,.22,sh)*smoothstep(.62,.30,sh)*smoothstep(.34,.70,q);c=mix(c,vec3(.36,.47,.52),k*.85);a=max(a,k*.8);}
  a=max(a,clamp(fo*1.5,0.,.95));
  float fg=1.-exp(-D*D*.000045);c=mix(c,vec3(.060,.090,.124),fg);o=vec4(c*a,a);}`;
-let wp = null, wva = null, bad = {}; const SH = new Float32Array(32); let shOf = null;
+let wp = null, wva = null, bad = {}; const SH = new Float32Array(32), SG = new Float32Array(24); let shOf = null;
 const FX = [], FXU = new Float32Array(40);      // { x, z, t0, r, k, dur, kind }
 const push = q => { if (FX.length > 24) FX.shift(); FX.push(Object.assign({ t0: XX.time || 0 }, q)); };
 function fxFill(s) {
@@ -60,8 +64,9 @@ function fxFill(s) {
 }
 function water(s) {
   if (bad.w) return; if (!wp) try { wp = program(WVS, WFS, 'shuiWater'); wva = gl.createVertexArray(); gl.bindVertexArray(wva); attr(0, buf(new Float32Array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1])), 2, 8, 0); gl.bindVertexArray(null); } catch (e) { bad.w = 1; err('water', e); return; }
-  if (shOf !== s.fl) { shOf = s.fl; SH.fill(0); s.fl.halls.filter(h => h.h < WY).slice(0, 8).forEach((h, i) => SH.set([h.x + s.x, h.z + s.z, h.r, 0], i * 4)); }
-  const n = lamps(s); gl.useProgram(wp); setCommon(wp); gl.uniform3f(wp.u('uAt'), s.x, s.y + WY, s.z); gl.uniform3fv(wp.u('uMoon'), MOON); gl.uniform4fv(wp.u('uSh'), SH); gl.uniform1i(wp.u('uN'), waterQ()); gl.uniform4fv(wp.u('uWl'), LA); gl.uniform1i(wp.u('uNl'), n); gl.uniform4fv(wp.u('uFx'), fxFill(s));
+  if (shOf !== s.fl) { shOf = s.fl; SH.fill(0); SG.fill(0); s.fl.halls.filter(h => h.h < WY).slice(0, 8).forEach((h, i) => SH.set([h.x + s.x, h.z + s.z, h.r, 0], i * 4));
+    let n = 0; for (const w of s.fl.ways || []) for (let i = 0; i + 1 < w.p.length && n < 6; i++) { const A_ = w.p[i], B_ = w.p[i + 1]; if (Math.min(A_[2] || 0, B_[2] || 0) >= WY) continue; SG.set([A_[0] + s.x, A_[1] + s.z, B_[0] + s.x, B_[1] + s.z], n++ * 4); } }
+  const n = lamps(s); gl.useProgram(wp); setCommon(wp); gl.uniform3f(wp.u('uAt'), s.x, s.y + WY, s.z); gl.uniform3fv(wp.u('uMoon'), MOON); gl.uniform4fv(wp.u('uSh'), SH); gl.uniform4fv(wp.u('uSg'), SG); gl.uniform1i(wp.u('uN'), waterQ()); gl.uniform4fv(wp.u('uWl'), LA); gl.uniform1i(wp.u('uNl'), n); gl.uniform4fv(wp.u('uFx'), fxFill(s));
   if (s.fl.f === 2) gl.uniform3f(wp.u('uRed'), s.x, s.z + 45, 27); else gl.uniform3f(wp.u('uRed'), 0, 0, 0);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(wva); gl.drawArrays(gl.TRIANGLES, 0, 6); stats.draws++; AIR.draws++; gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
 }
@@ -132,11 +137,11 @@ function mist(s) {
 
 // ================= 站在高蘆葦裡：畫面邊上幾片葦葉 =================
 const EVS = `layout(location=0) in vec4 aP;uniform float uK;uniform float uAsp;out float vT;void main(){float side=aP.z,t=aP.w;vec2 p=aP.xy;p.x+=sin(uTime*1.3+p.y*3.+side*2.)*.012*t;p.x+=side*(1.-uK)*.45;vT=t;gl_Position=vec4(p,0.,1.);}`;
-const EFS = `in float vT;uniform float uK;out vec4 o;void main(){float a=uK*.93;o=vec4(mix(vec3(.008,.018,.012),vec3(.055,.100,.055),vT)*a,a);}`;
+const EFS = `in float vT;uniform float uK;out vec4 o;void main(){float a=uK*.52*(1.-.45*vT);o=vec4(mix(vec3(.008,.018,.012),vec3(.055,.100,.055),vT)*a,a);}`;
 let ep = null, eva = null, eN = 0, eK = 0, eT = 0;
 function leaves() {
   const V = [], R = NS.art.rnd(404);
-  for (const side of [-1, 1]) for (let i = 0; i < 9; i++) { const x0 = side * (1.04 - R() * .12), y0 = -1.15 + R() * .5, x1 = side * (.62 + R() * .34), y1 = -.2 + i * .15 + R() * .2, w = .012 + R() * .018, mx = (x0 + x1) / 2 + side * .08, my = (y0 + y1) / 2 + .12;
+  for (const side of [-1, 1]) for (let i = 0; i < 8; i++) { const x0 = side * (1.05 - R() * .12), y0 = -1.2 + R() * .35, x1 = side * (.68 + R() * .30), y1 = -.78 + i * .085 + R() * .2, w = .005 + R() * .008, mx = (x0 + x1) / 2 + side * .08, my = (y0 + y1) / 2 + .12;
     const at = t => [(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * my + t * t * y1];
     for (let s = 0; s < 6; s++) { const t0 = s / 6, t1 = (s + 1) / 6, A = at(t0), B = at(t1), w0 = w * (1 - t0 * .85), w1 = w * (1 - t1); const v = (p, o, t) => V.push(p[0] + o, p[1], side, t); v(A, -w0, t0); v(A, w0, t0); v(B, w1, t1); v(A, -w0, t0); v(B, w1, t1); v(B, -w1, t1); } }
   return new Float32Array(V);
@@ -147,6 +152,13 @@ function edge() {
   if (!ep) try { ep = program(EVS, EFS, 'shuiLeaf'); const L = leaves(); eN = L.length / 4; eva = gl.createVertexArray(); gl.bindVertexArray(eva); attr(0, buf(L), 4, 16, 0); gl.bindVertexArray(null); } catch (e) { bad.e = 1; err('leaf', e); return; }
   gl.useProgram(ep); setCommon(ep); gl.uniform1f(ep.u('uK'), eK); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(eva); gl.drawArrays(gl.TRIANGLES, 0, eN); stats.draws++; AIR.draws++; gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
 }
+
+// 在淺灘走動：腳邊一圈一圈的水紋
+let rip = 0;
+XX.reg('tick', function szRipple(dt) { const s = live(); if (!s || !s.fl || (rip -= dt) > 0) return; rip = .42; const wet = y => y < s.y + WY + .05;
+  if (!P.air && wet(P.y) && hyp(P.vx || 0, P.vz || 0) > .8) push({ kind: 'ring', x: P.x, z: P.z, k: .75, dur: 1.3 });
+  else if (wet(P.y)) push({ x: P.x, z: P.z, r: .65, k: .5, dur: .6 });
+  let n = 0; for (const e of XX.enemies) if (e.alive && wet(e.y) && hyp(e.x - P.x, e.z - P.z) < 18) { push({ x: e.x, z: e.z, r: .7, k: .55, dur: .55 }); if (++n >= 3) break; } });
 
 // ================= 掛上去 =================
 const guard = (k, fn) => { const s = live(); if (!s) return; try { fn(s); } catch (e) { if (!bad[k]) err(k, e); bad[k] = 1; gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); } };

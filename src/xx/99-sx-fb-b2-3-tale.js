@@ -12,7 +12,7 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
     const lx = P.x - run.s.x, lz = P.z - run.s.z, f = run.F.f;
     if (f === 1) {
       const d = R.dozer; if (d && d.alive && !d.aggro && hyp(d.x - P.x, d.z - P.z) < 9) once('doze', '', '他抱著一件小棉襖，睡著了。');
-      if (lz > -37 && lz < -10 && XX.enemies.some(e => e.alive && e.md && e.szg && !e.aggro && e.szg.mode !== 'doze' && hyp(e.x - P.x, e.z - P.z) < 17)) once('eyes', '', '地上淡黃的一片，就是他的眼睛。\n從背後走近，也能讓他睡一覺。');
+      if (lz > -37 && lz < -10 && XX.enemies.some(e => e.alive && e.md && e.szg && !e.aggro && e.szg.mode !== 'doze' && hyp(e.x - P.x, e.z - P.z) < 17)) once('eyes', '', '地上淡黃的一片，就是他的眼睛。\n走路沒聲音，跑起來會被聽見。\n從背後走近，能讓他睡一覺。');
       if (near(run, 0, 26, 13)) once('winch', '', '絞盤上的鐵鍊是新的。\n柵後面，有燈。');
     } else {
       if (lz > -38) { once('talk1', '水匪', '「拿棉襖墊酒窖？」'); once('talk2', '另一個', '「你墊你的，我那件不墊。」'); }
@@ -24,7 +24,7 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
   function greet(run) {
     if (run.F.f !== 1) return;
     if (run.past) { once('past', '', '陣靈把那一夜的水影留在這裡。\n水是假的，衣裳還是想讓人把它帶回去。'); return; }
-    once('boat', '老槳頭', '「前頭水淺，我只能送到這兒。\n最小的那雙鞋，勞你也帶回來。」');
+    once('boat', '老槳頭', '「那些衣裳，是給鄉下孤兒過冬的。\n最小的那雙鞋，勞你也帶回來。」');
     once('hint', '滄溟散人', '「想不驚動人，就走蘆葦。\n燈照得到的地方，他們也看得到。」');
   }
 

@@ -20,15 +20,15 @@ if (XX.wangu && XX.wangu.share) XX.wangu.share.add('shuizhai').add('bianhe');
 const D = XX.fuben.def('shuizhai', {
   name: '汴河水寨', seal: '水', door: 'dock', last: 2, night: true, past: z => !!(z.done && z.done.c3_11),
   tag: { now: '今夜的水寨', past: '舊影' },
-  lore: { now: '東城湊的冬衣，連船帶人扣在上游的水寨裡。\n老槳頭解開了一條小舢板。\n「天黑了再走。燈照得到的地方，他們也看得到。」', past: '陣靈把那一夜的水影留在這裡。\n水是假的，衣裳還是想讓人把它帶回去。' },
+  lore: { now: '東城湊的冬衣，要送給上游鄉下的孤兒過冬。\n連船帶人，扣在上游的水寨裡。\n老槳頭解開了一條小舢板。\n「天黑了再走。燈照得到的地方，他們也看得到。」', past: '陣靈把那一夜的水影留在這裡。\n水是假的，衣裳還是想讓人把它帶回去。' },
   rw: { mats: [['tr_25', 2], ['it_51', 2]], furn: 'yudeng' }, page: '八大包棉衣，趕在冬天前送到了。',
   clear: { now: ['冬衣歸城', '八大包棉衣，八十多雙鞋，一雙也沒少。'], past: ['水影散了', '船燈還亮著。'] },
   words: { seal: '水', up: '上岸', left: '小舢板把你送回了渡口。', exit: '回去的船', exitText: '要回渡口嗎？走過的路記著，明天以前都可以回來接著走。', exitWon: '衣裳找回來了。要回去了嗎？', restSeal: '燈', downSub: '往水寨裡走', back: '回到剛才的燈旁', fail: '河上起了大霧，今天進不去。', again: '回到最近的燈旁。\n身上的東西一樣不少。' }
 });
 
 // ================= 兩層共用 =================
-const MOOD = { amb: [.50, .62, .88], sun: [.34, .42, .64], dir: [-.45, .62, .64], hor: [.070, .105, .150], fog: .16, dark: 1 };
-const LIVE = [12, 12, 16, 20];
+const MOOD = { amb: [.68, .80, 1.06], sun: [.56, .67, .94], dir: [-.45, .62, .64], hor: [.070, .105, .150], fog: .16, dark: 1 };
+const LIVE = [12, 12, 16, 20], TURN = [2, 3, 4];      // 一次最多幾個人一起出手，其餘的圍著繞
 const FIRE = { hand: 0, open: true, bounce: 0 };
 const seeK = () => FI.at(P.x, P.z) > .22 ? 1 : .55;      // 暗處要走很近才看得到你
 // 一組只在人走到自己那一廳（外加幾步）才站出來：別區叫不醒
@@ -43,7 +43,7 @@ const enter = run => { const b = SZ.bag(); for (const f of FI.list()) if (f.d.te
 const rest = (id, x, z, yaw, name, text) => ({ id, rest: true, x, z, yaw, name, text });
 
 MD.floor('shuizhai', 1, {
-  name: '蘆葦灣', sub: '汴河水寨・蘆葦灣', seal: '水', line: '水面上浮著燈影。遠處有人在划拳。', minP: 20, base: 20, live: LIVE,
+  name: '蘆葦灣', turn: TURN, softTele: true, sub: '汴河水寨・蘆葦灣', seal: '水', line: '水面上浮著燈影。遠處有人在划拳。', minP: 20, base: 20, live: LIVE,
   lore: '蘆葦比人高。浮橋一節一節，通向亮著燈的地方。',
   halls: [{ x: 0, z: -47, r: 8, h: -.3, H: 12, w: 5 }, { x: 0, z: -22, r: 15, h: -1.35, H: 12, w: 5 }, { x: -26, z: 2, r: 11, h: -1.35, H: 12, w: 5 }, { x: 24, z: 4, r: 11, h: 0, H: 12, w: 5 }, { x: 0, z: 26, r: 14, h: 0, H: 12, w: 5 }, { x: -32, z: 26, r: 8, h: 0, H: 12, w: 5 }],
   ways: [
@@ -64,7 +64,7 @@ MD.floor('shuizhai', 1, {
     G('a2a', 1, 3, [['sz_watch', 1], ['sz_knife', 1]], { at: [[-6, -19, 0], [-10, -16, .5]], more: { top: [['sz_knife', 1]] } }),
     G('a2b', 1, 4, [['sz_knife', 2]], { at: [[7, -15, .2], [10.5, -19, -.5]], more: { hard: [['sz_knife', 1]], top: [['sz_knife', 1], ['sz_hook', 1]] } }),
     G('a3w', 2, 5, [['sz_watch', 2], ['sz_hook', 1], ['sz_knife', 1]], { at: [[-23, 3, 2.4], [-29, -1, .8], [-24, -3, 2], [-29, 8, 2.8]], more: { hard: [['sz_knife', 1]], top: [['sz_bow', 1], ['sz_knife', 2]] } }),
-    G('a3e', 3, 5, [['sz_knife', 4], ['sz_bow', 2], ['sz_hook', 1]], { at: [[21, 0, -2.4], [27, 4, -2], [24, 8, PI], [28, -2, -1.6]], more: { hard: [['sz_big', 1]], top: [['sz_big', 1], ['sz_knife', 2]] } }),
+    G('a3e', 3, 4, [['sz_knife', 2], ['sz_bow', 1], ['sz_hook', 1]], { at: [[21, 0, -2.4], [27, 4, -2], [24, 8, PI], [28, -2, -1.6]], waves: [[['sz_knife', 2], ['sz_bow', 1]]], waveFar: true, gap: 1.6, more: { hard: [['sz_big', 1]], top: [['sz_big', 1], ['sz_knife', 2]] } }),
     G('a4', 4, 5, [['sz_knife', 3], ['sz_hook', 2], ['sz_watch', 1]], { at: [[-4, 30, PI], [4, 31, PI], [-9, 26, -2.4], [8, 24, 2.4]], more: { hard: [['sz_bow', 1]], top: [['sz_bow', 1], ['sz_big', 1]] } })
   ],
   route: [[0, -47], [0, -22], [-26, 2], [-32, 26], [-26, 2], [0, 26], [24, 4], [0, -22], [0, -47], [0, -22], [24, 4], [0, 26], [0, 45.5]],
@@ -72,7 +72,7 @@ MD.floor('shuizhai', 1, {
 });
 
 MD.floor('shuizhai', 2, {
-  name: '水寨', sub: '汴河水寨・水寨', seal: '水', line: '寨裡燈多。鐵鍊在水裡響。', minP: 20, base: 20, live: LIVE,
+  name: '水寨', turn: TURN, softTele: true, pillars: SZ.posts[2].map(p => [p.x, p.z, .46, 2.4]), sub: '汴河水寨・水寨', seal: '水', line: '寨裡燈多。鐵鍊在水裡響。', minP: 20, base: 20, live: LIVE,
   lore: '木樁打進河床，台板踩上去是濕的。',
   halls: [{ x: 0, z: -46, r: 8, h: 0, H: 12, w: 5 }, { x: 0, z: -24, r: 13, h: 0, H: 12, w: 5 }, { x: -28, z: -4, r: 11, h: 0, H: 12, w: 5 }, { x: 28, z: -4, r: 11, h: 0, H: 12, w: 5 }, { x: 0, z: 10, r: 15, h: .4, H: 14, w: 5 }, { x: 0, z: 40, r: 13, h: 0, H: 14, w: 5 }],
   ways: [{ p: [[0, -40, 0], [0, -34, 0]], w: 3.6, H: 10 }, { p: [[-10, -18, 0], [-21, -10, 0]], w: 3.5, H: 10 }, { p: [[10, -18, 0], [21, -10, 0]], w: 3.5, H: 10 }, { p: [[0, -14, 0], [0, -2, .4]], w: 4, H: 10 }, { p: [[0, 21, .4], [0, 31, 0]], w: 4, H: 10 }],
@@ -83,7 +83,7 @@ MD.floor('shuizhai', 2, {
   fires: [lamp('l2a', -8, -31, { pinch: true }), lamp('l2b', 9, -29, { pinch: true }), lamp('l2c', 22, -10, { pinch: true }), lamp('l2d', -22, 3, { pinch: true }),
     pan('p2a', -8, -17), pan('p2b', 26, -11), pan('p2c', -11, 3), pan('p2d', 11, 3), lamp('l2e', 8, 20, {}), pan('p2e', -10.5, 46), pan('p2f', 10.5, 45), lamp('l2f', 33, 2, {}), lamp('l2g', -5.6, -10.5, {}), lamp('l2h', 5.8, 23.5, {})],
   groups: [
-    G('b2', 1, 6, [['sz_knife', 6], ['sz_hook', 2], ['sz_big', 1]], { at: [[-5, -22, PI], [5, -23, PI], [-7, -28, 2.6], [7, -18, -2.6], [0, -19, PI]], from: [[0, -13], [-10, -20], [10, -20]], more: { hard: [['sz_knife', 2]], top: [['sz_knife', 2], ['sz_big', 1]] } }),
+    G('b2', 1, 5, [['sz_knife', 6], ['sz_hook', 2], ['sz_big', 1]], { at: [[-5, -22, PI], [5, -23, PI], [-7, -28, 2.6], [7, -18, -2.6], [0, -19, PI]], from: [[0, -13], [-10, -20], [10, -20]], more: { hard: [['sz_knife', 2]], top: [['sz_knife', 2], ['sz_big', 1]] } }),
     G('b3w', 2, 5, [['sz_bow', 3], ['sz_knife', 3]], { at: [[-32, -3, 1.6], [-28, -10, .9], [-30, 4, 2]], more: { hard: [['sz_knife', 2]], top: [['sz_knife', 2], ['sz_big', 1]] } }),
     G('b3e', 3, 5, [['sz_knife', 4], ['sz_watch', 1]], { at: [[24, -6, -1.6], [28, -1, -1.6], [31, -6, -2], [25, 2, -1]], more: { hard: [['sz_hook', 1]], top: [['sz_hook', 1], ['sz_big', 1]] } }),
     { id: 'er', hall: 3, near: 40, hold: holdAt(3), after: 'b3e', boss: true, mid: true, sec: 100, name: '二當家', title: '水裡是他的路', at: [[31, -4, -PI / 2]], list: [['sz_er', 1, { scale: 1.05 }]] },
@@ -136,7 +136,7 @@ function common(o) {
   for (const q of SZ.gongs[f]) o.at(q.x, q.z, Math.atan2(-q.x, 0), (b, lod) => { if (lod === 3) b.box(0, -.2, 0, 1.3, 1.9, .2, { skip: 4 }); else look('gong', gong)(b, lod, q); }, { r: 1.5 });
   for (const q of SZ.winch[f]) o.at(q.x, q.z, 0, (b, lod) => { if (lod === 3) b.box(0, -.1, 0, 1.9, 1.2, .9, { skip: 4 }); else look('winch', winch)(b, lod, q); }, { r: 1.6 });
   for (const q of SZ.bows[f]) o.at(q.x, q.z, q.yaw, (b, lod) => look('bow', tower)(b, lod, q), { r: 7 });
-  for (const q of SZ.posts[f]) o.at(q.x, q.z, 0, (b, lod) => look('post', bigPost)(b, lod, q), { r: 3 });
+  for (const q of SZ.posts[f]) o.at(q.x, q.z, 0, (b, lod) => look('post', bigPost)(b, lod, q), { r: 3, solid: false });
   const sh = SZ.ship[f]; if (sh) o.at(sh.x, sh.z, 0, (b, lod) => look('ship', ship)(b, lod, sh), { r: 10, y: SZ.WY });
   o.at(F.exit.x + 2.4, F.exit.z - 1.4, -.5, (b, lod) => look('boat', boat)(b, lod, null), { r: 3, y: SZ.WY });
   reeds(o, SZ.reeds[f]);

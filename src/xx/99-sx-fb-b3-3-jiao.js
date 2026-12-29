@@ -37,7 +37,7 @@ const SPOUT = { id: 'spout', anim: 'breath', shape: 'none', at: 'self', min: 0, 
 const TAIL = { id: 'tail', anim: 'sweep', shape: 'none', at: 'self', min: 0, max: 60, cd: 10, wind: 1.6, act: .4, rec: 1.0, mult: 2, w8: 1.8, lay: layTail, when: e => free(e) && e.J.phase >= 2 };
 const WAVE = { id: 'wave', anim: 'roar', shape: 'none', at: 'self', min: 0, max: 60, cd: 13, wind: 1.6, act: 2.2, rec: .8, mult: 2, w8: 2.6, lay: layWave, when: e => free(e) && e.J.phase >= 3 };
 ES.types.sz_jiao = { id: 'sz_jiao', name: '黑蛟', element: 'water', hp: 1.1, atk: 1.4, def: 1.2, mdef: 1.15, speed: .001, r: .85, h: 1.7, aggro: 34, reach: 3, stride: 1, model: 'szJiao', mz: true, sa: 3, noKnock: true, dieT: 7, dieDis: .72, attacks: [SLAM, SPOUT, TAIL, WAVE],
-  drive: e => { const J = e.J; if (!J || J.rise < Q.rise || J.bound > 0) { e.cdG = max(e.cdG || 0, now() + .4); return true; } return false; } };
+  drive: e => { const J = e.J; if (!J || J.rise < Q.rise || J.bound > 0 || B.film.on)      /* 起身的鏡頭演完才出手 */ { e.cdG = max(e.cdG || 0, now() + .4); return true; } return false; } };
 // 尾巴：打中一下就縮回去；不還手
 ES.types.sz_tail = { id: 'sz_tail', name: '尾巴', element: 'water', hp: 1, atk: .1, def: 1, mdef: 1, speed: .001, r: 1.1, h: 1.2, aggro: 0, reach: 1, stride: 1, model: 'szTail', mz: true, sa: 3, noKnock: true, dieT: .8, attacks: [], drive: () => true };
 
@@ -56,17 +56,18 @@ XX.on('enemySpawn', e => {
   if (!e) return; if (e.type === 'sz_tail') { e.exp = 0; e.stones = 0; e.noKb = true; e.ccImmune = true; e.takeHit = () => { if (TL && TL.e === e) TL.hit = true; return 1; }; return; }
   if (e.type !== 'sz_jiao') return; const T = MD.run, g = XX.shuizhai && XX.shuizhai.bag(), chain = clamp(g ? g.chain : 0, 0, 2); e.noKb = true; e.ccImmune = true; e.takeHit = jiaoHit; e.invuln = 1;
   e.noDrop = true;      // 裝備由箱子給：收尾的話上面不壓一條掉寶的小字
-  e.J = { rise: 0, chain, phase: chain + 1, used: [0, 1, 2].filter(i => i < chain).map(i => (T && T.keep.jp || [])[i]).filter(v => v != null), pt: 0, tot: (T && T.keep.jt) || 0, bound: 0, lie: 0, tgt: null, post: null, wave: null, tailT: Q.tail * .7, ready: false, need: chain ? [1, .66, .33][chain] : 1 }; JE = e;
+  e.J = { rise: 0, chain, phase: chain + 1, used: [0, 1, 2].filter(i => i < chain).map(i => (T && T.keep.jp || [])[i]).filter(v => v != null), pt: 0, tot: (T && T.keep.jt) || 0, bound: 0, lie: 0, tgt: null, post: null, wave: null, tailT: Q.tail * .7, ready: false, need: chain ? [1, .66, .33][chain] : 1 }; if (chain) e.mdPart = 1; JE = e;
 });
 function place(e, x, z, yaw) { e.x = e.gx = x; e.z = e.gz = z; e.kvx = e.kvz = 0; if (yaw != null) e.yaw = yaw; }
 function riseStart(e, T) {
   const s = MD.live; B.say('', '腳下的木板沉了一下。水停了。', 4); B.sfx('low', s.x + HOME.x, s.z + HOME.z, 1.4); if (XX.cam) XX.cam.least = 10;
   // 鏡頭：人、蛟、貨船一起在畫面裡
   const jx = s.x + HOME.x, jz = s.z + HOME.z; let dx = P.x - jx, dz = P.z - jz; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; const sx = -dz, sz = dx, cam = k => [P.x + dx * k + sx * 2.5, s.y + 3.4 + k * .12, P.z + dz * k + sz * 2.5];
-  B.film.start({ from: cam(5), to: cam(8.5), look: () => [(e.x + s.x + 0) / 2, s.y + 1.8 + (e.J ? min(1, e.J.rise / Q.rise) : 1) * .8, (e.z + s.z + 56) / 2], sec: 4.4 });
+  B.film.start({ from: cam(5), to: cam(8.5), look: () => [(e.x + s.x + 0) / 2, s.y + 1.8 + (e.J ? min(1, e.J.rise / Q.rise) : 1) * .8, (e.z + s.z + 56) / 2], sec: 4.8 });
 }
 function jiaoTick(e, dt, T) {
   const J = e.J, s = MD.live; if (!J) return; e.stuck = 0;      // 牠本來就不走路：不能算脫戰（脫戰會回滿血）
+  if (J.need < 1 && e.alive) { e.hp = Math.max(1, Math.round(e.hpMax * J.need)); J.need = 1; }
   if (!e.alive) { e.y -= dt * .34; e.szLie = max(0, (e.szLie || 0) - dt); if (rnd() < dt * 14) B.bubble(e.x + rnd() * 4 - 2, s.y - 1.1, e.z + rnd() * 4 - 2, 1.5); return; }
   const G = MD.group('jiao'); if (!G || G.st !== 'live') { place(e, s.x + HOME.x, s.z + HOME.z, atan2(HALL.x - HOME.x, HALL.z - HOME.z)); e.T.hover = -7; e.invuln = 1; return; }
   if (J.rise === 0) riseStart(e, T);
@@ -138,25 +139,40 @@ function showChains() {
 }
 
 // ================= 收尾 =================
-let E = null, lad = null, groanT = 3; B.ending = () => E;
+let E = null, lad = null, groanT = 3, sunk = null, punt = null, puntT = 0; B.ending = () => E;
+const LAD = [2.2, 46], PUNT = { from: [17, 52.9], to: [5.2, 52.9], sec: 4.2 };
+// 鏡頭（樓層座標）：0 黑蛟沉下去、1 蹲著的後生、2 老槳頭撐著小船靠到貨船邊
+function endShot(i) {
+  const s = MD.live; if (!s) return; const W = (x, y, z) => [s.x + x, s.y + y, s.z + z];
+  if (i === 0) { const p = sunk || [HOME.x, HOME.z]; let dx = -p[0], dz = 34 - p[1]; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; B.film.start({ from: W(p[0] + dx * 9, 4.6, p[1] + dz * 9), to: W(p[0] + dx * 7, 3.4, p[1] + dz * 7), look: W(p[0], .2, p[1]), sec: 40 }); }
+  else if (i === 1) B.film.start({ from: W(LAD[0] - 2.6, 2.1, LAD[1] - 3.3), to: W(LAD[0] - 1.6, 1.45, LAD[1] - 2.2), look: W(LAD[0], .72, LAD[1]), sec: 40 });
+  else B.film.start({ from: W(4.6, 4.6, 43), to: W(3.6, 3.4, 45.2), look: W(3.4, .5, 55), sec: 40 });
+}
+// 撐篙的老槳頭：一條小舢板從東邊靠過來
+function puntTick(dt, on) {
+  const s = MD.live, L = ES.figures; if (!on || !s) { if (punt) { const i = L.indexOf(punt.man); if (i >= 0) L.splice(i, 1); if (punt.boat) punt.boat.hide = true; punt = null; } return; }
+  const m = B.live(); if (!punt) { if (!m || !m.punt) return; punt = { boat: m.punt, man: ES.figure({ x: s.x, y: s.y, z: s.z, yaw: -PI / 2, look: 'man,old,patched,brown,douli,short', tag: 'punt', seed: .4 }) }; L.push(punt.man); puntT = 0; }
+  puntT += dt; const u = sst(0, PUNT.sec, puntT), x = lerp(PUNT.from[0], PUNT.to[0], u), z = lerp(PUNT.from[1], PUNT.to[1], u); punt.boat.hide = false; B.put(punt.boat, x, -1.17 + .03 * sin(XX.time * 1.7), z, PI); punt.man.x = s.x + x + 1.1; punt.man.z = s.z + z; punt.man.y = s.y - .98; punt.man.yaw = -PI / 2;
+  if (u < 1 && rnd() < dt * 9) B.splash(s.x + x + 2.6, s.y - 1.2, s.z + z + (rnd() - .5), .25);
+}
 const LINES = g => [['', '眼裡的紅慢慢退了。它沉回水底，像睡著一樣。', 5], ['後生', '「我娃也這麼大。我就……抱了一會兒，沒想偷。」', 5], ['老槳頭', '「回來了！衣裳回來了！」' + (g && !g.wet ? '「連一點水都沒沾。」' : ''), 4.4]];
 function showLad(on) {
   const L = ES.figures; if (!L) return; const s = MD.live;
   if (on && !lad && s) { lad = ES.figure({ T: { model: 'szLad', hover: 0, spawnT: 0 }, x: s.x + 2.2, y: s.y, z: s.z + 46, yaw: PI + .5, r: .4, h: 1.2, sc: 1, alive: true }); L.push(lad); }
   else if (!on && lad) { const i = L.indexOf(lad); if (i >= 0) L.splice(i, 1); lad = null; }
 }
-XX.on('modiLeave', () => { showLad(false); E = null; });
+XX.on('modiLeave', () => { showLad(false); puntTick(0, false); E = null; sunk = null; });
 function endingTick(dt, T) {
-  const m = B.live(); if (!T.won) { if (lad) showLad(false); if (m && m.chest) m.chest.hide = true; return; }
-  showLad(true); if (m && m.chest) m.chest.hide = !T.keep.said;
+  const m = B.live(); if (!T.won) { if (lad) showLad(false); puntTick(dt, false); if (m && m.chest) m.chest.hide = true; return; }
+  showLad(true); if (m && m.chest) m.chest.hide = !T.keep.said; puntTick(dt, !!T.keep.said || !!E && E.i >= 3);
   if (T.keep.said) return; if (!E) E = { t: 0, i: 0, next: 2.4 };      // 接回來時黑幕還沒收，第一句晚一點說
   E.t += dt; const g = XX.shuizhai && XX.shuizhai.bag(), L = LINES(g);
-  if (E.t >= E.next && !B.saying()) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; B.say(n, t, sec); E.next = E.t + sec + .7; if (E.i === 3) B.sfx('win', null); } else { T.keep.said = 1; MD.note(); E = null; MD.announce(); } }
+  if (!E.shot) { E.shot = 1; if (!B.film.on && !B.film.skipped) endShot(0); }      // 重新整理回來：鏡頭重新架起
+  if (E.t >= E.next && !B.saying()) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; B.say(n, t, sec); if (E.i > 1 && !B.film.skipped) endShot(E.i - 1); E.next = E.t + sec + .7; if (E.i === 3) B.sfx('win', null); } else { T.keep.said = 1; MD.note(); E = null; B.film.end(); MD.announce(); } }
 }
 XX.on('enemyKilled', e => {
   if (!e || !e.md || e.type !== 'sz_jiao') return; const T = MD.run, s = MD.live; if (e.J) e.J.bound = 0; e.szLie = 0; if (TL && TL.e) ES.remove(TL.e); TL = null; shipBale(true); FL = null; { const box = document.getElementById('xhToasts'); if (box) box.textContent = ''; }      /* 打法的小提示不壓在收尾的話上 */ B.sfx('low', e.x, e.z, 1.4); B.sfx('splash', e.x, e.z, 1.4); B.shake(.4, e.x, e.z); B.splash(e.x, s.y - 1.2, e.z, 3); if (XX.cam) XX.cam.least = 0;
-  let dx = P.x - e.x, dz = P.z - e.z; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; const jx = e.x, jz = e.z, cam = k => [P.x + dx * k - dz * 2.4, s.y + 3.0 + k * .2, P.z + dz * k + dx * 2.4];
-  B.film.start({ from: cam(4.5), to: cam(8.5), look: [(jx + P.x) / 2, s.y + .8, (jz + P.z) / 2 + 3], sec: 7 });
+  sunk = [e.x - s.x, e.z - s.z]; endShot(0);
 });
 let beat = 0;
 function tick(dt, T) {
@@ -173,7 +189,7 @@ XX.onReady(() => {
     groups: [{ id: 'jiao', mid: true }, { id: 'er', list: [['sz_er', 1, { scale: 1.18 }]] }],      // 不讓底座在牠倒下時自己結算：收尾由這裡記帳、演完才報
     enter: run => { floorEnter(run); if (run.won && !run.keep.said && Array.isArray(run.keep.got)) run.got = run.keep.got;      // 演到一半重新整理：帶回來的那張單子照樣拿得出來
        try { KIT.want('szJiao'); KIT.want('szTail'); KIT.want('szLad'); } catch (e) { /* kit */ } },
-    tick, fall: (T, why) => { if (why === 'dead') { reset(); floorEnter(T); } },
+    tick, fall: (T, why) => { if (why === 'dead') reset(); },      // 可按的東西進層時登記過了，不再登記一次
     clear: (G, T) => { if (G.id !== 'jiao') return; MD.finish(null, { quiet: true }); if (T.got) { T.keep.got = T.got; MD.note(); } }
   });
   // 收尾演著的時候，別的小字先收著（規矩那一份也可能寫了 quiet：兩個都算）

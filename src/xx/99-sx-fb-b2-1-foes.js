@@ -5,7 +5,9 @@ if (XX && XX.onReady) XX.onReady(function szFoes() {
   const MD = XX.modi, ES = XX.enemySys, W = XX.wangu, SZ = XX.shuizhai; if (!MD || !MD.fires || !ES || !W || !W.fx || !SZ) return;
   const P = S.player, FI = MD.fires, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const angd = (a, b) => { const d = b - a; return Math.atan2(sin(d), cos(d)); }, turn = (e, yaw, dt, r) => { e.yaw += clamp(angd(e.yaw, yaw), -r * dt, r * dt); };
-  const R = SZ.rule = { see: 9, seeWatch: 11, deg: 80, dark: .55, t: .9, stat: { ko: 0, gong: 0, gave: 0, relit: 0 } };
+  // 「跑」= 真的在跑（按著 Shift、搖桿推到底）。走路不算：走路的腳步聲只有貼到身邊才聽得見
+  const runAt = () => { const m = typeof MOVE !== 'undefined' ? MOVE : { walk: 4.4, run: 8.2 }; return (m.walk + m.run) / 2 * (typeof window.XX_speedMul === 'function' ? +window.XX_speedMul() || 1 : 1); };
+  const R = SZ.rule = { runAt, see: 9, seeWatch: 11, deg: 80, dark: .55, t: .9, stat: { ko: 0, gong: 0, gave: 0, relit: 0 } };
   const on = R.on = () => !!(MD.run && MD.run.F.dun.id === 'shuizhai'), bag = () => SZ.bag();
   const L = (x, z) => MD.toWorld(x, z);
   /** 站在高蘆葦裡（x, z 世界座標） */
@@ -49,7 +51,8 @@ if (XX && XX.onReady) XX.onReady(function szFoes() {
   /** 這一刻他看不看得到主角 */
   const sees = R.sees = e => {
     if (XX.player.dead || P.fly || Math.abs(P.y - e.y) > 3) return false; const q = e.szg, dx = P.x - e.x, dz = P.z - e.z, d = hyp(dx, dz), v = hyp(P.vx || 0, P.vz || 0);
-    if (d < (v > 3 ? 1.6 : 1.1)) return true; const doze = q.mode === 'doze'; if (hidden()) return false; if (doze && !(v > 3 && d < 5) && !(d < 3.5 && Math.abs(angd(e.yaw, Math.atan2(dx, dz))) < .9)) return false;
+    const run = v > runAt(), doze = q.mode === 'doze', off = Math.abs(angd(e.yaw, Math.atan2(dx, dz)));
+    if (!doze && d < (run ? 1.6 : off > 1.75 ? .75 : 1.1)) return true; if (hidden()) return false; if (doze && !(run && d < 5) && !(d < 3.5 && off < .9)) return false;
     if (!doze) { const r = (e.type === 'sz_watch' ? R.seeWatch : R.see) * (lit() ? 1 : R.dark); if (d > r || Math.abs(angd(e.yaw, Math.atan2(dx, dz))) > R.deg * PI / 360) return false; }
     return MD.sight(e, P);
   };
@@ -126,8 +129,8 @@ if (XX && XX.onReady) XX.onReady(function szFoes() {
   };
   // 正要去敲鑼的人，挨一下就倒，不吵醒別人
   XX.on('enemyHit', e => { if (!e || !e.md || !e.szg || !on()) return; const m = e.szg.mode; if (m !== 'run' && m !== 'shout') return; const G = groupOf(e); if (!G) return; e.szg.mode = 'post'; drop(G, e); if (e.alive) { figure(e, true); ES.remove(e); } R.stat.ko++; if (!G.left.length && !G.foes.some(o => o.alive)) MD.pass(G.id); });
-  const behind = e => { const d = hyp(P.x - e.x, P.z - e.z); return d < 2.4 && Math.abs(P.y - e.y) < 1.6 && (e.szg.mode === 'doze' || Math.abs(angd(e.yaw, Math.atan2(P.x - e.x, P.z - e.z))) > 1.75); };
-  const KO = { id: 'sz_ko', x: 0, z: 0, y: 0, r: 2.6, prio: 1.2, off: true, label: '打暈', onInteract() { const e = R.target; if (!e || !e.alive || e.aggro) return; R.held = e; W.hold({ x: e.x, z: e.z, y: e.y + 1.7, sec: e.type === 'sz_big' ? 1.4 : .8, done() { R.held = null; knock(e); }, cancel() { R.held = null; } }); } };
+  const behind = e => { const d = hyp(P.x - e.x, P.z - e.z); return d < 2.9 && Math.abs(P.y - e.y) < 1.6 && (e.szg.mode === 'doze' || Math.abs(angd(e.yaw, Math.atan2(P.x - e.x, P.z - e.z))) > 1.75); };
+  const KO = { id: 'sz_ko', x: 0, z: 0, y: 0, r: 3.1, prio: 1.2, off: true, label: '打暈', onInteract() { const e = R.target; if (!e || !e.alive || e.aggro) return; R.held = e; W.hold({ x: e.x, z: e.z, y: e.y + 1.7, grace: .35, sec: e.type === 'sz_big' ? 1.4 : .8, done() { R.held = null; knock(e); }, cancel() { R.held = null; } }); } };
   let off = null;
   function koTick() {
     let b = null, bd = 9; for (const e of XX.enemies) if (e.alive && e.md && e.szg && !e.aggro && behind(e)) { const d = hyp(P.x - e.x, P.z - e.z); if (d < bd) { bd = d; b = e; } }
@@ -140,7 +143,7 @@ if (XX && XX.onReady) XX.onReady(function szFoes() {
   // ================= 掛上 =================
   const enter = () => { unfigure(); R.held = R.target = null; if (off) off(); off = XX.playerFx.addInteractable(KO); };
   const leave = () => { unfigure(); if (off) { off(); off = null; } R.held = R.target = R.dozer = null; };
-  const tick = (dt, run) => { for (const e of XX.enemies) if (e.md && e.aggro && e.pose === 'sit') { e.pose = ''; e.sitLow = false; } koTick(); lostTick(dt, run); };
+  const tick = (dt, run) => { const hid = hidden(); for (const e of XX.enemies) if (e.md) e.noTag = !e.aggro && !(e.szg && e.szg.s > .1) && (hid || hyp(e.x - P.x, e.z - P.z) > 6); for (const e of XX.enemies) if (e.md && e.aggro && e.pose === 'sit') { e.pose = ''; e.sitLow = false; } koTick(); lostTick(dt, run); };
   const wake = (G, run) => {
     if (G.szWoke) { const n = Math.min(extras(G, run.dif), G.left.length); G.left.length -= n; }      // 回過崗位的組：凶險多出來的人不再補一次
     for (const e of G.foes) if (e.alive && e.szg) { e.szg.s = 0; e.szg.mode = 'post'; e.pose = ''; }

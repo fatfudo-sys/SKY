@@ -27,13 +27,19 @@ F.bodies.szTou = { P: { sex: 'm', face: 'm2', skin: 'tan', sh: 1.34, wd: 1.34, s
 // ---- 後生：斷了炊才上寨的鄉下人。舊麻衣、亂頭髮、手裡沒有兵器 ----
 F.bodies.szLad = { P: { sex: 'm', face: 'm4', skin: 'tan', sh: .94, wd: .92, skirt: .46, seed: 133, tip: [], eye: { open: .9 } }, style: 'guard', scale: .99, tris: [2400, 700, 110], make: function* (b, P) {
   H.bones(b, P, { hair: 1 }); yield* H.legs(b, P, { c: C.ash2, wrap: C.linen2 }); H.hands(b, P, {}); yield* H.head(b, P); yield* H.hair(b, P, { k: [0, .74, -.66], bun: .022, tie: C.linen2, lock: 1.6, side: 1.1 }); yield* H.robe(b, P, { c: C.linen, c2: C.linen2, trim: C.ash, inner: C.linen2 }); yield* H.sleeve(b, P, 'roll', { c: C.linen, c2: C.linen2, trim: C.ash }); yield* H.skirt(b, P, { c: C.linen2, c2: C.ash2, trim: C.ash, len: .46, tear: .2 }); yield* H.belt(b, P, { c: C.ash2, rope: 1, buckle: 0 });
-  // 懷裡一隻小棉鞋（靛青布面、白底）
+  // 懷裡抱著一件小棉襖（紅布面、領口一圈本色裡子），兩隻小袖子垂下來
+  { const RED = [.66, .13, .09], RED2 = [.36, .06, .05], coat = M.cloth(RED, RED2, { sides: 12, trans: 0, rough: .95 });
+    b.ell('chest', [0, 1.10, .225], [.125, .135, .052], { res: .012, tag: 'coat' });
+    b.ball('chest', [0, 1.09, .235], [.118, .128, .050], coat);
+    for (const s of [1, -1]) b.pole('chest', [[s * .09, 1.17, .235], [s * .17, 1.09, .25], [s * .19, .97, .255]], [.040, .034], Object.assign({ sides: 10, seg: 8 }, coat));
+    b.pole('chest', [[-.05, 1.205, .265], [0, 1.175, .29], [.05, 1.205, .265]], [.016, .016], M.cloth([.80, .74, .60], null, { sides: 8, trans: 0 })); } yield;
+  // 臂彎裡一隻小棉鞋（靛青布面、白底）
   b.ell('chest', [-.03, 1.13, .20], [.050, .030, .075], { res: .012, tag: 'shoe' });
   b.lathe('chest', [-.03, 1.118, .20], [[.02, 0], [.048, .002], [.050, .014], [.04, .020]], M.cloth([.60, .56, .46], null, { sides: 12, trans: 0 })); yield;
 } };
 for (const n of ['szEr', 'szTou', 'szLad']) { F.register(n); KIT.defs[n].glow = [1, .48, .20, n === 'szLad' ? 0 : .5]; }
 // 蹲著：屁股放低、背弓著、頭垂下（他不打人，也打不到）
-{ const base = KIT.defs.szLad.pose; KIT.defs.szLad.pose = function (r, A, e) { const B = r.B; r.mov(B.hips, 0, -.44, -.08); r.rot(B.waist, .24, 0, 0); r.rot(B.chest, .20, 0, 0); r.rot(B.head, .12 + .05 * sin(A.t * .9), .10 * sin(A.t * .37), 0); base(r, A, e); }; }
+{ const base = KIT.defs.szLad.pose; KIT.defs.szLad.pose = function (r, A, e) { const B = r.B; r.mov(B.hips, 0, -.44, -.08); r.rot(B.waist, .24, 0, 0); r.rot(B.chest, .20, 0, 0); r.rot(B.head, .12 + .05 * sin(A.t * .9), .10 * sin(A.t * .37), 0); base(r, A, e); r.rot(B.thighL, -1.45, 0, -.08); r.rot(B.shinL, 1.55, 0, 0); r.rot(B.thighR, -.05, 0, .08); r.rot(B.shinR, 1.75, 0, 0); r.rot(B.armL, -.55, 0, .12); r.rot(B.armR, -.55, 0, -.12); r.rot(B.foreL, -1.15, 0, .35); r.rot(B.foreR, -1.15, 0, -.35); }; }
 // 打倒以後：先跪下去抱著頭縮一會兒，再歪倒（打暈，不是沒命）
 for (const n of ['szEr', 'szTou']) { const base = KIT.defs[n].pose; KIT.defs[n].pose = function (r, A, e) { const d = A.die; if (d > 0) A.die = d < .5 ? min(d, .085) : lerp(.085, 1, sst(.5, 1, d)); base(r, A, e); A.die = d; if (d > 0 && d < .7) { const B = r.B, k = sst(0, .14, d) * (1 - sst(.5, .7, d)); r.mov(B.hips, 0, -.20 * k, -.04 * k); r.rot(B.chest, .42 * k, 0, 0); r.rot(B.head, .46 * k, 0, 0); r.rot(B.armL, -2.1 * k, 0, -.25 * k); r.rot(B.armR, -2.1 * k, 0, .25 * k); r.rot(B.foreL, -1.7 * k, 0, -.3 * k); r.rot(B.foreR, -1.7 * k, 0, .3 * k); } }; }
 

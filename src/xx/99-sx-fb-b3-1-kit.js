@@ -47,12 +47,32 @@ const SND = {      // [音量, 傳多遠, 做法]
 B.sfx = (k, x, z, v) => { const s = SND[k]; if (!s) return; B.plays[k] = (B.plays[k] || 0) + 1; if (!S.sfx) return; const d = x == null ? 0 : hyp(x - P.x, z - P.z); const g = s[0] * (v == null ? 1 : v) * (d > s[1] ? 0 : (1 - d / s[1]) ** 1.2); if (!(g > .003)) return; try { AC = AC || new AudioContext(); if (AC.state !== 'running') return; const o = AC.createGain(); o.gain.value = g; o.connect(AC.destination); s[2](o, AC.currentTime + .01); setTimeout(() => { try { o.disconnect(); } catch (e) { /* 已經斷開 */ } }, 4000); } catch (e) { /* 沒有聲音裝置 */ } };      // eslint-disable-line no-global-assign
 
 // ================= 演出的鏡頭 =================
-// film.start({ from: [x,y,z], to: [x,y,z], look: [x,y,z] 或 () => […], sec })：慢慢移過去；按任何鍵就回到自己手上
-let FM = null; const film = B.film = { get on() { return !!FM; }, skip() { if (FM) FM.out = 1; }, end() { if (!FM) return; FM = null; if (XX.cam) XX.cam.film = null; document.body.classList.remove('wg-film'); },
-  start(o) { if (!XX.cam || XX.cam.film === undefined) return false; FM = { t: 0, k: 0, o }; const L = typeof o.look === 'function' ? o.look() : o.look; XX.cam.film = { pos: o.from.slice(), look: L.slice(), k: 0 }; document.body.classList.add('wg-film'); B.plays.film = (B.plays.film || 0) + 1; return true; } };
+// film.start({ from: [x,y,z], to: [x,y,z], look: [x,y,z] 或 () => […], sec })：慢慢移過去。正在演的時候再 start 就是直接換鏡頭。
+// 走路、出手、點畫面都不會打斷（敵人這時不出手）；只有新按下的 Esc、空白鍵，或右下角的「略過」才回到自己手上
+let FM = null, skipB = null, style = false;
+const css = () => { if (style) return; style = true; document.head.insertAdjacentHTML('beforeend', '<style>body.sz-on.wg-say #xhHint,body.wg-film #xhHint{visibility:hidden}#szSkip{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;min-width:64px;min-height:40px;border-radius:4px;border:1px solid rgba(232,210,160,.55);background:rgba(18,16,15,.62);color:#f3e6c8;font:500 14px "Noto Serif TC",serif;letter-spacing:.2em;cursor:pointer;display:none}body.wg-film #szSkip{display:block}.szArrow{position:fixed;left:0;top:0;z-index:13;pointer-events:none;display:none;margin:-22px 0 0 -40px;width:80px;text-align:center;font:700 13px "Noto Serif TC",serif;color:#ffe2a4;text-shadow:0 0 3px #000,0 1px 3px #000}.szArrow i{display:block;width:0;height:0;margin:0 auto 2px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:18px solid #ffcf72;filter:drop-shadow(0 0 3px #000)}body.wg-film .szArrow{display:none!important}</style>'); };
+const film = B.film = { get on() { return !!FM; }, skipped: false, skip() { if (FM) { FM.out = 1; film.skipped = true; } }, end() { if (!FM) return; FM = null; if (XX.cam) XX.cam.film = null; document.body.classList.remove('wg-film'); },
+  start(o) { if (!XX.cam || XX.cam.film === undefined) return false; css(); if (!skipB) { skipB = document.createElement('button'); skipB.id = 'szSkip'; skipB.type = 'button'; skipB.textContent = '略過'; document.body.appendChild(skipB); skipB.addEventListener('pointerdown', e => e.stopPropagation()); skipB.addEventListener('click', e => { e.stopPropagation(); skipB.blur(); film.skip(); }); }
+    const was = FM ? FM.k : 0; if (!FM) film.skipped = false; FM = { t: 0, k: was, o }; const L = typeof o.look === 'function' ? o.look() : o.look; XX.cam.film = { pos: o.from.slice(), look: L.slice(), k: was * was * (3 - 2 * was) }; document.body.classList.add('wg-film'); B.plays.film = (B.plays.film || 0) + 1; return true; } };
 XX.reg('tick', function szFilm(dt) { const f = FM; if (!f) return; const q = XX.cam.film; if (!q || !MD.run || XX.player.dead) { film.end(); return; } f.t += dt; if (f.t > f.o.sec) f.out = 1; f.k = B.clamp(f.k + (f.out ? -dt / .9 : dt / 1.1), 0, 1); const u = B.sst(0, f.o.sec + 1, f.t), L = typeof f.o.look === 'function' ? f.o.look() : f.o.look; for (let i = 0; i < 3; i++) { q.pos[i] = B.lerp(f.o.from[i], f.o.to[i], u); q.look[i] = L[i]; } q.k = f.k * f.k * (3 - 2 * f.k); if (f.out && f.k <= 0) film.end(); });
-for (const ev of ['keydown', 'pointerdown', 'wheel']) addEventListener(ev, () => { if (FM && FM.t > .5) FM.out = 1; }, { capture: true, passive: true });
+addEventListener('keydown', e => { if (FM && FM.t > .8 && !e.repeat && (e.code === 'Escape' || e.code === 'Space')) film.skip(); }, { capture: true, passive: true });
 XX.on('modiLeave', () => film.end());
+
+XX.reg('tick', function szOn() { const s = MD.live, on = !!(MD.run && s && s.fl && (s.fl.dun.id === 'shuizhai' || s.fl.dun.id === 'bianhe')); if (on) css(); if (on !== document.body.classList.contains('sz-on')) document.body.classList.toggle('sz-on', on); });
+XX.on('modiLeave', () => document.body.classList.remove('sz-on'));
+
+// ================= 畫面外的東西：邊上一個箭頭。每一幀叫一次；不叫就收起來 =================
+const arrows = new Map();
+B.arrow = (key, x, y, z, text) => {
+  if (typeof VP === 'undefined' || !VP) return false; css(); let a = arrows.get(key); if (!a) { const el = document.createElement('div'); el.className = 'szArrow'; el.innerHTML = '<i></i><span></span>'; document.body.appendChild(el); arrows.set(key, a = { el, t: 0 }); }
+  const m = VP, w = m[3] * x + m[7] * y + m[11] * z + m[15], nx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / (Math.abs(w) || 1), ny = (m[1] * x + m[5] * y + m[9] * z + m[13]) / (Math.abs(w) || 1);
+  if (w > .1 && Math.abs(nx) < .85 && Math.abs(ny) < .8) { a.el.style.display = 'none'; return false; }      // 看得見就不用箭頭
+  const r = XX.canvasRect(); let dx = nx, dy = ny; if (w <= .1) { dy = -Math.abs(dy) - .6; } const l = hyp(dx, dy) || 1; dx /= l; dy /= l;
+  const k = 1 / Math.max(Math.abs(dx) / .80, Math.abs(dy) / .62), px = r.left + (dx * k * .5 + .5) * r.width, py = r.top + (.5 - dy * k * .5) * r.height;
+  a.el.style.display = 'block'; a.el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px)'; a.el.firstChild.style.transform = 'rotate(' + Math.atan2(dx, dy).toFixed(2) + 'rad)'; if (a.el.lastChild.textContent !== text) a.el.lastChild.textContent = text; a.t = XX.time; return true;
+};
+XX.reg('lateTick', function szArrows() { for (const a of arrows.values()) if (a.el.style.display !== 'none' && XX.time - a.t > .12) a.el.style.display = 'none'; });
+XX.on('modiLeave', () => { for (const a of arrows.values()) a.el.style.display = 'none'; });
 
 // ================= 會動的幾件東西（各是一件機關：看得見才畫） =================
 const WOOD = [.30, .24, .18], DK = [.17, .13, .10], ROPE = [.44, .35, .22], IRON = [.34, .33, .34];
@@ -69,7 +89,7 @@ const mk = (o, q, build) => o.mover({ x: q[0], y: q[1], z: q[2], r: q[3] || 4, f
 B.props = o => {
   const s = o.slot, P0 = s.szProps = { s, chain: [], bales: [], gap: null, chest: null };
   const posts = XX.shuizhai && XX.shuizhai.posts[o.F.f] || [];
-  if (o.F.dun.id === 'shuizhai' && o.F.f === 2) { for (const p of posts) { const yaw = Math.atan2(-p.x, 40 - p.z); const m = mk(o, [p.x, 0, p.z, 3], chainRing); m.yaw = yaw; m.hide = true; P0.chain.push(m); } P0.gap = mk(o, [0, .02, 0, 3], gapMesh); P0.gap.hide = true; P0.chest = mk(o, [4.5, 0, 47, 1.5], chestMesh); P0.chest.yaw = PI; P0.chest.hide = true; }
+  if (o.F.dun.id === 'shuizhai' && o.F.f === 2) { for (const p of posts) { const yaw = Math.atan2(-p.x, 40 - p.z); const m = mk(o, [p.x, 0, p.z, 3], chainRing); m.yaw = yaw; m.hide = true; P0.chain.push(m); } P0.gap = mk(o, [0, .02, 0, 3], gapMesh); P0.gap.hide = true; P0.punt = mk(o, [17, -1.17, 52.9, 3], (b, lod) => { if (B.smallBoat) B.smallBoat(b, lod); }); P0.punt.hide = true; P0.chest = mk(o, [4.5, 0, 47, 1.5], chestMesh); P0.chest.yaw = PI; P0.chest.hide = true; }
   for (let i = 0; i < 4; i++) { const m = mk(o, [0, -9, 0, 1.2], bale); m.hide = true; P0.bales.push(m); }
   return P0;
 };
