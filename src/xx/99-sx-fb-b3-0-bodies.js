@@ -4,12 +4,12 @@
 const XX = window.XX, KIT = XX && XX.mobKit, F = XX && XX.mz && XX.mz.folk; if (!KIT || !F || !F.register || !KIT.defs.serpent || !XX.fuben) return;
 const H = F.kit, M = H.M, C = H.C, { sst, clamp, norm3 } = KIT.math, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, PI = Math.PI, TAU = PI * 2, lerp = (a, b, t) => a + (b - a) * t;
 
-const TEAL = [.075, .165, .175], TEAL2 = [.040, .085, .100], BRN = [.20, .135, .085], BRN2 = [.11, .075, .05], FUR = [.055, .044, .038], FUR2 = [.16, .12, .09];
+const TEAL = [.11, .27, .28], TEAL2 = [.055, .12, .14], BRN = [.34, .21, .12], BRN2 = [.17, .11, .07], FUR = [.075, .058, .048], FUR2 = [.30, .21, .14];
 
 // ---- 二當家：瘦長、頭布、敞著領，腰上一捲纜繩；兩支細長的分水刺 ----
 F.bodies.szEr = { P: { sex: 'm', face: 'm3', skin: 'tan', sh: .96, wd: .88, skirt: .40, dual: 1, scar: 1, stub: 1, seed: 131, tip: [.42], neckK: 1.05, eye: { open: .72 } }, style: 'twin', scale: 1.05, tris: [2900, 900, 130], make: function* (b, P) {
-  H.bones(b, P, { hair: 1, sash: 1 }); yield* H.legs(b, P, { c: TEAL2, wrap: C.linen2 }); H.hands(b, P, {}); yield* H.head(b, P); yield* H.hair(b, P, { k: [0, .80, -.60], tail: .34, tie: C.ink, lock: 1.0, side: .7 }); yield* H.mask(b, P, 'band', { c: C.ink });
-  yield* H.robe(b, P, { c: TEAL, c2: TEAL2, trim: C.black, inner: C.linen2, tw: .05 }); yield* H.sleeve(b, P, 'tight', { c: TEAL, c2: TEAL2, wrap: C.linen2, k: .92 }); yield* H.skirt(b, P, { c: TEAL2, c2: C.black2, trim: C.ink, len: .40, tear: .22 }); yield* H.belt(b, P, { c: C.linen2, rope: 1, sash: 1, trim: C.ink, buckle: 0 });
+  H.bones(b, P, { hair: 1, sash: 1 }); yield* H.legs(b, P, { c: TEAL2, wrap: C.linen2 }); H.hands(b, P, {}); yield* H.head(b, P); yield* H.hair(b, P, { k: [0, .80, -.60], tail: .34, tie: C.ink, lock: 1.0, side: .7 }); yield* H.mask(b, P, 'band', { c: C.red2 });
+  yield* H.robe(b, P, { c: TEAL, c2: TEAL2, trim: C.black, inner: C.linen2, tw: .05 }); yield* H.sleeve(b, P, 'tight', { c: TEAL, c2: TEAL2, wrap: C.linen2, k: .92 }); yield* H.skirt(b, P, { c: TEAL2, c2: C.black2, trim: C.ink, len: .40, tear: .22 }); yield* H.belt(b, P, { c: C.red2, rope: 1, sash: 1, trim: C.red2, buckle: 0 });
   // 胸前斜纏的一捲纜繩
   { const S = H.torso(P); for (const d of [0, .028]) b.pole('chest', KIT.arm.arc(20, t => { const a = t * TAU; return S(a, 1.20 + .17 * sin(a + .5) + d, .026); }), [.011, .011], { mode: 'rope', col: [.52, .41, .24], col2: [.30, .22, .12], sides: 6, seg: 24, lod: 1 }); } yield;
   for (const [n, s] of [['wp', -1], ['wq', 1]]) yield* H.sabre(b, P, n, s, { len: .52, w: v => .013 * (1 - v * .85) + .004, cur: 0, ring: 1, grip: .085 });
@@ -17,7 +17,7 @@ F.bodies.szEr = { P: { sex: 'm', face: 'm3', skin: 'tan', sh: .96, wd: .88, skir
 // ---- 頭目：寬肩、滿臉鬍、黑熊皮背心（毛一撮一撮）、露兩條膀子、一把砍山刀 ----
 F.bodies.szTou = { P: { sex: 'm', face: 'm2', skin: 'tan', sh: 1.34, wd: 1.34, skirt: .52, seed: 132, stub: 1, heavy: 1, neckK: 1.3, tip: [1.02], eye: { open: .78 } }, style: 'great', scale: 1.0, tris: [3000, 900, 130], make: function* (b, P) {
   H.bones(b, P, { hair: 1, sash: 1 }); yield* H.legs(b, P, { c: BRN2, greave: 1, cuff: C.leather2 }); H.hands(b, P, {}); yield* H.head(b, P); yield* H.hair(b, P, { k: [0, .82, -.52], bun: .040, tie: C.red2, lock: 1.4, side: 1.1 }); yield* H.beard(b, P, .14, 1);
-  yield* H.robe(b, P, { c: C.linen2, c2: C.ash2, trim: BRN2, inner: C.linen2, tw: .045 }); yield* H.sleeve(b, P, 'none', { k: 1.34 }); yield* H.skirt(b, P, { c: BRN, c2: BRN2, trim: C.black, len: .52, tear: .2 }); yield* H.belt(b, P, { m: M.leather(), trim: C.iron, sash: 1, buckle: 1 });
+  yield* H.robe(b, P, { c: C.linen2, c2: C.ash2, trim: BRN2, inner: C.linen2, tw: .045 }); yield* H.sleeve(b, P, 'none', { k: 1.34 }); yield* H.skirt(b, P, { c: BRN, c2: BRN2, trim: C.black, len: .52, tear: .2 }); yield* H.belt(b, P, { c: C.red2, trim: C.iron, sash: 1, buckle: 1 });
   // 熊皮背心：貼著身子的一層粗毛皮，敞著前襟；毛領與肩上的毛一撮一撮翹著
   { const S = H.torso(P); for (const s of [1, -1]) b.surf(14, 10, (u, v) => { const a = s * lerp(.50, PI, u), y = lerp(1.50, 1.02, v), bump = .006 * sin(u * 61 + v * 23) * sin(u * 17 + v * 53); return S(a, y, .020 + bump + .006 * v); }, M.cloth(FUR, FUR2, { trans: 0, mode: 'weave', rough: .95, bw: (u, v) => H.spine(lerp(1.50, 1.02, v)), uv: (u, v) => [u * 2.4, v * 1.8], t: (u, v) => .6 * KIT.math.noise3(u * 22, v * 18, 7) })); yield;
     for (let i = 0; i < 150; i++) { const q = i * .618 % 1, r = i * .7548 % 1, a = (i & 1 ? 1 : -1) * lerp(.52, PI, q), y = r < .62 ? 1.40 + .14 * r : 1.06 + .34 * (r - .62) * 2.6, p = S(a, y, .026), o = S(a, y, .075 + .022 * (i * .31 % 1)); b.spike(y > 1.36 ? 'chest' : 'waist', p, [o[0], o[1] - (r < .62 ? .012 : .045), o[2]], r < .62 ? .014 : .010, { mode: 'hair', col: i % 5 ? FUR : FUR2, col2: FUR2, rough: .8, seg: 3, sides: 4, lod: i % 3 ? 0 : 1 }); } yield; }
@@ -44,7 +44,14 @@ const SD = KIT.defs.serpent, JN = 22, JS = .25, JY = .30, RED = [1, .10, .04];
 const BL = { back: [.030, .028, .036], side: [.072, .060, .072], glint: [.20, .15, .19], belly: [.30, .135, .115], eye: { iris: [1, .12, .05] } };
 const spine = (i) => i < 0 ? 'head' : 's' + min(JN - 1, i);
 function jiaoBody(b) {
-  SD.body(b);
+  // 寒潭蛟的角、鰭、鬚是青白的：借牠的骨架時，硬件一律換成焦黑帶紅（牙齒照舊）
+  const keep = {}, dk = (o, col, col2) => o && o.col && o.col[0] < .7 ? Object.assign({}, o, { col, col2 }) : o;
+  for (const n of ['spike', 'web', 'rod', 'lidEye']) keep[n] = b[n];
+  b.spike = function (bn, a, c, r, o) { return keep.spike.call(this, bn, a, c, r, dk(o, [.06, .045, .05], [.34, .11, .08])); };
+  b.web = function (ba, ea, bb, eb, o) { return keep.web.call(this, ba, ea, bb, eb, dk(o, [.07, .025, .03], [.50, .09, .05])); };
+  b.rod = function (bn, pts, rr, o) { return keep.rod.call(this, bn, pts, rr, dk(o, [.08, .035, .04], [.56, .13, .07])); };
+  b.lidEye = function (bn, c, r, iris, o) { return keep.lidEye.call(this, bn, c, r, [1, .14, .06], Object.assign({}, o, { iris: [1, .25, .08], sclera: [.20, .02, .02], glow: .7, lidCol: [.05, .03, .035] })); };
+  try { SD.body(b); } finally { for (const n in keep) b[n] = keep[n]; }
   const ember = o => Object.assign({ mode: 'ember', col: RED, em: .85, ao: false, lod: 2 }, o), horn = { mode: 'bone', col: [.06, .05, .055], col2: [.34, .10, .07], rough: .3, sides: 6, lod: 1, seg: 6 };
   for (let i = 1; i < JN - 2; i++) { const z = -i * JS - .10, r = .215 * (1 - Math.pow(i / JN, 2.2) * .8);
     b.spike(spine(i), [0, JY + r * .8, z], [0, JY + r * 1.62 + .05 * (i % 2), z - .17], .030 * (1 - i / JN * .55), horn);      // 背刺
@@ -53,7 +60,9 @@ function jiaoBody(b) {
 }
 function jiaoCoat(v, V) { SD.coat(v, V); const n = v.fbm(3.4, 17, 3); if (abs(n - .5) < .022 && v.ny > -.55 && v.w('trunk') > .4) { v.mix([.62, .06, .02], .85); v.em = .35; } v.rough = min(v.rough, .30); }
 KIT.register('szJiao', { tris: [18000, 5000, 1300], noFur: true, mode: 'scale', wet: .8, relief: 1.1, aoR: .10, resK: 1.4, lazy: true, onCall: true, body: jiaoBody, coat: jiaoCoat, variants: { '': BL, sz_jiao: BL }, glow: [1, .12, .05, .9],
-  pose(r, A, e) { const lie = e.szLie || 0; if (lie > .01 && !(A.die > 0)) { const ak = A.ak, pl = A.pull, ht = A.hit; A.ak = 'bite'; A.pull = 1; A.hit = .55 + .45 * lie; SD.pose(r, A, e); A.ak = ak; A.pull = pl; A.hit = ht; const B = r.B; r.rot(B.head, .14 * lie, 0, .04 * sin(A.t * 3) * lie); r.rot(B.jaw, .30 * lie + .05 * sin(A.t * 5) * lie, 0, 0); } else SD.pose(r, A, e); } });
+  pose(r, A, e) { const lie = e.szLie || 0; if (lie > .01 && !(A.die > 0)) {
+    // 擱在台上：抬起來的那截脖子放平，頭貼著板子
+    const AN = KIT.anim, s0 = AN.serpent; AN.serpent = (rr, aa, ee, g) => { const th = g.th; g.th = (i, u) => th(i, u) * (1 - .88 * lie) - .05 * lie; try { return s0(rr, aa, ee, g); } finally { g.th = th; } }; const ak = A.ak, pl = A.pull, ht = A.hit; A.ak = 'bite'; A.pull = 1; A.hit = .55 + .45 * lie; try { SD.pose(r, A, e); } finally { AN.serpent = s0; } A.ak = ak; A.pull = pl; A.hit = ht; const B = r.B; r.rot(B.head, .14 * lie, 0, .04 * sin(A.t * 3) * lie); r.rot(B.jaw, .30 * lie + .05 * sin(A.t * 5) * lie, 0, 0); } else SD.pose(r, A, e); } });
 
 // ===============================================================================================================
 // 搭在台邊的一截尾巴：五節，末梢一面尾鰭；慢慢擺

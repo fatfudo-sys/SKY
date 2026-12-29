@@ -19,7 +19,7 @@ function laySlam(e, base, f, S0) {
   const J = e.J, s = MD.live; let tx, tz, r = 2.8; J.post = null;
   if (J.ready) { const i = nextPost(e); if (i != null) { const p = posts()[i], dx = HALL.x - p.x, dz = HALL.z - p.z, l = hyp(dx, dz) || 1; J.post = i; tx = s.x + p.x + dx / l * 1.7; tz = s.z + p.z + dz / l * 1.7; r = 3.0; B.sfx('chain', tx, tz); B.hint('post' + J.chain, '鍊子亮了。牠砸下來以後，到樁邊把鍊套上。'); } }
   if (tx == null) { const q = onDisc(f.x + clamp(f.vx || 0, -4, 4) * .35, f.z + clamp(f.vz || 0, -4, 4) * .35, 1.8); tx = q[0]; tz = q[1]; }
-  const hx = s.x + HOME.x, hz = s.z + HOME.z, yaw = atan2(tx - hx, tz - hz); J.tgt = { x: tx - sin(yaw) * 1.2, z: tz - cos(yaw) * 1.2, yaw, hit: 0 };
+  const hx = s.x + HOME.x, hz = s.z + HOME.z, yaw = atan2(tx - hx, tz - hz); J.tgt = { x: tx - sin(yaw) * 3.0, z: tz - cos(yaw) * 3.0, yaw, hit: 0 };
   big(e, S0, { k: 1, shape: 'circle', x: tx, z: tz, r, kb: 7, onStrike: () => { if (!e.alive || !J.tgt) return; J.tgt.hit = 1; B.sfx('thud', tx, tz); B.sfx('splash', tx, tz, .8); B.shake(.55, tx, tz); B.dust(tx, MD.ground(tx, tz), tz, r, 16); B.splash(tx, MD.ground(tx, tz), tz, 1.2); B.stat.slam = (B.stat.slam | 0) + 1; } });
   S0.push({ cancel() { if (J.tgt && !J.tgt.hit) J.tgt = null; } }); B.hint('slam', '地上的影子是牠要砸的地方。砸完，頭會擱在台上一會兒。');
 }
@@ -52,6 +52,7 @@ XX.on('modiLeave', () => { reset(); });
 XX.on('enemySpawn', e => {
   if (!e) return; if (e.type === 'sz_tail') { e.exp = 0; e.stones = 0; e.noKb = true; e.ccImmune = true; e.takeHit = () => { if (TL && TL.e === e) TL.hit = true; return 1; }; return; }
   if (e.type !== 'sz_jiao') return; const T = MD.run, g = XX.shuizhai && XX.shuizhai.bag(), chain = clamp(g ? g.chain : 0, 0, 2); e.noKb = true; e.ccImmune = true; e.takeHit = jiaoHit; e.invuln = 1;
+  e.noDrop = true;      // 裝備由箱子給：收尾的話上面不壓一條掉寶的小字
   e.J = { rise: 0, chain, phase: chain + 1, used: [0, 1, 2].filter(i => i < chain).map(i => (T && T.keep.jp || [])[i]).filter(v => v != null), pt: 0, tot: (T && T.keep.jt) || 0, bound: 0, lie: 0, tgt: null, post: null, wave: null, tailT: Q.tail * .7, ready: false, need: chain ? [1, .66, .33][chain] : 1 }; JE = e;
 });
 function place(e, x, z, yaw) { e.x = e.gx = x; e.z = e.gz = z; e.kvx = e.kvz = 0; if (yaw != null) e.yaw = yaw; }
@@ -166,7 +167,7 @@ function tick(dt, T) {
 XX.onReady(() => {
   MD.floor('shuizhai', 2, {
     warm: ['sz_jiao', 'sz_tail'], chest: { x: 4.5, z: 47, when: run => !!run.keep.said },
-    groups: [{ id: 'jiao', mid: true }],      // 不讓底座在牠倒下時自己結算：收尾由這裡記帳、演完才報
+    groups: [{ id: 'jiao', mid: true }, { id: 'er', list: [['sz_er', 1, { scale: 1.18 }]] }],      // 不讓底座在牠倒下時自己結算：收尾由這裡記帳、演完才報
     enter: run => { floorEnter(run); if (run.won && !run.keep.said && Array.isArray(run.keep.got)) run.got = run.keep.got;      // 演到一半重新整理：帶回來的那張單子照樣拿得出來
        try { KIT.want('szJiao'); KIT.want('szTail'); KIT.want('szLad'); } catch (e) { /* kit */ } },
     tick, fall: (T, why) => { if (why === 'dead') { reset(); floorEnter(T); } },
