@@ -39,7 +39,7 @@
     const act = f.state === 'windup' ? (f.cur && f.cur.anim) || 'act' : f.fl > .45 ? 'hurt' : '';
     if (act && act !== s.one) { const n = act === 'hurt' ? 'hurt' : 'cast'; if (T[n]) { a.play(T[n].clip, { fade: .12, speed: n === 'cast' ? 1.8 : 1.1 }); s.until = XX.time + .7; s.clip = ''; } }
     s.one = act;
-    const flying = pr.state === 'fly' || /^bt/.test(pr.state), k = pr.state === 'dead' ? 'dead' : flying ? 'fly' : s.v > 2.6 ? 'run' : s.v > .25 ? 'walk' : 'idle';
+    const flying = pr.state === 'fly' || /^bt/.test(pr.state), k = pr.state === 'dead' ? 'dead' : pr.state === 'soak' ? 'meditate' : flying ? 'fly' : s.v > 2.6 ? 'run' : s.v > .25 ? 'walk' : 'idle';
     if ((k !== 'idle' || k === 'dead') && XX.time < (s.until || 0)) s.until = 0;
     if (XX.time >= (s.until || 0) && s.clip !== k) {
       const c = T[k]; s.clip = k;
