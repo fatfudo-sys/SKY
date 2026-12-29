@@ -1160,13 +1160,16 @@ const canTrain = () => { const s = medSite(); return !!s && (s.kind !== 'pool' |
 function payTick(dt) {                              // 每次打坐滿 .8 秒後跑；付一次管 POOL_EVERY 秒
   const s = medSite();
   if (!s) { if (!PAY.told) { PAY.told = true; toast('此地靈氣稀薄，打坐只能調息回復。要修練、擴脈：回洞府、到洗靈池，或靈氣濃厚之處（寒潭、劍冢、落霞、後山靈洞、聽濤峰、虎嘯岩、古林）。'); } return; }
-  if (s.kind !== 'pool' || !(S.i || PL.mp >= PL.mpMax * .99 - .01)) return;      // 氣血內力未滿時只是調息，不收錢
+  const soak = !!(XX.soak && XX.soak.on);
+  if (s.kind !== 'pool' || !(soak || S.i || PL.mp >= PL.mpMax * .99 - .01)) return;      // 池邊打坐、內力未滿時只是調息，不收錢；下了池就照時間收
   if ((PAY.t -= dt) > 0) return;
   PAY.t = 0;
-  if ((PL.stones | 0) < POOL_FEE) { if (!PAY.warned) { PAY.warned = true; toast('靈石不足，洗靈池的靈氣引不上來（每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）。洞府打坐不收費。'); } return; }
+  if ((PL.stones | 0) < POOL_FEE) { if (!PAY.warned) { PAY.warned = true; toast('靈石不足，洗靈池的靈氣引不上來（每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）。洞府打坐不收費。'); } if (soak) XX.soak.leave(); return; }
   try { if (C.addStones) C.addStones(-POOL_FEE); else PL.stones -= POOL_FEE; } catch (e) { PL.stones = Math.max(0, (PL.stones | 0) - POOL_FEE); }
   PAY.t = POOL_EVERY;
 }
+// 下池時先收第一段的靈石；錢不夠回 false
+function payPool() { if (PAY.t > 0) return true; if ((PL.stones | 0) < POOL_FEE) return false; try { if (C.addStones) C.addStones(-POOL_FEE); else PL.stones -= POOL_FEE; } catch (e) { PL.stones = Math.max(0, (PL.stones | 0) - POOL_FEE); } PAY.t = POOL_EVERY; return true; }
 XX.on('meditate', on => { if (on) { PAY.warned = false; PAY.told = false; } });
 const SPRING = { x: -31.6, z: 102.6, r: 2.2 };         // 靈泉: 寒潭觀景台 (old 寒潭階 head; the shore itself is flight-only)
 const REQ_PILL = { T5: 'pill_05', T6: 'pill_07', T7: 'pill_10' }, AUX_OF = { T5: 'pill_06', T6: 'pill_08', T7: 'pill_09' };
@@ -1315,10 +1318,10 @@ function absorbStones() {
 }
 // 洗靈池 / 靈泉 interactables (+ small glints; no per-frame allocation)
 function poolAct() {
-  if (S.i) { toast('於池畔打坐（Z），吐納靈氣事半功倍。'); return; }
-  if (!joinedP()) { toast('雲夢宗弟子方可入池。'); return; }
-  if (S.cd.wash > 0) { toast('池中靈氣未復（' + fmtT(S.cd.wash) + '）——亦可以靈丹、靈泉為機緣，在角色面板引氣入體。'); }
-  else toast('池中靈氣氤氳——在角色面板（B）・境界，以洗靈池為機緣引氣入體。');
+  if (XX.soak && XX.soak.on) { XX.soak.leave(); return; }
+  if (!S.i && !joinedP()) { toast('雲夢宗弟子方可入池。'); return; }
+  const qi = !S.i && !(S.cd.wash > 0), note = !S.i && S.cd.wash > 0 ? '引氣機緣：池中靈氣未復（' + fmtT(S.cd.wash) + '）。' : '';
+  if (XX.soak && XX.soak.menu) { XX.soak.menu(qi, note); return; }
   try { if (XX.ui && XX.ui.open) XX.ui.open('sheet'); } catch (e) { /* hud */ }
 }
 function springAct() {
@@ -1329,7 +1332,7 @@ function springAct() {
 const INT5 = { pool: null, spring: null };
 function step5Init() {
   const pfx = XX.playerFx; if (!pfx || !pfx.addInteractable || INT5.pool) return;
-  INT5.pool = pfx.addInteractable({ id: 'rl_pool', x: 33, y: null, z: 19.8, r: 3.6, prio: .4, label: () => S.i ? '洗靈池・打坐（靈氣 ×' + POOL_MUL + '，每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）' : '洗靈池・引氣入體', onInteract: poolAct });
+  INT5.pool = pfx.addInteractable({ id: 'rl_pool', x: 33, y: null, z: 19.8, r: 3.6, prio: .4, label: () => XX.soak && XX.soak.on ? '起身出池' : '洗靈池・下池浸泡（靈氣 ×' + POOL_MUL + '，每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）', onInteract: poolAct });
   INT5.spring = pfx.addInteractable({ id: 'rl_spring', x: SPRING.x, y: null, z: SPRING.z, r: SPRING.r, prio: .3, label: '汲取・靈泉水', onInteract: springAct });
 }
 let pgT = 0;
@@ -1380,7 +1383,7 @@ Object.assign(R, {
   yi: YI, yiHit, refreshYi, statFlat, wuyiChance, wuyiSites: WUYI, jiyuan: JIYUAN, channel, channeling: () => CHN.on, liquefy,
   // STEP 5
   absorbStones, nichong: () => S.cd.nichong || 0, washCd: () => S.cd.wash || 0, nearPool: () => nearPool(PB()), pool: POOL, spring: SPRING,
-  medSite, canTrain, lingRate, lingConc, setAuraOverride, getAuraInfo, rootInfo: rootG, physique, jyNames: { wash: '洗靈池', quan: '靈泉水', fruit: '龍血朱果' }
+  medSite, canTrain, payPool, lingRate, lingConc, setAuraOverride, getAuraInfo, rootInfo: rootG, physique, jyNames: { wash: '洗靈池', quan: '靈泉水', fruit: '龍血朱果' }
 });
 XX.realm = R;
 XX.EVENTS && ['realmLevel', 'breakthrough', 'breakAttempt', 'cultivate', 'xinfa', 'yiGained', 'immune', 'immortal'].forEach(n => { if (XX.EVENTS.indexOf(n) < 0) XX.EVENTS.push(n); });

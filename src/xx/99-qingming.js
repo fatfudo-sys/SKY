@@ -144,7 +144,7 @@ const SPOTS_Q = {
   qz_talisman_peak: { name: '符籙峰',     x: -170, z: 430,  yaw: Math.PI, r: 36, safe: true, pad: { r: 24, fall: 18 } },
   qz_qinglan:       { name: '青嵐宗',     x: 130,  z: 440,  yaw: Math.PI, r: 40, safe: true, pad: { r: 30, fall: 22 } },
   qz_east_sea:      { name: '汴河渡口',   x: -430, z: -132, yaw: -1.2, r: 46, pad: { r: 18, fall: 14 } },
-  qz_arena_island:  { name: '試劍台',     x: -300, z: 212,  yaw: Math.PI, r: 34, safe: true, pad: { r: 24, fall: 16 } },
+  qz_arena_island:  { name: '試劍台',     x: -300, z: 212,  yaw: Math.PI, r: 48, safe: true, pad: { r: 47, fall: 14 } },
   qz_ziyun_foot:    { name: '紫雲外麓',   x: -187, z: -424, yaw: Math.PI, r: 56 }      // 沒有 pad：地形由 98-qz-ziyun-ground.js 在 QM.build() 之後才改，平原其餘部分的亂數次序不變
 };
 for (const id in SPOTS_Q) { const s = SPOTS_Q[id]; s.id = id; if (s.pad) { const p = Object.assign({ id }, s.pad); if (!p.rect) { p.x = s.x; p.z = s.z; } s.padRef = addPad(p); } }
