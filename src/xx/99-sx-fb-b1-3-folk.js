@@ -40,6 +40,7 @@ function sync() {
 XX.onReady(function szFolk() {
   const SZ = XX.shuizhai; if (!SZ || !MD.duns.shuizhai) return;
   SZ.deco = { bale(id, on) { if (on) F.off.delete(id); else F.off.add(id); sync(); }, sync, people: F.people };
+  SZ.crewDrawn = true;      // 船工由這裡畫（有繩、有矮凳），規矩那一份只記帳
   let slow = 0;
   const stools = o => { for (const c of SZ.crew[o.F.f] || []) o.at(c.x, c.z, c.yaw, (b, lod) => { if (lod === 3) return; A.stool(b, lod, 0, 0, -.04); }, { y: 0, r: 1.5 }); };
   for (const f of [1, 2]) MD.floor('shuizhai', f, {

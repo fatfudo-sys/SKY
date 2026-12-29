@@ -40,7 +40,7 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
   };
   const goal2 = run => {
     const d = id => run.done.has(id), b = bag(), F = run.F;
-    if (run.won) return { text: '衣裳找回來了', x: F.exit.x, z: F.exit.z, h: 2 };
+    if (run.won) { if (!run.keep.said) return null; const c = F.chest; return c && XX.fuben.pending() ? { text: '打開船邊的箱子', x: c.x, z: c.z, h: 1.6, hand: 'chest' } : { text: '衣裳找回來了', x: F.exit.x, z: F.exit.z, h: 2 }; }
     if (d('tou')) return { text: '到東灣看看貨船', x: 0, z: 36, h: 2.4 };
     if (MD.doorOpen('gate2')) return { text: '上聚義台', x: 0, z: 10, h: 2.4 };
     const bows = SZ.bows[2].filter(q => !b.bow.includes(q.id)), west = near(run, -28, -4, 14), east = near(run, 28, -4, 14);
