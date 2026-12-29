@@ -416,6 +416,7 @@ function challengeDuel(targetId) {
   const id = (p && p.id) || String(targetId || '').toLowerCase();
   const name = (p && p.name) || targetId;
   if (!id || id === selfId()) return { ok: false, reason: 'invalid' };
+  if (isOnline() && XX.peerAct && !(p && p.npc)) { close(); XX.peerAct.ask(id, 'duel'); return { ok: true, asked: true }; }      // 連線的道友：要對方答應（99-zy-peer-act）
   const PL = XX.player || {};
   DUEL = { active: true, peerId: id, peerName: name, endAt: Date.now() + 30000, hpSnap: Math.max(1, PL.hp || PL.hpMax || 100) };
   if (isOnline() && MP().sendRaw && !(p && p.npc)) {

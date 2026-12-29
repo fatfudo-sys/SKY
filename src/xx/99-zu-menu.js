@@ -5,7 +5,7 @@
 const XX = window.XX; if (!XX || !XX.hud || !XX.hud.go) return;
 const D = document, love = () => !XX.romance || XX.romance.heroOk();
 const ROWS = {
-  xhSheet: [['book', '技能書'], ['equip', '換裝'], ['love', '情緣譜', love]],
+  xhSheet: [['book', '技能書'], ['equip', '換裝'], ['love', '情緣譜', love], ['hush', '收斂氣息']],
   xhMapP: [['qz', '青州大地圖'], ['boat', '飛舟'], ['callBoat', '召舟'], ['tower', '修練塔'], ['house', '洞府'], ['goHome', '回府']]
 };
 // ---- 圖示：全部用線條畫（48×48），金線、淡色填底 ----
@@ -34,6 +34,7 @@ const ICON = {
   house: `<path d="M4 20l20-12 20 12M9 19v4M39 19v4"/><path d="M9 41V24h30v17" ${F}/><path d="M5 41h38M16 24v17M32 24v17M21 41V31h6v10"/>`,
   goHome: `<path d="M6 23L22 9l16 14"/><path d="M11 21v20h22V21" ${F}/><path d="M45 32H24m7-7l-7 7 7 7"/>`
 };
+ICON.hush = `<circle cx="24" cy="24" r="7" ${F}/><path d="M24 4v7M24 37v7M4 24h7M37 24h7" stroke-dasharray="2 6"/><path d="M10 10l7 7M38 10l-7 7M10 38l7-7M38 38l-7-7"/><path d="M12 17h5v-5M36 17h-5v-5M12 31h5v5M36 31h-5v5"/>`;
 const svg = k => '<svg class="xh-ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + '</svg>';
 function paint() { for (const b of D.querySelectorAll('#xhQuickMenu [data-qm]')) { const k = b.dataset.qm, t = b.querySelector('b'); if (t && ICON[k] && !t.querySelector('svg')) t.innerHTML = svg(k); } }
 XX.onReady(paint, 'menuIcons'); paint();
@@ -43,9 +44,9 @@ D.head.appendChild(css);
 function fill(id) {
   const P = D.getElementById(id); if (!P) return; let row = P.querySelector(':scope > .xh-nav');
   if (!row) { row = D.createElement('div'); row.className = 'xh-nav'; if (id === 'xhSheet') { const hr = P.querySelector('.xh-hr'); hr ? hr.after(row) : P.prepend(row); } else P.appendChild(row);
-    row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); b.blur(); XX.hud.go(b.dataset.go); }); }
+    row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); b.blur(); if (b.dataset.go === 'hush') { if (XX.hush) { XX.hush.set(!XX.hush.on); fill(id); XX.ui.toast(XX.hush.on ? '收斂氣息：身上的靈光與法陣收起來了。' : '氣息外放：身上的靈光與法陣回來了。'); } return; } XX.hud.go(b.dataset.go); }); }
   XX.hud.qmVis();
-  const html = ROWS[id].filter(([k, , when]) => (!when || when()) && (k === 'equip' || XX.hud.qmShown(k))).map(([k, t]) => '<button type="button" class="xh-btn" data-go="' + k + '">' + svg(k) + '<span>' + t + '</span></button>').join('');
+  const html = ROWS[id].filter(([k, , when]) => (!when || when()) && (k === 'equip' || k === 'hush' || XX.hud.qmShown(k))).map(([k, t]) => '<button type="button" class="xh-btn" data-go="' + k + '">' + svg(k) + '<span>' + (k === 'hush' && XX.hush && XX.hush.on ? '收斂中' : t) + '</span></button>').join('');
   if (row.innerHTML !== html) row.innerHTML = html;
 }
 setInterval(() => { for (const id in ROWS) { const P = D.getElementById(id); if (P && P.classList.contains('on')) fill(id); } }, 200);

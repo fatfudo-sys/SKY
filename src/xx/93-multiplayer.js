@@ -159,6 +159,7 @@ function addOrUpdatePeer(data) {
   if (!data || !data.id || data.id === MP.id) return null;
   if (data.look != null) data.look = XX.hero && XX.hero.fixPeerLook ? XX.hero.fixPeerLook(data.look) : '';      // 別人送來的外觀先過同一道檢查
   let pr = MP.peers.get(data.id);
+  if (pr && typeof data.av === 'string') pr.av = data.av;
   const ES = XX.enemySys;
   if (!pr) {
     let fig = null;
@@ -180,7 +181,7 @@ function addOrUpdatePeer(data) {
       const pid = data.id;
       tag.addEventListener('click', e => {
         e.stopPropagation();
-        try { if (XX.social && XX.social.inspectPeer) XX.social.inspectPeer(pid); } catch (err) { /* */ }
+        try { if (XX.peerAct) XX.peerAct.open(pid); else if (XX.social && XX.social.inspectPeer) XX.social.inspectPeer(pid); } catch (err) { /* */ }
       });
       layer.appendChild(tag);
     }
@@ -199,6 +200,7 @@ function addOrUpdatePeer(data) {
       fig, tag
     };
     MP.peers.set(data.id, pr);
+    if (typeof data.av === 'string') pr.av = data.av;
   } else {
     if (data.name) pr.name = data.name;
     pr.seen = performance.now(); pr.placed = true;
@@ -298,6 +300,7 @@ function pose(pr, anim, wind, act, rec, fire) {
 }
 function peerFx(m) {
   const pr = MP.peers.get(m.id), F = XX.fx; if (!pr || !F || !samePlace(pr) || XX.state !== 'play') return;
+  XX.emit('mpPeerFx', m, pr);
   if (Math.hypot(pr.x - B().x, pr.z - B().z) > 90) return;
   const yaw = +m.yaw || pr.yaw;
   if (m.kind === 'swing') {
@@ -478,12 +481,13 @@ function onMsg(msg) {
   switch (msg.t) {
     case 'welcome':
       if (msg.serverTs && XX.aura && XX.aura.setServerTime) XX.aura.setServerTime(msg.serverTs);
-      clearPeers();
+      clearPeers(); XX.emit('mpWelcome');
       if (Array.isArray(msg.peers)) for (const p of msg.peers) { const pr = addOrUpdatePeer(p); if (pr && (p.x || p.z)) addOrUpdatePeer(p); }
       syncBtn(); if (panelOpen) renderPanel();
       break;
     case 'join': if (msg.p) { addOrUpdatePeer(msg.p); pushChat({ sys: true, text: (msg.p.name || msg.p.id) + ' 踏入了此地。' }); XX.emit('mpPeerJoin', msg.p); syncBtn(); sendPos(true); } break;
     case 'pos': if (msg.p) { if (!MP.peers.has(msg.p.id)) { addOrUpdatePeer(msg.p); syncBtn(); } addOrUpdatePeer(msg.p); } break;
+    case 'look': { const pr = MP.peers.get(msg.id); if (pr && typeof msg.v === 'string') pr.av = msg.v.slice(0, 3000); break; }
     case 'leave': removePeer(msg.id); pushChat({ sys: true, text: (msg.name || msg.id) + ' 離開了此地。' }); XX.emit('mpPeerLeave', msg); syncBtn(); break;
     case 'chat': pushChat({ name: msg.name || msg.id, id: msg.id, text: msg.text, self: msg.id === MP.id }); if (!panelOpen && msg.id !== MP.id && !XX.touchUI) toast('[' + (msg.name || msg.id) + '] ' + msg.text); break;
     case 'fx': peerFx(msg); break;

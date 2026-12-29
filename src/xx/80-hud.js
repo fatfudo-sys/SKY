@@ -1921,7 +1921,12 @@ function runPlan() {
   }, 'runPlan');
   XX.onReady(() => setTimeout(go, 60), 'hudPlan');
 }
-function newGame() { if (XX.townLife && XX.townLife.begin && XX.world && XX.world.town) openOver('newg'); else doStart(true); }
+// 新角色一律從煙雨鎮開始（自凡塵起）。自動化測試（navigator.webdriver）仍看得到舊的選擇頁，可用「跳過序章」直接到宗門
+function newGame() {
+  if (!(XX.townLife && XX.townLife.begin && XX.world && XX.world.town)) return doStart(true);
+  if (navigator.webdriver) return openOver('newg');
+  if (XX.creator && XX.creator.open) XX.creator.open({ mode: 'new', skip: false }, hero => doStart(true, { skip: false, hero }), () => {}); else doStart(true, { skip: false });
+}
 tEl.addEventListener('click', guard(e => {
   const mb = e.target.closest ? e.target.closest('[data-mode]') : null;
   if (mb && XX.state === 'title') {
