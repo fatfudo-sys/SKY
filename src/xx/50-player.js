@@ -218,7 +218,7 @@ function meditate(on) {
   if (on) {
     if (XX.state !== 'play' || PL.dead || !XX.canMove() || P.air || P.fly || P.swim || P.onRaft || P.atk > 0 || P.dodge > 0) { XX.ui.toast('此刻無法打坐'); return false; }
     MED.on = true; MED.t = 0; P.vx = P.vz = 0;
-    lotusBurst(P.x, P.y + .04, P.z, 1.7, .9, .8);
+    if (!(XX.hush && XX.hush.on)) lotusBurst(P.x, P.y + .04, P.z, 1.7, .9, .8);
   } else MED.on = false;
   PL.meditating = MED.on;
   XX.emit('meditate', MED.on);
@@ -715,7 +715,7 @@ function fxTick(dt) {
   if (P.dodge > 0) { FX.ghostT += dt; if (FX.ghostT >= T.ghostGap) { FX.ghostT = 0; FX.ghostReq = 1; } }
   for (const b of FX.bursts) if (b.on) { b.t += dt; if (b.t >= b.life) b.on = false; }
   // meditation motes rising from the lotus
-  if (MED.on && rnd() < dt * 9 * qScale()) { const a = rnd() * TAU, r = .3 + rnd() * .9; sparkle(P.x + Math.cos(a) * r, P.y + .05, P.z + Math.sin(a) * r, 0, .35 + rnd() * .5, 0, rnd() < .5 ? T.colA : rnd() < .6 ? T.colB : T.colC, .02 + rnd() * .025, 1.2 + rnd(), -.15); }
+  if (MED.on && !(XX.hush && XX.hush.on) && rnd() < dt * 9 * qScale()) { const a = rnd() * TAU, r = .3 + rnd() * .9; sparkle(P.x + Math.cos(a) * r, P.y + .05, P.z + Math.sin(a) * r, 0, .35 + rnd() * .5, 0, rnd() < .5 ? T.colA : rnd() < .6 ? T.colB : T.colC, .02 + rnd() * .025, 1.2 + rnd(), -.15); }
 }
 const FXVS = `layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec4 aC;layout(location=3) in float aK;
 out vec2 vUV;out vec4 vC;out float vK;void main(){vUV=aUV;vC=aC;vK=aK;gl_Position=uVP*vec4(aP,1.);}`;
@@ -758,7 +758,7 @@ function buildFx() {
   let rx = -dz, rz = dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
   VW.rx = rx; VW.ry = 0; VW.rz = rz; VW.ux = -rz * dy; VW.uy = rz * dx - rx * dz; VW.uz = rx * dy; VW.dx = dx; VW.dy = dy; VW.dz = dz;
   const t = time, q = qScale(), px = P.x, py = P.y + FX.hover, pz = P.z;
-  const vis = !P.swim && XX.state !== 'title';
+  const vis = !P.swim && XX.state !== 'title' && !(XX.hush && XX.hush.on);      // 收斂氣息：不畫身上的蓮台、靈光與飄花
   // lotus at the feet (idle / meditation)
   if (FX.lotusK > .01 && vis) {
     const gy = P.y + .05, r = lerp(.95, 1.55, MED.w) * (1 + Math.sin(t * 1.3) * .02);
@@ -810,7 +810,7 @@ function buildFx() {
     }
   }
   // trailing ribbons (dash / flight)
-  if (ribN > 1) {
+  if (ribN > 1 && !(XX.hush && XX.hush.on)) {
     const now = XX.time, life = T.ribbonLife;
     for (let k = 0; k < 2; k++) {
       const A = RIBS[k], col = k ? T.colB : T.colA;

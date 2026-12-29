@@ -695,6 +695,10 @@ export class WorldRoom {
     server.serializeAttachment(meta);
 
     const peers = this.getPeers().filter(p => p.id !== id);
+    if (peers.length) {                                   // 已在線的人的造型
+      const avs = await this.ctx.storage.get(peers.slice(0, 128).map(p => 'av:' + p.id));
+      for (const p of peers) { const v = avs.get('av:' + p.id); if (v) p.av = v; }
+    }
     server.send(JSON.stringify({ t: 'welcome', self: meta, peers, zones: this.zones(), serverTs: now, auraEpoch: Math.floor(now / 300000) }));
     this.broadcast({ t: 'join', p: meta }, id);
 
@@ -749,6 +753,14 @@ export class WorldRoom {
       ws.serializeAttachment(a);
       const { hz, ...pub } = a;
       this.broadcast({ t: 'pos', p: pub }, a.id);
+      return;
+    }
+
+    if (msg.t === 'look') {                        // 本人的造型與兵器：記住（後來的人在 welcome 裡拿到），轉給其他人
+      if (typeof msg.v !== 'string' || msg.v.length > 3000) return;
+      // 連線附掛資料上限只有 2 KB，造型放在 storage
+      await this.ctx.storage.put('av:' + a.id, msg.v);
+      this.broadcast({ t: 'look', id: a.id, v: msg.v }, a.id);
       return;
     }
 
