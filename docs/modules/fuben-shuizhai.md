@@ -341,3 +341,13 @@ B2→B3w、B2→B3e、B2→B4（第二道水柵 `gate2`，B3w 與 B3e 都清了�
 ### 還沒做（三個人的份）
 
 絞盤、大弩、銅鑼、高蘆葦只有樣子沒有作用；漁寮沒有薑湯；沒有船工、老槳頭、冬衣包的身子、鐵鍊；過場的句子、任務列指路、自動；五種水匪與三個首領的招；「河上趕水賊」。
+
+## 首領與河上（99-sx-fb-b3-*.js，做好了）
+
+- `b3-0-bodies` szEr、szTou、szLad、szJiao、szTail。`b3-1-kit` 聲音、鏡頭、鐵鍊／木板縫／冬衣包／箱子（`XX.szBoss`）。
+- `b3-2-men` 二當家、頭目。`b3-3-jiao` 黑蛟、護冬衣、收尾三句話（說完才 `MD.announce`，再六秒出帶回來的）。
+- `b3-4-river` 河上趕水賊：小地城 `bianhe`（存檔 `fb_bianhe`、`szRiver`），門前面板多一個選項。
+- 數字都在 `XX.szBoss.tune`、`XX.szBoss.river.tune`。血量另由底座照實打秒數校。
+- 主角只用平常攻擊量到的時間（功力 30）：二當家約 100 秒、頭目約 170 秒、黑蛟 165–250 秒。
+- 小嘍囉 `sz_knife`／`sz_hook`／`sz_big` 是規矩那一份的；河上用 `hpK` 打薄，換了他們的血量要重看得分。
+- 測試：`node tools/test-shuizhai-boss.mjs [--only er,tou,jiao,end,redo,river,look] [--shots DIR]`
