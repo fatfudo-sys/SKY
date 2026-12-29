@@ -21,11 +21,11 @@ FI.build = function* (s) {
   for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const q = s.cv.at(x0 + i + .5, z0 + j + .5); D[j * N + i] = q.d; H[j * N + i] = q.h; } if (!(j & 7)) yield; }
   for (const b of s.blocks) if (typeof b[2] === 'number' && b[2] > .7) { const r = b[2] * .85; for (let j = Math.floor(b[1] - r - z0); j <= b[1] + r - z0; j++) for (let i = Math.floor(b[0] - r - x0); i <= b[0] + r - x0; i++) if (i >= 0 && j >= 0 && i < N && j < N && hyp(i + .5 + x0 - b[0], j + .5 + z0 - b[1]) < r) D[j * N + i] = Math.max(D[j * N + i], .7); }
   const dAt = (x, z) => { x = clamp(x - .5, 0, N - 1.001); z = clamp(z - .5, 0, N - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i; return lerp(lerp(D[k], D[k + 1], u), lerp(D[k + N], D[k + N + 1], u), v); };
-  s.fires = [];
+  s.fires = []; const open = !!(s.fl.fire && s.fl.fire.open);
   for (const l of L) {
     const lx = l.x + N / 2, lz = l.z + N / 2, gy = s.cv.at(l.x + s.x, l.z + s.z).h, y = gy + (l.y == null ? 1.35 : l.y), R = l.R || 16, i0 = Math.max(0, Math.floor(lx - R)), j0 = Math.max(0, Math.floor(lz - R)), w = Math.min(N, Math.ceil(lx + R)) - i0, h = Math.min(N, Math.ceil(lz + R)) - j0, A = new Float32Array(w * h * 4);
     for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) {
-      const cx = i0 + i + .5, cz = j0 + j + .5, dx = lx - cx, dz = lz - cz, d = hyp(dx, dz); if (d >= R || D[(j0 + j) * N + i0 + i] > 5) continue; let v = 1; const n = Math.ceil(d / .7), e = Math.min(2.6, 1 + Math.max(0, D[(j0 + j) * N + i0 + i]) + .8) / Math.max(d, .1);
+      const cx = i0 + i + .5, cz = j0 + j + .5, dx = lx - cx, dz = lz - cz, d = hyp(dx, dz); if (d >= R || D[(j0 + j) * N + i0 + i] > 5) continue; let v = 1; const n = Math.ceil(d / .7), e = open ? 2 : Math.min(2.6, 1 + Math.max(0, D[(j0 + j) * N + i0 + i]) + .8) / Math.max(d, .1);      // fire.open：露天的樓層，隔著水也照得過去
       for (let q = 1; q < n && v > .02; q++) { const f = q / n; if (f < e || (1 - f) * d < 1) continue; v *= 1 - .8 * sst(-.25, .9, dAt(cx + dx * f, cz + dz * f)); }
       const g = 1 - d * d / (R * R), W = (l.k || 1) * v * g * g / (1 + d * d / S0), o = (j * w + i) * 4, u = 1 / (d + 1); A[o] = W * dx * u; A[o + 1] = W * dz * u; A[o + 2] = W; A[o + 3] = W * (y - s.y); } if (!(j & 7)) yield; }
     const halo = null; s.fires.push({ d: l, id: l.id, x: l.x + s.x, y, z: l.z + s.z, i0, j0, w, h, A, k: 0, goal: 0, sp: 1, halo });
