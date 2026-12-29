@@ -154,7 +154,7 @@ function endingTick(dt, T) {
   if (E.t >= E.next && !B.saying()) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; B.say(n, t, sec); E.next = E.t + sec + .7; if (E.i === 3) B.sfx('win', null); } else { T.keep.said = 1; MD.note(); E = null; MD.announce(); } }
 }
 XX.on('enemyKilled', e => {
-  if (!e || !e.md || e.type !== 'sz_jiao') return; const T = MD.run, s = MD.live; if (e.J) e.J.bound = 0; e.szLie = 0; if (TL && TL.e) ES.remove(TL.e); TL = null; shipBale(true); FL = null; B.sfx('low', e.x, e.z, 1.4); B.sfx('splash', e.x, e.z, 1.4); B.shake(.4, e.x, e.z); B.splash(e.x, s.y - 1.2, e.z, 3); if (XX.cam) XX.cam.least = 0;
+  if (!e || !e.md || e.type !== 'sz_jiao') return; const T = MD.run, s = MD.live; if (e.J) e.J.bound = 0; e.szLie = 0; if (TL && TL.e) ES.remove(TL.e); TL = null; shipBale(true); FL = null; { const box = document.getElementById('xhToasts'); if (box) box.textContent = ''; }      /* 打法的小提示不壓在收尾的話上 */ B.sfx('low', e.x, e.z, 1.4); B.sfx('splash', e.x, e.z, 1.4); B.shake(.4, e.x, e.z); B.splash(e.x, s.y - 1.2, e.z, 3); if (XX.cam) XX.cam.least = 0;
   let dx = P.x - e.x, dz = P.z - e.z; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; const jx = e.x, jz = e.z, cam = k => [P.x + dx * k - dz * 2.4, s.y + 3.0 + k * .2, P.z + dz * k + dx * 2.4];
   B.film.start({ from: cam(4.5), to: cam(8.5), look: [(jx + P.x) / 2, s.y + .8, (jz + P.z) / 2 + 3], sec: 7 });
 });
