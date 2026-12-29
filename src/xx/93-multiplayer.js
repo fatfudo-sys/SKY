@@ -463,7 +463,7 @@ function openWs() {
     sendPos(true); uploadSave(true);
     const q = MP.gmQueue; MP.gmQueue = [];
     for (const cmd of q) XX.emit('mpMessage', { t: 'gmcmd', cmd });
-    if (first && MP.defaultPw) setTimeout(() => { toast('你的密碼還是預設的 0000，任何人都能登入。請從左上角「選單」→「連線」更改密碼。'); }, 4000);
+    if (first && MP.defaultPw) setTimeout(() => { toast('你的密碼還是預設的 0000，任何人都能登入。請從左上角「選單」→「社交」→「連線」更改密碼。'); }, 4000);
   };
   ws.onmessage = ev => { if (!live()) return; let m = null; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && m.t) { try { onMsg(m); } catch (e) { XX.logErr('mp.msg.' + m.t, e); } } };
   ws.onclose = () => {
@@ -651,7 +651,7 @@ function ensurePanel() {
   panelEl = document.createElement('div');
   panelEl.id = 'xxMpPanel';
   panelEl.innerHTML =
-    '<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></div>' +
+    '<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><span><button class="mp-btn" id="xxMpSocial" style="padding:2px 8px">社交</button> <button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></span></div>' +
     '<div class="mp-bd">' +
       '<input id="xxMpUrl" placeholder="Worker 網址 (https://yunmeng-mp.xxx.workers.dev)">' +
       '<div class="mp-row"><input id="xxMpName" placeholder="唯一道號 / ID (2~16字)"><input id="xxMpRoom" placeholder="頻道" style="max-width:96px"></div>' +
@@ -669,6 +669,7 @@ function ensurePanel() {
   document.body.appendChild(panelEl);
 
   panelEl.querySelector('#xxMpClose').addEventListener('click', closePanel);
+  panelEl.querySelector('#xxMpSocial').addEventListener('click', () => { closePanel(); if (XX.social && XX.social.open) XX.social.open(); });
   panelEl.querySelector('#xxMpConn').addEventListener('click', () => {
     panelConnect({
       password: panelEl.querySelector('#xxMpPw').value,

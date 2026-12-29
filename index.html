@@ -54242,6 +54242,7 @@ body.xh-modal #xh{opacity:0}
 #xhMenuBadge.dot::after{content:'';position:absolute;right:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e8604a;box-shadow:0 0 6px #ff9a80}
 #xhQuickMenu{display:none;pointer-events:auto;margin-top:6px;width:274px;padding:10px;border-radius:10px;background:rgba(18,14,10,.94);border:1px solid rgba(201,163,82,.65);box-shadow:0 14px 36px rgba(0,0,0,.62);backdrop-filter:blur(6px)}
 #xhQuickMenu.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#xhQuickMenu button.qm-hide,#xtMenu #xhQuickMenu>button.qm-hide:not(.xt-x){display:none!important}
 #xhQuickMenu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border-radius:7px;background:rgba(255,244,218,.07);border:1px solid rgba(201,163,82,.35);color:#f6efe0;font:600 12px/1.2 ${SERIF};cursor:pointer;transition:background .15s,border-color .15s}
 #xhQuickMenu button:hover{background:rgba(178,58,44,.75);border-color:#ecd391}
 #xhQuickMenu button[data-qm=yield]:not(#_):not(#_){grid-column:1/-1;flex-direction:row;min-height:44px;padding:4px;background:linear-gradient(180deg,rgba(150,48,36,.72),rgba(108,30,24,.72));box-shadow:inset 0 0 0 1px rgba(240,200,160,.6)}#xhQuickMenu button[data-qm=yield]:not(#_) :is(b,i){display:none}#xhQuickMenu button[data-qm=yield]:not(#_):not(#_) span{font-size:14.5px;letter-spacing:.14em;color:#fff1dc}
@@ -55275,21 +55276,21 @@ const QM_ITEMS=[
 ['sheet','人','角色','B',()=>openModal('sheet')],
 ['bag','囊','行囊','I',()=>openBag()],
 ['map','圖','輿圖','M',()=>openModal('map')],
-['craft','丹','煉丹','L',()=>{if(XX.craft&&XX.craft.open)XX.craft.open('alchemy');}],
-['forge','器','煉器','U',()=>{if(XX.craft&&XX.craft.open)XX.craft.open('forging');}],
-['fuse','合','三合升品','',()=>{if(XX.fuseUi)XX.fuseUi.open();}],
-['farm','田','靈田','G',()=>{if(XX.farm&&XX.farm.open)XX.farm.open();}],
+['craft','丹','煉丹','L',()=>{stove(()=>XX.craft&&XX.craft.open&&XX.craft.open('alchemy'));}],
+['forge','器','煉器','U',()=>{stove(()=>XX.craft&&XX.craft.open&&XX.craft.open('forging'));}],
+['fuse','合','三合升品','',()=>{stove(()=>XX.fuseUi&&XX.fuseUi.open());}],
+['farm','田','靈田','G',()=>{if(XX.home&&XX.home.isHome()){if(XX.farm&&XX.farm.open)XX.farm.open();}else uiToast('靈田在洞府裡打理。');}],
 ['social','社','社交','O',()=>{if(XX.social&&XX.social.open)XX.social.open();}],
 ['mp','連','連線','',()=>{if(XX.mp&&XX.mp.open)XX.mp.open();}],
 ['go','往','前往任務','H',()=>{if(XX.auto&&XX.auto.questWalk)XX.auto.questWalk();}],
 ['auto','自','自動','2',()=>{if(XX.auto&&XX.auto.toggle)XX.auto.toggle();}],
-['saga','務','任務錄','Y',()=>{if(XX.saga&&XX.saga.open)XX.saga.open();}],
+['saga','務','任務','Y',()=>{if(XX.saga&&XX.saga.open)XX.saga.open();}],
 ['qz','州','青州','N',()=>{if(XX.ch2World&&XX.ch2World.openMap)XX.ch2World.openMap();else openModal('map');}],
 ['boat','舟','飛舟','',()=>{if(XX.boat&&XX.boat.have)XX.boat.openPanel('view');}],
 ['callBoat','召','召舟','T',()=>{if(XX.boat)XX.boat.call();}],
 ['love','緣','情緣譜','',()=>{if(XX.daolv&&XX.daolv.open)XX.daolv.open();}],
 ['tower','塔','修練塔','',()=>{if(XX.tower&&XX.tower.open)XX.tower.open();}],
-['core','核','妖核','',()=>{if(XX.yaohe&&XX.yaohe.open)XX.yaohe.open();}],
+['core','核','妖核','',()=>{stove(()=>XX.yaohe&&XX.yaohe.open&&XX.yaohe.open());}],
 ['home','家','佈置','',()=>{if(XX.home)XX.home.place.open();}],
 ['house','府','洞府','',()=>{if(XX.home)XX.home.panel.open('house');}],
 ['beast','獸','靈獸冊','',()=>{if(XX.home&&XX.home.beast&&XX.home.beast.open)XX.home.beast.open();}],
@@ -55320,11 +55321,7 @@ qmInfo.innerHTML='<div class="r"><span>' + esc(znEl.textContent)+ '</span><span>
 g;
 }catch(e){}
 }
-function setQuickMenu(on){
-const show=!!on&&(XX.state==='play'||XX.state==='paused');
-clearInterval(qmInfoTimer);
-if(show){qmEl.classList.add('on');qmInfoRefresh();qmInfoTimer=setInterval(qmInfoRefresh,1000);}
-{const b=QM_BTNS.yield,on=duelLive(),p=on&&practising();b.style.display=on?'':'none';if(on&&!p)b.dataset.arm='1';else delete b.dataset.arm;$('span',b).textContent=p?'結束練習':'認輸';}
+function qmVis(){
 if(QM_BTNS.home)QM_BTNS.home.style.display=XX.home&&XX.home.isHome()?'':'none';
 if(QM_BTNS.house)QM_BTNS.house.style.display=XX.home&&XX.home.isHome()&&XX.home.panel&&XX.home.panel.get('house')?'':'none';
 if(QM_BTNS.goHome)QM_BTNS.goHome.style.display=XX.home&&XX.home.canGoHome&&XX.home.canGoHome()?'':'none';
@@ -55332,18 +55329,30 @@ for(const k of['boat','callBoat'])if(QM_BTNS[k])QM_BTNS[k].style.display=XX.boat
 if(QM_BTNS.beast)QM_BTNS.beast.style.display=XX.home&&XX.home.beast&&XX.home.beast.known&&XX.home.beast.known()?'':'none';
 if(QM_BTNS.love)QM_BTNS.love.style.display=!XX.romance||XX.romance.heroOk()?'':'none';
 if(QM_BTNS.gm)QM_BTNS.gm.style.display=XX.gm&&XX.gm.is()?'':'none';
+}
+const QM_HIDE=['book','craft','forge','fuse','farm','mp','go','auto','qz','boat','callBoat','love','tower','core','house','goHome'];
+const atStove=()=>{try{if(XX.home&&XX.home.isHome())return true;if(XX.craft&&XX.craft.isOpen&&XX.craft.isOpen())return true;if(XX.craftPlaces&&XX.craftPlaces.at())return true;const g=XX.dan&&XX.dan.venues&&XX.dan.venues.guild;if(g&&!(XX.interior&&XX.interior.active)&&Math.hypot(PL.x - g.x,PL.z - g.z)<12)return true;const c=XX.playerFx&&XX.playerFx.currentInteractable&&XX.playerFx.currentInteractable();return !!(c&&/爐|鍛|煉器|煉丹/.test(c.label||''));}catch(e){return false;}};
+function stove(fn){if(atStove())fn();else uiToast('要到丹房、煉器坊的爐前，或回洞府才能做。');}
+function qmFit(on){qmEl.style.maxHeight='';qmEl.style.overflowY='';if(!on||D.body.classList.contains('touch'))return;const r=qmEl.getBoundingClientRect(),k=r.height /(qmEl.offsetHeight||1)||1,room=(innerHeight - r.top - 10)/ k;if(qmEl.offsetHeight>room){qmEl.style.maxHeight=Math.max(160,room)+ 'px';qmEl.style.overflowY='auto';}}
+function setQuickMenu(on){
+const show=!!on&&(XX.state==='play'||XX.state==='paused');
+clearInterval(qmInfoTimer);
+if(show){qmEl.classList.add('on');qmInfoRefresh();qmInfoTimer=setInterval(qmInfoRefresh,1000);}
+{const b=QM_BTNS.yield,on=duelLive(),p=on&&practising();b.style.display=on?'':'none';if(on&&!p)b.dataset.arm='1';else delete b.dataset.arm;$('span',b).textContent=p?'結束練習':'認輸';}
+qmVis();
 if(show){try{if(D.pointerLockElement&&D.exitPointerLock)D.exitPointerLock();}catch(e){}}
-qmEl.classList.toggle('on',show);D.body.classList.toggle('xh-menu',show);
+qmEl.classList.toggle('on',show);D.body.classList.toggle('xh-menu',show);qmFit(show);
 if(qmBadge)qmBadge.textContent=show?'收合 ▴':'選單 ▾';
 }
 for(const[id,ch,lbl,key,fn]of QM_ITEMS){
 const b=h('button',null,'<b>' + esc(ch)+ '</b><span>' + esc(lbl)+ '</span>' +(key?'<i>' + esc(key)+ '</i>':''),qmEl);
-b.type='button';b.dataset.qm=id;
+b.type='button';b.dataset.qm=id;if(QM_HIDE.includes(id))b.classList.add('qm-hide');
 onTap(b,()=>{if(b.dataset.arm){delete b.dataset.arm;$('span',b).textContent='確定認輸？';return;}setQuickMenu(false);fn();},'qm.' + id);
 QM_BTNS[id]=b;
 }
 shield(pfCard);shield(qmEl);
-onTap(pfCard,()=>setQuickMenu(!qmEl.classList.contains('on')),'pfToggle');
+onTap(pfCard,e=>{if(e&&e.target&&pf.nm&&pf.nm.contains(e.target)&&!D.body.classList.contains('touch')){setQuickMenu(false);openModal('sheet');return;}setQuickMenu(!qmEl.classList.contains('on'));},'pfToggle');
+if(pf.nm){pf.nm.classList.add('nm-go');pf.nm.title='角色';}
 pfCard.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setQuickMenu(!qmEl.classList.contains('on'));}});
 D.addEventListener('pointerdown',e=>{
 if(!qmEl.classList.contains('on'))return;
@@ -55360,12 +55369,13 @@ try{dotSocial=!!(XX.social&&XX.social.inbox&&XX.social.inbox().length>0);}catch(
 BTN.book.classList.toggle('dot',dotBook);
 BTN.sheet.classList.toggle('dot',dotSheet);
 if(QM_BTNS.book)QM_BTNS.book.classList.toggle('dot',dotBook);
-if(QM_BTNS.sheet)QM_BTNS.sheet.classList.toggle('dot',dotSheet);
+if(QM_BTNS.sheet)QM_BTNS.sheet.classList.toggle('dot',dotSheet||dotBook);
 if(QM_BTNS.social)QM_BTNS.social.classList.toggle('dot',dotSocial);
 if(QM_BTNS.mp){
 const ms=XX.mp&&XX.mp.state?XX.mp.state():null;
 const sp=$('span',QM_BTNS.mp);
 if(sp&&ms)sp.textContent=ms.status==='online'?('在線 ' +(ms.peerCount + 1)):'連線';
+if(QM_BTNS.social&&ms)$('span',QM_BTNS.social).textContent=ms.status==='online'?('社交・' +(ms.peerCount + 1)):'社交';
 }
 const dotFuse=!!(XX.fuseUi&&XX.fuseUi.dot());if(QM_BTNS.fuse)QM_BTNS.fuse.classList.toggle('dot',dotFuse);
 if(qmBadge)qmBadge.classList.toggle('dot',dotBook||dotSheet||dotSocial||dotFuse);
@@ -55567,6 +55577,7 @@ try{p.open&&p.open();}catch(e){XX.logErr('hud.open.' + name,e);}
 p.el.classList.add('on');mEl.classList.add('on');D.body.classList.add('xh-modal');
 if(XX.state==='play')XX.setState('paused');
 if(name==='book'||name==='sheet')hintFlag.book=true;
+XX.emit('hudModal',name);
 return true;
 }
 function closeModal(keepState){
@@ -56534,6 +56545,11 @@ addEventListener('keydown',e=>{
 if(e.code==='Escape'&&qmEl&&qmEl.classList.contains('on')){setQuickMenu(false);}
 });
 XX.hud={noKeys,prof:PROF,tune:TUNE,settings:SET,hints:HINTS,start:doStart,setQuickMenu,questWalk:updTown,seg:mkSeg,segSync:syncSegs,refresh(){pc.lv=-1;pc.hp=-1;pc.mp=-1;pc.exp=-1;for(const s of SL)s.id=undefined;if(M.cur==='book')bookRefresh();if(M.cur==='sheet')renderSheet();},rebuildMap:buildMapLayer,float:{get live(){return ftLive;}}};
+XX.hud.stove=stove;XX.hud.atStove=atStove;
+XX.hud.qm=id=>{const b=QM_BTNS[id];if(b)b.click();};
+XX.hud.qmVis=()=>{try{qmVis();}catch(e){}};
+XX.hud.qmShown=id=>!!QM_BTNS[id]&&QM_BTNS[id].style.display !=='none'&&(id !=='qz'||!!(XX.ch2World&&XX.ch2World.openMap))&&(id !=='tower'||!!XX.tower);
+XX.hud.go=id=>{if(id==='equip'){closeModal();if(XX.equipUi)XX.equipUi.open();else openBag();return;}closeModal();XX.hud.qm(id);};
 D.body.dataset.xs='title';
 XX.setState('title');
 if(XX.state==='title'){showTitle();runPlan();}
@@ -58780,7 +58796,7 @@ mo.takeRecords();
 const HT={
 move:'推 {@ls} 移動，輕推慢走、推到底奔跑；{@rs} 轉動視角，{zoom} 切換鏡頭遠近。',jump:'{jump} 跳躍，空中再按一次可二段跳。',talk:'靠近人物或物件時按 {interact} 交談、查看。',atk:'{attack} 施展普攻三連，命中可回復內息。',
 skill:'{melee} 近戰技、{ranged} 遠程技、{buff} 增益技，留意冷卻與消耗。',dodge:'敵人蓄力時按 {dodge} 閃避，瞬步期間免疫傷害。',lock:'按 {lock} 鎖定目標，再按解除；鎖定時輕彈 {@rs} 切換目標。',
-fly:'二段跳後再按一次 {jump} 御劍飛行；按住升空、{descend} 下降，輕點收劍。飛行會消耗內息。',book:'升級可得屬性點與技能點：按 {quick} 開啟快捷選單，在「技能書」修習功法、「角色」分配六維。'
+fly:'二段跳後再按一次 {jump} 御劍飛行；按住升空、{descend} 下降，輕點收劍。飛行會消耗內息。',book:'升級可得屬性點與技能點：按 {quick} 開啟快捷選單，在「角色」裡的「技能書」修習功法、「角色」分配六維。'
 };
 for(const h of XX.hud.hints||[])if(HT[h.id]){const o=h.d;h.d=()=>(on?fmt(HT[h.id]):o());}
 function hintAgain(){const e=$('#xhHint .bd');if(!e)return;const t=$('b',e),h=t&&(XX.hud.hints||[]).find(q=>q.t===t.textContent);if(h)e.innerHTML='<b>' + esc(h.t)+ '</b>' + h.d()+ '<br><button type="button" class="sk">不再提示</button>';}
@@ -62600,7 +62616,7 @@ el.addEventListener('click',e=>{
 const t=e.target.closest?e.target.closest('[data-a]'):null;if(!t||t.disabled)return;const a=t.dataset.a,v=t.dataset.v;if(t.blur)t.blur();
 if(a==='item')pick(v,true);else if(a==='cat')setCat(v);else if(a==='close')close();else if(a==='page'){if(v==='gear')toGear();}
 else if(a==='sort'){SV.by=v;save();render();$.gr.scrollTop=0;}else if(a==='down')el.classList.remove('up');
-else if(a==='am'){const m=maxUse(sel);amt=v==='max'?m:Math.max(1,Math.min(m,amt + +v));card();}else if(a==='vk'){vk=v||null;card();}else if(a==='fuse'){const id=sel,k=vk;close();XX.fuseUi.open({id,k,act:v,back:()=>openPage(TL.has(id)?id:null)});}else if(a==='use')doUse();
+else if(a==='am'){const m=maxUse(sel);amt=v==='max'?m:Math.max(1,Math.min(m,amt + +v));card();}else if(a==='vk'){vk=v||null;card();}else if(a==='fuse'){if(!XX.hud.atStove())return void XX.hud.stove(()=>0);const id=sel,k=vk;close();XX.fuseUi.open({id,k,act:v,back:()=>openPage(TL.has(id)?id:null)});}else if(a==='use')doUse();
 });
 return el;
 }
@@ -63121,15 +63137,15 @@ function act(v){
 try{
 if(v==='refine'){
 const id=sel&&sel.slot?equippedId(sel.slot):sel&&sel.id;
-if(id&&XX.craft&&XX.craft.open){close();XX.craft.open('enhance',id);}
+if(id&&XX.craft&&XX.craft.open)XX.hud.stove(()=>{close();XX.craft.open('enhance',id);});
 return;
 }
 if(v==='core'){
 const id=sel&&sel.slot?equippedId(sel.slot):sel&&sel.id;
-if(id&&XX.yaohe){close();XX.yaohe.open(id);}
+if(id&&XX.yaohe)XX.hud.stove(()=>{close();XX.yaohe.open(id);});
 return;
 }
-if(v==='fuse'){const id=sel&&sel.id;if(id&&XX.fuseUi){close();XX.fuseUi.open({id,back:()=>{openEq();if(TL.has(id)){sel={id};render();}}});}return;}
+if(v==='fuse'){const id=sel&&sel.id;if(id&&XX.fuseUi)XX.hud.stove(()=>{close();XX.fuseUi.open({id,back:()=>{openEq();if(TL.has(id)){sel={id};render();}}});});return;}
 if(v==='lock'){if(sel&&sel.id)msg=XX.gearFuse.setLock(sel.id)?'已上鎖：不會被合掉、拆掉、賣掉。':'已解鎖。';render();return;}
 if(v==='unequip'){
 let gs=sel&&sel.slot?GEAR_OF[sel.slot]:null;
@@ -71799,7 +71815,7 @@ const p=v&&v.pity;$.pity.style.display=p?'':'none';if(p)put($.pity,'<span class=
 put($.lh,'<h3>' +(def.leftName||'丹方')+ '</h3>' +(def.leftHead?def.leftHead(S):''));put($.lb,def.left(S));put($.dock,def.dock(S,v));put($.belly,def.belly?def.belly(S,v):'');
 put($.tb,def.panes.map(q=>btn('pane',q[0],q[1]+(q[3]&&q[3](S)?'<em>' + q[3](S)+ '</em>':''),{c:q[0]===S.pane?'on':''})).join(''));
 {const q=def.panes.find(x=>x[0]===S.pane),a=$.pane.querySelector('[data-keep]'),b=$.pane.querySelector('[data-keep2]'),t0=a?a.scrollTop:0,t1=b?b.scrollTop:0,same=S._pk===S.pane +(S._st?S._st.cat + S._st.star:''),h=q[2](S);$.pane.classList.toggle('st',h.includes('data-keep2'));if(put($.pane,h)){S._pk=S.pane +(S._st?S._st.cat + S._st.star:'');const c=$.pane.querySelector('[data-keep]'),d=$.pane.querySelector('[data-keep2]');if(c&&same)c.scrollTop=t0;if(d&&S._ck===S._st.sel)d.scrollTop=t1;S._ck=S._st&&S._st.sel;}}
-const w=CR.waste(T).length;put($.nav,btn('drawer','l',def.leftName||'丹方',{c:S.dw==='l'?'on':''})+ def.panes.map(q=>{const n=q[3]?q[3](S):0;return btn('drawer','r~' + q[0],q[1]+(n?'<em>' + n + '</em>':''),{c:S.dw==='r'&&S.pane===q[0]?'on':''});}).join('')+ btn('fuse','','三合',{c:'fz'}));void w;
+const w=CR.waste(T).length;put($.nav,btn('drawer','l',def.leftName||'丹方',{c:S.dw==='l'?'on':''})+ def.panes.map(q=>{const n=q[3]?q[3](S):0;return btn('drawer','r~' + q[0],q[1]+(n?'<em>' + n + '</em>':''),{c:S.dw==='r'&&S.pane===q[0]?'on':''});}).join('')+ btn('fuse','','三合',{c:'fz'})+(XX.yaohe&&XX.yaohe.open?btn('core','','妖核',{c:'fz'}):''));void w;
 if(S.res){put($.rs,resultHTML(S));more();}if(S.dl)drawDlg();if(def.after)def.after(S,v);
 }
 function more(){const g=$.rs.querySelector('.ck-rg');if(!g)return;const f=()=>g.classList.toggle('mo',g.scrollHeight - g.scrollTop - g.clientHeight>6);g.onscroll=f;f();}
@@ -71808,7 +71824,7 @@ function dlg(n,a){S.dl=[n,a];S._pick=null;if(K()&&K().isOpen())K().set({focus:n=
 function closeDlg(){if(!S.dl)return false;if(S.dl[0]==='fire'&&K()&&K().isOpen())K().set({focus:null});S.dl=null;S._pick=null;$.dlg.className='ck-dlg';put($.dlg,'');return true;}
 function act(a,v,b){
 if(def.act&&def.act(a,v,b,S))return refresh();const p=String(v).split('~'),say=r=>{if(r&&!r.ok&&r.reason)toast(r.reason);return r&&r.ok;};
-if(a==='close')return close();if(a==='fuse'){if(!XX.fuseUi)return;const q=p[0]?{id:p[0],k:p[1],act:p[2]}:{part:T==='alchemy'?'pill':'gear'};close();XX.fuseUi.open(Object.assign(q,{back:()=>S.open()}));return;}if(a==='skip'){if(flat)S._flatEnd&&S._flatEnd();else K().skip();return;}
+if(a==='close')return close();if(a==='core'){close();XX.yaohe.open();return;}if(a==='fuse'){if(!XX.fuseUi)return;const q=p[0]?{id:p[0],k:p[1],act:p[2]}:{part:T==='alchemy'?'pill':'gear'};close();XX.fuseUi.open(Object.assign(q,{back:()=>S.open()}));return;}if(a==='skip'){if(flat)S._flatEnd&&S._flatEnd();else K().skip();return;}
 if(a==='dlg')return dlg(v);if(a==='why')return dlg('why');if(a==='assist')return dlg('assist');if(a==='lv')return dlg('lv');if(a==='dlgx'){closeDlg();return;}
 if(a==='drawer'){const k=p[0];if(k==='r'){const same=S.dw==='r'&&S.pane===p[1];setPane(p[1]);drawer(same?'':'r');}else drawer(S.dw==='l'?'':'l');}else if(a==='pane')setPane(v);
 else if(a==='am')S.n=v==='min'?1:v==='max'?99:S.n + +v;else if(a==='auto'){S.ch.auto=v;S.ch.use={};}else if(a==='asset'){S.ch.assist=v;closeDlg();}
@@ -71884,7 +71900,7 @@ open(t,s){const q=typeOf(t),R=REG[q];if(!R)return was.open?was.open(t,s):false;r
 close(){for(const k in REG)REG[k].close();if(was.close)was.close();},toggle(t){const R=REG[typeOf(t)];if(!R)return was.toggle?was.toggle(t):false;return R.on?(R.close(),false):R.open(t&&typeOf(t)==='forging'?[t]:null);},
 isOpen:()=>Object.values(REG).some(r=>r.on)||!!(was.isOpen&&was.isOpen()),refresh(){for(const k in REG)REG[k].refresh();if(was.refresh)was.refresh();}
 });
-if(!XX._ckKey){XX._ckKey=1;addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))||XX.state !=='play')return;for(const t in KEYS)if(e.code===KEYS[t]){e.preventDefault();XX.craft.toggle(t);}});}
+if(!XX._ckKey){XX._ckKey=1;addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))||XX.state !=='play')return;for(const t in KEYS)if(e.code===KEYS[t]){e.preventDefault();if(XX.craft.isOpen())XX.craft.toggle(t);else XX.hud.stove(()=>XX.craft.toggle(t));}});}
 XX.craftKit={screen,register,keys:KEYS,reg:REG,live:()=>live,pic,raw,stars,pct,esc,num,btn,put,flame,slots,amount,assist,chance,bar,store,itemCard,wasteHTML,wpic,resCard,mixT,useT,DLG,snd,GN,GC,IGN,LC,small};
 
 })()}catch(e){console.error('[XX load] 93-0-craft-kit.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'93-0-craft-kit.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 93-0-craft-kit.js: '+(e&&e.stack||e))}
@@ -72554,7 +72570,7 @@ try{if(!F.pending())return;if(on){clearInterval(tm);return;}const P=typeof S !==
 },1000);
 XX.onReady(()=>{
 const L=XX.hud&&XX.hud.hints;if(!Array.isArray(L)||L.some(h=>h.id==='fuse'))return;let t=0,y=false;const ready=()=>{const w=performance.now();if(w>t){t=w + 6000;const r=U.ready();y=r.quality.length>1||r.grade.length>0;}return y;};
-L.push({id:'fuse',t:'三合升品',when:ready,d:()=>'行囊裡有三份一樣的東西了。打開選單的「三合升品」，三份能合成一份更好的。',ok:()=>{if(!sv)mem();return !!sv.seen;}});
+L.push({id:'fuse',t:'三合升品',when:ready,d:()=>'行囊裡有三份一樣的東西了。到丹房或煉器坊的爐前（或回洞府）打開「三合」，三份能合成一份更好的。',ok:()=>{if(!sv)mem();return !!sv.seen;}});
 },'fuseUi.hint');
 const CSS=`
 .ck.fuse{background:radial-gradient(90% 70% at 32% 34%,#3b2618 0,#1a100c 58%,#0d0908 100%)}
@@ -73201,7 +73217,7 @@ pushChat({sys:true,text:(first?'已連線至頻道「':'已重新連線至頻道
 sendPos(true);uploadSave(true);
 const q=MP.gmQueue;MP.gmQueue=[];
 for(const cmd of q)XX.emit('mpMessage',{t:'gmcmd',cmd});
-if(first&&MP.defaultPw)setTimeout(()=>{toast('你的密碼還是預設的 0000，任何人都能登入。請從左上角「選單」→「連線」更改密碼。');},4000);
+if(first&&MP.defaultPw)setTimeout(()=>{toast('你的密碼還是預設的 0000，任何人都能登入。請從左上角「選單」→「社交」→「連線」更改密碼。');},4000);
 };
 ws.onmessage=ev=>{if(!live())return;let m=null;try{m=JSON.parse(ev.data);}catch(e){return;}if(m&&m.t){try{onMsg(m);}catch(e){XX.logErr('mp.msg.' + m.t,e);}}};
 ws.onclose=()=>{
@@ -73370,7 +73386,7 @@ document.head.appendChild(st);
 panelEl=document.createElement('div');
 panelEl.id='xxMpPanel';
 panelEl.innerHTML=
-'<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></div>' +
+'<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><span><button class="mp-btn" id="xxMpSocial" style="padding:2px 8px">社交</button> <button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></span></div>' +
 '<div class="mp-bd">' +
 '<input id="xxMpUrl" placeholder="Worker 網址 (https://yunmeng-mp.xxx.workers.dev)">' +
 '<div class="mp-row"><input id="xxMpName" placeholder="唯一道號 / ID (2~16字)"><input id="xxMpRoom" placeholder="頻道" style="max-width:96px"></div>' +
@@ -73387,6 +73403,7 @@ panelEl.innerHTML=
 '</div>';
 document.body.appendChild(panelEl);
 panelEl.querySelector('#xxMpClose').addEventListener('click',closePanel);
+panelEl.querySelector('#xxMpSocial').addEventListener('click',()=>{closePanel();if(XX.social&&XX.social.open)XX.social.open();});
 panelEl.querySelector('#xxMpConn').addEventListener('click',()=>{
 panelConnect({
 password:panelEl.querySelector('#xxMpPw').value,
@@ -75166,10 +75183,11 @@ bodyHtml=
 ).join(''):'<div style="opacity:.7;padding:8px">信箱目前空空如也。</div>');
 }
 panelEl.innerHTML=
-'<div class="sc-hdr"><b>社交與道友系統（' + modeTxt + '・' + netTxt + '）</b><button class="sc-btn" id="scClose">關閉</button></div>' +
+'<div class="sc-hdr"><b>社交與道友系統（' + modeTxt + '・' + netTxt + '）</b><span><button class="sc-btn" id="scMp">連線</button> <button class="sc-btn" id="scClose">關閉</button></span></div>' +
 '<div class="sc-tabs">' + tabs.map(([k,lb])=>'<button class="sc-tab' +(activeTab===k?' act':'')+ '" data-tab="' + k + '">' + lb + '</button>').join('')+ '</div>' +
 '<div class="sc-body">' + bodyHtml + '</div>';
 panelEl.querySelector('#scClose').addEventListener('click',close);
+panelEl.querySelector('#scMp').addEventListener('click',()=>{close();if(XX.mp&&XX.mp.open)XX.mp.open();});
 panelEl.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{activeTab=el.getAttribute('data-tab');render();}));
 panelEl.querySelectorAll('[data-ins]').forEach(el=>el.addEventListener('click',()=>{inspectId=el.getAttribute('data-ins');activeTab='nearby';render();}));
 panelEl.querySelectorAll('[data-add]').forEach(el=>el.addEventListener('click',()=>addFriend(el.getAttribute('data-add'))));
@@ -86514,7 +86532,7 @@ let tm=0;XX.reg('tick',function farmUI(dt,raw){if(!on)return;if(want)shoot();if(
 XX.on('farmChange',()=>{if(on)render();});XX.on('state',()=>{if(XX.state !=='play'&&XX.state !=='paused'&&on)close();});
 XX.onReady(mk,'farmUI');
 addEventListener('keydown',e=>{
-if(e.repeat)return;if(e.code==='Escape'&&on){close();e.stopImmediatePropagation();return;}if(e.code !=='KeyG'||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(XX.home&&XX.home.place&&XX.home.place.on)return;if(XX.state==='play'||XX.state==='paused'){e.preventDefault();toggle();}
+if(e.repeat)return;if(e.code==='Escape'&&on){close();e.stopImmediatePropagation();return;}if(e.code !=='KeyG'||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(XX.home&&XX.home.place&&XX.home.place.on)return;if(XX.state==='play'||XX.state==='paused'){e.preventDefault();if(!on&&!(XX.home&&XX.home.isHome())){try{XX.ui.toast('靈田在洞府裡打理。');}catch(er){}return;}toggle();}
 },true);
 })();
 
@@ -99911,12 +99929,13 @@ done(){const z=Z(),L_=SIDE.filter(q=>z.done[q.id]);return '<p>支線 ' + L_.leng
 function renderJ(){JE.querySelector('nav').innerHTML=TABS.map(t=>'<button data-t="' + t[0]+ '" class="' +(t[0]===tab?'on':'')+ '">' + t[1]+(t[0]==='on'?' ' + actives().filter(i=>QI[i].side).length:t[0]==='open'?' ' + available().length:'')+ '</button>').join('');JE.querySelector('main').innerHTML=VIEW[tab]();}
 function openJ(t){
 if(!JE){
-JE=document.createElement('div');JE.id='xxSaga';JE.setAttribute('role','dialog');JE.setAttribute('aria-label','任務錄');JE.innerHTML='<header><b>任務錄</b><button data-a="close">關閉</button></header><nav></nav><main></main>';document.body.appendChild(JE);
+JE=document.createElement('div');JE.id='xxSaga';JE.setAttribute('role','dialog');JE.setAttribute('aria-label','任務錄');JE.innerHTML='<header><b>任務錄</b><button data-a="walk">前往任務</button><button data-a="close">關閉</button></header><nav></nav><main></main>';document.body.appendChild(JE);
 for(const ev of['pointerdown','mousedown','wheel','touchstart'])JE.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
 JE.addEventListener('click',e=>{
 e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
 if(b.dataset.t){tab=b.dataset.t;renderJ();return;}
 if(a==='close'){closeJ();return;}
+if(a==='walk'){closeJ();XX.hud.go('go');return;}
 if(a&&a.indexOf('ppl')===0&&XX.people){if(XX.people.click(a,i))closeJ();else renderJ();return;}
 if(a==='track'){setTrack(i||null);if(XX.qzCity)XX.qzCity.state().track=null;save();}
 else if(a==='drop'){if(b.dataset.sure)abandon(i);else{b.dataset.sure=1;b.textContent='確定放棄？';return;}}
@@ -106340,8 +106359,8 @@ const c=SV.list.splice(k,1)[0],st=Math.round(TIER[c.tier].sell*(1 + c.p / 20));s
 try{C.addStones(st);}catch(e){}return st;
 }
 const DRILL={
-yh_drill:{name:'穿靈鑽',kind:'mat',sell:60,desc:'以妖骨淬成的細鑽，可為裝備開一個妖核孔（上限三孔）。開第一孔必成，第二孔七成、第三孔四成，失敗鑽頭崩毀。於選單「妖核」面板使用；吳貨郎有售。'},
-yh_drill2:{name:'天工鑽',kind:'mat',sell:300,desc:'天工坊秘製，開妖核孔必定成功（上限三孔），於選單「妖核」面板使用。世界首領、修練塔偶有所得。'}
+yh_drill:{name:'穿靈鑽',kind:'mat',sell:60,desc:'以妖骨淬成的細鑽，可為裝備開一個妖核孔（上限三孔）。開第一孔必成，第二孔七成、第三孔四成，失敗鑽頭崩毀。在爐前的「妖核」面板使用；吳貨郎有售。'},
+yh_drill2:{name:'天工鑽',kind:'mat',sell:300,desc:'天工坊秘製，開妖核孔必定成功（上限三孔），在爐前的「妖核」面板使用。世界首領、修練塔偶有所得。'}
 };
 const DRILL_RATE=[1,.7,.4],DRILL_PRICE=300;
 function regDrills(){if(!ITEMS0())return false;for(const k in DRILL)if(!ITEMS0()[k])ITEMS0()[k]=DRILL[k];return true;}
@@ -110597,6 +110616,57 @@ XX.luProps=spots;
 
 })()}catch(e){console.error('[XX load] 99-zt-lu-3-wells.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zt-lu-3-wells.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zt-lu-3-wells.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-zt-lu-3-wells.js
+</script>
+<script data-xx="99-zu-menu.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX=window.XX;if(!XX||!XX.hud||!XX.hud.go)return;
+const D=document,love=()=>!XX.romance||XX.romance.heroOk();
+const ROWS={
+xhSheet:[['book','技能書'],['equip','換裝'],['love','情緣譜',love]],
+xhMapP:[['qz','青州大地圖'],['boat','飛舟'],['callBoat','召舟'],['tower','修練塔'],['house','洞府'],['goHome','回府']]
+};
+const F='fill="currentColor" fill-opacity=".22"',S_='fill="currentColor" stroke="none"';
+const ICON={
+sheet:`<circle cx="24" cy="7.5" r="3.5" ${S_}/><circle cx="24" cy="17" r="8" ${F}/><path d="M8 43c1-10 8-15 16-15s15 5 16 15z" ${F}/><path d="M17 30l7 9 7-9M24 39v4"/>`,
+bag:`<path d="M17 15c-8 6-11 13-9 20 2 6 8 8 16 8s14-2 16-8c2-7-1-14-9-20z" ${F}/><path d="M17 15l-3-8c4 2 6 2 10 0 4 2 6 2 10 0l-3 8M15 16h18M29 17c2 5 5 6 7 10"/><circle cx="24" cy="30" r="5"/>`,
+map:`<path d="M6 11l12-4 12 5 12-4v29l-12 4-12-5-12 4z" ${F}/><path d="M18 7v29M30 12v29"/><path d="M11 32c4-2 5-9 10-9s6 6 10 2 4-6 6-7" stroke-dasharray="1 5"/><circle cx="37" cy="17" r="3.5" ${S_}/>`,
+saga:`<path d="M11 9h26v30H11z" ${F}/><path d="M8 9h32M8 39h32M19 9v30M29 9v30" /><circle cx="35" cy="35" r="10" fill="#8f2f24" stroke="#e8c978"/><path d="M30.5 35l3 3.2 6-6.4" stroke="#fff2cc"/>`,
+social:`<circle cx="17" cy="16" r="7" ${F}/><path d="M4 40c1-9 6-14 13-14s12 5 13 14z" ${F}/><circle cx="34" cy="19" r="5.5"/><path d="M33 29c6 0 10 4 11 11h-9"/>`,
+beast:`<path d="M24 25c-6 0-12 8-11 13s5 4 11 4 10 1 11-4-5-13-11-13z" ${F}/><ellipse cx="10.5" cy="23" rx="4" ry="5.5" ${F}/><ellipse cx="18.5" cy="13" rx="4" ry="6" ${F}/><ellipse cx="29.5" cy="13" rx="4" ry="6" ${F}/><ellipse cx="37.5" cy="23" rx="4" ry="5.5" ${F}/>`,
+home:`<path d="M5 22c8-2 14-7 19-13 5 6 11 11 19 13" /><path d="M11 22v19h26V22" ${F}/><path d="M20 41V29h8v12M15 28h4M29 28h4"/>`,
+med:`<circle cx="24" cy="11" r="5.5" ${F}/><path d="M24 18c-7 0-9 7-10 14l10-4 10 4c-1-7-3-14-10-14z" ${F}/><path d="M7 38c6-6 12-6 17-2 5-4 11-4 17 2-6 5-12 4-17 2-5 2-11 3-17-2z"/>`,
+gm:`<path d="M24 5l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z" ${F}/>`,
+scan:`<path d="M5 24c5-9 12-13 19-13s14 4 19 13c-5 9-12 13-19 13S10 33 5 24z" ${F}/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="2.5" ${S_}/><path d="M24 4v4M10 8l3 4M38 8l-3 4"/>`,
+mouse:`<path d="M24 6c-8 0-12 6-12 13v10c0 8 5 13 12 13s12-5 12-13V19c0-7-4-13-12-13z" ${F}/><path d="M24 6v14M12 20h24"/>`,
+pause:`<path d="M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" ${F}/><circle cx="24" cy="25" r="6"/>`,
+yield:`<path d="M13 43V6"/><path d="M13 8c8-4 14 4 24 0v18c-10 4-16-4-24 0z" ${F}/>`,
+book:`<path d="M24 12c-5-4-12-5-18-3v28c6-2 13-1 18 3 5-4 12-5 18-3V9c-6-2-13-1-18 3z" ${F}/><path d="M24 12v28M11 17h8M11 23h8M29 17h8M29 23h8"/>`,
+equip:`<path d="M17 7l7 5 7-5 12 8-5 9-4-2v20H14V22l-4 2-5-9z" ${F}/><path d="M17 7l7 14 7-14M14 29h20"/>`,
+love:`<path d="M24 40S7 30 7 18c0-6 4-9 9-9 4 0 6 2 8 5 2-3 4-5 8-5 5 0 9 3 9 9 0 12-17 22-17 22z" ${F}/>`,
+qz:`<path d="M5 41V22h6v-5h5v5h16v-5h5v5h6v19z" ${F}/><path d="M18 41V32c0-4 3-6 6-6s6 2 6 6v9M10 17l14-9 14 9"/>`,
+boat:`<path d="M5 31h38l-7 10H13z" ${F}/><path d="M24 31V6l13 20H24M24 10L12 27h12"/>`,
+callBoat:`<path d="M6 33h30l-6 9H12z" ${F}/><path d="M20 33V12l10 16H20"/><path d="M34 6a12 12 0 0110 10M33 12a6 6 0 016 6"/>`,
+tower:`<path d="M24 4v6M14 17l10-7 10 7zM11 29l13-8 13 8zM8 42l16-9 16 9z" ${F}/><path d="M17 17v6M31 17v6M15 29v7M33 29v7"/>`,
+house:`<path d="M4 20l20-12 20 12M9 19v4M39 19v4"/><path d="M9 41V24h30v17" ${F}/><path d="M5 41h38M16 24v17M32 24v17M21 41V31h6v10"/>`,
+goHome:`<path d="M6 23L22 9l16 14"/><path d="M11 21v20h22V21" ${F}/><path d="M45 32H24m7-7l-7 7 7 7"/>`
+};
+const svg=k=>'<svg class="xh-ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICON[k]+ '</svg>';
+function paint(){for(const b of D.querySelectorAll('#xhQuickMenu [data-qm]')){const k=b.dataset.qm,t=b.querySelector('b');if(t&&ICON[k]&&!t.querySelector('svg'))t.innerHTML=svg(k);}}
+XX.onReady(paint,'menuIcons');paint();
+const css=D.createElement('style');
+css.textContent='.xh-nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 10px}.xh-nav button{min-height:38px;padding:6px 14px}#xhMapP>.xh-nav{position:absolute;left:0;right:0;bottom:8px;z-index:6;pointer-events:none}#xhMapP>.xh-nav button{pointer-events:auto;background:rgba(30,22,14,.94);color:#f3e3b8;border:1px solid rgba(236,211,145,.75);box-shadow:0 4px 12px rgba(0,0,0,.5)}#xhQuickMenu button b .xh-ic{display:block;width:30px;height:30px}#xtMenu #xhQuickMenu>button b .xh-ic{width:34px;height:34px}.xh-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:74px}.xh-nav .xh-ic{width:28px;height:28px}#xhPF .nm-go{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(236,211,145,.5);text-underline-offset:3px}';
+D.head.appendChild(css);
+function fill(id){
+const P=D.getElementById(id);if(!P)return;let row=P.querySelector(':scope > .xh-nav');
+if(!row){row=D.createElement('div');row.className='xh-nav';if(id==='xhSheet'){const hr=P.querySelector('.xh-hr');hr?hr.after(row):P.prepend(row);}else P.appendChild(row);
+row.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();b.blur();XX.hud.go(b.dataset.go);});}
+XX.hud.qmVis();
+const html=ROWS[id].filter(([k,,when])=>(!when||when())&&(k==='equip'||XX.hud.qmShown(k))).map(([k,t])=>'<button type="button" class="xh-btn" data-go="' + k + '">' + svg(k)+ '<span>' + t + '</span></button>').join('');
+if(row.innerHTML !==html)row.innerHTML=html;
+}
+setInterval(()=>{for(const id in ROWS){const P=D.getElementById(id);if(P&&P.classList.contains('on'))fill(id);}},200);
+XX.on('hudModal',name=>{const id=name==='sheet'?'xhSheet':name==='map'?'xhMapP':null;if(id)fill(id);});
+
+})()}catch(e){console.error('[XX load] 99-zu-menu.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zu-menu.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zu-menu.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-zu-menu.js
 </script>
 <script data-xx="99-zz-auto-1-core.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
 'use strict';

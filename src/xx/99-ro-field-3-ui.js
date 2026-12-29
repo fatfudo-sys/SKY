@@ -132,6 +132,6 @@ let tm = 0; XX.reg('tick', function farmUI(dt, raw) { if (!on) return; if (want)
 XX.on('farmChange', () => { if (on) render(); }); XX.on('state', () => { if (XX.state !== 'play' && XX.state !== 'paused' && on) close(); });
 XX.onReady(mk, 'farmUI');
 addEventListener('keydown', e => {
-  if (e.repeat) return; if (e.code === 'Escape' && on) { close(); e.stopImmediatePropagation(); return; } if (e.code !== 'KeyG' || e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (XX.home && XX.home.place && XX.home.place.on) return; if (XX.state === 'play' || XX.state === 'paused') { e.preventDefault(); toggle(); }
+  if (e.repeat) return; if (e.code === 'Escape' && on) { close(); e.stopImmediatePropagation(); return; } if (e.code !== 'KeyG' || e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (XX.home && XX.home.place && XX.home.place.on) return; if (XX.state === 'play' || XX.state === 'paused') { e.preventDefault(); if (!on && !(XX.home && XX.home.isHome())) { try { XX.ui.toast('靈田在洞府裡打理。'); } catch (er) { /* hud */ } return; } toggle(); }
 }, true);
 })();

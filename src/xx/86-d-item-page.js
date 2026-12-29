@@ -294,7 +294,7 @@ function ensure() {
     const t = e.target.closest ? e.target.closest('[data-a]') : null; if (!t || t.disabled) return; const a = t.dataset.a, v = t.dataset.v; if (t.blur) t.blur();
     if (a === 'item') pick(v, true); else if (a === 'cat') setCat(v); else if (a === 'close') close(); else if (a === 'page') { if (v === 'gear') toGear(); }
     else if (a === 'sort') { SV.by = v; save(); render(); $.gr.scrollTop = 0; } else if (a === 'down') el.classList.remove('up');
-    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'vk') { vk = v || null; card(); } else if (a === 'fuse') { const id = sel, k = vk; close(); XX.fuseUi.open({ id, k, act: v, back: () => openPage(TL.has(id) ? id : null) }); } else if (a === 'use') doUse();
+    else if (a === 'am') { const m = maxUse(sel); amt = v === 'max' ? m : Math.max(1, Math.min(m, amt + +v)); card(); } else if (a === 'vk') { vk = v || null; card(); } else if (a === 'fuse') { if (!XX.hud.atStove()) return void XX.hud.stove(() => 0); const id = sel, k = vk; close(); XX.fuseUi.open({ id, k, act: v, back: () => openPage(TL.has(id) ? id : null) }); } else if (a === 'use') doUse();
   });
   return el;
 }
