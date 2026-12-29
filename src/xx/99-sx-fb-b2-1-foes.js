@@ -16,7 +16,7 @@ if (XX && XX.onReady) XX.onReady(function szFoes() {
 
   // ================= 五種人 =================
   const ST = (id, chance, stacks, dur) => ({ id, chance, stacks, dur });
-  const at = o => Object.assign({ act: .2, rec: .55, w8: 1, anim: 'sweep' }, o);
+  const at = o => Object.assign({ act: .2, rec: .55, w8: 1, anim: 'sweep', element: 'earth' }, o);      // 出手的光用暗琥珀色：夜裡不刺眼
   const foot = (x, z) => MD.live ? MD.ground(x, z) : hAt(x, z), stand = (x, z, st) => MD.live ? MD.stand(null, x, z, null, st) : true;
   const BASE = { element: 'water', def: 1, mdef: 1, model: 'human', human: true, r: .42, h: 1.75, stride: 2.6, aggro: 12, guest: { foot, stand, drive: guard }, drive: seek, dieT: 2.2 };
   const put = (id, o) => { ES.types[id] = Object.assign({ id }, BASE, o); };

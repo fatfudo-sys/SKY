@@ -20,6 +20,7 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
       if (near(run, 0, 40, 13) && !run.won) once('ship', '', '貨船還在。\n八大包衣裳，一包也沒拆。');
     }
   }
+  // 進場的話等地名的大字走了再說
   function greet(run) {
     if (run.F.f !== 1) return;
     if (run.past) { once('past', '', '陣靈把那一夜的水影留在這裡。\n水是假的，衣裳還是想讓人把它帶回去。'); return; }
@@ -68,8 +69,9 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
   }
 
   // ================= 掛上 =================
-  let lt = 0;
-  const enter = run => { GC = null; auT = 0; lt = .4; greet(run); };
-  const tick = (dt, run) => { if ((lt -= dt) <= 0) { lt = .4; lines(run); } autoTick(dt, run); };
+  let lt = 0, age = 0, greeted = false;
+  const banner = () => { const e = document.getElementById('xhBanner'); return !!e && e.classList.contains('on') && !e.classList.contains('out'); };
+  const enter = () => { GC = null; auT = 0; lt = .4; age = 0; greeted = false; };
+  const tick = (dt, run) => { age += dt; if (!greeted && age > 2.5 && (!banner() || age > 9)) { greeted = true; greet(run); } if (greeted && (lt -= dt) <= 0) { lt = .4; lines(run); } autoTick(dt, run); };
   for (const f of [1, 2]) MD.floor('shuizhai', f, { enter, tick, status });
 }, 'shuizhai:tale');
