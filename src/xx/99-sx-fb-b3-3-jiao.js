@@ -168,11 +168,12 @@ function endingTick(dt, T) {
   if (T.keep.said) return; if (!E) E = { t: 0, i: 0, next: 2.4 };      // 接回來時黑幕還沒收，第一句晚一點說
   E.t += dt; const g = XX.shuizhai && XX.shuizhai.bag(), L = LINES(g);
   if (!E.shot) { E.shot = 1; if (!B.film.on && !B.film.skipped) endShot(0); }      // 重新整理回來：鏡頭重新架起
-  if (E.t >= E.next && !B.saying()) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; B.say(n, t, sec); if (E.i > 1 && !B.film.skipped) endShot(E.i - 1); E.next = E.t + sec + .7; if (E.i === 3) B.sfx('win', null); } else { T.keep.said = 1; MD.note(); E = null; B.film.end(); MD.announce(); } }
+  { const W_ = B.W(), k = W_ && W_.saying ? L.findIndex(l => l[1] === W_.text) : -1; if (k > (E.cut | 0) && !B.film.skipped) { E.cut = k; endShot(k); } if (k >= 0) E.seen = Math.max(E.seen | 0, k + 1); }      /* 鏡頭跟著畫面上那一句換，不搶在字前面 */
+  if (E.t >= E.next && !B.saying() && ((E.seen | 0) >= E.i || E.t > E.next + 15)) {      /* 上一句真的上過畫面才往下 */ if (E.i < L.length) { const [n, t, sec] = L[E.i++]; B.say(n, t, sec); E.next = E.t + sec + .7; if (E.i === 3) B.sfx('win', null); } else { T.keep.said = 1; MD.note(); E = null; B.film.end(); MD.announce(); } }
 }
 XX.on('enemyKilled', e => {
   if (!e || !e.md || e.type !== 'sz_jiao') return; const T = MD.run, s = MD.live; if (e.J) e.J.bound = 0; e.szLie = 0; if (TL && TL.e) ES.remove(TL.e); TL = null; shipBale(true); FL = null; { const box = document.getElementById('xhToasts'); if (box) box.textContent = ''; }      /* 打法的小提示不壓在收尾的話上 */ B.sfx('low', e.x, e.z, 1.4); B.sfx('splash', e.x, e.z, 1.4); B.shake(.4, e.x, e.z); B.splash(e.x, s.y - 1.2, e.z, 3); if (XX.cam) XX.cam.least = 0;
-  sunk = [e.x - s.x, e.z - s.z]; endShot(0);
+  sunk = [e.x - s.x, e.z - s.z]; { const W_ = B.W(); if (W_ && W_.hush) W_.hush(); } endShot(0);
 });
 let beat = 0;
 function tick(dt, T) {
