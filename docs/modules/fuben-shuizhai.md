@@ -298,7 +298,7 @@ B2→B3w、B2→B3e、B2→B4（第二道水柵 `gate2`，B3w 與 B3e 都清了�
 
 - 補東西一律 `XX.modi.floor('shuizhai', 1 | 2, {…})`：`groups / doors / lamps / fires` 照 id 併；`shell / mood / marks` 併欄位；`build / enter / leave / tick / draw / drawFx / shadow / wake / clear / wave / spawn / bossUp / bossDown / rest / fall / unload` 會疊加。座標都是樓層座標（世界 = 格位 `MD.live.x/y/z` 加上去）。
 - 廳的順序（`halls` 索引）：第 1 層 0 淺灣、1 淺灘、2 蘆葦深處、3 浮橋哨、4 水柵台、5 漁寮（漁寮的薑湯、大桶等擺設在外觀與規矩那邊做）。第 2 層 0 水門內、1 曬網場、2 西箭樓、3 貨倉、4 聚義台（y +.4）、5 東灣。
-- 組：`a2a a2b a3w a3e a4`、`b2 b3w b3e er tou jiao`。一般組有 `live`（這一組同時最多幾個）與 `more: { hard, top }`（組醒時補的人）。每組用 `hold` 擋著：人走到自己那一廳外 4 m 內才站出來。首領 `er`（`after: 'b3e'`）、`tou`、`jiao`（`after: 'tou'`）。
+- 組：`a2a a2b a3w a3e a4`、`b2 b3w b3e er tou jiao`。一般組有 `live`（這一組同時最多幾個）與 `more: { hard, top }`（組醒時補的人）。每組用 `hold` 擋著：人走到自己那一廳外 4 m 內才站出來。首領 `er`（`after: 'b3e'`）、`tou`（`gate2` 沒升起來以前不站出來）、`jiao`（`after: 'tou'`）。
 - 水柵：`gate1`（`open: 'a4'`，z = 42）、`gate2`（`open: ['b3w','b3e','er']`，z = −8）、`gate3`（`open: 'tou'`，z = 26）。要改成絞盤放下，改 `open` 成 `'call'` 後自己 `XX.modi.openDoor(id)`。
 - 存點 `cp1 cp2 cp3`；下一層的口在第 1 層 `down`（`a4` 清完）；終點箱 `chest`、回去的船 `exit` 是底座的。
 - 燈全部是 `MD.fires`（`temp`，進場就亮）。`pinch: true` 的五＋四盞可捏熄：規矩那份放互動物件（id 用 `sz_` 開頭），捏熄時 `XX.modi.fires.set(id, false)` 並記進 `SZ.bag().out`，重新整理就不會再亮。`floor.seeK` 目前是「站處燈光 > .22 看得遠，否則 ×.55」。
@@ -337,10 +337,6 @@ B2→B3w、B2→B3e、B2→B4（第二道水柵 `gate2`，B3w 與 B3e 都清了�
 - `XX.wangu.share`（`Set`）：裡面的地城可用 `W.say / W.hold / W.sfx / W.fx.ring / fan / thread`，戰鬥中可按的物件 id 要 `sz_` 或 `md_fire_` 開頭。`shuizhai`、`bianhe` 已加。`W.on()` 與萬骨洞的規矩沒有動。
 - `12-solid.js`：`set.nocam` 的碰撞組，鏡頭不掃它。
 - `99-rz-n2b-modi-fires.js`：`floor.fire.open`。
-
-### 還沒做（三個人的份）
-
-絞盤、大弩、銅鑼、高蘆葦只有樣子沒有作用；漁寮沒有薑湯；沒有船工、老槳頭、冬衣包的身子、鐵鍊；過場的句子、任務列指路、自動；五種水匪與三個首領的招；「河上趕水賊」。
 
 ## 15. 規矩、潛行與字（`99-sx-fb-b2-*.js`）
 
@@ -388,3 +384,27 @@ B2→B3w、B2→B3e、B2→B4（第二道水柵 `gate2`，B3w 與 B3e 都清了�
 - 主角只用平常攻擊量到的時間（功力 30）：二當家約 100 秒、頭目約 170 秒、黑蛟 165–250 秒。
 - 小嘍囉 `sz_knife`／`sz_hook`／`sz_big` 是規矩那一份的；河上用 `hpK` 打薄，換了他們的血量要重看得分。
 - 測試：`node tools/test-shuizhai-boss.mjs [--only er,tou,jiao,end,redo,river,look] [--shots DIR]`
+
+## 17. 併成一份以後（目前的樣子）
+
+- 船工只由外觀那一份畫（`SZ.crewDrawn = true`），規矩那一份只記誰解開了。
+- 黑蛟掃尾打落水的那一包，就是貨船上少掉的那一包（`SZ.deco.bale('k1' | 'k6')`）；撈起或勾回來再放上。濕了（長鉤勾回來）才記 `wet`。`SZ.cargo.drop` 是另一條路（目前只有測試在叫）。
+- 打贏、收尾的話說完，任務列指向箱子，領完指向回去的船。
+- 黑蛟倒下時收掉畫面上的打法提示，不壓在收尾的話上。
+- 矮畫面（高 520 以下，手機橫放）故事的話往下挪到上方狀態列之下（和萬骨洞共用）。
+
+### 測試
+
+| 指令 | 量什麼 |
+|---|---|
+| `node tools/test-shuizhai.mjs` | 門、面板、潛行規矩、走得到、打到底、倒下、重新整理、十進十出、舊存檔 |
+| `node tools/test-shuizhai-boss.mjs` | 三位首領、收尾、河上趕水賊（`--shots DIR` 加 `--only look` 存圖） |
+| `node tools/play-shuizhai.mjs [--p 20,30,44.5] [--path sneak,fight] [--q low,high]` | 只用按鍵從渡口走到箱子再回渡口。高畫質很慢，一次跑一兩趟 |
+
+機器忙時加 `--patience 8`。
+
+### 已知的弱處
+
+- 低畫質偏暗，中遠景多是剪影；木台是大片平的圓台。
+- 河上趕水賊的分數沒有真人打過（自走的 11–21 分，銅牌 15）。
+- 潛行路線沒有真人走過；沒有量過真機與每幀的管線狀態數。
