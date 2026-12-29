@@ -664,8 +664,10 @@ const nearQ = (b, q) => Math.abs(b.x - q.x) < 10 && Math.abs(b.z - q.z) < 10;   
 const siteMul = () => siteMul0() * (1 + (XX.home && XX.home.cook ? XX.home.cook.medK() : 0));      // 青蓮羹
 function siteMul0() {
   const b = PB(); if (!b) return 1;
+  if (nearPool(b) && !homeMul()) return POOL_MUL;
   if (XX.aura && XX.aura.effects) return Math.max(0.75, Math.min(3.5, XX.aura.effects(b.x, b.z).cultMul));
   if (XX.zone && XX.zone.id === 'sect') return 1.2;
+  if (nearPool(b)) return POOL_MUL;
   return nearQ(b, HALL) || nearQ(b, TEMPLE) || nearQ(b, SHRINE) ? 1.2 : 1;
 }
 function rateN() {
@@ -893,7 +895,7 @@ function questStep() {
   if (m.r >= 1 || S.i) return { sub: 'e', title: '薦書', text: '內力已成，回沈氏祠堂見族長', progress: null };
   if (m.lv < 10) return { sub: 'a', title: '凡人修行', text: '族長：「林中妖物，凡人刀劍傷它不得。」做鎮上差事、採集、獵野兔（凡人境 ' + m.lv + '/10 級）', progress: [m.lv, 10] };
   if (S.N < 10 && !S.xf.tuna) return { sub: 'b', title: '內功心法', text: '集齊武林秘籍殘頁，交給青竹武館秦師父（或以天材地寶得內力）', progress: null };
-  if (S.N < 10) return { sub: 'c', title: '練出內力', text: '按 Z 打坐，練出第一口內力（內力 ' + Math.floor(S.N) + '/10）', progress: [Math.floor(S.N), 10] };
+  if (S.N < 10) return { sub: 'c', title: '練出內力', text: '回洞府（或到洗靈池）按 Z 打坐，練出第一口內力（內力 ' + Math.floor(S.N) + '/10）', progress: [Math.floor(S.N), 10] };
   return { sub: 'd', title: '衝擊後天', text: '打開角色面板（B）・境界，衝擊後天境', progress: null };
 }
 // 修為 amounts: 野兔 (§3.1) and town tasks (§3.4; 後天+ half a kill, the per-day cap is 85's, RC-6)
@@ -915,7 +917,7 @@ function step2Tick(dt) {
   seqTick(dt);
   if (S.cd.luan > 0) { S.cd.luan = Math.max(0, S.cd.luan - dt); if (!(S.cd.luan > 0)) { try { C.recalc(); } catch (e) { /* combat */ } toast('內息已平'); } }
   if (S.flags.medMulT > 0) S.flags.medMulT = Math.max(0, S.flags.medMulT - dt);
-  if (MED.on && PL.meditating && XX.state === 'play') { MED.t += dt; if (MED.t > .8 && PL.mp >= PL.mpMax * .99 - .01) { cultivateN(dt); cultivateZq(dt); cultivateQh(dt); } }
+  if (MED.on && PL.meditating && XX.state === 'play') { MED.t += dt; if (MED.t > .8) payTick(dt); if (MED.t > .8 && PL.mp >= PL.mpMax * .99 - .01 && canTrain()) { cultivateN(dt); cultivateZq(dt); cultivateQh(dt); } }
   step4Tick(dt);
 }
 
@@ -1139,7 +1141,33 @@ XX.on('breakthrough', (id, ok) => { if (ok) { refreshYi(true); if (id === 'T3') 
 // STEP 5 — 仙道: T4 引氣入體 (§6.1, RC-9) with its 機緣 (洗靈池 / 開脈通玄靈丹 / 靈泉水 / 龍血朱果), 靈氣逆衝, T5–T7 (§6.5),
 //   靈氣 吐納 while 打坐 (§6.2), 吸納靈石, 引氣療傷, the 洗靈池 and 靈泉 interactables, flight on 靈力 (§6.4, RC-8)
 // ---------------------------------------------------------------------------------------------------------------
-const POOL = { x: 22, z: 14, r: 2.3 };                 // 洗靈池: east of the 大殿 on the sect terrace (probed open ground; the spec's (14, 30) is inside the hall)
+const POOL = { x: 35, z: 20.5, r: 4 };               // 洗靈池：大殿東側靠山壁（模型在 47-route-build）
+// ── 打坐地點：只有洞府、洗靈池、幾處靈穴能修練與擴脈；其他地方打坐只回復。洗靈池按時間收靈石。
+const POOL_MUL = 3, POOL_FEE = 1, POOL_EVERY = 10, VEIN_R = 16;
+const VEINS = [['寒潭古洞', -84, 166, 2.7], ['劍冢劍脈', 150, 182, 2.9], ['落霞火脈', 146, -112, 2.3], ['後山靈洞', -6, 150, 2.4], ['聽濤峰', 112, 14, 2.5], ['虎嘯岩靈脈', -284, -246, 2.1], ['古林靈木源', -248, -196, 2.0]];
+const PAY = { t: 0, warned: false, told: false };
+function medSite() {
+  const b = PB(); if (!b) return null;
+  const hm = homeMul(); if (hm) return { kind: 'home', name: '洞府', mul: hm };
+  if (XX.interior && XX.interior.active) return null;
+  const W2 = XX.ch2World, cur = W2 && W2.state && W2.state.curNode;
+  if (cur && cur !== 'qz_yunmeng') { const a = W2.effectiveAura(cur); return a >= 2.5 ? { kind: 'vein', name: (W2.NODES[cur] || {}).name || '靈脈', mul: a } : null; }
+  if (nearPool(b)) return { kind: 'pool', name: '洗靈池', mul: POOL_MUL };
+  for (const v of VEINS) if (Math.hypot(b.x - v[1], b.z - v[2]) < VEIN_R) return { kind: 'vein', name: v[0], mul: v[3] };
+  return null;
+}
+const canTrain = () => { const s = medSite(); return !!s && (s.kind !== 'pool' || PAY.t > 0); };
+function payTick(dt) {                              // 每次打坐滿 .8 秒後跑；付一次管 POOL_EVERY 秒
+  const s = medSite();
+  if (!s) { if (!PAY.told) { PAY.told = true; toast('此地靈氣稀薄，打坐只能調息回復。要修練、擴脈：回洞府、到洗靈池，或靈氣濃厚之處（寒潭、劍冢、落霞、後山靈洞、聽濤峰、虎嘯岩、古林）。'); } return; }
+  if (s.kind !== 'pool' || !(S.i || PL.mp >= PL.mpMax * .99 - .01)) return;      // 氣血內力未滿時只是調息，不收錢
+  if ((PAY.t -= dt) > 0) return;
+  PAY.t = 0;
+  if ((PL.stones | 0) < POOL_FEE) { if (!PAY.warned) { PAY.warned = true; toast('靈石不足，洗靈池的靈氣引不上來（每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）。洞府打坐不收費。'); } return; }
+  try { if (C.addStones) C.addStones(-POOL_FEE); else PL.stones -= POOL_FEE; } catch (e) { PL.stones = Math.max(0, (PL.stones | 0) - POOL_FEE); }
+  PAY.t = POOL_EVERY;
+}
+XX.on('meditate', on => { if (on) { PAY.warned = false; PAY.told = false; } });
 const SPRING = { x: -31.6, z: 102.6, r: 2.2 };         // 靈泉: 寒潭觀景台 (old 寒潭階 head; the shore itself is flight-only)
 const REQ_PILL = { T5: 'pill_05', T6: 'pill_07', T7: 'pill_10' }, AUX_OF = { T5: 'pill_06', T6: 'pill_08', T7: 'pill_09' };
 const IMM_GATE = { T5: [4, nl(4, 30), 10, 40], T6: [5, nl(5, 40), 8, 38], T7: [6, nl(6, 50), 6, 50] };   // [realm idx, gate lv, base, required-pill bonus]
@@ -1154,7 +1182,7 @@ function physique() {                            // 命格 體質 (§6.1): +5 ea
   return Math.min(10, n);
 }
 function martialT4() { const m = S.m; return Math.min(18, m.r === 1 ? .2 * m.lv : m.r === 2 ? 6 + .2 * ol(2, m.lv) : m.r === 3 ? 12 + .15 * ol(3, m.lv) : 0); }
-function nearPool(b) { return !!b && Math.abs(b.x - POOL.x) < 6 && Math.abs(b.z - POOL.z) < 6 && Math.hypot(b.x - POOL.x, b.z - POOL.z) < 5.5; }
+function nearPool(b) { return !!b && !(XX.interior && XX.interior.active) && Math.abs(b.x - POOL.x) < 6 && Math.abs(b.z - POOL.z) < 6 && Math.hypot(b.x - POOL.x, b.z - POOL.z) < 6; }
 // [review R1-F2] the 機緣 bonus scales with the 靈根 (a 雜靈根 draws less from the same pool / pill); first-try odds at 先天 1 with
 // 洗靈池 + 開脈通玄靈丹 ≈ 雜 35 % · 真 55–65 % · 地 70 % · 天 ≈ 80 %+ (stats and 體質 move it further)
 const JYK = { za: .45, zhen: .8, di: .95, yi: 1.05, tian: 1.15 };
@@ -1233,6 +1261,7 @@ function setAuraOverride(mult, name) {
 }
 function getAuraInfo() {
   if (XX.home && XX.home.medMul && XX.home.medMul()) return { mult: +lingConc().toFixed(2), name: XX.interior.room.name + '・洞府靈氣' };
+  if (nearPool(PB())) return { mult: POOL_MUL, name: '洗靈池・聚靈陣眼' };
   if (AURA_OVR) return { mult: lingConc(), name: AURA_OVR.name || '靈脈' };
   const b = PB();
   if (XX.aura && XX.aura.at && b) {
@@ -1240,7 +1269,6 @@ function getAuraInfo() {
     const elL = (XX.wuxing && XX.wuxing.label) ? XX.wuxing.label(a.terrainEl) : '';
     return { mult: Math.max(0.5, Math.min(5.0, a.aura)), name: a.hotspotName + (elL ? '・' + elL + '行' : '') + '（×' + a.tide.toFixed(1) + '）', tide: a.tide, terrainEl: a.terrainEl };
   }
-  if (nearPool(b)) return { mult: 2, name: '洗靈池・聚靈陣眼' };
   const z = XX.zone && XX.zone.id;
   if (z === 'pagodaE' || z === 'coldPool') return { mult: 1.5, name: z === 'pagodaE' ? '聽濤峰・清靈' : '寒潭・靈脈' };
   if (z === 'sect') return { mult: 1.2, name: '雲夢宗・下游靈脈' };
@@ -1250,10 +1278,10 @@ function getAuraInfo() {
 const homeMul = () => { const h = XX.home; return h && h.medMul ? h.medMul() * h.medPlus() : 0; };      // 在自己的洞府裡：看階級、聚靈陣、靜室（99-rq-fac-2-rules.js）
 function lingConc() {
   const hm = homeMul(); if (hm) return hm;
-  if (AURA_OVR) return Math.max(.2, AURA_OVR.mult);
   const b = PB();
+  if (nearPool(b)) return POOL_MUL;
+  if (AURA_OVR) return Math.max(.2, AURA_OVR.mult);
   if (XX.aura && XX.aura.effects && b) return XX.aura.effects(b.x, b.z).cultMul;
-  if (nearPool(b)) return 2;
   const z = XX.zone && XX.zone.id;
   return z === 'pagodaE' || z === 'coldPool' ? 1.5 : z === 'sect' ? 1.2 : z === 'town' ? .4 : 1;
 }
@@ -1301,7 +1329,7 @@ function springAct() {
 const INT5 = { pool: null, spring: null };
 function step5Init() {
   const pfx = XX.playerFx; if (!pfx || !pfx.addInteractable || INT5.pool) return;
-  INT5.pool = pfx.addInteractable({ id: 'rl_pool', x: POOL.x, y: null, z: POOL.z, r: 4.6, prio: .4, label: () => S.i ? '洗靈池・池畔打坐（靈氣倍增）' : '洗靈池・引氣入體', onInteract: poolAct });
+  INT5.pool = pfx.addInteractable({ id: 'rl_pool', x: 33, y: null, z: 19.8, r: 3.6, prio: .4, label: () => S.i ? '洗靈池・打坐（靈氣 ×' + POOL_MUL + '，每 ' + POOL_EVERY + ' 秒 ' + POOL_FEE + ' 靈石）' : '洗靈池・引氣入體', onInteract: poolAct });
   INT5.spring = pfx.addInteractable({ id: 'rl_spring', x: SPRING.x, y: null, z: SPRING.z, r: SPRING.r, prio: .3, label: '汲取・靈泉水', onInteract: springAct });
 }
 let pgT = 0;
@@ -1320,7 +1348,7 @@ function step5Tick(dt) {
   if (S.cd.wash > 0) S.cd.wash = Math.max(0, S.cd.wash - dt);
   if (S.cd.nichong > 0) { S.cd.nichong = Math.max(0, S.cd.nichong - dt); if (!(S.cd.nichong > 0)) { try { C.recalc(); } catch (e) { /* combat */ } toast('逆衝的靈氣已平'); } }
   if (S.i && MED.on && PL.meditating && XX.state === 'play' && MED.t > .8) {
-    cultivateLing(dt);
+    if (canTrain()) cultivateLing(dt);
     if (PL.sp > 0 && PL.hp < PL.hpMax) {                                   // 引氣療傷: 打坐 hp regen × 1.5 while 靈力 lasts (1 靈力/s)
       const k = (XX.playerFx && XX.playerFx.tune && XX.playerFx.tune.medHpPct) || .03;
       PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * k * .5 * dt); PL.sp = Math.max(0, PL.sp - dt);
@@ -1352,7 +1380,7 @@ Object.assign(R, {
   yi: YI, yiHit, refreshYi, statFlat, wuyiChance, wuyiSites: WUYI, jiyuan: JIYUAN, channel, channeling: () => CHN.on, liquefy,
   // STEP 5
   absorbStones, nichong: () => S.cd.nichong || 0, washCd: () => S.cd.wash || 0, nearPool: () => nearPool(PB()), pool: POOL, spring: SPRING,
-  lingRate, lingConc, setAuraOverride, getAuraInfo, rootInfo: rootG, physique, jyNames: { wash: '洗靈池', quan: '靈泉水', fruit: '龍血朱果' }
+  medSite, canTrain, lingRate, lingConc, setAuraOverride, getAuraInfo, rootInfo: rootG, physique, jyNames: { wash: '洗靈池', quan: '靈泉水', fruit: '龍血朱果' }
 });
 XX.realm = R;
 XX.EVENTS && ['realmLevel', 'breakthrough', 'breakAttempt', 'cultivate', 'xinfa', 'yiGained', 'immune', 'immortal'].forEach(n => { if (XX.EVENTS.indexOf(n) < 0) XX.EVENTS.push(n); });

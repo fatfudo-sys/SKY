@@ -104,7 +104,7 @@ const OUT = {
   gate: outside(8.6, -34.6, -.25, 1.4, (b, lod) => stand(b, lod, ['初三　西渠', '陳松　李阿牛', '初四　東坡', ''], '夜巡抄本', [.30, .34, .30])),
   fire: outside(-29.2, -.6 - 2.2, PI / 2, 1.4, (b, lod) => stand(b, lod, ['夜查七號火口', '李阿牛', '夜查五號火口', '錢'], '丹房火簿', [.46, .24, .16])),
   port: outside(-38.35, 3, -PI / 2, 3.6, ports),
-  drain: outside(27.4, 11.6, .5, 2.2, drain)
+  drain: outside(30.2, 15.6, .5, 2.2, drain)
 };
 BK.lamp && BK.lamp({ x: 8.6, y: OUT.gate.y + 1.6, z: -34.6, R: 4, k: .7, ck: 0 });
 // 庶務院：膳堂後面、靠山壁的一棟
