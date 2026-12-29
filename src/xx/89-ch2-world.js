@@ -166,7 +166,7 @@ function applyAuraToRealm() {
   const n = NODES[S2.curNode] || NODES.qz_yunmeng;
   if (n.id === 'qz_yunmeng') {
     const z = XX.zone && XX.zone.id;
-    if (r.nearPool && r.nearPool()) r.setAuraOverride(1.5 + feedbackBonus() * .5, '洗靈池・聚靈陣眼');
+    if (r.nearPool && r.nearPool()) r.setAuraOverride(3 + feedbackBonus() * .5, '洗靈池・聚靈陣眼');
     else if (z === 'town') r.setAuraOverride(0.4, '煙雨鎮・靈脈末梢');
     else r.setAuraOverride(effectiveAura('qz_yunmeng'), '雲夢宗・下游靈脈' + (S2.annexed.length ? '（反哺+' + feedbackBonus().toFixed(1) + '×）' : ''));
   } else {

@@ -47,7 +47,7 @@ const PL_ = {
   ridge_n: ['北嶺山道', 60, -330], ridge_w: ['西嶺古道', -462, 188], ridge_s: ['南嶺松徑', -20, 392], ridge_e: ['東嶺雲徑', 470, -250],
   // 仙山
   plaza: { n: '宗門廣場', w: [0, -16] }, steward: { n: '庶務堂', w: [30, -2] }, library: { n: '藏經塔', w: [-64.5, 75.9] }, coldpool: { n: '寒潭', w: [-76, 156] }, swordfield: { n: '萬劍碑', w: [114, 34] }, maple: { n: '落霞楓谷', w: [146, -112] },
-  gate: { n: '山門', w: [0, -40] }, backhill: { n: '後山', w: [-2.3, 144.3] }, summit: { n: '摘星樓前', w: [-204.5, -25] }, spiritpool: { n: '洗靈池', w: [24.1, 16.8] },
+  gate: { n: '山門', w: [0, -40] }, backhill: { n: '後山', w: [-2.3, 144.3] }, summit: { n: '摘星樓前', w: [-204.5, -25] }, spiritpool: { n: '洗靈池', w: [30.4, 18.2] },
   ring: { n: '比武台', w: [17, -31] }, lake_yu: { n: '碧玉湖畔', w: [-80.4, 16.5] }, bamboo_: { n: '靈竹林', w: [-118, -122] }, qingming_: { n: '青冥林', w: [-190, -278] }, tomb: { n: '劍冢', w: [151.5, 181] }, tombroad: { n: '劍冢古道', w: [122, 96] }, tingtao: { n: '聽濤峰', w: [105.1, 27.7] },
   forestlip: { n: '林口', w: [-112, -262] }, creek: { n: '溪西林', w: [-212.9, -120.3] }, camp_: { n: '問道坪', w: [-68, -160] }, towngate: { n: '鎮北口', w: [0, -221] }, townbridge: { n: '鎮中石橋', w: [-6, -280] }, townpier: { n: '南渡口', w: [6.8, -341.5] }, townfarm: { n: '西園荒地', w: [-76, -332] }, eastslope: { n: '東郊草坡', w: [72, -292] }
 };
@@ -835,12 +835,13 @@ const VIEW = {
 function renderJ() { JE.querySelector('nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + (t[0] === 'on' ? ' ' + actives().filter(i => QI[i].side).length : t[0] === 'open' ? ' ' + available().length : '') + '</button>').join(''); JE.querySelector('main').innerHTML = VIEW[tab](); }
 function openJ(t) {
   if (!JE) {
-    JE = document.createElement('div'); JE.id = 'xxSaga'; JE.setAttribute('role', 'dialog'); JE.setAttribute('aria-label', '任務錄'); JE.innerHTML = '<header><b>任務錄</b><button data-a="close">關閉</button></header><nav></nav><main></main>'; document.body.appendChild(JE);
+    JE = document.createElement('div'); JE.id = 'xxSaga'; JE.setAttribute('role', 'dialog'); JE.setAttribute('aria-label', '任務錄'); JE.innerHTML = '<header><b>任務錄</b><button data-a="walk">前往任務</button><button data-a="close">關閉</button></header><nav></nav><main></main>'; document.body.appendChild(JE);
     for (const ev of ['pointerdown', 'mousedown', 'wheel', 'touchstart']) JE.addEventListener(ev, e => e.stopPropagation(), { passive: true });
     JE.addEventListener('click', e => {
       e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
       if (b.dataset.t) { tab = b.dataset.t; renderJ(); return; }
       if (a === 'close') { closeJ(); return; }
+      if (a === 'walk') { closeJ(); XX.hud.go('go'); return; }
       if (a && a.indexOf('ppl') === 0 && XX.people) { if (XX.people.click(a, i)) closeJ(); else renderJ(); return; }
       if (a === 'track') { setTrack(i || null); if (XX.qzCity) XX.qzCity.state().track = null; save(); }
       else if (a === 'drop') { if (b.dataset.sure) abandon(i); else { b.dataset.sure = 1; b.textContent = '確定放棄？'; return; } }

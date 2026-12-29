@@ -126,6 +126,7 @@
 
   // ---- Meditation Qi Gathering Vortex ----
   function meditationPulse(pos, auraMult) {
+    if (XX.hush && XX.hush.on) return;
     const p = posOf(pos), fx = F(); if (!fx.circle) return;
     const mult = Math.max(.5, Math.min(5, +auraMult || 1));
     const el = mult >= 3.5 ? 'holy_zen' : mult >= 2.0 ? 'lilac' : mult >= 1.2 ? 'wood' : 'water';
@@ -522,6 +523,7 @@
   function gearAura() {
     const fx = F(), pl = P(); if (!fx.glow || !pl) return;
     if (XX.state !== 'play' && XX.state !== 'menu') return;
+    if (XX.hush && XX.hush.on) return;
     const gs = gearState(), q = Q(), tier = Math.max(0, gs.tier - (q === 0 ? 1 : 0));
     auraN++;
     if (gs.sp && auraN % 3 === 0) fx.ring(Object.assign({ follow: pl, oy: 1.25, r: .55 + gs.sp * .03, dur: 1.2, a: .3 + gs.sp * .03 }, fxEl(gs.els[1] || gs.els[0] || 'holy_zen')));

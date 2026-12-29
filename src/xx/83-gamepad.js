@@ -745,7 +745,7 @@ function onMut(L) {
 const HT = {
   move: '推 {@ls} 移動，輕推慢走、推到底奔跑；{@rs} 轉動視角，{zoom} 切換鏡頭遠近。', jump: '{jump} 跳躍，空中再按一次可二段跳。', talk: '靠近人物或物件時按 {interact} 交談、查看。', atk: '{attack} 施展普攻三連，命中可回復內息。',
   skill: '{melee} 近戰技、{ranged} 遠程技、{buff} 增益技，留意冷卻與消耗。', dodge: '敵人蓄力時按 {dodge} 閃避，瞬步期間免疫傷害。', lock: '按 {lock} 鎖定目標，再按解除；鎖定時輕彈 {@rs} 切換目標。',
-  fly: '二段跳後再按一次 {jump} 御劍飛行；按住升空、{descend} 下降，輕點收劍。飛行會消耗內息。', book: '升級可得屬性點與技能點：按 {quick} 開啟快捷選單，在「技能書」修習功法、「角色」分配六維。'
+  fly: '二段跳後再按一次 {jump} 御劍飛行；按住升空、{descend} 下降，輕點收劍。飛行會消耗內息。', book: '升級可得屬性點與技能點：按 {quick} 開啟快捷選單，在「角色」裡的「技能書」修習功法、「角色」分配六維。'
 };
 for (const h of XX.hud.hints || []) if (HT[h.id]) { const o = h.d; h.d = () => (on ? fmt(HT[h.id]) : o()); }
 function hintAgain() { const e = $('#xhHint .bd'); if (!e) return; const t = $('b', e), h = t && (XX.hud.hints || []).find(q => q.t === t.textContent); if (h) e.innerHTML = '<b>' + esc(h.t) + '</b>' + h.d() + '<br><button type="button" class="sk">不再提示</button>'; }

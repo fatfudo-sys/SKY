@@ -270,7 +270,7 @@ let calm = 0; const tm = setInterval(() => {
 /** 新手提示：第一次湊得滿三份一樣的，說一次 */
 XX.onReady(() => {
   const L = XX.hud && XX.hud.hints; if (!Array.isArray(L) || L.some(h => h.id === 'fuse')) return; let t = 0, y = false; const ready = () => { const w = performance.now(); if (w > t) { t = w + 6000; const r = U.ready(); y = r.quality.length > 1 || r.grade.length > 0; } return y; };
-  L.push({ id: 'fuse', t: '三合升品', when: ready, d: () => '行囊裡有三份一樣的東西了。打開選單的「三合升品」，三份能合成一份更好的。', ok: () => { if (!sv) mem(); return !!sv.seen; } });
+  L.push({ id: 'fuse', t: '三合升品', when: ready, d: () => '行囊裡有三份一樣的東西了。到丹房或煉器坊的爐前（或回洞府）打開「三合」，三份能合成一份更好的。', ok: () => { if (!sv) mem(); return !!sv.seen; } });
 }, 'fuseUi.hint');
 
 const CSS = `

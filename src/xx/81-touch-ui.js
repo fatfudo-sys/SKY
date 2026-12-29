@@ -309,7 +309,7 @@ D.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.
 addEventListener('pointerup', e => {
   const t = rel(e.pointerId); if (!t) return;
   const r = t.getBoundingClientRect(); if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) return;
-  try { const f = act.get(t); if (f) f(); else t.click(); } catch (er) { XX.logErr('touchUi.tap', er); }
+  try { const f = act.get(t); if (f) f(); else if (e.pointerType !== 'mouse') t.click(); } catch (er) { XX.logErr('touchUi.tap', er); }
 }, true);
 addEventListener('pointercancel', e => rel(e.pointerId), true);
 const eat = e => { if (e.cancelable) e.preventDefault(); };

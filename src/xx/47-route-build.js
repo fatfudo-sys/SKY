@@ -748,22 +748,48 @@ function buildTownGate() {
     K.colBox(sx, sz, .95, .5, yaw, y - 1, y + 3);
   }
   K.endChunk();
-  // [realms STEP 5] 洗靈池 (realms.md §6.1): a round stone basin of spirit water east of the 大殿 on the sect terrace
-  // (probed open ground (22, 14); the spec's (14, 30) lies inside the hall's collider). 62 owns its 〔F〕 and glints.
+  // [realms STEP 5] 洗靈池：大殿東側靠山壁。前面是打坐石台，後面是引山壁水的方池，石欄圍著，入口朝大殿。
+  // 本地座標：+z 朝入口（大殿），-z 朝山壁。62 管 〔F〕、靈光與收費。
   K.beginChunk('route:xiling', { far: 500, farLow: 300 });
   {
-    const px = 22, pz = 14, y = H(px, pz) - .02;
-    K.style([.62, .62, .6], M.STONE, .05, 5);
-    K.lathe(px, y, pz, [[2.75, -.3], [2.75, .42], [2.62, .52], [2.3, .52], [2.22, .44], [2.22, .2]], 28);
-    K.style([.30, .56, .62], M.PLAIN, .02);
-    K.lathe(px, y, pz, [[2.24, .3], [1.2, .3], [0, .3]], 28);
-    K.style([.42, .44, .44], M.STONE, .05, 5);
-    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + .2, cx = px + Math.sin(a) * 2.95, cz = pz + Math.cos(a) * 2.95; K.sub(cx, y, cz, a, () => K.box(0, -.15, 0, .55, .42, .32, { ao0: .7 })); }
-    // a low stele with the name, on the hall side, facing the gate (south)
-    const sx = px - 3.6, sz = pz + 2.6, sy = H(sx, sz), yaw = Math.PI * .8;
-    K.sub(sx, sy, sz, yaw, () => { K.style([.36, .37, .36], M.STONE, .05, 5); K.box(0, -.3, 0, 1.1, .5, .6, { ao0: .7 }); K.style([.42, .43, .42], M.STONE, .04, 5); K.box(0, .55, 0, .8, 1.3, .2); });
+    const px = 35, pz = 20.5, yaw = -1.92, y = H(px, pz) - .02, cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const W = (lx, lz) => [px + lx * cs + lz * sn, pz - lx * sn + lz * cs];
+    const col = (lx, lz, hw, hd, h) => { const w = W(lx, lz); K.colBox(w[0], w[1], hw, hd, yaw, y - 1, y + h); };
+    const stone = (c, n) => K.style(c, M.STONE, n == null ? .05 : n, 5);
+    K.sub(px, y, pz, yaw, () => {
+      // 前台石板與中央蒲團石
+      stone([.60, .61, .58]); K.box(0, -.12, 2.05, 6.6, .34, 2.6);
+      stone([.70, .72, .68], .03); K.lathe(0, .05, 2.1, [[.85, 0], [.85, .07], [.7, .11], [0, .11]], 24);
+      // 池底與水面
+      K.style([.20, .38, .42], M.PLAIN, .02); K.box(0, -.1, -1.45, 6.2, .3, 4.0);
+      K.style([.34, .66, .72], M.PLAIN, .015); K.box(0, .24, -1.45, 6.2, .06, 4.0);
+      // 池沿
+      stone([.66, .66, .62]); for (const x of [-3.3, 3.3]) K.box(x, .18, -1.45, .46, .62, 4.5); K.box(0, .18, .72, 7.06, .62, .4); K.box(0, .18, -3.62, 7.06, .62, .4);
+      stone([.76, .76, .72], .03); for (const x of [-3.3, 3.3]) K.box(x, .53, -1.45, .58, .1, 4.6); K.box(0, .53, .72, 7.16, .1, .52);
+      // 石欄：望柱＋兩道橫欄（兩側到台前、背面）
+      const post = (x, z, h) => { stone([.72, .72, .69], .04); K.box(x, .2 + h / 2, z, .22, h + .4, .22); K.box(x, .45 + h, z, .3, .1, .3); K.lathe(x, .5 + h, z, [[.12, 0], [.15, .1], [.06, .24], [0, .28]], 10); };
+      const rail = (x, z, w, d) => { stone([.68, .68, .64], .04); K.box(x, .92, z, w, .11, d); K.box(x, .7, z, w * (w > d ? 1 : .6), .08, d * (d > w ? 1 : .6)); };
+      for (const x of [-3.3, 3.3]) { for (const z of [-3.62, -2.2, -.74, .72, 2.0, 3.25]) post(x, z, .75); rail(x, -.18, .16, 6.9); }
+      for (const x of [-1.65, 0, 1.65]) post(x, -3.62, .75); rail(0, -3.62, 6.6, .16);
+      // 入口門柱與踏階
+      for (const x of [-1.6, 1.6]) post(x, 3.35, 1.25);
+      stone([.58, .59, .56]); K.box(0, -.08, 3.62, 2.9, .2, .5); K.box(0, -.14, 4.05, 3.3, .16, .42);
+      // 山壁引水：石座、出水石槽、三道水簾
+      stone([.36, .40, .38], .1); K.box(-.9, .8, -4.05, 1.5, 2.2, .7); K.box(.35, 1.15, -4.15, 1.4, 2.9, .75); K.box(1.45, .65, -4.0, 1.1, 1.8, .65);
+      K.style([.17, .30, .16], M.PLAIN, .1); K.box(.35, 2.63, -4.15, 1.2, .14, .7); K.box(-.9, 1.93, -4.05, 1.3, .12, .66);
+      stone([.54, .55, .52]); K.box(.3, 1.98, -3.62, .8, .16, .55);
+      K.style([.70, .88, .92], M.PLAIN, .06);
+      for (const [x, w, h] of [[.12, .22, 1.72], [.40, .16, 1.68], [.60, .08, 1.6]]) K.box(x, .26 + h / 2, -3.36, w, h, .05);
+      K.style([.86, .95, .96], M.PLAIN, .05); K.box(.33, .3, -3.2, .85, .09, .45);
+      // 蓮葉
+      for (const [x, z, r] of [[-2.2, -.6, .34], [-1.6, -.2, .24], [2.1, -2.3, .38], [2.4, -1.6, .22], [-2.4, -2.7, .28]]) { K.style([.22, .42, .20], M.PLAIN, .06); K.lathe(x, .28, z, [[r, 0], [r, .025], [0, .03]], 14); }
+    });
+    // 名碑立在入口右側
+    const s0 = W(-2.7, 4.1), sx = s0[0], sz = s0[1], sy = H(sx, sz);
+    K.sub(sx, sy, sz, yaw, () => { stone([.36, .37, .36]); K.box(0, -.3, 0, 1.1, .5, .6, { ao0: .7 }); stone([.42, .43, .42], .04); K.box(0, .55, 0, .8, 1.3, .2); });
     markerFace(atlasItem('洗靈池', { v: true }), sx + Math.sin(yaw) * .11, sy + .62, sz + Math.cos(yaw) * .11, yaw, .3, .9, [.86, .74, .4], 60);
-    K.colCircle(px, pz, 2.75, y - 1, y + .55);
+    col(-3.3, -.2, .25, 3.5, 1.2); col(3.3, -.2, .25, 3.5, 1.2); col(0, .72, 3.3, .22, .6); col(0, -3.85, 3.3, .55, 2.2);
+    for (const x of [-1.6, 1.6]) col(x, 3.35, .14, .14, 1.6);
     K.colBox(sx, sz, .5, .32, yaw, sy - 1, sy + 1.3);
   }
   K.endChunk();

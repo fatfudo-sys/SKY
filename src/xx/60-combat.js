@@ -2058,6 +2058,7 @@ function fxShieldGain(el) { FX.bubble({ follow: P, r: 1.25, element: el || 'lila
 function fxPlayerHurt(el, amount) { if (amount > 0) FX.glow({ x: P.x, y: P.y + 1.1, z: P.z, r: 1.1, element: 'danger', dur: .22, a: .7 }); }
 function fxHeal() { FX.pillar({ follow: P, r: .8, taper: .9, h: 2.4, style: 1, element: 'wood', dur: .9, a: .8 }); sparks(P.x, P.y + .4, P.z, 10, [.6, 1, .65], 1, .04, 1.1, 5, -2, .8); }
 function fxLevelUp(big) {
+  if (XX.hush && XX.hush.on) return;
   const k = big ? 1.3 : 1;
   FX.lotus({ follow: P, r: 1.25 * k, dur: 2.6, a: .9, hdr: big ? 1.85 : 1.4 });
   FX.circle({ follow: P, r: 2.4 * k, element: 'lilac', dur: 2.6, sides: 8, petals: 8, a: 1.1, hdr: 1.45 });
@@ -2194,16 +2195,20 @@ function fxZonePulse(z, last) {
   elSparks(x + (rnd() - .5) * r, y + .5, zz + (rnd() - .5) * r, el, 6, 3);
   if (last) { FX.pillar({ x, y, z: zz, r: Math.min(1.4, r * .2), taper: .5, h: 7 + r * .5, style: 0, element: el, dur: .7, a: 1.1 }); FX.ring({ x, y, z: zz, r: r * 1.25, element: el, dur: .6, a: 1.1 }); }
 }
+const HUSH = new Set();      // 身上常駐的法陣：收斂氣息時一併收掉
+const hushable = h => { if (h) { for (const o of HUSH) if (o.dead) HUSH.delete(o); HUSH.add(h); } return h; };
+XX.on('hush', on => { if (on) { for (const o of HUSH) o.dead = true; HUSH.clear(); } });
 function fxBuffStart(sk, b) {
   const el = sk.element, g = gr(sk), dur = b.dur, st = sk.status;
+  if (XX.hush && XX.hush.on) { if (b.shield) b.fx.push(FX.bubble({ follow: P, r: 1.15, element: el, dur, a: .9, keep: true, shield: true })); return; }      // 收斂氣息：只留護盾
   // signature: a lilac-pink lotus blooms under the caster, petals rise
   FX.lotus({ follow: P, r: 1.25 * g, dur: 1.7, a: .85 });
   FX.pillar({ follow: P, r: .85, taper: 1.15, h: 2.8, style: 1, element: el, dur: 1.3, a: .5 });
   FX.glow({ follow: P, oy: 1.1, r: 1.5 * g, element: 'lilac', dur: .5, a: .4 });
   FX.ring({ x: P.x, y: P.y, z: P.z, r: 2.4 * g, element: el, dur: .55 });
   petals(P.x, P.y + .1, P.z, 12 + sk.rarityIdx * 3, 1.3);
-  b.fx.push(FX.circle({ follow: P, r: 1.05, style: 7, element: el, dur, a: .9, rot: 1.2, keep: true }));
-  if (b.r > 0) b.fx.push(FX.circle({ follow: P, r: b.r, element: el, sides: SIDES[el] || 6, petals: 8, dur, a: .85, rot: .35, keep: true }));
+  b.fx.push(hushable(FX.circle({ follow: P, r: 1.05, style: 7, element: el, dur, a: .9, rot: 1.2, keep: true })));
+  if (b.r > 0) b.fx.push(hushable(FX.circle({ follow: P, r: b.r, element: el, sides: SIDES[el] || 6, petals: 8, dur, a: .85, rot: .35, keep: true })));
   if (b.shield) b.fx.push(FX.bubble({ follow: P, r: 1.15, element: el, dur, a: .9, keep: true, shield: true }));
   if (st === 'super_armor') b.fx.push(FX.pillar({ follow: P, r: .75, taper: .95, h: 2.3, style: 1, element: el === 'physical' ? 'holy_zen' : el, dur, a: .45, keep: true }));
   else if (st === 'berserk') b.fx.push(FX.pillar({ follow: P, r: .6, taper: .3, h: 2.6, style: 3, element: el === 'physical' ? 'fire' : el, dur, a: .6, keep: true }));
