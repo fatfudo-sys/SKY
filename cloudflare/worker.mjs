@@ -769,7 +769,10 @@ export class WorldRoom {
       const op = String(msg.op || '').slice(0, 12);
       const d = msg.d && typeof msg.d === 'object' && JSON.stringify(msg.d).length <= 600 ? msg.d : {};
       if (target && op) { try { target.ws.send(JSON.stringify({ t: 'act', op, from: a.id, fromName: a.name, d, ts: now })); } catch {} }
-      else if (op === 'ask') { try { ws.send(JSON.stringify({ t: 'act', op: 'no', from: to, fromName: to, d: { k: d.k, why: 'busy' } })); } catch {} }
+      else {                                       // 對方不在線：讓寄的一方知道，好收回
+        const back = { ask: 'no', yes: 'cancel', deliver: 'bounce' }[op];
+        if (back) { try { ws.send(JSON.stringify({ t: 'act', op: back, from: to, fromName: to, d: { k: d.k, id: d.id, why: 'busy' } })); } catch {} }
+      }
       return;
     }
 

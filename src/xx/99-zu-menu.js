@@ -6,7 +6,7 @@ const XX = window.XX; if (!XX || !XX.hud || !XX.hud.go) return;
 const D = document, love = () => !XX.romance || XX.romance.heroOk();
 const ROWS = {
   xhSheet: [['book', '技能書'], ['equip', '換裝'], ['love', '情緣譜', love], ['hush', '收斂氣息']],
-  xhMapP: [['qz', '青州大地圖'], ['boat', '飛舟'], ['callBoat', '召舟'], ['tower', '修練塔'], ['house', '洞府'], ['goHome', '回府']]
+  xhMapP: [['qz', '青州大地圖'], ['boat', '飛舟'], ['callBoat', '召舟'], ['tower', '修練塔'], ['house', '洞府'], ['goHome', '回府'], ['farm', '靈田', () => !!(XX.farm && XX.farm.remote && XX.farm.remote('home'))]]
 };
 // ---- 圖示：全部用線條畫（48×48），金線、淡色填底 ----
 const F = 'fill="currentColor" fill-opacity=".22"', S_ = 'fill="currentColor" stroke="none"';
@@ -35,6 +35,7 @@ const ICON = {
   goHome: `<path d="M6 23L22 9l16 14"/><path d="M11 21v20h22V21" ${F}/><path d="M45 32H24m7-7l-7 7 7 7"/>`
 };
 ICON.hush = `<circle cx="24" cy="24" r="7" ${F}/><path d="M24 4v7M24 37v7M4 24h7M37 24h7" stroke-dasharray="2 6"/><path d="M10 10l7 7M38 10l-7 7M10 38l7-7M38 38l-7-7"/><path d="M12 17h5v-5M36 17h-5v-5M12 31h5v5M36 31h-5v5"/>`;
+ICON.farm = `<path d="M24 40V20"/><path d="M24 24c-9 1-14-4-14-13 9-1 14 4 14 13zM24 20c0-8 5-13 14-12 0 8-5 13-14 12z" ${F}/><path d="M7 41h34"/>`;
 const svg = k => '<svg class="xh-ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + '</svg>';
 function paint() { for (const b of D.querySelectorAll('#xhQuickMenu [data-qm]')) { const k = b.dataset.qm, t = b.querySelector('b'); if (t && ICON[k] && !t.querySelector('svg')) t.innerHTML = svg(k); } }
 XX.onReady(paint, 'menuIcons'); paint();

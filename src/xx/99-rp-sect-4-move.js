@@ -1,4 +1,4 @@
-// 99-rp-sect-4-move.js — 搬家：什麼時候該住哪一階（看劇情走到哪，舊存檔一次補到位）、交鑰匙的那一幕、擴地、住處總覽（選單「洞府」）。
+// 99-rp-sect-4-move.js — 搬家：什麼時候該住哪一階（看劇情走到哪，舊存檔一次補到位）、交鑰匙的那一幕、擴地、住處總覽（輿圖「洞府」）。
 //   XX.home.sect.due()、move()、scene（begin／next／skip）。帶東西走的規則在 99-rn-home-1-core.js 的 HOME.promote。
 (() => {
 'use strict';
@@ -22,7 +22,7 @@ const MST = { branch_yunlan: { name: '雲嵐真人', title: '雲夢宗主', look
 SK.master = () => { const c = XX.ch1 && XX.ch1.state, k = c && c.master; return Object.assign({ k: MST[k] ? k : 'branch_yunlan' }, MST[k] || MST.branch_yunlan); };
 SK.move = function (to) {      // 東西先搬好，鑰匙等玩家第一次走進新家再交
   const s = HOME.state(); to = to || SK.due(); if (no(to) <= no(s.tier)) return false; const r = HOME.promote(to); if (!r.ok) return false; const m = HOME.data('move'); m.scene = to; m.from = m.from || r.from; HOME.save(true); if (IN.near) IN.near(HOME.roomId());
-  const q = IN.defs[HOME.roomId()].name; if (XX.ui && XX.ui.banner) tryq(() => XX.ui.banner('遷居　' + q, T[no(to)].name + '，' + ({ huang: '大殿後方的山壁下', xuan: '大殿後方的竹林裡', di: '藏經塔下的半山上', tian: '聽濤峰旁的雲海上' })[to])); setTimeout(() => IN.active || say(WHO[to].name + '在「' + q + '」等你，選單裡按「回府」就到。'), 2600); return true;
+  const q = IN.defs[HOME.roomId()].name; if (XX.ui && XX.ui.banner) tryq(() => XX.ui.banner('遷居　' + q, T[no(to)].name + '，' + ({ huang: '大殿後方的山壁下', xuan: '大殿後方的竹林裡', di: '藏經塔下的半山上', tian: '聽濤峰旁的雲海上' })[to])); setTimeout(() => IN.active || say(WHO[to].name + '在「' + q + '」等你，打開輿圖按「回府」就到。'), 2600); return true;
 };
 let chk = 2; XX.reg('tick', Object.assign(function homeMove(dt) { if ((chk -= dt) > 0) return; chk = 1.5; if (!calm() || !HOME.roomId()) return; if (no(SK.due()) > no(HOME.state().tier)) SK.move(); }, { label: 'homeMove' }));
 
@@ -68,7 +68,7 @@ function card() { A.end = 1; A.t = 0; E.c.classList.remove('on'); E.k.querySelec
 function petals(n) { const O = IN.O; for (let i = 0; i < n && parts.length < 1200; i++) spawnPart(O[0] + A.v.x + (Math.random() - .5) * 11, O[1] + 3.5 + Math.random() * 4, O[2] + A.v.z + (Math.random() - .5) * 11, .25, -.35, .15, (A.id === 'di' ? [[.96, .74, .22], [.88, .60, .14], [.98, .84, .40]] : [[.98, .84, .86], [.95, .70, .74], A.id === 'tian' ? [.90, .96, 1] : [.98, .86, .52]])[i % 3], .04, .9, 5 + Math.random() * 3, 1); }
 A.skip = function () { if (A.on) fin(); };
 function clean() { if (A.id === 'tian' && A.on) ever(0); A.on = false; A.end = A.key = 0; if (A.prop && !A.prop.gone) IN.remove(A.prop); A.prop = null; if (R) R.className = ''; if (E.c) E.c.classList.remove('on'); body.classList.remove('hm-move'); IN.viewAt = null; HOME.hush = false; }
-function fin() { const k = A.kd; const m = HOME.data('move'); delete m.scene; delete m.from; HOME.save(true); clean(); cam.dist = k; if (XX.state === 'menu') XX.setState('play'); XX.emit('homeMoved', A.id); setTimeout(() => { if (HOME.tell) HOME.tell(); if (HOME.isHome()) say('想添什麼、換位置，按「佈置」；擴地、添田看選單裡的「洞府」。'); }, 900); if (A.who) { const n = A.who, W = A.W; n.busyT = 0; n.q.path = [[n.x, n.z, 0]].concat(AT[A.id].out, [AT[A.id].exit ? AT[A.id].exit.concat(1e6) : [AT[A.id].gate || 4.9, W - 1.2, 1e6]]); n.path = null; n.stop = 0; n.wait = 0; n.q.pass = 1; n.q.speed = 1.3; A.leave = n; } A.who = null; }
+function fin() { const k = A.kd; const m = HOME.data('move'); delete m.scene; delete m.from; HOME.save(true); clean(); cam.dist = k; if (XX.state === 'menu') XX.setState('play'); XX.emit('homeMoved', A.id); setTimeout(() => { if (HOME.tell) HOME.tell(); if (HOME.isHome()) say('想添什麼、換位置，按「佈置」；擴地、添田看輿圖裡的「洞府」。'); }, 900); if (A.who) { const n = A.who, W = A.W; n.busyT = 0; n.q.path = [[n.x, n.z, 0]].concat(AT[A.id].out, [AT[A.id].exit ? AT[A.id].exit.concat(1e6) : [AT[A.id].gate || 4.9, W - 1.2, 1e6]]); n.path = null; n.stop = 0; n.wait = 0; n.q.pass = 1; n.q.speed = 1.3; A.leave = n; } A.who = null; }
 IN._on.push({
   tick(dt, raw) {
     const n = A.leave; if (n && !A.on) { if (n.z > A.W - 1.5 || A.id === 'tian' && n.x < 1.7 || (n.age = (n.age || 0) + dt) > 20) { n.q.when = () => false; A.leave = null; } }
