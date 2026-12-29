@@ -32,7 +32,7 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
   const W1 = { id: 'w_a4' }, goal1 = run => {
     const d = id => run.done.has(id), lz = P.z - run.s.z, lx = P.x - run.s.x, F = run.F, w = SZ.winch[1][0];
     if (MD.doorOpen('gate1')) return { text: '穿過水柵，往水寨裡走', x: F.down.x, z: F.down.z, h: 2 };
-    if (near(run, 0, 26, 15) || d('a3w') || d('a3e')) return { text: '轉開水柵的絞盤', x: w.x, z: w.z, h: 2.4, hand: 'winch' };
+    if (near(run, 0, 26, 15) || lz > 9 || d('a3w') || d('a3e')) return { text: '轉開水柵的絞盤', x: w.x, z: w.z, h: 2.4, hand: 'winch' };
     if (lz < -34) return { text: '往蘆葦裡走', x: 0, z: -28, h: 2 };
     if (near(run, -26, 2, 13) || lx < -9) return { text: '穿過蘆葦深處', x: -16, z: 12, h: 2 };
     if (near(run, 24, 4, 13) || lx > 9) return { text: '過哨樓，往水柵走', x: 14, z: 15, h: 2 };
@@ -49,7 +49,6 @@ if (XX && XX.onReady) XX.onReady(function szTale() {
     const er = d('er'), bowsOk = !bows.length;
     if (east && !er) return gEr(); if (!bowsOk && (west || er || P.x - run.s.x < -4)) return gBow();
     if (!er) return gEr(); if (!bowsOk) return gBow();
-    if (!d('b3w') && MD.alive('b3w')) return { text: '西箭樓還有人盯著', x: -28, z: -4, h: 2 };
     const w = SZ.winch[2][0]; return { text: '轉開第二道水柵', x: w.x, z: w.z, h: 2.4, hand: 'winch' };
   };
   SZ.goals = [run => run.F.f === 1 ? goal1(run) : goal2(run)];
