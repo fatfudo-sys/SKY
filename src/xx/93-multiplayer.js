@@ -181,7 +181,7 @@ function addOrUpdatePeer(data) {
       const pid = data.id;
       tag.addEventListener('click', e => {
         e.stopPropagation();
-        try { if (XX.social && XX.social.inspectPeer) XX.social.inspectPeer(pid); } catch (err) { /* */ }
+        try { if (XX.peerAct) XX.peerAct.open(pid); else if (XX.social && XX.social.inspectPeer) XX.social.inspectPeer(pid); } catch (err) { /* */ }
       });
       layer.appendChild(tag);
     }
@@ -300,6 +300,7 @@ function pose(pr, anim, wind, act, rec, fire) {
 }
 function peerFx(m) {
   const pr = MP.peers.get(m.id), F = XX.fx; if (!pr || !F || !samePlace(pr) || XX.state !== 'play') return;
+  XX.emit('mpPeerFx', m, pr);
   if (Math.hypot(pr.x - B().x, pr.z - B().z) > 90) return;
   const yaw = +m.yaw || pr.yaw;
   if (m.kind === 'swing') {

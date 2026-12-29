@@ -764,6 +764,15 @@ export class WorldRoom {
       return;
     }
 
+    if (msg.t === 'act') {                         // 玩家之間的邀請與回覆（比試、交易、傳功、雙修）：只轉給指定的人
+      const to = normName(msg.to || ''), target = to ? this.findWsById(to) : null;
+      const op = String(msg.op || '').slice(0, 12);
+      const d = msg.d && typeof msg.d === 'object' && JSON.stringify(msg.d).length <= 600 ? msg.d : {};
+      if (target && op) { try { target.ws.send(JSON.stringify({ t: 'act', op, from: a.id, fromName: a.name, d, ts: now })); } catch {} }
+      else if (op === 'ask') { try { ws.send(JSON.stringify({ t: 'act', op: 'no', from: to, fromName: to, d: { k: d.k, why: 'busy' } })); } catch {} }
+      return;
+    }
+
     if (msg.t === 'chat') {
       const text = String(msg.text || '').trim().slice(0, 120);
       if (!text) return;
