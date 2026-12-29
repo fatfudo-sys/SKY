@@ -1309,7 +1309,7 @@ const QM_ITEMS = [
   ['craft',  '丹', '煉丹',     'L',   () => { stove(() => XX.craft && XX.craft.open && XX.craft.open('alchemy')); }],
   ['forge',  '器', '煉器',     'U',   () => { stove(() => XX.craft && XX.craft.open && XX.craft.open('forging')); }],
   ['fuse',   '合', '三合升品', '',    () => { stove(() => XX.fuseUi && XX.fuseUi.open()); }],      // 93-f-fuse-ui.js
-  ['farm',   '田', '靈田',     'G',   () => { if (XX.home && XX.home.isHome()) { if (XX.farm && XX.farm.open) XX.farm.open(); } else uiToast('靈田在洞府裡打理。'); }],
+  ['farm',   '田', '靈田',     'G',   () => { if ((XX.home && XX.home.isHome()) || (XX.farm && XX.farm.remote && XX.farm.remote('home'))) { if (XX.farm && XX.farm.open) XX.farm.open(); } else uiToast('靈田在洞府裡打理。'); }],
   ['social', '社', '社交',     'O',   () => { if (XX.social && XX.social.open) XX.social.open(); }],
   ['mp',     '連', '連線',     '',    () => { if (XX.mp && XX.mp.open) XX.mp.open(); }],
   ['go',     '往', '前往任務', 'H',   () => { if (XX.auto && XX.auto.questWalk) XX.auto.questWalk(); }],      // 自動走到任務地點（78-walk.js）

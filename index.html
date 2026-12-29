@@ -55332,7 +55332,7 @@ const QM_ITEMS=[
 ['craft','丹','煉丹','L',()=>{stove(()=>XX.craft&&XX.craft.open&&XX.craft.open('alchemy'));}],
 ['forge','器','煉器','U',()=>{stove(()=>XX.craft&&XX.craft.open&&XX.craft.open('forging'));}],
 ['fuse','合','三合升品','',()=>{stove(()=>XX.fuseUi&&XX.fuseUi.open());}],
-['farm','田','靈田','G',()=>{if(XX.home&&XX.home.isHome()){if(XX.farm&&XX.farm.open)XX.farm.open();}else uiToast('靈田在洞府裡打理。');}],
+['farm','田','靈田','G',()=>{if((XX.home&&XX.home.isHome())||(XX.farm&&XX.farm.remote&&XX.farm.remote('home'))){if(XX.farm&&XX.farm.open)XX.farm.open();}else uiToast('靈田在洞府裡打理。');}],
 ['social','社','社交','O',()=>{if(XX.social&&XX.social.open)XX.social.open();}],
 ['mp','連','連線','',()=>{if(XX.mp&&XX.mp.open)XX.mp.open();}],
 ['go','往','前往任務','H',()=>{if(XX.auto&&XX.auto.questWalk)XX.auto.questWalk();}],
@@ -71635,7 +71635,7 @@ const CSS=`
 .ck-lk{flex:none;min-height:34px;padding:0 13px!important;border:1px solid rgba(201,165,92,.55)!important;border-radius:3px;color:var(--gl)!important;background:rgba(20,13,9,.55)!important;font-size:13px!important;white-space:nowrap}
 .ck-ps{display:flex;align-items:center;gap:5px;font-weight:700;color:#d9f0ea;white-space:nowrap}
 .ck-gd{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid rgba(160,120,60,.3)}.ck-gd b{flex:0 0 76px;color:#7a3a1c;font-size:15px}.ck-gd span{flex:1;font-size:14px;line-height:1.6}
-.ck-x.q{font-size:17px!important}.ck-nav .fz{display:none}@media (max-width:900px) and (min-height:541px){.ck-top .fz{display:none}.ck-nav .fz{display:block}}
+.ck-x.q{font-size:17px!important}.ck-nav .fz{display:none}@media (max-height:540px){.ck-top{gap:6px!important}.ck-top .ck-nav button{min-width:44px!important}.ck-top .ck-x.q{width:38px;height:38px}}@media (max-width:900px) and (min-height:541px){.ck-top .fz{display:none}.ck-nav .fz{display:block}}
 .ck-x{flex:none;width:44px;height:44px;border:1px solid rgba(201,165,92,.55)!important;border-radius:50%;font-size:19px!important;color:var(--gl)!important;background:rgba(20,13,9,.6)!important}.ck-x:hover{background:rgba(168,50,42,.6)!important}
 .ck-nav{display:none}
 .ck-pn{min-height:0;display:flex;flex-direction:column;border:1px solid #6d5128;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),inset 0 0 0 4px rgba(201,165,92,.18),0 10px 28px rgba(0,0,0,.45)}
@@ -71853,7 +71853,7 @@ const S={def,ch:{auto:'low',use:{},assist:'none',els:[]},n:1,pane:def.panes[0][0
 const T=def.type,K=()=>XX.craftStage;
 function ensure(){
 if(el)return el;el=S.el=D.createElement('div');el.id=def.id;el.className='ck ' + def.kind;el.setAttribute('role','dialog');el.setAttribute('aria-label',def.name);
-el.innerHTML='<div class="ck-stage"></div><div class="ck-veil"></div><div class="ck-belly"></div><div class="ck-ui"><header class="ck-top"><div class="ck-id"><h2>' + def.name + '</h2><button type="button" class="ck-lv" data-a="lv" data-v=""></button></div><div class="ck-pl"></div><span class="ck-ps"></span>' + btn('fuse','','合',{c:'ck-x q fz',l:'三合升品'})+ btn('dlg','guide','？',{c:'ck-x q',l:'說明'})+ btn('close','','✕',{c:'ck-x',l:'關閉'})+ '</header><aside class="ck-pn ck-l"><div class="ck-ph"></div><div class="ck-pb"></div></aside><main class="ck-mid"><div class="ck-rect"></div>' + btn('dlg','fire','',{c:'ck-md fire'})+ btn('dlg','furnace','',{c:'ck-md furn'})+ btn('dlg','pity','',{c:'ck-md pity'})+ '</main><section class="ck-dock xx-i1"></section><aside class="ck-pn ck-r"><div class="ck-tb" role="tablist"></div><div class="ck-pane st"></div></aside><nav class="ck-nav"></nav></div>' + btn('skip','','<em></em><span>略過</span>',{c:'ck-sk',l:'略過'})+ '<div class="ck-rs xx-i1"></div><div class="ck-dlg"></div>';
+el.innerHTML='<div class="ck-stage"></div><div class="ck-veil"></div><div class="ck-belly"></div><div class="ck-ui"><header class="ck-top"><div class="ck-id"><h2>' + def.name + '</h2><button type="button" class="ck-lv" data-a="lv" data-v=""></button></div><div class="ck-pl"></div><span class="ck-ps"></span>' + btn('fuse','','合',{c:'ck-x q fz',l:'三合升品'})+(XX.yaohe&&XX.yaohe.open?btn('core','','核',{c:'ck-x q fz',l:'妖核'}):'')+ btn('dlg','guide','？',{c:'ck-x q',l:'說明'})+ btn('close','','✕',{c:'ck-x',l:'關閉'})+ '</header><aside class="ck-pn ck-l"><div class="ck-ph"></div><div class="ck-pb"></div></aside><main class="ck-mid"><div class="ck-rect"></div>' + btn('dlg','fire','',{c:'ck-md fire'})+ btn('dlg','furnace','',{c:'ck-md furn'})+ btn('dlg','pity','',{c:'ck-md pity'})+ '</main><section class="ck-dock xx-i1"></section><aside class="ck-pn ck-r"><div class="ck-tb" role="tablist"></div><div class="ck-pane st"></div></aside><nav class="ck-nav"></nav></div>' + btn('skip','','<em></em><span>略過</span>',{c:'ck-sk',l:'略過'})+ '<div class="ck-rs xx-i1"></div><div class="ck-dlg"></div>';
 D.body.appendChild(el);for(const[k,q]of Object.entries({stage:'.ck-stage',belly:'.ck-belly',lv:'.ck-lv',pl:'.ck-pl',ps:'.ck-ps',lh:'.ck-l .ck-ph',lb:'.ck-l .ck-pb',rect:'.ck-rect',mid:'.ck-mid',fire:'.ck-md.fire',furn:'.ck-md.furn',pity:'.ck-md.pity',dock:'.ck-dock',tb:'.ck-tb',pane:'.ck-pane',nav:'.ck-nav',sk:'.ck-sk em',rs:'.ck-rs',dlg:'.ck-dlg',top:'.ck-top'}))$[k]=el.querySelector(q);
 for(const t of['pointerdown','pointerup','mousedown','click','dblclick','contextmenu','wheel','touchstart','touchmove'])el.addEventListener(t,e=>{e.stopPropagation();if(t==='contextmenu')e.preventDefault();},{passive:t !=='contextmenu'});
 el.addEventListener('click',e=>{if(e.target===$.dlg)return closeDlg();const b=e.target.closest&&e.target.closest('[data-a]');if(b&&!b.disabled){try{act(b.dataset.a,b.dataset.v,b);}catch(x){XX.logErr('craftKit.' + b.dataset.a,x);}}});
@@ -86594,7 +86594,7 @@ let tm=0;XX.reg('tick',function farmUI(dt,raw){if(!on)return;if(want)shoot();if(
 XX.on('farmChange',()=>{if(on)render();});XX.on('state',()=>{if(XX.state !=='play'&&XX.state !=='paused'&&on)close();});
 XX.onReady(mk,'farmUI');
 addEventListener('keydown',e=>{
-if(e.repeat)return;if(e.code==='Escape'&&on){close();e.stopImmediatePropagation();return;}if(e.code !=='KeyG'||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(XX.home&&XX.home.place&&XX.home.place.on)return;if(XX.state==='play'||XX.state==='paused'){e.preventDefault();if(!on&&!(XX.home&&XX.home.isHome())){try{XX.ui.toast('靈田在洞府裡打理。');}catch(er){}return;}toggle();}
+if(e.repeat)return;if(e.code==='Escape'&&on){close();e.stopImmediatePropagation();return;}if(e.code !=='KeyG'||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(XX.home&&XX.home.place&&XX.home.place.on)return;if(XX.state==='play'||XX.state==='paused'){e.preventDefault();if(!on&&!(XX.home&&XX.home.isHome())&&!(XX.farm&&XX.farm.remote&&XX.farm.remote('home'))){try{XX.ui.toast('靈田在洞府裡打理。');}catch(er){}return;}toggle();}
 },true);
 })();
 
@@ -86967,7 +86967,7 @@ const MST={branch_yunlan:{name:'雲嵐真人',title:'雲夢宗主',look:'man,old
 SK.master=()=>{const c=XX.ch1&&XX.ch1.state,k=c&&c.master;return Object.assign({k:MST[k]?k:'branch_yunlan'},MST[k]||MST.branch_yunlan);};
 SK.move=function(to){
 const s=HOME.state();to=to||SK.due();if(no(to)<=no(s.tier))return false;const r=HOME.promote(to);if(!r.ok)return false;const m=HOME.data('move');m.scene=to;m.from=m.from||r.from;HOME.save(true);if(IN.near)IN.near(HOME.roomId());
-const q=IN.defs[HOME.roomId()].name;if(XX.ui&&XX.ui.banner)tryq(()=>XX.ui.banner('遷居　' + q,T[no(to)].name + '，' +({huang:'大殿後方的山壁下',xuan:'大殿後方的竹林裡',di:'藏經塔下的半山上',tian:'聽濤峰旁的雲海上'})[to]));setTimeout(()=>IN.active||say(WHO[to].name + '在「' + q + '」等你，選單裡按「回府」就到。'),2600);return true;
+const q=IN.defs[HOME.roomId()].name;if(XX.ui&&XX.ui.banner)tryq(()=>XX.ui.banner('遷居　' + q,T[no(to)].name + '，' +({huang:'大殿後方的山壁下',xuan:'大殿後方的竹林裡',di:'藏經塔下的半山上',tian:'聽濤峰旁的雲海上'})[to]));setTimeout(()=>IN.active||say(WHO[to].name + '在「' + q + '」等你，打開輿圖按「回府」就到。'),2600);return true;
 };
 let chk=2;XX.reg('tick',Object.assign(function homeMove(dt){if((chk -=dt)>0)return;chk=1.5;if(!calm()||!HOME.roomId())return;if(no(SK.due())>no(HOME.state().tier))SK.move();},{label:'homeMove'}));
 el('style',null,`
@@ -87009,7 +87009,7 @@ function card(){A.end=1;A.t=0;E.c.classList.remove('on');E.k.querySelector('h2')
 function petals(n){const O=IN.O;for(let i=0;i<n&&parts.length<1200;i++)spawnPart(O[0]+ A.v.x +(Math.random()- .5)*11,O[1]+ 3.5 + Math.random()*4,O[2]+ A.v.z +(Math.random()- .5)*11,.25,-.35,.15,(A.id==='di'?[[.96,.74,.22],[.88,.60,.14],[.98,.84,.40]]:[[.98,.84,.86],[.95,.70,.74],A.id==='tian'?[.90,.96,1]:[.98,.86,.52]])[i % 3],.04,.9,5 + Math.random()*3,1);}
 A.skip=function(){if(A.on)fin();};
 function clean(){if(A.id==='tian'&&A.on)ever(0);A.on=false;A.end=A.key=0;if(A.prop&&!A.prop.gone)IN.remove(A.prop);A.prop=null;if(R)R.className='';if(E.c)E.c.classList.remove('on');body.classList.remove('hm-move');IN.viewAt=null;HOME.hush=false;}
-function fin(){const k=A.kd;const m=HOME.data('move');delete m.scene;delete m.from;HOME.save(true);clean();cam.dist=k;if(XX.state==='menu')XX.setState('play');XX.emit('homeMoved',A.id);setTimeout(()=>{if(HOME.tell)HOME.tell();if(HOME.isHome())say('想添什麼、換位置，按「佈置」；擴地、添田看選單裡的「洞府」。');},900);if(A.who){const n=A.who,W=A.W;n.busyT=0;n.q.path=[[n.x,n.z,0]].concat(AT[A.id].out,[AT[A.id].exit?AT[A.id].exit.concat(1e6):[AT[A.id].gate||4.9,W - 1.2,1e6]]);n.path=null;n.stop=0;n.wait=0;n.q.pass=1;n.q.speed=1.3;A.leave=n;}A.who=null;}
+function fin(){const k=A.kd;const m=HOME.data('move');delete m.scene;delete m.from;HOME.save(true);clean();cam.dist=k;if(XX.state==='menu')XX.setState('play');XX.emit('homeMoved',A.id);setTimeout(()=>{if(HOME.tell)HOME.tell();if(HOME.isHome())say('想添什麼、換位置，按「佈置」；擴地、添田看輿圖裡的「洞府」。');},900);if(A.who){const n=A.who,W=A.W;n.busyT=0;n.q.path=[[n.x,n.z,0]].concat(AT[A.id].out,[AT[A.id].exit?AT[A.id].exit.concat(1e6):[AT[A.id].gate||4.9,W - 1.2,1e6]]);n.path=null;n.stop=0;n.wait=0;n.q.pass=1;n.q.speed=1.3;A.leave=n;}A.who=null;}
 IN._on.push({
 tick(dt,raw){
 const n=A.leave;if(n&&!A.on){if(n.z>A.W - 1.5||A.id==='tian'&&n.x<1.7||(n.age=(n.age||0)+ dt)>20){n.q.when=()=>false;A.leave=null;}}
@@ -110683,7 +110683,7 @@ XX.luProps=spots;
 const D=document,love=()=>!XX.romance||XX.romance.heroOk();
 const ROWS={
 xhSheet:[['book','技能書'],['equip','換裝'],['love','情緣譜',love],['hush','收斂氣息']],
-xhMapP:[['qz','青州大地圖'],['boat','飛舟'],['callBoat','召舟'],['tower','修練塔'],['house','洞府'],['goHome','回府']]
+xhMapP:[['qz','青州大地圖'],['boat','飛舟'],['callBoat','召舟'],['tower','修練塔'],['house','洞府'],['goHome','回府'],['farm','靈田',()=>!!(XX.farm&&XX.farm.remote&&XX.farm.remote('home'))]]
 };
 const F='fill="currentColor" fill-opacity=".22"',S_='fill="currentColor" stroke="none"';
 const ICON={
@@ -110711,6 +110711,7 @@ house:`<path d="M4 20l20-12 20 12M9 19v4M39 19v4"/><path d="M9 41V24h30v17" ${F}
 goHome:`<path d="M6 23L22 9l16 14"/><path d="M11 21v20h22V21" ${F}/><path d="M45 32H24m7-7l-7 7 7 7"/>`
 };
 ICON.hush=`<circle cx="24" cy="24" r="7" ${F}/><path d="M24 4v7M24 37v7M4 24h7M37 24h7" stroke-dasharray="2 6"/><path d="M10 10l7 7M38 10l-7 7M10 38l7-7M38 38l-7-7"/><path d="M12 17h5v-5M36 17h-5v-5M12 31h5v5M36 31h-5v5"/>`;
+ICON.farm=`<path d="M24 40V20"/><path d="M24 24c-9 1-14-4-14-13 9-1 14 4 14 13zM24 20c0-8 5-13 14-12 0 8-5 13-14 12z" ${F}/><path d="M7 41h34"/>`;
 const svg=k=>'<svg class="xh-ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICON[k]+ '</svg>';
 function paint(){for(const b of D.querySelectorAll('#xhQuickMenu [data-qm]')){const k=b.dataset.qm,t=b.querySelector('b');if(t&&ICON[k]&&!t.querySelector('svg'))t.innerHTML=svg(k);}}
 XX.onReady(paint,'menuIcons');paint();
@@ -110761,13 +110762,14 @@ return{look:tryq(()=>XX.hero.fixLook(d.l))||null,weapon:typeof d.w==='string'&&/
 }
 function drop(id){const s=G.get(id);if(!s)return;G.delete(id);if(s.g)tryq(()=>HERO.guests.drop(s.g));}
 function make(id,s,pr){
-const d=parse(pr.av);if(!d)return;
+const d=parse(pr.av);if(!d){s.failed=pr.av;s.bad=Infinity;return false;}
 s.building=true;const sig=pr.av;
 HERO.guests.make({look:d.look,weapon:d.weapon,level:'low',stopIf:()=>G.get(id)!==s}).then(g=>{
 s.building=false;if(!g){s.bad=performance.now()+ 2000;return;}
 if(G.get(id)!==s){HERO.guests.drop(g);return;}
 s.g=g;s.sig=sig;s.fresh=true;
 },e=>{s.building=false;s.bad=performance.now()+ 6e4;XX.logErr('peerLook.make',e);});
+return true;
 }
 function animate(s,pr,dt){
 const g=s.g,a=g.av,ob=a.object,f=pr.fig,T=XX.heroActs;
@@ -110785,7 +110787,8 @@ if(XX.time>=(s.until||0)&&s.clip !==k){
 const c=T[k];s.clip=k;
 if(k==='fly')a.ride(true);else{if(a.riding)a.ride(false);if(c)a.play(c.clip,{fade:k==='dead'?.2:.25});}
 }
-const c=T[k];if(c&&c.pace&&XX.time>=(s.until||0))a.fairy.anim.speed=XX.clamp(s.v / c.pace,.7,1.45);else a.fairy.anim.speed=1;
+if(k==='dead'&&s.clip==='dead'&&a.fairy.anim.time>=T.dead.freeze)a.fairy.anim.speed=1e-4;
+else if(T[k]&&T[k].pace&&XX.time>=(s.until||0))a.fairy.anim.speed=XX.clamp(s.v / T[k].pace,.7,1.45);else a.fairy.anim.speed=1;
 const cam=S.cam.pos;
 a.distance(Math.hypot(cam[0]- g.x,cam[1]- g.y - 1,cam[2]- g.z)/(XX.lensK||1));
 const wind=[0,0,0],vel=[Math.sin(s.yaw)*s.v,0,Math.cos(s.yaw)*s.v];if(s.v<.12)vel[0]=vel[2]=0;
@@ -110798,7 +110801,7 @@ if(t>sendT&&M.online&&M.online()){sendT=t + 2000;const v=mine();if(v&&v !==sent&
 const ready=typeof HERO !=='undefined'&&HERO.ready&&HERO.guests&&!HERO.studio;
 if(t>pickT){
 pickT=t + 500;const B=S.player;
-want=!ready?[]:[...peers.values()].filter(p=>p.av&&p.fig&&!p.fig.hide).map(p=>[Math.hypot(p.x - B.x,p.z - B.z),p])
+want=!ready?[]:[...peers.values()].filter(p=>p.av&&p.fig&&M.samePlace(p)).map(p=>[Math.hypot(p.x - B.x,p.z - B.z),p])
 .filter(([d,p])=>d<(G.has(p.id)&&G.get(p.id).g?FAR:NEAR)).sort((a,b)=>a[0]- b[0]).slice(0,MAX).map(x=>x[1].id);
 for(const id of[...G.keys()]){const p=peers.get(id),s=G.get(id);if(!p||!want.includes(id)||s.g&&s.sig !==p.av)drop(id);}
 }
@@ -110806,7 +110809,8 @@ let busy=false;for(const s of G.values())busy=busy||s.building;
 for(const id of want){
 const p=peers.get(id);if(!p||!p.fig)continue;
 let s=G.get(id);if(!s)G.set(id,s={g:null,building:false,bad:0,v:0,yaw:0,clip:'',one:''});
-if(!s.g&&!s.building&&!busy&&t>s.bad&&ready){make(id,s,p);busy=true;}
+if(s.failed&&s.failed !==p.av){s.failed='';s.bad=0;}
+if(!s.g&&!s.building&&!busy&&t>s.bad&&ready)busy=make(id,s,p);
 if(!s.g)continue;
 const show=!p.fig.hide||s.on&&peers.has(id)&&M.samePlace(p)&&XX.state==='play';
 s.g.on=s.on=!!show;if(show){p.fig.hide=true;tryq(()=>animate(s,p,dt));}
@@ -110819,7 +110823,7 @@ for(const[id,s]of G)if(s.g&&!peers.has(id))drop(id);
 //# sourceURL=xx/99-zx-peer-look.js
 </script>
 <script data-xx="99-zy-peer-act.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
-const TRAIN_CD=10*60e3,DUAL_CD=10*60e3,DUEL_MS=60e3,NEAR=3.6;
+const TRAIN_CD=10*60e3,DUAL_CD=10*60e3,DUEL_MS=60e3,NEAR=3.6,ANSWER_MS=20e3,INVITE_MS=30e3,PAY_MS=45e3;
 const tryq=f=>{try{return f();}catch(e){return null;}};
 const M=()=>XX.mp,PL=()=>XX.player,TL=()=>XX.townLife;
 const toast=t=>tryq(()=>XX.ui.toast(t));
@@ -110832,19 +110836,39 @@ const card=(name,text,choices)=>({id:'peer',seal:name[0]||'友',name,title:'道�
 const show=d=>tryq(()=>XX.ui.talk(d));
 const close=ch('罷了',()=>null);
 const gain=ratio=>{const r=XX.realm;let g=0;tryq(()=>{const lv=r?r.P():1,ex=Math.max(10,Math.round((r&&r.E?r.E(lv):10*Math.pow(lv,1.5))*ratio));g=r?r.gain(ex,'quest'):XX.combat.gainExp(ex);});return g;};
-const last={train:0,taught:0,dual:0};
+let last=null;
+const cds=()=>last||(last=Object.assign({train:0,taught:0,dual:0},XX.save.get('peerCd',null)));
+const stamp=k=>{cds()[k]=Date.now();XX.save.set('peerCd',last);};
 let pupil='';
-const left=(t,cd)=>Math.max(0,Math.ceil((cd -(Date.now()- t))/ 60e3));
+const left=(k,cd)=>Math.max(0,Math.ceil((cd -(Date.now()- cds()[k]))/ 60e3));
 const out=new Map();
-const ask=(p,kind,data,say)=>{out.set(p.id + '|' + kind,{t:Date.now(),data});if(send(p.id,'ask',Object.assign({k:kind,child:child()?1:0},data)))toast(say||'已向「' + p.name + '」送出邀請');else toast('尚未連線');};
+function ask(p,kind,data,say){
+const key=p.id + '|' + kind;if(out.has(key))return toast('還在等「' + p.name + '」回覆');
+const id=Date.now().toString(36)+ Math.random().toString(36).slice(2,7);
+if(!send(p.id,'ask',Object.assign({k:kind,id,child:child()?1:0},data)))return toast('尚未連線');
+out.set(key,{id,t:Date.now(),data,timer:setTimeout(()=>{out.delete(key);toast('「' + p.name + '」沒有回應（對方可能要重新整理頁面）');},INVITE_MS)});
+toast(say||'已向「' + p.name + '」送出邀請');
+}
+const drop=key=>{const x=out.get(key);if(x)clearTimeout(x.timer);out.delete(key);};
 const near=p=>{if(p&&M().samePlace(p)&&dist(p)<6)return true;toast('要走到對方身邊');return false;};
-const itemName=(id,k)=>(TL().iname?TL().iname(id):id)+(XX.stars?XX.stars.tag(id,k):'');
-const bag=()=>{const T=TL();if(!T||!T.state||!T.state.bag)return[];return Object.keys(T.state.bag).filter(k=>T.state.bag[k]>0&&T.items[k]&&T.items[k].kind !=='quest').slice(0,24);};
+const itemName=(id,k)=>(TL().iname?TL().iname(id):id)+(k !=null&&XX.stars?XX.stars.tag(id,k):'');
+const worn=id=>{const g=tryq(()=>TL().gear())||{};return Object.values(g).some(v=>v&&v.id===id);};
+const tradable=id=>{const T=TL(),it=T&&T.items&&T.items[id];return !!it&&!it.gen&&it.kind !=='quest'&&!worn(id);};
+const bag=()=>{const T=TL();if(!T||!T.state||!T.state.bag)return[];return Object.keys(T.state.bag).filter(k=>T.state.bag[k]>0&&tradable(k)).slice(0,24);};
 const pickItem=(p,title,next)=>{const L=bag();return card(p.name,L.length?title:'行囊裡沒有可以拿出手的東西。',L.map(id=>ch(itemName(id)+ ' ×' + TL().state.bag[id],()=>next(id))).concat([close]));};
-const tradeQty=(p,id)=>{const n=TL().has(id);return card(p.name,'要出讓幾個「' + itemName(id)+ '」？',[...new Set([1,Math.min(5,n),n])].map(q=>ch(q + ' 個',()=>tradePrice(p,id,q))).concat([close]));};
-const tradePrice=(p,id,q)=>card(p.name,'「' + itemName(id)+ ' ×' + q + '」要收對方幾枚靈石？',[0,10,50,100,500,2000].map(price=>ch(price?price + ' 靈石':'分文不取',()=>{if(near(p))ask(p,'trade',{item:id,q,price,label:itemName(id)});return null;})).concat([close]));
-const paid=new Map();
-const refund=from=>{const x=paid.get(from);if(!x)return;paid.delete(from);clearTimeout(x.timer);XX.combat.addStones(x.price);toast('交易沒有完成，靈石已退回');};
+const tradeQty=(p,id)=>{const n=TL().has(id);return card(p.name,'要出讓幾個「' + itemName(id)+ '」？（成色由低到高取）',[...new Set([1,Math.min(5,n),n])].map(q=>ch(q + ' 個',()=>tradePrice(p,id,q))).concat([close]));};
+const grade=(id,q)=>{const T=TL(),v=tryq(()=>XX.vr.pull(T.has(id),T.state.vr[id],q))||{};return Object.keys(v).filter(k=>k !=='0').map(k=>itemName(id,k)+ '×' + v[k]).join('、');};
+const tradePrice=(p,id,q)=>card(p.name,'「' + itemName(id)+ ' ×' + q + '」要收對方幾枚靈石？',[0,10,50,100,500,2000].map(price=>ch(price?price + ' 靈石':'分文不取',()=>{if(near(p))ask(p,'trade',{item:id,q,price,label:itemName(id),grade:grade(id,q).slice(0,60)});return null;})).concat([close]));
+let pay=null;
+const sold=new Map();
+const keepPay=()=>{XX.save.set('peerPay',pay?{price:pay.price}:null);XX.save.flush();};
+function refund(from,id){if(!pay||pay.from !==from||(id&&pay.id !==id))return;const x=pay;pay=null;clearTimeout(x.timer);XX.combat.addStones(x.price);keepPay();toast('交易沒有完成，靈石已退回');}
+function deliver(from,d){
+const x=pay;if(!x||x.from !==from||x.id !==d.id||x.item !==d.item)return send(from,'bounce',{id:d.id});
+if(!TL().give(x.item,x.q,d.v)){refund(from,x.id);return send(from,'bounce',{id:d.id});}
+pay=null;clearTimeout(x.timer);keepPay();toast('成交：得到 ' + itemName(x.item)+ ' ×' + x.q);
+}
+function bounce(d){const x=sold.get(d.id);if(!x)return;sold.delete(d.id);TL().give(x.item,x.q,x.got);XX.combat.addStones(-x.price);toast('對方沒收到貨，物品已收回');}
 let duel=null;
 const startDuel=(id,name)=>{const P=PL();duel={id,name,end:Date.now()+ DUEL_MS,hp:Math.max(1,P.hp),hits:[]};tryq(()=>XX.ui.banner('比試開始','與「' + name + '」點到為止，一分鐘內誰先剩兩成氣血誰輸'));};
 function endDuel(win,tell){
@@ -110869,52 +110893,77 @@ tryq(()=>XX.ui.floatText(b.x,b.y + 2,b.z,'-' + dmg,'#ff8a7a',1));
 send(duel.id,'duelHit',{dmg});
 if(P.hp<=P.hpMax*.2)endDuel(false,true);
 }
-const dualNow=(name)=>{last.dual=Date.now();tryq(()=>XX.playerFx.meditate(true));tryq(()=>XX.ui.banner('雙修','與「' + name + '」掌心相抵，真氣流轉一周天'));setTimeout(()=>{const g=gain(8),P=PL();P.hp=P.hpMax;P.mp=P.mpMax;XX.emit('daolvDual','peer');toast('雙修圓滿：修為 +' +(g||0)+ '，氣血內力回滿');},6000);};
+let dual=null;
+const dualNow=(from,name)=>{
+stamp('dual');
+setTimeout(()=>tryq(()=>XX.playerFx.meditate(true)),300);
+tryq(()=>XX.ui.banner('雙修','與「' + name + '」掌心相抵，真氣流轉一周天'));
+dual={with:from,timer:setTimeout(()=>{dual=null;const g=gain(8),P=PL();P.hp=P.hpMax;P.mp=P.mpMax;XX.emit('daolvDual','peer');toast('雙修圓滿：修為 +' +(g||0)+ '，氣血內力回滿');},6000)};
+};
+function abort(from){
+if(duel&&duel.id===from){const P=PL();if(!P.dead)P.hp=Math.max(P.hp,duel.hp);duel=null;}
+if(dual&&dual.with===from){clearTimeout(dual.timer);dual=null;last.dual=0;XX.save.set('peerCd',last);}
+if(pupil===from)pupil='';
+}
 const ASK={
 duel:(n)=>'「' + n + '」邀你比試：一分鐘，點到為止，結束後氣血復原。',
 trade:(n,d)=>'「' + n + '」願以 ' +(d.price|0)+ ' 靈石，讓給你「' + String(d.label||d.item).slice(0,24)+ ' ×' +(d.q|0)+ '」。',
 train:(n)=>'「' + n + '」願為你傳功，助你精進。',
 dual:(n)=>'「' + n + '」邀你雙修：兩人對坐、掌心相抵，各得修為。'
 };
-function answer(from,name,k,d,yes){
-if(!yes){send(from,'no',{k});return;}
-const p=peer(from);if(!p||(k !=='trade'&&!near(p))){send(from,'no',{k});return;}
+const free=k=>!PL().dead&&!duel&&!dual&&!(k==='dual'&&left('dual',DUAL_CD))&&!(k==='train'&&left('train',TRAIN_CD));
+function answer(from,name,k,d,yes,at){
+const no=why=>send(from,'no',{k,id:d.id,why});
+if(!yes)return no();
+if(Date.now()- at>ANSWER_MS){toast('邀請已過期');return no('late');}
+const p=peer(from);if(!p||(k !=='trade'&&!near(p)))return no();
+if((k==='duel'||k==='dual')&&(duel||dual||PL().dead))return no('busy');
 if(k==='trade'){
-const price=Math.max(0,d.price|0);
-if((PL().stones|0)<price){toast('靈石不足');send(from,'no',{k,why:'poor'});return;}
-XX.combat.addStones(-price);paid.set(from,{price,item:String(d.item),q:Math.max(1,d.q|0),timer:setTimeout(()=>refund(from),15000)});
+const price=Math.max(0,d.price|0),item=String(d.item),q=Math.max(1,Math.min(99,d.q|0)),it=TL().items[item];
+if(!it||it.gen){toast('這件東西沒法交易');return no();}
+if(pay)return no('busy');
+if((PL().stones|0)<price){toast('靈石不足');return no('poor');}
+XX.combat.addStones(-price);pay={from,id:d.id,item,q,price,timer:setTimeout(()=>refund(from,d.id),PAY_MS)};keepPay();
 }else if(k==='duel')startDuel(from,name);
-else if(k==='dual')dualNow(name);
+else if(k==='dual')dualNow(from,name);
 else if(k==='train')pupil=from;
-send(from,'yes',{k});
+send(from,'yes',{k,id:d.id});
 }
 function onAct(from,name,op,d){
 d=d&&typeof d==='object'?d:{};const k=String(d.k||'');
 if(op==='ask'){
 if(!ASK[k])return;
-if(k==='dual'&&(child()||d.child))return send(from,'no',{k,why:'young'});
-if(k==='train'&&Date.now()- last.taught<TRAIN_CD)return send(from,'no',{k,why:'cd'});
-if(k==='dual'&&left(last.dual,DUAL_CD))return send(from,'no',{k,why:'cd'});
-if(XX.state !=='play'||duel||PL().dead)return send(from,'no',{k,why:'busy'});
-return show(card(name,ASK[k](name,d),[ch('答應',()=>{answer(from,name,k,d,true);return null;},{pri:true}),ch('婉拒',()=>{answer(from,name,k,d,false);return null;})]));
+const no=why=>send(from,'no',{k,id:d.id,why});
+if(k==='dual'&&(child()||d.child))return no('young');
+if(k==='train'&&left('taught',TRAIN_CD))return no('cd');
+if(k==='dual'&&left('dual',DUAL_CD))return no('cd');
+if(XX.state !=='play'||duel||PL().dead)return no('busy');
+const at=Date.now(),extra=k==='trade'&&d.grade?'\n成色：' + String(d.grade).slice(0,60):'';
+let done=false;const reply=yes=>{if(done)return null;done=true;answer(from,name,k,d,yes,at);return null;};
+setTimeout(()=>{if(!done){done=true;no('late');}},ANSWER_MS);
+return show(card(name,ASK[k](name,d)+ extra + '\n（二十息內答覆）',[ch('答應',()=>reply(true),{pri:true}),ch('婉拒',()=>reply(false))]));
 }
-if(op==='no'){out.delete(from + '|' + k);return toast('「' + name + '」' +({young:'：年紀未到，不宜雙修',cd:'真氣未復，改日再說',busy:'眼下不得空',poor:'靈石不足'}[d.why]||'婉拒了'));}
+const key=from + '|' + k,x=out.get(key);
+if(op==='no'){if(!x||x.id !==d.id)return;drop(key);return toast('「' + name + '」' +({young:'：年紀未到，不宜雙修',cd:'真氣未復，改日再說',busy:'眼下不得空',poor:'靈石不足',late:'沒有回覆'}[d.why]||'婉拒了'));}
 if(op==='yes'){
-const x=out.get(from + '|' + k);if(!x||Date.now()- x.t>60e3)return send(from,'cancel',{k});
-out.delete(from + '|' + k);
+if(!x||x.id !==d.id||Date.now()- x.t>INVITE_MS)return send(from,'cancel',{k,id:d.id});
+drop(key);
+if(k !=='trade'&&!free(k))return send(from,'cancel',{k,id:d.id});
 if(k==='duel')startDuel(from,name);
-else if(k==='dual')dualNow(name);
-else if(k==='train'){const P=PL();P.mp=Math.max(0,P.mp - P.mpMax*.5);last.train=Date.now();send(from,'teach',{lv:P.rlv||P.lv||1});toast('你為「' + name + '」傳功一場，內力耗去一半');}
+else if(k==='dual')dualNow(from,name);
+else if(k==='train'){const P=PL();P.mp=Math.max(0,P.mp - P.mpMax*.5);stamp('train');send(from,'teach',{lv:P.rlv||P.lv||1});toast('你為「' + name + '」傳功一場，內力耗去一半');}
 else if(k==='trade'){
-const{item,q,price}=x.data;
-if(TL().has(item)<q){toast('東西已經不在行囊裡了');return send(from,'cancel',{k});}
-TL().take(item,q);XX.combat.addStones(price);send(from,'deliver',{item,q});toast('成交：' + itemName(item)+ ' ×' + q + '　靈石 +' + price);
+const{item,q,price}=x.data,got=tradable(item)?TL().takeV(item,q):null;
+if(!got){toast('東西已經不在行囊裡了');return send(from,'cancel',{k,id:d.id});}
+sold.set(d.id,{item,q,got,price});XX.combat.addStones(price);XX.save.flush();
+send(from,'deliver',{id:d.id,item,q,v:got});toast('成交：' + itemName(item)+ ' ×' + q + '　靈石 +' + price);
 }
 return;
 }
-if(op==='deliver'){const x=paid.get(from);if(!x||x.item !==d.item)return;paid.delete(from);clearTimeout(x.timer);TL().give(x.item,x.q);return toast('成交：得到 ' + itemName(x.item)+ ' ×' + x.q);}
-if(op==='cancel')return refund(from);
-if(op==='teach'){if(pupil !==from||Date.now()- last.taught<TRAIN_CD)return;pupil='';last.taught=Date.now();const g=gain(6);tryq(()=>XX.ui.banner('傳功','「' + name + '」一掌抵在你背心，真氣源源而入'));return toast('修為 +' +(g||0));}
+if(op==='deliver')return deliver(from,d);
+if(op==='bounce')return bounce(d);
+if(op==='cancel'){if(k==='trade')refund(from,d.id);else abort(from);return;}
+if(op==='teach'){if(pupil !==from||left('taught',TRAIN_CD))return;pupil='';stamp('taught');const g=gain(6);tryq(()=>XX.ui.banner('傳功','「' + name + '」一掌抵在你背心，真氣源源而入'));return toast('修為 +' +(g||0));}
 if(op==='duelHit'&&duel&&duel.id===from){const p=peer(from);if(p)tryq(()=>XX.ui.floatText(p.x,p.y + 2,p.z,'-' +(d.dmg|0),'#ffe08a',1));return;}
 if(op==='duelEnd'&&duel&&duel.id===from)return endDuel(d.draw?null:!!d.youWin,false);
 }
@@ -110927,8 +110976,8 @@ show(card(p.name,(p.realm||'')+ ' ' +(p.lv||1)+ ' 級' +(p.sect?'・' + p.sect:'
 ch('比試',()=>{ask(p,'duel');return null;},o()),
 ch('交易',()=>pickItem(p,'要出讓什麼？',it=>tradeQty(p,it)),o()),
 ch('送禮',()=>pickItem(p,'要送什麼？（寄到對方信箱）',it=>{tryq(()=>XX.social.sendGift(p.id,it,1));return null;})),
-ch('傳功',()=>{if(left(last.train,TRAIN_CD))toast('真氣未復（' + left(last.train,TRAIN_CD)+ ' 分鐘後）');else if(P.mp<P.mpMax*.5)toast('內力要過半才能傳功');else ask(p,'train');return null;},o(lower?{disabled:true,reason:'對方修為比你高'}:null)),
-ch('雙修',()=>{if(left(last.dual,DUAL_CD))toast('真氣未復（' + left(last.dual,DUAL_CD)+ ' 分鐘後）');else ask(p,'dual');return null;},o(child()?{disabled:true,reason:'年紀還小'}:null)),
+ch('傳功',()=>{if(left('train',TRAIN_CD))toast('真氣未復（' + left('train',TRAIN_CD)+ ' 分鐘後）');else if(P.mp<P.mpMax*.5)toast('內力要過半才能傳功');else ask(p,'train');return null;},o(lower?{disabled:true,reason:'對方修為比你高'}:null)),
+ch('雙修',()=>{if(left('dual',DUAL_CD))toast('真氣未復（' + left('dual',DUAL_CD)+ ' 分鐘後）');else ask(p,'dual');return null;},o(child()?{disabled:true,reason:'年紀還小'}:null)),
 ch('邀請組隊',()=>{tryq(()=>XX.social.inviteParty(p.id));return null;}),
 ch('加為道友',()=>{tryq(()=>XX.social.addFriend(p.id));return null;}),
 ch('查看・密語',()=>{setTimeout(()=>tryq(()=>XX.social.inspectPeer(p.id)),50);return null;}),
@@ -110937,7 +110986,9 @@ close
 }
 const near1={x:0,y:null,z:0,r:NEAR,prio:.1,mover:true,off:true,id:'peer',who:'',label:()=>'與「' + near1.name + '」互動',onInteract:()=>menu(near1.who)};
 let added=false;
+let owed=true;
 XX.reg('lateTick',function peerAct(){
+if(owed&&XX.state==='play'&&XX.combat&&XX.combat.addStones){owed=false;const x=!pay&&XX.save.get('peerPay',null);if(x&&x.price>0){XX.combat.addStones(x.price|0);XX.save.set('peerPay',null);toast('上次沒完成的交易：' + x.price + ' 靈石已退回');}}
 if(!added&&XX.playerFx&&XX.playerFx.addInteractable){XX.playerFx.addInteractable(near1);added=true;}
 let best=null,bd=NEAR;
 if(M()&&M().live)for(const p of M().live().values()){if(!M().samePlace(p))continue;const d=dist(p);if(d<bd){bd=d;best=p;}}

@@ -20,13 +20,14 @@
   }
   function drop(id) { const s = G.get(id); if (!s) return; G.delete(id); if (s.g) tryq(() => HERO.guests.drop(s.g)); }
   function make(id, s, pr) {
-    const d = parse(pr.av); if (!d) return;
+    const d = parse(pr.av); if (!d) { s.failed = pr.av; s.bad = Infinity; return false; }
     s.building = true; const sig = pr.av;
     HERO.guests.make({ look: d.look, weapon: d.weapon, level: 'low', stopIf: () => G.get(id) !== s }).then(g => {
       s.building = false; if (!g) { s.bad = performance.now() + 2000; return; }
       if (G.get(id) !== s) { HERO.guests.drop(g); return; }
       s.g = g; s.sig = sig; s.fresh = true;
     }, e => { s.building = false; s.bad = performance.now() + 6e4; XX.logErr('peerLook.make', e); });
+    return true;
   }
   function animate(s, pr, dt) {
     const g = s.g, a = g.av, ob = a.object, f = pr.fig, T = XX.heroActs;
@@ -44,7 +45,8 @@
       const c = T[k]; s.clip = k;
       if (k === 'fly') a.ride(true); else { if (a.riding) a.ride(false); if (c) a.play(c.clip, { fade: k === 'dead' ? .2 : .25 }); }
     }
-    const c = T[k]; if (c && c.pace && XX.time >= (s.until || 0)) a.fairy.anim.speed = XX.clamp(s.v / c.pace, .7, 1.45); else a.fairy.anim.speed = 1;
+    if (k === 'dead' && s.clip === 'dead' && a.fairy.anim.time >= T.dead.freeze) a.fairy.anim.speed = 1e-4;      // 停在倒地那一格
+    else if (T[k] && T[k].pace && XX.time >= (s.until || 0)) a.fairy.anim.speed = XX.clamp(s.v / T[k].pace, .7, 1.45); else a.fairy.anim.speed = 1;
     const cam = S.cam.pos;
     a.distance(Math.hypot(cam[0] - g.x, cam[1] - g.y - 1, cam[2] - g.z) / (XX.lensK || 1));
     const wind = [0, 0, 0], vel = [Math.sin(s.yaw) * s.v, 0, Math.cos(s.yaw) * s.v]; if (s.v < .12) vel[0] = vel[2] = 0;
@@ -57,7 +59,7 @@
     const ready = typeof HERO !== 'undefined' && HERO.ready && HERO.guests && !HERO.studio;
     if (t > pickT) {
       pickT = t + 500; const B = S.player;
-      want = !ready ? [] : [...peers.values()].filter(p => p.av && p.fig && !p.fig.hide).map(p => [Math.hypot(p.x - B.x, p.z - B.z), p])
+      want = !ready ? [] : [...peers.values()].filter(p => p.av && p.fig && M.samePlace(p)).map(p => [Math.hypot(p.x - B.x, p.z - B.z), p])
         .filter(([d, p]) => d < (G.has(p.id) && G.get(p.id).g ? FAR : NEAR)).sort((a, b) => a[0] - b[0]).slice(0, MAX).map(x => x[1].id);
       for (const id of [...G.keys()]) { const p = peers.get(id), s = G.get(id); if (!p || !want.includes(id) || s.g && s.sig !== p.av) drop(id); }
     }
@@ -65,7 +67,8 @@
     for (const id of want) {
       const p = peers.get(id); if (!p || !p.fig) continue;
       let s = G.get(id); if (!s) G.set(id, s = { g: null, building: false, bad: 0, v: 0, yaw: 0, clip: '', one: '' });
-      if (!s.g && !s.building && !busy && t > s.bad && ready) { make(id, s, p); busy = true; }
+      if (s.failed && s.failed !== p.av) { s.failed = ''; s.bad = 0; }
+      if (!s.g && !s.building && !busy && t > s.bad && ready) busy = make(id, s, p);
       if (!s.g) continue;
       const show = !p.fig.hide || s.on && peers.has(id) && M.samePlace(p) && XX.state === 'play';
       s.g.on = s.on = !!show; if (show) { p.fig.hide = true; tryq(() => animate(s, p, dt)); }
