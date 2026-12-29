@@ -88,7 +88,7 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==11||M==27){float fl=fract(U.y/.34+.3*n1),k=1.-smoothstep(.05,.2,px);if(M==11){ao*=mix(.92,.62+.38*smoothstep(1.,.72,fl),k);alb*=.86+.24*(1.-fl)*k+.1*(1.-k);}alb=mix(alb*vec3(1.10,1.05,.92),alb*.80,smoothstep(.30,.75,n1)*.8);}
  else if(M==12){alb*=vec3(.605,.56,.454);glow=vG*(.55+.45*smoothstep(1.5,.1,abs(U.y-.62)));}
  else if(M==13||M==29){bool fl=M==29;vec2 cu=fl?U*vec2(1.3,2.9):U;float fo=cu.x*6.5+sd*40.+1.1*sin(cu.y*1.3+sd*9.),fa=(fl?.16+.55*U.y:.22)*(.5+.8*n1);ao*=1.-.45*fa*(.5-.5*sin(fo));alb=mix(alb,vec3(dot(alb,vec3(.36,.42,.22)))*vec3(1.10,1.04,.92),.28+.22*n1)*.96;
-  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-U.x:U.x;vec2 q=vec2(mx,1.30-U.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,8.),clamp(log2(px*192.),0.,5.)).r:0.;
+  if(fl){float mx=g1.x*g2.y-g1.y*g2.x>0.?1.-U.x:U.x;vec2 q=vec2(mx,1.30-U.y*2.2);int w=int(ax+.5);float t=q.y>0.&&q.y<1.?textureLod(uTxt,(vec2(float(w&7),9.-float(w>>3))+clamp(q,.02,.98))/vec2(8.,10.),clamp(log2(px*192.),0.,5.)).r:0.;
    alb=mix(alb,dot(vCa.rgb,vec3(.33))>.45?vec3(.085,.075,.07):vec3(.60,.55,.44),smoothstep(.36,.60,t)*.85);vec2 e=min(U,1.-U)*vec2(1.3,2.9);alb*=1.-.35*(1.-smoothstep(.045,.052+px,abs(min(e.x,e.y)-.052)*4.));}
   tr=alb*.5;ao=mix(ao,1.,.2);}
  else if(M==30){if(dot(E,E)<.8)discard;alb*=(.80+.35*n1)*mix(1.,.55+.9*vnoise(vec2(W.x*6.1+W.y*4.3,W.z*6.7-W.y*5.1)),1.-smoothstep(.04,.16,px));ao=mix(ao,1.,.25);tr=alb*vec3(1.05,1.15,.45);}
@@ -97,7 +97,7 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
  else if(M==17){glow=1.;alb*=.8;if(ax>.5){float f=ax/255.,q=vnoise(vec2(U.x*9.+sd*9.,U.y*7.-uTime*4.6));if(q<f*1.05-.06)discard;glow=.75+.9*(q-f);}}
  else if(M==18)alb*=.10;
  else if(M==19){alb*=vec3(.53,.475,.365)*.90*(.85+.25*n1);tr=alb*vec3(.34,.31,.26);}
- else if(M==20){int w=int(ax+.5);float t=smoothstep(.35,.62,textureGrad(uTxt,(vec2(float(w&7),7.-float(w>>3))+clamp(U,.02,.98))/vec2(8.,8.),g1/vec2(8.,8.),g2/vec2(8.,8.)).r);if(t<.25)discard;alb=mix(alb,sd>.5?vec3(.80,.60,.24):vec3(.07,.06,.055),t*.9);}
+ else if(M==20){int w=int(ax+.5);float t=smoothstep(.35,.62,textureGrad(uTxt,(vec2(float(w&7),9.-float(w>>3))+clamp(U,.02,.98))/vec2(8.,10.),g1/vec2(8.,10.),g2/vec2(8.,10.)).r);if(t<.25)discard;alb=mix(alb,sd>.5?vec3(.80,.60,.24):vec3(.07,.06,.055),t*.9);}
  else if(M==16||M==28){   // rock and cobble: no texture here. Folded noise in the plane the face looks along gives creviced lumps at three sizes; their slope also bends the light
   bool st=M==16&&ax>2.5&&ax<3.5,cw=M==16&&ax>3.5&&ax<4.5,wf=M==16&&ax>4.5&&ax<6.5;float d2=dot(E,E),f=1.-(st?smoothstep(200.,900.,d2):smoothstep(500.,4200.,d2));alb*=.9+.2*n1;
   if(st){float e2=vnoise(vec2(W.x*1.7+W.z,W.y*.9+W.z*.5)*2.3);alb*=.86+.28*e2;f=1.-smoothstep(12.,90.,d2);if(f>0.){float y=W.y*31.+e2*9.;alb*=1.+.05*f*sin(y);n=normalize(n+vec3(0.,.12*f*cos(y),0.));}}

@@ -649,7 +649,7 @@ function applyLook() {        // the spirit colours of sparks, trails and board 
   EL.c = { e: LOOK.e, t: EL_T.length - 1 }; EL.w = { e: LOOK.e, t: EL_T.length - 1 }; EL.link = false; EL.aura = false; EL.glow = 1;
 }
 function bodyTick() {
-  HERO.lift = (HERO.raise || 0) + FX.hover + MED.w * (T.medHover + Math.sin(time * 1.6) * .03);     // casts and meditation float a little
+  HERO.lift = XX.soak && XX.soak.on ? XX.soak.lift + Math.sin(time * 1.6) * .012 : (HERO.raise || 0) + FX.hover + MED.w * (T.medHover + Math.sin(time * 1.6) * .03);     // casts and meditation float a little
   HERO.roll = FX.roll;                                                          // bank in flight, lean into turns
 }
 

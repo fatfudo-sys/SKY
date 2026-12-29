@@ -125,7 +125,7 @@ for (const sd of [-1, 1]) for (let q = 0; q < 4; q++) { const i0 = [0, 5, 10, 15
 for (const sd of [-1, 1]) for (let i = 0; i < NB; i++) if (isLamp(i, sd)) lamp(bu(i) + .17, sd * (RL - .64), deckY(bu(i)) + 2.25, { lu: 1 });
 
 // ---- 3c. 橋名、龜趺碑、橋頭小石 ----
-const NAMEV = 63, NAMEH = 62, TABA = 60, TABB = 61, words = K.WORDS; while (words.length < 64) words.push('');
+const NAMEV = 79, NAMEH = 78, TABA = 76, TABB = 77;   // 字圖最後一列，K.WORDS 用不到
 const quad = (b, cell, cx, cy, w, h, z, gold) => { b.mat(M.TEXT, [1, 1, 1]).aux(cell).seed(gold ? 200 : 60); const i = b.nv; b.need(4, 6); b.V(cx - w / 2, cy - h / 2, z, 0, 0, 1, 1, 0, 0, 0, 0); b.V(cx + w / 2, cy - h / 2, z, 0, 0, 1, 1, 0, 0, 1, 0); b.V(cx + w / 2, cy + h / 2, z, 0, 0, 1, 1, 0, 0, 1, 1); b.V(cx - w / 2, cy + h / 2, z, 0, 0, 1, 1, 0, 0, 0, 1); b.Q(i, i + 1, i + 2, i + 3); };
 for (const sd of [-1, 1]) add(309, sd * 4.3, 'lu3', (b, lod) => { b.push(0, 0, 0); at(b, 309, sd * (HO + .33), deckY(309) - .26, b => { b.mat(M.STONE, WORN, 1.06); b.box(0, .03, -.05, 1.62, .56, .16, { ch: .03, skip: 0 }); if (lod < 2) { b.mat(M.STONE, BLU, .84); b.box(0, .08, .035, 1.44, .46, .012, { skip: 0 }); quad(b, NAMEH, 0, .31, 1.36, 1.36 / 1, .046, 0); } }, sd > 0 ? PI : 0); b.pop(); });
 const STELE = { u: 334.6, l: -6.0 }, NAMEROCK = { u: 283.4, l: 5.4 };
