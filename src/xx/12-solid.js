@@ -474,7 +474,7 @@ function sweepSet(s, ax, ay, az, dx, dy, dz, l, r, mode) {
   }
 }
 function sweepAll(ax, ay, az, dx, dy, dz, l, r, mode) {
-  for (let i = 0; i < SETS.length; i++) sweepSet(SETS[i], ax, ay, az, dx, dy, dz, l, r, mode);
+  for (let i = 0; i < SETS.length; i++) if (!SETS[i].nocam) sweepSet(SETS[i], ax, ay, az, dx, dy, dz, l, r, mode);
   for (let i = 0; i < CNB; i++) { const b = CB[i], x = ax - b.cx, z = az - b.cz; sweepSet(b.shape, x * b.cc - z * b.cs, ay - b.cy, x * b.cs + z * b.cc, dx * b.cc - dz * b.cs, dy, dx * b.cs + dz * b.cc, l, r, mode); }
 }
 // ---- 附近的物體、大石、粗樹幹 ----
@@ -540,7 +540,7 @@ SOL.camPush = function (p, r) {
       let a = 0, b = r; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hAt(p[0] + sx * m, p[2] + sz * m) > p[1]) b = m; else a = m; } p[0] -= sx * (r - a); p[2] -= sz * (r - a); any = true;
     }
     for (let it = 0; it < 3; it++) {
-      PD = 1e9; for (let i = 0; i < SETS.length; i++) pushSet(SETS[i], p, r, p[0], p[1], p[2], null); for (let i = 0; i < CNB; i++) { const b = CB[i], x = p[0] - b.cx, z = p[2] - b.cz; pushSet(b.shape, p, r, x * b.cc - z * b.cs, p[1] - b.cy, x * b.cs + z * b.cc, b); }
+      PD = 1e9; for (let i = 0; i < SETS.length; i++) if (!SETS[i].nocam) pushSet(SETS[i], p, r, p[0], p[1], p[2], null); for (let i = 0; i < CNB; i++) { const b = CB[i], x = p[0] - b.cx, z = p[2] - b.cz; pushSet(b.shape, p, r, x * b.cc - z * b.cs, p[1] - b.cy, x * b.cs + z * b.cc, b); }
       for (let i = 0; i < nTK; i++) { const o = i * 5, R = TK[o + 4], x = p[0] - TK[o], z = p[2] - TK[o + 2], q = R + r; if (p[1] > TK[o + 3] || x * x + z * z >= q * q) continue; const d = Math.sqrt(x * x + z * z), g = Math.max(.02, d - R); if (g * g < PD) { PD = g * g; PX = x / (d || 1) * g; PY = 0; PZ = z / (d || 1) * g; } }
       if (PD > 1e8) return any; const d = Math.sqrt(PD) || 1e-3, k = (r - d + .002) / d; if (r - d < .002) return any; p[0] += PX * k; p[1] += PY * k; p[2] += PZ * k; any = true;
     }

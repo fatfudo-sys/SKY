@@ -50,7 +50,7 @@
 
 ## 2. 版面
 
-樓層座標，原點 = 格位中心，+z 朝裡（上游）。半徑都 ≤ 58（已有限制）。水面 `y = -1.2`；木台面 `0`；淺灘 `-.9`（腳踝，走得過）；高臺 `+1.6`；箭樓頂 `+7`（只放弩與哨兵，主角不上去）。
+樓層座標，原點 = 格位中心，+z 朝裡（上游）。半徑都 ≤ 58（已有限制）。水面 `y = -1.2`；木台面 `0`；淺灘 `-1.35`（水蓋到腳踝，走得過）；高臺 `+1.6`；箭樓頂 `+7`（只放弩與哨兵，主角不上去）。
 外緣 ≤ 55、相鄰區隔 1–11 公尺（手算，打底的人用 node 再核）。
 
 ### 第 1 層 `1` 蘆葦灣
@@ -58,8 +58,8 @@
 | 區 | 廳 x, z, 半徑, 地高 | 內容 |
 |---|---|---|
 | A1 柳蔭淺灣 (0) | 0,−47, 8, −.3 | 起點、老槳頭的小舟（出口）。**沒有敵人** |
-| A2 蘆葦淺灘 (1) | 0,−22, 15, −.9 | 四叢高蘆葦、兩根燈樁；兩組巡哨 |
-| A3w 蘆葦深處 (2) | −26,2, 11, −.9 | 悄悄走的路：蘆葦多、燈少、一面銅鑼 |
+| A2 蘆葦淺灘 (1) | 0,−22, 15, −1.35 | 四叢高蘆葦、兩根燈樁；兩組巡哨 |
+| A3w 蘆葦深處 (2) | −26,2, 11, −1.35 | 悄悄走的路：蘆葦多、燈少、一面銅鑼 |
 | A3e 浮橋哨 (3) | 24,4, 11, 0 | 打進去的路：浮橋、矮哨樓、燈亮 |
 | A4 水柵台 (4) | 0,26, 14, 0 | 兩路會合；第一道水柵與絞盤；存點 `cp1`；往第 2 層 |
 | AS 漁寮 (5) | −32,26, 8, 0 | 沒有敵人；曬著的網、一鍋薑湯（`FB.once`，一天一次，回滿氣血靈力） |
@@ -289,3 +289,55 @@ B2→B3w、B2→B3e、B2→B4（第二道水柵 `gate2`，B3w 與 B3e 都清了�
 - 三個存點清完後都能歇。十進十出 `XX.modi.counts()` 回原值。中途重新整理接得回。
 - 第 10 節的量每區、低與高各一次；1280×720 的圖高、低各看一輪，方方平平的地方要改。
 - 真機沒有量過就照實寫。
+
+## 14. 打底的接口（已做好；三個人照這裡接，不改打底的檔）
+
+跑：`node tools/test-shuizhai.mjs`（`--only door,panel,data,edge,walk,die,win,after,reload,loop,old,look`；`--shots 目錄 --q low,high` 存 1280×720 的圖）。改了自己那份，至少跑 `data,walk,win,loop`。
+
+### 樓層（`99-sx-sz-0-map.js`）
+
+- 補東西一律 `XX.modi.floor('shuizhai', 1 | 2, {…})`：`groups / doors / lamps / fires` 照 id 併；`shell / mood / marks` 併欄位；`build / enter / leave / tick / draw / drawFx / shadow / wake / clear / wave / spawn / bossUp / bossDown / rest / fall / unload` 會疊加。座標都是樓層座標（世界 = 格位 `MD.live.x/y/z` 加上去）。
+- 廳的順序（`halls` 索引）：第 1 層 0 淺灣、1 淺灘、2 蘆葦深處、3 浮橋哨、4 水柵台、5 漁寮（漁寮的薑湯、大桶等擺設在外觀與規矩那邊做）。第 2 層 0 水門內、1 曬網場、2 西箭樓、3 貨倉、4 聚義台（y +.4）、5 東灣。
+- 組：`a2a a2b a3w a3e a4`、`b2 b3w b3e er tou jiao`。一般組有 `live`（這一組同時最多幾個）與 `more: { hard, top }`（組醒時補的人）。每組用 `hold` 擋著：人走到自己那一廳外 4 m 內才站出來。首領 `er`（`after: 'b3e'`）、`tou`、`jiao`（`after: 'tou'`）。
+- 水柵：`gate1`（`open: 'a4'`，z = 42）、`gate2`（`open: ['b3w','b3e','er']`，z = −8）、`gate3`（`open: 'tou'`，z = 26）。要改成絞盤放下，改 `open` 成 `'call'` 後自己 `XX.modi.openDoor(id)`。
+- 存點 `cp1 cp2 cp3`；下一層的口在第 1 層 `down`（`a4` 清完）；終點箱 `chest`、回去的船 `exit` 是底座的。
+- 燈全部是 `MD.fires`（`temp`，進場就亮）。`pinch: true` 的五＋四盞可捏熄：規矩那份放互動物件（id 用 `sz_` 開頭），捏熄時 `XX.modi.fires.set(id, false)` 並記進 `SZ.bag().out`，重新整理就不會再亮。`floor.seeK` 目前是「站處燈光 > .22 看得遠，否則 ×.55」。
+- 資料表（`{1: […], 2: […]}`）：`SZ.reeds [[x,z,半徑]]`、`SZ.gongs [{id,x,z,group}]`、`SZ.winch [{id,x,z,door}]`、`SZ.bows [{id,x,z,yaw}]`（箭樓腳；台高 7）、`SZ.crew`、`SZ.bales`（在貨船上，走不到）、`SZ.posts`、`SZ.gaps [{x,z,yaw}]`；`SZ.ship[2]` 貨船；`SZ.WY = -1.2`、`SZ.SHOAL = -1.35`。
+- `SZ.bag()`：`{ bow: [], crew: [], seen: [], gong: [], out: [], wet: 0, chain: 0 }`，跟著這一趟存；改完叫 `XX.modi.note()`。不在裡面回 `null`。
+- 敵人代號 `sz_knife sz_hook sz_bow sz_watch sz_big sz_er sz_tou sz_jiao` 目前借青州水匪、血衣、蛟的資料與身子。這些在打底的 `onReady` 裡「沒有才建」；規矩與首領兩份要換，在自己的 `onReady` 直接 `XX.enemySys.types.sz_knife = {…}` 寫掉（檔名排在後面，一定蓋得過）。
+
+### 換樣子（外觀）
+
+打底先畫簡單的樣子；在 `SZ.look` 放同名函數就換掉（`b` 是蓋房子的 `qzKit` 物件，原點在那件東西的腳下，`lod` 0 近、1 中、2 影子；碰撞另外用簡單方塊，不必自己做）：
+
+| 名字 | 引數 | 原點與朝向 |
+|---|---|---|
+| `lantern` | `(b, lod, 燈)` | 燈樁腳；燈籠要在 `(0.42, 燈.y, 0)` 附近（`fires` 的光在樁頂） |
+| `gong` / `winch` / `post` | `(b, lod, 資料)` | 地面；鑼面朝 ±z |
+| `bow` | `(b, lod, 資料)` | 箭樓腳，+z 是弩朝的方向 |
+| `ship` | `(b, lod, 資料)` | 水面高，+x 是船長方向 |
+| `boat` | `(b, lod, null)` | 水面高（回去的船） |
+| `reeds` | `(o, list)` | 整批自己 `o.add` |
+| `gate` | `(b, door)` | 水柵中線的地面，寬 `door.w` |
+
+`bale`、`chain` 打底沒有畫。
+渡口的小舢板、棧橋在 `99-sx-sz-0-map.js` 的最後一段（用打底的 `boat`，`SZ.look.boat` 在那之後才載入，換不到它；要改就直接跟打底講）。
+
+### 露天的殼（`99-sx-fb-1-shell.js`）
+
+- `floor.shell = { kind: 'river', wy, ground, edge, sky, water, moon, shoals }`：`ground / edge / sky / water` 寫 `false` 就不畫那一樣，換成自己的。看不見的水邊擋永遠在（`MD.live.river`，只擋主角；`nocam`，不擋鏡頭、敵人視線與飛的東西）。
+- `MD.shell.trace(cv, 步長)` 給牆腳線（世界座標），沿棧台邊擺欄杆、漁網、木樁用；蓋房子的 `o.walls` 就是它。
+- 天與水各一次 draw（`XX.draw` 的 `modi:riverSky`、`XX.drawFx` 最前面的 `modi:riverWater`）；水的波紋層數跟畫質細項「水面」走。水 `.95` 不透明、淺灘 `.46`。
+- `fire.open: true`（兩層都開）：燈光不算牆的遮擋，隔著水也照得到。
+- 樓層有低於水面的廳會自動當淺灘（水畫淡）；最多 8 個。
+
+### 共用層改了什麼
+
+- `MD.pass(組 id)`：照第 11 節。
+- `XX.wangu.share`（`Set`）：裡面的地城可用 `W.say / W.hold / W.sfx / W.fx.ring / fan / thread`，戰鬥中可按的物件 id 要 `sz_` 或 `md_fire_` 開頭。`shuizhai`、`bianhe` 已加。`W.on()` 與萬骨洞的規矩沒有動。
+- `12-solid.js`：`set.nocam` 的碰撞組，鏡頭不掃它。
+- `99-rz-n2b-modi-fires.js`：`floor.fire.open`。
+
+### 還沒做（三個人的份）
+
+絞盤、大弩、銅鑼、高蘆葦只有樣子沒有作用；漁寮沒有薑湯；沒有船工、老槳頭、冬衣包的身子、鐵鍊；過場的句子、任務列指路、自動；五種水匪與三個首領的招；「河上趕水賊」。

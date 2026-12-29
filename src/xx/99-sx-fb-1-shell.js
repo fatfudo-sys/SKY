@@ -1,0 +1,101 @@
+// 99-sx-fb-1-shell.js — 露天樓層的殼 MD.shell.river：由廳與通道長出木棧台與淺灘、水邊走不下去的擋、打進河床的樁、一片水、夜空與遠岸。以後的露天副本也用。
+//   floor.shell = { kind: 'river', wy 水面高（預設 -1.2）, ground / edge / sky / water: false 就不畫（讓外觀那一份自己做；擋永遠在）, moon [x, y, z] 月亮方向,
+//                   shoals [[x, z, 半徑]] 水要畫淡、看得到河底的地方（樓層座標，最多 8 個；不寫就照低於水面的廳） }
+//   樓層座標，y = 0 是木台面。比水面高 .15 以上是木板，低的是泥灘。說明見 docs/modules/fuben-shuizhai.md「打底的接口」
+const XX = window.XX, MD = XX && XX.modi, K = XX && XX.qzKit, SOL = XX && XX.solid; if (!MD || !MD.shell || !K || !SOL || !SOL.addSoupG) return;
+const M = K.M, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, err = (w, e) => XX.logErr && XX.logErr('modi:river.' + w, e);
+const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// ================= 蓋 =================
+MD.shell.river = function (o, spec) {
+  const q = Object.assign({ wy: -1.2 }, spec), cv = o.cv, s = o.slot, WY = q.wy, loops = o.walls = MD.shell.trace(cv, 1.2);
+  const at = (x, z) => { const k = cv.at(x + s.x, z + s.z); return { d: k.d, h: k.h - s.y }; };
+  // 邊上的格子：超出去的角拉回牆腳線，邊緣才是順的
+  const snap = (x, z) => { let k = at(x, z); if (k.d > 0) for (let i = 0; i < 2; i++) { const e = .25, gx = (at(x + e, z).d - at(x - e, z).d), gz = (at(x, z + e).d - at(x, z - e).d), l = hyp(gx, gz) || 1; x -= gx / l * k.d; z -= gz / l * k.d; k = at(x, z); if (k.d <= .01) break; } return [x, k.h, z]; };
+  if (q.ground !== false) { const T = 16;
+    for (let tj = Math.floor((cv.z0 - s.z - 1) / T); tj * T < cv.z1 - s.z + 1; tj++) for (let ti = Math.floor((cv.x0 - s.x - 1) / T); ti * T < cv.x1 - s.x + 1; ti++) {
+      let hit = false; for (let a = 0; a <= 8 && !hit; a++) for (let c = 0; c <= 8 && !hit; c++) hit = at((ti + a / 8) * T, (tj + c / 8) * T).d < 1.2; if (!hit) continue; const x0 = ti * T, z0 = tj * T;
+      o.add({ x: x0 + T / 2, z: z0 + T / 2, r: 12, noSh: true, fn(b, lod) {
+        if (lod === 3) return; const g = lod === 2 ? 2 : 1;
+        const quad = (A, B, C, D, y) => { b.face([A[0], A[1] + y, A[2]], [B[0], B[1] + y, B[2]], [C[0], C[1] + y, C[2]], [D[0], D[1] + y, D[2]], A[0], A[2], 0, 1, 1); };
+        for (let i = 0; i < T; i += g) for (let j = 0; j < T; j += g) { const x = x0 + i, z = z0 + j, c = at(x + g / 2, z + g / 2); if (c.d > g * .55) continue;
+          if (c.h > WY + .15) {      // 木板：橫鋪，一格兩塊，中間一道縫看得到水；長短與深淺都不一
+            const n = lod === 2 ? 1 : 2; for (let p = 0; p < n; p++) { const za = z + g * p / n, zb = z + g * (p + 1) / n - (n > 1 ? .035 : 0), k = hash(Math.floor((x + hash(za, 1) * 2) / 2), Math.floor(za * 2)), t = .78 + .34 * k;
+              b.mat(M.PLANK, [.34 * t, .285 * t, .23 * t], 1).aux(0); b.seed(Math.floor(k * 251)); const y = (k - .5) * .02; quad(snap(x, zb), snap(x, za), snap(x + g, za), snap(x + g, zb), y); }
+          } else { const k = hash(x * .37, z * .41); b.mat(M.SOIL, [.20 + .05 * k, .185 + .045 * k, .13 + .03 * k], 1).aux(0); b.seed(31); quad(snap(x, z + g), snap(x, z), snap(x + g, z), snap(x + g, z + g), 0); } }
+      } });
+    } }
+  if (q.edge !== false) for (const lp of loops) { const P = lp.p, N = P.length - 1, per = 10; for (let a = 0; a < N; a += per) { const b1 = Math.min(N, a + per), mid = P[(a + b1) >> 1];
+    o.add({ x: mid.x - s.x, z: mid.z - s.z, r: 8, noSh: false, fn(b, lod) {
+      if (lod === 3) return; const st = lod === 2 ? 2 : 1;
+      for (let i = a; i < b1; i += st) { const A = P[i], B = P[Math.min(i + st, b1)], ax = A.x - s.x, az = A.z - s.z, bx = B.x - s.x, bz = B.z - s.z, ha = A.h - s.y, hb = B.h - s.y;
+        if (ha > WY + .15) {      // 棧台：一道濕的邊梁，下面一根一根打進河床的圓樁
+          b.mat(M.WOOD, [.20, .17, .135], 1).aux(0); b.seed(i * 13 % 251); b.beam([ax, ha - .14, az], [bx, hb - .14, bz], .16, .26);
+          if (lod < 2 || i % 4 === 0) if (i % 2 === 0) { const k = hash(ax, az), top = ha + (i % 6 === 0 ? .34 + .3 * k : -.02); b.mat(M.BARK, [.17 + .06 * k, .145 + .05 * k, .11 + .03 * k], 1).aux(0); b.pole([ax - A.nx * .12, WY - 1.3, az - A.nz * .12], [ax - A.nx * .12 + (k - .5) * .08, top, az - A.nz * .12], .15 + .05 * k, .12 + .03 * k, lod === 2 ? 4 : 7, 2); }
+        } else {      // 泥灘：往外慢慢沒進水裡
+          b.mat(M.SOIL, [.17, .155, .11], 1).aux(0); b.seed(47); const out = 1.8, A0 = [ax, ha, az], B0 = [bx, hb, bz], A1 = [ax - A.nx * out, Math.min(ha, WY) - .9, az - A.nz * out], B1 = [bx - B.nx * out, Math.min(hb, WY) - .9, bz - B.nz * out]; b.face(A1, B1, B0, A0, 0, 0, 0, .7, 1); b.face(B1, A1, A0, B0, 0, 0, 0, .7, 1); } }
+    } }); } }
+  barrier(s, loops);
+};
+// 擋：沿著牆腳線一圈看不見的牆。只擋主角（nocam：鏡頭穿得過），也不算進這一層的碰撞，所以不擋敵人的視線與飛的東西
+function barrier(s, loops) {
+  if (s.river) SOL.removeSet(s.river); const D = [];
+  const v = (x, y, z, nx, nz) => D.push(x, y, z, nx, 0, nz);
+  for (const lp of loops) { const P = lp.p; for (let i = 0; i < P.length - 1; i++) { const A = P[i], B = P[i + 1], dx = B.x - A.x, dz = B.z - A.z, l = hyp(dx, dz), n = Math.max(1, Math.ceil(l / .6)); if (l < .02) continue;
+    for (let k = 0; k < n; k++) { const t0 = k / n + .005 / l, t1 = (k + 1) / n - .005 / l, x0 = A.x + dx * t0, z0 = A.z + dz * t0, x1 = A.x + dx * t1, z1 = A.z + dz * t1, h = A.h + (B.h - A.h) * (k + .5) / n, y0 = h - 2, y1 = h + 2.3, nx = A.nx, nz = A.nz;
+      v(x0, y0, z0, nx, nz); v(x1, y0, z1, nx, nz); v(x1, y1, z1, nx, nz); v(x0, y0, z0, nx, nz); v(x1, y1, z1, nx, nz); v(x0, y1, z0, nx, nz); } } }
+  const g = SOL.addSoupG(new Float32Array(D), 6, null, 'river:' + s.i, true); let r; while (!(r = g.next()).done); s.river = r.value || null; if (s.river) s.river.nocam = true;
+}
+{ const f0 = MD.free; MD.free = function (s) { if (s && s.river) { SOL.removeSet(s.river); s.river = null; } return f0.apply(this, arguments); }; }
+
+// ================= 天與水 =================
+const on = key => { const s = MD.live, q = s && s.fl && s.fl.shell; return q && q.kind === 'river' && q[key] !== false ? q : null; };
+const MOON = [-.45, .40, .80], moonOf = q => { const m = q.moon || MOON, l = hyp(m[0], m[1], m[2]) || 1; return [m[0] / l, m[1] / l, m[2] / l]; };
+// 天色的式子兩支程式共用（水照的就是它）
+const SKY = `vec3 rvSky(vec3 d,vec3 mo){float e=max(d.y,0.);vec3 c=mix(vec3(.070,.108,.160),vec3(.012,.020,.048),pow(e,.45));float m=max(dot(d,mo),0.);c+=vec3(.20,.26,.36)*(pow(m,120.)*.30+pow(m,12.)*.05);return c;}`;
+const SVS = `uniform mat4 uInvVP;out vec3 vD;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;vec4 w=uInvVP*vec4(p,1.,1.);vD=w.xyz/w.w-uCam;gl_Position=vec4(p,.999999,1.);}`;
+// 三層遠岸：山、樹線、近一點的葦洲。下游（-z）貼著水有一小片暖光，是青州城
+const SFS = `in vec3 vD;uniform vec3 uMoon;out vec4 o;
+${SKY}
+void main(){vec3 d=normalize(vD);vec3 c=rvSky(d,uMoon);vec2 a=d.xz/max(length(d.xz),1e-4);float e=d.y;
+ if(e>0.){vec2 g=floor(d.xz/(e+.35)*230.);float st=step(.9965,fract(sin(dot(g,vec2(12.99,78.23)))*43758.55));c+=vec3(.45,.52,.66)*st*smoothstep(.08,.35,e);}
+ float m=dot(d,uMoon);c=mix(c,vec3(.78,.84,.92)*(.85+.15*vnoise(d.xy*190.)),smoothstep(.99962,.99978,m));
+ float city=pow(max(-a.y,0.),6.);c+=vec3(.20,.105,.040)*city*exp(-max(e,0.)*13.);
+ float h1=.050+.085*vnoise(a*2.3+7.)+.020*vnoise(a*9.);if(e<h1)c=mix(vec3(.040,.062,.096),vec3(.060,.088,.126),smoothstep(h1,0.,e));
+ float h2=.022+.040*vnoise(a*5.1+31.)+.012*vnoise(a*47.);if(e<h2)c=mix(vec3(.022,.036,.056),vec3(.052,.076,.108),smoothstep(h2*.8,0.,e));
+ float h3=.006+.014*vnoise(a*13.+5.)+.010*vnoise(a*170.);if(e<h3)c=vec3(.011,.018,.027);
+ if(city>.02&&e<.016&&e>.002){vec2 g=vec2(floor(atan(a.x,a.y)*260.),floor(e*380.));float l=step(.90,fract(sin(dot(g,vec2(41.3,17.7)))*9631.7));c+=vec3(1.0,.62,.26)*l*city*.8;}
+ c=mix(c,vec3(.075,.105,.140),exp(-abs(e)*46.)*.55);
+ if(e<0.)c=mix(c,vec3(.008,.018,.022),smoothstep(0.,-.06,e));
+ o=vec4(c,1.);}`;
+const WVS = `layout(location=0) in vec2 aQ;uniform vec3 uAt;out vec3 vW;void main(){vW=vec3(uAt.x+aQ.x*600.,uAt.y,uAt.z+aQ.y*600.);gl_Position=uVP*vec4(vW,1.);}`;
+const WFS = `in vec3 vW;uniform vec3 uMoon;uniform vec4 uSh[8];uniform int uN;out vec4 o;
+${SKY}
+float rvH(vec2 p){float h=vnoise(p*.55+vec2(uTime*.11,uTime*.23));if(uN>1)h+=vnoise(p*1.5+vec2(-uTime*.31,uTime*.17))*.45;if(uN>2)h+=vnoise(p*4.1+vec2(uTime*.5,-uTime*.4))*.16;return h;}
+void main(){vec3 v=uCam-vW;float D=length(v);v/=D;vec2 p=vW.xz;float e=.18,h=rvH(p),fade=1./(1.+D*.05);
+ vec3 n=normalize(vec3(-(rvH(p+vec2(e,0.))-h),e*3.2/(.15+fade),-(rvH(p+vec2(0.,e))-h)));
+ float F=.04+.96*pow(1.-clamp(dot(n,v),0.,1.),5.);vec3 R=reflect(-v,n);R.y=abs(R.y);vec3 c=mix(vec3(.004,.014,.015),rvSky(R,uMoon),clamp(F*1.5,0.,1.));
+ float g=pow(max(dot(R,uMoon),0.),260.)*1.1;c+=vec3(.55,.65,.82)*g*fade*2.;
+ float a=.95;for(int i=0;i<8;i++){vec4 s=uSh[i];if(s.z>0.)a=min(a,mix(.46,.95,smoothstep(s.z*.7,s.z+2.5,distance(p,s.xy))));}
+ float fg=1.-exp(-D*D*.000045);c=mix(c,vec3(.060,.090,.124),fg);o=vec4(c*a,a);}`;
+let ps = null, pw = null, va = null, wva = null, bad = false; const SH = new Float32Array(32); let shOf = null;
+function skyDraw() {
+  const q = on('sky'); if (!q || bad) return;
+  if (!ps) try { ps = program(SVS, SFS, 'riverSky'); va = gl.createVertexArray(); } catch (e) { bad = true; err('sky', e); return; }
+  gl.useProgram(ps); setCommon(ps); gl.uniformMatrix4fv(ps.u('uInvVP'), false, invVP); gl.uniform3fv(ps.u('uMoon'), moonOf(q)); gl.disable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(va); gl.drawArrays(gl.TRIANGLES, 0, 3); stats.draws++; gl.bindVertexArray(null); gl.depthMask(true);
+}
+const layers = () => { const w = XX.gq && XX.gq.q ? XX.gq.q('water') : typeof GQ !== 'undefined' ? GQ.q('water') : 'high'; return w === 'low' || w === 'off' ? 1 : w === 'med' ? 2 : 3; };
+function shoals(s, q) {
+  if (shOf === s.fl) return SH; shOf = s.fl; SH.fill(0); const wy = q.wy == null ? -1.2 : q.wy, L = q.shoals || s.fl.halls.filter(h => h.h < wy).map(h => [h.x, h.z, h.r]);
+  L.slice(0, 8).forEach((h, i) => SH.set([h[0] + s.x, h[1] + s.z, h[2], 0], i * 4)); return SH;
+}
+function waterDraw() {
+  const q = on('water'); if (!q || bad) return; const s = MD.live;
+  if (!pw) try { pw = program(WVS, WFS, 'riverWater'); wva = gl.createVertexArray(); gl.bindVertexArray(wva); attr(0, buf(new Float32Array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1])), 2, 8, 0); gl.bindVertexArray(null); } catch (e) { bad = true; err('water', e); return; }
+  gl.useProgram(pw); setCommon(pw); gl.uniform3f(pw.u('uAt'), s.x, s.y + (q.wy == null ? -1.2 : q.wy), s.z); gl.uniform3fv(pw.u('uMoon'), moonOf(q)); gl.uniform4fv(pw.u('uSh'), shoals(s, q)); gl.uniform1i(pw.u('uN'), layers());
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(wva); gl.drawArrays(gl.TRIANGLES, 0, 6); stats.draws++; gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
+}
+skyDraw.label = 'modi:riverSky'; skyDraw.modi = true; waterDraw.label = 'modi:riverWater'; waterDraw.modi = true;
+// 水要畫在其他半透明的東西前面（地上的預警圈才不會被水蓋掉）
+XX.onReady(() => { XX.draw.push(skyDraw); XX.drawFx.unshift(waterDraw); }, 'modi:river');
+MD.shell.river.warm = () => { try { if (!ps) { ps = program(SVS, SFS, 'riverSky'); va = gl.createVertexArray(); } } catch (e) { err('warm', e); } };

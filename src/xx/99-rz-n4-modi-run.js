@@ -171,6 +171,8 @@ function clearOf(G) {
   G.st = 'done'; RUN.done.add(G.id); MD.sample(4); for (const d of RUN.F.doors) if (d.open === G.id || Array.isArray(d.open) && d.open.every(q => RUN.done.has(q)) || d.lock === G.id) MD.openDoor(d.id); MD.run_(RUN.F, 'clear', G, RUN); XX.emit('modiHall', G.id, RUN);
   if (G.def.boss) { const e = G.foes[0]; if (RUN.bossOn) { XX.emit('bossEnd', RUN.bossOn, true); RUN.bossOn = null; } if (!G.def.mid) win(e); } note();
 }
+// 走過去就算過了：收掉那一組還站著的人，照清完記（開門、存起來；不掉東西、不算打倒）。首領組不行
+MD.pass = id => { const G = RUN && RUN.F.G[id]; if (!G || G.st === 'done' || G.def.boss) return false; for (const e of G.foes) if (e.alive) ES.remove(e); G.left = []; clearOf(G); return true; };
 // 組可以寫 hold(run) → true：還不到時候，先別站出來（前一組還沒清、人還沒進這一廳）
 const holdOff = (g, T) => { if (!g.hold) return false; try { return !!g.hold(T); } catch (e) { err('hold', e); return false; } };
 function groupTick(dt) {
