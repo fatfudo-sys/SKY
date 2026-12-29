@@ -146,7 +146,7 @@ XX.on('modiLeave', () => { showLad(false); E = null; });
 function endingTick(dt, T) {
   const m = B.live(); if (!T.won) { if (lad) showLad(false); if (m && m.chest) m.chest.hide = true; return; }
   showLad(true); if (m && m.chest) m.chest.hide = !T.keep.said;
-  if (T.keep.said) return; if (!E) E = { t: 0, i: 0, next: 1.4 };
+  if (T.keep.said) return; if (!E) E = { t: 0, i: 0, next: 2.4 };      // 接回來時黑幕還沒收，第一句晚一點說
   E.t += dt; const g = XX.shuizhai && XX.shuizhai.bag(), L = LINES(g);
   if (E.t >= E.next && !B.saying()) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; B.say(n, t, sec); E.next = E.t + sec + .7; if (E.i === 3) B.sfx('win', null); } else { T.keep.said = 1; MD.note(); E = null; MD.announce(); } }
 }
