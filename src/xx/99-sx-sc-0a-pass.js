@@ -155,7 +155,7 @@ function part1(o, spec) {
     for (let i = 0; i < 420; i++) { const z = 0 + r() * 110, x = SC.mid(z) + 11 * Math.sin(z * .047 + 1.1) + 3 * Math.sin(z * .13) + (r() + r() - 1) * 3.6; A.push([x, z, .08 + r() * r() * .4, r(), 0]); }
     for (let i = 0; i < 1500; i++) { const z = -2 + r() * r() * 120, k = r() < .5 ? -1 : 1, u = .45 + r() * .75; if (vn(z * .11 + k * 9, u * 3) < .55) continue; B.push([SC.mid(z) + k * u * SC.half(z), z, .8 + r() * .8, r()]); }
     for (let i = 0; i < 90; i++) { const k = r() < .5 ? -1 : 1; B.push([k * (24.6 + r() * 4.5), -57 + r() * 11, .6 + r() * .5, r()]); }
-    rocks(o, A, h); grass(o, B, h);
+    SC.stones = A; rocks(o, A, h); grass(o, B, h);
     for (const [x, z, H, dn] of [[-25, 22, 8, 0], [23, 38, 7, 1], [-19, 52, 7.5, 1], [24, 66, 9, 0], [-24, 84, 8, 0], [14, 30, 6, 1], [30, 12, 6.5, 0], [-32, 9, 6, 1]]) o.at(x, z, x, (b, lod) => { if (lod < 3) tree(b, lod, Math.abs(Math.sin(x * 3.1 + z)), H, dn); }, { y: h(x, z), r: H, solid: false });
     // 堆在牆根的石頭：獸群踩著它翻上來（缺口底下）
     for (const q of SC.climb) o.at(q.x, WZ + D + 3.2, 0, (b, lod) => { if (lod === 3) return; const R = KP.rng(.41 + q.x * .001); for (let i = 0; i < (lod === 2 ? 7 : 16); i++) { const u = i / 16, w = 1.6 + u * 3.4; b.push((R() - .5) * w * 1.6, (1 - u) * 5.6 - .8, -1.6 + u * 5 * R(), R() * 6.28, 0, 0); stone(b, Math.max(lod, 1), 1.0 + R() * 1.1, R(), .7); b.pop(); } }, { y: 0, r: 8, solid: false });
