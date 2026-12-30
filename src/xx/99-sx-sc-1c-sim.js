@@ -108,7 +108,7 @@ H.step = function (dt) {
       if (far && z < gz + 6 && abs(x - gx) < 6 || far && z < gz) { if (!(A.life[i] > 0)) A.life[i] = T.fade; tx = sin(A.yaw[i]); tz = cos(A.yaw[i]); }
       if (!far && d < 14 && A.v[i] < 1.2) face = A.to[i] === 1 ? PI + (sd - .5) * 1.1 : Math.atan2(gx - x, gz - off - 1.5 - z);
       // ---- 到了 ----
-      if (!far && k === 3 && A.to[i] === 1 && z - gz < .35 && abs(x - gx) < 1.4 && st !== CLIMB) { setSt(i, CLIMB); setClip(i, C_CLIMB, .30); A.z[i] = gz; A.v[i] = 0; continue; }
+      if (!far && k === 3 && A.to[i] === 1 && z - gz < 1.1 && abs(x - gx) < 2.4 && A.v[i] < 5) { let free = 1; for (let j = 0; j < H.n; j++) if (A.st[j] === CLIMB && abs(A.x[j] - x) < 1.25 && A.y[j] - gy(A.x[j], A.z[j]) < 2.1) { free = 0; break; } if (free) { setSt(i, CLIMB); setClip(i, C_CLIMB, .30); A.v[i] = 0; continue; } }
       if (st !== RAM) { const slow = !far && A.v[i] < .55 && z < gz + 16; if (st === RUN && slow && t > .4) setSt(i, MILL); else if (st === MILL && A.v[i] > 1.1) setSt(i, RUN);
         if (A.to[i] === 0 && ramming < T.ram && A.cd[i] <= 0 && z - gz < .30 && abs(x) < T.gateW + .6 && abs(wrap(A.yaw[i] - PI)) < .5 && A.v[i] < 1) { setSt(i, RAM); setClip(i, C_RAM, .12); A.stun[i] = 0; ramming++; } }
       else { want = 0; face = PI; const D = C.ram.dur; if (t >= D * HIT && !A.stun[i]) { A.stun[i] = 1; if (H.gl) for (let q = 0; q < 4; q++) H.gl.puff(x + (rnd() - .5) * 1.4, A.y[i] + .3 + rnd() * 1.1, T.gateZ + .25, (rnd() - .5) * 1.4, .2 + rnd() * .5, .8 + rnd(), .4, 1.6, 1.1 + rnd() * .5, .5, 0); if (H.on.gate) try { H.on.gate(KN[k], 1); } catch (e) { XX.logErr && XX.logErr('herd.on.gate', e); } } if (t >= D) { setSt(i, MILL); A.cd[i] = lerp(T.ramGap[0], T.ramGap[1], rnd()); A.stun[i] = 0; } }
@@ -116,7 +116,7 @@ H.step = function (dt) {
     if (st === FLEE) { if (A.cd[i] <= 0) { const hf = half(z + 6) - 1.5; tx = clamp((clamp(A.x1[i], -hf, hf) - x) * .12, -.5, .5) + (z < 2 ? -sin(x) * .1 : 0); tz = 1; const l = hyp(tx, tz); tx /= l; tz /= l; want = max(A.sp[i], K.top * .85) * (.9 + .25 * sd); } if (!(A.life[i] > 0) && (t > 6.5 + sd * 2 || z > T.far - 14)) A.life[i] = T.fade; }
     if (st === RUN || st === MILL) for (const q of H.zones) if (hyp(x - q.x, z - q.z) < q.r) flee(i, rnd() * .4);
     // ---- 爬牆 ----
-    if (st === CLIMB) { const sp = T.climb * (.85 + .3 * sd), top = (SC.TOP || 12), g = gy(x, z), s0 = sst(.1, .45, t); A.y[i] += sp * dt * s0; A.ph[i] = fr(A.ph[i] + sp * dt * s0 / (RISE * s)); const f = C.climb; A.fA[i] = f.f0 + A.ph[i] * f.n; A.yaw[i] += wrap(PI - A.yaw[i]) * min(1, dt * 9); A.nx[i] *= 1 - min(1, dt * 8); A.nz[i] *= 1 - min(1, dt * 8); A.lean[i] = 0; if (A.xb[i] > 0) A.xb[i] = max(0, A.xb[i] - dt / A.look[i]);
+    if (st === CLIMB) { const sp = T.climb * (.85 + .3 * sd), top = (SC.TOP || 12), g = gy(x, z), s0 = sst(.1, .45, t); A.z[i] += (T.wallZ + WALL * s - z) * min(1, dt * 7); A.y[i] += sp * dt * s0; A.ph[i] = fr(A.ph[i] + sp * dt * s0 / (RISE * s)); const f = C.climb; A.fA[i] = f.f0 + A.ph[i] * f.n; A.yaw[i] += wrap(PI - A.yaw[i]) * min(1, dt * 9); A.nx[i] *= 1 - min(1, dt * 8); A.nz[i] *= 1 - min(1, dt * 8); A.lean[i] = 0; if (A.xb[i] > 0) A.xb[i] = max(0, A.xb[i] - dt / A.look[i]);
       if (H.gl && rnd() < dt * 5) H.gl.puff(x + (rnd() - .5) * .9 * s, A.y[i] + .4 + rnd(), T.wallZ + .2, (rnd() - .5) * .5, -.6, .35, .18, .75, .9, .5, 0); if (A.y[i] - max(0, g) > top - .8 * s && !(A.life[i] > 0)) { A.life[i] = .35; if (H.on.wall) try { H.on.wall(KN[k], x); } catch (e) { XX.logErr && XX.logErr('herd.on.wall', e); } } continue; }
     // ---- 翻滾 ----
     if (st === TUMBLE) {
@@ -129,7 +129,7 @@ H.step = function (dt) {
     // ---- 推開鄰居、石頭 ----
     const yaw = A.yaw[i], sy = sin(yaw), cy = cos(yaw), ri = K.r * s, li = K.len * s; let px = 0, pz = 0, brake = 0; const cx = clamp((x + 50) / CELL | 0, 0, NX - 1), cz = clamp((z + 14) / CELL | 0, 0, NZ - 1);
     for (let b = max(0, cz - 1); b <= min(NZ - 1, cz + 1); b++) for (let a = max(0, cx - 1); a <= min(NX - 1, cx + 1); a++) for (let j = head[b * NX + a]; j >= 0; j = A.nxt[j]) {
-      if (j === i || j >= H.n) continue; const dx = x - A.x[j], dz = z - A.z[j]; if (dx * dx + dz * dz > 10) continue; const f = dx * sy + dz * cy, q = dx * cy - dz * sy, Kj = KK[A.kind[j]], sj = A.size[j], W = ri + Kj.r * sj + .16, L = (li + Kj.len * sj) * .92 + .10, e = sqrt(f * f / (L * L) + q * q / (W * W)); if (e >= 1.25) continue;
+      if (j === i || j >= H.n || A.st[j] === CLIMB && A.t[j] > .8) continue; const dx = x - A.x[j], dz = z - A.z[j]; if (dx * dx + dz * dz > 10) continue; const f = dx * sy + dz * cy, q = dx * cy - dz * sy, Kj = KK[A.kind[j]], sj = A.size[j], W = ri + Kj.r * sj + .16, L = (li + Kj.len * sj) * .92 + .10, e = sqrt(f * f / (L * L) + q * q / (W * W)); if (e >= 1.25) continue;
       if (e < 1) { const m = Kj.mass * sj / (K.mass * s + Kj.mass * sj) * (A.st[j] === RAM || A.st[j] === TUMBLE ? 1.6 : 1), p = (1 - e) * m * 2.2; let ux = q / W * 1.5, uz = f / L * .75; if (abs(ux) + abs(uz) < .05) ux = i > j ? .6 : -.6; px += (ux * cy + uz * sy) * p; pz += (-ux * sy + uz * cy) * p; }
       if (f < 0 && abs(q) < W * .9) brake = max(brake, (1.25 - e) * 1.6 * (A.v[i] > hyp(A.vx[j], A.vz[j]) - .2 ? 1 : 0));
     }

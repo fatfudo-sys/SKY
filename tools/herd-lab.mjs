@@ -1,6 +1,6 @@
 // 〈鎮西關・獸潮〉的獸群（src/xx/99-sx-sc-1*.js）自己的試驗場：不需要地圖那一份。
 //   node tools/herd-lab.mjs [--file built.html] [--only strip,wall,gate,tumble,near,freeze,perf,rules] [--q high] [--shots DIR] [--w 1280 --h 720]
-//   strip 四種獸在六公尺外的一步（八格），另有慢跑、翻滾、爬牆的連續圖   wall 牆上看下去   gate 擠在門口   tumble 被打退   near 五公尺近看   freeze 停住抬頭
+//   strip 四種獸奔跑的一步（八格）；trot 小跑、roll 翻滾、idle 停住抬頭、mill 擠著、ram 撞門、climb 爬牆，也是連續圖　close 四種獸五公尺   wall 牆上看下去   gate 擠在門口   tumble 被打退   near 從地上近看   freeze 停住抬頭   climbs 猿爬牆   night 血月下、眼睛紅
 //   perf 每個畫質：幾隻、幾次繪製、幾個三角、每幀幾毫秒   rules 接口的規矩（數量、打退、嚇退、撞門、爬牆、收拾乾淨、腳不滑）
 //   --keep 9333  開著不關（給 --attach 用）　--attach 9333  接到開著的那一頁，重新載入這幾個模組再拍（改一次只要幾秒）
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';

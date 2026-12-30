@@ -1,5 +1,5 @@
 // 99-sx-sc-1a-body.js — 〈鎮西關・獸潮〉的獸群：四種身體（花鹿、灰鬃狼、鐵脊山豕、裂岩猿）。
-//   · 身體用 XX.mobKit 的零件做（連皮的一張面、肌肉、毛色、獠牙），每種四級細度；一種三副花色，花色放在貼圖裡，所以一種獸一次就畫得完。
+//   · 身體用 XX.mobKit 的零件做（連皮的一張面、肌肉、毛色、獠牙），每種四級細度（遠處那一級只有三、四百面）；一種三副花色，花色放在貼圖裡，所以一種獸一次就畫得完。
 //   · 動作（1b）、模擬（1c）、畫（1d）各在自己的檔。說明見 docs/modules/fuben-shouchao-herd.md
 const XX = window.XX, KIT = XX && XX.mobKit; if (!KIT || !KIT.defs || !KIT.defs.deer || !KIT.defs.greywolf || !KIT.defs.ironboar || !KIT.defs.ape) return;
 const SC = XX.shouchao = XX.shouchao || {}, { sst, clamp } = KIT.math, abs = Math.abs, max = Math.max, min = Math.min, sin = Math.sin, as = Object.assign;
