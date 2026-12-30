@@ -677,10 +677,13 @@ const nextFrame=()=>new Promise(r=>{const t=setTimeout(r,1000);requestAnimationF
 const shown=async()=>{await nextFrame();await new Promise(r=>setTimeout(r,0))};   /*what was just written is on the screen: a long blocking step may follow*/
 const allRead=()=>XX_LOAD.read;   /*every module has been read*/
 
-const H=new Float32Array(N*N);
+const H=new Float32Array(N*N).fill(NaN);   /*NaN = not computed yet: buildWorld fills it row by row while the later modules are still being read*/
 const RF=new Float32Array(RN*RN*2);
 function hBase(x,z){const tx=clamp((x+HALF)/CELL,0,N-1.001),tz=clamp((z+HALF)/CELL,0,N-1.001);const i=Math.floor(tx),j=Math.floor(tz),fx=tx-i,fz=tz-j,k=j*N+i;
-  return lerp(lerp(H[k],H[k+1],fx),lerp(H[k+N],H[k+N+1],fx),fz)}
+  const h=lerp(lerp(H[k],H[k+1],fx),lerp(H[k+N],H[k+N+1],fx),fz);return h===h?h:hEarly(i,j,fx,fz)}
+/*[XX] a module that asks for the ground while it is being read must get the real height, not 0 (a fast connection used to sink the home on the cliff to the valley floor)*/
+function hEarly(i,j,fx,fz){const g=(a,b)=>{const k=b*N+a;if(H[k]!==H[k])H[k]=heightFn(-HALF+a*CELL,-HALF+b*CELL);return H[k]};
+  return lerp(lerp(g(i,j),g(i+1,j),fx),lerp(g(i,j+1),g(i+1,j+1),fx),fz)}
 function roadFG(x,z){const tx=clamp(x+HALF,0,RN-1.001),tz=clamp(z+HALF,0,RN-1.001);const i=Math.floor(tx),j=Math.floor(tz),fx=tx-i,fz=tz-j,k=(j*RN+i)*2,kr=k+RN*2;
   return[lerp(lerp(RF[k],RF[k+2],fx),lerp(RF[kr],RF[kr+2],fx),fz),lerp(lerp(RF[k+1],RF[k+3],fx),lerp(RF[kr+1],RF[kr+3],fx),fz)]}
 function roadSD(x,z){const v=roadFG(x,z);return v[0]/Math.max(v[1],.0025)}
