@@ -35,7 +35,10 @@ const R = SC.rock = { tune: RK, list: L4, n: 0, left: () => L4.filter(q => !q.us
 R.stock = () => { let n = 0; for (const q of L4) { if (q.used) n++; q.used = false; q.t = -1; rest(q); } return n; };
 function rest(q) { if (!q.m) return; const L = MD.live; q.m.hide = false; q.m.x = L.x + q.q.x; q.m.y = L.y + TOP + .82; q.m.z = L.z + q.q.z + .05; q.m.pit = 0; q.m.roll = 0; }
 R.push = i => { const q = L4[i]; if (!q || q.used || !on() || W.busy() || P.air) return false; const L = MD.live; return W.hold({ x: L.x + q.q.x, z: L.z + q.q.z, y: L.y + TOP + 1.7, sec: RK.hold, done() { R.go(i); } }); };
-R.go = i => { const q = L4[i]; if (!q || q.used) return false; q.used = true; q.t = 0; q.hit = 0; q.y = TOP + .82; q.vy = 3.4; q.z = q.q.z + .05; q.spin = 0; U.sfx.roll(); XX.emit('scRock', i); return true; };
+R.go = i => { const q = L4[i]; if (!q || q.used) return false; q.used = true; q.t = 0; q.hit = 0; q.y = TOP + .82; q.vy = 3.4; q.z = q.q.z + .05; q.spin = 0; U.sfx.roll(); XX.emit('scRock', i); if (!SC.waves.foes().some(e => hyp(e.x - P.x, e.z - P.z) < 10) && XX.cam && !XX.cam.film) { peek.i = i; peek.t = 0; peek.k = 0; peek.x = P.x; peek.z = P.z; XX.cam.film = peek; } return true; };
+// 推下去的那一下，鏡頭探出牆頭往下看一眼；身邊有獸就不看，一走動就收回來
+const peek = { pos: [0, 0, 0], look: [0, 0, 0], k: 0, i: -1, t: 0, x: 0, z: 0 };
+function peekTick(dt) { if (peek.i < 0) return; const q = L4[peek.i], L = MD.live, go = peek.t < 1.9 && hyp(P.x - peek.x, P.z - peek.z) < .5 && XX.cam.film === peek; peek.t += dt; peek.k = clamp(peek.k + (go ? dt / .38 : -dt / .4), 0, 1); const x = q.q.x; peek.pos[0] = L.x + x * 1.25; peek.pos[1] = L.y + TOP + 4.6; peek.pos[2] = L.z + q.q.z + 1.2; peek.look[0] = L.x + x * .6; peek.look[1] = L.y + 1; peek.look[2] = L.z + q.q.z + 6.5; if (!go && peek.k <= 0) { peek.i = -1; if (XX.cam.film === peek) XX.cam.film = null; } }
 const steer = x => x * .42;      // 往門洞正中間收
 function rockTick(dt) {
   for (const q of L4) { if (q.t < 0) continue; q.t += dt; const m = q.m, L = MD.live; q.vy -= 15 * dt; q.y += q.vy * dt; const u = clamp(q.t / 1.7, 0, 1), vz = q.hit ? 3.2 / q.hit : 2.6; q.z += vz * dt; q.spin += dt * (q.hit ? 3.4 : 4.2); const g = .62; const x = lerp(q.q.x, steer(q.q.x), sst(0, 1, u));
@@ -54,6 +57,6 @@ const boulder = (b, q) => { b.mat(M.ROCK, [.80, .75, .68]).aux(0); b.lump(0, 0, 
 MD.floor('shouchao', 1, {
   build(o) { cracks = [0, 1].map(i => o.mover({ x: 0, y: .02, z: WZ - 4.6 - .06, yaw: 0, r: 7, far: 60, solid: false, hide: true, build: b => (SC.look.crack || crack)(b, i) })); for (const q of L4) { q.m = o.mover({ x: q.q.x, y: TOP + .82, z: q.q.z + .05, yaw: 0, r: 1.4, far: 90, solid: false, build: b => (SC.look.boulder || boulder)(b, q.q) }); } },
   enter() { G.set(SC.bag().gate); G.on = false; G.hits = G.broke = G.helped = 0; G.jolt = 0; R.n = 0; R.stock(); H.on.gate = (k, n) => G.hit(k, n); for (const q of L4) MD.act({ id: q.id, x: q.q.x, z: q.q.z, r: 2.3, prio: 1.2, label: '推下滾石', when: () => !q.used && SC.bow.cur < 0 && !W.busy() && U.onWall() && !U.veiled() && !!(SC.waves && SC.waves.rocksOn()), onInteract: () => { R.push(q.i); } }); },
-  leave() { G.on = false; if (H.on.gate) H.on.gate = null; cracks = []; for (const q of L4) q.m = null; if (ui) { ui.className = ''; uk = ''; } },
-  tick(dt) { if (!on()) return; G.jolt = Math.max(0, G.jolt - dt * 4); help(dt); rockTick(dt); hud(dt); }
+  leave() { peek.i = -1; if (XX.cam && XX.cam.film === peek) XX.cam.film = null; G.on = false; if (H.on.gate) H.on.gate = null; cracks = []; for (const q of L4) q.m = null; if (ui) { ui.className = ''; uk = ''; } },
+  tick(dt) { if (!on()) return; G.jolt = Math.max(0, G.jolt - dt * 4); help(dt); rockTick(dt); peekTick(dt); hud(dt); }
 });

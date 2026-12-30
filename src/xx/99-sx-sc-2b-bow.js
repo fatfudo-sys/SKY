@@ -7,7 +7,7 @@ const T = {
   arc: .70, near: 25, far: 118,                    // 左右各四十度；落點離弩多遠
   reload: .9, max: 6, r: 1.6, cd: 11, bigR: 6, bigT: 4,
   fly: [.30, .62], assist: .052, assistD: 15,      // 三度
-  crew: [3, 5], crewMax: 2, crewShare: .20
+  crew: [3, 5], crewMax: 2, crewShare: .20, crewBusy: .28
 };
 const B = SC.bow = { tune: T, list: [], cur: -1, yaw: 0, dist: 55, T: { x: 0, y: 0, z: 0, d: 55 }, reload: 0, big: 0, auto: false, hits: 0, shots: 0, sold: 0, crewOn: true, last: { n: 0 }, man: 0, dev: 'key' };
 const N8 = SC.bows, TOP = SC.TOP, PY = 1.16, Q = N8.map((b, i) => ({ i, b, id: b.id, x: b.x, z: b.z, yaw: b.yaw, pit: 0, kick: 0, t: 2 + i * .6, aim: null, at: -99, m: null }));
@@ -100,14 +100,15 @@ const CM = { yaw: 0, d: 50, f: .4 }, V3 = [0, 0, 0];
 function camTick(q, dt) {
   const up = q ? 1 : 0; if (!XX.cam) return; if (!up && film.k <= 0) { if (XX.cam.film === film) XX.cam.film = null; return; } film.k = clamp(film.k + (up ? dt / .42 : -dt / .30), 0, 1); if (!q) { film.fov = CM.fov * film.k; return; }
   enterT += dt; const first = enterT < .05, L = MD.live, a = pivot(q), m = B.dev === 'mouse', f = CM.f = first ? .5 : damp(CM.f, m ? .42 : .86, 2, dt); CM.yaw = first ? B.yaw : damp(CM.yaw, q.b.yaw + (B.yaw - q.b.yaw) * f, m ? 5 : 9, dt); CM.d = first ? B.dist : damp(CM.d, Math.exp(lerp(Math.log(54), Math.log(B.dist), f)), 4, dt);
-  const s = sin(CM.yaw), c = cos(CM.yaw), d = CM.d, bk = 4.7 - q.kick * .22, h = 4.3, cy = a[1] + h, down = Math.atan2(cy - vy(a[0] + s * d, a[2] + c * d), d + bk) - .045, r = 30; film.pos[0] = L.x + a[0] - s * bk; film.pos[1] = L.y + cy; film.pos[2] = L.z + a[2] - c * bk; V3[0] = film.pos[0] + s * cos(down) * r; V3[1] = film.pos[1] - sin(down) * r; V3[2] = film.pos[2] + c * cos(down) * r; for (let i = 0; i < 3; i++) film.look[i] = V3[i];
+  const s = sin(CM.yaw), c = cos(CM.yaw), d = CM.d, bk = 4.7 - q.kick * .22, h = lerp(4.3, 3.3, sst(30, 62, d)), cy = a[1] + h, down = Math.atan2(cy - vy(a[0] + s * d, a[2] + c * d), d + bk) - .045, r = 30; film.pos[0] = L.x + a[0] - s * bk; film.pos[1] = L.y + cy; film.pos[2] = L.z + a[2] - c * bk; V3[0] = film.pos[0] + s * cos(down) * r; V3[1] = film.pos[1] - sin(down) * r; V3[2] = film.pos[2] + c * cos(down) * r; for (let i = 0; i < 3; i++) film.look[i] = V3[i];
   CM.fov = innerWidth > innerHeight ? -lerp(9, 27, sst(28, 112, d)) : -lerp(0, 16, sst(28, 112, d)); film.fov = CM.fov * film.k;
 }
 // ================= 守軍那幾架：三到五秒一箭，打退一兩隻；加起來不超過兩成 =================
 function crew(dt) {
-  const okShare = B.sold <= 3 + B.hits * T.crewShare / (1 - T.crewShare);
+  const busy = SC.waves && SC.waves.foes().length > 0;      // 牆上打起來了，弩手會把這一段補上
+  const sh = busy ? T.crewBusy : T.crewShare, okShare = B.sold <= 3 + B.hits * sh / (1 - sh);
   for (const q of Q) { if (q.i === B.cur) continue; if (q.aim) { q.yaw = damp(q.yaw, q.aim.yaw, 5, dt); q.pit = damp(q.pit, q.aim.pit, 5, dt); if ((q.aim.t -= dt) <= 0) { const a = q.aim; q.aim = null; if (H.live && H.n && Math.abs(q.yaw - a.yaw) < .12) { shoot(q, a, { miss: !okShare }); U.sfx.loose(q.x, q.z, .45); } } continue; }
-    if (!B.crewOn || !H.live || H.frozen || H.n < 4) { q.pit = damp(q.pit, 0, 2, dt); q.yaw = damp(q.yaw, q.b.yaw, 1.2, dt); continue; } if ((q.t -= dt) > 0) continue; q.t = lerp(T.crew[0], T.crew[1], rnd()) * (U.away ? 1.8 : 1); let i = -1; for (let k = 0; k < 9; k++) { const j = (rnd() * H.n) | 0, x = H.A.x[j] - q.x, z = H.A.z[j] - q.z, d = hyp(x, z); if (H.A.st[j] < 4 && d > T.near && d < 95 && Math.abs(Math.atan2(x, z) - q.b.yaw) < T.arc) { i = j; break; } } if (i < 0) continue; const l = lead(i, .55 + .5), off = okShare ? 0 : (rnd() < .5 ? -1 : 1) * 5, x = l[0] + off - q.x, z = l[1] - q.z; q.aim = Object.assign(TG(q, clamp(Math.atan2(x, z), ...lim(q)), clamp(hyp(x, z), T.near, T.far), {}), { t: .55 }); q.aim.yaw = clamp(Math.atan2(x, z), ...lim(q)); }
+    if (!B.crewOn || !H.live || H.frozen || H.n < 4) { q.pit = damp(q.pit, 0, 2, dt); q.yaw = damp(q.yaw, q.b.yaw, 1.2, dt); continue; } if ((q.t -= dt) > 0) continue; q.t = lerp(T.crew[0], T.crew[1], rnd()) * (U.away ? 1.8 : busy ? .6 : 1); let i = -1; for (let k = 0; k < 9; k++) { const j = (rnd() * H.n) | 0, x = H.A.x[j] - q.x, z = H.A.z[j] - q.z, d = hyp(x, z); if (H.A.st[j] < 4 && d > T.near && d < 95 && Math.abs(Math.atan2(x, z) - q.b.yaw) < T.arc) { i = j; break; } } if (i < 0) continue; const l = lead(i, .55 + .5), off = okShare ? 0 : (rnd() < .5 ? -1 : 1) * 5, x = l[0] + off - q.x, z = l[1] - q.z; q.aim = Object.assign(TG(q, clamp(Math.atan2(x, z), ...lim(q)), clamp(hyp(x, z), T.near, T.far), {}), { t: .55 }); q.aim.yaw = clamp(Math.atan2(x, z), ...lim(q)); }
 }
 B.tick = dt => {
   const q = B.cur >= 0 ? Q[B.cur] : null; if (B.reload > 0 && (B.reload -= dt) <= 0) { B.reload = 0; if (q) U.sfx.ready(); } if (B.big > 0 && (B.big -= dt) <= 0) { B.big = 0; if (q) U.sfx.ready(); } B.man = Math.max(0, B.man - dt);

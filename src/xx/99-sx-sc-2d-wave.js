@@ -4,8 +4,8 @@
 const XX = window.XX, MD = XX && XX.modi, SC = XX && XX.shouchao, U = SC && SC.guard, H = SC && SC.herd, W = XX && XX.wangu, K = XX && XX.qzKit; if (!U || !H || !SC.gate || !SC.bow || !K) return;
 const { clamp } = U.math, rnd = Math.random, PI = Math.PI, sin = Math.sin, cos = Math.cos, on = U.on, P = S.player, ES = XX.enemySys, WZ = SC.WZ, TOP = SC.TOP, G = SC.gate, B = SC.bow, M = K.M;
 const T = {
-  name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 320, 360], dif: [1, 1.25, 1.5], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
-  first: 15, gap: 20, again: 8, warn: 1.6, live: 6, liveLow: 5, trial: 5, bias: .64, away: 4
+  name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 310, 225], dif: [1, 1.25, 1.5], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
+  first: 15, gap: 20, again: 8, warn: 1.6, live: 6, liveLow: 5, hpK: { sc_ape: .45, sc_hawk: .5 }, trial: 5, bias: .64, away: 4
 };
 const V = SC.waves = { tune: T, ph: '', w: 0, t: 0, sent: 0, k: 0, ev: [], apes: 0, hawks: 0, q: [], away: 0, stat: { up: 0, hawk: 0, redo: 0 } }; const dif = () => clamp(MD.run.dif | 0, 0, 2), low = () => typeof qName === 'string' && qName === 'low';
 const foes = V.foes = () => XX.enemies.filter(e => e.alive && e.md && e.scW), cap = () => low() ? T.liveLow : T.live;
@@ -16,13 +16,13 @@ V.plan = (w, d) => {
   // 一陣一陣來：每一陣前頭一大群、後頭隔幾秒跟著一小群，中間留一口氣
   const N = Math.round(T.n[w] * T.dif[d]), sec = T.sec[w], m = w === 1 ? 6 : 7, end = sec - 22; let left = N;
   for (let i = 0; i < m; i++) { const u = i / (m - 1), n = i === m - 1 ? left : Math.min(left, Math.round(N / m * (.78 + .44 * u))), a = Math.round(n * .62), t = .4 + end * Math.pow(u, .95), S3 = w === 1 ? [['deer', 'deer'], ['wolf', 'deer'], ['deer', 'wolf'], ['wolf', 'wolf'], ['deer', 'wolf'], ['wolf', 'wolf']][i] : w === 2 ? [['wolf', 'deer'], ['boar', 'wolf'], ['wolf', 'wolf'], ['boar', 'wolf'], ['wolf', 'boar'], ['wolf', 'wolf'], ['boar', 'wolf']][i] : [['boar', 'wolf'], ['boar', 'boar'], ['wolf', 'boar'], ['boar', 'boar'], ['boar', 'wolf'], ['boar', 'boar'], ['boar', 'boar']][i]; left -= n; put(t, S3[0], a, w === 3 && S3[0] === 'boar' ? { w: 8, dense: 1.3 } : {}); put(t + 3.6, S3[1], n - a, {}); }
-  if (T.ape[w]) { const A = T.ape[w] + T.more[d], g = w === 2 ? 4 : 2, c = Math.max(1, Math.round(A / 3.4)); let a = A; for (let i = 0; i < Math.max(g, c); i++) { const n = i === Math.max(g, c) - 1 ? a : Math.min(a, Math.ceil(A / Math.max(g, c))); if (n <= 0) break; a -= n; put(w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38, 'ape', n, { side: i & 1 }); } }
+  if (T.ape[w]) { const A = T.ape[w] + T.more[d], g = w === 2 ? 4 : 2, c = Math.max(1, Math.round(A / 3.4)); let a = A; for (let i = 0; i < Math.max(g, c); i++) { const n = i === Math.max(g, c) - 1 ? a : Math.min(a, Math.ceil(A / Math.max(g, c))); if (n <= 0) break; a -= n; const k = Math.max(1, Math.round(n / 3)); put(w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38, 'ape', n - k, { side: i & 1 }); put((w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38) + 13, 'leap', k, { side: i & 1 }); } }
   if (T.hawk[w]) for (let i = 0; i < T.hawk[w] / 3; i++) put(14 + i * 29, 'hawk', 3, {});
   return L.sort((a, b) => a.t - b.t); };
 // 沒有人顧的那一邊，獸來得多
 const lane = () => { const c = B.cur >= 0 && !B.auto0 ? Math.sign(SC.bows[B.cur].x) : 0, S3 = [-1, 0, 1], o = c && rnd() < T.bias ? S3.filter(s => s !== c) : S3; return o[(rnd() * o.length) | 0] * 12 + (rnd() - .5) * 5; };
 function send(e) {
-  if (e.kind === 'hawk') { hawk(e.n); return; } if (e.kind === 'ape') { const c = SC.climb[e.side ? 1 : 0]; H.send({ kind: 'ape', n: e.n, x: c.x, w: 3, to: 'wall', z0: 92, sp: 8.6 }); V.apes += e.n; SC.shout('石破天', e.side ? '「左手邊的缺口，有猿！」' : '「右手邊的缺口，有猿！」'); return; }
+  if (e.kind === 'hawk') { hawk(e.n); return; } if (e.kind === 'leap') { leap(e.n, e.side); return; } if (e.kind === 'ape') { const c = SC.climb[e.side ? 1 : 0]; H.send({ kind: 'ape', n: e.n, x: c.x, w: 3, to: 'wall', z0: 92, sp: 8.6 }); V.apes += e.n; SC.shout('石破天', e.side ? '「左手邊的缺口，有猿！」' : '「右手邊的缺口，有猿！」'); return; }
   V.sent += e.n; H.send(Object.assign({ kind: e.kind, n: e.n, x: lane(), w: 8, to: 'gate', z0: 112, sp: { deer: 7.8, wolf: 8.2, boar: 7.4 }[e.kind] }, e.x == null ? null : { x: e.x }, e.w ? { w: e.w } : null, e.z0 ? { z0: e.z0 } : null, e.sp ? { sp: e.sp } : null, e.dense ? { dense: e.dense } : null));
 }
 
@@ -31,11 +31,14 @@ H.on = H.on || {}; const up = (kind, x) => { if (!on() || kind !== 'ape' || V.ph
 const WARM = [1, .55, .22], breach = [0, 0];
 function edge(dt) {      // 爬到離牆頭還有 1.6 秒
   const A = H.A, y0 = TOP - .8 - T.warn * H.tune.climb; let s0 = 0, s1 = 0; for (let i = 0; i < H.n; i++) if (A.st[i] === 4 && A.kind[i] === 3 && A.y[i] > y0) { if (A.x[i] < 0) s0 = 1; else s1 = 1; }
+  for (const q of V.q) if (q.side && q.t > 0) { if (q.side === 1) s0 = 1; else s1 = 1; }
   for (const s of [0, 1]) { const f = s ? s1 : s0; if (f && breach[s] <= 0) { U.sfx.claw(SC.climb[s].x, SC.climb[s].z); XX.emit('scClimb', s); if (SC.once) SC.once('ape', '韓鎮', '「有爬牆的聲音！\n先下弩，顧身後！」'); } breach[s] = f ? 1.0 : Math.max(0, breach[s] - dt); if (breach[s] <= 0) continue; const c = SC.climb[s], L = MD.live, a = f ? 1 : breach[s]; W.fx.ring(L.x + c.x, L.z - 11.4, 1.9, .22, WARM, (.65 + .3 * sin(XX.time * 14)) * a); W.fx.ring(L.x + c.x, L.z - 11.4, 1.9 * (XX.time * 1.1 % 1), .14, WARM, .5 * a); if (rnd() < dt * 26) U.puff(c.x + (rnd() - .5) * 2.6, TOP + .2 + rnd() * .6, c.z + .5, (rnd() - .5) * 1.4, 1 + rnd() * 1.6, -1 - rnd() * 1.2, .16, .9, .9, .7, 0); }
 }
+// 一群裡總有幾隻是貼著崖邊繞過來的，弩看不見：一樣先有爪聲、石屑、圈
+function leap(n, s) { V.apes += n; for (let i = 0; i < n; i++) V.q.push({ type: 'sc_ape', x: SC.climb[s].x + (i ? (i & 1 ? 1.4 : -1.4) : 0), z: -11.2, t: T.warn + .05 + i * .7, how: 'climb', side: s + 1 }); }
 function hawk(n) { V.hawks += n; const x0 = clamp(U.onWall() ? U.lx() : 20, -36, 36), s = x0 < 0 ? -1 : 1; for (let i = 0; i < n; i++) { const x = s * clamp(Math.abs(x0) + (i - 1) * 6 + (rnd() - .5) * 2, 15, 37.5); V.q.push({ type: 'sc_hawk', x, z: -14.5 + (i % 2 ? 2.4 : -2.2), t: T.warn, how: 'sky' }); } U.sfx.claw(x0, -14); SC.shout('韓鎮', '「天上！三隻！」'); if (SC.once) SC.once('hawk', '', '地上亮起來的圈，就是牠們要落下來的地方。'); }
 function rise(dt) {      // 排隊：牆上同時最多六隻（低畫質五隻）
-  let n = foes().length; for (let i = 0; i < V.q.length; i++) { const q = V.q[i], L = MD.live; q.t -= dt; if (q.how === 'sky') W.fx.ring(L.x + q.x, L.z + q.z, 1.7, .2, WARM, .9 * clamp(1 - q.t / T.warn, .2, 1)); if (q.t > 0 || n >= cap()) continue; V.q.splice(i--, 1); n++; const gr = MD.group(q.x < 0 ? 'wallW' : 'wallE'); if (gr && gr.st !== 'live') { gr.st = 'live'; gr.t0 = MD.run.t; } const e = MD.spawn(q.type, L.x + q.x, L.z + q.z, { yaw: PI + (rnd() - .5) }, gr); if (!e) continue; e.scW = V.w || 1; e.scIn = q.how; e.wake = true; ES.aggro(e); V.stat[q.how === 'sky' ? 'hawk' : 'up']++; for (let k = 0; k < 8; k++) U.puff(q.x + (rnd() - .5) * 1.4, TOP + .2, q.z + (rnd() - .5) * 1.4, (rnd() - .5) * 3, .6 + rnd(), (rnd() - .5) * 3, .4, 1.8, 1.1, .6, 0); }
+  let n = foes().length; for (let i = 0; i < V.q.length; i++) { const q = V.q[i], L = MD.live; q.t -= dt; if (q.how === 'sky') W.fx.ring(L.x + q.x, L.z + q.z, 1.7, .2, WARM, .9 * clamp(1 - q.t / T.warn, .2, 1)); if (q.t > 0 || n >= cap()) continue; V.q.splice(i--, 1); n++; const gr = MD.group(q.x < 0 ? 'wallW' : 'wallE'); if (gr && gr.st !== 'live') { gr.st = 'live'; gr.t0 = MD.run.t; } const e = MD.spawn(q.type, L.x + q.x, L.z + q.z, { yaw: PI + (rnd() - .5), hpK: T.hpK[q.type] || .5 }, gr); if (!e) continue; e.scW = V.w || 1; e.scIn = q.how; e.wake = true; ES.aggro(e); V.stat[q.how === 'sky' ? 'hawk' : 'up']++; for (let k = 0; k < 8; k++) U.puff(q.x + (rnd() - .5) * 1.4, TOP + .2, q.z + (rnd() - .5) * 1.4, (rnd() - .5) * 3, .6 + rnd(), (rnd() - .5) * 3, .4, 1.8, 1.1, .6, 0); }
 }
 V.send = send; V.hawk = hawk;
 
@@ -73,7 +76,7 @@ function tick(dt, run) {
   if (V.ph === 'idle') { if (wall) { SC.once('up', '韓鎮', '「上弩。箭頭都包了布。\n打退就好，別傷了牠們。」'); ready(V.w === 0 ? 12 : V.w === 1 ? T.first : T.gap); } return; }
   if (V.ph === 'ready') { if (V.w === 0 && B.cur >= 0 && V.t > 1.2) V.t = 1.2; if (wall || V.t < 1) V.t -= dt; if (V.t <= 0) begin(); return; }
   if (V.ph === 'on') {
-    V.t += dt; const C = H.count(), full = C.all + C.wait > H.cap() * .94; while (V.k < V.ev.length && V.ev[V.k].t <= V.t) { if (full && V.ev[V.k].kind !== 'hawk' && V.ev[V.k].kind !== 'ape' && V.t < T.sec[V.w] - 8) { for (let i = V.k; i < V.ev.length; i++) if (V.ev[i].t <= V.t) V.ev[i].t = V.t + 1.5; break; } send(V.ev[V.k++]); }
+    V.t += dt; const C = H.count(), full = C.all + C.wait > H.cap() * .94; while (V.k < V.ev.length && V.ev[V.k].t <= V.t) { if (full && !/hawk|ape|leap/.test(V.ev[V.k].kind) && V.t < T.sec[V.w] - 8) { for (let i = V.k; i < V.ev.length; i++) if (V.ev[i].t <= V.t) V.ev[i].t = V.t + 1.5; break; } send(V.ev[V.k++]); }
     edge(dt); rise(dt); sound(dt);
     // 人不在牆上：猿會追下來，門也撐不久
     V.away = wall ? Math.max(0, V.away - dt * 3) : V.away + dt; const a = V.w > 0 && V.away > T.away; if (a && !U.away) { SC.shout('韓鎮', '「牆上缺人！\n上來！門撐不了多久！」'); V.nag = 14; } else if (a && (V.nag -= dt) <= 0) { V.nag = 16; SC.shout('石破天', '「人呢？上牆！」'); } U.away = a;
