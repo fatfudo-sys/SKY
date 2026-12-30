@@ -412,7 +412,7 @@ RAID.start = function (o) {
   tryq(() => warmBig(R.btype)); sl = { k: 0, to: 1 }; XX.emit('fortRaid', 'start', R.btype); hud(); return '';
 };
 let sl = { k: 0, to: 0 };
-RAID.stop = function (w) { if (!R) return; const r = R; if (w !== 'win') for (const e of r.mobs) if (e.alive) { if (e.strike || e.cur) tryq(() => N.cancel(e)); e.aggro = false; e.passive = true; e.state = 'idle'; if (w === 'title' || w === 'far') tryq(() => ES.remove(e)); else { const g = e.T.guest; g.v = null; g.fy = null; g.out = .01; } } if (r.boss && w !== 'win') XX.emit('bossEnd', r.boss, false); if (w !== 'win') OUT.push(...r.mobs.filter(e => e.alive)); Q_.length = 0; R = null; F.war = null; for (const f of F.list) { f.wr = 0; f.act = null; f.state = 'idle'; f.cur = null; f.down = 0; f.busy = 0; f.hpF = 1; f.tg = f.tgtF = null; f.pose = f.pose0; f.blockT = 0; if (f.gun) f.gun.crew = null; f.gun = null; } sl.to = 0; tryq(() => FT().alarm && FT().alarm(false)); lastEnd = XX.time; hud(); XX.emit('fortRaid', 'end', w || 'stop'); };
+RAID.stop = function (w) { if (!R) return; const r = R; if (w !== 'win') for (const e of r.mobs) if (e.alive) { if (e.strike || e.cur) tryq(() => N.cancel(e)); e.aggro = false; e.passive = true; e.state = 'idle'; if (w === 'title' || w === 'far') tryq(() => ES.remove(e)); else { const g = e.T.guest; g.v = null; g.fy = null; g.out = .01; } } if (r.boss && w !== 'win') XX.emit('bossEnd', r.boss, false); if (w !== 'win') OUT.push(...r.mobs.filter(e => e.alive)); Q_.length = 0; R = null; F.war = null; for (const f of F.list) { f.wr = 0; f.act = null; f.state = 'idle'; f.cur = null; f.down = 0; f.busy = 0; f.hpF = 1; f.tg = f.tgtF = null; f.pose = f.pose0; f.blockT = 0; if (f.gun) f.gun.crew = null; f.gun = null; } sl.to = 0; tryq(() => FT().alarm && FT().alarm(false)); lastEnd = XX.time; if (w !== 'title') { const v = SV(); if (v.left >= 0 && v.left < 300) { v.left = among(300, 420); keep(); } }      /* 剛敲鼓打完一場，不要馬上又自己來 */ hud(); XX.emit('fortRaid', 'end', w || 'stop'); };
 const OUT = [];      // 半路收場：剩下的妖退走淡掉
 const WN = ['', '第一波', '第二波', '第三波'];
 function wave(n) {
@@ -456,7 +456,7 @@ function tick(dt) {
   if (dIt) dIt.r = R ? 0 : 4.6; if (!live) return; runQ(min(dt, .1)); if (R) { try { raidTick(min(dt, .1)); } catch (e) { XX.logErr('fort.raid', e); try { RAID.stop('error'); } catch (e2) { R = null; F.war = null; } } }
 }
 XX.reg('tick', tick, 'fort:raid');
-XX.on('playerDead', () => { if (R) { RAID.stop('dead'); ui('toast', '守軍把你拖回棚子，妖潮也被擋了下來。'); } }); XX.on('state', s => { if (s === 'title') { RAID.stop('title'); hud(); } }); XX.on('saveModeChanged', () => { RAID.stop('title'); }); XX.on('interiorEnter', () => RAID.stop('far'));
+XX.on('playerDead', () => { if (R) { RAID.stop('dead'); ui('toast', '守軍把你搶了下來，妖潮也被擋了回去。'); } }); XX.on('state', s => { if (s === 'title') { RAID.stop('title'); hud(); } }); XX.on('saveModeChanged', () => { RAID.stop('title'); }); XX.on('interiorEnter', () => RAID.stop('far'));
 if (Array.isArray(XX.EVENTS)) for (const k of ['fortRaid', 'fortTier']) if (!XX.EVENTS.includes(k)) XX.EVENTS.push(k);
 const MK = [], M1 = { kind: 'yao', x: 0, z: 0, name: '' }; if (TL && TL.markers) { const m0 = TL.markers; TL.markers = function () { const b = m0.apply(this, arguments), e = R && (R.boss && R.boss.alive ? R.boss : R.mobs.find(o => o.alive)); if (!e) return b; MK.length = 0; for (const q of b) MK.push(q); M1.x = e.x; M1.z = e.z; M1.name = e.name; MK.push(M1); return MK; }; }
 
