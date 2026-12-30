@@ -100,7 +100,7 @@ void main(){
     vec3 Hh = normalize(V + vec3(0.,.55,0.) + L*.25); float th = dot(normalize(T + N*(jit-.02)), Hh);
     float an = sqrt(max(0.,1.-th*th)); float ring = smoothstep(uSpecThr, uSpecThr+.012, pow(an, uGloss));
     c += uSpec * ring * smoothstep(.15,.55,ndv) * (.22+.78*lit) * smoothstep(.55,.8,ao);
-    if (uLook > .5) { lkRim = .45; lkSun = lkBody(vW, shRaw); c = lkHairC(base, N, V, L, T, ao, ndv, extra); }
+    if (uLook > .5) { lkRim = .45; lkSun = lkBody(vW, shRaw)*mix(.5, 1., shRaw); c = lkHairC(base, N, V, L, T, ao, ndv, extra); }
   #endif
   #ifdef KIND_CLOTH
     c += uSpec * smoothstep(uSpecThr-.04, uSpecThr+.04, pow(ndh, uGloss)) * lit;
@@ -198,8 +198,8 @@ export const OV_BATCH = OV.replace('uniform float uW, uLinePx;', 'attribute floa
 export const OF_BATCH = OF.replace('uniform vec3 uC, uSun;', 'uniform vec3 uSun; flat varying vec3 vL;').replace('uC*mix', 'vL*mix').replace('uniform sampler2D uMap; ', '');
 export function outlineMaterial(mat) {
   const oc = scope().outlines; if (oc.has(mat)) return oc.get(mat); const d = mat.userData;
-  const c0 = col(d.outlineColor || PAL.line).clone(), w0 = d.outlineWidth ?? 1, k = d.kind === 'skin' ? 0 : d.kind === 'hair' ? 1 : -1, warm = new GX.Color('#b5705f'), out = new GX.Color(); // 肌膚的畫法會收細描邊、把膚線換成淡一點的暖色
-  const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { get value() { const K = G.uLkLine.value; return k || !K[2] ? c0 : out.copy(c0).lerp(warm, K[2]); } }, uW: { get value() { return k < 0 ? w0 : w0 * G.uLkLine.value[k]; } }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun } });
+  const c0 = col(d.outlineColor || PAL.line).clone(), w0 = d.outlineWidth ?? 1, k = d.kind === 'skin' ? 0 : d.kind === 'hair' ? 1 : -1, warm = new GX.Color('#b5705f'), skin = k === 0 && d.tint?.uniforms.uKt?.value[0], out = new GX.Color(); // 肌膚的畫法會收細描邊、把膚線換成那個人膚色的深一階（深膚色才不會有亮邊）
+  const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { get value() { const K = G.uLkLine.value; if (skin) warm.setRGB(skin.r * .52, skin.g * .28, skin.b * .22); return k || !K[2] ? c0 : out.copy(c0).lerp(warm, K[2]); } }, uW: { get value() { return k < 0 ? w0 : w0 * G.uLkLine.value[k]; } }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun } });
   if (d.tint) { const c1 = c0.clone(); onTint((slot) => { if (d.tint.slots[0] === slot) lineTint(d.tint, c1, c0); }, mat); }
   oc.set(mat, m); return m;
 }

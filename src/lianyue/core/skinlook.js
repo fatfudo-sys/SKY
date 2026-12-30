@@ -24,7 +24,7 @@ float lkBody(vec3 p, float raw){
 void lkMap(vec3 p, float side, vec3 lh, float T, float ang, vec4 F, vec3 lip, float hs, float vf, float hair){
   float x = p.x*1000., ax = abs(x), sx = x*side, y = (p.y-1.525)*1000., ny = (p.y-F.z)*1000., my = (p.y-F.y)*1000., ex = ax-F.x, a = 0.;
   lkFace = clamp(vf,0.,1.); lkSd = side; lkA = ang; lkT = T - max(ang, .20*smoothstep(0.,.22,abs(lh.x))); lkHair = hair;
-  if (vf < -.5) { a = .52*smoothstep(-128.,-84.,y)*smoothstep(-52.,-70.,y)*smoothstep(-.050,.0,p.z); lkAO = 1.-a; return; }   // 下顎底下的頸
+  if (vf < -.5) { a = .66*smoothstep(-132.,-86.,y)*smoothstep(-52.,-70.,y)*smoothstep(-.050,.0,p.z); lkAO = 1.-a; return; }   // 下顎底下的頸
   a += .22*lkG(ex+16.,7.)*lkG(y-9.,8.) + .13*lkG(ex+1.,15.)*lkG(y-17.,4.5);                                // 眼窩內側、眉骨下
   a += .42*smoothstep(1.,.15,length(vec2(ax/12.5,(ny+14.5)/(ny > -14.5 ? 4.5 : 9.))));                       // 鼻底
   a += .26*lkG(ax-F.w-1.2,2.4)*lkG(ny+6.,5.5);                                                             // 鼻翼溝
@@ -37,13 +37,14 @@ void lkMap(vec3 p, float side, vec3 lh, float T, float ang, vec4 F, vec3 lip, fl
 vec3 lkSkin(vec3 base, vec3 N, vec3 V, vec3 L, float sh){
   float fk = lkFace, d = mix(dot(N,L), clamp(lkT*1.9,-1.,1.), fk*.62), bk = max(smoothstep(.40,.60,lkA)*fk, 1.-lkSun);
   float F = dot(N, normalize(uHeadF*.80 + vec3(0.,.62,0.) + uHeadR*(lkSd*.42)));   // 背光或站在影子裡：改由前上方的天光塑形
-  return skinLit(base, N, V, L, d, mix(sh, lkHair, fk)*lkSun, lkAO, lkSpec, (.80 + .30*F)*(1. + .16*bk));
+  // 凹處同時少收日光：下巴的影、鼻底、髮根才壓得住
+  return skinLit(base, N, V, L, d - (1.-lkAO)*.8, mix(sh, lkHair, fk)*lkSun, lkAO, lkSpec, (.80 + .30*F)*(1. + .16*bk));
 }
-/** 頭髮：ex 是髮型自己畫的高光，化開成柔的一片 */
+/** 頭髮：天光去掉給皮膚的那層暖色，銀髮才是銀的；ex 是髮型自己畫的高光，化開成柔的一片 */
 vec3 lkHairC(vec3 base, vec3 N, vec3 V, vec3 L, vec3 T, float ao, float ndv, inout vec3 ex){
-  float h = dot(N,L); vec3 am = mix(uLkGnd*.7, uLkSky, smoothstep(-.9,.9,N.y))*vec3(.95,.975,1.02), k = uLkKey*lkSun;
+  float h = dot(N,L); vec3 am = mix(uLkGnd*.7, uLkSky, smoothstep(-.9,.9,N.y))*vec3(.90,1.01,1.09), k = uLkKey*lkSun;
   float th = dot(T, normalize(L+V+vec3(0.,.35,0.))), an = sqrt(max(0.,1.-th*th)), oc = smoothstep(.10,.85,ao);
-  ex = ex*.38*mix(uLkSky*1.4,vec3(1.),.4) + (k*.10*smoothstep(-.1,.7,h)+uLkSky*.040)*vec3(.86,.95,1.12)*pow(an,42.)*oc + uLkSky*.05*pow(1.-ndv,3.)*oc;
+  ex = ex*.38*mix(uLkSky*1.4,vec3(1.),.4) + (k*.10*smoothstep(-.1,.7,h)+uLkSky*.030)*vec3(.86,.95,1.12)*pow(an,42.)*oc + uLkSky*.05*pow(1.-ndv,3.)*oc;
   return base*(am*mix(.55,1.,oc) + k*smoothstep(-.45,.75,h)*mix(.6,1.,oc));
 }
 /** 眼睛與眉睫受的光（眼睛是另一種材質，直接給倍率）：lid 上瞼投下的影 0..1 */
