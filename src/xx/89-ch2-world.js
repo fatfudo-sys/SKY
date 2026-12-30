@@ -218,7 +218,7 @@ function travel(nid, mode) {
   applyAuraToRealm();
   save();
   XX.emit('ch2Node', nid, mode || 'boat', n);
-  if (mode !== 'silent' && n.id !== 'qz_yunmeng' && !(XX.boat && XX.boat.film)) {
+  if (mode !== 'silent' && n.banner !== false && n.id !== 'qz_yunmeng' && !(XX.boat && XX.boat.film)) {
     banner(n.name, TIER_LABEL[n.tier] + '靈脈・靈氣 ' + effectiveAura(nid) + '×' + (n.owner ? '・' + SECTS[n.owner].name : '・無主秘境'));
   }
   renderMap();

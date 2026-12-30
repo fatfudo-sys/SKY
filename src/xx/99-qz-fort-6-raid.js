@@ -215,6 +215,7 @@ function brain(g, e, dt, kb) {
     if (g.stuck > 1.4) { g.stuck = 0; vault(e, g, q.x, q.z, null, null); g.pi++; }
     if (!e.boss && !swim && g.pi > 1) notice(g, e); return;
   }
+  g.inW = g.river && g.y <= WY(e.x, e.z) - .2;      // 上了岸就不算在水裡（自動模式看這個挑對手）
   // 混戰：挑一個離得近的守軍；玩家靠近、或打過牠，就轉過去
   if (notice(g, e)) return;
   if ((g.rt -= dt) <= 0 || !alive(g.tgt) && g.tgt !== P) { g.rt = 1.6 + rnd(); g.tgt = target(e); } const f = g.tgt; if (!f) { const Y = L(), c = S_(e.z) === 's' ? Y.yard : Y.drill; if (hypot(c.x - e.x, c.z - e.z) > 5) { if (!step(e, g, c.x, c.z, e.T.speed * .6, dt) && g.stuck > 1.2) { g.stuck = 0; vault(e, g, c.x, c.z); } } return; }
@@ -426,7 +427,7 @@ XX.on('enemyHit', (e, dealt) => { if (!R || !e || !e.fort || !(dealt > 0) || e.h
 // ---- 鼓 ----
 function drum() { const w = why(); if (w) { ui('toast', w + '。'); return w; } const D = L().drum; for (let i = 0; i < 5; i++) later([0, .5, .9, 1.15, 1.4][i], () => { snd('drum', 1.2, D); fx('ring', { x: D.x, z: D.z, y: P.y + .1, r: 3 + i, element: 'fire', dur: .6, a: .7 }); shake(D.x, D.z, .15); }); later(1.9, () => { const r = RAID.start({ drum: 1 }); if (r) ui('toast', r + '。'); }); return ''; }
 function drumTalk() { const w = why(), s = SV(); ui('talk', { id: 'fort_drum', seal: '鼓', name: '鎮河戰鼓', title: '鎮河水寨', text: '牛皮鼓面，敲痕一層疊一層。旁邊的木牌寫著：「敲鼓請戰。敲了，就要打完。」' + (s.n >= CFG.full ? '（今天的整份賞錢已領完，再打只有一點零頭。）' : '（今天還有 ' + (CFG.full - s.n) + ' 份整的賞錢。）'), choices: [{ label: '敲鼓，請妖潮來戰', pri: true, disabled: !!w, reason: w, leave: true, act: () => { setTimeout(() => tryq(drum), 300); return null; } }, { label: '先不敲', leave: true, act: () => null }] }); }
-let dOff = null, dIt = null; function drumPlace() { const D = L().drum, FXI = XX.playerFx; if (!FXI || !FXI.addInteractable || !D) return; if (dIt) { dIt.x = D.x; dIt.z = D.z; return; } dIt = { id: 'fort_drum', x: D.x, y: null, z: D.z, r: 3, prio: 1.1, label: () => '鎮河戰鼓', onInteract: () => { if (R) ui('toast', '鼓聲蓋不過妖吼，先打完再說。'); else drumTalk(); } }; dOff = FXI.addInteractable(dIt); }
+let dOff = null, dIt = null; function drumPlace() { const D = L().drum, FXI = XX.playerFx; if (!FXI || !FXI.addInteractable || !D) return; if (dIt) { dIt.x = D.x; dIt.z = D.z; return; } dIt = { id: 'fort_drum', x: D.x, y: null, z: D.z, r: 4.6, prio: 1.1, label: () => '鎮河戰鼓', onInteract: () => { if (R) ui('toast', '鼓聲蓋不過妖吼，先打完再說。'); else drumTalk(); } }; dOff = FXI.addInteractable(dIt); }
 
 // ---- 上方一行字：第幾波、還剩幾隻（有大妖時讓給首領血條） ----
 let el = null, elT = ''; function hud() {
@@ -444,7 +445,7 @@ function tick(dt) {
   if ((acc += dt) >= 1) { const s = acc; acc = 0; second(s); } if (!(dt > 0)) return; const live = XX.state === 'play' || XX.state === 'dead';
   if (sl.k !== sl.to) { sl.k = sl.to; const f = FT(); if (typeof f.sluice === 'function') tryq(() => f.sluice(sl.k)); }
   if (OUT.length) for (let i = OUT.length - 1; i >= 0; i--) if (!OUT[i].alive) OUT.splice(i, 1); else if (live) leave(OUT[i].T.guest, OUT[i], dt);
-  if (!live) return; runQ(min(dt, .1)); if (R) { try { raidTick(min(dt, .1)); } catch (e) { XX.logErr('fort.raid', e); try { RAID.stop('error'); } catch (e2) { R = null; F.war = null; } } }
+  if (dIt) dIt.r = R ? 0 : 4.6; if (!live) return; runQ(min(dt, .1)); if (R) { try { raidTick(min(dt, .1)); } catch (e) { XX.logErr('fort.raid', e); try { RAID.stop('error'); } catch (e2) { R = null; F.war = null; } } }
 }
 XX.reg('tick', tick, 'fort:raid');
 XX.on('playerDead', () => { if (R) { RAID.stop('dead'); ui('toast', '守軍把你拖回棚子，妖潮也被擋了下來。'); } }); XX.on('state', s => { if (s === 'title') { RAID.stop('title'); hud(); } }); XX.on('saveModeChanged', () => { RAID.stop('title'); }); XX.on('interiorEnter', () => RAID.stop('far'));
@@ -458,7 +459,8 @@ const IN_ = [[1607, 146.5, 1690, 188], [1592, 58, 1690, 115.5]], OUTB = [[1574, 
 const inside = (x, z, m) => { m = m || 0; for (const b of IN_) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return true; return false; };
 const story = () => !!(XX.saga && (XX.saga.fight || XX.saga.run)) || !!tryq(() => XX.qzCity.duel && XX.qzCity.duel()) || !!tryq(() => XX.route.life.duel());
 XX.onReady(function fortZones() {
-  const Z = W.zones; if (!Z || Z.some(z => z.id === 'qz_fort_s')) return; IN_.forEach((b, i) => Z.push({ id: 'qz_fort_' + (i ? 'n' : 's'), name: '鎮河水寨', kind: 'scenic', x0: b[0], z0: b[1], x1: b[2], z1: b[3], x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2, lv: [1, 1], safe: true, prio: 4, qz: true }));
+  const Z = W.zones; if (!Z || Z.some(z => z.id === 'qz_fort_s')) return; IN_.forEach((b, i) => Z.push({ id: 'qz_fort_' + (i ? 'n' : 's'), name: '鎮河水寨', note: i ? '北寨・四派同守' : '南寨・水師與各派同守', kind: 'scenic', x0: b[0], z0: b[1], x1: b[2], z1: b[3], x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2, lv: [1, 1], safe: true, prio: 4, qz: true }));
+  tryq(() => { XX.ch2World.NODES.qz_east_sea.banner = false; });      // 走進來時由上面的寨名報地名，不再另外跳舊的地區名
   if (W.unsafe) W.unsafe.push({ x: 1645, z: 132, r: 78, on: () => !!R || story() });      // 妖潮、寨裡的劇情戰：這時不算安全區
   const z = Z.find(q => q.id === 'qz_east_sea'); if (z && !z.pick) z.pick = (rn, tries) => { const r = rn || rnd, QM = XX.qingming; let tot = 0; for (const b of OUTB) tot += b[4]; for (let k = 0; k < (tries || 30); k++) { let w = r() * tot, b = OUTB[0]; for (const q of OUTB) { w -= q[4]; if (w <= 0) { b = q; break; } } const x = b[0] + (b[2] - b[0]) * r(), zz = b[1] + (b[3] - b[1]) * r(); if (inside(x, zz, 3) || W.isSafe(x, zz)) continue; const g = tryq(() => XX.qingzhou.at(x, zz, 8)); if (!g || g.id !== 'qz_east_sea' || QM && QM.occupied && tryq(() => QM.occupied(x, zz)) || !N.canStand(ES.types.huilang, x, zz, null)) continue; const y = hAt(x, zz), e = .8; if (y < WY(x, zz) - .2 || hypot(hAt(x + e, zz) - hAt(x - e, zz), hAt(x, zz + e) - hAt(x, zz - e)) / 1.6 > .7) continue; return { x, y, z: zz }; } return null; };
 }, 'fort:zones');

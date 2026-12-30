@@ -30,7 +30,7 @@ const RDY = { melee: -1, ranged: -1, buff: -1 }, SKIP = new Map(), CAND = [], GO
 for (let i = 0; i < 12; i++) TOK.push({ x: 0, z: 0, y: 0, r: 2, dy: 2.4 });
 const ST = { kills: 0, picks: 0, dodges: 0, pills: 0, fails: 0, stuck: 0 };
 const skipped = o => { const t = SKIP.get(o); if (t == null) return false; if (XX.time < t) return true; SKIP.delete(o); return false; };
-const skip = (o, s) => { SKIP.set(o, XX.time + (s || TU.skip)); if (SKIP.size > 80) for (const [k, t] of SKIP) if (XX.time >= t) SKIP.delete(k); };
+const skip = (o, s) => { SKIP.set(o, XX.time + (o && o.fort ? 3 : s || TU.skip));      /* 妖潮裡的妖一直在動，過一下就再試 */ if (SKIP.size > 80) for (const [k, t] of SKIP) if (XX.time >= t) SKIP.delete(k); };
 let mine = false; const act = f => { mine = true; try { return f(); } finally { mine = false; } };
 
 // ---- 交給角色的方向：走遠路用 Walker，近身自己推 -----------------------------------------------------------------------------
@@ -273,7 +273,7 @@ function brain(dt) {
     case 'pick': pick(dt); break;
     case 'flee': fleeing(dt); break;
     case 'rest': rest(dt); break;
-    case 'wait': B.dryT += dt; if (B.none && (B.noneT += dt) > 60) { stop(noneText() + '。自動已停'); return; } if (D.far) { if (W.state === 'arrived' || W.state === 'fail') halt(); } else if (home(P) > 5 && !B.homeT && !shun(HOME)) { B.homeT = 1; walk(HOME, 1.6, 5); } if ((B.sl -= dt) <= 0) { B.sl = 1.2; if (look() || further()) B.st = 'seek'; } break;
+    case 'wait': B.dryT += dt; if (B.none && (B.noneT += dt) > 60) { stop(noneText() + '。自動已停'); return; } if (D.far) { if (W.state === 'arrived' || W.state === 'fail') halt(); } else if (home(P) > 5 && !B.homeT && !shun(HOME)) { B.homeT = 1; walk(HOME, 1.6, 5); } if ((B.sl -= dt) <= 0) { B.sl = raid() ? .4 : 1.2; if (look() || further()) B.st = 'seek'; } break;
     case 'seek': { const j = B.job; if (!j) { drop(); break; } if (j.state === 'run') break; B.job = null; if (j.state === 'ok' && CAND[j.hit]) { if (PL.meditating) med(false); B.homeT = 0; B.calm = 0; if (B.wide && home(CAND[j.hit]) <= TU.R[cfg.r]) B.wide = 0; take(CAND[j.hit]); B.dryT = 0; } else { ST.fails++; if (!perch()) for (const o of CAND) skip(o); B.wide = 0; B.st = 'wait'; B.sl = .3; } break; }
     default: if ((B.sl -= dt) > 0 || B.resume) break; if (look()) B.st = 'seek'; else { B.st = 'wait'; B.sl = 1.2; B.homeT = 0; B.hard = true; }      // 只剩精英：還沒量過出手輕重，也去試一隻
   }
