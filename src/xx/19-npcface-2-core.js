@@ -137,11 +137,10 @@ function paint(x,id,o={}){
   x.restore();
 }
 // =====================================================================================================
-// 臉的明暗（GLSL）：大面平滑、明暗交界乾淨；影子裡也看得清楚，不發綠、不成黑。
-//   n = nfFace(N, L)：把受光收成兩階後的法線，交給原來的光照；c = nfLift(c, alb, amb)：影子的下限（amb = 天光的亮度，線性），並把色相拉回膚色一半
+// 臉的明暗（GLSL）：半寫實柔光。光照照舊由場景的燈算，這裡只管兩頭：影子裡看得清楚、不發綠，日光下不死白。
+//   c = nfLift(c, alb, amb)：影子的下限（amb = 天光的亮度，線性），並把色相拉回膚色一半
 // =====================================================================================================
 const GLSL=`
-vec3 nfFace(vec3 N,vec3 L,float k){float d=dot(N,L),t=mix(-.12,.80,smoothstep(-.02,.20,d));return normalize(N+L*(t-d)*k);}
-vec3 nfLift(vec3 c,vec3 alb,float k){float g=dot(c,vec3(.33,.5,.17)),a=max(dot(alb,vec3(.33,.5,.17)),.02),r=max(g/a,sqrt(max(k,0.))*.92);r=r>.86?.86+(r-.86)/(1.+(r-.86)*3.4):r;return mix(c*(r*a/max(g,.004)),alb*r,.5);}
+vec3 nfLift(vec3 c,vec3 alb,float k){float g=dot(c,vec3(.33,.5,.17)),a=max(dot(alb,vec3(.33,.5,.17)),.02),q=sqrt(max(k,0.)),r=max(g/a,q*mix(1.35,.75,smoothstep(.15,.5,q)));r=r>.86?.86+(r-.86)/(1.+(r-.86)*3.4):r;return mix(c*(r*a/max(g,.004)),alb*r,.5);}
 `;
 XX.npcFace={ids:Object.keys(FD),has,mesh,field,info,paint,GLSL,LC,LR};
