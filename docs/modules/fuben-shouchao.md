@@ -139,7 +139,7 @@ SC.say / SC.once / SC.goals                   // 照 XX.shuizhai（由守關那�
 SC.WZ SC.TOP SC.STAIR {a,w,run} SC.YARD {x,z0,z1} SC.TOWER [半寬,半深]      // 第 1 層的尺寸
 SC.mid(z)                       // 谷底中線的 x；谷底 = |x − mid(z)| < half(z)。z > 112 往 −x 大轉彎，126 以外看不到底，獸群從這裡進來最自然
 SC.valley(x, z)                 // 和畫出來的地面是同一個函數，碰撞也對得上（誤差 < .45）
-SC.ground2(x, z)                // 第 2 層地高（樓層座標）
+SC.ground2(x, z)                // 第 2 層地高（樓層座標）    SC.bed(x, z) 離枯河床的溝心多遠（V2，溝深 .4）
 SC.drums [{id,x,z,yaw,hall}]    SC.pillars [[x,z,半徑,高]]      // 第 2 層三面鼓、獸王坪四根石柱
 SC.mood(v, 秒)                  // 天色：0 日落後一刻、1 月亮升上來、2 血月、3 天快亮。秒 0 = 立刻；不給參數 = 現在的值
 SC.dusk(wave)                   // 進場時照小抄的波數該是什麼天色
@@ -149,6 +149,8 @@ SC.kit                          // 山谷用的小工具與岩層顏色 LAYER
 ```
 
 - **換樣子** `SC.look`：`bowTop(i)` → false 時第 i 架只蓋弩座，弩身由操弩的人自己畫；`palisade`；`yard(o)`、`outside(o)` 整片自己擺；`tent cart target medic drum pillar rock barricade` 換單件，參數 `(b, lod, 資料)`。
+- **第 2 層的擺設**（`SC.look.outside` 有寫就整片換掉）：閘外插滿包布的鈍箭；V1 三輛翻倒的車；V2 枯河床、漂木、兩塊大石；V3 四根風蝕石柱；坡腳枯樹。大石與車有碰撞，都在廳邊，中間是空的。
+- **踩爛的土**：地面用 `M.SOIL`，`aux` 100…200 = 踩得多爛（高、中畫質近看有蹄印）；顏色函數第四個數字就是它（`SC.kit.soil(踩踏, 溝)`、`ground` 會寫進去）。
 - **關城** `XX.xiguan`：`build(put, lamp, o)` 蓋在別處（選項寫在檔頭）；`bowGun(b, lod)` 整架、`bowBase` 只有座、`bowTop` 只有弩身，轉軸 `BOWPIV = [0, 1.16, 0]`（相對弩座原點，+z 是射的方向）；`leaf(b, lod, s)` 門扇、`props` 三根頂門木、`grille` 千斤閘。
 - **走得到的地方**：第 1 層用 `F.area`（`modi.md`）而不是廳與路，`at(x, z)` 回 `[離邊界多遠, 地高]`。`halls` 只用來標組的位置：1 是牆的西段、2 是東段。
 - **組的 id**：第 1 層 `wallW wallE apeking`，第 2 層 `v1 v2 piper king`。前兩個與 `v1 v2` 都是暫代的獸：守關那一份接手時寫 `when: 'call'`，`apeking piper king` 留著同一個 id（門、下樓、過關、存檔都認它）。`sc_*` 的敵人型別現在借別人的身體，正式的直接寫進 `XX.enemySys.types` 就會蓋掉（暫代只在沒有的時候才放）。
@@ -181,7 +183,7 @@ H.on = { gate(kind, n), wall(kind, x) }        // 撞到門、到了牆根
 
 低畫質 ≤ 110 draws／300k 三角；中 170／550k；高 220／800k（含獸群）。碰撞每層 ≤ 60k。不可以有 console 錯誤、`XX.errors`。
 
-打底做完時的量（不含獸群）：第 1 層高 132／265k、中 118／239k、低 61／184k，碰撞 32k；第 2 層高 106／146k、低 56／109k，碰撞 56k（快滿了，第 2 層新加的碰撞要省）。
+打底做完時的量（不含獸群）：第 1 層高 132／265k、中 118／239k、低 61／184k，碰撞 47k；第 2 層高 114／184k、低 59／122k，碰撞 44k。第 1 層岩壁的碰撞做到 17–22 公尺高（人在牆頭時鏡頭要擋得住），第 2 層做到 11 公尺。
 
 ## 8. 測試
 
