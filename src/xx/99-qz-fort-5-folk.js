@@ -134,7 +134,7 @@ const mpost = m => {
   const c = cos(T.yaw), s = sin(T.yaw); q.x = T.x + 1.9 * c + 3.8 * s; q.z = T.z - 1.9 * s + 3.8 * c; return q;      // 坐在茶棚靠外那條長凳上
 };
 function add(o, extra) {
-  const f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 125 }, r: .42, h: 1.78, glow: 0, pose: 'idle', sc: 1 }, o)); f.y = gy(f.x, f.z, o.y != null ? o.y + .4 : undefined); Object.assign(f, { fort: 1, hpF: 1, hx: f.x, hz: f.z, hy: f.y, hyaw: f.yaw, job: 'post', jt: rnd() * 6, wp: 0, vx: 0, vz: 0, dead: false, sayT: 6 + rnd() * 30, state: 'idle', stT: 0 }, extra); ES.figures.push(f); F.list.push(f); return f;
+  const f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 125 }, r: .42, h: 1.78, glow: 0, pose: 'idle', sc: 1 }, o)); f.y = gy(f.x, f.z, o.y != null ? o.y + .4 : undefined); Object.assign(f, { fort: 1, ally: 1, hpF: 1, hx: f.x, hz: f.z, hy: f.y, hyaw: f.yaw, job: 'post', jt: rnd() * 6, wp: 0, vx: 0, vz: 0, dead: false, sayT: 6 + rnd() * 30, state: 'idle', stT: 0 }, extra); ES.figures.push(f); F.list.push(f); return f;
 }
 function rm(f) { if (f.off) { f.off(); f.off = null; } f.dead = f.hide = true; let i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); i = F.list.indexOf(f); if (i >= 0) F.list.splice(i, 1); }
 function clear() { for (const f of F.list.slice()) rm(f); up = false; }

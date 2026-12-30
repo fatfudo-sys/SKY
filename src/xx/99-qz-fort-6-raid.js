@@ -135,7 +135,7 @@ const L = () => F.L(), S_ = z => z > 131 ? 's' : 'n';
 // =====================================================================================================
 let R = null;      // 進行中的一場
 const RAD = e => clamp(e.r || .5, .35, 1.1);
-function ground(x, z, y) { const g = GY(x, z, y + 1.15); return g > -1e4 ? g : NaN; }
+function ground(x, z, y) { const g = GY(x, z, y + 1.15); return g > -900 ? g : NaN;      /* 地圖外是 −1000 */ }
 function mkGuest(e, T, river) {
   const g = {
     e, y: e.y, river, fy: null, mode: 'path', path: [], pi: 0, t: 0, cd: .5 + rnd(), stuck: 0, tgt: null, rt: 0, hitDone: false, calmT: 0, tauntT: 0,
@@ -199,7 +199,8 @@ function brain(g, e, dt, kb) {
   if (notice(g, e)) return;
   if ((g.rt -= dt) <= 0 || !alive(g.tgt) && g.tgt !== P) { g.rt = 1.6 + rnd(); g.tgt = target(e); } const f = g.tgt; if (!f) { const Y = L(), c = S_(e.z) === 's' ? Y.yard : Y.drill; if (hypot(c.x - e.x, c.z - e.z) > 5) { if (!step(e, g, c.x, c.z, e.T.speed * .6, dt) && g.stuck > 1.2) { g.stuck = 0; vault(e, g, c.x, c.z); } } return; }
   const d = hypot(f.x - e.x, f.z - e.z), rc = (e.T.reach || 1.8) * e.sc * .9, up = abs((f.y || 0) - g.y) > 3; g.cd -= dt;
-  if (g.cd <= 0 && !up) { const a = choose(e, d); if (a >= 0) { g.cd = (e.boss ? 1.9 : 2.1) + rnd() * 1.4; g.hitDone = false; const near = hypot(P.x - e.x, P.z - e.z) < (e.boss ? 26 : 5) && !PL.dead; if (near) N.attack(e, a, false, f); else poke(e, a, f); return; } }
+  if (g.cd <= 0 && !up) { const a = choose(e, d); if (a >= 0) { g.cd = (e.boss ? 1.9 : 2.1) + rnd() * 1.4; g.hitDone = false; const near = hypot(P.x - e.x, P.z - e.z) < (e.boss ? 26 : 5) && !PL.dead && (PL.hp > PL.hpMax * .5 || XX.time - (R.lastP || -99) < 14);      // 沒出手又受了傷的人：不再被掃到
+      if (near) N.attack(e, a, false, f); else poke(e, a, f); return; } }
   if (up && d < 12) { if ((g.jt = (g.jt || 0) - dt) <= 0) { g.jt = 5 + rnd() * 3; if (rnd() < .5 && !e.boss) vault(e, g, f.x + among(-1.6, 1.6), f.z + among(-1.6, 1.6), f.y); else g.tgt = null; } return; }
   if (d > rc) { const go = step(e, g, f.x, f.z, e.T.speed * .85, dt); if (g.bf !== f || d < g.fd - .3) { g.bf = f; g.fd = d; g.ft = 0; } else g.ft += dt; if (!go && g.stuck > .9 || g.ft > 2.6) { g.ft = 0; g.fd = 1e9; g.stuck = 0; const k = max(0, 1 - (rc + .5) / d); vault(e, g, lerp(e.x, f.x, k), lerp(e.z, f.z, k), null); } } else face(e, f.x, f.z, dt);
 }
