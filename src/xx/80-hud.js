@@ -1965,7 +1965,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><button type="button" class="xh-gqt" aria-expanded="false">畫質細項<i></i></button><div class="xh-gqf"></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div><div class="xh-qinfo xh-uinfo">「極」不會自動降低；升頻選「關」最清晰</div>' +
   '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
   '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
-  '<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
+  '<div class="xh-row" data-r="inp" title="自動：用滑鼠的電腦是鍵鼠，手機平板是觸控。只記在這台裝置上"><span>操作介面</span></div><div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
   '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
 mkSeg($('[data-r=q]', paEl), QN, curQ, setQ);
@@ -1996,6 +1996,12 @@ XX.tick.push(function hudFps(dt, raw) {
 mkSeg($('[data-r=s]', paEl), ONOFF, () => { try { return !!S.sfx; } catch (e) { return !!SET.sfx; } }, setSfx);
 mkSeg($('[data-r=h]', paEl), ONOFF, () => !!SET.hints, v => { SET.hints = v; if (v) SET.tut = {}; saveSet(); });
 mkSeg($('[data-r=yao]', paEl), ONOFF, () => SET.intrude !== false, v => { SET.intrude = !!v; saveSet(); if (!v && XX.intrude) XX.intrude.stop(); });      // [intrude]
+// [input] the layout is chosen while the page loads (XX_INPUT, engine.html), so a change needs a reload
+mkSeg($('[data-r=inp]', paEl), [['auto', '自動'], ['touch', '觸控'], ['mouse', '鍵鼠']], () => XX_INPUT.pref, v => {
+  if (v === XX_INPUT.pref) return; XX_INPUT.set(v);
+  confirmBox('重新載入後換成新的操作介面。修為進度會先存好。', '重新載入', () => { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } location.reload(); });
+});
+if (!TOUCH && XX_INPUT.has) { let told = false; canvas.addEventListener('pointerdown', e => { if (told || e.pointerType !== 'touch' || XX.state !== 'play') return; told = true; uiToast('想用手指操作：暫歇選單 →「操作介面」選「觸控」'); }, { passive: true }); }
 mkSeg($('[data-r=ar]', paEl), ONOFF, () => pfSet('autoRotate'), v => pfPut('autoRotate', v));
 mkSeg($('[data-r=sh]', paEl), ONOFF, () => pfSet('camShake'), v => pfPut('camShake', v));
 // [integration] camera invert-Y (player module setting) and atmosphere presets / post chain (atmosphere module), persisted
