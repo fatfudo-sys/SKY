@@ -28,10 +28,10 @@ for (let k = 0; k < 6; k++) { const r = 8.7 + (k % 3) * 2.1, a = FA - (k > 2 ? .
 for (const [a, k] of [[.14, 0], [.62, 1]]) add('mz_yard', 'mz_novice', at(10.6, a), at(12.2, a), { role: 'dummy', w: 'day', c: 0, lag: k * 1.3 });
 add('mz_yard', 'mz_seal', at(9.4, -1.42), at(4, -2.4), { c: 0 });
 // 巡哨：執燈的領頭，兩個教眾跟著，在校場口與步道之間來回；夜裡多一盞
-{ const R = [at(15.5, 1.25), [-25, -36.5], [-20, -29.5], [-25, -36.5]], h = add('mz_yard', 'mz_lantern', R[0], R[1], { role: 'patrol', pts: R, c: 0 }); for (const k of [1, 2]) add('mz_yard', 'mz_novice', [R[0][0] + (k - 1.5) * 1.4, R[0][1] - 1.6], R[1], { role: 'file', lead: h.i, k, c: 0 });
+{ const R = [at(9.5, 1.7), [-25, -36.5], [-20, -29.5], [-25, -36.5]], h = add('mz_yard', 'mz_lantern', R[0], R[1], { role: 'patrol', pts: R, c: 0 }); for (const k of [1, 2]) add('mz_yard', 'mz_novice', [R[0][0] + (k - 1.5) * 1.4, R[0][1] - 1.6], R[1], { role: 'file', lead: h.i, k, c: 0 });
   const R2 = [at(16.4, -2.62), at(9.2, -2.9), at(9.4, 2.6)]; add('mz_yard', 'mz_lantern', R2[0], R2[1], { role: 'patrol', pts: [R2[0], R2[1], R2[2], R2[1]], w: 'night', c: 0 }); }
-// 夜裡繞著壇心走的一隊：一盞燈、兩個教眾。劇情開打時不理人（altar）
-{ const ring = [[19, 12], [20.5, -4], [8, -15.5], [-10, -17], [-19, -4], [-15, 13], [2, 20]], h = add('mz_yard', 'mz_lantern', ring[0], ring[1], { role: 'patrol', pts: ring, w: 'night', c: 0, altar: 1 }); for (const k of [1, 2]) add('mz_yard', 'mz_novice', [ring[0][0] + (k - 1.5) * 1.4, ring[0][1] + 1.8], ring[1], { role: 'file', lead: h.i, k, w: 'night', c: 0, altar: 1 }); }
+// 夜裡在壇邊來回走的一隊：一盞燈、兩個教眾（傳送陣那一角不去）。劇情開打時不理人（altar）
+{ const ring = [[19, 12], [20.5, -4], [8, -15.5], [-10, -17], [8, -15.5], [20.5, -4], [19, 12], [2, 20]], h = add('mz_yard', 'mz_lantern', ring[0], ring[1], { role: 'patrol', pts: ring, w: 'night', c: 0, altar: 1 }); for (const k of [1, 2]) add('mz_yard', 'mz_novice', [ring[0][0] + (k - 1.5) * 1.4, ring[0][1] + 1.8], ring[1], { role: 'file', lead: h.i, k, w: 'night', c: 0, altar: 1 }); }
 // 第三章之後：校場只剩幾個不肯走的
 add('mz_yard', 'mz_blade', at(11, -2.3), at(0, 0), { role: 'roam', c: 2 }); add('mz_yard', 'mz_novice', at(9.5, 1.7), at(20, 1.25), { role: 'roam', c: 2 }); add('mz_yard', 'mz_novice', at(12.5, -2.6), at(0, 0), { role: 'roam', c: 2 });
 // 獸欄坪：飼獸使帶兩隻血獒。之後主人不在了，獸還在

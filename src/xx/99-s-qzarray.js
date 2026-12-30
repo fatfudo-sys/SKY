@@ -37,7 +37,7 @@ function init() {
 }
 const draw = function (dt) {
   if (!pr || !WO.low && !(K && K.nearSpace(S.cam.pos))) return; const e = S.cam.pos, F = A.far[qName] || 420; let n = 0;
-  for (const o of A.list) { const s = Math.min(dt || 0, .1); o.k += ((o.on ? 1 : 0) - o.k) * (1 - Math.exp(-s * 1.8)); o.fl *= Math.exp(-s * 1.6); const d = hyp(o.x - e[0], o.z - e[2]); if (d > F || n >= MAX || !XX.sphereVisible(o.x, o.y + 42, o.z, 48)) continue;
+  for (const o of A.list) { const s = Math.min(dt || 0, .1); o.k += ((o.on ? 1 : 0) - o.k) * (1 - Math.exp(-s * 1.8)); o.fl *= Math.exp(-s * 1.6); const d = hyp(o.x - e[0], o.z - e[2]); if ((o.y < WO.cy) !== !!WO.low || d > F || n >= MAX || !XX.sphereVisible(o.x, o.y + 42, o.z, 48)) continue;
     const i = n++ * 12, q = Math.min(1, (F - d) / (F * .2)); D[i] = o.x; D[i + 1] = o.y; D[i + 2] = o.z; D[i + 3] = o.yaw; for (let j = 0; j < 3; j++) D[i + 4 + j] = o.c[j] * q; D[i + 7] = o.k; D[i + 8] = o.fl; D[i + 9] = o.ph; D[i + 10] = o.s; }
   A.n = n; if (!n) return; gl.useProgram(pr); setCommon(pr); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 12);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.disable(gl.CULL_FACE);

@@ -117,7 +117,7 @@
     ZW.push({ id: r.id, name: n.name, kind: SAFE_ALL[r.id] ? 'scenic' : 'wild', x: r.x, z: r.z, r: r.rb, lv, element: ELN[r.id] || 'wood', safe: !!SAFE_ALL[r.id], prio: 3, qz: true });
     if (r.spot && r.spot.arena) ZW[ZW.length - 1].arena = r.spot.arena;                       // 王者的圓場（世界座標 { x, z, r }）
     const tv = XX.qzTravel && XX.qzTravel[r.id], ga = tv ? tv.array : r.arrive;                    // 傳送陣與泊舟台四周是淨地（98-z-travel-ground.js）
-    if (!SAFE_ALL[r.id]) { ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: ga.x, z: ga.z, r: 11, lv: [1, 1], safe: true, prio: 5, qz: true }); if (tv) ZW.push({ id: r.id + '_dock', name: n.name + '・泊舟台', kind: 'scenic', x: tv.dock.x, z: tv.dock.z, r: 20, lv: [1, 1], safe: true, prio: 5, qz: true }, { id: r.id + '_way_gate', name: n.name, kind: 'scenic', x: r.arrive.x, z: r.arrive.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true }); }
+    if (!SAFE_ALL[r.id]) { ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: ga.x, z: ga.z, r: 11, lv: [1, 1], safe: true, prio: 5, qz: true }); if (tv) ZW.push({ id: r.id + '_dock', name: n.name + '・泊舟台', kind: 'scenic', x: tv.dock.x, z: tv.dock.z, r: tv.dock.safe || 20, lv: [1, 1], safe: true, prio: 5, qz: true }, { id: r.id + '_way_gate', name: n.name, kind: 'scenic', x: r.arrive.x, z: r.arrive.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true }); }
     const mix = (MIX[r.id] || []).map(m => [T(m[0]), m[1]]).filter(m => m[0]);
     if (mix.length && ES.zonePop) ES.zonePop[r.id] = { cap: r.id === 'qz_blood_altar' || r.id === 'qz_bone_cave' ? 9 : 8, mix, tune: { leash: 26, giveUp: 30, respawn: 50, minSpawnDist: 14 } };
   }
@@ -250,12 +250,14 @@
   // 6. tick: which node am I on, falling, people in / out of view
   // ---------------------------------------------------------------------------------------------
   let tT = 0, near = null;
+  // 泊舟台、傳送陣有的在城外：站在旁邊也算到了那個地方（最近的那一處）
+  function byWay() { let b = null, bd = 24; for (const r of REG) for (const q of [r.array, r.dock]) if (q) { const d = hyp(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; b = r; } } return b; }
   XX.reg('tick', function qzTick(dt) {
     if (XX.state !== 'play') return;
     if ((tT -= dt) > 0) return; tT = .5;
     try {
       initInter();
-      const r = at(P.x, P.z, 0);
+      const r = at(P.x, P.z, 0) || (QM.inPlain(P.x, P.z) ? byWay() : null);
       if (r && NODES[r.id]) { if (ST().curNode !== r.id) { SYNC = true; setNode(r.id); SYNC = false; } }
       else if (!QM.inPlain(P.x, P.z) && hyp(P.x, P.z) < 520 && ST().curNode !== 'qz_yunmeng' && REGI[ST().curNode]) setNode('qz_yunmeng');
       const nr = at(P.x, P.z, 110);

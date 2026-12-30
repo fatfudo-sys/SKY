@@ -117,6 +117,7 @@ function load() {
     if (!Array.isArray(d.discovered)) d.discovered = ['qz_yunmeng'];
     if (!Array.isArray(d.arrays)) d.arrays = ['qz_yunmeng'];
     if (!Array.isArray(d.annexed)) d.annexed = [];
+    for (const id of d.annexed) if (NODES[id] && NODES[id].tp && d.arrays.indexOf(id) < 0) d.arrays.push(id);      // 舊存檔：吞併過的地方，陣也是自己的
     if (!Array.isArray(d.beasts)) d.beasts = [];
     d.guards = raw.guards && typeof raw.guards === 'object' ? raw.guards : {};
     d.harvestCd = raw.harvestCd && typeof raw.harvestCd === 'object' ? raw.harvestCd : {};
@@ -224,9 +225,11 @@ function travel(nid, mode) {
   return { ok: true, node: n, aura: effectiveAura(nid) };
 }
 
+const hostileAt = n => !!n.owner && getRelation(n.owner) === 'hostile' && S2.annexed.indexOf(n.id) < 0;
 function activateArray(nid) {
   const n = NODES[nid || S2.curNode]; if (!n || !n.tp) return false;
   if (S2.arrays.indexOf(n.id) >= 0) return true;
+  if (hostileAt(n)) { toast(n.name + ' 還是對立勢力的據點，點亮了也不讓你傳送。先奪脈吞併，或化解敵意。'); return false; }
   if (has('q2_array_stone') < 1) { toast('需要「陣眼定位靈石」×1 方可點亮陣眼。'); return false; }
   take('q2_array_stone', 1);
   S2.arrays.push(n.id);
@@ -464,7 +467,7 @@ function renderMap() {
     (isCur ? '<button class="qz-btn" disabled>已身在此處</button>' :
       '<button class="qz-btn pri" id="qzFly">' + (ownBoat() ? '乘飛舟前往' : '搭宗門渡船') + '</button>' +
       (n.tp && S2.arrays.indexOf(n.id) >= 0 ? '<button class="qz-btn" id="qzTp">傳送陣瞬移（' + TP_COST[n.tier] + ' 靈石）</button>' : '')) +
-    (n.tp && isCur && S2.arrays.indexOf(n.id) < 0 ? '<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>' : '') +
+    (n.tp && isCur && S2.arrays.indexOf(n.id) < 0 && !hostileAt(n) ? '<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>' : '') +
     (n.res.length ? '<button class="qz-btn" id="qzHarv">採收資源</button>' : '') +
     (n.annex && !isAn && rel === 'hostile' ? '<button class="qz-btn bad" id="qzRaid">掠奪資源</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>' : '') +
     (ownBoat() ? '<button class="qz-btn" id="qzBoat">我的飛舟</button>' : '') +

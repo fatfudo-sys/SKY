@@ -16,7 +16,7 @@
     qz_danxia:       { way: [[1014, -40], [1030, -46], [1030, -52]], dock: { x: 1010, z: -36, yaw: 3.927, h: -89.5 }, array: { x: 1030, z: -79, yaw: 0, y: -92, solid: 1, k: .86 } },
     qz_ziyun:        { way: [[1274, -128], [1247, -112]], dock: { x: 1280, z: -130, yaw: 3.403, h: -98.9 }, array: { x: 1240, z: -109, yaw: 0 } },
     qz_grotto_sword: { dock: { x: 1513, z: -58, yaw: 4.189, h: -97.8 }, array: { x: 1530, z: -70, yaw: 0 } },
-    qz_blood_altar:  { dock: { x: 803, z: -158, yaw: 3.927, h: -96 }, array: { x: 774, z: -125, yaw: PI, y: -95, solid: 1 } },
+    qz_blood_altar:  { dock: { x: 803, z: -158, yaw: 3.927, h: -95, safe: 13 }, array: { x: 774, z: -125, yaw: PI, y: -95, solid: 1 } },
     qz_beast_valley: { way: [[1632, 634], [1607, 625]], dock: { x: 1638, z: 638, yaw: 2.88, h: -128.5 }, array: { x: 1600, z: 622, yaw: PI } },
     qz_talisman_peak: { way: [[1392, 680], [1374, 707]], dock: { x: 1397, z: 674, yaw: .45, h: -96 }, array: { x: 1370, z: 713, yaw: PI } },
     qz_qinglan:      { way: [[1092, 682], [1074, 709]], dock: { x: 1097, z: 674, yaw: 0, h: -107.2 }, array: { x: 1070, z: 715, yaw: PI } },
@@ -55,5 +55,6 @@
   /** 船停在泊位上的位置：船頭齊牌坊前三公尺，小船靠前。L 船長。回傳 { x, z, yaw, g 台面高 } */
   XX.qzTravelBerth = (id, L) => { const d = T[id] && T[id].dock; if (!d) return null; const f = 13.6 - (L || 10) / 2; return { x: d.x + sin(d.yaw) * f, z: d.z + cos(d.yaw) * f, yaw: d.yaw, g: d.y + .3 }; };
   /** 下船站的地方：左舷外的台面上 */
-  XX.qzTravelStep = (id, L) => { const d = T[id] && T[id].dock; if (!d) return null; const f = 13.6 - (L || 10) / 2, s = sin(d.yaw), c = cos(d.yaw), r = 5.1; return { x: d.x + s * f - c * r, z: d.z + c * f + s * r, y: d.y + .3, yaw: d.yaw }; };
+  XX.qzTravelStep = (id, L) => { const d = T[id] && T[id].dock; if (!d) return null; let f = 13.6 - (L || 10) / 2; if (Math.abs(f - 3.4) < 1.2) f = 1.6;      // 讓開繫舟樁
+    const s = sin(d.yaw), c = cos(d.yaw), r = 5.1; return { x: d.x + s * f - c * r, z: d.z + c * f + s * r, y: d.y + .3, yaw: d.yaw }; };
 })();
