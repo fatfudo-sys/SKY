@@ -92,6 +92,7 @@ function sources(id) {
   const G = {}, add = (k, t) => { if (t) (G[k] = G[k] || []).push(t); }, P = TL.prices || {};
   try {
     if (XX.home && XX.home.cook) XX.home.cook.src(id, add);
+    if (XX.cityShop) XX.cityShop.src(id, add);
     const CR = XX.craft; if (CR) for (const r of CR.recipes) if (r.out === id) { const w = r.type === 'alchemy' && XX.dan && XX.dan.whereText ? XX.dan.whereText(r.id) : ''; add('煉製', (r.type === 'alchemy' ? '煉丹' : '煉器') + ' ' + r.reqLv + ' 級' + (w ? '，' + w : '')); }
     for (const k in TOWN) if (TOWN[k][1].includes(id) && P[id]) add('購買', TOWN[k][0] + '（' + P[id] + ' 文）');
     if (XX.dan) for (const v of Object.values(XX.dan.venues)) if (inMats(v.mats, id) || inMats(v.pills, id)) add('購買', v.full);
@@ -116,6 +117,7 @@ function uses(id) {
   const G = {}, add = (k, t) => { if (t) (G[k] = G[k] || []).push(t); }, it = ITEMS[id];
   try {
     if (XX.home && XX.home.cook) XX.home.cook.uses(id, add);
+    if (XX.cityShop) XX.cityShop.uses(id, add);
     const CR = XX.craft; if (CR) {
       for (const r of CR.recipes) if (inMats(r.mats, id)) add(r.type === 'alchemy' ? '煉丹' : '煉器', r.name);
       for (const t in CR.furnaces) for (const f of CR.furnaces[t]) if (inMats(f.mats, id)) add('爐鼎', '升級「' + f.name + '」');

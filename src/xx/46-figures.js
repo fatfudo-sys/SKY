@@ -1558,6 +1558,7 @@ function ik2(side, sx, sy, sz, tx, ty, tz, a, b, px, py, pz) {
 function newState(seed) { return { c: new Float32Array(NCH), p: new Float32Array(NCH), an: -1, bt: 1, bd: .15, ikm: [0], ikMode: 0, ikModeP: 0, tier: 1, sp: new Float32Array(8), lx: 0, lz: 0, lyaw: 0, lt: -1, blink: 2 + (seed % 7) * .4, dyn: new Float32Array(13), a0: new Float32Array(54), a1: new Float32Array(54), ak: 1, pull: 0, seed: seed || 1, d: 0, sqL: 1, sqR: 1, gnd: 0, hold: 'hand', fan: 0, expr: 0 }; }
 FK.newState = newState;
 const BLEND = { 25: .06, 26: .3, 31: .3, 33: .13, 34: .22, 42: .35 };
+FK.poseEval = poseEval;
 // pose one figure into the root-space bone arrays (LR/WR/WT); returns nothing; st carries crossfade / springs
 function poseFig(f, L, st, T, dt, springs) {
   const d = L.d, S = L.S, J = S.J, c = st.c, X = f.anim >= 33 && FK.poseX, an = X ? FK.poseId(f, L, st) : f.anim | 0;      // ids 33 and up: 99-zq-react-2-pose.js
@@ -1684,6 +1685,7 @@ function poseFig(f, L, st, T, dt, springs) {
   if (!ex && FK.cfg.blink && springs && d.restGuard !== 1) { st.blink -= dt; if (st.blink < 0) { if (dt < .08) ex = 1; if (st.blink < -.12 || dt >= .08) st.blink = 2 + hs('bl', st.seed + (T * 10 | 0)) * 3; } }
   st.expr = ex;
   if (an === 39 && FK.poseGlow) FK.poseGlow(f, WT, WR);
+  if (an >= 50 && FK.poseAt) FK.poseAt(f, WT, WR, S);      // 手上的東西跟著手走（99-ry-inn-3-folk.js）
 }
 // write one figure's skin matrices (Root · W · T(−J)) and f0..f3 into the UBO staging array
 function writeFig(f, L, st, base) {
