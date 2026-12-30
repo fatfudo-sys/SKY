@@ -40,3 +40,5 @@
 2. 每幀 `const q = XX.SKIN.light(sunV, L.amb, L.night, .97)`，`sunV[i] = L.amb[i]*.42 + L.sun[i]*.8`，再 `gl.uniform3fv` 三次。
 3. 膚色那一支改成 `col = sqrt(skinLit(alb*alb, N, V, uL, dot(N,uL), sh, ao, 0., 1.))`（那兩支著色器的 `alb`、`col` 是開根號的空間）。眼白、虹膜照舊。
 4. 那幾個像素輸出 alpha `.97`（不透明繪製時），後製就不會在臉上加灰影。
+
+改了這裡的著色器文字，`tools/test-cast.mjs` 的漣月雜湊會變（它連著色器一起算）：確認幾何沒動後用 `--save` 重寫基準。
