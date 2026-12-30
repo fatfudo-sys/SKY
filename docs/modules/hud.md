@@ -90,6 +90,10 @@ Training dummies, hares, passive and yielded creatures never count; hits by alli
 
 ## Touch layout (`src/xx/81-touch-ui.js`)
 
+Which layout is decided once, at load, by `XX_INPUT` (top of `src/engine.html`): the main pointer decides, so a PC that merely has a touch screen
+gets the keyboard and mouse layout. The player can override it in the pause menu (「操作介面」 自動／觸控／鍵鼠; `localStorage.xxInput`, per device, needs a
+reload). In the touch layout a real mouse hides the stick zone (`body.xx-mouse`) until the next finger. Test: `tools/test-input.mjs --file OUT.html`.
+
 Runs only when the engine sets `body.touch`; on a desktop the module returns at once. It owns **every** touch position:
 other modules keep their desktop rules and must not add `body.touch` positions of their own. In `80-hud.js` the desktop-only
 media rules start with `${NT}` (`:where(body:not(.touch))`, zero specificity).
