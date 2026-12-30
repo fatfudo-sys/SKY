@@ -4,6 +4,7 @@
 //   獸潮副本把同一座關城蓋在地底：XX.xiguan.build(put, lamp, o)，put(lx, lz, fn(b, lod), y, yaw) 與 lamp(lx, y, lz, o) 由呼叫的人給（本地座標）。
 //     o.out 'full' 全部｜'front' 只要朝外那一面（內牆垛、石階、關內的東西不蓋）   o.shut 門合上、閘落下、三根大木頂著（預設開著）
 //     o.stair { a, w, run } 石階   o.breach [x…] 外側牆垛打壞的缺口（寬 BREACH）   o.bowTop(i) → false：第 i 架只蓋弩座（弩身由操弩的人自己畫）
+//     o.gd 城樓段半深（預設 8.6）、o.hw 城樓半寬（預設 11）：牆頂要走得過去的時候，城樓窄一點、走道寬一點
 //     o.field false：不要拒馬、箭、落石   o.solidStair：石階側面也要擋（底下沒有地形的時候）
 //   另有 bowBase(b, lod)、bowTop(b, lod)、bowGun(b, lod)、BOWPIV 弩身的轉軸（弩座原點起算）、LEAF / leaf(b, lod, s) 門扇、props(b, lod)。
 (() => {
@@ -29,7 +30,7 @@
     b.mat(M.FLAG, [.8, .79, .76]).aux(0); b.box(cx, -.3, 0, w, .33, dz * 2 + 1.6, { skip: 4 }); if (lod > 1) return;
     const m = Math.max(9, Math.round(w * 2.6)) | 1, t = w > 5 ? .8 : .5; b.mat(M.STONE, LT);
     for (const s of [-1, 1]) { for (let i = 0; i < m; i++) { const a = PI * (i + .5) / m; b.seed(i * 37 & 255); b.push(cx - Math.cos(a) * (r + t / 2), sp + Math.sin(a) * (r + t / 2), s * (dz + .08), 0, 0, a - PI / 2 ? PI / 2 - a : 0); b.box(0, -t / 2, 0, (r + t / 2) * PI / m - .03, t, .34, { ch: .03, skip: 0 }); b.pop(); } for (const e of [-1, 1]) for (let y = 0, i = 0; y < sp - .05; i++) { const hh = Math.min(.72, sp - y); b.seed(i * 53 & 255); b.box(cx + e * (r + t / 2 + (i & 1 ? .12 : 0)), y, s * (dz + .16), t + (i & 1 ? .24 : 0), hh - .03, .42, { ch: .03, skip: 0 }); y += hh; } } }
-  const GX = 12.4, GD = D + 1.1, CW = 7.4, CH = 8, SX = 16.8, SW = 4, SH = 5, BOW = [14.8, 21.4, 28, 34.6], BREACH = 2.8;
+  const GX = 12.4, GATE_D = D + 1.1, CW = 7.4, CH = 8, SX = 16.8, SW = 4, SH = 5, BOW = [14.8, 21.4, 28, 34.6], BREACH = 2.8;
   const BOWPIV = [0, 1.16, 0];
 
   // ---- 合上的門（獸潮副本）：兩扇鐵釘門、落到底的閘、三根頂門的大木 ------------------------------------------
@@ -70,7 +71,7 @@
   const bowGun = (b, lod) => bowPart(b, lod, 0), bowBase = (b, lod) => bowPart(b, lod, 1), bowTop = (b, lod) => bowPart(b, lod, 2);
 
   function build(put, lamp, o) {
-  const S = o.stair || L.stair, front = o.out === 'front', breach = o.breach || null, inBreach = x => breach && breach.some(q => Math.abs(x - q) < BREACH / 2);
+  const S = o.stair || L.stair, GD = o.gd || GATE_D, HW = o.hw || 11, front = o.out === 'front', breach = o.breach || null, inBreach = x => breach && breach.some(q => Math.abs(x - q) < BREACH / 2);
   put(0, 0, (b, lod) => { for (const s of [-1, 1]) mass(b, lod, s < 0 ? -GX : CW / 2, s < 0 ? -CW / 2 : GX, 0, GD); arch(b, lod, 0, CW, CH, GD); b.mat(M.FLAG, [.9, .9, .87]).aux(1); if (lod < 3) b.box(0, H - .02, 0, GX * 2, .06, GD * 2, { skip: 4 });
     if (lod < 3) { b.mat(M.STONE, LT); for (const s of [-1, 1]) b.box(0, H - .75, s * GD, GX * 2 + .3, .28, .3, { ch: .04, skip: 0 }); } });
   for (const s of [-1, 1]) { const c = s * SX;
@@ -92,7 +93,7 @@
   if (breach) for (const q of breach) put(q, D - .3, (b, lod) => { if (lod === 3) return; const R = P.rng(P.hash(q | 0, 53)); b.mat(M.BRICK, BR); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { b.seed(i * 57 + 8 & 255); b.box(e * (BREACH / 2 - .14 + .16 * i - .16), H + i * .2, (R() - .5) * .06, .42, .22, .5 - .05 * i, { skip: 0, a0: .7 }); } if (lod < 2) for (let i = 0; i < 16; i++) { const x = (R() - .5) * 3.6, z = -.2 - R() * 1.7, s = .10 + R() * .13; b.seed(i * 31 & 255); b.push(x, H + .03, z, R() * 6.3, (R() - .5) * .5, (R() - .5) * .5); b.box(0, 0, 0, s * 2, s, s * 1.2, { skip: 0 }); b.pop(); } });
 
   // ---- 城樓、匾、門 ---------------------------------------------------------------------------------------
-  put(0, 0, (b, lod) => P.gateHall(b, lod, H, 11, { word: NAME, bw: 4.2, bh: 1.4 }));
+  put(0, 0, (b, lod) => P.gateHall(b, lod, H, HW, { word: NAME, bw: 4.2, bh: 1.4 }));
   put(0, 0, (b, lod) => { if (lod > 2) return; for (const s of [-1, 1]) { b.push(0, 0, s * (GD + .12), s > 0 ? 0 : PI); b.mat(M.STONE, LT); b.box(0, CH + .78, -.02, 7.0, 2.05, .3, { ch: .05, skip: 0 }); P.textBoard(b, lod, 0, CH + .98, .17, 6.4, 1.66, NAME, [.20, .11, .22], 1, { fc: [1.0, .74, .34] }); b.pop(); } });
   // 千斤閘（提起，鐵齒露在門洞上緣）與開著的兩扇鐵釘大門
   if (o.shut) { put(0, 0, grille); for (const s of [-1, 1]) put(0, 0, (b, lod) => { b.push(s * (CW / 2), 0, LEAF.z); leaf(b, lod, s); b.pop(); }); put(0, 0, props);
@@ -140,6 +141,6 @@
 
   // ---- 水墨地圖 -------------------------------------------------------------------------------------------
   { const I = XX.mapInk; if (I && I.facts) { const f0 = I.facts; I.facts = function (id, E) { const a = f0.apply(this, arguments); if (a && a.build && (id === 'plain' || id === 'region')) { a.build.push({ k: 'wall', a: [X0, Z0 - 38], b: [X0, Z0 + 38], w: 13, h: 12 }, { k: 'house', x: X0, z: Z0, w: 26, d: 14, yaw: PI / 2, h: 26, tiers: 2, hip: 2, roof: 'jade', wall: 'brick', big: 1 }); a.roads.push({ p: [[X0 - 38, Z0], [X0 + 26, Z0]], w: 9, m: 2, st: false }); } return a; }; for (const k in f0) I.facts[k] = f0[k]; } }
-  XX.xiguan = { W, top: Y0 + H, y: Y0, bows, gate: W(0, 0), mouth: W(0, 27), yaw: YAW, stairs: [-1, 1].map(s => W(s * SC, -D - S.run - 1)), word: NAME, build, bowGun, bowBase, bowTop, BOWPIV, BOW, BREACH, LEAF, leaf, props, grille, H, D, GX, GD, CW, CH };
+  XX.xiguan = { W, top: Y0 + H, y: Y0, bows, gate: W(0, 0), mouth: W(0, 27), yaw: YAW, stairs: [-1, 1].map(s => W(s * SC, -D - S.run - 1)), word: NAME, build, bowGun, bowBase, bowTop, BOWPIV, BOW, BREACH, LEAF, leaf, props, grille, H, D, GX, GD: GATE_D, CW, CH };
   void clamp;
 })();
