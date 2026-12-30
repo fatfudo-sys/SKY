@@ -16,7 +16,7 @@ const TABLES = INN.TABLES = [
 ];
 INN.table = id => TABLES.find(t => t.id === id) || null; INN.seat = (t, i) => [t.x + [0, .75, 0, -.75][i], t.z + [-.75, 0, .75, 0][i], [0, -PI / 2, PI, PI / 2][i]];
 INN.free = t => !t.set; const sits = o => () => { const t = TABLES.find(q => q.id === o.opt.tb); return INN.sit && INN.sit(t); };
-const tables = room => { const R = []; for (const t of TABLES) { if (t.room !== room) continue; R.push({ k: 'ry_table', at: [t.x, t.z], v: t.dark ? 1 : 0, tb: t.id, fixed: true, use: t.set ? null : { label: () => INN.can && INN.can(t) ? '坐下點菜' : '這桌有人', r: 1.75, prio: .35, fn: o => sits(o)() } }); for (let i = 0; i < 4; i++) { const s = INN.seat(t, i); R.push({ k: 'ry_form', at: [s[0], s[1]], r: i & 1, fixed: true }); } R.push({ k: t.set ? 'ry_' + t.set.replace(/\d/, '') : 'ry_set', at: [t.x, t.z], v: t.set ? +(t.set.match(/\d/) || [0])[0] : 5, tb: t.id, topset: 1 }); } return R; };
+const tables = room => { const R = []; for (const t of TABLES) { if (t.room !== room) continue; R.push({ k: 'ry_table', at: [t.x, t.z], v: t.dark ? 1 : 0, tb: t.id, fixed: true, use: { label: '坐下點菜', r: 1.75, prio: .06, when: () => !!INN.can && INN.can(t) && !(INN.dine && INN.dine.on), fn: o => sits(o)() } }); for (let i = 0; i < 4; i++) { const s = INN.seat(t, i); R.push({ k: 'ry_form', at: [s[0], s[1]], r: i & 1, fixed: true }); } R.push({ k: t.set ? 'ry_' + t.set.replace(/\d/, '') : 'ry_set', at: [t.x, t.z], v: t.set ? +(t.set.match(/\d/) || [0])[0] : 5, tb: t.id, topset: 1 }); } return R; };
 const F = (k, x, z, o) => Object.assign({ k, at: [x, z], free: true }, o);
 
 // ---- 一樓 --------------------------------------------------------------------------------------------------------------------------------------
@@ -27,7 +27,7 @@ IN.define({
     s: { door: [{ at: 10.5, w: 2.8, h: 2.7, style: 'open' }], win: [{ at: 3, w: 2.2, pat: 2 }, { at: 7, w: 1.8, pat: 2 }, { at: 14.5, w: 1.8, pat: 2 }, { at: 19, w: 2.2, pat: 2 }] } } }],
   floors: [{ x: 18, z: 1.1, w: 5.9, d: 6.1, y: .16, mat: 'flag', plinth: false }, { x: 11, z: 6.5, w: 4.5, d: 3, y: .45, mat: 'plank', plinth: false, walk: false }, { x: 1.4, z: 1.6, w: 8, d: 2, y: .165, mat: 'mat', plinth: false },
     { x: 10, z: 18.15, w: 3, d: .55, y: .08, mat: 'stone', plinth: false }, { x: -3.9, z: 18.68, w: 32.8, d: 6.4, y: .02, mat: 'flag' }, { x: .6, z: 18.12, w: 23.8, d: .57, y: .024, mat: 'brick' }],
-  doors: [{ id: 'out', x: 11.5, z: 18.9, yaw: PI, to: 'exit', label: '離開孫羊正店' }, { id: 'up', x: 11.6, z: 1.9, yaw: PI / 2, r: 1.1, to: 'inn-up', toDoor: 'down', label: '上二樓雅間', step: [11.0, 2.6] }],
+  doors: [{ id: 'out', x: 11.5, z: 18.9, yaw: PI, to: 'exit', label: '離開孫羊正店' }, { id: 'up', x: 11.6, z: 1.9, yaw: -.71, r: 1.1, to: 'inn-up', toDoor: 'down', label: '上二樓雅間', step: .95 }],
   objects: [
     // 櫃上：酒罈牆、曲尺櫃、水牌
     { k: 'ry_jarwall', at: [2.5, 1.25], v: 0 }, { k: 'ry_jarwall', at: [5.5, 1.25], v: 1 }, { k: 'ry_jarwall', at: [8.5, 1.25], v: 2 },
@@ -65,7 +65,7 @@ IN.define({
   id: 'inn-up', name: '孫羊正店', sub: '青州城 · 二樓雅間', size: [22, 12], ground: null, surround: { kind: 'town' }, spawn: { x: 3, z: 7, yaw: 1 }, cam: { h: 10, max: 16 }, pace: .9, inn: 1,
   houses: [{ x: 1, z: 1, w: 20, d: 10, y: 0, h: 3.0, roof: null, dim: 1, style: 'plaster', wood: [1.5, .66, .50], walls: { n: { win: [{ at: 2.3, w: 1.7, pat: 2, y: .9, h: 1.3 }, { at: 5.4, w: 1.5, pat: 2, y: .9, h: 1.3 }, { at: 8.9, w: 1.5, pat: 2, y: .9, h: 1.3 }, { at: 12.3, w: 1.5, pat: 2, y: .9, h: 1.3 }, { at: 16.4, w: 1.6, pat: 1 }] }, e: { win: [{ at: 3.6, w: 1.6, pat: 1 }, { at: 8.4, w: 1.4, pat: 1 }] }, s: { win: [{ at: 4.6, w: 2.4, pat: 0 }, { at: 8.6, w: 2.4, pat: 0 }, { at: 12.4, w: 2.4, pat: 0 }] }, w: { win: [{ at: 6, w: 1.6, pat: 1 }] } } }],
   walls: [{ house: 0, x0: 15.5, z0: 1, x1: 15.5, z1: 11, door: [{ at: 4.1, w: 1.3, style: 'curtain' }, { at: 9.0, w: 1.3, style: 'curtain' }] }, { house: 0, x0: 15.5, z0: 6, x1: 21, z1: 6 }],
-  floors: [], doors: [{ id: 'down', x: 2.6, z: 10.2, yaw: 0, r: 1.15, to: 'inn-hall', toDoor: 'up', label: '下樓到大堂', step: [3.2, 8.6] }],
+  floors: [], doors: [{ id: 'down', x: 2.6, z: 10.2, yaw: 2.78, r: 1.15, to: 'inn-hall', toDoor: 'up', label: '下樓到大堂', step: 1.7 }],
   objects: [
     ...[4.75, 8.25, 11.75].flatMap(x => [2, 4].map((z, j) => ({ k: 'ry_part', at: [x, z], r: 1, v: j }))), ...[2.75, 6.5, 10, 13.6].flatMap(booth), ...tables('inn-up'),
     F('ry_well', 2.6, 10.1), { k: 'ry_rail', at: [2.0, 9.25], free: true }, { k: 'ry_rail', at: [4.25, 10.0], r: 1, free: true },

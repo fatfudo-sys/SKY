@@ -137,19 +137,22 @@ function add(q, x, z, yaw, o) {
 }
 function kill(a) { a.gone = true; if (a.off) a.off(); a.off = null; for (const p of a.prop || []) if (p.o && !p.o.gone) IN.remove(p.o); a.prop = null; const F = XX.enemySys.figures, f = a.fig; if (f) { f.dead = f.hide = true; f.rx = null; const i = F.indexOf(f); if (i >= 0) F.splice(i, 1); } const j = L.indexOf(a); if (j >= 0) L.splice(j, 1); }
 INN.clear = () => { for (const a of L.slice()) kill(a); for (const k in OCC) delete OCC[k]; conv = null; BYF.clear(); };
+INN.addFolk = (q, x, z, o) => { const a = add(q, x, z, o.yaw || 0, Object.assign({ guest: 1, fade: 1 }, o)); if (a.tb) sit(a, true); return a; };
+INN.capNow = () => cap();
 INN.who = n => L.find(a => a.name === n || a.id === n) || null;
 INN.can = t => !!t && !OCC[t.id];
 INN.tables = OCC;
 // ---- 桌面：有人來就擺上，走了收乾淨 --------------------------------------------------------------------------------------------------------------
-function dress(t, on) { const o = IN.objs.find(q => q.opt.topset && q.opt.tb === t.id); if (o && o.dressed === on) return; const x = t.x, z = t.z; if (o) IN.remove(o); const k = on && t.set ? 'ry_' + t.set.replace(/\d/, '') : 'ry_set', v = on && t.set ? +(t.set.match(/\d/) || [0])[0] : 5, n = IN.add(k, x, z, 0, { v, tb: t.id, topset: 1, fixed: true }); if (n) n.dressed = on; }
+function dress(t, on, v0) { const o = IN.objs.find(q => q.opt.topset && q.opt.tb === t.id); if (o && o.dressed === on) return; const x = t.x, z = t.z; if (o) IN.remove(o); const k = on && t.set ? 'ry_' + t.set.replace(/\d/, '') : 'ry_set', v = on && t.set ? +(t.set.match(/\d/) || [0])[0] : 5, n = IN.add(v0 != null ? 'ry_set' : k, x, z, 0, { v: v0 != null ? v0 : v, tb: t.id, topset: 1, fixed: true }); if (n) n.dressed = on; }
 INN.dress = dress;
 // ---- 一桌人 ----------------------------------------------------------------------------------------------------------------------------------------
 const doorAt = () => room === 'inn-hall' ? { x: 11.5, z: 18.4, in: [11.5, 17.0], yaw: PI } : { x: 3.6, z: 9.0, in: [4.0, 7.6], yaw: PI };
 const fit = (g, t) => g.fit === 'set' ? /^set[0-3]$/.test(t.set) : g.fit === t.set, ROOMT = r => INN.TABLES.filter(t => t.room === r);
+const want = INN.want = id => !!(INN.wanted && INN.wanted(id));      // 有事要找的人一定在
 function plan() {      // 這一段誰坐哪一桌：由日子與時辰定，進出店都一樣
   const b = blockNo(), h = S.tod, used = new Set(), R = []; if (room === 'inn-up') { for (const g of UPG) if (inH(g.h, h) && hash(b, g.id.length * 31 + g.t.charCodeAt(1)) < .82) R.push([g, INN.table(g.t)]); return R; }
   const T = ROOMT('inn-hall').filter(t => t.set).map((t, i) => [t, hash(b, 7 + i * 13)]).sort((a, c) => a[1] - c[1]).map(e => e[0]); T.sort((a, c) => (/chess|papers|goods|set4/.test(c.set) ? 1 : 0) - (/chess|papers|goods|set4/.test(a.set) ? 1 : 0) + (hash(b, a.x * 3 + a.z) - hash(b, c.x * 3 + c.z)) * 2.4);
-  for (const t of T) { let best = null, bv = -1; GROUPS.forEach((g, i) => { if (used.has(g) || !fit(g, t) || !inH(g.h, h)) return; const v = g.w * (.25 + hash(b, 101 + i * 17 + (t.x * 2 | 0))); if (v > bv) { bv = v; best = g; } }); if (best) { used.add(best); R.push([best, t]); } }
+  for (const t of T) { let best = null, bv = -1; GROUPS.forEach((g, i) => { if (used.has(g) || !fit(g, t) || !inH(g.h, h) && !want(g.id)) return; const v = (want(g.id) ? 900 : 0) + g.w * (.25 + hash(b, 101 + i * 17 + (t.x * 2 | 0))); if (v > bv) { bv = v; best = g; } }); if (best) { used.add(best); R.push([best, t]); } }
   return R;
 }
 INN.plan = plan;
@@ -218,24 +221,25 @@ function chatter(dt) {
 }
 // ---- 進店、換批、招呼 ------------------------------------------------------------------------------------------------------------------------------------
 function fill() {      // 剛進店：人都已經在了
-  INN.clear(); JOBS.length = 0; GONE.clear(); blk = blockNo(); const c = cap(), q = lvQ(); if (room === 'inn-hall') for (const s of STAFF) { if (s.solo ? !(inH([9, 23], S.tod)) || INN.away && INN.away(s.id) : (4 - s.n) > q + (s.n === 1 ? 9 : 0) && s.n > q) continue; if (s.n > q) continue; const a = add(s, s.at[0], s.at[1], s.at[2], { pose: s.pose || '' }); a.fade = 1; if (s.up) { a.y = .45; a.st = 'stage'; } else if (s.solo) a.st = 'stand'; } else { const s = STAFF.find(e => e.id === 'shun'), a = add(s, 4.4, 7.0, PI, {}); a.fade = 1; }
+  INN.clear(); JOBS.length = 0; GONE.clear(); blk = blockNo(); const c = cap(), q = lvQ(); if (room === 'inn-hall') for (const s of STAFF) { if (s.solo ? !inH([9, 23], S.tod) && !want(s.id) : (4 - s.n) > q + (s.n === 1 ? 9 : 0) && s.n > q) continue; if (s.n > q) continue; const a = add(s, s.at[0], s.at[1], s.at[2], { pose: s.pose || '' }); a.fade = 1; if (s.up) { a.y = .45; a.st = 'stage'; } else if (s.solo) a.st = 'stand'; } else { const s = STAFF.find(e => e.id === 'shun'), a = add(s, 4.4, 7.0, PI, {}); a.fade = 1; }
   for (const [g, t] of plan()) { if (L.length + g.m.length > c - (q > 1 ? 1 : 0)) continue; if (INN.seatHold && INN.seatHold(t)) continue; party(g, t, false); } for (const t of ROOMT(room)) if (t.set && !OCC[t.id]) dress(t, false); spawnT = 14 + rnd() * 12; if (INN.guests) INN.guests(true);
 }
 INN.fill = fill;
 function flow(dt) {      // 一桌走，一桌來
-  for (const k in OCC) { const G = OCC[k]; if (G.hero || G.note) continue; if (!G.m.some(a => !a.gone)) { delete OCC[k]; GONE.add(G.g.id); JOBS.push({ t: G.t, k: 'clear' }); if (lvQ() === 1) dress(G.t, false); continue; } if (G.going) continue; if ((G.left -= dt) < 0 && !G.m.some(a => a.talk || a.path) && !(conv && conv.G === G)) { G.left = 60; const n = Object.values(OCC).filter(q => q.m.length && !q.going).length; if (n > 2) leave(G); } }
+  for (const k in OCC) { const G = OCC[k]; if (G.hero || G.note) continue; if (!G.m.some(a => !a.gone)) { delete OCC[k]; GONE.add(G.g.id); JOBS.push({ t: G.t, k: 'clear' }); if (lvQ() === 1) dress(G.t, false); continue; } if (G.going) continue; if (want(G.g.id)) continue; if ((G.left -= dt) < 0 && !G.m.some(a => a.talk || a.path) && !(conv && conv.G === G)) { G.left = 60; const n = Object.values(OCC).filter(q => q.m.length && !q.going).length; if (n > 2) leave(G); } }
   if ((spawnT -= dt) > 0) return; spawnT = 16 + rnd() * 18; const c = cap(); if (blk !== blockNo()) { blk = blockNo(); GONE.clear(); let n = 0; const W = plan().map(e => e[0]); for (const k in OCC) if (!OCC[k].hero && !OCC[k].note && !W.includes(OCC[k].g) && n++ < 3) OCC[k].left = min(OCC[k].left, n * 9); }
   const C = plan().filter(([g, t]) => !OCC[t.id] && !GONE.has(g.id) && !Object.values(OCC).some(G => G.g === g) && !(INN.seatHold && INN.seatHold(t)) && L.length + g.m.length <= c); let e = C[rnd() * C.length | 0]; if (!e && room === 'inn-hall') { const F = GROUPS.filter(g => inH(g.h, S.tod) && !Object.values(OCC).some(G => G.g === g) && L.length + g.m.length <= c), g = F[rnd() * F.length | 0], t = g && ROOMT(room).find(q => q.set && !OCC[q.id] && fit(g, q) && !JOBS.some(j => j.t === q) && !(INN.seatHold && INN.seatHold(q))); if (t) e = [g, t]; } if (e) { const G = party(e[0], e[1], true), r = INN.who('gui') || INN.who('fu'); if (G && r) say(r, ['客官裡邊請！', '樓上有雅座，樓下有熱鬧！', '幾位？這邊坐！'][rnd() * 3 | 0]); }
 }
 INN.onRoom = () => { room = ''; };
 const calm = () => XX.state !== 'title' && !IN.busy && !XX.player.dead;
-IN._on.push({
-  close() { conv = null; L.length = 0; for (const k in OCC) delete OCC[k]; BYF.clear(); room = ''; if (XX.greetBubble && XX.greetBubble.clear) XX.greetBubble.clear(); },
+const HOOK = {
+  close() { INN.clear(); JOBS.length = 0; room = ''; if (XX.greetBubble && XX.greetBubble.clear) XX.greetBubble.clear(); },
   tick(dt) {
     if (!INN.inside()) return; if (room !== IN.room.id) { for (const a of L.slice()) kill(a); room = IN.room.id; fill(); }
     const q = !calm(); if (q !== quiet) quiet = q; dt = min(dt, .1); for (const a of L.slice()) live(a, dt); if (quiet) return; if (!INN.freeze) flow(dt); if (!(XX.ui.talkOpen && XX.ui.talkOpen()) && XX.state === 'play') chatter(dt); if (INN.tick) INN.tick(dt);
   }
-});
+};
+IN._on.push(HOOK); INN.step = dt => HOOK.tick(dt);      // step：測試用，讓店裡的時間走一格
 XX.on('interiorLeave', () => { INN.clear(); });
 XX.on('todJump', () => { if (INN.inside() && room) fill(); });
 void PROP; void RXS; void cb; void dirtyT;
