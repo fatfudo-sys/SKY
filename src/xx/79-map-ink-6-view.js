@@ -37,7 +37,7 @@ body.touch #xhMapP .xh-x{right:calc(env(safe-area-inset-right,0px) + 10px);top:c
 V.html = '<canvas class="mi-cv" tabindex="-1" role="img" aria-label="輿圖：滾輪縮放，拖曳移動"></canvas><div class="mi-t"><span class="xh-seal">圖</span><b></b><em></em></div><button type="button" class="xh-x" aria-label="關閉">✕</button>' +
   '<div class="mi-r"><button type="button" data-m="in" aria-label="放大" title="放大">＋</button><div class="mi-s" aria-hidden="true"><i></i></div><button type="button" data-m="out" aria-label="縮小" title="縮小">－</button><button type="button" class="me" data-m="me" aria-label="回到自己" title="回到自己">我</button></div>' +
   '<div class="mi-l"></div><button type="button" class="mi-lb" data-m="leg">圖例</button><div class="mi-tip" role="status"></div>';
-const LEG = [['you', '自己'], ['quest', '主線・差事'], ['rumor', '待訪的人・傳聞'], ['place', '去處'], ['array', '傳送陣'], ['home', '家・洞府'], ['boss', '首領'], ['yao', '妖物來犯'], ['safe', '淨地'], ['town', '城鎮'], ['wild', '妖獸野地'], ['scenic', '勝境'], ['bossland', '首領凶地'], ['peer', '同道']];
+const LEG = [['you', '自己'], ['quest', '主線・差事'], ['rumor', '待訪的人・傳聞'], ['place', '去處'], ['array', '傳送陣'], ['dock', '飛舟泊台'], ['home', '家・洞府'], ['boss', '首領'], ['yao', '妖物來犯'], ['safe', '淨地'], ['town', '城鎮'], ['wild', '妖獸野地'], ['scenic', '勝境'], ['bossland', '首領凶地'], ['peer', '同道']];
 
 // ---- 視野 -------------------------------------------------------------------------------------------------------------------
 function geo() {
@@ -67,13 +67,14 @@ function marks() {
   if (up) for (const s of W.sites || []) if (s.name && !/stairs|lanternPath/.test(s.kind)) L.push({ k: '', x: s.x, z: s.z, name: s.name, s: 0, p: 6.5, note: '', from: .95 });
   if (!up && I.demon) for (const n of I.demon.names()) L.push({ k: '', x: n.x, z: n.z, name: n.t, s: 0, p: n.p, note: '', col: '#4a1610', from: n.from });      // 城寨裡的小地名
   if (I.fieldNames) L.push(...I.fieldNames(up));      // 田與藥園
-  if (!up) for (const z of W.zones || []) if (/_gate$/.test(z.id) && inA(z)) L.push({ k: 'array', x: z.x, z: z.z, name: '傳送陣', full: z.name, s: 5, p: 8, note: '傳送陣', from: 2.6, show: 1.2 });
+  { const V = XX.qzWays, NM = (XX.ch2World && XX.ch2World.NODES) || {}, put = (q, id, k, t) => { if (!q || !inA(q)) return; const on = k !== 'array' || !V || V.lit(id); L.push({ k, x: q.x, z: q.z, name: t, full: (NM[id] ? NM[id].name : '') + '・' + t, s: 5.6, p: 8, note: on ? t : '還沒點亮', from: 2.6, show: 1.2 }); };
+    if (up) { if (V) put(V.sect, 'qz_yunmeng', 'array', '傳送陣'); put(XX.ch2World && XX.ch2World.POS_BOAT, 'qz_yunmeng', 'dock', '泊舟台'); } else for (const id in XX.qzTravel || {}) { put(XX.qzTravel[id].array, id, 'array', '傳送陣'); put(XX.qzTravel[id].dock, id, 'dock', '泊舟台'); } }
   try { if (XX.mp && XX.mp.peers) for (const q of XX.mp.peers()) if (inA(q) && (q.x || q.z)) L.push({ k: 'peer', x: q.x, z: q.z, name: q.name || '', s: 5.4, p: 7.5, note: '同道', col: '#28436f', from: 1.1 }); } catch (e) { /* 連線 */ }
   return L;
 }
 function zones() {
   const L = [], seen = [], up = V.id === 'sect'; for (const z of (XX.world && XX.world.zones) || []) {
-    if (/_gate$/.test(z.id) || z.id === 'qz_plain' || !z.name) continue; const x = z.r ? z.x : (z.x0 + z.x1) / 2, zz = z.r ? z.z : (z.z0 + z.z1) / 2, q = XX.qingming; if (up === !!(q && q.inPlain(x, zz))) continue;
+    if (/_(gate|dock)$/.test(z.id) || z.id === 'qz_plain' || !z.name) continue; const x = z.r ? z.x : (z.x0 + z.x1) / 2, zz = z.r ? z.z : (z.z0 + z.z1) / 2, q = XX.qingming; if (up === !!(q && q.inPlain(x, zz))) continue;
     if (seen.some(s => s.name === z.name && hyp(s.x - x, s.z - zz) < 260)) continue; seen.push({ name: z.name, x, z: zz });
     L.push({ z, name: z.name, x, zz, r: z.r || Math.min(z.x1 - z.x0, z.z1 - z.z0) / 2, kind: z.kind, lv: !z.safe && z.lv ? lv(z) : '', flag: HEAD.has(z.id) });
   } return L;
