@@ -79,4 +79,4 @@ XX.inn = { enter(), order(dish), rest(), news(), board(), test() }
 ## 4. 量與測試
 
 城裡外頭每家多不超過 1 次繪製、店面人不超過 60 位同時。酒樓室內：高 ≤ 260 draws／700k 三角、低 ≤ 110／220k。
-`node tools/test-cityshop.mjs --only list,trade,arb,ui,night,save`、`node tools/test-inn.mjs --only enter,walk,food,rest,news,board,games,quests,crowd,save`；每段約一分鐘。
+`node tools/test-cityshop.mjs --only list,door,trade,arb,ui,night,save`、`node tools/test-inn.mjs --only enter,walk,food,rest,news,board,games,quests,crowd,save`；每段約一分鐘。
