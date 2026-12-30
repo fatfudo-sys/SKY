@@ -356,6 +356,7 @@ const RT_ = [
   { k: 'yh', q: '#xxYh.on' },
   { k: 'eq', q: '#xxEq.on', tabs: '.flt [data-a=flt]', sub: '.xx-sw button', item: '[data-a=item],[data-a=slot]', go: '.dt [data-a=act]:not([disabled])', stage: '.fig' },
   { k: 'bag', q: '#xxBag.on', own: 1, tabs: '.cats button:not([disabled])', sub: '.xx-sw button', item: '[data-a=item]', go: '.ca .go' },
+  { k: 'cshop', q: '#xxCShop.on', tabs: '.xx-sw button', sub: '.so button', item: '[data-a=item]', go: '.ca .go:not(.b2):not([disabled])', back: () => XX.cityShop.ui.back() },      // 青州城的店鋪（99-rk-shop-2-ui.js）
   { k: 'saga', q: '#xxSaga.on', tabs: 'nav button' },
   { k: 'weiN', q: '#weiNail.on', none: true, raw: () => XX.weiNail.pad(PADQ), back: () => XX.weiNail.back() },      // 拔釘：按住 A
   { k: 'weiV', q: '#weiBook.on .vw.on', back: () => XX.weiBook.back() },      // 案卷：單獨看一件、兩件對照
