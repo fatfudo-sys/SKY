@@ -191,7 +191,7 @@ function routes() {
 const floor = id => (routes().out[id] || [0])[0], cheap = id => (routes().inn[id] || [1e9])[0];
 /** 裝備最多能換回多少：賣掉，或拆成料再賣 */
 const gearFloor = sp => { const it = GG.make(sp); let s = 0; for (const [id, n] of tryq(() => XX.gearRefine.salvageGain(sp), [])) s += floor(id) * n; return Math.max((it && it.sell) || 0, s); };
-const day = () => (XX.day ? XX.day.n | 0 : 0), tier = () => tryq(() => XX.realm.state().r, tryq(() => XX.realm.r, 0)) | 0;
+const day = () => (XX.day ? XX.day.n | 0 : 0), tier = () => PL.tier | 0;      // 1 凡人 2 後天 3 先天 4 宗師……和掉落、煉器用同一個
 const FURN = { 木材: 26, 青竹: 26, 蛛絲: 200, 舊鐵料: 130, 靈石: 30, 青竹靈玉礦: 900, 烏金玄鐵錠: 1000, 古木心: 480, 天蠶冰絲靈繭: 3000, 靈土花肥: 400 };
 
 /** 這家賣這樣東西的價：{ p, cur } */

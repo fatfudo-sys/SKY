@@ -55,7 +55,7 @@ if (want('trade')) await run('trade', () => {
 
 if (want('arb')) await run('arb', () => {
   // 每一家、每一件貨，和「全遊戲每一條賣得出去的路」一條一條比；出路在這裡重新列一遍，不用店鋪自己算的那張表
-  const R = [], ok = (n, c, x) => R.push([n, !!c, x]), C = XX.cityShop, TL = XX.townLife, IT = TL.items, G = XX.gearGen, D = XX.dan, F = XX.farm, L = C.list, ST = 20, n0 = XX.day.n, rs = XX.realm.state(), r0 = rs.r, out = new Map(), O = (id, v, w) => { const o = out.get(id) || []; o.push([v, w]); out.set(id, o); };
+  const R = [], ok = (n, c, x) => R.push([n, !!c, x]), C = XX.cityShop, TL = XX.townLife, IT = TL.items, G = XX.gearGen, D = XX.dan, F = XX.farm, L = C.list, ST = 20, n0 = XX.day.n, r0 = XX.player.tier, out = new Map(), O = (id, v, w) => { const o = out.get(id) || []; o.push([v, w]); out.set(id, o); };
   const send = .3;      // 院裡靈獸送貨最多加三成
   for (const id in IT) { const it = IT[id]; if (it.gen || !it.sell || it.kind === 'quest') continue; O(id, F.crops[id] ? Math.round(it.sell * (1 + send)) : it.sell, '鎮上・坊市收購'); }
   for (const p of XX.people.list) for (const b of p.buy || []) O(b[0], Math.ceil(b[1] * 1.2) * (p.town ? 1 : ST), p.name); for (const v in D.venues) for (const id in IT) if (!IT[id].gen && D.sellable(v, id)) O(id, Math.max(D.sellPrice(v, id), Math.ceil(D.value(id) * (/^pill_/.test(id) ? .5 : .45) * 1.44)) * (D.venues[v].cur === '文' ? 1 : ST), D.venues[v].full);
@@ -65,10 +65,10 @@ if (want('arb')) await run('arb', () => {
   const buyAt = {}; for (const id in TL.prices) buyAt[id] = [TL.prices[id], '鎮上']; for (const p of XX.people.list) for (const s of p.shop || []) { const v = Math.max(1, Math.round(s[1] * .8)) * (p.town ? 1 : ST); if (!buyAt[s[0]] || v < buyAt[s[0]][0]) buyAt[s[0]] = [v, p.name]; } for (const v in D.venues) for (const id in IT) { const l = D.left && !IT[id].gen ? D.left(v, id) : 0; if (l > 0) { const p = D.buyPrice(v, id) * .85 * (D.venues[v].cur === '文' ? 1 : ST); if (p > 0 && (!buyAt[id] || p < buyAt[id][0])) buyAt[id] = [p, D.venues[v].full]; } }
   const bad = [], selA = [], cheapest = {}, gsell = []; let n = 0, combos = 0, gears = 0; const NG = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(r => G.realmCap(r)));
   const reps = []; for (const s of L) if (s.t.buys && !reps.some(q => q.k === s.k)) reps.push(s);
-  for (const r of [0, 2, 4, 6, 8]) { rs.r = r; for (let d = 1; d <= 6; d++) { XX.day.n = n0 + d * 3 + r; for (const s of L) { if (s.k === 'zheng') continue; for (const e of C.stock(s.id)) { n++; const c = e.p * (e.cur === '文' ? 1 : ST); if (e.furn) continue;      // 家裡的擺設沒有任何地方收
+  for (const r of [1, 2, 3, 4, 5, 6, 7, 8]) { XX.player.tier = r; for (let d = 1; d <= 6; d++) { XX.day.n = n0 + d * 3 + r; for (const s of L) { if (s.k === 'zheng') continue; for (const e of C.stock(s.id)) { n++; const c = e.p * (e.cur === '文' ? 1 : ST); if (e.furn) continue;      // 家裡的擺設沒有任何地方收
     if (e.gear) { gears++; const it = G.make(e.gear); let sv = 0; for (const [id, m] of XX.gearRefine.salvageGain(e.gear)) sv += best(id)[0] * m; combos += 2 + reps.length; if (it.sell >= c || sv >= c) bad.push([s.n, e.name, c, it.sell, sv]); const it2 = e.gear.g < 4 ? G.make(Object.assign({}, e.gear, { g: e.gear.g + 1, q: 3 })).sell : 0; if (it2 >= c * 3) bad.push(['三合一', e.name, c * 3, it2]); if (G.realmCap(r) < e.gear.g) bad.push(['品階超過境界', e.name, r]); continue; }
     const o = out.get(e.id) || []; combos += o.length + reps.length; for (const [v, w] of o) if (v >= c) { bad.push([s.n, e.name, c, w, +v.toFixed(1)]); break; } for (const q of reps) { const p = C.price(q.id, e.id, 'sell'); if (p && p.p >= c) bad.push([s.n, e.name, c, q.n, p.p]); } if (!cheapest[e.id] || c < cheapest[e.id]) cheapest[e.id] = c; } } } }
-  rs.r = r0; XX.day.n = n0;
+  XX.player.tier = r0; XX.day.n = n0;
   // 反過來：別處買、這裡賣
   for (const id in buyAt) for (const q of reps) { combos++; const p = C.price(q.id, id, 'sell').p; if (p >= buyAt[id][0]) selA.push([IT[id].name, buyAt[id], q.t.n, p]); }
   // 加工：這裡買齊材料，做好了賣（煉丹、煉器）

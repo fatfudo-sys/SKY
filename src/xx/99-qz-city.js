@@ -361,6 +361,7 @@
     }
   }
   const TAGIDS = Object.keys(NPC).concat('board'), MARK = {};
+  XX.on('interiorEnter', () => { here = false; tags(false); });      // 進了屋子這裡就不再每幀更新，名牌先收掉
   let tT = 0, here = false;
   XX.reg('tick', function qzCityTick(dt) {
     if (XX.state !== 'play') { if (here) tags(false); here = false; return; }

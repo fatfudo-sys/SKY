@@ -33,7 +33,7 @@ const TALE = G.TALE = [
 const prog = () => tryq(() => XX.saga.main.filter(q => XX.saga.state.done[q.id]).length, 0) | 0, openT = () => TALE.map((t, i) => i).filter(i => TALE[i][0] <= prog());
 /** 今天說哪一段：沒聽過的先，照順序；都聽過了就輪著說 */
 G.today = () => { const L = openT(), s = SV().seen, n = L.filter(i => !s.includes(i)); return n.length ? n[0] : L[day() % L.length]; };
-G.storyCh = a => ({ label: SV().st ? '今天的書聽過了' : '坐下來聽一段書', pri: !SV().st, small: SV().st ? '明天換新的一段' : '', disabled: !!SV().st, reason: '今天的一段說完了，明天請早', act: () => G.story(a) });
+G.storyCh = a => ({ label: SV().st ? '今天的書聽過了' : '坐下來聽一段書', pri: !SV().st, small: SV().st ? '　明天換新的一段' : '', disabled: !!SV().st, reason: '今天的一段說完了，明天請早', act: () => G.story(a) });
 G.story = a => {
   a = a || INN.who('bai'); if (!a || SV().st) return null; const i = G.today(), [, name, pg] = TALE[i]; let k = 0; INN.storyOn = true; INN.snd('clap'); const end = () => { INN.storyOn = false; }, page = () => { const last = k === pg.length - 1; return dlg(a, pg[k], [{ label: last ? '好！（鼓掌）' : ['「後來呢？」', '接著聽'][k] || '接著聽', pri: true, act: () => { if (!last) { k++; if (k === pg.length - 1) INN.snd('clap'); return page(); } return done(i); } }].concat(last ? [] : [bye('先走一步')]), { title: '說書・' + name, onClose: end }); };
   const done = i_ => { const s = SV(); s.st = 1; if (!s.seen.includes(i_)) s.seen.push(i_); INN.save(); end(); const p = prize(0, .6); XX.emit('innStory', i_, name); return dlg(a, '滿堂的采聲裡，白先生端起茶，朝你舉了舉。\n\n「明日同一時辰，還有一段。」', [{ label: '打賞十文', note: '10 文', disabled: TL.coins() < 10, reason: '文錢不夠', act: () => { TL.addCoins(-10, 'inn'); INN.snd('coin'); return dlg(a, '「謝客官。」他把那十文錢一枚一枚排在桌上，「這幾枚，今晚是說給它們聽的。」', [bye()]); } }, bye()], { why: p ? '聽書有悟：' + p : '' }); }; return page();
@@ -52,7 +52,7 @@ const PAIR = G.PAIR = [
   ['數聲寒雁過', '一點遠帆歸', '幾隻麻雀吵', '兩行眼淚流', '數聲對一點，寒雁對遠帆，過對歸'], ['掃葉烹茶留客坐', '開軒掃榻待雲眠', '燒水洗碗叫人睡', '買米煮飯請你吃', '掃葉烹茶對開軒掃榻，留客坐對待雲眠'], ['少年負劍出關去', '老將倚門看雪來', '小孩拿棍追雞跑', '老人拄杖過橋去', '少年對老將，負劍對倚門，出關去對看雪來'],
   ['滿城燈火人間世', '半榻詩書物外天', '一條大街真熱鬧', '兩個燈籠掛門前', '滿城對半榻，燈火對詩書，人間世對物外天'], ['竹密不妨流水過', '山高豈礙白雲飛', '樹多就會有鳥來', '草長記得要去割', '竹密對山高，不妨對豈礙，流水過對白雲飛'], ['爐煙細細', '簾影沉沉', '火很旺旺', '窗戶小小', '爐煙對簾影，細細對沉沉']
 ];
-const PN = 2; G.poemCh = a => { const n = PN - SV().po; return { label: '和' + (/娘|秋|女/.test(a.name) ? '她' : '他') + '對詩', small: n > 0 ? '給上聯，挑下聯，連對三副' : '今天對過了，明天再來', disabled: n < 1, reason: '今天對過了，明天再來', act: () => G.poem(a) }; };
+const PN = 2; G.poemCh = a => { const n = PN - SV().po; return { label: '和' + (/娘|秋|女/.test(a.name) ? '她' : '他') + '對詩', small: n > 0 ? '　給上聯，挑下聯，連對三副' : '　今天對過了，明天再來', disabled: n < 1, reason: '今天對過了，明天再來', act: () => G.poem(a) }; };
 G.poem = a => {
   if (SV().po >= PN) return null; SV().po++; INN.save(); const pool = PAIR.map((_, i) => i), Q = [0, 1, 2].map(() => pool.splice((rnd() * pool.length) | 0, 1)[0]); let k = 0, ok = 0; const cn = ['第一副', '第二副', '第三副'];
   const ask = pre => { const q = PAIR[Q[k]], L = [1, 2, 3].sort(() => rnd() - .5); return dlg(a, (pre ? pre + '\n\n' : '') + cn[k] + '。上聯是——\n\n「' + q[0] + '」', L.map(i => ({ label: q[i], act: () => { const good = i === 1, w = good ? ['「好！」', '「妙，對得穩。」', '「這一句，我也想了半夜。」'][k] : '「差了一點。」他念了念：「' + q[1] + '」。'; if (good) { ok++; INN.snd('pluck'); } else INN.snd('miss'); const t = w + '\n' + q[4] + '。'; if (++k < 3) return ask(t); return fin(t); } })).concat([bye('不對了')]), { title: '對詩・' + cn[k] }); };
@@ -63,7 +63,7 @@ G.poem = a => {
 // 3. 鬥酒：碗一只一只滑進圈裡，正中的那一刻按下去
 // =====================================================================================================
 const DRN = 3, LEN = 30, LEAD = 1.75, W1 = .10, W2 = .21, KAI = '"Kaiti TC","STKaiti","DFKai-SB","KaiTi","Noto Serif TC",serif'; let F = null, E = null, cv = null, cx = null, raf = 0;
-G.drinkCh = a => { const n = DRN - SV().dr; return { label: '和' + (/紅纓|聽霜/.test(a.name) ? '她' : '他') + '鬥酒', small: n > 0 ? '三十秒，踩準拍子。今天還有 ' + n + ' 回' : '今天喝夠了', disabled: n < 1 || !a.tb, reason: n < 1 ? '今天喝夠了，明天再來' : '等他坐下再說', act: () => { setTimeout(() => open(a), 60); return null; } }; };
+G.drinkCh = a => { const n = DRN - SV().dr; return { label: '和' + (/紅纓|聽霜/.test(a.name) ? '她' : '他') + '鬥酒', small: n > 0 ? '　三十秒，踩準拍子。今天還有 ' + n + ' 回' : '　今天喝夠了', disabled: n < 1 || !a.tb, reason: n < 1 ? '今天喝夠了，明天再來' : '等他坐下再說', act: () => { setTimeout(() => open(a), 60); return null; } }; };
 function build() {
   if (E) return; const st = D.createElement('style'); st.textContent = `
 #ryGame{position:fixed;inset:0;z-index:42;display:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;color:#fdf0cf;font-family:"Noto Serif TC","Songti TC",serif;background:linear-gradient(rgba(20,8,5,.55),rgba(20,8,5,0) 26%,rgba(20,8,5,0) 48%,rgba(20,8,5,.82) 78%)}#ryGame.on{display:block}
