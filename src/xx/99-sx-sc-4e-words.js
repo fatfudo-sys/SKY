@@ -20,5 +20,5 @@ const L2 = [
 ];
 let t = 0; const words = SC.words = { L1, L2 };
 const near = q => { const s = MD.live, a = typeof q[3] === 'function' ? q[3]() : q[3]; return !!a && hyp(P.x - s.x - a[0], P.z - s.z - a[1]) < q[4] && Math.abs(P.y - s.y - (a[2] || 0)) < 3; };
-for (const f of [1, 2]) MD.floor('shouchao', f, { enter() { t = 4; }, tick(dt, run) { if ((t -= dt) > 0) return; t = .5; if (W.saying || run.past || XX.player.dead || W.busy() || XX.enemies.some(e => e.alive && e.md && e.aggro) || SC.bow && SC.bow.cur >= 0) return; for (const q of f === 1 ? L1 : L2) if (q[5]() && near(q) && SC.once(q[0], q[1], q[2])) { t = 7; return; } } });
+for (const f of [1, 2]) MD.floor('shouchao', f, { enter() { t = 4; }, tick(dt, run) { if ((t -= dt) > 0) return; t = .5; if (W.saying || run.past || XX.player.dead || W.busy() || XX.enemies.some(e => e.alive && e.md && e.aggro) || SC.bow && SC.bow.cur >= 0) return; const bag = SC.bag(); if (f === 1 && !(bag && bag.said.includes('come'))) return; for (const q of f === 1 ? L1 : L2) if (q[5]() && near(q) && SC.once(q[0], q[1], q[2])) { t = 7; return; } } });
 void words;

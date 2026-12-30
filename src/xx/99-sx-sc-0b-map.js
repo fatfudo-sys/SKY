@@ -28,7 +28,7 @@ const holdAt = i => run => { const h = run.F.halls[i]; return hyp(P.x - run.s.x 
 const onWall = run => P.y < run.s.y + TOP - 2;      // 人還沒上牆
 const G = (id, hall, live, list, q) => Object.assign({ id, hall, live, list, near: 60, away: 7, hold: holdAt(hall) }, q);
 const moreOnWake = (Q, run) => { const m = Q.def.more, L = m && (run.dif >= 2 ? m.top || m.hard : run.dif === 1 ? m.hard : null); for (const [t, n] of L || []) for (let i = 0; i < n; i++) Q.left.push([t, {}]); };
-const pan = (id, x, z, o) => Object.assign({ id, x, z, kind: 'bowl', y: 1.15, R: 15, k: .55, size: .30, body: false, act: false, temp: true }, o);
+const pan = (id, x, z, o) => Object.assign({ id, x, z, kind: 'bowl', y: 1.15, R: 15, k: .44, size: .30, body: false, act: false, temp: true }, o);
 const rest = (id, x, z, yaw, name, text, o) => Object.assign({ id, rest: true, x, z, yaw, name, text }, o);
 const lit = () => { for (const f of FI.list()) if (f.d.temp) FI.set(f.id, true, { quick: true }); };
 const seeK = () => 1;

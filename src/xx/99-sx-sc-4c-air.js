@@ -26,11 +26,11 @@ function build(run) {
 let gT = 0;
 /** 門挨了一下（重的那一種）。k 0…1 離門多近 */
 A.thud = k => {
-  const T = XX.time || 0; if (T - gT < .34 && T >= gT) return; gT = T; A.gate++; const U = SC.guard, up = U && U.onWall && U.onWall();
-  for (let i = 0; i < 3; i++) A.burst(2, (rnd() - .5) * 11, TOP + .15 + rnd() * .5, WZ + 7.7, 3, { r: .9, rx: 1.6, v: .7, up: 2.0, vz: -.5, s: .55, g: 3.0, life: 1.9, a: .42 });      // 女牆外翻上來
-  if (up) for (let i = 0; i < 4; i++) A.burst(2, clamp(U.lx() + (i - 1.5) * 4.6 + (rnd() - .5) * 2, -36, 36), TOP + 1.2 + rnd() * .5, WZ + 6.9, 3, { r: .5, rx: 2.2, v: .4, up: .7, vz: -.9, s: .34, g: 3.2, life: 1.5, a: .5 });      // 你身邊的垛口也震下灰來
-  for (const z of [WZ - 5.9, WZ + 5.9]) for (let i = 0; i < 2; i++) A.burst(2, (rnd() - .5) * 17, TOP + 4.6, z, 4, { r: .5, rx: 3, v: .15, up: -2.3, s: .16, g: 2.2, life: 1.3, a: .5 });      // 城樓簷下落灰
-  A.burst(2, 0, 4.6, WZ - 7.0, 6, { r: .5, rx: 5, v: .3, up: -1.6, s: .24, g: 2.6, life: 1.6, a: .5 }); A.burst(2, 0, .2, WZ - 6.9, 5, { r: 1, rx: 2.6, v: .8, vz: -1.3, up: .5, s: .5, g: 2.8, life: 1.7, a: .4 });      // 門後的樑與門縫
+  const T = XX.time || 0; if (T - gT < .34 && T >= gT) return; const m = T >= gT ? clamp((T - gT) / 1.3, .35, 1) : 1; gT = T; A.gate++; const U = SC.guard, up = U && U.onWall && U.onWall();
+  for (let i = 0; i < 3; i++) A.burst(2, (rnd() - .5) * 11, TOP + .15 + rnd() * .5, WZ + 7.7, Math.ceil(6 * m), { r: .9, rx: 1.8, v: .7, up: 2.2, vz: -.5, s: .6, g: 3.0, life: 2.0, a: .8 });      // 女牆外翻上來
+  if (up) for (let i = 0; i < 4; i++) A.burst(2, clamp(U.lx() + (i - 1.5) * 4.6 + (rnd() - .5) * 2, -36, 36), TOP + 1.2 + rnd() * .5, WZ + 6.9, Math.ceil(7 * m), { r: .5, rx: 3.4, v: .4, up: 1.3, vz: -.9, s: .42, g: 3.2, life: 1.8, a: .85 });      // 你身邊的垛口也震下灰來
+  for (const z of [WZ - 5.9, WZ + 5.9]) for (let i = 0; i < 2; i++) A.burst(2, (rnd() - .5) * 17, TOP + 4.6, z, Math.ceil(5 * m), { r: .5, rx: 3, v: .15, up: -2.3, s: .2, g: 2.4, life: 1.3, a: .8 });      // 城樓簷下落灰
+  A.burst(2, 0, 4.6, WZ - 7.0, 6, { r: .5, rx: 5, v: .3, up: -1.6, s: .3, g: 2.6, life: 1.6, a: .8 }); A.burst(2, 0, .2, WZ - 6.9, 5, { r: 1, rx: 2.6, v: .8, vz: -1.3, up: .5, s: .5, g: 2.8, life: 1.7, a: .7 });      // 門後的樑與門縫
   for (const l of MD.run.F.fires || []) if (Math.abs(l.x) < 20 && l.z > WZ - 13) A.burst(1, l.x, (l.y || 1) + .3, l.z, 5, { r: .3, v: .9, up: 3, s: .04, g: .5, life: 1.1, a: 1 });
   if (up && SC.bow) for (const q of SC.bow.list || []) if (Math.abs(q.x) < 30) q.kick = max(q.kick || 0, .30 * k * (1 - Math.abs(q.x) / 44)); if (U && U.shake) U.shake(up ? .10 + .16 * k : .12 * k); if (SC.snd && SC.snd.thud) SC.snd.thud(k); };
 function hook() { const G = SC.gate; if (!G || G.airHook || !G.hit) return; G.airHook = 1; const h0 = G.hit; G.hit = function (kind, n) { const b = G.hits, r = h0.apply(this, arguments); if (G.hits > b && (kind === 'boar' || n)) { const U = SC.guard, d = U ? hyp(U.lx(), U.lz() + 14) : 10; A.thud(clamp(1.2 - d / 52, .3, 1)); } return r; }; }
@@ -50,7 +50,7 @@ float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n
 void main(){float r=length(vQ);if(r>1.)discard;float g=exp(-distance(uCam,vW)*uFogD*.40);
  if(vK==1.||vK==3.){float f=exp(-r*r*5.);vec3 c=vK==1.?mix(vec3(1.,.72,.30),vec3(1.,.22,.05),vU):gH;o=vec4(c*f*vA*g*(vK==1.?1.5:.8),0.);return;}
  float n=ns(vQ*1.7+vS*37.)*.62+ns(vQ*4.1+vS*91.)*.38,f=(1.-smoothstep(.15,1.,r))*smoothstep(.12,.72,n+.30*(1.-r)),a=clamp(f*vA*1.35,0.,.9)*mix(.6,1.,g);
- vec3 l=uAmb*uAmb*.62+uSunC*uSunC*(.10+.14*clamp(vQ.y*.5+.5,0.,1.)),b=vK==2.?vec3(.62,.50,.36):vK==4.?vec3(.86,.84,.80):vec3(.40,.37,.36);vec3 c=sqrt(max(b*b*l*1.6,0.));if(vK==0.)c+=vec3(.55,.22,.06)*pow(1.-vU,6.)*.8;
+ vec3 l=uAmb*uAmb*.62+uSunC*uSunC*(.10+.14*clamp(vQ.y*.5+.5,0.,1.)),b=vK==2.?vec3(.74,.62,.46):vK==4.?vec3(.86,.84,.80):vec3(.40,.37,.36);vec3 c=sqrt(max(b*b*l*1.6,0.));if(vK==0.)c+=vec3(.55,.22,.06)*pow(1.-vU,6.)*.8;
  o=vec4(fog(c,vW)*a,a);}`;
 function up() { if (pr || bad) return !bad; try { pr = program(VS, FS, 'scAir'); va = gl.createVertexArray(); vq = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.ARRAY_BUFFER, gl.STATIC_DRAW); vb = buf(D, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); gl.bindVertexArray(va); attr(0, vq, 2, 8, 0); for (let i = 0; i < 3; i++) { attr(1 + i, vb, 4, NF * 4, i * 16); gl.vertexAttribDivisor(1 + i, 1); } gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); } catch (e) { bad = true; err('gl', e); } return !bad; }
 const HOT = [[1, .62, .28], [.95, .60, .36], [1, .34, .16], [.74, .80, .92]];
@@ -61,5 +61,5 @@ function draw() {
 }
 draw.modi = true; draw.label = 'scAir'; (XX.drawFx = XX.drawFx || []).push(draw); XX.onReady(() => { up(); hook(); }, 'shouchao:air');
 // 放箭：弩前一口塵（看後座力就知道哪一架射了）
-const fired = new Float32Array(16); function shots() { const L = SC.bow && SC.bow.list; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.at != null && q.at !== fired[i]) { const had = fired[i]; fired[i] = q.at; if (had && MD.live) A.burst(2, q.x + sin(q.yaw) * 1.6, TOP + 1.5, q.z + cos(q.yaw) * 1.6, 3, { r: .25, v: .5, vx: sin(q.yaw) * 1.8, vz: cos(q.yaw) * 1.8, up: .3, s: .22, g: 3, life: .9, a: .32 }); } } }
+const fired = new Float64Array(16); function shots() { const L = SC.bow && SC.bow.list; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.at != null && q.at !== fired[i]) { const had = fired[i]; fired[i] = q.at; if (had && MD.live) A.burst(2, q.x + sin(q.yaw) * 1.6, TOP + 1.5, q.z + cos(q.yaw) * 1.6, 3, { r: .25, v: .5, vx: sin(q.yaw) * 1.8, vz: cos(q.yaw) * 1.8, up: .3, s: .22, g: 3, life: .9, a: .32 }); } } }
 for (const f of [1, 2]) MD.floor('shouchao', f, { enter(run) { hook(); try { build(run); } catch (e) { err('build', e); } A.q = low(); gT = 0; }, tick(dt, run) { if (A.q !== low()) { A.q = low(); build(run); } if (f === 1) shots(); }, leave() { who = null; } });
