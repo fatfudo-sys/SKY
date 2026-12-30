@@ -1,5 +1,6 @@
 // 頭部與臉：以「水平橫斷面 + 正面高度場」雕塑臉型，眼/口為網格上的裂縫（slit），所有表情都由同一組參數重算頂點 → morph。
 // 尺寸以公尺計；眼睛局部座標以 mm 計（原點 = 虹膜中心）。
+import { lookFace, lookEye } from '../core/skinlook.js';
 import { DETAIL } from '../core/detail.js';
 import * as GX from '../gl/index.js';
 import { onTint } from '../custom/tint.js';
@@ -346,7 +347,7 @@ float hairline(vec3 p){ // >0 = 頭皮。中央為兩道柔弧（中分處下探
     base = mix(base, mix(k0*(1.-fl*vec3(.50,.22,.26)), mix(k0, vec3(.90,.47,.47)*mix(.6,1.,uKt[0].g), min(fl*2.6,.6)), fk), cool); }
   x = mix(x, fx, fk);
   float shF = shadow, fore = smoothstep(1.530,1.562,vO.y)*smoothstep(.12,.35,lh.z); // 臉中央不吃陰影貼圖，額頭保留一層淡而柔的瀏海影
-  if (fk > 0.) shF = mix(shadow, fore > .001 ? mix(1., softHairShadow(shadow), fore*.52) : 1., smoothstep(0.,.3,fk));
+  if (fk > 0.) shF = mix(shadow, fore > .001 && uLook < .5 ? mix(1., softHairShadow(shadow), fore*.52) : 1., smoothstep(0.,.3,fk));
   lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shF; shadow = shF;
   deep = max(smoothstep(uThr2-.07, uThr2+.07, x), fk*.9); x = uThr + (x-uThr)*mix(1., 2.2, fk); // 臉上的暖色交界帶收窄
   if (vFace < -.5) deep = 1.; // 頸、耳只用第一階陰影，與 torso 頸部一致
@@ -392,6 +393,7 @@ float hairline(vec3 p){ // >0 = 頭皮。中央為兩道柔弧（中分處下探
   vec3 sc = uScalp*mix(1.07,.90,smoothstep(0.,.022,hs)) * (1.-.13*(1.-smoothstep(.10,.10+max(sw,.12),st))*(1.-smoothstep(.5,1.2,sw))); // 髮根：細髮絲線 + 越往瀏海深處越暗
   base = mix(base*mix(vec3(1.), vec3(.965,.885,.88), smoothstep(-.013,.001,hs)*step(-.5,vFace)*step(vFace,1.5)), sc*mix(.86,1.,lit), isS); lit = mix(lit, 1., isS); x = mix(x, 1., isS);
   if (vFace > 1.5) { x = 1.; lit = 1.; } // 口腔不受光
+${lookFace('vO', 'vec4(40.2, 1.469, 1.4995, 10.5)', 'vec3(14.4, 4.15, 5.3)')}
 }` } });
   g.attributes.position.needsUpdate = true;
   const neckFrom = base + extra.findIndex((e) => e.neck);
@@ -429,6 +431,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   lit = mix(.25, 1., fl); x = 1.;
   base = mix(base, vec3(1.), max(h1, max(h2*.85, h3*.8))); extra += vec3(.10,.09,.08)*max(h1,h2*.7);
   extra += ir*t.a*(smoothstep(.0,-.9,q.y)*(.16+.10*uFx.y+.10*uIrisK)); // 虹膜下緣透光
+${lookEye('smoothstep(-12.,-1.5,er.y-lidY)', 'extra = extra*.7 + (uLkKey+uLkSky*.3)*.35*h1;')}
 }` } });
   const eyeGeos = [];
   for (const s of [1, -1]) {
@@ -496,7 +499,7 @@ float oval(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p-c; float s=sin(a), k=cos
   }
   const lposOf = (p) => { const a = new Float32Array(LV.length * 3); LV.forEach((v, i) => a.set(v.pos(p), i * 3)); return a; }, L0 = lposOf(REST);
   const lg = new GX.BufferGeometry(); lg.setAttribute('position', new GX.BufferAttribute(L0, 3)); lg.setAttribute('color', new GX.BufferAttribute(new Float32Array(LV.flatMap((v) => v.col)), 3)); lg.setAttribute('uv', new GX.BufferAttribute(new Float32Array(LV.flatMap((v) => [v.lip || 0, 0])), 2)); lg.setIndex(LI); lg.computeVertexNormals(); // uv.x=1：口線，跟著唇色加深
-  const lineMat = toon({ name: 'head_line', kind: 'cloth', rim: 0, lineW: 0, shade: '#dcc6cc', shade2: '#dcc6cc', band: '#ffffff', recv: 0, side: GX.DoubleSide, tint: 'line', hook: { uniforms: { uLip: makeU.uLip, uLipK: makeU.uLipK }, fpars: 'uniform vec3 uLip; uniform float uLipK;', shade: 'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;' } });
+  const lineMat = toon({ name: 'head_line', kind: 'cloth', rim: 0, lineW: 0, shade: '#dcc6cc', shade2: '#dcc6cc', band: '#ffffff', recv: 0, side: GX.DoubleSide, tint: 'line', hook: { uniforms: { uLip: makeU.uLip, uLipK: makeU.uLipK }, fpars: 'uniform vec3 uLip; uniform float uLipK;', shade: 'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;' + lookEye('.35') } });
   rig.add(lg, lineMat, { skin: 'head', name: 'head_line', outline: false, cast: false, morphs: await morphsOf(lposOf, L0) });
 
   /* ═════════ API ═════════ */

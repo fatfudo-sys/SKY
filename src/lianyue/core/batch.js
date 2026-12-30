@@ -1,6 +1,7 @@
 // 合併材質：同一個 slot 裡不透明、無表情的部位共用一份頂點緩衝與一支程式，每種材質只是參數表裡的一格（aMat 指明用哪一格）。
 // 各材質自己的 hook 照樣有效：併成「if (iM == 第幾格) { … }」。換色、發光等即時修改仍寫在原本的材質上，繪製時才抄進表裡。
 import * as GX from '../gl/index.js';
+import { lookLite } from './skinlook.js';
 import { VERT, FRAG, G, LIGHT, outlineMaterial, OV_BATCH, OF_BATCH } from './toon.js';
 import { DETAIL } from './detail.js';
 
@@ -56,6 +57,7 @@ function build(pool) {
   ${other ? `a /= s; b /= s; const vec3 Y = vec3(.2126,.7152,.0722); float k = dot(c,Y)/max(dot(b,Y),1e-4); vec3 q = sqrt(a) - sqrt(b);
   return max(a*k + (c - b*k)*exp(-dot(q,q)*22.), 0.);` : 'return c;'}
 }`);
+  s = must(s, '//LITE', lookLite());
   s = must(s, '//FPARS', [...[...pool.decl].map(([k, d]) => (k in G || M[0].userData.head[k] ? '' : `uniform ${d};`)), ...pool.funcs.keys()].join('\n'));
   s = must(s, 'void main(){\n  vec4 tex = vec4(1.);', `void main(){\n  int iM = int(vM.x + .5), iR = iM * ${rows}; vec4 tex = vec4(1.);`);
   const uvA = (T, l) => `texture(${T}, vec3(vUv, max(${l} - 1., 0.)))`;

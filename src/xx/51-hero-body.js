@@ -46,6 +46,10 @@ vec3 hostLight(vec3 c,vec3 wp){if(wp.y<hk_uClipY)discard;
 const lin = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4), CS0 = new Float32Array(64), Z4 = [0, 0, 0, 0], sunV = [0, 0, 0], shV = [0, 0, 0], smTex = [0, 0], LMP = [0, 0, 0];
 const showV = [1, 0, 1]; let tsm = null, sdt = null, showK = 1;
 const WARM = [1.0, 1, 1.0], COOL = [1.02, 1, .97], WARMS = [1.05, 1, .93], lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+/** 肌膚的光（半寫實柔光，src/lianyue/core/skinlight.js）。XX.skinLook('old') 換回以前的著色，只供拍對照圖；'new' 換回來 */
+let oldSkin = false; XX.skinLook = k => { if (k) oldSkin = k === 'old'; return oldSkin ? 'old' : 'new'; };
+const LINE_NEW = [.35, .55, .75], LINE_OLD = [1, 1, 0];
+function skinFeed(sun, amb, night, mark) { const G = LY.G, q = XX.SKIN.light(sun, amb, night, BX ? .97 : 1); G.uLkMark.value = mark; G.uLook.value = oldSkin ? 0 : 1; G.uLkLine.value = oldSkin ? LINE_OLD : LINE_NEW; G.uLkKey.value.setRGB(...q.key); G.uLkSky.value.setRGB(...q.sky); G.uLkGnd.value.setRGB(...q.gnd); }
 // o（可省略）：快照用的打光 { dir, sun:[r,g,b], shade:[r,g,b] }，同時關掉陰影、霧與剪裁
 let BX = null;                          // 正在畫的是別人（guests 的一位）；null＝主角
 function feed(o, late) {
@@ -56,7 +60,7 @@ function feed(o, late) {
   showV[0] = o ? 1 : showK; showV[1] = P.y + (HERO.lift || 0); showV[2] = HERO.height * 1.12; if (BX) { showV[0] = BX.k; showV[1] = BX.y; showV[2] = -1; } s('uShow', showV); s('uNear', o || BX || HERO.near == null ? 1 : HERO.near); s('uL', L.dir); s('uHor', L.hor); s('uZen', L.zen); s('uHorSun', L.horSun); s('uSunDir', L.sunDir); s('uNight', L.night); s('uFogD', o ? 0 : .0021 * S.aer * (L.fogK == null ? 1 : L.fogK));
   s('uXA', o ? Z4 : L.xa); s('uXAMist', L.mist); s('uCS', L.cs || CS0); s('uCS0', o || !L.cs0 ? Z4 : L.cs0); s('uCam', S.cam.pos); s('uClipY', o ? -1e9 : CLIPY); s('uTime', time);
   const lt = o || HERO.light;                                                      // HERO.light：展示時改用自己的主光（創角、裝備頁）
-  if (lt) { G.uLightDir.value.set(...lt.dir).normalize(); G.uSun.value.setRGB(...(lt.sun || [1, 1, 1]).map(lin)); G.uShadeTint.value.setRGB(...(lt.shade || [.9, .9, .94]).map(lin)); G.uSkinSun.value.copy(G.uSun.value); G.uSkinShade.value.copy(G.uShadeTint.value); G.uHairShade.value.copy(G.uShadeTint.value); G.uRimPower.value = .4; G.uRim.value.setRGB(.95, .98, 1); }
+  if (lt) { G.uLightDir.value.set(...lt.dir).normalize(); G.uSun.value.setRGB(...(lt.sun || [1, 1, 1]).map(lin)); G.uShadeTint.value.setRGB(...(lt.shade || [.9, .9, .94]).map(lin)); G.uSkinSun.value.copy(G.uSun.value); G.uSkinShade.value.copy(G.uShadeTint.value); G.uHairShade.value.copy(G.uShadeTint.value); G.uRimPower.value = .4; G.uRim.value.setRGB(.95, .98, 1); skinFeed(lt.sun || [1, 1, 1], lt.shade || [.9, .9, .94], 0, o ? 1 : .97); }
   else {
     // 白天跟著太陽與天光走；入夜後兩者都很暗，保留色調、只把亮度墊到看得清臉的程度
     for (let i = 0; i < 3; i++) { sunV[i] = am[i] * .42 + L.sun[i] * .8; shV[i] = am[i] * CFG.shadeK; }
@@ -69,6 +73,7 @@ function feed(o, late) {
     const ls = Math.max(lum(sunV), .02), lh = Math.max(lum(shV), .02), Ls = Math.max(ls, CFG.skin), Lh = Math.max(lh, Ls * CFG.skinShade), Lr = Math.max(lh, ls * CFG.hairShade), tone = (c, l, L1, k, w) => c.setRGB(lin((v => v + (w[0] - v) * k)(c0(0, l)) * L1), lin((v => v + (w[1] - v) * k)(c0(1, l)) * L1), lin((v => v + (w[2] - v) * k)(c0(2, l)) * L1)); let src = sunV; const c0 = (i, l) => src[i] / l;
     const kN = BX ? 1 - .12 * (L.night || 0) : 1, kF = BX ? CFG.folkSkin * kN : 1, kS = BX ? CFG.folkShade * kN : 1; tone(G.uSkinSun.value, ls, Ls * kF, .4, WARM); src = shV; tone(G.uSkinShade.value, lh, Lh * kS, .7, WARM); tone(G.uHairShade.value, lh, Lr, .5, COOL);
     G.uLightDir.value.set(L.dir[0], L.dir[1], L.dir[2]).normalize(); G.uRimPower.value = .55 * (1 - .45 * (L.night || 0));
+    skinFeed(sunV, am, L.night || 0, .97);
     // 輪廓光跟著日光的顏色與亮度；她在畫面上只有幾十個像素高時，髮絲與衣褶處處都是邊緣，整個人會被洗白，所以遠了就收掉
     const c = S.cam.pos, px = (SF.h || 900) * (XX.lensK || 1) / (1.109 * Math.max(.5, Math.hypot(c[0] - W.x, c[1] - W.y - 1, c[2] - W.z))), n = clamp((px - 60) / 160, 0, 1), rk = CFG.rim * (CFG.rimFar + (1 - CFG.rimFar) * n * n * (3 - 2 * n)); G.uRim.value.setRGB(lin(sunV[0]) * rk, lin(sunV[1]) * rk, lin(sunV[2]) * rk);
   }

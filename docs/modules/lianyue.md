@@ -91,7 +91,7 @@
 場景的陰影、霧、海拔霧、雲影、水面剪裁是同一份 `COMMON` 著色器碼
 （識別字加 `hk_` 前綴）掛進她的材質：`setHost({glsl, uniforms})`。她的卡通色階維持自己的；`feed()` 每幀把 SKY 的太陽與天光換算成
 主光色與陰影色，夜裡各有最低亮度（`HERO.cfg.face / shade`），所以深夜臉仍看得清楚。白天受光面有上限 `sunMax`，白衣銀髮才留得住摺痕。
-肌膚與頭髮用自己的一份光（`G.uSkinSun / uSkinShade / uHairShade`，`toon.js` 與 `batch.js` 的 `//LIGHT`）：天光偏藍偏暗，直接乘在膚色上會變成褐色，
+肌膚、頭髮、眼睛的光見 [skinlook.md](skinlook.md)（半寫實柔光）。以下是 `XX.skinLook('old')` 的舊著色，只供對照：肌膚與頭髮用自己的一份光（`G.uSkinSun / uSkinShade / uHairShade`，`toon.js` 與 `batch.js` 的 `//LIGHT`）：天光偏藍偏暗，直接乘在膚色上會變成褐色，
 所以肌膚背光至少是受光的 `cfg.skinShade` 倍、頭髮 `cfg.hairShade` 倍，並往中性色靠。
 衣服的陰影色本身已經偏藍，再乘藍天光會變成一身藍白，所以背光是天光的 `cfg.shadeK` 倍、往日光的灰靠 `cfg.cool`。
 輪廓光 `G.uRim` 每幀跟著日光的顏色與亮度（`cfg.rim`）；她在畫面上只有幾十個像素高時（手機、低畫質），髮絲與衣褶處處都是邊緣，

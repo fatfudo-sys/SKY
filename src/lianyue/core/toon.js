@@ -2,6 +2,7 @@
 import * as GX from '../gl/index.js';
 import { PAL } from './palette.js';
 import { DETAIL } from './detail.js';
+import { LOOK_GLSL, lookLite } from './skinlook.js';
 import { tintGroup, TINT_GLSL, lineTint, onTint, scope } from '../custom/tint.js';
 
 /** 全域光照（世界座標）。場景端可改；所有材質共用同一份 uniform。 */
@@ -13,6 +14,9 @@ export const G = {
   uShadowOn: { value: 1 }, uMode: { value: 0 }, // 0 卡通 1 素模
   uRes: { value: new GX.Vector2(1000, 1000) }, uLinePx: { value: 1.35 }, uView: { value: new GX.Vector2(1000, 1000) }, /* uRes、uLinePx：描邊粗細，以千行高的畫面計（線寬隨畫面等比）；uView：這一趟真正的畫布大小，點精靈用 */ uTime: { value: 0 },
   uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) }, // 頭部朝前 / 角色左(+X) / 頭中心，每幀更新
+  uLook: { value: 1 }, uLkKey: { value: new GX.Color(0.4, 0.4, 0.4) }, uLkSky: { value: new GX.Color(0.4, 0.4, 0.4) }, uLkGnd: { value: new GX.Color(0.3, 0.3, 0.3) }, // 肌膚的光（skinlight.js）；uLook 0＝以前的著色，只供對照
+  uLkMark: { value: 1 }, // 寫進畫面 alpha 的記號（.97）：後製的螢幕空間遮蔽與接觸影看到它就放輕，臉上才不會有灰斑；去背的快照用 1
+  uLkLine: { value: [.35, .55, .75] }, // 肌膚、頭髮描邊的粗細倍率；膚線往皮膚的顏色靠多少
   uFlash: { value: new GX.Vector4(0.5, 1, 0.9, 0) }, // rgb + 強度（施法泛光）
 };
 const col = (c) => (c && c.isColor ? c : new GX.Color(c));
@@ -47,6 +51,7 @@ uniform vec3 uLightDir, uSun, uShadeTint, uSkinSun, uSkinShade, uHairShade, uRim
 uniform vec3 uColor, uShade, uShade2, uBand, uSpec, uEmissive; uniform float uThr, uSoft, uThr2, uBandW, uGloss, uSpecThr, uRimK, uRecv, uOpacity, uAlphaTest, uVeil;
 uniform sampler2D uMap, uMask;
 varying vec3 vW, vN, vT, vC, vO; varying vec2 vUv; varying float vShade;
+${LOOK_GLSL}
 //TINT
 //FPARS
 vec3 goldCap(vec3 n, vec3 base){ // n: 視空間法線 → 三階金屬反射
@@ -74,7 +79,7 @@ void main(){
   if (isOrthographic) V = normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
   vec3 L = uLightDir, H = normalize(L + V);
   float hl = dot(N, L)*.5+.5, ao = vShade * mask.g;
-  float shadow = mix(1., smoothstep(.25,.75, hostShadow(vW, vN)), uRecv*uShadowOn); // 用未翻面的 vN 偏移，雙面布料才不會自我遮蔽
+  float shRaw = smoothstep(.25,.75, hostShadow(vW, vN)), shadow = mix(1., shRaw, uRecv*uShadowOn); // 用未翻面的 vN 偏移，雙面布料才不會自我遮蔽
   float x = hl + (ao-1.)*.75;
   float lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shadow;
   float deep = smoothstep(uThr2-.07, uThr2+.07, x);
@@ -86,7 +91,7 @@ void main(){
   vec3 ramp = mix(sh, kSun, lit);
   float band = smoothstep(uThr-uSoft-uBandW, uThr-uSoft*.2, x) * (1.-smoothstep(uThr+uSoft*.2, uThr+uSoft+uBandW, x)) * shadow;
   ramp = mix(ramp, ramp*uBand, band);
-  vec3 c = base * ramp;
+  vec3 c = base * ramp; if (lkOver.a > .5) c = base * lkOver.rgb;
   vec3 nV = normalize((viewMatrix*vec4(N,0.)).xyz);
   float ndh = max(dot(N,H),0.), ndv = clamp(dot(N,V),0.,1.);
   #ifdef KIND_HAIR
@@ -95,12 +100,14 @@ void main(){
     vec3 Hh = normalize(V + vec3(0.,.55,0.) + L*.25); float th = dot(normalize(T + N*(jit-.02)), Hh);
     float an = sqrt(max(0.,1.-th*th)); float ring = smoothstep(uSpecThr, uSpecThr+.012, pow(an, uGloss));
     c += uSpec * ring * smoothstep(.15,.55,ndv) * (.22+.78*lit) * smoothstep(.55,.8,ao);
+    if (uLook > .5) { lkRim = .45; lkSun = lkBody(vW, shRaw); c = lkHairC(base, N, V, L, T, ao, ndv, extra); }
   #endif
   #ifdef KIND_CLOTH
     c += uSpec * smoothstep(uSpecThr-.04, uSpecThr+.04, pow(ndh, uGloss)) * lit;
   #endif
   #ifdef KIND_SKIN
     c += uSpec * smoothstep(uSpecThr-.1, uSpecThr+.1, pow(ndh, uGloss)) * lit * .5;
+    if (uLook > .5 && lkOver.a < .5) { lkRim = .35; if (lkA < 0.) lkSun = lkBody(vW, 1.); c = lkSkin(base, N, V, L, mix(1., shRaw, uShadowOn)); }
   #endif
   #ifdef KIND_METAL
     c = goldCap(nV, base) * mix(vec3(.72,.70,.80), vec3(1.), max(lit,.25)); c += uSpec * smoothstep(.62,.70,pow(ndh, uGloss)) * max(lit,.3);
@@ -114,7 +121,7 @@ void main(){
     vec3 gm = goldCap(normalize(nV+vec3(0.,.18,0.)), base*1.08) * mix(vec3(.74,.72,.84), vec3(1.), lit); gm += vec3(1.,.92,.70)*smoothstep(.55,.75,pow(ndh,18.))*.55*lit; c = mix(c, gm, mask.r);
     c += base * mask.b * 1.2;
   #endif
-  float rimL = smoothstep(uRimPower, uRimPower+.10, 1.-ndv) * smoothstep(-.35,.45, dot(N, normalize(L*vec3(1.,.5,-.4)+vec3(0.,.3,0.))));
+  float rimL = lkRim * smoothstep(uRimPower, uRimPower+.10, 1.-ndv) * smoothstep(-.35,.45, dot(N, normalize(L*vec3(1.,.5,-.4)+vec3(0.,.3,0.))));
   c += uRim * rimL * uRimK * (.35+.65*base);
   #ifdef SHEER
     float fz = 1.-abs(dot(N, V)); alpha = mix(alpha, 1., uVeil * fz*fz*fz); // 薄紗：斜看時纖維重疊 → 較實
@@ -122,6 +129,9 @@ void main(){
   c += uEmissive + extra;
   c = mix(c, uFlash.rgb, uFlash.a * (.25+.75*pow(1.-ndv,1.5)));
   if (uMode > .5) { float k = .5+.5*dot(nV, normalize(vec3(-.35,.55,.75))); c = vec3(mix(.10,.62,k*k)) + pow(max(dot(nV,normalize(vec3(-.3,.5,.9))),0.),24.)*.12; alpha = alpha < .3 ? alpha : 1.; }
+  #ifdef KIND_SKIN
+    if (uLook > .5 && alpha > .99) alpha = uLkMark;
+  #endif
   gl_FragColor = vec4(c, alpha);
   #use <color_out>
 }`;
@@ -152,7 +162,7 @@ export function toon(o) {
   const tn = d.tint === false ? null : tintGroup(d.tint || { skin: 'skin', hair: 'hair', metal: 'gold', jade: 'jade', cloth: 'A' }[k]); if (tn) Object.assign(u, tn.uniforms);
   const def = { ['KIND_' + k.toUpperCase()]: 1 }; if (d.map) def.USE_TMAP = 1; if (d.mask) def.USE_TMASK = 1; if (tn) def.USE_TINT = 1; if (d.sheer) { def.SHEER = 1; d.transparent = true; }
   const m = new GX.ShaderMaterial({ name: o.name, uniforms: u, defines: def, isEffect: false, side: d.side ?? GX.FrontSide, transparent: !!d.transparent, depthWrite: d.depthWrite ?? true,
-    vertexShader: VERT.replace('//VPARS', h.vpars || '').replace('//VMAIN', h.vmain || ''), fragmentShader: FRAG.replace('//TINT', tn ? TINT_GLSL(tn.n, tn.name) : '').replace('//FPARS', h.fpars || '').replace('//SHADE_HOOK', h.shade || '').replace('//LIGHT', LIGHT[k] || '') });
+    vertexShader: VERT.replace('//VPARS', h.vpars || '').replace('//VMAIN', h.vmain || ''), fragmentShader: FRAG.replace('//LITE', lookLite()).replace('//TINT', tn ? TINT_GLSL(tn.n, tn.name) : '').replace('//FPARS', h.fpars || '').replace('//SHADE_HOOK', h.shade || '').replace('//LIGHT', LIGHT[k] || '') });
   if (d.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = d.polygonOffset; m.polygonOffsetUnits = d.polygonOffset; }
   m.userData = { kind: k, tint: tn, hook: h, head: sc.head, sheer: !!d.sheer, preShift: h.pre || '', outlineColor: d.line, outlineWidth: d.lineW, alphaMap: d.alphaTest > 0.05 ? d.map : null, alphaTest: d.alphaTest ?? 0 };
   if (tn?.name === 'skin') { const s0 = [u.uShade.value.clone(), u.uShade2.value.clone()]; onTint((slot, c) => { if (slot !== 'skin') return; const t = GX.MathUtils.smoothstep(Math.max(c.g, c.b) - c.r, 0, 0.12), mx = Math.max(c.r, c.g, c.b, 1e-3); [u.uShade, u.uShade2].forEach((x, i) => { const y = s0[i].r * .21 + s0[i].g * .72 + s0[i].b * .07; x.value.copy(s0[i]); if (t > 0) x.value.lerp(new GX.Color(Math.pow(c.r / mx, .7), Math.pow(c.g / mx, .7), Math.pow(c.b / mx, .7)).multiplyScalar(y * 1.08), t); }); }, m); } // 冷膚色（玉青等）的陰影改用同色相，不用暖粉
@@ -188,8 +198,9 @@ export const OV_BATCH = OV.replace('uniform float uW, uLinePx;', 'attribute floa
 export const OF_BATCH = OF.replace('uniform vec3 uC, uSun;', 'uniform vec3 uSun; flat varying vec3 vL;').replace('uC*mix', 'vL*mix').replace('uniform sampler2D uMap; ', '');
 export function outlineMaterial(mat) {
   const oc = scope().outlines; if (oc.has(mat)) return oc.get(mat); const d = mat.userData;
-  const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { value: col(d.outlineColor || PAL.line).clone() }, uW: { value: d.outlineWidth ?? 1 }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun } });
-  if (d.tint) { const c0 = m.uniforms.uC.value.clone(); onTint((slot) => { if (d.tint.slots[0] === slot) lineTint(d.tint, c0, m.uniforms.uC.value); }, mat); }
+  const c0 = col(d.outlineColor || PAL.line).clone(), w0 = d.outlineWidth ?? 1, k = d.kind === 'skin' ? 0 : d.kind === 'hair' ? 1 : -1, warm = new GX.Color('#b5705f'), out = new GX.Color(); // 肌膚的畫法會收細描邊、把膚線換成淡一點的暖色
+  const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { get value() { const K = G.uLkLine.value; return k || !K[2] ? c0 : out.copy(c0).lerp(warm, K[2]); } }, uW: { get value() { return k < 0 ? w0 : w0 * G.uLkLine.value[k]; } }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun } });
+  if (d.tint) { const c1 = c0.clone(); onTint((slot) => { if (d.tint.slots[0] === slot) lineTint(d.tint, c1, c0); }, mat); }
   oc.set(mat, m); return m;
 }
 /** 程式繪製貼圖：draw(ctx2d, w, h)。srgb=false 用於 mask。注意 canvas y=0 在上 → uv v=1 在上（flipY 預設開）。 */
