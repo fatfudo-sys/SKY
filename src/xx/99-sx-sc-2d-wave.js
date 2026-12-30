@@ -4,7 +4,7 @@
 const XX = window.XX, MD = XX && XX.modi, SC = XX && XX.shouchao, U = SC && SC.guard, H = SC && SC.herd, W = XX && XX.wangu, K = XX && XX.qzKit; if (!U || !H || !SC.gate || !SC.bow || !K) return;
 const { clamp } = U.math, rnd = Math.random, PI = Math.PI, sin = Math.sin, cos = Math.cos, on = U.on, P = S.player, ES = XX.enemySys, WZ = SC.WZ, TOP = SC.TOP, G = SC.gate, B = SC.bow, M = K.M;
 const T = {
-  name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 310, 225], dif: [1, 1.25, 1.4], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
+  name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 310, 185], dif: [1, 1.25, 1.4], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
   first: 15, gap: 20, again: 8, warn: 1.6, live: 6, liveLow: 5, hpK: { sc_ape: .45, sc_hawk: .5 }, trial: 5, bias: .64, away: 4
 };
 const V = SC.waves = { tune: T, ph: '', w: 0, t: 0, sent: 0, k: 0, ev: [], apes: 0, hawks: 0, q: [], away: 0, stat: { up: 0, hawk: 0, redo: 0 } }; const dif = () => clamp(MD.run.dif | 0, 0, 2), low = () => typeof qName === 'string' && qName === 'low';

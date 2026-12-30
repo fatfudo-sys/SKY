@@ -14,7 +14,7 @@ if (XX && XX.onReady) XX.onReady(function scTale() {
   const near = (x, z, r) => hyp(U.lx() - x, U.lz() - z) < r;
 
   // ================= 往哪裡走 =================
-  const stair = () => { const s = U.lx() < 0 ? -1 : 1; return U.lz() > -44 && Math.abs(U.lx()) > 22 && Math.abs(U.lx()) < 30 ? { x: s * 26, z: -21.5 } : { x: s * 26, z: -46.5 }; };
+  const stair = () => { const s = U.lx() < 0 ? -1 : 1; return U.lz() > -48.5 && Math.abs(U.lx()) > 22 && Math.abs(U.lx()) < 30 ? { x: s * 26, z: -21.5 } : { x: s * 26, z: -46.5 }; };
   const bowAt = i => { const q = SC.bows[i]; return { x: q.x, z: q.z - 2.6 }; }; let nb = 0, nbT = -9; const need = () => { if (XX.time - nbT > 1.5 || XX.time < nbT) { nbT = XX.time; nb = B.need(); } return nb; };
   const goal1 = run => {
     if (V.ph === 'done') return { text: '開閘出關', x: run.F.down.x, z: run.F.down.z, h: 2.4 }; if (!U.onWall()) return Object.assign({ text: V.ph === 'on' ? '快回牆上去！' : '走石階，上關牆', h: 2 }, stair());
