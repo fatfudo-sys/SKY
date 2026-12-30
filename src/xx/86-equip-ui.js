@@ -109,6 +109,8 @@ let el = null, open = false, sel = null, msg = '', lastPow = -1, flt = 'all', so
 // [equip v7] 武防 filter by category: 頭 上物 下身 鞋 法器 介子 劍 刀 拳套 棍 (+ 奇門 騎 令), shared with the 煉器閣
 const FLT = (XX.gearGen && XX.gearGen.UI_CATS) || [];
 const catOf = it => (XX.gearGen && XX.gearGen.catOf ? XX.gearGen.catOf(it) : null);
+// 點左邊的裝備格 → 右邊清單跳到同一類。兵器格看手上那把是哪一類；空手就看包裡有哪一類
+function slotCat(k) { const id = equippedId(k), c = id && ITEMS[id] ? catOf(ITEMS[id]) : null; if (c && FLT.some(f => f[0] === c)) return c; if (k !== 'weapon') return FLT.some(f => f[0] === k) ? k : null; const bag = (TL.state && TL.state.bag) || {}, h = {}; for (const i in bag) if (bag[i] > 0 && ITEMS[i] && TL.gearSlotOf(ITEMS[i])) h[catOf(ITEMS[i])] = 1; return ['sword', 'sabre', 'fist', 'pole', 'exotic'].find(q => h[q]) || 'sword'; }
 const CSS = `
 #xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(10,8,6,0) 30%,rgba(10,8,6,.5) 80%)}
 #xxEq.on{display:flex}
@@ -263,7 +265,7 @@ function ensure() {
     const a = t.dataset.a, v = t.dataset.v;
     if (a === 'close') close();
     else if (a === 'page') { if (v === 'item') { close(); XX.itemPage.open(); } }
-    else if (a === 'slot') { sel = { slot: v }; msg = ''; render(); }
+    else if (a === 'slot') { sel = { slot: v }; msg = ''; const c = slotCat(v); if (c && c !== flt) { flt = c; el.querySelector('.grid').scrollTop = 0; } render(); const on = el.querySelector('.flt .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     else if (a === 'item') { sel = { id: v }; msg = ''; render(); }
     else if (a === 'act') act(v);
     else if (a === 'flt') { flt = v; el.querySelector('.grid').scrollTop = 0; render(); }
