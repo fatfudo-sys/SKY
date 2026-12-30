@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 鎮西關・獸潮：從鼓臺走到撿走箱子、再走回關裡，一口氣，只用「手」——鍵盤事件（WASD、F、J、Q、E、R、1、Z）與點按鈕。不改血、不瞬移進度、不直接叫規則。
-//   node tools/play-shouchao.mjs [--file built.html] [--p 30] [--dif 0] [--q low] [--floor 1] [--shots 目錄] [--patience 8] [--v 1]
+//   node tools/play-shouchao.mjs [--file built.html] [--p 30] [--dif 0] [--q low] [--floor 1|2] [--shots 目錄] [--patience 8] [--v 1]
 // 守關時看得到的東西：任務列指哪裡、谷裡的獸、落點的圈、關門那一條、牆頭的爪聲與預警圈。反應慢 .35 秒，瞄準有手抖。倒下就按「再站起來」。
-//   --floor 1 只打到開閘出關。 exit 1 = 走不完。
+//   --floor 1（預設）只打到開閘出關；--floor 2 一路到底（第 2 層各首領的規矩還沒有教它，只會一直打）。 exit 1 = 走不完。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { pageSide } from './test-modi.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = {}; for (let v = process.argv.slice(2), i = 0; i < v.length; i += 2) A[v[i].replace(/^--/, '')] = v[i + 1];
 
@@ -90,11 +90,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         if (n.won && !won) { won = n.t; await shot('90打完'); }
         if (n.talk) { const c = await ev(() => { const L = [...document.querySelectorAll('#xhTalk .tk-ch .xh-btn')].map(b => b.textContent.trim()); BOT.off(); return { c: L, t: (document.querySelector('#xhTalk .tk-tx') || {}).textContent }; }); if (/箱|挑|只能帶走/.test(c.t || '')) { chest++; await shot('91箱'); } const k = await ev(() => { const L = [...document.querySelectorAll('#xhTalk .tk-ch .xh-btn')]; const b = L.find(b => /回關|回去|回到/.test(b.textContent)) || L[0]; if (b) b.click(); else XX.ui.talkClose(); XX.debug.step(10, 1 / 60); return b ? b.textContent.trim().slice(0, 30) : ''; }); log('對話 ' + (c.t || '').slice(0, 40) + ' → ' + k); }
         if (!n.f) { if (await wait(0) && won) out = 1; break; }
-        if (n.f !== f) f = n.f; if (A.floor === '1' && n.f === 2) { won = chest = out = n.t; break; }
+        if (n.f !== f) f = n.f; if (A.floor !== '2' && n.f === 2) { won = chest = out = n.t; break; }
         if (n.t > LIM) { bad++; log('四十五分鐘還走不完 ' + JSON.stringify(n)); break; }
       }
       const R = await ev(() => ({ log: BOT.log, deaths: BOT.deaths, low: Math.round(BOT.low * 100), pills: BOT.pills, stat: BOT.stat, redo: XX.shouchao.waves.stat.redo, maxFoes: BOT.maxFoes, stuck: BOT.stuck, t: Math.round(BOT.t), pend: XX.fuben.pending(), n: XX.fuben.count('shouchao'), run: !!XX.modi.run }));
-      const good = won && chest && out && (A.floor === '1' || R.n === 1 && !R.pend); if (!good) bad++;
+      const good = won && chest && out && (A.floor !== '2' || R.n === 1 && !R.pend); if (!good) bad++;
       log((good ? '過   ' : '不過 ') + tag + ' 打完 ' + Math.round(won) + 's 箱 ' + chest + ' 出來 ' + out + ' 倒下 ' + R.deaths + ' 牆上 ' + JSON.stringify(R.stat) + ' 最多同時 ' + R.maxFoes + ' 最低血 ' + R.low + '% 藥 ' + R.pills + ' 卡住 ' + R.stuck + ' draws ' + worst[0] + ' tris ' + Math.round(worst[1] / 1000) + 'k 在 ' + top);
       for (const l of R.log) log('  ' + JSON.stringify(l));
       errs.push(...await ev(() => (window.XX_loadErrors || []).map(e => e.file + ': ' + e.error).concat(XX.errors.slice(0, 20).map(e => e.label + ': ' + String(e.error && e.error.stack || e.error).slice(0, 400))))); await ctx.close();
