@@ -288,7 +288,7 @@ function headPt(HS, yn, q, off, out) {
 function bHead(M, S, d, Q) {
   const HS = S.HS, f = HS.f, y0 = HS.y0;
   if (!HS.sd) { blob(M, [0, HS.cy, HS.cz], HS.RX, HS.RY, HS.RZ, Q.hd[0], Q.hd[1], W1(4), { slot: SL.skin }); return; }
-  const G = XX.npcFace.mesh(HS.F.nf, Q.small ? 0 : Q.far ? 2 : 1, HS.F.own), nu = G.nu, nv = G.nv, base = M.P.length / 3, AK = M.AK || (M.AK = []);
+  const G = XX.npcFace.mesh(HS.F.nf, Q.small ? 0 : Q.far ? 3 : 1, HS.F.own), nu = G.nu, nv = G.nv, base = M.P.length / 3, AK = M.AK || (M.AK = []);
   for (let k = 0; k < G.P.length; k++) { const p = G.P[k], n = G.N[k], y = p[1], z = p[2]; AK[base + k] = G.AO[k];
     M.vx(p[0] * f, y0 + y * f, z * f, n[0], n[1], n[2], y < -.075 && z < .05 ? [4, 3, 1 - .5 * sst(-.075, -.125, y) * sst(.05, -.02, z)] : W1(4), SL.skin, z > .004 ? .5 + p[0] / .168 : p[0] < 0 ? -4 : 5, .5 + (y + .022) / .168, 0, FL.FACE, 255, 0); }
   for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu; i++) { const a = base + j * nu + i, b = base + j * nu + (i + 1) % nu; if (j) M.tri(a, a + nu, b); if (j < nv - 2) M.tri(b, a + nu, b + nu); }
@@ -325,12 +325,12 @@ function bHair(M, S, d, Q) {
   if (st === 'bald' || st === 'veiled') return;
   // cap
   // the shell runs from a natural hairline (the one of 99-qz-0a) up to the knot, laid on the scalp
-  const LF = HS.sd && XX.qzLife && XX.qzLife.fig, short = st === 'short', cni = Q.small ? 26 : Q.far ? 7 : 14, cnj = Q.small ? 7 : Q.far ? 2 : 4, kd = v3.norm(st === 'ponyHigh' ? [0, .72, -.62] : st === 'lowBun' || st === 'ponyLow' ? [0, .30, -.95] : st === 'halfUp' ? [0, .80, -.60] : [0, .98, -.2]);
+  const LF = HS.sd && XX.qzLife && XX.qzLife.fig, short = st === 'short', cni = Q.small ? 26 : Q.far ? 10 : 14, cnj = Q.small ? 7 : Q.far ? 3 : 4, kd = v3.norm(st === 'ponyHigh' ? [0, .72, -.62] : st === 'lowBun' || st === 'ponyLow' ? [0, .30, -.95] : st === 'halfUp' ? [0, .80, -.60] : [0, .98, -.2]);
   const old = d.body === 'e' || d.face === 'EF', bang = hr.bang === undefined ? (S.b.round || (S.b.fem && !old) ? 1 : 0) : hr.bang, nf = HS.F ? HS.F.nf : '', lineO = { side: short ? .15 : .75, wav: .4, high: old ? .05 : S.b.round ? -.12 : S.b.fem ? -.13 : 0 };
   // loose hair over the forehead and at the temples: the locks of 99-qz-0a; which cut depends on the person
   const cut = d.fringe || (S.b.round ? 'bang' : S.b.fem ? (!bang ? (old ? null : 'soft') : hs('fr' + (d.fid || nf), 1) < .5 ? 'part' : 'soft') : bang ? 'strand' : nf[0] === 'm' && nf[1] === 'y' && st !== 'capped' && hs('fr' + (d.fid || nf), 1) < .6 ? 'strand' : null);
   const ray = (dx, dy, dz, off, o) => { const l = hyp(dx, dy, dz), f = HS.f; dx /= l; dy /= l; dz /= l; const r = (skinR(HS, dx, dy, dz) + off) * f; o[0] = dx * r; o[1] = HS.y0 - .012 * f + dy * r; o[2] = .006 * f + dz * r; return o; };
-  if (LF) surf(M, cnj, cni, true, (j, i, o) => { const a = i / cni * TAU, t = j / cnj, el = LF.hairLine(a, lineO) - (cut === 'soft' || cut === 'part' ? .24 * Math.exp(-Math.pow((Math.min(a, TAU - a) - .86) / .24, 2)) : 0), e = Math.pow(t, .85) * .97, dx = lerp(Math.sin(a) * Math.cos(el), kd[0], e), dy = lerp(Math.sin(el), kd[1], e), dz = lerp(Math.cos(a) * Math.cos(el), kd[2], e); ray(dx, dy, dz, -.0016 + (Q.small ? 0 : Q.far ? .006 : .003) + HAIR_T * sst(-.04, Q.small ? .16 : .36, t) * (1 - .9 * Math.exp(-Math.pow((Math.abs(Math.atan2(dx, dz)) - 1.62) / .42, 2)) * sst(.42, .02, dy)) + (hr.vol || 0) * Math.sin(PI * t), o); },
+  if (LF) surf(M, cnj, cni, true, (j, i, o) => { const a = i / cni * TAU, t = j / cnj, el = LF.hairLine(a, lineO) - (cut === 'soft' || cut === 'part' ? .24 * Math.exp(-Math.pow((Math.min(a, TAU - a) - .86) / .24, 2)) : 0), e = Math.pow(t, .85) * .97, dx = lerp(Math.sin(a) * Math.cos(el), kd[0], e), dy = lerp(Math.sin(el), kd[1], e), dz = lerp(Math.cos(a) * Math.cos(el), kd[2], e); ray(dx, dy, dz, -.0016 + (Q.small ? 0 : Q.far ? .009 : .0048) + HAIR_T * sst(-.04, Q.small ? .16 : .36, t) * (1 - .9 * Math.exp(-Math.pow((Math.abs(Math.atan2(dx, dz)) - 1.62) / .42, 2)) * sst(.42, .02, dy)) + (hr.vol || 0) * Math.sin(PI * t), o); },
     j => ({ w: H4, hem: 255, v: j / cnj * .9 }), (j, i, p) => [p[0], p[1] - HS.cy, p[2] - HS.cz], { slot: SL.hair });
   else blob(M, [0, HS.cy + .02, HS.cz - .012], HS.RX * 1.1, HS.RY, HS.RZ * 1.05, 8, 5, H4, { slot: SL.hair });
   const cs = Q.cl;

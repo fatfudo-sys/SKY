@@ -153,7 +153,7 @@ legs under robes and the outline; the face atlas still projects onto the far hea
 - **Loft**: a part is a list of rings `{bone weights, centre (bind space), radii rx/rz, twist}` swept with a Catmull-Rom
   spline; normals from the surface; vertex weights interpolated between the two bones nearest along the ring sequence
   (elbow / knee rings 50/50, ± 1 ring 75/25). Shoulders: torso rings blend into arm rings via a shared cap (no seams).
-- **Head**: the low-poly reduction of the hero's face types (`XX.npcFace.mesh`, 28×27 / 14×16 / 12×10), with nose, lips and eye
+- **Head**: the low-poly reduction of the hero's face types (`XX.npcFace.mesh`, 28×27 / 14×16 / 6×6), with nose, lips and eye
   sockets in the mesh; eyes, brows and lip colour are painted (§4.1). Hair, hats, masks and beards are laid on it with `skinR` / `headPt` / `shellPt`.
   Face-projection `aU` = planar projection along +Z in head bind space, normalised to the cell (eyes at v .50), written
   only for front-facing head verts (`face-decal` flag), so the decal is stable under skinning.
