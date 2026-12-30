@@ -11,7 +11,7 @@ const CFG = {
   first: [190, 290], gap: [840, 1320], near: 90, away: 150, calm: 4,      // 待在附近幾秒後第一次來；之後隔多久（只算待在附近的時間）
   alarm: 15, max: { low: 8, med: 12, high: 16, ultra: 16 }, n: { low: [6, 7, 4], med: [8, 11, 6], high: [10, 14, 8], ultra: [10, 14, 8] },
   hp: 2, atk: .62, bossHp: 14, bossAtk: .85, full: 3, small: .25,      // 每天三次整份獎勵，之後只有兩成半
-  aggro: [2, 3, 5], mercy: .36, mercyT: 20, long: [46, 58, 80]            // 同時追玩家的上限（低中高境界不分，按波）；一波拖太久時守軍越打越順
+  aggro: [2, 3, 5], mercy: .36, mercyT: 20, cheer: 1.5, long: [46, 58, 80]            // 同時追玩家的上限（低中高境界不分，按波）；一波拖太久時守軍越打越順；玩家正在出手時大家士氣高，守軍下手重五成
 };
 
 // =====================================================================================================
@@ -19,11 +19,19 @@ const CFG = {
 // =====================================================================================================
 const st = (id, chance, stacks, dur) => ({ id, chance, stacks: stacks || 1, dur });
 const DEFS = XX.mobKit && XX.mobKit.defs || {}, body = (m, alt) => DEFS[m] ? m : alt;
+// 自己的一身皮毛（各身體的 variants 用種類代號當鍵）
+const skinOf = (m, k, v) => { const D = DEFS[m]; if (D && D.variants && !D.variants[k]) D.variants[k] = v; };
+skinOf('ape', 'fort_zhuyan', { fur: [.34, .085, .050], dark: [.19, .048, .038], grey: [.50, .20, .10], rust: [.52, .19, .06], mane: [.93, .90, .85], pale: [.40, .26, .22], skin: [.115, .080, .078], beard: [.93, .90, .85], eye: { iris: [1, .46, .10], glow: .9 } });
+skinOf('turtle', 'fort_yuan', { bare: 1, horn: [.150, .205, .225], horn2: [.095, .135, .160], areo: [.215, .295, .320], lichen: [.42, .50, .50], moss: [.130, .230, .110], moss2: [.22, .36, .17], seam: [.30, .80, .98], skin: [.150, .215, .230], skin2: [.095, .140, .160], pale: [.36, .44, .44], eye: { iris: [.40, .95, 1], glow: .8 } });
+// 號角一響就先把大妖的身體和這身皮毛做好，免得牠上岸時還是原來的顏色
+const warmBig = (k, n = 0) => { const K = XX.mobKit, m = BIG[k] && BIG[k].model, D = K && DEFS[m]; if (!D || !K.has(m)) return; const M = K.models[m];
+  if (!M || !M.ready) { K.want(m); if (n < 60) later(1, () => R && R.btype === k && warmBig(k, n + 1)); return; }
+  if (!D.variants || !D.variants[k] || M.paints.has(k) || (M.pend || (M.pend = {}))[k]) return; M.pend[k] = true; K.later(K.paint(M, D.variants[k]), b => M.paints.set(k, b)); };
 const ring = (e, base, S_, n, R0, r, el, d) => { const o = rnd() * TAU; for (let i = 0; i < n; i++) { const a = o + i / n * TAU; S_.push(C.enemyStrike(Object.assign({}, base, { shape: 'circle', x: e.x + sin(a) * R0, z: e.z + cos(a) * R0, y: e.y, r, element: el || base.element, delay: base.delay + (d || 0) }))); } };
 const BIG = {
   fort_yuan: {
     name: '負山玄黿', title: '汴河上游的老東西', element: 'water', hp: 1, atk: 1.2, def: 1.35, mdef: 1.2, speed: 2.7, r: 1.5, h: 2.2, aggro: 0, reach: 3, stride: 1, model: body('turtle', 'toad'), scale: 2.15, swim: true, phases: [.6, .28], phaseEl: 'water',
-    cmf: { tint: [.42, .66, .74, .62], sat: .8, em: .02, rim: -.5, vfxCol: [.4, .85, 1] }, banner: ['負山玄黿', '河水倒灌'], bannerEnd: ['負山玄黿', '沉回江底'], phaseBanner: [['玄黿怒了', '背上的石頭開始發燙'], ['負山玄黿', '最後一口氣，小心水柱']], say: ['「背上那塊山是真的！別站牠前面！」', 'du'],
+    cmf: { tint: [1, 1, 1, 0], sat: 1, em: .02, rim: -.5, vfxCol: [.4, .85, 1] }, banner: ['負山玄黿', '河水倒灌'], bannerEnd: ['負山玄黿', '沉回江底'], phaseBanner: [['玄黿怒了', '背上的石頭開始發燙'], ['負山玄黿', '最後一口氣，小心水柱']], say: ['「背上那塊山是真的！別站牠前面！」', 'du'],
     attacks: [
       { id: 'stomp', anim: 'slam', shape: 'circle', at: 'self', min: 0, max: 2.6, cd: 5, wind: 1.05, act: .25, rec: .8, mult: 1.1, r: 2.9, kb: 6, shake: .45, w8: 1.2 },
       { id: 'jet', anim: 'cast', shape: 'line', min: 1.5, max: 8, cd: 6.5, wind: 1.25, act: .35, rec: .9, mult: 1.2, len: 9, w: 1.5, kb: 4, w8: 1.6, lay(e, b, foe, L) { if (e.phase < 2) return; for (const s of e.phase > 2 ? [-.5, .5, -1, 1] : [-.5, .5]) L.push(C.enemyStrike(Object.assign({}, b, { shape: 'line', x: e.x, z: e.z, yaw: e.ayaw + s, len: 9 * e.sc, w: 1.3 * e.sc, delay: b.delay }))); } },
@@ -33,7 +41,7 @@ const BIG = {
   },
   fort_zhuyan: {
     name: '白首朱厭', title: '見則大兵', element: 'fire', hp: .92, atk: 1.25, def: 1.05, mdef: 1, speed: 5.2, r: .85, h: 1.9, aggro: 0, reach: 2.2, stride: 1.8, model: body('ape', 'tiger'), scale: 2.55, phases: [.62, .3], phaseEl: 'fire',
-    cmf: { tint: [1.12, .52, .40, .66], sat: 1.15, em: .05, rim: 1, vfxCol: [1, .5, .2] }, banner: ['白首朱厭', '牠一來，就要打仗'], bannerEnd: ['白首朱厭', '倒下了'], phaseBanner: [['朱厭扯斷了鐵鍊', '拳頭更重了'], ['白首朱厭', '牠在找東西丟，抬頭']], say: ['「又是牠！上回的鐵鍊還掛在牠手上！」', 'pei'],
+    cmf: { tint: [1, 1, 1, 0], sat: 1, em: .03, rim: 1, vfxCol: [1, .5, .2] }, banner: ['白首朱厭', '牠一來，就要打仗'], bannerEnd: ['白首朱厭', '倒下了'], phaseBanner: [['朱厭扯斷了鐵鍊', '拳頭更重了'], ['白首朱厭', '牠在找東西丟，抬頭']], say: ['「又是牠！上回的鐵鍊還掛在牠手上！」', 'pei'],
     attacks: [
       { id: 'backhand', anim: 'sweep', shape: 'cone', min: 0, max: 2.6, cd: 2.8, wind: .7, act: .22, rec: .6, mult: 1, r: 3, angle: 130, kb: 5, lunge: .8, w8: 1.4 },
       { id: 'groundSlam', anim: 'slam', shape: 'circle', at: 'self', min: 0, max: 2.8, cd: 7, wind: 1.1, act: .25, rec: .95, mult: 1.35, r: 3.2, kb: 7, shake: .5, lay(e, b, foe, L) { if (e.phase > 1) ring(e, b, L, 5, 4.6 * e.sc, 1.1 * e.sc, 'fire', .45); } },
@@ -55,11 +63,10 @@ const BIG = {
   }
 };
 // 身上多出來的東西（世界座標的小零件）：黿背一座裂開的石山與垂下的鎖鍊；朱厭的石肩、斷鍊、白鬃
-const STONE = [.40, .42, .42], STON2 = [.30, .33, .34], MOSS = [.24, .34, .20], IRON = [.20, .20, .22], HOT = [1, .55, .2], MANE = [.93, .92, .88];
+const STONE = [.40, .42, .42], STON2 = [.30, .33, .34], MOSS = [.24, .34, .20], HOT = [1, .55, .2], MANE = [.93, .92, .88];
 BIG.fort_yuan.extra = (e, A, K) => {
   const s = e.sc, gd = clamp(e.guard || 0, 0, 1); K.T(e.x, e.y + (e.air || 0) - gd * .3 * s, e.z); K.RY(e.yaw); const hot = e.phase > 1 ? .5 + .35 * sin(XX.time * 3) : 0;
-  for (const [x, y, z, h, w, r] of [[0, 1.42, -.05, .95, .30, .1], [.36, 1.3, .22, .62, .22, .9], [-.4, 1.28, .1, .7, .24, 2.1], [.24, 1.3, -.5, .56, .22, 3.2], [-.26, 1.28, -.46, .48, .2, 4.4], [.62, 1.08, -.12, .38, .17, 5.2], [-.66, 1.06, -.2, .34, .16, 1.4], [.06, 1.34, .55, .4, .18, 2.7]]) { K.atR(K.CONE, x * s, y * s, z * s, .13 * sin(r * 3), r, .16 * cos(r * 2), w * s, h * s, w * .86 * s, (r * 10 | 0) & 1 ? STONE : STON2); K.at(K.SPH, x * s, (y + .02) * s, z * s, w * .95 * s, .09 * s, w * .9 * s, MOSS); if (hot > 0) K.gat(K.BOX, x * s, (y + h * .28) * s, z * s, w * .52 * s, .035 * s, w * .52 * s, HOT, hot, .8); }
-  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) K.atR(K.CYL, q * (.98 + .02 * i) * s, (1.02 - i * .15) * s, .3 * s, i % 2 * PI / 2, .2, PI / 2 * (i % 2), .035 * s, .12 * s, .06 * s, IRON);
+  for (const [x, y, z, h, w, r] of [[0, 1.42, -.05, .95, .30, .1], [.36, 1.3, .22, .62, .22, .9], [-.4, 1.28, .1, .7, .24, 2.1], [.24, 1.3, -.5, .56, .22, 3.2], [-.26, 1.28, -.46, .48, .2, 4.4], [.62, 1.08, -.12, .38, .17, 5.2], [-.66, 1.06, -.2, .34, .16, 1.4], [.06, 1.34, .55, .4, .18, 2.7]]) { K.atR(K.CRY, x * s, (y + h * .42) * s, z * s, .13 * sin(r * 3), r, .16 * cos(r * 2), w * 1.15 * s, h * .72 * s, w * s, (r * 10 | 0) & 1 ? STONE : STON2); K.at(K.SPH, x * s, (y + .02) * s, z * s, w * .95 * s, .09 * s, w * .9 * s, MOSS); if (hot > 0) K.gat(K.BOX, x * s, (y + h * .28) * s, z * s, w * .52 * s, .035 * s, w * .52 * s, HOT, hot, .8); }
 };
 BIG.fort_zhuyan.extra = (e, A, K) => {
   if (XX.qzBeasts && XX.qzBeasts.rock) { try { XX.qzBeasts.rock.draw(e, A, K); } catch (er) { /* prop */ } }
@@ -153,6 +160,7 @@ function step(e, g, x, z, sp, dt) {
 /** 躍過去：牆、階、欄杆都跳得過 */
 function vault(e, g, x, z, y, h) {
   let y1 = y; if (y1 == null) { const r = min(1.4, RAD(e) + .15), x0 = x, z0 = z; for (let k = 0; k < 14; k++) { const a = k * 2.4 + e.seed * 6, d = k * .42; x = x0 + sin(a) * d; z = z0 + cos(a) * d; const q = GY(x, z, max(hAt(x, z), WY(x, z) - 3) + 1.3); y1 = q > -1e4 ? q : g.y; if (y1 > WY(x, z) - .4 && !(XX.solid && XX.solid.blocked(x, z, y1 + .35, r))) break; } }      // 落點避開柱子、棚架、貨堆
+  y1 = max(y1, hAt(x, z));      // 旁邊的台地可能比守軍腳下高
   const d = hypot(x - e.x, z - e.z); g.v = { x0: e.x, z0: e.z, y0: g.y, x1: x, z1: z, y1, t: 0, T: clamp(.42 + d * .055, .6, 1.5), h: h != null ? h : max(2.4, wallUp(e.x, e.z, x, z, g.y, y1), d * .2) }; g.fy = g.y; if (e.sc > 1.6) shake(e.x, e.z, .25); if (g.y < WY(e.x, e.z) + .2) splash(e.x, e.z, .8 + e.sc * .3); else drops(e.x, g.y, e.z, 6, 3, 1, [.55, .5, .42]);
 }
 /** 中間最高的牆：弧頂要比它高一點 */
@@ -307,7 +315,7 @@ function station(f, i) {
 }
 function manFoe(f) {
   let b = null, bs = 1e9, own = 0; const far = f.rank === 2 ? 60 : f.bowman ? 60 : 17; for (const e of R.mobs) if (e.alive && !e.T.guest.out && S_(e.z) === f.bank) own++;
-  for (const e of R.mobs) { if (!e.alive || e.T.guest.out) continue; const g = e.T.guest, wet = g.river && g.mode === 'path' && g.pi < 6, rng = f.bowman || f.m && f.m.rng; if (wet && !rng || S_(e.z) !== f.bank && !(own === 0 && f.rank === 2 && R.wave > 2) && !rng) continue; if (f.m && hypot(e.x - f.sta.x, e.z - f.sta.z) > (f.fk === 'wen' ? 22 : rng ? 46 : 32)) continue; let s = hypot(e.x - f.x, e.z - f.z) + (e.tk | 0) * 3 - (e.boss ? 7 : 0) - (e.aggro && f.rank === 2 ? 2 : 0) + abs(e.y - f.y) * (rng ? .4 : 1.5); if (s > far) continue; if (s < bs) { bs = s; b = e; } } return b;
+  for (const e of R.mobs) { if (!e.alive || e.T.guest.out) continue; const g = e.T.guest, wet = g.river && g.mode === 'path' && g.pi < 6, rng = f.bowman || f.m && f.m.rng; if (wet && !rng || S_(e.z) !== f.bank && !(own === 0 && f.rank === 2 && R.wave > 2) && !rng) continue; if (f.m && hypot(e.x - f.sta.x, e.z - f.sta.z) > (f.fk === 'wen' ? 22 : rng ? 46 : 32)) continue; const d = hypot(e.x - f.x, e.z - f.z); if (d > far + (e.boss ? 9 : 0)) continue; let s = d + (e.tk | 0) * (e.boss ? 1 : 3) - (e.boss ? 7 : 0) - (e.aggro && f.rank === 2 ? 2 : 0) + abs(e.y - f.y) * (rng ? .4 : 1.5); if (s < bs) { bs = s; b = e; } } return b;
 }
 /** 每格：一位守軍（99-qz-fort-5-folk.js 的 F.war） */
 function war(f, dt) {
@@ -362,7 +370,7 @@ RAID.start = function (o) {
   o = o || {}; if (R) return '妖潮正在犯寨'; const w = o.force ? (F._.up ? '' : '寨裡的人還沒到齊') : why(); if (w) return w; const s = SV(), T = BTYPES[(s.k | 0) % BTYPES.length]; s.k = (s.k | 0) + 1; keep();
   R = { id: ++RID, st: 'alarm', wave: 0, t: 0, T: 0, wt: 0, mobs: [], q: [], qt: 0, tot: 0, dd: 0, pp: 0, share: 0, pow: o.pow || 1, p: max(3, power()), btype: o.boss && BIG[o.boss] ? o.boss : T, boss: null, nb: 's', spare: 0, saves: 0, long: false, chk: 0, drum: !!o.drum, fast: !!o.fast };
   F.war = war; for (const f of F.list) f.wr = 0; tryq(() => FT().alarm && FT().alarm(true)); snd('horn', 1); later(4.6, () => R && snd('horn', .8)); ui('banner', '妖潮犯寨', '號角響了，水閘正在落下'); const a = F.list.filter(f => f.rank < 2 && !f.beast); for (let i = 0; i < 3 && a.length; i++) { const f = pick(a); later(.6 + i * 1.1, () => F.say(f, pick(F.chat.alarm), '#ffd0a0')); } for (const [k, t] of [['pei', 2.2], ['du', 5], [pick(['gu', 'liu', 'wei', 'xie', 'he', 'lu', 'wen']), 7.6]]) later(t, () => { const f = F.get(k); if (f && R) F.say(f, pick(f.m.alarm).replace(/[「」]/g, ''), '#ffe9b8'); });
-  sl = { k: 0, to: 1 }; XX.emit('fortRaid', 'start', R.btype); hud(); return '';
+  tryq(() => warmBig(R.btype)); sl = { k: 0, to: 1 }; XX.emit('fortRaid', 'start', R.btype); hud(); return '';
 };
 let sl = { k: 0, to: 0 };
 RAID.stop = function (w) { if (!R) return; const r = R; if (w !== 'win') for (const e of r.mobs) if (e.alive) { if (e.strike || e.cur) tryq(() => N.cancel(e)); e.aggro = false; e.passive = true; e.state = 'idle'; if (w === 'title' || w === 'far') tryq(() => ES.remove(e)); else { const g = e.T.guest; g.v = null; g.fy = null; g.out = .01; } } if (r.boss && w !== 'win') XX.emit('bossEnd', r.boss, false); if (w !== 'win') OUT.push(...r.mobs.filter(e => e.alive)); Q_.length = 0; R = null; F.war = null; for (const f of F.list) { f.wr = 0; f.act = null; f.state = 'idle'; f.cur = null; f.down = 0; f.busy = 0; f.hpF = 1; f.tg = f.tgtF = null; f.pose = f.pose0; f.blockT = 0; } sl.to = 0; tryq(() => FT().alarm && FT().alarm(false)); lastEnd = XX.time; hud(); XX.emit('fortRaid', 'end', w || 'stop'); };
@@ -375,7 +383,7 @@ function raidTick(dt) {
   R.t += dt; R.T += dt; if ((R.chk -= dt) <= 0) { R.chk = .4; if (R.st !== 'end') { const w = tryq(() => XX.intrude.why(true)); if (w) { RAID.stop('blocked'); ui('toast', '守軍把這一波妖物引開了。'); return; } if (!near(CFG.away)) { RAID.stop('far'); return; } } hud(); }
   if (R.st === 'alarm') { if (R.t >= (R.fast ? 2 : CFG.alarm)) wave(1); return; }
   if (R.st === 'end') { if (R.t > 9) RAID.stop('win'); return; }
-  R.wt += dt; const L_ = CFG.long[R.wave - 1]; if (!R.long && R.wt > L_) R.long = true; R.pow = 1 + max(0, R.wt - L_) * .05; let n = 0; for (let i = R.mobs.length - 1; i >= 0; i--) { const e = R.mobs[i]; if (!e.alive) { R.mobs.splice(i, 1); continue; } n++; mobTick(e, dt); }
+  R.wt += dt; const L_ = CFG.long[R.wave - 1]; if (!R.long && R.wt > L_) R.long = true; R.pow = (1 + max(0, R.wt - L_) * .05) * (XX.time - (R.lastP || -99) < 8 ? CFG.cheer : 1); let n = 0; for (let i = R.mobs.length - 1; i >= 0; i--) { const e = R.mobs[i]; if (!e.alive) { R.mobs.splice(i, 1); continue; } n++; mobTick(e, dt); }
   if (R.q.length && (R.qt -= dt) <= 0 && n < (CFG.max[QN()] || 12)) { const k = R.q.shift(); R.qt = BIG[k] ? 2.4 : .55 + rnd() * .8; const e = spawn(k, !!BIG[k]); if (BIG[k] && e) { const T = BIG[k]; ui('banner', T.banner[0], T.banner[1]); snd('roar', 1.4); snd('horn', .8); later(2.4, () => { const f = F.get(T.say[1]); if (f && R) F.say(f, T.say[0].replace(/[「」]/g, ''), '#ffe9b8'); }); } }
   for (const f of F.list) f.eng = max(0, (f.eng || 0) - dt * .7); bows(dt); rescue();
   if (!R.q.length && !n) { if (R.wave < 3) { if ((R.rest = (R.rest || 0) + dt) > 2.6) { R.rest = 0; wave(R.wave + 1); } } else win(); }

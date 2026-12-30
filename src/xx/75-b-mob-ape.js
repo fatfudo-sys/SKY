@@ -125,6 +125,7 @@ function apeCoat(v, V) {
     const x = v.lx, y = v.ly, z = v.lz, hf = min(1, hd), ey = v.dist('eye') / HD.s, crown = sst(1.565, 1.62, y);
     const face = sst(.700, .728, z + (n2 - .5) * .020 - max(0, x - .06) * .25 + sst(1.45, 1.36, y) * .004) * sst(1.606, 1.590, y + (n2 - .5) * .014) * sst(1.293, 1.312, y + (n2 - .5) * .01);
     v.mix(dark, hf * .5).mix(rust, hf * crown * .50); v.fur = lerp(v.fur, .034 + .026 * v.w('crest') + v.near('cheek', .02, .12) * .022, hf); v.lean = .72; v.comb((x > .02 ? v.side : 0) * .4, crown * .25 - .25 * (1 - crown), -1, hf * .6);
+    if (V.mane) { v.mix(V.mane, hf * (1 - face) * .94); v.tip = lerp(v.tip, .9, hf * (1 - face)); v.fur += .03 * hf * (1 - face); }      // 白首（99-qz-fort-6-raid.js 的朱厭）
     if (face > 0) {
       const f = face * hf; v.mix(skin, f); v.fur *= 1 - f; v.pat *= 1 - f; v.tip *= 1 - f; v.rough = lerp(v.rough, .60, f);
       v.mix(pale, f * .40 * v.w('brow') * sst(.1, .8, v.ny + .3)).mix(pale, f * .35 * sst(1.41, 1.35, y) * sst(.80, .86, z)).mix(deep, f * .75 * sst(.034, .019, ey)).mix(pale, f * .30 * v.near('bag', .006, .018)); v.mix(deep, f * .5 * sst(.75, .45, v.ao)); v.mul(1 - f * .22 * sst(.3, .1, abs(fr(y * 62 + x * 8 + n2 * .8) - .5)) * sst(.79, .76, z) * (1 - v.w('nose')));                      // fine wrinkles
