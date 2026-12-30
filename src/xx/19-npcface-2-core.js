@@ -148,7 +148,7 @@ function paint(x,id,o={}){
 //   c = nfLift(c, alb, amb)：影子的下限（amb = 天光的亮度，線性），並把色相拉回膚色一半
 // =====================================================================================================
 const GLSL=`
-vec3 nfLift(vec3 c,vec3 alb,float k){float g=dot(c,vec3(.33,.5,.17)),a=max(dot(alb,vec3(.33,.5,.17)),.02),q=sqrt(max(k,0.)),r=max(g/a,q*mix(1.35,.75,smoothstep(.15,.5,q)));r=r>.86?.86+(r-.86)/(1.+(r-.86)*3.4):r;return mix(c*(r*a/max(g,.004)),alb*r,.5);}
+vec3 nfLift(vec3 c,vec3 alb,float k){float g=dot(c,vec3(.33,.5,.17)),a=max(dot(alb,vec3(.33,.5,.17)),.02),q=sqrt(max(k,0.)),r=max(g/a,q*mix(1.70,.75,smoothstep(.15,.5,q)));r=r>.86?.86+(r-.86)/(1.+(r-.86)*3.4):r;return mix(c*(r*a/max(g,.004)),alb*r,.5);}
 `;
 /** 五官的曲線（頭的公尺），給不用貼圖、直接用網格做五官的人偶（魔宗的人）：眼皮 up/lo(t)、眉 brow(t)→[x, y, 半寬]、唇 lip(t)→[x, 口線 y, 上唇頂, 下唇底]；t 0…1 由內而外（唇 −1…1） */
 function shape(id,o={}){
