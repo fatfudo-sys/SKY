@@ -152,7 +152,8 @@ const want = INN.want = id => !!(INN.wanted && INN.wanted(id));      // 有事�
 function plan() {      // 這一段誰坐哪一桌：由日子與時辰定，進出店都一樣
   const b = blockNo(), h = S.tod, used = new Set(), R = []; if (room === 'inn-up') { for (const g of UPG) if (inH(g.h, h) && hash(b, g.id.length * 31 + g.t.charCodeAt(1)) < .82) R.push([g, INN.table(g.t)]); return R; }
   const T = ROOMT('inn-hall').filter(t => t.set).map((t, i) => [t, hash(b, 7 + i * 13)]).sort((a, c) => a[1] - c[1]).map(e => e[0]); T.sort((a, c) => (/chess|papers|goods|set4/.test(c.set) ? 1 : 0) - (/chess|papers|goods|set4/.test(a.set) ? 1 : 0) + (hash(b, a.x * 3 + a.z) - hash(b, c.x * 3 + c.z)) * 2.4);
-  for (const t of T) { let best = null, bv = -1; GROUPS.forEach((g, i) => { if (used.has(g) || !fit(g, t) || !inH(g.h, h) && !want(g.id)) return; const v = (want(g.id) ? 900 : 0) + g.w * (.25 + hash(b, 101 + i * 17 + (t.x * 2 | 0))); if (v > bv) { bv = v; best = g; } }); if (best) { used.add(best); R.push([best, t]); } }
+  const DK = GROUPS.filter(g => /^(pin|zui2|wan|lu|yi|guan)$/.test(g.id) && inH(g.h, h)); let first = DK.length ? T.find(t => /^set[0-3]$/.test(t.set)) : null;      // 人再少，也留一桌肯和你喝酒的
+  for (const t of first ? [first].concat(T.filter(q => q !== first)) : T) { let best = null, bv = -1; GROUPS.forEach((g, i) => { if (t === first && !DK.includes(g) && !want(g.id) || used.has(g) || !fit(g, t) || !inH(g.h, h) && !want(g.id)) return; const v = (want(g.id) ? 900 : 0) + g.w * (.25 + hash(b, 101 + i * 17 + (t.x * 2 | 0))); if (v > bv) { bv = v; best = g; } }); if (best) { used.add(best); R.push([best, t]); } }
   return R;
 }
 INN.plan = plan;
@@ -226,7 +227,7 @@ function fill() {      // 剛進店：人都已經在了
 }
 INN.fill = fill;
 function flow(dt) {      // 一桌走，一桌來
-  for (const k in OCC) { const G = OCC[k]; if (G.hero || G.note) continue; if (!G.m.some(a => !a.gone)) { delete OCC[k]; GONE.add(G.g.id); JOBS.push({ t: G.t, k: 'clear' }); if (lvQ() === 1) dress(G.t, false); continue; } if (G.going) continue; if (want(G.g.id)) continue; if ((G.left -= dt) < 0 && !G.m.some(a => a.talk || a.path) && !(conv && conv.G === G)) { G.left = 60; const n = Object.values(OCC).filter(q => q.m.length && !q.going).length; if (n > 2) leave(G); } }
+  for (const k in OCC) { const G = OCC[k]; if (G.hero || G.note) continue; if (!G.m.some(a => !a.gone)) { delete OCC[k]; GONE.add(G.g.id); JOBS.push({ t: G.t, k: 'clear' }); if (lvQ() === 1) dress(G.t, false); continue; } if (G.going) continue; if (want(G.g.id)) continue; if ((G.left -= dt) < 0 && !G.m.some(a => a.talk || a.path) && !(conv && conv.G === G)) { G.left = 60; const n = Object.values(OCC).filter(q => q.m.length && !q.going).length; if (n > (lvQ() === 1 ? 1 : 2)) leave(G); } }
   if ((spawnT -= dt) > 0) return; spawnT = 16 + rnd() * 18; const c = cap(); if (blk !== blockNo()) { blk = blockNo(); GONE.clear(); let n = 0; const W = plan().map(e => e[0]); for (const k in OCC) if (!OCC[k].hero && !OCC[k].note && !W.includes(OCC[k].g) && n++ < 3) OCC[k].left = min(OCC[k].left, n * 9); }
   const C = plan().filter(([g, t]) => !OCC[t.id] && !GONE.has(g.id) && !Object.values(OCC).some(G => G.g === g) && !(INN.seatHold && INN.seatHold(t)) && L.length + g.m.length <= c); let e = C[rnd() * C.length | 0]; if (!e && room === 'inn-hall') { const F = GROUPS.filter(g => inH(g.h, S.tod) && !Object.values(OCC).some(G => G.g === g) && L.length + g.m.length <= c), g = F[rnd() * F.length | 0], t = g && ROOMT(room).find(q => q.set && !OCC[q.id] && fit(g, q) && !JOBS.some(j => j.t === q) && !(INN.seatHold && INN.seatHold(q))); if (t) e = [g, t]; } if (e) { const G = party(e[0], e[1], true), r = INN.who('gui') || INN.who('fu'); if (G && r) say(r, ['客官裡邊請！', '樓上有雅座，樓下有熱鬧！', '幾位？這邊坐！'][rnd() * 3 | 0]); }
 }

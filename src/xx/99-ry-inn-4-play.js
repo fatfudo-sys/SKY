@@ -95,7 +95,7 @@ function render(keep) {
 function card() {
   const d = DISH[sel], lk = low(d), poor = purse(d.cur) < d.p; $.cd.className = 'cd g' + [1, 1, 2, 4][d.t]; $.ms.textContent = msg; $.ct.innerHTML = '<h3>' + d.name + '</h3><div class="k">' + TN[d.t] + '</div><div class="h"></div>' + XX.itemIcons.tag(d.id, 132); CS.ui.paint($.ct);
   $.cb.innerHTML = '<p>' + d.text + '</p><div class="ef">' + d.eff + '<small>' + d.min + ' 分鐘・端上桌坐下來吃</small></div>' + (d.tier ? '<p class="lo">' + (lk ? '阿福把手按在菜牌上：「客官，這道要到' + realmN(d.tier) + '才克化得動。現在吃，虛不受補，反傷身子。」' : '靈食，要' + realmN(d.tier) + '以上才克化得動。') + '</p>' : ''); $.cb.scrollTop = 0;
-  $.tt.innerHTML = '<span>一份</span><b class="' + (d.t === 3 ? 'st' : '') + '">' + d.p + ' ' + d.cur + '</b>'; $.ca.innerHTML = '<button class="go" type="button" data-a="go"' + (lk || poor ? ' disabled' : '') + '>' + (lk ? '虛不受補' : poor ? d.cur + '不夠' : '點這道') + '</button>';
+  $.tt.innerHTML = '<span>一份</span><b class="' + (d.t === 3 ? 'st' : '') + '">' + d.p + ' ' + d.cur + '</b>'; $.ca.innerHTML = '<button class="go" type="button" data-a="go"' + (lk || poor ? ' disabled' : '') + '>' + (lk ? '虛不受補' : poor ? SHORT(d.cur) : '點這道') + '</button>';
 }
 const sayM = t => { msg = t; clearTimeout(msgT); $.ms.textContent = t; msgT = setTimeout(() => { msg = ''; if (on) $.ms.textContent = ''; }, 5000); };
 function act(a, v) {
@@ -113,8 +113,9 @@ INN.menu = { open: openMenu, close, back, act, get on() { return on; }, get sel(
 // =====================================================================================================
 // 3. 坐下、上菜、吃
 // =====================================================================================================
+const SHORT = c => (c === '文' ? '銅錢' : c) + '不夠';
 const DCSS = `#ryDine{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:14px;max-width:min(680px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 10px 20px;border:1px solid #a27a35;border-radius:4px;background:linear-gradient(rgba(48,26,18,.94),rgba(28,15,11,.94));box-shadow:inset 0 0 0 3px rgba(20,9,6,.8),0 6px 20px rgba(0,0,0,.45);color:#f0dfb4;font:500 15px/1.6 "Noto Serif TC","Songti TC",serif}#ryDine.on{display:flex}#ryDine b{display:block;font:700 19px/1.3 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.08em;color:#f6d98e}#ryDine button{flex:none;min-width:76px;min-height:46px;border:1px solid #c89a4c;border-radius:3px;font:700 17px/1 "Kaiti TC","STKaiti","KaiTi",serif;letter-spacing:.1em;color:#fff0c8;background:linear-gradient(#8a3324,#5e1f16)}#ryDine button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
-body.ry-dine #xhSB,body.ry-dine #xhBtns,body.ry-dine #xhSkills,body.ry-dine #vb,body.ry-dine #vjoy,body.ry-dine [id^=vb],body.ry-dine #xhPrompt,body.ry-dine #xpPrompt,body.ry-dine #xhQArrow,body.ry-dine #xhTrk{visibility:hidden!important}@media (max-height:540px){#ryDine{padding:6px 8px 6px 14px;font-size:13px;bottom:8px}#ryDine b{font-size:16px}}@media (max-width:700px){#ryDine{width:calc(100vw - 20px);font-size:14px}#ryDine>div{flex:1}}`;
+body.ry-dine #xhSB,body.ry-dine #xhBtns,body.ry-dine #xhSkills,body.ry-dine #vb,body.ry-dine #vjoy,body.ry-dine [id^=vb],body.ry-dine #xhPrompt,body.ry-dine #xpPrompt,body.ry-dine #xhQk,body.ry-dine #xhTrk{visibility:hidden!important}@media (max-height:540px){#ryDine{padding:6px 8px 6px 14px;font-size:13px;bottom:8px}#ryDine b{font-size:16px}}@media (max-width:700px){#ryDine{width:calc(100vw - 20px);font-size:14px}#ryDine>div{flex:1}}`;
 let DN = null, dEl = null; INN.dine = { get on() { return !!DN; }, get at() { return DN; } };
 const wide = (x, z) => { const w = IN.toWorld(x, z); return w; }, put = (x, z, y, yaw) => { const w = wide(x, z); P.x = w[0]; P.z = w[1]; P.y = IN.O[1] + y; P.vx = P.vz = P.vy = 0; P.yaw = yaw; };
 const freeTables = () => { const w = IN.toRoom(P.x, P.z); return INN.TABLES.filter(t => t.room === IN.room.id && INN.can(t)).sort((a, b) => (a.set ? 6 : 0) - (b.set ? 6 : 0) + hyp(a.x - w[0], a.z - w[1]) - hyp(b.x - w[0], b.z - w[1])); };
@@ -122,7 +123,7 @@ INN.sit = t => { if (!t || DN) return false; if (!INN.can(t)) { toast('這桌有
 /** 點菜：order(哪一道, 桌號)。先付錢；端上桌才得到效果 */
 INN.order = (k, tid) => {
   const d = dishOf(k); if (!d) return { ok: false, why: '店裡沒有這道菜' }; if (!INN.inside() || !XX.interior.active) return { ok: false, why: '要到孫羊正店裡才能點' }; if (DN) return { ok: false, why: '先把這一桌吃完' }; if (low(d)) return { ok: false, low: 1, why: '虛不受補：要到' + realmN(d.tier) + '才克化得動' };
-  const t = tid ? INN.table(tid) : freeTables()[0]; if (!t || !INN.can(t) || t.room !== IN.room.id) return { ok: false, why: '這會兒沒有空桌，稍等一等' }; if (!pay(d.p, d.cur)) return { ok: false, why: d.cur + '不夠' }; snd('coin'); if (on) close(); begin(t, d); return { ok: true, dish: d.name, table: t.id };
+  const t = tid ? INN.table(tid) : freeTables()[0]; if (!t || !INN.can(t) || t.room !== IN.room.id) return { ok: false, why: '這會兒沒有空桌，稍等一等' }; if (!pay(d.p, d.cur)) return { ok: false, why: SHORT(d.cur) }; snd('coin'); if (on) close(); begin(t, d); return { ok: true, dish: d.name, table: t.id };
 };
 const PROPS = { eat: [['rw_bowl', 'L'], ['rw_chop', 'R']], tea: [['rw_cup', 'R']] };
 function hold(k) { for (const p of DN.pr) if (!p.o.gone) IN.remove(p.o); DN.pr = []; for (const [n, h] of PROPS[k] || []) { if (!IN.kinds[n]) continue; const o = IN.add(n, DN.s[0], DN.s[1], 0, { free: true, fixed: true, yaw: DN.s[2] }, true); if (o) DN.pr.push({ o, h }); } }
@@ -152,13 +153,14 @@ INN.rise = now => {
 INN.dinePad = q => { if (!DN || DN.T < .6) return; if (q.dn(q.no()) || q.ST && q.ST.m > .55) INN.rise(); };
 addEventListener('keydown', e => { if (!DN || !DN.on || DN.duel || e.repeat || XX.state !== 'play' || e.altKey || e.ctrlKey || e.metaKey) return; if (/^(Escape|Key[WASDF]|Arrow\w+|Space)$/.test(e.code) && DN.T > .8) { e.preventDefault(); e.stopImmediatePropagation(); INN.rise(); } }, true);
 /** 鏡頭站哪一側：不讓柱子擋在桌子前面 */
-const COL = [[6.25, 9.25], [6.25, 12.75], [10.75, 6.25], [15.75, 6.25], [15.75, 10.75], [15.75, 14.25], [19.75, 10.75], [19.75, 14.25]], yawFor = t => { if (t.room !== 'inn-hall') return IN.YAW + .32; let b = IN.YAW, bs = 1e9; for (const d of [.32, -.32, .1, .62, -.62, .9, -.9]) { const y = IN.YAW + d, fx = sin(y), fz = cos(y); let s = Math.abs(d) * .35; for (const [x, z] of COL) { const dx = x - t.x, dz = z - t.z, k = -(dx * fx + dz * fz), w = Math.abs(dx * fz - dz * fx); if (k > -.6 && k < 5.5) s += max(0, 1.5 - w) * 3; } if (s < bs) { bs = s; b = y; } } return b; };
+const COL = [[6.25, 9.25], [6.25, 12.75], [10.75, 6.25], [15.75, 6.25], [15.75, 10.75], [15.75, 14.25], [19.75, 10.75], [19.75, 14.25]], yawFor = (t, pair) => { if (t.room !== 'inn-hall') return IN.YAW + .32; let b = IN.YAW, bs = 1e9; for (const d of pair ? [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2] : [.32, -.32, .1, .62, -.62, .9, -.9]) { const y = IN.YAW + d, fx = sin(y), fz = cos(y); let s = Math.abs(d) * (pair ? .15 : .35); if (pair) { for (const p of pair) s += .7 * (sin(p[2]) * fx + cos(p[2]) * fz); s -= 1.1 * Math.abs((pair[0][0] - pair[1][0]) * fz - (pair[0][1] - pair[1][1]) * fx); }      // 鬥酒：兩個人的臉都看得到、分在左右
+    for (const [x, z] of COL) { const dx = x - t.x, dz = z - t.z, k = -(dx * fx + dz * fz), w = Math.abs(dx * fz - dz * fx); if (k > -.6 && k < 5.5) s += max(0, 1.5 - w) * 3; } if (s < bs) { bs = s; b = y; } } return b; };
 const HV = {}; const hv = (av, s) => { const c = HV.v || (HV.v = av.hand('R').clone ? av.hand('R').clone() : av.hand('R')); av.hand(s, c); return [c.x - IN.O[0], c.y - IN.O[1], c.z - IN.O[2]]; };
 XX.reg('drawUI', Object.assign(function innDine() {
   const m = DN; if (!m || !m.on) return; if (XX.state === 'dead' || XX.state === 'title' || !IN.active) { INN.rise(true); return; } const dt = min(.1, XX.rawDt || .016), H = HR(); m.T += dt; P.x = m.pin[0]; P.z = m.pin[1]; P.y = m.pin[2]; P.yaw = m.pin[3]; P.vx = P.vz = 0; if (H) H.guests.awake = true;
   if (!m.o && m.d && m.T > 15) dish(m);      // 跑堂被擋住了：廚下自己端過來
   const av = H && (tryq(() => H.avatar || H.av, null)), s = m.s; for (const p of m.pr) { let c = av && av.hand ? tryq(() => hv(av, p.h), null) : null; if (!c) c = [s[0] + sin(s[2]) * .3 - cos(s[2]) * (p.h === 'L' ? -.1 : .1), m.y + .72, s[1] + cos(s[2]) * .3 + sin(s[2]) * (p.h === 'L' ? -.1 : .1)]; p.o.x = c[0]; p.o.y = c[1]; p.o.z = c[2]; p.o.opt.yaw = s[2]; }
-  const w = IN.toWorld(m.t.x, m.t.z), nar = innerWidth < innerHeight, c = m.cam || {}; XX.cam.stage({ focus: [w[0], IN.O[1] + m.y + (c.y || .98), w[1]], yaw: m.cy == null ? m.cy = yawFor(m.t) : m.cy, pitch: c.pitch || -.46, dist: (c.dist || 5.0) * (nar ? 1.3 : 1), fov: 32, sx: 0, sy: nar ? .34 : .42 });
+  const w = IN.toWorld(m.t.x, m.t.z), nar = innerWidth < innerHeight, c = m.cam || {}; XX.cam.stage({ focus: [w[0], IN.O[1] + m.y + (c.y || .98), w[1]], yaw: m.cy == null ? m.cy = yawFor(m.t, c.pair) : m.cy, pitch: c.pitch || -.46, dist: (c.dist || 5.0) * (nar ? c.pair ? 1.75 : 1.3 : 1), fov: 32, sx: 0, sy: nar ? .34 : .42 });
 }, { interior: true, label: 'innDine' }));
 
 // =====================================================================================================
@@ -166,7 +168,7 @@ XX.reg('drawUI', Object.assign(function innDine() {
 // =====================================================================================================
 const ROOMS = [{ n: '客房「漱石」', p: 24, cur: '文', bed: [18.9, 8.4] }, { n: '上房「枕流」', p: 12, cur: '靈石', bed: [18.9, 3.2] }];
 function sleep(R) {
-  if (!pay(R.p, R.cur)) return { ok: false, why: R.cur + '不夠' }; snd('coin'); const tod = S.tod, sync = !!(XX.day && XX.day.online() && !XX.day.held), dusk = tod >= 8 && tod < 18; if (!sync && !dusk) tryq(() => TL.newDay());
+  if (!pay(R.p, R.cur)) return { ok: false, why: SHORT(R.cur) }; snd('coin'); const tod = S.tod, sync = !!(XX.day && XX.day.online() && !XX.day.held), dusk = tod >= 8 && tod < 18; if (!sync && !dusk) tryq(() => TL.newDay());
   ui.fade(1500, () => {
     tryq(() => XX.combat.healPlayer(PL.hpMax, true)); PL.hp = PL.hpMax; PL.mp = PL.mpMax; if (PL.spMax) PL.sp = PL.spMax; TL.addBuff('inn_rest'); if (!sync) { if (XX.day && tod >= 18) XX.day.n++; if (XX.day) XX.day.set(dusk ? 18.4 : 8); }
     if (INN.inside()) { if (IN.room.id !== 'inn-up') IN.enter('inn-up', { at: 'down', instant: true }); setTimeout(() => { if (INN.inside() && IN.room.id === 'inn-up') put(R.bed[0], R.bed[1], IN.heightAt(R.bed[0], R.bed[1]), -PI / 2); }, 0); }
@@ -175,7 +177,7 @@ function sleep(R) {
 }
 /** 住店：rest() 問要哪一間；rest(0) 客房、rest(1) 上房直接睡 */
 INN.rest = i => {
-  if (!INN.inside() || DN) return { ok: false, why: '要在店裡' }; if (i != null) return sleep(ROOMS[i | 0]); const d = S.tod >= 8 && S.tod < 18; return talk({ seal: '孫', name: '孫三娘', title: '孫羊正店掌櫃', coins: purse('文'), stones: purse('靈石'), text: '「樓上還有兩間乾淨的。被子今天曬過，熱水隨叫隨到。' + (d ? '睡到掌燈？樓下夜裡更熱鬧。」' : '睡到天亮，我叫阿福不敲你的門。」'), choices: ROOMS.map((R, k) => ({ label: R.n + (k ? '・臨街，有浴桶' : '・乾淨安靜'), pri: !k, note: R.p + ' ' + R.cur, disabled: purse(R.cur) < R.p, reason: R.cur + '不夠', act: () => { sleep(R); return null; } })).concat([{ label: '再坐一會兒', leave: true, act: () => null }]), why: '氣血、內力、靈力全滿，另得一會兒「神清氣爽」（' + TL.buffs.inn_rest.desc + '，6 分鐘）' });
+  if (!INN.inside() || DN) return { ok: false, why: '要在店裡' }; if (i != null) return sleep(ROOMS[i | 0]); const d = S.tod >= 8 && S.tod < 18; return talk({ seal: '孫', name: '孫三娘', title: '孫羊正店掌櫃', coins: purse('文'), stones: purse('靈石'), text: '「樓上還有兩間乾淨的。被子今天曬過，熱水隨叫隨到。' + (d ? '睡到掌燈？樓下夜裡更熱鬧。」' : '睡到天亮，我叫阿福不敲你的門。」'), choices: ROOMS.map((R, k) => ({ label: R.n + '・' + R.p + ' ' + R.cur, pri: !k, disabled: purse(R.cur) < R.p, reason: SHORT(R.cur), act: () => { sleep(R); return null; } })).concat([{ label: '再坐一會兒', leave: true, act: () => null }]), why: '氣血、內力、靈力全滿，另得一會兒「神清氣爽」（' + TL.buffs.inn_rest.desc + '，6 分鐘）' });
 };
 
 // =====================================================================================================
@@ -194,7 +196,7 @@ function sources() {
 }
 /** 打聽：news(誰)。回傳 { ok, t, k, n, x, z }；同一天同一類不重複 */
 INN.news = who => {
-  roll(); if (SV.nw >= NEWS_N) return { ok: false, why: '今天能打聽的都打聽完了' }; if (purse('文') < NEWS_P) return { ok: false, why: '文錢不夠請人喝酒' }; let L = sources().filter(q => !SV.tip.some(p => p.k === q.k && p.id === q.id)); const had = new Set(SV.tip.map(p => p.k)), A = L.filter(q => !had.has(q.k)); if (A.length) L = A; let s = null;
+  roll(); if (SV.nw >= NEWS_N) return { ok: false, why: '今天能打聽的都打聽完了' }; if (purse('文') < NEWS_P) return { ok: false, why: '銅錢不夠請人喝酒' }; let L = sources().filter(q => !SV.tip.some(p => p.k === q.k && p.id === q.id)); const had = new Set(SV.tip.map(p => p.k)), A = L.filter(q => !had.has(q.k)); if (A.length) L = A; let s = null;
   while (L.length && !s) { const i = (rnd() * L.length) | 0, q = L.splice(i, 1)[0]; s = q.lazy ? tryq(() => { const r = q.lazy(); return r && Object.assign({ k: q.k, id: q.id }, r); }, null) : q; } if (!s) return { ok: false, why: '他想了半天，說今天真的沒什麼新鮮事。酒錢免了' };
   pay(NEWS_P, '文'); snd('clink'); SV.nw++; const t = { k: s.k, id: s.id, t: s.t, n: s.n || '', x: s.x == null ? null : s.x, z: s.z == null ? null : s.z, m: 0 }; SV.tip.push(t); save(); XX.emit('innNews', t.k, t.n); void who; return Object.assign({ ok: true, i: SV.tip.length - 1 }, t);
 };
@@ -207,7 +209,7 @@ INN.tips = () => roll().tip.map(q => Object.assign({}, q));
 // 6. 說話
 // =====================================================================================================
 const talk = INN.talk = d => { if (d) ui.talk(d); return d; }, bye = t => ({ label: t || '告辭', leave: true, act: () => null }), say1 = (a, text, ch, o) => Object.assign({ seal: a.q ? a.q.seal || a.name[0] : a.name[0], name: a.name, title: a.q ? a.q.title : a.title || '', text, choices: (ch || []).concat([bye()]) }, o);
-const newsCh = a => { roll(); const n = NEWS_N - SV.nw; return { label: '請' + (/娘|夫人|師太|伯母|女|姑/.test(a.name) ? '她' : '他') + (/師太|和尚|道長|淨遠|慧明/.test(a.name) ? '喝一杯茶' : '喝一杯') + '，打聽消息', note: NEWS_P + ' 文', small: n > 0 ? '今天還能打聽 ' + n + ' 條' : '今天聽夠了，明天再來', disabled: n < 1 || purse('文') < NEWS_P, reason: n < 1 ? '今天能打聽的都打聽完了' : '文錢不夠', act: () => { const r = INN.news(a.name); if (!r.ok) return say1(a, '「' + r.why + '。」'); if (a.G) INN.say(a, '乾了！'); return say1(a, a.name + '左右看了看，壓低聲音。\n\n' + r.t, r.x == null ? [newsCh(a)] : [{ label: '記在輿圖上', pri: true, act: () => { INN.mark(r.i, 1); toast('輿圖上標了「' + r.n + '」。'); return null; } }, newsCh(a)]); } }; };
+const newsCh = a => { roll(); const n = NEWS_N - SV.nw; return { label: '請' + (/娘|夫人|師太|伯母|女|姑/.test(a.name) ? '她' : '他') + (/師太|和尚|道長|淨遠|慧明/.test(a.name) ? '喝一杯茶' : '喝一杯') + '，打聽消息', note: NEWS_P + ' 文', small: n > 0 ? '今天還能打聽 ' + n + ' 條' : '今天聽夠了，明天再來', disabled: n < 1 || purse('文') < NEWS_P, reason: n < 1 ? '今天能打聽的都打聽完了' : '銅錢不夠', act: () => { const r = INN.news(a.name); if (!r.ok) return say1(a, '「' + r.why + '。」'); if (a.G) INN.say(a, '乾了！'); return say1(a, a.name + '左右看了看，壓低聲音。\n\n' + r.t, r.x == null ? [newsCh(a)] : [{ label: '記在輿圖上', pri: true, act: () => { INN.mark(r.i, 1); toast('輿圖上標了「' + r.n + '」。'); return null; } }, newsCh(a)]); } }; };
 const tipsCh = a => SV.tip.length && SV.d === day() ? [{ label: '今天聽到的（' + SV.tip.length + '）', act: () => tipsDlg(a) }] : [];
 const tipsDlg = a => say1(a, SV.tip.map(q => (q.m ? '◆ ' : '・') + q.t.replace(/[「」]/g, '')).join('\n'), SV.tip.map((q, i) => q.x == null ? null : { label: (q.m ? '擦掉記號・' : '記在輿圖上・') + q.n, act: () => { INN.mark(i); return tipsDlg(a); } }).filter(Boolean));
 const LINE = {

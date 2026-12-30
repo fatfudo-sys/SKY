@@ -46,7 +46,7 @@ if (want('food')) await run('food', async () => {
 
 if (want('rest')) await run('rest', async () => {
   const R = [], ok = (n, c, x) => R.push([n, !!c, x]), w = ms => new Promise(r => setTimeout(r, ms)), I = XX.inn, PL = XX.player; const on = XX.day.online() && !XX.day.held; if (XX.interior.room.id !== 'inn-hall') XX.interior.enter('inn-hall', { instant: true }); I.rest(); ok('問要哪一間', XX.ui.talkOpen()); XX.ui.talkClose();
-  for (const [h, to] of [[12, 18.4], [22, 8]]) { XX.debug.setTod(h); PL.hp = 5; PL.mp = 1; const n = XX.day.n, r = I.rest(h === 12 ? 0 : 1); ok('付錢住店', r.ok, r); await w(1800); ok('氣血內力全滿', PL.hp === PL.hpMax && PL.mp === PL.mpMax); if (!on) { ok('睡到 ' + to, Math.abs(S.tod - to) < .4, S.tod); ok(h === 12 ? '還是同一天' : '過了一天', XX.day.n === n + (h === 12 ? 0 : 1)); } ok('神清氣爽', XX.townLife.buffList().some(b => b.id === 'inn_rest')); ok('醒在樓上房裡', XX.interior.room.id === 'inn-up' && XX.interior.toRoom(S.player.x, S.player.z)[0] > 15.5); }
+  for (const [h, to] of [[12, 18.4], [22, 8]]) { XX.debug.setTod(h); PL.hp = 5; PL.mp = 1; const n = XX.day.n, r = I.rest(h === 12 ? 0 : 1); ok('付錢住店', r.ok, r); for (let i = 0; i < 120 && !(XX.interior.room.id === 'inn-up' && !XX.interior.busy && PL.hp === PL.hpMax); i++) await w(100); await w(600); ok('氣血內力全滿', PL.hp === PL.hpMax && PL.mp === PL.mpMax); if (!on) { ok('睡到 ' + to, Math.abs(S.tod - to) < .4, S.tod); ok(h === 12 ? '還是同一天' : '過了一天', XX.day.n === n + (h === 12 ? 0 : 1)); } ok('神清氣爽', XX.townLife.buffList().some(b => b.id === 'inn_rest')); ok('醒在樓上房裡', XX.interior.room.id === 'inn-up' && XX.interior.toRoom(S.player.x, S.player.z)[0] > 15.5); }
   XX.interior.enter('inn-hall', { instant: true }); await w(300); return R;
 });
 

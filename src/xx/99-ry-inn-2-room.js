@@ -55,7 +55,7 @@ IN.define({
     // 門外
     F('lantern', 9.3, 18.9), F('lantern', 13.8, 18.9), F('ry_flag', 14.9, 18.7, { t: '孫羊店', up: 3.3, c: 'blue' }), F('crate', 3.2, 18.6), F('jar', 4.0, 18.6), F('jar', 4.5, 18.65, { v: 1 }), F('planter', 18.5, 18.6, { v: 1 }), F('planter', 20.4, 18.6), F('willow', -1.8, 20.6, { s: .8 }), F('willow', 27, 20.2, { s: .75 }), F('bamboo', -.6, 5.2, { s: .9 }), F('bamboo', -.9, 9.0, { s: .8 }), F('bamboo', 25.4, 4.4, { s: .85 })
   ],
-  lights: [{ x: 6, z: 2.6, y: 2.5, r: 5.5, k: .8, col: [1, .66, .36], halo: 0 }],
+  lights: [{ x: 3.6, z: 2.5, y: 2.5, r: 5.5, k: 1.35, col: [1, .7, .4], halo: 0 }, { x: 7.8, z: 2.5, y: 2.5, r: 5.5, k: 1.35, col: [1, .7, .4], halo: 0 }],
   outside: [], people: [], onEnter: d => INN.onRoom && INN.onRoom(d), allow: { jump: true }
 });
 

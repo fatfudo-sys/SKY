@@ -82,7 +82,7 @@ G.beats = beats;
 function open(a) {
   if (F || SV().dr >= DRN) return false; if (typeof a === 'string') a = INN.who(a); if (!a || a.gone || !a.tb || a.st !== 'sit') return false; const used = INN.folk.filter(q => q.tb === a.tb && q !== a).map(q => q.seat), opp = (a.seat + 2) % 4, i = [opp, (a.seat + 1) % 4, (a.seat + 3) % 4].find(k => !used.includes(k)); if (i == null) { toast('他那桌坐滿了，等一會兒。'); return false; } build();
   const need = { 陸紅纓: .74, 石敢: .70, 張半罈: .76 }[a.name] || .62; SV().dr++; INN.save(); F = { a, need, B: beats((day() * 97 + SV().dr * 31 + a.name.length * 7) | 0 || 7), t: 0, i: 0, sc: 0, he: 0, cb: 0, mx: 0, st: 'wait', txt: '', tt: -9, n: { p: 0, g: 0, m: 0 }, p0: a.pose, last: 0 };
-  a.pose = 'toast'; INN._seat(a.tb, i, { duel: 1, cam: { y: .92, dist: 4.6, pitch: -.40 }, done: () => { a.pose = F ? F.p0 : a.pose0; } }, start); return true;
+  a.pose = 'toast'; INN._seat(a.tb, i, { duel: 1, cam: { y: .92, dist: 4.6, pitch: -.40, pair: [INN.seat(a.tb, i), INN.seat(a.tb, a.seat)] }, done: () => { a.pose = F ? F.p0 : a.pose0; } }, start); return true;
 }
 function start() { if (!F) return; const a = F.a; F.st = 'play'; E.classList.remove('fin'); E.classList.add('on'); E.querySelector('.me').textContent = '你'; E.querySelector('.he').textContent = a.name; XX.setState('menu'); D.body.classList.add('xh-modal'); F.last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); INN.snd('clink'); }
 function word(t, k) { F.txt = t; F.tt = F.t; F.tk = k; }
