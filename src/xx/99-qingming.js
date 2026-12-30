@@ -839,7 +839,7 @@ function dropOld(test){let n=0;const at=R=>R.k==='log'?[(R.A[0]+R.B[0])/2,(R.A[2
   if(STAT&&STAT.rq){const D=STAT.data;for(let o=0;o<STAT.rq.length*30;o+=30){if(!test(OX-(D[o]+D[o+10]+D[o+20])/3,(D[o+2]+D[o+12]+D[o+22])/3-OZ,'tri'))continue;for(let k=0;k<3;k++){D[o+10+k]=D[o+20+k]=D[o+k]}STAT.rq[o/30]=1}}
   return n}
 const MESHB={big:1,bigM:1,small:1};
-return{dropOld,REC,VS:()=>QR.VS,step,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
+return{path:makePath,dropOld,REC,VS:()=>QR.VS,step,build,initGL,draw,shadow,collideL,topAt,blocked,ROADS,RIVER,WALL,CITY:()=>({x0:WALL.w,x1:WALL.e,z0:WALL.n,z1:WALL.s}),AG:()=>AG,STAT:()=>STAT,SPOTS:()=>SPOTS,OCC,occKey,QC,
   meshes:()=>MESH,nTrees:()=>nTrees,distPath,samplePath,roadMask,wet};
 })();
 
@@ -871,7 +871,7 @@ if (built) for (const [P, w] of QM.ROADS) {
 }
 // 場景與道路都定案之後才改地形的地方（XX.qmLate，見 98-qz-ziyun-ground.js）
 const LATE = [];
-const LG = { deck: new Map(), Hq, GN, LH, QTREES, QROCKS, OCC: QM.OCC, occKey: QM.occKey, hq, RD, drop: QM.dropOld };
+const LG = { deck: new Map(), Hq, GN, LH, QTREES, QROCKS, OCC: QM.OCC, occKey: QM.occKey, hq, RD, drop: QM.dropOld, ag: QM.AG, path: QM.path };
 for (const L of XX.qmLate || []) try { if (built) L.shape(LG); if (L.spot) Object.assign(SPOTS_Q[L.id], L.spot); LATE.push(L); } catch (e) { XX.logErr('qingming:late ' + L.id, e); }
 // 看得見的地面 Vq：與 Hq 相同，只有開放世界的洞穴上方不同（Hq = 洞底，Vq = 洞頂上的山；HOLE = 洞口處不畫的方格）
 const Vq = LG.deck.size ? Float32Array.from(Hq) : Hq, HOLE = LG.hole || new Set(); for (const [k, h] of LG.deck) Vq[k] = h;
