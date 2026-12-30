@@ -64,7 +64,7 @@ MD.floor('shouchao', 2, {
   start: { x: 0, z: -50, yaw: 0 }, exit: { x: 0, z: -54.6, label: '回關裡' },
   lamps: [rest('cp2', 6.6, -46, -1.9, '閘門外的風燈', '門在身後合上了。關上的人舉著火把看你。\n倒下的話，會從這裡再站起來。'), rest('cp3', -21.6, 13.6, 1.2, '石縫裡的風燈', '風從前面吹來，帶著很重的喘氣聲。\n倒下的話，會從這裡再站起來。')],
   doors: [{ id: 'gateA', x: 0, z: -12, yaw: 1.04, w: 13.5, h: 3.4, open: 'v1', frame: false, build: barricade }, { id: 'gateB', x: 1.5, z: 8, yaw: -1.0, w: 13.5, h: 3.4, open: 'v2', frame: false, build: barricade }, { id: 'gateC', x: -4.8, z: 27.8, yaw: .73, w: 14, h: 3.4, open: 'piper', frame: false, build: barricade }],
-  fires: [pan('f1', -9.2, -55, { y: 1.7, k: .35 }), pan('f2', 9.2, -55, { y: 1.7, k: .35 }), pan('f3', -9.5, -29.5), pan('f4', -27, -25), pan('f5', 9.5, -10.8), pan('f6', 27, -7), pan('f7', -5.8, 11), pan('f8', -22.5, 20.5, { R: 12 }), pan('f9', -6.2, 40), pan('f10', 21.2, 44)],
+  fires: [pan('f1', -9.2, -55, { y: 1.7, k: .35 }), pan('f2', 9.2, -55, { y: 1.7, k: .35 }), pan('f3', -9.5, -29.5, { k: .40 }), pan('f4', -27, -25, { k: .40 }), pan('f5', 9.5, -10.8, { k: .40 }), pan('f6', 27, -7, { k: .40 }), pan('f7', -5.8, 11, { k: .40 }), pan('f8', -22.5, 20.5, { R: 12, k: .40 }), pan('f9', -6.2, 40, { k: .40 }), pan('f10', 21.2, 44, { k: .40 })],
   groups: [
     G('v1', 1, 5, [['sc_wolf', 6], ['sc_drummer', 2]], { at: [[-20, -17, PI], [-15, -15, PI], [-24, -20, 2.4], [-11, -17, -2.6]], more: { hard: [['sc_wolf', 2]], top: [['sc_wolf', 3]] } }),
     G('v2', 2, 5, [['sc_boar', 4], ['sc_drummer', 2], ['sc_hawk', 2]], { at: [[21, 2, -2.4], [25, -4, -1.8], [15, 6, PI], [27, 0, -2]], more: { hard: [['sc_boar', 1]], top: [['sc_boar', 2], ['sc_hawk', 1]] } }),
@@ -95,7 +95,7 @@ const tent = (b, lod, q) => { const W = 2.5, L = 3.1, H = 2.9, E = 1.25, c = q &
 // 雙輪大車：載著成捆的箭、或糧袋
 const cart = (b, lod, q) => { const n = lod === 0 ? 16 : lod === 1 ? 10 : 6; b.mat(M.PLANK, WD); b.box(0, .78, 0, 1.5, .12, 2.7, {}); b.mat(M.WOOD, TC.dark); for (const s of [-1, 1]) { b.beam([s * .62, .74, -1.4], [s * .5, .52, 3.0], .11, .13); b.box(s * .76, .9, 0, .07, .42, 2.7, { skip: 0 }); if (lod < 2) for (const z of [-1.1, 0, 1.1]) b.box(s * .81, .8, z, .06, .62, .09, { skip: 0 }); }
   for (const s of [-1, 1]) { b.mat(M.WOOD, TC.dark); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, c = (i + 1) / n * 2 * PI; b.beam([s * .98, .68 + Math.sin(a) * .64, -.1 + Math.cos(a) * .64], [s * .98, .68 + Math.sin(c) * .64, -.1 + Math.cos(c) * .64], .09, .10); if (i % 2 === 0) b.beam([s * .98, .68, -.1], [s * .98, .68 + Math.sin(a) * .62, -.1 + Math.cos(a) * .62], .05, .06); } b.mat(M.IRON, [.9, .88, .9]); b.pole([s * .86, .68, -.1], [s * 1.12, .68, -.1], .12, .10, 8, 2); } b.mat(M.WOOD, TC.dark); b.pole([-.98, .68, -.1], [.98, .68, -.1], .06, .06, 6, 0);
-  const R = KP.rng(q && q.sd || .3); if (q && q.arrows) { for (let k = 0; k < (lod < 2 ? 14 : 4); k++) { const x = (k % 5 - 2) * .25, y = .98 + (k / 5 | 0) * .19; b.mat(M.WOOD, [.8, .62, .42]); b.pole([x, y, -1.3], [x, y + .03, 1.25], .05, .045, 5, 0); b.mat(M.CLOTH, LIN); b.pole([x, y + .03, 1.2], [x, y + .03, 1.62], .10, .085, 6, 2); } b.mat(M.CLOTH, ROPE); for (const z of [-.8, .6]) b.box(0, .9, z, 1.5, .62, .06, { skip: 4 }); } else for (let k = 0; k < 7; k++) KP.sack(b, lod, (k % 2 - .5) * .7, .88 + (k > 3 ? .42 : 0), -1 + (k % 4) * .62, 1.25, k & 1 ? [.90, .84, .66] : [.80, .68, .46], R); };
+  const R = KP.rng(q && q.sd || .3); if (q && q.arrows) { for (let k = 0; k < (lod < 2 ? 14 : 4); k++) { const x = (k % 5 - 2) * .25, y = .98 + (k / 5 | 0) * .19; b.mat(M.WOOD, [.8, .62, .42]); b.pole([x, y, -1.3], [x, y + .03, 1.25], .05, .045, 5, 0); b.mat(M.CLOTH, LIN); b.pole([x, y + .03, 1.2], [x, y + .03, 1.62], .10, .085, 6, 2); } b.mat(M.CLOTH, ROPE); for (const z of [-.8, .6]) b.box(0, .9, z, 1.5, .62, .06, { skip: 4 }); } else if (!(q && q.bare)) for (let k = 0; k < 7; k++) KP.sack(b, lod, (k % 2 - .5) * .7, .88 + (k > 3 ? .42 : 0), -1 + (k % 4) * .62, 1.25, k & 1 ? [.90, .84, .66] : [.80, .68, .46], R); };
 // 箭垛：草編的靶
 const target = (b, lod) => { const n = lod === 0 ? 20 : lod === 1 ? 12 : 7; b.mat(M.WOOD, TC.dark); for (const s of [-1, 1]) b.beam([s * .7, 0, -.55], [s * .34, 2.1, .02], .09, .09); b.beam([0, 0, -1.1], [0, 1.8, -.05], .09, .09); b.push(0, 1.28, .1, 0, -.12); b.mat(M.STRAW, [.92, .78, .50]); b.pole([0, 0, -.12], [0, 0, .14], .78, .78, n, 3); b.mat(M.CLOTH, [.62, .14, .10]); b.pole([0, 0, .14], [0, 0, .155], .46, .46, n, 2); b.mat(M.CLOTH, LIN); b.pole([0, 0, .155], [0, 0, .165], .30, .30, n, 2); b.mat(M.CLOTH, [.62, .14, .10]); b.pole([0, 0, .165], [0, 0, .175], .13, .13, n, 2); if (lod < 2) for (const [x, y] of [[.12, .1], [-.2, .26], [.28, -.3], [.02, -.05]]) { b.mat(M.WOOD, [.8, .62, .42]); b.pole([x, y, .1], [x + .05, y + .12, .95], .016, .014, 4, 0); b.mat(M.CLOTH, [.9, .88, .84]); b.beam([x + .04, y + .10, .78], [x + .05, y + .12, .95], .09, .012); } b.pop(); };
 // 藥攤：一口大鍋、曬乾的草藥、包箭頭的布捲
@@ -138,11 +138,32 @@ function yard(o) {
   for (const q of SC.rocks) o.at(q.x, q.z, 0, (b, lod) => { if (SC.look.rock) return SC.look.rock(b, lod, q); if (lod === 3) { b.mat(0); b.box(0, 0, 0, 1.3, 1.4, 1.1); return; } b.mat(M.WOOD, TC.dark); for (const s of [-1, 1]) { b.beam([s * .55, .12, -.75], [s * .55, .12, .75], .14, .16); b.beam([s * .55, .1, -.7], [s * .55, .8, -.42], .1, .1); } b.mat(M.ROCK, [.78, .74, .68]).aux(0); b.lump(0, .82, .05, .68, .66, .66, lod === 0 ? 14 : 8, lod === 0 ? 10 : 6, .16, KP.rng(q.x * .03 + .5)); }, { r: 2 });
 }
 
+// 谷裡一區一個樣子：閘外滿地的鈍箭、斷車坡翻倒的車、枯河床的漂木、亂石隘立著的大石；邊上幾棵枯樹
+function relics(o) {
+  const KT = SC.kit, R0 = KP.rng(.283), hh = (x, z) => o.h(x, z);
+  // 斷車坡：車翻在坡邊，糧袋、車輪、車板散了一地
+  for (const [x, z, y, sd] of [[-25.4, -30.2, .7, .2], [-14.6, -32.6, -1.1, .6], [-28.2, -19.6, 2.5, .9]]) { o.block(x, z, 1.7);
+    o.at(x, z, y, (b, lod) => { if (lod === 3) { SOLID(1.5, 1.8, 3)(b); return; } const R = KP.rng(sd); b.push(.55, 1.02, 0, 0, .05, 1.36 + sd * .2); cart(b, lod, { bare: true, sd }); b.pop();
+      b.mat(M.WOOD, TC.dark); b.push(-1.7, .10, 1.5, sd * 6, .12, .08); const n = lod === 0 ? 16 : 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283, c = (i + 1) / n * 6.283; b.beam([Math.cos(a) * .66, 0, Math.sin(a) * .66], [Math.cos(c) * .66, 0, Math.sin(c) * .66], .10, .09); if (i % 2 === 0) b.beam([0, 0, 0], [Math.cos(a) * .64, 0, Math.sin(a) * .64], .06, .05); } b.pop();
+      for (let i = 0; i < 5; i++) KP.sack(b, lod, -1.0 - R() * 1.5, 0, -1.6 + i * .75 + R() * .3, 1.2, i & 1 ? [.88, .80, .62] : [.74, .60, .42], R);
+      b.mat(M.PLANK, WD); for (let i = 0; i < 7; i++) { b.push(-2.4 + R() * 3.6, .05 + R() * .06, -2.2 + R() * 4.4, R() * 6.3, (R() - .5) * .16, (R() - .5) * .2); b.box(0, 0, 0, 1.1 + R() * .9, .05, .2, { skip: 0 }); b.pop(); } }, { r: 3.6 }); }
+  // 亂石隘、枯河床：立著的大石，一大帶兩小
+  for (const [x, z, r, sq, sd] of [[-17.4, 8.4, 1.7, 1.55, .31], [-24.2, 16.6, 1.6, 1.8, .52], [-14.2, 28.4, 1.9, 1.5, .77], [-6.2, 16.8, 1.25, 1.35, .13], [28.2, -8.6, 1.6, 1.0, .44], [23.2, 9.2, 1.5, 1.2, .66]]) { o.block(x, z, r * .95);
+    o.at(x, z, sd * 6.28, (b, lod) => { if (lod === 3) { SOLID(r * 1.5, r * sq * 1.6, r * 1.5)(b); return; } if (sq > 1.3) pillar(b, lod, [x, z, r * .92, r * sq * 1.6]); else KT.stone(b, lod, r, sd, .8); b.push(r * .95, -.1, r * .5, 2, .2, 0); KT.stone(b, lod, r * .55, (sd * 7) % 1, .9); b.pop(); b.push(-r * .8, -.1, -r * .55, 4, 0, .25); KT.stone(b, lod, r * .42, (sd * 13) % 1, .8); b.pop(); }, { r: r * 2.4 }); }
+  // 枯樹：都在人走不到的坡腳
+  const T = []; for (let i = 0; i < 900 && T.length < 11; i++) { const x = (R0() - .5) * 84, z = -54 + R0() * 112, d = o.cv.at(x + o.slot.x, z + o.slot.z).d; if (d < 1.0 || d > 2.6 || T.some(q => hyp(q[0] - x, q[1] - z) < 11)) continue; T.push([x, z]); }
+  T.forEach(([x, z], i) => o.at(x, z, i * 1.9, (b, lod) => { if (lod < 3) KT.tree(b, lod, (i * .137 + .21) % 1, 6 + i % 3 * 1.3, 0); }, { y: hh(x, z) + .1, r: 7, solid: false }));
+  o.at(24.6, -9.2, -.9, (b, lod) => { if (lod < 3) { b.push(0, -.12, 0, 0); KT.tree(b, lod, .37, 6.4, 1); b.pop(); } }, { r: 6, solid: false });
+  // 關上射下來的箭：箭頭包著布，斜斜插在土裡或躺著
+  const A = []; for (let i = 0; i < 64; i++) { const x = (R0() - .5) * 24, z = -51 + R0() * R0() * 34, d = o.cv.at(x + o.slot.x, z + o.slot.z).d; if (d < .6) A.push([x, z, R0(), R0()]); }
+  for (let k = 0; k < 4; k++) { const L = A.filter((q, i) => i % 4 === k); o.at(0, -44, 0, (b, lod) => { if (lod > 1) return; for (const [x, z, a, c] of L) { const y = hh(x, z), lie = c < .35, yw = Math.PI + (a - .5) * 1.3; b.push(x, y + (lie ? .06 : -.02), z + 44, yw, lie ? 0 : -(.7 + c * .5)); b.mat(M.WOOD, [.80, .62, .42]); b.pole([0, 0, 0], [0, 0, 1.25], .022, .018, 5, 0); b.mat(M.CLOTH, [.62, .14, .10]); b.beam([0, 0, 1.0], [0, 0, 1.24], .13, .014); b.beam([0, 0, 1.0], [0, 0, 1.24], .014, .13); if (lie) { b.mat(M.CLOTH, LIN); b.pole([0, 0, -.12], [0, 0, .1], .06, .05, 6, 3); } b.pop(); } }, { y: 0, r: 14, noSh: true, solid: false }); }
+}
 function outside(o) {
   for (const l of o.F.lamps) if (l.rest) MD.shell.restLamp(o, l);
   for (const l of o.F.fires) if (!/^f[12]$/.test(l.id)) { o.at(l.x, l.z, 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, .6, 1, .6, { skip: 4 }); return; } FI.body.bowl(b, lod, l.y); }, { r: 2 }); o.lamp({ x: l.x, y: l.y + .25, up: true, z: l.z, R: 9, k: .9, h: .5, c: [1, .44, .16] }); }
   o.block(9.2, -55, 1); o.block(-9.2, -55, 1);
   if (SC.look.outside) return SC.look.outside(o);
+  relics(o);
   for (const [x, z, y] of [[-6.4, -39.4, .5], [-9.4, -45, 1.4], [8.8, -40.6, -.7]]) { o.at(x, z, y, (b, lod) => { if (lod === 3) SOLID(3.6, 1.1, .8)(b); else hedge(b, lod); }, { r: 3 }); o.block(x, z, [3.8, 1.6, y]); }
   for (const q of SC.drums) { o.at(q.x, q.z, q.yaw, (b, lod) => { if (lod === 3) SOLID(2.8, 3, 1.6)(b); else look('drum', drum)(b, lod, q); }, { r: 4 }); o.block(q.x, q.z, 1.7); }
   for (const q of SC.pillars) { o.at(q[0], q[1], 0, (b, lod) => { if (lod < 3) look('pillar', pillar)(b, lod, q); }, { r: q[3], solid: false }); o.block(q[0], q[1], q[2] + .1); }

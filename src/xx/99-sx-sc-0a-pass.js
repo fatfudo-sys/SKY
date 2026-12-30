@@ -64,7 +64,9 @@ function rockY(d, x, z, Z) {      // 平均的岩面高：給獸群、箭、觀�
 const floor1 = (x, z) => { if (z < ZF) return z < -57.5 ? (vn(x * .11, z * .11) - .5) * .5 * sst(-57.5, -62, z) - .02 : 0; const u = (x - SC.mid(z)) / SC.half(z), k = sst(ZF, 6, z); return k * (-.35 + .55 * u * u + (vn(x * .085 + 4, z * .085) - .5) * .75 + (vn(x * .27, z * .27 + 3) - .5) * .28 - .42 * sst(3.4, .8, brook(x, z)) + .16 * sst(5.4, 3.8, brook(x, z)) * sst(2.6, 3.8, brook(x, z))); };
 SC.valley = (x, z) => { const f = floor1(x, z); if (z < WZ + D) return f; const d = dist1(x, z); return d > 0 ? Math.max(f, rockY(d, x, z, zone1(z))) : f; };
 // 第 2 層的地面起伏（走得到的地方都要吃得下一步）
-SC.ground2 = (x, z) => (vn(x * .09 + 11, z * .09) - .5) * 1.1 + (vn(x * .3, z * .3 + 5) - .5) * .22;
+// 枯河床（V2）：一道乾掉的水溝斜斜穿過去。傳回離溝心多遠
+const bed = SC.bed = (x, z) => { const a = (x - 17) * .66 - (z + 2) * .75, c = (x - 17) * .75 + (z + 2) * .66; return Math.abs(c - 1.8 * Math.sin(a * .24 + .4) + .8) + 6 * sst(13, 19, Math.abs(a)); };
+SC.ground2 = (x, z) => (vn(x * .09 + 11, z * .09) - .5) * 1.1 + (vn(x * .3, z * .3 + 5) - .5) * .22 - .40 * sst(3.4, .9, bed(x, z));
 
 // ================= 岩壁、地面 =================
 const LAYER = [[.70, .62, .53], [.55, .475, .41], [.80, .73, .63], [.60, .505, .43], [.47, .425, .39], [.73, .63, .52]], SCREE = [.62, .55, .47];
@@ -73,8 +75,8 @@ const layer = (x, y, z) => { const v = (y - sway(x, z)) * .42 + n3(x * .06, y * 
 function cliffs(o, q) {
   if (q.soil === undefined) q.soil = S1;
   const s = o.slot, Zo = q.zone, d = q.d;
-  R.skin({ name: 'modi', cell: q.cell, x0: q.x0 + s.x, x1: q.x1 + s.x, z0: q.z0 + s.z, z1: q.z1 + s.z, y0: s.y - 2.2, y1: s.y + (q.y1 || 44), open: true, seed: 40, aux: 4, floorMat: M.SOIL, solid: q.solid, noSh: q.noSh, noSolid: (x, y) => y > s.y + 14.5,
-    col: (X, Z) => { const x = X - s.x, z = Z - s.z; if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) return null; const e = d(x, z); if (e < -2.5 || e > q.deep) return null; return { e, g: e - gully(x, z) * sst(0, 7, e), w: sway(x, z), Z: Zo(z), k: q.keep ? q.keep(x, z) : 1 }; },
+  R.skin({ name: 'modi', cell: q.cell, x0: q.x0 + s.x, x1: q.x1 + s.x, z0: q.z0 + s.z, z1: q.z1 + s.z, y0: s.y - 2.2, y1: s.y + (q.y1 || 44), open: true, seed: 40, aux: 4, floorMat: M.SOIL, solid: q.solid, noSh: q.noSh, noSolid: (x, y) => y > s.y + (q.top || 14.5),
+    col: (X, Z) => { const x = X - s.x, z = Z - s.z; if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) return null; const e = d(x, z); if (e < (q.step && q.step(z) ? -15 : -2.5) || e > q.deep) return null; return { e, g: e - gully(x, z) * sst(0, 7, e), w: sway(x, z), Z: Zo(z), k: q.keep ? q.keep(x, z) : 1 }; },
     f: (X, y, Z, c) => { const x = X - s.x, z = Z - s.z, Y = y - s.y, t = sst(3, 14, c.g), y0 = Y - c.w * t, P = c.Z, a = P[2] > 0 ? lerp(aOf(P[0], y0), aOf(P[1], y0), P[2]) : aOf(P[0], y0);
       const up = sst(P[0][3][1] * .6, P[0][3][1] + 2, Y) * c.k, bx = x * .82 + z * .57, bz = z * .82 - x * .57, by = Y * .55 + n3(x * .05, 0, z * .05) * 3;
       const blk = (h3(Math.floor(bx / 3.1 + Math.floor(by) * .37), Math.floor(by), Math.floor(bz / 3.1)) - .5) * 1.25 + (h3(Math.floor(bx / 1.4), Math.floor(by * 2.1) + 60, Math.floor(bz / 1.4)) - .5) * .5, n = n3(x * .33, Y * .30, z * .33) * 1.5;
@@ -92,15 +94,15 @@ function ground(o, q) {
   for (let tj = Math.floor(q.z0 / T); tj * T < q.z1; tj++) for (let ti = Math.floor(q.x0 / T); ti * T < q.x1; ti++) {
     const x0 = ti * T, z0 = tj * T; let hit = false; for (let a = 0; a <= 8 && !hit; a++) for (let c = 0; c <= 8 && !hit; c++) hit = d(x0 + a * 2, z0 + c * 2) < 3; if (!hit) continue;
     o.add({ x: x0 + T / 2, z: z0 + T / 2, r: 12, noSh: true, solid: false, fn(b, lod) {
-      const g = lod === 0 ? 1 : lod === 1 ? 2 : 4, m = T / g + 1, id = new Int32Array(m * m).fill(-1), U0 = Math.round(x0 / 48) * 48, V0 = Math.round(z0 / 48) * 48; b.mat(M.SOIL, [1, 1, 1]).aux(0); b.seed(40);
-      const at = (i, j) => { const k = j * m + i; if (id[k] >= 0) return id[k]; const x = x0 + i * g, z = z0 + j * g, nn = n0(x, z), c = q.tint(x, z), e = d(x, z); b.cr = clamp(c[0] * 128, 0, 255); b.cg = clamp(c[1] * 128, 0, 255); b.cb = clamp(c[2] * 128, 0, 255); return id[k] = b.V(x, h(x, z) - (e > 1.5 ? .1 : 0), z, nn[0], nn[1], nn[2], 1, 0, 0, x - U0, z - V0, clamp(1 - .22 * sst(-3, 2, e), .5, 1)); };
+      const g = lod === 0 ? 1 : lod === 1 ? 2 : 4, m = T / g + 1, id = new Int32Array(m * m).fill(-1), U0 = Math.round(x0 / 48) * 48, V0 = Math.round(z0 / 48) * 48; b.mat(M.SOIL, [1, 1, 1]); b.seed(40);
+      const at = (i, j) => { const k = j * m + i; if (id[k] >= 0) return id[k]; const x = x0 + i * g, z = z0 + j * g, nn = n0(x, z), c = q.tint(x, z), e = d(x, z); b.cr = clamp(c[0] * 128, 0, 255); b.cg = clamp(c[1] * 128, 0, 255); b.cb = clamp(c[2] * 128, 0, 255); b.aux(100 + 100 * (c[3] || 0)); return id[k] = b.V(x, h(x, z) - (e > 1.5 ? .1 : 0), z, nn[0], nn[1], nn[2], 1, 0, 0, x - U0, z - V0, clamp(1 - .22 * sst(-3, 2, e), .5, 1)); };
       for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { if (d(x0 + (i + .5) * g, z0 + (j + .5) * g) > 3 + g) continue; b.Q(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j)); }
     } });
   }
 }
 // 谷底的顏色：track(x, z) 0…1 獸群與車馬踩過的那一條
-const soil = (track, dry) => (x, z) => { const t = track(x, z), a = vn(x * .12 + 7, z * .12), c = vn(x * .43, z * .43 + 11), k = .84 + .30 * a + (c - .5) * .22, gr = sst(.56, .78, vn(x * .075 + 60, z * .075)) * (1 - t); let r = GROUND[0] * k, g = GROUND[1] * k, u = GROUND[2] * k; const w = .30 * t * (.6 + .6 * c); r = lerp(r, .47, w); g = lerp(g, .385, w); u = lerp(u, .31, w); r = lerp(r, .60, gr * .55); g = lerp(g, .55, gr * .55); u = lerp(u, .37, gr * .55); if (dry) { const q = sst(3.2, .9, brook(x, z)) * (.55 + .5 * c); r = lerp(r, .80, q * .7); g = lerp(g, .765, q * .7); u = lerp(u, .70, q * .7); } return [r, g, u]; };
-const S1 = soil((x, z) => track1(x, z), true);
+const soil = (track, dry) => (x, z) => { const t = track(x, z), a = vn(x * .12 + 7, z * .12), c = vn(x * .43, z * .43 + 11), k = .84 + .30 * a + (c - .5) * .22, gr = sst(.56, .78, vn(x * .075 + 60, z * .075)) * (1 - t); let r = GROUND[0] * k, g = GROUND[1] * k, u = GROUND[2] * k; const w = .62 * t * (.45 + .75 * c) * (.7 + .5 * a); r = lerp(r, .44, w); g = lerp(g, .355, w); u = lerp(u, .285, w); const du = sst(.60, .80, vn(x * .19 + 30, z * .19 + 4)) * .45; r = lerp(r, .80, du * .5); g = lerp(g, .73, du * .5); u = lerp(u, .62, du * .5); r = lerp(r, .60, gr * .55); g = lerp(g, .55, gr * .55); u = lerp(u, .37, gr * .55); if (dry) { const q = sst(3.2, .9, dry(x, z)) * (.55 + .5 * c); r = lerp(r, .80, q * .7); g = lerp(g, .765, q * .7); u = lerp(u, .70, q * .7); return [r, g, u, t * (1 - q)]; } return [r, g, u, t]; };
+const S1 = soil((x, z) => track1(x, z), (x, z) => brook(x, z));
 
 // ================= 散在谷裡的東西：落石、枯草、枯樹 =================
 const stone = (b, lod, r, sd, sq) => { const L = LAYER[Math.floor(sd * 97) % 6]; b.mat(M.ROCK, [L[0] * 1.12, L[1] * 1.08, L[2] * 1.05], 1).aux(4); b.lump(0, r * .12, 0, r, r * (sq || .74), r * .88, lod === 0 ? 13 : lod === 1 ? 9 : 6, lod === 0 ? 9 : lod === 1 ? 6 : 4, .34, KP.rng(sd)); };
@@ -138,14 +140,14 @@ const track1 = (x, z) => z > ZF ? 1 - sst(.35, .85, Math.abs(x - SC.mid(z)) / SC
 function part1(o, spec) {
   const s = o.slot, put = (lx, lz, fn, y, yaw) => o.at(lx, lz + WZ, yaw || 0, fn, { y: y || 0, r: 14 });
   const mine = i => !(SC.look.bowTop && SC.look.bowTop(i) === false);
-  XG.build(put, (lx, y, lz, l) => o.lamp(Object.assign({ x: lx, y, z: lz + WZ, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * .46 })), { shut: true, stair: ST, gd: GD, hw: HW, breach: SC.climb.map(q => q.x), bowTop: mine, field: false, solidStair: true, ground: () => 0 });
+  XG.build(put, (lx, y, lz, l) => o.lamp(Object.assign({ x: lx, y, z: lz + WZ, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * (lz > 0 && y < 11 ? .30 : .44) })), { shut: true, stair: ST, gd: GD, hw: HW, breach: SC.climb.map(q => q.x), bowTop: mine, field: false, solidStair: true, ground: () => 0 });
   if (spec.valley !== false) {
-    cliffs(o, { d: dist1, zone: zone1, x0: -88, x1: 88, z0: -9, z1: 34, cell: 1.0, deep: 44, solid: true, noSh: true });
-    cliffs(o, { d: dist1, zone: zone1, x0: -84, x1: 80, z0: 33, z1: 98, cell: 1.45, deep: 40, solid: false, noSh: true });
-    cliffs(o, { d: dist1, zone: zone1, x0: -170, x1: 66, z0: 97, z1: 206, cell: 2.3, deep: 42, solid: false, noSh: true });
+    cliffs(o, { d: dist1, zone: zone1, x0: -88, x1: 88, z0: -11.5, z1: 35, cell: 1.0, deep: 44, solid: true, top: 17, noSh: true });
+    cliffs(o, { d: dist1, zone: zone1, x0: -84, x1: 80, z0: 32, z1: 100, cell: 1.45, deep: 40, solid: false, noSh: true });
+    cliffs(o, { d: dist1, zone: zone1, x0: -170, x1: 66, z0: 95, z1: 206, cell: 2.3, deep: 42, solid: false, noSh: true });
     // 牆兩頭與校場兩邊：岩壁貼著牆，幾乎是直的
-    cliffs(o, { d: dist1, zone: zone1, x0: -64, x1: 64, z0: -58, z1: -8.5, cell: 1.0, deep: 22, solid: true, noSh: true, y1: 34 });
-    cliffs(o, { d: dist1, zone: () => ONE, x0: -86, x1: 60, z0: -132, z1: -56, cell: 1.6, deep: 26, solid: false, noSh: true, y1: 34 });
+    cliffs(o, { d: dist1, zone: zone1, x0: -78, x1: 78, z0: -60, z1: -6, cell: 1.0, deep: 36, solid: true, noSh: true, y1: 34, top: 22, step: z => Math.abs(z - (WZ - D - .5)) < 2.6 });      // top：碰撞做到多高（人在牆頭，鏡頭會更高）。step：牆與校場的岩壁錯開的那一線，橫著的那一面也要長出來，不然看得到天
+    cliffs(o, { d: dist1, zone: () => ONE, x0: -86, x1: 60, z0: -132, z1: -55, cell: 1.6, deep: 26, solid: false, noSh: true, y1: 34 });
     ground(o, { d: (x, z) => z > ZF ? dist1(x, z) : 9, h: floor1, x0: -170, x1: 66, z0: ZF, z1: 200, tint: S1 });
     ground(o, { d: (x, z) => z > WZ ? 9 : z < -57 ? dist1(x, z) : Math.abs(x) - 31, h: floor1, x0: -80, x1: 48, z0: -128, z1: WZ, tint: S1 });
     const r = KP.rng(.3717), A = [], B = [], h = SC.valley; for (let i = 0; i < 150; i++) { const z = 3 + r() * 150, k = r() < .5 ? -1 : 1, w = SC.half(z), u = i < 26 ? r() * .8 : .72 + r() * .62, x = SC.mid(z) + k * u * w, q = .35 + r() * r() * (u > .7 ? 2.6 : .9); if (z < 26 && u < .6) continue; A.push([x, z, q, r(), 0]); }
@@ -173,9 +175,10 @@ function part2(o, spec) {
   XG.build(put, (lx, y, lz, l) => { if (lz > 0 || y > 11) o.lamp(Object.assign({ x: lx, y, z: lz + W2, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * .36 })); }, { out: 'front', shut: true, hw: HW, breach: SC.climb.map(q => q.x), field: false });
   // 牆頭一排火把：低畫質也看得到關上有人
   for (let i = -5; i <= 5; i++) if (i) o.lamp({ x: i * 7.2, y: TOP + 2.0, z: W2 + D - 1.2, R: 5, k: .7, h: .85, c: [1, .50, .20], b: 0 });
-  const track = (x, z) => 1 - sst(-6, -1.5, cv.at(x + s.x, z + s.z).d);
-  if (spec.valley !== false) { cliffs(o, { d, soil: soil(track), zone: () => ONE, x0: -76, x1: 76, z0: -76, z1: 80, cell: 1.0, deep: 19, solid: true, noSh: true, y1: 25, cap: (x, z) => 13 + 9 * vn(x * .045 + 2, z * .045 + 8) + 1.6 * vn(x * .2, z * .2) - 7 * sst(12, 18, d(x, z)) }); ground(o, { d, h, x0: -64, x1: 64, z0: -80, z1: 72, tint: soil(track) });
-    const r = KP.rng(.5519), A = [], B = []; for (let i = 0; i < 2000; i++) { const x = (r() - .5) * 104, z = -56 + r() * 118, e = cv.at(x + s.x, z + s.z).d; if (e > -2.6 && e < 2.4 && r() < .13) A.push([x, z, e > -.3 ? .3 + r() * r() * 2.1 : .16 + r() * r() * .22, r(), 0]); else if (e > -4.5 && e < 3 && r() < .5) A.push([x, z, .08 + r() * r() * .45, r(), 0]); else if (e > -7 && r() < .10) A.push([x, z, .06 + r() * .12, r(), 0]); else if (e > -5 && e < 1.5 && vn(x * .13, z * .13) > .42) B.push([x, z, .7 + r() * .8, r()]); }
+  const track = (x, z) => 1 - sst(-5.5, -1.2, cv.at(x + s.x, z + s.z).d + (vn(x * .21, z * .21 + 17) - .5) * 3), dirt = soil(track, bed);
+  if (spec.valley !== false) { cliffs(o, { d, soil: dirt, zone: () => ONE, x0: -76, x1: 76, z0: -76, z1: 80, cell: 1.0, deep: 19, solid: true, top: 11, noSh: true, y1: 25, cap: (x, z) => 13 + 9 * vn(x * .045 + 2, z * .045 + 8) + 1.6 * vn(x * .2, z * .2) - 7 * sst(12, 18, d(x, z)) }); ground(o, { d, h, x0: -64, x1: 64, z0: -80, z1: 72, tint: dirt });
+    const r = KP.rng(.5519), A = [], B = []; for (let i = 0; i < 2000; i++) { const x = (r() - .5) * 104, z = -56 + r() * 118, e = cv.at(x + s.x, z + s.z).d; if (e > -2.6 && e < 2.8 && r() < .20) A.push([x, z, e > -.3 ? Math.min(.3 + r() * r() * 2.9, .35 + (e + .3) * 1.25) : .16 + r() * r() * .22, r(), 0]); else if (e > -4.5 && e < 3 && r() < .5) A.push([x, z, .08 + r() * r() * .45, r(), 0]); else if (e > -7 && r() < .10) A.push([x, z, .06 + r() * .12, r(), 0]); else if (e > -5 && e < 1.5 && vn(x * .13, z * .13) > .42) B.push([x, z, .7 + r() * .8, r()]); }
+    for (let i = 0; i < 420; i++) { const x = 17 + (r() - .5) * 36, z = -2 + (r() - .5) * 32, e = cv.at(x + s.x, z + s.z).d; if (bed(x, z) < .4 + r() * 2.8 && e < 1.5) A.push([x, z, .05 + r() * r() * (e > -.3 ? .5 : .17), r(), 0]); }
     rocks(o, A, h); grass(o, B, h); }
   const loops = MD.shell.trace(cv, 1.2); o.walls = loops; MD.shell.barrier(s, loops.map(L => ({ p: L.p })), o.F.pillars);
 }
@@ -185,8 +188,8 @@ MD.shell.pass = (o, spec) => { try { (spec.part === 2 ? part2 : part1)(o, spec);
 const TIME = [
   { amb: [.80, .76, .82], sun: [.98, .70, .50], dir: [.52, .56, .62], hor: [.37, .25, .185], fog: .85, up: [.095, .125, .225], low: [.60, .33, .18], line: 1, moon: [1, .80, .52], mk: 0, glow: [.10, .06, .03] },
   { amb: [.72, .74, .96], sun: [.62, .60, .74], dir: [-.52, .60, .60], hor: [.150, .135, .180], fog: .75, up: [.022, .032, .075], low: [.17, .12, .16], line: .22, moon: [1, .66, .40], mk: .9, glow: [.20, .10, .06] },
-  { amb: [.84, .70, .80], sun: [.98, .54, .47], dir: [-.50, .64, .58], hor: [.170, .088, .095], fog: .70, up: [.030, .017, .038], low: [.24, .075, .060], line: 0, moon: [1, .30, .19], mk: 1, glow: [.25, .050, .034] },
-  { amb: [.98, .98, 1.08], sun: [.98, .92, .88], dir: [-.42, .66, .62], hor: [.40, .385, .41], fog: .60, up: [.17, .23, .36], low: [.66, .54, .46], line: .35, moon: [.95, .96, 1], mk: .8, glow: [.12, .13, .16] }
+  { amb: [.64, .65, .88], sun: [1.10, .64, .52], dir: [-.50, .60, .58], hor: [.175, .098, .115], fog: .72, up: [.066, .044, .100], low: [.25, .092, .092], line: 0, moon: [1, .30, .19], mk: 1, glow: [.25, .050, .034] },
+  { amb: [.98, .98, 1.08], sun: [.98, .92, .88], dir: [-.42, .66, .62], hor: [.50, .49, .52], fog: .62, up: [.33, .41, .54], low: [.82, .68, .56], line: .55, moon: [.95, .96, 1], mk: .8, glow: [.12, .13, .16] }
 ];
 const sky = SC.sky = { k: 0, goal: 0, sp: 1, on: true }, mixT = (() => { const o = {}; return k => { k = clamp(k, 0, 3); const i = Math.min(2, Math.floor(k)), f = k - i, A = TIME[i], B = TIME[i + 1]; for (const n in A) o[n] = Array.isArray(A[n]) ? A[n].map((v, j) => lerp(v, B[n][j], f)) : lerp(A[n], B[n], f); return o; }; })();
 // 換時刻：mood(v, 秒)；秒 0 = 立刻。moodAt 給樓層用

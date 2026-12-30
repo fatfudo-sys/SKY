@@ -179,6 +179,7 @@ in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in ivec2 
 #define vM vML.x
 #define WG (.42+.75*vnoise(vW.xz*.55+vW.y*.33+3.))
 float bar(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
+vec3 hoof(vec2 p,float z,float k0){vec2 c=floor(p/z),h=hash22(c+z*17.);p-=(c+.5+(h-.5)*.5)*z;float a=(h.x-.5)*2.4,q=cos(a),s=sin(a);p=mat2(q,s,-s,q)*p;p.x-=p.x<0.?-.043:.043;vec2 k=vec2(27.,12.),g=p*k;float e=length(g)+.001;vec2 r=normalize(g*k)*exp(-(e-.9)*(e-.9)*9.);return vec3(mat2(q,-s,s,q)*r,1.-smoothstep(.62,1.12,e))*smoothstep(-.10,.10,k0-h.y);}   // 一個分蹄的印：xy 坑壁朝哪裡、z 多深
 void main(){if(vW.y<uClipY)discard;if(vM==30&&distance(uCam,vW)<.7+1.5*hash12(gl_FragCoord.xy))discard;   // foliage opens up in front of the lens
  vec3 N=normalize(vN),T=normalize(vT-N*dot(vT,N)+1e-6),B=cross(N,T),Q=cross(dFdx(vW),dFdy(vW));if(dot(N,Q)*dot(Q,uCam-vW)<0.)N=-N;vec3 G=N,V=normalize(uCam-vW);   // facing from the geometry, not from the winding (the plain is mirrored)
 float d=distance(uCam,vW);
@@ -262,7 +263,9 @@ float d=distance(uCam,vW);
  else if(vM==20){float t=0.;int w=int(ax+.5);vec2 c=vec2(float(w&7),9.-float(w>>3)),q=clamp(vU,.02,.98);t=textureGrad(uTxt,(c+q)/vec2(8.,10.),g1/vec2(8.,10.),g2/vec2(8.,10.)).r;t=smoothstep(.35,.62,t);
   float wr=smoothstep(.62,.80,vnoise(vU*vec2(9.,14.)+sd*30.));bool gd=sd>.5;if(t<.25)discard;alb=mix(m.alb*vC,gd?vec3(.80,.60,.24):vec3(.07,.06,.055),t*(1.-.55*wr));rough=mix(rough,gd?.42:.75,t);met=gd?t*.6*(1.-wr):0.;}
  else if(vM==21){alb=vC*.92;rough=.22+.2*n1;n=N;if(vC.b<.2&&vC.g>vC.b*2.&&vC.r<vC.g*1.45&&vC.r>vC.g*1.2){float w=vnoise(vW.xz*3.1+vW.y*4.7);met=.72;alb=vC*mix(1.75,1.25,w);rough=.24+.22*w;}}   // 鎏金：認顏色，亮面會映天光
- else if(vM==22){alb=vC*mix(m.alb/XM_MEAN[SOIL].rgb,vec3(1.),.35)*.6;}
+ else if(vM==22){vec3 q=m.alb/XM_MEAN[SOIL].rgb;alb=vC*mix(q,vec3(1.),.35)*.6;
+  if(ax>99.5){float w=clamp((ax-100.)*.01,0.,1.),f=w*(1.-smoothstep(9.,24.,d)),s=vnoise(vec2(vW.x*2.1+n1*1.3,vW.z*.42)),v=vnoise(vW.xz*3.7);q=mix(min(q,vec3(1.35)),vec3(1.),.35+.45*w);alb=vC*q*.6*(1.+w*((s-.5)*.34+(v-.5)*.20));   // aux 100…200：獸群踩過的土，200 踩得最爛；石子埋掉、一道一道的拖痕、近看是蹄印
+   if(f>0.){float kp=smoothstep(.30,.72,vnoise(vW.xz*.33+5.))*.86;vec3 h=hoof(vW.xz,.47,kp),h2=hoof(vW.zx*vec2(1.,-1.)+3.1,.63,kp*.7);h.xy+=vec2(-h2.y,h2.x);h.z=max(h.z,h2.z);n=normalize(n+vec3(-h.x,0.,-h.y)*.62*f);alb*=1.-.26*f*h.z;ao*=1.-.35*f*h.z;}rough=mix(rough,1.,w*.6);}}
  if(vM==24){                                                   // lattice drawn in the shader (mid distance); ax = pattern, close up it is real joinery
   float a=px*.7;vec2 q=vU;float b=0.;if(ax<.5)b=max(bar(fract(q.x/.115)-.5,.13,a/.115),bar(fract(q.y/.62)-.5,.035,a/.62));else if(ax<1.5)b=max(bar(fract(q.x/.15)-.5,.12,a/.15),bar(fract(q.y/.15)-.5,.12,a/.15));else{vec2 r=vec2(q.x+q.y,q.x-q.y)/.21;b=max(bar(fract(r.x)-.5,.09,a/.21),bar(fract(r.y)-.5,.09,a/.21));}
   float cov=ax<.5?.30:ax<1.5?.42:.33;b=mix(b,cov,smoothstep(.03,.09,px));vec3 pa=vec3(.70,.64,.51)*.64;alb=mix(pa,alb,b);ao*=mix(.80,1.,b);glow=vX.y*WG*(1.-b);rough=mix(.9,rough,b);}
