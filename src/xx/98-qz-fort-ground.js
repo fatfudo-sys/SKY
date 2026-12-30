@@ -59,6 +59,9 @@
       { k: 'war', x: 1665, z: 0, side: 1, L: 21, W: 4.2, yaw: PI / 2 }, { k: 'skiff', x: 1645.5, z: 0, side: 1, L: 10, W: 2.4, yaw: PI / 2 },
       { k: 'tower', x: 1652, z: 0, side: -1, L: 27, W: 7, yaw: PI / 2 }, { k: 'war', x: 1624, z: 0, side: -1, L: 19, W: 4.2, yaw: PI / 2 }, { k: 'ferry', x: 1603.6, z: 0, side: -1, L: 9, W: 2.6, yaw: PI / 2 }
     ],
+    // 三台兩側的拋石機、兩岸山頭的烽火臺（人走得到，不是必經之路）；沙石路障 [x, z, 朝外]
+    trebs: [{ x: 1631.2, z: 66.6, yaw: 0 }, { x: 1660.8, z: 66.6, yaw: 0 }], beacons: [{ x: 1696, z: 203 }, { x: 1612, z: 44 }],
+    stakes: [[1603.2, 158.6, -PI / 2], [1603.2, 162.8, -PI / 2], [1604, 173.6, -PI / 2], [1587.6, 84.6, -PI / 2], [1587.6, 89, -PI / 2], [1587.6, 93.4, -PI / 2], [1583.6, 86.8, -PI / 2], [1583.6, 91.2, -PI / 2]],
     bows: [], posts: {}, landing: [{ x: 1630, z: 151, bank: 'S' }, { x: 1651.5, z: 146.6, bank: 'S', big: 1 }, { x: 1676.5, z: 145, bank: 'S' }, { x: 1610.5, z: 121.6, bank: 'N', big: 1 }, { x: 1634.4, z: 121.4, bank: 'N' }, { x: 1674, z: 118, bank: 'N' }],
     foot: [{ x: 1603.6, z: 168, bank: 'S' }, { x: 1632, z: 192, bank: 'S' }, { x: 1654.5, z: 193, bank: 'S' }, { x: 1587.5, z: 102, bank: 'N' }, { x: 1587, z: 116, bank: 'N', via: [1589.6, 106.6] }, { x: 1589, z: 122, bank: 'N', via: [1602.6, 118.6] }]
   };
@@ -113,6 +116,8 @@
       for (const A of [QTREES, QROCKS]) for (const t of A) if (inR(t)) old.set(t, hq(t.x, t.z));
       for (let j = Math.ceil((late.z0 + LH) / 2); j <= (late.z1 + LH) / 2; j++) for (let i = 0; i <= (late.x1 + LH) / 2; i++) { const u = -LH + i * 2, v = -LH + j * 2, k = j * GN + i, x = 1200 - u, z = 300 + v; if (deck && deck.has(k)) continue; Hq[k] = height(x, z, Hq[k]); }
       for (const A of [QTREES, QROCKS]) for (let i = A.length - 1; i >= 0; i--) { const t = A[i], h = old.get(t); if (h === undefined) continue; const x = 1200 - t.x, z = 300 + t.z, h1 = hq(t.x, t.z); if (near(x, z) < (A === QTREES ? 6 : 2.5) || Math.abs(h1 - h) > 3 || x > 1684 && z > 100 && z < 162) A.splice(i, 1); else t.y += h1 - h; }
+      // 南寨背後的山坡：一片松林（自己的雜湊，不動場景的亂數）
+      { let n = 0; const put = []; for (let i = 0; i < 420 && n < 72; i++) { const x = 1663 + h2(i, 11) * 45, z = 190 + h2(i, 23) * 100; if (near(x, z) < 7 || L.beacons.some(b => hyp(b.x - x, b.z - z) < 9 || x < b.x && x > b.x - 30 && Math.abs(z - b.z) < 7) || vn(x * .07 + 3, z * .07) < .38 || put.some(p => hyp(p[0] - x, p[1] - z) < 3.6)) continue; const u = 1200 - x, v = z - 300, y = hq(u, v); if (y < 5 || QTREES.some(t => hyp(t.x - u, t.z - v) < 5)) continue; put.push([x, z]); QTREES.push({ x: u, z: v, y: y - .3, s: 1.05 + h2(i, 37) * .75, seed: h2(i, 41), rot: h2(i, 43) * 6.283, type: 2 }); n++; } }
       if (G.drop) G.drop((u, v) => u < late.x1 && near(1200 - u, 300 + v) < 1.5);
       for (let x = 1588; x < 1704; x++) for (let z = 56; z < 190; z++) if (near(x, z) < .5) OCC.add(occKey(1200 - x, 300 + z - 600));
     },

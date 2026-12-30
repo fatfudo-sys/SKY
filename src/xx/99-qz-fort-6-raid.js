@@ -371,6 +371,12 @@ function bows(dt) {
     const n = k === 'fire' ? 3 : 1, tip = k === 'big' ? 3 : k === 'bow' ? 2.2 : 1.4; for (let j = 0; j < n; j++) { const go = () => { if (!R) return; b.shot = XX.time; if (!e.alive) return; const a = { x: b.x + sin(cy) * tip, y: y - tip * sin(b.dip || 0) + .2, z: b.z + cos(cy) * tip }; snd('bow', 1.1, a); fx('glow', { x: a.x, y: a.y, z: a.z, r: .8, style: 1, element: k === 'fire' ? 'lightning' : 'physical', dur: .15, a: .7 }); shoot(a, e, { el: k === 'fire' ? 'fire' : 'metal', v: 64, r: k === 'fire' ? 1.2 : 2.1, arc: .035, w: .3, hit: o => { hurt(o, k === 'fire' ? .06 : .13, { el: k === 'fire' ? 'fire' : 'metal', f: a, kb: 3, big: k !== 'fire' }); if (k === 'fire') burst(o.x, mid(o), o.z, 1.5, 'fire', .6); } }); }; if (j) later(j * .16, go); else go(); }
   }
 }
+// ---- 三台的拋石機：先打大妖，不然打擠在一起的；火彈越過寨牆落下，砸一圈（給寨子氣勢，傷害只算一架弩的份） ----
+function trebs(dt) {
+  const T = XX.qzFortL && XX.qzFortL.trebs; if (!T || R.st !== 'wave') return; if (!R.tb) R.tb = T.map((t, i) => ({ t, c: 4 + i * 5 }));
+  for (const q of R.tb) { if ((q.c -= dt) > 0) continue; const t = q.t; let b = null, bs = -1e9; for (const e of R.mobs) { if (!e.alive || e.T.guest.out) continue; const d = hypot(e.x - t.x, e.z - t.z); if (d < 26 || d > 130) continue; const s = (e.boss ? 9 : 0) + foes(e.x, e.z, 5).length * 2 - d * .02 + rnd() * 2; if (s > bs) { bs = s; b = e; } } if (!b) { q.c = 2; continue; }
+    q.c = 8.5 + rnd() * 3; t.shot = XX.time; snd('ring', .7, t); later(.42, () => { if (!R || !b.alive) return; const a = { x: t.x, y: -175 + 11 + 11.2, z: t.z + .8 }; snd('bow', 1.3, a); fx('glow', { x: a.x, y: a.y, z: a.z, r: 1.6, style: 1, element: 'fire', dur: .3, a: .8 }); const d = hypot(b.x - a.x, b.z - a.z), T = clamp(d / 30, .9, 2.6), hit = o => { t.fly = null; if (!R || !o.alive) return; burst(o.x, o.y + .6, o.z, 4, 'fire', .9); fx('ring', { x: o.x, z: o.z, y: o.y + .15, r: 5, element: 'fire', dur: .6, a: .9 }); drops(o.x, o.y, o.z, 14, 7, 1.6, [.5, .45, .4], .12); if (WY(o.x, o.z) > o.y - .6) splash(o.x, o.z, 1.6); snd('boom', .9, o); shake(o.x, o.z, .3); hurt(o, .1, { el: 'fire', f: a, big: 1 }); aoe(o.x, o.z, 4.4, .08, { el: 'fire' }, o.y); }; t.fly = { a, e: b, t0: XX.time, T, arc: d * .22 }; later(T, () => hit(b)); }); }
+}
 /** 號角一響，沒人守的弩由同一岸的兵卒補上 */
 function crews() {
   const B = L().bows; for (const b of B) b.crew = null; const free = b => !b.crew, near = f => B.filter(free).sort((p, q) => hypot(p.x - f.x, p.z - f.z) - hypot(q.x - f.x, q.z - f.z))[0], set = (f, b) => { if (b) { b.crew = f; f.gun = b; } };
@@ -417,7 +423,7 @@ function raidTick(dt) {
   if (R.st === 'end') { if (R.t > 9) RAID.stop('win'); return; }
   R.wt += dt; const L_ = CFG.long[R.wave - 1]; if (!R.long && R.wt > L_) R.long = true; R.pow = (1 + max(0, R.wt - L_) * .05) * (XX.time - (R.lastP || -99) < 8 ? CFG.cheer : 1); let n = 0; for (let i = R.mobs.length - 1; i >= 0; i--) { const e = R.mobs[i]; if (!e.alive) { R.mobs.splice(i, 1); continue; } n++; mobTick(e, dt); }
   if (R.q.length && (R.qt -= dt) <= 0 && n < (CFG.max[QN()] || 12)) { const k = R.q.shift(); R.qt = BIG[k] ? 2.4 : .55 + rnd() * .8; const e = spawn(k, !!BIG[k]); if (BIG[k] && e) { const T = BIG[k]; ui('banner', T.banner[0], T.banner[1]); snd('roar', 1.4); snd('horn', .8); later(2.4, () => { const f = F.get(T.say[1]); if (f && R) F.say(f, T.say[0].replace(/[「」]/g, ''), '#ffe9b8'); }); } }
-  for (const f of F.list) f.eng = max(0, (f.eng || 0) - dt * .7); bows(dt); rescue();
+  for (const f of F.list) f.eng = max(0, (f.eng || 0) - dt * .7); bows(dt); trebs(dt); rescue();
   if (!R.q.length && !n) { if (R.wave < 3) { if ((R.rest = (R.rest || 0) + dt) > 2.6) { R.rest = 0; wave(R.wave + 1); } } else win(); }
 }
 function win() {
