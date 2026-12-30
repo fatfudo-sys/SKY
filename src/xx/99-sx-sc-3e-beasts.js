@@ -21,23 +21,23 @@ function wolfDrive(e, dt, f, kb) {
 }
 let turnT = 0; function pack(dt) { if ((turnT -= dt) > 0) return; turnT = .28; let n = 0, best = null, bw = -1; for (const e of XX.enemies) { if (e.type !== 'sc_wolf' || !e.alive || !e.aggro) continue; if (e.scTurn > 0) n++; else { e.scWait = (e.scWait || 0) + turnT; if (e.scWait > bw) { bw = e.scWait; best = e; } } } if (best && n < TU.pair) { best.scTurn = 3.2; best.scWait = -1.5 * rnd(); best.cdG = min(best.cdG || 0, now()); } }
 T0.sc_wolf = as({}, T0.huilang, DIE, { id: 'sc_wolf', name: '灰鬃狼', hp: .85, speed: 7.0, r: .5, h: 1.15, reach: 2.0, stride: 3.2, model: 'scWolf', elite: false, pack: 0, drive: wolfDrive, attacks: [
-  { id: 'bite', anim: 'bite', shape: 'cone', min: 0, max: 2.6, cd: 2.0, wind: .55, act: .16, rec: .55, mult: .85, r: 2.8, angle: 100, lunge: 1.3 },
+  { id: 'bite', anim: 'bite', shape: 'cone', min: 0, max: 2.6, cd: 2.0, wind: .55, act: .16, rec: .55, mult: .85, r: 2.8, angle: 100, lunge: 1.3, w8: 2.4 },
   { id: 'pounce', anim: 'leap', shape: 'leap', min: 3.0, max: 9, cd: 3.2, wind: .95, act: .20, rec: .85, mult: 1.1, r: 1.9, w8: 2 }] });
 // ---- 山豕：直直地衝。停下來的地方如果是石頭，暈 ----
 const stunned = (e, dt) => { if (!(e.scStun > 0)) { return false; } e.scStun -= dt; e.fl = .28 + .1 * sin(now() * 9); e.cdG = now() + .5; if (e.scStun <= 0) e.fl = 0; return true; };
 T0.sc_boar = as({}, T0.yezhu, DIE, { id: 'sc_boar', name: '鐵脊山豕', hp: 1.5, atk: 1.15, def: 1.3, speed: 4.4, r: .72, h: 1.25, reach: 2.2, stride: 2.8, model: 'scBoar', elite: false, pack: 0, drive: (e, dt) => stunned(e, dt), attacks: [
   { id: 'charge', anim: 'dash', shape: 'dash', min: 3, max: 15, cd: 5.2, wind: 1.1, act: .62, rec: .7, mult: 1.35, len: 13, w: 1.9, kb: 6, w8: 2.4 },
-  { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 2.6, cd: 2.6, wind: .65, act: .18, rec: .6, mult: .95, r: 2.9, angle: 90, kb: 2.5, lunge: 1 }] });
+  { id: 'gore', anim: 'bite', shape: 'cone', min: 0, max: 2.6, cd: 2.6, wind: .65, act: .18, rec: .6, mult: .95, r: 2.9, angle: 90, kb: 2.5, lunge: 1, w8: 2.4 }] });
 function boarTick(e, dt) { const a = e.cur, st = e.state; if (a && a.id === 'charge') { if (st === 'windup') { if (e.scP !== 1) { e.scP = 1; X.sfx('squeal', e.x, e.z); } if (rnd() < dt * 16) B.dust(e.x - sin(e.yaw) * .7, e.y, e.z - cos(e.yaw) * .7, .3, 2, DUST); } else if (st === 'strike') { if (e.scP !== 2) { e.scP = 2; X.sfx('hooves', e.x, e.z, .6); } if (rnd() < dt * 34) B.dust(e.x, e.y, e.z, .5, 3, DUST); } else if (st === 'recover' && e.scP === 2) { e.scP = 3; const L = hyp(e.ax - e.sx, e.az - e.sz), ux = sin(e.ayaw), uz = cos(e.ayaw), wall = [1.2, 2.0, 2.8].some(k => !free(e.x + ux * k, e.z + uz * k)); if (wall && L < a.len * e.sc - 1) { e.scStun = TU.dizzy; X.float(e, '撞暈了', '#ffe2a4', 1.1); X.sfx('stone', e.x, e.z, .8); X.shake(.25, e.x, e.z); B.dust(e.x + ux, e.y + .4, e.z + uz, .6, 10, DUST); X.count('boarStun'); X.hint('boar', '山豕只會直衝。站到大石前面再讓開，牠會撞暈自己。'); } } } else e.scP = 0; if (e.scStun > 0) stars(e, dt); }
 const DUST = [.56, .47, .36]; X.DUST = DUST;
 const stars = X.stars = (e, dt) => { if (rnd() < dt * 12) { const a = now() * 5 + rnd() * .6; B.part(e.x + sin(e.yaw) * e.r + cos(a) * e.r * .8, e.y + e.h * 1.08, e.z + cos(e.yaw) * e.r + sin(a) * e.r * .8, cos(a + 1.6) * 1.4, .1, sin(a + 1.6) * 1.4, [1, .86, .42], .055, .5, 5); } };
 // ---- 猿：牆上翻上來的也是牠 ----
 T0.sc_ape = as({}, T0.huilang, DIE, { id: 'sc_ape', name: '裂岩猿', element: 'earth', hp: 1.35, atk: 1.1, def: 1.2, speed: 5.0, r: .6, h: 1.75, reach: 2.2, stride: 2.4, model: 'scApe', elite: false, pack: 0, drive: (e, dt) => { if (e.scHop > 0) return true; return stunned(e, dt); }, attacks: [
   { id: 'cuff', anim: 'sweep', shape: 'cone', min: 0, max: 2.8, cd: 2.1, wind: .6, act: .18, rec: .55, mult: .9, r: 3.1, angle: 120, lunge: .8, w8: 1.3 },
-  { id: 'smash', anim: 'slam', shape: 'circle', at: 'self', min: 0, max: 3, cd: 6, wind: .95, act: .2, rec: .8, mult: 1.2, r: 3.0, kb: 4, shake: .2 },
-  { id: 'spring', anim: 'leap', shape: 'leap', min: 4, max: 9, cd: 6.5, wind: 1.0, act: .2, rec: .8, mult: 1.1, r: 2.1 }] });
+  { id: 'smash', anim: 'slam', shape: 'circle', at: 'self', min: 0, max: 3, cd: 6, wind: .95, act: .2, rec: .8, mult: 1.2, r: 3.0, kb: 4, shake: .2, w8: 2.4 },
+  { id: 'spring', anim: 'leap', shape: 'leap', min: 4, max: 9, cd: 6.5, wind: 1.0, act: .2, rec: .8, mult: 1.1, r: 2.1, w8: 2.4 }] });
 // ---- 鐵羽鷂：一直在天上繞；圈亮起來 1.3 秒後落下來，在地上停一下 ----
-T0.sc_hawk = as({}, T0.huilang, { id: 'sc_hawk', name: '鐵羽鷂', element: 'metal', hp: .6, atk: .95, def: .8, speed: 8, r: .5, h: 1.0, reach: 2, stride: 1.6, model: 'scHawk', elite: false, pack: 0, dieT: 3.0, dieDis: .62, noKnock: true, attacks: [{ id: 'dive', anim: 'dash', shape: 'none', min: 0, max: 60, cd: 1, wind: 1.3, act: .3, rec: .6, mult: 1 }], drive: () => true });
+T0.sc_hawk = as({}, T0.huilang, { id: 'sc_hawk', name: '鐵羽鷂', element: 'metal', hp: .6, atk: .95, def: .8, speed: 8, r: .5, h: 1.0, reach: 2, stride: 1.6, model: 'scHawk', elite: false, pack: 0, dieT: 3.0, dieDis: .62, noKnock: true, attacks: [{ id: 'dive', anim: 'dash', shape: 'none', min: 0, max: 60, cd: 1, wind: 1.3, act: .3, rec: .6, mult: 1, w8: 2.4 }], drive: () => true });
 function hawkTick(e, dt) {
   const H = e.scH || (e.scH = { m: 'fly', t: 1.6 + rnd() * 2.4, a: rnd() * TAU, s: rnd() < .5 ? 1 : -1, h: 0 }), f = P; H.t -= dt; const home = e.aggro;
   if (H.m === 'fly') { H.h = min(TU.hawkUp, H.h + dt * 5); H.a += H.s * dt * .95 * (e.speedMul || 1); const R = 7 + sin(now() * .6 + e.seed * 9) * 1.4, cx = home ? f.x : e.hx, cz = home ? f.z : e.hz, x = cx + sin(H.a) * R, z = cz + cos(H.a) * R, ox = e.x, oz = e.z, k = min(1, dt * 1.7); let nx = lerp(e.x, x, k), nz = lerp(e.z, z, k); if (!free(nx, nz) && free(ox, oz)) { H.s = -H.s; nx = ox; nz = oz; } X.place(e, nx, nz); if (hyp(nx - ox, nz - oz) > .002) X.turn(e, Math.atan2(nx - ox, nz - oz), dt, 5); e.mvT = 1; e.lift = H.h + .3 * sin(now() * 2 + e.seed * 8);
@@ -49,7 +49,7 @@ const mime = X.mime = (e, ak, pull, hit) => { const m = e.mime || (e.mime = {});
 // ---- 鼓手 ----
 T0.sc_drummer = as({}, T0.huilang, DIE, HUM, { id: 'sc_drummer', name: '鼓手', element: 'earth', hp: 1.15, atk: 1.05, def: 1.1, speed: 4.6, r: .46, h: 1.85, reach: 2.1, stride: 2.1, model: 'scDrummer', elite: false, pack: 0, drive: drumDrive, attacks: [
   { id: 'club', anim: 'sweep', shape: 'cone', min: 0, max: 2.6, cd: 2.0, wind: .6, act: .18, rec: .55, mult: .95, r: 2.9, angle: 110, lunge: .8, w8: 1.4 },
-  { id: 'both', anim: 'slam', shape: 'circle', at: 'self', min: 0, max: 2.6, cd: 6, wind: .95, act: .2, rec: .8, mult: 1.2, r: 2.7, kb: 4 }] });
+  { id: 'both', anim: 'slam', shape: 'circle', at: 'self', min: 0, max: 2.6, cd: 6, wind: .95, act: .2, rec: .8, mult: 1.2, r: 2.7, kb: 4, w8: 2.4 }] });
 /** 站到鼓面前一左一右；主角走近七公尺、或挨了打，才轉過來 */
 function drumDrive(e, dt, f, kb) {
   if (stunned(e, dt)) return true; const D = X.drumOf && X.drumOf(e); if (!D || !D.up) { e.mime = null; return false; } const hurt = e.hp < e.hpMax * .98 && now() - (e.hitT || -9) < 7, d = hyp(f.x - e.x, f.z - e.z); if (d < 5.2 || hurt && d < 14) { if (e.mime) e.mime = null; return false; } if (kb) return false;
