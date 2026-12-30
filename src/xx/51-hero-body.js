@@ -114,15 +114,17 @@ async function start() {
   } catch (e) { fail(e, 'create'); } finally { woke(); }
 }
 // 已經在場上之後的暖機（新衣、新兵器、新的一副身體）：排隊，一次一件；done 之後才露面，第一次畫就不會停頓
-const queue = []; let onGen = null, genG = false;
+const queue = []; let onGen = null, genG = false, genRoot = null;
 function warmUp(root, g) { return new Promise(done => { if (dead) done([]); else queue.push({ root, done, g }); }); }
 /** 換裝時新衣露面之前：暖機，有身體用的程式不能用就丟例外，舊衣留著 */
 const dress = async root => { const x = broken(await warmUp(root), av); if (x && !dead) throw x; };
+/** 這一副要丟了：排著的、正在做的暖機都取消（不然會把丟掉的模型又送上顯示卡） */
+function unwarm(root) { for (let i = queue.length; i--;) if (queue[i].root === root) queue.splice(i, 1)[0].done([]); if (onGen && genRoot === root) { const f = onGen; onGen = null; gen = null; genRoot = null; f([]); } }
 let steps = 0, gpuT0 = 0, frT = 0, frMs = 16;
 function allow(g) { if (g && XX.state === 'play') return Math.max(HERO.guests.budget, Math.min(90, frMs * .15)); const t = XX.state === 'title' || XX.state === 'menu' || !HERO.ready && XX.state !== 'play'; return Math.max(t ? CFG.budgetTitle : CFG.budget, Math.min(t ? 400 : 150, frMs * (t ? CFG.shareTitle : CFG.share))); }
 function pump() {                       // 每一幀做幾步暖機
   const nw = now(); if (frT) frMs += (Math.min(nw - frT, 2000) - frMs) * .3; frT = nw;
-  if (!gen && !dead && queue.length) { const q = queue.shift(); gen = R.warm(q.root); onGen = q.done; genG = q.g; }
+  if (!gen && !dead && queue.length) { const q = queue.shift(); gen = R.warm(q.root); onGen = q.done; genG = q.g; genRoot = q.root; }
   if (!gen || dead) return;
   const t0 = now(), max = allow(onGen && genG);
   try {
@@ -622,7 +624,9 @@ const GS = HERO.guests = { hero: () => av, list: [], tmp: [], budget: 3, busy: f
     try { a = await make(clean(o.look), o.level || 'low', { guest: true, weapon: o.weapon || null, keepDetail: true, stopIf: off, progress: o.progress }); } catch (e) { if (e !== STOP) throw e; return null; } finally { LY.setSlice(f0); GS.busy = false; }
     const g = { av: a, scene: new LY.GX.Scene(), x: 0, y: 0, z: 0, on: false, k: 1, amb: null, flash: null, vis: true, studio: false, draws: {}, tris: {}, ms: Math.round(now() - t0), frames: FRAME_N - n0, height: a.fairy.rig.form ? a.fairy.rig.form.H : 1.69 }; g.scene.add(a.object); GS.list.push(g); try { await rehearse(g); } catch (e) { XX.logErr('heroBody.rehearse', e); } g.ms = Math.round(now() - t0); g.frames = FRAME_N - n0; return g;
   }),
-  drop(g) { const i = GS.list.indexOf(g); if (i >= 0) GS.list.splice(i, 1); g.on = false; try { g.av.dispose(); } catch (e) { XX.logErr('heroBody.guestDrop', e); } },
+  drop(g) { const i = GS.list.indexOf(g); if (i >= 0) GS.list.splice(i, 1); g.on = false; unwarm(g.av.object); try { g.av.dispose(); } catch (e) { XX.logErr('heroBody.guestDrop', e); } },
+  /** 只換兵器：照這一副自己的精細度做，不跟著主角的 */
+  equip: (g, w, level) => serial(async () => { if (dead || GS.list.indexOf(g) < 0) return; const f0 = HERO.level; LY.setDetail(level || 'low'); let p; try { p = g.av.equip(w); } finally { LY.setDetail(f0); } await p; if (GS.list.indexOf(g) >= 0) await GS.refresh(g); }),
   /** 換了兵器、衣服之後：描邊歸層、暖機 */
   refresh(g) { tagOf(g.av); return warmUp(g.av.object, true); },
   get lib() { return LY; }
