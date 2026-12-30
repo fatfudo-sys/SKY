@@ -4,7 +4,7 @@
 const XX = window.XX, MD = XX && XX.modi, SC = XX && XX.shouchao, U = SC && SC.guard, H = SC && SC.herd, W = XX && XX.wangu, K = XX && XX.qzKit; if (!U || !H || !SC.gate || !SC.bow || !K) return;
 const { clamp } = U.math, rnd = Math.random, PI = Math.PI, sin = Math.sin, cos = Math.cos, on = U.on, P = S.player, ES = XX.enemySys, WZ = SC.WZ, TOP = SC.TOP, G = SC.gate, B = SC.bow, M = K.M;
 const T = {
-  name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 310, 225], dif: [1, 1.25, 1.5], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
+  name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 310, 225], dif: [1, 1.25, 1.4], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
   first: 15, gap: 20, again: 8, warn: 1.6, live: 6, liveLow: 5, hpK: { sc_ape: .45, sc_hawk: .5 }, trial: 5, bias: .64, away: 4
 };
 const V = SC.waves = { tune: T, ph: '', w: 0, t: 0, sent: 0, k: 0, ev: [], apes: 0, hawks: 0, q: [], away: 0, stat: { up: 0, hawk: 0, redo: 0 } }; const dif = () => clamp(MD.run.dif | 0, 0, 2), low = () => typeof qName === 'string' && qName === 'low';
@@ -15,8 +15,8 @@ V.plan = (w, d) => {
   const L = [], put = (t, kind, n, o) => L.push(Object.assign({ t, kind, n }, o)); if (w === 0) { put(.2, 'deer', 5, { x: 0, w: 5, z0: 78, sp: 6.2 }); put(5, 'deer', 5, { x: -12, w: 5, z0: 88, sp: 6.4 }); put(10, 'deer', 5, { x: 12, w: 5, z0: 88, sp: 6.4 }); return L; }
   // 一陣一陣來：每一陣前頭一大群、後頭隔幾秒跟著一小群，中間留一口氣
   const N = Math.round(T.n[w] * T.dif[d]), sec = T.sec[w], m = w === 1 ? 6 : 7, end = sec - 22; let left = N;
-  for (let i = 0; i < m; i++) { const u = i / (m - 1), n = i === m - 1 ? left : Math.min(left, Math.round(N / m * (.78 + .44 * u))), a = Math.round(n * .62), t = .4 + end * Math.pow(u, .95), S3 = w === 1 ? [['deer', 'deer'], ['wolf', 'deer'], ['deer', 'wolf'], ['wolf', 'wolf'], ['deer', 'wolf'], ['wolf', 'wolf']][i] : w === 2 ? [['wolf', 'deer'], ['boar', 'wolf'], ['wolf', 'wolf'], ['boar', 'wolf'], ['wolf', 'boar'], ['wolf', 'wolf'], ['boar', 'wolf']][i] : [['boar', 'wolf'], ['boar', 'boar'], ['wolf', 'boar'], ['boar', 'boar'], ['boar', 'wolf'], ['boar', 'boar'], ['boar', 'boar']][i]; left -= n; put(t, S3[0], a, w === 3 && S3[0] === 'boar' ? { w: 8, dense: 1.3 } : {}); put(t + 3.6, S3[1], n - a, {}); }
-  if (T.ape[w]) { const A = T.ape[w] + T.more[d], g = w === 2 ? 4 : 2, c = Math.max(1, Math.round(A / 3.4)); let a = A; for (let i = 0; i < Math.max(g, c); i++) { const n = i === Math.max(g, c) - 1 ? a : Math.min(a, Math.ceil(A / Math.max(g, c))); if (n <= 0) break; a -= n; const k = Math.max(1, Math.round(n / 3)); put(w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38, 'ape', n - k, { side: i & 1 }); put((w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38) + 13, 'leap', k, { side: i & 1 }); } }
+  for (let i = 0; i < m; i++) { const u = i / (m - 1), n = i === m - 1 ? left : Math.min(left, Math.round(N / m * (.78 + .44 * u))), a = Math.round(n * .62), t = .4 + end * Math.pow(u, .95), S3 = w === 1 ? [['deer', 'deer'], ['wolf', 'deer'], ['deer', 'wolf'], ['wolf', 'wolf'], ['deer', 'wolf'], ['wolf', 'wolf']][i] : w === 2 ? [['wolf', 'deer'], ['boar', 'wolf'], ['wolf', 'wolf'], ['boar', 'wolf'], ['wolf', 'boar'], ['wolf', 'wolf'], ['boar', 'wolf']][i] : [['boar', 'wolf'], ['wolf', 'boar'], ['boar', 'deer'], ['boar', 'wolf'], ['wolf', 'boar'], ['boar', 'wolf'], ['boar', 'boar']][i]; left -= n; put(t, S3[0], a, w === 3 && S3[0] === 'boar' ? { w: 8, dense: 1.3 } : {}); put(t + 3.6, S3[1], n - a, {}); }
+  if (T.ape[w]) { const A = T.ape[w] + (w === 2 ? T.more[d] : 0), g = w === 2 ? 4 : 2, c = Math.max(1, Math.round(A / 3.4)); let a = A; for (let i = 0; i < Math.max(g, c); i++) { const n = i === Math.max(g, c) - 1 ? a : Math.min(a, Math.ceil(A / Math.max(g, c))); if (n <= 0) break; a -= n; const k = Math.max(1, Math.round(n / 3)); put(w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38, 'ape', n - k, { side: i & 1 }); put((w === 2 ? 6 + i * (sec - 40) / Math.max(1, Math.max(g, c) - 1) : 24 + i * 38) + 13, 'leap', k, { side: i & 1 }); } }
   if (T.hawk[w]) for (let i = 0; i < T.hawk[w] / 3; i++) put(14 + i * 29, 'hawk', 3, {});
   return L.sort((a, b) => a.t - b.t); };
 // 沒有人顧的那一邊，獸來得多
@@ -54,7 +54,7 @@ function begin() {
   if (V.w === 1) SC.say('韓鎮', '「射在牠們前頭，牠們自己會撞上來。\n箭頭是布，傷不著。」'); if (V.w === 2) SC.say('石破天', '「猿從兩邊的缺口上來。\n聽見爪聲就放下弩！」'); if (V.w === 3) SC.say('韓鎮', '「這一批直直撞門！\n城樓外頭的滾石，等牠們擠滿了再推。」');
 }
 function passed() {
-  const w = V.w; H.leave(2.2); G.on = false; if (w > 0) G.heal(G.tune.back); V.w = w + 1; SC.rock.stock(); save(); XX.emit('scWave', w, 'off');
+  const w = V.w; H.leave(2.2); G.on = false; if (w > 0) G.heal(G.tune.back); V.w = w + 1; G.brace = 0; SC.rock.stock(); save(); XX.emit('scWave', w, 'off');
   if (w === 0) SC.say('韓鎮', '「會用了。真的要來了。」'); if (w === 1) { SC.say('石破天', '「退了！都退了！」'); SC.say('虎嘯天', '「……跑第一個的那隻，不是兇。\n牠在怕。」'); } if (w === 2) { SC.say('韓鎮', '「喘口氣。牆頭的燈添過油了。」'); const q = MD.run.F.lamps.find(l => l.id === 'cp1'), a = q && (q.stand || q); if (a) { MD.run.cp = { id: 'cp1', x: a.x, z: a.z, y: a.y, yaw: a.yaw || 0 }; MD.note(); } } if (w === 3) SC.say('守軍', '「牠們……停下來了？」');
   ready(w === 0 ? T.first : T.gap); if (V.w < 4) SC.mood(SC.dusk(V.w), 20);
 }
@@ -63,11 +63,11 @@ function king() {
 }
 function finish() { V.ph = 'done'; V.w = 5; V.end = 0; V.bt = 0; H.freeze(false); H.leave(3); wipe(); save(); XX.emit('scWave', 4, 'off'); }
 /** 回到這一波的開頭：'gate' 閘被撞開、'dead' 倒下 */
-V.redo = why => { if (!on() || V.ph === 'done') return; V.stat.redo++; B.off('redo'); wipe(); H.stop(); U.shots.length = 0; SC.rock.stock(); const b = SC.bag(); if (why === 'gate') { b.gate = G.tune.keep; const L = MD.live; XX.teleport(L.x + 16.6, L.z - 18.6, 0); S.cam.yaw = 0; S.cam.pitch = -.12; if (XX.cam && XX.cam.snap) XX.cam.snap(); } b.wave = V.w; G.set(b.gate); MD.note(); ready(T.again); if (why === 'gate') SC.say('韓鎮', '「頂住了！再來一次。\n這回別讓牠們擠到門前。」'); };
+V.redo = why => { if (!on() || V.ph === 'done') return; V.stat.redo++; B.off('redo'); wipe(); H.stop(); U.shots.length = 0; SC.rock.stock(); const b = SC.bag(); if (why === 'gate') { b.gate = G.tune.keep; G.brace++; const L = MD.live; XX.teleport(L.x + 16.6, L.z - 18.6, 0); S.cam.yaw = 0; S.cam.pitch = -.12; if (XX.cam && XX.cam.snap) XX.cam.snap(); } b.wave = V.w; G.set(b.gate); MD.note(); ready(T.again); if (why === 'gate') SC.say('韓鎮', '「頂住了！又加了一根木頭。\n再來一次，別讓牠們擠到門前。」'); };
 V.go = () => { if (V.ph !== 'ready' || V.t < 1) return false; V.t = 1.1; U.sfx.horn(); return true; };      // 「準備好了」
 V.bar = () => { const n = T.name[V.w] || ''; if (V.ph === 'ready') return V.w >= 4 ? '谷裡忽然安靜了' : n + '　' + Math.ceil(V.t) + ' 秒後'; if (V.ph === 'on') return V.w === 0 ? '試弩　打中 ' + Math.min(T.trial, B.hits - V.hit0) + '／' + T.trial : V.over ? n + '　牆上還有 ' + (foes().length + V.q.length) : n + '　還有 ' + Math.max(0, Math.ceil(T.sec[V.w] - V.t)) + ' 秒' + (foes().length ? '　牆上 ' + foes().length : ''); return ''; };
 V.noBow = () => V.ph === 'king' || V.ph === 'done'; V.rocksOn = () => V.ph === 'on' && V.w > 0;
-V.start = w => { wipe(); H.stop(); V.w = w; B.off('skip'); SC.rock.stock(); save(); ready(.5); };      // 測試與示範用：直接到第幾波
+V.start = w => { wipe(); G.brace = 0; H.stop(); V.w = w; B.off('skip'); SC.rock.stock(); save(); ready(.5); };      // 測試與示範用：直接到第幾波
 
 let hoofT = 0;
 function sound(dt) { if ((hoofT -= dt) > 0 || !H.n || H.frozen) return; hoofT = .52; let k = 0; for (let i = 0; i < H.n; i += 2) if (H.A.v[i] > 2) k += clamp(1.2 - H.A.z[i] / 100, 0, 1); k = clamp(k / 26, 0, 1); if (k > .06) { U.sfx.hoof(k); if (k > .75 && U.onWall()) U.shake(.035); } }

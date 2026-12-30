@@ -5,22 +5,24 @@ const XX = window.XX, MD = XX && XX.modi, SC = XX && XX.shouchao, U = SC && SC.g
 const { clamp, lerp, sst, hyp } = U.math, rnd = Math.random, PI = Math.PI, sin = Math.sin, cos = Math.cos, on = U.on, WZ = SC.WZ, TOP = SC.TOP, M = K.M, KP = K.parts, TC = KP.TC, P = S.player;
 
 // ================= 關門 =================
-const T = { deer: .4, wolf: .4, ape: .4, boar: 1.5, dif: [1, 1.3, 1.6], away: 2.2, keep: 60, back: 25, help: 9, helpN: 4 };
-const G = SC.gate = { tune: T, hp: 100, hits: 0, broke: 0, on: false, jolt: 0, helped: 0 }; let cracks = [], helpT = 6, lastBoar = -9;
+const T = { deer: .4, wolf: .4, ape: .4, boar: 1.5, dif: [1, 1.3, 1.45], away: 2.2, cap: [2.4, 2.8, 3.2], room: 8,      /* 門就這麼寬：一秒最多吃得下多少，擠再多也輪流撞 */
+   keep: 60, back: 25, help: 7, helpN: 4 };
+// brace：這一波被撞開過幾次，每次多頂一根木頭，門就耐撞一成五（最多三根）
+const G = SC.gate = { tune: T, hp: 100, hits: 0, broke: 0, on: false, jolt: 0, helped: 0, room: T.room, brace: 0 }; let cracks = [], helpT = 6, lastBoar = -9;
 G.level = () => G.hp < 30 ? 2 : G.hp < 60 ? 1 : 0;
 G.show = () => { const n = G.level(); cracks.forEach((m, i) => { m.hide = n <= i; }); };
 G.set = v => { G.hp = clamp(v, 0, 100); G.show(); };
 G.heal = v => { G.set(G.hp + v); };
 /** 撞一下。kind 哪一種獸 */
 G.hit = (kind, n) => {
-  if (!on() || !G.on || U.veiled()) return; const big = kind === 'boar', v = (T[kind] || .4) * T.dif[clamp(MD.run.dif | 0, 0, 2)] * (U.away ? T.away : 1) * (n || 1), l0 = G.level(); G.hp = Math.max(0, G.hp - v); G.hits++; G.jolt = Math.max(G.jolt, big ? 1 : .4); const d = hyp(U.lx(), U.lz() + 14), k = clamp(1.25 - d / 48, .25, 1); U.sfx.ram(big, k); if (big && XX.time - lastBoar > .3) { lastBoar = XX.time; U.shake(.16 * k + .03); } else if (k > .7) U.shake(.05);
+  if (!on() || !G.on || U.veiled()) return; const big = kind === 'boar', v = (T[kind] || .4) * T.dif[clamp(MD.run.dif | 0, 0, 2)] * (U.away ? T.away : 1) * (1 - .15 * Math.min(3, G.brace)) * (n || 1), l0 = G.level(); const w = n ? v : Math.min(v, G.room); G.room -= w; G.hp = Math.max(0, G.hp - w); G.hits++; G.jolt = Math.max(G.jolt, big ? 1 : .4); const d = hyp(U.lx(), U.lz() + 14), k = clamp(1.25 - d / 48, .25, 1); U.sfx.ram(big, k); if (big && XX.time - lastBoar > .3) { lastBoar = XX.time; U.shake(.16 * k + .03); } else if (k > .7) U.shake(.05);
   if (U.lz() < -22 && d < 40) for (let i = 0; i < (big ? 3 : 1); i++) U.puff((rnd() - .5) * 5, .4 + rnd() * 5, WZ - 5.3, (rnd() - .5) * .8, -.3, -.9 - rnd(), .3, 1.6, 1.3, .5, 0);      // 門縫裡震出來的灰
   const l = G.level(); if (l > l0) { G.show(); U.sfx.crack(); U.shake(.42); XX.emit('scGate', l); SC.shout('韓鎮', l === 1 ? '「門板裂了一道！\n牆上的，往門前射！」' : '「頂木要斷了！滾石！\n把滾石推下去！」'); for (let i = 0; i < 12; i++) U.puff((rnd() - .5) * 7, rnd() * 5, -5.6 + rnd(), (rnd() - .5) * 2, .8 + rnd(), 1.5 + rnd() * 1.5, .6, 3, 2, .7, 0, 1); }
   if (G.hp <= 0) fall();
 };
 function fall() { G.on = false; G.broke++; XX.emit('scGate', 3); U.sfx.crack(); U.sfx.boom(); U.shake(.6); if (SC.bow.cur >= 0) SC.bow.off('gate'); U.veil('閘倒了一半', '韓鎮帶人用肩膀頂住，\n一步一步，又推了回去。', () => { if (SC.waves) SC.waves.redo('gate'); }, 2.4); }
-/** 門前擠滿了，門樓上的守軍會往下撒藥粉：每隔幾秒退幾隻。人不在牆上就沒有人指揮，不撒 */
-function help(dt) { if ((helpT -= dt) > 0) return; helpT = T.help * (.85 + rnd() * .3); if (!G.on || U.away || H.frozen || H.count().gate < 5) return; const n = H.hitDisc((rnd() - .5) * 3, -8.6, 2.6, { power: .7, max: T.helpN, dz: 1 }); G.helped += n; for (let i = 0; i < 7; i++) U.puff((rnd() - .5) * 5, 6 + rnd() * 3, -5.4, (rnd() - .5) * .6, -2.4, .5, .6, 2.6, 1.8, .7, 1); }
+/** 門前擠滿了，門樓上的守軍會往下撒藥粉：每隔幾秒退幾隻，擠得越多撒得越多。牆上有人在守（在弩後、或正在趕爬上來的）才顧得到，閒站著、不在牆上都不撒 */
+function help(dt) { if ((helpT -= dt) > 0) return; helpT = T.help * (.85 + rnd() * .3); const c = H.count().gate; if (!G.on || U.away || H.frozen || c < 5 || SC.bow.cur < 0 && !SC.waves.foes().length) return; const n = H.hitDisc((rnd() - .5) * 2, -8.6, c > 12 ? 4 : 2.6, { power: .7, max: T.helpN + (c > 8 ? (c - 8) * .4 | 0 : 0), dz: 1 }); G.helped += n; for (let i = 0; i < 7; i++) U.puff((rnd() - .5) * 5, 6 + rnd() * 3, -5.4, (rnd() - .5) * .6, -2.4, .5, .6, 2.6, 1.8, .7, 1); }
 
 // 門板上的裂：一道歪斜的黑縫、翹起來的木刺，縫裡透著外頭的火光
 const crack = (b, k) => {
@@ -36,9 +38,9 @@ R.stock = () => { let n = 0; for (const q of L4) { if (q.used) n++; q.used = fal
 function rest(q) { if (!q.m) return; const L = MD.live; q.m.hide = false; q.m.x = L.x + q.q.x; q.m.y = L.y + TOP + .82; q.m.z = L.z + q.q.z + .05; q.m.pit = 0; q.m.roll = 0; }
 R.push = i => { const q = L4[i]; if (!q || q.used || !on() || W.busy() || P.air) return false; const L = MD.live; return W.hold({ x: L.x + q.q.x, z: L.z + q.q.z, y: L.y + TOP + 1.7, sec: RK.hold, done() { R.go(i); } }); };
 R.go = i => { const q = L4[i]; if (!q || q.used) return false; q.used = true; q.t = 0; q.hit = 0; q.y = TOP + .82; q.vy = 3.4; q.z = q.q.z + .05; q.spin = 0; U.sfx.roll(); XX.emit('scRock', i); if (!SC.waves.foes().some(e => hyp(e.x - P.x, e.z - P.z) < 10) && XX.cam && !XX.cam.film) { peek.i = i; peek.t = 0; peek.k = 0; peek.x = P.x; peek.z = P.z; XX.cam.film = peek; } return true; };
-// 推下去的那一下，鏡頭探出牆頭往下看一眼；身邊有獸就不看，一走動就收回來
+// 推下去的那一下，鏡頭翻到牆外，回頭看一眼門前擠成什麼樣、石頭怎麼下去；身邊有獸就不看，一走動就收回來
 const peek = { pos: [0, 0, 0], look: [0, 0, 0], k: 0, i: -1, t: 0, x: 0, z: 0 };
-function peekTick(dt) { if (peek.i < 0) return; const q = L4[peek.i], L = MD.live, go = peek.t < 1.9 && hyp(P.x - peek.x, P.z - peek.z) < .5 && XX.cam.film === peek; peek.t += dt; peek.k = clamp(peek.k + (go ? dt / .38 : -dt / .4), 0, 1); const x = q.q.x; peek.pos[0] = L.x + x * 1.25; peek.pos[1] = L.y + TOP + 4.6; peek.pos[2] = L.z + q.q.z + 1.2; peek.look[0] = L.x + x * .6; peek.look[1] = L.y + 1; peek.look[2] = L.z + q.q.z + 6.5; if (!go && peek.k <= 0) { peek.i = -1; if (XX.cam.film === peek) XX.cam.film = null; } }
+function peekTick(dt) { if (peek.i < 0) return; const q = L4[peek.i], L = MD.live, go = peek.t < 2.3 && hyp(P.x - peek.x, P.z - peek.z) < .5 && XX.cam.film === peek; peek.t += dt; peek.k = clamp(peek.k + (go ? dt / .38 : -dt / .4), 0, 1); const x = q.q.x, sd = x < 0 ? -1 : 1; peek.pos[0] = L.x - sd * 6.5; peek.pos[1] = L.y + 5.2 + SC.valley(-sd * 6.5, 9); peek.pos[2] = L.z + 9; peek.look[0] = L.x + x * .25; peek.look[1] = L.y + 5.4 - 2.2 * sst(.7, 1.5, peek.t); peek.look[2] = L.z - 8; if (!go && peek.k <= 0) { peek.i = -1; if (XX.cam.film === peek) XX.cam.film = null; } }
 const steer = x => x * .42;      // 往門洞正中間收
 function rockTick(dt) {
   for (const q of L4) { if (q.t < 0) continue; q.t += dt; const m = q.m, L = MD.live; q.vy -= 15 * dt; q.y += q.vy * dt; const u = clamp(q.t / 1.7, 0, 1), vz = q.hit ? 3.2 / q.hit : 2.6; q.z += vz * dt; q.spin += dt * (q.hit ? 3.4 : 4.2); const g = .62; const x = lerp(q.q.x, steer(q.q.x), sst(0, 1, u));
@@ -56,7 +58,7 @@ SC.look.rock = SC.look.rock || ((b, lod) => { if (lod === 3) { b.mat(0); b.box(0
 const boulder = (b, q) => { b.mat(M.ROCK, [.80, .75, .68]).aux(0); b.lump(0, 0, 0, .70, .68, .68, 15, 11, .17, KP.rng(q.x * .03 + .5)); b.mat(M.CLOTH, [.72, .60, .42]); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI, c = (i + 1) / 12 * 2 * PI; b.beam([-.1, sin(a) * .70, cos(a) * .70], [-.1, sin(c) * .70, cos(c) * .70], .09, .05); } };
 MD.floor('shouchao', 1, {
   build(o) { cracks = [0, 1].map(i => o.mover({ x: 0, y: .02, z: WZ - 4.6 - .06, yaw: 0, r: 7, far: 60, solid: false, hide: true, build: b => (SC.look.crack || crack)(b, i) })); for (const q of L4) { q.m = o.mover({ x: q.q.x, y: TOP + .82, z: q.q.z + .05, yaw: 0, r: 1.4, far: 90, solid: false, build: b => (SC.look.boulder || boulder)(b, q.q) }); } },
-  enter() { G.set(SC.bag().gate); G.on = false; G.hits = G.broke = G.helped = 0; G.jolt = 0; R.n = 0; R.stock(); H.on.gate = (k, n) => G.hit(k, n); for (const q of L4) MD.act({ id: q.id, x: q.q.x, z: q.q.z, r: 2.3, prio: 1.2, label: '推下滾石', when: () => !q.used && SC.bow.cur < 0 && !W.busy() && U.onWall() && !U.veiled() && !!(SC.waves && SC.waves.rocksOn()), onInteract: () => { R.push(q.i); } }); },
+  enter() { G.set(SC.bag().gate); G.on = false; G.hits = G.broke = G.helped = G.brace = 0; G.jolt = 0; R.n = 0; R.stock(); H.on.gate = k => G.hit(k); for (const q of L4) MD.act({ id: q.id, x: q.q.x, z: q.q.z, r: 2.3, prio: 1.2, label: '推下滾石', when: () => !q.used && SC.bow.cur < 0 && !W.busy() && U.onWall() && !U.veiled() && !!(SC.waves && SC.waves.rocksOn()), onInteract: () => { R.push(q.i); } }); },
   leave() { peek.i = -1; if (XX.cam && XX.cam.film === peek) XX.cam.film = null; G.on = false; if (H.on.gate) H.on.gate = null; cracks = []; for (const q of L4) q.m = null; if (ui) { ui.className = ''; uk = ''; } },
-  tick(dt) { if (!on()) return; G.jolt = Math.max(0, G.jolt - dt * 4); help(dt); rockTick(dt); peekTick(dt); hud(dt); }
+  tick(dt) { if (!on()) return; G.room = Math.min(T.room, Math.max(0, G.room) + dt * T.cap[clamp(MD.run.dif | 0, 0, 2)] * (U.away ? T.away : 1)); G.jolt = Math.max(0, G.jolt - dt * 4); help(dt); rockTick(dt); peekTick(dt); hud(dt); }
 });
