@@ -14,7 +14,12 @@ const deckZ=z=>-0.3+5.6*(1-(z/ 18)*(z/ 18));
 const GEN={};
 // 一戶的夜：亮不亮、掛不掛燈籠、走哪一路燈（窗與店內 ck、簷下燈籠 cl）。pub = 街上的公燈，整夜不熄
 const kindOf=(R,sd)=>R.w>12?'wine':SHOP[(sd*977|0)%SHOP.length],isShop=R=>R.o.shop!==false&&!(R.o.wall&&R.wc[0]>R.wc[1]*1.4);
-const night=R=>{if(R.n)return R.n;const sd=P.hash(R.x,R.z),shop=isShop(R),k=shop?kindOf(R,sd):'',q=(sd*617)%1,lit=litOf(sd,shop),ck=shop?(k==='wine'||k==='tea'?3:q<.5?1:2):q<.4?4:q<.78?5:6;return R.n={lit:R.pub&&!lit?.7:lit,on:lit>0,hang:R.pub||shop&&(R.w>12||(sd*53)%1<.66),ck,cl:R.pub?0:ck};};
+// [cityshop] 一家店只有一個字號：直招、橫匾、酒旗都寫同一種買賣，跟裡頭賣的（99-rk-shop-1-list.js）對得上。只看位置，不動用 r()
+//   字：0 酒 8 正店 9 腳店 17 客棧｜10 茶坊 20 飲子｜11 米行 23 麵食｜12 布莊｜13 藥鋪｜14 瓷器｜22 果子 21 香飲｜15 典當 16 香鋪 18 書坊 19 鐵鋪；24 孫羊正店
+const NAMES={wine:[0,9,17,0,9],tea:[10,20,10,20,10],rice:[11,23,11],cloth:[12],herb:[13],china:[14],fruit:[22,21],misc:[19,16,18,15]},SHORT={10:1,11:2,12:3,13:4,14:5,15:6,16:7},OPEN={0:1,8:1,9:1,17:1,15:1,24:1};
+const wordOf=R=>{if(R.word===undefined){if(!isShop(R))R.word=-1;else{const sd=P.hash(R.x,R.z),k=kindOf(R,sd),L=NAMES[k];R.word=R.w>12?24:L[Math.floor((sd*4099)%1*L.length)];}}return R.word;};
+const shutsOf=R=>isShop(R)&&!OPEN[wordOf(R)]&&(P.hash(R.x,R.z)*1999)%1<.6; // 夜裡上門板的：六成；酒樓、腳店、客棧、典當徹夜開。街上的公燈（R.pub）照亮，自家的簷燈不點
+const night=R=>{if(R.n)return R.n;const sd=P.hash(R.x,R.z),shop=isShop(R),k=shop?kindOf(R,sd):'',all=shop&&OPEN[wordOf(R)],q=(sd*617)%1,lit=litOf(sd,shop)||(all?.7:0),ck=shop?(k==='wine'||k==='tea'?3:q<.5?1:2):q<.4?4:q<.78?5:6;return R.n={lit:R.pub&&!lit?.7:lit,on:lit>0,hang:R.pub||shop&&!shutsOf(R)&&(R.w>12||all||(sd*53)%1<.66),ck,cl:R.pub?0:ck};};
 const lampAt=(T,x,y,z,o)=>{const c=Math.cos(T[3]||0),s=Math.sin(T[3]||0);return K.lamp(Object.assign({x:OX-T[0]+x*c-z*s,y:(T[1]||0)+y+QG+OY,z:OZ+T[2]+x*s+z*c},o));};
 // 牆腳的東西：靠牆的竹竿、梯子、柴、缸、捲蓆、農具（只有近級）。L 牆長，g 地面高，z0 台基外緣
 function lean(b,lod,L,g,z0,r,win){
@@ -112,10 +117,11 @@ GEN.house=(b,lod,R)=>{
     else{b.mat(M.MATTING,r()<.5?[1,1,1]:[.86,.92,.84]);b.sheet(F,L0?16:4,L0?6:2,aw*2,2.5,0);b.mat(M.BAMBOO);const nb=Math.round(aw*2/ .8);for(let i=0;i<=nb;i++){const s=i/ nb,A=F(s,0),B=F(s,1);b.pole([A[0],A[1]-.06,A[2]],[B[0],B[1]-.06,B[2]+.12],.024,.02,L0?6:4,2,.8);}for(const t of L0?[.05,.35,.68,.98]:[.98]){const A=F(0,t),B=F(1,t);b.pole([A[0]-.1,A[1]-.105,A[2]],[B[0]+.1,B[1]-.105,B[2]],.027,.027,L0?6:4,3,.8);}if(L0){b.mat(M.STRAW,[1.05,1,.85]);for(let i=0;i<aw*2/ .09;i++){const X=-aw+i*.09+r()*.04,q=F((X+aw)/ (2*aw),1);b.tri([X-.03,q[1],q[2]+.01],[X+.03,q[1],q[2]+.01],[X+(r()-.5)*.04,q[1]-.08-r()*.09,q[2]+.03]);}}}
     b.mat(M.BAMBOO);for(const s of[-1,1]){if(lod<2)b.pole([s*(aw-.1),0,D2+2.32],[s*(aw-.1),ay-.62,D2+2.3],.05,.04,L0?8:5,0,.9);else b.box(s*(aw-.1),0,D2+2.3,.1,ay-.6,.1,{skip:12});}void r2;}
   // --- 招牌、酒旗、燈籠 ---
-  const W0=shop?pickA(r,WORD[kind]):24;
-  if(o.sign&&lod<3){const X=-(W2-.35);if(lod===2){b.mat(M.PLANK,TC.dark);b.box(X,.8,D2+.05,.5,1.9,.08);}else{P.textBoard(b,lod,X,.82,D2+.10,.50,1.85,W0,r()<.5?TC.dark:TC.mid,r()<.55);b.mat(M.WOOD,twd);b.box(X,0,D2+.10,.9,.10,.36,{ch:.015});for(const s of[-1,1])b.box(X+s*.29,.1,D2+.10,.07,2.75,.09,{ch:.01});b.box(X,2.78,D2+.10,.86,.08,.14,{ch:.01,skip:0});}}
-  if(shop&&lod<2&&!big&&r()<.8)P.textBoard(b,lod,0,bF+H-.86,zc+.10,1.5,.52,8+((sd*331)|0)%10,TC.dark,1);
-  if(o.flag){const fx=W2+.2,fz=D2+.6,top=ry,c=pickA(r,[[.86,.80,.66],[.27,.35,.44],[.56,.25,.18],[.70,.55,.30],[.38,.42,.33]]);b.mat(M.BAMBOO,[.9,.85,.75]);if(lod<2){b.pole([fx,0,fz],[fx,top+2.6,fz],.07,.045,L0?8:5,2);b.mat(M.WOOD,twd);b.box(fx,0,fz,.34,.5,.34,{ch:.03});b.mat(M.BAMBOO);b.pole([fx,top+2.34,fz-.1],[fx,top+2.34,fz+1.6],.03,.022,5,3);}else b.box(fx,0,fz,.12,top+2.5,.12);if(lod<3){b.push(fx,0,fz+.82,PI/ 2);P.banner(b,lod,0,top+2.32,0,1.36,3.0,c,shop?WORD[kind][0]:28);b.pop();}}
+  const W0=shop?(pickA(r,WORD[kind]),(sd*733)%1<.5&&SHORT[wordOf(R)]!==undefined?SHORT[R.word]:R.word):-1;
+  if(o.sign&&lod<3&&W0>=0){const X=-(W2-.35);if(lod===2){b.mat(M.PLANK,TC.dark);b.box(X,.8,D2+.05,.5,1.9,.08);}else{P.textBoard(b,lod,X,.82,D2+.10,.50,1.85,W0,r()<.5?TC.dark:TC.mid,r()<.55);b.mat(M.WOOD,twd);b.box(X,0,D2+.10,.9,.10,.36,{ch:.015});for(const s of[-1,1])b.box(X+s*.29,.1,D2+.10,.07,2.75,.09,{ch:.01});b.box(X,2.78,D2+.10,.86,.08,.14,{ch:.01,skip:0});}}
+  if(shop&&lod<2&&!big){r();P.textBoard(b,lod,0,bF+H-.86,zc+.10,W0?1.5:.8,.52,R.word,TC.dark,1);}
+  if(o.flag){const fx=W2+.2,fz=D2+.6,top=ry,c=pickA(r,[[.86,.80,.66],[.27,.35,.44],[.56,.25,.18],[.70,.55,.30],[.38,.42,.33]]);b.mat(M.BAMBOO,[.9,.85,.75]);if(lod<2){b.pole([fx,0,fz],[fx,top+2.6,fz],.07,.045,L0?8:5,2);b.mat(M.WOOD,twd);b.box(fx,0,fz,.34,.5,.34,{ch:.03});b.mat(M.BAMBOO);b.pole([fx,top+2.34,fz-.1],[fx,top+2.34,fz+1.6],.03,.022,5,3);}else b.box(fx,0,fz,.12,top+2.5,.12);if(lod<3){b.push(fx,0,fz+.82,PI/ 2);P.banner(b,lod,0,top+2.32,0,1.36,3.0,c,shop?(SHORT[W0]!==undefined?SHORT[W0]:R.word):28);b.pop();}}
+  if(shop&&!big&&lod<2)trade(b,lod,R);
   b.lt=null;if(hang)for(const s of[-1,1]){const X=s*(W2*.62),Y=bF+H-.72,Z=zc+.42;P.lantern(b,lod,X,Y,Z,.20,(sd*97)%1<.6?[1,.60,.28]:[1,.40,.22],{cord:.42});}
   b.pop();
 };
@@ -127,6 +133,29 @@ function goods(b,lod,w,d,y,r,sd){ // 攤面貨：每攤一類
   const kind=pickA(r,['fruit','china','cloth','rice','misc','bun','veg','fan']);if(lod>=2){b.mat(M.MATTING,pickA(r,[[1,.9,.7],[.9,1,.7],[1.1,.8,.6]]));b.box(0,y,0,w*.85,.18,d*.8);return;}if(lod===1){for(let i=0;i<3;i++){b.mat(M.MATTING,pickA(r,[[1,.9,.7],[.8,.9,.6],[1.1,.6,.4],[1.1,1.1,1]]));b.box((i-1)*w*.3,y,0,w*.24,.16+r()*.08,d*.7);}return;}
   const nx=Math.max(2,Math.round(w/ .42)),nz=Math.max(1,Math.round(d/ .42));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=(i+.5)/ nx*w-w/ 2,z=(j+.5)/ nz*d-d/ 2,q=r();
     if(kind==='fruit')P.basket(b,0,x,y,z,.18,.12,{n:11,r:.042,m:M.CERAMIC,c:[[.82,.42,.14],[.70,.20,.14],[.60,.64,.22],[.85,.68,.22]][(i+j+sd)%4]},r);else if(kind==='veg'){P.basket(b,1,x,y,z,.19,.10,{m:M.SOIL,c:[.4,.5,.22]},r);b.mat(M.CERAMIC,pickA(r,[[.38,.52,.20],[.80,.80,.66],[.52,.60,.26],[.45,.20,.30]]));for(let k=0;k<7;k++)b.lump(x+(r()-.5)*.24,y+.13+r()*.05,z+(r()-.5)*.24,.05+r()*.03,.04,.09,6,4,.1,r);}else if(kind==='china')q<.55?P.bowls(b,x,y,z,3+(q*8|0),pickA(r,[P.CER.white,P.CER.green,P.CER.blue])):P.vase(b,x,y,z,.6+r()*.4,pickA(r,[P.CER.white,P.CER.green,P.CER.black]));else if(kind==='cloth'){if(j===0)P.bolts(b,0,x-.17,x+.17,y,0,r,2);if(q<.4)P.bolts(b,0,x-.08,x+.08,y+.15,0,r,1);}else if(kind==='rice'){b.mat(M.PLANK,TC.wood);b.box(x,y,z,.36,.12,.36,{a0:.8});b.mat(M.SOIL,pickA(r,[[.94,.90,.78],[.82,.64,.34],[.46,.28,.20],[.60,.62,.34],[.30,.22,.2]]));b.lathe(x,y+.115,z,[[.175,0],[.09,.06],[0,.09]],8);}else if(kind==='bun'){if(i===0&&j===0)for(let k=0;k<4;k++){b.mat(M.BAMBOO,[1.1,1.1,1]);b.lathe(x+.1,y+k*.13,0,[[.25,0],[.25,.11],[.23,.12],[0,.12]],14,j=>j?1:.6);}else{b.mat(M.MATTING);b.lathe(x,y,z,[[.18,0],[.19,.03],[0,.02]],10);b.mat(M.CERAMIC,[.94,.90,.82]);for(let k=0;k<5;k++){const a=k*1.256;b.lump(x+Math.cos(a)*.10,y+.055,z+Math.sin(a)*.10,.05,.035,.05,7,4,.02,r);}}}else if(kind==='fan'){q<.5?P.jar(b,0,x,y,z,.08,.2,pickA(r,[P.CER.green,P.CER.brown,P.CER.white]),0):P.crate(b,1,x,y,z,.26,.16,.22,TC.mid);}else q<.4?P.jar(b,0,x,y,z,.11,.24,pickA(r,[P.CER.brown,P.CER.green]),q<.2):q<.7?P.basket(b,0,x,y,z,.16,.13,{m:M.SOIL,c:pickA(r,[[.7,.5,.3],[.5,.4,.3],[.8,.7,.5]])},r):P.crate(b,0,x,y,z,.28,.2,.26);}
+}
+const GOODS=['fruit','china','cloth','rice','misc','bun','veg','fan'];
+// [cityshop] 近看時攤上擺的是哪一類（照 goods() 的抽法算一遍，不畫）：橋上攤 bridge=true
+const stallKind=(x,z,bridge)=>{const r=P.rng(P.hash(x,z));r();if(!bridge&&r()<.7)r();return pickA(r,GOODS);};
+// 夜裡的門板：插在櫃檯外側的一塊塊長板，一道橫閂，板上貼一張紅紙。沒有碰撞（櫃檯本來就擋人）
+function shutter(b,lod,R){
+  const w=R.w,W2=w/ 2,n=Math.max(2,Math.round(w/ 2.6)),H=R.h-.30,z=R.d/ 2-1.2+.60,L0=lod===0;base(b,[R.x,R.y0,R.z,R.yaw]);if(lod===3){b.pop();return;}
+  const px=i=>-W2+.15+i*(w-.3)/ n,sd=P.hash(R.x,R.z),r=P.rng((sd*5.17)%1),tone=pickA(r,[TC.dark,TC.mid,[.74,.66,.56]]);b.push(0,.35,z);
+  if(lod===2){b.mat(M.PLANK,tone);b.box(0,0,0,w-.2,H,.07,{a0:.75,a1:.6});b.pop();b.pop();return;}
+  for(let i=0;i<n;i++){const a=px(i)+.12,c=px(i+1)-.12,k=Math.max(3,Math.round((c-a)/ .34)),q=(c-a)/ k;for(let j=0;j<k;j++){const t=.90+r()*.18;b.mat(M.PLANK,[tone[0]*t,tone[1]*t,tone[2]*t]);b.seed((r()*255)|0);b.box(a+(j+.5)*q,.05,(r()-.5)*.014,q-.012,H-.10,.05,{ch:L0?.008:0,a0:.72,a1:.6});}
+    b.mat(M.WOOD,TC.dark);b.box((a+c)/ 2,0,0,c-a+.1,.07,.13,{ch:.01});b.box((a+c)/ 2,H-.08,0,c-a+.1,.08,.13,{ch:.01});b.box((a+c)/ 2,1.12,.055,c-a-.1,.10,.07,{ch:.012,skip:0});if(L0)for(const s of[-1,1]){b.mat(M.IRON);b.box((a+c)/ 2+s*(c-a)*.3,1.09,.10,.07,.16,.03,{skip:0});}}
+  for(let i=0;i<=n;i++){b.mat(M.WOOD,TC.dark);b.box(px(i),0,.01,.20,H,.12,{ch:.015,a0:.7,a1:.55});}
+  if(L0){const X=px(n>>1)+(n%2?0:0)-.5;b.mat(M.CLOTH,[.72,.16,.11]).aux(0);b.box(X,1.48,.036,.30,.42,.006,{skip:0});}
+  b.pop();b.pop();
+}
+// 一類店一樣多的東西擺在門廊：鐵鋪的兵器架與鐵砧、書坊的書案、典當的高櫃招子。自己的亂數，不動原來的抽法
+function trade(b,lod,R){
+  const k=wordOf(R);if(lod>1||![15,16,18,19].includes(k))return;const L0=lod===0,W2=R.w/ 2,z=R.d/ 2-.62,r=P.rng((P.hash(R.x,R.z)*3.91)%1),s=(P.hash(R.x,R.z)*271)%1<.5?-1:1;b.push(s*(W2-1.05),.35,z);
+  if(k===19){b.mat(M.WOOD,TC.dark);for(const e of[-.62,.62])b.box(e,0,-.12,.08,1.5,.10,{ch:.01});for(const y of[.55,1.38])b.box(0,y,-.12,1.36,.07,.08,{ch:.01,skip:0});for(let i=0;i<(L0?6:3);i++){const x=-.5+i*(L0?.2:.44);b.mat(M.IRON,[1.5,1.55,1.6]);b.box(x,.62+(i%2)*.06,-.05,.045,.82,.014,{skip:0});b.mat(M.WOOD,[.40,.20,.12]);b.box(x,.34+(i%2)*.06,-.05,.035,.24,.035,{skip:0});if(L0){b.mat(M.GOLD?M.GOLD:M.IRON,[.8,.65,.3]);b.box(x,.58+(i%2)*.06,-.05,.13,.035,.04,{skip:0});}}}
+  else if(k===18){P.table(b,lod,0,0,0,1.25,.55,.78,TC.mid);for(let i=0;i<(L0?7:3);i++){const x=-.48+i*(L0?.16:.42);b.mat(M.CLOTH,pickA(r,[[.24,.32,.44],[.42,.24,.16],[.62,.54,.36]])).aux(0);b.box(x,.785,(r()-.5)*.2,.13,.05+r()*.10,.2,{});if(L0){b.mat(M.PLASTER,[1.05,1.0,.86]);b.box(x+.005,.80,(r()-.5)*.02+.02,.12,.03,.2,{});}}}
+  else if(k===15){b.mat(M.LACQ,TC.red);b.box(0,0,0,1.1,1.42,.34,{ch:.015});b.mat(M.WOOD,TC.dark);b.box(0,1.42,0,1.2,.07,.44,{ch:.012,skip:0});if(L0)for(let i=0;i<7;i++){b.box(-.48+i*.16,1.49,.10,.03,.42,.03,{skip:0});}b.box(0,1.91,.10,1.05,.05,.05,{skip:0});P.textBoard(b,lod,0,.42,.21,.66,.66,6,TC.dark,1);if(L0){b.mat(M.WOOD,TC.dark);for(const e of[-.52,0,.52])b.box(e,.04,.17,.06,1.34,.03,{ch:.006});for(const y of[.06,.62,1.30])b.box(0,y,.17,1.08,.06,.03,{ch:.006,skip:0});b.mat(M.IRON,[2.2,1.7,.8]);for(const e of[-.26,.26])for(const y of[.38,.98])b.box(e-.05,y,.17,.10,.10,.03,{ch:.02});b.mat(M.CLOTH,[.20,.26,.36]).aux(0);b.box(-.3,1.49,-.05,.34,.16,.24,{});b.mat(M.LACQ,[.5,.3,.12]);b.box(.24,1.49,-.05,.26,.20,.2,{ch:.01});}}
+  else{P.table(b,lod,0,0,0,1.15,.5,.82,TC.dark);for(let i=0;i<3;i++){P.vase(b,-.38+i*.36,.82,0,.5+r()*.2,pickA(r,[P.CER.green,P.CER.white,P.CER.blue]));if(L0){b.mat(M.BAMBOO,[.7,.35,.22]);for(let j=0;j<4;j++)b.pole([-.38+i*.36+(j-1.5)*.012,1.0,0],[-.38+i*.36+(j-1.5)*.03,1.36+r()*.05,(j%2-.5)*.03],.006,.005,4,0);}}}
+  b.pop();
 }
 GEN.stall=(b,lod,R)=>{base(b,R.T);const r=P.rng(P.hash(R.T[0],R.T[2])),sd=(r()*99)|0;if(lod===3){b.mat(0);b.box(0,0,0,R.w,R.h,R.d);b.pop();return;}P.table(b,lod,0,0,0,R.w,R.d,R.h,TC.mid);if(lod<2&&r()<.7){b.mat(M.CLOTH,pickA(r,[[.42,.50,.60],[.72,.34,.24],[.86,.80,.66],[.40,.52,.42]]));b.sheet((s,t)=>[lerp(-R.w/ 2-.01,R.w/ 2+.01,s),R.h+.006-t*.42,R.d/ 2+.012+.012*Math.sin(s*22)*t],lod?2:14,lod?1:3,R.w,.42,(s,t)=>t*.15);}goods(b,lod,R.w-.06,R.d-.06,R.h+.005,r,sd);if(lod===0){P.basket(b,0,R.w/ 2+.10,0,-R.d/ 2-.1,.24,.30,{m:M.SOIL,c:[.62,.5,.3]},r);P.crate(b,0,-R.w*.2,0,0,.5,.36,.4);}b.pop();};
 function lanternPost(b,lod,y){P.lantern(b,lod,0,y+.22,0,.17,[1,.66,.34],{cord:.05});}
@@ -340,7 +369,7 @@ function lights(REC){
 }
 
 // =================== 掛載 ===================
-const QB=XX.qzBuild={GEN,boat,ready:false,boats:{},stats:K.stats};let MESH=null;
+const QB=XX.qzBuild={isShop,kindOf:R=>kindOf(R,P.hash(R.x,R.z)),wordOf,shutsOf,stallKind,shutter,GEN,boat,ready:false,boats:{},stats:K.stats};let MESH=null;
 const BD={bigM:[17,2.5,true,true],big:[17,2.5,true,false],small:[8,1.2,false,false]};
 QB.init=function*(REC,mesh){   // 分步執行（99-qingming.js 的 later()）；回傳 true ＝ 新模型就緒
   try{

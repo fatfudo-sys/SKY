@@ -67,6 +67,7 @@ function marks() {
   if (up) for (const s of W.sites || []) if (s.name && !/stairs|lanternPath/.test(s.kind)) L.push({ k: '', x: s.x, z: s.z, name: s.name, s: 0, p: 6.5, note: '', from: .95 });
   if (!up && I.demon) for (const n of I.demon.names()) L.push({ k: '', x: n.x, z: n.z, name: n.t, s: 0, p: n.p, note: '', col: '#4a1610', from: n.from });      // 城寨裡的小地名
   if (I.fieldNames) L.push(...I.fieldNames(up));      // 田與藥園
+  if (!up && XX.cityShop && XX.cityShop.marks) L.push(...XX.cityShop.marks());      // 青州城的店鋪
   { const V = XX.qzWays, NM = (XX.ch2World && XX.ch2World.NODES) || {}, put = (q, id, k, t) => { if (!q || !inA(q)) return; const on = k !== 'array' || !V || V.lit(id); L.push({ k, x: q.x, z: q.z, name: t, full: (NM[id] ? NM[id].name : '') + '・' + t, s: 5.6, p: 8, note: on ? t : '還沒點亮', from: 2.6, show: 1.2 }); };
     if (up) { if (V) put(V.sect, 'qz_yunmeng', 'array', '傳送陣'); put(XX.ch2World && XX.ch2World.POS_BOAT, 'qz_yunmeng', 'dock', '泊舟台'); } else for (const id in XX.qzTravel || {}) { put(XX.qzTravel[id].array, id, 'array', '傳送陣'); put(XX.qzTravel[id].dock, id, 'dock', '泊舟台'); } }
   try { if (XX.mp && XX.mp.peers) for (const q of XX.mp.peers()) if (inA(q) && (q.x || q.z)) L.push({ k: 'peer', x: q.x, z: q.z, name: q.name || '', s: 5.4, p: 7.5, note: '同道', col: '#28436f', from: 1.1 }); } catch (e) { /* 連線 */ }
