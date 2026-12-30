@@ -2,6 +2,7 @@
 // 著色器把每個像素視為來源色鍵的混合，再換成目標色的同比例混合：漸層、金線、陰影、紋樣都會保留。
 import * as GX from '../gl/index.js';
 import { PAL } from '../core/palette.js';
+import { fringeTex } from '../core/fringe.js';
 
 /** 色槽：slot → {src 原色, name 介面名稱}。同一個 slot 可被多個色組共用 */
 export const SLOTS = {
@@ -29,7 +30,7 @@ const GROUPS = {
 /** 色盤：每位角色一份（顏色、材質快取、頭部朝向），同場多位角色互不影響。場景道具用預設的那一份 */
 export function makeScope() {
   const cur = {}; for (const k in SLOTS) cur[k] = new GX.Color(SLOTS[k].src); for (const k in DERIVED) cur[k] = new GX.Color(DERIVED[k].src);
-  return { cur, slot: 'body', groups: new Map(), listeners: [], materials: new Map(), outlines: new Map(), head: { uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) } } };
+  return { cur, slot: 'body', groups: new Map(), listeners: [], materials: new Map(), outlines: new Map(), head: { uHeadF: { value: new GX.Vector3(0, 0, 1) }, uHeadR: { value: new GX.Vector3(1, 0, 0) }, uHeadC: { value: new GX.Vector3(0, 1.58, 0) }, uLkFringe: { value: fringeTex() } } };
 }
 let S = makeScope();
 export const scope = () => S;

@@ -2,6 +2,8 @@
 // 差別：臉型、五官、髮際、明暗全部由規格（forms/face_men.js）給；著色器文字各體格共用，只差 uniform；沒有模組層級的狀態。
 // 介面與 parts/head.js 相同：{ setExpression, setGaze, setIris, ready, names }。網格名 head_face、head_eye、head_line。
 import { lookFace, lookEye } from '../core/skinlook.js';
+import { FRINGE_GLSL } from '../core/fringe.js';
+
 import { DETAIL } from '../core/detail.js';
 import * as GX from '../gl/index.js';
 import { onTint } from '../custom/tint.js';
@@ -233,6 +235,7 @@ vec3 lipShape(vec2 p){
   float m = (1.-smoothstep(h-1.1-w, h+.3+w, e)) * smoothstep(0., .5, h);
   return vec3(m, step(0.,d), clamp(e/max(h,.4),0.,1.));
 }
+${FRINGE_GLSL}
 /** 柔化的瀏海影：在垂直於光線的平面上取一圈（約 1 公分）平均，避免生硬的色塊 */
 float softHairShadow(float s0){
   float s = 0.; vec3 X = normalize(cross(vec3(0.,1.,0.), uLightDir)), Y = cross(uLightDir, X);

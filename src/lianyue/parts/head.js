@@ -1,6 +1,8 @@
 // 頭部與臉：以「水平橫斷面 + 正面高度場」雕塑臉型，眼/口為網格上的裂縫（slit），所有表情都由同一組參數重算頂點 → morph。
 // 尺寸以公尺計；眼睛局部座標以 mm 計（原點 = 虹膜中心）。
 import { lookFace, lookEye } from '../core/skinlook.js';
+import { FRINGE_GLSL } from '../core/fringe.js';
+
 import { DETAIL } from '../core/detail.js';
 import * as GX from '../gl/index.js';
 import { onTint } from '../custom/tint.js';
@@ -325,6 +327,7 @@ vec3 lipShape(vec2 p){ // p：mm，原點在口裂中央
   float m = (1.-smoothstep(h-.55-w, h+.12+w, e)) * smoothstep(0., .5, h);
   return vec3(m, step(0.,d), clamp(e/max(h,.4),0.,1.));
 }
+${FRINGE_GLSL}
 /** 柔化的瀏海影：在垂直於光線的平面上取一圈（約 1 公分）平均，避免生硬的色塊 */
 float softHairShadow(float s0){
   float s = 0.; vec3 X = normalize(cross(vec3(0.,1.,0.), uLightDir)), Y = cross(uLightDir, X);

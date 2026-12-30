@@ -55,7 +55,7 @@ vec3 lkEyeL(vec3 L, float lid){
 /*SL>*/`;
 /** 臉的 hook 最後接這一段。F、LIP 由兩種頭各自給 */
 export const lookFace = (P, F, LIP) => `
-  if (uLook > .5) { lkSun = lkScene(vW); float fz = smoothstep(1.526,1.544,${P}.y)*(1.-isS); lkMap(${P}, side, lh, faceT(fp), ang, ${F}, ${LIP}, hs, vFace, fk*fz > .01 && lkSun > .01 ? mix(1., softHairShadow(shadow), fz) : 1.);
+  if (uLook > .5) { lkSun = lkScene(vW); float fz = smoothstep(1.524,1.540,${P}.y)*(1.-isS); vec2 fr = fk*fz > .01 ? mix(vec2(1.,0.), lkFringe(${P}, lh), fz) : vec2(1.,0.); lkMap(${P}, side, lh, faceT(fp), ang, ${F}, ${LIP}, hs, vFace, fr.x); lkAO *= 1.-.20*fr.y;
     if (vFace > 1.5) lkOver = vec4(lkEyeL(L, .6), 1.); }`;
 /** 眼睛、眉睫的 hook 最後接這一段；lid 是上瞼影的式子 */
 export const lookEye = (lid, more = '') => ` if (uLook > .5) { lkSun = lkScene(vW); lkOver = vec4(lkEyeL(L, ${lid}), 1.); ${more} }`;

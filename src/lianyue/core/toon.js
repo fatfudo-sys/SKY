@@ -185,21 +185,21 @@ void main(){ vUv = uv;
   float px = uLinePx * uRes.y/1000.; float w = clamp(px*wpp, .00035, max(.0021, 1.1*wpp)) * uW * aOutline;
   mv.xyz += n*w; mv.z -= w*.6 + (w < 1e-5 ? .0004 : 0.); gl_Position = projectionMatrix * mv;
 }`;
-const OF = /* glsl */`uniform vec3 uC, uSun; uniform float uMode, uAT; uniform sampler2D uMap; varying vec2 vUv;
+const OF = /* glsl */`uniform vec3 uC, uSun; uniform float uMode, uAT, uMk; uniform sampler2D uMap; varying vec2 vUv;
 void main(){ 
  #ifdef USE_AT
   if (texture2D(uMap, vUv).a < uAT) discard;
  #endif
- gl_FragColor = vec4(uMode>.5 ? vec3(.02) : uC*mix(vec3(1.),uSun,.5), 1.);
+ gl_FragColor = vec4(uMode>.5 ? vec3(.02) : uC*mix(vec3(1.),uSun,.5), uMk);
  #use <color_out>
 }`;
 /** 合併版（core/batch.js）：整個 slot 一次畫完，顏色與粗細查表 */
-export const OV_BATCH = OV.replace('uniform float uW, uLinePx;', 'attribute float aLine; uniform vec4 uL[LINE_N]; uniform float uLinePx; flat varying vec3 vL;').replace('void main(){ vUv = uv;', 'void main(){ vUv = uv; vec4 lineK = uL[int(aLine + .5)]; vL = lineK.rgb;').replace('* uW * aOutline', '* lineK.a * aOutline');
-export const OF_BATCH = OF.replace('uniform vec3 uC, uSun;', 'uniform vec3 uSun; flat varying vec3 vL;').replace('uC*mix', 'vL*mix').replace('uniform sampler2D uMap; ', '');
+export const OV_BATCH = OV.replace('uniform float uW, uLinePx;', 'attribute float aLine; uniform vec4 uL[LINE_N]; uniform float uLinePx; uniform float uLkMark; flat varying vec4 vL;').replace('void main(){ vUv = uv;', 'void main(){ vUv = uv; vec4 lineK = uL[int(aLine + .5)]; vL = vec4(lineK.rgb, lineK.a < 0. ? uLkMark : 1.); lineK.a = abs(lineK.a);').replace('* uW * aOutline', '* lineK.a * aOutline');
+export const OF_BATCH = OF.replace('uniform vec3 uC, uSun;', 'uniform vec3 uSun; flat varying vec4 vL;').replace('uC*mix', 'vL.rgb*mix').replace(', uMk;', ';').replace('uMk)', 'vL.a)').replace('uniform sampler2D uMap; ', '');
 export function outlineMaterial(mat) {
   const oc = scope().outlines; if (oc.has(mat)) return oc.get(mat); const d = mat.userData;
   const c0 = col(d.outlineColor || PAL.line).clone(), w0 = d.outlineWidth ?? 1, k = d.kind === 'skin' ? 0 : d.kind === 'hair' ? 1 : -1, warm = new GX.Color('#b5705f'), skin = k === 0 && d.tint?.uniforms.uKt?.value[0], out = new GX.Color(); // 肌膚的畫法會收細描邊、把膚線換成那個人膚色的深一階（深膚色才不會有亮邊）
-  const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { get value() { const K = G.uLkLine.value; if (skin) warm.setRGB(skin.r * .52, skin.g * .28, skin.b * .22); return k || !K[2] ? c0 : out.copy(c0).lerp(warm, K[2]); } }, uW: { get value() { return k < 0 ? w0 : w0 * G.uLkLine.value[k]; } }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun } });
+  const m = new GX.ShaderMaterial({ name: mat.name + '__outline', isEffect: false, side: GX.BackSide, vertexShader: OV, fragmentShader: OF, defines: d.alphaMap ? { USE_AT: 1 } : {}, uniforms: { uC: { get value() { const K = G.uLkLine.value; if (skin) warm.setRGB(skin.r * .52, skin.g * .28, skin.b * .22); return k || !K[2] ? c0 : out.copy(c0).lerp(warm, K[2]); } }, uW: { get value() { return k < 0 ? w0 : w0 * G.uLkLine.value[k]; } }, uMap: { value: d.alphaMap || null }, uAT: { value: d.alphaTest || 0 }, uRes: G.uRes, uLinePx: G.uLinePx, uMode: G.uMode, uSun: G.uSun, uMk: { get value() { return k || G.uLook.value < .5 ? 1 : G.uLkMark.value; } } } }); // uMk：膚線也寫肌膚的記號，後製才不會把它壓成黑點
   if (d.tint) { const c1 = c0.clone(); onTint((slot) => { if (d.tint.slots[0] === slot) lineTint(d.tint, c1, c0); }, mat); }
   oc.set(mat, m); return m;
 }

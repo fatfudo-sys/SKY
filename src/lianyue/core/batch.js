@@ -76,11 +76,11 @@ function build(pool) {
 /** 整個 slot 的描邊共用一支程式：顏色與粗細查表 */
 function lineMat(mats) {
   const src = mats.map((m) => outlineMaterial(m).uniforms), a = new Float32Array(mats.length * 4), u0 = src[0];
-  const uL = { get value() { src.forEach((u, i) => { const c = u.uC.value; a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = u.uW.value; }); return a; } };
+  const uL = { get value() { src.forEach((u, i) => { const c = u.uC.value; a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = u.uW.value * (u.uMk.value < .99 ? -1 : 1); }); return a; } };
   // 個別材質改過描邊著色器的（arms.js 的 noFlipLine）：同樣的處理只套在那幾格
   const own = mats.map((m, i) => (outlineMaterial(m).vertexShader.includes('determinant') ? i : -1)).filter((i) => i >= 0), pick = own.map((i) => `lk == ${i}`).join(' || '); let vs = OV_BATCH.replace(/LINE_N/g, 32);
   if (own.length) { vs = must(vs, '* lineK.a * aOutline;', '* lineK.a * aOutline; int lk = int(aLine + .5); bool own = ' + pick + ';\n#ifdef GX_SKIN\n if (own) w *= smoothstep(.12, .45, determinant(mat3(mBone)));\n#endif\n'); vs = must(vs, 'mv.z -= ', 'mv.z -= (own && abs(aOutline - .9) < .02 ? .020 : 0.) + '); }
-  return new GX.ShaderMaterial({ name: 'batch__outline', isEffect: false, side: GX.BackSide, vertexShader: vs, fragmentShader: OF_BATCH, uniforms: { uL, uRes: u0.uRes, uLinePx: u0.uLinePx, uMode: u0.uMode, uSun: u0.uSun } });
+  return new GX.ShaderMaterial({ name: 'batch__outline', isEffect: false, side: GX.BackSide, vertexShader: vs, fragmentShader: OF_BATCH, uniforms: { uL, uRes: u0.uRes, uLinePx: u0.uLinePx, uMode: u0.uMode, uSun: u0.uSun, uLkMark: G.uLkMark } });
 }
 
 const cat = (list, n, T, scale = 1) => { const out = new T(list.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of list) { if (scale === 1) out.set(a, o); else for (let i = 0; i < a.length; i++) { const v = a[i] * scale; out[o + i] = v < -32767 ? -32767 : v > 32767 ? 32767 : Math.round(v); } o += a.length; } return new GX.BufferAttribute(out, n, scale !== 1); };
