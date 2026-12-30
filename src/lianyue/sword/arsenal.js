@@ -34,7 +34,7 @@ export function createWeapon(opt) {
     fx: { vis: a.fx.vis, get beam() { return a.fx.beam; }, get shock() { return a.fx.shock; }, place() { Object.assign(b.fx.vis, a.fx.vis); a.fx.place(); b.fx.place(); } },
     set(patch) { job = null; const before = pair(); a.set(patch); sync(); if (pair() !== before || !worn) place(); return api; },
     upgrade(to, o) { if (!pair()) return a.upgrade(to, o); if (job) return Promise.resolve(false); const p = job = Promise.all([a.upgrade(to, o), b.upgrade(to)]).then(([r]) => { if (job !== p) return false; job = null; sync(); return r; }); return p; },
-    setOpen(k) { a.setOpen(k); b.setOpen(k); }, setPower(k) { a.setPower(k); b.setPower(k); }, setSpread(k) { a.setSpread(k); b.setSpread(k); },
+    setOpen(k) { a.setOpen(k); b.setOpen(k); }, setPower(k) { a.setPower(k); b.setPower(k); }, setCalm(q) { a.setCalm(q); b.setCalm(q); }, setSpread(k) { a.setSpread(k); b.setSpread(k); },
     place, wear,
     update(dt) { a.update(dt); if (pair()) b.update(dt); },
     dispose() { object.removeFromParent(); a.dispose(); b.dispose(); },

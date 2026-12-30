@@ -224,7 +224,7 @@ function pathAt(P,s,a){ // position + tangent; a.k remembers the segment
   tmp[0]=ax+dx*t*l;tmp[1]=az+dz*t*l;tmp[2]=tx;tmp[3]=tz;return tmp;
 }
 // stretches of a road that lie under water: people turn back at the bank
-const wetOf=P=>{if(!P.wet){P.wet=[];let o=-1;for(let s=0;s<=P.len;s+=.5){const q=pathAt(P,s,{k:0}),w=hL(q[0],q[1])<-.3;if(w&&o<0)o=s;if(!w&&o>=0){P.wet.push([o-1.2,s+1.2]);o=-1;}}}return P.wet;};
+const wetOf=P=>{if(!P.wet){P.wet=[];let o=-1;for(let s=0;s<=P.len;s+=.5){const q=pathAt(P,s,{k:0}),w=hL(q[0],q[1])<-.3;if(w&&o<0)o=s;if(!w&&o>=0){P.wet.push([o-1.2,s+1.2]);o=-1;}}if(P.len>700&&pathAt(P,P.len-.5,{k:0})[0]<-450)P.wet.push([P.len-3,P.len+3]);/* 大街西端就是鎮西關的門洞：走到關前回頭，不憑空消失 */}return P.wet;};
 // [perf] governor steps shorten the detail distances (XL.k); in the light picture nobody smaller than about six pixels is drawn
 const LK=[0,0,0],LITE_L=[0,8,24];
 function lods(base){const k=XL.k(),b=XL.on()?LITE_L:base;for(let i=0;i<3;i++)LK[i]=Math.min(base[i],b[i])*k;return LK;}

@@ -462,7 +462,7 @@ function focus(e, noScroll) {
   if (e === cur) return; if (cur && cur.isConnected) hover(cur, false); cur = e || null; if (!e) { sig = null; return; }
   const L = cands(); sig = sigOf(e, L); barK = '';
   if (root.item && e.matches(root.item) && !isOn(e) && !quiet) {      // selecting is harmless and shows the details at once
-    quiet = true; try { e.click(); } catch (x) { err('select', x); } quiet = false;
+    quiet = XX.padSelecting = true; try { e.click(); } catch (x) { err('select', x); } quiet = XX.padSelecting = false;      // 只是移過去，不是按下去
     if (!e.isConnected || !vis(e)) { const n = find(sig, cands()); if (n) cur = n; }
   }
   if (cur) { if (!isDot(cur)) try { cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* old browser */ } hover(cur, true); keep(); }

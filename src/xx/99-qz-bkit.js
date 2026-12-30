@@ -147,11 +147,12 @@ class Bld{
 function mul3(a,b){return[a[0]*b[0]+a[1]*b[3]+a[2]*b[6],a[0]*b[1]+a[1]*b[4]+a[2]*b[7],a[0]*b[2]+a[1]*b[5]+a[2]*b[8],a[3]*b[0]+a[4]*b[3]+a[5]*b[6],a[3]*b[1]+a[4]*b[4]+a[5]*b[7],a[3]*b[2]+a[4]*b[5]+a[5]*b[8],a[6]*b[0]+a[7]*b[3]+a[8]*b[6],a[6]*b[1]+a[7]*b[4]+a[8]*b[7],a[6]*b[2]+a[7]*b[5]+a[8]*b[8]];}
 function oct(o,k,x,y,z){const s=127/ (Math.abs(x)+Math.abs(y)+Math.abs(z)||1);let a=x*s,b=z*s;if(y<0){const t=a;a=(127-Math.abs(b))*(t>=0?1:-1);b=(127-Math.abs(t))*(b>=0?1:-1);}o[k]=Math.round(a);o[k+1]=Math.round(b);}
 
-// ---- 招牌文字圖集（canvas 2D）：8 欄 × 10 列方格（最後一列 72–79 留給燈井橋，見 99-zt-lu-1-bridge.js），直書兩字；另一半為單字招幌 -----------------------------------------------------
+// ---- 招牌文字圖集（canvas 2D）：8 欄 × 10 列方格（最後一列 72–75 是四宗門的匾，76–79 留給燈井橋，見 99-zt-lu-1-bridge.js），直書兩字；另一半為單字招幌 -----------------------------------------------------
 const WORDS=['酒','茶','米','布','藥','瓷','當','香','正店','腳店','茶坊','米行','布莊','藥鋪','瓷器','典當','香鋪','客棧','書坊','鐵鋪','飲子','香飲','果子','麵食','孫羊正店','青州','虹橋','黑風礦場','迎客','青溪坊市','福','酒旗',
   '碧竹丹宗','凡','黃','玄','地','天','丹','主事堂','有人','二','六','十八','四十五','一百四十','房租','靈石','玉髓窟','黑煞','山神','止步','宮','商','角','徵','羽','無牌加倍','血霧關','血魔分壇','幽冥殿','來者不拒','外門'];   // 8 × 10 格，可用到第 71 格：只可往後加
 function atlas(){
   const S=192,W=S*8,H=S*10,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  if(WORDS.length<=72)['青雲劍宗','青嵐劍閣','玄清符閣','御靈門'].forEach((w,i)=>{WORDS[72+i]=w;});   // 四宗門的匾（99-qz-bt-sects.js）；76–79 是燈井橋的
   WORDS.forEach((w,i)=>{const x=(i%8)*S+S/ 2,y=(i>>3)*S+S/ 2,n=w.length,wide=n>2,k0=S/ 128,f=n===1?104:n===2?60:56;g.font=`900 ${f*S/ 128}px "Kaiti TC","STKaiti","KaiTi","Noto Serif TC","Noto Serif CJK TC","Songti TC",serif`;
     if(n===1)g.fillText(w,x,y+4*k0);else if(n===2){g.fillText(w[0],x,y-31*k0);g.fillText(w[1],x,y+33*k0);}else{const k=[[-31,-31],[-31,33],[31,-31],[31,33]];for(let j=0;j<n;j++)g.fillText(w[j],x-k[j][0]*k0,y+k[j][1]*k0);}});
   const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cv);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);

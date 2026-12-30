@@ -5,7 +5,7 @@ import * as GX from '../gl/index.js';
 import { G } from '../core/toon.js';
 import { NOISE, PATTERN } from './elements.js';
 const C = (h) => new GX.Color(h);
-export const swordUniforms = () => ({ uC1: { value: C('#fff') }, uC2: { value: C('#fff') }, uD1: { value: C('#888') }, uD2: { value: C('#888') }, uK1: { value: 0 }, uK2: { value: 0 }, uDual: { value: 0 }, uClash: { value: 0 }, uTier: { value: 0 }, uPow: { value: 1 }, uWhite: { value: 0 }, uRev: { value: 99 }, uLen: { value: 1 }, uSurf: { value: 0 },
+export const swordUniforms = () => ({ uC1: { value: C('#fff') }, uC2: { value: C('#fff') }, uD1: { value: C('#888') }, uD2: { value: C('#888') }, uK1: { value: 0 }, uK2: { value: 0 }, uDual: { value: 0 }, uClash: { value: 0 }, uTier: { value: 0 }, uPow: { value: 1 }, uCalm: { value: 0 }, uWhite: { value: 0 }, uRev: { value: 99 }, uLen: { value: 1 }, uSurf: { value: 0 },
   uTime: G.uTime, uMode: G.uMode, uLightDir: G.uLightDir, uSun: G.uSun });
 
 /* ── 材質種類（aMat.x × 255）── */
@@ -30,7 +30,7 @@ function detailTex() {
 
 /** 雙屬性分界：傳回屬二的比重；相生以正弦交纏，相剋以鋸齒對峙並迸電光（.y） */
 export const SPLIT = /* glsl */`
-uniform vec3 uC1,uC2,uD1,uD2; uniform float uK1,uK2,uDual,uClash,uTier,uPow,uWhite,uRev,uLen,uTime,uMode; uniform vec3 uLightDir,uSun;
+uniform vec3 uC1,uC2,uD1,uD2; uniform float uK1,uK2,uDual,uClash,uTier,uPow,uCalm,uWhite,uRev,uLen,uTime,uMode; uniform vec3 uLightDir,uSun;
 vec2 split(float u, float y){ if(uDual<.5) return vec2(0.); float a=.62*sin(y*13.-uTime*.9), z=(ns(vec2(y*34.,floor(uTime*9.)))-.5)*1.1+(ns(vec2(y*9.,uTime*.6))-.5)*.8; float b=mix(a,z,uClash); float w=smoothstep(-mix(.30,.05,uClash),mix(.30,.05,uClash),u-b); float q=(u-b)*9.; float s=uClash*exp(-q*q)*(.45+.55*step(.35,ns(vec2(y*22.,floor(uTime*14.))))); return vec2(w,s); }
 vec3 hot(vec3 E){ return mix(vec3(1.),vec3(1.,.70,.20),smoothstep(.12,.03,E.b)); }`;
 
@@ -116,7 +116,7 @@ Surf surface(vec3 N, vec3 Vv, vec3 E, vec3 D){
   else if(k==12){ S.alb*=mix(.80,1.06,h)*mix(vec3(.50,.36,.22),vec3(1.),ao); S.alb=mix(S.alb,S.alb*1.12+.03,wear*.6); S.trans=.22; } // 骨角牙
   else if(k==13){ float th=.72+.28*sin(vUv.x*75.); S.alb*=mix(1.,.62,smoothstep(.35,1.,vUv.y))*th; S.sheen=.25; S.emit=E*.05*T*smoothstep(.6,1.,vUv.y); }
 #endif
-  else if(k==14){ float fl=ns(vec2(vL.y*22.-uTime*1.4,vL.x*9.)); S.alb=vec3(0.); S.metal=0.; S.emit=mix(E,vec3(1.),.10+.18*fl)*(.55+.07*T)*(.72+.36*fl)*uPow; }
+  else if(k==14){ float fl=ns(vec2(vL.y*22.-uTime*1.4,vL.x*9.)); S.alb=E*.25*uCalm; S.metal=0.; S.emit=mix(E,vec3(1.),.10+.18*fl)*(.55+.07*T)*(.72+.36*fl)*uPow; }
 #ifndef GROUND
   else if(k==15){ float a1=vUv.x*3.+vL.y*34., a2=-vUv.x*3.+vL.y*34., s1=abs(fract(a1)-.5), s2=abs(fract(a2)-.5), kk=max(smoothstep(.20,.27,s1),smoothstep(.20,.27,s2)); S.alb*=mix(.22,.86+.14*sin((s1>.235?a1:a2)*44.),kk); S.alb*=1.-smoothstep(.03,.0,abs(min(s1,s2)-.235))*.35; S.sheen=.1; }
 #endif
@@ -198,7 +198,7 @@ ${START} ${MELT} float side=uDual*smoothstep(-.012,.012,vL.x), T=uTier; vec3 E=m
 ${END}`;
 const CRYSTAL = /* glsl */`${HEAD}${LIT}
 ${START} ${MELT} float side=uDual*smoothstep(-.012,.012,vL.x); vec3 E=mix(uC1,uC2,side), D=mix(uD1,uD2,side); float nv=abs(dot(N,Vv)), f=1.-nv; f=f*f; float cl=texture2D(uDet,vL.xy*vec2(9.,2.5)+vec2(0.,-uTime*.02)).g; vec3 R=reflect(-Vv,N)+vP*.5, Q=refract(-Vv,N,.68)+vP*.8; R*=inversesqrt(max(dot(R,R),1e-8)); Q*=inversesqrt(max(dot(Q,Q),1e-8));
-  float in1=dot(env(Q,.12),vec3(.33)); vec3 c=mix(D*.40,E,sat(in1*.95+(cl-.5)*.35))*(.35+.75*in1)+env(R,.08)*(.06+.65*f)+E*f*.25; float gl=sat(dot(N,normalize(uLightDir+Vv+vec3(1e-5)))); gl*=gl; gl*=gl; gl*=gl; gl*=gl; c+=gl*gl*.55*uSun; al=clamp(.24+f*.55+in1*.30,0.,.88)*uPow;
+  float in1=dot(env(Q,.12),vec3(.33)); vec3 c=mix(D*.40,E,sat(in1*.95+(cl-.5)*.35))*(.35+.75*in1)+env(R,.08)*(.06+.65*f)+E*f*.25; float gl=sat(dot(N,normalize(uLightDir+Vv+vec3(1e-5)))); gl*=gl; gl*=gl; gl*=gl; gl*=gl; c+=gl*gl*.55*uSun; al=clamp(.24+f*.55+in1*.30,0.,.88)*max(uPow,uCalm*.8);
 ${END}`;
 const FRAGS = { blade: BLADE, fit: FIT, crystal: CRYSTAL };
 /** 每種料（KINDS 的順序）的細節：貼圖每公尺重複幾次（橫、縱）與起伏強度；用貼圖的哪個通道 */

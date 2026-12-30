@@ -152,6 +152,8 @@ export function createSword(opt = {}) {
     upgrade(to = st.tier + 1, { onSwap } = {}) { to = Math.min(4, Math.max(0, to)); if (job || to === st.tier) return Promise.resolve(false); return new Promise((res) => { job = { t: 0, to, swapped: false, onSwap, res }; }); },
     /** 0..1：特效與浮空件的展開程度（收劍、入場用） */
     setOpen(k) { open = k; fx.open(k); }, setPower(k) { U.uPow.value = k; },
+    /** 收斂氣息：不發光，但晶石與發光件的實體照樣看得見 */
+    setCalm(q) { U.uCalm.value = q ? 1 : 0; },
     /** 0..1：光環、繞飛碎片等外張零件的大小（背掛時收到 0，手持時略收，不影響兵器本體） */
     setSpread(k) { spread = k; },
     update(dt) { time += dt; body.updateWorldMatrix(true, false); v.setFromMatrixPosition(object.matrixWorld); if (warm && dt > 0) { const s = 1 / dt; lag.lerp(down.subVectors(v, last).multiplyScalar(s).clampLength(0, 5), 1 - Math.exp(-8 * dt)); } last.copy(v); warm = true; object.getWorldQuaternion(Q).invert(); down.copy(lag).applyQuaternion(Q); swing.set(GX.MathUtils.clamp(down.x * .10, -.5, .5), 0, GX.MathUtils.clamp(-down.z * .10, -.5, .5)); if (job) advance(dt); pose(dt); },

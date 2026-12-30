@@ -5,9 +5,12 @@
   const XX = window.XX, K = XX && XX.qzKit, Q = XX && XX.qingming, L = XX && XX.qzArenaMoat; if (!K || !K.parts || !Q || !L) return;
   const OX = Q.O.x, OY = Q.O.y, OZ = Q.O.z, X0 = OX - L.u, Z0 = OZ + L.v, PT = K.parts, M = K.M, PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t;
   const HW = L.hw, F = L.half, FL = -2.6, base = z => lerp(L.hn, L.hs, (z + HW) / (2 * HW)) + .03, deck = z => base(z) + L.rise * Math.pow(Math.max(0, 1 - (z / HW) ** 2), 1.2);
-  const on = (x, z) => { const b = z - Z0; if (b < -5.4 || b > 5.4) return null; const a = x - X0, q = Math.abs(b); if (q <= HW) for (const [c, w] of L.bridges) if (Math.abs(a - c) < w / 2) return deck(b); return q > F && Math.abs(a) < L.quay - .4 ? (b < 0 ? L.hn : L.hs) + .03 : null; };      // 橋面與駁岸頂
+  // 中橋與邊橋之間的水面四面都是直壁：城那一側貼著駁岸各砌一道石級，掉下去的人游得上來
+  const EX = { w: 1.25, a0: 3.35, a1: 8.0, a2: 8.95, lo: -1.75 }, exY = q => q < EX.a0 || q > EX.a2 ? null : lerp(EX.lo, L.hn + .03, Math.min(1, (q - EX.a0) / (EX.a1 - EX.a0)));
+  const ex = (a, b) => b > -F && b < -F + EX.w ? exY(Math.abs(a)) : null;
+  const on = (x, z) => { const b = z - Z0; if (b < -5.4 || b > 5.4) return null; const a = x - X0, q = Math.abs(b); if (q <= HW) for (const [c, w] of L.bridges) if (Math.abs(a - c) < w / 2) return deck(b); if (q <= F) return ex(a, b); return q > F && Math.abs(a) < L.quay - .4 ? (b < 0 ? L.hn : L.hs) + .03 : null; };      // 橋面與駁岸頂
   { const g0 = hAt, g1 = function (x, z) { const d = on(x, z); return d == null ? g0(x, z) : d + OY; }; for (const k in g0) g1[k] = g0[k]; hAt = g1; }   // eslint-disable-line no-global-assign
-  { const w0 = waterH; waterH = function (x, z) { return on(x, z) != null ? -1e3 : w0(x, z); }; for (const k in w0) waterH[k] = w0[k]; }   // eslint-disable-line no-global-assign
+  { const w0 = waterH; waterH = function (x, z) { const d = on(x, z); return d != null && d > -.25 ? -1e3 : w0(x, z); }; for (const k in w0) waterH[k] = w0[k]; }   // eslint-disable-line no-global-assign
 
   const ST = [1, 1, .97], LT = [1.13, 1.12, 1.07], DK = [.80, .81, .82], WET = [.60, .64, .59];
   const put = (lx, lz, fn) => K.add({ x: X0 + lx, z: Z0 + lz, k: 'amoat', fn(b, lod) { b.push(X0 + lx, OY, Z0 + lz, 0); fn(b, lod); b.pop(); } });
@@ -48,10 +51,11 @@
   const END = L.quay - .4, cuts = [-END]; for (const [c, w] of L.bridges) cuts.push(c - w / 2, c + w / 2); cuts.push(END);
   for (const s of [-1, 1]) {
     const H = s < 0 ? L.hn : L.hs, z = s * (F + .95);
-    for (let i = 0; i < cuts.length; i += 2) { const a = cuts[i], c = cuts[i + 1], w = c - a; put((a + c) / 2, z, (b, lod) => {
-      if (lod === 3) { rail(b, 3, [-w / 2, H, -s * .72], [w / 2, H, -s * .72]); return; }
+    for (let i = 0; i < cuts.length; i += 2) { const a = cuts[i], c = cuts[i + 1], w = c - a, m = (a + c) / 2, gap = s < 0 && Math.abs(m) < 9 && Math.abs(m) > 3, seg = !gap ? [[-w / 2, w / 2]] : m > 0 ? [[-w / 2, EX.a1 - .35 - m]] : [[-EX.a1 + .35 - m, w / 2]]; put((a + c) / 2, z, (b, lod) => {
+      if (lod === 3) { for (const [p, q] of seg) rail(b, 3, [p, H, -s * .72], [q, H, -s * .72]); return; }
       b.seed(i * 29 + 7).mat(M.ASHLAR, WET).aux(1); b.box(0, FL, 0, w, .45 - FL, 1.9, { skip: 12 }); b.mat(M.ASHLAR, [.93, .93, .89]).aux(1); b.box(0, .45, 0, w, H - .63, 1.9, { skip: 4 }); b.mat(M.STONE, [.90, .90, .86]); b.box(0, H - .18, -s * .04, w, .22, 2.02, { ch: .03, skip: 0 });
-      rail(b, lod, [-w / 2 + .12, H + .03, -s * .72], [w / 2 - .12, H + .03, -s * .72]);
+      for (const [p, q] of seg) rail(b, lod, [p + .12, H + .03, -s * .72], [q - .12, H + .03, -s * .72]);
+      if (gap) { const g = Math.sign(m), n = 15; for (let i = 0; i <= n; i++) { const q0 = i === n ? EX.a1 : lerp(EX.a0, EX.a1, i / n), q1 = i === n ? EX.a2 : lerp(EX.a0, EX.a1, (i + 1) / n), y = exY((q0 + q1) / 2); b.seed(i * 31 & 255).mat(M.STONE, y < .35 ? WET : i & 1 ? ST : [.92, .92, .89]); b.box(g * (q0 + q1) / 2 - m, FL, .95 + EX.w / 2, q1 - q0 + .01, y - FL, EX.w, { ch: .015 }); } }
     }); }
   }
   // 水墨地圖

@@ -26,7 +26,7 @@
       for (let u = -511; u < L.drop; u++) for (let v = L.v - 30; v <= L.v + 30; v++) OCC.add(occKey(u, v));
       // 守關的兵：牆頭朝外、大門兩側。名單裡的 y 從平原地面（h = 3）起算；本地東西鏡像，朝外 = −π/2
       if (G.ag) { const A = G.ag(), O = -Math.PI / 2, add = (lat, w, y, yaw) => A.push({ m: 'p0', x: L.u - w, z: L.v - lat, y, yaw, spd: 0, col: [.48, .30, .24] });
-        for (const s of [-1, 1]) { for (const x of [14.6, 20.6, 27.4, 34.2]) add(s * x, 4.6, L.wall, O + s * .12); add(s * 5.6, -10.2, 0, -O); add(s * 4.6, 10.4, 0, O); add(s * 22.2, -9.4, 0, -O); } }
+        for (const s of [-1, 1]) { for (const x of [18.1, 24.7, 31.3, 37.4]) add(s * x, 4.6, L.wall, O + s * .12); add(s * 5.6, -10.2, 0, -O); add(s * 4.6, 10.4, 0, O); add(s * 22.2, -9.4, 0, -O); } }
     },
     // 谷底踩實的黃土，兩壁露岩
     col(u, v, h, ny, c) { const d = slopeD(u, v), e = 1 - sst(-444, -438, u), f = e * .75 * (1 - sst(-1, 3, d)), r = e * .8 * sst(1, 5, d) * (1 - sst(26, 36, d)), n = .85 + .3 * vn(u * .5, v * .5); if (f > 0) c = [lerp(c[0], .46 * n, f), lerp(c[1], .39 * n, f), lerp(c[2], .29 * n, f)]; return r <= 0 ? c : [lerp(c[0], .40 * n, r), lerp(c[1], .385 * n, r), lerp(c[2], .35 * n, r)]; },
