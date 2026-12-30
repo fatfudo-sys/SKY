@@ -33,6 +33,7 @@
 ## 載入順序上的兩點
 
 - `allRead()`：`DOMContentLoaded` 之後就算模組都讀完。`buildWorld` 在呼叫 `XX_roadField` / `XX_scatter` / `XX_mask` 前會等它；以前網路很慢時可能搶在模組之前跑。
+- **模組載入時可以放心問地高**：高度表 `H` 由 `buildWorld` 分段填，模組同時還在讀。沒填到的格是 `NaN`，`hBase` 會當場算（`hEarly`）。以前讀到的是 0，網路或電腦快的人，天階洞府與宗門幾道門會掉到谷底。
 - 分頁在背景時沒有 `requestAnimationFrame`；`nextFrame` 最多等 1 秒就繼續，載入不會停住。
 
 ## 限制
