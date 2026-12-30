@@ -105,10 +105,12 @@ function equippedId(slot) {
 }
 
 // ---- DOM ----
-let el = null, open = false, sel = null, msg = '', lastPow = -1, flt = 'all', sortBy = 'grade', tip = null;
+let el = null, open = false, sel = null, msg = '', lastPow = -1, flt = 'all', fltAuto = false, sortBy = 'grade', tip = null;
 // [equip v7] 武防 filter by category: 頭 上物 下身 鞋 法器 介子 劍 刀 拳套 棍 (+ 奇門 騎 令), shared with the 煉器閣
 const FLT = (XX.gearGen && XX.gearGen.UI_CATS) || [];
 const catOf = it => (XX.gearGen && XX.gearGen.catOf ? XX.gearGen.catOf(it) : null);
+// 點左邊的裝備格 → 右邊清單跳到同一類。兵器格看手上那把是哪一類；空手就看包裡有哪一類
+function slotCat(k) { const id = equippedId(k), c = id && ITEMS[id] ? catOf(ITEMS[id]) : null; if (c && FLT.some(f => f[0] === c)) return c; if (k !== 'weapon') return FLT.some(f => f[0] === k) ? k : null; const bag = (TL.state && TL.state.bag) || {}, h = {}; for (const i in bag) if (bag[i] > 0 && ITEMS[i] && TL.gearSlotOf(ITEMS[i])) h[catOf(ITEMS[i])] = 1; return ['sword', 'sabre', 'fist', 'pole', 'exotic'].find(q => h[q]) || 'sword'; }
 const CSS = `
 #xxEq{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(10,8,6,0) 30%,rgba(10,8,6,.5) 80%)}
 #xxEq.on{display:flex}
@@ -263,10 +265,10 @@ function ensure() {
     const a = t.dataset.a, v = t.dataset.v;
     if (a === 'close') close();
     else if (a === 'page') { if (v === 'item') { close(); XX.itemPage.open(); } }
-    else if (a === 'slot') { sel = { slot: v }; msg = ''; render(); }
+    else if (a === 'slot') { sel = { slot: v }; msg = ''; const c = slotCat(v); if (c && c !== flt && !XX.padSelecting) { flt = c; fltAuto = true; el.querySelector('.grid').scrollTop = 0; } render(); const on = el.querySelector('.flt .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     else if (a === 'item') { sel = { id: v }; msg = ''; render(); }
     else if (a === 'act') act(v);
-    else if (a === 'flt') { flt = v; el.querySelector('.grid').scrollTop = 0; render(); }
+    else if (a === 'flt') { flt = v; fltAuto = false; el.querySelector('.grid').scrollTop = 0; render(); }
     else if (a === 'sort') { sortBy = sortBy === 'grade' ? 'slot' : 'grade'; render(); }
   });
   // [equip v5] hover card (mouse only): full name in grade colour, stats, description, comparison with what is worn
@@ -453,6 +455,7 @@ function openEq() {
   if (stageOk()) XX.setState('menu');       // the hero stands still and idles while being dressed
   el.classList.add('on'); D.body.classList.add('xh-modal');
   try { if (D.pointerLockElement && D.exitPointerLock) D.exitPointerLock(); } catch (e) { /* lock */ }
+  if (fltAuto) { flt = 'all'; fltAuto = false; sel = null; }      // 上次是點裝備格跳過去的分類：重開回到全部
   msg = ''; render(); requestAnimationFrame(() => stage(true)); return true;
 }
 function close() { if (!open) return true; open = false; if (tip) tip.classList.remove('on'); if (yaw0 != null) { S.player.yaw = yaw0; yaw0 = null; } unstage(); if (XX.state === 'menu') XX.setState(prevState === 'paused' ? 'paused' : 'play'); if (el) el.classList.remove('on'); if (!D.querySelector('.xh-panel.on,#xhBook.on,#xhSheet.on')) D.body.classList.remove('xh-modal'); return true; }

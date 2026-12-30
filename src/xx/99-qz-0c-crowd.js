@@ -223,6 +223,8 @@ function pathAt(P,s,a){ // position + tangent; a.k remembers the segment
   if(n>=0){const m=c[n+1]-c[n]||1,w=n<k?.5-.5*t*l/e:.5-.5*(1-t)*l/e;tx=mix(dx,(p[n+1][0]-p[n][0])/m,w);tz=mix(dz,(p[n+1][1]-p[n][1])/m,w);const q=hypot(tx,tz)||1;tx/=q;tz/=q;}
   tmp[0]=ax+dx*t*l;tmp[1]=az+dz*t*l;tmp[2]=tx;tmp[3]=tz;return tmp;
 }
+// 大街西端就是鎮西關的門洞：兩頭都走到底就回頭，不從一端憑空跳到另一端（其餘的路首尾相接）
+const endsOf=P=>{if(P.ends===undefined)P.ends=P.len>700&&pathAt(P,P.len-.5,{k:0})[0]<-450;return P.ends;};
 // stretches of a road that lie under water: people turn back at the bank
 const wetOf=P=>{if(!P.wet){P.wet=[];let o=-1;for(let s=0;s<=P.len;s+=.5){const q=pathAt(P,s,{k:0}),w=hL(q[0],q[1])<-.3;if(w&&o<0)o=s;if(!w&&o>=0){P.wet.push([o-1.2,s+1.2]);o=-1;}}}return P.wet;};
 // [perf] governor steps shorten the detail distances (XL.k); in the light picture nobody smaller than about six pixels is drawn
@@ -236,7 +238,8 @@ function move(a,now,close){
   const dt=clamp(now-a.lt,0,3600);a.lt=now;
   if(a.rx||a.rec&&a.rec.rx){XX.react.poseLife(a,a.rx||a.rec.rx,now,dt);return;}if(a.xq)a.xq.out=1; // startled, fleeing: 99-zq-react-2-pose.js
   if(a.P){
-  if(a.lead){const l=a.lead;if(l.lt!==now)move(l,now,close);a.s=l.s+a.ds*a.d0;a.dir=l.dir;a.mv=l.mv;}else{let n=a.s+a.dir*a.spd*a.mv*dt;const L=a.P.len;for(const[u,v]of wetOf(a.P)){const m=((n%L)+L)%L;if(m>u&&m<v){if(dt<1){a.dir=-a.dir;n=a.s;}else n=m<(u+v)/2?u-1-a.seed*30:v+1+a.seed*30;}}a.s=n;}
+  if(a.lead){const l=a.lead;if(l.lt!==now)move(l,now,close);a.s=l.s+a.ds*a.d0;a.dir=l.dir;a.mv=l.mv;}else{let n=a.s+a.dir*a.spd*a.mv*dt;const L=a.P.len;for(const[u,v]of wetOf(a.P)){const m=((n%L)+L)%L;if(m>u&&m<v){if(dt<1){a.dir=-a.dir;n=a.s;}else n=m<(u+v)/2?u-1-a.seed*30:v+1+a.seed*30;}}
+    if(endsOf(a.P)){const m=((n%L)+L)%L,o=((a.s%L)+L)%L,lo=m<4||m-o>L/2&&o<L/2,hi=m>L-4||o-m>L/2&&o>L/2;if(o<L/2?lo:hi){a.dir=o<L/2?1:-1;n=o<L/2?max(o,4.1):min(o,L-4.1);}}a.s=n;}
   const q=pathAt(a.P,a.s,a),lat=(a.lat+a.dl)*(a.P.nar?a.P.nar(a.s):1);let x=q[0]+q[3]*lat,z=q[1]-q[2]*lat,yaw=atan2(q[2]*a.dir,q[3]*a.dir);
   if(close){a.ph=(a.ph+a.spd*a.mv*dt/a.stride)%1;if(dt<.2)yaw+=clamp(a.vl*a.dir/max(a.spd*a.mv,.35),-.55,.55);}else a.ph=(a.s*a.dir/a.stride+a.seed*9)%1;if(a.ph<0)a.ph+=1;
   const y=a.wet?a.wet:hL(x,z);if(close){const sx=sin(yaw)*.4,sz=cos(yaw)*.4;a.sl=clamp((hL(x+sx,z+sz)-hL(x-sx,z-sz))/.8,-.8,.8);}else a.sl=0;

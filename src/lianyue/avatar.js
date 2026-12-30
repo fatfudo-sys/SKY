@@ -253,11 +253,12 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     const on = riding && !bare && !show && !RIDE.has(kind()); up += ((on ? 1 : 0) - up) * (1 - Math.exp(-dt * (on ? 7 : 12))); if (!on && up < 0.03) { up = 0; if (mount) mount.object.visible = false; return; } if (!on && !mount) return;
     const w = W.state, id = STEED[w.id] || 'taisu', T = w.tier; if (!mount) { mount = createWeapon({ id, tier: T, elements: w.elements }); own.add(mount.object); seenLod = -1; mount.key = ''; }
     const k = id + T + w.elements.join(); if (mount.key !== k) { mount.key = k; mount.set({ id, tier: T, elements: w.elements }); Object.assign(mount.fx.vis, { ghosts: false, wheel: true, rings: true, calm: false }); mount.fx.place(); }
-    underfoot(mount, bd); bd.s *= 0.15 + 0.85 * up; mount.object.visible = shown(); mount.setStill(false); mount.setSpread(1); mount.setPower(up); put(mount.object, bd, 0.35, bd.w); mount.update(dt);
+    underfoot(mount, bd); bd.s *= 0.15 + 0.85 * up; mount.object.visible = shown(); mount.setStill(false); mount.setSpread(1); mount.setCalm(quiet); mount.setPower(quiet ? 0 : up); put(mount.object, bd, 0.35, bd.w); mount.update(dt);
   }
   /** 世界姿態寫回掛載節點底下的局部姿態 */
   function put(o, c, flat, wide = 1) { M.compose(c.p, c.q, v.set(c.s * wide, c.s, c.s * flat)); if (own.isScene) M.decompose(o.position, o.quaternion, o.scale); else { own.updateWorldMatrix(true, false); M2.copy(own.matrixWorld).invert().multiply(M).decompose(o.position, o.quaternion, o.scale); } }
-  function vis(key, ghosts, wheel, rings, p) { const f = W.fx.vis; power += (p - power) * 0.12; W.setPower(power); if (vis.k === key + W.state.id + T_()) return; vis.k = key + W.state.id + T_(); Object.assign(f, { ghosts, wheel, rings, calm: key === 'body' }); if (!W.busy) W.fx.place(); else vis.k = ''; }
+  let quiet = false;      // 收斂氣息：兵器不發光、不冒靈氣（本體照常）
+  function vis(key, ghosts, wheel, rings, p) { const f = W.fx.vis; power += (p - power) * 0.12; W.setCalm(quiet); W.setPower(quiet ? 0 : power); if (vis.k === key + W.state.id + T_()) return; vis.k = key + W.state.id + T_(); Object.assign(f, { ghosts, wheel, rings, calm: key === 'body' }); if (!W.busy) W.fx.place(); else vis.k = ''; }
   const T_ = () => W.state.tier;
   /** 御器演出：平時懸在右後方；舞袖時隨指揮出；施法、打坐升到身後展開劍輪；御劍時橫在腳下 */
   function choreo(h, X, dt, fresh) {
@@ -321,6 +322,7 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     distance(d) { const k = near ? (d > 3.4 ? 1 : 0) : d < 3 ? 0 : 1; near = !k; fairy.lod(k); const s = slimmed.n + k * 1e6; if (W && s !== seenLod) { seenLod = s; for (const o of [W.object, W.sheath, mount?.object]) o?.traverse((q) => { if (q.geometry) pickLod(q.geometry, k); }); } },
     /** 裝備暫時染色，見 character.js；不進 look */ setOverlay(c) { if (!dead) fairy.setOverlay(c); },
     /** 換兵器；null 卸下。可只給部分欄位，例如 { tier: 3 } */
+    get quiet() { return quiet; }, set quiet(v) { quiet = !!v; },
     async equip(s) { if (dead || s === undefined) return false; const m = s && typeof s === 'object' && !(s.id ?? s.sword) && W ? { ...W.state, ...s } : s; if (m && !weaponState(m)) return false; mountWeapon(m); emit('equip', { weapon: W ? W.state : null }); return true; },
     /** 目前的刃線（世界座標，由護手到尖端）；沒有兵器時回傳 false */
     edge,

@@ -41,7 +41,7 @@ function posOf(n) {
   if (n.crowd) { const b = XX.route && XX.route.build, f = b && b.fig && b.crowd && b.fig.get(b.crowd[n.crowd]); return f ? { x: f.x, y: f.y, z: f.z, up: true } : null; }
   if (n.where) { const id = n.where(); if (!id) return null; if (n.wid !== id) { n.wid = n.city = id; n.pos = null; } }         // 去處隨劇情變：where() → 地點 id，空值 = 還沒出場
   if (n.pos) return n.pos;
-  if (n.city) { const p = G.place(n.city), a = hash(n.name) % 7 * .9; const q = n.off ? { x: p.x + n.off[0], z: p.z + n.off[1] } : { x: p.x + Math.cos(a) * 2.6, z: p.z + Math.sin(a) * 2.6 }; q.y = XX.groundY(q.x, q.z, p.y + 3); if (Math.abs(q.y - p.y) > 1.6) { q.x = p.x; q.z = p.z; q.y = p.y; } if (p.up) q.up = true; return (n.pos = q); }
+  if (n.city) { const p = G.place(n.city), a = hash(n.name) % 7 * .9; const q = n.off ? { x: p.x + n.off[0], z: p.z + n.off[1] } : { x: p.x + Math.cos(a) * 2.6, z: p.z + Math.sin(a) * 2.6 }; q.y = XX.groundY(q.x, q.z, p.y + 3); if (Math.abs(q.y - p.y) > 1.6 || !n.off && (G.blockers || []).some(f => f(q.x, q.z))) { q.x = p.x; q.z = p.z; q.y = p.y; } if (p.up) q.up = true; return (n.pos = q); }
   return (n.pos = { x: n.at[0], z: n.at[1], y: XX.groundY(n.at[0], n.at[1], 400), up: true });
 }
 const bond = n => G.bond(n.name), BT = v => v >= 75 ? '莫逆之交' : v >= 45 ? '知交' : v >= 20 ? '熟識' : v > 0 ? '點頭之交' : '初識';

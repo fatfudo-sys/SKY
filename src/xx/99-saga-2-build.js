@@ -5,17 +5,17 @@
 const XX = window.XX; if (!XX || !XX.arch || !XX.arch.addBuilder || !XX.saga || !XX.qingzhou) return;
 const QZ = XX.qingzhou, TAU = Math.PI * 2, FOOT = [];             // FOOT: { x, z, c, s, hw, hd } footprints no story point may stand in
 const DEF = {
-  qz_ziyun:         { back: -25, name: '青雲御劍宗', tile: [.24, .30, .42], wall: [.42, .44, .50], flag: [.45, .58, .82], w: 9, feat: 'sword' },
-  qz_qinglan:       { back: -25, name: '青嵐劍閣', tile: [.22, .36, .38], wall: [.36, .42, .42], flag: [.42, .70, .68], w: 9, feat: 'posts' },
-  qz_talisman_peak: { back: -21, name: '玄清符陣閣', tile: [.26, .24, .40], wall: [.42, .43, .52], flag: [.58, .50, .80], w: 7, feat: 'bagua' },
-  qz_beast_valley:  { back: -25, name: '御靈門', tile: [.38, .28, .18], wall: [.42, .32, .22], flag: [.80, .58, .30], w: 7, feat: 'totem' },
+  qz_ziyun:         { back: -25, name: '青雲御劍宗', tile: [.24, .30, .42], wall: [.42, .44, .50], flag: [.45, .58, .82], w: 9, feat: 'sword', site: 'qingyun', fz: -40, fw: 23, fd: 13.5, more: [[-21.5,-19.5,4.6],[21.5,-19.5,4.6],[14.8,20.4,2.2],[-14.8,20.4,2.2],[28,3,3]] },
+  qz_qinglan:       { back: -25, name: '青嵐劍閣', tile: [.22, .36, .38], wall: [.36, .42, .42], flag: [.42, .70, .68], w: 9, feat: 'posts', site: 'qinglan', fz: -40, fw: 23, fd: 13.5, more: [[-21.5,-19.5,4.6],[21.5,-19.5,4.6],[22,-8,4.4],[-23,-5,5]] },
+  qz_talisman_peak: { back: -21, name: '玄清符陣閣', tile: [.26, .24, .40], wall: [.42, .43, .52], flag: [.58, .50, .80], w: 7, feat: 'bagua', site: 'xuanqing', fz: -40, fw: 23, fd: 13.5, more: [[-21.5,-19.5,4.6],[21.5,-19.5,4.6],[20,-6,3.4],[-20,-6,3.4]] },
+  qz_beast_valley:  { back: -25, name: '御靈門', tile: [.38, .28, .18], wall: [.42, .32, .22], flag: [.80, .58, .30], w: 7, feat: 'totem', site: 'yuling', fz: -40, fw: 23, fd: 13.5, more: [[-21.5,-19.5,4.6],[21.5,-19.5,4.6],[17,-11,2],[-17,-11,2],[21,-3,2],[-21,-3,2]] },
   qz_arena_island:  { back: -21, name: '試劍台', tile: [.30, .26, .24], wall: [.50, .24, .18], flag: [.78, .26, .20], w: 7, feat: 'arena', site: 'sword', fz: -38.5, fw: 23, fd: 13.5 },
   qz_blood_altar:   { back: -22, name: null, tile: [.16, .10, .12], wall: [.26, .10, .10], flag: [.55, .06, .08], w: 6, feat: 'blood' },
   qz_grotto_sword:  { feat: 'grove', flag: [.60, .66, .72] },
   qz_bone_cave:     { feat: 'cages', flag: [.24, .20, .26] },
   qz_east_sea:      { feat: 'towers', flag: [.20, .30, .42] }
 };
-for (const id in DEF) { const r = QZ.region(id), d = DEF[id]; if (!r || !d.back) continue; const y = (r.spot || r).yaw || 0, s = Math.sin(y), c = Math.cos(y), k = d.fz || d.back; FOOT.push({ x: r.x + k * s, z: r.z + k * c, c, s, hw: d.fw || d.w + 2.2, hd: d.fd || 5.6 }); }
+for (const id in DEF) { const r = QZ.region(id), d = DEF[id]; if (!r || !d.back) continue; const y = (r.spot || r).yaw || 0, s = Math.sin(y), c = Math.cos(y), k = d.fz || d.back; FOOT.push({ x: r.x + k * s, z: r.z + k * c, c, s, hw: d.fw || d.w + 2.2, hd: d.fd || 5.6 }); for (const [lx, lz, q] of d.more || []) FOOT.push({ x: r.x + lx * c + lz * s, z: r.z - lx * s + lz * c, c, s, hw: q, hd: q }); }
 XX.saga.blockers.push((x, z) => { for (const f of FOOT) { const dx = x - f.x, dz = z - f.z; if (Math.abs(dx * f.c - dz * f.s) < f.hw && Math.abs(dx * f.s + dz * f.c) < f.hd) return true; } return false; });
 
 XX.arch.addBuilder('sagaSects', function sagaBuild(K) {
@@ -74,7 +74,7 @@ XX.arch.addBuilder('sagaSects', function sagaBuild(K) {
   };
   for (const id in DEF) {
     const r = QZ.region(id), d = DEF[id]; if (!r || id === 'qz_blood_altar' && XX.mz) continue; /* 血祭壇改由 99-rz-mz-*.js 蓋；FOOT 留著，劇情點照舊避開 */ const yaw = (r.spot || r).yaw || 0, y = hAt(r.x, r.z); at = { x: r.x, y, z: r.z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) };
-    if (d.site && XX.qzSites && XX.qzSites[d.site]) { XX.qzSites[d.site](r.x, y, r.z, yaw); continue; }      // 試劍台：99-qz-bsword.js
+    if (d.site && XX.qzSites && XX.qzSites[d.site]) { XX.qzSites[d.site](r.x, y, r.z, yaw); continue; }      // 試劍台：99-qz-bsword.js；青雲、青嵐、玄清、御靈四宗：99-qz-bt-sects.js
     K.beginChunk('saga:' + id, { far: 620 });
     K.sub(r.x, y, r.z, yaw, () => {
       if (d.back) { K.sub(0, 0, d.back, 0, () => hall(d)); for (const s of [-1, 1]) K.banner(s * (d.w + 3.4), 0, d.back + 7, 0, { col: d.flag, h: 6.4 }); }

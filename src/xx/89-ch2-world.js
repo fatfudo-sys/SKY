@@ -48,20 +48,20 @@ const SECTS = {
 const NODES = {
   qz_yunmeng:       { id: 'qz_yunmeng',       name: '雲夢仙山',         x: 860, y: 740, biome: 'sect',     tier: 'downstream', aura: 0.8, owner: 'sect_yunmeng',  tp: 1, tpl: null,           res: [],                              drops: [],                                      nb: ['qz_market', 'qz_forest', 'qz_mine'] },
   qz_market:        { id: 'qz_market',        name: '青溪散修坊市',     x: 760, y: 620, biome: 'market',   tier: 'downstream', aura: 1.2, owner: 'sect_chisha',   tp: 1, tpl: 'tpl_mountain', res: [],                              drops: ['it_50', 'q2_beast_talisman'],          nb: ['qz_yunmeng', 'qz_forest', 'qz_mine', 'qz_danxia', 'qz_qinglan'] },
-  qz_forest:        { id: 'qz_forest',        name: '萬年古木靈森',     x: 700, y: 790, biome: 'forest',   tier: 'downstream', aura: 2.2, owner: 'sect_cuiwei',   tp: 0, tpl: 'tpl_forest',   res: ['spirit_field', 'spirit_beast'], drops: ['tr_06', 'tr_05', 'tr_21'],             beasts: ['beast_qingluan'],    nb: ['qz_yunmeng', 'qz_market', 'qz_lake', 'qz_beast_valley'] },
-  qz_mine:          { id: 'qz_mine',          name: '黑風礦洞',         x: 830, y: 500, biome: 'cavern',   tier: 'downstream', aura: 1.8, owner: 'sect_heisha',   tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_beast'],  drops: ['it_50', 'it_51', 'tr_20', 'tr_50'],    beasts: ['beast_rock_ape'],    annex: 1, nb: ['qz_yunmeng', 'qz_market', 'qz_qinglan', 'qz_bone_cave'] },
-  qz_danxia:        { id: 'qz_danxia',        name: '丹霞赤焰山',       x: 590, y: 540, biome: 'mountain', tier: 'midstream',  aura: 2.6, owner: 'sect_bizhu',    tp: 0, tpl: 'tpl_mountain', res: ['spirit_field', 'spirit_beast'], drops: ['tr_45', 'tr_22', 'tr_33'],             beasts: ['beast_flame_fox'],   nb: ['qz_market', 'qz_grotto_bixia', 'qz_qinglan', 'qz_lake'] },
-  qz_lake:          { id: 'qz_lake',          name: '鏡月靈湖',         x: 560, y: 740, biome: 'lake',     tier: 'midstream',  aura: 2.8, owner: 'sect_xuanshui', tp: 0, tpl: 'tpl_lake',     res: ['spirit_beast', 'spirit_field'], drops: ['tr_50', 'tr_35', 'tr_37', 'tr_46'],    beasts: ['beast_jade_turtle'], nb: ['qz_forest', 'qz_danxia', 'qz_grotto_bixia', 'qz_beast_valley'] },
-  qz_grotto_bixia:  { id: 'qz_grotto_bixia',  name: '碧霞散人遺府',     x: 470, y: 620, biome: 'grotto',   tier: 'midstream',  aura: 3.0, owner: null,            tp: 0, tpl: 'tpl_grotto',   res: ['spirit_field', 'stone_mine'],  drops: ['tr_07', 'it_41', 'pill_06'],           nb: ['qz_danxia', 'qz_lake', 'qz_qinglan', 'qz_ziyun', 'qz_grotto_sword'] },
-  qz_beast_valley:  { id: 'qz_beast_valley',  name: '百獸幽林谷',       x: 430, y: 820, biome: 'forest',   tier: 'midstream',  aura: 2.5, owner: 'sect_yuling',   tp: 0, tpl: 'tpl_forest',   res: ['spirit_beast'],                drops: ['it_40', 'tr_36', 'tr_38'],             beasts: ['beast_thunder_qilin'], nb: ['qz_forest', 'qz_lake', 'qz_ziyun'] },
-  qz_bone_cave:     { id: 'qz_bone_cave',     name: '陰煞萬骨洞',       x: 680, y: 340, biome: 'cavern',   tier: 'midstream',  aura: 3.2, owner: 'sect_yinsha',   tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_51', 'tr_08', 'tr_27'],             annex: 1, nb: ['qz_mine', 'qz_qinglan', 'qz_east_sea', 'qz_blood_altar'] },
+  qz_forest:        { id: 'qz_forest',        name: '萬年古木靈森',     x: 700, y: 790, biome: 'forest',   tier: 'downstream', aura: 2.2, owner: 'sect_cuiwei',   tp: 1, tpl: 'tpl_forest',   res: ['spirit_field', 'spirit_beast'], drops: ['tr_06', 'tr_05', 'tr_21'],             beasts: ['beast_qingluan'],    nb: ['qz_yunmeng', 'qz_market', 'qz_lake', 'qz_beast_valley'] },
+  qz_mine:          { id: 'qz_mine',          name: '黑風礦洞',         x: 830, y: 500, biome: 'cavern',   tier: 'downstream', aura: 1.8, owner: 'sect_heisha',   tp: 1, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_beast'],  drops: ['it_50', 'it_51', 'tr_20', 'tr_50'],    beasts: ['beast_rock_ape'],    annex: 1, nb: ['qz_yunmeng', 'qz_market', 'qz_qinglan', 'qz_bone_cave'] },
+  qz_danxia:        { id: 'qz_danxia',        name: '丹霞赤焰山',       x: 590, y: 540, biome: 'mountain', tier: 'midstream',  aura: 2.6, owner: 'sect_bizhu',    tp: 1, tpl: 'tpl_mountain', res: ['spirit_field', 'spirit_beast'], drops: ['tr_45', 'tr_22', 'tr_33'],             beasts: ['beast_flame_fox'],   nb: ['qz_market', 'qz_grotto_bixia', 'qz_qinglan', 'qz_lake'] },
+  qz_lake:          { id: 'qz_lake',          name: '鏡月靈湖',         x: 560, y: 740, biome: 'lake',     tier: 'midstream',  aura: 2.8, owner: 'sect_xuanshui', tp: 1, tpl: 'tpl_lake',     res: ['spirit_beast', 'spirit_field'], drops: ['tr_50', 'tr_35', 'tr_37', 'tr_46'],    beasts: ['beast_jade_turtle'], nb: ['qz_forest', 'qz_danxia', 'qz_grotto_bixia', 'qz_beast_valley'] },
+  qz_grotto_bixia:  { id: 'qz_grotto_bixia',  name: '碧霞散人遺府',     x: 470, y: 620, biome: 'grotto',   tier: 'midstream',  aura: 3.0, owner: null,            tp: 1, tpl: 'tpl_grotto',   res: ['spirit_field', 'stone_mine'],  drops: ['tr_07', 'it_41', 'pill_06'],           nb: ['qz_danxia', 'qz_lake', 'qz_qinglan', 'qz_ziyun', 'qz_grotto_sword'] },
+  qz_beast_valley:  { id: 'qz_beast_valley',  name: '百獸幽林谷',       x: 430, y: 820, biome: 'forest',   tier: 'midstream',  aura: 2.5, owner: 'sect_yuling',   tp: 1, tpl: 'tpl_forest',   res: ['spirit_beast'],                drops: ['it_40', 'tr_36', 'tr_38'],             beasts: ['beast_thunder_qilin'], nb: ['qz_forest', 'qz_lake', 'qz_ziyun'] },
+  qz_bone_cave:     { id: 'qz_bone_cave',     name: '陰煞萬骨洞',       x: 680, y: 340, biome: 'cavern',   tier: 'midstream',  aura: 3.2, owner: 'sect_yinsha',   tp: 1, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_51', 'tr_08', 'tr_27'],             annex: 1, nb: ['qz_mine', 'qz_qinglan', 'qz_east_sea', 'qz_blood_altar'] },
   qz_qinglan:       { id: 'qz_qinglan',       name: '青嵐劍閣',         x: 620, y: 440, biome: 'sect',     tier: 'midstream',  aura: 3.0, owner: 'sect_qinglan',  tp: 1, tpl: 'tpl_mountain', res: [],                              drops: ['q2_t2_badge'],                         nb: ['qz_market', 'qz_mine', 'qz_danxia', 'qz_grotto_bixia', 'qz_bone_cave', 'qz_ziyun'] },
-  qz_east_sea:      { id: 'qz_east_sea',      name: '東海歸墟・蓬萊礁', x: 900, y: 260, biome: 'sea',      tier: 'midstream',  aura: 3.8, owner: 'sect_yinsha',   tp: 0, tpl: 'tpl_sea',      res: ['spirit_field', 'spirit_beast', 'stone_mine'], drops: ['tr_46', 'tr_25', 'it_42', 'it_51'], beasts: ['beast_tide_jiao'], annex: 1, nb: ['qz_bone_cave', 'qz_arena_island'] },
+  qz_east_sea:      { id: 'qz_east_sea',      name: '東海歸墟・蓬萊礁', x: 900, y: 260, biome: 'sea',      tier: 'midstream',  aura: 3.8, owner: 'sect_yinsha',   tp: 1, tpl: 'tpl_sea',      res: ['spirit_field', 'spirit_beast', 'stone_mine'], drops: ['tr_46', 'tr_25', 'it_42', 'it_51'], beasts: ['beast_tide_jiao'], annex: 1, nb: ['qz_bone_cave', 'qz_arena_island'] },
   qz_ziyun:         { id: 'qz_ziyun',         name: '紫雲主脈仙山',     x: 300, y: 510, biome: 'mountain', tier: 'upstream',   aura: 4.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    beasts: ['beast_thunder_qilin'], nb: ['qz_qinglan', 'qz_grotto_bixia', 'qz_beast_valley', 'qz_grotto_sword', 'qz_talisman_peak', 'qz_blood_altar', 'qz_ziyun_foot'] },
-  qz_grotto_sword:  { id: 'qz_grotto_sword',  name: '太古劍修洞府',     x: 260, y: 690, biome: 'grotto',   tier: 'upstream',   aura: 5.0, owner: null,            tp: 0, tpl: 'tpl_grotto',   res: ['spirit_field'],                drops: ['tr_55', 'tr_62', 'tr_24'],             nb: ['qz_grotto_bixia', 'qz_ziyun', 'qz_ziyun_foot'] },
-  qz_ziyun_foot:    { id: 'qz_ziyun_foot',    name: '紫雲外麓',         x: 256, y: 692, biome: 'mountain', tier: 'upstream',   aura: 4.6, owner: null,            tp: 0, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    nb: ['qz_ziyun', 'qz_grotto_sword'] },
+  qz_grotto_sword:  { id: 'qz_grotto_sword',  name: '太古劍修洞府',     x: 260, y: 690, biome: 'grotto',   tier: 'upstream',   aura: 5.0, owner: null,            tp: 1, tpl: 'tpl_grotto',   res: ['spirit_field'],                drops: ['tr_55', 'tr_62', 'tr_24'],             nb: ['qz_grotto_bixia', 'qz_ziyun', 'qz_ziyun_foot'] },
+  qz_ziyun_foot:    { id: 'qz_ziyun_foot',    name: '紫雲外麓',         x: 256, y: 692, biome: 'mountain', tier: 'upstream',   aura: 4.6, owner: null,            tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    nb: ['qz_ziyun', 'qz_grotto_sword'] },
   qz_talisman_peak: { id: 'qz_talisman_peak', name: '玄清百草雙靈峰',   x: 230, y: 320, biome: 'sect',     tier: 'upstream',   aura: 4.8, owner: 'sect_xuanqing', tp: 1, tpl: 'tpl_mountain', res: ['spirit_field'],                drops: ['it_15', 'it_20', 'tr_12'],             nb: ['qz_ziyun', 'qz_blood_altar', 'qz_arena_island'] },
-  qz_blood_altar:   { id: 'qz_blood_altar',   name: '幽冥血魔殿分壇',   x: 450, y: 190, biome: 'cavern',   tier: 'upstream',   aura: 4.5, owner: 'sect_xuemo',    tp: 0, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'it_59', 'tr_27', 'tr_39', 'tr_53'], annex: 1, nb: ['qz_bone_cave', 'qz_ziyun', 'qz_talisman_peak', 'qz_arena_island'] },
+  qz_blood_altar:   { id: 'qz_blood_altar',   name: '幽冥血魔殿分壇',   x: 450, y: 190, biome: 'cavern',   tier: 'upstream',   aura: 4.5, owner: 'sect_xuemo',    tp: 1, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'it_59', 'tr_27', 'tr_39', 'tr_53'], annex: 1, nb: ['qz_bone_cave', 'qz_ziyun', 'qz_talisman_peak', 'qz_arena_island'] },
   qz_arena_island:  { id: 'qz_arena_island',  name: '青州天道演武島',   x: 680, y: 120, biome: 'sea',      tier: 'upstream',   aura: 5.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_sea',      res: [],                              drops: ['it_63', 'q2_t1_seal'],                 nb: ['qz_east_sea', 'qz_talisman_peak', 'qz_blood_altar'] }
 };
 
@@ -86,7 +86,7 @@ const BOATS = [
 ];
 
 const TP_COST = { downstream: 15, midstream: 30, upstream: 50 };
-const POS_TP = { x: -34, z: 4, y: 150 };
+const POS_TP = { x: -19, z: -32, y: 150 };        // 廣場東南的雲夢傳送陣（模型在 99-qz-ways.js）
 const POS_BOAT = { x: 55, z: -31, y: 150 };      // 渡雲泊台（99-s-boat-3-dock.js）
 const BIOME_LABEL = { sect: '宗門', market: '坊市', forest: '靈森', cavern: '溶洞', mountain: '仙山', lake: '靈湖', grotto: '洞府', sea: '東海' };
 const TIER_LABEL = { downstream: '下游', midstream: '中游', upstream: '上游' };
@@ -117,6 +117,7 @@ function load() {
     if (!Array.isArray(d.discovered)) d.discovered = ['qz_yunmeng'];
     if (!Array.isArray(d.arrays)) d.arrays = ['qz_yunmeng'];
     if (!Array.isArray(d.annexed)) d.annexed = [];
+    for (const id of d.annexed) if (NODES[id] && NODES[id].tp && d.arrays.indexOf(id) < 0) d.arrays.push(id);      // 舊存檔：吞併過的地方，陣也是自己的
     if (!Array.isArray(d.beasts)) d.beasts = [];
     d.guards = raw.guards && typeof raw.guards === 'object' ? raw.guards : {};
     d.harvestCd = raw.harvestCd && typeof raw.harvestCd === 'object' ? raw.harvestCd : {};
@@ -224,13 +225,16 @@ function travel(nid, mode) {
   return { ok: true, node: n, aura: effectiveAura(nid) };
 }
 
+const hostileAt = n => !!n.owner && getRelation(n.owner) === 'hostile' && S2.annexed.indexOf(n.id) < 0;
 function activateArray(nid) {
   const n = NODES[nid || S2.curNode]; if (!n || !n.tp) return false;
   if (S2.arrays.indexOf(n.id) >= 0) return true;
+  if (hostileAt(n)) { toast(n.name + ' 還是對立勢力的據點，點亮了也不讓你傳送。先奪脈吞併，或化解敵意。'); return false; }
   if (has('q2_array_stone') < 1) { toast('需要「陣眼定位靈石」×1 方可點亮陣眼。'); return false; }
   take('q2_array_stone', 1);
   S2.arrays.push(n.id);
   save();
+  XX.emit('ch2Array', n.id);
   toast('已點亮「' + n.name + '」傳送陣眼，往後可經傳送陣瞬移！');
   renderMap();
   return true;
@@ -463,7 +467,7 @@ function renderMap() {
     (isCur ? '<button class="qz-btn" disabled>已身在此處</button>' :
       '<button class="qz-btn pri" id="qzFly">' + (ownBoat() ? '乘飛舟前往' : '搭宗門渡船') + '</button>' +
       (n.tp && S2.arrays.indexOf(n.id) >= 0 ? '<button class="qz-btn" id="qzTp">傳送陣瞬移（' + TP_COST[n.tier] + ' 靈石）</button>' : '')) +
-    (n.tp && isCur && S2.arrays.indexOf(n.id) < 0 ? '<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>' : '') +
+    (n.tp && isCur && S2.arrays.indexOf(n.id) < 0 && !hostileAt(n) ? '<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>' : '') +
     (n.res.length ? '<button class="qz-btn" id="qzHarv">採收資源</button>' : '') +
     (n.annex && !isAn && rel === 'hostile' ? '<button class="qz-btn bad" id="qzRaid">掠奪資源</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>' : '') +
     (ownBoat() ? '<button class="qz-btn" id="qzBoat">我的飛舟</button>' : '') +

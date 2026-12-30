@@ -69,8 +69,8 @@ function sectFacts(E) {
   }
   return a;
 }
-const HOLY = { qz_qinglan: [['house', 0, 8, 24, 13, 15, 2], ['house', -17, -4, 11, 8, 8, 1], ['house', 17, -4, 11, 8, 8, 1]], qz_ziyun: [['house', 0, 8, 26, 14, 16, 2], ['pagoda', 19, 2, 10, 7]], qz_talisman_peak: [['house', 0, 7, 18, 11, 12, 2], ['pavilion', 14, -6, 11]], qz_grotto_sword: [['cave', 0, 14, 16], ['sword', -11, 3, 15], ['sword', 11, 2, 13]],
-  qz_blood_altar: [['altar', 0, 0, 24]], qz_beast_valley: [['cave', 0, 18, 17]], qz_arena_island: [['altar', 0, 0, 30]], qz_grotto_bixia: [['cave', 0, 3, 17]], qz_bone_cave: [['cave', 0, 3, 17]], qz_mine: [['cave', -12, -12, 19], ['derrick', 8, 0, 14]], qz_lake: [['pavilion', 12, 3, 14]], qz_danxia: [['house', 0, 10, 22, 12, 14, 2], ['furnace', -18, -2, 13]], qz_east_sea: [['boat', 6, -6, 15], ['house', -8, 6, 10, 7, 7, 1]], qz_market: [] };
+const HOLY = { qz_qinglan: [['house', 0, 10, 26, 14, 18, 3], ['house', -17, -4, 11, 8, 8, 1], ['house', 17, -4, 11, 8, 8, 1]], qz_ziyun: [['house', 0, 8, 26, 14, 16, 2], ['pagoda', 19, 2, 10, 7]], qz_talisman_peak: [['house', 0, 10, 26, 14, 16, 2], ['pavilion', 14, -6, 11]], qz_grotto_sword: [['cave', 0, 14, 16], ['sword', -11, 3, 15], ['sword', 11, 2, 13]],
+  qz_blood_altar: [['altar', 0, 0, 24]], qz_beast_valley: [['house', 0, 14, 26, 14, 16, 2]], qz_arena_island: [['altar', 0, 0, 30]], qz_grotto_bixia: [['cave', 0, 3, 17]], qz_bone_cave: [['cave', 0, 3, 17]], qz_mine: [['cave', -12, -12, 19], ['derrick', 8, 0, 14]], qz_lake: [['pavilion', 12, 3, 14]], qz_danxia: [['house', 0, 10, 22, 12, 14, 2], ['furnace', -18, -2, 13]], qz_east_sea: [['boat', 6, -6, 15], ['house', -8, 6, 10, 7, 7, 1]], qz_market: [] };
 const MK = .66;      // 與 99-qingzhou.js 的 mapXY 同一個比例
 function plainFacts(E, region) {
   const q = E.qm, O = q.O, X = u => O.x - u, Z = v => O.z + v, R = q.rect, a = { id: 'plain', x0: R.x0, x1: R.x1, z0: R.z0, z1: R.z1, sea: region ? -900 : -1e9, g: 1.5, E, roads: [], courts: [], water: [], build: [], signs: [], clear: [], spires: [], falls: [], trees: q.trees && q.trees.length ? q.trees : E.trees.filter(t => t[0] > R.x0), y0: O.y };

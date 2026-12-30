@@ -116,7 +116,8 @@
     const lv = PLV[r.id] || TIERP[n.tier] || [14, 18];
     ZW.push({ id: r.id, name: n.name, kind: SAFE_ALL[r.id] ? 'scenic' : 'wild', x: r.x, z: r.z, r: r.rb, lv, element: ELN[r.id] || 'wood', safe: !!SAFE_ALL[r.id], prio: 3, qz: true });
     if (r.spot && r.spot.arena) ZW[ZW.length - 1].arena = r.spot.arena;                       // 王者的圓場（世界座標 { x, z, r }）
-    if (!SAFE_ALL[r.id]) ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: r.arrive.x, z: r.arrive.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true });
+    const tv = XX.qzTravel && XX.qzTravel[r.id], ga = tv ? tv.array : r.arrive;                    // 傳送陣與泊舟台四周是淨地（98-z-travel-ground.js）
+    if (!SAFE_ALL[r.id]) { ZW.push({ id: r.id + '_gate', name: n.name + '・傳送陣', kind: 'scenic', x: ga.x, z: ga.z, r: 11, lv: [1, 1], safe: true, prio: 5, qz: true }); if (tv) ZW.push({ id: r.id + '_dock', name: n.name + '・泊舟台', kind: 'scenic', x: tv.dock.x, z: tv.dock.z, r: tv.dock.safe || 20, lv: [1, 1], safe: true, prio: 5, qz: true }, { id: r.id + '_way_gate', name: n.name, kind: 'scenic', x: r.arrive.x, z: r.arrive.z, r: 9, lv: [1, 1], safe: true, prio: 5, qz: true }); }
     const mix = (MIX[r.id] || []).map(m => [T(m[0]), m[1]]).filter(m => m[0]);
     if (mix.length && ES.zonePop) ES.zonePop[r.id] = { cap: r.id === 'qz_blood_altar' || r.id === 'qz_bone_cave' ? 9 : 8, mix, tune: { leash: 26, giveUp: 30, respawn: 50, minSpawnDist: 14 } };
   }
@@ -126,20 +127,22 @@
   // ---------------------------------------------------------------------------------------------
   let SYNC = false;
   const tpFx = () => { try { XX.xvfx && XX.xvfx.teleportFx && XX.xvfx.teleportFx({ x: P.x, y: P.y, z: P.z }); } catch (e) { /* fx */ } };
-  function arriveAt(id) {
+  /** 到一個地方：mode 'teleport' → 傳送陣的陣心；'boat' → 泊舟台船邊；沒給 → 劇情的基準點 */
+  function arriveAt(id, mode) {
     const r = REGI[id];
     if (!r) {
-      if (id === 'qz_yunmeng' && (QM.inPlain(P.x, P.z) || hyp(P.x, P.z) > 250)) { const b = W2.POS_BOAT || { x: 32, z: -32 }; tpFx(); XX.teleport(b.x, b.z, -Math.PI / 2); tpFx(); }
+      if (id === 'qz_yunmeng' && (QM.inPlain(P.x, P.z) || hyp(P.x, P.z) > 250)) { const V = XX.qzWays, q = mode === 'teleport' && V && V.stepOff(id), b = q || W2.POS_BOAT || { x: 32, z: -32 }; tpFx(); XX.teleport(b.x, b.z, q ? q.yaw : -Math.PI / 2, q ? q.y + .2 : undefined); tpFx(); if (q) V.flare(id); }
       return false;
     }
-    const a = r.arrive; tpFx();
-    XX.teleport(a.x, a.z, a.yaw, r.h(a.x, a.z) != null ? r.h(a.x, a.z) + .2 : undefined);
-    tpFx();
+    try { QM.prepare && QM.prepare(); } catch (e) { /* 平原還沒好 */ }
+    const V = XX.qzWays, q = mode === 'teleport' && V ? V.stepOff(id) : mode === 'boat' && XX.qzTravelStep ? XX.qzTravelStep(id, 12) : null, a = q || r.arrive; tpFx();
+    XX.teleport(a.x, a.z, a.yaw, q ? q.y + .2 : r.h(a.x, a.z) != null ? r.h(a.x, a.z) + .2 : undefined);
+    tpFx(); if (mode === 'teleport' && V) V.flare(id);
     return true;
   }
   XX.on('ch2Node', (nid, mode) => {
     if (SYNC || mode === 'silent') return;
-    try { W2.closeMap && W2.closeMap(); if (mode === 'boat' && XX.boat && XX.boat.trip && XX.boat.trip(nid)) return; arriveAt(nid); } catch (e) { XX.logErr('qz.arrive', e); }
+    try { W2.closeMap && W2.closeMap(); if (mode === 'boat' && XX.boat && XX.boat.trip && XX.boat.trip(nid)) return; arriveAt(nid, mode); } catch (e) { XX.logErr('qz.arrive', e); }
   });
   function setNode(id) {
     const s = ST(); if (s.curNode === id) return;
@@ -215,7 +218,7 @@
         const a = rnd() * TAU, d = 8 + Math.sqrt(rnd()) * (r.rb - 8), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d;
         if (!QM.inPlain(x, z) || QM.waterAt(x, z) || QM.occupied(x, z)) continue;
         const y = hAt(x, z); if (Math.abs(y - r.y) > 28) continue;
-        if (hyp(x - r.arrive.x, z - r.arrive.z) < 11) continue;
+        if (hyp(x - r.arrive.x, z - r.arrive.z) < 11 || r.array && hyp(x - r.array.x, z - r.array.z) < 14 || r.dock && hyp(x - r.dock.x, z - r.dock.z) < 23) continue;
         if (r.spot && r.spot.avoid && r.spot.avoid(x, z, y)) continue;
         const e = .8, sl = hyp(hAt(x + e, z) - hAt(x - e, z), hAt(x, z + e) - hAt(x, z - e)) / (2 * e); if (sl > .7) continue;
         return { x, y, z };
@@ -229,7 +232,7 @@
     const FXI = XX.playerFx; if (!FXI || !FXI.addInteractable || INT.length) return;
     for (const r of REG) {
       const g = r.gate || { x: r.x, z: r.z };
-      INT.push(FXI.addInteractable({ id: 'qz_gate_' + r.id, x: g.x, y: null, z: g.z, r: 3.4, prio: .4, label: () => '傳送陣・青州大地圖（' + (NODES[r.id] ? NODES[r.id].name : '') + '）', onInteract: () => W2.openMap(r.id) }));
+      INT.push(FXI.addInteractable({ id: 'qz_gate_' + r.id, x: g.x, y: null, z: g.z, r: r.array ? 5.5 * (r.array.k || 1) : 3.4, prio: .4, label: () => '傳送陣・青州大地圖（' + (NODES[r.id] ? NODES[r.id].name : '') + '）', onInteract: () => W2.openMap(r.id) }));
     }
     for (const pid in PEOPLE) {
       const s = spotOf(pid); if (!s) continue; const pe = PEOPLE[pid];
@@ -247,12 +250,14 @@
   // 6. tick: which node am I on, falling, people in / out of view
   // ---------------------------------------------------------------------------------------------
   let tT = 0, near = null;
+  // 泊舟台、傳送陣有的在城外：站在旁邊也算到了那個地方（最近的那一處）
+  function byWay() { let b = null, bd = 24; for (const r of REG) for (const q of [r.array, r.dock]) if (q) { const d = hyp(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; b = r; } } return b; }
   XX.reg('tick', function qzTick(dt) {
     if (XX.state !== 'play') return;
     if ((tT -= dt) > 0) return; tT = .5;
     try {
       initInter();
-      const r = at(P.x, P.z, 0);
+      const r = at(P.x, P.z, 0) || (QM.inPlain(P.x, P.z) ? byWay() : null);
       if (r && NODES[r.id]) { if (ST().curNode !== r.id) { SYNC = true; setNode(r.id); SYNC = false; } }
       else if (!QM.inPlain(P.x, P.z) && hyp(P.x, P.z) < 520 && ST().curNode !== 'qz_yunmeng' && REGI[ST().curNode]) setNode('qz_yunmeng');
       const nr = at(P.x, P.z, 110);

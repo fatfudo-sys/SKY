@@ -56,3 +56,13 @@ K.add({ x, z, k: 'my', fn(b, lod) {           // 模組載入時或 arch 建造�
 ## 繪製（2026-12 起）
 
 每件（`add` 的一筆）記住自己在各級索引裡的區段與包圍盒：逐件裁剪、逐件選級（有遲滯）、由近到遠畫。有鏤空的部位（火焰 `GLOW`、字 `TEXT`、葉 `LEAF`）排在每格索引的最後，用帶 `discard` 的著色器；其餘用不帶的。新增會 `discard` 的部位要加進 `HOLES`，並同時改 `09-lite.js` 的短著色器。詳見 perf.md。
+
+## 四宗門（`99-qz-bt-sects.js`、`98-qz-sects-ground.js`）
+
+青雲御劍宗（`qz_ziyun`）、青嵐劍閣（`qz_qinglan`）、玄清符閣（`qz_talisman_peak`）、御靈門（`qz_beast_valley`）。
+
+- 骨架是試劍台的構件：`99-qz-bsword.js` 匯出 `XX.qzArenaKit`（`hall` `gate` `pavilion` `pillar` `flag` `fire` `sword` `swordBody` …）。配色放在一個主題物件（`st lt dk` 石、`tile ridge` 瓦、`red` 柱、`green` 額枋、`gold` 飾、`m m2` 材質、`word` 匾、`glow` 靈光、`tall` 多一層），`A.at(x, y, z, yaw, 主題)` 之後放的構件都用它；試劍台自己用 `BASE`。
+- 各宗只寫自己的地坪紋樣與鎮宗之物。中央半徑 16 m 與傳送陣前（本地 0, 17…25）不放高物。
+- 地基、門樓位置在 `XX.qzSectsL`；劇情點避讓在 `99-saga-2-build.js` 的 `DEF[…].more`。
+- 匾額用字圖第 72–75 格，由 `atlas()` 填。
+
