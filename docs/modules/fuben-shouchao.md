@@ -31,13 +31,13 @@
 
 ### 第 1 層〈守關〉
 
-關牆中心 `z = WZ = -16`，牆厚 15（−23.5…−8.5，城樓段 −24.6…−7.4），牆頂 y = 12，|x| ≤ 42。
+關牆中心 `z = WZ = -16`，牆厚 15（−23.5…−8.5，城樓段 −25.6…−6.4（比青州那一座前後各厚一公尺，走道才夠寬）），牆頂 y = 12，|x| ≤ 42。
 
 | 區 | 範圍 | 內容 |
 |---|---|---|
 | Y 校場 | x ±26, z −56…−24, y 0 | 起點、韓鎮、存點 `cp0`、傷兵與糧草、箭垛。沒有敵人 |
 | 石階 ×2 | \|x\| 22.6–29.6（寬 7：底座要半寬 ≥ 3.4）, z −44.5…−23.5, y 0→12 | 上牆 |
-| T 牆頂 | \|x\| ≤ 40, z −22.6…−9.4, y 12 | 八架床弩、滾石架、存點 `cp1`。城樓底層佔 \|x\| ≤ 11 的中間一塊：前後都留 ≥ 3 公尺走道，左右走得通 |
+| T 牆頂 | \|x\| ≤ 40, z −22.6…−9.4, y 12 | 八架床弩、滾石架、存點 `cp1`。城樓窄了（底層 \|x\| ≤ 9.65、z −21.65…−10.35）：前後走道 3.5 公尺，左右走得通 |
 | 關外 | z −7…+150 | 第 1 層走不到，只看得到、射得到。谷底半寬 29，往外收到 20，兩壁高 25–40，盡頭轉彎看不到底 |
 
 - 大門關著：閘落下、門合上，門後頂著三根大木。
@@ -56,7 +56,7 @@
 | V3 亂石隘 (3) | −14,18, 11 | 第三面鼓 `drum3`；驅獸使（中頭目）；存點 `cp3` |
 | K 獸王坪 (4) | 6,40, 16 | 獸王 |
 
-通道半寬 ≥ 4.5。三面鼓照順序，前一區清完、鼓破了，石頭後的路才開（`gateA/B/C`：獸群撞塌的木柵，用 `doors`）。
+通道半寬 ≥ 4.5。三面鼓照順序，前一區清完、鼓破了，石頭後的路才開（`gateA/B/C`：獸群撞塌的木柵，用 `doors`）。實際的門：`gateA` (0,−12) 由 `v1`、`gateB` (1.5,8) 由 `v2`、`gateC` (−4.8,27.8) 由 `piper` 打開；獸王坪是 (7.5,42) 半徑 15.5，路線 V1 → V2 → V3 → K。
 
 ## 2. 第 1 層怎麼玩
 
@@ -115,7 +115,7 @@
 
 | 份 | 檔 | 內容 |
 |---|---|---|
-| 打底 | `99-sx-sc-0-map.js`、`99-sx-sc-0a-pass.js`；改 `99-qz-xiguan.js`；`tools/test-shouchao.mjs` | 登記、兩層的版面與格子、`pass` 殼（關城＋谷＋擋＋天）、門口、存點、暫代的敵人組、測試骨架 |
+| 打底 | `99-sx-sc-0a-pass.js`、`99-sx-sc-0b-map.js`（殼要先載入，所以是 0a、0b）；改 `99-qz-xiguan.js`；`tools/test-shouchao.mjs` | 登記、兩層的版面與格子、`pass` 殼（關城＋谷＋擋＋天）、門口、存點、暫代的敵人組、測試骨架 |
 | 獸群 | `99-sx-sc-1-herd.js` | 成群奔跑的獸：自己的實例化繪製與輕量模擬 |
 | 守關 | `99-sx-sc-2-*.js` | 床弩、關門、滾石、四波、任務列、狀態列、自動模式（第 1 層） |
 | 獸與頭目 | `99-sx-sc-3-*.js` | 身體、招式、猿王、第 2 層的鼓、驅獸使、獸王、收尾 |
@@ -129,9 +129,32 @@ SC.bows = [{ id:'sc_bow_0', x, z, y, yaw }];  // 樓層座標，照關城
 SC.rocks = [{ id:'sc_rock_0', x, z }]; SC.climb = [{ x, z }];   // 猿翻上來的缺口
 SC.bag()                                      // run.bag.sc：{ wave, gate, drum:[], nail, said:[] }，會存檔
 SC.valley(x, z) → 地高（樓層座標，y 相對 0；谷壁也算；第 1 層）    SC.half(z) → 谷底半寬
-SC.look = {}                                  // 外觀那一份換樣子
+SC.look = {}                                  // 外觀那一份換樣子（見下）
 SC.say / SC.once / SC.goals                   // 照 XX.shuizhai（由守關那一份寫）
 ```
+
+打底另外給的（都已經有）：
+
+```js
+SC.WZ SC.TOP SC.STAIR {a,w,run} SC.YARD {x,z0,z1} SC.TOWER [半寬,半深]      // 第 1 層的尺寸
+SC.mid(z)                       // 谷底中線的 x；谷底 = |x − mid(z)| < half(z)。z > 112 往 −x 大轉彎，126 以外看不到底，獸群從這裡進來最自然
+SC.valley(x, z)                 // 和畫出來的地面是同一個函數，碰撞也對得上（誤差 < .45）
+SC.ground2(x, z)                // 第 2 層地高（樓層座標）
+SC.drums [{id,x,z,yaw,hall}]    SC.pillars [[x,z,半徑,高]]      // 第 2 層三面鼓、獸王坪四根石柱
+SC.mood(v, 秒)                  // 天色：0 日落後一刻、1 月亮升上來、2 血月、3 天快亮。秒 0 = 立刻；不給參數 = 現在的值
+SC.dusk(wave)                   // 進場時照小抄的波數該是什麼天色
+SC.moonDir()                    // 月亮的方向（樓層方向）
+SC.props                        // 帳、車、靶、藥攤、鼓、木柵、拒馬、石柱的零件函數 (b, lod, 資料)
+SC.kit                          // 山谷用的小工具與岩層顏色 LAYER
+```
+
+- **換樣子** `SC.look`：`bowTop(i)` → false 時第 i 架只蓋弩座，弩身由操弩的人自己畫；`palisade`；`yard(o)`、`outside(o)` 整片自己擺；`tent cart target medic drum pillar rock barricade` 換單件，參數 `(b, lod, 資料)`。
+- **關城** `XX.xiguan`：`build(put, lamp, o)` 蓋在別處（選項寫在檔頭）；`bowGun(b, lod)` 整架、`bowBase` 只有座、`bowTop` 只有弩身，轉軸 `BOWPIV = [0, 1.16, 0]`（相對弩座原點，+z 是射的方向）；`leaf(b, lod, s)` 門扇、`props` 三根頂門木、`grille` 千斤閘。
+- **走得到的地方**：第 1 層用 `F.area`（`modi.md`）而不是廳與路，`at(x, z)` 回 `[離邊界多遠, 地高]`。`halls` 只用來標組的位置：1 是牆的西段、2 是東段。
+- **組的 id**：第 1 層 `wallW wallE apeking`，第 2 層 `v1 v2 piper king`。前兩個與 `v1 v2` 都是暫代的獸：守關那一份接手時寫 `when: 'call'`，`apeking piper king` 留著同一個 id（門、下樓、過關、存檔都認它）。`sc_*` 的敵人型別現在借別人的身體，正式的直接寫進 `XX.enemySys.types` 就會蓋掉（暫代只在沒有的時候才放）。
+- **下樓** 在 (0, −28.4)，`apeking` 退了才出現。存點 `cp0` 校場、`cp1` 牆頭東側、`cp2` 閘外、`cp3` V3。
+- 門口在鎮西關大門內、大街北側的鼓臺：`D.doors.xiguan`、`D.mouth`、互動 `fb_shouchao`「擂鼓・鎮西關獸潮」。
+- 家飾 `nuchuang` 小床弩。
 
 獸群 `SC.herd`（H），全部用樓層座標：
 
@@ -158,6 +181,8 @@ H.on = { gate(kind, n), wall(kind, x) }        // 撞到門、到了牆根
 
 低畫質 ≤ 110 draws／300k 三角；中 170／550k；高 220／800k（含獸群）。碰撞每層 ≤ 60k。不可以有 console 錯誤、`XX.errors`。
 
+打底做完時的量（不含獸群）：第 1 層高 132／265k、中 118／239k、低 61／184k，碰撞 32k；第 2 層高 106／146k、低 56／109k，碰撞 56k（快滿了，第 2 層新加的碰撞要省）。
+
 ## 8. 測試
 
-`node tools/test-shouchao.mjs [--only door,data,walk,herd,bow,gate,waves,ape,drum,piper,king,end,die,reload,loop,old] [--shots 目錄]`，各段可以單獨跑，每段約一分鐘內。`node tools/play-shouchao.mjs`：只用按鍵從門口走到箱子。
+`node tools/test-shouchao.mjs [--only door,data,walk,herd,bow,gate,waves,ape,drum,piper,king,end,die,reload,loop,old] [--shots 目錄]`，各段可以單獨跑，每段約一分鐘內。打底已有的段：`door panel data edge walk look end die reload loop old`；其他段名留給各份自己加。`node tools/play-shouchao.mjs`：只用按鍵從門口走到箱子。

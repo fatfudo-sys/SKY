@@ -111,7 +111,7 @@ function rocks(o, L, h) {
 }
 function tiles(o, L, fn) { const C = new Map(); for (const q of L) { const k = Math.floor(q[0] / 16) + ',' + Math.floor(q[1] / 16); C.has(k) ? C.get(k).push(q) : C.set(k, [q]); } for (const [k, A] of C) { const [i, j] = k.split(',').map(Number); o.add({ x: i * 16 + 8, z: j * 16 + 8, r: 12, noSh: true, solid: false, fn(b, lod) { if (lod < 3) fn(b, lod, A); } }); } }
 // 一叢一叢的枯草：一塊地一件，遠處稀一點
-const grass = (o, L, h) => tiles(o, L, (b, lod, A) => { for (const [x, z, s, sd] of lod === 2 ? A.filter((q, i) => i % 2 === 0) : A) { const y = h(x, z), n = lod === 0 ? 15 : lod === 1 ? 7 : 3, R = KP.rng(sd), t = .66 + .4 * sd; b.mat(M.LEAF, [.50 * t, .44 * t, .28 * t], 1).aux(0); for (let i = 0; i < n; i++) { const a = R() * 6.28, r = R() * .30 * s, H = (.24 + .40 * R()) * s, w = (lod === 0 ? .020 : lod === 1 ? .036 : .07) * s, lx = Math.sin(a) * (r + .24 * s * R() + .06), lz = Math.cos(a) * (r + .24 * s * R() + .06), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, c = Math.cos(a + .6) * w, q = Math.sin(a + .6) * w; b.tri([X - c, y - .05, Z - q], [X + c, y - .05, Z + q], [x + lx, y + H, z + lz], 0, 0, 1); } } });
+const grass = (o, L, h) => tiles(o, L, (b, lod, A) => { for (const [x, z, s, sd] of lod === 2 ? A.filter((q, i) => i % 2 === 0) : A) { const y = h(x, z), n = lod === 0 ? 24 : lod === 1 ? 9 : 3, R = KP.rng(sd), t = .66 + .4 * sd; b.mat(M.LEAF, [.50 * t, .44 * t, .28 * t], 1).aux(0); for (let i = 0; i < n; i++) { const a = R() * 6.28, r = R() * .30 * s, H = (.16 + .36 * R()) * s, w = (lod === 0 ? .020 : lod === 1 ? .036 : .07) * s, lx = Math.sin(a) * (r + .24 * s * R() + .06), lz = Math.cos(a) * (r + .24 * s * R() + .06), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, c = Math.cos(a + .6) * w, q = Math.sin(a + .6) * w; b.tri([X - c, y - .05, Z - q], [X + c, y - .05, Z + q], [x + lx, y + H, z + lz], 0, 0, 1); } } });
 // 枯樹：drop 真 = 被撞斷、倒在地上
 function tree(b, lod, sd, H, down) { const R = KP.rng(sd), n = lod === 0 ? 8 : lod === 1 ? 6 : 4; b.mat(M.BARK, [.62, .52, .44], 1).aux(0);
   const br = (p, a, e, l, r, k) => { const q = [p[0] + Math.sin(a) * Math.cos(e) * l, p[1] + Math.sin(e) * l, p[2] + Math.cos(a) * Math.cos(e) * l]; b.pole(p, q, r, r * .62, Math.max(3, n - k), 0); if (k >= (lod === 0 ? 4 : lod === 1 ? 3 : 2) || r < .025) return; const m = k === 0 ? 3 : 2; for (let i = 0; i < m; i++) br(q, a + (R() - .5) * 2.6 + i * 6.28 / m * (k ? .5 : 1), clamp(e + (R() - .55) * .9 - (k ? 0 : .35), -.1, 1.35), l * (.58 + .22 * R()), r * .6, k + 1); };
@@ -138,7 +138,7 @@ const track1 = (x, z) => z > ZF ? 1 - sst(.35, .85, Math.abs(x - SC.mid(z)) / SC
 function part1(o, spec) {
   const s = o.slot, put = (lx, lz, fn, y, yaw) => o.at(lx, lz + WZ, yaw || 0, fn, { y: y || 0, r: 14 });
   const mine = i => !(SC.look.bowTop && SC.look.bowTop(i) === false);
-  XG.build(put, (lx, y, lz, l) => o.lamp(Object.assign({ x: lx, y, z: lz + WZ, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * .62 })), { shut: true, stair: ST, gd: GD, hw: HW, breach: SC.climb.map(q => q.x), bowTop: mine, field: false, solidStair: true, ground: () => 0 });
+  XG.build(put, (lx, y, lz, l) => o.lamp(Object.assign({ x: lx, y, z: lz + WZ, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * .46 })), { shut: true, stair: ST, gd: GD, hw: HW, breach: SC.climb.map(q => q.x), bowTop: mine, field: false, solidStair: true, ground: () => 0 });
   if (spec.valley !== false) {
     cliffs(o, { d: dist1, zone: zone1, x0: -88, x1: 88, z0: -9, z1: 34, cell: 1.0, deep: 44, solid: true, noSh: true });
     cliffs(o, { d: dist1, zone: zone1, x0: -84, x1: 80, z0: 33, z1: 98, cell: 1.45, deep: 40, solid: false, noSh: true });
@@ -170,12 +170,12 @@ function yardWall(o) {
 // 第 2 層：背後是關牆朝外的那一面，前面是彎彎曲曲的谷
 function part2(o, spec) {
   const s = o.slot, cv = o.cv, W2 = spec.wall || -66, d = dist2(cv, s), h = (x, z) => { const q = cv.at(x + s.x, z + s.z); return lerp(q.h - s.y, SC.ground2(x, z), sst(-.5, 2.5, q.d)); }, put = (lx, lz, fn, y, yaw) => o.at(lx, lz + W2, yaw || 0, fn, { y: y || 0, r: 14 });
-  XG.build(put, (lx, y, lz, l) => { if (lz > 0 || y > 11) o.lamp(Object.assign({ x: lx, y, z: lz + W2, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * .62 })); }, { out: 'front', shut: true, hw: HW, breach: SC.climb.map(q => q.x), field: false });
+  XG.build(put, (lx, y, lz, l) => { if (lz > 0 || y > 11) o.lamp(Object.assign({ x: lx, y, z: lz + W2, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * .36 })); }, { out: 'front', shut: true, hw: HW, breach: SC.climb.map(q => q.x), field: false });
   // 牆頭一排火把：低畫質也看得到關上有人
   for (let i = -5; i <= 5; i++) if (i) o.lamp({ x: i * 7.2, y: TOP + 2.0, z: W2 + D - 1.2, R: 5, k: .7, h: .85, c: [1, .50, .20], b: 0 });
   const track = (x, z) => 1 - sst(-6, -1.5, cv.at(x + s.x, z + s.z).d);
   if (spec.valley !== false) { cliffs(o, { d, soil: soil(track), zone: () => ONE, x0: -76, x1: 76, z0: -76, z1: 80, cell: 1.0, deep: 19, solid: true, noSh: true, y1: 25, cap: (x, z) => 13 + 9 * vn(x * .045 + 2, z * .045 + 8) + 1.6 * vn(x * .2, z * .2) - 7 * sst(12, 18, d(x, z)) }); ground(o, { d, h, x0: -64, x1: 64, z0: -80, z1: 72, tint: soil(track) });
-    const r = KP.rng(.5519), A = [], B = []; for (let i = 0; i < 900; i++) { const x = (r() - .5) * 104, z = -56 + r() * 118, e = cv.at(x + s.x, z + s.z).d; if (e > -2.6 && e < 2.4 && A.length < 90 && r() < .5) A.push([x, z, .3 + r() * r() * 1.5 * (e > 0 ? 1.4 : .5), r(), 0]); else if (e > -5 && e < 1.5 && vn(x * .13, z * .13) > .42) B.push([x, z, .7 + r() * .8, r()]); }
+    const r = KP.rng(.5519), A = [], B = []; for (let i = 0; i < 2000; i++) { const x = (r() - .5) * 104, z = -56 + r() * 118, e = cv.at(x + s.x, z + s.z).d; if (e > -2.6 && e < 2.4 && r() < .13) A.push([x, z, .3 + r() * r() * 1.5 * (e > 0 ? 1.4 : .5), r(), 0]); else if (e > -4.5 && e < 3 && r() < .5) A.push([x, z, .08 + r() * r() * .45, r(), 0]); else if (e > -7 && r() < .10) A.push([x, z, .06 + r() * .12, r(), 0]); else if (e > -5 && e < 1.5 && vn(x * .13, z * .13) > .42) B.push([x, z, .7 + r() * .8, r()]); }
     rocks(o, A, h); grass(o, B, h); }
   const loops = MD.shell.trace(cv, 1.2); o.walls = loops; MD.shell.barrier(s, loops.map(L => ({ p: L.p })), o.F.pillars);
 }
