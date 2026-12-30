@@ -140,7 +140,7 @@ const track1 = (x, z) => z > ZF ? 1 - sst(.35, .85, Math.abs(x - SC.mid(z)) / SC
 function part1(o, spec) {
   const s = o.slot, put = (lx, lz, fn, y, yaw) => o.at(lx, lz + WZ, yaw || 0, fn, { y: y || 0, r: 14 });
   const mine = i => !(SC.look.bowTop && SC.look.bowTop(i) === false);
-  XG.build(put, (lx, y, lz, l) => o.lamp(Object.assign({ x: lx, y, z: lz + WZ, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * (lz > 0 && y < 11 ? .30 : .44) })), { shut: true, stair: ST, gd: GD, hw: HW, breach: SC.climb.map(q => q.x), bowTop: mine, field: false, solidStair: true, ground: () => 0 });
+  XG.build(put, (lx, y, lz, l) => o.lamp(Object.assign({ x: lx, y, z: lz + WZ, R: 10, k: 1.1, h: .7, c: [1, .54, .22] }, l, { ck: 0, k: (l.k || 1.1) * (lz > 0 && y < 11 ? .30 : y < 11 ? .24 : .40) })), { shut: true, stair: ST, gd: GD, hw: HW, breach: SC.climb.map(q => q.x), bowTop: mine, field: false, solidStair: true, ground: () => 0 });
   if (spec.valley !== false) {
     cliffs(o, { d: dist1, zone: zone1, x0: -88, x1: 88, z0: -11.5, z1: 35, cell: 1.0, deep: 44, solid: true, top: 17, noSh: true });
     cliffs(o, { d: dist1, zone: zone1, x0: -84, x1: 80, z0: 32, z1: 100, cell: 1.45, deep: 40, solid: false, noSh: true });

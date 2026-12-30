@@ -23,7 +23,7 @@ const DEF = XX.fuben.def('shouchao', {
 });
 
 // ================= 兩層共用 =================
-const LIVE = [10, 12, 14, 16], TURN = [2, 3, 4], FIRE = { hand: 0, open: true, bounce: 0 };
+const LIVE = [10, 12, 14, 16], TURN = [2, 3, 4], FIRE = { hand: 0, open: true, bounce: 0, c: [1, .66, .40] };
 const holdAt = i => run => { const h = run.F.halls[i]; return hyp(P.x - run.s.x - h.x, P.z - run.s.z - h.z) > h.r + 4; };
 const onWall = run => P.y < run.s.y + TOP - 2;      // 人還沒上牆
 const G = (id, hall, live, list, q) => Object.assign({ id, hall, live, list, near: 60, away: 7, hold: holdAt(hall) }, q);
@@ -42,7 +42,7 @@ MD.floor('shouchao', 1, {
   shell: { kind: 'pass', part: 1 }, moodAt: SC.moodAt, mood: SC.moodAt(), fire: FIRE, seeK,
   start: { x: 0, z: -50, yaw: 0 }, exit: { x: 0, z: -54.9, label: '後寨門' }, down: { x: 0, z: -28.4, r: 3, label: '開閘出關', when: r => r.done.has('apeking') },
   lamps: [rest('cp0', 6.4, -46.5, -2.3, '校場的風燈', '燈下有人在磨箭頭，磨完了又用布包起來。\n倒下的話，會從這裡再站起來。'), rest('cp1', 14.9, -21.0, 0, '牆頭的風燈', '風很大，燈罩裡的火一點都沒有晃。\n倒下的話，會從這裡再站起來。', { stand: { x: 16.6, z: -19.4, yaw: 0 } })],
-  fires: [pan('w1', -31.2, WZ - 4.6, { y: 1.1 }), pan('w2', -18, WZ - 4.6, { y: 1.1 }), pan('w3', 18, WZ - 4.6, { y: 1.1 }), pan('w4', 31.2, WZ - 4.6, { y: 1.1 }), pan('g1', -9.2, WZ - 12, { y: 1.7, k: .35 }), pan('g2', 9.2, WZ - 12, { y: 1.7, k: .35 }), pan('y1', -15.5, -47, { R: 13 }), pan('y2', 15.8, -39, { R: 13 })],
+  fires: [pan('w1', -31.2, WZ - 4.6, { y: 1.1 }), pan('w2', -18, WZ - 4.6, { y: 1.1 }), pan('w3', 18, WZ - 4.6, { y: 1.1 }), pan('w4', 31.2, WZ - 4.6, { y: 1.1 }), pan('g1', -9.2, WZ - 12, { y: 1.7, k: .20 }), pan('g2', 9.2, WZ - 12, { y: 1.7, k: .20 }), pan('y1', -15.5, -47, { R: 13 }), pan('y2', 15.8, -39, { R: 13 })],
   groups: [
     // 暫代：兩撥翻上牆的猿、一個大的。真的四波由守關那一份接手（到時候這兩組寫 when: 'call'）
     { id: 'wallW', hall: 1, near: 80, hold: onWall, live: 3, away: 5, list: [['sc_ape', 5]], at: [[SC.climb[0].x, -11.6, PI], [-24.6, -12.5, PI], [-36.8, -13, 2.4]], from: [[SC.climb[0].x, -11.6]], gap: 2.2, more: { hard: [['sc_ape', 1]], top: [['sc_ape', 3]] } },
@@ -122,7 +122,7 @@ SC.props = { tent, cart, target, medic, drum, barricade, hedge, pillar };
 // 校場：軍帳靠兩邊山腳，糧車與箭車靠近石階，中間空出來
 function yard(o) {
   for (const l of o.F.lamps) if (l.rest) MD.shell.restLamp(o, l);
-  for (const l of o.F.fires) if (l.id[0] === 'y') { o.at(l.x, l.z, 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, .7, 1, .7, { skip: 4 }); return; } FI.body.bowl(b, lod, l.y); }, { r: 2 }); o.lamp({ x: l.x, y: l.y + .25, z: l.z, R: 9, k: 1, h: .55, c: [1, .50, .19] }); }
+  for (const l of o.F.fires) if (l.id[0] === 'y') { o.at(l.x, l.z, 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, .7, 1, .7, { skip: 4 }); return; } FI.body.bowl(b, lod, l.y); }, { r: 2 }); o.lamp({ x: l.x, y: l.y + .25, z: l.z, R: 9, k: .45, h: .55, c: [1, .58, .28] }); }
   if (SC.look.yard) return SC.look.yard(o);
   const put = (k, fn, x, z, yaw, sz, d) => { o.at(x, z, yaw, (b, lod) => { if (lod === 3) SOLID(...sz)(b); else look(k, fn)(b, lod, d); }, { r: Math.max(sz[0], sz[2]) * .8 }); o.block(x, z, [sz[0], sz[2], yaw]); };
   put('tent', tent, -21.4, -51, PI / 2, [5.2, 2.4, 6.4], { c: [.76, .70, .56] }); put('tent', tent, -18.7, -40.8, PI / 2 - .06, [5.2, 2.4, 6.4], { c: [.70, .64, .50] }); put('tent', tent, 21.4, -50.6, -PI / 2, [5.2, 2.4, 6.4], { c: [.72, .67, .54] });
