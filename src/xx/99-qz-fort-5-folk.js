@@ -30,7 +30,7 @@ if (N) {
   N('顧衡岳', 'e', 1.82, 'E M3', 'topknot crownSilver', 'L', 'E8ECF2 2A3A66 FFFFFF 2A3A66 2A3A66 9FB4DC 1E2840 3A3E50', { iris: '5A6A8A', skin: 'E2BEA2', hc: 'E8E8E6', whiteBrows: 1, girth: .98, bone: { jaw: 1.0, chin: 1.02, nose: 1.16, fat: -.7 }, hair: { beard: 'long', beardL: 1.25 }, w: 'jian', sheath: 'back', scab: 'i', pat: 'cloud', x: ['cape'], robe: { cuff: .2, lobe: .34, silk: ['outer', 'inner'] }, more: { silver: 'D8E0EC' }, add: [['brow', 'h', 2.6], ['at', 'chest', 'd v 0 3 2.4 5.6 .6 z;l i .6 0 -1.4 3.2 0 8 3.2;l i .6 -2.6 1 3.2 2.6 1 3.2'], ['at', 'belt', 'x i 0 -10 2.4 3 9 .3;x v 0 -19 2.6 3.2 .8 .5']] });
   N('古青禾', 'f', 1.68, 'F5 F2', 'braid headband flower', 'K', '6A5030 7E9A4A E8DEC0 3E3420 4A6A34 C8A04A 2E2618 8A6A40', { iris: '6A7A2E', skin: 'DDAE88', hc: '3A2618', girth: .98, bone: { fat: .15, jaw: .92, nose: .88, eye: 1.08 }, hair: { end: 1.0, bang: 1 }, w: 'bare', robe: { sleeve: 'narrow' }, more: { silver: 'EFE6D0' }, add: [['cape', 'o', { len: .13, fur: 'oi' }], ['at', 'chest', 'l d .3 -11 12 1 0 -4 4 11 12 1;' + [[-8, 7], [-5, 2.4], [-1.8, -1.6], [1.8, -1.6], [5, 2.4], [8, 7]].map(([x, y]) => `o v ${x} ${y} 3 1 2.6 .9`).join(';')], ['at', 'wp', 'l v 1.5 0 -20 0 0 30 0;o v 0 31 0 2.4 2 2.2;o v 0 -21 0 2.2 2 2;' + [-8, -2, 4, 10, 16].map(y => `o d 0 ${y} 1.5 .7 .7 .5`).join(';') + ';l a .6 0 -20 0 3 -30 1 2 -40 2'], ['at', 'hipR', 'o o 0 -6 2 4.4 6 3.4;l d .5 -3 -1 4 3 -1 4']] });
   N('謝玄微', 'm', 1.81, 'M4 M3', 'topknot crownGold', 'L', '4E2E78 D8B44C F4ECD8 C89A34 2E1C4A C89A34 2A1A40 5A3E2A', { iris: '6A4A8A', skin: 'EACBB2', hc: '1A141E', girth: .94, bone: { jaw: .88, chin: 1.02, nose: 1.06, fat: -.4 }, hair: { beard: 'goat', beardL: .7 }, w: 'brush', pat: 'brocade', robe: { silk: ['outer', 'inner'], cuff: .19, lobe: .32 }, add: [['at', 'back', FLAGS(['a', 's', 'g', 'o'], 'g')], ['at', 'belt', TALI]] });
-  N('瞎眼老魏', 'e', 1.71, 'E M6', 'looseKnot', 'W', '77736A 5A5650 B8B0A0 4A4844 5A4A38 8A5A3A 34322E 8A6A3E', { iris: '8A8A86', skin: 'BE8E6A', hc: 'B8B4AC', brow: '9A968E', girth: .9, bent: .06, slouch: .05, bone: { fat: -.8, nose: 1.2, jaw: 1, chin: 1 }, hair: { beard: 'mid', beardL: .85, bang: 0 }, w: 'dao', scab: 'w', pat: 'patch', x: ['gourd'], robe: { wraps: 1 }, add: [['band', 'd', .13, .17], ['at', 'hipR', 'o w 0 -8 4 5.4 6 5.4;o w 0 0 4 3.4 3.8 3.4;l s .8 -3 -3 5 3 -3 5;o d 0 4 4 1.2 1.4 1.2;l s .5 0 4 4 4 9 1'], ['at', 'chest', 'x o -5 -3 3 3 3 .3;x i 6 2 2.6 2.6 3.4 .3']] });
+  N('瞎眼老魏', 'e', 1.71, 'E M6', 'looseKnot', 'W', '77736A 5A5650 B8B0A0 4A4844 5A4A38 8A5A3A 34322E 8A6A3E', { iris: '8A8A86', skin: 'BE8E6A', hc: 'B8B4AC', brow: '9A968E', girth: .9, bent: .06, slouch: .05, bone: { fat: -.8, nose: 1.2, jaw: 1, chin: 1 }, hair: { beard: 'mid', beardL: .85, bang: 0 }, w: 'dao', scab: 'w', pat: 'patch', x: ['gourd'], robe: { wraps: 1 }, add: [['band', 'd', -.10, .22], ['at', 'hipR', 'o w 0 -8 4 5.4 6 5.4;o w 0 0 4 3.4 3.8 3.4;l s .8 -3 -3 5 3 -3 5;o d 0 4 4 1.2 1.4 1.2;l s .5 0 4 4 4 9 1'], ['at', 'chest', 'x o -5 -3 3 3 3 .3;x i 6 2 2.6 2.6 3.4 .3']] });
   // ---- 弟子與兵卒：每家兩三種長相，同一種可以有好幾位 ----
   const NAVY = (n, H, face, hair, skin, o) => N(n, o && o.body || 'm', H, face, hair, 'K', '8A2A2A 3A3032 D8CCB4 5A2422 2E2426 C8963C 2A2022 5A3E2A', Object.assign({ skin, hc: '221C1A', restGuard: 1, w: 'spear', more: { steel: '9A9CA2' }, add: [['cuirass', 'd', { crest: 'x e -4 4 1.6 3 2 .4;x e 4 4 1.6 3 2 .4;x e -4 -1 1.6 3 2 .4;x e 4 -1 1.6 3 2 .4' }], ['pauld', 0, 'e', 2], ['at', 'head', HELM]] }, o));
   NAVY('fort:zhen0', 1.79, 'M1 M2', 'capped', 'D0A07C'); NAVY('fort:zhen1', 1.75, 'M6 M1', 'capped', 'BE8A66', { body: 'stocky', hair: { beard: 'short', beardL: .7 } }); NAVY('fort:zhen2', 1.83, 'M2 M5', 'capped', 'C89470');
@@ -91,7 +91,7 @@ const BEASTS = { shuang: { name: '霜牙', title: '古青禾的靈獸', model: '
 const UNITS = [
   ['zhen0', 'zhen', 'gate', 0], ['zhen1', 'zhen', 'gate', 1], ['nu0', 'zhen', 'bow', 0], ['zhen2', 'zhen', 'wall', 0], ['qy0', 'qy', 'drill', 0],
   ['yun1', 'yun', 'post', 1], ['lan0', 'lan', 'post', 1], ['cao0', 'cao', 'mend', 0], ['san0', 'san', 'drill', 1], ['nu1', 'zhen', 'bow', 1], ['xq0', 'xq', 'post', 1], ['yl0', 'yl', 'post', 1], ['cao1', 'cao', 'carry', 0],
-  ['zhen1', 'zhen', 'wall', 1], ['qy1', 'qy', 'drill', 2], ['san1', 'san', 'drill', 3], ['nu0', 'zhen', 'bow', 2], ['nu1', 'zhen', 'bow', 3], ['lan1', 'lan', 'walk', 0], ['yun0', 'yun', 'walk', 1], ['zhen0', 'zhen', 'wall', 2], ['cao1', 'cao', 'carry', 1], ['san2', 'san', 'post', 1], ['xq1', 'xq', 'post', 2], ['zhen2', 'zhen', 'walk', 2]
+  ['zhen1', 'zhen', 'wall', 1], ['qy1', 'qy', 'drill', 2], ['san1', 'san', 'drill', 3], ['nu0', 'zhen', 'bow', 2], ['nu1', 'zhen', 'bow', 3], ['lan1', 'lan', 'walk', 0], ['yun0', 'yun', 'walk', 1], ['zhen0', 'zhen', 'wall', 2], ['cao1', 'cao', 'carry', 1], ['san2', 'san', 'post', 0], ['xq1', 'xq', 'post', 2], ['zhen2', 'zhen', 'walk', 2]
 ];
 const UNAME = { zhen: '水師兵卒', nu: '水師弩手', yun: '雲夢宗弟子', lan: '青嵐劍閣弟子', cao: '漕幫幫眾', qy: '青雲御劍宗弟子', yl: '御靈門弟子', xq: '玄清符閣弟子', san: '散修' };
 const CHAT = {
@@ -110,7 +110,9 @@ const FALL = {
   landing: [{ x: 1628, z: 149 }, { x: 1644, z: 149 }, { x: 1662, z: 149 }, { x: 1620, z: 113 }, { x: 1648, z: 113 }], foot: [{ x: 1582, z: 164 }, { x: 1590, z: 205 }, { x: 1582, z: 104 }], paths: null
 };
 let LY = null, lySrc = null;
-const gy = (x, z, y) => { const g = XX.groundY(x, z, y == null ? 1e4 : y); return g > -1e4 ? g : -172; };
+// 牆道、台地、樓板都是實體網格：給了高度就連網格一起查，沒給就是地形
+const SOL = XX.solid, GY = (x, z, y) => y != null && y < 1e3 && SOL && SOL.heroGround ? SOL.heroGround(x, z, y) : XX.groundY(x, z, y == null ? 1e4 : y);
+const gy = (x, z, y) => { const g = GY(x, z, y); return g > -1e4 ? g : -172; };
 function L() {
   const Q = XX.qzFortL || null; if (LY && lySrc === Q) return LY; lySrc = Q; const o = {}; for (const k in FALL) { const v = Q && Q[k]; o[k] = v && (!Array.isArray(v) || v.length) ? v : FALL[k]; }
   if (Q && Q.posts) o.posts = Object.assign({}, FALL.posts, norm(Q.posts)); o.src = Q; o.c = { x: 1642, z: 132 }; LY = o; return o;
@@ -127,9 +129,12 @@ F.count = () => ({ low: 14, med: 22, high: 34, ultra: 34 })[QN()] || 22;
 F.get = k => F.list.find(f => f.fk === k) || null;
 const post = (fac, i) => { const A = L().posts[fac] || FALL.posts[fac], q = A[min(i, A.length - 1)], o = { x: q.x, z: q.z, y: q.y, yaw: q.yaw || 0 }; if (i >= A.length) { const a = (q.yaw || 0) + PI / 2, k = i - A.length + 1; o.x += sin(a) * 1.8 * k; o.z += cos(a) * 1.8 * k; } return o; };
 // 副將站都統旁邊
-const mpost = m => m.key === 'du' ? post('zhen', 1) : post(m.fac, 0);
+const mpost = m => {
+  const q = m.key === 'du' ? post('zhen', 1) : post(m.fac, 0), T = m.key === 'wei' && L().src && L().src.site && L().src.site.tea; if (!T) return q;
+  const c = cos(T.yaw), s = sin(T.yaw); q.x = T.x + 1.9 * c + 3.8 * s; q.z = T.z - 1.9 * s + 3.8 * c; return q;      // 坐在茶棚靠外那條長凳上
+};
 function add(o, extra) {
-  const f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 125 }, r: .42, h: 1.78, glow: 0, pose: 'idle', sc: 1 }, o)); f.y = gy(f.x, f.z, o.y != null ? o.y + 1.2 : undefined); Object.assign(f, { fort: 1, hpF: 1, hx: f.x, hz: f.z, hy: f.y, hyaw: f.yaw, job: 'post', jt: rnd() * 6, wp: 0, vx: 0, vz: 0, dead: false, sayT: 6 + rnd() * 30, state: 'idle', stT: 0 }, extra); ES.figures.push(f); F.list.push(f); return f;
+  const f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 125 }, r: .42, h: 1.78, glow: 0, pose: 'idle', sc: 1 }, o)); f.y = gy(f.x, f.z, o.y != null ? o.y + .4 : undefined); Object.assign(f, { fort: 1, hpF: 1, hx: f.x, hz: f.z, hy: f.y, hyaw: f.yaw, job: 'post', jt: rnd() * 6, wp: 0, vx: 0, vz: 0, dead: false, sayT: 6 + rnd() * 30, state: 'idle', stT: 0 }, extra); ES.figures.push(f); F.list.push(f); return f;
 }
 function rm(f) { if (f.off) { f.off(); f.off = null; } f.dead = f.hide = true; let i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); i = F.list.indexOf(f); if (i >= 0) F.list.splice(i, 1); }
 function clear() { for (const f of F.list.slice()) rm(f); up = false; }
@@ -165,11 +170,11 @@ function walls() {
 // =====================================================================================================
 const face = (f, x, z, dt, k) => { f.yaw += clamp(wrapA(atan2(x - f.x, z - f.z) - f.yaw), -(k || 5) * dt, (k || 5) * dt); };
 const say = F.say = (f, t, col) => { try { XX.ui.floatText(f.x, f.y + (f.h || 1.75) + .75, f.z, t, col || '#fff1c8', .86); } catch (e) { /* hud */ } };
-F.face = face; F.gy = gy;
+F.face = face; F.gy = gy; F.GY = GY;
 /** 朝一點走一步；走不過去回傳 false。人在牆道、台地上走，每一步的高低差不超過一階 */
 function walk(f, x, z, sp, dt) {
-  const dx = x - f.x, dz = z - f.z, d = hypot(dx, dz); if (d < .12) { f.mv = max(0, f.mv - dt * 6); return true; } const s = min(d, sp * dt), nx = f.x + dx / d * s, nz = f.z + dz / d * s, g = XX.groundY(nx, nz, f.y + .9);
-  if (!(g > -1e4) || abs(g - f.y) > .85 || XX.solid && XX.solid.blocked && XX.solid.blocked(nx, nz, g + .2, .28)) { f.stk = (f.stk || 0) + dt; f.mv = 0; return false; }
+  const dx = x - f.x, dz = z - f.z, d = hypot(dx, dz); if (d < .12) { f.mv = max(0, f.mv - dt * 6); return true; } const s = min(d, sp * dt), nx = f.x + dx / d * s, nz = f.z + dz / d * s, g = GY(nx, nz, f.y + .25);
+  if (!(g > -1e4) || abs(g - f.y) > .75 || XX.solid && XX.solid.blocked && XX.solid.blocked(nx, nz, g + .2, .28)) { f.stk = (f.stk || 0) + dt; f.mv = 0; return false; }
   f.stk = 0; f.x = nx; f.z = nz; f.y += (g - f.y) * min(1, dt * 12); f.mv = sp > 3 ? 1 : .5; f.yaw += clamp(wrapA(atan2(dx, dz) - f.yaw), -7 * dt, 7 * dt); return true;
 }
 F.walk = walk;
@@ -212,7 +217,7 @@ function pet(f, dt) {
 }
 const spark = F.spark = (f, c, n, r, up) => { if (typeof spawnPart !== 'function' || typeof parts !== 'undefined' && parts.length > 2200) return; for (let i = 0; i < n; i++) { const a = rnd() * TAU, q = r * rnd(); spawnPart(f.x + sin(a) * q, f.y + .3 + rnd() * 1.3, f.z + cos(a) * q, 0, up + rnd() * .4, 0, c, .045, 1, 1.1, 5); } };
 /** 柳驚瀾身邊繞著的劍 */
-const orbit = F.orbit = (f, sec, n) => tryq(() => { for (let i = 0; i < n; i++) { const a0 = i / n * TAU; XX.fx.blade({ x: f.x, y: f.y + 1.5, z: f.z, dx: 0, dy: 1, dz: .01, r: .95, element: 'water', dur: sec, a: .8, hdr: 1.4, upd(p, t) { const a = a0 + t * 1.5, r = 1.15 + .12 * sin(t * 2 + i), y = 1.25 + .3 * sin(t * 1.7 + i * 2); p.x = f.x + sin(a) * r; p.z = f.z + cos(a) * r; p.y = f.y + (f.air || 0) + y; p.dx = cos(a) * .25; p.dz = -sin(a) * .25; p.dy = 1; } }); } });
+const orbit = F.orbit = (f, sec, n) => tryq(() => { for (let i = 0; i < n; i++) { const a0 = i / n * TAU; XX.fx.blade({ x: f.x, y: f.y + 1.5, z: f.z, dx: 0, dy: 1, dz: .01, r: .62, element: 'water', dur: sec, a: .7, hdr: 1.3, upd(p, t) { const a = a0 + t * 1.5, r = 1.15 + .12 * sin(t * 2 + i), y = 1.25 + .3 * sin(t * 1.7 + i * 2); p.x = f.x + sin(a) * r; p.z = f.z + cos(a) * r; p.y = f.y + (f.air || 0) + y; p.dx = cos(a) * .25; p.dz = -sin(a) * .25; p.dy = -1; } }); } });
 
 // =====================================================================================================
 // 6. 說話
