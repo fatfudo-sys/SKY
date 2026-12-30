@@ -71,7 +71,10 @@
   XX.onReady ? XX.onReady(init, 'fort:gate') : init();
   const PC = { x: XG, z: CZ, hw: .5, hd: HW, yaw: 0, bot: -999, top: -998, fort: 1 }; (XX.colliders = XX.colliders || []).push(PC);
   const set = () => { G.y = lerp(U.open, U.shut, G.k); PC.bot = G.k > .5 ? Y(G.y) : -999; PC.top = G.k > .5 ? Y(G.y + H) : -998; };
-  let sd = 0; const step = dt => { if (Math.abs(G.k - G.want) < 1e-4) { if (G.moving) { G.moving = false; G.k = G.want; set(); } return; } if (!G.moving) { G.moving = true; sd = 0; } const v = G.want > G.k ? .34 : .16; G.k = G.want > G.k ? Math.min(G.want, G.k + v * dt) : Math.max(G.want, G.k - v * dt); set(); sd -= dt; if (sd <= 0) { sd = .42; try { const p = S.player, d = Math.hypot(p.x - XG, p.z - CZ); if (d < 90 && typeof sfx === 'function') sfx('break', .3 * (1 - d / 90)); } catch (e) { /* 沒有聲音也照樣落閘 */ } } };
+  let sd = 0;
+  // 閘不是全開時，要過閘的河船停在閘外等（已經在閘下的讓它走完）
+  const hold = () => { if (G.k < .02 && G.want < .02) return; const Q = XX.qingming, A = Q && Q.QM && Q.QM.AG && Q.QM.AG(); if (!A) return; for (const a of A) if (a.boat && a.wx != null) { const d = Math.abs(a.wx - XG), c = a.fg == null || d < a.fg; a.fg = d; if (d > 10 && d < 15 && (c || a.held)) { if (!a.held) { a.held = 1; a.hs = a.s; } a.s = a.hs; } else a.held = 0; } };
+  const step = dt => { hold(); if (Math.abs(G.k - G.want) < 1e-4) { if (G.moving) { G.moving = false; G.k = G.want; set(); } return; } if (!G.moving) { G.moving = true; sd = 0; } const v = G.want > G.k ? .34 : .16; G.k = G.want > G.k ? Math.min(G.want, G.k + v * dt) : Math.max(G.want, G.k - v * dt); set(); sd -= dt; if (sd <= 0) { sd = .42; try { const p = S.player, d = Math.hypot(p.x - XG, p.z - CZ); if (d < 90 && typeof sfx === 'function') sfx('break', .3 * (1 - d / 90)); } catch (e) { /* 沒有聲音也照樣落閘 */ } } };
   set(); step.label = 'fort:gate'; XX.tick.push(step);
   XX.fort = Object.assign(XX.fort || {}, { sluice(k) { G.want = clamp(+k || 0, 0, 1); return G; }, gate: G });
   const one = (p, m, y) => { gl.uniform4f(p.u('uAt'), XG, Y(y), CZ, PI / 2); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.ty, 0); stats.draws++; };

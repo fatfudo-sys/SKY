@@ -24,7 +24,7 @@ ${WT.LIGHT}
 float fb(vec2 p){return vnoise(p)*.55+vnoise(p*2.13+7.)*.28+vnoise(p*4.7+3.)*.17;}
 void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);float h=vPos.y+175.,D=distance(vPos,uCam),k=clamp(60./D,0.,1.);
  vec2 w=abs(N.x)>abs(N.z)?vPos.zy:vPos.xy;float a=fb(w*vec2(.10,.035)),b=fb(w*vec2(.55,.16)+a*2.),c=vnoise(w*vec2(2.6,.7)+b*3.),st=vnoise(vec2(h*.42+a*5.,w.x*.012));
- vec3 T=abs(N.x)>abs(N.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);vec3 n=normalize(N+T*(b-.5)*1.1+vec3(0.,1.,0.)*((st-.5)*.9+(c-.5)*.5*k));
+ vec3 T=abs(N.x)>abs(N.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);vec3 n=normalize(N+T*(b-.5)*1.1+vec3(0.,1.,0.)*((st-.5)*.34+(c-.5)*.5*k));
  vec3 rock=mix(vec3(.105,.108,.104),vec3(.235,.228,.205),clamp(a*.9+b*.5-.25,0.,1.));rock*=.84+.28*st;rock=mix(rock,vec3(.055,.062,.050),smoothstep(.52,.78,fb(w*vec2(.22,.03)+9.))*.45);
  float g=smoothstep(.50,.74,N.y+(b-.5)*.32),q=fb(vPos.xz*.09),t=smoothstep(.40,.62,fb(vPos.xz*.22+3.)*.7+vnoise(vPos.xz*.9)*.3);vec3 gr=mix(vec3(.085,.105,.036),vec3(.16,.145,.062),q);gr=mix(gr,vec3(.016,.034,.017)*(.7+.9*vnoise(vPos.xz*1.7)),t);
  vec3 al=mix(rock,gr,g);float wet=1.-smoothstep(.0,3.2,h+b*2.);al*=1.-.55*wet;
@@ -36,7 +36,7 @@ void main(){if(vPos.y<uClipY)discard;vec3 P=vPos,N=normalize(vN);float d=distanc
  float n1=vnoise(P.xz*.43+3.),n3=vnoise(P.xz*.071+5.),n2=vnoise(P.xz*1.9+11.);vec3 T=normalize(cross(N,vec3(.3,1.,.2)));N=normalize(N+(T*(vnoise(vec2(dot(P.xz,T.xz)*.11,P.y*.05))-.5)*.9+vec3(0.,1.,0.)*(vnoise(vec2(P.y*.23,dot(P.xz,T.xz)*.03))-.5)*.5)*(1.-smoothstep(.75,.95,N.y)));
  vec3 turf=mix(vec3(.30,.335,.165),vec3(.43,.40,.235),n3*.6+n1*.4);vec4 k=vec4(clamp((.5-n1)*.6+.12,0.,1.),smoothstep(.62,.86,N.y),fract(sin(floor((P.y+n3*9.)*.16)*12.9898)*437.585),1.);
  XMat m=xtRock(P,N,d,k,0.,turf);float g=smoothstep(.62,.80,N.y+(n1-.5)*.2);
- if(g>.02){float tr=smoothstep(.46,.66,vnoise(P.xz*.16)*.65+n2*.35)*smoothstep(4.,12.,h);vec3 c=mix(turf,vec3(.085,.135,.07)*(.6+.9*n2),tr);m.alb=mix(m.alb,c,g);m.ao*=1.-.35*tr*g;m.rough=mix(m.rough,.95,g);}
+ if(g>.02){float tr=.7*smoothstep(.38,.74,vnoise(P.xz*.16)*.65+n2*.35)*smoothstep(4.,12.,h);vec3 c=mix(turf,vec3(.105,.155,.08)*(.7+.6*n2),tr);m.alb=mix(m.alb,c,g);m.ao*=1.-.35*tr*g;m.rough=mix(m.rough,.95,g);}
  float wet=1.-smoothstep(.2,2.6,h+n1*1.6);m.alb*=1.-.45*wet;m.rough=mix(m.rough,.4,wet*.7);m.ao*=.66+.34*smoothstep(-2.,30.,h);
  o=vec4(fog(xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,1.),P),1.);}`;
   let pT2 = null, lateT = null; const ground = () => { if (!TF2 || GQ.q('mat') === 'low' || !XX.mat || XX.mat.stats.bad) return pT; if (pT2 === null) { lateT = lateT || (typeof progLate === 'function' ? progLate(TV, TF2) : () => true); if (!lateT()) return pT; try { pT2 = program(TV, TF2, 'fortGorge2'); } catch (e) { XX.logErr('fort:gorge2', e); pT2 = false; } } return pT2 || pT; };

@@ -3,6 +3,7 @@
 //   node tools/test-fort.mjs [--file built.html] [--only place,walk,story,…] [--shots DIR] [--q low,med,high] [--patience 6]
 //   place 遠近的量、匾字、兩種地面的高度對得上、站位都站得住、水閘起落、人工河船過得去
 //   walk  從飛舟渡用格子洪水走遍全寨（每一架弩、每一層樓、兩岸），再用真的走路程式走完主要的路
+//   boats 關閘時河船在閘外等，開閘後過得去（約三分鐘）
 //   story 院子淨空、劇情點、傳送陣、滄溟散人、副本小舢板
 //   --eval 'JS' 就緒後在頁面裡跑一段（查問題用）  --views 名字,… 或 [x,h,z,yaw,pitch,tod]  只拍這幾張
 //   加新段落：在 SECTIONS 放 { 名字: { side: 頁面裡的函式（掛在 window.FORT 上）, run: async (T, say, page) => … } }
@@ -42,6 +43,11 @@ export function fortSide() {
     // 水閘：升到船頂以上、放到河床；船道兩側沒有擋的
     if (XX.fort && XX.fort.sluice) { const g = XX.fort.gate || {}; r.gate0 = g.k; XX.fort.sluice(1); await run(60 * 14); r.gate1 = g.k; say(g.k > .98, '水閘放不下來 ' + g.k); say(push(L.sluice.x, L.Y(.4), 131) || SO.blocked(L.sluice.x, 131, L.Y(.4), .3), '水閘放下來擋不住'); XX.fort.sluice(0); await run(60 * 16); r.gate2 = g.k; say(g.k < .02, '水閘升不起來 ' + g.k); } else say(0, '沒有水閘');
     for (let x = 1600; x < 1706; x += 1) for (const l of [-6.4, 0, 6.4]) if (push(x, L.Y(.6), L.zc(x) + l)) { r.bad.push(`船道被擋 ${x} ${l}`); break; } return r; };
+  F.boats = async () => { const [r, say] = mk(); await F.near();
+    { // 關閘時河船停在閘外；開閘後放行（船是畫的時候才動，所以真的跑畫面）
+      const A = XX.qingming.QM.AG().filter(a => a.boat), b = A[0], L0 = b.P.len, was = [b.s, b.dir, b.spd], fr = async n => { for (let i = 0; i < n; i++) { __PERF.frame(33); PL.hp = PL.hpMax; if (i % 20 === 0) await sleep(1); } }; XX.teleport(1692, 147, 0); await fr(5); let s0 = -1, x0 = 0; b.spd = 0; for (let i = 0; i < 400 && s0 < 0; i++) { b.s = L0 * i / 400; await fr(1); if (Math.abs(b.wx - (L.sluice.x - 24)) < 2.5 && Math.abs(b.wz - 131) < 12) { s0 = b.s; x0 = b.wx; } } say(s0 >= 0, '河船走不到水關');
+      if (s0 >= 0) { b.s = s0 + 2; await fr(1); b.dir = b.wx > x0 ? 1 : -1; b.s = s0; XX.fort.sluice(1); await run(60 * 8); b.spd = 5; await fr(240); r.wait = +b.wx.toFixed(1); say(b.wx < L.sluice.x - 9.5 && b.wx > x0, '閘關著船還是穿過去 ' + r.wait); XX.fort.sluice(0); await run(60 * 10); await fr(60); r.pass = +b.wx.toFixed(1); say(b.wx > r.wait + 3, '開閘後船沒有走 ' + r.pass); } [b.s, b.dir, b.spd] = was; }
+    return r; };
   F.story = async () => { const [r, say] = mk(); await F.near(); const c = XX.qingming.spot('qz_east_sea'); r.c = [c.x, c.z]; if (!F.Q) await F.flood(1641, 214, -170);
     let n = 0, b = []; for (let a = 0; a < 48; a++) for (let d = 0; d <= 15; d += 1) { const x = c.x + Math.cos(a * Math.PI / 24) * d, z = c.z + Math.sin(a * Math.PI / 24) * d; if (hyp(x - 1643, z - 170) < 8) continue; n++; const y = gnd(x, z, -171.6); if (!clearAt(x, y, z) || Math.abs(y + 172) > .4) b.push([+(x - c.x).toFixed(0), +(z - c.z).toFixed(0)]); } r.yard = [n, b.length]; say(b.length <= n * .02, '院子裡有東西擋著 ' + JSON.stringify(b.slice(0, 12)));
     for (const [x, z] of [[-14, 4], [14, -4], [4, 8], [-4, 6], [6, 6], [0, 0], [7, 5], [0, 8], [-8, 0]]) { const X = c.x + x, Z = c.z + z, y = gnd(X, Z, -171.6); if (hyp(X - 1643, Z - 170) > 7) say(clearAt(X, y, Z), '劇情點被擋 ' + [x, z]); say(F.find(X, y, Z, 1.5) >= 0, '劇情點走不到 ' + [x, z]); }
@@ -53,6 +59,7 @@ export function fortSide() {
 export const SECTIONS = {
   place: { run: async (T, say) => say('place', await T('place')) },
   walk: { run: async (T, say) => { say('洪水', await T('walk')); await T('flood', 1641, 214, -170, .4); for (const g of [['弩 SW', '弩 SE'], ['廊橋', '弩 NE', '弩 NW'], ['聚義閣3層', '鎮河堂', '劍壇']]) say('走路 ' + g, await T('go', g)); } },
+  boats: { run: async (T, say) => say('河船', await T('boats')) },
   story: { run: async (T, say) => say('story', await T('story')) }
 };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -69,7 +76,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const say = (n, r) => { const b = r && r.bad && r.bad.length; if (b) bad++; log((b ? '不過 ' : '過   ') + n + ' ' + JSON.stringify(r).slice(0, 2600)); }, T = (n, ...a) => page.evaluate(([n, a]) => FORT[n](...a), [n, a]);
     for (const n of only) if (SECTIONS[n]) await SECTIONS[n].run(T, say, page, log); else log('沒有這一段 ' + n);
     if (A.eval) log(JSON.stringify(await page.evaluate(A.eval)));
-    if (A.shots) { fs.mkdirSync(A.shots, { recursive: true }); await page.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>body>*:not(canvas){opacity:0!important}</style>'); }); const pick = A.views ? A.views.split(',') : Object.keys(VIEW); for (const q of (A.q || 'med').split(',')) for (const n of pick) { const c = await T('shot', q, VIEW[n] || JSON.parse(n)); log(`  ${q} ${n}：${c[0]} draws　${Math.round(c[1] / 1000)}k tris`); await page.screenshot({ path: path.join(A.shots, `${n}-${q}.jpg`), type: 'jpeg', quality: 88 }); } }
+    if (A.shots) { fs.mkdirSync(A.shots, { recursive: true }); await page.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>body>*:not(canvas){opacity:0!important}</style>'); }); const pick = A.views ? A.views.split(/;|,(?![^[]*\])/) : Object.keys(VIEW); for (const q of (A.q || 'med').split(',')) for (const n of pick) { const c = await T('shot', q, VIEW[n] || n.slice(1, -1).split(',').map(Number)); log(`  ${q} ${n}：${c[0]} draws　${Math.round(c[1] / 1000)}k tris`); await page.screenshot({ path: path.join(A.shots, `${n.replace(/\W+/g, '_')}-${q}.jpg`), type: 'jpeg', quality: 88 }); } }
     if (errs.length) { bad++; log('頁面錯誤 ' + JSON.stringify([...new Set(errs)].slice(0, 6))); } log(bad ? `有 ${bad} 段不過` : '全部通過'); await end(bad ? 1 : 0);
   } catch (e) { log('失敗 ' + (e.stack || e) + ' ' + JSON.stringify(errs.slice(0, 5))); await end(2); }
 }
