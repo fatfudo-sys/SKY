@@ -9,14 +9,14 @@ const wall = X.tune.wall = { x: 0, y: 12.05, z: -58.6 }, NAP = { x: 5.0, z: -47.
 const add = o => { const f = ES.figure(o); ES.figures.push(f); return f; }, drop = L => { if (L) for (const f of L) { const i = ES.figures.indexOf(f); if (i >= 0) ES.figures.splice(i, 1); } };
 const lock = on => { try { XX.lockMove('sc_end', on); } catch (e) { /* 沒有這一支 */ } };
 // ---- 王與獸 ----
-function marchOn() {      // 回山：王在前頭，兩邊跟著狼、豕、鹿
+function marchOn(stay) {      // 回山：王在前頭，兩邊跟著狼、豕、鹿
   if (march) return; const s = MD.live, L = [], low = XX.quality === 'low' || S.quality === 'low', n = low ? 8 : 14, K = ['scWolf', 'scDeer', 'scBoar', 'scWolf', 'scDeer', 'scWolf', 'scBoar']; for (let i = 0; i < n; i++) { const m = K[i % K.length], sd = i & 1 ? 1 : -1, x = HALL.x + sd * (3.4 + (i % 3) * 1.8 + rnd()), z = HALL.z - 7 - (i >> 1) * 2.1 - rnd(); L.push(add({ T: { model: m, hover: 0, spawnT: 0 }, x: s.x + x, z: s.z + z, y: MD.ground(s.x + x, s.z + z), yaw: 0, r: .6, h: 1.2, sc: m === 'scBoar' ? 1.2 : m === 'scDeer' ? 1.1 : 1.1, alive: true, mv: .4, v: 1.9 + rnd() * .5 })); } march = L;
-  if (KG) { X.place(KG, s.x + HALL.x, s.z + HALL.z - 3, .02); KG.y = MD.ground(KG.x, KG.z); }
+  if (KG && !stay) { X.place(KG, s.x + HALL.x, s.z + HALL.z - 3, .02); KG.y = MD.ground(KG.x, KG.z); }
 }
 function marchTick(dt) { if (!march) return; const s = MD.live; for (const f of march) { f.z += f.v * dt; f.x += sin(now() * .5 + f.seed * 9) * .15 * dt; f.y = MD.ground(f.x, f.z); const u = f.z - s.z - HALL.z - 9; f.mist = clamp(u / 4, 0, 1); f.vis2 = u < 4; if (rnd() < dt * 2) B.dust(f.x, f.y, f.z, .3, 1, X.DUST); } }
 function kingTick(dt) {
   const e = KG; if (!e) return; if (!XX.enemies.includes(e)) { KG = null; return; } e.dieT = min(e.dieT, 1); e.scGo = 99; e.scRed = max(0, (e.scRed || 0) - dt * .5); e.scKneel = max(0, (e.scKneel || 0) - dt * .8); e.scGlow = 0; e.scDizzy = 0; e.cur = null; e.state = 'idle';
-  if (!E || E.k < 1) { if (!E || !E.sh) return; e.scBow = min(.56, (e.scBow || 0) + dt * .34); return; } e.scBow = max(0, (e.scBow || 0) - dt); if (!march) return; const s = MD.live, v = 1.7 * dt; e.z += v; e.gz = e.z; e.gx = e.x; e.mvT = .5; e.mv = .45; e.y = MD.ground(e.x, e.z); e.yaw = .02; const u = e.z - s.z - HALL.z - 9.5; e.mist = clamp(u / 4, 0, 1); if (u > 4.4) { ES.remove(e); KG = null; }
+  if (!march) { if (!E || !E.sh) return; e.scBow = min(.56, (e.scBow || 0) + dt * .34); return; } e.scBow = max(0, (e.scBow || 0) - dt); const s = MD.live, v = 1.7 * dt; e.z += v; e.gz = e.z; e.gx = e.x; e.mvT = .5; e.mv = .45; e.y = MD.ground(e.x, e.z); e.yaw = .02; const u = e.z - s.z - HALL.z - 9.5; e.mist = clamp(u / 4, 0, 1); if (u > 4.4) { ES.remove(e); KG = null; }
 }
 // ---- 關上與燈下的人 ----
 const MEN = ['man,grey,headband,spear', 'man,brown,strawhat,spear', 'man,young,grey,headband,spear', 'man,old,brown,headband,spear'];
@@ -36,10 +36,10 @@ XX.on('enemyKilled', e => { if (!e || e.type !== 'sc_king' || !X.here(2)) return
 function tick(dt, T) {
   const Q = X.live(); if (!T.won) { if (Q && Q.chest) Q.chest.hide = true; return; } if (Q && Q.chest) { const c = SC.kingChest || { x: 16.5, z: 43 }; X.put(Q.chest, c.x, MD.ground(Q.s.x + c.x, Q.s.z + c.z) - Q.s.y, c.z); Q.chest.hide = !T.keep.said; }
   kingTick(dt); marchTick(dt); castTick(dt); if (E) E.kt = (E.kt || 0) + dt; if (T.keep.said) { if (E == null && march && march.every(f => !f.vis2)) { drop(march); march = null; } return; }
-  if (!E) { E = { t: 0, i: 0, next: 1.3, k: -1, cut: -1 }; if (!KG) { E.next = 2.4; E.re = 1; } } E.t += dt; const L = LINES;
+  if (!E) { E = { t: 0, i: 0, next: 1.3, k: -1, cut: -1 }; if (!KG) { E.next = 2.4; E.re = 1; } } E.t += dt; const L = LINES; { const b = document.getElementById('xhBanner'); if (b && b.classList.contains('on') && !b.classList.contains('out')) b.classList.add('out'); }      /* 大字讓開，話才接得上 */
   if (!E.st && E.t > (E.re ? 1.2 : .9)) { E.st = 1; if (W && W.hush) W.hush(); lock(true); shot(E.re ? 1 : 0); E.cut = E.k; if (E.re) E.i = 1; }
-  if (B.film.skipped) lock(false); { const k = W && W.saying ? L.findIndex(l => l[1] === W.text) : -1; if (k > E.cut) { E.cut = k; if (!B.film.skipped) shot(k); else { E.k = k; E.kt = 0; if (k === 1) marchOn(); if (k > 1) castOn(); } } if (k >= 0) E.seen = max(E.seen | 0, k + 1); }
-  if (E.st && E.t >= E.next && !B.saying() && ((E.seen | 0) >= E.i || E.t > E.next + 12)) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; X.say(n, t, sec); E.next = E.t + (B.film.skipped ? min(sec, 2.8) : sec) + .5; if (E.i === 2) X.sfx('free', null); } else { T.keep.said = 1; MD.note(); E = null; lock(false); B.film.end(); if (KG) { ES.remove(KG); KG = null; } X.count('ended'); MD.announce(); } }
+  if (B.film.skipped && E.st && !E.cutout) { E.cutout = 1; lock(false); if (W && W.hush) W.hush(); if (!march) marchOn(true); castOn(); E.k = 3; E.kt = 9; E.i = L.length; E.next = E.t + .3; }      /* 略過：王自己走回去，箱子馬上給 */ { const k = W && W.saying ? L.findIndex(l => l[1] === W.text) : -1; if (k > E.cut) { E.cut = k; if (!B.film.skipped) shot(k); else { E.k = k; E.kt = 0; if (k === 1) marchOn(); if (k > 1) castOn(); } } if (k >= 0) E.seen = max(E.seen | 0, k + 1); }
+  if (E.st && E.t >= E.next && !B.saying() && (E.cutout || (E.seen | 0) >= E.i || E.t > E.next + 12)) { if (E.i < L.length) { const [n, t, sec] = L[E.i++]; X.say(n, t, sec); E.next = E.t + (B.film.skipped ? min(sec, 2.8) : sec) + .5; if (E.i === 2) X.sfx('free', null); } else { T.keep.said = 1; MD.note(); E = null; lock(false); B.film.end(); if (KG && !march) marchOn(true); X.count('ended'); MD.announce(); } }
 }
 XX.on('modiEnter', (id, f, run) => { if (id !== 'shouchao') return; const F = run.F; if (F.scQuiet) return; F.scQuiet = 1; const q = F.quiet; F.quiet = r => f === 2 && r.won && !r.keep.said || B.film.on || !!(q && q(r)); });
 
