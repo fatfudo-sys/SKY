@@ -576,6 +576,7 @@ HERO.facePull = (id, side, v0, d, eye) => {
 let wpnK = '', tintK = '';
 function wantWeapon(first) {
   let o = null, tint = null;
+  av.quiet = !!(XX.hush && XX.hush.on);
   try { const T = tune().weapon, w = XX.heroGear ? XX.heroGear.now() : { weapon: null }; o = HERO.weaponOverride || w.weapon || T.none; tint = w.tint || null; } catch (e) { o = 'mujian'; }
   o = typeof o === 'object' ? o : { id: o }; const tk = JSON.stringify(tint); if (tk !== tintK) { tintK = tk; av.setOverlay(tint); }
   const k = JSON.stringify(o); if (k === wpnK) return; const mesh = !wpnK || JSON.parse(wpnK).id !== o.id || JSON.parse(wpnK).tier !== o.tier; wpnK = k;
@@ -584,6 +585,7 @@ function wantWeapon(first) {
 /** 指定兵器 { id, tier, elements } 或名稱；null 回到依裝備自動選 */
 HERO.setWeapon = o => { HERO.weaponOverride = o || null; if (av) wantWeapon(false); };
 HERO.weaponCache = () => LY && LY.cacheStats ? LY.cacheStats() : null;      // 給量測：{ live, idle, bytes }；閒置的最多留 4 份
+XX.on('hush', on => { if (av) av.quiet = !!on; });
 XX.on('equipChanged', () => { if (av && !dead && HERO.ready && !HERO.guests.busy) wantWeapon(false); });      // 正在用較低的精細度做別人：等他做完（tick 會再問）
 Object.defineProperty(HERO, 'renderer', { get: () => R, configurable: true });    // 給量測：renderer.info.programs / memory / render
 Object.defineProperty(HERO, 'avatar', { get: () => av, configurable: true });      // 給測試與工具；遊戲模組不要用

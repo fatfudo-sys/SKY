@@ -874,7 +874,7 @@ XX.reg('tick', function sagaTick(dt) {
       tT = .5; const d = DIRTY; DIRTY = false; xsync(); syncMates(); marks(); rebuild(); if (d && isOpen()) renderJ();
       for (const id of actives()) {
         const st = stepOf(id); if (!st) { advance(id); continue; }                                 // data shrank since the save
-        if (st.k === 'go') { const p = place(st.at); if (hyp(P.x - p.x, P.z - p.z) < (st.r || 16) && Math.abs(P.y - p.y) < 60) advance(id); }
+        if (st.k === 'go') { const p = place(st.at); if ((hyp(P.x - p.x, P.z - p.z) < (st.r || 16) || XX.qzWays && XX.qzWays.near(st.at, P.x, P.z)) && Math.abs(P.y - p.y) < 60) advance(id); }      // 到了那地方的泊台或傳送陣也算到了
         else if (st.k === 'realm') { const r = RLM(), s = r && r.state && r.state(); if (s && s.i && s.i.r >= st.r) advance(id); }
         else if (st.k === 'dan') { if (has(st.pill) || immR() >= st.r) advance(id); }
         else if (st.k === 'craft' && st.skip && has(st.skip)) advance(id);

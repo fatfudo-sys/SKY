@@ -86,7 +86,7 @@ b.show(on); b.free();
 
 ## 給別的模組
 - `XX.boat.have / grade / name / aboard / film / why()`（現在不能召的原因，空字串＝可以）。
-- 換地點用 `ch2World.travel(nid, 'boat')`；`99-qingzhou.js` 先問 `XX.boat.trip(nid)`，接手就回 `true`。
+- 換地點用 `ch2World.travel(nid, 'boat')`；`99-qingzhou.js` 先問 `XX.boat.trip(nid)`，接手就回 `true`。船直接滑進該地的泊舟台（`XX.qzTravelBerth(id, 船長)`，見 `travel.md`），主角在左舷台面下船。
 - 洞府：物品 `dock_home`（種類 `fc_dock`）綁在設施 `dock`；`openPanel('view', {at: 'home'})`。
 - 連線：`netState()` 用現有的 `state` 欄位送 8 個字（階、三色、船材、五行），`netSpec()` 解回；伺服器不用改。舊版客戶端看到的只是站著的人。
 

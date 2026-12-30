@@ -1229,7 +1229,7 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
   - API `XX.qingming`：`inPlain`、`inLower`、`local`／`world`、`h`／`hq`、`spot(id)`（世界座標）、`spots`、`waterAt(x, z)`（下界水面是 y −175，旱地 `waterH` 回 −1e3；門檻是 −900，別拿 −100 比）、`occupied`、`blocked`、`mapLayer()`（小地圖／大地圖用的俯瞰圖）、`go(id)`、`stats()`。
 - **建築外觀**（99-qz-b*.js，見 `docs/modules/qzbuild.md`）：99-qingming.js 的房屋、城牆、橋、攤、船產生器只負責佈局、佔用與碰撞資料，參數記在 `XX.qingming.rec`，畫面與實體碰撞用 `XX.qzKit` / `XX.qzBuild` 依同一份參數重做的實物模型。 夜燈用 `XX.qzKit.lamp({x,y,z,R,k,h,c,ck})`（燈路、熄燈時辰、光池光暈，見同一份文件），不要在青州推 `XX.arch.lights`。
 - **據點**（99-qingzhou.js）：大地圖的 16 個節點加上新增的「青州城」都是平原上的實際地點（`XX.qingzhou.regions`，取自 `XX.qingming.spot`）。大地圖的節點位置依實際地理重新排列，並畫出平原俯瞰、雲霧層與右下的雲夢仙山（`paintMap`）。
-  - 傳送：地圖上點擊「前往」會觸發 `ch2Node`，接著 `arriveAt` 傳送到該地的傳送陣；選 `qz_yunmeng` 回到仙山飛舟台。站在哪個據點範圍內，就自動設為目前節點。
+  - 傳送：地圖上點擊「前往」會觸發 `ch2Node`，接著 `arriveAt(id, mode)`：`'teleport'` 落在該地傳送陣的陣心、`'boat'` 落在泊舟台船邊、不給就到劇情基準點 `r.arrive`；選 `qz_yunmeng` 傳送到廣場東南的傳送陣、搭船到飛舟台。點亮陣眼時發 `ch2Array`。位置表見 `docs/modules/travel.md`。站在哪個據點範圍內，就自動設為目前節點。
   - 怪物：每個據點有自己的 zone，`randomPoint` 只在乾地、非建築、坡度不陡的地方生成；平原整體 zone `qz_plain` 不生怪。怪物類型 `qz_<id>` 由既有模型複製而來。
   - 章節目標 `OBJ[2..20]`：討伐 N 隻、對決 NPC（`startCustomDuel`）、對話；NPC 站位依據點朝向轉換並找空地。
 - **青溪散修坊市**：沿用江南水巷場景（比例 1.1），放在仙山腳下汴河源頭的平台上（`SPOTS_Q.qz_market.pad`，平台中央挖出運河槽）。南牆在東岸開門，接往青州城的大路。坊市自己的地面以 `own: true` 的 region 覆蓋 `hAt`。
