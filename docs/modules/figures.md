@@ -233,7 +233,7 @@ Bind joint positions come from the body table (§2.2) per look and are stored wi
    beyond `lodMid` (pose only).
 6. Vertex-shader secondary motion (no CPU): cloth-weighted sway of hems, ribbons and pibo — `wind(phase from world xz,
    uTime) × aC.cloth × (.4 + speed)`, amplitude ≤ 3 cm at the hem, ≤ 8 cm at ribbon tips.
-7. Expression (row of the face atlas): open; blink every 2–5 s (seeded per figure, 120 ms); `hurt` → pained;
+7. Expression (row of the painted face): open; blink every 2–5 s (seeded per figure, 120 ms); `hurt` → pained;
    `kneel`, `sitDefeated` → eyes closed / downcast; `cheer`, `cheer2` → smile; `cast` → focused.
 8. Weapons: per-anim **hold state** — `hand` (combat ids 18–29, `swing 5`, `spar 11`), `sheathed` (sword / dao go into
    the sheath on the hip; ids 0–4, 13, 16, 17, 30–32), `rest` (polearms / staves stand vertical in the left hand, butt on
