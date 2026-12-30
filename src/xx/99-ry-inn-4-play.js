@@ -140,7 +140,7 @@ function begin(t, d) {
     bar(d.name, '菜在鍋裡了。先喝口茶，看看台上。'); if (INN.serve) INN.serve(t, () => { if (DN === m) dish(m); }); });
 }
 function dish(m) {
-  if (m.o || !m.on) return; const t = m.t, d = m.d, s = m.s, dx = (s[0] - t.x) * .16, dz = (s[1] - t.z) * .16; m.o = IN.add('ry_dish', t.x + dx, t.z + dz, 0, { v: d.v, hot: !!d.hot, fixed: true, free: true }, true); if (m.o) m.o.y = t.y0 = IN.heightAt(t.x + 1.3, t.z + 1.3) + .785; snd('bowl'); m.paid = null; m.eat = .001;
+  if (m.o || !m.on) return; for (const a of INN.folk) if (a.mate && a.tb === m.t) a.pose = 'eat'; const t = m.t, d = m.d, s = m.s, dx = (s[0] - t.x) * .16, dz = (s[1] - t.z) * .16; m.o = IN.add('ry_dish', t.x + dx, t.z + dz, 0, { v: d.v, hot: !!d.hot, fixed: true, free: true }, true); if (m.o) m.o.y = t.y0 = IN.heightAt(t.x + 1.3, t.z + 1.3) + .785; snd('bowl'); m.paid = null; m.eat = .001;
   const H = HR(); if (H && H.play) { H.stop(); H.play(d.v === 15 ? 'h_tea' : 'h_eat', { hold: 1e6 }); H.pin = m.pin; tryq(() => { H.expr.smile = 2; }); } hold(d.v === 15 ? 'tea' : 'eat'); TL.addBuff(d.id); bar(d.name, d.text); toast('吃了' + d.name + '：' + d.eff + '（' + d.min + ' 分鐘）'); XX.emit('innDish', d.id, d.name); const f = INN.who('fu'); if (f) INN.say(f, ['您的' + d.name + '，慢用！', d.name + '來了——小心燙！'][rnd() * 2 | 0]);
 }
 /** 起身：坐著的時候按移動鍵、Esc、手把 B 或畫面上的「起身」 */
@@ -269,7 +269,7 @@ if (QC && QC.add) {
 }
 /** 老槐樹上的小鏢旗：找它的那一步才掛著，解下來就沒了（一次繪製，只在附近建） */
 { let on = false, job = null, T = 0; const TX = 1313.4, TZ = 335.4;
-  const flag = (b, l) => { const M = XX.qzKit.M; b.push(TX, S_Y(), TZ, 0); b.mat(M.CLOTH, [.42, .30, .20]); for (const [y, r] of [[1.78, .315], [1.86, .325]]) b.box(0, y, 0, r * 2, .035, r * 2); b.mat(M.CLOTH, [.66, .15, .10]).aux(0); b.box(-.36, 1.36, .02, .02, .46, .34); b.mat(M.CLOTH, [.86, .74, .50]); b.box(-.375, 1.50, .02, .012, .16, .14); b.pop(); }, S_Y = () => QC.pos('inn_tree').y;
+  const flag = (b, l) => { const M = XX.qzKit.M; b.push(TX, S_Y(), TZ, 0); b.mat(M.CLOTH, [.42, .30, .20]); for (const [y, r] of [[1.72, .40], [1.79, .395]]) b.box(0, y, 0, r * 2, .035, r * 2); b.mat(M.CLOTH, [.66, .15, .10]).aux(0); b.box(-.50, 1.27, .02, .02, .46, .34); b.mat(M.CLOTH, [.86, .74, .50]); b.box(-.515, 1.41, .02, .012, .16, .14); b.pop(); }, S_Y = () => QC.pos('inn_tree').y;
   XX.reg('tick', dt => { if ((T -= dt) <= 0) { T = .8; const K = XX.qzKit, P = S.player, a = QC && QC.state().on.ry1, want = !!(K && K.buildGroup && a && a.s === 1 && Math.hypot(P.x - TX, P.z - TZ) < 90); if (want && !on) { on = true; const L = K.collect('ryFlag', () => K.add({ x: TX, z: TZ, k: 'shutter', fn: flag, solid: false, ck: 0 })); job = K.buildGroup('ryFlag', L); } else if (!want && on) { on = false; job = null; K.freeGroup('ryFlag'); } } if (job && job.next().done) job = null; }, 'innFlag'); }
 const NID = { inn_sun: 'sun', inn_fu: 'fu', inn_wen: 'wen', inn_liusao: 'liusao', inn_lu: '陸紅纓' }, stepNow = id => { const a = QC.state().on[id], q = QC.quests[id]; return a && q ? q.steps[a.s] : null; };
 INN.wanted = id => { if (!QC || id !== 'lu' && id !== 'wen') return false; for (const q of QC.active()) { const s = stepNow(q); if (s && s.npc === 'inn_' + id) return true; } return false; };
@@ -289,7 +289,7 @@ INN.guests = () => {
   mates().forEach((n, i) => { const k = tryq(() => XX.saga._int.lookOf(n), null); if (!k || !k.look) return; const c = INN.table('g'), s = INN.seat(c, [3, 1][i]); if (!INN.can(c) && !(INN.tables.g && INN.tables.g.mates)) return; const a = join({ id: 'mate' + n, name: n, title: k.title || k.ti || '同行', look: k.look, seal: n[0], sc: k.sc }, s[0], s[1], { yaw: s[2], tb: c, seat: [3, 1][i], pose0: i ? 'chin' : 'table', mate: 1, cup: 1, line: MLINE[n] || n + '：「' + ['難得坐下來。你點，我不挑。', '台上那位，說得比我們打得還精彩。', '這裡的人，好像都把煩惱留在門口了。'][n.length * 7 % 3] + '」' }); INN.tables.g = INN.tables.g || { t: c, m: [], note: 1, mates: 1, g: { id: 'mates' } }; INN.tables.g.m.push(a); });
 };
 /** 主角坐下時，同行的人也過來坐；起身時回自己的桌子 */
-INN.seatMates = (t, i) => { const A = INN.folk.filter(a => a.mate); if (!A.length) return; if (t) { let k = 0; for (const j of [3, 1, 2, 0]) { if (j === i || k >= A.length) continue; const a = A[k++], s = INN.seat(t, j); a.home = a.home || [a.tb, a.seat]; a.tb = t; a.seat = j; a.x = s[0]; a.z = s[1]; a.yaw = a.ty = s[2]; a.path = null; a.st = 'sit'; a.pose = 'eat'; } } else for (const a of A) if (a.home) { const [b, j] = a.home, s = INN.seat(b, j); a.tb = b; a.seat = j; a.x = s[0]; a.z = s[1]; a.yaw = a.ty = s[2]; a.pose = a.pose0; a.home = null; } };
+INN.seatMates = (t, i) => { const A = INN.folk.filter(a => a.mate); if (!A.length) return; if (t) { let k = 0; for (const j of [3, 1, 2, 0]) { if (j === i || k >= A.length) continue; const a = A[k++], s = INN.seat(t, j); a.home = a.home || [a.tb, a.seat]; a.tb = t; a.seat = j; a.x = s[0]; a.z = s[1]; a.yaw = a.ty = s[2]; a.path = null; a.st = 'sit'; a.pose = k & 1 ? 'table' : 'chin'; } } else for (const a of A) if (a.home) { const [b, j] = a.home, s = INN.seat(b, j); a.tb = b; a.seat = j; a.x = s[0]; a.z = s[1]; a.yaw = a.ty = s[2]; a.pose = a.pose0; a.home = null; } };
 INN.seatHold = t => t.id === SEATV && !!INN.visitor();
 XX.on('interiorLeave', () => { if (DN) INN.rise(true); if (on) close(); });
 
