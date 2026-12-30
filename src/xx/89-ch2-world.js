@@ -56,7 +56,7 @@ const NODES = {
   qz_beast_valley:  { id: 'qz_beast_valley',  name: '百獸幽林谷',       x: 430, y: 820, biome: 'forest',   tier: 'midstream',  aura: 2.5, owner: 'sect_yuling',   tp: 1, tpl: 'tpl_forest',   res: ['spirit_beast'],                drops: ['it_40', 'tr_36', 'tr_38'],             beasts: ['beast_thunder_qilin'], nb: ['qz_forest', 'qz_lake', 'qz_ziyun'] },
   qz_bone_cave:     { id: 'qz_bone_cave',     name: '陰煞萬骨洞',       x: 680, y: 340, biome: 'cavern',   tier: 'midstream',  aura: 3.2, owner: 'sect_yinsha',   tp: 1, tpl: 'tpl_cavern',   res: ['stone_mine', 'spirit_field'],  drops: ['it_51', 'tr_08', 'tr_27'],             annex: 1, nb: ['qz_mine', 'qz_qinglan', 'qz_east_sea', 'qz_blood_altar'] },
   qz_qinglan:       { id: 'qz_qinglan',       name: '青嵐劍閣',         x: 620, y: 440, biome: 'sect',     tier: 'midstream',  aura: 3.0, owner: 'sect_qinglan',  tp: 1, tpl: 'tpl_mountain', res: [],                              drops: ['q2_t2_badge'],                         nb: ['qz_market', 'qz_mine', 'qz_danxia', 'qz_grotto_bixia', 'qz_bone_cave', 'qz_ziyun'] },
-  qz_east_sea:      { id: 'qz_east_sea',      name: '東海歸墟・蓬萊礁', x: 900, y: 260, biome: 'sea',      tier: 'midstream',  aura: 3.8, owner: 'sect_yinsha',   tp: 1, tpl: 'tpl_sea',      res: ['spirit_field', 'spirit_beast', 'stone_mine'], drops: ['tr_46', 'tr_25', 'it_42', 'it_51'], beasts: ['beast_tide_jiao'], annex: 1, nb: ['qz_bone_cave', 'qz_arena_island'] },
+  qz_east_sea:      { id: 'qz_east_sea',      name: '汴河渡口・鎮河水寨', x: 900, y: 260, biome: 'sea',      tier: 'midstream',  aura: 3.8, owner: null, by: '青州水師・各派同守', land: '河港',   tp: 1, tpl: 'tpl_sea',      res: ['spirit_field', 'spirit_beast', 'stone_mine'], drops: ['tr_46', 'tr_25', 'it_42', 'it_51'], beasts: ['beast_tide_jiao'], annex: 1, nb: ['qz_bone_cave', 'qz_arena_island'] },
   qz_ziyun:         { id: 'qz_ziyun',         name: '紫雲主脈仙山',     x: 300, y: 510, biome: 'mountain', tier: 'upstream',   aura: 4.5, owner: 'sect_qingyun',  tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    beasts: ['beast_thunder_qilin'], nb: ['qz_qinglan', 'qz_grotto_bixia', 'qz_beast_valley', 'qz_grotto_sword', 'qz_talisman_peak', 'qz_blood_altar', 'qz_ziyun_foot'] },
   qz_grotto_sword:  { id: 'qz_grotto_sword',  name: '太古劍修洞府',     x: 260, y: 690, biome: 'grotto',   tier: 'upstream',   aura: 5.0, owner: null,            tp: 1, tpl: 'tpl_grotto',   res: ['spirit_field'],                drops: ['tr_55', 'tr_62', 'tr_24'],             nb: ['qz_grotto_bixia', 'qz_ziyun', 'qz_ziyun_foot'] },
   qz_ziyun_foot:    { id: 'qz_ziyun_foot',    name: '紫雲外麓',         x: 256, y: 692, biome: 'mountain', tier: 'upstream',   aura: 4.6, owner: null,            tp: 1, tpl: 'tpl_mountain', res: ['stone_mine', 'spirit_field'],  drops: ['it_52', 'tr_10', 'tr_11', 'tr_47'], rare: ['tr_23', .03],    nb: ['qz_ziyun', 'qz_grotto_sword'] },
@@ -218,7 +218,7 @@ function travel(nid, mode) {
   applyAuraToRealm();
   save();
   XX.emit('ch2Node', nid, mode || 'boat', n);
-  if (mode !== 'silent' && n.id !== 'qz_yunmeng' && !(XX.boat && XX.boat.film)) {
+  if (mode !== 'silent' && n.banner !== false && n.id !== 'qz_yunmeng' && !(XX.boat && XX.boat.film)) {
     banner(n.name, TIER_LABEL[n.tier] + '靈脈・靈氣 ' + effectiveAura(nid) + '×' + (n.owner ? '・' + SECTS[n.owner].name : '・無主秘境'));
   }
   renderMap();
@@ -455,10 +455,10 @@ function renderMap() {
   const side = MAP_EL.querySelector('#qzSide');
   side.innerHTML =
     '<h3>' + n.name + '</h3>' +
-    '<div><span class="qz-tag" style="background:' + (isAn ? '#3f8d78' : relColor(rel)) + '">' + (isAn ? '已吞併' : s ? relLabel(rel) : '無主') + '</span>' +
-    '<span class="qz-tag" style="background:#6c6252">' + BIOME_LABEL[n.biome] + '</span>' +
+    '<div><span class="qz-tag" style="background:' + (isAn ? '#3f8d78' : relColor(rel)) + '">' + (isAn ? '已吞併' : s ? relLabel(rel) : n.by ? '友好' : '無主') + '</span>' +
+    '<span class="qz-tag" style="background:#6c6252">' + (n.land || BIOME_LABEL[n.biome]) + '</span>' +
     '<span class="qz-tag" style="background:#2d5a54">' + TIER_LABEL[n.tier] + '・' + effectiveAura(n.id) + '×</span></div>' +
-    '<div class="qz-kv"><span>控制宗門</span><b>' + (s ? s.name + '（' + s.tier + '等）' : '無主秘境') + '</b></div>' +
+    '<div class="qz-kv"><span>控制宗門</span><b>' + (s ? s.name + '（' + s.tier + '等）' : n.by || '無主秘境') + '</b></div>' +
     (s ? '<div class="qz-kv"><span>好感度 / CMF</span><b>' + getRep(s.id) + ' / ' + s.plaque + '</b></div>' : '') +
     '<div class="qz-kv"><span>當前飛舟</span><b>' + (ownBoat() ? XX.boat.name : '宗門渡船') + '</b></div>' +
     '<div class="qz-kv"><span>我的宗門</span><b>' + SECTS[S2.sectId].name + '（' + S2.sectTier + '等）</b></div>' +

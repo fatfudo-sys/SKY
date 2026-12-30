@@ -148,7 +148,7 @@
     const s = ST(); if (s.curNode === id) return;
     s.curNode = id; if (s.discovered.indexOf(id) < 0) s.discovered.push(id);
     try { W2.applySectCMF(NODES[id] && NODES[id].owner || 'sect_yunmeng'); W2.applyAuraToRealm(); W2.save(); } catch (e) { /* */ }
-    const n = NODES[id]; if (n && id !== 'qz_yunmeng') banner(n.name, (n.owner ? W2.SECTS[n.owner].name : '無主秘境'));
+    const n = NODES[id]; if (n && n.banner !== false && id !== 'qz_yunmeng') banner(n.name, (n.owner ? W2.SECTS[n.owner].name : '無主秘境'));
   }
 
   // ---------------------------------------------------------------------------------------------
