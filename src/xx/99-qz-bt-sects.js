@@ -71,7 +71,7 @@
       if (f) { b.mat(M.BRONZE, c.gold); F.petals(b, .3, 1.75, Y + .006, 8, .06, .03, 10); b.mat(M.GLOW, c.glow, .45); F.ring(b, 11.92, 11.98, Y + .016, n); }
     }, 13.1);
     // 劍林：兩弧，近殿的高、近門的矮
-    for (const s of [-1, 1]) { for (let k = 0; k < 11; k++) { const a = s * (.30 + k * .043) * PI, R = 24.4 + (k % 3) * 1.7, H = 3.0 + (k * 7 % 5) * .65 + k * .14; put(sin(a) * R, cos(a) * R, a + (k * 5 % 7) * .3, (b, lod) => { if (lod < 2) { b.mat(M.ROCK, [.80, .92, .88]); b.lump(0, .05, 0, .85, .45, .75, 9, 6, .3, P.rng(k * .13 + .1)); } b.push(0, .1, 0, 0, (k % 3 - 1) * .07, (k * 3 % 5 - 2) * .06); swordBody(b, lod, H, H * .15, -.8); b.pop(); }, 'sectsword'); }
+    for (const s of [-1, 1]) { for (let k = 0; k < 11; k++) { if (k === 2 || k === 10 || k === 6 && s < 0) continue; /* 竹臺、側亭門口、試劍石 */ const a = s * (.30 + k * .043) * PI, R = 24.4 + (k % 3) * 1.7, H = 3.0 + (k * 7 % 5) * .65 + k * .14; put(sin(a) * R, cos(a) * R, a + (k * 5 % 7) * .3, (b, lod) => { if (lod < 2) { b.mat(M.ROCK, [.80, .92, .88]); b.lump(0, .05, 0, .85, .45, .75, 9, 6, .3, P.rng(k * .13 + .1)); } b.push(0, .1, 0, 0, (k % 3 - 1) * .07, (k * 3 % 5 - 2) * .06); swordBody(b, lod, H, H * .15, -.8); b.pop(); }, 'sectsword'); }
       pavilion(s * 21.5, -19.5, -s * .7, (b, lod) => { b.push(0, 1.33, 0); plinth(b, lod, 1.3, .8); b.push(0, 1.5, 0); swordBody(b, lod, 3.4, .55, -.7, true); b.pop(); b.mat(M.GLOW, [.35, 1, .82], .5); if (lod < 2) for (const h of [.86, 1.9, 3.1]) F.ring(b, h > 2 ? .55 : .8, h > 2 ? .59 : .85, h, 24); b.pop(); });
       flag(s * 10.6, 32, 11, th.flag); flag(s * 10.6, 28, 11, [.80, .86, .82]); bamboo(s * 26.4, 9.5, 9, 1.3, .21 + s * .1); bamboo(s * 23.6, 14.6, 9, 1.3, .52 + s * .1); }
     for (const s of [-1, 1]) sword(s * 25, -57, 34, 4.2, -s * .09, 3);

@@ -248,16 +248,17 @@ function setText() {
 // ═══════════════ 7. 換階段：路線、導航、地圖、燈 ═══════════════
 const PTS0 = ROAD.pts.map(p => p.slice()), relen = () => { const p = ROAD.pts, c = ROAD.cum; let s = 0; for (let i = 0; i < p.length; i++) { if (i) s += hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); c[i] = s; } ROAD.len = s; };
 const AG = () => LIFE && LIFE.agents || [], idx = u => { let b = 0, d = 1e9; PTS0.forEach((q, i) => { const e = abs(q[0] - u); if (e < d) { d = e; b = i; } }); return ROAD.cum[b]; };
+const END = () => [ROAD.len - 3, ROAD.len + 3];      // 西端到鎮西關就回頭（同 99-qz-0c-crowd.js 的 wetOf）
 const CARTR = Object.create(ROAD); CARTR.wet = [];      // 牛車走的官道：同一條折線，橋開以前到水塘就掉頭（板子窄，載了貨過不去）
 let WOODR = null, CARTS = null;                         // 開橋時還在板子上的人，沿原來的線走完
 function route() {
-  const w = wood(); ROAD.pts.forEach((p, i) => { const q = PTS0[i]; if (q[0] < 270 || q[0] > 346) return; const l = w ? offAt(q[0]) : 0, a = ax(q[0]); p[0] = q[0] - a[1] * l; p[1] = q[1] + a[0] * l; }); relen(); ROAD.wet = []; { const a = idx(350), c = idx(276); const s0 = min(a, c), s1 = max(a, c); CARTR.wet = w ? [[s0, s1]] : []; if (w) for (const o of CARTS || []) if (!o.lead) { const s = ((o.s % ROAD.len) + ROAD.len) % ROAD.len; if (s > s0 - 1 && s < s1 + 1) o.s = s - s0 < s1 - s ? s0 - 2 - o.seed * 20 : s1 + 2 + o.seed * 20; } }
+  const w = wood(); ROAD.pts.forEach((p, i) => { const q = PTS0[i]; if (q[0] < 270 || q[0] > 346) return; const l = w ? offAt(q[0]) : 0, a = ax(q[0]); p[0] = q[0] - a[1] * l; p[1] = q[1] + a[0] * l; }); relen(); ROAD.wet = [END()]; { const a = idx(350), c = idx(276); const s0 = min(a, c), s1 = max(a, c); CARTR.wet = w ? [[s0, s1], END()] : [END()]; if (w) for (const o of CARTS || []) if (!o.lead) { const s = ((o.s % ROAD.len) + ROAD.len) % ROAD.len; if (s > s0 - 1 && s < s1 + 1) o.s = s - s0 < s1 - s ? s0 - 2 - o.seed * 20 : s1 + 2 + o.seed * 20; } }
   // 木板道只有三公尺寬：走到那裡，並排的人靠攏
   if (w) { const s0 = idx(326), s1 = idx(289), a = min(s0, s1), c = max(s0, s1); ROAD.nar = x => { x = ((x % ROAD.len) + ROAD.len) % ROAD.len; return 1 - .62 * sst(a - 9, a, x) * sst(c + 9, c, x); }; } else ROAD.nar = null;
 }
 function carts() { if (!CARTS) { CARTS = AG().filter(a => a.P === ROAD && (a.key === 'oxcart' || a.lead && a.lead.key === 'oxcart')); for (const a of CARTS) { a.P = CARTR; a.lat0 = a.lat * a.dir; } } return CARTS; }
 // 開橋：不在水塘這一段的人直接換到原線；還在板子上的人留在舊線，走出去才換
-function open() { const W0 = WOODR = Object.create(ROAD); W0.pts = ROAD.pts.map(p => p.slice()); W0.cum = ROAD.cum.slice(); W0.len = ROAD.len; W0.nar = ROAD.nar; W0.wet = []; for (const a of AG()) if (a.P === ROAD) a.P = W0; LG = true; SH = false; }
+function open() { const W0 = WOODR = Object.create(ROAD); W0.pts = ROAD.pts.map(p => p.slice()); W0.cum = ROAD.cum.slice(); W0.len = ROAD.len; W0.nar = ROAD.nar; W0.wet = [END()]; for (const a of AG()) if (a.P === ROAD) a.P = W0; LG = true; SH = false; }
 function ease() {
   let n = 0; if (WOODR) { const c = WOODR.cum, m = ROAD.cum; for (const a of AG()) { if (a.P !== WOODR) continue; const s = ((a.s % WOODR.len) + WOODR.len) % WOODR.len; let k = 0; while (k < c.length - 2 && c[k + 1] <= s) k++; const u = WOODR.pts[k][0]; if (u > 268 && u < 348) { n++; continue; } a.s = m[k] + (s - c[k]) / (c[k + 1] - c[k] || 1) * (m[k + 1] - m[k]); a.P = ROAD; } if (!n) WOODR = null; }
   if (LG && !WOODR) { const p = S.player, q = W(309, 0); if (hyp(p.x - q[0], p.z - q[1]) > 75) { LG = false; regraph(); } }
