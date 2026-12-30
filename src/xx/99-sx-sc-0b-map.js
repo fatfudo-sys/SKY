@@ -170,7 +170,7 @@ function outside(o) {
   const IN = XX.interior, H = XX.home; if (IN && IN.kind && H && H.item) {
     IN.kind('fb_nuchuang', { size: [.62, .72], h: .46, layer: 'top', contact: .3, build(b) {
       b.mat(M.WOOD, [.34, .20, .15]).aux(0); b.box(0, 0, 0, .56, .045, .66, { ch: .012 }); b.box(0, .045, 0, .50, .02, .60, { ch: .008 }); b.mat(M.BRONZE || M.IRON, [.95, .74, .42]); b.box(0, .012, .333, .20, .024, .006, {});
-      b.push(0, .065, -.02, 0); b.m = b.m.map(v => v * .125); XG.bowGun(b, 1); b.pop();
+      b.push(0, .065, -.02, 0); b.m = b.m.map(v => v * .138); XG.bowGun(b, 1); b.pop();
     } });
     H.item('nuchuang', { name: '小床弩', k: 'fb_nuchuang', cat: 'furn', sz: 'small', el: '木', cost: {}, gift: 1, load: 0, text: '守關的兵用邊角料削的。弦上得緊，箭頭包著布，射得到對面的牆。' });
   }
