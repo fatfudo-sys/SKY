@@ -78,7 +78,7 @@ function tick(dt, run) {
   if (V.ph === 'on') {
     V.t += dt; const C = H.count(), full = C.all + C.wait > H.cap() * .94; while (V.k < V.ev.length && V.ev[V.k].t <= V.t) { if (full && !/hawk|ape|leap/.test(V.ev[V.k].kind) && V.t < T.sec[V.w] - 8) { for (let i = V.k; i < V.ev.length; i++) if (V.ev[i].t <= V.t) V.ev[i].t = V.t + 1.5; break; } send(V.ev[V.k++]); }
     edge(dt); rise(dt); sound(dt);
-    // 人不在牆上：猿會追下來，門也撐不久
+    // 人不在牆上：猿不會追下石階，由門付代價（撞得更重、更快）
     V.away = wall ? Math.max(0, V.away - dt * 3) : V.away + dt; const a = V.w > 0 && V.away > T.away; if (a && !U.away) { SC.shout('韓鎮', '「牆上缺人！\n上來！門撐不了多久！」'); V.nag = 14; } else if (a && (V.nag -= dt) <= 0) { V.nag = 16; SC.shout('石破天', '「人呢？上牆！」'); } U.away = a;
     const hits = B.hits - V.hit0, all = V.k >= V.ev.length, clean = all && !C.all && !C.wait && !V.q.length; V.over = V.w > 0 && (V.t >= T.sec[V.w] || clean && V.t > 12);
     if (V.w === 0) { if (hits >= T.trial || V.t >= T.sec[0] + 4) passed(); return; }
