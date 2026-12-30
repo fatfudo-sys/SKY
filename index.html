@@ -239,8 +239,12 @@ body.xx-game #toast{font-family:inherit}
 <button type="button" id="lre" onclick="location.reload()">重新載入</button>
 <div class="ldTip" id="ltip"></div></div></div></div>
 <script>/*[loading] runs before the heavy scripts: fills the screen, keeps the percentage from going back. After that the motion, the clock, the tips and the "this takes long" line are pure CSS*/
+/*[input] which layout: touch or keyboard and mouse. A PC with a touch screen also has 'ontouchstart', so the MAIN pointer decides; the player can choose in the pause menu (kept per device: saves travel between machines)*/
+window.XX_INPUT=(()=>{const mm=q=>!!window.matchMedia&&matchMedia(q).matches;let pref='auto';try{const v=localStorage.getItem('xxInput');if(v==='touch'||v==='mouse')pref=v}catch(e){}
+  const forced=/[?&]pad=1/.test(location.search),has='ontouchstart'in window,auto=mm('(pointer:coarse)')||has&&!mm('(any-pointer:fine)');
+  return{pref,has,forced,touch:forced||(pref==='auto'?auto:pref==='touch'),set(v){this.pref=v;try{localStorage.setItem('xxInput',v)}catch(e){}}}})();
 window.XX_LOAD=(()=>{const d=document,$=i=>d.getElementById(i),el=$('loading'),B=d.body,R=Math.random;if(!/(^|[#&,;])dev(?![\w-])/.test(location.hash||''))B.classList.add('xx-game');   /*same test as 00-core-early.js: the first picture already has the right colours*/
-  const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window,K=(k,t)=>touch?'「'+t+'」':k+' ';
+  const touch=XX_INPUT.touch,K=(k,t)=>touch?'「'+t+'」':k+' ';
   let o='<circle r="92" stroke-width="1"/><circle r="66" stroke-width="1"/><circle r="88" stroke-width="4" opacity=".55" stroke-dasharray="1 6.679"/>',n='<circle r="60" stroke-width=".8" opacity=".7"/><circle r="44" stroke-width="1"/>';
   [7,3,5,1,0,4,2,6].forEach((g,k)=>{o+='<g stroke-width="3" transform="rotate('+k*45+')">';for(let j=0;j<3;j++)o+='<path d="M-10-'+(71+j*5.5)+(g>>j&1?'H10':'H-2M2-'+(71+j*5.5)+'H10')+'"/>';o+='</g>'});
   [...'金水木火土'].forEach((c,k)=>{const a=k*72*Math.PI/180,x=(52*Math.sin(a)).toFixed(1),y=(-52*Math.cos(a)).toFixed(1);n+='<circle cx="'+x+'" cy="'+y+'" r="0"/><text transform="translate('+x+' '+y+') rotate('+k*72+')" style="font-size:11px">'+c+'</text>'});
@@ -3287,7 +3291,7 @@ const pvExt=D3D?gl.getExtension('WEBGL_provoking_vertex'):null;
 function flatFirst(on){if(pvExt)pvExt.provokingVertexWEBGL(on?pvExt.FIRST_VERTEX_CONVENTION_WEBGL:pvExt.LAST_VERTEX_CONVENTION_WEBGL)}
 $('pGpuName').textContent=gpuName;
 if(/swiftshader|llvmpipe|software/i.test(gpuName)){qName='low';Q=QUALITY.low}
-const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(IS_TOUCH&&qName!=='low'){qName='low';Q=QUALITY.low}
+const IS_TOUCH=XX_INPUT.touch&&!XX_INPUT.forced;if(IS_TOUCH&&qName!=='low'){qName='low';Q=QUALITY.low}
 const setLoad=(p,m)=>{const q=p>=1&&/(\d+) \/ (\d+)/.exec(m||'');XX_LOAD.at(p<.75?1:p<1?2:3,p<.75?p/.75:p<1?(p-.75)/.25:q?.1+.4*q[1]/q[2]:0,m)};
 const nextFrame=()=>new Promise(r=>{const t=setTimeout(r,1000);requestAnimationFrame(()=>{clearTimeout(t);r()})});
 const shown=async()=>{await nextFrame();await new Promise(r=>setTimeout(r,0))};
@@ -8868,6 +8872,7 @@ var VPAD={on:false,act:false,mx:0,mz:0,m:0};
 #vpad{position:fixed;inset:0;z-index:20;pointer-events:none;display:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.touch #vpad{display:block}body.touch.editing #vpad{display:none}
 #vjZone{position:absolute;left:0;bottom:0;width:42vw;height:58vh;pointer-events:auto;touch-action:none}
+body.xx-mouse #vjZone{display:none}
 #vjBase{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,35,45,.28);display:none}
 #vjKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #vjHint{position:absolute;left:max(28px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.28);color:rgba(255,255,255,.6);font:12px/110px sans-serif;text-align:center}
@@ -8884,7 +8889,7 @@ const tg=document.createElement('button');tg.id='uiTog';tg.type='button';tg.titl
 tg.addEventListener('click',()=>{document.body.classList.toggle('noui');tgSync()});document.body.appendChild(tg);
 const tgSync=()=>{const h=document.body.classList.contains('noui');tg.textContent=h?'☰':'✕';tg.setAttribute('aria-pressed',String(!h))};
 addEventListener('keyup',e=>{if(e.code==='KeyU')tgSync()});tgSync();
-const isTouch=(matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window)||/[?&]pad=1/.test(location.search);
+const isTouch=XX_INPUT.touch;
 if(!isTouch)return;document.body.classList.add('touch');VPAD.on=true;
 const pad=document.createElement('div');pad.id='vpad';pad.innerHTML=`<div id="vjZone" aria-label="移動搖桿"><div id="vjHint">移動</div><div id="vjBase"><div id="vjKnob"></div></div></div>
    <div id="vbtns"><button type="button" class="vbtn big" id="vbAtk" aria-label="攻擊">攻</button><button type="button" class="vbtn big" id="vbJump" aria-label="跳躍，空中再按飛行">跳</button>
@@ -8894,7 +8899,7 @@ const pad=document.createElement('div');pad.id='vpad';pad.innerHTML=`<div id="vj
 document.body.appendChild(pad);
 const Z=pad.querySelector('#vjZone'),B=pad.querySelector('#vjBase'),K=pad.querySelector('#vjKnob'),Hn=pad.querySelector('#vjHint'),R=55;let jid=null,cx=0,cy=0;
 const ups=[];const jEnd=()=>{jid=null;VPAD.act=false;VPAD.mx=VPAD.mz=VPAD.m=0;B.style.display='none';Hn.style.display='';K.style.transform=''};
-Z.addEventListener('pointerdown',e=>{if(jid!==null)return;e.preventDefault();jid=e.pointerId;if(!document.pointerLockElement){try{Z.setPointerCapture(e.pointerId)}catch(_){}}const r=Z.getBoundingClientRect();cx=e.clientX;cy=e.clientY;
+Z.addEventListener('pointerdown',e=>{if(jid!==null||e.isTrusted&&e.pointerType==='mouse'&&!XX_INPUT.forced)return;e.preventDefault();jid=e.pointerId;if(!document.pointerLockElement){try{Z.setPointerCapture(e.pointerId)}catch(_){}}const r=Z.getBoundingClientRect();cx=e.clientX;cy=e.clientY;
 B.style.left=(cx-r.left)+'px';B.style.top=(cy-r.top)+'px';B.style.display='block';Hn.style.display='none';VPAD.act=true;VPAD.mx=VPAD.mz=VPAD.m=0});
 Z.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.preventDefault();let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(!isFinite(d))return;if(d>R){dx*=R/d;dy*=R/d}
 K.style.transform=`translate(${dx}px,${dy}px)`;const m=Math.min(1,d/R);const dz=m<.12?0:1;VPAD.mx=dz*dx/R;VPAD.mz=dz*-dy/R;VPAD.m=dz*m});
@@ -8912,6 +8917,7 @@ hold('#vbZin',()=>zoom(.96),()=>clearInterval(zt));hold('#vbZout',()=>zoom(1.04)
 const tp=new Map();let pd=0;canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null}});
 canvas.addEventListener('pointermove',e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>0&&d>0)S.cam.dist=clamp(S.cam.dist*pd/d,2,90);pd=d;drag=null}});
 ['pointerup','pointercancel'].forEach(t=>canvas.addEventListener(t,e=>{tp.delete(e.pointerId);if(tp.size<2)pd=0;if(tp.size===1){const[a]=[...tp.values()];drag={x:a[0],y:a[1],sx:a[0],sy:a[1],t:-1e9,b:0}}}));
+if(!XX_INPUT.forced)for(const t of['pointermove','pointerdown'])addEventListener(t,e=>{if(!e.isTrusted)return;const m=e.pointerType==='mouse';if(m&&jid!==null)return;if(m||t==='pointerdown')document.body.classList.toggle('xx-mouse',m)},{capture:true,passive:true});
 VPAD.reset=()=>{jEnd();for(const f of ups)f();if(tp.size){tp.clear();pd=0;drag=null}};
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{if(e.pointerId===jid)jEnd();for(const f of ups)f(e.pointerId)},true));
 setInterval(()=>{const ed=typeof ED!=='undefined'&&ED.on;document.body.classList.toggle('editing',!!ed);const P=S.player,dn=pad.querySelector('#vbDown');if(dn)dn.style.opacity=P&&P.fly?'1':'.35';if(ed&&VPAD.act)jEnd()},250);
@@ -55965,7 +55971,7 @@ const paEl=panel('xhPause','<div class="xh-ph"><div class="ttl"><span class="xh-
 '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><button type="button" class="xh-gqt" aria-expanded="false">畫質細項<i></i></button><div class="xh-gqf"></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div><div class="xh-qinfo xh-uinfo">「極」不會自動降低；升頻選「關」最清晰</div>' +
 '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
 '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
-'<div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
+'<div class="xh-row" data-r="inp" title="自動：用滑鼠的電腦是鍵鼠，手機平板是觸控。只記在這台裝置上"><span>操作介面</span></div><div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
 '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
 '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
 mkSeg($('[data-r=q]',paEl),QN,curQ,setQ);
@@ -55994,6 +56000,11 @@ fpsEl.textContent=t;FPS.n=0;FPS.t=0;FPS.worst=0;
 mkSeg($('[data-r=s]',paEl),ONOFF,()=>{try{return !!S.sfx;}catch(e){return !!SET.sfx;}},setSfx);
 mkSeg($('[data-r=h]',paEl),ONOFF,()=>!!SET.hints,v=>{SET.hints=v;if(v)SET.tut={};saveSet();});
 mkSeg($('[data-r=yao]',paEl),ONOFF,()=>SET.intrude !==false,v=>{SET.intrude=!!v;saveSet();if(!v&&XX.intrude)XX.intrude.stop();});
+mkSeg($('[data-r=inp]',paEl),[['auto','自動'],['touch','觸控'],['mouse','鍵鼠']],()=>XX_INPUT.pref,v=>{
+if(v===XX_INPUT.pref)return;XX_INPUT.set(v);
+confirmBox('重新載入後換成新的操作介面。修為進度會先存好。','重新載入',()=>{try{C.save&&C.save();XX.save.flush();}catch(e){}location.reload();});
+});
+if(!TOUCH&&XX_INPUT.has){let told=false;canvas.addEventListener('pointerdown',e=>{if(told||e.pointerType !=='touch'||XX.state !=='play')return;told=true;uiToast('想用手指操作：暫歇選單 →「操作介面」選「觸控」');},{passive:true});}
 mkSeg($('[data-r=ar]',paEl),ONOFF,()=>pfSet('autoRotate'),v=>pfPut('autoRotate',v));
 mkSeg($('[data-r=sh]',paEl),ONOFF,()=>pfSet('camShake'),v=>pfPut('camShake',v));
 mkSeg($('[data-r=iy]',paEl),ONOFF,()=>pfSet('invertY'),v=>pfPut('invertY',v));
