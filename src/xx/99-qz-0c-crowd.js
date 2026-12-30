@@ -73,7 +73,7 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
   if(S==${SL.SILK})rough=min(rough,.62);tr=alb*vec3(.30,.26,.22);
  }else if(S==${SL.SKIN}||S==${SL.FACE}){
   rough=.72;alb*=.985+.03*vnoise(vO.xy*14.+sd*9.);
-  if(S==${SL.FACE}&&d<70.){vec2 q=vec2(vU.x,min(vU.y,.733));if(fract(uTime*.21+sd*7.)>.974&&abs(q.y-.524)<.125)q.y+=${EYEUP.toFixed(5)};vec4 f=textureGrad(qzF,vec3(q,float(vS.z)),dux,duy)*smoothstep(.10,.35,vQ.z);alb=alb*(1.-f.a)+f.rgb;}
+  if(S==${SL.FACE}&&d<70.){vec2 q=vec2(vU.x,clamp(vU.y,.02,.733));if(fract(uTime*.21+sd*7.)>.974&&abs(q.y-.524)<.125)q.y+=${EYEUP.toFixed(5)};vec4 f=textureGrad(qzF,vec3(q,float(vS.z)),dux,duy)*smoothstep(.10,.35,vQ.z)*smoothstep(.0,.05,vU.y);alb=alb*(1.-f.a)+f.rgb;}
   tr=alb*vec3(.46,.19,.13);
  }else if(S==${SL.HAIR}){rough=.52;if(near>0.){ // single hairs: at the hairline (v rises from it) and at the ends of beards (u > 6)
    float hr=vnoise(vec2(vU.x*(vU.x>6.?620.:400.),vU.y*9.)),kp=vU.x>6.?1.18+vU.y*3.1:vU.y>0.?vU.y*90.+.42:1.;if(hr>kp+smoothstep(5.,11.,d))discard;}
