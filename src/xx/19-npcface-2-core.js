@@ -9,15 +9,16 @@ const CH='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',CI={
 const NC=DT.cols.length,NV=DT.nv,has=id=>Object.prototype.hasOwnProperty.call(FD,id);
 // columns (half a ring) and rows kept at each level: the far meshes are the near one with lines left out, so nothing moves when the level changes
 const LC=[DT.cols.map((_,i)=>i),[0,2,4,6,8,10,12,14],[0,3,6,8,10,12,14],[0,7,10,14]],LR=[Array.from({length:NV},(_,i)=>i),[0,2,4,6,8,10,12,14,15,17,19,20,21,22,24,26],[0,2,4,7,11,15,17,20,23,26],[0,3,10,15,20,26]];
-// own: a person's own bones over the face: { jaw, chin, nose, cheek } = widths / sizes, 1 = as it is
-const ownOf=o=>o?[o.jaw==null?1:o.jaw,o.chin==null?1:o.chin,o.nose==null?1:o.nose,o.cheek==null?0:o.cheek]:[1,1,1,0];
-const G0=new Map(),SF=new Map(),keyOf=(id,o)=>{const a=ownOf(o);return id+(a[0]===1&&a[1]===1&&a[2]===1&&!a[3]?'':'|'+a.map(v=>v.toFixed(3)).join());};
+// own: a person's own bones over the face: { jaw, chin, nose, cheek } = widths / sizes, 1 = as it is; dome: 1 = a shaven head: the baked skull leaves room for hair, so its top is lower and rounder
+const ownOf=o=>o?[o.jaw==null?1:o.jaw,o.chin==null?1:o.chin,o.nose==null?1:o.nose,o.cheek==null?0:o.cheek,o.dome?1:0]:[1,1,1,0,0];
+const G0=new Map(),SF=new Map(),keyOf=(id,o)=>{const a=ownOf(o);return id+(a[0]===1&&a[1]===1&&a[2]===1&&!a[3]&&!a[4]?'':'|'+a.map(v=>v.toFixed(3)).join());};
 function info(id){const f=FD[id],o=f.f[0],s=f.s,Y=v=>v*s/1000+f.y;return{scale:s,eyeY:f.y,eyeX:o.e[0]*s/1000,mouthY:Y(o.m[0]),mouthW:o.m[1]*s/1000,tipY:Y(o.n[0]),noseY:Y(o.n[1]),noseR:o.n[2]*s/1000,chinY:Y(o.c),browY:Y(o.b[2+1+2*Math.floor((o.b.length-2)/4)]),ear:f.r,lipC:o.lc||'#dc8f80',age:o.a||0,feat:f.f};}
 function full(id,own){
-  const key=keyOf(id,own);let g=G0.get(key);if(g)return g;const f=FD[id],s=f.g;let k=0;const c=()=>CI[s[k++]],q=()=>(c()*64+c())/4095*.32-.16,Y=[],P=[],N=[],a=ownOf(own),I=info(id),nj=a[0]!==1||a[1]!==1||a[2]!==1||a[3];
+  const key=keyOf(id,own);let g=G0.get(key);if(g)return g;const f=FD[id],s=f.g;let k=0;const c=()=>CI[s[k++]],q=()=>(c()*64+c())/4095*.32-.16,Y=[],P=[],N=[],a=ownOf(own),I=info(id),nj=a[0]!==1||a[1]!==1||a[2]!==1||a[3],DY=I.browY+.012;
   for(let j=0;j<NV;j++){const y=q(),w=q();Y.push(y);for(let i=0;i<NC;i++){const z=q(),v=c()*4096+c()*64+c();let nx=(v>>9)/255.5-1,ny=(v&511)/255.5-1;const nz=1-abs(nx)-abs(ny);if(nz<0){const u=nx;nx=(1-abs(ny))*(nx<0?-1:1);ny=(1-abs(u))*(ny<0?-1:1);}const l=hypot(nx,ny,nz)||1;let p=[max(0,sin(DT.cols[i]))*w,y,z];
     if(nj){const fr=sst(-.02,.03,p[2]),lo=sst(I.eyeY-.02,I.mouthY,y);p[0]*=1+(a[0]-1)*lo*(1-.35*sst(I.mouthY,I.chinY,y));if(a[1]!==1){const t=sst(I.mouthY-.004,I.chinY,y)*fr;p[1]+=(1-a[1])*.030*t;p[2]+=(a[1]-1)*.012*t;}if(a[2]!==1)p[2]+=(a[2]-1)*.022*exp(-((p[0]/.011)**2)-((y-I.tipY-.004)/.016)**2);if(a[3]){const e=a[3]*.005*exp(-(((p[0]-.046)/.022)**2)-((y-I.mouthY-.012)/.022)**2);p[0]+=e;p[2]+=e*.5;}}
-    P.push(p);N.push([nx/l,ny/l,nz/l]);}}
+    let n=[nx/l,ny/l,nz/l];if(a[4]&&p[1]>DY){const h=(p[1]-DY)/(.130-DY),q=.87,e=1+.13*h*h;p=[p[0]*e,DY+(p[1]-DY)*(1-(1-q)*h*(2-h)),p[2]*(1+.06*h*h)];n[1]*=1+.12*h;const m=hypot(n[0],n[1],n[2]);n=n.map(v=>v/m);}
+    P.push(p);N.push(n);}}
   g={Y,P,N,I};G0.set(key,g);return g;
 }
 // L 0…3: rings of nu points from the crown down to the chin; ring order −x → front → +x → back, like the old lon/lat grid
@@ -32,16 +33,19 @@ function mesh(id,L,own){
 }
 // distance to the head, seen from its middle (0, −.012, .006): what hair, hats, beards and masks are laid on
 const CY=-.012,CZ=.006,NA=120,NB=72;
-function field(id,own){
-  const key=keyOf(id,own);let fn=SF.get(key);if(fn)return fn;const m=mesh(id,0,own),R=new Float32Array(NA*(NB+1)),P=m.P,nu=m.nu,dir=(i,j)=>{const a=i/NA*TAU-PI,b=j/NB*PI-PI/2;return[cos(b)*sin(a),sin(b),cos(b)*cos(a)];};
+const DIR=new Float32Array(NA*(NB+1)*3);for(let j=0,k=0;j<=NB;j++)for(let i=0;i<NA;i++){const a=i/NA*TAU-PI,b=j/NB*PI-PI/2;DIR[k++]=cos(b)*sin(a);DIR[k++]=sin(b);DIR[k++]=cos(b)*cos(a);}
+function field(id,own){const g=fieldG(id,own);for(;;){const r=g.next();if(r.done)return r.value;}}
+// 分段做（頭一次見到的臉要 20～100 毫秒）：烘人偶的產生器先 yield* fieldG，每格只做一小段，之後 field() 直接拿到
+function*fieldG(id,own){
+  const key=keyOf(id,own);let fn=SF.get(key);if(fn)return fn;const m=mesh(id,0,own),R=new Float32Array(NA*(NB+1)),P=m.P,nu=m.nu;yield;
   const tri=(A,B,C)=>{const p=[A,B,C].map(k=>[P[k][0],P[k][1]-CY,P[k][2]-CZ]);let a=p.map(q=>atan2(q[0],q[2]));const b=p.map(q=>asin(clamp(q[1]/(hypot(q[0],q[1],q[2])||1),-1,1)));if(max(...a)-min(...a)>PI)a=a.map(v=>v<0?v+TAU:v);
     let j0=floor((min(...b)+PI/2)/PI*NB),j1=Math.ceil((max(...b)+PI/2)/PI*NB),i0=floor((min(...a)+PI)/TAU*NA),i1=Math.ceil((max(...a)+PI)/TAU*NA);const cap=max(...b)>1.2||min(...b)<-1.2;if(cap){i0=0;i1=NA-1;if(b[0]>0)j1=NB;else j0=0;}
     const e1=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],e2=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]],n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],h=n[0]*p[0][0]+n[1]*p[0][1]+n[2]*p[0][2],nn=n[0]*n[0]+n[1]*n[1]+n[2]*n[2];if(nn<1e-16)return;
-    for(let j=max(0,j0);j<=min(NB,j1);j++)for(let i=i0;i<=i1;i++){const ii=((i%NA)+NA)%NA,d=dir(ii,j),q=n[0]*d[0]+n[1]*d[1]+n[2]*d[2];if(abs(q)<1e-12)continue;const t=h/q;if(t<=0||t>.3)continue;const x=d[0]*t-p[0][0],y=d[1]*t-p[0][1],z=d[2]*t-p[0][2],in_=(a,b,c,s)=>{const u=[y*c-z*b,z*a-x*c,x*b-y*a];return s*(u[0]*n[0]+u[1]*n[1]+u[2]*n[2])/nn;};
+    for(let j=max(0,j0);j<=min(NB,j1);j++)for(let i=i0;i<=i1;i++){const ii=((i%NA)+NA)%NA,o=(j*NA+ii)*3,d0=DIR[o],d1=DIR[o+1],d2=DIR[o+2],q=n[0]*d0+n[1]*d1+n[2]*d2;if(abs(q)<1e-12)continue;const t=h/q;if(t<=0||t>.3)continue;const x=d0*t-p[0][0],y=d1*t-p[0][1],z=d2*t-p[0][2],in_=(a,b,c,s)=>{const u=[y*c-z*b,z*a-x*c,x*b-y*a];return s*(u[0]*n[0]+u[1]*n[1]+u[2]*n[2])/nn;};
       const v=in_(e1[0],e1[1],e1[2],-1),w=in_(e2[0],e2[1],e2[2],1);if(v>=-1e-3&&w>=-1e-3&&v+w<=1.001){const k=j*NA+ii;if(t>R[k])R[k]=t;}}};
-  for(let j=0;j<m.nv-1;j++)for(let i=0;i<nu;i++){const a=j*nu+i,b=j*nu+(i+1)%nu;if(j)tri(a,a+nu,b);if(j<m.nv-2)tri(b,a+nu,b+nu);}
-  for(let p=0;p<4;p++)for(let j=0;j<=NB;j++)for(let i=0;i<NA;i++)if(!R[j*NA+i]){let s=0,n=0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const y=j+v;if(y<0||y>NB)continue;const r=R[y*NA+(i+u+NA)%NA];if(r){s+=r;n++;}}if(n)R[j*NA+i]=s/n;}
-  for(const j of[0,NB]){let s=0;for(let i=0;i<NA;i++)s+=R[j*NA+i]||.09;for(let i=0;i<NA;i++)R[j*NA+i]=s/NA;}
+  for(let j=0;j<m.nv-1;j++)for(let i=0;i<nu;i++){const a=j*nu+i,b=j*nu+(i+1)%nu;if(j)tri(a,a+nu,b);if(j<m.nv-2)tri(b,a+nu,b+nu);if(i%7===6)yield;}
+  yield;for(let p=0;p<4;p++)for(let j=0;j<=NB;j++)for(let i=0;i<NA;i++)if(!R[j*NA+i]){let s=0,n=0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const y=j+v;if(y<0||y>NB)continue;const r=R[y*NA+(i+u+NA)%NA];if(r){s+=r;n++;}}if(n)R[j*NA+i]=s/n;}
+  for(const j of[0,NB]){let s=0;for(let i=0;i<NA;i++)s+=R[j*NA+i]||.09;for(let i=0;i<NA;i++)R[j*NA+i]=s/NA;}yield;
   const K=new Float32Array(R.length);for(let j=0;j<=NB;j++)for(let i=0;i<NA;i++){const b=j/NB*PI-PI/2,r=R[j*NA+i],du=(R[j*NA+(i+1)%NA]-R[j*NA+(i+NA-1)%NA])/(2*TAU/NA)/max(.2,cos(b)),dv=(R[min(NB,j+1)*NA+i]-R[max(0,j-1)*NA+i])/(2*PI/NB);K[j*NA+i]=1/sqrt(1+(du*du+dv*dv)/(r*r));}
   fn=(x,y,z)=>{y-=CY;z-=CZ;const r=hypot(x,y,z);if(r<1e-6)return-.07;const u=(atan2(x,z)+PI)/TAU*NA,v=(asin(clamp(y/r,-1,1))/PI+.5)*NB,i=floor(u),j=min(NB-1,floor(v)),f=u-i,g=v-j,a=j*NA+i%NA,b=j*NA+(i+1)%NA,w=A=>(A[a]*(1-f)+A[b]*f)*(1-g)+(A[a+NA]*(1-f)+A[b+NA]*f)*g;return(r-w(R))*w(K);};
   fn.r=(x,y,z)=>{const u=(atan2(x,z)+PI)/TAU*NA,v=(asin(clamp(y,-1,1))/PI+.5)*NB,i=floor(u),j=min(NB-1,floor(v)),f=u-i,g=v-j,a=j*NA+i%NA,b=j*NA+(i+1)%NA;return(R[a]*(1-f)+R[b]*f)*(1-g)+(R[a+NA]*(1-f)+R[b+NA]*f)*g;}; // 單位方向上，臉皮離頭心多遠
@@ -130,9 +134,10 @@ function paint(x,id,o={}){
     if(open)poly(X.map(v=>[v,ln(v)+mo(v)*.3]).concat(X.slice().reverse().map(v=>[v,ln(v)-mo(v)])),'rgba(108,40,46,.95)');
     blob(1,ln(0)-mo(0)-LO_*.52,mw*.42,1.0,[255,240,232],.34*min(1,lipK*1.2));blob(0,ln(0)-mo(0)-LO_-2.4,8,1.8,[186,112,92],.16+.30*under);
     const lc=[150,74,68];taper(X.map(v=>[v*1.02,ln(v)+mo(v)*.3+.05]),1.15,rgba(lc,.80));for(const g of[1,-1])blob(g*mw,ln(mw)+.1,2.2,1.7,lc,.5);}
+  if((o.marks||[]).includes('goldtooth')&&ex!=='pain'){const y=MY-.1,w=3.6;poly([[1.2,y+.5],[4.6,y+1.0],[8.6,y+.9],[8.9,y+.2],[4.8,y-1.3],[1.8,y-.6]],'rgba(92,34,38,.95)');poly([[3.2,y+.75],[3.2+w,y+.95],[3.0+w,y-.55],[3.5,y-.75]],'rgba(236,186,72,1)');poly([[3.9,y+.6],[4.9,y+.7],[4.8,y+.1],[4.0,y+.0]],'rgba(255,238,170,.9)');}      // 笑時露出的一顆金牙
   if(old||fold>.05){const a=min(.42,old?.24+fold*.5:fold*.8);for(const g of[1,-1]){pen([[g*12.6,TIP+1],[g*18.6,TIP-5.5],[g*(MW+5.6),MY+8]],rgba(WARM,a*.45),2.6);taper(bez([g*12.6,TIP+1],[g*19.6,TIP-5],[g*(MW+6.6),MY+8.5],10),1.05,rgba(WARM,a));}}
   if(old)taper(bez([-26,34],[0,36.4],[26,34],12),.9,rgba(WARM,.26));
-  for(const k of(D.k||[]).concat(o.marks||[])){if(k==='stache')for(const g of[1,-1]){const c=rgba(o.stache?hexc(o.stache):LASH,.86);taper(bez([g*1.2,TIP-13.5],[g*9,TIP-15.2],[g*(MW+3.5),MY-1.5],12),3.4,c);taper(bez([g*2,TIP-14.8],[g*8,TIP-16],[g*(MW-1),MY+2.2],10),1.8,c);}if(k==='tear'||k==='lipmole'){x.fillStyle='rgba(90,52,44,.9)';x.beginPath();x.arc(k==='tear'?-(EX+8.5):MW*.72,k==='tear'?LO(8)-6.4:MY-9.2,1,0,TAU);x.fill();}
+  for(const k of(D.k||[]).concat(o.marks||[])){if(k==='stache')for(const g of[1,-1]){const c=rgba(o.stache?hexc(o.stache):LASH,.86);const h=(TIP-13.5-MY)*.62;taper(bez([g*.6,MY+h],[g*MW*.75,MY+h*1.02],[g*(MW+3.5),MY-1.5],12),4.0,c);taper(bez([g*1.2,MY+h-1.6],[g*MW*.6,MY+h-1.2],[g*(MW-.5),MY+2.6],10),2.4,c);}if(k==='tear'||k==='lipmole'){x.fillStyle='rgba(90,52,44,.9)';x.beginPath();x.arc(k==='tear'?-(EX+8.5):MW*.72,k==='tear'?LO(8)-6.4:MY-9.2,1,0,TAU);x.fill();}
     if(k==='browscar')taper(bez([-(EX+9),30],[-(EX+7.5),21],[-(EX+6),12]),1.6,'rgba(226,176,158,.95)');if(k==='cheekscar'){taper(bez([38,TIP+6],[43,TIP-6],[48,TIP-24]),2,'rgba(196,124,108,.7)');}if(k==='nosescar')taper(bez([-19,TIP+12],[0,TIP+16],[18,TIP+14]),1.7,'rgba(196,124,108,.7)');
     if(k==='freckle')for(let i=0;i<34;i++){const r=n=>{const v=sin(i*12.9898+n*78.233)*43758.5453;return v-floor(v);};x.fillStyle=rgba([176,112,82],.22+.25*r(3));x.beginPath();x.arc((r(1)+r(2)-1)*38,TIP+8.5+(r(4)+r(5)-1)*10,.55+.4*r(6),0,TAU);x.fill();}
     if(k==='huadian'){x.fillStyle='rgba(196,65,74,.95)';for(let i=0;i<5;i++){const a=PI/2+i*PI*.4;x.beginPath();x.ellipse(cos(a)*3.7,34.5+sin(a)*4.1,2.6,1.5,a,0,TAU);x.fill();}}}
@@ -152,4 +157,8 @@ function shape(id,o={}){
     brow:t=>{const u=t*(P.length-1),i=min(P.length-2,floor(u)),k=u-i,s0=clamp((lerp(P[i][0],P[i+1][0],k)+21.5)/50);return[(EX+lerp(P[i][0],P[i+1][0],k)-2.2*fz*(1-s0))*s,Y(lerp(P[i][1],P[i+1][1],k)-fz*(4.6*pow(1-s0,1.4)-1.6*s0)),H*(.62+.38*sst(0,.38,t))*pow(1-pow(t,2.6),.9)*lerp(1,sst(-.10,.22,t),so)*s];},
     lip:t=>{const a=abs(t),y=MY-.25+(MC-fz*2.4)*sst(3/MW,1,a);return[t*MW*s,Y(y),Y(y+max(0,LU*(1-pow(a,2.1))+BOW*(.55*exp(-(((a*MW-4.2)/2.4)**2)/2)-.5*exp(-(((a*MW)/1.6)**2)/2)))),Y(y-LO_*pow(max(0,1-min(a*1.06,1)**2),.75))];}};
 }
-XX.npcFace={ids:Object.keys(FD),has,mesh,field,info,paint,shape,GLSL,LC,LR};
+// 兩個單位方向之間，沿大圓等速走（髮絲由髮際走到髻）
+function slerp(a,b,t){const c=clamp(a[0]*b[0]+a[1]*b[1]+a[2]*b[2],-1,1),w=Math.acos(c),s=sin(w);if(s<.02)return[0,1,2].map(i=>lerp(a[i],b[i],t));const p=sin((1-t)*w)/s,q=sin(t*w)/s;return[a[0]*p+b[0]*q,a[1]*p+b[1]*q,a[2]*p+b[2]*q];}
+// 髮下的頭皮往裡收：粗的網格弦線會削進頭皮裡，頭皮就從頭髮中露出來。el(a) 髮際的仰角；回傳這一點離頭心的倍率
+function tuck(p,el,L){const x=p[0],y=p[1]-CY,z=p[2]-CZ,r=hypot(x,y,z)||1,d=asin(clamp(y/r,-1,1))-el(atan2(x,z));return 1-[.10,.13,.17,.20][L]*sst(.03,[.30,.32,.30,.26][L],d);}
+XX.npcFace={slerp,tuck,fieldG,CY,CZ,ids:Object.keys(FD),has,mesh,field,info,paint,shape,GLSL,LC,LR};
