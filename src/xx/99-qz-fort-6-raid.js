@@ -290,7 +290,7 @@ function hurtMan(f, e, k) {
 function back(f, e, r) { const a = atan2(f.x - e.x, f.z - e.z) + among(-.5, .5), x = f.x + sin(a) * r, z = f.z + cos(a) * r, y = GY(x, z, f.y + 1.5); if (y > -1e4 && abs(y - f.y) < 2 && y > WY(x, z) + 1 && !(XX.solid && XX.solid.blocked(x, z, y + .3, .35))) F.jump(f, x, z, y, .4); }
 const foes = (x, z, r, y) => { const o = []; for (const e of R.mobs) if (e.alive && hypot(e.x - x, e.z - z) < r + e.r * .7 && (y == null || abs(e.y - y) < 5)) o.push(e); return o; };
 function aoe(x, z, r, k, o, y) { const A = foes(x, z, r, y); for (const e of A) hurt(e, k, o); return A.length; }
-const shout = f => { if (f.m && f.shT < XX.time && hypot(f.x - P.x, f.z - P.z) < 38) { f.shT = XX.time + 16 + rnd() * 12; F.say(f, pick(f.m.shout), '#ffe08a'); } };
+let shAll = -9; const shout = f => { if (f.m && f.shT < XX.time && (XX.time > shAll || shAll > XX.time + 5) && hypot(f.x - P.x, f.z - P.z) < 38) { shAll = XX.time + 2.4; /* 一次一位喊，字才不會疊在一起 */ f.shT = XX.time + 16 + rnd() * 12; F.say(f, pick(f.m.shout), '#ffe08a'); } };
 const act = (f, anim, w, a, r, hit) => { f.act = { hit, done: false }; f.cur = { anim }; f.state = 'windup'; f.stT = 0; f.windDur = w; f.actDur = a; f.recDur = r; };
 const mid = e => e.y + e.h * .5 + (e.air || 0);
 /** 飛劍、弩矢：從 a 飛到妖身上，到的那一刻才算傷害 */
