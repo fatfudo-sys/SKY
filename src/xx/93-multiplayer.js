@@ -361,7 +361,7 @@ function uploadSave(quiet, last) {
   const run = async () => {
     try {
       try { XX.combat.save(); XX.realm.save(true); } catch (e) { /* modules */ }
-      const body = JSON.stringify({ name: MP.id, token: MP.token, saveData: XX.save.data, meta: localMeta() });
+      const body = JSON.stringify({ name: MP.id, token: MP.token, saveData: XX.save.data, meta: localMeta(), card: XX.peerLook ? XX.peerLook.mine() : '' });
       // keepalive lets the request outlive the page; browsers allow it up to 64 KB
       const res = await fetch(MP.url + '/api/save', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!last && new Blob([body]).size < 60000 });
       const d = await res.json();
@@ -791,7 +791,7 @@ if (typeof addEventListener === 'function') {
 XX.mp = {
   state: () => ({ status: MP.status, url: MP.url, id: MP.id, name: MP.name, room: MP.room, peerCount: MP.peers.size, lastErr: MP.lastErr, gm: MP.gm, defaultPw: MP.defaultPw }),
   peers: () => [...MP.peers.values()].map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, state: p.state, realm: p.realm, lv: p.lv, hp: p.hp, hpMax: p.hpMax, sect: p.sect || '', el: p.el || '', weapon: p.weapon || '', robe: p.robe || '', partyId: p.partyId || '', busy: !!p.busy, here: samePlace(p) })),
-  live: () => MP.peers, samePlace, online, id: () => MP.id, busy: busyNow, space,
+  live: () => MP.peers, samePlace, online, ownsSave, id: () => MP.id, busy: busyNow, space,
   enter, entered: () => MP.session, session, resume, goOnline, changePassword,
   connect, disconnect, sendChat, sendRaw, apiFetch,
   token: () => MP.token,

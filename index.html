@@ -40769,14 +40769,15 @@ av.on('equip',()=>{tagT=0;});tag();wantWeapon(true);
 HERO.stats={create:Math.round(now()- t0),worst:Math.round(worst),modules:0,gpu:0,gpuWorst:0};gpuT0=now();av.beforeShow=dress;gen=R.warm(av.object);steps=0;
 }catch(e){fail(e,'create');}finally{woke();}
 }
-const queue=[];let onGen=null,genG=false;
+const queue=[];let onGen=null,genG=false,genRoot=null;
 function warmUp(root,g){return new Promise(done=>{if(dead)done([]);else queue.push({root,done,g});});}
 const dress=async root=>{const x=broken(await warmUp(root),av);if(x&&!dead)throw x;};
+function unwarm(root){for(let i=queue.length;i--;)if(queue[i].root===root)queue.splice(i,1)[0].done([]);if(onGen&&genRoot===root){const f=onGen;onGen=null;gen=null;genRoot=null;f([]);}}
 let steps=0,gpuT0=0,frT=0,frMs=16;
 function allow(g){if(g&&XX.state==='play')return Math.max(HERO.guests.budget,Math.min(90,frMs*.15));const t=XX.state==='title'||XX.state==='menu'||!HERO.ready&&XX.state !=='play';return Math.max(t?CFG.budgetTitle:CFG.budget,Math.min(t?400:150,frMs*(t?CFG.shareTitle:CFG.share)));}
 function pump(){
 const nw=now();if(frT)frMs +=(Math.min(nw - frT,2000)- frMs)*.3;frT=nw;
-if(!gen&&!dead&&queue.length){const q=queue.shift();gen=R.warm(q.root);onGen=q.done;genG=q.g;}
+if(!gen&&!dead&&queue.length){const q=queue.shift();gen=R.warm(q.root);onGen=q.done;genG=q.g;genRoot=q.root;}
 if(!gen||dead)return;
 const t0=now(),max=allow(onGen&&genG);
 try{
@@ -41198,7 +41199,8 @@ const off=()=>dead||!!lookQ||swapping||mdlWant>0||!!(o.stopIf&&o.stopIf());if(!H
 try{a=await make(clean(o.look),o.level||'low',{guest:true,weapon:o.weapon||null,keepDetail:true,stopIf:off,progress:o.progress});}catch(e){if(e !==STOP)throw e;return null;}finally{LY.setSlice(f0);GS.busy=false;}
 const g={av:a,scene:new LY.GX.Scene(),x:0,y:0,z:0,on:false,k:1,amb:null,flash:null,vis:true,studio:false,draws:{},tris:{},ms:Math.round(now()- t0),frames:FRAME_N - n0,height:a.fairy.rig.form?a.fairy.rig.form.H:1.69};g.scene.add(a.object);GS.list.push(g);try{await rehearse(g);}catch(e){XX.logErr('heroBody.rehearse',e);}g.ms=Math.round(now()- t0);g.frames=FRAME_N - n0;return g;
 }),
-drop(g){const i=GS.list.indexOf(g);if(i>=0)GS.list.splice(i,1);g.on=false;try{g.av.dispose();}catch(e){XX.logErr('heroBody.guestDrop',e);}},
+drop(g){const i=GS.list.indexOf(g);if(i>=0)GS.list.splice(i,1);g.on=false;unwarm(g.av.object);try{g.av.dispose();}catch(e){XX.logErr('heroBody.guestDrop',e);}},
+equip:(g,w,level)=>serial(async()=>{if(dead||GS.list.indexOf(g)<0)return;const f0=HERO.level;LY.setDetail(level||'low');let p;try{p=g.av.equip(w);}finally{LY.setDetail(f0);}await p;if(GS.list.indexOf(g)>=0)await GS.refresh(g);}),
 refresh(g){tagOf(g.av);return warmUp(g.av.object,true);},
 get lib(){return LY;}
 };
@@ -73216,7 +73218,7 @@ return Promise.resolve({ok:false,reason:'offline'});
 const run=async()=>{
 try{
 try{XX.combat.save();XX.realm.save(true);}catch(e){}
-const body=JSON.stringify({name:MP.id,token:MP.token,saveData:XX.save.data,meta:localMeta()});
+const body=JSON.stringify({name:MP.id,token:MP.token,saveData:XX.save.data,meta:localMeta(),card:XX.peerLook?XX.peerLook.mine():''});
 const res=await fetch(MP.url + '/api/save',{method:'PUT',headers:{'Content-Type':'application/json'},body,keepalive:!!last&&new Blob([body]).size<60000});
 const d=await res.json();
 if(!d.ok){if(!quiet)toast('雲端存檔失敗：' +(d.error==='unauthorized'?'此道號已在其他裝置登入':d.error||res.status));return d;}
@@ -73603,7 +73605,7 @@ closePanel();
 XX.mp={
 state:()=>({status:MP.status,url:MP.url,id:MP.id,name:MP.name,room:MP.room,peerCount:MP.peers.size,lastErr:MP.lastErr,gm:MP.gm,defaultPw:MP.defaultPw}),
 peers:()=>[...MP.peers.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,z:p.z,state:p.state,realm:p.realm,lv:p.lv,hp:p.hp,hpMax:p.hpMax,sect:p.sect||'',el:p.el||'',weapon:p.weapon||'',robe:p.robe||'',partyId:p.partyId||'',busy:!!p.busy,here:samePlace(p)})),
-live:()=>MP.peers,samePlace,online,id:()=>MP.id,busy:busyNow,space,
+live:()=>MP.peers,samePlace,online,ownsSave,id:()=>MP.id,busy:busyNow,space,
 enter,entered:()=>MP.session,session,resume,goOnline,changePassword,
 connect,disconnect,sendChat,sendRaw,apiFetch,
 token:()=>MP.token,
@@ -111456,32 +111458,54 @@ XX.hush={on:!!(v&&v.on),set(on){this.on=!!on;try{XX.save.set('hush',{on:this.on}
 //# sourceURL=xx/99-zw-hush.js
 </script>
 <script data-xx="99-zx-peer-look.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
-const MAX=3,NEAR=28,FAR=36,LIMIT=3000;
+const LIMIT=3000,Q={low:[3,26],med:[4,30],high:[6,36],ultra:[8,48]};
 const G=new Map();
-let sent='',sendT=0,pickT=0,want=[];
-const tryq=f=>{try{return f();}catch(e){return null;}};
-XX.on('mpWelcome',()=>{sent='';sendT=0;});
+const asked=new Map();let sent='',pickT=0,askT=0,want=[];
+const tryq=f=>{try{return f();}catch(e){return null;}},now=()=>performance.now();
+const qual=()=>Q[typeof qName==='string'&&Q[qName]?qName:'med'],lod=()=>tryq(()=>XX.fine.cfg.q[qName].lod)||'low';
+XX.on('mpWelcome',()=>{sent='';asked.clear();});
+const none=()=>{const n=tryq(()=>XX.heroTune.weapon.none);return n?typeof n==='string'?{id:n}:n:null;};
 function mine(){
-const look=tryq(()=>(XX.hero.get()||{}).look)||null;
-const w=tryq(()=>{const o=HERO.weaponOverride||XX.heroGear.now().weapon;return typeof o==='string'?o:o&&o.id;})||tryq(()=>{const n=XX.heroTune.weapon.none;return typeof n==='string'?n:n.id;})||'';
-let s=JSON.stringify({l:look,w});
-if(s.length>LIMIT&&look&&look.face){const l=Object.assign({},look,{face:Object.assign({},look.face)});delete l.face.pts;s=JSON.stringify({l,w});}
+const h=tryq(()=>XX.hero.get()),look=h&&h.look||null,gear=tryq(()=>XX.heroGear.now())||{};let w=tryq(()=>HERO.weaponOverride)||gear.weapon||none()||{};if(typeof w==='string')w={id:w};
+const o={l:look,w:w.id||'',wt:w.tier|0,we:(w.elements||[]).slice(0,2)};if(gear.tint)o.t=gear.tint;if(XX.hush&&XX.hush.on)o.q=1;
+let s=JSON.stringify(o);
+if(s.length>LIMIT&&look&&look.face){o.l=Object.assign({},look,{face:Object.assign({},look.face)});delete o.l.face.pts;s=JSON.stringify(o);}
 return s.length>LIMIT?'':s;
 }
+function send(){
+const M=XX.mp;if(!M||!M.online||!M.online()||!M.ownsSave()||!XX.save.used)return;
+const v=mine();if(v&&v !==sent&&M.sendRaw({t:'look',v}))sent=v;
+}
+setInterval(()=>tryq(send),1500);
+const EL=['metal','wood','water','fire','earth','ice','wind','lightning','holy_zen','poison_yin'];
 function parse(v){
 if(typeof v !=='string'||v.length>LIMIT)return null;
-const d=tryq(()=>JSON.parse(v));if(!d||typeof d !=='object')return null;
-return{look:tryq(()=>XX.hero.fixLook(d.l))||null,weapon:typeof d.w==='string'&&/^[A-Za-z0-9_]{1,24}$/.test(d.w)?{id:d.w}:null};
+const d=tryq(()=>JSON.parse(v));if(!d||typeof d !=='object'||Array.isArray(d))return null;
+let look=tryq(()=>XX.hero.fixLook(d.l))||null;if(!look&&d.dna)look=tryq(()=>XX.hero.dnaToLook(d.dna))||null;
+let id=typeof d.w==='string'&&/^[A-Za-z0-9_]{1,24}$/.test(d.w)?d.w:'';if(!id&&typeof d.wn==='string'&&d.wn)id=tryq(()=>XX.heroGear.lookup(d.wn.slice(0,20)))||'';
+const n=none(),weapon=id?{id,tier:Math.max(0,Math.min(4,d.wt|0)),elements:(Array.isArray(d.we)?d.we:[]).filter((e,i,a)=>EL.includes(e)&&a.indexOf(e)===i).slice(0,2)}:n&&Object.assign({tier:0,elements:[]},n);
+const c=d.t&&tryq(()=>XX.hero.fixLook({colors:d.t}));
+return{look,weapon,tint:c&&c.colors||null,quiet:!!d.q};
 }
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function drop(id){const s=G.get(id);if(!s)return;G.delete(id);if(s.g)tryq(()=>HERO.guests.drop(s.g));}
+function wear(s,d){const a=s.g.av;a.setOverlay(d.tint);a.quiet=d.quiet;}
 function make(id,s,pr){
 const d=parse(pr.av);if(!d){s.failed=pr.av;s.bad=Infinity;return false;}
-s.building=true;const sig=pr.av;
-HERO.guests.make({look:d.look,weapon:d.weapon,level:'low',stopIf:()=>G.get(id)!==s}).then(g=>{
-s.building=false;if(!g){s.bad=performance.now()+ 2000;return;}
+s.building=true;s.lod=lod();const sig=pr.av;
+HERO.guests.make({look:d.look,weapon:d.weapon,level:s.lod,stopIf:()=>G.get(id)!==s}).then(g=>{
+s.building=false;if(!g){s.bad=now()+ 2000;return;}
 if(G.get(id)!==s){HERO.guests.drop(g);return;}
-s.g=g;s.sig=sig;s.fresh=true;
-},e=>{s.building=false;s.bad=performance.now()+ 6e4;XX.logErr('peerLook.make',e);});
+s.g=g;s.sig=sig;s.card=d;s.fresh=true;tryq(()=>wear(s,d));
+},e=>{s.building=false;s.bad=now()+ 6e4;XX.logErr('peerLook.make',e);});
+return true;
+}
+const redo=new Map();
+function mayRedo(id){const t=now(),q=redo.get(id);if(!q||t - q.t>12e4){redo.set(id,{t,n:0});return true;}if(t - q.t<Math.min(60,8<<Math.min(q.n,3))*1000)return false;q.t=t;q.n++;return true;}
+function change(id,s,av){
+const d=parse(av);if(!d||!same(d.look,s.card.look)||!d.weapon !==!s.card.weapon)return false;
+const w=!same(d.weapon,s.card.weapon);s.sig=av;s.card=d;wear(s,d);
+if(w)HERO.guests.equip(s.g,d.weapon,s.lod).catch(e=>XX.logErr('peerLook.equip',e));
 return true;
 }
 function animate(s,pr,dt){
@@ -111509,14 +111533,17 @@ a.update(Math.min(dt,1 / 15),{velocity:vel,wind});
 }
 XX.reg('lateTick',function peerLooks(dt,raw){
 const M=XX.mp;if(!M||!M.live)return;dt=Math.min(.1,raw||dt||0);
-const t=performance.now(),peers=M.live();
-if(t>sendT&&M.online&&M.online()){sendT=t + 2000;const v=mine();if(v&&v !==sent&&M.sendRaw({t:'look',v}))sent=v;}
+const t=now(),peers=M.live(),[MAX,NEAR]=qual();
 const ready=typeof HERO !=='undefined'&&HERO.ready&&HERO.guests&&!HERO.studio;
 if(t>pickT){
 pickT=t + 500;const B=S.player;
 want=!ready?[]:[...peers.values()].filter(p=>p.av&&p.fig&&M.samePlace(p)).map(p=>[Math.hypot(p.x - B.x,p.z - B.z),p])
-.filter(([d,p])=>d<(G.has(p.id)&&G.get(p.id).g?FAR:NEAR)).sort((a,b)=>a[0]- b[0]).slice(0,MAX).map(x=>x[1].id);
-for(const id of[...G.keys()]){const p=peers.get(id),s=G.get(id);if(!p||!want.includes(id)||s.g&&s.sig !==p.av)drop(id);}
+.filter(([d,p])=>d<NEAR +(G.has(p.id)&&G.get(p.id).g?8:0)).sort((a,b)=>a[0]- b[0]).slice(0,MAX).map(x=>x[1].id);
+for(const id of[...G.keys()]){const p=peers.get(id),s=G.get(id);if(!p||!want.includes(id)||s.g&&s.sig !==p.av&&!change(id,s,p.av)&&mayRedo(id))drop(id);}
+}
+if(t>askT&&M.online&&M.online()){
+askT=t + 1000;const ids=[];for(const p of peers.values()){if(p.av)continue;const q=asked.get(p.id)||{t:0,n:0};if(t<q.t||ids.length>11)continue;q.n++;q.t=t + Math.min(60,2<<Math.min(q.n,5))*1000;asked.set(p.id,q);ids.push(p.id);}
+if(ids.length)M.sendRaw({t:'lookOf',ids});
 }
 let busy=false;for(const s of G.values())busy=busy||s.building;
 for(const id of want){
@@ -111530,6 +111557,7 @@ s.g.on=s.on=!!show;if(show){p.fig.hide=true;tryq(()=>animate(s,p,dt));}
 }
 for(const[id,s]of G)if(s.g&&!peers.has(id))drop(id);
 },'peerLooks');
+XX.peerLook={mine,parse,send,slots:G};
 })();
 
 })()}catch(e){console.error('[XX load] 99-zx-peer-look.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zx-peer-look.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zx-peer-look.js: '+(e&&e.stack||e))}
