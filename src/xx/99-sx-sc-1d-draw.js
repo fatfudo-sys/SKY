@@ -33,7 +33,7 @@ void main(){vec3 w;mat3 R;hdSkin(w,R);vW=w;vN=normalize(R*aN.xyz+1e-6);vT=normal
  fA=vec4(floor(aM.y*255.+.5),iB.w,iD.x,iD.y);fB=vec4(iD.z,iB.z,0.,0.);gl_Position=uVP*vec4(w,1.);}`;
 const FSH = () => `precision highp sampler3D;
 in vec3 vW;in vec3 vN;in vec3 vT;in vec3 vP;in vec3 vC;in vec4 vA;in vec4 vB;in vec4 vM;in vec4 vX;in vec2 vU;in vec3 vUp;flat in vec4 fA;flat in vec4 fB;out vec4 o;   // fA: 材質 種子 淡入 藥粉 | fB: 眼光 個頭
-uniform highp sampler3D mkD;uniform vec4 hdM;uniform vec4 hdT;uniform vec4 hdE;      // hdM: 毛紋密度 光澤 毛束 最長的毛 | hdT: 毛尖的顏色與量 | hdE: 眼光的顏色、紅
+uniform highp sampler3D mkD;uniform vec4 hdM;uniform vec4 hdT;uniform vec4 hdE;      // hdM: 毛紋密度 光澤 2＝花鹿的白斑 最長的毛 | hdT: 毛尖的顏色與量 | hdE: 眼光的顏色、紅
 #define XM_LAMP 1
 ${window.XM_GLSL}
 vec4 dt(vec3 p){return texture(mkD,p);}float gPx;float fd(float c){return 1.-smoothstep(.3,.95,gPx/c);}
@@ -51,7 +51,10 @@ void main(){if(vW.y<uClipY)discard;int m=int(fA.x+.5);float sd=fA.y;
   vec4 d=dt(q);vec3 st=vC*(.30/16.);s=d.r+dt(q+st).r+dt(q-st).r+dt(q+2.*st).r+dt(q-2.*st).r;s=clamp((s*.2-.42)*2.6+.5,0.,1.);g=d.g;
 #endif
   {vec3 c=vC*.042,p=vP*hdM.x*.21+.31+sd;float a=dt(p).r+dt(p+c).r+dt(p-c).r+dt(p+2.*c).r+dt(p-2.*c).r;cl=clamp((a*.2-.43)*2.7+.5,0.,1.);}
-  float f=fd(.006),f2=fd(.03)*(1.-bare)*smoothstep(.003,.02,fl),w=max(fwidth(vB.a),.02),pt=smoothstep(.5-w,.5+w,vB.a+((s-.5)*.34*f+(.5-cl)*.22)*(1.-bare));vec3 a=mix(vA.rgb,vB.rgb,pt*step(.004,vB.a));
+  float f=fd(.006),f2=fd(.03)*(1.-bare)*smoothstep(.003,.02,fl),w=max(fwidth(vB.a),.02),pt=smoothstep(.5-w,.5+w,vB.a+((s-.5)*.34*f+(.5-cl)*.22)*(1.-bare));
+  if(hdM.z>1.5){vec2 k=vec2(vP.z*10.5+(vP.x>0.?.37:0.),(vP.y-abs(vP.x)*.85)*11.5+vP.z*1.5);k.x+=.5*mod(floor(k.y),2.);vec2 c=floor(k),h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)))+floor(sd*31.)*7.7)*43758.5);float rr=.16+.10*fract(h.x*7.3+h.y),w2=clamp(gPx*11.,.03,.9),d2=length((k-c-.32-.36*h)*vec2(.85,1.))+(s-.5)*.12*f;   // 一格一點，隔行錯開；太遠就化成淡淡一層
+   pt=max(pt,mix(1.-smoothstep(rr-w2,rr+w2,d2),.15,smoothstep(.22,.6,w2))*smoothstep(.04,.17,vB.a));}
+  vec3 a=mix(vA.rgb,vB.rgb,pt*step(.004,vB.a));
   a*=mix(1.,mix(.66,1.24,s),f*(1.-bare))*mix(1.,mix(.58,1.20,cl),f2);a*=1.+(dt(vP*1.3+sd*5.).b-.5)*.34;a*=.84+.32*fract(sd*7.13);a=mix(a,a*vec3(1.09,1.,.90),fract(sd*3.77)*.8);
   a=mix(a,hdT.rgb,hdT.a*vX.y*(1.-bare)*smoothstep(.45,.85,mix(.62,cl*.6+s*.5,f2)));a=mix(a,a*vec3(.80,.74,.66)+vec3(.05,.042,.03),smoothstep(.55,.05,vP.y)*.55);      // 腳與肚子沾了土
   vec3 nn=N;
@@ -61,7 +64,7 @@ void main(){if(vW.y<uClipY)discard;int m=int(fA.x+.5);float sd=fA.y;
   ao*=mix(1.,mix(.72,1.,s*.5+cl*.5),(1.-bare)*f2);vec3 Tg=normalize(vT+N*.25);lin=dec(xmLight(a,normalize(nn+Tg*.16),V,vW,.86,0.,ao,sh));
   float nl=dot(N,uL),nv=clamp(dot(N,V),0.,1.),tl=dot(Tg,uL),tv=dot(Tg,V),cs=sqrt(max(0.,1.-tl*tl))*sqrt(max(0.,1.-tv*tv))-tl*tv,mm=smoothstep(-.15,.45,nl)*sh*ao*(1.-bare);
   lin+=S*mm*hdM.y*(.022*pow(max(cs,0.),40.)*(.4+1.2*s)+a*.15*pow(max(cs-.02,0.),10.));
-  float rm=pow(1.-nv,2.2),bl=pow(clamp(dot(-V,uL)*.5+.5,0.,1.),3.);lin+=S*mix(.35,1.,sh)*(a+.04)*bl*rm*.85*(1.-bare*.6);lin+=sk*(a*.9+.05)*rm*.62*ao;                       // 天光的一圈毛邊：暗處也看得出輪廓
+  float rm=pow(1.-nv,2.2)*mix(.30,1.,smoothstep(.003,.014,fl)),bl=pow(clamp(dot(-V,uL)*.5+.5,0.,1.),3.);lin+=S*mix(.35,1.,sh)*(a+.04)*bl*rm*.85*(1.-bare*.6);lin+=sk*(a*.9+.05)*rm*.62*ao;                       // 天光的一圈毛邊：暗處也看得出輪廓
   if(bare>.02)lin+=dec(xmLight(vec3(0.),nn,V,vW,.34,0.,ao,sh))*bare*.30;if(vX.x>.01)lin+=dec(a*vec3(1.2,.62,.45))*S*sh*vX.x*max(-nl*.8+.15,0.)*.8;}
  else if(m==15){float x=vU.x,y=vU.y,st=vnoise(vec2(x*9.+vC.x*7.+sd*9.,y*1.1)),fi=vnoise(vec2(x*37.,y*1.6+vC.z*9.));{float q=st*.62+fi*.38-((y-.25)*1.05+abs(x)*.30-.22),w=max(fwidth(q),.02);al=y>.25?smoothstep(-w,w,q):1.;}if(al<.05)discard;if(!gl_FrontFacing)N=-N;vec3 a=vA.rgb*(.42+1.05*mix(st,fi,.6))*(.84+.32*fract(sd*7.13));lin=dec(xmLightT(a,N,V,vW,.6,ao*mix(.55,1.,smoothstep(0.,.35,y)),sh,a*.5));lin+=sk*a*.5*pow(1.-nv0,2.);}
  else{                                                               // 角、蹄、獠牙、鐵色硬皮、石片
@@ -89,7 +92,7 @@ void main(){if(vW.y<uClipY)discard;float r=dot(vQ,vQ);
  if(fA.x>2.5){float h=exp(-r*9.),a=exp(-r*4.)*.6+h*1.4;o=vec4(mix(fB.rgb,min(fB.rgb*1.5+vec3(.35,.45,.30),vec3(1.)),h),clamp(a*fA.y*1.3*(1.-smoothstep(.5,1.,r)),0.,1.));return;}
  if(r>1.)discard;vec3 p=vec3(vQ*.23,fB.y*.035)+fA.z*vec3(.137,.219,.071);float n=texture(mkD,p*1.6).b*.62+texture(mkD,p*4.1+.3).b*.38,e=smoothstep(0.,.55,(n-.20)*1.5+.36-r*.95);float df=lz(texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r)-lz(gl_FragCoord.z);
  float a=e*fA.y*smoothstep(0.,.55*max(fB.x,.5),df+.10)*smoothstep(.5,2.6,length(uCam-vW));if(a<.004)discard;vec3 V=normalize(uCam-vW),N=normalize(vec3(vQ.x,vQ.y*.9+.15,.2)+(n-.5)*1.2);vec3 S=uSunC*(uSunC+2.*uAmb),R=normalize(cross(V,vec3(0.,1.,0.)));float bk=pow(clamp(dot(-V,uL)*.5+.5,0.,1.),4.),sd=clamp(dot(R*vQ.x+vec3(0.,1.,0.)*(vQ.y*.8+.3),uL)*.6+.5,0.,1.);
- vec3 al=hdG,c=al*(S*(.16+.42*sd+.75*bk*(1.-e*.5))+uAmb*uAmb*(.75+.35*vQ.y))*(.80+.4*n);if(fA.x>1.5)c=vec3(.26,.56,.60)*(S*.30+uAmb*uAmb*.8+.04)*(.7+.6*n);o=vec4(fog(sqrt(max(c,0.)),vW),a);}`;
+ vec3 al=hdG,c=al*(S*(.16+.42*sd+.75*bk*(1.-e*.5))+uAmb*uAmb*(.75+.35*vQ.y))*(.80+.4*n);if(fA.x>1.5)c=vec3(.36,.54,.53)*(S*.30+uAmb*uAmb*.8+.04)*(.7+.6*n);o=vec4(fog(sqrt(max(c,0.)),vW),a);}`;
 
 // ================= 資源 =================
 const G = H.gl = { ok: false, kits: [], use: 0, dustGap: 1.2, tris: 0, draws: 0, vis: 0, lodN: [0, 0, 0, 0] }; let pB, pF, pX, pD, iBuf, sBuf, xBuf, xVao, qBuf;
@@ -112,7 +115,7 @@ function upload(q) {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.bone = tx(BU, gl.RGBA16F, B.W, B.H, gl.RGBA, gl.FLOAT, B.D, gl.LINEAR); g.W = B.W; g.H = B.H;
   const cw = 1024, ch = Math.ceil(nv * 6 / cw), C = new Uint8Array(cw * ch * 4); for (let v = 0; v < 3; v++) { const P = new Uint8Array(q.paints[v]); for (let i = 0; i < nv; i++) C.set(P.subarray(i * PS + 4, i * PS + 12), (v * nv + i) * 8); } g.col = tx(PU, gl.RGBA8, cw, ch, gl.RGBA, gl.UNSIGNED_BYTE, C, gl.NEAREST); g.cw = cw; gl.activeTexture(gl.TEXTURE0);
   // 眼睛在哪裡（眼光用）：頭的骨頭與左右眼的位置
-  const b = M.b, ey = b.eyes; q.eye = ey.length > 1 ? ey : null; q.head = b.bi.head; q.horn = b.bi.horn == null ? -1 : b.bi.horn; const D = M.def; q.uM = [D.furFreq || 21, D.sheen == null ? 1 : D.sheen, 1, M.furMax || .05]; q.uT = [...(D.tipCol || [.5, .5, .5]), D.tipAmt || 0]; q.paints = [];
+  const b = M.b, ey = b.eyes; q.eye = ey.length > 1 ? ey : null; q.head = b.bi.head; q.horn = b.bi.horn == null ? -1 : b.bi.horn; const D = M.def; q.uM = [D.furFreq || 21, D.sheen == null ? 1 : D.sheen, q.k === 0 ? 2 : 1, M.furMax || .05]; q.uT = [...(D.tipCol || [.5, .5, .5]), D.tipAmt || 0]; q.paints = [];
 }
 function init() {
   if (G.ok) return; pB = pB || program(VS, FSH(), 'herdBody'); pF = pF || program('#define FAR\n' + VS, '#define FAR\n' + FSH(), 'herdFar'); pX = pX || program(XVS, XFS, 'herdFx'); G.pr = { pB, pF, pX };
@@ -129,7 +132,7 @@ XX.reg('tick', function shouchaoHerdPrep(dt) { if (H.dead) return; if (!H.live &
 G.seen = i => LD[i] !== 9 && (DS[i] < 42 || Math.random() < .12);
 G.puff = (x, y, z, vx, vy, vz, s0, s1, life, a, c, big) => { if (!XN || !dN) return; const N1 = (dN * .62) | 0, I = big ? N1 + dW : dI, j = NSH + I, o = j * NF; XN[o] = x; XN[o + 1] = y; XN[o + 2] = z; XN[o + 3] = 1; XN[o + 4] = H.time; XN[o + 5] = life; XN[o + 6] = s0; XN[o + 7] = s1; XN[o + 8] = vx; XN[o + 9] = vz; XN[o + 10] = Math.floor(Math.random() * 97) + min(.98, a * T.dust); XN[o + 11] = Math.round((clamp(vy, -8, 8) + 10) * 50) * 2 + (c ? 1 : 0); if (I < dLo) dLo = I; if (I > dHi) dHi = I; if (big) dW = (dW + 1) % (dN - N1); else dI = (dI + 1) % N1; };
 let wallT = 0; G.tick = dt => {      // 塵牆：獸最密的地方後頭，貼著地一大團一大團
-  const q = Q[qn()]; G.dustGap = q.gap; if (!G.ok) return; const n = H.n; if (!n) return; wallT += dt * min(n * .17, (dN * .36) / 4.6) * T.dust; let g = 0; while (wallT > 1 && g++ < 4) { wallT -= 1; const i = (Math.random() * n) | 0, v = A.v[i]; if (v < 3.2 || A.life[i] > 0 || A.kind[i] === 0 && Math.random() < .4) continue; const f = min(1, v / 9), nr = sst(6, 60, A.z[i]), s = (3.2 + Math.random() * 3.4) * (.52 + .48 * nr); G.puff(A.x[i] + (Math.random() - .5) * 3, A.y[i] + .05, A.z[i] - Math.cos(A.yaw[i]) * (3 + Math.random() * 3), A.vx[i] * .20, .35, A.vz[i] * .20, s * .45, s * (1.1 + .6 * Math.random()), 3.4 + Math.random() * 2.6, (.26 + .20 * f) * (.55 + .45 * nr), 0, 1); }
+  const q = Q[qn()]; G.dustGap = q.gap; if (!G.ok) return; const n = H.n; if (!n) return; wallT += dt * min(n * .17, (dN * .36) / 4.6) * T.dust; let g = 0; while (wallT > 1 && g++ < 4) { wallT -= 1; const i = (Math.random() * n) | 0, v = A.v[i]; if (v < 3.2 || A.life[i] > 0 || A.kind[i] === 0 && Math.random() < .4) continue; const f = min(1, v / 9), nr = sst(6, 60, A.z[i]), s = (3.2 + Math.random() * 3.4) * (.52 + .48 * nr); G.puff(A.x[i] + (Math.random() - .5) * 3, A.y[i] + .05, A.z[i] - Math.cos(A.yaw[i]) * (5 + Math.random() * 4.5), A.vx[i] * .20, .35, A.vz[i] * .20, s * .45, s * (1.1 + .6 * Math.random()), 3.4 + Math.random() * 2.6, (.22 + .18 * f) * (.55 + .45 * nr), 0, 1); }
 };
 
 // ================= 每一幀：挑細度、寫實例 =================
@@ -163,7 +166,7 @@ function drawFx() {
   if (okF && q !== Q.low || okF && T.red > 0) { const kE = .30 + .45 * (H.frozen ? 1 : 0) + .8 * T.red; for (let i = 0; i < H.n && n < NSH - 1; i++) { const l = LD[i]; if (l > 3 || DS[i] < 3 || DS[i] > 85) continue; const kd = G.kits[A.kind[i]], B = kd.bake; if (!kd.eye) continue; const sy = sin(A.yaw[i]), cy = cos(A.yaw[i]), dx = (c[0] - X - A.x[i]) / DS[i], dz = (c[2] - Z - A.z[i]) / DS[i]; const f = dx * sy + dz * cy; if (f < .15) continue; const st = A.st[i]; if (st === 5) continue;
     const x0 = (A.fA[i] + .5) | 0, D = B.D, W = B.W, r = kd.head * 3, s = A.size[i]; for (let e = 0; e < 2 && n < NSH; e++) { const P = kd.eye[e]; let v = [0, 0, 0]; for (let j = 0; j < 3; j++) { const o = ((r + j) * W + x0) * 4; v[j] = D[o] * P[0] + D[o + 1] * P[1] + D[o + 2] * P[2] + D[o + 3]; } const a = (cy * v[0] + sy * v[2]) * s, b = (-sy * v[0] + cy * v[2]) * s, y = v[1] * s, pit = -A.nx[i] * a - A.nz[i] * b, side = (P[0] < 0 ? -1 : 1) * (dx * cy - dz * sy); const vs = clamp(.25 + f * .9 + side * .9 - .35, 0, 1); if (vs < .05) continue; const o = (NSH - 1 - n++) * NF, E = EC[A.kind[i]], R = T.red; XN[o] = A.x[i] + X + a; XN[o + 1] = A.y[i] + Y + y + pit; XN[o + 2] = A.z[i] + Z + b; XN[o + 3] = 2; XN[o + 4] = E[0]; XN[o + 5] = E[1] + (.10 - E[1]) * R; XN[o + 6] = E[2] + (.05 - E[2]) * R; XN[o + 7] = (.034 + DS[i] * .0017) * (1 + R * .7); XN[o + 8] = vs * kE * A.fade[i] * (.6 + .4 * sin(H.time * 1.3 + A.seed[i] * 50)); } } }
   shN = G.nX = n; gl.bindVertexArray(xVao); gl.bindBuffer(gl.ARRAY_BUFFER, xBuf); if (n) gl.bufferSubData(gl.ARRAY_BUFFER, (NSH - n) * NF * 4, XN, (NSH - n) * NF, n * NF); if (dHi >= dLo) { gl.bufferSubData(gl.ARRAY_BUFFER, (NSH + dLo) * NF * 4, XN, (NSH + dLo) * NF, (dHi - dLo + 1) * NF); dLo = 1e9; dHi = -1; }
-  gl.useProgram(pX); setCommon(pX); gl.activeTexture(gl.TEXTURE0 + DU); gl.bindTexture(gl.TEXTURE_3D, KIT.gl.det); gl.activeTexture(gl.TEXTURE0); gl.uniform3f(pX.u('hdO'), X, Y, Z); gl.uniform1f(pX.u('hdS'), H.time || 0); const g = SC.look && SC.look.dust || [.40, .315, .225]; gl.uniform3f(pX.u('hdG'), g[0], g[1], g[2]);
+  gl.useProgram(pX); setCommon(pX); gl.activeTexture(gl.TEXTURE0 + DU); gl.bindTexture(gl.TEXTURE_3D, KIT.gl.det); gl.activeTexture(gl.TEXTURE0); gl.uniform3f(pX.u('hdO'), X, Y, Z); gl.uniform1f(pX.u('hdS'), H.time || 0); const g = SC.look && SC.look.dust || [.34, .265, .19]; gl.uniform3f(pX.u('hdG'), g[0], g[1], g[2]);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); const at = f => { for (let k = 0; k < 3; k++) gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, NF * 4, f * NF * 4 + k * 16); }, dr = m => { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m); stats.draws++; if (stats.tris != null) stats.tris += 2 * m; G.draws++; G.tris += 2 * m; };
   at(NSH - n); dr(n + dN); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
 }

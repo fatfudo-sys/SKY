@@ -1,7 +1,8 @@
 // 〈鎮西關・獸潮〉的獸群（src/xx/99-sx-sc-1*.js）自己的試驗場：不需要地圖那一份。
 //   node tools/herd-lab.mjs [--file built.html] [--only strip,wall,gate,tumble,near,freeze,perf,rules] [--q high] [--shots DIR] [--w 1280 --h 720]
 //   strip 四種獸奔跑的一步（八格）；trot 小跑、roll 翻滾、idle 停住抬頭、mill 擠著、ram 撞門、climb 爬牆，也是連續圖　close 四種獸五公尺   wall 牆上看下去   gate 擠在門口   tumble 被打退   near 從地上近看   freeze 停住抬頭   climbs 猿爬牆   night 血月下、眼睛紅
-//   perf 每個畫質：幾隻、幾次繪製、幾個三角、每幀幾毫秒   rules 接口的規矩（數量、打退、嚇退、撞門、爬牆、收拾乾淨、腳不滑）
+//   perf 每個畫質：幾隻、幾次繪製、幾個三角、每幀幾毫秒   rules 接口的規矩（數量、打退、嚇退、撞門、爬牆、收拾乾淨、腳不滑）　leave 離開副本自己收掉（要用 --only leave 點名）
+//   --dun shouchao  不用假的谷，進真的那一層（打底那一份在的時候），關城、谷、天都是真的
 //   --keep 9333  開著不關（給 --attach 用）　--attach 9333  接到開著的那一頁，重新載入這幾個模組再拍（改一次只要幾秒）
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = {}; for (let v = process.argv.slice(2), i = 0; i < v.length; i += 2) A[v[i].replace(/^--/, '')] = v[i + 1];
@@ -9,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), sleep = ms =>
 const W = +(A.w || 1280), H = +(A.h || 720), Q = A.q || 'high', want = n => !A.only || A.only.split(',').includes(n), D = path.resolve(A.shots || path.join(os.tmpdir(), 'herd-lab')); fs.mkdirSync(D, { recursive: true });
 
 // ---- 頁面這一邊 ----
-export function labSide() {
+export function labSide(DUN) {
   const T = window.HL = window.HL || {}, MD = XX.modi, SC = XX.shouchao = XX.shouchao || {};
   if (T.on) return; T.on = true; window.autoQuality = function () { }; __PERF.armClock();
   // 一層空的：一片谷，照 SC.valley（沒有就用獸群自己的）
@@ -23,15 +24,15 @@ export function labSide() {
   const mk = () => { const h = SC.valley || SC.herd.valley, nx = 97, nz = 200, P = new Float32Array(nx * nz * 6), I = new Uint32Array((nx - 1) * (nz - 1) * 6); let o = 0; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = (i - 48) * 1.1, z = -30 + j, e = .4, a = h(x - e, z) - h(x + e, z), b = h(x, z - e) - h(x, z + e), l = Math.hypot(a, 2 * e, b); P.set([x, h(x, z), z, a / l, 2 * e / l, b / l], o); o += 6; } o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o); o += 6; }
     const v = gl.createVertexArray(); gl.bindVertexArray(v); buf(P); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); buf(I, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null);
     // 牆：一面平的石牆，中間一道門
-    const wp = [], q = (x0, x1, y0, y1, z, n) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) wp.push(x, y, z, 0, 0, n); }; q(-46, -3.2, -2, 12, -8.5, 1); q(3.2, 46, -2, 12, -8.5, 1); q(-3.2, 3.2, 5.6, 12, -8.5, 1); q(-3.2, 3.2, -1, 5.6, -8.9, 1); for (const [x, y, z] of [[-46, 12, -8.5], [46, 12, -8.5], [46, 12, -23], [-46, 12, -8.5], [46, 12, -23], [-46, 12, -23]]) wp.push(x, y, z, 0, 1, 0); const w = gl.createVertexArray(); gl.bindVertexArray(w); buf(new Float32Array(wp)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindVertexArray(null); return { v, n: I.length, w, wn: wp.length / 6 }; };
+    const wp = [], q = (x0, x1, y0, y1, z, n) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) wp.push(x, y, z, 0, 0, n); }; q(-46, -12.4, -2, 12, -8.5, 1); q(12.4, 46, -2, 12, -8.5, 1); q(-12.4, -3.7, -2, 12, -6.4, 1); q(3.7, 12.4, -2, 12, -6.4, 1); q(-3.7, 3.7, 7, 12, -6.4, 1); q(-3.7, 3.7, -1, 7, -10.4, 1); const sd = (x, a, b, y, n) => { for (const [z, h] of [[a, -2], [b, -2], [b, y], [a, -2], [b, y], [a, y]]) wp.push(x, h, z, n, 0, 0); }; sd(-3.7, -10.4, -6.4, 7, 1); sd(3.7, -10.4, -6.4, 7, -1); sd(-12.4, -8.5, -6.4, 12, -1); sd(12.4, -8.5, -6.4, 12, 1); for (const [a, b] of [[-46, -8.5], [-12.4, -6.4]]) for (const [x, z] of [[a, b], [-a, b], [-a, -23], [a, b], [-a, -23], [a, -23]]) wp.push(x, 12, z, 0, 1, 0); const w = gl.createVertexArray(); gl.bindVertexArray(w); buf(new Float32Array(wp)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindVertexArray(null); return { v, n: I.length, w, wn: wp.length / 6 }; };
   let pr = null; const draw = () => { const s = MD.live; if (!s || s.fl.dun.id !== 'herdlab') return; if (!pr) pr = program(VS, FS, 'herdLab'); if (!g) g = mk(); gl.useProgram(pr); setCommon(pr); gl.uniform3f(pr.u('uO'), s.x, s.y, s.z); gl.disable(gl.CULL_FACE); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); if (T.wall !== false) { gl.bindVertexArray(g.w); gl.drawArrays(gl.TRIANGLES, 0, g.wn); } gl.bindVertexArray(null); };
   draw.modi = true; draw.label = 'herdlab'; XX.draw.unshift(draw);
   // 鏡頭
-  window.LOOK = null; const la = M4.lookAt; M4.lookAt = function (e, a, u) { if (LOOK && e === S.cam.pos) return la(LOOK.eye, LOOK.at, u); return la(e, a, u); }; XX.lateTick.push(() => { if (LOOK) for (let k = 0; k < 3; k++) S.cam.pos[k] = LOOK.eye[k]; }); XX.lateTick[XX.lateTick.length - 1].label = 'herdlab:cam';
+  T.real = !!DUN; window.LOOK = null; const la = M4.lookAt; M4.lookAt = function (e, a, u) { if (LOOK && e === S.cam.pos) return la(LOOK.eye, LOOK.at, u); return la(e, a, u); }; XX.lateTick.push(() => { if (LOOK) for (let k = 0; k < 3; k++) S.cam.pos[k] = LOOK.eye[k]; }); XX.lateTick[XX.lateTick.length - 1].label = 'herdlab:cam';
   const hd = window.heroDraw; window.heroDraw = function () { if (!LOOK) return hd.apply(this, arguments); };
   document.head.insertAdjacentHTML('beforeend', '<style id=hlHide>body>*:not(canvas):not(script){opacity:0!important}canvas.xhud,#xxHud{opacity:0!important}</style>'); if (XX.drawUI) XX.drawUI.length = 0;
   T.cam = (e, a) => { const s = MD.live; LOOK = { eye: [e[0] + s.x, e[1] + s.y, e[2] + s.z], at: [a[0] + s.x, a[1] + s.y, a[2] + s.z] }; S.cam.yaw = Math.atan2(a[0] - e[0], a[2] - e[2]); };
-  T.enter = async () => { for (const e of XX.enemySys.list.slice()) XX.enemySys.remove(e); XX.enemySys.tune.spawner = false; if (!MD.enter('herdlab', 1, { dif: 0, force: true })) return 'no'; for (let i = 0; i < 3000; i++) { XX.debug.step(1, 1 / 60); if (MD.run && !XX.move.locks.modi) return ''; if (i % 20 === 0) await new Promise(r => setTimeout(r, 1)); } return 'timeout'; };
+  T.enter = async () => { for (const e of XX.enemySys.list.slice()) XX.enemySys.remove(e); XX.enemySys.tune.spawner = false; if (!MD.enter(DUN || 'herdlab', 1, { dif: 0, force: true })) return 'no'; for (let i = 0; i < 3000; i++) { XX.debug.step(1, 1 / 60); if (MD.run && !XX.move.locks.modi) { if (DUN) { for (const g of MD.run.G) { g.st = 'done'; g.foes = []; g.left = []; } for (const e of XX.enemySys.list.slice()) XX.enemySys.remove(e); } return ''; } if (i % 20 === 0) await new Promise(r => setTimeout(r, 1)); } return 'timeout'; };
   T.step = n => { for (let i = 0; i < n; i++) XX.debug.step(1, 1 / 60); };
   T.frame = n => { for (let i = 0; i < (n || 2); i++) __PERF.frame(16.7); __PERF.syncCanvas(); };
 }
@@ -51,6 +52,6 @@ export async function open() {
 }
 export const shot = async (n, o) => { const f = path.join(D, n + '.jpg'); await page.screenshot(Object.assign({ path: f, type: 'jpeg', quality: 88 }, o)); log('圖 ' + f); return f; };
 export const ev = (f, a) => page.evaluate(f, a);
-export const close = async () => { if (A.attach) await br.close().catch(() => { }); else { await br.close(); if (tmp) fs.unlinkSync(tmp); } };
+export const close = async () => { if (A.keep) { console.log('開著：--attach ' + A.keep); await new Promise(() => { }); } if (A.attach) await br.close().catch(() => { }); else { await br.close(); if (tmp) fs.unlinkSync(tmp); } };
 export { A, D, Q, W, H, want, log, errs, sleep, page };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { const { main } = await import('./herd-lab-shots.mjs').catch(e => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; }); if (main) await main({ A, D, Q, W, H, want, log, errs, open, shot, ev, close, labSide }); }

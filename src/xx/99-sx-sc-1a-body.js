@@ -15,7 +15,11 @@ function deerBody(b) {
   edit(b, o => { if (o.mode === 'crystal') { o.mode = 'bone'; o.col = [.72, .62, .48]; o.em = 0; o.lod = 0; } else if (dark(o.col)) o.lod = min(o.lod == null ? 1 : o.lod, 1); else if (o.seg === 20) { o.lod = 3; o.far = 1; o.seg = 14; o.sides = 6; } else if (o.pow === .72) { o.lod = 3; o.far = 1; o.seg = 5; o.sides = 5; } else if (o.mode === 'eye' || o.iris) o.lod = 1; });
   D0.deer.body(b); b.bone('horn', 'head', [0, 1.325, .552], { flow: [0, 1, 0] }); const k = b.bi.horn; for (const h of b.hard) { let y = 9; for (let i = 1; i < h.P.length; i += 3) y = min(y, h.P[i]); if (y > 1.30 && h.o.mode === 'bone') for (let i = 0; i < h.B.length; i += 3) h.B[i] = h.B[i + 1] = k; }
 }
-const deerCoat = (v, V) => { D0.deer.coat(v, V); if (V.t) { tint(v, V.t, V.s); if (V.spot != null) v.pat *= V.spot; } };
+// 白斑不畫在頂點上（遠處面少，會糊成一大塊一大塊）：這裡只標出哪裡有斑（pat ≤ .22），一點一點由著色器畫，每隻都不同；臀後那一塊白照舊
+const deerCoat = (v, V) => {
+  D0.deer.coat(v, V); if (V.t) tint(v, V.t, V.s); const hd = v.w('head') + v.w('muz') + v.w('jaw') + v.w('nose') + v.w('ear') + v.w('earIn'), y = v.y, z = v.z; if (hd > .02 || v.w('tail') > .3) return;
+  const leg = max(v.w('leg'), v.w('fet')), fl = max(v.w('trunk'), v.w('thigh') * sst(.60, .70, y), v.w('rump')) * (1 - min(1, leg)), rp = sst(-.500, -.550, z + (y - .8) * .15) * sst(.62, .70, y); v.pat = 0; v.mark([.80, .75, .66], max(rp, .22 * fl * sst(.62, .72, y) * sst(.38, .26, z) * (V.spot == null ? 1 : V.spot)));
+};
 
 // ================= 灰鬃狼：肩到頭後面一道立起來的鬃，遠處也看得出來 =================
 const MANE = [[.520, 1.030, .060], [.460, 1.015, .080], [.395, .990, .096], [.325, .965, .104], [.250, .945, .100], [.170, .925, .084], [.085, .905, .062]];
@@ -45,7 +49,7 @@ const apeCoat = (v, V) => { D0.ape.coat(v, V); if (V.t) tint(v, V.t, V.s); };
 const reg = (n, base, o) => KIT.register(n, as({}, D0[base], { lazy: true, onCall: true, hardPaint: null, scale: 1, variantOf: null }, o));
 reg('scDeer', 'deer', { tris: [13000, 3600, 1000, 330], body: deerBody, coat: deerCoat, variants: { '': { t: [.98, .99, 1.02], s: .74 }, b: { t: [.62, .68, .78], s: .62, spot: .5 }, c: { t: [1.14, 1.10, 1.0], s: .64 } } });
 reg('scWolf', 'greywolf', { tris: [13500, 3600, 1000, 330], resK: 2.05, body: wolfBody, coat: wolfCoat, keep: (x, y, z) => (z > .6 && y > .85 ? 1.6 : 0),
-  variants: { '': { back: [.235, .225, .225], mid: [.44, .42, .40], tan: [.50, .455, .39], cream: [.74, .715, .665] }, b: { back: [.120, .115, .120], mid: [.255, .245, .245], tan: [.33, .30, .27], cream: [.50, .48, .45], mane: [.105, .10, .105] }, c: { back: [.33, .285, .235], mid: [.56, .485, .39], tan: [.60, .47, .33], cream: [.80, .745, .64], mane: [.30, .265, .235] } } });
+  variants: { '': { back: [.235, .225, .225], mid: [.44, .42, .40], tan: [.42, .375, .315], cream: [.62, .59, .535] }, b: { back: [.120, .115, .120], mid: [.255, .245, .245], tan: [.33, .30, .27], cream: [.50, .48, .45], mane: [.105, .10, .105] }, c: { back: [.33, .285, .235], mid: [.56, .485, .39], tan: [.50, .385, .265], cream: [.66, .60, .50], mane: [.30, .265, .235] } } });
 const ib = D0.ironboar.variants[''];
 reg('scBoar', 'ironboar', { tris: [14500, 3800, 1050, 340], body: boarBody, coat: boarCoat, keep: (x, y, z) => (z > .8 ? 1 : 0), variants: { '': as({}, ib), b: as({}, ib, { t: [1.25, 1.02, .84], s: 1.15 }), c: as({}, ib, { t: [.66, .68, .74], s: .7 }) } });
 reg('scApe', 'ape', { tris: [15000, 3900, 1080, 350], body: apeBody, coat: apeCoat, keep: (x, y, z) => (z > .70 && y > 1.28 ? 1.4 : 0), variants: { '': { fur: [.36, .325, .285], dark: [.26, .23, .20], grey: [.54, .505, .455], skin: [.25, .215, .20] }, b: { fur: [.265, .255, .255], dark: [.185, .178, .180], grey: [.44, .43, .42] }, c: { fur: [.46, .36, .255], dark: [.33, .25, .175], grey: [.62, .53, .42], skin: [.29, .23, .20] } } });

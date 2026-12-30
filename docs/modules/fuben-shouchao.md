@@ -128,6 +128,7 @@ SC.WZ = -16; SC.TOP = 12;                     // 第 1 層關牆
 SC.bows = [{ id:'sc_bow_0', x, z, y, yaw }];  // 樓層座標，照關城
 SC.rocks = [{ id:'sc_rock_0', x, z }]; SC.climb = [{ x, z }];   // 猿翻上來的缺口
 SC.bag()                                      // run.bag.sc：{ wave, gate, drum:[], nail, said:[] }，會存檔
+SC.mid(z) → 谷底中線的 x（谷會彎；獸群照著跑）
 SC.valley(x, z) → 地高（樓層座標，y 相對 0；谷壁也算；第 1 層）    SC.half(z) → 谷底半寬
 SC.look = {}                                  // 外觀那一份換樣子
 SC.say / SC.once / SC.goals                   // 照 XX.shuizhai（由守關那一份寫）
@@ -148,6 +149,7 @@ H.on = { gate(kind, n), wall(kind, x) }        // 撞到門、到了牆根
 做好的樣子（細節、`tune`、多出來的接口：`docs/modules/fuben-shouchao-herd.md`）：
 
 - 實際分四個檔 `99-sx-sc-1a-body.js`（身體）、`1b-gait`（動作）、`1c-sim`（模擬與接口）、`1d-draw`（繪製）。
+- 撞的是門洞裡的閘（z −10.3），不是城樓的牆面；關城改了，`H.tune` 的 `gateZ tunX towZ towX wallZ` 要跟著改。
 - 進樓層時先叫 `H.prep()`，身體切成小片備好（`H.isReady()`）；沒備好就 `send`，會排著等，備好才跑出來。
 - `H.count()` 多一個 `wait`：還沒跑出來的。`all` 不含正在淡掉的與 `wait`。場上滿了（畫質上限）剩下的也排在 `wait`，有空位才補。
 - 猿爬到牆頂才報 `H.on.wall('ape', x)`，同時牠自己淡掉；在那裡放真的敵人。

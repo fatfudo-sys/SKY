@@ -18,8 +18,10 @@
 ```js
 H.prep()                     // 進樓層就叫：備身體（切小片，不卡）
 H.isReady()                  // 四種都好了沒
-H.start({ seed, ground, half })   // ground(x,z)、half(z) 不給就用 SC.valley、SC.half；都沒有用自己的谷。開始時抄一份地高，之後改地形要重新 start
-H.stop()                     // 全部收掉；離開副本 20 秒後放掉顯示卡上的東西
+H.start({ seed, ground, half, mid, open, gz })   // ground(x,z)、half(z)、mid(z)（谷底中線）不給就用 SC.valley、SC.half、SC.mid；都沒有用自己的谷。開始時抄一份地高，之後改地形要重新 start
+                             // open: true：沒有關牆的樓層（第 2 層）；gz：地高從哪個 z 抄起（預設 −14，往 +z 190 公尺）。第 2 層例：{ open: true, gz: -60, ground, half, mid }，再 send({ to:'pass', x1, z1 })
+H.stop()                     // 全部收掉，tune.boost、tune.red、obs 歸零（on 留著）。人離開那一層會自己停；離開副本 20 秒後放掉顯示卡上的東西
+                             // x、w 從谷底中線算起（谷會彎）；靠近關牆的地方中線就是 x＝0
 H.send({ kind, n, x, w, sp, to, z0, x1, z1, dense })   // dense：跑出來多密（1）。to:'pass' 路過：跑到 (x1, z1) 淡掉，不給就往近的那一邊谷壁
 H.hitLine(ax,ay,az, bx,by,bz, r=1.6, max=6, power=1)   // 由近到遠，回傳打退幾隻
 H.hitDisc(x, z, r, { power, max, kind, stun, dx, dz, h })   // stun：秒，或 { boar: 3 }。h：爬在牆上多高以內也算（3）
@@ -29,7 +31,7 @@ H.near(x, z, r) → [{ i, kind, x, y, z, vx, vz, h, r, st }]   // 只有還打�
 H.count() → { run, gate, all, wait }
 H.freeze(on)、H.frozen       // 停住、朝關牆抬頭
 H.on = { gate(kind, 1), wall(kind, x) }     // 撞到門的那一下；猿爬到牆頂
-H.obs = [{ x, z, r }]        // 要繞開的東西（直接 push；stop 時清空）
+H.obs = [{ x, z, r }]        // 要繞開的東西（火盆座、大石頭要自己 push，start 前後都可以；stop 時清空）
 H.ground(x, z)               // 地高
 ```
 
@@ -37,8 +39,9 @@ H.ground(x, z)               // 地高
 
 | 名 | 預設 | 意思 |
 |---|---|---|
-| `gateZ gateW` | −7.4、2.7 | 門面在哪裡、門的半寬 |
-| `wallZ wallX` | −8.5、41 | 牆面、牆的半長 |
+| `gateZ gateW tunX` | −10.3、2.7、3.45 | 閘在哪裡（在門洞裡面 4 公尺）、站得下撞門的半寬、門洞的半寬 |
+| `towZ towX` | −6.2、12.6 | 城樓段凸出來的牆面、那一段的半寬 |
+| `wallZ wallX` | −8.5、41 | 兩邊的牆面、牆的半長 |
 | `ram ramGap` | 5、[.5, 2.2] | 最多幾隻同時撞、撞完歇幾秒 |
 | `boost red` | 1、0 | 跑快幾倍、眼睛多紅（鼓響、血月用） |
 | `dust climb noise fade` | 1、2.7、1、1.1 | 塵多濃、爬牆每秒幾公尺、路線多歪、幾秒淡掉 |
@@ -52,6 +55,9 @@ H.ground(x, z)               // 地高
 - 腳不滑：奔、小跑的相位照走過的路推進，踩著地的那一段正好等於身體走的路。被擠住走不動，步子就跟著慢。改 `step`、`trot`（1a）不必改別的。
 - 翻滾每一格都量過最低點，貼著地。一段約 2.4 秒：騰起、滾一圈、滑、爬起來、甩。
 - 塵生一次就不管，之後怎麼飄由著色器算。
+- 牆是實的：城樓段與兩邊的牆走不進去，只有門洞進得去，頂到閘才算撞。
+- 花鹿的白斑是著色器一點一點畫的，每隻不同；頂點上只標哪裡有斑（遠處的面太少，畫在頂點上會糊成大塊）。
+- `A.nxt` 是格子表的鏈，刪掉一隻時不可以跟著搬（會接成一圈，整個遊戲卡死；`rules` 有測）。
 - 同一幀裡不要記住 `i`：有獸淡掉，編號就換。
 
 ## 量（無顯示卡的機器，毫秒只算 JS）
@@ -66,4 +72,4 @@ H.ground(x, z)               // 地高
 
 ## 試驗場
 
-`node tools/herd-lab.mjs --shots 目錄 [--q low|med|high] [--only …]`，不需要地圖那一份：自己鋪一片谷。各段見檔頭。`--keep 9333` 開著，另一個終端機用 `--attach 9333` 重新載入這四個檔再拍，幾秒一輪。
+`node tools/herd-lab.mjs --shots 目錄 [--q low|med|high] [--only …]`，不需要地圖那一份：自己鋪一片谷；打底那一份在的時候加 `--dun shouchao`，在真的關城與谷裡拍。`--only leave` 測離開副本。各段見檔頭。`--keep 9333` 開著，另一個終端機用 `--attach 9333` 重新載入這四個檔再拍，幾秒一輪。
