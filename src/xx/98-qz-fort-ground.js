@@ -32,10 +32,10 @@
       { id: 'south', x: 1641, z: 186, yaw: 0, w: 6, h: 6, name: '鎮河水寨' }, { id: 'slip', x: SLIP.x, z: 150.6, yaw: PI, w: 6.4, h: 5.6 }, { id: 'squay', x: 1648, z: 150.6, yaw: PI, w: 4, h: 4.6 },
       { id: 'nquay', x: AX, z: 113.4, yaw: 0, w: 6, h: 5.2, name: '同舟' }, { id: 'npost', x: 1594, z: 102.2, yaw: -PI / 2, w: 3.6, h: 3.8 }
     ],
-    // 望樓：fl = 樓下（牆道）高、top = 弩臺高；yaw = 弩的朝向；st = 樓梯靠哪個角（1 / -1）
+    // 望樓：fl = 樓下（牆道）高、top = 弩臺高；yaw = 弩的朝向；A = 第一段梯靠的那面（0：−x、π/2：+z），mz = 左右翻；doors：[哪一面, 門心離塔心]
     towers: [
-      { id: 'SW', x: 1609.5, z: 153.7, yaw: PI, fl: WS, top: 17, g: G0, doors: ['+x', '+z'] }, { id: 'SE', x: 1684, z: 150.6, yaw: PI / 2, fl: WS, top: 18.5, g: G0, doors: ['-x', '+x'] },
-      { id: 'NW', x: 1594, z: 113, yaw: 0, fl: WN, top: 15.5, g: G0, doors: ['+x', '-z'] }, { id: 'NE', x: 1684, z: 112, yaw: PI / 2, fl: WS, top: 18.5, g: G0, doors: ['-x', '+x', '-z'] }
+      { id: 'SW', x: 1609.5, z: 153.7, yaw: PI, fl: WS, top: 17, g: G0, A: 0, mz: -1, doors: [['+x', -2.7], ['+z', 0]] }, { id: 'SE', x: 1684, z: 150.6, yaw: PI / 2, fl: WS, top: 18.5, g: G0, A: PI / 2, mz: 1, doors: [['-x', 0], ['+x', 0]] },
+      { id: 'NW', x: 1594, z: 113, yaw: 0, fl: WN, top: 15.5, g: G0, A: 0, mz: 1, doors: [['+x', .4], ['-z', 0]] }, { id: 'NE', x: 1684, z: 112, yaw: PI / 2, fl: WS, top: 18.5, g: G0, A: PI / 2, mz: 1, doors: [['-x', 1.4], ['+x', 1], ['-z', 2]] }
     ].map(t => Object.assign(t, { hw: 4.2, y: Y(t.top) })),
     // 登牆石階：從 a（地面）到 b（牆道），w 寬；全部走 hAt
     stairs: [
@@ -83,8 +83,9 @@
   }
   // ---- 階、駁岸的高度（hAt 用）：回傳離水高，沒有就 -1e3 ------------------------------------------------------------
   const BX = { x0: 1590, x1: 1702, z0: 56, z1: 189 };
+  const LAND = L.land = 1.8;                                                                              // 石階頂端多留一小段平臺，橫著跨上牆道
   L.box = BX;
-  L.stairH = (x, z) => { for (const s of L.stairs) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], n = hyp(dx, dz), t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / n, l = Math.abs((x - s.a[0]) * dz - (z - s.a[1]) * dx) / n; if (l <= s.w / 2 && t >= 0 && t <= n) return lerp(s.h0, s.h1, t / n); } return -1e3; };
+  L.stairH = (x, z) => { for (const s of L.stairs) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], n = hyp(dx, dz), t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / n, l = Math.abs((x - s.a[0]) * dz - (z - s.a[1]) * dx) / n; if (l <= s.w / 2 && t >= 0 && t <= n + (s.open ? 0 : LAND)) return lerp(s.h0, s.h1, Math.min(1, t / n)); } return -1e3; };
   const inSlip = x => Math.abs(x - SLIP.x) < SLIP.hw;
   L.quayH = (x, z) => { if (x > 1613 && x < 1688 && !inSlip(x)) { const e = eS(x); if (z > e && z < e + 5) return G0; } if (x > BEACH.x1 && x < 1688) { const e = eN(x); if (z < e && z > e - 5) return G0; } return -1e3; };
   L.deckH = (x, z) => x < BX.x0 || x > BX.x1 || z < BX.z0 || z > BX.z1 ? -1e3 : Math.max(L.stairH(x, z), L.quayH(x, z));

@@ -73,7 +73,7 @@ XX.arch.addBuilder('sagaSects', function sagaBuild(K) {
     }
   };
   for (const id in DEF) {
-    const r = QZ.region(id), d = DEF[id]; if (!r || id === 'qz_blood_altar' && XX.mz) continue; /* 血祭壇改由 99-rz-mz-*.js 蓋；FOOT 留著，劇情點照舊避開 */ const yaw = (r.spot || r).yaw || 0, y = hAt(r.x, r.z); at = { x: r.x, y, z: r.z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) };
+    const r = QZ.region(id), d = DEF[id]; if (!r || id === 'qz_blood_altar' && XX.mz || id === 'qz_east_sea' && XX.qzFortL) continue; /* 血祭壇改由 99-rz-mz-*.js 蓋、汴河渡口改由 99-qz-fort-*.js 蓋；FOOT 留著，劇情點照舊避開 */ const yaw = (r.spot || r).yaw || 0, y = hAt(r.x, r.z); at = { x: r.x, y, z: r.z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) };
     if (d.site && XX.qzSites && XX.qzSites[d.site]) { XX.qzSites[d.site](r.x, y, r.z, yaw); continue; }      // 試劍台：99-qz-bsword.js；青雲、青嵐、玄清、御靈四宗：99-qz-bt-sects.js
     K.beginChunk('saga:' + id, { far: 620 });
     K.sub(r.x, y, r.z, yaw, () => {

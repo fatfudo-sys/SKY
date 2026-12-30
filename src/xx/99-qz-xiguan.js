@@ -91,6 +91,6 @@
 
   // ---- 水墨地圖 -------------------------------------------------------------------------------------------
   { const I = XX.mapInk; if (I && I.facts) { const f0 = I.facts; I.facts = function (id, E) { const a = f0.apply(this, arguments); if (a && a.build && (id === 'plain' || id === 'region')) { a.build.push({ k: 'wall', a: [X0, Z0 - 38], b: [X0, Z0 + 38], w: 13, h: 12 }, { k: 'house', x: X0, z: Z0, w: 26, d: 14, yaw: PI / 2, h: 26, tiers: 2, hip: 2, roof: 'jade', wall: 'brick', big: 1 }); a.roads.push({ p: [[X0 - 38, Z0], [X0 + 26, Z0]], w: 9, m: 2, st: false }); } return a; }; for (const k in f0) I.facts[k] = f0[k]; } }
-  XX.xiguan = { W, top: Y0 + H, y: Y0, bows, gate: W(0, 0), mouth: W(0, 27), yaw: YAW, stairs: [-1, 1].map(s => W(s * SC, -D - S.run - 1)), word: NAME };
+  XX.xiguan = { bowGun, W, top: Y0 + H, y: Y0, bows, gate: W(0, 0), mouth: W(0, 27), yaw: YAW, stairs: [-1, 1].map(s => W(s * SC, -D - S.run - 1)), word: NAME };
   void clamp;
 })();
