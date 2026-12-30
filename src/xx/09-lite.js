@@ -136,7 +136,7 @@ in vec4 vPw;in vec4 vNt;in vec4 vCa;in vec4 vFu;out vec4 o;uniform sampler2DArra
 void main(){vec3 W=vPw.xyz;vec3 n=normalize(vNt.xyz);   // no clip in the mirror: people stand above the water
  float ao=vCa.a;bool back=!gl_FrontFacing;if(back){n=-n;ao*=.5;}vec3 alb=vCa.rgb;
  vec2 dx=dFdx(vFu.xy),dy=dFdy(vFu.xy);float f=floor(vFu.z+.5);
- if(f>.5&&abs(vFu.z-f)<.01){vec4 t=textureGrad(qzF,vec3(vFu.x,min(vFu.y,.996),f-1.),dx,dy);alb*=mix(vec3(1.),vec3(1.02,.66,.61),t.g*.8)*(1.-t.r*.90);alb=mix(alb,mix(vec3(.58,.54,.49),vec3(.09,.055,.04),smoothstep(.1,.5,t.a))*(.30+.70*t.b),smoothstep(.08,.36,t.b));}
+ if(f>.5&&abs(vFu.z-f)<.01){vec4 t=textureGrad(qzF,vec3(vFu.x,min(vFu.y,.733),f-1.),dx,dy);alb=alb*(1.-t.a)+t.rgb;}
  bool T=vNt.w>.02;vec3 c=xlLit(alb,n,ao,xlSh(W,n,T),T?alb*vNt.w*(back?.6:1.):vec3(0.));
  if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(W.z<-199.?.20:.05);if(vPw.w>.5)c+=alb*vec3(1.4,.96,.5)*(.10+1.05*uUp.y);
  o=vec4(xlFog(c),1.);}`;
