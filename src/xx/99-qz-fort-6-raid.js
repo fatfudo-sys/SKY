@@ -243,6 +243,7 @@ function mobTick(e, dt) {
   if (e.fortBig) { if (e.invuln && e.state !== 'phase') e.invuln = 0; /* 吼到一半被引開：不可以一直打不動 */ if (e.phase < g.ph) e.phase = g.ph; g.ph = e.phase; e.cx = e.x; e.cz = e.z; }      // 首領的「場地」跟著牠走：不然中心還在上游出現的地方，一盯上玩家就算離場、階段重來、又無敵吼一次
   if (e.fortBig && e.type === 'fort_zhuyan' && XX.qzBeasts && XX.qzBeasts.rock) tryq(() => XX.qzBeasts.rock.tick(e, dt));
   // 盯著玩家的：玩家走遠、上了牆、或高手接手，就放開
+  { if (g.atk0 == null) g.atk0 = e.atk; e.atk = PL.hp < PL.hpMax * .62 && XX.time - (R.lastP || -99) > 14 ? g.atk0 * .3 : g.atk0; }      // 沒出手又受了傷的人：收不回來的那一下、滾過來的石頭也打輕
   if (e.aggro) { const d = hypot(P.x - e.x, P.z - e.z), bad = PL.dead || P.fly || d > (e.boss ? 34 : 24) || abs(P.y - e.y) > 5; if (PL.hp < PL.hpMax * .5 && XX.time - (R.lastP || -99) > 14) { calm(e, 6); return; }      /* 只看不打的人受了傷：放過他 */ g.calmT = bad ? g.calmT + dt : 0; g.agT = (g.agT || 0) + dt; if (g.calmT > 1.6 || (e.boss && g.agT > 11 && rnd() < dt * .25 || !e.boss && g.agT > 9 && XX.time - (e.pHit || -99) > 5)) calm(e, e.boss ? 5 : 3.5); } else g.agT = 0;
 }
 function calm(e, sec) { if (!e.aggro) return; if (e.state === 'windup' || e.state === 'strike') { if (e.state === 'strike') return; N.cancel(e); } e.aggro = false; e.state = 'idle'; e.stT = 0; const g = e.T.guest; g.tauntT = XX.time + (sec || 3); if (g.pi > 3 || !g.river) { g.mode = 'fight'; g.pi = 1e3; } g.y = e.y; g.agT = 0; g.calmT = 0; }

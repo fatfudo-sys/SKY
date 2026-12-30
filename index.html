@@ -84440,6 +84440,7 @@ if(a&&a.dig){const to=e.state==='windup'?clamp(e.stT /(e.windDur||1)*1.6 - .3,0,
 if(e.gx !=null&&(e.x !==e.gx||e.z !==e.gz)&&!g.v&&g.fy==null&&e.state !=='strike'&&e.state !=='windup'&&!g.stand(e.x,e.z)){e.x=e.gx;e.z=e.gz;}
 if(e.fortBig){if(e.invuln&&e.state !=='phase')e.invuln=0;if(e.phase<g.ph)e.phase=g.ph;g.ph=e.phase;e.cx=e.x;e.cz=e.z;}
 if(e.fortBig&&e.type==='fort_zhuyan'&&XX.qzBeasts&&XX.qzBeasts.rock)tryq(()=>XX.qzBeasts.rock.tick(e,dt));
+{if(g.atk0==null)g.atk0=e.atk;e.atk=PL.hp<PL.hpMax*.62&&XX.time -(R.lastP||-99)>14?g.atk0*.3:g.atk0;}
 if(e.aggro){const d=hypot(P.x - e.x,P.z - e.z),bad=PL.dead||P.fly||d>(e.boss?34:24)||abs(P.y - e.y)>5;if(PL.hp<PL.hpMax*.5&&XX.time -(R.lastP||-99)>14){calm(e,6);return;}g.calmT=bad?g.calmT + dt:0;g.agT=(g.agT||0)+ dt;if(g.calmT>1.6||(e.boss&&g.agT>11&&rnd()<dt*.25||!e.boss&&g.agT>9&&XX.time -(e.pHit||-99)>5))calm(e,e.boss?5:3.5);}else g.agT=0;
 }
 function calm(e,sec){if(!e.aggro)return;if(e.state==='windup'||e.state==='strike'){if(e.state==='strike')return;N.cancel(e);}e.aggro=false;e.state='idle';e.stT=0;const g=e.T.guest;g.tauntT=XX.time +(sec||3);if(g.pi>3||!g.river){g.mode='fight';g.pi=1e3;}g.y=e.y;g.agT=0;g.calmT=0;}
