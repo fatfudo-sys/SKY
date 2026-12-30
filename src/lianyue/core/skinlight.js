@@ -20,7 +20,7 @@ export function skinLight(sun, amb, night, k) {
   const w = cl(((sun[0] - sun[2]) / ls - .16) / .28, 0, 1), kt = C.tint[0] + C.glow * w; // 夕陽與燈火：光越暖，臉跟得越多，才和衣服在同一盞光裡；背光也提一點，不變褐
   const E = cl(.10 + .94 * ls, C.lit[0], C.lit[1]) * (1 - C.dim * n) * (k || 1), H = E * (C.shade[0] + (C.shade[1] - C.shade[0]) * n) * (1 + .06 * w), at = C.tint[1] * (1 - .35 * n);
   for (let i = 0; i < 3; i++) {
-    const s = 1 + (cl(sun[i] / ls, .70, 1.22) - 1) * kt, a = (1 + (cl(amb[i] / la, .80, 1.22) - 1) * at) * (1 + (C.warm[i] - 1) * (1 - .6 * n));
+    const r = cl(sun[i] / ls, .70, 1.22) - 1, s = 1 + r * kt, a = (1 + (cl(amb[i] / la, .80, 1.22) - 1) * at) * (1 + (C.warm[i] - 1) * (1 - .6 * n)) * (1 + r * .45 * w);   // 暖光也會漫到背光面：洞裡的燈在身後時臉才不會偏冷
     O.sky[i] = lin(H * a); O.gnd[i] = lin(H * C.gnd * C.bounce[i] * (.5 + .5 * a)); O.key[i] = Math.max(.02, lin(E * s) - lin(H * (.96 + .04 * a)) * .97);
   }
   return O;
