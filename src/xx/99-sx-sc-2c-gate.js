@@ -6,14 +6,14 @@ const { clamp, lerp, sst, hyp } = U.math, rnd = Math.random, PI = Math.PI, sin =
 
 // ================= 關門 =================
 const T = { deer: .4, wolf: .4, ape: .4, boar: 1.5, dif: [1, 1.3, 1.45], away: 2.2, cap: [1.5, 2.3, 3.0], busy: .35, slack: 1.6, room: 6,      /* 門就這麼寬：一秒最多吃得下多少，擠再多也輪流撞；人在牆上趕猿、趕鷂的時候，門後的人頂得更緊（busy）；在牆上閒站超過十秒就頂不住（slack） */
-   keep: 60, back: 25, help: 7, helpN: 4 };
-// brace：這一波被撞開過幾次，每次多頂一根木頭，門就耐撞一成五（最多五根）
+   keep: 75, back: 25, help: 7, helpN: 4 };
+// brace：這一波被撞開過幾次，每次多頂一根木頭，門就耐撞兩成多（最少還剩四分之一）
 const G = SC.gate = { tune: T, hp: 100, hits: 0, broke: 0, on: false, jolt: 0, helped: 0, room: T.room, brace: 0 }; let cracks = [], helpT = 6, idleT = 0, foeT = 0, foeH = 0, lastBoar = -9;
 G.level = () => G.hp < 30 ? 2 : G.hp < 60 ? 1 : 0;
 G.show = () => { const n = G.level(); cracks.forEach((m, i) => { m.hide = n <= i; }); };
 G.set = v => { G.hp = clamp(v, 0, 100); G.show(); };
 G.heal = v => { G.set(G.hp + v); };
-const brace = () => 1 - .15 * Math.min(5, G.brace);
+const brace = () => Math.max(.25, 1 - .22 * G.brace);
 /** 撞一下。kind 哪一種獸 */
 G.hit = (kind, n) => {
   if (!on() || !G.on || U.veiled()) return; const big = kind === 'boar', v = (T[kind] || .4) * T.dif[clamp(MD.run.dif | 0, 0, 2)] * (U.away ? T.away : 1) * brace() * (n || 1), l0 = G.level(); const w = n ? v : Math.min(v, G.room); G.room -= w; G.hp = Math.max(0, G.hp - w); G.hits++; G.jolt = Math.max(G.jolt, big ? 1 : .4); const d = hyp(U.lx(), U.lz() + 14), k = clamp(1.25 - d / 48, .25, 1); U.sfx.ram(big, k); if (big && XX.time - lastBoar > .3) { lastBoar = XX.time; U.shake(.16 * k + .03); } else if (k > .7) U.shake(.05);

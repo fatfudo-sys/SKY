@@ -53,9 +53,11 @@ function begin() {
   XX.ui.banner && V.w > 0 && XX.ui.banner(T.name[V.w], ['', '鹿與狼', '狼與山豕　牆上有爪聲', '山豕群撞門'][V.w]);
   if (V.w === 1) SC.say('韓鎮', '「射在牠們前頭，牠們自己會撞上來。\n箭頭是布，傷不著。」'); if (V.w === 2) SC.say('石破天', '「猿從兩邊的缺口上來。\n聽見爪聲就放下弩！」'); if (V.w === 3) SC.say('韓鎮', '「這一批直直撞門！\n城樓外頭的滾石，等牠們擠滿了再推。」');
 }
+// 上過牆，就從牆頭的燈旁站起來：不必每次再爬一次石階
+const lampOn = () => { const q = MD.run.F.lamps.find(l => l.id === 'cp1'), a = q && (q.stand || q); if (a) { MD.run.cp = { id: 'cp1', x: a.x, z: a.z, y: a.y, yaw: a.yaw || 0 }; MD.note(); } };
 function passed() {
   const w = V.w; H.leave(2.2); G.on = false; if (w > 0) G.heal(G.tune.back); V.w = w + 1; G.brace = 0; SC.rock.stock(); save(); XX.emit('scWave', w, 'off');
-  if (w === 0) SC.say('韓鎮', '「會用了。真的要來了。」'); if (w === 1) { SC.say('石破天', '「退了！都退了！」'); SC.say('虎嘯天', '「……跑第一個的那隻，不是兇。\n牠在怕。」'); } if (w === 2) { SC.say('韓鎮', '「喘口氣。牆頭的燈添過油了。」'); const q = MD.run.F.lamps.find(l => l.id === 'cp1'), a = q && (q.stand || q); if (a) { MD.run.cp = { id: 'cp1', x: a.x, z: a.z, y: a.y, yaw: a.yaw || 0 }; MD.note(); } } if (w === 3) SC.say('守軍', '「牠們……停下來了？」');
+  if (w === 0 || w === 2) lampOn(); if (w === 0) SC.say('韓鎮', '「會用了。真的要來了。」'); if (w === 1) { SC.say('石破天', '「退了！都退了！」'); SC.say('虎嘯天', '「……跑第一個的那隻，不是兇。\n牠在怕。」'); } if (w === 2) { SC.say('韓鎮', '「喘口氣。牆頭的燈添過油了。」'); } if (w === 3) SC.say('守軍', '「牠們……停下來了？」');
   ready(w === 0 ? T.first : T.gap); if (V.w < 4) SC.mood(SC.dusk(V.w), 20);
 }
 function king() {

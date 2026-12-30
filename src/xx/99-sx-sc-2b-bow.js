@@ -117,7 +117,7 @@ B.tick = dt => {
     const st = stand(q), L = MD.live, k = Math.min(1, dt * 9); P.x += (L.x + st[0] - P.x) * k; P.z += (L.z + st[1] - P.z) * k; P.vx = P.vz = 0; P.yaw = q.yaw;
     const t = B.T, w = Math.max(.34, t.d * .0085), ok = B.reload <= 0; U.ring(t.x, t.z, Math.max(1.9, t.d * .036), w, U.teal, ok ? 1 : .55, 1, ok ? 1 : 1 - B.reload / T.reload); U.ring(t.x, t.z, w * .7, w * 1.3, U.teal, ok ? 1 : .4, 1); if (B.big <= 0) U.ring(t.x, t.z, T.bigR, w * .7, U.teal, .42, 3); const bx = sin(B.yaw), bz = cos(B.yaw); U.strip(t.x - bx * 15, t.z - bz * 15, t.x - bx * 2, t.z - bz * 2, 1.5, U.teal, 0, .24);
   }
-  crew(dt); flyTick(dt); for (const b of Q) { b.kick = Math.max(0, b.kick - dt * (b.kick > .6 ? 7 : 1.15)); const m = b.m; if (!m) continue; const e = b.kick * .34, L = MD.live; m.yaw = b.yaw; m.pit = b.pit - b.kick * .035; m.x = L.x + b.x - sin(b.yaw) * e; m.z = L.z + b.z - cos(b.yaw) * e; }
+  crew(dt); flyTick(dt); for (const b of Q) { b.kick = Math.max(0, b.kick - dt * (b.kick > .6 ? 7 : 1.15)); const m = b.m; if (!m) continue; const e = b.kick * .34, L = MD.live; m.yaw = b.yaw; m.pit = b.pit - b.kick * .035; m.x = L.x + b.x - sin(b.yaw) * e; m.z = L.z + b.z - cos(b.yaw) * e; m.noSh = qName === 'low' && hyp(m.x - P.x, m.z - P.z) > 9; }      // 低畫質：遠的床弩不投影子（一架要多畫兩次）
   camTick(q, dt); hud(dt, q);
 };
 /** 哪一架最缺人：看得到的獸最多、門口最近的那一邊 */

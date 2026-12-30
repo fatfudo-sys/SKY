@@ -69,7 +69,7 @@ MD.floor('shouchao', 2, {
     G('v1', 1, 5, [['sc_wolf', 6], ['sc_drummer', 2]], { at: [[-20, -17, PI], [-15, -15, PI], [-24, -20, 2.4], [-11, -17, -2.6]], more: { hard: [['sc_wolf', 2]], top: [['sc_wolf', 3]] } }),
     G('v2', 2, 5, [['sc_boar', 4], ['sc_drummer', 2], ['sc_hawk', 2]], { at: [[21, 2, -2.4], [25, -4, -1.8], [15, 6, PI], [27, 0, -2]], more: { hard: [['sc_boar', 1]], top: [['sc_boar', 2], ['sc_hawk', 1]] } }),
     { id: 'piper', hall: 3, near: 40, hold: run => !MD.doorOpen('gateB') || holdAt(3)(run), boss: true, mid: true, sec: 95, name: '驅獸使', title: '笛聲一響，谷裡的獸就發抖', at: [[-15, 21, PI]], list: [['sc_piper', 1, { scale: 1.1 }]] },
-    { id: 'king', hall: 4, near: 24, hold: run => !MD.doorOpen('gateC') || holdAt(4)(run), boss: true, sec: 160, name: '鐵脊獸王', title: '背上釘著三根暗紅的釘', at: [[9, 47, PI]], list: [['sc_king', 1, { scale: 2.6 }]] }
+    { id: 'king', hall: 4, near: 24, hold: run => !MD.doorOpen('gateC') || holdAt(4)(run), boss: true, sec: 175, name: '鐵脊獸王', title: '背上釘著三根暗紅的釘', at: [[9, 47, PI]], list: [['sc_king', 1, { scale: 2.6 }]] }
   ],
   route: [[0, -50], [0, -46], [-17, -22], [17, -2], [-14, 18], [7.5, 42], [-14, 18], [17, -2], [-17, -22], [0, -46]],
   chest: { x: 16.5, z: 43 }, build: outside, enter(run) { lit(); SC.mood(run.won ? 3 : 2, 0); }, wake: moreOnWake, bossDown(e, run) { if (run.won || e && e.type === 'sc_king') SC.mood(3, e ? 14 : 0); }
