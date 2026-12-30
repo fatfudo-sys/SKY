@@ -118,6 +118,7 @@ function N(name, body, H, face, hair, cut, col, o) {
   const d = SEC[name] = LK[name] = { body, H, face: f[0], mouth: f[1], bone: body === 'f' ? o.bone : Object.assign({}, o.bone, { chin: ((o.bone || {}).chin || 1) + .22 }), iris: '#' + (o.iris || '3E2E24'), blob: .58, restGuard: 2, hair: Object.assign({ style: h[0], orn: h.slice(1), end: h[0] === 'ponyHigh' || h[0] === 'ponyLow' ? .92 : h[0] === 'long' || h[0] === 'halfUp' ? .7 : undefined }, o.hair), robe, col: C, gear: g, add: A };
   for (const k of ['girth', 'bulk', 'hold', 'bent', 'slouch', 'whiteBrows', 'brow', 'idleHands', 'hh']) if (o[k] !== undefined) d[k] = o[k]; if (o.brow) d.brow = '#' + o.brow; return d;
 }
+FK.addSecond = N;      // 別的檔要多登記幾位（99-qz-fort-5-folk.js）用同一支
 const GREY = '6E6A68', IRON = '4A484C', SILV = 'DAD8D2', WHITE = 'ECEAE4';
 
 // ---- 宗門與鄰派 ----

@@ -30,7 +30,7 @@ const RDY = { melee: -1, ranged: -1, buff: -1 }, SKIP = new Map(), CAND = [], GO
 for (let i = 0; i < 12; i++) TOK.push({ x: 0, z: 0, y: 0, r: 2, dy: 2.4 });
 const ST = { kills: 0, picks: 0, dodges: 0, pills: 0, fails: 0, stuck: 0 };
 const skipped = o => { const t = SKIP.get(o); if (t == null) return false; if (XX.time < t) return true; SKIP.delete(o); return false; };
-const skip = (o, s) => { SKIP.set(o, XX.time + (s || TU.skip)); if (SKIP.size > 80) for (const [k, t] of SKIP) if (XX.time >= t) SKIP.delete(k); };
+const skip = (o, s) => { SKIP.set(o, XX.time + (o && o.fort ? 3 : s || TU.skip));      /* 妖潮裡的妖一直在動，過一下就再試 */ if (SKIP.size > 80) for (const [k, t] of SKIP) if (XX.time >= t) SKIP.delete(k); };
 let mine = false; const act = f => { mine = true; try { return f(); } finally { mine = false; } };
 
 // ---- 交給角色的方向：走遠路用 Walker，近身自己推 -----------------------------------------------------------------------------
@@ -58,14 +58,17 @@ function weigh(e) {      // '' 可以打；'no' 不該碰；'boss'、'high' 打�
   if (e.mundane) return MOR || HARE ? '' : 'no';
   if (e.passive || MOR) return MOR && !e.passive ? WHY.high : 'no';
   if (e.saga) return e.aggro ? '' : 'no';      // 劇情裡的對手：開打了才算
+  if (e.fort) return '';      // 水寨的妖潮：旁邊有一整寨高手，大妖也一起打
   if (e.wb || e.boss || e.owner && e.owner.wb || e.rank >= 6) return WHY.boss;
   const d = (e.p || e.lv || 1) - MYP; return d > (e.rank >= 5 ? TU.upChief : e.rank >= 3 || e.elite ? TU.upElite : TU.up) ? WHY.high : '';
 }
 const meek = e => !MOR && (e.rank >= 6 || e.boss) && !e.wb && !(e.owner && e.owner.wb) && (e.p || e.lv || 1) - MYP <= TU.upLord && (B.dps[1] < 5 || !tough(e));      // 低她一大截的領主、首領：不去招惹，追上來也不必逃
 const stand = e => { const w = weigh(e); if (w === 'boss' && meek(e)) return ''; return w === 'high' && !MOR && (e.p || 1) - MYP <= TU.up && !tough(e) ? '' : w; };      // 被它追上了：略強而已，打得過就還手
 function tough(e) {      // 打得贏但太費力的：依她實際出手有多重來估，估計要賠上八成血就不主動找
-  if (e.mundane) return false; const el = e.elite || e.rank >= 3; if (B.dps[1] < 5) return el && !B.hard; const sec = e.hp / Math.max(1, B.dps[0] / B.dps[1]); return sec > 45 || sec * (e.atk || 0) / (PL.hpMax || 1) * .3 > (el ? .7 : 1);
+  if (e.mundane || e.fort) return false; const el = e.elite || e.rank >= 3; if (B.dps[1] < 5) return el && !B.hard; const sec = e.hp / Math.max(1, B.dps[0] / B.dps[1]); return sec > 45 || sec * (e.atk || 0) / (PL.hpMax || 1) * .3 > (el ? .7 : 1);
 }
+const raid = () => { const F = XX.fort, r = F && F.raid && F.raid.state; return !!r && r.st !== 'end' && !!F.inside && F.inside(P.x, P.z, 6); };      // 水寨正在擋妖潮：先打進了寨的，不去採東西、不往外跑
+const inFort = e => { const g = e.T.guest; return !!(g && g.mode === 'fight' && g.fy == null && !g.inW); };
 function wanted(e) {      // 追蹤中的任務要的
   if (e.saga) return false; if (QS) { if (QS.at === '*') return !QS.types || QS.types.indexOf(e.type) >= 0; const r = QR; return !!r && hyp(r.x - e.x, r.z - e.z) <= r.rb; }
   return e.mundane ? HARE : QT.length > 0 && QT.indexOf(e.T.name) >= 0;
@@ -105,10 +108,10 @@ function crowd(e) { let n = 0; const L = L_(); for (let i = 0; i < L.length; i++
 const CS = []; let cn = 0;
 function put(o, s, g) { let c = CS[cn]; if (!c) c = CS[cn] = { o: null, s: 0, g: false }; cn++; c.o = o; c.s = s; c.g = g; }
 function look() { if (B.row > 3) B.hard = true;      // 附近能打的、能採的，交給找路挑走起來最近的一個
-  cn = 0; const R = rad(); let want = false, strong = false, later = ST.kills + ST.picks > 0;      // strong：有，但打不過；later：等一等會有
-  if (cfg.k !== 1) { const L = L_(); for (let i = 0; i < L.length; i++) { const e = L[i], w = weigh(e); if (w) { if (w !== 'no' && e.alive && home(e) < R + 8) strong = true; continue; } if (home(e) > R || tooFar(e)) continue; if (skipped(e) || e.noLock || e.invuln > 0 || e.state === 'return') { later = true; continue; } if (tough(e) || shun(e)) { strong = true; continue; } if (Math.abs(eY(e) - P.y) > 30 || e.aggro && !after(e) || e.rep && e.aggro && !e.onMe) continue; const q = wanted(e); if (q && !want) { want = true; cn = 0; } if (want && !q) continue; if (guarded(e.x, e.z, eY(e))) { strong = true; continue; } put(e, dist(e) - (e.hp < e.hpMax * .95 ? 14 : 0) + (e.elite || e.rank >= 3 ? 12 + e.rank * 3 : 0) + crowd(e) * 6 - Math.min(36, B.row * 7), false); } }
+  cn = 0; const R = rad(), RD_ = raid(); let want = RD_, strong = false, later = ST.kills + ST.picks > 0;      // strong：有，但打不過；later：等一等會有
+  if (cfg.k !== 1) { const L = L_(); for (let i = 0; i < L.length; i++) { const e = L[i]; if (e.fort) { if (RD_ && e.alive && e.kind === 'enemy' && !skipped(e) && !(e.invuln > 0) && inFort(e) && Math.abs(eY(e) - P.y) < 6 && home(e) < R + 20) put(e, dist(e) - (e.hp < e.hpMax * .5 ? 6 : 0), false); continue; } const w = weigh(e); if (w) { if (w !== 'no' && e.alive && home(e) < R + 8) strong = true; continue; } if (home(e) > R || tooFar(e)) continue; if (skipped(e) || e.noLock || e.invuln > 0 || e.state === 'return') { later = true; continue; } if (tough(e) || shun(e)) { strong = true; continue; } if (Math.abs(eY(e) - P.y) > 30 || e.aggro && !after(e) || e.rep && e.aggro && !e.onMe) continue; const q = wanted(e); if (q && !want) { want = true; cn = 0; } if (want && (!q || RD_)) continue; if (guarded(e.x, e.z, eY(e))) { strong = true; continue; } put(e, dist(e) - (e.hp < e.hpMax * .95 ? 14 : 0) + (e.elite || e.rank >= 3 ? 12 + e.rank * 3 : 0) + crowd(e) * 6 - Math.min(36, B.row * 7), false); } }
   if (cfg.k !== 0 && !want) { const L = IN(); for (let i = 0; i < L.length; i++) { const o = L[i]; if (!o || home(o) > R || tooFar(o)) continue; if (o.off) { if (typeof o.id === 'string' && NODE.test(o.id)) later = true; continue; } if (!node(o)) continue; if (skipped(o)) { later = true; continue; } const s = o.id.startsWith('saga_g:'); if (shun(o) || guarded(o.x, o.z, o.y == null ? P.y : o.y)) { strong = true; continue; } put(o, dist(o) - (s ? 40 : 0) + crowd(o) * 8 + Math.min(0, B.row) * 7, true); } }
-  if (!cn) { B.none = later ? '' : strong ? 'strong' : 'empty'; return false; } B.none = ''; B.noneT = 0; CS.length = Math.max(CS.length, cn); const n = cn; for (let i = n; i < CS.length; i++) { CS[i].s = 1e9; CS[i].o = null; } CS.sort((a, b) => a.s - b.s);
+  if (!cn) { if (RD_) later = true; B.none = later ? '' : strong ? 'strong' : 'empty'; return false; } B.none = ''; B.noneT = 0; CS.length = Math.max(CS.length, cn); const n = cn; for (let i = n; i < CS.length; i++) { CS[i].s = 1e9; CS[i].o = null; } CS.sort((a, b) => a.s - b.s);
   GOALS.length = 0; CAND.length = 0; for (let i = 0; i < n && i < 12; i++) { const c = CS[i], o = c.o, g = TOK[i]; if (i && c.s > CS[0].s + 9) break; g.x = o.x; g.z = o.z; g.y = o.y != null && isFinite(o.y) ? o.y : undefined; g.r = c.g ? Math.max(1.1, (o.r || 2.2) * .72) : (o.r || .5) + 2; GOALS.push(g); CAND.push(o); }
   B.job = NAV.find(GOALS, { max: B.wide ? 45000 : 9000 }); return true;
 }
@@ -270,14 +273,14 @@ function brain(dt) {
     case 'pick': pick(dt); break;
     case 'flee': fleeing(dt); break;
     case 'rest': rest(dt); break;
-    case 'wait': B.dryT += dt; if (B.none && (B.noneT += dt) > 60) { stop(noneText() + '。自動已停'); return; } if (D.far) { if (W.state === 'arrived' || W.state === 'fail') halt(); } else if (home(P) > 5 && !B.homeT && !shun(HOME)) { B.homeT = 1; walk(HOME, 1.6, 5); } if ((B.sl -= dt) <= 0) { B.sl = 1.2; if (look() || further()) B.st = 'seek'; } break;
+    case 'wait': B.dryT += dt; if (B.none && (B.noneT += dt) > 60) { stop(noneText() + '。自動已停'); return; } if (D.far) { if (W.state === 'arrived' || W.state === 'fail') halt(); } else if (home(P) > 5 && !B.homeT && !shun(HOME)) { B.homeT = 1; walk(HOME, 1.6, 5); } if ((B.sl -= dt) <= 0) { B.sl = raid() ? .4 : 1.2; if (look() || further()) B.st = 'seek'; } break;
     case 'seek': { const j = B.job; if (!j) { drop(); break; } if (j.state === 'run') break; B.job = null; if (j.state === 'ok' && CAND[j.hit]) { if (PL.meditating) med(false); B.homeT = 0; B.calm = 0; if (B.wide && home(CAND[j.hit]) <= TU.R[cfg.r]) B.wide = 0; take(CAND[j.hit]); B.dryT = 0; } else { ST.fails++; if (!perch()) for (const o of CAND) skip(o); B.wide = 0; B.st = 'wait'; B.sl = .3; } break; }
     default: if ((B.sl -= dt) > 0 || B.resume) break; if (look()) B.st = 'seek'; else { B.st = 'wait'; B.sl = 1.2; B.homeT = 0; B.hard = true; }      // 只剩精英：還沒量過出手輕重，也去試一隻
   }
 }
 // 範圍裡空空的：往外多看一段，有就走過去、以那裡為中心。最遠離最初開啟處一段路；鎮上、城裡不往外走，四處祕境的安全院落（圓樓）例外
 function further() {
-  if (B.wide || cfg.r === 0 || B.dryT < TU.moreT[B.none ? 0 : 1]) return false; const w = XX.world; if (w && w.isSafe && w.isSafe(P.x, P.z)) { const r = XX.qingzhou && XX.qingzhou.at ? XX.qingzhou.at(P.x, P.z) : null, ZP = XX.enemySys && XX.enemySys.zonePop; if (!r || !ZP || !ZP[r.id]) return false; }
+  if (raid()) return false; if (B.wide || cfg.r === 0 || B.dryT < TU.moreT[B.none ? 0 : 1]) return false; const w = XX.world; if (w && w.isSafe && w.isSafe(P.x, P.z)) { const r = XX.qingzhou && XX.qingzhou.at ? XX.qingzhou.at(P.x, P.z) : null, ZP = XX.enemySys && XX.enemySys.zonePop; if (!r || !ZP || !ZP[r.id]) return false; }
   B.wide = TU.more; B.dryT = 0; const n0 = B.none; if (look()) { if (!B.told) { B.told = true; say('近處沒有，往外走走'); } return true; } B.wide = 0; B.none = B.none || n0; return false;
 }
 const tooFar = o => hyp(o.x - B.ox, o.z - B.oz) > TU.R[cfg.r] + TU.more * 2;      // 一處一處往外走，也有個盡頭

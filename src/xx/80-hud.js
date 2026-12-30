@@ -2514,6 +2514,7 @@ XX.on('dodge', () => { hintFlag.dodge = true; }); XX.on('skillCast', () => { hin
 // ---------------------------------------------------------------------------------------------------------------
 function zoneSub(z) {
   if (z.interior) return z.sub || '室內';
+  if (z.note) return z.note;      // 自己寫了一句的地方（鎮河水寨）
   const lv = z.lv && !z.safe ? '　' + zLv(z) : '';
   if (z.kind === 'trial') return '登仙試煉・競者攔路';   // [XX route] 千級天梯
   if (z.kind === 'meadow') return '野兔出沒・凡人可獵';   // [realms] 凡人境 meadows
