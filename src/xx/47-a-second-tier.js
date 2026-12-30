@@ -93,7 +93,7 @@ P.cuirass = (M, S, d, Q, slot, o) => { o = o || {}; const ys = Q.tor >= 12 ? [S.
 // 百褶／寬腰帶：ex 往外多少
 P.girdle = (M, S, d, Q, slot, h, ex) => { const y = S.yWaist, r = v => { torsoAt(S, v, tp); return { c: [0, v, 0], rx: tp[0] + ex, rzf: tp[1] + ex + (S.b.belly || 0) * .9, rzb: tp[2] + ex, w: [0, 1, .6], hem: 255 }; }; loft(M, [r(y - h), r(y - h * .2), r(y + h)], Q.torN, { slot: SLK[slot] }); };
 // 捲起的眉：長者、武人的濃眉或壽眉。len 往下垂多少（公分），th 粗
-P.brow = (M, S, d, Q, slot, len, th) => { if (!Q.small) return; for (const s of [1, -1]) { const a = hp(S, .15, s * .16, .003), b = hp(S, .2, s * .42, .006), c = hp(S, .15, s * .62, .008), e = [c[0] + s * .004, c[1] - len * .01 * S.kh, c[2] + .002]; clumpOn(M, S, [a, b, c, e], (th || .010) * S.kh, 5, () => W1(4), { slot: SLK[slot], th: .5, nrm: () => [s * .3, .2, 1] }); } };
+P.brow = (M, S, d, Q, slot, len, th) => { if (!Q.small) return; for (const s of [1, -1]) { const a = hp(S, .095, s * .17, .001), b = hp(S, .15, s * .40, .003), c = hp(S, .10, s * .60, .005), e = [c[0] + s * .004, c[1] - len * .01 * S.kh, c[2] + .002]; clumpOn(M, S, [a, b, c, e], (th || .008) * S.kh, 5, () => W1(4), { slot: SLK[slot], th: .5, nrm: () => [s * .3, .2, 1] }); } };
 
 // ===================================================================================================
 // 2. 名冊。N(名字, 體格, 身高, '臉 嘴', '髮型 飾…', '衣式', '外 裡 襯 邊 帶 飾 暗 木', 其他)
@@ -116,7 +116,7 @@ function N(name, body, H, face, hair, cut, col, o) {
   o = o || {}; const f = face.split(' '), A = (o.add || []).slice(), h = hair.split(' ').filter(v => v === 'headband' ? (A.push(['band', 's']), 0) : v === 'flower' ? (A.push(['bloom', 'a', .5, 1.05]), 0) : 1), C = { skin: '#' + (o.skin || (body === 'f' ? 'F4D8C8' : 'E3BC9E')), hair: '#' + (o.hc || '1C1618'), steel: '#8E939C', silver: '#C4C8D0' }; col.split(' ').forEach((c, i) => C[SLOTN[i]] = '#' + c); if (o.more) for (const k in o.more) C[k] = '#' + o.more[k];
   const robe = Object.assign(CUT[cut](), o.robe), g = {}; if (h[0] === 'lowBun') A.push(['nape']); if (o.w) { g.weapon = o.w; if ((o.w === 'jian' || o.w === 'dao') && o.sheath !== 0) { g.sheath = o.sheath || 'hip'; g.sheathSlot = o.scab ? SLK[o.scab] : undefined; } } if (o.x) g.extra = o.x; if (o.tail) g.tail = o.tail; if (o.pat) robe.layers = robe.layers.map(l => l.slot === 'outer' ? Object.assign({}, l, { pat: o.pat }) : l);
   const d = SEC[name] = LK[name] = { body, H, face: f[0], mouth: f[1], bone: o.bone, fid: name, iris: '#' + (o.iris || '3E2E24'), blob: .58, restGuard: 2, hair: Object.assign({ style: h[0], orn: h.slice(1), end: h[0] === 'ponyHigh' || h[0] === 'ponyLow' ? .92 : h[0] === 'long' || h[0] === 'halfUp' ? .7 : undefined }, o.hair), robe, col: C, gear: g, add: A };
-  for (const k of ['girth', 'bulk', 'hold', 'bent', 'slouch', 'whiteBrows', 'brow', 'idleHands', 'hh']) if (o[k] !== undefined) d[k] = o[k]; if (o.brow) d.brow = '#' + o.brow; return d;
+  for (const k of ['girth', 'bulk', 'hold', 'bent', 'slouch', 'whiteBrows', 'brow', 'idleHands', 'hh', 'glassesUp']) if (o[k] !== undefined) d[k] = o[k]; if (o.brow) d.brow = '#' + o.brow; return d;
 }
 const GREY = '6E6A68', IRON = '4A484C', SILV = 'DAD8D2', WHITE = 'ECEAE4';
 
