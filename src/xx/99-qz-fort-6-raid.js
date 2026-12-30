@@ -142,7 +142,7 @@ const L = () => F.L(), S_ = z => z > 131 ? 's' : 'n';
 // =====================================================================================================
 let R = null;      // 進行中的一場
 const RAD = e => clamp(e.r || .5, .35, 1.1);
-function ground(x, z, y) { const g = GY(x, z, y + 1.15); return g > -900 ? g : NaN;      /* 地圖外是 −1000 */ }
+function ground(x, z, y) { const g = GY(x, z, y + 1.15); return g > -900 ? max(g, hAt(x, z)) : NaN;      /* 地圖外是 −1000；比地形低就是鑽進石階裡了：當成站不得，已經在裡面的浮上階面 */ }
 function mkGuest(e, T, river) {
   const g = {
     e, y: e.y, river, fy: null, mode: 'path', path: [], pi: 0, t: 0, cd: .5 + rnd(), stuck: 0, tgt: null, rt: 0, hitDone: false, calmT: 0, tauntT: 0,
@@ -239,6 +239,7 @@ function poke(e, i, f) { const a = e.T.attacks[i]; e.cds[i] = XX.time + a.cd * .
 function mobTick(e, dt) {
   const g = e.T.guest, a = e.cur; if (e.state !== 'strike') { g.hitDone = false; } else if (!g.hitDone && a) { g.hitDone = true; bigFx(e, a); const s = e.sc, rr = a.shape === 'cone' || a.at === 'self' ? (a.r || 2.5) * s : a.at === 'player' || a.shape === 'leap' ? (a.r || 2) * s : e.r + 1.6, cx = a.shape === 'cone' || a.at === 'self' ? e.x : e.ax, cz = a.shape === 'cone' || a.at === 'self' ? e.z : e.az; let n = 0; if (!e.aggro || e.boss) for (const f of F.list) { if (!alive(f) || f.jp || abs(f.y - e.y) > 3.5 || n > (e.boss ? 4 : 0)) continue; if (hypot(f.x - cx, f.z - cz) < rr + .4 || f === g.tgt && hypot(f.x - e.x, f.z - e.z) < (e.T.reach || 2) * s + 1.2) { n++; hurtMan(f, e, e.boss ? .34 : .2); } } }
   if (a && a.dig) { const to = e.state === 'windup' ? clamp(e.stT / (e.windDur || 1) * 1.6 - .3, 0, 1) : e.state === 'strike' ? 1 - clamp(e.stT / (e.actDur || .5) * 1.8 - .8, 0, 1) : 0; e.burrow = to; if (to > .15) drops(e.x, e.y, e.z, 3, 3.4, 1.4, [.42, .36, .28], .1); } else if (e.fortBig) e.burrow = max(0, (e.burrow || 0) - dt * 4);
+  if (e.fortBig) { if (e.invuln && e.state !== 'phase') e.invuln = 0; /* 吼到一半被引開：不可以一直打不動 */ if (e.phase < g.ph) e.phase = g.ph; g.ph = e.phase; e.cx = e.x; e.cz = e.z; }      // 首領的「場地」跟著牠走：不然中心還在上游出現的地方，一盯上玩家就算離場、階段重來、又無敵吼一次
   if (e.fortBig && e.type === 'fort_zhuyan' && XX.qzBeasts && XX.qzBeasts.rock) tryq(() => XX.qzBeasts.rock.tick(e, dt));
   // 盯著玩家的：玩家走遠、上了牆、或高手接手，就放開
   if (e.aggro) { const d = hypot(P.x - e.x, P.z - e.z), bad = PL.dead || P.fly || d > (e.boss ? 34 : 24) || abs(P.y - e.y) > 5; g.calmT = bad ? g.calmT + dt : 0; g.agT = (g.agT || 0) + dt; if (g.calmT > 1.6 || (e.boss && g.agT > 11 && rnd() < dt * .25 || !e.boss && g.agT > 9 && XX.time - (e.pHit || -99) > 5)) calm(e, e.boss ? 5 : 3.5); } else g.agT = 0;
