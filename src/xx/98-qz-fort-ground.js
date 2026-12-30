@@ -70,22 +70,22 @@
   { // 站位：y 是腳下高度；yaw 面朝（0 = +z、π/2 = +x）。第一格留給有名有姓的高手
     const q = (h, ...a) => a.map(([x, z, yaw, r]) => ({ x, z, y: Y(h), yaw, r: r || '' })), g = G0, E = PI / 2, S = 0, N = PI, O = -PI / 2;
     L.posts = {
-      '青州水師': [...q(g, [1662.6, 161.5, O, 'lead'], [1663.4, 156.8, O, 'vice'], [1636.4, 183, N, 'gate'], [1645.6, 183, N, 'gate'], [1650.8, 151, N, 'gate']), ...q(WS, [1690.6, 143, E, 'sluice'], [1696.6, 148.6, E, 'bow'], [1622, 150.2, N, 'wall'], [1640, 150.2, N, 'wall'], [1671, 150, N, 'bow'], [1660, 186.2, S, 'wall'], [1628, 186.2, S, 'wall']), ...q(17, [1609.5, 154.6, N, 'bow']), ...q(18.5, [1682.4, 150.6, E, 'bow'])],
+      '青州水師': [...q(g, [1662.6, 161.5, O, 'lead'], [1663.4, 156.8, O, 'vice'], [1636.4, 181.6, N, 'gate'], [1645.6, 181.6, N, 'gate'], [1648.8, 152.6, N, 'gate']), ...q(WS, [1690.6, 143, E, 'sluice'], [1696.6, 148.6, E, 'bow'], [1622, 150.2, N, 'wall'], [1640, 150.2, N, 'wall'], [1671, 150, N, 'bow'], [1660, 186.2, S, 'wall'], [1628, 186.2, S, 'wall']), ...q(17, [1609.5, 154.6, N, 'bow']), ...q(18.5, [1683.2, 150.6, E, 'bow'])],
       '雲夢宗': q(g, [1652.4, 176, O, 'lead'], [1653, 179.4, O, ''], [1655.8, 174.2, O, '']),
       '青嵐劍閣': q(g, [1618.6, 158, S, 'lead'], [1614.6, 157.8, S, ''], [1621.6, 156, S, '']),
-      '汴河漕幫': q(g, [1656.4, 147.4, N, 'lead'], [1662.4, 148, O, ''], [1669, 147.2, N, ''], [1675, 146.8, O, '']),
+      '汴河漕幫': q(g, [1656.4, 147.4, N, 'lead'], [1662.4, 148, O, ''], [1666.8, 147.2, N, ''], [1675, 146.8, O, '']),
       '青雲御劍宗': q(T2, [1629.8, 88.4, S, 'lead'], [1622.6, 88.6, S, ''], [1619.4, 84, S, ''], [1633, 84.4, S, '']),
       '御靈門': q(g, [1664.4, 103.4, O, 'lead'], [1664.2, 98.6, O, ''], [1669, 108, S, '']),
       '玄清符閣': q(T2, [1662, 88.6, S, 'lead'], [1669.4, 88.4, S, ''], [1672, 84, S, '']),
-      '散修盟': q(g, [1604.8, 95.4, E, 'lead'], [1605.6, 91.8, E, ''], [1613, 100, E, 'train'], [1622, 101.4, O, 'train'], [1617, 105.6, N, 'train'])
+      '散修盟': q(g, [1604.8, 95.4, E, 'lead'], [1605.6, 93, E, ''], [1613, 100, E, 'train'], [1622, 101.4, O, 'train'], [1617, 105.6, N, 'train'])
     };
-    L.posts['青州水師'].push(...q(WN, [1623.2, 112.6, S, 'bow'], [1665.2, 112.6, S, 'bow'], [1636, 113.4, S, 'wall']), ...q(WS, [1696.6, 113.4, E, 'bow'], [1690.6, 119, E, 'sluice']), ...q(15.5, [1594, 111.8, S, 'bow']), ...q(18.5, [1682.4, 112, E, 'bow']));
+    L.posts['青州水師'].push(...q(WN, [1623.2, 112.6, S, 'bow'], [1665.2, 112.6, S, 'bow'], [1636, 113.4, S, 'wall']), ...q(WS, [1696.6, 113.4, E, 'bow'], [1690.6, 119, E, 'sluice']), ...q(15.5, [1594, 112.2, S, 'bow']), ...q(18.5, [1683.2, 112, E, 'bow']));
   }
   // ---- 階、駁岸的高度（hAt 用）：回傳離水高，沒有就 -1e3 ------------------------------------------------------------
   const BX = { x0: 1590, x1: 1702, z0: 56, z1: 189 };
-  const LAND = L.land = 1.8;                                                                              // 石階頂端多留一小段平臺，橫著跨上牆道
+  const LAND = L.land = 1.8, LAND2 = L.land2 = 2.6;                                                                              // 石階頂端多留一小段平臺，橫著跨上牆道
   L.box = BX;
-  L.stairH = (x, z) => { for (const s of L.stairs) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], n = hyp(dx, dz), t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / n, l = Math.abs((x - s.a[0]) * dz - (z - s.a[1]) * dx) / n; if (l <= s.w / 2 && t >= 0 && t <= n + (s.open ? 0 : LAND)) return lerp(s.h0, s.h1, Math.min(1, t / n)); } return -1e3; };
+  L.stairH = (x, z) => { for (const s of L.stairs) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], n = hyp(dx, dz), t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / n, l = Math.abs((x - s.a[0]) * dz - (z - s.a[1]) * dx) / n; if (l <= s.w / 2 && t >= 0 && t <= n + (s.open ? LAND2 : LAND)) return lerp(s.h0, s.h1, Math.min(1, t / n)); } return -1e3; };
   const inSlip = x => Math.abs(x - SLIP.x) < SLIP.hw;
   L.quayH = (x, z) => { if (x > 1613 && x < 1688 && !inSlip(x)) { const e = eS(x); if (z > e && z < e + 5) return G0; } if (x > BEACH.x1 && x < 1688) { const e = eN(x); if (z < e && z > e - 5) return G0; } return -1e3; };
   L.deckH = (x, z) => x < BX.x0 || x > BX.x1 || z < BX.z0 || z > BX.z1 ? -1e3 : Math.max(L.stairH(x, z), L.quayH(x, z));
@@ -104,7 +104,7 @@
     if (x > 1612 && x < 1703 && z > 134) { const e = z - eS(x); if (inSlip(x) || Math.abs(x - SLIP.x) < SLIP.hw + 1) { if (z < SLIP.z1 + 1) h = Math.min(G0, G0 * (z - 147.2) / (152.6 - 147.2)); h = Math.max(h, -2.4); } else if (e < 2.4) h = Math.min(h, -2.5); }
     else if (x <= 1612 && z > 134) { const e = z - (zc(x) + 9.6); if (e < 2) h = Math.min(h, -2.2); }
     if (x > BEACH.x1 && x < 1703 && z <= 134) { const e = eN(x) - z; if (e < 2.4) h = Math.min(h, -2.5); }
-    else if (x <= BEACH.x1 && z <= 134 && x > 1590) { const e = zc(x) - 10.4 - z; h = Math.min(h, clamp(e * .34, -2.5, G0)); }
+    else if (x <= BEACH.x1 && z <= 134 && x > 1590) { const e = zc(x) - 10.4 - z; if (e * .34 < G0) h = Math.min(h, Math.max(-2.5, e * .34)); }
     return h;
   }
   const late = { id: 'qz_fort', x0: -512, x1: -386, z0: -262, z1: -110,

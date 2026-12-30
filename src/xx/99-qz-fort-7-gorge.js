@@ -25,17 +25,28 @@ float fb(vec2 p){return vnoise(p)*.55+vnoise(p*2.13+7.)*.28+vnoise(p*4.7+3.)*.17
 void main(){if(vPos.y<uClipY)discard;vec3 N=normalize(vN);float h=vPos.y+175.,D=distance(vPos,uCam),k=clamp(60./D,0.,1.);
  vec2 w=abs(N.x)>abs(N.z)?vPos.zy:vPos.xy;float a=fb(w*vec2(.10,.035)),b=fb(w*vec2(.55,.16)+a*2.),c=vnoise(w*vec2(2.6,.7)+b*3.),st=vnoise(vec2(h*.42+a*5.,w.x*.012));
  vec3 T=abs(N.x)>abs(N.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);vec3 n=normalize(N+T*(b-.5)*1.1+vec3(0.,1.,0.)*((st-.5)*.9+(c-.5)*.5*k));
- vec3 rock=mix(vec3(.105,.108,.104),vec3(.235,.228,.205),clamp(a*.9+b*.5-.25,0.,1.));rock*=.72+.5*st;rock=mix(rock,vec3(.055,.062,.050),smoothstep(.52,.78,fb(w*vec2(.22,.03)+9.))*.75);
+ vec3 rock=mix(vec3(.105,.108,.104),vec3(.235,.228,.205),clamp(a*.9+b*.5-.25,0.,1.));rock*=.84+.28*st;rock=mix(rock,vec3(.055,.062,.050),smoothstep(.52,.78,fb(w*vec2(.22,.03)+9.))*.45);
  float g=smoothstep(.50,.74,N.y+(b-.5)*.32),q=fb(vPos.xz*.09),t=smoothstep(.40,.62,fb(vPos.xz*.22+3.)*.7+vnoise(vPos.xz*.9)*.3);vec3 gr=mix(vec3(.085,.105,.036),vec3(.16,.145,.062),q);gr=mix(gr,vec3(.016,.034,.017)*(.7+.9*vnoise(vPos.xz*1.7)),t);
  vec3 al=mix(rock,gr,g);float wet=1.-smoothstep(.0,3.2,h+b*2.);al*=1.-.55*wet;
  float s=clamp(dot(n,uL),0.,1.);s*=smoothstep(-.05,.22,dot(N,uL));float ao=.62+.38*smoothstep(-2.,34.,h);vec3 col=al*(wSun()*s+wAmb(n.y)*ao);o=vec4(fog(sqrt(col),vPos),1.);}`;
+  // 中畫質以上：和平原的山壁同一套岩石（07-terra.js 的 xtRock），接縫兩邊才是同一座山
+  const XT = window.XT_SRC, TF2 = XT && `${XT.LIB}
+in vec3 vPos;in vec3 vN;out vec4 o;
+void main(){if(vPos.y<uClipY)discard;vec3 P=vPos,N=normalize(vN);float d=distance(P,uCam),h=P.y+175.;vec3 V=normalize(uCam-P);xmEye=vec3(0.);
+ float n1=vnoise(P.xz*.43+3.),n3=vnoise(P.xz*.071+5.),n2=vnoise(P.xz*1.9+11.);vec3 T=normalize(cross(N,vec3(.3,1.,.2)));N=normalize(N+(T*(vnoise(vec2(dot(P.xz,T.xz)*.11,P.y*.05))-.5)*.9+vec3(0.,1.,0.)*(vnoise(vec2(P.y*.23,dot(P.xz,T.xz)*.03))-.5)*.5)*(1.-smoothstep(.75,.95,N.y)));
+ vec3 turf=mix(vec3(.30,.335,.165),vec3(.43,.40,.235),n3*.6+n1*.4);vec4 k=vec4(clamp((.5-n1)*.6+.12,0.,1.),smoothstep(.62,.86,N.y),fract(sin(floor((P.y+n3*9.)*.16)*12.9898)*437.585),1.);
+ XMat m=xtRock(P,N,d,k,0.,turf);float g=smoothstep(.62,.80,N.y+(n1-.5)*.2);
+ if(g>.02){float tr=smoothstep(.46,.66,vnoise(P.xz*.16)*.65+n2*.35)*smoothstep(4.,12.,h);vec3 c=mix(turf,vec3(.085,.135,.07)*(.6+.9*n2),tr);m.alb=mix(m.alb,c,g);m.ao*=1.-.35*tr*g;m.rough=mix(m.rough,.95,g);}
+ float wet=1.-smoothstep(.2,2.6,h+n1*1.6);m.alb*=1.-.45*wet;m.rough=mix(m.rough,.4,wet*.7);m.ao*=.66+.34*smoothstep(-2.,30.,h);
+ o=vec4(fog(xmLight(m.alb,m.n,V,P,m.rough,0.,m.ao,1.),P),1.);}`;
+  let pT2 = null, lateT = null; const ground = () => { if (!TF2 || GQ.q('mat') === 'low' || !XX.mat || XX.mat.stats.bad) return pT; if (pT2 === null) { lateT = lateT || (typeof progLate === 'function' ? progLate(TV, TF2) : () => true); if (!lateT()) return pT; try { pT2 = program(TV, TF2, 'fortGorge2'); } catch (e) { XX.logErr('fort:gorge2', e); pT2 = false; } } return pT2 || pT; };
   // 上游河面：在遠處，只要天光、流紋、岸影
   const WV = `layout(location=0) in vec3 aP;out vec3 vPos;void main(){vPos=aP;gl_Position=uVP*vec4(aP,1.);}`;
   const WF = `in vec3 vPos;out vec4 o;
 ${WT.LIGHT}
 void main(){vec2 p=vPos.xz;float t=uTime;vec2 g=vec2(vnoise(p*.35+vec2(t*.5,0.))-.5,vnoise(p*.33+vec2(9.,-t*.35))-.5)*.10+vec2(vnoise(p*1.3+vec2(t*1.1,3.))-.5,vnoise(p*1.25-vec2(4.,t*.9))-.5)*.10*clamp(50./distance(uCam,vPos),.15,1.);
- vec3 V=normalize(uCam-vPos),N=normalize(vec3(g.x,1.,g.y)),R=reflect(-V,N);R.y=abs(R.y);float F=.03+.80*pow(1.-max(dot(N,V),0.),5.);vec3 sk=wSky(R);sk=mix(vec3(.05,.058,.05)*wAmb(.4)*3.,sk,smoothstep(.10,.55,R.y));
- vec3 body=vec3(.050,.060,.034)*(wSun()*.35+wAmb(1.));o=vec4(fog(sqrt(mix(body,sk,F)),vPos),1.);}`;
+ vec3 V=normalize(uCam-vPos),N=normalize(vec3(g.x,1.,g.y)),R=reflect(-V,N);R.y=abs(R.y);float F=.03+.62*pow(1.-max(dot(N,V),0.),5.);vec3 sk=wSky(R);sk=mix(vec3(.05,.058,.05)*wAmb(.4)*3.,sk,smoothstep(.10,.55,R.y));
+ vec3 body=vec3(.090,.112,.062)*(wSun()*.40+wAmb(1.));o=vec4(fog(sqrt(mix(body,sk,F)),vPos),1.);}`;
   // 匾、旗字：每字一片
   const XV = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;out vec3 vPos;out vec3 vN;out vec2 vU;out vec4 vC;void main(){vPos=aP;vN=aN;vU=aU;vC=aC;gl_Position=uVP*vec4(aP,1.);}`;
   const XF = `in vec3 vPos;in vec3 vN;in vec2 vU;in vec4 vC;out vec4 o;uniform sampler2D uTx;uniform float uNt;
@@ -71,7 +82,7 @@ void main(){float r=dot(vQ,vQ);if(r>1.)discard;float z=lz(gl_FragCoord.z),d=lz(t
   const night = () => { const a = XX.atmo && XX.atmo.lamp != null ? XX.atmo.lamp : 0; return a * a * (3 - 2 * a); }, live = () => typeof WO !== 'undefined' && WO.low && S.cam.pos[0] > 1100 && hyp(S.cam.pos[0] - 1650, S.cam.pos[2] - 130) < 900;
   function draw(refl) {
     if (!pT || !live()) return; const e = S.cam.pos; gl.disable(gl.CULL_FACE);
-    if (XX.sphereVisible(X0 + 330, -120, 300, 640)) { gl.useProgram(pT); setCommon(pT); gl.bindVertexArray(vT); gl.drawElements(gl.TRIANGLES, nT, gl.UNSIGNED_SHORT, 0); stats.draws++; if (!refl && XX.sphereVisible(X0 + 130, -175, 110, 170)) { gl.useProgram(pW); setCommon(pW); gl.bindVertexArray(vG); gl.drawArrays(gl.TRIANGLES, 0, vG.n); stats.draws++; } }
+    if (XX.sphereVisible(X0 + 330, -120, 300, 640)) { const pg = refl ? pT : ground(); gl.useProgram(pg); setCommon(pg); gl.bindVertexArray(vT); gl.drawElements(gl.TRIANGLES, nT, gl.UNSIGNED_SHORT, 0); stats.draws++; if (!refl && XX.sphereVisible(X0 + 130, -175, 110, 170)) { gl.useProgram(pW); setCommon(pW); gl.bindVertexArray(vG); gl.drawArrays(gl.TRIANGLES, 0, vG.n); stats.draws++; } }
     if (hyp(e[0] - 1650, e[2] - 130) < 260 && XX.sphereVisible(1650, -165, 130, 75)) { gl.useProgram(pX); setCommon(pX); gl.uniform1f(pX.u('uNt'), night()); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pX.u('uTx'), 7); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(vX); gl.drawArrays(gl.TRIANGLES, 0, nX); stats.draws++; } gl.bindVertexArray(null);
   }
   const AL = { on: false, k: 0 }, beams = [[...F.pillar, 1.15, 17, 1.6, 1.8, .15, [.42, .24, .85]]].concat(L.towers.map(t => [t.x, Y1(t.top + 8.3), t.z, 1.1, 13, 3.4, 1.4, .9, [1.0, .36, .08]])); function Y1(h) { return h - 175; }
