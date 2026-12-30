@@ -44,6 +44,7 @@ function field(id,own){
   for(const j of[0,NB]){let s=0;for(let i=0;i<NA;i++)s+=R[j*NA+i]||.09;for(let i=0;i<NA;i++)R[j*NA+i]=s/NA;}
   const K=new Float32Array(R.length);for(let j=0;j<=NB;j++)for(let i=0;i<NA;i++){const b=j/NB*PI-PI/2,r=R[j*NA+i],du=(R[j*NA+(i+1)%NA]-R[j*NA+(i+NA-1)%NA])/(2*TAU/NA)/max(.2,cos(b)),dv=(R[min(NB,j+1)*NA+i]-R[max(0,j-1)*NA+i])/(2*PI/NB);K[j*NA+i]=1/sqrt(1+(du*du+dv*dv)/(r*r));}
   fn=(x,y,z)=>{y-=CY;z-=CZ;const r=hypot(x,y,z);if(r<1e-6)return-.07;const u=(atan2(x,z)+PI)/TAU*NA,v=(asin(clamp(y/r,-1,1))/PI+.5)*NB,i=floor(u),j=min(NB-1,floor(v)),f=u-i,g=v-j,a=j*NA+i%NA,b=j*NA+(i+1)%NA,w=A=>(A[a]*(1-f)+A[b]*f)*(1-g)+(A[a+NA]*(1-f)+A[b+NA]*f)*g;return(r-w(R))*w(K);};
+  fn.r=(x,y,z)=>{const u=(atan2(x,z)+PI)/TAU*NA,v=(asin(clamp(y,-1,1))/PI+.5)*NB,i=floor(u),j=min(NB-1,floor(v)),f=u-i,g=v-j,a=j*NA+i%NA,b=j*NA+(i+1)%NA;return(R[a]*(1-f)+R[b]*f)*(1-g)+(R[a+NA]*(1-f)+R[b+NA]*f)*g;}; // 單位方向上，臉皮離頭心多遠
   SF.set(key,fn);return fn;
 }
 
@@ -51,6 +52,7 @@ function field(id,own){
 // 五官的畫法：照 lianyue/parts/head_kit.js 的著色器與線條件，用主角的公釐畫（原點在兩眼中間，y 向上）。
 //   paint(x, id, o)：x 的座標先由呼叫的人設成「頭的公尺」（原點同上，y 向上）；畫出來是透明底的貼花（直接蓋在膚色上）。
 //   o.v 第幾組五官（0、1）　o.expr 'open'｜'closed'｜'pain'｜'smile'　o.iris 瞳色　o.brow 眉色（預設隨年紀）　o.fierce 0…1 兇相（眉低、眼細、嘴角下撇）　o.blush 腮紅倍率　o.warm 和氣（預設 1：嘴角略揚、眉頭略鬆；0＝主角原本的五官）
+//   o.mouth 借另一張臉的嘴、o.stub 鬍渣、o.marks 加記號（stache 八字鬍、browscar…）
 //   o.mask：不畫臉，改畫色彩遮罩（紅＝虹膜、綠＝眉、藍＝腮紅），給 46 的圖集下半用；這時貼花裡的虹膜是灰階的
 // =====================================================================================================
 const SX=[0,.02,.07,.15,.28,.45,.62,.77,.88,.95,1];
@@ -58,7 +60,7 @@ const curve=(t,a)=>{let i=0;while(i<SX.length-2&&SX[i+1]<t)i++;const h=SX[i+1]-S
 const hexc=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),rgba=(c,a)=>`rgba(${c.map(v=>Math.round(clamp(v,0,255)))},${a})`,mixc=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 const LASH=[44,28,36],LASHR=[122,66,56],WARM=[176,104,82];
 function paint(x,id,o={}){
-  const f=FD[id],D=f.f[min(o.v||0,f.f.length-1)],s=f.s/1000,ex=o.expr||'open',mask=!!o.mask,fz=o.fierce||0,warm=(o.warm==null?1:o.warm)*(1-min(1,fz)),[EX,XI,XO,CIN,CO,CR,CL,IX,IY]=D.e,[LT,LW,LL,LC_]=D.h,age=D.a||0,[blush,lipK,under,noseK,plane,stub,fold,bag]=D.p,[MY,MW,LU,LO_,MC_,BOW]=D.m,[TIP,NBY,NW]=D.n,old=age>1;
+  const f=FD[id],D=f.f[min(o.v||0,f.f.length-1)],s=f.s/1000,ex=o.expr||'open',mask=!!o.mask,fz=o.fierce||0,warm=(o.warm==null?1:o.warm)*(1-min(1,fz)),[EX,XI,XO,CIN,CO,CR,CL,IX,IY]=D.e,[LT,LW,LL,LC_]=D.h,age=D.a||0,[blush,lipK,under,noseK,plane,stub0,fold,bag]=D.p,stub=max(stub0,o.stub||0),[MY]=D.m,[,MW,LU,LO_,MC_,BOW]=(o.mouth&&FD[o.mouth]||f).f[o.mouth&&FD[o.mouth]?0:min(o.v||0,f.f.length-1)].m,[TIP,NBY,NW]=D.n,old=age>1;
   x.save();x.translate(0,f.y);x.scale(s,s);x.lineCap='round';x.lineJoin='round';if(mask)x.globalCompositeOperation='lighter';
   const poly=(p,c)=>{x.fillStyle=c;x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();};
   const blob=(cx,cy,rx,ry,c,a,rot=0)=>{x.save();x.translate(cx,cy);x.rotate(rot);x.scale(rx,ry);const g=x.createRadialGradient(0,0,0,0,0,1);for(let i=0;i<=6;i++){const t=i/6;g.addColorStop(t,rgba(c,a*pow(1-t*t,1.6)));}x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore();};
@@ -130,7 +132,7 @@ function paint(x,id,o={}){
     const lc=[150,74,68];taper(X.map(v=>[v*1.02,ln(v)+mo(v)*.3+.05]),1.15,rgba(lc,.80));for(const g of[1,-1])blob(g*mw,ln(mw)+.1,2.2,1.7,lc,.5);}
   if(old||fold>.05){const a=min(.42,old?.24+fold*.5:fold*.8);for(const g of[1,-1]){pen([[g*12.6,TIP+1],[g*18.6,TIP-5.5],[g*(MW+5.6),MY+8]],rgba(WARM,a*.45),2.6);taper(bez([g*12.6,TIP+1],[g*19.6,TIP-5],[g*(MW+6.6),MY+8.5],10),1.05,rgba(WARM,a));}}
   if(old)taper(bez([-26,34],[0,36.4],[26,34],12),.9,rgba(WARM,.26));
-  for(const k of D.k||[]){if(k==='tear'||k==='lipmole'){x.fillStyle='rgba(90,52,44,.9)';x.beginPath();x.arc(k==='tear'?-(EX+8.5):MW*.72,k==='tear'?LO(8)-6.4:MY-9.2,1,0,TAU);x.fill();}
+  for(const k of(D.k||[]).concat(o.marks||[])){if(k==='stache')for(const g of[1,-1]){const c=rgba(o.stache?hexc(o.stache):LASH,.86);taper(bez([g*1.2,TIP-13.5],[g*9,TIP-15.2],[g*(MW+3.5),MY-1.5],12),3.4,c);taper(bez([g*2,TIP-14.8],[g*8,TIP-16],[g*(MW-1),MY+2.2],10),1.8,c);}if(k==='tear'||k==='lipmole'){x.fillStyle='rgba(90,52,44,.9)';x.beginPath();x.arc(k==='tear'?-(EX+8.5):MW*.72,k==='tear'?LO(8)-6.4:MY-9.2,1,0,TAU);x.fill();}
     if(k==='browscar')taper(bez([-(EX+9),30],[-(EX+7.5),21],[-(EX+6),12]),1.6,'rgba(226,176,158,.95)');if(k==='cheekscar'){taper(bez([38,TIP+6],[43,TIP-6],[48,TIP-24]),2,'rgba(196,124,108,.7)');}if(k==='nosescar')taper(bez([-19,TIP+12],[0,TIP+16],[18,TIP+14]),1.7,'rgba(196,124,108,.7)');
     if(k==='freckle')for(let i=0;i<34;i++){const r=n=>{const v=sin(i*12.9898+n*78.233)*43758.5453;return v-floor(v);};x.fillStyle=rgba([176,112,82],.22+.25*r(3));x.beginPath();x.arc((r(1)+r(2)-1)*38,TIP+8.5+(r(4)+r(5)-1)*10,.55+.4*r(6),0,TAU);x.fill();}
     if(k==='huadian'){x.fillStyle='rgba(196,65,74,.95)';for(let i=0;i<5;i++){const a=PI/2+i*PI*.4;x.beginPath();x.ellipse(cos(a)*3.7,34.5+sin(a)*4.1,2.6,1.5,a,0,TAU);x.fill();}}}
@@ -143,4 +145,11 @@ function paint(x,id,o={}){
 const GLSL=`
 vec3 nfLift(vec3 c,vec3 alb,float k){float g=dot(c,vec3(.33,.5,.17)),a=max(dot(alb,vec3(.33,.5,.17)),.02),q=sqrt(max(k,0.)),r=max(g/a,q*mix(1.35,.75,smoothstep(.15,.5,q)));r=r>.86?.86+(r-.86)/(1.+(r-.86)*3.4):r;return mix(c*(r*a/max(g,.004)),alb*r,.5);}
 `;
-XX.npcFace={ids:Object.keys(FD),has,mesh,field,info,paint,GLSL,LC,LR};
+/** 五官的曲線（頭的公尺），給不用貼圖、直接用網格做五官的人偶（魔宗的人）：眼皮 up/lo(t)、眉 brow(t)→[x, y, 半寬]、唇 lip(t)→[x, 口線 y, 上唇頂, 下唇底]；t 0…1 由內而外（唇 −1…1） */
+function shape(id,o={}){
+  const f=FD[id],D=f.f[min(o.v||0,f.f.length-1)],s=f.s/1000,fz=o.fierce||0,[EX,XI,XO,CIN,CO,CR,,IX,IY]=D.e,[MY,MW,LU,LO_,MC,BOW]=D.m,eK=(curve(clamp(-XI/(XO-XI)),D.u)-curve(clamp(-XI/(XO-XI)),D.l))/21.5,ar=t=>pow(max(0,1-(t*2-1)**2),.85),Y=v=>v*s+f.y,H=D.b[0],so=D.b[1],P=[];for(let i=2;i<D.b.length;i+=2)P.push([D.b[i],D.b[i+1]]);
+  return{ex:t=>(EX+lerp(XI,XO,t))*s,up:t=>Y(curve(t,D.u)-fz*eK*ar(t)*(3.6-2.6*t)),lo:t=>Y(curve(t,D.l)+fz*1.6*eK*ar(t)),crease:CR*s,iris:[EX*s,Y(fz?-.4:0),IX*1.03*s,IY*1.03*s],lash:D.h[0]*s,wing:D.h[1]*s,
+    brow:t=>{const u=t*(P.length-1),i=min(P.length-2,floor(u)),k=u-i,s0=clamp((lerp(P[i][0],P[i+1][0],k)+21.5)/50);return[(EX+lerp(P[i][0],P[i+1][0],k)-2.2*fz*(1-s0))*s,Y(lerp(P[i][1],P[i+1][1],k)-fz*(4.6*pow(1-s0,1.4)-1.6*s0)),H*(.62+.38*sst(0,.38,t))*pow(1-pow(t,2.6),.9)*lerp(1,sst(-.10,.22,t),so)*s];},
+    lip:t=>{const a=abs(t),y=MY-.25+(MC-fz*2.4)*sst(3/MW,1,a);return[t*MW*s,Y(y),Y(y+max(0,LU*(1-pow(a,2.1))+BOW*(.55*exp(-(((a*MW-4.2)/2.4)**2)/2)-.5*exp(-(((a*MW)/1.6)**2)/2)))),Y(y-LO_*pow(max(0,1-min(a*1.06,1)**2),.75))];}};
+}
+XX.npcFace={ids:Object.keys(FD),has,mesh,field,info,paint,shape,GLSL,LC,LR};

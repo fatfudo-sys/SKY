@@ -511,4 +511,4 @@ function*buildG(key,L){ // yields between the parts so that the work can be spre
   WEAR[A.wear[0]](B,R,L,wo);if(A.cape)cape(B,R,L);yield;HEAD[A.head[0]](B,R,L,A.head[1],A.head[2]);if(A.carry){yield;CARRY[A.carry[0]](B,R,L,A.carry[1]);}return B;
 }
 const build=(key,L)=>{const g=buildG(key,L);let r;do r=g.next();while(!r.done);return r.value;};
-Object.assign(LIFE.fig,{ARCH,build,buildG,FACES,FU,FV,headGrid,headSDF,faceInfo,frontZ,scalp,hairLine,WEAR,HEAD,CARRY,GOODS,HATS,gown,hang,basket,hair,head,bun,beard});
+Object.assign(LIFE.fig,{ARCH,build,buildG,FACES,FU,FV,headGrid,headSDF,faceInfo,frontZ,scalp,hairLine,LOCKS,WEAR,HEAD,CARRY,GOODS,HATS,gown,hang,basket,hair,head,bun,beard});

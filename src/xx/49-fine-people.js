@@ -23,7 +23,7 @@
     const T = FK(), r = REG[id], L = lib(), want = L ? 2 : 1; if (!T || !r || !r.far) return null; const v = r.fars && r.alt && r.alt() || '', far = v && r.fars[v] || r.far, key = 'fine:' + id + (v && ':' + v); if (farMade[key] === want) return key; farMade[key] = want;
     const D = data(id) || {}, C = D.colors || {}, F = D.far || {}, pick = v => { const [a, b] = String(v).split('|'); return a[0] === '#' ? a : C[a] || b || '#888888'; }, col = {}, src = Object.assign({}, far.col, F.col);
     for (const k in src) col[k] = pick(src[k]); if (C.skin || !col.skin) col.skin = C.skin || '#F3D8C4'; if (C.hair || !col.hair) col.hair = C.hair || '#221A1C';
-    T[key] = Object.assign({}, far, F, { H: D.H || far.H, iris: C.iris || '#5A4632', col, hair: Object.assign({}, far.hair, F.hair), robe: Object.assign({}, far.robe, F.robe), gear: Object.assign({}, far.gear, F.gear) }); return key;
+    T[key] = Object.assign({}, far, { nf: 'p_' + id, fid: id }, F, { H: D.H || far.H, iris: C.iris || '#5A4632', col, hair: Object.assign({}, far.hair, F.hair), robe: Object.assign({}, far.robe, F.robe), gear: Object.assign({}, far.gear, F.gear) }); return key;
   }
   const woman = l => /(^|,)woman(,|$)/.test(l || '');
   /** 這個擁有者是哪一位？不是就回傳 null */
