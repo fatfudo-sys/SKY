@@ -149,7 +149,7 @@ const role = (fac, r) => (L().posts[fac] || []).filter(q => q.r === r);
 function spot(u, i) {
   const Y = L(), k = u[3], at = (q, o) => Object.assign({ x: q.x, z: q.z, y: q.y, yaw: q.yaw || 0, pose: 'guard' }, o);
   if (u[2] === 'gate') { const R = role('zhen', 'gate'); if (R.length) return at(R[k % R.length], { yaw: (R[k % R.length].yaw || 0) + PI }); const g = Y.gates[0], s = k ? 1 : -1, a = g.yaw || 0; return at({ x: g.x + cos(a) * s * 4 - sin(a) * 1.4, z: g.z - sin(a) * s * 4 + cos(a) * 1.4, y: g.y, yaw: a }); }
-  if (u[2] === 'bow') { const R = role('zhen', 'bow'); if (R.length) { const q = R[(k * 3) % R.length]; return at(q, { bow: 1 }); } const b = Y.bows[(k * 3 + 1) % Y.bows.length], a = b.yaw || 0; return at({ x: b.x - sin(a) * 1.5, z: b.z - cos(a) * 1.5, y: b.y, yaw: a }, { bow: 1 }); }
+  if (u[2] === 'bow') { const R = role('zhen', 'bow'); if (R.length) { const q = R[[1, 5, 3, 2][k] % R.length]; return at(q, { bow: 1 }); } const b = Y.bows[(k * 3 + 1) % Y.bows.length], a = b.yaw || 0; return at({ x: b.x - sin(a) * 1.5, z: b.z - cos(a) * 1.5, y: b.y, yaw: a }, { bow: 1 }); }
   if (u[2] === 'drill') { const R = role('san', 'train'); if (R[k]) return at(R[k], { pose: 'spar' }); const d = Y.drill, g = GRID[k % 4]; return at({ x: d.x + g[0], z: d.z + g[1], y: d.y, yaw: k % 2 ? -PI / 2 : PI / 2 }, { pose: 'spar' }); }
   if (u[2] === 'wall') { const W = walls(), p = W[k % W.length]; return at({ x: p[0].x, z: p[0].z, y: p[0].y }, { path: p }); }
   if (u[2] === 'mend') return at(post('cao', 2), { pose: 'hammer' });
