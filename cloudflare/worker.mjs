@@ -63,6 +63,12 @@ function sameHex(a, b) {
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+// 外觀卡：玩家自己設定的模樣（造型、兵器、衣色）。一段 JSON 字串，跟著帳號存；內容由看的人的遊戲逐欄檢查
+const CARD_MAX = 3000;
+const okCard = v => {
+  if (typeof v !== 'string' || !v || v.length > CARD_MAX) return '';
+  try { const d = JSON.parse(v); return d && typeof d === 'object' && !Array.isArray(d) ? v : ''; } catch { return ''; }
+};
 const doPost = (stub, path, body) => stub.fetch(new Request('https://do' + path, {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
 }));
@@ -127,7 +133,8 @@ export default {
         body: JSON.stringify({
           token: typeof body.token === 'string' ? body.token : '',
           saveData: body.saveData || null,
-          meta: body.meta || null
+          meta: body.meta || null,
+          card: okCard(body.card)
         })
       }));
     }
@@ -421,6 +428,23 @@ export class PlayerRecord {
       return json({ ok: true, id: rec.id, displayName: rec.displayName, gm: isGm(rec.id) && rec.gmAuth === true });
     }
 
+    // 外觀卡（只給 WorldRoom 用，外部路由不可達）。舊版的遊戲不會送：從雲端存檔裡的造型現做一張
+    if (path === '/card' && req.method === 'POST') {
+      if (!rec) return json({ ok: false, error: 'not_found' }, 404);
+      const v = okCard((await req.json()).v);
+      if (v) await this.ctx.storage.put('card', { v, t: Date.now() });
+      return json({ ok: !!v });
+    }
+    if (path === '/card' && req.method === 'GET') {
+      const c = await this.ctx.storage.get('card');
+      if (c && c.v) return json({ ok: true, v: c.v });
+      const h = rec && rec.saveData && rec.saveData.hero;
+      if (!rec || !rec.saveData) return json({ ok: true, v: '' });
+      const d = { l: (h && h.look) || null, wn: String((rec.meta && rec.meta.weapon) || '').slice(0, 20) };
+      if (h && h.look === undefined && h.dna) d.dna = h.dna;
+      return json({ ok: true, v: okCard(JSON.stringify(d)) });
+    }
+
     if (path === '/profile' && req.method === 'GET') {
       if (!rec) return json({ ok: false, error: 'not_found' }, 404);
       return json({
@@ -456,6 +480,7 @@ export class PlayerRecord {
       }
       rec.updatedAt = rec.savedAt = Date.now();
       await this.ctx.storage.put('record', rec);
+      if (okCard(body.card)) await this.ctx.storage.put('card', { v: body.card, t: rec.savedAt });
       return json({ ok: true, id: rec.id, updatedAt: rec.updatedAt, bytes: rawStr.length });
     }
 
@@ -590,6 +615,31 @@ export class WorldRoom {
     }
   }
 
+  // 外觀卡：這個頻道手上的（storage 的 av:名字）；只讀 storage，不讓別人的訊息插進來
+  async held(ids) {
+    const out = {};
+    for (let i = 0; i < ids.length; i += 128) for (const [k, v] of await this.ctx.storage.get(ids.slice(i, i + 128).map(n => 'av:' + n))) if (v) out[k.slice(3)] = v;
+    return out;
+  }
+  // 手上沒有的去帳號裡拿，拿到就當成他剛換上的送給這一個連線。等的時候本人可能已經送來新的：以手上的為準
+  async sendCards(ws, ids) {
+    const got = await this.held(ids), miss = ids.filter(i => !got[i]);
+    if (miss.length) {
+      const far = {}; await Promise.all(miss.map(async i => { far[i] = await this.cardOf(i); }));
+      Object.assign(got, far, await this.held(miss));
+    }
+    for (const i of ids) if (got[i]) { try { ws.send(JSON.stringify({ t: 'look', id: i, v: got[i] })); } catch { return; } }
+  }
+  // 一條連線十秒內最多幾次（只記在記憶體，休眠後重算）
+  often(ws, k, max) {
+    if (!this.freq) this.freq = new WeakMap();
+    const m = this.freq.get(ws) || {}, now = Date.now(), q = m[k] && now - m[k].t < 10000 ? m[k] : { t: now, n: 0 };
+    q.n++; m[k] = q; this.freq.set(ws, m); return q.n > max;
+  }
+  async cardOf(id) {
+    try { const d = await (await playerStub(this.env, id).fetch(new Request('https://do/card'))).json(); return okCard(d && d.v); } catch { return ''; }
+  }
+
   // 區域主持：每個野外區域（與世界首領 'wb'）由一位玩家的電腦負責生成與驅動怪物，其他人看到的是同一群怪。
   // 主持名單記在各連線的 attachment（hz），Durable Object 休眠後仍在。
   zones() {
@@ -658,6 +708,9 @@ export class WorldRoom {
     const displayName = url.searchParams.get('displayName') || id;
     const room = url.searchParams.get('room') || 'global';
 
+    let card = await this.cardOf(id);              // 帳號裡的那一份最新（也許在別的頻道、別台電腦換過）；拿不到就用這個頻道手上的
+    if (card) await this.ctx.storage.put('av:' + id, card); else card = await this.ctx.storage.get('av:' + id) || '';
+
     // 同一裝置重連：舊連線可能還沒被判定斷線，直接取代（不必通知，也不廣播離開）
     let hz = [];
     for (const oldWs of this.ctx.getWebSockets()) {
@@ -695,12 +748,13 @@ export class WorldRoom {
     server.serializeAttachment(meta);
 
     const peers = this.getPeers().filter(p => p.id !== id);
-    if (peers.length) {                                   // 已在線的人的造型
-      const avs = await this.ctx.storage.get(peers.slice(0, 128).map(p => 'av:' + p.id));
-      for (const p of peers) { const v = avs.get('av:' + p.id); if (v) p.av = v; }
-    }
+    const avs = await this.held(peers.map(p => p.id));      // 已在線的人的外觀
+    for (const p of peers) if (avs[p.id]) p.av = avs[p.id];
     server.send(JSON.stringify({ t: 'welcome', self: meta, peers, zones: this.zones(), serverTs: now, auraEpoch: Math.floor(now / 300000) }));
-    this.broadcast({ t: 'join', p: meta }, id);
+    this.broadcast({ t: 'join', p: card ? { ...meta, av: card } : meta }, id);
+
+    const miss = peers.filter(p => !p.av).map(p => p.id).slice(0, 12);      // 手上沒有的：welcome 送出以後再補
+    if (miss.length) this.ctx.waitUntil(this.sendCards(server, miss));
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -757,10 +811,19 @@ export class WorldRoom {
     }
 
     if (msg.t === 'look') {                        // 本人的造型與兵器：記住（後來的人在 welcome 裡拿到），轉給其他人
-      if (typeof msg.v !== 'string' || msg.v.length > 3000) return;
-      // 連線附掛資料上限只有 2 KB，造型放在 storage
-      await this.ctx.storage.put('av:' + a.id, msg.v);
-      this.broadcast({ t: 'look', id: a.id, v: msg.v }, a.id);
+      const v = okCard(msg.v); if (!v || this.often(ws, 'look', 12)) return;
+      // 連線附掛資料上限只有 2 KB，造型放在 storage；同一份也存進帳號
+      const old = await this.ctx.storage.get('av:' + a.id);
+      if (old !== v) { await this.ctx.storage.put('av:' + a.id, v); this.broadcast({ t: 'look', id: a.id, v }, a.id); }
+      try { await doPost(playerStub(this.env, a.id), '/card', { v }); } catch { /* 下次存檔會再帶一次 */ }
+      return;
+    }
+
+    if (msg.t === 'lookOf') {                      // 手上沒有某些人的外觀：來要
+      if (this.often(ws, 'lookOf', 15)) return;
+      const on = new Set(this.getPeers().map(p => p.id));
+      const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).slice(0, 12).map(i => normName(String(i || ''))).filter(i => i && on.has(i)))];
+      if (ids.length) await this.sendCards(ws, ids);
       return;
     }
 
