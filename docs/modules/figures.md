@@ -91,7 +91,7 @@ allocated once at `add`). A figure whose look is not baked yet is drawn by the *
 
 ### 1.2 Init order
 
-`46 onReady` → create program, UBOs, empty VBO / IBO (grown on demand), paint the face atlas (≈ 15–25 ms, once),
+`46 onReady` → create program, UBOs, empty VBO / IBO (grown on demand), allocate the array of painted faces (each look paints its own layer when it bakes, §4.1),
 `ready = true`. `47 onReady` (`initFigGL`) builds the folk path as today, then, if `figKit.ready`, enqueues bakes for
 every crowd look and every `ROSTER` / `LIN_DEF` / plaza key (`XX.figKit.LOOKS` has them all). Bakes run ≤ 3 ms per
 frame in `XX.lateTick`; all ≈ 40 looks finish within ≈ 2–3 s of boot, long before the player can reach the camp.
@@ -153,8 +153,8 @@ legs under robes and the outline; the face atlas still projects onto the far hea
 - **Loft**: a part is a list of rings `{bone weights, centre (bind space), radii rx/rz, twist}` swept with a Catmull-Rom
   spline; normals from the surface; vertex weights interpolated between the two bones nearest along the ring sequence
   (elbow / knee rings 50/50, ± 1 ring 75/25). Shoulders: torso rings blend into arm rings via a shared cap (no seams).
-- **Head**: a lofted ellipsoid (cranium rx .095 rz .11 for `f`) with a chin pull (bottom rings shrink to a V, pulled
-  forward .012), cheek bulge on the side rings, flat-ish face plane. No nose / mouth geometry: the face atlas draws them.
+- **Head**: the low-poly reduction of the hero's face types (`XX.npcFace.mesh`, 28×27 / 14×16 / 6×6), with nose, lips and eye
+  sockets in the mesh; eyes, brows and lip colour are painted (§4.1). Hair, hats, masks and beards are laid on it with `skinR` / `headPt` / `shellPt`.
   Face-projection `aU` = planar projection along +Z in head bind space, normalised to the cell (eyes at v .50), written
   only for front-facing head verts (`face-decal` flag), so the decal is stable under skinning.
 - **Hair** (graft 2): cap shell offset +6 mm over the cranium with a face cut-out (forehead line at the bangs' roots).
@@ -205,7 +205,7 @@ Bind joint positions come from the body table (§2.2) per look and are stored wi
 ### 3.2 Uniform data (UBOs — no texture unit used for bones)
 
 - Binding 0 `FigB`: per drawn figure `mat3x4 bone[24]` (world-space skin matrices = root × FK × inverse bind; 72 vec4) +
-  4 vec4 per-figure: `f0 = glow rgb, glow a`; `f1 = hit, alpha, palette index, expression row`; `f2 = iris rgb, face cell`;
+  4 vec4 per-figure: `f0 = glow rgb, glow a`; `f1 = hit, alpha, palette index, expression row`; `f2 = iris rgb, face layer + eye height`;
   `f3 = hair rgb (brows / lashes tint), cloth phase`. 76 vec4 = 1216 B per figure; 24 figures = 29 184 B.
 - Binding 1 `FigPal`: per look 16 material slots × vec4 (`rgb`, `w` = shading model id + 0.1 × variant); ≤ 64 looks =
   16 384 B (fixed). Rewritten only when a look bakes.
@@ -233,7 +233,7 @@ Bind joint positions come from the body table (§2.2) per look and are stored wi
    beyond `lodMid` (pose only).
 6. Vertex-shader secondary motion (no CPU): cloth-weighted sway of hems, ribbons and pibo — `wind(phase from world xz,
    uTime) × aC.cloth × (.4 + speed)`, amplitude ≤ 3 cm at the hem, ≤ 8 cm at ribbon tips.
-7. Expression (row of the face atlas): open; blink every 2–5 s (seeded per figure, 120 ms); `hurt` → pained;
+7. Expression (row of the painted face): open; blink every 2–5 s (seeded per figure, 120 ms); `hurt` → pained;
    `kneel`, `sitDefeated` → eyes closed / downcast; `cheer`, `cheer2` → smile; `cast` → focused.
 8. Weapons: per-anim **hold state** — `hand` (combat ids 18–29, `swing 5`, `spar 11`), `sheathed` (sword / dao go into
    the sheath on the hip; ids 0–4, 13, 16, 17, 30–32), `rest` (polearms / staves stand vertical in the left hand, butt on
@@ -304,10 +304,7 @@ One program `xrFig2`, built by a **module-local** `programH(hdr, vs, fs, name)` 
   sparkle**) — used for white / pale robes and the named characters' outer layers; `4 metal / gold` (spec 24, .35 +
   env tint from `uZen`); `5 gauze` (silk + screen-door alpha `.55` via `hash12(gl_FragCoord)` as CH does); `6 emissive`
   (flying sword edge, lantern-lit ornaments × `xrLamp`); `7 eye-white / decal-only` (atlas).
-- **Face decal** (`face-decal` flag): `texture(uFace, cellUV(face cell, expression row, aU))` over skin: top half of the
-  atlas = paint (rgb, a coverage), bottom half = tint mask (r iris, g lashes / brows, b blush, a lips) → iris colour
-  `f2.rgb`, lashes / brows `f3.rgb` (hair colour, white for the elder), blush pink at .35. The decal is lit with the skin
-  model (uSoft .75) so it never goes dark.
+- **Face decal** (`face-decal` flag): the look's layer of the painted faces, premultiplied over the skin (§4.1). Skin is lit by `nfSkin` (`npc-face.md`, 膚光), the hero's own skin light.
 - **Pattern detail in the FS from `aU` (no textures)**: hem / cuff bands, the 交領 trim, cloud-scroll band 雲紋 on named
   hems (procedural: `sin`-arc scallops in `trim`), patch squares (`patched`), Miao embroidered band (zig-zag + dots),
   kasaya grid (田相 lines), brocade lozenges on 慕容's border strips.
@@ -322,19 +319,17 @@ One program `xrFig2`, built by a **module-local** `programH(hdr, vs, fs, name)` 
   `dot(N, V) > 0` (no cull-state change, as 47 today). Drawn from the `nearOut` / `midOut` index blocks only.
 - **Shadows**: blob decals through `FX_BLOB` as today; radius `.55 * scale`, `.62` for wide-robed / big bodies (desc
   `blob`). No shadow-map casting, no reflection pass (unchanged).
-- **Texture unit**: the face atlas is the only texture, on **unit 7** (scratch, XX_API §5.4), bound right before the
-  draw, active unit restored to 0. Atlas 1024 × 1024 RGBA8, mip-mapped, `LINEAR_MIPMAP_LINEAR`.
+- **Texture unit**: the array of painted faces is on **unit 7** (scratch, XX_API §5.4), bound right before the
+  draw, active unit restored to 0.
 
-### 4.1 Face atlas (painted once on a canvas in 46)
+### 4.1 Painted faces (one layer per look, painted when the look is baked)
 
-8 columns (faces) × 4 rows (expressions: open, blink / closed, pained, smile) in the top half (128 px cells); the same
-grid in the bottom half holds the tint masks. Faces: `F1` gentle woman (round iris, lower lash hint), `F2` cool woman
-(narrower eye, straight brow), `F3` alluring woman (winged liner, purple shadow option via mask b), `M1` noble young man
-(narrow eye, heavy straight brows), `M2` rugged man (stubble shading, heavy brows, optional brow scar drawn per cell
-variant `M2s`), `M3` tired man (heavy lids, stubble), `E` elder (long white brows → tinted, eye slits, lines), `B` boy
-(round eyes, freckles, grin). Masked figures use `M2` with the mask geometry covering the lower face. Style rules: big
-iris with a 2-tone gradient + white highlight, dark upper lash line (thick, tapered, winged for women), small nose
-tick, small mouth; blush ellipses for women and the boy. Painted with canvas paths (no images), ≈ 300 lines.
+`TEXTURE_2D_ARRAY` on unit 7, 280 × 252 × 64 layers, 4 mip levels, about 24 MB; the layer number is the look's palette slot. `paintFace` lets
+`XX.npcFace.paint` (19-npcface-2-core.js) draw the open face, a strip with the closed eyes, the pained and the smiling face: a transparent,
+premultiplied decal in display colours, laid over the skin as `alb = alb*(1-a) + rgb`. Iris, brow, temper (`fierce`), stubble and marks are
+painted for the person, so there are no tint masks. The face codes `F1…F5 M1…M6 M2s E EF B G` are *kinds* of face: `FACE` lists the baked
+faces of each kind and the person's name picks one. A descriptor may name one itself: `nf` (id), `fv` (set of features 0 / 1), `fierce`,
+`stub`, `marks`. See `npc-face.md`.
 
 ---
 
@@ -440,8 +435,8 @@ Token → descriptor rules (also the fallback for any unknown look, so any look 
 
 | 欄位 | 意思 |
 |---|---|
-| `face` / `mouth` | 十六格臉譜各取一格；眼與嘴分開選，`mouth` 含鬍渣與法令紋 |
-| `bone` | 自己的骨相 `jaw chin nose fat brow eye lip age`，疊在臉譜的骨相上 |
+| `face` / `mouth` | 臉的類別（§4.1），同一類有幾張，照名字挑；`mouth` 借另一類的嘴與鬍渣。指定某一張用 `nf` |
+| `bone` | 自己的骨相 `jaw chin nose fat`，對那一類原來的數字算比例，只改一點點（.88–1.14） |
 | `brow`、`hair.beardL` | 眉色（色碼）、鬚長倍數 |
 | `bent`、`restGuard: 2`、`gear.tail` | 駝背（弧度）、站著時端正但打鬥照常、拂塵毛的色槽 |
 | `add` | 識別物 `[[零件, 參數…]]`，零件在 `figKit.props`；`['at', 錨點, '形狀串']` 用橢球、方塊、線、圓盤、杯拼小物 |
@@ -508,8 +503,8 @@ Before STEP 1, record the baseline of the current build with the figure callback
 |-|-|
 | route figures (replaces route.md §9 row) | ≤ 24 drawn; **2 draws** (body + outline) with `WEBGL_multi_draw` (≤ 2 per UBO batch; per-figure fallback ≤ 48 only without the extension); tris per figure near ≤ 3.4 k / mid ≤ 1.2 k / far ≤ 450; ≤ 6 near; **≤ 80 k tris per frame for figures, both passes** (today ≈ 92 k processed) |
 | CPU | posing + FK + springs + UBO pack ≤ 0.05 ms / frame for 24 figures (`stats.poseMs`); UBO upload ≤ 29 KB / frame; no per-frame allocation (heapKB / typed-per-frame unchanged) |
-| bake | ≤ 3 ms per frame slice; ≤ 25 ms per look; face atlas ≤ 30 ms once; all looks within 3 s of `routeBuildReady` |
-| memory | VBO + IBO ≤ 8 MB; atlas 4 MB (+ mips) |
+| bake | ≤ 3 ms per frame slice; ≤ 25 ms per look; painted face ≤ 5 ms per look, in slices; all looks within 3 s of `routeBuildReady` |
+| memory | VBO + IBO ≤ 8 MB; painted faces 24 MB (64 layers) |
 | views vs `.perf/route.json` (med) | `tianti` (198 draws / 1.62 M tris / 1097 ms), `tiantiMid` (184.5 / 1.81 M / 1197), `stairsMid` (175.5 / 1.42 M / 1195), `gateTop` (265.5 / 2.15 M / 1227), `plaza` (208 / 1.78 M / 1197): draws ± 2, tris ≤ +3 %, swMs ≤ +3 % |
 | figure callback (`--seg-cb`, `cb:draw:figDraw`) | ≤ 1.25 × its `.perf/fig-pre.json` value in `plaza` and `gateTop` |
 | untouched views | `town`, `townNight`, `hall`, `spawn`: draws / tris identical, swMs ± 5 % (noise) |
@@ -854,7 +849,7 @@ stair views (+ 1 … 9 ms of a 1.5–1.8 s software frame; plaza is below the fo
 - **Stand-ins**: a figure whose look is not baked yet (first seconds, or after eviction) is still drawn by `xrFig` (47), `xtFolk` (45) or `mHuman` (70). These have no ink line and no toon step any more; route figures
   first wait up to 0.9 s for their bake. `BLD.stats.figDrawn − figV2`, `XX.town.stats.folkDrawn` count them.
 - **No ink outline**: `FK.cfg.outline = false`; the outline indices are still built but never drawn (set it to true to get them back).
-- **Heads**: `SCULPT` + `sculpt(face)` build a displacement grid with `XX.qzLife.fig.headSDF`, so named people share the sculpted head of the 青州 crowd. `HSC` head scales are natural (about 7.2 heads). Fringe (`hair.bang`) only for the young; men, elders and working women comb the hair back. The face atlas is painted in millimetres (eyes, brows, lips, stubble), 8 rows: 4 expressions, then masks for iris, brow and blush.
+- **Heads**: the hero's own face types in low poly (`npc-face.md`), shared with the 青州 crowd. `HSC` head scales are natural (about 7.2 heads). Hair is a shell on the scalp with the hairline of 99-qz-0a; loose locks over the forehead only for the young; men, elders and working women comb the hair back. Heights given to `headPt` (`hp`) still mean the landmarks of the old head (−.93 chin, −.55 mouth, −.36 nose, −.04 eyes, .11 brow) and are moved to the same landmark of the person's face.
 - **Hands**: at the near level a palm, four fingers, a thumb; the weapon and lantern hand closes. Cloth shoes with a pale sole, socks, sloped sleeve heads, sash ribbons that lie on the skirt.
 - **Light**: the FS uses `XM_GLSL` (`xmLight`, `xmLightT`), the same sun, sky, shadow and lamp fill as the streets; woven cloth, silk sheen, creases from the crowd's texture array (unit 31), Kajiya-Kay hair, metal. `aoBake()` stores vertex AO in `aN.w`.
 - Far-tier figures (> 35 m) are posed every second frame, staggered; `st.buf` keeps their last bones.

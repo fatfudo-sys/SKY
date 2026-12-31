@@ -38,6 +38,8 @@
 
 ## 接到別的著色器
 
+NPC 已接上：包裝與各支著色器的清單在 `npc-face.md`「膚光」一節（`XX.npcFace.GLSL`／`GLSL_LITE`）。新的人物著色器請用那一層，不要直接叫 `skinLit`：插入 `XX.npcFace.GLSL`、膚色那一支叫 `nfSkin`，uniform 由 `setCommon` 自動餵。下面是底層的接法。
+
 1. 片元程式插入 `XX.SKIN.glsl`（只有三個 uniform 與一個函式）。
 2. 每幀 `const q = XX.SKIN.light(sunV, L.amb, L.night, .97)`，`sunV[i] = L.amb[i]*.42 + L.sun[i]*.8`，再 `gl.uniform3fv` 三次。
 3. 膚色那一支改成 `col = sqrt(skinLit(alb*alb, N, V, uL, dot(N,uL), sh, ao, 0., 1.))`（那兩支著色器的 `alb`、`col` 是開根號的空間）。眼白、虹膜照舊。

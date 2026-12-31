@@ -1526,26 +1526,26 @@ ${FIG_POSE}
   n=normalize(n);
   p*=iB.x; vec3 w=iA.xyz+ry(p,iA.w); vN=ry(n,iA.w); vW=w;
   vec3 c1=iC.xyz, c2=iD.xyz;
-  vec3 col=slot==0?c1:slot==1?c2:slot==2?vec3(.86,.68,.54):slot==3?(old?vec3(.80,.79,.76):vec3(.06,.055,.05)):slot==4?vec3(.62,.52,.32):
+  vec3 col=slot==0?c1:slot==1?c2:slot==2?vec3(.92,.79,.69):slot==3?(old?vec3(.80,.79,.76):vec3(.06,.055,.05)):slot==4?vec3(.62,.52,.32):
     slot==5?vec3(.34,.24,.15):slot==6?vec3(.70,.72,.76):slot==7?vec3(.88,.85,.78):slot==8?vec3(.66,.13,.09):slot==9?vec3(.80,.40,.24):slot==10?vec3(.07,.07,.075):
     slot==11?vec3(1.,.42,.16):slot==12?vec3(.66,.62,.54):slot==13?(((bits&2u)!=0u)?c2:c1):slot==14?(((bits&4194304u)!=0u)?vec3(.66,.13,.09):c2*.8):slot==15?(iE.a>.01?iE.rgb:vec3(.6,.9,1.)):slot==16?vec3(.92,.92,.9):vec3(.13,.11,.09);
-  vCol=col; vEm=slot==11?1.:slot==15?1.4:slot==6?.06:0.; vGl=iE; vHA=iF.xy; vGz=slot==16?1.:0.;
+  vCol=col; vEm=slot==11?1.:slot==15?1.4:slot==6?.06:slot==2?-1.:0.; vGl=iE; vHA=iF.xy; vGz=slot==16?1.:0.;
   vec4 cp=uVP*vec4(w,1.);
   gl_Position=on?cp:vec4(2.,2.,2.,1.);
 }`;
 }
-const FIGFS = `in vec3 vW; in vec3 vN; flat in vec3 vCol; flat in float vEm; flat in vec4 vGl; flat in vec2 vHA; flat in float vGz; out vec4 o; uniform float xrLamp;
+const FIGFS = `${XX.npcFace.GLSL_LITE}in vec3 vW; in vec3 vN; flat in vec3 vCol; flat in float vEm; flat in vec4 vGl; flat in vec2 vHA; flat in float vGz; out vec4 o; uniform float xrLamp;
 void main(){
   if(vW.y<uClipY)discard;
   if(vGz>.5){ ivec2 q=ivec2(gl_FragCoord.xy)&1; if(q.x==q.y)discard; }
   if(vHA.y<.995){ vec2 f=floor(gl_FragCoord.xy); float d=fract(sin(dot(f,vec2(12.9898,78.233)))*43758.5453); if(d>vHA.y)discard; }
   vec3 N=normalize(vN); vec3 Vd=normalize(uCam-vW);
   if(dot(N,Vd)<0.)N=-N;
-  float sh=treeSh(vW,N); float ndl=dot(N,uL);      // stand-in while the v2 look is baked: plain cloth, no ink line, no toon step
+  bool sk=vEm<-.5; float sh=treeSh(sk?vW+uL*.13:vW,N); float ndl=dot(N,uL);      // vEm −1: skin (19-npcface-2-core nfLite). Stand-in while the v2 look is baked: plain cloth, no ink line, no toon step
   vec3 am=uAmb*(.62+.38*N.y), cl=mix(vCol,vec3(dot(vCol,vec3(.3,.6,.1))),.35)*.86;
   vec3 col=cl*(am+uSunC*clamp(ndl*.9+.1,0.,1.)*sh*.88);
   float rim=pow(1.-clamp(dot(N,Vd),0.,1.),3.);
-  col+=vCol*vEm*(.35+2.*xrLamp);
+  col=sk?nfLite(vCol,N,.5,sh,1.):col+vCol*vEm*(.35+2.*xrLamp);
   col+=vGl.rgb*vGl.a*(.1+1.3*rim);
   col=mix(col,vec3(1.,.96,.9),clamp(vHA.x,0.,1.)*.75);
   o=vec4(fog(col,vW),1.);

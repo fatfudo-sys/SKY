@@ -25,7 +25,9 @@ const PG=`in vec3 vL;flat in vec4 vP;out vec4 o;uniform highp sampler2D uSceneD;
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);float z=texelFetch(uSceneD,q,0).r;if(z>=1.)discard;vec4 w=xaI*vec4(gl_FragCoord.xy*xaS.xy*2.-1.,z*2.-1.,1.);vec3 p=w.xyz/w.w,l=vP.xyz-uCam-p;float r=length(l),d=r/vP.w;vec3 n=cross(dFdx(p),dFdy(p));float nl=length(n);if(d>=1.)discard;
  n=nl>1e-7?n/nl:vec3(0.,1.,0.);if(dot(n,p)>0.)n=-n;
  float a=1.-d*d;a=a*a/(1.+d*d*6.)*1.65*max(0.,mix(1.,.4+.6*dot(n,l)/max(r,.01),mix(1.,.45,smoothstep(3.,20.,length(p)))))*smoothstep(.12,.55,r);
- vec3 s=texelFetch(uSceneC,q,0).rgb;float m=dot(s,vec3(.3333));s=mix(s,vec3(m),.5)*(.42/(m+.045));o=vec4(s*vL*a,1.);}`;
+ vec4 t=texelFetch(uSceneC,q,0);vec3 s=t.rgb,v=vL;float m=dot(s,vec3(.3333));s=mix(s,vec3(m),.5)*(.42/(m+.045));
+ if(t.a>.955&&t.a<.9665){v=mix(v,vec3(dot(v,vec3(.3333))),.45)*.34*(1.-smoothstep(.45,.85,m));}   // the skin of townspeople (alpha .963, 19-npcface-2-core): their own light already holds the lamps; more of it bleached the face or turned half of it orange
+ o=vec4(s*v*a,1.);}`;
 function init(){
   pH=program(HV,HF,'qzHalo');pP=program(PV,PG,'qzPool');const mk=(v,n,ib)=>{const a=gl.createVertexArray();gl.bindVertexArray(a);attr(0,buf(new Float32Array(v)),n,n*4,0);attr(1,ib,4,32,0,1);attr(2,ib,4,32,16,1);gl.bindVertexArray(null);return a;};
   bH=buf(HA,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);bP=buf(PA,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);vH=mk([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],2,bH);
