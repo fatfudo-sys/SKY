@@ -38,11 +38,11 @@ S0.blocked = () => !S0.ok();
 const ramp = (p, v, s) => { const t = S0.ctx.currentTime; try { p.cancelScheduledValues(t); } catch (e) { /* 空的 */ } p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + s); };
 function wake() {
   const c = S0.ctx; if (!c || hid || !live()) return; clearTimeout(susT); susT = 0; wokeT = performance.now(); let r = null; try { r = c.resume(); } catch (e) { /* 等下一次手勢 */ } if (r && r.catch) r.catch(() => {});
-  if (S0.gate.gain.value < 1) ramp(S0.gate.gain, 1, .6);
+  ramp(S0.gate.gain, 1, .6);      // 一定要重拉：剛排的淡出還沒走到時，讀到的值仍是 1
 }
 function sleep() { const c = S0.ctx; if (!c || c.state !== 'running') return; ramp(S0.gate.gain, 0, .12); clearTimeout(susT); susT = setTimeout(() => { susT = 0; if (hid || !live()) { try { c.suspend().catch(() => {}); } catch (e) { /* 已經關了 */ } } }, 160); }
 // 設定：兩樣都關就不建 context，已經有的也停住
-S0.use = function (sfx, music) { S0.sfx = !!sfx; S0.music = !!music; if (!live()) sleep(); else if (S0.ctx) wake(); };
+S0.use = function (sfx, music) { S0.sfx = !!sfx; S0.music = !!music; if (!live()) sleep(); else if (S0.ctx) wake(); else if (navigator.userActivation && navigator.userActivation.isActive) S0.unlock(); };      // 兩樣都關著開機、現在才打開：這一下按鈕就是手勢，不用再多點一次
 S0.vol = function (s, m) { vs = s == null ? vs : s; vm = m == null ? vm : m; if (S0.ctx) { ramp(S0.fx.gain, db(at(LV.s, vs, 5)), .05); ramp(S0.mus.gain, db(at(LV.m, vm, 3)), .3); } };
 // 手勢當下叫醒。iOS 被電話、鬧鐘打斷後會卡在 interrupted：先停再醒
 S0.unlock = function () {

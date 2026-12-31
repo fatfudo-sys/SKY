@@ -98,11 +98,11 @@ function decide(now) {
 
 // ================= 準備樂器：閒下來才算，一次最多幾毫秒 =================
 const phone = () => document.body.classList.contains('touch'), weak = () => (phone() && (navigator.deviceMemory || 8) <= 4) || tryq(() => AQ.on && AQ.rung >= 7, false) || s.lite;
-const want = () => { const l = [], add = a => { for (const k of a) if (!l.includes(k)) l.push(k); }, k = pl.key; if (k) add(K.sets(k)); if (XX.state === 'title') return l; const dg = dungeon(), b = SETS.boss; if (dg || pl.bossP || tryq(() => XX.zone.kind === 'boss', false)) add(b); add(SETS.fight); add(SETS.fight2); add(SETS.fight3); if (!weak() || dg) add(b); return l; };
+const want = () => { const l = [], add = a => { for (const k of a) if (!l.includes(k)) l.push(k); }, k = pl.key; if (k) add(K.sets(k)); if (XX.state === 'title') return l; const dg = dungeon(), b = SETS.boss; if (dg || s.boss || pl.bossP || tryq(() => XX.zone.kind === 'boss', false)) add(b); add(SETS.fight); add(SETS.fight2); add(SETS.fight3); add(b); return l; };      // 首領隨時會遇到，記憶體少的機器也先備好
 function prep() {
-  idle = 0; if (!st || !B.on) return; const L = document.getElementById('loading'), up = XX.isReady && !(L && getComputedStyle(L).display !== 'none'); if (up && SN.ctx) { const l = want(); st.keep = new Set(l); st.cap(weak() ? 12 : 18); if (!st.q.length && !st.busy) st.need(l); const t0 = performance.now(), ms = pl && pl.pend ? 6 : 2.5; while (st.step() && performance.now() - t0 < ms); } plan();
+  idle = 0; if (!st || !B.on) return; const L = document.getElementById('loading'), up = XX.isReady && !(L && getComputedStyle(L).display !== 'none'); if (up && SN.ctx) { const l = want(); st.keep = new Set(l); st.cap(weak() ? 15 : 18); if (!st.q.length && !st.busy) st.need(l); const t0 = performance.now(), ms = pl && pl.waiting() ? 6 : 2.5; while (st.step() && performance.now() - t0 < ms); } plan();
 }
-const plan = () => { if (idle || !B.on) return; const more = st && (st.q.length || st.busy && !st.busy.wait), urgent = pl && pl.pend; const w = more ? (urgent ? 12 : 45) : 700; idle = setTimeout(() => { if (more && window.requestIdleCallback) requestIdleCallback(prep, { timeout: urgent ? 60 : 400 }); else prep(); }, w); };
+const plan = () => { if (idle || !B.on) return; const more = st && (st.q.length || st.busy && !st.busy.wait), urgent = pl && pl.waiting(); const w = more ? (urgent ? 12 : 45) : 700; idle = setTimeout(() => { if (more && window.requestIdleCallback) requestIdleCallback(prep, { timeout: urgent ? 60 : 400 }); else prep(); }, w); };
 
 // ================= 開、關 =================
 const fresh = () => { lastState = 0; Object.assign(s, { stingT: -99, duelT: -99, since: -99, fOn: 0, fOff: 0, lay: 0, layT: 0, noZone: 0, far: 0, jump: 1e9, lastTick: 0, lateN: 0, lateT: 0 }); };      // 換了一個時鐘
@@ -115,7 +115,7 @@ function stop() {
 }
 let tickN = 0;
 function tick() {
-  const c = SN.ctx; if (!c || c.state !== 'running' || !pl) return; const now = c.currentTime; if (!B.on) { pl.tick(now); return; }
+  const c = SN.ctx; if (!c || c.state !== 'running' || !pl) return; if (B.on && c !== pc) { start(); return; } /* 舊的 context 被關掉、換了新的 */ const now = c.currentTime; if (!B.on) { pl.tick(now); return; }
   if (now - s.lastTick > 1.2) pl.catchUp(now); s.lastTick = now;
   pl.now = now; if (now - lastState >= .25 || now < lastState) { lastState = now; if (XX.isReady) { try { decide(now); } catch (e) { if (!s.err) { s.err = 1; XX.logErr('bgm', e); } } } const L = pl.late; if (L - s.lateN > 6) { if (now - s.lateT < 30) { if (++s.lateK >= 3) s.lite = true; } else { s.lateT = now; s.lateK = 1; } } s.lateN = L; if (pl.V.lite !== !!weak()) pl.lite(weak()); }
   try { pl.tick(now); } catch (e) { if (!s.err2) { s.err2 = 1; XX.logErr('bgm.play', e); } } tickN++;

@@ -21,7 +21,9 @@ const num1 = n => { n = +n || 0; return Math.abs(n - Math.round(n)) < .05 ? Stri
 // ---------------------------------------------------------------------------------------------------------------
 // settings (save key 'settings')
 // ---------------------------------------------------------------------------------------------------------------
-const SET = Object.assign({ quality: null, sfx: true, music: true, musicV: 3, sfxV: 5, hints: true, tut: {} }, XX.save && XX.save.get ? XX.save.get('settings', null) : null);
+const SET0 = XX.save && XX.save.get ? XX.save.get('settings', null) : null;
+// 舊存檔只有「音效」一個開關，關著就是要安靜：沒記過音樂的，照那個開關
+const SET = Object.assign({ quality: null, sfx: true, music: !(SET0 && SET0.sfx === false), musicV: 3, sfxV: 5, hints: true, tut: {} }, SET0);
 if (!SET.tut || typeof SET.tut !== 'object') SET.tut = {};
 function saveSet() { try { XX.save.set('settings', SET); } catch (e) { /* storage off */ } }
 
@@ -683,7 +685,7 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .menu{left:0;right:0;bottom:9vh;align-items:center}
   #xhTitle:has(#xhMmoCfg.on) .name{font-size:clamp(28px,5vh,44px)}#xhTitle:has(#xhMmoCfg.on) .sub{display:none}
   .xh-mi{font-size:19px;padding:8px 30px;text-align:center}.xh-mi.first{font-size:22px}.xh-mi::after{left:8px}
-  #xhTitle .q{padding:10px 0 0}#xhTitle .qq{display:flex;flex-wrap:wrap;column-gap:22px}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
+  #xhTitle .q{padding:10px 0 0}#xhTitle .qq{display:flex;flex-wrap:wrap;justify-content:center;column-gap:22px}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
 /* a phone held upright: the title art takes the room above the menu (about 400 px high), never more */
 @media (max-width:760px) and (min-height:521px){

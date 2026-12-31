@@ -37,7 +37,7 @@ function player(c, out, st, opt) {
     q.tr = db((score.trim || 0) + (+TRIM[key] || 0)); q.out.gain.value = q.tr; q.wet.gain.value = q.tr * (score.send || 1); q.out.connect(dest); q.wet.connect(wet); q.lead.connect(q.out); q.leadW.connect(q.wet); pl.parts.push(q);
     // 樂器的總線：主奏另外一條，遭遇時單獨收掉
     q.bus = (name, ld) => { const id = (ld ? 'L:' : '') + name; if (q.buses[id]) return q.buses[id]; const m = (score.mix || {})[name] || [.7, 0, .7], g = G(ld ? (m[0] || .7) : m[0]), s = G(m[2] * (/^(str|strr|choir)$/.test(name) ? .22 : .42)); let x = g, n = [g, s]; const pan = V.lite && /^g[lr]$/.test(name) ? 0 : m[1]; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); x = p; n.push(p); }
-      if (score.boss && (name === 'gl' || name === 'gr' || name === 'brass')) { const e = K.bq(c, 'peaking', 2500, 1, -2); x.connect(e); x = e; n.push(e); }      // 讓開打擊音效的位置
+      for (const [ty, f, d] of (score.eq || {})[name] || []) { const e = K.bq(c, ty, f, ty === 'peaking' ? 1 : .7, d); x.connect(e); x = e; n.push(e); }
       x.connect(ld ? q.lead : q.out); x.connect(s); s.connect(ld ? q.leadW : q.wet); n.x = x; q.buses[id] = g; q.nodes.push(...n); return g; };
     q.nodes = [q.out, q.wet, q.lead, q.leadW];
     q.at = (t, fn) => { if (t < q.stopT) q.ev.push([t, fn]); };
@@ -113,8 +113,9 @@ function player(c, out, st, opt) {
 
   // ----------------- 遭遇：借當地曲子的拍子與低音 -----------------
   const DEG = { gong: { 1: 0, 3: 4, 5: 7, 6: 9 }, yu: { 1: 0, 4: 5, 5: 7, 7: 10 }, shang: { 1: 0, 4: 5, 5: 7, 7: 10 }, jue: { 1: 0, 3: 3, 4: 5, 7: 10 } };
+  const fightTrim = k => { const T = TRIM.fight || {}, v = T[k] == null ? T[P[k] && P[k].of] : T[k]; return v == null ? -10 : v; };      // 每首底曲各有自己的份量，疊起來才都一樣響
   function layStart(lv) {
-    const h = pl.cur; if (!h) return; const p = h.score, dbl = p.bpm <= 76 ? 2 : 1, q = Part('fight', { bpm: p.bpm * dbl, bar: h.bar, mix: F.mix, send: .8, sc: p.sc, roots: p.roots, fifth: p.fifth }, loud, wetL); q.host = h; q.lv = lv; q.t0 = h.t0; q.dbl = dbl;
+    const h = pl.cur; if (!h) return; const p = h.score, dbl = p.bpm <= 76 ? 2 : 1, q = Part('fight', { bpm: p.bpm * dbl, bar: h.bar, mix: F.mix, send: .8, trim: fightTrim(h.key), sc: p.sc, roots: p.roots, fifth: p.fifth }, loud, wetL); q.host = h; q.lv = lv; q.t0 = h.t0; q.dbl = dbl;
     q.born = pl.now; const t = Math.max(h.t0, beatAfter(q, pl.now + .05)), B = q.beat * q.bar; q.nextT = q.t0 + Math.floor((t - q.t0) / B + 1e-6) * B; q.from = t; q.n = 0; q.dr = q.pi = -1; h.mute = true; const n = pl.now; for (const g of [h.lead.gain, h.leadW.gain]) ramp(g, 0, n, .5); note('fight', 'on', { lv, at: +t.toFixed(3), host: h.key });
     const other = (o, n2) => { let i = Math.floor(pl.rnd() * n2); if (i === o) i = (i + 1) % n2; return i; };
     q.gen = () => {
@@ -193,12 +194,15 @@ function player(c, out, st, opt) {
   }
   function leave(q, t, fade) { if (q.mem) q.mem.left = t; for (const g of [q.lead.gain, q.leadW.gain]) { if (!q.mute) { g.setTargetAtTime(0, Math.max(pl.now, t - .3), .12); } } q.stop(t, fade); note('leave', q.key, { at: +t.toFixed(3) }); }
   pl.layer = function (lv) { if (pl.bossP) lv = 0; if (!lv) { if (pl.lay) layStop(false); return; } if (pl.lay) { if (pl.lay.lv !== lv) { pl.lay.lv = lv; note('fight', 'lv', { lv }); } return; } if (pl.cur && pl.cur.deadT === Infinity && pl.now >= pl.cur.t0 - .4) layStart(lv); };
+  // 首領的樂器還沒算完：先不換，底下的曲子照放，叫的人每 0.25 秒再問一次；等太久就有什麼用什麼
+  const WAIT = 8, hush = () => { pl.stingAt = null; pl.quiet = 0; for (const q of pl.parts) if (/^sting/.test(q.key)) { q.deadT = Infinity; q.stop(pl.now + .05, .3); } };
+  pl.waiting = () => !!pl.pend || !!pl.askT && pl.now - pl.askL < 1;
   pl.boss = function (ph, o) {
-    o = o || {}; if (ph) { if (pl.bossP) { pl.phase(ph); return; } st.need(SETS.boss, true); if (pl.lay) layStop(true); if (pl.cur) { leave(pl.cur, pl.now + .05, .4); pl.cur = null; } pl.pend = !!pl.key; bossStart(ph, o.short); return; }
+    o = o || {}; if (ph) { if (pl.bossP) { pl.phase(ph); return; } st.need(SETS.boss, true); if (!st.has(SETS.boss)) { if (!pl.askT || pl.now - pl.askL > 5) pl.askT = pl.now; pl.askL = pl.now; if (pl.now - pl.askT < WAIT) return; } if (pl.lay) layStop(true); if (pl.cur) { leave(pl.cur, pl.now + .05, .4); pl.cur = null; } pl.pend = !!pl.key; pl.askT = 0; hush(); bossStart(ph, o.short); return; }
     const q = pl.bossP; if (!q) return; pl.bossP = null; pl.pend = !!pl.key; if (o.why === 'win') { const t = beatAfter(q, pl.now + .05); q.end(t); pl.quiet = t + 1.6 + 4.2 + 2; pl.stingAt = [t + 1.6, 'win']; } else { q.stop(pl.now + (o.fade || 2.5) * .5, o.fade || 2.5); pl.quiet = pl.now + (o.why === 'dead' ? .4 : 1.4); } note('boss', 'off', { why: o.why || '' });
   };
   pl.phase = function (n) {
-    const q = pl.bossP; if (!q || q.want === n) return; if (n < q.want && n < q.phase) { q.want = n; return; } q.want = n; if (n === 3 && q.sn > 0) { const t = barAfter(q, pl.now + .12); q.cut(t); q.nextT = t; q.turn = true; q.phase = 3; q.i = 0; q.up = P.boss.up[2]; note('phase', 'boss', { n: 3, at: +t.toFixed(3) }); }
+    const q = pl.bossP; if (!q || q.want === n) return; if (n < q.want && n < q.phase) { q.want = n; return; } q.want = n; if (n === 3 && q.sn > 0) { const t = barAfter(q, pl.now + .12 + (pl.far || 0)); q.cut(t); q.nextT = t; q.turn = true; q.phase = 3; q.i = 0; q.up = P.boss.up[2]; note('phase', 'boss', { n: 3, at: +t.toFixed(3) }); }
   };
   pl.sting = function (k) {
     const s = J[k]; if (!s) return; st.need(setsOf(k), true); if (!st.has(setsOf(k))) { pl.stingAt = [pl.now + .3, k]; return; } const q = Part('sting:' + k, s, loud, wetL), t = pl.now + .05, rn = rng(k.length * 7), r = pc(s.root); q.t0 = t; q.tr = db(TRIM['sting:' + k] || 0); q.out.gain.value = q.tr; q.wet.gain.value = q.tr; pl.last = pl.now;
@@ -207,15 +211,16 @@ function player(c, out, st, opt) {
   };
   pl.stopAll = function (fade) { if (pl.lay) layStop(true); if (pl.cur) { leave(pl.cur, pl.now + .05, fade); pl.cur = null; } if (pl.bossP) { pl.bossP.stop(pl.now + .05, fade); pl.bossP = null; } pl.key = null; pl.pend = false; pl.stingAt = null; for (const q of pl.parts) if (q.deadT === Infinity || /^sting/.test(q.key)) { q.deadT = Infinity; q.stop(pl.now + .05, fade); } };
   // 倒下：整個音樂往下悶、往下收
-  pl.fall = function (d) { const t = pl.now, g = fil.frequency; g.cancelScheduledValues(t); g.setValueAtTime(9000, t); g.exponentialRampToValueAtTime(260, t + d); g.setValueAtTime(20000, t + d + .35); for (const q of [...pl.parts]) { q.stop(t + d * .5, d); } pl.cur = null; pl.bossP = null; pl.lay = null; pl.key = null; pl.pend = false; note('fall', ''); };
+  pl.fall = function (d) { const t = pl.now, g = fil.frequency; g.cancelScheduledValues(t); g.setValueAtTime(9000, t); g.exponentialRampToValueAtTime(260, t + d); g.setValueAtTime(20000, t + d + .35); pl.stingAt = null; pl.quiet = 0; pl.askT = 0; for (const q of [...pl.parts]) { if (/^sting/.test(q.key)) q.deadT = Infinity; q.stop(t + d * .5, d); } pl.cur = null; pl.bossP = null; pl.lay = null; pl.key = null; pl.pend = false; note('fall', ''); };
   pl.duck = (dB, d) => { if (pl.dk === dB) return; const down = dB < (pl.dk || 0); pl.dk = dB; ramp(duck.gain, db(dB), pl.now, d == null ? (down ? .25 : .8) : d); };
   pl.muffle = on => { if (pl.muffled === !!on) return; pl.muffled = !!on; place._v = on ? db(-5) : 1; ramp(muf.frequency, on ? 900 : 20000, pl.now, 1); ramp(place.gain, place._v, pl.now, 1); ramp(wetP.gain, on ? .35 : 1, pl.now, 1); };
   pl.lite = on => { V.lite = !!on; V.cap = on ? 24 : 56; };
   pl.sets = setsOf;
   pl.tick = function (now) {
-    const w0 = performance.now(); pl.now = now; if (pl.stingAt && now >= pl.stingAt[0]) { const k = pl.stingAt[1]; pl.stingAt = null; pl.sting(k); } if (pl.pend) swap();
+    const w0 = performance.now(), gap = Math.min(2, Math.max(0, now - (pl.lastT == null ? now : pl.lastT))); pl.lastT = now; pl.now = now; pl.slow = Math.max(gap, (pl.slow || 0) * .97 + gap * .03); const far = pl.slow > .25 ? Math.min(1.6, pl.slow * 1.3 + .05) : 0; pl.far = far;      // 機器慢、隔很久才叫一次：多排一點在前面，免得音來不及
+    if (pl.stingAt && now >= pl.stingAt[0]) { const k = pl.stingAt[1]; pl.stingAt = null; pl.sting(k); } if (pl.pend) swap();
     for (const q of [...pl.parts]) {
-      if (now > q.deadT) { q.quit(); continue; } const look = q.key === 'boss' || q.key === 'fight' ? O.lookF : O.look;
+      if (now > q.deadT) { q.quit(); continue; } const look = Math.max(far, q.key === 'boss' || q.key === 'fight' ? O.lookF : O.look);
       for (let g = 0; q.gen && q.nextT < now + look + .05 && g < 8; g++) { q.gen(); }
       q.ev.sort((a, b) => a[0] - b[0]); let i = 0; for (; i < q.ev.length && q.ev[i][0] < now + look; i++) { if (q.ev[i][0] < now - .04) { pl.late++; continue; } q.ev[i][1](); } if (i) q.ev.splice(0, i);
     }
