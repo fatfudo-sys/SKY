@@ -172,7 +172,7 @@ void main(){vec3 p=aP,n=od(aNT.xy),t=od(aNT.zw);int mc=int(aC.w*255.+.5),ck=mc>>
  if(vM==29||(vM==13||vM==30)&&aX.w>0.){float s=vM==29?pow(aU.y*(32767./512.),2.)*.85:aX.w,w=sin(uTime*1.7+p.x*.9+p.z*.7)*.6+sin(uTime*3.1+p.x*1.9+p.y*1.3)*.4;w=(w+.6)*(.35+uWind.z);p.x+=uWind.x*w*s*.42;p.z+=uWind.y*w*s*.42;p.y+=abs(w)*s*.06;}
  if(vM==17&&aX.w>0.){float f=aX.w,on=ev?1.:uCk[0];p.y-=f*(1.-on);p.xz+=vec2(sin(uTime*7.+aP.x*3.+f*5.),cos(uTime*8.3+aP.z*3.+f*4.))*f*f*.13;}   // flame: aux = height above the coals
  if(uAt.w!=0.||uAt.x!=0.){float cr=cos(uTilt.x),sr=sin(uTilt.x);mat3 R=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);float cp=cos(uTilt.y),sp=sin(uTilt.y);R=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp)*R;float c=cos(uAt.w),s=sin(uAt.w);R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*R;p=R*p+uAt.xyz;n=R*n;t=R*t;}
- vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);}`;
+ vW=p;vN=n;vT=t;vU=aU*(32767./512.);vC=aC.rgb*(255./128.);vX=aX;gl_Position=uVP*vec4(p,1.);if(vM==17&&aX.w>0.&&!ev&&uCk[0]<.02)gl_Position=vec4(2.,2.,2.,1.);}`;
 const FS=()=>`#define XM_LAMP 1
 ${window.XM_GLSL}
 in vec3 vW;in vec3 vN;in vec3 vT;in vec2 vU;in vec3 vC;in vec4 vX;flat in ivec2 vML;out vec4 o;flat in float vK;uniform sampler2D uTxt;uniform vec4 uMD;

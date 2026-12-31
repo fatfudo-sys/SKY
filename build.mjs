@@ -19,6 +19,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { bundle } from './tools/bundle-esm.mjs';
+import { SKIN_GLSL, skinLight } from './src/lianyue/core/skinlight.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -289,6 +290,9 @@ try {
   lyBytes = Buffer.byteLength(code); lyCount = b.modules;
   code += '\n//# sourceURL=xx/lianyue.js\n';
   lateSrc.unshift(code); lateTags.unshift(`<script data-xx="lianyue">${code}</script>\n`);
+  // the skin light (src/lianyue/core/skinlight.js) for the figure shaders of src/xx: XX.SKIN = { glsl, light }, see docs/modules/skinlook.md
+  const skin = `(window.XX=window.XX||{}).SKIN={glsl:${JSON.stringify(SKIN_GLSL.replace(/\s*\/\/.*$|\/\*\*?[^]*?\*\//gm, ''))},light:${skinLight}};\n//# sourceURL=xx/skinlight.js\n`;
+  if (!check(skin, 'skinlight')) fail('skinlight does not compile'); lateSrc.unshift(skin); lateTags.unshift(`<script data-xx="skinlight">${skin}</script>\n`);
 } catch (e) { console.error(e.message || e); ok = false; }
 if (!ok) fail('build aborted');
 

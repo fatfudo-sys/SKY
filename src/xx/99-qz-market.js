@@ -208,7 +208,7 @@
     mk_pawn:   { lx: 20.5, lz: 23.6, yaw: -Math.PI / 2, name: '永和朝奉', title: '永和當鋪', look: 'man,black,mask,daggers2',
       dlg: () => ({ id: 'mk_pawn', seal: '當', name: '永和朝奉', title: '永和當鋪', text: '朝奉：「寄賣收貨，開行囊來看。」', choices: [{ label: '打開行囊', pri: true, act: () => { try { TL.openBag && TL.openBag(); } catch (e) { /* */ } return null; } }, { label: '離開', leave: true, act: () => null }] }) },
     mk_board:  { lx: 19.7, lz: -38.6, yaw: -Math.PI / 2, name: '坊市懸賞榜', title: '赤砂幫張貼',
-      dlg: () => { const s = W2.state, list = Object.keys(W2.NODES).filter(k => k !== 'qz_yunmeng').map(k => { const n = W2.NODES[k], o = n.owner && W2.SECTS[n.owner]; return n.name + '　' + (o ? o.name : '無主') + (s.discovered.indexOf(k) >= 0 ? '' : '　（未至）'); });
+      dlg: () => { const s = W2.state, list = Object.keys(W2.NODES).filter(k => k !== 'qz_yunmeng').map(k => { const n = W2.NODES[k], o = n.owner && W2.SECTS[n.owner]; return n.name + '　' + (o ? o.name : n.by || '無主') + (s.discovered.indexOf(k) >= 0 ? '' : '　（未至）'); });
         return { id: 'mk_board', seal: '榜', name: '坊市懸賞榜', title: '青州據點', text: list.slice(0, 8).join('\n'), why: '反撲值 ' + s.threat + '/100　已吞併 ' + s.annexed.length + ' 處', choices: [{ label: '離開', leave: true, act: () => null }] }; } },
     mk_temple: { lx: 27.2, lz: 45.2, yaw: 0, name: '土地廟', title: '香火',
       dlg: () => ({ id: 'mk_temple', seal: '香', name: '土地廟', title: '香火', text: '一爐清香，裊裊上升。', choices: [{ label: '上香（回復三成氣血）', pri: true, act: () => { PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * .3); toast('心神一定。'); return null; } }, { label: '離開', leave: true, act: () => null }] }) },

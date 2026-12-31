@@ -666,7 +666,7 @@ function buildScene(){
   cityFill(g,-116,-40,34,105,260,{p2:0.15});cityFill(g,-60,120,-100,-52,220,{p2:0.1});cityFill(g,30,150,40,95,160,{p2:0.08});
   for(const sd of[1,-1]){streetRow(g,ROAD_MAIN,mainS(-432),mainS(-466),sd,3.4,{p2:0.1,pu:0.3});streetRow(g,ROAD_X1,sIn(ROAD_X1,-200,170),sIn(ROAD_X1,-200,190),sd,3.2,{p2:0.1});}
   // 橋頭攤
-  for(const[x,z]of[[7,22],[-7,21],[8,-22],[-7,-23],[11,-26],[14,21],[-12,31]]){parasol(g,x,0,z,R(1.6,2.3),3.0,C.cloth);g.setT(x,0,z,0);const n0=g.n;g.box(0,0,0,1.4,0.85,1.0,C.wood);mk(g,'stall',{w:1.4,h:.85,d:1.0},n0);}
+  for(const[x,z]of[[7,22],[-7,21],[8,-22],[-7,-23],[-7,-30.5],[14,21],[-12,31]]){parasol(g,x,0,z,R(1.6,2.3),3.0,C.cloth);g.setT(x,0,z,0);const n0=g.n;g.box(0,0,0,1.4,0.85,1.0,C.wood);mk(g,'stall',{w:1.4,h:.85,d:1.0},n0);}
   // 鄉村
   for(const[x,z,y]of[[290,52,Math.PI],[322,70,-2.4],[245,58,Math.PI],[352,46,3.4],[270,-58,0],[305,-70,0.3],[215,-62,0.2],[190,62,3.0],[380,60,3.0],[395,-80,0.4],[230,90,2.8],[170,-80,0.1],[340,-95,0.6]])if(riverD(x,z)>RW+8&&occFreeRect(x,z,6,6,0))farmhouse(g,x,z,y);
   cityFill(g,160,400,-110,100,120,{thatch:true,p2:0,wmin:5,wmax:7});

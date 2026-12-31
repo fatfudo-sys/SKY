@@ -180,6 +180,7 @@
   function pos(id) {                            // npc / board / spot / market folk → { x, y, z, yaw }
     if (POS[id]) return POS[id];
     const d = NPC[id] || SPOT[id] || (id === 'board' ? BOARD : null);
+    if (d && d.inn) { const q = window.XX.inn && window.XX.inn.door && window.XX.inn.door(); return q ? (POS[id] = { x: q.x, y: q.y, z: q.z, yaw: 0 }) : null; }      // 孫羊正店裡的人：在街上看就是那扇門（99-ry-inn-4-play.js）
     if (!d) { const m = QZ.people && QZ.people[id]; return m && m.spot ? m.spot : null; }
     let p;
     if (d.region) p = offRegion(d); else p = freeAt(d.at[0], d.at[1], 6, id === 'board' ? 5 : 0);
@@ -230,7 +231,7 @@
       if (st.k === 'talk' && st.npc === id) ch.push({ label: '？' + QI[qid].name, pri: true, act: () => stepDlg(id, qid) });
       else ch.push({ label: '…' + QI[qid].name + (z.track === qid ? '（追蹤中）' : '（追蹤）'), act: () => { z.track = qid; save(); toast(lineOf(qid)); return null; } });
     }
-    SVC[n.svc] && SVC[n.svc](id, ch);
+    SVC[n.svc] && SVC[n.svc](id, ch); if (n.more) n.more(id, ch);
     ch.push(leave());
     const L0 = n.after && z.done.m7 ? [n.after].concat(n.idle) : n.idle, k = (z.say[id] | 0) % L0.length; z.say[id] = k + 1;
     return dlg(id, L0[k], ch, n.svc === 'clinic' ? '持有靈石：' + stones() : undefined);
@@ -316,14 +317,16 @@
   function initInter() {
     const F = XX.playerFx; if (!F || !F.addInteractable || INT.board) return;
     const add = (k, p, o) => { INT[k] = Object.assign({ id: 'qzc_' + k, x: p.x, y: null, z: p.z, r: 2.8, prio: .8 }, o); F.addInteractable(INT[k]); };
-    for (const id in NPC) add(id, pos(id), { label: () => '交談・' + NPC[id].name, onInteract: () => talkTo(id) });
+    for (const id in NPC) if (!NPC[id].inn) add(id, pos(id), { label: () => '交談・' + NPC[id].name, onInteract: () => talkTo(id) });
     add('board', pos('board'), { r: 3, label: () => '查看・' + BOARD.name, onInteract: () => talkTo('board') });
-    for (const id in SPOT) { const p = pos(id); if (p) add('at_' + id, p, { r: 3.4, prio: 1.2, off: true, label: () => '查看・' + SPOT[id].name, onInteract: () => look(id) }); }
+    for (const id in SPOT) { const p = SPOT[id].inn ? null : pos(id); if (p) add('at_' + id, p, { r: 3.4, prio: 1.2, off: true, label: () => '查看・' + SPOT[id].name, onInteract: () => look(id) }); }
     const dq = QUESTS.find(q => q.steps.some(s => s.k === 'duel')), ds = dq.steps.find(s => s.k === 'duel'), dp = offRegion(ds);
     if (dp) add('foe', dp, { r: 3.6, prio: 1.2, off: true, label: () => '攔下・' + ds.foe.name, onInteract: startDuel });
     // people of the 青溪坊市 who take part in a city quest
     for (const q of QUESTS) for (const s of q.steps) { const m = s.k === 'talk' && !NPC[s.npc] && QZ.people[s.npc]; if (!m || m.qzc) continue; const d0 = m.dlg; m.qzc = 1; m.dlg = () => { const k = active().find(i => { const t = stepOf(i); return t && t.k === 'talk' && t.npc === s.npc; }); return k ? Object.assign(stepDlg(s.npc, k), { choices: [stepDlg(s.npc, k).choices[0], { label: '先談別的', act: d0 }] }) : d0(); }; }
   }
+  // 晚上到孫羊正店坐一會兒的人，這段時間不在原來的地方（有事找他的時候不去）
+  const out = id => { const I = window.XX.inn; return !!(I && I.visitor && I.visitor() === id); };
   // ！ can take　？ can hand in
   function markOf(id) {
     for (const q of active()) { const s = stepOf(q); if (s && s.k === 'talk' && s.npc === id) return '？'; }
@@ -338,7 +341,7 @@
     if (!box.parentNode) { const hud = document.getElementById('xh'); if (!hud) return; hud.insertBefore(box, hud.firstChild); }
     const M = typeof VP !== 'undefined' ? VP : null, r = show && M ? XX.canvasRect() : null;
     for (const id of TAGIDS) {
-      const p = r && POS[id]; let t = TAG[id], vis = false;
+      const p = r && !out(id) && POS[id]; let t = TAG[id], vis = false;
       if (p) {
         const d = hyp(p.x - P.x, p.z - P.z), mk = MARK[id], far = mk ? 70 : 24;
         if (d < far && Math.abs(P.y - p.y) < 30) {
@@ -358,6 +361,7 @@
     }
   }
   const TAGIDS = Object.keys(NPC).concat('board'), MARK = {};
+  XX.on('interiorEnter', () => { here = false; tags(false); });      // 進了屋子這裡就不再每幀更新，名牌先收掉
   let tT = 0, here = false;
   XX.reg('tick', function qzCityTick(dt) {
     if (XX.state !== 'play') { if (here) tags(false); here = false; return; }
@@ -365,7 +369,7 @@
       tT = .4; mkDirty = false;
       try {
         initInter(); here = QM.inPlain(P.x, P.z) && P.y < QM.cloudY;
-        for (const id in NPC) { const p = pos(id), near = here && hyp(p.x - P.x, p.z - P.z) < 120; if (near && !FIG[id]) FIG[id] = mkFig(NPC[id], p); else if (!near && FIG[id]) rmFig(id); }
+        for (const id in NPC) { if (NPC[id].inn) continue; const aw = out(id); if (INT[id]) INT[id].off = aw; const p = pos(id), near = !aw && here && hyp(p.x - P.x, p.z - P.z) < 120; if (near && !FIG[id]) FIG[id] = mkFig(NPC[id], p); else if (!near && FIG[id]) rmFig(id); }
         for (const id of TAGIDS) MARK[id] = markOf(id);
         for (const id in SPOT) if (INT['at_' + id]) INT['at_' + id].off = !lookFor(id);
         showFoe(here); if (INT.foe) INT.foe.off = !duelQ() || !!DU;
@@ -422,7 +426,9 @@
 
   XX.qzCity = {
     npcs: NPC, quests: QI, spots: SPOT, state: Z, pos, available: () => available().map(q => q.id), active, line: lineOf, target: targetOf, accept, abandon, advance, talkTo, dialog: talkDlg, look, startDuel,
-    figures: () => Object.keys(FIG),
+    figures: () => Object.keys(FIG), mark: markOf,
+    /** 別的檔案加進來的人、事、可看的地方；進度、獎勵、追蹤都用這裡同一本帳。inn:1 = 人在孫羊正店裡 */
+    add(o) { Object.assign(NPC, o.npcs); Object.assign(SPOT, o.spots); for (const q of o.quests || []) if (!QI[q.id]) { QUESTS.push(q); QI[q.id] = q; } mkDirty = true; },
     debugWinDuel() { if (!DU) return false; for (const e of DU) C.damageEnemy(e, 1e9, {}); return true; }
   };
 })();

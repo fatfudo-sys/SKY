@@ -1,6 +1,7 @@
 // 合併材質：同一個 slot 裡不透明、無表情的部位共用一份頂點緩衝與一支程式，每種材質只是參數表裡的一格（aMat 指明用哪一格）。
 // 各材質自己的 hook 照樣有效：併成「if (iM == 第幾格) { … }」。換色、發光等即時修改仍寫在原本的材質上，繪製時才抄進表裡。
 import * as GX from '../gl/index.js';
+import { lookLite } from './skinlook.js';
 import { VERT, FRAG, G, LIGHT, outlineMaterial, OV_BATCH, OF_BATCH } from './toon.js';
 import { DETAIL } from './detail.js';
 
@@ -56,6 +57,7 @@ function build(pool) {
   ${other ? `a /= s; b /= s; const vec3 Y = vec3(.2126,.7152,.0722); float k = dot(c,Y)/max(dot(b,Y),1e-4); vec3 q = sqrt(a) - sqrt(b);
   return max(a*k + (c - b*k)*exp(-dot(q,q)*22.), 0.);` : 'return c;'}
 }`);
+  s = must(s, '//LITE', lookLite());
   s = must(s, '//FPARS', [...[...pool.decl].map(([k, d]) => (k in G || M[0].userData.head[k] ? '' : `uniform ${d};`)), ...pool.funcs.keys()].join('\n'));
   s = must(s, 'void main(){\n  vec4 tex = vec4(1.);', `void main(){\n  int iM = int(vM.x + .5), iR = iM * ${rows}; vec4 tex = vec4(1.);`);
   const uvA = (T, l) => `texture(${T}, vec3(vUv, max(${l} - 1., 0.)))`;
@@ -74,11 +76,11 @@ function build(pool) {
 /** 整個 slot 的描邊共用一支程式：顏色與粗細查表 */
 function lineMat(mats) {
   const src = mats.map((m) => outlineMaterial(m).uniforms), a = new Float32Array(mats.length * 4), u0 = src[0];
-  const uL = { get value() { src.forEach((u, i) => { const c = u.uC.value; a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = u.uW.value; }); return a; } };
+  const uL = { get value() { src.forEach((u, i) => { const c = u.uC.value; a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = u.uW.value * (u.uMk.value < .99 ? -1 : 1); }); return a; } };
   // 個別材質改過描邊著色器的（arms.js 的 noFlipLine）：同樣的處理只套在那幾格
   const own = mats.map((m, i) => (outlineMaterial(m).vertexShader.includes('determinant') ? i : -1)).filter((i) => i >= 0), pick = own.map((i) => `lk == ${i}`).join(' || '); let vs = OV_BATCH.replace(/LINE_N/g, 32);
   if (own.length) { vs = must(vs, '* lineK.a * aOutline;', '* lineK.a * aOutline; int lk = int(aLine + .5); bool own = ' + pick + ';\n#ifdef GX_SKIN\n if (own) w *= smoothstep(.12, .45, determinant(mat3(mBone)));\n#endif\n'); vs = must(vs, 'mv.z -= ', 'mv.z -= (own && abs(aOutline - .9) < .02 ? .020 : 0.) + '); }
-  return new GX.ShaderMaterial({ name: 'batch__outline', isEffect: false, side: GX.BackSide, vertexShader: vs, fragmentShader: OF_BATCH, uniforms: { uL, uRes: u0.uRes, uLinePx: u0.uLinePx, uMode: u0.uMode, uSun: u0.uSun } });
+  return new GX.ShaderMaterial({ name: 'batch__outline', isEffect: false, side: GX.BackSide, vertexShader: vs, fragmentShader: OF_BATCH, uniforms: { uL, uRes: u0.uRes, uLinePx: u0.uLinePx, uMode: u0.uMode, uSun: u0.uSun, uLkMark: G.uLkMark } });
 }
 
 const cat = (list, n, T, scale = 1) => { const out = new T(list.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of list) { if (scale === 1) out.set(a, o); else for (let i = 0; i < a.length; i++) { const v = a[i] * scale; out[o + i] = v < -32767 ? -32767 : v > 32767 ? 32767 : Math.round(v); } o += a.length; } return new GX.BufferAttribute(out, n, scale !== 1); };
