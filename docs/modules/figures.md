@@ -304,7 +304,7 @@ One program `xrFig2`, built by a **module-local** `programH(hdr, vs, fs, name)` 
   sparkle**) — used for white / pale robes and the named characters' outer layers; `4 metal / gold` (spec 24, .35 +
   env tint from `uZen`); `5 gauze` (silk + screen-door alpha `.55` via `hash12(gl_FragCoord)` as CH does); `6 emissive`
   (flying sword edge, lantern-lit ornaments × `xrLamp`); `7 eye-white / decal-only` (atlas).
-- **Face decal** (`face-decal` flag): the look's layer of the painted faces, premultiplied over the skin (§4.1). Skin ends with `nfLift`:
+- **Face decal** (`face-decal` flag): the look's layer of the painted faces, premultiplied over the skin (§4.1). Skin is lit by `nfSkin` (`npc-face.md`, 膚光), the hero's own skin light; before that it ended with `nfLift`:
   a floor in the shade, a ceiling in the sun.
 - **Pattern detail in the FS from `aU` (no textures)**: hem / cuff bands, the 交領 trim, cloud-scroll band 雲紋 on named
   hems (procedural: `sin`-arc scallops in `trim`), patch squares (`patched`), Miao embroidered band (zig-zag + dots),
