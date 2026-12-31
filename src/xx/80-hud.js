@@ -685,6 +685,13 @@ body.xh-ink #xhTitle .ink{display:block}
   .xh-mi{font-size:19px;padding:8px 30px;text-align:center}.xh-mi.first{font-size:22px}.xh-mi::after{left:8px}
   #xhTitle .q{padding:10px 0 0}#xhTitle .qq{display:flex;gap:22px}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
+/* a phone held upright: the title art takes the room above the menu (about 400 px high), never more */
+@media (max-width:760px) and (min-height:521px){
+  #xhTitle{--tn:clamp(34px,calc((86.5vh - 404px) / 4.9),84px)}
+  #xhTitle .name{font-size:var(--tn)}
+  #xhTitle .sub{left:calc(50% + var(--tn) * .82);top:5vh;font-size:clamp(11px,calc(var(--tn) * .24),20px)}#xhTitle .sub .xh-seal{margin-top:6px;font-size:clamp(16px,calc(var(--tn) * .36),30px)}
+}
+@media (max-width:760px) and (min-height:521px) and (max-height:760px){#xhTitle .sub{display:none}}
 @media (max-height:520px){
   #xhTL{transform:scale(.8)}#xhTR{transform:scale(.72)}${NT} #xhTg{top:6px}
   #xhBanner{top:30%;padding:8px 28px 11px}#xhBanner .tt{font-size:23px}#xhBanner .ss{font-size:11px}
@@ -1675,13 +1682,13 @@ const RSN = [['auto', '自動'], [1.5, '150%'], [1, '100%'], [.85, '85%'], [.7, 
 const isUltra = () => { try { return !!(XX.ultra && XX.ultra()); } catch (e) { return false; } };
 const curRS = () => (SET.rscale == null ? 'auto' : SET.rscale > 1 && !isUltra() ? 1 : SET.rscale);
 function applyRScale(v) { try { if (typeof XX.setRenderScale === 'function') XX.setRenderScale(v === 'auto' || v == null ? null : +v); } catch (e) { XX.logErr('hud.rscale', e); } }
-function setRScale(v) { SET.rscale = v === 'auto' ? null : +v; applyRScale(SET.rscale); saveSet(); updQInfo(); }
+function setRScale(v) { SET.rscale = v === 'auto' ? null : +v; applyRScale(SET.rscale); ownFps(); saveSet(); updQInfo(); }
 // 升頻 (FSR 1.0 spatial upscaling, engine XX.fsr): 關 / 品質 77% / 平衡 67% / 效能 50% of the output resolution; persisted in SET.fsr
 const FSN = [['off', '關'], ['quality', '品質'], ['balanced', '平衡'], ['perf', '效能']], FSL = { quality: '品質', balanced: '平衡', perf: '效能' };
 function curF() { try { const f = XX.fsr; if (f) { if (f.state().bad) return 'off'; return f.get(); } } catch (e) { /* api */ } return FSN.some(function (o) { return o[0] === SET.fsr; }) ? SET.fsr : 'off'; }
 function applyF(v) { try { if (XX.fsr && XX.fsr.set) XX.fsr.set(v || 'off'); } catch (e) { XX.logErr('hud.fsr', e); } }
-function setF(v) { SET.fsr = v === 'off' ? null : v; applyF(v); saveSet(); updQInfo(); }
-function setDynRes(on) { SET.dynRes = !!on; applyDynRes(!!on); saveSet(); updQInfo(); }
+function setF(v) { SET.fsr = v === 'off' ? null : v; applyF(v); ownFps(); saveSet(); updQInfo(); }
+function setDynRes(on) { SET.dynRes = !!on; applyDynRes(!!on); ownFps(); saveSet(); updQInfo(); }
 function applyQ(v) {
   if (v === 'auto') {
     XX.qualityAuto = true;
@@ -1720,9 +1727,10 @@ function mkSeg(parent, items, get, set) {
   const o = { sync() { const c = get(); for (const [b, v] of bs2) b.classList.toggle('on', v === c); } }; segs.push(o); o.sync(); return el;
 }
 function syncSegs() { for (const s of segs) s.sync(); D.body.classList.toggle('xh-ultra', isUltra()); }
-function setQ(v) { try { applyQ(v); SET.quality = v; if (SET.fpsT !== undefined) { delete SET.fpsT; applyFpsT(); } saveSet(); updQInfo(); ultraNote(); } catch (e) { XX.logErr('hud.quality', e); } }
+function setQ(v) { try { applyQ(v); SET.quality = v; ownFps(); saveSet(); updQInfo(); ultraNote(); } catch (e) { XX.logErr('hud.quality', e); } }
 // 一鍵測效能（80-p-perfpick.js）：六個畫面設定一次讀、一次寫。沒有的鍵就是預設值，寫回去時也不留
 const GFK = ['quality', 'fsr', 'rscale', 'gq', 'dynRes', 'fpsT'];
+const ownFps = () => { if (SET.fpsT !== undefined) { delete SET.fpsT; applyFpsT(); } };      // any picture setting changed by hand: back to the usual 60
 function applyFpsT() { try { if (XX.setFrameTarget) XX.setFrameTarget(SET.fpsT || null); } catch (e) { XX.logErr('hud.fpsT', e); } }
 const gfx = {
   keys: GFK,
@@ -1744,7 +1752,7 @@ const GQN = [[null, '跟隨'], ['low', '低'], ['med', '中'], ['high', '高'], 
 const GQR = [['grass', '草地', '草的疏密與看得多遠，連花草、稻田。想更順，物件材質也一起調低'], ['leaf', '樹葉', '葉子的疏密與細緻、遠處的樹、落葉。林子裡選「低」會順一些'], ['water', '水面', '「低」不算倒影，水邊會快一些；「中」倒影較糊；「高」多水紋細節；「極」倒影最清楚'], ['mat', '物件材質', '地面、岩石、房屋的紋理與凹凸。最吃效能與記憶體']];
 let gqFold = null;      // unfolds the rows in the pause panel when one is set; from the player's first own tap on it he decides
 const gqAny = () => { try { return GQ.any(); } catch (e) { return false; } };
-function setGq(g, v) { try { if (g) GQ.set(g, v); else for (const k of GQ.KEYS) GQ.set(k, null); if (GQ.any()) SET.gq = GQ.get(); else delete SET.gq; saveSet(); updQInfo(); } catch (e) { XX.logErr('hud.gq', e); } }
+function setGq(g, v) { try { if (g) GQ.set(g, v); else for (const k of GQ.KEYS) GQ.set(k, null); if (GQ.any()) SET.gq = GQ.get(); else delete SET.gq; ownFps(); saveSet(); updQInfo(); } catch (e) { XX.logErr('hud.gq', e); } }
 function gqRows(parent) {
   for (const [g, n, d] of GQR) { const r = h('div', 'xh-row xh-gq', '<span>' + n + '</span>', parent); r.dataset.gq = g; const s = mkSeg(r, GQN, () => GQ.R[g], v => setGq(g, v)); s.setAttribute('role', 'group'); s.setAttribute('aria-label', n); h('div', 'xh-gqd', d, parent); }
   h('div', 'xh-gqd', TOUCH ? '手機建議選低或中；材質選「極」會自動改用較小的貼圖' : '「極」需要獨立顯示卡，單項選「極」也不會自動降低', parent);
@@ -2700,7 +2708,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { gfx, saveSet, onSync(f) { segs.push({ sync: f }); }, over: { panel, tap: onTap, reg(name, p) { M.panels[name] = p; }, open: openOver, close: closeOver, cur: () => M.over, kai: KAI, saveNow() { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } } }, noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { gfx, saveSet, onSync(f) { segs.push({ sync: f }); }, over: { panel, tap: onTap, reg(name, p) { M.panels[name] = p; }, open: openOver, close: closeOver, cur: () => M.over, kai: KAI, serif: SERIF, saveNow() { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } } }, noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 // 面板裡的按鈕：先收掉面板，再做原本那一塊磚做的事
 XX.hud.stove = stove; XX.hud.atStove = atStove;
 XX.hud.qm = id => { const b = QM_BTNS[id]; if (b) b.click(); };

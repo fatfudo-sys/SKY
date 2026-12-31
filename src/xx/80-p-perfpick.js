@@ -68,6 +68,7 @@ async function raise(q, o, sec) {
   try { await burst(1, () => level(q, o)); while (!R.skip && now() - t0 < sec * 1000) { if (F && F.raise === 'never') { await race(wait(30)); if (now() - t0 > (F.raiseMs || 300)) break; continue; } const b = (await burst(1)).ms; calm = !pending() && Math.abs(b - a) < .25 * Math.max(a, b) ? calm + 1 : 0; a = b; if (calm >= 2) { ok = true; break; } await race(wait(F ? 0 : 60)); } }
   finally { R.skippable = false; } return ok;
 }
+let S0 = null, lost = false;      // S0: the player's own state while a test runs (84-ctxlost.js asks for it)
 function snap() { const a = XX.autoState(); return { q: qName, auto: XX.qualityAuto, rs: a.override, f: XX.fsr.get(), mode: a.want ? 'auto' : a.mode === 'fixed' ? 'fixed' : 'off', rung: a.rung, g: GQ.get(), prof: XX.gpuProf ? XX.gpuProf.on() : false, ink: D.body.classList.contains('xh-ink'), off: !!XX.worldOff }; }
 function back(s) {
   XX.worldOff = s.off; XX.titleStill = false; if (qName !== s.q) XX.setQuality(s.q); XX.qualityAuto = s.auto; for (const g of GQ.KEYS) GQ.set(g, s.g[g] || null); XX.setRenderScale(s.rs); XX.fsr.set(s.f);
@@ -75,15 +76,15 @@ function back(s) {
 }
 const SOFT = () => PM.gpuKind(env().gpu) === 'soft';
 async function run(w) {
-  if (R || XX.state !== 'title' || SOFT()) return null; const F = FK(); R = { w, hid: 0, t0: now(), step: 'prep', log: F ? F.log = [] : null, resized: 0, block: 60, minMs: 0, now: {} }; arm(); const S0 = snap(), e = env(), dev = PM.classify(e), my = R;
-  const onHide = () => { if (D.hidden) { R.hid++; R.hidT = now(); } else if (R.hidT && now() - R.hidT > 30000) R.no('hidden'); }, onLost = () => R.no('lost'), onSize = () => { clearTimeout(R.szT); R.szT = setTimeout(() => { if (R === my) R.no('resize'); }, 60); };
+  if (R || XX.state !== 'title' || SOFT()) return null; const F = FK(); R = { w, hid: 0, t0: now(), step: 'prep', log: F ? F.log = [] : null, resized: 0, block: 60, minMs: 0, now: {} }; arm(); S0 = snap(); const e = env(), dev = PM.classify(e), my = R;
+  const onHide = () => { if (D.hidden) { R.hid++; R.hidT = now(); } else if (R.hidT && now() - R.hidT > 30000) R.no('hidden'); }, onLost = () => { lost = true; R.no('lost'); }, onSize = () => { R.szN = (R.szN || 0) + 1; clearTimeout(R.szT); if (!R.calm) R.szT = setTimeout(() => { if (R === my) R.no('resize'); }, 60); };
   D.addEventListener('visibilitychange', onHide); gl.canvas.addEventListener('webglcontextlost', onLost); addEventListener('resize', onSize); ls.set(RUNKEY, String(Date.now())); let out = null, why = '';
   paintRun(); const tick = setInterval(paintRun, 250);
   try {
     if (XX.gpuProf) XX.gpuProf.set(false); D.body.classList.remove('xh-ink');
-    for (;;) try { out = await steps(dev, e); break; } catch (x) { if (x !== 'resize' || ++R.resized > 2) throw x; arm(); if (R.log) R.log.push('restart'); await race(wait(300)); }
+    for (;;) try { out = await steps(dev, e); break; } catch (x) { if (x !== 'resize' || ++R.resized > 2) throw x; arm(); if (R.log) R.log.push('restart'); R.calm = true; let n, c = 0; do { n = R.szN; await race(wait(300)); if (++c > 20) throw 'resize'; } while (n !== R.szN); R.calm = false; }      /* a turned phone moves its address bar a little later: wait until it is quiet */
   } catch (x) { why = typeof x === 'string' ? x : 'error'; if (why === 'error') XX.logErr('perfPick', x); }
-  finally { clearInterval(tick); D.removeEventListener('visibilitychange', onHide); gl.canvas.removeEventListener('webglcontextlost', onLost); removeEventListener('resize', onSize); clearTimeout(R.szT); R = null; if (why !== 'lost') { ls.del(RUNKEY); try { back(S0); } catch (x) { XX.logErr('perfPick.back', x); } } }
+  finally { clearInterval(tick); D.removeEventListener('visibilitychange', onHide); gl.canvas.removeEventListener('webglcontextlost', onLost); removeEventListener('resize', onSize); clearTimeout(R.szT); R = null; if (why !== 'lost') { ls.del(RUNKEY); try { back(S0); } catch (x) { XX.logErr('perfPick.back', x); } } S0 = null; }
   if (out) { mem = out; ls.set(KEY, JSON.stringify(out)); T.w = w; T.r = out; T.dev = dev; T.kind = 'test'; T.hand = null; T.tried = true; go('card'); }
   else if (why !== 'cancel' && why !== 'lost') { T.note = why === 'hidden' ? '離開太久，測試先停了，設定沒有改動。' : why === 'clock' ? '這個瀏覽器的隱私模式把時鐘調粗了，量不準。可以用估計值。' : why === 'resize' ? '視窗大小一直在變，測試先停了，設定沒有改動。' : '測試沒有完成，設定沒有改動。'; T.guess = true; go('start'); }
   else if (T.v === 'run') go('start');
@@ -100,7 +101,7 @@ async function steps(dev, e) {
     step('big'); const b = await measure(() => level(q, { r: rs }), 12); step('again'); const s2 = await measure(() => level(q, half), 12); if (s2.ms > s.ms * 1.15) { r.hot = true; b.ms *= s2.ms / s.ms; s.ms = s2.ms; } return [s, b];
   };
   const fit = async q => { [A, B] = await pair(q); r.q = q; r.m = PM.fit(q, A, B); r.B = +r.m.B.toFixed(3);      /* B: the plain speed of the chip; m may be made slower by the check below */ r.m.js = +(F && F.ms ? js0 : Math.min(js0 || 1e9, A.js ? A.js * 1.6 : 1e9)).toFixed(2); if (r.m.js > 1e6) r.m.js = 0; r.raw = [A, B].map(o => ({ ms: +o.ms.toFixed(3), px: +o.px.toFixed(3) })); };
-  await fit(q); if (r.hopeless) { r.k = 'L0'; r.only = 'L'; return r; }
+  await fit(q); if (r.hopeless) { r.only = 'L'; r.k = choose(R.w, r, dev).k; return r; }
   let c = choose(R.w, r, dev);
   if (base === 'low' && c.k[0] !== 'L') { if (await raise('med', half, 25)) { q = 'med'; await fit(q); if (r.hopeless) { r.hopeless = false; r.only = 'L'; } } else { r.only = 'L'; r.late = true; } c = choose(R.w, r, dev); }
   // the chosen settings themselves
@@ -108,7 +109,7 @@ async function steps(dev, e) {
     let p = PM.preset(c.k, dev.caps); if (p.q !== q || p.g) { if (!await raise(p.q, p, p.q === 'high' ? 15 : 10)) { r.late = true; r.only = p.q === 'high' ? 'ML' : 'L'; q = ''; if (i < 2 || p.q !== 'low') { c = choose(R.w, r, dev); p = PM.preset(c.k, dev.caps); if (p.q === 'high') break; await burst(1, () => level(p.q, p)); } } q = p.q; }
     step('check'); await burst(1, () => level(p.q, p)); if (p.f !== 'off' && XX.fsr.state().bad) { r.nofsr = true; c = choose(R.w, r, dev); continue; } const v = await measure(null, 12);
     const x = Math.max(1, Math.min(4, v.ms / c.ms)), slow = v.ms * PM.HEAVY > c.lim * 1.1; r.m.A *= x; r.m.B *= x; r.ver = { k: c.k, ms: v.ms }; r.k = c.k;
-    if (!slow || c.k === 'L0' || i === 2) break; let n = choose(R.w, r, dev); if (n.k === c.k) break; c = n;
+    if (!slow || i === 2) break; let n = choose(R.w, r, dev); if (n.k === c.k) break; c = n;
   }
   r.m.A = +r.m.A.toFixed(3); r.m.B = +r.m.B.toFixed(3); return r;
 }
@@ -116,9 +117,9 @@ async function steps(dev, e) {
 function guess(w) { const dev = PM.classify(env()), p = PM.byId[dev.id]; T.r = { guess: true, m: { A: p.B * .35, B: p.B, js: 0 }, hz: 60 }; T.dev = dev; T.w = w; T.kind = 'guess'; T.hand = null; go('card'); }
 
 // ---------------------------------------------------------------- settings: apply, undo, what is in use
-function plan() {      // what the card on the screen would set
-  const caps = capsOf(T.dev, T.r && !T.r.guess ? T.r : null); if (T.hand) { const c = PM.profile(T.hand, T.w, caps), r = measured(); let fps = null; if (r) { const x = PM.cost(PM.preset(c.k, caps), r.m, view()); fps = PM.frames(x.ms, r.m.js, r.hz); } return { k: c.k, fpsT: Math.min(c.fpsT, r ? r.hz : c.fpsT), fps, name: PM.byId[T.hand].n, sure: false }; }
-  let c = choose(T.w, T.r, T.dev); const v = T.r.ver; if (v && T.r.w === T.w && v.k !== c.k) { const x = PM.cost(PM.preset(v.k, caps), T.r.m, view()); c = { ...c, k: v.k, ms: x.ms }; } const sure = !!v && v.k === c.k; return { k: c.k, fpsT: c.fpsT, fps: sure ? PM.frames(v.ms, T.r.m.js, T.r.hz) : c.fps, name: PM.nameOf(T.dev, T.r.guess ? 0 : T.r.B), sure, cpu: c.cpu };
+function plan(w = T.w) {      // what the card on the screen would set
+  const caps = capsOf(T.dev, T.r && !T.r.guess ? T.r : null); if (T.hand) { const c = PM.profile(T.hand, w, caps), r = measured(); let fps = null; if (r) { const x = PM.cost(PM.preset(c.k, caps), r.m, view()); fps = PM.frames(x.ms, r.m.js, r.hz); } return { k: c.k, fpsT: r ? PM.target(c.fpsT, r.hz, view().touch) : c.fpsT, ms: c.ms, fps, name: PM.byId[T.hand].n, sure: false }; }
+  let c = choose(w, T.r, T.dev); const v = T.r.ver; if (v && T.r.w === w && v.k !== c.k) { const x = PM.cost(PM.preset(v.k, caps), T.r.m, view()); c = { ...c, k: v.k, ms: x.ms }; } const sure = !!v && v.k === c.k; return { k: c.k, ms: c.ms, fpsT: c.fpsT, fps: sure ? PM.frames(v.ms, T.r.m.js, T.r.hz) : c.fps, name: PM.nameOf(T.dev, T.r.guess ? 0 : T.r.B), sure, cpu: c.cpu };
 }
 const valuesOf = p => PM.values(p.k, T.dev.caps, p.fpsT);
 const ours = () => { const p = SET.perf; return !!(p && p.set && PM.same(GFX.get(), p.set)); };      // still exactly what the test or a hand-picked profile wrote
@@ -126,7 +127,11 @@ function apply() {
   const p = plan(), v = valuesOf(p), old = SET.perf, prev = old && old.prev && ours() ? old.prev : GFX.get(); SET.perf = { v: 1, preset: p.k, weight: T.w, profile: p.name, by: T.hand ? 'hand' : T.kind, at: Date.now(), set: v, prev }; GFX.put(v);
   close(); toast('已套用：' + PM.weights[T.w] + '・' + PM.presets[p.k].n, true); syncRows(); return v;
 }
-function undo() { const p = SET.perf; if (!p || !p.prev) return false; delete SET.perf; GFX.put(p.prev); syncRows(); toast('已還原成測試前的設定'); if (T.v === 'prof' && HUD.over.cur() === 'perf') go('prof'); return true; }
+// force: the player has seen what goes away. Settings changed by hand after 套用 are never thrown away without asking
+function undo(force) {
+  const p = SET.perf; if (!p || !p.prev) return false; if (!ours() && force !== true) { if (XX.state === 'title' || XX.state === 'paused') { T.dev = T.dev || PM.classify(env()); go('undo'); } return false; }
+  delete SET.perf; GFX.put(p.prev); syncRows(); toast('已還原成測試前的設定'); if ((T.v === 'prof' || T.v === 'undo') && HUD.over.cur() === 'perf') go('prof'); return true;
+}
 let tel = null;
 function toast(t, un) {
   if (tel) tel.remove(); const e = tel = D.createElement('div'); e.className = 'xh-toast xh-paper xh-un pp-toast'; e.setAttribute('role', 'status'); e.textContent = t; if (un) { const b = D.createElement('button'); b.type = 'button'; b.className = 'xh-btn'; b.textContent = '還原'; HUD.over.tap(b, () => { e.remove(); undo(); }, 'perfUndo'); e.appendChild(b); }
@@ -134,12 +139,12 @@ function toast(t, un) {
 }
 function changes(v) {      // [name, from, to, set by the player]
   const o = GFX.get(), L = [], q = x => QL[x] || '預設（' + QL[qName] + '）', add = (n, a, b, own) => { if (a !== b) L.push([n, a, b, own]); };
-  add('畫質', o.quality ? q(o.quality) : qName === v.quality ? q(qName) : q(null), q(v.quality), o.quality === 'ultra'); add('升頻', FL[o.fsr || 'off'], FL[v.fsr || 'off']); const rs = x => x == null ? '自動' : Math.round(x * 100) + '%'; add('算繪解析度', rs(o.rscale), rs(v.rscale), o.rscale != null && !ours());
-  const g = x => { const k = GQ.KEYS.filter(k => x && x[k]); return k.length ? k.map(k => GL[k] + QL[x[k]]).join('、') : '跟隨畫質'; }; add('畫質細項', g(o.gq), g(v.gq), !!o.gq && !ours()); add('動態解析度', o.dynRes === false ? '關' : '開', '開', o.dynRes === false); const f = x => x ? x + ' 幀' : '60 幀'; add('目標幀率', f(o.fpsT), f(v.fpsT)); return L;
+  add('畫質', o.quality ? q(o.quality) : v.quality && qName === v.quality ? q(qName) : v.quality ? q(null) : '預設', v.quality ? q(v.quality) : '預設', o.quality === 'ultra'); add('升頻', FL[o.fsr || 'off'], FL[v.fsr || 'off']); const rs = x => x == null ? '自動' : Math.round(x * 100) + '%'; add('算繪解析度', rs(o.rscale), rs(v.rscale), o.rscale != null && !ours());
+  const g = x => { const k = GQ.KEYS.filter(k => x && x[k]); return k.length ? k.map(k => GL[k] + QL[x[k]]).join('、') : '跟隨畫質'; }; add('畫質細項', g(o.gq), g(v.gq), !!o.gq && !ours()); add('動態解析度', o.dynRes === false ? '關' : '開', v.dynRes === false ? '關' : '開', o.dynRes === false && !ours()); const f = x => x ? x + ' 幀' : '60 幀'; add('目標幀率', f(o.fpsT), f(v.fpsT)); return L;
 }
 
-// ---------------------------------------------------------------- panels: one panel, four pages (start, run, card, prof)
-const T = { v: '', w: 'bal', r: null, dev: null, hand: null, kind: 'test', note: '', guess: false, tab: 'me', pick: '' };
+// ---------------------------------------------------------------- panels: one panel, five pages (start, run, card, prof, undo)
+const T = { v: '', lost: false, w: 'bal', r: null, dev: null, hand: null, kind: 'test', note: '', guess: false, tab: 'me', pick: '' };
 const css = D.createElement('style'); css.textContent = `
 #xhPerf{width:min(600px,94vw);padding-bottom:18px;color:var(--ink)}#xhPerf .pb{padding:12px 28px 4px;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;font-size:14.5px;line-height:1.6}#xhPerf .pb p{margin:0}
 #xhPerf .xh-ph .ttl{letter-spacing:.2em}
@@ -155,11 +160,12 @@ const css = D.createElement('style'); css.textContent = `
 .pp-tag{display:inline-block;padding:1px 7px;font:600 12px/1.5 inherit;font-family:inherit;color:#fff3da;background:#4a4036;border-radius:2px;vertical-align:.12em;letter-spacing:.04em}
 .pp-tabs{display:flex;border-bottom:1px solid rgba(90,70,40,.35)}.pp-tabs button{min-height:44px;padding:0 20px;font:600 15px/1 inherit;font-family:inherit;color:var(--ink2);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer}.pp-tabs button.on{color:var(--cin);border-color:var(--cin)}
 .pp-g{display:grid;grid-template-columns:44px 1fr;gap:8px 10px;align-items:start}.pp-g>b{font:900 16px/40px ${HUD.over.kai}}.pp-g>div{display:flex;flex-wrap:wrap;gap:7px}.pp-g button{min-height:40px;padding:0 13px;font:600 14px/1 inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.3);border:1px solid rgba(60,45,25,.45);border-radius:2px;cursor:pointer}.pp-g button:hover{background:rgba(255,255,255,.65)}.pp-g button.on{border-color:var(--cin);color:var(--cin);box-shadow:inset 0 0 0 1px var(--cin)}
-.pp-ln{display:grid;grid-template-columns:52px 1fr auto;gap:4px 12px;align-items:center}.pp-ln>b{font:900 17px/1 ${HUD.over.kai}}.pp-ln .xh-btn{min-height:40px;padding:4px 16px;letter-spacing:.1em;text-indent:.1em}
+.pp-ln{margin:0 0 4px;padding:4px 0 4px 12px;border-left:3px solid var(--cin);display:grid;grid-template-columns:52px 1fr auto;gap:4px 12px;align-items:center}.pp-ln>b{font:900 17px/1 ${HUD.over.kai}}.pp-ln .xh-btn{min-height:40px;padding:4px 16px;letter-spacing:.1em;text-indent:.1em}
 .pp-toast{pointer-events:auto!important;display:flex;align-items:center;gap:14px}.pp-toast .xh-btn{min-height:44px;padding:4px 16px;letter-spacing:.1em;text-indent:.1em;background:rgba(255,255,255,.5)}
-#xhTitle .q0{letter-spacing:.3em}#xhTitle .q0 .xh-gqb{letter-spacing:.08em;max-width:min(250px,46vw);overflow:hidden;text-overflow:ellipsis}#xhTitle .q0 .pp-p{background:rgba(250,244,230,.88)}#xhTitle .q0 .pp-p:hover{background:#fffaf0}#xhTitle .q0 .pp-go{color:#fff3da;background:linear-gradient(180deg,#c24634,#a02f22);border-color:#7a2217;padding:0 14px}#xhTitle .q0 .pp-go:hover{background:#b8402f}
+.pp-b{min-height:30px;padding:0 9px;font:600 13px/1 ${HUD.over.serif};letter-spacing:.08em;white-space:nowrap;color:var(--ink2);background:rgba(255,255,255,.25);border:1px solid rgba(60,45,25,.55);border-radius:2px;cursor:pointer}.pp-b:hover{background:rgba(38,34,30,.12)}.pp-b.on{color:var(--cin);border-color:var(--cin)}
+#xhTitle .q0{letter-spacing:.3em}#xhTitle .q0 .pp-b{letter-spacing:.08em;max-width:min(250px,46vw);overflow:hidden;text-overflow:ellipsis}#xhTitle .q0 .pp-p{background:rgba(250,244,230,.88)}#xhTitle .q0 .pp-p:hover{background:#fffaf0}#xhTitle .q0 .pp-go{color:#fff3da;background:linear-gradient(180deg,#c24634,#a02f22);border-color:#7a2217;padding:0 14px}#xhTitle .q0 .pp-go:hover{background:#b8402f}
 #xhTitle .pp-h{margin:6px 0 0 34px;padding:2px 9px;font-size:12.5px;line-height:1.5;color:var(--ink);background:rgba(250,244,230,.82);border-radius:2px}
-body.touch #xhTitle .q0 .xh-gqb,body.touch .pp-g button,body.touch .pp-ln .xh-btn,body.touch #xhPerf .pf .xh-btn{min-height:44px}
+body.touch #xhTitle .q0 .pp-b,body.touch .pp-g button,body.touch .pp-ln .xh-btn,body.touch #xhPerf .pf .xh-btn{min-height:44px}
 @media (min-width:2000px) and (min-height:1100px){#xhPerf{zoom:1.2}}
 @media (pointer:coarse) and (min-width:700px) and (min-height:700px){#xhPerf{width:min(640px,94vw)}#xhPerf .pf .xh-btn{min-height:48px}}
 @media (max-width:760px){#xhTitle .pp-h{margin-left:0;text-align:center}}
@@ -181,16 +187,24 @@ function paintRun() {
 }
 function render_() {
   const v = T.v;
-  if (v === 'start') { put('一鍵測效能', (T.note ? '<div class="nt" role="status">' + esc(T.note) + '</div>' : '') + '<p>選一個重點，按下去就會自動調好，約十秒。</p>' + weights() + '<p class="dim">按「套用」之前不會改你的設定；套用後也能還原。</p>', (SOFT() ? '' : btn('go', '開始測試', 'pri')) + (T.guess ? btn('guess', '用估計值', SOFT() ? 'pri' : '') : '') + btn('prof', '效能設定檔')); return; }
+  if (v === 'start') { put('一鍵測效能', (T.note ? '<div class="nt" role="status">' + esc(T.note) + '</div>' : '') + '<p>選一個重點，按下去就會自動調好。約十秒；第一次玩或較慢的機器，可能要一分鐘。</p>' + weights() + '<p class="dim">按「套用」之前不會改你的設定；套用後也能還原。</p>', (SOFT() ? '' : btn('go', T.lost ? '再試一次' : '開始測試', T.lost ? '' : 'pri')) + (T.guess ? btn('guess', '用估計值', SOFT() || T.lost ? 'pri' : '') : '') + btn('prof', '效能設定檔')); return; }
   if (v === 'run') { put('一鍵測效能', '<div class="pp-run"><div class="st" role="status"></div><div class="br"><i></i></div><div class="dim"><span class="sc"></span>　畫面閃動是正常的，請先不要切換視窗</div></div>', btn('stop', '取消') + btn('skip', '略過較高畫質')); paintRun(); return; }
+  if (v === 'undo') {
+    const L = changes(SET.perf && SET.perf.prev || {}); put('還原', '<div class="nt">套用之後，你自己又調過設定。還原會連這些一起換回測試前的樣子：</div>' + (L.length ? '<table class="pp-t">' + L.map(c => '<tr><td>' + c[0] + '</td><td><s>' + c[1] + '</s> → <b>' + c[2] + '</b></td></tr>').join('') + '</table>' : '<p>和現在的設定一樣。</p>'), btn('no', '保留現在的', 'pri') + btn('undo2', '仍要還原')); return;
+  }
   if (v === 'card') return card(); if (v === 'prof') return prof();
+}
+// weights that lead to the same picture say so, or the player thinks the buttons do nothing
+function twins(p) {
+  const L = Object.keys(PM.weights).filter(w => plan(w).k === p.k); if (L.length < 2) return ''; const f = L.includes('fast');
+  return '<p class="dim pp-same">' + L.map(w => '「' + PM.weights[w] + '」').join('和') + '在這台是同一組畫面' + (f ? p.ms * PM.HEAVY > PM.ROOM ? '，沒有更省的了。' : '，已經夠順。' : '，已是適合的最好一組。') + '</p>';
 }
 function card() {
   const p = plan(), v = valuesOf(p), L = changes(v), P = PM.presets[p.k], r = T.r, ul = SET.quality === 'ultra', N = []; T.shown = p;
   if (ul) N.push('你選了「極」，它不會自動降低。要保留就按「維持極」。'); if (r && !T.hand) { if (r.guess) N.push('沒有實測，這是依裝置估計的。'); if (r.hot) N.push('測到後來變慢了，裝置可能在發熱，已照較慢的算。'); if (r.slow30) N.push('手機可能開著省電模式，現在最多 30 幀。關掉省電再測會更準。'); if (r.late) N.push('較高的畫質還沒準備好，這次沒有試。'); if (p.cpu) N.push('這台卡在處理器，畫質再低也不會更快。'); if (r.nofsr) N.push('這台不能用升頻，已避開。'); }
   if (T.hand && !p.fps) N.push('這台還沒測過，不知道會有幾幀。');
   const f = p.fps, tag = !T.hand && !(r && r.guess) && !p.sure ? ' <span class="pp-tag">推算</span>' : '';
-  put(T.hand ? '套用設定檔' : '測試結果', N.map(t => '<div class="nt">' + t + '</div>').join('') + weights(true) + '<div class="pp-c"><div class="l">' + (f ? '<div class="pp-f"><span>約</span><b>' + five(f.easy) + '</b><span>幀</span>' + tag + '</div><p>青州城與夜戰約 ' + five(f.heavy) + ' 幀</p>' : '') + '<div class="pp-k">' + P.n + '</div><p class="dim">' + esc(p.name) + (T.dev.gpu && !T.hand ? '<br>' + esc(T.dev.gpu) : '') + '</p></div><div class="r">' +
+  put(T.hand ? '套用設定檔' : '測試結果', N.map(t => '<div class="nt">' + t + '</div>').join('') + weights(true) + twins(p) + '<div class="pp-c"><div class="l">' + (f ? '<div class="pp-f"><span>約</span><b>' + five(f.easy) + '</b><span>幀</span>' + tag + '</div><p>青州城與夜戰約 ' + five(f.heavy) + ' 幀</p>' : '') + '<div class="pp-k">' + P.n + '</div><p class="dim">' + esc(p.name) + (T.dev.gpu && !T.hand ? '<br>' + esc(T.dev.gpu) : '') + '</p></div><div class="r">' +
     (L.length ? '<table class="pp-t">' + L.map(c => '<tr><td>' + c[0] + '</td><td><s>' + c[1] + '</s> → <b>' + c[2] + '</b>' + (c[3] ? '<em>你自己調過的</em>' : '') + '</td></tr>').join('') + '</table>' : '<p>和現在的設定一樣，不用改。</p>') + '</div></div>',
     ul ? btn('keep', '維持極', 'pri') + btn('apply', '改用這組') : btn('apply', L.length ? '套用' : '就用這組', 'pri') + btn('no', '不用了'));
 }
@@ -200,19 +214,20 @@ function prof() {
   if (T.tab === 'me') {
     const row = (a, x) => '<tr><td>' + a + '</td><td>' + x + '</td></tr>', pe = SET.perf, st = !pe ? '還沒用過測試或設定檔' : !ours() ? '套用後你自己又調過' : (pe.by === 'hand' ? '手動選的設定檔' : pe.by === 'guess' ? '依裝置估計' : '由測試設定') + '（' + PM.weights[pe.weight] + '・' + esc(pe.profile) + '）', o = GFX.get(); let sz = ''; try { sz = rndW() + '×' + rndH(); } catch (x) { /* engine */ }
     b = '<div class="pp-k">' + esc(PM.nameOf(dev, r && r.B)) + '</div><table class="pp-t">' + row('顯示卡', dev.gpu ? esc(dev.gpu) : '瀏覽器沒有說明') + row('螢幕', dev.px[0] + '×' + dev.px[1] + (r ? '・每秒更新 ' + r.hz + ' 次' : '')) + (dev.mem ? row('記憶體', dev.mem >= 8 ? '8 GB 以上' : dev.mem + ' GB') : '') +
-      row('測試結果', r ? '每秒可畫約 ' + Math.max(1, Math.round(1000 / r.B)) + ' 百萬點，程式 ' + (r.m.js || 0).toFixed(1) + ' 毫秒' + (r.hot ? '，會發熱' : '') + '（' + day(r.at) + '）' : '還沒測過') + row('現在的設定', '畫質 ' + (QL[o.quality] || QL[qName]) + '・升頻 ' + FL[o.fsr || 'off'] + (GQ.any() ? '・細項自訂' : '') + '<br>實際算繪 ' + sz) + row('來源', st) + '</table>' +
+      row('測試結果', r ? '每秒可畫約 ' + Math.max(1, Math.round(1000 / r.B)) + ' 百萬點，程式 ' + (r.m.js || 0).toFixed(1) + ' 毫秒' + (r.hot ? '，會發熱' : '') + '（' + day(r.at) + '）' : '還沒測過') + row('現在的設定', '畫質 ' + (QL[o.quality] || QL[qName]) + '・升頻 ' + FL[o.fsr || 'off'] + (GQ.any() ? '・細項自訂' : '') + '<br>實際算繪 ' + sz + '・目標 ' + (o.fpsT || 60) + ' 幀') + row('來源', st) + '</table>' +
       (dev.kind === 'pc' && dev.gpuKind === 'integrated' && /Win/.test(e.platform) ? '<p class="dim">這台若另有獨立顯示卡：Windows 設定 → 顯示器 → 圖形 → 瀏覽器 → 高效能，再重新測試。</p>' : '');
   } else {
-    const gs = [...new Set(PM.profiles.map(p => p.g))], id = PM.profileOf(dev, r && r.B); if (!PM.byId[T.pick]) T.pick = id;
-    b = '<p class="dim">自動認錯了，或想試別台的設定，可以自己選。有獨立顯示卡的筆電請看「桌機」。</p><div class="pp-g">' + gs.map(g => '<b>' + g + '</b><div>' + PM.profiles.filter(p => p.g === g).map(p => '<button type="button" data-p="pick" data-id="' + p.id + '" class="' + (p.id === T.pick ? 'on' : '') + '">' + p.n + (p.id === id ? '（像這台）' : '') + '</button>').join('') + '</div>').join('') + '</div><div class="xh-hr"></div>' +
-      '<div class="pp-ln">' + Object.keys(PM.weights).map(w => { const c = PM.profile(T.pick, w, capsOf(dev, null)); return '<b>' + PM.weights[w] + '</b><span>' + PM.presets[c.k].n + '</span>' + '<button type="button" class="xh-btn" data-p="hand" data-w="' + w + '" aria-label="看' + PM.weights[w] + '的設定">選這個</button>'; }).join('') + '</div>' + (['X1', 'X2'].includes(PM.profile(T.pick, 'pic').k) && !dev.caps.ok('X2') ? '<p class="dim">極細節需要獨立顯示卡，這台已改用較省的一組。</p>' : '');
+    const id = PM.profileOf(dev, r && r.B), mine = PM.byId[id].g, gs = [...new Set(PM.profiles.map(p => p.g))].sort((a, b) => (b === mine) - (a === mine)); if (!PM.byId[T.pick]) T.pick = id;      // this device's group first, the three choices right under the picked profile
+    const line = '<div class="pp-ln">' + Object.keys(PM.weights).map(w => { const c = PM.profile(T.pick, w, capsOf(dev, null)); return '<b>' + PM.weights[w] + '</b><span>' + PM.presets[c.k].n + '</span>' + '<button type="button" class="xh-btn" data-p="hand" data-w="' + w + '" aria-label="看' + PM.weights[w] + '的設定">選這個</button>'; }).join('') + '</div>' + (['X1', 'X2'].includes(PM.profile(T.pick, 'pic').k) && !dev.caps.ok('X2') ? '<p class="dim">極細節需要獨立顯示卡，這台已改用較省的一組。</p>' : '');
+    b = gs.map(g => '<div class="pp-g"><b>' + g + '</b><div>' + PM.profiles.filter(p => p.g === g).map(p => '<button type="button" data-p="pick" data-id="' + p.id + '" class="' + (p.id === T.pick ? 'on' : '') + '">' + p.n + (p.id === id ? '（像這台）' : '') + '</button>').join('') + '</div></div>' + (PM.byId[T.pick].g === g ? line : '')).join('') +
+      '<p class="dim">自動認錯了，或想試別台的設定，可以自己選。有獨立顯示卡的筆電請看「桌機」。</p>';
   }
-  put('效能設定檔', tabs + b, btn('test', r ? '重新測試' : '開始測試', T.tab === 'me' ? 'pri' : '') + (SET.perf && SET.perf.prev ? btn('undo', '還原') : ''));
+  put('效能設定檔', tabs + b, btn('test', r ? '重新測試' : '開始測試', T.tab === 'me' ? 'pri' : '') + (SET.perf && SET.perf.prev ? btn('undo', ours() ? '還原' : '還原…') : ''));
 }
 el.addEventListener('click', XX.safe(e => {
   const b = e.target.closest ? e.target.closest('[data-p]') : null; if (!b) return; const a = b.dataset.p;
-  if (a === 'w') { T.w = b.dataset.w; render_(); } else if (a === 'go') { T.note = ''; T.guess = false; const w = T.w; T.v = 'run'; render_(); run(w); } else if (a === 'guess') { T.note = ''; guess(T.w); } else if (a === 'stop') cancel(); else if (a === 'skip') { if (R) R.skip = true; }
-  else if (a === 'apply') apply(); else if (a === 'keep' || a === 'no') close(); else if (a === 'prof') { T.note = ''; go('prof'); } else if (a === 'tab') { T.tab = b.dataset.t; render_(); } else if (a === 'pick') { T.pick = b.dataset.id; render_(); pb.scrollTop = pb.scrollHeight;      /* a short window: the three choices come into view */ } else if (a === 'hand') { T.hand = T.pick; T.w = b.dataset.w; T.r = null; T.kind = 'hand'; go('card'); } else if (a === 'undo') undo(); else if (a === 'test') retest();
+  if (a === 'w') { T.w = b.dataset.w; render_(); } else if (a === 'go') { T.note = ''; T.guess = T.lost = false; const w = T.w; T.v = 'run'; render_(); run(w); } else if (a === 'guess') { T.note = ''; T.lost = false; guess(T.w); } else if (a === 'stop') cancel(); else if (a === 'skip') { if (R) R.skip = true; }
+  else if (a === 'apply') apply(); else if (a === 'keep' || a === 'no') close(); else if (a === 'prof') { T.note = ''; T.lost = false; go('prof'); } else if (a === 'tab') { T.tab = b.dataset.t; render_(); } else if (a === 'pick') { T.pick = b.dataset.id; const y = pb.scrollTop; render_(); pb.scrollTop = y; $('.pp-ln').scrollIntoView({ block: 'nearest' }); } else if (a === 'hand') { T.hand = T.pick; T.w = b.dataset.w; T.r = null; T.kind = 'hand'; go('card'); } else if (a === 'undo') undo(); else if (a === 'undo2') undo(true); else if (a === 'test') retest();
 }, 'perfPick.tap'));
 // the test always runs in the title view of a fresh page: the player may stand anywhere, and moving him is not worth the risk
 function retest() {
@@ -221,13 +236,13 @@ function retest() {
 }
 
 // ---------------------------------------------------------------- the rows: title screen and pause menu
-const tEl = D.getElementById('xhTitle'), row = D.createElement('div'); row.className = 'q q0'; row.innerHTML = '<span>效能</span><button type="button" class="xh-gqb pp-go">一鍵測效能</button><button type="button" class="xh-gqb pp-p">設定檔</button>'; { const q = tEl.querySelector('.menu .q'); q.parentNode.insertBefore(row, q); }
+const tEl = D.getElementById('xhTitle'), row = D.createElement('div'); row.className = 'q q0'; row.innerHTML = '<span>效能</span><button type="button" class="pp-b pp-go">一鍵測效能</button><button type="button" class="pp-b pp-p">設定檔</button>'; { const q = tEl.querySelector('.menu .q'); q.parentNode.insertBefore(row, q); }
 HUD.over.tap(row.querySelector('.pp-go'), () => { if (XX.state !== 'title') return; if (XX.save.used) { T.dev = PM.classify(env()); retest(); } else open('start'); }, 'perfGo'); HUD.over.tap(row.querySelector('.pp-p'), () => { if (XX.state === 'title') open('prof'); }, 'perfProf');
-const pr = D.createElement('div'); pr.className = 'xh-row'; pr.dataset.r = 'perf'; pr.innerHTML = '<span>效能設定檔</span><button type="button" class="xh-gqb"></button>'; { const q = D.querySelector('#xhPause [data-r=q]'); q.parentNode.insertBefore(pr, q); } HUD.over.tap(pr.lastChild, () => open('prof'), 'perfPause');
-function syncRows() { const p = SET.perf, t = !p ? '' : ours() ? PM.weights[p.weight] + '・' + p.profile : '已自己調過', a = row.querySelector('.pp-p'); for (const [b, d] of [[a, '設定檔'], [pr.lastChild, '查看']]) { b.textContent = t || d; b.classList.toggle('on', !!t && t !== '已自己調過'); b.setAttribute('aria-label', '效能設定檔' + (t ? '：' + t : '')); } if (hintEl && (SET.quality || p)) { hintEl.remove(); hintEl = null; } }
-let hintEl = null; if (!SET.perf && !SET.quality && XX.save.bootEmpty && (+ls.get(SEEN) || 0) < 3) { ls.set(SEEN, String((+ls.get(SEEN) || 0) + 1)); hintEl = D.createElement('div'); hintEl.className = 'pp-h'; hintEl.textContent = '第一次玩？按一下，約十秒調到適合這台'; row.after(hintEl); }
+const pr = D.createElement('div'); pr.className = 'xh-row'; pr.dataset.r = 'perf'; pr.innerHTML = '<span>效能設定檔</span><button type="button" class="pp-b"></button>'; { const q = D.querySelector('#xhPause [data-r=q]'); q.parentNode.insertBefore(pr, q); } HUD.over.tap(pr.lastChild, () => open('prof'), 'perfPause');
+function syncRows() { if (tel && !ours()) { tel.remove(); tel = null; } const p = SET.perf, t = !p ? '' : ours() ? PM.weights[p.weight] + '・' + p.profile : '已自己調過', a = row.querySelector('.pp-p'); for (const [b, d] of [[a, '設定檔'], [pr.lastChild, '查看']]) { b.textContent = t || d; b.classList.toggle('on', !!t && t !== '已自己調過'); b.setAttribute('aria-label', '效能設定檔' + (t ? '：' + t : '')); } if (hintEl && (SET.quality || p)) { hintEl.remove(); hintEl = null; } }
+let hintEl = null; if (!SET.perf && !SET.quality && XX.save.bootEmpty && (+ls.get(SEEN) || 0) < 3) { ls.set(SEEN, String((+ls.get(SEEN) || 0) + 1)); hintEl = D.createElement('div'); hintEl.className = 'pp-h'; hintEl.textContent = '第一次玩？按一下，自動調到適合這台'; row.after(hintEl); }
 HUD.onSync(syncRows); syncRows();
-addEventListener('pagehide', () => ls.del(RUNKEY));      // leaving is not a crash
+addEventListener('pagehide', () => { if (!lost) ls.del(RUNKEY); });      // leaving is not a crash; the reload after a lost graphics card is
 // the graphics card was lost during a test: the mark is still there. Nothing had been changed
-XX.onReady(() => { if (!ls.get(RUNKEY)) return; ls.del(RUNKEY); setTimeout(() => { if (XX.state !== 'title' || HUD.over.cur()) return; T.note = '上次測試時顯示卡中斷了，沒有改動設定。可以先用估計值，或再試一次。'; T.guess = true; T.w = 'fast'; T.dev = PM.classify(env()); T.v = 'start'; HUD.over.open('perf'); }, 300); }, 'perfLost');
-XX.perfPick = { open, run: w => { open('start', w); T.v = 'run'; render_(); return run(T.w); }, cancel, undo, apply, measured, state: () => ({ view: HUD.over.cur() === 'perf' ? T.v : '', running: !!R, step: R && R.step, w: T.w, plan: T.v === 'card' ? plan() : null, dev: T.dev, r: T.r }) };
+XX.onReady(() => { if (!ls.get(RUNKEY)) return; ls.del(RUNKEY); setTimeout(() => { if (XX.state !== 'title' || HUD.over.cur()) return; T.note = '上次測試時顯示卡中斷了，沒有改動設定。可以先用估計值，或再試一次。'; T.guess = T.lost = true; T.w = 'fast'; T.dev = PM.classify(env()); T.v = 'start'; HUD.over.open('perf'); }, 300); }, 'perfLost');
+XX.perfPick = { open, held: () => S0, run: w => { open('start', w); T.v = 'run'; render_(); return run(T.w); }, cancel, undo, apply, measured, state: () => ({ view: HUD.over.cur() === 'perf' ? T.v : '', running: !!R, step: R && R.step, w: T.w, plan: T.v === 'card' ? plan() : null, dev: T.dev, r: T.r }) };

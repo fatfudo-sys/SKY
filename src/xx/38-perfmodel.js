@@ -41,7 +41,7 @@ function fit(q, small, big) {
 }
 
 // ---- which device
-const RE = { soft: /swiftshader|llvmpipe|software|basic render/i, arcDis: /Arc(\(TM\))?\s+[AB]\d{3}/i, igVega: /Vega (3|6|7|8|9|10|11)\b/i, disc: /GeForce|\bRTX\b|\bGTX\b|Quadro|Radeon(\(TM\))? (RX|Pro|HD) /i, strong: /80[56]0S|8[89]0M|7[68]0M|Apple M\d/i,
+const RE = { soft: /swiftshader|llvmpipe|software|basic render/i, arcDis: /Arc(\(TM\))?\s+[AB]\d{3}/i, igVega: /Vega (3|6|7|8|9|10|11)\b/i, disc: /NVIDIA|GeForce|\bRTX\b|\bGTX\b|Quadro|Radeon(\(TM\))? (RX|Pro|HD) /i, strong: /80[56]0S|8[89]0M|7[68]0M|Apple M\d/i,
   integ: /Vega|Radeon(\(TM\))? (Graphics|\d{3}M)|Iris|UHD|HD Graphics|Intel.*Arc|Intel/i, mobile: /Adreno|Mali|Xclipse|PowerVR|Immortalis/i };
 const cleanGpu = s => String(s || '').replace(/^ANGLE \((.*)\).*$/, '$1').replace(/^([^,]+), \1/, '$1').replace(/^[^,]+, ANGLE Metal Renderer: /, '').replace(/\s*(Direct3D\w*|vs_\d_\d|ps_\d_\d|OpenGL.*|, Unspecified Version|\(0x[0-9a-f]+\)|, or similar|D3D11|\(TM\)|\(R\))/gi, '').replace(/[,\s]+$/, '').trim();
 function gpuKind(name) { const s = String(name || ''); if (RE.soft.test(s)) return 'soft'; if (!s || /or similar/i.test(s) || /^Apple GPU$|Apple GPU/i.test(s)) return 'unknown'; if (RE.igVega.test(s)) return 'integrated'; return RE.arcDis.test(s) || RE.disc.test(s) ? 'discrete' : RE.strong.test(s) ? 'strong' : RE.mobile.test(s) ? 'mobile' : RE.integ.test(s) ? 'integrated' : 'unknown'; }
@@ -58,26 +58,27 @@ function classify(e) {
 }
 // memory and safety: which presets may be offered at all
 function caps(d, e) {
-  const weak = d.kind === 'android' && d.mem > 0 && d.mem <= 4, small = d.kind === 'iphone' || d.kind === 'ipadMini' || d.kind === 'android', X = d.gpuKind === 'discrete' && (!d.mem || d.mem >= 8) && (!e.tex || e.tex >= 8192);
+  const weak = (d.kind === 'android' || d.kind === 'androidTab') && d.mem > 0 && d.mem <= 4, small = d.touch && d.kind !== 'ipadPro', X = d.gpuKind === 'discrete' && (!d.mem || d.mem >= 8) && (!e.tex || e.tex >= 8192);
   const no = weak ? /^[XH]|M3/ : d.kind === 'pc' || d.kind === 'mac' ? X ? /^$/ : /^X/ : d.kind === 'ipadPro' ? /^X|H3/ : /^X|H[23]/;
   return { small, weak, no, ok: k => !no.test(k) };
 }
 // ---- profiles: B = assumed speed, s = an ordinary screen of that kind. The table of the page comes from solve() with these numbers
 const PR = [
   { id: 'dt4k', g: '桌機', n: '高配獨顯 4K', B: 1.4, hz: 120, s: [2560, 1440, 1.5], c: 'all' }, { id: 'dt2k', g: '桌機', n: '高配獨顯 2K', B: 1.4, hz: 144, s: [2560, 1440, 1], c: 'all' },
-  { id: 'dt1080', g: '桌機', n: '低配獨顯 1080', B: 8, hz: 60, s: [1920, 1080, 1] }, { id: 'ig2k', g: '桌機', n: '強內顯 2K', B: 3.3, hz: 60, s: [2560, 1440, 1] }, { id: 'mac', g: '桌機', n: 'Mac', B: 6, hz: 60, s: [3440, 1440, 1] },
+  { id: 'dt1080', g: '桌機', n: '低配獨顯 1080', B: 8, hz: 60, s: [1920, 1080, 1] }, { id: 'ig2k', g: '桌機', n: '強內顯', B: 3.3, hz: 60, s: [2560, 1440, 1] }, { id: 'mac', g: '桌機', n: 'Mac', B: 6, hz: 60, s: [3440, 1440, 1] },
   { id: 'nb1080', g: '筆電', n: '筆電內顯 1080', B: 16, hz: 60, s: [1536, 864, 1.25] }, { id: 'nb720', g: '筆電', n: '筆電內顯 720', B: 20, hz: 60, s: [1280, 720, 1] }, { id: 'hand', g: '筆電', n: '掌機', B: 7, hz: 120, s: [1280, 720, 1.5] },
   { id: 'ipadMini', g: '平板', n: 'iPad mini', B: 12, hz: 60, s: [1133, 744, 2], t: 1, c: 'mini' }, { id: 'ipad', g: '平板', n: 'iPad 9–11 吋', B: 10, hz: 60, s: [1180, 820, 2], t: 1, c: 'tab' }, { id: 'ipadPro', g: '平板', n: 'iPad 12–13 吋', B: 6.5, hz: 120, s: [1366, 1024, 2], t: 1, c: 'pro' }, { id: 'andTab', g: '平板', n: 'Android 平板', B: 14, hz: 60, s: [1280, 800, 2], t: 1, c: 'tab' },
   { id: 'iphone', g: '手機', n: 'iPhone', B: 11, hz: 60, s: [844, 390, 3], t: 1, c: 'mini' }, { id: 'andHi', g: '手機', n: 'Android 高階', B: 9, hz: 120, s: [915, 412, 3.5], t: 1, c: 'mini' }, { id: 'andMid', g: '手機', n: 'Android 中階', B: 18, hz: 90, s: [892, 412, 2.6], t: 1, c: 'mini' }, { id: 'andLo', g: '手機', n: 'Android 入門', B: 40, hz: 60, s: [800, 360, 2], t: 1, c: 'weak' }
 ], PID = {}; for (const p of PR) PID[p.id] = p;
-const CP = { all: { no: /^$/ }, noX: { no: /^X/ }, pro: { no: /^X|H3/ }, tab: { no: /^X|H[23]/ }, mini: { no: /^X|H[23]/, small: true }, weak: { no: /^[XH]|M3/, small: true, weak: true } }; for (const k in CP) { const c = CP[k]; c.ok = p => !c.no.test(p); }
+const CP = { all: { no: /^$/ }, noX: { no: /^X/ }, pro: { no: /^X|H3/ }, tab: { no: /^X|H[23]/, small: true }, mini: { no: /^X|H[23]/, small: true }, weak: { no: /^[XH]|M3/, small: true, weak: true } }; for (const k in CP) { const c = CP[k]; c.ok = p => !c.no.test(p); }
+const FAST = /RTX (20[78]0|[3-9]0[6-9]0|A[4-6]\d{3}|[4-6]000)|GTX 1080|RX (6[6-9]|7[6-9]|9\d)\d{2}|Arc\s+(A7|B)\d+/i;      // by name alone, until there is a measurement
 // d = classify(); B = measured, or nothing. The measurement decides 高配 or 低配, 高階 or 入門; the name only says what kind of chip it is
 function profileOf(d, B) {
   const k = d.kind, big = d.scr === '4K' ? 'dt4k' : 'dt2k';
   if (k === 'iphone' || k === 'ipadMini' || k === 'ipad' || k === 'ipadPro' || k === 'mac') return k; if (k === 'androidTab') return 'andTab';
   if (k === 'android') return B ? B <= 12 ? 'andHi' : B <= 27 ? 'andMid' : 'andLo' : d.mem && d.mem <= 4 ? 'andLo' : 'andMid';
   if (d.small && (d.gpuKind === 'strong' || d.gpuKind === 'integrated' && B && B <= 12)) return 'hand'; const nb = d.scr === '720' ? 'nb720' : 'nb1080';
-  if (d.gpuKind === 'discrete') return B ? B <= 2.6 ? big : 'dt1080' : /RTX|RX [67-9]\d{3}|Arc/i.test(d.gpu) ? big : 'dt1080';
+  if (d.gpuKind === 'discrete') return B ? B <= 2.6 ? big : 'dt1080' : FAST.test(d.gpu) ? big : 'dt1080';
   if (d.gpuKind === 'strong') return 'ig2k'; if (d.gpuKind === 'integrated') return nb;
   return B ? B <= 2.6 ? big : B <= 5 ? 'ig2k' : B <= 12 ? 'dt1080' : nb : nb;      // no name: speed alone; without a measurement the careful end
 }
@@ -89,20 +90,30 @@ function nameOf(d, B) {
 // ---- the choice. m = { A, B, js }, scr = { w, h, dpr, touch }, hz = screen. A weight allows so many ms per frame in a heavy place; the first preset that fits is taken
 const WT = { pic: '畫質', bal: '平衡', fast: '順暢' }, HZ = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
 const snapHz = ms => { const f = 1000 / ms; let b = 60, bd = 9; for (const h of HZ) { const d = Math.abs(Math.log(f / h)); if (d < bd) { bd = d; b = h; } } return b; };
-const PASS = { pic: [[28, 'X2', 'L2', 30], [33, 'L3', 'L1', 30], [1e9, 'L0', 'L0', 30]], bal: [[16, 'X2', 'L2', 60], [22, 'L3', 'L1', 60], [1e9, 'L0', 'L0', 60]], fast: [[7.5, 'H1', 'L2', 120], [10, 'H1', 'L2', 90], [12.5, 'H1', 'L2', 60], [16, 'L3', 'L1', 60], [1e9, 'L0', 'L0', 60]] };
+const PASS = { pic: [[28, 'X2', 'L2', 30], [33, 'L3', 'L1', 30]], bal: [[16, 'X2', 'L2', 60], [22, 'L3', 'L1', 60]], fast: [[7.5, 'H1', 'L2', 120], [10, 'H1', 'L2', 90], [12.5, 'H1', 'L2', 60], [16, 'L3', 'L1', 60]] };
+// ROOM: at so few ms in a heavy place a lighter picture would bring nothing. Power saving on a phone (30 Hz) passes: 60 is saved, only the rate shown is held at 30
+const ROOM = 10, target = (f, hz, touch) => touch && hz <= 31 ? f : Math.min(f, hz);
 const heavyJs = js => js ? js * JS_HEAVY + 2 : 0, budget = (T, js) => Math.max(T, Math.min(heavyJs(js), 28));
 function frames(ms, js, hz) { const f = (g, j) => 1000 / Math.max(g, j, 1000 / hz); return { easy: Math.round(f(ms * HEAVY / EASY, js ? js + 1 : 0)), heavy: Math.round(f(ms * HEAVY, heavyJs(js))) }; }
 function solve(w, m, scr, hz, cp) {
-  const js = m.js || 0, jsH = heavyJs(js), at = k => cost(preset(k, cp), m, scr), L3 = at('L3').px;      // 30 Hz on a phone = power saving: chosen for 60, or it would be slow again tomorrow
+  const c = pick(w, m, scr, hz, cp); if (w !== 'fast' || c.cpu || c.ms * HEAVY <= ROOM) return c; const b = pick('bal', m, scr, hz, cp); if (b.fpsT !== c.fpsT || c.ms <= b.ms * .95) return c;
+  // 順暢 would be (nearly) the same as 平衡: one step lighter, where there is one
+  for (let i = ORD.indexOf(c.k) + 1; i < ORD.length; i++) { const k = ORD[i]; if (!cp.ok(k)) continue; const x = cost(preset(k, cp), m, scr); if (x.ms <= b.ms * .95) return Object.assign({}, c, { k, ms: x.ms, px: x.px, s: x.s, fps: frames(x.ms, m.js || 0, hz) }); } return c;
+}
+function pick(w, m, scr, hz, cp) {
+  const js = m.js || 0, jsH = heavyJs(js), at = k => cost(preset(k, cp), m, scr), L3 = at('L3').px;
+  const out = (k, c, T, f, lim) => ({ k, w, ms: c.ms, px: c.px, s: c.s, T, fpsT: target(f, hz, scr.touch), cpu: jsH > Math.max(T, c.ms * HEAVY), lim, fps: frames(c.ms, js, hz) });
   for (const [T, a, b, f] of PASS[w]) {
     if (f > 60 && (hz < f * .96 || jsH > T * 1.15)) continue; const lim = budget(T, js);      // when the script is slower than that, a poorer picture would not help
     for (let i = ORD.indexOf(a); i <= ORD.indexOf(b); i++) {
       const k = ORD[i]; if (!cp.ok(k)) continue; const c = at(k); if (k === 'L2' && c.px > .8 * L3 || c.ms * HEAVY > lim) continue;
-      return { k, w, ms: c.ms, px: c.px, s: c.s, T, fpsT: Math.min(f, hz), cpu: jsH > Math.max(T, c.ms * HEAVY), lim, fps: frames(c.ms, js, hz) };
+      return out(k, c, T, f, lim);
     }
   }
+  // nothing fits: the cheapest of all; on a tie (small screens: 升頻 costs what it saves) the better picture
+  const L = ORD.filter(k => k[0] === 'L' && cp.ok(k)).map(k => [k, at(k)]), mn = Math.min(...L.map(a => a[1].ms)), [k, c] = L.find(a => a[1].ms <= mn * 1.01); return out(k, c, 1e9, w === 'pic' ? 30 : 60, 1e9);
 }
 const profile = (id, w, cp) => { const p = PID[id], own = CP[p.c || 'noX'], both = cp ? { ok: k => own.ok(k) && cp.ok(k), small: own.small || cp.small } : own; return solve(w, { A: p.B * .35, B: p.B, js: 0 }, { w: p.s[0], h: p.s[1], dpr: p.s[2], touch: !!p.t }, p.hz, both); };
 // are these saved values the ones of a preset?
 const same = (o, v) => { const n = x => JSON.stringify([x.quality || null, !x.fsr || x.fsr === 'off' ? null : x.fsr, x.rscale == null ? null : +x.rscale, ['grass', 'leaf', 'water', 'mat'].map(g => x.gq && x.gq[g] || null), x.dynRes !== false, x.fpsT || 60]); return n(o || {}) === n(v || {}); };
-XX.perfModel = { presets: P, order: ORD, profiles: PR, byId: PID, weights: WT, HEAVY, EASY, preset, values, size, cost, fit, classify, gpuKind, cleanGpu, profileOf, nameOf, snapHz, solve, budget, frames, profile, same };
+XX.perfModel = { presets: P, order: ORD, profiles: PR, byId: PID, weights: WT, ROOM, target, HEAVY, EASY, preset, values, size, cost, fit, classify, gpuKind, cleanGpu, profileOf, nameOf, snapHz, solve, budget, frames, profile, same };
