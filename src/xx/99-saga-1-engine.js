@@ -493,7 +493,7 @@ function startDuel(id) {
   FIGHT = { q: id, st, kind: 'duel', duel: true, x: c.x, y: c.y, z: c.z, foes: [], t: 0, hp: 100 }; ZONE.x = c.x; ZONE.z = c.z; showNodes(true);
   const end = () => { DU = null; if (FIGHT && FIGHT.duel) FIGHT = null; DIRTY = true; };
   const rs = RL.startCustomDuel(defs, { arena: { x: c.x, y: XX.groundY(c.x, c.z, c.y + 2), z: c.z, r: 24 }, curtain: { team: !!st.team, mood: st.curtain }, tokens: st.foes.length > 1 ? 2 : 1, banner: [q.name, defs.map(d => d.name).join('・')],
-    onWin: () => { end(); if (stepOf(id) === st) advance(id); }, onLose: () => { end(); toast('敗下陣來，調息後再試。'); } });
+    onWin: () => { end(); if (stepOf(id) === st) advance(id); }, onLose: () => { end(); if (st.any && stepOf(id) === st) { toast(st.any); advance(id); } else toast('敗下陣來，調息後再試。'); } });      // any：輸了也算
   if (!rs) { FIGHT = null; toast('此刻無法對決。'); return false; }
   for (const e of rs) wear(e, e.rd.mask);
   DU = rs; FIGHT.foes = rs; return true;

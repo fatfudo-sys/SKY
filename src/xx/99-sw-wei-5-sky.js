@@ -99,7 +99,8 @@ W.blackout = () => { A.flash = 1; A.fl = 2.2; W.sky(1, 5); W.snd('bell'); setTim
 let chk = 0, dT = 7; const ids = () => { const m = G.main || [], a = m.findIndex(q => q.id === 'c4_5'), b = m.findIndex(q => q.id === 'c4_13'); return [a, b]; };
 A.tick = dt => {
   if (A.fl > 0) A.fl -= dt; else if (A.flash > 0) A.flash = Math.max(0, A.flash - dt * .7); if (duckT > 0 && (duckT -= dt) <= 0) try { XX.bgm.duck('wei', 0); } catch (e) { /* 沒有音樂 */ }
-  if ((chk -= dt) <= 0) { chk = 1; let v = 0; const [a, b] = ids(); if (a >= 0) { const z = G.state; v = z && z.m >= a && !(z.done && z.done.c4_13) && (b < 0 || z.m <= b) ? 1 : 0; } A.out = v; A.day = 1 - (XX.atmo && XX.atmo.night != null ? XX.atmo.night : 0) * .55; }
+  if ((chk -= dt) <= 0) { chk = 1; let v = 0; const [a, b] = ids(); if (a >= 0) { const z = G.state; v = z && z.m >= a && !(z.done && z.done.c4_13) && (b < 0 || z.m <= b) && !(z.on.c4_5 && (z.on.c4_5.s | 0) < 2) ? 1 : 0; }      // 正午那一下之前，外面還是平常的天
+  A.out = v; A.day = 1 - (XX.atmo && XX.atmo.night != null ? XX.atmo.night : 0) * .55; }
   if (W.on && W.skyK > .6 && XX.state === 'play' && W.phase !== 'boat' && (dT -= dt) <= 0) { dT = 8.5; W.snd('drum', { k: IN && IN.active ? .4 : 1, pan: .3 }); }
 };
 { const prev = window.XX_light; window.XX_light = function weiLight(l) { if (typeof prev === 'function') prev(l); if (W.skyK > 0 || A.out) A.light(l); else A.k = 0; }; }

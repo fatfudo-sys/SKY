@@ -75,7 +75,7 @@ G.kind('weiGate', {
   nodes: id => [['gate', { x: GX, z: GZ, y: GY }], ['camp', place('camp')]].map(([key, p]) => ({ key, p, r: 3.4, label: '入局', act: () => ask(id) })),
   line: () => '（在山門或問道坪入局）', target: () => { const c = place('camp'), near = Math.abs(P.y - c.y) < 60 && hyp(P.x - c.x, P.z - c.z) < 150; return near ? c : { x: GX, z: GZ, y: GY, up: true }; }
 });
-function ask() { const pw = tryq(() => XX.realm.P(), 99); return G.pages('山門', ['門裡的天是紅的。\n你往前走，就要走到這一段打完。中途想出來，隨時可以。' + (pw < 25 ? '\n\n山上的事不小，準備好再去。' : '')], [{ label: '進去', pri: true, act: () => { setTimeout(() => W.enter(), 0); return null; } }, { label: '再等一下', leave: true, act: () => null }]); }
+function ask(id) { const pw = tryq(() => XX.realm.P(), 99); return G.pages('山門', [((G.raw(id) || {}).gate || '門裡的天是紅的。\n你往前走，就要走到這一段打完。中途想出來，隨時可以。') + (pw < 25 ? '\n\n山上的事不小，準備好再去。' : '')], [{ label: '進去', pri: true, act: () => { setTimeout(() => W.enter(), 0); return null; } }, { label: '再等一下', leave: true, act: () => null }]); }
 
 // ---- 山上的人：都不在，只留神道兩旁與山門持兵器的弟子；來應選的、比武台邊看熱鬧的都走了。用自己的旗標（weiHide、weiAway），收回時一個都不會漏 ----
 let hid = [], cr = [];

@@ -12,6 +12,8 @@
 | `99-saga-1-engine.js` | 任務引擎：章次、舊檔、`ext` 步驟、`pts` `pad` `keep` |
 | `99-saga-1b-ext.js` | `tail`；`nail` `clue` 的簡單版（下面兩個檔會換掉它們） |
 | `99-saga-4b-ch4.js` | 4.1–4.4 的字句與查案的資料 |
+| `99-saga-4c-ch4.js` | 4.5–4.13 的字句。`XX.wei` 比它晚載入，只能在函式裡用 |
+| `99-saga-5c-wei-side.js` | 十件小事 wa1–wa10，`XX.saga.weiAllies`、`weiSettle()`（4.13 做完時把舊交情算進去） |
 | `99-sw-wei-1-rooms.js` | 庶務院、外門寢舍、藏經外樓、塔頂密室；山上的西門抄本、火簿、地火口、暗渠、玉階、貓。`XX.weiSite` |
 | `99-sw-wei-2-clue.js` | 案卷：規則 `XX.weiRule`、畫面 `XX.weiBook`、步驟 `clue` `room`、六個人的對話 |
 | `99-sw-wei-3-nail.js` | 拔釘：步驟 `nail`、畫面 `XX.weiNail` |
@@ -21,6 +23,7 @@
 | `99-sw-wei-7-under.js` | 暗道與青石巷的地窖、步驟 `stealth`、獸欄、會動的板子、肩上的繃帶 |
 | `99-sw-wei-8-run.js` | 步驟 `run` `hush` |
 | `99-sw-wei-9-voyage.js` | 步驟 `voyage`（追逐、水路、短片） |
+| `99-sw-wei-b-story.js` | 步驟 `noon` `say` `fleet`、旁邊站著的人 `folk`、三場仗的掛勾、圍山期間山上五個人的一句話 |
 | `99-sw-wei-a-debug.js` | 每一種步驟的試玩入口 |
 | `99-sw-wei-4-night.js` | 這幾回的時辰 `XX.weiHour`、步驟 `sit` |
 | `47-a-second-tier.js` | 孫執事、錢副執事、吳執事、丁松、何嬸的臉 |
@@ -132,7 +135,9 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 
 第四章 4.5 起有些步驟發生在「自己一個人的宗門」。步驟加 `wei: 1` 就在裡面；人在外面時引擎看到的是「入局」那一步（`XX.saga.gate`），真正的那一步不會被動到。`XX.saga.raw(id)` 拿得到真正的那一步。
 
-步驟上的欄位：`wei: 1`、`cp`（倒下與入局時站的地方，`'w:x,z'` 或 `XX.wei.place` 的名字）、`phase`（`'fight'` `'under'` `'boat'`）、`sky`（0–1，預設 1）、`hour`（時辰；沒寫用 `99-sw-wei-4-night.js` 的 `HR`）。
+步驟上的欄位：`wei: 1`、`cp`（倒下與入局時站的地方，`'w:x,z'` 或 `XX.wei.place` 的名字）、`phase`（`'fight'` `'under'` `'boat'`）、`sky`（0–1，預設 1）、`hour`（時辰；沒寫用 `99-sw-wei-4-night.js` 的 `HR`）、`gate`（入局那一句，換掉預設的）、`bgm`（`false` 照平常的曲子、`null` 安靜、沒寫就是魔修的曲子）。
+
+不在裡面也能用的欄位（`99-sw-wei-b-story.js`）：`folk: [[名字, 'w:x,z', 面向, 姿勢, 衣服?]…]` 只在這一步站在旁邊的人，跟同行或步驟裡的人重名就不會站兩個；`empty: [[x, z, 半徑]…]` 跑起來以後路人先讓開；`clear: [[x, z, 半徑]…]` 平常的野獸先走開。
 
 | 事情 | 結果 |
 |---|---|
@@ -173,12 +178,23 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 - `film`：`o { at, yaw, lift, fleet, shots:[{ k:'rise'|'bow'|'far', d, line }] }`。
 後兩種是短片（`menu` 狀態、`bt-scene`），`XX.boat.film` 有值，手把、Esc、右上角都能略過。
 
+### `noon` 天黑、`say` 看一眼、`fleet` 走一圈
+- `noon`：`o { sec, lines:[[秒, 字]…] }`。走近就開始，不鎖人，兩秒後可以按「往下」。
+- `say`：`o { name, label, say:[頁…]|(fl, z)=>…, go }`。一個地方，幾句話。
+- `fleet`：`o.list [{ who, at:'w:x,z', say, bye, eff }]`，先後隨意，走過的記在 `a.v`。
+
+### 三場仗的掛勾
+`wei6` 第二、三、五波地上點一滴墨，站進去箭射不到；站在外面少 12% 氣血，最低留 15%。`wei7` 倒了一個或過二十五息就能「放煙，走」；`r4.lit` 每一道光多一個人。`wei13` 首領剩四成就打不下去，撐到時間到；`a.x.f` 記倒下幾次，`XX.wei.longStand(a)` 給要撐的秒數。
+
+對決多一個選項 `any: '輸了也算時說的那一句'`。
+
 ### 戰鬥的四個新選項
 `stand: 秒`（撐到就算贏，不看殺了幾個）、`keep: [低, 手機, 中, 高, 極高]`、`fail: '打輸時說的那一句'`、`hook: '名字'` → `XX.saga.hooks[名字] = { start(F), wave(F, n), tick(F, dt), end(F, st, ok) }`。混編 `mix: 'wei'`。
 
 ### 試玩與測試
 主控台 `XX.wei.debug.play('run')`；其他：`catch carry count both stealth room hush past calm chase ferry film fight`。第二個參數 `{ in: false }` 停在外面。`XX.wei.debug.clear()` 收掉。這些不在任務錄裡，不影響主線。
-`node tools/test-siege.mjs [--file built.html] [--only core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload]`。
+`node tools/test-siege.mjs [--file built.html] [--only story-a,story-b,story-c,story-d,story-girl,story-boy,story-child,sides,outside,core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload]`。
+`story-*` 真的把 4.5–4.13 從頭走到尾（仗用平常的傷害打完）；`story-a`～`-d` 每一步都先重新載入、離開、倒下各一次。慢的機器一次跑一兩部分。
 
 ### 留給下一批
 `XX.wei.effect(宗門)`（現在一律 0）、`XX.wei.lamps()`、`XX.wei.r4().lit`、`hook`、`keep`、`stand`、`pad`、`phase`。
@@ -201,6 +217,5 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 `XX.saga.debugJump(4, 回)`、`debugStep(代號?, 選項?)`（做完目前一步；戰鬥要自己讓時間走）、`debugWin()`。
 
 ## 還沒做的
-- 做完第三章、還沒敬茶的人：4.1 進行中，任務列不會再指向師父（地圖上的「！」還在）。計畫排在第 3 批，要改 `99-zs-shifu-1-core.js`。
 - 千層樓梯、各處的釘、三場比武、可以重打的攻山。留好的接口見下一節末尾。
 - `land` `rescue` `watch` 尚未登記。
