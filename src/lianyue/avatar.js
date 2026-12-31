@@ -352,6 +352,8 @@ export async function createAvatar({ look, weapon = null, stance = 'sheathed', s
     /** 直接移到世界座標 position（[x, y, z] 或向量），yaw 為朝向；a.object 的父節點須沒有旋轉縮放 */
     teleport(p, yaw) { if (Array.isArray(p)) object.position.fromArray(p); else if (p) object.position.copy(p); if (yaw !== undefined) object.rotation.y = yaw; object.updateMatrixWorld(true); a.reset(); },
     /** 手掌的世界座標（side：'L'／'R'），空手也有 */
+    /** 一根骨頭現在的世界矩陣（16 個數，欄為主）；沒有這根就是 null。外面要把東西綁在身上用 */
+    bone(name) { const b = rig.map[name]; return b ? b.matrixWorld.elements : null; },
     hand(side = 'R', out = new V3()) { return rig.map[`${side}_hand`].getWorldPosition(out).lerp(rig.map[`${side}_middle2`].getWorldPosition(v2), 0.5); },
     /** 全部網格與用途：[{ mesh, role }]，role 見 meshRole()。換裝、換兵器後要重新取 */
     meshes() { const l = []; object.traverse((o) => { if (o.isMesh || o.isPoints) l.push({ mesh: o, role: meshRole(o) }); }); return l; },
