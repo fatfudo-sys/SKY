@@ -132,6 +132,7 @@ Sf surf(float sh){
  else if(m==50){Mt a=mt(LACQUER,2.,0.);vec4 d=dt(vP*3.3+.4);float wr=smoothstep(.45,.62,vB.a+(d.b-.5)*.8);s.alb=mix(vA.rgb*(.7+.3*a.k),vB.rgb*(.6+.6*d.b),wr);s.N=bmp(N0,a.s*.8);s.rough=mix(.36,.8,wr);s.ao*=a.ao;s.coat=.35*(1.-wr);s.coatR=.18;}
  return s;}
 #ifndef GHOST
+${XX.npcFace ? XX.npcFace.GLSL : 'vec3 nfLift(vec3 c,vec3 a,float k){return c;}'}
 void main(){
  if(vW.y<uClipY)discard;float ed=0.;if(fA.w>0.){float n=dt(vP*2.1/max(1.,mkU.y)+fA.y).b*.7+dt(vP*6.3/max(1.,mkU.y)).r*.3,t=fA.w*1.12-.06;if(n<t)discard;ed=1.-smoothstep(t,t+.045,n);}
  V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR+1e-6);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46||m==55;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
@@ -139,7 +140,7 @@ void main(){
  float sh=treeSh1(vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<.04)discard;
  vec3 alb=s.alb*(.93+.14*fract(fA.y*7.13));vec3 tc=fB.rgb/max(dot(fB.rgb,vec3(.33)),.2);float lum=dot(alb,vec3(.3,.55,.15));alb=lum+(alb-lum)*fC.x;alb*=mix(vec3(1.),tc,max(fB.w,0.)*.34);float fz=frOf();if(fz>0.)alb=mix(alb,vec3(.62,.78,.88),fz*.75);
  vec3 lin=s.trans.r+s.trans.g+s.trans.b>.001?dec(xmLightT(alb,s.N,V,vW,s.rough,s.ao,sh,s.trans)):dec(xmLight(alb,s.N,V,vW,s.rough,s.metal,s.ao,sh));
- if(s.coat>0.)lin+=dec(xmLight(vec3(0.),normalize(mix(s.N,N0,m==43?.35:.5)),V,vW,s.coatR,0.,s.ao,sh))*s.coat;lin+=s.em;
+ if(s.coat>0.)lin+=dec(xmLight(vec3(0.),normalize(mix(s.N,N0,m==43?.35:.5)),V,vW,s.coatR,0.,s.ao,sh))*s.coat;if(m==54&&mkU.w>.5&&vM.z<.002)lin=dec(nfLift(enc(lin),alb,xmLum(uAmb*uAmb)*2.4));lin+=s.em;
  float fre=pow(1.-clamp(dot(N0,V),0.,1.),3.),pu=.72+.28*sin(uTime*2.6+fA.y*20.);vec3 aur=dec(fD.rgb);
  if(fC.y>.03){vec4 w4=dt(vP*1.9+fA.y),vn=dt(vP*.42+(w4.b-.5)*.10+fA.y);float vw=.05+gPx*2.2,vv=smoothstep(vw,vw*.25,vn.a)+.22*smoothstep(vw*4.,0.,vn.a);vv*=min(1.,.06/vw)*smoothstep(.44,.60,dt(vP*.55+.4+fA.y).b);lin+=aur*vv*min(fC.y,.5)*4.5*pu;}
  if(fC.z!=0.)lin+=(fC.z>0.?vec3(1.,.62,.18):vec3(.55,.28,1.))*fre*abs(fC.z)*.16*pu;
@@ -187,7 +188,7 @@ function build() {
 }
 function use(p) { gl.useProgram(p); setCommon(p); IO.bindTex(); }
 function uni(p, b) {
-  const M = b.M, D = M.def, V = D.variants && D.variants[b.key]; gl.uniform4f(p.u('mkU'), G.q, D.fade || 1, 1, 0);
+  const M = b.M, D = M.def, V = D.variants && D.variants[b.key]; gl.uniform4f(p.u('mkU'), G.q, D.fade || 1, 1, D.folk ? 1 : 0);      // w：活人的皮膚，影子裡的下限和鎮上的人相同（nfLift）
   let l = p.u('mkGr[0]') || p.u('mkGr'); if (l) { let a = M.grain; if (!a) { a = M.grain = new Float32Array(64 * 3); M.b.bones.forEach((x, i) => { const f = norm3(x.grain || x.flow || [0, 1, 0]); a[i * 3] = f[0]; a[i * 3 + 1] = f[1]; a[i * 3 + 2] = f[2]; }); } gl.uniform3fv(l, a); }
   if (l = p.u('mkGl')) { const g = V && V.glow || D.glow || [0, 0, 0, 0]; gl.uniform4f(l, g[0], g[1], g[2], g[3] == null ? 1 : g[3]); }
   if (l = p.u('mkVc')) { const v = Object.assign({}, D.vol, V && V.vol); gl.uniform3fv(l, v.c || [0, 0, 0]); gl.uniform3fv(p.u('mkVr'), v.r || [1, 1, 1]); gl.uniform4f(p.u('mkVk'), v.kind || 1, v.dens || 3, v.freq || 1, v.speed || .5); gl.uniform3fv(p.u('mkC0'), v.c0 || [1, 1, 1]); gl.uniform3fv(p.u('mkC1'), v.c1 || [1, 1, 1]); gl.uniform3fv(p.u('mkC2'), v.c2 || [1, 1, 1]); }
