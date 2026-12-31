@@ -74,6 +74,7 @@ void main(){if(vW.y<uClipY)discard;int m=int(fA.x+.5);float sd=fA.y;
   else if(m==6){float cr=1.-smoothstep(.0,.05+.05*e.b+gPx*.9,dt(vP*1.4).a);a*=.62+.46*e.b+.34*b.b;a*=1.-.6*cr;nn=bmp(N,(e.b-.5)*.016+(b.b-.5)*.004*fd(.02));r=.92;a=mix(a,vec3(.20,.22,.12),smoothstep(.45,.7,N.y*.5+e.b*.5)*.45);}
   else a*=.85+.3*b.b;
   a*=.88+.24*fract(sd*7.13);lin=dec(xmLight(a,nn,V,vW,r,me,ao,sh));if(ct>0.)lin+=dec(xmLight(vec3(0.),N,V,vW,.24,0.,ao,sh))*ct*(1.-r);lin+=sk*(a*.7+.04)*pow(1.-nv0,2.5)*.6*ao;}
+ lin*=mix(1.,.50,smoothstep(12.,40.,length(uCam-vW)));      // 遠的壓暗：淺色的谷底上，一片深色的背脊才看得出是一大群
  if(fA.w>.01){float k=fA.w*smoothstep(.42,.60,dt(vP*1.1+sd).b+fA.w*.10)*smoothstep(-.2,.6,N.y);lin=mix(lin,dec(xmLight(vec3(.60,.86,.88),N,V,vW,.9,0.,1.,sh))+vec3(.02,.06,.07),k*.7);}      // 弩箭上的青粉
  o=vec4(fog(enc(lin),vW),al);}`;
 const DVS = SKIN.replace(/#ifndef FAR[\s\S]*?#endif\n/, '') + 'void main(){vec3 w;mat3 R;hdSkin(w,R);gl_Position=uVP*vec4(w,1.);if(iD.x<.5)gl_Position=vec4(2.,2.,2.,1.);}';
@@ -96,7 +97,7 @@ void main(){if(vW.y<uClipY)discard;float r=dot(vQ,vQ);
 
 // ================= 資源 =================
 const G = H.gl = { ok: false, kits: [], use: 0, dustGap: 1.2, tris: 0, draws: 0, vis: 0, lodN: [0, 0, 0, 0] }; let pB, pF, pX, pD, iBuf, sBuf, xBuf, xVao, qBuf;
-const IN = new Float32Array(345 * NI), SN = new Float32Array(130 * NI); let XN = null, xCap = 0, dN = 0, dI = 0, dW = 0, dLo = 1e9, dHi = -1, shN = 0; const NSH = 345 + 300;
+const IN = new Float32Array(505 * NI), SN = new Float32Array(130 * NI); let XN = null, xCap = 0, dN = 0, dI = 0, dW = 0, dLo = 1e9, dHi = -1, shN = 0; const NSH = 505 + 340;
 const kit = k => G.kits[k] || (G.kits[k] = { k, K: KK[k], step: 0, paints: [], bake: null, M: null, gl: null, mask: 0 });
 // 一種一種備好：身體 → 三副花色 → 動作 → 上傳。都切成小片做
 const prepOne = q => {
@@ -132,11 +133,11 @@ XX.reg('tick', function shouchaoHerdPrep(dt) { if (H.dead) return; if (!H.live &
 G.seen = i => LD[i] !== 9 && (DS[i] < 42 || Math.random() < .12);
 G.puff = (x, y, z, vx, vy, vz, s0, s1, life, a, c, big) => { if (!XN || !dN) return; const N1 = (dN * .62) | 0, I = big ? N1 + dW : dI, j = NSH + I, o = j * NF; XN[o] = x; XN[o + 1] = y; XN[o + 2] = z; XN[o + 3] = 1; XN[o + 4] = H.time; XN[o + 5] = life; XN[o + 6] = s0; XN[o + 7] = s1; XN[o + 8] = vx; XN[o + 9] = vz; XN[o + 10] = Math.floor(Math.random() * 97) + min(.98, a * T.dust); XN[o + 11] = Math.round((clamp(vy, -8, 8) + 10) * 50) * 2 + (c ? 1 : 0); if (I < dLo) dLo = I; if (I > dHi) dHi = I; if (big) dW = (dW + 1) % (dN - N1); else dI = (dI + 1) % N1; };
 let wallT = 0; G.tick = dt => {      // 塵牆：獸最密的地方後頭，貼著地一大團一大團
-  const q = Q[qn()]; G.dustGap = q.gap; if (!G.ok) return; const n = H.n; if (!n) return; wallT += dt * min(n * .17, (dN * .36) / 4.6) * T.dust; let g = 0; while (wallT > 1 && g++ < 4) { wallT -= 1; const i = (Math.random() * n) | 0, v = A.v[i]; if (v < 3.2 || A.life[i] > 0 || A.kind[i] === 0 && Math.random() < .4) continue; const f = min(1, v / 9), nr = sst(6, 60, A.z[i]), s = (3.2 + Math.random() * 3.4) * (.52 + .48 * nr); G.puff(A.x[i] + (Math.random() - .5) * 3, A.y[i] + .05, A.z[i] - Math.cos(A.yaw[i]) * (5 + Math.random() * 4.5), A.vx[i] * .20, .35, A.vz[i] * .20, s * .45, s * (1.1 + .6 * Math.random()), 3.4 + Math.random() * 2.6, (.22 + .18 * f) * (.55 + .45 * nr), 0, 1); }
+  const q = Q[qn()]; G.dustGap = q.gap; if (!G.ok) return; const n = H.n; if (!n) return; wallT += dt * min(n * .17, (dN * .36) / 4.6) * T.dust; let g = 0; while (wallT > 1 && g++ < 4) { wallT -= 1; const i = (Math.random() * n) | 0, v = A.v[i]; if (v < 3.2 || A.life[i] > 0 || A.kind[i] === 0 && Math.random() < .4) continue; const f = min(1, v / 9), nr = sst(6, 60, A.z[i]), hi = q === Q.low ? 1 : 1 + .75 * sst(45, 95, A.z[i]), s = (3.2 + Math.random() * 3.4) * (.52 + .48 * nr) * hi; G.puff(A.x[i] + (Math.random() - .5) * 3, A.y[i] + .05, A.z[i] - Math.cos(A.yaw[i]) * (5 + Math.random() * 4.5), A.vx[i] * .20, .35 + .5 * (hi - 1), A.vz[i] * .20, s * .45, s * (1.1 + .6 * Math.random()), 3.4 + Math.random() * 2.6, (.22 + .18 * f) * (.34 + .66 * nr), 0, 1); }
 };
 
 // ================= 每一幀：挑細度、寫實例 =================
-const LD = new Uint8Array(345), DS = new Float32Array(345), BIN = new Uint16Array(640), cut = [0, 0, 0], cnt = new Int16Array(16), fst = new Int16Array(16); let fr0 = -1, okF = false, glN = 0;
+const LD = new Uint8Array(505), DS = new Float32Array(505), BIN = new Uint16Array(640), cut = [0, 0, 0], cnt = new Int16Array(16), fst = new Int16Array(16); let fr0 = -1, okF = false, glN = 0;
 const live = () => H.live && H.n > 0 && MD();
 function prepare(refl) {
   const L = live(); okF = false; if (!L || !G.ok) return false; const c = S.cam.pos, q = Q[qn()], X = L.x, Y = L.y, Z = L.z, n = H.n; BIN.fill(0); cnt.fill(0); let vis = 0;
@@ -161,7 +162,7 @@ function draw(refl) {
 }
 function drawFx() {
   if (!H.live || !G.ok) return; const L = MD(), q = Q[qn()]; if (!L) return; sizeX(q.dust); const X = L.x, Y = L.y, Z = L.z, c = S.cam.pos; let n = 0;
-  if (okF) for (let i = 0; i < H.n && n < 345; i++) { if (LD[i] > 3) continue; const st = A.st[i]; if (st === 4) continue; const K = KK[A.kind[i]], s = A.size[i], o = (NSH - 1 - n++) * NF, run = A.clip[i] === 0 ? .5 + .5 * cos((A.ph[i] - .15) * 6.283) : 0; XN[o] = A.x[i] + X; XN[o + 1] = A.y[i] + Y; XN[o + 2] = A.z[i] + Z; XN[o + 3] = 0; XN[o + 4] = A.yaw[i] + (st === 5 ? A.side[i] * 1.05 * min(1, A.t[i] * 2) : 0); XN[o + 5] = A.nx[i]; XN[o + 6] = A.nz[i]; XN[o + 7] = K.sh[1] * s * (1.02 + .06 * run); XN[o + 8] = K.sh[0] * s * 1.18; XN[o + 9] = (.54 - .12 * run) * A.fade[i]; }
+  if (okF) for (let i = 0; i < H.n && n < 505; i++) { if (LD[i] > 3) continue; const st = A.st[i]; if (st === 4) continue; const K = KK[A.kind[i]], s = A.size[i], o = (NSH - 1 - n++) * NF, run = A.clip[i] === 0 ? .5 + .5 * cos((A.ph[i] - .15) * 6.283) : 0; XN[o] = A.x[i] + X; XN[o + 1] = A.y[i] + Y; XN[o + 2] = A.z[i] + Z; XN[o + 3] = 0; XN[o + 4] = A.yaw[i] + (st === 5 ? A.side[i] * 1.05 * min(1, A.t[i] * 2) : 0); XN[o + 5] = A.nx[i]; XN[o + 6] = A.nz[i]; XN[o + 7] = K.sh[1] * s * (1.02 + .06 * run); XN[o + 8] = K.sh[0] * s * 1.18; XN[o + 9] = (.66 - .12 * run) * A.fade[i]; }
   // 眼光：臉朝著鏡頭的，眼底回一點光
   if (okF && q !== Q.low || okF && T.red > 0) { const kE = .30 + .45 * (H.frozen ? 1 : 0) + .8 * T.red; for (let i = 0; i < H.n && n < NSH - 1; i++) { const l = LD[i]; if (l > 3 || DS[i] < 3 || DS[i] > 85) continue; const kd = G.kits[A.kind[i]], B = kd.bake; if (!kd.eye) continue; const sy = sin(A.yaw[i]), cy = cos(A.yaw[i]), dx = (c[0] - X - A.x[i]) / DS[i], dz = (c[2] - Z - A.z[i]) / DS[i]; const f = dx * sy + dz * cy; if (f < .15) continue; const st = A.st[i]; if (st === 5) continue;
     const x0 = (A.fA[i] + .5) | 0, D = B.D, W = B.W, r = kd.head * 3, s = A.size[i]; for (let e = 0; e < 2 && n < NSH; e++) { const P = kd.eye[e]; let v = [0, 0, 0]; for (let j = 0; j < 3; j++) { const o = ((r + j) * W + x0) * 4; v[j] = D[o] * P[0] + D[o + 1] * P[1] + D[o + 2] * P[2] + D[o + 3]; } const a = (cy * v[0] + sy * v[2]) * s, b = (-sy * v[0] + cy * v[2]) * s, y = v[1] * s, pit = -A.nx[i] * a - A.nz[i] * b, side = (P[0] < 0 ? -1 : 1) * (dx * cy - dz * sy); const vs = clamp(.25 + f * .9 + side * .9 - .35, 0, 1); if (vs < .05) continue; const o = (NSH - 1 - n++) * NF, E = EC[A.kind[i]], R = T.red; XN[o] = A.x[i] + X + a; XN[o + 1] = A.y[i] + Y + y + pit; XN[o + 2] = A.z[i] + Z + b; XN[o + 3] = 2; XN[o + 4] = E[0]; XN[o + 5] = E[1] + (.10 - E[1]) * R; XN[o + 6] = E[2] + (.05 - E[2]) * R; XN[o + 7] = (.034 + DS[i] * .0017) * (1 + R * .7); XN[o + 8] = vs * kE * A.fade[i] * (.6 + .4 * sin(H.time * 1.3 + A.seed[i] * 50)); } } }

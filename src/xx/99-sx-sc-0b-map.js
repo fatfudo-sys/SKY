@@ -40,7 +40,7 @@ MD.floor('shouchao', 1, {
   lore: '關牆十二公尺高。八架床弩，箭頭都包著布。',
   halls: [{ x: 0, z: -41, r: 15, h: 0, H: 20, w: 8 }, { x: -26, z: WZ, r: 7, h: TOP, H: 16, w: 8 }, { x: 26, z: WZ, r: 7, h: TOP, H: 16, w: 8 }], area: SC.area, rough: 0,
   shell: { kind: 'pass', part: 1 }, moodAt: SC.moodAt, mood: SC.moodAt(), fire: FIRE, seeK,
-  start: { x: 0, z: -50, yaw: 0 }, exit: { x: 0, z: -54.9, label: '後寨門' }, down: { x: 0, z: -28.4, r: 3, label: '開閘出關', when: r => r.done.has('apeking') },
+  start: { x: 0, z: -47.6, yaw: 0 }, exit: { x: 0, z: -54.9, label: '後寨門' }, down: { x: 0, z: -28.4, r: 3, label: '開閘出關', when: r => r.done.has('apeking') },
   lamps: [rest('cp0', 6.4, -46.5, -2.3, '校場的風燈', '燈下有人在磨箭頭，磨完了又用布包起來。\n倒下的話，會從這裡再站起來。'), rest('cp1', 14.9, -21.0, 0, '牆頭的風燈', '風很大，燈罩裡的火一點都沒有晃。\n倒下的話，會從這裡再站起來。', { stand: { x: 16.6, z: -19.4, yaw: 0 } })],
   fires: [pan('w1', -31.2, WZ - 4.6, { y: 1.1 }), pan('w2', -18, WZ - 4.6, { y: 1.1 }), pan('w3', 18, WZ - 4.6, { y: 1.1 }), pan('w4', 31.2, WZ - 4.6, { y: 1.1 }), pan('g1', -9.2, WZ - 12, { y: 1.7, k: .20 }), pan('g2', 9.2, WZ - 12, { y: 1.7, k: .20 }), pan('y1', -15.5, -47, { R: 13 }), pan('y2', 15.8, -39, { R: 13 })],
   groups: [
@@ -90,7 +90,9 @@ const SOLID = (w, h, d) => b => { b.mat(0); b.box(0, -.2, 0, w, h + .2, d); };
 const tent = (b, lod, q) => { const W = 2.5, L = 3.1, H = 2.9, E = 1.25, c = q && q.c || [.74, .68, .54]; b.mat(M.CLOTH, c).aux(0); const two = (a, b1, c1, d1, k) => { b.ao(k || 1); b.face(a, b1, c1, d1); b.face(d1, c1, b1, a); };
   for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) { const z0 = lerp(-L, L, i / 3), z1 = lerp(-L, L, (i + 1) / 3), sag = i === 1 ? .10 : .04; b.seed(i * 31 + s * 7 & 255); two([s * W * 1.12, E - .1, z1], [s * W * 1.12, E - .1, z0], [0, H - sag, z0], [0, H - sag, z1], .95); two([s * W, 0, z1], [s * W, 0, z0], [s * W * 1.02, E + .02, z0], [s * W * 1.02, E + .02, z1], .72); } }
   two([-W, 0, -L], [W, 0, -L], [W, E, -L], [-W, E, -L], .7); two([-W, E, -L], [W, E, -L], [.02, H, -L], [-.02, H, -L], .85); for (const s of [-1, 1]) { two([s * W, 0, L], [s * W * .42, 0, L + .15], [s * W * .3, H * .74, L], [s * W, E, L], .75); two([s * W, E, L], [s * W * .3, H * .74, L], [s * .02, H, L], [s * .02, H, L], .85); }
-  b.ao(1); b.mat(M.DARK, [.35, .28, .22]); b.face([-W * .5, .02, L - .5], [W * .5, .02, L - .5], [W * .3, H * .72, L - .5], [-W * .3, H * .72, L - .5]); b.mat(M.WOOD, TC.dark); b.pole([0, 0, L + .05], [0, H + .35, L + .05], .06, .05, 6, 0); b.pole([0, 0, -L - .05], [0, H + .35, -L - .05], .06, .05, 6, 0); b.pole([0, H, -L - .2], [0, H, L + .2], .05, .05, 6, 0);
+  b.mat(M.CLOTH, [.40, .30, .20]); two([-W * .9, .02, -.6], [W * .9, .02, -.6], [W * .9, E - .1, -.6], [-W * .9, E - .1, -.6], .5); two([-W * .9, E - .1, -.6], [W * .9, E - .1, -.6], [W * .1, H * .84, -.6], [-W * .1, H * .84, -.6], .4); two([-W * .9, .03, L - .1], [W * .9, .03, L - .1], [W * .9, .03, -.6], [-W * .9, .03, -.6], .6); for (const s of [-1, 1]) two([s * W * .9, .02, -.6], [s * W * .9, .02, L - .2], [s * W * .9, E - .1, L - .2], [s * W * .9, E - .1, -.6], .5);
+  if (lod < 2) { b.ao(.8); b.mat(M.WOOD, TC.dark); b.box(-.75, .30, .9, .9, .08, 2.0, {}); b.mat(M.CLOTH, [.62, .54, .42]); b.box(-.75, .38, .9, .84, .10, 1.9, { ch: .03 }); b.mat(M.CLOTH, LIN); b.box(-.75, .48, .25, .5, .10, .3, { ch: .04 }); b.mat(M.PLANK, WD); b.box(.75, 0, .4, .6, .42, .5, {}); b.mat(M.GLOW, [1, .62, .26]).aux(0); b.lathe(.75, .44, .4, [[0, 0], [.09, .03], [.10, .14], [.05, .22], [0, .23]], 9); }      // 帳裡：鋪位、箱子、一盞小燈（原來是一片黑）
+  b.ao(1); b.mat(M.WOOD, TC.dark); b.pole([0, 0, L + .05], [0, H + .35, L + .05], .06, .05, 6, 0); b.pole([0, 0, -L - .05], [0, H + .35, -L - .05], .06, .05, 6, 0); b.pole([0, H, -L - .2], [0, H, L + .2], .05, .05, 6, 0);
   if (lod < 2) { b.mat(M.CLOTH, ROPE); for (const s of [-1, 1]) for (const z of [-L, 0, L]) { b.beam([s * W * 1.1, E, z], [s * (W + 1.5), .05, z * 1.12], .022, .022); b.mat(M.WOOD, TC.dark); b.pole([s * (W + 1.5), -.1, z * 1.12], [s * (W + 1.6), .3, z * 1.12], .035, .03, 5, 0); b.mat(M.CLOTH, ROPE); } b.mat(M.CLOTH, [.52, .12, .09]); two([-.24, H - .75, L + .13], [.24, H - .75, L + .13], [.24, H + .1, L + .13], [-.24, H + .1, L + .13]); } };
 // 雙輪大車：載著成捆的箭、或糧袋
 const cart = (b, lod, q) => { const n = lod === 0 ? 16 : lod === 1 ? 10 : 6; b.mat(M.PLANK, WD); b.box(0, .78, 0, 1.5, .12, 2.7, {}); b.mat(M.WOOD, TC.dark); for (const s of [-1, 1]) { b.beam([s * .62, .74, -1.4], [s * .5, .52, 3.0], .11, .13); b.box(s * .76, .9, 0, .07, .42, 2.7, { skip: 0 }); if (lod < 2) for (const z of [-1.1, 0, 1.1]) b.box(s * .81, .8, z, .06, .62, .09, { skip: 0 }); }
@@ -121,7 +123,7 @@ SC.props = { tent, cart, target, medic, drum, barricade, hedge, pillar };
 
 // 校場：軍帳靠兩邊山腳，糧車與箭車靠近石階，中間空出來
 function yard(o) {
-  for (const l of o.F.lamps) if (l.rest) MD.shell.restLamp(o, l);
+  for (const l of o.F.lamps) if (l.rest) MD.shell.restLamp(o, Object.assign({ k: .42 }, l));
   for (const l of o.F.fires) if (l.id[0] === 'y') { o.at(l.x, l.z, 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, .7, 1, .7, { skip: 4 }); return; } FI.body.bowl(b, lod, l.y); }, { r: 2 }); o.lamp({ x: l.x, y: l.y + .25, z: l.z, R: 9, k: .45, h: .55, c: [1, .58, .28] }); }
   if (SC.look.yard) return SC.look.yard(o);
   const put = (k, fn, x, z, yaw, sz, d) => { o.at(x, z, yaw, (b, lod) => { if (lod === 3) SOLID(...sz)(b); else look(k, fn)(b, lod, d); }, { r: Math.max(sz[0], sz[2]) * .8 }); o.block(x, z, [sz[0], sz[2], yaw]); };
@@ -159,7 +161,7 @@ function relics(o) {
   for (let k = 0; k < 4; k++) { const L = A.filter((q, i) => i % 4 === k); o.at(0, -44, 0, (b, lod) => { if (lod > 1) return; for (const [x, z, a, c] of L) { const y = hh(x, z), lie = c < .35, yw = Math.PI + (a - .5) * 1.3; b.push(x, y + (lie ? .06 : -.02), z + 44, yw, lie ? 0 : -(.7 + c * .5)); b.mat(M.WOOD, [.80, .62, .42]); b.pole([0, 0, 0], [0, 0, 1.25], .022, .018, 5, 0); b.mat(M.CLOTH, [.62, .14, .10]); b.beam([0, 0, 1.0], [0, 0, 1.24], .13, .014); b.beam([0, 0, 1.0], [0, 0, 1.24], .014, .13); if (lie) { b.mat(M.CLOTH, LIN); b.pole([0, 0, -.12], [0, 0, .1], .06, .05, 6, 3); } b.pop(); } }, { y: 0, r: 14, noSh: true, solid: false }); }
 }
 function outside(o) {
-  for (const l of o.F.lamps) if (l.rest) MD.shell.restLamp(o, l);
+  for (const l of o.F.lamps) if (l.rest) MD.shell.restLamp(o, Object.assign({ k: .42 }, l));
   for (const l of o.F.fires) if (!/^f[12]$/.test(l.id)) { o.at(l.x, l.z, 0, (b, lod) => { if (lod === 3) { b.box(0, 0, 0, .6, 1, .6, { skip: 4 }); return; } FI.body.bowl(b, lod, l.y); }, { r: 2 }); o.lamp({ x: l.x, y: l.y + .25, up: true, z: l.z, R: 9, k: .9, h: .5, c: [1, .44, .16] }); }
   o.block(9.2, -55, 1); o.block(-9.2, -55, 1);
   if (SC.look.outside) return SC.look.outside(o);

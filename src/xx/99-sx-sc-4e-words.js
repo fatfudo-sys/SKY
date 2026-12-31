@@ -21,4 +21,7 @@ const L2 = [
 let t = 0; const words = SC.words = { L1, L2 };
 const near = q => { const s = MD.live, a = typeof q[3] === 'function' ? q[3]() : q[3]; return !!a && hyp(P.x - s.x - a[0], P.z - s.z - a[1]) < q[4] && Math.abs(P.y - s.y - (a[2] || 0)) < 3; };
 for (const f of [1, 2]) MD.floor('shouchao', f, { enter() { t = 4; }, tick(dt, run) { if ((t -= dt) > 0) return; t = .5; if (W.saying || run.past || XX.player.dead || W.busy() || XX.enemies.some(e => e.alive && e.md && e.aggro) || SC.bow && SC.bow.cur >= 0) return; const bag = SC.bag(); if (f === 1 && !(bag && bag.said.includes('come'))) return; for (const q of f === 1 ? L1 : L2) if (q[5]() && near(q) && SC.once(q[0], q[1], q[2])) { t = 7; return; } } });
+// 牆上的兵看見獸翻上來時喊的話：城裡那一套（「妖怪」「殺人」）不合這一夜，換成守關的人會喊的
+const CRY = ['「牆上來了一隻！」', '「趕下去就好，別傷牠！」', '「蹲低！護著弦！」', '「往左讓！讓牠過去！」', '「{大俠}，這邊！」', '「牠也在發抖……」'];
+XX.onReady(() => { if (XX.react) XX.react.criesIn = () => MD.run && MD.run.F.dun.id === 'shouchao' ? CRY : null; }, 'shouchao:cries');
 void words;

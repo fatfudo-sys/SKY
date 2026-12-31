@@ -20,7 +20,7 @@ let FO = [], foT = 0; const close = (f, r) => { let b = null, d = r; for (const 
 
 // ---- 第 1 層：各人的路（樓層座標） ----
 const UP = { 韓鎮: [[8, -44], [21, -46.3], [26, -46.2], [26, -22], [19.5, -18.6], [12.0, -15.4], [11.8, -12.9]], 虎嘯天: [[-8, -43], [-21, -46.3], [-26, -46.2], [-26, -22], [-18, -18.4], [-12.0, -15.4], [-11.8, -12.9]], 石破天: [[-24.6, -14.4]] };
-const DOWN = { 韓鎮: UP.韓鎮.slice(0, -2).reverse().concat([[8.4, -33], [4.6, -30.2]]), 虎嘯天: UP.虎嘯天.slice(0, -2).reverse().concat([[-8.4, -33], [-4.8, -30.6]]) }, HOME = { 韓鎮: [3.2, -44.8], 虎嘯天: [-4.4, -43.4], 石破天: [-24.6, -14.4] };
+const DOWN = { 韓鎮: UP.韓鎮.slice(0, -2).reverse().concat([[8.4, -33], [4.6, -30.2]]), 虎嘯天: UP.虎嘯天.slice(0, -2).reverse().concat([[-8.4, -33], [-4.8, -30.6]]) }, HOME = { 韓鎮: [3.4, -41.8], 虎嘯天: [-4.4, -40.6], 石破天: [-24.6, -14.4] };
 function f1(dt) {
   const V = SC.waves || {}, idle = V.ph === 'idle' || !V.ph, done = V.ph === 'done' && V.end == null, s = MD.live;
   for (const f of N.list) { const n = f.key; let at = true; if (done && DOWN[n]) at = go(f, DOWN[n], 4.4, dt); else if (!idle && UP[n]) at = go(f, UP[n], n === '石破天' ? 2.4 : 4.6, dt); else f.mv = 0; if (at) f.mv = 0;

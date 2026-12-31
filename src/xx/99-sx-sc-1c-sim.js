@@ -4,7 +4,7 @@
 const XX = window.XX, KIT = XX && XX.mobKit, SC = XX && XX.shouchao, BO = SC && SC.herdBody; if (!BO || !BO.gait) return;
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, sqrt = Math.sqrt, hyp = Math.hypot, floor = Math.floor;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => x < a ? a : x > b ? b : x, fr = x => x - floor(x), sst = KIT.math.sst, wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
-const KN = BO.kinds, KK = KN.map(k => BO.K[k]), MAX = 340, { WALL, RISE, YAW, HIT } = BO.gait;
+const KN = BO.kinds, KK = KN.map(k => BO.K[k]), MAX = 500, { WALL, RISE, YAW, HIT } = BO.gait;
 // 狀態
 const RUN = 1, MILL = 2, RAM = 3, CLIMB = 4, TUMBLE = 5, FLEE = 6;
 const T = {
@@ -13,7 +13,8 @@ const T = {
   ram: 5, ramGap: [.5, 2.2],                         // 同時幾隻在撞、撞一下歇幾秒
   boost: 1, red: 0,                                  // 跑快幾倍（鼓）、眼睛紅多少（0…1）
   far: 122, dust: 1, fade: 1.1, climb: 2.7, noise: 1,
-  max: { low: 120, med: 220, high: 320, phone: 110 }
+  big: 1.18,                                         // 整體放大一點：從十二公尺高的牆上看下去，太小就只剩一點一點
+  max: { low: 124, med: 300, high: 440, phone: 116 }
 };
 // ---- 沒有地圖那一份的時候自己用的谷 ----
 const n2 = (x, z) => sin(x * .21 + z * .13) * .5 + sin(x * .09 - z * .17 + 2.1) * .5;
@@ -44,7 +45,7 @@ const setClip = (i, c, x) => { if (A.clip[i] === c) return; A.fB[i] = A.fA[i]; A
 const setSt = (i, s) => { A.st[i] = s; A.t[i] = 0; };
 
 function add(o, K, k) {
-  if (H.n >= cap()) return false; const i = H.n++; for (const a of AK) a[i] = 0; const s = K.size[0] + (K.size[1] - K.size[0]) * Math.pow(rnd(), 1.4), z0 = o.z0 == null ? 130 : o.z0, hf = half(z0) - 1.5, wd = o.w == null ? 10 : o.w, xa = clamp((o.x || 0) - wd, -hf, hf - 1), xb = clamp((o.x || 0) + wd, xa + 1, hf), x = xa + (xb - xa) * (rnd() * .7 + rnd() * .3), mz = mid(z0);
+  if (H.n >= cap()) return false; const i = H.n++; for (const a of AK) a[i] = 0; const s = K.size[0] + (K.size[1] - K.size[0]) * Math.pow(rnd(), 1.4) * (open || k === 3 ? 1 : T.big), z0 = o.z0 == null ? 130 : o.z0, hf = half(z0) - 1.5, wd = o.w == null ? 10 : o.w, xa = clamp((o.x || 0) - wd, -hf, hf - 1), xb = clamp((o.x || 0) + wd, xa + 1, hf), x = xa + (xb - xa) * (rnd() * .7 + rnd() * .3), mz = mid(z0);
   A.kind[i] = k; A.size[i] = s; A.seed[i] = rnd(); A.vr[i] = rnd() < .5 ? 0 : rnd() < .6 ? 1 : 2; if (k === 0) { const doe = rnd() < .5; A.wild[i] = doe ? 1 : 0; if (doe) A.size[i] = s * .90; }
   A.x[i] = x + mz; A.z[i] = z0 + o._dz; A.lane[i] = x / hf; A.y[i] = gy(A.x[i], A.z[i]); A.sp[i] = (o.sp || K.top * .88) * (.92 + .16 * rnd()); A.yaw[i] = PI + (rnd() - .5) * .3; A.v[i] = A.sp[i] * .8; A.vz[i] = -A.v[i]; A.ph[i] = rnd(); A.grp[i] = o._g;
   A.to[i] = o.to === 'wall' ? 1 : o.to === 'pass' ? 2 : 0; const gw = T.gateW; A.gx[i] = A.to[i] === 1 ? clamp(k === 3 && o.x != null ? o.x + (rnd() - .5) * min(4.4, o.w || 3) : x * 1.1, -T.wallX, T.wallX) : (rnd() * 2 - 1) * gw; A.gz[i] = A.to[i] === 1 ? wallAt(A.gx[i]) : T.gateZ; if (A.to[i] === 1 && abs(A.gx[i]) < T.tunX) A.gz[i] = T.towZ;

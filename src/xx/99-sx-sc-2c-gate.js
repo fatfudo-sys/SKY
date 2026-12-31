@@ -16,7 +16,7 @@ G.heal = v => { G.set(G.hp + v); };
 const brace = () => Math.max(.25, 1 - .22 * G.brace);
 /** 撞一下。kind 哪一種獸 */
 G.hit = (kind, n) => {
-  if (!on() || !G.on || U.veiled()) return; const big = kind === 'boar', v = (T[kind] || .4) * T.dif[clamp(MD.run.dif | 0, 0, 2)] * (U.away ? T.away : 1) * brace() * (n || 1), l0 = G.level(); const w = n ? v : Math.min(v, G.room); G.room -= w; G.hp = Math.max(0, G.hp - w); G.hits++; G.jolt = Math.max(G.jolt, big ? 1 : .4); const d = hyp(U.lx(), U.lz() + 14), k = clamp(1.25 - d / 48, .25, 1); U.sfx.ram(big, k); if (big && XX.time - lastBoar > .3) { lastBoar = XX.time; U.shake(.16 * k + .03); } else if (k > .7) U.shake(.05);
+  if (!on() || !G.on || U.veiled()) return; const big = kind === 'boar', v = (T[kind] || .4) * T.dif[clamp(MD.run.dif | 0, 0, 2)] * (U.away ? T.away : 1) * brace() * (n || 1 / SC.waves.mass), l0 = G.level(); const w = n ? v : Math.min(v, G.room); G.room -= w; G.hp = Math.max(0, G.hp - w); G.hits++; G.jolt = Math.max(G.jolt, big ? 1 : .4); const d = hyp(U.lx(), U.lz() + 14), k = clamp(1.25 - d / 48, .25, 1); U.sfx.ram(big, k); if (big && XX.time - lastBoar > .3) { lastBoar = XX.time; U.shake(.16 * k + .03); } else if (k > .7) U.shake(.05);
   if (U.lz() < -22 && d < 40) for (let i = 0; i < (big ? 3 : 1); i++) U.puff((rnd() - .5) * 5, .4 + rnd() * 5, WZ - 5.3, (rnd() - .5) * .8, -.3, -.9 - rnd(), .3, 1.6, 1.3, .5, 0);      // 門縫裡震出來的灰
   const l = G.level(); if (l > l0) { G.show(); U.sfx.crack(); U.shake(.42); XX.emit('scGate', l); SC.shout('韓鎮', l === 1 ? '「門板裂了一道！\n牆上的，往門前射！」' : '「頂木要斷了！滾石！\n把滾石推下去！」'); for (let i = 0; i < 12; i++) U.puff((rnd() - .5) * 7, rnd() * 5, -5.6 + rnd(), (rnd() - .5) * 2, .8 + rnd(), 1.5 + rnd() * 1.5, .6, 3, 2, .7, 0, 1); }
   if (G.hp <= 0) fall();
@@ -25,7 +25,7 @@ G.hit = (kind, n) => {
 function foe(dt) { let h = 0; for (const e of SC.waves.foes()) h += e.hp; if (h < foeH) foeT = 6; else foeT = h ? Math.max(0, foeT - dt) : 0; foeH = h; return foeT > 0; }
 function fall() { G.on = false; G.broke++; XX.emit('scGate', 3); U.sfx.crack(); U.sfx.boom(); U.shake(.6); if (SC.bow.cur >= 0) SC.bow.off('gate'); U.veil('閘倒了一半', '韓鎮帶人用肩膀頂住，\n一步一步，又推了回去。', () => { if (SC.waves) SC.waves.redo('gate'); }, 2.4); }
 /** 門前擠滿了，門樓上的守軍會往下撒藥粉：每隔幾秒退幾隻，擠得越多撒得越多。牆上有人在守（在弩後、或正在趕爬上來的）才顧得到，閒站著、不在牆上都不撒 */
-function help(dt) { if ((helpT -= dt) > 0) return; helpT = T.help * (.85 + rnd() * .3); const c = H.count().gate; if (!G.on || U.away || H.frozen || c < 5 || SC.bow.cur < 0 && foeT <= 0) return; const n = H.hitDisc((rnd() - .5) * 2, -8.6, c > 12 ? 4 : 2.6, { power: .7, max: T.helpN + (c > 8 ? (c - 8) * .4 | 0 : 0), dz: 1 }); G.helped += n; for (let i = 0; i < 7; i++) U.puff((rnd() - .5) * 5, 6 + rnd() * 3, -5.4, (rnd() - .5) * .6, -2.4, .5, .6, 2.6, 1.8, .7, 1); }
+function help(dt) { if ((helpT -= dt) > 0) return; helpT = T.help * (.85 + rnd() * .3); const c = SC.waves.crowd(); if (!G.on || U.away || H.frozen || c < 5 || SC.bow.cur < 0 && foeT <= 0) return; const n = H.hitDisc((rnd() - .5) * 2, -8.6, c > 12 ? 4 : 2.6, { power: .7, max: Math.round((T.helpN + (c > 8 ? (c - 8) * .4 : 0)) * SC.waves.mass), dz: 1 }); G.helped += n; for (let i = 0; i < 7; i++) U.puff((rnd() - .5) * 5, 6 + rnd() * 3, -5.4, (rnd() - .5) * .6, -2.4, .5, .6, 2.6, 1.8, .7, 1); }
 
 // 門板上的裂：一道歪斜的黑縫、翹起來的木刺，縫裡透著外頭的火光
 const crack = (b, k) => {

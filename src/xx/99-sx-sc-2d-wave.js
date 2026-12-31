@@ -5,11 +5,14 @@ const XX = window.XX, MD = XX && XX.modi, SC = XX && XX.shouchao, U = SC && SC.g
 const { clamp } = U.math, rnd = Math.random, PI = Math.PI, sin = Math.sin, cos = Math.cos, on = U.on, P = S.player, ES = XX.enemySys, WZ = SC.WZ, TOP = SC.TOP, G = SC.gate, B = SC.bow, M = K.M;
 const T = {
   name: ['試弩', '第一波', '第二波', '第三波', '裂岩猿王'], sec: [20, 75, 95, 110], n: [15, 240, 310, 185], dif: [1, 1.25, 1.4], ape: [0, 0, 12, 6], hawk: [0, 0, 0, 9], more: [0, 0, 3],
-  first: 15, gap: 20, again: 8, warn: 1.6, live: 6, liveLow: 5, hpK: { sc_ape: .45, sc_hawk: .5 }, trial: 5, bias: .64, away: 4
+  first: 15, gap: 20, again: 8, warn: 1.6, live: 6, liveLow: 5, hpK: { sc_ape: .45, sc_hawk: .5 }, trial: 5, bias: .64, away: 4,
+  mass: { low: 1.25, med: 2.1, high: 3, ultra: 3, phone: 1.2 }      // 看起來多少：獸數乘上這個，撞門的力道與彈藥的退敵數跟著除、乘，輸贏不變，谷裡才像潮水
 };
 const V = SC.waves = { tune: T, ph: '', w: 0, t: 0, sent: 0, k: 0, ev: [], apes: 0, hawks: 0, q: [], away: 0, stat: { up: 0, hawk: 0, redo: 0 } }; const dif = () => clamp(MD.run.dif | 0, 0, 2), low = () => typeof qName === 'string' && qName === 'low';
 const foes = V.foes = () => XX.enemies.filter(e => e.alive && e.md && e.scW), cap = () => low() ? T.liveLow : T.live;
 
+V.mass = 1; V.crowd = () => H.count().gate / V.mass;      // 門前有多擠：照原來的獸數算
+const massOf = () => typeof IS_TOUCH !== 'undefined' && IS_TOUCH ? T.mass.phone : T.mass[typeof qName === 'string' ? qName : 'high'] || T.mass.high;
 // ================= 這一波有誰、什麼時候來 =================
 V.plan = (w, d) => {
   const L = [], put = (t, kind, n, o) => L.push(Object.assign({ t, kind, n }, o)); if (w === 0) { put(.2, 'deer', 5, { x: 0, w: 5, z0: 78, sp: 6.2 }); put(5, 'deer', 5, { x: -12, w: 5, z0: 88, sp: 6.4 }); put(10, 'deer', 5, { x: 12, w: 5, z0: 88, sp: 6.4 }); return L; }
@@ -23,7 +26,7 @@ V.plan = (w, d) => {
 const lane = () => { const c = B.cur >= 0 && !B.auto0 ? Math.sign(SC.bows[B.cur].x) : 0, S3 = [-1, 0, 1], o = c && rnd() < T.bias ? S3.filter(s => s !== c) : S3; return o[(rnd() * o.length) | 0] * 12 + (rnd() - .5) * 5; };
 function send(e) {
   if (e.kind === 'hawk') { hawk(e.n); return; } if (e.kind === 'leap') { leap(e.n, e.side); return; } if (e.kind === 'ape') { const c = SC.climb[e.side ? 1 : 0]; H.send({ kind: 'ape', n: e.n, x: c.x, w: 3, to: 'wall', z0: 92, sp: 8.6 }); V.apes += e.n; SC.shout('石破天', e.side ? '「左手邊的缺口，有猿！」' : '「右手邊的缺口，有猿！」'); return; }
-  V.sent += e.n; H.send(Object.assign({ kind: e.kind, n: e.n, x: lane(), w: 8, to: 'gate', z0: 112, sp: { deer: 7.8, wolf: 8.2, boar: 7.4 }[e.kind] }, e.x == null ? null : { x: e.x }, e.w ? { w: e.w } : null, e.z0 ? { z0: e.z0 } : null, e.sp ? { sp: e.sp } : null, e.dense ? { dense: e.dense } : null));
+  V.sent += e.n; const m = V.w > 0 ? V.mass : 1, tail = m > 1.5; H.send(Object.assign({ kind: e.kind, n: Math.round(e.n * m * (tail ? .68 : 1)), x: lane(), w: 8, to: 'gate', z0: 112, sp: { deer: 7.8, wolf: 8.2, boar: 7.4 }[e.kind] }, e.x == null ? null : { x: e.x }, { w: (e.w || 8) * (1 + .22 * (m - 1)), dense: (e.dense || 1) * (1 + .75 * (m - 1)) }, e.z0 ? { z0: e.z0 } : null, e.sp ? { sp: e.sp } : null)); if (tail) H.send({ kind: e.kind, n: Math.round(e.n * m * .32), x: 0, w: 20, to: 'gate', z0: 124, sp: 7.2, dense: .16 });      // 跟在後頭、散滿整個谷底的一長串
 }
 
 // ================= 翻上牆的：先聽見爪子，看見石屑與圈，1.6 秒後才上來 =================
@@ -49,7 +52,7 @@ const wipe = () => { U.kill(XX.enemies.filter(e => e.md && e.scW), 'wipe'); V.q.
 const save = () => { const b = SC.bag(); b.wave = V.w; b.gate = Math.round(G.hp * 10) / 10; MD.note(); };
 function ready(sec) { V.ph = 'ready'; V.t = V.t0 = sec; V.away = 0; U.away = false; G.on = false; herdUp(); }
 function begin() {
-  V.ph = 'on'; V.t = 0; V.k = 0; V.sent = V.apes = V.hawks = 0; V.hit0 = B.hits; V.away = 0; G.on = V.w > 0; herdUp(); if (V.w >= 4) return king(); V.ev = V.plan(V.w, dif()); SC.mood(SC.dusk(V.w), V.w > 1 ? 18 : 6); U.sfx.horn(); XX.emit('scWave', V.w, 'on');
+  V.ph = 'on'; V.t = 0; V.k = 0; V.sent = V.apes = V.hawks = 0; V.hit0 = B.hits; V.away = 0; G.on = V.w > 0; herdUp(); if (V.w >= 4) return king(); V.ev = V.plan(V.w, dif()); V.mass = massOf(); H.tune.ram = Math.round(5 * Math.sqrt(V.mass)); SC.mood(SC.dusk(V.w), V.w > 1 ? 18 : 6); U.sfx.horn(); XX.emit('scWave', V.w, 'on');
   XX.ui.banner && V.w > 0 && XX.ui.banner(T.name[V.w], ['', '鹿與狼', '狼與山豕　牆上有爪聲', '山豕群撞門'][V.w]);
   if (V.w === 1) SC.say('韓鎮', '「射在牠們前頭，牠們自己會撞上來。\n箭頭是布，傷不著。」'); if (V.w === 2) SC.say('石破天', '「猿從兩邊的缺口上來。\n聽見爪聲就放下弩！」'); if (V.w === 3) SC.say('韓鎮', '「這一批直直撞門！\n城樓外頭的滾石，等牠們擠滿了再推。」');
 }

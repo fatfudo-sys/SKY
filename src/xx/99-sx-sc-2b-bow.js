@@ -50,11 +50,11 @@ function shoot(q, t, o) {
 }
 B.fire = () => { if (B.cur < 0 || B.reload > 0 || U.veiled()) return false; const q = Q[B.cur]; let t = B.T; if (B.dev !== 'mouse') { const i = near(q, B.yaw, B.dist, T.assist, T.assistD); if (i != null) { const l = lead(i, flyT(t.d) * .8), x = l[0] - q.x, z = l[1] - q.z; t = TG(q, Math.atan2(x, z), clamp(hyp(x, z) + 1.5, T.near, T.far), {}); } } shoot(q, t, { me: 1 }); B.reload = T.reload; B.clicked = 0; B.shots++; U.sfx.loose(q.x, q.z, 1); U.shake(.10); return true; };
 B.blast = () => { if (B.cur < 0 || B.big > 0 || U.veiled()) return false; const q = Q[B.cur]; shoot(q, B.T, { me: 1, big: 1 }); B.big = T.cd * (B.cdK || 1); B.bigT = B.big; B.reload = Math.max(B.reload, .45); U.sfx.heavy(q.x, q.z); U.shake(.22); return true; };
-const clouds = B.clouds = [];
+const clouds = B.clouds = [], more = () => 1 + .6 * ((SC.waves && SC.waves.mass || 1) - 1);      // 獸多，一箭也就掃倒得多
 function land(s) {
   const [x, y, z] = s.b, a = s.a;
-  if (s.big) { U.sfx.smoke(); U.shake(.12); const n = H.hitDisc(x, z, 2.2, { power: .9, max: 6 }) + H.scare(x, z, T.bigR, T.bigT); if (s.me) { B.hits += n; B.last = { n, x, z, big: 1 }; } clouds.push({ x, z, t: 0, e: 0 }); for (let i = 0; i < 16; i++) { const g = i / 16 * PI * 2, r = 1 + rnd() * 2; U.puff(x + sin(g) * r, y + .5 + rnd() * .8, z + cos(g) * r, sin(g) * (4 + rnd() * 2.5), 1.4 + rnd() * 2, cos(g) * (4 + rnd() * 2.5), .9, 4.2 + rnd() * 1.4, 2.6 + rnd() * 1.4, .95, 1, i & 1); } XX.emit('scHit', n, 'big', !!s.me); return; }
-  const n = s.miss ? 0 : H.hitLine(a[0], a[1], a[2], x, y + .2, z, T.r, s.me ? T.max : T.crewMax, s.me ? 1 : .8); if (s.me) { B.hits += n; B.last = { n, x, z }; if (n) U.sfx.hit(.5 + Math.min(1, n * .2)); } else B.sold += n;
+  if (s.big) { U.sfx.smoke(); U.shake(.12); const n = H.hitDisc(x, z, 2.2, { power: .9, max: Math.round(6 * more()) }) + H.scare(x, z, T.bigR, T.bigT); if (s.me) { B.hits += n; B.last = { n, x, z, big: 1 }; } clouds.push({ x, z, t: 0, e: 0 }); for (let i = 0; i < 16; i++) { const g = i / 16 * PI * 2, r = 1 + rnd() * 2; U.puff(x + sin(g) * r, y + .5 + rnd() * .8, z + cos(g) * r, sin(g) * (4 + rnd() * 2.5), 1.4 + rnd() * 2, cos(g) * (4 + rnd() * 2.5), .9, 4.2 + rnd() * 1.4, 2.6 + rnd() * 1.4, .95, 1, i & 1); } XX.emit('scHit', n, 'big', !!s.me); return; }
+  const n = s.miss ? 0 : H.hitLine(a[0], a[1], a[2], x, y + .2, z, T.r, Math.round((s.me ? T.max : T.crewMax) * more()), s.me ? 1 : .8); if (s.me) { B.hits += n; B.last = { n, x, z }; if (n) U.sfx.hit(.5 + Math.min(1, n * .2)); } else B.sold += n;
   for (let i = 0; i < 6; i++) U.puff(x + (rnd() - .5) * .8, y + .15, z + (rnd() - .5) * .8, (rnd() - .5) * 2 + sin(s.q.yaw) * 1.4, .5 + rnd(), (rnd() - .5) * 2 + cos(s.q.yaw) * 1.4, .3, 1.6, 1.0 + rnd() * .4, .5, 0); if (s.me) XX.emit('scHit', n, 'bolt', true);
 }
 function flyTick(dt) {

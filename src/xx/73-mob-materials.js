@@ -144,7 +144,7 @@ void main(){
  if(fC.y>.03){vec4 w4=dt(vP*1.9+fA.y),vn=dt(vP*.42+(w4.b-.5)*.10+fA.y);float vw=.05+gPx*2.2,vv=smoothstep(vw,vw*.25,vn.a)+.22*smoothstep(vw*4.,0.,vn.a);vv*=min(1.,.06/vw)*smoothstep(.44,.60,dt(vP*.55+.4+fA.y).b);lin+=aur*vv*min(fC.y,.5)*4.5*pu;}
  if(fC.z!=0.)lin+=(fC.z>0.?vec3(1.,.62,.18):vec3(.55,.28,1.))*fre*abs(fC.z)*.16*pu;
  if(fz>0.){vec4 ic=dt(vP*2.7);lin=mix(lin,dec(xmLight(vec3(.72,.86,.95),normalize(N0+(vec3(ic.b,ic.r,ic.g)-.5)*.5),V,vW,.12,0.,s.ao,sh))*1.15,fz*(.35+.4*ic.b));lin+=vec3(.25,.42,.55)*fre*fz;}
- lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,.5)*ed*2.2;
+ lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,fD.r>1.3?1.:.5)*ed*2.2;
  o=vec4(fog(enc(lin),vW),s.al);}
 #endif`;
 
