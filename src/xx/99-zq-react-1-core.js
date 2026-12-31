@@ -122,7 +122,7 @@ const MEN = /thug|pirate|cultist|bandit/;
 let cryT = 0, markT = 0, backT = 0, clock = 0; const lastLine = {};
 function flt(p, dy, text, col, size) { const x = p.rx ? p.rx : p, f = XX.ui && XX.ui.floatText; if (!f) return; try { f(x.x, x.y + dy * (p.child ? .72 : 1), x.z, text, col, size); } catch (e) { /* hud */ } }
 function cry(p, key, chance) {
-  if (clock < cryT || clock < (p.cryT || 0) || rnd() > chance || hypot(p.rx.x - P.x, p.rx.z - P.z) > 28) return; const L = CRY[key]; let i = (rnd() * L.length) | 0; if (lastLine[key] === i) i = (i + 1) % L.length; lastLine[key] = i;
+  if (clock < cryT || clock < (p.cryT || 0) || rnd() > chance || hypot(p.rx.x - P.x, p.rx.z - P.z) > 28) return; const L = R.criesIn && R.criesIn(key) || CRY[key]; let i = (rnd() * L.length) | 0; if (lastLine[key] === i) i = (i + 1) % L.length; lastLine[key] = i;
   cryT = clock + 2.6 + rnd() * 1.6; p.cryT = clock + 14; R.stats.cries++; flt(p, 2.75, XX.hero && XX.hero.fmt ? XX.hero.fmt(L[i]) : L[i], '#fff1c8', .82);
 }
 R.cries = CRY;

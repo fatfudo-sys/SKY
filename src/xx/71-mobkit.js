@@ -534,9 +534,9 @@ function* build(name, def) {
   yield; const pv = yield* paint(M, (def.variants && def.variants['']) || null); M.paints.set('', pv);
   // LODs: body by quadric collapse (seams of paint and the face are kept longer), then hard parts and the fur-only index list
   const D = new Uint8Array(pv), imp = new Float32Array(m.n), sid = new Uint8Array(m.n); for (let i = 0; i < m.n; i++) { const o = i * PST; sid[i] = (D[o + 11] > 127 ? 1 : 0) + D[o + 13] * 2; imp[i] = (1 + 2.5 * (D[o + 11] > 60 && D[o + 11] < 200 ? 1 : 0)) * (def.keep ? 1 + def.keep(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]) : 1); }
-  const L0 = m.idx.length / 3 > T[0] * 1.3 ? yield* simplify(m, m.idx, T[0], imp, sid) : m.idx, L1 = m.n ? yield* simplify(m, L0, T[1], imp, sid) : L0, L2 = m.n ? yield* simplify(m, L1, T[2], imp, sid) : L0, bodyL = [L0, L1, L2];
+  const L0 = m.idx.length / 3 > T[0] * 1.3 ? yield* simplify(m, m.idx, T[0], imp, sid) : m.idx, L1 = m.n ? yield* simplify(m, L0, T[1], imp, sid) : L0, L2 = m.n ? yield* simplify(m, L1, T[2], imp, sid) : L0, bodyL = [L0, L1, L2]; for (let l = 3; l < T.length; l++) bodyL.push(m.n ? yield* simplify(m, bodyL[l - 1], T[l], imp, sid) : L0);      // a fourth number in def.tris: one more level, for herds (99-sx-sc-1)
   const parts = [], range = []; let cnt = 0; const app = a => { const r = [cnt, a.length]; parts.push(a); cnt += a.length; return r; };
-  for (let l = 0; l < 3; l++) {
+  for (let l = 0; l < bodyL.length; l++) {
     const solid = [], gh = []; for (const h of hp) { if (h.o.lod < l) continue; const I = l > 1 && h.I2 ? h.I2 : l && h.I1 ? h.I1 : h.I, dst = h.o.ghost ? gh : solid; for (let i = 0; i < I.length; i++) dst.push(I[i] + h.v0); }
     const fr = furTris(bodyL[l], D);
     const r = app(bodyL[l]), s = app(Int32Array.from(solid)); range.push({ solid: [r[0], r[1] + s[1]], fur: app(fr), ghost: app(Int32Array.from(gh)), tris: (r[1] + s[1]) / 3 });

@@ -66,6 +66,7 @@ MD.floor('well', 1, { groups: [{ id: 'boss', list: [['mz_warden', 1]] }], bossUp
 | `hole(x, z)` | 地上的洞：回傳洞底的高，或 null；頂照原來的高 |
 | `floor(x, z, h)` | 自己定地高；`rough` 平面起伏、`blend` 廳與通道相接的圓滑 |
 | `hazard(x, z)` `hazardH` `fallHurt` | 踩到會被接回最後站穩的地方；多深才算；扣多少氣血（預設不扣） |
+| `area` | 不想用廳與路時自己說哪裡走得到：`{ at(x, z) → [d, h], box: [x0, z0, x1, z1] }`，樓層座標，d 是離邊界多遠（裡面為負），h 是地高。一格還是只有一個高度；`halls` 照樣要有，用來標組的位置 |
 | `shell` | `{ kind: 'stone' / 'rock' / 'iron', … }`；省略 = 自己在 `build` 做。選項見 `n2` |
 | `mood` / `moodAt(eye, run)` | `{ amb, hor, fog, dark, sun, dir }`；後者每幀回傳要改的欄位 |
 | `lampLight` | 燈烘在石頭上的顏色（預設 `MD.light`；紅不超過 1.19） |
