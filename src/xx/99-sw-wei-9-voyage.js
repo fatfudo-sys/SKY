@@ -196,9 +196,10 @@ G.kind('voyage', {
   },
   stop, busy: () => V.on, line: () => (V.on && V.mode === 'chase' ? '（衝出血幕）' : ''), target: () => (V.on ? null : undefined), rt: V, win(id, st) { stop(); setTimeout(() => land(st), 0); }
 });
+// 船一直在動：「滅燈」「略過」要跟著人走，不然升高三公尺就按不到
 XX.reg('tick', Object.assign(function weiVoyage(dt, raw) {
   if (!V.on) return; P.onRaft = true; const r = V.mode === 'chase' ? dt : Math.min(raw || dt, .1); if (V.hid && XX.boat.fly.b) XX.boat.fly.b.vis = false; if (!V.go) { return; } if (XX.state === 'title' || XX.player.dead) { stop(); return; } if (V.mode === 'chase' && XX.state !== 'play') { sit(); return; } V.t += r; if (sayT > 0 && (sayT -= r) <= 0) XX.weiSay('');
-  const L = V.o.lines || []; while (V.i < L.length && V.t >= L[V.i][0]) { const q = L[V.i++]; if (!(V.mode === 'chase' && V.last)) say(q[1], q[2]); } if (V.out && !V.pend) finish(); if (V.mode === 'chase') { chaseTick(r); if (V.on) sit(); } else if (V.mode === 'ferry') ferryTick(r); else filmTick(r);
+  const L = V.o.lines || []; while (V.i < L.length && V.t >= L[V.i][0]) { const q = L[V.i++]; if (!(V.mode === 'chase' && V.last)) say(q[1], q[2]); } if (V.out && !V.pend) finish(); if (V.mode === 'chase') { chaseTick(r); if (V.on) { sit(); for (const n of G.nodes) if (/:(skip|lamp)$/.test(n.key)) { n.o.x = P.x; n.o.y = P.y; n.o.z = P.z; } } } else if (V.mode === 'ferry') ferryTick(r); else filmTick(r);
 }, { label: 'weiVoyage' }));
 XX.on('state', s => { if (V.on && V.go && V.mode !== 'chase' && s !== 'menu') { if (s === 'title' || s === 'dead') stop(); else XX.setState('menu'); } else if (V.on && s === 'title') stop(); });
 W.voyage = V;
