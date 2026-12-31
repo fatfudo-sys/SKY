@@ -8,9 +8,13 @@ const G = XX.saga, I = G._int, P = S.player, D = document, hyp = Math.hypot, PI 
 
 // ---- 時辰 ----
 const H = { s: null, h: 0, t: 0, need: null };
+// 封山那幾回的時辰：圍山裡面照這張表；外面的步驟只在那一步的地方 120 公尺內。步驟自己寫 hour 就用它的
+const HR = { c4_5: () => 12.2, c4_6: s => (s < 2 ? 21.5 : 23), c4_7: () => 1.5, c4_8: s => (s ? null : 4.6), c4_9: () => 20.5, c4_10: s => (s < 2 ? 18.6 : 5.6), c4_13: s => (s < 2 ? 18.4 : null) }, pt = { x: 0, z: 0 };
+const spotOf = st => { let p = st.at || st.npc && String(st.npc).split('@')[1] || st.path && st.path[0]; if (!p) return null; p = String(p).replace(/^=/, ''); try { const q = G.place(p); pt.x = q.x; pt.z = q.z; return pt; } catch (e) { return null; } };
 function want() {
-  if (H.need != null) return H.need; const z = G.state, q = G.main[z.m], a = q && z.on[q.id]; if (!a || z.track && z.track !== q.id || XX.state !== 'play' && XX.state !== 'menu' && XX.state !== 'paused') return null;
-  if (XX.interior && XX.interior.active) return H.s ? H.h : null; if (P.y < 120 || hyp(P.x, P.z) > 330) return null; return q.id === 'c4_2' && a.s <= 1 ? 5.1 : q.id === 'c4_3' ? 22 : q.id === 'c4_4' && a.s >= 1 ? 22.5 : null;
+  if (H.need != null) return H.need; const z = G.state, st8 = XX.state; if (st8 !== 'play' && st8 !== 'menu' && st8 !== 'paused') return null; const wei = XX.wei, inn = !!(wei && wei.on), id = inn ? wei.id : G.cur && G.cur(), a = id && z.on[id]; if (!a) return null;
+  if (XX.interior && XX.interior.active) return H.s ? H.h : null; const st = (G.raw || G.step)(id), h = st && st.hour != null ? st.hour : HR[id] ? HR[id](a.s) : null; if (h != null && st) { if (st.wei) return inn ? h : null; const p = spotOf(st); return p && hyp(P.x - p.x, P.z - p.z) < 120 ? h : null; }
+  const q = G.main[z.m]; if (!q || q.id !== id || P.y < 120 || hyp(P.x, P.z) > 330) return null; return id === 'c4_2' && a.s <= 1 ? 5.1 : id === 'c4_3' ? 22 : id === 'c4_4' && a.s >= 1 ? 22.5 : null;
 }
 function hour() {
   const h = want(), day = XX.day; if (!day) return; if (h == null) { if (H.s) { const s = H.s; H.s = null; try { day.restore(s); } catch (e) { XX.logErr('wei.hour', e); } } return; }
@@ -24,6 +28,7 @@ function cap(t) {
   if (!C) { const s = D.createElement('style'); s.textContent = `#weiSay{position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:23;width:min(680px,calc(100vw - 48px));text-align:center;pointer-events:none;color:#fbf3df;font:400 22px/1.7 "Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi","Noto Serif TC",serif;letter-spacing:.06em;text-shadow:0 1px 3px #0a0c12,0 0 14px rgba(8,10,18,.95);opacity:0;transition:opacity 1.1s}#weiSay.on{opacity:1}@media (max-width:640px),(max-height:480px){#weiSay{font-size:18px;top:30%}}body.wei-sit:not(.touch) #xpPrompt{left:40px;transform:none}body.wei-sit.touch :is(#vpad,#vpad *,#xhSB,#xhSB *){opacity:0;pointer-events:none!important}body.wei-sit.touch #xpPrompt{bottom:calc(var(--sb) + var(--k)*64px);right:calc(var(--sr) + 14px)}`; D.head.appendChild(s); C = D.createElement('div'); C.id = 'weiSay'; C.setAttribute('aria-live', 'polite'); D.body.appendChild(C); }
   if (t) { C.textContent = t; C.classList.add('on'); } else C.classList.remove('on');
 }
+XX.weiSay = cap;
 const small = () => !!K.who && K.who === G.t('{T}') && !!(XX.heroIsChild && XX.heroIsChild());
 const seat = i => { const s = XX.weiSite && XX.weiSite.step, p = s || G.place('summit'); return { x: p.x - (s ? .60 : 0), z: p.z + (i ? .52 : -.52), y: p.y + (s ? (i ? small() : (HERO.height || 1.69) < 1.35) ? .19 : .07 : 0), yaw: PI / 2 }; };      // 個子小的，腳碰不到地
 // 兩個人中間放著的那盞燈。只在坐著的時候有

@@ -147,7 +147,7 @@
   function pick() {
     const F = XX.figBridge, q = Q(), W = []; if (!F) return W; const yard = inRoom() && q === CFG.q.low && XX.interior.room && Math.max(...XX.interior.room.size) > 30, room = inRoom() && !yard, up = yard ? 4.5 : q.up || CFG.up, down = yard ? 7 : q.down || CFG.down, keep = yard ? 7 : q.keep || CFG.keep;      // 低畫質的大院子：走到身邊才換細緻的模型
     for (const [o, R] of F.recs) {
-      const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12, far = !XX.ultra() && inRoom() && !tk && !spk(o) && !(stage && stage.fig === o) && pxOf(o) < (mine ? 54 : 60);
+      const id = R.fine; if (o.guise && o.under && !o.hide && distOf(o) < q.pre) W.push({ id: o.under, o, R, d: distOf(o), r: distOf(o) + 1 });      /* 披著別人的皮：底下那一位先做好 */ if (!id || o.hide || o.weiHide || o.dead || R.dup) continue; const s = SLOT.get(id), mine = s && s.o === o && s.live, d = distOf(o), tk = TALK.id === id && talking() && d < 12, far = !XX.ultra() && inRoom() && !tk && !spk(o) && !(stage && stage.fig === o) && pxOf(o) < (mine ? 54 : 60);
       W.push({ id, o, R, d, tk, mine, r: rate(id, o, mine), near: !far && (tk || stage && stage.fig === o || spk(o) || d < (mine ? down : up) || room && d < 12), hold: mine && !far && (d < keep || XX.time - s.since < CFG.stay && d < (q.keep || 24)) });
     }
     W.sort((a, b) => a.r - b.r); const seen = new Set(); return W.filter(w => !seen.has(w.id) && seen.add(w.id));      // 同名的分身只有最要緊的那一位
@@ -236,7 +236,7 @@
   const AMB = [0, 0, 0], eye = [0, 0, 0], WIND = [0, 0, 0], VEL = [0, 0, 0];
   function show(s, dt) {
     const g = s.g, a = g.av, o = s.o, R = s.R, sp = R.sp, ob = a.object, gone = !XX.figBridge.recs.has(o) || XX.figBridge.recs.get(o) !== R; if (gone) { s.live = false; }
-    const on = s.live && !gone && !o.hide && sp.vis0 !== false, d = distOf(sp);
+    const on = s.live && !gone && !o.hide && !o.weiHide && sp.vis0 !== false, d = distOf(sp);
     const seen = (XX.sphereVisible || (() => true))(sp.x, sp.y + .95, sp.z, 1.3); if (cut || !seen || gone) s.k = on ? 1 : 0; else s.k = clamp(s.k + (on ? 1 : -1) * Math.min(.1, XX.rawDt || dt) / CFG.fade, 0, 1);
     if (s.k <= 0) { g.on = false; if (!on) { s.live = false; s.o = null; s.R = null; s.fresh = true; s.clip = ''; s.path = null; } return; }
     const first = !g.on || s.fresh; g.on = true; s.fresh = false; s.dt = dt;

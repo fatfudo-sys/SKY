@@ -89,7 +89,7 @@ function localLook() {
   return g + ',young,robe,' + hue + ',topknot,' + w;
 }
 // where the player is, as far as others are concerned: '' = the shared world, 'solo:…' = a private space (修練塔)
-function space() { try { if (XX.interior && XX.interior.active) return 'solo:' + MP.id; if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; if (XX.modi && XX.modi.busy()) return XX.modi.space(MP.id); } catch (e) { /* tower */ } return ''; }
+function space() { try { if (XX.wei && XX.wei.on) return 'solo:' + MP.id; if (XX.interior && XX.interior.active) return 'solo:' + MP.id; if (XX.tower && XX.tower.busy && XX.tower.busy()) return 'solo:' + MP.id; if (XX.mijing && XX.mijing.busy()) return 'solo:' + MP.id; if (XX.modi && XX.modi.busy()) return XX.modi.space(MP.id); } catch (e) { /* tower */ } return ''; }
 const busyNow = () => (document.hidden || (XX.state !== 'play' && XX.state !== 'dead')) ? 1 : 0;
 
 function localMeta() {
